@@ -121,6 +121,9 @@ function buildPosterUrl(input: BuildPosterUrlInput): URL {
     qualityBadgeOffsetY: defaults.qualityBadgeOffsetY,
     networkLogoOffsetX: defaults.networkLogoOffsetX,
     networkLogoOffsetY: defaults.networkLogoOffsetY,
+    // Maiuscolo badge sotto/sopra: stesse chiavi che i cataloghi emettono con ON.
+    uppercaseBottom: defaults.uppercaseBottom === true ? true : undefined,
+    uppercaseTop: defaults.uppercaseTop === true ? true : undefined,
   })
   params.forEach((value, key) => url.searchParams.set(key, value))
   return url
