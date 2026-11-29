@@ -555,6 +555,9 @@ const DEFAULTS: DefaultsState = {
   ),
 }
 
+/** Factory state, used by the settings "reset all". */
+export const FACTORY_DEFAULTS: DefaultsState = DEFAULTS
+
 interface StoredDefaults {
   videoFormats?: QualityMarkId[] | null
   defaultVideoFormats?: QualityMarkId[] | null

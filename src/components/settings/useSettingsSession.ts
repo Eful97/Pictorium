@@ -7,12 +7,13 @@ import { materializeExtraTuning, clearedExtraForPresetApply } from "@/lib/extra-
 import { independentLandscapeDefaults } from "@/lib/visual-presets"
 import { getSeparateBadgeDefaultScale } from "@/lib/badge-styles"
 import { canonicalizeBadgeItemTransforms } from "@/lib/badge-item-transforms"
-import type { DefaultsState, StagedSaveResult } from "@/lib/useDefaults"
+import { FACTORY_DEFAULTS, type DefaultsState, type StagedSaveResult } from "@/lib/useDefaults"
 import {
   applySessionPatch,
   buildStagedState,
   extractSettingsSessionValue,
   isMigrationOnlySession,
+  isSessionKey,
   normalizeSettingsSession,
   serializeSession,
   type SettingsSessionValue,
@@ -37,6 +38,8 @@ export interface SettingsSessionResult {
   conflict: boolean
   save: () => Promise<StagedSaveResult>
   discard: () => void
+  /** Stage the factory look (localization/provider settings kept); nothing persists until Save. */
+  resetToFactory: () => void
 }
 
 type SessionUpdate = (
@@ -44,6 +47,20 @@ type SessionUpdate = (
 ) => void
 
 type FieldUpdater<T> = T | ((prev: T) => T)
+
+/** Keys that describe the user's locale/provider setup, not the poster look: kept by the global reset. */
+const FACTORY_RESET_KEEP: ReadonlySet<string> = new Set([
+  "defaultRegion",
+  "defaultDateFormat",
+  "defaultEpisodeMetadataSource",
+  "defaultEpisodeThumbnails",
+  "defaultCustomRatingEndpoint",
+  "defaultCustomRatingApiKeyHeader",
+  "defaultWatchRegion",
+  "defaultImageQualityPortrait",
+  "defaultImageQualityLandscape",
+  "defaultImageQualityThumbnail",
+])
 
 function resolveField<T>(v: FieldUpdater<T>, prev: T): T {
   return typeof v === "function" ? (v as (p: T) => T)(prev) : v
@@ -278,6 +295,25 @@ export function useSettingsSession(): SettingsSessionResult {
     setConflict(false)
     setResult(null)
   }, [])
+
+  const resetToFactory = useCallback(() => {
+    updateSession((prev) => {
+      const factory = FACTORY_DEFAULTS as unknown as Record<string, unknown>
+      const patch: Record<string, unknown> = {}
+      for (const [key, value] of Object.entries(factory)) {
+        if (key === "landscape" || !isSessionKey(key, value) || FACTORY_RESET_KEEP.has(key)) continue
+        patch[key] = Array.isArray(value) ? [...value] : value
+      }
+      // Profile keys absent from the factory profile are cleared (clear-to-inherit).
+      const land: Record<string, unknown> = {}
+      const factoryLand = (FACTORY_DEFAULTS.landscape ?? {}) as Record<string, unknown>
+      for (const key of new Set([...Object.keys(prev.landscape ?? {}), ...Object.keys(factoryLand)])) {
+        land[key] = Object.prototype.hasOwnProperty.call(factoryLand, key) ? factoryLand[key] : undefined
+      }
+      patch.landscape = land
+      return patch as unknown as Partial<SettingsSessionValue>
+    })
+  }, [updateSession])
 
   const save = useCallback(async (): Promise<StagedSaveResult> => {
     if (savingRef.current) {
@@ -789,5 +825,5 @@ export function useSettingsSession(): SettingsSessionResult {
 
   const dirty = useMemo(() => serializeSession(session) !== baseline, [session, baseline])
 
-  return { value, dirty, saving, result, conflict, save, discard }
+  return { value, dirty, saving, result, conflict, save, discard, resetToFactory }
 }

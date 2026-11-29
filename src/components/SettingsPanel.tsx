@@ -813,6 +813,19 @@ export function SettingsPanel({ setSettingsOpen, exportData, importData, mobile,
         <p role="status" data-testid="settings-save-status" className="text-xs text-zinc-400 select-none">
           {syncStatusText}
         </p>
+        <button
+          type="button"
+          data-testid="settings-reset-all"
+          disabled={session.saving}
+          onClick={() => {
+            session.resetToFactory()
+            toast.info(t("ui.settingsResetAllStaged"))
+          }}
+          title={t("ui.settingsResetAllHint")}
+          className="mt-1 text-[11px] font-semibold text-zinc-400 hover:text-zinc-100 underline underline-offset-2 disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed touch-manipulation"
+        >
+          {t("ui.settingsResetAll")}
+        </button>
       </div>
       <div className="flex items-center justify-between sm:justify-end gap-2.5 w-full sm:w-auto">
         {onOpenInstall && (
