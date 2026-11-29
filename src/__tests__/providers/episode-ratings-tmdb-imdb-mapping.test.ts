@@ -28,6 +28,16 @@ describe("mapTmdbEpisodeToImdb", () => {
     expect(mapTmdbEpisodeToImdb(counts([7, 13]), keys([7, 10]), 2, 12)).toEqual({ season: 2, episode: 12 })
   })
 
+  it("Scrubs: seasons before the first size mismatch stay direct, later ones fail closed", () => {
+    // TMDB merges the 2-part finale (S8 18) that IMDb splits (S8 19).
+    const imdb = keys([24, 22, 22, 25, 24, 22, 11, 19, 13])
+    const tmdb = counts([24, 22, 22, 25, 24, 22, 11, 18, 13])
+    expect(mapTmdbEpisodeToImdb(tmdb, imdb, 1, 4)).toEqual({ season: 1, episode: 4 })
+    expect(mapTmdbEpisodeToImdb(tmdb, imdb, 7, 11)).toEqual({ season: 7, episode: 11 })
+    expect(mapTmdbEpisodeToImdb(tmdb, imdb, 8, 3)).toBeNull()
+    expect(mapTmdbEpisodeToImdb(tmdb, imdb, 9, 1)).toBeNull()
+  })
+
   it("keeps the direct pair without a TMDB structure or for specials", () => {
     expect(mapTmdbEpisodeToImdb(null, lupinImdb, 2, 1)).toEqual({ season: 2, episode: 1 })
     expect(mapTmdbEpisodeToImdb(lupinTmdb, lupinImdb, 0, 1)).toEqual({ season: 0, episode: 1 })

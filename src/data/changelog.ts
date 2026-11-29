@@ -35,6 +35,7 @@ export const CHANGELOG: ChangelogRelease[] = [
     title: "Release 1.28.8",
     items: [
       { type: "fix", text: "Posters requested through a follow-space link (Nuvio, AIOMetadata) now use the language saved in your space, so languages without a national chart (e.g. Vietnamese) no longer fall back to English" },
+      { type: "fix", text: "Episode ratings on thumbnails now show the IMDb score for every season that lines up with TMDB (e.g. Scrubs seasons 1-7) instead of falling back to the TMDB vote for the whole series when a later season is split differently" },
     ],
   },
   {
