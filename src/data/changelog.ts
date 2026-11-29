@@ -36,6 +36,11 @@ export const CHANGELOG: ChangelogRelease[] = [
     items: [
       { type: "feature", text: "Two new settings to show the bottom badge (genre, year, rating) and the top badge (extra, ranking, awards) in uppercase, independently; the text logo is never affected" },
       { type: "fix", text: "Stremio catalog posters now follow the saved interface language on multi-user instances without a profile, instead of falling back to the region language" },
+      { type: "feature", text: "Settings search: type a setting name under the tab bar and jump straight to the tab that holds it" },
+      { type: "feature", text: "New \"Reset to defaults\" in the settings footer: restores the factory poster look in the draft (language, region, providers and image quality are kept) and applies only when you press Save" },
+      { type: "feature", text: "Preferences now groups the global poster look (poster style and logos) with language, episode metadata, rotation and appearance, and marks the controls that apply immediately (language, theme, accent)" },
+      { type: "fix", text: "Opening the Space/keys settings on a single-user instance (onboarding, Trakt connect) no longer shows an empty panel: it lands on Data & Cache" },
+      { type: "fix", text: "Untranslated settings labels (\"Follow rank\", \"1-Click\") now follow the interface language" },
     ],
   },
   {
