@@ -242,7 +242,7 @@ export function DataPanel({ active, exportData, importData, setSettingsOpen, mul
             <span className="text-zinc-400 text-xs font-mono tabular-nums bg-white/5 px-2.5 py-1 rounded-lg border border-white/5">
               {cacheCount !== null
                 ? `${cacheCount} ${cacheCount === 1 ? t("ui.cacheEntryOne") : t("ui.cacheEntryMany")}`
-                : "1-Click"}
+                : t("ui.oneClick")}
             </span>
             <ChevronDown
               className={`w-4 h-4 text-zinc-400 transition-transform duration-200 ${

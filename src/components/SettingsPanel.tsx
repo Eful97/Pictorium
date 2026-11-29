@@ -14,6 +14,8 @@ import { TransformPanel } from "@/components/settings/TransformPanel"
 import { PositionPanel } from "@/components/settings/PositionPanel"
 import { DataPanel } from "@/components/settings/DataPanel"
 import { ApiKeysSection } from "@/components/settings/ApiKeysSection"
+import { SettingsSearch } from "@/components/settings/SettingsSearch"
+import { PosterLogoDefaults, PosterTextDefaults } from "@/components/settings/PosterDefaultsSection"
 import { PrefsPanel } from "@/components/settings/PrefsPanel"
 import { PresetsPanel } from "@/components/settings/PresetsPanel"
 import { ThumbnailSettingsSection } from "@/components/settings/ThumbnailSettingsSection"
@@ -450,6 +452,11 @@ export function SettingsPanel({ setSettingsOpen, exportData, importData, mobile,
   const [multiUserOn, setMultiUserOn] = useState<boolean | null>(null)
   const [spacePathUuid, setSpacePathUuid] = useState<string | null>(null)
   const showSpaceTab = multiUserOn === true || spacePathUuid !== null
+  // Single-user: the Space tab is not rendered, so deep links to it (onboarding,
+  // Trakt connect, UUID shortcut) fall through to Data instead of an empty panel.
+  useEffect(() => {
+    if (multiUserOn !== null && !showSpaceTab && activeTab === "spazio") setActiveTab("data")
+  }, [multiUserOn, showSpaceTab, activeTab])
 
   const requestTabChangeRef = useRef(requestTabChange)
   requestTabChangeRef.current = requestTabChange
@@ -526,7 +533,7 @@ export function SettingsPanel({ setSettingsOpen, exportData, importData, mobile,
       {/* Mobile Category Selector: primary + secondary optgroups */}
       <div className="sm:hidden px-2.5 py-1 bg-white/[0.03] border-b border-white/10 flex items-center justify-between gap-2">
         <label htmlFor="mobile-settings-category" className="text-xs font-semibold text-zinc-400 shrink-0">
-          {t("ui.section") || "Sezione"}:
+          {t("ui.section")}:
         </label>
         <select
           id="mobile-settings-category"
@@ -609,6 +616,14 @@ export function SettingsPanel({ setSettingsOpen, exportData, importData, mobile,
           )
         })}
       </div>
+      <SettingsSearch
+        onPick={(tab) => requestTabChange(normalizeTab(tab) ?? "preset")}
+        tabLabel={(tab) => {
+          const id = normalizeTab(tab)
+          const def = [...PRIMARY_TABS, ...SECONDARY_TABS].find((x) => x.id === id)
+          return def ? t(def.labelKey) : ""
+        }}
+      />
     </div>
   )
 
@@ -878,6 +893,7 @@ export function SettingsPanel({ setSettingsOpen, exportData, importData, mobile,
             onPreviewFamilyChange={setPreviewFamily}
             presetsEnabled={false}
           />
+          <PosterTextDefaults active={activeTab === "information" && !thumbnailTarget} />
           <BadgeDefaultsSection
             active={activeTab === "badge" && !thumbnailTarget}
             shape={controlShape}
@@ -897,6 +913,7 @@ export function SettingsPanel({ setSettingsOpen, exportData, importData, mobile,
             previewFamily={previewFamily}
             geometryOnly
           />
+          <PosterLogoDefaults active={activeTab === "transform" && !thumbnailTarget} />
           <PositionPanel
             active={activeTab === "position" && !thumbnailTarget}
             previewShape={controlShape}
