@@ -467,6 +467,7 @@
   "ui.statusDegraded": "Verminderd",
   "ui.statusUpdated": "Laatst bijgewerkt: {time}",
   "ui.statusFillerTitle": "Anime-fillerdatabase",
+  "ui.statusQualityTitle": "Kwaliteitsdatabase",
   "ui.statusFillerUpdated": "Laatste update",
   "ui.statusFillerUnavailable": "Niet beschikbaar",
   "ui.statusFillerSource": "Bron",

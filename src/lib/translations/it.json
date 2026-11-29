@@ -468,6 +468,7 @@
   "ui.statusDegraded": "Degradato",
   "ui.statusUpdated": "Ultimo aggiornamento: {time}",
   "ui.statusFillerTitle": "Database filler anime",
+  "ui.statusQualityTitle": "Database qualità",
   "ui.statusFillerUpdated": "Ultimo aggiornamento",
   "ui.statusFillerUnavailable": "Non disponibile",
   "ui.statusFillerSource": "Origine",

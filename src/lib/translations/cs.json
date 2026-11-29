@@ -467,6 +467,7 @@
   "ui.statusDegraded": "Omezený",
   "ui.statusUpdated": "Aktualizováno: {time}",
   "ui.statusFillerTitle": "Datab?ze anime filler?",
+  "ui.statusQualityTitle": "Databáze kvality",
   "ui.statusFillerUpdated": "Posledn? aktualizace",
   "ui.statusFillerUnavailable": "Nen? k dispozici",
   "ui.statusFillerSource": "Zdroj",

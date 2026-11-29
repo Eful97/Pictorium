@@ -467,6 +467,7 @@
   "ui.statusDegraded": "Beeinträchtigt",
   "ui.statusUpdated": "Letzte Aktualisierung: {time}",
   "ui.statusFillerTitle": "Anime-Filler-Datenbank",
+  "ui.statusQualityTitle": "Qualitätsdatenbank",
   "ui.statusFillerUpdated": "Letzte Aktualisierung",
   "ui.statusFillerUnavailable": "Nicht verf?gbar",
   "ui.statusFillerSource": "Quelle",

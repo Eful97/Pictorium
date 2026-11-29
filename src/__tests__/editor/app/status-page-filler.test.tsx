@@ -154,6 +154,28 @@ describe("GET /api/health filler provenance", () => {
   })
 })
 
+describe("StatusPage quality database card", () => {
+  it("renders last update, source and records from health.quality", async () => {
+    stubStatusFetch({
+      ...baseHealth,
+      quality: { enabled: true, source: "remote", refreshedAt: REFRESHED_AT, refreshHours: 24, recordCount: 4321 },
+    })
+    render(<StatusPage />)
+    const card = await screen.findByTestId("status-quality-card")
+    expect(within(card).getByText("ui.statusQualityTitle")).toBeInTheDocument()
+    expect(card.querySelector("time")!.getAttribute("datetime")).toBe(REFRESHED_AT)
+    expect(within(card).getByText("ui.statusFillerSourceRemote")).toBeInTheDocument()
+    expect(within(card).getByText("4321")).toBeInTheDocument()
+  })
+
+  it("shows an unavailable row when the payload has no quality field", async () => {
+    stubStatusFetch(baseHealth)
+    render(<StatusPage />)
+    const card = await screen.findByTestId("status-quality-card")
+    expect(within(card).getByText("ui.statusFillerUnavailable")).toBeInTheDocument()
+  })
+})
+
 describe("StatusPage anime filler card", () => {
   it("renders the localized last-update time with accessible dateTime plus metadata", async () => {
     stubStatusFetch({ ...baseHealth, filler: fillerPayload })

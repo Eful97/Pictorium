@@ -467,6 +467,7 @@
   "ui.statusDegraded": "저하됨",
   "ui.statusUpdated": "마지막 업데이트: {time}",
   "ui.statusFillerTitle": "????? ?? ??????",
+  "ui.statusQualityTitle": "화질 데이터베이스",
   "ui.statusFillerUpdated": "??? ????",
   "ui.statusFillerUnavailable": "??? ? ??",
   "ui.statusFillerSource": "??",

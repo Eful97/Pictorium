@@ -468,6 +468,7 @@
   "ui.statusDegraded": "Suy giảm",
   "ui.statusUpdated": "Cập nhật lần cuối: {time}",
   "ui.statusFillerTitle": "C? s? d? li?u filler anime",
+  "ui.statusQualityTitle": "Cơ sở dữ liệu chất lượng",
   "ui.statusFillerUpdated": "C?p nh?t l?n cu?i",
   "ui.statusFillerUnavailable": "Kh?ng c? s?n",
   "ui.statusFillerSource": "Ngu?n",

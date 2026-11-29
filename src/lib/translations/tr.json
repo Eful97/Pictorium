@@ -467,6 +467,7 @@
   "ui.statusDegraded": "Bozulmuş",
   "ui.statusUpdated": "Son güncelleme: {time}",
   "ui.statusFillerTitle": "Anime filler veritaban?",
+  "ui.statusQualityTitle": "Kalite veritabanı",
   "ui.statusFillerUpdated": "Son g?ncelleme",
   "ui.statusFillerUnavailable": "Kullan?lam?yor",
   "ui.statusFillerSource": "Kaynak",
