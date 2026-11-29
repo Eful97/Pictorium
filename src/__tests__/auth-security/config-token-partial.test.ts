@@ -57,6 +57,12 @@ describe("POST /api/config-token with catalog-only payloads", () => {
     },
   )
 
+  it("carries the UI language into the token (profileless multi-user)", async () => {
+    const res = await POST(postBody({ rankingSourceMovie: "cat_m", lang: "vi" }))
+    expect(res.status).toBe(200)
+    expect(decodeConfig((await res.json()).token)).toMatchObject({ lang: "vi" })
+  })
+
   it("mints a full token from a partial catalog payload", async () => {
     const res = await POST(
       postBody({
