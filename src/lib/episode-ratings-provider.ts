@@ -284,6 +284,19 @@ export function mapTmdbEpisodeToImdb(
     }
   }
   if (aligned) return direct
+  // Some later season differs (e.g. Scrubs: TMDB merges the 2-part finale, S8
+  // 18 vs IMDb 19) but every season up to this one matches in size, so the
+  // absolute offsets are identical and the direct pair is exact. Only seasons
+  // after the first mismatch need the guarded mapping below.
+  let prefixAligned = true
+  for (let s = 1; s <= season; s++) {
+    const imdb = imdbMax.get(s) ?? 0
+    if (imdb !== (tmdbCounts.get(s) ?? 0) && !(s === lastImdb && s === season && imdb < (tmdbCounts.get(s) ?? 0))) {
+      prefixAligned = false
+      break
+    }
+  }
+  if (prefixAligned) return direct
 
   if (imdbSeasons.some((s) => imdbCount.get(s) !== imdbMax.get(s))) return null
   const imdbTotal = imdbSeasons.reduce((n, s) => n + imdbMax.get(s)!, 0)
