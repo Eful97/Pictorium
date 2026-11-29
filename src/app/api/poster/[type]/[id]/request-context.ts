@@ -7,7 +7,7 @@ import type { NextRequest } from "next/server"
 import type { Mapping } from "@/lib/types"
 import { getById } from "@/lib/store"
 import { getServerDefaultsForUser, getServerDefaultsChecked, effectiveDefaultsForShape, type ServerDefaults } from "@/lib/server-defaults"
-import { getRegionDef, normalizeRegion, parseRegion, defaultRegionForLang, type RegionDef } from "@/lib/regions"
+import { getRegionDef, normalizeRegion, parseRegion, defaultRegionForLang, pickSavedUiLang, type RegionDef } from "@/lib/regions"
 import { getEffectiveRotationState, tryRotatePoster, getEffectiveBackdropRotationState, tryRotateBackdrop } from "@/lib/poster-rotation"
 import { canonicalPosterLang, canonicalPosterQuality } from "@/lib/poster-params-hardening"
 import { resolvePosterShape } from "@/lib/poster-config"
@@ -62,8 +62,15 @@ export async function loadPosterRequestContext(
   // garbage value can neither mint a distinct entry nor repaint the canonical
   // one. Non-canonical = absent = the pre-existing fallback chain.
   const canonicalQuality = canonicalPosterQuality(req.nextUrl.searchParams.get("quality"))
-  const canonicalLang = canonicalPosterLang(req.nextUrl.searchParams.get("lang"))
-  const langParam = canonicalLang || mapping?.language
+  // `?lang=` > mapping.language > saved UI language (token > defaults) > region
+  // language. Follow-space URLs (Nuvio) carry no `lang=`: without the saved
+  // language a UI language with no national chart (vi) fell back to en.
+  const explicitLang = canonicalPosterLang(req.nextUrl.searchParams.get("lang"))
+  const canonicalLang = explicitLang
+    || (mapping?.language ? null : pickSavedUiLang(configOverride?.lang, sd.lang))
+  // The saved language never moves the chart region (that stays query > token >
+  // defaults); only an explicit/mapping language can.
+  const langParam = explicitLang || mapping?.language
   const langRegion = langParam ? (parseRegion(langParam) ?? defaultRegionForLang(langParam)) : null
   const posterRegion = getRegionDef(qRegion ?? configRegion ?? langRegion ?? normalizeRegion(sd.region))
   // "My language" for the portrait 24h rotation: the SAME canonical chain the
