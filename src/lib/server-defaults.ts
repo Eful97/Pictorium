@@ -286,6 +286,18 @@ export interface ServerDefaults {
    * Global only, never per-title or per-shape.
    */
   autoWordmark?: boolean
+  /**
+   * Badge SOTTO (genere · voto · anno, nomi rating custom) in MAIUSCOLO.
+   * Assente/false = resa storica (default OFF, byte-identico). Global only,
+   * never per-title or per-shape.
+   */
+  uppercaseBottom?: boolean
+  /**
+   * Badge SOPRA (extra, ranking/nastro, caption premi) in MAIUSCOLO.
+   * Assente/false = resa storica (default OFF, byte-identico). Global only.
+   * Il logo testuale NON è coperto: è testo scelto dall'utente.
+   */
+  uppercaseTop?: boolean
   defaultLogoFitEnabled?: boolean
   /** Fit logo per-shape (toggle UI Impostazioni): vince sul legacy qui sopra.
    *  Già accettati dallo schema PUT e persistiti — mancava solo il tipo. */

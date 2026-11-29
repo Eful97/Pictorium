@@ -91,6 +91,10 @@ export interface GenerationInput {
   awardBadgeStyle?: AwardBadgeMode | null
   /** Font dei testi badge ("inter" = resa storica; i loghi restano invariati). */
   badgeFont?: BadgeFont | null
+  /** MAIUSCOLO badge sotto (genere · voto · anno, nomi rating custom) (assente/false = resa storica). */
+  uppercaseBottom?: boolean
+  /** MAIUSCOLO badge sopra (extra, ranking/nastro, caption premi) (assente/false = resa storica). */
+  uppercaseTop?: boolean
   /** Stile icone del badge qualità (standard = pill testuale). */
   qualityBadgeStyle?: QualityBadgeStyle | null
   /**

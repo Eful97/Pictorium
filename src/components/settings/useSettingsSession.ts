@@ -730,6 +730,8 @@ export function useSettingsSession(): SettingsSessionResult {
       // Automazioni globali (flat condivisi, default ON).
       setDefaultPortraitBackdropFallback: makeSimpleSetter(updateSession, "defaultPortraitBackdropFallback"),
       setDefaultAutoWordmark: makeSimpleSetter(updateSession, "defaultAutoWordmark"),
+      setDefaultUppercaseBottom: makeSimpleSetter(updateSession, "defaultUppercaseBottom"),
+      setDefaultUppercaseTop: makeSimpleSetter(updateSession, "defaultUppercaseTop"),
       setDefaultAutoRotateBackdrop: makeSimpleSetter(updateSession, "defaultAutoRotateBackdrop"),
       setDefaultPortraitFitEnabled: makeSimpleSetter(updateSession, "defaultPortraitFitEnabled"),
       setDefaultLandscapeFitEnabled: makeSimpleSetter(updateSession, "defaultLandscapeFitEnabled"),

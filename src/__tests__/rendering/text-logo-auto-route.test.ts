@@ -284,6 +284,28 @@ describe("auto wordmark — clean poster base", () => {
     const input = await get(`${BASE_URL}&ltext=Dune&lfont=oswald&preview=1`)
     // Manual recipe (typed text is not uppercased, manual font), not "auto".
     expect(input.logoSrc).toBe("text-logo:oswald:Dune")
+    expect(input.uppercaseBottom).toBe(false)
+    expect(input.uppercaseTop).toBe(false)
+  })
+
+  it("uppercase flags (server default / query) reach the renderer but never touch the typed text logo", async () => {
+    serverDefaults = { ...serverDefaults, uppercaseBottom: true, uppercaseTop: true }
+    posterList = [img("/clean.jpg", null)]
+    const input = await get(`${BASE_URL}&ltext=Dune&lfont=oswald&preview=1`)
+    expect(input.uppercaseBottom).toBe(true)
+    expect(input.uppercaseTop).toBe(true)
+    // Il logo testuale è testo scelto dall'utente: nessun toggle lo trasforma.
+    expect(input.logoSrc).toBe("text-logo:oswald:Dune")
+    const off = await get(`${BASE_URL}&ltext=Dune&lfont=oswald&preview=1&ucaseb=0&ucaset=0`)
+    expect(off.uppercaseBottom).toBe(false)
+    expect(off.uppercaseTop).toBe(false)
+  })
+
+  it("query flags are independent of each other", async () => {
+    posterList = [img("/clean.jpg", null)]
+    const input = await get(`${BASE_URL}&ltext=Dune&lfont=oswald&preview=1&ucaseb=1&ucaset=0`)
+    expect(input.uppercaseBottom).toBe(true)
+    expect(input.uppercaseTop).toBe(false)
   })
 
   it("clean disabled: the language poster keeps the historic no-logo render", async () => {

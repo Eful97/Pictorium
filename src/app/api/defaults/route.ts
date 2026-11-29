@@ -174,6 +174,10 @@ const defaultsSchema = z.object({
   // existing spaces keep current behavior (PUT merges).
   portraitBackdropFallback: z.boolean().optional(),
   autoWordmark: z.boolean().optional(),
+  // Maiuscolo badge sotto (genere · voto · anno, nomi rating custom) (default OFF: assente = resa storica).
+  uppercaseBottom: z.boolean().optional(),
+  // Maiuscolo badge sopra (extra, ranking/nastro, caption premi) (default OFF: assente = resa storica).
+  uppercaseTop: z.boolean().optional(),
   defaultLogoFitEnabled: z.boolean().optional(),
   defaultPortraitFitEnabled: z.boolean().optional(),
   defaultLandscapeFitEnabled: z.boolean().optional(),

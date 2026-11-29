@@ -344,6 +344,42 @@ export function PrefsPanel({ active }: { active: boolean }) {
                 {t("ui.autoWordmarkHint")}
               </p>
             </div>
+            <div className="py-1.5 space-y-1">
+              <div className="flex items-center justify-between">
+                <span className="text-zinc-200 text-xs sm:text-sm font-medium flex items-center gap-2">
+                  <Type className="w-4 h-4 text-zinc-400 shrink-0" />
+                  <span>{t("ui.uppercaseBottom")}</span>
+                </span>
+                <Toggle
+                  value={ed.defaultUppercaseBottom}
+                  onChange={(v) => {
+                    ed.setDefaultUppercaseBottom(v)
+                  }}
+                  label={t("ui.uppercaseBottom")}
+                />
+              </div>
+              <p className="text-xs text-zinc-400 leading-relaxed pl-6">
+                {t("ui.uppercaseBottomHint")}
+              </p>
+            </div>
+            <div className="py-1.5 space-y-1">
+              <div className="flex items-center justify-between">
+                <span className="text-zinc-200 text-xs sm:text-sm font-medium flex items-center gap-2">
+                  <Type className="w-4 h-4 text-zinc-400 shrink-0" />
+                  <span>{t("ui.uppercaseTop")}</span>
+                </span>
+                <Toggle
+                  value={ed.defaultUppercaseTop}
+                  onChange={(v) => {
+                    ed.setDefaultUppercaseTop(v)
+                  }}
+                  label={t("ui.uppercaseTop")}
+                />
+              </div>
+              <p className="text-xs text-zinc-400 leading-relaxed pl-6">
+                {t("ui.uppercaseTopHint")}
+              </p>
+            </div>
             <div className="flex items-center justify-between py-1.5">
               <span className="text-zinc-200 text-xs sm:text-sm font-medium flex items-center gap-2">
                 <Sparkles className="w-4 h-4 text-amber-400 shrink-0" />

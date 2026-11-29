@@ -112,6 +112,7 @@ const RENDER_FILES = [
   "src/lib/stremio-poster-params.ts",
   "src/lib/stremio-poster-url.ts",
   "src/lib/subgenres.ts",
+  "src/lib/text-case.ts",
   "src/lib/text-logo.ts",
   "src/lib/thumbnail-renderer.ts",
   // The ★ value drawn on thumbnails (TMDB→IMDb episode mapping).
