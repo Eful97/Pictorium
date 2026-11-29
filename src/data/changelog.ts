@@ -30,6 +30,16 @@ export interface ChangelogRelease {
  *  (which bumps on every commit and would leave the dot permanently on). */
 export const CHANGELOG: ChangelogRelease[] = [
   {
+    version: "1.28.7",
+    date: "2026-11-29",
+    title: "Release 1.28.7",
+    items: [
+      { type: "feature", text: "New setting to show the bottom badge (genre, rating, year and custom rating names) in uppercase" },
+      { type: "feature", text: "New setting to show the top badge (extra, ranking and awards) in uppercase; the text logo is never affected" },
+      { type: "fix", text: "Stremio catalog posters now follow the saved interface language on multi-user instances without a profile, instead of falling back to the region language" },
+    ],
+  },
+  {
     version: "1.28.6",
     date: "2026-11-28",
     title: "Release 1.28.6",
