@@ -106,6 +106,8 @@ const USER_SAVED = {
   disableCleanPosters: false,
   portraitBackdropFallback: true,
   autoWordmark: true,
+  uppercaseBottom: false,
+  uppercaseTop: false,
   disabledContentTags: [],
   disabledNetworks: [],
   defaultPortraitFitEnabled: true,

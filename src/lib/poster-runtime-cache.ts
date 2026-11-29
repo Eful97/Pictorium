@@ -312,6 +312,14 @@ export function normalizePosterCacheParams(searchParams: URLSearchParams): URLSe
     // avvelenerebbe le successive (stessa chiave, immagini diverse).
     params.set("bfont", "inter")
   }
+  // ucaseb/ucaset (maiuscolo badge sotto/sopra): solo i valori espliciti
+  // "1"/"0" restano in chiave. Qualsiasi altro valore è trattato dal resolver
+  // come ASSENTE (eredita config/defaults), quindi collassa su assente: stesso
+  // render, un'unica chiave (nessun avvelenamento né frammentazione).
+  for (const key of ["ucaseb", "ucaset"] as const) {
+    const v = params.get(key)
+    if (v !== null && v !== "1" && v !== "0") params.delete(key)
+  }
   // agecountry: territorio ISO-2 maiuscolo, GLOBAL escluso (vedi
   // normalizeCertificationCountry). Presente-ma-invalido (garbage, vuoto,
   // GLOBAL, non ISO-2) → delete: il resolver cade sul default di spazio

@@ -8,6 +8,7 @@ import { renderSeparateRatingStack,renderSeparateRatingsBottom,renderSeparateRat
 import { cacheGet,cacheSet } from "./cache"
 import { GENRE_FALLBACK } from "./badges"
 import { abbreviateGenreName } from "./genre-abbrev"
+import { applyUppercase } from "./text-case"
 import { applyBlur } from "./blur"
 import { STD_W,STD_H,extractSceneTint,fitBadgeToCanvas,BadgeRender,PosterComposite,badgeBody,badgeCanvasForBody,scaleBadgeBleed,topBandMeanRGB,bottomBandMeanRGB,effectiveTopBackgroundLuminance,effectiveBottomBackgroundLuminance,adaptiveAccentHexForBand } from "./poster-render-helpers"
 import { LAND_W,LAND_H } from "./image-utils"
@@ -144,7 +145,14 @@ export async function generatePosterBuffer(input: GenerationInput): Promise<Buff
   const badgeFont = normalizeBadgeFont(input.badgeFont)
   // Testo del genere mostrato: abbreviato solo se il toggle è attivo. Il nome
   // intero (`genreName`) resta la chiave per accent/tinta (GENRE_FALLBACK).
-  const genreLabel = input.genreShort && genreName ? abbreviateGenreName(genreName) : genreName
+  // Maiuscolo (`uppercaseBottom` = genere/nomi rating, `uppercaseTop` = badge top): applicato alle stringhe SORGENTE
+  // prima dei builder, così misura testo e chiavi cache vedono il testo
+  // rasterizzato. Solo il testo mostrato: `genreName` resta per accent/tinta.
+  const upperBottom = input.uppercaseBottom === true
+  const upperTop = input.uppercaseTop === true
+  const upB = <T extends string | null | undefined>(s: T): T => applyUppercase(s, upperBottom, locale)
+  const upT = <T extends string | null | undefined>(s: T): T => applyUppercase(s, upperTop, locale)
+  const genreLabel = upB(input.genreShort && genreName ? abbreviateGenreName(genreName) : genreName)
   // Stile pill età normalizzato (assente/invalido → "standard" = resa
   // storica; entra nella chiave solo con l'età presente).
   const ageBadgeStyle: AgeBadgeStyle = isAgeBadgeStyle(rawAgeBadgeStyle) ? rawAgeBadgeStyle : DEFAULT_AGE_BADGE_STYLE
@@ -837,8 +845,15 @@ export async function generatePosterBuffer(input: GenerationInput): Promise<Buff
   // badge uses (never an English literal in the renderer). It is a render
   // input of the bitmap, so it enters the cache key below.
   const awardLogoTopCaption: string | null = awardLogoTopKey
-    ? awardShortName(awardLogoTopKey, t)
+    ? upT(awardShortName(awardLogoTopKey, t))
     : null
+  // Maiuscolo globale sul badge top (extra/ranking). DOPO il confronto con
+  // `computed.badge.label` sopra (identità premio sul testo localizzato).
+  if (upperTop && topBadge) {
+    topBadge = topBadge.type === "extra"
+      ? { ...topBadge, label: upT(topBadge.label) }
+      : { ...topBadge, label: upT(topBadge.label), ...(topBadge.ribbonLabel !== undefined ? { ribbonLabel: upT(topBadge.ribbonLabel) } : {}) }
+  }
 
   // -----------------------------------------------------------------------
   // 5. Render genre + ranking badges (parallel with coalescing)
@@ -975,7 +990,7 @@ export async function generatePosterBuffer(input: GenerationInput): Promise<Buff
   let customRowBitmap: Awaited<ReturnType<typeof renderMultiRatings>> | null = null
   if (badgesEnabled !== false && input.ratings?.length && !isBottomStyle && !isFresh && !isCard) {
     // Optional enrichment must never prevent the original poster from rendering.
-    customRowBitmap = await renderMultiRatings(input.ratings, CW - 40, genreBadgeLight, badgeFont).catch(() => null)
+    customRowBitmap = await renderMultiRatings(upperBottom ? input.ratings.map((r) => ({ ...r, name: upB(r.name) })) : input.ratings, CW - 40, genreBadgeLight, badgeFont).catch(() => null)
   }
   // Box visibile del logo (inchiostro, non la tela con padding trasparente) e
   // margine inferiore della fascia genere/rating per le posizioni relative:

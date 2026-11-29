@@ -160,6 +160,23 @@ export function resolveSeasonalTheme(
 // ---------------------------------------------------------------------------
 
 /**
+ * Maiuscolo dei badge sotto (`ucaseb`) e sopra (`ucaset`): query "1"/"0"
+ * espliciti (ogni altro valore = assente) > config token > server defaults >
+ * false. Solo globale (nessun override per-titolo/per-forma).
+ */
+export function resolveUppercaseFlag(
+  searchParams: URLSearchParams,
+  key: "ucaseb" | "ucaset",
+  token: boolean | undefined,
+  serverDefault: boolean | undefined,
+): boolean {
+  const q = searchParams.get(key)
+  if (q === "1") return true
+  if (q === "0") return false
+  return token ?? serverDefault ?? false
+}
+
+/**
  * Separate ratings display flag — chain: query `sep` > mapping effettivo per
  * formato (profilo landscape vince sul flat) > config token > effective
  * per-shape defaults > flat > false (same as `cr`).
@@ -425,6 +442,10 @@ export interface PosterRenderConfig {
   extraBadgeStyle: ExtraBadgeStyle | null
   /** Font dei testi badge ("inter" = resa storica). */
   badgeFont: BadgeFont
+  /** Maiuscolo badge sotto (genere · voto · anno, nomi rating custom) (default false = resa storica). */
+  uppercaseBottom: boolean
+  /** Maiuscolo badge sopra (extra, ranking/nastro, caption premi) (default false = resa storica). */
+  uppercaseTop: boolean
   /** Stile icone del badge qualità (standard = pill testuale). */
   qualityBadgeStyle: QualityBadgeStyle
   blurEnabled: boolean
@@ -1121,6 +1142,12 @@ export function resolvePosterRenderConfig(input: PosterRenderConfigInput): Poste
     sd.badgeFont
   const badgeFont: BadgeFont = isBadgeFont(rawBfont) ? rawBfont : DEFAULT_BADGE_FONT
 
+  // Maiuscolo badge sotto/sopra: query `ucaseb`/`ucaset` ("1"/"0" espliciti;
+  // altro = assente) > config token > server defaults > false. Solo globale:
+  // nessun override per-titolo/per-forma (come `autoWordmark`).
+  const uppercaseBottom = resolveUppercaseFlag(q, "ucaseb", configOverride?.uppercaseBottom, sd.uppercaseBottom)
+  const uppercaseTop = resolveUppercaseFlag(q, "ucaset", configOverride?.uppercaseTop, sd.uppercaseTop)
+
   const qScale = q.get("scale")
   const qOx = q.get("ox")
   const qOy = q.get("oy")
@@ -1474,6 +1501,8 @@ export function resolvePosterRenderConfig(input: PosterRenderConfigInput): Poste
     rankingBadgeStyle,
     extraBadgeStyle,
     badgeFont,
+    uppercaseBottom,
+    uppercaseTop,
     qualityBadgeStyle,
     blurEnabled,
     blurHeight,

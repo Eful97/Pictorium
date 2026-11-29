@@ -107,6 +107,8 @@ export async function saveDefaults(ed: PosterEditorCtx): Promise<boolean> {
     disableCleanPosters: ed.defaultDisableCleanPosters,
     portraitBackdropFallback: ed.defaultPortraitBackdropFallback,
     autoWordmark: ed.defaultAutoWordmark,
+    uppercaseBottom: ed.defaultUppercaseBottom,
+    uppercaseTop: ed.defaultUppercaseTop,
     defaultPortraitFitEnabled: ed.defaultPortraitFitEnabled,
     defaultLandscapeFitEnabled: ed.defaultLandscapeFitEnabled,
     defaultNetworkLogo: ed.defaultNetworkLogo,

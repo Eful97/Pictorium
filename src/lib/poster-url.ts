@@ -55,6 +55,10 @@ interface BadgeParams {
   extraBadgeStyle?: ExtraBadgeStyle | ExtraBadgeFollowRank | null
   /** Font dei testi badge (default "inter" = resa storica). */
   badgeFont?: BadgeFont | null
+  /** Maiuscolo badge sotto (genere · voto · anno, nomi rating custom) (default globale; assente/false = resa storica). */
+  uppercaseBottom?: boolean
+  /** Maiuscolo badge sopra (extra, ranking/nastro, caption premi) (default globale; assente/false = resa storica). */
+  uppercaseTop?: boolean
   /** Stile icone del badge qualità (default "standard"). */
   qualityBadgeStyle?: QualityBadgeStyle | null
   /** Formati A/V abilitati (dv, atmos, imax, hdr, hdr10plus). */
@@ -401,6 +405,8 @@ export function buildUrlPattern(bp: BadgeParams & {
     rankingBadgeStyle: bp.rankingBadgeStyle,
     extraBadgeStyle: bp.extraBadgeStyle ?? undefined,
     badgeFont: bp.badgeFont ?? undefined,
+    uppercaseBottom: bp.uppercaseBottom === true ? true : undefined,
+    uppercaseTop: bp.uppercaseTop === true ? true : undefined,
     qualityBadgeStyle: bp.qualityBadgeStyle,
     gradientHeight: bp.gradientHeight,
     blurIntensity: bp.blurIntensity,
@@ -614,6 +620,10 @@ export function buildPreviewUrl(ps: PosterState, bp: BadgeParams, configToken?: 
   // Font badge SEMPRE esplicito in preview (come bs/rs): senza, un mapping
   // salvato con font diverso scavalcerebbe la scelta editor (desync WYSIWYG).
   params.push(`bfont=${bp.badgeFont ?? "inter"}`)
+  // Maiuscolo badge sotto/sopra SEMPRE espliciti in preview (1/0): un toggle OFF
+  // non salvato deve spegnere il default server già salvato ON (WYSIWYG).
+  params.push(`ucaseb=${bp.uppercaseBottom ? "1" : "0"}`)
+  params.push(`ucaset=${bp.uppercaseTop ? "1" : "0"}`)
   // Quality style ALWAYS explicit in preview (like bs/rs): without it, a
   // saved mapping with a different style would override the editor choice (desync).
   params.push(`qbs=${normalizeQualityBadgeStyleForTransport(bp.qualityBadgeStyle)}`)
@@ -842,6 +852,10 @@ export interface DefaultsPreviewParams {
   /** Standalone extra-badge style default: emitted as `xbs` only when defined (incl. "follow-rank" sentinel). */
   defaultExtraBadgeStyle?: ExtraBadgeStyle | ExtraBadgeFollowRank | null
   defaultBadgeFont?: BadgeFont | null
+  /** Maiuscolo badge sotto (genere · voto · anno, nomi rating custom) (default OFF). */
+  defaultUppercaseBottom?: boolean
+  /** Maiuscolo badge sopra (extra, ranking/nastro, caption premi) (default OFF). */
+  defaultUppercaseTop?: boolean
   defaultQualityBadgeStyle?: QualityBadgeStyle | null
   defaultVideoFormats?: readonly QualityMarkId[] | null
   defaultBlurEnabled?: boolean
@@ -1153,6 +1167,8 @@ export function buildDefaultsPreviewUrl(bp: DefaultsPreviewParams): string {
   }
   if (effPreviewXbs) params.push(`xbs=${effPreviewXbs}`)
   params.push(`bfont=${pick(land.badgeFont ?? undefined, bp.defaultBadgeFont) ?? "inter"}`)
+  params.push(`ucaseb=${bp.defaultUppercaseBottom ? "1" : "0"}`)
+  params.push(`ucaset=${bp.defaultUppercaseTop ? "1" : "0"}`)
   const effPreviewQbs = pick(land.qualityBadgeStyle ?? undefined, bp.defaultQualityBadgeStyle)
   params.push(`qbs=${normalizeQualityBadgeStyleForTransport(effPreviewQbs)}`)
   const effPreviewFormats = pick(land.videoFormats ?? undefined, bp.defaultVideoFormats)

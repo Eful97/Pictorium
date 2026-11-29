@@ -192,6 +192,10 @@ export interface DefaultsState {
   defaultPortraitBackdropFallback: boolean
   /** Automazione wordmark dal titolo quando manca un logo (default ON). */
   defaultAutoWordmark: boolean
+  /** MAIUSCOLO badge sotto (genere · voto · anno, nomi rating custom) (default OFF, globale). */
+  defaultUppercaseBottom: boolean
+  /** MAIUSCOLO badge sopra (extra, ranking/nastro, caption premi) (default OFF, globale). */
+  defaultUppercaseTop: boolean
   /** Best-fit automatico per formato (sdoppiato da defaultLogoFitEnabled). */
   defaultPortraitFitEnabled: boolean
   defaultLandscapeFitEnabled: boolean
@@ -435,6 +439,8 @@ const DEFAULT_FLAT_DEFAULTS: Omit<DefaultsState, "landscape"> = {
   defaultDisableCleanPosters: false,
   defaultPortraitBackdropFallback: true,
   defaultAutoWordmark: true,
+  defaultUppercaseBottom: false,
+  defaultUppercaseTop: false,
   defaultPortraitFitEnabled: true,
   defaultLandscapeFitEnabled: true,
   defaultNetworkLogo: true,
@@ -548,6 +554,9 @@ const DEFAULTS: DefaultsState = {
     DEFAULT_FLAT_DEFAULTS as unknown as Record<string, unknown>,
   ),
 }
+
+/** Factory state, used by the settings "reset all". */
+export const FACTORY_DEFAULTS: DefaultsState = DEFAULTS
 
 interface StoredDefaults {
   videoFormats?: QualityMarkId[] | null
@@ -711,6 +720,14 @@ interface StoredDefaults {
   defaultPortraitBackdropFallback?: boolean
   /** Automazione wordmark dal titolo (default ON): chiave local/server. */
   defaultAutoWordmark?: boolean
+  /** Maiuscolo badge sotto (genere · voto · anno, nomi rating custom) (default OFF): chiave local/server. */
+  defaultUppercaseBottom?: boolean
+  /** Chiave flat server (ServerDefaults.uppercaseBottom): assente = OFF. */
+  uppercaseBottom?: boolean
+  /** Maiuscolo badge sopra (extra, ranking/nastro, caption premi) (default OFF): chiave local/server. */
+  defaultUppercaseTop?: boolean
+  /** Chiave flat server (ServerDefaults.uppercaseTop): assente = OFF. */
+  uppercaseTop?: boolean
   /** Chiave flat server (ServerDefaults.portraitBackdropFallback): assente = ON. */
   portraitBackdropFallback?: boolean
   /** Chiave flat server (ServerDefaults.autoWordmark): assente = ON. */
@@ -1151,6 +1168,8 @@ function buildFromStored(d: StoredDefaults | null): DefaultsState {
     // Automazioni (default ON): chiave assente = comportamento storico.
     defaultPortraitBackdropFallback: d.defaultPortraitBackdropFallback ?? d.portraitBackdropFallback ?? true,
     defaultAutoWordmark: d.defaultAutoWordmark ?? d.autoWordmark ?? true,
+    defaultUppercaseBottom: d.defaultUppercaseBottom ?? d.uppercaseBottom ?? false,
+    defaultUppercaseTop: d.defaultUppercaseTop ?? d.uppercaseTop ?? false,
     // Migrazione: il vecchio flag unico alimenta entrambi i formati.
     defaultPortraitFitEnabled: d.defaultPortraitFitEnabled ?? d.defaultLogoFitEnabled ?? true,
     defaultLandscapeFitEnabled: d.defaultLandscapeFitEnabled ?? d.defaultLogoFitEnabled ?? true,
@@ -1440,6 +1459,9 @@ export function defaultsToPayload(d: DefaultsState): Record<string, unknown> {
     // `false` memorizzato.
     portraitBackdropFallback: d.defaultPortraitBackdropFallback,
     autoWordmark: d.defaultAutoWordmark,
+    // Sempre emesse (PUT fa merge: omettere la chiave a OFF lascerebbe `true`).
+    uppercaseBottom: d.defaultUppercaseBottom,
+    uppercaseTop: d.defaultUppercaseTop,
     defaultPortraitFitEnabled: d.defaultPortraitFitEnabled,
     defaultLandscapeFitEnabled: d.defaultLandscapeFitEnabled,
     networkLogo: d.defaultNetworkLogo,

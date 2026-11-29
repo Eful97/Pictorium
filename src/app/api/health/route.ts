@@ -10,6 +10,7 @@ import { getJWRankings } from "@/lib/justwatch"
 import { getTop10 } from "@/lib/flixpatrol"
 import { extractUserParam, getScopedUserId, checkUserAuth, userDir } from "@/lib/user-auth"
 import { ownFillerMapInfo, ownFillerRuntimeInfo } from "@/lib/anime-filler"
+import { avSpecsRuntimeInfo } from "@/lib/av-specs-remote"
 
 // Fix L15: i campi streaming devono testare DAVVERO JustWatch e FlixPatrol
 // (prima testavano due endpoint TMDB, fuorviante). I probe girano solo con
@@ -197,6 +198,15 @@ export async function GET(request: Request) {
     }
   })()
 
+  // Quality (AV specs) DB provenance, same fail-open contract as `filler`.
+  const quality = (() => {
+    try {
+      return avSpecsRuntimeInfo()
+    } catch {
+      return { enabled: false, source: "bundled" as const, refreshedAt: null, refreshHours: 24, recordCount: 0 }
+    }
+  })()
+
   const health = {
     status: tmdbTrending.ok && tmdbSearch.ok ? "healthy" : "degraded",
     timestamp: new Date().toISOString(),
@@ -207,6 +217,7 @@ export async function GET(request: Request) {
     streaming: { justwatch, flixpatrol },
     storage,
     filler,
+    quality,
   }
 
   const storageOk = storageMode === "kv" || storage.dataDirWritable || storage.mappingCount === 0

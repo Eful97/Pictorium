@@ -46,6 +46,13 @@ interface HealthData {
     snapshotDate: string | null
     recordCount: number
   }
+  quality?: {
+    enabled: boolean
+    source: "remote" | "bundled"
+    refreshedAt: string | null
+    refreshHours: number
+    recordCount: number
+  }
 }
 
 interface CacheTagEntry {
@@ -143,13 +150,26 @@ function StatusRow({ label, ok, extra }: { label: string; ok: boolean | null; ex
  * status cards are never affected.
  */
 function AnimeFillerCard({ filler }: { filler?: HealthData["filler"] }) {
+  return <DbProvenanceCard db={filler} title={t("ui.statusFillerTitle")} testId="status-filler-card" />
+}
+
+/** Quality (AV specs) database provenance: same layout/fail-open as the filler card. */
+function QualityDbCard({ quality }: { quality?: HealthData["quality"] }) {
+  return <DbProvenanceCard db={quality} title={t("ui.statusQualityTitle")} testId="status-quality-card" />
+}
+
+function DbProvenanceCard({ db: filler, title, testId }: {
+  db?: { source: "remote" | "bundled"; refreshedAt: string | null; snapshotDate?: string | null; recordCount: number }
+  title: string
+  testId: string
+}) {
   const refreshedAt = filler?.refreshedAt ?? null
   const validRefreshedAt = refreshedAt && !Number.isNaN(new Date(refreshedAt).getTime())
     ? refreshedAt
     : null
   return (
-    <div className="surface-card border-white/10 rounded-2xl p-5 shadow-xl" data-testid="status-filler-card">
-      <h2 className="text-base font-semibold mb-3">{t("ui.statusFillerTitle")}</h2>
+    <div className="surface-card border-white/10 rounded-2xl p-5 shadow-xl" data-testid={testId}>
+      <h2 className="text-base font-semibold mb-3">{title}</h2>
       <div className="space-y-1">
         <StatusRow
           label={t("ui.statusFillerUpdated")}
@@ -397,7 +417,7 @@ export default function StatusPage() {
         {loading && <p className="text-zinc-400 mt-4">{t("ui.statusLoading")}</p>}
         {error && <p className="text-red-400 mt-4">{t("ui.statusError", { msg: error })}</p>}
         {/* Filler card stays visible on a failed health fetch (honest unavailable row). */}
-        {!loading && !data && <div className="mt-6"><AnimeFillerCard /></div>}
+        {!loading && !data && <div className="mt-6 space-y-6"><AnimeFillerCard /><QualityDbCard /></div>}
         {data && (
           <div className="mt-6 space-y-6">
             <div className="surface-card border-white/10 rounded-2xl p-5 shadow-xl">
@@ -428,6 +448,8 @@ export default function StatusPage() {
             </div>
 
             <AnimeFillerCard filler={data.filler} />
+
+            <QualityDbCard quality={data.quality} />
 
             <div className="surface-card border-white/10 rounded-2xl p-5 shadow-xl">
               <h2 className="text-base font-semibold mb-3">{t("ui.statusStorage")}</h2>

@@ -516,6 +516,8 @@ export const posterQuerySchema = z.object({
   /** Standalone extra-badge style (absent = legacy `rs` fallback). */
   xbs: boundedQueryString(16),
   bfont: boundedQueryString(24),
+  ucaseb: boundedQueryString(4),
+  ucaset: boundedQueryString(4),
   // Text-as-logo: testo libero con bound stretto (oltre = 400, come
   // extra/label) e font allowlisted all'enum dei badge (enum finita:
   // un valore ignoto ricade su "inter" al render, stessa resa).

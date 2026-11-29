@@ -7,7 +7,7 @@ import {
 
 /**
  * Badge Lab retirement (correction cycle 3): no `badgelab` primary tab.
- * - `PRIMARY_SETTINGS_TABS` exposes exactly the five native tabs
+ * - `PRIMARY_SETTINGS_TABS` exposes exactly the six native tabs
  *   (Preset, Information, Badge, Tags, Transform): the former Classifiche
  *   tab was folded into Information (on/off masters) and Badge (ranking
  *   style), while its id stays accepted for legacy deep links.
@@ -28,6 +28,7 @@ describe("settings-tab Lab retirement", () => {
       "badge",
       "tags",
       "trasforma",
+      "position",
     ])
     expect(PRIMARY_SETTINGS_TABS as readonly string[]).not.toContain("badgelab")
     expect(PRIMARY_SETTINGS_TABS as readonly string[]).not.toContain("rankings")

@@ -156,7 +156,7 @@ export const POSTER_CACHE_ALLOWLIST: ReadonlySet<string> = new Set([
   "bit",
   "bscale", "box", "boy", "gradHeight", "blur", "bf", "bd", "voteAverage",
   "year", "rd", "fad", "mv", "fmt", "format", "shape", "layout", "freshScope", "qgl", "align", "ac",
-  "tl", "bl", "bs", "rs", "xbs", "bfont", "sepstyle", "ts", "tsh", "dv",
+  "tl", "bl", "bs", "rs", "xbs", "bfont", "ucaseb", "ucaset", "sepstyle", "ts", "tsh", "dv",
   // Text-as-logo (titoli senza logo TMDB): `ltext` è testo libero ma con
   // bound stretto (60) e canonicalizzato sul valore del mapping in presets
   // mode (come `extra`), così un ?ltext=$RANDOM non frammenta la cache;

@@ -187,6 +187,10 @@ export const configTokenSchema = z.object({
   // per-titolo o per-forma: valgono per l'intero spazio.
   portraitBackdropFallback: z.boolean().optional(),
   autoWordmark: z.boolean().optional(),
+  // Maiuscolo badge sotto (genere · voto · anno, nomi rating custom) (default OFF: assente = resa storica).
+  uppercaseBottom: z.boolean().optional(),
+  // Maiuscolo badge sopra (extra, ranking/nastro, caption premi) (default OFF: assente = resa storica).
+  uppercaseTop: z.boolean().optional(),
   // customBadge con limite di lunghezza (finding 8): un valore illimitato
   // gonfierebbe il token firmato (URL condivise) e la label SVG del badge.
   customBadge: z.string().max(40).optional(),

@@ -587,7 +587,7 @@ describe("SettingsPanel shape, resize and tab homes", () => {
 })
 
 describe("SettingsPanel prefs/data panels", () => {
-  it("prefs keeps delivery format, region and episode source staged under Save", async () => {
+  it("prefs keeps delivery format staged under Save", async () => {
     const { ctx } = renderPanel()
     await screen.findByTestId("presets-panel")
     fireEvent.click(screen.getByTestId("settings-secondary-prefs"))

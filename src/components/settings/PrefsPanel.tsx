@@ -1,6 +1,6 @@
 "use client"
 
-import { Globe, Image as ImageIcon, Palette, RectangleHorizontal, RectangleVertical, RotateCcw, Sparkles, Sun, Tv, Type } from "lucide-react"
+import { Globe, Image as ImageIcon, Palette, RectangleHorizontal, RectangleVertical, RotateCcw, Sun, Tv } from "lucide-react"
 import { usePSelector } from "@/lib/context"
 import { useT } from "@/lib/contexts/TranslationContext"
 import { usePosterEditor } from "@/lib/contexts/PosterEditorContext"
@@ -8,6 +8,16 @@ import { Toggle } from "@/components/Toggle"
 import { ThemeToggle } from "@/components/ThemeToggle"
 import { CHART_REGIONS, GLOBAL_REGION_CODE } from "@/lib/regions"
 import { UI_LANGUAGES } from "@/lib/utils"
+import { PosterBaseDefaults, PosterLogoDefaults } from "@/components/settings/PosterDefaultsSection"
+
+/** Marca i controlli che si applicano subito, senza passare dal Save del footer. */
+function ImmediateBadge({ label }: { label: string }) {
+  return (
+    <span className="ml-2 inline-flex items-center rounded-full bg-emerald-500/15 px-2 py-0.5 text-[10px] font-semibold text-emerald-300 align-middle">
+      {label}
+    </span>
+  )
+}
 
 /** Scheda Prefs (localizzazione, metadati episodi, default rotazione/poster, aspetto). Estratta da SettingsPanel: solo JSX + context. */
 export function PrefsPanel({ active }: { active: boolean }) {
@@ -32,9 +42,10 @@ export function PrefsPanel({ active }: { active: boolean }) {
           <Globe className="w-4 h-4 text-accent-orange" />
           <span>{t("ui.chooseLanguage")} & {t("ui.region")}</span>
         </h3>
+        <p className="text-[11px] text-zinc-400 leading-relaxed -mt-1.5">{t("ui.prefsLanguageDesc")}</p>
         <div className="space-y-3 pt-1">
           <div className="flex items-center justify-between gap-3">
-            <span className="text-zinc-200 text-xs sm:text-sm font-medium">{t("ui.chooseLanguage")}</span>
+            <span className="text-zinc-200 text-xs sm:text-sm font-medium">{t("ui.chooseLanguage")}<ImmediateBadge label={t("ui.appliedImmediately")} /></span>
             <select
               value={lang}
               onChange={(e) => {
@@ -236,141 +247,13 @@ export function PrefsPanel({ active }: { active: boolean }) {
         </fieldset>
       </section>
 
-      {/* Gruppo 4: Default Poster — formato di consegna, basi automatiche, compatibilità logo */}
-      <section
-        aria-labelledby="prefs-poster-defaults-title"
-        className="bg-surface/50 border border-surface2/60 rounded-xl p-4 space-y-3.5 shadow-sm"
-      >
-        <h3 id="prefs-poster-defaults-title" className="font-semibold text-zinc-100 text-sm flex items-center gap-2">
-          <Palette className="w-4 h-4 text-purple-400" />
-          <span>{t("ui.settingsTabStyle")}</span>
-        </h3>
-        <fieldset className="min-w-0 border-0 p-0 m-0">
-          <legend className="sr-only">{t("ui.settingsTabStyle")}</legend>
-          <div className="space-y-1 divide-y divide-white/[0.04]">
-            <div className="flex items-center justify-between py-1.5">
-              <span className="text-zinc-200 text-xs sm:text-sm font-medium flex items-center gap-2">
-                <RectangleHorizontal className="w-4 h-4 text-accent-orange shrink-0" />
-                <span>{t("ui.posterShape")} ({t("ui.posterLayoutStremio")})</span>
-              </span>
-              <div className="flex gap-2">
-                <button
-                  type="button"
-                  title={t("ui.posterShapePortrait")}
-                  aria-label={t("ui.posterShapePortrait")}
-                  aria-pressed={ed.defaultPosterShape !== "landscape"}
-                  onClick={() => {
-                    ed.setDefaultPosterShape("poster")
-                  }}
-                  className={`px-3.5 py-2 min-h-[40px] rounded-xl text-xs sm:text-sm font-semibold transition duration-150 cursor-pointer flex items-center gap-1.5 touch-manipulation ${
-                    ed.defaultPosterShape !== "landscape"
-                      ? "bg-white/20 text-white shadow-sm"
-                      : "bg-white/5 text-muted hover:bg-white/10 hover:text-zinc-200"
-                  }`}
-                >
-                  <RectangleVertical className="w-4 h-4" />
-                  <span>{t("ui.posterShapePortrait")}</span>
-                </button>
-                <button
-                  type="button"
-                  title={t("ui.posterShapeLandscape")}
-                  aria-label={t("ui.posterShapeLandscape")}
-                  aria-pressed={ed.defaultPosterShape === "landscape"}
-                  onClick={() => {
-                    ed.setDefaultPosterShape("landscape")
-                  }}
-                  className={`px-3.5 py-2 min-h-[40px] rounded-xl text-xs sm:text-sm font-semibold transition duration-150 cursor-pointer flex items-center gap-1.5 touch-manipulation ${
-                    ed.defaultPosterShape === "landscape"
-                      ? "bg-white/20 text-white shadow-sm"
-                      : "bg-white/5 text-muted hover:bg-white/10 hover:text-zinc-200"
-                  }`}
-                >
-                  <RectangleHorizontal className="w-4 h-4" />
-                  <span>{t("ui.posterShapeLandscape")}</span>
-                </button>
-              </div>
-            </div>
-            <div className="py-1.5 space-y-1">
-              <div className="flex items-center justify-between">
-                <span className="text-zinc-200 text-xs sm:text-sm font-medium flex items-center gap-2">
-                  <RectangleVertical className="w-4 h-4 text-zinc-400 shrink-0" />
-                  <span>{t("ui.disableCleanPosters")}</span>
-                </span>
-                <Toggle
-                  value={ed.defaultDisableCleanPosters}
-                  onChange={(v) => {
-                    ed.setDefaultDisableCleanPosters(v)
-                  }}
-                  label={t("ui.disableCleanPosters")}
-                />
-              </div>
-              <p className="text-xs text-zinc-400 leading-relaxed pl-6">
-                {t("ui.disableCleanPostersHint")}
-              </p>
-            </div>
-            <div className="py-1.5 space-y-1">
-              <div className="flex items-center justify-between">
-                <span className="text-zinc-200 text-xs sm:text-sm font-medium flex items-center gap-2">
-                  <RectangleHorizontal className="w-4 h-4 text-zinc-400 shrink-0" />
-                  <span>{t("ui.portraitBackdropFallback")}</span>
-                </span>
-                <Toggle
-                  value={ed.defaultPortraitBackdropFallback}
-                  onChange={(v) => {
-                    ed.setDefaultPortraitBackdropFallback(v)
-                  }}
-                  label={t("ui.portraitBackdropFallback")}
-                />
-              </div>
-              <p className="text-xs text-zinc-400 leading-relaxed pl-6">
-                {t("ui.portraitBackdropFallbackHint")}
-              </p>
-            </div>
-            <div className="py-1.5 space-y-1">
-              <div className="flex items-center justify-between">
-                <span className="text-zinc-200 text-xs sm:text-sm font-medium flex items-center gap-2">
-                  <Type className="w-4 h-4 text-zinc-400 shrink-0" />
-                  <span>{t("ui.autoWordmark")}</span>
-                </span>
-                <Toggle
-                  value={ed.defaultAutoWordmark}
-                  onChange={(v) => {
-                    ed.setDefaultAutoWordmark(v)
-                  }}
-                  label={t("ui.autoWordmark")}
-                />
-              </div>
-              <p className="text-xs text-zinc-400 leading-relaxed pl-6">
-                {t("ui.autoWordmarkHint")}
-              </p>
-            </div>
-            <div className="flex items-center justify-between py-1.5">
-              <span className="text-zinc-200 text-xs sm:text-sm font-medium flex items-center gap-2">
-                <Sparkles className="w-4 h-4 text-amber-400 shrink-0" />
-                <span>{t("ui.logoFitPortrait")}</span>
-              </span>
-              <Toggle
-                value={ed.defaultPortraitFitEnabled}
-                onChange={ed.setDefaultPortraitFitEnabled}
-                label={t("ui.logoFitPortrait")}
-              />
-            </div>
-            <div className="flex items-center justify-between py-1.5">
-              <span className="text-zinc-200 text-xs sm:text-sm font-medium flex items-center gap-2">
-                <Sparkles className="w-4 h-4 text-amber-400 shrink-0" />
-                <span>{t("ui.logoFitLandscape")}</span>
-              </span>
-              <Toggle
-                value={ed.defaultLandscapeFitEnabled}
-                onChange={ed.setDefaultLandscapeFitEnabled}
-                label={t("ui.logoFitLandscape")}
-              />
-            </div>
-          </div>
-        </fieldset>
-      </section>
+      {/* Gruppo 4: Stile Poster — formato di consegna e basi automatiche */}
+      <PosterBaseDefaults active={active} />
 
-      {/* Gruppo 5: Aspetto dell'interfaccia — tema e tinta dinamica */}
+      {/* Gruppo 5: Loghi — wordmark automatico e adattamento logo */}
+      <PosterLogoDefaults active={active} />
+
+      {/* Gruppo 6: Aspetto dell'interfaccia — tema e tinta dinamica */}
       <section
         aria-labelledby="prefs-appearance-title"
         className="bg-surface/50 border border-surface2/60 rounded-xl p-4 space-y-3.5 shadow-sm"
@@ -378,7 +261,9 @@ export function PrefsPanel({ active }: { active: boolean }) {
         <h3 id="prefs-appearance-title" className="font-semibold text-zinc-100 text-sm flex items-center gap-2">
           <Sun className="w-4 h-4 text-accent-orange" />
           <span>{t("ui.commonAppearance")}</span>
+          <ImmediateBadge label={t("ui.appliedImmediately")} />
         </h3>
+        <p className="text-[11px] text-zinc-400 leading-relaxed -mt-1.5">{t("ui.prefsAppearanceDesc")}</p>
         <fieldset className="min-w-0 border-0 p-0 m-0">
           <legend className="sr-only">{t("ui.commonAppearance")}</legend>
           <div className="space-y-1 divide-y divide-white/[0.04]">

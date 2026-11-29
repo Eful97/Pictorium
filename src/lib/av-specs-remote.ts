@@ -136,6 +136,26 @@ export function avSpecsPrevEpoch(): string | null {
   return prevEpoch
 }
 
+export interface AVSpecsRuntimeInfo {
+  enabled: boolean
+  source: "remote" | "bundled"
+  refreshedAt: string | null
+  refreshHours: number
+  recordCount: number
+}
+
+/** Quality DB provenance for the status page; only schedules the background refresh. */
+export function avSpecsRuntimeInfo(): AVSpecsRuntimeInfo {
+  maybeRefresh()
+  return {
+    enabled: !REMOTE_DISABLED,
+    source: remote ? "remote" : "bundled",
+    refreshedAt: remote ? new Date(loadedAt).toISOString() : null,
+    refreshHours: REFRESH_HOURS,
+    recordCount: remote?.size ?? seed.size,
+  }
+}
+
 /** Test/admin hook: refresh now and report whether the snapshot is current. */
 export async function refreshAVSpecsNow(): Promise<boolean> {
   if (REMOTE_DISABLED) return false

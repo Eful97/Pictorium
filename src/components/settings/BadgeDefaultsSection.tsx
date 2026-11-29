@@ -414,7 +414,7 @@ export function BadgeDefaultsSection({ active, shape, onPreviewFamilyChange, pre
                   : "bg-white/5 text-muted hover:bg-white/10 hover:text-zinc-200"
               }`}
             >
-              Follow rank
+              {t("ui.followRank")}
             </button>
             <button
               type="button"

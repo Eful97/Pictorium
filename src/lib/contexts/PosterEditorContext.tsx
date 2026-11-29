@@ -483,6 +483,12 @@ export interface PosterEditorCtx {
   /** Wordmark automatico dal titolo quando manca un logo (default ON, globale). */
   defaultAutoWordmark: boolean
   setDefaultAutoWordmark: (v: boolean | ((prev: boolean) => boolean)) => void
+  /** Maiuscolo badge sotto (genere · voto · anno, nomi rating custom) (default OFF). */
+  defaultUppercaseBottom: boolean
+  setDefaultUppercaseBottom: (v: boolean | ((prev: boolean) => boolean)) => void
+  /** Maiuscolo badge sopra (extra, ranking/nastro, caption premi) (default OFF). */
+  defaultUppercaseTop: boolean
+  setDefaultUppercaseTop: (v: boolean | ((prev: boolean) => boolean)) => void
   defaultAutoRotateBackdrop: boolean
   setDefaultAutoRotateBackdrop: (v: boolean | ((prev: boolean) => boolean)) => void
   /** Best-fit automatico per formato (sdoppiato dal vecchio flag unico). */
@@ -973,6 +979,8 @@ export function PosterEditorProvider({
     defaultDisableCleanPosters,
     defaultPortraitBackdropFallback,
     defaultAutoWordmark,
+    defaultUppercaseBottom,
+    defaultUppercaseTop,
     landscape: landscapeDefaults,
     episodeMetadataSource, defaultEpisodeMetadataSource,
     defaultEpisodeThumbnails,
@@ -1886,6 +1894,16 @@ export function PosterEditorProvider({
       const next = typeof v === "function" ? v(defaultAutoWordmark) : v
       update({ defaultAutoWordmark: next })
     }, [defaultAutoWordmark, update])
+  const setDefaultUppercaseBottom = useCallback(
+    (v: boolean | ((prev: boolean) => boolean)) => {
+      const next = typeof v === "function" ? v(defaultUppercaseBottom) : v
+      update({ defaultUppercaseBottom: next })
+    }, [defaultUppercaseBottom, update])
+  const setDefaultUppercaseTop = useCallback(
+    (v: boolean | ((prev: boolean) => boolean)) => {
+      const next = typeof v === "function" ? v(defaultUppercaseTop) : v
+      update({ defaultUppercaseTop: next })
+    }, [defaultUppercaseTop, update])
   const setDefaultPortraitFitEnabled = useCallback(
     (v: boolean | ((prev: boolean) => boolean)) => {
       const next = typeof v === "function" ? v(defaultPortraitFitEnabled) : v
@@ -2594,6 +2612,10 @@ export function PosterEditorProvider({
       setDefaultPortraitBackdropFallback,
       defaultAutoWordmark,
       setDefaultAutoWordmark,
+      defaultUppercaseBottom,
+      setDefaultUppercaseBottom,
+      defaultUppercaseTop,
+      setDefaultUppercaseTop,
       defaultAutoRotateBackdrop,
       setDefaultAutoRotateBackdrop,
       defaultPortraitFitEnabled,
@@ -2942,6 +2964,8 @@ export function PosterEditorProvider({
       defaultDisableCleanPosters, setDefaultDisableCleanPosters,
       defaultPortraitBackdropFallback, setDefaultPortraitBackdropFallback,
       defaultAutoWordmark, setDefaultAutoWordmark,
+      defaultUppercaseBottom, setDefaultUppercaseBottom,
+      defaultUppercaseTop, setDefaultUppercaseTop,
       defaultAutoRotateBackdrop, setDefaultAutoRotateBackdrop,
       defaultPortraitFitEnabled, setDefaultPortraitFitEnabled,
       defaultLandscapeFitEnabled, setDefaultLandscapeFitEnabled,

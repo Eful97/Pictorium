@@ -136,6 +136,24 @@ describe("useSettingsSession draft foundation", () => {
     expect(outerBefore).toEqual({ font: "inter", age: false, layout: "standard" })
   })
 
+  it("resetToFactory stages the factory look, keeps locale, never persists until Save", async () => {
+    const { result } = renderHook(() => useSettingsSession(), { wrapper })
+    await settle()
+    editDraft(result.current)
+    act(() => result.current.discard())
+    act(() => {
+      result.current.value.setDefaultBadgeFont("oswald")
+      result.current.value.setDefaultRegion("US")
+      result.current.value.setLandscape({ topBadgeScale: 150 })
+    })
+    act(() => result.current.resetToFactory())
+    expect(result.current.value.defaultBadgeFont).toBe("inter")
+    expect(result.current.value.defaultRegion).toBe("US")
+    expect(result.current.value.landscape.topBadgeScale).not.toBe(150)
+    await settle()
+    expect(putBodies).toEqual([])
+  })
+
   it("override provider previews the draft while the outer truth stays live", async () => {
     let outerSeen: PosterEditorCtx | null = null
     let draftSeen: PosterEditorCtx | null = null

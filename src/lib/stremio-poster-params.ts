@@ -93,6 +93,10 @@ export interface StremioPosterParamsInput {
   readonly extraBadgeStyle?: ExtraBadgeStyle | ExtraBadgeFollowRank | null
   /** Font dei testi badge ("inter" = resa storica). */
   readonly badgeFont?: BadgeFont
+  /** Maiuscolo badge sotto (genere · voto · anno, nomi rating custom): emesso come `ucaseb=1` solo se true (URL esistenti invariati). */
+  readonly uppercaseBottom?: boolean
+  /** Maiuscolo badge sopra (extra, ranking/nastro, caption premi): emesso come `ucaset=1` solo se true (URL esistenti invariati). */
+  readonly uppercaseTop?: boolean
   /** Quality style: emitted as `qbs` only when non-standard (stable cache). */
   readonly qualityBadgeStyle?: QualityBadgeStyle | null
   /** Formati A/V abilitati: emessi come `formats` solo se specificati. */
@@ -599,6 +603,10 @@ export function buildStremioPosterSearchParams(input: StremioPosterParamsInput):
   // query > mapping > config > defaults (un mapping salvato non-"inter"
   // vincerebbe sul default dello spazio senza il parametro).
   params.set("bfont", input.badgeFont || "inter")
+  // Maiuscolo badge sotto/sopra: solo ON (OFF = assente → URL e cache
+  // esistenti byte-identici; il server risolve OFF da solo).
+  if (input.uppercaseBottom === true) params.set("ucaseb", "1")
+  if (input.uppercaseTop === true) params.set("ucaset", "1")
   // Quality style only when non-standard: existing URLs stay identical
   // and the cache is not invalidated (the server resolves standard alone).
   if (isQualityBadgeStyle(input.qualityBadgeStyle) && input.qualityBadgeStyle !== DEFAULT_QUALITY_BADGE_STYLE) {
