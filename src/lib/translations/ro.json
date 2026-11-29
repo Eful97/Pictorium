@@ -92,7 +92,7 @@
   "ui.inherited": "Moștenit",
   "ui.followRank": "Follow rank",
   "ui.settingsResetAll": "Reset to defaults",
-  "ui.settingsResetAllHint": "Return the poster look to factory values (language, region and providers are kept). Nothing is saved until you press Save.",
+  "ui.settingsResetAllHint": "Readuce aspectul posterelor la valorile din fabrică. Limba, țara, formatul datei, calitatea imaginii și furnizorii sunt păstrați. Nimic nu se salvează până apeși Salvare.",
   "ui.settingsResetAllStaged": "Defaults restored in the draft: press Save to apply",
   "ui.appliedImmediately": "Applied immediately",
   "ui.uppercaseSection": "Uppercase",
@@ -1504,5 +1504,9 @@
   "ui.jwGenre_spt": "Sport",
   "ui.jwGenre_trl": "Thriller",
   "ui.jwGenre_war": "Război",
-  "ui.jwGenre_wsn": "Western"
+  "ui.jwGenre_wsn": "Western",
+  "ui.prefsLanguageDesc": "Limba interfeței se aplică imediat. Țara stabilește clasamentele și limba titlurilor.",
+  "ui.prefsPosterStyleDesc": "Formatul de livrare pentru posterele noi, plus regulile automate de bază și de rezervă.",
+  "ui.prefsLogosDesc": "Semnul textual și ajustarea logo-ului aplicate automat fiecărui poster.",
+  "ui.prefsAppearanceDesc": "Tema interfeței și culoarea de accent. Ambele se aplică imediat, fără Salvare."
 }

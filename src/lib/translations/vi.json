@@ -93,7 +93,7 @@
   "ui.inherited": "Kế thừa",
   "ui.followRank": "Follow rank",
   "ui.settingsResetAll": "Reset to defaults",
-  "ui.settingsResetAllHint": "Return the poster look to factory values (language, region and providers are kept). Nothing is saved until you press Save.",
+  "ui.settingsResetAllHint": "Đưa giao diện poster về giá trị mặc định. Ngôn ngữ, quốc gia, định dạng ngày, chất lượng hình ảnh và nhà cung cấp được giữ lại. Không lưu gì cho đến khi bạn nhấn Lưu.",
   "ui.settingsResetAllStaged": "Defaults restored in the draft: press Save to apply",
   "ui.appliedImmediately": "Applied immediately",
   "ui.uppercaseSection": "Uppercase",
@@ -1504,5 +1504,9 @@
   "ui.jwGenre_spt": "Thể thao",
   "ui.jwGenre_trl": "Giật gân",
   "ui.jwGenre_war": "Chiến tranh",
-  "ui.jwGenre_wsn": "Cao bồi"
+  "ui.jwGenre_wsn": "Cao bồi",
+  "ui.prefsLanguageDesc": "Ngôn ngữ giao diện áp dụng ngay. Quốc gia quyết định bảng xếp hạng và ngôn ngữ tiêu đề.",
+  "ui.prefsPosterStyleDesc": "Định dạng giao poster mới cùng các quy tắc tự động cơ bản và dự phòng.",
+  "ui.prefsLogosDesc": "Chữ hiệu và căn chỉnh logo được áp dụng tự động cho mọi poster.",
+  "ui.prefsAppearanceDesc": "Giao diện và màu nhấn. Cả hai áp dụng ngay, không cần Lưu."
 }

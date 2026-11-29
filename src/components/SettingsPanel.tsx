@@ -15,7 +15,7 @@ import { PositionPanel } from "@/components/settings/PositionPanel"
 import { DataPanel } from "@/components/settings/DataPanel"
 import { ApiKeysSection } from "@/components/settings/ApiKeysSection"
 import { SettingsSearch } from "@/components/settings/SettingsSearch"
-import { PosterLogoDefaults, PosterTextDefaults } from "@/components/settings/PosterDefaultsSection"
+import { PosterTextDefaults } from "@/components/settings/PosterDefaultsSection"
 import { PrefsPanel } from "@/components/settings/PrefsPanel"
 import { PresetsPanel } from "@/components/settings/PresetsPanel"
 import { ThumbnailSettingsSection } from "@/components/settings/ThumbnailSettingsSection"
@@ -74,6 +74,18 @@ const SECONDARY_TABS: ReadonlyArray<{ id: SecondaryTabId; labelKey: string; icon
   { id: "spazio", labelKey: "ui.settingsTabSpace", icon: KeyRound },
   { id: "data", labelKey: "ui.settingsTabData", icon: Database },
 ]
+
+/**
+ * Search-result destination: unlike `normalizeTab`, legacy deep-link remaps do
+ * NOT apply. The search index names the tab that actually hosts the control,
+ * so `badge` must land on Badge — folding it to Preset would silently send the
+ * user to the wrong tab. Returns null for ids the panel does not render.
+ */
+function resolveSearchTab(tab: string): TabId | null {
+  const ids = [...PRIMARY_TABS, ...SECONDARY_TABS].map((t) => t.id) as string[]
+  if (ids.includes(tab)) return tab as TabId
+  return normalizeTab(tab)
+}
 
 function normalizeTab(tab: string | null): TabId | null {
   if (tab === "badge") return "preset"
@@ -617,9 +629,12 @@ export function SettingsPanel({ setSettingsOpen, exportData, importData, mobile,
         })}
       </div>
       <SettingsSearch
-        onPick={(tab) => requestTabChange(normalizeTab(tab) ?? "preset")}
+        onPick={(tab) => {
+          const target = resolveSearchTab(tab)
+          if (target) requestTabChange(target)
+        }}
         tabLabel={(tab) => {
-          const id = normalizeTab(tab)
+          const id = resolveSearchTab(tab)
           const def = [...PRIMARY_TABS, ...SECONDARY_TABS].find((x) => x.id === id)
           return def ? t(def.labelKey) : ""
         }}
@@ -926,7 +941,6 @@ export function SettingsPanel({ setSettingsOpen, exportData, importData, mobile,
             previewFamily={previewFamily}
             geometryOnly
           />
-          <PosterLogoDefaults active={activeTab === "transform" && !thumbnailTarget} />
           <PositionPanel
             active={activeTab === "position" && !thumbnailTarget}
             previewShape={controlShape}

@@ -14,7 +14,6 @@ import type { DefaultsPreviewDemoMedia } from "@/lib/poster-url"
 import { buildDefaultsPreviewUrlFromEditor } from "@/components/settings/DefaultsPosterPreview"
 import { PosterStyleCard } from "@/components/settings/PosterStyleCard"
 import { VisualPresetsSection } from "@/components/settings/VisualPresetsSection"
-import { PosterBaseDefaults } from "@/components/settings/PosterDefaultsSection"
 import { READY_PRESET_ENTRIES } from "@/lib/ready-visual-presets"
 import {
   captureVisualPreset,
@@ -278,7 +277,6 @@ export function PresetsPanel({
         onApplyPreset={(preset: VisualPreset) => applyDesired(preset.values, false, false, false, { id: preset.id, name: preset.name, kind: "personal" })}
         onPublishPreset={multiUser ? (preset: VisualPreset) => void publishPreset(preset) : undefined}
       />
-      <PosterBaseDefaults active={active} />
       {active && multiUser && (
         <SharedPresetsSection
           shape={shape}

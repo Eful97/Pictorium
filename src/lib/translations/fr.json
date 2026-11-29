@@ -92,7 +92,7 @@
   "ui.inherited": "Hérité",
   "ui.followRank": "Follow rank",
   "ui.settingsResetAll": "Reset to defaults",
-  "ui.settingsResetAllHint": "Return the poster look to factory values (language, region and providers are kept). Nothing is saved until you press Save.",
+  "ui.settingsResetAllHint": "Rétablit l'apparence des posters aux valeurs d'usine. Langue, pays, format de date, qualité d'image et fournisseurs sont conservés. Rien n'est enregistré avant Enregistrer.",
   "ui.settingsResetAllStaged": "Defaults restored in the draft: press Save to apply",
   "ui.appliedImmediately": "Applied immediately",
   "ui.uppercaseSection": "Uppercase",
@@ -1504,5 +1504,9 @@
   "ui.jwGenre_spt": "Sport",
   "ui.jwGenre_trl": "Thriller",
   "ui.jwGenre_war": "Guerre",
-  "ui.jwGenre_wsn": "Western"
+  "ui.jwGenre_wsn": "Western",
+  "ui.prefsLanguageDesc": "La langue de l'interface s'applique immédiatement. Le pays définit les classements et la langue des titres.",
+  "ui.prefsPosterStyleDesc": "Format de livraison des nouveaux posters, plus les règles automatiques de base et de repli.",
+  "ui.prefsLogosDesc": "Logotype texte et ajustement du logo appliqués automatiquement à chaque poster.",
+  "ui.prefsAppearanceDesc": "Thème de l'interface et couleur d'accent. Les deux s'appliquent immédiatement, sans Enregistrer."
 }

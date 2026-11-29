@@ -92,7 +92,7 @@
   "ui.inherited": "継承",
   "ui.followRank": "Follow rank",
   "ui.settingsResetAll": "Reset to defaults",
-  "ui.settingsResetAllHint": "Return the poster look to factory values (language, region and providers are kept). Nothing is saved until you press Save.",
+  "ui.settingsResetAllHint": "ポスターの見た目を工場出荷時の値に戻します。言語・国・日付形式・画質・プロバイダーは保持されます。保存を押すまで何も保存されません。",
   "ui.settingsResetAllStaged": "Defaults restored in the draft: press Save to apply",
   "ui.appliedImmediately": "Applied immediately",
   "ui.uppercaseSection": "Uppercase",
@@ -1504,5 +1504,9 @@
   "ui.jwGenre_spt": "スポーツ",
   "ui.jwGenre_trl": "スリラー",
   "ui.jwGenre_war": "戦争",
-  "ui.jwGenre_wsn": "西部劇"
+  "ui.jwGenre_wsn": "西部劇",
+  "ui.prefsLanguageDesc": "インターフェースの言語はすぐに反映されます。国はランキングとタイトルの言語を決めます。",
+  "ui.prefsPosterStyleDesc": "新しいポスターの配信形式と、自動の基本・フォールバック規則。",
+  "ui.prefsLogosDesc": "ワードマークとロゴの調整をすべてのポスターに自動で適用します。",
+  "ui.prefsAppearanceDesc": "インターフェースのテーマとアクセント色。どちらも保存不要ですぐに反映されます。"
 }

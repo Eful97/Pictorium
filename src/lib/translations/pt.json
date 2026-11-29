@@ -92,7 +92,7 @@
   "ui.inherited": "Herdado",
   "ui.followRank": "Follow rank",
   "ui.settingsResetAll": "Reset to defaults",
-  "ui.settingsResetAllHint": "Return the poster look to factory values (language, region and providers are kept). Nothing is saved until you press Save.",
+  "ui.settingsResetAllHint": "Repõe o aspeto dos pósteres nos valores de fábrica. Idioma, país, formato de data, qualidade de imagem e fornecedores são mantidos. Nada é guardado até premires Guardar.",
   "ui.settingsResetAllStaged": "Defaults restored in the draft: press Save to apply",
   "ui.appliedImmediately": "Applied immediately",
   "ui.uppercaseSection": "Uppercase",
@@ -1504,5 +1504,9 @@
   "ui.jwGenre_spt": "Esporte",
   "ui.jwGenre_trl": "Suspense",
   "ui.jwGenre_war": "Guerra",
-  "ui.jwGenre_wsn": "Faroeste"
+  "ui.jwGenre_wsn": "Faroeste",
+  "ui.prefsLanguageDesc": "O idioma da interface aplica-se de imediato. O país define as listas e o idioma dos títulos.",
+  "ui.prefsPosterStyleDesc": "Formato de entrega dos novos pósteres e as regras automáticas de base e de recurso.",
+  "ui.prefsLogosDesc": "Marca textual e ajuste do logotipo aplicados automaticamente a cada póster.",
+  "ui.prefsAppearanceDesc": "Tema da interface e cor de destaque. Ambos se aplicam de imediato, sem Guardar."
 }

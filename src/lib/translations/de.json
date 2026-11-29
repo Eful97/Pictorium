@@ -92,7 +92,7 @@
   "ui.inherited": "Geerbt",
   "ui.followRank": "Follow rank",
   "ui.settingsResetAll": "Reset to defaults",
-  "ui.settingsResetAllHint": "Return the poster look to factory values (language, region and providers are kept). Nothing is saved until you press Save.",
+  "ui.settingsResetAllHint": "Setzt das Poster-Design auf Werkswerte zurück. Sprache, Land, Datumsformat, Bildqualität und Anbieter bleiben erhalten. Nichts wird gespeichert, bis du Speichern drückst.",
   "ui.settingsResetAllStaged": "Defaults restored in the draft: press Save to apply",
   "ui.appliedImmediately": "Applied immediately",
   "ui.uppercaseSection": "Uppercase",
@@ -1504,5 +1504,9 @@
   "ui.jwGenre_spt": "Sport",
   "ui.jwGenre_trl": "Thriller",
   "ui.jwGenre_war": "Krieg",
-  "ui.jwGenre_wsn": "Western"
+  "ui.jwGenre_wsn": "Western",
+  "ui.prefsLanguageDesc": "Die Sprache der Oberfläche gilt sofort. Das Land steuert Charts und Titelmotivsprache.",
+  "ui.prefsPosterStyleDesc": "Lieferformat für neue Poster sowie die automatischen Basis- und Fallback-Regeln.",
+  "ui.prefsLogosDesc": "Wortmarke und Logo-Anpassung, automatisch auf jedes Poster angewendet.",
+  "ui.prefsAppearanceDesc": "Design der Oberfläche und Akzentfarbe. Beides gilt sofort, ohne Speichern."
 }

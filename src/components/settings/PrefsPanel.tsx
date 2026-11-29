@@ -8,6 +8,7 @@ import { Toggle } from "@/components/Toggle"
 import { ThemeToggle } from "@/components/ThemeToggle"
 import { CHART_REGIONS, GLOBAL_REGION_CODE } from "@/lib/regions"
 import { UI_LANGUAGES } from "@/lib/utils"
+import { PosterBaseDefaults, PosterLogoDefaults } from "@/components/settings/PosterDefaultsSection"
 
 /** Marca i controlli che si applicano subito, senza passare dal Save del footer. */
 function ImmediateBadge({ label }: { label: string }) {
@@ -41,6 +42,7 @@ export function PrefsPanel({ active }: { active: boolean }) {
           <Globe className="w-4 h-4 text-accent-orange" />
           <span>{t("ui.chooseLanguage")} & {t("ui.region")}</span>
         </h3>
+        <p className="text-[11px] text-zinc-400 leading-relaxed -mt-1.5">{t("ui.prefsLanguageDesc")}</p>
         <div className="space-y-3 pt-1">
           <div className="flex items-center justify-between gap-3">
             <span className="text-zinc-200 text-xs sm:text-sm font-medium">{t("ui.chooseLanguage")}<ImmediateBadge label={t("ui.appliedImmediately")} /></span>
@@ -245,7 +247,13 @@ export function PrefsPanel({ active }: { active: boolean }) {
         </fieldset>
       </section>
 
-      {/* Gruppo 5: Aspetto dell'interfaccia — tema e tinta dinamica */}
+      {/* Gruppo 4: Stile Poster — formato di consegna e basi automatiche */}
+      <PosterBaseDefaults active={active} />
+
+      {/* Gruppo 5: Loghi — wordmark automatico e adattamento logo */}
+      <PosterLogoDefaults active={active} />
+
+      {/* Gruppo 6: Aspetto dell'interfaccia — tema e tinta dinamica */}
       <section
         aria-labelledby="prefs-appearance-title"
         className="bg-surface/50 border border-surface2/60 rounded-xl p-4 space-y-3.5 shadow-sm"
@@ -255,6 +263,7 @@ export function PrefsPanel({ active }: { active: boolean }) {
           <span>{t("ui.commonAppearance")}</span>
           <ImmediateBadge label={t("ui.appliedImmediately")} />
         </h3>
+        <p className="text-[11px] text-zinc-400 leading-relaxed -mt-1.5">{t("ui.prefsAppearanceDesc")}</p>
         <fieldset className="min-w-0 border-0 p-0 m-0">
           <legend className="sr-only">{t("ui.commonAppearance")}</legend>
           <div className="space-y-1 divide-y divide-white/[0.04]">

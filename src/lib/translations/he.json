@@ -92,7 +92,7 @@
   "ui.inherited": "בירושה",
   "ui.followRank": "Follow rank",
   "ui.settingsResetAll": "Reset to defaults",
-  "ui.settingsResetAllHint": "Return the poster look to factory values (language, region and providers are kept). Nothing is saved until you press Save.",
+  "ui.settingsResetAllHint": "מחזיר את מראה הפוסטרים לערכי ברירת המחדל. השפה, המדינה, תבנית התאריך, איכות התמונה והספקים נשמרים. שום דבר לא נשמר עד ללחיצה על שמירה.",
   "ui.settingsResetAllStaged": "Defaults restored in the draft: press Save to apply",
   "ui.appliedImmediately": "Applied immediately",
   "ui.uppercaseSection": "Uppercase",
@@ -1504,5 +1504,9 @@
   "ui.jwGenre_spt": "ספורט",
   "ui.jwGenre_trl": "מתח",
   "ui.jwGenre_war": "מלחמה",
-  "ui.jwGenre_wsn": "מערבון"
+  "ui.jwGenre_wsn": "מערבון",
+  "ui.prefsLanguageDesc": "שפת הממשק חלה מיד. המדינה קובעת את הדירוגים ואת שפת הכותרות.",
+  "ui.prefsPosterStyleDesc": "פורמט המסירה של פוסטרים חדשים, וכן כללי הבסיס והגיבוי האוטומטיים.",
+  "ui.prefsLogosDesc": "סימן המילה והתאמת הלוגו מוחלים אוטומטית על כל פוסטר.",
+  "ui.prefsAppearanceDesc": "ערכת הממשק וצבע ההדגשה. שניהם חלים מיד, בלי שמירה."
 }

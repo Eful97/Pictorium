@@ -7,12 +7,11 @@ import { usePosterEditor } from "@/lib/contexts/PosterEditorContext"
 import { Toggle } from "@/components/Toggle"
 
 /**
- * Default poster (staged, stesso Save): erano in Preferenze, ora vivono nella tab
- * che ne mostra l'effetto — formato/basi in Preset, maiuscolo in Informazioni,
- * logo in Trasforma.
+ * Default poster (staged, stesso Save): tutte e tre le card vivono in
+ * Preferenze, lì dove l'utente cerca le basi globali dell'aspetto.
  */
 
-function Card({ id, title, icon, active, children }: { id: string; title: string; icon: ReactNode; active: boolean; children: ReactNode }) {
+function Card({ id, title, desc, icon, active, children }: { id: string; title: string; desc?: string; icon: ReactNode; active: boolean; children: ReactNode }) {
   return (
     <section
       aria-labelledby={id}
@@ -23,6 +22,7 @@ function Card({ id, title, icon, active, children }: { id: string; title: string
         {icon}
         <span>{title}</span>
       </h3>
+      {desc && <p className="text-[11px] text-zinc-400 leading-relaxed -mt-1.5">{desc}</p>}
       <fieldset className="min-w-0 border-0 p-0 m-0">
         <legend className="sr-only">{title}</legend>
         <div className="space-y-1 divide-y divide-white/[0.04]">{children}</div>
@@ -68,7 +68,7 @@ export function PosterBaseDefaults({ active }: { active: boolean }) {
     </button>
   )
   return (
-    <Card id="poster-base-defaults-title" title={t("ui.settingsTabStyle")} icon={<Palette className="w-4 h-4 text-purple-400" />} active={active}>
+    <Card id="poster-base-defaults-title" title={t("ui.settingsTabStyle")} desc={t("ui.prefsPosterStyleDesc")} icon={<Palette className="w-4 h-4 text-purple-400" />} active={active}>
       <div className="flex items-center justify-between py-1.5">
         <span className="text-zinc-200 text-xs sm:text-sm font-medium flex items-center gap-2">
           <RectangleHorizontal className="w-4 h-4 text-accent-orange shrink-0" />
@@ -126,7 +126,7 @@ export function PosterLogoDefaults({ active }: { active: boolean }) {
   const { t } = useT()
   const ed = usePosterEditor()
   return (
-    <Card id="poster-logo-defaults-title" title={t("ui.logoSection")} icon={<Sparkles className="w-4 h-4 text-amber-400" />} active={active}>
+    <Card id="poster-logo-defaults-title" title={t("ui.logoSection")} desc={t("ui.prefsLogosDesc")} icon={<Sparkles className="w-4 h-4 text-amber-400" />} active={active}>
       <ToggleRow
         label={t("ui.autoWordmark")}
         hint={t("ui.autoWordmarkHint")}

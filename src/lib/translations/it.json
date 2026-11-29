@@ -93,7 +93,7 @@
   "ui.inherited": "Ereditato",
   "ui.followRank": "Segui classifica",
   "ui.settingsResetAll": "Ripristina default",
-  "ui.settingsResetAllHint": "Riporta l'aspetto dei poster ai valori di fabbrica (lingua, regione e provider restano). Non salva finché non premi Salva.",
+  "ui.settingsResetAllHint": "Riporta ai valori di fabbrica l'aspetto dei poster. Lingua, paese, formato data, qualità immagini e provider restano. Non salva finché non premi Salva.",
   "ui.settingsResetAllStaged": "Default ripristinati nella bozza: premi Salva per applicarli",
   "ui.appliedImmediately": "Applicato subito",
   "ui.uppercaseSection": "Maiuscolo",
@@ -1504,5 +1504,9 @@
   "ui.jwGenre_spt": "Sport",
   "ui.jwGenre_trl": "Thriller",
   "ui.jwGenre_war": "Guerra",
-  "ui.jwGenre_wsn": "Western"
+  "ui.jwGenre_wsn": "Western",
+  "ui.prefsLanguageDesc": "La lingua dell'interfaccia si applica subito. Il paese guida classifiche e lingua dei titoli.",
+  "ui.prefsPosterStyleDesc": "Formato di consegna dei nuovi poster, più le regole automatiche di base e fallback.",
+  "ui.prefsLogosDesc": "Wordmark e adattamento del logo applicati automaticamente a ogni poster.",
+  "ui.prefsAppearanceDesc": "Tema dell'interfaccia e tinta d'accento. Si applicano subito, senza Salva."
 }

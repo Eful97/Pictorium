@@ -92,7 +92,7 @@
   "ui.inherited": "상속됨",
   "ui.followRank": "Follow rank",
   "ui.settingsResetAll": "Reset to defaults",
-  "ui.settingsResetAllHint": "Return the poster look to factory values (language, region and providers are kept). Nothing is saved until you press Save.",
+  "ui.settingsResetAllHint": "포스터 모양을 공장 기본값으로 되돌립니다. 언어, 국가, 날짜 형식, 이미지 품질, 제공자는 유지됩니다. 저장을 누를 때까지 아무것도 저장되지 않습니다.",
   "ui.settingsResetAllStaged": "Defaults restored in the draft: press Save to apply",
   "ui.appliedImmediately": "Applied immediately",
   "ui.uppercaseSection": "Uppercase",
@@ -1504,5 +1504,9 @@
   "ui.jwGenre_spt": "스포츠",
   "ui.jwGenre_trl": "스릴러",
   "ui.jwGenre_war": "전쟁",
-  "ui.jwGenre_wsn": "웨스턴"
+  "ui.jwGenre_wsn": "웨스턴",
+  "ui.prefsLanguageDesc": "인터페이스 언어는 즉시 적용됩니다. 국가는 차트와 제목 언어를 결정합니다.",
+  "ui.prefsPosterStyleDesc": "새 포스터의 전달 형식과 자동 기본 및 대체 규칙.",
+  "ui.prefsLogosDesc": "워드마크와 로고 맞춤이 모든 포스터에 자동으로 적용됩니다.",
+  "ui.prefsAppearanceDesc": "인터페이스 테마와 강조 색상. 둘 다 저장 없이 즉시 적용됩니다."
 }

@@ -92,7 +92,7 @@
   "ui.inherited": "Ärvd",
   "ui.followRank": "Follow rank",
   "ui.settingsResetAll": "Reset to defaults",
-  "ui.settingsResetAllHint": "Return the poster look to factory values (language, region and providers are kept). Nothing is saved until you press Save.",
+  "ui.settingsResetAllHint": "Återställer affischernas utseende till fabriksvärden. Språk, land, datumformat, bildkvalitet och leverantörer behålls. Inget sparas förrän du trycker Spara.",
   "ui.settingsResetAllStaged": "Defaults restored in the draft: press Save to apply",
   "ui.appliedImmediately": "Applied immediately",
   "ui.uppercaseSection": "Uppercase",
@@ -1504,5 +1504,9 @@
   "ui.jwGenre_spt": "Sport",
   "ui.jwGenre_trl": "Thriller",
   "ui.jwGenre_war": "Krig",
-  "ui.jwGenre_wsn": "Western"
+  "ui.jwGenre_wsn": "Western",
+  "ui.prefsLanguageDesc": "Gränssnittsspråket gäller direkt. Landet styr listorna och titlarnas språk.",
+  "ui.prefsPosterStyleDesc": "Leveransformat för nya affischer samt de automatiska bas- och reservreglerna.",
+  "ui.prefsLogosDesc": "Ordmärke och logganpassning tillämpas automatiskt på varje affisch.",
+  "ui.prefsAppearanceDesc": "Gränssnittets tema och accentfärg. Båda gäller direkt, utan Spara."
 }

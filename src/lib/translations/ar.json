@@ -92,7 +92,7 @@
   "ui.inherited": "موروث",
   "ui.followRank": "Follow rank",
   "ui.settingsResetAll": "Reset to defaults",
-  "ui.settingsResetAllHint": "Return the poster look to factory values (language, region and providers are kept). Nothing is saved until you press Save.",
+  "ui.settingsResetAllHint": "يعيد مظهر الملصقات إلى قيم المصنع. تُحافظ اللغة والبلد وتنسيق التاريخ وجودة الصورة والمزوّدون. لا يُحفظ شيء حتى تضغط حفظ.",
   "ui.settingsResetAllStaged": "Defaults restored in the draft: press Save to apply",
   "ui.appliedImmediately": "Applied immediately",
   "ui.uppercaseSection": "Uppercase",
@@ -1504,5 +1504,9 @@
   "ui.jwGenre_spt": "رياضة",
   "ui.jwGenre_trl": "إثارة",
   "ui.jwGenre_war": "حرب",
-  "ui.jwGenre_wsn": "ويسترن"
+  "ui.jwGenre_wsn": "ويسترن",
+  "ui.prefsLanguageDesc": "تُطبَّق لغة الواجهة فورًا. البلد يحدد الترتيب ولغة العناوين.",
+  "ui.prefsPosterStyleDesc": "صيغة تسليم الملصقات الجديدة، مع قواعد الأساس والاحتياط التلقائية.",
+  "ui.prefsLogosDesc": "العلامة النصية وضبط الشعار يُطبَّقان تلقائيًا على كل ملصق.",
+  "ui.prefsAppearanceDesc": "مظهر الواجهة ولون التمييز. يُطبَّقان فورًا دون حفظ."
 }

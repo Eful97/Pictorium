@@ -2,15 +2,15 @@ import type { SettingsTabId } from "@/lib/settings-tab"
 
 /** Voci cercabili del pannello impostazioni: chiave i18n del controllo → tab che lo ospita. */
 export const SETTINGS_SEARCH_INDEX: ReadonlyArray<{ key: string; tab: SettingsTabId }> = [
-  // Preset — formato e basi · Informazioni — maiuscolo · Trasforma — logo
-  { key: "ui.posterShape", tab: "preset" },
-  { key: "ui.disableCleanPosters", tab: "preset" },
-  { key: "ui.portraitBackdropFallback", tab: "preset" },
-  { key: "ui.autoWordmark", tab: "trasforma" },
+  // Preferenze — stile poster (formato, basi, loghi) · Informazioni — maiuscolo
+  { key: "ui.posterShape", tab: "prefs" },
+  { key: "ui.disableCleanPosters", tab: "prefs" },
+  { key: "ui.portraitBackdropFallback", tab: "prefs" },
+  { key: "ui.autoWordmark", tab: "prefs" },
+  { key: "ui.logoFitPortrait", tab: "prefs" },
+  { key: "ui.logoFitLandscape", tab: "prefs" },
   { key: "ui.uppercaseBottom", tab: "information" },
   { key: "ui.uppercaseTop", tab: "information" },
-  { key: "ui.logoFitPortrait", tab: "trasforma" },
-  { key: "ui.logoFitLandscape", tab: "trasforma" },
   // Informazioni
   { key: "ui.badgeGenre", tab: "information" },
   { key: "ui.badgeGenreShort", tab: "information" },

@@ -587,12 +587,12 @@ describe("SettingsPanel shape, resize and tab homes", () => {
 })
 
 describe("SettingsPanel prefs/data panels", () => {
-  it("preset keeps delivery format staged under Save", async () => {
+  it("prefs keeps delivery format staged under Save", async () => {
     const { ctx } = renderPanel()
     await screen.findByTestId("presets-panel")
-    fireEvent.click(screen.getByRole("tab", { name: "ui.settingsTabPreset" }))
-    const presetPanel = screen.getByTestId("presets-panel")
-    const landscapeBtn = within(presetPanel).getByRole("button", { name: "ui.posterShapeLandscape" })
+    fireEvent.click(screen.getByTestId("settings-secondary-prefs"))
+    const prefsPanel = screen.getByRole("tabpanel", { name: "ui.settingsTabPrefs" })
+    const landscapeBtn = within(prefsPanel).getByRole("button", { name: "ui.posterShapeLandscape" })
     fireEvent.click(landscapeBtn)
     expect(puts).toHaveLength(0)
     expect(ctx().defaultPosterShape).not.toBe("landscape")

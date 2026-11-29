@@ -92,7 +92,7 @@
   "ui.inherited": "Overgenomen",
   "ui.followRank": "Follow rank",
   "ui.settingsResetAll": "Reset to defaults",
-  "ui.settingsResetAllHint": "Return the poster look to factory values (language, region and providers are kept). Nothing is saved until you press Save.",
+  "ui.settingsResetAllHint": "Zet het posterontwerp terug op fabriekswaarden. Taal, land, datumformaat, beeldkwaliteit en aanbieders blijven behouden. Niets wordt opgeslagen tot je op Opslaan drukt.",
   "ui.settingsResetAllStaged": "Defaults restored in the draft: press Save to apply",
   "ui.appliedImmediately": "Applied immediately",
   "ui.uppercaseSection": "Uppercase",
@@ -1504,5 +1504,9 @@
   "ui.jwGenre_spt": "Sport",
   "ui.jwGenre_trl": "Thriller",
   "ui.jwGenre_war": "Oorlog",
-  "ui.jwGenre_wsn": "Western"
+  "ui.jwGenre_wsn": "Western",
+  "ui.prefsLanguageDesc": "De interfacetaal geldt meteen. Het land bepaalt de lijsten en de taal van titels.",
+  "ui.prefsPosterStyleDesc": "Leverformaat voor nieuwe posters, plus de automatische basis- en terugvalregels.",
+  "ui.prefsLogosDesc": "Woordmerk en logo-aanpassing, automatisch toegepast op elke poster.",
+  "ui.prefsAppearanceDesc": "Thema van de interface en accentkleur. Beide gelden meteen, zonder Opslaan."
 }
