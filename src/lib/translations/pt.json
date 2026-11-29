@@ -546,6 +546,7 @@
   "ui.qbsGradient": "Gradient",
   "ui.qbsOutline": "Contorno",
   "ui.qbsStrip": "Faixa",
+  "ui.qbsArtwork": "Artwork",
   "ui.qbsNaked": "No pill",
   "ui.blurDisabled": "Desfoque desligado",
   "ui.selectedCount": "{count} selecionados",

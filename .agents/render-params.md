@@ -296,6 +296,24 @@ anchor/scala/offset e cap downstream restano identici per costruzione
   condiviso con etichetta `4K` reale, polarità scura dell'editor: mai il
   placeholder `~`.
 
+### Qualità `artwork` (`qbs=artwork`)
+
+Tier (4K/FHD/HD/SD) e marchi A/V built-in (`dv`, `hdr`, `hdr10plus`, `atmos`,
+`imax`) come adesivi PNG già finiti, incollati as-is dal builder opaque
+(`buildOpaqueMarkSvg`, stessa ombra condivisa): nessun tint, nessuna placca.
+
+- asset: `public/quality-badges/artwork/*.png` (cartella in `RENDER_DIRS`, quindi
+  in `RENDER_VERSION`); tabella `ARTWORK_TIER_ASSETS`/`ARTWORK_FORMAT_ASSETS` in
+  `quality-badge-styles.ts` con aspect statici (un test li confronta coi PNG);
+- colonna = larghezza dell'adesivo 4K a `artH = box testo × ARTWORK_HEIGHT_FACTOR`
+  (1.35); ogni adesivo è contain-fit in quell'altezza, quindi le altezze
+  possono differire (come `naked`: nessuna forzatura dell'aspect);
+- età invariata (pill standard / `agebs`); DV + Atmos = due marchi separati
+  (nessun artwork combo, niente `quality:combo`); marchi del pack `opaque` e
+  asset mancanti → marchio standard, mai 500;
+- provenienza: artwork generato dall'utente (loghi di terzi ridisegnati, non i
+  marchi ufficiali): valutare la licenza prima di una release pubblica.
+
 ### Layout del gruppo qualità (`qgl=stacked|row`) + qualità `strip` (`qbs=strip`)
 
 Layout ESPLICITO del gruppo qualità (`QUALITY_GROUP_LAYOUTS` = `stacked`|`row`,

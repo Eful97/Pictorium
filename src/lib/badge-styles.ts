@@ -125,13 +125,19 @@ export const DEFAULT_RANKING_BADGE_STYLE: RankingBadgeStyle = "default"
  * Chain like the other styles: `qbs` query > per-title mapping >
  * config token > server defaults.
  *
+ * `artwork` paints the tier (4K/FHD/HD/SD) and every built-in A/V mark as
+ * finished sticker artwork (`public/quality-badges/artwork/*.png`, table in
+ * `ARTWORK_TIER_ASSETS`/`ARTWORK_FORMAT_ASSETS`): embedded as-is, no tint, no
+ * plate. The age pill keeps its own style; DV + Atmos paint as two separate
+ * marks (no combo lockup artwork). Missing asset → standard mark, never a 500.
+ *
  * `notch-<materiale>` renders EVERY element of the group (tier, age, A/V marks
  * — including opaque pack artwork) as a text-labelled tongue attached to the
  * poster's side edge (right, mirrored to left when the ribbon owns the corner).
  * It reuses the shared notch skin/materials of genre/rank/extra. `qgl=row` and
  * `strip` degrade to a column for rendering only; saved values are untouched.
  */
-export const QUALITY_BADGE_STYLES = ["standard", "mono", "color", "knockout", "premium", "nova", "gradient", "outline", "strip", "naked", "editoriale", "notch-crema", "notch-vetro", "notch-inchiostro", "notch-sfumato"] as const
+export const QUALITY_BADGE_STYLES = ["standard", "mono", "color", "knockout", "premium", "nova", "gradient", "outline", "strip", "naked", "editoriale", "artwork", "notch-crema", "notch-vetro", "notch-inchiostro", "notch-sfumato"] as const
 export type QualityBadgeStyle = (typeof QUALITY_BADGE_STYLES)[number]
 
 export const DEFAULT_QUALITY_BADGE_STYLE: QualityBadgeStyle = "standard"

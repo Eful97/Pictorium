@@ -546,6 +546,7 @@
   "ui.qbsGradient": "Gradient",
   "ui.qbsOutline": "윤곽선",
   "ui.qbsStrip": "스트립",
+  "ui.qbsArtwork": "Artwork",
   "ui.qbsNaked": "No pill",
   "ui.blurDisabled": "블러 끄기",
   "ui.selectedCount": "{count}개 선택",

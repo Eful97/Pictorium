@@ -164,6 +164,7 @@ const outputPath = path.join(rootDir, "src", "lib", "render-version.ts")
 // repo-relative con "/" (identico su Windows e Linux).
 const RENDER_DIRS = [
   "public/quality-badges/pack",
+  "public/quality-badges/artwork",
 ]
 
 async function walkRenderDir(rel) {

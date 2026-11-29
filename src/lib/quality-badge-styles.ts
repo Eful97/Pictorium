@@ -88,6 +88,50 @@ export function qualityBadgeIconPath(style: QualityBadgeStyle | null | undefined
 }
 
 // ---------------------------------------------------------------------------
+// Stile `artwork`: tier e marchi A/V built-in come adesivi già finiti
+// (`public/quality-badges/artwork/*.png`, embeddati as-is dal renderer). Solo
+// nomi file e aspect statici (larghezza / altezza reale del PNG, un test li
+// confronta con i file): nessun metadata letto a runtime. Il combo DV+Atmos
+// non ha artwork: nello stile resta in due marchi separati.
+// ---------------------------------------------------------------------------
+
+export interface ArtworkAsset {
+  readonly path: string
+  readonly aspect: number
+}
+
+const ARTWORK_DIR = "quality-badges/artwork/"
+
+export const ARTWORK_TIER_ASSETS: Readonly<Record<QualityTier, ArtworkAsset>> = {
+  "4K": { path: `${ARTWORK_DIR}4k.png`, aspect: 284 / 171 },
+  FHD: { path: `${ARTWORK_DIR}fhd.png`, aspect: 273 / 171 },
+  HD: { path: `${ARTWORK_DIR}hd.png`, aspect: 234 / 171 },
+  SD: { path: `${ARTWORK_DIR}sd.png`, aspect: 259 / 171 },
+}
+
+export const ARTWORK_FORMAT_ASSETS: Readonly<Record<VideoFormat, ArtworkAsset>> = {
+  dv: { path: `${ARTWORK_DIR}dv.png`, aspect: 286 / 137 },
+  hdr: { path: `${ARTWORK_DIR}hdr.png`, aspect: 288 / 171 },
+  hdr10plus: { path: `${ARTWORK_DIR}hdr10plus.png`, aspect: 290 / 137 },
+  atmos: { path: `${ARTWORK_DIR}atmos.png`, aspect: 300 / 137 },
+  imax: { path: `${ARTWORK_DIR}imax.png`, aspect: 320 / 164 },
+}
+
+/** Artwork del tier (stringa libera → tier canonico), o null. */
+export function artworkTierAsset(tier: string | null | undefined): ArtworkAsset | null {
+  const t = normalizeQualityTier(tier)
+  return t ? ARTWORK_TIER_ASSETS[t] : null
+}
+
+/** Artwork di un marchio A/V built-in, o null (marchi del pack inclusi). */
+export function artworkFormatAsset(id: string | null | undefined): ArtworkAsset | null {
+  return id && isVideoFormat(id) ? ARTWORK_FORMAT_ASSETS[id] : null
+}
+
+/** Altezza dell'adesivo rispetto al box testo (ingrandimento ottico: l'artwork ha testo piccolo). */
+export const ARTWORK_HEIGHT_FACTOR = 1.35
+
+// ---------------------------------------------------------------------------
 // Stile `premium` (additivo, richiesto dall'utente): glifi A/V colorati su una
 // placca COMPATTA scura neutra. La placca è indipendente dalla polarità del
 // fondo (sempre scura) così i marchi colorati restano leggibili sia su top
