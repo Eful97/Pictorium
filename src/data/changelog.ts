@@ -34,8 +34,7 @@ export const CHANGELOG: ChangelogRelease[] = [
     date: "2026-11-29",
     title: "Release 1.28.7",
     items: [
-      { type: "feature", text: "New setting to show the bottom badge (genre, rating, year and custom rating names) in uppercase" },
-      { type: "feature", text: "New setting to show the top badge (extra, ranking and awards) in uppercase; the text logo is never affected" },
+      { type: "feature", text: "Two new settings to show the bottom badge (genre, year, rating) and the top badge (extra, ranking, awards) in uppercase, independently; the text logo is never affected" },
       { type: "fix", text: "Stremio catalog posters now follow the saved interface language on multi-user instances without a profile, instead of falling back to the region language" },
     ],
   },
