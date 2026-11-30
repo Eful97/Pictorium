@@ -57,6 +57,7 @@ describe("rankTrendModeFor", () => {
     expect(rankTrendModeFor("colored")).toBe("ribbon")
     expect(rankTrendModeFor("number")).toBe("beside")
     expect(rankTrendModeFor("editoriale")).toBe("beside")
+    expect(rankTrendModeFor("credits")).toBe("beside")
   })
 })
 

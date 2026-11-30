@@ -1232,7 +1232,7 @@ export function buildGenreCreditsSvg(genreName: string, voteStr: string, yearStr
   const ruleH = Math.max(2, Math.round(fs * 0.14))
   const ruleGap = Math.round(fs * 0.9)
   const textH = Math.round(fs * 1.1)
-  const renderW = Math.max(1, Math.round(Math.max(contentW + padX * 2, pw * CREDITS_RULE_WIDTH_FACTOR)))
+  const renderW = Math.max(1, Math.round(Math.max(contentW + padX * 2 + ls, pw * CREDITS_RULE_WIDTH_FACTOR)))
   const ruleY = 2
   const ty = ruleY + ruleH + ruleGap + textH / 2
   const renderH = Math.round(ruleY + ruleH + ruleGap + textH + TOP_SHADOW_PAD)
@@ -1280,7 +1280,8 @@ export function buildCreditsLabelSvg(label: string, fs0: number, light: boolean,
   const ruleH = Math.max(2, Math.round(fs * 0.14))
   const ruleGap = Math.round(fs * 0.5)
   const textW = Math.round(estimateTextWidth(text, fs, font) + ls * Math.max(0, [...text].length - 1))
-  const renderW = Math.max(1, textW + padX * 2)
+  // + tracking: l'ultimo glifo sfora la stima di ~1 lettera-spaziatura (ritagliato altrimenti).
+  const renderW = Math.max(1, textW + padX * 2 + Math.round(ls))
   const ty = padTop + textH / 2
   const ruleY = padTop + textH + ruleGap
   const renderH = Math.round(ruleY + ruleH + TOP_SHADOW_PAD)

@@ -55,11 +55,11 @@ export type RankTrendMode = "inside" | "ribbon" | "beside"
 /**
  * Where the arrow lives for a ranking style: INSIDE containers that carry the
  * label (a trailing em space reserves its room), on the ribbon's numeral, or
- * beside bare styles that have no label container (number, editoriale).
+ * beside bare styles that have no label container (number, editoriale, credits).
  */
 export function rankTrendModeFor(style: string | null | undefined): RankTrendMode {
   if (style === "netflix" || style === "netflix-color" || style === "colored") return "ribbon"
-  if (style === "number" || style === "editoriale") return "beside"
+  if (style === "number" || style === "editoriale" || style === "credits") return "beside"
   return "inside"
 }
 
