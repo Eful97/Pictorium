@@ -38,6 +38,8 @@ export const CHANGELOG: ChangelogRelease[] = [
       { type: "feature", text: "New `artwork` age badge style in the same sticker look, drawn for any rating label (12, PG-13, TV-MA, VM14...) and sized like the Dolby stickers when used with the artwork quality style" },
       { type: "feature", text: "New `credits` style for the genre, ranking and extra badges: a thin accent rule over a tracked YEAR / GENRE / rating row, with the rank trend arrow aligned beside the text" },
       { type: "feature", text: "Badge style families with variants now open in a dropdown that stays open while you try them, and Editoriale and Credits are grouped under a single Text family for the extra and ranking badges" },
+      { type: "fix", text: "Compound TV genre labels are now localized in Vietnamese (Sci-Fi & Fantasy no longer shows the English SCI-FI)" },
+      { type: "fix", text: "Translated the leftover English strings in the UI and repaired corrupted filler status texts across all non-English languages" },
     ],
   },
   {
