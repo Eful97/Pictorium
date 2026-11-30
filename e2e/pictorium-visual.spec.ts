@@ -1503,6 +1503,22 @@ test.describe("poster API — visual regression", () => {
     await expect(poster).toHaveScreenshot("poster-font-oswald-hebrew.png", { maxDiffPixelRatio: 0.10 })
   })
 
+  test("age badge artwork sticker in an artwork quality group — screenshot", async ({ page, request }) => {
+    // Adesivo età dinamico (`agebs=artwork`) accanto al tier PNG: altezza come
+    // gli adesivi Dolby, stessa colonna. L'età si risolve dalle release_dates
+    // del mock TMDB (IT → VM14): serve `api_key` e nessun `poster` esplicito.
+    const qs = new URLSearchParams({ genreName: "Action", voteAverage: "7.8", badges: "1", ranking: "0", quality: "4K", qbs: "artwork", age: "1", agecountry: "IT", agebs: "artwork", api_key: "e2e-mock-key-00000000000000000000000000000001", preview: "1" })
+    const src = `/api/poster/${MEDIA_TYPE}/${MOVIE_TMDB}?${qs.toString()}`
+    // Il poster viene scaricato via APIRequestContext (stessi byte dell'endpoint
+    // Stremio, età inclusa) e mostrato come data URI: l'<img> diretto del
+    // browser non riceve la risoluzione età del mock.
+    const res = await request.get(src)
+    expect(res.status()).toBe(200)
+    const dataUri = `data:${res.headers()["content-type"]};base64,${(await res.body()).toString("base64")}`
+    const poster = await renderPoster(page, dataUri)
+    await expect(poster).toHaveScreenshot("poster-age-artwork.png", { maxDiffPixelRatio: 0.002 })
+  })
+
   test("badge font barlow-condensed landscape — screenshot", async ({ page }) => {
     const url = posterUrl({ backdrop: "/mocked/backdrop.jpg", shape: "landscape", genreName: "Action", voteAverage: "8.7", badges: "1", ranking: "0", bfont: "barlow-condensed" })
     const poster = await renderPoster(page, url)
