@@ -3,7 +3,7 @@
  * badge painted the genre/rating badge takes the top slot; otherwise (option
  * off, a top badge present, full-width bar) it stays at the bottom.
  */
-import { describe, expect, it } from "vitest"
+import { afterEach, describe, expect, it, vi } from "vitest"
 import sharp from "sharp"
 import { generatePosterBuffer, type GenerationInput } from "@/lib/poster-service"
 import { STD_W, STD_H } from "@/lib/poster-render-helpers"
@@ -11,7 +11,18 @@ import type { ServerDefaults } from "@/lib/server-defaults"
 import type { BadgeGeometryReport } from "@/lib/badge-layout"
 import type { WikidataResult } from "@/lib/awards"
 
+async function genreFamily(overrides: Partial<GenerationInput>): Promise<{ top: number } | null | undefined> {
+  const { families } = await geometry(overrides)
+  return families.genre
+}
+
 async function genreTop(overrides: Partial<GenerationInput>): Promise<{ top: number; kind: BadgeGeometryReport["kind"] }> {
+  const report = await geometry(overrides)
+  expect(report.families.genre).toBeTruthy()
+  return { top: report.families.genre!.top, kind: report.kind }
+}
+
+async function geometry(overrides: Partial<GenerationInput>): Promise<BadgeGeometryReport> {
   const posterBuf = await sharp({ create: { width: STD_W, height: STD_H, channels: 3, background: "#101010" } }).jpeg().toBuffer()
   let geo: BadgeGeometryReport | null = null
   await generatePosterBuffer({
@@ -40,9 +51,7 @@ async function genreTop(overrides: Partial<GenerationInput>): Promise<{ top: num
     onBadgeGeometry: (g) => { geo = g },
     ...overrides,
   } as GenerationInput)
-  const report = geo as BadgeGeometryReport | null
-  expect(report?.families.genre).toBeTruthy()
-  return { top: report!.families.genre!.top, kind: report!.kind }
+  return geo as unknown as BadgeGeometryReport
 }
 
 describe("genreTopWhenFree", () => {
@@ -66,5 +75,29 @@ describe("genreTopWhenFree", () => {
   it("on + full-width bar: genre stays at the bottom", async () => {
     const { top } = await genreTop({ genreTopWhenFree: true, badgeStyle: "bar" })
     expect(top).toBeGreaterThan(STD_H / 2)
+  })
+})
+
+describe("PICTORIUM_TANISH (top only)", () => {
+  afterEach(() => vi.unstubAllEnvs())
+
+  it("env=1 + on + extra badge painted: genre is not drawn", async () => {
+    vi.stubEnv("PICTORIUM_TANISH", "1")
+    expect(await genreFamily({ genreTopWhenFree: true, queryExtra: "Nuovo" })).toBeFalsy()
+  })
+
+  it("env=1 + on + free top slot: genre at the top", async () => {
+    vi.stubEnv("PICTORIUM_TANISH", "1")
+    expect((await genreFamily({ genreTopWhenFree: true }))!.top).toBeLessThan(STD_H / 4)
+  })
+
+  it("env=1 + toggle off + extra badge: genre stays at the bottom", async () => {
+    vi.stubEnv("PICTORIUM_TANISH", "1")
+    expect((await genreFamily({ queryExtra: "Nuovo" }))!.top).toBeGreaterThan(STD_H / 2)
+  })
+
+  it("env=0 + on + extra badge: genre stays at the bottom", async () => {
+    vi.stubEnv("PICTORIUM_TANISH", "0")
+    expect((await genreFamily({ genreTopWhenFree: true, queryExtra: "Nuovo" }))!.top).toBeGreaterThan(STD_H / 2)
   })
 })

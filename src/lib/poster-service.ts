@@ -877,8 +877,14 @@ export async function generatePosterBuffer(input: GenerationInput): Promise<Buff
   let typeIconInlineAux = false
 
   // Render standard dei due slot superiori (genere + classifica).
+  // Opt-in d'istanza (`PICTORIUM_TANISH=1`): il toggle "genere in alto
+  // se libero" diventa "solo in alto" — slot alto occupato → il genere sparisce
+  // invece di cadere in basso. Solo portrait Standard, come `genreAtTop`.
+  const genreTopOnlyHidden = process.env.PICTORIUM_TANISH === "1"
+    && input.genreTopWhenFree === true && !genreAtTop && shape !== "landscape" && !isFresh && !isCard
+    && (!!topBadge || showComingSoon)
   const renderStandardGenre = async (): Promise<BadgeRender | null> =>
-    genreBadgeKey
+    genreBadgeKey && !genreTopOnlyHidden
       ? (cacheGet<BadgeRender>(genreBadgeKey)
           || coalesceBadgeRender(genreBadgeKey, () =>
                 renderGenreBadge(genreLabel ?? "", voteAverage ?? 0, badgePw, year, badgeStyle, genreStdAccent, genreLight, { showGenre: badgeGenre, showYear: badgeYear, showRating: badgeRating, typeIcon: genreTypeIcon }, badgeStyle === "bar" ? genreBadgeScale : 100, badgeFont)

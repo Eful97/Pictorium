@@ -122,6 +122,7 @@ Tutte le variabili usano il prefisso `PICTORIUM_*`. I vecchi nomi `POSTERIUM_*` 
 | Variabile | Default | Descrizione |
 |---|:---:|---|
 | `PICTORIUM_SELF_WARMUP` | `1` | Preriscaldamento dei cataloghi core all'avvio (entrypoint Docker). |
+| `PICTORIUM_TANISH` | *(non impostata)* | Impostata a `1`: l'impostazione "genere in alto se libero" (Impostazioni → Informazioni) diventa "solo in alto": se attiva, il badge genere/rating sparisce (invece di cadere in basso) quando lo slot alto è occupato; se disattiva, comportamento invariato. Solo portrait Standard. |
 | `PICTORIUM_WARMUP_TOKEN` | *(non impostata)* | Secondo fattore opzionale per `POST /api/warmup`: se impostata, è accettato un header `x-warmup-token` corrispondente in alternativa a un token admin valido. |
 | `PICTORIUM_WARMUP_ORIGIN` | *(derivata)* | Origin usata dal self-fetch del warmup. Default: `VERCEL_URL` se presente, altrimenti `http://127.0.0.1:<PORT>`. |
 | `CRON_SECRET` | *(non impostata)* | Segreto che Vercel Cron allega come `Authorization: Bearer …` chiamando `GET /api/warmup`; senza, quella chiamata è fail-closed. |
