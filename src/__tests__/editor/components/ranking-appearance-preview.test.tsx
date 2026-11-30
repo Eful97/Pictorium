@@ -13,7 +13,7 @@
  */
 import { describe, expect, it, vi } from "vitest"
 import { renderWithCtx } from "@/__tests__/test-utils"
-import { screen, within } from "@testing-library/react"
+import { fireEvent, screen, within } from "@testing-library/react"
 import { RankingAppearanceSelector } from "@/components/RankingAppearanceSelector"
 import { buildHouseRankingSvg } from "@/lib/badge-svg-shared"
 import { t } from "@/lib/i18n"
@@ -61,7 +61,7 @@ describe("ranking variant mini previews (shared builder only)", () => {
       "ui.styleGroupPlate": { style: "default", ribbon: false },
       "ui.styleGroupFrame": { style: "bordo", ribbon: true },
       "ui.corner": { style: "corner", ribbon: true },
-      "ui.editoriale": { style: "editoriale", ribbon: true },
+      "ui.styleGroupText": { style: "editoriale", ribbon: true },
       "ui.notch": { style: "notch-crema", ribbon: true },
     }
     expect(radios(group)).toHaveLength(Object.keys(top).length)
@@ -76,7 +76,8 @@ describe("ranking variant mini previews (shared builder only)", () => {
     }
     expect(within(group).getByRole("radio", { name: t("ui.styleGroupPill") })).toHaveAttribute("aria-checked", "true")
 
-    // Variants row for the active family (pill): the family members, each byte-identical.
+    // Variants dropdown of the active family (pill): opened by its tile, members byte-identical.
+    fireEvent.click(within(group).getByRole("radio", { name: t("ui.styleGroupPill") }))
     const variants = screen.getByRole("radiogroup", { name: "ui.styleVariants" })
     const members: Record<string, { style: string; ribbon: boolean }> = {
       "ui.pill": { style: "pill", ribbon: true },

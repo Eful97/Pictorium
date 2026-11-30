@@ -19,17 +19,18 @@ const NOTCH_GROUP: StyleGroup = { id: "notch", labelKey: "ui.notch", members: ["
 
 /** Genere/rating (`bs`). `bar` resta singolo. */
 export const GENRE_STYLE_GROUPS: readonly StyleGroup[] = [
-  { id: "text", labelKey: "ui.styleGroupText", members: ["shadow", "minimal", "ink", "editoriale"] },
+  { id: "text", labelKey: "ui.styleGroupText", members: ["shadow", "minimal", "ink", "editoriale", "credits"] },
   { id: "pill", labelKey: "ui.styleGroupPill", members: ["pill", "colored", "tinta", "split"] },
   { id: "frame", labelKey: "ui.styleGroupFrame", members: ["bordo", "vetro", "sfumato"] },
   NOTCH_GROUP,
 ]
 
-/** Extra (`xbs`). `corner` ed `editoriale` restano singoli. */
+/** Extra (`xbs`). `corner` resta singolo; testo = editoriale + credits. */
 export const EXTRA_STYLE_GROUPS: readonly StyleGroup[] = [
   { id: "plate", labelKey: "ui.styleGroupPlate", members: ["default", "colored"] },
   { id: "pill", labelKey: "ui.styleGroupPill", members: ["pill", "tinta"] },
   { id: "frame", labelKey: "ui.styleGroupFrame", members: ["bordo", "vetro", "sfumato"] },
+  { id: "text", labelKey: "ui.styleGroupText", members: ["editoriale", "credits"] },
   NOTCH_GROUP,
 ]
 
@@ -38,6 +39,7 @@ export const RANK_VARIANT_GROUPS: readonly StyleGroup[] = [
   { id: "plate", labelKey: "ui.styleGroupPlate", members: ["standard", "colored"] },
   { id: "pill", labelKey: "ui.styleGroupPill", members: ["pill", "tinta", "split"] },
   { id: "frame", labelKey: "ui.styleGroupFrame", members: ["bordo", "vetro", "sfumato"] },
+  { id: "text", labelKey: "ui.styleGroupText", members: ["editoriale", "credits"] },
   NOTCH_GROUP,
 ]
 
@@ -52,7 +54,7 @@ export const NOTCH_VARIANT_LABELS: Readonly<Record<string, string>> = {
 /** Qualità (`qbs`) ed età (`agebs`): i membri assenti dalle opzioni vengono filtrati. */
 export const QUALITY_STYLE_GROUPS: readonly StyleGroup[] = [
   { id: "textPill", labelKey: "ui.styleGroupTextPill", members: ["standard", "outline", "strip"] },
-  { id: "icons", labelKey: "ui.styleGroupIcons", members: ["color", "premium", "mono"] },
+  { id: "icons", labelKey: "ui.styleGroupIcons", members: ["color", "premium", "mono", "artwork"] },
   { id: "plates", labelKey: "ui.styleGroupPlates", members: ["nova", "gradient", "knockout"] },
   { id: "bare", labelKey: "ui.styleGroupBare", members: ["naked", "editoriale"] },
   NOTCH_GROUP,
@@ -66,7 +68,7 @@ export const QUALITY_STYLE_GROUPS: readonly StyleGroup[] = [
  */
 export const SEPARATE_STYLE_GROUPS: readonly StyleGroup[] = [
   { id: "column", labelKey: "ui.sepGroupColumn", members: ["column", "rings", "column-notch-crema", "column-notch-vetro", "column-notch-inchiostro", "column-notch-sfumato"] },
-  { id: "bottom", labelKey: "ui.sepGroupBottom", members: ["bottom-bar", "bottom-pills", "bottom-mono", "bottom-color", "notch-crema", "notch-vetro", "notch-inchiostro", "notch-sfumato"] },
+  { id: "bottom", labelKey: "ui.sepGroupBottom", members: ["bottom-bar", "bottom-pills", "bottom-mono", "bottom-color", "bottom-rings", "notch-crema", "notch-vetro", "notch-inchiostro", "notch-sfumato"] },
 ]
 
 /** Etichetta della variante dentro la famiglia, quando quella dello stile ripeterebbe la famiglia. */

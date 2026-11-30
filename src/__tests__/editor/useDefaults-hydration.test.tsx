@@ -108,6 +108,7 @@ const USER_SAVED = {
   autoWordmark: true,
   uppercaseBottom: false,
   uppercaseTop: false,
+  sepColor: "auto",
   disabledContentTags: [],
   disabledNetworks: [],
   defaultPortraitFitEnabled: true,

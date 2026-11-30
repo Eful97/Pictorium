@@ -30,6 +30,21 @@ export interface ChangelogRelease {
  *  (which bumps on every commit and would leave the dot permanently on). */
 export const CHANGELOG: ChangelogRelease[] = [
   {
+    version: "1.28.9",
+    date: "2026-11-30",
+    title: "Release 1.28.9",
+    items: [
+      { type: "feature", text: "New `artwork` quality badge style: the resolution (4K, FHD, HD, SD) and the Dolby Vision, HDR, HDR10+, Atmos and IMAX marks are shown as finished sticker artwork" },
+      { type: "feature", text: "New `artwork` age badge style in the same sticker look, drawn for any rating label (12, PG-13, TV-MA, VM14...) and sized like the Dolby stickers when used with the artwork quality style" },
+      { type: "feature", text: "New `credits` style for the genre, ranking and extra badges: a thin accent rule over a tracked YEAR / GENRE / rating row, with the rank trend arrow aligned beside the text" },
+      { type: "feature", text: "Badge style families with variants now open in a dropdown that stays open while you try them, and Editoriale and Credits are grouped under a single Text family for the extra and ranking badges" },
+      { type: "feature", text: "New `bottom-rings` separate-ratings layout: a row of progress rings along the bottom edge, with the provider logo inside each ring; the column `rings` now uses the same look (logo inside, arc in the brand color, no number)" },
+      { type: "feature", text: "New setting to force the color of the separate-ratings bar and pills: Automatic, White or Black" },
+      { type: "fix", text: "Compound TV genre labels are now localized in Vietnamese (Sci-Fi & Fantasy no longer shows the English SCI-FI)" },
+      { type: "fix", text: "Translated the leftover English strings in the UI and repaired corrupted filler status texts across all non-English languages" },
+    ],
+  },
+  {
     version: "1.28.8",
     date: "2026-11-29",
     title: "Release 1.28.8",

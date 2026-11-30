@@ -55,27 +55,22 @@ const TITLES = [
   ["movie", 284054, "Black Panther"],
 ]
 
-// Varietà di stili mostrata nel wall (ciclica sui titoli).
-const STYLES = [
-  "bs=vetro&gradHeight=25&blur=30&bf=50&bd=40&tl=0",
-  "bs=bordo&gradHeight=20&blur=20&bf=55&bd=35&tl=1",
-  "bs=bar&tl=0&ac=%23f39c12&gradHeight=30&blur=35&bf=50&bd=45",
-  "ranking=&rs=netflix&tl=0&gradHeight=25&blur=30&bf=50&bd=40",
-  "bs=shadow&gradHeight=40&blur=50&bf=70&bd=50&tl=0",
-  "bs=colored&tl=1&gradHeight=25&blur=25&bf=45&bd=30",
-  "bs=pill&tl=0&ac=%23e74c3c&gradHeight=15&blur=15&bf=40&bd=25",
-  "ranking=&rs=bordo&tl=1&gradHeight=20&blur=25&bf=50&bd=30",
-  "bs=notch-vetro&tl=0&gradHeight=25&blur=30&bf=50&bd=40",
-  "bs=tinta&tl=0&gradHeight=25&blur=30&bf=50&bd=40",
-  "bs=notch-crema&tl=1&gradHeight=20&blur=25&bf=50&bd=35",
-  "ranking=&rs=split&tl=0&gradHeight=25&blur=30&bf=50&bd=40",
-  "bs=sfumato&tl=0&gradHeight=25&blur=30&bf=50&bd=40",
-  "bs=editoriale&tl=1&gradHeight=25&blur=30&bf=50&bd=40",
-  "bs=notch-inchiostro&tl=0&gradHeight=25&blur=30&bf=50&bd=40",
-  "ranking=&rs=notch-vetro&tl=0&gradHeight=25&blur=30&bf=50&bd=40",
-  "bs=split&tl=0&gradHeight=25&blur=30&bf=50&bd=40",
-  "bs=notch-sfumato&tl=0&gradHeight=25&blur=30&bf=50&bd=40",
-]
+// Varietà di stili mostrata nel wall: ogni stile badge (genere, ranking) e ogni
+// look qualità/età compare almeno una volta (ciclica sui titoli). Aggiungi qui i
+// nuovi stili quando nascono.
+const GENRE_STYLES = ["vetro", "bordo", "bar", "shadow", "colored", "pill", "notch-vetro", "tinta", "notch-crema", "sfumato", "editoriale", "notch-inchiostro", "split", "notch-sfumato", "credits", "minimal", "ink"]
+const RANK_STYLES = ["netflix", "number", "corner", "pill", "split", "tinta", "sfumato", "editoriale", "notch-vetro", "notch-crema", "credits", "bordo"]
+const QUALITY_STYLES = ["standard", "mono", "color", "knockout", "premium", "nova", "gradient", "outline", "strip", "naked", "editoriale", "artwork", "notch-crema", "notch-vetro", "notch-inchiostro", "notch-sfumato"]
+const ACCENTS = { bar: "&ac=%23f39c12", pill: "&ac=%23e74c3c" }
+const BASE_LOOK = "&gradHeight=25&blur=30&bf=50&bd=40"
+const STYLES = Array.from({ length: 36 }, (_, k) => {
+  const isRank = k % 3 === 2
+  const name = isRank ? RANK_STYLES[Math.floor(k / 3) % RANK_STYLES.length] : GENRE_STYLES[(k - Math.floor((k + 1) / 3)) % GENRE_STYLES.length]
+  const q = QUALITY_STYLES[k % QUALITY_STYLES.length]
+  const age = q === "artwork" ? "&age=1&agebs=artwork&agecountry=US" : ""
+  const lead = isRank ? `ranking=&rs=${name}&tl=${k % 2}` : `bs=${name}&tl=${k % 2}${ACCENTS[name] ?? ""}`
+  return `${lead}${BASE_LOOK}&qbs=${q}${age}`
+})
 
 const slug = (s) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "")
 

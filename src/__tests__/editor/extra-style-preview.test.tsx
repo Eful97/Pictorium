@@ -346,7 +346,7 @@ describe("colored is always offered in both extra style selectors", () => {
     const LABEL_TO_STYLE: Record<string, string> = {
       "ui.bsDefault": "default", "ui.pill": "pill", "ui.corner": "corner", "ui.vetro": "vetro",
       "ui.bordo": "bordo", "ui.colored": "colored", "ui.tinta": "tinta", "ui.sfumato": "sfumato",
-      "ui.editoriale": "editoriale", "ui.notchCrema": "notch-crema", "ui.notchVetro": "notch-vetro",
+      "ui.editoriale": "editoriale", "ui.credits": "credits", "ui.notchCrema": "notch-crema", "ui.notchVetro": "notch-vetro",
       "ui.notchInchiostro": "notch-inchiostro", "ui.notchSfumato": "notch-sfumato",
     }
     const offered = new Set<string>()
@@ -379,10 +379,10 @@ describe("colored is always offered in both extra style selectors", () => {
       selected: SELECTED as never,
     })
     await act(async () => {})
-    const labels = screen
-      .getByText("ui.extraBadgeStyle")
-      .closest("div")!
-      .querySelectorAll("button")
+    // `colored` lives in the plate family: open its dropdown first.
+    const root = screen.getByText("ui.extraBadgeStyle").closest("div")!
+    fireEvent.click(Array.from(root.querySelectorAll("button")).find((b) => (b.textContent ?? "").includes("ui.styleGroupPlate")) as HTMLElement)
+    const labels = root.querySelectorAll("button")
     const texts = Array.from(labels).map((b) => b.textContent ?? "")
     expect(texts.some((t) => t.includes("ui.colored"))).toBe(true)
     // Selecting it stores the canonical renderer-supported value.

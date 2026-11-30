@@ -51,11 +51,30 @@
 
 ---
 
+## ⚡ Cosa ottieni
+
+| | |
+|---|---|
+| 🖼️ **Artwork pulito** | Locandine senza testo, loghi HD posizionati senza coprire i volti, sfocatura cinematografica. |
+| ⭐ **Voti e badge** | IMDb, TMDB, Rotten Tomatoes, Letterboxd, MAL e oltre 16 fonti, qualità 4K/HDR/Dolby, Oscar e festival. |
+| 📺 **Stagioni intelligenti** | Parti separate (*La Casa di Carta*, *Lupin*) e vere stagioni anime (*Re:ZERO*, *Jujutsu Kaisen*). |
+| 🌐 **I tuoi cataloghi** | Liste Letterboxd, Trakt, TMDB, TheTVDB, MDBList e IMDb, più classifiche di tendenza dal vivo. |
+| 🌍 **18 lingue** | Tutta l'interfaccia, con cambio al volo. |
+| 🔒 **Privato di default** | PIN o spazi personali con chiavi cifrate e backup in un clic. |
+
+## 🧩 Funziona con
+
+**Stremio** (come addon) · **Nuvio** · **AIOMetadata** · qualsiasi client che carica URL di poster.
+
+---
+
 ## 🎨 Un poster, tanti stili
 
 Stesso titolo, look diverso. Ogni stile è a un clic nell'editor e può diventare il default di tutta la libreria.
 
 ### Badge genere e voto
+
+Genere, anno e voto in basso sul poster, in 17 look: dal semplice testo al vetro, all'inchiostro e al Notch.
 
 <table align="center">
   <tr>
@@ -75,6 +94,7 @@ Stesso titolo, look diverso. Ogni stile è a un clic nell'editor e può diventar
     <td align="center"><img src="public/Screen/styles/badge-sfumato.webp" alt="Sfumato" width="180" /><br /><sub>Sfumato</sub></td>
     <td align="center"><img src="public/Screen/styles/badge-split.webp" alt="Split" width="180" /><br /><sub>Split</sub></td>
     <td align="center"><img src="public/Screen/styles/badge-editoriale.webp" alt="Editoriale" width="180" /><br /><sub>Editoriale</sub></td>
+    <td align="center"><img src="public/Screen/styles/badge-credits.webp" alt="Credits" width="180" /><br /><sub>Credits</sub></td>
   </tr>
   <tr>
     <td align="center"><img src="public/Screen/styles/badge-notch-crema.webp" alt="Notch · Crema" width="180" /><br /><sub>Notch · Crema</sub></td>
@@ -100,6 +120,7 @@ I badge di classifica seguono le classifiche reali (Netflix, JustWatch, FlixPatr
     <td align="center"><img src="public/Screen/styles/rank-tinta.webp" alt="Tinta" width="180" /><br /><sub>Tinta</sub></td>
     <td align="center"><img src="public/Screen/styles/rank-sfumato.webp" alt="Sfumato" width="180" /><br /><sub>Sfumato</sub></td>
     <td align="center"><img src="public/Screen/styles/rank-editoriale.webp" alt="Editoriale" width="180" /><br /><sub>Editoriale</sub></td>
+    <td align="center"><img src="public/Screen/styles/rank-credits.webp" alt="Credits" width="180" /><br /><sub>Credits</sub></td>
   </tr>
   <tr>
     <td align="center"><img src="public/Screen/styles/rank-notch-vetro.webp" alt="Notch" width="180" /><br /><sub>Notch</sub></td>
@@ -108,7 +129,7 @@ I badge di classifica seguono le classifiche reali (Netflix, JustWatch, FlixPatr
 
 ### Badge qualità
 
-4K, HDR, Dolby Vision, Atmos e IMAX rilevati dal vivo dagli stream, in 12 look, Notch compreso.
+4K, HDR, Dolby Vision, Atmos e IMAX rilevati dal vivo dagli stream, in 13 look, Notch compreso. Il look Artwork disegna anche la classificazione per età come sticker coordinato.
 
 <table align="center">
   <tr>
@@ -125,6 +146,7 @@ I badge di classifica seguono le classifiche reali (Netflix, JustWatch, FlixPatr
     <td align="center"><img src="public/Screen/styles/quality-strip.webp" alt="Strip" width="110" /><br /><sub>Strip</sub></td>
     <td align="center"><img src="public/Screen/styles/quality-naked.webp" alt="Naked" width="110" /><br /><sub>Naked</sub></td>
     <td align="center"><img src="public/Screen/styles/quality-editoriale.webp" alt="Editoriale" width="110" /><br /><sub>Editoriale</sub></td>
+    <td align="center"><img src="public/Screen/styles/quality-artwork.webp" alt="Artwork · with age sticker" width="150" /><br /><sub>Artwork · with age sticker</sub></td>
   </tr>
   <tr>
     <td align="center"><img src="public/Screen/styles/quality-notch-crema.webp" alt="Notch · Crema" width="110" /><br /><sub>Notch · Crema</sub></td>
@@ -137,7 +159,7 @@ I badge di classifica seguono le classifiche reali (Netflix, JustWatch, FlixPatr
 
 ### Rating separati
 
-Un voto per fonte al posto della media ★: in colonna a destra oppure in basso.
+Un voto per fonte al posto della media ★: in colonna a destra oppure in basso. Gli anelli mostrano il voto come arco di avanzamento nel colore del marchio di ogni fonte; barra e pill si possono forzare in bianco o nero.
 
 <table align="center">
   <tr>
@@ -155,6 +177,7 @@ Un voto per fonte al posto della media ★: in colonna a destra oppure in basso.
     <td align="center"><img src="public/Screen/styles/sep-bottom-pills.webp" alt="In basso · Pill" width="140" /><br /><sub>In basso · Pill</sub></td>
     <td align="center"><img src="public/Screen/styles/sep-bottom-mono.webp" alt="In basso · Monocolore" width="140" /><br /><sub>In basso · Monocolore</sub></td>
     <td align="center"><img src="public/Screen/styles/sep-bottom-color.webp" alt="In basso · Icone colorate" width="140" /><br /><sub>In basso · Icone colorate</sub></td>
+    <td align="center"><img src="public/Screen/styles/sep-bottom-rings.webp" alt="Bottom · Rings" width="140" /><br /><sub>Bottom · Rings</sub></td>
   </tr>
   <tr>
     <td align="center"><img src="public/Screen/styles/sep-notch-crema.webp" alt="In basso · Notch Crema" width="140" /><br /><sub>In basso · Notch Crema</sub></td>
@@ -223,27 +246,6 @@ Gli episodi anime sono etichettati prima di premere play, con un'etichetta d'ang
 
 <p align="center">
   <img src="public/Screen/landscape-wall.jpg" alt="16:9" width="100%" />
-</p>
-
----
-
-## ⚡ Cosa ottieni
-
-| | |
-|---|---|
-| 🖼️ **Artwork pulito** | Locandine senza testo, loghi HD posizionati senza coprire i volti, sfocatura cinematografica. |
-| ⭐ **Voti e badge** | IMDb, TMDB, Rotten Tomatoes, Letterboxd, MAL e oltre 16 fonti, qualità 4K/HDR/Dolby, Oscar e festival. |
-| 📺 **Stagioni intelligenti** | Parti separate (*La Casa di Carta*, *Lupin*) e vere stagioni anime (*Re:ZERO*, *Jujutsu Kaisen*). |
-| 🌐 **I tuoi cataloghi** | Liste Letterboxd, Trakt, TMDB, TheTVDB, MDBList e IMDb, più classifiche di tendenza dal vivo. |
-| 🌍 **18 lingue** | Tutta l'interfaccia, con cambio al volo. |
-| 🔒 **Privato di default** | PIN o spazi personali con chiavi cifrate e backup in un clic. |
-
-## 🧩 Funziona con
-
-**Stremio** (come addon) · **Nuvio** · **AIOMetadata** · qualsiasi client che carica URL di poster.
-
-<p align="center">
-  <img src="public/Screen/catalogs.png" alt="Catalogs" width="100%" />
 </p>
 
 ---

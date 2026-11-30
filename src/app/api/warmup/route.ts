@@ -124,6 +124,7 @@ function buildPosterUrl(input: BuildPosterUrlInput): URL {
     // Maiuscolo badge sotto/sopra: stesse chiavi che i cataloghi emettono con ON.
     uppercaseBottom: defaults.uppercaseBottom === true ? true : undefined,
     uppercaseTop: defaults.uppercaseTop === true ? true : undefined,
+    sepColor: defaults.sepColor === "white" || defaults.sepColor === "black" ? defaults.sepColor : undefined,
   })
   params.forEach((value, key) => url.searchParams.set(key, value))
   return url

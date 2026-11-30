@@ -17,7 +17,7 @@
  * shared 3D shadow filter (`TOP_SHADOW_FILTER`). Appended last so no existing
  * style order/identifier changes (client selects hardcode their own lists).
  */
-export const BADGE_STYLES = ["shadow", "pill", "bar", "colored", "bordo", "vetro", "minimal", "ink", "tinta", "sfumato", "split", "editoriale", "notch-crema", "notch-vetro", "notch-inchiostro", "notch-sfumato"] as const
+export const BADGE_STYLES = ["shadow", "pill", "bar", "colored", "bordo", "vetro", "minimal", "ink", "tinta", "sfumato", "split", "editoriale", "notch-crema", "notch-vetro", "notch-inchiostro", "notch-sfumato", "credits"] as const
 export type BadgeStyle = (typeof BADGE_STYLES)[number]
 
 /**
@@ -57,7 +57,7 @@ export type NotchEdge = "top" | "bottom" | "right" | "left"
  * ribbon (squeezes it). Single builder (`buildSplitChipSvg` in
  * badge-svg-shared.ts) behind the existing dispatcher, no second renderer.
  */
-export const RANKING_BADGE_STYLES = ["default", "colored", "pill", "bordo", "vetro", "netflix", "netflix-color", "corner", "number", "split", "tinta", "sfumato", "editoriale", "notch-crema", "notch-vetro", "notch-inchiostro", "notch-sfumato"] as const
+export const RANKING_BADGE_STYLES = ["default", "colored", "pill", "bordo", "vetro", "netflix", "netflix-color", "corner", "number", "split", "tinta", "sfumato", "editoriale", "notch-crema", "notch-vetro", "notch-inchiostro", "notch-sfumato", "credits"] as const
 export type RankingBadgeStyle = (typeof RANKING_BADGE_STYLES)[number]
 /**
  * Standalone extra-badge style (`xbs` query): subset of the existing names —
@@ -70,7 +70,7 @@ export type RankingBadgeStyle = (typeof RANKING_BADGE_STYLES)[number]
  * like any invalid input; a legacy `rs=split` fallback degrades the extra to
  * the historic default plate in `buildHouseExtraSvg`, never a migration).
  */
-export const EXTRA_BADGE_STYLES = ["default", "pill", "colored", "bordo", "vetro", "corner", "tinta", "sfumato", "editoriale", "notch-crema", "notch-vetro", "notch-inchiostro", "notch-sfumato"] as const
+export const EXTRA_BADGE_STYLES = ["default", "pill", "colored", "bordo", "vetro", "corner", "tinta", "sfumato", "editoriale", "notch-crema", "notch-vetro", "notch-inchiostro", "notch-sfumato", "credits"] as const
 export type ExtraBadgeStyle = (typeof EXTRA_BADGE_STYLES)[number]
 
 /**
@@ -125,13 +125,19 @@ export const DEFAULT_RANKING_BADGE_STYLE: RankingBadgeStyle = "default"
  * Chain like the other styles: `qbs` query > per-title mapping >
  * config token > server defaults.
  *
+ * `artwork` paints the tier (4K/FHD/HD/SD) and every built-in A/V mark as
+ * finished sticker artwork (`public/quality-badges/artwork/*.png`, table in
+ * `ARTWORK_TIER_ASSETS`/`ARTWORK_FORMAT_ASSETS`): embedded as-is, no tint, no
+ * plate. The age pill keeps its own style; DV + Atmos paint as two separate
+ * marks (no combo lockup artwork). Missing asset → standard mark, never a 500.
+ *
  * `notch-<materiale>` renders EVERY element of the group (tier, age, A/V marks
  * — including opaque pack artwork) as a text-labelled tongue attached to the
  * poster's side edge (right, mirrored to left when the ribbon owns the corner).
  * It reuses the shared notch skin/materials of genre/rank/extra. `qgl=row` and
  * `strip` degrade to a column for rendering only; saved values are untouched.
  */
-export const QUALITY_BADGE_STYLES = ["standard", "mono", "color", "knockout", "premium", "nova", "gradient", "outline", "strip", "naked", "editoriale", "notch-crema", "notch-vetro", "notch-inchiostro", "notch-sfumato"] as const
+export const QUALITY_BADGE_STYLES = ["standard", "mono", "color", "knockout", "premium", "nova", "gradient", "outline", "strip", "naked", "editoriale", "artwork", "notch-crema", "notch-vetro", "notch-inchiostro", "notch-sfumato"] as const
 export type QualityBadgeStyle = (typeof QUALITY_BADGE_STYLES)[number]
 
 export const DEFAULT_QUALITY_BADGE_STYLE: QualityBadgeStyle = "standard"
@@ -218,7 +224,7 @@ export function qualityGroupNotchMaterial(
  * Per-shape chain like the age toggle itself: `agebs` query > config
  * token > effective per-shape server defaults > flat > "standard".
  */
-export const AGE_BADGE_STYLES = ["standard", "mono", "color", "knockout", "premium", "nova", "gradient", "outline", "editoriale", "notch-crema", "notch-vetro", "notch-inchiostro", "notch-sfumato"] as const
+export const AGE_BADGE_STYLES = ["standard", "mono", "color", "knockout", "premium", "nova", "gradient", "outline", "editoriale", "artwork", "notch-crema", "notch-vetro", "notch-inchiostro", "notch-sfumato"] as const
 export type AgeBadgeStyle = (typeof AGE_BADGE_STYLES)[number]
 
 export const DEFAULT_AGE_BADGE_STYLE: AgeBadgeStyle = "standard"
@@ -322,7 +328,8 @@ export function isBadgeFont(v: string | null | undefined): v is BadgeFont {
  * modalità bottom ("bottom-bar" barra piena / "bottom-pills" pill singole /
  * "bottom-mono" icone tonde + voti monocolore senza contenitore /
  * "bottom-color" icone tonde brand + voti senza contenitore, max 5 provider
- * con genere+anno soppressi) oppure "rings" (colonna ad anelli).
+ * con genere+anno soppressi / "bottom-rings" riga di anelli di progresso col
+ * logo tondo dentro, genere+anno soppressi) oppure "rings" (colonna ad anelli).
  *
  * `notch-*` è il layout "gradino" (fase 2 della pillola a notch): UNA sagoma a
  * due livelli a filo del bordo inferiore — gradino basso con logo+voto dei
@@ -336,7 +343,7 @@ export function isBadgeFont(v: string | null | undefined): v is BadgeFont {
  * query `sepstyle` > mapping per-titolo > config token > server defaults >
  * "column". Assente o non valido → column (URL e mapping esistenti invariati).
  */
-export const SEPARATE_RATINGS_STYLES = ["column", "bottom-bar", "bottom-pills", "bottom-mono", "bottom-color", "rings", "notch-crema", "notch-vetro", "notch-inchiostro", "notch-sfumato", "column-notch-crema", "column-notch-vetro", "column-notch-inchiostro", "column-notch-sfumato"] as const
+export const SEPARATE_RATINGS_STYLES = ["column", "bottom-bar", "bottom-pills", "bottom-mono", "bottom-color", "bottom-rings", "rings", "notch-crema", "notch-vetro", "notch-inchiostro", "notch-sfumato", "column-notch-crema", "column-notch-vetro", "column-notch-inchiostro", "column-notch-sfumato"] as const
 export type SeparateRatingsStyle = (typeof SEPARATE_RATINGS_STYLES)[number]
 
 export const DEFAULT_SEPARATE_RATINGS_STYLE: SeparateRatingsStyle = "column"
@@ -449,6 +456,29 @@ export function getSeparateRatingsStyleForShape(
 ): SeparateRatingsStyle {
   if (shape === "landscape" && style === "bottom-bar") return "bottom-pills"
   return style
+}
+
+/**
+ * Colore forzato di barra e pill dei rating separati (`sepcolor`): "auto"
+ * segue la polarità dello sfondo (resa storica), "black" = materiale scuro
+ * (testo chiaro), "white" = materiale chiaro (testo scuro). Vale solo per
+ * `bottom-bar` / `bottom-pills`; globale, mai per-titolo.
+ */
+export const SEPARATE_BOTTOM_COLORS = ["auto", "white", "black"] as const
+export type SeparateBottomColor = (typeof SEPARATE_BOTTOM_COLORS)[number]
+export const DEFAULT_SEPARATE_BOTTOM_COLOR: SeparateBottomColor = "auto"
+export function isSeparateBottomColor(v: unknown): v is SeparateBottomColor {
+  return typeof v === "string" && (SEPARATE_BOTTOM_COLORS as readonly string[]).includes(v)
+}
+export function normalizeSeparateBottomColor(v: unknown): SeparateBottomColor {
+  return isSeparateBottomColor(v) ? v : DEFAULT_SEPARATE_BOTTOM_COLOR
+}
+/** Applica l'override: solo barra/pill, solo se non "auto". `auto` restituisce la polarità calcolata. */
+export function resolveSeparateBottomLight(variant: string | null | undefined, color: SeparateBottomColor | null | undefined, autoLight: boolean): boolean {
+  if (variant !== "bottom-bar" && variant !== "bottom-pills") return autoLight
+  if (color === "black") return true
+  if (color === "white") return false
+  return autoLight
 }
 
 /** Variante bottom per il renderer riga: colonna esclusa per tipo. */

@@ -2,11 +2,11 @@ import sharp from "sharp"
 import { renderSVG, renderComposedSvg } from "./svg-badge"
 import fs from "fs"
 import path from "path"
-import { EDITORIAL_MARK_PAD_X_FACTOR, buildEditorialMarkSvg,buildQualityBadgeSvg, buildQualityKnockoutSvg, buildQualityNakedSvg, buildAgeKnockoutSvg, buildAgeEmphasisSvg, buildGradientMarkSvg, buildStripBadgeSvg, buildQualityNotchGroupSvg, type QualityNotchRow, type StripSegmentGlyph, QUALITY_GROUP_ROW_MAX_ITEMS, badgeBoxHeight, TOP_SHADOW_PAD, TOP_SHADOW_FILTER, KNOCKOUT_SHADOW_FILTER, KNOCKOUT_INK_OPACITY, knockoutOuterShadow, AGE_KNOCKOUT_RADIUS_FACTOR, AGE_MONO_STROKE_FACTOR, AGE_MONO_STROKE_MIN, AGE_MONO_INK_DARK, AGE_MONO_INK_LIGHT, SATIN_PILL_INK_DARK, SATIN_PILL_INK_LIGHT, SATIN_PILL_STROKE_DARK, SATIN_PILL_STROKE_LIGHT, SATIN_PILL_STROKE_WIDTH, satinPillStops } from "./badge-svg-shared"
+import { EDITORIAL_MARK_PAD_X_FACTOR, buildEditorialMarkSvg,buildQualityBadgeSvg, buildQualityKnockoutSvg, buildQualityNakedSvg, buildAgeKnockoutSvg, buildAgeEmphasisSvg, buildAgeArtworkSvg, buildGradientMarkSvg, buildStripBadgeSvg, buildQualityNotchGroupSvg, type QualityNotchRow, type StripSegmentGlyph, QUALITY_GROUP_ROW_MAX_ITEMS, badgeBoxHeight, TOP_SHADOW_PAD, TOP_SHADOW_FILTER, KNOCKOUT_SHADOW_FILTER, KNOCKOUT_INK_OPACITY, knockoutOuterShadow, AGE_KNOCKOUT_RADIUS_FACTOR, AGE_MONO_STROKE_FACTOR, AGE_MONO_STROKE_MIN, AGE_MONO_INK_DARK, AGE_MONO_INK_LIGHT, SATIN_PILL_INK_DARK, SATIN_PILL_INK_LIGHT, SATIN_PILL_STROKE_DARK, SATIN_PILL_STROKE_LIGHT, SATIN_PILL_STROKE_WIDTH, satinPillStops } from "./badge-svg-shared"
 import type { BadgeFont } from "./badge-styles"
 import { isAgeBadgeStyle, notchMaterialOf, resolveQualityGroupLayout, isMergedQualityStrip, DEFAULT_AGE_BADGE_STYLE, type AgeBadgeStyle, type QualityGroupLayout } from "./badge-styles"
 import { normalizeBadgeFont } from "./badge-svg-shared"
-import { AV_KNOCKOUT_RADIUS_FACTOR, AV_KNOCKOUT_TAG_INSET_FACTOR, avMarkCapHeight, QUALITY_TIER_ICON_FILLS, tierAssetPlateGeometry, AV_COMBO_SHORT_LABEL, COLOR_MARK_GLYPH, COLOR_MARK_PLATE_BG, COLOR_MARK_PLATE_STROKE, GRADIENT_TIER_INK, avMarkGroupInkBox, avMarkInkBox, avPlateGlyphBox, gradientMarkStops, qualityBadgeIconPath, qualityIconReferenceWidth, qualityMarkAccent, type AvMarkInkBox, PREMIUM_COMBO_ACCENT, PREMIUM_PLATE_BG, PREMIUM_PLATE_STROKE, premiumAccentHex } from "./quality-badge-styles"
+import { ARTWORK_HEIGHT_FACTOR, ARTWORK_TIER_ASSETS, ARTWORK_FORMAT_ASSETS, artworkFormatAsset, artworkTierAsset, AV_KNOCKOUT_RADIUS_FACTOR, AV_KNOCKOUT_TAG_INSET_FACTOR, avMarkCapHeight, QUALITY_TIER_ICON_FILLS, tierAssetPlateGeometry, AV_COMBO_SHORT_LABEL, COLOR_MARK_GLYPH, COLOR_MARK_PLATE_BG, COLOR_MARK_PLATE_STROKE, GRADIENT_TIER_INK, avMarkGroupInkBox, avMarkInkBox, avPlateGlyphBox, gradientMarkStops, qualityBadgeIconPath, qualityIconReferenceWidth, qualityMarkAccent, type AvMarkInkBox, PREMIUM_COMBO_ACCENT, PREMIUM_PLATE_BG, PREMIUM_PLATE_STROKE, premiumAccentHex } from "./quality-badge-styles"
 import type { QualityBadgeStyle } from "./badge-styles"
 import { MAX_QUALITY_MARKS, QUALITY_MARK_IDS, isQualityMarkId, qualityMarkAspect, qualityMarkIconPath, qualityMarkLabel, qualityMarkMode } from "./quality-badge-pack"
 import { BADGE_ITEM_QUALITY_AGE, BADGE_ITEM_QUALITY_COMBO, BADGE_ITEM_QUALITY_HOMES, BADGE_ITEM_QUALITY_TIER, applyBadgeItemTransform, badgeItemTransform, homeIdForPainted, isNeutralBadgeItemTransform, qualityFormatItemId, type BadgeItemTransform, type BadgeItemTransformMap } from "./badge-item-transforms"
@@ -740,6 +740,10 @@ export async function renderQualityBadgeGroup(
   // Editoriale: maiuscolo Oswald tracciato + lineetta, nessuna placca, stessa
   // scatola di testo degli altri marchi (tier, età e A/V con etichetta breve).
   const isEditorial = qualityBadgeStyle === "editoriale"
+  // Artwork: tier e marchi A/V built-in come adesivi PNG già finiti (embeddati
+  // as-is dal builder opaque, nessun tint/placca); età = adesivo dinamico solo con agebs=artwork, DV+Atmos in
+  // due marchi separati (nessun artwork combo). Asset mancante → marchio standard.
+  const isArtwork = qualityBadgeStyle === "artwork"
   // Strip: materiale a placca scura condiviso (una sola ricetta con
   // tier/età/marchi A/V). Il LAYOUT del gruppo è un parametro esplicito
   // (`qgl` > mapping > token > defaults > `stacked`), indipendente dallo
@@ -801,7 +805,11 @@ export async function renderQualityBadgeGroup(
     const png = await renderSVG(spec.svg, spec.w)
     return { png, w: spec.w, h: spec.h, items: [], homeGhosts: [], body: spec.body }
   }
+  // Altezza dell'adesivo artwork (ingrandimento ottico sul box testo).
+  const artH = Math.round(badgeBoxHeight(markFs) * ARTWORK_HEIGHT_FACTOR)
   const markRefWidth = (() => {
+    // Artwork: la colonna è la larghezza dell'adesivo 4K alla sua altezza.
+    if (isArtwork) return Math.max(1, Math.round(artH * ARTWORK_TIER_ASSETS["4K"].aspect))
     if (isKnockout) {
       return Math.max(1, buildQualityKnockoutSvg("4K", markFs, markFont).w - TOP_SHADOW_PAD * 2)
     }
@@ -937,12 +945,13 @@ export async function renderQualityBadgeGroup(
     iconPath: string,
     markWidth: number,
     aspect: number | null,
+    maxHeight?: number,
   ): Promise<BadgeSvgSpec | null> => {
     if (!aspect || !Number.isFinite(aspect) || aspect <= 0) return null
     const data = await loadQualityAssetDataUri(iconPath)
     if (!data) return null
     const opaqueFs = Math.round(Math.max(17 * pw / 380, 10))
-    const boxH = badgeBoxHeight(opaqueFs)
+    const boxH = maxHeight ?? badgeBoxHeight(opaqueFs)
     const targetW = Math.max(1, Math.round(markWidth))
     const naturalH = Math.max(1, Math.round(targetW / aspect))
     const w = naturalH <= boxH ? targetW : Math.max(1, Math.round(boxH * aspect))
@@ -979,7 +988,12 @@ export async function renderQualityBadgeGroup(
     const { iconPath, label: novaLabel, mode, aspect } = mark
     // Opaque pack artwork is self-contained: never apply the style chrome
     // (plate/frame/mask/tint) — it would double-frame a finished badge.
-    if (mode === "opaque") return buildOpaqueMarkSvg(iconPath, markRefWidth, aspect)
+    if (mode === "opaque") return buildOpaqueMarkSvg(iconPath, markRefWidth, aspect, isArtwork ? artH : undefined)
+    if (isArtwork) {
+      const art = artworkFormatAsset(mark.id)
+      const spec = art ? await buildOpaqueMarkSvg(art.path, markRefWidth, art.aspect, artH) : null
+      if (spec) return spec
+    }
     // BARE icon sizing (family parity + optical cap) belongs ONLY to the
     // senza-pill `naked` style: it draws the A/V marks through the
     // `buildQualityIconSvg` bare-icon path with this exact box. Every other
@@ -1106,7 +1120,7 @@ export async function renderQualityBadgeGroup(
 
   const hasDV = validFormats.includes("dv")
   const hasAtmos = validFormats.includes("atmos")
-  let useCombo = hasDV && hasAtmos
+  let useCombo = hasDV && hasAtmos && !isArtwork
   let comboIcon: BadgeSvgSpec | null = null
   if (useCombo) {
     // Premium/color: single Dolby accent/glyph on the uniform plate (one
@@ -1183,6 +1197,9 @@ export async function renderQualityBadgeGroup(
     // gruppo qualità editoriale (stessa regola del `naked`).
     if (effAgeStyle === "editoriale" || (isEditorial && effAgeStyle === "standard")) return buildEditorialMarkSvg(ageText, markFs, !!topLight, isEditorial ? undefined : columnW)
     if (effAgeStyle === "gradient") return buildGradientMarkSvg(ageText, markFs, GRADIENT_TIER_INK, markFont, columnW)
+    // Adesivo età dinamico: dentro un gruppo qualità `artwork` ha la stessa
+    // altezza degli adesivi PNG; altrove il box età standard (footprint invariato).
+    if (effAgeStyle === "artwork") return buildAgeArtworkSvg(ageText, markFs, markFont, columnW, isArtwork ? Math.round(markRefWidth / ARTWORK_FORMAT_ASSETS.dv.aspect) : undefined)
     if (effAgeStyle === "mono" || effAgeStyle === "color" || effAgeStyle === "premium" || effAgeStyle === "nova" || effAgeStyle === "outline") {
       return buildAgeEmphasisSvg(ageText, markFs, effAgeStyle, !!topLight, markFont, columnW)
     }
@@ -1241,6 +1258,10 @@ export async function renderQualityBadgeGroup(
       // Wireframe condiviso (stessa ricetta di età e marchi A/V): l'etichetta
       // reale del tier dentro cornice+scrim, nessun asset.
       resBadge = buildAgeEmphasisSvg(qualityText, markFs, "outline", topLight, markFont, tierTargetW)
+    } else if (isArtwork) {
+      // Adesivo del tier (non trovato → pill standard più sotto, mai 500).
+      const art = artworkTierAsset(qualityText)
+      if (art) resBadge = await buildOpaqueMarkSvg(art.path, markRefWidth, art.aspect, artH)
     } else if (qualityIconPath) {
       resBadge = await buildQualityIconSvg(qualityIconPath, pw, topLight, undefined, null, isPremium ? PREMIUM_TIER_RECOLOR : undefined)
     }

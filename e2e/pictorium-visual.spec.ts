@@ -1291,6 +1291,26 @@ test.describe("poster API — visual regression", () => {
     expect(Buffer.from(await barRes.body()).equals(Buffer.from(await pillsRes.body()))).toBe(true)
   })
 
+  test("separate ratings bottom-rings portrait (5 providers, logo inside ring) — screenshot", async ({ page }) => {
+    // Riga di anelli di progresso col logo tondo dentro, niente numero.
+    const url = posterUrl({ genreName: "Action", voteAverage: "7.8", year: "2024", badges: "1", ranking: "0", bg: "1", by: "1", bq: "0", imdbId: "tt0133093", sep: "1", sepstyle: "bottom-rings", rsrc: "imdb,tmdb,tomatoes,metacritic,letterboxd" })
+    const poster = await renderPoster(page, url)
+    await expect(poster).toHaveScreenshot("poster-separate-bottom-rings.png", { maxDiffPixelRatio: 0.02 })
+  })
+
+  test("separate ratings column rings portrait (logo inside ring) — screenshot", async ({ page }) => {
+    const url = posterUrl({ genreName: "Action", voteAverage: "7.8", year: "2024", badges: "1", ranking: "0", bg: "1", by: "1", bq: "0", imdbId: "tt0133093", sep: "1", sepstyle: "rings", rsrc: "imdb,tmdb,tomatoes" })
+    const poster = await renderPoster(page, url)
+    await expect(poster).toHaveScreenshot("poster-separate-column-rings.png", { maxDiffPixelRatio: 0.02 })
+  })
+
+  test("separate ratings bottom-pills forced white (sepcolor=white) — screenshot", async ({ page }) => {
+    // Colore forzato: materiale chiaro + testo scuro a prescindere dallo sfondo.
+    const url = posterUrl({ genreName: "Action", voteAverage: "7.8", year: "2024", badges: "1", ranking: "0", bg: "1", by: "1", bq: "0", imdbId: "tt0133093", sep: "1", sepstyle: "bottom-pills", sepcolor: "white", rsrc: "imdb,tmdb,tomatoes" })
+    const poster = await renderPoster(page, url)
+    await expect(poster).toHaveScreenshot("poster-separate-bottom-pills-white.png", { maxDiffPixelRatio: 0.02 })
+  })
+
   test("separate ratings bottom-pills landscape (right-anchored) — screenshot", async ({ page }) => {
     // In 16:9 le pills sono ancorate a DESTRA con la geometria base del badge
     // genere (non centrate sul canvas).
@@ -1501,6 +1521,22 @@ test.describe("poster API — visual regression", () => {
     const url = posterUrl({ genreName: "Action", voteAverage: "7.8", badges: "1", ranking: "1", extra: "עונה חדשה", bfont: "oswald" })
     const poster = await renderPoster(page, url)
     await expect(poster).toHaveScreenshot("poster-font-oswald-hebrew.png", { maxDiffPixelRatio: 0.10 })
+  })
+
+  test("age badge artwork sticker in an artwork quality group — screenshot", async ({ page, request }) => {
+    // Adesivo età dinamico (`agebs=artwork`) accanto al tier PNG: altezza come
+    // gli adesivi Dolby, stessa colonna. L'età si risolve dalle release_dates
+    // del mock TMDB (IT → VM14): serve `api_key` e nessun `poster` esplicito.
+    const qs = new URLSearchParams({ genreName: "Action", voteAverage: "7.8", badges: "1", ranking: "0", quality: "4K", qbs: "artwork", age: "1", agecountry: "IT", agebs: "artwork", api_key: "e2e-mock-key-00000000000000000000000000000001", preview: "1" })
+    const src = `/api/poster/${MEDIA_TYPE}/${MOVIE_TMDB}?${qs.toString()}`
+    // Il poster viene scaricato via APIRequestContext (stessi byte dell'endpoint
+    // Stremio, età inclusa) e mostrato come data URI: l'<img> diretto del
+    // browser non riceve la risoluzione età del mock.
+    const res = await request.get(src)
+    expect(res.status()).toBe(200)
+    const dataUri = `data:${res.headers()["content-type"]};base64,${(await res.body()).toString("base64")}`
+    const poster = await renderPoster(page, dataUri)
+    await expect(poster).toHaveScreenshot("poster-age-artwork.png", { maxDiffPixelRatio: 0.002 })
   })
 
   test("badge font barlow-condensed landscape — screenshot", async ({ page }) => {

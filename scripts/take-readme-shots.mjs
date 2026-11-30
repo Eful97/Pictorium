@@ -63,7 +63,7 @@ function cleanup() {
 }
 process.on("exit", cleanup)
 
-// localStorage comune: profilo demo, onboarding chiuso, lingua it, chiave.
+// localStorage comune: profilo demo, onboarding chiuso, lingua en, chiave.
 // NIENTE stub di Math.random: con valore 0 il router interno di Next smette di
 // navigare (visto empiricamente); i dati (mock o reali) rendono comunque
 // deterministici i titoli del podio.
@@ -72,7 +72,7 @@ function initScript(key) {
     try {
       localStorage.setItem("pictorium_profile_id", "e2e")
       localStorage.setItem("pictorium_onboarding_done", "true")
-      localStorage.setItem("preferred_lang", "it")
+      localStorage.setItem("preferred_lang", "en")
       localStorage.setItem("tmdb_key", key || "mock-tmdb-key-0000000000")
     } catch {}
   }
@@ -87,6 +87,13 @@ async function newPage(browser) {
 }
 
 const APP_ENV = {
+  // Mai il gate profili / il banner hosted del .env.local dell'utente: screenshot della UI single-user.
+  PICTORIUM_MULTI_USER: "0",
+  PICTORIUM_HOSTED_BY: "",
+  PICTORIUM_ADMIN_TOKEN: "",
+  ADMIN_TOKEN: "",
+  // Chiave server-side: la UI single-user non legge più tmdb_key da localStorage.
+  ...(REAL ? { PICTORIUM_TMDB_KEY: TMDB_KEY } : {}),
   NEXT_DIST_DIR: ".next-e2e",
   POSTERIUM_DATA_DIR: path.join(ROOT, ".next-e2e", "data"),
   PICTORIUM_DATA_DIR: path.join(ROOT, ".next-e2e", "data"),
@@ -143,7 +150,7 @@ try {
   if (RUN("editor")) {
     const page = await newPage(browser)
     await page.goto(`${APP_URL}/`, { waitUntil: "domcontentloaded" })
-    const search = page.getByPlaceholder(/cerca/i).first()
+    const search = page.getByPlaceholder(/search/i).first()
     await search.waitFor({ state: "visible", timeout: 60_000 })
     await search.fill("avatar")
     await search.press("Enter")
@@ -166,11 +173,11 @@ try {
   if (RUN("myposters")) {
     const page = await newPage(browser)
     const seed = [
-      { tmdbId: 19995, mediaType: "movie", title: "Avatar", genreName: "Azione" },
-      { tmdbId: 157336, mediaType: "movie", title: "Interstellar", genreName: "Avventura" },
-      { tmdbId: 27205, mediaType: "movie", title: "Inception", genreName: "Azione" },
-      { tmdbId: 66732, mediaType: "tv", title: "Stranger Things", genreName: "Fantascienza" },
-      { tmdbId: 1399, mediaType: "tv", title: "Game of Thrones", genreName: "Dramma" },
+      { tmdbId: 19995, mediaType: "movie", title: "Avatar", genreName: "Action" },
+      { tmdbId: 157336, mediaType: "movie", title: "Interstellar", genreName: "Adventure" },
+      { tmdbId: 27205, mediaType: "movie", title: "Inception", genreName: "Action" },
+      { tmdbId: 66732, mediaType: "tv", title: "Stranger Things", genreName: "Sci-Fi" },
+      { tmdbId: 1399, mediaType: "tv", title: "Game of Thrones", genreName: "Drama" },
       { tmdbId: 1396, mediaType: "tv", title: "Breaking Bad", genreName: "Crime" },
     ]
     // Poster path reali (TMDB) quando disponibili
@@ -178,7 +185,7 @@ try {
       let posterPath = "/mocked/avatar.jpg"
       if (REAL) {
         try {
-          const res = await fetch(`https://api.themoviedb.org/3/${m.mediaType}/${m.tmdbId}?api_key=${encodeURIComponent(TMDB_KEY)}&language=it-IT`)
+          const res = await fetch(`https://api.themoviedb.org/3/${m.mediaType}/${m.tmdbId}?api_key=${encodeURIComponent(TMDB_KEY)}&language=en-US`)
           if (res.ok) {
             const d = await res.json()
             posterPath = d.poster_path || posterPath
@@ -193,12 +200,12 @@ try {
           posterPath,
           logoPath: null,
           originalPosterPath: null,
-          language: "it",
+          language: "en",
         }),
       })
     }
     await page.goto(`${APP_URL}/`, { waitUntil: "domcontentloaded" })
-    await page.getByRole("button", { name: /I miei poster/i }).first().click()
+    await page.getByRole("button", { name: /My Posters/i }).first().click()
     await page.waitForFunction(() => {
       const imgs = Array.from(document.querySelectorAll(".grid img"))
       const loaded = imgs.filter((i) => i.complete && i.naturalWidth > 0).length
@@ -245,25 +252,30 @@ try {
     const base = "lang=en&gradHeight=25&blur=30&bf=50&bd=40&logoFit=0"
     // Stesso titolo per riga: cambia solo lo stile.
     const shots = [
-      ...["shadow", "pill", "bar", "colored", "bordo", "vetro", "minimal", "ink", "tinta", "sfumato", "split", "editoriale", "notch-crema", "notch-vetro", "notch-inchiostro", "notch-sfumato"]
+      ...["shadow", "pill", "bar", "colored", "bordo", "vetro", "minimal", "ink", "tinta", "sfumato", "split", "editoriale", "notch-crema", "notch-vetro", "notch-inchiostro", "notch-sfumato", "credits"]
         .map((bs) => ({ file: `badge-${bs}`, type: "movie", id: 24428, q: `bs=${bs}&ranking=0` })),
-      ...["netflix", "number", "corner", "pill", "split", "tinta", "sfumato", "editoriale", "notch-vetro"]
+      ...["netflix", "number", "corner", "pill", "split", "tinta", "sfumato", "editoriale", "notch-vetro", "credits"]
         .map((rs) => ({ file: `rank-${rs}`, type: "tv", id: 1396, q: `ranking=1&rank=2&rs=${rs}` })),
-      // pre=1 disegna il nastro solo se il film è davvero al cinema e non in
-      // streaming: aggiorna l'id quando questo titolo arriva in streaming.
-      { file: "coming-soon", type: "movie", id: 1381071, q: "pre=1&ranking=0" },
+      // pre=1 disegna il nastro solo se il film non è ancora disponibile in
+      // digitale: qui conta la data digitale TMDB (type 4, US) ancora futura
+      // (1457866 → 2026-12-23). Quando passa, scegli un altro film con
+      // `COMING_ID=<id> ONLY=coming-soon SHOTS=styles` (JustWatch è mockato
+      // nello script: solo la data digitale TMDB dà la prova).
+      { file: "coming-soon", type: "movie", id: Number(process.env.COMING_ID) || 1457866, q: "pre=1&ranking=0" },
       { file: "landscape", type: "tv", id: 1396, q: "shape=landscape&ranking=0", width: 640 },
       // Badge qualità: colonna completa (4K + formati A/V) quando il titolo li ha.
       // `crop` = ritaglio della colonna in alto a destra (frazioni del poster).
       ...["standard", "mono", "color", "knockout", "premium", "nova", "gradient", "outline", "strip", "naked", "editoriale"]
         .map((qbs) => ({ file: `quality-${qbs}`, type: "movie", id: 24428, q: `qbs=${qbs}&ranking=0`, crop: { x: 0.70, y: 0, w: 0.30, h: 0.32 }, width: 150 })),
+      // Artwork: sticker risoluzione/HDR + sticker età (PG-13) sotto, stesso stile.
+      { file: "quality-artwork", type: "movie", id: 24428, q: "qbs=artwork&age=1&agebs=artwork&agecountry=US&ranking=0", crop: { x: 0.70, y: 0, w: 0.30, h: 0.40 }, width: 150 },
       // Notch qualità: linguetta sul bordo destro, Impilata (qgl=stacked) e Orizzontale (qgl=row).
       ...["crema", "vetro", "inchiostro", "sfumato"]
         .map((m) => ({ file: `quality-notch-${m}`, type: "movie", id: 24428, q: `qbs=notch-${m}&qgl=stacked&ranking=0`, crop: { x: 0.60, y: 0, w: 0.40, h: 0.4267 }, width: 150 })),
       { file: "quality-notch-row", type: "movie", id: 24428, q: "qbs=notch-vetro&qgl=row&ranking=0", crop: { x: 0.60, y: 0, w: 0.40, h: 0.4267 }, width: 150 },
       // Rating separati: un voto per fonte, in colonna (a destra) o in basso.
       ...["column", "rings", "column-notch-crema", "column-notch-vetro", "column-notch-inchiostro", "column-notch-sfumato",
-        "bottom-bar", "bottom-pills", "bottom-mono", "bottom-color", "notch-crema", "notch-vetro", "notch-inchiostro", "notch-sfumato"]
+        "bottom-bar", "bottom-pills", "bottom-mono", "bottom-color", "bottom-rings", "notch-crema", "notch-vetro", "notch-inchiostro", "notch-sfumato"]
         .map((st) => ({ file: `sep-${st}`, type: "movie", id: 24428, q: `sep=1&sepstyle=${st}&rsrc=imdb,tmdb,tomatoes,metacritic,letterboxd&ranking=0` })),
       // Layout alternativi (freshScope=all: valgono anche fuori classifica).
       { file: "layout-fresh", type: "tv", id: 1396, q: "layout=fresh&freshScope=all&ranking=1&rank=2" },
@@ -280,7 +292,9 @@ try {
       { file: "filler-strip", thumb: "31910/season/1/episode/1", q: "fill=filler&fillStyle=strip&flang=en", width: 400 },
       { file: "filler-notch", thumb: "31910/season/1/episode/1", q: "fill=filler&fillStyle=notch&flang=en", width: 400 },
     ]
+    const only = (process.env.ONLY || "").split(",").filter(Boolean)
     for (const s of shots) {
+      if (only.length && !only.includes(s.file)) continue
       const key = `api_key=${encodeURIComponent(TMDB_KEY)}`
       const url = s.thumb
         ? `${APP_URL}/api/thumbnail/tv/${s.thumb}?${s.q}&languages=en,null&${key}`
@@ -311,11 +325,19 @@ try {
       ["movie", 414906], ["tv", 76331], ["movie", 76341], ["tv", 82856], ["movie", 533535], ["tv", 70523],
       ["movie", 545611], ["tv", 71912], ["movie", 76600], ["movie", 284054], ["tv", 136315], ["movie", 324857],
     ]
-    const looks = [
-      "bs=notch-vetro", "bs=tinta", "ranking=1&rs=netflix", "bs=notch-crema", "bs=sfumato", "bs=split",
-      "ranking=1&rs=notch-vetro", "bs=editoriale", "bs=notch-inchiostro", "bs=vetro", "ranking=1&rs=tinta",
-      "bs=notch-sfumato", "bs=bordo", "ranking=1&rs=split", "bs=pill", "bs=colored", "ranking=1&rs=sfumato", "bs=ink",
-    ]
+    // Ogni stile badge (genere, ranking), ogni look qualità e i rating separati
+    // compaiono almeno una volta: aggiungi qui i nuovi stili quando nascono.
+    const genreStyles = ["notch-vetro", "tinta", "notch-crema", "sfumato", "split", "editoriale", "notch-inchiostro", "vetro", "notch-sfumato", "bordo", "pill", "colored", "ink", "credits", "shadow", "bar", "minimal"]
+    const rankStyles = ["netflix", "notch-vetro", "tinta", "split", "sfumato", "credits", "number", "corner", "pill", "editoriale", "notch-crema", "bordo"]
+    const qualityStyles = ["standard", "artwork", "mono", "color", "knockout", "premium", "nova", "gradient", "outline", "strip", "naked", "editoriale", "notch-crema", "notch-vetro", "notch-inchiostro", "notch-sfumato"]
+    const sepStyles = ["bottom-rings", "bottom-pills", "rings", "bottom-mono", "bottom-color", "bottom-bar", "column"]
+    const looks = Array.from({ length: 42 }, (_, k) => {
+      const q = qualityStyles[k % qualityStyles.length]
+      const quality = `&qbs=${q}${q === "artwork" ? "&age=1&agebs=artwork&agecountry=US" : ""}`
+      if (k % 6 === 5) return `bs=minimal&sep=1&sepstyle=${sepStyles[Math.floor(k / 6) % sepStyles.length]}&rsrc=imdb,tmdb,tomatoes,metacritic&ranking=0${quality}`
+      if (k % 3 === 2) return `ranking=1&rs=${rankStyles[Math.floor(k / 3) % rankStyles.length]}${quality}`
+      return `bs=${genreStyles[(k - Math.floor((k + 1) / 3)) % genreStyles.length]}${quality}`
+    })
     const render = async (shape, n, w) => {
       const tiles = []
       for (let i = 0; i < n; i++) {
@@ -331,7 +353,7 @@ try {
     }
     for (const shape of ["portrait", "landscape"]) {
       const w = shape === "portrait" ? 380 : 620, gap = 24
-      const tiles = await render(shape, 36, w)
+      const tiles = await render(shape, 42, w)
       const metas = await Promise.all(tiles.map((t) => sharp(t).metadata()))
       const cols = shape === "portrait" ? 7 : 5
       const S = 3400, colY = new Array(cols).fill(0).map((_, c) => -(c % 2) * 160)

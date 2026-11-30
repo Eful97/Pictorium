@@ -25,7 +25,7 @@ describe("SeparateRatingsStylePicker", () => {
     const variants = screen.getByTestId("sep-style-variants")
     const checked = variants.querySelector('[aria-checked="true"]')
     expect(checked?.textContent).toBe("ui.notchVetro")
-    // In basso: barra, pill, monocolore, icone colorate + 4 materiali.
-    expect(screen.getAllByRole("radio")).toHaveLength(8)
+    // In basso: barra, pill, monocolore, icone colorate, anelli + 4 materiali.
+    expect(screen.getAllByRole("radio")).toHaveLength(9)
   })
 })

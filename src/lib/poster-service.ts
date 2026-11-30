@@ -4,7 +4,7 @@ import { cardLayoutGeometry } from "./card-layout-geometry"
 import { attachRankTrendArrow, buildRankTrendArrowSvg, placeRankTrendArrow, rankTrendModeFor } from "./rank-trend-label"
 import { renderMultiRatings } from "./multi-rating-renderer"
 import { MAX_SEPARATE_RATINGS } from "./ratings"
-import { renderSeparateRatingStack,renderSeparateRatingsBottom,renderSeparateRatingsNotch,renderSeparateRatingsSideNotch,notchSeparateStepBodyHeight,notchSeparateStepText,type SeparateRatingStack } from "./separate-rating-renderer"
+import { renderSeparateRatingStack,renderSeparateRatingsBottom,bottomRingsRowHeight,renderSeparateRatingsNotch,renderSeparateRatingsSideNotch,notchSeparateStepBodyHeight,notchSeparateStepText,type SeparateRatingStack } from "./separate-rating-renderer"
 import { cacheGet,cacheSet } from "./cache"
 import { GENRE_FALLBACK } from "./badges"
 import { abbreviateGenreName } from "./genre-abbrev"
@@ -28,7 +28,7 @@ import { isNextEpisodeBadgeKey,DEFAULT_SASH_ORDER } from "./badge-priority"
 import { DEMO_SAMPLE_NETWORK } from "./demo-samples"
 import { isPosterFreshScope,DEFAULT_POSTER_FRESH_SCOPE } from "./types"
 import { directorBadgeLabel } from "./awards"
-import { isRibbonRankingStyle,notchMaterialOf,isBottomSeparateRatingsStyle,columnNotchMaterialOf,isNotchSeparateRatingsStyle,isAgeBadgeStyle,isAwardBadgeMode,getSeparateRatingsStyleForShape,resolveNumberBadgeBaseOffsetX,normalizeExtraBadgeStyleForRender,isMergedQualityStrip,DEFAULT_AGE_BADGE_STYLE,DEFAULT_AWARD_BADGE_MODE,type SeparateBottomVariant,type AgeBadgeStyle,type AwardBadgeMode } from "./badge-styles"
+import { isRibbonRankingStyle,notchMaterialOf,isBottomSeparateRatingsStyle,columnNotchMaterialOf,isNotchSeparateRatingsStyle,isAgeBadgeStyle,isAwardBadgeMode,getSeparateRatingsStyleForShape,resolveNumberBadgeBaseOffsetX,normalizeExtraBadgeStyleForRender,isMergedQualityStrip,DEFAULT_AGE_BADGE_STYLE,DEFAULT_AWARD_BADGE_MODE,resolveSeparateBottomLight,type SeparateBottomVariant,type AgeBadgeStyle,type AwardBadgeMode } from "./badge-styles"
 import { normalizeBadgeFont } from "./badge-svg-shared"
 import { isRankKey } from "./i18n"
 import { isEffectiveFreshLayout,isFreshRank,prepareFreshReconstructedBackground,type FreshOverlayGeometry } from "./fresh-layout"
@@ -425,8 +425,9 @@ export async function generatePosterBuffer(input: GenerationInput): Promise<Buff
   const effBottomStyle = getSeparateRatingsStyleForShape(nativeBottomInput, isLandscape ? "landscape" : "poster")
   const separateBadgeScaleEff = separateBadgeScale
   const effSepTopLight = topLight
-  const effSepBottomLight = bottomLight
   const isBottomStyle = isBottomSeparateRatingsStyle(effBottomStyle)
+  // Colore forzato (solo barra/pill): sostituisce la polarità automatica del materiale.
+  const effSepBottomLight = resolveSeparateBottomLight(effBottomStyle, input.sepColor, bottomLight)
   const sepColumnVariant = effBottomStyle === "rings" ? "rings" as const : "pill" as const
   // Linguetta laterale (`column-notch-*`): la colonna diventa UNA linguetta.
   const sepSideNotch = columnNotchMaterialOf(effBottomStyle)
@@ -553,7 +554,10 @@ export async function generatePosterBuffer(input: GenerationInput): Promise<Buff
         bottom: (input.separateRatings?.length ?? 0) > 0,
         top: notchStepLabel.length > 0,
       })
-    : 0
+    : effBottomStyle === "bottom-rings" && bottomItemCount > 0
+      // Row height + its bottom margin + a breathing gap, so the title logo sits clear of the rings.
+      ? bottomRingsRowHeight(badgePw, separateBadgeScale) + Math.round(20 * CH / 570) + 12
+      : 0
   // `bottomMarginPct` = margine del fondo logo dal bordo canvas (il `topOffset`
   // portrait abbassa il logo di altri 10px, quindi entra nella riserva).
   const notchStepLogoMarginPct = notchStepReservePx > 0 && !isLandscape && !isFresh && !isCard
@@ -877,8 +881,14 @@ export async function generatePosterBuffer(input: GenerationInput): Promise<Buff
   let typeIconInlineAux = false
 
   // Render standard dei due slot superiori (genere + classifica).
+  // Opt-in d'istanza (`PICTORIUM_TANISH=1`): il toggle "genere in alto
+  // se libero" diventa "solo in alto" — slot alto occupato → il genere sparisce
+  // invece di cadere in basso. Solo portrait Standard, come `genreAtTop`.
+  const genreTopOnlyHidden = process.env.PICTORIUM_TANISH === "1"
+    && input.genreTopWhenFree === true && !genreAtTop && shape !== "landscape" && !isFresh && !isCard
+    && (!!topBadge || showComingSoon)
   const renderStandardGenre = async (): Promise<BadgeRender | null> =>
-    genreBadgeKey
+    genreBadgeKey && !genreTopOnlyHidden
       ? (cacheGet<BadgeRender>(genreBadgeKey)
           || coalesceBadgeRender(genreBadgeKey, () =>
                 renderGenreBadge(genreLabel ?? "", voteAverage ?? 0, badgePw, year, badgeStyle, genreStdAccent, genreLight, { showGenre: badgeGenre, showYear: badgeYear, showRating: badgeRating, typeIcon: genreTypeIcon }, badgeStyle === "bar" ? genreBadgeScale : 100, badgeFont)

@@ -1,6 +1,7 @@
 "use client"
 
 import { useEffect, useState, useId, type ReactNode } from "react"
+import { SeparateColorChips } from "@/components/ui/SeparateColorChips"
 import { SeparateRatingsStylePicker } from "@/components/ui/SeparateRatingsStylePicker"
 import { ArrowUpToLine, Award, ChevronDown, Flame, Layers, Menu, Palette, ShieldCheck, SlidersHorizontal, Sparkles, Star, Tag, Trophy, Tv, Type } from "lucide-react"
 import { useT } from "@/lib/contexts/TranslationContext"
@@ -344,7 +345,7 @@ export function BadgeDefaultsSection({ active, shape, onPreviewFamilyChange, pre
   // EXTRA_BADGE_STYLES order preserved: colored always offered, never gated
   // on the current value — the renderer already handles every entry).
   // Hoisted above the shared cards (same values, same callbacks).
-  const extraOptions: ExtraBadgeStyle[] = ["default", "pill", "corner", "vetro", "bordo", "colored", "tinta", "sfumato", "editoriale", "notch-crema", "notch-vetro", "notch-inchiostro", "notch-sfumato"]
+  const extraOptions: ExtraBadgeStyle[] = ["default", "pill", "corner", "vetro", "bordo", "colored", "tinta", "sfumato", "editoriale", "credits", "notch-crema", "notch-vetro", "notch-inchiostro", "notch-sfumato"]
   const EXTRA_STYLE_LABELS: Record<ExtraBadgeStyle, string> = {
     default: "ui.bsDefault",
     pill: "ui.pill",
@@ -355,6 +356,7 @@ export function BadgeDefaultsSection({ active, shape, onPreviewFamilyChange, pre
     tinta: "ui.tinta",
     sfumato: "ui.sfumato",
     editoriale: "ui.editoriale",
+    credits: "ui.credits",
     "notch-crema": "ui.notchCrema",
     "notch-vetro": "ui.notchVetro",
     "notch-inchiostro": "ui.notchInchiostro",
@@ -369,6 +371,9 @@ export function BadgeDefaultsSection({ active, shape, onPreviewFamilyChange, pre
       <SeparateRatingsStylePicker value={separateRatingsStyle} landscape={targetShape === "landscape"} onChange={setSeparateRatingsStyle} t={t} />
       {targetShape === "landscape" && (
         <p className="text-[10px] text-muted italic leading-tight">{t("ui.separateRatingsBarLandscapeHint")}</p>
+      )}
+      {(separateRatingsStyle === "bottom-bar" || separateRatingsStyle === "bottom-pills") && (
+        <SeparateColorChips value={ed.defaultSepColor} onChange={ed.setDefaultSepColor} t={t} />
       )}
       {globalBadges && badgeRating && separateRatings && isBottomSeparateRatingsStyle(separateRatingsStyle) && (
         <p className="text-[10px] text-muted italic leading-tight">

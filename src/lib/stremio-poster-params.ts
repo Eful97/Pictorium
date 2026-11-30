@@ -97,6 +97,8 @@ export interface StremioPosterParamsInput {
   readonly uppercaseBottom?: boolean
   /** Maiuscolo badge sopra (extra, ranking/nastro, caption premi): emesso come `ucaset=1` solo se true (URL esistenti invariati). */
   readonly uppercaseTop?: boolean
+  /** Colore forzato barra/pill rating separati: emesso come `sepcolor=white|black` solo se forzato (URL esistenti invariati). */
+  readonly sepColor?: "white" | "black"
   /** Quality style: emitted as `qbs` only when non-standard (stable cache). */
   readonly qualityBadgeStyle?: QualityBadgeStyle | null
   /** Formati A/V abilitati: emessi come `formats` solo se specificati. */
@@ -607,6 +609,7 @@ export function buildStremioPosterSearchParams(input: StremioPosterParamsInput):
   // esistenti byte-identici; il server risolve OFF da solo).
   if (input.uppercaseBottom === true) params.set("ucaseb", "1")
   if (input.uppercaseTop === true) params.set("ucaset", "1")
+  if (input.sepColor === "white" || input.sepColor === "black") params.set("sepcolor", input.sepColor)
   // Quality style only when non-standard: existing URLs stay identical
   // and the cache is not invalidated (the server resolves standard alone).
   if (isQualityBadgeStyle(input.qualityBadgeStyle) && input.qualityBadgeStyle !== DEFAULT_QUALITY_BADGE_STYLE) {

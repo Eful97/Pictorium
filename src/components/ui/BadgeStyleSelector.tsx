@@ -1,9 +1,10 @@
 "use client"
 
-import { useId, useState } from "react"
+import { useCallback, useId, useRef, useState } from "react"
+import { FamilyChevron, StyleVariantsPopover, useDismissOnOutside } from "@/components/ui/StyleVariantsPopover"
 import { textColorForBg } from "@/lib/accent-color"
 import { PREMIUM_PLATE_BG, PREMIUM_PLATE_STROKE, GRADIENT_MARK_STOPS, GRADIENT_TIER_INK, premiumAccentHex } from "@/lib/quality-badge-styles"
-import { buildNotchSvg, buildAgeEmphasisSvg, buildAgeKnockoutSvg, buildEditorialMarkSvg, buildGenreEditorialSvg, buildGenreGradientBorderSvg, buildGenreInkSvg, buildGenreSplitSvg, buildGenreTintSvg, buildGradientMarkSvg, buildQualityBadgeSvg, buildQualityNakedSvg, buildStripBadgeSvg } from "@/lib/badge-svg-shared"
+import { buildNotchSvg, buildAgeEmphasisSvg, buildAgeArtworkSvg, buildAgeKnockoutSvg, buildEditorialMarkSvg, buildGenreCreditsSvg, buildGenreEditorialSvg, buildGenreGradientBorderSvg, buildGenreInkSvg, buildGenreSplitSvg, buildGenreTintSvg, buildGradientMarkSvg, buildQualityBadgeSvg, buildQualityNakedSvg, buildStripBadgeSvg } from "@/lib/badge-svg-shared"
 import type { AgeEmphasisStyle } from "@/lib/badge-svg-shared"
 import { groupStyleOptions, NOTCH_VARIANT_LABELS, type GroupedEntry, type StyleGroup } from "@/lib/badge-style-groups"
 import { notchMaterialOf } from "@/lib/badge-styles"
@@ -100,6 +101,8 @@ function BadgePreview({ style, accentColor, family = "quality" }: { style: strin
       const edge = family === "genre" ? "bottom" : (family === "quality" || family === "age") ? "right" : "top"
       return <BuilderStylePreview base={base} svg={buildNotchSvg(AGE_SWATCH_LABEL, "", "", AGE_SWATCH_FS, ac, false, notchMaterialOf(style) ?? "vetro", edge).svg} />
     }
+    case "credits":
+      return <BuilderStylePreview base={base} svg={buildGenreCreditsSvg(AGE_SWATCH_LABEL, "", "", AGE_SWATCH_FS, false, ac, 28).svg} />
     case "editoriale":
       if (family === "age" || family === "quality") {
         return <BuilderStylePreview base={base} svg={buildEditorialMarkSvg(family === "quality" ? QUALITY_SWATCH_LABEL : AGE_SWATCH_LABEL, AGE_SWATCH_FS, false).svg} />
@@ -222,6 +225,16 @@ function BadgePreview({ style, accentColor, family = "quality" }: { style: strin
           </svg>
         </span>
       )
+    case "artwork":
+      // Age: dynamic sticker from the SAME builder the poster renders with.
+      if (family === "age") return <BuilderStylePreview base={base} svg={buildAgeArtworkSvg(AGE_SWATCH_LABEL, AGE_SWATCH_FS).svg} />
+      // The poster embeds this exact PNG as-is: the swatch shows the real asset.
+      return (
+        <span className={`${base} bg-transparent`}>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="/quality-badges/artwork/4k.png" alt="" className="h-4 w-auto" draggable={false} />
+        </span>
+      )
     default:
       return <span className={`${base} text-white/50`}>~</span>
   }
@@ -230,7 +243,7 @@ function BadgePreview({ style, accentColor, family = "quality" }: { style: strin
 /** Label of one style (shared by the flat tiles and the variants row). */
 function styleLabel(s: string, t: (k: string) => string): string {
   if (NOTCH_VARIANT_LABELS[s]) return t(NOTCH_VARIANT_LABELS[s])
-  return s === "shadow" ? t("ui.shadow") : s === "pill" ? t("ui.pill") : s === "bar" ? t("ui.bar") : s === "default" ? t("ui.bsDefault") : s === "colored" ? t("ui.colored") : s === "bordo" ? t("ui.bordo") : s === "vetro" ? t("ui.vetro") : s === "minimal" ? t("ui.minimal") : s === "ink" ? t("ui.ink") : s === "tinta" ? t("ui.tinta") : s === "sfumato" ? t("ui.sfumato") : s === "split" ? t("ui.split") : s === "editoriale" ? t("ui.editoriale") : s === "netflix" ? t("ui.netflix") : s === "corner" ? t("ui.corner") : s === "number" ? t("ui.number") : s === "standard" ? t("ui.qbsStandard") : s === "mono" ? t("ui.qbsMono") : s === "color" ? t("ui.qbsColor") : s === "knockout" ? t("ui.qbsKnockout") : s === "premium" ? t("ui.qbsPremium") : s === "nova" ? t("ui.qbsNova") : s === "gradient" ? t("ui.qbsGradient") : s === "outline" ? t("ui.qbsOutline") : s === "strip" ? t("ui.qbsStrip") : s === "naked" ? t("ui.qbsNaked") : s
+  return s === "shadow" ? t("ui.shadow") : s === "pill" ? t("ui.pill") : s === "bar" ? t("ui.bar") : s === "default" ? t("ui.bsDefault") : s === "colored" ? t("ui.colored") : s === "bordo" ? t("ui.bordo") : s === "vetro" ? t("ui.vetro") : s === "minimal" ? t("ui.minimal") : s === "ink" ? t("ui.ink") : s === "tinta" ? t("ui.tinta") : s === "sfumato" ? t("ui.sfumato") : s === "split" ? t("ui.split") : s === "editoriale" ? t("ui.editoriale") : s === "credits" ? t("ui.credits") : s === "netflix" ? t("ui.netflix") : s === "corner" ? t("ui.corner") : s === "number" ? t("ui.number") : s === "standard" ? t("ui.qbsStandard") : s === "mono" ? t("ui.qbsMono") : s === "color" ? t("ui.qbsColor") : s === "knockout" ? t("ui.qbsKnockout") : s === "premium" ? t("ui.qbsPremium") : s === "nova" ? t("ui.qbsNova") : s === "gradient" ? t("ui.qbsGradient") : s === "outline" ? t("ui.qbsOutline") : s === "strip" ? t("ui.qbsStrip") : s === "naked" ? t("ui.qbsNaked") : s === "artwork" ? t("ui.qbsArtwork") : s
 }
 
 export function tileClass(isDisabled: boolean, isActive: boolean): string {
@@ -266,15 +279,19 @@ function GroupedStyleSelector<S extends string>({ value, options, onChange, t, a
   const entries = groupStyleOptions(options, groups)
   const count = entries.length
   const gridCols = count <= 3 ? "grid-cols-3" : count <= 5 ? "grid-cols-3 sm:grid-cols-5" : count <= 6 ? "grid-cols-3 sm:grid-cols-6" : count <= 7 ? "grid-cols-3 sm:grid-cols-4 md:grid-cols-7" : count <= 8 ? "grid-cols-4 sm:grid-cols-4 md:grid-cols-8" : "grid-cols-4 sm:grid-cols-5"
+  const rootRef = useRef<HTMLDivElement>(null)
+  const closeMenu = useCallback(() => setOpenGroupId(null), [])
+  useDismissOnOutside(rootRef, openGroupId !== null, closeMenu)
   const pick = (member: string, groupId: string) => {
     setMemory((m) => ({ ...m, [groupId]: member }))
     onChange(member as S)
   }
+  // The variants dropdown belongs to the family the user clicked (never auto-open).
   const openEntry = entries.find((e): e is Extract<GroupedEntry, { kind: "group" }> =>
-    e.kind === "group" && (openGroupId ? e.group.id === openGroupId : e.members.includes(value)))
+    e.kind === "group" && openGroupId === e.group.id)
   const disabledList = disabled as readonly string[] | undefined
   return (
-    <div className="space-y-1.5 w-full">
+    <div ref={rootRef} className="relative space-y-1.5 w-full">
       <div className={`grid ${gridCols} gap-1.5 w-full`}>
         {entries.map((e) => {
           if (e.kind === "single") {
@@ -300,21 +317,26 @@ function GroupedStyleSelector<S extends string>({ value, options, onChange, t, a
               type="button"
               disabled={target === null}
               aria-pressed={isActive}
-              onClick={() => { setOpenGroupId(g.id); if (target !== null) pick(target, g.id) }}
-              className={tileClass(target === null, isActive)}
+              aria-haspopup="true"
+              aria-expanded={openGroupId === g.id}
+              onClick={() => {
+                if (openGroupId === g.id) { setOpenGroupId(null); return }
+                setOpenGroupId(g.id)
+                if (target !== null) pick(target, g.id)
+              }}
+              className={`${tileClass(target === null, isActive)} relative pr-4`}
             >
               <span className="badge-style-preview inline-flex items-center justify-center rounded-md">
                 <BadgePreview style={rep} accentColor={accentColor} family={swatchFamily} />
               </span>
               <span className="text-[10px] font-semibold leading-tight truncate max-w-full">{t(g.labelKey)}</span>
+              <FamilyChevron open={openGroupId === g.id} />
             </button>
           )
         })}
       </div>
       {openEntry && (
-        <div className="space-y-1" data-testid="badge-style-variants">
-          <span className="text-[10px] text-muted font-medium block">{t("ui.styleVariants")}</span>
-          <div className="flex flex-wrap gap-1" role="radiogroup" aria-label={t("ui.styleVariants")}>
+        <StyleVariantsPopover label={t("ui.styleVariants")}>
             {openEntry.members.map((m) => {
               const s = m as S
               const isDisabled = disabled?.includes(s) ?? false
@@ -337,8 +359,7 @@ function GroupedStyleSelector<S extends string>({ value, options, onChange, t, a
                 </button>
               )
             })}
-          </div>
-        </div>
+        </StyleVariantsPopover>
       )}
     </div>
   )

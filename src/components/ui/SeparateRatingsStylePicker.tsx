@@ -17,6 +17,7 @@ const MEMBER_LABELS: Readonly<Record<string, string>> = {
   "bottom-mono": "ui.separateRatingsBottomMono",
   "bottom-color": "ui.separateRatingsBottomColor",
   rings: "ui.sepRings",
+  "bottom-rings": "ui.sepRings",
 }
 
 /** Notch swatch: the SAME shared builder as the poster (gradino = bottom edge, linguetta = right edge). */
@@ -58,6 +59,8 @@ function SepSwatch({ style }: { style: string }) {
       return <span className={`${box} flex-col gap-[2px]`}>{[0, 1, 2].map((k) => pill(k, "w-3 h-[4px]"))}</span>
     case "rings":
       return <span className={`${box} flex-col gap-[2px]`}>{[0, 1].map((k) => <span key={k} className="block w-[7px] h-[7px] rounded-full border-[1.5px] border-emerald-400" />)}</span>
+    case "bottom-rings":
+      return <span className={`${box} items-end gap-[2px]`}>{["border-emerald-400", "border-yellow-400", "border-emerald-400"].map((c, k) => <span key={k} className={`block w-[7px] h-[7px] rounded-full border-[1.5px] ${c}`} />)}</span>
     case "bottom-bar":
       return <span className={`${box} items-end`}>{pill(0, "w-8 h-[5px] rounded-[1px]")}</span>
     case "bottom-pills":
@@ -155,7 +158,7 @@ export function SeparateRatingsStylePicker({
       </div>
       {active && (
         <div className="space-y-1.5">
-          <div className={`grid ${active.members.filter((m) => !isNotch(m)).length + (notchMembers.length ? 1 : 0) > 3 ? "grid-cols-5" : "grid-cols-3"} gap-1.5`} role="radiogroup" aria-label={t("ui.separateRatingsStyle")}>
+          <div className={`grid ${active.members.filter((m) => !isNotch(m)).length + (notchMembers.length ? 1 : 0) > 5 ? "grid-cols-6" : active.members.filter((m) => !isNotch(m)).length + (notchMembers.length ? 1 : 0) > 3 ? "grid-cols-5" : "grid-cols-3"} gap-1.5`} role="radiogroup" aria-label={t("ui.separateRatingsStyle")}>
             {active.members.filter((m) => !isNotch(m)).map((m) => chip(m, active.id))}
             {notchRep && (
               <button

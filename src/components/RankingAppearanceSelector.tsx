@@ -1,6 +1,7 @@
 "use client"
 
-import { useState } from "react"
+import { useCallback, useRef, useState } from "react"
+import { FamilyChevron, StyleVariantsPopover, useDismissOnOutside } from "@/components/ui/StyleVariantsPopover"
 import { useT } from "@/lib/contexts/TranslationContext"
 import { notchMaterialOf, notchStyle, type ExtraBadgeStyle, type RankingBadgeStyle } from "@/lib/badge-styles"
 import { buildHouseRankingSvg } from "@/lib/badge-svg-shared"
@@ -15,7 +16,7 @@ export type RankingAppearance = "nastro" | "numero" | "badge"
 export type RankingPresentation = RankingAppearance | "fresh" | "card"
 
 /** Badge variants for the Badge appearance (`standard` = centered default plate). */
-export const RANK_BADGE_VARIANTS = ["pill", "colored", "bordo", "vetro", "corner", "standard", "split", "tinta", "sfumato", "editoriale", "notch-crema", "notch-vetro", "notch-inchiostro", "notch-sfumato"] as const
+export const RANK_BADGE_VARIANTS = ["pill", "colored", "bordo", "vetro", "corner", "standard", "split", "tinta", "sfumato", "editoriale", "credits", "notch-crema", "notch-vetro", "notch-inchiostro", "notch-sfumato"] as const
 export type RankBadgeVariant = (typeof RANK_BADGE_VARIANTS)[number]
 
 /**
@@ -44,7 +45,7 @@ export function resolveRankingAppearance(args: {
  * selected pill. Pure read — never writes.
  */
 export function resolveRankVariant(rs: string | null | undefined): RankBadgeVariant {
-  if (rs === "pill" || rs === "colored" || rs === "bordo" || rs === "vetro" || rs === "corner" || rs === "split" || rs === "tinta" || rs === "sfumato" || rs === "editoriale") return rs
+  if (rs === "pill" || rs === "colored" || rs === "bordo" || rs === "vetro" || rs === "corner" || rs === "split" || rs === "tinta" || rs === "sfumato" || rs === "editoriale" || rs === "credits") return rs
   if (notchMaterialOf(rs)) return rs as RankBadgeVariant
   return "standard"
 }
@@ -117,7 +118,7 @@ export function legacyExtraStyleForRank(rs: string | null | undefined): ExtraBad
   const notch = notchMaterialOf(rs)
   if (notch) return notchStyle(notch)
   if (rs === "corner" || rs === "number") return "corner"
-  if (rs === "pill" || rs === "colored" || rs === "bordo" || rs === "vetro" || rs === "tinta" || rs === "sfumato" || rs === "editoriale") return rs
+  if (rs === "pill" || rs === "colored" || rs === "bordo" || rs === "vetro" || rs === "tinta" || rs === "sfumato" || rs === "editoriale" || rs === "credits") return rs
   return "default"
 }
 
@@ -152,6 +153,7 @@ const VARIANT_LABELS: Record<RankBadgeVariant, string> = {
   tinta: "ui.tinta",
   sfumato: "ui.sfumato",
   editoriale: "ui.editoriale",
+  credits: "ui.credits",
   "notch-crema": "ui.notchCrema",
   "notch-vetro": "ui.notchVetro",
   "notch-inchiostro": "ui.notchInchiostro",
@@ -177,6 +179,7 @@ const BADGE_VARIANT_SWATCH: Record<RankBadgeVariant, { style: RankingBadgeStyle;
   tinta: { style: "tinta", ribbon: true },
   sfumato: { style: "sfumato", ribbon: true },
   editoriale: { style: "editoriale", ribbon: true },
+  credits: { style: "credits", ribbon: true },
   "notch-crema": { style: "notch-crema", ribbon: true },
   "notch-vetro": { style: "notch-vetro", ribbon: true },
   "notch-inchiostro": { style: "notch-inchiostro", ribbon: true },
@@ -231,20 +234,24 @@ function RankVariantRadio({
   swatch,
   label,
   previewLabel,
+  menu,
 }: {
   checked: boolean
   onClick: () => void
   swatch: { style: RankingBadgeStyle; ribbon: boolean }
   label: string
   previewLabel: string
+  /** Family tile that opens a variants dropdown (chevron + expanded state). */
+  menu?: { open: boolean }
 }) {
   return (
     <button
       type="button"
       role="radio"
       aria-checked={checked}
+      {...(menu ? { "aria-haspopup": "true" as const, "aria-expanded": menu.open } : {})}
       onClick={onClick}
-      className={`flex flex-1 min-w-[56px] flex-col items-center justify-center gap-0.5 py-1 px-1 rounded-lg text-[10px] font-semibold transition duration-150 cursor-pointer ${
+      className={`relative ${menu ? "pr-4 " : ""}flex flex-1 min-w-[56px] flex-col items-center justify-center gap-0.5 py-1 px-1 rounded-lg text-[10px] font-semibold transition duration-150 cursor-pointer ${
         checked
           ? "bg-white/20 text-white shadow-sm"
           : "bg-white/5 text-muted hover:bg-white/10 hover:text-zinc-200"
@@ -252,6 +259,7 @@ function RankVariantRadio({
     >
       <RankSwatch {...swatch} label={previewLabel} />
       <span className="leading-tight truncate max-w-full">{label}</span>
+      {menu && <FamilyChevron open={menu.open} />}
     </button>
   )
 }
@@ -298,8 +306,12 @@ export function RankingAppearanceSelector({
   const [rankMemory, setRankMemory] = useState<Record<string, string>>({})
   const [rankOpenId, setRankOpenId] = useState<string | null>(null)
   const rankEntries = groupStyleOptions(RANK_BADGE_VARIANTS, RANK_VARIANT_GROUPS)
+  // The variants dropdown belongs to the family the user clicked (never auto-open).
   const activeRankGroup = rankEntries.find((e): e is Extract<GroupedEntry, { kind: "group" }> =>
-    e.kind === "group" && (rankOpenId ? e.group.id === rankOpenId : e.members.includes(variant)))
+    e.kind === "group" && rankOpenId === e.group.id)
+  const rankRootRef = useRef<HTMLDivElement>(null)
+  const closeRankMenu = useCallback(() => setRankOpenId(null), [])
+  useDismissOnOutside(rankRootRef, rankOpenId !== null, closeRankMenu)
   const pickRank = (member: RankBadgeVariant, groupId: string) => {
     setRankMemory((m) => ({ ...m, [groupId]: member }))
     onVariant(member)
@@ -403,7 +415,7 @@ export function RankingAppearanceSelector({
         </div>
       )}
       {look === "badge" && (
-        <div className="space-y-1.5">
+        <div ref={rankRootRef} className="relative space-y-1.5">
           <div className="flex flex-wrap gap-1" role="radiogroup" aria-label={t("ui.styleRankingDefault")}>
             {rankEntries.map((e) => {
               if (e.kind === "single") {
@@ -415,19 +427,16 @@ export function RankingAppearanceSelector({
               const g: StyleGroup = { id: e.group.id, labelKey: e.group.labelKey, members: e.members }
               const rep = familyMember(g, variant, rankMemory) as RankBadgeVariant
               return (
-                <RankVariantRadio key={g.id} checked={e.members.includes(variant)} onClick={() => { setRankOpenId(g.id); pickRank(rep, g.id) }} swatch={BADGE_VARIANT_SWATCH[rep]} label={t(g.labelKey)} previewLabel={today} />
+                <RankVariantRadio key={g.id} checked={e.members.includes(variant)} onClick={() => { if (rankOpenId === g.id) { setRankOpenId(null); return } setRankOpenId(g.id); pickRank(rep, g.id) }} swatch={BADGE_VARIANT_SWATCH[rep]} label={t(g.labelKey)} previewLabel={today} menu={{ open: rankOpenId === g.id }} />
               )
             })}
           </div>
           {activeRankGroup && (
-            <div className="space-y-1">
-              <span className="text-[10px] text-muted font-medium block">{t("ui.styleVariants")}</span>
-              <div className="flex flex-wrap gap-1" role="radiogroup" aria-label={t("ui.styleVariants")}>
-                {(activeRankGroup.members as RankBadgeVariant[]).map((m) => (
-                  <RankVariantRadio key={m} checked={variant === m} onClick={() => pickRank(m, activeRankGroup.group.id)} swatch={BADGE_VARIANT_SWATCH[m]} label={t(VARIANT_LABELS[m])} previewLabel={today} />
-                ))}
-              </div>
-            </div>
+            <StyleVariantsPopover label={t("ui.styleVariants")}>
+              {(activeRankGroup.members as RankBadgeVariant[]).map((m) => (
+                <RankVariantRadio key={m} checked={variant === m} onClick={() => pickRank(m, activeRankGroup.group.id)} swatch={BADGE_VARIANT_SWATCH[m]} label={t(VARIANT_LABELS[m])} previewLabel={today} />
+              ))}
+            </StyleVariantsPopover>
           )}
         </div>
       )}

@@ -8,7 +8,8 @@
 import { resolveLogoAnchor, type LogoAnchor } from "@/lib/logo-layout"
 import { resolveQualityAnchor, type QualityAnchor, resolveBottomAnchor, type BottomAnchor, resolveTopBadgeAnchor, type TopBadgeAnchor, resolveExtraBadgeAnchor, type ExtraBadgeAnchor } from "@/lib/badge-anchor"
 import type { PictoriumUserConfig } from "./config-token"
-import type { AwardBadgeMode } from "./badge-styles"
+import type { AwardBadgeMode, SeparateBottomColor } from "./badge-styles"
+import { isSeparateBottomColor, normalizeSeparateBottomColor } from "./badge-styles"
 import { normalizeSeasonalTheme, resolveEffectiveSeasonalTheme, type SeasonalTheme } from "./seasonal-theme"
 import { effectiveMappingForShape, isNetworkLogoPosition, isPosterLayout, isPosterFreshScope, DEFAULT_POSTER_LAYOUT, DEFAULT_POSTER_FRESH_SCOPE, type Mapping, type NetworkLogoPosition, type PosterLayout, type PosterFreshScope, type PosterShape } from "./types"
 import type { FanartSections } from "./fanart"
@@ -174,6 +175,21 @@ export function resolveUppercaseFlag(
   if (q === "1") return true
   if (q === "0") return false
   return token ?? serverDefault ?? false
+}
+
+/**
+ * Colore forzato barra/pill rating separati (`sepcolor`): query valida
+ * (auto/white/black) > config token > server defaults > "auto". Una query
+ * invalida/vuota conta come assente. Solo globale.
+ */
+export function resolveSepColor(
+  searchParams: URLSearchParams,
+  token: SeparateBottomColor | undefined,
+  serverDefault: SeparateBottomColor | undefined,
+): SeparateBottomColor {
+  const q = searchParams.get("sepcolor")
+  if (isSeparateBottomColor(q)) return q
+  return normalizeSeparateBottomColor(token ?? serverDefault)
 }
 
 /**
@@ -446,6 +462,8 @@ export interface PosterRenderConfig {
   uppercaseBottom: boolean
   /** Maiuscolo badge sopra (extra, ranking/nastro, caption premi) (default false = resa storica). */
   uppercaseTop: boolean
+  /** Colore forzato barra/pill rating separati (auto = resa storica). */
+  sepColor: SeparateBottomColor
   /** Stile icone del badge qualità (standard = pill testuale). */
   qualityBadgeStyle: QualityBadgeStyle
   blurEnabled: boolean
@@ -1147,6 +1165,7 @@ export function resolvePosterRenderConfig(input: PosterRenderConfigInput): Poste
   // nessun override per-titolo/per-forma (come `autoWordmark`).
   const uppercaseBottom = resolveUppercaseFlag(q, "ucaseb", configOverride?.uppercaseBottom, sd.uppercaseBottom)
   const uppercaseTop = resolveUppercaseFlag(q, "ucaset", configOverride?.uppercaseTop, sd.uppercaseTop)
+  const sepColor = resolveSepColor(q, configOverride?.sepColor, sd.sepColor)
 
   const qScale = q.get("scale")
   const qOx = q.get("ox")
@@ -1503,6 +1522,7 @@ export function resolvePosterRenderConfig(input: PosterRenderConfigInput): Poste
     badgeFont,
     uppercaseBottom,
     uppercaseTop,
+    sepColor,
     qualityBadgeStyle,
     blurEnabled,
     blurHeight,

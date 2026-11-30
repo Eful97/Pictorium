@@ -225,8 +225,11 @@ describe("single rank appearance", () => {
     await act(async () => {})
     expect(appearanceGroup()).toBeInTheDocument()
     const variants = rankScope()
-    expect(within(variants).getByRole("radio", { name: "ui.qbsStandard" })).toHaveAttribute("aria-checked", "true")
+    // The plate family is the active one; its variants live in the dropdown opened by the family tile.
+    expect(within(variants).getByRole("radio", { name: "ui.styleGroupPlate" })).toHaveAttribute("aria-checked", "true")
     expect(within(variants).getByRole("radio", { name: "ui.styleGroupPill" })).toHaveAttribute("aria-checked", "false")
+    fireEvent.click(within(variants).getByRole("radio", { name: "ui.styleGroupPlate" }))
+    expect(within(variants).getByRole("radio", { name: "ui.qbsStandard" })).toHaveAttribute("aria-checked", "true")
   })
 
   it("side control is Posizione Sinistra/Destra, never Nuvio/Stremio", async () => {

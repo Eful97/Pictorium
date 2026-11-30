@@ -2,7 +2,7 @@ import sharp from "sharp"
 import { describe, it, expect } from "vitest"
 import { BADGE_STYLES, RANKING_BADGE_STYLES, EXTRA_BADGE_STYLES, QUALITY_BADGE_STYLES, AGE_BADGE_STYLES, isBottomSeparateRatingsStyle, isSeparateRatingsStyle } from "@/lib/badge-styles"
 import { genreBadgeConsumesAccent, topBadgeConsumesAccent } from "@/lib/badge-layout"
-import { buildEditorialLabelSvg, buildEditorialMarkSvg, buildGenreEditorialSvg, buildGenreGradientBorderSvg, buildGenreSplitSvg, buildGenreTintSvg, buildHouseRankingSvg, buildHouseExtraSvg, mixHex } from "@/lib/badge-svg-shared"
+import { CREDITS_RULE_WIDTH_FACTOR, buildEditorialLabelSvg, buildEditorialMarkSvg, buildGenreCreditsSvg, buildGenreEditorialSvg, buildGenreGradientBorderSvg, buildGenreSplitSvg, buildGenreTintSvg, buildHouseRankingSvg, buildHouseExtraSvg, mixHex } from "@/lib/badge-svg-shared"
 import { renderSeparateRatingStack } from "@/lib/separate-rating-renderer"
 import { insertFrostedGlassUnderlays, type PosterComposite } from "@/lib/poster-render-helpers"
 
@@ -62,6 +62,34 @@ describe("new genre builders", () => {
     expect(svg).toContain('font-family="Oswald"')
     expect(svg).toContain("letter-spacing=")
     expect(svg).toContain('height="1.5"')
+  })
+
+  it("credits is a full-width accent rule over a tracked left-aligned meta row", () => {
+    const parts = { showGenre: true, showYear: true, showRating: true }
+    const a = buildGenreCreditsSvg("Crime", "8.0", "2006", 37.6, false, ACCENT, 500, parts)
+    expect(buildGenreCreditsSvg("Crime", "8.0", "2006", 37.6, false, ACCENT, 500, { ...parts, typeIcon: "movie" }).svg).toContain("fill-rule=\"evenodd\"")
+    expect(BADGE_STYLES).toContain("credits")
+    expect(genreBadgeConsumesAccent("credits")).toBe(true)
+    expect(a.w).toBe(Math.round(500 * CREDITS_RULE_WIDTH_FACTOR))
+    expect(a.svg).toContain(`fill="${ACCENT}"`)
+    expect(a.svg).toContain(">CRIME<")
+    expect(a.svg).toContain(">2006<")
+    expect(a.svg).toContain("letter-spacing=")
+    // Without accent the rule falls back to the neutral ink, never an invented colour.
+    const b = buildGenreCreditsSvg("Crime", "8.0", "2006", 37.6, false, undefined, 500, parts)
+    expect(b.svg).not.toContain(ACCENT)
+    // Toggles: no genre, no vote -> only the year segment.
+    const c = buildGenreCreditsSvg("Crime", "8.0", "2006", 37.6, false, ACCENT, 500, { showGenre: false, showYear: true, showRating: false })
+    expect(c.svg).not.toContain(">CRIME<")
+    expect(c.svg).not.toContain("<path")
+    // Light band flips the ink and drops the shadow filter.
+    const d = buildGenreCreditsSvg("Crime", "8.0", "2006", 37.6, true, ACCENT, 500, parts)
+    expect(d.svg).not.toContain("<filter")
+    // Raster check: renders to a real bitmap of the declared size.
+    return sharp(Buffer.from(a.svg)).png().toBuffer().then((png) => sharp(png).metadata()).then((m) => {
+      expect(m.width).toBe(a.w)
+      expect(m.height).toBe(a.h)
+    })
   })
 })
 

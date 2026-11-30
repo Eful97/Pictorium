@@ -18,7 +18,8 @@ import {
 import { generatePosterBuffer, LANDSCAPE_BOTTOM_PILLS_SHIFT_X, type GenerationInput } from "@/lib/poster-service"
 import { LAND_W, LAND_H } from "@/lib/image-utils"
 import { formatSeparateValue, MAX_SEPARATE_RATINGS } from "@/lib/ratings"
-import { resolveSeparateDisplayState } from "@/lib/poster-config"
+import { resolveSeparateDisplayState, resolveSepColor } from "@/lib/poster-config"
+import { resolveSeparateBottomLight, normalizeSeparateBottomColor } from "@/lib/badge-styles"
 import type { SeparateRatingsStyle } from "@/lib/badge-styles"
 import type { WikidataResult } from "@/lib/awards"
 import type { ServerDefaults } from "@/lib/server-defaults"
@@ -197,7 +198,7 @@ describe("renderSeparateRatingsBottom base", () => {
 describe("resolveSeparateDisplayState: mai righe duplicate", () => {
   it("useSeparate e bottomActive mai insieme; suppressCustomRow solo in bottom", () => {
     const combos: { style: SeparateRatingsStyle; count: number }[] = []
-    for (const style of ["column", "bottom-bar", "bottom-pills", "bottom-mono", "bottom-color"] as const) {
+    for (const style of ["column", "bottom-bar", "bottom-pills", "bottom-mono", "bottom-color", "bottom-rings"] as const) {
       for (const count of [0, 1, 3]) combos.push({ style, count })
     }
     for (const { style, count } of combos) {
@@ -728,4 +729,71 @@ describe("logo anchor invariance column/bottom (reservation logoBadgeVisibility)
     }
     expect(bright).toBeGreaterThan(500)
   }, 180000)
+})
+
+describe("bottom-rings", () => {
+  const FIVE = [
+    { id: "imdb", value: 8.7 },
+    { id: "tmdb", value: 7.9 },
+    { id: "tomatoes", value: 5.4 },
+    { id: "metacritic", value: 8.1 },
+    { id: "letterboxd", value: 7.2 },
+  ]
+
+  it("paints one ring cell per provider, capped, inside width and height cap", async () => {
+    const row = await renderSeparateRatingsBottom([...FIVE, { id: "imdb", value: 1 }], 500, "bottom-rings", "inter", 130, 500)
+    expect(row).not.toBeNull()
+    expect(row!.items).toHaveLength(MAX_SEPARATE_RATINGS)
+    expect(row!.w).toBeLessThanOrEqual(500)
+    expect(row!.h).toBeLessThanOrEqual(Math.round(500 * 0.22))
+    // cells advance horizontally, never overlap
+    const lefts = row!.items!.map((i) => i.left)
+    expect([...lefts].sort((a, b) => a - b)).toEqual(lefts)
+  })
+
+  it("keeps the height cap at max scale and never exceeds a narrow width", async () => {
+    const row = await renderSeparateRatingsBottom(FIVE, 500, "bottom-rings", "inter", 200, 300)
+    expect(row!.w).toBeLessThanOrEqual(300)
+    expect(row!.h).toBeLessThanOrEqual(Math.round(500 * 0.22))
+  })
+
+  it("is shorter than a ring-above-logo cell and renders for both polarities", async () => {
+    const dark = await renderSeparateRatingsBottom(FIVE, 500, "bottom-rings", "inter", 130, 500, false)
+    const light = await renderSeparateRatingsBottom(FIVE, 500, "bottom-rings", "inter", 130, 500, true)
+    expect(dark!.png.equals(light!.png)).toBe(false)
+    expect(light!.h).toBeLessThan(500 * 0.22 + 1)
+  })
+
+  it("returns null with no renderable providers", async () => {
+    expect(await renderSeparateRatingsBottom([], 500, "bottom-rings")).toBeNull()
+  })
+})
+
+describe("sepcolor (forced bar/pill color)", () => {
+  it("only forces bottom-bar / bottom-pills; auto and other variants keep the automatic polarity", () => {
+    expect(resolveSeparateBottomLight("bottom-pills", "black", false)).toBe(true)
+    expect(resolveSeparateBottomLight("bottom-pills", "white", true)).toBe(false)
+    expect(resolveSeparateBottomLight("bottom-bar", "black", false)).toBe(true)
+    expect(resolveSeparateBottomLight("bottom-bar", "auto", true)).toBe(true)
+    expect(resolveSeparateBottomLight("bottom-bar", undefined, false)).toBe(false)
+    for (const v of ["bottom-mono", "bottom-color", "bottom-rings", "notch-vetro", "column", null]) {
+      expect(resolveSeparateBottomLight(v, "black", false)).toBe(false)
+      expect(resolveSeparateBottomLight(v, "white", true)).toBe(true)
+    }
+  })
+
+  it("normalizes garbage to auto and resolves query > token > server default", () => {
+    expect(normalizeSeparateBottomColor("red")).toBe("auto")
+    expect(normalizeSeparateBottomColor(undefined)).toBe("auto")
+    expect(resolveSepColor(new URLSearchParams("sepcolor=white"), "black", "black")).toBe("white")
+    expect(resolveSepColor(new URLSearchParams("sepcolor=nope"), "black", undefined)).toBe("black")
+    expect(resolveSepColor(new URLSearchParams(), undefined, "white")).toBe("white")
+    expect(resolveSepColor(new URLSearchParams(), undefined, undefined)).toBe("auto")
+  })
+
+  it("white and black pills render differently from each other", async () => {
+    const dark = await renderSeparateRatingsBottom(ITEMS, 500, "bottom-pills", "inter", 130, 500, resolveSeparateBottomLight("bottom-pills", "black", false))
+    const light = await renderSeparateRatingsBottom(ITEMS, 500, "bottom-pills", "inter", 130, 500, resolveSeparateBottomLight("bottom-pills", "white", true))
+    expect(dark!.png.equals(light!.png)).toBe(false)
+  })
 })

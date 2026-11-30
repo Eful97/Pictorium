@@ -51,11 +51,30 @@
 
 ---
 
+## ⚡ What you get
+
+| | |
+|---|---|
+| 🖼️ **Clean artwork** | Textless posters, HD logos placed without covering faces, cinematic blur. |
+| ⭐ **Ratings & badges** | IMDb, TMDB, Rotten Tomatoes, Letterboxd, MAL and 16+ sources, 4K/HDR/Dolby quality, Oscars & festivals. |
+| 📺 **Smart seasons** | Split parts (*Money Heist*, *Lupin*) and real anime seasons (*Re:ZERO*, *Jujutsu Kaisen*). |
+| 🌐 **Your catalogs** | Letterboxd, Trakt, TMDB, TheTVDB, MDBList and IMDb lists, plus live trending charts. |
+| 🌍 **18 languages** | The whole UI, switchable live. |
+| 🔒 **Private by default** | PIN or personal spaces with encrypted keys and one-click backup. |
+
+## 🧩 Works with
+
+**Stremio** (as an addon) · **Nuvio** · **AIOMetadata** · any client that loads poster URLs.
+
+---
+
 ## 🎨 One poster, many styles
 
 Same title, different look. Every style is one click away in the editor and can become your library-wide default.
 
 ### Genre & rating badges
+
+Genre, year and score at the bottom of the poster, in 17 looks: from plain text to glass, ink and Notch.
 
 <table align="center">
   <tr>
@@ -75,6 +94,7 @@ Same title, different look. Every style is one click away in the editor and can 
     <td align="center"><img src="public/Screen/styles/badge-sfumato.webp" alt="Sfumato" width="180" /><br /><sub>Sfumato</sub></td>
     <td align="center"><img src="public/Screen/styles/badge-split.webp" alt="Split" width="180" /><br /><sub>Split</sub></td>
     <td align="center"><img src="public/Screen/styles/badge-editoriale.webp" alt="Editorial" width="180" /><br /><sub>Editorial</sub></td>
+    <td align="center"><img src="public/Screen/styles/badge-credits.webp" alt="Credits" width="180" /><br /><sub>Credits</sub></td>
   </tr>
   <tr>
     <td align="center"><img src="public/Screen/styles/badge-notch-crema.webp" alt="Notch · Cream" width="180" /><br /><sub>Notch · Cream</sub></td>
@@ -100,6 +120,7 @@ Rank badges follow the real charts (Netflix, JustWatch, FlixPatrol) and update t
     <td align="center"><img src="public/Screen/styles/rank-tinta.webp" alt="Tinta" width="180" /><br /><sub>Tinta</sub></td>
     <td align="center"><img src="public/Screen/styles/rank-sfumato.webp" alt="Sfumato" width="180" /><br /><sub>Sfumato</sub></td>
     <td align="center"><img src="public/Screen/styles/rank-editoriale.webp" alt="Editorial" width="180" /><br /><sub>Editorial</sub></td>
+    <td align="center"><img src="public/Screen/styles/rank-credits.webp" alt="Credits" width="180" /><br /><sub>Credits</sub></td>
   </tr>
   <tr>
     <td align="center"><img src="public/Screen/styles/rank-notch-vetro.webp" alt="Notch" width="180" /><br /><sub>Notch</sub></td>
@@ -108,7 +129,7 @@ Rank badges follow the real charts (Netflix, JustWatch, FlixPatrol) and update t
 
 ### Quality badges
 
-4K, HDR, Dolby Vision, Atmos and IMAX detected live from the streams, in 12 looks, Notch included.
+4K, HDR, Dolby Vision, Atmos and IMAX detected live from the streams, in 13 looks, Notch included. The Artwork look draws the age rating as a matching sticker.
 
 <table align="center">
   <tr>
@@ -125,6 +146,7 @@ Rank badges follow the real charts (Netflix, JustWatch, FlixPatrol) and update t
     <td align="center"><img src="public/Screen/styles/quality-strip.webp" alt="Strip" width="110" /><br /><sub>Strip</sub></td>
     <td align="center"><img src="public/Screen/styles/quality-naked.webp" alt="Naked" width="110" /><br /><sub>Naked</sub></td>
     <td align="center"><img src="public/Screen/styles/quality-editoriale.webp" alt="Editorial" width="110" /><br /><sub>Editorial</sub></td>
+    <td align="center"><img src="public/Screen/styles/quality-artwork.webp" alt="Artwork · with age sticker" width="150" /><br /><sub>Artwork · with age sticker</sub></td>
   </tr>
   <tr>
     <td align="center"><img src="public/Screen/styles/quality-notch-crema.webp" alt="Notch · Cream" width="110" /><br /><sub>Notch · Cream</sub></td>
@@ -137,7 +159,7 @@ Rank badges follow the real charts (Netflix, JustWatch, FlixPatrol) and update t
 
 ### Separate ratings
 
-One score per source instead of the ★ average: in a column on the right, or along the bottom.
+One score per source instead of the ★ average: in a column on the right, or along the bottom. Rings show the score as a progress arc in each source's brand color; the bar and pills can be forced to white or black.
 
 <table align="center">
   <tr>
@@ -155,6 +177,7 @@ One score per source instead of the ★ average: in a column on the right, or al
     <td align="center"><img src="public/Screen/styles/sep-bottom-pills.webp" alt="Bottom · Pills" width="140" /><br /><sub>Bottom · Pills</sub></td>
     <td align="center"><img src="public/Screen/styles/sep-bottom-mono.webp" alt="Bottom · Mono" width="140" /><br /><sub>Bottom · Mono</sub></td>
     <td align="center"><img src="public/Screen/styles/sep-bottom-color.webp" alt="Bottom · Color icons" width="140" /><br /><sub>Bottom · Color icons</sub></td>
+    <td align="center"><img src="public/Screen/styles/sep-bottom-rings.webp" alt="Bottom · Rings" width="140" /><br /><sub>Bottom · Rings</sub></td>
   </tr>
   <tr>
     <td align="center"><img src="public/Screen/styles/sep-notch-crema.webp" alt="Bottom · Notch Cream" width="140" /><br /><sub>Bottom · Notch Cream</sub></td>
@@ -222,28 +245,7 @@ Anime episodes are tagged before you press play, as a corner label, a full-width
 </table>
 
 <p align="center">
-  <img src="public/Screen/landscape-wall.jpg" alt="16:9" width="100%" />
-</p>
-
----
-
-## ⚡ What you get
-
-| | |
-|---|---|
-| 🖼️ **Clean artwork** | Textless posters, HD logos placed without covering faces, cinematic blur. |
-| ⭐ **Ratings & badges** | IMDb, TMDB, Rotten Tomatoes, Letterboxd, MAL and 16+ sources, 4K/HDR/Dolby quality, Oscars & festivals. |
-| 📺 **Smart seasons** | Split parts (*Money Heist*, *Lupin*) and real anime seasons (*Re:ZERO*, *Jujutsu Kaisen*). |
-| 🌐 **Your catalogs** | Letterboxd, Trakt, TMDB, TheTVDB, MDBList and IMDb lists, plus live trending charts. |
-| 🌍 **18 languages** | The whole UI, switchable live. |
-| 🔒 **Private by default** | PIN or personal spaces with encrypted keys and one-click backup. |
-
-## 🧩 Works with
-
-**Stremio** (as an addon) · **Nuvio** · **AIOMetadata** · any client that loads poster URLs.
-
-<p align="center">
-  <img src="public/Screen/catalogs.png" alt="Catalogs" width="100%" />
+  <img src="public/Screen/landscape-wall.jpg" alt="Real 16:9 landscape posters from a Pictorium library" width="100%" />
 </p>
 
 ---

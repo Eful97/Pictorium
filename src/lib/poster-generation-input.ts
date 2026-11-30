@@ -95,6 +95,8 @@ export interface GenerationInput {
   uppercaseBottom?: boolean
   /** MAIUSCOLO badge sopra (extra, ranking/nastro, caption premi) (assente/false = resa storica). */
   uppercaseTop?: boolean
+  /** Colore forzato barra/pill rating separati (assente/auto = polarità automatica). */
+  sepColor?: "auto" | "white" | "black"
   /** Stile icone del badge qualità (standard = pill testuale). */
   qualityBadgeStyle?: QualityBadgeStyle | null
   /**

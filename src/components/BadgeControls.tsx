@@ -259,7 +259,7 @@ export function BadgeControls() {
   // Extra style options: the full renderer-supported subset (same order as
   // the defaults panel — colored always offered, never gated on the current
   // value; the renderer already handles every entry).
-  const extraOptions: ExtraBadgeStyle[] = ["default", "pill", "corner", "vetro", "bordo", "colored", "tinta", "sfumato", "editoriale", "notch-crema", "notch-vetro", "notch-inchiostro", "notch-sfumato"]
+  const extraOptions: ExtraBadgeStyle[] = ["default", "pill", "corner", "vetro", "bordo", "colored", "tinta", "sfumato", "editoriale", "credits", "notch-crema", "notch-vetro", "notch-inchiostro", "notch-sfumato"]
   const EXTRA_STYLE_LABELS: Record<ExtraBadgeStyle, string> = {
     default: "ui.bsDefault",
     pill: "ui.pill",
@@ -270,6 +270,7 @@ export function BadgeControls() {
     tinta: "ui.tinta",
     sfumato: "ui.sfumato",
     editoriale: "ui.editoriale",
+    credits: "ui.credits",
     "notch-crema": "ui.notchCrema",
     "notch-vetro": "ui.notchVetro",
     "notch-inchiostro": "ui.notchInchiostro",
@@ -469,7 +470,7 @@ export function BadgeControls() {
           <BadgeStyleSelector
             groups={GENRE_STYLE_GROUPS}
             value={ed.badgeStyle}
-            options={["shadow", "pill", "bar", "colored", "bordo", "vetro", "minimal", "ink", "tinta", "sfumato", "split", "editoriale", "notch-crema", "notch-vetro", "notch-inchiostro", "notch-sfumato"]}
+            options={["shadow", "pill", "bar", "colored", "bordo", "vetro", "minimal", "ink", "tinta", "sfumato", "split", "editoriale", "credits", "notch-crema", "notch-vetro", "notch-inchiostro", "notch-sfumato"]}
             // Stile "bar" non disponibile in landscape: il server lo degrada
             // a shadow (stesso endpoint, preview WYSIWYG garantita).
             disabled={ed.posterShape === "landscape" ? ["bar"] : []}

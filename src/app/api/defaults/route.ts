@@ -1,4 +1,5 @@
 import { LOGO_ANCHORS } from "@/lib/logo-layout"
+import { SEPARATE_BOTTOM_COLORS } from "@/lib/badge-styles"
 import { BADGE_OVERFLOW_MODES } from "@/lib/badge-overflow"
 import { QUALITY_ANCHORS, BOTTOM_ANCHORS, TOP_BADGE_ANCHORS, EXTRA_BADGE_ANCHORS } from "@/lib/badge-anchor"
 import { NextRequest } from "next/server"
@@ -178,6 +179,8 @@ const defaultsSchema = z.object({
   uppercaseBottom: z.boolean().optional(),
   // Maiuscolo badge sopra (extra, ranking/nastro, caption premi) (default OFF: assente = resa storica).
   uppercaseTop: z.boolean().optional(),
+  // Colore forzato barra/pill rating separati (default auto: assente = resa storica).
+  sepColor: z.enum(SEPARATE_BOTTOM_COLORS).optional(),
   defaultLogoFitEnabled: z.boolean().optional(),
   defaultPortraitFitEnabled: z.boolean().optional(),
   defaultLandscapeFitEnabled: z.boolean().optional(),

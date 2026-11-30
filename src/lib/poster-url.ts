@@ -23,6 +23,7 @@ import type { AgeBadgeStyle, AwardBadgeMode } from "./badge-styles"
 import { isAgeBadgeStyle, normalizeAwardBadgeModeForTransport } from "./badge-styles"
 import { isExtraBadgeStyle, isExtraFollowRank } from "./badge-styles"
 import { isQualityGroupLayout } from "./badge-styles"
+import type { SeparateBottomColor } from "./badge-styles"
 import { getSeparateBadgeDefaultScale, getSeparateRatingsStyleForShape, getQualityBadgeOffsetDefault, normalizeQualityBadgeStyleForTransport } from "./badge-styles"
 import { canonicalizeBadgeItemTransforms } from "./badge-item-transforms"
 import type { LandscapeServerDefaults } from "./server-defaults"
@@ -59,6 +60,8 @@ interface BadgeParams {
   uppercaseBottom?: boolean
   /** Maiuscolo badge sopra (extra, ranking/nastro, caption premi) (default globale; assente/false = resa storica). */
   uppercaseTop?: boolean
+  /** Colore forzato barra/pill rating separati (default globale; assente/auto = automatico). */
+  sepColor?: SeparateBottomColor | null
   /** Stile icone del badge qualità (default "standard"). */
   qualityBadgeStyle?: QualityBadgeStyle | null
   /** Formati A/V abilitati (dv, atmos, imax, hdr, hdr10plus). */
@@ -407,6 +410,7 @@ export function buildUrlPattern(bp: BadgeParams & {
     badgeFont: bp.badgeFont ?? undefined,
     uppercaseBottom: bp.uppercaseBottom === true ? true : undefined,
     uppercaseTop: bp.uppercaseTop === true ? true : undefined,
+    sepColor: bp.sepColor === "white" || bp.sepColor === "black" ? bp.sepColor : undefined,
     qualityBadgeStyle: bp.qualityBadgeStyle,
     gradientHeight: bp.gradientHeight,
     blurIntensity: bp.blurIntensity,
@@ -624,6 +628,8 @@ export function buildPreviewUrl(ps: PosterState, bp: BadgeParams, configToken?: 
   // non salvato deve spegnere il default server già salvato ON (WYSIWYG).
   params.push(`ucaseb=${bp.uppercaseBottom ? "1" : "0"}`)
   params.push(`ucaset=${bp.uppercaseTop ? "1" : "0"}`)
+  // Colore barra/pill SEMPRE esplicito in preview (auto/white/black): WYSIWYG con un default server diverso.
+  params.push(`sepcolor=${bp.sepColor ?? "auto"}`)
   // Quality style ALWAYS explicit in preview (like bs/rs): without it, a
   // saved mapping with a different style would override the editor choice (desync).
   params.push(`qbs=${normalizeQualityBadgeStyleForTransport(bp.qualityBadgeStyle)}`)
@@ -856,6 +862,8 @@ export interface DefaultsPreviewParams {
   defaultUppercaseBottom?: boolean
   /** Maiuscolo badge sopra (extra, ranking/nastro, caption premi) (default OFF). */
   defaultUppercaseTop?: boolean
+  /** Colore forzato barra/pill rating separati (default auto). */
+  defaultSepColor?: SeparateBottomColor | null
   defaultQualityBadgeStyle?: QualityBadgeStyle | null
   defaultVideoFormats?: readonly QualityMarkId[] | null
   defaultBlurEnabled?: boolean
@@ -1169,6 +1177,7 @@ export function buildDefaultsPreviewUrl(bp: DefaultsPreviewParams): string {
   params.push(`bfont=${pick(land.badgeFont ?? undefined, bp.defaultBadgeFont) ?? "inter"}`)
   params.push(`ucaseb=${bp.defaultUppercaseBottom ? "1" : "0"}`)
   params.push(`ucaset=${bp.defaultUppercaseTop ? "1" : "0"}`)
+  params.push(`sepcolor=${bp.defaultSepColor ?? "auto"}`)
   const effPreviewQbs = pick(land.qualityBadgeStyle ?? undefined, bp.defaultQualityBadgeStyle)
   params.push(`qbs=${normalizeQualityBadgeStyleForTransport(effPreviewQbs)}`)
   const effPreviewFormats = pick(land.videoFormats ?? undefined, bp.defaultVideoFormats)

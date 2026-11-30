@@ -5,6 +5,7 @@
  * Firmato con HMAC-SHA256 per prevenire manomissioni.
  */
 
+import { SEPARATE_BOTTOM_COLORS } from "@/lib/badge-styles"
 import { BADGE_OVERFLOW_MODES } from "@/lib/badge-overflow"
 import { LOGO_ANCHORS } from "@/lib/logo-layout"
 import { QUALITY_ANCHORS, BOTTOM_ANCHORS, TOP_BADGE_ANCHORS, EXTRA_BADGE_ANCHORS } from "@/lib/badge-anchor"
@@ -191,6 +192,8 @@ export const configTokenSchema = z.object({
   uppercaseBottom: z.boolean().optional(),
   // Maiuscolo badge sopra (extra, ranking/nastro, caption premi) (default OFF: assente = resa storica).
   uppercaseTop: z.boolean().optional(),
+  // Colore forzato barra/pill rating separati (default auto: assente = resa storica).
+  sepColor: z.enum(SEPARATE_BOTTOM_COLORS).optional(),
   // customBadge con limite di lunghezza (finding 8): un valore illimitato
   // gonfierebbe il token firmato (URL condivise) e la label SVG del badge.
   customBadge: z.string().max(40).optional(),
