@@ -15,7 +15,7 @@ export type RankingAppearance = "nastro" | "numero" | "badge"
 export type RankingPresentation = RankingAppearance | "fresh" | "card"
 
 /** Badge variants for the Badge appearance (`standard` = centered default plate). */
-export const RANK_BADGE_VARIANTS = ["pill", "colored", "bordo", "vetro", "corner", "standard", "split", "tinta", "sfumato", "editoriale", "notch-crema", "notch-vetro", "notch-inchiostro", "notch-sfumato"] as const
+export const RANK_BADGE_VARIANTS = ["pill", "colored", "bordo", "vetro", "corner", "standard", "split", "tinta", "sfumato", "editoriale", "credits", "notch-crema", "notch-vetro", "notch-inchiostro", "notch-sfumato"] as const
 export type RankBadgeVariant = (typeof RANK_BADGE_VARIANTS)[number]
 
 /**
@@ -44,7 +44,7 @@ export function resolveRankingAppearance(args: {
  * selected pill. Pure read — never writes.
  */
 export function resolveRankVariant(rs: string | null | undefined): RankBadgeVariant {
-  if (rs === "pill" || rs === "colored" || rs === "bordo" || rs === "vetro" || rs === "corner" || rs === "split" || rs === "tinta" || rs === "sfumato" || rs === "editoriale") return rs
+  if (rs === "pill" || rs === "colored" || rs === "bordo" || rs === "vetro" || rs === "corner" || rs === "split" || rs === "tinta" || rs === "sfumato" || rs === "editoriale" || rs === "credits") return rs
   if (notchMaterialOf(rs)) return rs as RankBadgeVariant
   return "standard"
 }
@@ -117,7 +117,7 @@ export function legacyExtraStyleForRank(rs: string | null | undefined): ExtraBad
   const notch = notchMaterialOf(rs)
   if (notch) return notchStyle(notch)
   if (rs === "corner" || rs === "number") return "corner"
-  if (rs === "pill" || rs === "colored" || rs === "bordo" || rs === "vetro" || rs === "tinta" || rs === "sfumato" || rs === "editoriale") return rs
+  if (rs === "pill" || rs === "colored" || rs === "bordo" || rs === "vetro" || rs === "tinta" || rs === "sfumato" || rs === "editoriale" || rs === "credits") return rs
   return "default"
 }
 
@@ -152,6 +152,7 @@ const VARIANT_LABELS: Record<RankBadgeVariant, string> = {
   tinta: "ui.tinta",
   sfumato: "ui.sfumato",
   editoriale: "ui.editoriale",
+  credits: "ui.credits",
   "notch-crema": "ui.notchCrema",
   "notch-vetro": "ui.notchVetro",
   "notch-inchiostro": "ui.notchInchiostro",
@@ -177,6 +178,7 @@ const BADGE_VARIANT_SWATCH: Record<RankBadgeVariant, { style: RankingBadgeStyle;
   tinta: { style: "tinta", ribbon: true },
   sfumato: { style: "sfumato", ribbon: true },
   editoriale: { style: "editoriale", ribbon: true },
+  credits: { style: "credits", ribbon: true },
   "notch-crema": { style: "notch-crema", ribbon: true },
   "notch-vetro": { style: "notch-vetro", ribbon: true },
   "notch-inchiostro": { style: "notch-inchiostro", ribbon: true },

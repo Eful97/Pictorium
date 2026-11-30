@@ -3,7 +3,7 @@
 import { useId, useState } from "react"
 import { textColorForBg } from "@/lib/accent-color"
 import { PREMIUM_PLATE_BG, PREMIUM_PLATE_STROKE, GRADIENT_MARK_STOPS, GRADIENT_TIER_INK, premiumAccentHex } from "@/lib/quality-badge-styles"
-import { buildNotchSvg, buildAgeEmphasisSvg, buildAgeKnockoutSvg, buildEditorialMarkSvg, buildGenreEditorialSvg, buildGenreGradientBorderSvg, buildGenreInkSvg, buildGenreSplitSvg, buildGenreTintSvg, buildGradientMarkSvg, buildQualityBadgeSvg, buildQualityNakedSvg, buildStripBadgeSvg } from "@/lib/badge-svg-shared"
+import { buildNotchSvg, buildAgeEmphasisSvg, buildAgeKnockoutSvg, buildEditorialMarkSvg, buildGenreCreditsSvg, buildGenreEditorialSvg, buildGenreGradientBorderSvg, buildGenreInkSvg, buildGenreSplitSvg, buildGenreTintSvg, buildGradientMarkSvg, buildQualityBadgeSvg, buildQualityNakedSvg, buildStripBadgeSvg } from "@/lib/badge-svg-shared"
 import type { AgeEmphasisStyle } from "@/lib/badge-svg-shared"
 import { groupStyleOptions, NOTCH_VARIANT_LABELS, type GroupedEntry, type StyleGroup } from "@/lib/badge-style-groups"
 import { notchMaterialOf } from "@/lib/badge-styles"
@@ -100,6 +100,8 @@ function BadgePreview({ style, accentColor, family = "quality" }: { style: strin
       const edge = family === "genre" ? "bottom" : (family === "quality" || family === "age") ? "right" : "top"
       return <BuilderStylePreview base={base} svg={buildNotchSvg(AGE_SWATCH_LABEL, "", "", AGE_SWATCH_FS, ac, false, notchMaterialOf(style) ?? "vetro", edge).svg} />
     }
+    case "credits":
+      return <BuilderStylePreview base={base} svg={buildGenreCreditsSvg(AGE_SWATCH_LABEL, "", "", AGE_SWATCH_FS, false, ac, 28).svg} />
     case "editoriale":
       if (family === "age" || family === "quality") {
         return <BuilderStylePreview base={base} svg={buildEditorialMarkSvg(family === "quality" ? QUALITY_SWATCH_LABEL : AGE_SWATCH_LABEL, AGE_SWATCH_FS, false).svg} />
@@ -238,7 +240,7 @@ function BadgePreview({ style, accentColor, family = "quality" }: { style: strin
 /** Label of one style (shared by the flat tiles and the variants row). */
 function styleLabel(s: string, t: (k: string) => string): string {
   if (NOTCH_VARIANT_LABELS[s]) return t(NOTCH_VARIANT_LABELS[s])
-  return s === "shadow" ? t("ui.shadow") : s === "pill" ? t("ui.pill") : s === "bar" ? t("ui.bar") : s === "default" ? t("ui.bsDefault") : s === "colored" ? t("ui.colored") : s === "bordo" ? t("ui.bordo") : s === "vetro" ? t("ui.vetro") : s === "minimal" ? t("ui.minimal") : s === "ink" ? t("ui.ink") : s === "tinta" ? t("ui.tinta") : s === "sfumato" ? t("ui.sfumato") : s === "split" ? t("ui.split") : s === "editoriale" ? t("ui.editoriale") : s === "netflix" ? t("ui.netflix") : s === "corner" ? t("ui.corner") : s === "number" ? t("ui.number") : s === "standard" ? t("ui.qbsStandard") : s === "mono" ? t("ui.qbsMono") : s === "color" ? t("ui.qbsColor") : s === "knockout" ? t("ui.qbsKnockout") : s === "premium" ? t("ui.qbsPremium") : s === "nova" ? t("ui.qbsNova") : s === "gradient" ? t("ui.qbsGradient") : s === "outline" ? t("ui.qbsOutline") : s === "strip" ? t("ui.qbsStrip") : s === "naked" ? t("ui.qbsNaked") : s === "artwork" ? t("ui.qbsArtwork") : s
+  return s === "shadow" ? t("ui.shadow") : s === "pill" ? t("ui.pill") : s === "bar" ? t("ui.bar") : s === "default" ? t("ui.bsDefault") : s === "colored" ? t("ui.colored") : s === "bordo" ? t("ui.bordo") : s === "vetro" ? t("ui.vetro") : s === "minimal" ? t("ui.minimal") : s === "ink" ? t("ui.ink") : s === "tinta" ? t("ui.tinta") : s === "sfumato" ? t("ui.sfumato") : s === "split" ? t("ui.split") : s === "editoriale" ? t("ui.editoriale") : s === "credits" ? t("ui.credits") : s === "netflix" ? t("ui.netflix") : s === "corner" ? t("ui.corner") : s === "number" ? t("ui.number") : s === "standard" ? t("ui.qbsStandard") : s === "mono" ? t("ui.qbsMono") : s === "color" ? t("ui.qbsColor") : s === "knockout" ? t("ui.qbsKnockout") : s === "premium" ? t("ui.qbsPremium") : s === "nova" ? t("ui.qbsNova") : s === "gradient" ? t("ui.qbsGradient") : s === "outline" ? t("ui.qbsOutline") : s === "strip" ? t("ui.qbsStrip") : s === "naked" ? t("ui.qbsNaked") : s === "artwork" ? t("ui.qbsArtwork") : s
 }
 
 export function tileClass(isDisabled: boolean, isActive: boolean): string {

@@ -1052,6 +1052,8 @@
   "ui.notchInchiostro": "Tinta",
   "ui.notchSfumato": "Degradê",
   "ui.editoriale": "Editorial",
+
+  "ui.credits": "Credits",
   "ui.sepRings": "Anéis",
   "ui.minimal": "Minimal",
   "ui.tintStrength": "Intensidade do matiz",
@@ -1231,6 +1233,10 @@
   "ui.configPresetGlassDesc": "Selos de vidro translúcido com desfoque forte e notas em pílulas embaixo",
   "ui.configPresetCinema": "Cinema",
   "ui.configPresetCinemaDesc": "Selos de tinta escura, fonte marcante e degradê preto profundo",
+
+  "ui.configPresetCredits": "Credits",
+
+  "ui.configPresetCreditsDesc": "Left-aligned logo, accent rule and a YEAR / GENRE / rating line like film credits",
   "ui.configPresetMono": "Mono",
   "ui.configPresetMonoDesc": "Visual monocromático discreto com notas redondas monocromáticas",
   "ui.configPresetUnofficialNote": "Predefinições não oficiais, sem afiliação às marcas mencionadas.",

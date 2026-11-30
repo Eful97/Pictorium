@@ -344,7 +344,7 @@ export function BadgeDefaultsSection({ active, shape, onPreviewFamilyChange, pre
   // EXTRA_BADGE_STYLES order preserved: colored always offered, never gated
   // on the current value — the renderer already handles every entry).
   // Hoisted above the shared cards (same values, same callbacks).
-  const extraOptions: ExtraBadgeStyle[] = ["default", "pill", "corner", "vetro", "bordo", "colored", "tinta", "sfumato", "editoriale", "notch-crema", "notch-vetro", "notch-inchiostro", "notch-sfumato"]
+  const extraOptions: ExtraBadgeStyle[] = ["default", "pill", "corner", "vetro", "bordo", "colored", "tinta", "sfumato", "editoriale", "credits", "notch-crema", "notch-vetro", "notch-inchiostro", "notch-sfumato"]
   const EXTRA_STYLE_LABELS: Record<ExtraBadgeStyle, string> = {
     default: "ui.bsDefault",
     pill: "ui.pill",
@@ -355,6 +355,7 @@ export function BadgeDefaultsSection({ active, shape, onPreviewFamilyChange, pre
     tinta: "ui.tinta",
     sfumato: "ui.sfumato",
     editoriale: "ui.editoriale",
+    credits: "ui.credits",
     "notch-crema": "ui.notchCrema",
     "notch-vetro": "ui.notchVetro",
     "notch-inchiostro": "ui.notchInchiostro",

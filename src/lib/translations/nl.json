@@ -1052,6 +1052,8 @@
   "ui.notchInchiostro": "Inkt",
   "ui.notchSfumato": "Verloop",
   "ui.editoriale": "Redactioneel",
+
+  "ui.credits": "Credits",
   "ui.sepRings": "Ringen",
   "ui.minimal": "Minimaal",
   "ui.tintStrength": "Tintsterkte",
@@ -1231,6 +1233,10 @@
   "ui.configPresetGlassDesc": "Translucent glass badges with strong blur and bottom rating pills",
   "ui.configPresetCinema": "Cinema",
   "ui.configPresetCinemaDesc": "Dark ink badges, bold type and a deep black gradient",
+
+  "ui.configPresetCredits": "Credits",
+
+  "ui.configPresetCreditsDesc": "Left-aligned logo, accent rule and a YEAR / GENRE / rating line like film credits",
   "ui.configPresetMono": "Mono",
   "ui.configPresetMonoDesc": "Quiet monochrome look with round mono ratings",
   "ui.configPresetUnofficialNote": "Onofficiële presets, zonder banden met de genoemde merken.",

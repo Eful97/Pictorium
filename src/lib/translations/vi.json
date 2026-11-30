@@ -1073,6 +1073,8 @@
   "ui.notchInchiostro": "Mực",
   "ui.notchSfumato": "Chuyển sắc",
   "ui.editoriale": "Biên tập",
+
+  "ui.credits": "Credits",
   "ui.sepRings": "Vòng",
   "ui.minimal": "Tối giản",
   "ui.tintStrength": "Độ nhuộm",
@@ -1245,6 +1247,10 @@
   "ui.configPresetGlassDesc": "Translucent glass badges with strong blur and bottom rating pills",
   "ui.configPresetCinema": "Cinema",
   "ui.configPresetCinemaDesc": "Dark ink badges, bold type and a deep black gradient",
+
+  "ui.configPresetCredits": "Credits",
+
+  "ui.configPresetCreditsDesc": "Left-aligned logo, accent rule and a YEAR / GENRE / rating line like film credits",
   "ui.configPresetMono": "Mono",
   "ui.configPresetMonoDesc": "Quiet monochrome look with round mono ratings",
   "ui.configPresetUnofficialNote": "Cài đặt sẵn không chính thức, không liên kết với các thương hiệu được nhắc đến.",

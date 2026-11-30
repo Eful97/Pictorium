@@ -1052,6 +1052,8 @@
   "ui.notchInchiostro": "Tinta",
   "ui.notchSfumato": "Degradado",
   "ui.editoriale": "Editorial",
+
+  "ui.credits": "Credits",
   "ui.sepRings": "Anillos",
   "ui.minimal": "Minimalista",
   "ui.tintStrength": "Intensidad del tinte",
@@ -1231,6 +1233,10 @@
   "ui.configPresetGlassDesc": "Badges de cristal translúcido con desenfoque fuerte y votos en píldoras abajo",
   "ui.configPresetCinema": "Cinema",
   "ui.configPresetCinemaDesc": "Badges de tinta oscura, tipografía marcada y degradado negro profundo",
+
+  "ui.configPresetCredits": "Credits",
+
+  "ui.configPresetCreditsDesc": "Left-aligned logo, accent rule and a YEAR / GENRE / rating line like film credits",
   "ui.configPresetMono": "Mono",
   "ui.configPresetMonoDesc": "Estilo monocromo sobrio con votos redondos monocolor",
   "ui.configPresetUnofficialNote": "Preajustes no oficiales, sin afiliación con las marcas mencionadas.",

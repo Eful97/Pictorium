@@ -1197,6 +1197,100 @@ export function buildGenreEditorialSvg(genreName: string, voteStr: string, yearS
   return { svg, w: renderW, h: renderH }
 }
 
+/** Tracking della riga `credits` (em di fs). */
+export const CREDITS_TRACKING_EM = 0.24
+/** Larghezza della linea `credits` come frazione della larghezza badge (`pw`). */
+export const CREDITS_RULE_WIDTH_FACTOR = 0.82
+
+/**
+ * Stile `credits` (genere/rating): linea sottile a tutta larghezza nell'accento
+ * (assente → inchiostro neutro) con sotto una riga maiuscola spaziata
+ * `ANNO / GENERE / ★ voto` allineata a sinistra, come i titoli di coda. Nessuna
+ * placca. Il testo resta neutro (leggibile su ogni scena), l'accento dipinge la
+ * linea e i separatori. Pensato con `bottomAnchor=bl` sotto il logo a sinistra.
+ */
+export function buildGenreCreditsSvg(genreName: string, voteStr: string, yearStr: string, fs0: number, bottomLight: boolean, accentColor: string | undefined, pw: number, parts?: GenreParts, font?: BadgeFont) {
+  const opts = normalizeParts(parts)
+  const fs = Math.max(8, Math.round(fs0 * 0.62))
+  const ls = round2(fs * CREDITS_TRACKING_EM)
+  const ink = bottomLight ? "rgba(0,0,0,0.85)" : "rgba(255,255,255,0.92)"
+  const accent = accentColor && /^#[0-9a-f]{6}$/i.test(accentColor) && accentColor !== "#555555" ? accentColor : undefined
+  const segs: { kind: "text" | "star" | "sep" | "icon"; text: string }[] = []
+  const pushSep = () => { if (segs.length) segs.push({ kind: "sep", text: "/" }) }
+  if (opts.typeIcon) segs.push({ kind: "icon", text: "" })
+  if (opts.showYear && yearStr) { pushSep(); segs.push({ kind: "text", text: yearStr }) }
+  if (opts.showGenre && genreName) { pushSep(); segs.push({ kind: "text", text: genreName.toLocaleUpperCase() }) }
+  if (opts.showRating && voteStr) { pushSep(); segs.push({ kind: "star", text: voteStr }) }
+  const gap = Math.round(fs * 1.1)
+  const starW = Math.round(fs * 0.8)
+  const starGap = Math.round(fs * 0.3)
+  const textW = (text: string) => estimateTextWidth(text, fs, font) + ls * Math.max(0, [...text].length - 1)
+  const iconW = Math.round(fs * 0.9)
+  const widths = segs.map((sg) => sg.kind === "icon" ? iconW : sg.kind === "sep" ? Math.round(fs * 0.4) : (sg.kind === "star" ? starW + starGap : 0) + textW(sg.text))
+  const contentW = widths.reduce((acc, w) => acc + w, 0) + gap * Math.max(0, segs.length - 1)
+  const padX = 3
+  const ruleH = Math.max(2, Math.round(fs * 0.14))
+  const ruleGap = Math.round(fs * 0.9)
+  const textH = Math.round(fs * 1.1)
+  const renderW = Math.max(1, Math.round(Math.max(contentW + padX * 2, pw * CREDITS_RULE_WIDTH_FACTOR)))
+  const ruleY = 2
+  const ty = ruleY + ruleH + ruleGap + textH / 2
+  const renderH = Math.round(ruleY + ruleH + ruleGap + textH + TOP_SHADOW_PAD)
+  const family = fontFamilyFor(genreName || yearStr || voteStr, font)
+  const textEl = (text: string, x: number, w: number, fill?: string) =>
+    `<text x="${round2(x)}" y="${round2(ty)}" dominant-baseline="central" font-family="${family}" font-weight="500" font-size="${fs}" letter-spacing="${ls}"${fill ? ` fill="${fill}"` : ""} textLength="${Math.max(1, Math.round(w))}" lengthAdjust="spacing">${escSvg(text)}</text>`
+  let x = padX
+  let out = ""
+  segs.forEach((sg, i) => {
+    if (sg.kind === "icon" && opts.typeIcon) {
+      const k = iconW / TYPE_ICON_INK_W
+      out += `<path fill-rule="evenodd" transform="translate(${round2(x - 3 * k)},${round2(ty - 12 * k)}) scale(${round2(k)})" d="${TYPE_ICON_PATHS[opts.typeIcon]}"/>`
+    } else if (sg.kind === "star") {
+      const r = starW / 2
+      out += `<g transform="translate(${round2(x + r)},${round2(ty + r * 0.0955)})"><path d="${starPath(r)}"/></g>`
+      out += textEl(sg.text, x + starW + starGap, widths[i] - starW - starGap)
+    } else if (sg.kind === "sep") {
+      out += textEl(sg.text, x, widths[i], accent ?? ink)
+    } else {
+      out += textEl(sg.text, x, widths[i])
+    }
+    x += widths[i] + gap
+  })
+  const rule = `<rect x="${padX}" y="${ruleY}" width="${Math.max(1, renderW - padX * 2)}" height="${ruleH}" fill="${accent ?? ink}"/>`
+  const shadowDef = bottomLight ? "" : `<filter id="gcr" x="-10%" y="-40%" width="120%" height="180%"><feDropShadow dx="0" dy="1" stdDeviation="2" flood-color="#000000" flood-opacity="0.7"/></filter>`
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${renderW}" height="${renderH}" viewBox="0 0 ${renderW} ${renderH}"><defs>${shadowDef}</defs><g fill="${ink}"${bottomLight ? "" : ` filter="url(#gcr)"`}>${rule}${out}</g></svg>`
+  return { svg, w: renderW, h: renderH }
+}
+
+/**
+ * Stile `credits` (classifica/extra): stessa lingua del genere `credits` per i
+ * badge in alto — etichetta maiuscola spaziata allineata a sinistra con una
+ * linea accent larga come il testo SOTTO (il badge pende dal bordo alto).
+ * Nessuna placca; ombra morbida su banda scura. Ancorato come `corner`.
+ */
+export function buildCreditsLabelSvg(label: string, fs0: number, light: boolean, accentColor: string | undefined, font?: BadgeFont) {
+  const text = label.toLocaleUpperCase()
+  const fs = Math.max(8, Math.round(fs0 * 0.62))
+  const ls = round2(fs * CREDITS_TRACKING_EM)
+  const ink = light ? "rgba(0,0,0,0.85)" : "rgba(255,255,255,0.92)"
+  const accent = accentColor && /^#[0-9a-f]{6}$/i.test(accentColor) && accentColor !== "#555555" ? accentColor : undefined
+  const padX = 3
+  const padTop = 2
+  const textH = Math.round(fs * 1.1)
+  const ruleH = Math.max(2, Math.round(fs * 0.14))
+  const ruleGap = Math.round(fs * 0.5)
+  const textW = Math.round(estimateTextWidth(text, fs, font) + ls * Math.max(0, [...text].length - 1))
+  const renderW = Math.max(1, textW + padX * 2)
+  const ty = padTop + textH / 2
+  const ruleY = padTop + textH + ruleGap
+  const renderH = Math.round(ruleY + ruleH + TOP_SHADOW_PAD)
+  const shadowDef = light ? "" : `<filter id="gcl" x="-10%" y="-40%" width="120%" height="180%"><feDropShadow dx="0" dy="1" stdDeviation="2" flood-color="#000000" flood-opacity="0.7"/></filter>`
+  const textEl = `<text x="${padX}" y="${round2(ty)}" dominant-baseline="central" font-family="${fontFamilyFor(text, font)}" font-weight="500" font-size="${fs}" letter-spacing="${ls}" textLength="${Math.max(1, textW)}" lengthAdjust="spacing">${escSvg(text)}</text>`
+  const rule = `<rect x="${padX}" y="${ruleY}" width="${Math.max(1, textW)}" height="${ruleH}" fill="${accent ?? ink}"/>`
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${renderW}" height="${renderH}" viewBox="0 0 ${renderW} ${renderH}"><defs>${shadowDef}</defs><g fill="${ink}"${light ? "" : ` filter="url(#gcl)"`}>${textEl}${rule}</g></svg>`
+  return { svg, w: renderW, h: renderH }
+}
+
 /**
  * Etichetta editoriale a riga singola (classifica/extra): maiuscolo Oswald 600
  * tracciato come il genere `editoriale`, lineetta sottile SOTTO (il badge sta
@@ -2773,6 +2867,8 @@ export function buildHouseGenreSvg(input: HouseGenreInput): { svg: string; w: nu
     result = buildGenreSplitSvg(genreName, voteStr, yearStr, fs, accentColor, !!bottomLight, parts, font)
   } else if (s === "editoriale") {
     result = buildGenreEditorialSvg(genreName, voteStr, yearStr, fs, !!bottomLight, parts)
+  } else if (s === "credits") {
+    result = buildGenreCreditsSvg(genreName, voteStr, yearStr, fs, !!bottomLight, accentColor, pw, parts, font)
   } else if (s === "bordo") {
     // Stella: sul corpo milky (banda chiara) l'oro annega → inchiostro testo.
     result = buildGenreBorderedSvg(genreName, voteStr, yearStr, fs, textColor, bottomLight ?? false, 0, parts, starInkFor(bottomLight, s, textColor), font)
@@ -3031,6 +3127,8 @@ export function buildHouseRankingSvg(input: HouseRankingInput): { svg: string; w
     return buildRankingNumberSvg(rank, pw, font)
   } else if (s === "editoriale") {
     return buildEditorialLabelSvg(fullText, fs, !!topLight)
+  } else if (s === "credits") {
+    return buildCreditsLabelSvg(fullText, fs, !!topLight, accentColor, font)
   } else if (s === "tinta") {
     // Anchored like bordo/vetro: flush with the top edge, no gap.
     return buildTopTintSvg(fullText, fs, accentColor, !!topLight, font)
@@ -3125,6 +3223,8 @@ export function buildHouseExtraSvg(input: HouseExtraInput): { svg: string; w: nu
     result = buildRankingCornerSvg(input.label, fs, input.accentColor || "#555555", f)
   } else if (s === "editoriale") {
     result = buildEditorialLabelSvg(input.label, fs, !!input.topLight)
+  } else if (s === "credits") {
+    result = buildCreditsLabelSvg(input.label, fs, !!input.topLight, input.accentColor, f)
   } else if (s === "tinta") {
     result = buildTopTintSvg(input.label, fs, input.accentColor, !!input.topLight, f)
   } else if (s === "sfumato") {

@@ -346,7 +346,7 @@ describe("colored is always offered in both extra style selectors", () => {
     const LABEL_TO_STYLE: Record<string, string> = {
       "ui.bsDefault": "default", "ui.pill": "pill", "ui.corner": "corner", "ui.vetro": "vetro",
       "ui.bordo": "bordo", "ui.colored": "colored", "ui.tinta": "tinta", "ui.sfumato": "sfumato",
-      "ui.editoriale": "editoriale", "ui.notchCrema": "notch-crema", "ui.notchVetro": "notch-vetro",
+      "ui.editoriale": "editoriale", "ui.credits": "credits", "ui.notchCrema": "notch-crema", "ui.notchVetro": "notch-vetro",
       "ui.notchInchiostro": "notch-inchiostro", "ui.notchSfumato": "notch-sfumato",
     }
     const offered = new Set<string>()

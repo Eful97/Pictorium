@@ -62,6 +62,7 @@ describe("ranking variant mini previews (shared builder only)", () => {
       "ui.styleGroupFrame": { style: "bordo", ribbon: true },
       "ui.corner": { style: "corner", ribbon: true },
       "ui.editoriale": { style: "editoriale", ribbon: true },
+      "ui.credits": { style: "credits", ribbon: true },
       "ui.notch": { style: "notch-crema", ribbon: true },
     }
     expect(radios(group)).toHaveLength(Object.keys(top).length)

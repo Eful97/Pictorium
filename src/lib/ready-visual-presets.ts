@@ -7,6 +7,8 @@ import {
   FRESH_VISUAL_DEFAULTS,
   CINEMA_PRESET_LABEL,
   CINEMA_VISUAL_DEFAULTS,
+  CREDITS_PRESET_LABEL,
+  CREDITS_VISUAL_DEFAULTS,
   EDITORIAL_PRESET_LABEL,
   EDITORIAL_VISUAL_DEFAULTS,
   GLASS_PRESET_LABEL,
@@ -20,7 +22,7 @@ import { quickLookDesired, type QuickLookId } from "./quick-visual-presets"
 import type { VisualPresetValues } from "./visual-presets"
 
 /**
- * The eleven canonical ready looks (single source for the global Preset-tab
+ * The twelve canonical ready looks (single source for the global Preset-tab
  * gallery AND the per-title quick chooser — never duplicated JSON).
  *
  * - Apple / BetterPoster / Fresh: the shared snapshot constants (same
@@ -112,6 +114,14 @@ export const READY_PRESET_ENTRIES: ReadonlyArray<ReadyPresetEntry> = [
     descKey: "ui.configPresetCinemaDesc",
     fresh: false,
     desired: () => CINEMA_VISUAL_DEFAULTS,
+  },
+  {
+    id: "credits",
+    label: CREDITS_PRESET_LABEL,
+    labelKey: "ui.configPresetCredits",
+    descKey: "ui.configPresetCreditsDesc",
+    fresh: false,
+    desired: () => CREDITS_VISUAL_DEFAULTS,
   },
   {
     id: "mono",
