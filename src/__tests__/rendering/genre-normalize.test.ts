@@ -38,6 +38,13 @@ describe("normalizeGenreName (TV compound genres)", () => {
     expect(normalizeGenreName(undefined, "en")).toBe("")
   })
 
+  it("localizes the TV compounds in Vietnamese", () => {
+    expect(normalizeGenreName("Sci-Fi & Fantasy", "vi")).toBe("Viễn tưởng")
+    expect(normalizeGenreName("Sci-Fi & Fantasy", "vi-VN")).toBe("Viễn tưởng")
+    expect(normalizeGenreName("Action & Adventure", "vi")).toBe("Hành động")
+    expect(normalizeGenreName("War & Politics", "vi")).toBe("Chiến tranh")
+  })
+
   it("normalized labels always hit GENRE_FALLBACK (never grey)", () => {
     for (const [raw, lang] of [
       ["Sci-Fi & Fantasy", "it"],
@@ -46,6 +53,9 @@ describe("normalizeGenreName (TV compound genres)", () => {
       ["Action & Adventure", "en"],
       ["War & Politics", "it"],
       ["War & Politics", "en"],
+      ["Sci-Fi & Fantasy", "vi"],
+      ["Action & Adventure", "vi"],
+      ["War & Politics", "vi"],
     ] as const) {
       const label = normalizeGenreName(raw, lang)
       expect(GENRE_FALLBACK[label]).toBeDefined()

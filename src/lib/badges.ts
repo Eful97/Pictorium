@@ -86,7 +86,7 @@ export const GENRE_FALLBACK: Record<string, string> = {
   Crime: '#2C3E50', Crimine: '#2C3E50', 'פשע': '#2C3E50', 'جريمة': '#2C3E50', 'Suç': '#2C3E50', 'Misdaad': '#2C3E50', 'Kriminal': '#2C3E50',
   // Generi composti TV grezzi (sicurezza: il badge normalizza a monte, ma un
   // valore grezzo da mapping storici/cache non deve mai degradare a grigio).
-  'Sci-Fi & Fantasy': '#3498DB', 'Action & Adventure': '#D4A574', 'War & Politics': '#6B4226', 'حركة ومغامرة': '#D4A574', 'خيال علمي وفانتازيا': '#3498DB', 'حرب وسياسة': '#6B4226', 'Aksiyon & Macera': '#D4A574', 'Bilim Kurgu & Fantazi': '#3498DB',
+  'Sci-Fi & Fantasy': '#3498DB', 'Action & Adventure': '#D4A574', 'War & Politics': '#6B4226', 'Viễn tưởng': '#3498DB', 'Hành động': '#D4A574', 'Chiến tranh': '#6B4226', 'حركة ومغامرة': '#D4A574', 'خيال علمي وفانتازيا': '#3498DB', 'حرب وسياسة': '#6B4226', 'Aksiyon & Macera': '#D4A574', 'Bilim Kurgu & Fantazi': '#3498DB',
   'Pembe Dizi': '#5D6D7E', 'Gerçeklik': '#7F8C8D', 'Haber': '#7F8C8D', 'TV film': '#5D6D7E', 'TV Film': '#5D6D7E', 'TV-film': '#5D6D7E', 'TV Movie': '#5D6D7E',
   'Kids': '#2ECC71', 'News': '#7F8C8D', 'Reality': '#7F8C8D', 'Soap': '#5D6D7E', 'Talk': '#7F8C8D',
   'فيلم تلفازي': '#5D6D7E', 'أطفال': '#2ECC71', 'أخبار': '#7F8C8D', 'واقع': '#7F8C8D', 'حوار': '#7F8C8D', 'أوبرا صابونية': '#5D6D7E',
