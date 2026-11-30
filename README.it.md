@@ -82,6 +82,9 @@ Stesso titolo, look diverso. Ogni stile è a un clic nell'editor e può diventar
     <td align="center"><img src="public/Screen/styles/badge-notch-inchiostro.webp" alt="Notch · Inchiostro" width="180" /><br /><sub>Notch · Inchiostro</sub></td>
     <td align="center"><img src="public/Screen/styles/badge-notch-sfumato.webp" alt="Notch · Sfumato" width="180" /><br /><sub>Notch · Sfumato</sub></td>
   </tr>
+  <tr>
+    <td align="center"><img src="public/Screen/styles/badge-credits.webp" alt="Credits" width="180" /><br /><sub>Credits</sub></td>
+  </tr>
 </table>
 
 ### Classifiche Top 10 dal vivo
@@ -103,12 +106,13 @@ I badge di classifica seguono le classifiche reali (Netflix, JustWatch, FlixPatr
   </tr>
   <tr>
     <td align="center"><img src="public/Screen/styles/rank-notch-vetro.webp" alt="Notch" width="180" /><br /><sub>Notch</sub></td>
+    <td align="center"><img src="public/Screen/styles/rank-credits.webp" alt="Credits" width="180" /><br /><sub>Credits</sub></td>
   </tr>
 </table>
 
 ### Badge qualità
 
-4K, HDR, Dolby Vision, Atmos e IMAX rilevati dal vivo dagli stream, in 12 look, Notch compreso.
+4K, HDR, Dolby Vision, Atmos e IMAX rilevati dal vivo dagli stream, in 13 look, Notch compreso.
 
 <table align="center">
   <tr>
@@ -133,6 +137,9 @@ I badge di classifica seguono le classifiche reali (Netflix, JustWatch, FlixPatr
     <td align="center"><img src="public/Screen/styles/quality-notch-sfumato.webp" alt="Notch · Sfumato" width="110" /><br /><sub>Notch · Sfumato</sub></td>
     <td align="center"><img src="public/Screen/styles/quality-notch-row.webp" alt="Notch · Orizzontale" width="110" /><br /><sub>Notch · Orizzontale</sub></td>
   </tr>
+  <tr>
+    <td align="center"><img src="public/Screen/styles/quality-artwork.webp" alt="Artwork · with age sticker" width="150" /><br /><sub>Artwork · with age sticker</sub></td>
+  </tr>
 </table>
 
 ### Rating separati
@@ -155,6 +162,9 @@ Un voto per fonte al posto della media ★: in colonna a destra oppure in basso.
     <td align="center"><img src="public/Screen/styles/sep-bottom-pills.webp" alt="In basso · Pill" width="140" /><br /><sub>In basso · Pill</sub></td>
     <td align="center"><img src="public/Screen/styles/sep-bottom-mono.webp" alt="In basso · Monocolore" width="140" /><br /><sub>In basso · Monocolore</sub></td>
     <td align="center"><img src="public/Screen/styles/sep-bottom-color.webp" alt="In basso · Icone colorate" width="140" /><br /><sub>In basso · Icone colorate</sub></td>
+  </tr>
+  <tr>
+    <td align="center"><img src="public/Screen/styles/sep-bottom-rings.webp" alt="Bottom · Rings" width="140" /><br /><sub>Bottom · Rings</sub></td>
   </tr>
   <tr>
     <td align="center"><img src="public/Screen/styles/sep-notch-crema.webp" alt="In basso · Notch Crema" width="140" /><br /><sub>In basso · Notch Crema</sub></td>

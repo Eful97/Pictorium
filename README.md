@@ -82,6 +82,9 @@ Same title, different look. Every style is one click away in the editor and can 
     <td align="center"><img src="public/Screen/styles/badge-notch-inchiostro.webp" alt="Notch · Ink" width="180" /><br /><sub>Notch · Ink</sub></td>
     <td align="center"><img src="public/Screen/styles/badge-notch-sfumato.webp" alt="Notch · Sfumato" width="180" /><br /><sub>Notch · Sfumato</sub></td>
   </tr>
+  <tr>
+    <td align="center"><img src="public/Screen/styles/badge-credits.webp" alt="Credits" width="180" /><br /><sub>Credits</sub></td>
+  </tr>
 </table>
 
 ### Live Top 10 rankings
@@ -103,12 +106,13 @@ Rank badges follow the real charts (Netflix, JustWatch, FlixPatrol) and update t
   </tr>
   <tr>
     <td align="center"><img src="public/Screen/styles/rank-notch-vetro.webp" alt="Notch" width="180" /><br /><sub>Notch</sub></td>
+    <td align="center"><img src="public/Screen/styles/rank-credits.webp" alt="Credits" width="180" /><br /><sub>Credits</sub></td>
   </tr>
 </table>
 
 ### Quality badges
 
-4K, HDR, Dolby Vision, Atmos and IMAX detected live from the streams, in 12 looks, Notch included.
+4K, HDR, Dolby Vision, Atmos and IMAX detected live from the streams, in 13 looks, Notch included.
 
 <table align="center">
   <tr>
@@ -133,6 +137,9 @@ Rank badges follow the real charts (Netflix, JustWatch, FlixPatrol) and update t
     <td align="center"><img src="public/Screen/styles/quality-notch-sfumato.webp" alt="Notch · Sfumato" width="110" /><br /><sub>Notch · Sfumato</sub></td>
     <td align="center"><img src="public/Screen/styles/quality-notch-row.webp" alt="Notch · Row" width="110" /><br /><sub>Notch · Row</sub></td>
   </tr>
+  <tr>
+    <td align="center"><img src="public/Screen/styles/quality-artwork.webp" alt="Artwork · with age sticker" width="150" /><br /><sub>Artwork · with age sticker</sub></td>
+  </tr>
 </table>
 
 ### Separate ratings
@@ -155,6 +162,9 @@ One score per source instead of the ★ average: in a column on the right, or al
     <td align="center"><img src="public/Screen/styles/sep-bottom-pills.webp" alt="Bottom · Pills" width="140" /><br /><sub>Bottom · Pills</sub></td>
     <td align="center"><img src="public/Screen/styles/sep-bottom-mono.webp" alt="Bottom · Mono" width="140" /><br /><sub>Bottom · Mono</sub></td>
     <td align="center"><img src="public/Screen/styles/sep-bottom-color.webp" alt="Bottom · Color icons" width="140" /><br /><sub>Bottom · Color icons</sub></td>
+  </tr>
+  <tr>
+    <td align="center"><img src="public/Screen/styles/sep-bottom-rings.webp" alt="Bottom · Rings" width="140" /><br /><sub>Bottom · Rings</sub></td>
   </tr>
   <tr>
     <td align="center"><img src="public/Screen/styles/sep-notch-crema.webp" alt="Bottom · Notch Cream" width="140" /><br /><sub>Bottom · Notch Cream</sub></td>
