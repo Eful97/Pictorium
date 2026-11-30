@@ -19,7 +19,6 @@ export const NOTCH_PRESET_LABEL = "Notch"
 export const EDITORIAL_PRESET_LABEL = "Editorial"
 export const GLASS_PRESET_LABEL = "Glass"
 export const CINEMA_PRESET_LABEL = "Cinema"
-export const CREDITS_PRESET_LABEL = "Credits"
 export const MONO_PRESET_LABEL = "Mono"
 export const APPLE_PRESET_LABEL = "Apple"
 
@@ -207,29 +206,6 @@ export const CINEMA_VISUAL_DEFAULTS: VisualPresetValues = pictoriumLook({
   defaultBlurDarkness: 100,
   defaultTintStrength: 0,
   defaultGradientHeight: 50,
-})
-
-/**
- * Credits: title logo bottom-left, then a full-width accent rule and a tracked
- * `YEAR / GENRE / ★ vote` row (genre style `credits`); rank/extra use the same
- * style at the top-left. Dark bottom gradient.
- */
-export const CREDITS_VISUAL_DEFAULTS: VisualPresetValues = pictoriumLook({
-  defaultBadgeStyle: "credits",
-  defaultBadgeYear: true,
-  defaultLogoAnchor: "bl",
-  defaultBottomAnchor: "bl",
-  defaultRankingBadges: true,
-  defaultRankingBadgeStyle: "credits",
-  defaultQualityBadgeStyle: "mono",
-  defaultBadgeQuality: true,
-  defaultNetworkLogo: true,
-  defaultSashOrder: ["upcoming", "rank", "new", "award", "extra"],
-  defaultBlurIntensity: 1,
-  defaultBlurFade: 100,
-  defaultBlurDarkness: 100,
-  defaultTintStrength: 0,
-  defaultGradientHeight: 45,
 })
 
 /** Mono: quiet look, monochrome quality, round mono ratings, no blur. */

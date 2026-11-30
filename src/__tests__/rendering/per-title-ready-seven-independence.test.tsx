@@ -1,11 +1,11 @@
 /**
  * Per-title ready-seven + personal independence (T2):
- * the gallery's twelve canonical ready looks (same shared source as the
+ * the gallery's eleven canonical ready looks (same shared source as the
  * global Preset-tab gallery) plus saved personal presets apply as the
  * title's OWN independent visual recipe in Personalizza — staged only,
  * edited shape only.
  *
- * - Shared leaf: twelve entries in gallery order, snapshot consts by
+ * - Shared leaf: eleven entries in gallery order, snapshot consts by
  *   reference, quick looks via the canonical `quickLookDesired` (badge patch
  *   + transform reset — never live previous values), both shapes.
  * - Projection matrix (actual `projectPerTitleVisualPreset`, both shapes):
@@ -126,9 +126,9 @@ function assertCleanPatch(
 }
 
 describe("shared ready-seven leaf (single truth)", () => {
-  it("exposes the twelve canonical looks in gallery order", () => {
+  it("exposes the eleven canonical looks in gallery order", () => {
     expect(READY_PRESET_ENTRIES.map((e) => e.id)).toEqual([
-      "apple", "better-poster", "essential", "ratings", "full", "notch", "editorial", "glass", "cinema", "credits", "mono", "fresh",
+      "apple", "better-poster", "essential", "ratings", "full", "notch", "editorial", "glass", "cinema", "mono", "fresh",
     ])
   })
 

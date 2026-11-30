@@ -1234,9 +1234,7 @@
   "ui.configPresetCinema": "Cinema",
   "ui.configPresetCinemaDesc": "Dark ink badges, bold type and a deep black gradient",
 
-  "ui.configPresetCredits": "Credits",
 
-  "ui.configPresetCreditsDesc": "Left-aligned logo, accent rule and a YEAR / GENRE / rating line like film credits",
   "ui.configPresetMono": "Mono",
   "ui.configPresetMonoDesc": "Quiet monochrome look with round mono ratings",
   "ui.configPresetUnofficialNote": "Resmi olmayan hazır ayarlar, adı geçen markalarla ilişkisi yoktur.",

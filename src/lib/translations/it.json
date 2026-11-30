@@ -1250,9 +1250,7 @@
   "ui.configPresetCinema": "Cinema",
   "ui.configPresetCinemaDesc": "Badge d'inchiostro, font marcato e sfumatura nera profonda",
 
-  "ui.configPresetCredits": "Credits",
 
-  "ui.configPresetCreditsDesc": "Logo a sinistra, linea accent e riga ANNO / GENERE / voto come titoli di coda",
   "ui.configPresetMono": "Mono",
   "ui.configPresetMonoDesc": "Look monocromatico sobrio con voti tondi monocolore",
   "ui.configPresetUnofficialNote": "Preset non ufficiali, senza affiliazione ai marchi citati.",
