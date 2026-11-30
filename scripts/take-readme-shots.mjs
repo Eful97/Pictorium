@@ -325,12 +325,19 @@ try {
       ["movie", 414906], ["tv", 76331], ["movie", 76341], ["tv", 82856], ["movie", 533535], ["tv", 70523],
       ["movie", 545611], ["tv", 71912], ["movie", 76600], ["movie", 284054], ["tv", 136315], ["movie", 324857],
     ]
-    const looks = [
-      "bs=notch-vetro", "bs=tinta", "ranking=1&rs=netflix", "bs=notch-crema", "bs=sfumato", "bs=split",
-      "ranking=1&rs=notch-vetro", "bs=editoriale", "bs=notch-inchiostro", "bs=vetro", "ranking=1&rs=tinta",
-      "bs=notch-sfumato", "bs=bordo", "ranking=1&rs=split", "bs=pill", "bs=colored", "ranking=1&rs=sfumato", "bs=ink",
-      "bs=credits", "ranking=1&rs=credits",
-    ]
+    // Ogni stile badge (genere, ranking), ogni look qualità e i rating separati
+    // compaiono almeno una volta: aggiungi qui i nuovi stili quando nascono.
+    const genreStyles = ["notch-vetro", "tinta", "notch-crema", "sfumato", "split", "editoriale", "notch-inchiostro", "vetro", "notch-sfumato", "bordo", "pill", "colored", "ink", "credits", "shadow", "bar", "minimal"]
+    const rankStyles = ["netflix", "notch-vetro", "tinta", "split", "sfumato", "credits", "number", "corner", "pill", "editoriale", "notch-crema", "bordo"]
+    const qualityStyles = ["standard", "artwork", "mono", "color", "knockout", "premium", "nova", "gradient", "outline", "strip", "naked", "editoriale", "notch-crema", "notch-vetro", "notch-inchiostro", "notch-sfumato"]
+    const sepStyles = ["bottom-rings", "bottom-pills", "rings", "bottom-mono", "bottom-color", "bottom-bar", "column"]
+    const looks = Array.from({ length: 42 }, (_, k) => {
+      const q = qualityStyles[k % qualityStyles.length]
+      const quality = `&qbs=${q}${q === "artwork" ? "&age=1&agebs=artwork&agecountry=US" : ""}`
+      if (k % 6 === 5) return `bs=minimal&sep=1&sepstyle=${sepStyles[Math.floor(k / 6) % sepStyles.length]}&rsrc=imdb,tmdb,tomatoes,metacritic&ranking=0${quality}`
+      if (k % 3 === 2) return `ranking=1&rs=${rankStyles[Math.floor(k / 3) % rankStyles.length]}${quality}`
+      return `bs=${genreStyles[(k - Math.floor((k + 1) / 3)) % genreStyles.length]}${quality}`
+    })
     const render = async (shape, n, w) => {
       const tiles = []
       for (let i = 0; i < n; i++) {
@@ -346,7 +353,7 @@ try {
     }
     for (const shape of ["portrait", "landscape"]) {
       const w = shape === "portrait" ? 380 : 620, gap = 24
-      const tiles = await render(shape, 36, w)
+      const tiles = await render(shape, 42, w)
       const metas = await Promise.all(tiles.map((t) => sharp(t).metadata()))
       const cols = shape === "portrait" ? 7 : 5
       const S = 3400, colY = new Array(cols).fill(0).map((_, c) => -(c % 2) * 160)
