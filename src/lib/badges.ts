@@ -84,6 +84,19 @@ export const GENRE_FALLBACK: Record<string, string> = {
   Family: '#2ECC71', Famiglia: '#2ECC71', 'משפחה': '#2ECC71', 'عائلي': '#2ECC71', 'Aile': '#2ECC71', 'Familie': '#2ECC71', 'Familj': '#2ECC71',
   History: '#A67B5B', Storico: '#A67B5B', Storia: '#A67B5B', 'היסטוריה': '#A67B5B', 'تاريخ': '#A67B5B', 'Tarih': '#A67B5B', 'Historisch': '#A67B5B', 'Historisk': '#A67B5B',
   Crime: '#2C3E50', Crimine: '#2C3E50', 'פשע': '#2C3E50', 'جريمة': '#2C3E50', 'Suç': '#2C3E50', 'Misdaad': '#2C3E50', 'Kriminal': '#2C3E50',
+  // Vietnamita (TMDB vi-VN usa il prefisso "Phim " per i film; JustWatch/forme nude incluse).
+  'Phim hành động': '#D4A574', 'Phim Hành Động': '#D4A574', 'Phiêu lưu': '#2E86AB', 'Phim phiêu lưu': '#2E86AB', 'Phim Phiêu Lưu': '#2E86AB', 'Hoạt hình': '#E67E22',
+  'Phim hoạt hình': '#E67E22', 'Phim Hoạt Hình': '#E67E22', 'Hài': '#F4D03F', 'Phim hài': '#F4D03F', 'Phim Hài': '#F4D03F', 'Hình sự': '#2C3E50',
+  'Phim hình sự': '#2C3E50', 'Phim Hình Sự': '#2C3E50', 'Tội phạm': '#2C3E50', 'Phim tội phạm': '#2C3E50', 'Phim Tội Phạm': '#2C3E50', 'Tài liệu': '#7F8C8D',
+  'Phim tài liệu': '#7F8C8D', 'Phim Tài Liệu': '#7F8C8D', 'Chính kịch': '#5D6D7E', 'Phim chính kịch': '#5D6D7E', 'Phim Chính Kịch': '#5D6D7E', 'Gia đình': '#2ECC71',
+  'Phim gia đình': '#2ECC71', 'Phim Gia Đình': '#2ECC71', 'Giả tưởng': '#8E44AD', 'Phim giả tưởng': '#8E44AD', 'Phim Giả Tưởng': '#8E44AD', 'Giả tượng': '#8E44AD',
+  'Phim giả tượng': '#8E44AD', 'Phim Giả Tượng': '#8E44AD', 'Lịch sử': '#A67B5B', 'Phim lịch sử': '#A67B5B', 'Phim Lịch Sử': '#A67B5B', 'Kinh dị': '#8B0000',
+  'Phim kinh dị': '#8B0000', 'Phim Kinh Dị': '#8B0000', 'Nhạc': '#1ABC9C', 'Phim nhạc': '#1ABC9C', 'Phim Nhạc': '#1ABC9C', 'Âm nhạc': '#1ABC9C',
+  'Phim âm nhạc': '#1ABC9C', 'Phim Âm Nhạc': '#1ABC9C', 'Bí ẩn': '#6C3483', 'Phim bí ẩn': '#6C3483', 'Phim Bí Ẩn': '#6C3483', 'Lãng mạn': '#E74C3C',
+  'Phim lãng mạn': '#E74C3C', 'Phim Lãng Mạn': '#E74C3C', 'Khoa học viễn tưởng': '#3498DB', 'Phim khoa học viễn tưởng': '#3498DB', 'Phim Khoa Học Viễn Tưởng': '#3498DB', 'Gây cấn': '#4A4A4A',
+  'Phim gây cấn': '#4A4A4A', 'Phim Gây Cấn': '#4A4A4A', 'Giật gân': '#4A4A4A', 'Phim giật gân': '#4A4A4A', 'Phim Giật Gân': '#4A4A4A', 'Phim chiến tranh': '#6B4226',
+  'Phim Chiến Tranh': '#6B4226', 'Miền Tây': '#A0522D', 'Phim miền tây': '#A0522D', 'Phim Miền Tây': '#A0522D', 'Cao bồi': '#A0522D', 'Phim cao bồi': '#A0522D',
+  'Phim Cao Bồi': '#A0522D', 'Chương trình truyền hình': '#5D6D7E', 'Chương Trình Truyền Hình': '#5D6D7E',
   // Generi composti TV grezzi (sicurezza: il badge normalizza a monte, ma un
   // valore grezzo da mapping storici/cache non deve mai degradare a grigio).
   'Sci-Fi & Fantasy': '#3498DB', 'Action & Adventure': '#D4A574', 'War & Politics': '#6B4226', 'Viễn tưởng': '#3498DB', 'Hành động': '#D4A574', 'Chiến tranh': '#6B4226', 'حركة ومغامرة': '#D4A574', 'خيال علمي وفانتازيا': '#3498DB', 'حرب وسياسة': '#6B4226', 'Aksiyon & Macera': '#D4A574', 'Bilim Kurgu & Fantazi': '#3498DB',

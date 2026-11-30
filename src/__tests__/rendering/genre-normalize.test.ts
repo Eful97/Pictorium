@@ -62,6 +62,13 @@ describe("normalizeGenreName (TV compound genres)", () => {
     }
   })
 
+  it("Vietnamese genre names (bare and TMDB \"Phim\" forms) have an accent color", () => {
+    for (const g of ["Kinh dị", "Phim Kinh Dị", "Hài", "Phim Hài", "Phim Khoa Học Viễn Tưởng", "Phim Hình Sự", "Phim Gây Cấn", "Phim Miền Tây", "Nhạc"]) {
+      expect(GENRE_FALLBACK[g], g).toBeDefined()
+    }
+    expect(GENRE_FALLBACK["Phim Kinh Dị"]).toBe(GENRE_FALLBACK["Horror"])
+  })
+
   it("raw compound fallbacks exist as safety net for historic mappings", () => {
     expect(GENRE_FALLBACK["Sci-Fi & Fantasy"]).toBe(GENRE_FALLBACK["Fantascienza"])
     expect(GENRE_FALLBACK["Action & Adventure"]).toBeDefined()
