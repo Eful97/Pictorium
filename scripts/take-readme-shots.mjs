@@ -256,9 +256,12 @@ try {
         .map((bs) => ({ file: `badge-${bs}`, type: "movie", id: 24428, q: `bs=${bs}&ranking=0` })),
       ...["netflix", "number", "corner", "pill", "split", "tinta", "sfumato", "editoriale", "notch-vetro", "credits"]
         .map((rs) => ({ file: `rank-${rs}`, type: "tv", id: 1396, q: `ranking=1&rank=2&rs=${rs}` })),
-      // pre=1 disegna il nastro solo se il film è davvero al cinema e non in
-      // streaming: aggiorna l'id quando questo titolo arriva in streaming.
-      { file: "coming-soon", type: "movie", id: 1381071, q: "pre=1&ranking=0" },
+      // pre=1 disegna il nastro solo se il film non è ancora disponibile in
+      // digitale: qui conta la data digitale TMDB (type 4, US) ancora futura
+      // (1457866 → 2026-12-23). Quando passa, scegli un altro film con
+      // `COMING_ID=<id> ONLY=coming-soon SHOTS=styles` (JustWatch è mockato
+      // nello script: solo la data digitale TMDB dà la prova).
+      { file: "coming-soon", type: "movie", id: Number(process.env.COMING_ID) || 1457866, q: "pre=1&ranking=0" },
       { file: "landscape", type: "tv", id: 1396, q: "shape=landscape&ranking=0", width: 640 },
       // Badge qualità: colonna completa (4K + formati A/V) quando il titolo li ha.
       // `crop` = ritaglio della colonna in alto a destra (frazioni del poster).
@@ -289,7 +292,9 @@ try {
       { file: "filler-strip", thumb: "31910/season/1/episode/1", q: "fill=filler&fillStyle=strip&flang=en", width: 400 },
       { file: "filler-notch", thumb: "31910/season/1/episode/1", q: "fill=filler&fillStyle=notch&flang=en", width: 400 },
     ]
+    const only = (process.env.ONLY || "").split(",").filter(Boolean)
     for (const s of shots) {
+      if (only.length && !only.includes(s.file)) continue
       const key = `api_key=${encodeURIComponent(TMDB_KEY)}`
       const url = s.thumb
         ? `${APP_URL}/api/thumbnail/tv/${s.thumb}?${s.q}&languages=en,null&${key}`

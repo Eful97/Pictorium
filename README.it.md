@@ -57,6 +57,8 @@ Stesso titolo, look diverso. Ogni stile è a un clic nell'editor e può diventar
 
 ### Badge genere e voto
 
+Genere, anno e voto in basso sul poster, in 17 look: dal semplice testo al vetro, all'inchiostro e al Notch.
+
 <table align="center">
   <tr>
     <td align="center"><img src="public/Screen/styles/badge-shadow.webp" alt="Shadow" width="180" /><br /><sub>Shadow</sub></td>
@@ -75,15 +77,13 @@ Stesso titolo, look diverso. Ogni stile è a un clic nell'editor e può diventar
     <td align="center"><img src="public/Screen/styles/badge-sfumato.webp" alt="Sfumato" width="180" /><br /><sub>Sfumato</sub></td>
     <td align="center"><img src="public/Screen/styles/badge-split.webp" alt="Split" width="180" /><br /><sub>Split</sub></td>
     <td align="center"><img src="public/Screen/styles/badge-editoriale.webp" alt="Editoriale" width="180" /><br /><sub>Editoriale</sub></td>
+    <td align="center"><img src="public/Screen/styles/badge-credits.webp" alt="Credits" width="180" /><br /><sub>Credits</sub></td>
   </tr>
   <tr>
     <td align="center"><img src="public/Screen/styles/badge-notch-crema.webp" alt="Notch · Crema" width="180" /><br /><sub>Notch · Crema</sub></td>
     <td align="center"><img src="public/Screen/styles/badge-notch-vetro.webp" alt="Notch · Vetro" width="180" /><br /><sub>Notch · Vetro</sub></td>
     <td align="center"><img src="public/Screen/styles/badge-notch-inchiostro.webp" alt="Notch · Inchiostro" width="180" /><br /><sub>Notch · Inchiostro</sub></td>
     <td align="center"><img src="public/Screen/styles/badge-notch-sfumato.webp" alt="Notch · Sfumato" width="180" /><br /><sub>Notch · Sfumato</sub></td>
-  </tr>
-  <tr>
-    <td align="center"><img src="public/Screen/styles/badge-credits.webp" alt="Credits" width="180" /><br /><sub>Credits</sub></td>
   </tr>
 </table>
 
@@ -103,16 +103,16 @@ I badge di classifica seguono le classifiche reali (Netflix, JustWatch, FlixPatr
     <td align="center"><img src="public/Screen/styles/rank-tinta.webp" alt="Tinta" width="180" /><br /><sub>Tinta</sub></td>
     <td align="center"><img src="public/Screen/styles/rank-sfumato.webp" alt="Sfumato" width="180" /><br /><sub>Sfumato</sub></td>
     <td align="center"><img src="public/Screen/styles/rank-editoriale.webp" alt="Editoriale" width="180" /><br /><sub>Editoriale</sub></td>
+    <td align="center"><img src="public/Screen/styles/rank-credits.webp" alt="Credits" width="180" /><br /><sub>Credits</sub></td>
   </tr>
   <tr>
     <td align="center"><img src="public/Screen/styles/rank-notch-vetro.webp" alt="Notch" width="180" /><br /><sub>Notch</sub></td>
-    <td align="center"><img src="public/Screen/styles/rank-credits.webp" alt="Credits" width="180" /><br /><sub>Credits</sub></td>
   </tr>
 </table>
 
 ### Badge qualità
 
-4K, HDR, Dolby Vision, Atmos e IMAX rilevati dal vivo dagli stream, in 13 look, Notch compreso.
+4K, HDR, Dolby Vision, Atmos e IMAX rilevati dal vivo dagli stream, in 13 look, Notch compreso. Il look Artwork disegna anche la classificazione per età come sticker coordinato.
 
 <table align="center">
   <tr>
@@ -129,6 +129,7 @@ I badge di classifica seguono le classifiche reali (Netflix, JustWatch, FlixPatr
     <td align="center"><img src="public/Screen/styles/quality-strip.webp" alt="Strip" width="110" /><br /><sub>Strip</sub></td>
     <td align="center"><img src="public/Screen/styles/quality-naked.webp" alt="Naked" width="110" /><br /><sub>Naked</sub></td>
     <td align="center"><img src="public/Screen/styles/quality-editoriale.webp" alt="Editoriale" width="110" /><br /><sub>Editoriale</sub></td>
+    <td align="center"><img src="public/Screen/styles/quality-artwork.webp" alt="Artwork · with age sticker" width="150" /><br /><sub>Artwork · with age sticker</sub></td>
   </tr>
   <tr>
     <td align="center"><img src="public/Screen/styles/quality-notch-crema.webp" alt="Notch · Crema" width="110" /><br /><sub>Notch · Crema</sub></td>
@@ -137,14 +138,11 @@ I badge di classifica seguono le classifiche reali (Netflix, JustWatch, FlixPatr
     <td align="center"><img src="public/Screen/styles/quality-notch-sfumato.webp" alt="Notch · Sfumato" width="110" /><br /><sub>Notch · Sfumato</sub></td>
     <td align="center"><img src="public/Screen/styles/quality-notch-row.webp" alt="Notch · Orizzontale" width="110" /><br /><sub>Notch · Orizzontale</sub></td>
   </tr>
-  <tr>
-    <td align="center"><img src="public/Screen/styles/quality-artwork.webp" alt="Artwork · with age sticker" width="150" /><br /><sub>Artwork · with age sticker</sub></td>
-  </tr>
 </table>
 
 ### Rating separati
 
-Un voto per fonte al posto della media ★: in colonna a destra oppure in basso.
+Un voto per fonte al posto della media ★: in colonna a destra oppure in basso. Gli anelli mostrano il voto come arco di avanzamento nel colore del marchio di ogni fonte; barra e pill si possono forzare in bianco o nero.
 
 <table align="center">
   <tr>
@@ -162,8 +160,6 @@ Un voto per fonte al posto della media ★: in colonna a destra oppure in basso.
     <td align="center"><img src="public/Screen/styles/sep-bottom-pills.webp" alt="In basso · Pill" width="140" /><br /><sub>In basso · Pill</sub></td>
     <td align="center"><img src="public/Screen/styles/sep-bottom-mono.webp" alt="In basso · Monocolore" width="140" /><br /><sub>In basso · Monocolore</sub></td>
     <td align="center"><img src="public/Screen/styles/sep-bottom-color.webp" alt="In basso · Icone colorate" width="140" /><br /><sub>In basso · Icone colorate</sub></td>
-  </tr>
-  <tr>
     <td align="center"><img src="public/Screen/styles/sep-bottom-rings.webp" alt="Bottom · Rings" width="140" /><br /><sub>Bottom · Rings</sub></td>
   </tr>
   <tr>
