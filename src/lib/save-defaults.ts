@@ -109,6 +109,7 @@ export async function saveDefaults(ed: PosterEditorCtx): Promise<boolean> {
     autoWordmark: ed.defaultAutoWordmark,
     uppercaseBottom: ed.defaultUppercaseBottom,
     uppercaseTop: ed.defaultUppercaseTop,
+    sepColor: ed.defaultSepColor,
     defaultPortraitFitEnabled: ed.defaultPortraitFitEnabled,
     defaultLandscapeFitEnabled: ed.defaultLandscapeFitEnabled,
     defaultNetworkLogo: ed.defaultNetworkLogo,

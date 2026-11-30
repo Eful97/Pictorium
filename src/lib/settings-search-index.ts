@@ -27,6 +27,7 @@ export const SETTINGS_SEARCH_INDEX: ReadonlyArray<{ key: string; tab: SettingsTa
   // Badge
   { key: "ui.ageBadgeStyle", tab: "badge" },
   { key: "ui.separateRatingsStyle", tab: "badge" },
+  { key: "ui.sepColor", tab: "badge" },
   // Tag & reti
   { key: "ui.networkLogo", tab: "tags" },
   { key: "ui.settingsTabTagsNetworks", tab: "tags" },

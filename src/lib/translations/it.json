@@ -1078,6 +1078,10 @@
 
   "ui.credits": "Titoli di coda",
   "ui.sepRings": "Anelli",
+  "ui.sepColor": "Colore barra / pill",
+  "ui.sepColorAuto": "Automatico",
+  "ui.sepColorWhite": "Bianco",
+  "ui.sepColorBlack": "Nero",
   "ui.minimal": "Minimale",
   "ui.tintStrength": "Intensità tinta",
   "ui.topShade": "Ombra superiore",

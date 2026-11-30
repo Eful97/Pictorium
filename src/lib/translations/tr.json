@@ -1055,6 +1055,10 @@
 
   "ui.credits": "Credits",
   "ui.sepRings": "Halkalar",
+  "ui.sepColor": "Çubuk / hap rengi",
+  "ui.sepColorAuto": "Otomatik",
+  "ui.sepColorWhite": "Beyaz",
+  "ui.sepColorBlack": "Siyah",
   "ui.minimal": "Minimal",
   "ui.tintStrength": "Renk şiddeti",
   "ui.topShade": "Üst gölge",

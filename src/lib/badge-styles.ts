@@ -328,7 +328,8 @@ export function isBadgeFont(v: string | null | undefined): v is BadgeFont {
  * modalità bottom ("bottom-bar" barra piena / "bottom-pills" pill singole /
  * "bottom-mono" icone tonde + voti monocolore senza contenitore /
  * "bottom-color" icone tonde brand + voti senza contenitore, max 5 provider
- * con genere+anno soppressi) oppure "rings" (colonna ad anelli).
+ * con genere+anno soppressi / "bottom-rings" riga di anelli di progresso col
+ * logo tondo dentro, genere+anno soppressi) oppure "rings" (colonna ad anelli).
  *
  * `notch-*` è il layout "gradino" (fase 2 della pillola a notch): UNA sagoma a
  * due livelli a filo del bordo inferiore — gradino basso con logo+voto dei
@@ -342,7 +343,7 @@ export function isBadgeFont(v: string | null | undefined): v is BadgeFont {
  * query `sepstyle` > mapping per-titolo > config token > server defaults >
  * "column". Assente o non valido → column (URL e mapping esistenti invariati).
  */
-export const SEPARATE_RATINGS_STYLES = ["column", "bottom-bar", "bottom-pills", "bottom-mono", "bottom-color", "rings", "notch-crema", "notch-vetro", "notch-inchiostro", "notch-sfumato", "column-notch-crema", "column-notch-vetro", "column-notch-inchiostro", "column-notch-sfumato"] as const
+export const SEPARATE_RATINGS_STYLES = ["column", "bottom-bar", "bottom-pills", "bottom-mono", "bottom-color", "bottom-rings", "rings", "notch-crema", "notch-vetro", "notch-inchiostro", "notch-sfumato", "column-notch-crema", "column-notch-vetro", "column-notch-inchiostro", "column-notch-sfumato"] as const
 export type SeparateRatingsStyle = (typeof SEPARATE_RATINGS_STYLES)[number]
 
 export const DEFAULT_SEPARATE_RATINGS_STYLE: SeparateRatingsStyle = "column"
@@ -455,6 +456,29 @@ export function getSeparateRatingsStyleForShape(
 ): SeparateRatingsStyle {
   if (shape === "landscape" && style === "bottom-bar") return "bottom-pills"
   return style
+}
+
+/**
+ * Colore forzato di barra e pill dei rating separati (`sepcolor`): "auto"
+ * segue la polarità dello sfondo (resa storica), "black" = materiale scuro
+ * (testo chiaro), "white" = materiale chiaro (testo scuro). Vale solo per
+ * `bottom-bar` / `bottom-pills`; globale, mai per-titolo.
+ */
+export const SEPARATE_BOTTOM_COLORS = ["auto", "white", "black"] as const
+export type SeparateBottomColor = (typeof SEPARATE_BOTTOM_COLORS)[number]
+export const DEFAULT_SEPARATE_BOTTOM_COLOR: SeparateBottomColor = "auto"
+export function isSeparateBottomColor(v: unknown): v is SeparateBottomColor {
+  return typeof v === "string" && (SEPARATE_BOTTOM_COLORS as readonly string[]).includes(v)
+}
+export function normalizeSeparateBottomColor(v: unknown): SeparateBottomColor {
+  return isSeparateBottomColor(v) ? v : DEFAULT_SEPARATE_BOTTOM_COLOR
+}
+/** Applica l'override: solo barra/pill, solo se non "auto". `auto` restituisce la polarità calcolata. */
+export function resolveSeparateBottomLight(variant: string | null | undefined, color: SeparateBottomColor | null | undefined, autoLight: boolean): boolean {
+  if (variant !== "bottom-bar" && variant !== "bottom-pills") return autoLight
+  if (color === "black") return true
+  if (color === "white") return false
+  return autoLight
 }
 
 /** Variante bottom per il renderer riga: colonna esclusa per tipo. */

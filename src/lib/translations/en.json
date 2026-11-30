@@ -1078,6 +1078,10 @@
 
   "ui.credits": "Credits",
   "ui.sepRings": "Rings",
+  "ui.sepColor": "Bar / pill color",
+  "ui.sepColorAuto": "Automatic",
+  "ui.sepColorWhite": "White",
+  "ui.sepColorBlack": "Black",
   "ui.minimal": "Minimal",
   "ui.tintStrength": "Tint strength",
   "ui.topShade": "Top shade",

@@ -1055,6 +1055,10 @@
 
   "ui.credits": "Credits",
   "ui.sepRings": "Ringen",
+  "ui.sepColor": "Kleur van balk / pillen",
+  "ui.sepColorAuto": "Automatisch",
+  "ui.sepColorWhite": "Wit",
+  "ui.sepColorBlack": "Zwart",
   "ui.minimal": "Minimaal",
   "ui.tintStrength": "Tintsterkte",
   "ui.topShade": "Bovenschaduw",

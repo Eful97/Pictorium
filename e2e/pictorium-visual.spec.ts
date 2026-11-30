@@ -1291,6 +1291,26 @@ test.describe("poster API — visual regression", () => {
     expect(Buffer.from(await barRes.body()).equals(Buffer.from(await pillsRes.body()))).toBe(true)
   })
 
+  test("separate ratings bottom-rings portrait (5 providers, logo inside ring) — screenshot", async ({ page }) => {
+    // Riga di anelli di progresso col logo tondo dentro, niente numero.
+    const url = posterUrl({ genreName: "Action", voteAverage: "7.8", year: "2024", badges: "1", ranking: "0", bg: "1", by: "1", bq: "0", imdbId: "tt0133093", sep: "1", sepstyle: "bottom-rings", rsrc: "imdb,tmdb,tomatoes,metacritic,letterboxd" })
+    const poster = await renderPoster(page, url)
+    await expect(poster).toHaveScreenshot("poster-separate-bottom-rings.png", { maxDiffPixelRatio: 0.02 })
+  })
+
+  test("separate ratings column rings portrait (logo inside ring) — screenshot", async ({ page }) => {
+    const url = posterUrl({ genreName: "Action", voteAverage: "7.8", year: "2024", badges: "1", ranking: "0", bg: "1", by: "1", bq: "0", imdbId: "tt0133093", sep: "1", sepstyle: "rings", rsrc: "imdb,tmdb,tomatoes" })
+    const poster = await renderPoster(page, url)
+    await expect(poster).toHaveScreenshot("poster-separate-column-rings.png", { maxDiffPixelRatio: 0.02 })
+  })
+
+  test("separate ratings bottom-pills forced white (sepcolor=white) — screenshot", async ({ page }) => {
+    // Colore forzato: materiale chiaro + testo scuro a prescindere dallo sfondo.
+    const url = posterUrl({ genreName: "Action", voteAverage: "7.8", year: "2024", badges: "1", ranking: "0", bg: "1", by: "1", bq: "0", imdbId: "tt0133093", sep: "1", sepstyle: "bottom-pills", sepcolor: "white", rsrc: "imdb,tmdb,tomatoes" })
+    const poster = await renderPoster(page, url)
+    await expect(poster).toHaveScreenshot("poster-separate-bottom-pills-white.png", { maxDiffPixelRatio: 0.02 })
+  })
+
   test("separate ratings bottom-pills landscape (right-anchored) — screenshot", async ({ page }) => {
     // In 16:9 le pills sono ancorate a DESTRA con la geometria base del badge
     // genere (non centrate sul canvas).

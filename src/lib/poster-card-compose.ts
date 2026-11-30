@@ -214,7 +214,7 @@ export async function composeCardLayer({
       const bottomItems = cardSeparates
       // Il gradino (`notch-*`) degrada a `bottom-pills` sul Card: la banda card
       // non è il bordo del poster, la sagoma a filo resterebbe sospesa al centro.
-      const cardBottomVariant: SeparateBottomVariant = notchMaterialOf(bottomVariant) ? "bottom-pills" : bottomVariant
+      const cardBottomVariant: SeparateBottomVariant = notchMaterialOf(bottomVariant) || bottomVariant === "bottom-rings" ? "bottom-pills" : bottomVariant
       const isBar = cardBottomVariant === "bottom-bar"
       const availW = isBar && !isLandscape ? CW : (isLandscape ? CW - 80 : CW - 36)
       const cardBottomKey = badgeCacheKey("separate-bottom", cardBottomVariant, bottomItems.map((i) => `${i.id}${i.value}`).join(","), CW, badgeFont, separateBadgeScaleEff, availW, effSepBottomLight ? "bl1" : "bl0")

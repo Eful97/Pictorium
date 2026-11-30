@@ -1055,6 +1055,10 @@
 
   "ui.credits": "Credits",
   "ui.sepRings": "Inele",
+  "ui.sepColor": "Culoarea barei / pastilelor",
+  "ui.sepColorAuto": "Automat",
+  "ui.sepColorWhite": "Alb",
+  "ui.sepColorBlack": "Negru",
   "ui.minimal": "Minimal",
   "ui.tintStrength": "Intensitate nuanță",
   "ui.topShade": "Umbrire superioară",

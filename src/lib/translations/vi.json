@@ -1076,6 +1076,10 @@
 
   "ui.credits": "Credits",
   "ui.sepRings": "Vòng",
+  "ui.sepColor": "Màu thanh / viên thuốc",
+  "ui.sepColorAuto": "Tự động",
+  "ui.sepColorWhite": "Trắng",
+  "ui.sepColorBlack": "Đen",
   "ui.minimal": "Tối giản",
   "ui.tintStrength": "Độ nhuộm",
   "ui.topShade": "Bóng trên",

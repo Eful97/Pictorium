@@ -1055,6 +1055,10 @@
 
   "ui.credits": "Credits",
   "ui.sepRings": "Pierścienie",
+  "ui.sepColor": "Kolor paska / pigułek",
+  "ui.sepColorAuto": "Automatycznie",
+  "ui.sepColorWhite": "Biały",
+  "ui.sepColorBlack": "Czarny",
   "ui.minimal": "Minimalny",
   "ui.tintStrength": "Siła barwienia",
   "ui.topShade": "Cień u góry",

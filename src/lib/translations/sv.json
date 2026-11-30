@@ -1055,6 +1055,10 @@
 
   "ui.credits": "Credits",
   "ui.sepRings": "Ringar",
+  "ui.sepColor": "Färg på stapel / piller",
+  "ui.sepColorAuto": "Automatisk",
+  "ui.sepColorWhite": "Vit",
+  "ui.sepColorBlack": "Svart",
   "ui.minimal": "Minimal",
   "ui.tintStrength": "Tonstyrka",
   "ui.topShade": "Toppskugga",

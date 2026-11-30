@@ -1055,6 +1055,10 @@
 
   "ui.credits": "Credits",
   "ui.sepRings": "Ringe",
+  "ui.sepColor": "Farbe von Leiste / Pillen",
+  "ui.sepColorAuto": "Automatisch",
+  "ui.sepColorWhite": "Weiß",
+  "ui.sepColorBlack": "Schwarz",
   "ui.minimal": "Minimal",
   "ui.tintStrength": "Tint-Stärke",
   "ui.topShade": "Schatten oben",

@@ -8,7 +8,7 @@ import { useDefaults, type DefaultSyncStatus, type DefaultsState, type StagedSav
 import type { LandscapeServerDefaults } from "@/lib/server-defaults"
 import type { DateFormat } from "@/lib/release-badge"
 import type { BadgeStyle, RankingBadgeStyle, ExtraBadgeStyle, ExtraBadgeFollowRank, QualityBadgeStyle, QualityGroupLayout, BadgeFont, SeparateRatingsStyle } from "@/lib/badge-styles"
-import type { AgeBadgeStyle, AwardBadgeMode } from "@/lib/badge-styles"
+import type { AgeBadgeStyle, AwardBadgeMode, SeparateBottomColor } from "@/lib/badge-styles"
 
 import { DEFAULT_AGE_BADGE_STYLE, DEFAULT_AWARD_BADGE_MODE, getSeparateBadgeDefaultScale, isAgeBadgeStyle, isAwardBadgeMode } from "@/lib/badge-styles"
 import { DEFAULT_AGE_COUNTRY, normalizeCertificationCountry } from "@/lib/certification"
@@ -489,6 +489,9 @@ export interface PosterEditorCtx {
   /** Maiuscolo badge sopra (extra, ranking/nastro, caption premi) (default OFF). */
   defaultUppercaseTop: boolean
   setDefaultUppercaseTop: (v: boolean | ((prev: boolean) => boolean)) => void
+  /** Colore forzato barra/pill rating separati (default auto, globale). */
+  defaultSepColor: SeparateBottomColor
+  setDefaultSepColor: (v: SeparateBottomColor) => void
   defaultAutoRotateBackdrop: boolean
   setDefaultAutoRotateBackdrop: (v: boolean | ((prev: boolean) => boolean)) => void
   /** Best-fit automatico per formato (sdoppiato dal vecchio flag unico). */
@@ -981,6 +984,7 @@ export function PosterEditorProvider({
     defaultAutoWordmark,
     defaultUppercaseBottom,
     defaultUppercaseTop,
+    defaultSepColor,
     landscape: landscapeDefaults,
     episodeMetadataSource, defaultEpisodeMetadataSource,
     defaultEpisodeThumbnails,
@@ -1904,6 +1908,9 @@ export function PosterEditorProvider({
       const next = typeof v === "function" ? v(defaultUppercaseTop) : v
       update({ defaultUppercaseTop: next })
     }, [defaultUppercaseTop, update])
+  const setDefaultSepColor = useCallback(
+    (v: SeparateBottomColor) => { update({ defaultSepColor: v }) },
+    [update])
   const setDefaultPortraitFitEnabled = useCallback(
     (v: boolean | ((prev: boolean) => boolean)) => {
       const next = typeof v === "function" ? v(defaultPortraitFitEnabled) : v
@@ -2616,6 +2623,8 @@ export function PosterEditorProvider({
       setDefaultUppercaseBottom,
       defaultUppercaseTop,
       setDefaultUppercaseTop,
+      defaultSepColor,
+      setDefaultSepColor,
       defaultAutoRotateBackdrop,
       setDefaultAutoRotateBackdrop,
       defaultPortraitFitEnabled,
@@ -2966,6 +2975,7 @@ export function PosterEditorProvider({
       defaultAutoWordmark, setDefaultAutoWordmark,
       defaultUppercaseBottom, setDefaultUppercaseBottom,
       defaultUppercaseTop, setDefaultUppercaseTop,
+      defaultSepColor, setDefaultSepColor,
       defaultAutoRotateBackdrop, setDefaultAutoRotateBackdrop,
       defaultPortraitFitEnabled, setDefaultPortraitFitEnabled,
       defaultLandscapeFitEnabled, setDefaultLandscapeFitEnabled,

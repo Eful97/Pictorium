@@ -320,6 +320,10 @@ export function normalizePosterCacheParams(searchParams: URLSearchParams): URLSe
     const v = params.get(key)
     if (v !== null && v !== "1" && v !== "0") params.delete(key)
   }
+  // sepcolor: solo white/black restano in chiave; auto/garbage/vuoto
+  // collassano su assente (stesso render, un'unica chiave).
+  const sepcolor = params.get("sepcolor")
+  if (sepcolor !== null && sepcolor !== "white" && sepcolor !== "black") params.delete("sepcolor")
   // agecountry: territorio ISO-2 maiuscolo, GLOBAL escluso (vedi
   // normalizeCertificationCountry). Presente-ma-invalido (garbage, vuoto,
   // GLOBAL, non ISO-2) → delete: il resolver cade sul default di spazio

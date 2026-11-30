@@ -1,5 +1,6 @@
 "use client"
 
+import { normalizeSeparateBottomColor, type SeparateBottomColor } from "./badge-styles"
 import { pickBadgeOverflow, type BadgeOverflow } from "@/lib/badge-overflow"
 import { isLogoAnchor, type LogoAnchor } from "@/lib/logo-layout"
 import { isQualityAnchor, type QualityAnchor, isBottomAnchor, type BottomAnchor, isTopBadgeAnchor, type TopBadgeAnchor, isExtraBadgeAnchor, type ExtraBadgeAnchor } from "@/lib/badge-anchor"
@@ -196,6 +197,8 @@ export interface DefaultsState {
   defaultUppercaseBottom: boolean
   /** MAIUSCOLO badge sopra (extra, ranking/nastro, caption premi) (default OFF, globale). */
   defaultUppercaseTop: boolean
+  /** Colore forzato barra/pill rating separati (default auto, globale). */
+  defaultSepColor: SeparateBottomColor
   /** Best-fit automatico per formato (sdoppiato da defaultLogoFitEnabled). */
   defaultPortraitFitEnabled: boolean
   defaultLandscapeFitEnabled: boolean
@@ -441,6 +444,7 @@ const DEFAULT_FLAT_DEFAULTS: Omit<DefaultsState, "landscape"> = {
   defaultAutoWordmark: true,
   defaultUppercaseBottom: false,
   defaultUppercaseTop: false,
+  defaultSepColor: "auto",
   defaultPortraitFitEnabled: true,
   defaultLandscapeFitEnabled: true,
   defaultNetworkLogo: true,
@@ -724,6 +728,9 @@ interface StoredDefaults {
   defaultUppercaseBottom?: boolean
   /** Chiave flat server (ServerDefaults.uppercaseBottom): assente = OFF. */
   uppercaseBottom?: boolean
+  /** Colore forzato barra/pill (auto/white/black): chiave local/server. */
+  defaultSepColor?: SeparateBottomColor
+  sepColor?: SeparateBottomColor
   /** Maiuscolo badge sopra (extra, ranking/nastro, caption premi) (default OFF): chiave local/server. */
   defaultUppercaseTop?: boolean
   /** Chiave flat server (ServerDefaults.uppercaseTop): assente = OFF. */
@@ -1170,6 +1177,7 @@ function buildFromStored(d: StoredDefaults | null): DefaultsState {
     defaultAutoWordmark: d.defaultAutoWordmark ?? d.autoWordmark ?? true,
     defaultUppercaseBottom: d.defaultUppercaseBottom ?? d.uppercaseBottom ?? false,
     defaultUppercaseTop: d.defaultUppercaseTop ?? d.uppercaseTop ?? false,
+    defaultSepColor: normalizeSeparateBottomColor(d.defaultSepColor ?? d.sepColor),
     // Migrazione: il vecchio flag unico alimenta entrambi i formati.
     defaultPortraitFitEnabled: d.defaultPortraitFitEnabled ?? d.defaultLogoFitEnabled ?? true,
     defaultLandscapeFitEnabled: d.defaultLandscapeFitEnabled ?? d.defaultLogoFitEnabled ?? true,
@@ -1462,6 +1470,7 @@ export function defaultsToPayload(d: DefaultsState): Record<string, unknown> {
     // Sempre emesse (PUT fa merge: omettere la chiave a OFF lascerebbe `true`).
     uppercaseBottom: d.defaultUppercaseBottom,
     uppercaseTop: d.defaultUppercaseTop,
+    sepColor: d.defaultSepColor,
     defaultPortraitFitEnabled: d.defaultPortraitFitEnabled,
     defaultLandscapeFitEnabled: d.defaultLandscapeFitEnabled,
     networkLogo: d.defaultNetworkLogo,

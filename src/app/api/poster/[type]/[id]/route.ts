@@ -715,7 +715,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<RouteP
       lang: canonicalLang || mapping?.language || posterRegion.lang2,
     })
     const {
-      badgeStyle, rankingBadgeStyle, qualityBadgeStyle, qualityGroupLayout, badgeFont, uppercaseBottom, uppercaseTop,
+      badgeStyle, rankingBadgeStyle, qualityBadgeStyle, qualityGroupLayout, badgeFont, uppercaseBottom, uppercaseTop, sepColor,
     extraBadgeStyle,
       blurEnabled, blurIntensity, blurDarkness, tintStrength, topShade, topShadeHeight,
       badgesEnabled, rankingEnabled,
@@ -946,7 +946,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<RouteP
       backdropScale: artwork.backdropScale, backdropOffsetX: artwork.backdropOffsetX, backdropOffsetY: artwork.backdropOffsetY,
       blurEnabled, blurHeight: effBlurHeight, blurIntensity, blurFade: effBlurFade, blurDarkness, tintStrength, topShade, topShadeHeight,
       badgesEnabled, rankingEnabled, genreName: titleMeta.genreName, voteAverage: titleMeta.voteAverage, badgeStyle,
-      rankingBadgeStyle, extraBadgeStyle, badgeFont, uppercaseBottom, uppercaseTop, badgeGenre: effectiveBadgeGenre, badgeYear: effectiveBadgeYear, badgeRating: effectiveBadgeRating, badgeQuality, genreShort,
+      rankingBadgeStyle, extraBadgeStyle, badgeFont, uppercaseBottom, uppercaseTop, sepColor, badgeGenre: effectiveBadgeGenre, badgeYear: effectiveBadgeYear, badgeRating: effectiveBadgeRating, badgeQuality, genreShort,
       qualityBadgeStyle,
       qualityGroupLayout,
       videoFormats: finalVideoFormats,

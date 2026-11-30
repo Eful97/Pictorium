@@ -1,4 +1,5 @@
 import fs from "node:fs/promises"
+import type { SeparateBottomColor } from "@/lib/badge-styles"
 import { existsSync, readFileSync } from "node:fs"
 import path from "node:path"
 import { DATA_DIR } from "@/lib/data-dir"
@@ -292,6 +293,8 @@ export interface ServerDefaults {
    * never per-title or per-shape.
    */
   uppercaseBottom?: boolean
+  /** Colore forzato barra/pill rating separati (auto/white/black; assente = auto). Global only. */
+  sepColor?: SeparateBottomColor
   /**
    * Badge SOPRA (extra, ranking/nastro, caption premi) in MAIUSCOLO.
    * Assente/false = resa storica (default OFF, byte-identico). Global only.

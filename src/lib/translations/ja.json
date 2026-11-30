@@ -1055,6 +1055,10 @@
 
   "ui.credits": "Credits",
   "ui.sepRings": "リング",
+  "ui.sepColor": "バー / ピルの色",
+  "ui.sepColorAuto": "自動",
+  "ui.sepColorWhite": "白",
+  "ui.sepColorBlack": "黒",
   "ui.minimal": "ミニマル",
   "ui.tintStrength": "ティント強度",
   "ui.topShade": "上部シェード",

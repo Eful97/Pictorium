@@ -198,6 +198,7 @@ export function buildStremioPosterUrl(input: BuildStremioPosterUrlInput): URL {
     badgeFont: eff?.badgeFont ?? sd.badgeFont ?? input.defaults.badgeFont ?? undefined,
     uppercaseBottom: sd.uppercaseBottom === true ? true : undefined,
     uppercaseTop: sd.uppercaseTop === true ? true : undefined,
+    sepColor: sd.sepColor === "white" || sd.sepColor === "black" ? sd.sepColor : undefined,
     qualityBadgeStyle: eff?.qualityBadgeStyle ?? sd.qualityBadgeStyle,
     videoFormats: eff?.videoFormats ?? sd.videoFormats ?? input.defaults.videoFormats,
     topBadgeScale: eff?.topBadgeScale ?? sd.topBadgeScale,

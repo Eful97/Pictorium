@@ -68,7 +68,7 @@ export const QUALITY_STYLE_GROUPS: readonly StyleGroup[] = [
  */
 export const SEPARATE_STYLE_GROUPS: readonly StyleGroup[] = [
   { id: "column", labelKey: "ui.sepGroupColumn", members: ["column", "rings", "column-notch-crema", "column-notch-vetro", "column-notch-inchiostro", "column-notch-sfumato"] },
-  { id: "bottom", labelKey: "ui.sepGroupBottom", members: ["bottom-bar", "bottom-pills", "bottom-mono", "bottom-color", "notch-crema", "notch-vetro", "notch-inchiostro", "notch-sfumato"] },
+  { id: "bottom", labelKey: "ui.sepGroupBottom", members: ["bottom-bar", "bottom-pills", "bottom-mono", "bottom-color", "bottom-rings", "notch-crema", "notch-vetro", "notch-inchiostro", "notch-sfumato"] },
 ]
 
 /** Etichetta della variante dentro la famiglia, quando quella dello stile ripeterebbe la famiglia. */

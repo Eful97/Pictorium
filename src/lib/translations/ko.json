@@ -1055,6 +1055,10 @@
 
   "ui.credits": "Credits",
   "ui.sepRings": "링",
+  "ui.sepColor": "바 / 필 색상",
+  "ui.sepColorAuto": "자동",
+  "ui.sepColorWhite": "흰색",
+  "ui.sepColorBlack": "검정",
   "ui.minimal": "미니멀",
   "ui.tintStrength": "틴트 강도",
   "ui.topShade": "상단 음영",

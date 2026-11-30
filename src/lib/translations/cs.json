@@ -1055,6 +1055,10 @@
 
   "ui.credits": "Credits",
   "ui.sepRings": "Kroužky",
+  "ui.sepColor": "Barva pruhu / pilulek",
+  "ui.sepColorAuto": "Automaticky",
+  "ui.sepColorWhite": "Bílá",
+  "ui.sepColorBlack": "Černá",
   "ui.minimal": "Minimální",
   "ui.tintStrength": "Síla odstínu",
   "ui.topShade": "Horní stín",

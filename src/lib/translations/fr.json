@@ -1055,6 +1055,10 @@
 
   "ui.credits": "Credits",
   "ui.sepRings": "Anneaux",
+  "ui.sepColor": "Couleur de la barre / des pilules",
+  "ui.sepColorAuto": "Automatique",
+  "ui.sepColorWhite": "Blanc",
+  "ui.sepColorBlack": "Noir",
   "ui.minimal": "Minimal",
   "ui.tintStrength": "Intensité de la teinte",
   "ui.topShade": "Ombre supérieure",

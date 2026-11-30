@@ -1055,6 +1055,10 @@
 
   "ui.credits": "Credits",
   "ui.sepRings": "حلقات",
+  "ui.sepColor": "لون الشريط / الكبسولة",
+  "ui.sepColorAuto": "تلقائي",
+  "ui.sepColorWhite": "أبيض",
+  "ui.sepColorBlack": "أسود",
   "ui.minimal": "بسيط",
   "ui.tintStrength": "شدة الصبغة",
   "ui.topShade": "الظل العلوي",

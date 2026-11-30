@@ -1055,6 +1055,10 @@
 
   "ui.credits": "Credits",
   "ui.sepRings": "Anéis",
+  "ui.sepColor": "Cor da barra / pílulas",
+  "ui.sepColorAuto": "Automático",
+  "ui.sepColorWhite": "Branco",
+  "ui.sepColorBlack": "Preto",
   "ui.minimal": "Minimalista",
   "ui.tintStrength": "Intensidade do matiz",
   "ui.topShade": "Sombra superior",

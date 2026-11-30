@@ -91,7 +91,7 @@ describe("separateRatingsStyle enum", () => {
   it("default column, additive styles, guards", () => {
     expect(DEFAULT_SEPARATE_RATINGS_STYLE).toBe("column")
     expect([...SEPARATE_RATINGS_STYLES].sort()).toEqual([
-      "bottom-bar", "bottom-color", "bottom-mono", "bottom-pills", "column",
+      "bottom-bar", "bottom-color", "bottom-mono", "bottom-pills", "bottom-rings", "column",
       "column-notch-crema", "column-notch-inchiostro", "column-notch-sfumato", "column-notch-vetro",
       "notch-crema", "notch-inchiostro", "notch-sfumato", "notch-vetro", "rings",
     ])
