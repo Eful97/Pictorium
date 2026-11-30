@@ -51,6 +51,23 @@
 
 ---
 
+## ⚡ What you get
+
+| | |
+|---|---|
+| 🖼️ **Clean artwork** | Textless posters, HD logos placed without covering faces, cinematic blur. |
+| ⭐ **Ratings & badges** | IMDb, TMDB, Rotten Tomatoes, Letterboxd, MAL and 16+ sources, 4K/HDR/Dolby quality, Oscars & festivals. |
+| 📺 **Smart seasons** | Split parts (*Money Heist*, *Lupin*) and real anime seasons (*Re:ZERO*, *Jujutsu Kaisen*). |
+| 🌐 **Your catalogs** | Letterboxd, Trakt, TMDB, TheTVDB, MDBList and IMDb lists, plus live trending charts. |
+| 🌍 **18 languages** | The whole UI, switchable live. |
+| 🔒 **Private by default** | PIN or personal spaces with encrypted keys and one-click backup. |
+
+## 🧩 Works with
+
+**Stremio** (as an addon) · **Nuvio** · **AIOMetadata** · any client that loads poster URLs.
+
+---
+
 ## 🎨 One poster, many styles
 
 Same title, different look. Every style is one click away in the editor and can become your library-wide default.
@@ -229,27 +246,6 @@ Anime episodes are tagged before you press play, as a corner label, a full-width
 
 <p align="center">
   <img src="public/Screen/landscape-wall.jpg" alt="Real 16:9 landscape posters from a Pictorium library" width="100%" />
-</p>
-
----
-
-## ⚡ What you get
-
-| | |
-|---|---|
-| 🖼️ **Clean artwork** | Textless posters, HD logos placed without covering faces, cinematic blur. |
-| ⭐ **Ratings & badges** | IMDb, TMDB, Rotten Tomatoes, Letterboxd, MAL and 16+ sources, 4K/HDR/Dolby quality, Oscars & festivals. |
-| 📺 **Smart seasons** | Split parts (*Money Heist*, *Lupin*) and real anime seasons (*Re:ZERO*, *Jujutsu Kaisen*). |
-| 🌐 **Your catalogs** | Letterboxd, Trakt, TMDB, TheTVDB, MDBList and IMDb lists, plus live trending charts. |
-| 🌍 **18 languages** | The whole UI, switchable live. |
-| 🔒 **Private by default** | PIN or personal spaces with encrypted keys and one-click backup. |
-
-## 🧩 Works with
-
-**Stremio** (as an addon) · **Nuvio** · **AIOMetadata** · any client that loads poster URLs.
-
-<p align="center">
-  <img src="public/Screen/catalogs.png" alt="Catalogs" width="100%" />
 </p>
 
 ---

@@ -51,6 +51,23 @@
 
 ---
 
+## ⚡ Cosa ottieni
+
+| | |
+|---|---|
+| 🖼️ **Artwork pulito** | Locandine senza testo, loghi HD posizionati senza coprire i volti, sfocatura cinematografica. |
+| ⭐ **Voti e badge** | IMDb, TMDB, Rotten Tomatoes, Letterboxd, MAL e oltre 16 fonti, qualità 4K/HDR/Dolby, Oscar e festival. |
+| 📺 **Stagioni intelligenti** | Parti separate (*La Casa di Carta*, *Lupin*) e vere stagioni anime (*Re:ZERO*, *Jujutsu Kaisen*). |
+| 🌐 **I tuoi cataloghi** | Liste Letterboxd, Trakt, TMDB, TheTVDB, MDBList e IMDb, più classifiche di tendenza dal vivo. |
+| 🌍 **18 lingue** | Tutta l'interfaccia, con cambio al volo. |
+| 🔒 **Privato di default** | PIN o spazi personali con chiavi cifrate e backup in un clic. |
+
+## 🧩 Funziona con
+
+**Stremio** (come addon) · **Nuvio** · **AIOMetadata** · qualsiasi client che carica URL di poster.
+
+---
+
 ## 🎨 Un poster, tanti stili
 
 Stesso titolo, look diverso. Ogni stile è a un clic nell'editor e può diventare il default di tutta la libreria.
@@ -229,27 +246,6 @@ Gli episodi anime sono etichettati prima di premere play, con un'etichetta d'ang
 
 <p align="center">
   <img src="public/Screen/landscape-wall.jpg" alt="16:9" width="100%" />
-</p>
-
----
-
-## ⚡ Cosa ottieni
-
-| | |
-|---|---|
-| 🖼️ **Artwork pulito** | Locandine senza testo, loghi HD posizionati senza coprire i volti, sfocatura cinematografica. |
-| ⭐ **Voti e badge** | IMDb, TMDB, Rotten Tomatoes, Letterboxd, MAL e oltre 16 fonti, qualità 4K/HDR/Dolby, Oscar e festival. |
-| 📺 **Stagioni intelligenti** | Parti separate (*La Casa di Carta*, *Lupin*) e vere stagioni anime (*Re:ZERO*, *Jujutsu Kaisen*). |
-| 🌐 **I tuoi cataloghi** | Liste Letterboxd, Trakt, TMDB, TheTVDB, MDBList e IMDb, più classifiche di tendenza dal vivo. |
-| 🌍 **18 lingue** | Tutta l'interfaccia, con cambio al volo. |
-| 🔒 **Privato di default** | PIN o spazi personali con chiavi cifrate e backup in un clic. |
-
-## 🧩 Funziona con
-
-**Stremio** (come addon) · **Nuvio** · **AIOMetadata** · qualsiasi client che carica URL di poster.
-
-<p align="center">
-  <img src="public/Screen/catalogs.png" alt="Catalogs" width="100%" />
 </p>
 
 ---
