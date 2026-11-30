@@ -1,6 +1,7 @@
 "use client"
 
-import { useId, useState } from "react"
+import { useCallback, useId, useRef, useState } from "react"
+import { FamilyChevron, StyleVariantsPopover, useDismissOnOutside } from "@/components/ui/StyleVariantsPopover"
 import { textColorForBg } from "@/lib/accent-color"
 import { PREMIUM_PLATE_BG, PREMIUM_PLATE_STROKE, GRADIENT_MARK_STOPS, GRADIENT_TIER_INK, premiumAccentHex } from "@/lib/quality-badge-styles"
 import { buildNotchSvg, buildAgeEmphasisSvg, buildAgeKnockoutSvg, buildEditorialMarkSvg, buildGenreCreditsSvg, buildGenreEditorialSvg, buildGenreGradientBorderSvg, buildGenreInkSvg, buildGenreSplitSvg, buildGenreTintSvg, buildGradientMarkSvg, buildQualityBadgeSvg, buildQualityNakedSvg, buildStripBadgeSvg } from "@/lib/badge-svg-shared"
@@ -276,15 +277,19 @@ function GroupedStyleSelector<S extends string>({ value, options, onChange, t, a
   const entries = groupStyleOptions(options, groups)
   const count = entries.length
   const gridCols = count <= 3 ? "grid-cols-3" : count <= 5 ? "grid-cols-3 sm:grid-cols-5" : count <= 6 ? "grid-cols-3 sm:grid-cols-6" : count <= 7 ? "grid-cols-3 sm:grid-cols-4 md:grid-cols-7" : count <= 8 ? "grid-cols-4 sm:grid-cols-4 md:grid-cols-8" : "grid-cols-4 sm:grid-cols-5"
+  const rootRef = useRef<HTMLDivElement>(null)
+  const closeMenu = useCallback(() => setOpenGroupId(null), [])
+  useDismissOnOutside(rootRef, openGroupId !== null, closeMenu)
   const pick = (member: string, groupId: string) => {
     setMemory((m) => ({ ...m, [groupId]: member }))
     onChange(member as S)
   }
+  // The variants dropdown belongs to the family the user clicked (never auto-open).
   const openEntry = entries.find((e): e is Extract<GroupedEntry, { kind: "group" }> =>
-    e.kind === "group" && (openGroupId ? e.group.id === openGroupId : e.members.includes(value)))
+    e.kind === "group" && openGroupId === e.group.id)
   const disabledList = disabled as readonly string[] | undefined
   return (
-    <div className="space-y-1.5 w-full">
+    <div ref={rootRef} className="relative space-y-1.5 w-full">
       <div className={`grid ${gridCols} gap-1.5 w-full`}>
         {entries.map((e) => {
           if (e.kind === "single") {
@@ -310,21 +315,26 @@ function GroupedStyleSelector<S extends string>({ value, options, onChange, t, a
               type="button"
               disabled={target === null}
               aria-pressed={isActive}
-              onClick={() => { setOpenGroupId(g.id); if (target !== null) pick(target, g.id) }}
-              className={tileClass(target === null, isActive)}
+              aria-haspopup="true"
+              aria-expanded={openGroupId === g.id}
+              onClick={() => {
+                if (openGroupId === g.id) { setOpenGroupId(null); return }
+                setOpenGroupId(g.id)
+                if (target !== null) pick(target, g.id)
+              }}
+              className={`${tileClass(target === null, isActive)} relative pr-4`}
             >
               <span className="badge-style-preview inline-flex items-center justify-center rounded-md">
                 <BadgePreview style={rep} accentColor={accentColor} family={swatchFamily} />
               </span>
               <span className="text-[10px] font-semibold leading-tight truncate max-w-full">{t(g.labelKey)}</span>
+              <FamilyChevron open={openGroupId === g.id} />
             </button>
           )
         })}
       </div>
       {openEntry && (
-        <div className="space-y-1" data-testid="badge-style-variants">
-          <span className="text-[10px] text-muted font-medium block">{t("ui.styleVariants")}</span>
-          <div className="flex flex-wrap gap-1" role="radiogroup" aria-label={t("ui.styleVariants")}>
+        <StyleVariantsPopover label={t("ui.styleVariants")}>
             {openEntry.members.map((m) => {
               const s = m as S
               const isDisabled = disabled?.includes(s) ?? false
@@ -347,8 +357,7 @@ function GroupedStyleSelector<S extends string>({ value, options, onChange, t, a
                 </button>
               )
             })}
-          </div>
-        </div>
+        </StyleVariantsPopover>
       )}
     </div>
   )

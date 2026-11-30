@@ -25,11 +25,12 @@ export const GENRE_STYLE_GROUPS: readonly StyleGroup[] = [
   NOTCH_GROUP,
 ]
 
-/** Extra (`xbs`). `corner` ed `editoriale` restano singoli. */
+/** Extra (`xbs`). `corner` resta singolo; testo = editoriale + credits. */
 export const EXTRA_STYLE_GROUPS: readonly StyleGroup[] = [
   { id: "plate", labelKey: "ui.styleGroupPlate", members: ["default", "colored"] },
   { id: "pill", labelKey: "ui.styleGroupPill", members: ["pill", "tinta"] },
   { id: "frame", labelKey: "ui.styleGroupFrame", members: ["bordo", "vetro", "sfumato"] },
+  { id: "text", labelKey: "ui.styleGroupText", members: ["editoriale", "credits"] },
   NOTCH_GROUP,
 ]
 
@@ -38,6 +39,7 @@ export const RANK_VARIANT_GROUPS: readonly StyleGroup[] = [
   { id: "plate", labelKey: "ui.styleGroupPlate", members: ["standard", "colored"] },
   { id: "pill", labelKey: "ui.styleGroupPill", members: ["pill", "tinta", "split"] },
   { id: "frame", labelKey: "ui.styleGroupFrame", members: ["bordo", "vetro", "sfumato"] },
+  { id: "text", labelKey: "ui.styleGroupText", members: ["editoriale", "credits"] },
   NOTCH_GROUP,
 ]
 
