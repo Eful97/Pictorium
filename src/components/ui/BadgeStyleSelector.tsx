@@ -4,7 +4,7 @@ import { useCallback, useId, useRef, useState } from "react"
 import { FamilyChevron, StyleVariantsPopover, useDismissOnOutside } from "@/components/ui/StyleVariantsPopover"
 import { textColorForBg } from "@/lib/accent-color"
 import { PREMIUM_PLATE_BG, PREMIUM_PLATE_STROKE, GRADIENT_MARK_STOPS, GRADIENT_TIER_INK, premiumAccentHex } from "@/lib/quality-badge-styles"
-import { buildNotchSvg, buildAgeEmphasisSvg, buildAgeKnockoutSvg, buildEditorialMarkSvg, buildGenreCreditsSvg, buildGenreEditorialSvg, buildGenreGradientBorderSvg, buildGenreInkSvg, buildGenreSplitSvg, buildGenreTintSvg, buildGradientMarkSvg, buildQualityBadgeSvg, buildQualityNakedSvg, buildStripBadgeSvg } from "@/lib/badge-svg-shared"
+import { buildNotchSvg, buildAgeEmphasisSvg, buildAgeArtworkSvg, buildAgeKnockoutSvg, buildEditorialMarkSvg, buildGenreCreditsSvg, buildGenreEditorialSvg, buildGenreGradientBorderSvg, buildGenreInkSvg, buildGenreSplitSvg, buildGenreTintSvg, buildGradientMarkSvg, buildQualityBadgeSvg, buildQualityNakedSvg, buildStripBadgeSvg } from "@/lib/badge-svg-shared"
 import type { AgeEmphasisStyle } from "@/lib/badge-svg-shared"
 import { groupStyleOptions, NOTCH_VARIANT_LABELS, type GroupedEntry, type StyleGroup } from "@/lib/badge-style-groups"
 import { notchMaterialOf } from "@/lib/badge-styles"
@@ -226,6 +226,8 @@ function BadgePreview({ style, accentColor, family = "quality" }: { style: strin
         </span>
       )
     case "artwork":
+      // Age: dynamic sticker from the SAME builder the poster renders with.
+      if (family === "age") return <BuilderStylePreview base={base} svg={buildAgeArtworkSvg(AGE_SWATCH_LABEL, AGE_SWATCH_FS).svg} />
       // The poster embeds this exact PNG as-is: the swatch shows the real asset.
       return (
         <span className={`${base} bg-transparent`}>

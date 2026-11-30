@@ -308,7 +308,7 @@ Tier (4K/FHD/HD/SD) e marchi A/V built-in (`dv`, `hdr`, `hdr10plus`, `atmos`,
 - colonna = larghezza dell'adesivo 4K a `artH = box testo × ARTWORK_HEIGHT_FACTOR`
   (1.35); ogni adesivo è contain-fit in quell'altezza, quindi le altezze
   possono differire (come `naked`: nessuna forzatura dell'aspect);
-- età invariata (pill standard / `agebs`); DV + Atmos = due marchi separati
+- età indipendente (`agebs`; `agebs=artwork` = adesivo dinamico `buildAgeArtworkSvg`, alto come i PNG nel gruppo `qbs=artwork`); DV + Atmos = due marchi separati
   (nessun artwork combo, niente `quality:combo`); marchi del pack `opaque` e
   asset mancanti → marchio standard, mai 500;
 - provenienza: artwork generato dall'utente (loghi di terzi ridisegnati, non i
