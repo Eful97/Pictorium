@@ -1219,7 +1219,7 @@
   "ui.badgeResizeHint": "Seleziona un elemento, poi trascina un angolo per ridimensionarlo; le frecce Su/Giù cambiano la scala (Shift: 10%).",
   "ui.badgeItemHint": "Badge singolo (un rating o un marchio AV): trascinalo per spostarlo, gli angoli per ridimensionarlo, doppio clic per ripristinare solo questo badge.",
   "ui.badgeItemsTitle": "Badge singoli",
-  "ui.badgeItemNumericHint": "Corrections on top of the group: 100% = automatic size, 0 = automatic position.",
+  "ui.badgeItemNumericHint": "Correzioni sopra il gruppo: 100% = dimensione automatica, 0 = posizione automatica.",
   "ui.badgeItemRejoin": "Riunisci",
   "ui.badgeGroupRejoin": "Riunisci al gruppo",
   "ui.badgeRejoinHint": "Riporta questi badge nel gruppo: rimuove solo il loro spostamento/scala, mai la posizione/scala del gruppo o gli altri badge. A differenza di Reset non riapplica il preset applicato.",
