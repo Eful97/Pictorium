@@ -209,9 +209,9 @@ describe("regions", () => {
     expect(defaultRegionForLang("tr")).toBe("TR")
     expect(defaultRegionForLang("nl")).toBe("NL")
     expect(defaultRegionForLang("sv")).toBe("SE")
-    // Malay, like Vietnamese, has no chart region of its own: global rankings.
-    expect(defaultRegionForLang("ms")).toBe("GLOBAL")
-    expect(defaultRegionForLang("ms", "IT")).toBe("GLOBAL")
+    // Malay: no region of its own (MY stays en-MY), but Malaysia is the default chart.
+    expect(defaultRegionForLang("ms")).toBe("MY")
+    expect(defaultRegionForLang("ms", "MY")).toBe("MY")
     expect(defaultRegionForLang("ms", "GLOBAL")).toBe("GLOBAL")
     expect(defaultRegionForLang("es", "MX")).toBe("MX")
     expect(defaultRegionForLang("en")).toBe("US")
