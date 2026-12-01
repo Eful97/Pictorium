@@ -124,7 +124,7 @@ export const CHRISTMAS_ALIASES_BY_LOCALE: Readonly<Record<string, readonly strin
   sv: ["Jul"],
   tr: ["Noel"],
   vi: ["Giáng sinh"],
-  ms: ["Krismas", "Hari Krismas"],
+  ms: ["Krismas"],
   ja: ["クリスマス"],
   ko: ["크리스마스"],
   he: ["חג המולד"],
