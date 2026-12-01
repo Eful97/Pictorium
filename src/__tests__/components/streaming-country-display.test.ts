@@ -17,10 +17,10 @@ import { GENERIC_CHART_COUNTRY_SLUGS } from "@/lib/streaming-catalogs"
  * alphabetical per `Intl.Collator(locale)`).
  */
 
-// The 18 UI languages with a shipped dictionary (pt-br reuses the pt flow).
+// The 19 UI languages with a shipped dictionary (pt-br reuses the pt flow).
 const UI_LANGS = [
   "it", "pl", "en", "fr", "de", "es", "es-419", "ja", "ko", "pt",
-  "he", "cs", "ro", "ar", "tr", "nl", "sv", "vi",
+  "he", "cs", "ro", "ar", "tr", "nl", "sv", "vi", "ms",
 ] as const
 
 describe("streaming-country-display (119 chart slugs)", () => {

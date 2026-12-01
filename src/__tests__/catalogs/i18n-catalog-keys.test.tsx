@@ -1,6 +1,6 @@
 /**
  * i18n regression: catalog/streaming/publication keys must exist natively in
- * all 18 locale dictionaries with real translations (never English fallback,
+ * all 19 locale dictionaries with real translations (never English fallback,
  * never raw `ui.*` keys in the UI).
  *
  * Background: the anchor rollback recovery proved these 33 keys were dropped
@@ -43,9 +43,10 @@ import ro from "@/lib/translations/ro.json"
 import sv from "@/lib/translations/sv.json"
 import tr from "@/lib/translations/tr.json"
 import viDict from "@/lib/translations/vi.json"
+import msDict from "@/lib/translations/ms.json"
 
 const LOCALES: Record<string, Dictionary> = {
-  ar, cs, de, en, es, "es-419": es419, fr, he, it: itDict, ja, ko, nl, pl, pt, ro, sv, tr, vi: viDict,
+  ar, cs, de, en, es, "es-419": es419, fr, he, it: itDict, ja, ko, nl, pl, pt, ro, sv, tr, vi: viDict, ms: msDict,
 }
 const LOCALE_IDS = Object.keys(LOCALES)
 
@@ -94,8 +95,8 @@ const PARAMS: Record<string, string[]> = {
 }
 
 describe("catalog/publication i18n keys exist natively in every locale", () => {
-  it("all 33 keys are present and non-empty in all 18 dictionaries (direct import, no fallback)", () => {
-    expect(LOCALE_IDS).toHaveLength(18)
+  it("all 33 keys are present and non-empty in all 19 dictionaries (direct import, no fallback)", () => {
+    expect(LOCALE_IDS).toHaveLength(19)
     expect(KEYS).toHaveLength(33)
     for (const lang of LOCALE_IDS) {
       const dict = LOCALES[lang] as Record<string, unknown>

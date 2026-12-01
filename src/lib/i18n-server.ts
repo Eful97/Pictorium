@@ -32,9 +32,10 @@ import tr from "./translations/tr.json"
 import nl from "./translations/nl.json"
 import sv from "./translations/sv.json"
 import vi from "./translations/vi.json"
+import ms from "./translations/ms.json"
 
 const all: Record<string, Dictionary> = {
-  en, it, pl, fr, de, es, "es-419": es419, ja, ko, pt, he, cs, ro, ar, tr, nl, sv, vi,
+  en, it, pl, fr, de, es, "es-419": es419, ja, ko, pt, he, cs, ro, ar, tr, nl, sv, vi, ms,
 }
 
 for (const [lang, dict] of Object.entries(all)) registerDictionary(lang, dict)

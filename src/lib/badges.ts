@@ -103,4 +103,11 @@ export const GENRE_FALLBACK: Record<string, string> = {
   'Pembe Dizi': '#5D6D7E', 'Gerçeklik': '#7F8C8D', 'Haber': '#7F8C8D', 'TV film': '#5D6D7E', 'TV Film': '#5D6D7E', 'TV-film': '#5D6D7E', 'TV Movie': '#5D6D7E',
   'Kids': '#2ECC71', 'News': '#7F8C8D', 'Reality': '#7F8C8D', 'Soap': '#5D6D7E', 'Talk': '#7F8C8D',
   'فيلم تلفازي': '#5D6D7E', 'أطفال': '#2ECC71', 'أخبار': '#7F8C8D', 'واقع': '#7F8C8D', 'حوار': '#7F8C8D', 'أوبرا صابونية': '#5D6D7E',
+  // Malese (TMDB ms-MY; dove TMDB non traduce vale il fallback inglese).
+  // Komedi/Drama/Romantik/Thriller sono già coperti da altre lingue.
+  'Aksi': '#D4A574', 'Pengembaraan': '#2E86AB', 'Animasi': '#E67E22', 'Jenayah': '#2C3E50', 'Dokumentari': '#7F8C8D',
+  'Keluarga': '#2ECC71', 'Fantasi': '#8E44AD', 'Sejarah': '#A67B5B', 'Seram': '#8B0000', 'Muzik': '#1ABC9C',
+  'Misteri': '#6C3483', 'Percintaan': '#E74C3C', 'Cinta': '#E74C3C', 'Fiksyen Sains': '#3498DB', 'Cereka Sains': '#3498DB',
+  'Filem TV': '#5D6D7E', 'Cemas': '#4A4A4A', 'Perang': '#6B4226', 'Barat': '#A0522D', 'Koboi': '#A0522D',
+  'Kanak-kanak': '#2ECC71', 'Berita': '#7F8C8D', 'Realiti': '#7F8C8D', 'Bual Bicara': '#7F8C8D', 'Opera Sabun': '#5D6D7E',
 }

@@ -17,8 +17,8 @@ const FILES = readdirSync(DIR)
 // TextDecoder with { fatal: true } reproduces the Turbopack-class failure
 // at unit scope: malformed bytes throw instead of being replaced.
 describe("translations raw UTF-8 encoding", () => {
-  it("ships all 18 dictionaries", () => {
-    expect(FILES).toHaveLength(18)
+  it("ships all 19 dictionaries", () => {
+    expect(FILES).toHaveLength(19)
   })
 
   it.each(FILES)("strict UTF-8 + valid JSON + no lone surrogates: %s", (file) => {

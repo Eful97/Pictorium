@@ -86,7 +86,7 @@ describe("christmas multilingual recognition (every supported UI locale)", () =>
   it("covers every supported UI locale tag (incl pt-br / es-419 region variants)", () => {
     const required = [
       "en", "it", "pl", "fr", "de", "es", "es-419", "ja", "ko", "pt",
-      "pt-br", "he", "cs", "ro", "ar", "tr", "nl", "sv", "vi",
+      "pt-br", "he", "cs", "ro", "ar", "tr", "nl", "sv", "vi", "ms",
     ]
     for (const locale of required) {
       expect(
@@ -117,6 +117,8 @@ describe("christmas multilingual recognition (every supported UI locale)", () =>
       ["sv", "Jul filmer"],
       ["tr", "Noel filmleri"],
       ["vi", "Phim Giáng sinh"],
+      ["ms", "Filem Krismas"],
+      ["ms", "Hari Krismas istimewa"],
       ["ja", "クリスマス映画"],
       ["ja", "クリスマス特集"],
       ["ko", "크리스마스 영화"],

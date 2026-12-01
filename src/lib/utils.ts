@@ -11,7 +11,7 @@ export const LANG_FLAGS: Record<string, string> = {
   ja: "🇯🇵", ko: "🇰🇷", zh: "🇨🇳", ru: "🇷🇺", ar: "🇸🇦", nl: "🇳🇱",
   pl: "🇵🇱", sv: "🇸🇪", tr: "🇹🇷", hi: "🇮🇳", he: "🇮🇱", ro: "🇷🇴",
   cs: "🇨🇿", da: "🇩🇰", no: "🇳🇴", fi: "🇫🇮", el: "🇬🇷", hu: "🇭🇺",
-  uk: "🇺🇦", th: "🇹🇭", id: "🇮🇩", vi: "🇻🇳",
+  uk: "🇺🇦", th: "🇹🇭", id: "🇮🇩", vi: "🇻🇳", ms: "🇲🇾",
 }
 
 export const LANG_NAMES: Record<string, string> = {
@@ -21,7 +21,7 @@ export const LANG_NAMES: Record<string, string> = {
   pl: "Polski", sv: "Svenska", tr: "Türkçe", hi: "हिन्दी",
   he: "עברית", ro: "Română", cs: "Čeština", da: "Dansk",
   no: "Norsk", fi: "Suomi", el: "Ελληνικά", hu: "Magyar",
-  uk: "Українська", th: "ไทย", id: "Bahasa Indonesia", vi: "Tiếng Việt",
+  uk: "Українська", th: "ไทย", id: "Bahasa Indonesia", vi: "Tiếng Việt", ms: "Bahasa Melayu",
   xx: "Senza lingua",
 }
 

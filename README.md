@@ -59,7 +59,7 @@
 | ⭐ **Ratings & badges** | IMDb, TMDB, Rotten Tomatoes, Letterboxd, MAL and 16+ sources, 4K/HDR/Dolby quality, Oscars & festivals. |
 | 📺 **Smart seasons** | Split parts (*Money Heist*, *Lupin*) and real anime seasons (*Re:ZERO*, *Jujutsu Kaisen*). |
 | 🌐 **Your catalogs** | Letterboxd, Trakt, TMDB, TheTVDB, MDBList and IMDb lists, plus live trending charts. |
-| 🌍 **18 languages** | The whole UI, switchable live. |
+| 🌍 **19 languages** | The whole UI, switchable live. |
 | 🔒 **Private by default** | PIN or personal spaces with encrypted keys and one-click backup. |
 
 ## 🧩 Works with

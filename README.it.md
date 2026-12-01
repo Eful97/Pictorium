@@ -59,7 +59,7 @@
 | ⭐ **Voti e badge** | IMDb, TMDB, Rotten Tomatoes, Letterboxd, MAL e oltre 16 fonti, qualità 4K/HDR/Dolby, Oscar e festival. |
 | 📺 **Stagioni intelligenti** | Parti separate (*La Casa di Carta*, *Lupin*) e vere stagioni anime (*Re:ZERO*, *Jujutsu Kaisen*). |
 | 🌐 **I tuoi cataloghi** | Liste Letterboxd, Trakt, TMDB, TheTVDB, MDBList e IMDb, più classifiche di tendenza dal vivo. |
-| 🌍 **18 lingue** | Tutta l'interfaccia, con cambio al volo. |
+| 🌍 **19 lingue** | Tutta l'interfaccia, con cambio al volo. |
 | 🔒 **Privato di default** | PIN o spazi personali con chiavi cifrate e backup in un clic. |
 
 ## 🧩 Funziona con

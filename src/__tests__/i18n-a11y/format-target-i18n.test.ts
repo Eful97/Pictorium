@@ -13,6 +13,7 @@ import csDict from "@/lib/translations/cs.json"
 import roDict from "@/lib/translations/ro.json"
 import plDict from "@/lib/translations/pl.json"
 import viDict from "@/lib/translations/vi.json"
+import msDict from "@/lib/translations/ms.json"
 import nlDict from "@/lib/translations/nl.json"
 import svDict from "@/lib/translations/sv.json"
 import arDict from "@/lib/translations/ar.json"
@@ -35,6 +36,7 @@ const DICTS: Record<string, Record<string, string>> = {
   ro: roDict,
   pl: plDict,
   vi: viDict,
+  ms: msDict,
   nl: nlDict,
   sv: svDict,
   ar: arDict,
@@ -43,8 +45,8 @@ const DICTS: Record<string, Record<string, string>> = {
 const NEW_KEYS = ["ui.formatTarget", "ui.formatTargetHint"] as const
 
 describe("format target i18n", () => {
-  it("all 18 dictionaries define the new keys with non-empty values", () => {
-    expect(Object.keys(DICTS)).toHaveLength(18)
+  it("all 19 dictionaries define the new keys with non-empty values", () => {
+    expect(Object.keys(DICTS)).toHaveLength(19)
     for (const [lang, dict] of Object.entries(DICTS)) {
       for (const key of NEW_KEYS) {
         expect(dict[key]?.trim(), `${lang}:${key}`).toBeTruthy()
