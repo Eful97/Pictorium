@@ -39,8 +39,8 @@ import { buildPosterRowContext, buildPosterRowUrls, catalogBackground } from "./
 import { catalogResponse, hashFragment, isKnownCatalogId, isUnfilteredCatalogGenre, normalizeCatalogType, parseCatalogExtra, resolveCatalogRegionWithDefaults } from "./catalog-handler/request"
 import { CATALOG_TMDB_TIMEOUT_MS, StremioMeta, catalogTimeoutSignal, log } from "./catalog-handler/shared"
 
-export { MAX_CATALOG_GENRE_LENGTH, MAX_CATALOG_SEARCH_LENGTH, MAX_CATALOG_SKIP, parseCatalogExtra, resolveCatalogRegionWithDefaults, type CatalogExtraParams } from "./catalog-handler/request"
-export { cinemetaImdbOrTmdb, normalizeCatalogRating, normalizeCatalogRatingString } from "./catalog-handler/meta"
+export { parseCatalogExtra, resolveCatalogRegionWithDefaults } from "./catalog-handler/request"
+export { normalizeCatalogRating, normalizeCatalogRatingString } from "./catalog-handler/meta"
 export { chartFamilyForCatalogRequest, resolveCatalogSeasonalTheme } from "./catalog-handler/chart"
 
 /** Budget massimo complessivo per la risoluzione/arricchimento di liste custom non indicizzate */
