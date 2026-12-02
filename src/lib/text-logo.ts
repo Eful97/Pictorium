@@ -7,7 +7,7 @@ import { isBadgeFont } from "./badge-styles"
  * Un titolo senza logo TMDB non ha titolo composto: qui l'utente scrive il
  * testo del logo e il server lo rende con uno dei font GIÀ inclusi nel bundle
  * (lo stesso enum dei badge: `BADGE_FONTS`), tramite la stessa risoluzione
- * font dei badge (`fontFamilyFor` + `FONT_FILES`). Nessun upload di font,
+ * font dei badge (`fontFamilyFor` + `fontFilesFor`). Nessun upload di font,
  * nessuna dipendenza nuova, nessun font arbitrario: `lfont` è allowlisted e
  * un valore ignoto ricade su "inter" (stessa resa, una sola chiave di cache).
  *

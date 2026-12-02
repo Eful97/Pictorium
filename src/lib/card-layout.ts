@@ -49,7 +49,7 @@
  *
  * Numeral fitting is MEASURED, not estimated: the numeral SVG is rasterized
  * with the deterministic local resvg font database (`renderSVG` +
- * `FONT_FILES`, Inter Black — no new font downloads) and its real alpha ink
+ * `fontFilesFor`, Inter Black — no new font downloads) and its real alpha ink
  * bounds decide the fit. Singles AND doubles share ONE union-contour
  * outline pipeline (P18): an exact Euclidean ring (signed distance
  * transform of the rasterized filled-glyph union, band `±strokeWidth/2`

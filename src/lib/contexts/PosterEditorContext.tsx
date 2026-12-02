@@ -4,7 +4,7 @@ import { type LogoAnchor } from "@/lib/logo-layout"
 import { type QualityAnchor, type BottomAnchor, type TopBadgeAnchor, type ExtraBadgeAnchor } from "@/lib/badge-anchor"
 import { createContext, useContext, useState, useMemo, useCallback, useRef } from "react"
 import type { TMDBImage, NetworkLogoPosition, PosterLayout, PosterFreshScope, PosterShape, LandscapeSettings } from "@/lib/types"
-import { useDefaults, type DefaultSyncStatus, type DefaultsState, type StagedSaveResult } from "@/lib/useDefaults"
+import { useDefaults, useDefaultsSetter, type DefaultSyncStatus, type DefaultsState, type StagedSaveResult } from "@/lib/useDefaults"
 import type { LandscapeServerDefaults } from "@/lib/server-defaults"
 import type { DateFormat } from "@/lib/release-badge"
 import type { BadgeStyle, RankingBadgeStyle, ExtraBadgeStyle, ExtraBadgeFollowRank, QualityBadgeStyle, QualityGroupLayout, BadgeFont, SeparateRatingsStyle } from "@/lib/badge-styles"
@@ -1015,57 +1015,21 @@ export function PosterEditorProvider({
   const thumbnailBadgeScale = defaultThumbnailBadgeScale
   const thumbnailBlurEnabled = defaultThumbnailBlur
   const thumbnailVoteSource = defaultThumbnailVoteSource
-  const setThumbnailBadgeStyle = useCallback(
-    (v: ThumbnailBadgeStyle | ((prev: ThumbnailBadgeStyle) => ThumbnailBadgeStyle)) => {
-      const next = typeof v === "function" ? v(defaultThumbnailBadgeStyle) : v
-      update({ defaultThumbnailBadgeStyle: next })
-    }, [defaultThumbnailBadgeStyle, update])
-  const setThumbnailBadgeAnchor = useCallback(
-    (v: ThumbnailBadgeAnchor | ((prev: ThumbnailBadgeAnchor) => ThumbnailBadgeAnchor)) => {
-      const next = typeof v === "function" ? v(defaultThumbnailAnchor) : v
-      update({ defaultThumbnailAnchor: next })
-    }, [defaultThumbnailAnchor, update])
-  const setThumbnailBadgeOffsetX = useCallback(
-    (v: number | ((prev: number) => number)) => {
-      const next = typeof v === "function" ? v(defaultThumbnailOffsetX) : v
-      update({ defaultThumbnailOffsetX: next })
-    }, [defaultThumbnailOffsetX, update])
-  const setThumbnailBadgeOffsetY = useCallback(
-    (v: number | ((prev: number) => number)) => {
-      const next = typeof v === "function" ? v(defaultThumbnailOffsetY) : v
-      update({ defaultThumbnailOffsetY: next })
-    }, [defaultThumbnailOffsetY, update])
+  const setThumbnailBadgeStyle = useDefaultsSetter(update, "defaultThumbnailBadgeStyle")
+  const setThumbnailBadgeAnchor = useDefaultsSetter(update, "defaultThumbnailAnchor")
+  const setThumbnailBadgeOffsetX = useDefaultsSetter(update, "defaultThumbnailOffsetX")
+  const setThumbnailBadgeOffsetY = useDefaultsSetter(update, "defaultThumbnailOffsetY")
   const setThumbnailBadgeScale = useCallback(
     (v: number | ((prev: number) => number)) => {
       const next = typeof v === "function" ? v(defaultThumbnailBadgeScale) : v
       // Same 10..200 contract as the renderer/query parser.
       update({ defaultThumbnailBadgeScale: Math.max(10, Math.min(200, Math.round(next))) })
     }, [defaultThumbnailBadgeScale, update])
-  const setThumbnailBlurEnabled = useCallback(
-    (v: boolean | ((prev: boolean) => boolean)) => {
-      const next = typeof v === "function" ? v(defaultThumbnailBlur) : v
-      update({ defaultThumbnailBlur: next })
-    }, [defaultThumbnailBlur, update])
-  const setThumbnailVoteSource = useCallback(
-    (v: ThumbnailVoteSource | ((prev: ThumbnailVoteSource) => ThumbnailVoteSource)) => {
-      const next = typeof v === "function" ? v(defaultThumbnailVoteSource) : v
-      update({ defaultThumbnailVoteSource: next })
-    }, [defaultThumbnailVoteSource, update])
-  const setDefaultThumbnailRotation = useCallback(
-    (v: boolean | ((prev: boolean) => boolean)) => {
-      const next = typeof v === "function" ? v(defaultThumbnailRotation) : v
-      update({ defaultThumbnailRotation: next })
-    }, [defaultThumbnailRotation, update])
-  const setDefaultThumbnailFillerBadge = useCallback(
-    (v: boolean | ((prev: boolean) => boolean)) => {
-      const next = typeof v === "function" ? v(defaultThumbnailFillerBadge) : v
-      update({ defaultThumbnailFillerBadge: next })
-    }, [defaultThumbnailFillerBadge, update])
-  const setDefaultThumbnailFillerStyle = useCallback(
-    (v: ThumbnailFillerStyle | ((prev: ThumbnailFillerStyle) => ThumbnailFillerStyle)) => {
-      const next = typeof v === "function" ? v(defaultThumbnailFillerStyle) : v
-      update({ defaultThumbnailFillerStyle: next })
-    }, [defaultThumbnailFillerStyle, update])
+  const setThumbnailBlurEnabled = useDefaultsSetter(update, "defaultThumbnailBlur")
+  const setThumbnailVoteSource = useDefaultsSetter(update, "defaultThumbnailVoteSource")
+  const setDefaultThumbnailRotation = useDefaultsSetter(update, "defaultThumbnailRotation")
+  const setDefaultThumbnailFillerBadge = useDefaultsSetter(update, "defaultThumbnailFillerBadge")
+  const setDefaultThumbnailFillerStyle = useDefaultsSetter(update, "defaultThumbnailFillerStyle")
   const setThumbnailRotationOverride = useCallback(
     (v: boolean | null | ((prev: boolean | null) => boolean | null)) => {
       setThumbnailRotationOverrideState((prev) => {
@@ -1089,41 +1053,13 @@ export function PosterEditorProvider({
     setAutoRotateCleanExplicit(explicit)
   }, [])
 
-  const setGlobalBadges = useCallback(
-    (v: boolean | ((prev: boolean) => boolean)) => {
-      const next = typeof v === "function" ? v(globalBadges) : v
-      update({ globalBadges: next })
-    }, [globalBadges, update])
-  const setRankingBadges = useCallback(
-    (v: boolean | ((prev: boolean) => boolean)) => {
-      const next = typeof v === "function" ? v(rankingBadges) : v
-      update({ rankingBadges: next })
-    }, [rankingBadges, update])
-  const setBadgeGenre = useCallback(
-    (v: boolean | ((prev: boolean) => boolean)) => {
-      const next = typeof v === "function" ? v(badgeGenre) : v
-      update({ badgeGenre: next })
-    }, [badgeGenre, update])
-  const setBadgeYear = useCallback(
-    (v: boolean | ((prev: boolean) => boolean)) => {
-      const next = typeof v === "function" ? v(badgeYear) : v
-      update({ badgeYear: next })
-    }, [badgeYear, update])
-  const setBadgeGenreShort = useCallback(
-    (v: boolean | ((prev: boolean) => boolean)) => {
-      const next = typeof v === "function" ? v(badgeGenreShort) : v
-      update({ badgeGenreShort: next })
-    }, [badgeGenreShort, update])
-  const setBadgeRating = useCallback(
-    (v: boolean | ((prev: boolean) => boolean)) => {
-      const next = typeof v === "function" ? v(badgeRating) : v
-      update({ badgeRating: next })
-    }, [badgeRating, update])
-  const setBadgeQuality = useCallback(
-    (v: boolean | ((prev: boolean) => boolean)) => {
-      const next = typeof v === "function" ? v(badgeQuality) : v
-      update({ badgeQuality: next })
-    }, [badgeQuality, update])
+  const setGlobalBadges = useDefaultsSetter(update, "globalBadges")
+  const setRankingBadges = useDefaultsSetter(update, "rankingBadges")
+  const setBadgeGenre = useDefaultsSetter(update, "badgeGenre")
+  const setBadgeYear = useDefaultsSetter(update, "badgeYear")
+  const setBadgeGenreShort = useDefaultsSetter(update, "badgeGenreShort")
+  const setBadgeRating = useDefaultsSetter(update, "badgeRating")
+  const setBadgeQuality = useDefaultsSetter(update, "badgeQuality")
   // Badge età per-titolo: stato live dedicato (vedi sopra), mai `update()`
   // sui default. Paese/stile validati fail-closed come il server (mai
   // GLOBAL/spazzatura nel live — il render li normalizza comunque).
@@ -1152,21 +1088,9 @@ export function PosterEditorProvider({
         return isAwardBadgeMode(next) ? next : DEFAULT_AWARD_BADGE_MODE
       })
     }, [])
-  const setCustomRatings = useCallback(
-    (v: boolean | ((prev: boolean) => boolean)) => {
-      const next = typeof v === "function" ? v(customRatings) : v
-      update({ customRatings: next })
-    }, [customRatings, update])
-  const setRatingSources = useCallback(
-    (v: string[] | ((prev: string[]) => string[])) => {
-      const next = typeof v === "function" ? v(ratingSources) : v
-      update({ ratingSources: next })
-    }, [ratingSources, update])
-  const setSeparateRatings = useCallback(
-    (v: boolean | ((prev: boolean) => boolean)) => {
-      const next = typeof v === "function" ? v(separateRatings) : v
-      update({ separateRatings: next })
-    }, [separateRatings, update])
+  const setCustomRatings = useDefaultsSetter(update, "customRatings")
+  const setRatingSources = useDefaultsSetter(update, "ratingSources")
+  const setSeparateRatings = useDefaultsSetter(update, "separateRatings")
   const setSeparateRatingsStyle = useCallback(
     (v: SeparateRatingsStyle | ((prev: SeparateRatingsStyle) => SeparateRatingsStyle)) => {
       const next = typeof v === "function" ? v(separateRatingsStyle) : v
@@ -1180,18 +1104,10 @@ export function PosterEditorProvider({
   // Graphical poster layout in editing: scelta esplicita per formato, mai
   // migrazione degli altri visuali (tornando a standard badge/logo/transform
   // restano intatti — il layout non li tocca).
-  const setPosterLayout = useCallback(
-    (v: PosterLayout | ((prev: PosterLayout) => PosterLayout)) => {
-      const next = typeof v === "function" ? v(posterLayout) : v
-      update({ posterLayout: next })
-    }, [posterLayout, update])
+  const setPosterLayout = useDefaultsSetter(update, "posterLayout")
   // Fresh apply scope in editing: scelta esplicita indipendente dal layout —
   // selezionare Standard conserva la preferenza (tornando a Fresh si ritrova).
-  const setPosterFreshScope = useCallback(
-    (v: PosterFreshScope | ((prev: PosterFreshScope) => PosterFreshScope)) => {
-      const next = typeof v === "function" ? v(posterFreshScope) : v
-      update({ posterFreshScope: next })
-    }, [posterFreshScope, update])
+  const setPosterFreshScope = useDefaultsSetter(update, "posterFreshScope")
   // Cornice stagionale per-titolo: stato live dedicato (mai `update()` sui
   // default — non esiste un default globale). Null = Automatico (segue la
   // lista); valori non validi normalizzati ad Automatico (fail-closed come
@@ -1203,61 +1119,17 @@ export function PosterEditorProvider({
         return normalizeSeasonalThemeChoice(next)
       })
     }, [])
-  const setNetworkLogo = useCallback(
-    (v: boolean | ((prev: boolean) => boolean)) => {
-      const next = typeof v === "function" ? v(networkLogo) : v
-      update({ networkLogo: next })
-    }, [networkLogo, update])
-  const setNetworkLogoPosition = useCallback(
-    (v: NetworkLogoPosition | ((prev: NetworkLogoPosition) => NetworkLogoPosition)) => {
-      const next = typeof v === "function" ? v(networkLogoPosition) : v
-      update({ networkLogoPosition: next })
-    }, [networkLogoPosition, update])
-  const setLogoAnchor = useCallback(
-    (v: LogoAnchor | ((prev: LogoAnchor) => LogoAnchor)) => {
-      const next = typeof v === "function" ? v(logoAnchor) : v
-      update({ logoAnchor: next })
-    }, [logoAnchor, update])
-  const setQualityAnchor = useCallback(
-    (v: QualityAnchor | ((prev: QualityAnchor) => QualityAnchor)) => {
-      const next = typeof v === "function" ? v(qualityAnchor) : v
-      update({ qualityAnchor: next })
-    }, [qualityAnchor, update])
-  const setTopBadgeAnchor = useCallback(
-    (v: TopBadgeAnchor | ((prev: TopBadgeAnchor) => TopBadgeAnchor)) => {
-      const next = typeof v === "function" ? v(topBadgeAnchor) : v
-      update({ topBadgeAnchor: next })
-    }, [topBadgeAnchor, update])
-  const setExtraBadgeAnchor = useCallback(
-    (v: ExtraBadgeAnchor | ((prev: ExtraBadgeAnchor) => ExtraBadgeAnchor)) => {
-      const next = typeof v === "function" ? v(extraBadgeAnchor) : v
-      update({ extraBadgeAnchor: next })
-    }, [extraBadgeAnchor, update])
-  const setBottomAnchor = useCallback(
-    (v: BottomAnchor | ((prev: BottomAnchor) => BottomAnchor)) => {
-      const next = typeof v === "function" ? v(bottomAnchor) : v
-      update({ bottomAnchor: next })
-    }, [bottomAnchor, update])
-  const setNetworkLogoFollowTitle = useCallback(
-    (v: boolean | ((prev: boolean) => boolean)) => {
-      const next = typeof v === "function" ? v(networkLogoFollowTitle) : v
-      update({ networkLogoFollowTitle: next })
-    }, [networkLogoFollowTitle, update])
-  const setPreRelease = useCallback(
-    (v: boolean | ((prev: boolean) => boolean)) => {
-      const next = typeof v === "function" ? v(preRelease) : v
-      update({ preRelease: next })
-    }, [preRelease, update])
-  const setRibbonSide = useCallback(
-    (v: "left" | "right" | ((prev: "left" | "right") => "left" | "right")) => {
-      const next = typeof v === "function" ? v(ribbonSide) : v
-      update({ ribbonSide: next })
-    }, [ribbonSide, update])
-  const setRibbonEnabled = useCallback(
-    (v: boolean | ((prev: boolean) => boolean)) => {
-      const next = typeof v === "function" ? v(ribbonEnabled) : v
-      update({ ribbonEnabled: next })
-    }, [ribbonEnabled, update])
+  const setNetworkLogo = useDefaultsSetter(update, "networkLogo")
+  const setNetworkLogoPosition = useDefaultsSetter(update, "networkLogoPosition")
+  const setLogoAnchor = useDefaultsSetter(update, "logoAnchor")
+  const setQualityAnchor = useDefaultsSetter(update, "qualityAnchor")
+  const setTopBadgeAnchor = useDefaultsSetter(update, "topBadgeAnchor")
+  const setExtraBadgeAnchor = useDefaultsSetter(update, "extraBadgeAnchor")
+  const setBottomAnchor = useDefaultsSetter(update, "bottomAnchor")
+  const setNetworkLogoFollowTitle = useDefaultsSetter(update, "networkLogoFollowTitle")
+  const setPreRelease = useDefaultsSetter(update, "preRelease")
+  const setRibbonSide = useDefaultsSetter(update, "ribbonSide")
+  const setRibbonEnabled = useDefaultsSetter(update, "ribbonEnabled")
   const setPosterShape = useCallback(
     (v: PosterShape | ((prev: PosterShape) => PosterShape)) => {
       const next = typeof v === "function" ? v(posterShape) : v
@@ -1278,11 +1150,7 @@ export function PosterEditorProvider({
   // non devono riscrivere il default salvato, altrimenti al rientro il default
   // risulta "cambiato da solo"; e cambiare un default non deve riscrivere il
   // poster aperto, altrimenti il salvataggio per-titolo non congela nulla.
-  const setGradientHeight = useCallback(
-    (v: number | ((prev: number) => number)) => {
-      const next = typeof v === "function" ? v(gradientHeight) : v
-      update({ gradientHeight: next })
-    }, [gradientHeight, update])
+  const setGradientHeight = useDefaultsSetter(update, "gradientHeight")
   // Editing CLASSIFICA first materializes the previous independent EXTRA
   // (all still-following axes) BEFORE the rank change, so the extra badge
   // keeps its pixels. Sync paths (shape switch, mapping load, defaults
@@ -1327,132 +1195,36 @@ export function PosterEditorProvider({
         ? { topBadgeOffsetY: next, extraBadgeScale: mat.scale, extraBadgeOffsetX: mat.offsetX, extraBadgeOffsetY: mat.offsetY }
         : { topBadgeOffsetY: next })
     }, [topBadgeScale, topBadgeOffsetX, topBadgeOffsetY, extraBadgeScale, extraBadgeOffsetX, extraBadgeOffsetY, defaultExtraBadgeScale, defaultExtraBadgeOffsetX, defaultExtraBadgeOffsetY, update])
-  const setExtraBadgeScale = useCallback(
-    (v: number | null | ((prev: number | null) => number | null)) => {
-      const next = typeof v === "function" ? v(extraBadgeScale) : v
-      update({ extraBadgeScale: next })
-    }, [extraBadgeScale, update])
-  const setExtraBadgeOffsetX = useCallback(
-    (v: number | null | ((prev: number | null) => number | null)) => {
-      const next = typeof v === "function" ? v(extraBadgeOffsetX) : v
-      update({ extraBadgeOffsetX: next })
-    }, [extraBadgeOffsetX, update])
-  const setExtraBadgeOffsetY = useCallback(
-    (v: number | null | ((prev: number | null) => number | null)) => {
-      const next = typeof v === "function" ? v(extraBadgeOffsetY) : v
-      update({ extraBadgeOffsetY: next })
-    }, [extraBadgeOffsetY, update])
-  const setGenreBadgeScale = useCallback(
-    (v: number | ((prev: number) => number)) => {
-      const next = typeof v === "function" ? v(genreBadgeScale) : v
-      update({ genreBadgeScale: next })
-    }, [genreBadgeScale, update])
-  const setGenreBadgeOffsetX = useCallback(
-    (v: number | ((prev: number) => number)) => {
-      const next = typeof v === "function" ? v(genreBadgeOffsetX) : v
-      update({ genreBadgeOffsetX: next })
-    }, [genreBadgeOffsetX, update])
-  const setGenreBadgeOffsetY = useCallback(
-    (v: number | ((prev: number) => number)) => {
-      const next = typeof v === "function" ? v(genreBadgeOffsetY) : v
-      update({ genreBadgeOffsetY: next })
-    }, [genreBadgeOffsetY, update])
-  const setQualityBadgeScale = useCallback(
-    (v: number | ((prev: number) => number)) => {
-      const next = typeof v === "function" ? v(qualityBadgeScale) : v
-      update({ qualityBadgeScale: next })
-    }, [qualityBadgeScale, update])
-  const setQualityBadgeOffsetX = useCallback(
-    (v: number | ((prev: number) => number)) => {
-      const next = typeof v === "function" ? v(qualityBadgeOffsetX) : v
-      update({ qualityBadgeOffsetX: next })
-    }, [qualityBadgeOffsetX, update])
-  const setQualityBadgeOffsetY = useCallback(
-    (v: number | ((prev: number) => number)) => {
-      const next = typeof v === "function" ? v(qualityBadgeOffsetY) : v
-      update({ qualityBadgeOffsetY: next })
-    }, [qualityBadgeOffsetY, update])
-  const setSeparateBadgeScale = useCallback(
-    (v: number | ((prev: number) => number)) => {
-      const next = typeof v === "function" ? v(separateBadgeScale) : v
-      update({ separateBadgeScale: next })
-    }, [separateBadgeScale, update])
-  const setSeparateBadgeOffsetX = useCallback(
-    (v: number | ((prev: number) => number)) => {
-      const next = typeof v === "function" ? v(separateBadgeOffsetX) : v
-      update({ separateBadgeOffsetX: next })
-    }, [separateBadgeOffsetX, update])
-  const setSeparateBadgeOffsetY = useCallback(
-    (v: number | ((prev: number) => number)) => {
-      const next = typeof v === "function" ? v(separateBadgeOffsetY) : v
-      update({ separateBadgeOffsetY: next })
-    }, [separateBadgeOffsetY, update])
+  const setExtraBadgeScale = useDefaultsSetter(update, "extraBadgeScale")
+  const setExtraBadgeOffsetX = useDefaultsSetter(update, "extraBadgeOffsetX")
+  const setExtraBadgeOffsetY = useDefaultsSetter(update, "extraBadgeOffsetY")
+  const setGenreBadgeScale = useDefaultsSetter(update, "genreBadgeScale")
+  const setGenreBadgeOffsetX = useDefaultsSetter(update, "genreBadgeOffsetX")
+  const setGenreBadgeOffsetY = useDefaultsSetter(update, "genreBadgeOffsetY")
+  const setQualityBadgeScale = useDefaultsSetter(update, "qualityBadgeScale")
+  const setQualityBadgeOffsetX = useDefaultsSetter(update, "qualityBadgeOffsetX")
+  const setQualityBadgeOffsetY = useDefaultsSetter(update, "qualityBadgeOffsetY")
+  const setSeparateBadgeScale = useDefaultsSetter(update, "separateBadgeScale")
+  const setSeparateBadgeOffsetX = useDefaultsSetter(update, "separateBadgeOffsetX")
+  const setSeparateBadgeOffsetY = useDefaultsSetter(update, "separateBadgeOffsetY")
   const setBadgeItemTransforms = useCallback(
     (v: string | null | ((prev: string | null) => string | null)) => {
       const next = typeof v === "function" ? v(badgeItemTransforms) : v
       // Canonical at the write boundary: one stored form per configuration.
       update({ badgeItemTransforms: canonicalizeBadgeItemTransforms(next) })
     }, [badgeItemTransforms, update])
-  const setNetworkLogoScale = useCallback(
-    (v: number | ((prev: number) => number)) => {
-      const next = typeof v === "function" ? v(networkLogoScale) : v
-      update({ networkLogoScale: next })
-    }, [networkLogoScale, update])
-  const setNetworkLogoOffsetX = useCallback(
-    (v: number | ((prev: number) => number)) => {
-      const next = typeof v === "function" ? v(networkLogoOffsetX) : v
-      update({ networkLogoOffsetX: next })
-    }, [networkLogoOffsetX, update])
-  const setNetworkLogoOffsetY = useCallback(
-    (v: number | ((prev: number) => number)) => {
-      const next = typeof v === "function" ? v(networkLogoOffsetY) : v
-      update({ networkLogoOffsetY: next })
-    }, [networkLogoOffsetY, update])
-  const setBlurIntensity = useCallback(
-    (v: number | ((prev: number) => number)) => {
-      const next = typeof v === "function" ? v(blurIntensity) : v
-      update({ blurIntensity: next })
-    }, [blurIntensity, update])
-  const setTintStrength = useCallback(
-    (v: number | ((prev: number) => number)) => {
-      const next = typeof v === "function" ? v(tintStrength) : v
-      update({ tintStrength: next })
-    }, [tintStrength, update])
-  const setTopShade = useCallback(
-    (v: number | ((prev: number) => number)) => {
-      const next = typeof v === "function" ? v(topShade) : v
-      update({ topShade: next })
-    }, [topShade, update])
-  const setDefaultTopShade = useCallback(
-    (v: number | ((prev: number) => number)) => {
-      const next = typeof v === "function" ? v(defaultTopShade) : v
-      update({ defaultTopShade: next })
-    }, [defaultTopShade, update])
-  const setTopShadeHeight = useCallback(
-    (v: number | ((prev: number) => number)) => {
-      const next = typeof v === "function" ? v(topShadeHeight) : v
-      update({ topShadeHeight: next })
-    }, [topShadeHeight, update])
-  const setDefaultTopShadeHeight = useCallback(
-    (v: number | ((prev: number) => number)) => {
-      const next = typeof v === "function" ? v(defaultTopShadeHeight) : v
-      update({ defaultTopShadeHeight: next })
-    }, [defaultTopShadeHeight, update])
-  const setBlurFade = useCallback(
-    (v: number | ((prev: number) => number)) => {
-      const next = typeof v === "function" ? v(blurFade) : v
-      update({ blurFade: next })
-    }, [blurFade, update])
-  const setBlurDarkness = useCallback(
-    (v: number | ((prev: number) => number)) => {
-      const next = typeof v === "function" ? v(blurDarkness) : v
-      update({ blurDarkness: next })
-    }, [blurDarkness, update])
-  const setBlurEnabled = useCallback(
-    (v: boolean | ((prev: boolean) => boolean)) => {
-      const next = typeof v === "function" ? v(blurEnabled) : v
-      update({ blurEnabled: next })
-    }, [blurEnabled, update])
+  const setNetworkLogoScale = useDefaultsSetter(update, "networkLogoScale")
+  const setNetworkLogoOffsetX = useDefaultsSetter(update, "networkLogoOffsetX")
+  const setNetworkLogoOffsetY = useDefaultsSetter(update, "networkLogoOffsetY")
+  const setBlurIntensity = useDefaultsSetter(update, "blurIntensity")
+  const setTintStrength = useDefaultsSetter(update, "tintStrength")
+  const setTopShade = useDefaultsSetter(update, "topShade")
+  const setDefaultTopShade = useDefaultsSetter(update, "defaultTopShade")
+  const setTopShadeHeight = useDefaultsSetter(update, "topShadeHeight")
+  const setDefaultTopShadeHeight = useDefaultsSetter(update, "defaultTopShadeHeight")
+  const setBlurFade = useDefaultsSetter(update, "blurFade")
+  const setBlurDarkness = useDefaultsSetter(update, "blurDarkness")
+  const setBlurEnabled = useDefaultsSetter(update, "blurEnabled")
   // Profilo sfumatura landscape (Trasforma · Orizzontale): stato per-titolo
   // indipendente dai flat (profilo portrait). Ogni patch utente alza il flag
   // dirty (guida il save); resetLandscapeBlur lo reinizializza (apertura titolo).
@@ -1469,106 +1241,26 @@ export function PosterEditorProvider({
     (values: LandscapeBlurState) => {
       setLandscapeBlurState({ values, dirty: false })
     }, [])
-  const setBadgeStyle = useCallback(
-    (v: BadgeStyle | ((prev: BadgeStyle) => BadgeStyle)) => {
-      const next = typeof v === "function" ? v(badgeStyle) : v
-      update({ badgeStyle: next })
-    }, [badgeStyle, update])
-  const setRankingBadgeStyle = useCallback(
-    (v: RankingBadgeStyle | ((prev: RankingBadgeStyle) => RankingBadgeStyle)) => {
-      const next = typeof v === "function" ? v(rankingBadgeStyle) : v
-      update({ rankingBadgeStyle: next })
-    }, [rankingBadgeStyle, update])
-  const setExtraBadgeStyle = useCallback(
-    (v: ExtraBadgeStyle | ExtraBadgeFollowRank | null | ((prev: ExtraBadgeStyle | ExtraBadgeFollowRank | null) => ExtraBadgeStyle | ExtraBadgeFollowRank | null)) => {
-      const next = typeof v === "function" ? v(extraBadgeStyle) : v
-      update({ extraBadgeStyle: next })
-    }, [extraBadgeStyle, update])
-  const setBadgeFont = useCallback(
-    (v: BadgeFont | ((prev: BadgeFont) => BadgeFont)) => {
-      const next = typeof v === "function" ? v(badgeFont) : v
-      update({ badgeFont: next })
-    }, [badgeFont, update])
-  const setQualityBadgeStyle = useCallback(
-    (v: QualityBadgeStyle | ((prev: QualityBadgeStyle) => QualityBadgeStyle)) => {
-      const next = typeof v === "function" ? v(qualityBadgeStyle) : v
-      update({ qualityBadgeStyle: next })
-    }, [qualityBadgeStyle, update])
-  const setQualityGroupLayout = useCallback(
-    (v: QualityGroupLayout | ((prev: QualityGroupLayout) => QualityGroupLayout)) => {
-      const next = typeof v === "function" ? v(qualityGroupLayout) : v
-      update({ qualityGroupLayout: next })
-    }, [qualityGroupLayout, update])
-  const setVideoFormats = useCallback(
-    (v: QualityMarkId[] | null | ((prev: QualityMarkId[] | null) => QualityMarkId[] | null)) => {
-      const next = typeof v === "function" ? v(videoFormats) : v
-      update({ videoFormats: next })
-    }, [videoFormats, update])
-  const setDefaultBadgeStyle = useCallback(
-    (v: BadgeStyle | ((prev: BadgeStyle) => BadgeStyle)) => {
-      const next = typeof v === "function" ? v(defaultBadgeStyle) : v
-      update({ defaultBadgeStyle: next })
-    }, [defaultBadgeStyle, update])
-  const setDefaultRankingBadgeStyle = useCallback(
-    (v: RankingBadgeStyle | ((prev: RankingBadgeStyle) => RankingBadgeStyle)) => {
-      const next = typeof v === "function" ? v(defaultRankingBadgeStyle) : v
-      update({ defaultRankingBadgeStyle: next })
-    }, [defaultRankingBadgeStyle, update])
-  const setDefaultExtraBadgeStyle = useCallback(
-    (v: ExtraBadgeStyle | ExtraBadgeFollowRank | null | ((prev: ExtraBadgeStyle | ExtraBadgeFollowRank | null) => ExtraBadgeStyle | ExtraBadgeFollowRank | null)) => {
-      const next = typeof v === "function" ? v(defaultExtraBadgeStyle) : v
-      update({ defaultExtraBadgeStyle: next })
-    }, [defaultExtraBadgeStyle, update])
-  const setDefaultBadgeFont = useCallback(
-    (v: BadgeFont | ((prev: BadgeFont) => BadgeFont)) => {
-      const next = typeof v === "function" ? v(defaultBadgeFont) : v
-      update({ defaultBadgeFont: next })
-    }, [defaultBadgeFont, update])
-  const setDefaultQualityBadgeStyle = useCallback(
-    (v: QualityBadgeStyle | ((prev: QualityBadgeStyle) => QualityBadgeStyle)) => {
-      const next = typeof v === "function" ? v(defaultQualityBadgeStyle) : v
-      update({ defaultQualityBadgeStyle: next })
-    }, [defaultQualityBadgeStyle, update])
-  const setDefaultQualityGroupLayout = useCallback(
-    (v: QualityGroupLayout | ((prev: QualityGroupLayout) => QualityGroupLayout)) => {
-      const next = typeof v === "function" ? v(defaultQualityGroupLayout) : v
-      update({ defaultQualityGroupLayout: next })
-    }, [defaultQualityGroupLayout, update])
-  const setDefaultVideoFormats = useCallback(
-    (v: QualityMarkId[] | ((prev: QualityMarkId[]) => QualityMarkId[])) => {
-      const next = typeof v === "function" ? v(defaultVideoFormats) : v
-      update({ defaultVideoFormats: next })
-    }, [defaultVideoFormats, update])
-  const setDefaultBlurEnabled = useCallback(
-    (v: boolean | ((prev: boolean) => boolean)) => {
-      const next = typeof v === "function" ? v(defaultBlurEnabled) : v
-      update({ defaultBlurEnabled: next })
-    }, [defaultBlurEnabled, update])
-  const setDefaultBlurIntensity = useCallback(
-    (v: number | ((prev: number) => number)) => {
-      const next = typeof v === "function" ? v(defaultBlurIntensity) : v
-      update({ defaultBlurIntensity: next })
-    }, [defaultBlurIntensity, update])
-  const setDefaultTintStrength = useCallback(
-    (v: number | ((prev: number) => number)) => {
-      const next = typeof v === "function" ? v(defaultTintStrength) : v
-      update({ defaultTintStrength: next })
-    }, [defaultTintStrength, update])
-  const setDefaultBlurFade = useCallback(
-    (v: number | ((prev: number) => number)) => {
-      const next = typeof v === "function" ? v(defaultBlurFade) : v
-      update({ defaultBlurFade: next })
-    }, [defaultBlurFade, update])
-  const setDefaultBlurDarkness = useCallback(
-    (v: number | ((prev: number) => number)) => {
-      const next = typeof v === "function" ? v(defaultBlurDarkness) : v
-      update({ defaultBlurDarkness: next })
-    }, [defaultBlurDarkness, update])
-  const setDefaultGradientHeight = useCallback(
-    (v: number | ((prev: number) => number)) => {
-      const next = typeof v === "function" ? v(defaultGradientHeight) : v
-      update({ defaultGradientHeight: next })
-    }, [defaultGradientHeight, update])
+  const setBadgeStyle = useDefaultsSetter(update, "badgeStyle")
+  const setRankingBadgeStyle = useDefaultsSetter(update, "rankingBadgeStyle")
+  const setExtraBadgeStyle = useDefaultsSetter(update, "extraBadgeStyle")
+  const setBadgeFont = useDefaultsSetter(update, "badgeFont")
+  const setQualityBadgeStyle = useDefaultsSetter(update, "qualityBadgeStyle")
+  const setQualityGroupLayout = useDefaultsSetter(update, "qualityGroupLayout")
+  const setVideoFormats = useDefaultsSetter(update, "videoFormats")
+  const setDefaultBadgeStyle = useDefaultsSetter(update, "defaultBadgeStyle")
+  const setDefaultRankingBadgeStyle = useDefaultsSetter(update, "defaultRankingBadgeStyle")
+  const setDefaultExtraBadgeStyle = useDefaultsSetter(update, "defaultExtraBadgeStyle")
+  const setDefaultBadgeFont = useDefaultsSetter(update, "defaultBadgeFont")
+  const setDefaultQualityBadgeStyle = useDefaultsSetter(update, "defaultQualityBadgeStyle")
+  const setDefaultQualityGroupLayout = useDefaultsSetter(update, "defaultQualityGroupLayout")
+  const setDefaultVideoFormats = useDefaultsSetter(update, "defaultVideoFormats")
+  const setDefaultBlurEnabled = useDefaultsSetter(update, "defaultBlurEnabled")
+  const setDefaultBlurIntensity = useDefaultsSetter(update, "defaultBlurIntensity")
+  const setDefaultTintStrength = useDefaultsSetter(update, "defaultTintStrength")
+  const setDefaultBlurFade = useDefaultsSetter(update, "defaultBlurFade")
+  const setDefaultBlurDarkness = useDefaultsSetter(update, "defaultBlurDarkness")
+  const setDefaultGradientHeight = useDefaultsSetter(update, "defaultGradientHeight")
   const setDefaultTopBadgeScale = useCallback(
     (v: number | ((prev: number) => number), opts?: { materialize?: boolean }) => {
       const next = typeof v === "function" ? v(defaultTopBadgeScale) : v
@@ -1581,36 +1273,12 @@ export function PosterEditorProvider({
         ? { defaultTopBadgeScale: next, defaultExtraBadgeScale: mat.scale, defaultExtraBadgeOffsetX: mat.offsetX, defaultExtraBadgeOffsetY: mat.offsetY }
         : { defaultTopBadgeScale: next })
     }, [defaultTopBadgeScale, defaultTopBadgeOffsetX, defaultTopBadgeOffsetY, defaultExtraBadgeScale, defaultExtraBadgeOffsetX, defaultExtraBadgeOffsetY, update])
-  const setDefaultExtraBadgeScale = useCallback(
-    (v: number | null | ((prev: number | null) => number | null)) => {
-      const next = typeof v === "function" ? v(defaultExtraBadgeScale) : v
-      update({ defaultExtraBadgeScale: next })
-    }, [defaultExtraBadgeScale, update])
-  const setDefaultExtraBadgeOffsetX = useCallback(
-    (v: number | null | ((prev: number | null) => number | null)) => {
-      const next = typeof v === "function" ? v(defaultExtraBadgeOffsetX) : v
-      update({ defaultExtraBadgeOffsetX: next })
-    }, [defaultExtraBadgeOffsetX, update])
-  const setDefaultExtraBadgeOffsetY = useCallback(
-    (v: number | null | ((prev: number | null) => number | null)) => {
-      const next = typeof v === "function" ? v(defaultExtraBadgeOffsetY) : v
-      update({ defaultExtraBadgeOffsetY: next })
-    }, [defaultExtraBadgeOffsetY, update])
-  const setDefaultLogoScale = useCallback(
-    (v: number | null | ((prev: number | null) => number | null)) => {
-      const next = typeof v === "function" ? v(defaultLogoScale) : v
-      update({ defaultLogoScale: next })
-    }, [defaultLogoScale, update])
-  const setDefaultLogoOffsetX = useCallback(
-    (v: number | null | ((prev: number | null) => number | null)) => {
-      const next = typeof v === "function" ? v(defaultLogoOffsetX) : v
-      update({ defaultLogoOffsetX: next })
-    }, [defaultLogoOffsetX, update])
-  const setDefaultLogoOffsetY = useCallback(
-    (v: number | null | ((prev: number | null) => number | null)) => {
-      const next = typeof v === "function" ? v(defaultLogoOffsetY) : v
-      update({ defaultLogoOffsetY: next })
-    }, [defaultLogoOffsetY, update])
+  const setDefaultExtraBadgeScale = useDefaultsSetter(update, "defaultExtraBadgeScale")
+  const setDefaultExtraBadgeOffsetX = useDefaultsSetter(update, "defaultExtraBadgeOffsetX")
+  const setDefaultExtraBadgeOffsetY = useDefaultsSetter(update, "defaultExtraBadgeOffsetY")
+  const setDefaultLogoScale = useDefaultsSetter(update, "defaultLogoScale")
+  const setDefaultLogoOffsetX = useDefaultsSetter(update, "defaultLogoOffsetX")
+  const setDefaultLogoOffsetY = useDefaultsSetter(update, "defaultLogoOffsetY")
   const setDefaultTopBadgeOffsetX = useCallback(
     (v: number | ((prev: number) => number), opts?: { materialize?: boolean }) => {
       const next = typeof v === "function" ? v(defaultTopBadgeOffsetX) : v
@@ -1635,107 +1303,31 @@ export function PosterEditorProvider({
         ? { defaultTopBadgeOffsetY: next, defaultExtraBadgeScale: mat.scale, defaultExtraBadgeOffsetX: mat.offsetX, defaultExtraBadgeOffsetY: mat.offsetY }
         : { defaultTopBadgeOffsetY: next })
     }, [defaultTopBadgeScale, defaultTopBadgeOffsetX, defaultTopBadgeOffsetY, defaultExtraBadgeScale, defaultExtraBadgeOffsetX, defaultExtraBadgeOffsetY, update])
-  const setDefaultGenreBadgeScale = useCallback(
-    (v: number | ((prev: number) => number)) => {
-      const next = typeof v === "function" ? v(defaultGenreBadgeScale) : v
-      update({ defaultGenreBadgeScale: next })
-    }, [defaultGenreBadgeScale, update])
-  const setDefaultGenreBadgeOffsetX = useCallback(
-    (v: number | ((prev: number) => number)) => {
-      const next = typeof v === "function" ? v(defaultGenreBadgeOffsetX) : v
-      update({ defaultGenreBadgeOffsetX: next })
-    }, [defaultGenreBadgeOffsetX, update])
-  const setDefaultGenreBadgeOffsetY = useCallback(
-    (v: number | ((prev: number) => number)) => {
-      const next = typeof v === "function" ? v(defaultGenreBadgeOffsetY) : v
-      update({ defaultGenreBadgeOffsetY: next })
-    }, [defaultGenreBadgeOffsetY, update])
-  const setDefaultQualityBadgeScale = useCallback(
-    (v: number | ((prev: number) => number)) => {
-      const next = typeof v === "function" ? v(defaultQualityBadgeScale) : v
-      update({ defaultQualityBadgeScale: next })
-    }, [defaultQualityBadgeScale, update])
-  const setDefaultQualityBadgeOffsetX = useCallback(
-    (v: number | ((prev: number) => number)) => {
-      const next = typeof v === "function" ? v(defaultQualityBadgeOffsetX) : v
-      update({ defaultQualityBadgeOffsetX: next })
-    }, [defaultQualityBadgeOffsetX, update])
-  const setDefaultQualityBadgeOffsetY = useCallback(
-    (v: number | ((prev: number) => number)) => {
-      const next = typeof v === "function" ? v(defaultQualityBadgeOffsetY) : v
-      update({ defaultQualityBadgeOffsetY: next })
-    }, [defaultQualityBadgeOffsetY, update])
-  const setDefaultSeparateBadgeScale = useCallback(
-    (v: number | ((prev: number) => number)) => {
-      const next = typeof v === "function" ? v(defaultSeparateBadgeScale) : v
-      update({ defaultSeparateBadgeScale: next })
-    }, [defaultSeparateBadgeScale, update])
-  const setDefaultSeparateBadgeOffsetX = useCallback(
-    (v: number | ((prev: number) => number)) => {
-      const next = typeof v === "function" ? v(defaultSeparateBadgeOffsetX) : v
-      update({ defaultSeparateBadgeOffsetX: next })
-    }, [defaultSeparateBadgeOffsetX, update])
-  const setDefaultSeparateBadgeOffsetY = useCallback(
-    (v: number | ((prev: number) => number)) => {
-      const next = typeof v === "function" ? v(defaultSeparateBadgeOffsetY) : v
-      update({ defaultSeparateBadgeOffsetY: next })
-    }, [defaultSeparateBadgeOffsetY, update])
+  const setDefaultGenreBadgeScale = useDefaultsSetter(update, "defaultGenreBadgeScale")
+  const setDefaultGenreBadgeOffsetX = useDefaultsSetter(update, "defaultGenreBadgeOffsetX")
+  const setDefaultGenreBadgeOffsetY = useDefaultsSetter(update, "defaultGenreBadgeOffsetY")
+  const setDefaultQualityBadgeScale = useDefaultsSetter(update, "defaultQualityBadgeScale")
+  const setDefaultQualityBadgeOffsetX = useDefaultsSetter(update, "defaultQualityBadgeOffsetX")
+  const setDefaultQualityBadgeOffsetY = useDefaultsSetter(update, "defaultQualityBadgeOffsetY")
+  const setDefaultSeparateBadgeScale = useDefaultsSetter(update, "defaultSeparateBadgeScale")
+  const setDefaultSeparateBadgeOffsetX = useDefaultsSetter(update, "defaultSeparateBadgeOffsetX")
+  const setDefaultSeparateBadgeOffsetY = useDefaultsSetter(update, "defaultSeparateBadgeOffsetY")
   const setDefaultBadgeItemTransforms = useCallback(
     (v: string | null | ((prev: string | null) => string | null)) => {
       const next = typeof v === "function" ? v(defaultBadgeItemTransforms) : v
       // Canonical at the write boundary: one stored form per configuration.
       update({ defaultBadgeItemTransforms: canonicalizeBadgeItemTransforms(next) })
     }, [defaultBadgeItemTransforms, update])
-  const setDefaultNetworkLogoScale = useCallback(
-    (v: number | ((prev: number) => number)) => {
-      const next = typeof v === "function" ? v(defaultNetworkLogoScale) : v
-      update({ defaultNetworkLogoScale: next })
-    }, [defaultNetworkLogoScale, update])
-  const setDefaultNetworkLogoOffsetX = useCallback(
-    (v: number | ((prev: number) => number)) => {
-      const next = typeof v === "function" ? v(defaultNetworkLogoOffsetX) : v
-      update({ defaultNetworkLogoOffsetX: next })
-    }, [defaultNetworkLogoOffsetX, update])
-  const setDefaultNetworkLogoOffsetY = useCallback(
-    (v: number | ((prev: number) => number)) => {
-      const next = typeof v === "function" ? v(defaultNetworkLogoOffsetY) : v
-      update({ defaultNetworkLogoOffsetY: next })
-    }, [defaultNetworkLogoOffsetY, update])
-  const setDefaultGlobalBadges = useCallback(
-    (v: boolean | ((prev: boolean) => boolean)) => {
-      const next = typeof v === "function" ? v(defaultGlobalBadges) : v
-      update({ defaultGlobalBadges: next })
-    }, [defaultGlobalBadges, update])
-  const setDefaultRankingBadges = useCallback(
-    (v: boolean | ((prev: boolean) => boolean)) => {
-      const next = typeof v === "function" ? v(defaultRankingBadges) : v
-      update({ defaultRankingBadges: next })
-    }, [defaultRankingBadges, update])
-  const setDefaultBadgeGenre = useCallback(
-    (v: boolean | ((prev: boolean) => boolean)) => {
-      const next = typeof v === "function" ? v(defaultBadgeGenre) : v
-      update({ defaultBadgeGenre: next })
-    }, [defaultBadgeGenre, update])
-  const setDefaultBadgeYear = useCallback(
-    (v: boolean | ((prev: boolean) => boolean)) => {
-      const next = typeof v === "function" ? v(defaultBadgeYear) : v
-      update({ defaultBadgeYear: next })
-    }, [defaultBadgeYear, update])
-  const setDefaultBadgeGenreShort = useCallback(
-    (v: boolean | ((prev: boolean) => boolean)) => {
-      const next = typeof v === "function" ? v(defaultBadgeGenreShort) : v
-      update({ defaultBadgeGenreShort: next })
-    }, [defaultBadgeGenreShort, update])
-  const setDefaultBadgeRating = useCallback(
-    (v: boolean | ((prev: boolean) => boolean)) => {
-      const next = typeof v === "function" ? v(defaultBadgeRating) : v
-      update({ defaultBadgeRating: next })
-    }, [defaultBadgeRating, update])
-  const setDefaultBadgeQuality = useCallback(
-    (v: boolean | ((prev: boolean) => boolean)) => {
-      const next = typeof v === "function" ? v(defaultBadgeQuality) : v
-      update({ defaultBadgeQuality: next })
-    }, [defaultBadgeQuality, update])
+  const setDefaultNetworkLogoScale = useDefaultsSetter(update, "defaultNetworkLogoScale")
+  const setDefaultNetworkLogoOffsetX = useDefaultsSetter(update, "defaultNetworkLogoOffsetX")
+  const setDefaultNetworkLogoOffsetY = useDefaultsSetter(update, "defaultNetworkLogoOffsetY")
+  const setDefaultGlobalBadges = useDefaultsSetter(update, "defaultGlobalBadges")
+  const setDefaultRankingBadges = useDefaultsSetter(update, "defaultRankingBadges")
+  const setDefaultBadgeGenre = useDefaultsSetter(update, "defaultBadgeGenre")
+  const setDefaultBadgeYear = useDefaultsSetter(update, "defaultBadgeYear")
+  const setDefaultBadgeGenreShort = useDefaultsSetter(update, "defaultBadgeGenreShort")
+  const setDefaultBadgeRating = useDefaultsSetter(update, "defaultBadgeRating")
+  const setDefaultBadgeQuality = useDefaultsSetter(update, "defaultBadgeQuality")
   // Setter età portrait: prima della PRIMA modifica congelano nel profilo
   // landscape il valore flat corrente (snapshot esplicito, mai reseed dopo
   // l'update) così un portrait ON non attiva un landscape mai configurato. Il
@@ -1771,31 +1363,11 @@ export function PosterEditorProvider({
         ? { defaultAwardBadgeStyle: next, landscape: { ...prev.landscape, awardBadgeStyle: prev.defaultAwardBadgeStyle } }
         : { defaultAwardBadgeStyle: next })
     }, [defaultAwardBadgeStyle, update])
-  const setDefaultCustomRatings = useCallback(
-    (v: boolean | ((prev: boolean) => boolean)) => {
-      const next = typeof v === "function" ? v(defaultCustomRatings) : v
-      update({ defaultCustomRatings: next })
-    }, [defaultCustomRatings, update])
-  const setDefaultCustomRatingEndpoint = useCallback(
-    (v: string | undefined | ((prev: string | undefined) => string | undefined)) => {
-      const next = typeof v === "function" ? v(defaultCustomRatingEndpoint) : v
-      update({ defaultCustomRatingEndpoint: next })
-    }, [defaultCustomRatingEndpoint, update])
-  const setDefaultCustomRatingApiKeyHeader = useCallback(
-    (v: string | undefined | ((prev: string | undefined) => string | undefined)) => {
-      const next = typeof v === "function" ? v(defaultCustomRatingApiKeyHeader) : v
-      update({ defaultCustomRatingApiKeyHeader: next })
-    }, [defaultCustomRatingApiKeyHeader, update])
-  const setDefaultRatingSources = useCallback(
-    (v: string[] | ((prev: string[]) => string[])) => {
-      const next = typeof v === "function" ? v(defaultRatingSources) : v
-      update({ defaultRatingSources: next })
-    }, [defaultRatingSources, update])
-  const setDefaultSeparateRatings = useCallback(
-    (v: boolean | ((prev: boolean) => boolean)) => {
-      const next = typeof v === "function" ? v(defaultSeparateRatings) : v
-      update({ defaultSeparateRatings: next })
-    }, [defaultSeparateRatings, update])
+  const setDefaultCustomRatings = useDefaultsSetter(update, "defaultCustomRatings")
+  const setDefaultCustomRatingEndpoint = useDefaultsSetter(update, "defaultCustomRatingEndpoint")
+  const setDefaultCustomRatingApiKeyHeader = useDefaultsSetter(update, "defaultCustomRatingApiKeyHeader")
+  const setDefaultRatingSources = useDefaultsSetter(update, "defaultRatingSources")
+  const setDefaultSeparateRatings = useDefaultsSetter(update, "defaultSeparateRatings")
   const setDefaultSeparateRatingsStyle = useCallback(
     (v: SeparateRatingsStyle | ((prev: SeparateRatingsStyle) => SeparateRatingsStyle)) => {
       const next = typeof v === "function" ? v(defaultSeparateRatingsStyle) : v
@@ -1804,183 +1376,47 @@ export function PosterEditorProvider({
         ? { defaultSeparateRatingsStyle: next, defaultSeparateBadgeScale: getSeparateBadgeDefaultScale(next) }
         : { defaultSeparateRatingsStyle: next })
     }, [defaultSeparateRatingsStyle, defaultSeparateBadgeScale, update])
-  const setDefaultPosterLayout = useCallback(
-    (v: PosterLayout | ((prev: PosterLayout) => PosterLayout)) => {
-      const next = typeof v === "function" ? v(defaultPosterLayout) : v
-      update({ defaultPosterLayout: next })
-    }, [defaultPosterLayout, update])
-  const setDefaultPosterFreshScope = useCallback(
-    (v: PosterFreshScope | ((prev: PosterFreshScope) => PosterFreshScope)) => {
-      const next = typeof v === "function" ? v(defaultPosterFreshScope) : v
-      update({ defaultPosterFreshScope: next })
-    }, [defaultPosterFreshScope, update])
-  const setDefaultSashOrder = useCallback(
-    (v: SashBucket[] | ((prev: SashBucket[]) => SashBucket[])) => {
-      const next = typeof v === "function" ? v(defaultSashOrder) : v
-      update({ defaultSashOrder: next })
-    }, [defaultSashOrder, update])
-  const setDefaultDisabledContentTags = useCallback(
-    (v: string[] | ((prev: string[]) => string[])) => {
-      const next = typeof v === "function" ? v(defaultDisabledContentTags) : v
-      update({ defaultDisabledContentTags: next })
-    }, [defaultDisabledContentTags, update])
-  const setDefaultDisabledNetworks = useCallback(
-    (v: string[] | ((prev: string[]) => string[])) => {
-      const next = typeof v === "function" ? v(defaultDisabledNetworks) : v
-      update({ defaultDisabledNetworks: next })
-    }, [defaultDisabledNetworks, update])
-  const setDefaultWatchProviders = useCallback(
-    (v: boolean | ((prev: boolean) => boolean)) => {
-      const next = typeof v === "function" ? v(defaultWatchProviders) : v
-      update({ defaultWatchProviders: next })
-    }, [defaultWatchProviders, update])
+  const setDefaultPosterLayout = useDefaultsSetter(update, "defaultPosterLayout")
+  const setDefaultPosterFreshScope = useDefaultsSetter(update, "defaultPosterFreshScope")
+  const setDefaultSashOrder = useDefaultsSetter(update, "defaultSashOrder")
+  const setDefaultDisabledContentTags = useDefaultsSetter(update, "defaultDisabledContentTags")
+  const setDefaultDisabledNetworks = useDefaultsSetter(update, "defaultDisabledNetworks")
+  const setDefaultWatchProviders = useDefaultsSetter(update, "defaultWatchProviders")
   const setDefaultWatchRegion = useCallback(
     (v: string | null) => update({ defaultWatchRegion: v }), [update])
-  const setDefaultWatchProvidersLandscape = useCallback(
-    (v: boolean | ((prev: boolean) => boolean)) => {
-      const next = typeof v === "function" ? v(defaultWatchProvidersLandscape) : v
-      update({ defaultWatchProvidersLandscape: next })
-    }, [defaultWatchProvidersLandscape, update])
+  const setDefaultWatchProvidersLandscape = useDefaultsSetter(update, "defaultWatchProvidersLandscape")
   const setDefaultWatchProvidersMax = useCallback(
     (v: number) => update({ defaultWatchProvidersMax: v }), [update])
-  const setDefaultRankTrend = useCallback(
-    (v: boolean | ((prev: boolean) => boolean)) => {
-      const next = typeof v === "function" ? v(defaultRankTrend) : v
-      update({ defaultRankTrend: next })
-    }, [defaultRankTrend, update])
-  const setDefaultRankTrendLandscape = useCallback(
-    (v: boolean | ((prev: boolean) => boolean)) => {
-      const next = typeof v === "function" ? v(defaultRankTrendLandscape) : v
-      update({ defaultRankTrendLandscape: next })
-    }, [defaultRankTrendLandscape, update])
-  const setDefaultTypeIcon = useCallback(
-    (v: boolean | ((prev: boolean) => boolean)) => {
-      const next = typeof v === "function" ? v(defaultTypeIcon) : v
-      update({ defaultTypeIcon: next })
-    }, [defaultTypeIcon, update])
-  const setDefaultTypeIconLandscape = useCallback(
-    (v: boolean | ((prev: boolean) => boolean)) => {
-      const next = typeof v === "function" ? v(defaultTypeIconLandscape) : v
-      update({ defaultTypeIconLandscape: next })
-    }, [defaultTypeIconLandscape, update])
-  const setDefaultAutoRotateClean = useCallback(
-    (v: boolean | ((prev: boolean) => boolean)) => {
-      const next = typeof v === "function" ? v(defaultAutoRotateClean) : v
-      update({ defaultAutoRotateClean: next })
-    }, [defaultAutoRotateClean, update])
-  const setDefaultRotationIncludeNonClean = useCallback(
-    (v: boolean | ((prev: boolean) => boolean)) => {
-      const next = typeof v === "function" ? v(defaultRotationIncludeNonClean) : v
-      update({ defaultRotationIncludeNonClean: next })
-    }, [defaultRotationIncludeNonClean, update])
-  const setDefaultRotationIncludeOriginal = useCallback(
-    (v: boolean | ((prev: boolean) => boolean)) => {
-      const next = typeof v === "function" ? v(defaultRotationIncludeOriginal) : v
-      update({ defaultRotationIncludeOriginal: next })
-    }, [defaultRotationIncludeOriginal, update])
-  const setDefaultAutoRotateBackdrop = useCallback(
-    (v: boolean | ((prev: boolean) => boolean)) => {
-      const next = typeof v === "function" ? v(defaultAutoRotateBackdrop) : v
-      update({ defaultAutoRotateBackdrop: next })
-    }, [defaultAutoRotateBackdrop, update])
-  const setDefaultDisableCleanPosters = useCallback(
-    (v: boolean | ((prev: boolean) => boolean)) => {
-      const next = typeof v === "function" ? v(defaultDisableCleanPosters) : v
-      update({ defaultDisableCleanPosters: next })
-    }, [defaultDisableCleanPosters, update])
-  const setDefaultPortraitBackdropFallback = useCallback(
-    (v: boolean | ((prev: boolean) => boolean)) => {
-      const next = typeof v === "function" ? v(defaultPortraitBackdropFallback) : v
-      update({ defaultPortraitBackdropFallback: next })
-    }, [defaultPortraitBackdropFallback, update])
-  const setDefaultAutoWordmark = useCallback(
-    (v: boolean | ((prev: boolean) => boolean)) => {
-      const next = typeof v === "function" ? v(defaultAutoWordmark) : v
-      update({ defaultAutoWordmark: next })
-    }, [defaultAutoWordmark, update])
-  const setDefaultUppercaseBottom = useCallback(
-    (v: boolean | ((prev: boolean) => boolean)) => {
-      const next = typeof v === "function" ? v(defaultUppercaseBottom) : v
-      update({ defaultUppercaseBottom: next })
-    }, [defaultUppercaseBottom, update])
-  const setDefaultUppercaseTop = useCallback(
-    (v: boolean | ((prev: boolean) => boolean)) => {
-      const next = typeof v === "function" ? v(defaultUppercaseTop) : v
-      update({ defaultUppercaseTop: next })
-    }, [defaultUppercaseTop, update])
+  const setDefaultRankTrend = useDefaultsSetter(update, "defaultRankTrend")
+  const setDefaultRankTrendLandscape = useDefaultsSetter(update, "defaultRankTrendLandscape")
+  const setDefaultTypeIcon = useDefaultsSetter(update, "defaultTypeIcon")
+  const setDefaultTypeIconLandscape = useDefaultsSetter(update, "defaultTypeIconLandscape")
+  const setDefaultAutoRotateClean = useDefaultsSetter(update, "defaultAutoRotateClean")
+  const setDefaultRotationIncludeNonClean = useDefaultsSetter(update, "defaultRotationIncludeNonClean")
+  const setDefaultRotationIncludeOriginal = useDefaultsSetter(update, "defaultRotationIncludeOriginal")
+  const setDefaultAutoRotateBackdrop = useDefaultsSetter(update, "defaultAutoRotateBackdrop")
+  const setDefaultDisableCleanPosters = useDefaultsSetter(update, "defaultDisableCleanPosters")
+  const setDefaultPortraitBackdropFallback = useDefaultsSetter(update, "defaultPortraitBackdropFallback")
+  const setDefaultAutoWordmark = useDefaultsSetter(update, "defaultAutoWordmark")
+  const setDefaultUppercaseBottom = useDefaultsSetter(update, "defaultUppercaseBottom")
+  const setDefaultUppercaseTop = useDefaultsSetter(update, "defaultUppercaseTop")
   const setDefaultSepColor = useCallback(
     (v: SeparateBottomColor) => { update({ defaultSepColor: v }) },
     [update])
-  const setDefaultPortraitFitEnabled = useCallback(
-    (v: boolean | ((prev: boolean) => boolean)) => {
-      const next = typeof v === "function" ? v(defaultPortraitFitEnabled) : v
-      update({ defaultPortraitFitEnabled: next })
-    }, [defaultPortraitFitEnabled, update])
-  const setDefaultLandscapeFitEnabled = useCallback(
-    (v: boolean | ((prev: boolean) => boolean)) => {
-      const next = typeof v === "function" ? v(defaultLandscapeFitEnabled) : v
-      update({ defaultLandscapeFitEnabled: next })
-    }, [defaultLandscapeFitEnabled, update])
-  const setDefaultNetworkLogo = useCallback(
-    (v: boolean | ((prev: boolean) => boolean)) => {
-      const next = typeof v === "function" ? v(defaultNetworkLogo) : v
-      update({ defaultNetworkLogo: next })
-    }, [defaultNetworkLogo, update])
-  const setDefaultNetworkLogoPosition = useCallback(
-    (v: NetworkLogoPosition | ((prev: NetworkLogoPosition) => NetworkLogoPosition)) => {
-      const next = typeof v === "function" ? v(defaultNetworkLogoPosition) : v
-      update({ defaultNetworkLogoPosition: next })
-    }, [defaultNetworkLogoPosition, update])
-  const setDefaultLogoAnchor = useCallback(
-    (v: LogoAnchor | ((prev: LogoAnchor) => LogoAnchor)) => {
-      const next = typeof v === "function" ? v(defaultLogoAnchor) : v
-      update({ defaultLogoAnchor: next })
-    }, [defaultLogoAnchor, update])
-  const setDefaultQualityAnchor = useCallback(
-    (v: QualityAnchor | ((prev: QualityAnchor) => QualityAnchor)) => {
-      const next = typeof v === "function" ? v(defaultQualityAnchor) : v
-      update({ defaultQualityAnchor: next })
-    }, [defaultQualityAnchor, update])
-  const setDefaultTopBadgeAnchor = useCallback(
-    (v: TopBadgeAnchor | ((prev: TopBadgeAnchor) => TopBadgeAnchor)) => {
-      const next = typeof v === "function" ? v(defaultTopBadgeAnchor) : v
-      update({ defaultTopBadgeAnchor: next })
-    }, [defaultTopBadgeAnchor, update])
-  const setDefaultExtraBadgeAnchor = useCallback(
-    (v: ExtraBadgeAnchor | ((prev: ExtraBadgeAnchor) => ExtraBadgeAnchor)) => {
-      const next = typeof v === "function" ? v(defaultExtraBadgeAnchor) : v
-      update({ defaultExtraBadgeAnchor: next })
-    }, [defaultExtraBadgeAnchor, update])
-  const setDefaultBottomAnchor = useCallback(
-    (v: BottomAnchor | ((prev: BottomAnchor) => BottomAnchor)) => {
-      const next = typeof v === "function" ? v(defaultBottomAnchor) : v
-      update({ defaultBottomAnchor: next })
-    }, [defaultBottomAnchor, update])
-  const setDefaultNetworkLogoFollowTitle = useCallback(
-    (v: boolean | ((prev: boolean) => boolean)) => {
-      const next = typeof v === "function" ? v(defaultNetworkLogoFollowTitle) : v
-      update({ defaultNetworkLogoFollowTitle: next })
-    }, [defaultNetworkLogoFollowTitle, update])
-  const setDefaultPreRelease = useCallback(
-    (v: boolean | ((prev: boolean) => boolean)) => {
-      const next = typeof v === "function" ? v(defaultPreRelease) : v
-      update({ defaultPreRelease: next })
-    }, [defaultPreRelease, update])
-  const setDefaultRibbonSide = useCallback(
-    (v: "left" | "right" | ((prev: "left" | "right") => "left" | "right")) => {
-      const next = typeof v === "function" ? v(defaultRibbonSide) : v
-      update({ defaultRibbonSide: next })
-    }, [defaultRibbonSide, update])
-  const setDefaultRibbonEnabled = useCallback(
-    (v: boolean | ((prev: boolean) => boolean)) => {
-      const next = typeof v === "function" ? v(defaultRibbonEnabled) : v
-      update({ defaultRibbonEnabled: next })
-    }, [defaultRibbonEnabled, update])
-  const setDefaultPosterShape = useCallback(
-    (v: PosterShape | ((prev: PosterShape) => PosterShape)) => {
-      const next = typeof v === "function" ? v(defaultPosterShape) : v
-      update({ defaultPosterShape: next })
-    }, [defaultPosterShape, update])
+  const setDefaultPortraitFitEnabled = useDefaultsSetter(update, "defaultPortraitFitEnabled")
+  const setDefaultLandscapeFitEnabled = useDefaultsSetter(update, "defaultLandscapeFitEnabled")
+  const setDefaultNetworkLogo = useDefaultsSetter(update, "defaultNetworkLogo")
+  const setDefaultNetworkLogoPosition = useDefaultsSetter(update, "defaultNetworkLogoPosition")
+  const setDefaultLogoAnchor = useDefaultsSetter(update, "defaultLogoAnchor")
+  const setDefaultQualityAnchor = useDefaultsSetter(update, "defaultQualityAnchor")
+  const setDefaultTopBadgeAnchor = useDefaultsSetter(update, "defaultTopBadgeAnchor")
+  const setDefaultExtraBadgeAnchor = useDefaultsSetter(update, "defaultExtraBadgeAnchor")
+  const setDefaultBottomAnchor = useDefaultsSetter(update, "defaultBottomAnchor")
+  const setDefaultNetworkLogoFollowTitle = useDefaultsSetter(update, "defaultNetworkLogoFollowTitle")
+  const setDefaultPreRelease = useDefaultsSetter(update, "defaultPreRelease")
+  const setDefaultRibbonSide = useDefaultsSetter(update, "defaultRibbonSide")
+  const setDefaultRibbonEnabled = useDefaultsSetter(update, "defaultRibbonEnabled")
+  const setDefaultPosterShape = useDefaultsSetter(update, "defaultPosterShape")
   // Profilo default landscape: patch parziale (chiavi assenti = segui i flat),
   // reset = svuota (torna a seguire tutto). Passa da update → auto-persist +
   // sync server come gli altri default. Un edit classifica materializza prima
@@ -2046,46 +1482,14 @@ export function PosterEditorProvider({
         ),
       }))
     }, [update])
-  const setLogoAlign = useCallback(
-    (v: "left" | "center" | ((prev: "left" | "center") => "left" | "center")) => {
-      const next = typeof v === "function" ? v(logoAlign) : v
-      update({ logoAlign: next })
-    }, [logoAlign, update])
-  const setDefaultLogoAlign = useCallback(
-    (v: "left" | "center" | null | ((prev: "left" | "center" | null) => "left" | "center" | null)) => {
-      const next = typeof v === "function" ? v(defaultLogoAlign) : v
-      update({ defaultLogoAlign: next })
-    }, [defaultLogoAlign, update])
-  const setEpisodeMetadataSource = useCallback(
-    (v: "tmdb" | "tvdb" | ((prev: "tmdb" | "tvdb") => "tmdb" | "tvdb")) => {
-      const next = typeof v === "function" ? v(episodeMetadataSource) : v
-      update({ episodeMetadataSource: next })
-    }, [episodeMetadataSource, update])
-  const setDefaultEpisodeMetadataSource = useCallback(
-    (v: "tmdb" | "tvdb" | ((prev: "tmdb" | "tvdb") => "tmdb" | "tvdb")) => {
-      const next = typeof v === "function" ? v(defaultEpisodeMetadataSource) : v
-      update({ defaultEpisodeMetadataSource: next })
-    }, [defaultEpisodeMetadataSource, update])
-  const setDefaultEpisodeThumbnails = useCallback(
-    (v: boolean | ((prev: boolean) => boolean)) => {
-      const next = typeof v === "function" ? v(defaultEpisodeThumbnails) : v
-      update({ defaultEpisodeThumbnails: next })
-    }, [defaultEpisodeThumbnails, update])
-  const setRegion = useCallback(
-    (v: string | ((prev: string) => string)) => {
-      const next = typeof v === "function" ? v(region) : v
-      update({ region: next })
-    }, [region, update])
-  const setDefaultRegion = useCallback(
-    (v: string | ((prev: string) => string)) => {
-      const next = typeof v === "function" ? v(defaultRegion) : v
-      update({ defaultRegion: next })
-    }, [defaultRegion, update])
-  const setDefaultDateFormat = useCallback(
-    (v: DateFormat | ((prev: DateFormat) => DateFormat)) => {
-      const next = typeof v === "function" ? v(defaultDateFormat) : v
-      update({ defaultDateFormat: next })
-    }, [defaultDateFormat, update])
+  const setLogoAlign = useDefaultsSetter(update, "logoAlign")
+  const setDefaultLogoAlign = useDefaultsSetter(update, "defaultLogoAlign")
+  const setEpisodeMetadataSource = useDefaultsSetter(update, "episodeMetadataSource")
+  const setDefaultEpisodeMetadataSource = useDefaultsSetter(update, "defaultEpisodeMetadataSource")
+  const setDefaultEpisodeThumbnails = useDefaultsSetter(update, "defaultEpisodeThumbnails")
+  const setRegion = useDefaultsSetter(update, "region")
+  const setDefaultRegion = useDefaultsSetter(update, "defaultRegion")
+  const setDefaultDateFormat = useDefaultsSetter(update, "defaultDateFormat")
   const setDefaultImageQualityPortrait = useCallback(
     (v: ImageQuality) => update({ defaultImageQualityPortrait: v }), [update])
   const setDefaultImageQualityLandscape = useCallback(
@@ -2966,7 +2370,7 @@ export function PosterEditorProvider({
       defaultSashOrder, setDefaultSashOrder,
       defaultDisabledContentTags, setDefaultDisabledContentTags,
       defaultDisabledNetworks, setDefaultDisabledNetworks,
-      defaultWatchProviders, setDefaultWatchProviders, defaultWatchRegion, setDefaultWatchRegion, defaultWatchProvidersLandscape, setDefaultWatchProvidersLandscape, defaultWatchProvidersMax, setDefaultWatchProvidersMax, defaultTypeIcon, setDefaultRankTrend, setDefaultRankTrendLandscape, setDefaultTypeIcon, defaultTypeIconLandscape, setDefaultTypeIconLandscape,
+      defaultWatchProviders, setDefaultWatchProviders, defaultWatchRegion, setDefaultWatchRegion, defaultWatchProvidersLandscape, setDefaultWatchProvidersLandscape, defaultWatchProvidersMax, setDefaultWatchProvidersMax, defaultTypeIcon, defaultRankTrend, setDefaultRankTrend, defaultRankTrendLandscape, setDefaultRankTrendLandscape, setDefaultTypeIcon, defaultTypeIconLandscape, setDefaultTypeIconLandscape,
       defaultAutoRotateClean, setDefaultAutoRotateClean,
       defaultRotationIncludeNonClean, setDefaultRotationIncludeNonClean,
       defaultRotationIncludeOriginal, setDefaultRotationIncludeOriginal,

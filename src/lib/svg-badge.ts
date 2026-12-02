@@ -97,7 +97,7 @@ export async function renderSVG(svgStr: string, w: number): Promise<Buffer> {
     font: {
       // Fontdb per-istanza: solo i gruppi usabili da questo SVG (vedi
       // `fontFilesFor`/`fontSubsetFor`). Con tutti i gruppi attivi l'ordine è
-      // quello storico di `FONT_FILES` → stesso fontdb, stessi byte.
+      // quello storico completo di `fontFilesFor` → stesso fontdb, stessi byte.
       fontFiles: fontFilesFor(fontSubsetFor(svgStr)),
       loadSystemFonts: false,
     },

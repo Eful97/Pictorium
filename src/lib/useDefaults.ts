@@ -2117,3 +2117,36 @@ export function useDefaults() {
 
   return { ...state, update, loadDefaultsToState, defaultSyncStatus: syncStatus, retryDefaultSync, saveStagedDefaults }
 }
+
+/** The `update` function returned by `useDefaults`. */
+export type DefaultsUpdate = (
+  patch: Partial<DefaultsState> | ((prev: DefaultsState) => Partial<DefaultsState>),
+) => void
+
+/** React-style setter for a single defaults key (value or updater form). */
+export type DefaultsSetter<K extends keyof DefaultsState> = (
+  v: DefaultsState[K] | ((prev: DefaultsState[K]) => DefaultsState[K]),
+) => void
+
+/**
+ * Stable setter for one defaults key. A plain value is written as-is
+ * (`update({ [key]: v })`); the updater form reads the latest state inside
+ * `update`, so it never sees a stale render value and the setter identity
+ * does not change when the value does.
+ */
+export function useDefaultsSetter<K extends keyof DefaultsState>(
+  update: DefaultsUpdate,
+  key: K,
+): DefaultsSetter<K> {
+  return useCallback<DefaultsSetter<K>>(
+    (v) => {
+      if (typeof v === "function") {
+        const fn = v as (prev: DefaultsState[K]) => DefaultsState[K]
+        update((prev) => ({ [key]: fn(prev[key]) }) as Partial<DefaultsState>)
+      } else {
+        update({ [key]: v } as Partial<DefaultsState>)
+      }
+    },
+    [update, key],
+  )
+}
