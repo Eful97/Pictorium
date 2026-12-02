@@ -2,6 +2,8 @@ import { describe, expect, it, vi } from "vitest"
 // Real dictionaries and loader: opt out of the global @/lib/i18n mock.
 vi.unmock("@/lib/i18n")
 
+import { GENRE_FALLBACK } from "@/lib/badges"
+import { COMPOUND_LABELS, MS_GENRE_LABELS, normalizeGenreName } from "@/lib/genre-normalize"
 import { baseLangCode, canonicalDictLang, isRankKey } from "@/lib/i18n"
 import { loadLanguage } from "@/lib/i18n-loader"
 import { SUPPORTED_UI_LANGS, UI_LANG_META } from "@/lib/regions"
@@ -75,5 +77,35 @@ describe("UI language coverage (single source: UI_LANG_META)", () => {
         expect(rule.labels[base]?.trim(), `${rule.key}:${base}`).toBeTruthy()
       }
     }
+  })
+
+  // TMDB returns the three TV compound genres in English for most languages
+  // (verified against /genre/tv/list), so a base language needs a
+  // COMPOUND_LABELS row unless TMDB already localizes them (en, he, ro, ar, tr).
+  const TMDB_LOCALIZES_COMPOUNDS = ["en", "he", "ro", "ar", "tr"]
+
+  it("every base language localizes the TV compound genres, with a genre color", () => {
+    const problems: string[] = []
+    for (const base of BASES) {
+      if (TMDB_LOCALIZES_COMPOUNDS.includes(base)) continue
+      const row = COMPOUND_LABELS[base]
+      if (!row) {
+        problems.push(`${base}: no COMPOUND_LABELS row`)
+        continue
+      }
+      for (const label of Object.values(row)) {
+        if (!GENRE_FALLBACK[label]) problems.push(`${base}: no GENRE_FALLBACK color for "${label}"`)
+      }
+    }
+    expect(problems).toEqual([])
+  })
+
+  it("Malay (no TMDB genre names) translates every genre and has a color for each", () => {
+    for (const [en, ms] of Object.entries(MS_GENRE_LABELS)) {
+      expect(normalizeGenreName(en, "ms-MY"), en).toBe(ms)
+      expect(GENRE_FALLBACK[ms], `color for ${ms}`).toBeTruthy()
+    }
+    expect(normalizeGenreName("Sci-Fi & Fantasy", "ms")).toBe("Fiksyen Sains")
+    expect(normalizeGenreName("Perang", "ms")).toBe("Perang")
   })
 })

@@ -84,6 +84,11 @@ export const GENRE_FALLBACK: Record<string, string> = {
   Family: '#2ECC71', Famiglia: '#2ECC71', 'משפחה': '#2ECC71', 'عائلي': '#2ECC71', 'Aile': '#2ECC71', 'Familie': '#2ECC71', 'Familj': '#2ECC71',
   History: '#A67B5B', Storico: '#A67B5B', Storia: '#A67B5B', 'היסטוריה': '#A67B5B', 'تاريخ': '#A67B5B', 'Tarih': '#A67B5B', 'Historisch': '#A67B5B', 'Historisk': '#A67B5B',
   Crime: '#2C3E50', Crimine: '#2C3E50', 'פשע': '#2C3E50', 'جريمة': '#2C3E50', 'Suç': '#2C3E50', 'Misdaad': '#2C3E50', 'Kriminal': '#2C3E50',
+  // Compositi TV (Action & Adventure / Sci-Fi & Fantasy / War & Politics) accorciati in genre-normalize.ts per lingua.
+  'Akční': '#D4A574', 'Akcja': '#D4A574', 'Acción': '#D4A574', 'Ação': '#D4A574', 'アクション': '#D4A574', '액션': '#D4A574',
+  'Sci-fi': '#3498DB', 'Science fiction': '#3498DB', 'Ciencia ficción': '#3498DB', 'Ficção científica': '#3498DB', 'SF': '#3498DB',
+  'Science-fiction': '#3498DB',
+  'Válečný': '#6B4226', 'Wojna': '#6B4226', 'Krieg': '#6B4226', 'Guerre': '#6B4226', '戦争': '#6B4226', '전쟁': '#6B4226',
   // Vietnamita (TMDB vi-VN usa il prefisso "Phim " per i film; JustWatch/forme nude incluse).
   'Phim hành động': '#D4A574', 'Phim Hành Động': '#D4A574', 'Phiêu lưu': '#2E86AB', 'Phim phiêu lưu': '#2E86AB', 'Phim Phiêu Lưu': '#2E86AB', 'Hoạt hình': '#E67E22',
   'Phim hoạt hình': '#E67E22', 'Phim Hoạt Hình': '#E67E22', 'Hài': '#F4D03F', 'Phim hài': '#F4D03F', 'Phim Hài': '#F4D03F', 'Hình sự': '#2C3E50',
