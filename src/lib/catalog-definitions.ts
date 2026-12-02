@@ -40,11 +40,6 @@ export const PICTORIUM_CATALOGS = [
 
 
 
-const PICTORIUM_SEARCH_CATALOGS = [
-  { id: "pictorium-search-movies", name: "🔍 Pictorium — Cerca Film", type: "movie" },
-  { id: "pictorium-search-series", name: "🔍 Pictorium — Cerca Serie TV", type: "series" },
-] as const satisfies readonly PictoriumCatalogDefinition[]
-
 export const PICTORIUM_PEOPLE_SEARCH_CATALOGS = [
   { id: "pictorium-search-people-movies", name: "🔍 Pictorium — Cerca per Persona (Film)", type: "movie" },
   { id: "pictorium-search-people-series", name: "🔍 Pictorium — Cerca per Persona (Serie TV)", type: "series" },
@@ -128,10 +123,6 @@ export function normalizeCatalogIdKeys(record: Record<string, string> | undefine
   for (const [k, v] of Object.entries(record)) out[normalizeCatalogId(k)] = v
   return out
 }
-
-/** @deprecated Alias legacy — usare PICTORIUM_CATALOGS. */
-/** @deprecated Alias legacy — usare PICTORIUM_SEARCH_CATALOGS. */
-/** @deprecated Alias legacy — usare PICTORIUM_PEOPLE_SEARCH_CATALOGS. */
 
 /**
  * Nome dei cataloghi Top 20 / Ultime Uscite JustWatch nella lingua/regione

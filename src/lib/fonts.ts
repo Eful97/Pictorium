@@ -15,8 +15,9 @@ import path from "path"
  * regular, per questo il testo ebraico e arabo dichiara "Rubik" esplicitamente
  * via `fontFamilyFor` (badge-svg-shared).
  *
- * `FONT_FILES` resta il fontdb completo (ordine storico); `fontFilesFor`
- * seleziona i soli gruppi usabili da un render (fontdb resvg per-istanza).
+ * Il fontdb completo segue l'ordine storico Inter → Noto → Rubik → Barlow →
+ * Oswald; `fontFilesFor` seleziona i soli gruppi usabili da un render
+ * (fontdb resvg per-istanza).
  */
 const fontPath = (file: string) => path.join(/* turbopackIgnore: true */ process.cwd(), "src", "assets", "fonts", file)
 
@@ -39,15 +40,6 @@ const FONT_GROUP_RUBIK = [FONT_RUBIK_REGULAR, FONT_RUBIK_BOLD, FONT_RUBIK_BLACK]
 const FONT_GROUP_BARLOW = [FONT_BARLOW_REGULAR, FONT_BARLOW_BOLD, FONT_BARLOW_BLACK] as const
 const FONT_GROUP_OSWALD = [FONT_OSWALD_REGULAR, FONT_OSWALD_SEMIBOLD, FONT_OSWALD_BOLD] as const
 
-/** Fontdb completo: ordine storico Inter → Noto → Rubik → Barlow → Oswald. */
-const FONT_FILES = [
-  ...FONT_GROUP_INTER,
-  FONT_SYMBOLS,
-  ...FONT_GROUP_RUBIK,
-  ...FONT_GROUP_BARLOW,
-  ...FONT_GROUP_OSWALD,
-] as const
-
 /**
  * Gruppi che un singolo render SVG può davvero usare.
  *
@@ -60,8 +52,8 @@ const FONT_FILES = [
  * La selezione è conservativa: Inter c'è sempre, Rubik/Barlow/Oswald solo se
  * l'SVG li dichiara, Noto Symbols2 solo se il testo esce dalle fasce coperte
  * da Inter/Rubik (vedi `fontSubsetFor` in `svg-badge.ts`). Quando tutti i
- * gruppi sono attivi l'ordine è IDENTICO a `FONT_FILES`: stesso fontdb, stessi
- * byte.
+ * gruppi sono attivi l'ordine è IDENTICO a quello storico completo (Inter →
+ * Noto → Rubik → Barlow → Oswald): stesso fontdb, stessi byte.
  */
 export interface FontSubset {
   readonly rubik?: boolean

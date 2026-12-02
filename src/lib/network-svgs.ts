@@ -22,21 +22,6 @@ function networkLogoCacheSet(key: string, value: { png: Buffer; w: number; h: nu
   networkLogoCache.set(key, value)
 }
 
-interface NetworkSvgResult {
-  svg: string
-  w: number
-  h: number
-  networkKey: string
-}
-
-interface NetworkPngResult {
-  png: Buffer
-  w: number
-  h: number
-  networkKey: string
-  matchedName: string
-}
-
 export interface NetworkCandidate {
   name: string
   logoPath: string | null

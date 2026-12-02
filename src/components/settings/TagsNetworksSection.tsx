@@ -268,6 +268,7 @@ export function TagsNetworksSection({ active }: { active: boolean }) {
                     className="flex items-center gap-2 min-w-0 flex-1 cursor-pointer"
                   >
                     {asset ? (
+                      // eslint-disable-next-line @next/next/no-img-element -- local SVG asset
                       <img
                         src={asset}
                         alt=""
@@ -294,6 +295,7 @@ export function TagsNetworksSection({ active }: { active: boolean }) {
               onClick={() => setOtherNetworksEnabled(!otherNetworksEnabled)}
               className="flex items-center gap-2 min-w-0 flex-1 cursor-pointer"
             >
+              {/* eslint-disable-next-line @next/next/no-img-element -- local SVG asset */}
               <img
                 src={TMDB_LOGO_ASSET_URL}
                 alt=""
