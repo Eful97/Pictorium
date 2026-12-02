@@ -1,0 +1,553 @@
+import { notchMaterialOf, type BadgeStyle, type RankingBadgeStyle, type BadgeFont } from "../badge-styles"
+import { isWarmGoldAccent, textColorForBg } from "../accent-color"
+import { GENRE_PILL_PAD_X_FACTOR, applyFillOpacity, escSvg, estimateTextWidth, fontFamilyFor, genreBadgeSafePad, genrePillMaxW, inkStarInkFor, normalizeBadgeFont, starInkFor } from "./core"
+import { TOP_TEXT_ONLY, buildCreditsLabelSvg, buildEditorialLabelSvg, buildGenreCreditsSvg, buildGenreEditorialSvg } from "./editorial-credits"
+import { GenreParts, buildGenreBarSvg, buildGenrePillSvg, buildGenreTextSvg, genreBadgeSvgDims } from "./genre-basic"
+import { buildGenreBorderedSvg, buildGenreGlassSvg, buildGenreGradientBorderSvg, buildGenreInkSvg, buildGenreTintSvg } from "./genre-styles"
+import { buildGenreSplitSvg, buildNotchSvg } from "./notch"
+import { badgeDropShadow, satinPillStops } from "./primitives"
+import { buildExtraBorderedSvg, buildExtraDefaultSvg, buildExtraGlassSvg, buildExtraPillSvg, buildRankingBorderedSvg, buildRankingCornerSvg, buildRankingDefaultSvg, buildRankingGlassSvg, buildRankingNumberSvg, buildRankingPillSvg, buildSplitChipSvg, buildTopGradientBorderSvg, buildTopTintSvg } from "./top-badges"
+
+/**
+ * Testo adattivo dei badge traslucidi (vetro/bordo): stesso bianco del badge
+ * genere (vedi nota in svg-badge.ts).
+ */
+export const TRANSLUCENT_BADGE_TEXT = "#e5e7eb"
+
+
+export interface HouseGenreInput {
+  readonly genreName: string
+  readonly voteStr: string
+  readonly yearStr: string
+  readonly pw: number
+  readonly style?: BadgeStyle
+  readonly accentColor?: string
+  readonly bottomLight?: boolean
+  readonly parts?: GenreParts
+  /** Scala % applicata al font solo per lo stile barra (gli altri scalano via bitmap nel service). */
+  readonly scale?: number
+  /** Dimensione font assoluta (px su griglia 380; senza = base 28.6 della ricetta). */
+  readonly fontSize?: number
+  /** Fill testo esplicito (rgba già risolto; senza = adattivo della ricetta). */
+  readonly textColor?: string
+  /** Opacità 0-100 sul fill finale (ricetta o override; senza = ricetta). */
+  readonly textOpacity?: number
+  /** Font dei testi (default "inter" = resa storica). */
+  readonly font?: BadgeFont
+}
+
+
+export function buildHouseGenreSvg(input: HouseGenreInput): { svg: string; w: number; h: number } {
+  const { genreName, voteStr, yearStr, pw, accentColor, parts } = input
+  const s = input.style || "shadow"
+  const scale = input.scale ?? 100
+  const bottomLight = input.bottomLight
+  const font = normalizeBadgeFont(input.font)
+  // Base 28.6px (+30% scala nativa): resa bilanciata e leggibile, lo slider `gscale` parte da 100.
+  // (La compattezza di pill/colored vive nel padding di buildGenrePillSvg, mai nel font.)
+  let finalFs = (input.fontSize ?? 28.6) * pw / 380
+  // Barra full-width: vedi nota in buildExtraBadgeSVG.
+  if (s === "bar") finalFs = (finalFs * scale) / 100
+  const aestheticMaxW = Math.round(pw * 0.86) // 86% per margine estetico
+  const isMinimal = s === "minimal"
+  let dims = genreBadgeSvgDims(finalFs, genreName, voteStr, yearStr, parts, s, font)
+  let safePad = genreBadgeSafePad(finalFs)
+  // Per shadow, ink e minimal, il builder aggiunge shadowPad*2 al renderW finale
+  const extraShadowPad = s === "shadow" || s === "ink" ? 8 : (isMinimal ? 2 : 0)
+  const estimatedRenderW = dims.totalW + safePad * 2 + extraShadowPad * 2
+  if (estimatedRenderW > aestheticMaxW) {
+    finalFs = Math.max(aestheticMaxW / estimatedRenderW * finalFs, 10)
+    dims = genreBadgeSvgDims(finalFs, genreName, voteStr, yearStr, parts, s, font)
+    safePad = genreBadgeSafePad(finalFs)
+  }
+
+  const notch = notchMaterialOf(s)
+  const isPillStyle = s === "pill" || s === "colored" || s === "tinta" || s === "sfumato" || s === "split" || notch !== null
+  if (isPillStyle) {
+    // Cap anti-sprawl sulla larghezza totale della pill (stesso padX del
+    // builder, zero safePad): il bound resta sul totale textContentW + padX*2.
+    // Itera al massimo 3 volte (converge subito).
+    const maxPillW = genrePillMaxW(pw)
+    for (let i = 0; i < 3; i++) {
+      const _padX = Math.round(finalFs * GENRE_PILL_PAD_X_FACTOR)
+      const _dims = genreBadgeSvgDims(finalFs, genreName, voteStr, yearStr, parts, undefined, font)
+      const total = _dims.textContentW + _padX * 2
+      // Margine 4px: il builder arrotonda per eccesso rispetto alla stima.
+      if (total + 4 <= maxPillW) break
+      finalFs = Math.max((maxPillW - 4) / total * finalFs, 10)
+    }
+    dims = genreBadgeSvgDims(finalFs, genreName, voteStr, yearStr, parts, undefined, font)
+    safePad = genreBadgeSafePad(finalFs)
+  }
+  let fs = Math.round(finalFs)
+  const isPill = s === "pill" || s === "colored"
+  const isBar = s === "bar"
+
+  const isTranslucent = s === "vetro" || s === "bordo"
+  const recipeText = s === "colored"
+    ? textColorForBg(accentColor || "")
+    : isTranslucent
+      ? (bottomLight ? "rgba(0,0,0,0.80)" : TRANSLUCENT_BADGE_TEXT)
+      : (isPill
+        // Pill satinata: stesso alto contrasto di bar/quality/ranking-default
+        // (su fondo chiaro la pill diventa grafite → testo chiaro).
+        ? (bottomLight ? "rgba(255,255,255,0.95)" : "rgba(0,0,0,0.88)")
+        : TRANSLUCENT_BADGE_TEXT)
+  const textColorRaw = input.textColor ?? recipeText
+  const textColor = input.textOpacity !== undefined ? applyFillOpacity(textColorRaw, input.textOpacity) : textColorRaw
+  const bgColor = s === "colored"
+    ? (accentColor && accentColor !== "#555555" ? accentColor : "rgba(255,255,255,0.80)")
+    : (isPill ? "rgba(255,255,255,0.80)" : "rgba(0,0,0,0.80)")
+
+  let result: { svg: string; w: number; h: number }
+  if (notch) {
+    result = buildNotchSvg(genreName, voteStr, yearStr, fs, accentColor, !!bottomLight, notch, "bottom", parts, font)
+  } else if (s === "tinta") {
+    result = buildGenreTintSvg(genreName, voteStr, yearStr, fs, accentColor, !!bottomLight, parts, font)
+  } else if (s === "sfumato") {
+    result = buildGenreGradientBorderSvg(genreName, voteStr, yearStr, fs, accentColor, !!bottomLight, parts, font)
+  } else if (s === "split") {
+    result = buildGenreSplitSvg(genreName, voteStr, yearStr, fs, accentColor, !!bottomLight, parts, font)
+  } else if (s === "editoriale") {
+    result = buildGenreEditorialSvg(genreName, voteStr, yearStr, fs, !!bottomLight, parts)
+  } else if (s === "credits") {
+    result = buildGenreCreditsSvg(genreName, voteStr, yearStr, fs, !!bottomLight, accentColor, pw, parts, font)
+  } else if (s === "bordo") {
+    // Stella: sul corpo milky (banda chiara) l'oro annega → inchiostro testo.
+    result = buildGenreBorderedSvg(genreName, voteStr, yearStr, fs, textColor, bottomLight ?? false, 0, parts, starInkFor(bottomLight, s, textColor), font)
+  } else if (s === "vetro") {
+    result = buildGenreGlassSvg(genreName, voteStr, yearStr, fs, textColor, bottomLight ?? false, 0, parts, starInkFor(bottomLight, s, textColor), font)
+  } else if (isBar) {
+    // Barra genere: testo ad alto contrasto polarizzato sul fondo (come pill).
+    const barText = input.textColor ?? (bottomLight ? "rgba(255,255,255,0.95)" : "rgba(0,0,0,0.88)")
+    const barTextFinal = input.textOpacity === undefined ? barText : applyFillOpacity(barText, input.textOpacity)
+    // Barra satinata: polarità invertita (`satinPillStops`), la stella segue il
+    // contenitore effettivo (barra chiara su banda scura → inchiostro testo).
+    result = buildGenreBarSvg(genreName, voteStr, yearStr, pw, fs, barTextFinal, !!bottomLight, 0, parts, starInkFor(bottomLight, s, barTextFinal), font)
+  } else if (isPill) {
+    // colored: tinta piatta (niente satinatura); pill: satinatura polare.
+    // Stella: la pill satinata usa la stessa polarita della barra
+    // (`satinPillStops(bottomLight)`), quindi inchiostro testo sul contenitore
+    // chiaro e oro sul grafite. colored resta invariata: su accent caldo
+    // (oro/ambra) la stella oro annega, fallback in colore testo.
+    const useSatin = s !== "colored"
+    const starFill = s === "pill"
+      ? starInkFor(bottomLight, "bar", textColor)
+      : (s === "colored" && accentColor && isWarmGoldAccent(accentColor) ? textColor : undefined)
+    result = buildGenrePillSvg(genreName, voteStr, yearStr, fs, bgColor, textColor, 0, parts, !!bottomLight, useSatin, starFill, font)
+  } else {
+    // Testo nudo: `shadow`/`minimal` (buildGenreTextSvg) e `ink`
+    // (buildGenreInkSvg: accento in gradiente + alone, stessa geometria).
+    // L'accento arriva dallo stesso input di `colored` (pipeline per-banda
+    // `adaptiveAccentHexForBand`, risolta dal service); senza accento la resa
+    // ink resta tipografica nell'inchiostro di ricetta. Nessuna placca/bordo.
+    // Stella ink: off-white minimale (adattata sul fondo chiaro), mai oro.
+    const inkStarFill = inkStarInkFor(bottomLight, textColor)
+    const buildBare = (size: number) => s === "ink"
+      ? buildGenreInkSvg(genreName, voteStr, yearStr, size, accentColor, textColor, 0, parts, font, inkStarFill)
+      : buildGenreTextSvg(genreName, voteStr, yearStr, size, textColor, s, 0, parts, font)
+    result = buildBare(fs)
+    // Per shadow/ink il renderW include shadowPad*2 + safePad*2 aggiuntivi
+    // Assicuriamoci che non superi aestheticMaxW
+    let attempts = 0
+    // Max 3 rebuild (come la pill): la pre-shrink qui sopra porta già la
+    // larghezza vicino al target, quindi 3 iterazioni bastano e convergono.
+    while (result.w > aestheticMaxW && attempts < 3) {
+      // Riduciamo fs proporzionalmente al surplus
+      const targetFs = Math.max(Math.round(fs * (aestheticMaxW - 16) / result.w), 10)
+      if (targetFs >= fs) { fs = 10 } else { fs = targetFs }
+      result = buildBare(fs)
+      attempts++
+    }
+  }
+  return result
+}
+
+
+// Testo sotto il numero del nastro Netflix. Per gli anime è l'etichetta fissa
+// "anime" (stessa del passato); per film/serie è l'etichetta del rank (es.
+// "Oggi", "Today") — stesso sistema del badge anime esteso a tutti i rank.
+function netflixSubLabel(isAnime: boolean | undefined, label: string | undefined): string {
+  if (label !== undefined) return label
+  return isAnime ? "anime" : ""
+}
+
+
+export function buildNetflixRankBadgeSVG(rank: number, pw: number, topLight: boolean, side: "left" | "right" = "left", isAnime?: boolean, label?: string, accentColor?: string, opts?: { fontSize?: number; textColor?: string; font?: BadgeFont }) {
+  // Default ribbon size: previous 27.6px base + 10%, with proportional geometry.
+  // fontSize override assoluto (px su griglia 380, dai preset house).
+  const fs = opts?.fontSize !== undefined
+    ? Math.max(Math.round(opts.fontSize * pw / 380), 8)
+    : Math.round(Math.max(24 * 1.15 * 1.10 * pw / 380, 16))
+  const w = Math.round(fs * 2.65)
+  // Sottotitolo presente (anime o film/serie con etichetta): nastro allungato
+  // verso il basso (h × 1.65) per dare pieno respiro alla scritta sopra la V.
+  const subLabel = netflixSubLabel(isAnime, label)
+  const hasSub = subLabel.length > 0
+  // An explicit empty label hides the subtitle while preserving the full ribbon.
+  const h = Math.round(w * (hasSub || label === "" ? 1.65 : 1.35))
+  const slant = Math.round(w * 0.12)
+  const topFs = Math.round(w * 0.25)
+  const isDoubleDigit = rank >= 10
+  const rankFs = Math.round(w * (isDoubleDigit ? 0.48 : 0.54))
+  const rankLetterSpacing = isDoubleDigit ? "-1" : "0"
+  const padRight = Math.round(fs * 0.4)
+  const padBottom = Math.round(fs * 0.4)
+  const totalW = w + padRight
+  const totalH = h + padBottom
+
+  const ribbonMidX = w / 2
+  const ribbonVNotchY = Math.round(h * 0.90)
+
+  // Sottotitolo sotto il numero: calcolato sulla larghezza reale del trapezio alla base
+  // (w - slant) con margine di sicurezza interno (0.82) per evitare qualsiasi sbordatura.
+  let subFs = Math.round(w * 0.19)
+  if (hasSub) {
+    const maxSubW = Math.round((w - slant) * 0.82)
+    const subW = estimateTextWidth(subLabel, subFs, opts?.font)
+    if (subW > maxSubW) {
+      subFs = Math.max(Math.round(subFs * maxSubW / subW), 8)
+    }
+  }
+
+  // TOP, numero e sottotitolo impilati
+  const topY = Math.round(h * (hasSub ? 0.20 : label === "" ? 0.30 : 0.26))
+  const textGap = hasSub ? Math.round(Math.min(topFs, subFs) * 0.25) : 0
+  const rankY = hasSub
+    ? topY + Math.round(topFs / 2) + textGap + Math.round(rankFs / 2)
+    : Math.round(h * 0.60)
+  const subY = hasSub
+    ? Math.round((rankY + Math.round(rankFs / 2) + ribbonVNotchY) / 2)
+    : 0
+
+  const isColored = !!(accentColor && accentColor !== "#555555")
+  const fill = isColored ? accentColor : "url(#nrg)"
+  const recipeText = isColored
+    ? textColorForBg(accentColor)
+    : (topLight ? "rgba(255,255,255,0.80)" : "rgba(0,0,0,0.80)")
+  const textColor = opts?.textColor ?? recipeText
+  const ribbonStroke = isColored
+    ? (textColor === "#ffffff" ? "rgba(255,255,255,0.25)" : "rgba(0,0,0,0.18)")
+    : (topLight ? "rgba(0,0,0,0.12)" : "rgba(255,255,255,0.22)")
+  const textFilter = isColored && textColor !== "#ffffff" ? "" : 'filter="url(#textShadow)"'
+
+  // Nastro top-left (side="left", default): ancorato al bordo sinistro del poster,
+  // lato sinistro dritto e destro inclinato. Modalità Stremio (side="right"): nastro
+  // specchiato orizzontalmente, ancorato al bordo destro — lato destro dritto e
+  // sinistro inclinato, con il pad (ombra) spostato a sinistra e ombra che cade a sinistra.
+  const isRight = side === "right"
+  const pathD = isRight
+    ? `M ${totalW} 0 L ${padRight} 0 L ${padRight + slant} ${h} L ${totalW - ribbonMidX} ${ribbonVNotchY} L ${totalW} ${h} Z`
+    : `M 0 0 L ${w} 0 L ${w - slant} ${h} L ${ribbonMidX} ${ribbonVNotchY} L 0 ${h} Z`
+  const highlightX1 = isRight ? padRight : 0
+  const highlightX2 = isRight ? totalW : w
+  const textX = isRight ? totalW - ribbonMidX : ribbonMidX
+  const shadowDx = isRight ? -1 : 1
+
+  const subEl = hasSub
+    ? `<text x="${textX}" y="${subY}" fill="${textColor}" font-family="${fontFamilyFor(subLabel, opts?.font)}" font-weight="700" font-size="${subFs}" text-anchor="middle" dominant-baseline="central"${textFilter ? ` ${textFilter}` : ""}>${escSvg(subLabel)}</text>`
+    : ""
+
+  const gradDef = isColored ? "" : `<linearGradient id="nrg" x1="0" y1="0" x2="0" y2="1">${satinPillStops(topLight)}</linearGradient>`
+
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${totalW}" height="${totalH}" viewBox="0 0 ${totalW} ${totalH}">
+    <defs>
+      ${gradDef}
+      ${badgeDropShadow("shadow3D", shadowDx)}
+      <filter id="textShadow" x="-30%" y="-30%" width="160%" height="160%">
+        <feDropShadow dx="${shadowDx > 0 ? 0 : -1.5}" dy="1.5" stdDeviation="1" flood-color="#000000" flood-opacity="0.65"/>
+      </filter>
+    </defs>
+    <path d="${pathD}" fill="${fill}" stroke="${ribbonStroke}" stroke-width="1" filter="url(#shadow3D)"/>
+    <line x1="${highlightX1}" y1="1" x2="${highlightX2}" y2="1" stroke="rgba(255,255,255,0.4)" stroke-width="1.2"/>
+    <text x="${textX}" y="${topY}" fill="${textColor}" font-family="${fontFamilyFor("TOP", opts?.font)}" font-weight="800" font-size="${topFs}" text-anchor="middle" dominant-baseline="central" letter-spacing="1"${textFilter ? ` ${textFilter}` : ""}>TOP</text>
+    <text x="${textX}" y="${rankY}" fill="${textColor}" font-family="${fontFamilyFor(String(rank), opts?.font)}" font-weight="900" font-size="${rankFs}" text-anchor="middle" dominant-baseline="central" letter-spacing="${rankLetterSpacing}"${textFilter ? ` ${textFilter}` : ""}>${rank}</text>
+    ${subEl}
+  </svg>`
+  return { svg, w: totalW, h: totalH }
+}
+
+
+export interface HouseRankingInput {
+  readonly rank: number
+  readonly label?: string
+  readonly pw: number
+  readonly topLight?: boolean
+  readonly style?: RankingBadgeStyle
+  readonly accentColor?: string
+  readonly side?: "left" | "right"
+  readonly isAnime?: boolean
+  /** Placca fluttuante con 4 angoli raccordati (badge staccato dal top via toy). */
+  readonly detached?: boolean
+  /**
+   * Nastro top per lo style `colored` (Task P parity gap #1): `false` = placca
+   * piatta con tinta accent (nativo `colored`+ribbon OFF via `accentFill`),
+   * absent/true = nastro (legacy behavior, storico). Altri stili lo ignorano.
+   */
+  readonly ribbon?: boolean
+  /** Dimensione font assoluta (px su griglia 380; senza = base 30 della ricetta). */
+  readonly fontSize?: number
+  /** Fill testo esplicito (rgba già risolto; senza = adattivo della ricetta). */
+  readonly textColor?: string
+  /** Opacità 0-100 sul fill finale (ricetta o override; senza = ricetta). */
+  readonly textOpacity?: number
+  /**
+   * Riempimento piatto con l'accent sul badge default centrato (degrado del
+   * "colored" a nastro disattivato): senza nastro deve colorare il badge
+   * default. Ininfluente sugli altri stili e col nastro attivo.
+   */
+  readonly accentFill?: boolean
+  /** Font dei testi (default "inter" = resa storica). */
+  readonly font?: BadgeFont
+}
+
+
+export function buildHouseRankingSvg(input: HouseRankingInput): { svg: string; w: number; h: number } {
+  const { rank, pw, topLight, accentColor, side, isAnime } = input
+  const s = input.style || "default"
+  const detached = input.detached ?? false
+  const font = normalizeBadgeFont(input.font)
+  const periodText = input.label || "Oggi"
+  const fullText = `#${rank} ${periodText}`
+  const maxBadgeW = pw - 20
+  // Base 30px: placca visibile in alto, lo slider `topBadgeScale` parte da 100.
+  let finalFs = (input.fontSize ?? 30) * pw / 380
+  const projectedW = estimateTextWidth(fullText, finalFs, font) + Math.round(finalFs * 2) + Math.round(finalFs * 0.6) * 2
+  if (projectedW > maxBadgeW) {
+    finalFs = Math.max(maxBadgeW / projectedW * finalFs, 10)
+  }
+
+  const fs = Math.round(finalFs)
+  const notch = notchMaterialOf(s)
+  const isColored = s === "colored"
+  const ribbonOn = input.ribbon ?? true
+  // Legacy `netflix-color` is ribbon-SHAPED for the anchor
+  // (`isRibbonRankingStyle` in badge-styles.ts: poster-service anchors it flush
+  // to the poster edge and sizes it with the ribbon width) and reads Standard
+  // (satin, no accent) in the UI (`resolveRibbonVariant`). It must therefore
+  // render the same satin ribbon as `netflix`: with the old exclusion the
+  // centered default plate was glued to the left edge (render/anchor mismatch).
+  // Stored values are never migrated.
+  const isRibbon = s === "netflix" || s === "netflix-color" || (isColored && ribbonOn)
+  const coloredBg = isColored && accentColor && accentColor !== "#555555" ? accentColor : undefined
+  const bg = coloredBg || (topLight ? "rgba(0,0,0,0.80)" : "rgba(255,255,255,0.80)")
+  const recipeFg = isColored
+    ? textColorForBg(accentColor || "")
+    : (s === "vetro" || s === "bordo")
+      ? (topLight ? "rgba(0,0,0,0.80)" : TRANSLUCENT_BADGE_TEXT)
+      : (topLight ? "rgba(255,255,255,0.95)" : "rgba(0,0,0,0.88)")
+  const rawFg = input.textColor ?? recipeFg
+  const fg = input.textOpacity !== undefined ? applyFillOpacity(rawFg, input.textOpacity) : rawFg
+
+  if (isRibbon) {
+    // Il nastro mostra l'etichetta sotto il numero: per gli anime è "anime",
+    // per film/serie è il periodo del rank (es. "Oggi") — stesso sistema.
+    // Se lo stile è "colored", il nastro prende l'accentColor.
+    const ribbonAccent = isColored ? coloredBg : undefined
+    return buildNetflixRankBadgeSVG(rank, pw, !!topLight, side, isAnime, input.label ?? periodText, ribbonAccent, {
+      fontSize: input.fontSize,
+      textColor: input.textOpacity === undefined ? input.textColor : applyFillOpacity(input.textColor ?? (ribbonAccent ? textColorForBg(ribbonAccent) : (topLight ? "rgba(255,255,255,0.80)" : "rgba(0,0,0,0.80)")), input.textOpacity),
+      font,
+    })
+  } else if (s === "split") {
+    // Flat two-tone chip (single shared builder): accent cell with the rank
+    // numeral + satin cell with the period label. Centered anchor, flush top
+    // (like the default plate); `detached` rounds all four corners.
+    return buildSplitChipSvg({
+      numeral: String(rank),
+      label: periodText,
+      fs,
+      accentColor,
+      topLight: !!topLight,
+      detached,
+      font,
+      textColor: fg,
+      maxWidth: maxBadgeW,
+    })
+  } else if (s === "pill") {
+    return buildRankingPillSvg(fullText, fs, fg, bg, !!topLight, true, font)
+  } else if (s === "corner") {
+    return buildRankingCornerSvg(fullText, fs, accentColor || "#555555", font)
+  } else if (s === "number") {
+    // Standalone numeral: no plate/label — only the rank digits matter, so
+    // the pill-text overflow cap above is irrelevant (fs unused here).
+    return buildRankingNumberSvg(rank, pw, font)
+  } else if (s === "editoriale") {
+    return buildEditorialLabelSvg(fullText, fs, !!topLight)
+  } else if (s === "credits") {
+    return buildCreditsLabelSvg(fullText, fs, !!topLight, accentColor, font)
+  } else if (s === "tinta") {
+    // Anchored like bordo/vetro: flush with the top edge, no gap.
+    return buildTopTintSvg(fullText, fs, accentColor, !!topLight, font)
+  } else if (s === "sfumato") {
+    // Anchored like bordo/vetro: flush with the top edge, no gap.
+    return buildTopGradientBorderSvg(fullText, fs, accentColor, !!topLight, font)
+  } else if (notch) {
+    return buildNotchSvg(fullText, "", "", fs, accentColor, !!topLight, notch, "top", TOP_TEXT_ONLY, font)
+  } else if (s === "vetro") {
+    return buildRankingGlassSvg(fullText, fs, fg, bg, !!topLight, font)
+  } else if (s === "bordo") {
+    return buildRankingBorderedSvg(fullText, fs, fg, !!topLight, font)
+  }
+  // Senza nastro il "colored" colora il badge default: tinta accent piatta
+  // (stesso contratto del builder extra) invece del gradiente satinato.
+  // Task P parity: ribbon=false forza la placca anche senza accentFill esterno.
+  const accentFlat = (input.accentFill || (isColored && !ribbonOn)) && accentColor && accentColor !== "#555555" ? accentColor : undefined
+  return buildRankingDefaultSvg(fullText, fs, accentFlat ? textColorForBg(accentFlat) : fg, bg, !!topLight, accentFlat, detached, font)
+}
+
+
+export interface HouseExtraInput {
+  readonly label: string
+  readonly pw: number
+  readonly topLight?: boolean
+  readonly style?: BadgeStyle | RankingBadgeStyle
+  readonly accentColor?: string
+  /** Placca fluttuante con 4 angoli raccordati (badge staccato dal top via toy). */
+  readonly detached?: boolean
+  /** Dimensione font assoluta (px su griglia 380; senza = base 27 della ricetta, 90% del ranking). */
+  readonly fontSize?: number
+  /** Fill testo esplicito (rgba già risolto; senza = adattivo della ricetta). */
+  readonly textColor?: string
+  /** Opacità 0-100 sul fill finale (ricetta o override; senza = ricetta). */
+  readonly textOpacity?: number
+  /** Font dei testi (default "inter" = resa storica). */
+  readonly font?: BadgeFont
+}
+
+
+/**
+ * Shared sync recipe for the extra badge (custom text, no rank digits):
+ * the single source used by the native poster path (`buildExtraBadgeSVG` in
+ * svg-badge.ts, plus resvg there) and by the Badge Lab house presets
+ * (identical inputs → identical SVG, never a copied renderer). Ribbon and
+ * numeral styles degrade exactly like the native extra badge (default plate,
+ * corner pill) — they stay accepted for backwards compatibility but are not
+ * advertised as native extra styles in the Lab gallery.
+ */
+export function buildHouseExtraSvg(input: HouseExtraInput): { svg: string; w: number; h: number } {
+  // `split` is RANKING-ONLY (`rs=split`): an extra badge reached through the
+  // legacy `rs` fallback (no `xbs`) never renders the two-tone chip — it
+  // degrades to the historic default plate. `xbs=split` is not a valid value,
+  // so nothing is migrated and no extra-side style changes.
+  const rawStyle = input.style || "default"
+  const s = rawStyle === "split" ? "default" : rawStyle
+  const notch = notchMaterialOf(s)
+  const f = normalizeBadgeFont(input.font)
+  // Cap estetico per gli stili compatti: oltre il 65% di pw il testo si
+  // rimpicciolisce (le label corte restano invariate).
+  const maxBadgeW = Math.round(input.pw * 0.65)
+  // Extra al 90% del badge ranking (base 30): a pari fs le label lunghe
+  // ("Candidato Golden Globe") restano compatte rispetto ai rank.
+  let finalFs = (input.fontSize ?? 30 * 0.9) * input.pw / 380
+  const projectedW = estimateTextWidth(input.label, finalFs, f) + Math.round(finalFs * 2) + Math.round(finalFs * 0.6) * 2
+  if (projectedW > maxBadgeW) {
+    finalFs = Math.max(maxBadgeW / projectedW * finalFs, 10)
+  }
+
+  const fs = Math.round(finalFs)
+  const isColored = s === "colored"
+  const isGlass = s === "vetro"
+  const coloredBg = isColored && input.accentColor && input.accentColor !== "#555555" ? input.accentColor : undefined
+  const bg = coloredBg || (input.topLight ? "rgba(0,0,0,0.80)" : "rgba(255,255,255,0.80)")
+  const recipeFg = isColored
+    ? textColorForBg(input.accentColor || "")
+    : (isGlass || s === "bordo")
+      ? (input.topLight ? "rgba(0,0,0,0.80)" : TRANSLUCENT_BADGE_TEXT)
+      : (input.topLight ? "rgba(255,255,255,0.95)" : "rgba(0,0,0,0.88)")
+  const rawFg = input.textColor ?? recipeFg
+  const fg = input.textOpacity !== undefined ? applyFillOpacity(rawFg, input.textOpacity) : rawFg
+
+  let result: { svg: string; w: number; h: number }
+  if (s === "pill") {
+    result = buildExtraPillSvg(input.label, fs, fg, bg, !!input.topLight, true, f)
+  } else if (s === "corner") {
+    // Corner style for every top badge (rank or extra): same flat accent
+    // pill as the ranking corner, fed by the extra label. The 65% cap,
+    // font and accent fallback above apply unchanged.
+    result = buildRankingCornerSvg(input.label, fs, input.accentColor || "#555555", f)
+  } else if (s === "number") {
+    // An extra badge carries no digits: degrade to the corner flat pill so
+    // rank and extra share the same corner anchor under `rs=number`.
+    result = buildRankingCornerSvg(input.label, fs, input.accentColor || "#555555", f)
+  } else if (s === "editoriale") {
+    result = buildEditorialLabelSvg(input.label, fs, !!input.topLight)
+  } else if (s === "credits") {
+    result = buildCreditsLabelSvg(input.label, fs, !!input.topLight, input.accentColor, f)
+  } else if (s === "tinta") {
+    result = buildTopTintSvg(input.label, fs, input.accentColor, !!input.topLight, f)
+  } else if (s === "sfumato") {
+    result = buildTopGradientBorderSvg(input.label, fs, input.accentColor, !!input.topLight, f)
+  } else if (notch) {
+    result = buildNotchSvg(input.label, "", "", fs, input.accentColor, !!input.topLight, notch, "top", TOP_TEXT_ONLY, f)
+  } else if (isGlass) {
+    result = buildExtraGlassSvg(input.label, fs, fg, bg, !!input.topLight, f)
+  } else if (s === "bordo") {
+    result = buildExtraBorderedSvg(input.label, fs, fg, !!input.topLight, f)
+  } else {
+    // colored: passa la tinta accent come flatBg (resta piatta); default: gradiente satinato.
+    result = buildExtraDefaultSvg(input.label, fs, fg, bg, !!input.detached, !!input.topLight, isColored ? bg : undefined, f)
+  }
+  return result
+}
+
+
+/**
+ * Corner-ribbon SVG for the pre-digital "coming soon" sticker (pure,
+ * sync, single source): the same corner geometry the poster composites
+ * with a negative offset (`comingSoonRibbonLayout(pw).offset`), red
+ * gradient band + fitted uppercase label + drop shadow. `svg-badge.ts`
+ * `renderComingSoonRibbon` rasterizes this builder (no second recipe).
+ */
+export function buildComingSoonRibbonSvg(
+  label: string,
+  pw: number,
+  side: "left" | "right" = "left",
+  font: BadgeFont = "inter",
+  /** Optional typography override: absolute font size on the
+   *  380 grid, explicit text color/opacity, opt-out of the reference
+   *  uppercase. All absent = historic look, byte-identical. */
+  typo?: { fontSize?: number; textColor?: string; textOpacity?: number; uppercase?: boolean },
+): { svg: string; w: number; h: number } {
+  const s = pw / 380
+  const CS = Math.round(200 * s)
+  const offset = Math.round(20 * s)
+  const c = CS - offset - Math.round(100 * s)
+  const cx = side === "right" ? CS - c : c
+  const rot = side === "right" ? 45 : -45
+  const half = Math.round(140 * s)
+  const bandH = Math.round(44 * s)
+  const text = typo?.uppercase === false ? label : label.toUpperCase()
+  let fs = typo?.fontSize !== undefined
+    ? Math.max(8, Math.round(typo.fontSize * s))
+    : Math.round(21 * s)
+  const ink = typo?.textColor ?? "#ffffff"
+  const inkFill = typo?.textOpacity !== undefined ? applyFillOpacity(ink, typo.textOpacity) : ink
+  // Il testo deve stare nel segmento visibile (tra i due bordi poster):
+  // oltre sborda a metà lettera e sembra rotto, non "nastro da angolo".
+  // Tetto stretto (120, non tutta la banda): le parole lunghe
+  // ("Prossimamente", "Prochainement"...) respirano invece di toccare i bordi.
+  const maxTextW = Math.round(120 * s)
+  const textW = estimateTextWidth(text, fs, normalizeBadgeFont(font))
+  if (textW > maxTextW) {
+    fs = Math.max(12, Math.floor((fs * maxTextW) / textW))
+  }
+  const labelSvg =
+    `<text x="0" y="${Math.round(1 * s)}" text-anchor="middle" dominant-baseline="central" font-family="${fontFamilyFor(text, normalizeBadgeFont(font))}" font-weight="800" font-size="${fs}" fill="${inkFill}" letter-spacing="0.05em">${escSvg(text)}</text>`
+  const svg =
+    `<svg xmlns="http://www.w3.org/2000/svg" width="${CS}" height="${CS}" viewBox="0 0 ${CS} ${CS}">` +
+    `<defs>` +
+    `<filter id="csShadow" x="-40%" y="-40%" width="180%" height="180%">` +
+    `<feDropShadow dx="0" dy="${Math.round(3 * s)}" stdDeviation="${Math.round(4 * s)}" flood-color="#000000" flood-opacity="0.80"/>` +
+    `</filter>` +
+    `<linearGradient id="csGrad" x1="0" y1="0" x2="0" y2="1">` +
+    `<stop offset="0%" stop-color="#e50914"/>` +
+    `<stop offset="100%" stop-color="#a30810"/>` +
+    `</linearGradient>` +
+    `</defs>` +
+    `<g transform="translate(${cx},${c}) rotate(${rot})" filter="url(#csShadow)">` +
+    `<rect x="${-half}" y="${Math.round(-bandH / 2)}" width="${half * 2}" height="${bandH}" fill="url(#csGrad)"/>` +
+    labelSvg +
+    `</g></svg>`
+  return { svg, w: CS, h: CS }
+}

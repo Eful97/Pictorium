@@ -1,0 +1,269 @@
+import type { BadgeFont } from "../badge-styles"
+import { TYPE_ICON_PATHS, TYPE_ICON_INK_W, type TypeIconKind } from "../type-icon-glyphs"
+import { GENRE_FONT_WEIGHT, GENRE_PILL_PAD_X_FACTOR, GENRE_PILL_PAD_Y_FACTOR, STAR_GRADIENT_DEF, badgeBoxHeight, escSvg, estimateTextWidth, fontFamilyFor, genreBadgeSafePad, textFitAttrs } from "./core"
+import { TOP_SHADOW_FILTER, TOP_SHADOW_PAD, satinPillStops } from "./primitives"
+
+type GenreBadgeText = {
+  readonly genreName: string
+  readonly voteStr: string
+  readonly yearStr: string
+}
+
+
+/**
+ * Quali componenti del badge genere/rating mostrare. Default tutti ON:
+ * con tutte le parti attive l'output SVG \u00e8 byte-identico al precedente
+ * "genere \u2022 \u2605 voto \u2022 anno" (i test di regressione visiva non cambiano).
+ */
+export interface GenreParts {
+  readonly showGenre?: boolean
+  readonly showYear?: boolean
+  readonly showRating?: boolean
+  /** Glifo film/serie inline davanti alla riga (solo glifo, senza sfondo). */
+  readonly typeIcon?: TypeIconKind | null
+}
+
+
+export function normalizeParts(parts?: GenreParts): Required<GenreParts> {
+  return {
+    showGenre: parts?.showGenre ?? true,
+    showYear: parts?.showYear ?? true,
+    showRating: parts?.showRating ?? true,
+    typeIcon: parts?.typeIcon ?? null,
+  }
+}
+
+
+type GenreTextFlowArgs = GenreBadgeText & {
+  readonly fs: number
+  readonly centerX: number
+  readonly y: number
+  readonly parts?: GenreParts
+  readonly style?: string
+  /** Override del fill stella (default: gradiente oro). */
+  readonly starFill?: string
+  /** Font dei testi (default "inter" = resa storica). */
+  readonly font?: BadgeFont
+}
+
+
+export function genreBadgeSvgDims(fs: number, genreName: string, voteStr: string, yearStr: string, parts?: GenreParts, style?: string, font: BadgeFont = "inter") {
+  const isMinimal = style === "minimal"
+  const opts = normalizeParts(parts)
+  const gap = Math.round(fs / 3)
+  const gapStar = Math.round(fs / 6)
+  const bulletW = isMinimal ? Math.round(fs * 0.28) : Math.round(fs * 0.35)
+  const starW = Math.round(fs * 0.92)
+  const genreW = (opts.showGenre && genreName) ? estimateTextWidth(genreName, fs, font) : 0
+  const voteW = (opts.showRating && voteStr) ? estimateTextWidth(voteStr, fs, font) : 0
+  const yearW = (opts.showYear && yearStr) ? estimateTextWidth(yearStr, fs, font) : 0
+  const buf = Math.round(fs * 0.25)
+  // Segmenti condizionali separati da gap+bullet+gap. Con tutti ON questo
+  // produce: genreW + (gap+bulletW+gap) + (starW+gapStar+voteW) + (gap+bulletW+gap) + yearW.
+  const segGenre = genreW > 0 ? 1 : 0
+  const segRating = voteW > 0 ? 1 : 0
+  const segYear = yearW > 0 ? 1 : 0
+  const segCount = segGenre + segRating + segYear
+  // Glifo tipo inline: larghezza = inchiostro (≈0.8 fs) + spazio verso il testo.
+  const iconW = opts.typeIcon ? Math.round(fs * 0.8) : 0
+  // Come ogni altro segmento: spazio + puntino + spazio verso il testo.
+  const iconGap = opts.typeIcon && segCount > 0 ? gap + bulletW + gap : 0
+  const textContentW = (segCount > 0
+    ? (genreW + (segRating ? starW + gapStar + voteW : 0) + yearW) + (segCount - 1) * (gap + bulletW + gap)
+    : 0) + iconW + iconGap
+  const totalW = textContentW + buf
+  const svgH = badgeBoxHeight(fs)
+  return { starW, gap, gapStar, totalW, svgH, genreW, voteW, yearW, bulletW, textContentW, iconW, iconGap }
+}
+
+
+export function buildGenreTextFlow({ genreName, voteStr, yearStr, fs, centerX, y, parts, style, starFill, font = "inter" }: GenreTextFlowArgs) {
+  const isMinimal = style === "minimal"
+  const opts = normalizeParts(parts)
+  const dims = genreBadgeSvgDims(fs, genreName, voteStr, yearStr, opts, style, font)
+  // Allineamento verticale della stella (tutti gli stili): il path 5 punte ha
+  // il centro geometrico in (0,0) ma l'inchiostro e asimmetrico — punta in
+  // alto a -R, base delle due punte inferiori a 0.809R — quindi il centro
+  // dell'inchiostro cade 0.0955R SOPRA l'origine. Il testo usa
+  // `dominant-baseline="central"`, cioe il centro dell'inchiostro sta sulla
+  // `y` condivisa (misurato con resvg: <0.5px). Senza compensazione la stella
+  // risultava ~4-5px piu bassa della riga (screenshot utente "Animazione •
+  // 8.2"); questo spostamento porta il CENTRO INCHIOSTRO della stella sulla
+  // stessa Y del testo (~1-2px sul canvas poster), senza toccare baseline,
+  // larghezze o altezze di badge.
+  const starR = dims.starW / 2
+  const starDy = round2(starR * 0.0955)
+  const hasGenre = opts.showGenre && !!genreName
+  const hasRating = opts.showRating && !!voteStr
+  const hasYear = opts.showYear && !!yearStr
+  // Famiglia effettiva del flusso (stessa semplificazione storica: decide il
+  // genere per l'intero testo). Ebraico/arabo → Rubik anche coi condensed
+  // (Barlow/Oswald non hanno quei glifi), come per Inter.
+  const flowFamily = fontFamilyFor(genreName, font)
+  // Layout a segmenti espliciti, senza dx/dy e senza textLength multi-chunk:
+  // Blink e resvg divergono su TUTTI E TRE — Blink include i dx nella misura
+  // di text-anchor middle/end (spec) mentre resvg li esclude, e resvg ignora
+  // textLength sui flussi multi-tspan (misurato: span invariato con
+  // textLength 200 e 100 su resvg 2.6, onorato solo sul testo a tspan singola
+  // e in Blink sempre). La vecchia compensazione -totalDx/2 era corretta per
+  // resvg ma spostava la riga a sinistra di ~13-18px in Blink, tagliando la
+  // prima lettera nei badge senza margine (bordo/vetro) e sforando il corpo
+  // pill (vedi badge-genre-ink-clipping.test.ts). Ogni segmento ha il suo
+  // <text> ad ancora centrale + textLength = larghezza stimata (tspan singola:
+  // onorato da entrambi i renderer) e la stella e un path posizionato dalle
+  // stesse stime — i due renderer convergono per costruzione e la riga non
+  // puo piu uscire dal contenitore stimato.
+  const bulletText = isMinimal ? "|" : "•"
+  const texts: string[] = []
+  const segText = (text: string, cx: number, w: number, opacity?: number): void => {
+    const op = opacity !== undefined ? ` fill-opacity="${opacity}"` : ""
+    texts.push(`<text x="${round2(cx)}" y="${y}" text-anchor="middle" dominant-baseline="central" font-family="${flowFamily}" font-weight="${GENRE_FONT_WEIGHT}" font-size="${fs}"${textFitAttrs(w)}${op}>${escSvg(text)}</text>`)
+  }
+  let cursor = centerX - dims.textContentW / 2
+  let iconEl = ""
+  if (opts.typeIcon) {
+    // Inchiostro x 3..21, y 4..20 nel viewBox 24: centrato verticalmente su `y`.
+    const s = dims.iconW / TYPE_ICON_INK_W
+    iconEl = `<path fill-rule="evenodd" transform="translate(${round2(cursor - 3 * s)},${round2(y - 12 * s)}) scale(${round2(s)})" d="${TYPE_ICON_PATHS[opts.typeIcon]}"/>`
+    cursor += dims.iconW
+    if (dims.iconGap > 0) {
+      cursor += dims.gap
+      segText(bulletText, cursor + dims.bulletW / 2, dims.bulletW, 0.45)
+      cursor += dims.bulletW + dims.gap
+    }
+  }
+  if (hasGenre) {
+    segText(genreName, cursor + dims.genreW / 2, dims.genreW)
+    cursor += dims.genreW
+    if (hasRating || hasYear) {
+      cursor += dims.gap
+      segText(bulletText, cursor + dims.bulletW / 2, dims.bulletW, 0.45)
+      cursor += dims.bulletW + dims.gap
+    }
+  }
+  let starCx: number | null = null
+  if (hasRating) {
+    starCx = cursor + dims.starW / 2
+    cursor += dims.starW + dims.gapStar
+    segText(voteStr, cursor + dims.voteW / 2, dims.voteW)
+    cursor += dims.voteW
+    if (hasYear) {
+      cursor += dims.gap
+      segText(bulletText, cursor + dims.bulletW / 2, dims.bulletW, 0.45)
+      cursor += dims.bulletW + dims.gap
+    }
+  }
+  if (hasYear) {
+    segText(yearStr, cursor + dims.yearW / 2, dims.yearW)
+    cursor += dims.yearW
+  }
+  let t = iconEl + texts.join("")
+  if (starCx !== null) {
+    t += `<g transform="translate(${round2(starCx)},${round2(y + starDy)})" fill="${starFill ?? "url(#starg)"}"><path d="${starPath(starR)}"/></g>`
+  }
+  return t
+}
+
+
+/** Stella 5 punte centrata in (0,0), raggio esterno R: stesso ingombro del glifo ★. */
+export function starPath(R: number): string {
+  const inner = R * 0.382
+  const pts: string[] = []
+  for (let k = 0; k < 10; k++) {
+    const ang = ((-90 + k * 36) * Math.PI) / 180
+    const r = k % 2 === 0 ? R : inner
+    pts.push(`${round2(r * Math.cos(ang))},${round2(r * Math.sin(ang))}`)
+  }
+  return `M${pts[0]}L${pts.slice(1).join("L")}Z`
+}
+
+
+export function round2(n: number): number {
+  return Math.round(n * 100) / 100
+}
+
+
+export function buildGenreBarSvg(genreName: string, voteStr: string, yearStr: string, pw: number, fs: number, textColor: string, bottomLight: boolean, textOffsetX = 0, parts?: GenreParts, starFill?: string, font: BadgeFont = "inter") {
+  const barH = badgeBoxHeight(fs)
+  const barR = Math.round(fs * 0.7)
+  const textParts = buildGenreTextFlow({ genreName, voteStr, yearStr, fs, centerX: pw / 2 + textOffsetX, y: barH / 2, parts, starFill, font })
+  const pathD = `M 0,${barH} L 0,${barR} A ${barR},${barR} 0 0,1 ${barR},0 L ${pw - barR},0 A ${barR},${barR} 0 0,1 ${pw},${barR} L ${pw},${barH} Z`
+  // Finitura quality-badge: gradiente satinato polarizzato sul fondo (stessa
+  // polarità della pill genere), niente alone d'ombra, bordo adattivo 1.5px
+  // sul profilo. La metà esterna dello stroke sui bordi full-bleed viene
+  // tagliata dal viewport (0.75px, sub-visibile a scala poster).
+  const stroke = bottomLight ? "rgba(0,0,0,0.12)" : "rgba(255,255,255,0.22)"
+  // Ombra 3D sul path: la barra è full-bleed, canvas esatta — le code
+  // laterali/bassa tagliate coincidono col bordo poster (invisibili).
+  const defs = `<defs>${STAR_GRADIENT_DEF}<linearGradient id="gbg" x1="0" y1="0" x2="0" y2="1">${satinPillStops(bottomLight)}</linearGradient>${TOP_SHADOW_FILTER}</defs>`
+  const textEl = `<g fill="${textColor}">${textParts}</g>`
+  const inner = `<path d="${pathD}" fill="url(#gbg)" stroke="${stroke}" stroke-width="1.5" filter="url(#tds)"/>`
+  return { svg: `<svg xmlns="http://www.w3.org/2000/svg" width="${pw}" height="${barH}" viewBox="0 0 ${pw} ${barH}">${defs}${inner}${textEl}</svg>`, w: pw, h: barH }
+}
+
+
+export function buildGenrePillSvg(
+  genreName: string,
+  voteStr: string,
+  yearStr: string,
+  fs: number,
+  bgColor: string,
+  textColor: string,
+  textOffsetX = 0,
+  parts?: GenreParts,
+  topLight = false,
+  useSatin = true,
+  /** Override fill stella (colored su accent caldo: oro → colore testo). */
+  starFill?: string,
+  font: BadgeFont = "inter",
+) {
+  const padX = Math.round(fs * GENRE_PILL_PAD_X_FACTOR)
+  const dims = genreBadgeSvgDims(fs, genreName, voteStr, yearStr, parts, undefined, font)
+  const pillW = dims.textContentW + padX * 2
+  const pillH = fs + Math.round(fs * GENRE_PILL_PAD_Y_FACTOR) * 2
+  const pillR = pillH / 2
+  // Padding simmetrico per la coda dell'ombra (la pill sta in basso, mai a
+  // filo bordo). Vale anche per colored (tinta piatta + ombra).
+  const renderW = pillW + TOP_SHADOW_PAD * 2
+  const renderH = pillH + TOP_SHADOW_PAD * 2
+  const ox = TOP_SHADOW_PAD
+  const oy = TOP_SHADOW_PAD
+  const textParts = buildGenreTextFlow({ genreName, voteStr, yearStr, fs, centerX: ox + pillW / 2 + textOffsetX, y: oy + pillH / 2, parts, starFill, font })
+  const gradDef = useSatin ? `<linearGradient id="gpg" x1="0" y1="0" x2="0" y2="1">${satinPillStops(topLight)}</linearGradient>` : ""
+  const fill = useSatin ? "url(#gpg)" : bgColor
+  const stroke = topLight ? "rgba(0,0,0,0.12)" : "rgba(255,255,255,0.22)"
+  const defs = `<defs>${STAR_GRADIENT_DEF}${gradDef}${TOP_SHADOW_FILTER}</defs>`
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${renderW}" height="${renderH}" viewBox="0 0 ${renderW} ${renderH}">${defs}<rect x="${ox}" y="${oy}" width="${pillW}" height="${pillH}" rx="${pillR}" fill="${fill}" stroke="${stroke}" stroke-width="1.5" filter="url(#tds)"/><g fill="${textColor}">${textParts}</g></svg>`
+  return { svg, w: renderW, h: renderH }
+}
+
+
+export function buildGenreTextSvg(genreName: string, voteStr: string, yearStr: string, fs: number, textColor: string, style: string, textOffsetX = 0, parts?: GenreParts, font: BadgeFont = "inter") {
+  const isMinimal = style === "minimal"
+  const dims = genreBadgeSvgDims(fs, genreName, voteStr, yearStr, parts, style, font)
+  const shadowPad = style === "shadow" ? 8 : (isMinimal ? 2 : 0)
+  const shadowDrop = style === "shadow" ? 5 : (isMinimal ? 1 : 0)
+  const safePad = genreBadgeSafePad(fs)
+  const renderW = dims.totalW + shadowPad * 2 + safePad * 2
+  const renderH = dims.svgH + shadowDrop
+  const textParts = buildGenreTextFlow({ genreName, voteStr, yearStr, fs, centerX: renderW / 2 + textOffsetX, y: shadowDrop + (dims.svgH - shadowDrop) / 2, parts, style, font })
+  let defs = `<defs>${STAR_GRADIENT_DEF}`
+  let filterAttr = ""
+  if (style === "shadow") {
+    defs += `<filter id="sh" x="-50%" y="-50%" width="200%" height="200%"><feDropShadow dx="0" dy="2" stdDeviation="1.5" flood-color="rgba(0,0,0,0.8)"/><feDropShadow dx="0" dy="5" stdDeviation="4.5" flood-color="rgba(0,0,0,0.55)"/></filter></defs>`
+    filterAttr = ' filter="url(#sh)"'
+  } else if (isMinimal) {
+    defs += `<filter id="sh" x="-50%" y="-50%" width="200%" height="200%"><feDropShadow dx="0" dy="1" stdDeviation="1" flood-color="rgba(0,0,0,0.7)"/></filter></defs>`
+    filterAttr = ' filter="url(#sh)"'
+  } else {
+    defs += `</defs>`
+  }
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${renderW}" height="${renderH}" viewBox="0 0 ${renderW} ${renderH}">${defs}<g fill="${textColor}"${filterAttr}>${textParts}</g></svg>`
+  return { svg, w: renderW, h: renderH }
+}
+
+// --- Genre `ink` (bare accent typography) -----------------------------------
+// Stessa geometria/test flow di `shadow` (nessuna placca, nessun bordo): il
+// fill dei glifi è l'accento di scena in gradiente orizzontale (accento →
+// stessa tinta a L+0.12) sopra un alone scuro 1px, con la sola ombra 3D
+// condivisa `tds`. Additivo: nessuno stile esistente cambia.
