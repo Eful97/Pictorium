@@ -163,9 +163,16 @@ function BadgePreview({ style, accentColor, family = "quality" }: { style: strin
         />
       )
     case "cinema":
-      // Age-only: a real rating label so the swatch shows a coloured severity
-      // bar ("Aa" would map to the neutral grey accent).
-      return <BuilderStylePreview base={base} svg={buildAgeEmphasisSvg("18", AGE_SWATCH_FS, "cinema").svg} />
+      // Age: a real rating label so the swatch shows a coloured severity bar
+      // ("Aa" would map to the neutral grey accent).
+      if (family === "age") return <BuilderStylePreview base={base} svg={buildAgeEmphasisSvg("18", AGE_SWATCH_FS, "cinema").svg} />
+      // Quality: the poster embeds this exact PNG as-is.
+      return (
+        <span className={`${base} bg-transparent`}>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="/quality-badges/cinema/4k.png" alt="" className="h-4 w-auto" draggable={false} />
+        </span>
+      )
     case "gradient":
       // Extra-bold glyphs on the shared dark plate (both families): the age
       // swatch shows the solid white label, the quality swatch the per-format

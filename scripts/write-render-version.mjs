@@ -186,6 +186,7 @@ const outputPath = path.join(rootDir, "src", "lib", "render-version.ts")
 const RENDER_DIRS = [
   "public/quality-badges/pack",
   "public/quality-badges/artwork",
+  "public/quality-badges/cinema",
 ]
 
 async function walkRenderDir(rel) {

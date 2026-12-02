@@ -314,6 +314,25 @@ Tier (4K/FHD/HD/SD) e marchi A/V built-in (`dv`, `hdr`, `hdr10plus`, `atmos`,
 - provenienza: artwork generato dall'utente (loghi di terzi ridisegnati, non i
   marchi ufficiali): valutare la licenza prima di una release pubblica.
 
+### Qualità `cinema` (`qbs=cinema`)
+
+STESSO percorso di `artwork` con il proprio set di adesivi: lastra nera, bordo
+metallico, etichetta grande sopra una linea colorata (stile home-video).
+`artworkAssetSet(style)` in `quality-badge-styles.ts` sceglie il set
+(`artwork` | `cinema` | null) e `quality-badges.ts` deriva `isArtwork` da lì:
+colonna, marchi opaque, tier e altezza dell'età `artwork` usano il set attivo.
+
+- asset: `public/quality-badges/cinema/*.png` (stessi 9 nomi di `artwork`,
+  PNG palette con alpha, in `RENDER_DIRS`); tabella `CINEMA_TIER_ASSETS`/
+  `CINEMA_FORMAT_ASSETS` con aspect statici verificati da test;
+- `artH = box testo × CINEMA_HEIGHT_FACTOR` (1.2: l'etichetta è già grande);
+- età: `agebs=cinema` esplicito, oppure `standard` dentro il gruppo
+  `qbs=cinema`, rende la lastra età `cinema` con `fs × CINEMA_HEIGHT_FACTOR`
+  (stessa altezza degli adesivi, larghezza pinnata alla colonna); gli altri
+  `agebs` restano indipendenti; DV + Atmos = due marchi separati;
+- provenienza: ritagli da un'immagine di riferimento fornita dall'utente
+  (contiene loghi Dolby/IMAX): valutare la licenza prima di una release pubblica.
+
 ### Layout del gruppo qualità (`qgl=stacked|row`) + qualità `strip` (`qbs=strip`)
 
 Layout ESPLICITO del gruppo qualità (`QUALITY_GROUP_LAYOUTS` = `stacked`|`row`,

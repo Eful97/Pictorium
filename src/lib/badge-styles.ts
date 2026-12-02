@@ -131,13 +131,19 @@ export const DEFAULT_RANKING_BADGE_STYLE: RankingBadgeStyle = "default"
  * plate. The age pill keeps its own style; DV + Atmos paint as two separate
  * marks (no combo lockup artwork). Missing asset → standard mark, never a 500.
  *
+ * `cinema` uses the SAME sticker path with its own set
+ * (`public/quality-badges/cinema/*.png`, `CINEMA_*_ASSETS`, height factor
+ * `CINEMA_HEIGHT_FACTOR`): black plate, metallic rim, big label over a
+ * coloured line. A `standard` age pill in this group renders as the age
+ * `cinema` plate at the sticker height.
+ *
  * `notch-<materiale>` renders EVERY element of the group (tier, age, A/V marks
  * — including opaque pack artwork) as a text-labelled tongue attached to the
  * poster's side edge (right, mirrored to left when the ribbon owns the corner).
  * It reuses the shared notch skin/materials of genre/rank/extra. `qgl=row` and
  * `strip` degrade to a column for rendering only; saved values are untouched.
  */
-export const QUALITY_BADGE_STYLES = ["standard", "mono", "color", "knockout", "premium", "nova", "gradient", "outline", "strip", "naked", "editoriale", "artwork", "notch-crema", "notch-vetro", "notch-inchiostro", "notch-sfumato"] as const
+export const QUALITY_BADGE_STYLES = ["standard", "mono", "color", "knockout", "premium", "nova", "gradient", "outline", "strip", "naked", "editoriale", "artwork", "cinema", "notch-crema", "notch-vetro", "notch-inchiostro", "notch-sfumato"] as const
 export type QualityBadgeStyle = (typeof QUALITY_BADGE_STYLES)[number]
 
 export const DEFAULT_QUALITY_BADGE_STYLE: QualityBadgeStyle = "standard"

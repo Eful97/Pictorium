@@ -32,7 +32,7 @@ export interface PlaceQualityStackInputs {
   badgeGeoItems: BadgeGeometryItem[]
   displaced: Set<"genre" | "quality" | "network" | "separate" | "rating">
   effComingSoonSide: "left" | "right"
-  effQualityBadgeStyle: "editoriale" | "notch-crema" | "notch-vetro" | "notch-inchiostro" | "notch-sfumato" | "standard" | "mono" | "color" | "knockout" | "premium" | "nova" | "gradient" | "outline" | "strip" | "naked" | "artwork" | null | undefined
+  effQualityBadgeStyle: "editoriale" | "notch-crema" | "notch-vetro" | "notch-inchiostro" | "notch-sfumato" | "standard" | "mono" | "color" | "knockout" | "premium" | "nova" | "gradient" | "outline" | "strip" | "naked" | "artwork" | "cinema" | null | undefined
   effQualityGroupLayout: "stacked" | "row"
   effectiveItemTransforms: Readonly<Record<string, BadgeItemTransform>>
   finalRankBadge: BadgeRender | null

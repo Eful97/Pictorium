@@ -132,6 +132,48 @@ export function artworkFormatAsset(id: string | null | undefined): ArtworkAsset 
 export const ARTWORK_HEIGHT_FACTOR = 1.35
 
 // ---------------------------------------------------------------------------
+// Stile `cinema`: stesso percorso PNG di `artwork` (adesivi finiti embeddati
+// as-is, combo DV+Atmos in due marchi), con il set home-video a lastra nera,
+// bordo metallico ed etichetta grande sopra una linea colorata
+// (`public/quality-badges/cinema/*.png`). Gemello dello stile età `cinema`.
+// ---------------------------------------------------------------------------
+
+const CINEMA_DIR = "quality-badges/cinema/"
+
+export const CINEMA_TIER_ASSETS: Readonly<Record<QualityTier, ArtworkAsset>> = {
+  "4K": { path: `${CINEMA_DIR}4k.png`, aspect: 287 / 149 },
+  FHD: { path: `${CINEMA_DIR}fhd.png`, aspect: 271 / 149 },
+  HD: { path: `${CINEMA_DIR}hd.png`, aspect: 256 / 150 },
+  SD: { path: `${CINEMA_DIR}sd.png`, aspect: 262 / 151 },
+}
+
+export const CINEMA_FORMAT_ASSETS: Readonly<Record<VideoFormat, ArtworkAsset>> = {
+  dv: { path: `${CINEMA_DIR}dv.png`, aspect: 279 / 133 },
+  hdr: { path: `${CINEMA_DIR}hdr.png`, aspect: 280 / 149 },
+  hdr10plus: { path: `${CINEMA_DIR}hdr10plus.png`, aspect: 269 / 133 },
+  atmos: { path: `${CINEMA_DIR}atmos.png`, aspect: 295 / 133 },
+  imax: { path: `${CINEMA_DIR}imax.png`, aspect: 263 / 137 },
+}
+
+/** Altezza dell'adesivo cinema sul box testo: etichetta già grande, ingrandimento minore. */
+export const CINEMA_HEIGHT_FACTOR = 1.2
+
+/** Set di adesivi PNG di uno stile qualità a immagini. */
+export interface ArtworkAssetSet {
+  readonly tier: Readonly<Record<QualityTier, ArtworkAsset>>
+  readonly format: Readonly<Record<VideoFormat, ArtworkAsset>>
+  readonly heightFactor: number
+}
+
+const ARTWORK_SET: ArtworkAssetSet = { tier: ARTWORK_TIER_ASSETS, format: ARTWORK_FORMAT_ASSETS, heightFactor: ARTWORK_HEIGHT_FACTOR }
+const CINEMA_SET: ArtworkAssetSet = { tier: CINEMA_TIER_ASSETS, format: CINEMA_FORMAT_ASSETS, heightFactor: CINEMA_HEIGHT_FACTOR }
+
+/** Set PNG dello stile qualità (`artwork`/`cinema`), null per gli stili dinamici. */
+export function artworkAssetSet(style: QualityBadgeStyle | null | undefined): ArtworkAssetSet | null {
+  return style === "artwork" ? ARTWORK_SET : style === "cinema" ? CINEMA_SET : null
+}
+
+// ---------------------------------------------------------------------------
 // Stile `premium` (additivo, richiesto dall'utente): glifi A/V colorati su una
 // placca COMPATTA scura neutra. La placca è indipendente dalla polarità del
 // fondo (sempre scura) così i marchi colorati restano leggibili sia su top
