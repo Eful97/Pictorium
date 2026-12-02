@@ -22,14 +22,14 @@ function networkLogoCacheSet(key: string, value: { png: Buffer; w: number; h: nu
   networkLogoCache.set(key, value)
 }
 
-export interface NetworkSvgResult {
+interface NetworkSvgResult {
   svg: string
   w: number
   h: number
   networkKey: string
 }
 
-export interface NetworkPngResult {
+interface NetworkPngResult {
   png: Buffer
   w: number
   h: number

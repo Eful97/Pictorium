@@ -40,7 +40,7 @@ export const PICTORIUM_CATALOGS = [
 
 
 
-export const PICTORIUM_SEARCH_CATALOGS = [
+const PICTORIUM_SEARCH_CATALOGS = [
   { id: "pictorium-search-movies", name: "🔍 Pictorium — Cerca Film", type: "movie" },
   { id: "pictorium-search-series", name: "🔍 Pictorium — Cerca Serie TV", type: "series" },
 ] as const satisfies readonly PictoriumCatalogDefinition[]

@@ -40,7 +40,7 @@ const FONT_GROUP_BARLOW = [FONT_BARLOW_REGULAR, FONT_BARLOW_BOLD, FONT_BARLOW_BL
 const FONT_GROUP_OSWALD = [FONT_OSWALD_REGULAR, FONT_OSWALD_SEMIBOLD, FONT_OSWALD_BOLD] as const
 
 /** Fontdb completo: ordine storico Inter → Noto → Rubik → Barlow → Oswald. */
-export const FONT_FILES = [
+const FONT_FILES = [
   ...FONT_GROUP_INTER,
   FONT_SYMBOLS,
   ...FONT_GROUP_RUBIK,
