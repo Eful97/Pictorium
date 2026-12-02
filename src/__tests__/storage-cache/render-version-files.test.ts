@@ -80,4 +80,19 @@ describe("RENDER_FILES consistency", () => {
       expect(files.has(dep), `${root} importa ${dep} non coperto da RENDER_FILES`).toBe(true)
     }
   })
+
+  it("copre i moduli ri-esportati dai barrel elencati (export * from)", () => {
+    // Un barrel in RENDER_FILES (es. badge-svg-shared.ts) non contiene
+    // codice: i pixel vivono nei moduli che ri-esporta. Se uno di quelli
+    // mancasse, modificarlo non busterebbe `rv` (poster in cache stantii).
+    const files = new Set(readRenderFiles())
+    for (const f of files) {
+      if (!f.endsWith(".ts")) continue
+      const src = fs.readFileSync(path.join(ROOT, f), "utf-8")
+      for (const m of src.matchAll(/^export \* from "(\.[^"]+)"/gm)) {
+        const target = path.posix.normalize(path.posix.join(path.posix.dirname(f), m[1])) + ".ts"
+        expect(files.has(target), `${f} ri-esporta ${target} non coperto da RENDER_FILES`).toBe(true)
+      }
+    }
+  })
 })
