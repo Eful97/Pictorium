@@ -1,6 +1,6 @@
 /**
  * i18n regression: catalog/streaming/publication keys must exist natively in
- * all 19 locale dictionaries with real translations (never English fallback,
+ * every locale dictionary with real translations (never English fallback,
  * never raw `ui.*` keys in the UI).
  *
  * Background: the anchor rollback recovery proved these 33 keys were dropped
@@ -25,30 +25,10 @@ import { PublicationLine } from "@/components/PublicationLine"
 // setup-file mock for this file only; every other suite keeps its mock.
 vi.mock("@/lib/i18n", async (importOriginal) => importOriginal<typeof import("@/lib/i18n")>())
 
-import ar from "@/lib/translations/ar.json"
-import cs from "@/lib/translations/cs.json"
-import de from "@/lib/translations/de.json"
-import en from "@/lib/translations/en.json"
-import es from "@/lib/translations/es.json"
-import es419 from "@/lib/translations/es-419.json"
-import fr from "@/lib/translations/fr.json"
-import he from "@/lib/translations/he.json"
-import itDict from "@/lib/translations/it.json"
-import ja from "@/lib/translations/ja.json"
-import ko from "@/lib/translations/ko.json"
-import nl from "@/lib/translations/nl.json"
-import pl from "@/lib/translations/pl.json"
-import pt from "@/lib/translations/pt.json"
-import ro from "@/lib/translations/ro.json"
-import sv from "@/lib/translations/sv.json"
-import tr from "@/lib/translations/tr.json"
-import viDict from "@/lib/translations/vi.json"
-import msDict from "@/lib/translations/ms.json"
+import { DICTIONARIES, DICTIONARY_LANGS } from "../helpers/dictionaries"
 
-const LOCALES: Record<string, Dictionary> = {
-  ar, cs, de, en, es, "es-419": es419, fr, he, it: itDict, ja, ko, nl, pl, pt, ro, sv, tr, vi: viDict, ms: msDict,
-}
-const LOCALE_IDS = Object.keys(LOCALES)
+const LOCALES = DICTIONARIES as Record<string, Dictionary>
+const LOCALE_IDS = DICTIONARY_LANGS
 
 const KEYS = [
   "ui.publicationLabel",
@@ -95,8 +75,7 @@ const PARAMS: Record<string, string[]> = {
 }
 
 describe("catalog/publication i18n keys exist natively in every locale", () => {
-  it("all 33 keys are present and non-empty in all 19 dictionaries (direct import, no fallback)", () => {
-    expect(LOCALE_IDS).toHaveLength(19)
+  it("all 33 keys are present and non-empty in every dictionary (direct import, no fallback)", () => {
     expect(KEYS).toHaveLength(33)
     for (const lang of LOCALE_IDS) {
       const dict = LOCALES[lang] as Record<string, unknown>

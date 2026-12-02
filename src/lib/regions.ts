@@ -149,6 +149,11 @@ export interface UiLangMeta {
  * en-MY, ma `defaultRegionForLang("ms")` punta comunque alla Malesia.
  * Vive in regions.ts — e non in utils.ts — perché utils.ts importa già
  * regions.ts (l'inverso creerebbe una dipendenza circolare).
+ *
+ * Checklist per una nuova lingua: il test
+ * `src/__tests__/i18n-a11y/language-coverage.test.ts` elenca ogni tabella
+ * per-lingua (dizionario, loader, etichette classifica, Natale, TVDB,
+ * sottogeneri) e fallisce nominando la lingua mancante.
  */
 export const UI_LANG_META: readonly UiLangMeta[] = [
   { code: "it", flag: "🇮🇹", name: "Italiano" },

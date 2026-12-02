@@ -4,6 +4,7 @@ import userEvent from "@testing-library/user-event"
 import { LangPicker } from "@/components/LangPicker"
 import { PrefsPanel } from "@/components/settings/PrefsPanel"
 import { renderWithCtx } from "@/__tests__/test-utils"
+import { UI_LANG_META } from "@/lib/regions"
 
 function renderWizard() {
   const onPickLang = vi.fn()
@@ -28,7 +29,7 @@ describe("SetupWizard", () => {
 
   it("mostra le lingue UI al passo lingua", () => {
     renderWizard()
-    // 20 voci lingua UI (incl. Español (Latinoamérica), Português (Portugal),
+    // Una voce per lingua UI (incl. Español (Latinoamérica), Português (Portugal),
     // Português (Brasil), Tiếng Việt e Bahasa Melayu, senza regione chart propria) + tasto back assente al passo 1
     expect(screen.getByText("Italiano")).toBeInTheDocument()
     expect(screen.getByText("English")).toBeInTheDocument()
@@ -37,7 +38,7 @@ describe("SetupWizard", () => {
     expect(screen.getByText("Português (Brasil)")).toBeInTheDocument()
     expect(screen.getByText("Tiếng Việt")).toBeInTheDocument()
     expect(screen.getByText("Bahasa Melayu")).toBeInTheDocument()
-    expect(screen.getAllByRole("button")).toHaveLength(20)
+    expect(screen.getAllByRole("button")).toHaveLength(UI_LANG_META.length)
     // Lo step lingua non accoppia più paese e lingua (vi non ha regione chart)
     expect(screen.queryByText("USA · English")).not.toBeInTheDocument()
     expect(screen.queryByText("ui.back")).not.toBeInTheDocument()
