@@ -11,7 +11,8 @@ describe("badge style groups", () => {
       [GENRE_STYLE_GROUPS, BADGE_STYLES],
       [EXTRA_STYLE_GROUPS, EXTRA_BADGE_STYLES],
       [RANK_VARIANT_GROUPS, RANK_BADGE_VARIANTS],
-      [QUALITY_STYLE_GROUPS, QUALITY_BADGE_STYLES],
+      // The quality groups also drive the age selector: age-only ids (cinema) are valid members.
+      [QUALITY_STYLE_GROUPS, [...QUALITY_BADGE_STYLES, ...AGE_BADGE_STYLES]],
       [SEPARATE_STYLE_GROUPS, SEPARATE_RATINGS_STYLES],
     ] as const
     for (const [groups, options] of cases) for (const g of groups) for (const m of g.members) expect(options as readonly string[]).toContain(m)
@@ -26,7 +27,7 @@ describe("badge style groups", () => {
 
   it("age filters members and degrades a one-member group to a single", () => {
     expect(ids(groupStyleOptions(AGE_BADGE_STYLES, QUALITY_STYLE_GROUPS))).toEqual([
-      "textPill:standard,outline", "icons:color,premium,mono,artwork", "plates:nova,gradient,knockout", "editoriale", "notch:notch-crema,notch-vetro,notch-inchiostro,notch-sfumato",
+      "textPill:standard,outline", "icons:color,premium,mono,artwork", "plates:nova,cinema,gradient,knockout", "editoriale", "notch:notch-crema,notch-vetro,notch-inchiostro,notch-sfumato",
     ])
   })
 })

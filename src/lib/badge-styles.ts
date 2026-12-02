@@ -214,6 +214,9 @@ export function qualityGroupNotchMaterial(
  * italic glyphs — dynamic label, same age-family box as every other style)
  * or "gradient" (bare extra-bold white glyphs with no container — the same
  * material as the quality `gradient` tier, polarity independent) or
+ * "cinema" (age-only black plate with a metallic rim and a glowing accent
+ * bar under the glyphs, coloured by the severity parsed from the label —
+ * `ageCinemaAccent`) or
  * "outline" (wireframe stroked rect with an inner contrast scrim and
  * satin-pill ink glyphs — the same dynamic material as the quality `outline`
  * tier and its A/V marks).
@@ -224,7 +227,7 @@ export function qualityGroupNotchMaterial(
  * Per-shape chain like the age toggle itself: `agebs` query > config
  * token > effective per-shape server defaults > flat > "standard".
  */
-export const AGE_BADGE_STYLES = ["standard", "mono", "color", "knockout", "premium", "nova", "gradient", "outline", "editoriale", "artwork", "notch-crema", "notch-vetro", "notch-inchiostro", "notch-sfumato"] as const
+export const AGE_BADGE_STYLES = ["standard", "mono", "color", "knockout", "premium", "nova", "cinema", "gradient", "outline", "editoriale", "artwork", "notch-crema", "notch-vetro", "notch-inchiostro", "notch-sfumato"] as const
 export type AgeBadgeStyle = (typeof AGE_BADGE_STYLES)[number]
 
 export const DEFAULT_AGE_BADGE_STYLE: AgeBadgeStyle = "standard"

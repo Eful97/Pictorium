@@ -1200,7 +1200,7 @@ export async function renderQualityBadgeGroup(
     // Adesivo età dinamico: dentro un gruppo qualità `artwork` ha la stessa
     // altezza degli adesivi PNG; altrove il box età standard (footprint invariato).
     if (effAgeStyle === "artwork") return buildAgeArtworkSvg(ageText, markFs, markFont, columnW, isArtwork ? Math.round(markRefWidth / ARTWORK_FORMAT_ASSETS.dv.aspect) : undefined)
-    if (effAgeStyle === "mono" || effAgeStyle === "color" || effAgeStyle === "premium" || effAgeStyle === "nova" || effAgeStyle === "outline") {
+    if (effAgeStyle === "mono" || effAgeStyle === "color" || effAgeStyle === "premium" || effAgeStyle === "nova" || effAgeStyle === "outline" || effAgeStyle === "cinema") {
       return buildAgeEmphasisSvg(ageText, markFs, effAgeStyle, !!topLight, markFont, columnW)
     }
     if (isNaked) {

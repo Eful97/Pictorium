@@ -8,7 +8,58 @@ import { AGE_KNOCKOUT_PAD_X_FACTOR, AGE_KNOCKOUT_RADIUS_FACTOR } from "./quality
  *  marks, `nova` by the quality tier/AV marks/every age badge (one material,
  *  see below); `color`/`premium` stay age-only; `outline` is shared by the
  *  quality tier, the age badge and every A/V mark (one wireframe material). */
-export type AgeEmphasisStyle = "mono" | "color" | "premium" | "nova" | "outline"
+export type AgeEmphasisStyle = "mono" | "color" | "premium" | "nova" | "outline" | "cinema"
+
+// ---------------------------------------------------------------------------
+// `cinema` (age-only): black home-video plate with a metallic rim, white
+// glyphs lifted slightly up and a glowing accent bar under them whose colour
+// encodes the age severity parsed from the dynamic label (no per-label asset).
+// ---------------------------------------------------------------------------
+
+/** Cinema body gradient (top → bottom). */
+export const AGE_CINEMA_BODY_TOP = "#1a1a1c"
+
+export const AGE_CINEMA_BODY_BOTTOM = "#000000"
+
+/** Cinema metallic rim stops (top-left → bottom-right). */
+export const AGE_CINEMA_RIM_STOPS = ["#f4f4f6", "#9a9aa0", "#e6e6ea", "#7a7a80"] as const
+
+/** Severity accents: all ages → adults, plus neutral for unknown labels. */
+export const AGE_CINEMA_ACCENTS = {
+  all: "#34c759",
+  guidance: "#00c7be",
+  teen: "#ffcc00",
+  teenPlus: "#ffb020",
+  mature: "#ff8a00",
+  adult: "#ff3b30",
+  unknown: "#8e8e93",
+} as const
+
+const AGE_CINEMA_ALL = new Set(["G", "U", "L", "AL", "T", "TV-Y", "TV-G", "E"])
+const AGE_CINEMA_GUIDANCE = new Set(["PG", "TV-PG"])
+const AGE_CINEMA_ADULT = new Set(["R", "NC-17", "X", "TV-MA"])
+
+/**
+ * Accent colour for an age label. Known letter ratings win first (NC-17 is
+ * adult, not "17"), then the first number in the label (VM14, FSK 16, R18+,
+ * MA15+, TV-Y7). A bare "A" stays unknown: adults-only in India, all ages
+ * elsewhere.
+ */
+export function ageCinemaAccent(label: string): string {
+  const key = label.trim().toUpperCase()
+  if (AGE_CINEMA_ALL.has(key)) return AGE_CINEMA_ACCENTS.all
+  if (AGE_CINEMA_GUIDANCE.has(key)) return AGE_CINEMA_ACCENTS.guidance
+  if (AGE_CINEMA_ADULT.has(key)) return AGE_CINEMA_ACCENTS.adult
+  const m = key.match(/\d+/)
+  if (!m) return AGE_CINEMA_ACCENTS.unknown
+  const n = Number(m[0])
+  if (n === 0) return AGE_CINEMA_ACCENTS.all
+  if (n < 12) return AGE_CINEMA_ACCENTS.guidance
+  if (n < 14) return AGE_CINEMA_ACCENTS.teen
+  if (n < 16) return AGE_CINEMA_ACCENTS.teenPlus
+  if (n < 18) return AGE_CINEMA_ACCENTS.mature
+  return AGE_CINEMA_ACCENTS.adult
+}
 
 
 /** High-contrast mono ink on a dark top (white, like the mono tier marks). */
@@ -166,6 +217,33 @@ export function buildAgeEmphasisSvg(
     const textEl = `<g transform="translate(${cx} ${cy}) skewX(${AGE_NOVA_SKEW_X}) translate(${-cx} ${-cy})"><text x="${cx}" y="${cy}" text-anchor="middle" dominant-baseline="central" font-family="${family}" font-weight="700" font-size="${glyphFs}" letter-spacing="0.06em" fill="${AGE_NOVA_INK}"${textFitAttrs(textW)}>${escSvg(label)}</text></g>`
     return {
       svg: `<svg xmlns="http://www.w3.org/2000/svg" width="${renderW}" height="${renderH}" viewBox="0 0 ${renderW} ${renderH}">${defs}<g filter="url(#tds)">${borderEl}${bodyEl}${sheenEl}${textEl}</g></svg>`,
+      w: renderW,
+      h: renderH,
+    }
+  }
+  if (style === "cinema") {
+    // Metallic rim ring under a black body; glyphs lifted by ~0.14 × fs so
+    // the severity bar fits under them inside the box (footprint unchanged).
+    // The bar is drawn twice: a blurred copy for the glow, a crisp one on top.
+    const bw = Math.max(1.5, Math.round(fs * 0.06 * 2) / 2)
+    const innerW = Math.max(1, totalW - bw * 2)
+    const innerH = Math.max(1, boxH - bw * 2)
+    const innerR = Math.max(0, r - bw)
+    const accent = ageCinemaAccent(label)
+    const textCy = cy - fs * 0.14
+    const barH = Math.max(2, Math.round(fs * 0.14 * 2) / 2)
+    const barW = Math.max(1, Math.min(textW, innerW - fs * 0.6))
+    const barX = cx - barW / 2
+    const barY = cy + fs * 0.4
+    const rimStops = AGE_CINEMA_RIM_STOPS.map((c, i) => `<stop offset="${Math.round((i / (AGE_CINEMA_RIM_STOPS.length - 1)) * 100)}%" stop-color="${c}"/>`).join("")
+    const defs = `<defs><linearGradient id="acmb" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="${AGE_CINEMA_BODY_TOP}"/><stop offset="100%" stop-color="${AGE_CINEMA_BODY_BOTTOM}"/></linearGradient><linearGradient id="acmr" x1="0" y1="0" x2="1" y2="1">${rimStops}</linearGradient><filter id="acmg" x="-20%" y="-300%" width="140%" height="700%"><feGaussianBlur stdDeviation="${Math.max(0.8, fs * 0.06)}"/></filter>${TOP_SHADOW_FILTER}</defs>`
+    const rimEl = `<rect x="${ox}" y="${oy}" width="${totalW}" height="${boxH}" rx="${r}" fill="url(#acmr)"/>`
+    const bodyEl = `<rect x="${ox + bw}" y="${oy + bw}" width="${innerW}" height="${innerH}" rx="${innerR}" fill="url(#acmb)"/>`
+    const bar = `x="${barX}" y="${barY}" width="${barW}" height="${barH}" rx="${barH / 2}" fill="${accent}"`
+    const barEls = `<rect ${bar} filter="url(#acmg)" opacity="0.8"/><rect ${bar}/>`
+    const textEl = `<text x="${cx}" y="${textCy}" text-anchor="middle" dominant-baseline="central" font-family="${family}" font-weight="800" font-size="${glyphFs}" letter-spacing="0.06em" fill="#ffffff"${textFitAttrs(textW)}>${escSvg(label)}</text>`
+    return {
+      svg: `<svg xmlns="http://www.w3.org/2000/svg" width="${renderW}" height="${renderH}" viewBox="0 0 ${renderW} ${renderH}">${defs}<g filter="url(#tds)">${rimEl}${bodyEl}</g>${barEls}${textEl}</svg>`,
       w: renderW,
       h: renderH,
     }

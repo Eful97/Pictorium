@@ -55,7 +55,7 @@ export const NOTCH_VARIANT_LABELS: Readonly<Record<string, string>> = {
 export const QUALITY_STYLE_GROUPS: readonly StyleGroup[] = [
   { id: "textPill", labelKey: "ui.styleGroupTextPill", members: ["standard", "outline", "strip"] },
   { id: "icons", labelKey: "ui.styleGroupIcons", members: ["color", "premium", "mono", "artwork"] },
-  { id: "plates", labelKey: "ui.styleGroupPlates", members: ["nova", "gradient", "knockout"] },
+  { id: "plates", labelKey: "ui.styleGroupPlates", members: ["nova", "cinema", "gradient", "knockout"] },
   { id: "bare", labelKey: "ui.styleGroupBare", members: ["naked", "editoriale"] },
   NOTCH_GROUP,
 ]
