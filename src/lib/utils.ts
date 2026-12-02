@@ -6,22 +6,24 @@ export const IMG_BASE = process.env.NEXT_PUBLIC_TMDB_IMG_URL || "https://image.t
 
 
 
+// Flag/name per language code, for both UI languages and TMDB image/logo
+// language tabs. UI languages come from UI_LANG_META (single source: adding a
+// UI language never touches this file); only the extra TMDB-only languages
+// are listed here.
 export const LANG_FLAGS: Record<string, string> = {
-  it: "🇮🇹", en: "🇬🇧", fr: "🇫🇷", de: "🇩🇪", es: "🇪🇸", "es-419": "🌎", pt: "🇵🇹", "pt-br": "🇧🇷",
-  ja: "🇯🇵", ko: "🇰🇷", zh: "🇨🇳", ru: "🇷🇺", ar: "🇸🇦", nl: "🇳🇱",
-  pl: "🇵🇱", sv: "🇸🇪", tr: "🇹🇷", hi: "🇮🇳", he: "🇮🇱", ro: "🇷🇴",
-  cs: "🇨🇿", da: "🇩🇰", no: "🇳🇴", fi: "🇫🇮", el: "🇬🇷", hu: "🇭🇺",
-  uk: "🇺🇦", th: "🇹🇭", id: "🇮🇩", vi: "🇻🇳", ms: "🇲🇾",
+  ...Object.fromEntries(UI_LANG_META.map((l) => [l.code, l.flag])),
+  zh: "🇨🇳", ru: "🇷🇺", hi: "🇮🇳", da: "🇩🇰", no: "🇳🇴", fi: "🇫🇮",
+  el: "🇬🇷", hu: "🇭🇺", uk: "🇺🇦", th: "🇹🇭", id: "🇮🇩",
 }
 
 export const LANG_NAMES: Record<string, string> = {
-  en: "English", it: "Italiano", fr: "Français", de: "Deutsch",
-  es: "Español", "es-419": "Español (Latinoamérica)", pt: "Português", "pt-br": "Português (Brasil)", ja: "日本語", ko: "한국어",
-  zh: "中文", ru: "Русский", ar: "العربية", nl: "Nederlands",
-  pl: "Polski", sv: "Svenska", tr: "Türkçe", hi: "हिन्दी",
-  he: "עברית", ro: "Română", cs: "Čeština", da: "Dansk",
-  no: "Norsk", fi: "Suomi", el: "Ελληνικά", hu: "Magyar",
-  uk: "Українська", th: "ไทย", id: "Bahasa Indonesia", vi: "Tiếng Việt", ms: "Bahasa Melayu",
+  ...Object.fromEntries(UI_LANG_META.map((l) => [l.code, l.name])),
+  // TMDB tags content as plain "pt" for every variant: the image tabs show
+  // the bare language name, not the UI's "Português (Portugal)".
+  pt: "Português",
+  zh: "中文", ru: "Русский", hi: "हिन्दी", da: "Dansk", no: "Norsk",
+  fi: "Suomi", el: "Ελληνικά", hu: "Magyar", uk: "Українська", th: "ไทย",
+  id: "Bahasa Indonesia",
   xx: "Senza lingua",
 }
 

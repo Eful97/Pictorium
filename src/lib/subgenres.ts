@@ -9,7 +9,7 @@ export interface SubGenreRule {
   labels: Record<string, string>
 }
 
-const SUB_GENRES: SubGenreRule[] = [
+export const SUB_GENRES: readonly SubGenreRule[] = [
   {
     key: "timetravel",
     keywords: ["time travel", "time loop", "time machine", "wormhole", "time manipulation"],

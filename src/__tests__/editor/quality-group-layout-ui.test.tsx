@@ -21,6 +21,7 @@ import { buildDefaultsPreviewUrl } from "@/lib/poster-url"
 import { buildStremioPosterSearchParams } from "@/lib/stremio-poster-params"
 import { QUALITY_GROUP_LAYOUTS } from "@/lib/badge-styles"
 import { createWrapper, renderWithCtx } from "@/__tests__/test-utils"
+import { DICTIONARIES, DICTIONARY_LANGS } from "../helpers/dictionaries"
 
 vi.mock("@/lib/guest-guard", async (importOriginal) => {
   const mod = await importOriginal<typeof import("@/lib/guest-guard")>()
@@ -216,9 +217,8 @@ describe("quality group layout URL wiring", () => {
 
 describe("quality group layout labels", () => {
   it("every dictionary defines the four labels", async () => {
-    const langs = ["en", "it", "de", "fr", "es", "es-419", "pt", "nl", "pl", "cs", "ro", "sv", "tr", "ja", "ko", "vi", "he", "ar"]
-    for (const lang of langs) {
-      const dict = (await import(`../../lib/translations/${lang}.json`)).default as Record<string, string>
+    for (const lang of DICTIONARY_LANGS) {
+      const dict = DICTIONARIES[lang]
       for (const key of ["ui.qualityGroupLayout", "ui.qualityGroupLayoutHint", "ui.qualityGroupLayoutStacked", "ui.qualityGroupLayoutRow"]) {
         expect(dict[key]?.trim(), `${lang}:${key}`).toBeTruthy()
       }

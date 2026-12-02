@@ -13,6 +13,7 @@ import { BadgeDefaultsSection } from "@/components/settings/BadgeDefaultsSection
 import { DEFAULT_SASH_ORDER } from "@/lib/badge-priority"
 import { usePosterEditor, type PosterEditorCtx } from "@/lib/contexts/PosterEditorContext"
 import { renderWithCtx } from "@/__tests__/test-utils"
+import { DICTIONARIES, DICTIONARY_LANGS } from "../helpers/dictionaries"
 
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: vi.fn(), replace: vi.fn(), back: vi.fn() }),
@@ -158,33 +159,13 @@ describe("families stay on the child cards", () => {
   })
 })
 
-describe("t3 i18n (18 lingue)", () => {
+describe("t3 i18n (tutte le lingue)", () => {
   it("every dictionary defines the group keys with non-empty values", async () => {
-    const mods = await Promise.all([
-      import("@/lib/translations/ar.json"),
-      import("@/lib/translations/cs.json"),
-      import("@/lib/translations/de.json"),
-      import("@/lib/translations/en.json"),
-      import("@/lib/translations/es-419.json"),
-      import("@/lib/translations/es.json"),
-      import("@/lib/translations/fr.json"),
-      import("@/lib/translations/he.json"),
-      import("@/lib/translations/it.json"),
-      import("@/lib/translations/ja.json"),
-      import("@/lib/translations/ko.json"),
-      import("@/lib/translations/nl.json"),
-      import("@/lib/translations/pl.json"),
-      import("@/lib/translations/pt.json"),
-      import("@/lib/translations/ro.json"),
-      import("@/lib/translations/sv.json"),
-      import("@/lib/translations/tr.json"),
-      import("@/lib/translations/vi.json"),
-    ])
-    const langs = ["ar","cs","de","en","es-419","es","fr","he","it","ja","ko","nl","pl","pt","ro","sv","tr","vi"] as const
+    const langs = DICTIONARY_LANGS
+    const mods = langs.map((l) => DICTIONARIES[l])
     const keys = ["ui.badgeGroupStyle","ui.badgeGroupBase","ui.badgeGroupOverlay","ui.badgeGroupQuality"] as const
-    expect(mods).toHaveLength(18)
     mods.forEach((mod, i) => {
-      const dict = (mod as { default: Record<string, string> }).default ?? (mod as unknown as Record<string, string>)
+      const dict = mod
       for (const key of keys) {
         expect(dict[key]?.trim(), `${langs[i]}:${key}`).toBeTruthy()
       }
