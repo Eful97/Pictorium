@@ -11,4 +11,12 @@ export interface RecentChange {
 }
 
 export const RECENT_CHANGES: RecentChange[] = [
+  { type: "feature", text: "add sepanc manual anchor for the separate ratings column", sha: "a2337d9", date: "2026-12-03" },
+  { type: "feature", text: "add cinema quality style with PNG sticker set", sha: "64ba0a0", date: "2026-12-02" },
+  { type: "feature", text: "add cinema age badge style with severity accent bar", sha: "bb668c4", date: "2026-12-02" },
+  { type: "fix", text: "translate genres for Malay and TV compound genres for ten languages", sha: "6b15b56", date: "2026-12-02" },
+  { type: "fix", text: "hash every badge-svg module in RENDER_FILES", sha: "df8c5ec", date: "2026-12-02" },
+  { type: "feature", text: "default Malay to global rankings like Vietnamese", sha: "4408b95", date: "2026-12-01" },
+  { type: "fix", text: "drop redundant Malay Christmas alias that broke whole-word matching", sha: "f195db4", date: "2026-12-01" },
+  { type: "feature", text: "add Malay (Bahasa Melayu) interface language", sha: "1ceb376", date: "2026-12-01" },
 ]
