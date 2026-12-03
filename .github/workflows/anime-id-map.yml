@@ -1,0 +1,77 @@
+name: Anime ID map repin
+
+# Lo snapshot src/generated/anime-id-map.json e' un artefatto PINNATO (Fribb/
+# anime-lists): niente fetch a build/run time (vedi docs/anime-id-mapping.md).
+# Questo job settimanale esegue il gate `--check`; se il pin e' stantio
+# (exit 1) rigenera lo snapshot con `--fetch` e apre una PR da rivedere. Mai un
+# commit diretto su master: la PR e' la superficie di review.
+#
+# Exit di `--check`: 0 allineato (nulla da fare), 1 stantio (repin), 2 non
+# verificabile (job rosso: upstream irraggiungibile o snapshot illeggibile).
+#
+# Nota: una PR aperta con GITHUB_TOKEN NON triggera altri workflow (limite di
+# GitHub): dopo l'apertura va lanciata a mano la CI (workflow_dispatch di ci.yml).
+
+on:
+  schedule:
+    - cron: "17 6 * * 1" # lunedi 06:17 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: anime-id-map-repin
+  cancel-in-progress: false
+
+jobs:
+  repin:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        with:
+          node-version: 22
+      # Lo script usa solo moduli built-in di Node: niente `npm ci`.
+      - name: Staleness gate
+        id: check
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          set +e
+          node scripts/build-anime-id-map.mjs --check
+          code=$?
+          set -e
+          echo "code=$code" >> "$GITHUB_OUTPUT"
+          if [ "$code" -ne 0 ] && [ "$code" -ne 1 ]; then exit "$code"; fi
+      - name: Repin snapshot
+        if: steps.check.outputs.code == '1'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          node scripts/build-anime-id-map.mjs --fetch --input "$RUNNER_TEMP/anime-list-full.json"
+          if git diff --quiet -- src/generated/anime-id-map.json; then
+            echo "Snapshot invariato dopo il repin: nessuna PR."
+            exit 0
+          fi
+          rev=$(node -p "require('./src/generated/anime-id-map.json').meta.sourceRevision.slice(0, 7)")
+          case "$rev" in *[!0-9a-f]*|"") echo "Revisione non valida: $rev"; exit 1 ;; esac
+          branch="chore/anime-id-map-${rev}"
+          if git ls-remote --exit-code --heads origin "$branch" >/dev/null 2>&1; then
+            echo "Il branch $branch esiste gia': PR di repin gia' aperta."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git switch -c "$branch"
+          git add src/generated/anime-id-map.json
+          git commit -m "chore(anime): repin anime id map to ${rev}"
+          git push origin "$branch"
+          gh pr create \
+            --base "${GITHUB_REF_NAME}" --head "$branch" \
+            --title "chore(anime): repin anime id map to ${rev}" \
+            --body "Snapshot rigenerato da Fribb/anime-lists @ ${rev} con \`node scripts/build-anime-id-map.mjs --fetch\` (docs/anime-id-mapping.md). Verificare con \`npx vitest run src/__tests__/catalogs/anime-id-map\` prima del merge."
