@@ -354,6 +354,14 @@ export interface BadgeGeometryItem {
    * `top/left/w/h` stay the slot every correction is computed from.
    */
   readonly ink?: { readonly top: number; readonly left: number; readonly w: number; readonly h: number }
+  /**
+   * Quality items only: canvas-px shift from the automatic box to the box the
+   * element takes with a NEUTRAL stored home (the isolated home reference). A
+   * stored home REPLACES the automatic stack box, so the first drag must seed
+   * its offset with `-homeShift` or the badge jumps to the group anchor before
+   * the move. A shift (not a box) so group-level nudges keep it valid.
+   */
+  readonly homeShift?: { readonly x: number; readonly y: number }
 }
 
 /**

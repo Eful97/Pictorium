@@ -595,6 +595,8 @@ export interface QualityBadgeItem {
   readonly h: number
   /** Present only when the item is DETACHED (it owns a per-item correction). */
   readonly png?: Buffer
+  /** Neutral-home reference box in this bitmap's space (see `BadgeGeometryItem.homeBase`). */
+  readonly homeBase?: { readonly top: number; readonly left: number; readonly w: number; readonly h: number }
 }
 
 /** Composed quality group + the authoritative box of every painted element. */
@@ -1334,28 +1336,30 @@ export async function renderQualityBadgeGroup(
     const box = homeT
       ? applyBadgeItemTransform(homeReference(badge), homeT)
       : { top: 0, left: 0, w: badge.w, h: badge.h }
-    // Union with the historic canvas: a shrink/negative offset never hides the
-    // element, and the untouched case keeps the original 0/0 origin and size.
-    const originLeft = Math.min(0, box.left)
-    const originTop = Math.min(0, box.top)
-    const canvasW = Math.max(badge.w, box.left + box.w) - originLeft
-    const canvasH = Math.max(badge.h, box.top + box.h) - originTop
-    const placed = {
-      top: box.top - originTop,
-      left: box.left - originLeft,
-      w: box.w,
-      h: box.h,
-    }
+    // The canvas is ALWAYS the historic natural size: the group anchor (and the
+    // separate column glued below it) is computed from it, so growing it for a
+    // box moved past the frame would shift everything else. A box outside the
+    // frame is DETACHED instead (its own bitmap, composited by the caller).
+    const originLeft = 0
+    const originTop = 0
+    const canvasW = badge.w
+    const canvasH = badge.h
+    const outside = !!homeT && (box.left < 0 || box.top < 0 || box.left + box.w > badge.w || box.top + box.h > badge.h)
+    const placed = { top: box.top, left: box.left, w: box.w, h: box.h }
     // The single mark bitmap is needed either for the group itself or (when
     // detached) as the caller-composited copy: one rasterization as before.
     const markPng = await renderMark(badge)
+    const markScaled = placed.w === badge.w && placed.h === badge.h
+      ? markPng
+      : await sharp(markPng).resize(placed.w, placed.h).toBuffer()
     const items = identified.map((entry, index) => ({
       id: entry.id,
       top: index === 0 ? placed.top : 0,
       left: index === 0 ? placed.left : 0,
       w: index === 0 ? placed.w : entry.badge.w,
       h: index === 0 ? placed.h : entry.badge.h,
-      ...(detachItem(entry.id) ? { png: entry.badge === badge ? markPng : undefined } : {}),
+      homeBase: homeReference(entry.badge),
+      ...((outside || detachItem(entry.id)) ? { png: entry.badge === badge ? markScaled : undefined } : {}),
     }))
     const detached = items.some((item) => item.png != null)
     let png: Buffer
@@ -1366,14 +1370,10 @@ export async function renderQualityBadgeGroup(
     } else if (placed.top === 0 && placed.left === 0 && placed.w === badge.w && placed.h === badge.h) {
       png = markPng
     } else {
-      // Same resize path as an attached scaled element (no second resize rule).
-      const scaled = placed.w === badge.w && placed.h === badge.h
-        ? markPng
-        : await sharp(markPng).resize(placed.w, placed.h).toBuffer()
       png = await sharp({
         create: { width: canvasW, height: canvasH, channels: 4, background: { r: 0, g: 0, b: 0, alpha: 0 } },
       })
-        .composite([{ input: scaled, left: placed.left, top: placed.top }])
+        .composite([{ input: markScaled, left: placed.left, top: placed.top }])
         .png()
         .toBuffer()
     }
@@ -1504,10 +1504,19 @@ export async function renderQualityBadgeGroup(
     }
     if (!nakedStack) curVisTop += rowH + gap
   }
-  const originLeft = Math.min(0, ...boxes.map((b) => b.left))
-  const originTop = Math.min(0, ...boxes.map((b) => b.top))
-  const canvasW = Math.max(totalW, ...boxes.map((b) => b.left + b.w)) - originLeft
-  const canvasH = Math.max(totalH, ...boxes.map((b) => b.top + b.h)) - originTop
+  // A HOME box that leaves the automatic frame is DETACHED (own bitmap, like an
+  // identity correction) instead of growing the canvas: the group anchor and the
+  // separate column glued below it derive from the canvas size, so a grown or
+  // shifted canvas would move every OTHER badge when one is dragged.
+  const outside = boxes.map((b, i) =>
+    homeTransform(identified[i].id) != null &&
+    (b.left < 0 || b.top < 0 || b.left + b.w > totalW || b.top + b.h > totalH),
+  )
+  const inFrame = boxes.filter((_, i) => !outside[i])
+  const originLeft = Math.min(0, ...inFrame.map((b) => b.left))
+  const originTop = Math.min(0, ...inFrame.map((b) => b.top))
+  const canvasW = Math.max(totalW, ...inFrame.map((b) => b.left + b.w)) - originLeft
+  const canvasH = Math.max(totalH, ...inFrame.map((b) => b.top + b.h)) - originTop
 
   // -------------------------------------------------------------------
   // SINGLE-PASS COMPOSITION (the common path).
@@ -1530,6 +1539,7 @@ export async function renderQualityBadgeGroup(
         left: boxes[i].left - originLeft,
         w: boxes[i].w,
         h: boxes[i].h,
+        homeBase: homeReference(allBadges[i]),
       })
     }
     const groupPng = await renderComposedSvg(
@@ -1572,7 +1582,7 @@ export async function renderQualityBadgeGroup(
     // The box is always reported (the editor must offer a handle for every
     // painted element); only an IDENTITY-corrected element is detached from
     // the bitmap and composited by the caller at its transformed box.
-    const detached = detachItem(identified[i].id)
+    const detached = detachItem(identified[i].id) || outside[i]
     const markPng = await renderMark(badge)
     items.push({
       id: identified[i].id,
@@ -1580,7 +1590,12 @@ export async function renderQualityBadgeGroup(
       left: placed.left,
       w: placed.w,
       h: placed.h,
-      ...(detached ? { png: markPng } : {}),
+      homeBase: homeReference(badge),
+      // A frame-leaving home box carries its bitmap at the box size the caller
+      // composites it in (identity-only detach keeps the natural bitmap).
+      ...(detached
+        ? { png: outside[i] && (placed.w !== badge.w || placed.h !== badge.h) ? await sharp(markPng).resize(placed.w, placed.h).toBuffer() : markPng }
+        : {}),
     })
     if (detached) continue
     // A home-scaled element is resized exactly like an attached identity-scaled

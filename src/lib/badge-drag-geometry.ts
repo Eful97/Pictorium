@@ -98,6 +98,8 @@ export interface BadgeDragItem {
    * correction; a per-title surface ignores ghosts entirely.
    */
   readonly ghost?: boolean
+  /** Shift automatic box -> neutral-home box (quality items): seeds the first drag. */
+  readonly homeShift?: { readonly x: number; readonly y: number }
 }
 
 export type BadgeDragAxis = "x" | "y"
@@ -191,7 +193,9 @@ export function parseBadgeDragGeometry(json: unknown): BadgeDragGeometry | null 
       // dello slot include pad d'ombra e tela comune, molto più grande del badge.
       const parsed = box(itemRec.ink) ?? box(itemRec)
       if (!parsed) continue
-      items.push({ id, family, box: parsed, custom: itemRec.custom === true, ghost: itemRec.ghost === true })
+      const hs = itemRec.homeShift as Record<string, unknown> | undefined
+      const homeShift = hs && finite(hs.x) && finite(hs.y) ? { x: hs.x, y: hs.y } : undefined
+      items.push({ id, family, box: parsed, custom: itemRec.custom === true, ghost: itemRec.ghost === true, ...(homeShift ? { homeShift } : {}) })
     }
   }
   return { canvasW, canvasH, kind, layout, boxes, fixedX, items }

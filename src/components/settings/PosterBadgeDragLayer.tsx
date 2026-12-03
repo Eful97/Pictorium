@@ -40,6 +40,7 @@ import {
   BADGE_ITEM_QUALITY_COMBO,
   badgeItemLabelKind,
   badgeItemTransform,
+  isNeutralBadgeItemTransform,
   homeIdForPainted,
   isRatingSlotItemId,
   moveBadgeItemTransform,
@@ -443,6 +444,43 @@ export function PosterBadgeDragLayer({
     [shown, isDefaultsSurface],
   )
 
+  /**
+   * Stored correction of an item BEFORE a gesture, as the write must see it. A
+   * quality HOME that is not stored yet would REPLACE the automatic stack box
+   * with its isolated reference, so the first gesture seeds the offset with the
+   * shift auto box -> reference: the badge stays where it is and only then moves.
+   */
+  const itemBase = useCallback(
+    (target: { readonly id: string; readonly family: "quality" | "separate" }, id: string) => {
+      const current = badgeItemTransform(itemTransforms, id)
+      if (current && !isNeutralBadgeItemTransform(current)) return current
+      if (!isDefaultsSurface || target.family !== "quality") return current
+      const shift = shown?.items.find((i) => i.id === target.id && !i.ghost)?.homeShift
+      return shift ? { scale: current?.scale ?? 100, offsetX: -shift.x, offsetY: -shift.y } : current
+    },
+    [isDefaultsSurface, itemTransforms, shown],
+  )
+
+  /**
+   * An UNTUNED empty-home ghost sits at the group anchor, i.e. exactly over the
+   * first painted badge, where its larger frame reads as that badge's own (too
+   * big) frame. It is not drawn while a painted badge covers its centre; a
+   * ghost the user already moved (custom) is always drawn.
+   */
+  const isShadowedGhost = useCallback(
+    (item: BadgeDragItem): boolean => {
+      if (!item.ghost || item.custom) return false
+      const cx = item.box.left + item.box.w / 2
+      const cy = item.box.top + item.box.h / 2
+      return itemHandles.some((o) => {
+        if (o.ghost || o.family !== item.family) return false
+        const b = o.box
+        return cx >= b.left && cx <= b.left + b.w && cy >= b.top && cy <= b.top + b.h
+      })
+    },
+    [itemHandles],
+  )
+
   const itemOf = useCallback(
     (target: DragTarget): BadgeDragItem | null =>
       target.kind === "item" ? (itemHandles.find((i) => i.id === target.id) ?? null) : null,
@@ -579,7 +617,7 @@ export function PosterBadgeDragLayer({
         if (target.kind === "family" && target.family === "network" && networkHandleLocked) continue
         if (target.kind === "item") {
           const id = itemWriteId(target)
-          const current = badgeItemTransform(itemTransforms, id)
+          const current = itemBase(target, id)
           // A move back onto the automatic box REMOVES the correction (the
           // stored map is the single source: no stale offset survives).
           itemMoves.push({ id, transform: moveBadgeItemTransform(current, delta) })
@@ -597,7 +635,7 @@ export function PosterBadgeDragLayer({
       if (familyMoves.length > 0) defaults.applyFamilyMoves(familyMoves)
       if (itemMoves.length > 0) defaults.applyItemMoves(itemMoves)
     },
-    [defaults, familyProfiles, itemTransforms, itemWriteId, networkHandleLocked, shown],
+    [defaults, familyProfiles, itemBase, itemWriteId, networkHandleLocked, shown],
   )
 
   /** Resize write: the same scale the target's own control writes. */
@@ -605,7 +643,7 @@ export function PosterBadgeDragLayer({
     (target: DragTarget, scale: number) => {
       if (target.kind === "item") {
         const id = itemWriteId(target)
-        const current = badgeItemTransform(itemTransforms, id)
+        const current = itemBase(target, id)
         // Neutral = removed, so shrinking a corrected item back to its
         // automatic size restores the automatic layout.
         defaults.applyItemMoves([{ id, transform: resizeBadgeItemTransform(current, scale) }])
@@ -613,7 +651,7 @@ export function PosterBadgeDragLayer({
       }
       defaults.setFamilyScale(target.family, scale)
     },
-    [defaults, itemTransforms, itemWriteId],
+    [defaults, itemBase, itemWriteId],
   )
 
   /**
@@ -1457,7 +1495,7 @@ export function PosterBadgeDragLayer({
           last painted pill) is drawn DASHED (same handle, no badge under it):
           with a stored correction the dashed frame is exactly where that place
           will paint, and dragging it writes that home/slot. */}
-      {targetLevel === "item" && itemHandles.map((item) => {
+      {targetLevel === "item" && itemHandles.filter((item) => !isShadowedGhost(item)).map((item) => {
         const target: DragTarget = { kind: "item", id: item.id, family: item.family }
         const dragging = isDragMember(target)
         const resizing = sameTarget(resize?.target ?? null, target)

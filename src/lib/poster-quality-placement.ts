@@ -278,6 +278,9 @@ export async function placeQualityStack(ed: PlaceQualityStackEditor, p: PlaceQua
         left: placed.left,
         w: placed.w,
         h: placed.h,
+        ...(item.homeBase
+          ? { homeShift: { x: (item.homeBase.left - item.left) * qualityItemScale, y: (item.homeBase.top - item.top) * qualityItemScale } }
+          : {}),
         // A home correction moves the badge on BOTH surfaces, so a tuned home
         // must read as tuned here too (the editor marks custom handles).
         custom:

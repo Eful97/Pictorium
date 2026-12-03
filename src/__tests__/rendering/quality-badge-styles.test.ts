@@ -1452,10 +1452,11 @@ describe("quality stack homes (content-bound, in-group composition)", () => {
     // (c) siblings keep their own natural size.
     expect([movedAge!.items[0].w, movedAge!.items[0].h]).toEqual([baseA!.items[0].w, baseA!.items[0].h])
     expect([movedAge!.items[2].w, movedAge!.items[2].h]).toEqual([baseA!.items[2].w, baseA!.items[2].h])
-    // (b) offset moves only this badge: canvas grows by the home offset (the
-    //     absolute `left+5` of the pinned era no longer holds because the
-    //     natural badge is centered in the home frame, not flush with it).
-    expect(movedAge!.w).toBeGreaterThan(baseA!.w)
+    // (b) the canvas NEVER grows: the group anchor (and the ratings column glued
+    //     below it) derives from it, so growing it would move every other badge.
+    //     A box leaving the automatic frame is detached (own bitmap) instead.
+    expect([movedAge!.w, movedAge!.h]).toEqual([baseA!.w, baseA!.h])
+    expect(movedAge!.items[1].png).toBeDefined()
   }, 90000)
 
   it("puts the SAME home box on two different sets (absolute determinism)", async () => {
@@ -1487,26 +1488,27 @@ describe("quality stack homes (content-bound, in-group composition)", () => {
     expect([hdrItem.left, hdrItem.top, hdrItem.w, hdrItem.h]).toEqual([hdrPlusItem.left, hdrPlusItem.top, hdrPlusItem.w, hdrPlusItem.h])
   }, 120000)
 
-  it("grows the canvas instead of clipping when a home leaves the frame", async () => {
+  it("detaches a home that leaves the frame instead of growing the canvas", async () => {
     const svc = await import("@/lib/poster-service")
     const base = await svc.renderQualityBadgeGroup("4K", "standard", ["imax"], PW, false, "inter", "VM14")
     const far = await svc.renderQualityBadgeGroup("4K", "standard", ["imax"], PW, false, "inter", "VM14", "standard", {
       "quality:home:age": { scale: 100, offsetX: 0, offsetY: 200 },
     })
     const age = far!.items[1]
-    expect(far!.h).toBeGreaterThan(base!.h)
+    expect([far!.w, far!.h]).toEqual([base!.w, base!.h])
     expect(age.top).toBe(200)
-    expect(age.top + age.h).toBeLessThanOrEqual(far!.h)
-    // The neighbours below keep their AUTOMATIC box (only the canvas grows).
+    expect(age.png).toBeDefined()
+    // The neighbours below keep their AUTOMATIC box (the canvas stays put).
     expect(base!.items[2].top).toBe(base!.items[1].top + base!.items[1].h - TOP_SHADOW_PAD * 2 + gap)
     expect(far!.items[2].top).toBe(base!.items[2].top)
-    // A negative offset grows the canvas on the other side, never a clip.
+    // A negative offset detaches on the other side: no origin shift, no clip.
     const up = await svc.renderQualityBadgeGroup("4K", "standard", ["imax"], PW, false, "inter", "VM14", "standard", {
       "quality:home:tier": { scale: 100, offsetX: 0, offsetY: -25 },
     })
-    expect(up!.items[0].top).toBe(0)
-    expect(up!.h).toBe(base!.h + 25)
-    expect(up!.items[1].top).toBe(base!.items[1].top + 25)
+    expect(up!.items[0].top).toBe(-25)
+    expect(up!.items[0].png).toBeDefined()
+    expect([up!.w, up!.h]).toEqual([base!.w, base!.h])
+    expect(up!.items[1].top).toBe(base!.items[1].top)
   }, 90000)
 
   it("scales a home exactly like an identity scale (same helper, in-group)", async () => {
@@ -1517,7 +1519,9 @@ describe("quality stack homes (content-bound, in-group composition)", () => {
     })
     const mark = grown!.items[2]
     expect([mark.w, mark.h]).toEqual([Math.round(base!.items[2].w * 1.5), Math.round(base!.items[2].h * 1.5)])
-    expect(mark.png).toBeUndefined()
+    // Bigger than the automatic frame: detached at the scaled box size.
+    expect(mark.png).toBeDefined()
+    expect([base!.w, base!.h]).toEqual([grown!.w, grown!.h])
     // A shrink never shrinks the group frame below the automatic column.
     const shrunk = await svc.renderQualityBadgeGroup("4K", "standard", ["imax"], PW, false, "inter", "VM14", "standard", {
       "quality:home:imax": { scale: 60, offsetX: 0, offsetY: 0 },
@@ -1577,23 +1581,23 @@ describe("quality stack homes (content-bound, in-group composition)", () => {
     //     no sibling-derived shrink).
     expect([moved!.items[0].w, moved!.items[0].h]).toEqual([alone!.items[0].w, alone!.items[0].h])
     expect(moved!.items[0].top).toBe(0)
-    expect(moved!.items[0].png).toBeUndefined()
-    // (b) offset moves only this badge: canvas grows by the home offset (the
-    //     absolute `left === 8` of the pinned era no longer holds because the
-    //     natural badge is centered in the home frame, not flush with it).
-    expect(moved!.w).toBeGreaterThan(moved!.items[0].w)
-    // A negative offset grows the canvas on the other side instead of clipping.
+    // (b) past the natural frame it is DETACHED: the canvas keeps its natural
+    //     size (the anchor of everything glued to it never moves).
+    expect(moved!.items[0].png).toBeDefined()
+    expect([moved!.w, moved!.h]).toEqual([alone!.w, alone!.h])
+    // A negative offset detaches on the other side instead of shifting the origin.
     const left = await svc.renderQualityBadgeGroup(null, "standard", null, PW, false, "inter", "VM14", "standard", {
       "quality:home:age": { scale: 100, offsetX: -8, offsetY: 0 },
     })
-    expect(left!.w).toBeGreaterThan(moved!.items[0].w)
-    expect(left!.items[0].left).toBe(0)
+    expect([left!.w, left!.h]).toEqual([alone!.w, alone!.h])
+    expect(left!.items[0].left).toBeLessThan(0)
+    expect(left!.items[0].png).toBeDefined()
     // Scale 200 grows the bitmap itself (same resize path as an item scale).
     const big = await svc.renderQualityBadgeGroup(null, "standard", null, PW, false, "inter", "VM14", "standard", {
       "quality:home:age": { scale: 200, offsetX: 0, offsetY: 0 },
     })
     expect([big!.items[0].w, big!.items[0].h]).toEqual([moved!.items[0].w * 2, moved!.items[0].h * 2])
-    expect([big!.w, big!.h]).toEqual([moved!.items[0].w * 2, moved!.items[0].h * 2])
+    expect([big!.w, big!.h]).toEqual([alone!.w, alone!.h])
   }, 90000)
 
   it("reports a box-only ghost for every EMPTY home (and only for those)", async () => {
