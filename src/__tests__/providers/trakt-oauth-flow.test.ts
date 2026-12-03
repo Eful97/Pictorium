@@ -1054,7 +1054,10 @@ describe("GET /api/trakt/callback", () => {
 
     release(new Response(JSON.stringify(TOKEN_REPLY), { status: 200, headers: { "Content-Type": "application/json" } }))
     const res = await pending
-    expect(fetchSpy).toHaveBeenCalledTimes(1)
+    // Exactly ONE token exchange. Count by endpoint, not by raw fetch calls: the
+    // spy is global, so an unrelated background fetch of the worker (a lazy
+    // import, a leaked task of a previous test) must not fail this assertion.
+    expect(fetchSpy.mock.calls.map(([input]) => String(input)).filter((u) => u.includes("/oauth/token"))).toHaveLength(1)
     expect(res.status).toBe(302)
     expect(res.headers.get("location")).toBe(`/u/${a.uuid}/configure?trakt=failed`)
     // The post-exchange guard stopped the save: no namespace resurrection.
