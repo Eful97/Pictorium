@@ -117,6 +117,7 @@ const USER_SAVED = {
   networkLogoPosition: "auto",
   logoAnchor: "auto",
   qualityAnchor: "auto",
+  separateAnchor: "auto",
   topBadgeAnchor: "auto",
   extraBadgeAnchor: "auto",
   bottomAnchor: "auto",

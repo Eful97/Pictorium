@@ -115,6 +115,7 @@ interface DefaultsPosterPreviewProps {
     defaultNetworkLogoPosition: import("@/lib/types").NetworkLogoPosition
     defaultLogoAnchor: import("@/lib/types").LogoAnchor
     defaultQualityAnchor: import("@/lib/types").QualityAnchor
+    defaultSeparateAnchor: import("@/lib/types").SeparateAnchor
     defaultTopBadgeAnchor: import("@/lib/types").TopBadgeAnchor
     defaultExtraBadgeAnchor: import("@/lib/types").ExtraBadgeAnchor
     defaultBottomAnchor: import("@/lib/types").BottomAnchor
@@ -331,6 +332,7 @@ export function buildDefaultsPreviewUrlFromEditor(
       defaultNetworkLogoPosition: ed.defaultNetworkLogoPosition,
       defaultLogoAnchor: ed.defaultLogoAnchor,
       defaultQualityAnchor: ed.defaultQualityAnchor,
+      defaultSeparateAnchor: ed.defaultSeparateAnchor,
       defaultTopBadgeAnchor: ed.defaultTopBadgeAnchor,
       defaultExtraBadgeAnchor: ed.defaultExtraBadgeAnchor,
       defaultBottomAnchor: ed.defaultBottomAnchor,
@@ -595,6 +597,7 @@ export function DefaultsPosterPreview({ compact, floating, suspended, previewSha
     ed.defaultNetworkLogoPosition,
     ed.defaultLogoAnchor,
     ed.defaultQualityAnchor,
+    ed.defaultSeparateAnchor,
     ed.defaultTopBadgeAnchor,
     ed.defaultExtraBadgeAnchor,
     ed.defaultBottomAnchor,

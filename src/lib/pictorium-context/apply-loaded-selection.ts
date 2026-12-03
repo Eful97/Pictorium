@@ -32,6 +32,7 @@ export type ApplyLoadedSelectionImplEditor = Pick<PosterEditorCtx,
   | "defaultPosterLayout"
   | "defaultPosterShape"
   | "defaultQualityAnchor"
+  | "defaultSeparateAnchor"
   | "defaultTopBadgeAnchor"
   | "loadDefaultsToState"
   | "setBlurFade"
@@ -49,6 +50,7 @@ export type ApplyLoadedSelectionImplEditor = Pick<PosterEditorCtx,
   | "setNetworkLogo"
   | "setNetworkLogoPosition"
   | "setQualityAnchor"
+  | "setSeparateAnchor"
   | "setSelectedBackdrop"
   | "setThumbnailRotationOverride"
   | "setTopBadgeAnchor"
@@ -85,6 +87,7 @@ export function applyLoadedSelectionImpl(ed: ApplyLoadedSelectionImplEditor, p: 
     defaultPosterLayout,
     defaultPosterShape,
     defaultQualityAnchor,
+    defaultSeparateAnchor,
     defaultTopBadgeAnchor,
     loadDefaultsToState,
     setBlurFade,
@@ -102,6 +105,7 @@ export function applyLoadedSelectionImpl(ed: ApplyLoadedSelectionImplEditor, p: 
     setNetworkLogo,
     setNetworkLogoPosition,
     setQualityAnchor,
+    setSeparateAnchor,
     setSelectedBackdrop,
     setThumbnailRotationOverride,
     setTopBadgeAnchor,
@@ -215,6 +219,7 @@ export function applyLoadedSelectionImpl(ed: ApplyLoadedSelectionImplEditor, p: 
     setNetworkLogoPosition(existing.networkLogoPosition ?? defaultNetworkLogoPosition)
     setLogoAnchor(existing.logoAnchor ?? defaultLogoAnchor)
     setQualityAnchor(existing.qualityAnchor ?? defaultQualityAnchor)
+    setSeparateAnchor(existing.separateAnchor ?? defaultSeparateAnchor)
     setTopBadgeAnchor(existing.topBadgeAnchor ?? defaultTopBadgeAnchor)
     setExtraBadgeAnchor(existing.extraBadgeAnchor ?? defaultExtraBadgeAnchor)
     setBottomAnchor(existing.bottomAnchor ?? defaultBottomAnchor)

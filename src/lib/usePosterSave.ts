@@ -1,7 +1,7 @@
 "use client"
 
 import { type LogoAnchor } from "@/lib/logo-layout"
-import { type QualityAnchor, type BottomAnchor, type TopBadgeAnchor, type ExtraBadgeAnchor } from "@/lib/badge-anchor"
+import { type QualityAnchor, type SeparateAnchor, type BottomAnchor, type TopBadgeAnchor, type ExtraBadgeAnchor } from "@/lib/badge-anchor"
 import { useCallback } from "react"
 import type { SearchResult, TMDBImage, Mapping, NetworkLogoPosition, PosterShape } from "./types"
 import { titleOf, isCustomPosterUrl, splitCustomPosterSave, splitCustomBackdropSave } from "./utils"
@@ -138,6 +138,7 @@ interface PosterSaveDeps {
   defaultNetworkLogoPosition?: NetworkLogoPosition
   defaultLogoAnchor?: LogoAnchor
   defaultQualityAnchor?: QualityAnchor
+  defaultSeparateAnchor?: SeparateAnchor
   defaultTopBadgeAnchor?: TopBadgeAnchor
   defaultExtraBadgeAnchor?: ExtraBadgeAnchor
   defaultBottomAnchor?: BottomAnchor
@@ -258,6 +259,8 @@ interface PosterSaveDeps {
   networkLogoPosition: NetworkLogoPosition
   logoAnchor: LogoAnchor
   qualityAnchor: QualityAnchor
+  /** `sepanc` (opzionale: i chiamanti senza colonna separati lo omettono = auto). */
+  separateAnchor?: SeparateAnchor
   topBadgeAnchor: TopBadgeAnchor
   extraBadgeAnchor: ExtraBadgeAnchor
   bottomAnchor: BottomAnchor
@@ -350,6 +353,7 @@ export function usePosterSave(deps: PosterSaveDeps) {
     defaultNetworkLogo, defaultNetworkLogoPosition, defaultRibbonEnabled,
     defaultLogoAnchor,
     defaultQualityAnchor,
+    defaultSeparateAnchor,
     defaultTopBadgeAnchor,
     defaultExtraBadgeAnchor,
     defaultBottomAnchor,
@@ -366,6 +370,7 @@ export function usePosterSave(deps: PosterSaveDeps) {
     setLogoScale, setLogoOffsetX, setLogoOffsetY,     networkLogo, networkLogoPosition, networkLogoFollowTitle, ribbonEnabled, lang, episodeGroupId, posterShape, posterLayout, posterFreshScope,
     logoAnchor,
     qualityAnchor,
+    separateAnchor,
     topBadgeAnchor,
     extraBadgeAnchor,
     bottomAnchor,
@@ -758,6 +763,7 @@ export function usePosterSave(deps: PosterSaveDeps) {
       networkLogoPosition: defaultNetworkLogoPosition,
       logoAnchor: defaultLogoAnchor,
       qualityAnchor: defaultQualityAnchor,
+      separateAnchor: defaultSeparateAnchor,
       topBadgeAnchor: defaultTopBadgeAnchor,
       extraBadgeAnchor: defaultExtraBadgeAnchor,
       bottomAnchor: defaultBottomAnchor,
@@ -831,6 +837,7 @@ export function usePosterSave(deps: PosterSaveDeps) {
       networkLogoPosition,
       logoAnchor,
       qualityAnchor,
+      separateAnchor,
       topBadgeAnchor,
       extraBadgeAnchor,
       bottomAnchor,
@@ -1319,6 +1326,7 @@ export function usePosterSave(deps: PosterSaveDeps) {
           networkLogoPosition: keepFlatKey("networkLogoPosition", networkLogoPosition),
           logoAnchor: keepFlatKey("logoAnchor", logoAnchor),
           qualityAnchor: keepFlatKey("qualityAnchor", qualityAnchor),
+          separateAnchor: keepFlatKey("separateAnchor", separateAnchor),
           topBadgeAnchor: keepFlatKey("topBadgeAnchor", topBadgeAnchor),
           extraBadgeAnchor: keepFlatKey("extraBadgeAnchor", extraBadgeAnchor),
           bottomAnchor: keepFlatKey("bottomAnchor", bottomAnchor),
@@ -1379,7 +1387,7 @@ export function usePosterSave(deps: PosterSaveDeps) {
       if (overrides.silent) throw error
       return false
     }
-  }, [selected, previewPoster, selectedLogo, metaInfo, logoScale, logoOffsetX, logoOffsetY, trendRank, globalBadges, rankingBadges, badgeGenre, badgeYear, badgeRating, badgeQuality, ageBadge, ageCountry, ageBadgeStyle, awardBadgeStyle, customRatings, ratingSources, separateRatings, separateRatingsStyle, seasonalTheme, mdblistAnimeList, loadMappings, customBadge, badgeStyle, rankingBadgeStyle, extraBadgeStyle, badgeFont, qualityBadgeStyle, videoFormats, blurEnabled, blurIntensity, blurFade, blurDarkness, landscapeBlur, landscapeBlurDirty, tintStrength, topShade, topShadeHeight, gradientHeight, topBadgeScale, topBadgeOffsetX, topBadgeOffsetY, extraBadgeScale, extraBadgeOffsetX, extraBadgeOffsetY, genreBadgeScale, qualityBadgeScale, separateBadgeScale, separateBadgeOffsetX, separateBadgeOffsetY, badgeItemTransforms, networkLogoScale, genreBadgeOffsetX, genreBadgeOffsetY, qualityBadgeOffsetX, qualityBadgeOffsetY, networkLogoOffsetX, networkLogoOffsetY, rotationPosters, rotationIncludeNonClean, rotationIncludeOriginal, titleOrigLang, autoRotateClean, autoRotateCleanOverride, defaultAutoRotateClean, excludedPosters, rotationBackdrops, autoRotateBackdrop, defaultAutoRotateBackdrop, excludedBackdrops, backdrops, defaultBadgeStyle, defaultRankingBadgeStyle, defaultExtraBadgeStyle, defaultGlobalBadges, defaultRankingBadges, defaultBadgeGenre, defaultBadgeYear, defaultBadgeRating, defaultBadgeQuality, defaultAgeBadge, defaultAgeCountry, defaultAgeBadgeStyle, defaultAwardBadgeStyle, defaultCustomRatings, defaultSeparateRatings, defaultBadgeFont, defaultQualityBadgeStyle, defaultVideoFormats, defaultNetworkLogo, defaultNetworkLogoPosition, defaultLogoAnchor, defaultQualityAnchor, defaultTopBadgeAnchor, defaultBottomAnchor, defaultRibbonEnabled, posters, mappingsMap, accentColor, autoAccentColor, backdropOffsetX, backdropOffsetY, backdropScale, selectedBackdrop, networkLogo, networkLogoPosition, logoAnchor, qualityAnchor, topBadgeAnchor, extraBadgeAnchor, bottomAnchor, networkLogoFollowTitle, ribbonEnabled, episodeGroupId, episodeThumbnailStills, thumbnailRotationOverride, posterShape, posterLayout, posterFreshScope, portraitBaseBackdropPath, portraitBaseLogoPath, logoAutoSelected, logoText, logoFont]) // eslint-disable-line react-hooks/exhaustive-deps -- intentionally complete to save all poster state
+  }, [selected, previewPoster, selectedLogo, metaInfo, logoScale, logoOffsetX, logoOffsetY, trendRank, globalBadges, rankingBadges, badgeGenre, badgeYear, badgeRating, badgeQuality, ageBadge, ageCountry, ageBadgeStyle, awardBadgeStyle, customRatings, ratingSources, separateRatings, separateRatingsStyle, seasonalTheme, mdblistAnimeList, loadMappings, customBadge, badgeStyle, rankingBadgeStyle, extraBadgeStyle, badgeFont, qualityBadgeStyle, videoFormats, blurEnabled, blurIntensity, blurFade, blurDarkness, landscapeBlur, landscapeBlurDirty, tintStrength, topShade, topShadeHeight, gradientHeight, topBadgeScale, topBadgeOffsetX, topBadgeOffsetY, extraBadgeScale, extraBadgeOffsetX, extraBadgeOffsetY, genreBadgeScale, qualityBadgeScale, separateBadgeScale, separateBadgeOffsetX, separateBadgeOffsetY, badgeItemTransforms, networkLogoScale, genreBadgeOffsetX, genreBadgeOffsetY, qualityBadgeOffsetX, qualityBadgeOffsetY, networkLogoOffsetX, networkLogoOffsetY, rotationPosters, rotationIncludeNonClean, rotationIncludeOriginal, titleOrigLang, autoRotateClean, autoRotateCleanOverride, defaultAutoRotateClean, excludedPosters, rotationBackdrops, autoRotateBackdrop, defaultAutoRotateBackdrop, excludedBackdrops, backdrops, defaultBadgeStyle, defaultRankingBadgeStyle, defaultExtraBadgeStyle, defaultGlobalBadges, defaultRankingBadges, defaultBadgeGenre, defaultBadgeYear, defaultBadgeRating, defaultBadgeQuality, defaultAgeBadge, defaultAgeCountry, defaultAgeBadgeStyle, defaultAwardBadgeStyle, defaultCustomRatings, defaultSeparateRatings, defaultBadgeFont, defaultQualityBadgeStyle, defaultVideoFormats, defaultNetworkLogo, defaultNetworkLogoPosition, defaultLogoAnchor, defaultQualityAnchor, defaultSeparateAnchor, defaultTopBadgeAnchor, defaultExtraBadgeAnchor, defaultBottomAnchor, defaultRibbonEnabled, posters, mappingsMap, accentColor, autoAccentColor, backdropOffsetX, backdropOffsetY, backdropScale, selectedBackdrop, networkLogo, networkLogoPosition, logoAnchor, qualityAnchor, separateAnchor, topBadgeAnchor, extraBadgeAnchor, bottomAnchor, networkLogoFollowTitle, ribbonEnabled, episodeGroupId, episodeThumbnailStills, thumbnailRotationOverride, posterShape, posterLayout, posterFreshScope, portraitBaseBackdropPath, portraitBaseLogoPath, logoAutoSelected, logoText, logoFont]) // eslint-disable-line react-hooks/exhaustive-deps -- intentionally complete to save all poster state
 
   /**
    * Cover-only save ("Salva solo poster" / "Save poster only"): persists

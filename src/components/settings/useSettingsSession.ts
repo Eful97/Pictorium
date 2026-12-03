@@ -776,6 +776,7 @@ export function useSettingsSession(): SettingsSessionResult {
       setDefaultNetworkLogoPosition: makeSimpleSetter(updateSession, "defaultNetworkLogoPosition"),
       setDefaultLogoAnchor: makeSimpleSetter(updateSession, "defaultLogoAnchor"),
       setDefaultQualityAnchor: makeSimpleSetter(updateSession, "defaultQualityAnchor"),
+      setDefaultSeparateAnchor: makeSimpleSetter(updateSession, "defaultSeparateAnchor"),
       setDefaultTopBadgeAnchor: makeSimpleSetter(updateSession, "defaultTopBadgeAnchor"),
       setDefaultExtraBadgeAnchor: makeSimpleSetter(updateSession, "defaultExtraBadgeAnchor"),
       setDefaultBottomAnchor: makeSimpleSetter(updateSession, "defaultBottomAnchor"),

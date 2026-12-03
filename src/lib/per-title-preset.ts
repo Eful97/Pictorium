@@ -106,6 +106,7 @@ export type PerTitleVisualBareKey =
   | "networkLogoPosition"
   | "logoAnchor"
   | "qualityAnchor"
+  | "separateAnchor"
   | "topBadgeAnchor"
   | "extraBadgeAnchor"
   | "bottomAnchor"
@@ -342,6 +343,7 @@ export function projectPerTitleVisualPreset(
     "networkLogo", "networkLogoPosition",
     "logoAnchor",
     "qualityAnchor",
+    "separateAnchor",
     "topBadgeAnchor",
     "extraBadgeAnchor",
     "bottomAnchor",

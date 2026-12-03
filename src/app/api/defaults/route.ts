@@ -1,7 +1,7 @@
 import { LOGO_ANCHORS } from "@/lib/logo-layout"
 import { SEPARATE_BOTTOM_COLORS } from "@/lib/badge-styles"
 import { BADGE_OVERFLOW_MODES } from "@/lib/badge-overflow"
-import { QUALITY_ANCHORS, BOTTOM_ANCHORS, TOP_BADGE_ANCHORS, EXTRA_BADGE_ANCHORS } from "@/lib/badge-anchor"
+import { QUALITY_ANCHORS, SEPARATE_ANCHORS, BOTTOM_ANCHORS, TOP_BADGE_ANCHORS, EXTRA_BADGE_ANCHORS } from "@/lib/badge-anchor"
 import { NextRequest } from "next/server"
 import { getServerDefaultsChecked, setServerDefaults, getServerDefaultsForUser, getStoredUserDefaults, setServerDefaultsForUser, getInstanceEnvDefaults, type ServerDefaults } from "@/lib/server-defaults"
 import { cacheInvalidatePosterData } from "@/lib/cache"
@@ -188,6 +188,7 @@ const defaultsSchema = z.object({
   networkLogoPosition: z.enum(NETWORK_LOGO_POSITIONS).optional(),
   logoAnchor: z.enum(LOGO_ANCHORS).optional(),
   qualityAnchor: z.enum(QUALITY_ANCHORS).optional(),
+  separateAnchor: z.enum(SEPARATE_ANCHORS).optional(),
   topBadgeAnchor: z.enum(TOP_BADGE_ANCHORS).optional(),
   extraBadgeAnchor: z.enum(EXTRA_BADGE_ANCHORS).optional(),
   bottomAnchor: z.enum(BOTTOM_ANCHORS).optional(),
@@ -335,6 +336,7 @@ const defaultsSchema = z.object({
     watchRegion: z.string().max(2).optional(),
     logoAnchor: z.enum(LOGO_ANCHORS).optional(),
     qualityAnchor: z.enum(QUALITY_ANCHORS).optional(),
+    separateAnchor: z.enum(SEPARATE_ANCHORS).optional(),
     topBadgeAnchor: z.enum(TOP_BADGE_ANCHORS).optional(),
     extraBadgeAnchor: z.enum(EXTRA_BADGE_ANCHORS).optional(),
     bottomAnchor: z.enum(BOTTOM_ANCHORS).optional(),

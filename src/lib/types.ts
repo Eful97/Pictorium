@@ -1,8 +1,8 @@
 import type { LogoAnchor } from "./logo-layout"
 export type { LogoAnchor }
-import type { QualityAnchor, BottomAnchor, TopBadgeAnchor, ExtraBadgeAnchor } from "./badge-anchor"
+import type { QualityAnchor, SeparateAnchor, BottomAnchor, TopBadgeAnchor, ExtraBadgeAnchor } from "./badge-anchor"
 import { ANCHOR_CHOICES_REL, ANCHOR_POSITIONS, LOGO_RELATIVE_POSITIONS } from "./badge-anchor"
-export type { QualityAnchor }
+export type { QualityAnchor, SeparateAnchor }
 export type { TopBadgeAnchor }
 export type { ExtraBadgeAnchor }
 export type { BottomAnchor }
@@ -456,6 +456,7 @@ export interface Mapping {
   networkLogoPosition?: NetworkLogoPosition | null
   logoAnchor?: LogoAnchor | null
   qualityAnchor?: QualityAnchor | null
+  separateAnchor?: SeparateAnchor | null
   topBadgeAnchor?: TopBadgeAnchor | null
   extraBadgeAnchor?: ExtraBadgeAnchor | null
   bottomAnchor?: BottomAnchor | null
@@ -641,6 +642,7 @@ export interface LandscapeSettings {
   networkLogoPosition?: NetworkLogoPosition | null
   logoAnchor?: LogoAnchor | null
   qualityAnchor?: QualityAnchor | null
+  separateAnchor?: SeparateAnchor | null
   topBadgeAnchor?: TopBadgeAnchor | null
   extraBadgeAnchor?: ExtraBadgeAnchor | null
   bottomAnchor?: BottomAnchor | null
@@ -788,6 +790,7 @@ export function effectiveMappingForShape(mapping: Mapping | null, shape: PosterS
     networkLogoPosition: l.networkLogoPosition ?? mapping.networkLogoPosition,
     logoAnchor: l.logoAnchor ?? mapping.logoAnchor,
     qualityAnchor: l.qualityAnchor ?? mapping.qualityAnchor,
+    separateAnchor: l.separateAnchor ?? mapping.separateAnchor,
     topBadgeAnchor: l.topBadgeAnchor ?? mapping.topBadgeAnchor,
     extraBadgeAnchor: l.extraBadgeAnchor ?? mapping.extraBadgeAnchor,
     bottomAnchor: l.bottomAnchor ?? mapping.bottomAnchor,

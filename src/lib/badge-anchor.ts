@@ -118,6 +118,36 @@ export function resolveQualityAnchor(chain: {
 }
 
 /**
+ * Ancora della colonna rating separati (`sepanc`, solo Standard, modalità
+ * colonna). `auto` = segue la qualità (storico). Le 9 posizioni fisse sono
+ * manuali; NESSUN `above`/`below` (il gruppo non si riferisce al logo).
+ */
+export const SEPARATE_ANCHORS = ANCHOR_CHOICES
+export type SeparateAnchor = AnchorChoice
+
+export function isSeparateAnchor(v: unknown): v is SeparateAnchor {
+  return isAnchorChoice(v)
+}
+
+/** Ancora non-auto valida: il render la applica (altrimenti percorso storico). */
+export function isActiveSeparateAnchor(v: unknown): v is AnchorPosition {
+  return isAnchorPosition(v)
+}
+
+/** Stessa catena di `resolveQualityAnchor` (query > mapping > token > defaults > auto), senza above/below. */
+export function resolveSeparateAnchor(chain: {
+  readonly query?: string | null
+  readonly mapping?: unknown
+  readonly config?: unknown
+  readonly defaults?: unknown
+}): SeparateAnchor {
+  const q = (chain.query ?? "").toLowerCase()
+  if (isSeparateAnchor(q)) return q
+  for (const v of [chain.mapping, chain.config, chain.defaults]) if (isSeparateAnchor(v)) return v
+  return "auto"
+}
+
+/**
  * Ancora del badge superiore centrato (rank/extra, solo Standard). `auto` =
  * posizione storica al centro, byte-identica. `tl`/`tr` portano il corpo
  * all'angolo alto sinistro/destro (margine netPadX, offset X relativi

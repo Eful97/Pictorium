@@ -253,6 +253,7 @@ export interface FullMappingCheckState {
   networkLogoPosition?: string
   logoAnchor?: string
   qualityAnchor?: string
+  separateAnchor?: string
   topBadgeAnchor?: string
   extraBadgeAnchor?: string
   bottomAnchor?: string
@@ -370,6 +371,7 @@ export function isMappingDirty(
   if ((current.networkLogoPosition ?? "auto") !== (eff.networkLogoPosition ?? "auto")) return true
   if ((current.logoAnchor ?? "auto") !== (eff.logoAnchor ?? "auto")) return true
   if ((current.qualityAnchor ?? "auto") !== (eff.qualityAnchor ?? "auto")) return true
+  if ((current.separateAnchor ?? "auto") !== (eff.separateAnchor ?? "auto")) return true
   if ((current.topBadgeAnchor ?? "auto") !== (eff.topBadgeAnchor ?? "auto")) return true
   if ((current.extraBadgeAnchor ?? "auto") !== (eff.extraBadgeAnchor ?? "auto")) return true
   if ((current.bottomAnchor ?? "auto") !== (eff.bottomAnchor ?? "auto")) return true

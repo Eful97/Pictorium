@@ -3,7 +3,7 @@ import type { RatingItem } from "./custom-rating/types"
 import type { SeparateRating } from "./ratings"
 import type { EffectiveAccentMeta } from "./effective-accent"
 import { type NetworkCandidate } from "./network-svgs"
-import { type QualityAnchor,type TopBadgeAnchor,type ExtraBadgeAnchor,type BottomAnchor } from "./badge-anchor"
+import { type QualityAnchor,type SeparateAnchor,type TopBadgeAnchor,type ExtraBadgeAnchor,type BottomAnchor } from "./badge-anchor"
 import { type LogoAnchor } from "./logo-layout"
 import type { MdbListWhatsonFeatures } from "./content-tags"
 import type { DateFormat } from "./release-badge"
@@ -284,6 +284,11 @@ export interface GenerationInput {
    * "auto" (default) = lato storico, byte-identico. Vedi `QualityAnchor`.
    */
   qualityAnchor?: QualityAnchor
+  /**
+   * Ancora della colonna rating separati (solo Standard, modalità colonna).
+   * "auto" (default) = segue la qualità, byte-identico. Vedi `SeparateAnchor`.
+   */
+  separateAnchor?: SeparateAnchor
   /**
    * Ancora d'angolo del badge superiore centrato (rank/extra; solo Standard,
    * Fresh/Card la ignorano; corner/numerale e nastro Netflix non la usano).

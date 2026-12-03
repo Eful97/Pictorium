@@ -260,6 +260,7 @@ export function buildStremioPosterUrl(input: BuildStremioPosterUrlInput): URL {
     networkLogoPosition: eff?.networkLogoPosition ?? sd.networkLogoPosition,
     logoAnchor: eff?.logoAnchor ?? sd.logoAnchor,
     qualityAnchor: eff?.qualityAnchor ?? sd.qualityAnchor,
+    separateAnchor: eff?.separateAnchor ?? sd.separateAnchor,
     topBadgeAnchor: eff?.topBadgeAnchor ?? sd.topBadgeAnchor,
     extraBadgeAnchor: eff?.extraBadgeAnchor ?? sd.extraBadgeAnchor,
     bottomAnchor: eff?.bottomAnchor ?? sd.bottomAnchor,

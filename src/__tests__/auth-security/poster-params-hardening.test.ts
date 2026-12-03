@@ -70,6 +70,18 @@ describe("POSTER_CACHE_ALLOWLIST", () => {
     expect(a.toString()).not.toBe(b.toString())
   })
 
+  it("sepanc (colonna separati) entra nella chiave cache; above/below/garbage collassano su assente", () => {
+    expect(POSTER_CACHE_ALLOWLIST.has("sepanc")).toBe(true)
+    const a = normalizePosterCacheParams(new URLSearchParams("sepanc=tl"))
+    const b = normalizePosterCacheParams(new URLSearchParams("sepanc=br"))
+    expect(a.toString()).not.toBe(b.toString())
+    const hard = (q: string) => hardenPosterSearchParams(new URLSearchParams(q), BASE).get("sepanc")
+    expect(hard("sepanc=above")).toBeNull()
+    expect(hard("sepanc=below")).toBeNull()
+    expect(hard("sepanc=xx")).toBeNull()
+    expect(hard("sepanc=TL")).toBe("tl")
+  })
+
   it("covers every key of posterQuerySchema (drift guard: new schema keys need an explicit allowlist decision)", () => {
     for (const key of Object.keys(posterQuerySchema.shape)) {
       expect(POSTER_CACHE_ALLOWLIST.has(key)).toBe(true)

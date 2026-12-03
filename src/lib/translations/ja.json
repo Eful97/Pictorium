@@ -380,6 +380,7 @@
   "ui.logoAnchorBC": "下中央",
   "ui.logoAnchorBR": "右下",
   "ui.qualityAnchor": "画質バッジの位置",
+  "ui.separateAnchor": "評価列の位置",
   "ui.topBadgeAnchor": "ランキングバッジの位置",
   "ui.extraBadgeAnchor": "追加バッジの位置",
   "ui.topBadgeAnchorTL": "左上",

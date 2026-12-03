@@ -381,6 +381,7 @@
   "ui.logoAnchorBC": "Bottom center",
   "ui.logoAnchorBR": "Bottom right",
   "ui.qualityAnchor": "Quality badge position",
+  "ui.separateAnchor": "Separate ratings column position",
   "ui.topBadgeAnchor": "Ranking badge position",
   "ui.extraBadgeAnchor": "Extra badge position",
   "ui.topBadgeAnchorTL": "Top left",

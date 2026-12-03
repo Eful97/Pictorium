@@ -44,6 +44,7 @@ export type ApplyFreshLandscapeDefaultsImplEditor = Pick<PosterEditorCtx,
   | "defaultPosterLayout"
   | "defaultPreRelease"
   | "defaultQualityAnchor"
+  | "defaultSeparateAnchor"
   | "defaultQualityBadgeOffsetX"
   | "defaultQualityBadgeOffsetY"
   | "defaultQualityBadgeScale"
@@ -93,6 +94,7 @@ export type ApplyFreshLandscapeDefaultsImplEditor = Pick<PosterEditorCtx,
   | "setPosterLayout"
   | "setPreRelease"
   | "setQualityAnchor"
+  | "setSeparateAnchor"
   | "setQualityBadgeOffsetX"
   | "setQualityBadgeOffsetY"
   | "setQualityBadgeScale"
@@ -151,6 +153,7 @@ export function applyFreshLandscapeDefaultsImpl(ed: ApplyFreshLandscapeDefaultsI
     defaultPosterLayout,
     defaultPreRelease,
     defaultQualityAnchor,
+    defaultSeparateAnchor,
     defaultQualityBadgeOffsetX,
     defaultQualityBadgeOffsetY,
     defaultQualityBadgeScale,
@@ -200,6 +203,7 @@ export function applyFreshLandscapeDefaultsImpl(ed: ApplyFreshLandscapeDefaultsI
     setPosterLayout,
     setPreRelease,
     setQualityAnchor,
+    setSeparateAnchor,
     setQualityBadgeOffsetX,
     setQualityBadgeOffsetY,
     setQualityBadgeScale,
@@ -304,6 +308,7 @@ export function applyFreshLandscapeDefaultsImpl(ed: ApplyFreshLandscapeDefaultsI
   setNetworkLogoPosition(land?.networkLogoPosition ?? defaultNetworkLogoPosition)
   setLogoAnchor(land?.logoAnchor ?? defaultLogoAnchor)
   setQualityAnchor(land?.qualityAnchor ?? defaultQualityAnchor)
+  setSeparateAnchor(land?.separateAnchor ?? defaultSeparateAnchor)
   setTopBadgeAnchor(land?.topBadgeAnchor ?? defaultTopBadgeAnchor)
   setExtraBadgeAnchor(land?.extraBadgeAnchor ?? defaultExtraBadgeAnchor)
   setBottomAnchor(land?.bottomAnchor ?? defaultBottomAnchor)

@@ -20,7 +20,7 @@
 
 import { isBadgeOverflow } from "@/lib/badge-overflow"
 import { isLogoAnchor } from "@/lib/logo-layout"
-import { isQualityAnchor, isTopBadgeAnchor, isExtraBadgeAnchor, isBottomAnchor } from "@/lib/badge-anchor"
+import { isQualityAnchor, isSeparateAnchor, isTopBadgeAnchor, isExtraBadgeAnchor, isBottomAnchor } from "@/lib/badge-anchor"
 import { envWithFallback } from "./env-compat"
 import { GENRE_FALLBACK } from "./badges"
 import { isRankKey } from "./i18n"
@@ -179,7 +179,7 @@ export const POSTER_CACHE_ALLOWLIST: ReadonlySet<string> = new Set([
   // seasonal-theme.ts).
   "theme",
   // Funzionali (letti dalla route / poster-config, mai stile libero).
-  "badges", "ranking", "rt", "bg", "by", "gs", "br", "bq", "qbs", "awardstyle", "ribbon", "cr", "sep", "netLogo", "netPos", "lanc", "qanc", "tanc", "xanc", "banc", "netFollow", "wp", "wpr", "wpm", "ti",
+  "badges", "ranking", "rt", "bg", "by", "gs", "br", "bq", "qbs", "awardstyle", "ribbon", "cr", "sep", "netLogo", "netPos", "lanc", "qanc", "sepanc", "tanc", "xanc", "banc", "netFollow", "wp", "wpr", "wpm", "ti",
   "age", "agecountry", "agebs",
   "pre", "side", "hideLogo", "tint", "be", "preview", "u", "user",
   "config", "c", "api_key", "mdblist_key", "simkl_key", "tvdb_key",
@@ -657,6 +657,12 @@ export function hardenPosterSearchParams(
     const v = (params.get("qanc") || "").toLowerCase()
     if (isQualityAnchor(v)) params.set("qanc", v)
     else params.delete("qanc")
+  }
+  // sepanc: enum finita SENZA above/below (SEPARATE_ANCHORS) — garbage collassato come qanc.
+  if (params.has("sepanc")) {
+    const v = (params.get("sepanc") || "").toLowerCase()
+    if (isSeparateAnchor(v)) params.set("sepanc", v)
+    else params.delete("sepanc")
   }
   // tanc: enum finita (TOP_BADGE_ANCHORS) — stesso collasso di qanc.
   if (params.has("tanc")) {

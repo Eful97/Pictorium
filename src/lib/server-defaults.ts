@@ -134,6 +134,7 @@ export interface LandscapeServerDefaults {
   watchRegion?: string
   logoAnchor?: import("@/lib/types").LogoAnchor
   qualityAnchor?: import("@/lib/types").QualityAnchor
+  separateAnchor?: import("@/lib/types").SeparateAnchor
   topBadgeAnchor?: import("@/lib/types").TopBadgeAnchor
   extraBadgeAnchor?: import("@/lib/types").ExtraBadgeAnchor
   bottomAnchor?: import("@/lib/types").BottomAnchor
@@ -311,6 +312,7 @@ export interface ServerDefaults {
   networkLogoPosition?: import("@/lib/types").NetworkLogoPosition
   logoAnchor?: import("@/lib/types").LogoAnchor
   qualityAnchor?: import("@/lib/types").QualityAnchor
+  separateAnchor?: import("@/lib/types").SeparateAnchor
   topBadgeAnchor?: import("@/lib/types").TopBadgeAnchor
   extraBadgeAnchor?: import("@/lib/types").ExtraBadgeAnchor
   bottomAnchor?: import("@/lib/types").BottomAnchor

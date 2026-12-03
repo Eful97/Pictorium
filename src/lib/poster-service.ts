@@ -18,7 +18,7 @@ import { renderGenreBadge,renderRankingBadge,renderExtraBadge,renderComingSoonRi
 import { buildLogoScrim,logoContrast,logoInkLuminance,logoScrimStrength,posterLogoZoneLuminance } from "./logo-contrast"
 import { renderFirstMatchingNetworkLogoBadge,renderFirstMatchingNetworkRawBadge,renderFirstMatchingNetworkLogoBadgeHybrid,renderFirstMatchingNetworkRawBadgeHybrid,type NetworkCandidate } from "./network-svgs"
 import { isNetworkFixedPosition } from "./network-follow"
-import { isLogoRelativePosition,type LogoRelativePosition,isActiveBottomAnchor,bottomAnchoredBodyLeft,anchorRect,anchorRow,isAnchorPosition,type AnchorPosition } from "./badge-anchor"
+import { isLogoRelativePosition,type LogoRelativePosition,isActiveBottomAnchor,isActiveSeparateAnchor,anchorCol,bottomAnchoredBodyLeft,anchorRect,anchorRow,isAnchorPosition,type AnchorPosition } from "./badge-anchor"
 import { computeLogoLayout,isActiveLogoAnchor,isTopLogoAnchor,type LogoAnchor,PORTRAIT_LOGO_MAX_HEIGHT_PCT,PORTRAIT_LOGO_TOP_OFFSET,LANDSCAPE_LOGO_MAX_WIDTH_PCT,LANDSCAPE_LOGO_MAX_HEIGHT_PCT,LANDSCAPE_LOGO_BOTTOM_MARGIN_PCT,LANDSCAPE_LOGO_TOP_OFFSET,LANDSCAPE_LOGO_SHIFT_X,LANDSCAPE_LOGO_SHIFT_Y } from "./logo-layout"
 import { logoDefaultScaleFromAspect,FRESH_TITLE_LOGO_DEFAULT_SCALE } from "./logo-selection"
 import { computeTopBadge,getNextEpisodeLabel,isNetworkStudio,shouldSuppressExtraTopBadgeForNetwork,type BadgeInput } from "./poster-badge"
@@ -125,7 +125,7 @@ export async function generatePosterBuffer(input: GenerationInput): Promise<Buff
     tvType, tvStatus, releaseDate, firstAirDate,
     lastAirDate, seasonCount, nextEpisodeAirDate, nextEpisodeSeason, nextEpisodeNumber, numberOfEpisodes, originCountries, genreIds,
     wikidataResult, tmdbKeywords, locale, t,
-    qLabel, queryExtra, qNetLogo, networkLogo, networkLogoPosition = "auto", logoAnchor = "auto", qualityAnchor = "auto", topBadgeAnchor = "auto", extraBadgeAnchor = "auto", bottomAnchor = "auto", networkLogoFollowTitle, networkFixedX, networkFixedY, onNetworkGeometry, onBadgeGeometry, badgeItemTransforms, onAccentMeta, sd, accentOverride, imdbTop250, whatsonFeatures,
+    qLabel, queryExtra, qNetLogo, networkLogo, networkLogoPosition = "auto", logoAnchor = "auto", qualityAnchor = "auto", separateAnchor = "auto", topBadgeAnchor = "auto", extraBadgeAnchor = "auto", bottomAnchor = "auto", networkLogoFollowTitle, networkFixedX, networkFixedY, onNetworkGeometry, onBadgeGeometry, badgeItemTransforms, onAccentMeta, sd, accentOverride, imdbTop250, whatsonFeatures,
     logoSrc, backdropSrc, analysisKey,
     preRelease = false,
     preBeige = false,
@@ -1286,6 +1286,14 @@ export async function generatePosterBuffer(input: GenerationInput): Promise<Buff
   let qualityStackAnchor: { top: number; centerX: number; leftCorner: boolean; boxTop: number; bottomRow: boolean } | null = null
   ;({ qualityInkSource, qualityStackAnchor } = await placeQualityStack(input, { CH, CW, badgeGeo, badgeGeoItems, displaced, effComingSoonSide, effQualityBadgeStyle, effQualityGroupLayout, effectiveItemTransforms, finalRankBadge, glassLayers, groupNotch, landscapeSharedTopLine, logoResult, logoTopAnchored, netAnchoredRight, netTopLeftBottom, networkLogoForLayout, notchEdge, pushFam, qualityAnchorEff, qualityBadgeResult, qualityDetachedInk, qualityInkSource, qualityManual, qualityStackAnchor, ribbonLayout, safeQualityBadgeResult, scaledBody, showComingSoon, topAnchorRankRect, topBadge, topCenterRect, topRightAnchored }))
 
+  // `sepanc` (colonna rating separati): manuale = posizione fissa, solo modalità
+  // colonna (bottom e Fresh/Card restano sul percorso storico). Il lato notch
+  // segue la colonna ancorata (`l`/`r`); `c` conserva il bordo della qualità.
+  const separateManualAnchor: AnchorPosition | null = !isBottomStyle && !isFresh && !isCard && isActiveSeparateAnchor(separateAnchor) ? separateAnchor : null
+  const separateManual = separateManualAnchor !== null
+  const sepNotchEdge: "right" | "left" = separateManualAnchor && anchorCol(separateManualAnchor) !== "c"
+    ? (anchorCol(separateManualAnchor) === "l" ? "left" : "right")
+    : notchEdge
   // Colonna rating separati: UN solo bitmap con
   // pill verticali logo-sopra/punteggio-sotto a larghezza uniforme,
   // centrato sull'asse verticale del badge qualità (o all'angolo quando la
@@ -1293,7 +1301,7 @@ export async function generatePosterBuffer(input: GenerationInput): Promise<Buff
   // Solo stile colonna: in modalità bottom gli items vanno alla riga sotto.
   // Fresh/Card: i valori vivono come righe testo nella colonna meta / banda card (sotto).
   // Master OFF silences the band (same gate as the custom row above).
-  ;({ separateInkSource } = await placeSeparateRatings(input, { CH, CW, badgeFont, badgeGeo, badgeGeoItems, badgePw, customRowRendered, effComingSoonSide, effSepTopLight, effectiveItemTransforms, finalRankBadge, genreAtTop, genreBadgeRect, glassLayers, input, isBottomStyle, isCard, isFresh, isLandscape, itemTransformsForSeparate, notchEdge, pushFam, qualityStackAnchor, ribbonLayout, scaledBody, sepColumnVariant, sepOX, sepOY, sepSideNotch, separateBadgeScaleEff, separateInkSource, separateItemKey, showComingSoon, topBadge, topRightAnchored }))
+  ;({ separateInkSource } = await placeSeparateRatings(input, { CH, CW, badgeFont, badgeGeo, badgeGeoItems, badgePw, customRowRendered, effComingSoonSide, effSepTopLight, effectiveItemTransforms, finalRankBadge, genreAtTop, genreBadgeRect, glassLayers, input, isBottomStyle, isCard, isFresh, isLandscape, itemTransformsForSeparate, notchEdge: sepNotchEdge, pushFam, qualityStackAnchor, ribbonLayout, scaledBody, sepColumnVariant, sepOX, sepOY, separateManualAnchor, sepSideNotch, separateBadgeScaleEff, separateInkSource, separateItemKey, showComingSoon, topBadge, topRightAnchored }))
   // rimpiazza colonna e badge genere
   // (già soppresso a monte via flag effettivi) sul bordo inferiore. La barra
   // in portrait è full-width a filo; in landscape la barra non esiste più
@@ -1379,7 +1387,7 @@ export async function generatePosterBuffer(input: GenerationInput): Promise<Buff
     combinedGenreOX, combinedGenreOY, qualityBadgeOffsetX, qualityBadgeOffsetY, networkLogoOffsetX, networkLogoOffsetY,
     combinedTopOX, combinedTopOY, topRankLayer, famLayers, qualityDetachedInk, netGeo,
     relLogoTop, relLogoBottom, CH, onNetworkGeometry, topFixedActive, topAnchorActive,
-    logoAnchorEff, networkManual, qualityManual, bottomManual, displaced, input,
+    logoAnchorEff, networkManual, qualityManual, separateManual, bottomManual, displaced, input,
     composites, onBadgeGeometry,
   }))
 

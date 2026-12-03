@@ -380,6 +380,7 @@
   "ui.logoAnchorBC": "Abajo al centro",
   "ui.logoAnchorBR": "Abajo a la derecha",
   "ui.qualityAnchor": "Posición de la insignia de calidad",
+  "ui.separateAnchor": "Posición de la columna de calificaciones",
   "ui.topBadgeAnchor": "Posición de la insignia de ranking",
   "ui.extraBadgeAnchor": "Posición de la insignia extra",
   "ui.topBadgeAnchorTL": "Arriba a la izquierda",

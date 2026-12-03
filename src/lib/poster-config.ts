@@ -6,7 +6,7 @@
 // ---------------------------------------------------------------------------
 
 import { resolveLogoAnchor, type LogoAnchor } from "@/lib/logo-layout"
-import { resolveQualityAnchor, type QualityAnchor, resolveBottomAnchor, type BottomAnchor, resolveTopBadgeAnchor, type TopBadgeAnchor, resolveExtraBadgeAnchor, type ExtraBadgeAnchor } from "@/lib/badge-anchor"
+import { resolveQualityAnchor, type QualityAnchor, resolveSeparateAnchor, type SeparateAnchor, resolveBottomAnchor, type BottomAnchor, resolveTopBadgeAnchor, type TopBadgeAnchor, resolveExtraBadgeAnchor, type ExtraBadgeAnchor } from "@/lib/badge-anchor"
 import type { PictoriumUserConfig } from "./config-token"
 import type { AwardBadgeMode, SeparateBottomColor } from "./badge-styles"
 import { isSeparateBottomColor, normalizeSeparateBottomColor } from "./badge-styles"
@@ -613,6 +613,8 @@ export interface PosterRenderConfig {
   networkLogoPosition: NetworkLogoPosition
   logoAnchor: LogoAnchor
   qualityAnchor: QualityAnchor
+  /** `sepanc`: ancora manuale della colonna rating separati (`auto` = segue la qualità). */
+  separateAnchor: SeparateAnchor
   topBadgeAnchor: TopBadgeAnchor
   extraBadgeAnchor: ExtraBadgeAnchor
   bottomAnchor: BottomAnchor
@@ -1435,6 +1437,13 @@ export function resolvePosterRenderConfig(input: PosterRenderConfigInput): Poste
     config: configOverride?.qualityAnchor,
     defaults: esd.qualityAnchor ?? sd.qualityAnchor,
   })
+  // separateAnchor (`sepanc`): stessa catena di qanc, senza above/below.
+  const separateAnchor: SeparateAnchor = resolveSeparateAnchor({
+    query: q.get("sepanc"),
+    mapping: m?.separateAnchor,
+    config: configOverride?.separateAnchor,
+    defaults: esd.separateAnchor ?? sd.separateAnchor,
+  })
   const topBadgeAnchor: TopBadgeAnchor = resolveTopBadgeAnchor({
     query: q.get("tanc"),
     mapping: m?.topBadgeAnchor,
@@ -1586,6 +1595,7 @@ export function resolvePosterRenderConfig(input: PosterRenderConfigInput): Poste
     networkLogoPosition,
     logoAnchor,
     qualityAnchor,
+    separateAnchor,
     topBadgeAnchor,
     extraBadgeAnchor,
     bottomAnchor,

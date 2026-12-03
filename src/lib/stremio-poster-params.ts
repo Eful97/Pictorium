@@ -133,6 +133,8 @@ export interface StremioPosterParamsInput {
   readonly networkLogoPosition?: import("@/lib/types").NetworkLogoPosition
   readonly logoAnchor?: import("@/lib/logo-layout").LogoAnchor
   readonly qualityAnchor?: import("@/lib/badge-anchor").QualityAnchor
+  /** `sepanc` (colonna rating separati): emesso solo se diverso da `auto`. */
+  readonly separateAnchor?: import("@/lib/badge-anchor").SeparateAnchor
   readonly topBadgeAnchor?: import("@/lib/badge-anchor").TopBadgeAnchor
   readonly extraBadgeAnchor?: import("@/lib/badge-anchor").ExtraBadgeAnchor
   readonly bottomAnchor?: import("@/lib/badge-anchor").BottomAnchor
@@ -521,6 +523,7 @@ export function buildStremioPosterSearchParams(input: StremioPosterParamsInput):
   if (input.networkLogoFollowTitle === false) params.set("netFollow", "0")
   if (input.logoAnchor && input.logoAnchor !== "auto") params.set("lanc", input.logoAnchor)
   if (input.qualityAnchor && input.qualityAnchor !== "auto") params.set("qanc", input.qualityAnchor)
+  if (input.separateAnchor && input.separateAnchor !== "auto") params.set("sepanc", input.separateAnchor)
   if (input.topBadgeAnchor && input.topBadgeAnchor !== "auto") params.set("tanc", input.topBadgeAnchor)
   if (input.extraBadgeAnchor && input.extraBadgeAnchor !== "auto") params.set("xanc", input.extraBadgeAnchor)
   if (input.bottomAnchor && input.bottomAnchor !== "auto") params.set("banc", input.bottomAnchor)

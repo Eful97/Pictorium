@@ -380,6 +380,7 @@
   "ui.logoAnchorBC": "아래 가운데",
   "ui.logoAnchorBR": "오른쪽 아래",
   "ui.qualityAnchor": "화질 배지 위치",
+  "ui.separateAnchor": "평점 열 위치",
   "ui.topBadgeAnchor": "순위 배지 위치",
   "ui.extraBadgeAnchor": "추가 배지 위치",
   "ui.topBadgeAnchorTL": "왼쪽 위",

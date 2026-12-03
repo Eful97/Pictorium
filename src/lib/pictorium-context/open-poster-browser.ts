@@ -64,6 +64,7 @@ export type OpenPosterBrowserImplEditor = Pick<PosterEditorCtx,
   | "defaultPosterLayout"
   | "defaultPosterShape"
   | "defaultQualityAnchor"
+  | "defaultSeparateAnchor"
   | "defaultQualityBadgeOffsetX"
   | "defaultQualityBadgeOffsetY"
   | "defaultQualityBadgeScale"
@@ -144,6 +145,7 @@ export type OpenPosterBrowserImplEditor = Pick<PosterEditorCtx,
   | "setPosterLayout"
   | "setPosterShape"
   | "setQualityAnchor"
+  | "setSeparateAnchor"
   | "setQualityBadgeOffsetX"
   | "setQualityBadgeOffsetY"
   | "setQualityBadgeScale"
@@ -242,6 +244,7 @@ export async function openPosterBrowserImpl(ed: OpenPosterBrowserImplEditor, p: 
     defaultPosterLayout,
     defaultPosterShape,
     defaultQualityAnchor,
+    defaultSeparateAnchor,
     defaultQualityBadgeOffsetX,
     defaultQualityBadgeOffsetY,
     defaultQualityBadgeScale,
@@ -322,6 +325,7 @@ export async function openPosterBrowserImpl(ed: OpenPosterBrowserImplEditor, p: 
     setPosterLayout,
     setPosterShape,
     setQualityAnchor,
+    setSeparateAnchor,
     setQualityBadgeOffsetX,
     setQualityBadgeOffsetY,
     setQualityBadgeScale,
@@ -452,6 +456,7 @@ export async function openPosterBrowserImpl(ed: OpenPosterBrowserImplEditor, p: 
     setNetworkLogoPosition(eff?.networkLogoPosition ?? landDef?.networkLogoPosition ?? defaultNetworkLogoPosition)
     setLogoAnchor(eff?.logoAnchor ?? landDef?.logoAnchor ?? defaultLogoAnchor)
     setQualityAnchor(eff?.qualityAnchor ?? landDef?.qualityAnchor ?? defaultQualityAnchor)
+    setSeparateAnchor(eff?.separateAnchor ?? landDef?.separateAnchor ?? defaultSeparateAnchor)
     setTopBadgeAnchor(eff?.topBadgeAnchor ?? landDef?.topBadgeAnchor ?? defaultTopBadgeAnchor)
     setExtraBadgeAnchor(eff?.extraBadgeAnchor ?? landDef?.extraBadgeAnchor ?? defaultExtraBadgeAnchor)
     setBottomAnchor(eff?.bottomAnchor ?? landDef?.bottomAnchor ?? defaultBottomAnchor)
@@ -721,6 +726,7 @@ export async function openPosterBrowserImpl(ed: OpenPosterBrowserImplEditor, p: 
     setNetworkLogoPosition(unmappedLand?.networkLogoPosition ?? defaultNetworkLogoPosition)
     setLogoAnchor(unmappedLand?.logoAnchor ?? defaultLogoAnchor)
     setQualityAnchor(unmappedLand?.qualityAnchor ?? defaultQualityAnchor)
+    setSeparateAnchor(unmappedLand?.separateAnchor ?? defaultSeparateAnchor)
     setTopBadgeAnchor(unmappedLand?.topBadgeAnchor ?? defaultTopBadgeAnchor)
     setExtraBadgeAnchor(unmappedLand?.extraBadgeAnchor ?? defaultExtraBadgeAnchor)
     setBottomAnchor(unmappedLand?.bottomAnchor ?? defaultBottomAnchor)

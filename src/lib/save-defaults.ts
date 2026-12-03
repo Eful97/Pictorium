@@ -116,6 +116,7 @@ export async function saveDefaults(ed: PosterEditorCtx): Promise<boolean> {
     networkLogoPosition: ed.defaultNetworkLogoPosition,
     logoAnchor: ed.defaultLogoAnchor,
     qualityAnchor: ed.defaultQualityAnchor,
+    separateAnchor: ed.defaultSeparateAnchor,
     topBadgeAnchor: ed.defaultTopBadgeAnchor,
     extraBadgeAnchor: ed.defaultExtraBadgeAnchor,
     bottomAnchor: ed.defaultBottomAnchor,

@@ -1,5 +1,5 @@
 import type { LogoAnchor } from "@/lib/logo-layout"
-import type { QualityAnchor, BottomAnchor, TopBadgeAnchor, ExtraBadgeAnchor } from "@/lib/badge-anchor"
+import type { QualityAnchor, SeparateAnchor, BottomAnchor, TopBadgeAnchor, ExtraBadgeAnchor } from "@/lib/badge-anchor"
 import { getDomain } from "./utils"
 import {
   resolveEffectiveNetworkFollow,
@@ -156,6 +156,7 @@ interface BadgeParams {
   networkLogoPosition?: NetworkLogoPosition
   logoAnchor?: LogoAnchor
   qualityAnchor?: QualityAnchor
+  separateAnchor?: SeparateAnchor
   topBadgeAnchor?: TopBadgeAnchor
   extraBadgeAnchor?: ExtraBadgeAnchor
   bottomAnchor?: BottomAnchor
@@ -424,6 +425,7 @@ export function buildUrlPattern(bp: BadgeParams & {
     networkLogoPosition: bp.networkLogoPosition,
     logoAnchor: bp.logoAnchor,
     qualityAnchor: bp.qualityAnchor,
+    separateAnchor: bp.separateAnchor,
     topBadgeAnchor: bp.topBadgeAnchor,
     extraBadgeAnchor: bp.extraBadgeAnchor,
     bottomAnchor: bp.bottomAnchor,
@@ -669,6 +671,7 @@ export function buildPreviewUrl(ps: PosterState, bp: BadgeParams, configToken?: 
   params.push(`netPos=${isNetworkLogoPosition(bp.networkLogoPosition) ? bp.networkLogoPosition : "auto"}`)
   params.push(`lanc=${bp.logoAnchor ?? "auto"}`)
   params.push(`qanc=${bp.qualityAnchor ?? "auto"}`)
+  params.push(`sepanc=${bp.separateAnchor ?? "auto"}`)
   params.push(`tanc=${bp.topBadgeAnchor ?? "auto"}`)
   params.push(`xanc=${bp.extraBadgeAnchor ?? "auto"}`)
   params.push(`banc=${bp.bottomAnchor ?? "auto"}`)
@@ -901,6 +904,7 @@ export interface DefaultsPreviewParams {
   defaultNetworkLogoPosition?: NetworkLogoPosition
   defaultLogoAnchor?: LogoAnchor
   defaultQualityAnchor?: QualityAnchor
+  defaultSeparateAnchor?: SeparateAnchor
   defaultTopBadgeAnchor?: TopBadgeAnchor
   defaultExtraBadgeAnchor?: ExtraBadgeAnchor
   defaultBottomAnchor?: BottomAnchor
@@ -1254,6 +1258,7 @@ export function buildDefaultsPreviewUrl(bp: DefaultsPreviewParams): string {
   params.push(`netPos=${isNetworkLogoPosition(landNetPos) ? landNetPos : "auto"}`)
   params.push(`lanc=${pick(land.logoAnchor ?? undefined, bp.defaultLogoAnchor) ?? "auto"}`)
   params.push(`qanc=${pick(land.qualityAnchor ?? undefined, bp.defaultQualityAnchor) ?? "auto"}`)
+  params.push(`sepanc=${pick(land.separateAnchor ?? undefined, bp.defaultSeparateAnchor) ?? "auto"}`)
   params.push(`tanc=${pick(land.topBadgeAnchor ?? undefined, bp.defaultTopBadgeAnchor) ?? "auto"}`)
   params.push(`xanc=${pick(land.extraBadgeAnchor ?? undefined, bp.defaultExtraBadgeAnchor) ?? "auto"}`)
   params.push(`banc=${pick(land.bottomAnchor ?? undefined, bp.defaultBottomAnchor) ?? "auto"}`)

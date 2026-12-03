@@ -74,6 +74,7 @@ export type BuildUrlPatternsEditor = Pick<PosterEditorCtx,
   | "defaultPosterShape"
   | "defaultPreRelease"
   | "defaultQualityAnchor"
+  | "defaultSeparateAnchor"
   | "defaultQualityBadgeOffsetX"
   | "defaultQualityBadgeOffsetY"
   | "defaultQualityBadgeScale"
@@ -124,6 +125,7 @@ export type BuildUrlPatternsEditor = Pick<PosterEditorCtx,
   | "posterShape"
   | "preRelease"
   | "qualityAnchor"
+  | "separateAnchor"
   | "qualityBadgeOffsetX"
   | "qualityBadgeOffsetY"
   | "qualityBadgeScale"
@@ -228,6 +230,7 @@ export function buildUrlPatterns(ed: BuildUrlPatternsEditor, p: BuildUrlPatterns
     defaultPosterShape,
     defaultPreRelease,
     defaultQualityAnchor,
+    defaultSeparateAnchor,
     defaultQualityBadgeOffsetX,
     defaultQualityBadgeOffsetY,
     defaultQualityBadgeScale,
@@ -278,6 +281,7 @@ export function buildUrlPatterns(ed: BuildUrlPatternsEditor, p: BuildUrlPatterns
     posterShape,
     preRelease,
     qualityAnchor,
+    separateAnchor,
     qualityBadgeOffsetX,
     qualityBadgeOffsetY,
     qualityBadgeScale,
@@ -388,6 +392,7 @@ export function buildUrlPatterns(ed: BuildUrlPatternsEditor, p: BuildUrlPatterns
     networkLogoPosition: noPreview ? defaultNetworkLogoPosition : networkLogoPosition,
     logoAnchor: noPreview ? defaultLogoAnchor : logoAnchor,
     qualityAnchor: noPreview ? defaultQualityAnchor : qualityAnchor,
+    separateAnchor: noPreview ? defaultSeparateAnchor : separateAnchor,
     topBadgeAnchor: noPreview ? defaultTopBadgeAnchor : topBadgeAnchor,
     extraBadgeAnchor: noPreview ? defaultExtraBadgeAnchor : extraBadgeAnchor,
     bottomAnchor: noPreview ? defaultBottomAnchor : bottomAnchor,

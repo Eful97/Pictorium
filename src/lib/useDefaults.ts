@@ -3,7 +3,7 @@
 import { normalizeSeparateBottomColor, type SeparateBottomColor } from "./badge-styles"
 import { pickBadgeOverflow, type BadgeOverflow } from "@/lib/badge-overflow"
 import { isLogoAnchor, type LogoAnchor } from "@/lib/logo-layout"
-import { isQualityAnchor, type QualityAnchor, isBottomAnchor, type BottomAnchor, isTopBadgeAnchor, type TopBadgeAnchor, isExtraBadgeAnchor, type ExtraBadgeAnchor } from "@/lib/badge-anchor"
+import { isQualityAnchor, isSeparateAnchor, type QualityAnchor, type SeparateAnchor, isBottomAnchor, type BottomAnchor, isTopBadgeAnchor, type TopBadgeAnchor, isExtraBadgeAnchor, type ExtraBadgeAnchor } from "@/lib/badge-anchor"
 import { useState, useEffect, useCallback, useRef } from "react"
 import type { BadgeStyle, RankingBadgeStyle, ExtraBadgeStyle, ExtraBadgeFollowRank } from "./badge-styles"
 import type { NetworkLogoPosition, PosterLayout, PosterFreshScope, PosterShape } from "./types"
@@ -207,6 +207,7 @@ export interface DefaultsState {
   defaultNetworkLogoPosition: NetworkLogoPosition
   defaultLogoAnchor: LogoAnchor
   defaultQualityAnchor: QualityAnchor
+  defaultSeparateAnchor: SeparateAnchor
   defaultTopBadgeAnchor: TopBadgeAnchor
   defaultExtraBadgeAnchor: ExtraBadgeAnchor
   defaultBottomAnchor: BottomAnchor
@@ -279,6 +280,7 @@ export interface DefaultsState {
   networkLogoPosition: NetworkLogoPosition
   logoAnchor: LogoAnchor
   qualityAnchor: QualityAnchor
+  separateAnchor: SeparateAnchor
   topBadgeAnchor: TopBadgeAnchor
   extraBadgeAnchor: ExtraBadgeAnchor
   bottomAnchor: BottomAnchor
@@ -451,6 +453,7 @@ const DEFAULT_FLAT_DEFAULTS: Omit<DefaultsState, "landscape"> = {
   defaultNetworkLogoPosition: "auto",
   defaultLogoAnchor: "auto",
   defaultQualityAnchor: "auto",
+  defaultSeparateAnchor: "auto",
   defaultTopBadgeAnchor: "auto",
   defaultExtraBadgeAnchor: "auto",
   defaultBottomAnchor: "auto",
@@ -497,6 +500,7 @@ const DEFAULT_FLAT_DEFAULTS: Omit<DefaultsState, "landscape"> = {
   networkLogoPosition: "auto",
   logoAnchor: "auto",
   qualityAnchor: "auto",
+  separateAnchor: "auto",
   topBadgeAnchor: "auto",
   extraBadgeAnchor: "auto",
   bottomAnchor: "auto",
@@ -747,6 +751,7 @@ interface StoredDefaults {
   defaultNetworkLogoPosition?: NetworkLogoPosition
   defaultLogoAnchor?: LogoAnchor
   defaultQualityAnchor?: QualityAnchor
+  defaultSeparateAnchor?: SeparateAnchor
   defaultTopBadgeAnchor?: TopBadgeAnchor
   defaultExtraBadgeAnchor?: ExtraBadgeAnchor
   defaultBottomAnchor?: BottomAnchor
@@ -754,6 +759,7 @@ interface StoredDefaults {
   networkLogoPosition?: NetworkLogoPosition
   logoAnchor?: LogoAnchor
   qualityAnchor?: QualityAnchor
+  separateAnchor?: SeparateAnchor
   topBadgeAnchor?: TopBadgeAnchor
   extraBadgeAnchor?: ExtraBadgeAnchor
   bottomAnchor?: BottomAnchor
@@ -1192,6 +1198,9 @@ function buildFromStored(d: StoredDefaults | null): DefaultsState {
     defaultQualityAnchor: isQualityAnchor(d.defaultQualityAnchor)
       ? d.defaultQualityAnchor
       : (isQualityAnchor(d.qualityAnchor) ? d.qualityAnchor : "auto"),
+    defaultSeparateAnchor: isSeparateAnchor(d.defaultSeparateAnchor)
+      ? d.defaultSeparateAnchor
+      : (isSeparateAnchor(d.separateAnchor) ? d.separateAnchor : "auto"),
     defaultTopBadgeAnchor: isTopBadgeAnchor(d.defaultTopBadgeAnchor)
       ? d.defaultTopBadgeAnchor
       : (isTopBadgeAnchor(d.topBadgeAnchor) ? d.topBadgeAnchor : "auto"),
@@ -1280,6 +1289,9 @@ function buildFromStored(d: StoredDefaults | null): DefaultsState {
     qualityAnchor: isQualityAnchor(d.qualityAnchor)
       ? d.qualityAnchor
       : (isQualityAnchor(d.defaultQualityAnchor) ? d.defaultQualityAnchor : "auto"),
+    separateAnchor: isSeparateAnchor(d.separateAnchor)
+      ? d.separateAnchor
+      : (isSeparateAnchor(d.defaultSeparateAnchor) ? d.defaultSeparateAnchor : "auto"),
     topBadgeAnchor: isTopBadgeAnchor(d.topBadgeAnchor)
       ? d.topBadgeAnchor
       : (isTopBadgeAnchor(d.defaultTopBadgeAnchor) ? d.defaultTopBadgeAnchor : "auto"),
@@ -1477,6 +1489,7 @@ export function defaultsToPayload(d: DefaultsState): Record<string, unknown> {
     networkLogoPosition: d.defaultNetworkLogoPosition,
     logoAnchor: d.defaultLogoAnchor,
     qualityAnchor: d.defaultQualityAnchor,
+    separateAnchor: d.defaultSeparateAnchor,
     topBadgeAnchor: d.defaultTopBadgeAnchor,
     extraBadgeAnchor: d.defaultExtraBadgeAnchor,
     bottomAnchor: d.defaultBottomAnchor,

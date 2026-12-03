@@ -7,7 +7,7 @@ import { resolveNetworkShapeView } from "../network-follow"
 import { effectiveShapeDefaultFreshScope, effectiveShapeDefaultLayout } from "../poster-layout-resolve"
 import { DEFAULT_POSTER_FRESH_SCOPE, type Mapping, type NetworkLogoPosition, type PosterFreshScope, type PosterLayout, type PosterShape } from "../types"
 import type { RibbonSide } from "../useDefaults"
-import type { BottomAnchor, ExtraBadgeAnchor, QualityAnchor, TopBadgeAnchor } from "@/lib/badge-anchor"
+import type { BottomAnchor, ExtraBadgeAnchor, QualityAnchor, SeparateAnchor, TopBadgeAnchor } from "@/lib/badge-anchor"
 import type { LogoAnchor } from "@/lib/logo-layout"
 import { useEffect, useRef } from "react"
 
@@ -65,6 +65,7 @@ export type UseLiveTitleDefaultsEditor = Pick<PosterEditorCtx,
   | "defaultPosterShape"
   | "defaultPreRelease"
   | "defaultQualityAnchor"
+  | "defaultSeparateAnchor"
   | "defaultQualityBadgeOffsetX"
   | "defaultQualityBadgeOffsetY"
   | "defaultQualityBadgeScale"
@@ -133,6 +134,7 @@ export type UseLiveTitleDefaultsEditor = Pick<PosterEditorCtx,
   | "setPosterShape"
   | "setPreRelease"
   | "setQualityAnchor"
+  | "setSeparateAnchor"
   | "setQualityBadgeOffsetX"
   | "setQualityBadgeOffsetY"
   | "setQualityBadgeScale"
@@ -213,6 +215,7 @@ export function useLiveTitleDefaults(ed: UseLiveTitleDefaultsEditor, p: UseLiveT
     defaultPosterShape,
     defaultPreRelease,
     defaultQualityAnchor,
+    defaultSeparateAnchor,
     defaultQualityBadgeOffsetX,
     defaultQualityBadgeOffsetY,
     defaultQualityBadgeScale,
@@ -281,6 +284,7 @@ export function useLiveTitleDefaults(ed: UseLiveTitleDefaultsEditor, p: UseLiveT
     setPosterShape,
     setPreRelease,
     setQualityAnchor,
+    setSeparateAnchor,
     setQualityBadgeOffsetX,
     setQualityBadgeOffsetY,
     setQualityBadgeScale,
@@ -333,6 +337,7 @@ export function useLiveTitleDefaults(ed: UseLiveTitleDefaultsEditor, p: UseLiveT
       networkLogo: defaultNetworkLogo, networkLogoPosition: defaultNetworkLogoPosition, networkLogoFollowTitle: defaultNetworkLogoFollowTitle, preRelease: defaultPreRelease, ribbonSide: defaultRibbonSide, ribbonEnabled: defaultRibbonEnabled, posterShape: defaultPosterShape,
       logoAnchor: defaultLogoAnchor,
       qualityAnchor: defaultQualityAnchor,
+      separateAnchor: defaultSeparateAnchor,
       topBadgeAnchor: defaultTopBadgeAnchor,
       extraBadgeAnchor: defaultExtraBadgeAnchor,
       bottomAnchor: defaultBottomAnchor,
@@ -473,6 +478,7 @@ export function useLiveTitleDefaults(ed: UseLiveTitleDefaultsEditor, p: UseLiveT
     if (changed("networkLogoPosition")) setNetworkLogoPosition(cur.networkLogoPosition as NetworkLogoPosition)
     if (changed("logoAnchor")) setLogoAnchor(cur.logoAnchor as LogoAnchor)
     if (changed("qualityAnchor")) setQualityAnchor(cur.qualityAnchor as QualityAnchor)
+    if (changed("separateAnchor")) setSeparateAnchor(cur.separateAnchor as SeparateAnchor)
     if (changed("topBadgeAnchor")) setTopBadgeAnchor(cur.topBadgeAnchor as TopBadgeAnchor)
     if (changed("extraBadgeAnchor")) setExtraBadgeAnchor(cur.extraBadgeAnchor as ExtraBadgeAnchor)
     if (changed("bottomAnchor")) setBottomAnchor(cur.bottomAnchor as BottomAnchor)

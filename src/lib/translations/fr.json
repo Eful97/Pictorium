@@ -376,6 +376,7 @@
   "ui.logoAnchorBC": "En bas au centre",
   "ui.logoAnchorBR": "En bas à droite",
   "ui.qualityAnchor": "Position du badge qualité",
+  "ui.separateAnchor": "Position de la colonne des notes",
   "ui.topBadgeAnchor": "Position du badge de classement",
   "ui.extraBadgeAnchor": "Position du badge supplémentaire",
   "ui.topBadgeAnchorTL": "En haut à gauche",

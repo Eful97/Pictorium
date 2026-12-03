@@ -1,7 +1,7 @@
 "use client"
 
 import { type LogoAnchor } from "@/lib/logo-layout"
-import { type QualityAnchor, type BottomAnchor, type TopBadgeAnchor, type ExtraBadgeAnchor } from "@/lib/badge-anchor"
+import { type QualityAnchor, type SeparateAnchor, type BottomAnchor, type TopBadgeAnchor, type ExtraBadgeAnchor } from "@/lib/badge-anchor"
 import { createContext, useContext, useState, useMemo, useCallback, useRef } from "react"
 import type { TMDBImage, NetworkLogoPosition, PosterLayout, PosterFreshScope, PosterShape, LandscapeSettings } from "@/lib/types"
 import { useDefaults, useDefaultsSetter, type DefaultSyncStatus, type DefaultsState, type StagedSaveResult } from "@/lib/useDefaults"
@@ -215,12 +215,14 @@ export interface PosterEditorCtx {
   networkLogoPosition: NetworkLogoPosition
   logoAnchor: LogoAnchor
   qualityAnchor: QualityAnchor
+  separateAnchor: SeparateAnchor
   topBadgeAnchor: TopBadgeAnchor
   extraBadgeAnchor: ExtraBadgeAnchor
   bottomAnchor: BottomAnchor
   setNetworkLogoPosition: (v: NetworkLogoPosition | ((prev: NetworkLogoPosition) => NetworkLogoPosition)) => void
   setLogoAnchor: (v: LogoAnchor | ((prev: LogoAnchor) => LogoAnchor)) => void
   setQualityAnchor: (v: QualityAnchor | ((prev: QualityAnchor) => QualityAnchor)) => void
+  setSeparateAnchor: (v: SeparateAnchor | ((prev: SeparateAnchor) => SeparateAnchor)) => void
   setTopBadgeAnchor: (v: TopBadgeAnchor | ((prev: TopBadgeAnchor) => TopBadgeAnchor)) => void
   setExtraBadgeAnchor: (v: ExtraBadgeAnchor | ((prev: ExtraBadgeAnchor) => ExtraBadgeAnchor)) => void
   setBottomAnchor: (v: BottomAnchor | ((prev: BottomAnchor) => BottomAnchor)) => void
@@ -504,12 +506,14 @@ export interface PosterEditorCtx {
   defaultNetworkLogoPosition: NetworkLogoPosition
   defaultLogoAnchor: LogoAnchor
   defaultQualityAnchor: QualityAnchor
+  defaultSeparateAnchor: SeparateAnchor
   defaultTopBadgeAnchor: TopBadgeAnchor
   defaultExtraBadgeAnchor: ExtraBadgeAnchor
   defaultBottomAnchor: BottomAnchor
   setDefaultNetworkLogoPosition: (v: NetworkLogoPosition | ((prev: NetworkLogoPosition) => NetworkLogoPosition)) => void
   setDefaultLogoAnchor: (v: LogoAnchor | ((prev: LogoAnchor) => LogoAnchor)) => void
   setDefaultQualityAnchor: (v: QualityAnchor | ((prev: QualityAnchor) => QualityAnchor)) => void
+  setDefaultSeparateAnchor: (v: SeparateAnchor | ((prev: SeparateAnchor) => SeparateAnchor)) => void
   setDefaultTopBadgeAnchor: (v: TopBadgeAnchor | ((prev: TopBadgeAnchor) => TopBadgeAnchor)) => void
   setDefaultExtraBadgeAnchor: (v: ExtraBadgeAnchor | ((prev: ExtraBadgeAnchor) => ExtraBadgeAnchor)) => void
   setDefaultBottomAnchor: (v: BottomAnchor | ((prev: BottomAnchor) => BottomAnchor)) => void
@@ -943,6 +947,7 @@ export function PosterEditorProvider({
     globalBadges, rankingBadges, networkLogo, networkLogoPosition, networkLogoFollowTitle, preRelease, ribbonSide, ribbonEnabled, posterShape, logoAlign,
     logoAnchor,
     qualityAnchor,
+    separateAnchor,
     topBadgeAnchor,
     extraBadgeAnchor,
     bottomAnchor,
@@ -976,6 +981,7 @@ export function PosterEditorProvider({
     defaultAutoRotateClean, defaultRotationIncludeNonClean, defaultRotationIncludeOriginal, defaultAutoRotateBackdrop, defaultPortraitFitEnabled, defaultLandscapeFitEnabled, defaultNetworkLogo, defaultNetworkLogoPosition, defaultNetworkLogoFollowTitle, defaultPreRelease, defaultRibbonSide, defaultRibbonEnabled, defaultPosterShape, defaultLogoAlign,
     defaultLogoAnchor,
     defaultQualityAnchor,
+    defaultSeparateAnchor,
     defaultTopBadgeAnchor,
     defaultExtraBadgeAnchor,
     defaultBottomAnchor,
@@ -1123,6 +1129,7 @@ export function PosterEditorProvider({
   const setNetworkLogoPosition = useDefaultsSetter(update, "networkLogoPosition")
   const setLogoAnchor = useDefaultsSetter(update, "logoAnchor")
   const setQualityAnchor = useDefaultsSetter(update, "qualityAnchor")
+  const setSeparateAnchor = useDefaultsSetter(update, "separateAnchor")
   const setTopBadgeAnchor = useDefaultsSetter(update, "topBadgeAnchor")
   const setExtraBadgeAnchor = useDefaultsSetter(update, "extraBadgeAnchor")
   const setBottomAnchor = useDefaultsSetter(update, "bottomAnchor")
@@ -1409,6 +1416,7 @@ export function PosterEditorProvider({
   const setDefaultNetworkLogoPosition = useDefaultsSetter(update, "defaultNetworkLogoPosition")
   const setDefaultLogoAnchor = useDefaultsSetter(update, "defaultLogoAnchor")
   const setDefaultQualityAnchor = useDefaultsSetter(update, "defaultQualityAnchor")
+  const setDefaultSeparateAnchor = useDefaultsSetter(update, "defaultSeparateAnchor")
   const setDefaultTopBadgeAnchor = useDefaultsSetter(update, "defaultTopBadgeAnchor")
   const setDefaultExtraBadgeAnchor = useDefaultsSetter(update, "defaultExtraBadgeAnchor")
   const setDefaultBottomAnchor = useDefaultsSetter(update, "defaultBottomAnchor")
@@ -1673,6 +1681,7 @@ export function PosterEditorProvider({
       networkLogoPosition: land?.networkLogoPosition ?? defaultNetworkLogoPosition,
       logoAnchor: land?.logoAnchor ?? defaultLogoAnchor,
       qualityAnchor: land?.qualityAnchor ?? defaultQualityAnchor,
+      separateAnchor: land?.separateAnchor ?? defaultSeparateAnchor,
       topBadgeAnchor: land?.topBadgeAnchor ?? defaultTopBadgeAnchor,
       extraBadgeAnchor: land?.extraBadgeAnchor ?? defaultExtraBadgeAnchor,
       bottomAnchor: land?.bottomAnchor ?? defaultBottomAnchor,
@@ -1821,12 +1830,14 @@ export function PosterEditorProvider({
       networkLogoPosition,
       logoAnchor,
       qualityAnchor,
+      separateAnchor,
       topBadgeAnchor,
       extraBadgeAnchor,
       bottomAnchor,
       setNetworkLogoPosition,
       setLogoAnchor,
       setQualityAnchor,
+      setSeparateAnchor,
       setTopBadgeAnchor,
       setExtraBadgeAnchor,
       setBottomAnchor,
@@ -2040,12 +2051,14 @@ export function PosterEditorProvider({
       defaultNetworkLogoPosition,
       defaultLogoAnchor,
       defaultQualityAnchor,
+      defaultSeparateAnchor,
       defaultTopBadgeAnchor,
       defaultExtraBadgeAnchor,
       defaultBottomAnchor,
       setDefaultNetworkLogoPosition,
       setDefaultLogoAnchor,
       setDefaultQualityAnchor,
+      setDefaultSeparateAnchor,
       setDefaultTopBadgeAnchor,
       setDefaultExtraBadgeAnchor,
       setDefaultBottomAnchor,
@@ -2260,9 +2273,11 @@ export function PosterEditorProvider({
       logoAnchor,
       setLogoAnchor,
       qualityAnchor,
+      separateAnchor,
       topBadgeAnchor,
       extraBadgeAnchor,
       setQualityAnchor,
+      setSeparateAnchor,
       setTopBadgeAnchor,
       setExtraBadgeAnchor,
       bottomAnchor,
@@ -2388,9 +2403,11 @@ export function PosterEditorProvider({
       defaultLogoAnchor,
       setDefaultLogoAnchor,
       defaultQualityAnchor,
+      defaultSeparateAnchor,
       defaultTopBadgeAnchor,
       defaultExtraBadgeAnchor,
       setDefaultQualityAnchor,
+      setDefaultSeparateAnchor,
       setDefaultTopBadgeAnchor,
       setDefaultExtraBadgeAnchor,
       defaultBottomAnchor,

@@ -380,6 +380,7 @@
   "ui.logoAnchorBC": "Nere i mitten",
   "ui.logoAnchorBR": "Nere till höger",
   "ui.qualityAnchor": "Position för kvalitetsmärke",
+  "ui.separateAnchor": "Position för betygskolumnen",
   "ui.topBadgeAnchor": "Placering av rankingbadge",
   "ui.extraBadgeAnchor": "Placering av extrabadge",
   "ui.topBadgeAnchorTL": "Uppe till vänster",

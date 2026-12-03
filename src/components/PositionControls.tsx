@@ -5,6 +5,7 @@ import { standardAnchorsReachable } from "@/lib/badge-anchor"
 import { useT } from "@/lib/contexts/TranslationContext"
 import { usePosterEditor } from "@/lib/contexts/PosterEditorContext"
 import { QualityAnchorSelector } from "@/components/QualityAnchorSelector"
+import { SeparateAnchorSelector } from "@/components/SeparateAnchorSelector"
 import { TopBadgeAnchorSelector } from "@/components/TopBadgeAnchorSelector"
 import { BottomAnchorSelector } from "@/components/BottomAnchorSelector"
 import { usePSelector } from "@/lib/context"
@@ -15,6 +16,7 @@ import {
   isExtraStyleActive,
   isGenreStyleActive,
   isQualityStyleActive,
+  isSeparateColumnActive,
   isRankStyleActive,
 } from "@/components/settings/SettingsElementAvailability"
 
@@ -45,6 +47,7 @@ export function PositionControls() {
     extra: anchorsReachable && badgesOn && isExtraStyleActive(flags),
     network: badgesOn && ed.networkLogo,
     quality: anchorsReachable && badgesOn && isQualityStyleActive(flags),
+    separateColumn: anchorsReachable && badgesOn && isSeparateColumnActive(flags),
     bottom: anchorsReachable && (isGenreStyleActive(flags) || isBottomActive(flags) || isCustomRatingsActive(flags)),
   }
 
@@ -76,6 +79,9 @@ export function PositionControls() {
       )}
       {show.quality && card("quality",
         <QualityAnchorSelector value={ed.qualityAnchor} onChange={ed.setQualityAnchor} />
+      )}
+      {show.separateColumn && card("separate",
+        <SeparateAnchorSelector value={ed.separateAnchor} onChange={ed.setSeparateAnchor} />
       )}
       {show.bottom && card("bottom",
         <BottomAnchorSelector value={ed.bottomAnchor} onChange={ed.setBottomAnchor} />
