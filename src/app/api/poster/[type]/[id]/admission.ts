@@ -10,6 +10,7 @@ import { rateLimit, rateLimitKey, rateLimitResponse } from "@/lib/rate-limit"
 import { isPresetsPosterMode, isPreviewAuthRequired, isPreviewDowngraded, isPublicPosterInstance } from "@/lib/poster-params-hardening"
 import { isAllowedQueryImagePath } from "@/lib/custom-poster-base"
 import { resolveImdbToTmdb } from "@/lib/imdb-resolver"
+import { unwrapPosterId } from "@/lib/poster-id-unwrap"
 import { validatePosterQuery } from "@/lib/validation"
 import { decodeConfig } from "@/lib/config-token"
 import { createLogger } from "@/lib/logger"
@@ -87,8 +88,11 @@ async function hasUnlockedPreviewSession(req: NextRequest, scopedUser: string | 
 export async function admitPosterRequest(
   req: NextRequest,
   type: string,
-  id: string,
+  rawId: string,
 ): Promise<Response | PosterAdmission> {
+  // Id avvolti (righe Up Next/Resume/Unwatched, id episodio): si lavora
+  // sull'id del titolo; gli id gia' validi passano invariati.
+  const id = unwrapPosterId(rawId)
   const mediaTypeInit = (["series", "tv", "show", "tvshow"].includes(type?.toLowerCase() || "")) ? "tv" : "movie"
   // `let`: l'alias IMDb manuale può correggere anche il tipo (AIO che manda
   // /movie/tt... per una serie) — l'utente dichiara "questo tt È quello show".
@@ -200,7 +204,15 @@ export async function admitPosterRequest(
           mediaType = anyHit.mediaType
           log.info("IMDb mapping hit", { imdb: pathImdbId, mediaType, tmdbId })
         } else {
-          const resolved = await resolveImdbToTmdb(id, mediaType, effTmdbKey)
+          // Il find dice il tipo reale: un tt richiesto come film che per
+          // TMDB e' una serie (o viceversa) si rende con il suo tipo, mai con
+          // l'id dell'altro spazio (gli id film/serie si sovrappongono).
+          const resolved = await resolveImdbToTmdb(id, mediaType, effTmdbKey, {
+            onType: (real) => {
+              log.info("IMDb find corrected media type", { imdb: id, requested: mediaType, real })
+              mediaType = real
+            },
+          })
           if (resolved) tmdbId = resolved
         }
       }

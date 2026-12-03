@@ -1564,6 +1564,48 @@ describe("GET /api/poster/[type]/[id] error and edge cases", () => {
     expect(res.status).toBe(200)
   })
 
+  it("unwraps an episode id (tt…:S:E) to the title's IMDb id before resolving", async () => {
+    const { resolveImdbToTmdb } = await import("@/lib/imdb-resolver")
+    const mockedResolve = vi.mocked(resolveImdbToTmdb)
+    mockedResolve.mockClear()
+    mockedResolve.mockResolvedValue(42)
+    mockedGetById.mockResolvedValue({
+      tmdbId: 42, mediaType: "movie", title: "Wrapped", posterPath: "/poster.jpg", logoPath: null,
+      originalPosterPath: null, language: "it", updatedAt: "2026-07-16T10:15:30.000Z",
+    })
+    const posterBuf = await imageBuffer("#101010", 500, 750)
+    vi.spyOn(globalThis, "fetch").mockImplementation(async () => new Response(new Uint8Array(posterBuf), {
+      headers: { "content-type": "image/png" },
+    }))
+    const res = await GET(adminReq("http://localhost:3000/api/poster/movie/tt1234567:1:2"), {
+      params: Promise.resolve({ type: "movie", id: "tt1234567:1:2" }),
+    })
+    expect(res.status).toBe(200)
+    expect(mockedResolve.mock.calls[0]?.slice(0, 2)).toEqual(["tt1234567", "movie"])
+  })
+
+  it("renders with the media type the IMDb find reports, not the requested one", async () => {
+    const { resolveImdbToTmdb } = await import("@/lib/imdb-resolver")
+    vi.mocked(resolveImdbToTmdb).mockImplementation(async (_id, _type, _key, opts) => {
+      opts?.onType?.("tv")
+      return 42
+    })
+    mockedGetById.mockClear()
+    mockedGetById.mockResolvedValue({
+      tmdbId: 42, mediaType: "tv", title: "Series", posterPath: "/poster.jpg", logoPath: null,
+      originalPosterPath: null, language: "it", updatedAt: "2026-07-16T10:15:30.000Z",
+    })
+    const posterBuf = await imageBuffer("#101010", 500, 750)
+    vi.spyOn(globalThis, "fetch").mockImplementation(async () => new Response(new Uint8Array(posterBuf), {
+      headers: { "content-type": "image/png" },
+    }))
+    const res = await GET(adminReq("http://localhost:3000/api/poster/movie/tt7654321"), {
+      params: Promise.resolve({ type: "movie", id: "tt7654321" }),
+    })
+    expect(res.status).toBe(200)
+    expect(mockedGetById).toHaveBeenCalledWith("tv", 42, null)
+  })
+
   it("preserves the path IMDb ID for the custom provider without externalIds", async () => {
     vi.stubEnv("PICTORIUM_CUSTOM_RATING_ENABLED", "true")
     vi.stubEnv("PICTORIUM_CUSTOM_RATING_ENDPOINT", "https://example.com/{imdbId}")

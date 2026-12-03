@@ -89,7 +89,11 @@ export async function GET(req: NextRequest) {
           async (entry, idx): Promise<EnrichedAnimeItem | null> => {
             let tmdbId = entry.tmdb
             if (!tmdbId && entry.imdb) {
-              tmdbId = (await resolveImdbToTmdb(entry.imdb, mediaType, tmdbKey)) ?? undefined
+              // Un tt che per TMDB e' dell'altro tipo non si interroga con
+              // questo tipo (gli spazi id film/serie si sovrappongono).
+              let otherType = false
+              tmdbId = (await resolveImdbToTmdb(entry.imdb, mediaType, tmdbKey, { onType: () => { otherType = true } })) ?? undefined
+              if (otherType) tmdbId = undefined
             }
             if (!tmdbId) return null
             try {

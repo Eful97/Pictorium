@@ -86,8 +86,14 @@ order: user alias > global alias > own mapping `imdbId` > global mapping
 `imdbId` > `/find`). Typed `tmdb:<num>` substitutions resolve as the exact
 numeric path. Anime-native `anilist:`/`kitsu:`/`mal:`/`anidb:` resolve via the
 local anime snapshot (`animeArtworkPosterId`, unique side-compatible match
-only, zero network) and `tvdb:`/`tvdbc:` via TMDB find; misses and other
-prefixes stay `400`. The Nuvio "auto" template uses `{tmdb_id|imdb_id|id}` so
+only, zero network) and `tvdb:`/`tvdbc:` via TMDB find; misses stay `400`. Wrapped
+ids are unwrapped first (`unwrapPosterId`): AIOMetadata Up Next/Resume/Unwatched
+rows (`upnext_tt…_x`, `mdblist_upnext_tmdb:N_S1E1`, `unwatched_tt…`) and any id
+carrying exactly one whole `tt…` segment (`tt0121955:1:2`); never for the
+namespaced ids above, never with two different `tt`. Everything else stays
+`400`. A `tt` `/find` that matches the other TMDB list (series asked as movie
+or vice versa) corrects the media type (`resolveImdbToTmdb` `onType`); `/meta`
+is unchanged. The Nuvio "auto" template uses `{tmdb_id|imdb_id|id}` so
 anime/tvdb items fall through to the full `{id}`.
 
 ## Catalog list (`PICTORIUM_CATALOGS` in `catalog-definitions.ts`)
