@@ -2,7 +2,7 @@ import type { NextRequest } from "next/server"
 import { animeArtworkPosterId } from "@/lib/addon-proxy"
 import { resolveUserApiKeys, tmdbFindByTvdb } from "@/lib/tmdb"
 import { getAll, getImdbAlias } from "@/lib/store"
-import { checkUserAuth, getScopedUserId, userExists, userRateLimitKey } from "@/lib/user-auth"
+import { checkUserAuth, getScopedUserId, lookupUserPresence, userRateLimitKey } from "@/lib/user-auth"
 import { verifySessionFromRequestSync } from "@/lib/pin-auth"
 import { checkAdminToken } from "@/lib/auth"
 import { touchUserActivity } from "@/lib/user-activity"
@@ -78,6 +78,14 @@ async function hasUnlockedPreviewSession(req: NextRequest, scopedUser: string | 
   }
 }
 
+/** 503 senza cache quando lo store utenti non risponde (mai il poster anonimo). */
+function userStoreUnavailableResponse(): Response {
+  const headers = new Headers(corsHeaders())
+  headers.set("Cache-Control", "no-store")
+  headers.set("Retry-After", "5")
+  return new Response("User store temporarily unavailable", { status: 503, headers })
+}
+
 /**
  * Fase di ammissione della poster route: namespace utente, rate-limit,
  * declassamento preview, chiavi effettive, config token, risoluzione dell'id
@@ -105,7 +113,14 @@ export async function admitPosterRequest(
   // inesistente non deve creare un bucket nuovo a ogni rotazione. Niente
   // cache key separate né hardening bypassato per gli spazi fantasma, e
   // l'attacco a rotazione di UUID finisce nel bucket anonimo condiviso.
-  if (scopedUser && !(await userExists(scopedUser))) scopedUser = null
+  // Store non raggiungibile ≠ spazio inesistente: collassare su anonimo
+  // servirebbe il poster con la config globale e cache pubblica 24h sull'URL
+  // `?u=` dell'utente. 503 no-store: il client riprova, la CDN non conserva.
+  if (scopedUser) {
+    const presence = await lookupUserPresence(scopedUser)
+    if (presence === "error") return userStoreUnavailableResponse()
+    if (presence === "missing") scopedUser = null
+  }
   // Rate-limit per-utente (multi-user): il bucket segue il namespace
   // (IP+UUID) così il flood su `?u=vittima` brucia solo il sotto-bucket
   // dell'attaccante e non la quota legittima del proprietario. Gli anonimi
