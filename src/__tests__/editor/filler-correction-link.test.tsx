@@ -208,7 +208,7 @@ describe("Suggest filler correction", () => {
     expect(openSpy).toHaveBeenCalledTimes(1)
     const url = String(openSpy.mock.calls[0][0])
     const params = new URL(url).searchParams
-    expect(url.startsWith("https://github.com/Eful97/pictorium-anime-filler-data/issues/new?")).toBe(true)
+    expect(url.startsWith("https://github.com/Eful97/pictorium-anime-filler/issues/new?")).toBe(true)
     expect(params.get("template")).toBe("add-series.yml")
     expect(params.get("title")).toBe("[Add series] Filler Test")
     expect(params.get("origin")).toBe("pictorium-in-app")

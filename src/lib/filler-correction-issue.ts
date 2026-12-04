@@ -28,7 +28,7 @@ import {
   type EpisodeFillerStatus,
 } from "@/lib/episode-stills"
 
-export const FILLER_CORRECTION_REPO = "Eful97/pictorium-anime-filler-data"
+export const FILLER_CORRECTION_REPO = "Eful97/pictorium-anime-filler"
 export const FILLER_CORRECTION_TEMPLATE = "add-series.yml"
 export const FILLER_CORRECTION_ORIGIN = "pictorium-in-app"
 export const FILLER_CORRECTION_DIRECT_VIEWING = "Watched it myself (direct viewing)"
