@@ -4,13 +4,14 @@ import { Grid3x3 } from "lucide-react"
 import { useT } from "@/lib/contexts/TranslationContext"
 import { dragGridLinePcts } from "@/lib/drag-snap"
 
-/** Lines that read as the strong guides: poster centre and the thirds. */
+/** Lines that read as the strong guides: poster centre and the thirds (they coincide with divisions). */
 function isMajorLine(pct: number): boolean {
-  return pct === 50 || Math.abs(pct - 100 / 3) < 1e-9 || Math.abs(pct - 200 / 3) < 1e-9
+  return Math.abs(pct - 50) < 1e-6 || Math.abs(pct - 100 / 3) < 1e-6 || Math.abs(pct - 200 / 3) < 1e-6
 }
 
 /**
- * Alignment grid drawn over the poster: every 10% plus thirds and centre.
+ * Alignment grid drawn over the poster: evenly spaced divisions whose count is
+ * chosen so centre and thirds land ON grid lines (uniform gaps everywhere).
  * Percent viewBox, so it scales with the preview. Neutral mid-grey with two
  * alpha levels reads on both light and dark themes. `shapeRendering=crispEdges`
  * snaps the axis-aligned lines to the pixel grid, so they stay straight and
