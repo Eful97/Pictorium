@@ -1353,6 +1353,26 @@ export async function tmdbFindByTvdb(tvdbId: string | number, mediaType: "movie"
   return resolveFindId(parseTmdbFind("find/tvdb_id", data), mediaType)
 }
 
+/**
+ * Come `tmdbFindByImdb`, ma dice anche in QUALE lista TMDB vive il titolo:
+ * un `tt` richiesto come serie che per TMDB e' un film (o viceversa) torna con
+ * il suo tipo reale, cosi' il chiamante non interroga mai lo spazio id sbagliato
+ * (gli id film e serie di TMDB si sovrappongono). Preferisce il tipo richiesto.
+ */
+export async function tmdbFindByImdbTyped(
+  imdbId: string,
+  mediaType: "movie" | "tv",
+  apiKey?: string,
+  signal?: AbortSignal,
+): Promise<{ id: number; mediaType: "movie" | "tv" } | null> {
+  const data = parseTmdbFind("find/imdb_id", await tmdbFetch(`/find/${encodeURIComponent(imdbId)}?external_source=imdb_id`, apiKey, signal))
+  if (!data) return null
+  const pick = (id: number | undefined, type: "movie" | "tv") => (typeof id === "number" && id > 0 ? { id, mediaType: type } : null)
+  const movie = pick(data.movie_results?.[0]?.id, "movie")
+  const tv = pick(data.tv_results?.[0]?.id, "tv")
+  return mediaType === "movie" ? (movie ?? tv) : (tv ?? movie)
+}
+
 // Il find degrada a null (id non risolvibile) anche su un contratto rotto, esattamente
 // come farebbe su una risposta di rete vuota: un id "non trovato" non deve mai 500are il meta.
 function parseTmdbFind(endpoint: string, data: unknown): { movie_results?: { id?: number }[]; tv_results?: { id?: number }[] } | null {

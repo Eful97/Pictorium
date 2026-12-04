@@ -1,7 +1,7 @@
 "use client"
 
 import { useEffect, useRef, useState, useId } from "react"
-import { ChevronDown, ImageOff, Move, RefreshCw, Search, Sparkles } from "lucide-react"
+import { ChevronDown, ImageOff, RefreshCw, Search, Sparkles } from "lucide-react"
 import { usePosterEditor, type EditTargetShape, type PosterEditorCtx } from "@/lib/contexts/PosterEditorContext"
 import { useT } from "@/lib/contexts/TranslationContext"
 import { buildDefaultsPreviewUrl, isDefaultsPreviewRankConfigured, type DefaultsPreviewDemoMedia, type DefaultsPreviewFamily } from "@/lib/poster-url"
@@ -10,7 +10,6 @@ import { usePSelector } from "@/lib/context"
 import { getRegionDef } from "@/lib/regions"
 import { Modal } from "@/components/ui/Modal"
 import { PosterBadgeDragLayer } from "@/components/settings/PosterBadgeDragLayer"
-import { readBadgeDragEnabled, writeBadgeDragEnabled } from "@/lib/badge-drag-pref"
 import { previewRequestHeaders } from "@/lib/user-token"
 import { DefaultsPreviewTitleSearch } from "@/components/settings/DefaultsPreviewTitleSearch"
 import { ImageQualitySelector, withPreviewImageQuality } from "@/components/settings/ImageQualitySelector"
@@ -115,6 +114,17 @@ interface DefaultsPosterPreviewProps {
     defaultNetworkLogoPosition: import("@/lib/types").NetworkLogoPosition
     defaultLogoAnchor: import("@/lib/types").LogoAnchor
     defaultQualityAnchor: import("@/lib/types").QualityAnchor
+    defaultQualityFrame: string | null
+    defaultNetworkFrame: string | null
+    defaultSeparateFrame: string | null
+    defaultNetworkFrameLandscape: string | null
+    defaultQualityFrameLandscape: string | null
+    defaultSeparateFrameLandscape: string | null
+    defaultNetworkFrameFresh: string | null
+    defaultQualityFrameFresh: string | null
+    defaultNetworkFrameCard: string | null
+    defaultQualityFrameCard: string | null
+    defaultSeparateAnchor: import("@/lib/types").SeparateAnchor
     defaultTopBadgeAnchor: import("@/lib/types").TopBadgeAnchor
     defaultExtraBadgeAnchor: import("@/lib/types").ExtraBadgeAnchor
     defaultBottomAnchor: import("@/lib/types").BottomAnchor
@@ -331,6 +341,18 @@ export function buildDefaultsPreviewUrlFromEditor(
       defaultNetworkLogoPosition: ed.defaultNetworkLogoPosition,
       defaultLogoAnchor: ed.defaultLogoAnchor,
       defaultQualityAnchor: ed.defaultQualityAnchor,
+      defaultQualityFrame: ed.defaultQualityFrame,
+      defaultNetworkFrame: ed.defaultNetworkFrame,
+      defaultSeparateFrame: ed.defaultSeparateFrame,
+      // Cornici landscape: solo lo stato landscape alimenta nfr/qfr in anteprima landscape.
+      defaultNetworkFrameLandscape: ed.defaultNetworkFrameLandscape,
+      defaultQualityFrameLandscape: ed.defaultQualityFrameLandscape,
+      defaultSeparateFrameLandscape: ed.defaultSeparateFrameLandscape,
+      defaultNetworkFrameFresh: ed.defaultNetworkFrameFresh,
+      defaultQualityFrameFresh: ed.defaultQualityFrameFresh,
+      defaultNetworkFrameCard: ed.defaultNetworkFrameCard,
+      defaultQualityFrameCard: ed.defaultQualityFrameCard,
+      defaultSeparateAnchor: ed.defaultSeparateAnchor,
       defaultTopBadgeAnchor: ed.defaultTopBadgeAnchor,
       defaultExtraBadgeAnchor: ed.defaultExtraBadgeAnchor,
       defaultBottomAnchor: ed.defaultBottomAnchor,
@@ -390,13 +412,6 @@ export function DefaultsPosterPreview({ compact, floating, suspended, previewSha
   const [imageError, setImageError] = useState(false)
   const [retryNonce, setRetryNonce] = useState(0)
   const [zoomed, setZoomed] = useState(false)
-  // Drag-mode preference (browser-only, never a render param). It only decides
-  // whether a pointer drag MOVES an element inside the enlarged editor:
-  // selecting and corner resizing are always available there, and the small
-  // preview never shows a toggle or an active manipulation layer. ON unless the
-  // user turned it off (an inert first-run pointer looks like a broken
-  // feature), so the initial state matches `readBadgeDragEnabled`.
-  const [dragBadges, setDragBadges] = useState(true)
   // Alignment grid (per viewer, browser-only): overlay + snapping while dragging.
   const [dragGrid, setDragGrid] = useState(false)
   useEffect(() => {
@@ -406,13 +421,6 @@ export function DefaultsPosterPreview({ compact, floating, suspended, previewSha
   // single badges. Only one is hittable at a time, so overlapping boxes can
   // never make a group unreachable.
   const [targetLevel, setTargetLevel] = useState<"group" | "item">("group")
-  useEffect(() => {
-    setDragBadges(readBadgeDragEnabled(userId))
-  }, [userId])
-  const setDragBadgesPersisted = (next: boolean) => {
-    setDragBadges(next)
-    writeBadgeDragEnabled(userId, next)
-  }
   // Floating-only title search (mobile): a 44x44 icon trigger overlaid
   // inside the existing thumbnail (top-right, above the zoom target) opens
   // ONE bounded dialog reusing the existing isolated
@@ -595,6 +603,17 @@ export function DefaultsPosterPreview({ compact, floating, suspended, previewSha
     ed.defaultNetworkLogoPosition,
     ed.defaultLogoAnchor,
     ed.defaultQualityAnchor,
+    ed.defaultQualityFrame,
+    ed.defaultNetworkFrame,
+    ed.defaultSeparateFrame,
+    ed.defaultNetworkFrameLandscape,
+    ed.defaultQualityFrameLandscape,
+    ed.defaultSeparateFrameLandscape,
+    ed.defaultNetworkFrameFresh,
+    ed.defaultQualityFrameFresh,
+    ed.defaultNetworkFrameCard,
+    ed.defaultQualityFrameCard,
+    ed.defaultSeparateAnchor,
     ed.defaultTopBadgeAnchor,
     ed.defaultExtraBadgeAnchor,
     ed.defaultBottomAnchor,
@@ -925,22 +944,6 @@ export function DefaultsPosterPreview({ compact, floating, suspended, previewSha
                   </button>
                 ))}
               </div>
-              <button
-                type="button"
-                data-testid="defaults-preview-badge-drag-toggle-zoom"
-                aria-pressed={dragBadges}
-                aria-label={`${t("ui.badgeDragToggle")} · ${t(dragBadges ? "ui.badgeDragModeOn" : "ui.badgeDragModeOff")}`}
-                title={t("ui.badgeDragHint")}
-                onClick={() => setDragBadgesPersisted(!dragBadges)}
-                className={`flex items-center gap-1 min-h-[44px] px-3 rounded-lg border text-xs font-semibold transition cursor-pointer active:scale-95 ${
-                  dragBadges
-                    ? "bg-accent-orange/20 text-accent-orange border-accent-orange/50"
-                    : "bg-white/10 text-zinc-100 border-white/20 hover:bg-white/20"
-                }`}
-              >
-                <Move className="w-3.5 h-3.5" />
-                <span>{t(dragBadges ? "ui.badgeDragModeOn" : "ui.badgeDragModeOff")}</span>
-              </button>
               <DragGridToggle
                 enabled={dragGrid}
                 onToggle={() => {
@@ -978,19 +981,11 @@ export function DefaultsPosterPreview({ compact, floating, suspended, previewSha
                   previewUrl={debouncedUrl}
                   shape={isLandscape ? "landscape" : "poster"}
                   enabled
-                  dragMode={dragBadges}
                   gridOn={dragGrid}
                   targetLevel={targetLevel}
                   adapter={isThumbnail ? thumbnailGeometryAdapter : undefined}
                 />
               </div>
-              <p className="text-[11px] text-zinc-400 max-w-md">
-                {t("ui.badgeDragHint")}
-                {" "}
-                {t("ui.badgeMultiSelectHint")}
-                {" "}
-                {t("ui.badgeResizeHint")}
-              </p>
             </>
           ) : (
             <button

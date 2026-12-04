@@ -86,6 +86,7 @@ export function HomeStatusStrip() {
           second bar, no divider. It may wrap below within the same strip on narrow
           viewports, still without a separator. */}
       <section className="status-credits" aria-label="Credits">
+        {/* eslint-disable-next-line @next/next/no-img-element -- local SVG asset */}
         <img
           src="/attribution/tmdb/blue_square_2-d537fb228cf3ded904ef09b136fe3fec72548ebc1fea3fbbd1ad9e36364db38b.svg"
           alt="The Movie Database (TMDB)"

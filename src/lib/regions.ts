@@ -19,11 +19,12 @@ export interface RegionDef {
   readonly lang: string
   /**
    * Lingua UI a 2 lettere (stato `lang` dell'app, `preferred_lang`).
-   * it/en/fr/de/es/pl/he/ar/tr/nl/sv/vi hanno un dizionario UI completo —
+   * it/en/fr/de/es/pl/he/ar/tr/nl/sv/vi/ms hanno un dizionario UI completo —
    * ja/ko/pt/cs ripiegano sull'inglese in `i18n.lookup` per le stringhe `ui.*`
    * (he/ar hanno badge/award tradotti), mentre i contenuti TMDB seguono `lang`.
-   * `vi` è supportata solo come lingua UI (JustWatch non accetta VN come
-   * paese chart): non ha una regione in REGIONS, vedi SUPPORTED_UI_LANGS.
+   * `vi` e `ms` sono supportate solo come lingue UI (JustWatch non accetta VN
+   * come paese chart; MY resta en-MY perché JustWatch Malesia è solo in
+   * inglese): non hanno una regione propria in REGIONS, vedi SUPPORTED_UI_LANGS.
    */
   readonly lang2: string
   /** Nome lingua in lingua nativa (per il selettore lingua). */
@@ -144,8 +145,15 @@ export interface UiLangMeta {
  * in utils.ts) derivano entrambi da questa lista: aggiungere una lingua
  * significa aggiungere una riga qui. `vi` è solo lingua UI senza regione
  * chart (JustWatch non accetta VN come paese): non compare in REGIONS ma è
- * in questa lista. Vive in regions.ts — e non in utils.ts — perché utils.ts
- * importa già regions.ts (l'inverso creerebbe una dipendenza circolare).
+ * in questa lista. Lo stesso vale per `ms` (malese): la regione MY resta
+ * en-MY, ma `defaultRegionForLang("ms")` punta comunque alla Malesia.
+ * Vive in regions.ts — e non in utils.ts — perché utils.ts importa già
+ * regions.ts (l'inverso creerebbe una dipendenza circolare).
+ *
+ * Checklist per una nuova lingua: il test
+ * `src/__tests__/i18n-a11y/language-coverage.test.ts` elenca ogni tabella
+ * per-lingua (dizionario, loader, etichette classifica, Natale, TVDB,
+ * sottogeneri) e fallisce nominando la lingua mancante.
  */
 export const UI_LANG_META: readonly UiLangMeta[] = [
   { code: "it", flag: "🇮🇹", name: "Italiano" },
@@ -167,6 +175,7 @@ export const UI_LANG_META: readonly UiLangMeta[] = [
   { code: "nl", flag: "🇳🇱", name: "Nederlands" },
   { code: "sv", flag: "🇸🇪", name: "Svenska" },
   { code: "vi", flag: "🇻🇳", name: "Tiếng Việt" },
+  { code: "ms", flag: "🇲🇾", name: "Bahasa Melayu" },
 ]
 
 export const SUPPORTED_UI_LANGS: readonly string[] = UI_LANG_META.map((l) => l.code)
@@ -226,6 +235,9 @@ export function defaultRegionForLang(lang: string | null | undefined, currentReg
   // "pt" stays on PT (historic).
   if (l === "es-419") return "MX"
   if (l === "pt-br") return "BR"
+  // Malay has no region of its own in REGIONS (MY keeps en-MY: JustWatch
+  // Malaysia is English-only), but Malaysia is its natural chart country.
+  if (l === "ms") return "MY"
   const found = REGIONS.find((r) => r.lang2 === l)
   return found?.code ?? GLOBAL_REGION_CODE
 }

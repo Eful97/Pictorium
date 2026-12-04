@@ -19,8 +19,8 @@ import { usePosterEditor, type PosterEditorCtx } from "@/lib/contexts/PosterEdit
 import { BadgeDefaultsSection } from "@/components/settings/BadgeDefaultsSection"
 import { buildDefaultsPreviewUrl } from "@/lib/poster-url"
 import { buildStremioPosterSearchParams } from "@/lib/stremio-poster-params"
-import { QUALITY_GROUP_LAYOUTS } from "@/lib/badge-styles"
 import { createWrapper, renderWithCtx } from "@/__tests__/test-utils"
+import { DICTIONARIES, DICTIONARY_LANGS } from "../helpers/dictionaries"
 
 vi.mock("@/lib/guest-guard", async (importOriginal) => {
   const mod = await importOriginal<typeof import("@/lib/guest-guard")>()
@@ -160,7 +160,7 @@ describe("saveDefaults carries the quality group layout (manual save)", () => {
   })
 })
 
-describe("BadgeDefaultsSection quality group layout selector", () => {
+describe("BadgeDefaultsSection no longer exposes a quality group layout selector", () => {
   beforeEach(() => {
     localStorage.clear()
     vi.stubGlobal("fetch", vi.fn(async () => ({ ok: true, json: async () => ({}) })))
@@ -171,34 +171,14 @@ describe("BadgeDefaultsSection quality group layout selector", () => {
     vi.unstubAllGlobals()
   })
 
-  function renderBadge(shape: "portrait" | "landscape") {
-    let ctx: PosterEditorCtx | null = null
-    function Probe() {
-      ctx = usePosterEditor()
-      return null
-    }
-    renderWithCtx(createElement("div", null, createElement(BadgeDefaultsSection, { active: true, shape }), createElement(Probe)))
+  it("the stacked/row control is gone from the quality style section", () => {
+    renderWithCtx(createElement("div", null, createElement(BadgeDefaultsSection, { active: true, shape: "portrait" })))
     const adv = screen.getByTestId("badge-advanced-toggle")
     if (adv.getAttribute("aria-expanded") !== "true") fireEvent.click(adv)
     const group = screen.getByTestId("badge-group-quality-toggle")
     if (group.getAttribute("aria-expanded") !== "true") fireEvent.click(group)
-    return { ctx: () => ctx as PosterEditorCtx }
-  }
-
-  it("portrait writes the shared flat", () => {
-    const { ctx } = renderBadge("portrait")
-    const group = screen.getByTestId("quality-group-layout-select")
-    expect(group.querySelector('[aria-checked="true"]')?.getAttribute("data-value")).toBe("stacked")
-    fireEvent.click(group.querySelector('[data-value="row"]') as HTMLElement)
-    expect(ctx().defaultQualityGroupLayout).toBe("row")
-    expect(QUALITY_GROUP_LAYOUTS).toContain(ctx().defaultQualityGroupLayout)
-  })
-
-  it("landscape writes the profile override and keeps the flat untouched", () => {
-    const { ctx } = renderBadge("landscape")
-    fireEvent.click(screen.getByTestId("quality-group-layout-select").querySelector('[data-value="row"]') as HTMLElement)
-    expect((ctx().landscape as Record<string, unknown>).qualityGroupLayout).toBe("row")
-    expect(ctx().defaultQualityGroupLayout).toBe("stacked")
+    expect(screen.queryByTestId("quality-group-layout-select")).toBeNull()
+    expect(screen.queryByTestId("quality-group-layout-selector")).toBeNull()
   })
 })
 
@@ -216,9 +196,8 @@ describe("quality group layout URL wiring", () => {
 
 describe("quality group layout labels", () => {
   it("every dictionary defines the four labels", async () => {
-    const langs = ["en", "it", "de", "fr", "es", "es-419", "pt", "nl", "pl", "cs", "ro", "sv", "tr", "ja", "ko", "vi", "he", "ar"]
-    for (const lang of langs) {
-      const dict = (await import(`../../lib/translations/${lang}.json`)).default as Record<string, string>
+    for (const lang of DICTIONARY_LANGS) {
+      const dict = DICTIONARIES[lang]
       for (const key of ["ui.qualityGroupLayout", "ui.qualityGroupLayoutHint", "ui.qualityGroupLayoutStacked", "ui.qualityGroupLayoutRow"]) {
         expect(dict[key]?.trim(), `${lang}:${key}`).toBeTruthy()
       }

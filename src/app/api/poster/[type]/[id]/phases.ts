@@ -91,13 +91,15 @@ export function buildPosterCacheParams(
     scopedUser: string | null
     mapping: Mapping | null
     earlyEffMapping: Mapping | null
+    /** Shape effettiva (resolvePosterShape), non il solo `shape=` della query. */
+    earlyLandscape: boolean
     canonicalQuality: string | null
     canonicalLang: string | null
     effMdblistKey: string | null | undefined
     effSimklKey: string | null | undefined
   },
 ): { hardenedParams: URLSearchParams; cacheParams: URLSearchParams; demoSamples: boolean; wantAccentMeta: boolean } {
-  const { isPreview, rawPreview, previewUnlocked, scopedUser, mapping, earlyEffMapping, canonicalQuality, canonicalLang, effMdblistKey, effSimklKey } = input
+  const { isPreview, rawPreview, previewUnlocked, scopedUser, mapping, earlyEffMapping, earlyLandscape, canonicalQuality, canonicalLang, effMdblistKey, effSimklKey } = input
   // Hardening anti cache-busting (v1.23.0): con presets attivi le richieste
   // non-preview collassano su un set finito di render (quantize numerici +
   // palette ac + extra canonico dal mapping + strip override keyless su
@@ -120,6 +122,7 @@ export function buildPosterCacheParams(
     // deve portare allo STESSO render del mapping salvato).
     mappingLogoText: earlyEffMapping?.logoDisabled ? null : (earlyEffMapping?.logoText ?? null),
     mappingLogoFont: earlyEffMapping?.logoFont ?? null,
+    landscape: earlyLandscape,
   })
   // Preview declassata (blindatura opt-in): senza il flag la chiave resterebbe
   // separata dalle anonime — rimuovendolo condivide la entry canonica.
@@ -148,7 +151,7 @@ export function buildPosterCacheParams(
   else hardenedParams.delete("quality")
   if (canonicalLang) hardenedParams.set("lang", canonicalLang)
   else hardenedParams.delete("lang")
-  const cacheParams = normalizePosterCacheParams(hardenedParams)
+  const cacheParams = normalizePosterCacheParams(hardenedParams, { landscape: earlyLandscape })
   cacheParams.delete("config")
   cacheParams.delete("c")
   if (scopedUser) {

@@ -204,7 +204,7 @@ The episode studio has a **Suggest filler correction** panel, hidden by
 default (opt-in). When the build sets
 `NEXT_PUBLIC_PICTORIUM_FILLER_CORRECTION=1` and the filler banner is ON, the
 panel prefills a public issue in
-[`Eful97/pictorium-anime-filler-data`](https://github.com/Eful97/pictorium-anime-filler-data)
+[`Eful97/pictorium-anime-filler`](https://github.com/Eful97/pictorium-anime-filler)
 with the series title, TMDB id, MAL id when loaded, S:E, the absolute episode
 and `N` when derivable from the regular seasons, the current classification,
 the proposed type, and the `Origin: pictorium-in-app` / `Watched: yes`

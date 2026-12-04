@@ -4,7 +4,6 @@ import { useEffect, useState } from "react"
 import { useT } from "@/lib/contexts/TranslationContext"
 import { isPosterLayout, isPosterFreshScope, DEFAULT_POSTER_FRESH_SCOPE, type PosterLayout, type PosterFreshScope } from "@/lib/types"
 import { isCardSkin, type CardSkin } from "@/lib/card-layout-skins"
-import { isQualityGroupLayout, DEFAULT_QUALITY_GROUP_LAYOUT, QUALITY_GROUP_LAYOUTS, type QualityGroupLayout } from "@/lib/badge-styles"
 
 // All five cover layouts are selectable in the UI: the historic Standard,
 // full-bleed Fresh, and the three integrated Card skins (Provider Glass,
@@ -285,50 +284,3 @@ export function PosterFreshScopeSelector({
   )
 }
 
-const QUALITY_GROUP_LAYOUT_LABELS: Record<QualityGroupLayout, string> = {
-  stacked: "ui.qualityGroupLayoutStacked",
-  row: "ui.qualityGroupLayoutRow",
-}
-
-/**
- * Quality group layout selector (tier + age + A/V marks): the historic
- * vertical column (`stacked`, default) or the horizontal row (`row`).
- * Controlled and shape-scoped by the caller (per-title live value or the
- * scoped global default), so the WYSIWYG preview and the saved mapping both
- * receive the same `qgl` value.
- */
-export function QualityGroupLayoutSelector({
-  value,
-  onChange,
-}: {
-  value: QualityGroupLayout | string | null | undefined
-  onChange: (v: QualityGroupLayout) => void
-}) {
-  const { t } = useT()
-  const effective: QualityGroupLayout = isQualityGroupLayout(value) ? value : DEFAULT_QUALITY_GROUP_LAYOUT
-  return (
-    <div className="space-y-1.5" data-testid="quality-group-layout-selector">
-      <label className="text-[11px] text-muted font-medium block">
-        {t("ui.qualityGroupLayout")}
-      </label>
-      <div className="grid grid-cols-2 gap-1" role="radiogroup" aria-label={t("ui.qualityGroupLayout")} data-testid="quality-group-layout-select">
-        {QUALITY_GROUP_LAYOUTS.map((layout) => (
-          <button
-            key={layout}
-            type="button"
-            role="radio"
-            aria-checked={effective === layout}
-            data-value={layout}
-            onClick={() => onChange(layout)}
-            className={`py-1 px-1 rounded-lg text-[11px] font-semibold transition duration-150 cursor-pointer ${effective === layout ? "bg-white/20 text-white shadow-sm" : "bg-white/5 text-muted hover:bg-white/10 hover:text-zinc-200"}`}
-          >
-            {t(QUALITY_GROUP_LAYOUT_LABELS[layout])}
-          </button>
-        ))}
-      </div>
-      <p className="text-[10px] text-zinc-500 leading-relaxed select-none">
-        {t("ui.qualityGroupLayoutHint")}
-      </p>
-    </div>
-  )
-}

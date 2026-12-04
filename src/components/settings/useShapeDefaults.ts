@@ -107,6 +107,7 @@ export const BADGE_VISUAL_LAND_KEYS = [
   "networkLogoPosition",
   "logoAnchor",
   "qualityAnchor",
+  "separateAnchor",
   "topBadgeAnchor",
   "extraBadgeAnchor",
   "bottomAnchor",

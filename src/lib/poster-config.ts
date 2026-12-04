@@ -1,3 +1,4 @@
+import { resolveFrames, resolveVariantFrames, type BadgeFrames } from "./badge-frame"
 // ---------------------------------------------------------------------------
 // Parsing della configurazione di resa (badge/blur/gradiente/logo) della route
 // poster da query string + mapping + config token + server defaults.
@@ -6,7 +7,7 @@
 // ---------------------------------------------------------------------------
 
 import { resolveLogoAnchor, type LogoAnchor } from "@/lib/logo-layout"
-import { resolveQualityAnchor, type QualityAnchor, resolveBottomAnchor, type BottomAnchor, resolveTopBadgeAnchor, type TopBadgeAnchor, resolveExtraBadgeAnchor, type ExtraBadgeAnchor } from "@/lib/badge-anchor"
+import { resolveQualityAnchor, type QualityAnchor, resolveSeparateAnchor, type SeparateAnchor, resolveBottomAnchor, type BottomAnchor, resolveTopBadgeAnchor, type TopBadgeAnchor, resolveExtraBadgeAnchor, type ExtraBadgeAnchor } from "@/lib/badge-anchor"
 import type { PictoriumUserConfig } from "./config-token"
 import type { AwardBadgeMode, SeparateBottomColor } from "./badge-styles"
 import { isSeparateBottomColor, normalizeSeparateBottomColor } from "./badge-styles"
@@ -602,6 +603,14 @@ export interface PosterRenderConfig {
    */
   networkFixedX: number | null
   networkFixedY: number | null
+  /**
+   * Cornice `qfr` risolta (query > mapping > token > defaults), solo portrait;
+   * gate di layout/notch applicato a valle nel placement. Assente = nessuna.
+   */
+  frames: BadgeFrames
+  /** Cornici del layout Fresh / Card (`nfrf`/`qfrf`, `nfrc`/`qfrc`), solo portrait. */
+  framesFresh: BadgeFrames
+  framesCard: BadgeFrames
   queryExtra: string | null
   qNetLogo: string | null
   networkLogo: boolean
@@ -613,6 +622,8 @@ export interface PosterRenderConfig {
   networkLogoPosition: NetworkLogoPosition
   logoAnchor: LogoAnchor
   qualityAnchor: QualityAnchor
+  /** `sepanc`: ancora manuale della colonna rating separati (`auto` = segue la qualità). */
+  separateAnchor: SeparateAnchor
   topBadgeAnchor: TopBadgeAnchor
   extraBadgeAnchor: ExtraBadgeAnchor
   bottomAnchor: BottomAnchor
@@ -1435,6 +1446,13 @@ export function resolvePosterRenderConfig(input: PosterRenderConfigInput): Poste
     config: configOverride?.qualityAnchor,
     defaults: esd.qualityAnchor ?? sd.qualityAnchor,
   })
+  // separateAnchor (`sepanc`): stessa catena di qanc, senza above/below.
+  const separateAnchor: SeparateAnchor = resolveSeparateAnchor({
+    query: q.get("sepanc"),
+    mapping: m?.separateAnchor,
+    config: configOverride?.separateAnchor,
+    defaults: esd.separateAnchor ?? sd.separateAnchor,
+  })
   const topBadgeAnchor: TopBadgeAnchor = resolveTopBadgeAnchor({
     query: q.get("tanc"),
     mapping: m?.topBadgeAnchor,
@@ -1514,6 +1532,25 @@ export function resolvePosterRenderConfig(input: PosterRenderConfigInput): Poste
   const networkFollowRaw = resolveNetworkFollowTitle(q, mapping, configOverride, sd, posterShape)
   const networkFixed = resolveNetworkFixedCoords(q, mapping, configOverride, sd, posterShape)
   const networkLogoFollowTitle = resolveEffectiveNetworkFollow(networkFollowRaw, networkFixed)
+  // Cornice qualità (`qfr`): "0" = none esplicito (ferma la catena); garbage =
+  // assente. Solo portrait (landscape: nessuna cornice).
+  // Landscape: SOLO le chiavi `*FrameLandscape` (mai le portrait).
+  const frames = posterShape === "landscape"
+    ? resolveFrames({
+      network: [q.get("nfr"), m?.networkFrameLandscape, configOverride?.networkFrameLandscape, esd.networkFrameLandscape ?? sd.networkFrameLandscape],
+      quality: [q.get("qfr"), m?.qualityFrameLandscape, configOverride?.qualityFrameLandscape, esd.qualityFrameLandscape ?? sd.qualityFrameLandscape],
+      separate: [q.get("sfr"), m?.separateFrameLandscape, configOverride?.separateFrameLandscape, esd.separateFrameLandscape ?? sd.separateFrameLandscape],
+    })
+    : resolveFrames({
+      network: [q.get("nfr"), m?.networkFrame, configOverride?.networkFrame, esd.networkFrame ?? sd.networkFrame],
+      quality: [q.get("qfr"), m?.qualityFrame, configOverride?.qualityFrame, esd.qualityFrame ?? sd.qualityFrame],
+      separate: [q.get("sfr"), m?.separateFrame, configOverride?.separateFrame, esd.separateFrame ?? sd.separateFrame],
+    })
+  // Cornici per layout (Fresh/Card, solo portrait): stessa catena, chiavi proprie.
+  // Il service sceglie il set dal layout EFFETTIVAMENTE renderizzato.
+  const frameLevels = [m, configOverride, esd, sd] as unknown as ReadonlyArray<Partial<Record<string, unknown>> | null | undefined>
+  const framesFresh = resolveVariantFrames("fresh", posterShape === "landscape", q, frameLevels)
+  const framesCard = resolveVariantFrames("card", posterShape === "landscape", q, frameLevels)
 
   return {
     badgeStyle,
@@ -1580,12 +1617,16 @@ export function resolvePosterRenderConfig(input: PosterRenderConfigInput): Poste
     networkLogoFollowTitle,
     networkFixedX: networkFixed.x,
     networkFixedY: networkFixed.y,
+    frames,
+    framesFresh,
+    framesCard,
     queryExtra,
     qNetLogo,
     networkLogo,
     networkLogoPosition,
     logoAnchor,
     qualityAnchor,
+    separateAnchor,
     topBadgeAnchor,
     extraBadgeAnchor,
     bottomAnchor,

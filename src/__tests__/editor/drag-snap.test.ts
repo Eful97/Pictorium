@@ -41,11 +41,16 @@ describe("effectiveSnapThreshold (Alt bypass)", () => {
 })
 
 describe("dragGridLinePcts", () => {
-  it("contains every 5% step, the centre and both thirds", () => {
+  it("is a uniform grid whose gaps are all equal, and includes the centre and both thirds", () => {
     const pcts = dragGridLinePcts()
-    for (let p = 0; p <= 100; p += 5) expect(pcts).toContain(p)
-    expect(pcts).toContainEqual(expect.closeTo(100 / 3, 9))
-    expect(pcts).toContainEqual(expect.closeTo(200 / 3, 9))
+    // Spaziatura uniforme: ogni salto tra linee consecutive è identico.
+    const gaps = pcts.slice(1).map((v, i) => v - pcts[i])
+    const first = gaps[0]
+    for (const g of gaps) expect(g).toBeCloseTo(first, 9)
+    // Centro e terzi cadono ESATTAMENTE sulle linee (nessuna linea extra).
+    expect(pcts).toContainEqual(expect.closeTo(100 / 3, 6))
+    expect(pcts).toContainEqual(expect.closeTo(200 / 3, 6))
+    expect(pcts).toContainEqual(expect.closeTo(50, 9))
     expect([...pcts]).toEqual([...pcts].sort((a, b) => a - b))
   })
 })

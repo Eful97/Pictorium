@@ -1,9 +1,17 @@
 "use client"
 
+import { BADGE_FRAME_FAMILIES, BADGE_FRAME_REGISTRY, DEFAULT_VARIANT_FRAME_KEYS, FRAME_LAYOUT_VARIANTS, FRAME_VARIANT_FAMILIES, frameLayoutSpec, normalizeStoredFrame, type DefaultFrameKey, type DefaultLandFrameKey, type DefaultVariantFrameKey, type FrameKey, type LandFrameKey, type VariantFrameKey } from "./badge-frame"
+
+/** Cornici globali landscape (flat `default<Family>FrameLandscape`; persistite come `<family>FrameLandscape`). */
+type DefaultLandFrameState = { [K in DefaultLandFrameKey]: string | null }
+type StoredLandFrameFields = { [K in LandFrameKey]?: string | null }
+/** Cornici globali per layout (Fresh/Card; persistite come `<family>Frame<Layout>`). */
+type DefaultVariantFrameState = { [K in DefaultVariantFrameKey]: string | null }
+type StoredVariantFrameFields = { [K in VariantFrameKey]?: string | null }
 import { normalizeSeparateBottomColor, type SeparateBottomColor } from "./badge-styles"
 import { pickBadgeOverflow, type BadgeOverflow } from "@/lib/badge-overflow"
 import { isLogoAnchor, type LogoAnchor } from "@/lib/logo-layout"
-import { isQualityAnchor, type QualityAnchor, isBottomAnchor, type BottomAnchor, isTopBadgeAnchor, type TopBadgeAnchor, isExtraBadgeAnchor, type ExtraBadgeAnchor } from "@/lib/badge-anchor"
+import { isQualityAnchor, isSeparateAnchor, type QualityAnchor, type SeparateAnchor, isBottomAnchor, type BottomAnchor, isTopBadgeAnchor, type TopBadgeAnchor, isExtraBadgeAnchor, type ExtraBadgeAnchor } from "@/lib/badge-anchor"
 import { useState, useEffect, useCallback, useRef } from "react"
 import type { BadgeStyle, RankingBadgeStyle, ExtraBadgeStyle, ExtraBadgeFollowRank } from "./badge-styles"
 import type { NetworkLogoPosition, PosterLayout, PosterFreshScope, PosterShape } from "./types"
@@ -56,7 +64,7 @@ export type RibbonSide = "left" | "right"
  */
 export type DefaultSyncStatus = "idle" | "pending" | "synced" | "failed" | "local-only" | "local-failed" | "unconfirmed"
 
-export interface DefaultsState {
+export interface DefaultsState extends DefaultLandFrameState, DefaultVariantFrameState {
   defaultBadgeStyle: BadgeStyle
   defaultRankingBadgeStyle: RankingBadgeStyle
   /** Standalone extra-badge style default (null = legacy `rs` fallback). */
@@ -207,6 +215,13 @@ export interface DefaultsState {
   defaultNetworkLogoPosition: NetworkLogoPosition
   defaultLogoAnchor: LogoAnchor
   defaultQualityAnchor: QualityAnchor
+  /** Cornice qualità globale portrait (permille `x,y,w,h`); null = nessuna. Persistita (chiave flat `qualityFrame`). */
+  defaultQualityFrame: string | null
+  /** Cornice network globale portrait (chiave flat `networkFrame`). */
+  defaultNetworkFrame: string | null
+  /** Cornice rating separati globale portrait (chiave flat `separateFrame`). */
+  defaultSeparateFrame: string | null
+  defaultSeparateAnchor: SeparateAnchor
   defaultTopBadgeAnchor: TopBadgeAnchor
   defaultExtraBadgeAnchor: ExtraBadgeAnchor
   defaultBottomAnchor: BottomAnchor
@@ -279,6 +294,11 @@ export interface DefaultsState {
   networkLogoPosition: NetworkLogoPosition
   logoAnchor: LogoAnchor
   qualityAnchor: QualityAnchor
+  /** Cornice qualità permille `x,y,w,h` (portrait); null = eredita; "0" = none. */
+  qualityFrame: string | null
+  networkFrame: string | null
+  separateFrame: string | null
+  separateAnchor: SeparateAnchor
   topBadgeAnchor: TopBadgeAnchor
   extraBadgeAnchor: ExtraBadgeAnchor
   bottomAnchor: BottomAnchor
@@ -451,6 +471,12 @@ const DEFAULT_FLAT_DEFAULTS: Omit<DefaultsState, "landscape"> = {
   defaultNetworkLogoPosition: "auto",
   defaultLogoAnchor: "auto",
   defaultQualityAnchor: "auto",
+  defaultQualityFrame: null,
+  defaultNetworkFrame: null,
+  defaultSeparateFrame: null,
+  ...(Object.fromEntries(BADGE_FRAME_FAMILIES.map((f) => [BADGE_FRAME_REGISTRY[f].defaultLandKey, null])) as Record<DefaultLandFrameKey, null>),
+  ...(Object.fromEntries(DEFAULT_VARIANT_FRAME_KEYS.map((k) => [k, null])) as Record<DefaultVariantFrameKey, null>),
+  defaultSeparateAnchor: "auto",
   defaultTopBadgeAnchor: "auto",
   defaultExtraBadgeAnchor: "auto",
   defaultBottomAnchor: "auto",
@@ -497,6 +523,10 @@ const DEFAULT_FLAT_DEFAULTS: Omit<DefaultsState, "landscape"> = {
   networkLogoPosition: "auto",
   logoAnchor: "auto",
   qualityAnchor: "auto",
+  qualityFrame: null,
+  networkFrame: null,
+  separateFrame: null,
+  separateAnchor: "auto",
   topBadgeAnchor: "auto",
   extraBadgeAnchor: "auto",
   bottomAnchor: "auto",
@@ -562,7 +592,7 @@ const DEFAULTS: DefaultsState = {
 /** Factory state, used by the settings "reset all". */
 export const FACTORY_DEFAULTS: DefaultsState = DEFAULTS
 
-interface StoredDefaults {
+interface StoredDefaults extends StoredLandFrameFields, StoredVariantFrameFields {
   videoFormats?: QualityMarkId[] | null
   defaultVideoFormats?: QualityMarkId[] | null
   globalBadges?: boolean
@@ -747,6 +777,7 @@ interface StoredDefaults {
   defaultNetworkLogoPosition?: NetworkLogoPosition
   defaultLogoAnchor?: LogoAnchor
   defaultQualityAnchor?: QualityAnchor
+  defaultSeparateAnchor?: SeparateAnchor
   defaultTopBadgeAnchor?: TopBadgeAnchor
   defaultExtraBadgeAnchor?: ExtraBadgeAnchor
   defaultBottomAnchor?: BottomAnchor
@@ -754,6 +785,10 @@ interface StoredDefaults {
   networkLogoPosition?: NetworkLogoPosition
   logoAnchor?: LogoAnchor
   qualityAnchor?: QualityAnchor
+  qualityFrame?: string | null
+  networkFrame?: string | null
+  separateFrame?: string | null
+  separateAnchor?: SeparateAnchor
   topBadgeAnchor?: TopBadgeAnchor
   extraBadgeAnchor?: ExtraBadgeAnchor
   bottomAnchor?: BottomAnchor
@@ -1192,6 +1227,9 @@ function buildFromStored(d: StoredDefaults | null): DefaultsState {
     defaultQualityAnchor: isQualityAnchor(d.defaultQualityAnchor)
       ? d.defaultQualityAnchor
       : (isQualityAnchor(d.qualityAnchor) ? d.qualityAnchor : "auto"),
+    defaultSeparateAnchor: isSeparateAnchor(d.defaultSeparateAnchor)
+      ? d.defaultSeparateAnchor
+      : (isSeparateAnchor(d.separateAnchor) ? d.separateAnchor : "auto"),
     defaultTopBadgeAnchor: isTopBadgeAnchor(d.defaultTopBadgeAnchor)
       ? d.defaultTopBadgeAnchor
       : (isTopBadgeAnchor(d.topBadgeAnchor) ? d.topBadgeAnchor : "auto"),
@@ -1280,6 +1318,23 @@ function buildFromStored(d: StoredDefaults | null): DefaultsState {
     qualityAnchor: isQualityAnchor(d.qualityAnchor)
       ? d.qualityAnchor
       : (isQualityAnchor(d.defaultQualityAnchor) ? d.defaultQualityAnchor : "auto"),
+    // Globale: letta dalla chiave flat persistita; la bozza per-title parte vuota (eredita).
+    ...(Object.fromEntries(BADGE_FRAME_FAMILIES.map((f) => [
+      BADGE_FRAME_REGISTRY[f].defaultKey,
+      normalizeStoredFrame(d[BADGE_FRAME_REGISTRY[f].key]),
+    ])) as Record<DefaultFrameKey, string | null>),
+    ...(Object.fromEntries(BADGE_FRAME_FAMILIES.map((f) => [
+      BADGE_FRAME_REGISTRY[f].defaultLandKey,
+      normalizeStoredFrame(d[BADGE_FRAME_REGISTRY[f].landKey]),
+    ])) as Record<DefaultLandFrameKey, string | null>),
+    ...(Object.fromEntries(FRAME_LAYOUT_VARIANTS.flatMap((v) => FRAME_VARIANT_FAMILIES.map((f) => [
+      frameLayoutSpec(f, v).defaultKey,
+      normalizeStoredFrame(d[frameLayoutSpec(f, v).key]),
+    ]))) as Record<DefaultVariantFrameKey, string | null>),
+    ...(Object.fromEntries(BADGE_FRAME_FAMILIES.map((f) => [BADGE_FRAME_REGISTRY[f].key, null])) as Record<FrameKey, null>),
+    separateAnchor: isSeparateAnchor(d.separateAnchor)
+      ? d.separateAnchor
+      : (isSeparateAnchor(d.defaultSeparateAnchor) ? d.defaultSeparateAnchor : "auto"),
     topBadgeAnchor: isTopBadgeAnchor(d.topBadgeAnchor)
       ? d.topBadgeAnchor
       : (isTopBadgeAnchor(d.defaultTopBadgeAnchor) ? d.defaultTopBadgeAnchor : "auto"),
@@ -1477,6 +1532,20 @@ export function defaultsToPayload(d: DefaultsState): Record<string, unknown> {
     networkLogoPosition: d.defaultNetworkLogoPosition,
     logoAnchor: d.defaultLogoAnchor,
     qualityAnchor: d.defaultQualityAnchor,
+    // Sempre emesse (PUT fa merge): null = nessuna cornice, chiave rimossa dallo storage.
+    ...(Object.fromEntries(BADGE_FRAME_FAMILIES.map((f) => [
+      BADGE_FRAME_REGISTRY[f].key,
+      d[BADGE_FRAME_REGISTRY[f].defaultKey] ?? null,
+    ])) as Partial<Record<FrameKey, string | null>>),
+    ...(Object.fromEntries(BADGE_FRAME_FAMILIES.map((f) => [
+      BADGE_FRAME_REGISTRY[f].landKey,
+      d[BADGE_FRAME_REGISTRY[f].defaultLandKey] ?? null,
+    ])) as Partial<Record<LandFrameKey, string | null>>),
+    ...(Object.fromEntries(FRAME_LAYOUT_VARIANTS.flatMap((v) => FRAME_VARIANT_FAMILIES.map((f) => [
+      frameLayoutSpec(f, v).key,
+      d[frameLayoutSpec(f, v).defaultKey] ?? null,
+    ]))) as Partial<Record<VariantFrameKey, string | null>>),
+    separateAnchor: d.defaultSeparateAnchor,
     topBadgeAnchor: d.defaultTopBadgeAnchor,
     extraBadgeAnchor: d.defaultExtraBadgeAnchor,
     bottomAnchor: d.defaultBottomAnchor,
@@ -2116,4 +2185,37 @@ export function useDefaults() {
   }, [hydrated, syncSend, syncStatus])
 
   return { ...state, update, loadDefaultsToState, defaultSyncStatus: syncStatus, retryDefaultSync, saveStagedDefaults }
+}
+
+/** The `update` function returned by `useDefaults`. */
+export type DefaultsUpdate = (
+  patch: Partial<DefaultsState> | ((prev: DefaultsState) => Partial<DefaultsState>),
+) => void
+
+/** React-style setter for a single defaults key (value or updater form). */
+export type DefaultsSetter<K extends keyof DefaultsState> = (
+  v: DefaultsState[K] | ((prev: DefaultsState[K]) => DefaultsState[K]),
+) => void
+
+/**
+ * Stable setter for one defaults key. A plain value is written as-is
+ * (`update({ [key]: v })`); the updater form reads the latest state inside
+ * `update`, so it never sees a stale render value and the setter identity
+ * does not change when the value does.
+ */
+export function useDefaultsSetter<K extends keyof DefaultsState>(
+  update: DefaultsUpdate,
+  key: K,
+): DefaultsSetter<K> {
+  return useCallback<DefaultsSetter<K>>(
+    (v) => {
+      if (typeof v === "function") {
+        const fn = v as (prev: DefaultsState[K]) => DefaultsState[K]
+        update((prev) => ({ [key]: fn(prev[key]) }) as Partial<DefaultsState>)
+      } else {
+        update({ [key]: v } as Partial<DefaultsState>)
+      }
+    },
+    [update, key],
+  )
 }

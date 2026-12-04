@@ -4,9 +4,11 @@ import fs from "fs"
 import path from "path"
 import { EDITORIAL_MARK_PAD_X_FACTOR, buildEditorialMarkSvg,buildQualityBadgeSvg, buildQualityKnockoutSvg, buildQualityNakedSvg, buildAgeKnockoutSvg, buildAgeEmphasisSvg, buildAgeArtworkSvg, buildGradientMarkSvg, buildStripBadgeSvg, buildQualityNotchGroupSvg, type QualityNotchRow, type StripSegmentGlyph, QUALITY_GROUP_ROW_MAX_ITEMS, badgeBoxHeight, TOP_SHADOW_PAD, TOP_SHADOW_FILTER, KNOCKOUT_SHADOW_FILTER, KNOCKOUT_INK_OPACITY, knockoutOuterShadow, AGE_KNOCKOUT_RADIUS_FACTOR, AGE_MONO_STROKE_FACTOR, AGE_MONO_STROKE_MIN, AGE_MONO_INK_DARK, AGE_MONO_INK_LIGHT, SATIN_PILL_INK_DARK, SATIN_PILL_INK_LIGHT, SATIN_PILL_STROKE_DARK, SATIN_PILL_STROKE_LIGHT, SATIN_PILL_STROKE_WIDTH, satinPillStops } from "./badge-svg-shared"
 import type { BadgeFont } from "./badge-styles"
+import { BADGE_FRAME_REGISTRY } from "./badge-frame"
 import { isAgeBadgeStyle, notchMaterialOf, resolveQualityGroupLayout, isMergedQualityStrip, DEFAULT_AGE_BADGE_STYLE, type AgeBadgeStyle, type QualityGroupLayout } from "./badge-styles"
 import { normalizeBadgeFont } from "./badge-svg-shared"
-import { ARTWORK_HEIGHT_FACTOR, ARTWORK_TIER_ASSETS, ARTWORK_FORMAT_ASSETS, artworkFormatAsset, artworkTierAsset, AV_KNOCKOUT_RADIUS_FACTOR, AV_KNOCKOUT_TAG_INSET_FACTOR, avMarkCapHeight, QUALITY_TIER_ICON_FILLS, tierAssetPlateGeometry, AV_COMBO_SHORT_LABEL, COLOR_MARK_GLYPH, COLOR_MARK_PLATE_BG, COLOR_MARK_PLATE_STROKE, GRADIENT_TIER_INK, avMarkGroupInkBox, avMarkInkBox, avPlateGlyphBox, gradientMarkStops, qualityBadgeIconPath, qualityIconReferenceWidth, qualityMarkAccent, type AvMarkInkBox, PREMIUM_COMBO_ACCENT, PREMIUM_PLATE_BG, PREMIUM_PLATE_STROKE, premiumAccentHex } from "./quality-badge-styles"
+import { ARTWORK_HEIGHT_FACTOR, artworkAssetSet, normalizeQualityTier, AV_KNOCKOUT_RADIUS_FACTOR, AV_KNOCKOUT_TAG_INSET_FACTOR, avMarkCapHeight, QUALITY_TIER_ICON_FILLS, tierAssetPlateGeometry, AV_COMBO_SHORT_LABEL, COLOR_MARK_GLYPH, COLOR_MARK_PLATE_BG, COLOR_MARK_PLATE_STROKE, GRADIENT_TIER_INK, avMarkGroupInkBox, avMarkInkBox, avPlateGlyphBox, gradientMarkStops, qualityBadgeIconPath, qualityIconReferenceWidth, qualityMarkAccent, type AvMarkInkBox, PREMIUM_COMBO_ACCENT, PREMIUM_PLATE_BG, PREMIUM_PLATE_STROKE, premiumAccentHex } from "./quality-badge-styles"
+import { isVideoFormat } from "./av-specs"
 import type { QualityBadgeStyle } from "./badge-styles"
 import { MAX_QUALITY_MARKS, QUALITY_MARK_IDS, isQualityMarkId, qualityMarkAspect, qualityMarkIconPath, qualityMarkLabel, qualityMarkMode } from "./quality-badge-pack"
 import { BADGE_ITEM_QUALITY_AGE, BADGE_ITEM_QUALITY_COMBO, BADGE_ITEM_QUALITY_HOMES, BADGE_ITEM_QUALITY_TIER, applyBadgeItemTransform, badgeItemTransform, homeIdForPainted, isNeutralBadgeItemTransform, qualityFormatItemId, type BadgeItemTransform, type BadgeItemTransformMap } from "./badge-item-transforms"
@@ -594,6 +596,8 @@ export interface QualityBadgeItem {
   readonly h: number
   /** Present only when the item is DETACHED (it owns a per-item correction). */
   readonly png?: Buffer
+  /** Neutral-home reference box in this bitmap's space (see `BadgeGeometryItem.homeBase`). */
+  readonly homeBase?: { readonly top: number; readonly left: number; readonly w: number; readonly h: number }
 }
 
 /** Composed quality group + the authoritative box of every painted element. */
@@ -707,6 +711,12 @@ export async function renderQualityBadgeGroup(
   qualityGroupLayout?: QualityGroupLayout | string | null,
   /** Lato di aggancio dell'unico notch (il gruppo non ha mai top/bottom). */
   notchEdge: "right" | "left" = "right",
+  /**
+   * Dimensione in pixel della cornice `qfr` (stessa unità dei marchi): i marchi si dispongono
+   * a griglia con il numero di colonne che li fa stare più grandi nella
+   * cornice (1 = colonna, N = riga). Assente = layout `qgl` storico.
+   */
+  frameTarget?: { w: number; h: number } | null,
 ): Promise<QualityBadgeGroupResult | null> {
   const ageText = typeof ageLabel === "string" ? ageLabel.trim() : ""
   const effAgeStyle: AgeBadgeStyle = isAgeBadgeStyle(ageStyle) ? ageStyle : DEFAULT_AGE_BADGE_STYLE
@@ -743,7 +753,9 @@ export async function renderQualityBadgeGroup(
   // Artwork: tier e marchi A/V built-in come adesivi PNG già finiti (embeddati
   // as-is dal builder opaque, nessun tint/placca); età = adesivo dinamico solo con agebs=artwork, DV+Atmos in
   // due marchi separati (nessun artwork combo). Asset mancante → marchio standard.
-  const isArtwork = qualityBadgeStyle === "artwork"
+  // `cinema` = stesso percorso con il proprio set di adesivi (vedi `artworkAssetSet`).
+  const artSet = artworkAssetSet(qualityBadgeStyle)
+  const isArtwork = artSet != null
   // Strip: materiale a placca scura condiviso (una sola ricetta con
   // tier/età/marchi A/V). Il LAYOUT del gruppo è un parametro esplicito
   // (`qgl` > mapping > token > defaults > `stacked`), indipendente dallo
@@ -806,10 +818,10 @@ export async function renderQualityBadgeGroup(
     return { png, w: spec.w, h: spec.h, items: [], homeGhosts: [], body: spec.body }
   }
   // Altezza dell'adesivo artwork (ingrandimento ottico sul box testo).
-  const artH = Math.round(badgeBoxHeight(markFs) * ARTWORK_HEIGHT_FACTOR)
+  const artH = Math.round(badgeBoxHeight(markFs) * (artSet?.heightFactor ?? ARTWORK_HEIGHT_FACTOR))
   const markRefWidth = (() => {
     // Artwork: la colonna è la larghezza dell'adesivo 4K alla sua altezza.
-    if (isArtwork) return Math.max(1, Math.round(artH * ARTWORK_TIER_ASSETS["4K"].aspect))
+    if (artSet) return Math.max(1, Math.round(artH * artSet.tier["4K"].aspect))
     if (isKnockout) {
       return Math.max(1, buildQualityKnockoutSvg("4K", markFs, markFont).w - TOP_SHADOW_PAD * 2)
     }
@@ -990,7 +1002,7 @@ export async function renderQualityBadgeGroup(
     // (plate/frame/mask/tint) — it would double-frame a finished badge.
     if (mode === "opaque") return buildOpaqueMarkSvg(iconPath, markRefWidth, aspect, isArtwork ? artH : undefined)
     if (isArtwork) {
-      const art = artworkFormatAsset(mark.id)
+      const art = artSet && isVideoFormat(mark.id) ? artSet.format[mark.id] : null
       const spec = art ? await buildOpaqueMarkSvg(art.path, markRefWidth, art.aspect, artH) : null
       if (spec) return spec
     }
@@ -1199,7 +1211,15 @@ export async function renderQualityBadgeGroup(
     if (effAgeStyle === "gradient") return buildGradientMarkSvg(ageText, markFs, GRADIENT_TIER_INK, markFont, columnW)
     // Adesivo età dinamico: dentro un gruppo qualità `artwork` ha la stessa
     // altezza degli adesivi PNG; altrove il box età standard (footprint invariato).
-    if (effAgeStyle === "artwork") return buildAgeArtworkSvg(ageText, markFs, markFont, columnW, isArtwork ? Math.round(markRefWidth / ARTWORK_FORMAT_ASSETS.dv.aspect) : undefined)
+    if (effAgeStyle === "artwork") return buildAgeArtworkSvg(ageText, markFs, markFont, columnW, artSet ? Math.round(markRefWidth / artSet.format.dv.aspect) : undefined)
+    // Cinema: età `cinema` esplicita, oppure età standard dentro un gruppo
+    // qualità `cinema` (gemella degli adesivi PNG). Nel gruppo cinema la
+    // lastra sale all'altezza degli adesivi (fs scalato dal loro heightFactor).
+    const isCinemaGroup = qualityBadgeStyle === "cinema"
+    if (effAgeStyle === "cinema" || (isCinemaGroup && effAgeStyle === "standard")) {
+      const cinemaFs = isCinemaGroup && artSet ? Math.round(markFs * artSet.heightFactor) : markFs
+      return buildAgeEmphasisSvg(ageText, cinemaFs, "cinema", !!topLight, markFont, columnW)
+    }
     if (effAgeStyle === "mono" || effAgeStyle === "color" || effAgeStyle === "premium" || effAgeStyle === "nova" || effAgeStyle === "outline") {
       return buildAgeEmphasisSvg(ageText, markFs, effAgeStyle, !!topLight, markFont, columnW)
     }
@@ -1260,7 +1280,8 @@ export async function renderQualityBadgeGroup(
       resBadge = buildAgeEmphasisSvg(qualityText, markFs, "outline", topLight, markFont, tierTargetW)
     } else if (isArtwork) {
       // Adesivo del tier (non trovato → pill standard più sotto, mai 500).
-      const art = artworkTierAsset(qualityText)
+      const tierKey = normalizeQualityTier(qualityText)
+      const art = artSet && tierKey ? artSet.tier[tierKey] : null
       if (art) resBadge = await buildOpaqueMarkSvg(art.path, markRefWidth, art.aspect, artH)
     } else if (qualityIconPath) {
       resBadge = await buildQualityIconSvg(qualityIconPath, pw, topLight, undefined, null, isPremium ? PREMIUM_TIER_RECOLOR : undefined)
@@ -1322,28 +1343,30 @@ export async function renderQualityBadgeGroup(
     const box = homeT
       ? applyBadgeItemTransform(homeReference(badge), homeT)
       : { top: 0, left: 0, w: badge.w, h: badge.h }
-    // Union with the historic canvas: a shrink/negative offset never hides the
-    // element, and the untouched case keeps the original 0/0 origin and size.
-    const originLeft = Math.min(0, box.left)
-    const originTop = Math.min(0, box.top)
-    const canvasW = Math.max(badge.w, box.left + box.w) - originLeft
-    const canvasH = Math.max(badge.h, box.top + box.h) - originTop
-    const placed = {
-      top: box.top - originTop,
-      left: box.left - originLeft,
-      w: box.w,
-      h: box.h,
-    }
+    // The canvas is ALWAYS the historic natural size: the group anchor (and the
+    // separate column glued below it) is computed from it, so growing it for a
+    // box moved past the frame would shift everything else. A box outside the
+    // frame is DETACHED instead (its own bitmap, composited by the caller).
+    const originLeft = 0
+    const originTop = 0
+    const canvasW = badge.w
+    const canvasH = badge.h
+    const outside = !!homeT && (box.left < 0 || box.top < 0 || box.left + box.w > badge.w || box.top + box.h > badge.h)
+    const placed = { top: box.top, left: box.left, w: box.w, h: box.h }
     // The single mark bitmap is needed either for the group itself or (when
     // detached) as the caller-composited copy: one rasterization as before.
     const markPng = await renderMark(badge)
+    const markScaled = placed.w === badge.w && placed.h === badge.h
+      ? markPng
+      : await sharp(markPng).resize(placed.w, placed.h).toBuffer()
     const items = identified.map((entry, index) => ({
       id: entry.id,
       top: index === 0 ? placed.top : 0,
       left: index === 0 ? placed.left : 0,
       w: index === 0 ? placed.w : entry.badge.w,
       h: index === 0 ? placed.h : entry.badge.h,
-      ...(detachItem(entry.id) ? { png: entry.badge === badge ? markPng : undefined } : {}),
+      homeBase: homeReference(entry.badge),
+      ...((outside || detachItem(entry.id)) ? { png: entry.badge === badge ? markScaled : undefined } : {}),
     }))
     const detached = items.some((item) => item.png != null)
     let png: Buffer
@@ -1354,14 +1377,10 @@ export async function renderQualityBadgeGroup(
     } else if (placed.top === 0 && placed.left === 0 && placed.w === badge.w && placed.h === badge.h) {
       png = markPng
     } else {
-      // Same resize path as an attached scaled element (no second resize rule).
-      const scaled = placed.w === badge.w && placed.h === badge.h
-        ? markPng
-        : await sharp(markPng).resize(placed.w, placed.h).toBuffer()
       png = await sharp({
         create: { width: canvasW, height: canvasH, channels: 4, background: { r: 0, g: 0, b: 0, alpha: 0 } },
       })
-        .composite([{ input: scaled, left: placed.left, top: placed.top }])
+        .composite([{ input: markScaled, left: placed.left, top: placed.top }])
         .png()
         .toBuffer()
     }
@@ -1403,7 +1422,27 @@ export async function renderQualityBadgeGroup(
   if (allBadges.length === 1) return await singleItem(allBadges[0])
   const visWidths = allBadges.map((b) => Math.max(1, b.w - TOP_SHADOW_PAD * 2))
   const visHeights = allBadges.map((b) => Math.max(1, b.h - TOP_SHADOW_PAD * 2))
-  const perRow = isRowLayout ? QUALITY_GROUP_ROW_MAX_ITEMS : 1
+  let perRow = isRowLayout ? QUALITY_GROUP_ROW_MAX_ITEMS : 1
+  if (frameTarget && frameTarget.w > 0 && frameTarget.h > 0) {
+    // Colonne scelte dalla cornice: vince la griglia che, riempiendo la
+    // cornice, rende i marchi più grandi (parità → meno colonne).
+    let bestScale = 0
+    for (let cols = 1; cols <= allBadges.length; cols++) {
+      const rows = Math.ceil(allBadges.length / cols)
+      let w = 0
+      let h = groupGap * (rows - 1)
+      for (let r = 0; r < rows; r++) {
+        const idxs = allBadges.map((_, i) => i).slice(r * cols, (r + 1) * cols)
+        w = Math.max(w, idxs.reduce((s, i) => s + visWidths[i], 0) + groupGap * (idxs.length - 1))
+        h += Math.max(...idxs.map((i) => visHeights[i]))
+      }
+      // Scala effettiva con il tetto di ingrandimento (poche icone non vengono
+      // ingigantite); a parità di tetto vince la griglia con più margine.
+      const raw = Math.min(frameTarget.w / w, frameTarget.h / h)
+      const scale = Math.min(raw, BADGE_FRAME_REGISTRY.quality.shapes.poster.maxUpscale) + raw * 1e-3
+      if (scale > bestScale * 1.0001) { bestScale = scale; perRow = cols }
+    }
+  }
   const rowIndexes: number[][] = []
   for (let i = 0; i < allBadges.length; i += perRow) {
     const row: number[] = []
@@ -1430,7 +1469,7 @@ export async function renderQualityBadgeGroup(
   // `row` keeps its per-band centring. The `items[]` boxes below still report
   // the BITMAP boxes (drag geometry unchanged): only each bitmap's top moves.
   // -------------------------------------------------------------------
-  const nakedStack = isNaked && !isRowLayout
+  const nakedStack = isNaked && perRow === 1
   // Text ink height: the shared optical cap of the tier text (~0.78 × fs:
   // 13px at pw=380, where the box is 31px tall → ~9px dead padding per side).
   const nakedTextInkH = avMarkCapHeight(markFs)
@@ -1492,10 +1531,19 @@ export async function renderQualityBadgeGroup(
     }
     if (!nakedStack) curVisTop += rowH + gap
   }
-  const originLeft = Math.min(0, ...boxes.map((b) => b.left))
-  const originTop = Math.min(0, ...boxes.map((b) => b.top))
-  const canvasW = Math.max(totalW, ...boxes.map((b) => b.left + b.w)) - originLeft
-  const canvasH = Math.max(totalH, ...boxes.map((b) => b.top + b.h)) - originTop
+  // A HOME box that leaves the automatic frame is DETACHED (own bitmap, like an
+  // identity correction) instead of growing the canvas: the group anchor and the
+  // separate column glued below it derive from the canvas size, so a grown or
+  // shifted canvas would move every OTHER badge when one is dragged.
+  const outside = boxes.map((b, i) =>
+    homeTransform(identified[i].id) != null &&
+    (b.left < 0 || b.top < 0 || b.left + b.w > totalW || b.top + b.h > totalH),
+  )
+  const inFrame = boxes.filter((_, i) => !outside[i])
+  const originLeft = Math.min(0, ...inFrame.map((b) => b.left))
+  const originTop = Math.min(0, ...inFrame.map((b) => b.top))
+  const canvasW = Math.max(totalW, ...inFrame.map((b) => b.left + b.w)) - originLeft
+  const canvasH = Math.max(totalH, ...inFrame.map((b) => b.top + b.h)) - originTop
 
   // -------------------------------------------------------------------
   // SINGLE-PASS COMPOSITION (the common path).
@@ -1518,6 +1566,7 @@ export async function renderQualityBadgeGroup(
         left: boxes[i].left - originLeft,
         w: boxes[i].w,
         h: boxes[i].h,
+        homeBase: homeReference(allBadges[i]),
       })
     }
     const groupPng = await renderComposedSvg(
@@ -1560,7 +1609,7 @@ export async function renderQualityBadgeGroup(
     // The box is always reported (the editor must offer a handle for every
     // painted element); only an IDENTITY-corrected element is detached from
     // the bitmap and composited by the caller at its transformed box.
-    const detached = detachItem(identified[i].id)
+    const detached = detachItem(identified[i].id) || outside[i]
     const markPng = await renderMark(badge)
     items.push({
       id: identified[i].id,
@@ -1568,7 +1617,12 @@ export async function renderQualityBadgeGroup(
       left: placed.left,
       w: placed.w,
       h: placed.h,
-      ...(detached ? { png: markPng } : {}),
+      homeBase: homeReference(badge),
+      // A frame-leaving home box carries its bitmap at the box size the caller
+      // composites it in (identity-only detach keeps the natural bitmap).
+      ...(detached
+        ? { png: outside[i] && (placed.w !== badge.w || placed.h !== badge.h) ? await sharp(markPng).resize(placed.w, placed.h).toBuffer() : markPng }
+        : {}),
     })
     if (detached) continue
     // A home-scaled element is resized exactly like an attached identity-scaled

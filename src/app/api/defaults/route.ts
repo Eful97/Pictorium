@@ -1,7 +1,8 @@
 import { LOGO_ANCHORS } from "@/lib/logo-layout"
 import { SEPARATE_BOTTOM_COLORS } from "@/lib/badge-styles"
 import { BADGE_OVERFLOW_MODES } from "@/lib/badge-overflow"
-import { QUALITY_ANCHORS, BOTTOM_ANCHORS, TOP_BADGE_ANCHORS, EXTRA_BADGE_ANCHORS } from "@/lib/badge-anchor"
+import { FRAME_KEYS, LAND_FRAME_KEYS, VARIANT_FRAME_KEYS, frameFieldSchemas, landFrameFieldSchemas, variantFrameFieldSchemas } from "@/lib/badge-frame"
+import { QUALITY_ANCHORS, SEPARATE_ANCHORS, BOTTOM_ANCHORS, TOP_BADGE_ANCHORS, EXTRA_BADGE_ANCHORS } from "@/lib/badge-anchor"
 import { NextRequest } from "next/server"
 import { getServerDefaultsChecked, setServerDefaults, getServerDefaultsForUser, getStoredUserDefaults, setServerDefaultsForUser, getInstanceEnvDefaults, type ServerDefaults } from "@/lib/server-defaults"
 import { cacheInvalidatePosterData } from "@/lib/cache"
@@ -188,6 +189,10 @@ const defaultsSchema = z.object({
   networkLogoPosition: z.enum(NETWORK_LOGO_POSITIONS).optional(),
   logoAnchor: z.enum(LOGO_ANCHORS).optional(),
   qualityAnchor: z.enum(QUALITY_ANCHORS).optional(),
+  ...frameFieldSchemas(),
+  ...landFrameFieldSchemas(),
+  ...variantFrameFieldSchemas(),
+  separateAnchor: z.enum(SEPARATE_ANCHORS).optional(),
   topBadgeAnchor: z.enum(TOP_BADGE_ANCHORS).optional(),
   extraBadgeAnchor: z.enum(EXTRA_BADGE_ANCHORS).optional(),
   bottomAnchor: z.enum(BOTTOM_ANCHORS).optional(),
@@ -335,6 +340,7 @@ const defaultsSchema = z.object({
     watchRegion: z.string().max(2).optional(),
     logoAnchor: z.enum(LOGO_ANCHORS).optional(),
     qualityAnchor: z.enum(QUALITY_ANCHORS).optional(),
+    separateAnchor: z.enum(SEPARATE_ANCHORS).optional(),
     topBadgeAnchor: z.enum(TOP_BADGE_ANCHORS).optional(),
     extraBadgeAnchor: z.enum(EXTRA_BADGE_ANCHORS).optional(),
     bottomAnchor: z.enum(BOTTOM_ANCHORS).optional(),
@@ -535,6 +541,10 @@ export async function PUT(req: NextRequest) {
       )
       applyLandscapeReset(parsed.data as unknown as Record<string, unknown>, landscapeReset)
       const next: Record<string, unknown> = { ...stored, ...parsed.data }
+      // Stessa regola del globale: null cornice = chiave rimossa, mai persistita.
+      for (const frameKey of [...FRAME_KEYS, ...LAND_FRAME_KEYS, ...VARIANT_FRAME_KEYS]) {
+        if (next[frameKey] === null) delete next[frameKey]
+      }
       await setServerDefaultsForUser(scoped, next as ServerDefaults)
       // Il cambio defaults ruota le chiavi catalogo/meta del namespace via
       // epoch utente — niente wipe globale (il save di A non tocca B).
@@ -557,6 +567,11 @@ export async function PUT(req: NextRequest) {
     )
     applyLandscapeReset(parsed.data as unknown as Record<string, unknown>, landscapeReset)
     const next: Record<string, unknown> = { ...current, ...parsed.data }
+    // Cornici: null = nessuna cornice → chiave RIMOSSA (mai persistita come null;
+    // il PUT resta capace di azzerare un valore già salvato).
+    for (const frameKey of [...FRAME_KEYS, ...LAND_FRAME_KEYS, ...VARIANT_FRAME_KEYS]) {
+      if (next[frameKey] === null) delete next[frameKey]
+    }
     // Await: la 200 arriva solo a persistenza completata (altrimenti una GET
     // successiva può leggere ancora i vecchi default).
     await setServerDefaults(next as ServerDefaults)

@@ -30,6 +30,24 @@ export interface ChangelogRelease {
  *  (which bumps on every commit and would leave the dot permanently on). */
 export const CHANGELOG: ChangelogRelease[] = [
   {
+    version: "1.29.0",
+    date: "2026-12-04",
+    title: "Release 1.29.0",
+    items: [
+      { type: "feature", text: "Resizable frames for the network logo and the quality group, now also on individual posters, so you can place and size each one exactly where you want" },
+      { type: "feature", text: "Frames for the separate ratings too: on a wide box the ratings lay out in columns instead of a single stack, and the notch rating style stays on the poster edge but can slide along it and scale" },
+      { type: "feature", text: "Each layout keeps its own frames: Standard, Fresh and the three Card skins no longer share the same box" },
+      { type: "feature", text: "The badge editor always drags: the separate Move on/off switch is gone, and the alignment grid is evenly spaced and easier to read" },
+      { type: "feature", text: "New `cinema` quality badge style with a finished sticker set, and a matching `cinema` age badge style with a severity accent bar" },
+      { type: "feature", text: "Malay (Bahasa Melayu) interface language, with translated genres" },
+      { type: "feature", text: "New manual anchor for the separate ratings column, so you can pin it to a poster position of your choice" },
+      { type: "fix", text: "Moving a single badge no longer shifts the other badges, and the first drag starts from where the badge is instead of jumping to the top of the group" },
+      { type: "fix", text: "Empty quality slots no longer draw an oversized frame over the first badge when selecting single badges" },
+      { type: "fix", text: "Posters resolve correctly for wrapped IDs and now pick the right movie or series type from the IMDb lookup" },
+      { type: "fix", text: "Genre names are translated for compound TV genres in ten languages" },
+    ],
+  },
+  {
     version: "1.28.9",
     date: "2026-11-30",
     title: "Release 1.28.9",

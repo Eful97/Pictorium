@@ -6,6 +6,7 @@ import { currentPathUuid } from "@/lib/user-token"
 import { materializeExtraTuning, clearedExtraForPresetApply } from "@/lib/extra-materialize"
 import { independentLandscapeDefaults } from "@/lib/visual-presets"
 import { getSeparateBadgeDefaultScale } from "@/lib/badge-styles"
+import { defaultFrameKeyFor, type BadgeFrameFamily, type FrameLayout } from "@/lib/badge-frame"
 import { canonicalizeBadgeItemTransforms } from "@/lib/badge-item-transforms"
 import { FACTORY_DEFAULTS, type DefaultsState, type StagedSaveResult } from "@/lib/useDefaults"
 import {
@@ -776,6 +777,11 @@ export function useSettingsSession(): SettingsSessionResult {
       setDefaultNetworkLogoPosition: makeSimpleSetter(updateSession, "defaultNetworkLogoPosition"),
       setDefaultLogoAnchor: makeSimpleSetter(updateSession, "defaultLogoAnchor"),
       setDefaultQualityAnchor: makeSimpleSetter(updateSession, "defaultQualityAnchor"),
+      setDefaultFrame: (family: BadgeFrameFamily, v: string | null, shape?: string | null, layout: FrameLayout = "standard") =>
+        updateSession(() => ({
+          [defaultFrameKeyFor(family, shape, layout)]: v,
+        }) as Partial<SettingsSessionValue>),
+      setDefaultSeparateAnchor: makeSimpleSetter(updateSession, "defaultSeparateAnchor"),
       setDefaultTopBadgeAnchor: makeSimpleSetter(updateSession, "defaultTopBadgeAnchor"),
       setDefaultExtraBadgeAnchor: makeSimpleSetter(updateSession, "defaultExtraBadgeAnchor"),
       setDefaultBottomAnchor: makeSimpleSetter(updateSession, "defaultBottomAnchor"),

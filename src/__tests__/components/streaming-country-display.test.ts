@@ -9,6 +9,7 @@ import {
   sortCountryDisplays,
 } from "@/lib/streaming-country-display"
 import { GENERIC_CHART_COUNTRY_SLUGS } from "@/lib/streaming-catalogs"
+import { DICTIONARY_LANGS } from "../helpers/dictionaries"
 
 /**
  * Offline fixture validation for the Add Top 10 country picker display layer.
@@ -17,11 +18,8 @@ import { GENERIC_CHART_COUNTRY_SLUGS } from "@/lib/streaming-catalogs"
  * alphabetical per `Intl.Collator(locale)`).
  */
 
-// The 18 UI languages with a shipped dictionary (pt-br reuses the pt flow).
-const UI_LANGS = [
-  "it", "pl", "en", "fr", "de", "es", "es-419", "ja", "ko", "pt",
-  "he", "cs", "ro", "ar", "tr", "nl", "sv", "vi",
-] as const
+// Every UI language with a shipped dictionary (pt-br reuses the pt flow).
+const UI_LANGS = DICTIONARY_LANGS
 
 describe("streaming-country-display (119 chart slugs)", () => {
   it("covers every allowlisted slug: 118 countries + global = 119", () => {

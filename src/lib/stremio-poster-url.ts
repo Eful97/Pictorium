@@ -1,3 +1,4 @@
+import { resolveFramesForShape, variantFrameEntriesForShape, variantFrameValues } from "@/lib/badge-frame"
 import { buildPosterPublicUrl } from "@/lib/poster-public-url"
 import { buildStremioPosterSearchParams } from "@/lib/stremio-poster-params"
 import { normalizeSeasonalTheme, type SeasonalTheme } from "@/lib/seasonal-theme"
@@ -260,6 +261,22 @@ export function buildStremioPosterUrl(input: BuildStremioPosterUrlInput): URL {
     networkLogoPosition: eff?.networkLogoPosition ?? sd.networkLogoPosition,
     logoAnchor: eff?.logoAnchor ?? sd.logoAnchor,
     qualityAnchor: eff?.qualityAnchor ?? sd.qualityAnchor,
+    // Cornice: catena completa risolta qui (eff > sd). Emissione minima (cache
+    // Stremio stabile): qfr solo se la cornice effettiva esiste, oppure "0" solo
+    // se serve azzerare un default di sd con cornice. Nessuna cornice -> URL
+    // byte-identico. Landscape: nessuna cornice (spec assente, niente emesso).
+    // Regola condivisa con il preview (context.tsx) via resolveFrameParam.
+    // Landscape: solo le chiavi `*FrameLandscape` (mai le portrait: niente cache-bust).
+    frames: effShape === "landscape"
+      ? resolveFramesForShape(effShape, { network: eff?.networkFrameLandscape, quality: eff?.qualityFrameLandscape, separate: eff?.separateFrameLandscape }, { network: sd.networkFrameLandscape, quality: sd.qualityFrameLandscape, separate: sd.separateFrameLandscape })
+      : resolveFramesForShape(effShape, { network: eff?.networkFrame, quality: eff?.qualityFrame, separate: eff?.separateFrame }, { network: sd.networkFrame, quality: sd.qualityFrame, separate: sd.separateFrame }),
+    // Cornici per layout (Fresh/Card): stessa emissione minima, solo portrait.
+    variantFrames: variantFrameEntriesForShape(
+      effShape,
+      { fresh: variantFrameValues("fresh", eff), card: variantFrameValues("card", eff) },
+      { fresh: variantFrameValues("fresh", sd), card: variantFrameValues("card", sd) },
+    ),
+    separateAnchor: eff?.separateAnchor ?? sd.separateAnchor,
     topBadgeAnchor: eff?.topBadgeAnchor ?? sd.topBadgeAnchor,
     extraBadgeAnchor: eff?.extraBadgeAnchor ?? sd.extraBadgeAnchor,
     bottomAnchor: eff?.bottomAnchor ?? sd.bottomAnchor,

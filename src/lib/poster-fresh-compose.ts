@@ -1,4 +1,5 @@
 import type { BlurOverlay } from "./blur"
+import { frameMaxUpscale, frameToPx } from "./badge-frame"
 import type { BadgeFont, SeparateBottomVariant } from "./badge-styles"
 import { BadgeRender, PosterComposite, badgeCanvasForBody } from "./poster-render-helpers"
 import { composeFreshOverlay, composeFreshOverlaySplit, freshMetaRows, type ComposeFreshInput, type FreshOverlayGeometry } from "./fresh-layout"
@@ -94,6 +95,10 @@ export async function composeFreshLayer({
       },
       logo: logoResult ? { png: logoResult.input, w: logoResult.w, h: logoResult.h } : null,
       provider: networkLogoForLayout ? { png: networkLogoForLayout.png, w: networkLogoForLayout.w, h: networkLogoForLayout.h } : null,
+      // Cornice network Fresh (`nfrf`): `input.frames` è già il set del layout renderizzato.
+      providerFrame: input.frames?.network
+        ? { ...frameToPx(input.frames.network, CW, CH), maxUpscale: frameMaxUpscale("network", "poster", "fresh") }
+        : null,
       badgeFont,
       // Existing per-shape Transform controls, no new params: the rank
       // numeral follows the classifica tuning, the meta column the genre

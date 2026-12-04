@@ -6,10 +6,6 @@
 import en from "./translations/en.json"
 import it from "./translations/it.json"
 
-export type Lang =
-  | "en" | "it" | "pl" | "fr" | "de" | "es" | "es-419" | "ja" | "ko"
-  | "pt" | "pt-br" | "he" | "cs" | "ro" | "ar" | "tr" | "nl" | "sv" | "vi"
-
 export type Dictionary = Record<string, string>
 
 const dicts: Record<string, Dictionary> = { en, it }
@@ -41,12 +37,23 @@ export function isRankKey(val: string | null): string | null {
     if (key === "badge.today" || key === "badge.anime" || key === "badge.movie" || key === "badge.series") return key
     return null
   }
-  if (val === "Oggi" || val === "Today" || val === "Aujourd'hui" || val === "Heute" || val === "Hoy" || val === "今日" || val === "오늘" || val === "Hoje" || val === "היום" || val === "Dnes" || val === "Dzisiaj" || val === "Azi" || val === "Astăzi" || val === "Astazi" || val === "اليوم" || val === "Bugün" || val === "Vandaag" || val === "Idag" || val === "Hôm nay") return "badge.today"
-  if (val === "Anime" || val === "アニメ" || val === "애니메이션" || val === "אנימה" || val === "أنمي") return "badge.anime"
-  if (val === "Film" || val === "Movie" || val === "Película" || val === "映画" || val === "영화" || val === "Filme" || val === "סרט" || val === "فيلم" || val === "Phim") return "badge.movie"
-  if (val === "Serie tv" || val === "TV series" || val === "Series" || val === "Série TV" || val === "Série" || val === "Serie de TV" || val === "Serie" || val === "TVシリーズ" || val === "TV 시리즈" || val === "סדרה" || val === "Seriál" || val === "Serial" || val === "Seriale" || val === "مسلسل" || val === "مسلسلات" || val === "Dizi" || val === "Phim truyền hình") return "badge.series"
-  return null
+  return LEGACY_RANK_LABELS.get(val) ?? null
 }
+
+/**
+ * Legacy rank labels saved verbatim (no "__" prefix) by older versions, in
+ * every UI language. A test checks that each dictionary's own
+ * `badge.today`/`badge.anime`/`badge.movie`/`badge.series` value is listed,
+ * so adding a language without its labels fails loudly.
+ */
+const LEGACY_RANK_LABELS: ReadonlyMap<string, string> = new Map(
+  ([
+    ["badge.today", ["Oggi", "Today", "Aujourd'hui", "Heute", "Hoy", "今日", "오늘", "Hoje", "היום", "Dnes", "Dzisiaj", "Azi", "Astăzi", "Astazi", "اليوم", "Bugün", "Vandaag", "Idag", "Hôm nay", "Hari ini"]],
+    ["badge.anime", ["Anime", "アニメ", "애니메이션", "אנימה", "أنمي"]],
+    ["badge.movie", ["Film", "Movie", "Película", "映画", "영화", "Filme", "סרט", "فيلم", "Phim", "Filem"]],
+    ["badge.series", ["Serie tv", "TV series", "Series", "Série TV", "Série", "Serie de TV", "Serie", "TVシリーズ", "TV 시리즈", "סדרה", "Seriál", "Serial", "Seriale", "مسلسل", "مسلسلات", "Dizi", "Phim truyền hình", "Siri", "Siri TV"]],
+  ] as const).flatMap(([key, labels]) => labels.map((label) => [label, key] as const)),
+)
 
 /**
  * Base language subtag, lowercased ("HE-IL" -> "he", "es-419" -> "es").

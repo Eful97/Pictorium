@@ -1539,6 +1539,37 @@ test.describe("poster API — visual regression", () => {
     await expect(poster).toHaveScreenshot("poster-age-artwork.png", { maxDiffPixelRatio: 0.002 })
   })
 
+  test("age badge cinema with severity bar in a standard quality group — screenshot", async ({ page, request }) => {
+    // `agebs=cinema`: lastra nera, bordo metallico e barra di severità sotto
+    // l'etichetta (IT → VM14 dal mock TMDB → ambra). Stesso download via
+    // APIRequestContext del test artwork: l'età si risolve solo così.
+    const qs = new URLSearchParams({ genreName: "Action", voteAverage: "7.8", badges: "1", ranking: "0", quality: "4K", age: "1", agecountry: "IT", agebs: "cinema", api_key: "e2e-mock-key-00000000000000000000000000000001", preview: "1" })
+    const res = await request.get(`/api/poster/${MEDIA_TYPE}/${MOVIE_TMDB}?${qs.toString()}`)
+    expect(res.status()).toBe(200)
+    const dataUri = `data:${res.headers()["content-type"]};base64,${(await res.body()).toString("base64")}`
+    const poster = await renderPoster(page, dataUri)
+    await expect(poster).toHaveScreenshot("poster-age-cinema.png", { maxDiffPixelRatio: 0.002 })
+  })
+
+  test("quality cinema sticker tier with default age as cinema plate — screenshot", async ({ page, request }) => {
+    // `qbs=cinema`: adesivo PNG del tier e pill età standard resa come lastra
+    // età `cinema` all'altezza degli adesivi (IT → VM14 dal mock TMDB).
+    const qs = new URLSearchParams({ genreName: "Action", voteAverage: "7.8", badges: "1", ranking: "0", quality: "4K", qbs: "cinema", age: "1", agecountry: "IT", qox: "-4", qoy: "6", api_key: "e2e-mock-key-00000000000000000000000000000001", preview: "1" })
+    const res = await request.get(`/api/poster/${MEDIA_TYPE}/${MOVIE_TMDB}?${qs.toString()}`)
+    expect(res.status()).toBe(200)
+    const dataUri = `data:${res.headers()["content-type"]};base64,${(await res.body()).toString("base64")}`
+    const poster = await renderPoster(page, dataUri)
+    await expect(poster).toHaveScreenshot("poster-quality-cinema.png", { maxDiffPixelRatio: 0.002 })
+  })
+
+  test("quality cinema stickers for tier and dv/atmos/hdr marks — screenshot", async ({ page }) => {
+    // Formati dai local specs di tt0133093 (4K/dv/atmos/hdr): adesivi cinema
+    // per ogni marchio, DV e Atmos separati (nessun combo).
+    const url = posterUrl({ genreName: "Action", voteAverage: "7.8", badges: "1", ranking: "0", imdbId: "tt0133093", quality: "4K", qbs: "cinema", gradHeight: "30", bf: "50", qox: "-4", qoy: "6" })
+    const poster = await renderPoster(page, url)
+    await expect(poster).toHaveScreenshot("poster-quality-cinema-formats.png", { maxDiffPixelRatio: 0.02 })
+  })
+
   test("badge font barlow-condensed landscape — screenshot", async ({ page }) => {
     const url = posterUrl({ backdrop: "/mocked/backdrop.jpg", shape: "landscape", genreName: "Action", voteAverage: "8.7", badges: "1", ranking: "0", bfont: "barlow-condensed" })
     const poster = await renderPoster(page, url)

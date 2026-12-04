@@ -33,6 +33,7 @@ import { AGE_BADGE_STYLES } from "@/lib/badge-styles"
 import { buildStremioPosterUrl } from "@/lib/stremio-poster-url"
 import { resolveAgeBadgeRequest } from "@/lib/poster-config"
 import { createWrapper, renderWithCtx } from "@/__tests__/test-utils"
+import { DICTIONARIES, DICTIONARY_LANGS } from "../helpers/dictionaries"
 
 vi.mock("@/lib/guest-guard", async (importOriginal) => {
   const mod = await importOriginal<typeof import("@/lib/guest-guard")>()
@@ -451,32 +452,12 @@ describe("PUT /api/defaults age style schema", () => {
   })
 })
 
-describe("age style i18n (18 lingue)", () => {
+describe("age style i18n (tutte le lingue)", () => {
   it("every dictionary defines ui.ageBadgeStyle with a non-empty value", async () => {
-    const mods = await Promise.all([
-      import("@/lib/translations/ar.json"),
-      import("@/lib/translations/cs.json"),
-      import("@/lib/translations/de.json"),
-      import("@/lib/translations/en.json"),
-      import("@/lib/translations/es-419.json"),
-      import("@/lib/translations/es.json"),
-      import("@/lib/translations/fr.json"),
-      import("@/lib/translations/he.json"),
-      import("@/lib/translations/it.json"),
-      import("@/lib/translations/ja.json"),
-      import("@/lib/translations/ko.json"),
-      import("@/lib/translations/nl.json"),
-      import("@/lib/translations/pl.json"),
-      import("@/lib/translations/pt.json"),
-      import("@/lib/translations/ro.json"),
-      import("@/lib/translations/sv.json"),
-      import("@/lib/translations/tr.json"),
-      import("@/lib/translations/vi.json"),
-    ])
-    const langs = ["ar", "cs", "de", "en", "es-419", "es", "fr", "he", "it", "ja", "ko", "nl", "pl", "pt", "ro", "sv", "tr", "vi"] as const
-    expect(mods).toHaveLength(18)
+    const langs = DICTIONARY_LANGS
+    const mods = langs.map((l) => DICTIONARIES[l])
     mods.forEach((mod, i) => {
-      const dict = (mod as { default: Record<string, string> }).default ?? (mod as unknown as Record<string, string>)
+      const dict = mod
       expect(dict["ui.ageBadgeStyle"]?.trim(), `${langs[i]}:ui.ageBadgeStyle`).toBeTruthy()
     })
   })

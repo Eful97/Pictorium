@@ -17,7 +17,7 @@ import { buildStremioPosterUrl } from "@/lib/stremio-poster-url"
 import { buildPreviewUrl } from "@/lib/poster-url"
 import { validatePosterQuery } from "@/lib/validation"
 import { useNavigation } from "@/lib/useNavigation"
-import { getRegionDef } from "@/lib/regions"
+import { getRegionDef, SUPPORTED_UI_LANGS } from "@/lib/regions"
 import type { CustomCatalogConfig } from "@/lib/types"
 
 const IT = getRegionDef("IT")
@@ -84,11 +84,7 @@ describe("seasonal theme recognition (halloween whole-word)", () => {
 
 describe("christmas multilingual recognition (every supported UI locale)", () => {
   it("covers every supported UI locale tag (incl pt-br / es-419 region variants)", () => {
-    const required = [
-      "en", "it", "pl", "fr", "de", "es", "es-419", "ja", "ko", "pt",
-      "pt-br", "he", "cs", "ro", "ar", "tr", "nl", "sv", "vi",
-    ]
-    for (const locale of required) {
+    for (const locale of SUPPORTED_UI_LANGS) {
       expect(
         CHRISTMAS_ALIASES_BY_LOCALE[locale]?.length ?? 0,
         `locale ${locale}`,
@@ -117,6 +113,8 @@ describe("christmas multilingual recognition (every supported UI locale)", () =>
       ["sv", "Jul filmer"],
       ["tr", "Noel filmleri"],
       ["vi", "Phim Giáng sinh"],
+      ["ms", "Filem Krismas"],
+      ["ms", "Hari Krismas istimewa"],
       ["ja", "クリスマス映画"],
       ["ja", "クリスマス特集"],
       ["ko", "크리스마스 영화"],

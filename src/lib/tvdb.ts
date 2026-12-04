@@ -816,6 +816,7 @@ const TVDB_LANGUAGE_BY_BASE: Record<string, string> = {
   it: "ita",
   ja: "jpn",
   ko: "kor",
+  ms: "msa",
   nl: "nld",
   pl: "pol",
   pt: "por",

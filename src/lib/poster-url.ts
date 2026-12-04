@@ -1,5 +1,5 @@
 import type { LogoAnchor } from "@/lib/logo-layout"
-import type { QualityAnchor, BottomAnchor, TopBadgeAnchor, ExtraBadgeAnchor } from "@/lib/badge-anchor"
+import type { QualityAnchor, SeparateAnchor, BottomAnchor, TopBadgeAnchor, ExtraBadgeAnchor } from "@/lib/badge-anchor"
 import { getDomain } from "./utils"
 import {
   resolveEffectiveNetworkFollow,
@@ -45,6 +45,7 @@ import { normalizeLogoFont, sanitizeLogoText } from "./text-logo"
 import type { QualityMarkId } from "./quality-badge-pack"
 import type { PosterShape, NetworkLogoPosition, PosterLayout, PosterFreshScope } from "./types"
 import { isPosterLayout, isNetworkLogoPosition } from "./types"
+import { BADGE_FRAME_FAMILIES, type BadgeFrame, type BadgeFrameParamValues, frameParamEntries, resolvePreviewFrameParam, variantFrameEntriesForShape, variantFrameValues } from "./badge-frame"
 import type { DateFormat } from "./release-badge"
 
 interface BadgeParams {
@@ -154,8 +155,15 @@ interface BadgeParams {
   networkLogo?: boolean
   /** Ancoraggio orizzontale del logo network (preview WYSIWYG, sempre esplicito). */
   networkLogoPosition?: NetworkLogoPosition
+  /** Cornice `qfr` (permille, portrait). `null` = esplicito "nessuna"; undefined = non emesso. */
+  qualityFrame?: BadgeFrame | null
+  /** Cornice `nfr` (permille, shape aperta). `null` = esplicito "nessuna"; undefined = non emesso. */
+  networkFrame?: BadgeFrame | null
+  /** Cornice `sfr` (rating separati, colonna Standard). `null` = esplicito "nessuna". */
+  separateFrame?: BadgeFrame | null
   logoAnchor?: LogoAnchor
   qualityAnchor?: QualityAnchor
+  separateAnchor?: SeparateAnchor
   topBadgeAnchor?: TopBadgeAnchor
   extraBadgeAnchor?: ExtraBadgeAnchor
   bottomAnchor?: BottomAnchor
@@ -424,6 +432,7 @@ export function buildUrlPattern(bp: BadgeParams & {
     networkLogoPosition: bp.networkLogoPosition,
     logoAnchor: bp.logoAnchor,
     qualityAnchor: bp.qualityAnchor,
+    separateAnchor: bp.separateAnchor,
     topBadgeAnchor: bp.topBadgeAnchor,
     extraBadgeAnchor: bp.extraBadgeAnchor,
     bottomAnchor: bp.bottomAnchor,
@@ -669,6 +678,10 @@ export function buildPreviewUrl(ps: PosterState, bp: BadgeParams, configToken?: 
   params.push(`netPos=${isNetworkLogoPosition(bp.networkLogoPosition) ? bp.networkLogoPosition : "auto"}`)
   params.push(`lanc=${bp.logoAnchor ?? "auto"}`)
   params.push(`qanc=${bp.qualityAnchor ?? "auto"}`)
+  // Cornice: emessa esplicita quando il chiamante la imposta (`null` = "0"
+  // nessuna cornice); assente = legacy byte-identico.
+  for (const [param, value] of frameParamEntries({ network: bp.networkFrame, quality: bp.qualityFrame, separate: bp.separateFrame })) params.push(`${param}=${value}`)
+  params.push(`sepanc=${bp.separateAnchor ?? "auto"}`)
   params.push(`tanc=${bp.topBadgeAnchor ?? "auto"}`)
   params.push(`xanc=${bp.extraBadgeAnchor ?? "auto"}`)
   params.push(`banc=${bp.bottomAnchor ?? "auto"}`)
@@ -901,6 +914,20 @@ export interface DefaultsPreviewParams {
   defaultNetworkLogoPosition?: NetworkLogoPosition
   defaultLogoAnchor?: LogoAnchor
   defaultQualityAnchor?: QualityAnchor
+  /** Cornice qualità globale permille (portrait); null/assente = nessuna (come Stremio via `sd`). */
+  defaultQualityFrame?: string | null
+  defaultNetworkFrame?: string | null
+  defaultSeparateFrame?: string | null
+  /** Cornici globali landscape (chiavi separate). */
+  defaultNetworkFrameLandscape?: string | null
+  defaultQualityFrameLandscape?: string | null
+  defaultSeparateFrameLandscape?: string | null
+  /** Cornici globali per layout (Fresh/Card, portrait): `nfrf`/`qfrf`/`nfrc`/`qfrc`. */
+  defaultNetworkFrameFresh?: string | null
+  defaultQualityFrameFresh?: string | null
+  defaultNetworkFrameCard?: string | null
+  defaultQualityFrameCard?: string | null
+  defaultSeparateAnchor?: SeparateAnchor
   defaultTopBadgeAnchor?: TopBadgeAnchor
   defaultExtraBadgeAnchor?: ExtraBadgeAnchor
   defaultBottomAnchor?: BottomAnchor
@@ -1254,6 +1281,7 @@ export function buildDefaultsPreviewUrl(bp: DefaultsPreviewParams): string {
   params.push(`netPos=${isNetworkLogoPosition(landNetPos) ? landNetPos : "auto"}`)
   params.push(`lanc=${pick(land.logoAnchor ?? undefined, bp.defaultLogoAnchor) ?? "auto"}`)
   params.push(`qanc=${pick(land.qualityAnchor ?? undefined, bp.defaultQualityAnchor) ?? "auto"}`)
+  params.push(`sepanc=${pick(land.separateAnchor ?? undefined, bp.defaultSeparateAnchor) ?? "auto"}`)
   params.push(`tanc=${pick(land.topBadgeAnchor ?? undefined, bp.defaultTopBadgeAnchor) ?? "auto"}`)
   params.push(`xanc=${pick(land.extraBadgeAnchor ?? undefined, bp.defaultExtraBadgeAnchor) ?? "auto"}`)
   params.push(`banc=${pick(land.bottomAnchor ?? undefined, bp.defaultBottomAnchor) ?? "auto"}`)
@@ -1266,6 +1294,25 @@ export function buildDefaultsPreviewUrl(bp: DefaultsPreviewParams): string {
   params.push(`pre=${pick(land.preRelease, bp.defaultPreRelease) ? "1" : "0"}`)
   const effPreviewSide = pick(land.ribbonSide, bp.defaultRibbonSide)
   if (effPreviewSide) params.push(`side=${effPreviewSide}`)
+  // Cornice globale. La preview carica comunque i default salvati dal server:
+  // "nessuna cornice" e' ESPLICITO (`0`) quando la famiglia ha spec nella
+  // shape, altrimenti la cornice salvata riaffiora (WYSIWYG). Landscape: nulla.
+  {
+    const shape = previewLandscape ? "landscape" : "poster"
+    const defaults: Record<(typeof BADGE_FRAME_FAMILIES)[number], string | null | undefined> = previewLandscape
+      ? { network: bp.defaultNetworkFrameLandscape, quality: bp.defaultQualityFrameLandscape, separate: bp.defaultSeparateFrameLandscape }
+      : { network: bp.defaultNetworkFrame, quality: bp.defaultQualityFrame, separate: bp.defaultSeparateFrame }
+    const values: BadgeFrameParamValues = {}
+    for (const f of BADGE_FRAME_FAMILIES) values[f] = resolvePreviewFrameParam(f, shape, undefined, defaults[f])
+    for (const [param, value] of frameParamEntries(values)) params.push(`${param}=${value}`)
+    // Cornici per layout (portrait): none esplicito `0` come sopra (WYSIWYG).
+    for (const [param, value] of variantFrameEntriesForShape(
+      shape,
+      {},
+      { fresh: variantFrameValues("fresh", bp, "defaultKey"), card: variantFrameValues("card", bp, "defaultKey") },
+      true,
+    )) params.push(`${param}=${value}`)
+  }
   params.push(`shape=${previewLandscape ? "landscape" : "poster"}`)
   // Layout effettivo del formato in anteprima (`land ?? flat`, come UI e
   // server): SEMPRE esplicito in preview (come sash), così la preview dei

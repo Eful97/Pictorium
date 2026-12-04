@@ -13,6 +13,7 @@ import { rectsOverlap } from "./poster-layout-helpers"
 import type { GenerationInput } from "./poster-generation-input"
 
 export interface BadgeGeometryArgs {
+  readonly framed?: { readonly network: boolean; readonly quality: boolean; readonly separate: boolean }
   readonly isExtraTopBadge: boolean
   readonly isCard: boolean
   readonly topBadge: { type: "extra"; label: string } | { type: "rank"; rank: number; label: string; ribbonLabel?: string } | null
@@ -64,6 +65,8 @@ export interface BadgeGeometryArgs {
   readonly logoAnchorEff: LogoAnchor
   readonly networkManual: boolean
   readonly qualityManual: boolean
+  /** `sepanc` manuale (colonna, non bottom): la colonna è un ostacolo fisso, non segue la qualità. */
+  readonly separateManual: boolean
   readonly bottomManual: boolean
   readonly displaced: Set<"network" | "quality" | "genre" | "separate" | "rating">
   readonly input: GenerationInput
@@ -72,7 +75,7 @@ export interface BadgeGeometryArgs {
 }
 
 export async function reportBadgeGeometry({
-  isExtraTopBadge, isCard, topBadge, isFresh, finalRankBadge, finalRankLeft, badgeGeo, finalRankTop, isRankNetflixRibbonStyle, logoResult, freshOverlayGeo, cardOverlayGeo, isFixedNetwork, badgeGeoFixedX, badgeGeoItems, netRel, qualityRel, bottomRel, topRel, relGapPx, CW, relMarginPx, relBandBottomMargin, isBottomStyle, qualityStackAnchor, bodyFrame, genreBadgeRect, ratingBox, separateInkSource, qualityInkSource, combinedGenreOX, combinedGenreOY, qualityBadgeOffsetX, qualityBadgeOffsetY, networkLogoOffsetX, networkLogoOffsetY, combinedTopOX, combinedTopOY, topRankLayer, famLayers, qualityDetachedInk, netGeo, relLogoTop, relLogoBottom, CH, onNetworkGeometry, topFixedActive, topAnchorActive, logoAnchorEff, networkManual, qualityManual, bottomManual, displaced, input, composites, onBadgeGeometry,
+  framed, isExtraTopBadge, isCard, topBadge, isFresh, finalRankBadge, finalRankLeft, badgeGeo, finalRankTop, isRankNetflixRibbonStyle, logoResult, freshOverlayGeo, cardOverlayGeo, isFixedNetwork, badgeGeoFixedX, badgeGeoItems, netRel, qualityRel, bottomRel, topRel, relGapPx, CW, relMarginPx, relBandBottomMargin, isBottomStyle, qualityStackAnchor, bodyFrame, genreBadgeRect, ratingBox, separateInkSource, qualityInkSource, combinedGenreOX, combinedGenreOY, qualityBadgeOffsetX, qualityBadgeOffsetY, networkLogoOffsetX, networkLogoOffsetY, combinedTopOX, combinedTopOY, topRankLayer, famLayers, qualityDetachedInk, netGeo, relLogoTop, relLogoBottom, CH, onNetworkGeometry, topFixedActive, topAnchorActive, logoAnchorEff, networkManual, qualityManual, separateManual, bottomManual, displaced, input, composites, onBadgeGeometry,
 }: BadgeGeometryArgs) {
   const topRankDisplayed = isExtraTopBadge
     ? false
@@ -144,7 +147,7 @@ export async function reportBadgeGeometry({
     const relMarginY = relMarginPx
     // Margine inferiore per famiglia: la fascia genere/rating/pillole usa quello dell'Auto.
     const relBottomMargin = (fam: RelFam): number => (fam === "genre" || fam === "rating" || fam === "separate" ? relBandBottomMargin : relMarginY)
-    const relSepLinked = !isBottomStyle && qualityStackAnchor !== null
+    const relSepLinked = !isBottomStyle && qualityStackAnchor !== null && !separateManual
     // Box VISIBILE, come il report finale: qualità e colonna separati sono
     // ristretti all'inchiostro (stessa formula del report geometria, più sotto).
     const relInkBox = async (src: InkSource, box: RelBox): Promise<RelBox> => {
@@ -294,15 +297,16 @@ export async function reportBadgeGeometry({
     if (bottomManual && badgeGeo.genre) manualObs.push(badgeGeo.genre)
     if (bottomManual && ratingBox) manualObs.push(ratingBox)
     if (bottomManual && isBottomStyle && famBox("separate")) manualObs.push(famBox("separate")!)
+    if (separateManual && famBox("separate")) manualObs.push(famBox("separate")!)
     if (manualObs.length > 0) {
       // Colonna separati collegata alla qualità AUTO (sotto di lei): una sola entry.
       // La colonna separati è sempre agganciata alla qualità (stessa stack): mai spostata da sola.
-      const sepLinked = !isBottomStyle && qualityStackAnchor !== null
+      const sepLinked = !isBottomStyle && qualityStackAnchor !== null && !separateManual
       const autoFams: AvoidFam[] = (["network", "quality", "genre", "rating", "separate"] as AvoidFam[]).filter((fam) => {
         if (!famBox(fam) && famLayers[fam].length === 0) return false
         if (fam === "network") return !networkManual
         if (fam === "quality") return !qualityManual
-        if (fam === "separate") return !sepLinked && !(isBottomStyle && bottomManual)
+        if (fam === "separate") return !sepLinked && !(isBottomStyle && bottomManual) && !separateManual
         return !bottomManual
       })
       // Sposta una famiglia: layer composti, box report, item, ink e geometria network.
@@ -368,10 +372,13 @@ export async function reportBadgeGeometry({
       if ((displaced as Set<string>).has(badgeGeoItems[i].family)) badgeGeoItems.splice(i, 1)
     }
   }
+  let frameFamilies: Partial<Record<BadgeGeometryFamily, BadgeGeometryBox>> | undefined
   if (onBadgeGeometry && qualityInkSource && badgeGeo.quality) {
     const src = qualityInkSource
     const comps = (await opaqueComponents(src.png)).map((c) => ({ ...c, left: c.left + src.left, top: c.top + src.top }))
-    badgeGeo.quality = bodyFrame(src) ?? tightenBoxesToInk([badgeGeo.quality], comps)[0]
+    const bodyQuality = bodyFrame(src)
+    badgeGeo.quality = bodyQuality ?? tightenBoxesToInk([badgeGeo.quality], comps)[0]
+    frameFamilies = { quality: bodyQuality ?? src.frameBox ?? badgeGeo.quality }
     const painted = badgeGeoItems.filter((it) => it.family === "quality" && !it.ghost && !qualityDetachedInk.has(it.id))
     const tight = tightenBoxesToInk(painted, comps)
     const detachedTight = new Map<string, BadgeGeometryItem>()
@@ -405,6 +412,8 @@ export async function reportBadgeGeometry({
         ? "rank"
         : null,
     families: badgeGeo,
+    frameFamilies,
+    framed,
     fixedX: badgeGeoFixedX,
     items: reportedItems,
   })

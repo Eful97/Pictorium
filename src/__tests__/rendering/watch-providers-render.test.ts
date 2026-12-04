@@ -48,3 +48,22 @@ describe("renderWatchProviderRow", () => {
     expect(data[i + 3]).toBe(255)
   })
 })
+
+describe("watch providers inside the network frame (nfr)", () => {
+  it("frame shape picks the grid: wide = one row, tall = one column, square = 2 lines", async () => {
+    const wide = await renderWatchProviderRow(mk(4), ICON, load, undefined, { w: 900, h: 100 })
+    expect(wide!.h).toBe(ICON)
+    const tall = await renderWatchProviderRow(mk(4), ICON, load, undefined, { w: 100, h: 900 })
+    expect(tall!.w).toBe(ICON)
+    expect(tall!.h).toBe(4 * ICON + 3 * GAP)
+    const square = await renderWatchProviderRow(mk(4), ICON, load, undefined, { w: 500, h: 500 })
+    expect(square!.w).toBe(2 * ICON + GAP)
+    expect(square!.h).toBe(2 * ICON + GAP)
+  })
+
+  it("no frame target keeps the historic single row", async () => {
+    const row = await renderWatchProviderRow(mk(3), ICON, load)
+    expect(row!.h).toBe(ICON)
+    expect(row!.w).toBe(3 * ICON + 2 * GAP)
+  })
+})

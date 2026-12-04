@@ -49,17 +49,14 @@ jobs:
       # src/lib/svg-badge.ts, no server-only runtimes in components, no
       # src/lib <-> src/app cycles).
       #
-      # WARN-ONLY on purpose: the first baseline is non-empty (pre-existing
-      # dead exports/dead files) and must not block unrelated WIP. Both tools
-      # exit non-zero on findings (dependency-cruiser only for error-severity
-      # rules, which is every rule in the config), so making them blocking =
-      # delete the two `continue-on-error` lines below once the baseline is
-      # triaged.
-      - name: Dead code and unused dependencies (knip, warn-only)
-        continue-on-error: true
+      # BLOCKING: the baseline is clean, so any new finding fails CI. Both
+      # tools exit non-zero on findings (dependency-cruiser only for
+      # error-severity rules, which is every rule in the config). Intentional
+      # re-exported aliases are marked with a JSDoc `@alias` tag so knip's
+      # duplicate-export check skips them.
+      - name: Dead code and unused dependencies (knip)
         run: npx knip --no-progress
-      - name: Dependency boundaries (dependency-cruiser, warn-only)
-        continue-on-error: true
+      - name: Dependency boundaries (dependency-cruiser)
         run: npx depcruise src --output-type err
 
   # Decide se la suite pesante ha qualcosa da verificare. Un `paths-ignore` a

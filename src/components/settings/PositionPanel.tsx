@@ -4,6 +4,7 @@ import { useState } from "react"
 import { AnchorPositionSelector } from "@/components/AnchorPositionSelector"
 import { standardAnchorsReachable } from "@/lib/badge-anchor"
 import { QualityAnchorSelector } from "@/components/QualityAnchorSelector"
+import { SeparateAnchorSelector } from "@/components/SeparateAnchorSelector"
 import { TopBadgeAnchorSelector } from "@/components/TopBadgeAnchorSelector"
 import { BottomAnchorSelector } from "@/components/BottomAnchorSelector"
 import { useT } from "@/lib/contexts/TranslationContext"
@@ -21,6 +22,7 @@ import {
   isGenreStyleActive,
   isQualityStyleActive,
   isRankStyleActive,
+  isSeparateColumnActive,
 } from "@/components/settings/SettingsElementAvailability"
 
 /**
@@ -91,6 +93,8 @@ export function PositionPanel({ active, previewShape, onPreviewShapeChange, onPr
     extra: reach && badgesOn && isExtraStyleActive(flags),
     genre: reach && (isGenreStyleActive(flags) || isBottomActive(flags) || isCustomRatingsActive(flags)),
     quality: reach && badgesOn && isQualityStyleActive(flags),
+    // `sepanc`: solo colonna rating separati (bottom mode: nessuna ancora colonna).
+    separate: reach && badgesOn && isSeparateColumnActive(flags),
   }
   const portraitGates = gate
   const landGates = gate
@@ -137,6 +141,12 @@ export function PositionPanel({ active, previewShape, onPreviewShapeChange, onPr
           <QualityAnchorSelector previewAttrs={famAttrs("position")} value={ed.defaultQualityAnchor} onChange={ed.setDefaultQualityAnchor} testId="transform-quality-anchor-group" />
         </div>
       )}
+      {portraitGates.separate && (
+        <div className={card}>
+          {title(<Star className="w-3.5 h-3.5 text-amber-400" />, t("ui.separateAnchor"))}
+          <SeparateAnchorSelector value={ed.defaultSeparateAnchor} onChange={ed.setDefaultSeparateAnchor} testId="transform-separate-anchor-group" />
+        </div>
+      )}
     </>
   )
 
@@ -177,6 +187,12 @@ export function PositionPanel({ active, previewShape, onPreviewShapeChange, onPr
         <div {...landFamAttrs("quality")} hidden={hideFor("quality")} className={card}>
           {title(<Sparkles className="w-3.5 h-3.5 text-purple-400" />, t("ui.badgeQuality"))}
           <QualityAnchorSelector previewAttrs={landFamAttrs("position")} value={land.qualityAnchor ?? ed.defaultQualityAnchor} onChange={(v) => set({ qualityAnchor: v })} testId="landscape-quality-anchor-group" />
+        </div>
+      )}
+      {landGates.separate && (
+        <div className={card}>
+          {title(<Star className="w-3.5 h-3.5 text-amber-400" />, t("ui.separateAnchor"))}
+          <SeparateAnchorSelector value={land.separateAnchor ?? ed.defaultSeparateAnchor} onChange={(v) => set({ separateAnchor: v })} testId="landscape-separate-anchor-group" />
         </div>
       )}
     </>

@@ -1,5 +1,6 @@
 import { LOGO_ANCHORS, isLogoAnchor } from "@/lib/logo-layout"
-import { QUALITY_ANCHORS, isQualityAnchor, BOTTOM_ANCHORS, isBottomAnchor, TOP_BADGE_ANCHORS, isTopBadgeAnchor, EXTRA_BADGE_ANCHORS, isExtraBadgeAnchor } from "@/lib/badge-anchor"
+import { FRAME_KEYS, defaultFrameFieldSchemas, type FrameKey } from "@/lib/badge-frame"
+import { QUALITY_ANCHORS, SEPARATE_ANCHORS, isQualityAnchor, isSeparateAnchor, BOTTOM_ANCHORS, isBottomAnchor, TOP_BADGE_ANCHORS, isTopBadgeAnchor, EXTRA_BADGE_ANCHORS, isExtraBadgeAnchor } from "@/lib/badge-anchor"
 import { z } from "zod"
 import { BADGE_STYLES, RANKING_BADGE_STYLES, EXTRA_BADGE_STYLES, EXTRA_BADGE_FOLLOW_RANK, QUALITY_BADGE_STYLES, AGE_BADGE_STYLES, BADGE_FONTS, SEPARATE_RATINGS_STYLES, DEFAULT_AGE_BADGE_STYLE, DEFAULT_AWARD_BADGE_MODE, DEFAULT_BADGE_FONT, DEFAULT_BADGE_STYLE, DEFAULT_QUALITY_BADGE_STYLE, DEFAULT_RANKING_BADGE_STYLE, isAgeBadgeStyle, isAwardBadgeMode, isBadgeFont, isBadgeStyle, isExtraBadgeStyle, isExtraFollowRank, isQualityBadgeStyle, isRankingBadgeStyle, DEFAULT_QUALITY_BADGE_OFFSET_X_LANDSCAPE, DEFAULT_QUALITY_BADGE_OFFSET_Y_LANDSCAPE, QUALITY_GROUP_LAYOUTS, DEFAULT_QUALITY_GROUP_LAYOUT, isQualityGroupLayout } from "./badge-styles"
 import { KNOWN_VIDEO_FORMATS } from "./av-specs"
@@ -52,6 +53,7 @@ const landscapeSchema = z.object({
   networkLogo: z.boolean().optional(), networkLogoPosition: z.enum(NETWORK_LOGO_POSITIONS).optional(),
   logoAnchor: z.enum(LOGO_ANCHORS).optional(),
   qualityAnchor: z.enum(QUALITY_ANCHORS).optional(),
+  separateAnchor: z.enum(SEPARATE_ANCHORS).optional(),
   topBadgeAnchor: z.enum(TOP_BADGE_ANCHORS).optional(),
   extraBadgeAnchor: z.enum(EXTRA_BADGE_ANCHORS).optional(),
   bottomAnchor: z.enum(BOTTOM_ANCHORS).optional(),
@@ -67,6 +69,12 @@ const landscapeSchema = z.object({
   ageCountry: z.string().max(8).nullable().optional(),
   ageBadgeStyle: z.enum(AGE_BADGE_STYLES).nullable().optional(),
 }).strict()
+
+/** Valori delle mappe flat->landscape: chiavi del profilo + chiavi cornice portrait (solo proiezione portrait, mai scritte nel profilo). */
+type LandscapeMapKey = keyof LandscapeServerDefaults | FrameKey
+
+/** Chiavi cornice portrait: mai congelate nel profilo landscape. */
+const FRAME_KEYS_SET: ReadonlySet<string> = new Set<string>(FRAME_KEYS)
 
 /** Only visual defaults: credentials, providers, catalogs and region never enter a preset. */
 export const visualPresetValuesSchema = z.object({
@@ -138,6 +146,9 @@ export const visualPresetValuesSchema = z.object({
   defaultNetworkLogo: z.boolean(), defaultNetworkLogoPosition: z.enum(NETWORK_LOGO_POSITIONS), defaultPreRelease: z.boolean(),
   defaultLogoAnchor: z.enum(LOGO_ANCHORS).optional(),
   defaultQualityAnchor: z.enum(QUALITY_ANCHORS).optional(),
+  // Cornice qualità globale portrait (come le ancore: chiave default* nel preset).
+  ...defaultFrameFieldSchemas(),
+  defaultSeparateAnchor: z.enum(SEPARATE_ANCHORS).optional(),
   defaultTopBadgeAnchor: z.enum(TOP_BADGE_ANCHORS).optional(),
   defaultExtraBadgeAnchor: z.enum(EXTRA_BADGE_ANCHORS).optional(),
   defaultBottomAnchor: z.enum(BOTTOM_ANCHORS).optional(),
@@ -371,7 +382,7 @@ export function captureVisualPreset(source: z.input<typeof visualPresetValuesSch
  * the Badge tab `PRESET_TO_LAND`: rating sources, logo align, fit flags and
  * delivery shape stay global and are intentionally absent).
  */
-export const PRESET_FLAT_TO_LANDSCAPE: Record<string, keyof LandscapeServerDefaults> = {
+export const PRESET_FLAT_TO_LANDSCAPE: Record<string, LandscapeMapKey> = {
   defaultGlobalBadges: "globalBadges",
   defaultRankingBadges: "rankingBadges",
   defaultBadgeGenre: "badgeGenre",
@@ -392,6 +403,10 @@ export const PRESET_FLAT_TO_LANDSCAPE: Record<string, keyof LandscapeServerDefau
   defaultNetworkLogoPosition: "networkLogoPosition",
   defaultLogoAnchor: "logoAnchor",
   defaultQualityAnchor: "qualityAnchor",
+  // Cornice portrait: proiettata dal patch portrait; mai congelata nel profilo landscape.
+  defaultNetworkFrame: "networkFrame",
+  defaultQualityFrame: "qualityFrame",
+  defaultSeparateAnchor: "separateAnchor",
   defaultTopBadgeAnchor: "topBadgeAnchor",
   defaultExtraBadgeAnchor: "extraBadgeAnchor",
   defaultBottomAnchor: "bottomAnchor",
@@ -443,7 +458,7 @@ export const PRESET_FLAT_TO_LANDSCAPE: Record<string, keyof LandscapeServerDefau
  * - `defaultPosterShape`/fit flags/region/userId/credentials/provider
  *   config/catalogs: delivery and global preferences, never preset content.
  */
-export const PERSONAL_FLAT_TO_LANDSCAPE: Record<string, keyof LandscapeServerDefaults> = {
+export const PERSONAL_FLAT_TO_LANDSCAPE: Record<string, LandscapeMapKey> = {
   ...PRESET_FLAT_TO_LANDSCAPE,
   defaultExtraBadgeStyle: "extraBadgeStyle",
   defaultPosterLayout: "posterLayout",
@@ -547,7 +562,7 @@ export function portraitPresetPatch(values: VisualPresetValues): Partial<VisualP
 
 function portraitPatchWithMap(
   values: VisualPresetValues,
-  map: Record<string, keyof LandscapeServerDefaults>,
+  map: Record<string, LandscapeMapKey>,
 ): Partial<VisualPresetValues> {
   const source = values as unknown as Record<string, unknown>
   const out: Record<string, unknown> = {}
@@ -580,12 +595,14 @@ export function landscapeProfilePatch(values: VisualPresetValues): Partial<Lands
 
 function landscapeProfilePatchWithMap(
   values: VisualPresetValues,
-  map: Record<string, keyof LandscapeServerDefaults>,
+  map: Record<string, LandscapeMapKey>,
 ): Partial<LandscapeServerDefaults> {
   const patch: Record<string, unknown> = {}
   const flatFixed = isFlatFixedLayer(values as unknown as Record<string, unknown>)
   for (const [flatKey, landKey] of Object.entries(map)) {
     if (flatFixed && NO_FLAT_DERIVED_LANDSCAPE_KEYS.has(landKey)) continue
+    // Cornice: solo proiezione portrait, mai nel profilo landscape.
+    if (FRAME_KEYS_SET.has(landKey)) continue
     const v = (values as Record<string, unknown>)[flatKey]
     if (v !== undefined) patch[landKey] = v
   }
@@ -780,7 +797,7 @@ function personalNullInheritKeys(): ReadonlySet<string> {
 function applyPortraitIsolatedWithMap(
   current: VisualPresetValues,
   preset: VisualPresetValues,
-  map: Record<string, keyof LandscapeServerDefaults>,
+  map: Record<string, LandscapeMapKey>,
   inheritKeys: ReadonlySet<string> = SHAPE_NULL_INHERIT_KEYS,
 ): VisualPresetValues {
   const cur = current as unknown as Record<string, unknown>
@@ -791,6 +808,8 @@ function applyPortraitIsolatedWithMap(
   const skipCoords = isFlatFixedLayer(cur) || isFlatFixedLayer(pre)
   for (const [flatKey, landKey] of Object.entries(map)) {
     if (skipCoords && NO_FLAT_DERIVED_LANDSCAPE_KEYS.has(landKey)) continue
+    // Cornice: mai congelata nel profilo landscape.
+    if (FRAME_KEYS_SET.has(landKey as string)) continue
     const inherited = landscape[landKey] === undefined ||
       (landscape[landKey] === null && (inheritKeys.has(landKey as string) || landKey === "extraBadgeStyle"))
     if (inherited && pre[flatKey] !== undefined && cur[flatKey] !== undefined && !presetValuesEqual(pre[flatKey], cur[flatKey])) {
@@ -1038,7 +1057,7 @@ export function isTargetLayoutFresh(
  * (minQuality keeps its server profile key with no UI and no snapshot —
  * never claimed here).
  */
-export const SHAPE_FLAT_TO_LANDSCAPE: Record<string, keyof LandscapeServerDefaults> = {
+export const SHAPE_FLAT_TO_LANDSCAPE: Record<string, LandscapeMapKey> = {
   ...PRESET_FLAT_TO_LANDSCAPE,
   defaultAgeBadge: "ageBadge",
   defaultAgeCountry: "ageCountry",
@@ -1067,12 +1086,12 @@ export const SHAPE_FLAT_TO_LANDSCAPE: Record<string, keyof LandscapeServerDefaul
  * map above. The server PUT body and the stored payload use bare names
  * (`badgeStyle`, `ageBadge`, …) while the client state uses `default*`.
  */
-export const SHAPE_BARE_TO_LANDSCAPE: Record<string, keyof LandscapeServerDefaults> = Object.fromEntries(
+export const SHAPE_BARE_TO_LANDSCAPE: Record<string, LandscapeMapKey> = Object.fromEntries(
   Object.entries(SHAPE_FLAT_TO_LANDSCAPE).map(([flatKey, landKey]) => [
     flatKey.charAt(7).toLowerCase() + flatKey.slice(8),
     landKey,
   ]),
-) as Record<string, keyof LandscapeServerDefaults>
+) as Record<string, LandscapeMapKey>
 
 /**
  * Profile keys where explicit `null` means "inherit the flat" (same contract
@@ -1370,6 +1389,7 @@ export const MAPPING_SHAPE_LAND_KEYS = [
   "networkLogoPosition",
   "logoAnchor",
   "qualityAnchor",
+  "separateAnchor",
   "topBadgeAnchor",
   "extraBadgeAnchor",
   "bottomAnchor",
@@ -1452,6 +1472,7 @@ const MAPPING_SHAPE_PROFILE_KEY: Record<MappingShapeLandKey, string> = {
   networkLogoPosition: "networkLogoPosition",
   logoAnchor: "logoAnchor",
   qualityAnchor: "qualityAnchor",
+  separateAnchor: "separateAnchor",
   topBadgeAnchor: "topBadgeAnchor",
   extraBadgeAnchor: "extraBadgeAnchor",
   bottomAnchor: "bottomAnchor",
@@ -1505,6 +1526,7 @@ export const MAPPING_SHAPE_FACTORY: Record<MappingShapeLandKey, unknown> = {
   networkLogoPosition: "auto",
   logoAnchor: "auto",
   qualityAnchor: "auto",
+  separateAnchor: "auto",
   topBadgeAnchor: "auto",
   extraBadgeAnchor: "auto",
   bottomAnchor: "auto",
@@ -1579,6 +1601,8 @@ export function mappingShapeChainEffective(
       return { known: true, value: isLogoAnchor(raw) ? raw : "auto" }
     case "qualityAnchor":
       return { known: true, value: isQualityAnchor(raw) ? raw : "auto" }
+    case "separateAnchor":
+      return { known: true, value: isSeparateAnchor(raw) ? raw : "auto" }
     case "topBadgeAnchor":
       return { known: true, value: isTopBadgeAnchor(raw) ? raw : "auto" }
     case "extraBadgeAnchor":

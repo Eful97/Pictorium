@@ -71,6 +71,7 @@ export const LANDSCAPE_RESET_KEYS = [
   "networkLogoPosition",
   "logoAnchor",
   "qualityAnchor",
+  "separateAnchor",
   "topBadgeAnchor",
   "extraBadgeAnchor",
   "bottomAnchor",

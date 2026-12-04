@@ -14,7 +14,7 @@
  *   writes storage, never touches the delivery shape;
  * - requestSettingsTab compatibility: legacy "badge" remaps to Preset,
  *   "trasforma"/"prefs"/"data"/"spazio" preserved;
- * - all 18 dictionaries share parity (keys, placeholders, no empties).
+ * - all dictionaries share parity (keys, placeholders, no empties).
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { act, fireEvent, screen, within } from "@testing-library/react"
@@ -23,6 +23,7 @@ import { SettingsPanel } from "@/components/SettingsPanel"
 import { usePosterEditor, type PosterEditorCtx } from "@/lib/contexts/PosterEditorContext"
 import { renderWithCtx } from "@/__tests__/test-utils"
 import { requestSettingsTab } from "@/lib/settings-tab"
+import { DICTIONARIES, DICTIONARY_LANGS } from "../../helpers/dictionaries"
 
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: vi.fn(), replace: vi.fn(), back: vi.fn() }),
@@ -322,13 +323,10 @@ describe("five-tab homes", () => {
   })
 })
 
-describe("translations parity (all 18 dictionaries)", () => {
+describe("translations parity (all dictionaries)", () => {
   it("shares the exact same key set, placeholders, and no empty values", async () => {
-    const langs = ["ar", "cs", "de", "en", "es-419", "es", "fr", "he", "it", "ja", "ko", "nl", "pl", "pt", "ro", "sv", "tr", "vi"] as const
-    const dicts: Record<string, Record<string, string>> = {}
-    for (const l of langs) {
-      dicts[l] = (await import(`@/lib/translations/${l}.json`)).default as Record<string, string>
-    }
+    const langs = DICTIONARY_LANGS
+    const dicts = DICTIONARIES
     const allKeys = new Set<string>()
     for (const l of langs) for (const k of Object.keys(dicts[l])) allKeys.add(k)
     expect(allKeys.size).toBeGreaterThan(500)

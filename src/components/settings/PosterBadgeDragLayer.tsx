@@ -6,6 +6,9 @@ import { useShapeBadgeGeometryDefaults } from "@/components/settings/useShapeDef
 import type { BadgeDragGeometryAdapter } from "@/lib/badge-drag-adapter"
 import type { BadgeFamilyMove, BadgeGeometryFamily, BadgeItemMove } from "@/components/settings/useShapeDefaults"
 import { useBadgeDragGeometry } from "@/lib/useBadgeDragGeometry"
+import { usePosterEditorOptional } from "@/lib/contexts/PosterEditorContext"
+import { qualityGroupNotchMaterial, columnNotchMaterialOf } from "@/lib/badge-styles"
+import { defaultFrameKeyFor, frameAppliesFor, frameFromReportedBox, frameLayoutOfPosterLayout, moveFrame, notchFrameToEdge, parseBadgeFrame, resizeFrame, serializeBadgeFrame, type BadgeFrame, type BadgeFrameFamily, type FrameCorner, type FrameLayout } from "@/lib/badge-frame"
 import { effectiveSnapThreshold } from "@/lib/drag-snap"
 import { DragGridOverlay } from "@/components/settings/DragGridControls"
 import { FRESH_TITLE_LOGO_MAX_SCALE, STANDARD_TITLE_LOGO_MAX_SCALE } from "@/lib/logo-selection"
@@ -32,6 +35,8 @@ import {
   type BadgeScaleAnchor,
   type BadgeScaleLayout,
   type BadgeSnapGuide,
+  computeFrameSnapPx,
+  resolveFramedFlags,
   type BadgeProfileEffective,
   type BadgeProfileExplicit,
 } from "@/lib/badge-drag-geometry"
@@ -40,6 +45,7 @@ import {
   BADGE_ITEM_QUALITY_COMBO,
   badgeItemLabelKind,
   badgeItemTransform,
+  isNeutralBadgeItemTransform,
   homeIdForPainted,
   isRatingSlotItemId,
   moveBadgeItemTransform,
@@ -282,6 +288,50 @@ interface PendingState {
   readonly expiresAt: number
 }
 
+/** Cornici: oggi solo la famiglia qualità (`qfr`). */
+type FrameFamily = BadgeFrameFamily
+/** Gesto di una cornice: sposta il corpo o ridimensiona da un angolo. */
+interface FrameGesture {
+  readonly family: FrameFamily
+  readonly mode: "move" | "resize"
+  readonly corner: FrameCorner | null
+  readonly pointerId: number
+  readonly startX: number
+  readonly startY: number
+  /** Cornice persistita all'inizio del gesto (permille). */
+  readonly base: BadgeFrame
+  /** Cornice proposta, disegnata live e scritta al rilascio. */
+  readonly live: BadgeFrame
+  /** Guide di snap mostrate durante il gesto (canvas px). */
+  readonly guides: readonly BadgeSnapGuide[]
+}
+
+function sameBadgeFrame(a: BadgeFrame, b: BadgeFrame): boolean {
+  return a.x === b.x && a.y === b.y && a.w === b.w && a.h === b.h
+}
+/** Passo tastiera della cornice in permille (Shift = passo grande). */
+const FRAME_NUDGE = 5
+const FRAME_NUDGE_LARGE = 50
+const FRAME_KEY_VECTORS: Readonly<Record<string, { readonly x: number; readonly y: number }>> = {
+  ArrowLeft: { x: -1, y: 0 },
+  ArrowRight: { x: 1, y: 0 },
+  ArrowUp: { x: 0, y: -1 },
+  ArrowDown: { x: 0, y: 1 },
+}
+
+/** Cornice in canvas px (float, per il magnete). */
+function frameBoxPx(f: BadgeFrame, canvasW: number, canvasH: number): BadgeDragBox {
+  return { left: (f.x * canvasW) / 1000, top: (f.y * canvasH) / 1000, w: (f.w * canvasW) / 1000, h: (f.h * canvasH) / 1000 }
+}
+
+/** Bordi che si muovono nel resize d'angolo. */
+function frameCornerEdges(corner: FrameCorner): { readonly x: "left" | "right"; readonly y: "top" | "bottom" } {
+  return {
+    x: corner === "nw" || corner === "sw" ? "left" : "right",
+    y: corner === "nw" || corner === "ne" ? "top" : "bottom",
+  }
+}
+
 const NEUTRAL_EXPLICIT: BadgeProfileExplicit = { scale: null, offsetX: null, offsetY: null }
 
 export function PosterBadgeDragLayer({
@@ -337,6 +387,30 @@ export function PosterBadgeDragLayer({
   const [drag, setDrag] = useState<DragState | null>(null)
   const [resize, setResize] = useState<ResizeState | null>(null)
   const [selected, setSelected] = useState<readonly DragTarget[]>([])
+  // Cornice selezionata (una sola): a riposo quasi trasparente; hover la colora;
+  // clic/tocco la seleziona e solo allora compaiono angoli e reset.
+  const [frameSel, setFrameSel] = useState<FrameFamily | null>(null)
+  const [frameHover, setFrameHover] = useState<FrameFamily | null>(null)
+  useEffect(() => {
+    if (frameSel === null) return
+    // Clic fuori dalla cornice selezionata deseleziona.
+    const onDown = (e: PointerEvent) => {
+      const hit = (e.target as Element | null)?.closest?.("[data-frame-family]")
+      if (hit?.getAttribute("data-frame-family") !== frameSel) setFrameSel(null)
+    }
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return
+      setFrameSel(null)
+      e.stopPropagation()
+    }
+    window.addEventListener("pointerdown", onDown, true)
+    window.addEventListener("keydown", onKey, true)
+    return () => {
+      window.removeEventListener("pointerdown", onDown, true)
+      window.removeEventListener("keydown", onKey, true)
+    }
+  }, [frameSel])
+  const [frameGesture, setFrameGesture] = useState<FrameGesture | null>(null)
   const [marquee, setMarquee] = useState<MarqueeState | null>(null)
   const [pending, setPending] = useState<PendingState | null>(null)
 
@@ -367,6 +441,91 @@ export function PosterBadgeDragLayer({
     defaults.posterLayout === "nuvio" ||
     defaults.posterLayout === "stremio"
   const cardLayoutActive = configuredCard && shown?.layout === "ranked"
+  const frameCtx = usePosterEditorOptional()
+  /**
+   * Cornice qualità (superficie defaults, solo portrait Standard). Il server
+   * ignora la cornice in Fresh/Card (renderizzati: scope `all` o rank mostrato)
+   * e con la linguetta notch: la UI segue lo stesso criterio, così non blocca
+   * mai handle che non muovono nulla. Fuori da questo perimetro il rect non esiste.
+   */
+  const fixedRendered = (defaults.posterLayout === "fresh" || configuredCard)
+    && (frameCtx?.posterFreshScope === "all" || shown?.layout === "ranked")
+  // Fresh/Card renderizzati: cornice PROPRIA del layout (`default*FrameFresh`/`Card`,
+  // solo portrait) per network e qualità; Standard (anche ricaduto) = cornice Standard.
+  const frameLayout: FrameLayout = fixedRendered ? frameLayoutOfPosterLayout(defaults.posterLayout) : "standard"
+  // Superficie cornice: i defaults scrivono la chiave del layout reso; il
+  // per-titolo scrive la bozza della forma corrente (`*Frame`), che il renderer
+  // usa solo in Standard — in Fresh/Card vincono le chiavi varianti, non editabili
+  // da questa superficie. Il thumbnail adapter non espone `titleFrames`: niente cornice.
+  const titleFrameSurface = adapter?.titleFrames !== undefined
+  const frameSurface = enabled && frameCtx !== null
+    && (adapter ? titleFrameSurface && frameLayout === "standard" : true)
+  // Per shape + layout: il default letto/scritto e' quello del layout renderizzato.
+  const frameFamOn = (family: FrameFamily): boolean => frameSurface && frameAppliesFor(family, shape, frameLayout)
+  // Sorgente: superficie defaults = default globale del layout; per-titolo = bozza
+  // del titolo per la forma corrente (null = eredita, gestito come cornice virtuale).
+  const frameDefaultOf = (family: FrameFamily): string | null => titleFrameSurface
+    ? (adapter?.titleFrames?.[family] ?? null)
+    : (frameCtx?.[defaultFrameKeyFor(family, shape, frameLayout)] as string | null | undefined) ?? null
+  // Notch: gli stili EFFETTIVAMENTE resi. Defaults = stili default; per-titolo =
+  // gli stili live del titolo (la preview URL usa quelli, non i default globali).
+  const qualityStyleForFrame = titleFrameSurface ? frameCtx?.qualityBadgeStyle : frameCtx?.defaultQualityBadgeStyle
+  const ageStyleForFrame = titleFrameSurface ? frameCtx?.ageBadgeStyle : frameCtx?.defaultAgeBadgeStyle
+  const qualityFramable = frameFamOn("quality") && frameCtx !== null
+    && qualityGroupNotchMaterial(qualityStyleForFrame, ageStyleForFrame) === null
+  // Superficie defaults: la cornice globale (`default*`, mai la bozza per-title)
+  // vince; assente = cornice VIRTUALE = box automatico riportato (pad 0), così il
+  // box tratteggiato esistente diventa la cornice senza cambiare il poster.
+  const frameNetworkExplicit = frameFamOn("network") && frameCtx ? parseBadgeFrame(frameDefaultOf("network")) : null
+  const frameQualityExplicit = qualityFramable && frameCtx ? parseBadgeFrame(frameDefaultOf("quality")) : null
+  // Linguetta notch: la cornice dei separati sceglie solo il bordo verticale
+  // (destra/sinistra); niente move libero né resize.
+  const separateNotch = frameLayout === "standard" && columnNotchMaterialOf(frameCtx?.separateRatingsStyle) !== null
+  const frameVirtualOf = (family: FrameFamily): BadgeFrame | null => {
+    if (!shown) return null
+    const box = shown.frameBoxes?.[family] ?? shown.boxes[family]
+    if (!box) return null
+    return frameFromReportedBox(box, shown.canvasW, shown.canvasH, 0)
+  }
+  const frameNetwork = frameFamOn("network") ? (frameNetworkExplicit ?? frameVirtualOf("network")) : null
+  const frameQuality = qualityFramable ? (frameQualityExplicit ?? frameVirtualOf("quality")) : null
+  // Cornice rating separati: solo colonna Standard (non Fresh/Card, non un
+  // layout dove la colonna non esiste). Il box riportato fa da cornice virtuale.
+  const separateFramable = frameFamOn("separate") && frameCtx !== null && !!shown?.boxes.separate
+  const frameSeparateExplicit = separateFramable && frameCtx ? parseBadgeFrame(frameDefaultOf("separate")) : null
+  // Cornice classica e scalabile: il rect è la cornice stessa (move + resize),
+  // tranne sul notch dove la X è agganciata al bordo scelto (destra/sinistra) e
+  // la Y scorre lungo il bordo. Il notch parte dalla cornice virtuale (box
+  // reale) finché non è esplicito, così il contorno coincide col badge.
+  const frameSeparate = separateFramable
+    ? (() => {
+        const virtual = frameVirtualOf("separate")
+        const base = frameSeparateExplicit ?? virtual
+        if (!base) return null
+        if (!separateNotch) return base
+        const edge: "right" | "left" = base.x + base.w / 2 >= 500 ? "right" : "left"
+        return notchFrameToEdge(base, edge)
+      })()
+    : null
+  // Il gruppo resta selezionabile/spostabile come prima finché la cornice è
+  // VIRTUALE; la cornice prende il posto dell'handle solo quando è esplicita.
+  // Sorgente: `framed` del report server; la cornice esplicita locale resta
+  // solo come fallback per payload legacy.
+  const framedFlags = resolveFramedFlags(shown, {
+    network: frameNetworkExplicit !== null,
+    quality: frameQualityExplicit !== null,
+    separate: frameSeparateExplicit !== null,
+  })
+  const framedNetwork = framedFlags.network
+  const framedQuality = framedFlags.quality
+  const framedSeparate = framedFlags.separate
+  const isFramedFamily = useCallback(
+    (family: BadgeDragFamily): boolean =>
+      (family === "network" && framedNetwork)
+      || (family === "quality" && framedQuality)
+      || (family === "separate" && framedSeparate),
+    [framedNetwork, framedQuality, framedSeparate],
+  )
   const scaleLayout: BadgeScaleLayout =
     defaults.posterLayout === "fresh" ? "fresh" : cardLayoutActive ? "card" : "standard"
   const titleMax =
@@ -441,6 +600,43 @@ export function PosterBadgeDragLayer({
   const itemHandles = useMemo(
     () => shown?.items.filter((item) => isDefaultsSurface || !item.ghost) ?? [],
     [shown, isDefaultsSurface],
+  )
+
+  /**
+   * Stored correction of an item BEFORE a gesture, as the write must see it. A
+   * quality HOME that is not stored yet would REPLACE the automatic stack box
+   * with its isolated reference, so the first gesture seeds the offset with the
+   * shift auto box -> reference: the badge stays where it is and only then moves.
+   */
+  const itemBase = useCallback(
+    (target: { readonly id: string; readonly family: "quality" | "separate" }, id: string) => {
+      const current = badgeItemTransform(itemTransforms, id)
+      if (current && !isNeutralBadgeItemTransform(current)) return current
+      if (!isDefaultsSurface || target.family !== "quality") return current
+      const shift = shown?.items.find((i) => i.id === target.id && !i.ghost)?.homeShift
+      return shift ? { scale: current?.scale ?? 100, offsetX: -shift.x, offsetY: -shift.y } : current
+    },
+    [isDefaultsSurface, itemTransforms, shown],
+  )
+
+  /**
+   * An UNTUNED empty-home ghost sits at the group anchor, i.e. exactly over the
+   * first painted badge, where its larger frame reads as that badge's own (too
+   * big) frame. It is not drawn while a painted badge covers its centre; a
+   * ghost the user already moved (custom) is always drawn.
+   */
+  const isShadowedGhost = useCallback(
+    (item: BadgeDragItem): boolean => {
+      if (!item.ghost || item.custom) return false
+      const cx = item.box.left + item.box.w / 2
+      const cy = item.box.top + item.box.h / 2
+      return itemHandles.some((o) => {
+        if (o.ghost || o.family !== item.family) return false
+        const b = o.box
+        return cx >= b.left && cx <= b.left + b.w && cy >= b.top && cy <= b.top + b.h
+      })
+    },
+    [itemHandles],
   )
 
   const itemOf = useCallback(
@@ -577,9 +773,12 @@ export function PosterBadgeDragLayer({
         // defensive as well so no gesture (or stale selection) can persist an
         // offset the renderer does not apply on top of the absolute box.
         if (target.kind === "family" && target.family === "network" && networkHandleLocked) continue
+        // A framed family is moved by its frame only (the frame wins on the server).
+        if (target.kind === "family" && isFramedFamily(target.family)) continue
+        if (target.kind === "item" && target.family === "quality" && framedQuality) continue
         if (target.kind === "item") {
           const id = itemWriteId(target)
-          const current = badgeItemTransform(itemTransforms, id)
+          const current = itemBase(target, id)
           // A move back onto the automatic box REMOVES the correction (the
           // stored map is the single source: no stale offset survives).
           itemMoves.push({ id, transform: moveBadgeItemTransform(current, delta) })
@@ -597,7 +796,7 @@ export function PosterBadgeDragLayer({
       if (familyMoves.length > 0) defaults.applyFamilyMoves(familyMoves)
       if (itemMoves.length > 0) defaults.applyItemMoves(itemMoves)
     },
-    [defaults, familyProfiles, itemTransforms, itemWriteId, networkHandleLocked, shown],
+    [defaults, familyProfiles, framedQuality, isFramedFamily, itemBase, itemWriteId, networkHandleLocked, shown],
   )
 
   /** Resize write: the same scale the target's own control writes. */
@@ -605,7 +804,7 @@ export function PosterBadgeDragLayer({
     (target: DragTarget, scale: number) => {
       if (target.kind === "item") {
         const id = itemWriteId(target)
-        const current = badgeItemTransform(itemTransforms, id)
+        const current = itemBase(target, id)
         // Neutral = removed, so shrinking a corrected item back to its
         // automatic size restores the automatic layout.
         defaults.applyItemMoves([{ id, transform: resizeBadgeItemTransform(current, scale) }])
@@ -613,7 +812,7 @@ export function PosterBadgeDragLayer({
       }
       defaults.setFamilyScale(target.family, scale)
     },
-    [defaults, itemTransforms, itemWriteId],
+    [defaults, itemBase, itemWriteId],
   )
 
   /**
@@ -722,19 +921,141 @@ export function PosterBadgeDragLayer({
     return () => clearTimeout(timer)
   }, [pending, geometryUrl])
 
+  const frameCanvasW = shown?.canvasW ?? 500
+  const frameCanvasH = shown?.canvasH ?? 750
+  const frameDisplayOf = (family: FrameFamily): BadgeFrame | null => (family === "network" ? frameNetwork : family === "quality" ? frameQuality : family === "separate" ? frameSeparate : null)
+  // Cornice (virtuale o esplicita) disegnata sopra l'handle: l'handle non riceve puntatore.
+  const frameOverlays = (family: BadgeDragFamily): boolean =>
+    frameSurface && (family === "network" || family === "quality" || family === "separate") && frameDisplayOf(family) !== null
+
+  /** Scrive una cornice in una sola update (valore canonico `x,y,w,h`). */
+  const writeFrame = (family: FrameFamily, frame: BadgeFrame) => {
+    if (titleFrameSurface && adapter?.setTitleFrame) {
+      adapter.setTitleFrame(family, serializeBadgeFrame(frame))
+      return
+    }
+    if (!frameCtx) return
+    frameCtx.setDefaultFrame(family, serializeBadgeFrame(frame), shape, frameLayout)
+  }
+  /** Reset: torna alla cornice virtuale (automatica) della famiglia. */
+  const clearFrame = (family: FrameFamily) => {
+    if (titleFrameSurface && adapter?.setTitleFrame) {
+      adapter.setTitleFrame(family, null)
+      return
+    }
+    if (!frameCtx) return
+    frameCtx.setDefaultFrame(family, null, shape, frameLayout)
+  }
+
+  /** Cornice proposta dal puntatore: px schermo -> canvas -> permille (stesso helper del drag). */
+  const frameProposal = (
+    e: { readonly clientX: number; readonly clientY: number; readonly altKey?: boolean },
+    prev: FrameGesture,
+  ): FrameGesture => {
+    const rect = rootRef.current?.getBoundingClientRect()
+    if (!rect || rect.width <= 0) return prev
+    const raw = screenToCanvasDelta({
+      dx: e.clientX - prev.startX,
+      dy: e.clientY - prev.startY,
+      displayWidth: rect.width,
+      canvasW: frameCanvasW,
+    })
+    // Magnete (stessi bersagli dei badge + bordi poster + griglia). Alt
+    // disattiva (convenzione del drag). Il delta snappato entra in
+    // moveFrame/resizeFrame PRIMA del clamp canonico.
+    const moved = Math.round(raw.x) !== 0 || Math.round(raw.y) !== 0
+    const snapped = moved && shown
+      ? computeFrameSnapPx({
+          geometry: shown,
+          family: prev.family,
+          box: frameBoxPx(prev.base, frameCanvasW, frameCanvasH),
+          delta: raw,
+          threshold: effectiveSnapThreshold(snapThresholdCanvas(rect.width, frameCanvasW), e.altKey === true),
+          grid: gridOn,
+          edges: prev.mode === "resize" ? frameCornerEdges(prev.corner ?? "se") : undefined,
+        })
+      : { delta: raw, guides: [] as readonly BadgeSnapGuide[] }
+    const dx = Math.round((snapped.delta.x * 1000) / frameCanvasW)
+    const dy = Math.round((snapped.delta.y * 1000) / frameCanvasH)
+    let live =
+      prev.mode === "move" ? moveFrame(prev.base, dx, dy) : resizeFrame(prev.base, prev.corner ?? "se", dx, dy)
+    // Notch: la X sceglie il bordo (destra/sinistra), la Y scorre lungo tutto il
+    // bordo. Il resize (w/h) resta libero: la linguetta è scalabile.
+    if (prev.family === "separate" && separateNotch && prev.mode === "move") {
+      const edge = live.x + live.w / 2 >= 500 ? "right" : "left"
+      const edgeFrame = notchFrameToEdge(live, edge)
+      live = edgeFrame
+    }
+    if (sameBadgeFrame(live, prev.live) && snapped.guides.length === prev.guides.length) return prev
+    return { ...prev, live, guides: snapped.guides }
+  }
+
+  const onFramePointerDown = (family: FrameFamily, mode: "move" | "resize", corner: FrameCorner | null) =>
+    (e: React.PointerEvent<HTMLDivElement>) => {
+      const base = frameDisplayOf(family)
+      if (!base || !frameSurface) return
+      setFrameSel(family)
+      // Resize ignores the drag-mode switch (explicit affordance), move follows it.
+      if (mode === "move" && !dragMode) return
+      e.stopPropagation()
+      if (e.button !== 0) return
+      e.currentTarget.setPointerCapture?.(e.pointerId)
+      setFrameGesture({ family, mode, corner, pointerId: e.pointerId, startX: e.clientX, startY: e.clientY, base, live: base, guides: [] })
+    }
+  const onFramePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    setFrameGesture((prev) => (prev && prev.pointerId === e.pointerId ? frameProposal(e, prev) : prev))
+  }
+  const onFramePointerUp = (e: React.PointerEvent<HTMLDivElement>) => {
+    const gesture = frameGesture
+    if (!gesture || gesture.pointerId !== e.pointerId) return
+    setFrameGesture(null)
+    if (!sameBadgeFrame(gesture.live, gesture.base)) writeFrame(gesture.family, gesture.live)
+  }
+  const onFrameCancel = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (frameGesture?.pointerId === e.pointerId) setFrameGesture(null)
+  }
+  /** Tastiera: frecce = 5 permille, Shift = 50. Una scrittura per tasto. */
+  const onFrameKeyDown = (family: FrameFamily) => (e: React.KeyboardEvent<HTMLDivElement>) => {
+    const base = frameDisplayOf(family)
+    const vector = FRAME_KEY_VECTORS[e.key]
+    if (!base || !frameSurface || !vector) return
+    e.preventDefault()
+    e.stopPropagation()
+    // Notch: su/giù scorrono lungo il bordo; sinistra/destra scelgono il bordo.
+    if (family === "separate" && separateNotch) {
+      if (vector.x !== 0) {
+        const edge = vector.x > 0 ? "right" : "left"
+        const next = notchFrameToEdge(base, edge)
+        if (!sameBadgeFrame(next, base)) writeFrame(family, next)
+        return
+      }
+      if (vector.y !== 0) {
+        const step = e.shiftKey ? FRAME_NUDGE_LARGE : FRAME_NUDGE
+        const next = moveFrame(base, 0, vector.y * step)
+        if (!sameBadgeFrame(next, base)) writeFrame(family, next)
+      }
+      return
+    }
+    const step = e.shiftKey ? FRAME_NUDGE_LARGE : FRAME_NUDGE
+    const next = moveFrame(base, vector.x * step, vector.y * step)
+    if (!sameBadgeFrame(next, base)) writeFrame(family, next)
+  }
+
   const handles = useMemo(() => {
     if (!shown) return []
     const out: { family: BadgeDragFamily; box: BadgeDragBox; xLocked: boolean }[] = []
     for (const family of FAMILY_ORDER) {
       const box = shown.boxes[family]
       if (!box) continue
+      // A framed family is moved by its frame rect, never by its own handle.
+      if (isFramedFamily(family)) continue
       // Frozen network: the server locks BOTH axes for this family; offering a
       // handle would promise a movement the renderer ignores.
       if (family === "network" && networkHandleLocked) continue
       out.push({ family, box, xLocked: shown.fixedX[family] === true })
     }
     return out
-  }, [shown, networkHandleLocked])
+  }, [shown, networkHandleLocked, isFramedFamily])
 
   // Selection sanitising: a target that disappears from the render
   // (layout/style switch, missing data, merged Dolby combo) cannot stay
@@ -747,11 +1068,14 @@ export function PosterBadgeDragLayer({
         // A family that becomes frozen (follow switched OFF) loses its handle:
         // drop it from the selection so it can never ride another drag.
         if (target.kind === "family" && target.family === "network" && networkHandleLocked) return false
+        if (target.kind === "family" && isFramedFamily(target.family)) return false
+        if (target.kind === "item" && target.family === "quality" && framedQuality) return false
+        if (target.kind === "item" && target.family === "separate" && framedSeparate) return false
         return !!boxOf(target)
       }).slice(0, 64)
       return next.length === prev.length ? prev : next
     })
-  }, [shown, boxOf, networkHandleLocked])
+  }, [shown, boxOf, networkHandleLocked, isFramedFamily, framedQuality, framedSeparate])
 
   useEffect(() => {
     setSelected((prev) => (prev.length === 0 ? prev : []))
@@ -1078,12 +1402,14 @@ export function PosterBadgeDragLayer({
     if (!shown) return []
     if (targetLevel === "group") {
       return FAMILY_ORDER.flatMap((family) =>
-        shown.boxes[family] && !(family === "network" && networkHandleLocked)
+        shown.boxes[family] && !(family === "network" && networkHandleLocked) && !isFramedFamily(family)
           ? [{ kind: "family", family } as DragTarget]
           : [],
       )
     }
-    return itemHandles.map((item) => ({ kind: "item", id: item.id, family: item.family }) as DragTarget)
+    return itemHandles
+      .filter((item) => !(item.family === "quality" && framedQuality))
+      .map((item) => ({ kind: "item", id: item.id, family: item.family }) as DragTarget)
   }
 
   /**
@@ -1204,7 +1530,7 @@ export function PosterBadgeDragLayer({
           canvasW: shown.canvasW,
         })
       : null
-  const guides: readonly BadgeSnapGuide[] = dragMove?.guides ?? []
+  const guides: readonly BadgeSnapGuide[] = frameGesture ? frameGesture.guides : (dragMove?.guides ?? [])
   const dragCenterGuides = !!drag && dragMode
   /** A target currently moved by the live gesture (whole selection). */
   const isDragMember = (target: DragTarget): boolean =>
@@ -1400,6 +1726,95 @@ export function PosterBadgeDragLayer({
           />
         ),
       )}
+      {frameSurface && (["network", "quality", "separate"] as const).map((family) => {
+        const base = frameDisplayOf(family)
+        if (!base) return null
+        const gesturing = frameGesture?.family === family ? frameGesture : null
+        const live = gesturing ? gesturing.live : base
+        const label = t(family === "network" ? "ui.networkLogo" : family === "quality" ? "ui.badgeQuality" : "ui.separateRatings")
+        const explicit = family === "network" ? frameNetworkExplicit : family === "quality" ? frameQualityExplicit : frameSeparateExplicit
+        // Stati della cornice: rest = contorno tratteggiato leggero; hover/selected
+        // riusano i toni dei riquadri badge (sky) o l'arancio per la cornice esplicita.
+        // Notch (rating separati): cornice "classica" (sky/arancione) ma
+        // scalabile. Le altre famiglie usano la cornice viola (fucsia).
+        const notchTone = family === "separate" && separateNotch
+        const frameTone = (state: "rest" | "hover" | "selected", isExplicit: boolean): string => {
+          if (state === "rest") return notchTone ? "border-white/40 bg-transparent" : "border-white/30 bg-transparent"
+          if (notchTone) {
+            if (isExplicit) return state === "selected" ? "border-accent-orange bg-accent-orange/15" : "border-accent-orange/80 bg-accent-orange/10"
+            return state === "selected" ? "border-sky-300 bg-sky-300/15" : "border-sky-300/80 bg-sky-300/10"
+          }
+          return state === "selected" ? "border-fuchsia-400 bg-fuchsia-400/15" : "border-fuchsia-400/80 bg-fuchsia-400/10"
+        }
+        return (
+          <div
+            key={`frame-${family}`}
+            role="group"
+            tabIndex={0}
+            aria-label={label}
+            title={`${label} — ${t("ui.badgeFrameHint")}`}
+            data-explicit={explicit ? "1" : "0"}
+            data-testid={`badge-frame-${family}`}
+            data-frame={serializeBadgeFrame(live)}
+            data-gesture={gesturing?.mode}
+            data-state={frameSel === family ? "selected" : frameHover === family ? "hover" : "rest"}
+            data-frame-family={family}
+            onPointerEnter={() => setFrameHover(family)}
+            onPointerLeave={() => setFrameHover((prev) => (prev === family ? null : prev))}
+            onPointerDown={onFramePointerDown(family, "move", null)}
+            onPointerMove={onFramePointerMove}
+            onPointerUp={onFramePointerUp}
+            onPointerCancel={onFrameCancel}
+            onKeyDown={onFrameKeyDown(family)}
+            onDoubleClick={(e) => {
+              // Doppio click = reset alla cornice automatica (come il reset degli item).
+              e.preventDefault()
+              e.stopPropagation()
+              clearFrame(family)
+            }}
+            className={`absolute pointer-events-auto touch-none select-none rounded-sm border border-dashed focus-visible:outline-none focus-visible:ring-2 ${frameTone(frameSel === family ? "selected" : frameHover === family ? "hover" : "rest", explicit !== null)} ${gesturing ? "cursor-grabbing" : "cursor-pointer"}`}
+            style={{
+              left: `${live.x / 10}%`,
+              top: `${live.y / 10}%`,
+              width: `${live.w / 10}%`,
+              height: `${live.h / 10}%`,
+            }}
+          >
+            {explicit && frameSel === family && (
+              <button
+                type="button"
+                data-testid={`badge-frame-${family}-reset`}
+                onPointerDown={(e) => e.stopPropagation()}
+                onClick={(e) => {
+                  e.stopPropagation()
+                  clearFrame(family)
+                }}
+                className="absolute right-0 -top-5 rounded bg-black/70 px-1.5 text-[10px] text-fuchsia-100 hover:bg-black/90"
+              >
+                {t("ui.badgeFrameReset")}
+              </button>
+            )}
+            {frameSel === family && RESIZE_CORNERS.map((corner) => (
+              <div
+                key={corner}
+                aria-hidden="true"
+                data-testid={`badge-frame-${family}-resize-${corner}`}
+                onPointerDown={onFramePointerDown(family, "resize", corner)}
+                onPointerMove={onFramePointerMove}
+                onPointerUp={onFramePointerUp}
+                onPointerCancel={onFrameCancel}
+                className="absolute h-3 w-3 touch-none rounded-sm border border-fuchsia-100 bg-fuchsia-500"
+                style={{
+                  left: corner.endsWith("w") ? 0 : "100%",
+                  top: corner.startsWith("n") ? 0 : "100%",
+                  transform: "translate(-50%, -50%)",
+                  cursor: corner === "nw" || corner === "se" ? "nwse-resize" : "nesw-resize",
+                }}
+              />
+            ))}
+          </div>
+        )
+      })}
       {targetLevel === "group" && handles.map(({ family, xLocked }) => {
         const target: DragTarget = { kind: "family", family }
         const dragging = isDragMember(target)
@@ -1431,7 +1846,7 @@ export function PosterBadgeDragLayer({
             onDoubleClick={onDoubleClick(target)}
             onKeyDown={onKeyDown(target, xLocked)}
             onFocus={() => focusTarget(target)}
-            className={`absolute pointer-events-auto touch-none select-none rounded-md border focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-orange/80 ${
+            className={`absolute ${frameOverlays(family) ? "pointer-events-none" : "pointer-events-auto"} touch-none select-none rounded-md border focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-orange/80 ${
               dragging || resizing
                 ? "border-accent-orange bg-accent-orange/20 cursor-grabbing"
                 : isSelected
@@ -1457,7 +1872,7 @@ export function PosterBadgeDragLayer({
           last painted pill) is drawn DASHED (same handle, no badge under it):
           with a stored correction the dashed frame is exactly where that place
           will paint, and dragging it writes that home/slot. */}
-      {targetLevel === "item" && itemHandles.map((item) => {
+      {targetLevel === "item" && itemHandles.filter((item) => !isShadowedGhost(item) && !(item.family === "quality" && framedQuality)).map((item) => {
         const target: DragTarget = { kind: "item", id: item.id, family: item.family }
         const dragging = isDragMember(target)
         const resizing = sameTarget(resize?.target ?? null, target)

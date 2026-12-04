@@ -13,6 +13,7 @@ import { isBadgeStyle, isRankingBadgeStyle, isQualityBadgeStyle, isBadgeFont, is
 import type { DateFormat } from "@/lib/release-badge"
 import type { ImageQuality } from "@/lib/image-quality"
 import type { RetiredBadgeFamilyBindings } from "@/lib/types"
+import { FRAME_KEYS, LAND_FRAME_KEYS, VARIANT_FRAME_KEYS, type FrameFields, type LandFrameFields, type VariantFrameFields } from "@/lib/badge-frame"
 import { normalizeRegion } from "@/lib/regions"
 import { envWithFallback } from "@/lib/env-compat"
 import { atomicWriteFile } from "@/lib/atomic-write"
@@ -134,6 +135,7 @@ export interface LandscapeServerDefaults {
   watchRegion?: string
   logoAnchor?: import("@/lib/types").LogoAnchor
   qualityAnchor?: import("@/lib/types").QualityAnchor
+  separateAnchor?: import("@/lib/types").SeparateAnchor
   topBadgeAnchor?: import("@/lib/types").TopBadgeAnchor
   extraBadgeAnchor?: import("@/lib/types").ExtraBadgeAnchor
   bottomAnchor?: import("@/lib/types").BottomAnchor
@@ -173,7 +175,7 @@ export interface LandscapeServerDefaults {
  */
 export { effectiveDefaultsForShape } from "./server-defaults-shape"
 
-export interface ServerDefaults {
+export interface ServerDefaults extends FrameFields, LandFrameFields, VariantFrameFields {
   badgeStyle?: BadgeStyle
   rankingBadgeStyle?: RankingBadgeStyle
   /** Standalone extra-badge style (flat-only): absent/null = legacy `rs` fallback; flat "follow-rank" also resolves own-rank. */
@@ -311,6 +313,7 @@ export interface ServerDefaults {
   networkLogoPosition?: import("@/lib/types").NetworkLogoPosition
   logoAnchor?: import("@/lib/types").LogoAnchor
   qualityAnchor?: import("@/lib/types").QualityAnchor
+  separateAnchor?: import("@/lib/types").SeparateAnchor
   topBadgeAnchor?: import("@/lib/types").TopBadgeAnchor
   extraBadgeAnchor?: import("@/lib/types").ExtraBadgeAnchor
   bottomAnchor?: import("@/lib/types").BottomAnchor
@@ -607,6 +610,8 @@ export function pickVisualDefaults(sd: ServerDefaults): Record<string, unknown> 
     const value = sd[key]
     if (value === undefined) continue
     if (value === false && TRUE_ONLY_VISUAL_DEFAULTS.has(key)) continue
+    // Cornice assente (null) = come non salvata: non altera l hash dei default.
+    if (value === null && ([...FRAME_KEYS, ...LAND_FRAME_KEYS, ...VARIANT_FRAME_KEYS] as readonly string[]).includes(key)) continue
     out[key] = value
   }
   return out

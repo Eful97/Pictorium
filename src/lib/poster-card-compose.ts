@@ -1,4 +1,5 @@
 import type { BadgeStyle, BadgeFont, RankingBadgeStyle } from "./badge-styles"
+import { frameMaxUpscale, frameToPx } from "./badge-frame"
 import type { BlurOverlay } from "./blur"
 import type { ComingSoonRibbonLayout } from "./svg-badge"
 import type { BadgeGeometryFamily, BadgeGeometryBox } from "./badge-layout"
@@ -394,6 +395,10 @@ export async function composeCardLayer({
       // stessa % e fitta UNA sola volta con upscale limitato allo slot.
       // Assente = omesso senza errore (stesso input del provider Fresh).
       providerLogo: rawLogoResult ? rawLogoResult.png : null,
+      // Cornice network Card (`nfrc`, una per le tre skin): set del layout renderizzato.
+      providerFrame: input.frames?.network
+        ? { ...frameToPx(input.frames.network, CW, CH), maxUpscale: frameMaxUpscale("network", "poster", "card") }
+        : null,
       providerScale: networkLogoScale,
       // Brand tint: manuale esplicito (`ac=`/mapping) quando presente,
       // altrimenti tinta fissa dalla palette 8 provider per identità brand

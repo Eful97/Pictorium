@@ -10,7 +10,6 @@ import { Toggle } from "@/components/Toggle"
 import { isCardSkin, type CardSkin } from "@/lib/card-layout-skins"
 import { BadgeStyleSelector, BadgeFontSelector, AwardBadgeModeSelector, VideoFormatSelector } from "@/components/ui"
 import { GENRE_STYLE_GROUPS, EXTRA_STYLE_GROUPS, QUALITY_STYLE_GROUPS } from "@/lib/badge-style-groups"
-import { QualityGroupLayoutSelector } from "@/components/PosterLayoutSelector"
 import {
   RankingAppearanceSelector,
   resolveRankingAppearance,
@@ -733,11 +732,6 @@ export function BadgeControls() {
                   t={t}
                 />
               </div>
-
-              <QualityGroupLayoutSelector
-                value={ed.qualityGroupLayout}
-                onChange={ed.setQualityGroupLayout}
-              />
 
               {activeVideoFormats.length > 0 && (() => {
                 const hasDV = activeVideoFormats.includes("dv")

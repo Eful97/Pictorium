@@ -17,7 +17,7 @@
  * - Mapping dirty tracking compares the effective per-shape layout.
  * - useDefaults hydrates flat + default layout from storage (garbage falls
  *   back to standard); the persisted payload captures the selection.
- * - New i18n keys exist in all 18 dictionaries (same convention as t5a).
+ * - New i18n keys exist in all dictionaries (same convention as t5a).
  */
 import { beforeEach, describe, expect, it, vi } from "vitest"
 import { act, fireEvent, screen, within } from "@testing-library/react"
@@ -35,6 +35,7 @@ import { PosterLayoutSelector } from "@/components/PosterLayoutSelector"
 import { usePosterEditor, type PosterEditorCtx } from "@/lib/contexts/PosterEditorContext"
 import { usePosterSave } from "@/lib/usePosterSave"
 import { renderWithCtx } from "@/__tests__/test-utils"
+import { DICTIONARIES, DICTIONARY_LANGS } from "../helpers/dictionaries"
 
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: vi.fn(), replace: vi.fn(), back: vi.fn() }),
@@ -702,6 +703,9 @@ describe("save freezes the layout per shape", () => {
           networkLogoPosition: "auto",
           logoAnchor: "auto",
           qualityAnchor: "auto",
+          networkFrame: null,
+          qualityFrame: null,
+          separateFrame: null,
           topBadgeAnchor: "auto",
           extraBadgeAnchor: "auto",
           bottomAnchor: "auto",
@@ -744,33 +748,13 @@ describe("save freezes the layout per shape", () => {
   })
 })
 
-describe("layout i18n (18 lingue)", () => {
+describe("layout i18n (tutte le lingue)", () => {
   it("every dictionary defines the new keys with non-empty values", async () => {
-    const mods = await Promise.all([
-      import("@/lib/translations/ar.json"),
-      import("@/lib/translations/cs.json"),
-      import("@/lib/translations/de.json"),
-      import("@/lib/translations/en.json"),
-      import("@/lib/translations/es-419.json"),
-      import("@/lib/translations/es.json"),
-      import("@/lib/translations/fr.json"),
-      import("@/lib/translations/he.json"),
-      import("@/lib/translations/it.json"),
-      import("@/lib/translations/ja.json"),
-      import("@/lib/translations/ko.json"),
-      import("@/lib/translations/nl.json"),
-      import("@/lib/translations/pl.json"),
-      import("@/lib/translations/pt.json"),
-      import("@/lib/translations/ro.json"),
-      import("@/lib/translations/sv.json"),
-      import("@/lib/translations/tr.json"),
-      import("@/lib/translations/vi.json"),
-    ])
-    const langs = ["ar","cs","de","en","es-419","es","fr","he","it","ja","ko","nl","pl","pt","ro","sv","tr","vi"] as const
+    const langs = DICTIONARY_LANGS
+    const mods = langs.map((l) => DICTIONARIES[l])
     const keys = ["ui.posterLayout","ui.posterLayoutStandard","ui.posterLayoutFresh","ui.posterLayoutHint","ui.posterLayoutProviderGlass","ui.posterLayoutNuvio","ui.posterLayoutStremio","ui.posterLayoutScope","ui.posterLayoutScopeHint","ui.posterLayoutCardHint"] as const
-    expect(mods).toHaveLength(18)
     mods.forEach((mod, i) => {
-      const dict = (mod as { default: Record<string, string> }).default ?? (mod as unknown as Record<string, string>)
+      const dict = mod
       for (const key of keys) {
         expect(dict[key]?.trim(), `${langs[i]}:${key}`).toBeTruthy()
       }

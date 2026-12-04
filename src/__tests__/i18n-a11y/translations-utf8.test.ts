@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest"
 import { readFileSync, readdirSync } from "node:fs"
 import { join } from "node:path"
+import { DICTIONARY_LANGS } from "../helpers/dictionaries"
 
 const DIR = join(process.cwd(), "src", "lib", "translations")
 const FILES = readdirSync(DIR)
@@ -17,8 +18,8 @@ const FILES = readdirSync(DIR)
 // TextDecoder with { fatal: true } reproduces the Turbopack-class failure
 // at unit scope: malformed bytes throw instead of being replaced.
 describe("translations raw UTF-8 encoding", () => {
-  it("ships all 18 dictionaries", () => {
-    expect(FILES).toHaveLength(18)
+  it("checks every shipped dictionary", () => {
+    expect(FILES).toHaveLength(DICTIONARY_LANGS.length)
   })
 
   it.each(FILES)("strict UTF-8 + valid JSON + no lone surrogates: %s", (file) => {

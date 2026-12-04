@@ -143,6 +143,14 @@ export function isSeparateStyleActive(flags: EffectiveBadgeFlags): boolean {
   return on(flags.globalBadges) && !!flags.badgeRating && !!flags.separateRatings
 }
 
+/**
+ * Colonna rating separati attiva (non bottom): il selettore `sepanc` ha effetto.
+ * Stesso gate del renderer (`isSeparateStyleActive`) più la modalità colonna.
+ */
+export function isSeparateColumnActive(flags: EffectiveBadgeFlags): boolean {
+  return isSeparateStyleActive(flags) && !isBottomActive(flags)
+}
+
 /** Age style (renderer exact: `ageBadge && badgesEnabled !== false`). */
 export function isAgeStyleActive(flags: EffectiveBadgeFlags): boolean {
   return on(flags.globalBadges) && !!flags.ageBadge

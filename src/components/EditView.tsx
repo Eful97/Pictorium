@@ -10,10 +10,11 @@ import { UserSpacesList } from "@/components/UserSpaceSection"
 import { useT } from "@/lib/contexts/TranslationContext"
 import { usePosterEditor } from "@/lib/contexts/PosterEditorContext"
 import type { Mapping, TMDBImage } from "@/lib/types"
-import { effectiveMappingForShape, isPosterLayout, isPosterFreshScope, DEFAULT_POSTER_FRESH_SCOPE, type LandscapeSettings } from "@/lib/types"
+import { effectiveMappingForShape, isPosterLayout, isPosterFreshScope, DEFAULT_POSTER_FRESH_SCOPE, type LandscapeSettings, type ShapeDraft } from "@/lib/types"
 import { perTitleDraftKey } from "@/lib/shape-draft"
 import { MAPPING_SHAPE_FACTORY, mappingShapeChainEffective, type MappingShapeLandKey } from "@/lib/visual-presets"
 import { isSeparateRatingsStyle, type BadgeFont } from "@/lib/badge-styles"
+import { BADGE_FRAME_FAMILIES, BADGE_FRAME_REGISTRY, frameShapeApplies, type BadgeFrameFamily } from "@/lib/badge-frame"
 import { isManualAccent } from "@/lib/accent-color"
 import { TEXT_LOGO_DEFAULT_FONT } from "@/lib/text-logo"
 import { resolveShapeBadgeItemTransforms } from "@/lib/badge-item-transforms"
@@ -336,6 +337,10 @@ export default function EditView() {
       networkLogoPosition: ed.networkLogoPosition,
       logoAnchor: ed.logoAnchor,
       qualityAnchor: ed.qualityAnchor,
+      networkFrame: ed.networkFrame,
+      qualityFrame: ed.qualityFrame,
+      separateFrame: ed.separateFrame,
+      separateAnchor: ed.separateAnchor,
       topBadgeAnchor: ed.topBadgeAnchor,
       extraBadgeAnchor: ed.extraBadgeAnchor,
       bottomAnchor: ed.bottomAnchor,
@@ -384,7 +389,7 @@ export default function EditView() {
       },
     ed.defaultPosterShape,
     mappingVisualDefaults,
-  ), [previewPosterFilePath, previewCustomPosterUrl, selectedBackdropFilePath, selectedCustomBackdropUrl, selectedLogo?.file_path, selectedMapping, isLandscapeTuning, ed.posterShape, ed.logoDisabled, ed.landscapeBlur, ed.gradientHeight, ed.blurEnabled, ed.blurIntensity, ed.blurFade, ed.blurDarkness, ed.tintStrength, ed.topShade, ed.topShadeHeight, ed.logoScale, ed.logoOffsetX, ed.logoOffsetY, ed.topBadgeScale, ed.topBadgeOffsetX, ed.topBadgeOffsetY, ed.extraBadgeScale, ed.extraBadgeOffsetX, ed.extraBadgeOffsetY, ed.genreBadgeScale, ed.genreBadgeOffsetX, ed.genreBadgeOffsetY, ed.qualityBadgeScale, ed.qualityBadgeOffsetX, ed.qualityBadgeOffsetY, ed.separateBadgeScale, ed.separateBadgeOffsetX, ed.separateBadgeOffsetY, ed.badgeItemTransforms, ed.networkLogoScale, ed.networkLogoOffsetX, ed.networkLogoOffsetY, ed.backdropScale, ed.backdropOffsetX, ed.backdropOffsetY, ed.globalBadges, ed.rankingBadges, ed.badgeGenre, ed.badgeYear, ed.badgeRating, ed.badgeQuality, ed.customRatings, ed.separateRatings, ed.separateRatingsStyle, ed.posterLayout, ed.posterFreshScope, ed.networkLogo, ed.ribbonEnabled, ed.networkLogoPosition, ed.logoAnchor, ed.qualityAnchor, ed.topBadgeAnchor, ed.extraBadgeAnchor, ed.bottomAnchor, ed.networkLogoFollowTitle, ed.qualityBadgeStyle, ed.qualityGroupLayout, ed.badgeStyle, ed.rankingBadgeStyle, ed.extraBadgeStyle, ed.badgeFont, ed.awardBadgeStyle, ed.customBadge, ed.ageBadge, ed.ageCountry, ed.ageBadgeStyle, ed.videoFormats, ed.ratingSources, ed.seasonalTheme, accentColor, autoAccentColor, ed.logoText, ed.logoFont, portraitBaseBackdropPath, mappingVisualDefaults, ed.landscape, ed.defaultGradientHeight, ed.defaultBlurEnabled, ed.defaultBlurIntensity, ed.defaultBlurFade, ed.defaultBlurDarkness, ed.defaultTintStrength, ed.defaultTopShade, ed.defaultTopShadeHeight, ed.defaultPosterShape])
+  ), [previewPosterFilePath, ed.networkFrame, ed.qualityFrame, ed.separateFrame, previewCustomPosterUrl, selectedBackdropFilePath, selectedCustomBackdropUrl, selectedLogo?.file_path, selectedMapping, isLandscapeTuning, ed.posterShape, ed.logoDisabled, ed.landscapeBlur, ed.gradientHeight, ed.blurEnabled, ed.blurIntensity, ed.blurFade, ed.blurDarkness, ed.tintStrength, ed.topShade, ed.topShadeHeight, ed.logoScale, ed.logoOffsetX, ed.logoOffsetY, ed.topBadgeScale, ed.topBadgeOffsetX, ed.topBadgeOffsetY, ed.extraBadgeScale, ed.extraBadgeOffsetX, ed.extraBadgeOffsetY, ed.genreBadgeScale, ed.genreBadgeOffsetX, ed.genreBadgeOffsetY, ed.qualityBadgeScale, ed.qualityBadgeOffsetX, ed.qualityBadgeOffsetY, ed.separateBadgeScale, ed.separateBadgeOffsetX, ed.separateBadgeOffsetY, ed.badgeItemTransforms, ed.networkLogoScale, ed.networkLogoOffsetX, ed.networkLogoOffsetY, ed.backdropScale, ed.backdropOffsetX, ed.backdropOffsetY, ed.globalBadges, ed.rankingBadges, ed.badgeGenre, ed.badgeYear, ed.badgeRating, ed.badgeQuality, ed.customRatings, ed.separateRatings, ed.separateRatingsStyle, ed.posterLayout, ed.posterFreshScope, ed.networkLogo, ed.ribbonEnabled, ed.networkLogoPosition, ed.logoAnchor, ed.qualityAnchor, ed.separateAnchor, ed.topBadgeAnchor, ed.extraBadgeAnchor, ed.bottomAnchor, ed.networkLogoFollowTitle, ed.qualityBadgeStyle, ed.qualityGroupLayout, ed.badgeStyle, ed.rankingBadgeStyle, ed.extraBadgeStyle, ed.badgeFont, ed.awardBadgeStyle, ed.customBadge, ed.ageBadge, ed.ageCountry, ed.ageBadgeStyle, ed.videoFormats, ed.ratingSources, ed.seasonalTheme, accentColor, autoAccentColor, ed.logoText, ed.logoFont, portraitBaseBackdropPath, mappingVisualDefaults, ed.landscape, ed.defaultGradientHeight, ed.defaultBlurEnabled, ed.defaultBlurIntensity, ed.defaultBlurFade, ed.defaultBlurDarkness, ed.defaultTintStrength, ed.defaultTopShade, ed.defaultTopShadeHeight, ed.defaultPosterShape])
   const mappingDirty = mappingDirtyBase
 
   const [saveState, setSaveState] = useState<"idle" | "saving" | "error">("idle")
@@ -409,7 +414,7 @@ export default function EditView() {
   // stash è per-titolo: cambiando titolo si azzera (identità reale tipo:id).
   // Map (non plain object): le mutation via metodi non violano la regola
   // react-hooks/immutability che flaggava l'assegnazione diretta di `.current`.
-  const shapeStashRef = useRef(new Map<"poster" | "landscape", LandscapeSettings>())
+  const shapeStashRef = useRef(new Map<"poster" | "landscape", ShapeDraft>())
   // Provenance scala titolo per formato (correzione c1): lo stash sopra salva
   // il valore mostrato ma non se è auto o esplicito — senza, il ritorno al
   // formato promuoverebbe un auto a esplicito (setLogoScale di default marca
@@ -809,7 +814,7 @@ export default function EditView() {
     // letture sotto usano le Map direttamente, senza gate stale.
     // Singolo oggetto draft (mai due copie della lista campi): il locale e
     // lo shared store ricevono lo stesso contenuto (clonato dal ricevente).
-    const draft: LandscapeSettings = {
+    const draft: ShapeDraft = {
       logoScale: ed.logoScale, logoOffsetX: ed.logoOffsetX, logoOffsetY: ed.logoOffsetY,
       // Logo identity per shape: the draft carries the leaving shape's own
       // identity (the save boundary consumes it verbatim for the other shape's
@@ -846,6 +851,10 @@ export default function EditView() {
       networkLogo: ed.networkLogo, networkLogoPosition: ed.networkLogoPosition, ribbonEnabled: ed.ribbonEnabled,
       logoAnchor: ed.logoAnchor,
       qualityAnchor: ed.qualityAnchor,
+      networkFrame: ed.networkFrame,
+      qualityFrame: ed.qualityFrame,
+      separateFrame: ed.separateFrame,
+      separateAnchor: ed.separateAnchor,
       topBadgeAnchor: ed.topBadgeAnchor,
       extraBadgeAnchor: ed.extraBadgeAnchor,
       bottomAnchor: ed.bottomAnchor,
@@ -1087,12 +1096,25 @@ export default function EditView() {
         networkLogoPosition: ed.defaultNetworkLogoPosition,
         logoAnchor: ed.defaultLogoAnchor,
         qualityAnchor: ed.defaultQualityAnchor,
+        networkFrame: ed.defaultNetworkFrame,
+        qualityFrame: ed.defaultQualityFrame,
+        separateAnchor: ed.defaultSeparateAnchor,
         topBadgeAnchor: ed.defaultTopBadgeAnchor,
         extraBadgeAnchor: ed.defaultExtraBadgeAnchor,
         bottomAnchor: ed.defaultBottomAnchor,
         ribbonEnabled: ed.defaultRibbonEnabled,
       }
       const profileDefaults = next === "landscape" ? ((ed.landscape ?? null) as unknown as Record<string, unknown> | null) : null
+      // Cornice DEL TITOLO (null = eredita): mai il valore globale della catena.
+      // La bozza `ed.<family>Frame` e' sempre la cornice della shape corrente: in landscape si legge
+      // `<family>FrameLandscape`; lo stash usa il nome piatto.
+      const titleOwnFrame = (f: BadgeFrameFamily): string | null => {
+        if (!frameShapeApplies(f, next)) return null
+        const spec = BADGE_FRAME_REGISTRY[f]
+        const stashedValue = stashedTarget?.[spec.key]
+        if (stashedValue !== undefined) return (stashedValue as string | null) ?? null
+        return (savedEff?.[next === "landscape" ? spec.landKey : spec.key] as string | null | undefined) ?? null
+      }
       const resolveBadge = (key: MappingShapeLandKey): unknown => {
         const stashed = stashedTarget?.[key]
         if (stashed !== undefined) return Array.isArray(stashed) ? [...(stashed as unknown[])] : stashed
@@ -1125,6 +1147,8 @@ export default function EditView() {
       ed.setNetworkLogoPosition(resolveBadge("networkLogoPosition") as typeof ed.networkLogoPosition)
       ed.setLogoAnchor(resolveBadge("logoAnchor") as typeof ed.logoAnchor)
       ed.setQualityAnchor(resolveBadge("qualityAnchor") as typeof ed.qualityAnchor)
+      for (const f of BADGE_FRAME_FAMILIES) ed.setFrame(f, titleOwnFrame(f))
+      ed.setSeparateAnchor(resolveBadge("separateAnchor") as typeof ed.separateAnchor)
       ed.setTopBadgeAnchor(resolveBadge("topBadgeAnchor") as typeof ed.topBadgeAnchor)
       ed.setExtraBadgeAnchor(resolveBadge("extraBadgeAnchor") as typeof ed.extraBadgeAnchor)
       ed.setBottomAnchor(resolveBadge("bottomAnchor") as typeof ed.bottomAnchor)
@@ -2010,7 +2034,6 @@ export default function EditView() {
           imgSrc={imgSrc}
           shape={ed.posterShape === "landscape" ? "landscape" : "poster"}
           identity={selectedStashKey}
-          userId={currentUserId}
         />
       )}
       {stremioModalOpen && stremioPreview && stremioPreviewUrl && createPortal(

@@ -133,8 +133,8 @@ describe("regions", () => {
   })
 
   it("supports only the picker UI languages", () => {
-    expect(SUPPORTED_UI_LANGS).toEqual(["it", "pl", "en", "fr", "de", "es", "es-419", "ja", "ko", "pt", "pt-br", "he", "cs", "ro", "ar", "tr", "nl", "sv", "vi"])
-    for (const l of ["it", "pl", "en", "fr", "de", "es", "es-419", "ja", "ko", "pt", "pt-br", "he", "cs", "ro", "ar", "tr", "nl", "sv", "vi"]) {
+    expect(SUPPORTED_UI_LANGS).toEqual(["it", "pl", "en", "fr", "de", "es", "es-419", "ja", "ko", "pt", "pt-br", "he", "cs", "ro", "ar", "tr", "nl", "sv", "vi", "ms"])
+    for (const l of ["it", "pl", "en", "fr", "de", "es", "es-419", "ja", "ko", "pt", "pt-br", "he", "cs", "ro", "ar", "tr", "nl", "sv", "vi", "ms"]) {
       expect(isSupportedUiLang(l)).toBe(true)
     }
     // Lingue del vecchio picker (zh/ru) non più offerte
@@ -209,6 +209,10 @@ describe("regions", () => {
     expect(defaultRegionForLang("tr")).toBe("TR")
     expect(defaultRegionForLang("nl")).toBe("NL")
     expect(defaultRegionForLang("sv")).toBe("SE")
+    // Malay: no region of its own (MY stays en-MY), but Malaysia is the default chart.
+    expect(defaultRegionForLang("ms")).toBe("MY")
+    expect(defaultRegionForLang("ms", "MY")).toBe("MY")
+    expect(defaultRegionForLang("ms", "GLOBAL")).toBe("GLOBAL")
     expect(defaultRegionForLang("es", "MX")).toBe("MX")
     expect(defaultRegionForLang("en")).toBe("US")
     expect(defaultRegionForLang("en", "GB")).toBe("GB")

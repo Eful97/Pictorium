@@ -1,6 +1,7 @@
 import type { DefaultsState } from "./useDefaults"
 import { clearedExtraForPresetApply } from "./extra-materialize"
 import { canonicalizeBadgeItemTransforms } from "./badge-item-transforms"
+import { FRAME_KEYS, type FrameKey } from "./badge-frame"
 import {
   normalizePersonalPreset,
   PRESET_FLAT_TO_LANDSCAPE,
@@ -106,6 +107,8 @@ export type PerTitleVisualBareKey =
   | "networkLogoPosition"
   | "logoAnchor"
   | "qualityAnchor"
+  | FrameKey
+  | "separateAnchor"
   | "topBadgeAnchor"
   | "extraBadgeAnchor"
   | "bottomAnchor"
@@ -342,6 +345,8 @@ export function projectPerTitleVisualPreset(
     "networkLogo", "networkLogoPosition",
     "logoAnchor",
     "qualityAnchor",
+    ...FRAME_KEYS,
+    "separateAnchor",
     "topBadgeAnchor",
     "extraBadgeAnchor",
     "bottomAnchor",

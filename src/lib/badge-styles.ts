@@ -131,13 +131,19 @@ export const DEFAULT_RANKING_BADGE_STYLE: RankingBadgeStyle = "default"
  * plate. The age pill keeps its own style; DV + Atmos paint as two separate
  * marks (no combo lockup artwork). Missing asset → standard mark, never a 500.
  *
+ * `cinema` uses the SAME sticker path with its own set
+ * (`public/quality-badges/cinema/*.png`, `CINEMA_*_ASSETS`, height factor
+ * `CINEMA_HEIGHT_FACTOR`): black plate, metallic rim, big label over a
+ * coloured line. A `standard` age pill in this group renders as the age
+ * `cinema` plate at the sticker height.
+ *
  * `notch-<materiale>` renders EVERY element of the group (tier, age, A/V marks
  * — including opaque pack artwork) as a text-labelled tongue attached to the
  * poster's side edge (right, mirrored to left when the ribbon owns the corner).
  * It reuses the shared notch skin/materials of genre/rank/extra. `qgl=row` and
  * `strip` degrade to a column for rendering only; saved values are untouched.
  */
-export const QUALITY_BADGE_STYLES = ["standard", "mono", "color", "knockout", "premium", "nova", "gradient", "outline", "strip", "naked", "editoriale", "artwork", "notch-crema", "notch-vetro", "notch-inchiostro", "notch-sfumato"] as const
+export const QUALITY_BADGE_STYLES = ["standard", "mono", "color", "knockout", "premium", "nova", "gradient", "outline", "strip", "naked", "editoriale", "artwork", "cinema", "notch-crema", "notch-vetro", "notch-inchiostro", "notch-sfumato"] as const
 export type QualityBadgeStyle = (typeof QUALITY_BADGE_STYLES)[number]
 
 export const DEFAULT_QUALITY_BADGE_STYLE: QualityBadgeStyle = "standard"
@@ -214,6 +220,9 @@ export function qualityGroupNotchMaterial(
  * italic glyphs — dynamic label, same age-family box as every other style)
  * or "gradient" (bare extra-bold white glyphs with no container — the same
  * material as the quality `gradient` tier, polarity independent) or
+ * "cinema" (age-only black plate with a metallic rim and a glowing accent
+ * bar under the glyphs, coloured by the severity parsed from the label —
+ * `ageCinemaAccent`) or
  * "outline" (wireframe stroked rect with an inner contrast scrim and
  * satin-pill ink glyphs — the same dynamic material as the quality `outline`
  * tier and its A/V marks).
@@ -224,7 +233,7 @@ export function qualityGroupNotchMaterial(
  * Per-shape chain like the age toggle itself: `agebs` query > config
  * token > effective per-shape server defaults > flat > "standard".
  */
-export const AGE_BADGE_STYLES = ["standard", "mono", "color", "knockout", "premium", "nova", "gradient", "outline", "editoriale", "artwork", "notch-crema", "notch-vetro", "notch-inchiostro", "notch-sfumato"] as const
+export const AGE_BADGE_STYLES = ["standard", "mono", "color", "knockout", "premium", "nova", "cinema", "gradient", "outline", "editoriale", "artwork", "notch-crema", "notch-vetro", "notch-inchiostro", "notch-sfumato"] as const
 export type AgeBadgeStyle = (typeof AGE_BADGE_STYLES)[number]
 
 export const DEFAULT_AGE_BADGE_STYLE: AgeBadgeStyle = "standard"

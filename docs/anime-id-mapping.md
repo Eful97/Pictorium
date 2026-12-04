@@ -106,7 +106,12 @@ the manifest (no `kitsu:`/`anilist:`/`mal:`/`anidb:` meta prefixes advertised).
 
 The snapshot is a **pinned** artifact: nothing fetches at build/run time. Two
 dev-only commands keep the pin honest (`scripts/build-anime-id-map.mjs`; no
-runtime network, no new dependency, no scheduler).
+runtime network, no new dependency). The weekly workflow
+`.github/workflows/anime-id-map.yml` runs `--check` and, when the pin is
+stale, opens a reviewable PR with the `--fetch` repin (never a direct commit;
+a PR opened with `GITHUB_TOKEN` does not trigger CI, so run `ci.yml` by hand;
+the repo setting "Allow GitHub Actions to create and approve pull requests"
+must be on or `gh pr create` fails).
 
 ### Staleness gate (`--check`)
 

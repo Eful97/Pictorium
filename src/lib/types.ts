@@ -1,13 +1,14 @@
 import type { LogoAnchor } from "./logo-layout"
 export type { LogoAnchor }
-import type { QualityAnchor, BottomAnchor, TopBadgeAnchor, ExtraBadgeAnchor } from "./badge-anchor"
+import type { QualityAnchor, SeparateAnchor, BottomAnchor, TopBadgeAnchor, ExtraBadgeAnchor } from "./badge-anchor"
 import { ANCHOR_CHOICES_REL, ANCHOR_POSITIONS, LOGO_RELATIVE_POSITIONS } from "./badge-anchor"
-export type { QualityAnchor }
+export type { QualityAnchor, SeparateAnchor }
 export type { TopBadgeAnchor }
 export type { ExtraBadgeAnchor }
 export type { BottomAnchor }
 import type { BadgeStyle, RankingBadgeStyle, QualityBadgeStyle, QualityGroupLayout, BadgeFont, SeparateRatingsStyle, ExtraBadgeStyle, ExtraBadgeFollowRank, AgeBadgeStyle, AwardBadgeMode } from "./badge-styles"
 import type { QualityMarkId } from "./quality-badge-pack"
+import type { FrameFields, LandFrameFields, VariantFrameFields } from "./badge-frame"
 
 /**
  * Retired Badge Lab persistence leftovers (custom badge library removed).
@@ -188,7 +189,14 @@ export interface FlixPatrolChart {
   tv: FlixPatrolItem[]
 }
 
-export interface Mapping {
+/**
+ * Bozza live per shape dell'editor (stash tra portrait e landscape): come
+ * LandscapeSettings + la cornice qualità sotto il nome flat (`qualityFrame`).
+ * Solo runtime: mai persistita nel profilo `mapping.landscape`.
+ */
+export type ShapeDraft = LandscapeSettings & FrameFields
+
+export interface Mapping extends FrameFields, LandFrameFields, VariantFrameFields {
   tmdbId: number
   mediaType: "movie" | "tv"
   title: string
@@ -456,6 +464,7 @@ export interface Mapping {
   networkLogoPosition?: NetworkLogoPosition | null
   logoAnchor?: LogoAnchor | null
   qualityAnchor?: QualityAnchor | null
+  separateAnchor?: SeparateAnchor | null
   topBadgeAnchor?: TopBadgeAnchor | null
   extraBadgeAnchor?: ExtraBadgeAnchor | null
   bottomAnchor?: BottomAnchor | null
@@ -641,6 +650,7 @@ export interface LandscapeSettings {
   networkLogoPosition?: NetworkLogoPosition | null
   logoAnchor?: LogoAnchor | null
   qualityAnchor?: QualityAnchor | null
+  separateAnchor?: SeparateAnchor | null
   topBadgeAnchor?: TopBadgeAnchor | null
   extraBadgeAnchor?: ExtraBadgeAnchor | null
   bottomAnchor?: BottomAnchor | null
@@ -788,6 +798,7 @@ export function effectiveMappingForShape(mapping: Mapping | null, shape: PosterS
     networkLogoPosition: l.networkLogoPosition ?? mapping.networkLogoPosition,
     logoAnchor: l.logoAnchor ?? mapping.logoAnchor,
     qualityAnchor: l.qualityAnchor ?? mapping.qualityAnchor,
+    separateAnchor: l.separateAnchor ?? mapping.separateAnchor,
     topBadgeAnchor: l.topBadgeAnchor ?? mapping.topBadgeAnchor,
     extraBadgeAnchor: l.extraBadgeAnchor ?? mapping.extraBadgeAnchor,
     bottomAnchor: l.bottomAnchor ?? mapping.bottomAnchor,

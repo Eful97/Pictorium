@@ -47,6 +47,8 @@ import {
   buildQualityKnockoutSvg,
   fitBadgeGlyphFs,
   pinnedBadgeTextWidth,
+  ageCinemaAccent,
+  AGE_CINEMA_ACCENTS,
 } from "@/lib/badge-svg-shared"
 import {
   AV_PLATE_STROKE_WIDTH,
@@ -113,7 +115,7 @@ async function tintStats(png: Buffer, hex: string, tol = 24) {
 
 describe("age badge style enum (single source for schemas, URL and cache)", () => {
   it("exposes the quality vocabulary with the historic standard default", () => {
-    expect([...AGE_BADGE_STYLES]).toEqual(["standard", "mono", "color", "knockout", "premium", "nova", "gradient", "outline", "editoriale", "artwork", "notch-crema", "notch-vetro", "notch-inchiostro", "notch-sfumato"])
+    expect([...AGE_BADGE_STYLES]).toEqual(["standard", "mono", "color", "knockout", "premium", "nova", "cinema", "gradient", "outline", "editoriale", "artwork", "notch-crema", "notch-vetro", "notch-inchiostro", "notch-sfumato"])
     expect(DEFAULT_AGE_BADGE_STYLE).toBe("standard")
     for (const style of AGE_BADGE_STYLES) expect(isAgeBadgeStyle(style), style).toBe(true)
     // Unknown/uppercase values are still rejected (fail-closed, no inference).
@@ -723,7 +725,7 @@ describe("age styles keep the quality defaults independent", () => {
     // Same vocabulary, separate constants: adding/removing a quality style can
     // never silently change the age transport (and vice versa).
     expect(AGE_BADGE_STYLES).not.toBe(EMPHASIS_STYLES)
-    expect([...AGE_BADGE_STYLES]).toEqual(["standard", "mono", "color", "knockout", "premium", "nova", "gradient", "outline", "editoriale", "artwork", "notch-crema", "notch-vetro", "notch-inchiostro", "notch-sfumato"])
+    expect([...AGE_BADGE_STYLES]).toEqual(["standard", "mono", "color", "knockout", "premium", "nova", "cinema", "gradient", "outline", "editoriale", "artwork", "notch-crema", "notch-vetro", "notch-inchiostro", "notch-sfumato"])
     // Nova is a family style of its own (dynamic SVG plate), never part of the
     // emphasis subset that reuses the existing plate palettes.
     expect(isAgeBadgeStyle("nova")).toBe(true)
@@ -739,5 +741,36 @@ describe("age artwork sticker", () => {
     expect(a.svg).not.toBe(buildAgeEmphasisSvg("PG-13", 17, "premium").svg)
     expect(a.svg).not.toBe(buildAgeEmphasisSvg("PG-13", 17, "nova").svg)
     expect(buildAgeArtworkSvg("PG-13", 17, "inter", undefined, 40).h).toBeGreaterThan(a.h)
+  })
+})
+
+describe("age badge cinema style", () => {
+  it("maps real certification labels to a severity accent (known labels before numbers)", () => {
+    const { all, guidance, teen, teenPlus, mature, adult, unknown } = AGE_CINEMA_ACCENTS
+    const cases: Array<[string, string]> = [
+      ["G", all], ["T", all], ["TV-Y", all], ["0", all],
+      ["PG", guidance], ["TV-PG", guidance], ["TV-Y7", guidance], ["6+", guidance],
+      ["PG-13", teen], ["12", teen],
+      ["TV-14", teenPlus], ["VM14", teenPlus], ["MA15+", teenPlus],
+      ["FSK 16", mature], ["16", mature],
+      ["NC-17", adult], ["R", adult], ["TV-MA", adult], ["VM18", adult], ["R18+", adult], ["19", adult],
+      // Bare "A" is adults-only in India, all ages elsewhere: never guessed.
+      ["A", unknown], ["UA", unknown], ["Aa", unknown],
+    ]
+    for (const [label, accent] of cases) expect(ageCinemaAccent(label), label).toBe(accent)
+  })
+
+  it("keeps the age family box and draws the severity bar inside it", () => {
+    for (const label of ["G", "VM14", "TV-MA", "FSK 16"]) {
+      const knockout = buildAgeKnockoutSvg(label, 17)
+      const built = buildAgeEmphasisSvg(label, 17, "cinema")
+      expect(built.w, `${label} width`).toBe(knockout.w)
+      expect(built.h, `${label} height`).toBe(knockout.h)
+      expect(built.svg).toContain(`fill="${ageCinemaAccent(label)}"`)
+    }
+  })
+
+  it("escapes the dynamic label", () => {
+    expect(buildAgeEmphasisSvg("<x>", 17, "cinema").svg).not.toContain("<x>")
   })
 })

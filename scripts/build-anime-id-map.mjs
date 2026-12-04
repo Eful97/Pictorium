@@ -125,6 +125,11 @@ async function fetchUpstreamRevision(headers) {
     headers: {
       accept: "application/vnd.github+json",
       "user-agent": "pictorium-anime-id-map",
+      // In CI il limite anonimo (60/h per IP condiviso) puo' far fallire il
+      // gate: con GITHUB_TOKEN si autentica, ma solo verso api.github.com.
+      ...(process.env.GITHUB_TOKEN && new URL(upstreamApi).hostname === "api.github.com"
+        ? { authorization: `Bearer ${process.env.GITHUB_TOKEN}` }
+        : {}),
       ...headers,
     },
     redirect: "follow",
