@@ -11,5 +11,4 @@ export interface RecentChange {
 }
 
 export const RECENT_CHANGES: RecentChange[] = [
-  { type: "feature", text: "per-layout badge frames, always-on dragging and a clearer alignment grid", sha: "90a7ab0", date: "2026-12-04" },
 ]

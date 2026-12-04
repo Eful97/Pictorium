@@ -128,8 +128,11 @@ describe("small preview entry", () => {
     await renderPreviewWithImage()
     fireEvent.click(screen.getByLabelText("ui.defaultsPreviewZoomOpen"))
     await screen.findByTestId("defaults-preview-zoom-drag-area")
+    // The layer mounts once the reported geometry resolves: wait for it instead
+    // of asserting synchronously (a slow parallel run could still be fetching).
+    const layer = await screen.findByTestId("badge-drag-layer")
     expect(screen.queryByTestId("defaults-preview-badge-drag-toggle-zoom")).toBeNull()
-    expect(screen.getByTestId("badge-drag-layer").getAttribute("data-drag-mode")).toBe("on")
+    expect(layer.getAttribute("data-drag-mode")).toBe("on")
     // Leaving the editor keeps the small preview clean.
     fireEvent.click(screen.getByTestId("defaults-preview-badge-edit-close"))
     await waitFor(() => expect(screen.queryByTestId("defaults-preview-zoom-drag-area")).toBeNull())
