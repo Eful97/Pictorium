@@ -2,15 +2,13 @@
 
 import React, { createContext, useContext, useState, useEffect, useCallback, useRef, useMemo, useSyncExternalStore } from "react"
 import type { SearchResult, TMDBImage, Mapping, PosterShape } from "./types"
-import { posterUrl, titleOf, yearOf, STREAMING_PLATFORMS, mergeImageLists, isCustomPosterUrl, type ImageLists } from "./utils"
+import { posterUrl, titleOf, yearOf, STREAMING_PLATFORMS, isCustomPosterUrl, type ImageLists } from "./utils"
 export { mergeImageLists } from "./utils";
-import { matchTMDBStudios } from "./badge-labels"
 import { getRegionDef, contentLanguageForUiLang } from "./regions"
 import type { EnrichedAnimeItem } from "./validation"
-import { http, userFetch } from "./http"
 import { copyText } from "./clipboard"
 import { useRatingSourcesRefresh } from "./useRatingSourcesRefresh"
-import { selectBestLogo, logoEffectiveAutoScale, resolveLogoDisplayedRank } from "./logo-selection"
+import { logoEffectiveAutoScale, resolveLogoDisplayedRank } from "./logo-selection"
 import { useTrending } from "./useTrending"
 import { useSearch } from "./useSearch"
 import { useNavigation } from "./useNavigation"
@@ -19,10 +17,7 @@ import { usePosterEditor, PosterEditorProvider } from "./contexts/PosterEditorCo
 import { usePosterSave, type SaveConfigOverrides } from "./usePosterSave"
 import { useSharedShapeStash } from "./shape-draft"
 import { usePrefetchTitle } from "./usePrefetchTitle"
-import { adjustGradientForPosterChange } from "./gradient-presets"
 import { useOutsideDismiss } from "./useOutsideDismiss"
-import { type AggregatedRatings } from "./ratings"
-import { computeVote } from "./rating-weights"
 import { SearchProvider } from "./contexts/SearchContext"
 import { SettingsProvider } from "./contexts/SettingsContext"
 import { TranslationProvider } from "./contexts/TranslationContext"
@@ -30,7 +25,6 @@ import { MetaInfoProvider } from "./contexts/MetaInfoContext"
 import { MappingsProvider } from "./contexts/MappingsContext"
 import { useCustomCatalogs } from "./useCustomCatalogs"
 import { useRankingSources } from "./useRankingSources"
-import { resolveAutoWordmark } from "./text-logo"
 import { useLocalConfigToken } from "./useLocalConfigToken"
 import { migrateLegacyStorage } from "./storage-migration"
 import type { ViewType, MetaInfo, PictoriumCtx } from "./context-types"
@@ -45,6 +39,9 @@ import { useUiLanguageState } from "./pictorium-context/use-ui-language-state"
 import { useUiLanguageActions } from "./pictorium-context/use-ui-language-actions"
 import { useStremioPreviewUrl } from "./pictorium-context/use-stremio-preview-url"
 import { usePreviewUrl } from "./pictorium-context/use-preview-url"
+import { createItemDataLoader } from "./pictorium-context/item-data-loader"
+import { usePosterLocaleRefresh } from "./pictorium-context/use-poster-locale-refresh"
+import { useTitleDeepLink } from "./pictorium-context/use-title-deep-link"
 import { useLiveTitleDefaults } from "./pictorium-context/use-live-title-defaults"
 import { saveCoverOnlyImpl } from "./pictorium-context/save-cover-only"
 import { openPosterBrowserImpl } from "./pictorium-context/open-poster-browser"
@@ -367,8 +364,6 @@ export function usePictorium(): PictoriumCtx {
     defaultNetworkLogoOffsetX, defaultNetworkLogoOffsetY,
     defaultAutoRotateClean,
     defaultAutoRotateBackdrop,
-    defaultDisableCleanPosters,
-    defaultAutoWordmark,
     defaultUppercaseBottom,
     defaultUppercaseTop,
     defaultSepColor,
@@ -433,7 +428,7 @@ export function usePictorium(): PictoriumCtx {
     logoText, setLogoText,
     logoFont, setLogoFont,
     // Backdrop
-    backdrops, setBackdrops,
+    backdrops,
     selectedBackdrop, setSelectedBackdrop,
     backdropScale, setBackdropScale,
     backdropOffsetX, setBackdropOffsetX,
@@ -550,6 +545,9 @@ export function usePictorium(): PictoriumCtx {
     window.addEventListener("popstate", abortOnExit)
     return () => {
       window.removeEventListener("popstate", abortOnExit)
+      // Intentionally the latest controller (set by the item data loader):
+      // unmount aborts whatever load is in flight at that moment.
+      // eslint-disable-next-line react-hooks/exhaustive-deps
       loadAbortRef.current?.abort()
       // Also invalidate opens still waiting for mappings, before a load exists.
       invalidatePendingTitleOpen()
@@ -630,182 +628,7 @@ export function usePictorium(): PictoriumCtx {
     previewUrl, portraitBasePickable, portraitBaseBackdropPath, portraitBaseLogoPath,
   } = usePreviewUrl(editorCtx, { accentColor, autoAccentColor, bottomEdgeColor, currentUserId, lang, localConfigToken, localConfigTokenStatus, mappingsMap, metaInfo, navigation, portraitBasePick, posterPickedKey, setAccentColor, setAutoAccentColor, setBottomEdgeColor, setTopEdgeColor, stremioPreview, stremioPreviewUrl, titleOrigLang, tmdbKey, topEdgeColor, trendRank, trending })
 
-  // --- Caricamento dati item corrente (M16) ---
-  // Condiviso tra openPosterBrowser e l'effetto cambio lingua: ricarica
-  // dettagli + rank + awards + immagini, aggiornando metaInfo (generi/voto/badge),
-  // trendRank, mdblistMatch, posters/logos/backdrops e titolo. La guardia
-  // fetchIdRef evita che una risposta stale sovrascriva la selezione corrente.
-  // The main path publishes artwork as soon as details+images resolve — rank
-  // and awards enrich afterwards without blocking the editor (see pending).
-  async function loadCurrentItemData(item: SearchResult, fetchId: number, sourcesOverride?: string[]) {
-    // A replacement load aborts the previous network work; exiting the editor
-    // or unmounting aborts via the lifecycle effect above. Aborting only stops
-    // the network: every state update below still checks fetchIdRef.
-    loadAbortRef.current?.abort()
-    const controller = new AbortController()
-    loadAbortRef.current = controller
-    const signal = controller.signal
-    const isCurrent = () => navigation.fetchIdRef.current === fetchId && loadAbortRef.current === controller && !signal.aborted
-    const itemId = item.id
-    const itemType = item.media_type
-    const mdblistParam = mdblistApiKey ? "&mdblist_key=" + encodeURIComponent(mdblistApiKey) : ""
-    // Fonti esplicite all'apertura titolo (mapping salvato): la closure
-    // `ratingSources` vale ancora la sessione precedente finché setRatingSources
-    // non committa — senza override il voto congelato in metaInfo userebbe le
-    // fonti vecchie e gareggerebbe col refetch dell'effetto [ratingSources].
-    const activeSources = sourcesOverride ?? ratingSources
-    const rsrcParam = activeSources && activeSources.length > 0 ? "&rsrc=" + encodeURIComponent(activeSources.join(",")) : ""
-    const regionLang = contentLanguageForUiLang(lang, editorCtx.defaultRegion)
-    const detailsUrl = `/api/tmdb/${itemId}/details?type=${itemType}&language=${regionLang}&api_key=${tmdbKey}${mdblistParam}${rsrcParam}`
-    // Le immagini partono SUBITO in parallelo ai details (non dopo): la lingua
-    // originale serve solo ad allargare la query quando è fuori da lang/en.
-    // Niente retry qui: i dati si ricaricano al tick dopo, e un retry
-    // triplicherebbe la coda peggiore (30s × 3) proprio sul path critico.
-    const defaultImageLangs = `${lang},en,null`
-    const imagesUrl = (langs: string) => `/api/tmdb/${itemId}/images?type=${itemType}&languages=${langs}&api_key=${tmdbKey}`
-    const emptyLists: ImageLists = { posters: [], logos: [], backdrops: [] }
-    type AwardPayload = { awards: string[]; nominations: string[]; studios: string[]; director: string | null; keywords: string[] }
-    const noAwards: AwardPayload = { awards: [], nominations: [], studios: [], director: null, keywords: [] }
-    // Optional enrichment (rank + awards) resolves in parallel with the main
-    // path and never blocks it. Results arriving before the base publish are
-    // stashed and merged into it, so an early optional response is never wiped
-    // by the later base publish; results arriving after update only their owned
-    // fields via functional updates, so manual edits and artwork selection
-    // survive. Failures settle to the previous empty fallbacks without
-    // rejecting the artwork path.
-    const pending: { rankSettled: boolean; rank: number | null; awardsSettled: boolean; awards: AwardPayload } = {
-      rankSettled: false, rank: null, awardsSettled: false, awards: noAwards,
-    }
-    let basePublished = false
-    // Studios matched from TMDB networks/companies win over the awards
-    // fallback. The base publish fills this before merging stashed awards;
-    // late awards reuse it so they never overwrite a TMDB match.
-    let tmdbMatchedStudios: string[] = []
-    const applyAwards = (a: AwardPayload) => {
-      if (!isCurrent()) return
-      setMetaInfo((prev) => {
-        if (navigation.fetchIdRef.current !== fetchId || signal.aborted) return prev
-        return {
-          ...prev,
-          awards: a.awards,
-          nominations: a.nominations,
-          studios: tmdbMatchedStudios.length > 0 ? prev.studios : a.studios,
-          director: a.director,
-          keywords: a.keywords,
-        }
-      })
-    }
-    const regionLangForRank = getRegionDef(editorCtx.defaultRegion).lang
-    // Namespace-aware rank (same Top 20 source as the catalogs): without it
-    // the preview badge would always read JustWatch. Errors settle to null
-    // via the rejection path below — never a JW substitution. Device config
-    // token when the namespace is not enough; never browser-cached (the URL
-    // does not version the selection). While a device token is pending or
-    // failed the rank stays unsettled here (no silent namespace read); the
-    // persistence effect refreshes once it resolves.
-    const rankConfigParam = localConfigToken ? `&config=${encodeURIComponent(localConfigToken)}` : ""
-    const rankUserParam = currentUserId ? `&u=${encodeURIComponent(currentUserId)}` : ""
-    if (localConfigTokenStatus !== "pending" && localConfigTokenStatus !== "error") {
-    http<{ rank: number | null }>(`/api/trending/rank?type=${itemType}&id=${itemId}&api_key=${encodeURIComponent(tmdbKey)}&region=${encodeURIComponent(editorCtx.defaultRegion)}&lang=${encodeURIComponent(regionLangForRank)}${rankUserParam}${rankConfigParam}`, { timeout: 15000, signal, cache: "no-store" }).then(
-      (d) => {
-        if (!isCurrent()) return
-        pending.rank = d?.rank ?? null
-        pending.rankSettled = true
-        if (basePublished) setTrendRank(pending.rank || null)
-      },
-      () => {
-        if (!isCurrent()) return
-        pending.rank = null
-        pending.rankSettled = true
-        if (basePublished) setTrendRank(null)
-      },
-    )
-    }
-    http<AwardPayload>(`/api/awards/${itemType}/${itemId}?api_key=${encodeURIComponent(tmdbKey)}&lang=${encodeURIComponent(lang)}`, { timeout: 15000, signal }).then(
-      (d) => {
-        if (!isCurrent()) return
-        pending.awards = { awards: d?.awards || [], nominations: d?.nominations || [], studios: d?.studios || [], director: d?.director || null, keywords: d?.keywords || [] }
-        pending.awardsSettled = true
-        if (basePublished) applyAwards(pending.awards)
-      },
-      () => {
-        if (!isCurrent()) return
-        pending.awards = noAwards
-        pending.awardsSettled = true
-        if (basePublished) applyAwards(noAwards)
-      },
-    )
-    const imagesPromise: Promise<ImageLists | null> = http<ImageLists>(imagesUrl(defaultImageLangs), { timeout: 30000, retries: 0, signal }).catch(() => {
-      // Abort is not an error: drop without the empty fallback so the caller
-      // publishes nothing for a superseded load.
-      if (!isCurrent()) return null
-      return emptyLists
-    })
-    const detailsPromise: Promise<{ genres: { id: number; name: string }[]; voteAverage: number; voteCount: number; status: string | null; type: string | null; release_date: string | null; first_air_date: string | null; last_air_date: string | null; next_episode_to_air: { air_date: string; episode_number: number; season_number: number } | null; number_of_seasons: number | null; number_of_episodes: number | null; title: string | null; name: string | null; imdb_id: string | null; wikidata_id?: string | null; networks: { name: string; logo_path: string | null; origin_country?: string }[]; production_companies: { name: string; logo_path: string | null; origin_country?: string }[]; original_language: string; anime_ids?: SearchResult["anime_ids"]; avSpecs?: { quality?: string; formats?: readonly string[] } | null; aggregatedRatings?: AggregatedRatings | null } | null> = http<{ genres: { id: number; name: string }[]; voteAverage: number; voteCount: number; status: string | null; type: string | null; release_date: string | null; first_air_date: string | null; last_air_date: string | null; next_episode_to_air: { air_date: string; episode_number: number; season_number: number } | null; number_of_seasons: number | null; number_of_episodes: number | null; title: string | null; name: string | null; imdb_id: string | null; wikidata_id?: string | null; networks: { name: string; logo_path: string | null; origin_country?: string }[]; production_companies: { name: string; logo_path: string | null; origin_country?: string }[]; original_language: string; anime_ids?: SearchResult["anime_ids"]; aggregatedRatings?: AggregatedRatings | null }>(detailsUrl, { timeout: 30000, signal }).catch((e) => {
-      // Abort is not a service error: no outage flag, no fallback published.
-      if (!isCurrent()) return null
-      console.error("[pictorium] Details fetch failed:", e)
-      setServiceErrors((prev) => ({ ...prev, tmdb: true }))
-      return { genres: [] as { id: number; name: string }[], voteAverage: 0, voteCount: 0, status: null, type: null, release_date: null, first_air_date: null, last_air_date: null, next_episode_to_air: null, number_of_seasons: null, number_of_episodes: null, title: null, name: null, imdb_id: null, wikidata_id: null, networks: [] as { name: string; logo_path: string | null; origin_country?: string }[], production_companies: [] as { name: string; logo_path: string | null; origin_country?: string }[], original_language: "en", aggregatedRatings: null }
-    })
-    // Main path waits only for details+images: rank/awards enrich later.
-    const [details, initialData] = await Promise.all([detailsPromise, imagesPromise])
-    if (!details || !initialData || !isCurrent()) return null
-    const origLang = details.original_language
-    const imageLangs = origLang && origLang !== lang && origLang !== "en" ? `${defaultImageLangs},${origLang}` : defaultImageLangs
-    let data = initialData
-    if (imageLangs !== defaultImageLangs) {
-      // Solo quando la lingua originale aggiunge copertura: refetch e merge.
-      try {
-        const extra = await http<ImageLists>(imagesUrl(imageLangs), { timeout: 30000, retries: 0, signal })
-        if (!isCurrent()) return null
-        data = mergeImageLists(data, extra)
-      } catch {
-        if (!isCurrent()) return null
-        // Retry failure keeps the base-language artwork (previous behavior).
-      }
-    }
-    if (!isCurrent()) return null
-    // Single base publish: artwork + details. Already-settled optional results
-    // merge in; pending ones apply later via their functional updates above.
-    navigation.setSelected({ ...item, imdb_id: details.imdb_id, anime_ids: details.anime_ids })
-    navigation.setPosters(data.posters || [])
-    navigation.setLogos(data.logos || [])
-    setBackdrops(data.backdrops || [])
-    if (details.title) navigation.setSelected((prev) => ({ ...prev!, title: details.title! }))
-    if (details.name) navigation.setSelected((prev) => ({ ...prev!, name: details.name! }))
-    const tmdbNetworks = itemType === "tv" ? (details.networks || []).map((n: { name: string }) => n.name) : (details.production_companies || []).map((c: { name: string }) => c.name)
-    tmdbMatchedStudios = matchTMDBStudios(tmdbNetworks)
-    const settledAwards = pending.awardsSettled ? pending.awards : noAwards
-    // The vote follows the sources active for this fetch (the same `rsrc`
-    // the details URL carried): with aggregated ratings the average is
-    // computed locally, so a raw server vote never sticks, and a later manual
-    // source change recomputes from the newest array via the effect below.
-    const baseVote = (computeVote(details.aggregatedRatings ?? null, activeSources) ?? details.voteAverage) || 0
-    setMetaInfo({ avSpecs: details.avSpecs ?? null, genres: details.genres || [], voteAverage: baseVote, aggregatedRatings: details.aggregatedRatings ?? null, imdb_id: details.imdb_id ?? undefined, wikidata_id: details.wikidata_id ?? undefined, type: details.type ?? undefined, status: details.status ?? undefined, release_date: details.release_date ?? undefined, first_air_date: details.first_air_date ?? undefined, last_air_date: details.last_air_date ?? undefined, next_episode_to_air: details.next_episode_to_air ?? undefined, number_of_seasons: details.number_of_seasons ?? undefined, number_of_episodes: details.number_of_episodes ?? undefined, awards: settledAwards.awards, nominations: settledAwards.nominations, studios: tmdbMatchedStudios.length ? tmdbMatchedStudios : settledAwards.studios, director: settledAwards.director, keywords: settledAwards.keywords, networksDetailed: details.networks || [], productionCompaniesDetailed: details.production_companies || [] })
-    if (pending.rankSettled) setTrendRank(pending.rank || null)
-    // A pending new rank must not leave the previous load's rank visible.
-    else setTrendRank(null)
-    basePublished = true
-    const extImdbId = item.imdb_id || details.imdb_id
-    if (extImdbId) {
-      http<{ match?: { key: string; rank: number } }>(`/api/mdblist?imdb=${extImdbId}&api_key=${mdblistApiKey}`, { timeout: 15000, signal }).then((d) => {
-        if (!isCurrent()) return
-        setMdblistMatch(d?.match || null)
-      }).catch((e) => {
-        // Abort is not an error: silent, no fallback applied to another load.
-        if (!isCurrent()) return
-        console.error("[pictorium] MDBList lookup failed:", e)
-      })
-    } else {
-      setMdblistMatch(null)
-    }
-    if (!item.poster_path && data.posters?.length > 0) {
-      const first = data.posters.find((p: TMDBImage) => p.iso_639_1) || data.posters[0]
-      navigation.setSelected((prev) => ({ ...prev!, poster_path: first.file_path }))
-    }
-    return { details, data, itemId, itemType, signal }
-  }
+  const loadCurrentItemData = createItemDataLoader(editorCtx, { currentUserId, lang, loadAbortRef, localConfigToken, localConfigTokenStatus, mdblistApiKey, navigation, setMdblistMatch, setMetaInfo, setServiceErrors, setTrendRank, tmdbKey })
 
   // --- Aggiornamento reattivo voto medio quando cambia ratingSources ---
   useRatingSourcesRefresh({
@@ -885,130 +708,7 @@ export function usePictorium(): PictoriumCtx {
     if (next !== logoScale) setLogoScale(next, { auto: true })
   }, [navigation.selected, navigation.selectedLogo, logoScaleExplicit, logoScale, trendRank, trending.mdblistAnimeList, rankingBadges, posterLayout, posterFreshScope, customBadge, preRelease, ribbonEnabled, setLogoScale])
 
-  // --- Poster image refresh ---
-  const loadLocaleRef = useRef({ lang, region: editorCtx.defaultRegion })
-  useEffect(() => {
-    const localeChanged = loadLocaleRef.current.lang !== lang || loadLocaleRef.current.region !== editorCtx.defaultRegion
-    loadLocaleRef.current = { lang, region: editorCtx.defaultRegion }
-    if (navigation.view !== "edit") {
-      loadAbortRef.current?.abort()
-      setLoadingImages(false)
-      return
-    }
-    // Resume an interrupted load on return, but do not replace the fresh load
-    // already started by openPosterBrowser when opening from another view.
-    if (!localeChanged && !loadAbortRef.current?.signal.aborted) return
-    if (!navigation.selected || (!tmdbKey && !serverHasTmdbKey)) return
-    const item = navigation.selected
-    const fetchId = navigation.incrementFetchId()
-    setLoadingImages(true)
-    // M16: riusa loadCurrentItemData così al cambio lingua si ricaricano anche
-    // dettagli/genere/voto/badge, non solo le immagini.
-    loadCurrentItemData(item, fetchId).then((loaded) => {
-      if (!loaded) return
-      if (navigation.fetchIdRef.current !== fetchId || loaded.signal.aborted) return
-      const { data, details } = loaded
-      if (!previewPosterRef.current) {
-        // The open was superseded before picking: same initial selection
-        // (without re-syncing defaults from storage: styles are already set).
-        applyLoadedSelection(data, details, item, true)
-      } else {
-        const currentPoster = previewPosterRef.current
-        const match = (data.posters || []).find((p: TMDBImage) => p.file_path === currentPoster.file_path)
-        if (!match) {
-          const oldPoster = previewPosterRef.current
-          // Stessa regola del cambio manuale: preset/tweak sopravvivono,
-          // solo lo stato pristine si ricalibra sul nuovo tipo.
-          const applyFor = (next: TMDBImage) => {
-            const adj = adjustGradientForPosterChange(
-              { gradientHeight, blurFade },
-              oldPoster,
-              next,
-            )
-            if (adj) {
-              setGradientHeight(adj.gradientHeight)
-              setBlurFade(adj.blurFade)
-            }
-          }
-          const clean = data.posters?.find((p: TMDBImage) => p.iso_639_1 === null)
-          const langPoster = data.posters?.find((p: TMDBImage) => p.iso_639_1 === lang)
-          const firstPoster = data.posters?.[0]
-          // Con "disattiva clean" il clean non è mai preferito (né qui né sotto):
-          // la catena resta lingua -> en -> originale -> primo non-clean ->
-          // NIENTE (mai `firstPoster`/`currentPoster`, che possono essere clean).
-          const firstNonClean = defaultDisableCleanPosters
-            ? data.posters?.find((p: TMDBImage) => p.iso_639_1 !== null)
-            : undefined
-          if (clean && !defaultDisableCleanPosters) {
-            const autoLogo = selectBestLogo(data.logos || [], lang, details.original_language)
-            if (autoLogo) {
-              navigation.setPreviewPoster({ file_path: clean.file_path, iso_639_1: null, vote_average: 0, width: 0, height: 0 })
-              applyFor(clean)
-            } else if (resolveAutoWordmark({
-              enabled: defaultAutoWordmark,
-              title: details.title || details.name || item.title || item.name || null,
-              hasImageLogo: false,
-              hasTypedText: false,
-              logoDisabled: false,
-              baseIsTextless: true,
-            })) {
-              // Stessa regola del primo load: senza logo TMDB il clean è la
-              // base del wordmark automatico (parità con Stremio).
-              navigation.setPreviewPoster({ file_path: clean.file_path, iso_639_1: null, vote_average: 0, width: 0, height: 0 })
-              applyFor(clean)
-            } else {
-              const enPoster = data.posters?.find((p: TMDBImage) => p.iso_639_1 === "en")
-              const nextPoster = langPoster || enPoster || firstPoster || currentPoster
-              navigation.setPreviewPoster(nextPoster)
-              applyFor(nextPoster)
-            }
-          } else if (defaultDisableCleanPosters) {
-            // Stessa catena del primo load / del ramo server no-clean
-            // (route.ts:2060-2070): preferita -> inglese -> originale ->
-            // primo non-clean -> NIENTE. Mai `firstPoster`/`currentPoster`:
-            // possono essere clean (o il residuo dell'altra lingua). Nessuna
-            // selezione = preview invariata (una scelta esplicita resta).
-            const enPoster = lang !== "en" ? data.posters?.find((p: TMDBImage) => p.iso_639_1 === "en") : undefined
-            const origLang = details.original_language
-            const origPoster = origLang && origLang !== lang && origLang !== "en"
-              ? data.posters?.find((p: TMDBImage) => p.iso_639_1 === origLang)
-              : undefined
-            const nextPoster = langPoster || enPoster || origPoster || firstNonClean
-            if (nextPoster) {
-              navigation.setPreviewPoster(nextPoster)
-              applyFor(nextPoster)
-            }
-          } else {
-            const nextPoster = langPoster || firstNonClean || firstPoster || currentPoster
-            navigation.setPreviewPoster(nextPoster)
-            applyFor(nextPoster)
-          }
-        }
-      }
-      const livePoster = previewPosterRef.current
-      const liveLogo = selectedLogoRef.current
-      if (livePoster?.iso_639_1 === null && liveLogo) {
-        const match = (data.logos || []).find((l: TMDBImage) => l.file_path === liveLogo.file_path)
-        if (!match) {
-          const autoLogo = selectBestLogo(data.logos || [], lang, details.original_language)
-          navigation.setSelectedLogo(autoLogo || liveLogo)
-          if (autoLogo) setLogoAutoSelected(true)
-        }
-      }
-    }).catch((e) => {
-      // A superseded or unmounted load rejects silently: never log or touch
-      // state for it (unmount aborts without bumping fetchId, so the signal
-      // check below is load-bearing there).
-      if (navigation.fetchIdRef.current !== fetchId || loadAbortRef.current?.signal.aborted) return
-      console.error("[pictorium] Poster image refresh failed:", e)
-    }).finally(() => {
-      // Clear the spinner only for the current, non-aborted load: a superseded
-      // load must not switch off the new title's spinner, and an unmounted
-      // load must not setState at all.
-      if (navigation.fetchIdRef.current === fetchId && loadAbortRef.current?.signal.aborted !== true) setLoadingImages(false)
-    })
-  // eslint-disable-next-line react-hooks/exhaustive-deps -- refresh on locale change or return to editor; other state is set inside
-  }, [lang, editorCtx.defaultRegion, navigation.view])
+  usePosterLocaleRefresh(editorCtx, { applyLoadedSelection, lang, loadAbortRef, loadCurrentItemData, navigation, previewPosterRef, selectedLogoRef, serverHasTmdbKey, setLoadingImages, tmdbKey })
 
   const openPosterBrowser = async (item: SearchResult, shapeOverride?: PosterShape, existingOverride?: Mapping | null): Promise<number> => {
     return openPosterBrowserImpl(editorCtx, { applyFreshLandscapeDefaults, applyLoadedSelection, existingOverride, getMappingsList, isMappingsHydrated, item, landscapeDefaults, loadAbortRef, loadCurrentItemData, logoOffsetDefault, navigation, openPosterBrowserRef, setAccentColor, setLoadingImages, setMdblistMatch, setMetaInfo, setOpenSections, setPosterPickedKey, setTrendRank, shapeOverride, waitForMappingsHydrated })
@@ -1016,111 +716,7 @@ export function usePictorium(): PictoriumCtx {
   const openPosterBrowserRef = useRef(openPosterBrowser)
   openPosterBrowserRef.current = openPosterBrowser
 
-  // Lab "Use for title" handoff consume (one-shot, staged-only, never saves):
-  // `?title=movie:123&shape=poster&fam=quality&preset=<id>&rev=<rev>` reopens
-  // Title deep-link open (`?title=<type>:<id>&shape=...`, e.g. shared links):
-  // opens the exact title and stages nothing (the custom badge library is
-  // retired: legacy Lab handoff params `fam`/`preset`/`rev` are consumed from
-  // the URL for hygiene but ignored — never fetched, never staged).
-  // Params are consumed from the URL immediately (no loops, no resurrect on
-  // reload); malformed handoffs are ignored silently. The open settles
-  // authoritatively per-id (GET /api/mappings/[id], owner-aware: 200 =
-  // mapped, 404 = unmapped; anything else never opens) so a saved mapping is
-  // honored even while the list is still pending.
-  const handoffConsumedRef = useRef(false)
-  const mappingsGenRef = useRef(0)
-  useEffect(() => { mappingsGenRef.current += 1 }, [mappingsMap])
-  useEffect(() => {
-    if (handoffConsumedRef.current || typeof window === "undefined") return
-    handoffConsumedRef.current = true
-    let sp: URLSearchParams
-    try {
-      sp = new URLSearchParams(window.location.search)
-    } catch {
-      return
-    }
-    const titleParam = sp.get("title")
-    const shapeParam = sp.get("shape")
-    if (!titleParam) return
-    try {
-      const url = new URL(window.location.href)
-      for (const k of ["title", "shape", "fam", "preset", "rev"]) url.searchParams.delete(k)
-      window.history.replaceState(window.history.state, "", url)
-    } catch {
-      /* non-fatal: the consumed-flag above still prevents loops */
-    }
-    const fail = (msg: string): void => {
-      import("sonner").then(({ toast }) => toast.error(msg))
-    }
-    const titleMatch = titleParam ? /^(movie|tv):([1-9]\d{0,9})$/.exec(titleParam) : null
-    if (!titleMatch) {
-      return
-    }
-    const mediaType = titleMatch[1] as "movie" | "tv"
-    const tmdbId = Number(titleMatch[2])
-    const handoffShape: PosterShape = shapeParam === "landscape" ? "landscape" : "poster"
-    void (async () => {
-      // Title identity first (details for a real SearchResult; the open flow
-      // refetches anyway — this only seeds title/poster for the header).
-      // No api_key: the server resolves request > namespace > instance, same
-      // as catalogs. Failure = honest error, no open, no stage.
-      let item: SearchResult
-      try {
-        const details = await http<{
-          title?: string | null; name?: string | null; poster_path?: string | null
-          release_date?: string | null; first_air_date?: string | null
-        }>(`/api/tmdb/${tmdbId}/details?type=${mediaType}&language=${encodeURIComponent(lang)}`)
-        const title = (mediaType === "movie" ? details.title : details.name) || ""
-        item = {
-          id: tmdbId,
-          media_type: mediaType,
-          title: mediaType === "movie" ? title : undefined,
-          name: mediaType === "tv" ? title : undefined,
-          poster_path: null,
-          release_date: details.release_date ?? undefined,
-          first_air_date: details.first_air_date ?? undefined,
-        }
-      } catch {
-        fail(t("ui.loadError"))
-        return
-      }
-      // Authoritative per-id settlement: the open must see the saved mapping
-      // for THIS exact title even while the list is still pending. A single
-      // owner-authed GET decides: 200 = mapped (pass the mapping straight
-      // into the open so the list race can never force the unmapped branch),
-      // 404 = authoritatively unmapped (open with an explicit null, never the
-      // stale list). Any other outcome (401/429/5xx/network/timeout) is
-      // transient or denied: honest error, no open, never treated
-      // as "no mapping" (a full-replacement save over 0/0 would follow).
-      // Exact target only, same namespace via userFetch — no new auth leaks.
-      let authoritative: Mapping | null
-      try {
-        const res = await userFetch(`/api/mappings/${mediaType}:${tmdbId}`)
-        if (res.ok) {
-          const body = (await res.json()) as Mapping
-          if (body == null || body.tmdbId !== tmdbId || body.mediaType !== mediaType) {
-            fail(t("ui.loadError"))
-            return
-          }
-          authoritative = body
-        } else if (res.status === 404) {
-          authoritative = null
-        } else {
-          fail(t("ui.loadError"))
-          return
-        }
-      } catch {
-        fail(t("ui.loadError"))
-        return
-      }
-      await openPosterBrowserRef.current(item, handoffShape, authoritative)
-      // No canvas override here: the open above already initialized the
-      // shape-effective values for the handoff shape (setting only the canvas
-      // after the init would keep the other shape's values — desync).
-    })()
-    // Mount-only consume (openPosterBrowserRef stays live; setters stable).
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [])
+  useTitleDeepLink({ lang, mappingsMap, openPosterBrowserRef, t })
 
   const copyUrl = async () => {
     if (!(await copyText(urlPattern))) return
@@ -1141,30 +737,43 @@ export function usePictorium(): PictoriumCtx {
     mappingsMap, loadMappings, logoScale, logoOffsetX, logoOffsetY,
     selectedBackdrop, setSelectedBackdrop: setSelectedBackdrop, backdropScale, backdropOffsetX, backdropOffsetY,
     setBackdropScale, setBackdropOffsetX, setBackdropOffsetY,
-    globalBadges, rankingBadges, customBadge, badgeStyle, rankingBadgeStyle, extraBadgeStyle, badgeFont, qualityBadgeStyle, qualityGroupLayout, videoFormats,
-    badgeGenre, badgeYear, badgeRating, badgeQuality, ageBadge, ageCountry, ageBadgeStyle, awardBadgeStyle, customRatings, ratingSources, separateRatings, separateRatingsStyle,
+    globalBadges, rankingBadges, customBadge, badgeStyle, rankingBadgeStyle, extraBadgeStyle, badgeFont,
+    qualityBadgeStyle, qualityGroupLayout, videoFormats,
+    badgeGenre, badgeYear, badgeRating, badgeQuality, ageBadge, ageCountry, ageBadgeStyle, awardBadgeStyle,
+    customRatings, ratingSources, separateRatings, separateRatingsStyle,
     seasonalTheme,
-    defaultBadgeStyle, defaultRankingBadgeStyle, defaultExtraBadgeStyle, blurEnabled, blurIntensity, blurFade, blurDarkness, landscapeBlur, landscapeBlurDirty, setLandscapeBlur, defaultLogoScale, defaultLogoOffsetX, defaultLogoOffsetY, landscapeDefaults, tintStrength, topShade, topShadeHeight, gradientHeight,
-    defaultGlobalBadges, defaultRankingBadges, defaultBadgeGenre, defaultBadgeYear, defaultBadgeRating, defaultBadgeQuality, defaultAgeBadge, defaultAgeCountry, defaultAgeBadgeStyle, defaultAwardBadgeStyle, defaultCustomRatings, defaultSeparateRatings, defaultBadgeFont, defaultQualityBadgeStyle, defaultQualityGroupLayout, defaultVideoFormats, defaultNetworkLogo, defaultNetworkLogoPosition, defaultRibbonEnabled,
+    defaultBadgeStyle, defaultRankingBadgeStyle, defaultExtraBadgeStyle, blurEnabled, blurIntensity,
+    blurFade, blurDarkness, landscapeBlur, landscapeBlurDirty, setLandscapeBlur, defaultLogoScale,
+    defaultLogoOffsetX, defaultLogoOffsetY, landscapeDefaults, tintStrength, topShade, topShadeHeight,
+    gradientHeight,
+    defaultGlobalBadges, defaultRankingBadges, defaultBadgeGenre, defaultBadgeYear, defaultBadgeRating,
+    defaultBadgeQuality, defaultAgeBadge, defaultAgeCountry, defaultAgeBadgeStyle, defaultAwardBadgeStyle,
+    defaultCustomRatings, defaultSeparateRatings, defaultBadgeFont, defaultQualityBadgeStyle,
+    defaultQualityGroupLayout, defaultVideoFormats, defaultNetworkLogo, defaultNetworkLogoPosition,
+    defaultRibbonEnabled,
     defaultLogoAnchor,
     defaultQualityAnchor,
     defaultSeparateAnchor,
     defaultTopBadgeAnchor,
     defaultExtraBadgeAnchor,
     defaultBottomAnchor,
-    topBadgeScale, topBadgeOffsetX, topBadgeOffsetY, extraBadgeScale, extraBadgeOffsetX, extraBadgeOffsetY, genreBadgeScale, qualityBadgeScale, networkLogoScale,
+    topBadgeScale, topBadgeOffsetX, topBadgeOffsetY, extraBadgeScale, extraBadgeOffsetX, extraBadgeOffsetY,
+    genreBadgeScale, qualityBadgeScale, networkLogoScale,
     separateBadgeScale,
     separateBadgeOffsetX, separateBadgeOffsetY,
     badgeItemTransforms,
     genreBadgeOffsetX, genreBadgeOffsetY, qualityBadgeOffsetX, qualityBadgeOffsetY,
     networkLogoOffsetX, networkLogoOffsetY,
     setGradientHeight, setBlurFade,
-    rotationPosters, rotationIncludeNonClean, rotationIncludeOriginal, titleOrigLang, autoRotateClean, defaultAutoRotateClean,
+    rotationPosters, rotationIncludeNonClean, rotationIncludeOriginal, titleOrigLang, autoRotateClean,
+    defaultAutoRotateClean,
     autoRotateCleanOverride: autoRotateCleanExplicit ? autoRotateClean : null,
     excludedPosters, accentColor, autoAccentColor, logoDisabled, setLogoDisabled,
     logoText, logoFont, setLogoText, setLogoFont,
     rotationBackdrops, autoRotateBackdrop, defaultAutoRotateBackdrop, excludedBackdrops, backdrops,
-    setLogoScale, setLogoOffsetX, setLogoOffsetY, networkLogo, networkLogoPosition, networkLogoFollowTitle, ribbonEnabled, lang, episodeGroupId, episodeThumbnailStills, thumbnailRotationOverride, posterShape, posterLayout, posterFreshScope,
+    setLogoScale, setLogoOffsetX, setLogoOffsetY, networkLogo, networkLogoPosition, networkLogoFollowTitle,
+    ribbonEnabled, lang, episodeGroupId, episodeThumbnailStills, thumbnailRotationOverride, posterShape,
+    posterLayout, posterFreshScope,
     logoAnchor,
     qualityAnchor,
     networkFrame,
@@ -1321,7 +930,9 @@ export function usePictorium(): PictoriumCtx {
     catalogShapes, setCatalogShapes, setCatalogShape, resetCatalogShapes,
     seasonalHalloweenKeywords, setSeasonalHalloweenKeywords,
     seasonalChristmasKeywords, setSeasonalChristmasKeywords, resetSeasonalKeywords,
-    streamingSelections, setStreamingSelections, addStreamingSelection, addStreamingSelections, removeStreamingSelection, removeStreamingSelections, removeCustomCatalogs, toggleStreamingSelection, toggleStreamingSection,
+    streamingSelections, setStreamingSelections, addStreamingSelection, addStreamingSelections,
+    removeStreamingSelection, removeStreamingSelections, removeCustomCatalogs, toggleStreamingSelection,
+    toggleStreamingSection,
     rankingSourceMovie, rankingSourceSeries, rankingSourceStatus, setRankingSource, rankSourceNonce, refreshCurrentRank,
     localConfigToken, localConfigTokenStatus,
     t,
@@ -1349,8 +960,10 @@ export function usePictorium(): PictoriumCtx {
     trending.trending, trending.trendingError, trending.trendingStatus, trending.trendingUpdatedAt, trending.streamingCharts, trending.platformErrors, trending.mdblistAnimeList, trending.animeStatus, trending.animeSource, trending.animeUpdatedAt, trending.refreshNonce,
     trending.refreshLists, trending.loadPlatform,
     theme, uiAccent, serviceErrors, hasNetflixRank,
-    customCatalogs, disabledCatalogIds, homeDisabledCatalogIds, catalogOrder, catalogRenames, catalogShapes, catalogShowEmojis, seasonalHalloweenKeywords, seasonalChristmasKeywords,
+    customCatalogs, disabledCatalogIds, homeDisabledCatalogIds, catalogOrder, catalogRenames, catalogShapes,
+    catalogShowEmojis, seasonalHalloweenKeywords, seasonalChristmasKeywords,
     streamingSelections,
-    rankingSourceMovie, rankingSourceSeries, rankSourceNonce, catalogsSyncNonce, localConfigToken, localConfigTokenStatus,
+    rankingSourceMovie, rankingSourceSeries, rankSourceNonce, catalogsSyncNonce, localConfigToken,
+    localConfigTokenStatus,
   ])
 }
