@@ -34,7 +34,7 @@ export const CHANGELOG: ChangelogRelease[] = [
     date: "2026-12-04",
     title: "Release 1.29.0",
     items: [
-      { type: "feature", text: "Resizable frames for the network logo and the quality group, so you can place and size each one exactly where you want on the poster" },
+      { type: "feature", text: "Resizable frames for the network logo and the quality group, now also on individual posters, so you can place and size each one exactly where you want" },
       { type: "feature", text: "Frames for the separate ratings too: on a wide box the ratings lay out in columns instead of a single stack, and the notch rating style stays on the poster edge but can slide along it and scale" },
       { type: "feature", text: "Each layout keeps its own frames: Standard, Fresh and the three Card skins no longer share the same box" },
       { type: "feature", text: "The badge editor always drags: the separate Move on/off switch is gone, and the alignment grid is evenly spaced and easier to read" },
