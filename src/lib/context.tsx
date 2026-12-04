@@ -8,13 +8,9 @@ import { resolveEffectiveSeasonalTheme } from "./seasonal-theme"
 import { posterUrl, titleOf, yearOf, STREAMING_PLATFORMS, mergeImageLists, isCustomPosterUrl, type ImageLists } from "./utils"
 export { mergeImageLists } from "./utils";
 import { matchTMDBStudios } from "./badge-labels"
-import { setLang as setI18nLang, createT, isDictionaryLoaded } from "./i18n"
-import { loadLanguage } from "./i18n-loader"
-import { isSupportedUiLang, getRegionDef, defaultRegionForLang, contentLanguageForUiLang } from "./regions"
+import { getRegionDef, contentLanguageForUiLang } from "./regions"
 import type { EnrichedAnimeItem } from "./validation"
 import { http, userFetch } from "./http"
-import { syncUiLangDefault } from "./save-defaults"
-import { currentPathUuid, fetchWithUserAuthRetry, userAuthHeaders, USER_UNLOCK_EVENT } from "./user-token"
 import { copyText } from "./clipboard"
 import { useAutoRootColors } from "./useAutoRootColors"
 import { useRatingSourcesRefresh } from "./useRatingSourcesRefresh"
@@ -29,8 +25,6 @@ import { usePosterSave, type SaveConfigOverrides } from "./usePosterSave"
 import { useSharedShapeStash } from "./shape-draft"
 import { usePrefetchTitle } from "./usePrefetchTitle"
 import { adjustGradientForPosterChange } from "./gradient-presets"
-import { computeLogoOffsetBounds, PORTRAIT_LOGO_MAX_HEIGHT_PCT, PORTRAIT_LOGO_TOP_OFFSET, LANDSCAPE_LOGO_MAX_WIDTH_PCT, LANDSCAPE_LOGO_MAX_HEIGHT_PCT, LANDSCAPE_LOGO_BOTTOM_MARGIN_PCT, LANDSCAPE_LOGO_TOP_OFFSET } from "./logo-layout"
-import { LAND_W, LAND_H } from "./constants"
 import { useOutsideDismiss } from "./useOutsideDismiss"
 import { type AggregatedRatings } from "./ratings"
 import { computeVote } from "./rating-weights"
@@ -43,11 +37,17 @@ import { useCustomCatalogs } from "./useCustomCatalogs"
 import { useRankingSources } from "./useRankingSources"
 import { resolveAutoWordmark, sanitizeLogoText } from "./text-logo"
 import { useLocalConfigToken } from "./useLocalConfigToken"
-import { slotsReferencingCustom, shouldApplyRankRefresh } from "./ranking-source"
 import { migrateLegacyStorage } from "./storage-migration"
-import { writePersonalDeviceKey } from "./device-keys"
 import type { ViewType, MetaInfo, PictoriumCtx } from "./context-types"
 import { buildUrlPatterns } from "./pictorium-context/url-patterns"
+import { useImdbTop250 } from "./pictorium-context/use-imdb-top250"
+import { useLogoBounds } from "./pictorium-context/use-logo-bounds"
+import { useTrendRankRefresh } from "./pictorium-context/use-trend-rank-refresh"
+import { useCatalogResets } from "./pictorium-context/use-catalog-resets"
+import { useApiKeyState } from "./pictorium-context/use-api-key-state"
+import { useApiKeyActions } from "./pictorium-context/use-api-key-actions"
+import { useUiLanguageState } from "./pictorium-context/use-ui-language-state"
+import { useUiLanguageActions } from "./pictorium-context/use-ui-language-actions"
 import { useLiveTitleDefaults } from "./pictorium-context/use-live-title-defaults"
 import { saveCoverOnlyImpl } from "./pictorium-context/save-cover-only"
 import { openPosterBrowserImpl } from "./pictorium-context/open-poster-browser"
@@ -167,78 +167,12 @@ export function usePictorium(): PictoriumCtx {
     try { localStorage.setItem(key, val) } catch { /* localStorage non disponibile */ }
   }, [])
 
-  const [lang, setLang] = useState("it")
-  const t = useMemo(() => createT(lang), [lang])
-  const [tmdbKey, setTmdbKeyState] = useState("")
-  // True se l'istanza ha una chiave TMDB env (booleano pubblico da
-  // /api/defaults): la home funziona anche senza chiave nel browser.
-  // Chiave TMDB env d'istanza (booleano pubblico da /api/defaults), separata
-  // da quella del namespace: l'effettivo è l'OR dei due (vedi sotto) così la
-  // rimozione della chiave profilo riazzera il flag invece di restare latchato.
-  const [instanceHasTmdbKey, setInstanceHasTmdbKey] = useState(false)
-  // Presenza MDBList lato istanza (store d'istanza o env): serve solo a
-  // omettere `mdblist_key` dal template, MAI a mettere valori nel client.
-  const [instanceHasMdblistKey, setInstanceHasMdblistKey] = useState(false)
-  // Namespace utente (multi-user): uuid dal path /u/<uuid> (o ?u=). Mai
-  // catturato una volta sola: back/forward e navigazioni SPA che riusano
-  // l'albero lascerebbero lo stato stantio (listener post-unlock mai
-  // riattaccati, template AIO sull'uuid sbagliato) — si risincronizza a ogni
-  // unlock e a ogni popstate.
-  const [currentUserId, setCurrentUserId] = useState<string | null>(() => currentPathUuid())
-  useEffect(() => {
-    const syncPathUser = () => {
-      const id = currentPathUuid()
-      setCurrentUserId((prev) => (prev === id ? prev : id))
-    }
-    syncPathUser()
-    window.addEventListener(USER_UNLOCK_EVENT, syncPathUser)
-    window.addEventListener("popstate", syncPathUser)
-    return () => {
-      window.removeEventListener(USER_UNLOCK_EVENT, syncPathUser)
-      window.removeEventListener("popstate", syncPathUser)
-    }
-  }, [])
-  // Presenza chiavi server-side del namespace (solo booleani, mai valori):
-  // con token valido, il template AIO omette le chiavi (le risolve il server).
-  const [serverKeyStatus, setServerKeyStatus] = useState<{ tmdb: boolean; mdblist: boolean; tvdb: boolean } | null>(null)
-  useEffect(() => {
-    if (!currentUserId) return
-    let cancelled = false
-    const load = () => {
-      // Secret oppure password (di memoria): senza credenziale niente status.
-      const headers = userAuthHeaders(currentUserId)
-      if (Object.keys(headers).length === 0) {
-        if (!cancelled) setServerKeyStatus(null)
-        return
-      }
-      // Retry anti secret-stantio: un secret marcio in storage oscurerebbe la
-      // password fresca e il gate poster (serverHasTmdbKey) resterebbe chiuso
-      // fino al refresh — mentre gli altri loader (chiavi, identity) si
-      // riprendevano da soli. Stesso idioma di UserKeysSection.
-      fetchWithUserAuthRetry(currentUserId, `/api/users/${currentUserId}/keys`)
-        .then((r) => (r.ok ? r.json() : null))
-        .then((d) => {
-          if (cancelled || !d) return
-          setServerKeyStatus({ tmdb: d.tmdb === true, mdblist: d.mdblist === true, tvdb: d.tvdb === true })
-        })
-        .catch(() => null)
-    }
-    load()
-    window.addEventListener(USER_UNLOCK_EVENT, load)
-    return () => {
-      cancelled = true
-      window.removeEventListener(USER_UNLOCK_EVENT, load)
-    }
-  }, [currentUserId])
-  // Chiave TMDB di sessione = env d'istanza OPPURE namespace: con una
-  // chiave profilo salvata, ricerca/trending/hero partono anche senza chiave
-  // nel browser (il server la risolve da `?u=`). Derivato (non latchato) così
-  // rimozione chiave / forget dello spazio spengono davvero i gate.
-  const serverHasTmdbKey = instanceHasTmdbKey || serverKeyStatus?.tmdb === true
-  const [mdblistApiKey, setMdblistApiKey] = useState("")
-  const [tvdbApiKey, setTvdbApiKey] = useState("")
-  const [tmdbKeyInput, setTmdbKeyInput] = useState("")
-  const [showKey, setShowKey] = useState(false)
+  const { lang, setLang, t, showLangPicker, setShowLangPicker } = useUiLanguageState()
+  const {
+    tmdbKey, instanceHasTmdbKey, instanceHasMdblistKey, currentUserId, serverKeyStatus, serverHasTmdbKey,
+    mdblistApiKey, setMdblistApiKey, tvdbApiKey, setTvdbApiKey, tmdbKeyInput, setTmdbKeyInput, showKey,
+    setShowKey, setTmdbKeyState, setInstanceHasTmdbKey, setInstanceHasMdblistKey,
+  } = useApiKeyState()
   const [theme, setTheme] = useState<"dark" | "light">("dark")
   // Lettura differita in useEffect per evitare hydration mismatch client/server
   const [uiAccent, setUiAccent] = useState(false)
@@ -251,34 +185,9 @@ export function usePictorium(): PictoriumCtx {
   useEffect(() => {
     document.documentElement.classList.toggle("ui-accent", uiAccent)
   }, [uiAccent])
-  const keyInit = useRef(false)
-  const langInit = useRef(false)
-  // Serialize language commits (init + picker): only the last successfully
-  // resolved request applies lang/global/storage/region.
-  const langRequestRef = useRef(0)
-  // StrictMode runs setup -> cleanup -> setup on mount: the flag must be
-  // re-armed by every setup, otherwise the interim cleanup leaves it false
-  // and the remounted init load is dropped. No request-nonce bump here: every
-  // language continuation already checks this flag first, init runs add their
-  // own per-run cancelled flag, and a full remount allocates fresh refs — so
-  // falsifying the flag invalidates all pendings on unmount by itself.
-  // (Bumping the nonce in a cleanup also trips react-hooks/exhaustive-deps,
-  // which flags ref reads inside cleanups as potentially stale values.)
-  const langMountedRef = useRef(false)
-  useEffect(() => {
-    langMountedRef.current = true
-    return () => {
-      langMountedRef.current = false
-    }
-  }, [])
 
   const navigation = useNavigation()
   const editorCtx = usePosterEditor()
-  // Live mirror of the editor default region for delayed language commits:
-  // their closures capture the render-time editor object, so without this
-  // the commit would derive (and overwrite) from a stale region.
-  const defaultRegionLiveRef = useRef(editorCtx.defaultRegion)
-  defaultRegionLiveRef.current = editorCtx.defaultRegion
   // --- Custom Catalogs & Profile Auth Hooks ---
   // Declared BEFORE useTrending: the Top 20 scope (ranking selections +
   // device token) threads into the trending fetch below. Static order, never
@@ -360,7 +269,10 @@ export function usePictorium(): PictoriumCtx {
       ? contentLanguageForUiLang(lang, editorCtx.defaultRegion)
       : getRegionDef(editorCtx.defaultRegion).lang
   const search = useSearch(tmdbKey, tmdbLang, serverHasTmdbKey)
-  const { mappings, mappingsMap, loadMappings, removeMapping, exportData, importData, isMappingsHydrated, getMappingsList, waitForMappingsHydrated } = useMappingsStore()
+  const {
+    mappings, mappingsMap, loadMappings, removeMapping, exportData, importData, isMappingsHydrated,
+    getMappingsList, waitForMappingsHydrated,
+  } = useMappingsStore()
   const {
     // Badges
     globalBadges, 
@@ -576,7 +488,6 @@ export function usePictorium(): PictoriumCtx {
   // original_language dell'ultimo titolo caricato (vedi applyLoadedSelection):
   // serve il tier dell'auto-logo anche fuori dal flusso di apertura.
   const [titleOrigLang, setTitleOrigLang] = useState<string | null>(null)
-  const [showLangPicker, setShowLangPicker] = useState(false)
   const [previewUrl, setPreviewUrl] = useState("")
   // Provenance della base poster: chiave del titolo in cui l'utente ha scelto
   // un tile in griglia (click esplicito). La base auto decisa dal server
@@ -592,7 +503,6 @@ export function usePictorium(): PictoriumCtx {
   // dei cataloghi): risolto on-demand quando il toggle è attivo.
   const [stremioPreview, setStremioPreview] = useState(false)
   const [stremioPreviewUrl, setStremioPreviewUrl] = useState<string | null>(null)
-  const [imdbTop250, setImdbTop250] = useState(false)
   const [accentColor, setAccentColor] = useState<string | null>(null)
   const [autoAccentColor, setAutoAccentColor] = useState<string | null>(null)
   // Accent adattivo: espone il colore dominante del poster come
@@ -626,33 +536,7 @@ export function usePictorium(): PictoriumCtx {
     && ((genreAvailable && badgeGenre) || (ratingAvailable && badgeRating) || (yearAvailable && badgeYear))
   const hasNetflixRank = !!(trendRank || (navigation.selected && trending.mdblistAnimeList.some((a: EnrichedAnimeItem) => a.id === navigation.selected!.id)))
 
-  // Auto-resolve IMDb Top 250 membership.
-  // Guard di race: se metaInfo.imdb_id cambia mentre una fetch è in flight,
-  // la risposta stale per l'id precedente NON deve sovrascrivere lo stato
-  // corrente. fetchIdRef traccia quale id è quello "attivo"; l'AbortController
-  // cancella fisicamente la richiesta precedente.
-  const fetchIdRef = useRef<string | null>(null)
-  // Absolute Cinema = rank 1..100 only (limit=100); the flag stays named
-  // imdbTop250 for minimal diff (see imdb-top250.ts: Top100 eligibility).
-  // Fail-closed positive evidence: only an explicit `inTop100: true` from
-  // this limit=100 caller sets the badge — a missing field (unknown/error)
-  // or a bare `inTop250` must never resurrect the Top250 badge here.
-  useEffect(() => {
-    const imdbId = metaInfo.imdb_id
-    if (!imdbId) { fetchIdRef.current = null; setImdbTop250(false); return }
-    fetchIdRef.current = imdbId
-    const ac = new AbortController()
-    fetch(`/api/imdb-top250?imdbId=${encodeURIComponent(imdbId)}&limit=100`, { signal: ac.signal })
-      .then((r) => r.json())
-      .then((d) => {
-        if (fetchIdRef.current === imdbId) setImdbTop250(d.inTop100 === true)
-      })
-      .catch(() => {
-        if (ac.signal.aborted || fetchIdRef.current !== imdbId) return
-        setImdbTop250(false)
-      })
-    return () => { ac.abort(); if (fetchIdRef.current === imdbId) fetchIdRef.current = null }
-  }, [metaInfo.imdb_id])
+  const imdbTop250 = useImdbTop250(metaInfo.imdb_id)
 
   // Appearance state
 
@@ -688,273 +572,31 @@ export function usePictorium(): PictoriumCtx {
     selectedLogoRef.current = navigation.selectedLogo
   }, [navigation.previewPoster, navigation.selectedLogo])
 
-  const logoBounds = useMemo(() => {
-    if (!navigation.previewPoster || !navigation.selectedLogo) return { minX: -500, maxX: 500, minY: -500, maxY: 500 }
-    // Stessi vincoli del server (poster-service): in landscape il canvas è
-    // 16:9 col fondo logo in linea col badge genere (vedi costanti in
-    // logo-layout.ts), con l'allineamento corrente.
-    const isLandscapeShape = posterShape === "landscape"
-    return computeLogoOffsetBounds({
-      posterW: isLandscapeShape ? LAND_W : (navigation.previewPoster.width || 1000),
-      posterH: isLandscapeShape ? LAND_H : (navigation.previewPoster.height || 1500),
-      logoW: navigation.selectedLogo.width || 1,
-      logoH: navigation.selectedLogo.height || 1,
-      logoScale,
-      hasBadges,
-      align: isLandscapeShape ? logoAlign : "center",
-      anchor: logoAnchor,
-      // Stessi vincoli del server: margine 12% col badge genere (0.10 storico
-      // senza), altrimenti i bound degli slider mentono sul render finale.
-      ...(hasBadges ? { bottomMarginPct: 12 } : {}),
-      ...(isLandscapeShape
-        ? { maxWidthPct: LANDSCAPE_LOGO_MAX_WIDTH_PCT, maxHeightPct: LANDSCAPE_LOGO_MAX_HEIGHT_PCT, bottomMarginPct: LANDSCAPE_LOGO_BOTTOM_MARGIN_PCT, topOffset: LANDSCAPE_LOGO_TOP_OFFSET }
-        : { maxHeightPct: PORTRAIT_LOGO_MAX_HEIGHT_PCT, topOffset: PORTRAIT_LOGO_TOP_OFFSET }),
-    })
-  }, [navigation.previewPoster, navigation.selectedLogo, logoScale, hasBadges, posterShape, logoAlign, logoAnchor])
+  const logoBounds = useLogoBounds({
+    previewPoster: navigation.previewPoster, selectedLogo: navigation.selectedLogo,
+    logoScale, hasBadges, posterShape, logoAlign, logoAnchor,
+  })
 
   // (Custom catalogs, ranking sources and device token are declared above,
   // before useTrending, so the Top 20 scope threads into the trending fetch.)
 
-  // Targeted trendRank refresh for the current item (after a ranking save):
-  // same endpoint and params as the item loader, without reloading
-  // details/images. Superseded calls resolve stale via the generation guard;
-  // a title/user switch mid-flight drops the write via the context guard.
-  const rankRefreshRef = useRef(0)
-  const rankCtxRef = useRef({ key: "", user: null as string | null })
-  rankCtxRef.current = {
-    key: navigation.selected ? `${navigation.selected.media_type}:${navigation.selected.id}` : "",
-    user: currentUserId,
-  }
-  const refreshCurrentRank = useCallback(() => {
-    const item = navigation.selected
-    if (!item || (!tmdbKey && !serverHasTmdbKey)) return
-    // Token suspend/error: never resolve through the empty namespace while a
-    // device selection is pending or failed (silent JW). The persistence
-    // effect refires on status transitions.
-    if (localConfigTokenStatus === "pending") return
-    if (localConfigTokenStatus === "error") {
-      setTrendRank(null)
-      return
-    }
-    const gen = ++rankRefreshRef.current
-    const fired = { gen, key: `${item.media_type}:${item.id}`, user: currentUserId }
-    const regionLang = getRegionDef(editorCtx.defaultRegion).lang
-    const userParam = currentUserId ? `&u=${encodeURIComponent(currentUserId)}` : ""
-    const configParam = localConfigToken ? `&config=${encodeURIComponent(localConfigToken)}` : ""
-    http<{ rank: number | null }>(
-      `/api/trending/rank?type=${item.media_type}&id=${item.id}&api_key=${encodeURIComponent(tmdbKey)}&region=${encodeURIComponent(editorCtx.defaultRegion)}&lang=${encodeURIComponent(regionLang)}${userParam}${configParam}`,
-      { timeout: 15000, cache: "no-store" },
-    ).then(
-      (d) => {
-        if (!shouldApplyRankRefresh(fired, { gen: rankRefreshRef.current, ...rankCtxRef.current })) return
-        setTrendRank(d?.rank ?? null)
-      },
-      () => {
-        if (!shouldApplyRankRefresh(fired, { gen: rankRefreshRef.current, ...rankCtxRef.current })) return
-        setTrendRank(null)
-      },
-    )
-  }, [navigation.selected, tmdbKey, serverHasTmdbKey, editorCtx.defaultRegion, currentUserId, localConfigToken, localConfigTokenStatus])
+  const refreshCurrentRank = useTrendRankRefresh({
+    selected: navigation.selected, tmdbKey, serverHasTmdbKey, defaultRegion: editorCtx.defaultRegion,
+    currentUserId, localConfigToken, localConfigTokenStatus, setTrendRank, catalogsSyncNonce, rankSourceNonce,
+  })
 
-  // Rank follows catalog persistence: any acknowledged ranking or custom
-  // save refetches trendRank for the open title (same title, same user).
-  // The callback identity is intentionally out of deps (ref-indirection):
-  // it renews on every title/key/region switch while the loader already
-  // fetches rank there — depending on it would double-fetch on navigation.
-  const refreshRankRef = useRef(refreshCurrentRank)
-  refreshRankRef.current = refreshCurrentRank
-  useEffect(() => {
-    refreshRankRef.current()
-  }, [catalogsSyncNonce, rankSourceNonce, localConfigTokenStatus])
+  const { removeCustomCatalog, resetDefaultLists } = useCatalogResets({
+    removeCustomCatalogBase, resetDefaultCatalogs, rankingSourceMovie, rankingSourceSeries, setRankingSource,
+  })
 
-  // Deleting a custom can never drive Top 20 again: clear the raw reference
-  // in slots pointing at it, so a same-id reimport can not resurrect a stale
-  // selection. Disabling alone keeps the raw value (re-enable restores it).
-  const removeCustomCatalog = useCallback(async (id: string) => {
-    removeCustomCatalogBase(id)
-    const jobs = slotsReferencingCustom(rankingSourceMovie, rankingSourceSeries, id).map((slot) =>
-      setRankingSource(slot, ""),
-    )
-    await Promise.all(jobs)
-  }, [removeCustomCatalogBase, rankingSourceMovie, rankingSourceSeries, setRankingSource])
-
-  // "Ripristina liste predefinite": factory restore of the two general
-  // JustWatch Top 20 lists only. Catalog slice (disabled/home/order/
-  // renames) resets synchronously via the hook; both ranking slots return
-  // to factory charts (`""`) through the existing ranking PUT chain while
-  // the imported custom lists stay available. Never auto-fires: the manager
-  // reset button calls this only after an explicit two-step confirmation.
-  const resetDefaultLists = useCallback(async () => {
-    resetDefaultCatalogs()
-    await Promise.all([
-      setRankingSource("movie", ""),
-      setRankingSource("series", ""),
-    ])
-  }, [resetDefaultCatalogs, setRankingSource])
-
-  const setTmdbKey = useCallback((val: string) => {
-    setTmdbKeyState(val)
-    setTmdbKeyInput(val)
-    // Explicit user edit: stamp personal provenance for future export. Empty clears.
-    try { writePersonalDeviceKey(localStorage, "tmdb", val) } catch { /* localStorage unavailable */ }
-  }, [])
-
-  const setMdblistApiKeyFn = useCallback((val: string) => {
-    setMdblistApiKey(val)
-    try { writePersonalDeviceKey(localStorage, "mdblist", val) } catch { /* localStorage unavailable */ }
-  }, [])
-
-  const setTvdbApiKeyFn = useCallback((val: string) => {
-    setTvdbApiKey(val)
-    try { writePersonalDeviceKey(localStorage, "tvdb", val) } catch { /* localStorage unavailable */ }
-  }, [])
-
-  useEffect(() => {
-    if (keyInit.current) return
-    keyInit.current = true
-    const savedTmdb = safeGetItem("tmdb_key") || ""
-    setTmdbKeyState(savedTmdb)
-    setTmdbKeyInput(savedTmdb)
-    const savedMdblist = safeGetItem("mdblist_key") || ""
-    setMdblistApiKey(savedMdblist)
-    const savedTvdb = safeGetItem("tvdb_key") || ""
-    setTvdbApiKey(savedTvdb)
-    const savedTheme = safeGetItem("pictorium_theme")
-    if (savedTheme === "light" || savedTheme === "dark") setTheme(savedTheme)
-
-    // Instance keys: memory only, NEVER localStorage. Persisting here would
-    // label an operator key as a device key and a future export would leak it
-    // (fail-closed provenance, see device-keys.ts). In-memory state is enough:
-    // the server still resolves via its instance fallback.
-    // userFetch: su path /u/<uuid> legge i defaults del namespace (token da storage).
-    userFetch("/api/defaults")
-      .then((r) => (r.ok ? r.json() : null))
-      .then((data) => {
-        if (data?.hasInstanceKeys?.tmdbKey) setInstanceHasTmdbKey(true)
-        if (data?.hasInstanceKeys?.mdblistKey) setInstanceHasMdblistKey(true)
-        if (!data?.serverKeys) return
-        const { tmdbKey, mdblistApiKey: mdblistKey, tvdbApiKey: tvdbKey } = data.serverKeys
-        if (!savedTmdb && tmdbKey) {
-          setTmdbKeyState(tmdbKey)
-          setTmdbKeyInput(tmdbKey)
-        }
-        if (!savedMdblist && mdblistKey) {
-          setMdblistApiKey(mdblistKey)
-        }
-        if (!savedTvdb && tvdbKey) {
-          setTvdbApiKey(tvdbKey)
-        }
-      })
-      .catch(() => {
-        /* ignore network errors on init */
-      })
-  }, [safeGetItem])
-
-  // Presence refresh after an instance-keys save (Settings → Data): the same
-  // /api/defaults signal the init load reads, so env + encrypted store stay
-  // combined and a cleared store key with an env fallback does not flip the
-  // gate off. Only booleans enter state; values are never requested.
-  const refreshInstanceKeyPresence = useCallback(async () => {
-    try {
-      const res = await userFetch("/api/defaults", { cache: "no-store" })
-      if (!res.ok) return
-      const data = (await res.json().catch(() => null)) as
-        | { hasInstanceKeys?: { tmdbKey?: boolean; mdblistKey?: boolean } }
-        | null
-      if (!data?.hasInstanceKeys) return
-      setInstanceHasTmdbKey(data.hasInstanceKeys.tmdbKey === true)
-      setInstanceHasMdblistKey(data.hasInstanceKeys.mdblistKey === true)
-    } catch {
-      /* best-effort: the save already succeeded, presence is advisory */
-    }
-  }, [])
+  const {
+    setTmdbKey, setMdblistApiKeyFn, setTvdbApiKeyFn, refreshInstanceKeyPresence,
+  } = useApiKeyActions({ safeGetItem, setTheme, setTmdbKeyState, setTmdbKeyInput, setMdblistApiKey, setTvdbApiKey, setInstanceHasTmdbKey, setInstanceHasMdblistKey })
 
   useEffect(() => {
     safeSetItem("pictorium_theme", theme)
   }, [theme, safeSetItem])
-
-  useEffect(() => {
-    if (langInit.current) return
-    langInit.current = true
-    const saved = safeGetItem("preferred_lang")
-    // Only supported UI languages (SUPPORTED_UI_LANGS, including chart-less
-    // ones like `vi`); a legacy value (zh/ru from the old picker) re-shows
-    // the picker.
-    if (!saved || !isSupportedUiLang(saved)) {
-      setShowLangPicker(true)
-      return
-    }
-    const code = saved.toLowerCase()
-    // Dictionary ready: commit immediately. Otherwise the dict loads before
-    // the commit (no optimistic language with fallback labels).
-    if (isDictionaryLoaded(code)) {
-      setLang(code)
-      setI18nLang(code)
-      return
-    }
-    const id = ++langRequestRef.current
-    let cancelled = false
-    void loadLanguage(code).then(
-      () => {
-        if (cancelled || !langMountedRef.current || langRequestRef.current !== id) return
-        setLang(code)
-        setI18nLang(code)
-      },
-      () => {
-        if (cancelled || !langMountedRef.current || langRequestRef.current !== id) return
-        // Keep the active language; re-show the picker so the user can
-        // choose/retry instead of sitting on a stale claimed language.
-        setShowLangPicker(true)
-      },
-    )
-    return () => {
-      // Drop this run's continuations and let a remount (e.g. the second
-      // StrictMode setup) retry the init instead of hitting the guard above.
-      // No request-nonce bump here: falsifying the mounted flag already
-      // invalidates pending requests on unmount.
-      cancelled = true
-      langInit.current = false
-    }
-  }, [safeGetItem])
-
-  const pickLang = (l: string) => {
-    if (!isSupportedUiLang(l)) return
-    const code = l.toLowerCase()
-    // Snapshot the default region at request time: the wizard picks the chart
-    // region right after the language while the dictionary is still loading.
-    // A manual change in between must survive the delayed commit.
-    const requestedRegion = editorCtx.defaultRegion
-    const commit = () => {
-      setLang(code)
-      setI18nLang(code)
-      safeSetItem("preferred_lang", code)
-      void syncUiLangDefault(code)
-      // A manual region change since the request wins over the language
-      // default: skip only the region write, lang/global/storage still commit.
-      if (defaultRegionLiveRef.current !== requestedRegion) return
-      const matchingRegion = defaultRegionForLang(code, requestedRegion)
-      if (matchingRegion) {
-        editorCtx.setDefaultRegion(matchingRegion)
-        editorCtx.setRegion(matchingRegion)
-      }
-    }
-    if (isDictionaryLoaded(code)) {
-      // Invalidate pending loads: this latest commit wins.
-      langRequestRef.current++
-      commit()
-      return
-    }
-    const id = ++langRequestRef.current
-    void loadLanguage(code).then(
-      () => {
-        if (!langMountedRef.current || langRequestRef.current !== id) return
-        commit()
-      },
-      () => {
-        // No commit: the active language stays consistent, retry stays possible.
-      },
-    )
-  }
+  const { pickLang } = useUiLanguageActions({ safeGetItem, safeSetItem, setLang, setShowLangPicker, editorCtx })
 
   // --- Settings panels ---
   const dismissSettings = useCallback(() => setSettingsOpen(false), [])
@@ -1837,7 +1479,10 @@ export function usePictorium(): PictoriumCtx {
 
   const posterActivePath = navigation.previewPoster?.file_path
 
-  const { selectPoster, selectLogo, removeLogo, selectBackdrop, removeBackdrop, saveConfig: savePosterConfig, saveCoverOnly: saveCoverOnlyPost, saveThumbnailSettings } = usePosterSave({
+  const {
+    selectPoster, selectLogo, removeLogo, selectBackdrop, removeBackdrop, saveConfig: savePosterConfig,
+    saveCoverOnly: saveCoverOnlyPost, saveThumbnailSettings,
+  } = usePosterSave({
     selected: navigation.selected, previewPoster: navigation.previewPoster, selectedLogo: navigation.selectedLogo,
     setSelectedLogo: navigation.setSelectedLogo, setLogoAutoSelected, setPreviewPoster: navigation.setPreviewPoster, setPreviewId: navigation.setPreviewId,
     posters: navigation.posters, metaInfo, trendRank, mdblistAnimeList: trending.mdblistAnimeList,
