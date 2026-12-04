@@ -29,6 +29,7 @@ import { usePosterEditor, type PosterEditorCtx } from "@/lib/contexts/PosterEdit
 import { ThemeProvider } from "@/lib/contexts/ThemeContext"
 import type { SearchResult, TMDBImage } from "@/lib/types"
 import { parseBadgeItemTransforms } from "@/lib/badge-item-transforms"
+import { parseBadgeFrame } from "@/lib/badge-frame"
 import { usePerTitleBadgeGeometry } from "@/lib/usePerTitleBadgeGeometry"
 import type { BadgeDragGeometryAdapter } from "@/lib/badge-drag-adapter"
 import EditView from "@/components/EditView"
@@ -714,5 +715,34 @@ describe("per-title direct editing — write guard", () => {
     expect(after["quality:tier"]).toEqual({ scale: 80, offsetX: -6, offsetY: 12 })
     expect(ed!.qualityBadgeOffsetX).toBe(9)
     expect(savedBodies).toHaveLength(0)
+  })
+})
+
+describe("per-title direct editing — frames", () => {
+  it("shows the shared frame overlay and writes the TITLE frame draft, never a global default", async () => {
+    mappingsPayload = [savedMapping(ITEM_A)]
+    await renderRoot()
+    await openItem(ITEM_A)
+    await openBadgeEditor()
+
+    // The per-title adapter exposes `titleFrames`, so the SAME shared frame
+    // surface is reachable here: the virtual frame sits on the reported box.
+    const frame = await screen.findByTestId("badge-frame-quality")
+    expect(ed!.qualityFrame).toBeNull()
+    expect(ed!.defaultQualityFrame).toBeNull()
+
+    // Alt = no snap. 10 screen px on a 250px surface = 20 canvas px = 40
+    // permille on the 500px-wide canvas.
+    fireEvent.pointerDown(frame, { button: 0, clientX: 100, clientY: 100, pointerId: 71 })
+    fireEvent.pointerMove(frame, { clientX: 110, clientY: 100, pointerId: 71, altKey: true })
+    fireEvent.pointerUp(frame, { clientX: 110, clientY: 100, pointerId: 71, altKey: true })
+
+    await waitFor(() => expect(ed!.qualityFrame).not.toBeNull())
+    // The write targets the title's own draft; the global default is untouched.
+    expect(parseBadgeFrame(ed!.qualityFrame)?.x).toBe(740)
+    expect(ed!.defaultQualityFrame).toBeNull()
+    expect(savedBodies).toHaveLength(0)
+    // WYSIWYG: the preview asks the shared renderer for the title frame.
+    await waitFor(() => expect(previewParam("qfr")).toBe(ed!.qualityFrame), { timeout: 3000 })
   })
 })

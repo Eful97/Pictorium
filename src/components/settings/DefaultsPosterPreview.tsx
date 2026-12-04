@@ -986,13 +986,6 @@ export function DefaultsPosterPreview({ compact, floating, suspended, previewSha
                   adapter={isThumbnail ? thumbnailGeometryAdapter : undefined}
                 />
               </div>
-              <p className="text-[11px] text-zinc-400 max-w-md">
-                {t("ui.badgeDragHint")}
-                {" "}
-                {t("ui.badgeMultiSelectHint")}
-                {" "}
-                {t("ui.badgeResizeHint")}
-              </p>
             </>
           ) : (
             <button

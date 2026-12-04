@@ -18,6 +18,7 @@ import {
 } from "@/lib/badge-item-transforms"
 import { resolveSeparateBadgeScaleFallback } from "@/lib/badge-styles"
 import { resolveNetworkShapeView } from "@/lib/network-follow"
+import type { BadgeFrameFamily } from "@/lib/badge-frame"
 
 /**
  * Direct badge manipulation over the OPEN title's preview.
@@ -278,6 +279,16 @@ export function usePerTitleBadgeGeometry(identity: string): BadgeDragGeometryAda
     })
   }
 
+  /**
+   * Frame write of this surface: the SAME per-title draft the Position controls
+   * and the preview URL use (`*Frame` for the current shape), never a global
+   * default. Same identity guard as every other write.
+   */
+  const setTitleFrame = (family: BadgeFrameFamily, value: string | null) => {
+    if (!canWrite()) return
+    ed.setFrame(family, value)
+  }
+
   return {
     isLandscape,
     itemTransforms,
@@ -312,5 +323,11 @@ export function usePerTitleBadgeGeometry(identity: string): BadgeDragGeometryAda
     resetFamilies,
     resetItems,
     rejoin,
+    titleFrames: {
+      network: ed.networkFrame,
+      quality: ed.qualityFrame,
+      separate: ed.separateFrame,
+    },
+    setTitleFrame,
   }
 }

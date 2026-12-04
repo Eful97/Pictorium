@@ -2,6 +2,7 @@
 
 import type { PosterLayout } from "./types"
 import type { BadgeItemTransformMap } from "./badge-item-transforms"
+import type { BadgeFrameFamily } from "./badge-frame"
 
 /**
  * Adapter contract of the direct badge manipulation overlay
@@ -96,4 +97,15 @@ export interface BadgeDragGeometryAdapter {
     readonly families?: readonly ("quality" | "separate")[]
     readonly items?: readonly string[]
   }) => void
+
+  /**
+   * Title frame drafts of the CURRENT shape (per-title surface only).
+   *
+   * Present only on adapters whose surface owns poster frames — the per-title
+   * editor. Absent everywhere else (e.g. the thumbnail adapter), which is what
+   * keeps the frame overlay off on surfaces that have no poster frames.
+   */
+  readonly titleFrames?: Readonly<Record<BadgeFrameFamily, string | null>>
+  /** Write a title frame draft of the current shape (present iff `titleFrames` is). */
+  readonly setTitleFrame?: (family: BadgeFrameFamily, value: string | null) => void
 }

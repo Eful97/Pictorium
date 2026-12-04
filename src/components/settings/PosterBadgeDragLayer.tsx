@@ -453,13 +453,26 @@ export function PosterBadgeDragLayer({
   // Fresh/Card renderizzati: cornice PROPRIA del layout (`default*FrameFresh`/`Card`,
   // solo portrait) per network e qualità; Standard (anche ricaduto) = cornice Standard.
   const frameLayout: FrameLayout = fixedRendered ? frameLayoutOfPosterLayout(defaults.posterLayout) : "standard"
-  const frameSurface = !adapter && enabled && frameCtx !== null
+  // Superficie cornice: i defaults scrivono la chiave del layout reso; il
+  // per-titolo scrive la bozza della forma corrente (`*Frame`), che il renderer
+  // usa solo in Standard — in Fresh/Card vincono le chiavi varianti, non editabili
+  // da questa superficie. Il thumbnail adapter non espone `titleFrames`: niente cornice.
+  const titleFrameSurface = adapter?.titleFrames !== undefined
+  const frameSurface = enabled && frameCtx !== null
+    && (adapter ? titleFrameSurface && frameLayout === "standard" : true)
   // Per shape + layout: il default letto/scritto e' quello del layout renderizzato.
   const frameFamOn = (family: FrameFamily): boolean => frameSurface && frameAppliesFor(family, shape, frameLayout)
-  const frameDefaultOf = (family: FrameFamily): string | null =>
-    (frameCtx?.[defaultFrameKeyFor(family, shape, frameLayout)] as string | null | undefined) ?? null
+  // Sorgente: superficie defaults = default globale del layout; per-titolo = bozza
+  // del titolo per la forma corrente (null = eredita, gestito come cornice virtuale).
+  const frameDefaultOf = (family: FrameFamily): string | null => titleFrameSurface
+    ? (adapter?.titleFrames?.[family] ?? null)
+    : (frameCtx?.[defaultFrameKeyFor(family, shape, frameLayout)] as string | null | undefined) ?? null
+  // Notch: gli stili EFFETTIVAMENTE resi. Defaults = stili default; per-titolo =
+  // gli stili live del titolo (la preview URL usa quelli, non i default globali).
+  const qualityStyleForFrame = titleFrameSurface ? frameCtx?.qualityBadgeStyle : frameCtx?.defaultQualityBadgeStyle
+  const ageStyleForFrame = titleFrameSurface ? frameCtx?.ageBadgeStyle : frameCtx?.defaultAgeBadgeStyle
   const qualityFramable = frameFamOn("quality") && frameCtx !== null
-    && qualityGroupNotchMaterial(frameCtx.defaultQualityBadgeStyle, frameCtx.defaultAgeBadgeStyle) === null
+    && qualityGroupNotchMaterial(qualityStyleForFrame, ageStyleForFrame) === null
   // Superficie defaults: la cornice globale (`default*`, mai la bozza per-title)
   // vince; assente = cornice VIRTUALE = box automatico riportato (pad 0), così il
   // box tratteggiato esistente diventa la cornice senza cambiare il poster.
@@ -917,11 +930,19 @@ export function PosterBadgeDragLayer({
 
   /** Scrive una cornice in una sola update (valore canonico `x,y,w,h`). */
   const writeFrame = (family: FrameFamily, frame: BadgeFrame) => {
+    if (titleFrameSurface && adapter?.setTitleFrame) {
+      adapter.setTitleFrame(family, serializeBadgeFrame(frame))
+      return
+    }
     if (!frameCtx) return
     frameCtx.setDefaultFrame(family, serializeBadgeFrame(frame), shape, frameLayout)
   }
   /** Reset: torna alla cornice virtuale (automatica) della famiglia. */
   const clearFrame = (family: FrameFamily) => {
+    if (titleFrameSurface && adapter?.setTitleFrame) {
+      adapter.setTitleFrame(family, null)
+      return
+    }
     if (!frameCtx) return
     frameCtx.setDefaultFrame(family, null, shape, frameLayout)
   }

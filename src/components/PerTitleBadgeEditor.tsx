@@ -129,13 +129,6 @@ export function PerTitleBadgeEditor({
               adapter={adapter}
             />
           </div>
-          <p className="text-[11px] text-zinc-400 max-w-md mt-2 mx-auto text-center">
-            {t("ui.badgeDragHint")}
-            {" "}
-            {t("ui.badgeMultiSelectHint")}
-            {" "}
-            {t("ui.badgeResizeHint")}
-          </p>
         </>
       ) : null}
     </Modal>
