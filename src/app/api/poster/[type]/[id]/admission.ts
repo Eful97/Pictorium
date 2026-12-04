@@ -1,7 +1,7 @@
 import type { NextRequest } from "next/server"
 import { animeArtworkPosterId } from "@/lib/addon-proxy"
 import { resolveUserApiKeys, tmdbFindByTvdb } from "@/lib/tmdb"
-import { getAll, getImdbAlias } from "@/lib/store"
+import { getAll, getImdbAlias, type ImdbAlias } from "@/lib/store"
 import { checkUserAuth, getScopedUserId, lookupUserPresence, userRateLimitKey } from "@/lib/user-auth"
 import { verifySessionFromRequestSync } from "@/lib/pin-auth"
 import { checkAdminToken } from "@/lib/auth"
@@ -133,9 +133,35 @@ export async function admitPosterRequest(
   // normali (niente bypass bot). Restano live: spazi esistenti (editor del
   // proprietario) e sessioni sbloccate (cookie PIN/admin). Default OFF.
   const rawPreview = req.nextUrl.searchParams.has("preview")
+
+  // IMDb ID dal path (es. /api/poster/movie/tt1375666): preservato subito così
+  // il provider custom rating (e il ramo mapping) lo usano senza dipendere
+  // da getExternalIds — che richiede una chiave TMDB assente negli URL Stremio.
+  const pathImdbId = typeof id === "string" && /^tt\d+$/.test(id) ? id : null
+
+  // Letture indipendenti in parallelo, tutte DOPO userExists + rate-limit
+  // (l'ordine A2 resta): sessione sbloccata, chiavi effettive e alias IMDb
+  // (proprio + globale) dipendono solo da richiesta e namespace. Con Upstash
+  // ogni lettura è un round-trip di rete: in serie si sommavano.
+  // Alias manuale per-namespace vince sul /find TMDB (tt di franchise su
+  // entry di stagione splittata, es. Monster tt13207736 → tv:299939).
+  // Fail-open: errore store → fallback al /find invariato. Il globale fa da
+  // default operatore (una cura per tutti gli spazi).
+  const aliasLookup: Promise<[ImdbAlias | null, ImdbAlias | null]> = pathImdbId
+    ? Promise.all([
+        getImdbAlias(pathImdbId, scopedUser).catch(() => null),
+        scopedUser ? getImdbAlias(pathImdbId).catch(() => null) : Promise.resolve(null),
+      ])
+    : Promise.resolve([null, null])
   // Session unlocked (PIN cookie / admin token) computed once: it gates both
   // the preview downgrade and the owner-only diagnostics below.
-  const previewUnlocked = await hasUnlockedPreviewSession(req, scopedUser)
+  // Chiavi effettive (slice 2, una sola lettura namespace): esplicite della
+  // richiesta > namespace utente > env d'istanza. Con `scopedUser` null sono
+  // identiche a oggi (byte-identico).
+  const [previewUnlocked, effKeys] = await Promise.all([
+    hasUnlockedPreviewSession(req, scopedUser),
+    resolveUserApiKeys(req, scopedUser),
+  ])
   let isPreview = rawPreview
   if (
     rawPreview &&
@@ -152,10 +178,6 @@ export async function admitPosterRequest(
   ) {
     isPreview = false
   }
-  // Chiavi effettive (slice 2, una sola lettura namespace): esplicite della
-  // richiesta > namespace utente > env d'istanza. Con `scopedUser` null sono
-  // identiche a oggi (byte-identico).
-  const effKeys = await resolveUserApiKeys(req, scopedUser)
   const effTmdbKey = effKeys.tmdb?.key
   const effMdblistKey = effKeys.mdblist?.key
   const effTvdbKey = effKeys.tvdb?.key
@@ -165,10 +187,6 @@ export async function admitPosterRequest(
   const configToken = req.nextUrl.searchParams.get("config") || req.nextUrl.searchParams.get("c")
   const configOverride = configToken ? decodeConfig(configToken) : null
 
-  // IMDb ID dal path (es. /api/poster/movie/tt1375666): preservato subito così
-  // il provider custom rating (e il ramo mapping) lo usano senza dipendere
-  // da getExternalIds — che richiede una chiave TMDB assente negli URL Stremio.
-  const pathImdbId = typeof id === "string" && /^tt\d+$/.test(id) ? id : null
   // Id tipizzato `tmdb:<num>` (es. sostituzione Nuvio del template auto
   // `{tmdb_id|imdb_id}`): path numerico esatto, niente /find — come il nudo.
   // Altri prefissi: ramo anime/tvdb sotto, il resto resta 400.
@@ -192,14 +210,10 @@ export async function admitPosterRequest(
   }
   if (isNaN(tmdbId) || tmdbId <= 0) {
     if (typeof id === "string" && id.startsWith("tt")) {
-      // Alias manuale per-namespace vince sul /find TMDB (tt di franchise su
-      // entry di stagione splittata, es. Monster tt13207736 → tv:299939).
-      // Controllato PRIMA di resolveImdbToTmdb così bypassa anche la sua
-      // cache 7gg. Fail-open: errore store → fallback al /find invariato.
-      // Il globale fa da default operatore (una cura per tutti gli spazi).
-      const ownAlias = pathImdbId ? await getImdbAlias(pathImdbId, scopedUser).catch(() => null) : null
-      const alias = ownAlias
-        ?? (pathImdbId && scopedUser ? await getImdbAlias(pathImdbId).catch(() => null) : null)
+      // Alias (letto sopra in parallelo) controllato PRIMA di
+      // resolveImdbToTmdb così bypassa anche la sua cache 7gg.
+      const [ownAlias, globalAlias] = await aliasLookup
+      const alias = ownAlias ?? globalAlias
       if (alias) {
         tmdbId = alias.tmdbId
         mediaType = alias.mediaType
@@ -209,11 +223,12 @@ export async function admitPosterRequest(
         // quando TMDB non lo fornisce): proprio, poi globale. La risoluzione
         // è conoscenza globale, il rendering resta per-namespace (il mapping
         // letto dopo è sempre quello dello spazio richiedente).
-        const ownHit = pathImdbId && scopedUser
-          ? await findMappingByImdb(pathImdbId, scopedUser).catch(() => null)
-          : null
-        const anyHit = ownHit
-          ?? (pathImdbId ? await findMappingByImdb(pathImdbId).catch(() => null) : null)
+        // Proprio e globale letti in parallelo; vince il proprio.
+        const [ownHit, globalHit] = await Promise.all([
+          pathImdbId && scopedUser ? findMappingByImdb(pathImdbId, scopedUser).catch(() => null) : null,
+          pathImdbId ? findMappingByImdb(pathImdbId).catch(() => null) : null,
+        ])
+        const anyHit = ownHit ?? globalHit
         if (anyHit) {
           tmdbId = anyHit.tmdbId
           mediaType = anyHit.mediaType
