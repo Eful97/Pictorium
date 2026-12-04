@@ -40,6 +40,11 @@ export class KvUnavailableError extends KvTimeoutError {
 // e non lo aprono.
 const kvBreaker = createCircuitBreaker({ name: "kv", failureThreshold: 5, backoffMs: 15_000 })
 
+/** Test-only: closes the KV breaker (module state shared by a test file). */
+export function __resetKvBreakerForTests(): void {
+  kvBreaker.reset()
+}
+
 function isKvTransportError(e: unknown): boolean {
   if (!(e instanceof Error)) return true
   // UpstashError = risposta JSON di errore dal server; ReplyError = errore
