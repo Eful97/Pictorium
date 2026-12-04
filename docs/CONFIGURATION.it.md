@@ -33,14 +33,11 @@ Tutte le variabili usano il prefisso `PICTORIUM_*`. I vecchi nomi `POSTERIUM_*` 
 | `PICTORIUM_TRAKT_CLIENT_ID` | *(opzionale)* | Client ID API Trakt (registrazione app Pictorium unica) per le liste pubbliche come cataloghi custom e per l'OAuth per-spazio (PKCE, senza secret). |
 | `PICTORIUM_TRAKT_REDIRECT_URI` | *(opzionale)* | URI di redirect OAuth esatta registrata nella dashboard Trakt (il path è sempre `/api/trakt/callback`, es. `https://your-instance/api/trakt/callback`). Mai derivata dalla richiesta. |
 | `PICTORIUM_CUSTOM_RATING_*` | *(non impostate)* | Provider voti personalizzato (`_ENABLED`, `_ENDPOINT`, `_API_KEY`, `_API_KEY_HEADER`) più `PICTORIUM_CUSTOM_RATINGS` per la riga predefinita. Endpoint e header si possono impostare anche dall'editor; la chiave è solo env. Vedi [docs/custom-rating.md](custom-rating.md). |
-| `PICTORIUM_EPISODE_RATINGS_PROVIDER` | `showgrid` | Fonte ★ per episodio nelle miniature TV: `showgrid` (poll IMDb per-episodio via ShowGrid, poi voto episodio TMDB), `tmdb`/`off` (solo voto episodio TMDB), oppure `seriesgraph`/`dataset` in opt-in. |
+| `PICTORIUM_EPISODE_RATINGS_PROVIDER` | `showgrid` | Fonte ★ per episodio nelle miniature TV: `showgrid` (poll IMDb per-episodio via ShowGrid, poi voto episodio TMDB) oppure `tmdb`/`off` (solo voto episodio TMDB). Valori sconosciuti loggano un warning e usano ShowGrid. |
 | `PICTORIUM_SHOWGRID_URL` | *(non impostata)* | Override opzionale dell'origin http(s) per l'API ShowGrid predefinita (default `https://api.theshowgrid.com`; lo stesso override serve il mock E2E deterministico). |
-| `PICTORIUM_NON_COMMERCIAL_ACK` | *(non impostata)* | `1` conferma il permesso non commerciale richiesto dai provider opt-in `seriesgraph`/`dataset`. Nessun effetto sulla fonte ShowGrid predefinita. |
-| `PICTORIUM_SERIESGRAPH_URL` | *(non impostata)* | Endpoint del provider opt-in SeriesGraph. Richiesto con `PICTORIUM_EPISODE_RATINGS_PROVIDER=seriesgraph`; spedito come stub fail-closed (nessun fetch) finché non esiste un consenso scritto. |
-| `PICTORIUM_IMDB_DATASET_URL` | *(non impostata)* | Percorso http(s) assoluto di un dataset episodi IMDb con licenza per il provider opt-in `dataset`; spedito come stub fail-closed (nessuna importazione). |
 
 > [!NOTE]
-> **Rating episodi.** ShowGrid è attivo di default per una decisione esplicita dell'operatore che accetta il rischio di terze parti: non ha licenza e il permesso del provider è ancora in sospeso (cache 12h, fail-open sul voto TMDB). I provider opt-in sono fail-closed: senza `PICTORIUM_NON_COMMERCIAL_ACK=1` e il loro URL loggano un warning e ripiegano su ShowGrid. Cinemeta non è più consultato sul percorso episodi (i valori legacy `cinemeta`/`imdb` sono alias di ShowGrid); i rating dei titoli continuano a usare Cinemeta.
+> **Rating episodi.** ShowGrid è attivo di default per una decisione esplicita dell'operatore che accetta il rischio di terze parti: non ha licenza e il permesso del provider è ancora in sospeso (cache 12h, fail-open sul voto TMDB). Cinemeta non è più consultato sul percorso episodi (i valori legacy `cinemeta`/`imdb` sono alias di ShowGrid); i rating dei titoli continuano a usare Cinemeta.
 >
 > **Quota MDBList.** La quota giornaliera è per account, condivisa tra chiavi e app; le chiamate rating senza chiave vengono saltate (restano i fallback Cinemeta/nativi).
 >
