@@ -7,12 +7,12 @@
  */
 
 /** Grid spacing, percent of the poster size on each axis. */
-export const DRAG_GRID_STEP_PCT = 5
+export const DRAG_GRID_STEP_PCT = 10
 
 /** Snap radius for grid lines, percent of the poster size on that axis. */
 export const DRAG_GRID_SNAP_PCT = 1.5
 
-/** Grid line positions in percent: every 5%, plus the rule-of-thirds lines. */
+/** Grid line positions in percent: every step, plus the rule-of-thirds lines. */
 export function dragGridLinePcts(): readonly number[] {
   const lines: number[] = []
   for (let p = 0; p <= 100; p += DRAG_GRID_STEP_PCT) lines.push(p)

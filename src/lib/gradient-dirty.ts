@@ -5,6 +5,7 @@ import type { QualityMarkId } from "./quality-badge-pack"
 import { DEFAULT_AGE_COUNTRY, normalizeCertificationCountry } from "./certification"
 import { DEFAULT_AGE_BADGE_STYLE, getQualityBadgeOffsetDefault } from "./badge-styles"
 import { normalizeSeasonalThemeChoice } from "./seasonal-theme"
+import { BADGE_FRAME_FAMILIES, BADGE_FRAME_REGISTRY, LAND_FRAME_KEYS, type LandFrameFields } from "./badge-frame"
 import { DEFAULT_RATING_SOURCES } from "./rating-weights"
 import { isManualAccent } from "./accent-color"
 import { normalizeLogoFont, sanitizeLogoText } from "./text-logo"
@@ -201,7 +202,7 @@ function sameFormatSelection(
 }
 
 /** Stato completo dei controlli per il dirty tracking generale. */
-export interface FullMappingCheckState {
+export interface FullMappingCheckState extends LandFrameFields {
   artwork: ArtworkSelection
   gradient: GradientTuning
   logoScale?: number | null
@@ -253,6 +254,8 @@ export interface FullMappingCheckState {
   networkLogoPosition?: string
   logoAnchor?: string
   qualityAnchor?: string
+  networkFrame?: string | null
+  qualityFrame?: string | null
   separateAnchor?: string
   topBadgeAnchor?: string
   extraBadgeAnchor?: string
@@ -371,6 +374,11 @@ export function isMappingDirty(
   if ((current.networkLogoPosition ?? "auto") !== (eff.networkLogoPosition ?? "auto")) return true
   if ((current.logoAnchor ?? "auto") !== (eff.logoAnchor ?? "auto")) return true
   if ((current.qualityAnchor ?? "auto") !== (eff.qualityAnchor ?? "auto")) return true
+  if (BADGE_FRAME_FAMILIES.some((f) => {
+    const k = BADGE_FRAME_REGISTRY[f].key
+    return (current[k] ?? null) !== (eff[k] ?? null)
+  })) return true
+  if (LAND_FRAME_KEYS.some((k) => (current[k] ?? null) !== (eff[k] ?? null))) return true
   if ((current.separateAnchor ?? "auto") !== (eff.separateAnchor ?? "auto")) return true
   if ((current.topBadgeAnchor ?? "auto") !== (eff.topBadgeAnchor ?? "auto")) return true
   if ((current.extraBadgeAnchor ?? "auto") !== (eff.extraBadgeAnchor ?? "auto")) return true

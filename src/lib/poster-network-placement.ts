@@ -1,6 +1,7 @@
 import sharp from "sharp"
 import type { GenerationInput } from "./poster-generation-input"
 import { anchorRect, isAnchorPosition } from "./badge-anchor"
+import { type BadgeFrame, containScale, frameShapeSpec, frameToPx } from "./badge-frame"
 import { type CornerRankRect, NETWORK_ABOVE_LOGO_LIFT, NETWORK_LOGO_SHIFT_Y, type NetworkGeometry, cornerNetworkAboveTitle, isCornerAnchoredStyle, stackNetworkBelowCornerRank } from "./badge-layout"
 import { isRibbonRankingStyle } from "./badge-styles"
 import { rectsOverlap } from "./poster-layout-helpers"
@@ -45,6 +46,7 @@ export interface PlaceNetworkLogoInputs {
   netShadowPad: number
   netTopLeftBottom: number | null
   networkLogoForLayout: { png: Buffer; w: number; h: number; networkKey: string; matchedName: string; } | null
+  networkFrame: BadgeFrame | null
   networkLogoPosition: "auto" | "tl" | "tc" | "tr" | "ml" | "mc" | "mr" | "bl" | "bc" | "br" | "above" | "below" | "top"
   networkManual: boolean
   pushFam: (fam: "genre" | "quality" | "network" | "separate" | "rating", layer: PosterComposite) => void
@@ -66,7 +68,7 @@ export async function placeNetworkLogo(ed: PlaceNetworkLogoEditor, p: PlaceNetwo
     rankingBadgeStyle,
     ribbonSide,
   } = ed
-  const { CH, CW, displaced, effComingSoonSide, finalRankBadge, finalRankLeft, finalRankTop, genreOnTop, isCard, isFixedNetwork, isFresh, isLandscape, isLandscapeLeft, landscapeSharedTopLine, logoResult, logoTopAnchored, netForceTop, netShadowPad, networkLogoForLayout, networkLogoPosition, networkManual, pushFam, ribbonLayout, safeComingSoonResult, showComingSoon, topAnchorRankRect, topBadge, topBadgeStyle, topCenterRect } = p
+  const { CH, CW, displaced, effComingSoonSide, finalRankBadge, finalRankLeft, finalRankTop, genreOnTop, isCard, isFixedNetwork, isFresh, isLandscape, isLandscapeLeft, landscapeSharedTopLine, logoResult, logoTopAnchored, netForceTop, netShadowPad, networkFrame, networkLogoForLayout, networkLogoPosition, networkManual, pushFam, ribbonLayout, safeComingSoonResult, showComingSoon, topAnchorRankRect, topBadge, topBadgeStyle, topCenterRect } = p
   let { netAnchoredRight, netGeo, netTopLeftBottom } = p
   if (networkLogoForLayout && !isFresh && !isCard) {
     const gap = Math.round(6 * CH / 570)
@@ -160,7 +162,26 @@ export async function placeNetworkLogo(ed: PlaceNetworkLogoEditor, p: PlaceNetwo
         return box
       }
 
-      if (isFixedNetwork) {
+      if (networkFrame) {
+        // Cornice `nfr` (vince su coordinate fisse/ancora/offset/shift): il
+        // contenuto riempie la cornice (anche ingrandendo, tetto maxUpscale della
+        // shape rispetto al fitted) e viene centrato nel box.
+        const box = frameToPx(networkFrame, CW, CH)
+        const maxUp = frameShapeSpec("network", isLandscape ? "landscape" : "poster")?.maxUpscale ?? 1
+        const s = containScale(fittedRaw.w, fittedRaw.h, box.w, box.h, maxUp)
+        if (s !== 1) {
+          const newW = Math.max(1, Math.round(fittedRaw.w * s))
+          const newH = Math.max(1, Math.round(fittedRaw.h * s))
+          // Sorgente ORIGINALE (non il fitted): stesse dimensioni finali, più nitido.
+          const png = await sharp(networkLogoForLayout.png).resize(newW, newH).png({ compressionLevel: 1 }).toBuffer()
+          const priorBleed = (fittedRaw as { bleed?: Parameters<typeof scaleBadgeBleed>[0] }).bleed
+          const bleed = priorBleed ? scaleBadgeBleed(priorBleed, newW / fittedRaw.w, newH / fittedRaw.h) : undefined
+          fittedRaw = { ...fittedRaw, png, w: newW, h: newH, ...(bleed ? { bleed } : {}) }
+        }
+        left = box.left + Math.round((box.w - fittedRaw.w) / 2)
+        top = box.top + Math.round((box.h - fittedRaw.h) / 2)
+        netAnchoredRight = box.left + box.w / 2 > CW / 2
+      } else if (isFixedNetwork) {
         // OFF: coordinate assolute, nessun reposition/shrink. La scala resta
         // ancorata top-left (fittedRaw invariato qui).
         top = networkFixedY as number
@@ -445,7 +466,7 @@ export async function placeNetworkLogo(ed: PlaceNetworkLogoEditor, p: PlaceNetwo
       // bitmap network È il box visibile, quindi `anchorRect` lo posiziona
       // direttamente (margine laterale netPadX, margine alto/basso = quota
       // storica del network `netBaseTop + NETWORK_LOGO_SHIFT_Y`).
-      if (networkManual && isAnchorPosition(networkLogoPosition) && networkLogoPosition !== "tl" && networkLogoPosition !== "tr") {
+      if (networkManual && !networkFrame && isAnchorPosition(networkLogoPosition) && networkLogoPosition !== "tl" && networkLogoPosition !== "tr") {
         const netY = Math.round(18 * CH / 570) + NETWORK_LOGO_SHIFT_Y
         const fixedNet = anchorRect(networkLogoPosition, {
           canvasW: CW, canvasH: CH, w: fittedRaw.w, h: fittedRaw.h,
@@ -454,8 +475,9 @@ export async function placeNetworkLogo(ed: PlaceNetworkLogoEditor, p: PlaceNetwo
         top = fixedNet.top - networkLogoOffsetY - NETWORK_LOGO_SHIFT_Y
         left = fixedNet.left - networkLogoOffsetX
       }
-      const finalNetTop = isFixedNetwork ? top : top + networkLogoOffsetY + NETWORK_LOGO_SHIFT_Y
-      const finalNetLeft = isFixedNetwork ? left : left + networkLogoOffsetX
+      // Cornice: top/left sono già il box finale (nessun offset/shift).
+      const finalNetTop = isFixedNetwork || networkFrame ? top : top + networkLogoOffsetY + NETWORK_LOGO_SHIFT_Y
+      const finalNetLeft = isFixedNetwork || networkFrame ? left : left + networkLogoOffsetX
       if (isFixedNetwork) {
         // Il fondo effettivo alimenta lo stacking qualità (che resta); la
         // qualità non sposta mai il network.
@@ -466,7 +488,9 @@ export async function placeNetworkLogo(ed: PlaceNetworkLogoEditor, p: PlaceNetwo
         // della qualità auto a sinistra; a destra non c'è nulla da impilare.
         netTopLeftBottom = networkLogoPosition === "tl" ? finalNetTop + fittedRaw.h : null
       }
-      netGeo = { top: finalNetTop, left: finalNetLeft, w: fittedRaw.w, h: fittedRaw.h, nominalW: netRawW, nominalH: netRawH, followTitle: !isFixedNetwork }
+      // Cornice: nessuno stacking qualità sotto il network.
+      if (networkFrame) netTopLeftBottom = null
+      netGeo = { top: finalNetTop, left: finalNetLeft, w: fittedRaw.w, h: fittedRaw.h, nominalW: netRawW, nominalH: netRawH, followTitle: !isFixedNetwork && !networkFrame }
       pushFam("network", {
         input: fittedRaw.png,
         // Offset applicati DOPO il posizionamento automatico (come il badge

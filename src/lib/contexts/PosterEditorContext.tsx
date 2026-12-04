@@ -3,9 +3,10 @@
 import { type LogoAnchor } from "@/lib/logo-layout"
 import { type QualityAnchor, type SeparateAnchor, type BottomAnchor, type TopBadgeAnchor, type ExtraBadgeAnchor } from "@/lib/badge-anchor"
 import { createContext, useContext, useState, useMemo, useCallback, useRef } from "react"
-import type { TMDBImage, NetworkLogoPosition, PosterLayout, PosterFreshScope, PosterShape, LandscapeSettings } from "@/lib/types"
+import type { TMDBImage, NetworkLogoPosition, PosterLayout, PosterFreshScope, PosterShape, ShapeDraft } from "@/lib/types"
 import { useDefaults, useDefaultsSetter, type DefaultSyncStatus, type DefaultsState, type StagedSaveResult } from "@/lib/useDefaults"
 import type { LandscapeServerDefaults } from "@/lib/server-defaults"
+import { BADGE_FRAME_REGISTRY, defaultFrameKeyFor, type BadgeFrameFamily, type FrameLayout } from "@/lib/badge-frame"
 import type { DateFormat } from "@/lib/release-badge"
 import type { BadgeStyle, RankingBadgeStyle, ExtraBadgeStyle, ExtraBadgeFollowRank, QualityBadgeStyle, QualityGroupLayout, BadgeFont, SeparateRatingsStyle } from "@/lib/badge-styles"
 import type { AgeBadgeStyle, AwardBadgeMode, SeparateBottomColor } from "@/lib/badge-styles"
@@ -215,6 +216,10 @@ export interface PosterEditorCtx {
   networkLogoPosition: NetworkLogoPosition
   logoAnchor: LogoAnchor
   qualityAnchor: QualityAnchor
+  /** Cornice qualità permille (portrait): "x,y,w,h", "0" = none, null = eredita. */
+  qualityFrame: string | null
+  /** Cornice network permille (shape aperta): "x,y,w,h", "0" = none, null = eredita. */
+  networkFrame: string | null
   separateAnchor: SeparateAnchor
   topBadgeAnchor: TopBadgeAnchor
   extraBadgeAnchor: ExtraBadgeAnchor
@@ -222,6 +227,23 @@ export interface PosterEditorCtx {
   setNetworkLogoPosition: (v: NetworkLogoPosition | ((prev: NetworkLogoPosition) => NetworkLogoPosition)) => void
   setLogoAnchor: (v: LogoAnchor | ((prev: LogoAnchor) => LogoAnchor)) => void
   setQualityAnchor: (v: QualityAnchor | ((prev: QualityAnchor) => QualityAnchor)) => void
+  /** Bozza per-title di una famiglia cornice (chiave = BADGE_FRAME_REGISTRY[family].key). */
+  setFrame: (family: BadgeFrameFamily, v: string | null) => void
+  /** Cornice qualità globale (defaults surface); la bozza per-title resta `qualityFrame`. */
+  defaultQualityFrame: string | null
+  defaultNetworkFrame: string | null
+  /** Cornici globali landscape (flat `default<Family>FrameLandscape`). */
+  defaultNetworkFrameLandscape: string | null
+  defaultQualityFrameLandscape: string | null
+  /** Cornici globali per layout (Fresh/Card, portrait). */
+  defaultNetworkFrameFresh: string | null
+  defaultQualityFrameFresh: string | null
+  defaultNetworkFrameCard: string | null
+  defaultQualityFrameCard: string | null
+  /** Default globale di una famiglia cornice (chiave = defaultKey). */
+  /** Con `shape` = "landscape" scrive la chiave landscape (`defaultLandKey`): portrait e landscape non si toccano. */
+  /** `layout` Fresh/Card scrive la chiave del layout (`default*FrameFresh`/`Card`). */
+  setDefaultFrame: (family: BadgeFrameFamily, v: string | null, shape?: string | null, layout?: FrameLayout) => void
   setSeparateAnchor: (v: SeparateAnchor | ((prev: SeparateAnchor) => SeparateAnchor)) => void
   setTopBadgeAnchor: (v: TopBadgeAnchor | ((prev: TopBadgeAnchor) => TopBadgeAnchor)) => void
   setExtraBadgeAnchor: (v: ExtraBadgeAnchor | ((prev: ExtraBadgeAnchor) => ExtraBadgeAnchor)) => void
@@ -791,9 +813,9 @@ export interface PosterEditorCtx {
    * so a new title identity never consumes the previous title's draft.
    */
   /** Mirror a staged other-shape draft (ownership moves to `titleKey`). */
-  stashShapeDraft: (titleKey: string, shape: ShapeDraftShape, draft: LandscapeSettings) => void
+  stashShapeDraft: (titleKey: string, shape: ShapeDraftShape, draft: ShapeDraft) => void
   /** Read a staged draft for exactly `titleKey` (null on key mismatch). */
-  readShapeDraft: (titleKey: string, shape: ShapeDraftShape) => LandscapeSettings | null
+  readShapeDraft: (titleKey: string, shape: ShapeDraftShape) => ShapeDraft | null
   /** Claim ownership for `titleKey` with empty drafts (title open). */
   resetShapeDraftsForTitle: (titleKey: string) => void
 }
@@ -804,6 +826,11 @@ export function usePosterEditor() {
   const v = useContext(Ctx)
   if (!v) throw new Error("usePosterEditor must be inside PosterEditorProvider")
   return v
+}
+
+/** Come `usePosterEditor` ma senza provider: `null` fuori dall'editor (nessun throw). */
+export function usePosterEditorOptional(): PosterEditorCtx | null {
+  return useContext(Ctx)
 }
 
 /**
@@ -901,9 +928,9 @@ export function PosterEditorProvider({
   // `src/lib/shape-draft.ts`): single owner + per-shape staged drafts, refs
   // only (no re-render on stash — readers pull synchronously at save time).
   const shapeDraftOwnerRef = useRef<string | null>(null)
-  const shapeDraftsRef = useRef(new Map<ShapeDraftShape, LandscapeSettings>())
+  const shapeDraftsRef = useRef(new Map<ShapeDraftShape, ShapeDraft>())
   const stashShapeDraft = useCallback(
-    (titleKey: string, shape: ShapeDraftShape, draft: LandscapeSettings) => {
+    (titleKey: string, shape: ShapeDraftShape, draft: ShapeDraft) => {
       if (shapeDraftOwnerRef.current !== titleKey) {
         shapeDraftsRef.current.clear()
         shapeDraftOwnerRef.current = titleKey
@@ -911,7 +938,7 @@ export function PosterEditorProvider({
       shapeDraftsRef.current.set(shape, cloneShapeDraft(draft))
     }, [])
   const readShapeDraft = useCallback(
-    (titleKey: string, shape: ShapeDraftShape): LandscapeSettings | null => {
+    (titleKey: string, shape: ShapeDraftShape): ShapeDraft | null => {
       if (shapeDraftOwnerRef.current !== titleKey) return null
       const found = shapeDraftsRef.current.get(shape)
       return found ? cloneShapeDraft(found) : null
@@ -947,6 +974,16 @@ export function PosterEditorProvider({
     globalBadges, rankingBadges, networkLogo, networkLogoPosition, networkLogoFollowTitle, preRelease, ribbonSide, ribbonEnabled, posterShape, logoAlign,
     logoAnchor,
     qualityAnchor,
+    networkFrame,
+    qualityFrame,
+    defaultNetworkFrame,
+    defaultQualityFrame,
+    defaultNetworkFrameLandscape,
+    defaultQualityFrameLandscape,
+    defaultNetworkFrameFresh,
+    defaultQualityFrameFresh,
+    defaultNetworkFrameCard,
+    defaultQualityFrameCard,
     separateAnchor,
     topBadgeAnchor,
     extraBadgeAnchor,
@@ -1129,6 +1166,14 @@ export function PosterEditorProvider({
   const setNetworkLogoPosition = useDefaultsSetter(update, "networkLogoPosition")
   const setLogoAnchor = useDefaultsSetter(update, "logoAnchor")
   const setQualityAnchor = useDefaultsSetter(update, "qualityAnchor")
+  const setFrame = useCallback(
+    (family: BadgeFrameFamily, v: string | null) => update({ [BADGE_FRAME_REGISTRY[family].key]: v } as Partial<DefaultsState>),
+    [update])
+  const setDefaultFrame = useCallback(
+    (family: BadgeFrameFamily, v: string | null, shape?: string | null, layout: FrameLayout = "standard") => {
+      update({ [defaultFrameKeyFor(family, shape, layout)]: v } as Partial<DefaultsState>)
+    },
+    [update])
   const setSeparateAnchor = useDefaultsSetter(update, "separateAnchor")
   const setTopBadgeAnchor = useDefaultsSetter(update, "topBadgeAnchor")
   const setExtraBadgeAnchor = useDefaultsSetter(update, "extraBadgeAnchor")
@@ -1830,6 +1875,16 @@ export function PosterEditorProvider({
       networkLogoPosition,
       logoAnchor,
       qualityAnchor,
+      networkFrame,
+      qualityFrame,
+      defaultNetworkFrame,
+      defaultQualityFrame,
+      defaultNetworkFrameLandscape,
+      defaultQualityFrameLandscape,
+      defaultNetworkFrameFresh,
+      defaultQualityFrameFresh,
+      defaultNetworkFrameCard,
+      defaultQualityFrameCard,
       separateAnchor,
       topBadgeAnchor,
       extraBadgeAnchor,
@@ -1837,6 +1892,8 @@ export function PosterEditorProvider({
       setNetworkLogoPosition,
       setLogoAnchor,
       setQualityAnchor,
+      setFrame,
+      setDefaultFrame,
       setSeparateAnchor,
       setTopBadgeAnchor,
       setExtraBadgeAnchor,
@@ -2273,10 +2330,22 @@ export function PosterEditorProvider({
       logoAnchor,
       setLogoAnchor,
       qualityAnchor,
+      networkFrame,
+      qualityFrame,
+      defaultNetworkFrame,
+      defaultQualityFrame,
+      defaultNetworkFrameLandscape,
+      defaultQualityFrameLandscape,
+      defaultNetworkFrameFresh,
+      defaultQualityFrameFresh,
+      defaultNetworkFrameCard,
+      defaultQualityFrameCard,
       separateAnchor,
       topBadgeAnchor,
       extraBadgeAnchor,
       setQualityAnchor,
+      setFrame,
+      setDefaultFrame,
       setSeparateAnchor,
       setTopBadgeAnchor,
       setExtraBadgeAnchor,

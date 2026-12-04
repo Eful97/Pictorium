@@ -133,6 +133,6 @@ export const NOTCH_STEP_GLASS_SIGMA_BOOST = 1.6
 
 // Tipi condivisi dei blocchi di layout badge (anche per la geometria).
 export type RelEntry = { key: "band" | "quality" | "network" | "top"; side: LogoRelativePosition; h: number; bm: number }
-export type InkSource = { png: Buffer; left: number; top: number; body?: { left: number; top: number; w: number; h: number } }
+export type InkSource = { png: Buffer; left: number; top: number; /** Box visibile della cornice (bitmap meno padding ombra): solo editor. */ frameBox?: { left: number; top: number; w: number; h: number }; body?: { left: number; top: number; w: number; h: number } }
 export type RelFam = "genre" | "rating" | "separate" | "quality" | "network" | "top"
 export type RelBox = { left: number; top: number; w: number; h: number }

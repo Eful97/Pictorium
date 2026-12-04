@@ -6,6 +6,7 @@
  */
 
 import { SEPARATE_BOTTOM_COLORS } from "@/lib/badge-styles"
+import { frameFieldSchemas, landFrameFieldSchemas, variantFrameFieldSchemas } from "@/lib/badge-frame"
 import { BADGE_OVERFLOW_MODES } from "@/lib/badge-overflow"
 import { LOGO_ANCHORS } from "@/lib/logo-layout"
 import { QUALITY_ANCHORS, SEPARATE_ANCHORS, BOTTOM_ANCHORS, TOP_BADGE_ANCHORS, EXTRA_BADGE_ANCHORS } from "@/lib/badge-anchor"
@@ -162,6 +163,10 @@ export const configTokenSchema = z.object({
   networkLogoPosition: z.enum(NETWORK_LOGO_POSITIONS).optional(),
   logoAnchor: z.enum(LOGO_ANCHORS).optional(),
   qualityAnchor: z.enum(QUALITY_ANCHORS).optional(),
+  // Cornici chrome "x,y,w,h" (permille) o "0"; forma validata da badge-frame.
+  ...frameFieldSchemas(),
+  ...landFrameFieldSchemas(),
+  ...variantFrameFieldSchemas(),
   separateAnchor: z.enum(SEPARATE_ANCHORS).optional(),
   topBadgeAnchor: z.enum(TOP_BADGE_ANCHORS).optional(),
   extraBadgeAnchor: z.enum(EXTRA_BADGE_ANCHORS).optional(),

@@ -1,6 +1,7 @@
 import sharp from "sharp"
 import type { GenerationInput } from "./poster-generation-input"
 import { anchorCol, anchorRect, anchorRow, isActiveQualityAnchor } from "./badge-anchor"
+import { type BadgeFrame, BADGE_FRAME_REGISTRY, containScale, frameToPx } from "./badge-frame"
 import { type BadgeItemTransform, applyBadgeItemTransform, badgeItemTransform, homeIdForPainted, isNeutralBadgeItemTransform } from "./badge-item-transforms"
 import { type BadgeGeometryBox, type BadgeGeometryFamily, type BadgeGeometryItem, NETWORK_LOGO_SHIFT_Y, isTopBadgeNumberRightCorner } from "./badge-layout"
 import { isMergedQualityStrip, isRibbonRankingStyle } from "./badge-styles"
@@ -48,6 +49,7 @@ export interface PlaceQualityStackInputs {
   pushFam: (fam: "genre" | "quality" | "network" | "separate" | "rating", layer: PosterComposite) => void
   qualityAnchorEff: "auto" | "tl" | "tc" | "tr" | "ml" | "mc" | "mr" | "bl" | "bc" | "br"
   qualityBadgeResult: QualityBadgeGroupResult | null
+  qualityFrame: BadgeFrame | null
   qualityDetachedInk: Map<string, InkSource>
   qualityInkSource: InkSource | null
   qualityManual: boolean
@@ -71,7 +73,7 @@ export async function placeQualityStack(ed: PlaceQualityStackEditor, p: PlaceQua
     rankingBadgeStyle,
     ribbonSide,
   } = ed
-  const { CH, CW, badgeGeo, badgeGeoItems, displaced, effComingSoonSide, effQualityBadgeStyle, effQualityGroupLayout, effectiveItemTransforms, finalRankBadge, glassLayers, groupNotch, landscapeSharedTopLine, logoResult, logoTopAnchored, netAnchoredRight, netTopLeftBottom, networkLogoForLayout, notchEdge, pushFam, qualityAnchorEff, qualityBadgeResult, qualityDetachedInk, qualityManual, ribbonLayout, safeQualityBadgeResult, scaledBody, showComingSoon, topAnchorRankRect, topBadge, topCenterRect, topRightAnchored } = p
+  const { CH, CW, badgeGeo, badgeGeoItems, displaced, effComingSoonSide, effQualityBadgeStyle, effQualityGroupLayout, effectiveItemTransforms, finalRankBadge, glassLayers, groupNotch, landscapeSharedTopLine, logoResult, logoTopAnchored, netAnchoredRight, netTopLeftBottom, networkLogoForLayout, notchEdge, pushFam, qualityAnchorEff, qualityBadgeResult, qualityDetachedInk, qualityFrame, qualityManual, ribbonLayout, safeQualityBadgeResult, scaledBody, showComingSoon, topAnchorRankRect, topBadge, topCenterRect, topRightAnchored } = p
   let { qualityInkSource, qualityStackAnchor } = p
   if (safeQualityBadgeResult) {
     const netBaseTop = Math.round(18 * CH / 570)
@@ -112,7 +114,7 @@ export async function placeQualityStack(ed: PlaceQualityStackEditor, p: PlaceQua
     // simmetrico: il pad scala col rapporto w finale/w render.
     // Lo stacking sotto il logo network resta invariato (lì conta non
     // sovrapporsi, non la misura).
-    const qPad = qualityBadgeResult?.w
+    let qPad = qualityBadgeResult?.w
       ? Math.round(TOP_SHADOW_PAD * safeQualityBadgeResult.w / qualityBadgeResult.w)
       : TOP_SHADOW_PAD
     const sharedTopLineTop = netBaseTop + NETWORK_LOGO_SHIFT_Y - TOP_SHADOW_PAD
@@ -228,19 +230,45 @@ export async function placeQualityStack(ed: PlaceQualityStackEditor, p: PlaceQua
       top = fixed.top - qPad
     }
 
+    // Cornice `qfr` (portrait, Standard, senza linguetta): il box VISIBILE
+    // (bitmap meno pad ombra) è contenuto nella cornice e centrato (ingrandito
+    // fino al tetto `maxUpscale` del registry). Il bitmap scala con lo stesso
+    // fattore (pad incluso). Gli offset X/Y non si applicano: la cornice è la posizione.
+    let effOX = qualityBadgeOffsetX
+    let effOY = qualityBadgeOffsetY
+    let qualityFramedLeftCorner: boolean | null = null
+    if (qualityFrame) {
+      const box = frameToPx(qualityFrame, CW, CH)
+      const s = containScale(finalQualityBadge.w - 2 * qPad, finalQualityBadge.h - 2 * qPad, box.w, box.h, BADGE_FRAME_REGISTRY.quality.shapes.poster.maxUpscale)
+      if (s !== 1) {
+        const newW = Math.max(1, Math.round(finalQualityBadge.w * s))
+        const newH = Math.max(1, Math.round(finalQualityBadge.h * s))
+        const png = await sharp(finalQualityBadge.png).resize(newW, newH).png({ compressionLevel: 1 }).toBuffer()
+        finalQualityBadge = { ...finalQualityBadge, png, w: newW, h: newH }
+        qPad = Math.round(qPad * s)
+      }
+      const visLeft = box.left + Math.round((box.w - (finalQualityBadge.w - 2 * qPad)) / 2)
+      const visTop = box.top + Math.round((box.h - (finalQualityBadge.h - 2 * qPad)) / 2)
+      left = visLeft - qPad
+      top = visTop - qPad
+      effOX = 0
+      effOY = 0
+      qualityFramedLeftCorner = box.left + box.w / 2 < CW / 2
+    }
+
     // Offset applicato DOPO lo shrink anti-overlap (che ragiona sulla
     // posizione ancorata). Sulle linguette l'offset X è ignorato: il raccordo
     // resta agganciato al bordo, come il genere notch ignora l'offset Y.
-    const qualityLeftFinal = left + (groupNotch ? 0 : qualityBadgeOffsetX)
+    const qualityLeftFinal = left + (groupNotch ? 0 : effOX)
     const qualityLayer: PosterComposite = {
       input: finalQualityBadge.png,
-      top: top + qualityBadgeOffsetY,
+      top: top + effOY,
       left: qualityLeftFinal,
     }
     pushFam("quality", qualityLayer)
     // Vetro reale sotto la linguetta: il solo velo SVG non sfoca l'artwork.
     if (groupNotch === "vetro") glassLayers.add(qualityLayer)
-    const qualityGroupTop = top + qualityBadgeOffsetY
+    const qualityGroupTop = top + effOY
     const qualityGroupLeft = qualityLeftFinal
     // Per-item corrections: the group keeps its automatic anchor/offset/scale
     // (nothing else ever moves); a corrected element is composited on its own
@@ -261,7 +289,8 @@ export async function placeQualityStack(ed: PlaceQualityStackEditor, p: PlaceQua
         w: item.w * qualityItemScale,
         h: item.h * qualityItemScale,
       }
-      const itemTransform = badgeItemTransform(effectiveItemTransforms, item.id)
+      // Cornice qualità esplicita: vince sulle correzioni per-item (neutro).
+      const itemTransform = qualityFrame ? null : badgeItemTransform(effectiveItemTransforms, item.id)
       const placed = applyBadgeItemTransform(reported, itemTransform)
       if (item.png) {
         const png =
@@ -294,7 +323,7 @@ export async function placeQualityStack(ed: PlaceQualityStackEditor, p: PlaceQua
     // render path never asks for them (`?ghosts=1` is a preview diagnostic).
     if (badgeHomeGhosts) {
       for (const ghost of safeQualityBadgeResult.homeGhosts ?? []) {
-        const homeTransform = badgeItemTransform(effectiveItemTransforms, ghost.id)
+        const homeTransform = qualityFrame ? null : badgeItemTransform(effectiveItemTransforms, ghost.id)
         const box = {
           top: qualityGroupTop + ghost.top * qualityItemScale,
           left: qualityGroupLeft + ghost.left * qualityItemScale,
@@ -315,7 +344,7 @@ export async function placeQualityStack(ed: PlaceQualityStackEditor, p: PlaceQua
       }
     }
     badgeGeo.quality = {
-      top: top + qualityBadgeOffsetY,
+      top: top + effOY,
       left: qualityLeftFinal,
       w: finalQualityBadge.w,
       h: finalQualityBadge.h,
@@ -323,8 +352,10 @@ export async function placeQualityStack(ed: PlaceQualityStackEditor, p: PlaceQua
     qualityInkSource = {
       png: finalQualityBadge.png,
       left: qualityLeftFinal,
-      top: top + qualityBadgeOffsetY,
+      top: top + effOY,
       body: groupNotch && qualityBadgeResult ? scaledBody(qualityBadgeResult.body, finalQualityBadge.h / qualityBadgeResult.h) : undefined,
+      // Stesso rettangolo visibile usato dal contenimento cornice (bitmap - qPad).
+      frameBox: { left: qualityLeftFinal + qPad, top: top + effOY + qPad, w: finalQualityBadge.w - 2 * qPad, h: finalQualityBadge.h - 2 * qPad },
     }
     // Ancoraggio della colonna separati: sotto il box visibile del badge
     // qualita (asse centrale allineato) con gap ottico 6px. L'ancora sottrae
@@ -339,11 +370,11 @@ export async function placeQualityStack(ed: PlaceQualityStackEditor, p: PlaceQua
     const qNotchBody = groupNotch && qualityBadgeResult?.body ? qualityBadgeResult.body : null
     qualityStackAnchor = {
       top: qNotchBody && qualityBadgeResult
-        ? top + qualityBadgeOffsetY + Math.round((qNotchBody.top + qNotchBody.h) * finalQualityBadge.h / qualityBadgeResult.h)
-        : top + qualityBadgeOffsetY + finalQualityBadge.h - qBottomPad,
+        ? top + effOY + Math.round((qNotchBody.top + qNotchBody.h) * finalQualityBadge.h / qualityBadgeResult.h)
+        : top + effOY + finalQualityBadge.h - qBottomPad,
       centerX: qualityLeftFinal + finalQualityBadge.w / 2,
-      leftCorner: isRightRibbonCorner,
-      boxTop: top + qualityBadgeOffsetY + qPad,
+      leftCorner: qualityFramedLeftCorner ?? isRightRibbonCorner,
+      boxTop: top + effOY + qPad,
       bottomRow: isActiveQualityAnchor(qualityAnchorEff) && anchorRow(qualityAnchorEff) === "b",
     }
   }

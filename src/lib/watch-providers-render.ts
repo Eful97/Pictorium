@@ -39,6 +39,12 @@ export async function renderWatchProviderRow(
   iconPx: number,
   loadLogo: WatchLogoLoader = loadWatchProviderLogo,
   signal?: AbortSignal,
+  /**
+   * Forma (solo il rapporto) della cornice network: le icone si dispongono a
+   * griglia con le colonne che le fanno stare più grandi nella cornice
+   * (1 = colonna, N = riga). Assente = fila singola storica.
+   */
+  frameTarget?: { w: number; h: number } | null,
 ): Promise<{ png: Buffer; w: number; h: number } | null> {
   if (providers.length === 0 || iconPx < 8) return null
   try {
@@ -65,12 +71,26 @@ export async function renderWatchProviderRow(
 
     const slots = icons
     const gap = Math.round(iconPx * 0.18)
-    const w = slots.length * iconPx + (slots.length - 1) * gap
-    const png = await sharp({ create: { width: w, height: iconPx, channels: 4, background: { r: 0, g: 0, b: 0, alpha: 0 } } })
-      .composite(slots.map((input, i) => ({ input, left: i * (iconPx + gap), top: 0 })))
+    const n = slots.length
+    let cols = n
+    if (frameTarget && frameTarget.w > 0 && frameTarget.h > 0) {
+      let best = 0
+      for (let c = 1; c <= n; c++) {
+        const rows = Math.ceil(n / c)
+        const gw = c * iconPx + (c - 1) * gap
+        const gh = rows * iconPx + (rows - 1) * gap
+        const scale = Math.min(frameTarget.w / gw, frameTarget.h / gh)
+        if (scale > best * 1.001) { best = scale; cols = c }
+      }
+    }
+    const rows = Math.ceil(n / cols)
+    const w = cols * iconPx + (cols - 1) * gap
+    const h = rows * iconPx + (rows - 1) * gap
+    const png = await sharp({ create: { width: w, height: h, channels: 4, background: { r: 0, g: 0, b: 0, alpha: 0 } } })
+      .composite(slots.map((input, i) => ({ input, left: (i % cols) * (iconPx + gap), top: Math.floor(i / cols) * (iconPx + gap) })))
       .png()
       .toBuffer()
-    return { png, w, h: iconPx }
+    return { png, w, h }
   } catch {
     return null
   }

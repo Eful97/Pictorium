@@ -463,3 +463,32 @@ describe("presets hardening: canonicalized enum/inert keys", () => {
     }
   })
 })
+
+describe("frame params nfr/qfr (network + landscape)", () => {
+  it("every frame param is in posterQuerySchema and the cache allowlist", async () => {
+    const { FRAME_PARAMS } = await import("@/lib/badge-frame")
+    expect([...FRAME_PARAMS]).toEqual(["nfr", "qfr"])
+    for (const key of FRAME_PARAMS) {
+      expect(Object.keys(posterQuerySchema.shape), key).toContain(key)
+      expect(POSTER_CACHE_ALLOWLIST.has(key), key).toBe(true)
+    }
+  })
+
+  it("nfr variants collapse onto the same cache key; garbage is deleted", () => {
+    const key = (q: string, landscape?: boolean) => normalizePosterCacheParams(new URLSearchParams(q), { landscape }).toString()
+    const canon = key("nfr=10,20,30,40")
+    expect(key("nfr=010,20,30,40")).toBe(canon)
+    expect(key("nfr=%2010,%2020, 30 ,40%20")).toBe(canon)
+    expect(key("nfr=")).toBe(key("nfr=0"))
+    expect(key("nfr=0")).not.toBe(key(""))
+    expect(normalizePosterCacheParams(new URLSearchParams("nfr=garbage")).has("nfr")).toBe(false)
+  })
+
+  it("landscape keeps both families (both have a landscape spec), canonicalized", () => {
+    const land = normalizePosterCacheParams(new URLSearchParams("nfr=010,20,30,40&qfr=1,2,300,400"), { landscape: true })
+    expect(land.get("nfr")).toBe("10,20,30,40")
+    expect(land.get("qfr")).toBe("1,2,300,400")
+    const hardened = hardenPosterSearchParams(new URLSearchParams("nfr=010,20,30,40"), { ...BASE, landscape: true })
+    expect(hardened.get("nfr")).toBe("10,20,30,40")
+  })
+})

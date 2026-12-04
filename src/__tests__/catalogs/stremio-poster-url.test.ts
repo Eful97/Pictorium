@@ -348,3 +348,49 @@ describe("buildStremioPosterUrl", () => {  it("adds a mapping version parameter 
     expect(resolveConfig(url, styled).topShade).toBe(80)
   })
 })
+
+describe("buildStremioPosterUrl network/landscape frame emission (nfr/qfr)", () => {
+  const base = { origin: "http://localhost:3000", type: "movie" as const, id: 42 }
+  const FRAME = "100,200,300,400"
+  const LAND = "50,60,200,150"
+
+  it("emits neither nfr nor qfr when no frame is effective (byte-identical)", () => {
+    const withNone = buildStremioPosterUrl({ ...base, defaults: { badgeStyle: "bar" }, mapping: null })
+    const withZero = buildStremioPosterUrl({ ...base, defaults: { badgeStyle: "bar", networkFrame: "0", qualityFrame: "0" }, mapping: null })
+    for (const url of [withNone, withZero]) {
+      expect(url.searchParams.has("nfr")).toBe(false)
+      expect(url.searchParams.has("qfr")).toBe(false)
+    }
+    expect(withNone.search).toBe(withZero.search)
+  })
+
+  it("emits nfr from defaults and nfr=0 only to clear a default the title turned off", () => {
+    expect(buildStremioPosterUrl({ ...base, defaults: { networkFrame: FRAME }, mapping: null }).searchParams.get("nfr")).toBe(FRAME)
+    const off = { ...mapping("2026-07-16T10:15:30.000Z"), networkFrame: "0" } as Mapping
+    expect(buildStremioPosterUrl({ ...base, defaults: { networkFrame: FRAME }, mapping: off }).searchParams.get("nfr")).toBe("0")
+    expect(buildStremioPosterUrl({ ...base, defaults: { networkFrame: null }, mapping: off }).searchParams.has("nfr")).toBe(false)
+  })
+
+  it("landscape reads ONLY the *FrameLandscape keys (never the portrait ones)", () => {
+    const portraitOnly = buildStremioPosterUrl({ ...base, defaults: { networkFrame: FRAME, qualityFrame: FRAME }, mapping: null, forceShape: "landscape" })
+    expect(portraitOnly.searchParams.has("nfr")).toBe(false)
+    expect(portraitOnly.searchParams.has("qfr")).toBe(false)
+    const land = buildStremioPosterUrl({ ...base, defaults: { networkFrameLandscape: LAND, qualityFrameLandscape: LAND }, mapping: null, forceShape: "landscape" })
+    expect(land.searchParams.get("nfr")).toBe(LAND)
+    expect(land.searchParams.get("qfr")).toBe(LAND)
+  })
+
+  it("portrait ignores the landscape keys", () => {
+    const url = buildStremioPosterUrl({ ...base, defaults: { networkFrameLandscape: LAND, qualityFrameLandscape: LAND }, mapping: null })
+    expect(url.searchParams.has("nfr")).toBe(false)
+    expect(url.searchParams.has("qfr")).toBe(false)
+  })
+
+  it("render config: landscape resolves the landscape chain, portrait the portrait chain", () => {
+    const m = { ...mapping("2026-07-16T10:15:30.000Z"), networkFrame: FRAME, networkFrameLandscape: LAND } as Mapping
+    const port = resolvePosterRenderConfig({ searchParams: new URLSearchParams(), mapping: m, configOverride: null, sd: {}, hasQuery: false, showBadges: true, rankingBadges: true, animeRank: null, rankingResult: null, finalRank: null, lang: "it" })
+    expect(port.frames.network).toEqual({ x: 100, y: 200, w: 300, h: 400 })
+    const land = resolvePosterRenderConfig({ searchParams: new URLSearchParams("shape=landscape"), mapping: m, configOverride: null, sd: {}, hasQuery: true, showBadges: true, rankingBadges: true, animeRank: null, rankingResult: null, finalRank: null, lang: "it" })
+    expect(land.frames.network).toEqual({ x: 50, y: 60, w: 200, h: 150 })
+  })
+})

@@ -1,3 +1,4 @@
+import { fitProviderIntoFrame, type ProviderFramePx } from "./frame-provider-fit"
 import sharp from "sharp"
 import type { RatingItem } from "./custom-rating/types"
 import { formatRating } from "./custom-rating/formatter"
@@ -1943,6 +1944,12 @@ export interface ComposeFreshInput {
   readonly meta: FreshMetaInput
   readonly logo: { png: Buffer; w: number; h: number } | null
   readonly provider: { png: Buffer; w: number; h: number } | null
+  /**
+   * Cornice utente del network (Fresh, `nfrf`): il provider è contain-fit nel
+   * box e centrato; vince su offset/scala/follow/fixed. Nessuno spazio è
+   * riservato sotto la colonna meta (niente collision avoidance).
+   */
+  readonly providerFrame?: ProviderFramePx | null
   /** Badge font for the meta column (default "inter" = historic render). */
   readonly badgeFont?: BadgeFont | null
   /**
@@ -2230,6 +2237,16 @@ async function composeFreshInner(
     1,
     Math.min(input.CH, Math.round((geo.landscapeTitleMaxH * logoScaleEff) / 100)),
   )
+  // Cornice network (Fresh): il provider esce dalla colonna (nessuna riserva
+  // sotto il blocco meta) ed è contain-fit nel box utente.
+  const columnProvider = input.providerFrame ? null : input.provider
+  const placeFramedProvider = async (): Promise<void> => {
+    if (!input.provider || !input.providerFrame) return
+    const fit = await fitProviderIntoFrame(input.provider.png, input.providerFrame)
+    if (!fit) return
+    layers.push({ input: fit.png, top: fit.top, left: fit.left })
+    overlayGeo.provider = { top: fit.top, left: fit.left, w: fit.w, h: fit.h }
+  }
   const clampLayerX = (w: number, x: number): number =>
     Math.max(0, Math.min(Math.round(x), Math.max(0, input.CW - w)))
   const clampLayerY = (h: number, y: number): number =>
@@ -2242,7 +2259,7 @@ async function composeFreshInner(
     // meta block in its own column, clamped inside the canvas). The
     // reservation follows the effective provider scale (neutral 100 =
     // historic value, byte-identical).
-    const reservedBelow = (input.provider ? effProvMaxH + providerGap : 0) + bottomMargin
+    const reservedBelow = (columnProvider ? effProvMaxH + providerGap : 0) + bottomMargin
     const metaMaxH = Math.max(24, input.CH - reservedBelow - FRESH_BOTTOM_TOP_SAFE)
     const meta = await renderFreshMetaColumn(rows, geo, input.badgeFont ?? "inter", metaMaxH)
     // Landscape unranked shares the task9 landscape base slot (historic
@@ -2251,8 +2268,8 @@ async function composeFreshInner(
     const unrankedTitleMaxW = geo.isPortrait ? effTitleMaxW : effLandscapeTitleMaxW
     const unrankedTitleMaxH = geo.isPortrait ? input.CH : effLandscapeTitleMaxH
     const logoBox = input.logo ? await fitFreshTitleLogo(input.logo, unrankedTitleMaxW, unrankedTitleMaxH) : null
-    const providerBox = input.provider
-      ? await fitFreshProviderLogo(input.provider, effProvMaxW, effProvMaxH)
+    const providerBox = columnProvider
+      ? await fitFreshProviderLogo(columnProvider, effProvMaxW, effProvMaxH)
       : null
     const place = freshUnrankedPlacement(
       geo,
@@ -2279,13 +2296,14 @@ async function composeFreshInner(
       layers.push({ input: logoBox.png, top: place.logoTop, left: place.logoLeft })
       overlayGeo.logo = { top: place.logoTop, left: place.logoLeft, w: logoBox.w, h: logoBox.h }
     }
+    await placeFramedProvider()
     emitGeometry()
     return { layers, bottomIndex }
   }
   // Reserved height below the meta block: provider slot (when a provider
   // mark is composed, following the effective provider scale — neutral 100
   // = historic value) + bottom margin. The column shrinks into the rest.
-  const reservedBelow = (input.provider ? effProvMaxH + providerGap : 0) + bottomMargin
+  const reservedBelow = (columnProvider ? effProvMaxH + providerGap : 0) + bottomMargin
   const metaMaxH = Math.max(24, input.CH - Math.round(geo.metaTop) - reservedBelow)
   const meta = await renderFreshMetaColumn(rows, geo, input.badgeFont ?? "inter", metaMaxH, "start")
   // Ranked column axis: the numeral's real left ink edge (follows the user
@@ -2310,8 +2328,9 @@ async function composeFreshInner(
     overlayGeo.meta = { top, left, w: meta.w, h: meta.h }
     columnBottom = top + meta.h
   }
-  if (input.provider) {
-    const fitted = await fitFreshProviderLogo(input.provider, effProvMaxW, effProvMaxH)
+  await placeFramedProvider()
+  if (columnProvider) {
+    const fitted = await fitFreshProviderLogo(columnProvider, effProvMaxW, effProvMaxH)
     if (isFreshFixedProvider(t)) {
       // Absolute-positioning contract: verbatim coords, clamped in canvas —
       // no auto anchor, no offsets, no gap (same as the standard layout).

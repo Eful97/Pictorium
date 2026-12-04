@@ -1,3 +1,4 @@
+import { frameParamEntries, type VariantFrameParam } from "@/lib/badge-frame"
 import { POSTER_URL_VERSION } from "@/lib/render-version"
 import type { BadgeStyle, RankingBadgeStyle, QualityBadgeStyle, BadgeFont, SeparateRatingsStyle, ExtraBadgeStyle, ExtraBadgeFollowRank, AwardBadgeMode } from "@/lib/badge-styles"
 import { getSeparateBadgeDefaultScale, getSeparateRatingsStyleForShape, isAgeBadgeStyle, isAwardBadgeMode, isBottomSeparateRatingsStyle, isColumnSeparateRatingsStyle, isQualityBadgeStyle, DEFAULT_QUALITY_BADGE_STYLE, DEFAULT_AWARD_BADGE_MODE } from "@/lib/badge-styles"
@@ -133,6 +134,10 @@ export interface StremioPosterParamsInput {
   readonly networkLogoPosition?: import("@/lib/types").NetworkLogoPosition
   readonly logoAnchor?: import("@/lib/logo-layout").LogoAnchor
   readonly qualityAnchor?: import("@/lib/badge-anchor").QualityAnchor
+  /** `nfr`/`qfr` (cornici permille, per shape): emessi solo quando impostati. */
+  readonly frames?: import("@/lib/badge-frame").BadgeFrameParamValues
+  /** `nfrf`/`qfrf`/`nfrc`/`qfrc` (cornici per layout Fresh/Card, portrait): coppie già risolte. */
+  readonly variantFrames?: ReadonlyArray<readonly [VariantFrameParam, string]>
   /** `sepanc` (colonna rating separati): emesso solo se diverso da `auto`. */
   readonly separateAnchor?: import("@/lib/badge-anchor").SeparateAnchor
   readonly topBadgeAnchor?: import("@/lib/badge-anchor").TopBadgeAnchor
@@ -523,6 +528,9 @@ export function buildStremioPosterSearchParams(input: StremioPosterParamsInput):
   if (input.networkLogoFollowTitle === false) params.set("netFollow", "0")
   if (input.logoAnchor && input.logoAnchor !== "auto") params.set("lanc", input.logoAnchor)
   if (input.qualityAnchor && input.qualityAnchor !== "auto") params.set("qanc", input.qualityAnchor)
+  // Emissione esplicita (perf invariant 8): null = none effettivo -> "0".
+  for (const [param, value] of frameParamEntries(input.frames ?? {})) params.set(param, value)
+  for (const [param, value] of input.variantFrames ?? []) params.set(param, value)
   if (input.separateAnchor && input.separateAnchor !== "auto") params.set("sepanc", input.separateAnchor)
   if (input.topBadgeAnchor && input.topBadgeAnchor !== "auto") params.set("tanc", input.topBadgeAnchor)
   if (input.extraBadgeAnchor && input.extraBadgeAnchor !== "auto") params.set("xanc", input.extraBadgeAnchor)

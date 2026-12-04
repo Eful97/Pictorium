@@ -134,6 +134,7 @@
  * shared SVG/text utilities only.
  */
 
+import { fitProviderIntoFrame, type ProviderFramePx } from "./frame-provider-fit"
 import sharp from "sharp"
 import type { PosterShape } from "./types"
 import {
@@ -212,6 +213,12 @@ export interface CardLayoutInput {
   readonly titleLogo?: Buffer | null
   /** Optional already-resolved provider/network bitmap (null = omitted). */
   readonly providerLogo?: Buffer | null
+  /**
+   * Cornice utente del network (Card, `nfrc`): contain-fit dal bitmap
+   * originale, centrato nel box; vince su offset/scala/placeCardProviderMark.
+   * La banda metadata non si sposta per il provider incorniciato.
+   */
+  readonly providerFrame?: ProviderFramePx | null
   /**
    * Existing title scale control (`scale`, %; the same value the Standard
    * path sizes the base bitmap with). Null/absent = neutral 100 = base slot
@@ -1984,6 +1991,10 @@ export async function renderCardPoster(input: CardLayoutInput): Promise<Buffer> 
   const providerFit = await (async () => {
     const src = input.providerLogo
     if (!src || src.length === 0) return null
+    if (input.providerFrame) {
+      const fit = await fitProviderIntoFrame(src, input.providerFrame)
+      return fit ? { fitted: { png: fit.png, w: fit.w, h: fit.h }, px: fit.left, py: fit.top, framed: true } : null
+    }
     const scaleEff = resolveCardProviderScale(input.providerScale)
     const effMaxW = Math.max(
       1,
@@ -1996,7 +2007,7 @@ export async function renderCardPoster(input: CardLayoutInput): Promise<Buffer> 
     const cardBottom = geo.card.y + geo.card.height
     const basePx = placeCardProviderMark(geo.provider.centerX, fitted.w, CW, CH, skin, geo.card.x, py, cardBottom)
     const px = pox === 0 ? basePx : clampInt(basePx + pox, 0, Math.max(0, CW - fitted.w))
-    return { fitted, px, py }
+    return { fitted, px, py, framed: false }
   })()
   if (providerFit) {
     const provPlaced = await placeInCanvas(providerFit.fitted.png, providerFit.fitted.w, providerFit.fitted.h, providerFit.px, providerFit.py, CW, CH)
@@ -2014,7 +2025,7 @@ export async function renderCardPoster(input: CardLayoutInput): Promise<Buffer> 
   // the base footprint), so an enlarged `netscale` mark never overlaps the
   // text. A collapsed remainder omits the block without error.
   let band = cardMetadataBand(CW, CH, geo)
-  if (band && providerFit) {
+  if (band && providerFit && !providerFit.framed) {
     const needX0 = providerFit.px + providerFit.fitted.w + META_PROVIDER_GAP
     if (needX0 > band.x0) {
       const w = band.x1 - needX0

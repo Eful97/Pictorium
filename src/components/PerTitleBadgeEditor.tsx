@@ -1,13 +1,12 @@
 "use client"
 
 import { useEffect, useState } from "react"
-import { Move, X } from "lucide-react"
+import { X } from "lucide-react"
 import { Modal } from "@/components/ui/Modal"
 import { PosterBadgeDragLayer } from "@/components/settings/PosterBadgeDragLayer"
 import { DragGridToggle } from "@/components/settings/DragGridControls"
 import { readDragGrid, writeDragGrid } from "@/lib/drag-grid-pref"
 import { usePerTitleBadgeGeometry } from "@/lib/usePerTitleBadgeGeometry"
-import { readBadgeDragEnabled, writeBadgeDragEnabled } from "@/lib/badge-drag-pref"
 import { useT } from "@/lib/contexts/TranslationContext"
 
 /**
@@ -39,7 +38,6 @@ export function PerTitleBadgeEditor({
   imgSrc,
   shape,
   identity,
-  userId,
 }: {
   isOpen: boolean
   onClose: () => void
@@ -50,28 +48,14 @@ export function PerTitleBadgeEditor({
   shape: "poster" | "landscape"
   /** Title identity (`media_type:id`): remount key + write guard. */
   identity: string
-  userId: string | null
 }) {
   const { t } = useT()
   const adapter = usePerTitleBadgeGeometry(identity)
   const [targetLevel, setTargetLevel] = useState<"group" | "item">("group")
-  // Same opt-out pointer preference as the settings editor: one user-facing
-  // switch, never a render parameter.
-  const [dragEnabled, setDragEnabled] = useState(true)
   const [dragGrid, setDragGrid] = useState(false)
   useEffect(() => {
     setDragGrid(readDragGrid())
   }, [])
-  useEffect(() => {
-    setDragEnabled(readBadgeDragEnabled(userId))
-  }, [userId])
-  const toggleDrag = () => {
-    setDragEnabled((prev) => {
-      const next = !prev
-      writeBadgeDragEnabled(userId, next)
-      return next
-    })
-  }
 
   return (
     <Modal isOpen={isOpen} onClose={onClose} testId="per-title-badge-editor" className="w-full max-w-3xl">
@@ -106,22 +90,6 @@ export function PerTitleBadgeEditor({
               </button>
             ))}
           </div>
-          <button
-            type="button"
-            data-testid="per-title-badge-editor-drag-toggle"
-            aria-pressed={dragEnabled}
-            aria-label={t("ui.badgeDragToggle")}
-            title={t("ui.badgeDragHint")}
-            onClick={toggleDrag}
-            className={`flex items-center gap-1 min-h-[36px] px-3 rounded-lg border text-xs font-semibold transition cursor-pointer active:scale-95 ${
-              dragEnabled
-                ? "bg-accent-orange/20 text-accent-orange border-accent-orange/50"
-                : "bg-white/10 text-zinc-100 border-white/20 hover:bg-white/20"
-            }`}
-          >
-            <Move className="w-3.5 h-3.5" />
-            <span>{t(dragEnabled ? "ui.badgeDragModeOn" : "ui.badgeDragModeOff")}</span>
-          </button>
           <DragGridToggle
             compact
             enabled={dragGrid}
@@ -156,7 +124,6 @@ export function PerTitleBadgeEditor({
               previewUrl={previewUrl}
               shape={shape}
               enabled={isOpen}
-              dragMode={dragEnabled}
               gridOn={dragGrid}
               targetLevel={targetLevel}
               adapter={adapter}

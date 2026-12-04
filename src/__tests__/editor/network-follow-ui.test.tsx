@@ -722,3 +722,20 @@ describe("usePosterSave network follow", () => {
     expect(profile.networkLogoOffsetX).toBe(300)
   })
 })
+
+describe("TransformControls network frame lock (nfr)", () => {
+  it("a resolved network frame locks the follow switch and the X/Y offsets", async () => {
+    seedDefaults({ networkFrame: "100,200,300,120" })
+    renderWithProbe(createElement(TransformControls), { selected: TITLE, previewUrl: PREVIEW_URL } as never)
+    await act(async () => {})
+    expect(followSwitch().hasAttribute("disabled")).toBe(true)
+    expect(screen.getByTestId("network-offset-lock").getAttribute("aria-disabled")).toBe("true")
+  })
+
+  it("control: no frame keeps the follow switch enabled once ready", async () => {
+    seedDefaults({})
+    renderWithProbe(createElement(TransformControls), { selected: TITLE, previewUrl: PREVIEW_URL } as never)
+    await waitForSwitchEnabled()
+    expect(followSwitch().hasAttribute("disabled")).toBe(false)
+  })
+})

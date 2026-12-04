@@ -2,6 +2,7 @@
 
 import React, { createContext, useContext, useState, useEffect, useCallback, useRef, useMemo, useSyncExternalStore } from "react"
 import type { SearchResult, TMDBImage, Mapping, PosterShape } from "./types"
+import { resolvePreviewFrameParam } from "./badge-frame"
 import { effectiveShapeDefaultAge, effectiveShapeDefaultAwardMode } from "./poster-layout-resolve"
 import { resolveEffectiveSeasonalTheme } from "./seasonal-theme"
 import { posterUrl, titleOf, yearOf, STREAMING_PLATFORMS, mergeImageLists, isCustomPosterUrl, type ImageLists } from "./utils"
@@ -391,6 +392,8 @@ export function usePictorium(): PictoriumCtx {
     networkLogoPosition, 
     logoAnchor,
     qualityAnchor,
+    networkFrame,
+    qualityFrame,
     separateAnchor,
     topBadgeAnchor,
     extraBadgeAnchor,
@@ -1192,11 +1195,11 @@ export function usePictorium(): PictoriumCtx {
         // Preview WYSIWYG nel namespace (altrimenti mostra il globale).
         userId: currentUserId,
       },
-      { globalBadges, rankingBadges, badgeStyle, rankingBadgeStyle, extraBadgeStyle, badgeFont, uppercaseBottom: defaultUppercaseBottom, uppercaseTop: defaultUppercaseTop, sepColor: defaultSepColor, qualityBadgeStyle, qualityGroupLayout, videoFormats, badgeGenre, badgeYear, badgeRating, badgeQuality, ageBadge: previewAgeBadge, ageCountry: previewAgeCountry, ageBadgeStyle: previewAgeBadgeStyle, awardBadgeStyle: previewAwardBadgeStyle, customRatings, ratingSources, separateRatings, separateRatingsStyle, posterLayout, posterFreshScope, customBadge, disabledContentTags: editorCtx.defaultDisabledContentTags ?? undefined, disabledNetworks: editorCtx.defaultDisabledNetworks ?? undefined, watchProviders: isLandscapePreview ? editorCtx.defaultWatchProvidersLandscape : editorCtx.defaultWatchProviders, watchProvidersMax: editorCtx.defaultWatchProvidersMax, watchRegion: editorCtx.defaultWatchRegion, typeIcon: isLandscapePreview ? editorCtx.defaultTypeIconLandscape : editorCtx.defaultTypeIcon, rankTrend: isLandscapePreview ? editorCtx.defaultRankTrendLandscape : editorCtx.defaultRankTrend, gradientHeight: isLandscapePreview ? landscapeBlur.gradientHeight : gradientHeight, blurIntensity: isLandscapePreview ? landscapeBlur.blurIntensity : blurIntensity, blurFade: isLandscapePreview ? landscapeBlur.blurFade : blurFade, blurDarkness: isLandscapePreview ? landscapeBlur.blurDarkness : blurDarkness, blurEnabled: isLandscapePreview ? landscapeBlur.blurEnabled : blurEnabled, tintStrength: isLandscapePreview ? landscapeBlur.tintStrength : tintStrength, topShade: isLandscapePreview ? landscapeBlur.topShade : topShade, topShadeHeight: isLandscapePreview ? landscapeBlur.topShadeHeight : topShadeHeight, networkLogo, networkLogoPosition, logoAnchor, qualityAnchor, separateAnchor, topBadgeAnchor, extraBadgeAnchor, bottomAnchor, networkLogoFollowTitle, preRelease, ribbonSide, ribbonEnabled, posterShape, logoAlign, topBadgeScale, topBadgeOffsetX, topBadgeOffsetY, extraBadgeScale: extraBadgeScale ?? undefined, extraBadgeOffsetX: extraBadgeOffsetX ?? undefined, extraBadgeOffsetY: extraBadgeOffsetY ?? undefined, genreBadgeScale, qualityBadgeScale, networkLogoScale, separateBadgeScale, separateBadgeOffsetX, separateBadgeOffsetY, badgeItemTransforms, genreBadgeOffsetX, genreBadgeOffsetY, qualityBadgeOffsetX, qualityBadgeOffsetY, networkLogoOffsetX, networkLogoOffsetY, genreTopWhenFree: editorCtx.defaultGenreTopWhenFree, badgeOverflow: editorCtx.defaultBadgeOverflow },
+      { globalBadges, rankingBadges, badgeStyle, rankingBadgeStyle, extraBadgeStyle, badgeFont, uppercaseBottom: defaultUppercaseBottom, uppercaseTop: defaultUppercaseTop, sepColor: defaultSepColor, qualityBadgeStyle, qualityGroupLayout, videoFormats, badgeGenre, badgeYear, badgeRating, badgeQuality, ageBadge: previewAgeBadge, ageCountry: previewAgeCountry, ageBadgeStyle: previewAgeBadgeStyle, awardBadgeStyle: previewAwardBadgeStyle, customRatings, ratingSources, separateRatings, separateRatingsStyle, posterLayout, posterFreshScope, customBadge, disabledContentTags: editorCtx.defaultDisabledContentTags ?? undefined, disabledNetworks: editorCtx.defaultDisabledNetworks ?? undefined, watchProviders: isLandscapePreview ? editorCtx.defaultWatchProvidersLandscape : editorCtx.defaultWatchProviders, watchProvidersMax: editorCtx.defaultWatchProvidersMax, watchRegion: editorCtx.defaultWatchRegion, typeIcon: isLandscapePreview ? editorCtx.defaultTypeIconLandscape : editorCtx.defaultTypeIcon, rankTrend: isLandscapePreview ? editorCtx.defaultRankTrendLandscape : editorCtx.defaultRankTrend, gradientHeight: isLandscapePreview ? landscapeBlur.gradientHeight : gradientHeight, blurIntensity: isLandscapePreview ? landscapeBlur.blurIntensity : blurIntensity, blurFade: isLandscapePreview ? landscapeBlur.blurFade : blurFade, blurDarkness: isLandscapePreview ? landscapeBlur.blurDarkness : blurDarkness, blurEnabled: isLandscapePreview ? landscapeBlur.blurEnabled : blurEnabled, tintStrength: isLandscapePreview ? landscapeBlur.tintStrength : tintStrength, topShade: isLandscapePreview ? landscapeBlur.topShade : topShade, topShadeHeight: isLandscapePreview ? landscapeBlur.topShadeHeight : topShadeHeight, networkLogo, networkLogoPosition, logoAnchor, qualityAnchor, networkFrame: resolvePreviewFrameParam("network", isLandscapePreview ? "landscape" : "poster", networkFrame, isLandscapePreview ? editorCtx.defaultNetworkFrameLandscape : editorCtx.defaultNetworkFrame), qualityFrame: resolvePreviewFrameParam("quality", isLandscapePreview ? "landscape" : "poster", qualityFrame, isLandscapePreview ? editorCtx.defaultQualityFrameLandscape : editorCtx.defaultQualityFrame), separateAnchor, topBadgeAnchor, extraBadgeAnchor, bottomAnchor, networkLogoFollowTitle, preRelease, ribbonSide, ribbonEnabled, posterShape, logoAlign, topBadgeScale, topBadgeOffsetX, topBadgeOffsetY, extraBadgeScale: extraBadgeScale ?? undefined, extraBadgeOffsetX: extraBadgeOffsetX ?? undefined, extraBadgeOffsetY: extraBadgeOffsetY ?? undefined, genreBadgeScale, qualityBadgeScale, networkLogoScale, separateBadgeScale, separateBadgeOffsetX, separateBadgeOffsetY, badgeItemTransforms, genreBadgeOffsetX, genreBadgeOffsetY, qualityBadgeOffsetX, qualityBadgeOffsetY, networkLogoOffsetX, networkLogoOffsetY, genreTopWhenFree: editorCtx.defaultGenreTopWhenFree, badgeOverflow: editorCtx.defaultBadgeOverflow },
       localConfigToken,
     )
     setPreviewUrl(url)
-  }, [stremioPreview, stremioPreviewUrl, navigation.selected, navigation.previewPoster, navigation.selectedLogo, navigation.seasonalTheme, navigation.listRank, navigation.listRegion, seasonalTheme, selectedBackdrop,
+  }, [stremioPreview, networkFrame, qualityFrame, editorCtx.defaultNetworkFrame, editorCtx.defaultQualityFrame, editorCtx.defaultNetworkFrameLandscape, editorCtx.defaultQualityFrameLandscape, stremioPreviewUrl, navigation.selected, navigation.previewPoster, navigation.selectedLogo, navigation.seasonalTheme, navigation.listRank, navigation.listRegion, seasonalTheme, selectedBackdrop,
     previewBaseAuto, portraitBaseChoice, savedPortraitBase, logoText, logoFont, logoDisabled, autoWordmark,
     logoScale, logoScaleExplicit, logoOffsetX, logoOffsetY, backdropScale, backdropOffsetX, backdropOffsetY,
     metaInfo, trendRank, trending.mdblistAnimeList, topEdgeColor, bottomEdgeColor, accentColor, autoAccentColor, lang, tmdbKey,
@@ -1866,6 +1869,8 @@ export function usePictorium(): PictoriumCtx {
     setLogoScale, setLogoOffsetX, setLogoOffsetY, networkLogo, networkLogoPosition, networkLogoFollowTitle, ribbonEnabled, lang, episodeGroupId, episodeThumbnailStills, thumbnailRotationOverride, posterShape, posterLayout, posterFreshScope,
     logoAnchor,
     qualityAnchor,
+    networkFrame,
+    qualityFrame,
     separateAnchor,
     topBadgeAnchor,
     extraBadgeAnchor,

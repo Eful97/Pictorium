@@ -33,6 +33,7 @@ import { ANIME_RANK_MAX, parseSashOrder } from "./badge-priority"
 import { MAX_QUALITY_MARKS, isQualityMarkId } from "./quality-badge-pack"
 import { normalizeLogoFont, sanitizeLogoText } from "./text-logo"
 import { canonicalizeBadgeItemTransforms } from "./badge-item-transforms"
+import { FRAME_PARAMS, VARIANT_FRAME_PARAMS, canonicalizeFrameParams } from "./badge-frame"
 import { DEFAULT_IMAGE_QUALITY, THUMBNAIL_BASE_WIDTH, THUMBNAIL_QUALITY_WIDTH, isImageQuality, type ImageQuality } from "./image-quality"
 
 // Env a module level (convenzione del repo: un cambio richiede restart).
@@ -180,7 +181,7 @@ export const POSTER_CACHE_ALLOWLIST: ReadonlySet<string> = new Set([
   "theme",
   // Funzionali (letti dalla route / poster-config, mai stile libero).
   "badges", "ranking", "rt", "bg", "by", "gs", "br", "bq", "qbs", "awardstyle", "ribbon", "cr", "sep", "netLogo", "netPos", "lanc", "qanc", "sepanc", "tanc", "xanc", "banc", "netFollow", "wp", "wpr", "wpm", "ti",
-  "age", "agecountry", "agebs",
+  "age", "agecountry", "agebs", ...FRAME_PARAMS, ...VARIANT_FRAME_PARAMS,
   "pre", "side", "hideLogo", "tint", "be", "preview", "u", "user",
   "config", "c", "api_key", "mdblist_key", "simkl_key", "tvdb_key",
   "region", "country", "logoFit", "debug", "netgeo", "df", "gtop", "bov",
@@ -505,6 +506,8 @@ export interface HardenPosterQueryInput {
   readonly mappingLogoText?: string | null
   /** Font del wordmark salvato (enum badge; normalizzato al sito d'uso). */
   readonly mappingLogoFont?: string | null
+  /** Shape effettiva del render (resolvePosterShape). Assente = solo `shape=` della query. */
+  readonly landscape?: boolean
 }
 
 /**
@@ -550,6 +553,12 @@ export function hardenPosterSearchParams(
   if (params.has("bit")) {
     params.set("bit", canonicalizeBadgeItemTransforms(params.get("bit"), { quantize: quantizeNumerics }) ?? "")
   }
+  // Cornice qualità (`qfr`): forma "x,y,w,h" in permille, clamp deterministico.
+  // Vuoto/`0` = none esplicito (presenza preservata, così un override può
+  // azzerare un valore ereditato); invalido = parametro rimosso. Niente
+  // quantizzazione: l'editor deve restare identico.
+  // Landscape: famiglie senza spec landscape eliminate. Shape EFFETTIVA (input.landscape).
+  canonicalizeFrameParams(params, input.landscape ?? (params.get("shape") ?? "").toLowerCase() === "landscape")
 
   if (params.has("ac")) {
     const ac = canonicalizeAccent(params.get("ac"))

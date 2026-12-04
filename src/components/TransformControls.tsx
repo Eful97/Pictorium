@@ -17,6 +17,8 @@ import { GradientPresetRow } from "@/components/GradientPresetRow"
 import { SliderRow } from "@/components/SliderRow"
 import { resolveSeparateBadgeScaleFallback, separateBadgeScaleToUI, uiToSeparateBadgeScale, SEPARATE_BADGE_SCALE_UI_MIN, SEPARATE_BADGE_SCALE_UI_MAX, getSeparateRatingsStyleForShape, NUMBER_BADGE_BASE_OFFSET_X } from "@/lib/badge-styles"
 import { getBadgeOffsetRange } from "@/lib/badge-offset-ranges"
+import { defaultFrameKeyFor, frameAppliesFor, frameLayoutOfPosterLayout, resolveBadgeFrameChain } from "@/lib/badge-frame"
+import { standardAnchorsReachable } from "@/lib/badge-anchor"
 import type { LandscapeBlurState } from "@/lib/contexts/PosterEditorContext"
 
 
@@ -72,6 +74,19 @@ export function TransformControls() {
   // fixed-layout disabled. Neutral values reproduce the historic look.
   const isCardLayout = false
   const cardFixedTitle = undefined
+  // Cornice network risolta (titolo ?? globale, default della shape aperta): il server
+  // ignora follow-title e coordinate/offset del network (il box governa), quindi
+  // follow e X/Y si bloccano; la scala resta.
+  // Fresh/Card: cornice globale PROPRIA del layout (nessuna bozza per-title).
+  // Con scope `ranked` il titolo può ricadere su Standard: blocca se una delle
+  // due cornici possibili (Standard o del layout) è attiva.
+  const networkVariantLayout = frameLayoutOfPosterLayout(ed.posterLayout)
+  const networkFramed = (standardAnchorsReachable(ed.posterLayout, ed.posterFreshScope)
+    && frameAppliesFor("network", ed.posterShape, "standard")
+    && resolveBadgeFrameChain(ed.networkFrame, ed[defaultFrameKeyFor("network", ed.posterShape, "standard")]) !== null)
+    || (networkVariantLayout !== "standard"
+      && frameAppliesFor("network", ed.posterShape, networkVariantLayout)
+      && resolveBadgeFrameChain(ed[defaultFrameKeyFor("network", ed.posterShape, networkVariantLayout)]) !== null)
 
   // Preset sfumatura: scorciatoie che scrivono gli slider esistenti (nessun
   // nuovo parametro server — la preview/Stremio ricevono gli stessi valori).
@@ -649,7 +664,7 @@ export function TransformControls() {
             value={ed.networkLogoFollowTitle}
             onChange={handleFollowChange}
             label={t("ui.followTitleLogo")}
-            disabled={isCardLayout || freezing || (ed.networkLogoFollowTitle && followOffDisabled)}
+            disabled={isCardLayout || networkFramed || freezing || (ed.networkLogoFollowTitle && followOffDisabled)}
           />
         </div>
         <SliderRow
@@ -669,8 +684,8 @@ export function TransformControls() {
           editingKey="networkScale"
           suffix="%"
         />
-        <div title={cardFixedTitle} className={isCardLayout ? "opacity-60" : undefined} aria-disabled={isCardLayout || undefined}>
-        <fieldset disabled={isCardLayout} className="contents">
+        <div data-testid="network-offset-lock" title={cardFixedTitle} className={isCardLayout || networkFramed ? "opacity-60" : undefined} aria-disabled={isCardLayout || networkFramed || undefined}>
+        <fieldset disabled={isCardLayout || networkFramed} className="contents">
         <SliderRow
           icon={<ArrowLeftRight className="w-3.5 h-3.5" />}
           label="X"

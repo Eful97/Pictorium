@@ -384,17 +384,13 @@ describe("two-state switch UI", () => {
     )
   })
 
-  it("names the drag-mode toggle with its visible state (label in name)", async () => {
+  it("keeps the rank-state switch and drops the old drag-mode toggle", async () => {
     renderPreview({ previewFamily: "rank", onPreviewFamilyChange: vi.fn() })
     await loadPreviewImage()
     fireEvent.click(screen.getByLabelText("ui.defaultsPreviewZoomOpen"))
     await screen.findByTestId("defaults-preview-zoom-drag-area")
-    const toggle = screen.getByTestId("defaults-preview-badge-drag-toggle-zoom")
-    // The enlarged editor offers the same two-state preview switch (desktop
-    // and mobile), so the poster can be compared without closing it.
+    // The rank-state switch stays; drag is always on, so its toggle is gone.
     expect(screen.getByTestId("defaults-preview-rank-state-zoom")).toBeTruthy()
-    const label = toggle.getAttribute("aria-label") ?? ""
-    expect(label).toContain("ui.badgeDragToggle")
-    expect(label).toContain((toggle.textContent ?? "").trim())
+    expect(screen.queryByTestId("defaults-preview-badge-drag-toggle-zoom")).toBeNull()
   })
 })

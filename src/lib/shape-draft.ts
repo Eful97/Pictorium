@@ -1,7 +1,7 @@
 "use client"
 
 import { useCallback } from "react"
-import type { LandscapeSettings, PosterShape } from "./types"
+import type { ShapeDraft, PosterShape } from "./types"
 
 /**
  * Shared per-title other-shape draft stash (boundary, not a second renderer).
@@ -55,19 +55,19 @@ export function otherShapeOf(shape: PosterShape): ShapeDraftShape {
  * object; array values such as videoFormats are copied, never shared).
  * Falsy values (false/0/[]/null) are preserved verbatim — never filtered.
  */
-export function cloneShapeDraft(draft: LandscapeSettings): LandscapeSettings {
+export function cloneShapeDraft(draft: ShapeDraft): ShapeDraft {
   const copy: Record<string, unknown> = { ...draft }
   for (const [k, v] of Object.entries(copy)) {
     if (Array.isArray(v)) copy[k] = [...v]
   }
-  return copy as LandscapeSettings
+  return copy as ShapeDraft
 }
 
 export interface SharedShapeStashOpts {
   selected: { media_type: string; id: number | string } | null
   userId: string | null | undefined
   shape: PosterShape
-  readDraft: (titleKey: string, shape: ShapeDraftShape) => LandscapeSettings | null
+  readDraft: (titleKey: string, shape: ShapeDraftShape) => ShapeDraft | null
 }
 
 /**

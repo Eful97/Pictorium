@@ -1,6 +1,7 @@
 import type { LandscapeServerDefaults } from "@/lib/server-defaults"
 import type { useNavigation } from "../useNavigation"
 import type { PosterEditorCtx } from "@/lib/contexts/PosterEditorContext"
+import { BADGE_FRAME_FAMILIES, BADGE_FRAME_REGISTRY, frameShapeApplies } from "@/lib/badge-frame"
 import { resolveShapeBadgeItemTransforms } from "../badge-item-transforms"
 import { type ExtraBadgeFollowRank, type ExtraBadgeStyle, isExtraBadgeStyle, isExtraFollowRank, isSeparateRatingsStyle, resolveSeparateBadgeScaleFallback, resolveUnmappedQualityBadgeOffsets } from "../badge-styles"
 import type { MetaInfo } from "../context-types"
@@ -145,6 +146,7 @@ export type OpenPosterBrowserImplEditor = Pick<PosterEditorCtx,
   | "setPosterLayout"
   | "setPosterShape"
   | "setQualityAnchor"
+  | "setFrame"
   | "setSeparateAnchor"
   | "setQualityBadgeOffsetX"
   | "setQualityBadgeOffsetY"
@@ -325,6 +327,7 @@ export async function openPosterBrowserImpl(ed: OpenPosterBrowserImplEditor, p: 
     setPosterLayout,
     setPosterShape,
     setQualityAnchor,
+    setFrame,
     setSeparateAnchor,
     setQualityBadgeOffsetX,
     setQualityBadgeOffsetY,
@@ -456,6 +459,12 @@ export async function openPosterBrowserImpl(ed: OpenPosterBrowserImplEditor, p: 
     setNetworkLogoPosition(eff?.networkLogoPosition ?? landDef?.networkLogoPosition ?? defaultNetworkLogoPosition)
     setLogoAnchor(eff?.logoAnchor ?? landDef?.logoAnchor ?? defaultLogoAnchor)
     setQualityAnchor(eff?.qualityAnchor ?? landDef?.qualityAnchor ?? defaultQualityAnchor)
+    // Bozza = cornice del titolo per la shape aperta (solo portrait).
+    for (const f of BADGE_FRAME_FAMILIES) {
+      const spec = BADGE_FRAME_REGISTRY[f]
+      if (openShape === "landscape") setFrame(f, frameShapeApplies(f, "landscape") ? (eff?.[spec.landKey] ?? null) : null)
+      else setFrame(f, eff?.[spec.key] ?? null)
+    }
     setSeparateAnchor(eff?.separateAnchor ?? landDef?.separateAnchor ?? defaultSeparateAnchor)
     setTopBadgeAnchor(eff?.topBadgeAnchor ?? landDef?.topBadgeAnchor ?? defaultTopBadgeAnchor)
     setExtraBadgeAnchor(eff?.extraBadgeAnchor ?? landDef?.extraBadgeAnchor ?? defaultExtraBadgeAnchor)
@@ -726,6 +735,7 @@ export async function openPosterBrowserImpl(ed: OpenPosterBrowserImplEditor, p: 
     setNetworkLogoPosition(unmappedLand?.networkLogoPosition ?? defaultNetworkLogoPosition)
     setLogoAnchor(unmappedLand?.logoAnchor ?? defaultLogoAnchor)
     setQualityAnchor(unmappedLand?.qualityAnchor ?? defaultQualityAnchor)
+    for (const f of BADGE_FRAME_FAMILIES) setFrame(f, null)
     setSeparateAnchor(unmappedLand?.separateAnchor ?? defaultSeparateAnchor)
     setTopBadgeAnchor(unmappedLand?.topBadgeAnchor ?? defaultTopBadgeAnchor)
     setExtraBadgeAnchor(unmappedLand?.extraBadgeAnchor ?? defaultExtraBadgeAnchor)

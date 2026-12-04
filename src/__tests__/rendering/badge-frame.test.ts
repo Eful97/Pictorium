@@ -1,0 +1,340 @@
+/**
+ * Cornice chrome `qfr` (qualità, badge età incluso): solo portrait.
+ * Pure math/parsing + render (contain-down + centrato, legacy byte-identico
+ * quando assenti, ignorate in landscape e con linguetta).
+ */
+import sharp from "sharp"
+import { describe, it, expect } from "vitest"
+import {
+  BADGE_FRAME_MIN_SIZE,
+  canonicalBadgeFrameParam,
+  canonicalizeBadgeFrame,
+  containScale,
+  frameFromReportedBox,
+  frameToPx,
+  moveFrame,
+  frameShapeApplies,
+  BADGE_FRAME_REGISTRY,
+  parseBadgeFrame,
+  resolveFrameParam,
+  serializeBadgeFrame,
+} from "@/lib/badge-frame"
+import { hardenPosterSearchParams } from "@/lib/poster-params-hardening"
+import { POSTER_CACHE_ALLOWLIST } from "@/lib/poster-params-hardening"
+import { generatePosterBuffer } from "@/lib/poster-service"
+import { STD_W, STD_H } from "@/lib/poster-render-helpers"
+import { LAND_W, LAND_H } from "@/lib/constants"
+import type { WikidataResult } from "@/lib/awards"
+import type { ServerDefaults } from "@/lib/server-defaults"
+import type { BadgeGeometryReport } from "@/lib/badge-layout"
+
+describe("badge-frame: parsing e canonicalizzazione", () => {
+  it("parse: vuoto, 0 e garbage = nessuna cornice", () => {
+    expect(parseBadgeFrame(null)).toBeNull()
+    expect(parseBadgeFrame("")).toBeNull()
+    expect(parseBadgeFrame("0")).toBeNull()
+    expect(parseBadgeFrame("1,2,3")).toBeNull()
+    expect(parseBadgeFrame("a,b,c,d")).toBeNull()
+    expect(parseBadgeFrame("1.5,2,30,30")).toBeNull()
+  })
+
+  it("clamp: w/h in [20,1000], x in [0,1000-w], y in [0,1000-h]", () => {
+    expect(canonicalizeBadgeFrame("-50,-10,5,5")).toEqual({ x: 0, y: 0, w: BADGE_FRAME_MIN_SIZE, h: BADGE_FRAME_MIN_SIZE })
+    expect(canonicalizeBadgeFrame("900,900,300,300")).toEqual({ x: 700, y: 700, w: 300, h: 300 })
+    expect(canonicalizeBadgeFrame("5,5,5000,40")).toEqual({ x: 0, y: 5, w: 1000, h: 40 })
+    expect(canonicalizeBadgeFrame("100,20,200,60")).toEqual({ x: 100, y: 20, w: 200, h: 60 })
+  })
+
+  it("canonicalBadgeFrameParam: none esplicito, forma canonica, invalido = null", () => {
+    expect(canonicalBadgeFrameParam("0")).toBe("0")
+    expect(canonicalBadgeFrameParam("")).toBe("0")
+    expect(canonicalBadgeFrameParam("900,900,300,300")).toBe("700,700,300,300")
+    expect(canonicalBadgeFrameParam("nope")).toBeNull()
+    // idempotente
+    const once = canonicalBadgeFrameParam("-1,2,3000,4")!
+    expect(canonicalBadgeFrameParam(once)).toBe(once)
+    expect(serializeBadgeFrame(parseBadgeFrame(once)!)).toBe(once)
+  })
+
+  it("landscape: network e quality hanno una cornice in entrambe le shape", () => {
+    expect(frameShapeApplies("quality", "poster")).toBe(true)
+    expect(frameShapeApplies("quality", undefined)).toBe(true)
+    expect(frameShapeApplies("quality", "landscape")).toBe(true)
+    expect(frameShapeApplies("network", "landscape")).toBe(true)
+    expect(frameShapeApplies("network", "poster")).toBe(true)
+  })
+})
+
+describe("badge-frame: contain + centro (matematica)", () => {
+  it("frameToPx arrotonda su canvas portrait", () => {
+    expect(frameToPx({ x: 100, y: 20, w: 200, h: 60 }, STD_W, STD_H)).toEqual({ left: 50, top: 15, w: 100, h: 45 })
+  })
+
+  it("containScale riempie la cornice (anche ingrandendo) e sceglie il lato che tocca prima", () => {
+    expect(containScale(50, 50, 100, 100)).toBe(2)
+    expect(containScale(200, 100, 100, 100)).toBe(0.5)
+    expect(containScale(100, 400, 100, 100)).toBe(0.25)
+    expect(containScale(400, 400, 100, 50)).toBe(0.125)
+    expect(containScale(100, 50, 300, 200)).toBe(3)
+  })
+
+  it("containScale applica il tetto di upscale e fallisce chiuso su dimensioni nulle", () => {
+    expect(containScale(50, 50, 400, 400, 2.5)).toBe(2.5)
+    expect(containScale(50, 50, 400, 400, BADGE_FRAME_REGISTRY.quality.shapes.poster.maxUpscale)).toBe(1.1)
+    expect(containScale(0, 50, 100, 100)).toBe(1)
+    expect(containScale(50, 50, 0, 100)).toBe(1)
+  })
+
+  it("resolveFrameParam: stessa regola per preview e Stremio (titolo > default, none, shape)", () => {
+    const B = "100,200,300,400"
+    expect(resolveFrameParam("quality", "landscape", B, B)).toEqual(parseBadgeFrame(B))
+    expect(resolveFrameParam("quality", "poster", null, null)).toBeUndefined()
+    expect(resolveFrameParam("quality", "poster", null, B)).toEqual({ x: 100, y: 200, w: 300, h: 400 })
+    expect(resolveFrameParam("quality", "poster", "10,20,30,40", B)).toEqual({ x: 10, y: 20, w: 30, h: 40 })
+    expect(resolveFrameParam("quality", "poster", "0", B)).toBeNull()
+    // "0" senza default server: nessun parametro (equivalente a none).
+    expect(resolveFrameParam("quality", "poster", "0", null)).toBeUndefined()
+  })
+})
+
+// --- render -----------------------------------------------------------------
+
+type Cfg = {
+  landscape?: boolean
+  network?: boolean
+  quality?: string | null
+  qualityBadgeStyle?: string
+  extra?: Record<string, unknown>
+}
+type Rect = { top: number; left: number; w: number; h: number }
+type NetRect = Rect | null
+
+
+/** Test shim: la chiave flat `qualityFrame` diventa la mappa `frames` (absent = none). */
+function withFrameMap(o: Record<string, unknown>): Record<string, unknown> {
+  const { qualityFrame, networkFrame, ...rest } = o
+  const frames: Record<string, unknown> = {}
+  if (qualityFrame) frames.quality = qualityFrame
+  if (networkFrame) frames.network = networkFrame
+  return { ...rest, frames }
+}
+
+async function render(c: Cfg): Promise<{ buf: Buffer; geo: BadgeGeometryReport; net: NetRect }> {
+  let net: NetRect = null
+  let geo = {} as BadgeGeometryReport
+  const W = c.landscape ? LAND_W : STD_W
+  const H = c.landscape ? LAND_H : STD_H
+  const posterBuf = await sharp({ create: { width: W, height: H, channels: 3, background: "#101010" } }).jpeg().toBuffer()
+  const network = c.network === true
+  const buf = await generatePosterBuffer({
+    posterBuf, logoFetch: null, backdropFetch: null, shape: c.landscape ? "landscape" : "poster",
+    backdropScale: 100, backdropOffsetX: 0, backdropOffsetY: 0,
+    blurEnabled: false, blurHeight: 50, blurIntensity: 10, blurFade: 10, blurDarkness: 0,
+    badgesEnabled: true, rankingEnabled: false,
+    genreName: null, voteAverage: null,
+    badgeStyle: "shadow", rankingBadgeStyle: "default" as never,
+    badgeGenre: false, badgeYear: false, badgeRating: false,
+    topLight: false, targetCenter: 0, ribbonSide: "left",
+    logoScale: 75, logoOffsetX: 0, logoOffsetY: 0,
+    topBadgeScale: 100, topBadgeOffsetX: 0, topBadgeOffsetY: 0,
+    genreBadgeScale: 100, qualityBadgeScale: 100, separateBadgeScale: 100, networkLogoScale: 100,
+    genreBadgeOffsetX: 0, genreBadgeOffsetY: 0, qualityBadgeOffsetX: 0, qualityBadgeOffsetY: 0,
+    networkLogoOffsetX: 0, networkLogoOffsetY: 0,
+    mediaType: "movie",
+    finalRank: null, animeRankResult: null, rankingResult: null, mapping: null,
+    tmdbNetworks: network ? ["Netflix"] : [], productionCompanies: [], tmdbStudios: [],
+    tvType: null, tvStatus: null, releaseDate: null, firstAirDate: null, lastAirDate: null, seasonCount: null,
+    originCountries: [],
+    wikidataResult: { awards: [], nominations: [], studios: [], director: null } satisfies WikidataResult,
+    tmdbKeywords: [], locale: "it", t: (k: string) => k,
+    qLabel: null, queryExtra: null, qNetLogo: null,
+    networkLogo: network, sd: { networkLogo: network } satisfies ServerDefaults,
+    accentOverride: null, imdbTop250: false, preRelease: false,
+    quality: c.quality ?? null,
+    qualityBadgeStyle: c.qualityBadgeStyle ?? null,
+    onBadgeGeometry: (g: BadgeGeometryReport) => { geo = g },
+    onNetworkGeometry: (n: NetRect) => { net = n },
+    ...withFrameMap(c.extra ?? {}),
+  } as Parameters<typeof generatePosterBuffer>[0])
+  return { buf, geo, net }
+}
+
+const centre = (r: Rect) => ({ x: r.left + r.w / 2, y: r.top + r.h / 2 })
+const near = (a: number, b: number) => expect(Math.abs(a - b)).toBeLessThanOrEqual(2)
+
+describe("badge-frame: render", () => {
+  it("assente / null => output identico (nessun effetto del plumbing)", async () => {
+    const legacy = await render({ network: true, quality: "4K" })
+    const nulls = await render({ network: true, quality: "4K", extra: { qualityFrame: null } })
+    expect(nulls.buf.equals(legacy.buf)).toBe(true)
+  })
+
+  it("landscape: qfr applicata (gruppo qualità centrato nella cornice landscape)", async () => {
+    const legacy = await render({ landscape: true, network: true, quality: "4K" })
+    const framed = await render({
+      landscape: true, network: true, quality: "4K",
+      extra: { qualityFrame: parseBadgeFrame("600,850,300,100") },
+    })
+    expect(framed.buf.equals(legacy.buf)).toBe(false)
+    // 600,850,300,100 su 768x432 -> box 461,367 230x43, centro (576,389).
+    const q = framed.geo.families.quality!
+    near(centre(q).x, 576)
+    near(centre(q).y, 389)
+    expect(framed.geo.framed?.quality).toBe(true)
+  })
+
+  it("qfr ignorata con linguetta (groupNotch)", async () => {
+    const notch = await render({ quality: "4K", qualityBadgeStyle: "notch-vetro" })
+    const framed = await render({
+      quality: "4K", qualityBadgeStyle: "notch-vetro",
+      extra: { qualityFrame: parseBadgeFrame("600,850,300,100") },
+    })
+    expect(framed.buf.equals(notch.buf)).toBe(true)
+  })
+
+  it("qfr: box visibile contenuto e centrato nella cornice", async () => {
+    // Cornice piccola (20x15 px): il pill qualità naturale deve scendere di scala.
+    const f = parseBadgeFrame("700,850,40,20")!
+    const box = frameToPx(f, STD_W, STD_H)
+    const natural = await render({ quality: "4K" })
+    const r = await render({ quality: "4K", extra: { qualityFrame: f } })
+    const q = r.geo.families.quality as Rect
+    expect(q.w).toBeLessThan(natural.geo.families.quality!.w)
+    const c = centre(q)
+    near(c.x, box.left + box.w / 2)
+    near(c.y, box.top + box.h / 2)
+  })
+})
+
+describe("badge-frame: hardening e cache allowlist", () => {
+  const BASE = { presets: true, preview: false, anonymous: true, publicInstance: true, hasMapping: false }
+
+  it("hardening: canonicalizza qfr e rimuove garbage", () => {
+    const out = hardenPosterSearchParams(new URLSearchParams("qfr=900,900,300,300&x=1"), BASE)
+    expect(out.get("qfr")).toBe("700,700,300,300")
+    expect(hardenPosterSearchParams(new URLSearchParams("qfr=0"), BASE).get("qfr")).toBe("0")
+    expect(hardenPosterSearchParams(new URLSearchParams("qfr=garbage"), BASE).has("qfr")).toBe(false)
+    expect(hardenPosterSearchParams(new URLSearchParams("qfr="), BASE).get("qfr")).toBe("0")
+  })
+
+  it("cache allowlist contiene qfr", () => {
+    expect(POSTER_CACHE_ALLOWLIST.has("qfr")).toBe(true)
+  })
+})
+
+describe("badge-frame: Fresh/Card and landscape ignore qfr", () => {
+  // Fresh/Card: qfr non si applica (buffer identico).
+  // Dettaglio per rank/meta/banda in badge-frame-fresh-card.test.ts.
+  const framed = { qualityFrame: parseBadgeFrame("600,850,300,100") }
+  // Card = skin (provider-glass / nuvio / stremio), gate isEffectiveCardLayout.
+  for (const layout of ["fresh", "nuvio", "provider-glass"] as const) {
+    it(`${layout}: qfr ignorata, buffer identico (portrait)`, async () => {
+      // posterFreshScope "all": Fresh/Card restano fissi anche senza rank.
+      const plain = await render({ network: true, quality: "4K", extra: { posterLayout: layout, posterFreshScope: "all" } })
+      const withFrames = await render({ network: true, quality: "4K", extra: { posterLayout: layout, posterFreshScope: "all", ...framed } })
+      expect(withFrames.buf.equals(plain.buf)).toBe(true)
+    })
+  }
+  it("landscape: nfr/qfr applicate (non ignorate come in Fresh/Card)", async () => {
+    const plain = await render({ landscape: true, network: true, quality: "4K" })
+    const withFrames = await render({ landscape: true, network: true, quality: "4K", extra: framed })
+    expect(withFrames.buf.equals(plain.buf)).toBe(false)
+  })
+})
+
+describe("badge-frame: virtual frame is a no-op until touched", () => {
+  // Cornice virtuale = box riportato, pad 0. Primo contatto (move 5 permille):
+  // il contenuto deve seguire il delta senza cambiare dimensione (±1 px).
+
+  it("quality: tight virtual frame keeps the group box, and a 5 permille move does not rescale it", async () => {
+    const base = await render({ quality: "4K" })
+    const qb = base.geo.families.quality!
+    const virtual = frameFromReportedBox(qb, STD_W, STD_H, 0)
+    const framed = await render({ quality: "4K", extra: { qualityFrame: virtual } })
+    const fq = framed.geo.families.quality!
+    expect(Math.abs(fq.w - qb.w)).toBeLessThanOrEqual(1)
+    expect(Math.abs(fq.h - qb.h)).toBeLessThanOrEqual(1)
+    const moved = await render({ quality: "4K", extra: { qualityFrame: moveFrame(virtual, 5, 0) } })
+    const mq = moved.geo.families.quality!
+    expect(Math.abs(mq.w - qb.w)).toBeLessThanOrEqual(1)
+    expect(Math.abs(mq.h - qb.h)).toBeLessThanOrEqual(1)
+  })
+})
+
+describe("badge-frame: quality frame neutralises per-item corrections (C4)", () => {
+  // Geometria riportata (non pixel): la correzione per-item sposta quality:tier
+  // solo senza cornice; con qfr deve essere neutra (stessa geometria di qfr solo).
+  const correction = { "quality:tier": { scale: 100, offsetX: 0, offsetY: 60 } }
+  const tierOf = (geo: BadgeGeometryReport) => geo.items.find((i) => i.id === "quality:tier")!
+  it("control: without a frame the correction moves the tier item", async () => {
+    const plain = await render({ quality: "4K" })
+    const tuned = await render({ quality: "4K", extra: { badgeItemTransforms: correction } })
+    expect(tierOf(tuned.geo).top).not.toBe(tierOf(plain.geo).top)
+  })
+  it("with qfr set the same correction is neutral (geometry equals qfr alone)", async () => {
+    const qfr = parseBadgeFrame("60,600,880,80")
+    const alone = await render({ quality: "4K", extra: { qualityFrame: qfr } })
+    const withItem = await render({ quality: "4K", extra: { qualityFrame: qfr, badgeItemTransforms: correction } })
+    expect(tierOf(withItem.geo)).toEqual(tierOf(alone.geo))
+  })
+})
+
+describe("badge-frame: network frame (nfr) render", () => {
+  it("nfr: contain + centro nel box, mai ingrandito", async () => {
+    const box = frameToPx(parseBadgeFrame("100,20,200,60")!, STD_W, STD_H)
+    const r = await render({ network: true, extra: { networkFrame: parseBadgeFrame("100,20,200,60") } })
+    expect(r.net).not.toBeNull()
+    const n = r.net as Rect
+    expect(n.w).toBeLessThanOrEqual(box.w)
+    expect(n.h).toBeLessThanOrEqual(box.h)
+    const c = centre(n)
+    near(c.x, box.left + box.w / 2)
+    near(c.y, box.top + box.h / 2)
+    // Cornice reported come obstacle manuale (netGeo + badgeGeo.network).
+    expect(r.geo.families.network).toBeDefined()
+  })
+
+  it("nfr grande: il contenuto cresce fino al tetto di upscale (3x sul fitted), non oltre", async () => {
+    const natural = await render({ network: true })
+    const big = await render({ network: true, extra: { networkFrame: parseBadgeFrame("0,0,1000,1000") } })
+    expect(big.net!.w).toBeGreaterThan(natural.net!.w)
+    expect(big.net!.w).toBeLessThanOrEqual(Math.round(natural.net!.w * BADGE_FRAME_REGISTRY.network.shapes.poster.maxUpscale) + 1)
+  })
+  it("nfr + qfr insieme: entrambe le cornici rispettate", async () => {
+    const nf = parseBadgeFrame("100,20,200,60")!
+    const qf = parseBadgeFrame("600,850,300,100")!
+    const r = await render({ network: true, quality: "4K", extra: { networkFrame: nf, qualityFrame: qf } })
+    const nb = frameToPx(nf, STD_W, STD_H)
+    const qb = frameToPx(qf, STD_W, STD_H)
+    const nc = centre(r.net as Rect)
+    near(nc.x, nb.left + nb.w / 2)
+    near(nc.y, nb.top + nb.h / 2)
+    const qc = centre(r.geo.families.quality as Rect)
+    near(qc.x, qb.left + qb.w / 2)
+    near(qc.y, qb.top + qb.h / 2)
+  })
+  it("network: tight virtual frame keeps size/position, and a 5 permille move shifts by the delta", async () => {
+    const base = await render({ network: true })
+    const nb = base.net!
+    const virtual = frameFromReportedBox(nb, STD_W, STD_H, 0)
+    const framed = await render({ network: true, extra: { networkFrame: virtual } })
+    expect(Math.abs(framed.net!.w - nb.w)).toBeLessThanOrEqual(1)
+    expect(Math.abs(framed.net!.h - nb.h)).toBeLessThanOrEqual(1)
+    expect(Math.abs(framed.net!.left - nb.left)).toBeLessThanOrEqual(1)
+    expect(Math.abs(framed.net!.top - nb.top)).toBeLessThanOrEqual(1)
+    const moved = await render({ network: true, extra: { networkFrame: moveFrame(virtual, 5, 0) } })
+    expect(Math.abs(moved.net!.w - nb.w)).toBeLessThanOrEqual(1)
+    expect(Math.abs(moved.net!.left - nb.left - (5 * STD_W) / 1000)).toBeLessThanOrEqual(1.5)
+  })
+
+  it("nfr wins over fixed coordinates (follow off): position comes from the frame", async () => {
+    const nf = parseBadgeFrame("100,20,200,60")!
+    const nb = frameToPx(nf, STD_W, STD_H)
+    const r = await render({ network: true, extra: { networkFrame: nf, networkLogoFollowTitle: false, networkFixedX: 400, networkFixedY: 600 } })
+    const nc = centre(r.net as Rect)
+    near(nc.x, nb.left + nb.w / 2)
+    near(nc.y, nb.top + nb.h / 2)
+    expect((r.net as { followTitle?: boolean }).followTitle).toBe(false)
+    expect(r.geo.framed?.network).toBe(true)
+  })
+})

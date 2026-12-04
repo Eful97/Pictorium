@@ -4,6 +4,7 @@ import fs from "fs"
 import path from "path"
 import { EDITORIAL_MARK_PAD_X_FACTOR, buildEditorialMarkSvg,buildQualityBadgeSvg, buildQualityKnockoutSvg, buildQualityNakedSvg, buildAgeKnockoutSvg, buildAgeEmphasisSvg, buildAgeArtworkSvg, buildGradientMarkSvg, buildStripBadgeSvg, buildQualityNotchGroupSvg, type QualityNotchRow, type StripSegmentGlyph, QUALITY_GROUP_ROW_MAX_ITEMS, badgeBoxHeight, TOP_SHADOW_PAD, TOP_SHADOW_FILTER, KNOCKOUT_SHADOW_FILTER, KNOCKOUT_INK_OPACITY, knockoutOuterShadow, AGE_KNOCKOUT_RADIUS_FACTOR, AGE_MONO_STROKE_FACTOR, AGE_MONO_STROKE_MIN, AGE_MONO_INK_DARK, AGE_MONO_INK_LIGHT, SATIN_PILL_INK_DARK, SATIN_PILL_INK_LIGHT, SATIN_PILL_STROKE_DARK, SATIN_PILL_STROKE_LIGHT, SATIN_PILL_STROKE_WIDTH, satinPillStops } from "./badge-svg-shared"
 import type { BadgeFont } from "./badge-styles"
+import { BADGE_FRAME_REGISTRY } from "./badge-frame"
 import { isAgeBadgeStyle, notchMaterialOf, resolveQualityGroupLayout, isMergedQualityStrip, DEFAULT_AGE_BADGE_STYLE, type AgeBadgeStyle, type QualityGroupLayout } from "./badge-styles"
 import { normalizeBadgeFont } from "./badge-svg-shared"
 import { ARTWORK_HEIGHT_FACTOR, artworkAssetSet, normalizeQualityTier, AV_KNOCKOUT_RADIUS_FACTOR, AV_KNOCKOUT_TAG_INSET_FACTOR, avMarkCapHeight, QUALITY_TIER_ICON_FILLS, tierAssetPlateGeometry, AV_COMBO_SHORT_LABEL, COLOR_MARK_GLYPH, COLOR_MARK_PLATE_BG, COLOR_MARK_PLATE_STROKE, GRADIENT_TIER_INK, avMarkGroupInkBox, avMarkInkBox, avPlateGlyphBox, gradientMarkStops, qualityBadgeIconPath, qualityIconReferenceWidth, qualityMarkAccent, type AvMarkInkBox, PREMIUM_COMBO_ACCENT, PREMIUM_PLATE_BG, PREMIUM_PLATE_STROKE, premiumAccentHex } from "./quality-badge-styles"
@@ -710,6 +711,12 @@ export async function renderQualityBadgeGroup(
   qualityGroupLayout?: QualityGroupLayout | string | null,
   /** Lato di aggancio dell'unico notch (il gruppo non ha mai top/bottom). */
   notchEdge: "right" | "left" = "right",
+  /**
+   * Dimensione in pixel della cornice `qfr` (stessa unità dei marchi): i marchi si dispongono
+   * a griglia con il numero di colonne che li fa stare più grandi nella
+   * cornice (1 = colonna, N = riga). Assente = layout `qgl` storico.
+   */
+  frameTarget?: { w: number; h: number } | null,
 ): Promise<QualityBadgeGroupResult | null> {
   const ageText = typeof ageLabel === "string" ? ageLabel.trim() : ""
   const effAgeStyle: AgeBadgeStyle = isAgeBadgeStyle(ageStyle) ? ageStyle : DEFAULT_AGE_BADGE_STYLE
@@ -1415,7 +1422,27 @@ export async function renderQualityBadgeGroup(
   if (allBadges.length === 1) return await singleItem(allBadges[0])
   const visWidths = allBadges.map((b) => Math.max(1, b.w - TOP_SHADOW_PAD * 2))
   const visHeights = allBadges.map((b) => Math.max(1, b.h - TOP_SHADOW_PAD * 2))
-  const perRow = isRowLayout ? QUALITY_GROUP_ROW_MAX_ITEMS : 1
+  let perRow = isRowLayout ? QUALITY_GROUP_ROW_MAX_ITEMS : 1
+  if (frameTarget && frameTarget.w > 0 && frameTarget.h > 0) {
+    // Colonne scelte dalla cornice: vince la griglia che, riempiendo la
+    // cornice, rende i marchi più grandi (parità → meno colonne).
+    let bestScale = 0
+    for (let cols = 1; cols <= allBadges.length; cols++) {
+      const rows = Math.ceil(allBadges.length / cols)
+      let w = 0
+      let h = groupGap * (rows - 1)
+      for (let r = 0; r < rows; r++) {
+        const idxs = allBadges.map((_, i) => i).slice(r * cols, (r + 1) * cols)
+        w = Math.max(w, idxs.reduce((s, i) => s + visWidths[i], 0) + groupGap * (idxs.length - 1))
+        h += Math.max(...idxs.map((i) => visHeights[i]))
+      }
+      // Scala effettiva con il tetto di ingrandimento (poche icone non vengono
+      // ingigantite); a parità di tetto vince la griglia con più margine.
+      const raw = Math.min(frameTarget.w / w, frameTarget.h / h)
+      const scale = Math.min(raw, BADGE_FRAME_REGISTRY.quality.shapes.poster.maxUpscale) + raw * 1e-3
+      if (scale > bestScale * 1.0001) { bestScale = scale; perRow = cols }
+    }
+  }
   const rowIndexes: number[][] = []
   for (let i = 0; i < allBadges.length; i += perRow) {
     const row: number[] = []
@@ -1442,7 +1469,7 @@ export async function renderQualityBadgeGroup(
   // `row` keeps its per-band centring. The `items[]` boxes below still report
   // the BITMAP boxes (drag geometry unchanged): only each bitmap's top moves.
   // -------------------------------------------------------------------
-  const nakedStack = isNaked && !isRowLayout
+  const nakedStack = isNaked && perRow === 1
   // Text ink height: the shared optical cap of the tier text (~0.78 × fs:
   // 13px at pw=380, where the box is 31px tall → ~9px dead padding per side).
   const nakedTextInkH = avMarkCapHeight(markFs)

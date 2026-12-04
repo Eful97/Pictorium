@@ -2,6 +2,7 @@ import type { PosterEditorCtx } from "@/lib/contexts/PosterEditorContext"
 import { userFetch } from "@/lib/http"
 import { isProfilelessOnMultiUser, notifyProfilelessOnce } from "@/lib/guest-guard"
 import { defaultsStorageKey } from "@/lib/useDefaults"
+import { BADGE_FRAME_FAMILIES, BADGE_FRAME_REGISTRY, FRAME_LAYOUT_VARIANTS, frameLayoutSpec, type FrameKey, type LandFrameKey, type VariantFrameKey } from "@/lib/badge-frame"
 
 function safeSetItem(key: string, val: string) {
   try { localStorage.setItem(key, val) } catch { /* localStorage non disponibile */ }
@@ -116,6 +117,18 @@ export async function saveDefaults(ed: PosterEditorCtx): Promise<boolean> {
     networkLogoPosition: ed.defaultNetworkLogoPosition,
     logoAnchor: ed.defaultLogoAnchor,
     qualityAnchor: ed.defaultQualityAnchor,
+    ...(Object.fromEntries(BADGE_FRAME_FAMILIES.map((f) => [
+      BADGE_FRAME_REGISTRY[f].key,
+      ed[BADGE_FRAME_REGISTRY[f].defaultKey] ?? null,
+    ])) as Partial<Record<FrameKey, string | null>>),
+    ...(Object.fromEntries(BADGE_FRAME_FAMILIES.map((f) => [
+      BADGE_FRAME_REGISTRY[f].landKey,
+      ed[BADGE_FRAME_REGISTRY[f].defaultLandKey] ?? null,
+    ])) as Partial<Record<LandFrameKey, string | null>>),
+    ...(Object.fromEntries(FRAME_LAYOUT_VARIANTS.flatMap((v) => BADGE_FRAME_FAMILIES.map((f) => [
+      frameLayoutSpec(f, v).key,
+      ed[frameLayoutSpec(f, v).defaultKey] ?? null,
+    ]))) as Partial<Record<VariantFrameKey, string | null>>),
     separateAnchor: ed.defaultSeparateAnchor,
     topBadgeAnchor: ed.defaultTopBadgeAnchor,
     extraBadgeAnchor: ed.defaultExtraBadgeAnchor,

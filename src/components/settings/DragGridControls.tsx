@@ -10,9 +10,12 @@ function isMajorLine(pct: number): boolean {
 }
 
 /**
- * Alignment grid drawn over the poster: every 5% plus thirds and centre.
+ * Alignment grid drawn over the poster: every 10% plus thirds and centre.
  * Percent viewBox, so it scales with the preview. Neutral mid-grey with two
- * alpha levels reads on both light and dark themes. Never reaches the render.
+ * alpha levels reads on both light and dark themes. `shapeRendering=crispEdges`
+ * snaps the axis-aligned lines to the pixel grid, so they stay straight and
+ * readable instead of blurring across sub-pixel positions. Never reaches the
+ * render.
  */
 export function DragGridOverlay() {
   return (
@@ -21,14 +24,16 @@ export function DragGridOverlay() {
       aria-hidden="true"
       viewBox="0 0 100 100"
       preserveAspectRatio="none"
+      shapeRendering="crispEdges"
       className="absolute inset-0 w-full h-full pointer-events-none"
     >
       {dragGridLinePcts().map((pct) => {
-        const stroke = isMajorLine(pct) ? "rgba(120,120,120,0.6)" : "rgba(120,120,120,0.25)"
+        const major = isMajorLine(pct)
+        const stroke = major ? "rgba(96,96,96,0.85)" : "rgba(120,120,120,0.45)"
         return (
           <g key={pct}>
-            <line x1={pct} y1={0} x2={pct} y2={100} stroke={stroke} strokeWidth={1} vectorEffect="non-scaling-stroke" />
-            <line x1={0} y1={pct} x2={100} y2={pct} stroke={stroke} strokeWidth={1} vectorEffect="non-scaling-stroke" />
+            <line x1={pct} y1={0} x2={pct} y2={100} stroke={stroke} strokeWidth={major ? 1.5 : 1} vectorEffect="non-scaling-stroke" />
+            <line x1={0} y1={pct} x2={100} y2={pct} stroke={stroke} strokeWidth={major ? 1.5 : 1} vectorEffect="non-scaling-stroke" />
           </g>
         )
       })}

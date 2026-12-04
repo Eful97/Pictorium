@@ -1,6 +1,7 @@
 import type { LandscapeServerDefaults } from "@/lib/server-defaults"
 import type { useNavigation } from "../useNavigation"
 import type { PosterEditorCtx } from "@/lib/contexts/PosterEditorContext"
+import { BADGE_FRAME_FAMILIES, BADGE_FRAME_REGISTRY, frameShapeApplies } from "@/lib/badge-frame"
 import { sanitizeEpisodeThumbnailStills } from "../episode-stills"
 import { defaultFadeForPoster, defaultHeightForPoster } from "../gradient-presets"
 import { autoLogoSelection, logoEffectiveAutoScale } from "../logo-selection"
@@ -50,6 +51,7 @@ export type ApplyLoadedSelectionImplEditor = Pick<PosterEditorCtx,
   | "setNetworkLogo"
   | "setNetworkLogoPosition"
   | "setQualityAnchor"
+  | "setFrame"
   | "setSeparateAnchor"
   | "setSelectedBackdrop"
   | "setThumbnailRotationOverride"
@@ -105,6 +107,7 @@ export function applyLoadedSelectionImpl(ed: ApplyLoadedSelectionImplEditor, p: 
     setNetworkLogo,
     setNetworkLogoPosition,
     setQualityAnchor,
+    setFrame,
     setSeparateAnchor,
     setSelectedBackdrop,
     setThumbnailRotationOverride,
@@ -219,6 +222,13 @@ export function applyLoadedSelectionImpl(ed: ApplyLoadedSelectionImplEditor, p: 
     setNetworkLogoPosition(existing.networkLogoPosition ?? defaultNetworkLogoPosition)
     setLogoAnchor(existing.logoAnchor ?? defaultLogoAnchor)
     setQualityAnchor(existing.qualityAnchor ?? defaultQualityAnchor)
+    // Cornice del titolo (null = eredita): MAI il globale copiato nella bozza.
+    // Solo portrait: in landscape la famiglia non ha cornice (bozza vuota).
+    for (const f of BADGE_FRAME_FAMILIES) {
+      const spec = BADGE_FRAME_REGISTRY[f]
+      if (openShape === "landscape") setFrame(f, frameShapeApplies(f, "landscape") ? (existing[spec.landKey] ?? null) : null)
+      else setFrame(f, existing[spec.key] ?? null)
+    }
     setSeparateAnchor(existing.separateAnchor ?? defaultSeparateAnchor)
     setTopBadgeAnchor(existing.topBadgeAnchor ?? defaultTopBadgeAnchor)
     setExtraBadgeAnchor(existing.extraBadgeAnchor ?? defaultExtraBadgeAnchor)

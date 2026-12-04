@@ -7,6 +7,7 @@ import { qualityBadgeIconPath } from "./quality-badge-styles"
 import { effectiveBadgeItemTransforms, isQualityItemId, isRatingItemId, serializeBadgeItemTransforms } from "./badge-item-transforms"
 import { isCornerAnchoredStyle, resolveTopBadgeStyle, isTopBadgeNumberRightCorner } from "./badge-layout"
 import { badgeCacheKey } from "./poster-cache-infra"
+import { type BadgeFrame, frameShapeApplies } from "./badge-frame"
 
 export interface BadgePlacementArgs {
   readonly topBadge: { type: "extra"; label: string } | { type: "rank"; rank: number; label: string; ribbonLabel?: string } | null
@@ -134,7 +135,7 @@ export function resolveBadgePlacement({
   // dell'angolo destro; il bordo della linguetta lo segue (stessa chiave cache).
   // Ancora fascia inferiore: stessa regola (solo Standard).
   const bottomAnchorEff: AnchorChoice = !isFresh && !isCard && isActiveBottomAnchor(bottomAnchor) ? bottomAnchor : "auto"
-  const qualityAnchorEff: AnchorChoice = !isFresh && !isCard && isActiveQualityAnchor(qualityAnchor) ? qualityAnchor : "auto"
+  let qualityAnchorEff: AnchorChoice = !isFresh && !isCard && isActiveQualityAnchor(qualityAnchor) ? qualityAnchor : "auto"
   // Ancora MANUALE = posizione fissa (angolo + offset X/Y): nessuno scalino,
   // shrink o cambio lato per evitare altri elementi. I badge in auto continuano
   // a evitarla; le sovrapposizioni tra manuali sono accettate. netPos "top" è
@@ -145,11 +146,20 @@ export function resolveBadgePlacement({
   // pass) le porta rispetto al logo finale. Senza logo reso, o in Fresh/Card,
   // valgono come auto (nessun effetto, byte-identico).
   const logoRelOk = !isFresh && !isCard && !!logoResult
-  const netRel: LogoRelativePosition | null = logoRelOk && isLogoRelativePosition(networkLogoPosition) ? networkLogoPosition : null
-  const qualityRel: LogoRelativePosition | null = logoRelOk && isLogoRelativePosition(qualityAnchor) ? qualityAnchor : null
+  // Cornice `qfr`: solo portrait Standard (Fresh/Card/landscape ignorano il
+  // parametro), ignorata con la linguetta (notch). La cornice vince su
+  // ancora/rel/offset della famiglia. Senza cornice ogni percorso resta
+  // byte-identico. Il resize avviene dopo il lookup cache (placeQualityStack).
+  // Cornice `nfr`: vince su ancora/rel/offset/coordinate fisse del network.
+  const netFrame: BadgeFrame | null = !isFresh && !isCard && frameShapeApplies("network", shape) ? (input.frames?.network ?? null) : null
+  // Qualità: cornice anche in Fresh/Card (`input.frames` = set del layout renderizzato).
+  const qualFrame: BadgeFrame | null = frameShapeApplies("quality", shape) && !groupNotch ? (input.frames?.quality ?? null) : null
+  if (qualFrame) qualityAnchorEff = "auto"
+  const netRel: LogoRelativePosition | null = netFrame ? null : logoRelOk && isLogoRelativePosition(networkLogoPosition) ? networkLogoPosition : null
+  const qualityRel: LogoRelativePosition | null = qualFrame ? null : logoRelOk && isLogoRelativePosition(qualityAnchor) ? qualityAnchor : null
   const bottomRel: LogoRelativePosition | null = logoRelOk && isLogoRelativePosition(bottomAnchor) ? bottomAnchor : null
   const bottomManual = bottomAnchorEff !== "auto" || bottomRel !== null
-  const qualityManual = qualityAnchorEff !== "auto" || qualityRel !== null
+  const qualityManual = qualityAnchorEff !== "auto" || qualityRel !== null || qualFrame !== null
   // Ancora del badge superiore centrato (rank/extra). Attiva solo se il corpo
   // è davvero centrato: niente nastro Netflix (rank), niente corner/numerale
   // (già nell'angolo). Fresh/Card: mai attiva. Auto = nessun effetto.
@@ -214,17 +224,18 @@ export function resolveBadgePlacement({
   // only the corrections that can change its own bitmap. Empty = automatic
   // layout (the key segment stays the historic sentinel).
   const effectiveItemTransforms = effectiveBadgeItemTransforms(badgeItemTransforms)
-  const qualityItemKey = serializeBadgeItemTransforms(
-    Object.fromEntries(Object.entries(effectiveItemTransforms).filter(([id]) => isQualityItemId(id)))
-  ) ?? "items0"
   const separateItemKey = serializeBadgeItemTransforms(
     Object.fromEntries(Object.entries(effectiveItemTransforms).filter(([id]) => isRatingItemId(id)))
   ) ?? "items0"
   // Only the corrections of a family are handed to its renderer: an A/V mark
   // correction can never detach a rating pill and vice versa.
+  // Cornice qualità esplicita: le correzioni per-item sono neutre (la cornice vince).
   const itemTransformsForQuality = Object.freeze(
-    Object.fromEntries(Object.entries(effectiveItemTransforms).filter(([id]) => isQualityItemId(id)))
+    qualFrame ? {} : Object.fromEntries(Object.entries(effectiveItemTransforms).filter(([id]) => isQualityItemId(id)))
   )
+  // Chiave = correzioni EFFETTIVAMENTE rese (dopo la neutralizzazione da cornice):
+  // un bitmap incorniciato e uno non incorniciato non condividono mai la chiave.
+  const qualityItemKey = serializeBadgeItemTransforms(itemTransformsForQuality) ?? "items0"
   const itemTransformsForSeparate = Object.freeze(
     Object.fromEntries(Object.entries(effectiveItemTransforms).filter(([id]) => isRatingItemId(id)))
   )
@@ -235,7 +246,7 @@ export function resolveBadgePlacement({
   // niente). La chiave usa l'EFFETTIVA (gated dal legacy toggle): con bq=0 il
   // tier nascosto non entra nella chiave (stesso bitmap dell'age-only senza tier).
   const qualityBadgeKey = hasQualityGroup
-    ? badgeCacheKey("quality", effectiveQuality ?? "noquality", CW, effQualityTopLight, badgeFont, qualityBadgeScale, effQualityBadgeStyle ?? "standard", qualityIconPath ?? "std", formatsKey, ageText !== "" ? `${ageText}:${effAgeBadgeStyle}` : "noage", qualityItemKey, effQualityGroupLayout === "row" ? "row" : undefined, groupNotch ? notchEdge : undefined)
+    ? badgeCacheKey("quality", effectiveQuality ?? "noquality", CW, effQualityTopLight, badgeFont, qualityBadgeScale, effQualityBadgeStyle ?? "standard", qualityIconPath ?? "std", formatsKey, ageText !== "" ? `${ageText}:${effAgeBadgeStyle}` : "noage", qualityItemKey, effQualityGroupLayout === "row" ? "row" : undefined, groupNotch ? notchEdge : undefined, qualFrame ? `fr${qualFrame.w}x${qualFrame.h}` : undefined)
     : null
   const comingSoonKey = showComingSoon
     ? badgeCacheKey("comingsoon", effComingSoonLabel, CW, badgeFont, topLight, effComingSoonSide)
@@ -245,5 +256,5 @@ export function resolveBadgePlacement({
   const combinedTopOY = effTopBadgeOffsetY
   const combinedGenreOX = genreBadgeOffsetX
   const combinedGenreOY = genreBadgeOffsetY
-  return { genreBadgeKey, genreLight, genreTypeIcon, rankBadgeKey, isRankDetached, isAnimeRank, qualityBadgeKey, effectiveQuality, effQualityBadgeStyle, effectiveFormats, effQualityTopLight, hasAgeBadge, ageText, effAgeBadgeStyle, itemTransformsForQuality, effQualityGroupLayout, notchEdge, comingSoonKey, effComingSoonLabel, effComingSoonSide, effTopBadgeScale, effQualityGroupScale, netRel, qualityRel, bottomRel, topRel, bottomAnchorEff, combinedGenreOX, genreAtTop, combinedGenreOY, bottomManual, topBadgeStyle, combinedTopOX, topAnchorActive, topBadgeAnchorEff, combinedTopOY, topFixedActive, topRightAnchored, qualityAnchorEff, groupNotch, qualityManual, effectiveItemTransforms, separateItemKey, itemTransformsForSeparate, isExtraTopBadge, isRankNetflixRibbonStyle }
+  return { netFrame, qualFrame, genreBadgeKey, genreLight, genreTypeIcon, rankBadgeKey, isRankDetached, isAnimeRank, qualityBadgeKey, effectiveQuality, effQualityBadgeStyle, effectiveFormats, effQualityTopLight, hasAgeBadge, ageText, effAgeBadgeStyle, itemTransformsForQuality, effQualityGroupLayout, notchEdge, comingSoonKey, effComingSoonLabel, effComingSoonSide, effTopBadgeScale, effQualityGroupScale, netRel, qualityRel, bottomRel, topRel, bottomAnchorEff, combinedGenreOX, genreAtTop, combinedGenreOY, bottomManual, topBadgeStyle, combinedTopOX, topAnchorActive, topBadgeAnchorEff, combinedTopOY, topFixedActive, topRightAnchored, qualityAnchorEff, groupNotch, qualityManual, effectiveItemTransforms, separateItemKey, itemTransformsForSeparate, isExtraTopBadge, isRankNetflixRibbonStyle }
 }

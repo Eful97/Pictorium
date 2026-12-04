@@ -73,6 +73,10 @@ export interface BadgeDragGeometry {
   /** Whole-poster layout actually displayed (null = legacy payload). */
   readonly layout: BadgeDragLayout | null
   readonly boxes: Partial<Record<BadgeDragFamily, BadgeDragBox>>
+  /** Cornice virtuale per famiglia (solo quando diversa dal box riportato). */
+  readonly frameBoxes?: Partial<Record<BadgeDragFamily, BadgeDragBox>>
+  /** Cornice attiva sul server per famiglia (dal report; assente = legacy). */
+  readonly framed?: FramedFlagsShape
   /** Families whose X offset the renderer ignores (anchored/full-width). */
   readonly fixedX: Partial<Record<BadgeDragFamily, boolean>>
   /**
@@ -145,6 +149,24 @@ function box(v: unknown): BadgeDragBox | null {
  * the payload is not usable (old server, aborted render, network-only
  * payload): the UI then shows no handle instead of guessing a box.
  */
+/** Flag cornice per famiglia (oggi solo qualità). */
+export interface FramedFlagsShape {
+  readonly network: boolean
+  readonly quality: boolean
+}
+
+/**
+ * Famiglie con cornice attiva. Il server (`framed` nel report) è la sola
+ * fonte quando presente: applica già le porte portrait/Fresh/Card/notch. Senza
+ * `framed` (payload legacy) si ricade sulla cornice esplicita locale.
+ */
+export function resolveFramedFlags(
+  shown: { readonly framed?: FramedFlagsShape } | null | undefined,
+  explicit: FramedFlagsShape,
+): FramedFlagsShape {
+  return shown?.framed ?? explicit
+}
+
 export function parseBadgeDragGeometry(json: unknown): BadgeDragGeometry | null {
   if (!json || typeof json !== "object") return null
   const raw = (json as Record<string, unknown>).badges
@@ -161,6 +183,16 @@ export function parseBadgeDragGeometry(json: unknown): BadgeDragGeometry | null 
     const parsed = box(famRec[family])
     if (parsed) boxes[family] = parsed
   }
+  const frameBoxes: Partial<Record<BadgeDragFamily, BadgeDragBox>> = {}
+  const frameRec = rec.frameFamilies && typeof rec.frameFamilies === "object" ? (rec.frameFamilies as Record<string, unknown>) : {}
+  for (const family of FAMILIES) {
+    const parsed = box(frameRec[family])
+    if (parsed) frameBoxes[family] = parsed
+  }
+  const framedRec = rec.framed && typeof rec.framed === "object" ? (rec.framed as Record<string, unknown>) : null
+  const framed = framedRec && typeof framedRec.network === "boolean" && typeof framedRec.quality === "boolean"
+    ? { network: framedRec.network, quality: framedRec.quality }
+    : undefined
   const fixedRaw = rec.fixedX
   const fixedRec = fixedRaw && typeof fixedRaw === "object" ? (fixedRaw as Record<string, unknown>) : {}
   const fixedX: Partial<Record<BadgeDragFamily, boolean>> = {}
@@ -198,7 +230,13 @@ export function parseBadgeDragGeometry(json: unknown): BadgeDragGeometry | null 
       items.push({ id, family, box: parsed, custom: itemRec.custom === true, ghost: itemRec.ghost === true, ...(homeShift ? { homeShift } : {}) })
     }
   }
-  return { canvasW, canvasH, kind, layout, boxes, fixedX, items }
+  // Chiave presente solo con cornici distinte dal box riportato (payload invariati altrove).
+  return {
+    canvasW, canvasH, kind, layout, boxes,
+    ...(Object.keys(frameBoxes).length > 0 ? { frameBoxes } : {}),
+    ...(framed ? { framed } : {}),
+    fixedX, items,
+  }
 }
 
 /** Canvas pixel delta of a pointer movement over the displayed poster. */
@@ -1208,4 +1246,79 @@ function clampSharedAxis(input: {
   const clamped = bounded !== delta
   // Integers, never outside the strictest member bound (see roundWithinTravel).
   return { delta: roundWithinTravel(bounded, { min, max }), clamped }
+}
+
+/** Edge che si muove in un ridimensionamento d'angolo (null = asse fermo). */
+export interface FrameMovingEdges {
+  readonly x: "left" | "right" | null
+  readonly y: "top" | "bottom" | null
+}
+
+/**
+ * Magnete della CORNICE (superficie defaults), in canvas px. Stessi bersagli dei
+ * badge (centro poster, box degli altri badge, griglia se attiva) più i bordi del
+ * poster (`extraBoxes` opzionali). Corpo: tre ancore (inizio/centro/fine) come
+ * `resolveBadgeDragDelta`. Resize: solo i bordi mobili (`edges`). Radius <= 0
+ * (Alt) = nessuno snap.
+ */
+export function computeFrameSnapPx(input: {
+  readonly geometry: BadgeDragGeometry | null
+  readonly family: BadgeDragFamily
+  readonly box: BadgeDragBox
+  readonly delta: { readonly x: number; readonly y: number }
+  readonly threshold: number
+  readonly grid?: boolean
+  readonly extraBoxes?: readonly BadgeDragBox[]
+  readonly edges?: FrameMovingEdges
+}): BadgeSnapResult {
+  const { geometry, family, box, delta, threshold, edges } = input
+  if (!geometry || !finite(threshold) || threshold <= 0) return { delta: { x: delta.x, y: delta.y }, guides: [] }
+  const grid = input.grid === true
+  const extra = input.extraBoxes ?? []
+  const targetsFor = (axis: BadgeDragAxis): SnapTarget[] => {
+    const out = [...snapTargetsFor(geometry, [family], axis, [], grid)]
+    const edge = axis === "x" ? geometry.canvasW : geometry.canvasH
+    out.push({ pos: 0, center: false }, { pos: edge, center: false })
+    for (const b of extra) {
+      const start = axis === "x" ? b.left : b.top
+      const size = axis === "x" ? b.w : b.h
+      out.push({ pos: start, center: false }, { pos: start + size / 2, center: false }, { pos: start + size, center: false })
+    }
+    return out
+  }
+  const tx = targetsFor("x")
+  const ty = targetsFor("y")
+  if (!edges) {
+    const x = snapAxis({ start: box.left, size: box.w, delta: delta.x, threshold, axis: "x" }, tx)
+    const y = snapAxis({ start: box.top, size: box.h, delta: delta.y, threshold, axis: "y" }, ty)
+    return {
+      delta: { x: x.delta, y: y.delta },
+      guides: [x.guide, y.guide].filter((g): g is BadgeSnapGuide => g !== null),
+    }
+  }
+  const guides: BadgeSnapGuide[] = []
+  const edgeSnap = (
+    axis: BadgeDragAxis,
+    moving: "left" | "right" | "top" | "bottom" | null,
+    start: number,
+    size: number,
+    d: number,
+    targets: readonly SnapTarget[],
+  ): number => {
+    if (moving === null) return d
+    const edgePos = moving === "left" || moving === "top" ? start : start + size
+    const at = edgePos + d
+    let best: { pos: number; center: boolean; dist: number } | null = null
+    for (const t of targets) {
+      const dist = Math.abs(t.pos - at)
+      if (dist > (t.tol ?? threshold) || (best !== null && dist >= best.dist)) continue
+      best = { pos: t.pos, center: t.center, dist }
+    }
+    if (!best) return d
+    guides.push({ axis, pos: best.pos, center: best.center })
+    return best.pos - edgePos
+  }
+  const dx = edgeSnap("x", edges.x, box.left, box.w, delta.x, tx)
+  const dy = edgeSnap("y", edges.y, box.top, box.h, delta.y, ty)
+  return { delta: { x: dx, y: dy }, guides }
 }

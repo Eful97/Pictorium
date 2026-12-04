@@ -1,3 +1,4 @@
+import { resolveFrames, resolveVariantFrames, type BadgeFrames } from "./badge-frame"
 // ---------------------------------------------------------------------------
 // Parsing della configurazione di resa (badge/blur/gradiente/logo) della route
 // poster da query string + mapping + config token + server defaults.
@@ -602,6 +603,14 @@ export interface PosterRenderConfig {
    */
   networkFixedX: number | null
   networkFixedY: number | null
+  /**
+   * Cornice `qfr` risolta (query > mapping > token > defaults), solo portrait;
+   * gate di layout/notch applicato a valle nel placement. Assente = nessuna.
+   */
+  frames: BadgeFrames
+  /** Cornici del layout Fresh / Card (`nfrf`/`qfrf`, `nfrc`/`qfrc`), solo portrait. */
+  framesFresh: BadgeFrames
+  framesCard: BadgeFrames
   queryExtra: string | null
   qNetLogo: string | null
   networkLogo: boolean
@@ -1523,6 +1532,23 @@ export function resolvePosterRenderConfig(input: PosterRenderConfigInput): Poste
   const networkFollowRaw = resolveNetworkFollowTitle(q, mapping, configOverride, sd, posterShape)
   const networkFixed = resolveNetworkFixedCoords(q, mapping, configOverride, sd, posterShape)
   const networkLogoFollowTitle = resolveEffectiveNetworkFollow(networkFollowRaw, networkFixed)
+  // Cornice qualità (`qfr`): "0" = none esplicito (ferma la catena); garbage =
+  // assente. Solo portrait (landscape: nessuna cornice).
+  // Landscape: SOLO le chiavi `*FrameLandscape` (mai le portrait).
+  const frames = posterShape === "landscape"
+    ? resolveFrames({
+      network: [q.get("nfr"), m?.networkFrameLandscape, configOverride?.networkFrameLandscape, esd.networkFrameLandscape ?? sd.networkFrameLandscape],
+      quality: [q.get("qfr"), m?.qualityFrameLandscape, configOverride?.qualityFrameLandscape, esd.qualityFrameLandscape ?? sd.qualityFrameLandscape],
+    })
+    : resolveFrames({
+      network: [q.get("nfr"), m?.networkFrame, configOverride?.networkFrame, esd.networkFrame ?? sd.networkFrame],
+      quality: [q.get("qfr"), m?.qualityFrame, configOverride?.qualityFrame, esd.qualityFrame ?? sd.qualityFrame],
+    })
+  // Cornici per layout (Fresh/Card, solo portrait): stessa catena, chiavi proprie.
+  // Il service sceglie il set dal layout EFFETTIVAMENTE renderizzato.
+  const frameLevels = [m, configOverride, esd, sd] as unknown as ReadonlyArray<Partial<Record<string, unknown>> | null | undefined>
+  const framesFresh = resolveVariantFrames("fresh", posterShape === "landscape", q, frameLevels)
+  const framesCard = resolveVariantFrames("card", posterShape === "landscape", q, frameLevels)
 
   return {
     badgeStyle,
@@ -1589,6 +1615,9 @@ export function resolvePosterRenderConfig(input: PosterRenderConfigInput): Poste
     networkLogoFollowTitle,
     networkFixedX: networkFixed.x,
     networkFixedY: networkFixed.y,
+    frames,
+    framesFresh,
+    framesCard,
     queryExtra,
     qNetLogo,
     networkLogo,

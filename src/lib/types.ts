@@ -8,6 +8,7 @@ export type { ExtraBadgeAnchor }
 export type { BottomAnchor }
 import type { BadgeStyle, RankingBadgeStyle, QualityBadgeStyle, QualityGroupLayout, BadgeFont, SeparateRatingsStyle, ExtraBadgeStyle, ExtraBadgeFollowRank, AgeBadgeStyle, AwardBadgeMode } from "./badge-styles"
 import type { QualityMarkId } from "./quality-badge-pack"
+import type { FrameFields, LandFrameFields, VariantFrameFields } from "./badge-frame"
 
 /**
  * Retired Badge Lab persistence leftovers (custom badge library removed).
@@ -188,7 +189,14 @@ export interface FlixPatrolChart {
   tv: FlixPatrolItem[]
 }
 
-export interface Mapping {
+/**
+ * Bozza live per shape dell'editor (stash tra portrait e landscape): come
+ * LandscapeSettings + la cornice qualità sotto il nome flat (`qualityFrame`).
+ * Solo runtime: mai persistita nel profilo `mapping.landscape`.
+ */
+export type ShapeDraft = LandscapeSettings & FrameFields
+
+export interface Mapping extends FrameFields, LandFrameFields, VariantFrameFields {
   tmdbId: number
   mediaType: "movie" | "tv"
   title: string

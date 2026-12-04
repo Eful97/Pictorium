@@ -1,5 +1,6 @@
 "use client"
 
+import { BADGE_FRAME_FAMILIES, BADGE_FRAME_REGISTRY, frameShapeApplies, titleFrameToSave, type BadgeFrameFamily, type FrameKey, type LandFrameKey } from "@/lib/badge-frame"
 import { type LogoAnchor } from "@/lib/logo-layout"
 import { type QualityAnchor, type SeparateAnchor, type BottomAnchor, type TopBadgeAnchor, type ExtraBadgeAnchor } from "@/lib/badge-anchor"
 import { useCallback } from "react"
@@ -259,6 +260,8 @@ interface PosterSaveDeps {
   networkLogoPosition: NetworkLogoPosition
   logoAnchor: LogoAnchor
   qualityAnchor: QualityAnchor
+  qualityFrame: string | null
+  networkFrame: string | null
   /** `sepanc` (opzionale: i chiamanti senza colonna separati lo omettono = auto). */
   separateAnchor?: SeparateAnchor
   topBadgeAnchor: TopBadgeAnchor
@@ -370,6 +373,8 @@ export function usePosterSave(deps: PosterSaveDeps) {
     setLogoScale, setLogoOffsetX, setLogoOffsetY,     networkLogo, networkLogoPosition, networkLogoFollowTitle, ribbonEnabled, lang, episodeGroupId, posterShape, posterLayout, posterFreshScope,
     logoAnchor,
     qualityAnchor,
+    qualityFrame,
+    networkFrame,
     separateAnchor,
     topBadgeAnchor,
     extraBadgeAnchor,
@@ -1324,6 +1329,27 @@ export function usePosterSave(deps: PosterSaveDeps) {
           // "auto" esplicito così il titolo non segue più i default dopo il save.
           // Per-formato: in landscape il flat resta quello salvato.
           networkLogoPosition: keepFlatKey("networkLogoPosition", networkLogoPosition),
+          // Cornici: una bozza invariata non congela il globale nel mapping (vedi titleFrameToSave).
+          ...(Object.fromEntries(BADGE_FRAME_FAMILIES.map((f) => {
+            const key = BADGE_FRAME_REGISTRY[f].key
+            const draft = ({ network: networkFrame, quality: qualityFrame } as const)[f]
+            return [key, isLandscapeMode ? keepFlatKey(key, draft) : titleFrameToSave(draft, prevMapping?.[key])]
+          })) as Partial<Record<FrameKey, string | null | undefined>>),
+          // Cornici landscape (chiavi flat `<family>FrameLandscape`): la bozza e' quella della
+          // shape corrente. In landscape scrive la bozza; in portrait il valore landscape resta
+          // quello dello stash landscape (se presente) o del mapping, mai la bozza portrait.
+          ...(Object.fromEntries(BADGE_FRAME_FAMILIES.map((f) => {
+            const key = BADGE_FRAME_REGISTRY[f].landKey
+            const prev = prevMapping?.[key]
+            if (!frameShapeApplies(f, "landscape")) return [key, prev]
+            if (isLandscapeMode) {
+              const draft = ({ network: networkFrame, quality: qualityFrame } as Record<BadgeFrameFamily, string | null>)[f] ?? null
+              return [key, titleFrameToSave(draft, prev)]
+            }
+            const stashed = landscapeStash?.[BADGE_FRAME_REGISTRY[f].key]
+            if (stashed !== undefined) return [key, titleFrameToSave(stashed as string | null, prev)]
+            return [key, prev]
+          })) as Partial<Record<LandFrameKey, string | null | undefined>>),
           logoAnchor: keepFlatKey("logoAnchor", logoAnchor),
           qualityAnchor: keepFlatKey("qualityAnchor", qualityAnchor),
           separateAnchor: keepFlatKey("separateAnchor", separateAnchor),

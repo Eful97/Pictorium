@@ -41,9 +41,9 @@ describe("effectiveSnapThreshold (Alt bypass)", () => {
 })
 
 describe("dragGridLinePcts", () => {
-  it("contains every 5% step, the centre and both thirds", () => {
+  it("contains every 10% step, the centre and both thirds", () => {
     const pcts = dragGridLinePcts()
-    for (let p = 0; p <= 100; p += 5) expect(pcts).toContain(p)
+    for (let p = 0; p <= 100; p += 10) expect(pcts).toContain(p)
     expect(pcts).toContainEqual(expect.closeTo(100 / 3, 9))
     expect(pcts).toContainEqual(expect.closeTo(200 / 3, 9))
     expect([...pcts]).toEqual([...pcts].sort((a, b) => a - b))

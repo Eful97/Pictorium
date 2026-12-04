@@ -20,6 +20,7 @@ import { sanitizeDisabledContentTags } from "./content-tags"
 import { sanitizeDisabledNetworks } from "./network-keys"
 import { DEFAULT_WATCH_MAX, sanitizeWatchMax, sanitizeWatchRegion } from "./regions"
 import { canonicalizeBadgeItemTransforms } from "./badge-item-transforms"
+import { canonicalizeFrameParams } from "./badge-frame"
 import { normalizeLogoFont, sanitizeLogoText } from "./text-logo"
 import { DEFAULT_IMAGE_QUALITY, POSTER_ENCODE_QUALITY, type ImageQuality } from "./image-quality"
 
@@ -132,7 +133,10 @@ const POSTER_BOOLEAN_CACHE_PARAMS: ReadonlySet<string> = new Set([
   "netLogo", "netFollow", "pre", "hideLogo", "be", "gtop", "wp", "ti",
 ])
 
-export function normalizePosterCacheParams(searchParams: URLSearchParams): URLSearchParams {
+export function normalizePosterCacheParams(
+  searchParams: URLSearchParams,
+  opts: { readonly landscape?: boolean } = {},
+): URLSearchParams {
   // Allowlist rigida anti cache-busting (v1.23.0): solo i parametri noti
   // entrano nella chiave — ?x=$RANDOM collassa invece di missare. I repeat
   // multipli della stessa chiave sono preservati come prima.
@@ -180,6 +184,9 @@ export function normalizePosterCacheParams(searchParams: URLSearchParams): URLSe
     else params.delete("wpm")
   }
   params.delete(POSTER_REFRESH_PARAM)
+  // Cornice qualità: stessa canonicalizzazione dell'hardening (anche a presets
+  // OFF), garbage eliminato.
+  canonicalizeFrameParams(params, opts.landscape ?? (params.get("shape") ?? "").toLowerCase() === "landscape")
 
   const ac = params.get("ac")
   if (ac !== null && !/^#([0-9A-Fa-f]{3}){1,2}$/.test(ac)) {

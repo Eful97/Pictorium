@@ -1,3 +1,4 @@
+import type { BadgeFrames } from "./badge-frame"
 import type { WatchProvider } from "@/lib/watch-providers"
 import type { RatingItem } from "./custom-rating/types"
 import type { SeparateRating } from "./ratings"
@@ -322,6 +323,14 @@ export interface GenerationInput {
    */
   networkFixedX?: number | null
   networkFixedY?: number | null
+  /**
+   * Cornice chrome permille (`qfr` qualità), solo portrait: la cornice vince
+   * su ancora/offset della famiglia. Assente = legacy.
+   */
+  frames?: BadgeFrames
+  /** Cornici per layout Fresh / Card: il service usa quelle del layout renderizzato. */
+  framesFresh?: BadgeFrames
+  framesCard?: BadgeFrames
   /**
    * Collettore una-tantum della geometria network effettivamente composta
    * (o null se non resa): unica fonte per il freeze senza salto (debug).

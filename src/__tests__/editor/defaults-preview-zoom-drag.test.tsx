@@ -98,50 +98,41 @@ async function openEditor() {
 }
 
 describe("small preview entry", () => {
-  it("exposes the labelled poster entry and no manipulation layer or drag toggle", async () => {
+  it("exposes the labelled poster entry and no manipulation layer in the small preview", async () => {
     await renderPreviewWithImage()
     expect(screen.getByLabelText("ui.defaultsPreviewZoomOpen")).toBeTruthy()
     // The separate "edit poster" header entry is gone: the poster is the entry.
     expect(screen.queryByLabelText("ui.badgeEditOpen")).toBeNull()
-    // No active manipulation in the small preview: no drag layer, no toggle.
+    // No active manipulation in the small preview: no drag layer.
     expect(screen.queryByTestId("badge-drag-layer")).toBeNull()
-    expect(screen.queryByTestId("defaults-preview-badge-drag-toggle")).toBeNull()
     expect(screen.queryByTestId("defaults-preview-badge-drag-toggle-zoom")).toBeNull()
   })
 
-  it("opens the enlarged editor DIRECTLY with a working move and no stored preference", async () => {
+  it("opens the enlarged editor DIRECTLY with drag always enabled (no toggle)", async () => {
     const area = await openEditor()
-    // The preference was never set: the editor surface is there anyway.
+    // The old drag-mode preference is gone: no stored key, no switch.
     expect(localStorage.getItem("previewBadgeDrag")).toBeNull()
     expect(area).toBeTruthy()
+    expect(screen.queryByTestId("defaults-preview-badge-drag-toggle-zoom")).toBeNull()
     // Handles come from the reported render, not from a client layout.
     await waitFor(() => expect(screen.getByTestId("badge-drag-handle-rank")).toBeTruthy())
-    // Drag mode is ON by default: a first-time user drags and it moves (the
-    // inert default read as a broken feature).
+    // Dragging always moves an element: there is no off state any more.
     expect(screen.getByTestId("badge-drag-layer").getAttribute("data-drag-mode")).toBe("on")
-    // Selecting also exposes the corner resize (works with drag mode off too).
+    // Selecting also exposes the corner resize.
     fireEvent.pointerDown(screen.getByTestId("badge-drag-handle-rank"), { button: 0, pointerId: 1 })
     fireEvent.pointerUp(screen.getByTestId("badge-drag-handle-rank"), { pointerId: 1 })
     expect(await screen.findByTestId("badge-resize-handle-rank-nw")).toBeTruthy()
   })
 
-  it("keeps the drag-mode toggle inside the fullscreen editor only", async () => {
+  it("never shows a drag-mode toggle in the fullscreen editor", async () => {
     await renderPreviewWithImage()
-    expect(screen.queryByTestId("defaults-preview-badge-drag-toggle-zoom")).toBeNull()
     fireEvent.click(screen.getByLabelText("ui.defaultsPreviewZoomOpen"))
     await screen.findByTestId("defaults-preview-zoom-drag-area")
-    const toggle = await screen.findByTestId("defaults-preview-badge-drag-toggle-zoom")
-    // ON by default (opt-out switch), and the explicit OFF choice persists.
-    expect(toggle.getAttribute("aria-pressed")).toBe("true")
-    fireEvent.click(toggle)
-    expect(localStorage.getItem("previewBadgeDrag")).toBe("0")
-    await waitFor(() =>
-      expect(screen.getByTestId("badge-drag-layer").getAttribute("data-drag-mode")).toBe("off"),
-    )
-    // Leaving the editor removes the toggle again (small preview stays clean).
+    expect(screen.queryByTestId("defaults-preview-badge-drag-toggle-zoom")).toBeNull()
+    expect(screen.getByTestId("badge-drag-layer").getAttribute("data-drag-mode")).toBe("on")
+    // Leaving the editor keeps the small preview clean.
     fireEvent.click(screen.getByTestId("defaults-preview-badge-edit-close"))
-    await waitFor(() => expect(screen.queryByTestId("defaults-preview-badge-drag-toggle-zoom")).toBeNull())
-    expect(localStorage.getItem("previewBadgeDrag")).toBe("0")
+    await waitFor(() => expect(screen.queryByTestId("defaults-preview-zoom-drag-area")).toBeNull())
   })
 })
 
@@ -157,13 +148,5 @@ describe("enlarged editor", () => {
     expect(screen.getByLabelText("ui.defaultsPreviewZoomClose")).toBeTruthy()
     fireEvent.click(screen.getByTestId("defaults-preview-badge-edit-close"))
     await waitFor(() => expect(screen.queryByTestId("defaults-preview-zoom-drag-area")).toBeNull())
-  })
-
-  it("persists the drag-mode preference across openings", async () => {
-    localStorage.setItem("previewBadgeDrag", "1")
-    await openEditor()
-    const toggle = await screen.findByTestId("defaults-preview-badge-drag-toggle-zoom")
-    expect(toggle.getAttribute("aria-pressed")).toBe("true")
-    expect(screen.getByTestId("badge-drag-layer").getAttribute("data-drag-mode")).toBe("on")
   })
 })

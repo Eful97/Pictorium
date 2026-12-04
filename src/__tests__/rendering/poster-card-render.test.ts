@@ -758,6 +758,7 @@ describe("poster card render (isolated shared compositor)", () => {
         "./svg-badge",
         "./badge-svg-shared",
         "./ratings",
+        "./frame-provider-fit",
       ]).toContain(mod)
     }
   })

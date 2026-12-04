@@ -850,6 +850,8 @@ describe("save freezes the scope per shape", () => {
           networkLogoPosition: "auto",
           logoAnchor: "auto",
           qualityAnchor: "auto",
+          networkFrame: null,
+          qualityFrame: null,
           topBadgeAnchor: "auto",
           extraBadgeAnchor: "auto",
           bottomAnchor: "auto",

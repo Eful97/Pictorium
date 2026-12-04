@@ -315,6 +315,16 @@ export interface BadgeGeometryReport {
   readonly kind: "rank" | "extra" | null
   readonly families: Partial<Record<BadgeGeometryFamily, BadgeGeometryBox>>
   /**
+   * Solo editor: box visibile della cornice quando diverso dal box riportato
+   * (qualità: bitmap meno padding ombra). Il box riportato resta invariato.
+   */
+  readonly frameFamilies?: Partial<Record<BadgeGeometryFamily, BadgeGeometryBox>>
+  /**
+   * Cornice ATTIVA sul server per famiglia (stesse porte di resolveBadgePlacement:
+   * portrait, non Fresh/Card, niente notch sulla qualità). Governa gli handle.
+   */
+  readonly framed?: { readonly network: boolean; readonly quality: boolean }
+  /**
    * Families whose X offset is IGNORED by this render (anchored/full-width
    * styles, e.g. the full-width genre bar): a drag handle on X would move
    * nothing, so the UI must lock it instead of promising movement.

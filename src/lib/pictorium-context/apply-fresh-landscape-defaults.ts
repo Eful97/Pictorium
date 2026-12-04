@@ -1,5 +1,6 @@
 import type { LandscapeServerDefaults } from "@/lib/server-defaults"
 import type { PosterEditorCtx } from "@/lib/contexts/PosterEditorContext"
+import { BADGE_FRAME_FAMILIES } from "@/lib/badge-frame"
 import { resolveShapeBadgeItemTransforms } from "../badge-item-transforms"
 import { type ExtraBadgeFollowRank, type ExtraBadgeStyle, isExtraBadgeStyle, isExtraFollowRank, isSeparateRatingsStyle, resolveSeparateBadgeScaleFallback } from "../badge-styles"
 import { resolveNetworkShapeView } from "../network-follow"
@@ -94,6 +95,7 @@ export type ApplyFreshLandscapeDefaultsImplEditor = Pick<PosterEditorCtx,
   | "setPosterLayout"
   | "setPreRelease"
   | "setQualityAnchor"
+  | "setFrame"
   | "setSeparateAnchor"
   | "setQualityBadgeOffsetX"
   | "setQualityBadgeOffsetY"
@@ -203,6 +205,7 @@ export function applyFreshLandscapeDefaultsImpl(ed: ApplyFreshLandscapeDefaultsI
     setPosterLayout,
     setPreRelease,
     setQualityAnchor,
+    setFrame,
     setSeparateAnchor,
     setQualityBadgeOffsetX,
     setQualityBadgeOffsetY,
@@ -308,6 +311,7 @@ export function applyFreshLandscapeDefaultsImpl(ed: ApplyFreshLandscapeDefaultsI
   setNetworkLogoPosition(land?.networkLogoPosition ?? defaultNetworkLogoPosition)
   setLogoAnchor(land?.logoAnchor ?? defaultLogoAnchor)
   setQualityAnchor(land?.qualityAnchor ?? defaultQualityAnchor)
+  for (const f of BADGE_FRAME_FAMILIES) setFrame(f, null)
   setSeparateAnchor(land?.separateAnchor ?? defaultSeparateAnchor)
   setTopBadgeAnchor(land?.topBadgeAnchor ?? defaultTopBadgeAnchor)
   setExtraBadgeAnchor(land?.extraBadgeAnchor ?? defaultExtraBadgeAnchor)
