@@ -1,29 +1,30 @@
 "use client"
 
 import { createContext, useContext, useState, useMemo, useCallback, useRef } from "react"
-import type { TMDBImage, PosterShape, ShapeDraft } from "@/lib/types"
+import type { TMDBImage, PosterShape } from "@/lib/types"
 import { useDefaults, useDefaultsSetter, type DefaultsState } from "@/lib/useDefaults"
 import type { LandscapeServerDefaults } from "@/lib/server-defaults"
 import { BADGE_FRAME_REGISTRY, defaultFrameKeyFor, type BadgeFrameFamily, type FrameLayout } from "@/lib/badge-frame"
-import type { BadgeFont, SeparateRatingsStyle } from "@/lib/badge-styles"
+import type { SeparateRatingsStyle } from "@/lib/badge-styles"
 import type { AgeBadgeStyle, AwardBadgeMode, SeparateBottomColor } from "@/lib/badge-styles"
 
-import { DEFAULT_AGE_BADGE_STYLE, DEFAULT_AWARD_BADGE_MODE, getSeparateBadgeDefaultScale, isAgeBadgeStyle, isAwardBadgeMode } from "@/lib/badge-styles"
-import { DEFAULT_AGE_COUNTRY, normalizeCertificationCountry } from "@/lib/certification"
-import { normalizeSeasonalThemeChoice, type SeasonalThemeChoice } from "@/lib/seasonal-theme"
+import { getSeparateBadgeDefaultScale } from "@/lib/badge-styles"
 import type { VisualPresetValues } from "@/lib/visual-presets"
 import { independentLandscapeDefaults } from "@/lib/visual-presets"
 import { materializeExtraTuning, clearedExtraForPresetApply } from "@/lib/extra-materialize"
 import { projectPerTitleVisualPreset } from "@/lib/per-title-preset"
 import { logoEffectiveAutoScale } from "@/lib/logo-selection"
 import { canonicalizeBadgeItemTransforms, resolveShapeBadgeItemTransforms } from "@/lib/badge-item-transforms"
-import { TEXT_LOGO_DEFAULT_FONT } from "@/lib/text-logo"
 import { resolveNetworkEffectiveView } from "@/lib/network-follow"
-import { cloneShapeDraft, type ShapeDraftShape } from "@/lib/shape-draft"
 import type { ImageQuality } from "@/lib/image-quality"
 export type { EditTargetShape, ThumbnailBadgeStyle, ThumbnailBadgeAnchor, ThumbnailVoteSource, ThumbnailFillerStyle, LandscapeBlurState, PosterEditorCtx } from "./poster-editor-types"
-import type { EditTargetShape, LandscapeBlurState, PosterEditorCtx } from "./poster-editor-types"
-import { LANDSCAPE_BLUR_DEFAULTS } from "./poster-editor-types"
+import type { EditTargetShape, PosterEditorCtx } from "./poster-editor-types"
+import { useEditorArtworkState } from "./poster-editor/use-artwork-state"
+import { useEditorRotationState } from "./poster-editor/use-rotation-state"
+import { useEditorEpisodeState } from "./poster-editor/use-episode-state"
+import { useShapeDraftStash } from "./poster-editor/use-shape-draft-stash"
+import { useEditorPerTitleBadges } from "./poster-editor/use-per-title-badges"
+import { useLandscapeBlurState } from "./poster-editor/use-landscape-blur-state"
 
 const Ctx = createContext<PosterEditorCtx | null>(null)
 
@@ -68,54 +69,12 @@ export function PosterEditorProvider({
 }) {
   const defaults = useDefaults()
 
-  // ---- Logo state ----
-  // logoScaleExplicit (correzione c1): false = auto (sentinel: preview
-  // `scale=0`, save null, ricalcolato solo dagli auto-path), true = scelta
-  // utente o default esplicito (congelato, mai toccato dal rank-effect).
-  // Stato iniziale auto (75 = fallback aspect senza dimensioni, mai baked).
-  // Scala e provenienza (explicit) si aggiornano sempre insieme: un solo stato.
-  const [logoScaleState, setLogoScaleState] = useState({ scale: 75, explicit: false })
-  const logoScale = logoScaleState.scale
-  const logoScaleExplicit = logoScaleState.explicit
-  const setLogoScale = useCallback(
-    (v: number | ((prev: number) => number), opts?: { auto?: boolean }) => {
-      const next = typeof v === "function" ? v(logoScale) : v
-      setLogoScaleState({ scale: next, explicit: opts?.auto !== true })
-    }, [logoScale])
-  const [logoOffsetX, setLogoOffsetX] = useState(0)
-  const [logoOffsetY, setLogoOffsetY] = useState(0)
-  const [logoDisabled, setLogoDisabled] = useState(false)
-  // Provenienza del logo (vedi `logoAutoSelected` nel contratto del context):
-  // false di default = nessun logo installato da un ramo automatico.
-  const [logoAutoSelected, setLogoAutoSelected] = useState(false)
-  // Text-as-logo: testo digitato + font del bundle (enum badge). Vuoto =
-  // nessun logo, cioè la resa storica dei titoli senza logo TMDB.
-  const [logoText, setLogoText] = useState("")
-  const [logoFont, setLogoFont] = useState<BadgeFont>(TEXT_LOGO_DEFAULT_FONT)
-
-  // ---- Backdrop state ----
-  const [backdrops, setBackdrops] = useState<TMDBImage[]>([])
-  const [selectedBackdrop, setSelectedBackdrop] = useState<TMDBImage | null>(null)
-  const [backdropScale, setBackdropScale] = useState(100)
-  const [backdropOffsetX, setBackdropOffsetX] = useState(0)
-  const [backdropOffsetY, setBackdropOffsetY] = useState(0)
-
-  // ---- Rotation / esclusioni ----
-  const [rotationPosters, setRotationPosters] = useState<string[]>([])
-  // Opt-in rotazione portrait (Solo clean = false, default). Stato live
-  // per-titolo: l'apertura lo riallinea al mapping salvato, il save deriva la
-  // metadata dal pool effettivo (vedi usePosterSave).
-  const [rotationIncludeNonClean, setRotationIncludeNonClean] = useState(false)
-  const [rotationIncludeOriginal, setRotationIncludeOriginal] = useState(false)
-  const [autoRotateClean, setAutoRotateClean] = useState(false)
-  // Per-title override provenance: null/absent on the wire = inherit the
-  // space default (`defaultAutoRotateClean`). Explicit ON/OFF is persisted by
-  // the save; an untouched title keeps inheriting (no migration of saves).
-  const [autoRotateCleanExplicit, setAutoRotateCleanExplicit] = useState(false)
-  const [excludedPosters, setExcludedPosters] = useState<string[]>([])
-  const [rotationBackdrops, setRotationBackdrops] = useState<string[]>([])
-  const [autoRotateBackdrop, setAutoRotateBackdrop] = useState(false)
-  const [excludedBackdrops, setExcludedBackdrops] = useState<string[]>([])
+  const {
+    logoScale, logoScaleExplicit, setLogoScale, logoOffsetX, setLogoOffsetX, logoOffsetY, setLogoOffsetY,
+    logoDisabled, setLogoDisabled, logoAutoSelected, setLogoAutoSelected, logoText, setLogoText, logoFont,
+    setLogoFont, backdrops, setBackdrops, selectedBackdrop, setSelectedBackdrop, backdropScale,
+    setBackdropScale, backdropOffsetX, setBackdropOffsetX, backdropOffsetY, setBackdropOffsetY,
+  } = useEditorArtworkState()
 
   // ---- Settings edit target (preview-only) ----
   // Not a persisted default and not a per-title mapping field: it only
@@ -123,57 +82,17 @@ export function PosterEditorProvider({
   // keeps the historical portrait behavior byte-identical.
   const [editTargetShape, setEditTargetShape] = useState<EditTargetShape>("portrait")
 
-  // ---- Episode Group state ----
-  const [episodeGroupId, setEpisodeGroupId] = useState<string | null>(null)
-  const [episodeThumbnailStills, setEpisodeThumbnailStills] = useState<Record<string, string>>({})
-  // Per-title thumbnail rotation override (null = inherit the space default).
-  const [thumbnailRotationOverride, setThumbnailRotationOverrideState] = useState<boolean | null>(null)
+  const {
+    episodeGroupId, setEpisodeGroupId, episodeThumbnailStills, setEpisodeThumbnailStills,
+    thumbnailRotationOverride, setThumbnailRotationOverride,
+  } = useEditorEpisodeState()
 
-  // Shared per-title other-shape draft stash (boundary documented in
-  // `src/lib/shape-draft.ts`): single owner + per-shape staged drafts, refs
-  // only (no re-render on stash — readers pull synchronously at save time).
-  const shapeDraftOwnerRef = useRef<string | null>(null)
-  const shapeDraftsRef = useRef(new Map<ShapeDraftShape, ShapeDraft>())
-  const stashShapeDraft = useCallback(
-    (titleKey: string, shape: ShapeDraftShape, draft: ShapeDraft) => {
-      if (shapeDraftOwnerRef.current !== titleKey) {
-        shapeDraftsRef.current.clear()
-        shapeDraftOwnerRef.current = titleKey
-      }
-      shapeDraftsRef.current.set(shape, cloneShapeDraft(draft))
-    }, [])
-  const readShapeDraft = useCallback(
-    (titleKey: string, shape: ShapeDraftShape): ShapeDraft | null => {
-      if (shapeDraftOwnerRef.current !== titleKey) return null
-      const found = shapeDraftsRef.current.get(shape)
-      return found ? cloneShapeDraft(found) : null
-    }, [])
-  const resetShapeDraftsForTitle = useCallback((titleKey: string) => {
-    if (shapeDraftOwnerRef.current !== titleKey) {
-      shapeDraftsRef.current.clear()
-      shapeDraftOwnerRef.current = titleKey
-    }
-  }, [])
+  const { stashShapeDraft, readShapeDraft, resetShapeDraftsForTitle } = useShapeDraftStash()
 
-  // ---- Custom badge ----
-  const [customBadge, setCustomBadge] = useState<string | null>(null)
-
-  // Badge età per-titolo (stesso pattern dei visuali un tempo condivisi
-  // sopra: stato live per-titolo, mai nei default persistiti — i default
-  // restano i `defaultAge*`, con legacy alias bare `ageBadge*` intatti).
-  // Iniziali = resa storica (l'apertura titolo li riallinea sempre a
-  // mapping-effettivo > default di forma, mai colori/valori stantii).
-  const [ageBadge, setAgeBadgeState] = useState<boolean>(false)
-  const [ageCountry, setAgeCountryState] = useState<string>(DEFAULT_AGE_COUNTRY)
-  const [ageBadgeStyle, setAgeBadgeStyleState] = useState<AgeBadgeStyle>(DEFAULT_AGE_BADGE_STYLE)
-  // Modalità premi per-titolo (default "badge" = resa storica): stato live
-  // dedicato, riallineato all'apertura titolo come l'età sopra.
-  const [awardBadgeStyle, setAwardBadgeStyleState] = useState<AwardBadgeMode>(DEFAULT_AWARD_BADGE_MODE)
-  // Cornice stagionale per-titolo: stato live dedicato (come l'età sopra),
-  // null = Automatico (segue la lista di origine). Iniziale = Automatico
-  // (l'apertura titolo lo riallinea sempre al mapping salvato, mai valori
-  // stantii del titolo precedente).
-  const [seasonalTheme, setSeasonalThemeState] = useState<SeasonalThemeChoice | null>(null)
+  const {
+    customBadge, setCustomBadge, ageBadge, ageCountry, ageBadgeStyle, awardBadgeStyle, seasonalTheme,
+    setAgeBadge, setAgeCountry, setAgeBadgeStyle, setAwardBadgeStyle, setSeasonalTheme,
+  } = useEditorPerTitleBadges()
 
   const {
     globalBadges, rankingBadges, networkLogo, networkLogoPosition, networkLogoFollowTitle, preRelease, ribbonSide, ribbonEnabled, posterShape, logoAlign,
@@ -253,6 +172,13 @@ export function PosterEditorProvider({
     loadDefaultsToState, update,
   } = defaults
   const { defaultSyncStatus, retryDefaultSync, saveStagedDefaults } = defaults
+  const {
+    rotationPosters, setRotationPosters, rotationIncludeNonClean, setRotationIncludeNonClean,
+    rotationIncludeOriginal, setRotationIncludeOriginal, autoRotateClean, setAutoRotateClean,
+    autoRotateCleanExplicit, excludedPosters, setExcludedPosters, rotationBackdrops, setRotationBackdrops,
+    autoRotateBackdrop, setAutoRotateBackdrop, excludedBackdrops, setExcludedBackdrops,
+    setAutoRotateCleanOverride, resetAutoRotateCleanOverride, setAutoRotateCleanState,
+  } = useEditorRotationState({ defaultAutoRotateClean })
 
   // Miniature visual choices: persisted defaults (flat, meta-only). Consumers
   // keep the historical `thumbnail*` names (settings panel + drag adapter), so
@@ -281,28 +207,6 @@ export function PosterEditorProvider({
   const setDefaultThumbnailRotation = useDefaultsSetter(update, "defaultThumbnailRotation")
   const setDefaultThumbnailFillerBadge = useDefaultsSetter(update, "defaultThumbnailFillerBadge")
   const setDefaultThumbnailFillerStyle = useDefaultsSetter(update, "defaultThumbnailFillerStyle")
-  const setThumbnailRotationOverride = useCallback(
-    (v: boolean | null | ((prev: boolean | null) => boolean | null)) => {
-      setThumbnailRotationOverrideState((prev) => {
-        const next = typeof v === "function" ? v(prev) : v
-        return typeof next === "boolean" ? next : null
-      })
-    }, [])
-
-  // Per-title rotation override (see interface contract): explicit values are
-  // saved, the reset returns to inherit so the space default keeps governing.
-  const setAutoRotateCleanOverride = useCallback((v: boolean) => {
-    setAutoRotateClean(v)
-    setAutoRotateCleanExplicit(true)
-  }, [])
-  const resetAutoRotateCleanOverride = useCallback(() => {
-    setAutoRotateClean(defaultAutoRotateClean)
-    setAutoRotateCleanExplicit(false)
-  }, [defaultAutoRotateClean])
-  const setAutoRotateCleanState = useCallback((value: boolean, explicit: boolean) => {
-    setAutoRotateClean(value)
-    setAutoRotateCleanExplicit(explicit)
-  }, [])
 
   const setGlobalBadges = useDefaultsSetter(update, "globalBadges")
   const setRankingBadges = useDefaultsSetter(update, "rankingBadges")
@@ -311,34 +215,6 @@ export function PosterEditorProvider({
   const setBadgeGenreShort = useDefaultsSetter(update, "badgeGenreShort")
   const setBadgeRating = useDefaultsSetter(update, "badgeRating")
   const setBadgeQuality = useDefaultsSetter(update, "badgeQuality")
-  // Badge età per-titolo: stato live dedicato (vedi sopra), mai `update()`
-  // sui default. Paese/stile validati fail-closed come il server (mai
-  // GLOBAL/spazzatura nel live — il render li normalizza comunque).
-  const setAgeBadge = useCallback(
-    (v: boolean | ((prev: boolean) => boolean)) => {
-      setAgeBadgeState((prev) => (typeof v === "function" ? v(prev) : v))
-    }, [])
-  const setAgeCountry = useCallback(
-    (v: string | ((prev: string) => string)) => {
-      setAgeCountryState((prev) => {
-        const next = typeof v === "function" ? v(prev) : v
-        return normalizeCertificationCountry(next) ?? DEFAULT_AGE_COUNTRY
-      })
-    }, [])
-  const setAgeBadgeStyle = useCallback(
-    (v: AgeBadgeStyle | ((prev: AgeBadgeStyle) => AgeBadgeStyle)) => {
-      setAgeBadgeStyleState((prev) => {
-        const next = typeof v === "function" ? v(prev) : v
-        return isAgeBadgeStyle(next) ? next : DEFAULT_AGE_BADGE_STYLE
-      })
-    }, [])
-  const setAwardBadgeStyle = useCallback(
-    (v: AwardBadgeMode | ((prev: AwardBadgeMode) => AwardBadgeMode)) => {
-      setAwardBadgeStyleState((prev) => {
-        const next = typeof v === "function" ? v(prev) : v
-        return isAwardBadgeMode(next) ? next : DEFAULT_AWARD_BADGE_MODE
-      })
-    }, [])
   const setCustomRatings = useDefaultsSetter(update, "customRatings")
   const setRatingSources = useDefaultsSetter(update, "ratingSources")
   const setSeparateRatings = useDefaultsSetter(update, "separateRatings")
@@ -359,17 +235,6 @@ export function PosterEditorProvider({
   // Fresh apply scope in editing: scelta esplicita indipendente dal layout —
   // selezionare Standard conserva la preferenza (tornando a Fresh si ritrova).
   const setPosterFreshScope = useDefaultsSetter(update, "posterFreshScope")
-  // Cornice stagionale per-titolo: stato live dedicato (mai `update()` sui
-  // default — non esiste un default globale). Null = Automatico (segue la
-  // lista); valori non validi normalizzati ad Automatico (fail-closed come
-  // il server, mai spazzatura nel live).
-  const setSeasonalTheme = useCallback(
-    (v: SeasonalThemeChoice | null | ((prev: SeasonalThemeChoice | null) => SeasonalThemeChoice | null)) => {
-      setSeasonalThemeState((prev) => {
-        const next = typeof v === "function" ? v(prev) : v
-        return normalizeSeasonalThemeChoice(next)
-      })
-    }, [])
   const setNetworkLogo = useDefaultsSetter(update, "networkLogo")
   const setNetworkLogoPosition = useDefaultsSetter(update, "networkLogoPosition")
   const setLogoAnchor = useDefaultsSetter(update, "logoAnchor")
@@ -485,22 +350,7 @@ export function PosterEditorProvider({
   const setBlurFade = useDefaultsSetter(update, "blurFade")
   const setBlurDarkness = useDefaultsSetter(update, "blurDarkness")
   const setBlurEnabled = useDefaultsSetter(update, "blurEnabled")
-  // Profilo sfumatura landscape (Trasforma · Orizzontale): stato per-titolo
-  // indipendente dai flat (profilo portrait). Ogni patch utente alza il flag
-  // dirty (guida il save); resetLandscapeBlur lo reinizializza (apertura titolo).
-  // Valori e flag dirty si aggiornano sempre insieme: un solo stato.
-  const [landscapeBlurState, setLandscapeBlurState] = useState<{ values: LandscapeBlurState; dirty: boolean }>(
-    { values: LANDSCAPE_BLUR_DEFAULTS, dirty: false })
-  const landscapeBlur = landscapeBlurState.values
-  const landscapeBlurDirty = landscapeBlurState.dirty
-  const setLandscapeBlur = useCallback(
-    (patch: Partial<LandscapeBlurState>) => {
-      setLandscapeBlurState((prev) => ({ values: { ...prev.values, ...patch }, dirty: true }))
-    }, [])
-  const resetLandscapeBlur = useCallback(
-    (values: LandscapeBlurState) => {
-      setLandscapeBlurState({ values, dirty: false })
-    }, [])
+  const { landscapeBlur, landscapeBlurDirty, setLandscapeBlur, resetLandscapeBlur } = useLandscapeBlurState()
   const setBadgeStyle = useDefaultsSetter(update, "badgeStyle")
   const setRankingBadgeStyle = useDefaultsSetter(update, "rankingBadgeStyle")
   const setExtraBadgeStyle = useDefaultsSetter(update, "extraBadgeStyle")
