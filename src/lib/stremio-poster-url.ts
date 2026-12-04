@@ -268,8 +268,8 @@ export function buildStremioPosterUrl(input: BuildStremioPosterUrlInput): URL {
     // Regola condivisa con il preview (context.tsx) via resolveFrameParam.
     // Landscape: solo le chiavi `*FrameLandscape` (mai le portrait: niente cache-bust).
     frames: effShape === "landscape"
-      ? resolveFramesForShape(effShape, { network: eff?.networkFrameLandscape, quality: eff?.qualityFrameLandscape }, { network: sd.networkFrameLandscape, quality: sd.qualityFrameLandscape })
-      : resolveFramesForShape(effShape, { network: eff?.networkFrame, quality: eff?.qualityFrame }, { network: sd.networkFrame, quality: sd.qualityFrame }),
+      ? resolveFramesForShape(effShape, { network: eff?.networkFrameLandscape, quality: eff?.qualityFrameLandscape, separate: eff?.separateFrameLandscape }, { network: sd.networkFrameLandscape, quality: sd.qualityFrameLandscape, separate: sd.separateFrameLandscape })
+      : resolveFramesForShape(effShape, { network: eff?.networkFrame, quality: eff?.qualityFrame, separate: eff?.separateFrame }, { network: sd.networkFrame, quality: sd.qualityFrame, separate: sd.separateFrame }),
     // Cornici per layout (Fresh/Card): stessa emissione minima, solo portrait.
     variantFrames: variantFrameEntriesForShape(
       effShape,

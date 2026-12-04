@@ -539,6 +539,7 @@ describe("editor Fresh-100 wiring (shared resolver, no baked 75)", () => {
         qualityAnchor: "auto",
         networkFrame: null,
         qualityFrame: null,
+        separateFrame: null,
         topBadgeAnchor: "auto",
         extraBadgeAnchor: "auto",
         bottomAnchor: "auto",

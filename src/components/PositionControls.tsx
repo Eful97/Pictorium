@@ -64,6 +64,8 @@ export function PositionControls() {
   const framedQuality = frameOn("quality")
     && qualityGroupNotchMaterial(ed.qualityBadgeStyle, ed.ageBadgeStyle) === null
     && resolveBadgeFrameChain(ed.qualityFrame, frameDef("quality")) !== null
+  const framedSeparate = frameOn("separate")
+    && resolveBadgeFrameChain(ed.separateFrame, frameDef("separate")) !== null
 
   const frameActions = (family: BadgeFrameFamily, own: string | null) => (
     <div className="flex flex-wrap gap-1.5">
@@ -126,7 +128,7 @@ export function PositionControls() {
         frameLock("quality", framedQuality, ed.qualityFrame, <QualityAnchorSelector value={ed.qualityAnchor} onChange={ed.setQualityAnchor} />)
       )}
       {show.separateColumn && card("separate",
-        <SeparateAnchorSelector value={ed.separateAnchor} onChange={ed.setSeparateAnchor} />
+        frameLock("separate", framedSeparate, ed.separateFrame, <SeparateAnchorSelector value={ed.separateAnchor} onChange={ed.setSeparateAnchor} />)
       )}
       {show.bottom && card("bottom",
         <BottomAnchorSelector value={ed.bottomAnchor} onChange={ed.setBottomAnchor} />

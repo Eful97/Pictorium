@@ -5,7 +5,7 @@ import type { QualityMarkId } from "./quality-badge-pack"
 import { DEFAULT_AGE_COUNTRY, normalizeCertificationCountry } from "./certification"
 import { DEFAULT_AGE_BADGE_STYLE, getQualityBadgeOffsetDefault } from "./badge-styles"
 import { normalizeSeasonalThemeChoice } from "./seasonal-theme"
-import { BADGE_FRAME_FAMILIES, BADGE_FRAME_REGISTRY, LAND_FRAME_KEYS, type LandFrameFields } from "./badge-frame"
+import { BADGE_FRAME_FAMILIES, BADGE_FRAME_REGISTRY, LAND_FRAME_KEYS, type FrameFields, type LandFrameFields } from "./badge-frame"
 import { DEFAULT_RATING_SOURCES } from "./rating-weights"
 import { isManualAccent } from "./accent-color"
 import { normalizeLogoFont, sanitizeLogoText } from "./text-logo"
@@ -202,7 +202,7 @@ function sameFormatSelection(
 }
 
 /** Stato completo dei controlli per il dirty tracking generale. */
-export interface FullMappingCheckState extends LandFrameFields {
+export interface FullMappingCheckState extends FrameFields, LandFrameFields {
   artwork: ArtworkSelection
   gradient: GradientTuning
   logoScale?: number | null

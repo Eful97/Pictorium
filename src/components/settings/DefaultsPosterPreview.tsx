@@ -116,8 +116,10 @@ interface DefaultsPosterPreviewProps {
     defaultQualityAnchor: import("@/lib/types").QualityAnchor
     defaultQualityFrame: string | null
     defaultNetworkFrame: string | null
+    defaultSeparateFrame: string | null
     defaultNetworkFrameLandscape: string | null
     defaultQualityFrameLandscape: string | null
+    defaultSeparateFrameLandscape: string | null
     defaultNetworkFrameFresh: string | null
     defaultQualityFrameFresh: string | null
     defaultNetworkFrameCard: string | null
@@ -341,9 +343,11 @@ export function buildDefaultsPreviewUrlFromEditor(
       defaultQualityAnchor: ed.defaultQualityAnchor,
       defaultQualityFrame: ed.defaultQualityFrame,
       defaultNetworkFrame: ed.defaultNetworkFrame,
+      defaultSeparateFrame: ed.defaultSeparateFrame,
       // Cornici landscape: solo lo stato landscape alimenta nfr/qfr in anteprima landscape.
       defaultNetworkFrameLandscape: ed.defaultNetworkFrameLandscape,
       defaultQualityFrameLandscape: ed.defaultQualityFrameLandscape,
+      defaultSeparateFrameLandscape: ed.defaultSeparateFrameLandscape,
       defaultNetworkFrameFresh: ed.defaultNetworkFrameFresh,
       defaultQualityFrameFresh: ed.defaultQualityFrameFresh,
       defaultNetworkFrameCard: ed.defaultNetworkFrameCard,
@@ -601,8 +605,10 @@ export function DefaultsPosterPreview({ compact, floating, suspended, previewSha
     ed.defaultQualityAnchor,
     ed.defaultQualityFrame,
     ed.defaultNetworkFrame,
+    ed.defaultSeparateFrame,
     ed.defaultNetworkFrameLandscape,
     ed.defaultQualityFrameLandscape,
+    ed.defaultSeparateFrameLandscape,
     ed.defaultNetworkFrameFresh,
     ed.defaultQualityFrameFresh,
     ed.defaultNetworkFrameCard,

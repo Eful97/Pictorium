@@ -1,6 +1,6 @@
 "use client"
 
-import { BADGE_FRAME_FAMILIES, BADGE_FRAME_REGISTRY, DEFAULT_VARIANT_FRAME_KEYS, FRAME_LAYOUT_VARIANTS, frameLayoutSpec, normalizeStoredFrame, type DefaultFrameKey, type DefaultLandFrameKey, type DefaultVariantFrameKey, type FrameKey, type LandFrameKey, type VariantFrameKey } from "./badge-frame"
+import { BADGE_FRAME_FAMILIES, BADGE_FRAME_REGISTRY, DEFAULT_VARIANT_FRAME_KEYS, FRAME_LAYOUT_VARIANTS, FRAME_VARIANT_FAMILIES, frameLayoutSpec, normalizeStoredFrame, type DefaultFrameKey, type DefaultLandFrameKey, type DefaultVariantFrameKey, type FrameKey, type LandFrameKey, type VariantFrameKey } from "./badge-frame"
 
 /** Cornici globali landscape (flat `default<Family>FrameLandscape`; persistite come `<family>FrameLandscape`). */
 type DefaultLandFrameState = { [K in DefaultLandFrameKey]: string | null }
@@ -219,6 +219,8 @@ export interface DefaultsState extends DefaultLandFrameState, DefaultVariantFram
   defaultQualityFrame: string | null
   /** Cornice network globale portrait (chiave flat `networkFrame`). */
   defaultNetworkFrame: string | null
+  /** Cornice rating separati globale portrait (chiave flat `separateFrame`). */
+  defaultSeparateFrame: string | null
   defaultSeparateAnchor: SeparateAnchor
   defaultTopBadgeAnchor: TopBadgeAnchor
   defaultExtraBadgeAnchor: ExtraBadgeAnchor
@@ -295,6 +297,7 @@ export interface DefaultsState extends DefaultLandFrameState, DefaultVariantFram
   /** Cornice qualità permille `x,y,w,h` (portrait); null = eredita; "0" = none. */
   qualityFrame: string | null
   networkFrame: string | null
+  separateFrame: string | null
   separateAnchor: SeparateAnchor
   topBadgeAnchor: TopBadgeAnchor
   extraBadgeAnchor: ExtraBadgeAnchor
@@ -470,6 +473,7 @@ const DEFAULT_FLAT_DEFAULTS: Omit<DefaultsState, "landscape"> = {
   defaultQualityAnchor: "auto",
   defaultQualityFrame: null,
   defaultNetworkFrame: null,
+  defaultSeparateFrame: null,
   ...(Object.fromEntries(BADGE_FRAME_FAMILIES.map((f) => [BADGE_FRAME_REGISTRY[f].defaultLandKey, null])) as Record<DefaultLandFrameKey, null>),
   ...(Object.fromEntries(DEFAULT_VARIANT_FRAME_KEYS.map((k) => [k, null])) as Record<DefaultVariantFrameKey, null>),
   defaultSeparateAnchor: "auto",
@@ -521,6 +525,7 @@ const DEFAULT_FLAT_DEFAULTS: Omit<DefaultsState, "landscape"> = {
   qualityAnchor: "auto",
   qualityFrame: null,
   networkFrame: null,
+  separateFrame: null,
   separateAnchor: "auto",
   topBadgeAnchor: "auto",
   extraBadgeAnchor: "auto",
@@ -782,6 +787,7 @@ interface StoredDefaults extends StoredLandFrameFields, StoredVariantFrameFields
   qualityAnchor?: QualityAnchor
   qualityFrame?: string | null
   networkFrame?: string | null
+  separateFrame?: string | null
   separateAnchor?: SeparateAnchor
   topBadgeAnchor?: TopBadgeAnchor
   extraBadgeAnchor?: ExtraBadgeAnchor
@@ -1321,7 +1327,7 @@ function buildFromStored(d: StoredDefaults | null): DefaultsState {
       BADGE_FRAME_REGISTRY[f].defaultLandKey,
       normalizeStoredFrame(d[BADGE_FRAME_REGISTRY[f].landKey]),
     ])) as Record<DefaultLandFrameKey, string | null>),
-    ...(Object.fromEntries(FRAME_LAYOUT_VARIANTS.flatMap((v) => BADGE_FRAME_FAMILIES.map((f) => [
+    ...(Object.fromEntries(FRAME_LAYOUT_VARIANTS.flatMap((v) => FRAME_VARIANT_FAMILIES.map((f) => [
       frameLayoutSpec(f, v).defaultKey,
       normalizeStoredFrame(d[frameLayoutSpec(f, v).key]),
     ]))) as Record<DefaultVariantFrameKey, string | null>),
@@ -1535,7 +1541,7 @@ export function defaultsToPayload(d: DefaultsState): Record<string, unknown> {
       BADGE_FRAME_REGISTRY[f].landKey,
       d[BADGE_FRAME_REGISTRY[f].defaultLandKey] ?? null,
     ])) as Partial<Record<LandFrameKey, string | null>>),
-    ...(Object.fromEntries(FRAME_LAYOUT_VARIANTS.flatMap((v) => BADGE_FRAME_FAMILIES.map((f) => [
+    ...(Object.fromEntries(FRAME_LAYOUT_VARIANTS.flatMap((v) => FRAME_VARIANT_FAMILIES.map((f) => [
       frameLayoutSpec(f, v).key,
       d[frameLayoutSpec(f, v).defaultKey] ?? null,
     ]))) as Partial<Record<VariantFrameKey, string | null>>),

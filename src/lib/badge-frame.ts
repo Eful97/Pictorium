@@ -91,6 +91,18 @@ export function resizeFrame(frame: BadgeFrame, corner: FrameCorner, dx: number, 
 }
 
 /**
+ * Cornice di una linguetta notch: la linguetta vive SOLO sui bordi verticali
+ * del poster (destra/sinistra), quindi la cornice si riduce a scegliere il lato.
+ * Dato il lato corrente, la X viene spinta al bordo scelto; Y e misure restano
+ * quelle della cornice virtuale (il notch è agganciato al bordo del gruppo
+ * qualità). Usato dall'editor per limitare il gesto ai due bordi.
+ */
+export function notchFrameToEdge(frame: BadgeFrame, edge: "right" | "left"): BadgeFrame {
+  const x = edge === "right" ? BADGE_FRAME_MAX - frame.w : 0
+  return clampBadgeFrame({ x, y: frame.y, w: frame.w, h: frame.h })
+}
+
+/**
  * Risolve la catena di una cornice: il primo livello PRESENTE vince (query >
  * mapping > config token > server defaults). Presenza = non null/undefined.
  * `"0"` (o vuoto) = none esplicito -> null, fermando la catena. Valore
@@ -295,15 +307,24 @@ export function titleFrameToSave(
 // *FrameLandscape, default*FrameLandscape): il registry genera nomi, schemi e liste.
 // ---------------------------------------------------------------------------
 
-export const BADGE_FRAME_FAMILIES = ["network", "quality"] as const
+export const BADGE_FRAME_FAMILIES = ["network", "quality", "separate"] as const
 export type BadgeFrameFamily = (typeof BADGE_FRAME_FAMILIES)[number]
+
+/**
+ * Sottoinsieme delle famiglie che hanno una cornice ANCHE per layout
+ * (Fresh/Card, solo portrait). `separate` ne è escluso: in Fresh/Card i rating
+ * separati sono righe di testo nella colonna meta, non una colonna
+ * incorniciabile, quindi la sua cornice esiste solo Standard.
+ */
+export const FRAME_VARIANT_FAMILIES = ["network", "quality"] as const
+export type FrameVariantFamily = (typeof FRAME_VARIANT_FAMILIES)[number]
 
 /** Chiave persistita di una famiglia (es. `networkFrame`). */
 export type FrameKey<F extends BadgeFrameFamily = BadgeFrameFamily> = `${F}Frame`
 /** Chiave del default globale (es. `defaultNetworkFrame`). */
 export type DefaultFrameKey<F extends BadgeFrameFamily = BadgeFrameFamily> = `default${Capitalize<F>}Frame`
 /** Parametro URL di una famiglia. */
-export type BadgeFrameParam = "nfr" | "qfr"
+export type BadgeFrameParam = "nfr" | "qfr" | "sfr"
 
 /** Chiave landscape flat di una famiglia (es. `networkFrameLandscape`). */
 export type LandFrameKey<F extends BadgeFrameFamily = BadgeFrameFamily> = `${F}FrameLandscape`
@@ -325,9 +346,11 @@ export interface BadgeFrameFamilySpec<F extends BadgeFrameFamily> {
   readonly defaultLandKey: DefaultLandFrameKey<F>
   /** Spec per shape. `landscape: null` = la famiglia non ha cornice in landscape (chiave ignorata). */
   readonly shapes: { readonly poster: BadgeFrameShapeSpec; readonly landscape: BadgeFrameShapeSpec | null }
-  readonly geometryKey: F
+  readonly geometryKey: BadgeFrameFamily
   /** Chiave i18n già usata dall'editor per la famiglia (nessuna nuova traduzione). */
   readonly labelKey: string
+  /** La famiglia ha cornici per layout Fresh/Card (portrait). Default true. */
+  readonly variants?: boolean
 }
 
 type RawFrameSpec<F extends BadgeFrameFamily> = Omit<BadgeFrameFamilySpec<F>, "landKey" | "defaultLandKey">
@@ -367,6 +390,21 @@ const RAW_BADGE_FRAME_REGISTRY: { readonly [F in BadgeFrameFamily]: RawFrameSpec
     },
     geometryKey: "quality",
     labelKey: "ui.badgeGroupQuality",
+  },
+  separate: {
+    param: "sfr",
+    key: "separateFrame",
+    defaultKey: "defaultSeparateFrame",
+    // Solo Standard: in Fresh/Card i rating separati sono righe di testo nella
+    // colonna meta, non una colonna incorniciabile (niente chiavi varianti).
+    variants: false,
+    shapes: {
+      // Colonna rating (pill/rings): il gruppo è già piccolo, non ingigantirlo.
+      poster: { maxUpscale: 1.6, defaultBox: { x: 780, y: 120, w: 160, h: 460 } },
+      landscape: { maxUpscale: 1.6, defaultBox: { x: 690, y: 40, w: 60, h: 340 } },
+    },
+    geometryKey: "separate",
+    labelKey: "ui.separateRatings",
   },
 }
 
@@ -492,8 +530,8 @@ export type FrameLayoutVariant = (typeof FRAME_LAYOUT_VARIANTS)[number]
 /** Layout renderizzato ai fini della cornice. */
 export type FrameLayout = "standard" | FrameLayoutVariant
 
-export type VariantFrameKey<F extends BadgeFrameFamily = BadgeFrameFamily, V extends FrameLayoutVariant = FrameLayoutVariant> = `${F}Frame${Capitalize<V>}`
-export type DefaultVariantFrameKey<F extends BadgeFrameFamily = BadgeFrameFamily, V extends FrameLayoutVariant = FrameLayoutVariant> = `default${Capitalize<F>}Frame${Capitalize<V>}`
+export type VariantFrameKey<F extends BadgeFrameFamily = FrameVariantFamily, V extends FrameLayoutVariant = FrameLayoutVariant> = `${F}Frame${Capitalize<V>}`
+export type DefaultVariantFrameKey<F extends BadgeFrameFamily = FrameVariantFamily, V extends FrameLayoutVariant = FrameLayoutVariant> = `default${Capitalize<F>}Frame${Capitalize<V>}`
 export type VariantFrameParam = "nfrf" | "qfrf" | "nfrc" | "qfrc"
 
 export interface FrameLayoutSpec {
@@ -507,13 +545,13 @@ export interface FrameLayoutSpec {
 const cap = (s: string): string => s.charAt(0).toUpperCase() + s.slice(1)
 
 /** Tetti per layout: il network Fresh/Card parte da slot piccoli (158x64 / 98x60), stesso tetto 3 dello Standard. */
-const VARIANT_MAX_UPSCALE: { readonly [F in BadgeFrameFamily]: { readonly [V in FrameLayoutVariant]: number } } = {
+const VARIANT_MAX_UPSCALE: { readonly [F in FrameVariantFamily]: { readonly [V in FrameLayoutVariant]: number } } = {
   network: { fresh: 3, card: 3 },
   quality: { fresh: 1.1, card: 1.1 },
 }
 
-/** Spec di una famiglia per un layout variante (nomi generati). */
-export function frameLayoutSpec(family: BadgeFrameFamily, variant: FrameLayoutVariant): FrameLayoutSpec {
+/** Spec di una famiglia per un layout variante (nomi generati; solo famiglie con `variants`). */
+export function frameLayoutSpec(family: FrameVariantFamily, variant: FrameLayoutVariant): FrameLayoutSpec {
   return {
     param: `${BADGE_FRAME_REGISTRY[family].param}${variant.charAt(0)}` as VariantFrameParam,
     key: `${family}Frame${cap(variant)}` as VariantFrameKey,
@@ -523,7 +561,7 @@ export function frameLayoutSpec(family: BadgeFrameFamily, variant: FrameLayoutVa
 }
 
 const VARIANT_SPECS: readonly FrameLayoutSpec[] = FRAME_LAYOUT_VARIANTS.flatMap((v) =>
-  BADGE_FRAME_FAMILIES.map((f) => frameLayoutSpec(f, v)),
+  FRAME_VARIANT_FAMILIES.map((f) => frameLayoutSpec(f, v)),
 )
 export const VARIANT_FRAME_PARAMS: readonly VariantFrameParam[] = VARIANT_SPECS.map((s) => s.param)
 export const VARIANT_FRAME_KEYS: readonly VariantFrameKey[] = VARIANT_SPECS.map((s) => s.key)
@@ -552,9 +590,10 @@ export function renderedFrameLayout(isFresh: boolean, isCard: boolean): FrameLay
   return isFresh ? "fresh" : isCard ? "card" : "standard"
 }
 
-/** La famiglia ha cornice per shape + layout (varianti: solo portrait). */
+/** La famiglia ha cornice per shape + layout (varianti: solo portrait e solo famiglie con `variants`). */
 export function frameAppliesFor(family: BadgeFrameFamily, shape: string | null | undefined, layout: FrameLayout): boolean {
   if (layout === "standard") return frameShapeApplies(family, shape)
+  if (BADGE_FRAME_REGISTRY[family].variants === false) return false
   return shape !== "landscape" && frameShapeApplies(family, "poster")
 }
 
@@ -564,20 +603,24 @@ export function defaultFrameKeyFor(
   shape: string | null | undefined,
   layout: FrameLayout,
 ): DefaultFrameKey | DefaultLandFrameKey | DefaultVariantFrameKey {
-  if (layout !== "standard") return frameLayoutSpec(family, layout).defaultKey
+  if (layout !== "standard" && BADGE_FRAME_REGISTRY[family].variants !== false) {
+    return frameLayoutSpec(family as FrameVariantFamily, layout).defaultKey
+  }
   return shape === "landscape" ? BADGE_FRAME_REGISTRY[family].defaultLandKey : BADGE_FRAME_REGISTRY[family].defaultKey
 }
 
 /** Tetto di upscale per famiglia + layout (portrait per le varianti). */
 export function frameMaxUpscale(family: BadgeFrameFamily, shape: string | null | undefined, layout: FrameLayout): number {
-  if (layout !== "standard") return frameLayoutSpec(family, layout).maxUpscale
+  if (layout !== "standard" && BADGE_FRAME_REGISTRY[family].variants !== false) {
+    return frameLayoutSpec(family as FrameVariantFamily, layout).maxUpscale
+  }
   return frameShapeSpec(family, shape)?.maxUpscale ?? 1
 }
 
 /** Coppie `[param, valore]` della variante (solo definiti; null -> `0`). */
 export function variantFrameParamEntries(variant: FrameLayoutVariant, values: BadgeFrameParamValues): Array<[VariantFrameParam, string]> {
   const out: Array<[VariantFrameParam, string]> = []
-  for (const f of BADGE_FRAME_FAMILIES) {
+  for (const f of FRAME_VARIANT_FAMILIES) {
     const v = values[f]
     if (v === undefined) continue
     out.push([frameLayoutSpec(f, variant).param, v === null ? BADGE_FRAME_NONE : serializeBadgeFrame(v)])
@@ -590,9 +633,9 @@ export function variantFrameValues(
   variant: FrameLayoutVariant,
   rec: object | null | undefined,
   keyOf: "key" | "defaultKey" = "key",
-): Partial<Record<BadgeFrameFamily, string | null | undefined>> {
-  const out: Partial<Record<BadgeFrameFamily, string | null | undefined>> = {}
-  for (const f of BADGE_FRAME_FAMILIES) {
+): Partial<Record<FrameVariantFamily, string | null | undefined>> {
+  const out: Partial<Record<FrameVariantFamily, string | null | undefined>> = {}
+  for (const f of FRAME_VARIANT_FAMILIES) {
     const v = (rec as Record<string, unknown> | null | undefined)?.[frameLayoutSpec(f, variant)[keyOf]]
     out[f] = typeof v === "string" ? v : v === null ? null : undefined
   }
@@ -631,7 +674,7 @@ export function resolveVariantFrames(
 ): BadgeFrames {
   if (landscape) return {}
   const lv: BadgeFrameLevels = {}
-  for (const f of BADGE_FRAME_FAMILIES) {
+  for (const f of FRAME_VARIANT_FAMILIES) {
     const spec = frameLayoutSpec(f, variant)
     lv[f] = [query.get(spec.param), ...levels.map((l) => {
       const x = l?.[spec.key]

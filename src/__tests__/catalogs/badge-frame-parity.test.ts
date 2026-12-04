@@ -72,6 +72,23 @@ describe("badge frame preview: cleared frame is explicit 0", () => {
       expect(url.searchParams.get("qfr"), shape).toBe("0")
     }
   })
+  it("buildPreviewUrl emits sfr for the separate ratings family (live edit must retrigger the poster)", () => {
+    const preview = {
+      selected: { id: 1, media_type: "movie", title: "t", poster_path: "/p.jpg" },
+      previewPoster: { file_path: "/p.jpg", iso_639_1: "it", vote_average: 1, width: 500, height: 750 },
+      selectedLogo: null, selectedBackdrop: null, logoScale: 75, logoOffsetX: 0, logoOffsetY: 0,
+      backdropScale: 100, backdropOffsetX: 0, backdropOffsetY: 0,
+      metaInfo: { genres: [], voteAverage: 0 }, trendRank: null, mdblistAnimeList: [],
+      topEdgeColor: null, lang: "it", tmdbKey: "k",
+    }
+    const token = { globalBadges: true, rankingBadges: true, badgeStyle: "shadow", rankingBadgeStyle: "default", customBadge: null, gradientHeight: 30, blurIntensity: 5, blurFade: 60, blurDarkness: 40, blurEnabled: true, topBadgeScale: 100, topBadgeOffsetX: 0, topBadgeOffsetY: 0, genreBadgeScale: 100, qualityBadgeScale: 100, networkLogoScale: 100, genreBadgeOffsetX: 0, genreBadgeOffsetY: 0, qualityBadgeOffsetX: 0, qualityBadgeOffsetY: 0, networkLogoOffsetX: 0, networkLogoOffsetY: 0 }
+    for (const shape of shapes) {
+      const withFrame = new URL(buildPreviewUrl(preview as never, { ...token, separateFrame: resolvePreviewFrameParam("separate", shape, GLOBAL, null) } as never))
+      expect(withFrame.searchParams.get("sfr"), shape).toBe(GLOBAL)
+      const none = new URL(buildPreviewUrl(preview as never, { ...token, separateFrame: resolvePreviewFrameParam("separate", shape, null, null) } as never))
+      expect(none.searchParams.get("sfr"), shape).toBe("0")
+    }
+  })
   it("buildDefaultsPreviewUrl with no default frame emits 0 for every family with a spec in the shape", () => {
     for (const shape of shapes) {
       const url = new URL(buildDefaultsPreviewUrl({ previewShape: shape === "poster" ? "portrait" : "landscape" }))

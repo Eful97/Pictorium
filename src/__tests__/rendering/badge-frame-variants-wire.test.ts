@@ -48,6 +48,13 @@ describe("per-layout frame registry", () => {
     expect(frameAppliesFor("network", "poster", "card")).toBe(true)
     expect(frameMaxUpscale("network", "poster", "card")).toBe(3)
     expect(frameMaxUpscale("network", "poster", "fresh")).toBe(3)
+    // `separate` esiste solo Standard: niente chiavi varianti.
+    expect(defaultFrameKeyFor("separate", "poster", "standard")).toBe("defaultSeparateFrame")
+    expect(defaultFrameKeyFor("separate", "landscape", "standard")).toBe("defaultSeparateFrameLandscape")
+    expect(frameAppliesFor("separate", "poster", "fresh")).toBe(false)
+    expect(frameAppliesFor("separate", "poster", "card")).toBe(false)
+    expect(frameAppliesFor("separate", "poster", "standard")).toBe(true)
+    expect(frameAppliesFor("separate", "landscape", "standard")).toBe(true)
   })
 })
 

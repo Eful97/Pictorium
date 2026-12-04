@@ -87,6 +87,11 @@ export function TransformControls() {
     || (networkVariantLayout !== "standard"
       && frameAppliesFor("network", ed.posterShape, networkVariantLayout)
       && resolveBadgeFrameChain(ed[defaultFrameKeyFor("network", ed.posterShape, networkVariantLayout)]) !== null)
+  // Cornice rating separati: solo Standard (mai varianti Fresh/Card). Il box
+  // governa posizione e offset X/Y, quindi gli offset si bloccano; la scala resta.
+  const separateFramed = standardAnchorsReachable(ed.posterLayout, ed.posterFreshScope)
+    && frameAppliesFor("separate", ed.posterShape, "standard")
+    && resolveBadgeFrameChain(ed.separateFrame, ed[defaultFrameKeyFor("separate", ed.posterShape, "standard")]) !== null
 
   // Preset sfumatura: scorciatoie che scrivono gli slider esistenti (nessun
   // nuovo parametro server — la preview/Stremio ricevono gli stessi valori).
@@ -603,7 +608,7 @@ export function TransformControls() {
           suffix="%"
         />
         <div title={sepBarXOff ? t("ui.separateRatingsBarXDisabledHint") : undefined}>
-        <fieldset disabled={sepBarXOff} className="contents">
+        <fieldset disabled={sepBarXOff || separateFramed} className="contents">
         <SliderRow
           icon={<ArrowLeftRight className="w-3.5 h-3.5" />}
           label="X"

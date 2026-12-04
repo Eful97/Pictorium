@@ -13,7 +13,7 @@ import { rectsOverlap } from "./poster-layout-helpers"
 import type { GenerationInput } from "./poster-generation-input"
 
 export interface BadgeGeometryArgs {
-  readonly framed?: { readonly network: boolean; readonly quality: boolean }
+  readonly framed?: { readonly network: boolean; readonly quality: boolean; readonly separate: boolean }
   readonly isExtraTopBadge: boolean
   readonly isCard: boolean
   readonly topBadge: { type: "extra"; label: string } | { type: "rank"; rank: number; label: string; ribbonLabel?: string } | null

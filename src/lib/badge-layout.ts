@@ -323,7 +323,7 @@ export interface BadgeGeometryReport {
    * Cornice ATTIVA sul server per famiglia (stesse porte di resolveBadgePlacement:
    * portrait, non Fresh/Card, niente notch sulla qualità). Governa gli handle.
    */
-  readonly framed?: { readonly network: boolean; readonly quality: boolean }
+  readonly framed?: { readonly network: boolean; readonly quality: boolean; readonly separate: boolean }
   /**
    * Families whose X offset is IGNORED by this render (anchored/full-width
    * styles, e.g. the full-width genre bar): a drag handle on X would move

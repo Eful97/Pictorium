@@ -705,6 +705,7 @@ describe("save freezes the layout per shape", () => {
           qualityAnchor: "auto",
           networkFrame: null,
           qualityFrame: null,
+          separateFrame: null,
           topBadgeAnchor: "auto",
           extraBadgeAnchor: "auto",
           bottomAnchor: "auto",

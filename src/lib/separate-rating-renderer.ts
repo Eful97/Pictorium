@@ -6,6 +6,7 @@ import { renderSVG } from "./svg-badge"
 import { formatSeparateValue, MAX_SEPARATE_RATINGS } from "./ratings"
 import type { BadgeFont, NotchMaterial, SeparateBottomVariant } from "./badge-styles"
 import { notchMaterialOf } from "./badge-styles"
+import { BADGE_FRAME_REGISTRY } from "./badge-frame"
 import {
   applyBadgeItemTransform,
   badgeItemTransform,
@@ -414,6 +415,12 @@ export async function renderSeparateRatingStack(
   itemTransforms?: BadgeItemTransformMap | null,
   /** `rings` = logo tondo dentro un anello di progresso colorato dal voto (stile `rings`). */
   variant: "pill" | "rings" = "pill",
+  /**
+   * Cornice `sfr` in px (stessa unità dei marchi). Presente = i rating si
+   * dispongono a griglia con le colonne che li fanno stare più grandi dentro il
+   * box (come il gruppo qualità con `frameTarget`). Assente = colonna storica.
+   */
+  frameTarget?: { w: number; h: number } | null,
 ): Promise<SeparateRatingStack | null> {
   const isRings = variant === "rings"
   // Pill compatte in stile moderno: proporzioni solide e bilanciate col badge 4K.
@@ -475,6 +482,77 @@ export async function renderSeparateRatingStack(
   // slot resizes exactly like an identity correction; with neither stored the
   // automatic box is reported untouched (historic bytes).
   const corrections = rowTransforms(rows, itemTransforms)
+
+  // Griglia quando c'è la cornice: come il gruppo qualità, il numero di colonne
+  // è scelto per far stare i marchi più grandi dentro il box. Senza cornice il
+  // percorso resta la colonna storica (byte-identica).
+  const useGrid = !!frameTarget && rows.length > 1
+  if (useGrid) {
+    const ft = frameTarget as { w: number; h: number }
+    const cellH = Math.max(...rows.map((row) => row.pillH))
+    let perRow = 1
+    let best = 0
+    for (let cols = 1; cols <= rows.length; cols++) {
+      const gridRows = Math.ceil(rows.length / cols)
+      const gw = cols * colW + SEPARATE_STACK_GAP * (cols - 1) + SEPARATE_SHADOW_PAD * 2
+      const gh = gridRows * cellH + SEPARATE_STACK_GAP * (gridRows - 1)
+      const visW = gw - SEPARATE_SHADOW_PAD * 2
+      const raw = Math.min(ft.w / visW, ft.h / gh)
+      const sc = Math.min(raw, BADGE_FRAME_REGISTRY.separate.shapes.poster.maxUpscale) + raw * 1e-3
+      if (sc > best * 1.0001) { best = sc; perRow = cols }
+    }
+    const gridRows = Math.ceil(rows.length / perRow)
+    const gridW = perRow * colW + SEPARATE_STACK_GAP * (perRow - 1)
+    const gridH = gridRows * cellH + SEPARATE_STACK_GAP * (gridRows - 1)
+    const gridCanvasW = gridW + SEPARATE_SHADOW_PAD * 2
+    const cellSvg = (row: (typeof rows)[number], x: number, y: number): string => {
+      if (isRings) return ringMarkup(x + colW / 2, y + ringD / 2, rg, row.value, topLight, row.logo, row.arc)
+      const logoX = Math.round(x + (colW - row.logo.w) / 2)
+      const textY = y + pt + row.logo.h + gap + Math.round(fs / 2)
+      return (
+        `<rect x="${x}" y="${y}" width="${colW}" height="${cellH}" rx="${r}" fill="url(#sepg)" stroke="${stroke}" stroke-width="1.5" filter="url(#seps)"/>` +
+        `<image href="data:image/png;base64,${row.logo.png.toString("base64")}" x="${logoX}" y="${y + pt}" width="${row.logo.w}" height="${row.logo.h}"/>` +
+        `<text x="${x + colW / 2}" y="${textY}" text-anchor="middle" dominant-baseline="central" font-family="${fontFamilyFor(row.display, f)}" font-weight="700" font-size="${fs}" fill="${fg}" textLength="${row.textW}" lengthAdjust="spacingAndGlyphs">${escSvg(row.display)}</text>`
+      )
+    }
+    const parts: string[] = []
+    const stackItems: SeparateRatingItem[] = []
+    for (let index = 0; index < rows.length; index++) {
+      const row = rows[index]
+      const gr = Math.floor(index / perRow)
+      const gc = index % perRow
+      const countInRow = Math.min(perRow, rows.length - gr * perRow)
+      const rowW = countInRow * colW + SEPARATE_STACK_GAP * (countInRow - 1)
+      const xStart = Math.round((gridW - rowW) / 2)
+      const x = xStart + gc * (colW + SEPARATE_STACK_GAP)
+      const y = gr * (cellH + SEPARATE_STACK_GAP)
+      const slotBox = applyBadgeItemTransform(
+        { top: y, left: x + SEPARATE_SHADOW_PAD, w: colW, h: cellH },
+        corrections.slots[index],
+      )
+      const isDetached = !!corrections.detached[index]
+      if (!isDetached) parts.push(cellSvg(row, x + SEPARATE_SHADOW_PAD, y))
+      if (row.id) {
+        const pillPng = isDetached
+          ? await renderSVG(
+              `<svg xmlns="http://www.w3.org/2000/svg" width="${gridCanvasW}" height="${cellH}">${defs}<g transform="translate(${x + SEPARATE_SHADOW_PAD},0)">${cellSvg(row, 0, 0)}</g></svg>`,
+              gridCanvasW,
+            )
+          : null
+        const png = pillPng
+          ? (slotBox.w === colW && slotBox.h === cellH ? pillPng : await sharp(pillPng).resize(slotBox.w, slotBox.h).toBuffer())
+          : undefined
+        stackItems.push({ id: row.id, slot: index + 1, top: slotBox.top, left: slotBox.left, w: slotBox.w, h: slotBox.h, ...(png ? { png } : {}) })
+      }
+    }
+    const svg =
+      `<svg xmlns="http://www.w3.org/2000/svg" width="${gridCanvasW}" height="${gridH}">` +
+      defs +
+      parts.join("") +
+      `</svg>`
+    const png = await renderSVG(svg, gridCanvasW)
+    return { png, w: gridCanvasW, h: gridH, items: stackItems, slotGhosts: [] }
+  }
 
   let y = 0
   const parts: string[] = []
@@ -586,10 +664,18 @@ export async function renderSeparateRatingsSideNotch(
   const skin = notchMaterialSkin({ material, light, yEdge: edge === "right" ? renderW : 0, yInner: edge === "right" ? P : boxW, axis: "x", adaptiveVeil: true })
   const parts = rows.map((row, i) => {
     const cy = bodyY + padY + rowH * i + rowH / 2
-    const lx = bodyX + pad + (logoW - row.logo.w) / 2
-    const tx = bodyX + boxW - pad
+    // Specchio: sul bordo destro il lato dritto è a destra (raccordo a
+    // sinistra) → logo a sinistra, voto a destra. Sul bordo sinistro è il
+    // contrario: voto vicino al bordo dritto (sinistra), logo verso il raccordo
+    // arrotondato (destra). Il contenuto si ribalta, la placca no.
+    const logoSlot = edge === "right"
+      ? bodyX + pad
+      : bodyX + boxW - pad - logoW
+    const lx = logoSlot + (logoW - row.logo.w) / 2
+    const textAnchor = edge === "right" ? "end" : "start"
+    const tx = edge === "right" ? bodyX + boxW - pad : bodyX + pad
     return `<image href="data:image/png;base64,${row.logo.png.toString("base64")}" x="${Math.round(lx)}" y="${Math.round(cy - row.logo.h / 2)}" width="${row.logo.w}" height="${row.logo.h}"/>`
-      + `<text x="${tx}" y="${Math.round(cy)}" text-anchor="end" dominant-baseline="central" font-family="${fontFamilyFor(row.display, f)}" font-weight="700" font-size="${fs}" fill="${skin.ink}" textLength="${row.textW}" lengthAdjust="spacingAndGlyphs">${escSvg(row.display)}</text>`
+      + `<text x="${tx}" y="${Math.round(cy)}" text-anchor="${textAnchor}" dominant-baseline="central" font-family="${fontFamilyFor(row.display, f)}" font-weight="700" font-size="${fs}" fill="${skin.ink}" textLength="${row.textW}" lengthAdjust="spacingAndGlyphs">${escSvg(row.display)}</text>`
   })
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${renderW}" height="${renderH}" viewBox="0 0 ${renderW} ${renderH}"><defs>${skin.defs}${TOP_SHADOW_FILTER}</defs><path d="${d}" fill="${skin.fill}"${skin.stroke}${skin.filter}/>${parts.join("")}</svg>`
   const png = await renderSVG(svg, renderW)

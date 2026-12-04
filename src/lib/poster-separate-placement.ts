@@ -12,6 +12,7 @@ import { type BadgeRender, type PosterComposite, fitBadgeToCanvas } from "./post
 import { MAX_SEPARATE_RATINGS } from "./ratings"
 import { type SeparateRatingStack, renderSeparateRatingStack, renderSeparateRatingsSideNotch } from "./separate-rating-renderer"
 import type { ComingSoonRibbonLayout } from "./svg-badge"
+import { type BadgeFrame, BADGE_FRAME_REGISTRY, containScale, frameToPx } from "./badge-frame"
 
 /**
  * Separate ratings column (one score per provider, pills or rings): one\nbitmap centred on the quality badge axis, never with the custom provider.
@@ -58,6 +59,12 @@ export interface PlaceSeparateRatingsInputs {
   sepOY: number
   /** `sepanc` manuale (posizione fissa della colonna), null = auto (segue la qualità). */
   separateManualAnchor: AnchorPosition | null
+  /**
+   * Cornice `sfr` (colonna rating). Vince su ancora/offset/posizione automatica;
+   * solo colonna Standard (non notch, non bottom). La linguetta e le righe bottom
+   * restano sul percorso storico.
+   */
+  separateFrame: BadgeFrame | null
   sepSideNotch: "vetro" | "sfumato" | "crema" | "inchiostro" | null
   separateBadgeScaleEff: number
   separateInkSource: InkSource | null
@@ -75,7 +82,7 @@ export async function placeSeparateRatings(ed: PlaceSeparateRatingsEditor, p: Pl
     rankingBadgeStyle,
     ribbonSide,
   } = ed
-  const { CH, CW, badgeFont, badgeGeo, badgeGeoItems, badgePw, customRowRendered, effComingSoonSide, effSepTopLight, effectiveItemTransforms, finalRankBadge, genreAtTop, genreBadgeRect, glassLayers, input, isBottomStyle, isCard, isFresh, isLandscape, itemTransformsForSeparate, notchEdge, pushFam, qualityStackAnchor, ribbonLayout, scaledBody, sepColumnVariant, sepOX, sepOY, separateManualAnchor, sepSideNotch, separateBadgeScaleEff, separateItemKey, showComingSoon, topBadge, topRightAnchored } = p
+  const { CH, CW, badgeFont, badgeGeo, badgeGeoItems, badgePw, customRowRendered, effComingSoonSide, effSepTopLight, effectiveItemTransforms, finalRankBadge, genreAtTop, genreBadgeRect, glassLayers, input, isBottomStyle, isCard, isFresh, isLandscape, itemTransformsForSeparate, notchEdge, pushFam, qualityStackAnchor, ribbonLayout, scaledBody, sepColumnVariant, sepOX, sepOY, separateManualAnchor, separateFrame, sepSideNotch, separateBadgeScaleEff, separateItemKey, showComingSoon, topBadge, topRightAnchored } = p
   let { separateInkSource } = p
   if (badgesEnabled !== false && !customRowRendered && !isBottomStyle && input.separateRatings?.length && !isFresh && !isCard) {
     const items = input.separateRatings.slice(0, MAX_SEPARATE_RATINGS)
@@ -93,12 +100,28 @@ export async function placeSeparateRatings(ed: PlaceSeparateRatingsEditor, p: Pl
     // `column-notch-*`: UNA linguetta agganciata allo stesso bordo del gruppo
     // qualità, sotto la sua lastra.
     const sideNotch = sepSideNotch
-    const stackKey = badgeCacheKey("separate", items.map((i) => `${i.id}${i.value}`).join(","), CW, badgeFont, effSepTopLight, separateBadgeScaleEff, separateItemKey, sepColumnVariant === "rings" ? "rings" : undefined, sideNotch ? `notch-${sideNotch}-${notchEdge}` : undefined)
+    // Linguetta + cornice (`sfr`): la X della cornice sceglie il bordo
+    // (destra/sinistra), la Y scorre la linguetta lungo TUTTO quel bordo.
+    // Senza cornice: lato dalla colonna ancora/lato storico e Y automatica.
+    // Calcolato PRIMA della cache key: il lato è un input del bitmap (specchio).
+    const notchFrame = sideNotch ? separateFrame : null
+    const notchEdgeEff: "right" | "left" = notchFrame
+      ? (notchFrame.x + notchFrame.w / 2 >= 500 ? "right" : "left")
+      : notchEdge
+    // Cornice `sfr` attiva (colonna piena, mai linguetta): i rating si dispongono
+    // a griglia che riempie il box, come il gruppo qualità. La forma in px
+    // (`w`, `h*CH/CW`) è quella usata nella cache key così la disposizione cambia
+    // con la cornice.
+    const frameActiveRender = !!separateFrame && !sideNotch
+    const frameTarget = frameActiveRender
+      ? { w: ((separateFrame as BadgeFrame).w * CW) / 1000, h: ((separateFrame as BadgeFrame).h * CH) / 1000 }
+      : null
+    const stackKey = badgeCacheKey("separate", items.map((i) => `${i.id}${i.value}`).join(","), CW, badgeFont, effSepTopLight, separateBadgeScaleEff, separateItemKey, sepColumnVariant === "rings" ? "rings" : undefined, sideNotch ? `notch-${sideNotch}-${notchEdgeEff}` : undefined, frameTarget ? `fr${Math.round(frameTarget.w)}x${Math.round(frameTarget.h)}` : undefined)
     const cached = cacheGet<SeparateRatingStack>(stackKey)
     const stack = cached ?? await coalesceBadgeRender(stackKey, () =>
       (sideNotch
-        ? renderSeparateRatingsSideNotch(items, badgePw, effSepTopLight, sideNotch, notchEdge, badgeFont, separateBadgeScaleEff)
-        : renderSeparateRatingStack(items, badgePw, effSepTopLight, badgeFont, separateBadgeScaleEff, itemTransformsForSeparate, sepColumnVariant))
+        ? renderSeparateRatingsSideNotch(items, badgePw, effSepTopLight, sideNotch, notchEdgeEff, badgeFont, separateBadgeScaleEff)
+        : renderSeparateRatingStack(items, badgePw, effSepTopLight, badgeFont, separateBadgeScaleEff, itemTransformsForSeparate, sepColumnVariant, frameTarget))
         .then((r) => { if (r) cacheSet(stackKey, r, ["badge"], BADGE_CACHE_TTL); return r })
     )
     // Linguetta: la LASTRA parte a un gap ottico sotto quella della qualità;
@@ -121,8 +144,60 @@ export async function placeSeparateRatings(ed: PlaceSeparateRatingsEditor, p: Pl
     // negativo (offset patologici) resta fuori scope: nessuna promessa di
     // zero overlap universale, si conserva la colonna leggibile.
     let stackFitted = fitted
+    // Cornice `sfr` attiva (colonna piena, mai linguetta): vince su ancora,
+    // offset e shrink automatico. Il box VISIBILE (bitmap meno pad ombra
+    // laterale) è contain-fit nella cornice e centrato; il bitmap scala con lo
+    // stesso fattore (pad incluso).
+    const frameActive = !!separateFrame && !sideNotch
+    // Notch + cornice: la cornice scala il BODY della linguetta (larghezza E
+    // altezza, proporzioni preservate, entro il tetto) — clascula classica ma
+    // scalabile. La X sceglie il bordo, la Y posiziona il body lungo il bordo.
+    if (sideNotch && separateFrame && stackFitted && stack) {
+      const box = frameToPx(separateFrame as BadgeFrame, CW, CH)
+      const body = stack.body ? scaledBody(stack.body, stackFitted.h / stack.h) : null
+      const bodyW = body ? body.w : stackFitted.w
+      const bodyH = body ? body.h : stackFitted.h
+      const shapeK = isLandscape ? "landscape" : "poster"
+      const maxUp = BADGE_FRAME_REGISTRY.separate.shapes[shapeK]?.maxUpscale ?? 1
+      const s = containScale(bodyW, bodyH, box.w, box.h, maxUp)
+      if (s !== 1) {
+        const newW = Math.max(1, Math.round(stackFitted.w * s))
+        const newH = Math.max(1, Math.round(stackFitted.h * s))
+        stackFitted = await scaleBitmapForLayout(stackFitted, s * 100)
+        if (stackFitted.w !== newW || stackFitted.h !== newH) {
+          const png = await sharp(stackFitted.png).resize(newW, newH).toBuffer()
+          stackFitted = { ...stackFitted, png, w: newW, h: newH }
+        }
+      }
+    }
+    // Top manuale del notch dalla cornice (permille → px), clampato al canvas.
+    let notchFrameTop: number | null = null
+    let framePos: { left: number; top: number } | null = null
+    if (frameActive && stackFitted) {
+      const box = frameToPx(separateFrame as BadgeFrame, CW, CH)
+      const shapeK = isLandscape ? "landscape" : "poster"
+      const maxUp = BADGE_FRAME_REGISTRY.separate.shapes[shapeK]?.maxUpscale ?? 1
+      const k0 = stack && stack.w > 0 ? stackFitted.w / stack.w : 1
+      let padX = Math.round(SEPARATE_SHADOW_PAD * k0)
+      const s = containScale(stackFitted.w - 2 * padX, stackFitted.h, box.w, box.h, maxUp)
+      if (s !== 1) {
+        const newW = Math.max(1, Math.round(stackFitted.w * s))
+        const newH = Math.max(1, Math.round(stackFitted.h * s))
+        stackFitted = await scaleBitmapForLayout(stackFitted, s * 100)
+        padX = Math.round(padX * s)
+        // scaleBitmapForLayout arrotonda: riallinea alle dimensioni esatte.
+        if (stackFitted.w !== newW || stackFitted.h !== newH) {
+          const png = await sharp(stackFitted.png).resize(newW, newH).toBuffer()
+          stackFitted = { ...stackFitted, png, w: newW, h: newH }
+        }
+      }
+      const visW = stackFitted.w - 2 * padX
+      const visLeft = box.left + Math.round((box.w - visW) / 2)
+      const visTop = box.top + Math.round((box.h - stackFitted.h) / 2)
+      framePos = { left: visLeft - padX, top: visTop }
+    }
     // Ancora manuale: nessuno shrink (overlap accettato, posizione fissa).
-    if (stackFitted && !separateManualAnchor) {
+    if (stackFitted && !separateManualAnchor && !frameActive) {
       const intendedTop = Math.max(0, Math.min(Math.max(0, CH - 1), stackTop + sepOY))
       const bottomEdge = genreBadgeRect && !genreAtTop
         ? genreBadgeRect.top
@@ -147,7 +222,7 @@ export async function placeSeparateRatings(ed: PlaceSeparateRatingsEditor, p: Pl
         return { left: r.left - vis.left, top: r.top - vis.top }
       })() : null
       const leftPos = sideNotch
-        ? (notchEdge === "right" ? CW - stackFitted.w : 0)
+        ? (notchEdgeEff === "right" ? CW - stackFitted.w : 0)
         : manualPos
           ? manualPos.left
         : qualityStackAnchor
@@ -158,19 +233,32 @@ export async function placeSeparateRatings(ed: PlaceSeparateRatingsEditor, p: Pl
       // qualità notch) e il raccordo superiore può salire oltre il bordo alto.
       const sepLeft = sideNotch ? leftPos : Math.max(0, Math.min(CW - stackFitted.w, leftPos + sepOX))
       const topBase = manualPos ? manualPos.top : stackTop
+      // Notch + cornice: la Y della cornice indica il top del BODY VISIBILE (non
+      // del bitmap, che include il raccordo/pad sopra). Così il contorno coincide
+      // col badge disegnato. `bodyTopOffset` = quanto il body dista dall'origine
+      // della bitmap (scalato col fit).
+      if (sideNotch && notchFrame) {
+        const bodyTop = stack?.body ? Math.round(stack.body.top * (stackFitted.h / (stack?.h || stackFitted.h))) : 0
+        notchFrameTop = Math.round((notchFrame.y * CH) / 1000) - bodyTop
+      }
       const sepTop = sideNotch
-        ? Math.min(CH - stackFitted.h, topBase + sepOY)
+        ? (notchFrameTop !== null
+          ? Math.max(0, Math.min(CH - stackFitted.h, notchFrameTop))
+          : Math.min(CH - stackFitted.h, topBase + sepOY))
         : Math.max(0, Math.min(CH - stackFitted.h, topBase + sepOY))
-      const sepLayer = { input: stackFitted.png, top: sepTop, left: sepLeft }
+      // Cornice attiva: posizione esatta dal box (nessun offset/clamp automatico).
+      const finalLeft = framePos ? Math.max(0, Math.min(CW - stackFitted.w, framePos.left)) : sepLeft
+      const finalTop = framePos ? Math.max(0, Math.min(CH - stackFitted.h, framePos.top)) : sepTop
+      const sepLayer = { input: stackFitted.png, top: finalTop, left: finalLeft }
       pushFam("separate", sepLayer)
       if (sideNotch === "vetro") glassLayers.add(sepLayer)
       separateInkSource = {
         png: stackFitted.png,
-        left: sepLeft,
-        top: sepTop,
+        left: finalLeft,
+        top: finalTop,
         body: sideNotch && stack ? scaledBody(stack.body, stackFitted.h / stack.h) : undefined,
       }
-      badgeGeo.separate = { top: sepTop, left: sepLeft, w: stackFitted.w, h: stackFitted.h }
+      badgeGeo.separate = { top: finalTop, left: finalLeft, w: stackFitted.w, h: stackFitted.h }
       // Per-item corrections of the single pills: the column keeps its
       // automatic anchor/offset/fit (nothing else moves); a corrected pill is
       // composited on its own at the transformed slot, mapped through the
@@ -178,12 +266,12 @@ export async function placeSeparateRatings(ed: PlaceSeparateRatingsEditor, p: Pl
       const stackItemScale = stack && stack.w > 0 ? stackFitted.w / stack.w : 1
       for (const item of stack?.items ?? []) {
         const slot = {
-          top: sepTop + item.top * stackItemScale,
-          left: sepLeft + item.left * stackItemScale,
+          top: finalTop + item.top * stackItemScale,
+          left: finalLeft + item.left * stackItemScale,
           w: item.w * stackItemScale,
           h: item.h * stackItemScale,
         }
-        const itemTransform = badgeItemTransform(effectiveItemTransforms, item.id)
+        const itemTransform = frameActive ? null : badgeItemTransform(effectiveItemTransforms, item.id)
         // A pill also carries the correction of its PAINTED POSITION (the SLOT
         // this renderer already applied), so a slot-tuned pill reads as tuned
         // and an untouched one reads as automatic.

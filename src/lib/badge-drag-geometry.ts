@@ -149,10 +149,11 @@ function box(v: unknown): BadgeDragBox | null {
  * the payload is not usable (old server, aborted render, network-only
  * payload): the UI then shows no handle instead of guessing a box.
  */
-/** Flag cornice per famiglia (oggi solo qualità). */
+/** Flag cornice per famiglia. */
 export interface FramedFlagsShape {
   readonly network: boolean
   readonly quality: boolean
+  readonly separate: boolean
 }
 
 /**
@@ -191,7 +192,7 @@ export function parseBadgeDragGeometry(json: unknown): BadgeDragGeometry | null 
   }
   const framedRec = rec.framed && typeof rec.framed === "object" ? (rec.framed as Record<string, unknown>) : null
   const framed = framedRec && typeof framedRec.network === "boolean" && typeof framedRec.quality === "boolean"
-    ? { network: framedRec.network, quality: framedRec.quality }
+    ? { network: framedRec.network, quality: framedRec.quality, separate: framedRec.separate === true }
     : undefined
   const fixedRaw = rec.fixedX
   const fixedRec = fixedRaw && typeof fixedRaw === "object" ? (fixedRaw as Record<string, unknown>) : {}

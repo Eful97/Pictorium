@@ -1539,10 +1539,12 @@ export function resolvePosterRenderConfig(input: PosterRenderConfigInput): Poste
     ? resolveFrames({
       network: [q.get("nfr"), m?.networkFrameLandscape, configOverride?.networkFrameLandscape, esd.networkFrameLandscape ?? sd.networkFrameLandscape],
       quality: [q.get("qfr"), m?.qualityFrameLandscape, configOverride?.qualityFrameLandscape, esd.qualityFrameLandscape ?? sd.qualityFrameLandscape],
+      separate: [q.get("sfr"), m?.separateFrameLandscape, configOverride?.separateFrameLandscape, esd.separateFrameLandscape ?? sd.separateFrameLandscape],
     })
     : resolveFrames({
       network: [q.get("nfr"), m?.networkFrame, configOverride?.networkFrame, esd.networkFrame ?? sd.networkFrame],
       quality: [q.get("qfr"), m?.qualityFrame, configOverride?.qualityFrame, esd.qualityFrame ?? sd.qualityFrame],
+      separate: [q.get("sfr"), m?.separateFrame, configOverride?.separateFrame, esd.separateFrame ?? sd.separateFrame],
     })
   // Cornici per layout (Fresh/Card, solo portrait): stessa catena, chiavi proprie.
   // Il service sceglie il set dal layout EFFETTIVAMENTE renderizzato.

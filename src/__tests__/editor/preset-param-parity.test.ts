@@ -17,6 +17,7 @@ const EDITOR_ONLY: Readonly<Record<string, string>> = {
   defaultPortraitFitEnabled: "toggles the auto-fit poster search; resolved from saved defaults by best-fit-config, not a poster URL query param",
   defaultQualityFrame: "emitted as qfr through the builder's `frames` map, not a flat field",
   defaultNetworkFrame: "emitted as nfr through the builder's `frames` map, not a flat field",
+  defaultSeparateFrame: "emitted as sfr through the builder's `frames` map, not a flat field",
   defaultLandscapeFitEnabled: "same as defaultPortraitFitEnabled, for the landscape canvas",
 }
 

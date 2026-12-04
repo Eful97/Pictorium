@@ -13,6 +13,7 @@ import {
   frameFromReportedBox,
   frameToPx,
   moveFrame,
+  notchFrameToEdge,
   frameShapeApplies,
   BADGE_FRAME_REGISTRY,
   parseBadgeFrame,
@@ -104,6 +105,8 @@ type Cfg = {
   network?: boolean
   quality?: string | null
   qualityBadgeStyle?: string
+  separateRatings?: ReadonlyArray<{ id: string; value: number }>
+  separateRatingsStyle?: string
   extra?: Record<string, unknown>
 }
 type Rect = { top: number; left: number; w: number; h: number }
@@ -112,10 +115,11 @@ type NetRect = Rect | null
 
 /** Test shim: la chiave flat `qualityFrame` diventa la mappa `frames` (absent = none). */
 function withFrameMap(o: Record<string, unknown>): Record<string, unknown> {
-  const { qualityFrame, networkFrame, ...rest } = o
+  const { qualityFrame, networkFrame, separateFrame, ...rest } = o
   const frames: Record<string, unknown> = {}
   if (qualityFrame) frames.quality = qualityFrame
   if (networkFrame) frames.network = networkFrame
+  if (separateFrame) frames.separate = separateFrame
   return { ...rest, frames }
 }
 
@@ -152,6 +156,8 @@ async function render(c: Cfg): Promise<{ buf: Buffer; geo: BadgeGeometryReport; 
     accentOverride: null, imdbTop250: false, preRelease: false,
     quality: c.quality ?? null,
     qualityBadgeStyle: c.qualityBadgeStyle ?? null,
+    ...(c.separateRatings ? { separateRatings: [...c.separateRatings] } : {}),
+    ...(c.separateRatingsStyle ? { separateRatingsStyle: c.separateRatingsStyle } : {}),
     onBadgeGeometry: (g: BadgeGeometryReport) => { geo = g },
     onNetworkGeometry: (n: NetRect) => { net = n },
     ...withFrameMap(c.extra ?? {}),
@@ -336,5 +342,96 @@ describe("badge-frame: network frame (nfr) render", () => {
     near(nc.y, nb.top + nb.h / 2)
     expect((r.net as { followTitle?: boolean }).followTitle).toBe(false)
     expect(r.geo.framed?.network).toBe(true)
+  })
+})
+
+describe("badge-frame: separate ratings frame (sfr) render", () => {
+  const SEP = [
+    { id: "imdb", value: 8.1 },
+    { id: "rt", value: 92 },
+    { id: "tmdb", value: 7.4 },
+  ]
+  const sepOf = (geo: BadgeGeometryReport) => geo.families.separate
+
+  it("portrait: the column is contain-fit and centred in the box (never larger)", async () => {
+    const nf = parseBadgeFrame("780,120,160,460")!
+    const box = frameToPx(nf, STD_W, STD_H)
+    const r = await render({ separateRatings: SEP, extra: { separateFrame: nf } })
+    expect(r.geo.framed?.separate).toBe(true)
+    const s = sepOf(r.geo)!
+    // Il bitmap include il pad ombra laterale: tolleranza di 2px sul box visibile.
+    expect(s.w).toBeLessThanOrEqual(box.w + 2)
+    expect(s.h).toBeLessThanOrEqual(box.h + 2)
+    near(centre(s).x, box.left + box.w / 2)
+    near(centre(s).y, box.top + box.h / 2)
+  })
+
+  it("portrait: without a frame the legacy column placement is unchanged (null is byte-identical)", async () => {
+    const legacy = await render({ separateRatings: SEP })
+    const nulls = await render({ separateRatings: SEP, extra: { separateFrame: null } })
+    expect(nulls.buf.equals(legacy.buf)).toBe(true)
+    expect(legacy.geo.framed?.separate).not.toBe(true)
+  })
+
+  it("landscape: the frame applies on the landscape canvas", async () => {
+    const nf = parseBadgeFrame("300,100,200,300")!
+    const box = frameToPx(nf, LAND_W, LAND_H)
+    const r = await render({ landscape: true, separateRatings: SEP, extra: { separateFrame: nf } })
+    expect(r.geo.framed?.separate).toBe(true)
+    const s = sepOf(r.geo)!
+    near(centre(s).x, box.left + box.w / 2)
+    near(centre(s).y, box.top + box.h / 2)
+  })
+
+  it("frame wins over the manual column anchor", async () => {
+    const nf = parseBadgeFrame("780,120,160,460")!
+    const box = frameToPx(nf, STD_W, STD_H)
+    const r = await render({ separateRatings: SEP, extra: { separateFrame: nf, separateAnchor: "tl", separateBadgeOffsetX: 40, separateBadgeOffsetY: 40 } })
+    const s = sepOf(r.geo)!
+    near(centre(s).x, box.left + box.w / 2)
+    near(centre(s).y, box.top + box.h / 2)
+  })
+
+  it("a wide frame reflows the ratings into columns (grid, like the quality group)", async () => {
+    // Box largo e basso: la griglia orizzontale rende i marchi più grandi
+    // della colonna singola (che resterebbe stretta e altissima).
+    const nf = parseBadgeFrame("40,600,920,120")!
+    const r = await render({ separateRatings: SEP, extra: { separateFrame: nf } })
+    const s = sepOf(r.geo)!
+    // La griglia larga è più larga che alta; la colonna storica sarebbe il contrario.
+    expect(s.w).toBeGreaterThan(s.h)
+    const wide = await render({ separateRatings: SEP })
+    expect(wide.geo.families.separate!.w).toBeLessThan(wide.geo.families.separate!.h)
+  })
+})
+
+describe("badge-frame: separate notch moves only on the vertical edges", () => {
+  const SEP = [
+    { id: "imdb", value: 8.1 },
+    { id: "tmdb", value: 7.4 },
+  ]
+  it("notchFrameToEdge pins X to the poster edge and keeps Y/size", () => {
+    const base = { x: 300, y: 120, w: 200, h: 300 }
+    expect(notchFrameToEdge(base, "right")).toEqual({ x: 800, y: 120, w: 200, h: 300 })
+    expect(notchFrameToEdge(base, "left")).toEqual({ x: 0, y: 120, w: 200, h: 300 })
+  })
+  it("notch render: the plate sits on the chosen edge and slides along it with the frame Y", async () => {
+    const right = await render({ separateRatings: SEP, separateRatingsStyle: "column-notch-crema", extra: { separateFrame: parseBadgeFrame("500,100,200,200") } })
+    const left = await render({ separateRatings: SEP, separateRatingsStyle: "column-notch-crema", extra: { separateFrame: parseBadgeFrame("0,100,200,200") } })
+    const rightBox = right.geo.families.separate!
+    const leftBox = left.geo.families.separate!
+    // Centro a destra del canvas (500 px largo) per la cornice a destra, a sinistra per quella a sinistra.
+    expect(rightBox.left + rightBox.w / 2).toBeGreaterThan(250)
+    expect(leftBox.left + leftBox.w / 2).toBeLessThan(250)
+    // La Y della cornice scorre la linguetta lungo il bordo: più in basso = top maggiore.
+    const lower = await render({ separateRatings: SEP, separateRatingsStyle: "column-notch-crema", extra: { separateFrame: parseBadgeFrame("500,600,200,200") } })
+    expect(lower.geo.families.separate!.top).toBeGreaterThan(rightBox.top + 50)
+    // Lo stesso bordo (destra) in entrambi i casi.
+    expect(lower.geo.families.separate!.left).toBe(rightBox.left)
+  })
+  it("notch left mirrors the content: the plate hugs the left edge", async () => {
+    const left = await render({ separateRatings: SEP, separateRatingsStyle: "column-notch-crema", extra: { separateFrame: parseBadgeFrame("0,10,200,300") } })
+    const b = left.geo.families.separate!
+    expect(b.left).toBeLessThan(20)
   })
 })

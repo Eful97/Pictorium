@@ -220,6 +220,8 @@ export interface PosterEditorCtx {
   qualityFrame: string | null
   /** Cornice network permille (shape aperta): "x,y,w,h", "0" = none, null = eredita. */
   networkFrame: string | null
+  /** Cornice rating separati permille (shape aperta, solo Standard). */
+  separateFrame: string | null
   separateAnchor: SeparateAnchor
   topBadgeAnchor: TopBadgeAnchor
   extraBadgeAnchor: ExtraBadgeAnchor
@@ -232,9 +234,11 @@ export interface PosterEditorCtx {
   /** Cornice qualità globale (defaults surface); la bozza per-title resta `qualityFrame`. */
   defaultQualityFrame: string | null
   defaultNetworkFrame: string | null
+  defaultSeparateFrame: string | null
   /** Cornici globali landscape (flat `default<Family>FrameLandscape`). */
   defaultNetworkFrameLandscape: string | null
   defaultQualityFrameLandscape: string | null
+  defaultSeparateFrameLandscape: string | null
   /** Cornici globali per layout (Fresh/Card, portrait). */
   defaultNetworkFrameFresh: string | null
   defaultQualityFrameFresh: string | null
@@ -976,10 +980,13 @@ export function PosterEditorProvider({
     qualityAnchor,
     networkFrame,
     qualityFrame,
+    separateFrame,
     defaultNetworkFrame,
     defaultQualityFrame,
+    defaultSeparateFrame,
     defaultNetworkFrameLandscape,
     defaultQualityFrameLandscape,
+    defaultSeparateFrameLandscape,
     defaultNetworkFrameFresh,
     defaultQualityFrameFresh,
     defaultNetworkFrameCard,
@@ -1877,10 +1884,13 @@ export function PosterEditorProvider({
       qualityAnchor,
       networkFrame,
       qualityFrame,
+      separateFrame,
       defaultNetworkFrame,
       defaultQualityFrame,
+      defaultSeparateFrame,
       defaultNetworkFrameLandscape,
       defaultQualityFrameLandscape,
+      defaultSeparateFrameLandscape,
       defaultNetworkFrameFresh,
       defaultQualityFrameFresh,
       defaultNetworkFrameCard,
@@ -2332,10 +2342,13 @@ export function PosterEditorProvider({
       qualityAnchor,
       networkFrame,
       qualityFrame,
+      separateFrame,
       defaultNetworkFrame,
       defaultQualityFrame,
+      defaultSeparateFrame,
       defaultNetworkFrameLandscape,
       defaultQualityFrameLandscape,
+      defaultSeparateFrameLandscape,
       defaultNetworkFrameFresh,
       defaultQualityFrameFresh,
       defaultNetworkFrameCard,

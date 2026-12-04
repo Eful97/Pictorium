@@ -142,4 +142,32 @@ describe("separate ratings as one side notch", () => {
     const two = (await renderSeparateRatingsSideNotch(items, 500, false, "crema", "right"))!
     expect(two.body!.h).toBeGreaterThan(one.body!.h)
   })
+
+  it("mirrors the content between the two edges (logo and score swap sides)", async () => {
+    const { renderSeparateRatingsSideNotch } = await import("@/lib/separate-rating-renderer")
+    const items = [{ id: "imdb", value: 8.7 }, { id: "tmdb", value: 8.3 }]
+    // Centroide x dell'inchiostro non-materiale (il testo, non la placca):
+    // confrontiamo lo scostamento dal centro della placca per ciascun lato.
+    const contentBias = async (edge: "right" | "left") => {
+      const r = (await renderSeparateRatingsSideNotch(items, 500, false, "crema", edge))!
+      const { data, info } = await sharp(r.png).ensureAlpha().raw().toBuffer({ resolveWithObject: true })
+      const bodyMidX = r.body!.left + r.body!.w / 2
+      let sum = 0, n = 0
+      for (let y = Math.round(r.body!.top); y < r.body!.top + r.body!.h; y++) {
+        for (let x = 0; x < info.width; x++) {
+          const o = (y * info.width + x) * 4
+          const a = data[o + 3]
+          const lum = (data[o] + data[o + 1] + data[o + 2]) / 3
+          // Inchiostro: pixel opachi e SCURI sul materiale crema (placca chiara).
+          if (a > 120 && lum < 90) { sum += x; n++ }
+        }
+      }
+      // Scostamento normalizzato: positivo = contenuto verso destra.
+      return n > 0 ? (sum / n - bodyMidX) / r.body!.w : 0
+    }
+    const right = await contentBias("right")
+    const left = await contentBias("left")
+    // Il contenuto deve scostarsi in versi opposti tra i due lati.
+    expect(Math.sign(right)).not.toBe(Math.sign(left))
+  })
 })

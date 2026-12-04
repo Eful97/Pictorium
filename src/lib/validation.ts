@@ -538,9 +538,10 @@ export const posterQuerySchema = z.object({
   netPos: boundedQueryString(8),
   lanc: boundedQueryString(8),
   qanc: boundedQueryString(8),
-  // Cornice qualità "x,y,w,h" permille (max 4×4 cifre + virgole, con margine).
+  // Cornice qualità/rating "x,y,w,h" permille (max 4×4 cifre + virgole, con margine).
   nfr: boundedQueryString(24),
   qfr: boundedQueryString(24),
+  sfr: boundedQueryString(24),
   // Cornici per layout (Fresh `nfrf`/`qfrf`, Card `nfrc`/`qfrc`), solo portrait.
   nfrf: boundedQueryString(24),
   qfrf: boundedQueryString(24),

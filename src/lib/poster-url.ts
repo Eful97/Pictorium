@@ -159,6 +159,8 @@ interface BadgeParams {
   qualityFrame?: BadgeFrame | null
   /** Cornice `nfr` (permille, shape aperta). `null` = esplicito "nessuna"; undefined = non emesso. */
   networkFrame?: BadgeFrame | null
+  /** Cornice `sfr` (rating separati, colonna Standard). `null` = esplicito "nessuna". */
+  separateFrame?: BadgeFrame | null
   logoAnchor?: LogoAnchor
   qualityAnchor?: QualityAnchor
   separateAnchor?: SeparateAnchor
@@ -678,7 +680,7 @@ export function buildPreviewUrl(ps: PosterState, bp: BadgeParams, configToken?: 
   params.push(`qanc=${bp.qualityAnchor ?? "auto"}`)
   // Cornice: emessa esplicita quando il chiamante la imposta (`null` = "0"
   // nessuna cornice); assente = legacy byte-identico.
-  for (const [param, value] of frameParamEntries({ network: bp.networkFrame, quality: bp.qualityFrame })) params.push(`${param}=${value}`)
+  for (const [param, value] of frameParamEntries({ network: bp.networkFrame, quality: bp.qualityFrame, separate: bp.separateFrame })) params.push(`${param}=${value}`)
   params.push(`sepanc=${bp.separateAnchor ?? "auto"}`)
   params.push(`tanc=${bp.topBadgeAnchor ?? "auto"}`)
   params.push(`xanc=${bp.extraBadgeAnchor ?? "auto"}`)
@@ -915,9 +917,11 @@ export interface DefaultsPreviewParams {
   /** Cornice qualità globale permille (portrait); null/assente = nessuna (come Stremio via `sd`). */
   defaultQualityFrame?: string | null
   defaultNetworkFrame?: string | null
+  defaultSeparateFrame?: string | null
   /** Cornici globali landscape (chiavi separate). */
   defaultNetworkFrameLandscape?: string | null
   defaultQualityFrameLandscape?: string | null
+  defaultSeparateFrameLandscape?: string | null
   /** Cornici globali per layout (Fresh/Card, portrait): `nfrf`/`qfrf`/`nfrc`/`qfrc`. */
   defaultNetworkFrameFresh?: string | null
   defaultQualityFrameFresh?: string | null
@@ -1296,8 +1300,8 @@ export function buildDefaultsPreviewUrl(bp: DefaultsPreviewParams): string {
   {
     const shape = previewLandscape ? "landscape" : "poster"
     const defaults: Record<(typeof BADGE_FRAME_FAMILIES)[number], string | null | undefined> = previewLandscape
-      ? { network: bp.defaultNetworkFrameLandscape, quality: bp.defaultQualityFrameLandscape }
-      : { network: bp.defaultNetworkFrame, quality: bp.defaultQualityFrame }
+      ? { network: bp.defaultNetworkFrameLandscape, quality: bp.defaultQualityFrameLandscape, separate: bp.defaultSeparateFrameLandscape }
+      : { network: bp.defaultNetworkFrame, quality: bp.defaultQualityFrame, separate: bp.defaultSeparateFrame }
     const values: BadgeFrameParamValues = {}
     for (const f of BADGE_FRAME_FAMILIES) values[f] = resolvePreviewFrameParam(f, shape, undefined, defaults[f])
     for (const [param, value] of frameParamEntries(values)) params.push(`${param}=${value}`)

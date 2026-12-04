@@ -21,12 +21,12 @@ describe("badge frame registry", () => {
   it("has unique URL params and matching flat keys per family", () => {
     const params = BADGE_FRAME_FAMILIES.map((f) => BADGE_FRAME_REGISTRY[f].param)
     expect(new Set(params).size).toBe(params.length)
-    // Due famiglie: network (logo + "dove guardare") e qualità (badge età incluso).
-    expect(FRAME_PARAMS).toEqual(["nfr", "qfr"])
-    expect(FRAME_KEYS).toEqual(["networkFrame", "qualityFrame"])
-    expect(DEFAULT_FRAME_KEYS).toEqual(["defaultNetworkFrame", "defaultQualityFrame"])
-    expect(LAND_FRAME_KEYS).toEqual(["networkFrameLandscape", "qualityFrameLandscape"])
-    expect(DEFAULT_LAND_FRAME_KEYS).toEqual(["defaultNetworkFrameLandscape", "defaultQualityFrameLandscape"])
+    // Tre famiglie: network (logo + "dove guardare"), qualità (badge età incluso), rating separati.
+    expect(FRAME_PARAMS).toEqual(["nfr", "qfr", "sfr"])
+    expect(FRAME_KEYS).toEqual(["networkFrame", "qualityFrame", "separateFrame"])
+    expect(DEFAULT_FRAME_KEYS).toEqual(["defaultNetworkFrame", "defaultQualityFrame", "defaultSeparateFrame"])
+    expect(LAND_FRAME_KEYS).toEqual(["networkFrameLandscape", "qualityFrameLandscape", "separateFrameLandscape"])
+    expect(DEFAULT_LAND_FRAME_KEYS).toEqual(["defaultNetworkFrameLandscape", "defaultQualityFrameLandscape", "defaultSeparateFrameLandscape"])
   })
 
   it("pins the upscale caps and default boxes (render-visible values)", () => {
@@ -35,6 +35,8 @@ describe("badge frame registry", () => {
     expect(BADGE_FRAME_REGISTRY.quality.shapes.landscape).toEqual({ maxUpscale: 1.1, defaultBox: { x: 867, y: 51, w: 90, h: 104 } })
     expect(BADGE_FRAME_REGISTRY.network.shapes.poster).toEqual({ maxUpscale: 3, defaultBox: { x: 700, y: 20, w: 260, h: 90 } })
     expect(BADGE_FRAME_REGISTRY.network.shapes.landscape).toEqual({ maxUpscale: 3, defaultBox: { x: 44, y: 37, w: 54, h: 163 } })
+    expect(BADGE_FRAME_REGISTRY.separate.shapes.poster).toEqual({ maxUpscale: 1.6, defaultBox: { x: 780, y: 120, w: 160, h: 460 } })
+    expect(BADGE_FRAME_REGISTRY.separate.shapes.landscape).toEqual({ maxUpscale: 1.6, defaultBox: { x: 690, y: 40, w: 60, h: 340 } })
   })
 
   it("every family param is accepted by the URL cache allowlist", () => {
