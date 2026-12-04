@@ -33,6 +33,8 @@ export const QUALITY_STRIP_ROW_GAP_FACTOR = 0.12
  * Max badges per line in the `row` quality-group layout. Same 2-rule as the
  * merged strip (single source): row-major 2+1, 2+2, 2+2+1 with the shorter
  * last line centred. The `stacked` layout never wraps (one per line).
+ *
+ * @alias
  */
 export const QUALITY_GROUP_ROW_MAX_ITEMS = QUALITY_STRIP_MAX_SEGMENTS_PER_ROW
 

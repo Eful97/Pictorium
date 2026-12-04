@@ -235,6 +235,7 @@ const output = [
   "// Cambia automaticamente quando i file di rendering (badges, blur, logo, font,",
   "// route poster) cambiano: invalida cache server e URL Stremio senza bump manuali.",
   `export const RENDER_VERSION = "${version}"`,
+  "/** @alias */",
   "export const POSTER_URL_VERSION = RENDER_VERSION",
   "",
 ].join("\n")
