@@ -14,9 +14,6 @@
  */
 export const DRAG_GRID_DIVISIONS = 12
 
-/** Grid spacing, percent of the poster size on each axis (uniform). */
-export const DRAG_GRID_STEP_PCT = 100 / DRAG_GRID_DIVISIONS
-
 /** Snap radius for grid lines, percent of the poster size on that axis. */
 export const DRAG_GRID_SNAP_PCT = 1.5
 

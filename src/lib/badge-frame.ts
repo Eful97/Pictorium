@@ -425,12 +425,8 @@ export const DEFAULT_LAND_FRAME_KEYS: readonly DefaultLandFrameKey[] = BADGE_FRA
 )
 /** Campi cornice per-titolo (chiavi flat generate dal registry). */
 export type FrameFields = { [F in BadgeFrameFamily as FrameKey<F>]?: string | null }
-/** Campi cornice globali (default server). */
-export type DefaultFrameFields = { [F in BadgeFrameFamily as DefaultFrameKey<F>]?: string | null }
 /** Campi cornice landscape flat (mapping, token, server defaults). */
 export type LandFrameFields = { [F in BadgeFrameFamily as LandFrameKey<F>]?: string | null }
-/** Campi cornice landscape globali (default server). */
-export type DefaultLandFrameFields = { [F in BadgeFrameFamily as DefaultLandFrameKey<F>]?: string | null }
 const frameSlotSchema = badgeFrameFieldSchema.nullable().optional()
 type FrameSlotSchema = typeof frameSlotSchema
 
@@ -453,13 +449,6 @@ export function landFrameFieldSchemas(): { [F in BadgeFrameFamily as LandFrameKe
   return Object.fromEntries(
     BADGE_FRAME_FAMILIES.map((f) => [BADGE_FRAME_REGISTRY[f].landKey, frameSlotSchema]),
   ) as { [F in BadgeFrameFamily as LandFrameKey<F>]: FrameSlotSchema }
-}
-
-/** Schemi zod dei default globali landscape (`defaultNetworkFrameLandscape`, ...). */
-export function defaultLandFrameFieldSchemas(): { [F in BadgeFrameFamily as DefaultLandFrameKey<F>]: FrameSlotSchema } {
-  return Object.fromEntries(
-    BADGE_FRAME_FAMILIES.map((f) => [BADGE_FRAME_REGISTRY[f].defaultLandKey, frameSlotSchema]),
-  ) as { [F in BadgeFrameFamily as DefaultLandFrameKey<F>]: FrameSlotSchema }
 }
 
 /** Cornici risolte per famiglia (assente = nessuna cornice). */
@@ -488,11 +477,6 @@ export function frameParamEntries(values: BadgeFrameParamValues): Array<[BadgeFr
     out.push([BADGE_FRAME_REGISTRY[f].param, v === null ? BADGE_FRAME_NONE : serializeBadgeFrame(v)])
   }
   return out
-}
-
-/** Emette i parametri `qfr` (solo valori definiti; null -> `0`). */
-export function appendFrameParams(params: URLSearchParams, values: BadgeFrameParamValues): void {
-  for (const [param, value] of frameParamEntries(values)) params.set(param, value)
 }
 
 /** Per famiglia, `resolveFrameParam` (stessa regola di `0`; famiglie senza spec per la shape omesse). */
@@ -568,14 +552,9 @@ export const VARIANT_FRAME_KEYS: readonly VariantFrameKey[] = VARIANT_SPECS.map(
 export const DEFAULT_VARIANT_FRAME_KEYS: readonly DefaultVariantFrameKey[] = VARIANT_SPECS.map((s) => s.defaultKey)
 
 export type VariantFrameFields = { [K in VariantFrameKey]?: string | null }
-export type DefaultVariantFrameFields = { [K in DefaultVariantFrameKey]?: string | null }
 
 export function variantFrameFieldSchemas(): { [K in VariantFrameKey]: FrameSlotSchema } {
   return Object.fromEntries(VARIANT_FRAME_KEYS.map((k) => [k, frameSlotSchema])) as { [K in VariantFrameKey]: FrameSlotSchema }
-}
-
-export function defaultVariantFrameFieldSchemas(): { [K in DefaultVariantFrameKey]: FrameSlotSchema } {
-  return Object.fromEntries(DEFAULT_VARIANT_FRAME_KEYS.map((k) => [k, frameSlotSchema])) as { [K in DefaultVariantFrameKey]: FrameSlotSchema }
 }
 
 /** Layout cornice dal layout CONFIGURATO (Fresh / skin Card / altro = Standard). */

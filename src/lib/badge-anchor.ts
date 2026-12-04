@@ -88,6 +88,7 @@ export function anchorRect(pos: AnchorPosition, r: AnchorRectInput): { left: num
   return { left, top }
 }
 
+/** @alias */
 export const QUALITY_ANCHORS = ANCHOR_CHOICES_REL
 export type QualityAnchor = AnchorChoiceRel
 
@@ -121,6 +122,8 @@ export function resolveQualityAnchor(chain: {
  * Ancora della colonna rating separati (`sepanc`, solo Standard, modalità
  * colonna). `auto` = segue la qualità (storico). Le 9 posizioni fisse sono
  * manuali; NESSUN `above`/`below` (il gruppo non si riferisce al logo).
+ *
+ * @alias
  */
 export const SEPARATE_ANCHORS = ANCHOR_CHOICES
 export type SeparateAnchor = AnchorChoice
@@ -153,6 +156,8 @@ export function resolveSeparateAnchor(chain: {
  * all'angolo alto sinistro/destro (margine netPadX, offset X relativi
  * all'angolo); corner e numerale hanno già un angolo proprio e il nastro
  * Netflix resta ancorato: lì l'ancora non si applica (vedi render).
+ *
+ * @alias
  */
 export const TOP_BADGE_ANCHORS = ANCHOR_CHOICES_REL
 export type TopBadgeAnchor = AnchorChoiceRel
@@ -186,6 +191,8 @@ export function resolveTopBadgeAnchor(chain: {
  * Ancora del badge extra (`xanc`): stesso insieme e stessa catena di `tanc`,
  * ma indipendente. Si applica solo quando il badge superiore è di tipo extra;
  * `tanc` governa solo i rank.
+ *
+ * @alias
  */
 export const EXTRA_BADGE_ANCHORS = TOP_BADGE_ANCHORS
 export type ExtraBadgeAnchor = (typeof EXTRA_BADGE_ANCHORS)[number]
@@ -207,6 +214,8 @@ export function resolveExtraBadgeAnchor(chain: Parameters<typeof resolveTopBadge
  * collisione verticale. `auto` = storico (centro in portrait, destra in
  * landscape), byte-identico. Non si applica a barra full-width portrait né al
  * genere spostato in alto (`genreTopWhenFree`): lì l'asse X non è libero.
+ *
+ * @alias
  */
 export const BOTTOM_ANCHORS = ANCHOR_CHOICES_REL
 export type BottomAnchor = AnchorChoiceRel
