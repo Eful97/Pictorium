@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { describe, expect, it } from "vitest"
 import { buildStremioPosterUrl } from "@/lib/stremio-poster-url"
 import { resolvePreviewFrameParam, serializeBadgeFrame, BADGE_FRAME_NONE, BADGE_FRAME_FAMILIES, frameShapeApplies, BADGE_FRAME_REGISTRY } from "@/lib/badge-frame"

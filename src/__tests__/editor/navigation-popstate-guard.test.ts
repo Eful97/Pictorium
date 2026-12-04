@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 /**
  * SPA browser Back/Forward (popstate) must not silently discard the per-title
  * editor draft. useNavigation owns the history handler: while the editor

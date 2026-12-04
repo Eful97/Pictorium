@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 /**
  * U3 — baseline X di stile del badge NUMERO (`number`, solo rank).
  *
