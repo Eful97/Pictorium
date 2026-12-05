@@ -61,6 +61,8 @@ Tutte le variabili usano il prefisso `PICTORIUM_*`. I vecchi nomi `POSTERIUM_*` 
 | `PICTORIUM_CLIENT_IP_HEADER` | *(vuoto)* | Con `TRUST_PROXY=1`, fida esattamente un header (es. `cf-connecting-ip` dietro Cloudflare). Deve portare un solo valore impostato dal proxy: nomi con virgole o invalidi vengono rifiutati con un warning una tantum. |
 | `PICTORIUM_ALLOWED_HOSTS` | *(vuoto)* | Hostname pubblici comma-separated fidati come `X-Forwarded-Host` dal controllo same-origin (CSRF). Lascia vuoto salvo che un proxy inoltri un host diverso dall'`Host` della richiesta. |
 | `PICTORIUM_RATELIMIT_POSTER_MAX` | `200` | Budget burst del bucket rate-limit dei poster (accettati 10–10000; valori invalidi ricadono su `200`). |
+| `PICTORIUM_RATELIMIT_PLEX_MAX` | `300` | Budget burst del bucket rate-limit del provider metadati Plex (accettati 10–10000; valori invalidi ricadono su `300`), ricarica 10 richieste/s. Vedi [PLEX.it.md](PLEX.it.md). |
+| `PICTORIUM_PLEX_PROVIDER` | *(private: attivo; condivise: spento)* | Provider metadati Plex (`/api/plex/...`). `1` attivo, `0` spento. Non impostata: attivo sulle istanze personali, spento con `MULTI_USER=1` o `HOSTED_BY=elfhosted`. Vedi [PLEX.it.md](PLEX.it.md). |
 | `PICTORIUM_FRAME_ANCESTORS` | `'self'` (su HF Spaces: `'self' https://huggingface.co https://*.huggingface.co`) | Sovrascrive i `frame-ancestors` CSP. Di default solo l'istanza stessa può incorporare l'app; su HF Spaces (rilevato da `SPACE_ID`/`SPACE_HOST`) è ammessa anche la pagina dello Space su huggingface.co. Gli altri `*.hf.space` non sono mai ammessi di default. |
 
 ### Multi-utente

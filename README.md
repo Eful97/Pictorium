@@ -261,7 +261,7 @@ Everything technical lives in its own page:
   <a href="docs/DEVELOPMENT.md"><img src="https://img.shields.io/badge/%F0%9F%A7%AA_Development-059669?style=for-the-badge" alt="🧪 Development" /></a>
 </p>
 
-Setup guides: [index](docs/setup-guides.md) · [Stremio addon](docs/discord-stremio-addon-guide.md) · [AIOMetadata](docs/discord-aiometadata-guide.md) · [Nuvio](docs/discord-nuvio-guide.md) · [Integration endpoints](docs/INTEGRATION.md) · [Security policy](SECURITY.md)
+Setup guides: [index](docs/setup-guides.md) · [Stremio addon](docs/discord-stremio-addon-guide.md) · [AIOMetadata](docs/discord-aiometadata-guide.md) · [Nuvio](docs/discord-nuvio-guide.md) · [Plex](docs/PLEX.md) · [Integration endpoints](docs/INTEGRATION.md) · [Security policy](SECURITY.md)
 
 ---
 

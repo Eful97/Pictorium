@@ -261,7 +261,7 @@ Tutta la parte tecnica ha la sua pagina:
   <a href="docs/DEVELOPMENT.it.md"><img src="https://img.shields.io/badge/%F0%9F%A7%AA_Sviluppo-059669?style=for-the-badge" alt="🧪 Sviluppo" /></a>
 </p>
 
-Guide passo-passo (in inglese): [indice](docs/setup-guides.md) · [addon Stremio](docs/discord-stremio-addon-guide.md) · [AIOMetadata](docs/discord-aiometadata-guide.md) · [Nuvio](docs/discord-nuvio-guide.md) · [Endpoint di integrazione](docs/INTEGRATION.md) · [Policy di sicurezza](SECURITY.md)
+Guide passo-passo (in inglese): [indice](docs/setup-guides.md) · [addon Stremio](docs/discord-stremio-addon-guide.md) · [AIOMetadata](docs/discord-aiometadata-guide.md) · [Nuvio](docs/discord-nuvio-guide.md) · [Plex](docs/PLEX.it.md) · [Endpoint di integrazione](docs/INTEGRATION.md) · [Policy di sicurezza](SECURITY.md)
 
 ---
 
