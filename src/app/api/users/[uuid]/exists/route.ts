@@ -1,6 +1,6 @@
 import { NextRequest } from "next/server"
 import { rateLimit, rateLimitResponse } from "@/lib/rate-limit"
-import { checkUserAuth, invalidUserResponse, isMultiUserEnabled, sanitizeUserId, userAuthResponse, userExists, userRateLimitKey } from "@/lib/user-auth"
+import { checkUserAuth, invalidUserResponse, isMultiUserEnabled, sanitizeUserId, userAuthResponse, userExists, scopedRateLimitKey } from "@/lib/user-auth"
 
 type RouteParams = { uuid: string }
 
@@ -18,7 +18,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<RouteP
   const userId = sanitizeUserId(uuid)
   // Presente ma invalido (es. traversal) → 400, mai lookup.
   if (!userId) return invalidUserResponse()
-  const rl = await rateLimit(userRateLimitKey(req, userId), "users-password")
+  const rl = await rateLimit(await scopedRateLimitKey(req, userId), "users-password")
   if (!rl.ok) return rateLimitResponse(rl.retAfter)
   if (!(await checkUserAuth(req, userId))) return userAuthResponse()
   return Response.json({ exists: await userExists(userId) })

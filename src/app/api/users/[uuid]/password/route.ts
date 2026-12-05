@@ -11,8 +11,8 @@ import {
   sanitizeUserId,
   setUserPassword,
   userAuthResponse,
-  userRateLimitKey,
-  verifyUserPassword,
+  scopedRateLimitKey,
+  verifyUserPasswordLimited,
   verifyUserToken,
 } from "@/lib/user-auth"
 import { readJsonBody, BodyTooLargeError, DEFAULT_MAX_BODY_BYTES } from "@/lib/read-body"
@@ -33,7 +33,7 @@ export async function PUT(req: NextRequest, { params }: { params: Promise<RouteP
   }
   const { uuid } = await params
   const userId = sanitizeUserId(uuid)
-  const rl = await rateLimit(userId ? userRateLimitKey(req, userId) : rateLimitKey(req), "users-password")
+  const rl = await rateLimit(userId ? await scopedRateLimitKey(req, userId) : rateLimitKey(req), "users-password")
   if (!rl.ok) return rateLimitResponse(rl.retAfter)
   if (!userId) return invalidUserResponse()
   if (!isSameOrigin(req)) return originMismatchResponse()
@@ -53,7 +53,7 @@ export async function PUT(req: NextRequest, { params }: { params: Promise<RouteP
   const tokenOk = !!token && (await verifyUserToken(userId, token))
   if (!tokenOk) {
     const current = typeof input.current === "string" ? input.current : extractUserPassword(req)
-    if (!current || !(await verifyUserPassword(userId, current))) return userAuthResponse()
+    if (!current || !(await verifyUserPasswordLimited(req, userId, current))) return userAuthResponse()
   }
   try {
     if (wantsClear) {

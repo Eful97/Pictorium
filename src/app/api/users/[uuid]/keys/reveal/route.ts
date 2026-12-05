@@ -6,7 +6,7 @@ import {
   isMultiUserEnabled,
   sanitizeUserId,
   userAuthResponse,
-  userRateLimitKey,
+  scopedRateLimitKey,
 } from "@/lib/user-auth"
 import { isSameOrigin, originMismatchResponse } from "@/lib/auth"
 import { getUserKeys, USER_KEY_KINDS, type UserKeyKind } from "@/lib/user-keys"
@@ -27,7 +27,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<Route
   const { uuid } = await params
   const userId = sanitizeUserId(uuid)
   if (!userId) return invalidUserResponse()
-  const rl = await rateLimit(userRateLimitKey(req, userId), "users-password")
+  const rl = await rateLimit(await scopedRateLimitKey(req, userId), "users-password")
   if (!rl.ok) return rateLimitResponse(rl.retAfter)
   if (!(await checkUserAuth(req, userId))) return userAuthResponse()
   if (!isSameOrigin(req)) return originMismatchResponse()

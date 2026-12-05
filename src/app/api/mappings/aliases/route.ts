@@ -5,7 +5,7 @@ import { cacheInvalidatePosterDataFor, cacheInvalidatePosterDataForUser } from "
 import { bumpCatalogEpoch } from "@/lib/catalog-epoch"
 import { aliasSchema } from "@/lib/validation"
 import { checkAdminToken, isSameOrigin, adminAuthResponse, originMismatchResponse } from "@/lib/auth"
-import { checkUserAuth, getScopedUserId, extractUserParam, invalidUserResponse, isMultiUserEnabled, userAuthResponse, userRateLimitKey } from "@/lib/user-auth"
+import { checkUserAuth, getScopedUserId, extractUserParam, invalidUserResponse, isMultiUserEnabled, userAuthResponse, scopedRateLimitKey } from "@/lib/user-auth"
 import { readJsonBody, BodyTooLargeError, DEFAULT_MAX_BODY_BYTES } from "@/lib/read-body"
 
 /**
@@ -31,7 +31,7 @@ async function checkUserWrite(req: NextRequest, scoped: string): Promise<Respons
 
 export async function GET(req: NextRequest) {
   const { scoped, error } = resolveScope(req)
-  const rl = await rateLimit(error ? rateLimitKey(req) : (scoped ? userRateLimitKey(req, scoped) : rateLimitKey(req)), "mappings")
+  const rl = await rateLimit(error ? rateLimitKey(req) : (scoped ? await scopedRateLimitKey(req, scoped) : rateLimitKey(req)), "mappings")
   if (!rl.ok) return rateLimitResponse(rl.retAfter)
   if (error) return error
   if (scoped) {
@@ -44,7 +44,7 @@ export async function GET(req: NextRequest) {
 
 export async function POST(req: NextRequest) {
   const { scoped, error } = resolveScope(req)
-  const rl = await rateLimit(error ? rateLimitKey(req) : (scoped ? userRateLimitKey(req, scoped) : rateLimitKey(req)), "mappings")
+  const rl = await rateLimit(error ? rateLimitKey(req) : (scoped ? await scopedRateLimitKey(req, scoped) : rateLimitKey(req)), "mappings")
   if (!rl.ok) return rateLimitResponse(rl.retAfter)
   if (error) return error
   if (scoped) {
@@ -87,7 +87,7 @@ export async function POST(req: NextRequest) {
 
 export async function DELETE(req: NextRequest) {
   const { scoped, error } = resolveScope(req)
-  const rl = await rateLimit(error ? rateLimitKey(req) : (scoped ? userRateLimitKey(req, scoped) : rateLimitKey(req)), "mappings")
+  const rl = await rateLimit(error ? rateLimitKey(req) : (scoped ? await scopedRateLimitKey(req, scoped) : rateLimitKey(req)), "mappings")
   if (!rl.ok) return rateLimitResponse(rl.retAfter)
   if (error) return error
   if (scoped) {

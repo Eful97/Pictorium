@@ -1,6 +1,6 @@
 import { NextRequest } from "next/server"
 import { isSameOrigin, originMismatchResponse } from "@/lib/auth"
-import { checkUserAuth, sanitizeUserId, invalidUserResponse, isMultiUserEnabled, userAuthResponse, userRateLimitKey } from "@/lib/user-auth"
+import { checkUserAuth, sanitizeUserId, invalidUserResponse, isMultiUserEnabled, userAuthResponse, scopedRateLimitKey } from "@/lib/user-auth"
 import { deleteUser } from "@/lib/user-activity"
 import { rateLimit, rateLimitKey, rateLimitResponse } from "@/lib/rate-limit"
 
@@ -17,7 +17,7 @@ export async function DELETE(req: NextRequest, { params }: { params: Promise<Rou
   }
   const { uuid } = await params
   const userId = sanitizeUserId(uuid)
-  const rl = await rateLimit(userId ? userRateLimitKey(req, userId) : rateLimitKey(req), "defaults")
+  const rl = await rateLimit(userId ? await scopedRateLimitKey(req, userId) : rateLimitKey(req), "defaults")
   if (!rl.ok) return rateLimitResponse(rl.retAfter)
   if (!userId) return invalidUserResponse()
   if (!(await checkUserAuth(req, userId))) return userAuthResponse()

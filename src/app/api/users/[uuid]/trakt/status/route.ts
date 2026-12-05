@@ -6,7 +6,7 @@ import {
   isMultiUserEnabled,
   sanitizeUserId,
   userAuthResponse,
-  userRateLimitKey,
+  scopedRateLimitKey,
 } from "@/lib/user-auth"
 import { getTraktOAuthStatus, getTraktTokens } from "@/lib/trakt-auth"
 
@@ -32,7 +32,7 @@ function noStore(res: Response): Response {
 export async function GET(req: NextRequest, { params }: { params: Promise<RouteParams> }) {
   const { uuid } = await params
   const userId = sanitizeUserId(uuid)
-  const rl = await rateLimit(userId ? userRateLimitKey(req, userId) : rateLimitKey(req), "defaults")
+  const rl = await rateLimit(userId ? await scopedRateLimitKey(req, userId) : rateLimitKey(req), "defaults")
   if (!rl.ok) return noStore(rateLimitResponse(rl.retAfter))
   if (!isMultiUserEnabled()) {
     return noStore(Response.json({ error: "Multi-user is disabled" }, { status: 404 }))

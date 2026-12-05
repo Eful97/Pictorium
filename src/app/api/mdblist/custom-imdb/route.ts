@@ -2,7 +2,7 @@ import { NextRequest } from "next/server"
 import { z } from "zod"
 import { rateLimit, rateLimitKey, rateLimitResponse } from "@/lib/rate-limit"
 import { readJsonBody, BodyTooLargeError, InvalidJsonBodyError } from "@/lib/read-body"
-import { checkUserAuth, getScopedUserId, extractUserParam, invalidUserResponse, isMultiUserEnabled, userAuthResponse, userRateLimitKey } from "@/lib/user-auth"
+import { checkUserAuth, getScopedUserId, extractUserParam, invalidUserResponse, isMultiUserEnabled, userAuthResponse, scopedRateLimitKey } from "@/lib/user-auth"
 import { checkAdminToken, isSameOrigin, adminAuthResponse, originMismatchResponse } from "@/lib/auth"
 import { parseImdbCsv, IMDB_CSV_MAX_BYTES } from "@/lib/imdb-csv"
 import { saveImdbDataset, getImdbDataset } from "@/lib/imdb-datasets"
@@ -44,7 +44,7 @@ async function checkUserWrite(req: NextRequest, scoped: string): Promise<Respons
  */
 export async function POST(req: NextRequest) {
   const { scoped, error } = resolveScope(req)
-  const rl = await rateLimit(error ? rateLimitKey(req) : (scoped ? userRateLimitKey(req, scoped) : rateLimitKey(req)), "mappings")
+  const rl = await rateLimit(error ? rateLimitKey(req) : (scoped ? await scopedRateLimitKey(req, scoped) : rateLimitKey(req)), "mappings")
   if (!rl.ok) return rateLimitResponse(rl.retAfter)
   if (error) return error
   if (scoped) {
@@ -103,7 +103,7 @@ export async function POST(req: NextRequest) {
 /** Anteprima di un dataset salvato (stesso scope dell'import). */
 export async function GET(req: NextRequest) {
   const { scoped, error } = resolveScope(req)
-  const rl = await rateLimit(error ? rateLimitKey(req) : (scoped ? userRateLimitKey(req, scoped) : rateLimitKey(req)), "mappings")
+  const rl = await rateLimit(error ? rateLimitKey(req) : (scoped ? await scopedRateLimitKey(req, scoped) : rateLimitKey(req)), "mappings")
   if (!rl.ok) return rateLimitResponse(rl.retAfter)
   if (error) return error
   if (scoped) {

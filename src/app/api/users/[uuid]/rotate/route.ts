@@ -7,7 +7,7 @@ import {
   rotateUserSecret,
   sanitizeUserId,
   userAuthResponse,
-  userRateLimitKey,
+  scopedRateLimitKey,
 } from "@/lib/user-auth"
 
 type RouteParams = { uuid: string }
@@ -24,7 +24,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<Route
   const { uuid } = await params
   const userId = sanitizeUserId(uuid)
   if (!userId) return invalidUserResponse()
-  const rl = await rateLimit(userRateLimitKey(req, userId), "users-password")
+  const rl = await rateLimit(await scopedRateLimitKey(req, userId), "users-password")
   if (!rl.ok) return rateLimitResponse(rl.retAfter)
   if (!(await checkUserAuth(req, userId))) return userAuthResponse()
   try {

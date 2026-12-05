@@ -5,8 +5,8 @@ import {
   isMultiUserEnabled,
   sanitizeUserId,
   userAuthResponse,
-  userRateLimitKey,
-  verifyUserPassword,
+  scopedRateLimitKey,
+  verifyUserPasswordLimited,
 } from "@/lib/user-auth"
 import { readJsonBody, BodyTooLargeError, DEFAULT_MAX_BODY_BYTES } from "@/lib/read-body"
 
@@ -24,7 +24,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<Route
   }
   const { uuid } = await params
   const userId = sanitizeUserId(uuid)
-  const rl = await rateLimit(userId ? userRateLimitKey(req, userId) : rateLimitKey(req), "users-password")
+  const rl = await rateLimit(userId ? await scopedRateLimitKey(req, userId) : rateLimitKey(req), "users-password")
   if (!rl.ok) return rateLimitResponse(rl.retAfter)
   if (!userId) return invalidUserResponse()
   let body: unknown
@@ -38,6 +38,6 @@ export async function POST(req: NextRequest, { params }: { params: Promise<Route
   if (typeof password !== "string" || !password) {
     return Response.json({ error: "password required" }, { status: 400 })
   }
-  if (!(await verifyUserPassword(userId, password))) return userAuthResponse()
+  if (!(await verifyUserPasswordLimited(req, userId, password))) return userAuthResponse()
   return Response.json({ ok: true })
 }

@@ -7,6 +7,7 @@ import { createLogger } from "@/lib/logger"
 import { rateLimitKey } from "@/lib/rate-limit"
 import { atomicWriteFile } from "@/lib/atomic-write"
 import { getKv, getStorageMode } from "@/lib/kv"
+import { hashSecretWithSalt, hexEqual, PasswordHashBusyError, scryptHex } from "@/lib/password-hash"
 
 const log = createLogger("user-auth")
 
@@ -156,10 +157,8 @@ async function writeAuthRecord(userId: string, record: UserAuthRecord): Promise<
   await atomicWriteFile(userAuthFile(userId), JSON.stringify(record), { mode: 0o600 })
 }
 
-function hashUserPassword(password: string, salt?: string): string {
-  const s = salt || crypto.randomBytes(16).toString("hex")
-  const derived = crypto.scryptSync(password, s, 64).toString("hex")
-  return `${s}:${derived}`
+async function hashUserPassword(password: string): Promise<string> {
+  return (await hashSecretWithSalt(password)).stored
 }
 
 /** Crea un utente: persiste solo sha256(secret) (+ scrypt(password) se data). Ritorna il secret in chiaro una volta sola. */
@@ -168,7 +167,7 @@ export async function createUser(password?: unknown): Promise<CreatedUser> {
   const secret = crypto.randomBytes(32).toString("base64url")
   const record: UserAuthRecord = { hash: hashSecret(secret), createdAt: new Date().toISOString() }
   if (password !== undefined && password !== null && password !== "") {
-    record.passwordHash = hashUserPassword(normalizeUserPassword(password))
+    record.passwordHash = await hashUserPassword(normalizeUserPassword(password))
   }
   await writeAuthRecord(uuid, record)
   // Mai secret/password nei log: solo l'uuid.
@@ -226,35 +225,41 @@ export async function hasUserPassword(userId: string): Promise<boolean> {
   return typeof record?.passwordHash === "string" && record.passwordHash.includes(":")
 }
 
-/** Verifica la password (scrypt, timing-safe). Assente = auth password disabilitata. */
+/**
+ * Verifica la password (scrypt asincrono, timing-safe). Assente = auth
+ * password disabilitata. Con troppe verifiche in corso (vedi password-hash)
+ * ritorna false senza calcolare: fail-closed, mai lavoro accodato senza limite.
+ */
 export async function verifyUserPassword(userId: string, password: string | null | undefined): Promise<boolean> {
   if (!password || typeof password !== "string") return false
-  const record = await readAuthRecord(userId)
-  const stored = record?.passwordHash ?? null
-  if (!stored || !stored.includes(":")) {
-    // Timing uniforme anti-oracolo: un fantasma (o un utente senza password)
-    // deve costare quanto un tentativo reale, altrimenti la durata dello
-    // scrypt rivela (esistenza × ha-password). Lo scrypt dummy non tocca
-    // alcun record: il risultato resta sempre false.
-    dummyScrypt()
-    return false
+  try {
+    const record = await readAuthRecord(userId)
+    const stored = record?.passwordHash ?? null
+    const sep = stored ? stored.indexOf(":") : -1
+    const salt = stored && sep > 0 ? stored.slice(0, sep) : ""
+    const expected = stored && sep > 0 ? stored.slice(sep + 1) : ""
+    if (!salt || !expected) {
+      // Timing uniforme anti-oracolo: un fantasma (o un utente senza password)
+      // costa quanto un tentativo reale. Lo scrypt dummy passa dallo stesso
+      // tetto di concorrenza: non può più saturare la CPU.
+      await dummyScrypt()
+      return false
+    }
+    // Stessa normalizzazione del set (trim estremi): " pass " al login matcha.
+    const candidate = await scryptHex(password.trim(), salt)
+    return hexEqual(candidate, expected)
+  } catch (e) {
+    if (e instanceof PasswordHashBusyError) {
+      log.warn("Password verification rejected: hashing busy")
+      return false
+    }
+    throw e
   }
-  const sep = stored.indexOf(":")
-  const salt = stored.slice(0, sep)
-  const expected = stored.slice(sep + 1)
-  if (!salt || !expected) {
-    dummyScrypt()
-    return false
-  }
-  // Stessa normalizzazione del set (trim estremi): " pass " al login matcha.
-  const candidate = crypto.scryptSync(password.trim(), salt, 64).toString("hex")
-  return constantTimeEqual(candidate, expected)
 }
 
 /** scrypt a vuoto (stessi parametri/costo di quello reale) per uniformare i tempi di risposta. */
-function dummyScrypt(): void {
-  const salt = crypto.randomBytes(16).toString("hex")
-  crypto.scryptSync("dummy-password-for-timing-uniformity", salt, 64)
+async function dummyScrypt(): Promise<void> {
+  await scryptHex("dummy-password-for-timing-uniformity", crypto.randomBytes(16).toString("hex"))
 }
 
 // ── Fail limiter password (anti grinding) ─────────────────────────────
@@ -297,7 +302,7 @@ export async function getUserCreatedAt(userId: string): Promise<string | null> {
 export async function setUserPassword(userId: string, password: unknown): Promise<void> {
   const normalized = normalizeUserPassword(password)
   const record = (await readAuthRecord(userId)) ?? { createdAt: new Date().toISOString() }
-  record.passwordHash = hashUserPassword(normalized)
+  record.passwordHash = await hashUserPassword(normalized)
   await writeAuthRecord(userId, record)
   log.info("User password updated", { uuid: userId })
 }
@@ -361,6 +366,20 @@ export async function checkUserAuth(
   if (token && (await verifyUserToken(userId, token))) return true
   const password = extractUserPassword(req)
   if (!password) return false
+  return verifyUserPasswordLimited(req, userId, password)
+}
+
+/**
+ * Verifica password passando dal fail limiter centrale (solo fallimenti,
+ * finestra 5/5min per IP+UUID). Unico ingresso per ogni endpoint che accetta
+ * una password: anche `/verify` e il cambio password, che prima chiamavano
+ * `verifyUserPassword` diretto e sfuggivano al limiter.
+ */
+export async function verifyUserPasswordLimited(
+  req: { headers: Headers | { get: (name: string) => string | null } },
+  userId: string,
+  password: string,
+): Promise<boolean> {
   const failKey = `${rateLimitKey(req as Request)}|pw:${userId}`
   if (pwFailPrune(failKey, Date.now()).length >= PW_FAIL_MAX) return false
   if (await verifyUserPassword(userId, password)) {
@@ -406,6 +425,18 @@ export function invalidUserResponse(): Response {
  */
 export function userRateLimitKey(req: Request, userId: string): string {
   return `${rateLimitKey(req)}|user:${userId}`
+}
+
+/**
+ * Chiave rate-limit per una route scoped che riceve un UUID non ancora
+ * verificato: il bucket per-utente (IP+UUID) solo se lo spazio ESISTE,
+ * altrimenti il bucket anonimo della richiesta. Rispetta il contratto
+ * d'ordine di `userRateLimitKey`: ruotare UUID inventati non crea più un
+ * bucket fresco a ogni richiesta (prima era il modo per aggirare ogni limite,
+ * scrypt incluso, sulle route `/api/users/:uuid/*`, mappings e defaults).
+ */
+export async function scopedRateLimitKey(req: Request, userId: string): Promise<string> {
+  return (await userExists(userId)) ? userRateLimitKey(req, userId) : rateLimitKey(req)
 }
 
 /**

@@ -34,6 +34,7 @@ vi.mock("@/lib/user-auth", () => ({
   isMultiUserEnabled: vi.fn(() => true),
   userAuthResponse: vi.fn(() => new Response("user unauthorized", { status: 401 })),
   userRateLimitKey: vi.fn(() => "test"),
+  scopedRateLimitKey: vi.fn(async () => "test"),
 }))
 
 vi.mock("@/lib/cache", () => ({
