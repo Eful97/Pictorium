@@ -133,6 +133,7 @@ path `https://image.tmdb.org/t/p/...` (o `file_path` TMDB).
 | `fmt`/`format` | formato immagine | JPEG | Formato output alternativo dove supportato. |
 | `preview` | `1` | — | Modalità preview (header no-store). I client live devono ometterla. |
 | `debug` | `1` | — | Restituisce JSON con i dati di render invece dell'immagine. |
+| `mst` | token media server | — | Solo multi-utente, al posto di `u`: indica uno spazio tramite il suo token media server revocabile (URL del provider Plex, vedi [PLEX.it.md](./PLEX.it.md)). Token sconosciuto o revocato → `404`. |
 
 > Non usare il token `?config=` per integrazioni cross-project: richiede di
 > condividere il `CONFIG_HMAC_SECRET` dell'istanza ed è fail-closed in

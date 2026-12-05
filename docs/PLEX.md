@@ -16,17 +16,26 @@ to your Plex server: Plex calls Pictorium, not the other way round.
 | Movies | `https://<your-instance>/api/plex/movie` |
 | TV shows | `https://<your-instance>/api/plex/tv` |
 
-On a multi-user instance (`PICTORIUM_MULTI_USER=1`) the URL names your space:
+On a multi-user instance (`PICTORIUM_MULTI_USER=1`) the URL carries the
+**media server token** of your space instead of its UUID:
 
 ```text
-https://<your-instance>/api/plex/u/<space-uuid>/movie
-https://<your-instance>/api/plex/u/<space-uuid>/tv
+https://<your-instance>/api/plex/t/<token>/movie
+https://<your-instance>/api/plex/t/<token>/tv
 ```
 
-The space UUID is the same one in your Stremio add-on link: anyone who knows
-it can render posters with your style and your saved API keys, exactly as with
-the add-on link. On a Plex server shared with other administrators, they can
-see the URL.
+Create it in **Settings → Space → Plex (media server)**. The two URLs are shown
+once, right after creation: Pictorium stores only a hash of the token. The
+token is random (it does not contain the space UUID or any key), and the
+poster and episode URLs that Plex receives carry the same token (`mst=`)
+instead of the UUID. **Regenerate** replaces it and **Revoke** deletes it:
+from then on every provider, poster and thumbnail URL with the old token
+answers `404` (other replicas follow within 30 seconds). Deleting the space
+deletes its token too.
+
+Anyone who knows the token can render posters with your style and your saved
+API keys until you revoke it. On a Plex server shared with other
+administrators, they can see the URL.
 
 Never put `api_key` or any other key in these URLs. The provider ignores keys
 sent with the request and only uses the keys saved in your space (or, on a
@@ -95,8 +104,8 @@ These values are stored by Plex and must never change:
 | Status | Meaning |
 |---|---|
 | `200` | Item or match (an empty match list is a valid "no match") |
-| `400` | Malformed request, or no space in the URL on a multi-user instance |
-| `404` | Unknown item, unknown space, or provider disabled on this instance |
+| `400` | Malformed request, or no token in the URL on a multi-user instance |
+| `404` | Unknown item, unknown or revoked token, or provider disabled on this instance |
 | `413` | Match body over 16 KB |
 | `429` | Rate limited (`plex` bucket), see `Retry-After` |
 | `502` / `503` | TMDB unavailable, timeout, or no TMDB key for the space |
@@ -107,6 +116,13 @@ These values are stored by Plex and must never change:
 |---|:---:|---|
 | `PICTORIUM_PLEX_PROVIDER` | on for personal instances, **off** with `MULTI_USER=1` or `HOSTED_BY=elfhosted` | `1` turns the provider on, `0` off. Shared hosting must opt in once the scan load is acceptable. |
 | `PICTORIUM_RATELIMIT_PLEX_MAX` | `300` | Burst of the `plex` rate-limit bucket (10–10000), refilled at 10 requests/s per client IP and space. |
+
+Token management API (owner only, secret or password, `no-store`):
+`GET /api/users/{uuid}/media-server-token` → `{ active, createdAt, providerEnabled }`,
+`POST` → `{ token, createdAt }` (the only time the clear token is returned),
+`DELETE` → `{ revoked }`. Storage: `user:{uuid}:mst` and `mst:{sha256}` in KV,
+or `users/{uuid}/media-server-token.json` and `media-server-tokens.json` in
+`DATA_DIR`.
 
 A library scan is one match plus one metadata request per title from the Plex
 server's IP, then one poster download per title (the existing `poster`

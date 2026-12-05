@@ -203,6 +203,7 @@ paths (or TMDB `file_path`s) are accepted.
 | `fmt`/`format` | image format | JPEG | Alternate output format where supported. |
 | `preview` | `1` | — | Preview mode (no-store headers). Live clients should omit it. |
 | `debug` | `1` | — | Returns JSON with computed render data instead of an image. |
+| `mst` | media server token | — | Multi-user only, instead of `u`: names a space through its revocable media server token (Plex provider URLs, see [PLEX.md](./PLEX.md)). Unknown or revoked token → `404`. |
 
 > Do **not** use the `?config=` token for cross-project integration: it
 > requires sharing the instance `CONFIG_HMAC_SECRET` and is fail-closed in

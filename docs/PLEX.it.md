@@ -16,18 +16,26 @@ server Plex: è Plex a chiamare Pictorium, non il contrario.
 | Film | `https://<tua-istanza>/api/plex/movie` |
 | Serie | `https://<tua-istanza>/api/plex/tv` |
 
-Su un'istanza multi-utente (`PICTORIUM_MULTI_USER=1`) l'URL contiene il tuo
-spazio:
+Su un'istanza multi-utente (`PICTORIUM_MULTI_USER=1`) l'URL contiene il
+**token media server** del tuo spazio al posto dell'UUID:
 
 ```text
-https://<tua-istanza>/api/plex/u/<uuid-spazio>/movie
-https://<tua-istanza>/api/plex/u/<uuid-spazio>/tv
+https://<tua-istanza>/api/plex/t/<token>/movie
+https://<tua-istanza>/api/plex/t/<token>/tv
 ```
 
-L'UUID dello spazio è lo stesso del link dell'addon Stremio: chi lo conosce
-può generare poster con il tuo stile e le tue chiavi API salvate, come con il
-link dell'addon. Su un server Plex condiviso gli altri amministratori vedono
-l'URL.
+Si crea in **Impostazioni → Spazio → Plex (media server)**. I due URL sono
+visibili una sola volta, subito dopo la creazione: Pictorium salva solo un
+hash del token. Il token è casuale (non contiene l'UUID dello spazio né
+chiavi), e anche gli URL di poster ed episodi che Plex riceve portano lo
+stesso token (`mst=`) invece dell'UUID. **Rigenera** lo sostituisce e
+**Revoca** lo cancella: da quel momento ogni URL di provider, poster e
+miniatura con il vecchio token risponde `404` (le altre repliche entro 30
+secondi). Cancellare lo spazio cancella anche il token.
+
+Chi conosce il token può generare poster con il tuo stile e le tue chiavi API
+salvate finché non lo revochi. Su un server Plex condiviso gli altri
+amministratori vedono l'URL.
 
 Non mettere mai `api_key` o altre chiavi in questi URL. Il provider ignora le
 chiavi inviate con la richiesta e usa solo quelle salvate nello spazio (o,
@@ -97,8 +105,8 @@ Plex li salva e non devono mai cambiare:
 | Codice | Significato |
 |---|---|
 | `200` | Elemento o match (una lista vuota è un "nessun match" valido) |
-| `400` | Richiesta malformata, o spazio assente nell'URL su istanza multi-utente |
-| `404` | Elemento o spazio sconosciuto, o provider disattivato sull'istanza |
+| `400` | Richiesta malformata, o token assente nell'URL su istanza multi-utente |
+| `404` | Elemento sconosciuto, token sconosciuto o revocato, o provider disattivato sull'istanza |
 | `413` | Body del match oltre 16 KB |
 | `429` | Rate limit (bucket `plex`), vedi `Retry-After` |
 | `502` / `503` | TMDB non disponibile, timeout, o nessuna chiave TMDB nello spazio |
@@ -109,6 +117,13 @@ Plex li salva e non devono mai cambiare:
 |---|:---:|---|
 | `PICTORIUM_PLEX_PROVIDER` | attivo sulle istanze personali, **spento** con `MULTI_USER=1` o `HOSTED_BY=elfhosted` | `1` attiva il provider, `0` lo spegne. L'hosting condiviso deve attivarlo esplicitamente quando il carico delle scansioni è accettabile. |
 | `PICTORIUM_RATELIMIT_PLEX_MAX` | `300` | Burst del bucket rate-limit `plex` (10–10000), ricarica 10 richieste/s per IP client e spazio. |
+
+API di gestione del token (solo proprietario, secret o password, `no-store`):
+`GET /api/users/{uuid}/media-server-token` → `{ active, createdAt, providerEnabled }`,
+`POST` → `{ token, createdAt }` (l'unica volta in cui il token in chiaro viene
+restituito), `DELETE` → `{ revoked }`. Storage: `user:{uuid}:mst` e
+`mst:{sha256}` in KV, oppure `users/{uuid}/media-server-token.json` e
+`media-server-tokens.json` in `DATA_DIR`.
 
 Una scansione di libreria fa un match e una richiesta di metadati per titolo
 dall'IP del server Plex, poi un download del poster per titolo (bucket
