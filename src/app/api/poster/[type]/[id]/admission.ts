@@ -2,7 +2,8 @@ import type { NextRequest } from "next/server"
 import { animeArtworkPosterId } from "@/lib/addon-proxy"
 import { resolveUserApiKeys, tmdbFindByTvdb } from "@/lib/tmdb"
 import { getAll, getImdbAlias, type ImdbAlias } from "@/lib/store"
-import { checkUserAuth, getScopedUserId, lookupUserPresence, userRateLimitKey } from "@/lib/user-auth"
+import { checkUserAuth, getScopedUserId, isMultiUserEnabled, lookupUserPresence, userRateLimitKey } from "@/lib/user-auth"
+import { resolveMediaServerToken } from "@/lib/media-server-token"
 import { verifySessionFromRequestSync } from "@/lib/pin-auth"
 import { checkAdminToken } from "@/lib/auth"
 import { touchUserActivity } from "@/lib/user-activity"
@@ -111,6 +112,28 @@ export async function admitPosterRequest(
   // Namespace utente (multi-user): null con flag OFF o senza `?u=` → globale.
   const rawUser = req.nextUrl.searchParams.get("u") ?? req.nextUrl.searchParams.get("user")
   let scopedUser = getScopedUserId(rawUser)
+  // Media server token (`mst`, Plex provider URLs): names the space without
+  // revealing its UUID. Only without `u` and only in multi-user mode. An
+  // unknown or revoked token never falls back to anonymous (that would serve
+  // the global style on a URL that names a space): 404 after the anonymous
+  // rate limit, no-store.
+  const rawMediaToken = !rawUser && isMultiUserEnabled() ? req.nextUrl.searchParams.get("mst") : null
+  if (rawMediaToken !== null) {
+    let tokenUser: string | null
+    try {
+      tokenUser = await resolveMediaServerToken(rawMediaToken)
+    } catch {
+      return userStoreUnavailableResponse()
+    }
+    if (!tokenUser) {
+      const anonRl = await rateLimit(rateLimitKey(req), "poster")
+      if (!anonRl.ok) return rateLimitResponse(anonRl.retAfter)
+      const headers = new Headers(corsHeaders())
+      headers.set("Cache-Control", "no-store")
+      return new Response("Unknown or revoked media server token", { status: 404, headers })
+    }
+    scopedUser = tokenUser
+  }
   // Spazi inventati → anonimo, PRIMA del rate-limit (v1.23.0): un UUID
   // inesistente non deve creare un bucket nuovo a ogni rotazione. Niente
   // cache key separate né hardening bypassato per gli spazi fantasma, e

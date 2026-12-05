@@ -154,6 +154,9 @@ export function buildPosterCacheParams(
   const cacheParams = normalizePosterCacheParams(hardenedParams, { landscape: earlyLandscape })
   cacheParams.delete("config")
   cacheParams.delete("c")
+  // Media server token: resolved to the space in admission (the space hash
+  // below keys the render); the token itself never enters a cache key.
+  cacheParams.delete("mst")
   if (scopedUser) {
     // Il namespace entra come hash a 64-bit (mai in chiaro): senza, B
     // servirebbe il render cachato di A. Con flag OFF resta il delete storico.

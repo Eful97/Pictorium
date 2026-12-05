@@ -2,7 +2,8 @@ import { createHash } from "node:crypto"
 import { NextRequest } from "next/server"
 import { getDetails, getTVEpisodeDetails, getTVEpisodeImages, getExternalIds, resolveUserApiKeys } from "@/lib/tmdb"
 import { touchUserActivity } from "@/lib/user-activity"
-import { getScopedUserId, userExists } from "@/lib/user-auth"
+import { getScopedUserId, isMultiUserEnabled, userExists } from "@/lib/user-auth"
+import { resolveMediaServerToken } from "@/lib/media-server-token"
 import { formatTvdbImageUrl, getTvdbEpisodesResult, getTvdbSeriesId } from "@/lib/tvdb"
 import { resolveImdbId } from "@/lib/imdb-cache"
 import {
@@ -538,6 +539,20 @@ export async function GET(req: NextRequest, { params }: { params: Promise<RouteP
   const rawUser = sp.get("u") ?? sp.get("user")
   let scopedUser = getScopedUserId(rawUser)
   if (scopedUser && !(await userExists(scopedUser))) scopedUser = null
+  // Media server token (`mst`, Plex provider URLs): same rule as the poster
+  // route. Only without `u` in multi-user mode; unknown or revoked → 404,
+  // never the anonymous fallback.
+  const rawMediaToken = !rawUser && isMultiUserEnabled() ? sp.get("mst") : null
+  if (rawMediaToken !== null) {
+    let tokenUser: string | null
+    try {
+      tokenUser = await resolveMediaServerToken(rawMediaToken)
+    } catch {
+      return jsonError("User store temporarily unavailable", 503, acceptEncoding)
+    }
+    if (!tokenUser) return jsonError("Unknown or revoked media server token", 404, acceptEncoding)
+    scopedUser = tokenUser
+  }
   // Activity for the inactive/unused cleanup (throttled, fire-and-forget).
   if (scopedUser) touchUserActivity(scopedUser)
   const effKeys = await resolveUserApiKeys(req, scopedUser)

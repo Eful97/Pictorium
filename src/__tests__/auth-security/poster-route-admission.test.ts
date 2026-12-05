@@ -24,6 +24,7 @@ import { fetchCustomRatings } from "@/lib/custom-rating"
 import { fetchAllWikidata } from "@/lib/awards"
 import { fetchAggregatedRating } from "@/lib/ratings"
 import { createUser } from "@/lib/user-auth"
+import { createMediaServerToken, revokeMediaServerToken } from "@/lib/media-server-token"
 import { __resetChartGenerationForTest } from "@/lib/chart-generation"
 
 vi.mock("@/lib/custom-rating", async (importOriginal) => ({
@@ -301,5 +302,34 @@ describe("GET /api/poster admission gates", () => {
     const globalAnime = mockedFetchMDBList.mock.calls.find(([listKey]) => listKey === "mdblistAnimeMovie")
     expect(globalAnime).toBeTruthy()
     expect(globalAnime?.[1]).toBe("operator-mdblist-secret")
+  })
+
+  it("mst: a media server token scopes the request like ?u= (space keys, never the operator's)", async () => {
+    vi.stubEnv("PICTORIUM_MULTI_USER", "1")
+    vi.stubEnv("PICTORIUM_MDBLIST_KEY", "operator-mdblist-secret")
+    const { uuid } = await createUser()
+    const { token } = await createMediaServerToken(uuid)
+    mockedFetchMDBList.mockClear()
+    const res = await GET(new NextRequest(`${baseUrl}&mst=${token}&ranking=1&debug=1`), {
+      params: Promise.resolve({ type: "movie", id: "44" }),
+    })
+    expect(res.status).toBe(200)
+    const animeCall = mockedFetchMDBList.mock.calls.find(([listKey]) => listKey === "mdblistAnimeMovie")
+    expect(animeCall?.[1]).toBeUndefined()
+    await res.body?.cancel().catch(() => {})
+  })
+
+  it("mst: an unknown or revoked token answers 404 no-store, never the anonymous render", async () => {
+    vi.stubEnv("PICTORIUM_MULTI_USER", "1")
+    const { uuid } = await createUser()
+    const { token } = await createMediaServerToken(uuid)
+    await revokeMediaServerToken(uuid)
+    for (const mst of [token, "mst_" + "A".repeat(43), "garbage"]) {
+      const res = await GET(new NextRequest(`${baseUrl}&mst=${mst}`), {
+        params: Promise.resolve({ type: "movie", id: "44" }),
+      })
+      expect(res.status, mst).toBe(404)
+      expect(res.headers.get("Cache-Control")).toBe("no-store")
+    }
   })
 })
