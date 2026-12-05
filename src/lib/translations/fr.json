@@ -1184,6 +1184,43 @@
   "ui.installOtherDevice": "Installer sur un autre appareil",
   "ui.listsPartial": "Listes partiellement actualisées ; titres précédents conservés en cas d’erreur",
   "ui.catalogSyncFailed": "Catalogues enregistrés localement. Échec de la synchronisation serveur.",
+
+  "ui.hideUnreleasedMovies": "Masquer les titres pas encore sortis en numérique",
+
+  "ui.hideUnreleasedMoviesHint": "Retire des catalogues Pictorium les films encore en salle ou à venir, tant qu'ils ne sont pas disponibles en streaming, location ou achat dans votre région.",
+
+
+  "ui.networkLogoHint": "Affiche sur l'affiche le logo du studio ou de la chaîne (ex. Netflix, HBO) pour les titres qui en ont un.",
+
+
+  "ui.blurSectionHint": "Une bande floue en bas de l'affiche qui garde les badges lisibles. Hauteur : jusqu'où elle monte ; Intensité : le niveau de flou ; Fondu : la douceur du raccord ; Obscurité : l'assombrissement ; Teinte : la part de couleur de l'affiche reprise.",
+
+
+  "ui.topShadeHint": "Assombrit le bord supérieur de l'affiche pour mettre en valeur le classement et les badges supplémentaires. Mettez 0 pour désactiver.",
+
+
+  "ui.followTitleLogoHint": "Activé : le logo de la chaîne reste accroché au logo du titre où qu'il aille. Désactivé : il utilise la position X/Y fixe ci-dessous.",
+
+
+  "ui.logoFitHint": "Quand le titre a un logo, choisit l'affiche qui lui convient le mieux pour qu'il ne jure pas avec l'image.",
+
+
+  "ui.autoRotateHint": "Toutes les 24 heures, chaque titre passe à une autre de ses affiches ou images de fond propres (sans texte) disponibles.",
+
+
+  "ui.dataFileHint": "Sauvegardez ou restaurez vos affiches, préréglages et paramètres dans un fichier JSON.",
+
+
+  "ui.repeatSetupHint": "Relance la visite de bienvenue. Vos paramètres, clés et affiches ne sont pas modifiés.",
+
+
+  "ui.maintenanceHint": "Warmup précharge les catalogues et les affiches pour que la première requête Stremio soit rapide. Vider le cache supprime le cache généré ; tout est reconstruit à la demande.",
+
+
+  "ui.priorityNamesHint": "Réorganisez vos catalogues, renommez-les et choisissez ceux qui apparaissent sur l'accueil Stremio.",
+
+
+  "ui.addonModeHint": "Importez un catalogue d'un autre addon Stremio et affichez-le avec les affiches Pictorium.",
   "ui.customPreviewOnly": "Aperçu partiel. Rouvrez la liste pour charger tous les titres.",
   "ui.customGridLimit": "Affichage limité à 500 titres.",
   "ui.animeFallback": "Alternative : animation japonaise de TMDB",

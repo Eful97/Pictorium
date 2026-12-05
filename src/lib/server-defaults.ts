@@ -474,6 +474,12 @@ export interface ServerDefaults extends FrameFields, LandFrameFields, VariantFra
    */
   catalogShowEmojis?: boolean
   /**
+   * Hide movies not yet released digitally (theatrical-only) from catalog
+   * responses. Absent/false = unchanged. Catalog-only: applied after the body
+   * cache, never part of any poster hash.
+   */
+  hideUnreleasedMovies?: boolean
+  /**
    * Per-catalog card format overrides, keyed by the actual manifest/route
    * catalog id. Persisted values are ONLY `poster`|`landscape`; an
    * absent/deleted key follows the global `posterShape`. See
@@ -559,6 +565,7 @@ const CATALOG_ONLY_DEFAULTS = [
   "catalogOrder",
   "catalogRenames",
   "catalogShowEmojis",
+  "hideUnreleasedMovies",
   "catalogShapes",
   "episodeMetadataSource",
   "episodeThumbnails",

@@ -24,6 +24,7 @@ import { getJWTitles, resolveJWGenreCode, JW_DIGITAL_MONETIZATION_TYPES, type JW
 import { getRegionDef, pickSavedUiLang, GLOBAL_REGION_CODE } from "@/lib/regions"
 import { getCatalogEpoch } from "@/lib/catalog-epoch"
 import { concurrentMap } from "@/lib/episode-ordering"
+import { filterUnreleasedMovies, isUnreleasedFilterCatalog, type UnreleasedFilterCtx } from "./catalog-handler/unreleased-filter"
 import { combineAbortSignals } from "@/lib/abort-signal"
 import { isPersonQuery, pickTopPerson } from "@/lib/person-search"
 import { normalizeCatalogId, normalizeCatalogIdKeys, normalizeCatalogIdList } from "@/lib/catalog-definitions"
@@ -87,6 +88,21 @@ export async function pictoriumCatalog(
   configParam: string | null,
   extraSegments?: string[] | string | null,
 ): Promise<Response> {
+  const unreleased: { ctx?: UnreleasedFilterCtx } = {}
+  const res = await pictoriumCatalogInner(req, mediaType, rawId, userParam, configParam, extraSegments, unreleased)
+  // Opt-in `hideUnreleasedMovies`: filtro sulla risposta, dopo la cache del body.
+  return unreleased.ctx ? filterUnreleasedMovies(res, unreleased.ctx) : res
+}
+
+async function pictoriumCatalogInner(
+  req: NextRequest,
+  mediaType: string,
+  rawId: string,
+  userParam: string | null,
+  configParam: string | null,
+  extraSegments: string[] | string | null | undefined,
+  unreleased: { ctx?: UnreleasedFilterCtx },
+): Promise<Response> {
   // Namespace per il rate-limit (multi-user): risolto PRIMA del bucket così
   // il flood su `?u=vittima` non brucia la quota del proprietario.
   // NB: userParam qui è già canonico (path vince, vedi route /u/): nessuna
@@ -142,8 +158,10 @@ export async function pictoriumCatalog(
       catalogRenames: effectiveDefaults.catalogRenames,
       catalogOrder: effectiveDefaults.catalogOrder,
       catalogShapes: effectiveDefaults.catalogShapes,
+      hideUnreleasedMovies: effectiveDefaults.hideUnreleasedMovies,
     } as PictoriumUserConfig
   }
+  if (userConfig.hideUnreleasedMovies === undefined) userConfig.hideUnreleasedMovies = effectiveDefaults.hideUnreleasedMovies
   // Config salvate prima del rename possono contenere ID `pictorium-*`:
   // normalizza al canonico `pictorium-*` così filtri/ordini/rinomine restano validi.
   userConfig.disabledCatalogIds = normalizeCatalogIdList(userConfig.disabledCatalogIds)
@@ -225,6 +243,12 @@ export async function pictoriumCatalog(
   const savedLang = pickSavedUiLang(userConfig?.lang, effectiveDefaults.lang)
   const posterLang = savedLang ?? tmdbLang.slice(0, 2).toLowerCase()
   const regionFragment = `:r${region.code}${savedLang ? `:l${savedLang}` : ""}`
+  // Filtro film non ancora digitali: stessa regione del poster (region.code).
+  // Liste JW dinamiche "upcoming" escluse: sono per definizione solo titoli non ancora usciti.
+  const isUpcomingList = userConfig.customCatalogs?.some((c) => c.id === catalogId && /^justwatch:upcoming\b/.test(c.url ?? "")) === true
+  if (userConfig.hideUnreleasedMovies === true && apiKey && !isUpcomingList && isUnreleasedFilterCatalog(catalogId)) {
+    unreleased.ctx = { regionCode: region.code, lang: tmdbLang, apiKey }
+  }
 
   // Global Top 20 ranking source for this slot (movie/series). Platform,
   // anime and streaming catalogs never read it, and the cache fragment below

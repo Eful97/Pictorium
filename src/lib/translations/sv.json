@@ -1184,6 +1184,43 @@
   "ui.installOtherDevice": "Installera på en annan enhet",
   "ui.listsPartial": "Listorna delvis uppdaterade; tidigare titlar behålls vid fel",
   "ui.catalogSyncFailed": "Kataloger sparade lokalt. Serversynkronisering misslyckades.",
+
+  "ui.hideUnreleasedMovies": "Dölj titlar som inte släppts digitalt än",
+
+  "ui.hideUnreleasedMoviesHint": "Tar bort filmer som fortfarande går på bio eller snart kommer från Pictoriums kataloger tills de går att streama, hyra eller köpa i din region.",
+
+
+  "ui.networkLogoHint": "Visar studions eller kanalens logotyp (t.ex. Netflix, HBO) på affischen för titlar som har en.",
+
+
+  "ui.blurSectionHint": "Ett oskarpt band längst ned på affischen som håller märkena läsbara. Höjd: hur högt det når; Intensitet: hur oskarpt; Toning: hur mjukt det går över; Mörker: hur mörkt; Nyans: hur mycket affischfärg det tar upp.",
+
+
+  "ui.topShadeHint": "Mörkar affischens övre kant så att rankning och extra märken syns tydligare. Sätt 0 för att stänga av.",
+
+
+  "ui.followTitleLogoHint": "På: kanallogotypen sitter kvar vid titellogotypen vart den än flyttas. Av: den använder den fasta X/Y-positionen nedan.",
+
+
+  "ui.logoFitHint": "När titeln har en logotyp väljs den affisch som passar bäst så att logotypen inte krockar med bilden.",
+
+
+  "ui.autoRotateHint": "Var 24:e timme byter varje titel till en annan av sina tillgängliga rena (textfria) affischer eller bakgrunder.",
+
+
+  "ui.dataFileHint": "Säkerhetskopiera eller återställ dina affischer, förinställningar och inställningar som en JSON-fil.",
+
+
+  "ui.repeatSetupHint": "Kör välkomstturen igen. Dina inställningar, nycklar och affischer ändras inte.",
+
+
+  "ui.maintenanceHint": "Warmup förladdar kataloger och affischer så att Stremios första förfrågan går snabbt. Rensa cache tar bort den genererade cachen; allt byggs upp igen vid behov.",
+
+
+  "ui.priorityNamesHint": "Ändra ordning på katalogerna, döp om dem och välj vilka som visas på Stremios startsida.",
+
+
+  "ui.addonModeHint": "Importera en katalog från ett annat Stremio-tillägg och visa den med Pictorium-affischer.",
   "ui.customPreviewOnly": "Delvis förhandsvisning. Öppna listan igen för att ladda alla titlar.",
   "ui.customGridLimit": "Visar högst 500 titlar.",
   "ui.animeFallback": "Alternativ: japansk animation från TMDB",

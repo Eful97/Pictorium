@@ -1184,6 +1184,43 @@
   "ui.installOtherDevice": "Instalează pe alt dispozitiv",
   "ui.listsPartial": "Liste actualizate parțial; titlurile anterioare sunt păstrate în caz de eroare",
   "ui.catalogSyncFailed": "Cataloage salvate local. Sincronizarea cu serverul a eșuat.",
+
+  "ui.hideUnreleasedMovies": "Ascunde titlurile încă nelansate digital",
+
+  "ui.hideUnreleasedMoviesHint": "Elimină din cataloagele Pictorium filmele aflate încă în cinema sau care urmează să apară, până când sunt disponibile prin streaming, închiriere sau cumpărare în regiunea ta.",
+
+
+  "ui.networkLogoHint": "Afișează pe poster sigla studioului sau a rețelei (ex. Netflix, HBO) pentru titlurile care o au.",
+
+
+  "ui.blurSectionHint": "O bandă estompată în partea de jos a posterului care păstrează insignele lizibile. Înălțime: cât urcă; Intensitate: cât de estompată; Atenuare: cât de lin se îmbină; Întuneric: cât de închisă; Nuanță: câtă culoare preia din poster.",
+
+
+  "ui.topShadeHint": "Întunecă marginea de sus a posterului pentru ca topul și insignele suplimentare să iasă în evidență. Setează 0 pentru dezactivare.",
+
+
+  "ui.followTitleLogoHint": "Activat: sigla rețelei rămâne atașată de sigla titlului oriunde s-ar muta. Dezactivat: folosește poziția fixă X/Y de mai jos.",
+
+
+  "ui.logoFitHint": "Când titlul are siglă, alege posterul care i se potrivește cel mai bine, ca sigla să nu se bată cu imaginea.",
+
+
+  "ui.autoRotateHint": "La fiecare 24 de ore, fiecare titlu trece la alt poster sau fundal curat (fără text) dintre cele disponibile.",
+
+
+  "ui.dataFileHint": "Fă backup sau restaurează posterele, presetările și setările într-un fișier JSON.",
+
+
+  "ui.repeatSetupHint": "Rulează din nou turul de bun venit. Setările, cheile și posterele tale nu se modifică.",
+
+
+  "ui.maintenanceHint": "Warmup preîncarcă cataloagele și posterele pentru ca prima cerere Stremio să fie rapidă. Șterge cache-ul elimină cache-ul generat; totul se reconstruiește la cerere.",
+
+
+  "ui.priorityNamesHint": "Reordonează cataloagele, redenumește-le și alege-le pe cele care apar în Home-ul Stremio.",
+
+
+  "ui.addonModeHint": "Importă un catalog dintr-un alt addon Stremio și afișează-l cu posterele Pictorium.",
   "ui.customPreviewOnly": "Previzualizare parțială. Redeschide lista pentru a încărca toate titlurile.",
   "ui.customGridLimit": "Sunt afișate cel mult 500 de titluri.",
   "ui.animeFallback": "Alternativă: animație japoneză de pe TMDB",

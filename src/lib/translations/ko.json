@@ -1184,6 +1184,43 @@
   "ui.installOtherDevice": "다른 기기에 설치",
   "ui.listsPartial": "목록이 일부 갱신되었습니다. 오류 시 이전 작품을 유지합니다",
   "ui.catalogSyncFailed": "카탈로그가 로컬에 저장되었습니다. 서버 동기화에 실패했습니다.",
+
+  "ui.hideUnreleasedMovies": "아직 디지털로 출시되지 않은 작품 숨기기",
+
+  "ui.hideUnreleasedMoviesHint": "극장 상영 중이거나 개봉 예정인 영화를 해당 지역에서 스트리밍, 대여 또는 구매할 수 있을 때까지 Pictorium 카탈로그에서 제외합니다.",
+
+
+  "ui.networkLogoHint": "스튜디오나 방송망 로고(예: Netflix, HBO)가 있는 작품의 포스터에 해당 로고를 표시합니다.",
+
+
+  "ui.blurSectionHint": "포스터 하단에서 배지를 읽기 쉽게 유지해 주는 흐림 띠입니다. 높이: 올라오는 정도, 강도: 흐림 정도, 페이드: 섞이는 부드러움, 어둡기: 어두운 정도, 색조: 포스터 색을 얼마나 반영할지.",
+
+
+  "ui.topShadeHint": "랭킹과 추가 배지가 돋보이도록 포스터 상단 가장자리를 어둡게 합니다. 끄려면 0으로 설정하세요.",
+
+
+  "ui.followTitleLogoHint": "켜짐: 방송망 로고가 어디로 움직여도 제목 로고에 붙어 있습니다. 꺼짐: 아래의 고정 X/Y 위치를 사용합니다.",
+
+
+  "ui.logoFitHint": "제목 로고가 있으면 로고가 이미지와 어긋나지 않도록 가장 잘 맞는 포스터를 고릅니다.",
+
+
+  "ui.autoRotateHint": "24시간마다 각 작품이 사용 가능한 깨끗한(텍스트 없는) 포스터나 배경 중 다른 것으로 바뀝니다.",
+
+
+  "ui.dataFileHint": "포스터, 프리셋, 설정을 JSON 파일로 백업하거나 복원합니다.",
+
+
+  "ui.repeatSetupHint": "환영 투어를 다시 실행합니다. 설정, 키, 포스터는 변경되지 않습니다.",
+
+
+  "ui.maintenanceHint": "Warmup은 첫 Stremio 요청이 빠르도록 카탈로그와 포스터를 미리 불러옵니다. 캐시 지우기는 생성된 캐시를 삭제하며, 모든 것은 필요할 때 다시 만들어집니다.",
+
+
+  "ui.priorityNamesHint": "카탈로그 순서를 바꾸고 이름을 변경하며 Stremio 홈에 표시할 카탈로그를 선택합니다.",
+
+
+  "ui.addonModeHint": "다른 Stremio 애드온의 카탈로그를 가져와 Pictorium 포스터로 표시합니다.",
   "ui.customPreviewOnly": "일부 미리보기입니다. 모든 작품을 불러오려면 목록을 다시 여세요.",
   "ui.customGridLimit": "최대 500개 작품을 표시합니다.",
   "ui.animeFallback": "대체: TMDB 일본 애니메이션",

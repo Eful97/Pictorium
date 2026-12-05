@@ -1184,6 +1184,43 @@
   "ui.installOtherDevice": "Nainstalovat na jiném zařízení",
   "ui.listsPartial": "Seznamy částečně aktualizovány; při chybě původní tituly zachovány",
   "ui.catalogSyncFailed": "Katalogy uloženy místně. Synchronizace se serverem selhala.",
+
+  "ui.hideUnreleasedMovies": "Skrýt tituly, které ještě nevyšly digitálně",
+
+  "ui.hideUnreleasedMoviesHint": "Odebere z katalogů Pictorium filmy, které jsou stále v kinech nebo teprve vyjdou, dokud nebudou ve vašem regionu dostupné ke streamování, půjčení nebo koupi.",
+
+
+  "ui.networkLogoHint": "Zobrazí na plakátu logo studia nebo sítě (např. Netflix, HBO) u titulů, které ho mají.",
+
+
+  "ui.blurSectionHint": "Rozmazaný pruh u spodního okraje plakátu, který udrží odznaky čitelné. Výška: jak vysoko sahá; Intenzita: jak moc rozmazává; Prolnutí: jak plynule přechází; Tmavost: jak moc ztmavuje; Odstín: kolik barvy plakátu přebírá.",
+
+
+  "ui.topShadeHint": "Ztmaví horní okraj plakátu, aby vynikl žebříček a další odznaky. Nastavte 0 pro vypnutí.",
+
+
+  "ui.followTitleLogoHint": "Zapnuto: logo sítě zůstává připojené k logu titulu, ať se pohne kamkoli. Vypnuto: použije pevnou pozici X/Y níže.",
+
+
+  "ui.logoFitHint": "Pokud má titul logo, vybere plakát, který mu nejlépe sedí, aby logo nekolidovalo s obrázkem.",
+
+
+  "ui.autoRotateHint": "Každých 24 hodin se každý titul přepne na jiný z dostupných čistých (bez textu) plakátů nebo pozadí.",
+
+
+  "ui.dataFileHint": "Zálohujte nebo obnovte své plakáty, předvolby a nastavení jako soubor JSON.",
+
+
+  "ui.repeatSetupHint": "Znovu spustí uvítací prohlídku. Vaše nastavení, klíče a plakáty se nemění.",
+
+
+  "ui.maintenanceHint": "Warmup předem načte katalogy a plakáty, aby první požadavek Stremia byl rychlý. Vymazat mezipaměť odstraní vygenerovanou mezipaměť; vše se znovu vytvoří na požádání.",
+
+
+  "ui.priorityNamesHint": "Změňte pořadí katalogů, přejmenujte je a vyberte, které se zobrazí na domovské obrazovce Stremia.",
+
+
+  "ui.addonModeHint": "Importujte katalog z jiného doplňku Stremio a zobrazte ho s plakáty Pictorium.",
   "ui.customPreviewOnly": "Částečný náhled. Znovu otevřete seznam pro načtení všech titulů.",
   "ui.customGridLimit": "Zobrazeno nejvýše 500 titulů.",
   "ui.animeFallback": "Alternativa: japonská animace z TMDB",

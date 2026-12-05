@@ -136,12 +136,14 @@ export function PosterLogoDefaults({ active }: { active: boolean }) {
       />
       <ToggleRow
         label={t("ui.logoFitPortrait")}
+        hint={t("ui.logoFitHint")}
         icon={<Sparkles className="w-4 h-4 text-amber-400 shrink-0" />}
         value={ed.defaultPortraitFitEnabled}
         onChange={ed.setDefaultPortraitFitEnabled}
       />
       <ToggleRow
         label={t("ui.logoFitLandscape")}
+        hint={t("ui.logoFitHint")}
         icon={<Sparkles className="w-4 h-4 text-amber-400 shrink-0" />}
         value={ed.defaultLandscapeFitEnabled}
         onChange={ed.setDefaultLandscapeFitEnabled}

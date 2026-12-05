@@ -33,6 +33,7 @@ import { readOnboardingProgress, ONBOARDING_DONE_KEY } from "./onboarding-progre
 import { currentPathUuid } from "./user-token"
 
 /** localStorage keys for the user-scoped seasonal keyword settings. */
+export const HIDE_UNRELEASED_STORAGE_KEY = "pictorium_hide_unreleased_movies"
 export const SEASONAL_HALLOWEEN_KEYWORDS_STORAGE_KEY = "pictorium_seasonal_halloween_keywords"
 export const SEASONAL_CHRISTMAS_KEYWORDS_STORAGE_KEY = "pictorium_seasonal_christmas_keywords"
 
@@ -73,6 +74,7 @@ export function useCustomCatalogs(
   // Catalog-name emoji visibility (display only, default shown): true unless
   // explicitly set to false. Stored names are never rewritten by the toggle.
   const [catalogShowEmojis, setCatalogShowEmojisState] = useState(true)
+  const [hideUnreleasedMovies, setHideUnreleasedMoviesState] = useState(false)
   const lastSyncRef = useRef<string>("")
   const pendingRef = useRef("")
   const [syncAttempt, setSyncAttempt] = useState(0)
@@ -109,6 +111,7 @@ export function useCustomCatalogs(
     const savedRenames = hasSaved("pictorium_catalog_renames", true)
     const savedShapes = hasSaved(CATALOG_SHAPES_STORAGE_KEY, true)
     const savedEmojis = safeGetItem("pictorium_catalog_show_emojis") !== null
+    const savedHideUnreleased = safeGetItem(HIDE_UNRELEASED_STORAGE_KEY) !== null
     const savedSeasonalHalloween = hasSaved(SEASONAL_HALLOWEEN_KEYWORDS_STORAGE_KEY)
     const savedSeasonalChristmas = hasSaved(SEASONAL_CHRISTMAS_KEYWORDS_STORAGE_KEY)
     const savedStreaming = hasSaved(STREAMING_SELECTIONS_STORAGE_KEY)
@@ -126,6 +129,7 @@ export function useCustomCatalogs(
           catalogRenames: data.catalogRenames ?? {},
           catalogShapes: normalizeCatalogShapeKeys(data.catalogShapes) ?? {},
           catalogShowEmojis: data.catalogShowEmojis ?? true,
+          hideUnreleasedMovies: data.hideUnreleasedMovies === true,
           seasonalHalloweenKeywords: sanitizeSeasonalCustomKeywords(data.seasonalHalloweenKeywords),
           seasonalChristmasKeywords: sanitizeSeasonalCustomKeywords(data.seasonalChristmasKeywords),
           streamingSelections: serverStreaming ? toPersistedSelections(serverStreaming) : undefined,
@@ -189,6 +193,10 @@ export function useCustomCatalogs(
           const serverShow = data.catalogShowEmojis
           setCatalogShowEmojisState(serverShow)
           safeSetItem("pictorium_catalog_show_emojis", JSON.stringify(serverShow))
+        }
+        if (data.hideUnreleasedMovies === true && !savedHideUnreleased) {
+          setHideUnreleasedMoviesState(true)
+          safeSetItem(HIDE_UNRELEASED_STORAGE_KEY, "true")
         }
         if (!savedSeasonalHalloween) {
           const clean = sanitizeSeasonalCustomKeywords(data.seasonalHalloweenKeywords)
@@ -284,6 +292,7 @@ export function useCustomCatalogs(
     let localRenames: Record<string, string> = {}
     let localShapes: CatalogShapes = {}
     let localShowEmojis = true
+    let localHideUnreleased = false
     let localSeasonalHalloween: string[] = []
     let localSeasonalChristmas: string[] = []
     let localStreaming: StreamingSelection[] | undefined = undefined
@@ -358,6 +367,10 @@ export function useCustomCatalogs(
         }
       } catch {}
     }
+    if (safeGetItem(HIDE_UNRELEASED_STORAGE_KEY) === "true") {
+      localHideUnreleased = true
+      setHideUnreleasedMoviesState(true)
+    }
     const savedSeasonalHalloweenRaw = safeGetItem(SEASONAL_HALLOWEEN_KEYWORDS_STORAGE_KEY)
     if (savedSeasonalHalloweenRaw) {
       try {
@@ -400,6 +413,7 @@ export function useCustomCatalogs(
       catalogRenames: localRenames,
       catalogShapes: localShapes,
       catalogShowEmojis: localShowEmojis,
+      hideUnreleasedMovies: localHideUnreleased,
       seasonalHalloweenKeywords: localSeasonalHalloween,
       seasonalChristmasKeywords: localSeasonalChristmas,
       streamingSelections: localStreaming,
@@ -419,7 +433,7 @@ export function useCustomCatalogs(
   // `streamingSelections: undefined` (absent = legacy) stringifies to an
   // omitted key on BOTH sides, so legacy spaces never emit a field they
   // never set and no auto-PUT can persist a derived value over absent.
-  const payloadStr = JSON.stringify({ customCatalogs, disabledCatalogIds, homeDisabledCatalogIds, catalogOrder, catalogRenames, catalogShapes, catalogShowEmojis, seasonalHalloweenKeywords, seasonalChristmasKeywords, streamingSelections })
+  const payloadStr = JSON.stringify({ customCatalogs, disabledCatalogIds, homeDisabledCatalogIds, catalogOrder, catalogRenames, catalogShapes, catalogShowEmojis, hideUnreleasedMovies, seasonalHalloweenKeywords, seasonalChristmasKeywords, streamingSelections })
   useEffect(() => {
     pendingRef.current = payloadStr
     if (!hydrated || lastSyncRef.current === payloadStr) return
@@ -882,6 +896,12 @@ export function useCustomCatalogs(
     safeSetItem("pictorium_catalog_show_emojis", JSON.stringify(show))
   }, [safeSetItem])
 
+  /** Hide movies not yet released digitally (space-wide, catalog-only). */
+  const setHideUnreleasedMovies = useCallback((hide: boolean) => {
+    setHideUnreleasedMoviesState(hide)
+    safeSetItem(HIDE_UNRELEASED_STORAGE_KEY, hide ? "true" : "false")
+  }, [safeSetItem])
+
   const setCatalogShapes = useCallback((shapes: CatalogShapes) => {
     const clean = sanitizeCatalogShapes(shapes)
     setCatalogShapesState(clean)
@@ -1003,6 +1023,8 @@ export function useCustomCatalogs(
     resetDefaultCatalogs,
     catalogShowEmojis,
     setCatalogShowEmojis,
+    hideUnreleasedMovies,
+    setHideUnreleasedMovies,
     catalogShapes,
     setCatalogShapes,
     setCatalogShape,

@@ -511,6 +511,43 @@
   "ui.listsRefreshed": "Đã cập nhật danh sách",
   "ui.listsPartial": "Danh sách cập nhật một phần — một số nhà cung cấp lỗi, giữ lại tiêu đề cũ",
   "ui.catalogSyncFailed": "Danh mục chỉ lưu cục bộ. Đồng bộ máy chủ thất bại.",
+
+  "ui.hideUnreleasedMovies": "Ẩn các tựa phim chưa phát hành kỹ thuật số",
+
+  "ui.hideUnreleasedMoviesHint": "Loại khỏi danh mục Pictorium những phim còn đang chiếu rạp hoặc sắp ra mắt, cho đến khi có thể xem trực tuyến, thuê hoặc mua tại khu vực của bạn.",
+
+
+  "ui.networkLogoHint": "Hiển thị logo hãng phim hoặc đài/mạng (vd. Netflix, HBO) trên poster cho các tựa phim có logo.",
+
+
+  "ui.blurSectionHint": "Dải mờ ở cuối poster giúp các huy hiệu dễ đọc. Chiều cao: dải dâng lên bao xa; Cường độ: độ mờ; Mờ dần: mức độ hòa trộn mượt; Độ tối: độ đậm; Sắc thái: mức màu lấy từ poster.",
+
+
+  "ui.topShadeHint": "Làm tối viền trên của poster để bảng xếp hạng và huy hiệu bổ sung nổi bật. Đặt 0 để tắt.",
+
+
+  "ui.followTitleLogoHint": "Bật: logo đài/mạng luôn bám theo logo tựa phim dù nó di chuyển đến đâu. Tắt: dùng vị trí X/Y cố định bên dưới.",
+
+
+  "ui.logoFitHint": "Khi tựa phim có logo, chọn poster phù hợp nhất để logo không bị lệch tông với hình ảnh.",
+
+
+  "ui.autoRotateHint": "Cứ 24 giờ, mỗi tựa phim chuyển sang một poster hoặc ảnh nền sạch (không chữ) khác trong số hiện có.",
+
+
+  "ui.dataFileHint": "Sao lưu hoặc khôi phục poster, cài đặt sẵn và thiết lập của bạn dưới dạng tệp JSON.",
+
+
+  "ui.repeatSetupHint": "Chạy lại phần hướng dẫn chào mừng. Thiết lập, khóa và poster của bạn không thay đổi.",
+
+
+  "ui.maintenanceHint": "Warmup tải trước danh mục và poster để yêu cầu Stremio đầu tiên nhanh. Xóa bộ nhớ đệm sẽ gỡ bộ nhớ đệm đã tạo; mọi thứ được dựng lại khi cần.",
+
+
+  "ui.priorityNamesHint": "Sắp xếp lại danh mục, đổi tên và chọn danh mục nào hiện trên Trang chủ Stremio.",
+
+
+  "ui.addonModeHint": "Nhập một danh mục từ addon Stremio khác và hiển thị bằng poster của Pictorium.",
   "ui.customPreviewOnly": "Xem trước một phần: không tải được mọi tiêu đề. Mở lại danh sách để thử lại.",
   "ui.customGridLimit": "Hiển thị tối đa 500 tiêu đề từ danh sách này.",
   "ui.animeFallback": "Dự phòng: hoạt hình Nhật Bản từ TMDB",

@@ -17,6 +17,7 @@ import {
   addCustomGradientPreset,
   getCustomGradientPresets,
 } from "@/lib/gradient-presets"
+import { effectivePresets, newPresetTempId, type PresetStaging } from "@/lib/preset-staging"
 import type { VisualPreset, VisualPresetShape } from "@/lib/visual-presets"
 import { visualPresetShapeSchema } from "@/lib/visual-presets"
 
@@ -57,8 +58,10 @@ async function readPresets(shape: VisualPresetShape): Promise<VisualPreset[]> {
  */
 export function usePresetTransfer(options?: {
   onVisualsChanged?: (shape: VisualPresetShape, next: VisualPreset[]) => void
+  /** Settings panel: queue the imported presets instead of writing them (applied on Save). */
+  staging?: PresetStaging | null
 }) {
-  const { onVisualsChanged } = options ?? {}
+  const { onVisualsChanged, staging } = options ?? {}
   const { t } = useT()
   const [busy, setBusy] = useState(false)
 
@@ -121,7 +124,11 @@ export function usePresetTransfer(options?: {
       const lists: Record<VisualPresetShape, VisualPreset[] | null> = { portrait: null, landscape: null }
       if (parsed.visual.length > 0) {
         try {
-          for (const shape of presentShapes) lists[shape] = await readPresets(shape)
+          for (const shape of presentShapes) {
+            const base = await readPresets(shape)
+            // Staged: dedupe against the list the user actually sees (server + queue).
+            lists[shape] = staging ? effectivePresets(base, staging.ops, shape) : base
+          }
         } catch {
           toast.error(t("ui.presetFileImportError"))
           return
@@ -137,6 +144,11 @@ export function usePresetTransfer(options?: {
       for (const entry of visualPlan.toAdd) {
         const shape = entry.shape ?? "portrait"
         const body: VisualFileEntry = { name: entry.name, shape, values: entry.values }
+        if (staging) {
+          staging.enqueue({ kind: "create", tempId: newPresetTempId(), name: body.name, shape, values: body.values })
+          visualOk += 1
+          continue
+        }
         try {
           const result = await http<{ presets: VisualPreset[] }>(endpoint, {
             method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body), retries: 0,
@@ -151,10 +163,16 @@ export function usePresetTransfer(options?: {
       // Live snapshot AFTER all POST awaits: a gradient added concurrently
       // (even during our own visual POSTs above) counts as duplicate here,
       // never as a second row.
-      const gradientPlan = planGradientImport(getCustomGradientPresets(), parsed.gradient)
+      const queuedGradients = staging ? staging.ops.filter((op) => op.kind === "gradient") : []
+      const gradientPlan = planGradientImport([...getCustomGradientPresets(), ...queuedGradients], parsed.gradient)
       let gradientOk = 0
       for (const entry of gradientPlan.toAdd) {
         const added: GradientFileEntry = entry
+        if (staging) {
+          staging.enqueue({ kind: "gradient", name: added.name, values: added.values })
+          gradientOk += 1
+          continue
+        }
         // Persistence required: a storage failure rejects here with no
         // phantom in-memory entry, and surfaces as failure, never success.
         if (addCustomGradientPreset(added.name, added.values, { requirePersistence: true })) gradientOk += 1
@@ -186,7 +204,7 @@ export function usePresetTransfer(options?: {
     } finally {
       setBusy(false)
     }
-  }, [onVisualsChanged, t])
+  }, [onVisualsChanged, staging, t])
 
   return { busy, exportAll, exportVisual, exportGradients, exportGradient, importFile }
 }

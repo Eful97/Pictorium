@@ -170,6 +170,8 @@ export const MOCK_CTX: PictoriumCtx = {
   resetDefaultLists: asyncStubFn,
   catalogShowEmojis: true,
   setCatalogShowEmojis: stubFn,
+  hideUnreleasedMovies: false,
+  setHideUnreleasedMovies: stubFn,
   catalogShapes: {},
   setCatalogShapes: stubFn,
   setCatalogShape: stubFn,

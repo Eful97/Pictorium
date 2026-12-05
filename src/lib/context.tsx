@@ -210,6 +210,8 @@ export function usePictorium(): PictoriumCtx {
     resetDefaultCatalogs,
     catalogShowEmojis,
     setCatalogShowEmojis,
+    hideUnreleasedMovies,
+    setHideUnreleasedMovies,
     catalogShapes,
     setCatalogShapes,
     setCatalogShape,
@@ -244,7 +246,7 @@ export function usePictorium(): PictoriumCtx {
   // so a cleared device wins over the namespace fill (same absent-vs-explicit
   // boundary as the space-wide exclusions below).
   const { token: localConfigToken, status: localConfigTokenStatus } =
-    useLocalConfigToken({ customCatalogs, rankingSourceMovie, rankingSourceSeries, catalogShapes, catalogShowEmojis, seasonalHalloweenKeywords, seasonalChristmasKeywords, disabledContentTags: editorCtx.defaultDisabledContentTags, disabledNetworks: editorCtx.defaultDisabledNetworks, watchProviders: editorCtx.defaultWatchProviders, watchRegion: editorCtx.defaultWatchRegion, lang, ...(streamingSelections !== undefined ? { streamingSelections } : {}) })
+    useLocalConfigToken({ customCatalogs, rankingSourceMovie, rankingSourceSeries, catalogShapes, catalogShowEmojis, hideUnreleasedMovies, seasonalHalloweenKeywords, seasonalChristmasKeywords, disabledContentTags: editorCtx.defaultDisabledContentTags, disabledNetworks: editorCtx.defaultDisabledNetworks, watchProviders: editorCtx.defaultWatchProviders, watchRegion: editorCtx.defaultWatchRegion, lang, ...(streamingSelections !== undefined ? { streamingSelections } : {}) })
 
   const trending = useTrending(tmdbKey, mdblistApiKey, editorCtx.defaultRegion, serverHasTmdbKey, {
     movieSource: rankingSourceMovie,
@@ -927,6 +929,7 @@ export function usePictorium(): PictoriumCtx {
     catalogOrder, setCatalogOrder, moveCatalog,
     catalogRenames, setCatalogRenames, renameCatalog, resetCatalogNames, resetCatalogOrder, resetDefaultLists,
     catalogShowEmojis, setCatalogShowEmojis,
+    hideUnreleasedMovies, setHideUnreleasedMovies,
     catalogShapes, setCatalogShapes, setCatalogShape, resetCatalogShapes,
     seasonalHalloweenKeywords, setSeasonalHalloweenKeywords,
     seasonalChristmasKeywords, setSeasonalChristmasKeywords, resetSeasonalKeywords,
@@ -961,7 +964,7 @@ export function usePictorium(): PictoriumCtx {
     trending.refreshLists, trending.loadPlatform,
     theme, uiAccent, serviceErrors, hasNetflixRank,
     customCatalogs, disabledCatalogIds, homeDisabledCatalogIds, catalogOrder, catalogRenames, catalogShapes,
-    catalogShowEmojis, seasonalHalloweenKeywords, seasonalChristmasKeywords,
+    catalogShowEmojis, hideUnreleasedMovies, seasonalHalloweenKeywords, seasonalChristmasKeywords,
     streamingSelections,
     rankingSourceMovie, rankingSourceSeries, rankSourceNonce, catalogsSyncNonce, localConfigToken,
     localConfigTokenStatus,

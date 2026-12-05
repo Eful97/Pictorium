@@ -640,6 +640,33 @@ Fonti ammesse:
   via `sdHash`/`configHash`. `/api/trending/rank` custom risponde
   `private, no-cache` (l'URL non cambia con la selezione), JW resta `public`.
 
+## Filtro «nascondi film non ancora usciti in digitale» (`hideUnreleasedMovies`)
+
+Opt-in per spazio (default OFF, Impostazioni → Cataloghi), catalog-only: viaggia
+in `ServerDefaults` (`CATALOG_ONLY_DEFAULTS`, mai nell'hash poster), nel config
+token completo e in quello catalog-only (`useLocalConfigToken`, portato solo se
+ON). Assente/OFF = comportamento e byte identici, zero I/O in più.
+
+- **Dopo la cache del body**: `pictoriumCatalog` è un wrapper che filtra la
+  RISPOSTA (`catalog-handler/unreleased-filter.ts`); il body cachato resta
+  identico con toggle ON/OFF, nessun frammento di cache key, effetto immediato.
+  Snapshot pinnati, rank e finestre `skip` restano quelli della fonte: i titoli
+  nascosti non rinumerano mai (una Top 10 può mostrarne 9; la paginazione
+  `skip` può quindi avere piccoli salti).
+- **Ambito**: classifiche built-in, Top 10 streaming e TUTTI i cataloghi
+  importati (custom, addon). Esclusi: ricerca (`pictorium-search*`), anime e le
+  liste JW dinamiche `upcoming` (per definizione solo titoli non usciti). Solo
+  righe `type: movie`; le serie restano sempre.
+- **Rilevatore condiviso** `lib/pre-digital-detect.ts` (stessa precedenza del
+  badge poster: JustWatch > TMDB `release_dates` type 4 > watch providers ->
+  `resolveTheatricalPhase`), regione = `region.code` del catalogo come il
+  poster. Poster e catalogo concordano: nascosto = fase `upcoming|inTheaters`.
+- **Costi/fail-open**: film oltre la finestra (`isWithinDetectionWindow`, 365gg)
+  = zero rete; verdetti cachati per (regione, tmdbId) (nascosto 6h, visibile
+  24h, ignoto non cachato); id `tt` risolti via `tmdbFindByImdb` con mappa
+  stabile; concorrenza 5, 2.5s per titolo, 3s per pagina; qualsiasi
+  errore/timeout = titolo visibile.
+
 ## Cicli fissi delle classifiche built-in (`chart-generation.ts` + `chart-renewal.ts`)
 
 Le sorgenti built-in (chart JW giornalieri/popolari/trending, chart piattaforme

@@ -14,6 +14,7 @@ import type { DefaultsPreviewDemoMedia } from "@/lib/poster-url"
 import { buildDefaultsPreviewUrlFromEditor } from "@/components/settings/DefaultsPosterPreview"
 import { PosterStyleCard } from "@/components/settings/PosterStyleCard"
 import { VisualPresetsSection } from "@/components/settings/VisualPresetsSection"
+import { usePresetStaging } from "@/lib/preset-staging"
 import { READY_PRESET_ENTRIES } from "@/lib/ready-visual-presets"
 import {
   captureVisualPreset,
@@ -220,8 +221,15 @@ export function PresetsPanel({
   }
 
   const [publishing, setPublishing] = useState(false)
+  const staging = usePresetStaging()
   const publishPreset = async (preset: VisualPreset) => {
     if (publishing) return
+    // Staged: published only when the footer Save is pressed.
+    if (staging) {
+      staging.enqueue({ kind: "publish", name: preset.name, shape: preset.shape, values: preset.values, authorName })
+      toast.info(t("ui.unsavedChanges"))
+      return
+    }
     setPublishing(true)
     try {
       await http(sharedPresetsEndpoint, {
@@ -280,7 +288,7 @@ export function PresetsPanel({
       {active && multiUser && (
         <SharedPresetsSection
           shape={shape}
-          refreshKey={sharedRefresh}
+          refreshKey={sharedRefresh + (staging?.refreshKey ?? 0)}
           limit={6}
           collapsible
           onSeeAll={openCommunity}

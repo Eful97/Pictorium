@@ -511,6 +511,43 @@
   "ui.listsRefreshed": "Lists updated",
   "ui.listsPartial": "Lists partially updated — some providers failed, previous titles kept",
   "ui.catalogSyncFailed": "Catalogs saved locally only. Server synchronization failed.",
+
+  "ui.hideUnreleasedMovies": "Hide titles not yet released digitally",
+
+  "ui.hideUnreleasedMoviesHint": "Removes movies still in theaters or upcoming from Pictorium catalogs until they are available to stream, rent or buy in your region.",
+
+
+  "ui.networkLogoHint": "Shows the studio or network mark (e.g. Netflix, HBO) on the poster for titles that have one.",
+
+
+  "ui.blurSectionHint": "A soft blurred band at the bottom of the poster that keeps badges readable. Height sets how far it rises, Intensity how blurred, Fade how smoothly it blends, Darkness how dark, Tint how much poster colour it picks up.",
+
+
+  "ui.topShadeHint": "Darkens the top edge of the poster so ranking and extra badges stand out. Set to 0 to turn it off.",
+
+
+  "ui.followTitleLogoHint": "On: the network logo stays attached to the title logo wherever it moves. Off: it uses the fixed X/Y position below.",
+
+
+  "ui.logoFitHint": "When a title logo exists, picks the poster that fits it best so the logo does not clash with the artwork.",
+
+
+  "ui.autoRotateHint": "Every 24 hours each title switches to another of its available clean (text-free) posters or backdrops.",
+
+
+  "ui.dataFileHint": "Back up or restore your posters, presets and settings as a JSON file.",
+
+
+  "ui.repeatSetupHint": "Runs the welcome tour again. Your settings, keys and posters are not changed.",
+
+
+  "ui.maintenanceHint": "Warmup pre-loads catalogs and posters so the first Stremio request is fast. Clear cache removes the generated cache; everything is rebuilt on demand.",
+
+
+  "ui.priorityNamesHint": "Reorder your catalogs, rename them and choose which ones appear on the Stremio Home.",
+
+
+  "ui.addonModeHint": "Import a catalog from another Stremio addon and show it with Pictorium posters.",
   "ui.customPreviewOnly": "Partial preview: all titles could not be loaded. Reopen the list to retry.",
   "ui.customGridLimit": "Showing up to 500 titles from this list.",
   "ui.animeFallback": "Fallback: Japanese animation from TMDB",

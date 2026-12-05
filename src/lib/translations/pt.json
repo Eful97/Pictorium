@@ -1184,6 +1184,43 @@
   "ui.installOtherDevice": "Instalar em outro dispositivo",
   "ui.listsPartial": "Listas parcialmente atualizadas; títulos anteriores mantidos em caso de erro",
   "ui.catalogSyncFailed": "Catálogos guardados localmente. Falha na sincronização com o servidor.",
+
+  "ui.hideUnreleasedMovies": "Ocultar títulos ainda não lançados em digital",
+
+  "ui.hideUnreleasedMoviesHint": "Remove dos catálogos do Pictorium os filmes ainda em cartaz ou por estrear, até estarem disponíveis em streaming, aluguel ou compra na tua região.",
+
+
+  "ui.networkLogoHint": "Mostra no pôster a marca do estúdio ou da rede (ex.: Netflix, HBO) nos títulos que a tenham.",
+
+
+  "ui.blurSectionHint": "Uma faixa desfocada na base do pôster que mantém os selos legíveis. Altura: quanto sobe; Intensidade: quanto desfoca; Esmaecer: quão suave é a transição; Escuridão: quanto escurece; Matiz: quanta cor do pôster absorve.",
+
+
+  "ui.topShadeHint": "Escurece a borda superior do pôster para destacar o ranking e os selos extra. Defina 0 para desativar.",
+
+
+  "ui.followTitleLogoHint": "Ativado: o logo da rede fica preso ao logo do título para onde quer que ele vá. Desativado: usa a posição X/Y fixa abaixo.",
+
+
+  "ui.logoFitHint": "Quando o título tem logo, escolhe o pôster que melhor combina para o logo não destoar da imagem.",
+
+
+  "ui.autoRotateHint": "A cada 24 horas cada título muda para outro dos seus pôsteres ou fundos limpos (sem texto) disponíveis.",
+
+
+  "ui.dataFileHint": "Faz backup ou restaura os teus pôsteres, predefinições e definições num ficheiro JSON.",
+
+
+  "ui.repeatSetupHint": "Executa de novo o tour de boas-vindas. As tuas definições, chaves e pôsteres não são alterados.",
+
+
+  "ui.maintenanceHint": "O Warmup pré-carrega catálogos e pôsteres para o primeiro pedido do Stremio ser rápido. Limpar cache remove a cache gerada; tudo é reconstruído quando necessário.",
+
+
+  "ui.priorityNamesHint": "Reordena os teus catálogos, renomeia-os e escolhe quais aparecem no Início do Stremio.",
+
+
+  "ui.addonModeHint": "Importa um catálogo de outro addon do Stremio e mostra-o com os pôsteres do Pictorium.",
   "ui.customPreviewOnly": "Prévia parcial. Reabra a lista para carregar todos os títulos.",
   "ui.customGridLimit": "Exibindo até 500 títulos.",
   "ui.animeFallback": "Alternativa: animação japonesa do TMDB",

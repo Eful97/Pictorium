@@ -1629,6 +1629,7 @@ export function BadgeDefaultsSection({ active, shape, onPreviewFamilyChange, pre
                   label={t("ui.badgeGenreShort")}
                 />
               </div>
+              <p className="text-[11px] text-zinc-400 leading-snug -mt-1">{t("ui.badgeGenreShortHint")}</p>
               </fieldset>
               {/* Icona tipo film/serie: glifo davanti alla riga; verticale e landscape indipendenti (segue la forma in modifica). */}
               <div className="flex items-center justify-between" title={t("ui.typeIconHint")}>
@@ -1639,6 +1640,7 @@ export function BadgeDefaultsSection({ active, shape, onPreviewFamilyChange, pre
                   label={t("ui.typeIconLabel")}
                 />
               </div>
+              <p className="text-[11px] text-zinc-400 leading-snug -mt-1">{t("ui.typeIconHint")}</p>
             </div>
           )}
 
@@ -1693,6 +1695,7 @@ export function BadgeDefaultsSection({ active, shape, onPreviewFamilyChange, pre
                   <Toggle value={separateRatings} onChange={(v) => setSeparateRatings(v)} label={t("ui.separateRatings")} />
                 </div>
               )}
+              {badgeRating && <p className="text-[11px] text-zinc-400 leading-snug -mt-1">{t("ui.separateRatingsHint")}</p>}
               {badgeRating && separateRatings && mode === undefined && separateStylePicker}
 
               {/* Rating sources stay global in both targets. Legacy path only:
@@ -1956,6 +1959,7 @@ export function BadgeDefaultsSection({ active, shape, onPreviewFamilyChange, pre
             label={t("ui.preRelease")}
           />
         </div>
+        <p className="text-[11px] text-zinc-400 leading-snug">{t("ui.preReleaseHint")}</p>
       </div>
 
       {/* Network logo (quality family kept, overlay placement only) */}
@@ -1974,7 +1978,7 @@ export function BadgeDefaultsSection({ active, shape, onPreviewFamilyChange, pre
               label={t("ui.networkLogo")}
             />
           </div>
-
+          <p className="text-[11px] text-zinc-400 leading-snug -mt-1">{t("ui.networkLogoHint")}</p>
 
           {/* "Dove guardare": space-wide (flat), staged like the other defaults. */}
           <div className="flex items-center justify-between border-t border-white/10 pt-2">

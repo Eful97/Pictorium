@@ -1,6 +1,6 @@
 "use client"
 
-import { useState, useEffect, useRef, useCallback } from "react"
+import { useState, useEffect, useRef, useCallback, useMemo } from "react"
 import { toast } from "sonner"
 import { useT } from "@/lib/contexts/TranslationContext"
 import { PosterEditorValueOverride, usePosterEditor, type EditTargetShape } from "@/lib/contexts/PosterEditorContext"
@@ -23,6 +23,8 @@ import {
   SeasonalKeywordsSection,
   type SeasonalKeywordsDraft,
 } from "@/components/SeasonalKeywordsSection"
+import { HideUnreleasedToggle } from "@/components/HideUnreleasedToggle"
+import { PresetStagingContext, enqueuePresetOp, flushPresetOps, type PresetOp, type PresetStaging } from "@/lib/preset-staging"
 import { isMultiUserServer } from "@/lib/guest-guard"
 import { currentPathUuid } from "@/lib/user-token"
 import { consumeSettingsTab } from "@/lib/settings-tab"
@@ -160,6 +162,36 @@ export function SettingsPanel({ setSettingsOpen, exportData, importData, mobile,
       sameKeywordList(seasonalDraft.christmas, seasonalChristmas)
     )
 
+  // Staged "hide unreleased movies" toggle (Catalogs tab): same rule as the
+  // seasonal draft — nothing persists before the footer Save, closing without
+  // saving drops it.
+  const hideUnreleasedSaved = usePSelector((v) => v.hideUnreleasedMovies)
+  const setHideUnreleasedMovies = usePSelector((v) => v.setHideUnreleasedMovies)
+  const [hideUnreleasedDraft, setHideUnreleasedDraft] = useState<boolean | null>(null)
+  const hideUnreleasedDirty = hideUnreleasedDraft !== null && hideUnreleasedDraft !== hideUnreleasedSaved
+  // Staged preset-library operations (Preset tab): queued here, flushed on Save.
+  const [presetOps, setPresetOps] = useState<PresetOp[]>([])
+  const [presetRefreshKey, setPresetRefreshKey] = useState(0)
+  const presetStaging = useMemo<PresetStaging>(() => ({
+    ops: presetOps,
+    refreshKey: presetRefreshKey,
+    enqueue: (op) => setPresetOps((prev) => enqueuePresetOp(prev, op)),
+  }), [presetOps, presetRefreshKey])
+  const stagedCatalogDirty = seasonalDirty || hideUnreleasedDirty || presetOps.length > 0
+  // Returns false (and keeps the unsent operations) when a request fails.
+  const flushStagedPresets = useCallback(async (): Promise<boolean> => {
+    if (presetOps.length === 0) return true
+    const result = await flushPresetOps(presetOps)
+    setPresetOps(result.remaining)
+    setPresetRefreshKey((n) => n + 1)
+    if (result.ok) setSeasonalSaved(true)
+    return result.ok
+  }, [presetOps])
+  const applyHideUnreleasedDraft = useCallback(() => {
+    if (hideUnreleasedDraft !== null && hideUnreleasedDraft !== hideUnreleasedSaved) setHideUnreleasedMovies(hideUnreleasedDraft)
+    setHideUnreleasedDraft(null)
+  }, [hideUnreleasedDraft, hideUnreleasedSaved, setHideUnreleasedMovies])
+
   const handleSeasonalStagedChange = useCallback((draft: SeasonalKeywordsDraft) => {
     setSeasonalDraft(draft)
     setSeasonalSaved(false)
@@ -177,6 +209,8 @@ export function SettingsPanel({ setSettingsOpen, exportData, importData, mobile,
   )
 
   const resetSeasonalDraft = useCallback(() => {
+    setPresetOps([])
+    setHideUnreleasedDraft(null)
     setSeasonalDraft(null)
     setSeasonalSaved(false)
     setSeasonalResetNonce((nonce) => nonce + 1)
@@ -231,7 +265,7 @@ export function SettingsPanel({ setSettingsOpen, exportData, importData, mobile,
   }
   const requestClose = () => {
     if (session.saving) return
-    if (session.dirty || seasonalDirty) {
+    if (session.dirty || stagedCatalogDirty) {
       setPendingNav({ kind: "close" })
       return
     }
@@ -239,7 +273,7 @@ export function SettingsPanel({ setSettingsOpen, exportData, importData, mobile,
   }
   const requestAction = (run: () => void) => {
     if (session.saving) return
-    if (session.dirty || seasonalDirty) {
+    if (session.dirty || stagedCatalogDirty) {
       setPendingNav({ kind: "action", run })
       return
     }
@@ -291,6 +325,14 @@ export function SettingsPanel({ setSettingsOpen, exportData, importData, mobile,
       applySeasonalDraft(seasonalDraft)
       setSeasonalDraft(null)
       setSeasonalSaved(true)
+    }
+    if (hideUnreleasedDirty) {
+      applyHideUnreleasedDraft()
+      setSeasonalSaved(true)
+    }
+    if (!(await flushStagedPresets())) {
+      toast.error(t("ui.saveError"))
+      return
     }
     toast.success(t("ui.saved"))
     const nav = pendingNav
@@ -501,9 +543,17 @@ export function SettingsPanel({ setSettingsOpen, exportData, importData, mobile,
       setSeasonalDraft(null)
       setSeasonalSaved(true)
     }
+    if (hideUnreleasedDirty) {
+      applyHideUnreleasedDraft()
+      setSeasonalSaved(true)
+    }
+    if (!(await flushStagedPresets())) {
+      toast.error(t("ui.saveError"))
+      return
+    }
     toast.success(t("ui.saved"))
   }
-  const statusDirty = session.dirty || seasonalDirty
+  const statusDirty = session.dirty || stagedCatalogDirty
   const saveDisabled = !statusDirty || session.saving || session.conflict
   const syncStatusText = session.saving
     ? t("ui.syncing")
@@ -888,6 +938,7 @@ export function SettingsPanel({ setSettingsOpen, exportData, importData, mobile,
   // (preview col 2, controls col 1), so keyboard/AT order always matches
   // the visual order — no flex-order swaps.
   const stagedPrimary = (
+    <PresetStagingContext.Provider value={presetStaging}>
     <PosterEditorValueOverride value={session.value}>
       <div className={`relative flex-1 min-h-0 ${showPreview && mobileViewport !== true ? (previewIsLandscape ? "flex flex-col md:grid md:grid-cols-[minmax(0,1fr)_minmax(300px,40%)] md:grid-rows-[minmax(0,1fr)] lg:grid-cols-[minmax(0,1fr)_minmax(360px,44%)]" : "flex flex-col md:grid md:grid-cols-[minmax(0,1fr)_minmax(220px,32%)] md:grid-rows-[minmax(0,1fr)]") : "flex flex-col"}`}>
         {showPreview && (
@@ -958,6 +1009,10 @@ export function SettingsPanel({ setSettingsOpen, exportData, importData, mobile,
             aria-label={t("ui.catalogsTitle")}
             className={`space-y-3.5 text-xs ${activeTab === "catalogs" ? "block animate-tab-fade-in" : "hidden"}`}
           >
+            <HideUnreleasedToggle
+              value={hideUnreleasedDraft ?? hideUnreleasedSaved}
+              onChange={(v) => { setHideUnreleasedDraft(v); setSeasonalSaved(false) }}
+            />
             <SeasonalKeywordsSection
               key={seasonalResetNonce}
               staged
@@ -980,6 +1035,7 @@ export function SettingsPanel({ setSettingsOpen, exportData, importData, mobile,
               >
                 {t("ui.priorityNames")}
               </button>
+              <p className="text-[11px] text-zinc-400 leading-relaxed mt-1.5">{t("ui.priorityNamesHint")}</p>
             </div>
           </div>
           {showSpaceTab && (
@@ -1013,6 +1069,7 @@ export function SettingsPanel({ setSettingsOpen, exportData, importData, mobile,
         </div>
       </div>
     </PosterEditorValueOverride>
+    </PresetStagingContext.Provider>
   )
 
   const isMobileLayout = mobileViewport === true

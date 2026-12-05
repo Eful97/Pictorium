@@ -142,6 +142,7 @@ export function DataPanel({ active, exportData, importData, setSettingsOpen, mul
           <Database className="w-4 h-4 text-accent-orange" />
           <span>{t("ui.statusDataFile")}</span>
         </span>
+        <p className="text-[11px] text-zinc-400 leading-relaxed -mt-1.5">{t("ui.dataFileHint")}</p>
         <p data-testid="data-panel-scope" className="text-[11px] text-muted leading-relaxed">
           {t("ui.backupKeysPlaintextWarn")}
         </p>
@@ -223,6 +224,7 @@ export function DataPanel({ active, exportData, importData, setSettingsOpen, mul
           <Wand2 className="w-4 h-4 text-accent-orange" />
           <span>{t("ui.repeatSetup")}</span>
         </button>
+        <p className="text-[11px] text-zinc-400 leading-relaxed -mt-1.5">{t("ui.repeatSetupHint")}</p>
       </div>
 
       {/* Diagnostica & manutenzione (disclosure: chiusa di default, contenuto
@@ -290,7 +292,7 @@ export function DataPanel({ active, exportData, importData, setSettingsOpen, mul
             className="w-full flex items-center justify-center gap-2 px-4 py-2.5 min-h-[42px] rounded-xl text-xs sm:text-sm font-semibold bg-amber-500/10 text-amber-300 hover:bg-amber-500/20 active:scale-[0.98] transition border border-amber-500/20 cursor-pointer touch-manipulation"
           >
             <Flame className="w-4 h-4" />
-            <span>Warmup</span>
+            <span>{t("ui.warmup")}</span>
           </button>
           <button
             type="button"
@@ -301,6 +303,7 @@ export function DataPanel({ active, exportData, importData, setSettingsOpen, mul
             <span>{clearStatus === "cleared" ? t("ui.cleared") : t("ui.clearCache")}</span>
           </button>
         </div>
+        <p className="text-[11px] text-zinc-400 leading-relaxed">{t("ui.maintenanceHint")}</p>
         </div>
         )}
       </div>
