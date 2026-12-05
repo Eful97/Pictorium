@@ -8,6 +8,7 @@ import { usePosterEditor } from "@/lib/contexts/PosterEditorContext"
 import { usePSelector } from "@/lib/context"
 import { http } from "@/lib/http"
 import { usePresetTransfer } from "@/lib/usePresetTransfer"
+import { effectivePresets, newPresetTempId, usePresetStaging } from "@/lib/preset-staging"
 import { useAuthenticatedPreviewUrl } from "@/lib/useAuthenticatedPreview"
 import { MAX_AUTHOR_NAME } from "@/components/settings/SharedPresetsSection"
 import {
@@ -57,7 +58,10 @@ export function VisualPresetsSection({ shape = "portrait", enabled = true, galle
   const { t } = useT()
   const ed = usePosterEditor()
   const userId = usePSelector((v) => v.currentUserId)
-  const [presets, setPresets] = useState<VisualPreset[]>([])
+  // Settings panel: library changes are queued and applied by the footer Save.
+  const staging = usePresetStaging()
+  const [serverPresets, setPresets] = useState<VisualPreset[]>([])
+  const presets = staging ? effectivePresets(serverPresets, staging.ops, shape) : serverPresets
   const [name, setName] = useState("")
   const [loading, setLoading] = useState(true)
   const [busy, setBusy] = useState(false)
@@ -71,6 +75,7 @@ export function VisualPresetsSection({ shape = "portrait", enabled = true, galle
       setPresets(next)
       setListedShape(s)
     },
+    staging,
   })
   const transferBusy = transfer.busy
   const fileRef = useRef<HTMLInputElement | null>(null)
@@ -116,7 +121,7 @@ export function VisualPresetsSection({ shape = "portrait", enabled = true, galle
     setPresets([])
     void load(controller.signal)
     return () => controller.abort()
-  }, [load, userId, enabled])
+  }, [load, userId, enabled, staging?.refreshKey])
 
   const mutate = async (
     method: "POST" | "DELETE",
@@ -124,6 +129,14 @@ export function VisualPresetsSection({ shape = "portrait", enabled = true, galle
     opts?: { resetName?: boolean },
   ): Promise<boolean> => {
     const target = shape
+    if (staging) {
+      const b = body as { id?: string; name?: string; mode?: string; values?: VisualPresetValues }
+      if (method === "DELETE") staging.enqueue({ kind: "delete", id: b.id ?? "", shape: target })
+      else if (b.mode === "update") staging.enqueue({ kind: "update", id: b.id ?? "", name: b.name ?? "", shape: target, values: b.values as VisualPresetValues })
+      else staging.enqueue({ kind: "create", tempId: newPresetTempId(), name: b.name ?? "", shape: target, values: b.values as VisualPresetValues })
+      if (method === "POST" && opts?.resetName !== false) setName("")
+      return true
+    }
     setBusy(true)
     try {
       const result = await http<{ presets: VisualPreset[] }>(endpoint, {

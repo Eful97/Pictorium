@@ -198,7 +198,10 @@
   "ui.tagNextEpisode": "Nästa avsnitt",
   "ui.tagSubgenresAll": "Alla undergenrer",
   "ui.sourcesImdbOnly": "Endast IMDb",
-  "ui.preReleaseHint": "Mörk slöja + “Kommer snart”-band. Endast filmer, tills digital/streamingrelease upptäcks.",
+  "ui.preReleaseHint": "Mörk slöja + “Kommer snart”-band. Endast filmer, tills digital/streamingrelease upptäcks.",
+  "ui.preFxBlur": "Gör affischen suddig",
+  "ui.preFxGray": "Gråskala",
+  "ui.preFxLogo": "Inkludera logotyp och märken",
   "ui.source_imdb": "IMDb",
   "ui.source_tmdb": "TMDB",
   "ui.source_mdblist": "MDBList",
@@ -909,6 +912,7 @@
   "ui.proxyCopyLink": "Kopiera Proxylänk",
   "ui.proxyOpenStremio": "Öppna i Stremio",
   "ui.proxyHint": "Ange en tilläggs-URL för att generera din personaliserade proxylänk.",
+  "ui.proxySignError": "Det gick inte att skapa en signerad proxylänk. Lås upp inställningarna (PIN, administratörstoken eller lösenordet för ditt utrymme) och försök igen",
   "ui.proxyMappingNote": "Titlar utan sparad poster använder serverstandarder — spara en poster i Pictorium för att låsa dess utseende.",
   "ui.profileCreateOrAccess": "Skapa eller öppna en profil för att komma igång",
   "ui.uuidGenerating": "Genererar UUID...",
@@ -1018,6 +1022,7 @@
   "ui.pinLockTitle": "Skyddad Panel",
   "ui.pinLockSubtitle": "Ange PIN eller lösenord för att låsa upp Pictorium",
   "ui.pinLockWrong": "PIN eller lösenord är fel",
+  "ui.pinLockLocked": "För många felaktiga försök. Försök igen om {n} min",
   "ui.pinLockDelete": "Ta bort",
   "ui.pinLockUnlock": "Lås upp",
   "ui.pinConnError": "Anslutningsfel till servern",
@@ -1182,6 +1187,43 @@
   "ui.installOtherDevice": "Installera på en annan enhet",
   "ui.listsPartial": "Listorna delvis uppdaterade; tidigare titlar behålls vid fel",
   "ui.catalogSyncFailed": "Kataloger sparade lokalt. Serversynkronisering misslyckades.",
+
+  "ui.hideUnreleasedMovies": "Dölj titlar som inte släppts digitalt än",
+
+  "ui.hideUnreleasedMoviesHint": "Tar bort filmer som fortfarande går på bio eller snart kommer från Pictoriums kataloger tills de går att streama, hyra eller köpa i din region.",
+
+
+  "ui.networkLogoHint": "Visar studions eller kanalens logotyp (t.ex. Netflix, HBO) på affischen för titlar som har en.",
+
+
+  "ui.blurSectionHint": "Ett oskarpt band längst ned på affischen som håller märkena läsbara. Höjd: hur högt det når; Intensitet: hur oskarpt; Toning: hur mjukt det går över; Mörker: hur mörkt; Nyans: hur mycket affischfärg det tar upp.",
+
+
+  "ui.topShadeHint": "Mörkar affischens övre kant så att rankning och extra märken syns tydligare. Sätt 0 för att stänga av.",
+
+
+  "ui.followTitleLogoHint": "På: kanallogotypen sitter kvar vid titellogotypen vart den än flyttas. Av: den använder den fasta X/Y-positionen nedan.",
+
+
+  "ui.logoFitHint": "När titeln har en logotyp väljs den affisch som passar bäst så att logotypen inte krockar med bilden.",
+
+
+  "ui.autoRotateHint": "Var 24:e timme byter varje titel till en annan av sina tillgängliga rena (textfria) affischer eller bakgrunder.",
+
+
+  "ui.dataFileHint": "Säkerhetskopiera eller återställ dina affischer, förinställningar och inställningar som en JSON-fil.",
+
+
+  "ui.repeatSetupHint": "Kör välkomstturen igen. Dina inställningar, nycklar och affischer ändras inte.",
+
+
+  "ui.maintenanceHint": "Warmup förladdar kataloger och affischer så att Stremios första förfrågan går snabbt. Rensa cache tar bort den genererade cachen; allt byggs upp igen vid behov.",
+
+
+  "ui.priorityNamesHint": "Ändra ordning på katalogerna, döp om dem och välj vilka som visas på Stremios startsida.",
+
+
+  "ui.addonModeHint": "Importera en katalog från ett annat Stremio-tillägg och visa den med Pictorium-affischer.",
   "ui.customPreviewOnly": "Delvis förhandsvisning. Öppna listan igen för att ladda alla titlar.",
   "ui.customGridLimit": "Visar högst 500 titlar.",
   "ui.animeFallback": "Alternativ: japansk animation från TMDB",
@@ -1377,6 +1419,7 @@
   "ui.traktUnavailable": "Trakt är tillfälligt otillgängligt — försök igen om en stund.",
   "ui.traktNotConfigured": "Trakt-inloggning är inte konfigurerad på den här instansen: operatören måste ställa in Trakt-klient-ID och omdirigerings-URI.",
   "ui.traktLockedHint": "Logga in på din yta för att hantera Trakt-anslutningen.",
+  "ui.traktPrivacyHint": "Alla med länken till ditt tillägg kan bläddra i katalogerna det tillhandahåller, även privata Trakt-listor. Dela länken bara med personer du litar på.",
   "ui.traktConnError": "Anslutningsfel.",
   "ui.traktDisconnectOk": "Trakt frånkopplat.",
   "ui.traktCallbackConnected": "Trakt anslutet!",

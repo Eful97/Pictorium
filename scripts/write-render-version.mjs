@@ -122,6 +122,7 @@ const RENDER_FILES = [
   "src/lib/poster-service.ts",
   "src/lib/poster-url.ts",
   "src/lib/pre-release.ts",
+  "src/lib/pre-effects.ts",
   "src/lib/provider-brand-palette.ts",
   "src/lib/quality-badge-pack.ts",
   "src/lib/quality-marks-selection.ts",

@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 /** Wire delle cornici per layout (Fresh `nfrf`/`qfrf`, Card `nfrc`/`qfrc`). */
 import { describe, it, expect } from "vitest"
 import {

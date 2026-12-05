@@ -19,6 +19,10 @@ concurrency:
   group: ci-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
+# Least privilege by default (audit L3): jobs that need more declare it.
+permissions:
+  contents: read
+
 jobs:
   # Feedback loop veloce (~2-3 min) su OGNI evento, draft inclusi: typecheck +
   # lint. Il resto delle verifiche pesanti vive in verify/visual.

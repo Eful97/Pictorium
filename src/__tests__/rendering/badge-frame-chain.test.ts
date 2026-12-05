@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 /**
  * Cornici `nfr`/`qfr` (portrait): catena query > mapping > config > defaults,
  * `"0"` = none esplicito, round trip del valore persistito, parità

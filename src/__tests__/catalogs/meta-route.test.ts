@@ -164,6 +164,46 @@ describe("GET /meta/[type]/[id]", () => {
     expect(meta.logo).toBeUndefined()
   })
 
+  describe("explicit ?shape= (editor \"Testa URL Stremio\" follows the selected format)", () => {
+    const dualMapping = {
+      tmdbId: 550, mediaType: "movie" as const, title: "Fight Club",
+      posterPath: "/fight-club.jpg", backdropPath: "/fight-club-backdrop.jpg",
+      logoPath: null, originalPosterPath: null, language: null,
+      posterShape: "poster" as const, updatedAt: "2026-07-16T10:15:30.000Z",
+    }
+    const getMeta = async (query: string) => {
+      mockedGetById.mockResolvedValue(dualMapping)
+      vi.spyOn(globalThis, "fetch")
+        .mockResolvedValueOnce(Response.json({ id: 550, title: "Fight Club", external_ids: { imdb_id: "tt0137523" } }))
+        .mockResolvedValueOnce(Response.json({ id: 550, logos: [] }))
+      const req = new NextRequest(`http://localhost:3000/meta/movie/tmdb:550.json?api_key=settings-key${query}`)
+      const res = await GET(req, { params: Promise.resolve({ type: "movie", id: "tmdb:550.json" }) })
+      return (await res.json()).meta
+    }
+
+    it("shape=landscape makes `poster` the landscape render even for a dual-format title", async () => {
+      const meta = await getMeta("&shape=landscape")
+      expect(meta.posterShape).toBe("landscape")
+      expect(new URL(meta.poster).searchParams.get("shape")).toBe("landscape")
+      expect(meta.landscapePoster).toBe(meta.poster)
+    })
+
+    it("shape=poster forces the portrait render even when the global format is landscape", async () => {
+      vi.mocked(getServerDefaults).mockReturnValue({ posterShape: "landscape" })
+      const meta = await getMeta("&shape=poster")
+      expect(meta.posterShape).toBe("poster")
+      expect(new URL(meta.poster).searchParams.get("shape")).toBe("poster")
+      expect(meta.landscapePoster).toBeUndefined()
+    })
+
+    it("ignores an invalid shape and keeps the dual-format contract (portrait poster + landscapePoster)", async () => {
+      const meta = await getMeta("&shape=banana")
+      expect(meta.posterShape).toBe("poster")
+      expect(new URL(meta.poster).searchParams.get("shape")).toBe("poster")
+      expect(new URL(meta.landscapePoster).searchParams.get("shape")).toBe("landscape")
+    })
+  })
+
   it("returns complete series metadata with seasons and episode videos", async () => {
     vi.spyOn(globalThis, "fetch")
       // /tv/94997 details

@@ -20,6 +20,7 @@ import type { PosterImageFormat } from "@/lib/poster-runtime-cache"
 import { type ImageQuality } from "@/lib/image-quality"
 import type { QualityBadgeStyle } from "./badge-styles"
 import { type BadgeItemTransformMap } from "./badge-item-transforms"
+import type { PreEffects } from "./pre-effects"
 import { type NetworkGeometry,type BadgeGeometryReport } from "./badge-layout"
 
 export interface GenerationInput {
@@ -450,6 +451,8 @@ export interface GenerationInput {
    * "Coming Soon". Solo film, indipendente dai toggle badges/ranking.
    */
   preRelease?: boolean
+  /** Effetti del velo pre-digitale (blur / grigio / logo nel grigio). Assente = tutti. */
+  preEffects?: PreEffects
   /**
    * Film rilevato pre-digitale con `pre` SPENTO: le stesse etichette
    * ("Prossimamente" / "Al cinema") come badge extra beige normale, senza

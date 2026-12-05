@@ -6,6 +6,7 @@ import { toast } from "sonner"
 import { useT } from "@/lib/contexts/TranslationContext"
 import { ApiError, http } from "@/lib/http"
 import { PresetThumbnail } from "@/components/settings/VisualPresetsSection"
+import { usePresetStaging } from "@/lib/preset-staging"
 import type { VisualPresetShape, VisualPresetValues } from "@/lib/visual-presets"
 
 export const sharedPresetsEndpoint = "/api/defaults/presets/shared"
@@ -74,7 +75,15 @@ export function SharedPresetsSection({ shape, refreshKey, limit, onSeeAll, colla
     return () => controller.abort()
   }, [load, refreshKey])
 
+  // Settings panel: unpublish is queued (applied on Save) and hidden meanwhile.
+  const staging = usePresetStaging()
+  const unpublishedIds = new Set((staging?.ops ?? []).flatMap((op) => (op.kind === "unpublish" ? [op.id] : [])))
+
   const unpublish = async (preset: SharedPreset) => {
+    if (staging) {
+      staging.enqueue({ kind: "unpublish", id: preset.id })
+      return
+    }
     setBusy(true)
     try {
       const result = await http<{ presets: SharedPreset[] }>(sharedPresetsEndpoint, {
@@ -87,6 +96,7 @@ export function SharedPresetsSection({ shape, refreshKey, limit, onSeeAll, colla
   }
 
   if (hidden) return null
+  const shown = presets === null ? null : presets.filter((preset) => !unpublishedIds.has(preset.id))
 
   return (
     <section aria-label={t("ui.sharedPresetsTitle")} data-testid="shared-presets-section" className="space-y-3 text-xs">
@@ -120,13 +130,13 @@ export function SharedPresetsSection({ shape, refreshKey, limit, onSeeAll, colla
           <p role="alert" className="text-muted">{t("ui.sharedPresetsError")}</p>
           <button type="button" onClick={() => void load()} className="text-accent-orange cursor-pointer">{t("ui.retry")}</button>
         </div>
-      ) : presets === null ? (
+      ) : shown === null ? (
         <p role="status" className="text-muted px-1">{t("ui.loading")}</p>
-      ) : presets.length === 0 ? (
+      ) : shown.length === 0 ? (
         <p className="text-muted text-[11px] px-1">{t("ui.sharedPresetsEmpty")}</p>
       ) : (
         <div className="grid grid-cols-2 sm:grid-cols-3 gap-2" data-testid="shared-presets-gallery">
-          {(limit ? presets.slice(0, limit) : presets).map((preset) => {
+          {(limit ? shown.slice(0, limit) : shown).map((preset) => {
             // Collapsed = no thumbnail fetch (each tile is a real render).
             const thumb = open && preset.values ? thumbnailFor(preset.values) : null
             return (

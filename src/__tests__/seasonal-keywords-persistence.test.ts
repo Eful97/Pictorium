@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 /**
  * Seasonal keywords persistence (user-scoped settings):
  * - hook: real useCustomCatalogs sanitizes on write, persists locally and
@@ -32,6 +33,7 @@ vi.mock("@/lib/user-auth", () => ({
   isMultiUserEnabled: () => true,
   userAuthResponse: () => new Response("auth", { status: 401 }),
   userRateLimitKey: (req: Request) => `test:${req.url}`,
+  scopedRateLimitKey: async (req: Request) => `test:${req.url}`,
 }))
 
 import { userFetch } from "@/lib/http"

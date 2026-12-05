@@ -199,7 +199,10 @@
   "ui.tagNextEpisode": "Tập tiếp theo",
   "ui.tagSubgenresAll": "Mọi thể loại phụ",
   "ui.sourcesImdbOnly": "Chỉ IMDb",
-  "ui.preReleaseHint": "Màn tối + ruy băng “Sắp ra mắt”. Chỉ cho phim lẻ, cho đến khi phát hiện bản phát hành số/trực tuyến.",
+  "ui.preReleaseHint": "Màn tối + ruy băng “Sắp ra mắt”. Chỉ cho phim lẻ, cho đến khi phát hiện bản phát hành số/trực tuyến.",
+  "ui.preFxBlur": "Làm mờ poster",
+  "ui.preFxGray": "Thang xám",
+  "ui.preFxLogo": "Bao gồm logo và huy hiệu",
   "ui.source_imdb": "IMDb",
   "ui.source_tmdb": "TMDB",
   "ui.source_mdblist": "MDBList",
@@ -511,6 +514,43 @@
   "ui.listsRefreshed": "Đã cập nhật danh sách",
   "ui.listsPartial": "Danh sách cập nhật một phần — một số nhà cung cấp lỗi, giữ lại tiêu đề cũ",
   "ui.catalogSyncFailed": "Danh mục chỉ lưu cục bộ. Đồng bộ máy chủ thất bại.",
+
+  "ui.hideUnreleasedMovies": "Ẩn các tựa phim chưa phát hành kỹ thuật số",
+
+  "ui.hideUnreleasedMoviesHint": "Loại khỏi danh mục Pictorium những phim còn đang chiếu rạp hoặc sắp ra mắt, cho đến khi có thể xem trực tuyến, thuê hoặc mua tại khu vực của bạn.",
+
+
+  "ui.networkLogoHint": "Hiển thị logo hãng phim hoặc đài/mạng (vd. Netflix, HBO) trên poster cho các tựa phim có logo.",
+
+
+  "ui.blurSectionHint": "Dải mờ ở cuối poster giúp các huy hiệu dễ đọc. Chiều cao: dải dâng lên bao xa; Cường độ: độ mờ; Mờ dần: mức độ hòa trộn mượt; Độ tối: độ đậm; Sắc thái: mức màu lấy từ poster.",
+
+
+  "ui.topShadeHint": "Làm tối viền trên của poster để bảng xếp hạng và huy hiệu bổ sung nổi bật. Đặt 0 để tắt.",
+
+
+  "ui.followTitleLogoHint": "Bật: logo đài/mạng luôn bám theo logo tựa phim dù nó di chuyển đến đâu. Tắt: dùng vị trí X/Y cố định bên dưới.",
+
+
+  "ui.logoFitHint": "Khi tựa phim có logo, chọn poster phù hợp nhất để logo không bị lệch tông với hình ảnh.",
+
+
+  "ui.autoRotateHint": "Cứ 24 giờ, mỗi tựa phim chuyển sang một poster hoặc ảnh nền sạch (không chữ) khác trong số hiện có.",
+
+
+  "ui.dataFileHint": "Sao lưu hoặc khôi phục poster, cài đặt sẵn và thiết lập của bạn dưới dạng tệp JSON.",
+
+
+  "ui.repeatSetupHint": "Chạy lại phần hướng dẫn chào mừng. Thiết lập, khóa và poster của bạn không thay đổi.",
+
+
+  "ui.maintenanceHint": "Warmup tải trước danh mục và poster để yêu cầu Stremio đầu tiên nhanh. Xóa bộ nhớ đệm sẽ gỡ bộ nhớ đệm đã tạo; mọi thứ được dựng lại khi cần.",
+
+
+  "ui.priorityNamesHint": "Sắp xếp lại danh mục, đổi tên và chọn danh mục nào hiện trên Trang chủ Stremio.",
+
+
+  "ui.addonModeHint": "Nhập một danh mục từ addon Stremio khác và hiển thị bằng poster của Pictorium.",
   "ui.customPreviewOnly": "Xem trước một phần: không tải được mọi tiêu đề. Mở lại danh sách để thử lại.",
   "ui.customGridLimit": "Hiển thị tối đa 500 tiêu đề từ danh sách này.",
   "ui.animeFallback": "Dự phòng: hoạt hình Nhật Bản từ TMDB",
@@ -930,6 +970,7 @@
   "ui.proxyCopyLink": "Sao chép liên kết Proxy",
   "ui.proxyOpenStremio": "Mở trong Stremio",
   "ui.proxyHint": "Nhập URL addon để tạo liên kết proxy cá nhân.",
+  "ui.proxySignError": "Không thể tạo liên kết proxy đã ký. Hãy mở khóa phần cài đặt (PIN, mã quản trị hoặc mật khẩu không gian của bạn) rồi thử lại",
   "ui.proxyMappingNote": "Tiêu đề chưa lưu poster dùng mặc định máy chủ — lưu poster trong Pictorium để cố định giao diện.",
   "ui.profileCreateOrAccess": "Tạo hoặc mở hồ sơ để bắt đầu",
   "ui.uuidGenerating": "Đang tạo UUID...",
@@ -1039,6 +1080,7 @@
   "ui.pinLockTitle": "Bảng được bảo vệ",
   "ui.pinLockSubtitle": "Nhập PIN hoặc mật khẩu để mở Pictorium",
   "ui.pinLockWrong": "PIN hoặc mật khẩu không đúng",
+  "ui.pinLockLocked": "Quá nhiều lần thử sai. Hãy thử lại sau {n} phút",
   "ui.pinLockDelete": "Xóa",
   "ui.pinLockUnlock": "Mở khóa",
   "ui.pinConnError": "Lỗi kết nối máy chủ",
@@ -1377,6 +1419,7 @@
   "ui.traktUnavailable": "Trakt tạm thời không khả dụng — thử lại sau ít phút.",
   "ui.traktNotConfigured": "Đăng nhập Trakt chưa được cấu hình trên máy chủ này: quản trị viên phải đặt client ID và redirect URI của Trakt.",
   "ui.traktLockedHint": "Đăng nhập vào không gian của bạn để quản lý kết nối Trakt.",
+  "ui.traktPrivacyHint": "Bất kỳ ai có liên kết addon của bạn đều có thể xem các danh mục mà nó cung cấp, kể cả danh sách Trakt riêng tư. Chỉ chia sẻ liên kết đó với người bạn tin tưởng.",
   "ui.traktConnError": "Lỗi kết nối.",
   "ui.traktDisconnectOk": "Đã ngắt kết nối Trakt.",
   "ui.traktCallbackConnected": "Đã kết nối Trakt!",

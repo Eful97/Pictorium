@@ -14,8 +14,8 @@
   --color-panel-strong: var(--panel-strong);
   --color-border-subtle: var(--border-subtle);
   --color-border-strong: var(--border-strong);
-  --color-danger: #f87171;
-  --color-warning: #fbbf24;
+  --color-danger: var(--danger);
+  --color-warning: var(--warning);
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
   --ease-out-expo: cubic-bezier(0.22, 1, 0.36, 1);
@@ -42,6 +42,8 @@
   --border-subtle: rgba(255, 255, 255, 0.08);
   --border-strong: rgba(255, 255, 255, 0.14);
   --accent-rgb: 232 93 42;
+  --danger: #f87171;
+  --warning: #fbbf24;
 
   /* Ricetta glass condivisa dark */
   --glass-grad: linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.004));
@@ -83,6 +85,21 @@ html.light {
   --color-zinc-800: #E8E2D9;
   --color-zinc-900: #FAF7F2;
   --color-zinc-950: #F2EEE7;
+
+  /* Palette semantica: tonalità scure per testo AA (≥4.5:1) su --bg/--surface chiari */
+  --color-amber-100: #5c3a00; --color-amber-200: #6b4300; --color-amber-300: #7a4d00; --color-amber-400: #835300; --color-amber-500: #8a5700;
+  --color-emerald-300: #0b5a3a; --color-emerald-400: #0f6b46; --color-emerald-500: #0f6b46;
+  --color-green-300: #0b5a3a; --color-green-400: #0f6b46; --color-green-500: #0f6b46;
+  --color-teal-300: #0b5a56; --color-teal-400: #0e6b66;
+  --color-red-200: #8f1d14; --color-red-300: #a3231a; --color-red-400: #b42318; --color-red-500: #b42318;
+  --color-rose-200: #8f1d3a; --color-rose-300: #a3234a; --color-rose-400: #b42350;
+  --color-sky-100: #0c3b66; --color-sky-200: #0c4a80; --color-sky-300: #0b5394; --color-sky-400: #0b5ea8;
+  --color-cyan-400: #0b5f75;
+  --color-blue-300: #1e3fa0; --color-blue-400: #2347b8;
+  --color-purple-300: #5b2a99; --color-purple-400: #6d33b8;
+  --color-orange-100: #6b2a0b; --color-orange-300: #9a3f12; --color-orange-400: #a8420f;
+  --danger: #b42318;
+  --warning: #835300;
 }
 
 /* Famiglia glass: la ricetta unica per tutte le superfici (i valori effettivi
@@ -1002,6 +1019,22 @@ html.light .header-logo-dark {
 [data-theme="light"] .bg-white\/5 {
   background-color: rgba(112, 104, 95, 0.05) !important;
 }
+[data-theme="light"] .bg-white\/\[0\.05\],
+[data-theme="light"] .bg-white\/\[0\.07\] {
+  background-color: rgba(112, 104, 95, 0.06) !important;
+}
+[data-theme="light"] .bg-white\/\[0\.1\] {
+  background-color: rgba(112, 104, 95, 0.08) !important;
+}
+[data-theme="light"] .border-white\/15 {
+  border-color: rgba(112, 104, 95, 0.2) !important;
+}
+[data-theme="light"] .border-white\/30 {
+  border-color: rgba(112, 104, 95, 0.32) !important;
+}
+[data-theme="light"] :is(.divide-white\/\[0\.04\], .divide-white\/5, .divide-white\/10) > :not(:last-child) {
+  border-color: rgba(112, 104, 95, 0.12) !important;
+}
 [data-theme="light"] .bg-white\/10,
 [data-theme="light"] .bg-white\/\[0\.08\],
 [data-theme="light"] .bg-white\/\[0\.06\] {
@@ -1029,6 +1062,29 @@ html.light .header-logo-dark {
 [data-theme="light"] a.bg-accent-orange {
   color: #ffffff !important;
 }
+
+/* Bianchi trasparenti residui: su fondo chiaro diventano toni caldi visibili
+   (punti d'ancoraggio, gradienti dei riquadri, hover). */
+[data-theme="light"] .bg-white\/25,
+[data-theme="light"] .bg-white\/30 { background-color: rgba(112, 104, 95, 0.35) !important; }
+[data-theme="light"] .group:hover .group-hover\:bg-white\/60 { background-color: rgba(112, 104, 95, 0.65) !important; }
+[data-theme="light"] .hover\:bg-white\/\[0\.10\]:hover { background-color: rgba(112, 104, 95, 0.1) !important; }
+[data-theme="light"] .hover\:bg-white\/\[0\.15\]:hover { background-color: rgba(112, 104, 95, 0.14) !important; }
+[data-theme="light"] .bg-white\/\[0\.01\] { background-color: rgba(112, 104, 95, 0.03) !important; }
+[data-theme="light"] :is(.from-white\/\[0\.06\], .from-white\/\[0\.07\]) { --tw-gradient-from: rgba(112, 104, 95, 0.09); }
+[data-theme="light"] :is(.to-white\/\[0\.02\], .to-white\/\[0\.015\]) { --tw-gradient-to: rgba(112, 104, 95, 0.03); }
+
+/* La palette semantica scura (testo AA) non deve scurire i riempimenti pieni:
+   i bottoni solid mantengono i colori originali con il loro testo nero/bianco. */
+[data-theme="light"] .bg-amber-500 { background-color: #f59e0b; }
+[data-theme="light"] .bg-amber-400,
+[data-theme="light"] .hover\:bg-amber-400:hover { background-color: #fbbf24; }
+[data-theme="light"] .bg-emerald-400 { background-color: #34d399; }
+[data-theme="light"] .bg-emerald-500 { background-color: #10b981; }
+[data-theme="light"] .bg-green-500 { background-color: #22c55e; }
+[data-theme="light"] .bg-red-500,
+[data-theme="light"] .hover\:bg-red-500:hover { background-color: #ef4444; }
+[data-theme="light"] .bg-rose-500 { background-color: #f43f5e; }
 
 /* Floating islands e nav adattate a card morbide */
 [data-theme="light"] .desktop-toolbar,
@@ -2131,6 +2187,20 @@ select:focus-visible {
   width: clamp(210px, 22vw, 300px);
   cursor: ew-resize;
 }
+/* Formato orizzontale (impostazioni): confronto 16:9, legenda alla stessa larghezza. */
+.hero-stage-landscape .hero-compare,
+.hero-stage-landscape .hero-legend {
+  width: clamp(300px, 32vw, 440px);
+}
+.hero-stage-landscape .hero-compare {
+  aspect-ratio: 16/9;
+}
+@media (max-width: 900px) {
+  .hero-stage-landscape .hero-compare,
+  .hero-stage-landscape .hero-legend {
+    width: min(340px, 86vw);
+  }
+}
 .hero-before {
   position: absolute;
   inset: 0;
@@ -2901,9 +2971,14 @@ button.status-version:hover {
 [data-theme="light"] .search-shell input:not([type="range"]):not([type="checkbox"]):not([type="radio"]) {
   background: transparent;
 }
-[data-theme="light"] .settings-panel .text-accent,
-[data-theme="light"] .settings-panel .hover\:text-accent:hover {
+[data-theme="light"] .text-accent,
+[data-theme="light"] .hover\:text-accent:hover,
+[data-theme="light"] .group:hover .group-hover\:text-accent {
   color: var(--color-foreground);
+}
+/* Su riempimento arancione il testo "accent" resta bianco */
+[data-theme="light"] :is(.bg-accent-orange, .btn-primary, .top-action-button-primary) .text-accent {
+  color: #ffffff;
 }
 [data-theme="light"] .badge-style-preview,
 html.light .badge-style-preview {

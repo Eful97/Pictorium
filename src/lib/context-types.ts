@@ -270,6 +270,9 @@ export interface PictoriumCtx {
   /** Catalog-name emoji visibility (display only, default shown). */
   catalogShowEmojis: boolean
   setCatalogShowEmojis: (show: boolean) => void
+  /** Hide movies not yet released digitally from catalogs (space-wide, default off). */
+  hideUnreleasedMovies: boolean
+  setHideUnreleasedMovies: (hide: boolean) => void
   /** Per-catalog card format overrides (`poster`|`landscape` only; absent key = follow global). */
   catalogShapes: CatalogShapes
   setCatalogShapes: (shapes: CatalogShapes) => void

@@ -1,4 +1,5 @@
-import type { PosterEditorCtx } from "@/lib/contexts/PosterEditorContext"
+import type { PosterEditorCtx } from "@/lib/contexts/PosterEditorContext"
+import { preEffectsParam } from "./pre-effects"
 import { userFetch } from "@/lib/http"
 import { isProfilelessOnMultiUser, notifyProfilelessOnce } from "@/lib/guest-guard"
 import { defaultsStorageKey } from "@/lib/useDefaults"
@@ -135,6 +136,7 @@ export async function saveDefaults(ed: PosterEditorCtx): Promise<boolean> {
     bottomAnchor: ed.defaultBottomAnchor,
     networkLogoFollowTitle: ed.defaultNetworkLogoFollowTitle,
     preRelease: ed.defaultPreRelease,
+    preEffects: preEffectsParam(ed.defaultPreEffects) ?? undefined,
     defaultRibbonSide: ed.defaultRibbonSide,
     defaultEpisodeMetadataSource: ed.defaultEpisodeMetadataSource,
     episodeThumbnails: ed.defaultEpisodeThumbnails,

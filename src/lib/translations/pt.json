@@ -198,7 +198,10 @@
   "ui.tagNextEpisode": "Próximo episódio",
   "ui.tagSubgenresAll": "Todos os subgêneros",
   "ui.sourcesImdbOnly": "Somente IMDb",
-  "ui.preReleaseHint": "Dark veil + “Coming soon” ribbon. Movies only, until a digital/streaming release is detected.",
+  "ui.preReleaseHint": "Dark veil + “Coming soon” ribbon. Movies only, until a digital/streaming release is detected.",
+  "ui.preFxBlur": "Desfocar o pôster",
+  "ui.preFxGray": "Escala de cinza",
+  "ui.preFxLogo": "Incluir logo e emblemas",
   "ui.source_imdb": "IMDb",
   "ui.source_tmdb": "TMDB",
   "ui.source_mdblist": "MDBList",
@@ -745,6 +748,7 @@
   "ui.proxyCopyLink": "Copiar link proxy",
   "ui.proxyOpenStremio": "Abrir no Stremio",
   "ui.proxyHint": "Digite a URL de um addon para gerar seu link proxy personalizado.",
+  "ui.proxySignError": "Não foi possível criar um link de proxy assinado. Desbloqueie as configurações (PIN, token de administrador ou senha do seu espaço) e tente novamente",
   "ui.proxyMappingNote": "Títulos sem pôster salvo usam os padrões do servidor — salve um pôster no Pictorium para fixar a aparência.",
   "ui.profileCreateOrAccess": "Crie ou acesse um perfil para começar",
   "ui.uuidGenerating": "Gerando UUID...",
@@ -1018,6 +1022,7 @@
   "ui.pinLockTitle": "Painel Protegido",
   "ui.pinLockSubtitle": "Introduza o PIN ou a palavra-passe para desbloquear o Pictorium",
   "ui.pinLockWrong": "PIN ou palavra-passe incorretos",
+  "ui.pinLockLocked": "Muitas tentativas erradas. Tente novamente em {n} min",
   "ui.pinLockDelete": "Apagar",
   "ui.pinLockUnlock": "Desbloquear",
   "ui.pinConnError": "Erro de ligação ao servidor",
@@ -1182,6 +1187,43 @@
   "ui.installOtherDevice": "Instalar em outro dispositivo",
   "ui.listsPartial": "Listas parcialmente atualizadas; títulos anteriores mantidos em caso de erro",
   "ui.catalogSyncFailed": "Catálogos guardados localmente. Falha na sincronização com o servidor.",
+
+  "ui.hideUnreleasedMovies": "Ocultar títulos ainda não lançados em digital",
+
+  "ui.hideUnreleasedMoviesHint": "Remove dos catálogos do Pictorium os filmes ainda em cartaz ou por estrear, até estarem disponíveis em streaming, aluguel ou compra na tua região.",
+
+
+  "ui.networkLogoHint": "Mostra no pôster a marca do estúdio ou da rede (ex.: Netflix, HBO) nos títulos que a tenham.",
+
+
+  "ui.blurSectionHint": "Uma faixa desfocada na base do pôster que mantém os selos legíveis. Altura: quanto sobe; Intensidade: quanto desfoca; Esmaecer: quão suave é a transição; Escuridão: quanto escurece; Matiz: quanta cor do pôster absorve.",
+
+
+  "ui.topShadeHint": "Escurece a borda superior do pôster para destacar o ranking e os selos extra. Defina 0 para desativar.",
+
+
+  "ui.followTitleLogoHint": "Ativado: o logo da rede fica preso ao logo do título para onde quer que ele vá. Desativado: usa a posição X/Y fixa abaixo.",
+
+
+  "ui.logoFitHint": "Quando o título tem logo, escolhe o pôster que melhor combina para o logo não destoar da imagem.",
+
+
+  "ui.autoRotateHint": "A cada 24 horas cada título muda para outro dos seus pôsteres ou fundos limpos (sem texto) disponíveis.",
+
+
+  "ui.dataFileHint": "Faz backup ou restaura os teus pôsteres, predefinições e definições num ficheiro JSON.",
+
+
+  "ui.repeatSetupHint": "Executa de novo o tour de boas-vindas. As tuas definições, chaves e pôsteres não são alterados.",
+
+
+  "ui.maintenanceHint": "O Warmup pré-carrega catálogos e pôsteres para o primeiro pedido do Stremio ser rápido. Limpar cache remove a cache gerada; tudo é reconstruído quando necessário.",
+
+
+  "ui.priorityNamesHint": "Reordena os teus catálogos, renomeia-os e escolhe quais aparecem no Início do Stremio.",
+
+
+  "ui.addonModeHint": "Importa um catálogo de outro addon do Stremio e mostra-o com os pôsteres do Pictorium.",
   "ui.customPreviewOnly": "Prévia parcial. Reabra a lista para carregar todos os títulos.",
   "ui.customGridLimit": "Exibindo até 500 títulos.",
   "ui.animeFallback": "Alternativa: animação japonesa do TMDB",
@@ -1377,6 +1419,7 @@
   "ui.traktUnavailable": "O Trakt está temporariamente indisponível — tente novamente em instantes.",
   "ui.traktNotConfigured": "O login com Trakt não está configurado nesta instância: o operador deve definir o client ID do Trakt e o URI de redirecionamento.",
   "ui.traktLockedHint": "Entre no seu espaço para gerenciar a conexão com o Trakt.",
+  "ui.traktPrivacyHint": "Qualquer pessoa com o link do seu addon pode ver os catálogos que ele oferece, incluindo listas privadas do Trakt. Compartilhe esse link apenas com pessoas de confiança.",
   "ui.traktConnError": "Erro de conexão.",
   "ui.traktDisconnectOk": "Trakt desconectado.",
   "ui.traktCallbackConnected": "Trakt conectado!",

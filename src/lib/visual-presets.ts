@@ -1,5 +1,5 @@
 import { LOGO_ANCHORS, isLogoAnchor } from "@/lib/logo-layout"
-import { FRAME_KEYS, defaultFrameFieldSchemas, type FrameKey } from "@/lib/badge-frame"
+import { FRAME_KEYS, DEFAULT_LAND_FRAME_KEYS, DEFAULT_VARIANT_FRAME_KEYS, badgeFrameFieldSchema, defaultFrameFieldSchemas, type FrameKey } from "@/lib/badge-frame"
 import { QUALITY_ANCHORS, SEPARATE_ANCHORS, isQualityAnchor, isSeparateAnchor, BOTTOM_ANCHORS, isBottomAnchor, TOP_BADGE_ANCHORS, isTopBadgeAnchor, EXTRA_BADGE_ANCHORS, isExtraBadgeAnchor } from "@/lib/badge-anchor"
 import { z } from "zod"
 import { BADGE_STYLES, RANKING_BADGE_STYLES, EXTRA_BADGE_STYLES, EXTRA_BADGE_FOLLOW_RANK, QUALITY_BADGE_STYLES, AGE_BADGE_STYLES, BADGE_FONTS, SEPARATE_RATINGS_STYLES, DEFAULT_AGE_BADGE_STYLE, DEFAULT_AWARD_BADGE_MODE, DEFAULT_BADGE_FONT, DEFAULT_BADGE_STYLE, DEFAULT_QUALITY_BADGE_STYLE, DEFAULT_RANKING_BADGE_STYLE, isAgeBadgeStyle, isAwardBadgeMode, isBadgeFont, isBadgeStyle, isExtraBadgeStyle, isExtraFollowRank, isQualityBadgeStyle, isRankingBadgeStyle, DEFAULT_QUALITY_BADGE_OFFSET_X_LANDSCAPE, DEFAULT_QUALITY_BADGE_OFFSET_Y_LANDSCAPE, QUALITY_GROUP_LAYOUTS, DEFAULT_QUALITY_GROUP_LAYOUT, isQualityGroupLayout } from "./badge-styles"
@@ -76,6 +76,42 @@ type LandscapeMapKey = keyof LandscapeServerDefaults | FrameKey
 /** Chiavi cornice portrait: mai congelate nel profilo landscape. */
 const FRAME_KEYS_SET: ReadonlySet<string> = new Set<string>(FRAME_KEYS)
 
+/**
+ * Cornici default che il preset possiede oltre al portrait Standard
+ * (Network/Quality sono nella mappa): Separate, varianti Fresh/Card (portrait)
+ * e Landscape (flat separati, scritti solo dall'apply landscape). Senza di
+ * esse le cornici di quei layout restano globali e ogni preset le eredita.
+ */
+const PRESET_EXTRA_PORTRAIT_FRAME_KEYS: readonly string[] = ["defaultSeparateFrame", ...DEFAULT_VARIANT_FRAME_KEYS]
+const PRESET_LANDSCAPE_FRAME_KEYS: readonly string[] = DEFAULT_LAND_FRAME_KEYS
+const presetFrameSlotSchema = badgeFrameFieldSchema.nullable().optional()
+const presetExtraFrameSchemas = Object.fromEntries(
+  [...DEFAULT_VARIANT_FRAME_KEYS, ...DEFAULT_LAND_FRAME_KEYS].map((k) => [k, presetFrameSlotSchema]),
+)
+
+/**
+ * Apply personale (solo globale/Impostazioni, non per-titolo): il preset
+ * possiede le sue cornici, assente = nessuna cornice, mai quella viva
+ * (altrimenti modificarla altera tutti i preset). Pura.
+ */
+function withOwnedFrames<T extends VisualPresetValues>(values: T): T {
+  const v = { ...(values as unknown as Record<string, unknown>) }
+  for (const k of ["defaultNetworkFrame", "defaultQualityFrame", ...PRESET_EXTRA_PORTRAIT_FRAME_KEYS, ...PRESET_LANDSCAPE_FRAME_KEYS]) {
+    if (v[k] === undefined) v[k] = null
+  }
+  return v as unknown as T
+}
+
+/** Flat cornice landscape presenti in un risultato di apply (da inoltrare con il solo profilo). */
+export function pickLandscapeFrames(applied: VisualPresetValues): Partial<VisualPresetValues> {
+  const out: Record<string, unknown> = {}
+  for (const k of PRESET_LANDSCAPE_FRAME_KEYS) {
+    const v = (applied as unknown as Record<string, unknown>)[k]
+    if (v !== undefined) out[k] = v
+  }
+  return out as Partial<VisualPresetValues>
+}
+
 /** Only visual defaults: credentials, providers, catalogs and region never enter a preset. */
 export const visualPresetValuesSchema = z.object({
   defaultGlobalBadges: z.boolean(), defaultRankingBadges: z.boolean(),
@@ -148,6 +184,7 @@ export const visualPresetValuesSchema = z.object({
   defaultQualityAnchor: z.enum(QUALITY_ANCHORS).optional(),
   // Cornice qualità globale portrait (come le ancore: chiave default* nel preset).
   ...defaultFrameFieldSchemas(),
+  ...presetExtraFrameSchemas,
   defaultSeparateAnchor: z.enum(SEPARATE_ANCHORS).optional(),
   defaultTopBadgeAnchor: z.enum(TOP_BADGE_ANCHORS).optional(),
   defaultExtraBadgeAnchor: z.enum(EXTRA_BADGE_ANCHORS).optional(),
@@ -570,6 +607,10 @@ function portraitPatchWithMap(
     const v = source[flatKey]
     if (v !== undefined) out[flatKey] = v
   }
+  // Le cornici sono del preset (ready incluso): assente = nessuna cornice,
+  // mai quella viva, così modificarla dall'anteprima non muove i preset.
+  for (const k of PRESET_EXTRA_PORTRAIT_FRAME_KEYS) out[k] = source[k] ?? null
+  for (const k of ["defaultNetworkFrame", "defaultQualityFrame"]) out[k] = source[k] ?? null
   return out as Partial<VisualPresetValues>
 }
 
@@ -580,7 +621,7 @@ function portraitPatchWithMap(
  * instead of inheriting the live previous look. Globals stay excluded.
  */
 export function personalPortraitPatch(values: VisualPresetValues): Partial<VisualPresetValues> {
-  return portraitPatchWithMap(normalizePersonalPreset(values), PERSONAL_FLAT_TO_LANDSCAPE)
+  return portraitPatchWithMap(withOwnedFrames(normalizePersonalPreset(values)), PERSONAL_FLAT_TO_LANDSCAPE)
 }
 
 /**
@@ -771,7 +812,7 @@ export function applyPortraitIsolated(current: VisualPresetValues, preset: Visua
 export function applyPersonalPortraitIsolated(current: VisualPresetValues, preset: VisualPresetValues): VisualPresetValues {
   return applyPortraitIsolatedWithMap(
     current,
-    normalizePersonalPreset(preset),
+    withOwnedFrames(normalizePersonalPreset(preset)),
     PERSONAL_FLAT_TO_LANDSCAPE,
     personalNullInheritKeys(),
   )
@@ -837,8 +878,15 @@ function applyPortraitIsolatedWithMap(
  * le forme: ogni apply lo scrive.
  */
 function withLandscapeTypeIcon(applied: VisualPresetValues, preset: VisualPresetValues): VisualPresetValues {
+  // Cornici landscape: flat propri del preset (mai le chiavi portrait).
+  const frames: Record<string, unknown> = {}
+  for (const k of PRESET_LANDSCAPE_FRAME_KEYS) {
+    const v = (preset as unknown as Record<string, unknown>)[k]
+    frames[k] = v ?? null
+  }
   return {
     ...applied,
+    ...frames,
     defaultTypeIconLandscape: preset.defaultTypeIcon ?? false,
     defaultWatchProviders: preset.defaultWatchProviders ?? false,
   } as unknown as VisualPresetValues
@@ -869,7 +917,7 @@ export function applyLandscapeIsolated(current: VisualPresetValues, preset: Visu
 export function applyPersonalLandscapeIsolated(current: VisualPresetValues, preset: VisualPresetValues): VisualPresetValues {
   const currentLand = { ...(((current.landscape ?? {}) as unknown) as Record<string, unknown>) }
   const patch = personalLandscapeProfilePatch(preset) as unknown as Record<string, unknown>
-  return withLandscapeTypeIcon({ ...current, landscape: { ...currentLand, ...patch } } as unknown as VisualPresetValues, preset)
+  return withLandscapeTypeIcon({ ...current, landscape: { ...currentLand, ...patch } } as unknown as VisualPresetValues, withOwnedFrames(normalizePersonalPreset(preset)))
 }
 
 /**

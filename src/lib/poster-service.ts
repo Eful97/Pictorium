@@ -62,6 +62,7 @@ import { resolveBadgePlacement } from "./poster-badge-placement"
 import { reportBadgeGeometry } from "./poster-badge-geometry"
 import { composeCardLayer } from "./poster-card-compose"
 import { composeFinalPoster } from "./poster-final-composite"
+import { PRE_EFFECTS_DEFAULT } from "./pre-effects"
 import { getVignette,getLandscapeScrim,getPreReleaseDim,getTopShade } from "./poster-overlay-cache"
 import { resizeLogoCached,backdropMetaCached,resizeBackdropCached } from "./poster-image-cache"
 import { placeBottomRow } from "./poster-bottom-placement"
@@ -129,6 +130,7 @@ export async function generatePosterBuffer(input: GenerationInput): Promise<Buff
     qLabel, queryExtra, qNetLogo, networkLogo, networkLogoPosition = "auto", logoAnchor = "auto", qualityAnchor = "auto", separateAnchor = "auto", topBadgeAnchor = "auto", extraBadgeAnchor = "auto", bottomAnchor = "auto", networkLogoFollowTitle, networkFixedX, networkFixedY, onNetworkGeometry, onBadgeGeometry, badgeItemTransforms, onAccentMeta, sd, accentOverride, imdbTop250, whatsonFeatures,
     logoSrc, backdropSrc, analysisKey,
     preRelease = false,
+    preEffects = PRE_EFFECTS_DEFAULT,
     preBeige = false,
     preInTheaters = false,
     hideLogo = false,
@@ -676,11 +678,11 @@ export async function generatePosterBuffer(input: GenerationInput): Promise<Buff
   // Velo pre-digitale: sopra poster/vignetta ma sotto logo e badge (restano
   // luminosi e leggibili). Stato del contenuto con il proprio selettore
   // (`preRelease`), indipendente dal master "Badge extra" e dalle classifiche.
-  // Solo fase "non ancora uscito": un film già in sala mostra il solo badge
-  // "Al cinema", con artwork nitido e non scurito (la sfocatura finale è
-  // legata a `showComingSoon`, quindi già assente in questa fase).
+  // Vale per entrambe le fasi (non ancora uscito e "Al cinema"): finché non
+  // c'è la release digitale il titolo resta velato; in grigio resta anche il
+  // chrome, tranne il nastro (vedi `composeFinalPoster`).
   // Costante cachata, nessun cambio di output a flag spento.
-  if (preRelease && !preInTheaters) {
+  if (preRelease) {
     composites.push({ input: await getPreReleaseDim(CW, CH), top: 0, left: 0 })
   }
   // Ombra lineare superiore (default 50 × 25% canvas): sopra vignetta/velo
@@ -1218,6 +1220,7 @@ export async function generatePosterBuffer(input: GenerationInput): Promise<Buff
   // fitCompositeToCanvas (valid layers return unchanged); a miss falls back
   // to the legacy prepend order.
   let freshBottomShadeLayer: PosterComposite | null = null
+  let comingSoonRibbonLayer: PosterComposite | null = null
   if (safeComingSoonResult && ribbonLayout) {
     // Native corner anchor (byte-identical): the ribbon layer carries
     // transparent padding and the negative `-offset` clips it into the
@@ -1230,11 +1233,12 @@ export async function generatePosterBuffer(input: GenerationInput): Promise<Buff
       effComingSoonSide === "right"
         ? Math.round(CW - safeComingSoonResult.w + ribbonLayout.offset)
         : -ribbonLayout.offset
-    composites.push({
+    comingSoonRibbonLayer = {
       input: safeComingSoonResult.png,
       top: Math.round(comingSoonBaseTop),
       left: Math.round(comingSoonBaseLeft),
-    })
+    }
+    composites.push(comingSoonRibbonLayer)
   }
   // Network: centrato sopra il logo film quando c'è un badge alto
   // (nastro Netflix, badge centrale rank/extra, o angolo Coming Soon);
@@ -1452,7 +1456,7 @@ export async function generatePosterBuffer(input: GenerationInput): Promise<Buff
   // -----------------------------------------------------------------------
   return composeFinalPoster({
     composites, CW, CH, isLandscape, isCard, cardPng, freshBaseBuf, freshBottomShadeLayer,
-    seasonalTheme, seasonalFrameAfter, blurOverlay, showComingSoon: showComingSoon && !preInTheaters, glassLayers, glassBlurOverrides,
+    seasonalTheme, seasonalFrameAfter, blurOverlay, showComingSoon, comingSoonRibbonLayer, preEffects, glassLayers, glassBlurOverrides,
     typeIcon, typeIconInlineAux, genreTypeIconInline: !!(genreTypeIcon && safeGenreBadgeResult),
     mediaType, badgePw, format: input.format, imageQuality: input.imageQuality,
   })

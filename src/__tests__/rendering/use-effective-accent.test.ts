@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 /**
  * useEffectiveAccent (client, header transport): pure display selector over
  * the record published by `usePosterPreview` from the `X-Pictorium-Accent`

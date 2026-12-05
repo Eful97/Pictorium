@@ -199,7 +199,10 @@
   "ui.tagNextEpisode": "Prossimo episodio",
   "ui.tagSubgenresAll": "Tutti i sottogeneri",
   "ui.sourcesImdbOnly": "Solo IMDb",
-  "ui.preReleaseHint": "Nastro rosso (In uscita / Prossimamente / Al cinema) + velo scuro. Spento: stesse etichette come badge beige normali. Solo film.",
+  "ui.preReleaseHint": "Nastro rosso (In uscita / Prossimamente / Al cinema) + velo scuro. Spento: stesse etichette come badge beige normali. Solo film.",
+  "ui.preFxBlur": "Sfoca la locandina",
+  "ui.preFxGray": "Scala di grigio",
+  "ui.preFxLogo": "Includi logo e badge",
   "ui.source_imdb": "IMDb",
   "ui.source_tmdb": "TMDB",
   "ui.source_mdblist": "MDBList",
@@ -511,6 +514,43 @@
   "ui.listsRefreshed": "Liste aggiornate",
   "ui.listsPartial": "Liste aggiornate in parte — alcuni provider non hanno risposto, titoli precedenti conservati",
   "ui.catalogSyncFailed": "Cataloghi salvati solo in locale. Sincronizzazione con il server non riuscita.",
+
+  "ui.hideUnreleasedMovies": "Nascondi i titoli non ancora usciti in digitale",
+
+  "ui.hideUnreleasedMoviesHint": "Toglie dai cataloghi Pictorium i film ancora al cinema o in arrivo, finché non sono disponibili in streaming, noleggio o acquisto nella tua regione.",
+
+
+  "ui.networkLogoHint": "Mostra sul poster il marchio dello studio o della rete (es. Netflix, HBO) per i titoli che ne hanno uno.",
+
+
+  "ui.blurSectionHint": "Una fascia sfocata sul bordo inferiore del poster che mantiene leggibili i badge. Altezza: quanto sale; Intensità: quanto sfoca; Dissolvenza: quanto sfuma; Oscurità: quanto scurisce; Tinta: quanto colore del poster assorbe.",
+
+
+  "ui.topShadeHint": "Scurisce il bordo superiore del poster per far risaltare ranking e badge extra. Imposta 0 per disattivarlo.",
+
+
+  "ui.followTitleLogoHint": "Attivo: il logo della rete resta agganciato al logo del titolo ovunque si sposti. Spento: usa la posizione X/Y fissa qui sotto.",
+
+
+  "ui.logoFitHint": "Quando esiste il logo del titolo, sceglie il poster più adatto così il logo non stona con l'immagine.",
+
+
+  "ui.autoRotateHint": "Ogni 24 ore ogni titolo passa a un altro dei suoi poster o sfondi puliti (senza testo) disponibili.",
+
+
+  "ui.dataFileHint": "Fai il backup o ripristina poster, preset e impostazioni come file JSON.",
+
+
+  "ui.repeatSetupHint": "Rilancia il tour di benvenuto. Impostazioni, chiavi e poster non vengono modificati.",
+
+
+  "ui.maintenanceHint": "Warmup precarica cataloghi e poster così la prima richiesta di Stremio è veloce. Svuota cache elimina la cache generata; tutto viene ricostruito su richiesta.",
+
+
+  "ui.priorityNamesHint": "Riordina i cataloghi, rinominali e scegli quali mostrare nella Home di Stremio.",
+
+
+  "ui.addonModeHint": "Importa un catalogo da un altro addon Stremio e mostralo con i poster Pictorium.",
   "ui.customPreviewOnly": "Anteprima parziale: non è stato possibile caricare tutti i titoli. Riapri la lista per riprovare.",
   "ui.customGridLimit": "Vengono mostrati al massimo 500 titoli della lista.",
   "ui.animeFallback": "Fallback: animazione giapponese da TMDB",
@@ -932,6 +972,7 @@
   "ui.proxyCopyLink": "Copia Link Proxy",
   "ui.proxyOpenStremio": "Apri su Stremio",
   "ui.proxyHint": "Inserisci l'URL di un add-on per generare il tuo link proxy personalizzato.",
+  "ui.proxySignError": "Impossibile creare un link proxy firmato. Sblocca le impostazioni (PIN, token admin o password dello spazio) e riprova",
   "ui.proxyMappingNote": "I titoli senza poster salvato usano i default server — salva un poster in Pictorium per fissarne l'aspetto.",
   "ui.profileCreateOrAccess": "Crea o accedi ad un profilo per iniziare",
   "ui.uuidGenerating": "Generazione UUID...",
@@ -1041,6 +1082,7 @@
   "ui.pinLockTitle": "Pannello Protetto",
   "ui.pinLockSubtitle": "Inserisci il PIN o la password per sbloccare Pictorium",
   "ui.pinLockWrong": "PIN o password non corretti",
+  "ui.pinLockLocked": "Troppi tentativi errati. Riprova tra {n} min",
   "ui.pinLockDelete": "Cancella",
   "ui.pinLockUnlock": "Sblocca",
   "ui.pinConnError": "Errore di connessione al server",
@@ -1377,6 +1419,7 @@
   "ui.traktUnavailable": "Trakt momentaneamente non disponibile — riprova tra poco.",
   "ui.traktNotConfigured": "Login Trakt non configurato su questa istanza: l'operatore deve impostare il client ID Trakt e l'URI di redirect.",
   "ui.traktLockedHint": "Accedi al tuo spazio per gestire la connessione Trakt.",
+  "ui.traktPrivacyHint": "Chiunque abbia il link del tuo addon può sfogliare i cataloghi che serve, comprese le liste Trakt private. Condividi quel link solo con persone di fiducia.",
   "ui.traktConnError": "Errore di connessione.",
   "ui.traktDisconnectOk": "Trakt scollegato.",
   "ui.traktCallbackConnected": "Trakt collegato!",

@@ -8,6 +8,7 @@ import { rateLimit, rateLimitKey, rateLimitResponse } from "@/lib/rate-limit"
 import { createLogger } from "@/lib/logger"
 import { envWithFallback } from "@/lib/env-compat"
 import { isPublicPosterInstance } from "@/lib/poster-params-hardening"
+import { verifyProxyTarget } from "@/lib/proxy-target-signature"
 import {
   BodyTooLargeError,
   hopSignal,
@@ -99,6 +100,22 @@ export function isAllowedByAllowlist(url: URL): boolean {
   return false
 }
 
+/**
+ * Target non firmato ammesso? Solo se l'operatore l'ha previsto: host nella
+ * lista esplicita `PROXY_ALLOW_DOMAINS`, oppure `PROXY_ALLOW_UNSIGNED=1`
+ * (link proxy creati prima della firma). Altrimenti serve `sig` (vedi
+ * proxy-target-signature): senza, l'istanza era un relay JSON aperto verso
+ * qualunque host pubblico.
+ */
+function unsignedTargetAllowed(url: URL): boolean {
+  if (envWithFallback("PROXY_ALLOW_UNSIGNED") === "1") return true
+  const raw = envWithFallback("PROXY_ALLOW_DOMAINS")
+  const domains = (raw ?? "").split(",").map((d) => d.trim().toLowerCase()).filter(Boolean)
+  if (domains.length === 0) return false
+  const host = url.hostname.toLowerCase()
+  return domains.some((d) => host === d || host.endsWith(`.${d}`))
+}
+
 /** Converte un rifiuto di policy del fetch sicuro negli stessi status/body della route. */
 function safeFetchDeniedResponse(e: SafeFetchDeniedError): Response {
   if (e.reason === "allowlist") {
@@ -173,6 +190,20 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ path
     return Response.json({ error: "Invalid target URL" }, { status: 400, headers: corsHeaders() })
   }
 
+  const sig = searchParams.get("sig")
+  let parsedTarget: URL
+  try {
+    parsedTarget = new URL(targetUrl)
+  } catch {
+    return Response.json({ error: "Invalid target URL" }, { status: 400, headers: corsHeaders() })
+  }
+  if (!(await verifyProxyTarget(targetUrl, sig)) && !unsignedTargetAllowed(parsedTarget)) {
+    return Response.json(
+      { error: "Unsigned proxy target: create the proxy link again from Pictorium" },
+      { status: 403, headers: corsHeaders() },
+    )
+  }
+
   const firstPath = path[0] || ""
 
   // 1. Manifest Proxy
@@ -228,7 +259,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ path
     // Esclusi i parametri di controllo del proxy stesso e le chiavi API
     // (fix M6): la chiave TMDB/MDBList dell'utente non deve finire sul server
     // dell'addon proxyato.
-    const STRIPPED_PARAMS = new Set(["target", "url", "u", "user", "api_key", "apikey", "x-api-key", "mdblist_key"])
+    const STRIPPED_PARAMS = new Set(["target", "url", "u", "user", "sig", "api_key", "apikey", "x-api-key", "mdblist_key"])
     const targetQuery = new URLSearchParams()
     for (const [k, v] of searchParams) {
       if (STRIPPED_PARAMS.has(k.toLowerCase())) continue

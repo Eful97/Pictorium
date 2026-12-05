@@ -198,7 +198,10 @@
   "ui.tagNextEpisode": "Episodul următor",
   "ui.tagSubgenresAll": "Toate subgenurile",
   "ui.sourcesImdbOnly": "Doar IMDb",
-  "ui.preReleaseHint": "Văl întunecat + bandă „În curând”. Doar pentru filme, până la detectarea unei lansări digitale/streaming.",
+  "ui.preReleaseHint": "Văl întunecat + bandă „În curând”. Doar pentru filme, până la detectarea unei lansări digitale/streaming.",
+  "ui.preFxBlur": "Estompează afișul",
+  "ui.preFxGray": "Tonuri de gri",
+  "ui.preFxLogo": "Include logo și insigne",
   "ui.source_imdb": "IMDb",
   "ui.source_tmdb": "TMDB",
   "ui.source_mdblist": "MDBList",
@@ -909,6 +912,7 @@
   "ui.proxyCopyLink": "Copiază linkul proxy",
   "ui.proxyOpenStremio": "Deschide în Stremio",
   "ui.proxyHint": "Introdu un URL de add-on pentru a genera linkul tău proxy personalizat.",
+  "ui.proxySignError": "Nu s-a putut crea un link proxy semnat. Deblochează setările (PIN, token de administrator sau parola spațiului) și încearcă din nou",
   "ui.proxyMappingNote": "Titlurile fără un poster salvat folosesc valorile implicite ale serverului — salvează un poster în Pictorium pentru a-i fixa aspectul.",
   "ui.profileCreateOrAccess": "Creează sau accesează un profil pentru a începe",
   "ui.uuidGenerating": "Se generează UUID...",
@@ -1018,6 +1022,7 @@
   "ui.pinLockTitle": "Panou protejat",
   "ui.pinLockSubtitle": "Introdu PIN-ul sau parola pentru a debloca Pictorium",
   "ui.pinLockWrong": "PIN sau parolă incorecte",
+  "ui.pinLockLocked": "Prea multe încercări greșite. Încearcă din nou peste {n} min",
   "ui.pinLockDelete": "Șterge",
   "ui.pinLockUnlock": "Deblochează",
   "ui.pinConnError": "Eroare de conexiune la server",
@@ -1182,6 +1187,43 @@
   "ui.installOtherDevice": "Instalează pe alt dispozitiv",
   "ui.listsPartial": "Liste actualizate parțial; titlurile anterioare sunt păstrate în caz de eroare",
   "ui.catalogSyncFailed": "Cataloage salvate local. Sincronizarea cu serverul a eșuat.",
+
+  "ui.hideUnreleasedMovies": "Ascunde titlurile încă nelansate digital",
+
+  "ui.hideUnreleasedMoviesHint": "Elimină din cataloagele Pictorium filmele aflate încă în cinema sau care urmează să apară, până când sunt disponibile prin streaming, închiriere sau cumpărare în regiunea ta.",
+
+
+  "ui.networkLogoHint": "Afișează pe poster sigla studioului sau a rețelei (ex. Netflix, HBO) pentru titlurile care o au.",
+
+
+  "ui.blurSectionHint": "O bandă estompată în partea de jos a posterului care păstrează insignele lizibile. Înălțime: cât urcă; Intensitate: cât de estompată; Atenuare: cât de lin se îmbină; Întuneric: cât de închisă; Nuanță: câtă culoare preia din poster.",
+
+
+  "ui.topShadeHint": "Întunecă marginea de sus a posterului pentru ca topul și insignele suplimentare să iasă în evidență. Setează 0 pentru dezactivare.",
+
+
+  "ui.followTitleLogoHint": "Activat: sigla rețelei rămâne atașată de sigla titlului oriunde s-ar muta. Dezactivat: folosește poziția fixă X/Y de mai jos.",
+
+
+  "ui.logoFitHint": "Când titlul are siglă, alege posterul care i se potrivește cel mai bine, ca sigla să nu se bată cu imaginea.",
+
+
+  "ui.autoRotateHint": "La fiecare 24 de ore, fiecare titlu trece la alt poster sau fundal curat (fără text) dintre cele disponibile.",
+
+
+  "ui.dataFileHint": "Fă backup sau restaurează posterele, presetările și setările într-un fișier JSON.",
+
+
+  "ui.repeatSetupHint": "Rulează din nou turul de bun venit. Setările, cheile și posterele tale nu se modifică.",
+
+
+  "ui.maintenanceHint": "Warmup preîncarcă cataloagele și posterele pentru ca prima cerere Stremio să fie rapidă. Șterge cache-ul elimină cache-ul generat; totul se reconstruiește la cerere.",
+
+
+  "ui.priorityNamesHint": "Reordonează cataloagele, redenumește-le și alege-le pe cele care apar în Home-ul Stremio.",
+
+
+  "ui.addonModeHint": "Importă un catalog dintr-un alt addon Stremio și afișează-l cu posterele Pictorium.",
   "ui.customPreviewOnly": "Previzualizare parțială. Redeschide lista pentru a încărca toate titlurile.",
   "ui.customGridLimit": "Sunt afișate cel mult 500 de titluri.",
   "ui.animeFallback": "Alternativă: animație japoneză de pe TMDB",
@@ -1377,6 +1419,7 @@
   "ui.traktUnavailable": "Trakt este temporar indisponibil — încearcă din nou în scurt timp.",
   "ui.traktNotConfigured": "Autentificarea Trakt nu este configurată pe această instanță: operatorul trebuie să seteze ID-ul de client Trakt și URI-ul de redirect.",
   "ui.traktLockedHint": "Conectează-te la spațiul tău pentru a gestiona conexiunea Trakt.",
+  "ui.traktPrivacyHint": "Oricine are linkul addonului tău poate răsfoi cataloagele pe care le oferă, inclusiv listele Trakt private. Distribuie acest link doar persoanelor de încredere.",
   "ui.traktConnError": "Eroare de conexiune.",
   "ui.traktDisconnectOk": "Trakt deconectat.",
   "ui.traktCallbackConnected": "Trakt conectat!",

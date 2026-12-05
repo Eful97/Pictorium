@@ -502,15 +502,8 @@ consultato sul percorso episodio (i rating dei titoli restano su
 `lib/cinemeta.ts`, invariati): i vecchi valori `cinemeta`/`imdb`/
 `imdb-cinemeta` sono accettati come alias del default ShowGrid, così un deploy
 esistente continua a funzionare. `PICTORIUM_EPISODE_RATINGS_PROVIDER` accetta
-`showgrid` (default), `tmdb`/`off` (solo voto TMDB, nessun provider esterno),
-`seriesgraph` e `dataset` (opt-in). Gli opt-in sono **fail-closed**: senza
-`PICTORIUM_NON_COMMERCIAL_ACK=1` e il rispettivo URL
-(`PICTORIUM_SERIESGRAPH_URL` / `PICTORIUM_IMDB_DATASET_URL`) il resolver
-logga un warning e usa ShowGrid, mai un bypass silenzioso dei termini della
-fonte. SeriesGraph richiede il consenso scritto dell'operatore; i dataset IMDb
-sono personal-use e non vengono mai ridistribuiti. SeriesGraph e dataset
-viaggiano come stub fail-closed (nessun fetch/import) finché consenso e
-implementazione non esistono. ShowGrid è attivo in produzione (nessun gate
+`showgrid` (default) e `tmdb`/`off` (solo voto TMDB, nessun provider esterno);
+un valore sconosciuto logga un warning e usa ShowGrid. ShowGrid è attivo in produzione (nessun gate
 ack/URL): `GET /api/sg/getEpisodeRatings?imdbID=<tt…>` (nessuna chiave, 8s
 timeout, cap 512KB), righe `sno`/`eno`/`r`/`v` mappate su `S:E` (ordine
 irrilevante, voti 0/fuori range/non numerici scartati), cache 12h con tag
@@ -518,8 +511,8 @@ irrilevante, voti 0/fuori range/non numerici scartati), cache 12h con tag
 è solo un override opzionale dell'origin (E2E mock/self-hosting), non un
 requisito. Un hit resta `imdb` nell'header (i valori sono il poll IMDb
 per-episodio servito da ShowGrid); l'header `X-Pictorium-Vote-Source` resta
-onesto (`imdb` | `tmdb` | `imdb-fallback`, quest'ultimo quando un opt-in
-configurato ma inutilizzabile è stato servito dal default ShowGrid) e l'id del
+onesto (`imdb` | `tmdb` | `imdb-fallback`, quest'ultimo quando un provider
+sconosciuto configurato è stato servito dal default ShowGrid) e l'id del
 provider effettivo entra nella cache key/ETag (`pr<provider>`); nessuna
 chiave/namespace nei log.
 
@@ -646,6 +639,33 @@ Fonti ammesse:
   cambio selezione non invalida piattaforme/anime; poster ed ETag seguono già
   via `sdHash`/`configHash`. `/api/trending/rank` custom risponde
   `private, no-cache` (l'URL non cambia con la selezione), JW resta `public`.
+
+## Filtro «nascondi film non ancora usciti in digitale» (`hideUnreleasedMovies`)
+
+Opt-in per spazio (default OFF, Impostazioni → Cataloghi), catalog-only: viaggia
+in `ServerDefaults` (`CATALOG_ONLY_DEFAULTS`, mai nell'hash poster), nel config
+token completo e in quello catalog-only (`useLocalConfigToken`, portato solo se
+ON). Assente/OFF = comportamento e byte identici, zero I/O in più.
+
+- **Dopo la cache del body**: `pictoriumCatalog` è un wrapper che filtra la
+  RISPOSTA (`catalog-handler/unreleased-filter.ts`); il body cachato resta
+  identico con toggle ON/OFF, nessun frammento di cache key, effetto immediato.
+  Snapshot pinnati, rank e finestre `skip` restano quelli della fonte: i titoli
+  nascosti non rinumerano mai (una Top 10 può mostrarne 9; la paginazione
+  `skip` può quindi avere piccoli salti).
+- **Ambito**: classifiche built-in, Top 10 streaming e TUTTI i cataloghi
+  importati (custom, addon). Esclusi: ricerca (`pictorium-search*`), anime e le
+  liste JW dinamiche `upcoming` (per definizione solo titoli non usciti). Solo
+  righe `type: movie`; le serie restano sempre.
+- **Rilevatore condiviso** `lib/pre-digital-detect.ts` (stessa precedenza del
+  badge poster: JustWatch > TMDB `release_dates` type 4 > watch providers ->
+  `resolveTheatricalPhase`), regione = `region.code` del catalogo come il
+  poster. Poster e catalogo concordano: nascosto = fase `upcoming|inTheaters`.
+- **Costi/fail-open**: film oltre la finestra (`isWithinDetectionWindow`, 365gg)
+  = zero rete; verdetti cachati per (regione, tmdbId) (nascosto 6h, visibile
+  24h, ignoto non cachato); id `tt` risolti via `tmdbFindByImdb` con mappa
+  stabile; concorrenza 5, 2.5s per titolo, 3s per pagina; qualsiasi
+  errore/timeout = titolo visibile.
 
 ## Cicli fissi delle classifiche built-in (`chart-generation.ts` + `chart-renewal.ts`)
 

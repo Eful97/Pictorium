@@ -130,6 +130,7 @@ interface DefaultsPosterPreviewProps {
     defaultBottomAnchor: import("@/lib/types").BottomAnchor
     defaultNetworkLogoFollowTitle: boolean | null
     defaultPreRelease: boolean
+    defaultPreEffects: string
     defaultRibbonEnabled: boolean
     defaultRibbonSide: "left" | "right"
     defaultPosterShape: import("@/lib/types").PosterShape
@@ -358,6 +359,7 @@ export function buildDefaultsPreviewUrlFromEditor(
       defaultBottomAnchor: ed.defaultBottomAnchor,
       defaultNetworkLogoFollowTitle: ed.defaultNetworkLogoFollowTitle,
       defaultPreRelease: ed.defaultPreRelease,
+      defaultPreEffects: ed.defaultPreEffects,
       defaultRibbonEnabled: ed.defaultRibbonEnabled,
       defaultRibbonSide: ed.defaultRibbonSide,
       defaultPosterShape: ed.defaultPosterShape,
@@ -619,6 +621,7 @@ export function DefaultsPosterPreview({ compact, floating, suspended, previewSha
     ed.defaultBottomAnchor,
     ed.defaultNetworkLogoFollowTitle,
     ed.defaultPreRelease,
+    ed.defaultPreEffects,
     ed.defaultRibbonEnabled,
     ed.defaultRibbonSide,
     ed.defaultPosterShape,

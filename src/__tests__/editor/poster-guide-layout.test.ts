@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 /**
  * Rankings cover-layout + preset-gallery contract (five-tab settings).
  *

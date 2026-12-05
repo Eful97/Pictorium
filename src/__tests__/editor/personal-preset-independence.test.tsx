@@ -732,6 +732,11 @@ describe("SettingsPanel personal portrait independence", () => {
     expect(savedParams.get("age")).toBe("1")
     expect(savedParams.get("agecountry")).toBe("GB")
     expect(savedParams.get("agebs")).toBe("knockout")
+    // Library changes are staged: the preset reaches the server on Save.
+    expect(presetStore, "nothing written before Save").toHaveLength(0)
+    fireEvent.click(screen.getByTestId("settings-save"))
+    await screen.findByText("ui.synced")
+    expect(presetStore.map((p) => p.name)).toEqual(["Mine"])
     first.unmount()
     cleanup()
 
@@ -881,6 +886,11 @@ describe("SettingsPanel personal landscape independence", () => {
     expect(savedParams.get("agecountry")).toBe("FR")
     expect(savedParams.get("agebs")).toBe("knockout")
     const savedThumb = thumbIdentity(tileThumb("MineWide"))
+    // Library changes are staged: the preset reaches the server on Save.
+    expect(presetStore, "nothing written before Save").toHaveLength(0)
+    fireEvent.click(screen.getByTestId("settings-save"))
+    await screen.findByText("ui.synced")
+    expect(presetStore.map((p) => p.name)).toEqual(["MineWide"])
     first.unmount()
     cleanup()
 

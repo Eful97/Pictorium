@@ -5,7 +5,7 @@ import { cacheInvalidate, cacheInvalidatePosterData, cacheInvalidatePosterDataFo
 import { bumpCatalogEpoch } from "@/lib/catalog-epoch"
 import { mappingSchema } from "@/lib/validation"
 import { checkAdminToken, requireAdminToken, isSameOrigin, adminAuthResponse, originMismatchResponse } from "@/lib/auth"
-import { checkUserAuth, getScopedUserId, extractUserParam, invalidUserResponse, isMultiUserEnabled, userAuthResponse, userRateLimitKey } from "@/lib/user-auth"
+import { checkUserAuth, getScopedUserId, extractUserParam, invalidUserResponse, isMultiUserEnabled, userAuthResponse, scopedRateLimitKey } from "@/lib/user-auth"
 import { getWarmupCatalogs } from "@/lib/catalog-definitions"
 import { getServerDefaults } from "@/lib/server-defaults"
 import { buildStremioPosterUrl } from "@/lib/stremio-poster-url"
@@ -39,7 +39,7 @@ export async function GET(req: NextRequest) {
   const { scoped, error } = resolveScope(req)
   // Rate limit per-utente (multi-user): il bucket segue il namespace, non
   // l'IP — la quota di A non brucia quella di B e viceversa.
-  const rl = await rateLimit(error ? rateLimitKey(req) : (scoped ? userRateLimitKey(req, scoped) : rateLimitKey(req)), "mappings")
+  const rl = await rateLimit(error ? rateLimitKey(req) : (scoped ? await scopedRateLimitKey(req, scoped) : rateLimitKey(req)), "mappings")
   if (!rl.ok) return rateLimitResponse(rl.retAfter)
   if (error) return error
   if (scoped) {
@@ -57,7 +57,7 @@ export async function GET(req: NextRequest) {
 
 export async function POST(req: NextRequest) {
   const { scoped, error } = resolveScope(req)
-  const rl = await rateLimit(error ? rateLimitKey(req) : (scoped ? userRateLimitKey(req, scoped) : rateLimitKey(req)), "mappings")
+  const rl = await rateLimit(error ? rateLimitKey(req) : (scoped ? await scopedRateLimitKey(req, scoped) : rateLimitKey(req)), "mappings")
   if (!rl.ok) return rateLimitResponse(rl.retAfter)
   if (error) return error
   if (scoped) {

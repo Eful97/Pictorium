@@ -291,6 +291,7 @@ function PortraitEffectiveGeometry({ editVal, editTxt, setEditVal, setEditTxt, e
         <span className="text-zinc-300">{t("ui.followTitleLogo")}</span>
         <Toggle value={followOn} onChange={onFollowChange} label={t("ui.followTitleLogo")} disabled={isCardAll || freezing || (followOn && followOffDisabled)} />
       </div>
+      <p className="text-[11px] text-zinc-400 leading-snug px-1 -mt-1">{t("ui.followTitleLogoHint")}</p>
       <div className="space-y-1.5 pt-1">
         {slider(<Search className="w-3.5 h-3.5" />, t("ui.scale"), ed.defaultNetworkLogoScale, 50, 150, 10, 200, (v) => { ed.setDefaultNetworkLogoScale(v) }, () => { ed.setDefaultNetworkLogoScale(100) }, "nls", "%")}
         <div title={isCardAll ? t("ui.posterLayoutCardControlsNote") : (isCardRanked ? t("ui.posterLayoutCardFallbackNote") : undefined)} aria-disabled={isCardAll || undefined}>
@@ -319,6 +320,7 @@ function PortraitEffectiveGeometry({ editVal, editTxt, setEditVal, setEditTxt, e
           <Toggle value={ed.defaultBlurEnabled} onChange={(v) => ed.setDefaultBlurEnabled(v)} label={t("ui.blurSection")} />
         </div>
       </div>
+      <p className="text-[11px] text-zinc-400 leading-snug -mt-1">{t("ui.blurSectionHint")}</p>
       {ed.defaultBlurEnabled ? (
         <>
           <GradientPresetRow current={{ gradientHeight: ed.defaultGradientHeight, blurIntensity: ed.defaultBlurIntensity, blurFade: ed.defaultBlurFade, blurDarkness: ed.defaultBlurDarkness, tintStrength: ed.defaultTintStrength, blurEnabled: ed.defaultBlurEnabled }} onApply={(v: GradientPresetValues) => { ed.setDefaultBlurEnabled(true); ed.setDefaultGradientHeight(v.gradientHeight); ed.setDefaultBlurIntensity(v.blurIntensity); ed.setDefaultBlurFade(v.blurFade); ed.setDefaultBlurDarkness(v.blurDarkness); ed.setDefaultTintStrength(v.tintStrength) }} naturalLabel={t("ui.gradientPresetNatural")} colorLabel={t("ui.gradientPresetColor")} neroLabel="Nero" addTitle={t("ui.gradientPresetAdd")} namePlaceholder={t("ui.gradientPresetName")} deleteLabel={t("ui.gradientPresetDelete")} />
@@ -336,6 +338,7 @@ function PortraitEffectiveGeometry({ editVal, editTxt, setEditVal, setEditTxt, e
       {/* Upper shade is applied by the renderer independently of the blur
           master (poster-service topShade): always editable, same resolvers. */}
       <div className="space-y-1.5 pt-1">
+        <p className="text-[11px] text-zinc-400 leading-snug">{t("ui.topShadeHint")}</p>
         {slider(<Circle className="w-3.5 h-3.5" />, t("ui.topShade"), ed.defaultTopShade, 0, 100, 0, 100, (v) => { ed.setDefaultTopShade(v) }, () => { ed.setDefaultTopShade(50) }, "tsdef", "%")}
         {slider(<Ruler className="w-3.5 h-3.5" />, t("ui.topShadeHeight"), ed.defaultTopShadeHeight, 0, 100, 0, 100, (v) => { ed.setDefaultTopShadeHeight(v) }, () => { ed.setDefaultTopShadeHeight(25) }, "tshdef", "%")}
       </div>
@@ -1201,6 +1204,7 @@ export function TransformPanel({ active, previewShape, onPreviewShapeChange, onP
             disabled={isCardAllDefaults || netFreezing || (portraitFollowOn && followOffDisabled)}
           />
         </div>
+        <p className="text-[11px] text-zinc-400 leading-snug px-1 -mt-1">{t("ui.followTitleLogoHint")}</p>
 
         <div className="space-y-1.5 pt-1">
           <SliderRow
@@ -1304,6 +1308,7 @@ export function TransformPanel({ active, previewShape, onPreviewShapeChange, onP
             />
           </div>
         </div>
+        <p className="text-[11px] text-zinc-400 leading-snug -mt-1">{t("ui.blurSectionHint")}</p>
 
         {ed.defaultBlurEnabled ? (
           <>
@@ -1443,6 +1448,7 @@ export function TransformPanel({ active, previewShape, onPreviewShapeChange, onP
         {/* Upper shade is applied by the renderer independently of the blur
             master (poster-service topShade): always editable, same resolvers. */}
         <div className="space-y-1.5 pt-1">
+            <p className="text-[11px] text-zinc-400 leading-snug">{t("ui.topShadeHint")}</p>
             <SliderRow
               icon={<Circle className="w-3.5 h-3.5" />}
               label={t("ui.topShade")}

@@ -4,12 +4,32 @@ import userEvent from "@testing-library/user-event"
 import { HomeHero } from "@/components/HomeHero"
 import { HomeStatusStrip } from "@/components/HomeStatusStrip"
 import { renderWithCtx } from "@/__tests__/test-utils"
+import * as posterEditorModule from "@/lib/contexts/PosterEditorContext"
+
+// Spy sul hook opzionale: i test landscape forzano il formato scelto nelle
+// impostazioni, gli altri restano sull'implementazione reale.
+const real = vi.hoisted(() => ({ hook: null as null | (() => ReturnType<typeof import("@/lib/contexts/PosterEditorContext").usePosterEditorOptional>) }))
+vi.mock("@/lib/contexts/PosterEditorContext", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/lib/contexts/PosterEditorContext")>()
+  real.hook = actual.usePosterEditorOptional
+  return { ...actual, usePosterEditorOptional: vi.fn(actual.usePosterEditorOptional) }
+})
+
+function forceDefaultShape(shape: "poster" | "landscape") {
+  vi.mocked(posterEditorModule.usePosterEditorOptional).mockImplementation(() => {
+    const ctx = real.hook!()
+    return ctx ? { ...ctx, defaultPosterShape: shape } : ctx
+  })
+}
 
 // M21: i poster del podio vengono scaricati via fetch con la chiave in header
 // x-api-key (object URL) — mai api_key nel DOM. Nei test il fetch è stub che
 // ritorna un blob qualunque.
-function stubPosterFetch() {
-  const fetchMock = vi.fn(async () => new Response(new Blob([new Uint8Array([1, 2, 3, 4])]), { status: 200 }))
+function stubPosterFetch(images: { backdrops: { file_path: string; iso_639_1: string | null }[] } = { backdrops: [] }) {
+  const fetchMock = vi.fn(async (u: RequestInfo | URL) =>
+    String(u).includes("/images?")
+      ? Response.json(images)
+      : new Response(new Blob([new Uint8Array([1, 2, 3, 4])]), { status: 200 }))
   vi.stubGlobal("fetch", fetchMock)
   return fetchMock
 }
@@ -21,6 +41,7 @@ function posterFetchUrls(fetchMock: ReturnType<typeof vi.fn>): string[] {
 }
 
 afterEach(() => {
+  vi.mocked(posterEditorModule.usePosterEditorOptional).mockImplementation(() => real.hook!())
   vi.useRealTimers()
   vi.unstubAllGlobals()
 })
@@ -107,6 +128,57 @@ describe("HomeHero", () => {
     const after = posterFetchUrls(fetchMock).length
     await act(async () => { await vi.advanceTimersByTimeAsync(10000) })
     expect(posterFetchUrls(fetchMock)).toHaveLength(after)
+  })
+
+  describe("default format landscape", () => {
+    const trending = [
+      { id: 100, media_type: "movie", title: "Movie A", name: "", poster_path: "/a.jpg", release_date: "2020-01-01", rank: 1 },
+    ] as const
+
+    it("renders the 16:9 comparison: shape=landscape poster vs the FIRST clean (textless) TMDB backdrop", async () => {
+      forceDefaultShape("landscape")
+      const fetchMock = stubPosterFetch({
+        backdrops: [
+          { file_path: "/with-text.jpg", iso_639_1: "en" },
+          { file_path: "/clean-1.jpg", iso_639_1: null },
+          { file_path: "/clean-2.jpg", iso_639_1: null },
+        ],
+      })
+      const { container } = renderWithCtx(<HomeHero />, { tmdbKey: "test-key", trending: [...trending] })
+      await waitFor(() => expect(posterFetchUrls(fetchMock)).toHaveLength(1))
+      expect(posterFetchUrls(fetchMock)[0]).toContain("shape=landscape")
+      expect(container.querySelector(".hero-stage")?.classList.contains("hero-stage-landscape")).toBe(true)
+      await waitFor(() => expect(container.querySelector(".hero-before")).not.toBeNull())
+      const before = container.querySelector(".hero-before")?.getAttribute("src") ?? ""
+      expect(before).toContain("/clean-1.jpg")
+      expect(before).not.toContain("with-text")
+      expect(before).not.toMatch(/\/a\.jpg/)
+      const imagesCall = (fetchMock.mock.calls as unknown as [RequestInfo | URL, RequestInit?][]).find(([u]) => String(u).includes("/images?"))!
+      expect(String(imagesCall[0])).not.toContain("api_key")
+      expect((imagesCall[1]?.headers as Record<string, string>)["x-api-key"]).toBe("test-key")
+    })
+
+    it("still compares (falls back to the TMDB poster) when there is no clean backdrop", async () => {
+      forceDefaultShape("landscape")
+      const fetchMock = stubPosterFetch({ backdrops: [{ file_path: "/with-text.jpg", iso_639_1: "en" }] })
+      const { container } = renderWithCtx(<HomeHero />, { tmdbKey: "test-key", trending: [...trending] })
+      await waitFor(() => expect(posterFetchUrls(fetchMock)).toHaveLength(1))
+      await waitFor(() => expect(container.querySelector(".hero-before")?.getAttribute("src")).toContain("/a.jpg"))
+      expect(screen.getByRole("slider")).toBeInTheDocument()
+    })
+  })
+
+  it("keeps the portrait comparison (no shape param, w500 poster) with the default portrait format", async () => {
+    const fetchMock = stubPosterFetch()
+    const { container } = renderWithCtx(<HomeHero />, {
+      tmdbKey: "test-key",
+      trending: [{ id: 100, media_type: "movie", title: "Movie A", name: "", poster_path: "/a.jpg", release_date: "2020-01-01", rank: 1 }],
+    })
+    await waitFor(() => expect(posterFetchUrls(fetchMock)).toHaveLength(1))
+    expect(fetchMock.mock.calls.some(([u]) => String(u).includes("/images?"))).toBe(false)
+    expect(posterFetchUrls(fetchMock)[0]).not.toContain("shape=")
+    expect(container.querySelector(".hero-stage-landscape")).toBeNull()
+    expect(container.querySelector(".hero-before")?.getAttribute("src")).toContain("/w500/a.jpg")
   })
 
   it("has no open-in-editor button: the hero only shows the comparison and style chips", () => {

@@ -198,7 +198,10 @@
   "ui.tagNextEpisode": "Następny odcinek",
   "ui.tagSubgenresAll": "Wszystkie podgatunki",
   "ui.sourcesImdbOnly": "Tylko IMDb",
-  "ui.preReleaseHint": "Ciemna zasłona + wstążka „Wkrótce”. Tylko filmy, do czasu wykrycia premiery cyfrowej/streamingowej.",
+  "ui.preReleaseHint": "Ciemna zasłona + wstążka „Wkrótce”. Tylko filmy, do czasu wykrycia premiery cyfrowej/streamingowej.",
+  "ui.preFxBlur": "Rozmyj plakat",
+  "ui.preFxGray": "Skala szarości",
+  "ui.preFxLogo": "Uwzględnij logo i odznaki",
   "ui.source_imdb": "IMDb",
   "ui.source_tmdb": "TMDB",
   "ui.source_mdblist": "MDBList",
@@ -909,6 +912,7 @@
   "ui.proxyCopyLink": "Kopiuj link proxy",
   "ui.proxyOpenStremio": "Otwórz w Stremio",
   "ui.proxyHint": "Wpisz URL dodatku, aby wygenerować spersonalizowany link proxy.",
+  "ui.proxySignError": "Nie udało się utworzyć podpisanego linku proxy. Odblokuj ustawienia (PIN, token administratora lub hasło przestrzeni) i spróbuj ponownie",
   "ui.proxyMappingNote": "Tytuły bez zapisanego plakatu używają domyślnych ustawień serwera — zapisz plakat w Pictorium, aby utrwalić jego wygląd.",
   "ui.profileCreateOrAccess": "Utwórz lub otwórz profil, aby zacząć",
   "ui.uuidGenerating": "Generowanie UUID...",
@@ -1018,6 +1022,7 @@
   "ui.pinLockTitle": "Panel chroniony",
   "ui.pinLockSubtitle": "Wpisz PIN lub hasło, aby odblokować Pictorium",
   "ui.pinLockWrong": "Nieprawidłowy PIN lub hasło",
+  "ui.pinLockLocked": "Zbyt wiele błędnych prób. Spróbuj ponownie za {n} min",
   "ui.pinLockDelete": "Usuń",
   "ui.pinLockUnlock": "Odblokuj",
   "ui.pinConnError": "Błąd połączenia z serwerem",
@@ -1182,6 +1187,43 @@
   "ui.installOtherDevice": "Zainstaluj na innym urządzeniu",
   "ui.listsPartial": "Listy częściowo odświeżone; zachowano poprzednie tytuły w razie błędu",
   "ui.catalogSyncFailed": "Katalogi zapisano lokalnie. Synchronizacja z serwerem nie powiodła się.",
+
+  "ui.hideUnreleasedMovies": "Ukryj tytuły niedostępne jeszcze cyfrowo",
+
+  "ui.hideUnreleasedMoviesHint": "Usuwa z katalogów Pictorium filmy, które są jeszcze w kinach lub dopiero się pojawią, dopóki nie będą dostępne w streamingu, wypożyczeniu lub zakupie w Twoim regionie.",
+
+
+  "ui.networkLogoHint": "Pokazuje na plakacie logo studia lub sieci (np. Netflix, HBO) dla tytułów, które je mają.",
+
+
+  "ui.blurSectionHint": "Rozmyty pas u dołu plakatu, który utrzymuje czytelność odznak. Wysokość: jak wysoko sięga; Intensywność: jak mocno rozmywa; Zanikanie: jak płynnie się wtapia; Ciemność: jak bardzo ściemnia; Odcień: ile koloru plakatu przejmuje.",
+
+
+  "ui.topShadeHint": "Przyciemnia górną krawędź plakatu, aby ranking i dodatkowe odznaki lepiej się wyróżniały. Ustaw 0, aby wyłączyć.",
+
+
+  "ui.followTitleLogoHint": "Włączone: logo sieci pozostaje przyczepione do logo tytułu, gdziekolwiek się ono przesunie. Wyłączone: używa stałej pozycji X/Y poniżej.",
+
+
+  "ui.logoFitHint": "Gdy tytuł ma logo, wybiera plakat, który najlepiej do niego pasuje, aby logo nie gryzło się z grafiką.",
+
+
+  "ui.autoRotateHint": "Co 24 godziny każdy tytuł przełącza się na inny z dostępnych czystych (bez tekstu) plakatów lub teł.",
+
+
+  "ui.dataFileHint": "Utwórz kopię zapasową lub przywróć plakaty, presety i ustawienia z pliku JSON.",
+
+
+  "ui.repeatSetupHint": "Ponownie uruchamia przewodnik powitalny. Twoje ustawienia, klucze i plakaty pozostają bez zmian.",
+
+
+  "ui.maintenanceHint": "Warmup wstępnie ładuje katalogi i plakaty, aby pierwsze żądanie Stremio było szybkie. Wyczyść pamięć podręczną usuwa wygenerowaną pamięć; wszystko jest odbudowywane na żądanie.",
+
+
+  "ui.priorityNamesHint": "Zmień kolejność katalogów, zmień ich nazwy i wybierz, które pojawią się na ekranie głównym Stremio.",
+
+
+  "ui.addonModeHint": "Zaimportuj katalog z innego dodatku Stremio i wyświetl go z plakatami Pictorium.",
   "ui.customPreviewOnly": "Częściowy podgląd. Otwórz listę ponownie, aby wczytać wszystkie tytuły.",
   "ui.customGridLimit": "Wyświetlono maksymalnie 500 tytułów.",
   "ui.animeFallback": "Alternatywa: japońska animacja z TMDB",
@@ -1377,6 +1419,7 @@
   "ui.traktUnavailable": "Trakt jest tymczasowo niedostępny — spróbuj ponownie za chwilę.",
   "ui.traktNotConfigured": "Logowanie Trakt nie jest skonfigurowane na tej instancji: operator musi ustawić identyfikator klienta Trakt i URI przekierowania.",
   "ui.traktLockedHint": "Zaloguj się do swojej przestrzeni, aby zarządzać połączeniem Trakt.",
+  "ui.traktPrivacyHint": "Każdy, kto ma link do Twojego dodatku, może przeglądać udostępniane katalogi, w tym prywatne listy Trakt. Udostępniaj ten link tylko zaufanym osobom.",
   "ui.traktConnError": "Błąd połączenia.",
   "ui.traktDisconnectOk": "Rozłączono Trakt.",
   "ui.traktCallbackConnected": "Połączono Trakt!",

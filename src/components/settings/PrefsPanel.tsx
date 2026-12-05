@@ -175,6 +175,7 @@ export function PrefsPanel({ active }: { active: boolean }) {
         </h3>
         <fieldset className="min-w-0 border-0 p-0 m-0">
           <legend className="sr-only">{t("ui.autoRotate")}</legend>
+          <p className="text-[11px] text-zinc-400 leading-relaxed pb-1">{t("ui.autoRotateHint")}</p>
           <div className="space-y-1 divide-y divide-white/[0.04]">
             <div className="flex items-center justify-between py-1.5">
               <span className="text-zinc-200 text-xs sm:text-sm font-medium flex items-center gap-2">

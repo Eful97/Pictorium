@@ -198,7 +198,10 @@
   "ui.tagNextEpisode": "Volgende aflevering",
   "ui.tagSubgenresAll": "Alle subgenres",
   "ui.sourcesImdbOnly": "Alleen IMDb",
-  "ui.preReleaseHint": "Donkere sluier + “Binnenkort”-lint. Alleen films, tot een digitale/streamrelease is gedetecteerd.",
+  "ui.preReleaseHint": "Donkere sluier + “Binnenkort”-lint. Alleen films, tot een digitale/streamrelease is gedetecteerd.",
+  "ui.preFxBlur": "Poster vervagen",
+  "ui.preFxGray": "Grijstinten",
+  "ui.preFxLogo": "Logo en badges meenemen",
   "ui.source_imdb": "IMDb",
   "ui.source_tmdb": "TMDB",
   "ui.source_mdblist": "MDBList",
@@ -909,6 +912,7 @@
   "ui.proxyCopyLink": "Proxylink Kopiëren",
   "ui.proxyOpenStremio": "Openen in Stremio",
   "ui.proxyHint": "Voer een addon-URL in om je gepersonaliseerde proxylink te genereren.",
+  "ui.proxySignError": "Kan geen ondertekende proxylink maken. Ontgrendel de instellingen (pincode, beheerderstoken of wachtwoord van je ruimte) en probeer het opnieuw",
   "ui.proxyMappingNote": "Titels zonder opgeslagen poster gebruiken serverstandaarden — sla een poster op in Pictorium om de look vast te zetten.",
   "ui.profileCreateOrAccess": "Maak een profiel of krijg toegang om te beginnen",
   "ui.uuidGenerating": "UUID genereren...",
@@ -1018,6 +1022,7 @@
   "ui.pinLockTitle": "Beveiligd Paneel",
   "ui.pinLockSubtitle": "Voer PIN of wachtwoord in om Pictorium te ontgrendelen",
   "ui.pinLockWrong": "PIN of wachtwoord onjuist",
+  "ui.pinLockLocked": "Te veel mislukte pogingen. Probeer het over {n} min opnieuw",
   "ui.pinLockDelete": "Verwijderen",
   "ui.pinLockUnlock": "Ontgrendelen",
   "ui.pinConnError": "Verbindingsfout met server",
@@ -1182,6 +1187,43 @@
   "ui.installOtherDevice": "Installeren op een ander apparaat",
   "ui.listsPartial": "Lijsten deels bijgewerkt; eerdere titels behouden bij fouten",
   "ui.catalogSyncFailed": "Catalogi lokaal opgeslagen. Serversynchronisatie mislukt.",
+
+  "ui.hideUnreleasedMovies": "Titels die nog niet digitaal uit zijn verbergen",
+
+  "ui.hideUnreleasedMoviesHint": "Haalt films die nog in de bioscoop draaien of binnenkort verschijnen uit de Pictorium-catalogi, totdat ze in jouw regio te streamen, huren of kopen zijn.",
+
+
+  "ui.networkLogoHint": "Toont het studio- of zenderlogo (bijv. Netflix, HBO) op de poster voor titels die er een hebben.",
+
+
+  "ui.blurSectionHint": "Een zachte vervaagde band onderaan de poster die badges leesbaar houdt. Hoogte: hoe ver hij omhoog komt; Intensiteit: hoe vaag; Fade: hoe soepel hij overloopt; Donkerte: hoe donker; Tint: hoeveel posterkleur hij overneemt.",
+
+
+  "ui.topShadeHint": "Maakt de bovenrand van de poster donkerder zodat ranking en extra badges opvallen. Zet op 0 om uit te zetten.",
+
+
+  "ui.followTitleLogoHint": "Aan: het zenderlogo blijft aan het titellogo vastzitten waar dat ook heen gaat. Uit: het gebruikt de vaste X/Y-positie hieronder.",
+
+
+  "ui.logoFitHint": "Als er een titellogo is, kiest het de poster die er het best bij past zodat het logo niet botst met de afbeelding.",
+
+
+  "ui.autoRotateHint": "Elke 24 uur schakelt elke titel over naar een andere van zijn beschikbare schone (tekstloze) posters of achtergronden.",
+
+
+  "ui.dataFileHint": "Maak een back-up van of herstel je posters, presets en instellingen als JSON-bestand.",
+
+
+  "ui.repeatSetupHint": "Start de welkomsttour opnieuw. Je instellingen, sleutels en posters blijven ongewijzigd.",
+
+
+  "ui.maintenanceHint": "Warmup laadt catalogi en posters vooraf zodat het eerste Stremio-verzoek snel is. Cache wissen verwijdert de gegenereerde cache; alles wordt op aanvraag opnieuw opgebouwd.",
+
+
+  "ui.priorityNamesHint": "Herorden je catalogi, hernoem ze en kies welke op de Stremio-startpagina verschijnen.",
+
+
+  "ui.addonModeHint": "Importeer een catalogus uit een andere Stremio-addon en toon hem met Pictorium-posters.",
   "ui.customPreviewOnly": "Gedeeltelijk voorbeeld. Heropen de lijst om alle titels te laden.",
   "ui.customGridLimit": "Maximaal 500 titels uit deze lijst.",
   "ui.animeFallback": "Alternatief: Japanse animatie van TMDB",
@@ -1377,6 +1419,7 @@
   "ui.traktUnavailable": "Trakt is tijdelijk niet beschikbaar — probeer het zo opnieuw.",
   "ui.traktNotConfigured": "Trakt-login is niet geconfigureerd op deze instantie: de beheerder moet de Trakt-client-ID en redirect-URI instellen.",
   "ui.traktLockedHint": "Log in op je ruimte om de Trakt-verbinding te beheren.",
+  "ui.traktPrivacyHint": "Iedereen met je addon-link kan de catalogi bekijken die hij levert, ook privé Trakt-lijsten. Deel die link alleen met mensen die je vertrouwt.",
   "ui.traktConnError": "Verbindingsfout.",
   "ui.traktDisconnectOk": "Trakt losgekoppeld.",
   "ui.traktCallbackConnected": "Trakt verbonden!",

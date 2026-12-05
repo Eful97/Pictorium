@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 ﻿import { describe, expect, it, beforeEach, afterAll, vi } from "vitest"
 import fsp from "node:fs/promises"
 import path from "node:path"

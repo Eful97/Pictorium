@@ -198,7 +198,10 @@
   "ui.tagNextEpisode": "Nächste Episode",
   "ui.tagSubgenresAll": "Alle Subgenres",
   "ui.sourcesImdbOnly": "Nur IMDb",
-  "ui.preReleaseHint": "Dark veil + “Coming soon” ribbon. Movies only, until a digital/streaming release is detected.",
+  "ui.preReleaseHint": "Dark veil + “Coming soon” ribbon. Movies only, until a digital/streaming release is detected.",
+  "ui.preFxBlur": "Poster unscharf",
+  "ui.preFxGray": "Graustufen",
+  "ui.preFxLogo": "Logo und Badges einbeziehen",
   "ui.source_imdb": "IMDb",
   "ui.source_tmdb": "TMDB",
   "ui.source_mdblist": "MDBList",
@@ -909,6 +912,7 @@
   "ui.proxyCopyLink": "Proxy-Link kopieren",
   "ui.proxyOpenStremio": "In Stremio öffnen",
   "ui.proxyHint": "Geben Sie die URL eines Addons ein, um Ihren personalisierten Proxy-Link zu generieren.",
+  "ui.proxySignError": "Signierter Proxy-Link konnte nicht erstellt werden. Entsperre die Einstellungen (PIN, Admin-Token oder Passwort deines Bereichs) und versuche es erneut",
   "ui.proxyMappingNote": "Titel ohne gespeichertes Poster nutzen die Server-Standards — speichere ein Poster in Pictorium, um das Aussehen festzulegen.",
   "ui.profileCreateOrAccess": "Erstellen Sie ein Profil oder greifen Sie zu, um zu beginnen",
   "ui.uuidGenerating": "UUID wird generiert...",
@@ -1018,6 +1022,7 @@
   "ui.pinLockTitle": "Geschütztes Panel",
   "ui.pinLockSubtitle": "PIN oder Passwort eingeben, um Pictorium zu entsperren",
   "ui.pinLockWrong": "PIN oder Passwort falsch",
+  "ui.pinLockLocked": "Zu viele Fehlversuche. Erneut versuchen in {n} Min.",
   "ui.pinLockDelete": "Löschen",
   "ui.pinLockUnlock": "Entsperren",
   "ui.pinConnError": "Verbindungsfehler zum Server",
@@ -1182,6 +1187,43 @@
   "ui.installOtherDevice": "Auf einem anderen Gerät installieren",
   "ui.listsPartial": "Listen teilweise aktualisiert; bisherige Titel bei Anbieterfehlern behalten",
   "ui.catalogSyncFailed": "Kataloge nur lokal gespeichert. Serversynchronisierung fehlgeschlagen.",
+
+  "ui.hideUnreleasedMovies": "Noch nicht digital erschienene Titel ausblenden",
+
+  "ui.hideUnreleasedMoviesHint": "Entfernt Filme, die noch im Kino laufen oder bevorstehen, aus den Pictorium-Katalogen, bis sie in deiner Region per Stream, Leihe oder Kauf verfügbar sind.",
+
+
+  "ui.networkLogoHint": "Zeigt für Titel mit Studio- oder Senderlogo (z. B. Netflix, HBO) dieses Logo auf dem Poster.",
+
+
+  "ui.blurSectionHint": "Ein weich verwischtes Band am unteren Posterrand, das Badges lesbar hält. Höhe: wie weit es hochreicht; Intensität: wie stark verwischt; Verlauf: wie sanft es übergeht; Dunkelheit: wie dunkel; Tönung: wie viel Posterfarbe es aufnimmt.",
+
+
+  "ui.topShadeHint": "Dunkelt den oberen Posterrand ab, damit Ranking und Zusatz-Badges hervorstechen. Auf 0 stellen zum Ausschalten.",
+
+
+  "ui.followTitleLogoHint": "An: Das Senderlogo bleibt am Titellogo, wohin es sich auch bewegt. Aus: Es nutzt die feste X/Y-Position unten.",
+
+
+  "ui.logoFitHint": "Wenn ein Titellogo vorhanden ist, wählt es das passendste Poster, damit das Logo nicht mit dem Bild kollidiert.",
+
+
+  "ui.autoRotateHint": "Alle 24 Stunden wechselt jeder Titel zu einem anderen seiner verfügbaren sauberen (textfreien) Poster oder Hintergründe.",
+
+
+  "ui.dataFileHint": "Sichere oder stelle deine Poster, Presets und Einstellungen als JSON-Datei wieder her.",
+
+
+  "ui.repeatSetupHint": "Startet die Willkommenstour erneut. Einstellungen, Schlüssel und Poster bleiben unverändert.",
+
+
+  "ui.maintenanceHint": "Warmup lädt Kataloge und Poster vorab, damit die erste Stremio-Anfrage schnell ist. Cache leeren entfernt den erzeugten Cache; alles wird bei Bedarf neu aufgebaut.",
+
+
+  "ui.priorityNamesHint": "Sortiere deine Kataloge neu, benenne sie um und wähle, welche auf der Stremio-Startseite erscheinen.",
+
+
+  "ui.addonModeHint": "Importiere einen Katalog aus einem anderen Stremio-Addon und zeige ihn mit Pictorium-Postern an.",
   "ui.customPreviewOnly": "Teilvorschau. Liste erneut öffnen, um alle Titel zu laden.",
   "ui.customGridLimit": "Bis zu 500 Titel dieser Liste.",
   "ui.animeFallback": "Alternative: japanische Animation von TMDB",
@@ -1377,6 +1419,7 @@
   "ui.traktUnavailable": "Trakt ist vorübergehend nicht verfügbar — versuche es gleich noch einmal.",
   "ui.traktNotConfigured": "Trakt-Anmeldung ist auf dieser Instanz nicht konfiguriert: Der Betreiber muss die Trakt-Client-ID und die Redirect-URI setzen.",
   "ui.traktLockedHint": "Melde dich bei deinem Bereich an, um die Trakt-Verbindung zu verwalten.",
+  "ui.traktPrivacyHint": "Jeder mit deinem Addon-Link kann die bereitgestellten Kataloge durchsuchen, auch private Trakt-Listen. Teile diesen Link nur mit Personen, denen du vertraust.",
   "ui.traktConnError": "Verbindungsfehler.",
   "ui.traktDisconnectOk": "Trakt getrennt.",
   "ui.traktCallbackConnected": "Trakt verbunden!",

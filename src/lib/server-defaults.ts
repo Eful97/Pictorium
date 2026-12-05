@@ -147,6 +147,8 @@ export interface LandscapeServerDefaults {
   logoAlign?: "left" | "center" | null
   /** Pre-digital effect (darken + Coming Soon badge, movies only). */
   preRelease?: boolean
+  /** Effetti pre-digitale (`prefx`: sottoinsieme di "bgl" o "0"). Assente = tutti. */
+  preEffects?: string
   ribbonSide?: "left" | "right"
   /** Corner Netflix-style ribbon (false = centered rank badge). */
   ribbonEnabled?: boolean
@@ -350,6 +352,8 @@ export interface ServerDefaults extends FrameFields, LandFrameFields, VariantFra
   networkLogoFollowTitle?: boolean | null
   /** Effetto pre-digitale (darken + badge Coming Soon, solo film). Default OFF. */
   preRelease?: boolean
+  /** Effetti pre-digitale (`prefx`: sottoinsieme di "bgl" o "0"). Assente = tutti. */
+  preEffects?: string
   ribbonSide?: "left" | "right"
   /** Nastro stile Netflix all'angolo (false = badge classifica centrato). Default ON. */
   ribbonEnabled?: boolean
@@ -474,6 +478,12 @@ export interface ServerDefaults extends FrameFields, LandFrameFields, VariantFra
    */
   catalogShowEmojis?: boolean
   /**
+   * Hide movies not yet released digitally (theatrical-only) from catalog
+   * responses. Absent/false = unchanged. Catalog-only: applied after the body
+   * cache, never part of any poster hash.
+   */
+  hideUnreleasedMovies?: boolean
+  /**
    * Per-catalog card format overrides, keyed by the actual manifest/route
    * catalog id. Persisted values are ONLY `poster`|`landscape`; an
    * absent/deleted key follows the global `posterShape`. See
@@ -559,6 +569,7 @@ const CATALOG_ONLY_DEFAULTS = [
   "catalogOrder",
   "catalogRenames",
   "catalogShowEmojis",
+  "hideUnreleasedMovies",
   "catalogShapes",
   "episodeMetadataSource",
   "episodeThumbnails",

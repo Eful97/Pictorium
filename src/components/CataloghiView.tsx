@@ -970,6 +970,7 @@ export function CataloghiView() {
                   e.stopPropagation()
                   setIsManagerOpen((prev) => !prev)
                 }}
+                title={t("ui.priorityNamesHint")}
                 className="flex items-center gap-2 px-3.5 py-2 rounded-xl bg-surface2 border border-white/10 hover:border-white/20 text-zinc-200 text-xs font-semibold hover:text-white active:scale-95 transition shadow-sm"
               >
                 <SlidersHorizontal className="w-3.5 h-3.5 text-accent-orange" />
@@ -985,6 +986,7 @@ export function CataloghiView() {
                   setIsAddAddonOpen((prev) => !prev)
                   setIsAddCustomOpen(false)
                 }}
+                title={t("ui.addonModeHint")}
                 className="flex items-center gap-2 px-3.5 py-2 rounded-xl bg-surface2 border border-white/10 hover:border-white/20 text-zinc-200 text-xs font-semibold hover:text-white active:scale-95 transition shadow-sm"
               >
                 <ListPlus className="w-4 h-4" />

@@ -43,6 +43,7 @@ import { DEFAULT_QUALITY_BADGE_OFFSET_X, DEFAULT_QUALITY_BADGE_OFFSET_Y } from "
 import type { RetiredBadgeFamilyBindings } from "./types"
 import { KNOWN_VIDEO_FORMATS } from "./av-specs"
 import { isQualityMarkId, type QualityMarkId } from "./quality-badge-pack"
+import { PRE_EFFECTS_ALL, canonicalPreEffects, preEffectsParam } from "./pre-effects"
 import type {
   ThumbnailBadgeAnchor,
   ThumbnailBadgeStyle,
@@ -228,6 +229,8 @@ export interface DefaultsState extends DefaultLandFrameState, DefaultVariantFram
   /** Il network segue il titolo di default (true = layout storico). */
   defaultNetworkLogoFollowTitle: boolean
   defaultPreRelease: boolean
+  /** Effetti del velo pre-digitale: sottoinsieme di "bgl" (blur/grigio/logo) o "0". */
+  defaultPreEffects: string
   defaultRibbonSide: RibbonSide
   /** Nastro stile Netflix all'angolo di default (false = badge classifica centrato). */
   defaultRibbonEnabled: boolean
@@ -482,6 +485,7 @@ const DEFAULT_FLAT_DEFAULTS: Omit<DefaultsState, "landscape"> = {
   defaultBottomAnchor: "auto",
   defaultNetworkLogoFollowTitle: true,
   defaultPreRelease: false,
+  defaultPreEffects: PRE_EFFECTS_ALL,
   defaultRibbonSide: "left",
   defaultRibbonEnabled: true,
   defaultPosterShape: "poster",
@@ -794,6 +798,8 @@ interface StoredDefaults extends StoredLandFrameFields, StoredVariantFrameFields
   bottomAnchor?: BottomAnchor
   networkLogoFollowTitle?: boolean
   defaultPreRelease?: boolean
+  defaultPreEffects?: string
+  preEffects?: string
   preRelease?: boolean
   defaultRibbonSide?: RibbonSide
   ribbonSide?: RibbonSide
@@ -1238,6 +1244,7 @@ function buildFromStored(d: StoredDefaults | null): DefaultsState {
       ? d.defaultBottomAnchor
       : (isBottomAnchor(d.bottomAnchor) ? d.bottomAnchor : "auto"),
     defaultPreRelease: d.defaultPreRelease ?? d.preRelease ?? false,
+    defaultPreEffects: canonicalPreEffects(d.defaultPreEffects ?? d.preEffects) ?? PRE_EFFECTS_ALL,
     defaultRibbonSide: d.defaultRibbonSide ?? d.ribbonSide ?? "left",
     defaultRibbonEnabled: d.defaultRibbonEnabled ?? d.ribbonEnabled ?? true,
     defaultPosterShape: storedDefaultShape ?? "poster",
@@ -1551,6 +1558,7 @@ export function defaultsToPayload(d: DefaultsState): Record<string, unknown> {
     bottomAnchor: d.defaultBottomAnchor,
     networkLogoFollowTitle: d.defaultNetworkLogoFollowTitle,
     preRelease: d.defaultPreRelease,
+    preEffects: preEffectsParam(d.defaultPreEffects) ?? undefined,
     ribbonSide: d.defaultRibbonSide,
     ribbonEnabled: d.defaultRibbonEnabled,
     posterShape: d.defaultPosterShape,

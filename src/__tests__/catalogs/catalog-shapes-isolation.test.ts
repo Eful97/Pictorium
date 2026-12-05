@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 /**
  * CatalogShapes isolation + clear semantics (correction1 for the per-catalog
  * format task).
@@ -48,6 +49,7 @@ vi.mock("@/lib/user-auth", () => ({
   isMultiUserEnabled: () => true,
   userAuthResponse: () => new Response("auth", { status: 401 }),
   userRateLimitKey: (req: Request) => `test:${req.url}`,
+  scopedRateLimitKey: async (req: Request) => `test:${req.url}`,
 }))
 
 import { userFetch } from "@/lib/http"

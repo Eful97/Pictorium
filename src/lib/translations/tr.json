@@ -198,7 +198,10 @@
   "ui.tagNextEpisode": "Sonraki bölüm",
   "ui.tagSubgenresAll": "Tüm alt türler",
   "ui.sourcesImdbOnly": "Yalnızca IMDb",
-  "ui.preReleaseHint": "Koyu perde + “Yakında” şeridi. Yalnızca filmler, dijital/yayın sürümü algılanana kadar.",
+  "ui.preReleaseHint": "Koyu perde + “Yakında” şeridi. Yalnızca filmler, dijital/yayın sürümü algılanana kadar.",
+  "ui.preFxBlur": "Afişi bulanıklaştır",
+  "ui.preFxGray": "Gri tonlama",
+  "ui.preFxLogo": "Logo ve rozetleri dahil et",
   "ui.source_imdb": "IMDb",
   "ui.source_tmdb": "TMDB",
   "ui.source_mdblist": "MDBList",
@@ -909,6 +912,7 @@
   "ui.proxyCopyLink": "Vekil Bağlantıyı Kopyala",
   "ui.proxyOpenStremio": "Stremio'da aç",
   "ui.proxyHint": "Kişiselleştirilmiş vekil bağlantınızı oluşturmak için bir eklenti URL'si girin.",
+  "ui.proxySignError": "İmzalı proxy bağlantısı oluşturulamadı. Ayarların kilidini açın (PIN, yönetici belirteci veya alanınızın parolası) ve tekrar deneyin",
   "ui.proxyMappingNote": "Kaydedilmiş posteri olmayan başlıklar sunucu varsayılanlarını kullanır — görünümünü kilitlemek için Pictorium'da bir poster kaydedin.",
   "ui.profileCreateOrAccess": "Başlamak için bir profil oluşturun veya erişin",
   "ui.uuidGenerating": "UUID oluşturuluyor...",
@@ -1018,6 +1022,7 @@
   "ui.pinLockTitle": "Korumalı Panel",
   "ui.pinLockSubtitle": "Pictorium'un kilidini açmak için PIN veya parola girin",
   "ui.pinLockWrong": "PIN veya parola yanlış",
+  "ui.pinLockLocked": "Çok fazla hatalı deneme. {n} dk sonra tekrar deneyin",
   "ui.pinLockDelete": "Sil",
   "ui.pinLockUnlock": "Kilidi aç",
   "ui.pinConnError": "Sunucuya bağlantı hatası",
@@ -1182,6 +1187,43 @@
   "ui.installOtherDevice": "Başka bir cihaza kur",
   "ui.listsPartial": "Listeler kısmen güncellendi; hatalarda önceki içerikler korundu",
   "ui.catalogSyncFailed": "Kataloglar yerel olarak kaydedildi. Sunucu eşitlemesi başarısız.",
+
+  "ui.hideUnreleasedMovies": "Henüz dijitalde çıkmamış yapımları gizle",
+
+  "ui.hideUnreleasedMoviesHint": "Hâlâ sinemada olan veya yakında çıkacak filmleri, bölgenizde akış, kiralama veya satın alma ile erişilebilir olana kadar Pictorium kataloglarından çıkarır.",
+
+
+  "ui.networkLogoHint": "Stüdyo veya ağ logosunu (ör. Netflix, HBO) bunlara sahip yapımlar için posterde gösterir.",
+
+
+  "ui.blurSectionHint": "Posterin altında rozetleri okunaklı tutan bulanık bir şerit. Yükseklik: ne kadar yükseldiği; Yoğunluk: ne kadar bulanık; Solma: ne kadar yumuşak geçtiği; Karanlık: ne kadar koyu; Ton: posterden ne kadar renk aldığı.",
+
+
+  "ui.topShadeHint": "Sıralama ve ek rozetler öne çıksın diye posterin üst kenarını karartır. Kapatmak için 0 yapın.",
+
+
+  "ui.followTitleLogoHint": "Açık: ağ logosu, nereye taşınırsa taşınsın başlık logosuna bağlı kalır. Kapalı: aşağıdaki sabit X/Y konumunu kullanır.",
+
+
+  "ui.logoFitHint": "Başlığın logosu varsa, logo görselle çatışmasın diye ona en uygun posteri seçer.",
+
+
+  "ui.autoRotateHint": "Her 24 saatte bir her yapım, mevcut temiz (yazısız) poster veya arka planlarından birine geçer.",
+
+
+  "ui.dataFileHint": "Posterlerinizi, hazır ayarlarınızı ve ayarlarınızı JSON dosyası olarak yedekleyin veya geri yükleyin.",
+
+
+  "ui.repeatSetupHint": "Karşılama turunu yeniden başlatır. Ayarlarınız, anahtarlarınız ve posterleriniz değişmez.",
+
+
+  "ui.maintenanceHint": "Warmup, ilk Stremio isteği hızlı olsun diye katalogları ve posterleri önceden yükler. Önbelleği temizle, oluşturulan önbelleği siler; her şey istek üzerine yeniden oluşturulur.",
+
+
+  "ui.priorityNamesHint": "Kataloglarınızı yeniden sıralayın, adlandırın ve Stremio Ana Sayfa'da hangilerinin görüneceğini seçin.",
+
+
+  "ui.addonModeHint": "Başka bir Stremio eklentisinden katalog içe aktarın ve Pictorium posterleriyle gösterin.",
   "ui.customPreviewOnly": "Kısmi önizleme. Tüm içerikleri yüklemek için listeyi tekrar açın.",
   "ui.customGridLimit": "En fazla 500 içerik gösteriliyor.",
   "ui.animeFallback": "Alternatif: TMDB Japon animasyonu",
@@ -1377,6 +1419,7 @@
   "ui.traktUnavailable": "Trakt geçici olarak kullanılamıyor — birazdan tekrar dene.",
   "ui.traktNotConfigured": "Trakt girişi bu örnekte yapılandırılmamış: operatörün Trakt istemci kimliğini ve yönlendirme URI'sini ayarlaması gerekir.",
   "ui.traktLockedHint": "Trakt bağlantısını yönetmek için alanında oturum aç.",
+  "ui.traktPrivacyHint": "Eklenti bağlantına sahip olan herkes, özel Trakt listeleri dahil sunduğu katalogları görebilir. Bu bağlantıyı yalnızca güvendiğin kişilerle paylaş.",
   "ui.traktConnError": "Bağlantı hatası.",
   "ui.traktDisconnectOk": "Trakt bağlantısı kesildi.",
   "ui.traktCallbackConnected": "Trakt bağlandı!",

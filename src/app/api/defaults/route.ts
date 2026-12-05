@@ -8,11 +8,12 @@ import { getServerDefaultsChecked, setServerDefaults, getServerDefaultsForUser, 
 import { cacheInvalidatePosterData } from "@/lib/cache"
 import { bumpCatalogEpoch } from "@/lib/catalog-epoch"
 import { checkAdminToken, requireAdminToken, isSameOrigin, adminAuthResponse, originMismatchResponse } from "@/lib/auth"
-import { checkUserAuth, getScopedUserId, extractUserParam, invalidUserResponse, isMultiUserEnabled, userAuthResponse, userRateLimitKey } from "@/lib/user-auth"
+import { checkUserAuth, getScopedUserId, extractUserParam, invalidUserResponse, isMultiUserEnabled, userAuthResponse, scopedRateLimitKey } from "@/lib/user-auth"
 import { rateLimit, rateLimitKey, rateLimitResponse } from "@/lib/rate-limit"
 import { getWarmupCatalogs } from "@/lib/catalog-definitions"
 import { createLogger } from "@/lib/logger"
 import { z } from "zod"
+const PRE_EFFECTS_SCHEMA = z.string().regex(/^(0|[bgl]{1,3})$/)
 import { MAX_DISABLED_NETWORKS } from "@/lib/network-keys"
 import { BADGE_STYLES, RANKING_BADGE_STYLES, QUALITY_BADGE_STYLES, AGE_BADGE_STYLES, AWARD_BADGE_MODES, BADGE_FONTS, SEPARATE_RATINGS_STYLES, EXTRA_BADGE_STYLES, EXTRA_BADGE_FOLLOW_RANK } from "@/lib/badge-styles"
 import { POSTER_LAYOUTS, POSTER_FRESH_SCOPES, NETWORK_LOGO_POSITIONS } from "@/lib/types"
@@ -202,6 +203,7 @@ const defaultsSchema = z.object({
   logoOffsetX: z.number().nullable().optional(),
   logoOffsetY: z.number().nullable().optional(),
   preRelease: z.boolean().optional(),
+  preEffects: PRE_EFFECTS_SCHEMA.optional(),
   ribbonSide: z.enum(["left", "right"]).optional(),
   ribbonEnabled: z.boolean().optional(),
   posterShape: z.enum(["poster", "landscape"]).optional(),
@@ -351,6 +353,7 @@ const defaultsSchema = z.object({
      */
     logoAlign: z.enum(["left", "center"]).nullable().optional(),
     preRelease: z.boolean().optional(),
+    preEffects: PRE_EFFECTS_SCHEMA.optional(),
     ribbonSide: z.enum(["left", "right"]).optional(),
     ribbonEnabled: z.boolean().optional(),
     sashOrder: z.array(z.string().max(20)).optional(),
@@ -366,6 +369,7 @@ const defaultsSchema = z.object({
   catalogOrder: z.array(z.string().max(80)).optional(),
   catalogRenames: z.record(z.string().max(80), z.string().max(100)).optional(),
   catalogShowEmojis: z.boolean().optional(),
+  hideUnreleasedMovies: z.boolean().optional(),
   // Per-catalog card format (TaskB): persisted values ONLY poster|landscape;
   // absent/deleted key = follow the global posterShape. Unknown enums fail
   // the PUT (never silently defaulted); prototype keys are rejected and the
@@ -456,7 +460,7 @@ export async function GET(req: NextRequest) {
   const scoped = getScopedUserId(rawUser)
   // Rate-limit come il PUT (prima era senza: oracolo password + scrypt senza
   // alcun freno oltre al fail limiter centrale).
-  const rl = await rateLimit(rawInvalid ? rateLimitKey(req) : (scoped ? userRateLimitKey(req, scoped) : rateLimitKey(req)), "defaults")
+  const rl = await rateLimit(rawInvalid ? rateLimitKey(req) : (scoped ? await scopedRateLimitKey(req, scoped) : rateLimitKey(req)), "defaults")
   if (!rl.ok) return rateLimitResponse(rl.retAfter)
   if (rawInvalid) return invalidUserResponse()
   if (scoped) {
@@ -498,7 +502,7 @@ export async function PUT(req: NextRequest) {
   const rawUser = extractUserParam(req)
   const rawInvalid = !!rawUser && isMultiUserEnabled() && !getScopedUserId(rawUser)
   const scoped = getScopedUserId(rawUser)
-  const rl = await rateLimit(rawInvalid ? rateLimitKey(req) : (scoped ? userRateLimitKey(req, scoped) : rateLimitKey(req)), "defaults")
+  const rl = await rateLimit(rawInvalid ? rateLimitKey(req) : (scoped ? await scopedRateLimitKey(req, scoped) : rateLimitKey(req)), "defaults")
   if (!rl.ok) return rateLimitResponse(rl.retAfter)
   if (rawInvalid) return invalidUserResponse()
   if (scoped) {

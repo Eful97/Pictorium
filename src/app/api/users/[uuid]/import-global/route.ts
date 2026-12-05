@@ -1,7 +1,7 @@
 import { NextRequest } from "next/server"
 import { getAll, importMappings, QuotaExceededError } from "@/lib/store"
 import { requireAdminToken, isSameOrigin, adminAuthResponse, originMismatchResponse } from "@/lib/auth"
-import { sanitizeUserId, invalidUserResponse, isMultiUserEnabled, userRateLimitKey } from "@/lib/user-auth"
+import { sanitizeUserId, invalidUserResponse, isMultiUserEnabled, scopedRateLimitKey } from "@/lib/user-auth"
 import { bumpCatalogEpoch } from "@/lib/catalog-epoch"
 import { rateLimit, rateLimitKey, rateLimitResponse } from "@/lib/rate-limit"
 
@@ -20,7 +20,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<Route
   }
   const { uuid } = await params
   const userId = sanitizeUserId(uuid)
-  const rl = await rateLimit(userId ? userRateLimitKey(req, userId) : rateLimitKey(req), "mappings")
+  const rl = await rateLimit(userId ? await scopedRateLimitKey(req, userId) : rateLimitKey(req), "mappings")
   if (!rl.ok) return rateLimitResponse(rl.retAfter)
   if (!userId) return invalidUserResponse()
   if (!(await requireAdminToken(req))) return adminAuthResponse()

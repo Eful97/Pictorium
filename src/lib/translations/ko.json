@@ -198,7 +198,10 @@
   "ui.tagNextEpisode": "다음 에피소드",
   "ui.tagSubgenresAll": "모든 하위 장르",
   "ui.sourcesImdbOnly": "IMDb만",
-  "ui.preReleaseHint": "Dark veil + “Coming soon” ribbon. Movies only, until a digital/streaming release is detected.",
+  "ui.preReleaseHint": "Dark veil + “Coming soon” ribbon. Movies only, until a digital/streaming release is detected.",
+  "ui.preFxBlur": "포스터 흐리게",
+  "ui.preFxGray": "흑백",
+  "ui.preFxLogo": "로고와 배지 포함",
   "ui.source_imdb": "IMDb",
   "ui.source_tmdb": "TMDB",
   "ui.source_mdblist": "MDBList",
@@ -745,6 +748,7 @@
   "ui.proxyCopyLink": "프록시 링크 복사",
   "ui.proxyOpenStremio": "Stremio에서 열기",
   "ui.proxyHint": "애드온 URL을 입력하여 전용 프록시 링크를 생성하세요.",
+  "ui.proxySignError": "서명된 프록시 링크를 만들 수 없습니다. 설정 잠금을 해제한 뒤(PIN, 관리자 토큰 또는 공간 비밀번호) 다시 시도하세요",
   "ui.proxyMappingNote": "저장된 포스터가 없는 타이틀은 서버 기본값을 사용합니다 — Pictorium에서 포스터를 저장하면 외관이 고정됩니다.",
   "ui.profileCreateOrAccess": "시작하려면 프로필을 만들거나 여세요",
   "ui.uuidGenerating": "UUID 생성 중...",
@@ -1018,6 +1022,7 @@
   "ui.pinLockTitle": "보호된 패널",
   "ui.pinLockSubtitle": "Pictorium의 잠금을 해제하려면 PIN 또는 비밀번호를 입력하세요",
   "ui.pinLockWrong": "PIN 또는 비밀번호가 올바르지 않습니다",
+  "ui.pinLockLocked": "잘못된 시도가 너무 많습니다. {n}분 후에 다시 시도하세요",
   "ui.pinLockDelete": "삭제",
   "ui.pinLockUnlock": "잠금 해제",
   "ui.pinConnError": "서버 연결 오류",
@@ -1182,6 +1187,43 @@
   "ui.installOtherDevice": "다른 기기에 설치",
   "ui.listsPartial": "목록이 일부 갱신되었습니다. 오류 시 이전 작품을 유지합니다",
   "ui.catalogSyncFailed": "카탈로그가 로컬에 저장되었습니다. 서버 동기화에 실패했습니다.",
+
+  "ui.hideUnreleasedMovies": "아직 디지털로 출시되지 않은 작품 숨기기",
+
+  "ui.hideUnreleasedMoviesHint": "극장 상영 중이거나 개봉 예정인 영화를 해당 지역에서 스트리밍, 대여 또는 구매할 수 있을 때까지 Pictorium 카탈로그에서 제외합니다.",
+
+
+  "ui.networkLogoHint": "스튜디오나 방송망 로고(예: Netflix, HBO)가 있는 작품의 포스터에 해당 로고를 표시합니다.",
+
+
+  "ui.blurSectionHint": "포스터 하단에서 배지를 읽기 쉽게 유지해 주는 흐림 띠입니다. 높이: 올라오는 정도, 강도: 흐림 정도, 페이드: 섞이는 부드러움, 어둡기: 어두운 정도, 색조: 포스터 색을 얼마나 반영할지.",
+
+
+  "ui.topShadeHint": "랭킹과 추가 배지가 돋보이도록 포스터 상단 가장자리를 어둡게 합니다. 끄려면 0으로 설정하세요.",
+
+
+  "ui.followTitleLogoHint": "켜짐: 방송망 로고가 어디로 움직여도 제목 로고에 붙어 있습니다. 꺼짐: 아래의 고정 X/Y 위치를 사용합니다.",
+
+
+  "ui.logoFitHint": "제목 로고가 있으면 로고가 이미지와 어긋나지 않도록 가장 잘 맞는 포스터를 고릅니다.",
+
+
+  "ui.autoRotateHint": "24시간마다 각 작품이 사용 가능한 깨끗한(텍스트 없는) 포스터나 배경 중 다른 것으로 바뀝니다.",
+
+
+  "ui.dataFileHint": "포스터, 프리셋, 설정을 JSON 파일로 백업하거나 복원합니다.",
+
+
+  "ui.repeatSetupHint": "환영 투어를 다시 실행합니다. 설정, 키, 포스터는 변경되지 않습니다.",
+
+
+  "ui.maintenanceHint": "Warmup은 첫 Stremio 요청이 빠르도록 카탈로그와 포스터를 미리 불러옵니다. 캐시 지우기는 생성된 캐시를 삭제하며, 모든 것은 필요할 때 다시 만들어집니다.",
+
+
+  "ui.priorityNamesHint": "카탈로그 순서를 바꾸고 이름을 변경하며 Stremio 홈에 표시할 카탈로그를 선택합니다.",
+
+
+  "ui.addonModeHint": "다른 Stremio 애드온의 카탈로그를 가져와 Pictorium 포스터로 표시합니다.",
   "ui.customPreviewOnly": "일부 미리보기입니다. 모든 작품을 불러오려면 목록을 다시 여세요.",
   "ui.customGridLimit": "최대 500개 작품을 표시합니다.",
   "ui.animeFallback": "대체: TMDB 일본 애니메이션",
@@ -1377,6 +1419,7 @@
   "ui.traktUnavailable": "Trakt를 일시적으로 사용할 수 없습니다 — 잠시 후 다시 시도하세요.",
   "ui.traktNotConfigured": "이 인스턴스에는 Trakt 로그인이 설정되어 있지 않습니다: 운영자가 Trakt 클라이언트 ID와 리디렉션 URI를 설정해야 합니다.",
   "ui.traktLockedHint": "Trakt 연결을 관리하려면 내 공간에 로그인하세요.",
+  "ui.traktPrivacyHint": "애드온 링크가 있는 사람은 비공개 Trakt 목록을 포함해 제공되는 카탈로그를 볼 수 있습니다. 이 링크는 신뢰할 수 있는 사람과만 공유하세요.",
   "ui.traktConnError": "연결 오류.",
   "ui.traktDisconnectOk": "Trakt 연결을 해제했습니다.",
   "ui.traktCallbackConnected": "Trakt가 연결되었습니다!",

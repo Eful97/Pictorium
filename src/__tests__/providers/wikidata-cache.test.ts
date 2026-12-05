@@ -47,7 +47,7 @@ vi.mock("ioredis", () => {
   return { default: FakeRedis }
 })
 
-import { closeKvClient } from "@/lib/kv"
+import { __resetKvBreakerForTests, closeKvClient } from "@/lib/kv"
 import {
   WIKIDATA_PERSIST_FRESH_MS,
   WIKIDATA_PERSIST_KV_EX_SECONDS,
@@ -310,6 +310,9 @@ describe("wikidata-cache (KV backend)", () => {
   beforeEach(async () => {
     stubKvMode(await freshDir())
     __resetWikidataPersistForTests()
+    // Simulated outages must not leave the shared KV breaker open for the
+    // next test.
+    __resetKvBreakerForTests()
   })
 
   it("round-trips via KV with a bounded 30-day EX and never touches disk", async () => {
@@ -363,7 +366,10 @@ describe("wikidata-cache (KV backend)", () => {
       for (let i = 0; i < 5; i++) {
         expect(await getPersistedWikidata(908, "movie")).toBeNull()
       }
-      expect(spy.mock.calls.length).toBeLessThanOrEqual(1)
+      // Only this module's warnings count: the shared KV breaker logs its own
+      // opening once under the "[kv]" tag.
+      const own = spy.mock.calls.filter((args) => String(args[0]).startsWith("[wikidata-cache]"))
+      expect(own.length).toBeLessThanOrEqual(1)
     } finally {
       fakeKv.failGet = false
       spy.mockRestore()

@@ -4,14 +4,14 @@ import { getServerDefaults, getStoredUserDefaults } from "@/lib/server-defaults"
 import { APP_VERSION } from "@/generated/app-version"
 import { BACKUP_SCHEMA_VERSION, stripBackupSecrets } from "@/lib/backup-schema"
 import { checkAdminToken, adminAuthResponse } from "@/lib/auth"
-import { extractUserParam, checkUserAuth, getScopedUserId, invalidUserResponse, isMultiUserEnabled, userAuthResponse, userRateLimitKey } from "@/lib/user-auth"
+import { extractUserParam, checkUserAuth, getScopedUserId, invalidUserResponse, isMultiUserEnabled, userAuthResponse, scopedRateLimitKey } from "@/lib/user-auth"
 import { rateLimit, rateLimitKey, rateLimitResponse } from "@/lib/rate-limit"
 
 export async function GET(req: NextRequest) {
   const rawUser = extractUserParam(req)
   const rawInvalid = !!rawUser && isMultiUserEnabled() && !getScopedUserId(rawUser)
   const scoped = getScopedUserId(rawUser)
-  const rl = await rateLimit(rawInvalid ? rateLimitKey(req) : (scoped ? userRateLimitKey(req, scoped) : rateLimitKey(req)), "mappings")
+  const rl = await rateLimit(rawInvalid ? rateLimitKey(req) : (scoped ? await scopedRateLimitKey(req, scoped) : rateLimitKey(req)), "mappings")
   if (!rl.ok) return rateLimitResponse(rl.retAfter)
   if (rawInvalid) return invalidUserResponse()
   if (scoped) {

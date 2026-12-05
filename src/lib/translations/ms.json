@@ -199,7 +199,10 @@
   "ui.tagNextEpisode": "Episod seterusnya",
   "ui.tagSubgenresAll": "Semua subgenre",
   "ui.sourcesImdbOnly": "IMDb sahaja",
-  "ui.preReleaseHint": "Reben merah (Akan datang / Tidak lama lagi / Di pawagam) + tirai gelap. Dimatikan: label yang sama sebagai lencana kuning air biasa. Filem sahaja.",
+  "ui.preReleaseHint": "Reben merah (Akan datang / Tidak lama lagi / Di pawagam) + tirai gelap. Dimatikan: label yang sama sebagai lencana kuning air biasa. Filem sahaja.",
+  "ui.preFxBlur": "Kaburkan poster",
+  "ui.preFxGray": "Skala kelabu",
+  "ui.preFxLogo": "Sertakan logo dan lencana",
   "ui.source_imdb": "IMDb",
   "ui.source_tmdb": "TMDB",
   "ui.source_mdblist": "MDBList",
@@ -511,6 +514,43 @@
   "ui.listsRefreshed": "Senarai dikemas kini",
   "ui.listsPartial": "Senarai dikemas kini sebahagiannya — sesetengah penyedia gagal, tajuk sebelumnya dikekalkan",
   "ui.catalogSyncFailed": "Katalog disimpan secara tempatan sahaja. Penyegerakan pelayan gagal.",
+
+  "ui.hideUnreleasedMovies": "Sembunyikan tajuk yang belum keluar secara digital",
+
+  "ui.hideUnreleasedMoviesHint": "Mengeluarkan filem yang masih di pawagam atau akan datang daripada katalog Pictorium sehingga ia tersedia untuk strim, sewa atau beli di rantau anda.",
+
+
+  "ui.networkLogoHint": "Memaparkan logo studio atau rangkaian (cth. Netflix, HBO) pada poster untuk tajuk yang mempunyainya.",
+
+
+  "ui.blurSectionHint": "Jalur kabur di bahagian bawah poster yang memastikan lencana mudah dibaca. Ketinggian: setinggi mana ia naik; Keamatan: seberapa kabur; Pudar: selancar mana ia bercampur; Kegelapan: segelap mana; Rona: berapa banyak warna poster diambil.",
+
+
+  "ui.topShadeHint": "Menggelapkan tepi atas poster supaya kedudukan dan lencana tambahan menonjol. Tetapkan 0 untuk mematikannya.",
+
+
+  "ui.followTitleLogoHint": "Hidup: logo rangkaian kekal melekat pada logo tajuk ke mana-mana ia bergerak. Mati: menggunakan kedudukan X/Y tetap di bawah.",
+
+
+  "ui.logoFitHint": "Apabila tajuk mempunyai logo, memilih poster yang paling sesuai supaya logo tidak bertembung dengan imej.",
+
+
+  "ui.autoRotateHint": "Setiap 24 jam setiap tajuk bertukar kepada poster atau latar belakang bersih (tanpa teks) lain yang tersedia.",
+
+
+  "ui.dataFileHint": "Sandar atau pulihkan poster, pratetap dan tetapan anda sebagai fail JSON.",
+
+
+  "ui.repeatSetupHint": "Menjalankan semula lawatan alu-aluan. Tetapan, kunci dan poster anda tidak berubah.",
+
+
+  "ui.maintenanceHint": "Warmup memuatkan katalog dan poster terlebih dahulu supaya permintaan Stremio pertama pantas. Kosongkan cache membuang cache yang dijana; semuanya dibina semula apabila diperlukan.",
+
+
+  "ui.priorityNamesHint": "Susun semula katalog anda, namakan semula dan pilih yang muncul di Laman Utama Stremio.",
+
+
+  "ui.addonModeHint": "Import katalog daripada addon Stremio lain dan paparkan dengan poster Pictorium.",
   "ui.customPreviewOnly": "Pratonton separa: semua tajuk tidak dapat dimuatkan. Buka semula senarai untuk mencuba lagi.",
   "ui.customGridLimit": "Memaparkan sehingga 500 tajuk daripada senarai ini.",
   "ui.animeFallback": "Sandaran: animasi Jepun dari TMDB",
@@ -932,6 +972,7 @@
   "ui.proxyCopyLink": "Salin Pautan Proksi",
   "ui.proxyOpenStremio": "Buka dalam Stremio",
   "ui.proxyHint": "Masukkan URL add-on untuk menjana pautan proksi peribadi anda.",
+  "ui.proxySignError": "Pautan proksi bertandatangan tidak dapat dibuat. Buka kunci tetapan (PIN, token pentadbir atau kata laluan ruang anda) dan cuba lagi",
   "ui.proxyMappingNote": "Tajuk tanpa poster disimpan menggunakan lalai pelayan — simpan poster dalam Pictorium untuk mengunci rupanya.",
   "ui.profileCreateOrAccess": "Cipta atau akses profil untuk bermula",
   "ui.uuidGenerating": "Menjana UUID...",
@@ -1041,6 +1082,7 @@
   "ui.pinLockTitle": "Panel Dilindungi",
   "ui.pinLockSubtitle": "Masukkan PIN atau kata laluan untuk membuka kunci Pictorium",
   "ui.pinLockWrong": "PIN atau kata laluan salah",
+  "ui.pinLockLocked": "Terlalu banyak percubaan salah. Cuba lagi dalam {n} min",
   "ui.pinLockDelete": "Padam",
   "ui.pinLockUnlock": "Buka kunci",
   "ui.pinConnError": "Ralat sambungan ke pelayan",
@@ -1374,6 +1416,7 @@
   "ui.traktUnavailable": "Trakt tidak tersedia buat sementara waktu — cuba lagi sebentar lagi.",
   "ui.traktNotConfigured": "Log masuk Trakt tidak dikonfigurasikan pada instans ini: pengendali mesti menetapkan ID klien Trakt dan URI ubah hala.",
   "ui.traktLockedHint": "Log masuk ke ruang anda untuk mengurus sambungan Trakt.",
+  "ui.traktPrivacyHint": "Sesiapa yang mempunyai pautan addon anda boleh melihat katalog yang disediakannya, termasuk senarai Trakt peribadi. Kongsi pautan itu hanya dengan orang yang anda percayai.",
   "ui.traktConnError": "Ralat sambungan.",
   "ui.traktDisconnectOk": "Sambungan Trakt diputuskan.",
   "ui.traktCallbackConnected": "Trakt disambungkan!",

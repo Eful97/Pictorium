@@ -199,7 +199,10 @@
   "ui.tagNextEpisode": "Next episode",
   "ui.tagSubgenresAll": "All sub-genres",
   "ui.sourcesImdbOnly": "IMDb only",
-  "ui.preReleaseHint": "Red ribbon (Upcoming / Coming soon / In theaters) + dark veil. Off: same labels as plain beige badges. Movies only.",
+  "ui.preReleaseHint": "Red ribbon (Upcoming / Coming soon / In theaters) + dark veil. Off: same labels as plain beige badges. Movies only.",
+  "ui.preFxBlur": "Blur artwork",
+  "ui.preFxGray": "Grayscale",
+  "ui.preFxLogo": "Include logo and badges",
   "ui.source_imdb": "IMDb",
   "ui.source_tmdb": "TMDB",
   "ui.source_mdblist": "MDBList",
@@ -511,6 +514,43 @@
   "ui.listsRefreshed": "Lists updated",
   "ui.listsPartial": "Lists partially updated — some providers failed, previous titles kept",
   "ui.catalogSyncFailed": "Catalogs saved locally only. Server synchronization failed.",
+
+  "ui.hideUnreleasedMovies": "Hide titles not yet released digitally",
+
+  "ui.hideUnreleasedMoviesHint": "Removes movies still in theaters or upcoming from Pictorium catalogs until they are available to stream, rent or buy in your region.",
+
+
+  "ui.networkLogoHint": "Shows the studio or network mark (e.g. Netflix, HBO) on the poster for titles that have one.",
+
+
+  "ui.blurSectionHint": "A soft blurred band at the bottom of the poster that keeps badges readable. Height sets how far it rises, Intensity how blurred, Fade how smoothly it blends, Darkness how dark, Tint how much poster colour it picks up.",
+
+
+  "ui.topShadeHint": "Darkens the top edge of the poster so ranking and extra badges stand out. Set to 0 to turn it off.",
+
+
+  "ui.followTitleLogoHint": "On: the network logo stays attached to the title logo wherever it moves. Off: it uses the fixed X/Y position below.",
+
+
+  "ui.logoFitHint": "When a title logo exists, picks the poster that fits it best so the logo does not clash with the artwork.",
+
+
+  "ui.autoRotateHint": "Every 24 hours each title switches to another of its available clean (text-free) posters or backdrops.",
+
+
+  "ui.dataFileHint": "Back up or restore your posters, presets and settings as a JSON file.",
+
+
+  "ui.repeatSetupHint": "Runs the welcome tour again. Your settings, keys and posters are not changed.",
+
+
+  "ui.maintenanceHint": "Warmup pre-loads catalogs and posters so the first Stremio request is fast. Clear cache removes the generated cache; everything is rebuilt on demand.",
+
+
+  "ui.priorityNamesHint": "Reorder your catalogs, rename them and choose which ones appear on the Stremio Home.",
+
+
+  "ui.addonModeHint": "Import a catalog from another Stremio addon and show it with Pictorium posters.",
   "ui.customPreviewOnly": "Partial preview: all titles could not be loaded. Reopen the list to retry.",
   "ui.customGridLimit": "Showing up to 500 titles from this list.",
   "ui.animeFallback": "Fallback: Japanese animation from TMDB",
@@ -932,6 +972,7 @@
   "ui.proxyCopyLink": "Copy Proxy Link",
   "ui.proxyOpenStremio": "Open in Stremio",
   "ui.proxyHint": "Enter an add-on URL to generate your personalized proxy link.",
+  "ui.proxySignError": "Could not create a signed proxy link. Unlock the settings (PIN, admin token or your space password) and try again",
   "ui.proxyMappingNote": "Titles without a saved poster use server defaults — save a poster in Pictorium to lock its look.",
   "ui.profileCreateOrAccess": "Create or access a profile to get started",
   "ui.uuidGenerating": "Generating UUID...",
@@ -1041,6 +1082,7 @@
   "ui.pinLockTitle": "Protected Panel",
   "ui.pinLockSubtitle": "Enter PIN or password to unlock Pictorium",
   "ui.pinLockWrong": "Incorrect PIN or password",
+  "ui.pinLockLocked": "Too many wrong attempts. Try again in {n} min",
   "ui.pinLockDelete": "Delete",
   "ui.pinLockUnlock": "Unlock",
   "ui.pinConnError": "Connection error to server",
@@ -1377,6 +1419,7 @@
   "ui.traktUnavailable": "Trakt is temporarily unavailable — try again shortly.",
   "ui.traktNotConfigured": "Trakt login is not configured on this instance: the operator must set the Trakt client ID and redirect URI.",
   "ui.traktLockedHint": "Sign in to your space to manage the Trakt connection.",
+  "ui.traktPrivacyHint": "Anyone with your addon link can browse the catalogs it serves, private Trakt lists included. Share that link only with people you trust.",
   "ui.traktConnError": "Connection error.",
   "ui.traktDisconnectOk": "Trakt disconnected.",
   "ui.traktCallbackConnected": "Trakt connected!",

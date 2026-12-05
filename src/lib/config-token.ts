@@ -174,6 +174,7 @@ export const configTokenSchema = z.object({
   badgeOverflow: z.enum(BADGE_OVERFLOW_MODES).optional(),
   networkLogoFollowTitle: z.boolean().nullable().optional(),
   preRelease: z.boolean().optional(),
+  preEffects: z.string().regex(/^(0|[bgl]{1,3})$/).optional(),
   posterShape: z.enum(["poster", "landscape"]).optional(),
   /** Graphical poster layout (flat-only like posterShape): absent = standard. */
   posterLayout: z.enum(POSTER_LAYOUTS).optional(),
@@ -211,6 +212,8 @@ export const configTokenSchema = z.object({
   // current behavior (old tokens stay valid), false = hide all emojis in
   // displayed catalog names. Stored names are never rewritten.
   catalogShowEmojis: z.boolean().optional(),
+  // Hide movies not yet released digitally (catalog-only, default off).
+  hideUnreleasedMovies: z.boolean().optional(),
   // Per-catalog card format (TaskB): ONLY poster|landscape persisted; absent
   // key = follow the global posterShape. Bounds mirror the defaults schema.
   catalogShapes: z.record(z.string().max(80), z.enum(["poster", "landscape"])).optional().refine((v) => {
@@ -327,6 +330,7 @@ export const partialCatalogTokenSchema = z.object({
   catalogOrder: z.array(z.string().max(80)).optional(),
   catalogRenames: z.record(z.string().max(80), z.string().max(100)).optional(),
   catalogShowEmojis: z.boolean().optional(),
+  hideUnreleasedMovies: z.boolean().optional(),
   catalogShapes: z.record(z.string().max(80), z.enum(["poster", "landscape"])).optional().refine((v) => {
     if (!v) return true
     const keys = Object.keys(v)

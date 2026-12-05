@@ -65,6 +65,10 @@ services:
       # Proxy fidato (dietro Cloudflare/Caddy/Nginx) e allowlist host pubblici
       - PICTORIUM_TRUST_PROXY=${PICTORIUM_TRUST_PROXY:-${POSTERIUM_TRUST_PROXY:-}}
       - PICTORIUM_CLIENT_IP_HEADER=${PICTORIUM_CLIENT_IP_HEADER:-}
+      - PICTORIUM_TRUST_PROXY_HOPS=${PICTORIUM_TRUST_PROXY_HOPS:-}
+      # Proxy addon: link creati prima della 1.29.1 (senza firma) e segreto di firma (vuoto = generato in /data)
+      - PICTORIUM_PROXY_ALLOW_UNSIGNED=${PICTORIUM_PROXY_ALLOW_UNSIGNED:-}
+      - PICTORIUM_PROXY_SIGNING_SECRET=${PICTORIUM_PROXY_SIGNING_SECRET:-}
       - PICTORIUM_ALLOWED_HOSTS=${PICTORIUM_ALLOWED_HOSTS:-${POSTERIUM_ALLOWED_HOSTS:-}}
       # Banner sponsor hosting pubblico (es. "elfhosted"; vuoto = nessun banner).
       - PICTORIUM_HOSTED_BY=${PICTORIUM_HOSTED_BY:-}
@@ -107,6 +111,9 @@ services:
       # ── Opzionali — Sharp (ottimizzazione CPU/RAM) ──
       - SHARP_CONCURRENCY=${SHARP_CONCURRENCY:-2}
       - SHARP_CACHE_MEMORY_MB=${SHARP_CACHE_MEMORY_MB:-64}
+      # Thread pool libuv (sharp, resvg, fs, DNS): 8 evita che il DNS dei fetch
+      # resti in coda dietro i render. Su VPS con molti core si può alzare a 16.
+      - UV_THREADPOOL_SIZE=${UV_THREADPOOL_SIZE:-8}
 
       # ── Opzionali — Logging ──
       - PICTORIUM_LOG_LEVEL=${PICTORIUM_LOG_LEVEL:-${POSTERIUM_LOG_LEVEL:-info}}
