@@ -4,7 +4,6 @@ import { NextRequest } from "next/server"
 import { GET, POST } from "@/app/api/plex/[...path]/route"
 
 const SPACE = "11111111-2222-4333-8444-555555555555"
-const OTHER = "99999999-2222-4333-8444-555555555555"
 
 const tmdbCtl = vi.hoisted(() => ({
   keys: { tmdb: { key: "space-key" as string | undefined, source: "namespace" } },
@@ -76,6 +75,20 @@ vi.mock("@/lib/user-auth", async (importOriginal) => {
 })
 
 vi.mock("@/lib/user-activity", () => ({ touchUserActivity: vi.fn() }))
+
+const TOKEN = "mst_" + "a".repeat(43)
+const REVOKED = "mst_" + "b".repeat(43)
+const tokenCtl = vi.hoisted(() => ({ map: new Map<string, string>(), fail: false }))
+vi.mock("@/lib/media-server-token", async (importOriginal) => {
+  const mod = await importOriginal<typeof import("@/lib/media-server-token")>()
+  return {
+    ...mod,
+    resolveMediaServerToken: vi.fn(async (t: string) => {
+      if (tokenCtl.fail) throw new Error("store down")
+      return tokenCtl.map.get(t) ?? null
+    }),
+  }
+})
 
 const ORIGIN = "https://pictorium.example"
 
@@ -180,6 +193,8 @@ beforeEach(() => {
   rlCtl.keys = []
   rlCtl.buckets = []
   usersCtl.existing = new Set([SPACE])
+  tokenCtl.map = new Map([[TOKEN, SPACE]])
+  tokenCtl.fail = false
   defaultsCtl.value = {}
 })
 
@@ -245,28 +260,51 @@ describe("shared hosting", () => {
       vi.stubEnv("PICTORIUM_PLEX_PROVIDER", "1")
     })
 
-    it("requires a space", async () => {
+    it("requires a media server token, never a UUID", async () => {
       expect((await get("movie")).status).toBe(400)
-      expect((await get("u/not-a-uuid/movie")).status).toBe(400)
+      expect((await get(`u/${SPACE}/movie`)).status).toBe(404)
+      expect((await get("t/not-a-token/movie")).status).toBe(404)
     })
 
-    it("answers 404 for a space that does not exist, after the anonymous rate limit", async () => {
-      const res = await get(`u/${OTHER}/movie/library/metadata/tmdb-movie-550`)
+    it("answers 404 for an unknown or revoked token, after the anonymous rate limit", async () => {
+      const res = await get(`t/${REVOKED}/movie/library/metadata/tmdb-movie-550`)
       expect(res.status).toBe(404)
       expect(rlCtl.keys).toEqual(["ip"])
       expect(tmdbCtl.keyCalls).toEqual([])
     })
 
-    it("serves the space: per-space bucket, space keys, u= in the poster URL", async () => {
-      const res = await get(`u/${SPACE}/movie/library/metadata/tmdb-movie-550`)
+    it("answers 503 when the token store is down", async () => {
+      tokenCtl.fail = true
+      expect((await get(`t/${TOKEN}/movie`)).status).toBe(503)
+    })
+
+    it("serves the space: per-space bucket, space keys, the token (not the UUID) in image URLs", async () => {
+      defaultsCtl.value = { episodeThumbnails: true }
+      const res = await get(`t/${TOKEN}/movie/library/metadata/tmdb-movie-550`)
       expect(res.status).toBe(200)
-      expect(rlCtl.keys).toEqual([`ip|user:${SPACE}`])
+      expect(rlCtl.keys).toHaveLength(1)
+      expect(rlCtl.keys[0].endsWith(`|user:${SPACE}`)).toBe(true)
       expect(tmdbCtl.keyCalls[0][1]).toBe(SPACE)
-      const meta = (await res.json()).MediaContainer.Metadata[0]
+      const text = await res.text()
+      expect(text).not.toContain(SPACE)
+      const meta = JSON.parse(text).MediaContainer.Metadata[0]
       const thumb = new URL(meta.thumb)
       expect(thumb.origin).toBe(ORIGIN)
       expect(thumb.pathname).toBe("/api/poster/movie/550")
-      expect(thumb.searchParams.get("u")).toBe(SPACE)
+      expect(thumb.searchParams.get("mst")).toBe(TOKEN)
+      expect(thumb.searchParams.has("u")).toBe(false)
+
+      const ep = await get(`t/${TOKEN}/tv/library/metadata/tmdb-episode-1396-1-1`)
+      const epText = await ep.text()
+      expect(epText).not.toContain(SPACE)
+      const epThumb = new URL(JSON.parse(epText).MediaContainer.Metadata[0].thumb)
+      expect(epThumb.pathname).toBe("/api/thumbnail/tv/1396/season/1/episode/1")
+      expect(epThumb.searchParams.get("mst")).toBe(TOKEN)
+    })
+
+    it("refuses tokens on a single-user instance", async () => {
+      vi.stubEnv("PICTORIUM_MULTI_USER", "")
+      expect((await get(`t/${TOKEN}/movie`)).status).toBe(404)
     })
   })
 })

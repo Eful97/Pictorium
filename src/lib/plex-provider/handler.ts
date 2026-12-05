@@ -5,7 +5,7 @@
  *
  *   {base}/api/plex/movie                  provider for Movie libraries
  *   {base}/api/plex/tv                     provider for TV libraries
- *   {base}/api/plex/u/{space}/movie|tv     same, for a multi-user space
+ *   {base}/api/plex/t/{token}/movie|tv     same, for a multi-user space
  *
  * Plex appends the feature paths to that URL:
  *
@@ -21,8 +21,12 @@
  * - TMDB keys come from the space (or the instance on single-user
  *   deployments), never from the request URL or headers, so a provider URL
  *   pasted in Plex never needs to carry a key.
+ * - On a multi-user instance the space is named by its media server token
+ *   (`mst_…`, see media-server-token.ts), never by its UUID: the provider URL
+ *   and every image URL it returns carry the token, which the owner can
+ *   revoke. A revoked token answers 404 everywhere.
  * - Every request goes through the `plex` rate-limit bucket, keyed per
- *   client IP and per existing space (same ordering contract as the add-on).
+ *   client IP and per resolved space.
  * - Shared hosting (`MULTI_USER=1` or `HOSTED_BY=elfhosted`) keeps the
  *   provider OFF unless the operator sets `PICTORIUM_PLEX_PROVIDER=1`.
  */
@@ -37,7 +41,8 @@ import { contentLanguageForUiLang, pickSavedUiLang } from "@/lib/regions"
 import { getServerDefaultsChecked, getServerDefaultsForUser } from "@/lib/server-defaults"
 import { resolveUserApiKeys } from "@/lib/tmdb"
 import { touchUserActivity } from "@/lib/user-activity"
-import { isMultiUserEnabled, sanitizeUserId, scopedRateLimitKey, userExists } from "@/lib/user-auth"
+import { isMediaServerTokenFormat, resolveMediaServerToken } from "@/lib/media-server-token"
+import { isMultiUserEnabled, userExists, userRateLimitKey } from "@/lib/user-auth"
 import {
   PLEX_PROVIDER_IDENTIFIER,
   PLEX_PROVIDER_TITLE,
@@ -178,23 +183,23 @@ function upstreamFailure(err: unknown): Response {
 }
 
 interface ParsedPath {
-  user: string | null
+  token: string | null
   kind: PlexProviderKind
   rest: string[]
 }
 
-/** `[u, <uuid>,] <kind>, ...rest`; null for anything outside the layout. */
-export function parsePlexPath(segments: string[]): ParsedPath | { invalidUser: true } | null {
-  let user: string | null = null
+/** `[t, <token>,] <kind>, ...rest`; null for anything outside the layout. */
+export function parsePlexPath(segments: string[]): ParsedPath | { invalidToken: true } | null {
+  let token: string | null = null
   let i = 0
-  if (segments[0] === "u") {
-    user = sanitizeUserId(segments[1])
-    if (!user) return { invalidUser: true }
+  if (segments[0] === "t") {
+    if (!isMediaServerTokenFormat(segments[1])) return { invalidToken: true }
+    token = segments[1]
     i = 2
   }
   const kind = parseProviderKind(segments[i])
   if (!kind) return null
-  return { user, kind, rest: segments.slice(i + 1) }
+  return { token, kind, rest: segments.slice(i + 1) }
 }
 
 async function handleMetadata(
@@ -285,19 +290,31 @@ export async function handlePlexProvider(
 
   const path = parsePlexPath(segments)
   if (!path) return error(404, "Not found")
-  if ("invalidUser" in path) return error(400, "Invalid user id")
+  if ("invalidToken" in path) return error(404, "Unknown or revoked media server token")
 
   // Multi-user: the provider always works inside a space (its keys, its
-  // styles). The global namespace is for single-user instances only.
-  const scopedUser = isMultiUserEnabled() ? path.user : null
-  if (isMultiUserEnabled() && !scopedUser) return error(400, "A space is required: use /api/plex/u/<space>/" + path.kind)
+  // styles), named by its media server token. The global namespace is for
+  // single-user instances only, where tokens do not exist.
+  const multiUser = isMultiUserEnabled()
+  if (multiUser && !path.token) return error(400, "A media server token is required: use /api/plex/t/<token>/" + path.kind)
+  if (!multiUser && path.token) return error(404, "Not found")
 
-  // Rate limit BEFORE any lookup; the per-space bucket only for a space that
-  // exists (rotating invented UUIDs must not mint fresh buckets).
-  const rl = await rateLimit(scopedUser ? await scopedRateLimitKey(req, scopedUser) : rateLimitKey(req), "plex")
+  let scopedUser: string | null = null
+  if (path.token) {
+    try {
+      scopedUser = await resolveMediaServerToken(path.token)
+    } catch {
+      return error(503, "User store temporarily unavailable")
+    }
+  }
+
+  // Per-space bucket only for a resolved token (random tokens must not mint
+  // fresh buckets); everything else shares the client's anonymous bucket.
+  const rl = await rateLimit(scopedUser ? userRateLimitKey(req, scopedUser) : rateLimitKey(req), "plex")
   if (!rl.ok) return rateLimitResponse(rl.retAfter)
 
-  if (scopedUser && !(await userExists(scopedUser))) return error(404, "Unknown space")
+  if (path.token && !scopedUser) return error(404, "Unknown or revoked media server token")
+  if (scopedUser && !(await userExists(scopedUser))) return error(404, "Unknown or revoked media server token")
 
   const { rest } = path
   const isRoot = rest.length === 0
@@ -326,6 +343,7 @@ export async function handlePlexProvider(
     kind: path.kind,
     origin: getOriginFromRequest(req),
     user: scopedUser,
+    mediaToken: scopedUser ? path.token : null,
     apiKey,
     tmdbLang: libraryLang ?? contentLanguageForUiLang(posterLang, defaults.region ?? ""),
     posterLang,

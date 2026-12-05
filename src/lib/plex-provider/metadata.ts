@@ -54,6 +54,11 @@ export interface PlexRequestContext {
   readonly origin: string
   /** Verified space UUID, or null for the global (single-user) namespace. */
   readonly user: string | null
+  /**
+   * Media server token naming the space in image URLs instead of its UUID
+   * (multi-user). Null on single-user instances.
+   */
+  readonly mediaToken?: string | null
   readonly apiKey: string
   /** TMDB language for texts (library language sent by Plex). */
   readonly tmdbLang: string
@@ -104,13 +109,26 @@ function tmdbRating(d: TMDBDetails): { image: string; type: string; value: numbe
  * are 2:3), with the space's saved per-title mapping and defaults, exactly
  * the URL the Stremio add-on would serve for the same title.
  */
+/**
+ * Swaps the space UUID (`u`) of an image URL for the media server token
+ * (`mst`): Plex stores these URLs and shows them to every administrator, so
+ * they must name the space only through the revocable token.
+ */
+export function withMediaToken(url: URL, ctx: PlexRequestContext): URL {
+  if (ctx.mediaToken) {
+    url.searchParams.delete("u")
+    url.searchParams.set("mst", ctx.mediaToken)
+  }
+  return url
+}
+
 export async function pictoriumPosterUrl(
   ctx: PlexRequestContext,
   type: "movie" | "series",
   tmdbId: number,
 ): Promise<string> {
   const mapping = await getById(type === "series" ? "tv" : "movie", tmdbId, ctx.user)
-  return buildStremioPosterUrl({
+  return withMediaToken(buildStremioPosterUrl({
     origin: ctx.origin,
     type,
     id: tmdbId,
@@ -120,7 +138,7 @@ export async function pictoriumPosterUrl(
     user: ctx.user ?? undefined,
     forceShape: "poster",
     forcePosterShape: true,
-  }).toString()
+  }), ctx).toString()
 }
 
 /**
@@ -290,7 +308,7 @@ function episodeStill(ctx: PlexRequestContext, tmdbId: number, ep: TMDBEpisode):
     width: 640,
     user: ctx.user,
   })
-  return path ? `${getPosterPublicBaseUrl({ origin: ctx.origin })}${path}` : raw
+  return path ? withMediaToken(new URL(`${getPosterPublicBaseUrl({ origin: ctx.origin })}${path}`), ctx).toString() : raw
 }
 
 function episodeFromSeason(
