@@ -23,6 +23,7 @@ import {
   landscapeProfilePatch,
   normalizePresetExtraTuning,
   personalLandscapeProfilePatch,
+  pickLandscapeFrames,
   portraitPresetPatch,
   resolveEffectiveLandscape,
   type VisualPreset,
@@ -143,7 +144,7 @@ export function PresetsPanel({
       // Profile-only commit: flats stay byte-identical (portrait untouched).
       const profile = (isolated.landscape ?? (!ageOff && !readyPin ? personalLandscapeProfilePatch(desired) : landscapeProfilePatch(desired))) as VisualPresetValues["landscape"]
       ed.applyVisualPreset(
-        { landscape: profile, ...(ageOff || readyPin ? { defaultWatchProvidersLandscape: false } : null) } as unknown as VisualPresetValues,
+        { landscape: profile, ...pickLandscapeFrames(isolated), ...(ageOff || readyPin ? { defaultWatchProvidersLandscape: false } : null) } as unknown as VisualPresetValues,
         "landscape",
         meta,
       )
