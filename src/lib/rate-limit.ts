@@ -257,11 +257,18 @@ function pinnedClientIpHeader(): string {
   return name
 }
 
+/** Proxy fidati davanti all'app (1-5, default 1): quanti elementi di XFF contare da destra. */
+function trustedProxyHops(): number {
+  const raw = envWithFallback("TRUST_PROXY_HOPS")
+  const n = raw ? parseInt(raw, 10) : 1
+  return Number.isFinite(n) && n >= 1 && n <= 5 ? n : 1
+}
+
 export function rateLimitKey(request: Request): string {
   // Estrae l'IP client per il rate limit. Precedenza: header pinnato
-  // (CLIENT_IP_HEADER + TRUST_PROXY=1) > x-real-ip/cf-connecting-ip (solo se
-  // trusted) > x-forwarded-for primo hop (solo se trusted, anti H2 bucket
-  // pollution) > fallback `local`. Senza trust nessun header IP è usato (sono
+  // (CLIENT_IP_HEADER + TRUST_PROXY=1) > x-forwarded-for contato da destra
+  // (TRUST_PROXY_HOPS) > x-real-ip (entrambi solo se trusted) > fallback
+  // `local`. Senza trust nessun header IP è usato (sono
   // tutti spoofabili da chi raggiunge l'origin direttamente) e nemmeno lo
   // User-Agent distingue i bucket: senza trust l'unica identità affidabile è
   // lo spazio utente verificato (userRateLimitKey).
@@ -280,34 +287,27 @@ export function rateLimitKey(request: Request): string {
     const uaPinned = request.headers.get("user-agent")
     return uaPinned ? `ua:${uaPinned.slice(0, 48)}` : "local"
   }
-  // Solo dietro proxy fidato (v1.23.0): x-real-ip/cf-connecting-ip sono
-  // scrivibili da chiunque raggiunga l'origin direttamente — fidarsene
-  // sempre permette di ruotare bucket falsi ed evadere il rate limit.
-  // Dietro Cloudflare/proxy che li sovrascrive, TRUST_PROXY=1 li riabilita.
-  // Cloudflare inoltra un x-real-ip inviato dal client (spoofabile): preferire
-  // cf-connecting-ip (sovrascritto da Cloudflare) quando presente, poi
-  // x-real-ip (Nginx/HF che lo sovrascrivono). x-real-ip da solo resta
-  // valido solo dietro proxy che lo sovrascrivono davvero; altrimenti usare
-  // CLIENT_IP_HEADER per fissare l'header affidabile.
-  if (trusted) {
-    const cfIp = request.headers.get("cf-connecting-ip")
-    if (cfIp) return cfIp.trim()
-    const realIp = request.headers.get("x-real-ip")
-    if (realIp) return realIp.trim()
-  }
-  // 3) x-forwarded-for — solo se trusted, altrimenti spoofabile (H2).
-  // Catena "client, proxy1, proxy2": il client è il PRIMO elemento.
-  // Prendere l'ultimo raggrupperebbe tutti gli utenti dietro lo stesso
-  // proxy/gateway nello stesso bucket (falsi 429).
+  // Dietro proxy fidato SENZA header pinnato (audit M1): prima si leggeva
+  // `cf-connecting-ip` (anche fuori da Cloudflare, dove lo sceglie il client)
+  // e il PRIMO elemento di X-Forwarded-For (che dietro i proxy che aggiungono
+  // in coda — nginx $proxy_add_x_forwarded_for, Caddy, Traefik, Cloudflare —
+  // è scritto dal client): ogni limite era aggirabile ruotando l'header.
+  // Ora: X-Forwarded-For contato da DESTRA, saltando i proxy fidati
+  // (PICTORIUM_TRUST_PROXY_HOPS, default 1 = l'elemento aggiunto dal proxy
+  // più vicino), poi x-real-ip. `cf-connecting-ip` solo se pinnato con
+  // PICTORIUM_CLIENT_IP_HEADER.
   if (trusted) {
     const forwarded = request.headers.get("x-forwarded-for")
     if (forwarded) {
       const parts = forwarded.split(",").map((p) => p.trim()).filter(Boolean)
       if (parts.length > 0) {
-        const ip = parts[0]
+        const hops = trustedProxyHops()
+        const ip = parts[Math.max(0, parts.length - hops)]
         if (ip) return ip
       }
     }
+    const realIp = request.headers.get("x-real-ip")
+    if (realIp) return realIp.trim()
   }
   // Fallback SENZA proxy fidato: nessuna identità di rete è affidabile, e
   // nemmeno lo User-Agent lo è (è un header client arbitrario). Il vecchio

@@ -6,42 +6,47 @@ describe("rateLimitKey con POSTERIUM_TRUST_PROXY=1 (deploy dietro proxy fidato)"
   beforeEach(() => { process.env.POSTERIUM_TRUST_PROXY = "1" })
   afterEach(() => { delete process.env.POSTERIUM_TRUST_PROXY })
 
-  it("prefers cf-connecting-ip over x-real-ip (Cloudflare forwards client x-real-ip)", () => {
-    // Cloudflare inoltra un x-real-ip inviato dal client: preferire
-    // cf-connecting-ip (sovrascritto da Cloudflare) evita lo spoof del bucket.
-    // x-real-ip resta valido solo dietro proxy che lo sovrascrivono davvero.
-    const req = new NextRequest("http://localhost:3000/", {
-      headers: {
-        "cf-connecting-ip": "1.2.3.4",
-        "x-real-ip": "5.6.7.8",
-        "x-forwarded-for": "9.9.9.9, 10.10.10.10",
-      },
-    })
-    expect(rateLimitKey(req)).toBe("1.2.3.4")
-  })
-
-  it("falls back to cf-connecting-ip when x-real-ip is absent (Cloudflare)", () => {
+  it("ignores cf-connecting-ip unless pinned (audit M1: any client can send it outside Cloudflare)", () => {
     const req = new NextRequest("http://localhost:3000/", {
       headers: { "cf-connecting-ip": "1.2.3.4", "x-forwarded-for": "9.9.9.9, 10.10.10.10" },
     })
-    expect(rateLimitKey(req)).toBe("1.2.3.4")
+    expect(rateLimitKey(req)).toBe("10.10.10.10")
   })
 
-  it("uses the FIRST hop of x-forwarded-for when the trusted headers are absent", () => {
-    // Catena "client, proxy1, proxy2": il client è il primo elemento.
-    // Prendere l'ultimo raggruppava tutti gli utenti dietro lo stesso
-    // proxy/gateway nello stesso bucket (falsi 429).
+  it("counts x-forwarded-for from the RIGHT: the first hop is client-written behind appending proxies", () => {
+    // nginx $proxy_add_x_forwarded_for / Caddy / Traefik / Cloudflare append
+    // the address they saw: "spoofed, real-client". The last element is the
+    // one the trusted proxy wrote.
     const req = new NextRequest("http://localhost:3000/", {
       headers: { "x-forwarded-for": "9.9.9.9, 10.10.10.10" },
     })
-    expect(rateLimitKey(req)).toBe("9.9.9.9")
+    expect(rateLimitKey(req)).toBe("10.10.10.10")
   })
 
-  it("trims values and defaults to 'local' with no IP headers", () => {
-    const req = new NextRequest("http://localhost:3000/", {
-      headers: { "x-forwarded-for": "9.9.9.9,   10.10.10.10 " },
-    })
-    expect(rateLimitKey(req)).toBe("9.9.9.9")
+  it("rotating a spoofed first hop no longer creates fresh buckets", () => {
+    const keys = new Set(
+      Array.from({ length: 20 }, (_, i) =>
+        rateLimitKey(new NextRequest("http://localhost:3000/", { headers: { "x-forwarded-for": `1.1.1.${i}, 203.0.113.7` } })),
+      ),
+    )
+    expect([...keys]).toEqual(["203.0.113.7"])
+  })
+
+  it("PICTORIUM_TRUST_PROXY_HOPS skips the trusted proxies at the right end", () => {
+    process.env.PICTORIUM_TRUST_PROXY_HOPS = "2"
+    try {
+      const req = new NextRequest("http://localhost:3000/", {
+        headers: { "x-forwarded-for": "6.6.6.6, 9.9.9.9, 10.0.0.2" },
+      })
+      expect(rateLimitKey(req)).toBe("9.9.9.9")
+    } finally {
+      delete process.env.PICTORIUM_TRUST_PROXY_HOPS
+    }
+  })
+
+  it("falls back to x-real-ip without x-forwarded-for, trims values, 'local' with no IP headers", () => {
+    expect(rateLimitKey(new NextRequest("http://localhost:3000/", { headers: { "x-real-ip": " 5.6.7.8 " } }))).toBe("5.6.7.8")
+    expect(rateLimitKey(new NextRequest("http://localhost:3000/", { headers: { "x-forwarded-for": "9.9.9.9,   10.10.10.10 " } }))).toBe("10.10.10.10")
     expect(rateLimitKey(new NextRequest("http://localhost:3000/"))).toBe("local")
   })
 })
