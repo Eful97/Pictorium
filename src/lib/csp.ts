@@ -36,11 +36,15 @@ export function buildCspHeader(env: Record<string, string | undefined>, opts: Cs
   const isDev = opts.isDev === true
   const cdn = cspExtraOrigins(env).join(" ")
   const cdnSuffix = cdn ? ` ${cdn}` : ""
-  // Frame embedding: default compatibile con HF Spaces (l'app gira in
-  // iframe); PICTORIUM_FRAME_ANCESTORS lo sovrascrive (es. "'self'" per
-  // istanze pubbliche che non vogliono essere embeddate).
+  // Frame embedding (audit L1): di default solo 'self'. Su HF Spaces (che
+  // espone SPACE_ID/SPACE_HOST a runtime) la pagina dello Space su
+  // huggingface.co incorpora l'app in iframe, quindi si aggiunge solo
+  // quell'origine: mai *.hf.space, che sono Space di chiunque e
+  // permetterebbero clickjacking dell'editor. PICTORIUM_FRAME_ANCESTORS
+  // sovrascrive sempre.
+  const onHfSpaces = !!(env.SPACE_ID || env.SPACE_HOST || "").trim()
   const frameAncestors = (env.PICTORIUM_FRAME_ANCESTORS || "").trim() ||
-    "'self' https://huggingface.co https://*.huggingface.co https://*.hf.space"
+    (onHfSpaces ? "'self' https://huggingface.co https://*.huggingface.co" : "'self'")
   return [
     "default-src 'self'",
     `script-src 'self' 'unsafe-inline'${isDev ? " 'unsafe-eval'" : ""}`,

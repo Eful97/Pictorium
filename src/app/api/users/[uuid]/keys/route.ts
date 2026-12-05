@@ -6,7 +6,7 @@ import {
   isMultiUserEnabled,
   sanitizeUserId,
   userAuthResponse,
-  userRateLimitKey,
+  scopedRateLimitKey,
 } from "@/lib/user-auth"
 import { isSameOrigin, originMismatchResponse } from "@/lib/auth"
 import {
@@ -50,7 +50,7 @@ async function checkAccess(req: NextRequest, uuid: string): Promise<{ userId: st
 export async function GET(req: NextRequest, { params }: { params: Promise<RouteParams> }) {
   const { uuid } = await params
   const userId = sanitizeUserId(uuid)
-  const rl = await rateLimit(userId ? userRateLimitKey(req, userId) : rateLimitKey(req), "defaults")
+  const rl = await rateLimit(userId ? await scopedRateLimitKey(req, userId) : rateLimitKey(req), "defaults")
   if (!rl.ok) return rateLimitResponse(rl.retAfter)
   const access = await checkAccess(req, uuid)
   if (access instanceof Response) return access
@@ -65,7 +65,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<RouteP
 export async function PUT(req: NextRequest, { params }: { params: Promise<RouteParams> }) {
   const { uuid } = await params
   const userId = sanitizeUserId(uuid)
-  const rl = await rateLimit(userId ? userRateLimitKey(req, userId) : rateLimitKey(req), "defaults")
+  const rl = await rateLimit(userId ? await scopedRateLimitKey(req, userId) : rateLimitKey(req), "defaults")
   if (!rl.ok) return rateLimitResponse(rl.retAfter)
   const access = await checkAccess(req, uuid)
   if (access instanceof Response) return access

@@ -102,11 +102,23 @@ export function isPrivateIp(address: string): boolean {
     if ((groups[0] & 0xfe00) === 0xfc00) return true // ULA fc00::/7
     if ((groups[0] & 0xffc0) === 0xfe80) return true // link-local fe80::/10
     if ((groups[0] & 0xff00) === 0xff00) return true // multicast ff00::/8
-    // IPv4-mapped: primi cinque gruppi a zero, sesto ffff, coda IPv4.
-    if (groups.slice(0, 5).every((g) => g === 0) && groups[5] === 0xffff) {
-      const v4 = `${groups[6] >> 8}.${groups[6] & 0xff}.${groups[7] >> 8}.${groups[7] & 0xff}`
-      return isPrivateHost(v4)
+    if ((groups[0] & 0xffc0) === 0xfec0) return true // site-local fec0::/10 (deprecato, ancora instradabile in LAN)
+    if (groups[0] === 0x2001 && groups[1] === 0) return true // Teredo 2001::/32: tunnel verso IPv4 arbitrari
+    if (groups[0] === 0x2001 && groups[1] === 0x0db8) return true // documentazione 2001:db8::/32
+    if (groups[0] === 0x0100 && groups.slice(1, 4).every((g) => g === 0)) return true // discard-only 100::/64
+    if (groups[0] === 0x0064 && groups[1] === 0xff9b && groups[2] === 0x0001) return true // NAT64 uso locale 64:ff9b:1::/48
+    const v4At = (hi: number, lo: number) => `${hi >> 8}.${hi & 0xff}.${lo >> 8}.${lo & 0xff}`
+    // IPv4-mapped (::ffff:a.b.c.d) e IPv4-compatible (::a.b.c.d, deprecato):
+    // coda IPv4 classificata come IPv4.
+    if (groups.slice(0, 5).every((g) => g === 0) && (groups[5] === 0xffff || groups[5] === 0)) {
+      return isPrivateHost(v4At(groups[6], groups[7]))
     }
+    // NAT64 well-known 64:ff9b::/96: il gateway traduce verso l'IPv4 in coda.
+    if (groups[0] === 0x0064 && groups[1] === 0xff9b && groups.slice(2, 6).every((g) => g === 0)) {
+      return isPrivateHost(v4At(groups[6], groups[7]))
+    }
+    // 6to4 2002::/16: IPv4 del relay nei gruppi 1-2.
+    if (groups[0] === 0x2002) return isPrivateHost(v4At(groups[1], groups[2]))
     return false
   }
   return isPrivateHost(lower)

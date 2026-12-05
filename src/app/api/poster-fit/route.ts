@@ -7,7 +7,7 @@ import { BEST_FIT_GLOBAL } from "@/lib/best-fit-config"
 import { createLogger } from "@/lib/logger"
 import { readJsonBody, BodyTooLargeError } from "@/lib/read-body"
 import { checkAdminToken, isSameOrigin, adminAuthResponse, originMismatchResponse } from "@/lib/auth"
-import { checkUserAuth, getScopedUserId, extractUserParam, invalidUserResponse, isMultiUserEnabled, userAuthResponse, userRateLimitKey } from "@/lib/user-auth"
+import { checkUserAuth, getScopedUserId, extractUserParam, invalidUserResponse, isMultiUserEnabled, userAuthResponse, scopedRateLimitKey } from "@/lib/user-auth"
 import { initSharp } from "@/lib/sharp-config"
 import { timedFetch } from "@/lib/outbound-stats"
 import { cachedImageBytes } from "@/lib/image-bytes-cache"
@@ -91,7 +91,7 @@ export async function POST(req: NextRequest) {
   const { scoped, error } = resolveScope(req)
   // Il rate-limit protegge anche contro lo spam di 400 (bad uuid): mai
   // ritornare l'errore di scope prima del rate-limit.
-  const rl = await rateLimit(error ? rateLimitKey(req) : (scoped ? userRateLimitKey(req, scoped) : rateLimitKey(req)), "search")
+  const rl = await rateLimit(error ? rateLimitKey(req) : (scoped ? await scopedRateLimitKey(req, scoped) : rateLimitKey(req)), "search")
   if (!rl.ok) return rateLimitResponse(rl.retAfter)
   if (error) return error
   // S10: endpoint CPU/network-heavy (fetch di fino a 17 immagini + analisi

@@ -1,12 +1,13 @@
 "use client"
 
-import React, { useState } from "react"
+import React, { useEffect, useState } from "react"
 import { toast } from "sonner"
 import { X, Copy, ExternalLink, Sparkles, Check, Link2 } from "lucide-react"
 import { useT } from "@/lib/contexts/TranslationContext"
 import { copyText } from "@/lib/clipboard"
 import { Modal } from "@/components/ui/Modal"
 import { currentPathUuid } from "@/lib/user-token"
+import { userFetch } from "@/lib/http"
 
 interface Props {
   isOpen: boolean
@@ -23,14 +24,49 @@ export function ProxyModal({ isOpen, onClose }: Props) {
   const { t } = useT()
   const [targetUrl, setTargetUrl] = useState("")
   const [copied, setCopied] = useState(false)
+  // Firma del target (POST /api/proxy-sign): senza `sig` il proxy rifiuta il
+  // link. Chiave = URL firmato, così una firma vecchia non resta su un URL nuovo.
+  const [signed, setSigned] = useState<{ url: string; sig: string } | null>(null)
+  const [signFailed, setSignFailed] = useState(false)
+  const trimmedTarget = targetUrl.trim()
+
+  useEffect(() => {
+    if (!isOpen || !trimmedTarget) return
+    let cancelled = false
+    const timer = setTimeout(() => {
+      userFetch("/api/proxy-sign", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ url: trimmedTarget }),
+      })
+        .then(async (res) => {
+          const data = res.ok ? ((await res.json().catch(() => null)) as { sig?: unknown } | null) : null
+          if (cancelled) return
+          if (data && typeof data.sig === "string") {
+            setSigned({ url: trimmedTarget, sig: data.sig })
+            setSignFailed(false)
+          } else {
+            setSignFailed(true)
+          }
+        })
+        .catch(() => {
+          if (!cancelled) setSignFailed(true)
+        })
+    }, 300)
+    return () => {
+      cancelled = true
+      clearTimeout(timer)
+    }
+  }, [isOpen, trimmedTarget])
 
   if (!isOpen) return null
 
   const domain = typeof window !== "undefined" ? window.location.origin : ""
   const userUuid = currentPathUuid()
   const userSuffix = userUuid ? `&u=${encodeURIComponent(userUuid)}` : ""
-  const proxyUrl = targetUrl.trim()
-    ? `${domain}/api/proxy/manifest.json?url=${encodeURIComponent(targetUrl.trim())}${userSuffix}`
+  const sig = signed && signed.url === trimmedTarget ? signed.sig : null
+  const proxyUrl = trimmedTarget && sig
+    ? `${domain}/api/proxy/manifest.json?url=${encodeURIComponent(trimmedTarget)}&sig=${encodeURIComponent(sig)}${userSuffix}`
     : ""
 
   const handleCopy = async () => {
@@ -136,8 +172,8 @@ export function ProxyModal({ isOpen, onClose }: Props) {
             </div>
           </div>
         ) : (
-          <div className="p-3 rounded-xl bg-white/[0.02] border border-white/5 text-[11px] text-muted text-center">
-            {t("ui.proxyHint")}
+          <div className="p-3 rounded-xl bg-white/[0.02] border border-white/5 text-[11px] text-muted text-center" role={trimmedTarget && signFailed ? "alert" : undefined}>
+            {trimmedTarget && signFailed ? t("ui.proxySignError") : t("ui.proxyHint")}
           </div>
         )}
     </Modal>

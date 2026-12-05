@@ -71,6 +71,15 @@ function constantTimeEqual(a: string, b: string): boolean {
   return crypto.timingSafeEqual(Buffer.from(a), Buffer.from(b))
 }
 
+/** True solo se la richiesta porta l'ADMIN_TOKEN configurato (header), mai per una sessione PIN. */
+export function hasValidAdminTokenHeader(request: Request): boolean {
+  const token = resolveAdminToken()
+  if (!token) return false
+  const bearer = request.headers.get("authorization")?.replace(/^Bearer\s+/i, "")
+  const xtoken = request.headers.get("x-admin-token")
+  return (!!bearer && constantTimeEqual(bearer, token)) || (!!xtoken && constantTimeEqual(xtoken, token))
+}
+
 export async function checkAdminToken(request: Request): Promise<boolean> {
   const token = resolveAdminToken()
   if (token) {

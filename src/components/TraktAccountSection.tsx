@@ -300,6 +300,7 @@ export function TraktAccountSection({ active = true, onRequestExternalAction }: 
         {t("ui.traktTitle")}
       </span>
       <p className="text-[11px] text-muted leading-relaxed">{t("ui.traktDesc")}</p>
+      <p className="text-[10px] text-muted leading-relaxed">{t("ui.traktPrivacyHint")}</p>
       {(unauthorized || !hasCredential) && (
         <p className="text-[10px] text-amber-300/90">{t("ui.traktLockedHint")}</p>
       )}

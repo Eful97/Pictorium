@@ -27,7 +27,7 @@ import { getCatalogEpoch } from "@/lib/catalog-epoch"
 import { buildNoticeDetail, NOTICE_ID_PREFIX } from "@/lib/notice-meta"
 import { resolveCatalogRegionWithDefaults, normalizeCatalogRating } from "@/lib/catalog-handler"
 import { isSupportedUiLang, contentLanguageForUiLang, pickSavedUiLang } from "@/lib/regions"
-import { getScopedUserId, userExists, userRateLimitKey } from "@/lib/user-auth"
+import { getScopedUserId, userExists, scopedRateLimitKey } from "@/lib/user-auth"
 import { touchUserActivity } from "@/lib/user-activity"
 import { buildStremioPosterUrl, stremioPosterShape } from "@/lib/stremio-poster-url"
 import { mappingHasBothShapeBases } from "@/lib/catalog-shape"
@@ -656,7 +656,7 @@ export async function pictoriumMeta(
   // Rate-limit per-utente (multi-user): come i cataloghi, il bucket segue il
   // namespace così il flood su `?u=vittima` non brucia la quota altrui.
   const preScopedUser = getScopedUserId(userParam)
-  const rl = await rateLimit(preScopedUser ? userRateLimitKey(req, preScopedUser) : rateLimitKey(req), "catalog")
+  const rl = await rateLimit(preScopedUser ? await scopedRateLimitKey(req, preScopedUser) : rateLimitKey(req), "catalog")
   if (!rl.ok) return rateLimitResponse(rl.retAfter)
 
   const cleanId = rawId.replace(/\.json$/, "")

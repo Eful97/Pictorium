@@ -111,7 +111,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<RouteP
   if (admission instanceof Response) return admission
   const {
     mediaType, tmdbId, pathImdbId, scopedUser, rawPreview, isPreview, previewUnlocked,
-    effTmdbKey, effMdblistKey, effTvdbKey, effSimklKey, configToken, configOverride,
+    effTmdbKey, effMdblistKey, effTvdbKey, effSimklKey, ratingKeyFromRequest, configToken, configOverride,
   } = admission
 
   // 1. Mapping + server defaults, regione/lingua, forma e rotazione 24h
@@ -617,6 +617,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<RouteP
     // saltata del tutto senza promise di fetch. Il rendering resta gated dai
     // toggle a valle (br/custom/sep), mai forzato qui.
     let aggregated: Awaited<ReturnType<typeof fetchAggregatedRating>> = null
+    let ratingsDegraded = false
     if (aggregatedRating) {
       // Fix L3: timer della race RATING_WAIT cancellato se vince il fetch.
       let ratingTimer: ReturnType<typeof setTimeout> | undefined
@@ -626,6 +627,13 @@ export async function GET(req: NextRequest, { params }: { params: Promise<RouteP
       aggregated = await Promise.race([aggregatedRating, ratingTimeout])
       if (ratingTimer) clearTimeout(ratingTimer)
       ratingAbort?.abort()
+      // Una chiave MDBList/Simkl passata dalla richiesta (query/header) che non
+      // produce rating: render degradato, TTL effimero. La chiave di cache non
+      // contiene la chiave (solo `mdb=1`/`simkl=1`), quindi senza questo una
+      // chiave non valida in query lasciava in cache per 6-24 h, per tutti, un
+      // poster senza rating (audit M5). Le chiavi di spazio/istanza restano
+      // sulla policy di prima (un timeout non accorcia il TTL).
+      ratingsDegraded = aggregated === null && ratingKeyFromRequest
     }
     // Copia merged (mai in place: l'aggregato reale può essere cachato).
     const effectiveAggregated = neutralSample
@@ -770,6 +778,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<RouteP
       effectiveCustomUrl, originalBase, preDigital, preJw, preReleaseDetected, finalRank, animeRankResult,
       tmdbKeywords, imdbTop250, aggregated, dynamicTtlSec, immutablePoster,
       watchProvidersDegraded: watchProvidersResolved.failed,
+      ratingsDegraded,
     }, titleMeta)
     const { ageLabel, ageEphemeral, ephemeralTtl, effectiveImmutable } = ephemeral
     // Task D: riassegnato sotto dal freshness cap (solo restrizione, mai estensione).

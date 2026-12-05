@@ -6,7 +6,7 @@
     },
     "tmdb": {
       "command": "npx",
-      "args": ["-y", "tmdb-mcp"],
+      "args": ["-y", "tmdb-mcp@0.15.0"],
       "env": {
         "TMDB_API_TOKEN": "${input:tmdb_api_token}",
         "TMDB_LANGUAGE": "it-IT"
@@ -14,7 +14,7 @@
     },
     "upstash-redis": {
       "command": "npx",
-      "args": ["-y", "@upstash/redis-mcp", "--disable-telemetry"],
+      "args": ["-y", "@upstash/redis-mcp@0.1.2", "--disable-telemetry"],
       "env": {
         "UPSTASH_REDIS_REST_URL": "${input:upstash_redis_url}",
         "UPSTASH_REDIS_REST_TOKEN": "${input:upstash_redis_token}"
@@ -22,7 +22,7 @@
     },
     "playwright": {
       "command": "npx",
-      "args": ["-y", "@playwright/mcp@latest"]
+      "args": ["-y", "@playwright/mcp@0.0.86"]
     }
   },
   "inputs": [

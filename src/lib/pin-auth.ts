@@ -6,6 +6,7 @@ import { DATA_DIR } from "@/lib/data-dir"
 import { createLogger } from "@/lib/logger"
 import { envWithFallback } from "@/lib/env-compat"
 import { getKv, getStorageMode } from "@/lib/kv"
+import { hashSecretWithSalt, hexEqual, PasswordHashBusyError, scryptHex } from "@/lib/password-hash"
 
 const log = createLogger("pin-auth")
 
@@ -197,14 +198,9 @@ export async function writeSecurityConfig(config: SecurityConfig): Promise<void>
   }
 }
 
-export function hashPin(pin: string, salt?: string): { hash: string; salt: string; pinHash: string } {
-  const generatedSalt = salt || crypto.randomBytes(16).toString("hex")
-  const derived = crypto.scryptSync(pin, generatedSalt, 64).toString("hex")
-  return {
-    hash: derived,
-    salt: generatedSalt,
-    pinHash: `${generatedSalt}:${derived}`,
-  }
+export async function hashPin(pin: string, salt?: string): Promise<{ hash: string; salt: string; pinHash: string }> {
+  const r = await hashSecretWithSalt(pin, salt)
+  return { hash: r.hash, salt: r.salt, pinHash: r.stored }
 }
 
 function currentAdminTokenHash(): string | null {
@@ -241,9 +237,100 @@ export async function verifyPin(pin: string): Promise<boolean> {
   const [salt, storedHash] = cfg.pinHash.split(":")
   if (!salt || !storedHash) return false
 
-  const candidate = crypto.scryptSync(value, salt, 64).toString("hex")
-  if (candidate.length !== storedHash.length) return false
-  return crypto.timingSafeEqual(Buffer.from(candidate), Buffer.from(storedHash))
+  // Blocco progressivo (anti forza bruta): durante il blocco nessuno scrypt.
+  if ((await getPinLockState()).locked) return false
+  let candidate: string
+  try {
+    candidate = await scryptHex(value, salt)
+  } catch (e) {
+    if (e instanceof PasswordHashBusyError) return false
+    throw e
+  }
+  if (hexEqual(candidate, storedHash)) {
+    await resetPinFailures()
+    return true
+  }
+  await recordPinFailure()
+  return false
+}
+
+// ── Blocco progressivo del PIN ────────────────────────────────────────
+// Il bucket `auth-pin` da solo lasciava ~2 tentativi/s per sempre: un PIN di
+// 6 cifre cadeva in pochi giorni (ore con IP falsificabili). Qui si contano i
+// fallimenti CONSECUTIVI a livello d'istanza, persistiti (KV o file in
+// DATA_DIR) così valgono anche tra repliche e restart: dopo
+// PIN_FREE_ATTEMPTS errori ogni ulteriore errore raddoppia il blocco (1 min,
+// 2, 4, … fino a 24 h). Un successo azzera. Il token admin resta sempre una
+// via d'accesso indipendente (non passa da qui).
+
+const PIN_FREE_ATTEMPTS = 5
+const PIN_LOCK_BASE_MS = 60_000
+const PIN_LOCK_MAX_MS = 24 * 60 * 60 * 1000
+const PIN_FAILS_KV_KEY = "security:pin-fails"
+
+interface PinFailState {
+  fails: number
+  lockedUntil: number
+}
+
+function pinFailsFile(): string {
+  return path.join(getDataDir(), "pin-fails.json")
+}
+
+async function readPinFails(): Promise<PinFailState> {
+  try {
+    if (isKvMode()) {
+      const raw = await getKv().get<PinFailState>(PIN_FAILS_KV_KEY)
+      if (raw && typeof raw.fails === "number" && typeof raw.lockedUntil === "number") return raw
+      return { fails: 0, lockedUntil: 0 }
+    }
+    const raw = JSON.parse(await fs.readFile(pinFailsFile(), "utf-8")) as PinFailState
+    if (raw && typeof raw.fails === "number" && typeof raw.lockedUntil === "number") return raw
+  } catch {
+    // assente/illeggibile → nessun fallimento registrato
+  }
+  return { fails: 0, lockedUntil: 0 }
+}
+
+async function writePinFails(state: PinFailState): Promise<void> {
+  try {
+    if (isKvMode()) {
+      if (state.fails === 0) await getKv().del(PIN_FAILS_KV_KEY)
+      else await getKv().set(PIN_FAILS_KV_KEY, state, { ex: Math.ceil(PIN_LOCK_MAX_MS / 1000) * 2 })
+      return
+    }
+    if (state.fails === 0) {
+      await fs.rm(pinFailsFile(), { force: true })
+      return
+    }
+    await fs.mkdir(getDataDir(), { recursive: true })
+    const tmp = `${pinFailsFile()}.tmp.${Date.now()}`
+    await fs.writeFile(tmp, JSON.stringify(state), "utf-8")
+    await fs.rename(tmp, pinFailsFile())
+  } catch (err) {
+    log.error("Failed to persist PIN failure counter", { err })
+  }
+}
+
+/** Stato del blocco: `retryAfterSec` > 0 solo se bloccato. */
+export async function getPinLockState(now = Date.now()): Promise<{ locked: boolean; retryAfterSec: number }> {
+  const st = await readPinFails()
+  if (st.lockedUntil > now) return { locked: true, retryAfterSec: Math.ceil((st.lockedUntil - now) / 1000) }
+  return { locked: false, retryAfterSec: 0 }
+}
+
+async function recordPinFailure(now = Date.now()): Promise<void> {
+  const st = await readPinFails()
+  const fails = st.fails + 1
+  const over = fails - PIN_FREE_ATTEMPTS
+  const lockedUntil = over > 0 ? now + Math.min(PIN_LOCK_BASE_MS * 2 ** (over - 1), PIN_LOCK_MAX_MS) : 0
+  if (over > 0) log.warn("Instance PIN locked after repeated failures", { fails, lockSeconds: Math.round((lockedUntil - now) / 1000) })
+  await writePinFails({ fails, lockedUntil })
+}
+
+async function resetPinFailures(): Promise<void> {
+  const st = await readPinFails()
+  if (st.fails !== 0 || st.lockedUntil !== 0) await writePinFails({ fails: 0, lockedUntil: 0 })
 }
 
 export async function setPin(newPin: string, opts?: { viaAdminToken?: boolean }): Promise<boolean> {
@@ -253,7 +340,7 @@ export async function setPin(newPin: string, opts?: { viaAdminToken?: boolean })
   }
   const cleanPin = validated.value
   const cfg = await readSecurityConfig()
-  const { pinHash } = hashPin(cleanPin)
+  const { pinHash } = await hashPin(cleanPin)
   // Rotazione sempre: cambiare PIN invalida tutte le sessioni precedenti
   // (prima il secret veniva riusato e i vecchi token restavano validi 30gg).
   const sessionSecret = crypto.randomBytes(32).toString("hex")
@@ -266,6 +353,7 @@ export async function setPin(newPin: string, opts?: { viaAdminToken?: boolean })
     // resta il binding precedente; senza token → nessun binding.
     adminHash: opts?.viaAdminToken ? (currentAdminTokenHash() ?? undefined) : cfg.adminHash,
   })
+  await resetPinFailures()
   return true
 }
 
