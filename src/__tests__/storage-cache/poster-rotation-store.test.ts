@@ -56,7 +56,7 @@ vi.mock("@/lib/rate-limit", () => ({
   userRateLimitKey: vi.fn(() => "test-user-key"),
 }))
 
-// Namespaced ?u= requests: keep every real behavior except the three seam
+// Namespaced ?u= requests: keep every real behavior except the seam
 // functions (same passthrough pattern as imdb-alias-route.test.ts).
 vi.mock("@/lib/user-auth", async (importOriginal) => {
   const mod = await importOriginal<typeof import("@/lib/user-auth")>()
@@ -64,6 +64,7 @@ vi.mock("@/lib/user-auth", async (importOriginal) => {
     ...mod,
     getScopedUserId: (raw: string | null) => raw,
     userExists: async () => true,
+    lookupUserPresence: async () => "found" as const,
     userRateLimitKey: () => "test-user-key",
   }
 })

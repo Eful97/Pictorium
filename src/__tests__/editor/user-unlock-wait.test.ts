@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 /**
  * `waitForUserUnlock` (user-token): bounded session-unlock wait for full-load
  * landings (Lab "Use for title" handoff return). Resolves true when already

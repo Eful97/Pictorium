@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { describe, expect, it } from "vitest"
 import { POSTER_CACHE_ALLOWLIST, hardenPosterSearchParams } from "../../lib/poster-params-hardening"
 import { normalizePosterCacheParams } from "../../lib/poster-runtime-cache"

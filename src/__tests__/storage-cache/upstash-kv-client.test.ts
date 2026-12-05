@@ -105,6 +105,9 @@ describe("upstash-kv-client (client REST Upstash: credenziali, fail-closed, inol
         token: "canonical-token",
         // Parità con il client ritirato: la deserializzazione JSON resta attiva.
         automaticDeserialization: true,
+        // Un solo retry rapido: il resto lo fa il breaker KV (niente coda
+        // di retry in background oltre il tetto di withKvTimeout).
+        retry: { retries: 1, backoff: expect.any(Function) },
       },
     ])
     expect(sdk.calls).toEqual([

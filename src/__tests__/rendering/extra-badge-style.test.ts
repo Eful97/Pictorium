@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { describe, expect, it } from "vitest"
 import { resolvePosterRenderConfig, type PosterRenderConfigInput } from "@/lib/poster-config"
 import { resolveTopBadgeStyle, isCornerAnchoredStyle, isNumberRightCorner, isTopBadgeNumberRightCorner } from "@/lib/poster-service"

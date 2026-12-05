@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 /**
  * Space-wide exclusions, part 4: follow-up corrections.
  *
