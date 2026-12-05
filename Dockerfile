@@ -3,8 +3,12 @@ WORKDIR /src
 ARG SOURCE_REPO=https://github.com/Eful97/Pictorium.git
 ARG SOURCE_REF=master
 COPY . .
+# node:22-bookworm already ships git: install it only if a base swap drops it.
+# Never disable apt's Release expiry check (it guards against stale-mirror replay).
 RUN if [ ! -f package.json ]; then \
-      apt-get update -o Acquire::Check-Valid-Until=false && apt-get install -y --no-install-recommends git ca-certificates && rm -rf /var/lib/apt/lists/* && \
+      if ! command -v git >/dev/null 2>&1; then \
+        apt-get update && apt-get install -y --no-install-recommends git ca-certificates && rm -rf /var/lib/apt/lists/*; \
+      fi && \
       git clone --depth 1 --branch "$SOURCE_REF" "$SOURCE_REPO" /tmp/pictorium && \
       cp -a /tmp/pictorium/. .; \
     fi && test -f package.json
