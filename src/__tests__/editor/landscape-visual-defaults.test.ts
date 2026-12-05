@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import type { NextRequest } from "next/server"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { resolvePosterRenderConfig, type PosterRenderConfigInput } from "@/lib/poster-config"

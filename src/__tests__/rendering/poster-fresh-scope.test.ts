@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 /**
  * Task7 correction cycle 1 ("metti di default solo rank"): Fresh apply scope
  * (`all` | `ranked`, default `ranked`).

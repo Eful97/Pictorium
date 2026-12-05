@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 /**
  * Upper-shadow HEIGHT (`tsh` / `topShadeHeight`, % of canvas, default 25) —
  * independent axis alongside the existing strength (`ts` / `topShade`):

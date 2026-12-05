@@ -39,6 +39,9 @@ ENV HOSTNAME=0.0.0.0
 ARG NODE_MAX_OLD_SPACE=384
 ENV NODE_OPTIONS="--max-old-space-size=${NODE_MAX_OLD_SPACE}"
 ENV SHARP_CONCURRENCY=2
+# Pool libuv condiviso da sharp, resvg renderAsync, fs e DNS dei fetch: il
+# default (4) mette in coda le risoluzioni DNS dietro i render concorrenti.
+ENV UV_THREADPOOL_SIZE=8
 ENV SHARP_CACHE_MEMORY_MB=64
 ENV PICTORIUM_DATA_DIR=/data
 ENV POSTERIUM_DATA_DIR=/data

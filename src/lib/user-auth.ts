@@ -193,6 +193,73 @@ export async function userExists(userId: string): Promise<boolean> {
   }
 }
 
+/**
+ * Esito della lettura di presenza: `error` = lo store non ha risposto
+ * (timeout, breaker aperto, I/O), quindi l'utente NON va trattato come
+ * inesistente. Lo usa chi deve rispondere 503 invece di degradare in silenzio.
+ */
+export type UserPresence = "found" | "missing" | "error"
+
+// Cache positiva in-process (solo "found"): l'hot path del poster legge la
+// presenza a ogni richiesta `?u=`. Il miss non si cacha (uno spazio appena
+// creato deve funzionare subito) e nemmeno l'errore. `deleteUser` sfratta la
+// voce locale; le altre repliche vedono il wipe entro il TTL.
+const USER_PRESENCE_TTL_MS = 60_000
+const USER_PRESENCE_CACHE_MAX = 5_000
+const userPresenceCache = new Map<string, number>()
+
+/** Sfratta la presenza cachata (wipe account). */
+export function __evictUserPresenceCache(userId: string): void {
+  userPresenceCache.delete(userId)
+}
+
+function rememberUserPresent(userId: string): void {
+  if (userPresenceCache.size >= USER_PRESENCE_CACHE_MAX) {
+    // Mappa in ordine d'inserimento: esce la voce più vecchia.
+    const oldest = userPresenceCache.keys().next().value
+    if (oldest !== undefined) userPresenceCache.delete(oldest)
+  }
+  userPresenceCache.set(userId, Date.now() + USER_PRESENCE_TTL_MS)
+}
+
+/**
+ * Come `userExists`, ma distingue "non esiste" da "store non raggiungibile"
+ * e cacha per 60s gli utenti trovati. Per gli hot path di lettura (poster):
+ * un errore di Redis non deve servire il poster anonimo con cache pubblica
+ * sull'URL `?u=` dell'utente. Mai throw.
+ */
+export async function lookupUserPresence(userId: string): Promise<UserPresence> {
+  const cachedUntil = userPresenceCache.get(userId)
+  if (cachedUntil !== undefined) {
+    if (cachedUntil > Date.now()) return "found"
+    userPresenceCache.delete(userId)
+  }
+  let found: boolean
+  if (isKvMode()) {
+    try {
+      found = (await getKv().get(userAuthKvKey(userId))) != null
+    } catch (e) {
+      log.warn("user auth KV read failed", { error: e instanceof Error ? e.message : String(e) })
+      return "error"
+    }
+  } else {
+    try {
+      await fsp.stat(userAuthFile(userId))
+      found = true
+    } catch (e) {
+      const code = (e as NodeJS.ErrnoException | null)?.code
+      if (code !== "ENOENT" && code !== "ENOTDIR") {
+        log.warn("user auth file stat failed", { error: e instanceof Error ? e.message : String(e) })
+        return "error"
+      }
+      found = false
+    }
+  }
+  if (!found) return "missing"
+  rememberUserPresent(userId)
+  return "found"
+}
+
 /** Verifica il secret utente contro lo sha256 persistito (timing-safe). */
 export async function verifyUserToken(userId: string, token: string | null | undefined): Promise<boolean> {
   if (!token) return false

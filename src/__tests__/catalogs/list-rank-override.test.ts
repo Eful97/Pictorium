@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 // List-rank override (decisione A): `rk` 0..100 explicit list context beats
 // live trend/anime; explicit `rank=` beats `rk`; invalid = absent (legacy).
 // Covers: strict parse, final-rank precedence, cache-key distinction,

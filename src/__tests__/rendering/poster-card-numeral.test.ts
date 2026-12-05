@@ -1,18 +1,15 @@
 import sharp from "sharp"
 import { describe, expect, it } from "vitest"
 import {
-  CARD_NUMERAL_CORE_THRESHOLD,
   boxDownsample2xAlpha,
   cardNumeralColumns,
   cardNumeralContourRing,
   cardNumeralMaskSvg,
   measureAlphaInk,
-  placeDoubleNumeral,
   placeSingleNumeral,
   renderCardNumeralLayer,
   renderCardPoster,
   splitCardNumeralColumns,
-  type CardLayoutInput,
   type CardOverlayGeometry,
 } from "@/lib/card-layout"
 import {
@@ -21,54 +18,11 @@ import {
   CARD_REFERENCE,
   cardLayoutGeometry,
 } from "@/lib/card-layout-geometry"
-import type { CardSkin } from "@/lib/card-layout-skins"
 import { renderSVG } from "@/lib/svg-badge"
 import { estimateTextWidth } from "@/lib/badge-svg-shared"
 import { LAND_H, LAND_W } from "@/lib/constants"
 import { STD_H, STD_W } from "@/lib/image-utils"
-
-const SKINS: CardSkin[] = ["provider-glass", "nuvio", "stremio"]
-const SHAPES = [
-  { name: "poster" as const, w: STD_W, h: STD_H },
-  { name: "landscape" as const, w: LAND_W, h: LAND_H },
-] as const
-const ACCENT = "#E50914"
-const FOCUSED = [1, 4, 7, 10, 11, 20] as const
-
-async function solidPng(w: number, h: number): Promise<Buffer> {
-  return sharp({
-    create: { width: w, height: h, channels: 4, background: { r: 18, g: 28, b: 46, alpha: 1 } },
-  })
-    .png()
-    .toBuffer()
-}
-
-function baseInput(
-  skin: CardSkin,
-  shape: "poster" | "landscape",
-  artwork: Buffer,
-  rank: number | null,
-): CardLayoutInput {
-  return {
-    skin,
-    shape,
-    width: shape === "poster" ? STD_W : LAND_W,
-    height: shape === "poster" ? STD_H : LAND_H,
-    artwork,
-    displayedRank: rank,
-    titleLogo: null,
-    providerLogo: null,
-    brandAccent: ACCENT,
-    genreName: null,
-    year: null,
-    ratings: null,
-  }
-}
-
-async function rawPixels(png: Buffer): Promise<{ data: Buffer; width: number; height: number }> {
-  const { data, info } = await sharp(png).ensureAlpha().raw().toBuffer({ resolveWithObject: true })
-  return { data, width: info.width, height: info.height }
-}
+import { ACCENT, SHAPES, SKINS, baseInput, rawPixels, solidPng } from "@/__tests__/helpers/card-numeral-fixtures"
 
 interface Grid {
   readonly svgW: number
@@ -375,47 +329,6 @@ async function ringCoverage(
   return { covered, total }
 }
 
-interface DiffBounds {
-  count: number
-  minX: number
-  maxX: number
-  minY: number
-  maxY: number
-}
-
-/** Independent full-canvas strong-diff between two final posters (raw RGB, channel delta > 24). */
-function strongDiffBounds(
-  a: { data: Buffer; width: number; height: number },
-  b: { data: Buffer; width: number; height: number },
-): DiffBounds {
-  expect(a.width).toBe(b.width)
-  expect(a.height).toBe(b.height)
-  let count = 0
-  let minX = a.width
-  let maxX = -1
-  let minY = a.height
-  let maxY = -1
-  for (let y = 0; y < a.height; y++) {
-    for (let x = 0; x < a.width; x++) {
-      const i = (y * a.width + x) * 4
-      const hit =
-        Math.max(
-          Math.abs((a.data[i] ?? 0) - (b.data[i] ?? 0)),
-          Math.abs((a.data[i + 1] ?? 0) - (b.data[i + 1] ?? 0)),
-          Math.abs((a.data[i + 2] ?? 0) - (b.data[i + 2] ?? 0)),
-        ) > 24
-      if (hit) {
-        count++
-        if (x < minX) minX = x
-        if (x > maxX) maxX = x
-        if (y < minY) minY = y
-        if (y > maxY) maxY = y
-      }
-    }
-  }
-  return { count, minX, maxX, minY, maxY }
-}
-
 describe("card numeral P16: stray inner segments in the 4 (root cause + union-ring fix)", () => {
   it("demonstrates the artifact on the OLD stroked 4, proves zero rogue px shipped on all skins", async () => {
     for (const shape of SHAPES) {
@@ -628,164 +541,6 @@ describe("card numeral P16: LARGE height on both formats (15-20% over the P9 bas
       }
     }
   }, 120000)
-})
-
-describe("card numeral P16 correction cycle 1: measured placement — natural occlusion, never forced", () => {
-  it("keeps every core inside the canvas; overlap behind the card happens only when the natural ink reaches the edge", async () => {
-    for (const shape of SHAPES) {
-      const CW = shape.w
-      const CH = shape.h
-      const geo7 = cardLayoutGeometry(shape.name, CW, CH, 7)!
-      const cardX = geo7.card.x
-      for (let rank = 1; rank <= 20; rank++) {
-        const g = cardLayoutGeometry(shape.name, CW, CH, rank)!
-        const n = g.numeral!
-        for (const skin of SKINS) {
-          const placed =
-            n.digitCount === 1
-              ? await placeSingleNumeral(
-                  rank, n.anchorX, n.baselineY, n.fontSize, n.letterSpacing,
-                  n.strokeWidth, skin, ACCENT, cardX, CW, CH,
-                )
-              : await placeDoubleNumeral(
-                  rank, n.anchorX, n.baselineY, n.fontSize, n.letterSpacing,
-                  n.strokeWidth, n.condenseX, skin, ACCENT, cardX, CW, CH,
-                )
-          expect(placed).not.toBeNull()
-          const meta = await sharp(placed!.png).metadata()
-          const cols = await rawPixels(placed!.png)
-          // Core bbox in canvas coords from the placed layer alpha
-          // (INDEPENDENT re-scan of the placed PNG — not the placer's own
-          // helper return).
-          let minX = (meta.width ?? 0)
-          let maxX = -1
-          let minY = (meta.height ?? 0)
-          let maxY = -1
-          for (let y = 0; y < cols.height; y++) {
-            for (let x = 0; x < cols.width; x++) {
-              if ((cols.data[(y * cols.width + x) * 4 + 3] ?? 0) > CARD_NUMERAL_CORE_THRESHOLD) {
-                if (x < minX) minX = x
-                if (x > maxX) maxX = x
-                if (y < minY) minY = y
-                if (y > maxY) maxY = y
-              }
-            }
-          }
-          expect(maxX).toBeGreaterThanOrEqual(minX)
-          const cMinX = placed!.left + minX
-          const cMaxX = placed!.left + maxX
-          const cMinY = placed!.top + minY
-          const cMaxY = placed!.top + maxY
-          // Core glyph stays inside the canvas edges (never clipped)…
-          expect(cMinX).toBeGreaterThanOrEqual(0)
-          expect(cMinY).toBeGreaterThanOrEqual(0)
-          expect(cMaxX).toBeLessThan(CW)
-          expect(cMaxY).toBeLessThan(CH)
-          // …with NO forced minimum overlap: a clear-standing rank may end
-          // fully before the card edge (natural rule — overlap only when
-          // the real ink reaches the edge). The placement matches the
-          // natural origin (anchor minus pad plus canvas-left containment
-          // only): recompute the containment shift independently from the
-          // shipped layer's own strong-ink scan.
-          const spec = await renderCardNumeralLayer(
-            rank, n.fontSize, n.letterSpacing, n.strokeWidth, skin, ACCENT, n.condenseX,
-          )
-          const strong = await measureAlphaInk(spec.png, 24)
-          expect(strong).not.toBeNull()
-          const naturalLeft =
-            n.anchorX - spec.pad + Math.max(0, 1 - (n.anchorX - spec.pad + strong!.minX))
-          // Left-crop may trim only provably-empty margin (placeInCanvas):
-          // the placed left is at or right of the natural origin exactly by
-          // the cropped empty columns, never a forced tuck right.
-          expect(placed!.left).toBeGreaterThanOrEqual(naturalLeft)
-          expect(placed!.left - naturalLeft).toBeLessThanOrEqual(strong!.minX)
-          // Rank 1 specifically: placed left matches the natural origin
-          // plus only the empty left-crop (recomputed from the placed PNG
-          // width) — never pushed right under the card.
-          if (rank === 1) {
-            const placedW = meta.width ?? spec.svgW
-            expect(placed!.left).toBe(naturalLeft + (spec.svgW - placedW))
-          }
-        }
-      }
-    }
-  }, 300000)
-})
-
-describe("card numeral P16 correction cycle 1: final poster — natural occlusion, never overpaint", () => {
-  it("focused 1/4/7/10/11/20 on both formats x all skins: present, behind (never over), unclipped", async () => {
-    const artworkPoster = await solidPng(STD_W, STD_H)
-    const artworkLandscape = await solidPng(LAND_W, LAND_H)
-    for (const shape of SHAPES) {
-      const artwork = shape.name === "poster" ? artworkPoster : artworkLandscape
-      const geo = cardLayoutGeometry(shape.name, shape.w, shape.h, 7)!
-      for (const skin of SKINS) {
-        const unranked = await renderCardPoster(baseInput(skin, shape.name, artwork, null))
-        const rawBase = await rawPixels(unranked)
-        for (const rank of FOCUSED) {
-          const png = await renderCardPoster(baseInput(skin, shape.name, artwork, rank))
-          expect((await sharp(png).metadata()).width).toBe(shape.w)
-          expect((await sharp(png).metadata()).height).toBe(shape.h)
-          // INDEPENDENT full-canvas strong diff vs the unranked poster
-          // (raw RGB channel delta > 24 — not the placer's helper).
-          const diff = strongDiffBounds(rawBase, await rawPixels(png))
-          const single = rank < 10
-          expect(diff.count).toBeGreaterThan(single ? 200 : 600)
-          // Natural occlusion rule: visible strong ink NEVER crosses the
-          // card edge (the card composites after the numeral). When the
-          // natural core ends before the edge (clear-standing ranks like
-          // the verbatim 1) diff.maxX < card.x - 1 — no hidden strip, by
-          // design; when it reaches the edge, visible ink stops exactly at
-          // card.x - 1 and the card covers the rest.
-          expect(diff.maxX).toBeLessThanOrEqual(geo.card.x - 1)
-          // …and lives fully inside the canvas.
-          expect(diff.minX).toBeGreaterThanOrEqual(0)
-          expect(diff.minY).toBeGreaterThanOrEqual(0)
-          expect(diff.maxY).toBeLessThan(shape.h)
-          // BEHIND proof: the strip just right of the card edge is
-          // pixel-identical to the unranked poster — crossed ink hides
-          // BEHIND the card by layer order, the numeral never overpaints
-          // the artwork. (Holds for clear-standing ranks too: nothing was
-          // ever painted there.)
-          const ranked = await rawPixels(png)
-          const x1 = Math.min(shape.w - 1, geo.card.x + 4)
-          for (let y = diff.minY; y <= diff.maxY; y++) {
-            for (let x = geo.card.x; x <= x1; x++) {
-              const i = (y * shape.w + x) * 4
-              expect(ranked.data[i]).toBe(rawBase.data[i])
-              expect(ranked.data[i + 1]).toBe(rawBase.data[i + 1])
-              expect(ranked.data[i + 2]).toBe(rawBase.data[i + 2])
-            }
-          }
-        }
-      }
-    }
-  }, 300000)
-
-  it("scans all ranks 1..20 both formats: exact dims, present numeral, no overpaint, in-canvas", async () => {
-    const artworkPoster = await solidPng(STD_W, STD_H)
-    const artworkLandscape = await solidPng(LAND_W, LAND_H)
-    for (const shape of SHAPES) {
-      const artwork = shape.name === "poster" ? artworkPoster : artworkLandscape
-      const geo = cardLayoutGeometry(shape.name, shape.w, shape.h, 7)!
-      const rawBase = await rawPixels(
-        await renderCardPoster(baseInput("provider-glass", shape.name, artwork, null)),
-      )
-      for (let rank = 1; rank <= 20; rank++) {
-        const png = await renderCardPoster(baseInput("provider-glass", shape.name, artwork, rank))
-        const meta = await sharp(png).metadata()
-        expect(meta.width).toBe(shape.w)
-        expect(meta.height).toBe(shape.h)
-        const diff = strongDiffBounds(rawBase, await rawPixels(png))
-        expect(diff.count).toBeGreaterThan(rank < 10 ? 200 : 600)
-        // Natural occlusion: never past the card edge (see above).
-        expect(diff.maxX).toBeLessThanOrEqual(geo.card.x - 1)
-        expect(diff.minX).toBeGreaterThanOrEqual(0)
-        expect(diff.minY).toBeGreaterThanOrEqual(0)
-        expect(diff.maxY).toBeLessThan(shape.h)
-      }
-    }
-  }, 300000)
 })
 
 type StemPix = { data: Buffer; width: number; height: number }

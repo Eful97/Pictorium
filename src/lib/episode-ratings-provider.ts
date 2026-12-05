@@ -11,19 +11,9 @@
  * `cinemeta`/`imdb`/`imdb-cinemeta` values are accepted as aliases of the
  * default ShowGrid source so an existing deployment keeps working.
  *
- * Alternative providers are opt-in and fail closed:
- *
- * - `seriesgraph` requires the SeriesGraph operator's WRITTEN consent plus
- *   `PICTORIUM_NON_COMMERCIAL_ACK=1` and `PICTORIUM_SERIESGRAPH_URL`;
- * - `dataset` requires a licensed IMDb dataset (IMDb datasets are personal-use
- *   only, never redistributed) plus `PICTORIUM_NON_COMMERCIAL_ACK=1` and
- *   `PICTORIUM_IMDB_DATASET_URL`.
- *
- * When an opt-in provider is selected without its acknowledgement/URL the
- * resolver logs a warning and falls back to ShowGrid — a misconfiguration can
- * never become a silent terms-of-service bypass. SeriesGraph/dataset are still
- * intentionally shipped as fail-closed stubs (see the TODOs). This module only
- * owns selection, provenance and the provider contract.
+ * The only other value is `tmdb`/`off` (TMDB episode vote only). Any unknown
+ * value logs a warning and falls back to ShowGrid. This module only owns
+ * selection, provenance and the provider contract.
  *
  * The env is read per call (never at module level) so tests, request handling
  * and future config reloads all observe the same resolver.
@@ -35,7 +25,7 @@ import { createLogger } from "@/lib/logger"
 const log = createLogger("episode-ratings")
 
 /** Canonical provider ids. `showgrid` is the default episode source. */
-export const EPISODE_RATINGS_PROVIDERS = ["tmdb", "seriesgraph", "dataset", "showgrid"] as const
+export const EPISODE_RATINGS_PROVIDERS = ["tmdb", "showgrid"] as const
 export type EpisodeRatingsProviderId = (typeof EPISODE_RATINGS_PROVIDERS)[number]
 
 /** Everything a provider needs to resolve ONE episode rating. */
@@ -94,21 +84,6 @@ function readEnv(env: EnvLike, name: string): string {
   return typeof raw === "string" ? raw.trim() : ""
 }
 
-/** Absolute http(s) URL only: a path or a free-form string fails closed. */
-function isAcceptableProviderUrl(raw: string): boolean {
-  if (!raw) return false
-  try {
-    const url = new URL(raw)
-    return url.protocol === "http:" || url.protocol === "https:"
-  } catch {
-    return false
-  }
-}
-
-function isAckEnabled(env: EnvLike): boolean {
-  return readEnv(env, "PICTORIUM_NON_COMMERCIAL_ACK") === "1"
-}
-
 const warnedKeys = new Set<string>()
 
 function warnOnce(key: string, message: string, data?: Record<string, unknown>): void {
@@ -126,8 +101,7 @@ export function __resetEpisodeRatingsProviderWarnings(): void {
  * Resolve the configured provider for this process/request.
  *
  * No configuration selects ShowGrid (the default, user-accepted third-party
- * risk). Unknown values and opt-in providers missing their
- * acknowledgement/URL fall back to ShowGrid with `usedFallback: true` (and a
+ * risk). Unknown values fall back to ShowGrid with `usedFallback: true` (and a
  * warning log). `tmdb`/`off` select the route-owned TMDB leg explicitly and are
  * not a fallback. Legacy Cinemeta aliases resolve to ShowGrid because Cinemeta
  * is no longer part of the episode path.
@@ -159,29 +133,6 @@ export function resolveEpisodeRatingsProvider(
     return { provider: "tmdb", requested: configured, usedFallback: false, reason: null }
   }
 
-  if (configured === "seriesgraph" || configured === "dataset") {
-    const urlVar = configured === "seriesgraph"
-      ? "PICTORIUM_SERIESGRAPH_URL"
-      : "PICTORIUM_IMDB_DATASET_URL"
-    if (!isAckEnabled(env)) {
-      warnOnce(
-        `fallback:${configured}:ack`,
-        `Episode ratings provider "${configured}" requires PICTORIUM_NON_COMMERCIAL_ACK=1 and an explicit non-commercial permission; using ShowGrid instead`,
-        { provider: configured },
-      )
-      return { provider: DEFAULT_PROVIDER, requested: configured, usedFallback: true, reason: "missing-ack" }
-    }
-    if (!isAcceptableProviderUrl(readEnv(env, urlVar))) {
-      warnOnce(
-        `fallback:${configured}:url`,
-        `Episode ratings provider "${configured}" requires ${urlVar} (an absolute http(s) URL); using ShowGrid instead`,
-        { provider: configured },
-      )
-      return { provider: DEFAULT_PROVIDER, requested: configured, usedFallback: true, reason: "missing-url" }
-    }
-    return { provider: configured, requested: configured, usedFallback: false, reason: null }
-  }
-
   warnOnce(
     `fallback:${configured}:unknown`,
     `Unknown PICTORIUM_EPISODE_RATINGS_PROVIDER value "${configured}"; using ShowGrid instead`,
@@ -197,41 +148,6 @@ export function resolveEpisodeRatingsProvider(
 const tmdbProvider: EpisodeRatingsProvider = {
   id: "tmdb",
   async fetch() {
-    return null
-  },
-}
-
-/**
- * TODO(seriesgraph): implement the fetch only after the SeriesGraph operator
- * grants written permission (and `PICTORIUM_NON_COMMERCIAL_ACK=1` records it).
- * Until then the provider fails closed: an enabled-but-unimplemented source
- * must never fabricate or mislabel a rating.
- */
-const seriesgraphProvider: EpisodeRatingsProvider = {
-  id: "seriesgraph",
-  async fetch() {
-    warnOnce(
-      "unimplemented:seriesgraph",
-      "SeriesGraph provider is not implemented; falling back to the TMDB episode vote",
-      { provider: "seriesgraph" },
-    )
-    return null
-  },
-}
-
-/**
- * TODO(dataset): import a licensed IMDb episode dataset only for the operator
- * who acknowledged the personal-use terms. IMDb datasets are never
- * redistributed by Pictorium; the default episode source is ShowGrid.
- */
-const datasetProvider: EpisodeRatingsProvider = {
-  id: "dataset",
-  async fetch() {
-    warnOnce(
-      "unimplemented:dataset",
-      "IMDb dataset provider is not implemented; falling back to the TMDB episode vote",
-      { provider: "dataset" },
-    )
     return null
   },
 }
@@ -332,8 +248,6 @@ const showgridProvider: EpisodeRatingsProvider = {
 }
 
 const REGISTRY: Record<EpisodeRatingsProviderId, EpisodeRatingsProvider> = {
-  seriesgraph: seriesgraphProvider,
-  dataset: datasetProvider,
   showgrid: showgridProvider,
   tmdb: tmdbProvider,
 }
@@ -345,10 +259,10 @@ export function getEpisodeRatingsProvider(id: EpisodeRatingsProviderId): Episode
 /**
  * Header value for the ★ actually drawn.
  *
- * `imdb-fallback` is only for an acknowledged/opt-in provider that was NOT
- * usable and therefore resolved through the default ShowGrid IMDb poll: the
- * pixels come from an IMDb poll, but the response honestly discloses the
- * configured provider did not run. A genuine ShowGrid hit (and a legacy
+ * `imdb-fallback` is only for an unknown configured provider that therefore
+ * resolved through the default ShowGrid IMDb poll: the pixels come from an
+ * IMDb poll, but the response honestly discloses the configured provider did
+ * not run. A genuine ShowGrid hit (and a legacy
  * Cinemeta alias, now served by ShowGrid) stays `imdb`; any TMDB leg values
  * are `tmdb`.
  */

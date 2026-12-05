@@ -111,6 +111,9 @@ services:
       # ── Opzionali — Sharp (ottimizzazione CPU/RAM) ──
       - SHARP_CONCURRENCY=${SHARP_CONCURRENCY:-2}
       - SHARP_CACHE_MEMORY_MB=${SHARP_CACHE_MEMORY_MB:-64}
+      # Thread pool libuv (sharp, resvg, fs, DNS): 8 evita che il DNS dei fetch
+      # resti in coda dietro i render. Su VPS con molti core si può alzare a 16.
+      - UV_THREADPOOL_SIZE=${UV_THREADPOOL_SIZE:-8}
 
       # ── Opzionali — Logging ──
       - PICTORIUM_LOG_LEVEL=${PICTORIUM_LOG_LEVEL:-${POSTERIUM_LOG_LEVEL:-info}}

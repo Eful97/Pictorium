@@ -112,9 +112,6 @@ beforeEach(() => {
   upstream.cinemetaFetches = []
   globalFetch = vi.spyOn(globalThis, "fetch").mockImplementation(async () => Response.json({}))
   delete process.env.PICTORIUM_EPISODE_RATINGS_PROVIDER
-  delete process.env.PICTORIUM_NON_COMMERCIAL_ACK
-  delete process.env.PICTORIUM_SERIESGRAPH_URL
-  delete process.env.PICTORIUM_IMDB_DATASET_URL
   delete process.env.PICTORIUM_SHOWGRID_URL
 })
 
@@ -122,9 +119,6 @@ afterEach(() => {
   vi.restoreAllMocks()
   cacheClear()
   delete process.env.PICTORIUM_EPISODE_RATINGS_PROVIDER
-  delete process.env.PICTORIUM_NON_COMMERCIAL_ACK
-  delete process.env.PICTORIUM_SERIESGRAPH_URL
-  delete process.env.PICTORIUM_IMDB_DATASET_URL
   delete process.env.PICTORIUM_SHOWGRID_URL
 })
 
@@ -162,7 +156,7 @@ describe("thumbnail ★ provider wiring", () => {
     expect(lastRender()).toEqual({ voteAverage: 6.1, voteSource: "tmdb" })
   })
 
-  it("serves an unacknowledged SeriesGraph config through ShowGrid and discloses imdb-fallback", async () => {
+  it("serves an unknown provider config through ShowGrid and discloses imdb-fallback", async () => {
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {})
     process.env.PICTORIUM_EPISODE_RATINGS_PROVIDER = "seriesgraph"
 
@@ -174,22 +168,6 @@ describe("thumbnail ★ provider wiring", () => {
     expect(cinemetaFetches(globalFetch)).toEqual([])
     expect(lastRender()).toEqual({ voteAverage: 9.1, voteSource: "imdb" })
     expect(warn).toHaveBeenCalled()
-  })
-
-  it("fails an acknowledged but unimplemented provider closed to the TMDB vote", async () => {
-    vi.spyOn(console, "warn").mockImplementation(() => {})
-    process.env.PICTORIUM_EPISODE_RATINGS_PROVIDER = "seriesgraph"
-    process.env.PICTORIUM_NON_COMMERCIAL_ACK = "1"
-    process.env.PICTORIUM_SERIESGRAPH_URL = "https://sg.example/ratings"
-
-    const res = await GET(request(), params())
-
-    expect(res.status).toBe(200)
-    // No fabricated SeriesGraph value: the honest drawn source is TMDB.
-    expect(res.headers.get("X-Pictorium-Vote-Source")).toBe("tmdb")
-    expect(upstream.showgridCalls).toBe(0)
-    expect(cinemetaFetches(globalFetch)).toEqual([])
-    expect(lastRender()).toEqual({ voteAverage: 6.1, voteSource: "tmdb" })
   })
 
   it("off never consults ShowGrid and uses the TMDB episode vote", async () => {

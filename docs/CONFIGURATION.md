@@ -33,14 +33,11 @@ All variables use the `PICTORIUM_*` prefix. The legacy `POSTERIUM_*` names are s
 | `PICTORIUM_TRAKT_CLIENT_ID` | *(optional)* | Trakt API client ID (single Pictorium app registration) for public Trakt lists as custom catalogs, and for per-space OAuth (PKCE, no secret). |
 | `PICTORIUM_TRAKT_REDIRECT_URI` | *(optional)* | Exact HTTPS OAuth redirect URI registered in the Trakt dashboard (path is always `/api/trakt/callback`, e.g. `https://your-instance/api/trakt/callback`). Never derived from the request. |
 | `PICTORIUM_CUSTOM_RATING_*` | *(unset)* | Custom rating provider (`_ENABLED`, `_ENDPOINT`, `_API_KEY`, `_API_KEY_HEADER`) plus `PICTORIUM_CUSTOM_RATINGS` for the default row. Endpoint and header can also be set from the editor; the key is env-only. See [docs/custom-rating.md](custom-rating.md). |
-| `PICTORIUM_EPISODE_RATINGS_PROVIDER` | `showgrid` | Per-episode ★ source for TV episode thumbnails: `showgrid` (IMDb per-episode poll via ShowGrid, then TMDB episode vote), `tmdb`/`off` (TMDB episode vote only), or the opt-in `seriesgraph`/`dataset`. |
+| `PICTORIUM_EPISODE_RATINGS_PROVIDER` | `showgrid` | Per-episode ★ source for TV episode thumbnails: `showgrid` (IMDb per-episode poll via ShowGrid, then TMDB episode vote) or `tmdb`/`off` (TMDB episode vote only). Unknown values log a warning and use ShowGrid. |
 | `PICTORIUM_SHOWGRID_URL` | *(unset)* | Optional http(s) origin override for the default ShowGrid API (built-in default `https://api.theshowgrid.com`; the same override serves the deterministic E2E mock). |
-| `PICTORIUM_NON_COMMERCIAL_ACK` | *(unset)* | `1` acknowledges the non-commercial permission required by the opt-in `seriesgraph`/`dataset` providers. No effect on the default ShowGrid source. |
-| `PICTORIUM_SERIESGRAPH_URL` | *(unset)* | Endpoint for the opt-in SeriesGraph provider. Required with `PICTORIUM_EPISODE_RATINGS_PROVIDER=seriesgraph`; shipped as a fail-closed stub (no fetch) until written consent exists. |
-| `PICTORIUM_IMDB_DATASET_URL` | *(unset)* | Absolute http(s) location of a licensed IMDb episode-ratings dataset for the opt-in `dataset` provider; shipped as a fail-closed stub (no import). |
 
 > [!NOTE]
-> **Episode ratings.** ShowGrid is enabled by default under an explicit operator decision that accepts the third-party risk: it has no licence and provider permission is still pending (12h cache, fail-open to the TMDB vote). Opt-in providers are fail-closed: without `PICTORIUM_NON_COMMERCIAL_ACK=1` and their URL they log a warning and fall back to ShowGrid. Cinemeta is no longer consulted on the episode path (legacy `cinemeta`/`imdb` values are aliases of ShowGrid); title ratings keep using Cinemeta unchanged.
+> **Episode ratings.** ShowGrid is enabled by default under an explicit operator decision that accepts the third-party risk: it has no licence and provider permission is still pending (12h cache, fail-open to the TMDB vote). Cinemeta is no longer consulted on the episode path (legacy `cinemeta`/`imdb` values are aliases of ShowGrid); title ratings keep using Cinemeta unchanged.
 >
 > **MDBList quota.** The daily quota is per account, shared across keys and apps; keyless ratings calls are skipped (Cinemeta/native fallbacks remain).
 >
@@ -139,6 +136,7 @@ All variables use the `PICTORIUM_*` prefix. The legacy `POSTERIUM_*` names are s
 | `PICTORIUM_HOST_PORT` | `8080` | Docker Compose only: published host port (the container keeps `8080`). |
 | `PICTORIUM_NODE_OLD_SPACE` | `384` | Docker Compose only: `--max-old-space-size` for the container (raise it for large shared instances). |
 | `SHARP_CONCURRENCY` / `SHARP_CACHE_MEMORY_MB` | `2` / `64` | Set by the Dockerfile and overridable in Compose. |
+| `UV_THREADPOOL_SIZE` | `8` | libuv thread pool shared by sharp, resvg, file I/O and DNS lookups. Set by the Dockerfile and overridable in Compose; raise to 16 on hosts with many cores. |
 | `NODE_MAX_OLD_SPACE` | `384` | Docker **build arg** for the image (`docker build --build-arg NODE_MAX_OLD_SPACE=1024 …`). `scripts/tune-env.mjs` can suggest tuned values. |
 
 </details>

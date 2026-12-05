@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 /**
  * Seasonal keywords persistence (user-scoped settings):
  * - hook: real useCustomCatalogs sanitizes on write, persists locally and

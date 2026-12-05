@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 // Ephemeral list-rank context: navigation carry-through, clearing and
 // save-payload isolation (never frozen into mappings/defaults/tokens).
 import { describe, expect, it } from "vitest"

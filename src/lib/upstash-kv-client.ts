@@ -59,6 +59,11 @@ function client(): Redis {
     url: credentials.url,
     token: credentials.token,
     automaticDeserialization: true,
+    // SDK default: 5 retries with exponential backoff (~4.3s). `withKvTimeout`
+    // gives up after 2s but the retries keep firing in the background, so an
+    // outage multiplied every command by six. One quick retry covers a
+    // dropped connection; anything longer is the KV breaker's job.
+    retry: { retries: 1, backoff: () => 50 },
   })
   cached = { ...credentials, client: created }
   return created

@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 /**
  * Fresh title-logo default scale (task8a, user fix "logo fresh al 100%",
  * correzione c1 "solo per i fresh" + "margine fino 150/200").

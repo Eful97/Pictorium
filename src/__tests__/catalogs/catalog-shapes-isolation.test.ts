@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 /**
  * CatalogShapes isolation + clear semantics (correction1 for the per-catalog
  * format task).

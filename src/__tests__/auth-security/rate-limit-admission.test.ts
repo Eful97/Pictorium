@@ -97,7 +97,7 @@ describe("ammissione poster: lo spazio inesistente collassa PRIMA del rate-limit
   const params = () => ({ params: Promise.resolve({ type: "movie", id: "not-an-id" }) })
 
   it("?u= UUID mai creato usa la chiave anonima (nessun bucket nuovo)", async () => {
-    vi.spyOn(userAuth, "userExists").mockResolvedValue(false)
+    vi.spyOn(userAuth, "lookupUserPresence").mockResolvedValue("missing")
     const req = new NextRequest(`https://example.com/api/poster/movie/not-an-id?u=${UNKNOWN_USER}`)
     // ID non risolvibile: 400 subito dopo l'ammissione, nessun render.
     const res = await posterGET(req, params())
@@ -106,10 +106,20 @@ describe("ammissione poster: lo spazio inesistente collassa PRIMA del rate-limit
   })
 
   it("un utente reale mantiene il bucket isolato IP+UUID (isolamento legittimo)", async () => {
-    vi.spyOn(userAuth, "userExists").mockResolvedValue(true)
+    vi.spyOn(userAuth, "lookupUserPresence").mockResolvedValue("found")
     const req = new NextRequest(`https://example.com/api/poster/movie/not-an-id?u=${UNKNOWN_USER}`)
     const res = await posterGET(req, params())
     expect(res.status).toBe(400)
     expect(admissions).toEqual([{ key: `local|user:${UNKNOWN_USER}`, bucket: "poster" }])
+  })
+
+  it("store utenti non raggiungibile: 503 no-store, mai il poster anonimo né il rate-limit", async () => {
+    vi.spyOn(userAuth, "lookupUserPresence").mockResolvedValue("error")
+    const req = new NextRequest(`https://example.com/api/poster/movie/not-an-id?u=${UNKNOWN_USER}`)
+    const res = await posterGET(req, params())
+    expect(res.status).toBe(503)
+    expect(res.headers.get("cache-control")).toBe("no-store")
+    expect(res.headers.get("retry-after")).toBe("5")
+    expect(admissions).toEqual([])
   })
 })
