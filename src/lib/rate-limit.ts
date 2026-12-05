@@ -41,10 +41,21 @@ const POSTER_MAX_TOKENS = (() => {
   return Number.isFinite(n) && n >= 10 && n <= 10000 ? n : 200
 })()
 
+// Plex metadata provider: a library scan is one match + one metadata call
+// per title from the Plex server's IP, so it needs its own budget (it must
+// not drain the poster bucket of the same client). Sustained 10 req/s keeps
+// a 2,000-title scan at a few minutes. Overridable like the poster bucket.
+const PLEX_MAX_TOKENS = (() => {
+  const raw = envWithFallback("RATELIMIT_PLEX_MAX")
+  const n = raw ? parseInt(raw, 10) : 300
+  return Number.isFinite(n) && n >= 10 && n <= 10000 ? n : 300
+})()
+
 const limits: Record<string, BucketConfig> = {
   default: { maxTokens: 120, refillRate: 10, refillWindow: 1000 },
   tmdb:    { maxTokens: 60,  refillRate: 5,  refillWindow: 1000 },
   poster:  { maxTokens: POSTER_MAX_TOKENS, refillRate: 20, refillWindow: 1000 },
+  plex:    { maxTokens: PLEX_MAX_TOKENS, refillRate: 10, refillWindow: 1000 },
   search:  { maxTokens: 30,  refillRate: 3,  refillWindow: 1000 },
   mappings: { maxTokens: 120, refillRate: 10, refillWindow: 1000 },
   // Resolve-image: oracolo di fetch su host esterni — burst contenuto e
