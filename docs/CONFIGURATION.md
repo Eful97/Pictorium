@@ -62,7 +62,7 @@ All variables use the `PICTORIUM_*` prefix. The legacy `POSTERIUM_*` names are s
 | `PICTORIUM_CLIENT_IP_HEADER` | *(empty)* | With `TRUST_PROXY=1`, trust exactly one header (e.g. `cf-connecting-ip` behind Cloudflare). It must carry a single proxy-set value: comma-separated or invalid names are refused with a one-time warning. |
 | `PICTORIUM_ALLOWED_HOSTS` | *(empty)* | Comma-separated public hostnames trusted as `X-Forwarded-Host` by the same-origin (CSRF) check. Leave empty unless a proxy forwards a host different from the request `Host`. |
 | `PICTORIUM_RATELIMIT_POSTER_MAX` | `200` | Burst budget of the poster rate-limit bucket (accepted 10–10000, invalid values fall back to `200`). |
-| `PICTORIUM_FRAME_ANCESTORS` | *(HF default)* | Overrides the CSP `frame-ancestors` (default is HF Spaces compatible). E.g. `'self'` for public instances that should never be embedded. |
+| `PICTORIUM_FRAME_ANCESTORS` | `'self'` (on HF Spaces: `'self' https://huggingface.co https://*.huggingface.co`) | Overrides the CSP `frame-ancestors`. By default only the instance itself may frame the app; on HF Spaces (detected via `SPACE_ID`/`SPACE_HOST`) the Space page on huggingface.co is allowed too. Other `*.hf.space` apps are never allowed by default. |
 
 ### Multi-user mode
 

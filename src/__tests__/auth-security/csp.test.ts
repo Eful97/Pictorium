@@ -37,7 +37,7 @@ describe("buildCspHeader", () => {
     "object-src 'none'; " +
     "base-uri 'self'; " +
     "form-action 'self'; " +
-    "frame-ancestors 'self' https://huggingface.co https://*.huggingface.co https://*.hf.space"
+    "frame-ancestors 'self'"
 
   it("byte-identico alla policy congelata storica senza CDN", () => {
     expect(buildCspHeader({})).toBe(BASE)
@@ -77,9 +77,16 @@ describe("buildCspHeader", () => {
     expect(header).toContain("connect-src 'self' ws://127.0.0.1:* ws://localhost:*")
   })
 
-  it("PICTORIUM_FRAME_ANCESTORS sovrascrive il default HF (v1.23.0)", () => {
-    const header = buildCspHeader({ PICTORIUM_FRAME_ANCESTORS: "'self'" })
-    expect(header).toContain("frame-ancestors 'self'")
+  it("su HF Spaces consente solo huggingface.co come antenato, mai *.hf.space (audit L1)", () => {
+    const header = buildCspHeader({ SPACE_ID: "someone/pictorium" })
+    expect(header).toContain("frame-ancestors 'self' https://huggingface.co https://*.huggingface.co")
     expect(header).not.toContain("hf.space")
+    expect(buildCspHeader({ SPACE_HOST: "someone-pictorium.hf.space" })).toContain("https://huggingface.co")
+  })
+
+  it("PICTORIUM_FRAME_ANCESTORS sovrascrive il default (v1.23.0)", () => {
+    const header = buildCspHeader({ PICTORIUM_FRAME_ANCESTORS: "'self' https://embed.example", SPACE_ID: "a/b" })
+    expect(header).toContain("frame-ancestors 'self' https://embed.example")
+    expect(header).not.toContain("huggingface")
   })
 })
