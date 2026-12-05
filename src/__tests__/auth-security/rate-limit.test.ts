@@ -8,9 +8,9 @@ describe("rateLimitKey con POSTERIUM_TRUST_PROXY=1 (deploy dietro proxy fidato)"
 
   it("ignores cf-connecting-ip unless pinned (audit M1: any client can send it outside Cloudflare)", () => {
     const req = new NextRequest("http://localhost:3000/", {
-      headers: { "cf-connecting-ip": "1.2.3.4", "x-forwarded-for": "9.9.9.9, 10.10.10.10" },
+      headers: { "cf-connecting-ip": "1.2.3.4", "x-forwarded-for": "9.9.9.9, 198.51.100.10" },
     })
-    expect(rateLimitKey(req)).toBe("10.10.10.10")
+    expect(rateLimitKey(req)).toBe("198.51.100.10")
   })
 
   it("counts x-forwarded-for from the RIGHT: the first hop is client-written behind appending proxies", () => {
@@ -18,9 +18,9 @@ describe("rateLimitKey con POSTERIUM_TRUST_PROXY=1 (deploy dietro proxy fidato)"
     // the address they saw: "spoofed, real-client". The last element is the
     // one the trusted proxy wrote.
     const req = new NextRequest("http://localhost:3000/", {
-      headers: { "x-forwarded-for": "9.9.9.9, 10.10.10.10" },
+      headers: { "x-forwarded-for": "9.9.9.9, 198.51.100.10" },
     })
-    expect(rateLimitKey(req)).toBe("10.10.10.10")
+    expect(rateLimitKey(req)).toBe("198.51.100.10")
   })
 
   it("rotating a spoofed first hop no longer creates fresh buckets", () => {
@@ -44,9 +44,49 @@ describe("rateLimitKey con POSTERIUM_TRUST_PROXY=1 (deploy dietro proxy fidato)"
     }
   })
 
+  it("Cloudflare in front of the proxy: uses cf-connecting-ip when the hop the proxy saw is a Cloudflare edge", () => {
+    // Cloudflare -> ingress -> app: the ingress appends the Cloudflare edge it saw.
+    const req = new NextRequest("http://localhost:3000/", {
+      headers: { "cf-connecting-ip": "203.0.113.50", "x-forwarded-for": "6.6.6.6, 203.0.113.50, 172.70.1.2" },
+    })
+    expect(rateLimitKey(req)).toBe("203.0.113.50")
+    // Ingress that replaces XFF with the peer only (Traefik without trusted IPs).
+    expect(rateLimitKey(new NextRequest("http://localhost:3000/", {
+      headers: { "cf-connecting-ip": "2001:4860::1", "x-forwarded-for": "2606:4700:10::1" },
+    }))).toBe("2001:4860::1")
+  })
+
+  it("Cloudflare edge without cf-connecting-ip: walks left to the entry Cloudflare appended", () => {
+    const req = new NextRequest("http://localhost:3000/", {
+      headers: { "x-forwarded-for": "6.6.6.6, 203.0.113.50, 162.158.4.4" },
+    })
+    expect(rateLimitKey(req)).toBe("203.0.113.50")
+  })
+
+  it("skips internal hops (ingress, load balancer) at the right end", () => {
+    const req = new NextRequest("http://localhost:3000/", {
+      headers: { "cf-connecting-ip": "203.0.113.50", "x-forwarded-for": "203.0.113.50, 104.16.0.9, 10.42.0.7" },
+    })
+    expect(rateLimitKey(req)).toBe("203.0.113.50")
+    expect(rateLimitKey(new NextRequest("http://localhost:3000/", {
+      headers: { "x-forwarded-for": "6.6.6.6, 198.51.100.4, 10.42.0.7" },
+    }))).toBe("198.51.100.4")
+  })
+
+  it("never trusts cf-connecting-ip when the proxy did not see a Cloudflare edge", () => {
+    const keys = new Set(
+      Array.from({ length: 10 }, (_, i) =>
+        rateLimitKey(new NextRequest("http://localhost:3000/", {
+          headers: { "cf-connecting-ip": `1.1.1.${i}`, "x-forwarded-for": `162.158.0.1, 198.51.100.4` },
+        })),
+      ),
+    )
+    expect([...keys]).toEqual(["198.51.100.4"])
+  })
+
   it("falls back to x-real-ip without x-forwarded-for, trims values, 'local' with no IP headers", () => {
     expect(rateLimitKey(new NextRequest("http://localhost:3000/", { headers: { "x-real-ip": " 5.6.7.8 " } }))).toBe("5.6.7.8")
-    expect(rateLimitKey(new NextRequest("http://localhost:3000/", { headers: { "x-forwarded-for": "9.9.9.9,   10.10.10.10 " } }))).toBe("10.10.10.10")
+    expect(rateLimitKey(new NextRequest("http://localhost:3000/", { headers: { "x-forwarded-for": "9.9.9.9,   198.51.100.10 " } }))).toBe("198.51.100.10")
     expect(rateLimitKey(new NextRequest("http://localhost:3000/"))).toBe("local")
   })
 })

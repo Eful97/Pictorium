@@ -8,6 +8,7 @@ let cleanupTimer: ReturnType<typeof setInterval> | null = null
 import { createLogger } from "@/lib/logger"
 import { envWithFallback } from "@/lib/env-compat"
 import { getKv, getStorageMode } from "@/lib/kv"
+import { BlockList, isIP } from "node:net"
 
 const log = createLogger("rate-limit")
 
@@ -276,6 +277,88 @@ function trustedProxyHops(): number {
   return Number.isFinite(n) && n >= 1 && n <= 5 ? n : 1
 }
 
+// Cloudflare edge ranges (https://www.cloudflare.com/ips/). A hop in these
+// ranges is a Cloudflare server, never the real client, and when the proxy in
+// front of the app saw one, Cloudflare set `cf-connecting-ip` itself.
+const CLOUDFLARE_V4 = [
+  "173.245.48.0/20", "103.21.244.0/22", "103.22.200.0/22", "103.31.4.0/22", "141.101.64.0/18",
+  "108.162.192.0/18", "190.93.240.0/20", "188.114.96.0/20", "197.234.240.0/22", "198.41.128.0/17",
+  "162.158.0.0/15", "104.16.0.0/13", "104.24.0.0/14", "172.64.0.0/13", "131.0.72.0/22",
+]
+const CLOUDFLARE_V6 = [
+  "2400:cb00::/32", "2606:4700::/32", "2803:f800::/32", "2405:b500::/32", "2405:8100::/32",
+  "2a06:98c0::/29", "2c0f:f248::/32",
+]
+// Internal hops (ingress, load balancer, pod network): never a public client.
+const INTERNAL_V4 = ["10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16", "127.0.0.0/8", "100.64.0.0/10", "169.254.0.0/16"]
+const INTERNAL_V6 = ["fc00::/7", "fe80::/10", "::1/128"]
+
+function buildBlockList(v4: string[], v6: string[]): BlockList {
+  const list = new BlockList()
+  for (const cidr of v4) {
+    const [net, bits] = cidr.split("/")
+    list.addSubnet(net, Number(bits), "ipv4")
+  }
+  for (const cidr of v6) {
+    const [net, bits] = cidr.split("/")
+    list.addSubnet(net, Number(bits), "ipv6")
+  }
+  return list
+}
+
+let cloudflareList: BlockList | null = null
+let internalList: BlockList | null = null
+
+function normalizeHopIp(raw: string): string {
+  const v = raw.trim().replace(/^\[|\]$/g, "")
+  const mapped = v.toLowerCase().startsWith("::ffff:") ? v.slice(7) : v
+  return isIP(mapped) ? mapped : v
+}
+
+function inList(list: BlockList, ip: string): boolean {
+  const family = isIP(ip)
+  if (family === 0) return false
+  return list.check(ip, family === 6 ? "ipv6" : "ipv4")
+}
+
+function isCloudflareIp(ip: string): boolean {
+  cloudflareList ??= buildBlockList(CLOUDFLARE_V4, CLOUDFLARE_V6)
+  return inList(cloudflareList, normalizeHopIp(ip))
+}
+
+function isInternalIp(ip: string): boolean {
+  internalList ??= buildBlockList(INTERNAL_V4, INTERNAL_V6)
+  return inList(internalList, normalizeHopIp(ip))
+}
+
+/**
+ * Client IP from X-Forwarded-For behind a trusted proxy. Starts at the entry
+ * the trusted proxy appended (TRUST_PROXY_HOPS from the right) and walks left
+ * over hops that can only be infrastructure: internal addresses (ingress, load
+ * balancers) and Cloudflare edges. Behind Cloudflare the edge's
+ * `cf-connecting-ip` is used, since a Cloudflare edge as the peer means
+ * Cloudflare wrote that header. A client can only prepend entries, never
+ * change what the trusted proxy appended, so it cannot pick its own bucket.
+ */
+function clientIpFromForwarded(parts: string[], request: Request): string | null {
+  let idx = Math.max(0, parts.length - trustedProxyHops())
+  while (idx >= 0) {
+    const hop = parts[idx]
+    if (isCloudflareIp(hop)) {
+      const cf = request.headers.get("cf-connecting-ip")?.trim()
+      if (cf && !cf.includes(",") && isIP(normalizeHopIp(cf))) return normalizeHopIp(cf)
+      idx--
+      continue
+    }
+    if (isInternalIp(hop)) {
+      idx--
+      continue
+    }
+    return hop
+  }
+  return null
+}
+
 export function rateLimitKey(request: Request): string {
   // Estrae l'IP client per il rate limit. Precedenza: header pinnato
   // (CLIENT_IP_HEADER + TRUST_PROXY=1) > x-forwarded-for contato da destra
@@ -306,15 +389,15 @@ export function rateLimitKey(request: Request): string {
   // è scritto dal client): ogni limite era aggirabile ruotando l'header.
   // Ora: X-Forwarded-For contato da DESTRA, saltando i proxy fidati
   // (PICTORIUM_TRUST_PROXY_HOPS, default 1 = l'elemento aggiunto dal proxy
-  // più vicino), poi x-real-ip. `cf-connecting-ip` solo se pinnato con
-  // PICTORIUM_CLIENT_IP_HEADER.
+  // più vicino) e risalendo oltre gli hop interni e gli edge Cloudflare
+  // (dietro Cloudflare si usa `cf-connecting-ip`, scritto da Cloudflare),
+  // poi x-real-ip.
   if (trusted) {
     const forwarded = request.headers.get("x-forwarded-for")
     if (forwarded) {
       const parts = forwarded.split(",").map((p) => p.trim()).filter(Boolean)
       if (parts.length > 0) {
-        const hops = trustedProxyHops()
-        const ip = parts[Math.max(0, parts.length - hops)]
+        const ip = clientIpFromForwarded(parts, request)
         if (ip) return ip
       }
     }
