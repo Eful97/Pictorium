@@ -1018,6 +1018,7 @@
   "ui.pinLockTitle": "Chráněný panel",
   "ui.pinLockSubtitle": "Zadej PIN nebo heslo pro odemknutí Pictorium",
   "ui.pinLockWrong": "Nesprávný PIN nebo heslo",
+  "ui.pinLockLocked": "Příliš mnoho chybných pokusů. Zkuste to znovu za {n} min",
   "ui.pinLockDelete": "Smazat",
   "ui.pinLockUnlock": "Odemknout",
   "ui.pinConnError": "Chyba připojení k serveru",

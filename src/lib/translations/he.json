@@ -1018,6 +1018,7 @@
   "ui.pinLockTitle": "פאנל מוגן",
   "ui.pinLockSubtitle": "יש להזין PIN או סיסמה כדי לבטל את נעילת Pictorium",
   "ui.pinLockWrong": "PIN או סיסמה שגויים",
+  "ui.pinLockLocked": "יותר מדי ניסיונות שגויים. נסו שוב בעוד {n} דקות",
   "ui.pinLockDelete": "מחיקה",
   "ui.pinLockUnlock": "ביטול נעילה",
   "ui.pinConnError": "שגיאת חיבור לשרת",

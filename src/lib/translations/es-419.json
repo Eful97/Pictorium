@@ -1018,6 +1018,7 @@
   "ui.pinLockTitle": "Panel Protegido",
   "ui.pinLockSubtitle": "Ingresa el PIN o la contraseña para desbloquear Pictorium",
   "ui.pinLockWrong": "PIN o contraseña incorrectos",
+  "ui.pinLockLocked": "Demasiados intentos fallidos. Vuelve a intentarlo en {n} min",
   "ui.pinLockDelete": "Borrar",
   "ui.pinLockUnlock": "Desbloquear",
   "ui.pinConnError": "Error de conexión con el servidor",

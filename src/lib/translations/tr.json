@@ -1018,6 +1018,7 @@
   "ui.pinLockTitle": "Korumalı Panel",
   "ui.pinLockSubtitle": "Pictorium'un kilidini açmak için PIN veya parola girin",
   "ui.pinLockWrong": "PIN veya parola yanlış",
+  "ui.pinLockLocked": "Çok fazla hatalı deneme. {n} dk sonra tekrar deneyin",
   "ui.pinLockDelete": "Sil",
   "ui.pinLockUnlock": "Kilidi aç",
   "ui.pinConnError": "Sunucuya bağlantı hatası",

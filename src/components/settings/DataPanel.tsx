@@ -487,7 +487,9 @@ export function DataPanel({ active, exportData, importData, setSettingsOpen, mul
                         } else {
                           const err = await res.json().catch(() => ({}))
                           const localized =
-                            err.code === "pin_current_wrong"
+                            err.code === "pin_locked"
+                              ? t("ui.pinLockLocked", { n: Math.max(1, Math.ceil((Number(err.retryAfter) || 60) / 60)) })
+                              : err.code === "pin_current_wrong"
                               ? t("ui.pinLockWrong")
                               : err.code === "pin_too_short"
                                 ? t("ui.setupPinMinDigits")
@@ -556,7 +558,9 @@ export function DataPanel({ active, exportData, importData, setSettingsOpen, mul
                           refreshPin()
                         } else {
                           const err = await res.json().catch(() => ({}))
-                          const localized = err.code === "pin_current_wrong" ? t("ui.pinLockWrong") : null
+                          const localized = err.code === "pin_locked"
+                            ? t("ui.pinLockLocked", { n: Math.max(1, Math.ceil((Number(err.retryAfter) || 60) / 60)) })
+                            : err.code === "pin_current_wrong" ? t("ui.pinLockWrong") : null
                           toast.error(localized ?? err.error ?? t("ui.pinLockWrong"))
                         }
                       } catch {

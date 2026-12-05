@@ -1041,6 +1041,7 @@
   "ui.pinLockTitle": "Panel Dilindungi",
   "ui.pinLockSubtitle": "Masukkan PIN atau kata laluan untuk membuka kunci Pictorium",
   "ui.pinLockWrong": "PIN atau kata laluan salah",
+  "ui.pinLockLocked": "Terlalu banyak percubaan salah. Cuba lagi dalam {n} min",
   "ui.pinLockDelete": "Padam",
   "ui.pinLockUnlock": "Buka kunci",
   "ui.pinConnError": "Ralat sambungan ke pelayan",

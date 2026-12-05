@@ -1018,6 +1018,7 @@
   "ui.pinLockTitle": "لوحة محمية",
   "ui.pinLockSubtitle": "أدخل PIN أو كلمة المرور لفتح Pictorium",
   "ui.pinLockWrong": "PIN أو كلمة المرور غير صحيحة",
+  "ui.pinLockLocked": "محاولات خاطئة كثيرة. أعد المحاولة بعد {n} دقيقة",
   "ui.pinLockDelete": "حذف",
   "ui.pinLockUnlock": "فتح",
   "ui.pinConnError": "خطأ في الاتصال بالخادم",

@@ -83,7 +83,9 @@ export function PinLockModal({ onSuccess }: PinLockModalProps) {
         const data = await res.json().catch(() => ({}))
         // Credenziale errata: messaggio generico localizzato, niente oracolo
         // su PIN numerico vs password.
-        const message = data.code === "pin_wrong" ? t("ui.pinLockWrong") : data.error || t("ui.pinLockWrong")
+        const message = data.code === "pin_locked"
+          ? t("ui.pinLockLocked", { n: Math.max(1, Math.ceil((Number(data.retryAfter) || 60) / 60)) })
+          : data.code === "pin_wrong" ? t("ui.pinLockWrong") : data.error || t("ui.pinLockWrong")
         setError(message)
         setShake(true)
         setTimeout(() => setShake(false), 500)

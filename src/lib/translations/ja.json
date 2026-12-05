@@ -1018,6 +1018,7 @@
   "ui.pinLockTitle": "保護されたパネル",
   "ui.pinLockSubtitle": "Pictoriumのロックを解除するにはPINまたはパスワードを入力してください",
   "ui.pinLockWrong": "PINまたはパスワードが正しくありません",
+  "ui.pinLockLocked": "誤った試行が多すぎます。{n} 分後に再試行してください",
   "ui.pinLockDelete": "削除",
   "ui.pinLockUnlock": "ロック解除",
   "ui.pinConnError": "サーバーへの接続エラー",

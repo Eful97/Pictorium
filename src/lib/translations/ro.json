@@ -1018,6 +1018,7 @@
   "ui.pinLockTitle": "Panou protejat",
   "ui.pinLockSubtitle": "Introdu PIN-ul sau parola pentru a debloca Pictorium",
   "ui.pinLockWrong": "PIN sau parolă incorecte",
+  "ui.pinLockLocked": "Prea multe încercări greșite. Încearcă din nou peste {n} min",
   "ui.pinLockDelete": "Șterge",
   "ui.pinLockUnlock": "Deblochează",
   "ui.pinConnError": "Eroare de conexiune la server",

@@ -1041,6 +1041,7 @@
   "ui.pinLockTitle": "Pannello Protetto",
   "ui.pinLockSubtitle": "Inserisci il PIN o la password per sbloccare Pictorium",
   "ui.pinLockWrong": "PIN o password non corretti",
+  "ui.pinLockLocked": "Troppi tentativi errati. Riprova tra {n} min",
   "ui.pinLockDelete": "Cancella",
   "ui.pinLockUnlock": "Sblocca",
   "ui.pinConnError": "Errore di connessione al server",

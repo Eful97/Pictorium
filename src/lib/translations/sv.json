@@ -1018,6 +1018,7 @@
   "ui.pinLockTitle": "Skyddad Panel",
   "ui.pinLockSubtitle": "Ange PIN eller lösenord för att låsa upp Pictorium",
   "ui.pinLockWrong": "PIN eller lösenord är fel",
+  "ui.pinLockLocked": "För många felaktiga försök. Försök igen om {n} min",
   "ui.pinLockDelete": "Ta bort",
   "ui.pinLockUnlock": "Lås upp",
   "ui.pinConnError": "Anslutningsfel till servern",

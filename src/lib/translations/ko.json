@@ -1018,6 +1018,7 @@
   "ui.pinLockTitle": "보호된 패널",
   "ui.pinLockSubtitle": "Pictorium의 잠금을 해제하려면 PIN 또는 비밀번호를 입력하세요",
   "ui.pinLockWrong": "PIN 또는 비밀번호가 올바르지 않습니다",
+  "ui.pinLockLocked": "잘못된 시도가 너무 많습니다. {n}분 후에 다시 시도하세요",
   "ui.pinLockDelete": "삭제",
   "ui.pinLockUnlock": "잠금 해제",
   "ui.pinConnError": "서버 연결 오류",

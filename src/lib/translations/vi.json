@@ -1039,6 +1039,7 @@
   "ui.pinLockTitle": "Bảng được bảo vệ",
   "ui.pinLockSubtitle": "Nhập PIN hoặc mật khẩu để mở Pictorium",
   "ui.pinLockWrong": "PIN hoặc mật khẩu không đúng",
+  "ui.pinLockLocked": "Quá nhiều lần thử sai. Hãy thử lại sau {n} phút",
   "ui.pinLockDelete": "Xóa",
   "ui.pinLockUnlock": "Mở khóa",
   "ui.pinConnError": "Lỗi kết nối máy chủ",

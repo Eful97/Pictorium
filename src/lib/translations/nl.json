@@ -1018,6 +1018,7 @@
   "ui.pinLockTitle": "Beveiligd Paneel",
   "ui.pinLockSubtitle": "Voer PIN of wachtwoord in om Pictorium te ontgrendelen",
   "ui.pinLockWrong": "PIN of wachtwoord onjuist",
+  "ui.pinLockLocked": "Te veel mislukte pogingen. Probeer het over {n} min opnieuw",
   "ui.pinLockDelete": "Verwijderen",
   "ui.pinLockUnlock": "Ontgrendelen",
   "ui.pinConnError": "Verbindingsfout met server",
