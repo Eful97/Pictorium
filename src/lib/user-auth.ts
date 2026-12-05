@@ -370,6 +370,22 @@ export async function checkUserAuth(
 }
 
 /**
+ * True se la richiesta porta il secret valido dello spazio (sha256, costo
+ * trascurabile). Le route col bucket stretto `users-password` lo controllano
+ * PRIMA del rate-limit: il secret (256 bit) non si indovina, quindi non ha
+ * bisogno del freno anti-brute-force, e così il proprietario non resta chiuso
+ * fuori quando un estraneo che conosce l'UUID esaurisce quel bucket (senza
+ * TRUST_PROXY tutti i client condividono la chiave `local`, audit M2).
+ */
+export async function hasValidUserToken(
+  req: { headers: Headers | { get: (name: string) => string | null } },
+  userId: string,
+): Promise<boolean> {
+  const token = extractUserToken(req)
+  return !!token && (await verifyUserToken(userId, token))
+}
+
+/**
  * Verifica password passando dal fail limiter centrale (solo fallimenti,
  * finestra 5/5min per IP+UUID). Unico ingresso per ogni endpoint che accetta
  * una password: anche `/verify` e il cambio password, che prima chiamavano

@@ -33,9 +33,19 @@ export async function PUT(req: NextRequest, { params }: { params: Promise<RouteP
   }
   const { uuid } = await params
   const userId = sanitizeUserId(uuid)
-  const rl = await rateLimit(userId ? await scopedRateLimitKey(req, userId) : rateLimitKey(req), "users-password")
-  if (!rl.ok) return rateLimitResponse(rl.retAfter)
-  if (!userId) return invalidUserResponse()
+  if (!userId) {
+    const rl = await rateLimit(rateLimitKey(req), "users-password")
+    if (!rl.ok) return rateLimitResponse(rl.retAfter)
+    return invalidUserResponse()
+  }
+  // Secret valido: niente bucket anti-brute-force (audit M2, vedi
+  // hasValidUserToken); solo i tentativi con password lo consumano.
+  const token = extractUserToken(req)
+  const tokenOk = !!token && (await verifyUserToken(userId, token))
+  if (!tokenOk) {
+    const rl = await rateLimit(await scopedRateLimitKey(req, userId), "users-password")
+    if (!rl.ok) return rateLimitResponse(rl.retAfter)
+  }
   if (!isSameOrigin(req)) return originMismatchResponse()
   let body: unknown
   try {
@@ -49,8 +59,6 @@ export async function PUT(req: NextRequest, { params }: { params: Promise<RouteP
 
   // Autenticazione: secret oppure password corrente. Se il namespace ha già
   // una password, `current` è obbligatorio a meno che arrivi il secret.
-  const token = extractUserToken(req)
-  const tokenOk = !!token && (await verifyUserToken(userId, token))
   if (!tokenOk) {
     const current = typeof input.current === "string" ? input.current : extractUserPassword(req)
     if (!current || !(await verifyUserPasswordLimited(req, userId, current))) return userAuthResponse()

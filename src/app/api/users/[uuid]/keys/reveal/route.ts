@@ -2,6 +2,7 @@ import { NextRequest } from "next/server"
 import { rateLimit, rateLimitResponse } from "@/lib/rate-limit"
 import {
   checkUserAuth,
+  hasValidUserToken,
   invalidUserResponse,
   isMultiUserEnabled,
   sanitizeUserId,
@@ -27,9 +28,12 @@ export async function POST(req: NextRequest, { params }: { params: Promise<Route
   const { uuid } = await params
   const userId = sanitizeUserId(uuid)
   if (!userId) return invalidUserResponse()
-  const rl = await rateLimit(await scopedRateLimitKey(req, userId), "users-password")
-  if (!rl.ok) return rateLimitResponse(rl.retAfter)
-  if (!(await checkUserAuth(req, userId))) return userAuthResponse()
+  // Secret valido: niente bucket anti-brute-force (vedi hasValidUserToken).
+  if (!(await hasValidUserToken(req, userId))) {
+    const rl = await rateLimit(await scopedRateLimitKey(req, userId), "users-password")
+    if (!rl.ok) return rateLimitResponse(rl.retAfter)
+    if (!(await checkUserAuth(req, userId))) return userAuthResponse()
+  }
   if (!isSameOrigin(req)) return originMismatchResponse()
   let body: unknown
   try {

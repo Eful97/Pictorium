@@ -2,6 +2,7 @@ import { NextRequest } from "next/server"
 import { rateLimit, rateLimitResponse } from "@/lib/rate-limit"
 import {
   checkUserAuth,
+  hasValidUserToken,
   invalidUserResponse,
   isMultiUserEnabled,
   rotateUserSecret,
@@ -24,9 +25,12 @@ export async function POST(req: NextRequest, { params }: { params: Promise<Route
   const { uuid } = await params
   const userId = sanitizeUserId(uuid)
   if (!userId) return invalidUserResponse()
-  const rl = await rateLimit(await scopedRateLimitKey(req, userId), "users-password")
-  if (!rl.ok) return rateLimitResponse(rl.retAfter)
-  if (!(await checkUserAuth(req, userId))) return userAuthResponse()
+  // Secret valido: niente bucket anti-brute-force (vedi hasValidUserToken).
+  if (!(await hasValidUserToken(req, userId))) {
+    const rl = await rateLimit(await scopedRateLimitKey(req, userId), "users-password")
+    if (!rl.ok) return rateLimitResponse(rl.retAfter)
+    if (!(await checkUserAuth(req, userId))) return userAuthResponse()
+  }
   try {
     const secret = await rotateUserSecret(userId)
     // Il nuovo secret viaggia SOLO in questo body, una volta sola. Mai nei log.

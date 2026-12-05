@@ -117,4 +117,19 @@ describe("password CPU guard (audit H1)", () => {
     const salt = crypto.randomBytes(16).toString("hex")
     expect(await scryptHex("legacy-pass", salt)).toBe(crypto.scryptSync("legacy-pass", salt, 64).toString("hex"))
   })
+
+  it("audit M2: a stranger exhausting the owner's users-password bucket does not lock out the secret", async () => {
+    const { createUser } = await import("@/lib/user-auth")
+    const { uuid, secret } = await createUser("correct-horse-1")
+    const { GET } = await import("@/app/api/users/[uuid]/exists/route")
+    const call = (headers: Record<string, string>) => GET(
+      new NextRequest(`http://localhost/api/users/${uuid}/exists`, { headers }),
+      { params: Promise.resolve({ uuid }) },
+    )
+    let limited = 0
+    for (let i = 0; i < 15; i++) if ((await call({ "x-user-password": `guess-${i}-xxxx` })).status === 429) limited++
+    expect(limited).toBeGreaterThan(0)
+    const owner = await call({ "x-user-token": secret })
+    expect(owner.status).toBe(200)
+  })
 })

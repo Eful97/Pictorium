@@ -235,6 +235,18 @@ function warnLockoutRiskOnce(): void {
   )
 }
 
+let warnedShared = false
+
+// Single-user in produzione senza proxy fidato: un solo client può esaurire
+// i limiti (poster, PIN) di tutti. Avviso una volta per processo (audit M2).
+function warnSharedBucketOnce(): void {
+  if (warnedShared) return
+  warnedShared = true
+  log.warn(
+    'no TRUST_PROXY=1: every client shares one "local" rate-limit bucket, so a single client can use up the poster and PIN limits for everyone; put the instance behind a reverse proxy and set TRUST_PROXY=1 (and CLIENT_IP_HEADER when it sets a dedicated header)',
+  )
+}
+
 function warnPinnedHeaderOnce(kind: "invalid" | "missing" | "multi", header: string): void {
   if (warnedPinned.has(kind)) return
   warnedPinned.add(kind)
@@ -320,6 +332,7 @@ export function rateLimitKey(request: Request): string {
   if (!trusted) {
     // Letto direttamente dall'env (non via user-auth.isMultiUserEnabled): user-auth importa questo modulo.
     if (envWithFallback("MULTI_USER") === "1") warnLockoutRiskOnce()
+    else if (process.env.NODE_ENV === "production") warnSharedBucketOnce()
     return "local"
   }
   // Dietro proxy fidato: granularità minima per user-agent come fallback.
