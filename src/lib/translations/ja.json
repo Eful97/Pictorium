@@ -745,6 +745,7 @@
   "ui.proxyCopyLink": "プロキシリンクをコピー",
   "ui.proxyOpenStremio": "Stremioで開く",
   "ui.proxyHint": "アドオンのURLを入力して専用プロキシリンクを生成。",
+  "ui.proxySignError": "署名付きプロキシリンクを作成できませんでした。設定のロックを解除して（PIN、管理者トークン、またはスペースのパスワード）もう一度お試しください",
   "ui.proxyMappingNote": "保存されたポスターがないタイトルはサーバーの既定値を使用します — Pictoriumでポスターを保存すると見た目が固定されます。",
   "ui.profileCreateOrAccess": "開始するにはプロフィールを作成またはアクセス",
   "ui.uuidGenerating": "UUIDを生成中...",

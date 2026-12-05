@@ -930,6 +930,7 @@
   "ui.proxyCopyLink": "Sao chép liên kết Proxy",
   "ui.proxyOpenStremio": "Mở trong Stremio",
   "ui.proxyHint": "Nhập URL addon để tạo liên kết proxy cá nhân.",
+  "ui.proxySignError": "Không thể tạo liên kết proxy đã ký. Hãy mở khóa phần cài đặt (PIN, mã quản trị hoặc mật khẩu không gian của bạn) rồi thử lại",
   "ui.proxyMappingNote": "Tiêu đề chưa lưu poster dùng mặc định máy chủ — lưu poster trong Pictorium để cố định giao diện.",
   "ui.profileCreateOrAccess": "Tạo hoặc mở hồ sơ để bắt đầu",
   "ui.uuidGenerating": "Đang tạo UUID...",

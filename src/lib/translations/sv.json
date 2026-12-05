@@ -909,6 +909,7 @@
   "ui.proxyCopyLink": "Kopiera Proxylänk",
   "ui.proxyOpenStremio": "Öppna i Stremio",
   "ui.proxyHint": "Ange en tilläggs-URL för att generera din personaliserade proxylänk.",
+  "ui.proxySignError": "Det gick inte att skapa en signerad proxylänk. Lås upp inställningarna (PIN, administratörstoken eller lösenordet för ditt utrymme) och försök igen",
   "ui.proxyMappingNote": "Titlar utan sparad poster använder serverstandarder — spara en poster i Pictorium för att låsa dess utseende.",
   "ui.profileCreateOrAccess": "Skapa eller öppna en profil för att komma igång",
   "ui.uuidGenerating": "Genererar UUID...",

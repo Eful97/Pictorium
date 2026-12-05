@@ -909,6 +909,7 @@
   "ui.proxyCopyLink": "نسخ رابط الوكيل",
   "ui.proxyOpenStremio": "فتح في Stremio",
   "ui.proxyHint": "أدخل رابط إضافة لإنشاء رابط الوكيل المخصص.",
+  "ui.proxySignError": "تعذّر إنشاء رابط وكيل موقّع. افتح الإعدادات (رمز PIN أو رمز المسؤول أو كلمة مرور مساحتك) وحاول مجددًا",
   "ui.proxyMappingNote": "العناوين بدون ملصق محفوظ تستخدم افتراضيات الخادم — احفظ ملصقا في Pictorium لتثبيت مظهره.",
   "ui.profileCreateOrAccess": "أنشئ ملفا أو ادخل إليه للبدء",
   "ui.uuidGenerating": "جار إنشاء UUID...",

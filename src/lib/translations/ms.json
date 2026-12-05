@@ -932,6 +932,7 @@
   "ui.proxyCopyLink": "Salin Pautan Proksi",
   "ui.proxyOpenStremio": "Buka dalam Stremio",
   "ui.proxyHint": "Masukkan URL add-on untuk menjana pautan proksi peribadi anda.",
+  "ui.proxySignError": "Pautan proksi bertandatangan tidak dapat dibuat. Buka kunci tetapan (PIN, token pentadbir atau kata laluan ruang anda) dan cuba lagi",
   "ui.proxyMappingNote": "Tajuk tanpa poster disimpan menggunakan lalai pelayan — simpan poster dalam Pictorium untuk mengunci rupanya.",
   "ui.profileCreateOrAccess": "Cipta atau akses profil untuk bermula",
   "ui.uuidGenerating": "Menjana UUID...",

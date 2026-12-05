@@ -909,6 +909,7 @@
   "ui.proxyCopyLink": "Copiază linkul proxy",
   "ui.proxyOpenStremio": "Deschide în Stremio",
   "ui.proxyHint": "Introdu un URL de add-on pentru a genera linkul tău proxy personalizat.",
+  "ui.proxySignError": "Nu s-a putut crea un link proxy semnat. Deblochează setările (PIN, token de administrator sau parola spațiului) și încearcă din nou",
   "ui.proxyMappingNote": "Titlurile fără un poster salvat folosesc valorile implicite ale serverului — salvează un poster în Pictorium pentru a-i fixa aspectul.",
   "ui.profileCreateOrAccess": "Creează sau accesează un profil pentru a începe",
   "ui.uuidGenerating": "Se generează UUID...",

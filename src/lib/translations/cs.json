@@ -909,6 +909,7 @@
   "ui.proxyCopyLink": "Kopírovat odkaz proxy",
   "ui.proxyOpenStremio": "Otevřít ve Stremio",
   "ui.proxyHint": "Zadej URL doplňku pro vygenerování personalizovaného odkazu proxy.",
+  "ui.proxySignError": "Podepsaný odkaz proxy se nepodařilo vytvořit. Odemkněte nastavení (PIN, token správce nebo heslo prostoru) a zkuste to znovu",
   "ui.proxyMappingNote": "Tituly bez uloženého plakátu používají výchozí serveru — ulož plakát v Pictorium pro uzamčení vzhledu.",
   "ui.profileCreateOrAccess": "Vytvoř nebo otevři profil pro začátek",
   "ui.uuidGenerating": "Generuji UUID...",

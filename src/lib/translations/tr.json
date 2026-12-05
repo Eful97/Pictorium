@@ -909,6 +909,7 @@
   "ui.proxyCopyLink": "Vekil Bağlantıyı Kopyala",
   "ui.proxyOpenStremio": "Stremio'da aç",
   "ui.proxyHint": "Kişiselleştirilmiş vekil bağlantınızı oluşturmak için bir eklenti URL'si girin.",
+  "ui.proxySignError": "İmzalı proxy bağlantısı oluşturulamadı. Ayarların kilidini açın (PIN, yönetici belirteci veya alanınızın parolası) ve tekrar deneyin",
   "ui.proxyMappingNote": "Kaydedilmiş posteri olmayan başlıklar sunucu varsayılanlarını kullanır — görünümünü kilitlemek için Pictorium'da bir poster kaydedin.",
   "ui.profileCreateOrAccess": "Başlamak için bir profil oluşturun veya erişin",
   "ui.uuidGenerating": "UUID oluşturuluyor...",

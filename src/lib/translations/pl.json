@@ -909,6 +909,7 @@
   "ui.proxyCopyLink": "Kopiuj link proxy",
   "ui.proxyOpenStremio": "Otwórz w Stremio",
   "ui.proxyHint": "Wpisz URL dodatku, aby wygenerować spersonalizowany link proxy.",
+  "ui.proxySignError": "Nie udało się utworzyć podpisanego linku proxy. Odblokuj ustawienia (PIN, token administratora lub hasło przestrzeni) i spróbuj ponownie",
   "ui.proxyMappingNote": "Tytuły bez zapisanego plakatu używają domyślnych ustawień serwera — zapisz plakat w Pictorium, aby utrwalić jego wygląd.",
   "ui.profileCreateOrAccess": "Utwórz lub otwórz profil, aby zacząć",
   "ui.uuidGenerating": "Generowanie UUID...",

@@ -909,6 +909,7 @@
   "ui.proxyCopyLink": "Proxylink Kopiëren",
   "ui.proxyOpenStremio": "Openen in Stremio",
   "ui.proxyHint": "Voer een addon-URL in om je gepersonaliseerde proxylink te genereren.",
+  "ui.proxySignError": "Kan geen ondertekende proxylink maken. Ontgrendel de instellingen (pincode, beheerderstoken of wachtwoord van je ruimte) en probeer het opnieuw",
   "ui.proxyMappingNote": "Titels zonder opgeslagen poster gebruiken serverstandaarden — sla een poster op in Pictorium om de look vast te zetten.",
   "ui.profileCreateOrAccess": "Maak een profiel of krijg toegang om te beginnen",
   "ui.uuidGenerating": "UUID genereren...",
