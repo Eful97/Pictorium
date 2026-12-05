@@ -8,7 +8,7 @@ import { getServerDefaultsChecked, setServerDefaults, getServerDefaultsForUser, 
 import { cacheInvalidatePosterData } from "@/lib/cache"
 import { bumpCatalogEpoch } from "@/lib/catalog-epoch"
 import { checkAdminToken, requireAdminToken, isSameOrigin, adminAuthResponse, originMismatchResponse } from "@/lib/auth"
-import { checkUserAuth, getScopedUserId, extractUserParam, invalidUserResponse, isMultiUserEnabled, userAuthResponse, userRateLimitKey } from "@/lib/user-auth"
+import { checkUserAuth, getScopedUserId, extractUserParam, invalidUserResponse, isMultiUserEnabled, userAuthResponse, scopedRateLimitKey } from "@/lib/user-auth"
 import { rateLimit, rateLimitKey, rateLimitResponse } from "@/lib/rate-limit"
 import { getWarmupCatalogs } from "@/lib/catalog-definitions"
 import { createLogger } from "@/lib/logger"
@@ -456,7 +456,7 @@ export async function GET(req: NextRequest) {
   const scoped = getScopedUserId(rawUser)
   // Rate-limit come il PUT (prima era senza: oracolo password + scrypt senza
   // alcun freno oltre al fail limiter centrale).
-  const rl = await rateLimit(rawInvalid ? rateLimitKey(req) : (scoped ? userRateLimitKey(req, scoped) : rateLimitKey(req)), "defaults")
+  const rl = await rateLimit(rawInvalid ? rateLimitKey(req) : (scoped ? await scopedRateLimitKey(req, scoped) : rateLimitKey(req)), "defaults")
   if (!rl.ok) return rateLimitResponse(rl.retAfter)
   if (rawInvalid) return invalidUserResponse()
   if (scoped) {
@@ -498,7 +498,7 @@ export async function PUT(req: NextRequest) {
   const rawUser = extractUserParam(req)
   const rawInvalid = !!rawUser && isMultiUserEnabled() && !getScopedUserId(rawUser)
   const scoped = getScopedUserId(rawUser)
-  const rl = await rateLimit(rawInvalid ? rateLimitKey(req) : (scoped ? userRateLimitKey(req, scoped) : rateLimitKey(req)), "defaults")
+  const rl = await rateLimit(rawInvalid ? rateLimitKey(req) : (scoped ? await scopedRateLimitKey(req, scoped) : rateLimitKey(req)), "defaults")
   if (!rl.ok) return rateLimitResponse(rl.retAfter)
   if (rawInvalid) return invalidUserResponse()
   if (scoped) {

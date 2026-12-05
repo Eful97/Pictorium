@@ -3,21 +3,31 @@ import {
   hasPinConfigured,
   verifyPin,
   setPin,
-  removePin,
+  getPinLockState,
   createSessionToken,
   buildSessionCookie,
   buildClearSessionCookie,
   verifySessionFromRequest,
   validatePinSecret,
+  readSecurityConfig,
+  writeSecurityConfig,
   MAX_PIN_SECRET_LENGTH,
 } from "@/lib/pin-auth"
-import { isSameOrigin, originMismatchResponse, checkAdminToken, hasAdminTokenConfigured } from "@/lib/auth"
+import { isSameOrigin, originMismatchResponse, checkAdminToken, hasAdminTokenConfigured, hasValidAdminTokenHeader } from "@/lib/auth"
 import { isMultiUserEnabled } from "@/lib/user-auth"
 import { createLogger } from "@/lib/logger"
 import { rateLimit, rateLimitKey, rateLimitResponse } from "@/lib/rate-limit"
 import { readJsonBody, BodyTooLargeError, DEFAULT_MAX_BODY_BYTES } from "@/lib/read-body"
 
 const log = createLogger("auth-pin")
+
+/** PIN bloccato dopo troppi errori consecutivi (vedi getPinLockState): 429 con Retry-After. */
+function pinLockedResponse(retryAfterSec: number): Response {
+  return new Response(
+    JSON.stringify({ error: "Troppi tentativi errati: riprova più tardi", code: "pin_locked", retryAfter: retryAfterSec }),
+    { status: 429, headers: { "Content-Type": "application/json", "Retry-After": String(retryAfterSec) } },
+  )
+}
 
 export async function GET(req: NextRequest) {
   const hasPin = await hasPinConfigured()
@@ -51,6 +61,9 @@ export async function POST(req: NextRequest) {
   if (!hasPin) {
     return Response.json({ error: "Nessun PIN configurato", code: "pin_not_configured" }, { status: 400 })
   }
+
+  const lock = await getPinLockState()
+  if (lock.locked) return pinLockedResponse(lock.retryAfterSec)
 
   const isValid = await verifyPin(pin)
   if (!isValid) {
@@ -107,6 +120,10 @@ export async function PUT(req: NextRequest) {
 
   const hasPin = await hasPinConfigured()
   const currentPin = typeof body?.currentPin === "string" ? body.currentPin.trim() : ""
+  if (currentPin) {
+    const lock = await getPinLockState()
+    if (lock.locked) return pinLockedResponse(lock.retryAfterSec)
+  }
   const isCurrentValid = currentPin ? await verifyPin(currentPin) : false
   const isAdmin = await checkAdminToken(req)
   if (hasPin) {
@@ -148,7 +165,10 @@ export async function PUT(req: NextRequest) {
 
   // Binding rotazione (v1.23.0): impostato via token (non via PIN) → il PIN
   // muore con la rotazione dell'env. Via PIN o senza token: nessun binding.
-  const success = await setPin(newPin, { viaAdminToken: isAdmin && !isCurrentValid })
+  // Il binding al token vale solo per un set fatto col TOKEN admin: una
+  // sessione PIN (che soddisfa checkAdminToken) non è il token e non deve
+  // legare il nuovo PIN alla sua rotazione.
+  const success = await setPin(newPin, { viaAdminToken: hasValidAdminTokenHeader(req) && !isCurrentValid })
   if (!success) {
     return Response.json({ error: "Impossibile salvare il PIN", code: "pin_save_error" }, { status: 500 })
   }
@@ -180,6 +200,10 @@ export async function DELETE(req: NextRequest) {
   }
 
   const currentPin = typeof body?.currentPin === "string" ? body.currentPin.trim() : ""
+  if (currentPin) {
+    const lock = await getPinLockState()
+    if (lock.locked) return pinLockedResponse(lock.retryAfterSec)
+  }
   const isCurrentValid = currentPin ? await verifyPin(currentPin) : false
   const isAdmin = await checkAdminToken(req)
 
@@ -187,14 +211,11 @@ export async function DELETE(req: NextRequest) {
     return Response.json({ error: "PIN attuale non corretto", code: "pin_current_wrong" }, { status: 401 })
   }
 
-  if (currentPin) {
-    await removePin(currentPin)
-  } else {
-    // Admin token rimuove direttamente
-    const { writeSecurityConfig, readSecurityConfig } = await import("@/lib/pin-auth")
-    const cfg = await readSecurityConfig()
-    await writeSecurityConfig({ ...cfg, pinHash: undefined, sessionSecret: undefined })
-  }
+  // PIN corretto o admin: rimozione diretta. Prima, con token admin e un
+  // `currentPin` sbagliato, la route passava da removePin (che rifiutava in
+  // silenzio) e rispondeva comunque success senza togliere il PIN.
+  const cfg = await readSecurityConfig()
+  await writeSecurityConfig({ ...cfg, pinHash: undefined, sessionSecret: undefined, adminHash: undefined })
 
   return new Response(JSON.stringify({ success: true }), {
     status: 200,

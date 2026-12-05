@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 /**
  * Age certification badge styles — the SAME style vocabulary as the quality
  * badge (`standard`/`mono`/`color`/`knockout`/`premium`) applied to the

@@ -5,7 +5,7 @@ import { DATA_DIR } from "@/lib/data-dir"
 import { envWithFallback } from "@/lib/env-compat"
 import { createLogger } from "@/lib/logger"
 import { cacheExpire } from "@/lib/cache"
-import { userDir, userExists } from "@/lib/user-auth"
+import { __evictUserPresenceCache, userDir, userExists } from "@/lib/user-auth"
 import { atomicWriteFile } from "@/lib/atomic-write"
 import { getKv, getStorageMode } from "@/lib/kv"
 
@@ -286,6 +286,7 @@ export async function deleteUser(userId: string): Promise<number> {
   __evictUserStoreCache(userId)
   __evictUserDefaultsCache(userId)
   __evictUserEpochCache(userId)
+  __evictUserPresenceCache(userId)
   // Task 3 fencing: bump the Trakt generation FIRST so an in-flight
   // callback exchange or refresh save (which captured the old generation
   // before its network round-trip) aborts at the storage boundary instead

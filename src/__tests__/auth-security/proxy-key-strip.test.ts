@@ -40,6 +40,8 @@ describe("proxy resource forwarding — strip chiavi API (M6)", () => {
     // senza allowlist esplicita. Questi test coprono lo strip delle chiavi,
     // non la policy (testata in addon-proxy.test.ts), quindi opt-in esplicito.
     process.env.PICTORIUM_PROXY_ALLOW_ANY = "1"
+    // Link proxy non firmati (policy della firma testata in proxy-signature.test.ts).
+    process.env.PICTORIUM_PROXY_ALLOW_UNSIGNED = "1"
     fetchSpy.mockReset()
     fetchSpy.mockResolvedValue(
       new Response(JSON.stringify({ metas: [] }), { status: 200, headers: { "Content-Type": "application/json" } }),
@@ -48,6 +50,7 @@ describe("proxy resource forwarding — strip chiavi API (M6)", () => {
 
   afterEach(() => {
     delete process.env.PICTORIUM_PROXY_ALLOW_ANY
+    delete process.env.PICTORIUM_PROXY_ALLOW_UNSIGNED
     fetchSpy.mockReset()
   })
 

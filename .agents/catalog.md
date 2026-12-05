@@ -502,15 +502,8 @@ consultato sul percorso episodio (i rating dei titoli restano su
 `lib/cinemeta.ts`, invariati): i vecchi valori `cinemeta`/`imdb`/
 `imdb-cinemeta` sono accettati come alias del default ShowGrid, così un deploy
 esistente continua a funzionare. `PICTORIUM_EPISODE_RATINGS_PROVIDER` accetta
-`showgrid` (default), `tmdb`/`off` (solo voto TMDB, nessun provider esterno),
-`seriesgraph` e `dataset` (opt-in). Gli opt-in sono **fail-closed**: senza
-`PICTORIUM_NON_COMMERCIAL_ACK=1` e il rispettivo URL
-(`PICTORIUM_SERIESGRAPH_URL` / `PICTORIUM_IMDB_DATASET_URL`) il resolver
-logga un warning e usa ShowGrid, mai un bypass silenzioso dei termini della
-fonte. SeriesGraph richiede il consenso scritto dell'operatore; i dataset IMDb
-sono personal-use e non vengono mai ridistribuiti. SeriesGraph e dataset
-viaggiano come stub fail-closed (nessun fetch/import) finché consenso e
-implementazione non esistono. ShowGrid è attivo in produzione (nessun gate
+`showgrid` (default) e `tmdb`/`off` (solo voto TMDB, nessun provider esterno);
+un valore sconosciuto logga un warning e usa ShowGrid. ShowGrid è attivo in produzione (nessun gate
 ack/URL): `GET /api/sg/getEpisodeRatings?imdbID=<tt…>` (nessuna chiave, 8s
 timeout, cap 512KB), righe `sno`/`eno`/`r`/`v` mappate su `S:E` (ordine
 irrilevante, voti 0/fuori range/non numerici scartati), cache 12h con tag
@@ -518,8 +511,8 @@ irrilevante, voti 0/fuori range/non numerici scartati), cache 12h con tag
 è solo un override opzionale dell'origin (E2E mock/self-hosting), non un
 requisito. Un hit resta `imdb` nell'header (i valori sono il poll IMDb
 per-episodio servito da ShowGrid); l'header `X-Pictorium-Vote-Source` resta
-onesto (`imdb` | `tmdb` | `imdb-fallback`, quest'ultimo quando un opt-in
-configurato ma inutilizzabile è stato servito dal default ShowGrid) e l'id del
+onesto (`imdb` | `tmdb` | `imdb-fallback`, quest'ultimo quando un provider
+sconosciuto configurato è stato servito dal default ShowGrid) e l'id del
 provider effettivo entra nella cache key/ETag (`pr<provider>`); nessuna
 chiave/namespace nei log.
 

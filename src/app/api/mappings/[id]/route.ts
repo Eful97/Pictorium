@@ -5,7 +5,7 @@ import { cacheInvalidate, cacheInvalidatePosterDataFor, cacheInvalidatePosterDat
 import { bumpCatalogEpoch } from "@/lib/catalog-epoch"
 import { mappingUpdateSchema } from "@/lib/validation"
 import { checkAdminToken, isSameOrigin, adminAuthResponse, originMismatchResponse } from "@/lib/auth"
-import { checkUserAuth, getScopedUserId, extractUserParam, invalidUserResponse, isMultiUserEnabled, userAuthResponse, userRateLimitKey } from "@/lib/user-auth"
+import { checkUserAuth, getScopedUserId, extractUserParam, invalidUserResponse, isMultiUserEnabled, userAuthResponse, scopedRateLimitKey } from "@/lib/user-auth"
 import { readJsonBody, BodyTooLargeError, DEFAULT_MAX_BODY_BYTES } from "@/lib/read-body"
 import { sanitizeEpisodeThumbnailStills, MAX_EPISODE_STILL_OVERRIDES } from "@/lib/episode-stills"
 import type { Mapping } from "@/lib/types"
@@ -62,7 +62,7 @@ async function checkUserWrite(req: NextRequest, scoped: string): Promise<Respons
 
 export async function GET(req: NextRequest, { params }: { params: Promise<RouteParams> }) {
   const { scoped, error } = resolveScope(req)
-  const rl = await rateLimit(error ? rateLimitKey(req) : (scoped ? userRateLimitKey(req, scoped) : rateLimitKey(req)), "mappings")
+  const rl = await rateLimit(error ? rateLimitKey(req) : (scoped ? await scopedRateLimitKey(req, scoped) : rateLimitKey(req)), "mappings")
   if (!rl.ok) return rateLimitResponse(rl.retAfter)
   if (error) return error
   const { id } = await params
@@ -87,7 +87,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<RouteP
 
 export async function PUT(req: NextRequest, { params }: { params: Promise<RouteParams> }) {
   const { scoped, error } = resolveScope(req)
-  const rl = await rateLimit(error ? rateLimitKey(req) : (scoped ? userRateLimitKey(req, scoped) : rateLimitKey(req)), "mappings")
+  const rl = await rateLimit(error ? rateLimitKey(req) : (scoped ? await scopedRateLimitKey(req, scoped) : rateLimitKey(req)), "mappings")
   if (!rl.ok) return rateLimitResponse(rl.retAfter)
   if (error) return error
   if (scoped) {
@@ -188,7 +188,7 @@ export async function PUT(req: NextRequest, { params }: { params: Promise<RouteP
  */
 export async function PATCH(req: NextRequest, { params }: { params: Promise<RouteParams> }) {
   const { scoped, error } = resolveScope(req)
-  const rl = await rateLimit(error ? rateLimitKey(req) : (scoped ? userRateLimitKey(req, scoped) : rateLimitKey(req)), "mappings")
+  const rl = await rateLimit(error ? rateLimitKey(req) : (scoped ? await scopedRateLimitKey(req, scoped) : rateLimitKey(req)), "mappings")
   if (!rl.ok) return rateLimitResponse(rl.retAfter)
   if (error) return error
   if (scoped) {
@@ -288,7 +288,7 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<Rout
 
 export async function DELETE(req: NextRequest, { params }: { params: Promise<RouteParams> }) {
   const { scoped, error } = resolveScope(req)
-  const rl = await rateLimit(error ? rateLimitKey(req) : (scoped ? userRateLimitKey(req, scoped) : rateLimitKey(req)), "mappings")
+  const rl = await rateLimit(error ? rateLimitKey(req) : (scoped ? await scopedRateLimitKey(req, scoped) : rateLimitKey(req)), "mappings")
   if (!rl.ok) return rateLimitResponse(rl.retAfter)
   if (error) return error
   if (scoped) {

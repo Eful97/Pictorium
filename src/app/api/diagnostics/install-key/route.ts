@@ -8,7 +8,7 @@ import {
   getScopedUserId,
   invalidUserResponse,
   isMultiUserEnabled,
-  userRateLimitKey,
+  scopedRateLimitKey,
 } from "@/lib/user-auth"
 import { checkTmdbEndpoint, resolveUserApiKeys } from "@/lib/tmdb"
 import { decodeConfig, MAX_CONFIG_TOKEN_LENGTH } from "@/lib/config-token"
@@ -51,7 +51,7 @@ export async function POST(req: NextRequest): Promise<Response> {
   }
   const claimedForRl = rawUser && isMultiUserEnabled() ? getScopedUserId(rawUser) : null
   const rl = await rateLimit(
-    claimedForRl ? userRateLimitKey(req, claimedForRl) : rateLimitKey(req),
+    claimedForRl ? await scopedRateLimitKey(req, claimedForRl) : rateLimitKey(req),
     "validate-key",
   )
   if (!rl.ok) return rateLimitResponse(rl.retAfter)

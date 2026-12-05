@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 /**
  * Network indipendente dal titolo ("Segui il logo del titolo" OFF).
  * ON (default/assente) = layout storico byte-identico; OFF + coordinate =

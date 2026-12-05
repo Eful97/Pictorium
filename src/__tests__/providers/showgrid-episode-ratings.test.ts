@@ -233,12 +233,12 @@ describe("ShowGrid as the default provider", () => {
     expect(url).not.toContain("cinemeta")
   })
 
-  it("keeps the opt-in providers fail-closed and falls back to ShowGrid with a warning", () => {
+  it("falls back to ShowGrid with a warning for the removed opt-in provider values", () => {
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {})
 
     for (const env of [
       { PICTORIUM_EPISODE_RATINGS_PROVIDER: "seriesgraph" },
-      { PICTORIUM_EPISODE_RATINGS_PROVIDER: "dataset", PICTORIUM_NON_COMMERCIAL_ACK: "1" },
+      { PICTORIUM_EPISODE_RATINGS_PROVIDER: "dataset" },
     ]) {
       const selection = resolveEpisodeRatingsProvider(env)
       expect(selection.provider).toBe("showgrid")

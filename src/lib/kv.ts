@@ -1,4 +1,5 @@
 import { envWithFallback } from "@/lib/env-compat"
+import { createCircuitBreaker } from "@/lib/circuit-breaker"
 import { createLogger } from "@/lib/logger"
 
 const log = createLogger("kv")
@@ -17,6 +18,59 @@ export class KvTimeoutError extends Error {
     super(`KV read timed out after ${ms}ms`)
     this.name = "KvTimeoutError"
   }
+}
+
+/**
+ * Il breaker KV è aperto: il comando non è partito. Estende `KvTimeoutError`
+ * così i caller che già fanno fail-open sul timeout (dati stantii, fallback)
+ * usano lo stesso ramo, ma senza pagare l'attesa del tetto.
+ */
+export class KvUnavailableError extends KvTimeoutError {
+  constructor() {
+    super(0)
+    this.message = "KV unavailable (circuit open)"
+    this.name = "KvUnavailableError"
+  }
+}
+
+// Breaker condiviso sul backend KV: dopo N errori di trasporto consecutivi
+// (timeout, rete, connessione) i comandi falliscono subito per la finestra di
+// backoff, poi un solo comando di prova. Gli errori di comando (risposta del
+// server: WRONGTYPE, script, argomenti) provano che lo store è raggiungibile
+// e non lo aprono.
+const kvBreaker = createCircuitBreaker({ name: "kv", failureThreshold: 5, backoffMs: 15_000 })
+
+/** Test-only: closes the KV breaker (module state shared by a test file). */
+export function __resetKvBreakerForTests(): void {
+  kvBreaker.reset()
+}
+
+function isKvTransportError(e: unknown): boolean {
+  if (!(e instanceof Error)) return true
+  // UpstashError = risposta JSON di errore dal server; ReplyError = errore
+  // Redis (ioredis). Lo store ha risposto: non è un guasto di trasporto.
+  return e.name !== "UpstashError" && e.name !== "ReplyError"
+}
+
+function guardKv<T>(run: () => Promise<T>): Promise<T> {
+  if (kvBreaker.isOpen()) return Promise.reject(new KvUnavailableError())
+  let pending: Promise<T>
+  try {
+    pending = run()
+  } catch (e) {
+    pending = Promise.reject(e)
+  }
+  return withKvTimeout(pending).then(
+    (value) => {
+      kvBreaker.recordSuccess()
+      return value
+    },
+    (e: unknown) => {
+      if (isKvTransportError(e)) kvBreaker.recordFailure()
+      else kvBreaker.recordSuccess()
+      throw e
+    },
+  )
 }
 
 /**
@@ -41,7 +95,8 @@ export function withKvTimeout<T>(promise: Promise<T>, ms = KV_COMMAND_TIMEOUT_MS
 /**
  * Central cap on every remote-client primitive: each `KvClient` method
  * settles caller-side within `KV_COMMAND_TIMEOUT_MS` even if the underlying
- * promise never settles. Same signatures and backend selection; non-timeout
+ * promise never settles, and fails fast with `KvUnavailableError` while the
+ * shared KV breaker is open. Same signatures and backend selection; non-timeout
  * errors propagate unchanged. A timed-out write may still complete, so its
  * result is uncertain (no retry here). Each `scan` is capped as a single
  * call. `closeKvClient` is lifecycle, not part of `KvClient`, and is not
@@ -49,33 +104,33 @@ export function withKvTimeout<T>(promise: Promise<T>, ms = KV_COMMAND_TIMEOUT_MS
  */
 function wrapKvWithTimeout(inner: KvClient): KvClient {
   return {
-    get: <T = unknown>(key: string): Promise<T | null> => withKvTimeout(inner.get<T>(key)),
+    get: <T = unknown>(key: string): Promise<T | null> => guardKv(() => inner.get<T>(key)),
     set: (key: string, value: unknown, opts?: { ex?: number }): Promise<void> =>
-      withKvTimeout(inner.set(key, value, opts)),
-    del: (key: string): Promise<number> => withKvTimeout(inner.del(key)),
+      guardKv(() => inner.set(key, value, opts)),
+    del: (key: string): Promise<number> => guardKv(() => inner.del(key)),
     hgetall: <T = Record<string, unknown>>(key: string): Promise<T | null> =>
-      withKvTimeout(inner.hgetall<T>(key)),
+      guardKv(() => inner.hgetall<T>(key)),
     hset: (key: string, obj: Record<string, unknown>): Promise<number> =>
-      withKvTimeout(inner.hset(key, obj)),
-    hdel: (key: string, ...fields: string[]): Promise<number> => withKvTimeout(inner.hdel(key, ...fields)),
-    incr: (key: string): Promise<number> => withKvTimeout(inner.incr(key)),
-    expire: (key: string, seconds: number): Promise<number> => withKvTimeout(inner.expire(key, seconds)),
+      guardKv(() => inner.hset(key, obj)),
+    hdel: (key: string, ...fields: string[]): Promise<number> => guardKv(() => inner.hdel(key, ...fields)),
+    incr: (key: string): Promise<number> => guardKv(() => inner.incr(key)),
+    expire: (key: string, seconds: number): Promise<number> => guardKv(() => inner.expire(key, seconds)),
     scan: (cursor: number, opts?: { match?: string; count?: number }): Promise<[number, string[]]> =>
-      withKvTimeout(inner.scan(cursor, opts)),
-    sadd: (key: string, ...members: string[]): Promise<number> => withKvTimeout(inner.sadd(key, ...members)),
-    srem: (key: string, ...members: string[]): Promise<number> => withKvTimeout(inner.srem(key, ...members)),
-    smembers: (key: string): Promise<string[]> => withKvTimeout(inner.smembers(key)),
+      guardKv(() => inner.scan(cursor, opts)),
+    sadd: (key: string, ...members: string[]): Promise<number> => guardKv(() => inner.sadd(key, ...members)),
+    srem: (key: string, ...members: string[]): Promise<number> => guardKv(() => inner.srem(key, ...members)),
+    smembers: (key: string): Promise<string[]> => guardKv(() => inner.smembers(key)),
     zadd: (key: string, score: number, member: string): Promise<number> =>
-      withKvTimeout(inner.zadd(key, score, member)),
-    zrem: (key: string, ...members: string[]): Promise<number> => withKvTimeout(inner.zrem(key, ...members)),
+      guardKv(() => inner.zadd(key, score, member)),
+    zrem: (key: string, ...members: string[]): Promise<number> => guardKv(() => inner.zrem(key, ...members)),
     zincrby: (key: string, increment: number, member: string): Promise<number> =>
-      withKvTimeout(inner.zincrby(key, increment, member)),
+      guardKv(() => inner.zincrby(key, increment, member)),
     zrevrange: (key: string, start: number, stop: number): Promise<string[]> =>
-      withKvTimeout(inner.zrevrange(key, start, stop)),
+      guardKv(() => inner.zrevrange(key, start, stop)),
     zscore: (key: string, member: string): Promise<number | null> =>
-      withKvTimeout(inner.zscore(key, member)),
+      guardKv(() => inner.zscore(key, member)),
     eval: <T = unknown>(script: string, keys: string[], args: string[]): Promise<T> =>
-      withKvTimeout(inner.eval<T>(script, keys, args)),
+      guardKv(() => inner.eval<T>(script, keys, args)),
   }
 }
 

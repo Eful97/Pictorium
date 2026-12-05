@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { beforeEach, describe, expect, it } from "vitest"
 import { loadCustomTiles, storeCustomTiles, loadCustomLogoTiles, storeCustomLogoTiles } from "@/lib/custom-tiles-store"
 import type { TMDBImage } from "@/lib/types"

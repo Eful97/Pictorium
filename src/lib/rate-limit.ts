@@ -8,6 +8,7 @@ let cleanupTimer: ReturnType<typeof setInterval> | null = null
 import { createLogger } from "@/lib/logger"
 import { envWithFallback } from "@/lib/env-compat"
 import { getKv, getStorageMode } from "@/lib/kv"
+import { BlockList, isIP } from "node:net"
 
 const log = createLogger("rate-limit")
 
@@ -235,6 +236,18 @@ function warnLockoutRiskOnce(): void {
   )
 }
 
+let warnedShared = false
+
+// Single-user in produzione senza proxy fidato: un solo client può esaurire
+// i limiti (poster, PIN) di tutti. Avviso una volta per processo (audit M2).
+function warnSharedBucketOnce(): void {
+  if (warnedShared) return
+  warnedShared = true
+  log.warn(
+    'no TRUST_PROXY=1: every client shares one "local" rate-limit bucket, so a single client can use up the poster and PIN limits for everyone; put the instance behind a reverse proxy and set TRUST_PROXY=1 (and CLIENT_IP_HEADER when it sets a dedicated header)',
+  )
+}
+
 function warnPinnedHeaderOnce(kind: "invalid" | "missing" | "multi", header: string): void {
   if (warnedPinned.has(kind)) return
   warnedPinned.add(kind)
@@ -257,11 +270,100 @@ function pinnedClientIpHeader(): string {
   return name
 }
 
+/** Proxy fidati davanti all'app (1-5, default 1): quanti elementi di XFF contare da destra. */
+function trustedProxyHops(): number {
+  const raw = envWithFallback("TRUST_PROXY_HOPS")
+  const n = raw ? parseInt(raw, 10) : 1
+  return Number.isFinite(n) && n >= 1 && n <= 5 ? n : 1
+}
+
+// Cloudflare edge ranges (https://www.cloudflare.com/ips/). A hop in these
+// ranges is a Cloudflare server, never the real client, and when the proxy in
+// front of the app saw one, Cloudflare set `cf-connecting-ip` itself.
+const CLOUDFLARE_V4 = [
+  "173.245.48.0/20", "103.21.244.0/22", "103.22.200.0/22", "103.31.4.0/22", "141.101.64.0/18",
+  "108.162.192.0/18", "190.93.240.0/20", "188.114.96.0/20", "197.234.240.0/22", "198.41.128.0/17",
+  "162.158.0.0/15", "104.16.0.0/13", "104.24.0.0/14", "172.64.0.0/13", "131.0.72.0/22",
+]
+const CLOUDFLARE_V6 = [
+  "2400:cb00::/32", "2606:4700::/32", "2803:f800::/32", "2405:b500::/32", "2405:8100::/32",
+  "2a06:98c0::/29", "2c0f:f248::/32",
+]
+// Internal hops (ingress, load balancer, pod network): never a public client.
+const INTERNAL_V4 = ["10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16", "127.0.0.0/8", "100.64.0.0/10", "169.254.0.0/16"]
+const INTERNAL_V6 = ["fc00::/7", "fe80::/10", "::1/128"]
+
+function buildBlockList(v4: string[], v6: string[]): BlockList {
+  const list = new BlockList()
+  for (const cidr of v4) {
+    const [net, bits] = cidr.split("/")
+    list.addSubnet(net, Number(bits), "ipv4")
+  }
+  for (const cidr of v6) {
+    const [net, bits] = cidr.split("/")
+    list.addSubnet(net, Number(bits), "ipv6")
+  }
+  return list
+}
+
+let cloudflareList: BlockList | null = null
+let internalList: BlockList | null = null
+
+function normalizeHopIp(raw: string): string {
+  const v = raw.trim().replace(/^\[|\]$/g, "")
+  const mapped = v.toLowerCase().startsWith("::ffff:") ? v.slice(7) : v
+  return isIP(mapped) ? mapped : v
+}
+
+function inList(list: BlockList, ip: string): boolean {
+  const family = isIP(ip)
+  if (family === 0) return false
+  return list.check(ip, family === 6 ? "ipv6" : "ipv4")
+}
+
+function isCloudflareIp(ip: string): boolean {
+  cloudflareList ??= buildBlockList(CLOUDFLARE_V4, CLOUDFLARE_V6)
+  return inList(cloudflareList, normalizeHopIp(ip))
+}
+
+function isInternalIp(ip: string): boolean {
+  internalList ??= buildBlockList(INTERNAL_V4, INTERNAL_V6)
+  return inList(internalList, normalizeHopIp(ip))
+}
+
+/**
+ * Client IP from X-Forwarded-For behind a trusted proxy. Starts at the entry
+ * the trusted proxy appended (TRUST_PROXY_HOPS from the right) and walks left
+ * over hops that can only be infrastructure: internal addresses (ingress, load
+ * balancers) and Cloudflare edges. Behind Cloudflare the edge's
+ * `cf-connecting-ip` is used, since a Cloudflare edge as the peer means
+ * Cloudflare wrote that header. A client can only prepend entries, never
+ * change what the trusted proxy appended, so it cannot pick its own bucket.
+ */
+function clientIpFromForwarded(parts: string[], request: Request): string | null {
+  let idx = Math.max(0, parts.length - trustedProxyHops())
+  while (idx >= 0) {
+    const hop = parts[idx]
+    if (isCloudflareIp(hop)) {
+      const cf = request.headers.get("cf-connecting-ip")?.trim()
+      if (cf && !cf.includes(",") && isIP(normalizeHopIp(cf))) return normalizeHopIp(cf)
+      idx--
+      continue
+    }
+    if (isInternalIp(hop)) {
+      idx--
+      continue
+    }
+    return hop
+  }
+  return null
+}
+
 export function rateLimitKey(request: Request): string {
   // Estrae l'IP client per il rate limit. Precedenza: header pinnato
-  // (CLIENT_IP_HEADER + TRUST_PROXY=1) > x-real-ip/cf-connecting-ip (solo se
-  // trusted) > x-forwarded-for primo hop (solo se trusted, anti H2 bucket
-  // pollution) > fallback `local`. Senza trust nessun header IP è usato (sono
+  // (CLIENT_IP_HEADER + TRUST_PROXY=1) > x-forwarded-for contato da destra
+  // (TRUST_PROXY_HOPS) > x-real-ip (entrambi solo se trusted) > fallback
+  // `local`. Senza trust nessun header IP è usato (sono
   // tutti spoofabili da chi raggiunge l'origin direttamente) e nemmeno lo
   // User-Agent distingue i bucket: senza trust l'unica identità affidabile è
   // lo spazio utente verificato (userRateLimitKey).
@@ -280,34 +382,27 @@ export function rateLimitKey(request: Request): string {
     const uaPinned = request.headers.get("user-agent")
     return uaPinned ? `ua:${uaPinned.slice(0, 48)}` : "local"
   }
-  // Solo dietro proxy fidato (v1.23.0): x-real-ip/cf-connecting-ip sono
-  // scrivibili da chiunque raggiunga l'origin direttamente — fidarsene
-  // sempre permette di ruotare bucket falsi ed evadere il rate limit.
-  // Dietro Cloudflare/proxy che li sovrascrive, TRUST_PROXY=1 li riabilita.
-  // Cloudflare inoltra un x-real-ip inviato dal client (spoofabile): preferire
-  // cf-connecting-ip (sovrascritto da Cloudflare) quando presente, poi
-  // x-real-ip (Nginx/HF che lo sovrascrivono). x-real-ip da solo resta
-  // valido solo dietro proxy che lo sovrascrivono davvero; altrimenti usare
-  // CLIENT_IP_HEADER per fissare l'header affidabile.
-  if (trusted) {
-    const cfIp = request.headers.get("cf-connecting-ip")
-    if (cfIp) return cfIp.trim()
-    const realIp = request.headers.get("x-real-ip")
-    if (realIp) return realIp.trim()
-  }
-  // 3) x-forwarded-for — solo se trusted, altrimenti spoofabile (H2).
-  // Catena "client, proxy1, proxy2": il client è il PRIMO elemento.
-  // Prendere l'ultimo raggrupperebbe tutti gli utenti dietro lo stesso
-  // proxy/gateway nello stesso bucket (falsi 429).
+  // Dietro proxy fidato SENZA header pinnato (audit M1): prima si leggeva
+  // `cf-connecting-ip` (anche fuori da Cloudflare, dove lo sceglie il client)
+  // e il PRIMO elemento di X-Forwarded-For (che dietro i proxy che aggiungono
+  // in coda — nginx $proxy_add_x_forwarded_for, Caddy, Traefik, Cloudflare —
+  // è scritto dal client): ogni limite era aggirabile ruotando l'header.
+  // Ora: X-Forwarded-For contato da DESTRA, saltando i proxy fidati
+  // (PICTORIUM_TRUST_PROXY_HOPS, default 1 = l'elemento aggiunto dal proxy
+  // più vicino) e risalendo oltre gli hop interni e gli edge Cloudflare
+  // (dietro Cloudflare si usa `cf-connecting-ip`, scritto da Cloudflare),
+  // poi x-real-ip.
   if (trusted) {
     const forwarded = request.headers.get("x-forwarded-for")
     if (forwarded) {
       const parts = forwarded.split(",").map((p) => p.trim()).filter(Boolean)
       if (parts.length > 0) {
-        const ip = parts[0]
+        const ip = clientIpFromForwarded(parts, request)
         if (ip) return ip
       }
     }
+    const realIp = request.headers.get("x-real-ip")
+    if (realIp) return realIp.trim()
   }
   // Fallback SENZA proxy fidato: nessuna identità di rete è affidabile, e
   // nemmeno lo User-Agent lo è (è un header client arbitrario). Il vecchio
@@ -320,6 +415,7 @@ export function rateLimitKey(request: Request): string {
   if (!trusted) {
     // Letto direttamente dall'env (non via user-auth.isMultiUserEnabled): user-auth importa questo modulo.
     if (envWithFallback("MULTI_USER") === "1") warnLockoutRiskOnce()
+    else if (process.env.NODE_ENV === "production") warnSharedBucketOnce()
     return "local"
   }
   // Dietro proxy fidato: granularità minima per user-agent come fallback.

@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { describe, expect, test } from "vitest"
 
 // Harness regression (see setup.ts): Node >=25 without --localstorage-file

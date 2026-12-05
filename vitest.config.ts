@@ -22,8 +22,16 @@ export default defineConfig({
     },
   ],
   test: {
-    environment: "jsdom",
+    // Server-side `.ts` suites run in plain Node (much cheaper than building a
+    // jsdom window per file); component `.tsx` suites keep jsdom. A `.ts`
+    // file that needs the DOM opts in with a `// @vitest-environment jsdom`
+    // docblock on its first line.
+    environment: "node",
     setupFiles: ["./src/__tests__/setup.ts"],
+    // Tests that hit a stalled KV wait for the command cap: 500ms (the
+    // minimum `withKvTimeout` accepts) instead of the 2s production default.
+    // kv-command-timeout.test.ts clears it to assert the default itself.
+    env: { PICTORIUM_KV_COMMAND_TIMEOUT_MS: "500" },
     exclude: [
       "node_modules/**",
       ".kilo/**",
@@ -42,6 +50,16 @@ export default defineConfig({
       "e2e-auth/**",
       "test-results/**",
       "playwright-report/**",
+    ],
+    projects: [
+      {
+        extends: true,
+        test: { name: "server", environment: "node", include: ["**/*.test.ts"] },
+      },
+      {
+        extends: true,
+        test: { name: "dom", environment: "jsdom", include: ["**/*.test.tsx"] },
+      },
     ],
     coverage: {
       provider: "v8",

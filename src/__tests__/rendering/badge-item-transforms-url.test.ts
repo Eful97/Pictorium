@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 /**
  * Per-ITEM badge transforms through the public chain: preview URL, cache-key
  * canonicalization and the render-config resolution.

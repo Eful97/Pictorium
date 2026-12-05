@@ -8,6 +8,10 @@ on:
     - cron: "30 5 * * 1" # lunedì 05:30 UTC
   workflow_dispatch:
 
+# Least privilege by default (audit L3): jobs that need more declare it.
+permissions:
+  contents: read
+
 jobs:
   audit:
     runs-on: ubuntu-latest

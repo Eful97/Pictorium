@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 /**
  * Cornici nfr/qfr per shape: bozza per-title e save.
  *
