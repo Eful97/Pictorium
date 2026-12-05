@@ -30,6 +30,22 @@ export interface ChangelogRelease {
  *  (which bumps on every commit and would leave the dot permanently on). */
 export const CHANGELOG: ChangelogRelease[] = [
   {
+    version: "1.29.1",
+    date: "2026-12-05",
+    title: "Release 1.29.1",
+    items: [
+      { type: "fix", text: "The instance PIN now locks after repeated wrong attempts, with a wait that doubles each time" },
+      { type: "fix", text: "Space owners can no longer be locked out of their own space by strangers guessing passwords" },
+      { type: "fix", text: "Rate limits can't be dodged anymore with spoofed IP headers or made-up space IDs, and the real client IP is found behind Cloudflare and ingress proxies" },
+      { type: "fix", text: "The instance no longer relays arbitrary links: only addon links created from Pictorium are proxied" },
+      { type: "fix", text: "Image fetching now also blocks IPv6 tunnel and legacy ranges that point to private networks" },
+      { type: "fix", text: "Only the instance itself (and huggingface.co on Hugging Face Spaces) can embed the app in a frame" },
+      { type: "fix", text: "Posters that use your own rating key stay out of the shared public cache, also when ratings are missing" },
+      { type: "fix", text: "A Redis outage now fails fast instead of slowing posters down, and replicas sharing Redis agree on one proxy signing key" },
+      { type: "perf", text: "Posters are admitted faster: the checks before rendering now run in parallel and existing spaces are cached for a minute" },
+    ],
+  },
+  {
     version: "1.29.0",
     date: "2026-12-04",
     title: "Release 1.29.0",
