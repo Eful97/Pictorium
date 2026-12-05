@@ -452,7 +452,29 @@ export function userRateLimitKey(req: Request, userId: string): string {
  * scrypt incluso, sulle route `/api/users/:uuid/*`, mappings e defaults).
  */
 export async function scopedRateLimitKey(req: Request, userId: string): Promise<string> {
-  return (await userExists(userId)) ? userRateLimitKey(req, userId) : rateLimitKey(req)
+  return (await userExistsForRateLimit(userId)) ? userRateLimitKey(req, userId) : rateLimitKey(req)
+}
+
+// Solo esiti positivi, per 60s: le route calde (meta/cataloghi Stremio) non
+// pagano un GET KV a richiesta per lo stesso spazio. Un negativo non viene mai
+// messo in cache (uno spazio appena creato ottiene subito il suo bucket), e
+// uno spazio cancellato tiene al massimo 60s il bucket per-utente: innocuo.
+const EXISTS_CACHE_MS = 60_000
+const EXISTS_CACHE_MAX = 5_000
+const existsCache = new Map<string, number>()
+
+async function userExistsForRateLimit(userId: string): Promise<boolean> {
+  const now = Date.now()
+  const hit = existsCache.get(userId)
+  if (hit !== undefined && now - hit < EXISTS_CACHE_MS) return true
+  const exists = await userExists(userId)
+  if (exists) {
+    if (existsCache.size >= EXISTS_CACHE_MAX) existsCache.clear()
+    existsCache.set(userId, now)
+  } else {
+    existsCache.delete(userId)
+  }
+  return exists
 }
 
 /**
