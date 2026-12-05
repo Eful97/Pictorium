@@ -1379,6 +1379,7 @@
   "ui.traktUnavailable": "Trakt غير متاح مؤقتًا — حاول مرة أخرى بعد قليل.",
   "ui.traktNotConfigured": "تسجيل الدخول إلى Trakt غير مهيأ على هذه النسخة: يجب على المشغّل تعيين معرّف عميل Trakt وعنوان redirect URI.",
   "ui.traktLockedHint": "سجّل الدخول إلى مساحتك لإدارة اتصال Trakt.",
+  "ui.traktPrivacyHint": "يمكن لأي شخص لديه رابط الإضافة تصفح الكتالوجات التي تقدمها، بما في ذلك قوائم Trakt الخاصة. شارك هذا الرابط فقط مع أشخاص تثق بهم.",
   "ui.traktConnError": "خطأ في الاتصال.",
   "ui.traktDisconnectOk": "تم قطع الاتصال بـ Trakt.",
   "ui.traktCallbackConnected": "تم الاتصال بـ Trakt!",

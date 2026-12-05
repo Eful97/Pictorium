@@ -1379,6 +1379,7 @@
   "ui.traktUnavailable": "Trakt אינו זמין כרגע — יש לנסות שוב בעוד רגע.",
   "ui.traktNotConfigured": "התחברות ל-Trakt לא הוגדרה במופע זה: מפעיל המערכת צריך להגדיר את מזהה הלקוח של Trakt ואת כתובת ה-redirect URI.",
   "ui.traktLockedHint": "יש להתחבר למרחב שלכם כדי לנהל את החיבור ל-Trakt.",
+  "ui.traktPrivacyHint": "כל מי שיש לו את הקישור לתוסף שלך יכול לעיין בקטלוגים שהוא מגיש, כולל רשימות Trakt פרטיות. שתף את הקישור רק עם אנשים שאתה סומך עליהם.",
   "ui.traktConnError": "שגיאת חיבור.",
   "ui.traktDisconnectOk": "החיבור ל-Trakt נותק.",
   "ui.traktCallbackConnected": "החיבור ל-Trakt הושלם!",

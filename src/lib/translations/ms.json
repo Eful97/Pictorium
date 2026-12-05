@@ -1376,6 +1376,7 @@
   "ui.traktUnavailable": "Trakt tidak tersedia buat sementara waktu — cuba lagi sebentar lagi.",
   "ui.traktNotConfigured": "Log masuk Trakt tidak dikonfigurasikan pada instans ini: pengendali mesti menetapkan ID klien Trakt dan URI ubah hala.",
   "ui.traktLockedHint": "Log masuk ke ruang anda untuk mengurus sambungan Trakt.",
+  "ui.traktPrivacyHint": "Sesiapa yang mempunyai pautan addon anda boleh melihat katalog yang disediakannya, termasuk senarai Trakt peribadi. Kongsi pautan itu hanya dengan orang yang anda percayai.",
   "ui.traktConnError": "Ralat sambungan.",
   "ui.traktDisconnectOk": "Sambungan Trakt diputuskan.",
   "ui.traktCallbackConnected": "Trakt disambungkan!",

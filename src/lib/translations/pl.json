@@ -1379,6 +1379,7 @@
   "ui.traktUnavailable": "Trakt jest tymczasowo niedostępny — spróbuj ponownie za chwilę.",
   "ui.traktNotConfigured": "Logowanie Trakt nie jest skonfigurowane na tej instancji: operator musi ustawić identyfikator klienta Trakt i URI przekierowania.",
   "ui.traktLockedHint": "Zaloguj się do swojej przestrzeni, aby zarządzać połączeniem Trakt.",
+  "ui.traktPrivacyHint": "Każdy, kto ma link do Twojego dodatku, może przeglądać udostępniane katalogi, w tym prywatne listy Trakt. Udostępniaj ten link tylko zaufanym osobom.",
   "ui.traktConnError": "Błąd połączenia.",
   "ui.traktDisconnectOk": "Rozłączono Trakt.",
   "ui.traktCallbackConnected": "Połączono Trakt!",

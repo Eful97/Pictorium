@@ -1379,6 +1379,7 @@
   "ui.traktUnavailable": "Trakt tạm thời không khả dụng — thử lại sau ít phút.",
   "ui.traktNotConfigured": "Đăng nhập Trakt chưa được cấu hình trên máy chủ này: quản trị viên phải đặt client ID và redirect URI của Trakt.",
   "ui.traktLockedHint": "Đăng nhập vào không gian của bạn để quản lý kết nối Trakt.",
+  "ui.traktPrivacyHint": "Bất kỳ ai có liên kết addon của bạn đều có thể xem các danh mục mà nó cung cấp, kể cả danh sách Trakt riêng tư. Chỉ chia sẻ liên kết đó với người bạn tin tưởng.",
   "ui.traktConnError": "Lỗi kết nối.",
   "ui.traktDisconnectOk": "Đã ngắt kết nối Trakt.",
   "ui.traktCallbackConnected": "Đã kết nối Trakt!",

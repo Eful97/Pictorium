@@ -1379,6 +1379,7 @@
   "ui.traktUnavailable": "Traktは一時的に利用できません — しばらくしてから再度お試しください。",
   "ui.traktNotConfigured": "このインスタンスではTraktログインが設定されていません: 運営者がTraktのクライアントIDとリダイレクトURIを設定する必要があります。",
   "ui.traktLockedHint": "Trakt接続を管理するには、スペースにログインしてください。",
+  "ui.traktPrivacyHint": "アドオンのリンクを知っている人は誰でも、非公開の Trakt リストを含め、提供されるカタログを閲覧できます。このリンクは信頼できる人とだけ共有してください。",
   "ui.traktConnError": "接続エラー。",
   "ui.traktDisconnectOk": "Traktの接続を解除しました。",
   "ui.traktCallbackConnected": "Traktに接続しました！",

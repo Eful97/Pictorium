@@ -46,6 +46,8 @@ All variables use the `PICTORIUM_*` prefix. The legacy `POSTERIUM_*` names are s
 >
 > **Trakt OAuth.** One Trakt app registration per instance (client ID + redirect URI, no client secret: new Trakt apps use PKCE and receive no secret — a leftover `PICTORIUM_TRAKT_CLIENT_SECRET` is ignored, remove it). Users connect their own account from Settings → Space; Pictorium imports only the watchlist and private standard lists, read-only (no writes, no history, Smart Lists unsupported). Tokens are encrypted with `PROFILE_ENCRYPTION_KEY` on persistent storage; without persistence, connections are lost on restart. Disconnect deletes local tokens (verified, fenced) but the upstream revocation call is best-effort, so to fully revoke access also remove the app under https://trakt.tv/settings/apps.
 
+> **Your space ID is the addon's key.** The space UUID in the Stremio addon URL works like a password for reading: anyone who has the link can browse every catalog the addon serves (private Trakt lists included) and spends your space's API keys while doing so. Share the addon link only with people you trust. Editing the space still needs its secret.
+
 ### Shared hosting hardening
 
 | Variable | Default | Description |

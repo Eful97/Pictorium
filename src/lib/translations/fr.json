@@ -1379,6 +1379,7 @@
   "ui.traktUnavailable": "Trakt est temporairement indisponible — réessayez dans un instant.",
   "ui.traktNotConfigured": "La connexion Trakt n'est pas configurée sur cette instance : l'opérateur doit définir le client ID Trakt et l'URI de redirection.",
   "ui.traktLockedHint": "Connectez-vous à votre espace pour gérer la connexion Trakt.",
+  "ui.traktPrivacyHint": "Toute personne disposant du lien de ton addon peut parcourir les catalogues qu'il sert, y compris les listes Trakt privées. Ne partage ce lien qu'avec des personnes de confiance.",
   "ui.traktConnError": "Erreur de connexion.",
   "ui.traktDisconnectOk": "Trakt déconnecté.",
   "ui.traktCallbackConnected": "Trakt connecté !",

@@ -1379,6 +1379,7 @@
   "ui.traktUnavailable": "Trakt je dočasně nedostupný — zkus to prosím za chvíli.",
   "ui.traktNotConfigured": "Přihlášení přes Trakt není na této instanci nastaveno: provozovatel musí nastavit client ID aplikace Trakt a URI přesměrování.",
   "ui.traktLockedHint": "Přihlas se do svého prostoru pro správu připojení Trakt.",
+  "ui.traktPrivacyHint": "Kdokoli s odkazem na váš doplněk může procházet katalogy, které poskytuje, včetně soukromých seznamů Trakt. Sdílejte tento odkaz jen s lidmi, kterým důvěřujete.",
   "ui.traktConnError": "Chyba připojení.",
   "ui.traktDisconnectOk": "Trakt odpojen.",
   "ui.traktCallbackConnected": "Trakt připojen!",

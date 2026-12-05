@@ -1379,6 +1379,7 @@
   "ui.traktUnavailable": "Trakt ist vorübergehend nicht verfügbar — versuche es gleich noch einmal.",
   "ui.traktNotConfigured": "Trakt-Anmeldung ist auf dieser Instanz nicht konfiguriert: Der Betreiber muss die Trakt-Client-ID und die Redirect-URI setzen.",
   "ui.traktLockedHint": "Melde dich bei deinem Bereich an, um die Trakt-Verbindung zu verwalten.",
+  "ui.traktPrivacyHint": "Jeder mit deinem Addon-Link kann die bereitgestellten Kataloge durchsuchen, auch private Trakt-Listen. Teile diesen Link nur mit Personen, denen du vertraust.",
   "ui.traktConnError": "Verbindungsfehler.",
   "ui.traktDisconnectOk": "Trakt getrennt.",
   "ui.traktCallbackConnected": "Trakt verbunden!",

@@ -1379,6 +1379,7 @@
   "ui.traktUnavailable": "Trakt is tijdelijk niet beschikbaar — probeer het zo opnieuw.",
   "ui.traktNotConfigured": "Trakt-login is niet geconfigureerd op deze instantie: de beheerder moet de Trakt-client-ID en redirect-URI instellen.",
   "ui.traktLockedHint": "Log in op je ruimte om de Trakt-verbinding te beheren.",
+  "ui.traktPrivacyHint": "Iedereen met je addon-link kan de catalogi bekijken die hij levert, ook privé Trakt-lijsten. Deel die link alleen met mensen die je vertrouwt.",
   "ui.traktConnError": "Verbindingsfout.",
   "ui.traktDisconnectOk": "Trakt losgekoppeld.",
   "ui.traktCallbackConnected": "Trakt verbonden!",

@@ -1379,6 +1379,7 @@
   "ui.traktUnavailable": "Trakt geçici olarak kullanılamıyor — birazdan tekrar dene.",
   "ui.traktNotConfigured": "Trakt girişi bu örnekte yapılandırılmamış: operatörün Trakt istemci kimliğini ve yönlendirme URI'sini ayarlaması gerekir.",
   "ui.traktLockedHint": "Trakt bağlantısını yönetmek için alanında oturum aç.",
+  "ui.traktPrivacyHint": "Eklenti bağlantına sahip olan herkes, özel Trakt listeleri dahil sunduğu katalogları görebilir. Bu bağlantıyı yalnızca güvendiğin kişilerle paylaş.",
   "ui.traktConnError": "Bağlantı hatası.",
   "ui.traktDisconnectOk": "Trakt bağlantısı kesildi.",
   "ui.traktCallbackConnected": "Trakt bağlandı!",
