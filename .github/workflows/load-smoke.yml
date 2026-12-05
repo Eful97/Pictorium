@@ -8,6 +8,10 @@ on:
     - cron: "0 4 * * 3" # mercoledì 04:00 UTC (diverso dall'audit del lunedì)
   workflow_dispatch:
 
+# Least privilege by default (audit L3): jobs that need more declare it.
+permissions:
+  contents: read
+
 jobs:
   load-smoke:
     runs-on: ubuntu-latest
