@@ -208,9 +208,8 @@ function imageResponse(
   }
   // Provenance of the ★ value actually drawn: `imdb` = per-episode IMDb poll
   // (ShowGrid by default), `tmdb` = the fail-open episode `vote_average`
-  // fallback, `imdb-fallback` = an opt-in provider was configured but
-  // unusable, so the default ShowGrid poll served the value (never a silent
-  // ToS bypass). Additive diagnostic header (no body/ETag change), so the
+  // fallback, `imdb-fallback` = an unknown provider was configured, so the
+  // default ShowGrid poll served the value. Additive diagnostic header (no body/ETag change), so the
   // source is observable without re-rendering or inferring it from the pixels.
   if (voteSource) headers["X-Pictorium-Vote-Source"] = voteSource
   if (notModified) return new Response(null, { status: 304, headers })
@@ -386,9 +385,8 @@ async function loadEpisodeStillCandidates(
  *   preferred source but never an empty/500 regression. Cinemeta is no longer
  *   consulted on this path (see `episode-ratings-provider.ts`; the operator
  *   explicitly accepted the ShowGrid risk: no licence, permission pending).
- *   `PICTORIUM_EPISODE_RATINGS_PROVIDER` can opt into another registry
- *   provider (seriesgraph/dataset require an explicit non-commercial ack and
- *   URL; otherwise the route warns and uses ShowGrid);
+ *   `PICTORIUM_EPISODE_RATINGS_PROVIDER=tmdb`/`off` skips the provider; an
+ *   unknown value makes the route warn and use ShowGrid;
  * - `tmdb` (explicit): `vote_average` of this very episode, no episode
  *   provider is consulted at all.
  *
@@ -670,8 +668,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<RouteP
       try {
         const imdbId = await resolveImdbId("tv", seriesId, apiKey, 8000, signal)
         // The provider owns its parsing/validation: ShowGrid rejects malformed
-        // ids before any fetch, and an unimplemented opt-in provider
-        // (seriesgraph/dataset) fails closed with `null`.
+        // ids before any fetch.
         const rating = await provider.fetch({
           seriesId,
           imdbId,
@@ -812,8 +809,8 @@ export async function GET(req: NextRequest, { params }: { params: Promise<RouteP
   const body = await encodeThumbnail(result.png, outputFormat, imageQuality)
   const etag = `"${createHash("sha256").update(body).digest("hex")}"`
   // The cache stores the renderer's provenance (`imdb`/`tmdb`); the response
-  // header additionally discloses an opt-in provider that resolved through
-  // Cinemeta (`imdb-fallback`), computed per request so a shared cache entry
+  // header additionally discloses an unknown configured provider that resolved
+  // through ShowGrid (`imdb-fallback`), computed per request so a shared cache entry
   // stays honest for both callers.
   const voteProvenance = resolveEpisodeVoteProvenance(providerSelection, effectiveVoteSource)
   // Failures never reach this point, so only successful composites are cached.
