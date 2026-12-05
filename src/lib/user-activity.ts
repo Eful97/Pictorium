@@ -308,6 +308,13 @@ export async function deleteUser(userId: string): Promise<number> {
     traktLock = null
   }
   try {
+    // Media server token: its index entry lives outside the namespace.
+    try {
+      const { revokeMediaServerToken } = await import("@/lib/media-server-token")
+      await revokeMediaServerToken(userId)
+    } catch (e) {
+      log.warn("user wipe media server token failed (best-effort)", { error: e instanceof Error ? e.message : String(e) })
+    }
     // Community gallery lives outside the namespace: drop this user's entries and likes.
     try {
       const { removeUserFromSharedPresets } = await import("@/lib/shared-preset-store")
