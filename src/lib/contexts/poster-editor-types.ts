@@ -540,6 +540,8 @@ export interface PosterEditorCtx {
   setDefaultNetworkLogoFollowTitle: (v: boolean | ((prev: boolean) => boolean)) => void
   defaultPreRelease: boolean
   setDefaultPreRelease: (v: boolean | ((prev: boolean) => boolean)) => void
+  defaultPreEffects: string
+  setDefaultPreEffects: (v: string | ((prev: string) => string)) => void
   defaultRibbonSide: "left" | "right"
   setDefaultRibbonSide: (v: "left" | "right" | ((prev: "left" | "right") => "left" | "right")) => void
   /** Nastro stile Netflix all'angolo di default (false = badge classifica centrato). */

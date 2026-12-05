@@ -1,4 +1,5 @@
-import type { LogoAnchor } from "@/lib/logo-layout"
+import type { LogoAnchor } from "@/lib/logo-layout"
+import { PRE_EFFECTS_ALL, canonicalPreEffects } from "./pre-effects"
 import type { QualityAnchor, SeparateAnchor, BottomAnchor, TopBadgeAnchor, ExtraBadgeAnchor } from "@/lib/badge-anchor"
 import { getDomain } from "./utils"
 import {
@@ -939,6 +940,8 @@ export interface DefaultsPreviewParams {
    *  in preview. In preview landscape vince il profilo `landscape`
    *  (`land ?? flat`, stessa regola della UI e del server). */
   defaultPreRelease?: boolean
+  /** Effetti del velo pre-digitale (`prefx`): sempre esplicito in preview. */
+  defaultPreEffects?: string
   defaultRibbonSide?: "left" | "right"
   defaultPosterShape?: PosterShape
   defaultLogoAlign?: "left" | "center" | null
@@ -1292,6 +1295,8 @@ export function buildDefaultsPreviewUrl(bp: DefaultsPreviewParams): string {
   // spento. Per-shape (`land ?? flat`, come UI e server): in landscape vince
   // il profilo Orizzontale.
   params.push(`pre=${pick(land.preRelease, bp.defaultPreRelease) ? "1" : "0"}`)
+  // Esplicito anche `prefx`: un default salvato diverso non deve scavalcare il toggle staged.
+  params.push(`prefx=${canonicalPreEffects(bp.defaultPreEffects) ?? PRE_EFFECTS_ALL}`)
   const effPreviewSide = pick(land.ribbonSide, bp.defaultRibbonSide)
   if (effPreviewSide) params.push(`side=${effPreviewSide}`)
   // Cornice globale. La preview carica comunque i default salvati dal server:

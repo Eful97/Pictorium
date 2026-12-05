@@ -749,7 +749,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<RouteP
       bottomAnchor,
       networkLogoFollowTitle, networkFixedX, networkFixedY, frames, framesFresh, framesCard,
       watchProviders, watchRegion, typeIcon,
-      preRelease, posterShape, posterLayout, posterFreshScope, logoAlign, seasonalTheme, hideLogo,
+      preRelease, preEffects, posterShape, posterLayout, posterFreshScope, logoAlign, seasonalTheme, hideLogo,
     } = renderConfig
 
     // "Dove guardare": fetch provider flatrate solo se opt-in, paese `wpr` >
@@ -1019,7 +1019,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<RouteP
       badgeHomeGhosts: isDebug && wantNetGeo && wantBadgeGhosts,
       onAccentMeta: (m) => { collectedAccentMeta = m },
       demoSamples,
-      accentOverride, imdbTop250, whatsonFeatures: aggregated?.whatsonFeatures ?? null, preRelease: applyPreRelease,
+      accentOverride, imdbTop250, whatsonFeatures: aggregated?.whatsonFeatures ?? null, preRelease: applyPreRelease, preEffects,
       preBeige: applyPreBeige,
       preInTheaters,
       shape: posterShape,

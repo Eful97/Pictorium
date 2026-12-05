@@ -1,4 +1,5 @@
-import { frameParamEntries, type VariantFrameParam } from "@/lib/badge-frame"
+import { frameParamEntries, type VariantFrameParam } from "@/lib/badge-frame"
+import { PRE_EFFECTS_ALL, canonicalPreEffects, preEffectsParam } from "./pre-effects"
 import { POSTER_URL_VERSION } from "@/lib/render-version"
 import type { BadgeStyle, RankingBadgeStyle, QualityBadgeStyle, BadgeFont, SeparateRatingsStyle, ExtraBadgeStyle, ExtraBadgeFollowRank, AwardBadgeMode } from "@/lib/badge-styles"
 import { getSeparateBadgeDefaultScale, getSeparateRatingsStyleForShape, isAgeBadgeStyle, isAwardBadgeMode, isBottomSeparateRatingsStyle, isColumnSeparateRatingsStyle, isQualityBadgeStyle, DEFAULT_QUALITY_BADGE_STYLE, DEFAULT_AWARD_BADGE_MODE } from "@/lib/badge-styles"
@@ -196,6 +197,8 @@ export interface StremioPosterParamsInput {
   readonly logoOffsetY?: number | null
   /** Effetto pre-digitale (darken + Coming Soon, solo film). Default OFF. */
   readonly preRelease?: boolean
+  /** Effetti del velo pre-digitale (`prefx`). Assente = tutti. */
+  readonly preEffects?: string
   /** Nasconde il logo film dal composite (banner pulito per i client che
    *  sovrappongono già il logo da catalogo). Default OFF. */
   readonly hideLogo?: boolean
@@ -442,6 +445,7 @@ export function buildStremioPosterSearchParams(input: StremioPosterParamsInput):
     // sopra): un OFF omesso erediterebbe un master ON del token invece del
     // default effettivo passato qui — e la preview esplicita divergerebbe.
     params.set("pre", input.preRelease ? "1" : "0")
+    params.set("prefx", canonicalPreEffects(input.preEffects) ?? PRE_EFFECTS_ALL)
   } else {
     if (!globalBadges) params.set("badges", "0")
     if (!rankingBadges) params.set("ranking", "0")
@@ -539,6 +543,8 @@ export function buildStremioPosterSearchParams(input: StremioPosterParamsInput):
     params.set("netPos", input.networkLogoPosition)
   }
   if (input.preRelease) params.set("pre", "1")
+  const preFx = preEffectsParam(input.preEffects)
+  if (preFx) params.set("prefx", preFx)
   if (input.hideLogo) params.set("hideLogo", "1")
   if (input.ribbonSide === "right") params.set("side", "right")
   else if (input.ribbonSide === "left") params.set("side", "left")

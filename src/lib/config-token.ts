@@ -174,6 +174,7 @@ export const configTokenSchema = z.object({
   badgeOverflow: z.enum(BADGE_OVERFLOW_MODES).optional(),
   networkLogoFollowTitle: z.boolean().nullable().optional(),
   preRelease: z.boolean().optional(),
+  preEffects: z.string().regex(/^(0|[bgl]{1,3})$/).optional(),
   posterShape: z.enum(["poster", "landscape"]).optional(),
   /** Graphical poster layout (flat-only like posterShape): absent = standard. */
   posterLayout: z.enum(POSTER_LAYOUTS).optional(),

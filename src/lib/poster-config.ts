@@ -61,6 +61,7 @@ import {
   type SeparateRatingsStyle,
 } from "./badge-styles"
 import { NON_CLEAN_BLUR_FADE, NON_CLEAN_GRADIENT_HEIGHT } from "./gradient-defaults"
+import { parsePreEffects, type PreEffects } from "./pre-effects"
 import { DEFAULT_AGE_COUNTRY, normalizeCertificationCountry } from "./certification"
 import {
   resolveEffectiveNetworkFollow,
@@ -643,6 +644,8 @@ export interface PosterRenderConfig {
   rankingBadgeAccent: boolean
   /** Stato pre-digitale (darken + badge Coming Soon, solo film). Default OFF. */
   preRelease: boolean
+  /** Effetti del trattamento pre-digitale (blur / grigio / logo nel grigio). */
+  preEffects: PreEffects
   /** Formato canvas (query `shape` > mapping > config > defaults > "poster"). */
   posterShape: PosterShape
   /**
@@ -1495,6 +1498,9 @@ export function resolvePosterRenderConfig(input: PosterRenderConfigInput): Poste
   const qPre = q.get("pre")
   const preRelease = qPre !== null ? qPre !== "0" : (configOverride?.preRelease ?? esd.preRelease ?? sd.preRelease ?? false)
 
+  // Effetti pre-digitale: query `prefx` > config token > defaults > tutti ON.
+  const preEffects = parsePreEffects(q.get("prefx") ?? configOverride?.preEffects ?? esd.preEffects ?? sd.preEffects)
+
   // Nascondi logo film: solo query `hideLogo=1` (banner Nuvio), default false.
   // Nessuna catena mapping/config: non esiste il concetto per-titolo/globale.
   const qHideLogo = q.get("hideLogo")
@@ -1634,6 +1640,7 @@ export function resolvePosterRenderConfig(input: PosterRenderConfigInput): Poste
     ribbonEnabled,
     rankingBadgeAccent,
     preRelease,
+    preEffects,
     posterShape,
     posterLayout,
     posterFreshScope,

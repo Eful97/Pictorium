@@ -2,6 +2,7 @@ import sharp from "sharp"
 import { fitCompositeToCanvas, insertFrostedGlassUnderlays, type PosterComposite } from "./poster-render-helpers"
 import { renderTypeIcon } from "./type-icon-render"
 import { PRE_RELEASE_BLUR_SIGMA } from "./pre-release"
+import type { PreEffects } from "./pre-effects"
 import { loadSeasonalFrame } from "./poster-overlay-cache"
 import type { SeasonalTheme } from "./seasonal-theme"
 import type { PosterImageFormat } from "@/lib/poster-runtime-cache"
@@ -25,6 +26,10 @@ export interface FinalCompositeArgs {
   readonly seasonalFrameAfter: PosterComposite | null
   readonly blurOverlay: { readonly overlay: Buffer; readonly top: number; readonly height: number } | null
   readonly showComingSoon: boolean
+  /** Nastro rosso: resta a colori sopra il resto, che con `showComingSoon` va in grigio. */
+  readonly comingSoonRibbonLayer: PosterComposite | null
+  /** Effetti del velo (`prefx`): blur artwork, grigio, grigio esteso a logo/badge. */
+  readonly preEffects: PreEffects
   readonly glassLayers: ReadonlySet<PosterComposite>
   readonly glassBlurOverrides: ReadonlyMap<PosterComposite, number>
   readonly typeIcon: boolean | undefined
@@ -40,7 +45,7 @@ export interface FinalCompositeArgs {
 export async function composeFinalPoster(args: FinalCompositeArgs): Promise<Buffer> {
   const {
     composites, CW, CH, isLandscape, isCard, cardPng, freshBaseBuf, freshBottomShadeLayer,
-    seasonalTheme, seasonalFrameAfter, blurOverlay, showComingSoon, glassLayers, glassBlurOverrides,
+    seasonalTheme, seasonalFrameAfter, blurOverlay, showComingSoon, comingSoonRibbonLayer, preEffects, glassLayers, glassBlurOverrides,
     typeIcon, typeIconInlineAux, genreTypeIconInline, mediaType, badgePw,
   } = args
   // Icona tipo film/serie, fallback senza badge genere standard: solo glifo in
@@ -53,7 +58,13 @@ export async function composeFinalPoster(args: FinalCompositeArgs): Promise<Buff
     }
   }
 
-  const safeComposites = (await Promise.all(composites.map((layer) => fitCompositeToCanvas(layer, CW, CH))))
+  // Nastro isolato: sharp ritaglia nativamente il suo anchor negativo (niente
+  // fit) e va composto per ultimo, a colori, sopra il resto desaturato.
+  const grayRest = showComingSoon && preEffects.gray && preEffects.logo && comingSoonRibbonLayer !== null && composites.includes(comingSoonRibbonLayer)
+  const ribbonOnTop = grayRest ? comingSoonRibbonLayer : null
+  const baseComposites = ribbonOnTop ? composites.filter((layer) => layer !== ribbonOnTop) : composites
+
+  const safeComposites = (await Promise.all(baseComposites.map((layer) => fitCompositeToCanvas(layer, CW, CH))))
     .filter((layer): layer is PosterComposite => layer !== null)
 
   // Cornice stagionale (qualunque tema canonico valido, su ENTRAMBI i canvas
@@ -132,15 +143,26 @@ export async function composeFinalPoster(args: FinalCompositeArgs): Promise<Buff
     }
   }
 
-  let pipeline = sharp(isCard && cardPng ? cardPng : freshBaseBuf)
+  // Grigio solo sull'artwork (logo e badge restano a colori): la base si
+  // desatura prima dei composite, che non la toccano più.
+  const baseInput = isCard && cardPng ? cardPng : freshBaseBuf
+  const grayBase = showComingSoon && preEffects.gray && !preEffects.logo
+  let pipeline = sharp(grayBase ? await sharp(baseInput).greyscale().toColourspace("srgb").toBuffer() : baseInput)
 
-  if (showComingSoon) {
+  if (showComingSoon && preEffects.blur) {
     pipeline = pipeline.blur(PRE_RELEASE_BLUR_SIGMA)
   }
 
   if (glassLayers.size > 0) await insertFrostedGlassUnderlays(pipeline, layers, glassLayers, CW, CH, glassBlurOverrides)
 
   pipeline = pipeline.composite(layers)
+
+  if (ribbonOnTop) {
+    // Secondo passo: tutto (base sfocata, logo, badge) in scala di grigio,
+    // poi il nastro rosso a colori. PNG a compressione minima: intermedio.
+    const flat = await pipeline.png({ compressionLevel: 0 }).toBuffer()
+    pipeline = sharp(flat).greyscale().toColourspace("srgb").composite([ribbonOnTop])
+  }
 
   const q = POSTER_ENCODE_QUALITY[args.imageQuality ?? DEFAULT_IMAGE_QUALITY]
   if (args.format === "avif") {

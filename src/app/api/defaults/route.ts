@@ -13,6 +13,7 @@ import { rateLimit, rateLimitKey, rateLimitResponse } from "@/lib/rate-limit"
 import { getWarmupCatalogs } from "@/lib/catalog-definitions"
 import { createLogger } from "@/lib/logger"
 import { z } from "zod"
+const PRE_EFFECTS_SCHEMA = z.string().regex(/^(0|[bgl]{1,3})$/)
 import { MAX_DISABLED_NETWORKS } from "@/lib/network-keys"
 import { BADGE_STYLES, RANKING_BADGE_STYLES, QUALITY_BADGE_STYLES, AGE_BADGE_STYLES, AWARD_BADGE_MODES, BADGE_FONTS, SEPARATE_RATINGS_STYLES, EXTRA_BADGE_STYLES, EXTRA_BADGE_FOLLOW_RANK } from "@/lib/badge-styles"
 import { POSTER_LAYOUTS, POSTER_FRESH_SCOPES, NETWORK_LOGO_POSITIONS } from "@/lib/types"
@@ -202,6 +203,7 @@ const defaultsSchema = z.object({
   logoOffsetX: z.number().nullable().optional(),
   logoOffsetY: z.number().nullable().optional(),
   preRelease: z.boolean().optional(),
+  preEffects: PRE_EFFECTS_SCHEMA.optional(),
   ribbonSide: z.enum(["left", "right"]).optional(),
   ribbonEnabled: z.boolean().optional(),
   posterShape: z.enum(["poster", "landscape"]).optional(),
@@ -351,6 +353,7 @@ const defaultsSchema = z.object({
      */
     logoAlign: z.enum(["left", "center"]).nullable().optional(),
     preRelease: z.boolean().optional(),
+    preEffects: PRE_EFFECTS_SCHEMA.optional(),
     ribbonSide: z.enum(["left", "right"]).optional(),
     ribbonEnabled: z.boolean().optional(),
     sashOrder: z.array(z.string().max(20)).optional(),

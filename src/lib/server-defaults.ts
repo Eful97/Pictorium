@@ -147,6 +147,8 @@ export interface LandscapeServerDefaults {
   logoAlign?: "left" | "center" | null
   /** Pre-digital effect (darken + Coming Soon badge, movies only). */
   preRelease?: boolean
+  /** Effetti pre-digitale (`prefx`: sottoinsieme di "bgl" o "0"). Assente = tutti. */
+  preEffects?: string
   ribbonSide?: "left" | "right"
   /** Corner Netflix-style ribbon (false = centered rank badge). */
   ribbonEnabled?: boolean
@@ -350,6 +352,8 @@ export interface ServerDefaults extends FrameFields, LandFrameFields, VariantFra
   networkLogoFollowTitle?: boolean | null
   /** Effetto pre-digitale (darken + badge Coming Soon, solo film). Default OFF. */
   preRelease?: boolean
+  /** Effetti pre-digitale (`prefx`: sottoinsieme di "bgl" o "0"). Assente = tutti. */
+  preEffects?: string
   ribbonSide?: "left" | "right"
   /** Nastro stile Netflix all'angolo (false = badge classifica centrato). Default ON. */
   ribbonEnabled?: boolean

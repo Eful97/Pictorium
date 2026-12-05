@@ -25,6 +25,7 @@ import {
 import { type ExtraBadgeStyle, type RankingBadgeStyle } from "@/lib/badge-styles"
 import type { LandscapeServerDefaults } from "@/lib/server-defaults"
 import type { VisualPresetValues } from "@/lib/visual-presets"
+import { parsePreEffects, serializePreEffects } from "@/lib/pre-effects"
 import { Toggle } from "@/components/Toggle"
 import { PosterStyleCard } from "@/components/settings/PosterStyleCard"
 import { VisualPresetsSection } from "@/components/settings/VisualPresetsSection"
@@ -278,6 +279,7 @@ export function BadgeDefaultsSection({ active, shape, onPreviewFamilyChange, pre
   const [rankingBadges, setRankingBadges] = scoped("rankingBadges", ed.defaultRankingBadges, ed.setDefaultRankingBadges)
   const [sashOrder, setSashOrder] = scoped("sashOrder", ed.defaultSashOrder, ed.setDefaultSashOrder)
   const [preRelease, setPreRelease] = scoped("preRelease", ed.defaultPreRelease, ed.setDefaultPreRelease)
+  const preFx = parsePreEffects(ed.defaultPreEffects)
   const [ribbonEnabled, setRibbonEnabled] = scoped("ribbonEnabled", ed.defaultRibbonEnabled, ed.setDefaultRibbonEnabled)
   const [ribbonSide, setRibbonSide] = scoped("ribbonSide", ed.defaultRibbonSide, ed.setDefaultRibbonSide)
   const [badgeQuality, setBadgeQuality] = scoped("badgeQuality", ed.defaultBadgeQuality, ed.setDefaultBadgeQuality)
@@ -1960,6 +1962,24 @@ export function BadgeDefaultsSection({ active, shape, onPreviewFamilyChange, pre
           />
         </div>
         <p className="text-[11px] text-zinc-400 leading-snug">{t("ui.preReleaseHint")}</p>
+        <div className="space-y-1.5 pt-1.5 border-t border-surface2/60">
+          {([
+            { key: "blur", label: t("ui.preFxBlur"), off: !preRelease },
+            { key: "gray", label: t("ui.preFxGray"), off: !preRelease },
+            // Il logo è un modificatore del grigio: senza grigio non fa nulla.
+            { key: "logo", label: t("ui.preFxLogo"), off: !preRelease || !preFx.gray },
+          ] as const).map((o) => (
+            <div key={o.key} className={`flex items-center justify-between pl-5 ${o.off ? "opacity-50" : ""}`}>
+              <span className="text-zinc-300 text-xs">{o.label}</span>
+              <Toggle
+                value={preFx[o.key]}
+                disabled={o.off}
+                label={o.label}
+                onChange={(v) => ed.setDefaultPreEffects(serializePreEffects({ ...preFx, [o.key]: v }))}
+              />
+            </div>
+          ))}
+        </div>
       </div>
 
       {/* Network logo (quality family kept, overlay placement only) */}

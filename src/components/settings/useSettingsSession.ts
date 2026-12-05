@@ -787,6 +787,7 @@ export function useSettingsSession(): SettingsSessionResult {
       setDefaultBottomAnchor: makeSimpleSetter(updateSession, "defaultBottomAnchor"),
       setDefaultNetworkLogoFollowTitle: makeSimpleSetter(updateSession, "defaultNetworkLogoFollowTitle"),
       setDefaultPreRelease: makeSimpleSetter(updateSession, "defaultPreRelease"),
+      setDefaultPreEffects: makeSimpleSetter(updateSession, "defaultPreEffects"),
       setDefaultRibbonSide: makeSimpleSetter(updateSession, "defaultRibbonSide"),
       setDefaultRibbonEnabled: makeSimpleSetter(updateSession, "defaultRibbonEnabled"),
       setDefaultPosterShape: makeSimpleSetter(updateSession, "defaultPosterShape"),

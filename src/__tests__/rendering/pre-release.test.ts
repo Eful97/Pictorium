@@ -395,45 +395,67 @@ describe("PRE_RELEASE_BLUR_SIGMA", () => {
   }, 30000)
 })
 
-describe("in-theaters badge (no veil, no blur)", () => {
-  it("leaves the artwork untouched: badge only, full contrast, no dimming", async () => {
+describe("in-theaters: same veil as upcoming, grey except the red ribbon", () => {
+  it("blurs and dims the artwork like Coming Soon", async () => {
     const poster = await brightBoundaryPoster()
-    const plain = await generatePosterBuffer(preReleaseInput(poster, { preRelease: false }))
     const inTheaters = await generatePosterBuffer(preReleaseInput(poster, { preInTheaters: true }))
-    const comingSoon = await generatePosterBuffer(preReleaseInput(poster))
+    const { data, info } = await sharp(inTheaters).ensureAlpha().raw().toBuffer({ resolveWithObject: true })
+    const y = 400
+    const px = (x: number) => data[(y * info.width + x) * 4]
+    // Veiled + blurred: the 250 boundary is a smooth mid-grey ramp, not a hard edge.
+    expect(px(247)).toBeLessThan(200)
+    expect(px(247)).toBeGreaterThan(px(250))
+    expect(px(250)).toBeGreaterThan(px(253))
+  }, 60000)
 
-    const [plainRaw, inRaw, csRaw] = await Promise.all([
+  it("desaturates everything but the ribbon", async () => {
+    const red = await sharp({ create: { width: 500, height: 750, channels: 3, background: { r: 200, g: 30, b: 30 } } }).png().toBuffer()
+    const plain = await generatePosterBuffer(preReleaseInput(red, { preRelease: false }))
+    const inTheaters = await generatePosterBuffer(preReleaseInput(red, { preInTheaters: true }))
+    const [plainRaw, inRaw] = await Promise.all([
       sharp(plain).ensureAlpha().raw().toBuffer({ resolveWithObject: true }),
       sharp(inTheaters).ensureAlpha().raw().toBuffer({ resolveWithObject: true }),
-      sharp(comingSoon).ensureAlpha().raw().toBuffer({ resolveWithObject: true }),
     ])
-    const { info } = plainRaw
-    const px = (data: Buffer, x: number, y: number) => data[(y * info.width + x) * 4]
-
-    // Boundary at x=250 (y=400): Coming Soon blurs + dims the artwork, so the
-    // edge becomes mid-grey; "Al cinema" keeps the plain sharp/full-contrast
-    // artwork (no veil, no blur).
-    const y = 400
-    expect(px(csRaw.data, 247, y)).toBeLessThan(200)
-    expect(px(inRaw.data, 247, y)).toBeGreaterThan(200)
-    expect(px(inRaw.data, 253, y)).toBeLessThan(60)
-
-    // No veil: a region far from the badge is pixel-identical to the plain
-    // poster (a 0.45 black veil would darken every sample).
-    for (let yy = 600; yy < 700; yy += 7) {
-      for (let xx = 20; xx < 120; xx += 7) {
-        const i = (yy * info.width + xx) * 4
-        expect([inRaw.data[i], inRaw.data[i + 1], inRaw.data[i + 2]]).toEqual([
-          plainRaw.data[i], plainRaw.data[i + 1], plainRaw.data[i + 2],
-        ])
-      }
-    }
-
-    // The badge itself is still painted.
-    expect(Buffer.compare(inTheaters, plain)).not.toBe(0)
+    const w = inRaw.info.width
+    const sat = (d: Buffer, x: number, y: number) => Math.abs(d[(y * w + x) * 4] - d[(y * w + x) * 4 + 1])
+    // Far from the ribbon corner: coloured when plain, neutral when veiled.
+    expect(sat(plainRaw.data, 400, 600)).toBeGreaterThan(60)
+    expect(sat(inRaw.data, 400, 600)).toBeLessThan(4)
+    // The ribbon stays coloured: some saturated pixel in the top-left corner.
+    let ribbonColour = 0
+    for (let yy = 0; yy < 120; yy++) for (let xx = 0; xx < 120; xx++) ribbonColour = Math.max(ribbonColour, sat(inRaw.data, xx, yy))
+    expect(ribbonColour).toBeGreaterThan(80)
   }, 60000)
 })
 
+
+describe("prefx: pre-release effect toggles", () => {
+  const raw = async (buf: Buffer) => sharp(buf).ensureAlpha().raw().toBuffer({ resolveWithObject: true })
+  const redPoster = () => sharp({ create: { width: 500, height: 750, channels: 3, background: { r: 200, g: 30, b: 30 } } }).png().toBuffer()
+
+  it("blur off keeps the artwork edge sharp (veil + grey still apply)", async () => {
+    const poster = await brightBoundaryPoster()
+    const { data, info } = await raw(await generatePosterBuffer(preReleaseInput(poster, { preEffects: { blur: false, gray: true, logo: true } })))
+    const px = (x: number) => data[(400 * info.width + x) * 4]
+    expect(px(247)).toBeGreaterThan(px(253) + 60)
+    expect(px(250 - 6)).toBeGreaterThan(px(250 + 6) + 60)
+  }, 60000)
+
+  it("grey off keeps artwork colour", async () => {
+    const { data, info } = await raw(await generatePosterBuffer(preReleaseInput(await redPoster(), { preEffects: { blur: true, gray: false, logo: true } })))
+    const i = (600 * info.width + 400) * 4
+    expect(Math.abs(data[i] - data[i + 1])).toBeGreaterThan(30)
+  }, 60000)
+
+  it("grey without logo: artwork neutral, ribbon coloured, not a second pass", async () => {
+    const { data, info } = await raw(await generatePosterBuffer(preReleaseInput(await redPoster(), { preEffects: { blur: true, gray: true, logo: false } })))
+    const sat = (x: number, y: number) => Math.abs(data[(y * info.width + x) * 4] - data[(y * info.width + x) * 4 + 1])
+    expect(sat(400, 600)).toBeLessThan(4)
+    let ribbon = 0
+    for (let y = 0; y < 120; y++) for (let x = 0; x < 120; x++) ribbon = Math.max(ribbon, sat(x, y))
+    expect(ribbon).toBeGreaterThan(80)
+  }, 60000)
+})
 
 describe("Coming Soon ribbon and quality badge placement", () => {
   async function renderTestPoster(
