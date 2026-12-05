@@ -7,7 +7,7 @@ import type { NextRequest } from "next/server"
 import type { Mapping } from "@/lib/types"
 import type { ServerDefaults } from "@/lib/server-defaults"
 import type { StreamQualityResult } from "@/lib/stream-quality"
-import { applyMinQuality, type StreamQuality } from "@/lib/quality-tiers"
+import { applyMinQuality, isQualityAtLeast, type StreamQuality } from "@/lib/quality-tiers"
 import { lookupAVSpecsServer } from "@/lib/av-specs-remote"
 import { isQualityMarkId } from "@/lib/quality-badge-pack"
 import { resolveEffectiveQualityMarks } from "@/lib/quality-marks-selection"
@@ -28,6 +28,12 @@ export interface RenderQualityContext {
   readonly demoSamples: boolean
 }
 
+/** DB tier can lag a new 4K release: a better live tier wins, otherwise the DB value. */
+function bestQuality(local: StreamQuality | undefined, live: StreamQuality | null | undefined): StreamQuality | null {
+  if (!local) return live ?? null
+  return live && isQualityAtLeast(live, local) ? live : local
+}
+
 export interface RenderQuality {
   finalQuality: StreamQuality | null
   finalVideoFormats: string[] | null
@@ -44,7 +50,7 @@ export function resolveRenderQuality(ctx: RenderQualityContext, titleMeta: Poste
   // tiene sempre il raw — qui si sopprime solo il badge sotto soglia.
   // Demo samples (Settings preview only): a demo tier only when no real
   // source resolves one (formats are handled separately below).
-  const effectiveRawQuality = qQualityParam || localSpec?.quality || liveQuality || (demoSamples && badgeQuality ? DEMO_SAMPLE_QUALITY : null)
+  const effectiveRawQuality = qQualityParam || bestQuality(localSpec?.quality, liveQuality) || (demoSamples && badgeQuality ? DEMO_SAMPLE_QUALITY : null)
   const finalQuality = applyMinQuality(
     effectiveRawQuality as StreamQuality | null,
     minQuality,
