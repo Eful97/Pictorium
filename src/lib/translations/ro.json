@@ -1528,5 +1528,19 @@
   "ui.prefsLanguageDesc": "Limba interfeței se aplică imediat. Țara stabilește clasamentele și limba titlurilor.",
   "ui.prefsPosterStyleDesc": "Formatul de livrare pentru posterele noi, plus regulile automate de bază și de rezervă.",
   "ui.prefsLogosDesc": "Semnul textual și ajustarea logo-ului aplicate automat fiecărui poster.",
-  "ui.prefsAppearanceDesc": "Tema interfeței și culoarea de accent. Ambele se aplică imediat, fără Salvare."
+  "ui.prefsAppearanceDesc": "Tema interfeței și culoarea de accent. Ambele se aplică imediat, fără Salvare.",
+  "ui.mstTitle": "Plex (server media)",
+  "ui.mstDesc": "Plex poate lua posterele din Pictorium ca furnizor de metadate. Plex apelează Pictorium cu un token al acestui spațiu: Pictorium nu are niciodată nevoie de tokenul tău Plex, iar pe acesta îl poți revoca oricând.",
+  "ui.mstDisabled": "Furnizorul Plex nu este activat pe această instanță.",
+  "ui.mstActive": "Token activ din {date}",
+  "ui.mstInactive": "Niciun token",
+  "ui.mstCreate": "Creează token",
+  "ui.mstRegenerate": "Regenerează tokenul",
+  "ui.mstRevoke": "Revocă tokenul",
+  "ui.mstRevoked": "Token revocat",
+  "ui.mstUrlsHint": "Lipește aceste URL-uri în Plex → Setări → Agenți de metadate. Sunt afișate doar acum: dacă regenerezi sau revoci tokenul, nu vor mai funcționa.",
+  "ui.mstMoviesUrl": "Filme",
+  "ui.mstTvUrl": "Seriale",
+  "ui.mstCopy": "Copiază",
+  "ui.mstError": "Tokenul nu a putut fi actualizat. Încearcă din nou."
 }

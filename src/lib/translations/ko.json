@@ -1528,5 +1528,19 @@
   "ui.prefsLanguageDesc": "인터페이스 언어는 즉시 적용됩니다. 국가는 차트와 제목 언어를 결정합니다.",
   "ui.prefsPosterStyleDesc": "새 포스터의 전달 형식과 자동 기본 및 대체 규칙.",
   "ui.prefsLogosDesc": "워드마크와 로고 맞춤이 모든 포스터에 자동으로 적용됩니다.",
-  "ui.prefsAppearanceDesc": "인터페이스 테마와 강조 색상. 둘 다 저장 없이 즉시 적용됩니다."
+  "ui.prefsAppearanceDesc": "인터페이스 테마와 강조 색상. 둘 다 저장 없이 즉시 적용됩니다.",
+  "ui.mstTitle": "Plex (미디어 서버)",
+  "ui.mstDesc": "Plex는 메타데이터 공급자로서 Pictorium에서 포스터를 가져올 수 있습니다. Plex는 이 스페이스의 토큰으로 Pictorium을 호출하므로 Pictorium에는 Plex 토큰이 필요 없으며, 이 토큰은 언제든지 취소할 수 있습니다.",
+  "ui.mstDisabled": "이 인스턴스에서는 Plex 공급자가 활성화되어 있지 않습니다.",
+  "ui.mstActive": "{date}부터 토큰 활성",
+  "ui.mstInactive": "토큰 없음",
+  "ui.mstCreate": "토큰 만들기",
+  "ui.mstRegenerate": "토큰 다시 만들기",
+  "ui.mstRevoke": "토큰 취소",
+  "ui.mstRevoked": "토큰이 취소되었습니다",
+  "ui.mstUrlsHint": "이 URL을 Plex → 설정 → 메타데이터 에이전트에 붙여 넣으세요. 지금만 표시됩니다. 토큰을 다시 만들거나 취소하면 더 이상 작동하지 않습니다.",
+  "ui.mstMoviesUrl": "영화",
+  "ui.mstTvUrl": "TV 프로그램",
+  "ui.mstCopy": "복사",
+  "ui.mstError": "토큰을 업데이트하지 못했습니다. 다시 시도하세요."
 }

@@ -1528,5 +1528,19 @@
   "ui.prefsLanguageDesc": "La lingua dell'interfaccia si applica subito. Il paese guida classifiche e lingua dei titoli.",
   "ui.prefsPosterStyleDesc": "Formato di consegna dei nuovi poster, più le regole automatiche di base e fallback.",
   "ui.prefsLogosDesc": "Wordmark e adattamento del logo applicati automaticamente a ogni poster.",
-  "ui.prefsAppearanceDesc": "Tema dell'interfaccia e tinta d'accento. Si applicano subito, senza Salva."
+  "ui.prefsAppearanceDesc": "Tema dell'interfaccia e tinta d'accento. Si applicano subito, senza Salva.",
+  "ui.mstTitle": "Plex (media server)",
+  "ui.mstDesc": "Plex può prendere i poster da Pictorium come provider di metadati. Plex chiama Pictorium con un token di questo spazio: Pictorium non ha mai bisogno del tuo token Plex, e questo puoi revocarlo quando vuoi.",
+  "ui.mstDisabled": "Il provider Plex non è attivo su questa istanza.",
+  "ui.mstActive": "Token attivo dal {date}",
+  "ui.mstInactive": "Nessun token",
+  "ui.mstCreate": "Crea token",
+  "ui.mstRegenerate": "Rigenera token",
+  "ui.mstRevoke": "Revoca token",
+  "ui.mstRevoked": "Token revocato",
+  "ui.mstUrlsHint": "Incolla questi URL in Plex → Impostazioni → Agenti metadati. Sono visibili solo ora: se rigeneri o revochi il token smettono di funzionare.",
+  "ui.mstMoviesUrl": "Film",
+  "ui.mstTvUrl": "Serie TV",
+  "ui.mstCopy": "Copia",
+  "ui.mstError": "Impossibile aggiornare il token. Riprova."
 }

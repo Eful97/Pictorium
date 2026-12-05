@@ -1525,5 +1525,19 @@
   "ui.prefsLanguageDesc": "Bahasa antara muka digunakan serta-merta. Negara menentukan carta, kedudukan dan bahasa tajuk.",
   "ui.prefsPosterStyleDesc": "Format penghantaran untuk poster baharu, serta peraturan asas dan sandaran automatik.",
   "ui.prefsLogosDesc": "Penyesuaian wordmark dan logo digunakan secara automatik pada setiap poster.",
-  "ui.prefsAppearanceDesc": "Tema antara muka dan rona aksen. Kedua-duanya digunakan serta-merta, tanpa Simpan."
+  "ui.prefsAppearanceDesc": "Tema antara muka dan rona aksen. Kedua-duanya digunakan serta-merta, tanpa Simpan.",
+  "ui.mstTitle": "Plex (pelayan media)",
+  "ui.mstDesc": "Plex boleh mendapatkan poster daripada Pictorium sebagai penyedia metadata. Plex memanggil Pictorium dengan token ruang ini: Pictorium tidak pernah memerlukan token Plex anda, dan token ini boleh dibatalkan pada bila-bila masa.",
+  "ui.mstDisabled": "Penyedia Plex tidak didayakan pada instans ini.",
+  "ui.mstActive": "Token aktif sejak {date}",
+  "ui.mstInactive": "Tiada token",
+  "ui.mstCreate": "Cipta token",
+  "ui.mstRegenerate": "Jana semula token",
+  "ui.mstRevoke": "Batalkan token",
+  "ui.mstRevoked": "Token dibatalkan",
+  "ui.mstUrlsHint": "Tampal URL ini dalam Plex → Tetapan → Ejen Metadata. URL ini hanya dipaparkan sekarang: menjana semula atau membatalkan token akan menghentikannya.",
+  "ui.mstMoviesUrl": "Filem",
+  "ui.mstTvUrl": "Siri TV",
+  "ui.mstCopy": "Salin",
+  "ui.mstError": "Token tidak dapat dikemas kini. Cuba lagi."
 }

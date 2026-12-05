@@ -1528,5 +1528,19 @@
   "ui.prefsLanguageDesc": "Arayüz dili anında geçerli olur. Ülke listeleri ve başlık dilini belirler.",
   "ui.prefsPosterStyleDesc": "Yeni posterler için teslim formatı ve otomatik temel ve yedek kurallar.",
   "ui.prefsLogosDesc": "Kelime markası ve logo uyarlaması her postere otomatik uygulanır.",
-  "ui.prefsAppearanceDesc": "Arayüz teması ve vurgu rengi. İkisi de kaydetmeden anında geçerli olur."
+  "ui.prefsAppearanceDesc": "Arayüz teması ve vurgu rengi. İkisi de kaydetmeden anında geçerli olur.",
+  "ui.mstTitle": "Plex (medya sunucusu)",
+  "ui.mstDesc": "Plex, posterlerini meta veri sağlayıcısı olarak Pictorium'dan alabilir. Plex, Pictorium'u bu alana ait bir token ile çağırır: Pictorium'un Plex token'ınıza hiçbir zaman ihtiyacı olmaz ve bu token'ı istediğiniz zaman iptal edebilirsiniz.",
+  "ui.mstDisabled": "Plex sağlayıcısı bu örnekte etkin değil.",
+  "ui.mstActive": "Token {date} tarihinden beri etkin",
+  "ui.mstInactive": "Token yok",
+  "ui.mstCreate": "Token oluştur",
+  "ui.mstRegenerate": "Token'ı yeniden oluştur",
+  "ui.mstRevoke": "Token'ı iptal et",
+  "ui.mstRevoked": "Token iptal edildi",
+  "ui.mstUrlsHint": "Bu URL'leri Plex → Ayarlar → Meta Veri Ajanları bölümüne yapıştırın. Yalnızca şimdi gösterilirler: token'ı yeniden oluşturur veya iptal ederseniz çalışmayı bırakırlar.",
+  "ui.mstMoviesUrl": "Filmler",
+  "ui.mstTvUrl": "Diziler",
+  "ui.mstCopy": "Kopyala",
+  "ui.mstError": "Token güncellenemedi. Tekrar deneyin."
 }

@@ -1528,5 +1528,19 @@
   "ui.prefsLanguageDesc": "Ngôn ngữ giao diện áp dụng ngay. Quốc gia quyết định bảng xếp hạng và ngôn ngữ tiêu đề.",
   "ui.prefsPosterStyleDesc": "Định dạng giao poster mới cùng các quy tắc tự động cơ bản và dự phòng.",
   "ui.prefsLogosDesc": "Chữ hiệu và căn chỉnh logo được áp dụng tự động cho mọi poster.",
-  "ui.prefsAppearanceDesc": "Giao diện và màu nhấn. Cả hai áp dụng ngay, không cần Lưu."
+  "ui.prefsAppearanceDesc": "Giao diện và màu nhấn. Cả hai áp dụng ngay, không cần Lưu.",
+  "ui.mstTitle": "Plex (máy chủ đa phương tiện)",
+  "ui.mstDesc": "Plex có thể lấy poster từ Pictorium với vai trò nhà cung cấp siêu dữ liệu. Plex gọi Pictorium bằng một token của không gian này: Pictorium không bao giờ cần token Plex của bạn, và bạn có thể thu hồi token này bất cứ lúc nào.",
+  "ui.mstDisabled": "Nhà cung cấp Plex chưa được bật trên phiên bản này.",
+  "ui.mstActive": "Token hoạt động từ {date}",
+  "ui.mstInactive": "Chưa có token",
+  "ui.mstCreate": "Tạo token",
+  "ui.mstRegenerate": "Tạo lại token",
+  "ui.mstRevoke": "Thu hồi token",
+  "ui.mstRevoked": "Đã thu hồi token",
+  "ui.mstUrlsHint": "Dán các URL này vào Plex → Cài đặt → Tác nhân siêu dữ liệu. Chúng chỉ hiển thị lúc này: nếu tạo lại hoặc thu hồi token, chúng sẽ ngừng hoạt động.",
+  "ui.mstMoviesUrl": "Phim",
+  "ui.mstTvUrl": "Phim bộ",
+  "ui.mstCopy": "Sao chép",
+  "ui.mstError": "Không thể cập nhật token. Hãy thử lại."
 }

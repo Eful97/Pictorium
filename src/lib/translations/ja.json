@@ -1528,5 +1528,19 @@
   "ui.prefsLanguageDesc": "インターフェースの言語はすぐに反映されます。国はランキングとタイトルの言語を決めます。",
   "ui.prefsPosterStyleDesc": "新しいポスターの配信形式と、自動の基本・フォールバック規則。",
   "ui.prefsLogosDesc": "ワードマークとロゴの調整をすべてのポスターに自動で適用します。",
-  "ui.prefsAppearanceDesc": "インターフェースのテーマとアクセント色。どちらも保存不要ですぐに反映されます。"
+  "ui.prefsAppearanceDesc": "インターフェースのテーマとアクセント色。どちらも保存不要ですぐに反映されます。",
+  "ui.mstTitle": "Plex（メディアサーバー）",
+  "ui.mstDesc": "Plex はメタデータプロバイダーとして Pictorium からポスターを取得できます。Plex はこのスペースのトークンで Pictorium を呼び出すため、Pictorium が Plex のトークンを必要とすることはなく、このトークンはいつでも取り消せます。",
+  "ui.mstDisabled": "このインスタンスでは Plex プロバイダーが有効になっていません。",
+  "ui.mstActive": "トークン有効（{date} から）",
+  "ui.mstInactive": "トークンなし",
+  "ui.mstCreate": "トークンを作成",
+  "ui.mstRegenerate": "トークンを再生成",
+  "ui.mstRevoke": "トークンを取り消す",
+  "ui.mstRevoked": "トークンを取り消しました",
+  "ui.mstUrlsHint": "これらの URL を Plex → 設定 → メタデータエージェント に貼り付けてください。表示されるのは今だけです。トークンを再生成または取り消すと使えなくなります。",
+  "ui.mstMoviesUrl": "映画",
+  "ui.mstTvUrl": "テレビ番組",
+  "ui.mstCopy": "コピー",
+  "ui.mstError": "トークンを更新できませんでした。もう一度お試しください。"
 }

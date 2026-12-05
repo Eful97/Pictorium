@@ -1528,5 +1528,19 @@
   "ui.prefsLanguageDesc": "Jazyk rozhraní platí okamžitě. Země určuje seznamy a jazyk názvů.",
   "ui.prefsPosterStyleDesc": "Formát doručení pro nové plakáty a automatická základní a záložní pravidla.",
   "ui.prefsLogosDesc": "Slovní znak a přizpůsobení loga se použijí automaticky na každý plakát.",
-  "ui.prefsAppearanceDesc": "Motiv rozhraní a barva zvýraznění. Obojí platí okamžitě, bez Uložit."
+  "ui.prefsAppearanceDesc": "Motiv rozhraní a barva zvýraznění. Obojí platí okamžitě, bez Uložit.",
+  "ui.mstTitle": "Plex (mediální server)",
+  "ui.mstDesc": "Plex může získávat plakáty z Pictoria jako poskytovatel metadat. Plex volá Pictorium s tokenem tohoto prostoru: Pictorium nikdy nepotřebuje tvůj token Plex a tento můžeš kdykoli zrušit.",
+  "ui.mstDisabled": "Poskytovatel Plex není na této instanci zapnutý.",
+  "ui.mstActive": "Token aktivní od {date}",
+  "ui.mstInactive": "Žádný token",
+  "ui.mstCreate": "Vytvořit token",
+  "ui.mstRegenerate": "Vytvořit nový token",
+  "ui.mstRevoke": "Zrušit token",
+  "ui.mstRevoked": "Token zrušen",
+  "ui.mstUrlsHint": "Vlož tyto adresy URL do Plex → Nastavení → Agenti metadat. Zobrazují se jen teď: po vytvoření nového tokenu nebo jeho zrušení přestanou fungovat.",
+  "ui.mstMoviesUrl": "Filmy",
+  "ui.mstTvUrl": "Seriály",
+  "ui.mstCopy": "Kopírovat",
+  "ui.mstError": "Token se nepodařilo aktualizovat. Zkus to znovu."
 }

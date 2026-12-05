@@ -1528,5 +1528,19 @@
   "ui.prefsLanguageDesc": "Interface language applies instantly. The country drives charts, rankings and title language.",
   "ui.prefsPosterStyleDesc": "Delivery format for new posters, plus the automatic base and fallback rules.",
   "ui.prefsLogosDesc": "Wordmark and logo fitting applied automatically to every poster.",
-  "ui.prefsAppearanceDesc": "Interface theme and accent tint. Both apply instantly, without Save."
+  "ui.prefsAppearanceDesc": "Interface theme and accent tint. Both apply instantly, without Save.",
+  "ui.mstTitle": "Plex (media server)",
+  "ui.mstDesc": "Plex can get its posters from Pictorium as a metadata provider. Plex calls Pictorium with a token of this space: Pictorium never needs your Plex token, and you can revoke this one at any time.",
+  "ui.mstDisabled": "The Plex provider is not enabled on this instance.",
+  "ui.mstActive": "Token active since {date}",
+  "ui.mstInactive": "No token",
+  "ui.mstCreate": "Create token",
+  "ui.mstRegenerate": "Regenerate token",
+  "ui.mstRevoke": "Revoke token",
+  "ui.mstRevoked": "Token revoked",
+  "ui.mstUrlsHint": "Paste these URLs in Plex → Settings → Metadata Agents. They are shown only now: regenerating or revoking the token makes them stop working.",
+  "ui.mstMoviesUrl": "Movies",
+  "ui.mstTvUrl": "TV shows",
+  "ui.mstCopy": "Copy",
+  "ui.mstError": "Could not update the token. Try again."
 }

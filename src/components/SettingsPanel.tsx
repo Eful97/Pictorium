@@ -8,6 +8,7 @@ import { useSettingsSession } from "@/components/settings/useSettingsSession"
 import { UserKeysSection } from "@/components/UserKeysSection"
 import { UserSpaceSection } from "@/components/UserSpaceSection"
 import { TraktAccountSection } from "@/components/TraktAccountSection"
+import { MediaServerTokenSection } from "@/components/MediaServerTokenSection"
 import { BadgeDefaultsSection } from "@/components/settings/BadgeDefaultsSection"
 import { TagsNetworksSection } from "@/components/settings/TagsNetworksSection"
 import { TransformPanel } from "@/components/settings/TransformPanel"
@@ -991,6 +992,7 @@ export function SettingsPanel({ setSettingsOpen, exportData, importData, mobile,
               <UserSpaceSection />
               <UserKeysSection />
               <TraktAccountSection active={activeTab === "spazio"} onRequestExternalAction={requestAction} />
+              <MediaServerTokenSection active={activeTab === "spazio"} />
             </div>
           )}
           {/* API keys: same tab as the backup/diagnostics panel, but the

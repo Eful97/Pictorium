@@ -1528,5 +1528,19 @@
   "ui.prefsLanguageDesc": "De interfacetaal geldt meteen. Het land bepaalt de lijsten en de taal van titels.",
   "ui.prefsPosterStyleDesc": "Leverformaat voor nieuwe posters, plus de automatische basis- en terugvalregels.",
   "ui.prefsLogosDesc": "Woordmerk en logo-aanpassing, automatisch toegepast op elke poster.",
-  "ui.prefsAppearanceDesc": "Thema van de interface en accentkleur. Beide gelden meteen, zonder Opslaan."
+  "ui.prefsAppearanceDesc": "Thema van de interface en accentkleur. Beide gelden meteen, zonder Opslaan.",
+  "ui.mstTitle": "Plex (mediaserver)",
+  "ui.mstDesc": "Plex kan zijn posters als metadataprovider van Pictorium halen. Plex roept Pictorium aan met een token van deze ruimte: Pictorium heeft nooit je Plex-token nodig, en dit token kun je altijd intrekken.",
+  "ui.mstDisabled": "De Plex-provider is niet ingeschakeld op deze instantie.",
+  "ui.mstActive": "Token actief sinds {date}",
+  "ui.mstInactive": "Geen token",
+  "ui.mstCreate": "Token aanmaken",
+  "ui.mstRegenerate": "Token opnieuw aanmaken",
+  "ui.mstRevoke": "Token intrekken",
+  "ui.mstRevoked": "Token ingetrokken",
+  "ui.mstUrlsHint": "Plak deze URL's in Plex → Instellingen → Metadata-agents. Ze worden alleen nu getoond: als je het token opnieuw aanmaakt of intrekt, werken ze niet meer.",
+  "ui.mstMoviesUrl": "Films",
+  "ui.mstTvUrl": "Series",
+  "ui.mstCopy": "Kopiëren",
+  "ui.mstError": "Het token kon niet worden bijgewerkt. Probeer het opnieuw."
 }

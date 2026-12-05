@@ -1528,5 +1528,19 @@
   "ui.prefsLanguageDesc": "Gränssnittsspråket gäller direkt. Landet styr listorna och titlarnas språk.",
   "ui.prefsPosterStyleDesc": "Leveransformat för nya affischer samt de automatiska bas- och reservreglerna.",
   "ui.prefsLogosDesc": "Ordmärke och logganpassning tillämpas automatiskt på varje affisch.",
-  "ui.prefsAppearanceDesc": "Gränssnittets tema och accentfärg. Båda gäller direkt, utan Spara."
+  "ui.prefsAppearanceDesc": "Gränssnittets tema och accentfärg. Båda gäller direkt, utan Spara.",
+  "ui.mstTitle": "Plex (mediaserver)",
+  "ui.mstDesc": "Plex kan hämta sina affischer från Pictorium som metadataleverantör. Plex anropar Pictorium med en token för det här utrymmet: Pictorium behöver aldrig din Plex-token, och den här kan du återkalla när som helst.",
+  "ui.mstDisabled": "Plex-leverantören är inte aktiverad på den här instansen.",
+  "ui.mstActive": "Token aktiv sedan {date}",
+  "ui.mstInactive": "Ingen token",
+  "ui.mstCreate": "Skapa token",
+  "ui.mstRegenerate": "Skapa ny token",
+  "ui.mstRevoke": "Återkalla token",
+  "ui.mstRevoked": "Token återkallad",
+  "ui.mstUrlsHint": "Klistra in de här URL:erna i Plex → Inställningar → Metadataagenter. De visas bara nu: om du skapar en ny token eller återkallar den slutar de fungera.",
+  "ui.mstMoviesUrl": "Filmer",
+  "ui.mstTvUrl": "Serier",
+  "ui.mstCopy": "Kopiera",
+  "ui.mstError": "Det gick inte att uppdatera token. Försök igen."
 }

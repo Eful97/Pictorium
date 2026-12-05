@@ -1528,5 +1528,19 @@
   "ui.prefsLanguageDesc": "Język interfejsu działa od razu. Kraj określa listy i język tytułów.",
   "ui.prefsPosterStyleDesc": "Format dostarczania nowych plakatów oraz automatyczne reguły bazy i zastępcze.",
   "ui.prefsLogosDesc": "Znak słowny i dopasowanie logo stosowane automatycznie do każdego plakatu.",
-  "ui.prefsAppearanceDesc": "Motyw interfejsu i kolor akcentu. Oba działają od razu, bez Zapisz."
+  "ui.prefsAppearanceDesc": "Motyw interfejsu i kolor akcentu. Oba działają od razu, bez Zapisz.",
+  "ui.mstTitle": "Plex (serwer multimediów)",
+  "ui.mstDesc": "Plex może pobierać plakaty z Pictorium jako dostawca metadanych. Plex wywołuje Pictorium z tokenem tej przestrzeni: Pictorium nigdy nie potrzebuje twojego tokenu Plex, a ten możesz w każdej chwili unieważnić.",
+  "ui.mstDisabled": "Dostawca Plex nie jest włączony w tej instancji.",
+  "ui.mstActive": "Token aktywny od {date}",
+  "ui.mstInactive": "Brak tokenu",
+  "ui.mstCreate": "Utwórz token",
+  "ui.mstRegenerate": "Wygeneruj nowy token",
+  "ui.mstRevoke": "Unieważnij token",
+  "ui.mstRevoked": "Token unieważniony",
+  "ui.mstUrlsHint": "Wklej te adresy URL w Plex → Ustawienia → Agenty metadanych. Są widoczne tylko teraz: po wygenerowaniu nowego tokenu lub jego unieważnieniu przestaną działać.",
+  "ui.mstMoviesUrl": "Filmy",
+  "ui.mstTvUrl": "Seriale",
+  "ui.mstCopy": "Kopiuj",
+  "ui.mstError": "Nie udało się zaktualizować tokenu. Spróbuj ponownie."
 }

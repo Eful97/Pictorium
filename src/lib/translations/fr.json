@@ -1528,5 +1528,19 @@
   "ui.prefsLanguageDesc": "La langue de l'interface s'applique immédiatement. Le pays définit les classements et la langue des titres.",
   "ui.prefsPosterStyleDesc": "Format de livraison des nouveaux posters, plus les règles automatiques de base et de repli.",
   "ui.prefsLogosDesc": "Logotype texte et ajustement du logo appliqués automatiquement à chaque poster.",
-  "ui.prefsAppearanceDesc": "Thème de l'interface et couleur d'accent. Les deux s'appliquent immédiatement, sans Enregistrer."
+  "ui.prefsAppearanceDesc": "Thème de l'interface et couleur d'accent. Les deux s'appliquent immédiatement, sans Enregistrer.",
+  "ui.mstTitle": "Plex (serveur multimédia)",
+  "ui.mstDesc": "Plex peut récupérer ses affiches depuis Pictorium en tant que fournisseur de métadonnées. Plex appelle Pictorium avec un jeton de cet espace : Pictorium n'a jamais besoin de votre jeton Plex, et vous pouvez révoquer celui-ci à tout moment.",
+  "ui.mstDisabled": "Le fournisseur Plex n'est pas activé sur cette instance.",
+  "ui.mstActive": "Jeton actif depuis le {date}",
+  "ui.mstInactive": "Aucun jeton",
+  "ui.mstCreate": "Créer un jeton",
+  "ui.mstRegenerate": "Régénérer le jeton",
+  "ui.mstRevoke": "Révoquer le jeton",
+  "ui.mstRevoked": "Jeton révoqué",
+  "ui.mstUrlsHint": "Collez ces URL dans Plex → Paramètres → Agents de métadonnées. Elles ne s'affichent que maintenant : régénérer ou révoquer le jeton les désactive.",
+  "ui.mstMoviesUrl": "Films",
+  "ui.mstTvUrl": "Séries",
+  "ui.mstCopy": "Copier",
+  "ui.mstError": "Impossible de mettre à jour le jeton. Réessayez."
 }
