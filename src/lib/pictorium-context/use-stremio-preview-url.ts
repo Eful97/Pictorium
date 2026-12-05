@@ -24,7 +24,7 @@ export function useStremioPreviewUrl(editorCtx: PosterEditorCtx, {
   navigation: ReturnType<typeof useNavigation>
   tmdbKey: string
 }) {
-  const { seasonalTheme } = editorCtx
+  const { seasonalTheme, posterShape } = editorCtx
   const [stremioPreview, setStremioPreview] = useState(false)
   const [stremioPreviewUrl, setStremioPreviewUrl] = useState<string | null>(null)
   // --- Preview URL ---
@@ -57,6 +57,8 @@ export function useStremioPreviewUrl(editorCtx: PosterEditorCtx, {
       navigation.seasonalTheme,
     )
     if (stremioPreviewTheme) params.set("theme", stremioPreviewTheme)
+    // Il test segue il formato selezionato nell'editor (anche dual-format).
+    params.set("shape", posterShape === "landscape" ? "landscape" : "poster")
     const qs = params.toString() ? `?${params.toString()}` : ""
     let live = true
     // no-store: /meta risponde `max-age=300` per Stremio, ma qui serve
@@ -69,6 +71,6 @@ export function useStremioPreviewUrl(editorCtx: PosterEditorCtx, {
     return () => { live = false }
     // mappingsMap: dopo un save il mapping (e il suo `mv`) cambia — l'URL va
     // ririsolta o il modale mostra l'artefatto pre-save (stale).
-  }, [stremioPreview, navigation.selected, navigation.seasonalTheme, navigation.listRank, navigation.listRegion, seasonalTheme, currentUserId, tmdbKey, mappingsMap, lang, editorCtx.defaultRegion, localConfigToken, localConfigTokenStatus])
+  }, [stremioPreview, navigation.selected, navigation.seasonalTheme, navigation.listRank, navigation.listRegion, seasonalTheme, posterShape, currentUserId, tmdbKey, mappingsMap, lang, editorCtx.defaultRegion, localConfigToken, localConfigTokenStatus])
   return { stremioPreview, setStremioPreview, stremioPreviewUrl }
 }

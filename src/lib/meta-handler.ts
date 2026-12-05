@@ -31,6 +31,7 @@ import { getScopedUserId, userExists, scopedRateLimitKey } from "@/lib/user-auth
 import { touchUserActivity } from "@/lib/user-activity"
 import { buildStremioPosterUrl, stremioPosterShape } from "@/lib/stremio-poster-url"
 import { mappingHasBothShapeBases } from "@/lib/catalog-shape"
+import { isPosterShape } from "@/lib/types"
 import { normalizeSeasonalTheme, resolveEffectiveSeasonalTheme } from "@/lib/seasonal-theme"
 import { getOriginFromRequest } from "@/lib/poster-public-url"
 import { enrichVideosWithTvdbDetailed, tvdbLanguageForContentLanguage } from "@/lib/tvdb"
@@ -591,6 +592,7 @@ async function pictoriumPosterUrl(
   posterLang = "it",
   posterRegion?: string,
   seasonalTheme?: string | null,
+  explicitShape?: "poster" | "landscape" | null,
 ): Promise<{ poster: string; landscapePoster?: string; posterShape: "poster" | "landscape" }> {
   const scopedUser = getScopedUserId(userParam)
   const serverDefaults = scopedUser ? await getServerDefaultsForUser(scopedUser) : await getServerDefaultsChecked()
@@ -600,8 +602,8 @@ async function pictoriumPosterUrl(
   // Dual-format saved title (both base families): serve both canvases,
   // `poster` = portrait (same contract as the catalogs). Single-format
   // titles keep the historical shape resolution byte-identically.
-  const dualBase = mappingHasBothShapeBases(mapping)
-  const posterShape: "poster" | "landscape" = dualBase ? "poster" : stremioPosterShape(mapping, defaults)
+  const dualBase = !explicitShape && mappingHasBothShapeBases(mapping)
+  const posterShape: "poster" | "landscape" = explicitShape ?? (dualBase ? "poster" : stremioPosterShape(mapping, defaults))
   // Ephemeral originating-catalog context (explicit `theme=` only) under
   // the saved per-title choice: explicit themed choice follows the title
   // across catalogs and meta (generic meta with no list = query absent =
@@ -632,7 +634,7 @@ async function pictoriumPosterUrl(
     forcePosterShape,
     seasonalTheme: effectiveTheme ?? undefined,
   }).toString()
-  const poster = posterUrl(posterShape, dualBase)
+  const poster = posterUrl(posterShape, dualBase || explicitShape === "poster")
   const landscapePoster = dualBase
     ? posterUrl("landscape")
     : posterShape === "landscape" ? poster : undefined
@@ -762,6 +764,12 @@ export async function pictoriumMeta(
   // unthemed (hideLogo gate) while poster/landscapePoster carry the context.
   const metaSeasonalTheme = normalizeSeasonalTheme(req.nextUrl.searchParams.get("theme"))
   const metaThemeFragment = metaSeasonalTheme ? `:th${metaSeasonalTheme}` : ""
+  // Forma esplicita (solo editor "Testa URL Stremio"): `poster` segue il
+  // formato selezionato anche per i titoli dual-format. Assente = contratto
+  // invariato (dual → poster portrait + landscapePoster).
+  const shapeQuery = req.nextUrl.searchParams.get("shape")
+  const metaExplicitShape = isPosterShape(shapeQuery) ? shapeQuery : null
+  const metaShapeFragment = metaExplicitShape ? `:sh${metaExplicitShape}` : ""
 
   // Risoluzione ID TMDB e IMDb
   let tmdbId: number | null = null
@@ -876,7 +884,7 @@ export async function pictoriumMeta(
   // data must not reuse a body composed with the previous classifications.
   const fillerEpoch = fillerSnapshotEpoch()
   const fillerEpochFragment = fillerEpoch ? `:fi${fillerEpoch}` : ""
-  const cacheKey = `stremio:meta:${stType}:${cleanId}:pv${POSTER_URL_VERSION}${scopedUser ? `:u${hashUserFragment(scopedUser)}` : ""}:ak${apiKey ? hashFragment(apiKey) : "none"}${configParam ? `:cfg${hashFragment(configParam)}` : ""}${mdblistKey ? `:mk${hashFragment(mdblistKey)}` : ""}${tvdbApiKey ? `:tk${hashFragment(tvdbApiKey)}` : ""}:es${episodeMetadataSource}:eg${hashFragment(egKey)}:r${region.code}:l${posterLang}${stType === "series" ? ":eo2" : ""}${metaThemeFragment}${episodeThumbnailCacheFragment}:mhv3:lk1${freshness}${fillerEpochFragment}`
+  const cacheKey = `stremio:meta:${stType}:${cleanId}:pv${POSTER_URL_VERSION}${scopedUser ? `:u${hashUserFragment(scopedUser)}` : ""}:ak${apiKey ? hashFragment(apiKey) : "none"}${configParam ? `:cfg${hashFragment(configParam)}` : ""}${mdblistKey ? `:mk${hashFragment(mdblistKey)}` : ""}${tvdbApiKey ? `:tk${hashFragment(tvdbApiKey)}` : ""}:es${episodeMetadataSource}:eg${hashFragment(egKey)}:r${region.code}:l${posterLang}${stType === "series" ? ":eo2" : ""}${metaThemeFragment}${metaShapeFragment}${episodeThumbnailCacheFragment}:mhv3:lk1${freshness}${fillerEpochFragment}`
   const cached = await cacheGetShared<{ meta: StremioMetaDetail; __partial?: boolean }>(cacheKey, ["stremio", "meta"])
   // __partial is only an internal signal for the hit HTTP header: never in the JSON.
   if (cached) return metaResponse({ meta: cached.meta }, cached.__partial === true)
@@ -895,7 +903,7 @@ export async function pictoriumMeta(
     }
 
     const primaryId = imdbId || `tmdb:${tmdbId}`
-    const { poster, landscapePoster, posterShape } = await pictoriumPosterUrl(req, stType, tmdbId, configParam, userParam, posterLang, region.code, metaSeasonalTheme)
+    const { poster, landscapePoster, posterShape } = await pictoriumPosterUrl(req, stType, tmdbId, configParam, userParam, posterLang, region.code, metaSeasonalTheme, metaExplicitShape)
     // NuvioTV: URL del render con logo baked-in (stesso profilo del poster
     // della sua forma), inclusi i titoli forzati dal default; dual-format:
     // canvas landscape dalla propria base.

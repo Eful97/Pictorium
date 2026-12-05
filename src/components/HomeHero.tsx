@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState, type CSSProperties, type ReactNode } from
 import { usePSelector } from "@/lib/context"
 import { currentPathUuid } from "@/lib/user-token"
 import { useT } from "@/lib/contexts/TranslationContext"
+import { usePosterEditorOptional } from "@/lib/contexts/PosterEditorContext"
 import { toSearchResult, type SearchResult } from "@/lib/types"
 import { useSecurePosterUrl } from "@/lib/useSecurePosterUrl"
 import { ChevronLeft, ChevronRight } from "lucide-react"
@@ -49,6 +50,9 @@ function shuffle<T>(arr: T[]): T[] {
 export function HomeHero({ search }: { search?: ReactNode }) {
   const trending = usePSelector((v) => v.trending)
   const posterUrl = usePSelector((v) => v.posterUrl)
+  const tmdbKey = usePSelector((v) => v.tmdbKey)
+  // Formato scelto nelle impostazioni: in landscape il confronto è 16:9.
+  const landscape = usePosterEditorOptional()?.defaultPosterShape === "landscape"
   const { t } = useT()
   const [styleId, setStyleId] = useState<(typeof HERO_STYLES)[number]["id"]>("fresh")
   const style = HERO_STYLES.find((s) => s.id === styleId)!
@@ -80,9 +84,36 @@ export function HomeHero({ search }: { search?: ReactNode }) {
   // `layout` sempre esplicito: un layout del profilo (Fresh, Card) ignorerebbe
   // `rs`/`bs` e i chip degli stili standard non cambierebbero nulla.
   // URL pulito: la chiave viaggia solo via header x-api-key (useSecurePosterUrl).
-  const url = `/api/poster/${item.media_type}/${item.id}?${hero.params}&layout=${style.layout}&rs=${style.rs}&bs=${style.bs}&tl=0&gradHeight=25&blur=30&bf=50&bd=40&logoFit=0${nsSuffix}`
-  // Poster TMDB "grezzo" per il confronto (image.tmdb.org è già in CSP img-src).
-  const before = item.poster_path ? posterUrl(item.poster_path, "w500") : null
+  const url = `/api/poster/${item.media_type}/${item.id}?${hero.params}&layout=${style.layout}&rs=${style.rs}&bs=${style.bs}&tl=0&gradHeight=25&blur=30&bf=50&bd=40&logoFit=0${landscape ? "&shape=landscape" : ""}${nsSuffix}`
+  // Poster TMDB "grezzo" per il confronto (image.tmdb.org è già in CSP img-src);
+  // in landscape il backdrop (w780, come il render 768×432).
+  // Landscape: "prima" = primo backdrop TMDB pulito (senza testo, iso_639_1
+  // null — stessa regola del render server). Se le immagini falliscono o non
+  // ci sono backdrop puliti si ripiega sul poster TMDB, ritagliato cover 16:9,
+  // così il confronto c'è sempre. Finché la richiesta è in corso non si mostra
+  // un poster provvisorio (niente flash poster→backdrop).
+  const [clean, setClean] = useState<{ key: string; path: string | null } | null>(null)
+  const itemKey = `${item.media_type}:${item.id}`
+  useEffect(() => {
+    if (!landscape || !item.id) return
+    const ctrl = new AbortController()
+    fetch(`/api/tmdb/${item.id}/images?type=${item.media_type}&languages=null`, {
+      headers: tmdbKey ? { "x-api-key": tmdbKey } : undefined,
+      signal: ctrl.signal,
+    })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d: { backdrops?: { file_path: string; iso_639_1: string | null }[] } | null) => {
+        const first = d?.backdrops?.find((b) => b.iso_639_1 === null)
+        setClean({ key: itemKey, path: first?.file_path ?? null })
+      })
+      .catch((e) => { if (!ctrl.signal.aborted) setClean({ key: itemKey, path: null }); void e })
+    return () => ctrl.abort()
+  }, [landscape, item.id, item.media_type, itemKey, tmdbKey])
+  const cleanResolved = clean?.key === itemKey
+  const beforePath = landscape
+    ? (cleanResolved ? (clean.path || item.poster_path) : null)
+    : item.poster_path
+  const before = beforePath ? posterUrl(beforePath, landscape && cleanResolved && clean.path ? "w780" : "w500") : null
   const hasBefore = before !== null
 
   useEffect(() => {
@@ -126,7 +157,7 @@ export function HomeHero({ search }: { search?: ReactNode }) {
 
       <div className="podium">
         <div className="podium-glow" aria-hidden="true" />
-        <div className="hero-stage">
+        <div className={landscape ? "hero-stage hero-stage-landscape" : "hero-stage"}>
           <div className="p-frame p-frame-main hero-compare" style={{ "--pos": `${pos}%` } as CSSProperties}>
             {/* M21: la chiave viaggia nell'header x-api-key, mai nel DOM */}
             <SecurePosterImg url={url} loading="eager" />

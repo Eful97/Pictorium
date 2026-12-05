@@ -2131,6 +2131,20 @@ select:focus-visible {
   width: clamp(210px, 22vw, 300px);
   cursor: ew-resize;
 }
+/* Formato orizzontale (impostazioni): confronto 16:9, legenda alla stessa larghezza. */
+.hero-stage-landscape .hero-compare,
+.hero-stage-landscape .hero-legend {
+  width: clamp(300px, 32vw, 440px);
+}
+.hero-stage-landscape .hero-compare {
+  aspect-ratio: 16/9;
+}
+@media (max-width: 900px) {
+  .hero-stage-landscape .hero-compare,
+  .hero-stage-landscape .hero-legend {
+    width: min(340px, 86vw);
+  }
+}
 .hero-before {
   position: absolute;
   inset: 0;
