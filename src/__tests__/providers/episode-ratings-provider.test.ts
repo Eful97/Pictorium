@@ -5,10 +5,9 @@
  * Product decision: with no configuration the thumbnail ★ uses ShowGrid (IMDb
  * per-episode poll) then the TMDB fallback. The operator explicitly accepted
  * the third-party risk (no licence, permission pending). Cinemeta is no longer
- * consulted on the episode path; legacy aliases resolve to ShowGrid. The
- * opt-in `seriesgraph`/`dataset` providers remain unreachable without an
- * explicit acknowledgement (and URL) and otherwise fail closed to ShowGrid with
- * a warning — never a silent terms-of-service bypass.
+ * consulted on the episode path; legacy aliases resolve to ShowGrid. Unknown
+ * values (including the removed `seriesgraph`/`dataset`) warn and fall back to
+ * ShowGrid.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import {
@@ -78,79 +77,6 @@ describe("resolveEpisodeRatingsProvider", () => {
     })
   })
 
-  it("fails closed to ShowGrid (with a warning) when SeriesGraph has no acknowledgement", () => {
-    const warn = vi.spyOn(console, "warn").mockImplementation(() => {})
-
-    for (const env of [
-      { PICTORIUM_EPISODE_RATINGS_PROVIDER: "seriesgraph" },
-      {
-        PICTORIUM_EPISODE_RATINGS_PROVIDER: "seriesgraph",
-        PICTORIUM_NON_COMMERCIAL_ACK: "0",
-        PICTORIUM_SERIESGRAPH_URL: "https://sg.example/ratings",
-      },
-    ]) {
-      const selection = resolveEpisodeRatingsProvider(env)
-      expect(selection.provider).toBe("showgrid")
-      expect(selection.usedFallback).toBe(true)
-      expect(selection.reason).toBe("missing-ack")
-    }
-
-    expect(capturedWarnings(warn)).toContain("PICTORIUM_NON_COMMERCIAL_ACK=1")
-    // Warn-once per misconfiguration: the second resolve above did not repeat.
-    expect(warn).toHaveBeenCalledTimes(1)
-  })
-
-  it("fails closed to ShowGrid when the acknowledgement exists but the URL does not", () => {
-    const warn = vi.spyOn(console, "warn").mockImplementation(() => {})
-
-    for (const env of [
-      { PICTORIUM_EPISODE_RATINGS_PROVIDER: "seriesgraph", PICTORIUM_NON_COMMERCIAL_ACK: "1" },
-      {
-        PICTORIUM_EPISODE_RATINGS_PROVIDER: "seriesgraph",
-        PICTORIUM_NON_COMMERCIAL_ACK: "1",
-        PICTORIUM_SERIESGRAPH_URL: "not-a-url",
-      },
-      { PICTORIUM_EPISODE_RATINGS_PROVIDER: "dataset", PICTORIUM_NON_COMMERCIAL_ACK: "1" },
-      {
-        PICTORIUM_EPISODE_RATINGS_PROVIDER: "dataset",
-        PICTORIUM_NON_COMMERCIAL_ACK: "1",
-        PICTORIUM_IMDB_DATASET_URL: "/local/path",
-      },
-    ]) {
-      const selection = resolveEpisodeRatingsProvider(env)
-      expect(selection.provider).toBe("showgrid")
-      expect(selection.usedFallback).toBe(true)
-      expect(selection.reason).toBe("missing-url")
-    }
-    expect(capturedWarnings(warn)).toContain("PICTORIUM_SERIESGRAPH_URL")
-  })
-
-  it("selects SeriesGraph/dataset only with the ack AND the provider URL", () => {
-    const seriesgraph = resolveEpisodeRatingsProvider({
-      PICTORIUM_EPISODE_RATINGS_PROVIDER: "seriesgraph",
-      PICTORIUM_NON_COMMERCIAL_ACK: "1",
-      PICTORIUM_SERIESGRAPH_URL: "https://sg.example/ratings",
-    })
-    expect(seriesgraph).toEqual({
-      provider: "seriesgraph",
-      requested: "seriesgraph",
-      usedFallback: false,
-      reason: null,
-    })
-
-    const dataset = resolveEpisodeRatingsProvider({
-      PICTORIUM_EPISODE_RATINGS_PROVIDER: "dataset",
-      PICTORIUM_NON_COMMERCIAL_ACK: "1",
-      PICTORIUM_IMDB_DATASET_URL: "https://data.example/episodes.tsv",
-    })
-    expect(dataset).toEqual({
-      provider: "dataset",
-      requested: "dataset",
-      usedFallback: false,
-      reason: null,
-    })
-  })
-
   it("warns and uses ShowGrid for an unknown provider value", () => {
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {})
 
@@ -163,6 +89,17 @@ describe("resolveEpisodeRatingsProvider", () => {
       reason: "unknown-provider",
     })
     expect(capturedWarnings(warn)).toContain("Unknown PICTORIUM_EPISODE_RATINGS_PROVIDER")
+  })
+
+  it("treats the removed seriesgraph/dataset values as unknown (ShowGrid fallback)", () => {
+    vi.spyOn(console, "warn").mockImplementation(() => {})
+
+    for (const value of ["seriesgraph", "dataset"]) {
+      const selection = resolveEpisodeRatingsProvider({ PICTORIUM_EPISODE_RATINGS_PROVIDER: value })
+      expect(selection.provider).toBe("showgrid")
+      expect(selection.usedFallback).toBe(true)
+      expect(selection.reason).toBe("unknown-provider")
+    }
   })
 })
 
@@ -194,24 +131,6 @@ describe("provider transports", () => {
     ).resolves.toBeNull()
   })
 
-  it("never fetches from an unimplemented opt-in provider (fail-closed stub)", async () => {
-    const warn = vi.spyOn(console, "warn").mockImplementation(() => {})
-    const fetchSpy = vi.fn()
-    globalThis.fetch = fetchSpy as unknown as typeof fetch
-
-    for (const id of ["seriesgraph", "dataset"] as const) {
-      const provider = getEpisodeRatingsProvider(id)
-      await expect(
-        provider.fetch({ seriesId: 123, imdbId: "tt1234567", season: 1, episode: 2 }),
-      ).resolves.toBeNull()
-    }
-
-    // Neither integration ships a fetch: the permission/integration work is a
-    // follow-up, and an enabled-but-missing source must degrade to TMDB.
-    expect(fetchSpy).not.toHaveBeenCalled()
-    expect(capturedWarnings(warn)).toContain("not implemented")
-  })
-
   it("marks the TMDB provider as route-owned (no fetch, no value)", async () => {
     const fetchSpy = vi.fn()
     globalThis.fetch = fetchSpy as unknown as typeof fetch
@@ -226,12 +145,12 @@ describe("provider transports", () => {
 
 describe("vote provenance", () => {
   const showgrid = resolveEpisodeRatingsProvider({})
-  const fallback = resolveEpisodeRatingsProvider({ PICTORIUM_EPISODE_RATINGS_PROVIDER: "seriesgraph" })
+  const fallback = resolveEpisodeRatingsProvider({ PICTORIUM_EPISODE_RATINGS_PROVIDER: "letterboxd" })
 
-  it("reports the value actually drawn, distinguishing the acknowledgeless fallback", () => {
+  it("reports the value actually drawn, distinguishing the unknown-provider fallback", () => {
     expect(resolveEpisodeVoteProvenance(showgrid, "imdb")).toBe("imdb")
     expect(resolveEpisodeVoteProvenance(showgrid, "tmdb")).toBe("tmdb")
-    // Opt-in provider configured but unusable: the pixels are the default
+    // Unknown provider configured: the pixels are the default
     // ShowGrid IMDb poll, and the header says the configured source did not run.
     expect(resolveEpisodeVoteProvenance(fallback, "imdb")).toBe("imdb-fallback")
     expect(resolveEpisodeVoteProvenance(fallback, "tmdb")).toBe("tmdb")
@@ -253,8 +172,7 @@ describe("thumbnail cache identity", () => {
   it("includes the effective provider id, defaulting to ShowGrid", () => {
     expect(thumbnailCacheKey(base)).toBe(thumbnailCacheKey({ ...base, provider: "showgrid" }))
     expect(thumbnailCacheKey(base)).toContain(":prshowgrid:")
-    expect(thumbnailCacheKey({ ...base, provider: "seriesgraph" })).toContain(":prseriesgraph:")
-    expect(thumbnailCacheKey({ ...base, provider: "seriesgraph" })).not.toBe(thumbnailCacheKey(base))
-    expect(thumbnailCacheKey({ ...base, provider: "dataset" })).not.toBe(thumbnailCacheKey(base))
+    expect(thumbnailCacheKey({ ...base, provider: "tmdb" })).toContain(":prtmdb:")
+    expect(thumbnailCacheKey({ ...base, provider: "tmdb" })).not.toBe(thumbnailCacheKey(base))
   })
 })
