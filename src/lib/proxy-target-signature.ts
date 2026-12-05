@@ -27,6 +27,13 @@ const FILE_NAME = "proxy-signing.key"
 const SIG_PREFIX = "proxy:v1:"
 
 let cachedKey: Buffer | null = null
+let cachedAt = 0
+// Con più repliche su KV condiviso due istanze possono generare il segreto
+// insieme: chi perde la corsa rilegge il valore salvato. Cache breve e una
+// rilettura forzata su firma non valida, così nessuna replica resta per
+// sempre su un segreto sovrascritto.
+const KEY_CACHE_MS = 5 * 60_000
+const FORCED_RELOAD_MIN_MS = 5_000
 
 function isKvMode(): boolean {
   return getStorageMode() === "kv"
@@ -46,18 +53,21 @@ function parseHex(raw: unknown): Buffer | null {
   return Buffer.from(raw.trim(), "hex")
 }
 
-async function readKey(): Promise<Buffer | null> {
+async function readKey(force = false): Promise<Buffer | null> {
   const env = envKey()
   if (env) return env
-  if (cachedKey) return cachedKey
+  if (cachedKey && !force && Date.now() - cachedAt < KEY_CACHE_MS) return cachedKey
   try {
     const key = isKvMode()
       ? parseHex(await getKv().get<unknown>(KV_KEY))
       : parseHex(await fsp.readFile(keyFile(), "utf-8"))
-    if (key) cachedKey = key
-    return key
+    if (key) {
+      cachedKey = key
+      cachedAt = Date.now()
+    }
+    return key ?? cachedKey
   } catch {
-    return null
+    return cachedKey
   }
 }
 
@@ -71,9 +81,9 @@ async function ensureKey(): Promise<Buffer> {
     await fsp.mkdir(path.dirname(keyFile()), { recursive: true })
     await atomicWriteFile(keyFile(), key.toString("hex"), { mode: 0o600 })
   }
-  cachedKey = key
   log.info("Proxy signing key generated")
-  return key
+  // Rilegge: se un'altra replica ha scritto dopo di noi vince il suo valore.
+  return (await readKey(true)) ?? key
 }
 
 /**
@@ -112,6 +122,14 @@ export async function verifyProxyTarget(raw: string, sig: string | null | undefi
   if (!base) return false
   const key = await readKey()
   if (!key) return false
+  if (sigMatches(key, base, sig)) return true
+  // Firma non valida: forse il segreto è stato rigenerato da un'altra replica.
+  if (envKey() || Date.now() - cachedAt < FORCED_RELOAD_MIN_MS) return false
+  const fresh = await readKey(true)
+  return !!fresh && !fresh.equals(key) && sigMatches(fresh, base, sig)
+}
+
+function sigMatches(key: Buffer, base: string, sig: string): boolean {
   const expected = hmac(key, base)
   if (expected.length !== sig.length) return false
   return crypto.timingSafeEqual(Buffer.from(expected), Buffer.from(sig))

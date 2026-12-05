@@ -92,3 +92,25 @@ describe("proxy target signature (audit M4)", () => {
     expect((await GET(new NextRequest(`http://localhost:3000/api/proxy/manifest?url=${encodeURIComponent(TARGET)}`), { params: Promise.resolve({ path: ["manifest"] }) })).status).toBe(200)
   })
 })
+
+describe("proxy signing key shared by several replicas", () => {
+  it("a replica holding an overwritten key reloads it instead of rejecting valid links forever", async () => {
+    const crypto = await import("node:crypto")
+    const { signProxyTarget, verifyProxyTarget } = await import("@/lib/proxy-target-signature")
+    const target = "https://addon.example.com/manifest.json"
+    const first = await signProxyTarget(target)
+    expect(first).toBeTruthy()
+    // Another replica won the race and stored its own key.
+    const other = crypto.randomBytes(32)
+    await fs.writeFile(path.join(tempDir, "proxy-signing.key"), other.toString("hex"))
+    const otherSig = crypto.createHmac("sha256", other).update("proxy:v1:https://addon.example.com").digest("base64url")
+    const realNow = Date.now()
+    const nowSpy = vi.spyOn(Date, "now").mockReturnValue(realNow + 6_000)
+    try {
+      expect(await verifyProxyTarget(target, otherSig)).toBe(true)
+      expect(await signProxyTarget(target)).toBe(otherSig)
+    } finally {
+      nowSpy.mockRestore()
+    }
+  })
+})
