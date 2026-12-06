@@ -244,7 +244,7 @@ export function parseThumbnailRotation(raw: string | null | undefined): boolean 
 // ---------------------------------------------------------------------------
 
 /** Classification codes accepted by `?fill` (same vocabulary as the resolver). */
-export const THUMBNAIL_FILLER_STATUSES = ["manga", "anime", "filler", "mixed"] as const
+export const THUMBNAIL_FILLER_STATUSES = ["manga", "anime", "filler", "mixed", "recap", "lightnovel", "manhwa"] as const
 export type ThumbnailFillerStatus = (typeof THUMBNAIL_FILLER_STATUSES)[number]
 
 /**
@@ -306,7 +306,8 @@ export function thumbnailFillerBannerHeight(width: number): number {
 /**
  * Status accent of the corner chip. Pictorium design choices (never a claim of
  * official colours): green = manga canon (same hex as the historical canon),
- * violet = anime canon, amber = filler, sky = mixed. The flat plate carries the
+ * violet = anime canon, amber = filler, sky = mixed, slate = recap,
+ * pink = light novel canon, red = manhwa canon. The flat plate carries the
  * status colour and the label is drawn in dark ink on top of it.
  */
 const FILLER_BANNER_ACCENTS: Record<ThumbnailFillerStatus, string> = {
@@ -314,6 +315,9 @@ const FILLER_BANNER_ACCENTS: Record<ThumbnailFillerStatus, string> = {
   anime: "#A78BFA",
   filler: "#F59E0B",
   mixed: "#38BDF8",
+  recap: "#94A3B8",
+  lightnovel: "#F472B6",
+  manhwa: "#EF4444",
 }
 
 /** Dark ink used on the flat accent plate (same ink as the `rs=corner` chip). */
@@ -329,6 +333,9 @@ const FILLER_BANNER_FALLBACK_LABELS: Record<ThumbnailFillerStatus, string> = {
   anime: "Anime Canon",
   filler: "Filler",
   mixed: "Mixed",
+  recap: "Recap",
+  lightnovel: "Light Novel",
+  manhwa: "Manhwa",
 }
 
 /** Letter-spacing of the chip label, as a fraction of the font size. */

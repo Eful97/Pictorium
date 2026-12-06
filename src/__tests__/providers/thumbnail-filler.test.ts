@@ -143,8 +143,16 @@ async function firstDarkRowInRange(png: Buffer, x0: number, x1: number, threshol
 }
 
 describe("filler status parsing", () => {
-  it("accepts the four canonical codes, case-insensitively, plus the canon alias", () => {
-    expect(THUMBNAIL_FILLER_STATUSES).toEqual(["manga", "anime", "filler", "mixed"])
+  it("accepts the seven canonical codes, case-insensitively, plus the canon alias", () => {
+    expect(THUMBNAIL_FILLER_STATUSES).toEqual([
+      "manga",
+      "anime",
+      "filler",
+      "mixed",
+      "recap",
+      "lightnovel",
+      "manhwa",
+    ])
     expect(parseThumbnailFillerStatus("manga")).toBe("manga")
     expect(parseThumbnailFillerStatus("ANIME")).toBe("anime")
     expect(parseThumbnailFillerStatus("FILLER")).toBe("filler")

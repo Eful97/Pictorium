@@ -24,12 +24,12 @@ const rootDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..")
 
 const OWN_REPO = "Eful97/pictorium-anime-filler"
 const OWN_REPO_URL = `https://github.com/${OWN_REPO}`
-const OWN_REPO_COMMIT = "46269dd034d3ef1968f9823ee28ea87462258f14"
+const OWN_REPO_COMMIT = "ac2ebf534dc7c718696735114803f907c8e348bb"
 const UPSTREAM_FILE = "anime-filler-own-map.json"
 const DEFAULT_RAW_BASE = `https://raw.githubusercontent.com/${OWN_REPO}`
 const OUTPUT_REL = "src/generated/anime-filler-own-map.json"
-const SCHEMA_VERSION = 2
-const STATUS_CODES = ["manga", "anime", "filler", "mixed"]
+const SCHEMA_VERSION = 3
+const STATUS_CODES = ["manga", "anime", "filler", "mixed", "recap", "lightnovel", "manhwa"]
 const STATUS_SET = new Set(STATUS_CODES)
 const SOURCE_LICENSE = "CC BY-SA 4.0"
 const REQUEST_TIMEOUT_MS = 30000

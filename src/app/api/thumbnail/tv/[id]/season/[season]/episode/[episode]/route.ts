@@ -89,6 +89,9 @@ const THUMBNAIL_FILLER_LABEL_KEYS: Record<ThumbnailFillerStatus, string> = {
   anime: "ui.thumbnailFillerStatusAnime",
   filler: "ui.thumbnailFillerStatusFiller",
   mixed: "ui.thumbnailFillerStatusMixed",
+  recap: "ui.thumbnailFillerStatusRecap",
+  lightnovel: "ui.thumbnailFillerStatusLightnovel",
+  manhwa: "ui.thumbnailFillerStatusManhwa",
 }
 
 /**
@@ -510,7 +513,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<RouteP
   const rawFill = sp.get("fill")
   const queryFill: ThumbnailFillerStatus | null = parseThumbnailFillerStatus(rawFill)
   if (!queryFill && rawFill !== null && rawFill.trim() !== "") {
-    return jsonError("Invalid fill: must be manga, anime, filler or mixed", 400, acceptEncoding)
+    return jsonError("Invalid fill: must be manga, anime, filler, mixed, recap, lightnovel or manhwa", 400, acceptEncoding)
   }
   // Banner layout: absent = space default (then corner); an explicit unusable
   // value is a 400 like the other enums. It is meaningful only with `fill`.

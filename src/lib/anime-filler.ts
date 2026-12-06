@@ -38,7 +38,14 @@
 import snapshotData from "@/generated/anime-filler-map.json"
 import ownSnapshotData from "@/generated/anime-filler-own-map.json"
 
-export type AnimeFillerStatus = "manga" | "anime" | "filler" | "mixed"
+export type AnimeFillerStatus =
+  | "manga"
+  | "anime"
+  | "filler"
+  | "mixed"
+  | "recap"
+  | "lightnovel"
+  | "manhwa"
 
 /** Canonical language-neutral codes, in snapshot order. */
 export const ANIME_FILLER_STATUS_CODES = [
@@ -46,6 +53,9 @@ export const ANIME_FILLER_STATUS_CODES = [
   "anime",
   "filler",
   "mixed",
+  "recap",
+  "lightnovel",
+  "manhwa",
 ] as const satisfies readonly AnimeFillerStatus[]
 
 export interface AnimeFillerCounts {
@@ -57,6 +67,10 @@ export interface AnimeFillerCounts {
   anime: number
   filler: number
   mixed: number
+  /** Schema v3 codes (0 for older snapshots). */
+  recap: number
+  lightnovel: number
+  manhwa: number
   /** Records flagged `partial` (source still ongoing at snapshot time). */
   partial: number
   /** Number of compressed ranges across all records. */
@@ -262,6 +276,9 @@ function parseCounts(rawMeta: unknown): AnimeFillerCounts | null {
   const anime = toNonNegativeInt(source.anime === undefined ? 0 : source.anime)
   const filler = toNonNegativeInt(source.filler)
   const mixed = toNonNegativeInt(source.mixed)
+  const recap = toNonNegativeInt(source.recap === undefined ? 0 : source.recap)
+  const lightnovel = toNonNegativeInt(source.lightnovel === undefined ? 0 : source.lightnovel)
+  const manhwa = toNonNegativeInt(source.manhwa === undefined ? 0 : source.manhwa)
   const partial = toNonNegativeInt(source.partial)
   const ranges = toNonNegativeInt(source.ranges)
   if (
@@ -270,12 +287,15 @@ function parseCounts(rawMeta: unknown): AnimeFillerCounts | null {
     anime === null ||
     filler === null ||
     mixed === null ||
+    recap === null ||
+    lightnovel === null ||
+    manhwa === null ||
     partial === null ||
     ranges === null
   ) {
     return null
   }
-  return { episodes, manga, anime, filler, mixed, partial, ranges }
+  return { episodes, manga, anime, filler, mixed, recap, lightnovel, manhwa, partial, ranges }
 }
 
 function sameStringArray(actual: unknown, expected: readonly string[]): boolean {
@@ -295,9 +315,11 @@ function validateRemoteSnapshot(raw: unknown): string[] {
   if (!isPlainObject(raw)) return ["snapshot is not an object"]
   const meta = raw.meta
   if (!isPlainObject(meta)) return ["missing meta"]
-  if (meta.schemaVersion !== 2) errors.push("meta.schemaVersion must be 2")
-  if (!sameStringArray(meta.statusCodes, ANIME_FILLER_STATUS_CODES)) {
-    errors.push("meta.statusCodes must be [manga, anime, filler, mixed]")
+  // v2 = original four codes; v3 adds recap/lightnovel/manhwa.
+  if (meta.schemaVersion !== 2 && meta.schemaVersion !== 3) errors.push("meta.schemaVersion must be 2 or 3")
+  const expectedCodes = meta.schemaVersion === 3 ? ANIME_FILLER_STATUS_CODES : ANIME_FILLER_STATUS_CODES.slice(0, 4)
+  if (!sameStringArray(meta.statusCodes, expectedCodes)) {
+    errors.push(`meta.statusCodes must be [${expectedCodes.join(", ")}]`)
   }
   if (meta.sourceLicense !== "CC BY-SA 4.0") errors.push("meta.sourceLicense must be CC BY-SA 4.0")
   if (typeof meta.sourceUrl !== "string" || !meta.sourceUrl.startsWith("https://github.com/")) {

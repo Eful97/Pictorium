@@ -53,8 +53,16 @@ function combinedEpisodes(record: SnapshotRecord): number {
 }
 
 describe("anime-filler resolver", () => {
-  it("exposes the four canonical codes (legacy canon is an alias of manga)", () => {
-    expect(ANIME_FILLER_STATUS_CODES).toEqual(["manga", "anime", "filler", "mixed"])
+  it("exposes the seven canonical codes (legacy canon is an alias of manga)", () => {
+    expect(ANIME_FILLER_STATUS_CODES).toEqual([
+      "manga",
+      "anime",
+      "filler",
+      "mixed",
+      "recap",
+      "lightnovel",
+      "manhwa",
+    ])
   })
 
   it("returns language-neutral codes for manga, filler and mixed edges", () => {
@@ -132,8 +140,8 @@ describe("anime-filler resolver", () => {
       expect(resolveFillerStatus(record.t, combinedEpisodes(record) + 1)).toBeNull()
     }
     expect(partials.some((record) => record.t === 37854)).toBe(true)
-    expect(resolveFillerStatus(37854, 1173)).toBe("manga")
-    expect(resolveFillerStatus(37854, 1174)).toBeNull()
+    expect(resolveFillerStatus(37854, 1180)).toBe("manga")
+    expect(resolveFillerStatus(37854, 1181)).toBeNull()
   })
 
   it("returns null for unknown or malformed ids and episodes", () => {
@@ -295,14 +303,16 @@ describe("anime-filler resolver", () => {
   it("exposes the own DB as a separate provenance record (never merged)", () => {
     const info = ownFillerMapInfo()
     expect(info.available).toBe(true)
-    expect(info.schemaVersion).toBe(2)
+    expect(info.schemaVersion).toBe(3)
     expect(info.recordCount).toBe(OWN_RECORDS.length)
     expect(info.sourceLicense).toBe("CC BY-SA 4.0")
     expect(info.sourceUrl).toContain("pictorium-anime-filler")
     const counts = info.counts!
     expect(counts.episodes).toBe(OWN_META.counts.episodes)
     expect(counts.episodes).toBe(OWN_RECORDS.reduce((sum, record) => sum + record.n, 0))
-    expect(counts.manga + counts.anime + counts.filler + counts.mixed).toBe(counts.episodes)
+    expect(
+      counts.manga + counts.anime + counts.filler + counts.mixed + counts.recap + counts.lightnovel + counts.manhwa,
+    ).toBe(counts.episodes)
     expect(info).not.toHaveProperty("records")
     // Distinct artifacts: the primary info still reports its own file.
     expect(fillerMapInfo().recordCount).toBe(RECORDS.length)
