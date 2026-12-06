@@ -1,7 +1,9 @@
+import { getQualityBadgeOffsetDefault, getSeparateBadgeDefaultScale } from "@/lib/badge-styles"
 import { describe, expect, it } from "vitest"
 import {
   applyLayoutGeometry,
   canonicalFallbackGeometry,
+  dropTitleOwnedGeometry,
   parseFallbackGeometry,
   resolvePosterGeometryLayout,
   serializeFallbackGeometry,
@@ -74,5 +76,34 @@ describe("resolvePosterGeometryLayout", () => {
     expect(resolvePosterGeometryLayout({ ...std, topBadgeType: "rank", isFresh: true, freshRank: false })).toBe("fallback")
     expect(resolvePosterGeometryLayout({ ...std, topBadgeType: "rank", isCard: true, cardRankDisplayable: true })).toBe("ranked")
     expect(resolvePosterGeometryLayout({ ...std, topBadgeType: "rank", isCard: true })).toBe("fallback")
+  })
+})
+
+describe("fallback geometry guards", () => {
+  it("auto scale outside the logo keeps the ranked scale, explicit ones are capped at 200", () => {
+    const base = { networkLogoScale: 120, genreBadgeScale: 100, logoScale: 80 }
+    const out = applyLayoutGeometry(base, parseFallbackGeometry("g:400,0,0;n:a,0,0;l:a,0,0"), "fallback")
+    expect(out.networkLogoScale).toBe(120)
+    expect(out.genreBadgeScale).toBe(200)
+    expect(out.logoScale).toBeUndefined()
+  })
+
+  it("a title's own geometry beats the global profile, a snapshot of it does not", () => {
+    const profile = parseFallbackGeometry("g:100,5,0;n:100,5,0")
+    const title = { genreBadgeScale: 100, genreBadgeOffsetX: 20, networkLogoScale: 100, networkLogoOffsetX: 0 }
+    expect(Object.keys(dropTitleOwnedGeometry(profile, title, {}))).toEqual(["network"])
+    expect(dropTitleOwnedGeometry(profile, null, {})).toBe(profile)
+  })
+})
+
+describe("title-owned rule neutrals", () => {
+  it("values frozen from the renderer's own fall-backs are not ownership", () => {
+    const profile = parseFallbackGeometry("q:100,5,0;s:100,5,0")
+    const title = {
+      qualityBadgeOffsetX: getQualityBadgeOffsetDefault("poster", "x"),
+      qualityBadgeOffsetY: getQualityBadgeOffsetDefault("poster", "y"),
+      separateBadgeScale: getSeparateBadgeDefaultScale(null),
+    }
+    expect(dropTitleOwnedGeometry(profile, title, {}, "poster")).toBe(profile)
   })
 })

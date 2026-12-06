@@ -1,5 +1,6 @@
 "use client"
 
+import { dropTitleOwnedGeometry, parseFallbackGeometry, serializeFallbackGeometry } from "../fallback-geometry"
 import { useState, useEffect, useCallback, useRef } from "react"
 import type { Mapping } from "../types"
 import { resolvePreviewFrameParam } from "../badge-frame"
@@ -72,9 +73,31 @@ export function usePreviewUrl(editorCtx: PosterEditorCtx, {
   } = editorCtx
   // Fallback-layout geometry profile of the ACTIVE shape: landscape owns its own
   // profile and never inherits the portrait one (canvas-bound).
-  const fallbackGeometry: string | null = (posterShape === "landscape"
+  const savedFallbackGeometry = (posterShape === "landscape"
     ? landscapeDefaults?.fallbackGeometry
     : editorCtx.defaultFallbackGeometry) ?? null
+  const globalGeometry: Record<string, unknown> = {
+    logoScale: editorCtx.defaultLogoScale, logoOffsetX: editorCtx.defaultLogoOffsetX, logoOffsetY: editorCtx.defaultLogoOffsetY,
+    genreBadgeScale: editorCtx.defaultGenreBadgeScale, genreBadgeOffsetX: editorCtx.defaultGenreBadgeOffsetX, genreBadgeOffsetY: editorCtx.defaultGenreBadgeOffsetY,
+    qualityBadgeScale: editorCtx.defaultQualityBadgeScale, qualityBadgeOffsetX: editorCtx.defaultQualityBadgeOffsetX, qualityBadgeOffsetY: editorCtx.defaultQualityBadgeOffsetY,
+    separateBadgeScale: editorCtx.defaultSeparateBadgeScale, separateBadgeOffsetX: editorCtx.defaultSeparateBadgeOffsetX, separateBadgeOffsetY: editorCtx.defaultSeparateBadgeOffsetY,
+    networkLogoScale: editorCtx.defaultNetworkLogoScale, networkLogoOffsetX: editorCtx.defaultNetworkLogoOffsetX, networkLogoOffsetY: editorCtx.defaultNetworkLogoOffsetY,
+    ...(posterShape === "landscape"
+      ? Object.fromEntries(Object.entries(landscapeDefaults ?? {}).filter(([, v]) => v !== undefined))
+      : {}),
+  }
+  const fallbackGeometry: string | null = serializeFallbackGeometry(dropTitleOwnedGeometry(
+    parseFallbackGeometry(savedFallbackGeometry),
+    {
+      logoScale: logoScaleExplicit ? logoScale : null, logoOffsetX, logoOffsetY,
+      genreBadgeScale, genreBadgeOffsetX, genreBadgeOffsetY,
+      qualityBadgeScale, qualityBadgeOffsetX, qualityBadgeOffsetY,
+      separateBadgeScale, separateBadgeOffsetX, separateBadgeOffsetY,
+      networkLogoScale, networkLogoOffsetX, networkLogoOffsetY,
+    },
+    globalGeometry,
+    posterShape === "landscape" ? "landscape" : "poster",
+  )) || null
   const [previewUrl, setPreviewUrl] = useState("")
   // --- Base portrait scelta dal SERVER (ramo automatico senza poster clean) ---
   // Il renderer unico compone la base dal primo backdrop (crop 2:3 attention)

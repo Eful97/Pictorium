@@ -24,7 +24,7 @@ import { sanitizeDisabledContentTags } from "./content-tags"
 import { sanitizeDisabledNetworks } from "./network-keys"
 import { DEFAULT_WATCH_MAX, sanitizeWatchMax, sanitizeWatchRegion } from "./regions"
 import { parseBadgeItemTransforms, type BadgeItemTransformMap } from "./badge-item-transforms"
-import { parseFallbackGeometry, type FallbackGeometry } from "./fallback-geometry"
+import { GEOMETRY_QUERY_PARAMS, dropTitleOwnedGeometry, parseFallbackGeometry, type FallbackGeometry } from "./fallback-geometry"
 import {
   isBadgeStyle,
   isRankingBadgeStyle,
@@ -1370,8 +1370,26 @@ export function resolvePosterRenderConfig(input: PosterRenderConfigInput): Poste
   // per-shape defaults > none. Global only (per-title geometry stays shared by
   // both layouts); absent = fallback layout inherits the ranked geometry.
   const qFbg = q.get("fbg")
-  const fallbackGeometry = parseFallbackGeometry(
-    qFbg !== null ? qFbg : (configOverride?.fallbackGeometry ?? esd.fallbackGeometry ?? null),
+  // The title's own geometry beats the global profile. With an explicit `fbg=`
+  // only the title values the query does not override still count (URL
+  // templates omit the logo triple, so the mapping's logo must survive).
+  const titleGeometry = m && qFbg !== null
+    ? Object.fromEntries(Object.entries(m).filter(([key]) => {
+        const param = GEOMETRY_QUERY_PARAMS[key]
+        return !param || !q.get(param)
+      }))
+    : m
+  // Same precedence as the render chains: the token wins where defined, except
+  // for the logo triple, which never reads it.
+  const globalGeometry = {
+    ...esd,
+    ...Object.fromEntries(Object.entries(configOverride ?? {}).filter(([key, v]) => v != null && !key.startsWith("logo"))),
+  }
+  const fallbackGeometry = dropTitleOwnedGeometry(
+    parseFallbackGeometry(qFbg !== null ? qFbg : (configOverride?.fallbackGeometry ?? esd.fallbackGeometry ?? null)),
+    titleGeometry,
+    globalGeometry,
+    posterShape,
   )
 
   // Logo network — stessa catena, stessi bound (%, 10..200).

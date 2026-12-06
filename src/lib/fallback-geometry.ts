@@ -15,6 +15,7 @@
  *
  * Wire form: `g:s,x,y;q:...` (s = integer or `a` for automatic).
  */
+import { getQualityBadgeOffsetDefault, getSeparateBadgeDefaultScale } from "./badge-styles"
 
 export type FallbackGeometryFamily = "genre" | "quality" | "separate" | "network" | "logo"
 
@@ -138,6 +139,47 @@ export const FAMILY_GEOMETRY_FIELDS: Readonly<Record<FallbackGeometryFamily, Fam
   logo: { scale: "logoScale", x: "logoOffsetX", y: "logoOffsetY" },
 }
 
+/** Query param that overrides each flat geometry field. */
+export const GEOMETRY_QUERY_PARAMS: Readonly<Record<string, string>> = {
+  logoScale: "scale", logoOffsetX: "ox", logoOffsetY: "oy",
+  genreBadgeScale: "gscale", genreBadgeOffsetX: "gox", genreBadgeOffsetY: "goy",
+  qualityBadgeScale: "qscale", qualityBadgeOffsetX: "qox", qualityBadgeOffsetY: "qoy",
+  separateBadgeScale: "sepscale", separateBadgeOffsetX: "sepox", separateBadgeOffsetY: "sepoy",
+  networkLogoScale: "netscale", networkLogoOffsetX: "nox", networkLogoOffsetY: "noy",
+}
+
+/**
+ * Drop the families a title customised (a flat value differing from the global
+ * one): per-title geometry is shared by both layouts and beats the global `fbg`.
+ */
+export function dropTitleOwnedGeometry(
+  geometry: FallbackGeometry,
+  title: object | null | undefined,
+  global: object,
+  shape: "poster" | "landscape" = "poster",
+): FallbackGeometry {
+  if (!title) return geometry
+  // Same fall-through values the renderer uses when a global key is absent.
+  const neutrals: Record<string, number | null> = {
+    logoScale: null,
+    qualityBadgeOffsetX: getQualityBadgeOffsetDefault(shape, "x"),
+    qualityBadgeOffsetY: getQualityBadgeOffsetDefault(shape, "y"),
+    separateBadgeScale: getSeparateBadgeDefaultScale(null),
+  }
+  const t = title as Record<string, unknown>
+  const g = global as Record<string, unknown>
+  let out = geometry
+  for (const family of ORDER) {
+    const f = FAMILY_GEOMETRY_FIELDS[family]
+    const owned = [f.scale, f.x, f.y].some((key) => {
+      const neutral = key in neutrals ? neutrals[key] : key === f.scale ? 100 : 0
+      return t[key] != null && t[key] !== (g[key] ?? neutral)
+    })
+    if (owned) out = withFallbackGeometryEntry(out, family, null)
+  }
+  return out
+}
+
 /**
  * Remap the flat geometry to the layout actually painted. `ranked` (or no
  * `fbg`) returns the base untouched; `fallback` overrides, per family, the
@@ -155,7 +197,10 @@ export function applyLayoutGeometry<T extends object>(
     if (!e) continue
     const f = FAMILY_GEOMETRY_FIELDS[family]
     out ??= { ...(base as Record<string, unknown>) }
-    out[f.scale] = e.scale ?? undefined
+    // Auto (`a`) exists only for the title logo: elsewhere it keeps the ranked
+    // scale, and explicit values stay inside the flat 10..200 range.
+    if (e.scale !== null) out[f.scale] = Math.min(200, e.scale)
+    else if (family === "logo") out[f.scale] = undefined
     out[f.x] = e.offsetX
     out[f.y] = e.offsetY
   }

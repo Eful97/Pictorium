@@ -437,7 +437,7 @@ export function buildUrlPatterns(ed: BuildUrlPatternsEditor, p: BuildUrlPatterns
     badgeItemTransforms: noPreview ? defaultBadgeItemTransforms : badgeItemTransforms,
     // Global (per-title geometry is shared by both layouts): the saved/draft
     // profile of the space defaults, explicit so a cleared draft stays cleared.
-    fallbackGeometry: defaultFallbackGeometry ?? null,
+    fallbackGeometry: (deliveryLandscape || tmplLandscape ? landscapeDefaults?.fallbackGeometry : defaultFallbackGeometry) ?? null,
     networkLogoScale: noPreview ? defaultNetworkLogoScale : networkLogoScale,
     genreBadgeOffsetX: noPreview ? defaultGenreBadgeOffsetX : genreBadgeOffsetX,
     genreBadgeOffsetY: noPreview ? defaultGenreBadgeOffsetY : genreBadgeOffsetY,

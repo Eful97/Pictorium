@@ -55,14 +55,14 @@ export function PositionControls() {
 
   // Cornice qualità risolta (titolo ?? globale): sul server il box governa
   // posizione e ancora, quindi i controlli della famiglia si bloccano. Gate UI:
-  // ancore Standard raggiungibili, famiglia con spec per la shape, niente notch.
+  // ancore Standard raggiungibili, famiglia con spec per la shape; linguetta solo in Standard.
   // Per shape: il default e' quello della shape aperta (`default*FrameLandscape` in landscape).
   const frameOn = (family: BadgeFrameFamily): boolean => anchorsReachable && frameShapeApplies(family, ed.posterShape)
   const frameDef = (family: BadgeFrameFamily): string | null =>
     ed[ed.posterShape === "landscape" ? BADGE_FRAME_REGISTRY[family].defaultLandKey : BADGE_FRAME_REGISTRY[family].defaultKey] ?? null
   const framedNetwork = frameOn("network") && resolveBadgeFrameChain(ed.networkFrame, frameDef("network")) !== null
   const framedQuality = frameOn("quality")
-    && qualityGroupNotchMaterial(ed.qualityBadgeStyle, ed.ageBadgeStyle) === null
+    && (ed.posterLayout === "standard" || qualityGroupNotchMaterial(ed.qualityBadgeStyle, ed.ageBadgeStyle) === null)
     && resolveBadgeFrameChain(ed.qualityFrame, frameDef("quality")) !== null
   const framedSeparate = frameOn("separate")
     && resolveBadgeFrameChain(ed.separateFrame, frameDef("separate")) !== null
