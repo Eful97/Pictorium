@@ -12,6 +12,7 @@ import { TWO_WEEKS_MS } from "./constants"
 import { fetchAnimeRatings, normalizeAnimeSide } from "./anime-ratings"
 import { fetchTvmazeRating } from "./tvmaze"
 import { fetchCinemetaRating } from "./cinemeta"
+import { getJWImdbScore } from "./justwatch"
 import type { MdbListWhatsonFeatures } from "./content-tags"
 
 const log = createLogger("ratings")
@@ -335,6 +336,11 @@ export interface FetchAggregatedOptions {
   /** Voto IMDb via Cinemeta quando MDBList non lo fornisce (fallback sequenziale). */
   wantImdb?: boolean
   /**
+   * Titolo per la ricerca JustWatch: abilita il fallback IMDb keyless
+   * Cinemeta → JustWatch → MDBList. Assente = JustWatch saltato (mai a caso).
+   */
+  jwTitle?: string | null
+  /**
    * Selezione esplicita delle fonti richieste (rsrc risolta dai caller).
    * Guida il routing dei provider: con selezione la selezione vince sui
    * flag want* (difesa in profondità: niente upstream per fonti non
@@ -526,6 +532,8 @@ export function resolveRatingMinVotes(rawEnv?: string): number {
 // Share del budget complessivo riservata al primario: il fallback riceve il
 // resto e resta genuinamente utilizzabile.
 const PRIMARY_BUDGET_SHARE = 0.6
+/** Tetto JustWatch (fallback IMDb) quando il caller non passa un budget complessivo. */
+const JW_IMDB_SHARE_FALLBACK_MS = 1200
 
 function normalizeRequestedSources(raw: readonly string[] | null | undefined): string[] | null {
   if (!raw) return null
@@ -1454,7 +1462,7 @@ export async function fetchAggregatedRating(
   // TVmaze via flag (nessuna selezione esplicita) non deve condividere l'entry
   // all-source: la selezione invece lo copre già dentro `selKey`.
   const tvmazeFlagKey = effWantTvmaze && !selSet ? ":tv" : ""
-  const cacheKey = `mdb:ratings:${RATINGS_CACHE_VERSION}:${mdbIdentity}:${keyHash}${effWantSimkl ? `:${simklHash}` : ""}${effWantAnime ? `:${animeFlag}:${animeSide ?? "x"}` : ""}${effWantImdb ? ":ci" : ""}${tvmazeFlagKey}:sel:${selKey}:mdb:${mdbSeg}:mv${minVotesPolicy}`
+  const cacheKey = `mdb:ratings:${RATINGS_CACHE_VERSION}:${mdbIdentity}:${keyHash}${effWantSimkl ? `:${simklHash}` : ""}${effWantAnime ? `:${animeFlag}:${animeSide ?? "x"}` : ""}${effWantImdb ? ":ci:jw" : ""}${tvmazeFlagKey}:sel:${selKey}:mdb:${mdbSeg}:mv${minVotesPolicy}`
 
   // Cache hit: overlay diretto su COPIA (mai mutare l'oggetto condiviso).
   const cached = cacheGet<AggregatedRatings>(cacheKey)
@@ -1520,6 +1528,34 @@ export async function fetchAggregatedRating(
     }
   }
 
+  // Fallback IMDb keyless via JustWatch (dopo Cinemeta, prima di MDBList).
+  // Share limitata del residuo (50%, 1200ms senza budget) così il fallback
+  // MDBList resta utilizzabile; richiede titolo + tipo noti, altrimenti salta.
+  const jwImdbFallback = async (): Promise<number | null> => {
+    const mt = opts?.mediaType
+    const title = opts?.jwTitle?.trim()
+    if (!title || !mt || (cleanImdb === null && tmdbNum === null)) return null
+    const rem = remainingMs()
+    if (rem !== undefined && rem <= 0) return null
+    const ph = phaseSignal(upstream, rem === undefined ? JW_IMDB_SHARE_FALLBACK_MS : Math.floor(rem * 0.5))
+    try {
+      const jw = await getJWImdbScore({
+        imdbId: cleanImdb,
+        tmdbId: tmdbNum,
+        objectType: mt === "movie" ? "MOVIE" : "SHOW",
+        searchTitle: title,
+        signal: ph.signal,
+      })
+      if (!jw) return null
+      if (minVotesPolicy > 0 && jw.votes !== null && jw.votes < minVotesPolicy) return null
+      return jw.score
+    } catch {
+      return null
+    } finally {
+      ph.cleanup()
+    }
+  }
+
   try {
     // Ramo famiglia+diretti (solo imdb/tmdb + simkl/anilist/kitsu/tvmaze, nessuna
     // fonte MDBList-exclusive): Cinemeta primario con share limitata per
@@ -1546,6 +1582,11 @@ export async function fetchAggregatedRating(
         } finally {
           ph.cleanup()
         }
+      }
+      // Cinemeta senza voto (titoli recenti): JustWatch, keyless, prima di MDBList.
+      if (selSet!.has("imdb") && effWantImdb && base.imdb === undefined) {
+        const jw = await jwImdbFallback()
+        if (jw !== null) base.imdb = jw
       }
       let mdbGenuineMiss = false
       let mdbFeatures: MdbListWhatsonFeatures | null = null
@@ -1692,6 +1733,10 @@ export async function fetchAggregatedRating(
           ph.cleanup()
         }
       }
+    }
+    if (sources.imdb === undefined && effWantImdb) {
+      const jw = await jwImdbFallback()
+      if (jw !== null) sources.imdb = jw
     }
     {
       const rem = remainingMs()

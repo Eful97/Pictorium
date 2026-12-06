@@ -395,6 +395,7 @@ export async function resolveAutoSources(
           wantAnilist,
           wantKitsu,
           wantImdb,
+          jwTitle: titleMeta.autoTitle,
           requestedSources: reqRatingSources,
           ratingWaitMs: RATING_WAIT_MS,
           // Voto TMDB diretto come backfill di sources.tmdb (MDBList down).

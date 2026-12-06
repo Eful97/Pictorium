@@ -92,6 +92,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
                 wantAnilist,
                 wantKitsu,
                 wantImdb,
+                jwTitle: data.title || data.name || null,
                 requestedSources: ratingSources,
                 ratingWaitMs: RATING_WAIT_MS,
                 tmdbFallbackVote: data.vote_average ?? undefined,
