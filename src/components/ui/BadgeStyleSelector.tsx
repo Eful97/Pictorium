@@ -105,9 +105,9 @@ function BadgePreview({ style, accentColor, family = "quality" }: { style: strin
       return <BuilderStylePreview base={base} svg={buildGenreCreditsSvg(AGE_SWATCH_LABEL, "", "", AGE_SWATCH_FS, false, ac, 28).svg} />
     case "editoriale":
       if (family === "age" || family === "quality") {
-        return <BuilderStylePreview base={base} svg={buildEditorialMarkSvg(family === "quality" ? QUALITY_SWATCH_LABEL : AGE_SWATCH_LABEL, AGE_SWATCH_FS, false).svg} />
+        return <BuilderStylePreview base={base} svg={buildEditorialMarkSvg(family === "quality" ? QUALITY_SWATCH_LABEL : AGE_SWATCH_LABEL, AGE_SWATCH_FS).svg} />
       }
-      return <BuilderStylePreview base={base} svg={buildGenreEditorialSvg(AGE_SWATCH_LABEL, "", "", AGE_SWATCH_FS, false).svg} />
+      return <BuilderStylePreview base={base} svg={buildGenreEditorialSvg(AGE_SWATCH_LABEL, "", "", AGE_SWATCH_FS).svg} />
     case "netflix":
       return <span className={`${base} text-white font-black`} style={{ background: "rgba(255,255,255,0.25)", borderRadius: "2px 2px 0 0" }}>TOP</span>
     case "corner":

@@ -39,6 +39,7 @@ export const CHANGELOG: ChangelogRelease[] = [
       { type: "fix", text: "Moving the quality notch tab no longer drags the separate ratings column along with it" },
       { type: "fix", text: "Applying a preset while in the fallback layout now restores the preset's own sizes and positions instead of keeping the previous ones" },
       { type: "fix", text: "Landscape posters: the purple frames now match the real quality and age badge style, so the notch tab can be dragged to the left" },
+      { type: "fix", text: "Editorial badge style is now always white with a soft shadow, instead of turning black on light areas and white on dark ones" },
     ],
   },
   {

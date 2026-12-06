@@ -847,7 +847,7 @@ export async function renderQualityBadgeGroup(
       return Math.max(1, buildAgeEmphasisSvg("4K", markFs, "outline", !!topLight, markFont).w - TOP_SHADOW_PAD * 2)
     }
     if (isEditorial) {
-      return Math.max(1, buildEditorialMarkSvg("4K", markFs, !!topLight).w - TOP_SHADOW_PAD * 2)
+      return Math.max(1, buildEditorialMarkSvg("4K", markFs).w - TOP_SHADOW_PAD * 2)
     }
     // Strip: la colonna è la SINGOLA placca scura del 4K (stessa ricetta della
     // strip merged — padX airier, inchiostro bianco, placca `gradient`
@@ -1035,7 +1035,7 @@ export async function renderQualityBadgeGroup(
     }
     if (isEditorial) {
       // Unframed: every label keeps the same font (no column fit, no shrink).
-      return dolby(buildEditorialMarkSvg(novaLabel, markFs, !!topLightForMark))
+      return dolby(buildEditorialMarkSvg(novaLabel, markFs))
     }
     if (isOutline) {
       // Wireframe dinamico condiviso: l'etichetta breve del formato dentro la
@@ -1207,7 +1207,7 @@ export async function renderQualityBadgeGroup(
     if (effAgeStyle === "knockout") return buildAgeKnockoutSvg(ageText, markFs, markFont, columnW)
     // Editoriale: età esplicita `editoriale`, oppure età standard dentro un
     // gruppo qualità editoriale (stessa regola del `naked`).
-    if (effAgeStyle === "editoriale" || (isEditorial && effAgeStyle === "standard")) return buildEditorialMarkSvg(ageText, markFs, !!topLight, isEditorial ? undefined : columnW)
+    if (effAgeStyle === "editoriale" || (isEditorial && effAgeStyle === "standard")) return buildEditorialMarkSvg(ageText, markFs, isEditorial ? undefined : columnW)
     if (effAgeStyle === "gradient") return buildGradientMarkSvg(ageText, markFs, GRADIENT_TIER_INK, markFont, columnW)
     // Adesivo età dinamico: dentro un gruppo qualità `artwork` ha la stessa
     // altezza degli adesivi PNG; altrove il box età standard (footprint invariato).
@@ -1273,7 +1273,7 @@ export async function renderQualityBadgeGroup(
       // asset (anche SD: l'etichetta è un parametro).
       resBadge = buildGradientMarkSvg(qualityText, markFs, GRADIENT_TIER_INK, markFont, tierTargetW)
     } else if (isEditorial) {
-      resBadge = buildEditorialMarkSvg(qualityText, markFs, !!topLight)
+      resBadge = buildEditorialMarkSvg(qualityText, markFs)
     } else if (isOutline) {
       // Wireframe condiviso (stessa ricetta di età e marchi A/V): l'etichetta
       // reale del tier dentro cornice+scrim, nessun asset.
