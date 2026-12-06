@@ -1428,7 +1428,7 @@ export async function generatePosterBuffer(input: GenerationInput): Promise<Buff
   }
   ;({ finalRankLeft, finalRankTop, genreBadgeRect, ratingBox, separateInkSource, qualityInkSource, netGeo } = await reportBadgeGeometry({
     framed: framedFlags(placedFrames),
-    isExtraTopBadge, isCard, topBadge, isFresh, finalRankBadge, finalRankLeft, geometryLayout,
+    isExtraTopBadge, isCard, isFresh, finalRankBadge, finalRankLeft, geometryLayout,
     badgeGeo, finalRankTop, isRankNetflixRibbonStyle, logoResult, freshOverlayGeo, cardOverlayGeo,
     isFixedNetwork, badgeGeoFixedX, badgeGeoItems, netRel, qualityRel, bottomRel,
     topRel, relGapPx, CW, relMarginPx, relBandBottomMargin, isBottomStyle,
