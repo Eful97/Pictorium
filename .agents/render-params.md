@@ -1173,11 +1173,41 @@ nota e volutamente invariata: un trim anche in Standard/Fresh cambierebbe la
 resa di ogni logo con padding ed è una modifica visiva esplicita (snapshot +
 `RENDER_VERSION`), non un effetto collaterale di questa regola.
 
-> **Debito aperto (non risolto qui):** la persistenza whole-poster
-> `ranked`/`fallback` (profilo top slot completo su entrambi i layout, senza
-> split del solo slot superiore) resta incompleta: il drag materializza il
-> profilo dipinto e il reset è gated per layout, ma non è una persistenza
-> completa dei due layout. Non va dichiarata completa finché non è implementata.
+### Geometria per layout whole-poster (`fbg`)
+
+I due layout whole-poster — `ranked` (numero classifica in alto) e `fallback`
+(badge extra / nessuna classifica) — hanno geometria SEPARATA: spostare o
+ridimensionare un badge in un layout non muove mai l'altro.
+
+- Slot superiore: già separato (`tbs/tox/toy` vs `exscale/exox/exoy`).
+- Famiglie condivise (genere, qualità, separati, network, logo titolo): il
+  layout `ranked` usa i flat esistenti; il layout `fallback` può avere un
+  profilo COMPLETO (scala + X + Y) per famiglia nel parametro unico `fbg`
+  (`fallbackGeometry` nei defaults/config token/landscape), forma canonica
+  `g:s,x,y;q:...;s:...;n:...;l:...` (`s` = intero oppure `a` = scala
+  automatica). Parser/serializer/`applyLayoutGeometry` in
+  `src/lib/fallback-geometry.ts`.
+- Regola di eredità: famiglia assente in `fbg` = il fallback eredita l'INTERA
+  terna del ranked (nessuna eredità per asse); presente = terna completa, il
+  primo drag/resize la materializza congelando i valori effettivi (nessun
+  salto). Senza `fbg` ogni URL/render/cache key è byte-identico a prima.
+- Punto unico server: `poster-service.ts` decide il layout dipinto
+  (`resolvePosterGeometryLayout`) subito dopo `isFresh`/`isCard` e rimappa le
+  geometrie prima di logo layout, placement e report; il report geometria
+  riusa lo stesso layout (render e report non possono divergere).
+- Precedenza: query `fbg` > config token > defaults effettivi della forma.
+  Solo globale: la geometria per-titolo resta condivisa dai due layout.
+  Landscape ha il proprio profilo e non eredita mai quello portrait.
+- Anonimo keyless: `fbg` viene scartato (come `bit`); con titolo senza
+  mapping i numerici sono quantizzati (scala 10, offset 5).
+- Editor: drag, resize e doppio click scrivono nel layout DIPINTO
+  (`useShapeBadgeGeometryDefaults(shape, layout)`); il reset in fallback
+  scrive i valori canonici esplicitamente in `fbg` (cancellare la voce
+  farebbe ereditare gli offset del ranked).
+
+**Limiti dichiarati (ancora condivisi tra i due layout):** correzioni per-item
+(`bit`), ancoraggi, cornici, geometria per-titolo, preset (non salvano `fbg`)
+e gli slider del pannello Trasforma, che scrivono solo il layout ranked.
 
 ## Bordo poster
 
@@ -1609,6 +1639,7 @@ originale non è nel repo, quindi qui vale il contenuto, non il numero).
 - Watch providers con cornice network: la griglia (colonne/righe) e' scelta dalla forma della cornice in px (`{ w, h*CH/CW }`) per rendere le icone piu' grandi possibile; senza cornice fila singola storica.
 - Quality: il gruppo (incluso il badge eta) e' contain-fit nel box (`maxUpscale` 1.1); anchor forzato `auto`, transform di gruppo/item neutralizzati; ignorata con stili notch (groupNotch).
 - Rating separati: SOLO Standard (la colonna `column`; in Fresh/Card i valori sono righe di testo nella colonna meta, quindi `separate` non ha chiavi varianti). Il box vince su ancora/offset/posizione automatica; contain-fit del box visibile (bitmap meno pad ombra) centrato, tetto 1.6x; linguetta (`column-notch-*`) e righe bottom restano sul percorso storico.
+- Linguetta qualità (`groupNotch`, solo Standard): `qfr` ora vale anche con la linguetta. La cornice sceglie il LATO (centro x < 500 = sinistra, altrimenti destra), l'altezza (Y) e la dimensione (contain); il bordo resta incollato al poster (X ignorato). La colonna rating separati NON segue la cornice qualità: usa il lato automatico (`notchEdgeAuto`, ancora/occupanti) o la propria `sfr`. Fresh/Card invariati (cornice ignorata con linguetta).
 - Fresh/Card hanno una cornice PROPRIA per `network`/`quality` (una per le tre skin Card): wire `nfrf`/`qfrf` e `nfrc`/`qfrc`; chiavi flat `networkFrameFresh`/`qualityFrameFresh`/`networkFrameCard`/`qualityFrameCard` (+ `default*`). Solo portrait: in landscape Fresh/Card non emettono cornice. Il server usa il set del layout EFFETTIVAMENTE renderizzato: un titolo configurato Fresh che ricade su Standard (es. nessun rank con scope `ranked`) usa la cornice Standard, non quella Fresh. Il compositore del layout applica il contain-fit (Fresh: colonna meta; Card: sotto il rank), con i tetti del layout (`frameMaxUpscale`).
 - Anteprima: emette `nfr`/`qfr`/`sfr` (e le varianti Fresh/Card) esplicite (`0` per nessuna) per la shape aperta; gli URL Stremio restano minimali (`resolveFramesForShape`, `variantFrameEntriesForShape`).
 - Editor: drag layer (superficie defaults e editor per-titolo) mostra un frame virtuale finche' non toccato, poi esplicito; move/resize dagli angoli/frecce (Shift passo grande, Alt niente snap)/doppio clic = reset. La superficie defaults scrive il default della shape + layout attivo (`setDefaultFrame`, `defaultFrameKeyFor`); la superficie per-titolo scrive la bozza del titolo della forma corrente (`titleFrames`/`setTitleFrame` dell'adattatore, guard di identita'), solo in Standard (in Fresh/Card la chiave flat per-titolo non governa il render, che usa le varianti). PositionControls blocca anchor network/quality/separa e TransformControls blocca follow-title + X/Y del network e gli offset X/Y dei separati con cornice risolta, con azioni "rimuovi per questo titolo"/"usa globale".

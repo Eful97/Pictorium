@@ -30,6 +30,16 @@ export interface ChangelogRelease {
  *  (which bumps on every commit and would leave the dot permanently on). */
 export const CHANGELOG: ChangelogRelease[] = [
   {
+    version: "1.29.3",
+    date: "2026-12-06",
+    title: "Release 1.29.3",
+    items: [
+      { type: "feature", text: "The ranking layout and the fallback layout now keep separate positions and sizes for the network logo, genre, quality, separate ratings and title logo: moving one no longer moves the other" },
+      { type: "feature", text: "The quality notch tab can be moved to the left edge with its purple frame, and the separate ratings column no longer follows it" },
+      { type: "fix", text: "Applying a preset in the fallback layout now restores the preset's own sizes and positions" },
+    ],
+  },
+  {
     version: "1.29.2",
     date: "2026-12-06",
     title: "Release 1.29.2",

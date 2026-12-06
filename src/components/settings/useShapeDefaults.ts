@@ -1,6 +1,15 @@
 "use client"
 
 import type { LandscapeServerDefaults } from "@/lib/server-defaults"
+import {
+  parseFallbackGeometry,
+  serializeFallbackGeometry,
+  withFallbackGeometryEntry,
+  type FallbackGeometry,
+  type FallbackGeometryEntry,
+  type FallbackGeometryFamily,
+  type GeometryLayout,
+} from "@/lib/fallback-geometry"
 import { getQualityBadgeOffsetDefault, getSeparateBadgeDefaultScale, isExtraBadgeStyle, isExtraFollowRank } from "@/lib/badge-styles"
 import { NATURAL_GRADIENT_DEFAULTS } from "@/lib/gradient-presets"
 import { usePosterEditor } from "@/lib/contexts/PosterEditorContext"
@@ -330,7 +339,7 @@ function baselineItemTransforms(
  * `setLandscape` patch, so the existing classifica→extra materialization runs
  * once) and never invent new keys.
  */
-export function useShapeBadgeGeometryDefaults(shape: "poster" | "landscape") {
+export function useShapeBadgeGeometryDefaults(shape: "poster" | "landscape", layout?: GeometryLayout | null) {
   const ed = usePosterEditor()
   const isLandscape = shape === "landscape"
   const land = ed.landscape
@@ -345,6 +354,21 @@ export function useShapeBadgeGeometryDefaults(shape: "poster" | "landscape") {
   }
   const pick = <T,>(value: T | undefined, flat: T | null): T | null =>
     value !== undefined ? value : flat
+
+  // Whole-poster layout being edited. In the FALLBACK layout the five shared
+  // families (genre, quality, separate, network, title logo) read and write
+  // their own complete profile (`fbg`), so a move there never touches the
+  // ranked layout and vice versa. Landscape owns its profile (no portrait
+  // inheritance: different canvas). Entry absent = inherits the ranked values.
+  const inFallback = layout === "fallback"
+  const fbg: FallbackGeometry = parseFallbackGeometry(
+    isLandscape ? land.fallbackGeometry : ed.defaultFallbackGeometry,
+  )
+  const writeFbg = (next: FallbackGeometry) => {
+    const serialized = serializeFallbackGeometry(next)
+    if (isLandscape) ed.setLandscape({ fallbackGeometry: serialized } as Partial<LandscapeServerDefaults>)
+    else ed.setDefaultFallbackGeometry(serialized)
+  }
 
   // Ranked top slot ("with ranking"): the classifica profile of the shape.
   const topBadgeScale = landOr("topBadgeScale", ed.defaultTopBadgeScale)
@@ -370,9 +394,34 @@ export function useShapeBadgeGeometryDefaults(shape: "poster" | "landscape") {
   // Title logo offsets: position only while dragging (scale has its own
   // control, null = auto-fit). Landscape nullable profile with the preview
   // URL's `?? 0`.
-  const logoScale = (isLandscape ? pick(land.logoScale, ed.defaultLogoScale) : ed.defaultLogoScale)
-  const logoOffsetX = (isLandscape ? pick(land.logoOffsetX, ed.defaultLogoOffsetX) : ed.defaultLogoOffsetX) ?? 0
-  const logoOffsetY = (isLandscape ? pick(land.logoOffsetY, ed.defaultLogoOffsetY) : ed.defaultLogoOffsetY) ?? 0
+  const flatLogoScale = (isLandscape ? pick(land.logoScale, ed.defaultLogoScale) : ed.defaultLogoScale)
+  const flatLogoOffsetX = (isLandscape ? pick(land.logoOffsetX, ed.defaultLogoOffsetX) : ed.defaultLogoOffsetX) ?? 0
+  const flatLogoOffsetY = (isLandscape ? pick(land.logoOffsetY, ed.defaultLogoOffsetY) : ed.defaultLogoOffsetY) ?? 0
+  const logoEntry = inFallback ? fbg.logo : undefined
+  const logoScale = logoEntry ? logoEntry.scale : flatLogoScale
+  const logoOffsetX = logoEntry ? logoEntry.offsetX : flatLogoOffsetX
+  const logoOffsetY = logoEntry ? logoEntry.offsetY : flatLogoOffsetY
+
+  // Ranked (flat) triple of one shared family: what the fallback layout
+  // inherits until its own entry exists, and what a first fallback write
+  // freezes so nothing jumps.
+  const flatTriple = (family: FallbackGeometryFamily): FallbackGeometryEntry => {
+    switch (family) {
+      case "genre":
+        return { scale: landOr("genreBadgeScale", ed.defaultGenreBadgeScale), offsetX: landOr("genreBadgeOffsetX", ed.defaultGenreBadgeOffsetX), offsetY: landOr("genreBadgeOffsetY", ed.defaultGenreBadgeOffsetY) }
+      case "quality":
+        return { scale: landOr("qualityBadgeScale", ed.defaultQualityBadgeScale), offsetX: landOr("qualityBadgeOffsetX", ed.defaultQualityBadgeOffsetX), offsetY: landOr("qualityBadgeOffsetY", ed.defaultQualityBadgeOffsetY) }
+      case "separate":
+        return { scale: landOr("separateBadgeScale", ed.defaultSeparateBadgeScale), offsetX: landOr("separateBadgeOffsetX", ed.defaultSeparateBadgeOffsetX), offsetY: landOr("separateBadgeOffsetY", ed.defaultSeparateBadgeOffsetY) }
+      case "network":
+        return { scale: landOr("networkLogoScale", ed.defaultNetworkLogoScale), offsetX: landOr("networkLogoOffsetX", ed.defaultNetworkLogoOffsetX), offsetY: landOr("networkLogoOffsetY", ed.defaultNetworkLogoOffsetY) }
+      case "logo":
+        return { scale: flatLogoScale, offsetX: flatLogoOffsetX, offsetY: flatLogoOffsetY }
+    }
+  }
+  /** Triple the active layout paints for a shared family. */
+  const viewTriple = (family: FallbackGeometryFamily): FallbackGeometryEntry =>
+    (inFallback ? fbg[family] : undefined) ?? flatTriple(family)
 
   // Whole-poster layout of the edited shape: the same value the Transform
   // title-scale slider caps with (Fresh opens 200, Standard 100). It travels
@@ -504,7 +553,7 @@ export function useShapeBadgeGeometryDefaults(shape: "poster" | "landscape") {
    * is one patch. Same semantics as the individual setters, so the numeric
    * controls and the direct manipulation stay in sync.
    */
-  const applyFamilyMoves = (moves: readonly BadgeFamilyMove[]) => {
+  const applyFlatFamilyMoves = (moves: readonly BadgeFamilyMove[]) => {
     if (moves.length === 0) return
     if (isLandscape) {
       const patch: Record<string, number> = {}
@@ -581,6 +630,66 @@ export function useShapeBadgeGeometryDefaults(shape: "poster" | "landscape") {
     }
   }
 
+  const isSharedFamily = (family: BadgeGeometryFamily): family is FallbackGeometryFamily =>
+    family === "genre" || family === "quality" || family === "separate" || family === "network" || family === "logo"
+
+  /**
+   * Geometry write of one or several families. In the FALLBACK layout the shared
+   * families write their COMPLETE fbg entry (scale frozen from the ranked
+   * triple on first write, so nothing jumps); everything else (top slots, the
+   * ranked layout) keeps the historical flat/profile write.
+   */
+  const applyFamilyMoves = (moves: readonly BadgeFamilyMove[]) => {
+    if (!inFallback) return applyFlatFamilyMoves(moves)
+    const flat: BadgeFamilyMove[] = []
+    let next = fbg
+    let touched = false
+    for (const move of moves) {
+      if (!isSharedFamily(move.family)) {
+        flat.push(move)
+        continue
+      }
+      const base = viewTriple(move.family)
+      next = withFallbackGeometryEntry(next, move.family, {
+        scale: move.scale !== undefined && move.scale !== null ? Math.round(move.scale) : base.scale,
+        offsetX: move.offsetX,
+        offsetY: move.offsetY,
+      })
+      touched = true
+    }
+    if (touched) writeFbg(next)
+    if (flat.length > 0) applyFlatFamilyMoves(flat)
+  }
+
+  /** Resize write: the fallback layout owns its scale for the shared families. */
+  const writeFamilyScale = (family: BadgeGeometryFamily, v: number, flatWrite: () => void) => {
+    if (!inFallback || !isSharedFamily(family)) {
+      flatWrite()
+      return
+    }
+    const base = viewTriple(family)
+    writeFbg(withFallbackGeometryEntry(fbg, family, { ...base, scale: v }))
+  }
+
+  /**
+   * Canonical values of one shared family for the fallback reset. Written
+   * EXPLICITLY (never deleting the entry: that would inherit the ranked offsets
+   * instead of returning to the default).
+   */
+  const canonicalFallbackTriple = (family: FallbackGeometryFamily): FallbackGeometryEntry => {
+    const shapeKey = isLandscape ? "landscape" : "poster"
+    switch (family) {
+      case "quality":
+        return { scale: 100, offsetX: getQualityBadgeOffsetDefault(shapeKey, "x"), offsetY: getQualityBadgeOffsetDefault(shapeKey, "y") }
+      case "separate":
+        return { scale: getSeparateBadgeDefaultScale(ed.defaultSeparateRatingsStyle), offsetX: 0, offsetY: 0 }
+      case "logo":
+        return { scale: null, offsetX: 0, offsetY: 0 }
+      default:
+        return { scale: 100, offsetX: 0, offsetY: 0 }
+    }
+  }
+
   /**
    * Canonical family reset for the ACTIVE shape/profile.
    * - With an applied preset: restore that immutable snapshot's own family
@@ -594,7 +703,7 @@ export function useShapeBadgeGeometryDefaults(shape: "poster" | "landscape") {
    * resets the per-ITEM corrections it owns (`quality:*`, `rating:*`).
    * Other families' items are untouched.
    */
-  const resetFamilies = (families: readonly BadgeGeometryFamily[]) => {
+  const resetFlatFamilies = (families: readonly BadgeGeometryFamily[]) => {
     if (families.length === 0) return
     if (isLandscape) {
       const keys = families.flatMap((family) => FAMILY_TRANSFORM_KEYS[family].land)
@@ -639,6 +748,23 @@ export function useShapeBadgeGeometryDefaults(shape: "poster" | "landscape") {
     const serialized = serializeBadgeItemTransforms(items)
     const current = serializeBadgeItemTransforms(itemTransforms)
     if (serialized !== current) setItemTransforms(items)
+  }
+  /**
+   * Reset of the listed families for the layout being edited. In the fallback
+   * layout the shared families return to their canonical values inside `fbg`
+   * only (the ranked layout is untouched); item corrections stay shared and
+   * are handled by the flat path of the quality/separate families.
+   */
+  const resetFamilies = (families: readonly BadgeGeometryFamily[]) => {
+    if (!inFallback) return resetFlatFamilies(families)
+    const shared = families.filter(isSharedFamily)
+    if (shared.length > 0) {
+      let next = fbg
+      for (const family of shared) next = withFallbackGeometryEntry(next, family, canonicalFallbackTriple(family))
+      writeFbg(next)
+    }
+    const rest = families.filter((family) => !isSharedFamily(family))
+    if (rest.length > 0) resetFlatFamilies(rest)
   }
   /** Reset ONE family (see `resetFamilies`). */
   const resetFamily = (family: BadgeGeometryFamily) => resetFamilies([family])
@@ -703,6 +829,8 @@ export function useShapeBadgeGeometryDefaults(shape: "poster" | "landscape") {
       const own = activeBaseline ? baselineFlat(activeBaseline, key) : { present: false }
       setPortraitFlat(ed, key, own.present ? own.value : canonicalFlatDefault(key))
     }
+    // Full portrait reset also drops the fallback-layout profile.
+    ed.setDefaultFallbackGeometry(null)
   }
 
   return {
@@ -719,18 +847,18 @@ export function useShapeBadgeGeometryDefaults(shape: "poster" | "landscape") {
     extraBadgeScaleExplicit: extraScaleRaw,
     extraBadgeOffsetXExplicit: extraOffsetXRaw,
     extraBadgeOffsetYExplicit: extraOffsetYRaw,
-    genreBadgeScale: landOr("genreBadgeScale", ed.defaultGenreBadgeScale),
-    genreBadgeOffsetX: landOr("genreBadgeOffsetX", ed.defaultGenreBadgeOffsetX),
-    genreBadgeOffsetY: landOr("genreBadgeOffsetY", ed.defaultGenreBadgeOffsetY),
-    qualityBadgeScale: landOr("qualityBadgeScale", ed.defaultQualityBadgeScale),
-    qualityBadgeOffsetX: landOr("qualityBadgeOffsetX", ed.defaultQualityBadgeOffsetX),
-    qualityBadgeOffsetY: landOr("qualityBadgeOffsetY", ed.defaultQualityBadgeOffsetY),
-    separateBadgeScale: landOr("separateBadgeScale", ed.defaultSeparateBadgeScale),
-    separateBadgeOffsetX: landOr("separateBadgeOffsetX", ed.defaultSeparateBadgeOffsetX),
-    separateBadgeOffsetY: landOr("separateBadgeOffsetY", ed.defaultSeparateBadgeOffsetY),
-    networkLogoScale: landOr("networkLogoScale", ed.defaultNetworkLogoScale),
-    networkLogoOffsetX: landOr("networkLogoOffsetX", ed.defaultNetworkLogoOffsetX),
-    networkLogoOffsetY: landOr("networkLogoOffsetY", ed.defaultNetworkLogoOffsetY),
+    genreBadgeScale: viewTriple("genre").scale ?? 100,
+    genreBadgeOffsetX: viewTriple("genre").offsetX,
+    genreBadgeOffsetY: viewTriple("genre").offsetY,
+    qualityBadgeScale: viewTriple("quality").scale ?? 100,
+    qualityBadgeOffsetX: viewTriple("quality").offsetX,
+    qualityBadgeOffsetY: viewTriple("quality").offsetY,
+    separateBadgeScale: viewTriple("separate").scale ?? 100,
+    separateBadgeOffsetX: viewTriple("separate").offsetX,
+    separateBadgeOffsetY: viewTriple("separate").offsetY,
+    networkLogoScale: viewTriple("network").scale ?? 100,
+    networkLogoOffsetX: viewTriple("network").offsetX,
+    networkLogoOffsetY: viewTriple("network").offsetY,
     logoScale,
     logoOffsetX,
     logoOffsetY,
@@ -772,6 +900,10 @@ export function useShapeBadgeGeometryDefaults(shape: "poster" | "landscape") {
     ) => {
       const v = Math.round(scale)
       if (!Number.isFinite(v)) return
+      if (inFallback && isSharedFamily(family)) {
+        writeFamilyScale(family, v, () => undefined)
+        return
+      }
       if (isLandscape) {
         const key: keyof LandscapeServerDefaults =
           family === "rank"

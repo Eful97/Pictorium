@@ -8,6 +8,7 @@ import { independentLandscapeDefaults } from "@/lib/visual-presets"
 import { getSeparateBadgeDefaultScale } from "@/lib/badge-styles"
 import { defaultFrameKeyFor, type BadgeFrameFamily, type FrameLayout } from "@/lib/badge-frame"
 import { canonicalizeBadgeItemTransforms } from "@/lib/badge-item-transforms"
+import { canonicalFallbackGeometry } from "@/lib/fallback-geometry"
 import { FACTORY_DEFAULTS, type DefaultsState, type StagedSaveResult } from "@/lib/useDefaults"
 import {
   applySessionPatch,
@@ -738,6 +739,11 @@ export function useSettingsSession(): SettingsSessionResult {
       // missing here falls through to the OUTER provider (live write + conflict
       // banner on a purely local edit).
       setDefaultBadgeItemTransforms,
+      setDefaultFallbackGeometry: (v: FieldUpdater<SettingsSessionValue["defaultFallbackGeometry"]>) => {
+        updateSession((prev) => ({
+          defaultFallbackGeometry: canonicalFallbackGeometry(resolveField(v, prev.defaultFallbackGeometry)),
+        }))
+      },
       setDefaultTopShadeHeight: makeSimpleSetter(updateSession, "defaultTopShadeHeight"),
       setDefaultCustomRatings: makeSimpleSetter(updateSession, "defaultCustomRatings"),
       setDefaultCustomRatingEndpoint: makeSimpleSetter(updateSession, "defaultCustomRatingEndpoint"),

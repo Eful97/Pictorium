@@ -1,9 +1,10 @@
-import { frameParamEntries, type VariantFrameParam } from "@/lib/badge-frame"
+import { frameParamEntries, type VariantFrameParam } from "@/lib/badge-frame"
 import { PRE_EFFECTS_ALL, canonicalPreEffects, preEffectsParam } from "./pre-effects"
 import { POSTER_URL_VERSION } from "@/lib/render-version"
 import type { BadgeStyle, RankingBadgeStyle, QualityBadgeStyle, BadgeFont, SeparateRatingsStyle, ExtraBadgeStyle, ExtraBadgeFollowRank, AwardBadgeMode } from "@/lib/badge-styles"
 import { getSeparateBadgeDefaultScale, getSeparateRatingsStyleForShape, isAgeBadgeStyle, isAwardBadgeMode, isBottomSeparateRatingsStyle, isColumnSeparateRatingsStyle, isQualityBadgeStyle, DEFAULT_QUALITY_BADGE_STYLE, DEFAULT_AWARD_BADGE_MODE } from "@/lib/badge-styles"
 import { canonicalizeBadgeItemTransforms } from "@/lib/badge-item-transforms"
+import { canonicalFallbackGeometry } from "@/lib/fallback-geometry"
 import { sanitizeDisabledContentTags } from "@/lib/content-tags"
 import { sanitizeDisabledNetworks } from "@/lib/network-keys"
 import { DEFAULT_WATCH_MAX, sanitizeWatchMax, sanitizeWatchRegion } from "@/lib/regions"
@@ -174,6 +175,7 @@ export interface StremioPosterParamsInput {
    * their signature stay byte-identical).
    */
   readonly badgeItemTransforms?: string | null
+  readonly fallbackGeometry?: string | null
   /** Offset px del gruppo rating separati (negativo = su, positivo = giù). Default 0. */
   readonly separateBadgeOffsetY?: number
   /** Offset px del badge qualità (default 0). */
@@ -393,6 +395,11 @@ function tuningSignature(input: StremioPosterParamsInput): string {
     // ONLY when present, so the legacy signature stays byte-identical.
     ...(canonicalizeBadgeItemTransforms(input.badgeItemTransforms)
       ? [canonicalizeBadgeItemTransforms(input.badgeItemTransforms) as string]
+      : []),
+    // Fallback-layout geometry also moves real pixels: same appended-when-
+    // present rule (legacy signature byte-identical).
+    ...(canonicalFallbackGeometry(input.fallbackGeometry)
+      ? ["fbg:" + (canonicalFallbackGeometry(input.fallbackGeometry) as string)]
       : []),
   ]
   let h = 0x811c9dc5
@@ -671,6 +678,8 @@ export function buildStremioPosterSearchParams(input: StremioPosterParamsInput):
     // (absent = automatic layout, legacy URLs byte-identical).
     const bit = canonicalizeBadgeItemTransforms(input.badgeItemTransforms)
     if (bit) params.set("bit", bit)
+    const fbg = canonicalFallbackGeometry(input.fallbackGeometry)
+    if (fbg) params.set("fbg", fbg)
   }
   params.set("rv", String(POSTER_URL_VERSION))
   if (live) params.set("live", "1")

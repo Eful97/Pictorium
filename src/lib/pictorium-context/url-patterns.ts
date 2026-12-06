@@ -38,6 +38,7 @@ export type BuildUrlPatternsEditor = Pick<PosterEditorCtx,
   | "defaultBadgeGenre"
   | "defaultBadgeGenreShort"
   | "defaultBadgeItemTransforms"
+  | "defaultFallbackGeometry"
   | "defaultBadgeOverflow"
   | "defaultBadgeQuality"
   | "defaultBadgeRating"
@@ -194,6 +195,7 @@ export function buildUrlPatterns(ed: BuildUrlPatternsEditor, p: BuildUrlPatterns
     defaultBadgeGenre,
     defaultBadgeGenreShort,
     defaultBadgeItemTransforms,
+    defaultFallbackGeometry,
     defaultBadgeOverflow,
     defaultBadgeQuality,
     defaultBadgeRating,
@@ -433,6 +435,9 @@ export function buildUrlPatterns(ed: BuildUrlPatternsEditor, p: BuildUrlPatterns
     separateBadgeOffsetX: noPreview ? defaultSeparateBadgeOffsetX : separateBadgeOffsetX,
     separateBadgeOffsetY: noPreview ? defaultSeparateBadgeOffsetY : separateBadgeOffsetY,
     badgeItemTransforms: noPreview ? defaultBadgeItemTransforms : badgeItemTransforms,
+    // Global (per-title geometry is shared by both layouts): the saved/draft
+    // profile of the space defaults, explicit so a cleared draft stays cleared.
+    fallbackGeometry: defaultFallbackGeometry ?? null,
     networkLogoScale: noPreview ? defaultNetworkLogoScale : networkLogoScale,
     genreBadgeOffsetX: noPreview ? defaultGenreBadgeOffsetX : genreBadgeOffsetX,
     genreBadgeOffsetY: noPreview ? defaultGenreBadgeOffsetY : genreBadgeOffsetY,

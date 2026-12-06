@@ -38,6 +38,7 @@ import { DEFAULT_BADGE_FONT, isBadgeFont, type BadgeFont } from "./badge-styles"
 import { DEFAULT_SEPARATE_RATINGS_STYLE, isSeparateRatingsStyle, getSeparateBadgeDefaultScale, type SeparateRatingsStyle } from "./badge-styles"
 import { SHAPE_FLAT_TO_LANDSCAPE, snapshotMissingLandscape, independentLandscapeDefaults } from "./visual-presets"
 import { canonicalizeBadgeItemTransforms } from "./badge-item-transforms"
+import { canonicalFallbackGeometry } from "./fallback-geometry"
 import { isExtraBadgeStyle, isExtraFollowRank } from "./badge-styles"
 import { DEFAULT_QUALITY_BADGE_OFFSET_X, DEFAULT_QUALITY_BADGE_OFFSET_Y } from "./badge-styles"
 import type { RetiredBadgeFamilyBindings } from "./types"
@@ -119,6 +120,8 @@ export interface DefaultsState extends DefaultLandFrameState, DefaultVariantFram
    * mark), canonical wire form. Null = layout automatico.
    */
   defaultBadgeItemTransforms: string | null
+  /** Fallback-layout geometry profile (`fbg`, canonical wire form). Null = fallback layout follows ranked. */
+  defaultFallbackGeometry: string | null
   defaultNetworkLogoScale: number
   defaultGenreBadgeOffsetX: number
   defaultGenreBadgeOffsetY: number
@@ -555,6 +558,7 @@ const DEFAULT_FLAT_DEFAULTS: Omit<DefaultsState, "landscape"> = {
   separateBadgeOffsetY: 0,
   badgeItemTransforms: null,
   defaultBadgeItemTransforms: null,
+  defaultFallbackGeometry: null,
   networkLogoScale: 100,
   genreBadgeOffsetX: 0,
   genreBadgeOffsetY: 0,
@@ -626,6 +630,9 @@ interface StoredDefaults extends StoredLandFrameFields, StoredVariantFrameFields
   /** Per-item corrections (canonical wire form); legacy bare alias accepted. */
   defaultBadgeItemTransforms?: string | null
   badgeItemTransforms?: string | null
+  /** Fallback-layout geometry profile (`fbg`); legacy bare alias accepted. */
+  defaultFallbackGeometry?: string | null
+  fallbackGeometry?: string | null
   networkLogoScale?: number
   genreBadgeOffsetX?: number
   genreBadgeOffsetY?: number
@@ -1155,6 +1162,7 @@ function buildFromStored(d: StoredDefaults | null): DefaultsState {
     // Per-item transforms: canonicalized at the boundary so garbage/unknown
     // identities never enter the state (fail-closed, null = automatic).
     defaultBadgeItemTransforms: canonicalizeBadgeItemTransforms(d.defaultBadgeItemTransforms ?? d.badgeItemTransforms ?? null),
+    defaultFallbackGeometry: canonicalFallbackGeometry(d.defaultFallbackGeometry ?? d.fallbackGeometry ?? null),
     defaultNetworkLogoScale: d.defaultNetworkLogoScale ?? d.networkLogoScale ?? 100,
     defaultGenreBadgeOffsetX: d.defaultGenreBadgeOffsetX ?? d.genreBadgeOffsetX ?? 0,
     defaultGenreBadgeOffsetY: d.defaultGenreBadgeOffsetY ?? d.genreBadgeOffsetY ?? 0,
@@ -1478,6 +1486,9 @@ export function defaultsToPayload(d: DefaultsState): Record<string, unknown> {
     // group) and the preview keeps the old nudge" bug. `null` is the explicit
     // "automatic layout" clear and the schema accepts it.
     badgeItemTransforms: canonicalizeBadgeItemTransforms(d.defaultBadgeItemTransforms),
+    // Same always-emit rule as `badgeItemTransforms`: `null` is the explicit
+    // clear (PUT merges), so an emptied profile cannot resurrect the old one.
+    fallbackGeometry: canonicalFallbackGeometry(d.defaultFallbackGeometry),
     networkLogoScale: d.defaultNetworkLogoScale,
     genreBadgeOffsetX: d.defaultGenreBadgeOffsetX,
     genreBadgeOffsetY: d.defaultGenreBadgeOffsetY,

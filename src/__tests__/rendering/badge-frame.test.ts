@@ -189,13 +189,17 @@ describe("badge-frame: render", () => {
     expect(framed.geo.framed?.quality).toBe(true)
   })
 
-  it("qfr ignorata con linguetta (groupNotch)", async () => {
+  it("qfr con linguetta (groupNotch): la cornice sceglie lato e altezza, il bordo resta agganciato", async () => {
     const notch = await render({ quality: "4K", qualityBadgeStyle: "notch-vetro" })
-    const framed = await render({
+    // Cornice a sinistra (centro < metà): la linguetta passa al bordo sinistro.
+    const left = await render({
       quality: "4K", qualityBadgeStyle: "notch-vetro",
-      extra: { qualityFrame: parseBadgeFrame("600,850,300,100") },
+      extra: { qualityFrame: parseBadgeFrame("0,500,300,100") },
     })
-    expect(framed.buf.equals(notch.buf)).toBe(true)
+    expect(left.buf.equals(notch.buf)).toBe(false)
+    expect(left.geo.framed?.quality).toBe(true)
+    const q = left.geo.families.quality!
+    expect(q.left).toBeLessThanOrEqual(1)
   })
 
   it("qfr: box visibile contenuto e centrato nella cornice", async () => {

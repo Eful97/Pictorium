@@ -391,6 +391,9 @@ export interface PosterEditorCtx {
    */
   defaultBadgeItemTransforms: string | null
   setDefaultBadgeItemTransforms: (v: string | null | ((prev: string | null) => string | null)) => void
+  /** Fallback-layout geometry profile (`fbg`, canonical wire form). Null = fallback follows ranked. */
+  defaultFallbackGeometry: string | null
+  setDefaultFallbackGeometry: (v: string | null | ((prev: string | null) => string | null)) => void
   defaultNetworkLogoScale: number
   setDefaultNetworkLogoScale: (v: number | ((prev: number) => number)) => void
   defaultNetworkLogoOffsetX: number

@@ -20,6 +20,7 @@ import type { PosterImageFormat } from "@/lib/poster-runtime-cache"
 import { type ImageQuality } from "@/lib/image-quality"
 import type { QualityBadgeStyle } from "./badge-styles"
 import { type BadgeItemTransformMap } from "./badge-item-transforms"
+import type { FallbackGeometry } from "./fallback-geometry"
 import type { PreEffects } from "./pre-effects"
 import { type NetworkGeometry,type BadgeGeometryReport } from "./badge-layout"
 
@@ -352,6 +353,12 @@ export interface GenerationInput {
    * renderer only; the client never guesses item geometry.
    */
   badgeItemTransforms?: BadgeItemTransformMap | null
+  /**
+   * Geometry profile of the FALLBACK whole-poster layout (genre, quality,
+   * separate, network, logo: complete scale+X+Y per family). Absent / family
+   * absent = the fallback layout inherits the flat (ranked) values.
+   */
+  fallbackGeometry?: FallbackGeometry | null
   /**
    * Publish the badge GHOSTS in the badge geometry report (box only): the
    * empty quality HOMES and the empty separate-rating SLOTS. Preview

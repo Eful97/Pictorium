@@ -1,4 +1,4 @@
-import type { PosterEditorCtx } from "@/lib/contexts/PosterEditorContext"
+import type { PosterEditorCtx } from "@/lib/contexts/PosterEditorContext"
 import { preEffectsParam } from "./pre-effects"
 import { userFetch } from "@/lib/http"
 import { isProfilelessOnMultiUser, notifyProfilelessOnce } from "@/lib/guest-guard"
@@ -95,6 +95,8 @@ export async function saveDefaults(ed: PosterEditorCtx): Promise<boolean> {
     // Per-item corrections (canonical wire form, null = automatic layout):
     // without it a manual save would drop them from the stored defaults.
     badgeItemTransforms: ed.defaultBadgeItemTransforms ?? null,
+    // Fallback-layout geometry profile: `null` is the explicit clear (PUT merges).
+    fallbackGeometry: ed.defaultFallbackGeometry ?? null,
     networkLogoScale: ed.defaultNetworkLogoScale,
     genreBadgeOffsetX: ed.defaultGenreBadgeOffsetX,
     genreBadgeOffsetY: ed.defaultGenreBadgeOffsetY,

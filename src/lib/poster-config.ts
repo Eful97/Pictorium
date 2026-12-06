@@ -24,6 +24,7 @@ import { sanitizeDisabledContentTags } from "./content-tags"
 import { sanitizeDisabledNetworks } from "./network-keys"
 import { DEFAULT_WATCH_MAX, sanitizeWatchMax, sanitizeWatchRegion } from "./regions"
 import { parseBadgeItemTransforms, type BadgeItemTransformMap } from "./badge-item-transforms"
+import { parseFallbackGeometry, type FallbackGeometry } from "./fallback-geometry"
 import {
   isBadgeStyle,
   isRankingBadgeStyle,
@@ -558,6 +559,8 @@ export interface PosterRenderConfig {
   separateBadgeOffsetX: number
   /** Per-item corrections by stable identity (empty = automatic layout). */
   badgeItemTransforms: BadgeItemTransformMap
+  /** Fallback-layout geometry profile (empty = inherit ranked). */
+  fallbackGeometry: FallbackGeometry
   /** Offset px del gruppo rating separati (negativo = su, positivo = giù). Default 0. */
   separateBadgeOffsetY: number
   logoScale: number | null
@@ -1363,6 +1366,14 @@ export function resolvePosterRenderConfig(input: PosterRenderConfigInput): Poste
     : (m?.badgeItemTransforms ?? configOverride?.badgeItemTransforms ?? esd.badgeItemTransforms ?? null)
   const badgeItemTransforms = parseBadgeItemTransforms(badgeItemTransformsRaw)
 
+  // Fallback-layout geometry (`fbg`): query > config token > effective
+  // per-shape defaults > none. Global only (per-title geometry stays shared by
+  // both layouts); absent = fallback layout inherits the ranked geometry.
+  const qFbg = q.get("fbg")
+  const fallbackGeometry = parseFallbackGeometry(
+    qFbg !== null ? qFbg : (configOverride?.fallbackGeometry ?? esd.fallbackGeometry ?? null),
+  )
+
   // Logo network — stessa catena, stessi bound (%, 10..200).
   const qNScaleNum = q.get("netscale") ? Number(q.get("netscale")) : NaN
   const networkLogoScale = q.get("netscale") !== null
@@ -1602,6 +1613,7 @@ export function resolvePosterRenderConfig(input: PosterRenderConfigInput): Poste
     separateBadgeOffsetX,
     separateBadgeOffsetY,
     badgeItemTransforms,
+    fallbackGeometry,
     logoScale,
     logoOffsetX,
     logoOffsetY,

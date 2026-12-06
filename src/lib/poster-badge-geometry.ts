@@ -70,21 +70,18 @@ export interface BadgeGeometryArgs {
   readonly bottomManual: boolean
   readonly displaced: Set<"network" | "quality" | "genre" | "separate" | "rating">
   readonly input: GenerationInput
+  /** Whole-poster layout decided once in the service (drives the geometry profile). */
+  readonly geometryLayout: BadgeGeometryLayout
   readonly composites: PosterComposite[]
   readonly onBadgeGeometry: ((report: BadgeGeometryReport) => void) | null | undefined
 }
 
 export async function reportBadgeGeometry({
-  framed, isExtraTopBadge, isCard, topBadge, isFresh, finalRankBadge, finalRankLeft, badgeGeo, finalRankTop, isRankNetflixRibbonStyle, logoResult, freshOverlayGeo, cardOverlayGeo, isFixedNetwork, badgeGeoFixedX, badgeGeoItems, netRel, qualityRel, bottomRel, topRel, relGapPx, CW, relMarginPx, relBandBottomMargin, isBottomStyle, qualityStackAnchor, bodyFrame, genreBadgeRect, ratingBox, separateInkSource, qualityInkSource, combinedGenreOX, combinedGenreOY, qualityBadgeOffsetX, qualityBadgeOffsetY, networkLogoOffsetX, networkLogoOffsetY, combinedTopOX, combinedTopOY, topRankLayer, famLayers, qualityDetachedInk, netGeo, relLogoTop, relLogoBottom, CH, onNetworkGeometry, topFixedActive, topAnchorActive, logoAnchorEff, networkManual, qualityManual, separateManual, bottomManual, displaced, input, composites, onBadgeGeometry,
+  framed, isExtraTopBadge, isCard, topBadge, isFresh, finalRankBadge, finalRankLeft, badgeGeo, finalRankTop, isRankNetflixRibbonStyle, logoResult, freshOverlayGeo, cardOverlayGeo, isFixedNetwork, badgeGeoFixedX, badgeGeoItems, netRel, qualityRel, bottomRel, topRel, relGapPx, CW, relMarginPx, relBandBottomMargin, isBottomStyle, qualityStackAnchor, bodyFrame, genreBadgeRect, ratingBox, separateInkSource, qualityInkSource, combinedGenreOX, combinedGenreOY, qualityBadgeOffsetX, qualityBadgeOffsetY, networkLogoOffsetX, networkLogoOffsetY, combinedTopOX, combinedTopOY, topRankLayer, famLayers, qualityDetachedInk, netGeo, relLogoTop, relLogoBottom, CH, onNetworkGeometry, topFixedActive, topAnchorActive, logoAnchorEff, networkManual, qualityManual, separateManual, bottomManual, displaced, input, geometryLayout, composites, onBadgeGeometry,
 }: BadgeGeometryArgs) {
-  const topRankDisplayed = isExtraTopBadge
-    ? false
-    : isCard
-      ? (topBadge?.type === "rank" && isCardRankDisplayable(topBadge.rank))
-      : isFresh
-        ? (topBadge?.type === "rank" && isFreshRank(topBadge.rank))
-        : !!(finalRankBadge && !isExtraTopBadge)
-  const reportLayout: BadgeGeometryLayout = topRankDisplayed ? "ranked" : "fallback"
+  // The layout the renderer already used to pick the geometry profile: the
+  // report can never disagree with the render (fallback profile vs ranked).
+  const reportLayout: BadgeGeometryLayout = geometryLayout
   if (finalRankBadge && finalRankLeft !== null) {
     const topBody = badgeBody(finalRankBadge)
     if (isExtraTopBadge) {
@@ -408,7 +405,7 @@ export async function reportBadgeGeometry({
     layout: reportLayout,
     kind: isExtraTopBadge
       ? (finalRankBadge ? "extra" : null)
-      : topRankDisplayed
+      : reportLayout === "ranked"
         ? "rank"
         : null,
     families: badgeGeo,

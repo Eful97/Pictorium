@@ -33,6 +33,7 @@ import { ANIME_RANK_MAX, parseSashOrder } from "./badge-priority"
 import { MAX_QUALITY_MARKS, isQualityMarkId } from "./quality-badge-pack"
 import { normalizeLogoFont, sanitizeLogoText } from "./text-logo"
 import { canonicalizeBadgeItemTransforms } from "./badge-item-transforms"
+import { canonicalFallbackGeometry } from "./fallback-geometry"
 import { canonicalPreEffects } from "./pre-effects"
 import { FRAME_PARAMS, VARIANT_FRAME_PARAMS, canonicalizeFrameParams } from "./badge-frame"
 import { DEFAULT_IMAGE_QUALITY, THUMBNAIL_BASE_WIDTH, THUMBNAIL_QUALITY_WIDTH, isImageQuality, type ImageQuality } from "./image-quality"
@@ -156,6 +157,9 @@ export const POSTER_CACHE_ALLOWLIST: ReadonlySet<string> = new Set([
   // canonical wire form). Canonicalized below: an invalid value collapses onto
   // absent, so garbage can never fragment the cache with identical pixels.
   "bit",
+  // Fallback-layout geometry profile (genre/quality/separate/network/logo),
+  // canonicalized + quantized below; dropped for anonymous keyless requests.
+  "fbg",
   "bscale", "box", "boy", "gradHeight", "blur", "bf", "bd", "voteAverage",
   "year", "rd", "fad", "mv", "fmt", "format", "shape", "layout", "freshScope", "qgl", "align", "ac",
   "tl", "bl", "bs", "rs", "xbs", "bfont", "ucaseb", "ucaset", "sepcolor", "sepstyle", "ts", "tsh", "dv",
@@ -554,6 +558,11 @@ export function hardenPosterSearchParams(
   if (params.has("bit")) {
     params.set("bit", canonicalizeBadgeItemTransforms(params.get("bit"), { quantize: quantizeNumerics }) ?? "")
   }
+  // `fbg`: same presence rule as `bit` (an explicit empty value clears the
+  // saved profile, absent inherits it), quantized like the group transforms.
+  if (params.has("fbg")) {
+    params.set("fbg", canonicalFallbackGeometry(params.get("fbg"), { quantize: quantizeNumerics }) ?? "")
+  }
   // Cornice qualità (`qfr`): forma "x,y,w,h" in permille, clamp deterministico.
   // Vuoto/`0` = none esplicito (presenza preservata, così un override può
   // azzerare un valore ereditato); invalido = parametro rimosso. Niente
@@ -639,6 +648,7 @@ export function hardenPosterSearchParams(
     // salvato, perché `bit` assente eredita la catena mapping > token >
     // defaults; diversamente era solo un mint di chiavi.
     params.delete("bit")
+    params.delete("fbg")
   }
   // Without an image override the route reads these from TMDB / the mapping:
   // drop them so they neither split the cache nor steer the JustWatch match.

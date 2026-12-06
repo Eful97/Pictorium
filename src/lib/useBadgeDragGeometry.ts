@@ -71,6 +71,7 @@ const NON_SEMANTIC_PREVIEW_PARAMS = new Set([
   "nox",
   "noy",
   "bit",
+  "fbg",
   "debug",
   "netgeo",
 ])

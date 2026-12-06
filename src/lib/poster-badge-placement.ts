@@ -153,7 +153,9 @@ export function resolveBadgePlacement({
   // Cornice `nfr`: vince su ancora/rel/offset/coordinate fisse del network.
   const netFrame: BadgeFrame | null = !isFresh && !isCard && frameShapeApplies("network", shape) ? (input.frames?.network ?? null) : null
   // Qualità: cornice anche in Fresh/Card (`input.frames` = set del layout renderizzato).
-  const qualFrame: BadgeFrame | null = frameShapeApplies("quality", shape) && !groupNotch ? (input.frames?.quality ?? null) : null
+  // Linguetta (notch) + cornice: la cornice sceglie il LATO (centro < metà = sinistra)
+  // e la Y; il gruppo resta incollato al bordo e scala per stare nella cornice.
+  const qualFrame: BadgeFrame | null = frameShapeApplies("quality", shape) && (!groupNotch || (!isFresh && !isCard)) ? (input.frames?.quality ?? null) : null
   // Rating separati (`sfr`): solo colonna Standard (non Fresh/Card). I gate
   // bottom e linguetta sono applicati in placeSeparateRatings.
   // La cornice vince su ancora/offset/posizione automatica.
@@ -188,13 +190,19 @@ export function resolveBadgePlacement({
     && !(isRibbonRankingStyle(rankingBadgeStyle) && topBadge?.type === "rank")
     && isLogoRelativePosition(slotAnchor) ? slotAnchor : null
   const topRightAnchored = topAnchorActive && topBadgeAnchorEff === "tr"
-  const notchEdge: "right" | "left" = isActiveQualityAnchor(qualityAnchorEff) ? (anchorCol(qualityAnchorEff) === "l" ? "left" : "right") : (
+  const notchEdgeAuto: "right" | "left" = isActiveQualityAnchor(qualityAnchorEff) ? (anchorCol(qualityAnchorEff) === "l" ? "left" : "right") : (
     (isRibbonRankingStyle(rankingBadgeStyle) && ribbonSide === "right" && topBadge?.type === "rank")
     || (showComingSoon && effComingSoonSide === "right")
     || isTopBadgeNumberRightCorner({ topBadgeType: topBadge?.type, rankingBadgeStyle, extraBadgeStyle, ribbonSide, hasTopBadge: !!topBadge })
     || topRightAnchored
     || (!!networkLogo && networkLogoPosition === "top")
   ) ? "left" : "right"
+  // Lato effettivo della linguetta qualità: con cornice vince la cornice. I
+  // rating separati seguono invece `notchEdgeAuto` (mai la cornice qualità),
+  // quindi spostare la linguetta non trascina la colonna separati.
+  const notchEdge: "right" | "left" = qualFrame && groupNotch
+    ? (qualFrame.x + qualFrame.w / 2 < 500 ? "left" : "right")
+    : notchEdgeAuto
 
   // Placca staccata: solo gli stili centrati (il nastro resta ancorato)
   // con offset Y esplicito arrotondano tutti e 4 gli angoli. Calcolato qui
@@ -252,7 +260,7 @@ export function resolveBadgePlacement({
   // niente). La chiave usa l'EFFETTIVA (gated dal legacy toggle): con bq=0 il
   // tier nascosto non entra nella chiave (stesso bitmap dell'age-only senza tier).
   const qualityBadgeKey = hasQualityGroup
-    ? badgeCacheKey("quality", effectiveQuality ?? "noquality", CW, effQualityTopLight, badgeFont, qualityBadgeScale, effQualityBadgeStyle ?? "standard", qualityIconPath ?? "std", formatsKey, ageText !== "" ? `${ageText}:${effAgeBadgeStyle}` : "noage", qualityItemKey, effQualityGroupLayout === "row" ? "row" : undefined, groupNotch ? notchEdge : undefined, qualFrame ? `fr${qualFrame.w}x${qualFrame.h}` : undefined)
+    ? badgeCacheKey("quality", effectiveQuality ?? "noquality", CW, effQualityTopLight, badgeFont, qualityBadgeScale, effQualityBadgeStyle ?? "standard", qualityIconPath ?? "std", formatsKey, ageText !== "" ? `${ageText}:${effAgeBadgeStyle}` : "noage", qualityItemKey, effQualityGroupLayout === "row" ? "row" : undefined, groupNotch ? notchEdge : undefined, qualFrame && !groupNotch ? `fr${qualFrame.w}x${qualFrame.h}` : undefined)
     : null
   const comingSoonKey = showComingSoon
     ? badgeCacheKey("comingsoon", effComingSoonLabel, CW, badgeFont, topLight, effComingSoonSide)
@@ -262,5 +270,5 @@ export function resolveBadgePlacement({
   const combinedTopOY = effTopBadgeOffsetY
   const combinedGenreOX = genreBadgeOffsetX
   const combinedGenreOY = genreBadgeOffsetY
-  return { netFrame, qualFrame, sepFrame, genreBadgeKey, genreLight, genreTypeIcon, rankBadgeKey, isRankDetached, isAnimeRank, qualityBadgeKey, effectiveQuality, effQualityBadgeStyle, effectiveFormats, effQualityTopLight, hasAgeBadge, ageText, effAgeBadgeStyle, itemTransformsForQuality, effQualityGroupLayout, notchEdge, comingSoonKey, effComingSoonLabel, effComingSoonSide, effTopBadgeScale, effQualityGroupScale, netRel, qualityRel, bottomRel, topRel, bottomAnchorEff, combinedGenreOX, genreAtTop, combinedGenreOY, bottomManual, topBadgeStyle, combinedTopOX, topAnchorActive, topBadgeAnchorEff, combinedTopOY, topFixedActive, topRightAnchored, qualityAnchorEff, groupNotch, qualityManual, effectiveItemTransforms, separateItemKey, itemTransformsForSeparate, isExtraTopBadge, isRankNetflixRibbonStyle }
+  return { netFrame, qualFrame, sepFrame, genreBadgeKey, genreLight, genreTypeIcon, rankBadgeKey, isRankDetached, isAnimeRank, qualityBadgeKey, effectiveQuality, effQualityBadgeStyle, effectiveFormats, effQualityTopLight, hasAgeBadge, ageText, effAgeBadgeStyle, itemTransformsForQuality, effQualityGroupLayout, notchEdge, comingSoonKey, effComingSoonLabel, effComingSoonSide, effTopBadgeScale, effQualityGroupScale, netRel, qualityRel, bottomRel, topRel, bottomAnchorEff, combinedGenreOX, genreAtTop, combinedGenreOY, bottomManual, topBadgeStyle, combinedTopOX, topAnchorActive, topBadgeAnchorEff, combinedTopOY, topFixedActive, topRightAnchored, qualityAnchorEff, groupNotch, notchEdgeAuto, qualityManual, effectiveItemTransforms, separateItemKey, itemTransformsForSeparate, isExtraTopBadge, isRankNetflixRibbonStyle }
 }

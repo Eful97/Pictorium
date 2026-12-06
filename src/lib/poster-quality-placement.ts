@@ -251,9 +251,12 @@ export async function placeQualityStack(ed: PlaceQualityStackEditor, p: PlaceQua
       const visTop = box.top + Math.round((box.h - (finalQualityBadge.h - 2 * qPad)) / 2)
       left = visLeft - qPad
       top = visTop - qPad
+      // Linguetta: la cornice sceglie lato (notchEdge, già risolto) e altezza;
+      // il lato dritto resta incollato al bordo del poster.
+      if (groupNotch) left = notchEdge === "right" ? CW - finalQualityBadge.w : 0
       effOX = 0
       effOY = 0
-      qualityFramedLeftCorner = box.left + box.w / 2 < CW / 2
+      qualityFramedLeftCorner = groupNotch ? notchEdge === "left" : box.left + box.w / 2 < CW / 2
     }
 
     // Offset applicato DOPO lo shrink anti-overlap (che ragiona sulla
