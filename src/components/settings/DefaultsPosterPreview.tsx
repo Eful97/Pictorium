@@ -189,6 +189,8 @@ export interface DefaultsPreviewBuildOpts {
   configToken?: string | null
   /** Preset thumbnails: neutral style sample instead of the demo title. */
   neutralSample?: boolean
+  /** Personal/community preset thumbnail: keep the keys the preset owns (trend, genre short, award style, genre-top, overflow, watch max) instead of resetting them to factory. */
+  presetOwned?: boolean
 }
 
 /**
@@ -220,21 +222,24 @@ export function buildDefaultsPreviewUrlFromEditor(
   // date format, genre-top, overflow, content/network exclusions, watch max)
   // is reset to factory so it never leaks into every thumbnail.
   if (opts.neutralSample === true) {
+    const owned = opts.presetOwned === true
     const landKeep: Record<string, unknown> = { ...(ed.landscape as unknown as Record<string, unknown>) }
-    for (const k of ["badgeGenreShort", "awardBadgeStyle", "badgeOverflow", "watchProvidersMax"]) delete landKeep[k]
+    if (!owned) for (const k of ["badgeGenreShort", "awardBadgeStyle", "badgeOverflow", "watchProvidersMax"]) delete landKeep[k]
     ed = {
       ...ed,
-      defaultRankTrend: false,
-      defaultRankTrendLandscape: false,
-      defaultBadgeGenreShort: false,
-      defaultAwardBadgeStyle: undefined,
+      ...(owned ? null : {
+        defaultRankTrend: false,
+        defaultRankTrendLandscape: false,
+        defaultBadgeGenreShort: false,
+        defaultAwardBadgeStyle: undefined,
+        defaultGenreTopWhenFree: false,
+        defaultBadgeOverflow: undefined,
+        defaultWatchProvidersMax: undefined,
+        defaultWatchProvidersMaxLandscape: undefined,
+      }),
       defaultDateFormat: undefined,
-      defaultGenreTopWhenFree: false,
-      defaultBadgeOverflow: undefined,
       defaultDisabledContentTags: [],
       defaultDisabledNetworks: [],
-      defaultWatchProvidersMax: undefined,
-      defaultWatchProvidersMaxLandscape: undefined,
       landscape: landKeep,
     } as unknown as PosterEditorCtx
   }

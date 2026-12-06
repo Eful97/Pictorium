@@ -26,6 +26,7 @@ import {
   FILLER_CORRECTION_DIRECT_VIEWING,
   FILLER_CORRECTION_SOURCES,
   FILLER_CORRECTION_STATUS_LABELS,
+  type FillerCorrectionStatus,
   isFillerCorrectionPrototypeEnabled,
   MAX_BULK_CORRECTION_EPISODES,
   type FillerCorrectionSource,
@@ -99,6 +100,9 @@ const FILLER_STATUS_LABEL_KEYS: Record<EpisodeFillerStatus, string> = {
   anime: "ui.thumbnailFillerStatusAnime",
   filler: "ui.thumbnailFillerStatusFiller",
   mixed: "ui.thumbnailFillerStatusMixed",
+  recap: "ui.thumbnailFillerStatusRecap",
+  lightnovel: "ui.thumbnailFillerStatusLightnovel",
+  manhwa: "ui.thumbnailFillerStatusManhwa",
 }
 
 /** Still provider chosen in the right-pane tabs. */
@@ -1369,7 +1373,7 @@ function EpisodeStillStudio({
                       <p className="text-[11px] leading-relaxed text-zinc-400">
                         Current:{" "}
                         <span className="font-semibold text-zinc-200">
-                          {fillerStatus ? FILLER_CORRECTION_STATUS_LABELS[fillerStatus] : "unknown"}
+                          {fillerStatus ? (FILLER_CORRECTION_STATUS_LABELS as Record<string, string>)[fillerStatus] ?? fillerStatus : "unknown"}
                         </span>
                         {" · "}S{current.season}:E{current.episode}
                         {absoluteEpisode !== null ? ` (absolute ${absoluteEpisode})` : ""}
@@ -1390,7 +1394,7 @@ function EpisodeStillStudio({
                         <option value="" disabled>
                           Select…
                         </option>
-                        {(Object.keys(FILLER_CORRECTION_STATUS_LABELS) as EpisodeFillerStatus[]).map(
+                        {(Object.keys(FILLER_CORRECTION_STATUS_LABELS) as FillerCorrectionStatus[]).map(
                           (status) => (
                             <option key={status} value={status}>
                               {FILLER_CORRECTION_STATUS_LABELS[status]}
@@ -1425,10 +1429,10 @@ function EpisodeStillStudio({
                             >
                               <option value="">
                                 {proposedStatus
-                                  ? `Bulk: ${FILLER_CORRECTION_STATUS_LABELS[proposedStatus]}`
+                                  ? `Bulk: ${(FILLER_CORRECTION_STATUS_LABELS as Record<string, string>)[proposedStatus] ?? proposedStatus}`
                                   : "Bulk type"}
                               </option>
-                              {(Object.keys(FILLER_CORRECTION_STATUS_LABELS) as EpisodeFillerStatus[]).map(
+                              {(Object.keys(FILLER_CORRECTION_STATUS_LABELS) as FillerCorrectionStatus[]).map(
                                 (status) => (
                                   <option key={status} value={status}>
                                     {FILLER_CORRECTION_STATUS_LABELS[status]}

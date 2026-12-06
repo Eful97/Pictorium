@@ -1338,7 +1338,103 @@ export async function jwGraphql<T = unknown>(
   return json.data as T
 }
 
+// Voto IMDb via JustWatch `scoring` (fallback keyless dopo Cinemeta). Ricerca
+// per titolo (searchQuery per id `tt…` non risolve) e match STRETTO per id
+// esterno: mai il primo risultato, altrimenti un voto altrui finisce sul badge.
+// Country/lingua fissi: lo score è globale e il match è per id, non per mercato.
+const TITLE_IMDB_SCORE_QUERY = `query GetTitleImdbScore($filter: TitleFilter) {
+  popularTitles(country: "US", filter: $filter, first: 5) {
+    edges {
+      node {
+        content(country: "US", language: "en") {
+          externalIds { tmdbId imdbId }
+          scoring { imdbScore imdbVotes }
+        }
+      }
+    }
+  }
+}`
+
+export interface JWImdbScore {
+  readonly score: number
+  /** Numero di voti IMDb quando JW lo fornisce, altrimenti null. */
+  readonly votes: number | null
+}
+
+const imdbScoreCache = new Map<string, { data: JWImdbScore | null; timestamp: number; ttl: number }>()
+const imdbScoreInflight = new Map<string, Promise<JWImdbScore | null>>()
+const IMDB_SCORE_NULL_TTL_MS = 60_000
+
+/** Solo per i test/telemetria: parse puro del nodo JW → score valido o null. */
+export function parseJWImdbScore(scoring: unknown): JWImdbScore | null {
+  const s = scoring as { imdbScore?: unknown; imdbVotes?: unknown } | null | undefined
+  const raw = typeof s?.imdbScore === "number" ? s.imdbScore : NaN
+  if (!Number.isFinite(raw) || raw <= 0 || raw > 10) return null
+  const v = typeof s?.imdbVotes === "number" && Number.isFinite(s.imdbVotes) && s.imdbVotes >= 0 ? Math.round(s.imdbVotes) : null
+  return { score: Math.round(raw * 10) / 10, votes: v }
+}
+
+/**
+ * Voto IMDb (0-10) da JustWatch per un titolo già identificato. Richiede il
+ * titolo per la ricerca e almeno un id (imdb/tmdb) per il match stretto.
+ * Null su miss, breaker aperto o errore (mai throw): il chiamante prosegue
+ * col fallback successivo. Errori/abort non vengono cachati.
+ */
+export async function getJWImdbScore(args: {
+  imdbId?: string | null
+  tmdbId?: number | null
+  objectType: "MOVIE" | "SHOW"
+  searchTitle?: string | null
+  signal?: AbortSignal
+}): Promise<JWImdbScore | null> {
+  const imdbId = args.imdbId ? args.imdbId.toLowerCase() : null
+  const tmdbId = typeof args.tmdbId === "number" && Number.isInteger(args.tmdbId) && args.tmdbId > 0 ? args.tmdbId : null
+  const title = args.searchTitle?.trim()
+  if (!title || (!imdbId && tmdbId === null)) return null
+
+  const cacheKey = `${args.objectType}:${imdbId ?? ""}:${tmdbId ?? ""}`
+  const cached = imdbScoreCache.get(cacheKey)
+  if (cached && Date.now() - cached.timestamp < cached.ttl) return cached.data
+  if (isCircuitOpen()) return null
+  if (args.signal?.aborted) return null
+
+  const existing = imdbScoreInflight.get(cacheKey)
+  if (existing) return raceWithAbort(existing, combineAbortSignals(args.signal, JW_TIMEOUT_MS)).catch(() => null)
+
+  const work = (async (): Promise<JWImdbScore | null> => {
+    try {
+      const data = await jwGraphql<{ popularTitles?: { edges?: unknown[] } }>(
+        "GetTitleImdbScore",
+        TITLE_IMDB_SCORE_QUERY,
+        { filter: { objectTypes: [args.objectType], searchQuery: title } },
+        args.signal,
+      )
+      let found: JWImdbScore | null = null
+      for (const e of data?.popularTitles?.edges ?? []) {
+        const content = (e as { node?: { content?: { externalIds?: { imdbId?: unknown; tmdbId?: unknown }; scoring?: unknown } } })?.node?.content
+        const edgeImdb = typeof content?.externalIds?.imdbId === "string" ? content.externalIds.imdbId.toLowerCase() : null
+        const edgeTmdb = Number(content?.externalIds?.tmdbId)
+        if ((imdbId && edgeImdb === imdbId) || (tmdbId !== null && edgeTmdb === tmdbId)) {
+          found = parseJWImdbScore(content?.scoring)
+          break
+        }
+      }
+      if (imdbScoreCache.size >= CACHE_MAX) imdbScoreCache.delete(imdbScoreCache.keys().next().value!)
+      imdbScoreCache.set(cacheKey, { data: found, timestamp: Date.now(), ttl: found ? CACHE_TTL : IMDB_SCORE_NULL_TTL_MS })
+      return found
+    } catch {
+      return null
+    } finally {
+      imdbScoreInflight.delete(cacheKey)
+    }
+  })()
+  imdbScoreInflight.set(cacheKey, work)
+  return work
+}
+
 export function __resetJWRankingsCache(): void {
+  imdbScoreCache.clear()
+  imdbScoreInflight.clear()
   rankingsCache.clear()
   qualityCache.clear()
   availabilityCache.clear()

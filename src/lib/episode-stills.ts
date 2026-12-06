@@ -36,7 +36,7 @@ export const EPISODE_THUMBNAIL_PREVIEW_BADGES = "both"
  * of `manga` (the historical v1 snapshot code) and normalized before the URL
  * is built, so old callers keep working with the new cache key.
  */
-export const EPISODE_FILLER_STATUSES = ["manga", "anime", "filler", "mixed"] as const
+export const EPISODE_FILLER_STATUSES = ["manga", "anime", "filler", "mixed", "recap", "lightnovel", "manhwa"] as const
 export type EpisodeFillerStatus = (typeof EPISODE_FILLER_STATUSES)[number]
 
 /** Banner layout codes accepted by the compositor `fillStyle` parameter. */
@@ -55,6 +55,9 @@ export const EPISODE_FILLER_COLORS: Record<EpisodeFillerStatus, string> = {
   anime: "#A78BFA",
   filler: "#F59E0B",
   mixed: "#38BDF8",
+  recap: "#94A3B8",
+  lightnovel: "#F472B6",
+  manhwa: "#EF4444",
 }
 
 /** Canonical classification code, or null (fail-closed: no banner). */

@@ -147,7 +147,7 @@ new vocabulary.
 
 ### Status codes are language-neutral
 
-`statusCodes` are stable machine codes: `manga`, `anime`, `filler`, `mixed`.
+`statusCodes` are stable machine codes: `manga`, `anime`, `filler`, `mixed` (v2) plus `recap`, `lightnovel`, `manhwa` (own DB schema v3).
 `manga` is the manga-canon family and `anime` the anime-canon family; the
 legacy v1 `canon` code is an alias of `manga` and is never emitted. They are
 **not display labels**. The JSON never contains translated or English UI text
@@ -181,7 +181,7 @@ same field for token-only spaces. It never changes poster bytes.
 
 - OFF (default): `/meta` emits no `fill=` and the compositor URL stays
   byte-identical to the pre-feature representation.
-- ON: `/meta` appends `fill=manga|anime|filler|mixed` only for an episode the
+- ON: `/meta` appends `fill=manga|anime|filler|mixed|recap|lightnovel|manhwa` only for an episode the
   snapshot actually classifies, and only while the space keeps standard TMDB
   S:E ordering (episode groups, TVDB and AniZip remaps suppress the banner).
   The legacy `canon` input is accepted as an alias of `manga`.
@@ -194,7 +194,7 @@ same field for token-only spaces. It never changes poster bytes.
 
 The on-image label is localized per request (`flang` > `Accept-Language` >
 `en`); the snapshot itself stays language-neutral. The four labels are Manga
-Canon (green), Anime Canon (violet), Filler (amber) and Mixed (sky); the legacy
+Canon (green), Anime Canon (violet), Filler (amber) Mixed (sky), Recap (slate `#94A3B8`), Light Novel (pink `#F472B6`) and Manhwa (red `#EF4444`); the legacy
 `canon` input keeps the same green bytes as Manga Canon and shares its
 `:flmanga` cache entry.
 

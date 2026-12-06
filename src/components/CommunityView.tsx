@@ -79,7 +79,7 @@ export function CommunityView() {
       const projected = projectPreset(ed as unknown as ProjectionEditor, live, values, shape, !!ready, !!ready, ready?.fresh ?? false)
       return buildDefaultsPreviewUrlFromEditor(
         { ...ed, ...withTargetExtraCleanup(projected, shape) } as unknown as PosterEditorCtx,
-        { tmdbKey, userId, configToken: localConfigToken, lang, demoMedia: demoMedia ?? null, previewShape: shape, previewFamily: null, neutralSample: true },
+        { tmdbKey, userId, configToken: localConfigToken, lang, demoMedia: demoMedia ?? null, previewShape: shape, previewFamily: null, neutralSample: true, presetOwned: !ready },
       ).url
     } catch {
       return null

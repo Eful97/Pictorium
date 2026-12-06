@@ -2,7 +2,10 @@ import { LOGO_ANCHORS, isLogoAnchor } from "@/lib/logo-layout"
 import { FRAME_KEYS, DEFAULT_LAND_FRAME_KEYS, DEFAULT_VARIANT_FRAME_KEYS, badgeFrameFieldSchema, defaultFrameFieldSchemas, type FrameKey } from "@/lib/badge-frame"
 import { QUALITY_ANCHORS, SEPARATE_ANCHORS, isQualityAnchor, isSeparateAnchor, BOTTOM_ANCHORS, isBottomAnchor, TOP_BADGE_ANCHORS, isTopBadgeAnchor, EXTRA_BADGE_ANCHORS, isExtraBadgeAnchor } from "@/lib/badge-anchor"
 import { z } from "zod"
-import { BADGE_STYLES, RANKING_BADGE_STYLES, EXTRA_BADGE_STYLES, EXTRA_BADGE_FOLLOW_RANK, QUALITY_BADGE_STYLES, AGE_BADGE_STYLES, BADGE_FONTS, SEPARATE_RATINGS_STYLES, DEFAULT_AGE_BADGE_STYLE, DEFAULT_AWARD_BADGE_MODE, DEFAULT_BADGE_FONT, DEFAULT_BADGE_STYLE, DEFAULT_QUALITY_BADGE_STYLE, DEFAULT_RANKING_BADGE_STYLE, isAgeBadgeStyle, isAwardBadgeMode, isBadgeFont, isBadgeStyle, isExtraBadgeStyle, isExtraFollowRank, isQualityBadgeStyle, isRankingBadgeStyle, DEFAULT_QUALITY_BADGE_OFFSET_X_LANDSCAPE, DEFAULT_QUALITY_BADGE_OFFSET_Y_LANDSCAPE, QUALITY_GROUP_LAYOUTS, DEFAULT_QUALITY_GROUP_LAYOUT, isQualityGroupLayout } from "./badge-styles"
+import { BADGE_STYLES, RANKING_BADGE_STYLES, EXTRA_BADGE_STYLES, EXTRA_BADGE_FOLLOW_RANK, QUALITY_BADGE_STYLES, AGE_BADGE_STYLES, BADGE_FONTS, SEPARATE_RATINGS_STYLES, DEFAULT_AGE_BADGE_STYLE, DEFAULT_AWARD_BADGE_MODE, DEFAULT_BADGE_FONT, DEFAULT_BADGE_STYLE, DEFAULT_QUALITY_BADGE_STYLE, DEFAULT_RANKING_BADGE_STYLE, isAgeBadgeStyle, isAwardBadgeMode, isBadgeFont, isBadgeStyle, isExtraBadgeStyle, isExtraFollowRank, isQualityBadgeStyle, isRankingBadgeStyle, DEFAULT_QUALITY_BADGE_OFFSET_X_LANDSCAPE, DEFAULT_QUALITY_BADGE_OFFSET_Y_LANDSCAPE, QUALITY_GROUP_LAYOUTS, DEFAULT_QUALITY_GROUP_LAYOUT, isQualityGroupLayout, AWARD_BADGE_MODES, SEPARATE_BOTTOM_COLORS } from "./badge-styles"
+import { BADGE_OVERFLOW_MODES } from "./badge-overflow"
+import { PRE_EFFECTS_ALL, canonicalPreEffects } from "./pre-effects"
+import { DEFAULT_RATING_SOURCES, parseRatingSources } from "./rating-weights"
 import { KNOWN_VIDEO_FORMATS } from "./av-specs"
 import { isQualityMarkId } from "./quality-badge-pack"
 import { qualityMarkListSchema } from "./validation"
@@ -68,6 +71,13 @@ const landscapeSchema = z.object({
   ageBadge: z.boolean().nullable().optional(),
   ageCountry: z.string().max(8).nullable().optional(),
   ageBadgeStyle: z.enum(AGE_BADGE_STYLES).nullable().optional(),
+  // Personal-owned: the edited shape's own award top-badge mode (null = inherit the flat).
+  awardBadgeStyle: z.enum(AWARD_BADGE_MODES).nullable().optional(),
+  // Per-shape on the server (`land ?? flat`): the edited shape owns its own value.
+  badgeGenreShort: z.boolean().optional(),
+  badgeOverflow: z.enum(BADGE_OVERFLOW_MODES).optional(),
+  watchProvidersMax: z.number().int().min(1).max(6).optional(),
+  preEffects: z.string().regex(/^(0|[bgl]{1,3})$/).optional(),
 }).strict()
 
 /** Valori delle mappe flat->landscape: chiavi del profilo + chiavi cornice portrait (solo proiezione portrait, mai scritte nel profilo). */
@@ -112,7 +122,7 @@ export function pickLandscapeFrames(applied: VisualPresetValues): Partial<Visual
   return out as Partial<VisualPresetValues>
 }
 
-/** Only visual defaults: credentials, providers, catalogs and region never enter a preset. */
+/** Visual defaults only (look + rating-provider selection): credentials, custom-rating endpoints, catalogs, region, tags and networks never enter a preset. */
 export const visualPresetValuesSchema = z.object({
   defaultGlobalBadges: z.boolean(), defaultRankingBadges: z.boolean(),
   defaultBadgeGenre: z.boolean(), defaultBadgeYear: z.boolean(), defaultBadgeRating: z.boolean(), defaultBadgeQuality: z.boolean(),
@@ -134,6 +144,19 @@ export const visualPresetValuesSchema = z.object({
   // resta config, mai nel preset). Assente = OFF come l'icona tipo.
   defaultWatchProviders: z.boolean().default(false),
   defaultRatingSources: z.array(z.string().max(20)).max(20),
+  // Global personal-owned look keys (Informazioni/Badge/Trasforma/Posizione):
+  // optional so legacy presets stay valid; missing fills the factory value at
+  // personal apply (never the live previous look). Bounded enums only.
+  defaultBadgeGenreShort: z.boolean().optional(),
+  defaultUppercaseTop: z.boolean().optional(), defaultUppercaseBottom: z.boolean().optional(),
+  defaultGenreTopWhenFree: z.boolean().optional(), defaultAutoWordmark: z.boolean().optional(),
+  defaultSepColor: z.enum(SEPARATE_BOTTOM_COLORS).optional(),
+  defaultBadgeOverflow: z.enum(BADGE_OVERFLOW_MODES).optional(),
+  defaultPreEffects: z.string().regex(/^(0|[bgl]{1,3})$/).optional(),
+  defaultWatchProvidersMax: z.number().int().min(1).max(6).optional(),
+  // Portrait = defaultRankTrend, landscape snapshot stores the landscape flat here (like defaultTypeIcon).
+  defaultRankTrend: z.boolean().optional(),
+  defaultAwardBadgeStyle: z.enum(AWARD_BADGE_MODES).optional(),
   defaultSashOrder: z.array(z.enum(SASH_BUCKETS)).max(SASH_BUCKETS.length),
   defaultBadgeStyle: z.enum(BADGE_STYLES), defaultRankingBadgeStyle: z.enum(RANKING_BADGE_STYLES),
   // Preset salvati prima del selettore font: assente = "inter" (resa storica).
@@ -490,10 +513,11 @@ export const PRESET_FLAT_TO_LANDSCAPE: Record<string, LandscapeMapKey> = {
  * shape's ranking presentation (layout/scope), standalone extra style and
  * classification (age trio) — the exact omitted appearance fields. Deliberately
  * NOT owned (stay outside personal apply, preserved verbatim like ready):
- * - `defaultRatingSources`: global vote-source selection (no profile key);
  * - `defaultLogoAlign`: global toggle with a per-shape auto contract;
- * - `defaultPosterShape`/fit flags/region/userId/credentials/provider
- *   config/catalogs: delivery and global preferences, never preset content.
+ * - `defaultPosterShape`/region/userId/credentials/provider config/catalogs:
+ *   delivery and global preferences, never preset content.
+ * Rating sources, fit flags and the other global look keys DO ride the
+ * personal apply as flats (`PERSONAL_GLOBAL_FLAT_KEYS`, no profile key).
  */
 export const PERSONAL_FLAT_TO_LANDSCAPE: Record<string, LandscapeMapKey> = {
   ...PRESET_FLAT_TO_LANDSCAPE,
@@ -503,6 +527,71 @@ export const PERSONAL_FLAT_TO_LANDSCAPE: Record<string, LandscapeMapKey> = {
   defaultAgeBadge: "ageBadge",
   defaultAgeCountry: "ageCountry",
   defaultAgeBadgeStyle: "ageBadgeStyle",
+  defaultAwardBadgeStyle: "awardBadgeStyle",
+  defaultBadgeGenreShort: "badgeGenreShort",
+  defaultBadgeOverflow: "badgeOverflow",
+  defaultWatchProvidersMax: "watchProvidersMax",
+  defaultPreEffects: "preEffects",
+}
+
+/**
+ * Global (non-profile) flat keys a personal preset owns: Informazioni, Badge,
+ * Trasforma and Posizione look settings with no landscape profile key. Written
+ * as flats by BOTH shape applies. Excluded on purpose: credentials/API keys,
+ * custom-rating endpoints (SSRF), region, tags/networks, rotation/data prefs,
+ * delivery shape and miniature settings. Factory values fill legacy presets.
+ */
+const PERSONAL_GLOBAL_FACTORY = {
+  defaultUppercaseTop: false,
+  defaultUppercaseBottom: false,
+  defaultGenreTopWhenFree: false,
+  defaultAutoWordmark: true,
+  defaultSepColor: "auto",
+  defaultRankTrend: false,
+} as const
+/** Per-shape owned flats (profile key via PERSONAL_FLAT_TO_LANDSCAPE): factory fill only. */
+const PERSONAL_SHAPE_FACTORY = {
+  defaultBadgeGenreShort: false,
+  defaultBadgeOverflow: "move",
+  defaultWatchProvidersMax: 3,
+  defaultPreEffects: PRE_EFFECTS_ALL,
+} as const
+const PERSONAL_GLOBAL_FLAT_KEYS: readonly string[] = [
+  ...Object.keys(PERSONAL_GLOBAL_FACTORY),
+  "defaultRatingSources",
+  "defaultPortraitFitEnabled",
+  "defaultLandscapeFitEnabled",
+]
+
+/**
+ * Defined global flats of a (normalized) personal preset; arrays are copied.
+ * Only the fit flag of the edited shape is written (the other canvas stays live).
+ */
+function pickPersonalGlobals(values: VisualPresetValues, shape: "portrait" | "landscape"): Record<string, unknown> {
+  const src = values as unknown as Record<string, unknown>
+  const otherFit = shape === "portrait" ? "defaultLandscapeFitEnabled" : "defaultPortraitFitEnabled"
+  const out: Record<string, unknown> = {}
+  for (const k of PERSONAL_GLOBAL_FLAT_KEYS) {
+    if (k === otherFit) continue
+    const v = src[k]
+    if (v !== undefined) out[k] = Array.isArray(v) ? [...v] : v
+  }
+  return out
+}
+
+/**
+ * Non-profile flats the PERSONAL landscape apply writes (globals, the
+ * landscape rank trend / type icon / watch flag): the Presets tab and the
+ * community apply commit only the profile otherwise, so they spread this too.
+ */
+export function personalLandscapeFlatPatch(applied: VisualPresetValues): Record<string, unknown> {
+  const src = applied as unknown as Record<string, unknown>
+  const out = pickPersonalGlobals(applied, "landscape")
+  for (const k of ["defaultRankTrendLandscape", "defaultTypeIconLandscape", "defaultWatchProviders"]) {
+    if (src[k] !== undefined) out[k] = src[k]
+  }
+  delete out.defaultRankTrend
+  return out
 }
 
 /**
@@ -531,6 +620,17 @@ export function normalizePersonalPreset<T extends VisualPresetValues>(values: T)
     v.defaultAgeCountry = DEFAULT_AGE_COUNTRY
   }
   if (v.defaultAgeBadgeStyle === undefined) v.defaultAgeBadgeStyle = DEFAULT_AGE_BADGE_STYLE
+  if (v.defaultAwardBadgeStyle === undefined) v.defaultAwardBadgeStyle = DEFAULT_AWARD_BADGE_MODE
+  for (const [k, factory] of Object.entries({ ...PERSONAL_GLOBAL_FACTORY, ...PERSONAL_SHAPE_FACTORY })) {
+    if (v[k] === undefined) v[k] = factory
+  }
+  // Untrusted (community) input: canonical pre-effects and an allowlisted,
+  // non-empty provider list (garbage-only falls back, never an empty average).
+  v.defaultPreEffects = canonicalPreEffects(v.defaultPreEffects as string) ?? PRE_EFFECTS_ALL
+  if (Array.isArray(v.defaultRatingSources)) {
+    const safe = parseRatingSources((v.defaultRatingSources as string[]).join(","))
+    v.defaultRatingSources = safe && safe.length > 0 ? safe : [...DEFAULT_RATING_SOURCES]
+  }
   const land = { ...((v.landscape ?? {}) as Record<string, unknown>) }
   const profEx = land.extraBadgeStyle
   if (!isExtraFollowRank(profEx) && !isExtraBadgeStyle(typeof profEx === "string" ? profEx : null)) {
@@ -564,6 +664,7 @@ export function normalizePersonalPreset<T extends VisualPresetValues>(values: T)
     ["defaultAgeBadgeStyle", "ageBadgeStyle"],
     ["defaultAgeBadge", "ageBadge"],
     ["defaultAgeCountry", "ageCountry"],
+    ["defaultAwardBadgeStyle", "awardBadgeStyle"],
   ]
   for (const [flatKey, landKey] of inheritFlatToLand) {
     const raw = land[landKey]
@@ -588,7 +689,8 @@ export function normalizePersonalPreset<T extends VisualPresetValues>(values: T)
  * - `landscape`: the other orientation profile — portrait never writes it
  *   (frozen separately by `applyPortraitIsolated`).
  * - `defaultPosterShape`: delivery format, never follows a preset (Badge tab precedent).
- * - `defaultRatingSources`: vote sources shared by server design, no profile key.
+ * - `defaultRatingSources` and the other global look keys: no profile key; the
+ *   PERSONAL apply writes them as flats (`PERSONAL_GLOBAL_FLAT_KEYS`), ready/per-title never do.
  * - `defaultLogoAlign`, `defaultPortraitFitEnabled`, `defaultLandscapeFitEnabled`:
  *   global toggles affecting both formats, no per-shape counterpart.
  * (Credentials/providers/catalogs/region/date-format were never in presets.)
@@ -618,10 +720,11 @@ function portraitPatchWithMap(
  * Personal portrait projection: the preset contract PLUS the owned
  * appearance flats (layout/scope/extra-style/age), canonically normalized
  * first so legacy snapshots without the keys resolve to the factory values
- * instead of inheriting the live previous look. Globals stay excluded.
+ * instead of inheriting the live previous look. Global look flats ride along; delivery stays excluded.
  */
 export function personalPortraitPatch(values: VisualPresetValues): Partial<VisualPresetValues> {
-  return portraitPatchWithMap(withOwnedFrames(normalizePersonalPreset(values)), PERSONAL_FLAT_TO_LANDSCAPE)
+  const owned = withOwnedFrames(normalizePersonalPreset(values))
+  return { ...portraitPatchWithMap(owned, PERSONAL_FLAT_TO_LANDSCAPE), ...pickPersonalGlobals(owned, "portrait") } as Partial<VisualPresetValues>
 }
 
 /**
@@ -659,7 +762,7 @@ function landscapeProfilePatchWithMap(
  * Personal landscape apply patch: the preset contract PLUS the owned
  * appearance keys (layout/scope/extra-style/age), canonically normalized
  * first so legacy snapshots resolve to the factory values instead of
- * inheriting the live previous look. Flats/globals stay byte-identical.
+ * inheriting the live previous look. Portrait flats stay byte-identical; global look flats are written by the apply.
  */
 export function personalLandscapeProfilePatch(values: VisualPresetValues): Partial<LandscapeServerDefaults> {
   return landscapeProfilePatchWithMap(normalizePersonalPreset(values), PERSONAL_FLAT_TO_LANDSCAPE)
@@ -710,6 +813,7 @@ const NULL_INHERIT_LANDSCAPE_KEYS = new Set([
   // Quality group layout: explicit `null` means inherit the flat on every
   // consumer (`land ?? flat`), exactly like the style above.
   "qualityGroupLayout",
+  "awardBadgeStyle",
 ])
 
 /**
@@ -791,7 +895,7 @@ export function resolveEffectiveLandscape(values: VisualPresetValues): VisualPre
  * them — absent keys AND explicit `null` on null-inheriting keys (both mean
  * "follow the flat" on both sides); existing concrete overrides (including
  * explicit logo `null`, which is an auto/zero choice, not inheritance) are
- * untouched. THEN write the mapped portrait flats. Globals and delivery stay
+ * untouched. THEN write the mapped portrait flats. Delivery stays
  * byte-identical, so the other format's effective output cannot move.
  * Surgical: keys the preset leaves equal keep inheriting (sparsity).
  * NOTE: `current.landscape` may carry raw extras outside the preset contract
@@ -806,16 +910,13 @@ export function applyPortraitIsolated(current: VisualPresetValues, preset: Visua
  * Personal portrait apply: the preset contract PLUS the owned appearance
  * flats (layout/scope/extra-style/age), canonically normalized first, with
  * the same other-shape effective freeze — the edited portrait owns its full
- * visual recipe while the landscape effective output cannot move. Globals
- * and delivery stay byte-identical.
+ * visual recipe while the landscape effective output cannot move. Global
+ * look flats are written too; delivery stays byte-identical.
  */
 export function applyPersonalPortraitIsolated(current: VisualPresetValues, preset: VisualPresetValues): VisualPresetValues {
-  return applyPortraitIsolatedWithMap(
-    current,
-    withOwnedFrames(normalizePersonalPreset(preset)),
-    PERSONAL_FLAT_TO_LANDSCAPE,
-    personalNullInheritKeys(),
-  )
+  const owned = withOwnedFrames(normalizePersonalPreset(preset))
+  const applied = applyPortraitIsolatedWithMap(current, owned, PERSONAL_FLAT_TO_LANDSCAPE, personalNullInheritKeys())
+  return { ...applied, ...pickPersonalGlobals(owned, "portrait") } as unknown as VisualPresetValues
 }
 
 /**
@@ -917,7 +1018,12 @@ export function applyLandscapeIsolated(current: VisualPresetValues, preset: Visu
 export function applyPersonalLandscapeIsolated(current: VisualPresetValues, preset: VisualPresetValues): VisualPresetValues {
   const currentLand = { ...(((current.landscape ?? {}) as unknown) as Record<string, unknown>) }
   const patch = personalLandscapeProfilePatch(preset) as unknown as Record<string, unknown>
-  return withLandscapeTypeIcon({ ...current, landscape: { ...currentLand, ...patch } } as unknown as VisualPresetValues, withOwnedFrames(normalizePersonalPreset(preset)))
+  const owned = withOwnedFrames(normalizePersonalPreset(preset))
+  const applied = withLandscapeTypeIcon({ ...current, landscape: { ...currentLand, ...patch } } as unknown as VisualPresetValues, owned)
+  // Global flats ride along; the landscape snapshot's rank-trend lives in its
+  // own flat (portrait flat untouched), like the type icon.
+  const { defaultRankTrend, ...globals } = pickPersonalGlobals(owned, "landscape")
+  return { ...applied, ...globals, defaultRankTrendLandscape: defaultRankTrend === true } as unknown as VisualPresetValues
 }
 
 /**

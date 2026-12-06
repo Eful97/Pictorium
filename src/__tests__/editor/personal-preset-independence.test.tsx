@@ -223,13 +223,19 @@ describe("personal schema owns layout/scope/extra-style/age", () => {
       "defaultPosterShape",
       "defaultPortraitFitEnabled",
       "defaultLandscapeFitEnabled",
+      "defaultUppercaseTop",
+      "defaultSepColor",
     ]) {
       expect(PERSONAL_FLAT_TO_LANDSCAPE, excluded).not.toHaveProperty(excluded)
     }
     const personal = personalPortraitPatch(baseValues()) as unknown as Record<string, unknown>
     for (const key of OWNED_FLAT_KEYS) expect(personal, key).not.toBeUndefined()
-    expect(personal).not.toHaveProperty("defaultRatingSources")
+    // Global look keys have no profile key but ride the personal patch as flats.
+    for (const key of ["defaultRatingSources", "defaultBadgeGenreShort", "defaultBadgeOverflow", "defaultUppercaseTop", "defaultSepColor", "defaultPortraitFitEnabled"]) {
+      expect(personal, key).toHaveProperty(key)
+    }
     expect(personal).not.toHaveProperty("defaultPosterShape")
+    expect(personal).not.toHaveProperty("defaultLogoAlign")
   })
 })
 
@@ -296,11 +302,11 @@ describe("personal apply owns the edited shape (unit)", () => {
       expect(next.defaultAgeBadge).toBe(true)
       expect(next.defaultAgeCountry).toBe("GB")
       expect(next.defaultAgeBadgeStyle).toBe("knockout")
-      // Preserved globals (ownership boundary).
-      expect(next.defaultRatingSources).toEqual(live.defaultRatingSources)
+      // Preset-owned globals (providers, fit) follow the preset; logo align and delivery stay live.
+      expect(next.defaultRatingSources).toEqual(ownedPersonal().defaultRatingSources)
       expect(next.defaultLogoAlign).toEqual(live.defaultLogoAlign)
-      expect(next.defaultPortraitFitEnabled).toBe(live.defaultPortraitFitEnabled)
-      expect(next.defaultLandscapeFitEnabled).toBe(live.defaultLandscapeFitEnabled)
+      expect(next.defaultPortraitFitEnabled).toBe(ownedPersonal().defaultPortraitFitEnabled)
+      expect(next.defaultLandscapeFitEnabled).toBe(ownedPersonal().defaultLandscapeFitEnabled)
       expect(next.defaultPosterShape).toBe(live.defaultPosterShape)
       // Other shape renders identically through the shared endpoint. `xbs`
       // absent (legacy own-rank fallback) and `follow-rank` (explicit
@@ -377,7 +383,7 @@ describe("personal apply owns the edited shape (unit)", () => {
       // Portrait flats, globals and delivery frozen.
       expect(next.defaultBadgeStyle).toBe("shadow")
       expect(next.defaultAgeBadge).toBe(false)
-      expect(next.defaultRatingSources).toEqual(live.defaultRatingSources)
+      expect(next.defaultRatingSources).toEqual(ownedPersonal().defaultRatingSources)
       expect(next.defaultPosterShape).toBe(live.defaultPosterShape)
     }
     expect(new Set(patches).size, "identical owned profile from every seed").toBe(1)
@@ -698,16 +704,6 @@ function seedLiveNoPreset(payload: Record<string, unknown>) {
   seedStorage(payload)
 }
 
-/** Seed-owned prefs a personal apply must preserve verbatim (never reset). */
-function seedOwnedPrefs(): { sources: unknown; portraitFit: unknown; landscapeFit: unknown } {
-  const raw = JSON.parse(localStorage.getItem("badgeDefaults") ?? "{}") as Record<string, unknown>
-  return {
-    sources: raw.defaultRatingSources ?? raw.ratingSources ?? ["imdb", "tmdb"],
-    portraitFit: typeof raw.defaultPortraitFitEnabled === "boolean" ? raw.defaultPortraitFitEnabled : true,
-    landscapeFit: typeof raw.defaultLandscapeFitEnabled === "boolean" ? raw.defaultLandscapeFitEnabled : true,
-  }
-}
-
 describe("SettingsPanel personal portrait independence", () => {
   it("save Fresh personal, then Apple/Fresh/Card/tuned seeds converge (thumb + staged PUT + save)", async () => {
     vi.useRealTimers()
@@ -797,7 +793,7 @@ describe("SettingsPanel personal portrait independence", () => {
       localStorage.clear()
       puts = []
       seed()
-      const owned = seedOwnedPrefs()
+      const seeded = JSON.parse(localStorage.getItem("badgeDefaults") ?? "{}") as Record<string, unknown>
       const { unmount } = renderPanel()
       openPresetTab()
       // Gallery body is closed by default: open it to reach the tile.
@@ -832,10 +828,12 @@ describe("SettingsPanel personal portrait independence", () => {
       })
       // Other shape frozen to the pre-edit effective (never the personal look).
       expect(body.landscape).toMatchObject(frozen)
-      // Preserved globals, never reset by personal looks.
-      expect(body.ratingSources).toEqual(owned.sources)
-      expect(body.defaultPortraitFitEnabled).toBe(owned.portraitFit)
-      expect(body.defaultLandscapeFitEnabled).toBe(owned.landscapeFit)
+      // Preset-owned globals (providers, fit) follow the saved preset, not the seed.
+      const savedValues = presetStore[0].values as Record<string, unknown>
+      expect(body.ratingSources).toEqual(savedValues.defaultRatingSources)
+      expect(body.defaultPortraitFitEnabled).toBe(savedValues.defaultPortraitFitEnabled)
+      // Portrait edit: the landscape canvas fit stays the seed's live value.
+      expect(body.defaultLandscapeFitEnabled).toBe(typeof seeded.defaultLandscapeFitEnabled === "boolean" ? seeded.defaultLandscapeFitEnabled : true)
       expect(screen.getByTestId("settings-save")).toBeDisabled()
       const recipe = { ...(body as Record<string, unknown>) }
       delete recipe.landscape

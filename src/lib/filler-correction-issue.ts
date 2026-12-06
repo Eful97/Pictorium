@@ -540,7 +540,10 @@ export function buildBulkFillerCorrectionIssue(
 }
 
 /** Human label for a proposal (prototype copy, English only). */
-export const FILLER_CORRECTION_STATUS_LABELS: Record<EpisodeFillerStatus, string> = {
+/** Statuses a user can propose (recap/lightnovel/manhwa come from the DB only). */
+export type FillerCorrectionStatus = "manga" | "anime" | "filler" | "mixed"
+
+export const FILLER_CORRECTION_STATUS_LABELS: Record<FillerCorrectionStatus, string> = {
   manga: "Manga canon",
   anime: "Anime canon",
   filler: "Filler",

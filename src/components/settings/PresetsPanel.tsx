@@ -22,6 +22,7 @@ import {
   isTargetLayoutStandard,
   landscapeProfilePatch,
   normalizePresetExtraTuning,
+  personalLandscapeFlatPatch,
   personalLandscapeProfilePatch,
   pickLandscapeFrames,
   portraitPresetPatch,
@@ -144,7 +145,7 @@ export function PresetsPanel({
       // Profile-only commit: flats stay byte-identical (portrait untouched).
       const profile = (isolated.landscape ?? (!ageOff && !readyPin ? personalLandscapeProfilePatch(desired) : landscapeProfilePatch(desired))) as VisualPresetValues["landscape"]
       ed.applyVisualPreset(
-        { landscape: profile, ...pickLandscapeFrames(isolated), ...(ageOff || readyPin ? { defaultWatchProvidersLandscape: false } : null) } as unknown as VisualPresetValues,
+        { landscape: profile, ...pickLandscapeFrames(isolated), ...(ageOff || readyPin ? { defaultWatchProvidersLandscape: false } : personalLandscapeFlatPatch(isolated)) } as unknown as VisualPresetValues,
         "landscape",
         meta,
       )
@@ -157,7 +158,7 @@ export function PresetsPanel({
     try {
       return buildDefaultsPreviewUrlFromEditor(
         { ...ed, ...expectedAfterApply(desired, ageOff, readyPin, freshPin) } as unknown as PosterEditorCtx,
-        { tmdbKey, userId, configToken: localConfigToken, lang, demoMedia: demoMedia ?? null, previewShape: shape, previewFamily: null, neutralSample: true },
+        { tmdbKey, userId, configToken: localConfigToken, lang, demoMedia: demoMedia ?? null, previewShape: shape, previewFamily: null, neutralSample: true, presetOwned: !readyPin },
       ).url
     } catch {
       return null

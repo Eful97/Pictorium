@@ -490,6 +490,10 @@ export async function fetchRenderData(
               wantAnilist,
               wantKitsu,
               wantImdb,
+              jwTitle: titleMeta.autoTitle
+                || getTMDBSessionCache(mediaType, tmdbId, sessionLang)?.details?.title
+                || getTMDBSessionCache(mediaType, tmdbId, sessionLang)?.details?.name
+                || null,
               requestedSources: reqRatingSources,
               ratingWaitMs: RATING_WAIT_MS,
               tmdbFallbackVote: genuineTmdbVote,
