@@ -30,6 +30,16 @@ export interface ChangelogRelease {
  *  (which bumps on every commit and would leave the dot permanently on). */
 export const CHANGELOG: ChangelogRelease[] = [
   {
+    version: "1.29.2",
+    date: "2026-12-06",
+    title: "Release 1.29.2",
+    items: [
+      { type: "feature", text: "Recap, light novel and manhwa episodes get their own filler classification and banner color, in episode previews and thumbnails" },
+      { type: "feature", text: "Personal presets now keep the vote provider and the global look settings (uppercase, top genre or rating, wordmark, separate color, ranking trend, award style, fit) and restore them on apply" },
+      { type: "feature", text: "Recent titles without an MDBList key show the IMDb rating again: after Cinemeta, Pictorium falls back to JustWatch" },
+    ],
+  },
+  {
     version: "1.29.1",
     date: "2026-12-05",
     title: "Release 1.29.1",
