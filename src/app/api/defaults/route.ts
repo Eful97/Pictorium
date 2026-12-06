@@ -123,6 +123,8 @@ const defaultsSchema = z.object({
   qualityBadgeScale: z.number().optional(),
   /** Per-item corrections (stable identity, canonical wire form). Max 4k, bounded. */
   badgeItemTransforms: z.string().max(4096).nullable().optional(),
+  /** Fallback-layout geometry profile (`fbg`, canonical wire form). */
+  fallbackGeometry: z.string().max(200).nullable().optional(),
   separateBadgeScale: z.number().optional(),
   separateBadgeOffsetX: z.number().optional(),
   separateBadgeOffsetY: z.number().optional(),
@@ -292,6 +294,7 @@ const defaultsSchema = z.object({
     qualityBadgeOffsetY: z.number().optional(),
     /** Per-item corrections (stable identity, canonical wire form). */
     badgeItemTransforms: z.string().max(4096).nullable().optional(),
+    fallbackGeometry: z.string().max(200).nullable().optional(),
     separateBadgeScale: z.number().optional(),
     separateBadgeOffsetX: z.number().optional(),
     separateBadgeOffsetY: z.number().optional(),

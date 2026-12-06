@@ -36,6 +36,7 @@ export const LANDSCAPE_RESET_KEYS = [
   "qualityBadgeOffsetX",
   "qualityBadgeOffsetY",
   "badgeItemTransforms",
+  "fallbackGeometry",
   "separateBadgeScale",
   "separateBadgeOffsetX",
   "separateBadgeOffsetY",

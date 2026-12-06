@@ -36,6 +36,7 @@ const RENDER_FILES = [
   "src/lib/award-logos.ts",
   "src/lib/awards.ts",
   "src/lib/badge-item-transforms.ts",
+  "src/lib/fallback-geometry.ts",
   "src/lib/badge-labels.ts",
   "src/lib/badge-priority.ts",
   "src/lib/imdb-top250-data.ts",

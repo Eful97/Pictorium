@@ -30,6 +30,21 @@ export interface ChangelogRelease {
  *  (which bumps on every commit and would leave the dot permanently on). */
 export const CHANGELOG: ChangelogRelease[] = [
   {
+    version: "1.29.3",
+    date: "2026-12-06",
+    title: "Release 1.29.3",
+    items: [
+      { type: "feature", text: "Ranking and fallback layouts now have fully separate geometry: moving or resizing the network logo, genre, quality badge, separate ratings or title logo in one layout no longer moves it in the other" },
+      { type: "feature", text: "The quality notch tab can be moved to the left edge by dragging its purple frame, keeping its size; the frame also sets its height and size, just like the separate ratings tab" },
+      { type: "fix", text: "Adjustments you saved on a single title keep priority over the global fallback layout settings, and those settings now reach the posters shown in Stremio" },
+      { type: "fix", text: "Quality frames saved earlier now apply to the notch tab too: if the tab moved after updating, remove or adjust its purple frame" },
+      { type: "fix", text: "Moving the quality notch tab no longer drags the separate ratings column along with it" },
+      { type: "fix", text: "Applying a preset while in the fallback layout now restores the preset's own sizes and positions instead of keeping the previous ones" },
+      { type: "fix", text: "Landscape posters: the purple frames now match the real quality and age badge style, so the notch tab can be dragged to the left" },
+      { type: "fix", text: "Editorial badge style is now always white with a soft shadow, instead of turning black on light areas and white on dark ones" },
+    ],
+  },
+  {
     version: "1.29.2",
     date: "2026-12-06",
     title: "Release 1.29.2",

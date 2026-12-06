@@ -75,9 +75,15 @@ export function useVisualPresetActions(defaults: EditorDefaults, { setLogoScale,
           l.extraBadgeOffsetX = cleared.offsetX
           l.extraBadgeOffsetY = cleared.offsetY
         }
+        // A preset replaces the whole look of the target: its fallback-layout
+        // geometry profile (`fbg`) is not part of any preset, so it is cleared
+        // (explicit null shadows the saved one) instead of keeping the previous
+        // look's sizes/offsets in the Fallback layout.
+        l.fallbackGeometry = (l.fallbackGeometry as string | null | undefined) ?? null
         patch.landscape = l
       }
     } else {
+      patch.defaultFallbackGeometry = (patch.defaultFallbackGeometry as string | null | undefined) ?? null
       const cleared = clearedExtraForPresetApply(
         {
           scale: patch.defaultTopBadgeScale as number | null | undefined,

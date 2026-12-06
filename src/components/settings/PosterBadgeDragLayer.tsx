@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { useT } from "@/lib/contexts/TranslationContext"
-import { useShapeBadgeGeometryDefaults } from "@/components/settings/useShapeDefaults"
+import { useShapeBadgeDefaults, useShapeBadgeGeometryDefaults } from "@/components/settings/useShapeDefaults"
 import type { BadgeDragGeometryAdapter } from "@/lib/badge-drag-adapter"
 import type { BadgeFamilyMove, BadgeGeometryFamily, BadgeItemMove } from "@/components/settings/useShapeDefaults"
 import { useBadgeDragGeometry } from "@/lib/useBadgeDragGeometry"
@@ -373,11 +373,16 @@ export function PosterBadgeDragLayer({
   // Always called (rules of hooks): the injected adapter wins, so a per-title
   // surface still pays only one cheap context read and never a second drag
   // implementation.
-  const settingsDefaults = useShapeBadgeGeometryDefaults(shape)
-  const defaults = adapter ?? settingsDefaults
   const { geometry, geometryUrl } = useBadgeDragGeometry(previewUrl, enabled)
   const rootRef = useRef<HTMLDivElement | null>(null)
   const lastGeometryRef = useRef<BadgeDragGeometry | null>(null)
+  // The whole-poster layout the renderer actually painted: drags, resizes and
+  // resets of the shared families write THAT layout's profile only (ranked
+  // flat / fallback `fbg`), never the other one.
+  const paintedGeometry = geometry ?? lastGeometryRef.current
+  const paintedLayout = topBadgeLayout(paintedGeometry?.layout ?? null, paintedGeometry?.kind ?? null)
+  const settingsDefaults = useShapeBadgeGeometryDefaults(shape, paintedLayout)
+  const defaults = adapter ?? settingsDefaults
   // Last completed gesture: a second press inside the double-click window
   // starts a reset gesture, never a competing commit.
   const lastGestureRef = useRef<{ key: string; at: number } | null>(null)
@@ -469,10 +474,29 @@ export function PosterBadgeDragLayer({
     : (frameCtx?.[defaultFrameKeyFor(family, shape, frameLayout)] as string | null | undefined) ?? null
   // Notch: gli stili EFFETTIVAMENTE resi. Defaults = stili default; per-titolo =
   // gli stili live del titolo (la preview URL usa quelli, non i default globali).
-  const qualityStyleForFrame = titleFrameSurface ? frameCtx?.qualityBadgeStyle : frameCtx?.defaultQualityBadgeStyle
-  const ageStyleForFrame = titleFrameSurface ? frameCtx?.ageBadgeStyle : frameCtx?.defaultAgeBadgeStyle
+  // Landscape owns its styles (`land.qualityBadgeStyle ?? flat`, same rule as
+  // the preview URL): reading the portrait flat here would show a frame the
+  // renderer ignores (notch tab) or hide one it applies.
+  const shapeBadgeDefaults = useShapeBadgeDefaults(shape === "landscape" ? "landscape" : "portrait")
+  const [defaultQualityStyleScoped] = shapeBadgeDefaults.scoped(
+    "qualityBadgeStyle",
+    frameCtx?.defaultQualityBadgeStyle,
+    () => undefined,
+  )
+  const [defaultAgeStyleScoped] = shapeBadgeDefaults.scoped(
+    "ageBadgeStyle",
+    frameCtx?.defaultAgeBadgeStyle,
+    () => undefined,
+  )
+  const qualityStyleForFrame = titleFrameSurface ? frameCtx?.qualityBadgeStyle : defaultQualityStyleScoped
+  const ageStyleForFrame = titleFrameSurface ? frameCtx?.ageBadgeStyle : defaultAgeStyleScoped
+  // Quality NOTCH tab (Standard): framable too. The frame only chooses the edge
+  // (X picks left/right, like the separate notch), the vertical position and
+  // the size; the tab stays glued to the poster edge.
+  const qualityNotch = frameLayout === "standard"
+    && qualityGroupNotchMaterial(qualityStyleForFrame, ageStyleForFrame) !== null
   const qualityFramable = frameFamOn("quality") && frameCtx !== null
-    && qualityGroupNotchMaterial(qualityStyleForFrame, ageStyleForFrame) === null
+    && (qualityNotch || qualityGroupNotchMaterial(qualityStyleForFrame, ageStyleForFrame) === null)
   // Superficie defaults: la cornice globale (`default*`, mai la bozza per-title)
   // vince; assente = cornice VIRTUALE = box automatico riportato (pad 0), così il
   // box tratteggiato esistente diventa la cornice senza cambiare il poster.
@@ -488,7 +512,14 @@ export function PosterBadgeDragLayer({
     return frameFromReportedBox(box, shown.canvasW, shown.canvasH, 0)
   }
   const frameNetwork = frameFamOn("network") ? (frameNetworkExplicit ?? frameVirtualOf("network")) : null
-  const frameQuality = qualityFramable ? (frameQualityExplicit ?? frameVirtualOf("quality")) : null
+  const frameQuality = qualityFramable
+    ? (() => {
+        const base = frameQualityExplicit ?? frameVirtualOf("quality")
+        if (!base || !qualityNotch) return base
+        // Notch tab: glued to the edge its frame sits closest to.
+        return notchFrameToEdge(base, base.x + base.w / 2 >= 500 ? "right" : "left")
+      })()
+    : null
   // Cornice rating separati: solo colonna Standard (non Fresh/Card, non un
   // layout dove la colonna non esiste). Il box riportato fa da cornice virtuale.
   const separateFramable = frameFamOn("separate") && frameCtx !== null && !!shown?.boxes.separate
@@ -923,6 +954,9 @@ export function PosterBadgeDragLayer({
 
   const frameCanvasW = shown?.canvasW ?? 500
   const frameCanvasH = shown?.canvasH ?? 750
+  /** Frames of a notch tab (separate column / quality group): X picks the edge, Y slides. */
+  const isNotchFrameFamily = (family: FrameFamily): boolean =>
+    (family === "separate" && separateNotch) || (family === "quality" && qualityNotch)
   const frameDisplayOf = (family: FrameFamily): BadgeFrame | null => (family === "network" ? frameNetwork : family === "quality" ? frameQuality : family === "separate" ? frameSeparate : null)
   // Cornice (virtuale o esplicita) disegnata sopra l'handle: l'handle non riceve puntatore.
   const frameOverlays = (family: BadgeDragFamily): boolean =>
@@ -981,7 +1015,7 @@ export function PosterBadgeDragLayer({
       prev.mode === "move" ? moveFrame(prev.base, dx, dy) : resizeFrame(prev.base, prev.corner ?? "se", dx, dy)
     // Notch: la X sceglie il bordo (destra/sinistra), la Y scorre lungo tutto il
     // bordo. Il resize (w/h) resta libero: la linguetta è scalabile.
-    if (prev.family === "separate" && separateNotch && prev.mode === "move") {
+    if (isNotchFrameFamily(prev.family) && prev.mode === "move") {
       const edge = live.x + live.w / 2 >= 500 ? "right" : "left"
       const edgeFrame = notchFrameToEdge(live, edge)
       live = edgeFrame
@@ -1022,7 +1056,7 @@ export function PosterBadgeDragLayer({
     e.preventDefault()
     e.stopPropagation()
     // Notch: su/giù scorrono lungo il bordo; sinistra/destra scelgono il bordo.
-    if (family === "separate" && separateNotch) {
+    if (isNotchFrameFamily(family)) {
       if (vector.x !== 0) {
         const edge = vector.x > 0 ? "right" : "left"
         const next = notchFrameToEdge(base, edge)

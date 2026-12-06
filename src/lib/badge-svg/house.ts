@@ -109,7 +109,7 @@ export function buildHouseGenreSvg(input: HouseGenreInput): { svg: string; w: nu
   } else if (s === "split") {
     result = buildGenreSplitSvg(genreName, voteStr, yearStr, fs, accentColor, !!bottomLight, parts, font)
   } else if (s === "editoriale") {
-    result = buildGenreEditorialSvg(genreName, voteStr, yearStr, fs, !!bottomLight, parts)
+    result = buildGenreEditorialSvg(genreName, voteStr, yearStr, fs, parts)
   } else if (s === "credits") {
     result = buildGenreCreditsSvg(genreName, voteStr, yearStr, fs, !!bottomLight, accentColor, pw, parts, font)
   } else if (s === "bordo") {
@@ -373,7 +373,7 @@ export function buildHouseRankingSvg(input: HouseRankingInput): { svg: string; w
     // the pill-text overflow cap above is irrelevant (fs unused here).
     return buildRankingNumberSvg(rank, pw, font)
   } else if (s === "editoriale") {
-    return buildEditorialLabelSvg(fullText, fs, !!topLight)
+    return buildEditorialLabelSvg(fullText, fs)
   } else if (s === "credits") {
     return buildCreditsLabelSvg(fullText, fs, !!topLight, accentColor, font)
   } else if (s === "tinta") {
@@ -471,7 +471,7 @@ export function buildHouseExtraSvg(input: HouseExtraInput): { svg: string; w: nu
     // rank and extra share the same corner anchor under `rs=number`.
     result = buildRankingCornerSvg(input.label, fs, input.accentColor || "#555555", f)
   } else if (s === "editoriale") {
-    result = buildEditorialLabelSvg(input.label, fs, !!input.topLight)
+    result = buildEditorialLabelSvg(input.label, fs)
   } else if (s === "credits") {
     result = buildCreditsLabelSvg(input.label, fs, !!input.topLight, input.accentColor, f)
   } else if (s === "tinta") {

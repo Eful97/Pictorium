@@ -73,6 +73,8 @@ export interface LandscapeServerDefaults {
   /** Layout dei rating separati (default "column" = colonna destra storica). */
   /** Per-ITEM corrections (single rating pill / single quality-AV mark), canonical wire form. Null/absent = automatic layout. */
   badgeItemTransforms?: string | null
+  /** Fallback-layout geometry profile (`fbg`, canonical wire form). Null/absent = fallback layout inherits the ranked geometry. */
+  fallbackGeometry?: string | null
   separateRatingsStyle?: SeparateRatingsStyle
   networkLogoScale?: number
   networkLogoOffsetX?: number
@@ -259,6 +261,8 @@ export interface ServerDefaults extends FrameFields, LandFrameFields, VariantFra
   /** Layout dei rating separati (default "column" = colonna destra storica). */
   /** Per-ITEM corrections (single rating pill / single quality-AV mark), canonical wire form. Null/absent = automatic layout. */
   badgeItemTransforms?: string | null
+  /** Fallback-layout geometry profile (`fbg`, canonical wire form). Null/absent = fallback layout inherits the ranked geometry. */
+  fallbackGeometry?: string | null
   separateRatingsStyle?: SeparateRatingsStyle
   /** Ordine/priorità sash (sottoinsieme ammesso: non listati = spenti). Default = ordine standard. */
   sashOrder?: SashBucket[]

@@ -46,6 +46,8 @@ export interface PlaceQualityStackInputs {
   netTopLeftBottom: number | null
   networkLogoForLayout: { png: Buffer; w: number; h: number; networkKey: string; matchedName: string; } | null
   notchEdge: "left" | "right"
+  /** Edge the tab would take without its frame: what the separate column follows. */
+  notchEdgeAuto: "left" | "right"
   pushFam: (fam: "genre" | "quality" | "network" | "separate" | "rating", layer: PosterComposite) => void
   qualityAnchorEff: "auto" | "tl" | "tc" | "tr" | "ml" | "mc" | "mr" | "bl" | "bc" | "br"
   qualityBadgeResult: QualityBadgeGroupResult | null
@@ -73,7 +75,7 @@ export async function placeQualityStack(ed: PlaceQualityStackEditor, p: PlaceQua
     rankingBadgeStyle,
     ribbonSide,
   } = ed
-  const { CH, CW, badgeGeo, badgeGeoItems, displaced, effComingSoonSide, effQualityBadgeStyle, effQualityGroupLayout, effectiveItemTransforms, finalRankBadge, glassLayers, groupNotch, landscapeSharedTopLine, logoResult, logoTopAnchored, netAnchoredRight, netTopLeftBottom, networkLogoForLayout, notchEdge, pushFam, qualityAnchorEff, qualityBadgeResult, qualityDetachedInk, qualityFrame, qualityManual, ribbonLayout, safeQualityBadgeResult, scaledBody, showComingSoon, topAnchorRankRect, topBadge, topCenterRect, topRightAnchored } = p
+  const { CH, CW, badgeGeo, badgeGeoItems, displaced, effComingSoonSide, effQualityBadgeStyle, effQualityGroupLayout, effectiveItemTransforms, finalRankBadge, glassLayers, groupNotch, landscapeSharedTopLine, logoResult, logoTopAnchored, netAnchoredRight, netTopLeftBottom, networkLogoForLayout, notchEdge, notchEdgeAuto, pushFam, qualityAnchorEff, qualityBadgeResult, qualityDetachedInk, qualityFrame, qualityManual, ribbonLayout, safeQualityBadgeResult, scaledBody, showComingSoon, topAnchorRankRect, topBadge, topCenterRect, topRightAnchored } = p
   let { qualityInkSource, qualityStackAnchor } = p
   if (safeQualityBadgeResult) {
     const netBaseTop = Math.round(18 * CH / 570)
@@ -123,7 +125,7 @@ export async function placeQualityStack(ed: PlaceQualityStackEditor, p: PlaceQua
     // la prima (left) del bitmap di gruppo — niente margine netPadX e niente
     // pad ombra sull'asse di aggancio.
     let left = groupNotch
-      ? (notchEdge === "right" ? CW - safeQualityBadgeResult.w : 0)
+      ? (notchEdgeAuto === "right" ? CW - safeQualityBadgeResult.w : 0)
       : isRightRibbonCorner
         ? netPadX - qPad
         : CW - netPadX - (safeQualityBadgeResult.w - qPad)
@@ -205,7 +207,7 @@ export async function placeQualityStack(ed: PlaceQualityStackEditor, p: PlaceQua
           // Lo shrink scala anche il pad: l'ancora resta a box.
           const curPad = Math.round(qPad * scale)
           curLeft = groupNotch
-            ? (notchEdge === "right" ? CW - curW : 0)
+            ? (notchEdgeAuto === "right" ? CW - curW : 0)
             : isRightRibbonCorner ? netPadX - curPad : CW - netPadX - (curW - curPad)
           if (scale <= minScale) break
         }
@@ -237,9 +239,20 @@ export async function placeQualityStack(ed: PlaceQualityStackEditor, p: PlaceQua
     let effOX = qualityBadgeOffsetX
     let effOY = qualityBadgeOffsetY
     let qualityFramedLeftCorner: boolean | null = null
+    // Framed tab: the separate column keeps stacking on the UNFRAMED placement,
+    // so dragging the tab never drags the column.
+    const unframedTab = qualityFrame && groupNotch
+      ? { badge: finalQualityBadge, pad: qPad, top: top + qualityBadgeOffsetY, left: notchEdgeAuto === "right" ? CW - finalQualityBadge.w : 0 }
+      : null
     if (qualityFrame) {
       const box = frameToPx(qualityFrame, CW, CH)
-      const s = containScale(finalQualityBadge.w - 2 * qPad, finalQualityBadge.h - 2 * qPad, box.w, box.h, BADGE_FRAME_REGISTRY.quality.shapes.poster.maxUpscale)
+      // A tab is sized on its visible plate (the box the editor frames), not on
+      // the bitmap with its empty flares and column canvas.
+      const plate = () => groupNotch && qualityBadgeResult?.body
+        ? scaledBody(qualityBadgeResult.body, finalQualityBadge.w / qualityBadgeResult.w)
+        : undefined
+      const natural = plate()
+      const s = containScale(natural?.w ?? finalQualityBadge.w - 2 * qPad, natural?.h ?? finalQualityBadge.h - 2 * qPad, box.w, box.h, BADGE_FRAME_REGISTRY.quality.shapes.poster.maxUpscale)
       if (s !== 1) {
         const newW = Math.max(1, Math.round(finalQualityBadge.w * s))
         const newH = Math.max(1, Math.round(finalQualityBadge.h * s))
@@ -251,9 +264,14 @@ export async function placeQualityStack(ed: PlaceQualityStackEditor, p: PlaceQua
       const visTop = box.top + Math.round((box.h - (finalQualityBadge.h - 2 * qPad)) / 2)
       left = visLeft - qPad
       top = visTop - qPad
+      // Linguetta: la cornice sceglie lato (notchEdge, già risolto) e altezza;
+      // il lato dritto resta incollato al bordo del poster.
+      if (groupNotch) left = notchEdge === "right" ? CW - finalQualityBadge.w : 0
+      const tab = plate()
+      if (tab) top = box.top + Math.round((box.h - tab.h) / 2) - tab.top
       effOX = 0
       effOY = 0
-      qualityFramedLeftCorner = box.left + box.w / 2 < CW / 2
+      qualityFramedLeftCorner = groupNotch ? notchEdge === "left" : box.left + box.w / 2 < CW / 2
     }
 
     // Offset applicato DOPO lo shrink anti-overlap (che ragiona sulla
@@ -362,19 +380,22 @@ export async function placeQualityStack(ed: PlaceQualityStackEditor, p: PlaceQua
     // il padding ombra inferiore (in scala): prima lo stack partiva dal fondo
     // bitmap + 5, cioe ~19px di vuoto sotto la capsula.
     // Senza qualita lo stack sale al top (vedi sotto).
+    const anchorBadge = unframedTab?.badge ?? finalQualityBadge
+    const anchorPad = unframedTab?.pad ?? qPad
+    const anchorTop = unframedTab?.top ?? top + effOY
     const qBottomPad = qualityBadgeResult?.h
-      ? Math.round(TOP_SHADOW_PAD * finalQualityBadge.h / qualityBadgeResult.h)
+      ? Math.round(TOP_SHADOW_PAD * anchorBadge.h / qualityBadgeResult.h)
       : TOP_SHADOW_PAD
     // Gruppo notch: l'ancora è il fondo della LASTRA (sotto ci sono raccordo
     // e pad ombra), scalato con la bitmap finale.
     const qNotchBody = groupNotch && qualityBadgeResult?.body ? qualityBadgeResult.body : null
     qualityStackAnchor = {
       top: qNotchBody && qualityBadgeResult
-        ? top + effOY + Math.round((qNotchBody.top + qNotchBody.h) * finalQualityBadge.h / qualityBadgeResult.h)
-        : top + effOY + finalQualityBadge.h - qBottomPad,
-      centerX: qualityLeftFinal + finalQualityBadge.w / 2,
-      leftCorner: qualityFramedLeftCorner ?? isRightRibbonCorner,
-      boxTop: top + effOY + qPad,
+        ? anchorTop + Math.round((qNotchBody.top + qNotchBody.h) * anchorBadge.h / qualityBadgeResult.h)
+        : anchorTop + anchorBadge.h - qBottomPad,
+      centerX: (unframedTab?.left ?? qualityLeftFinal) + anchorBadge.w / 2,
+      leftCorner: unframedTab ? isRightRibbonCorner : qualityFramedLeftCorner ?? isRightRibbonCorner,
+      boxTop: anchorTop + anchorPad,
       bottomRow: isActiveQualityAnchor(qualityAnchorEff) && anchorRow(qualityAnchorEff) === "b",
     }
   }

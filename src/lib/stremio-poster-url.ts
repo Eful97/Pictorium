@@ -1,3 +1,4 @@
+import { dropTitleOwnedGeometry, parseFallbackGeometry, serializeFallbackGeometry } from "./fallback-geometry"
 import { resolveFramesForShape, variantFrameEntriesForShape, variantFrameValues } from "@/lib/badge-frame"
 import { buildPosterPublicUrl } from "@/lib/poster-public-url"
 import { buildStremioPosterSearchParams } from "@/lib/stremio-poster-params"
@@ -183,6 +184,9 @@ export function buildStremioPosterUrl(input: BuildStremioPosterUrlInput): URL {
     // Per-item corrections: explicit layers only (mapping/profile/flat,
     // null/absent = automatic layout — legacy URLs stay byte-identical).
     badgeItemTransforms: eff?.badgeItemTransforms ?? sd.badgeItemTransforms ?? undefined,
+    fallbackGeometry: serializeFallbackGeometry(
+      dropTitleOwnedGeometry(parseFallbackGeometry(sd.fallbackGeometry), eff, sd, effShape),
+    ),
     sashOrder: sd.sashOrder ?? undefined,
     // Esclusioni automatiche space-wide (flat condivisi, nessun per-titolo):
     // emesse come `dct`/`dnet` solo quando non-vuote (URL legacy invariati).

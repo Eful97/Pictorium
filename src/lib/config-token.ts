@@ -22,6 +22,7 @@ import { retiredBadgeFamilyBindingsSchema } from "@/lib/validation"
 import { MAX_DISABLED_NETWORKS } from "@/lib/network-keys"
 import { parseGenericVariantId } from "@/lib/streaming-catalogs"
 import { canonicalizeBadgeItemTransforms } from "@/lib/badge-item-transforms"
+import { canonicalFallbackGeometry } from "@/lib/fallback-geometry"
 
 // ---- Zod schema (Batch C: sostituisce validazione manuale) ----
 
@@ -156,6 +157,8 @@ export const configTokenSchema = z.object({
   qualityBadgeOffsetY: z.number().finite().optional(),
   /** Per-item corrections (stable identity, canonical wire form), bounded. */
   badgeItemTransforms: z.string().max(4096).nullable().optional(),
+  /** Fallback-layout geometry profile (`fbg`), canonical wire form. */
+  fallbackGeometry: z.string().max(200).nullable().optional(),
   networkLogoScale: z.number().finite().optional(),
   networkLogoOffsetX: z.number().finite().optional(),
   networkLogoOffsetY: z.number().finite().optional(),
@@ -478,6 +481,10 @@ export function decodeConfig(token: string): PictoriumUserConfig | null {
       ...(() => {
         const bit = canonicalizeBadgeItemTransforms(result.data.badgeItemTransforms)
         return bit ? { badgeItemTransforms: bit } : {}
+      })(),
+      ...(() => {
+        const fbg = canonicalFallbackGeometry(result.data.fallbackGeometry)
+        return fbg ? { fallbackGeometry: fbg } : {}
       })(),
       separateBadgeScale: result.data.separateBadgeScale !== undefined ? clamp(Math.round(result.data.separateBadgeScale), 10, 200) : undefined,
       separateBadgeOffsetX: result.data.separateBadgeOffsetX !== undefined ? clamp(Math.round(result.data.separateBadgeOffsetX), -2000, 2000) : undefined,

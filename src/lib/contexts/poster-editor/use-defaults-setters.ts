@@ -7,6 +7,7 @@ import type { AgeBadgeStyle, AwardBadgeMode, SeparateBottomColor } from "@/lib/b
 import { getSeparateBadgeDefaultScale } from "@/lib/badge-styles"
 import { materializeExtraTuning } from "@/lib/extra-materialize"
 import { canonicalizeBadgeItemTransforms } from "@/lib/badge-item-transforms"
+import { canonicalFallbackGeometry } from "@/lib/fallback-geometry"
 import type { ImageQuality } from "@/lib/image-quality"
 import type { EditorDefaults } from "./editor-defaults"
 
@@ -18,7 +19,7 @@ export function useEditorDefaultsSetters(defaults: EditorDefaults) {
   const {
     defaultTopBadgeScale, defaultTopBadgeOffsetX, defaultTopBadgeOffsetY, defaultExtraBadgeScale,
     defaultExtraBadgeOffsetX, defaultExtraBadgeOffsetY, defaultSeparateBadgeScale,
-    defaultBadgeItemTransforms, defaultAgeBadge, defaultAgeCountry, defaultAgeBadgeStyle,
+    defaultBadgeItemTransforms, defaultFallbackGeometry, defaultAgeBadge, defaultAgeCountry, defaultAgeBadgeStyle,
     defaultAwardBadgeStyle, defaultSeparateRatingsStyle, update,
   } = defaults
   const setDefaultBadgeStyle = useDefaultsSetter(update, "defaultBadgeStyle")
@@ -91,6 +92,12 @@ export function useEditorDefaultsSetters(defaults: EditorDefaults) {
       // Canonical at the write boundary: one stored form per configuration.
       update({ defaultBadgeItemTransforms: canonicalizeBadgeItemTransforms(next) })
     }, [defaultBadgeItemTransforms, update])
+  const setDefaultFallbackGeometry = useCallback(
+    (v: string | null | ((prev: string | null) => string | null)) => {
+      const next = typeof v === "function" ? v(defaultFallbackGeometry) : v
+      // Canonical at the write boundary: one stored form per configuration.
+      update({ defaultFallbackGeometry: canonicalFallbackGeometry(next) })
+    }, [defaultFallbackGeometry, update])
   const setDefaultNetworkLogoScale = useDefaultsSetter(update, "defaultNetworkLogoScale")
   const setDefaultNetworkLogoOffsetX = useDefaultsSetter(update, "defaultNetworkLogoOffsetX")
   const setDefaultNetworkLogoOffsetY = useDefaultsSetter(update, "defaultNetworkLogoOffsetY")
@@ -218,6 +225,7 @@ export function useEditorDefaultsSetters(defaults: EditorDefaults) {
     setDefaultGenreBadgeOffsetX, setDefaultGenreBadgeOffsetY, setDefaultQualityBadgeScale,
     setDefaultQualityBadgeOffsetX, setDefaultQualityBadgeOffsetY, setDefaultSeparateBadgeScale,
     setDefaultSeparateBadgeOffsetX, setDefaultSeparateBadgeOffsetY, setDefaultBadgeItemTransforms,
+    setDefaultFallbackGeometry,
     setDefaultNetworkLogoScale, setDefaultNetworkLogoOffsetX, setDefaultNetworkLogoOffsetY,
     setDefaultGlobalBadges, setDefaultRankingBadges, setDefaultBadgeGenre, setDefaultBadgeYear,
     setDefaultBadgeGenreShort, setDefaultBadgeRating, setDefaultBadgeQuality, setDefaultAgeBadge,

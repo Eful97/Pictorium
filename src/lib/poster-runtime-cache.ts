@@ -20,6 +20,7 @@ import { sanitizeDisabledContentTags } from "./content-tags"
 import { sanitizeDisabledNetworks } from "./network-keys"
 import { DEFAULT_WATCH_MAX, sanitizeWatchMax, sanitizeWatchRegion } from "./regions"
 import { canonicalizeBadgeItemTransforms } from "./badge-item-transforms"
+import { canonicalFallbackGeometry } from "./fallback-geometry"
 import { canonicalizeFrameParams } from "./badge-frame"
 import { normalizeLogoFont, sanitizeLogoText } from "./text-logo"
 import { DEFAULT_IMAGE_QUALITY, POSTER_ENCODE_QUALITY, type ImageQuality } from "./image-quality"
@@ -401,6 +402,11 @@ export function normalizePosterCacheParams(
   const bit = params.get("bit")
   if (bit !== null) {
     params.set("bit", canonicalizeBadgeItemTransforms(bit) ?? "")
+  }
+  // `fbg`: explicit empty clears the saved profile; invalid collapses onto it.
+  const fbg = params.get("fbg")
+  if (fbg !== null) {
+    params.set("fbg", canonicalFallbackGeometry(fbg) ?? "")
   }
 
   // F2 cache-key canonicalization: align the key with render semantics for

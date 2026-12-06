@@ -19,15 +19,15 @@ export const EDITORIAL_TRACKING_EM = 0.18
 /**
  * Stile `editoriale` (genere/rating): tipografia maiuscola Oswald SemiBold
  * con tracking largo, separatori "·", stella + voto, e una lineetta sottile
- * centrata sopra. Nessuna placca: ombra morbida sul testo (banda chiara:
- * inchiostro scuro senza ombra). Usa sempre Oswald (è parte dello stile), salvo
+ * centrata sopra. Nessuna placca: sempre bianco con ombra
+ * morbida (nessuna polarità chiaro/scuro). Usa sempre Oswald (è parte dello stile), salvo
  * ebraico/arabo che restano Rubik via `fontFamilyFor`.
  */
-export function buildGenreEditorialSvg(genreName: string, voteStr: string, yearStr: string, fs0: number, bottomLight: boolean, parts?: GenreParts) {
+export function buildGenreEditorialSvg(genreName: string, voteStr: string, yearStr: string, fs0: number, parts?: GenreParts) {
   const opts = normalizeParts(parts)
   const fs = Math.round(fs0 * 0.92)
   const ls = round2(fs * EDITORIAL_TRACKING_EM)
-  const ink = bottomLight ? "rgba(0,0,0,0.85)" : "rgba(255,255,255,0.95)"
+  const ink = "rgba(255,255,255,0.95)"
   const segs: { kind: "text" | "star" | "icon"; text: string }[] = []
   const pushSep = () => { if (segs.length) segs.push({ kind: "text", text: "·" }) }
   if (opts.typeIcon) segs.push({ kind: "icon", text: "" })
@@ -68,8 +68,8 @@ export function buildGenreEditorialSvg(genreName: string, voteStr: string, yearS
   })
   const ruleW = Math.round(fs * 2.8)
   const rule = `<rect x="${round2((renderW - ruleW) / 2)}" y="${ruleY}" width="${ruleW}" height="1.5" fill-opacity="0.85"/>`
-  const shadowDef = bottomLight ? "" : `<filter id="ged" x="-10%" y="-40%" width="120%" height="180%"><feDropShadow dx="0" dy="1" stdDeviation="2.5" flood-color="#000000" flood-opacity="0.75"/></filter>`
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${renderW}" height="${renderH}" viewBox="0 0 ${renderW} ${renderH}"><defs>${shadowDef}</defs><g fill="${ink}"${bottomLight ? "" : ` filter="url(#ged)"`}>${rule}${out}</g></svg>`
+  const shadowDef = `<filter id="ged" x="-10%" y="-40%" width="120%" height="180%"><feDropShadow dx="0" dy="1" stdDeviation="2.5" flood-color="#000000" flood-opacity="0.75"/></filter>`
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${renderW}" height="${renderH}" viewBox="0 0 ${renderW} ${renderH}"><defs>${shadowDef}</defs><g fill="${ink}" filter="url(#ged)">${rule}${out}</g></svg>`
   return { svg, w: renderW, h: renderH }
 }
 
@@ -176,10 +176,10 @@ export function buildCreditsLabelSvg(label: string, fs0: number, light: boolean,
 /**
  * Etichetta editoriale a riga singola (classifica/extra): maiuscolo Oswald 600
  * tracciato come il genere `editoriale`, lineetta sottile SOTTO (il badge sta
- * in alto), nessuna placca, ombra morbida sul testo (assente su fondo chiaro).
+ * in alto), nessuna placca, sempre bianco con ombra morbida sul testo.
  * `padTop` = riserva sopra come la pill (il badge galleggia sotto il bordo).
  */
-export function buildEditorialLabelSvg(label: string, fs0: number, light: boolean, padTop = TOP_SHADOW_PAD) {
+export function buildEditorialLabelSvg(label: string, fs0: number, padTop = TOP_SHADOW_PAD) {
   const text = label.toLocaleUpperCase()
   const fs = Math.round(fs0 * 0.95)
   const ls = round2(fs * EDITORIAL_TRACKING_EM)
@@ -191,12 +191,12 @@ export function buildEditorialLabelSvg(label: string, fs0: number, light: boolea
   const ty = padTop + textH / 2
   const ruleY = Math.round(padTop + textH + ruleGap)
   const renderH = ruleY + 2 + TOP_SHADOW_PAD
-  const ink = light ? "rgba(0,0,0,0.85)" : "rgba(255,255,255,0.95)"
+  const ink = "rgba(255,255,255,0.95)"
   const ruleW = Math.round(Math.min(textW, fs * 2.8))
-  const shadowDef = light ? "" : `<filter id="gel" x="-10%" y="-40%" width="120%" height="180%"><feDropShadow dx="0" dy="1" stdDeviation="2.5" flood-color="#000000" flood-opacity="0.75"/></filter>`
+  const shadowDef = `<filter id="gel" x="-10%" y="-40%" width="120%" height="180%"><feDropShadow dx="0" dy="1" stdDeviation="2.5" flood-color="#000000" flood-opacity="0.75"/></filter>`
   const body = `<text x="${round2(renderW / 2)}" y="${round2(ty)}" text-anchor="middle" dominant-baseline="central" font-family="${fontFamilyFor(text, "oswald")}" font-weight="600" font-size="${fs}" letter-spacing="${ls}" textLength="${Math.max(1, Math.round(textW))}" lengthAdjust="spacing">${escSvg(text)}</text>` +
     `<rect x="${round2((renderW - ruleW) / 2)}" y="${ruleY}" width="${ruleW}" height="1.5" fill-opacity="0.85"/>`
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${renderW}" height="${renderH}" viewBox="0 0 ${renderW} ${renderH}"><defs>${shadowDef}</defs><g fill="${ink}"${light ? "" : ` filter="url(#gel)"`}>${body}</g></svg>`
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${renderW}" height="${renderH}" viewBox="0 0 ${renderW} ${renderH}"><defs>${shadowDef}</defs><g fill="${ink}" filter="url(#gel)">${body}</g></svg>`
   return { svg, w: renderW, h: renderH }
 }
 
@@ -208,7 +208,7 @@ export function buildEditorialLabelSvg(label: string, fs0: number, light: boolea
  * Oswald 600 tracciata con lineetta sottile sotto, nessuna placca. `targetW`
  * pinna la colonna comune (font ridotto per stare dentro, mai stirato).
  */
-export function buildEditorialMarkSvg(label: string, fs: number, light: boolean, targetW?: number) {
+export function buildEditorialMarkSvg(label: string, fs: number, targetW?: number) {
   const text = label.toLocaleUpperCase()
   // Senza placca la scatola piena (1.8fs) lascia troppo vuoto tra i marchi
   // della colonna: altezza 1.35fs e margini laterali 0.35fs (la pila avanza
@@ -225,10 +225,10 @@ export function buildEditorialMarkSvg(label: string, fs: number, light: boolean,
   const ty = TOP_SHADOW_PAD + boxH / 2 - efs * 0.08
   const ruleW = Math.round(Math.min(textW, efs * 1.6))
   const ruleY = Math.round(TOP_SHADOW_PAD + boxH / 2 + efs * 0.62)
-  const ink = light ? "rgba(0,0,0,0.85)" : "rgba(255,255,255,0.95)"
-  const shadowDef = light ? "" : `<filter id="gem" x="-20%" y="-40%" width="140%" height="180%"><feDropShadow dx="0" dy="1" stdDeviation="2" flood-color="#000000" flood-opacity="0.75"/></filter>`
+  const ink = "rgba(255,255,255,0.95)"
+  const shadowDef = `<filter id="gem" x="-20%" y="-40%" width="140%" height="180%"><feDropShadow dx="0" dy="1" stdDeviation="2" flood-color="#000000" flood-opacity="0.75"/></filter>`
   const body = `<text x="${round2(cx)}" y="${round2(ty)}" text-anchor="middle" dominant-baseline="central" font-family="${fontFamilyFor(text, "oswald")}" font-weight="600" font-size="${efs}" letter-spacing="${ls}" textLength="${Math.max(1, Math.round(textW))}" lengthAdjust="spacing">${escSvg(text)}</text>` +
     `<rect x="${round2(cx - ruleW / 2)}" y="${ruleY}" width="${ruleW}" height="1.5" fill-opacity="0.8"/>`
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${renderW}" height="${renderH}" viewBox="0 0 ${renderW} ${renderH}"><defs>${shadowDef}</defs><g fill="${ink}"${light ? "" : ` filter="url(#gem)"`}>${body}</g></svg>`
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${renderW}" height="${renderH}" viewBox="0 0 ${renderW} ${renderH}"><defs>${shadowDef}</defs><g fill="${ink}" filter="url(#gem)">${body}</g></svg>`
   return { svg, w: renderW, h: renderH }
 }

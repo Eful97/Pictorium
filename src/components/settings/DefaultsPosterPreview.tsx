@@ -107,6 +107,7 @@ interface DefaultsPosterPreviewProps {
     defaultSeparateBadgeOffsetX: number | null
     defaultSeparateBadgeOffsetY: number | null
     defaultBadgeItemTransforms: string | null
+    defaultFallbackGeometry: string | null
     defaultNetworkLogoScale: number
     defaultNetworkLogoOffsetX: number
     defaultNetworkLogoOffsetY: number
@@ -339,6 +340,7 @@ export function buildDefaultsPreviewUrlFromEditor(
       defaultSeparateBadgeOffsetX: ed.defaultSeparateBadgeOffsetX,
       defaultSeparateBadgeOffsetY: ed.defaultSeparateBadgeOffsetY,
       defaultBadgeItemTransforms: ed.defaultBadgeItemTransforms,
+      defaultFallbackGeometry: ed.defaultFallbackGeometry,
       defaultSeparateRatingsStyle: ed.defaultSeparateRatingsStyle,
       defaultNetworkLogoScale: ed.defaultNetworkLogoScale,
       defaultNetworkLogoOffsetX: ed.defaultNetworkLogoOffsetX,
@@ -602,6 +604,7 @@ export function DefaultsPosterPreview({ compact, floating, suspended, previewSha
     ed.defaultSeparateBadgeOffsetX,
     ed.defaultSeparateBadgeOffsetY,
     ed.defaultBadgeItemTransforms,
+    ed.defaultFallbackGeometry,
     ed.defaultSeparateRatingsStyle,
     ed.defaultNetworkLogoScale,
     ed.defaultNetworkLogoOffsetX,

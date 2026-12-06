@@ -43,11 +43,17 @@ function mergeRetiredBadgePresetsField(
  * non c'è overlay da applicare (shape portrait o nessun profilo).
  */
 export function effectiveDefaultsForShape(defaults: ServerDefaults, shape: "poster" | "landscape"): ServerDefaults {
-  if (shape !== "landscape" || !defaults.landscape) return defaults
+  if (shape !== "landscape") return defaults
+  // Fallback-layout geometry is canvas-bound: landscape never inherits the
+  // portrait profile (absent = fallback layout follows the landscape ranked values).
+  if (!defaults.landscape) {
+    return defaults.fallbackGeometry ? { ...defaults, fallbackGeometry: null } : defaults
+  }
   // Lo spread preserva di proposito gli explicit-null ereditari del profilo
   // (ogni consumer normalizza via `??` sul flat): il cast mantiene la vista
   // storica del tipo senza alterare il runtime.
   const merged = { ...defaults, ...pickDefined(defaults.landscape) } as ServerDefaults
+  merged.fallbackGeometry = defaults.landscape.fallbackGeometry ?? null
   // La mappa per-family fonde chiave-per-chiave, non viene sostituita in
   // blocco: `pickDefined` sopra copierebbe la sola mappa di profilo (o la
   // scarterebbe se null), perdendo l'eredità del flat per le family assenti.

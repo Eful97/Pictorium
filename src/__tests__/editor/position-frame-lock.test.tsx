@@ -90,10 +90,10 @@ describe("PositionControls quality frame lock (per-title)", () => {
     expect(screen.queryByTestId("badge-frame-quality-remove-title")).toBeNull()
   })
 
-  it("notch quality style drops the frame", () => {
+  it("notch quality tab locks to the frame in Standard", () => {
     h.ed = baseEd({ qualityBadgeStyle: "notch-vetro", ageBadgeStyle: "notch-crema", defaultQualityFrame: G })
     render(<PositionControls />)
-    expect(qLocked()).toBe(false)
+    expect(qLocked()).toBe(true)
   })
 })
 

@@ -1,4 +1,4 @@
-import type { LogoAnchor } from "@/lib/logo-layout"
+import type { LogoAnchor } from "@/lib/logo-layout"
 import { PRE_EFFECTS_ALL, canonicalPreEffects } from "./pre-effects"
 import type { QualityAnchor, SeparateAnchor, BottomAnchor, TopBadgeAnchor, ExtraBadgeAnchor } from "@/lib/badge-anchor"
 import { getDomain } from "./utils"
@@ -27,6 +27,7 @@ import { isQualityGroupLayout } from "./badge-styles"
 import type { SeparateBottomColor } from "./badge-styles"
 import { getSeparateBadgeDefaultScale, getSeparateRatingsStyleForShape, getQualityBadgeOffsetDefault, normalizeQualityBadgeStyleForTransport } from "./badge-styles"
 import { canonicalizeBadgeItemTransforms } from "./badge-item-transforms"
+import { canonicalFallbackGeometry } from "./fallback-geometry"
 import type { LandscapeServerDefaults } from "./server-defaults"
 import { DEFAULT_SASH_ORDER, NEXT_EPISODE_BADGE_KEY, type SashBucket } from "./badge-priority"
 import { sanitizeDisabledContentTags } from "./content-tags"
@@ -145,6 +146,8 @@ interface BadgeParams {
    * `bit=`, which overrides the saved corrections with the automatic layout.
    */
   badgeItemTransforms?: string | null
+  /** Fallback-layout geometry profile (`fbg`); explicit empty = inherit ranked. */
+  fallbackGeometry?: string | null
   /** Offset px del badge qualità. */
   qualityBadgeOffsetX: number
   qualityBadgeOffsetY: number
@@ -665,6 +668,11 @@ export function buildPreviewUrl(ps: PosterState, bp: BadgeParams, configToken?: 
   // Legacy callers without this field still leave the query absent.
   const bit = canonicalizeBadgeItemTransforms(bp.badgeItemTransforms)
   if (bp.badgeItemTransforms !== undefined) params.push(`bit=${encodeURIComponent(bit ?? "")}`)
+  // Fallback-layout geometry: explicit (even empty) when the caller owns it,
+  // so a cleared draft never falls back to the saved profile (WYSIWYG).
+  if (bp.fallbackGeometry !== undefined) {
+    params.push(`fbg=${encodeURIComponent(canonicalFallbackGeometry(bp.fallbackGeometry) ?? "")}`)
+  }
   params.push(`qox=${bp.qualityBadgeOffsetX}`)
   params.push(`qoy=${bp.qualityBadgeOffsetY}`)
   params.push(`netscale=${bp.networkLogoScale}`)
@@ -906,6 +914,8 @@ export interface DefaultsPreviewParams {
   defaultSeparateBadgeOffsetY?: number | null
   /** Per-item corrections (canonical wire form; null/absent = automatic). */
   defaultBadgeItemTransforms?: string | null
+  /** Fallback-layout geometry profile of the portrait flat (`fbg`). */
+  defaultFallbackGeometry?: string | null
   defaultQualityBadgeOffsetX?: number
   defaultQualityBadgeOffsetY?: number
   defaultNetworkLogoScale?: number
@@ -1244,6 +1254,12 @@ export function buildDefaultsPreviewUrl(bp: DefaultsPreviewParams): string {
   // to saved defaults. An owned landscape null also means automatic layout.
   const previewBit = canonicalizeBadgeItemTransforms(pick(land.badgeItemTransforms, bp.defaultBadgeItemTransforms) ?? null)
   params.push(`bit=${encodeURIComponent(previewBit ?? "")}`)
+  // Fallback-layout geometry is canvas-bound: landscape owns its profile and
+  // never inherits the portrait one (absent = fallback follows ranked).
+  const previewFbg = canonicalFallbackGeometry(
+    previewLandscape ? (land.fallbackGeometry ?? null) : (bp.defaultFallbackGeometry ?? null),
+  )
+  params.push(`fbg=${encodeURIComponent(previewFbg ?? "")}`)
   params.push(`qox=${pick(land.qualityBadgeOffsetX, bp.defaultQualityBadgeOffsetX) ?? getQualityBadgeOffsetDefault(previewLandscape ? "landscape" : "poster", "x")}`)
   params.push(`qoy=${pick(land.qualityBadgeOffsetY, bp.defaultQualityBadgeOffsetY) ?? getQualityBadgeOffsetDefault(previewLandscape ? "landscape" : "poster", "y")}`)
   params.push(`netscale=${pick(land.networkLogoScale, bp.defaultNetworkLogoScale) ?? 100}`)

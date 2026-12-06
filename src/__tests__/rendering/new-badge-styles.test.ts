@@ -57,7 +57,7 @@ describe("new genre builders", () => {
   })
 
   it("editoriale is uppercase tracked Oswald with a rule, no plate", () => {
-    const { svg } = buildGenreEditorialSvg("Crime", "8.0", "2006", 28, false)
+    const { svg } = buildGenreEditorialSvg("Crime", "8.0", "2006", 28)
     expect(svg).toContain(">CRIME<")
     expect(svg).toContain('font-family="Oswald"')
     expect(svg).toContain("letter-spacing=")
@@ -120,7 +120,7 @@ describe("editoriale across families", () => {
   })
 
   it("top label is uppercase tracked Oswald with a rule below the text", () => {
-    const { svg } = buildEditorialLabelSvg("#1 Oggi", 30, false)
+    const { svg } = buildEditorialLabelSvg("#1 Oggi", 30)
     expect(svg).toContain(">#1 OGGI<")
     expect(svg).toContain('font-family="Oswald"')
     const textY = Number(svg.match(/<text[^>]* y="([\d.]+)"/)![1])
@@ -130,8 +130,8 @@ describe("editoriale across families", () => {
   })
 
   it("quality mark keeps the shared text box and pins the group column", () => {
-    const natural = buildEditorialMarkSvg("4K", 17, false)
-    const pinned = buildEditorialMarkSvg("HDR10+", 17, false, natural.w - 28)
+    const natural = buildEditorialMarkSvg("4K", 17)
+    const pinned = buildEditorialMarkSvg("HDR10+", 17, natural.w - 28)
     expect(pinned.w).toBe(natural.w)
     expect(pinned.svg).toContain(">HDR10+<")
   })

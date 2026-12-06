@@ -1,6 +1,7 @@
 import { renderWatchProviderRow } from "@/lib/watch-providers-render"
 import sharp from "sharp"
-import { cardLayoutGeometry } from "./card-layout-geometry"
+import { cardLayoutGeometry, isCardRankDisplayable } from "./card-layout-geometry"
+import { applyLayoutGeometry, resolvePosterGeometryLayout } from "./fallback-geometry"
 import { attachRankTrendArrow, buildRankTrendArrowSvg, placeRankTrendArrow, rankTrendModeFor } from "./rank-trend-label"
 import { renderMultiRatings } from "./multi-rating-renderer"
 import { bottomRingsRowHeight,notchSeparateStepBodyHeight,notchSeparateStepText } from "./separate-rating-renderer"
@@ -113,14 +114,8 @@ export async function generatePosterBuffer(input: GenerationInput): Promise<Buff
     bottomLight: bottomLightOpt,
     topBadgeLight: topBadgeLightOpt,
     genreBadgeLight: genreBadgeLightOpt,
-    logoScale, logoOffsetX, logoOffsetY,
     topBadgeScale, topBadgeOffsetX, topBadgeOffsetY,
     extraBadgeScale, extraBadgeOffsetX, extraBadgeOffsetY,
-    genreBadgeScale, qualityBadgeScale, networkLogoScale,
-    separateBadgeScale,
-    separateBadgeOffsetX, separateBadgeOffsetY,
-    genreBadgeOffsetX, genreBadgeOffsetY, qualityBadgeOffsetX, qualityBadgeOffsetY,
-    networkLogoOffsetX, networkLogoOffsetY,
     mediaType, finalRank, rankTrend, animeRankResult,
     mapping, tmdbNetworks, productionCompanies, tmdbStudios,
     tmdbNetworksDetailed, productionCompaniesDetailed, watchProviders, typeIcon,
@@ -338,6 +333,34 @@ export async function generatePosterBuffer(input: GenerationInput): Promise<Buff
     rawFreshScope,
     topBadge?.type === "rank" ? topBadge.rank : null,
   )
+  // Whole-poster layout actually painted (ranked / fallback), decided ONCE
+  // here: every family geometry below (genre, quality, separate, network,
+  // logo) comes from the matching profile, so moving a badge in one layout
+  // never moves it in the other. No `fbg` = flat values for both (unchanged).
+  const geometryLayout = resolvePosterGeometryLayout({
+    topBadgeType: topBadge?.type,
+    showComingSoon,
+    isFresh,
+    isCard,
+    cardRankDisplayable: topBadge?.type === "rank" && isCardRankDisplayable(topBadge.rank),
+    freshRank: topBadge?.type === "rank" && isFreshRank(topBadge.rank),
+  })
+  const {
+    logoScale, logoOffsetX, logoOffsetY,
+    genreBadgeScale, qualityBadgeScale, networkLogoScale,
+    separateBadgeScale,
+    separateBadgeOffsetX, separateBadgeOffsetY,
+    genreBadgeOffsetX, genreBadgeOffsetY, qualityBadgeOffsetX, qualityBadgeOffsetY,
+    networkLogoOffsetX, networkLogoOffsetY,
+  } = applyLayoutGeometry({
+    logoScale: input.logoScale, logoOffsetX: input.logoOffsetX, logoOffsetY: input.logoOffsetY,
+    genreBadgeScale: input.genreBadgeScale, qualityBadgeScale: input.qualityBadgeScale,
+    networkLogoScale: input.networkLogoScale, separateBadgeScale: input.separateBadgeScale,
+    separateBadgeOffsetX: input.separateBadgeOffsetX, separateBadgeOffsetY: input.separateBadgeOffsetY,
+    genreBadgeOffsetX: input.genreBadgeOffsetX, genreBadgeOffsetY: input.genreBadgeOffsetY,
+    qualityBadgeOffsetX: input.qualityBadgeOffsetX, qualityBadgeOffsetY: input.qualityBadgeOffsetY,
+    networkLogoOffsetX: input.networkLogoOffsetX, networkLogoOffsetY: input.networkLogoOffsetY,
+  }, input.fallbackGeometry, geometryLayout)
   // Cornici per layout: dal layout EFFETTIVAMENTE renderizzato (Fresh/Card
   // ricaduto su Standard = cornice Standard). Da qui `input.frames` è il set
   // del layout renderizzato per tutto il render (placement + composer).
@@ -879,7 +902,7 @@ export async function generatePosterBuffer(input: GenerationInput): Promise<Buff
   // -----------------------------------------------------------------------
   // Anime ranking: il badge anime mostra il numero grande con "anime" sotto.
   // Rilevato quando il topBadge è un rank derivato da animeRankResult.
-  const { netFrame, qualFrame, sepFrame, genreBadgeKey, genreLight, genreTypeIcon, rankBadgeKey, isRankDetached, isAnimeRank, qualityBadgeKey, effectiveQuality, effQualityBadgeStyle, effectiveFormats, effQualityTopLight, hasAgeBadge, ageText, effAgeBadgeStyle, itemTransformsForQuality, effQualityGroupLayout, notchEdge, comingSoonKey, effComingSoonLabel, effComingSoonSide, effTopBadgeScale, effQualityGroupScale, netRel, qualityRel, bottomRel, topRel, bottomAnchorEff, combinedGenreOX, genreAtTop, combinedGenreOY, bottomManual, topBadgeStyle, combinedTopOX, topAnchorActive, topBadgeAnchorEff, combinedTopOY, topFixedActive, topRightAnchored, qualityAnchorEff, groupNotch, qualityManual, effectiveItemTransforms, separateItemKey, itemTransformsForSeparate, isExtraTopBadge, isRankNetflixRibbonStyle } = resolveBadgePlacement({
+  const { netFrame, qualFrame, sepFrame, genreBadgeKey, genreLight, genreTypeIcon, rankBadgeKey, isRankDetached, isAnimeRank, qualityBadgeKey, effectiveQuality, effQualityBadgeStyle, effectiveFormats, effQualityTopLight, hasAgeBadge, ageText, effAgeBadgeStyle, itemTransformsForQuality, effQualityGroupLayout, notchEdge, notchEdgeAuto, comingSoonKey, effComingSoonLabel, effComingSoonSide, effTopBadgeScale, effQualityGroupScale, netRel, qualityRel, bottomRel, topRel, bottomAnchorEff, combinedGenreOX, genreAtTop, combinedGenreOY, bottomManual, topBadgeStyle, combinedTopOX, topAnchorActive, topBadgeAnchorEff, combinedTopOY, topFixedActive, topRightAnchored, qualityAnchorEff, groupNotch, qualityManual, effectiveItemTransforms, separateItemKey, itemTransformsForSeparate, isExtraTopBadge, isRankNetflixRibbonStyle } = resolveBadgePlacement({
     topBadge, animeRankResult, rankingBadgeStyle, extraBadgeStyle, extraBadgeScale, topBadgeScale,
     extraBadgeOffsetX, topBadgeOffsetX, extraBadgeOffsetY, topBadgeOffsetY, badgeQuality, quality,
     videoFormats, ageLabel, badgesEnabled, qualityBadgeStyle, ageBadgeStyle, rawQualityGroupLayout,
@@ -940,7 +963,7 @@ export async function generatePosterBuffer(input: GenerationInput): Promise<Buff
           || coalesceBadgeRender(qualityBadgeKey, async () => {
               // Gruppo con qualità/formati/stile-età EFFETTIVI (legacy-gated):
               // con bq=0 l'age-only non resuscita il tech stack disabilitato.
-              const res = await renderQualityBadgeGroup(effectiveQuality ?? null, effQualityBadgeStyle, effectiveFormats, badgePw, effQualityTopLight, badgeFont, hasAgeBadge ? ageText : null, effAgeBadgeStyle, itemTransformsForQuality, effQualityGroupLayout, notchEdge, qualFrame ? { w: (qualFrame.w * CW) / 1000, h: (qualFrame.h * CH) / 1000 } : null)
+              const res = await renderQualityBadgeGroup(effectiveQuality ?? null, effQualityBadgeStyle, effectiveFormats, badgePw, effQualityTopLight, badgeFont, hasAgeBadge ? ageText : null, effAgeBadgeStyle, itemTransformsForQuality, effQualityGroupLayout, notchEdge, qualFrame && !groupNotch ? { w: (qualFrame.w * CW) / 1000, h: (qualFrame.h * CH) / 1000 } : null)
               if (res) cacheSet(qualityBadgeKey, res, ["badge"], BADGE_CACHE_TTL)
               return res
             }))
@@ -1300,7 +1323,7 @@ export async function generatePosterBuffer(input: GenerationInput): Promise<Buff
   // Il badge centrale resta invariato: se si sovrappone alla qualità,
   // rimpicciolisce la qualità (fino a 0.55x).
   let qualityStackAnchor: { top: number; centerX: number; leftCorner: boolean; boxTop: number; bottomRow: boolean } | null = null
-  ;({ qualityInkSource, qualityStackAnchor } = await placeQualityStack(input, { qualityFrame: qualFrame, CH, CW, badgeGeo, badgeGeoItems, displaced, effComingSoonSide, effQualityBadgeStyle, effQualityGroupLayout, effectiveItemTransforms, finalRankBadge, glassLayers, groupNotch, landscapeSharedTopLine, logoResult, logoTopAnchored, netAnchoredRight, netTopLeftBottom, networkLogoForLayout, notchEdge, pushFam, qualityAnchorEff, qualityBadgeResult, qualityDetachedInk, qualityInkSource, qualityManual, qualityStackAnchor, ribbonLayout, safeQualityBadgeResult, scaledBody, showComingSoon, topAnchorRankRect, topBadge, topCenterRect, topRightAnchored }))
+  ;({ qualityInkSource, qualityStackAnchor } = await placeQualityStack(input, { qualityFrame: qualFrame, CH, CW, badgeGeo, badgeGeoItems, displaced, effComingSoonSide, effQualityBadgeStyle, effQualityGroupLayout, effectiveItemTransforms, finalRankBadge, glassLayers, groupNotch, landscapeSharedTopLine, logoResult, logoTopAnchored, netAnchoredRight, netTopLeftBottom, networkLogoForLayout, notchEdge, notchEdgeAuto, pushFam, qualityAnchorEff, qualityBadgeResult, qualityDetachedInk, qualityInkSource, qualityManual, qualityStackAnchor, ribbonLayout, safeQualityBadgeResult, scaledBody, showComingSoon, topAnchorRankRect, topBadge, topCenterRect, topRightAnchored }))
 
   // `sepanc` (colonna rating separati): manuale = posizione fissa, solo modalità
   // colonna (bottom e Fresh/Card restano sul percorso storico). Il lato notch
@@ -1309,7 +1332,7 @@ export async function generatePosterBuffer(input: GenerationInput): Promise<Buff
   const separateManual = separateManualAnchor !== null
   const sepNotchEdge: "right" | "left" = separateManualAnchor && anchorCol(separateManualAnchor) !== "c"
     ? (anchorCol(separateManualAnchor) === "l" ? "left" : "right")
-    : notchEdge
+    : notchEdgeAuto
   // Colonna rating separati: UN solo bitmap con
   // pill verticali logo-sopra/punteggio-sotto a larghezza uniforme,
   // centrato sull'asse verticale del badge qualità (o all'angolo quando la
@@ -1405,7 +1428,7 @@ export async function generatePosterBuffer(input: GenerationInput): Promise<Buff
   }
   ;({ finalRankLeft, finalRankTop, genreBadgeRect, ratingBox, separateInkSource, qualityInkSource, netGeo } = await reportBadgeGeometry({
     framed: framedFlags(placedFrames),
-    isExtraTopBadge, isCard, topBadge, isFresh, finalRankBadge, finalRankLeft,
+    isExtraTopBadge, isCard, isFresh, finalRankBadge, finalRankLeft, geometryLayout,
     badgeGeo, finalRankTop, isRankNetflixRibbonStyle, logoResult, freshOverlayGeo, cardOverlayGeo,
     isFixedNetwork, badgeGeoFixedX, badgeGeoItems, netRel, qualityRel, bottomRel,
     topRel, relGapPx, CW, relMarginPx, relBandBottomMargin, isBottomStyle,

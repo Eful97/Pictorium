@@ -189,13 +189,45 @@ describe("badge-frame: render", () => {
     expect(framed.geo.framed?.quality).toBe(true)
   })
 
-  it("qfr ignorata con linguetta (groupNotch)", async () => {
+  it("qfr con linguetta (groupNotch): la cornice sceglie lato e altezza, il bordo resta agganciato", async () => {
     const notch = await render({ quality: "4K", qualityBadgeStyle: "notch-vetro" })
-    const framed = await render({
+    // Cornice a sinistra (centro < metà): la linguetta passa al bordo sinistro.
+    const left = await render({
       quality: "4K", qualityBadgeStyle: "notch-vetro",
-      extra: { qualityFrame: parseBadgeFrame("600,850,300,100") },
+      extra: { qualityFrame: parseBadgeFrame("0,500,300,100") },
     })
-    expect(framed.buf.equals(notch.buf)).toBe(true)
+    expect(left.buf.equals(notch.buf)).toBe(false)
+    expect(left.geo.framed?.quality).toBe(true)
+    const q = left.geo.families.quality!
+    expect(q.left).toBeLessThanOrEqual(1)
+  })
+
+  it("qfr presa dal box riportato: la linguetta cambia lato senza cambiare misura", async () => {
+    for (const landscape of [false, true]) {
+      const cfg = { landscape, quality: "4K", qualityBadgeStyle: "notch-vetro" }
+      const plain = await render(cfg)
+      const box = plain.geo.frameFamilies?.quality ?? plain.geo.families.quality!
+      const [W, H] = landscape ? [LAND_W, LAND_H] : [STD_W, STD_H]
+      const frame = notchFrameToEdge(frameFromReportedBox(box, W, H, 0), "left")
+      const moved = await render({ ...cfg, extra: { qualityFrame: frame } })
+      const after = moved.geo.frameFamilies?.quality ?? moved.geo.families.quality!
+      near(after.w, box.w)
+      near(after.h, box.h)
+      near(after.top, box.top)
+    }
+  })
+
+  it("qfr sulla linguetta non sposta la colonna rating separati", async () => {
+    const cfg = {
+      quality: "4K", qualityBadgeStyle: "notch-vetro",
+      separateRatings: [{ id: "imdb", value: 8.1 }, { id: "tmdb", value: 7.4 }],
+    }
+    for (const separateRatingsStyle of ["column", "column-notch-vetro"]) for (const network of [false, true]) {
+      const plain = await render({ ...cfg, network, separateRatingsStyle })
+      const moved = await render({ ...cfg, network, separateRatingsStyle, extra: { qualityFrame: parseBadgeFrame("0,600,300,100") } })
+      expect(plain.geo.families.separate).toBeDefined()
+      expect(moved.geo.families.separate).toEqual(plain.geo.families.separate)
+    }
   })
 
   it("qfr: box visibile contenuto e centrato nella cornice", async () => {

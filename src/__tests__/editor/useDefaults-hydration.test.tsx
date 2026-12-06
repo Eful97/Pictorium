@@ -50,6 +50,7 @@ const USER_SAVED = {
   // Explicit authoring clear: the serializer always emits the key (`null` =
   // automatic layout) because PUT /api/defaults merges over the stored value.
   badgeItemTransforms: null,
+  fallbackGeometry: null,
   qualityBadgeStyle: "standard",
   qualityGroupLayout: "stacked",
   videoFormats: ["dv", "hdr", "hdr10plus", "atmos", "imax"],
