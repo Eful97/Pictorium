@@ -34,9 +34,11 @@ export const CHANGELOG: ChangelogRelease[] = [
     date: "2026-12-06",
     title: "Release 1.29.3",
     items: [
-      { type: "feature", text: "The ranking layout and the fallback layout now keep separate positions and sizes for the network logo, genre, quality, separate ratings and title logo: moving one no longer moves the other" },
-      { type: "feature", text: "The quality notch tab can be moved to the left edge with its purple frame, and the separate ratings column no longer follows it" },
-      { type: "fix", text: "Applying a preset in the fallback layout now restores the preset's own sizes and positions" },
+      { type: "feature", text: "Ranking and fallback layouts now have fully separate geometry: moving or resizing the network logo, genre, quality badge, separate ratings or title logo in one layout no longer moves it in the other" },
+      { type: "feature", text: "The quality notch tab can be moved to the left edge by dragging its purple frame, which also sets its height and size, just like the separate ratings tab" },
+      { type: "fix", text: "Moving the quality notch tab no longer drags the separate ratings column along with it" },
+      { type: "fix", text: "Applying a preset while in the fallback layout now restores the preset's own sizes and positions instead of keeping the previous ones" },
+      { type: "fix", text: "Landscape posters: the purple frames now match the real quality and age badge style, so the notch tab can be dragged to the left" },
     ],
   },
   {
