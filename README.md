@@ -265,6 +265,16 @@ Setup guides: [index](docs/setup-guides.md) · [Stremio addon](docs/discord-stre
 
 ---
 
+## ⭐ Star History
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/chart?repos=eful97/pictorium&type=date&theme=dark&legend=top-left" />
+  <source media="(prefers-color-scheme: light)" srcset="https://api.star-history.com/chart?repos=eful97/pictorium&type=date&legend=top-left" />
+  <img alt="Star History Chart" src="https://api.star-history.com/chart?repos=eful97/pictorium&type=date&legend=top-left" />
+</picture>
+
+---
+
 ## 📄 License & credits
 
 * Released under open-source **GNU Affero General Public License v3.0 (AGPL-3.0)** — see [LICENSE](LICENSE) and [NOTICE](NOTICE).

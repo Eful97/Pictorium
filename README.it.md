@@ -265,6 +265,16 @@ Guide passo-passo (in inglese): [indice](docs/setup-guides.md) · [addon Stremio
 
 ---
 
+## ⭐ Star History
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/chart?repos=eful97/pictorium&type=date&theme=dark&legend=top-left" />
+  <source media="(prefers-color-scheme: light)" srcset="https://api.star-history.com/chart?repos=eful97/pictorium&type=date&legend=top-left" />
+  <img alt="Star History Chart" src="https://api.star-history.com/chart?repos=eful97/pictorium&type=date&legend=top-left" />
+</picture>
+
+---
+
 ## 📄 Licenza e crediti
 
 * Rilasciato sotto licenza open-source **GNU Affero General Public License v3.0 (AGPL-3.0)** — vedi [LICENSE](LICENSE) e [NOTICE](NOTICE).
