@@ -103,8 +103,9 @@ describe("VisualPresetsSection orientation lists", () => {
     // Mapped portrait flats restored…
     expect(after.defaultBadgeStyle).toBe(saved.defaultBadgeStyle)
     expect(after.defaultTopBadgeScale).toBe(saved.defaultTopBadgeScale)
-    // …globals and delivery NOT restored (isolated presets never write them)…
-    expect(after.defaultRatingSources).toEqual(otherSources)
+    // …preset-owned globals (rating providers) restored; logo align and delivery NOT.
+    expect(after.defaultRatingSources).toEqual(saved.defaultRatingSources)
+    expect(otherSources).not.toEqual(saved.defaultRatingSources)
     expect(after.defaultLogoAlign).toBe(otherAlign)
     expect(after.defaultPosterShape).toBe(saved.defaultPosterShape)
     // …explicit landscape override kept, effective landscape bit-identical.
@@ -153,7 +154,8 @@ describe("VisualPresetsSection orientation lists", () => {
     const after = captureVisualPreset(editor())
     expect(after.defaultBadgeStyle).toBe(before.defaultBadgeStyle)
     expect(after.defaultTopBadgeScale).toBe(before.defaultTopBadgeScale)
-    expect(after.defaultRatingSources).toEqual(before.defaultRatingSources)
+    // Rating providers are a preset-owned global: the stored look wins.
+    expect(after.defaultRatingSources).toEqual(BETTER_POSTER_VISUAL_DEFAULTS.defaultRatingSources)
     expect(editor().landscape.badgeStyle).toBe("vetro")
 
     // Delete removes only the landscape twin; the portrait twin survives.

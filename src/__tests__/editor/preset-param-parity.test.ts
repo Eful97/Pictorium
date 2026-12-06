@@ -26,6 +26,7 @@ const EDITOR_ONLY: Readonly<Record<string, string>> = {
   defaultSeparateFrameLandscape: "emitted through the builder's `frames` map, not a flat field",
   defaultSeparateFrame: "emitted as sfr through the builder's `frames` map, not a flat field",
   defaultLandscapeFitEnabled: "same as defaultPortraitFitEnabled, for the landscape canvas",
+  defaultAutoWordmark: "server-side wordmark fallback resolved from saved defaults when a title has no logo, not a poster URL query param",
 }
 
 function interfaceFields(file: string, name: string): Set<string> {

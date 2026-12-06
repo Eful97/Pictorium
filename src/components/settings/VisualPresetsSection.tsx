@@ -231,7 +231,7 @@ export function VisualPresetsSection({ shape = "portrait", enabled = true, galle
   // portrait presets keep the raw capture (stored landscape ignored on apply).
   const captureForShape = () => {
     return shape === "landscape"
-      ? { ...clean, defaultTypeIcon: ed.defaultTypeIconLandscape === true, landscape: resolveEffectiveLandscape(clean) }
+      ? { ...clean, defaultTypeIcon: ed.defaultTypeIconLandscape === true, defaultRankTrend: ed.defaultRankTrendLandscape === true, landscape: resolveEffectiveLandscape(clean) }
       : clean
   }
 

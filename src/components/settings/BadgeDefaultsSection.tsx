@@ -1623,15 +1623,6 @@ export function BadgeDefaultsSection({ active, shape, onPreviewFamilyChange, pre
                   disabled={defaultBottomMetaLocked}
                 />
               </div>
-              <div className="flex items-center justify-between" title={t("ui.badgeGenreShortHint")}>
-                <span className="text-muted">{t("ui.badgeGenreShort")}</span>
-                <Toggle
-                  value={badgeGenreShort}
-                  onChange={(v) => setBadgeGenreShort(v)}
-                  label={t("ui.badgeGenreShort")}
-                />
-              </div>
-              <p className="text-[11px] text-zinc-400 leading-snug -mt-1">{t("ui.badgeGenreShortHint")}</p>
               </fieldset>
               {/* Icona tipo film/serie: glifo davanti alla riga; verticale e landscape indipendenti (segue la forma in modifica). */}
               <div className="flex items-center justify-between" title={t("ui.typeIconHint")}>
@@ -1644,6 +1635,25 @@ export function BadgeDefaultsSection({ active, shape, onPreviewFamilyChange, pre
               </div>
               <p className="text-[11px] text-zinc-400 leading-snug -mt-1">{t("ui.typeIconHint")}</p>
             </div>
+          )}
+
+          {/* Genere abbreviato: opzione estetica staccata dal gruppo
+              genere/anno/icona tipo, sopra "genere e voto in alto". */}
+          {globalBadges && (
+            <fieldset disabled={defaultBottomMetaLocked} className="contents">
+              <div className="pt-2 mt-1 border-t border-surface2/50 space-y-1">
+                <div className="flex items-center justify-between py-1" title={t("ui.badgeGenreShortHint")}>
+                  <span className="text-zinc-300 font-medium">{t("ui.badgeGenreShort")}</span>
+                  <Toggle
+                    value={badgeGenreShort}
+                    onChange={(v) => setBadgeGenreShort(v)}
+                    label={t("ui.badgeGenreShort")}
+                    disabled={defaultBottomMetaLocked}
+                  />
+                </div>
+                <p className="text-[11px] text-zinc-400 leading-snug -mt-1">{t("ui.badgeGenreShortHint")}</p>
+              </div>
+            </fieldset>
           )}
 
           {/* Posizione automatica (non un altro badge): blocco separato con
