@@ -16,6 +16,7 @@ import { type DateFormat, parseDateFormat, getUpcomingReleaseLabel } from "@/lib
 import { sanitizeAgeLabel } from "@/lib/certification"
 import { DEMO_SAMPLE_AGE_LABEL } from "@/lib/demo-samples"
 import { isNextEpisodeDisplayed, resolveReturningSeason } from "@/lib/poster-badge"
+import { secondsUntilDynamicRotationCut } from "@/lib/poster-rotation"
 import { isPreReleaseDetectionUndecided, isRankFactConsumed, resolvePosterFactCapMs, capPosterTtlMs } from "@/lib/poster-freshness"
 import { type ChartFamilyPin, familySlotEndMs, chartSlotEndMs } from "@/lib/chart-generation"
 import { customRankingRemainingMs } from "@/lib/custom-ranking"
@@ -391,7 +392,7 @@ export function resolveFactCap(
         episode: titleMeta.nextEpisodeNumber,
       })
     : null
-  const factCapMs = resolvePosterFactCapMs({
+  const consumedFactMs = resolvePosterFactCapMs({
     trendRankRemainingMs: trendFactMs,
     animeRankRemainingMs: animeFactMs,
     availabilityRemainingMs: offersFactMs,
@@ -400,6 +401,11 @@ export function resolveFactCap(
     returningTakeoverDate: returningSeasonForCap?.takeoverDate ?? null,
     nowMs: factNowMs,
   })
+  // Rotazione attiva: il cut è una scadenza certa come i fatti. Senza questo
+  // la CDN servirebbe in stale-while-revalidate il poster di ieri dopo il cambio.
+  const factCapMs = dynamicCutTtlMs === null
+    ? consumedFactMs
+    : capPosterTtlMs(secondsUntilDynamicRotationCut(factNowMs) * 1000, [consumedFactMs])
   // Base di policy invariata: il cap la restringe soltanto. Senza fatti
   // consumati i rami restano byte-identici allo storico (stesso jitter per
   // i dinamici, scheduled per i mappati).

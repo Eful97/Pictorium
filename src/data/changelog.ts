@@ -34,6 +34,7 @@ export const CHANGELOG: ChangelogRelease[] = [
     date: "2026-12-08",
     title: "Release 1.29.4",
     items: [
+      { type: "fix", text: "Rotating posters no longer show yesterday's image the first time you open them after the daily change" },
       { type: "feature", text: "Three new ring styles for separate ratings that show the score (inside the ring, in a label below, or beside it), in the side column and along the bottom; Card layouts show them as pills" },
       { type: "fix", text: "Tinted and gradient ranking and extra badges at the top are now capsules, like the genre badge at the bottom" },
       { type: "fix", text: "More readable badges: outline age badge, ink notch on dark posters, small text at reduced sizes, HDR10+ inside its mono frame, Roger Ebert mark on dark rating badges, and a better centered number 1 ranking" },
