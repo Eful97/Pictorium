@@ -48,23 +48,12 @@ describe("getEffectiveRotationState", () => {
     expect(state.availablePosters).toEqual(["/a.jpg", "/b.jpg"])
   })
 
-  // Per-poster override: explicit true/false wins, null/absent inherits the
-  // space default (no migration; omitting the argument keeps the legacy off).
-  it("inherits the space default when the per-title flag is null/absent", () => {
-    const m = mapping({ cleanPosters: ["/a.jpg", "/b.jpg"] })
-    expect(m.autoRotateClean).toBeUndefined()
-    expect(getEffectiveRotationState(m).isRotating).toBe(false)
-    expect(getEffectiveRotationState(m, null, false).isRotating).toBe(false)
-    expect(getEffectiveRotationState(m, null, true).isRotating).toBe(true)
-    expect(getEffectiveRotationState(m, null, true).availablePosters).toEqual(["/a.jpg", "/b.jpg"])
-  })
-
-  it("an explicit per-title value wins over the space default", () => {
-    const explicitOn = mapping({ autoRotateClean: true, cleanPosters: ["/a.jpg", "/b.jpg"] })
-    expect(getEffectiveRotationState(explicitOn, null, false).isRotating).toBe(true)
-
-    const explicitOff = mapping({ autoRotateClean: false, cleanPosters: ["/a.jpg", "/b.jpg"] })
-    expect(getEffectiveRotationState(explicitOff, null, true).isRotating).toBe(false)
+  it("a saved title rotates only with an explicit per-title ON", () => {
+    const cleanPosters = ["/a.jpg", "/b.jpg"]
+    expect(getEffectiveRotationState(mapping({ cleanPosters })).isRotating).toBe(false)
+    expect(getEffectiveRotationState(mapping({ autoRotateClean: null, cleanPosters })).isRotating).toBe(false)
+    expect(getEffectiveRotationState(mapping({ autoRotateClean: false, cleanPosters })).isRotating).toBe(false)
+    expect(getEffectiveRotationState(mapping({ autoRotateClean: true, cleanPosters })).isRotating).toBe(true)
   })
 })
 
@@ -287,16 +276,13 @@ describe("getEffectiveBackdropRotationState", () => {
   })
 })
 
-describe("B7: landscape default inheritance (space default)", () => {
-  it("inherits defaultEnabled when the per-title flag is absent", () => {
-    const m = mapping({ cleanBackdrops: ["/a.jpg", "/b.jpg"] })
-    expect(getEffectiveBackdropRotationState(m).isRotating).toBe(false)
-    expect(getEffectiveBackdropRotationState(m, true).isRotating).toBe(true)
-  })
-
-  it("an explicit false wins over the space default", () => {
-    const m = mapping({ autoRotateBackdrop: false, cleanBackdrops: ["/a.jpg", "/b.jpg"] })
-    expect(getEffectiveBackdropRotationState(m, true).isRotating).toBe(false)
+describe("saved landscape titles rotate only with an explicit ON", () => {
+  it("stays fixed when the per-title flag is absent, null or false", () => {
+    const cleanBackdrops = ["/a.jpg", "/b.jpg"]
+    expect(getEffectiveBackdropRotationState(mapping({ cleanBackdrops })).isRotating).toBe(false)
+    expect(getEffectiveBackdropRotationState(mapping({ autoRotateBackdrop: null, cleanBackdrops })).isRotating).toBe(false)
+    expect(getEffectiveBackdropRotationState(mapping({ autoRotateBackdrop: false, cleanBackdrops })).isRotating).toBe(false)
+    expect(getEffectiveBackdropRotationState(mapping({ autoRotateBackdrop: true, cleanBackdrops })).isRotating).toBe(true)
   })
 })
 

@@ -1211,7 +1211,7 @@
   "ui.logoFitHint": "Pokud má titul logo, vybere plakát, který mu nejlépe sedí, aby logo nekolidovalo s obrázkem.",
 
 
-  "ui.autoRotateHint": "Každých 24 hodin se každý titul přepne na jiný z dostupných čistých (bez textu) plakátů nebo pozadí.",
+  "ui.autoRotateHint": "Každých 24 hodin se každý titul přepne na jiný z dostupných čistých (bez textu) plakátů nebo pozadí. Uložené tituly se nemění, dokud u daného titulu rotaci nezapnete.",
 
 
   "ui.dataFileHint": "Zálohujte nebo obnovte své plakáty, předvolby a nastavení jako soubor JSON.",

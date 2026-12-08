@@ -16,7 +16,6 @@ import { isCustomPosterUrl } from "../utils"
 export type SaveCoverOnlyImplEditor = Pick<PosterEditorCtx,
   | "posterShape"
   | "selectedBackdrop"
-  | "defaultAutoRotateBackdrop"
   | "setAutoRotateBackdropState"
   | "setAutoRotateCleanState"
   | "setExcludedBackdrops"
@@ -40,7 +39,6 @@ export async function saveCoverOnlyImpl(ed: SaveCoverOnlyImplEditor, p: SaveCove
   const {
     posterShape,
     selectedBackdrop,
-    defaultAutoRotateBackdrop,
     setAutoRotateBackdropState,
     setAutoRotateCleanState,
     setExcludedBackdrops,
@@ -127,9 +125,9 @@ export async function saveCoverOnlyImpl(ed: SaveCoverOnlyImplEditor, p: SaveCove
       // payload), quindi nessun override esplicito da conservare in live.
       setAutoRotateCleanState(false, false)
       setRotationBackdrops(prev?.cleanBackdrops ?? [])
-      // null/assente = eredita il default globale (nessun false congelato).
+      // null/assente = titolo salvato fermo (nessun false esplicito scritto).
       setAutoRotateBackdropState(
-        prev?.autoRotateBackdrop ?? defaultAutoRotateBackdrop,
+        prev?.autoRotateBackdrop ?? false,
         prev?.autoRotateBackdrop != null,
       )
       setExcludedPosters(prev?.excludedPosters ?? [])

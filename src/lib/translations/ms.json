@@ -535,7 +535,7 @@
   "ui.logoFitHint": "Apabila tajuk mempunyai logo, memilih poster yang paling sesuai supaya logo tidak bertembung dengan imej.",
 
 
-  "ui.autoRotateHint": "Setiap 24 jam setiap tajuk bertukar kepada poster atau latar belakang bersih (tanpa teks) lain yang tersedia.",
+  "ui.autoRotateHint": "Setiap 24 jam setiap tajuk bertukar kepada poster atau latar belakang bersih (tanpa teks) lain yang tersedia. Tajuk yang disimpan kekal tetap melainkan anda menghidupkan putaran pada tajuk itu.",
 
 
   "ui.dataFileHint": "Sandar atau pulihkan poster, pratetap dan tetapan anda sebagai fail JSON.",

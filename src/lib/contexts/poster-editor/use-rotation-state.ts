@@ -4,9 +4,9 @@ import { useState, useCallback } from "react"
 
 /**
  * Per-title rotation pools and exclusions (posters and backdrops), with the
- * explicit/inherit provenance of the clean-poster rotation override.
+ * explicit/untouched provenance of the per-title rotation flags.
  */
-export function useEditorRotationState({ defaultAutoRotateClean }: { defaultAutoRotateClean: boolean }) {
+export function useEditorRotationState() {
   // ---- Rotation / esclusioni ----
   const [rotationPosters, setRotationPosters] = useState<string[]>([])
   // Opt-in rotazione portrait (Solo clean = false, default). Stato live
@@ -15,27 +15,19 @@ export function useEditorRotationState({ defaultAutoRotateClean }: { defaultAuto
   const [rotationIncludeNonClean, setRotationIncludeNonClean] = useState(false)
   const [rotationIncludeOriginal, setRotationIncludeOriginal] = useState(false)
   const [autoRotateClean, setAutoRotateClean] = useState(false)
-  // Per-title override provenance: null/absent on the wire = inherit the
-  // space default (`defaultAutoRotateClean`). Explicit ON/OFF is persisted by
-  // the save; an untouched title keeps inheriting (no migration of saves).
+  // Per-title override provenance: only an explicit ON/OFF is persisted by
+  // the save; absent on the wire = a saved title that does not rotate.
   const [autoRotateCleanExplicit, setAutoRotateCleanExplicit] = useState(false)
   const [excludedPosters, setExcludedPosters] = useState<string[]>([])
   const [rotationBackdrops, setRotationBackdrops] = useState<string[]>([])
   const [autoRotateBackdrop, setAutoRotateBackdrop] = useState(false)
-  // Provenienza del flag landscape: esplicito = il titolo ha scelto, altrimenti
-  // eredita il default di spazio (non va congelato come esplicito al save).
+  // Provenienza del flag landscape: si salva solo una scelta del titolo.
   const [autoRotateBackdropExplicit, setAutoRotateBackdropExplicit] = useState(false)
   const [excludedBackdrops, setExcludedBackdrops] = useState<string[]>([])
-  // Per-title rotation override (see interface contract): explicit values are
-  // saved, the reset returns to inherit so the space default keeps governing.
   const setAutoRotateCleanOverride = useCallback((v: boolean) => {
     setAutoRotateClean(v)
     setAutoRotateCleanExplicit(true)
   }, [])
-  const resetAutoRotateCleanOverride = useCallback(() => {
-    setAutoRotateClean(defaultAutoRotateClean)
-    setAutoRotateCleanExplicit(false)
-  }, [defaultAutoRotateClean])
   const setAutoRotateCleanState = useCallback((value: boolean, explicit: boolean) => {
     setAutoRotateClean(value)
     setAutoRotateCleanExplicit(explicit)
@@ -54,7 +46,7 @@ export function useEditorRotationState({ defaultAutoRotateClean }: { defaultAuto
     rotationIncludeOriginal, setRotationIncludeOriginal, autoRotateClean, setAutoRotateClean,
     autoRotateCleanExplicit, excludedPosters, setExcludedPosters, rotationBackdrops, setRotationBackdrops,
     autoRotateBackdrop, setAutoRotateBackdrop, autoRotateBackdropExplicit, excludedBackdrops, setExcludedBackdrops,
-    setAutoRotateCleanOverride, resetAutoRotateCleanOverride, setAutoRotateCleanState,
+    setAutoRotateCleanOverride, setAutoRotateCleanState,
     setAutoRotateBackdropState, setAutoRotateBackdropOverride,
   }
 }

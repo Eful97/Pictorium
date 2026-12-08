@@ -1211,7 +1211,7 @@
   "ui.logoFitHint": "Quand le titre a un logo, choisit l'affiche qui lui convient le mieux pour qu'il ne jure pas avec l'image.",
 
 
-  "ui.autoRotateHint": "Toutes les 24 heures, chaque titre passe à une autre de ses affiches ou images de fond propres (sans texte) disponibles.",
+  "ui.autoRotateHint": "Toutes les 24 heures, chaque titre passe à une autre de ses affiches ou images de fond propres (sans texte) disponibles. Les titres enregistrés restent fixes sauf si vous activez la rotation sur le titre.",
 
 
   "ui.dataFileHint": "Sauvegardez ou restaurez vos affiches, préréglages et paramètres dans un fichier JSON.",

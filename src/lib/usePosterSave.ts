@@ -607,11 +607,10 @@ export function usePosterSave(deps: PosterSaveDeps) {
     const nextExcludedPosters = overrides.excludedPosters ?? excludedPosters
     const nextRotationPosters = overrides.rotationPosters ?? rotationPosters
     const excludedSet = new Set(nextExcludedPosters)
-    // Per-title rotation override semantics (null = inherit): `undefined` from
-    // legacy callers keeps the historical behavior byte-identical (seed only
-    // on a new mapping off the space default); `null` means the title follows
-    // the space default and the field is omitted on save so the global toggle
-    // keeps governing it (no migration of existing saves).
+    // Per-title rotation override: `null` = untouched, the field is omitted and
+    // the saved title does not rotate. The space default only seeds the pool
+    // here, so the per-title toggle has something to turn on. `undefined` comes
+    // from legacy callers (historical behavior).
     const legacyRotation = autoRotateCleanOverride === undefined
     const autoRotateExplicit = !legacyRotation
     const rotationEnabled = legacyRotation

@@ -163,11 +163,6 @@ export function PosterOptions({ posters, posterActivePath, lang, selectPoster, a
     if (populatedRotationRef.current) return
     populatedRotationRef.current = true
     ed.setRotationPosters(topFitRotationPosters)
-    // Default only: never overwrite an explicit per-title choice made in the
-    // Transform tab (inherit provenance stays false for untouched titles).
-    if (ed.defaultAutoRotateClean && topFitRotationPosters.length > 1 && !ed.autoRotateCleanExplicit) {
-      ed.setAutoRotateClean(true)
-    }
   }, [topFitRotationPosters, fitLoading, isSavedPoster]) // eslint-disable-line react-hooks/exhaustive-deps -- intentionally only on fit results
 
   const [sortByFit, setSortByFit] = useState(false)
@@ -397,20 +392,6 @@ export function PosterOptions({ posters, posterActivePath, lang, selectPoster, a
 
             {rotationPanelOpen && (
               <div id="poster-rotation-panel" role="region" aria-label={t("ui.autoRotate")} className="animate-fade-in bg-surface/50 border border-surface2/60 rounded-xl p-3 space-y-1.5 shadow-sm">
-                <div className="flex items-center justify-between px-1">
-                  <span className="font-semibold text-zinc-200 flex items-center gap-1.5">
-                    <Clock className="w-3.5 h-3.5 text-sky-400" />
-                    {t("ui.autoRotate")}
-                    {!ed.autoRotateCleanExplicit && (
-                      <span className="text-[10px] font-medium text-muted">· {t("ui.auto")}</span>
-                    )}
-                  </span>
-                  <button type="button" aria-label={t("ui.reset")}
-                          onClick={() => ed.resetAutoRotateCleanOverride()}
-                          className="text-xs text-muted hover:text-accent transition-colors px-2 py-0.5 rounded-md border border-border/50 hover:border-accent/30">
-                    {t("ui.reset")}
-                  </button>
-                </div>
                 <div className="flex items-center justify-between">
                   <span className="text-zinc-300">{t("ui.autoRotate")}</span>
                   <Toggle

@@ -535,7 +535,7 @@
   "ui.logoFitHint": "When a title logo exists, picks the poster that fits it best so the logo does not clash with the artwork.",
 
 
-  "ui.autoRotateHint": "Every 24 hours each title switches to another of its available clean (text-free) posters or backdrops.",
+  "ui.autoRotateHint": "Every 24 hours each title switches to another of its available clean (text-free) posters or backdrops. Saved titles stay fixed unless you turn rotation on for that title.",
 
 
   "ui.dataFileHint": "Back up or restore your posters, presets and settings as a JSON file.",

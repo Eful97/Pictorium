@@ -1211,7 +1211,7 @@
   "ui.logoFitHint": "Als er een titellogo is, kiest het de poster die er het best bij past zodat het logo niet botst met de afbeelding.",
 
 
-  "ui.autoRotateHint": "Elke 24 uur schakelt elke titel over naar een andere van zijn beschikbare schone (tekstloze) posters of achtergronden.",
+  "ui.autoRotateHint": "Elke 24 uur schakelt elke titel over naar een andere van zijn beschikbare schone (tekstloze) posters of achtergronden. Opgeslagen titels blijven gelijk, tenzij je rotatie bij die titel aanzet.",
 
 
   "ui.dataFileHint": "Maak een back-up van of herstel je posters, presets en instellingen als JSON-bestand.",

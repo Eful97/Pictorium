@@ -1211,7 +1211,7 @@
   "ui.logoFitHint": "Başlığın logosu varsa, logo görselle çatışmasın diye ona en uygun posteri seçer.",
 
 
-  "ui.autoRotateHint": "Her 24 saatte bir her yapım, mevcut temiz (yazısız) poster veya arka planlarından birine geçer.",
+  "ui.autoRotateHint": "Her 24 saatte bir her yapım, mevcut temiz (yazısız) poster veya arka planlarından birine geçer. Kaydedilen yapımlar, o yapımda döndürmeyi açmadıkça sabit kalır.",
 
 
   "ui.dataFileHint": "Posterlerinizi, hazır ayarlarınızı ve ayarlarınızı JSON dosyası olarak yedekleyin veya geri yükleyin.",

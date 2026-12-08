@@ -206,8 +206,8 @@ function coverPosts() {
   return posted.filter((p) => String(p.url).includes("/api/mappings"))
 }
 
-describe("B7: cover-only portrait keeps the inherited landscape rotation", () => {
-  it("restores the default as inherited (explicit=false), never a frozen false", async () => {
+describe("cover-only portrait keeps an untouched landscape rotation off", () => {
+  it("restores OFF as untouched (explicit=false), ignoring the space default", async () => {
     const { saveCoverOnlyImpl } = await import("@/lib/pictorium-context/save-cover-only")
     const setAutoRotateBackdropState = vi.fn()
     const prev = mapping({ cleanBackdrops: ["/c.jpg", "/d.jpg"] })
@@ -234,7 +234,7 @@ describe("B7: cover-only portrait keeps the inherited landscape rotation", () =>
         setAccentColor: noop as never,
       },
     )
-    expect(setAutoRotateBackdropState).toHaveBeenCalledWith(true, false)
+    expect(setAutoRotateBackdropState).toHaveBeenCalledWith(false, false)
   })
 })
 

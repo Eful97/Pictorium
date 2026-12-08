@@ -83,22 +83,17 @@ export function isRotatedNonCleanPoster(
 }
 
 /**
- * Effective portrait rotation state.
+ * Effective portrait rotation state of a SAVED title.
  *
- * `defaultEnabled` is the space default (`defaultAutoRotateClean`): it is the
- * fallback for titles WITHOUT an explicit per-title override (`autoRotateClean`
- * null/absent = inherit). An explicit `true`/`false` in the mapping always
- * wins, so saved titles keep their own choice (no migration). Omitting the
- * argument keeps the historical behavior (absent flag = off), byte-identical
- * for every existing caller/test.
+ * A saved title rotates only with an explicit per-title `autoRotateClean:
+ * true`; absent/null means fixed. The space default (`autoRotateClean` in the
+ * defaults) governs unsaved titles only (see `getDynamicRotationBucket`).
  */
 export function getEffectiveRotationState(
   mapping: Mapping | null,
   selectedLang?: string | null,
-  defaultEnabled: boolean = false,
 ): EffectiveRotationState {
-  const enabled = mapping?.autoRotateClean ?? defaultEnabled
-  if (!enabled || !mapping?.cleanPosters || mapping.cleanPosters.length < 2) {
+  if (!mapping?.autoRotateClean || !mapping?.cleanPosters || mapping.cleanPosters.length < 2) {
     return { availablePosters: [], isRotating: false }
   }
 
@@ -111,18 +106,14 @@ export function getEffectiveRotationState(
 
 /**
  * Stato di rotazione degli sfondi landscape (mirror dei poster verticali):
- * richiede autoRotateBackdrop + almeno 2 backdrop non esclusi.
- * `defaultEnabled` è il default di spazio: fallback per i titoli SENZA un
- * override per-titolo (`autoRotateBackdrop` null/assente = eredita), come il
- * portrait. Un `true`/`false` esplicito vince sempre; omettere l'argomento
- * mantiene il comportamento storico (eredità spenta).
+ * richiede `autoRotateBackdrop: true` sul titolo + almeno 2 backdrop non
+ * esclusi. Assente/null = fermo: il default di spazio vale solo per i titoli
+ * non salvati.
  */
 export function getEffectiveBackdropRotationState(
   mapping: Mapping | null,
-  defaultEnabled: boolean = false,
 ): EffectiveBackdropRotationState {
-  const enabled = mapping?.autoRotateBackdrop ?? defaultEnabled
-  if (!enabled || !mapping?.cleanBackdrops || mapping.cleanBackdrops.length < 2) {
+  if (!mapping?.autoRotateBackdrop || !mapping?.cleanBackdrops || mapping.cleanBackdrops.length < 2) {
     return { availableBackdrops: [], isRotating: false }
   }
 

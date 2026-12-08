@@ -99,25 +99,13 @@ export async function loadPosterRequestContext(
   if (mapping && !hasCustomBase) {
     try {
       if (earlyLandscape) {
-        // Per-title flag wins; null/absent inherits the space default
-        // (config token > server defaults > OFF), mirroring the portrait.
-        const backdropState = getEffectiveBackdropRotationState(
-          mapping,
-          configOverride?.defaultAutoRotateBackdrop ?? sd.defaultAutoRotateBackdrop ?? false,
-        )
+        // Saved titles rotate only with an explicit per-title ON.
+        const backdropState = getEffectiveBackdropRotationState(mapping)
         isRotating = backdropState.isRotating
         const rotated = await tryRotateBackdrop(mapping, backdropState, scopedUser)
         if (rotated) mapping = rotated
       } else {
-        // Per-title flag wins; null/absent inherits the space default
-        // (config token > server defaults > OFF), mirroring the editor's
-        // `mapping.autoRotateClean ?? defaultAutoRotateClean` resolution.
-        // Saved explicit true/false keeps the historical behavior.
-        const posterState = getEffectiveRotationState(
-          mapping,
-          rotationSelectedLang,
-          configOverride?.autoRotateClean ?? sd.autoRotateClean ?? false,
-        )
+        const posterState = getEffectiveRotationState(mapping, rotationSelectedLang)
         isRotating = posterState.isRotating
         const rotated = await tryRotatePoster(mapping, posterState, scopedUser, rotationSelectedLang)
         if (rotated) mapping = rotated

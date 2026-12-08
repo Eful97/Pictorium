@@ -758,19 +758,16 @@ export interface PosterEditorCtx {
   setAutoRotateClean: (v: boolean | ((prev: boolean) => boolean)) => void
   /**
    * Provenance of the per-title rotation flag: true = the user explicitly
-   * overrode it (the save persists the boolean), false = the title inherits
-   * the space default (the save omits the field, so the global toggle keeps
-   * governing it — `null` on the wire).
+   * overrode it (the save persists the boolean), false = untouched (the
+   * save omits the field and the saved title does not rotate).
    */
   autoRotateCleanExplicit: boolean
   /** Explicit per-poster ON/OFF: sets the effective value and marks it as an override. */
   setAutoRotateCleanOverride: (v: boolean) => void
-  /** Back to inherit: effective value follows the space default, override cleared. */
-  resetAutoRotateCleanOverride: () => void
   /**
    * Hydration/reset helper: sets effective value + provenance together.
    * Opening a saved title passes `explicit = mapping.autoRotateClean != null`;
-   * a brand-new title passes `explicit = false` (inherit).
+   * a brand-new title passes `explicit = false`.
    */
   setAutoRotateCleanState: (value: boolean, explicit: boolean) => void
   excludedPosters: string[]
@@ -780,7 +777,7 @@ export interface PosterEditorCtx {
   setRotationBackdrops: (v: string[] | ((prev: string[]) => string[])) => void
   autoRotateBackdrop: boolean
   setAutoRotateBackdrop: (v: boolean | ((prev: boolean) => boolean)) => void
-  /** Provenienza: true = scelta per-titolo, false = eredita il default di spazio. */
+  /** Provenienza: true = scelta per-titolo, false = mai toccata (fermo). */
   autoRotateBackdropExplicit: boolean
   setAutoRotateBackdropState: (value: boolean, explicit: boolean) => void
   setAutoRotateBackdropOverride: (v: boolean) => void

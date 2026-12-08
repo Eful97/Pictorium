@@ -205,11 +205,6 @@ export function BackdropOptions({ backdrops, backdropActivePath, selectBackdrop,
     if (populatedRotationRef.current) return
     populatedRotationRef.current = true
     ed.setRotationBackdrops(topFitRotationBackdrops)
-    // Mai sovrascrivere una scelta esplicita del titolo (come il verticale).
-    if (ed.defaultAutoRotateBackdrop && topFitRotationBackdrops.length > 1 && !ed.autoRotateBackdropExplicit) {
-      // Auto-seed dal default globale: eredità, non scelta esplicita.
-      ed.setAutoRotateBackdropState(true, false)
-    }
   }, [topFitRotationBackdrops, fitLoading, isSavedBackdrop]) // eslint-disable-line react-hooks/exhaustive-deps -- intenzionale: solo sui risultati fit
 
   const toggleRotation = (filePath: string) => {

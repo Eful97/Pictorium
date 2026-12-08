@@ -1211,7 +1211,7 @@
   "ui.logoFitHint": "Wenn ein Titellogo vorhanden ist, wählt es das passendste Poster, damit das Logo nicht mit dem Bild kollidiert.",
 
 
-  "ui.autoRotateHint": "Alle 24 Stunden wechselt jeder Titel zu einem anderen seiner verfügbaren sauberen (textfreien) Poster oder Hintergründe.",
+  "ui.autoRotateHint": "Alle 24 Stunden wechselt jeder Titel zu einem anderen seiner verfügbaren sauberen (textfreien) Poster oder Hintergründe. Gespeicherte Titel bleiben unverändert, solange du die Rotation nicht beim Titel selbst aktivierst.",
 
 
   "ui.dataFileHint": "Sichere oder stelle deine Poster, Presets und Einstellungen als JSON-Datei wieder her.",

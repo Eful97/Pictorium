@@ -1211,7 +1211,7 @@
   "ui.logoFitHint": "Gdy tytuł ma logo, wybiera plakat, który najlepiej do niego pasuje, aby logo nie gryzło się z grafiką.",
 
 
-  "ui.autoRotateHint": "Co 24 godziny każdy tytuł przełącza się na inny z dostępnych czystych (bez tekstu) plakatów lub teł.",
+  "ui.autoRotateHint": "Co 24 godziny każdy tytuł przełącza się na inny z dostępnych czystych (bez tekstu) plakatów lub teł. Zapisane tytuły się nie zmieniają, chyba że włączysz rotację dla danego tytułu.",
 
 
   "ui.dataFileHint": "Utwórz kopię zapasową lub przywróć plakaty, presety i ustawienia z pliku JSON.",

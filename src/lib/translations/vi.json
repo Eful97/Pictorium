@@ -535,7 +535,7 @@
   "ui.logoFitHint": "Khi tựa phim có logo, chọn poster phù hợp nhất để logo không bị lệch tông với hình ảnh.",
 
 
-  "ui.autoRotateHint": "Cứ 24 giờ, mỗi tựa phim chuyển sang một poster hoặc ảnh nền sạch (không chữ) khác trong số hiện có.",
+  "ui.autoRotateHint": "Cứ 24 giờ, mỗi tựa phim chuyển sang một poster hoặc ảnh nền sạch (không chữ) khác trong số hiện có. Các tựa đã lưu giữ nguyên trừ khi bạn bật xoay vòng cho chính tựa đó.",
 
 
   "ui.dataFileHint": "Sao lưu hoặc khôi phục poster, cài đặt sẵn và thiết lập của bạn dưới dạng tệp JSON.",
