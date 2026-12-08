@@ -169,9 +169,9 @@ export function PosterEditorProvider({
     rotationIncludeOriginal, setRotationIncludeOriginal, autoRotateClean, setAutoRotateClean,
     autoRotateCleanExplicit, excludedPosters, setExcludedPosters, rotationBackdrops, setRotationBackdrops,
     autoRotateBackdrop, setAutoRotateBackdrop, autoRotateBackdropExplicit, excludedBackdrops, setExcludedBackdrops,
-    setAutoRotateCleanOverride, resetAutoRotateCleanOverride, setAutoRotateCleanState,
+    setAutoRotateCleanOverride, setAutoRotateCleanState,
     setAutoRotateBackdropState, setAutoRotateBackdropOverride,
-  } = useEditorRotationState({ defaultAutoRotateClean })
+  } = useEditorRotationState()
 
   const {
     thumbnailBadgeStyle, thumbnailBadgeAnchor, thumbnailBadgeOffsetX, thumbnailBadgeOffsetY,
@@ -702,7 +702,6 @@ export function PosterEditorProvider({
       setAutoRotateClean,
       autoRotateCleanExplicit,
       setAutoRotateCleanOverride,
-      resetAutoRotateCleanOverride,
       setAutoRotateCleanState,
       excludedPosters,
       setExcludedPosters,
@@ -996,7 +995,7 @@ export function PosterEditorProvider({
       rotationIncludeNonClean, setRotationIncludeNonClean,
       rotationIncludeOriginal, setRotationIncludeOriginal,
       autoRotateClean, setAutoRotateClean,
-      autoRotateCleanExplicit, setAutoRotateCleanOverride, resetAutoRotateCleanOverride, setAutoRotateCleanState,
+      autoRotateCleanExplicit, setAutoRotateCleanOverride, setAutoRotateCleanState,
       excludedPosters, setExcludedPosters,
       rotationBackdrops, setRotationBackdrops,
       autoRotateBackdrop, setAutoRotateBackdrop, autoRotateBackdropExplicit,

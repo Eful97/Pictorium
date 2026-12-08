@@ -1211,7 +1211,7 @@
   "ui.logoFitHint": "Si el título tiene logo, elige el póster que mejor encaje para que el logo no choque con la imagen.",
 
 
-  "ui.autoRotateHint": "Cada 24 horas cada título cambia a otro de sus pósters o fondos limpios (sin texto) disponibles.",
+  "ui.autoRotateHint": "Cada 24 horas cada título cambia a otro de sus pósters o fondos limpios (sin texto) disponibles. Los títulos guardados no cambian a menos que actives la rotación en ese título.",
 
 
   "ui.dataFileHint": "Haz una copia de seguridad o restaura tus pósters, ajustes preestablecidos y configuración en un archivo JSON.",

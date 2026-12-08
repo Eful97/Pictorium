@@ -27,8 +27,6 @@ export type OpenPosterBrowserImplEditor = Pick<PosterEditorCtx,
   | "defaultAgeBadge"
   | "defaultAgeBadgeStyle"
   | "defaultAgeCountry"
-  | "defaultAutoRotateBackdrop"
-  | "defaultAutoRotateClean"
   | "defaultAwardBadgeStyle"
   | "defaultBadgeFont"
   | "defaultBadgeGenre"
@@ -208,8 +206,6 @@ export async function openPosterBrowserImpl(ed: OpenPosterBrowserImplEditor, p: 
     defaultAgeBadge,
     defaultAgeBadgeStyle,
     defaultAgeCountry,
-    defaultAutoRotateBackdrop,
-    defaultAutoRotateClean,
     defaultAwardBadgeStyle,
     defaultBadgeFont,
     defaultBadgeGenre,
@@ -581,10 +577,10 @@ export async function openPosterBrowserImpl(ed: OpenPosterBrowserImplEditor, p: 
     // save successivo dropperebbe il manuale. Null/assente = automatico in
     // attesa del ricalcolo (mai colori campionati congelati qui).
     setAccentColor(eff?.accentColor ?? null)
-    // null/assente = eredita il default globale (nessuna migrazione dei
-    // salvataggi): un booleano salvato resta un override esplicito.
+    // null/assente = titolo salvato fermo (nessuna migrazione dei salvataggi):
+    // un booleano salvato resta un override esplicito.
     setAutoRotateCleanState(
-      existing.autoRotateClean ?? defaultAutoRotateClean,
+      existing.autoRotateClean ?? false,
       existing.autoRotateClean != null,
     )
     // Opt-in rotazione portrait: ripristina il flag salvato e, quando è OFF,
@@ -611,9 +607,9 @@ export async function openPosterBrowserImpl(ed: OpenPosterBrowserImplEditor, p: 
     }
     setExcludedPosters(existing.excludedPosters || [])
     setRotationBackdrops(existing.cleanBackdrops || [])
-    // null/assente = eredita il default globale (non è un override esplicito).
+    // null/assente = titolo salvato fermo (non è un override esplicito).
     setAutoRotateBackdropState(
-      existing.autoRotateBackdrop ?? defaultAutoRotateBackdrop,
+      existing.autoRotateBackdrop ?? false,
       existing.autoRotateBackdrop != null,
     )
     setExcludedBackdrops(existing.excludedBackdrops || [])
@@ -774,12 +770,12 @@ export async function openPosterBrowserImpl(ed: OpenPosterBrowserImplEditor, p: 
     // titoli mappati restano governati dal proprio flag salvato.
     setRotationIncludeNonClean(defaultRotationIncludeNonClean)
     setRotationIncludeOriginal(defaultRotationIncludeOriginal)
-    // Titolo nuovo: eredita (nessun override esplicito finché l'utente non
-    // tocca il toggle dedicato).
-    setAutoRotateCleanState(defaultAutoRotateClean, false)
+    // Titolo nuovo: OFF, nessun override esplicito finché l'utente non tocca
+    // il toggle dedicato.
+    setAutoRotateCleanState(false, false)
     setExcludedPosters([])
     setRotationBackdrops([])
-    setAutoRotateBackdropState(defaultAutoRotateBackdrop, false)
+    setAutoRotateBackdropState(false, false)
     setExcludedBackdrops([])
     setLogoDisabled(false)
     setLogoAutoSelected(false)

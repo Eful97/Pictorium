@@ -1211,7 +1211,7 @@
   "ui.logoFitHint": "Când titlul are siglă, alege posterul care i se potrivește cel mai bine, ca sigla să nu se bată cu imaginea.",
 
 
-  "ui.autoRotateHint": "La fiecare 24 de ore, fiecare titlu trece la alt poster sau fundal curat (fără text) dintre cele disponibile.",
+  "ui.autoRotateHint": "La fiecare 24 de ore, fiecare titlu trece la alt poster sau fundal curat (fără text) dintre cele disponibile. Titlurile salvate rămân neschimbate dacă nu activați rotația pentru titlul respectiv.",
 
 
   "ui.dataFileHint": "Fă backup sau restaurează posterele, presetările și setările într-un fișier JSON.",

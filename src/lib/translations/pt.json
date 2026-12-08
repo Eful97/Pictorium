@@ -1211,7 +1211,7 @@
   "ui.logoFitHint": "Quando o título tem logo, escolhe o pôster que melhor combina para o logo não destoar da imagem.",
 
 
-  "ui.autoRotateHint": "A cada 24 horas cada título muda para outro dos seus pôsteres ou fundos limpos (sem texto) disponíveis.",
+  "ui.autoRotateHint": "A cada 24 horas cada título muda para outro dos seus pôsteres ou fundos limpos (sem texto) disponíveis. Os títulos salvos ficam fixos, a menos que você ative a rotação no próprio título.",
 
 
   "ui.dataFileHint": "Faz backup ou restaura os teus pôsteres, predefinições e definições num ficheiro JSON.",

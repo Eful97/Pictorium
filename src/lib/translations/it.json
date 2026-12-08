@@ -535,7 +535,7 @@
   "ui.logoFitHint": "Quando esiste il logo del titolo, sceglie il poster più adatto così il logo non stona con l'immagine.",
 
 
-  "ui.autoRotateHint": "Ogni 24 ore ogni titolo passa a un altro dei suoi poster o sfondi puliti (senza testo) disponibili.",
+  "ui.autoRotateHint": "Ogni 24 ore ogni titolo passa a un altro dei suoi poster o sfondi puliti (senza testo) disponibili. I titoli salvati restano fermi, a meno che non attivi la rotazione sul singolo titolo.",
 
 
   "ui.dataFileHint": "Fai il backup o ripristina poster, preset e impostazioni come file JSON.",

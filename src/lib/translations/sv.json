@@ -1211,7 +1211,7 @@
   "ui.logoFitHint": "När titeln har en logotyp väljs den affisch som passar bäst så att logotypen inte krockar med bilden.",
 
 
-  "ui.autoRotateHint": "Var 24:e timme byter varje titel till en annan av sina tillgängliga rena (textfria) affischer eller bakgrunder.",
+  "ui.autoRotateHint": "Var 24:e timme byter varje titel till en annan av sina tillgängliga rena (textfria) affischer eller bakgrunder. Sparade titlar förblir oförändrade om du inte slår på rotation för titeln.",
 
 
   "ui.dataFileHint": "Säkerhetskopiera eller återställ dina affischer, förinställningar och inställningar som en JSON-fil.",
