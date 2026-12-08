@@ -30,6 +30,22 @@ export interface ChangelogRelease {
  *  (which bumps on every commit and would leave the dot permanently on). */
 export const CHANGELOG: ChangelogRelease[] = [
   {
+    version: "1.29.4",
+    date: "2026-12-08",
+    title: "Release 1.29.4",
+    items: [
+      { type: "fix", text: "Titles saved in your library now keep their poster and backdrop: with daily rotation on, only unsaved titles rotate, plus the saved titles where you turn rotation on yourself" },
+      { type: "fix", text: "Saved titles that were rotating only because the global setting was on stop on the last poster shown: pick the one you want again and save, or turn rotation on for that title" },
+      { type: "fix", text: "Daily rotation no longer overwrites a change you save at the same moment, and saving the landscape version no longer restarts the portrait rotation" },
+      { type: "fix", text: "Titles with a custom poster or backdrop address are no longer rotated" },
+      { type: "fix", text: "Daily rotation of unsaved titles follows the settings carried by your addon link, including landscape backdrops and original-language posters" },
+      { type: "fix", text: "Backdrops with text baked in are no longer added to the landscape rotation, and rank and Top 250 badges on unsaved titles stay current while rotation is on" },
+      { type: "fix", text: "Unsaved titles may show a different poster once after updating, because the rotation order no longer depends on the order TMDB returns" },
+      { type: "fix", text: "Best-fit now chooses the poster using the same logo position, size and badges the poster is rendered with" },
+      { type: "fix", text: "Best-fit no longer remembers a choice made while some posters failed to load or the time limit ran out, and the editor follows the instance best-fit switch" },
+    ],
+  },
+  {
     version: "1.29.3",
     date: "2026-12-06",
     title: "Release 1.29.3",
