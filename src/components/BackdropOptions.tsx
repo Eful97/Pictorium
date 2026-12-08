@@ -8,6 +8,8 @@ import { usePSelector } from "@/lib/context"
 import { usePosterEditor } from "@/lib/contexts/PosterEditorContext"
 import { useT } from "@/lib/contexts/TranslationContext"
 import { usePosterFit } from "@/lib/usePosterFit"
+import { useBestFitGlobal } from "@/lib/useBestFitGlobal"
+import { resolveLogoFitEnabled } from "@/lib/best-fit-policy"
 import { useTvdbArtworks } from "@/lib/useTvdbArtworks"
 import { useFanartPosters } from "@/lib/useFanartPosters"
 import { RatingSourceIcon } from "@/components/RatingSourceIcon"
@@ -64,8 +66,20 @@ export function BackdropOptions({ backdrops, backdropActivePath, selectBackdrop,
     [cleanBackdrops],
   )
 
+  // Stessa catena del server (`resolveLogoFitEnabled`): con l'env d'istanza a
+  // on/off il server decide, quindi la preview deve seguirlo e non il solo
+  // toggle utente — altrimenti l'auto-selezione dello sfondo divergerebbe dal
+  // poster servito a Stremio.
+  const bestFitGlobal = useBestFitGlobal()
+  const landscapeFitEnabled = resolveLogoFitEnabled({
+    global: bestFitGlobal ?? "auto",
+    queryLogoFit: null,
+    sdFit: { defaultLandscapeFitEnabled: ed.defaultLandscapeFitEnabled },
+    isLandscape: true,
+  })
+
   const { bestFitPath, results, loading: fitLoading, error: fitError } = usePosterFit({
-    enabled: ed.defaultLandscapeFitEnabled,
+    enabled: landscapeFitEnabled,
     selectedLogo,
     cleanPosters: fitCandidates,
     logoScale: ed.logoScale,
@@ -116,7 +130,7 @@ export function BackdropOptions({ backdrops, backdropActivePath, selectBackdrop,
   // salvati, solo al cambio chiave (niente loop con l'effetto "primo sfondo"
   // di EditView, che non tocca una selezione già impostata).
   const autoSelectFitKey = useMemo(() => {
-    if (!ed.defaultLandscapeFitEnabled || !bestBackdrop || !selectedLogo) return null
+    if (!landscapeFitEnabled || !bestBackdrop || !selectedLogo) return null
     return JSON.stringify([
       bestBackdrop.file_path,
       fitCandidates.map((b) => b.file_path),
@@ -126,7 +140,7 @@ export function BackdropOptions({ backdrops, backdropActivePath, selectBackdrop,
   }, [
     bestBackdrop,
     fitCandidates,
-    ed.defaultLandscapeFitEnabled,
+    landscapeFitEnabled,
     ed.globalBadges,
     selectedLogo,
   ])

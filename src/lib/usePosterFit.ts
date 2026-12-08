@@ -180,7 +180,9 @@ export function usePosterFit(input: UsePosterFitInput): UsePosterFitResult {
           return
         }
 
-        cacheSet(cacheKey, data)
+        // `ranked: []` = scoring in timeout lato server: esito temporaneo, non
+        // va memorizzato per tutta la sessione.
+        if (data.ranked.length > 0) cacheSet(cacheKey, data)
 
         setResults(data.ranked)
         setBestFitPath(data.bestPosterPath)

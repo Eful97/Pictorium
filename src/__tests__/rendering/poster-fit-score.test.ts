@@ -247,6 +247,100 @@ describe("rankPostersByFit", () => {
   })
 })
 
+describe("scorePosterLogoFit — varianti offset-Y", () => {
+  /** Poster scuro con una fascia di rumore chiaro ad alta frequenza. */
+  function makePosterWithChaosBand(bandTop: number, bandHeight: number): Promise<Buffer> {
+    const data = Buffer.alloc(500 * 750 * 3)
+    for (let y = 0; y < 750; y++) {
+      const inBand = y >= bandTop && y < bandTop + bandHeight
+      for (let x = 0; x < 500; x++) {
+        const idx = (y * 500 + x) * 3
+        // Checker 8px chiaro/scuro: edge density e varianza alte nella fascia.
+        const checker = (Math.floor(x / 8) + Math.floor(y / 8)) % 2 === 0
+        const v = inBand ? (checker ? 255 : 40) : 15
+        data[idx] = v
+        data[idx + 1] = v
+        data[idx + 2] = v
+      }
+    }
+    return sharp(data, { raw: { width: 500, height: 750, channels: 3 } }).jpeg().toBuffer()
+  }
+
+  /** Poster scuro in alto (pulito) e caotico nella fascia bassa. */
+  function makeTopCleanBottomChaos(): Promise<Buffer> {
+    const data = Buffer.alloc(500 * 750 * 3)
+    for (let y = 0; y < 750; y++) {
+      for (let x = 0; x < 500; x++) {
+        const idx = (y * 500 + x) * 3
+        const checker = (Math.floor(x / 8) + Math.floor(y / 8)) % 2 === 0
+        const v = y >= 500 ? (checker ? 250 : 40) : 15
+        data[idx] = v
+        data[idx + 1] = v
+        data[idx + 2] = v
+      }
+    }
+    return sharp(data, { raw: { width: 500, height: 750, channels: 3 } }).jpeg().toBuffer()
+  }
+
+  it("valuta i delta come relativi all'offset utente, non come posizioni assolute", async () => {
+    // Con offset utente -150 il logo atterra a y≈425 (fascia pulita). Le
+    // varianti relative restano lì; le vecchie varianti ASSOLUTE (-20/0/20)
+    // cadevano a y≈575, cioè dentro la fascia caotica 600–700.
+    const poster = await makePosterWithChaosBand(600, 100)
+    const logo = await makeLogo(200, 80, 255, 255, 255)
+    const common = {
+      posterBuffer: poster, logoBuffer: logo,
+      logoScale: 50, logoOffsetX: 0, logoOffsetY: -150,
+      hasBadges: true,
+    }
+
+    const base = await scorePosterLogoFit(common)
+    const relative = await scorePosterLogoFit({ ...common, offsetYVariants: [-20, 0, 20] })
+
+    expect(base.score).toBeGreaterThan(0.4)
+    // Il worst-case misura la stessa zona pulita del logo: quasi nessun calo.
+    // Con le varianti assolute cadrebbe nel caos e questo rapporto crollerebbe.
+    expect(relative.score).toBeGreaterThan(base.score * 0.8)
+  })
+
+  it("con ancora attiva le varianti misurano la zona ancorata, non quella storica bassa", async () => {
+    // Logo ancorato in alto a sinistra: la parte alta è pulita, la fascia
+    // storica in basso (dove il logo atterrerebbe senza ancora) è caotica.
+    // Se le varianti ignorassero l'ancora misurarebbero il caos e il
+    // worst-case trascinerebbe giù il punteggio.
+    const poster = await makeTopCleanBottomChaos()
+    const logo = await makeLogo(200, 80, 255, 255, 255)
+    const common = {
+      posterBuffer: poster, logoBuffer: logo,
+      logoScale: 50, logoOffsetX: 0, logoOffsetY: 0,
+      hasBadges: true,
+      logoAnchor: "tl" as const,
+    }
+
+    const anchoredOnly = await scorePosterLogoFit(common)
+    const withVariants = await scorePosterLogoFit({ ...common, offsetYVariants: [-20, 0, 20] })
+
+    expect(withVariants.logoZone!.top).toBeLessThan(200)
+    expect(withVariants.score).toBeGreaterThan(anchoredOnly.score * 0.8)
+  })
+
+  it("rankPostersByFit propaga l'ancora fino allo scoring", async () => {
+    const poster = await makeSolidPoster(20, 20, 30)
+    const logo = await makeLogo(200, 80, 255, 255, 255)
+
+    const ranked = await rankPostersByFit(
+      [{ posterPath: "/p.jpg", posterBuffer: poster }],
+      logo,
+      75, 0, 0, true, [-20, 0, 20], "poster", "tl",
+    )
+
+    expect(ranked).toHaveLength(1)
+    // Senza la propagazione dell'ancora il riquadro resterebbe alla quota
+    // storica (bassa): con "tl" deve stare nella fascia alta del canvas.
+    expect(ranked[0].logoZone!.top).toBeLessThan(200)
+  })
+})
+
 describe("scorePosterLogoFit landscape", () => {
   function makeLandscapePoster(r: number, g: number, b: number): Promise<Buffer> {
     const data = Buffer.alloc(768 * 432 * 3)

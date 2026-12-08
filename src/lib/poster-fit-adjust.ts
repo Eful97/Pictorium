@@ -110,11 +110,13 @@ function computeTextPenaltyRgb(rgb: RgbData): number {
     totalLines++
     let brightCount = 0
     let darkCount = 0
+    let sampled = 0
     for (let x = 0; x < w; x += 4) {
       const idx = y * w * 3 + x * 3
       const lum = luma(data[idx], data[idx + 1], data[idx + 2])
       if (lum > 180) brightCount++
       if (lum < 60) darkCount++
+      sampled++
     }
     const nextY = y + sampleStep
     if (nextY < h) {
@@ -126,7 +128,11 @@ function computeTextPenaltyRgb(rgb: RgbData): number {
         if (lum > 180) nextBright++
         if (lum < 60) nextDark++
       }
-      if ((brightCount > w * 0.3 && nextDark > w * 0.3) || (darkCount > w * 0.3 && nextBright > w * 0.3)) {
+      // La soglia è rapportata ai CAMPIONI (un pixel ogni 4), non a `w`:
+      // confrontata con `w * 0.3` una riga campionata a 1/4 non poteva mai
+      // superarla (~0.25w al massimo), quindi questo rilevatore non scattava.
+      const minCount = sampled * 0.3
+      if ((brightCount > minCount && nextDark > minCount) || (darkCount > minCount && nextBright > minCount)) {
         alternatingLines++
       }
     }

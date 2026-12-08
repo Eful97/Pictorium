@@ -4,5 +4,5 @@
 // quando non ci sono tag/git disponibili.
 // APP_COMMIT: SHA corto di HEAD (quale commit gira in produzione);
 // "unknown" senza git.
-export const APP_VERSION = "1.29.1"
-export const APP_COMMIT = "41ef38f0"
+export const APP_VERSION = "1.29.3"
+export const APP_COMMIT = "c64dc48c"

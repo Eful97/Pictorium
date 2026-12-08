@@ -775,6 +775,93 @@ export function resolveAgeBadgeRequest(
   return { ageBadge, ageCountry, ageBadgeStyle }
 }
 
+export interface LogoFitGeometryInput {
+  readonly searchParams: URLSearchParams
+  readonly mapping: Mapping | null
+  readonly configOverride: PictoriumUserConfig | null
+  readonly sd: ServerDefaults
+  readonly hasQuery: boolean
+  readonly showBadges: boolean
+}
+
+/** Geometria del logo + master badge, risolta con la catena canonica del render. */
+export interface LogoFitGeometry {
+  readonly logoScale: number | null
+  readonly logoOffsetX: number | null
+  readonly logoOffsetY: number | null
+  readonly logoAnchor: LogoAnchor
+  readonly badgesEnabled: boolean
+}
+
+/**
+ * Catena canonica di scala/offset/ancora del logo e del master badge, in un
+ * unico posto: il render (`resolvePosterRenderConfig`) e il best-fit
+ * (`resolve-sources`) devono misurare lo stesso punto del poster — input
+ * diversi producevano selezioni diverse dalla resa (desync WYSIWYG).
+ */
+export function resolveLogoFitGeometry(input: LogoFitGeometryInput): LogoFitGeometry {
+  const { searchParams: q, mapping, configOverride, sd, hasQuery, showBadges } = input
+  const posterShape = resolvePosterShape(q, mapping, configOverride, sd)
+  const m = effectiveMappingForShape(mapping, posterShape)
+  const esd = effectiveDefaultsForShape(sd, posterShape)
+  const isLiveFollow = q.get("live") === "1"
+
+  // OFF/ON espliciti in query vincono sempre (anche su titolo non salvato
+  // senza token): senza, badges=0/ranking=0 venivano ignorati (hasQuery false).
+  // Percorso live (`live=1`, Segui-spazio): il parametro assente segue lo
+  // spazio (mapping > config > sd), non il default ON — altrimenti un `false`
+  // salvato diventerebbe `true`. Fuori dal live, comportamento invariato.
+  const qBadges = q.get("badges")
+  const badgesEnabled = qBadges !== null
+    ? qBadges !== "0"
+    : (isLiveFollow
+      ? (m?.showBadges ?? configOverride?.globalBadges ?? esd.globalBadges ?? sd.globalBadges ?? showBadges)
+      : (hasQuery
+        ? (configOverride !== null
+          ? configOverride.globalBadges
+          : (m?.showBadges ?? showBadges))
+        : true))
+
+  const qScale = q.get("scale")
+  const qOx = q.get("ox")
+  const qOy = q.get("oy")
+  // Bound anti-DoS (R1): scale fuori 10..200 arrivava a resizeLogoCached con
+  // dimensioni assurde (sharp OOM); scale negativa addirittura crashava il
+  // resize → 500 permanente. `scale=0`/non-numerico resta null come prima.
+  const qScaleNum = qScale ? Number(qScale) : NaN
+  // Catena: query esplicita > mapping salvato > default globali (Orizzontale
+  // in landscape) > auto-fit per aspect (null). I default globali null
+  // equivalgono ad assenti (auto-fit preserved).
+  const logoScale = qScale
+    ? (Number.isFinite(qScaleNum) && qScaleNum !== 0 ? clamp(Math.round(qScaleNum), 10, 200) : null)
+    : (m?.logoScale ?? esd.logoScale ?? null)
+  // Offset: clamp ±2000px (oltre è comunque fuori canvas). A differenza di
+  // prima, `ox=0` esplicito vince sul mapping (0 reale invece di null).
+  // Offset logo: query esplicita > mapping salvato > default globali
+  // (Orizzontale nel formato). Null = nessun nudge utente: la calibrazione
+  // geometrica (+10/-10 in landscape) vive nel renderer, invisibile ai param.
+  const qOxNum = qOx ? Number(qOx) : NaN
+  const logoOffsetX = qOx
+    ? (Number.isFinite(qOxNum) ? clamp(Math.round(qOxNum), -2000, 2000) : null)
+    : (m?.logoOffsetX ?? esd.logoOffsetX ?? null)
+  const qOyNum = qOy ? Number(qOy) : NaN
+  const logoOffsetY = qOy
+    ? (Number.isFinite(qOyNum) ? clamp(Math.round(qOyNum), -2000, 2000) : null)
+    : (m?.logoOffsetY ?? esd.logoOffsetY ?? null)
+
+  // logoAnchor (`lanc`): query valida vince; poi mapping effettivo per formato,
+  // config token, defaults effettivi per formato, "auto". Garbage cade al
+  // livello successivo.
+  const logoAnchor: LogoAnchor = resolveLogoAnchor({
+    query: q.get("lanc"),
+    mapping: m?.logoAnchor,
+    config: configOverride?.logoAnchor,
+    defaults: esd.logoAnchor ?? sd.logoAnchor,
+  })
+
+  return { logoScale, logoOffsetX, logoOffsetY, logoAnchor, badgesEnabled }
+}
+
 export function resolvePosterRenderConfig(input: PosterRenderConfigInput): PosterRenderConfig {
   const { searchParams: q, mapping, configOverride, sd, hasQuery, showBadges, rankingBadges, isPreview = false } = input
 
@@ -984,24 +1071,13 @@ export function resolvePosterRenderConfig(input: PosterRenderConfigInput): Poste
                 ? clamp(Math.round(esd.topShadeHeight), 0, 100)
                 : 25)))
 
-  const qBadges = q.get("badges")
-  const qRanking = q.get("ranking")
-  // OFF/ON espliciti in query vincono sempre (anche su titolo non salvato
-  // senza token): senza, badges=0/ranking=0 venivano ignorati (hasQuery false).
-  // Percorso live (`live=1`, Segui-spazio): il parametro assente segue lo
-  // spazio (mapping > config > sd), non il default ON — altrimenti un `false`
-  // salvato diventerebbe `true`. Fuori dal live, comportamento invariato.
-  const badgesEnabled = qBadges !== null
-    ? qBadges !== "0"
-    : (isLiveFollow
-      ? (m?.showBadges ?? configOverride?.globalBadges ?? esd.globalBadges ?? sd.globalBadges ?? showBadges)
-      : (hasQuery
-      ? (configOverride !== null
-        ? configOverride.globalBadges
-        : (m?.showBadges ?? showBadges))
-      : true))
-  const rankingEnabled = qRanking !== null
-    ? qRanking !== "0"
+  // Master badge e geometria logo: stessa catena canonica condivisa col
+  // best-fit (`resolveLogoFitGeometry`), mai una copia che diverge.
+  const { logoScale, logoOffsetX, logoOffsetY, logoAnchor, badgesEnabled } = resolveLogoFitGeometry({
+    searchParams: q, mapping, configOverride, sd, hasQuery, showBadges,
+  })
+  const rankingEnabled = q.get("ranking") !== null
+    ? q.get("ranking") !== "0"
     : (isLiveFollow
       ? (m?.rankingBadges ?? configOverride?.rankingBadges ?? esd.rankingBadges ?? sd.rankingBadges ?? rankingBadges)
       : (hasQuery
@@ -1183,33 +1259,6 @@ export function resolvePosterRenderConfig(input: PosterRenderConfigInput): Poste
   const uppercaseBottom = resolveUppercaseFlag(q, "ucaseb", configOverride?.uppercaseBottom, sd.uppercaseBottom)
   const uppercaseTop = resolveUppercaseFlag(q, "ucaset", configOverride?.uppercaseTop, sd.uppercaseTop)
   const sepColor = resolveSepColor(q, configOverride?.sepColor, sd.sepColor)
-
-  const qScale = q.get("scale")
-  const qOx = q.get("ox")
-  const qOy = q.get("oy")
-  // Bound anti-DoS (R1): scale fuori 10..200 arrivava a resizeLogoCached con
-  // dimensioni assurde (sharp OOM); scale negativa addirittura crashava il
-  // resize → 500 permanente. `scale=0`/non-numerico resta null come prima.
-  const qScaleNum = qScale ? Number(qScale) : NaN
-  // Catena: query esplicita > mapping salvato > default globali (Orizzontale
-  // in landscape) > auto-fit per aspect (null). I default globali null
-  // equivalgono ad assenti (auto-fit preserved).
-  const logoScale = qScale
-    ? (Number.isFinite(qScaleNum) && qScaleNum !== 0 ? clamp(Math.round(qScaleNum), 10, 200) : null)
-    : (m?.logoScale ?? esd.logoScale ?? null)
-  // Offset: clamp ±2000px (oltre è comunque fuori canvas). A differenza di
-  // prima, `ox=0` esplicito vince sul mapping (0 reale invece di null).
-  // Offset logo: query esplicita > mapping salvato > default globali
-  // (Orizzontale nel formato). Null = nessun nudge utente: la calibrazione
-  // geometrica (+10/-10 in landscape) vive nel renderer, invisibile ai param.
-  const qOxNum = qOx ? Number(qOx) : NaN
-  const logoOffsetX = qOx
-    ? (Number.isFinite(qOxNum) ? clamp(Math.round(qOxNum), -2000, 2000) : null)
-    : (m?.logoOffsetX ?? esd.logoOffsetX ?? null)
-  const qOyNum = qOy ? Number(qOy) : NaN
-  const logoOffsetY = qOy
-    ? (Number.isFinite(qOyNum) ? clamp(Math.round(qOyNum), -2000, 2000) : null)
-    : (m?.logoOffsetY ?? esd.logoOffsetY ?? null)
 
   // Badge superiore — stessa catena di blur/gradient (query > mapping > config
   // > server defaults > default), stessi bound del logo (scala %, offset px).
@@ -1461,17 +1510,8 @@ export function resolvePosterRenderConfig(input: PosterRenderConfigInput): Poste
   const networkLogoPosition: NetworkLogoPosition = isNetworkLogoPosition(qNetPosNorm)
     ? qNetPosNorm
     : (savedNetPos ?? configNetPos ?? (isNetworkLogoPosition(defaultsNetPos) ? defaultsNetPos : "auto"))
-  // logoAnchor (`lanc`): query valida vince; poi mapping effettivo per formato,
-  // topBadgeAnchor (`tanc`): query valida vince; poi mapping effettivo per formato,
-  // qualityAnchor (`qanc`): query valida vince; poi mapping effettivo per formato,
-  // bottomAnchor (`banc`): query valida vince; poi mapping effettivo per formato,
-  // config token, defaults effettivi per formato, "auto". Garbage cade al livello successivo.
-  const logoAnchor: LogoAnchor = resolveLogoAnchor({
-    query: q.get("lanc"),
-    mapping: m?.logoAnchor,
-    config: configOverride?.logoAnchor,
-    defaults: esd.logoAnchor ?? sd.logoAnchor,
-  })
+  // logoAnchor arriva da `resolveLogoFitGeometry` (catena unica con il
+  // best-fit): qui restano solo le altre ancore.
   const qualityAnchor: QualityAnchor = resolveQualityAnchor({
     query: q.get("qanc"),
     mapping: m?.qualityAnchor,

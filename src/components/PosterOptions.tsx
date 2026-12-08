@@ -12,6 +12,8 @@ import { usePSelector } from "@/lib/context"
 import { useT } from "@/lib/contexts/TranslationContext"
 import { usePosterEditor } from "@/lib/contexts/PosterEditorContext"
 import { usePosterFit } from "@/lib/usePosterFit"
+import { useBestFitGlobal } from "@/lib/useBestFitGlobal"
+import { resolveLogoFitEnabled } from "@/lib/best-fit-policy"
 import { useFanartPosters } from "@/lib/useFanartPosters"
 import { useTvdbArtworks } from "@/lib/useTvdbArtworks"
 import { SourceBadge } from "@/components/SourceBadge"
@@ -104,8 +106,20 @@ export function PosterOptions({ posters, posterActivePath, lang, selectPoster, a
 
   let idx = 0
 
+  // Il server risolve il best-fit con la catena globale > query > config >
+  // defaults per-forma (resolveLogoFitEnabled). L'editor deve usare lo STESSO
+  // esito: con PICTORIUM_BEST_FIT_ENABLED=on/off il server vince sul toggle
+  // utente, e una preview che lo ignorasse mostrerebbe un poster diverso.
+  const bestFitGlobal = useBestFitGlobal()
+  const portraitFitEnabled = resolveLogoFitEnabled({
+    global: bestFitGlobal ?? "auto",
+    queryLogoFit: null,
+    sdFit: { defaultPortraitFitEnabled: ed.defaultPortraitFitEnabled },
+    isLandscape: false,
+  })
+
   const { bestFitPath, results, loading: fitLoading, error: fitError } = usePosterFit({
-    enabled: ed.defaultPortraitFitEnabled,
+    enabled: portraitFitEnabled,
     selectedLogo: selectedLogo,
     cleanPosters,
     logoScale: ed.logoScale,
@@ -166,7 +180,7 @@ export function PosterOptions({ posters, posterActivePath, lang, selectPoster, a
   }, [selected?.id])
 
   const autoSelectFitKey = useMemo(() => {
-    if (!ed.defaultPortraitFitEnabled || !bestPoster || !selectedLogo) return null
+    if (!portraitFitEnabled || !bestPoster || !selectedLogo) return null
     return JSON.stringify([
       bestPoster.file_path,
       cleanPosters.map((poster) => poster.file_path),
@@ -176,7 +190,7 @@ export function PosterOptions({ posters, posterActivePath, lang, selectPoster, a
   }, [
     bestPoster,
     cleanPosters,
-    ed.defaultPortraitFitEnabled,
+    portraitFitEnabled,
     ed.globalBadges,
     selectedLogo,
   ])

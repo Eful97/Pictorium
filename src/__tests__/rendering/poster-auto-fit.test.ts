@@ -610,6 +610,90 @@ describe("selectBestLogoFitPosterPath", () => {
   })
 })
 
+describe("selectBestLogoFitPosterPath — cache solo con ranking completo", () => {
+  it("un download candidato fallito NON viene memorizzato in cache", async () => {
+    const lightPoster = await solidPoster("#f8f8f8")
+    const darkPoster = await solidPoster("#050505")
+    const logo = await solidLogo("#ffffff")
+
+    // Stessa lista in entrambe le chiamate: deve cambiare solo l'esito
+    // transitorio del download, non la chiave di cache.
+    const posters = [
+      { file_path: "/light.jpg", iso_639_1: null },
+      { file_path: "/slow.jpg", iso_639_1: null },
+    ]
+
+    let slowFails = true
+    const fetchImages = async (path: string) => {
+      if (path === "/logo.png") return logo
+      if (path === "/slow.jpg") {
+        if (slowFails) throw new Error("transient")
+        return darkPoster // ottimo per un logo bianco
+      }
+      if (path === "/light.jpg") return lightPoster
+      throw new Error(`Missing ${path}`)
+    }
+
+    const first = await selectBestLogoFitPosterPath({
+      posters, logoPath: "/logo.png", fetchImage: fetchImages,
+      logoScale: 50, logoOffsetX: 0, logoOffsetY: 0, hasBadges: true,
+    })
+    // Con un solo candidato scaricato l'esito è parziale: si resta sul fallback.
+    expect(first?.posterPath).toBe("/light.jpg")
+
+    // Seconda chiamata: il download ora riesce e il poster scuro vince. Con
+    // il vecchio cacheSet incondizionato la scelta parziale sarebbe rimasta
+    // congelata per 24h.
+    slowFails = false
+    const second = await selectBestLogoFitPosterPath({
+      posters, logoPath: "/logo.png", fetchImage: fetchImages,
+      logoScale: 50, logoOffsetX: 0, logoOffsetY: 0, hasBadges: true,
+    })
+    expect(second?.posterPath).toBe("/slow.jpg")
+  })
+
+  it("un ranking completo viene memorizzato (cache hit senza nuovi fetch)", async () => {
+    const darkPoster = await solidPoster("#111111")
+    const lightPoster = await solidPoster("#eeeeee")
+    const logo = await solidLogo("#ffffff")
+    const images = new Map([
+      ["/dark.jpg", darkPoster],
+      ["/light.jpg", lightPoster],
+      ["/logo.png", logo],
+    ])
+
+    let fetchCount = 0
+    const countingFetch = async (path: string) => {
+      fetchCount += 1
+      const img = images.get(path)
+      if (!img) throw new Error(`Missing ${path}`)
+      return img
+    }
+
+    const input = {
+      posters: [
+        { file_path: "/light.jpg", iso_639_1: null },
+        { file_path: "/dark.jpg", iso_639_1: null },
+      ],
+      logoPath: "/logo.png",
+      fetchImage: countingFetch,
+      logoScale: 50,
+      logoOffsetX: 0,
+      logoOffsetY: 0,
+      hasBadges: true,
+    }
+
+    const first = await selectBestLogoFitPosterPath(input)
+    expect(first?.posterPath).toBe("/dark.jpg")
+    const callsAfterFirst = fetchCount
+    expect(callsAfterFirst).toBeGreaterThan(0)
+
+    const second = await selectBestLogoFitPosterPath(input)
+    expect(second?.posterPath).toBe("/dark.jpg")
+    expect(fetchCount).toBe(callsAfterFirst)
+  })
+})
+
 describe("selectAutoFitCandidates shape", () => {
   const portrait = { file_path: "/p.jpg", iso_639_1: null, width: 500, height: 750 }
   const landscape = { file_path: "/b.jpg", iso_639_1: null, width: 1280, height: 720 }
