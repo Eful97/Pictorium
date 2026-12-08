@@ -129,6 +129,26 @@ function withTimeout<T>(promise: Promise<T>, fallback: T, ms: number): Promise<T
   })
 }
 
+/**
+ * Variante che distingue "il lavoro è finito" da "ho smesso di aspettare".
+ * `settled: false` = timeout/reject: il chiamante deve trattare il risultato
+ * come un fallback temporaneo, non come un esito da memorizzare.
+ */
+function withTimeoutOutcome<T>(promise: Promise<T>, ms: number): Promise<{ settled: true; value: T } | { settled: false }> {
+  return new Promise((resolve) => {
+    let done = false
+    const timer = setTimeout(() => {
+      if (!done) { done = true; resolve({ settled: false }) }
+    }, ms)
+    if (typeof timer.unref === "function") timer.unref()
+    promise.then((value) => {
+      if (!done) { done = true; clearTimeout(timer); resolve({ settled: true, value }) }
+    }).catch(() => {
+      if (!done) { done = true; clearTimeout(timer); resolve({ settled: false }) }
+    })
+  })
+}
+
 function defaultLogoScale(logoBuffer: Buffer): Promise<number> {
   return sharp(logoBuffer).metadata().then((meta) => {
     const logoW = meta.width || 200
@@ -157,6 +177,49 @@ export function selectAutoFitCandidates(posters: readonly PosterCandidate[], sha
   ).slice(0, TMDB_CANDIDATE_COUNT)
 }
 
+export interface RankBestFitOutcome {
+  readonly ranked: RankedFitResult[]
+  /**
+   * `true` solo con ranking completo: nessun timeout e uno score per OGNI
+   * candidato passato allo scoring. Un esito incompleto è un fallback
+   * temporaneo (rete lenta, un decode fallito) e non deve essere congelato in
+   * cache sotto la chiave dell'intera lista.
+   */
+  readonly complete: boolean
+}
+
+/**
+ * Come `rankPostersByFit`, ma con esito esplicito: al timeout NON si aspetta
+ * `adjustFitResults` (fino a 6 decode sharp) per un risultato che finirà
+ * comunque nel fallback — si esce subito con `ranked: []`.
+ */
+export async function rankBestFitPostersWithOutcome(
+  posterEntries: PosterBufferEntry[],
+  logoBuffer: Buffer,
+  logoScale: number,
+  logoOffsetX: number,
+  logoOffsetY: number,
+  hasBadges: boolean,
+  offsetYVariants?: number[],
+  shape?: PosterShape,
+  anchor?: LogoAnchor | null,
+): Promise<RankBestFitOutcome> {
+  if (posterEntries.length === 0) return { ranked: [], complete: true }
+
+  const outcome = await withTimeoutOutcome(
+    rankPostersByFit(posterEntries, logoBuffer, logoScale, logoOffsetX, logoOffsetY, hasBadges, offsetYVariants, shape, anchor),
+    AUTO_FIT_TIMEOUT_MS,
+  )
+  // Timeout (o scoring rifiutato): niente lista parziale, niente adjust.
+  if (!outcome.settled) return { ranked: [], complete: false }
+  if (outcome.value.length === 0) return { ranked: [], complete: false }
+
+  const ranked = await adjustFitResults({ ranked: outcome.value, posterEntries, shape })
+  // Un candidato che non ha prodotto score rende l'esito parziale: i punteggi
+  // restanti non sono confrontabili con la lista intera.
+  return { ranked, complete: ranked.length === posterEntries.length }
+}
+
 export async function rankBestFitPosters(
   posterEntries: PosterBufferEntry[],
   logoBuffer: Buffer,
@@ -168,17 +231,10 @@ export async function rankBestFitPosters(
   shape?: PosterShape,
   anchor?: LogoAnchor | null,
 ): Promise<RankedFitResult[]> {
-  if (posterEntries.length === 0) return []
-
-  const ranked = await withTimeout(
-    rankPostersByFit(posterEntries, logoBuffer, logoScale, logoOffsetX, logoOffsetY, hasBadges, offsetYVariants, shape, anchor),
-    posterEntries.map((p) => ({ posterPath: p.posterPath, score: 0, metrics: { cleanliness: 0, contrast: 0, detailPenalty: 0, badgeReadability: 0 }, reasons: [] })),
-    AUTO_FIT_TIMEOUT_MS,
+  const { ranked } = await rankBestFitPostersWithOutcome(
+    posterEntries, logoBuffer, logoScale, logoOffsetX, logoOffsetY, hasBadges, offsetYVariants, shape, anchor,
   )
-
-  if (ranked.length === 0) return []
-
-  return adjustFitResults({ ranked, posterEntries, shape })
+  return ranked
 }
 
 export async function selectBestLogoFitPosterPath(input: SelectBestLogoFitPosterInput): Promise<PosterFitSelection | null> {
@@ -243,7 +299,7 @@ export async function selectBestLogoFitPosterPath(input: SelectBestLogoFitPoster
 
   const logoScale = input.logoScale ?? await defaultLogoScale(logoBuffer)
 
-  const rankedResults = await rankBestFitPosters(
+  const { ranked: rankedResults, complete } = await rankBestFitPostersWithOutcome(
     usablePosters,
     logoBuffer,
     logoScale,
@@ -264,7 +320,14 @@ export async function selectBestLogoFitPosterPath(input: SelectBestLogoFitPoster
     winnerIndex: selectedPosterPath ? candidates.findIndex((p) => p.file_path === selectedPosterPath) : -1,
     candidateCount: candidates.length,
   }
-  if (selectedPosterPath) cacheSet(key, selectedPosterPath)
+  // Cache SOLO con ranking completo: un timeout o un download fallito è un
+  // esito temporaneo, e scriverlo sotto la chiave dell'intera lista lo
+  // congelerebbe per 24h (il primo clean resterebbe scelto anche con
+  // candidati migliori già disponibili al tentativo successivo). `complete`
+  // copre lo scoring; `usablePosters` quello che si è riusciti a scaricare:
+  // servono entrambi.
+  const fullyEvaluated = complete && usablePosters.length === candidates.length
+  if (selectedPosterPath && fullyEvaluated) cacheSet(key, selectedPosterPath)
   return result
 }
 

@@ -452,7 +452,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<RouteP
 
   // 4b. Rami di risoluzione (resolve-sources.ts): query > mapping > automatico.
   const sourceCtx: SourceResolutionContext = {
-    req, hardenedParams, mediaType, tmdbId, mapping, earlyEffMapping, sd, configOverride,
+    req, hardenedParams, mediaType, tmdbId, mapping, earlyEffMapping, sd, configOverride, configToken,
     posterRegion, canonicalLang, isLandscape, autoWordmarkEnabled, portraitBackdropFallback,
     dynamicDayBucket, dynamicRotationIncludeNonClean, dynamicRotationIncludeOriginal, effTmdbKey, effMdblistKey, effSimklKey,
     reqRatingSources, renderAbort, queryPoster, queryLogo, queryBackdrop,

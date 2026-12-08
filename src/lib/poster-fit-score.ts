@@ -544,16 +544,23 @@ export async function scorePosterLogoFit(input: PosterFitInput): Promise<PosterF
     score = Math.min(score, 0.55)
   }
 
-  // OffsetY variants robustness bonus
+  // OffsetY variants robustness bonus. `offsetYVariants` sono DELTA rispetto
+  // all'offset utente, non posizioni assolute: con un offset utente di 200 le
+  // varianti [-20, 0, 20] devono misurare 180/200/220, non -20/0/20 (che
+  // cadevano lontanissime dal punto in cui il logo atterra davvero). Il delta 0
+  // è la posizione base, già valutata sopra.
   const variants = offsetYVariants ?? [0]
   if (variants.length > 1 && safetyArea) {
     let worstCaseScore = 1
-    for (const oyVariant of variants) {
-      if (oyVariant === logoOffsetY) continue
+    for (const delta of variants) {
+      if (delta === 0) continue
       const variantLayout = computeLogoLayout({
         posterW: canvas.width, posterH: canvas.height, logoW, logoH,
-        logoScale, logoOffsetX, logoOffsetY: oyVariant,
+        logoScale, logoOffsetX, logoOffsetY: logoOffsetY + delta,
         hasBadges,
+        // Stessa ancora della posizione base: senza, un logo ancorato in alto
+        // faceva misurare alle varianti la zona storica in basso.
+        anchor: logoAnchor,
         ...logoLayoutOverrides(shape),
       })
       const variantBox = {
@@ -616,6 +623,10 @@ export async function rankPostersByFit(
         hasBadges,
         offsetYVariants,
         shape,
+        // L'ancora arriva al singolo punteggio: senza, le varianti offset-Y
+        // (che la ricevono dalla riga sopra) misuravano comunque la zona
+        // storica invece di quella ancorata.
+        logoAnchor: anchor,
         context,
       }).catch((err: Error) => {
         log.warn(`Score failed for ${p.posterPath}`, { error: err.message })

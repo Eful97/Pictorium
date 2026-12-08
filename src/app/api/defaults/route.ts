@@ -25,6 +25,7 @@ import { qualityMarkListSchema, retiredBadgeFamilyBindingsSchema } from "@/lib/v
 import { parseGenericVariantId } from "@/lib/streaming-catalogs"
 import { isLandscapeResetKey, sanitizeLandscapeReset } from "@/lib/landscape-reset"
 import { getInstanceKeyStatus } from "@/lib/instance-keys"
+import { BEST_FIT_GLOBAL } from "@/lib/best-fit-config"
 
 const log = createLogger("defaults")
 
@@ -470,7 +471,11 @@ export async function GET(req: NextRequest) {
     if (!(await checkUserAuth(req, scoped))) return userAuthResponse()
     // Namespace: effettivo utente, mai serverKeys (slice 2 per le chiavi).
     const d = await getServerDefaultsForUser(scoped)
-    return Response.json({ ...d })
+    // Interruttore d'istanza del best-fit: flag PUBBLICO (solo "on"/"off"/
+    // "auto"), l'editor lo usa per mostrare lo stato effettivo invece del solo
+    // toggle utente — con l'env a "on" il server forza il best-fit e il client
+    // deve saperlo, altrimenti preview e poster divergono.
+    return Response.json({ ...d, bestFitGlobal: BEST_FIT_GLOBAL })
   }
   const d = await getServerDefaultsChecked()
   // Flag pubblici (solo booleani): dicono al client se l'istanza ha chiavi
@@ -496,9 +501,9 @@ export async function GET(req: NextRequest) {
       mdblistApiKey: envWithFallback("MDBLIST_KEY") || process.env.MDBLIST_API_KEY || "",
       tvdbApiKey: envWithFallback("TVDB_API_KEY") || process.env.TVDB_API_KEY || "",
     }
-    return Response.json({ ...d, hasInstanceKeys, serverKeys })
+    return Response.json({ ...d, hasInstanceKeys, serverKeys, bestFitGlobal: BEST_FIT_GLOBAL })
   }
-  return Response.json({ ...d, hasInstanceKeys })
+  return Response.json({ ...d, hasInstanceKeys, bestFitGlobal: BEST_FIT_GLOBAL })
 }
 
 export async function PUT(req: NextRequest) {
