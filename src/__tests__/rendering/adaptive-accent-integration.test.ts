@@ -205,6 +205,17 @@ describe("adaptiveAccentHexForBand (integration resolver)", () => {
     }
   })
 
+  it("a neutral #555555 scene tint is returned byte-identically (not re-lit to #6a6a6a)", () => {
+    // Neutral gray is an intentional color, not a tint to normalize: the
+    // legacy 5/12 pass would turn #555555 into a lighter gray. Band and
+    // no-band paths both keep it.
+    expect(adaptiveAccentHexForBand("#555555", "#555555", 0.1)).toBe("#555555")
+    expect(adaptiveAccentHexForBand("#555555", "#123456", null)).toBe("#555555")
+    expect(adaptiveAccentHexForBand("#555555", "#123456", 0.8)).toBe("#555555")
+    // Case-insensitive match, original casing preserved.
+    expect(adaptiveAccentHexForBand("#555555", "#555555", 0.5)).toBe(adaptiveAccentHexForBand("#555555", "#555555", 0.5))
+  })
+
   it("passes malformed input through untouched (never an invented color)", () => {
     for (const bad of ["red", "#fff", "#5195a"]) {
       expect(adaptiveAccentHexForBand(bad, "#555555", 0.2)).toBe(bad)

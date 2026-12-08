@@ -72,7 +72,7 @@ import { placeQualityStack } from "./poster-quality-placement"
 import { placeNetworkLogo } from "./poster-network-placement"
 import { placeRankBadge } from "./poster-rank-placement"
 import { placeGenreBadge } from "./poster-genre-placement"
-export { resolveBadgeColors, resizeLogoCached, backdropMetaCached, resizeBackdropCached } from "./poster-image-cache"
+export { resizeLogoCached, backdropMetaCached, resizeBackdropCached } from "./poster-image-cache"
 
 
 
@@ -477,8 +477,8 @@ export async function generatePosterBuffer(input: GenerationInput): Promise<Buff
   // root). No per-zone crop: the bottom-40% voted skin/suit #86642d on
   // portraits with faces at the bottom (e.g. Silo) instead of the scene
   // emerald. An explicit `ac=` override always wins; safety net: genre/gray
-  // fallback. resolveBadgeColors stays exported and tested but is no longer
-  // on the render path.
+  // fallback. The legacy +150° `resolveBadgeColors` extractor is gone: this
+  // scene tint is the single source for badges and blur.
   // Style-gated extraction: the tint decodes only when a consumer needs it —
   // the bottom blur overlay, a standard genre badge with the `colored` style,
   // a top badge whose effective style paints the accent (colored/corner/

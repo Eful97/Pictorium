@@ -85,9 +85,11 @@ solo a blur attivo) misurato in luminanza WCAG lineare sui canali velati, non
 sulla media Rec.709 non-lineare. Vignetta/pre-release/scrim laterali non
 modellati (stima conservativa); offset espliciti possono portare il badge fuori
 banda (vale l'anchor-nearest). `ac=` manuale resta byte-identico (bypass);
-fallback genere/grigio senza estrazione e tinta senza banda restano alla
+fallback genere senza estrazione e tinta senza banda restano alla
 normalizzazione legacy 5/12 byte-identica (tutto `GENRE_FALLBACK`, Comedy
-inclusa); palette fisse provider-glass/neutral mai adattive; Fresh/Card hanno
+inclusa); la tinta estratta `#555555` (scena monocroma senza genere noto) è invece
+restituita invariata, così gli stili notch la riconoscono come neutra e usano la
+propria palette. Palette fisse provider-glass/neutral mai adattive; Fresh/Card hanno
 aspetto fisso (solo un extra `colored` automatico riusato dentro Fresh/Card si
 adatta via path condiviso). Il picker auto in UI (`BadgeControls`) mostra la
 shade EFFETTIVA dipinta (header `X-Pictorium-Accent` della stessa risposta

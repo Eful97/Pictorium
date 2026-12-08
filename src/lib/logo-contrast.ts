@@ -13,9 +13,8 @@ import { contrastRatio, relativeLuminance } from "./accent-color"
 import { computeRegionStats, STD_H, STD_W } from "./image-utils"
 
 /**
- * Soglia minima. 3.0 è lo stesso obiettivo che `findContrastingLightness` usa
- * già per il badge, cioè il livello WCAG per testo grande e grafica: un logo è
- * esattamente quello.
+ * Soglia minima: il livello WCAG per testo grande e grafica, che è esattamente
+ * quello che un logo rappresenta.
  */
 export const LOGO_CONTRAST_MIN = 3.0
 

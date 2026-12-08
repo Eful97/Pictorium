@@ -1,7 +1,7 @@
 import crypto from "node:crypto"
 import sharp from "sharp"
 import { cacheGet, cacheSet } from "./cache"
-import { findAccentColor, findSceneTint, relativeLuminance, adaptiveAutomaticAccentHex, normalizeAutomaticAccentHex } from "@/lib/accent-color"
+import { findSceneTint, relativeLuminance, adaptiveAutomaticAccentHex, normalizeAutomaticAccentHex } from "@/lib/accent-color"
 import { GENRE_FALLBACK } from "@/lib/badges"
 import { RENDER_VERSION } from "./render-version"
 import { ARTWORKS_BASE } from "@/lib/tvdb"
@@ -250,8 +250,7 @@ export async function insertFrostedGlassUnderlays<L extends { input: Buffer; top
  * Batch B: delegates to computeRegionStats() from image-utils.ts, so the pixel
  * loop lives in one place instead of being duplicated here. The region stats
  * pool caches the result; computeTextPenalty() reuses the pool for its own
- * crop. Note: extractBadgeColor() has its own pipeline (accent-color.ts) and
- * does NOT consume this pool.
+ * crop.
  *
  * The returned values differ slightly (~0.02) from the old topLuminance:
  * the previous implementation used RGBA stride-4, rounded per-channel means,
@@ -404,9 +403,9 @@ export function effectiveBottomBackgroundLuminance(
  * solver (`adaptiveAutomaticAccentHex`: same hue/saturation, L in
  * [0.24, 0.60], text 4.5:1 first, 3:1 separation second, best-effort
  * documented when infeasible) adapts the fill to its band. Without extraction
- * (genre/gray fallback) or without a background sample, the legacy fixed
- * 5/12 normalization applies byte-identically — including every
- * GENRE_FALLBACK entry (Comedy included). Malformed input passes through
+ * or without a background sample, the legacy fixed 5/12 normalization applies
+ * byte-identically — including every GENRE_FALLBACK entry (Comedy included).
+ * The one exception is a neutral `#555555` tint, returned as is. Malformed input passes through
  * untouched (never an invented color).
  */
 export function adaptiveAccentHexForBand(
@@ -414,6 +413,10 @@ export function adaptiveAccentHexForBand(
   fallbackHex: string,
   backgroundLuminance: number | null | undefined,
 ): string {
+  // `#555555` is what extraction returns for a monochrome scene with no known
+  // genre. Re-lighting it would hide it from usableAccent(), and the notch
+  // crema would paint a cold gray instead of its own beige.
+  if (sceneTintHex && sceneTintHex.toLowerCase() === "#555555") return sceneTintHex
   if (!sceneTintHex) return normalizeAutomaticAccentHex(fallbackHex)
   if (backgroundLuminance === null || backgroundLuminance === undefined || !Number.isFinite(backgroundLuminance)) {
     return normalizeAutomaticAccentHex(sceneTintHex)
@@ -421,89 +424,40 @@ export function adaptiveAccentHexForBand(
   return adaptiveAutomaticAccentHex(sceneTintHex, { backgroundLuminance })
 }
 
-// B3: memo decode condivisi per extractBadgeColor (chiamato 2× — top+bottom —
-// sullo STESSO posterBuf/logoBuf da resolveBadgeColors). WeakMap keyed sul
-// Buffer: stesso oggetto = stessi byte, quindi niente invalidazione; le entry
-// muoiono col GC dei buffer. Stessi byte negli stessi algoritmi → output
-// identico, solo meno decode (1 resize 200×300 e 1 raw logo risparmiati).
-const thumbMemo = new WeakMap<Buffer, Promise<Buffer>>()
-function posterThumb(posterBuf: Buffer): Promise<Buffer> {
-  let p = thumbMemo.get(posterBuf)
-  if (!p) {
-    p = sharp(posterBuf).resize(200, 300, { fit: "cover" }).toBuffer()
-    thumbMemo.set(posterBuf, p)
-  }
-  return p
-}
-
-interface LogoRaw {
+/**
+ * Poster thumbnail for color analysis, memoized per source buffer.
+ *
+ * ONE pipeline: aspect-preserving `fit: "inside"` resize to at most 200×300,
+ * alpha preserved, decoded straight to raw RGBA. Same geometry as before for
+ * portrait posters (200×300), whole frame for landscape ones (~200×113) — no
+ * `fit: "cover"` crop, which used to keep only the central ~37% of a 16:9 base (the Ambilight frame sampling then read
+ * the center — faces/logos — and never the real left/right edges).
+ *
+ * No lossy round trip: `.raw()` skips the JPEG re-encode/decode the old
+ * `.toBuffer()` (no format) paid on every poster. WeakMap-keyed on the Buffer:
+ * same object = same bytes, entries die with the buffer's GC, and the single
+ * consumer (`extractSceneTint`) reuses the same decoded pixels.
+ */
+interface PosterThumb {
   readonly pixels: Buffer
   readonly w: number
   readonly h: number
 }
-const logoRawMemo = new WeakMap<Buffer, Promise<LogoRaw | null>>()
-function logoRawPixels(logoBuf: Buffer): Promise<LogoRaw | null> {
-  let p = logoRawMemo.get(logoBuf)
+const thumbMemo = new WeakMap<Buffer, Promise<PosterThumb>>()
+function posterThumb(posterBuf: Buffer): Promise<PosterThumb> {
+  let p = thumbMemo.get(posterBuf)
   if (!p) {
-    p = (async (): Promise<LogoRaw | null> => {
-      try {
-        const meta = await sharp(logoBuf).metadata()
-        const pixels = await sharp(logoBuf).ensureAlpha().raw().toBuffer()
-        return { pixels, w: meta.width || 200, h: meta.height || 100 }
-      } catch {
-        return null
-      }
+    p = (async (): Promise<PosterThumb> => {
+      const { data, info } = await sharp(posterBuf)
+        .resize({ width: 200, height: 300, fit: "inside" })
+        .ensureAlpha()
+        .raw()
+        .toBuffer({ resolveWithObject: true })
+      return { pixels: data, w: info.width, h: info.height }
     })()
-    logoRawMemo.set(logoBuf, p)
+    thumbMemo.set(posterBuf, p)
   }
   return p
-}
-
-export async function extractBadgeColor(
-  posterBuf: Buffer,
-  logoBuf?: Buffer | null,
-  fallbackGenre?: string | null,
-  region?: 'bottom' | 'top',
-): Promise<string> {
-  function extractFromRaw(pixels: Buffer, w: number, h: number, genre: string): string {
-    const result = findAccentColor(pixels, w, h, genre)
-    return `#${result.r.toString(16).padStart(2, "0")}${result.g.toString(16).padStart(2, "0")}${result.b.toString(16).padStart(2, "0")}`
-  }
-
-  const thumbBuf = await posterThumb(posterBuf)
-
-  // Crop to target region for more focused color extraction
-  let posterAnalysisBuf = thumbBuf
-  const posterW = 200
-  let posterH = 300
-  if (region === 'bottom') {
-    posterH = 120  // bottom 40%
-    posterAnalysisBuf = await sharp(thumbBuf)
-      .extract({ left: 0, top: 180, width: 200, height: posterH })
-      .toBuffer()
-  } else if (region === 'top') {
-    posterH = 120  // top 40%
-    posterAnalysisBuf = await sharp(thumbBuf)
-      .extract({ left: 0, top: 0, width: 200, height: posterH })
-      .toBuffer()
-  }
-
-  const posterPixels = await sharp(posterAnalysisBuf).ensureAlpha().raw().toBuffer()
-  const logoRaw = logoBuf ? await logoRawPixels(logoBuf) : null
-  const posterColor = extractFromRaw(posterPixels, posterW, posterH, fallbackGenre || "")
-  const logoColor = logoRaw ? extractFromRaw(logoRaw.pixels, logoRaw.w, logoRaw.h, "") : ""
-
-  if (posterColor && logoColor) {
-    const pr = parseInt(posterColor.slice(1, 3), 16)
-    const pg = parseInt(posterColor.slice(3, 5), 16)
-    const pb = parseInt(posterColor.slice(5, 7), 16)
-    const lr = parseInt(logoColor.slice(1, 3), 16)
-    const lg = parseInt(logoColor.slice(3, 5), 16)
-    const lb = parseInt(logoColor.slice(5, 7), 16)
-    return `#${Math.round((pr + lr) / 2).toString(16).padStart(2, "0")}${Math.round((pg + lg) / 2).toString(16).padStart(2, "0")}${Math.round((pb + lb) / 2).toString(16).padStart(2, "0")}`
-  }
-
-  return posterColor || logoColor || (fallbackGenre ? (GENRE_FALLBACK[fallbackGenre] || "#555555") : "#555555")
 }
 
 /**
@@ -513,10 +467,12 @@ export async function extractBadgeColor(
  * analyzeBuckets in accent-color.ts): faces/logos/titles sit in the center
  * and would hijack the vote (orange skin on Silo); edges almost always see
  * the background/atmosphere. The area-dominant family wins by construction.
+ * The frame geometry uses the thumb's ACTUAL dimensions (portrait 200×300,
+ * landscape ~200×113), so the outer frame maps to the real poster edges in
+ * both shapes.
  *
  * Total fail-safe: non lancia mai eccezioni, in caso di errore o buffer corrotto
  * restituisce l'hex di fallback del genere o #555555.
- * Riusa `posterThumb(posterBuf)` condividendo la memo WeakMap con `extractBadgeColor`.
  * Non analizza loghi (evita inquinamento cromatico da marchi bianchi/luminosi).
  */
 export async function extractSceneTint(
@@ -535,12 +491,8 @@ export async function extractSceneTint(
   const hit = key ? cacheGet<string>(key) : null
   if (hit !== null) return hit
   try {
-    const thumbBuf = await posterThumb(posterBuf)
-    const posterW = 200
-    const posterH = 300
-
-    const pixels = await sharp(thumbBuf).ensureAlpha().raw().toBuffer()
-    const tint = findSceneTint(pixels, posterW, posterH, fallbackGenre || "")
+    const { pixels, w, h } = await posterThumb(posterBuf)
+    const tint = findSceneTint(pixels, w, h, fallbackGenre || "")
     const hex = `#${tint.r.toString(16).padStart(2, "0")}${tint.g.toString(16).padStart(2, "0")}${tint.b.toString(16).padStart(2, "0")}`
     if (key) cacheSet(key, hex, [ANALYSIS_CACHE_TAG], ANALYSIS_CACHE_TTL)
     return hex

@@ -212,10 +212,11 @@ function hslToRgb(H: number, S: number, L: number): AccentResult {
 }
 
 /**
- * Contrast-derived bounds for the UNUSED adaptive automatic-accent solver
- * below (foundation only: nothing calls it yet, so no rendered output
- * changes). The user chose readability (4.5:1 normal-text bar) over the
- * audit's 3:1 large-text proposal; hue and saturation are always preserved.
+ * Contrast-derived bounds for the adaptive automatic-accent solver below,
+ * which IS wired into the render path (`adaptiveAccentHexForBand` in
+ * poster-render-helpers.ts -> the per-band badge accents in poster-service).
+ * Readability (4.5:1 normal-text bar) wins over the audit's 3:1 large-text
+ * proposal; hue and saturation are always preserved.
  */
 export const AUTO_BADGE_ACCENT_L_MIN = 0.24
 export const AUTO_BADGE_ACCENT_L_MAX = 0.6
@@ -273,8 +274,9 @@ function clampLum(v: number): number {
 }
 
 /**
- * Pure adaptive automatic accent (FOUNDATION ONLY — not wired into any
- * normalizer, caller, render path or UI). Preserves hue/saturation and
+ * Pure adaptive automatic accent (wired into the render path through
+ * `adaptiveAccentHexForBand`; the editor picker reads the painted hex from
+ * the `X-Pictorium-Accent` header). Preserves hue/saturation and
  * searches a bounded deterministic L grid for the candidate closest to the
  * legacy anchor whose ACTUAL renderer text choice (textColorForBg rule,
  * measured on the final 8-bit fill) reaches 4.5:1. With an optional local
@@ -394,8 +396,9 @@ export function solveAdaptiveAccent(
 }
 
 /**
- * RGB-only adaptive automatic accent (foundation only, unwired). See
- * solveAdaptiveAccent for the policy and diagnostics.
+ * RGB-only adaptive automatic accent (wired through
+ * `adaptiveAccentHexForBand`). See solveAdaptiveAccent for the policy and
+ * diagnostics.
  */
 export function adaptiveAutomaticAccent(
   color: AccentResult,
@@ -405,7 +408,8 @@ export function adaptiveAutomaticAccent(
 }
 
 /**
- * Hex variant of adaptiveAutomaticAccent (foundation only, unwired).
+ * Hex variant of adaptiveAutomaticAccent (used by the render path via
+ * `adaptiveAccentHexForBand`).
  * Non-hex or malformed input is returned intact, like
  * normalizeAutomaticAccentHex (never an invented color).
  */
@@ -423,11 +427,60 @@ export interface BucketAnalysis {
   readonly hue: number
   readonly avgSat: number
   readonly vibrantWeight: number
-  readonly bgRelLum: number
-  readonly avgR: number
-  readonly avgG: number
-  readonly avgB: number
+  /** Pixels actually considered for voting (alpha >= 128, frame-filtered). */
   readonly countLuma: number
+  /** Index of the winning hue bucket (-1 on the monochrome fallback). */
+  readonly winnerBucket: number
+}
+
+/**
+ * Minimum share of the considered samples that must carry real chroma before
+ * the extraction is trusted (the rest falls back to the genre color). Relative
+ * to the sampled pixel count, so a tiny saturated patch never wins on a poster
+ * that is essentially monochrome/black — at 200×300 the bar is ~0.5% of the
+ * frame samples. `max(1, …)` keeps the historic absolute floor for degenerate
+ * buffers, where the share would round below one sample.
+ *
+ * NOTE: black-and-white posters therefore fall back to their GENRE color
+ * (unchanged behavior); the alternative — a neutral #555555 — is a product
+ * decision, not an algorithm one.
+ */
+const VIBRANT_SHARE_MIN = 0.005
+function vibrantWeightThreshold(samples: number): number {
+  return Math.max(1, samples * VIBRANT_SHARE_MIN)
+}
+
+/**
+ * Channel-spread floor (max−min, normalized 0..1, ≈15 of 255 levels). Pixels
+ * this neutral are sensor/compression noise (typically on near-black scrims):
+ * they would vote for a hue that does not visually exist, so they are dropped
+ * before bucketing. Applied identically in every sampler (analyzeBuckets, the
+ * findSceneTint second pass, analyzeRootColors) so editor and server agree.
+ */
+const CHROMA_SPREAD_MIN = 0.06
+
+/**
+ * Winner selection over the 12 hue buckets. The score of a zone is the sum of
+ * that bucket and its two circular neighbours, so a hue family straddling a
+ * 30° boundary is not outvoted by a contiguous, individually lighter family
+ * (the old per-bucket max). The heaviest ZONE wins; inside it the heaviest
+ * bucket is returned, which is the one the median runs over — so the RGB
+ * median is unchanged, only the winner choice is boundary-aware. Ties resolve
+ * to the lowest index (deterministic, stable ETags).
+ */
+function pickWinnerBucket(buckets: ReadonlyArray<{ readonly count: number }>): number {
+  const n = buckets.length
+  let bestZoneIdx = 0
+  let bestZoneWeight = -Infinity
+  for (let i = 0; i < n; i++) {
+    const w = buckets[(i + n - 1) % n].count + buckets[i].count + buckets[(i + 1) % n].count
+    if (w > bestZoneWeight) { bestZoneWeight = w; bestZoneIdx = i }
+  }
+  let bestIdx = bestZoneIdx
+  for (const j of [(bestZoneIdx + n - 1) % n, bestZoneIdx, (bestZoneIdx + 1) % n]) {
+    if (buckets[j].count > buckets[bestIdx].count) bestIdx = j
+  }
+  return bestIdx
 }
 
 export function analyzeBuckets(
@@ -437,7 +490,7 @@ export function analyzeBuckets(
   tintMode: "badge" | "scene" = "badge",
 ): BucketAnalysis {
   const step = 2
-  let sumR = 0, sumG = 0, sumB = 0, countLuma = 0
+  let countLuma = 0
 
   // 12 hue buckets (30° each)
   const buckets = Array.from({ length: 12 }, () => ({
@@ -463,12 +516,12 @@ export function analyzeBuckets(
       const alpha = pixels[i + 3]
       if (alpha < 128) continue
 
-      sumR += pr; sumG += pg; sumB += pb
       countLuma++
 
       const r = pr / 255, g = pg / 255, b = pb / 255
       const max = Math.max(r, g, b), min = Math.min(r, g, b)
       const l = (max + min) / 2, d = max - min
+      if (d < CHROMA_SPREAD_MIN) continue
       const s = l > 0.5 ? d / (2 - max - min) : d / (max + min)
       if (s < 0.12 || l < 0.08 || l > 0.94) continue
 
@@ -489,30 +542,18 @@ export function analyzeBuckets(
     }
   }
 
-  // Compute background relative luminance (WCAG) from average RGB
-  const avgR = countLuma > 0 ? sumR / countLuma : 128
-  const avgG = countLuma > 0 ? sumG / countLuma : 128
-  const avgB = countLuma > 0 ? sumB / countLuma : 128
-  const bgRelLum = relativeLuminance(avgR, avgG, avgB)
-
-  if (totalVibrantWeight < 1) {
+  if (totalVibrantWeight < vibrantWeightThreshold(countLuma)) {
     return {
       hue: 0,
       avgSat: 0,
       vibrantWeight: totalVibrantWeight,
-      bgRelLum,
-      avgR,
-      avgG,
-      avgB,
       countLuma,
+      winnerBucket: -1,
     }
   }
 
-  // Find most vibrant hue bucket
-  let bestBucket = buckets[0]
-  for (const bkt of buckets) {
-    if (bkt.count > bestBucket.count) bestBucket = bkt
-  }
+  const winnerBucket = pickWinnerBucket(buckets)
+  const bestBucket = buckets[winnerBucket]
 
   // Dominant hue of the poster
   const posterHue = ((Math.atan2(bestBucket.hueSin, bestBucket.hueCos) * 180 / Math.PI) % 360 + 360) % 360
@@ -522,66 +563,15 @@ export function analyzeBuckets(
     hue: posterHue,
     avgSat,
     vibrantWeight: totalVibrantWeight,
-    bgRelLum,
-    avgR,
-    avgG,
-    avgB,
     countLuma,
+    winnerBucket,
   }
-}
-
-export function findAccentColor(pixels: Uint8ClampedArray | Buffer, width: number, height: number, genre: string): AccentResult {
-  const analysis = analyzeBuckets(pixels, width, height)
-
-  // Fallback for monochrome/flat posters → genre palette color, contrast-adjusted
-  if (analysis.vibrantWeight < 1) {
-    const fb = GENRE_FALLBACK[genre] || '#C0C0C0'
-    const cr = parseInt(fb.slice(1, 3), 16)
-    const cg = parseInt(fb.slice(3, 5), 16)
-    const cb = parseInt(fb.slice(5, 7), 16)
-    const avgRawLum = analysis.countLuma > 0
-      ? (0.2126 * analysis.avgR + 0.7152 * analysis.avgG + 0.0722 * analysis.avgB) / 255
-      : 0.5
-    return pushContrast({ r: cr, g: cg, b: cb }, avgRawLum)
-  }
-
-  const { hue: posterHue, avgSat, bgRelLum } = analysis
-
-  // --- Split-Complementary Harmony (+150°) ---
-  // Rotating by 150° gives a badge color that is:
-  //   - Harmonious with the poster by color theory
-  //   - Naturally contrasting (not the same hue family as the bg)
-  // Examples:
-  //   Blue-violet (251°) → 251+150 = 41° → warm orange  🟠
-  //   Orange-sandy (35°) → 35+150  = 185° → cool cyan   🩵
-  //   Green (120°)       → 120+150 = 270° → violet      🟣
-  //   Red (0°)           → 0+150   = 150° → teal        🩵
-  //   Cyan (180°)        → 180+150 = 330° → pink-rose   🌸
-  const badgeHue = (posterHue + 150) % 360
-
-  // Higher saturation since we're using a contrasting hue (not blending, but popping)
-  const badgeSat = Math.min(0.82, Math.max(0.55, avgSat))
-
-  // Lightness strategy:
-  //   Dark poster  (bgRelLum < 0.18)  → very light badge (L=0.88) → cream/pastel tones
-  //                                      Contrast on these dark bgs is always >8:1 at L=0.88
-  //   Mid/light poster (bgRelLum ≥ 0.18) → binary-search for a darker badge that passes 3:1
-  const targetL = bgRelLum < 0.18
-    ? 0.88
-    : findContrastingLightness(badgeHue, badgeSat, bgRelLum, 3.0)
-
-  const result = hslToRgb(badgeHue, badgeSat, targetL)
-  result.r = Math.max(0, Math.min(255, result.r))
-  result.g = Math.max(0, Math.min(255, result.g))
-  result.b = Math.max(0, Math.min(255, result.b))
-  return result
 }
 
 /**
  * Computes the natural same-hue scene tint for the background blur.
  *
- * Unlike findAccentColor:
- * - NO +150° rotation: preserves the scene's native hue family.
+ * - NO hue rotation: preserves the scene's native hue family.
  * - NO fixed-lightness HSL synthesis: returns the unweighted RGB medians of
  *   the winning bucket's valid samples (same sampling, filters and scoring
  *   as analyzeBuckets, just a dedicated second pass). The tint stays
@@ -589,9 +579,9 @@ export function findAccentColor(pixels: Uint8ClampedArray | Buffer, width: numbe
  *   tints, dark backgrounds → dark tints) instead of always collapsing to a
  *   fixed depth; scenic darkening stays the renderer's job (blur
  *   shade/blurDarkness, which blends toward this tint along the ramp).
- * - NO saturation/lightness clamping and NO contrast binary search: it must
- *   blend harmoniously into the artwork.
- * - Monochrome fallback: pure GENRE_FALLBACK without pushContrast.
+ * - NO saturation/lightness clamping: it must blend harmoniously into the
+ *   artwork.
+ * - Monochrome fallback: pure GENRE_FALLBACK.
  */
 export function findSceneTint(
   pixels: Uint8ClampedArray | Buffer,
@@ -600,22 +590,21 @@ export function findSceneTint(
   genre: string,
 ): AccentResult {
   const analysis = analyzeBuckets(pixels, width, height, "scene")
-  if (analysis.vibrantWeight < 1) {
+  if (analysis.vibrantWeight < vibrantWeightThreshold(analysis.countLuma)) {
     const fb = GENRE_FALLBACK[genre] || "#555555"
     const [r, g, b] = parseColor(fb)
     return { r, g, b }
   }
 
-  // The winning bucket index is derived from the winner's mean hue
-  // (same decision as analyzeBuckets, no re-scoring): the circular mean of
-  // an arc < 180° stays inside the arc, so floor(hue / 30) identifies the
-  // winning bucket exactly.
-  const winnerBucket = Math.floor(analysis.hue / 30) % 12
+  // Take the index as is: re-deriving it from the mean hue lands one bucket
+  // short when every sample sits on a 30° boundary (119.999… for hue 120),
+  // leaving no samples and silently falling back to the genre color.
+  const { winnerBucket } = analysis
 
   // Second pass over the winner's samples only, using the SAME criteria as
-  // the analyzeBuckets "scene" branch (frame, step, alpha, s/l thresholds):
-  // no arrays for every bucket/mode, cost confined to the scene branch.
-  // These criteria must stay in sync with analyzeBuckets.
+  // the analyzeBuckets "scene" branch (frame, step, alpha, chroma-spread and
+  // s/l thresholds): no arrays for every bucket/mode, cost confined to the
+  // scene branch. These criteria must stay in sync with analyzeBuckets.
   const step = 2
   const bx = Math.max(8, Math.floor(width * 0.15))
   const by = Math.max(8, Math.floor(height * 0.15))
@@ -633,6 +622,7 @@ export function findSceneTint(
       const r = pr / 255, g = pg / 255, b = pb / 255
       const max = Math.max(r, g, b), min = Math.min(r, g, b)
       const l = (max + min) / 2, d = max - min
+      if (d < CHROMA_SPREAD_MIN) continue
       const s = l > 0.5 ? d / (2 - max - min) : d / (max + min)
       if (s < 0.12 || l < 0.08 || l > 0.94) continue
 
@@ -725,6 +715,10 @@ export function analyzeRootColors(
   // (The scene branch never uses the global luma sums — like findSceneTint,
   // only hue/vibrant stats and the winner bucket feed the tint.)
   let totalVibrantWeight = 0
+  // Pixels considered for voting (alpha >= 128, frame-filtered): the relative
+  // threshold below uses the SAME base as the analyzeBuckets pass, so the
+  // editor and server agree on when the extraction is trusted.
+  let countLuma = 0
   // Scene branch samples the frame only (same exclusion as analyzeBuckets).
   const bx = Math.max(8, Math.floor(width * 0.15))
   const by = Math.max(8, Math.floor(height * 0.15))
@@ -752,9 +746,12 @@ export function analyzeRootColors(
       const alpha = pixels[i + 3]
       if (alpha < 128) continue
 
+      countLuma++
+
       const r = pr / 255, g = pg / 255, b = pb / 255
       const max = Math.max(r, g, b), min = Math.min(r, g, b)
       const l = (max + min) / 2, d = max - min
+      if (d < CHROMA_SPREAD_MIN) continue
       const s = l > 0.5 ? d / (2 - max - min) : d / (max + min)
       if (s < 0.12 || l < 0.08 || l > 0.94) continue
 
@@ -776,22 +773,16 @@ export function analyzeRootColors(
   const top = { r: Math.round(topR / topN), g: Math.round(topG / topN), b: Math.round(topB / topN) }
   const bottom = { r: Math.round(botR / botN), g: Math.round(botG / botN), b: Math.round(botB / botN) }
 
-  if (totalVibrantWeight < 1) {
+  if (totalVibrantWeight < vibrantWeightThreshold(countLuma)) {
     const fb = GENRE_FALLBACK[genre] || "#555555"
     const [r, g, b] = parseColor(fb)
     return { tint: { r, g, b }, top, bottom }
   }
 
-  let bestBucket = buckets[0]
-  for (const bkt of buckets) {
-    if (bkt.count > bestBucket.count) bestBucket = bkt
-  }
-  const posterHue = ((Math.atan2(bestBucket.hueSin, bestBucket.hueCos) * 180 / Math.PI) % 360 + 360) % 360
-  // Winner index derived from the winner's mean hue (same decision as
-  // findSceneTint: the circular mean of an arc < 180° stays inside the arc,
-  // so floor(hue / 30) identifies the winning bucket exactly — the median
-  // runs over that bucket, like the old second pass did.
-  const winnerBucket = buckets[Math.floor(posterHue / 30) % 12]
+  // Same boundary-aware winner choice as analyzeBuckets/pickWinnerBucket
+  // (zone = bucket + two circular neighbours, then the heaviest bucket inside
+  // it) so the editor tint cannot drift from the server tint.
+  const winnerBucket = buckets[pickWinnerBucket(buckets)]
   if (winnerBucket.rs.length === 0) {
     const fb = GENRE_FALLBACK[genre] || "#555555"
     const [r, g, b] = parseColor(fb)
@@ -803,71 +794,6 @@ export function analyzeRootColors(
     b: Math.max(0, Math.min(255, Math.round(medianSorted(winnerBucket.bs)))),
   }
   return { tint, top, bottom }
-}
-
-/**
- * Binary-search for the HSL lightness value that achieves the target WCAG
- * contrast ratio against bgRelLum, while staying in a visually pleasant range.
- * - Dark background (bgRelLum < 0.18) → we search for a lighter badge color
- * - Light background (bgRelLum ≥ 0.18) → we search for a darker badge color
- */
-function findContrastingLightness(H: number, S: number, bgRelLum: number, targetContrast: number): number {
-  const wantLight = bgRelLum < 0.18
-
-  let lo = wantLight ? 0.45 : 0.05
-  let hi = wantLight ? 0.95 : 0.50
-  let bestL = wantLight ? 0.80 : 0.30
-
-  for (let iter = 0; iter < 18; iter++) {
-    const mid = (lo + hi) / 2
-    const rgb = hslToRgb(H, S, mid)
-    const lum = relativeLuminance(rgb.r, rgb.g, rgb.b)
-    const contrast = contrastRatio(lum, bgRelLum)
-
-    if (contrast >= targetContrast) {
-      bestL = mid
-      // Achieved contrast — try a less extreme value for elegance
-      if (wantLight) hi = mid
-      else lo = mid
-    } else {
-      // Need more contrast — push more extreme
-      if (wantLight) lo = mid
-      else hi = mid
-    }
-  }
-
-  // Guard: stay off pure white/black
-  return Math.max(0.18, Math.min(0.92, bestL))
-}
-
-/**
- * Spinge la luminanza del colore nella direzione opposta allo sfondo,
- * in modo che il badge sia ben visibile (fallback per poster monocromatici).
- */
-function pushContrast(color: AccentResult, bgLum: number): AccentResult {
-  let { r, g, b } = color
-  const currentLum = (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255
-
-  // Transizione fluida: da bgLum 0.5 nessuna spinta, a bgLum 0.0/1.0 spinta massima
-  const contrastNeeded = (bgLum - 0.5) * 2  // -1 (scuro) a +1 (chiaro)
-  const rawTarget = 0.53 - contrastNeeded * 0.35  // 0.88 (sfondo scuro) a 0.18 (sfondo chiaro)
-  const targetLum = Math.max(0.15, Math.min(0.88, rawTarget))
-
-  const diff = targetLum - currentLum
-  if (Math.abs(diff) < 0.02) return { r, g, b }  // già vicino al target
-
-  const pushStrength = 0.65
-  const blendedLum = currentLum + diff * pushStrength
-  const scale = Math.max(0.15, Math.min(
-    blendedLum / Math.max(currentLum, 0.001),
-    255 / Math.max(r, g, b, 1),
-  ))
-
-  r = Math.min(255, Math.max(0, Math.round(r * scale)))
-  g = Math.min(255, Math.max(0, Math.round(g * scale)))
-  b = Math.min(255, Math.max(0, Math.round(b * scale)))
-
-  return { r, g, b }
 }
 
 export function topEdgeAverage(pixels: Uint8ClampedArray | Buffer, width: number, height: number): { r: number; g: number; b: number } {
