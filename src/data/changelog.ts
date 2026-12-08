@@ -34,6 +34,10 @@ export const CHANGELOG: ChangelogRelease[] = [
     date: "2026-12-08",
     title: "Release 1.29.4",
     items: [
+      { type: "feature", text: "Three new ring styles for separate ratings that show the score (inside the ring, in a label below, or beside it), in the side column and along the bottom; Card layouts show them as pills" },
+      { type: "fix", text: "Tinted and gradient ranking and extra badges at the top are now capsules, like the genre badge at the bottom" },
+      { type: "fix", text: "More readable badges: outline age badge, ink notch on dark posters, small text at reduced sizes, HDR10+ inside its mono frame, Roger Ebert mark on dark rating badges, and a better centered number 1 ranking" },
+      { type: "fix", text: "The color picked from the poster now matches the artwork in landscape, on near-monochrome posters and on borderline hues" },
       { type: "fix", text: "Titles saved in your library now keep their poster and backdrop: with daily rotation on, only unsaved titles rotate, plus the saved titles where you turn rotation on yourself" },
       { type: "fix", text: "Saved titles that were rotating only because the global setting was on stop on the last poster shown: pick the one you want again and save, or turn rotation on for that title" },
       { type: "fix", text: "Daily rotation no longer overwrites a change you save at the same moment, and saving the landscape version no longer restarts the portrait rotation" },
