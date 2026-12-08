@@ -77,6 +77,15 @@ export function buildGenreEditorialSvg(genreName: string, voteStr: string, yearS
 /** Tracking della riga `credits` (em di fs). */
 export const CREDITS_TRACKING_EM = 0.24
 
+/**
+ * Floor del font `credits`. La riga è già la più piccola del sistema (0.62×fs
+ * del badge), e il tracking largo peggiora la resa man mano che il font
+ * scende: a 165px di poster il fattore dava 8px, il vecchio floor, cioè un
+ * testo con tracking 0.24em praticamente illeggibile. 10px resta la soglia
+ * minima in cui le maiuscole spaziate continuano a leggersi.
+ */
+const CREDITS_MIN_FS = 10
+
 /** Larghezza della linea `credits` come frazione della larghezza badge (`pw`). */
 export const CREDITS_RULE_WIDTH_FACTOR = 0.82
 
@@ -90,7 +99,7 @@ export const CREDITS_RULE_WIDTH_FACTOR = 0.82
  */
 export function buildGenreCreditsSvg(genreName: string, voteStr: string, yearStr: string, fs0: number, bottomLight: boolean, accentColor: string | undefined, pw: number, parts?: GenreParts, font?: BadgeFont) {
   const opts = normalizeParts(parts)
-  const fs = Math.max(8, Math.round(fs0 * 0.62))
+  const fs = Math.max(CREDITS_MIN_FS, Math.round(fs0 * 0.62))
   const ls = round2(fs * CREDITS_TRACKING_EM)
   const ink = bottomLight ? "rgba(0,0,0,0.85)" : "rgba(255,255,255,0.92)"
   const accent = accentColor && /^#[0-9a-f]{6}$/i.test(accentColor) && accentColor !== "#555555" ? accentColor : undefined
@@ -150,7 +159,7 @@ export function buildGenreCreditsSvg(genreName: string, voteStr: string, yearStr
  */
 export function buildCreditsLabelSvg(label: string, fs0: number, light: boolean, accentColor: string | undefined, font?: BadgeFont) {
   const text = label.toLocaleUpperCase()
-  const fs = Math.max(8, Math.round(fs0 * 0.62))
+  const fs = Math.max(CREDITS_MIN_FS, Math.round(fs0 * 0.62))
   const ls = round2(fs * CREDITS_TRACKING_EM)
   const ink = light ? "rgba(0,0,0,0.85)" : "rgba(255,255,255,0.92)"
   const accent = accentColor && /^#[0-9a-f]{6}$/i.test(accentColor) && accentColor !== "#555555" ? accentColor : undefined

@@ -5,7 +5,7 @@ import { escSvg, estimateTextWidth, fontFamilyFor, normalizeBadgeFont, satinPill
 import { renderSVG } from "./svg-badge"
 import { formatSeparateValue, MAX_SEPARATE_RATINGS } from "./ratings"
 import type { BadgeFont, NotchMaterial, SeparateBottomVariant } from "./badge-styles"
-import { notchMaterialOf } from "./badge-styles"
+import { notchMaterialOf, isRingBottomStyle, ringVoteVariantOf, type RingVoteVariant } from "./badge-styles"
 import { BADGE_FRAME_REGISTRY } from "./badge-frame"
 import {
   applyBadgeItemTransform,
@@ -40,6 +40,29 @@ const SEPARATE_RATING_ICON_FILES: Record<string, string> = {
 }
 
 const RATINGS_DIR = path.join(process.cwd(), "public", "rating")
+
+/**
+ * Altezza minima del marchio per i provider il cui asset è un WORDMARK su più
+ * righe (THE / MOVIE / DB): a `fs × 0.95` una pillola piccola (poster ~165px)
+ * lo rende a 13px e le righe si fondono. Misurato sull'asset: sotto ~16px il
+ * mark non è più riconoscibile.
+ *
+ * Il floor si applica SOLO quando il badge è piccolo: è ancorato alla stessa
+ * soglia del lockup Dolby (`~20px` di cap) e resta inattivo sui poster grandi
+ * (500px), dove il logo è già leggibile e allungare la pillola sposterebbe
+ * l'intera colonna senza guadagno. Gli altri provider (una riga o sola icona)
+ * restano invariati: il floor si applica a questa lista, mai a tutti.
+ */
+const WORDMARK_MIN_LOGO_HEIGHT = 16
+/** Sotto questa altezza richiesta il wordmark è minacciato (badge piccolo). */
+const WORDMARK_FLOOR_MAX_REQUESTED = 14
+const WORDMARK_SOURCES: ReadonlySet<string> = new Set(["tmdb"])
+
+function logoHeightFor(source: string, requested: number): number {
+  if (!WORDMARK_SOURCES.has(source.toLowerCase())) return requested
+  if (requested >= WORDMARK_FLOOR_MAX_REQUESTED) return requested
+  return Math.max(requested, WORDMARK_MIN_LOGO_HEIGHT)
+}
 
 /**
  * Memo limitata (FIFO) dei raster deterministi dei marchi provider.
@@ -118,14 +141,59 @@ export async function loadSeparateRatingLogo(source: string, targetH: number): P
   return cacheSeparateLogo(key, await buildSeparateRatingLogo(source, targetH))
 }
 
+/**
+ * Loghi con inchiostro NERO intrinseco nell'asset (non una scelta di
+ * polarità): su una pillola scura il nero sparisce e resta solo la parte
+ * colorata. La ricetta ricolora QUEI soli neri in bianco, lasciando intatti
+ * i colori brand: nessun asset duplicato, stessa geometria/altezza.
+ *
+ * `rogerebert.svg` è l'unico caso: il pollice ha il contorno sabbia
+ * (`#b99b68`) e il riempimento `#000`.
+ */
+const INK_OVERRIDE_LIGHT: Readonly<Record<string, readonly string[]>> = {
+  rogerebert: ["#000", "#000000"],
+}
+
+/**
+ * Variante del logo per una piastra SCURA: solo per le sorgenti di
+ * `INK_OVERRIDE_LIGHT`, altrimenti identica a `loadSeparateRatingLogo` (stessa
+ * cache, stessi byte). La chiave include la polarità perché il raster prodotto
+ * qui è diverso.
+ */
+export async function loadSeparateRatingLogoForPlate(
+  source: string,
+  targetH: number,
+  plateLight: boolean,
+): Promise<{ png: Buffer; w: number; h: number } | null> {
+  const id = source.toLowerCase()
+  const overrides = INK_OVERRIDE_LIGHT[id]
+  if (plateLight || !overrides) return loadSeparateRatingLogo(source, targetH)
+  const key = `column-dark\u0000${id}\u0000${targetH}`
+  const cached = separateLogoCache.get(key)
+  if (cached) return cached
+  return cacheSeparateLogo(key, await buildSeparateRatingLogo(source, targetH, overrides))
+}
+
 /** Ricetta reale del raster (nessuna cache): pura rispetto agli input. */
-async function buildSeparateRatingLogo(source: string, targetH: number): Promise<{ png: Buffer; w: number; h: number } | null> {
+async function buildSeparateRatingLogo(
+  source: string,
+  targetH: number,
+  /** Fill sostituiti con l'inchiostro leggibile sulla piastra (vedi INK_OVERRIDE_LIGHT). */
+  recolorInk?: readonly string[],
+): Promise<{ png: Buffer; w: number; h: number } | null> {
   const filename = SEPARATE_RATING_ICON_FILES[source.toLowerCase()]
   if (!filename) return null
   const filePath = path.join(RATINGS_DIR, filename)
   if (!fs.existsSync(filePath)) return null
   try {
-    const svgBuffer = await fs.promises.readFile(filePath)
+    let svgBuffer = await fs.promises.readFile(filePath)
+    if (recolorInk && recolorInk.length > 0) {
+      let svg = svgBuffer.toString("utf8")
+      for (const fill of recolorInk) {
+        svg = svg.split(`fill="${fill}"`).join('fill="#ffffff"')
+      }
+      svgBuffer = Buffer.from(svg)
+    }
     const { data, info } = await sharp(svgBuffer, { density: 288 })
       .resize({ height: Math.max(2, targetH * 2) })
       .png()
@@ -254,11 +322,13 @@ function ringGeometry(fs: number) {
 }
 
 /** Rendered height of the `bottom-rings` row (same font/scale/cap math as `renderSeparateRatingsBottom`): used to reserve space under a low title logo. */
-export function bottomRingsRowHeight(pw: number, scalePct: number = 130): number {
+export function bottomRingsRowHeight(pw: number, scalePct: number = 130, variant: RingVoteVariant | null = null): number {
   const baseFs = Math.round(Math.max(14 * pw / 380, 11))
   const scale = Number.isFinite(scalePct) ? Math.min(Math.max(Math.round(scalePct), 10), 200) : 130
   const fs = scale === 100 ? baseFs : Math.max(1, Math.round(baseFs * scale / 100))
-  return Math.min(ringGeometry(fs).ringD + SEPARATE_SHADOW_PAD * 2, Math.round(pw * 0.22))
+  const g = ringGeometry(fs)
+  const h = variant ? ringCellSize(variant, fs, g, "8.8", "inter").h : g.ringD
+  return Math.min(h + SEPARATE_SHADOW_PAD * 2, Math.round(pw * 0.22))
 }
 
 /** One progress ring (score arc, no number) with the round provider mark inside. Plate polarity follows `light`. */
@@ -275,6 +345,107 @@ function ringMarkup(cx: number, cy: number, g: ReturnType<typeof ringGeometry>, 
     `<circle cx="${cx}" cy="${cy}" r="${g.ringR}" fill="none" stroke="${track}" stroke-width="${g.stroke}"/>` +
     `<circle cx="${cx}" cy="${cy}" r="${g.ringR}" fill="none" stroke="${arc}" stroke-width="${g.stroke}" stroke-linecap="round" stroke-dasharray="${(circ * frac).toFixed(1)} ${circ.toFixed(1)}" transform="rotate(-90 ${cx} ${cy})"/>` +
     `<image href="data:image/png;base64,${logo.png.toString("base64")}" x="${Math.round(cx - logo.w / 2)}" y="${Math.round(cy - logo.h / 2)}" width="${logo.w}" height="${logo.h}"/>`
+  )
+}
+
+/**
+ * Varianti "con il voto" del ring (mockup B/C/D). Condividono l'anello e il
+ * colore brand di `ringMarkup`; cambiano dove vivono voto e logo:
+ *
+ * - `number`: voto al CENTRO dell'anello, logo in un bollino in basso a destra.
+ * - `label`: logo dentro, voto in una pillola a cavallo del bordo inferiore.
+ * - `capsule`: capsula con anello+logo a sinistra e voto grande a destra.
+ *
+ * Il box di ogni cella viene SOLO da `ringCellSize`: layout e disegno
+ * (colonna, griglia in cornice, riga bassa) non possono divergere.
+ */
+function ringArcColor(value: number, brandArc: string | null): string {
+  return brandArc ?? (value >= 7.5 ? "#22C55E" : value >= 6 ? "#EAB308" : "#EF4444")
+}
+
+function ringTrackMarkup(cx: number, cy: number, g: ReturnType<typeof ringGeometry>, value: number, light: boolean, brandArc: string | null, plated = true): string {
+  const circ = 2 * Math.PI * g.ringR
+  const frac = Math.min(1, Math.max(0, value / 10))
+  const plate = light ? "rgba(255,255,255,0.82)" : "rgba(8,10,16,0.72)"
+  const track = light ? "rgba(0,0,0,0.14)" : "rgba(255,255,255,0.18)"
+  return (
+    (plated ? `<circle cx="${cx}" cy="${cy}" r="${g.ringR + g.stroke}" fill="${plate}" stroke="rgba(255,255,255,0.3)" stroke-width="1" filter="url(#seps)"/>` : "") +
+    `<circle cx="${cx}" cy="${cy}" r="${g.ringR}" fill="none" stroke="${track}" stroke-width="${g.stroke}"/>` +
+    `<circle cx="${cx}" cy="${cy}" r="${g.ringR}" fill="none" stroke="${ringArcColor(value, brandArc)}" stroke-width="${g.stroke}" stroke-linecap="round" stroke-dasharray="${(circ * frac).toFixed(1)} ${circ.toFixed(1)}" transform="rotate(-90 ${cx} ${cy})"/>`
+  )
+}
+
+/** Metriche testo/etichetta delle varianti con voto. */
+function ringVoteMetrics(variant: RingVoteVariant, fs: number, display: string, f: BadgeFont) {
+  const textFs = Math.round(fs * (variant === "label" ? 0.72 : variant === "number" ? 0.9 : 1.05))
+  const textW = Math.max(1, Math.round(estimateTextWidth(display, textFs, f)))
+  return { textFs, textW }
+}
+
+/** Box visibile di una cella con voto (senza riserva ombra). */
+function ringCellSize(variant: RingVoteVariant, fs: number, g: ReturnType<typeof ringGeometry>, display: string, f: BadgeFont): { w: number; h: number } {
+  const { textFs, textW } = ringVoteMetrics(variant, fs, display, f)
+  if (variant === "capsule") return { w: g.ringD + Math.round(fs * 0.3) + textW + Math.round(fs * 0.6), h: g.ringD }
+  if (variant === "label") {
+    const labelH = Math.round(textFs * 1.45)
+    return { w: Math.max(g.ringD, textW + Math.round(fs * 0.6)), h: g.ringD + Math.ceil(labelH / 2) }
+  }
+  return { w: g.ringD, h: g.ringD }
+}
+
+/** B/C/D markup for ONE provider inside the cell box at `left`/`top`, `w` wide. */
+function ringVoteMarkup(
+  variant: RingVoteVariant,
+  left: number,
+  top: number,
+  w: number,
+  g: ReturnType<typeof ringGeometry>,
+  value: number,
+  display: string,
+  light: boolean,
+  logo: { png: Buffer; w: number; h: number },
+  brandArc: string | null,
+  fs: number,
+  f: BadgeFont,
+): string {
+  const { textFs, textW } = ringVoteMetrics(variant, fs, display, f)
+  // Stessa polarità della piastra dell'anello: `light` = piastra chiara.
+  const plate = light ? "rgba(255,255,255,0.88)" : "rgba(8,10,16,0.78)"
+  const ink = light ? "rgba(0,0,0,0.90)" : "rgba(255,255,255,0.96)"
+  const cx = variant === "capsule" ? left + g.ringD / 2 : left + w / 2
+  const cy = top + g.ringD / 2
+  const img = (x: number, y: number, iw: number, ih: number) =>
+    `<image href="data:image/png;base64,${logo.png.toString("base64")}" x="${Math.round(x)}" y="${Math.round(y)}" width="${iw}" height="${ih}"/>`
+  const text = (x: number, y: number, fill: string) =>
+    `<text x="${Math.round(x)}" y="${Math.round(y)}" text-anchor="middle" dominant-baseline="central" font-family="${fontFamilyFor(display, f)}" font-weight="800" font-size="${textFs}" fill="${fill}" textLength="${textW}" lengthAdjust="spacingAndGlyphs">${escSvg(display)}</text>`
+  if (variant === "number") {
+    const badgeD = Math.max(6, Math.round(g.ringD * 0.4))
+    const bx = cx + g.ringR * 0.76
+    const by = cy + g.ringR * 0.76
+    const logoIn = Math.max(2, Math.round(badgeD * 0.9))
+    return (
+      ringTrackMarkup(cx, cy, g, value, light, brandArc) +
+      text(cx, cy, ink) +
+      `<circle cx="${Math.round(bx)}" cy="${Math.round(by)}" r="${badgeD / 2}" fill="${plate}" filter="url(#seps)"/>` +
+      img(bx - logoIn / 2, by - logoIn / 2, logoIn, logoIn)
+    )
+  }
+  if (variant === "label") {
+    const labelH = Math.round(textFs * 1.45)
+    const labelW = textW + Math.round(fs * 0.6)
+    const ly = top + g.ringD - Math.floor(labelH / 2)
+    return (
+      ringTrackMarkup(cx, cy, g, value, light, brandArc) +
+      img(cx - logo.w / 2, cy - logo.h / 2, logo.w, logo.h) +
+      `<rect x="${Math.round(cx - labelW / 2)}" y="${ly}" width="${labelW}" height="${labelH}" rx="${Math.round(labelH / 2)}" fill="${light ? "rgba(12,14,20,0.94)" : "rgba(248,248,250,0.97)"}" filter="url(#seps)"/>` +
+      text(cx, ly + labelH / 2, light ? "rgba(255,255,255,0.96)" : "rgba(0,0,0,0.90)")
+    )
+  }
+  return (
+    `<rect x="${Math.round(left)}" y="${Math.round(top)}" width="${Math.round(w)}" height="${g.ringD}" rx="${g.ringD / 2}" fill="${plate}" stroke="rgba(255,255,255,0.3)" stroke-width="1" filter="url(#seps)"/>` +
+    ringTrackMarkup(cx, cy, g, value, light, brandArc, false) +
+    img(cx - logo.w / 2, cy - logo.h / 2, logo.w, logo.h) +
+    text(left + g.ringD + Math.round(fs * 0.3) + textW / 2, cy, ink)
   )
 }
 
@@ -416,6 +587,11 @@ export async function renderSeparateRatingStack(
   /** `rings` = logo tondo dentro un anello di progresso colorato dal voto (stile `rings`). */
   variant: "pill" | "rings" = "pill",
   /**
+   * Variante B/C/D degli anelli (`rings`): dove vivono voto e logo. `null`/
+   * assente = anello storico (solo arco, logo dentro).
+   */
+  ringVoteVariant: RingVoteVariant | null = null,
+  /**
    * Cornice `sfr` in px (stessa unità dei marchi). Presente = i rating si
    * dispongono a griglia con le colonne che li fanno stare più grandi dentro il
    * box (come il gruppo qualità con `frameTarget`). Assente = colonna storica.
@@ -445,17 +621,19 @@ export async function renderSeparateRatingStack(
 
   const rows: { id: string | null; logo: { png: Buffer; w: number; h: number }; display: string; textW: number; pillH: number; value: number; arc: string | null }[] = []
   for (const item of capped) {
-    const logo = isRings ? await loadRoundRatingLogo(item.id, rg.logoD, false, topLight) : await loadSeparateRatingLogo(item.id, logoH)
+    const logo = isRings ? await loadRoundRatingLogo(item.id, rg.logoD, false, topLight) : await loadSeparateRatingLogoForPlate(item.id, logoHeightFor(item.id, logoH), !topLight)
     if (!logo) continue
     const rawDisplay = formatSeparateValue(item.id, item.value)
     const textW = Math.max(estimateTextWidth(rawDisplay, fs, f), 1)
-    rows.push({ id: ratingItemId(item.id), logo, display: rawDisplay, textW, pillH: isRings ? ringD : pt + logo.h + gap + fs + pt, value: item.value, arc: isRings ? await brandPrimaryColor(item.id) : null })
+    rows.push({ id: ratingItemId(item.id), logo, display: rawDisplay, textW, pillH: isRings ? (ringVoteVariant ? ringCellSize(ringVoteVariant, fs, rg, rawDisplay, f).h : ringD) : pt + logo.h + gap + fs + pt, value: item.value, arc: isRings ? await brandPrimaryColor(item.id) : null })
   }
   if (rows.length === 0) return null
 
   // Larghezza UNIFORME: max dei contenuti + padding — la colonna è dritta.
   const colW = isRings
-    ? Math.max(ringD, ...rows.map((r) => r.logo.w)) + 2
+    ? (ringVoteVariant
+        ? Math.max(...rows.map((r) => ringCellSize(ringVoteVariant, fs, rg, r.display, f).w))
+        : Math.max(ringD, ...rows.map((r) => r.logo.w)) + 2)
     : Math.max(...rows.map((r) => Math.max(r.logo.w, r.textW))) + px * 2
   const r = Math.round(Math.max(...rows.map((row) => row.pillH)) * 0.32)
   const totalH = rows.reduce((acc, row) => acc + row.pillH, 0) + SEPARATE_STACK_GAP * (rows.length - 1)
@@ -465,8 +643,10 @@ export async function renderSeparateRatingStack(
   const canvasW = colW + SEPARATE_SHADOW_PAD * 2
 
   const defs = `<defs><linearGradient id="sepg" x1="0" y1="0" x2="0" y2="1">${satinPillStops(topLight)}</linearGradient>${SEPARATE_SHADOW_FILTER}</defs>`
-  const ringSvg = (row: (typeof rows)[number], y: number): string =>
-    ringMarkup(colW / 2, y + ringD / 2, rg, row.value, topLight, row.logo, row.arc)
+  const ringSvg = (row: (typeof rows)[number], y: number, x = 0): string =>
+    ringVoteVariant
+      ? ringVoteMarkup(ringVoteVariant, x, y, colW, rg, row.value, row.display, topLight, row.logo, row.arc, fs, f)
+      : ringMarkup(x + colW / 2, y + ringD / 2, rg, row.value, topLight, row.logo, row.arc)
   const pillSvg = (row: (typeof rows)[number], y: number): string => {
     if (isRings) return ringSvg(row, y)
     const logoX = Math.round((colW - row.logo.w) / 2)
@@ -506,7 +686,7 @@ export async function renderSeparateRatingStack(
     const gridH = gridRows * cellH + SEPARATE_STACK_GAP * (gridRows - 1)
     const gridCanvasW = gridW + SEPARATE_SHADOW_PAD * 2
     const cellSvg = (row: (typeof rows)[number], x: number, y: number): string => {
-      if (isRings) return ringMarkup(x + colW / 2, y + ringD / 2, rg, row.value, topLight, row.logo, row.arc)
+      if (isRings) return ringSvg(row, y, x)
       const logoX = Math.round(x + (colW - row.logo.w) / 2)
       const textY = y + pt + row.logo.h + gap + Math.round(fs / 2)
       return (
@@ -638,8 +818,10 @@ export async function renderSeparateRatingsSideNotch(
   const fs = Math.max(8, Math.round(Math.max(14 * pw / 380, 11) * scale / 100 * SEPARATE_SIDE_NOTCH_SCALE))
   const logoH = Math.round(fs * 0.95)
   const rows: { logo: { png: Buffer; w: number; h: number }; display: string; textW: number }[] = []
+  // Inchiostro chiaro = lastra scura: i loghi con nero intrinseco vanno schiariti.
+  const darkNotchPlate = /^(#fff|rgba\(255,255,255)/i.test(notchMaterialSkin({ material, light: light, yEdge: 0, yInner: 1 }).ink)
   for (const item of items.slice(0, MAX_SEPARATE_RATINGS)) {
-    const logo = await loadSeparateRatingLogo(item.id, logoH)
+    const logo = await loadSeparateRatingLogoForPlate(item.id, logoH, !darkNotchPlate)
     if (!logo) continue
     const display = formatSeparateValue(item.id, item.value)
     rows.push({ logo, display, textW: Math.max(1, Math.round(estimateTextWidth(display, fs, f))) })
@@ -731,7 +913,9 @@ export async function renderSeparateRatingsBottom(
   if (list.length === 0) return null
   const isBar = variant === "bottom-bar"
   const isBare = variant === "bottom-mono" || variant === "bottom-color"
-  const isRings = variant === "bottom-rings"
+  const isRings = isRingBottomStyle(variant)
+  // La variante con voto viene dallo stile stesso: mai un secondo parametro che possa divergere.
+  const ringVoteVariant = ringVoteVariantOf(variant)
   const f = normalizeBadgeFont(font)
   const baseFs = Math.round(Math.max((isRings ? 14 : isBare ? 23 : 15) * pw / 380, 11))
   const scale = Number.isFinite(scalePct) ? Math.min(Math.max(Math.round(scalePct), 10), 200) : 130
@@ -768,12 +952,18 @@ export async function renderSeparateRatingsBottom(
         ? await loadRoundRatingLogo(item.id, ringG.logoD, false, bottomLight)
         : isBare
         ? await loadRoundRatingLogo(item.id, logoH, variant === "bottom-mono", bottomLight)
-        : await loadSeparateRatingLogo(item.id, logoH)
+        : await loadSeparateRatingLogoForPlate(item.id, logoHeightFor(item.id, logoH), !bottomLight)
       if (!logo) continue
       const display = formatSeparateValue(item.id, item.value)
       const textW = Math.max(estimateTextWidth(display, size, f), 1)
+      const cell = ringVoteVariant ? ringCellSize(ringVoteVariant, size, ringG, display, f) : { w: ringG.ringD, h: ringG.ringD }
       out.push(isRings
-        ? { value: item.value, arc: await brandPrimaryColor(item.id), id: ratingItemId(item.id), logo, display, textW, contentW: ringG.ringD + SEPARATE_SHADOW_PAD * 2, contentH: ringG.ringD + SEPARATE_SHADOW_PAD * 2 }
+        ? {
+          value: item.value, arc: await brandPrimaryColor(item.id), id: ratingItemId(item.id), logo, display, textW,
+          // La larghezza entra nel fit: con 4-5 capsule il font scende invece di sforare.
+          contentW: cell.w + SEPARATE_SHADOW_PAD * 2,
+          contentH: cell.h + SEPARATE_SHADOW_PAD * 2,
+        }
           : { value: item.value, arc: null, id: ratingItemId(item.id), logo, display, textW, contentW: logo.w + gap + textW, contentH: Math.max(logo.h, size) })
     }
     return out
@@ -884,13 +1074,15 @@ export async function renderSeparateRatingsBottom(
     const g = ringGeometry(fs)
     const cellGap = Math.max(2, Math.round(fs * 0.15))
     slotGap = cellGap
-    natH = g.ringD + SEPARATE_SHADOW_PAD * 2
+    natH = Math.max(...rows.map((row) => row.contentH))
     natW = rowW(rows, fs)
     let x = 0
     const parts: string[] = []
     for (let i = 0; i < rows.length; i++) {
       const row = rows[i]
-      const markup = (cx: number) => ringMarkup(cx + row.contentW / 2, natH / 2, g, row.value, bottomLight, row.logo, row.arc)
+      const markup = (cx: number) => ringVoteVariant
+        ? ringVoteMarkup(ringVoteVariant, cx + SEPARATE_SHADOW_PAD, SEPARATE_SHADOW_PAD, row.contentW - SEPARATE_SHADOW_PAD * 2, g, row.value, row.display, bottomLight, row.logo, row.arc, fs, f)
+        : ringMarkup(cx + row.contentW / 2, natH / 2, g, row.value, bottomLight, row.logo, row.arc)
       if (row.id) {
         const box = applyBadgeItemTransform({ top: 0, left: x, w: row.contentW, h: natH }, corrections.slots[i])
         cellsInfo.push({ id: row.id, left: box.left, top: box.top, w: box.w, h: box.h, markup, boxW: row.contentW, boxH: natH, slot: i + 1, detached: corrections.detached[i] })
@@ -1048,9 +1240,16 @@ export function notchSeparateStepBodyHeight(
   return (parts.bottom ? Math.round(fs * NOTCH_STEP_BOTTOM_H_FACTOR) : 0) + (parts.top ? notchStepTopHeight(fs, parts.bottom) : 0)
 }
 
+/**
+ * Floor del font dell'etichetta sul gradino alto. A 165px di poster il fattore
+ * 0.5 dava 7px con tracking 0.24em: maiuscoletto spaziato a quella misura non
+ * si legge. 9px è il minimo in cui resta riconoscibile sopra i rating.
+ */
+const NOTCH_STEP_LABEL_MIN_FS = 9
+
 /** Font dell'etichetta del gradino alto (più piccolo sopra i rating, più grande da solo). */
 function notchStepLabelFs(fs: number, withBottom: boolean): number {
-  return Math.max(7, Math.round(fs * (withBottom ? NOTCH_STEP_LABEL_FS_FACTOR : NOTCH_STEP_SOLO_LABEL_FS_FACTOR)))
+  return Math.max(withBottom ? NOTCH_STEP_LABEL_MIN_FS : 7, Math.round(fs * (withBottom ? NOTCH_STEP_LABEL_FS_FACTOR : NOTCH_STEP_SOLO_LABEL_FS_FACTOR)))
 }
 
 /** Altezza del gradino alto: basso sopra i rating, pillola genere piena da solo. */
@@ -1111,6 +1310,7 @@ export async function renderSeparateRatingsNotch(
   accentColor: string | null = null,
 ): Promise<SeparateRatingStack | null> {
   const material: NotchMaterial = notchMaterialOf(variant) ?? "vetro"
+  const darkNotchPlate = /^(#fff|rgba\(255,255,255)/i.test(notchMaterialSkin({ material, accentColor, light: bottomLight, yEdge: 0, yInner: 1 }).ink)
   const list = items.slice(0, MAX_SEPARATE_RATINGS)
   const f = normalizeBadgeFont(font)
   const labelText = notchSeparateStepText(label)
@@ -1126,7 +1326,7 @@ export async function renderSeparateRatingsNotch(
     const gap = Math.max(3, Math.round(fs * 0.35))
     const out: Row[] = []
     for (const item of list) {
-      const logo = await loadSeparateRatingLogo(item.id, logoH)
+      const logo = await loadSeparateRatingLogoForPlate(item.id, logoH, !darkNotchPlate)
       if (!logo) continue
       const display = formatSeparateValue(item.id, item.value)
       const textW = Math.max(estimateTextWidth(display, fs, f), 1)

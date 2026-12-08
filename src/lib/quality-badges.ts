@@ -7,7 +7,7 @@ import type { BadgeFont } from "./badge-styles"
 import { BADGE_FRAME_REGISTRY } from "./badge-frame"
 import { isAgeBadgeStyle, notchMaterialOf, resolveQualityGroupLayout, isMergedQualityStrip, DEFAULT_AGE_BADGE_STYLE, type AgeBadgeStyle, type QualityGroupLayout } from "./badge-styles"
 import { normalizeBadgeFont } from "./badge-svg-shared"
-import { ARTWORK_HEIGHT_FACTOR, artworkAssetSet, normalizeQualityTier, AV_KNOCKOUT_RADIUS_FACTOR, AV_KNOCKOUT_TAG_INSET_FACTOR, avMarkCapHeight, QUALITY_TIER_ICON_FILLS, tierAssetPlateGeometry, AV_COMBO_SHORT_LABEL, COLOR_MARK_GLYPH, COLOR_MARK_PLATE_BG, COLOR_MARK_PLATE_STROKE, GRADIENT_TIER_INK, avMarkGroupInkBox, avMarkInkBox, avPlateGlyphBox, gradientMarkStops, qualityBadgeIconPath, qualityIconReferenceWidth, qualityMarkAccent, type AvMarkInkBox, PREMIUM_COMBO_ACCENT, PREMIUM_PLATE_BG, PREMIUM_PLATE_STROKE, premiumAccentHex } from "./quality-badge-styles"
+import { ARTWORK_HEIGHT_FACTOR, artworkAssetSet, normalizeQualityTier, AV_KNOCKOUT_RADIUS_FACTOR, AV_KNOCKOUT_TAG_INSET_FACTOR, AV_PLATE_GLYPH_INSET_FACTOR, avMarkCapHeight, QUALITY_TIER_ICON_FILLS, tierAssetPlateGeometry, AV_COMBO_SHORT_LABEL, COLOR_MARK_GLYPH, COLOR_MARK_PLATE_BG, COLOR_MARK_PLATE_STROKE, GRADIENT_TIER_INK, avMarkGroupInkBox, avMarkInkBox, avPlateGlyphBox, gradientMarkStops, qualityBadgeIconPath, qualityIconReferenceWidth, qualityMarkAccent, type AvMarkInkBox, PREMIUM_COMBO_ACCENT, PREMIUM_PLATE_BG, PREMIUM_PLATE_STROKE, premiumAccentHex } from "./quality-badge-styles"
 import { isVideoFormat } from "./av-specs"
 import type { QualityBadgeStyle } from "./badge-styles"
 import { MAX_QUALITY_MARKS, QUALITY_MARK_IDS, isQualityMarkId, qualityMarkAspect, qualityMarkIconPath, qualityMarkLabel, qualityMarkMode } from "./quality-badge-pack"
@@ -409,12 +409,34 @@ async function buildPlatedAvBadgeSvg(
 /** Margine minimo tra glifo A/V e profilo della pill satin (em di fs). */
 const AV_SATIN_GLYPH_MARGIN_FACTOR = 0.15
 
+/** Margine minimo tra glifo A/V e profilo della cornice mono (px). */
+const AV_MONO_GLYPH_MARGIN_PX = 1.5
+
 function satinGlyphBox(ink: { readonly w: number; readonly h: number }, frameW: number, boxH: number, fs: number) {
   const base = avPlateGlyphBox(ink, frameW, boxH, fs)
   const R = boxH / 2
   const half = base.h / 2
   const clearance = R - Math.sqrt(Math.max(0, R * R - half * half)) + fs * AV_SATIN_GLYPH_MARGIN_FACTOR
   return base.x >= clearance ? base : avPlateGlyphBox(ink, frameW, boxH, fs, clearance / fs)
+}
+
+/**
+ * Cornice mono: lo stroke è centrato sulla path e viene tenuto DENTRO il box,
+ * quindi il suo bordo interno cade a `strokeW` dal bordo del box. Il glifo deve
+ * partire oltre quel bordo (più un margine), altrimenti i marchi larghi e bassi
+ * (HDR10+ è il caso limite: `glyph.x` naturale = 2px contro uno stroke di 3px)
+ * finiscono sotto il contorno. Stessa cura del percorso `color`, che ricava
+ * l'inset dallo spessore reale del bordo.
+ */
+function monoGlyphBox(
+  ink: { readonly w: number; readonly h: number },
+  frameW: number,
+  boxH: number,
+  fs: number,
+  strokeW: number,
+) {
+  const insetFactor = Math.max(AV_PLATE_GLYPH_INSET_FACTOR, (strokeW + AV_MONO_GLYPH_MARGIN_PX) / fs)
+  return avPlateGlyphBox(ink, frameW, boxH, fs, insetFactor)
 }
 
 async function buildFramedAvBadgeSvg(
@@ -432,10 +454,15 @@ async function buildFramedAvBadgeSvg(
     const fs = Math.round(Math.max(17 * pw / 380, 10))
     const boxH = badgeBoxHeight(fs)
     const frameW = Math.max(1, Math.round(frameWidth))
+    // Cornice mono: lo stroke è calcolato PRIMA del glifo perché l'inset del
+    // glifo deriva dal suo spessore (mai sotto il contorno).
+    const monoStrokeW = Math.max(AGE_MONO_STROKE_MIN, Math.round(fs * AGE_MONO_STROKE_FACTOR))
     // Pill satin full-round: gli angoli del glifo restano dentro le estremità
     // tonde (clearance geometrica del semicerchio all'altezza del glifo +
     // margine), così i marchi bassi e larghi (Dolby) non rimpiccioliscono.
-    const glyph = frame === "satin" ? satinGlyphBox(ink, frameW, boxH, fs) : avPlateGlyphBox(ink, frameW, boxH, fs)
+    const glyph = frame === "satin"
+      ? satinGlyphBox(ink, frameW, boxH, fs)
+      : monoGlyphBox(ink, frameW, boxH, fs, monoStrokeW)
     const totalW = frameW + TOP_SHADOW_PAD * 2
     const totalH = boxH + TOP_SHADOW_PAD * 2
     const ox = TOP_SHADOW_PAD
@@ -455,7 +482,7 @@ async function buildFramedAvBadgeSvg(
       // Cornice mono: bordo tenuto DENTRO il box (stessa regola dell'età
       // mono) e ombra 3D sul lockup intero.
       : (() => {
-          const strokeW = Math.max(AGE_MONO_STROKE_MIN, Math.round(fs * AGE_MONO_STROKE_FACTOR))
+          const strokeW = monoStrokeW
           const r = Math.round(boxH * AGE_KNOCKOUT_RADIUS_FACTOR)
           const rectW = Math.max(1, frameW - strokeW)
           const rectH = Math.max(1, boxH - strokeW)

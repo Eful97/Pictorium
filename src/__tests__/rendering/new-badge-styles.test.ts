@@ -3,6 +3,9 @@ import { describe, it, expect } from "vitest"
 import { BADGE_STYLES, RANKING_BADGE_STYLES, EXTRA_BADGE_STYLES, QUALITY_BADGE_STYLES, AGE_BADGE_STYLES, isBottomSeparateRatingsStyle, isSeparateRatingsStyle } from "@/lib/badge-styles"
 import { genreBadgeConsumesAccent, topBadgeConsumesAccent } from "@/lib/badge-layout"
 import { CREDITS_RULE_WIDTH_FACTOR, buildEditorialLabelSvg, buildEditorialMarkSvg, buildGenreCreditsSvg, buildGenreEditorialSvg, buildGenreGradientBorderSvg, buildGenreSplitSvg, buildGenreTintSvg, buildHouseRankingSvg, buildHouseExtraSvg, mixHex } from "@/lib/badge-svg-shared"
+import { buildGenreInkSvg } from "@/lib/badge-svg/genre-styles"
+import { buildRankingNumberSvg } from "@/lib/badge-svg/top-badges"
+import { renderSVG } from "@/lib/svg-badge"
 import { renderSeparateRatingStack } from "@/lib/separate-rating-renderer"
 import { insertFrostedGlassUnderlays, type PosterComposite } from "@/lib/poster-render-helpers"
 
@@ -99,15 +102,30 @@ describe("top badges reuse the material builders", () => {
     expect(buildHouseExtraSvg({ label: "Oscar", pw: 380, style: "sfumato", accentColor: ACCENT }).svg).toContain('stroke="url(#gsf)"')
   })
 
-  it("top tinta/sfumato are anchored like bordo: same box, no shadow pad, flush top", () => {
+  it("top tinta/sfumato are CAPSULES with a shadow bleed; bordo/vetro stay rounded rects", () => {
+    // Allineamento al genere: tinta/sfumato sono capsule (`rx = boxH / 2`) con
+    // l'ombra 3D, quindi il loro canvas include il pad ombra e il corpo visibile
+    // resta a filo del bordo alto (`bleed.y === 0`).
     for (const style of ["tinta", "sfumato"] as const) for (const light of [false, true]) {
       const sf = buildHouseRankingSvg({ rank: 1, label: "Oggi", pw: 380, style, accentColor: ACCENT, topLight: light })
       const bo = buildHouseRankingSvg({ rank: 1, label: "Oggi", pw: 380, style: "bordo", accentColor: ACCENT, topLight: light })
-      expect([sf.w, sf.h]).toEqual([bo.w, bo.h])
+      // Capsule: il canvas cresce del pad ombra su tre lati, il corpo no.
+      expect(sf.w).toBeGreaterThan(bo.w)
+      expect(sf.h).toBeGreaterThan(bo.h)
+      expect(sf.bleed).toBeDefined()
+      expect(sf.bleed!.y).toBe(0)
+      expect(sf.bleed!.h).toBeLessThan(sf.h)
       expect(sf.svg).toContain(`viewBox="0 0 ${sf.w} ${sf.h}"`)
       const ex = buildHouseExtraSvg({ label: "Oscar", pw: 380, style, accentColor: ACCENT, topLight: light })
       const exBo = buildHouseExtraSvg({ label: "Oscar", pw: 380, style: "bordo", accentColor: ACCENT, topLight: light })
-      expect([ex.w, ex.h]).toEqual([exBo.w, exBo.h])
+      expect(ex.w).toBeGreaterThan(exBo.w)
+      expect(ex.bleed).toBeDefined()
+      expect(ex.bleed!.y).toBe(0)
+    }
+    // bordo/vetro restano rettangoli arrotondati senza pad ombra.
+    for (const style of ["bordo", "vetro"] as const) {
+      const b = buildHouseRankingSvg({ rank: 1, label: "Oggi", pw: 380, style, accentColor: ACCENT })
+      expect(b.bleed).toBeUndefined()
     }
   })
 })
@@ -134,6 +152,46 @@ describe("editoriale across families", () => {
     const pinned = buildEditorialMarkSvg("HDR10+", 17, natural.w - 28)
     expect(pinned.w).toBe(natural.w)
     expect(pinned.svg).toContain(">HDR10+<")
+  })
+})
+
+describe("ranking number optical centering", () => {
+  it("keeps the '1' centred on its ink, not on its advance", async () => {
+    const gutters = async (rank: number, font: "inter" | "oswald" | "barlow-condensed") => {
+      const b = buildRankingNumberSvg(rank, 500, font)
+      const png = await renderSVG(b.svg, b.w)
+      const { data, info } = await sharp(png).ensureAlpha().raw().toBuffer({ resolveWithObject: true })
+      let minX = 1e9, maxX = -1
+      for (let y = 0; y < info.height; y++) {
+        for (let x = 0; x < info.width; x++) {
+          if (data[(y * info.width + x) * 4 + 3] < 160) continue
+          if (x < minX) minX = x
+          if (x > maxX) maxX = x
+        }
+      }
+      return minX - (info.width - 1 - maxX)
+    }
+    for (const font of ["inter", "oswald", "barlow-condensed"] as const) {
+      // Prima della correzione: -7px su Inter/Oswald, -4px su Barlow.
+      expect(Math.abs(await gutters(1, font))).toBeLessThanOrEqual(2)
+      expect(Math.abs(await gutters(11, font))).toBeLessThanOrEqual(2)
+      // Ogni altro numerale non è toccato.
+      expect(Math.abs(await gutters(23, font))).toBeLessThanOrEqual(3)
+    }
+  })
+})
+
+describe("ink accent readability", () => {
+  it("lifts a deep accent to 4.5:1 on a dark band, leaving a legible one intact", () => {
+    // #032541 (TMDB navy) misurato 1.59:1 su una banda scura prima del lift.
+    const lifted = buildGenreInkSvg("Action", "7.8", "2024", 28.6, "#032541", "rgba(229,231,235,1)", 0, undefined, "inter", undefined, false)
+    expect(lifted.svg).not.toContain('stop-color="#032541"')
+    // #22C55E è già a 9.5:1: nessun byte cambia.
+    const intact = buildGenreInkSvg("Action", "7.8", "2024", 28.6, "#22C55E", "rgba(229,231,235,1)", 0, undefined, "inter", undefined, false)
+    expect(intact.svg).toContain('stop-color="#22C55E"')
+    // Senza banda dichiarata (chiamanti storici) resta il gradiente storico.
+    const legacy = buildGenreInkSvg("Action", "7.8", "2024", 28.6, "#032541", "rgba(229,231,235,1)", 0)
+    expect(legacy.svg).toContain('stop-color="#032541"')
   })
 })
 

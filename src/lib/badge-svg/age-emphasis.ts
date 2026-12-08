@@ -142,7 +142,7 @@ export const AGE_OUTLINE_STROKE_MIN = 1.5
 export const AGE_OUTLINE_SCRIM_LIGHT = "rgba(0,0,0,0.22)"
 
 /** Inner scrim on a DARK top (light protective veil under the dark ink). */
-export const AGE_OUTLINE_SCRIM_DARK = "rgba(255,255,255,0.26)"
+export const AGE_OUTLINE_SCRIM_DARK = "rgba(255,255,255,0.55)"
 
 
 /**

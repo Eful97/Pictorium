@@ -55,6 +55,8 @@ export interface PlaceSeparateRatingsInputs {
   ribbonLayout: ComingSoonRibbonLayout | null
   scaledBody: (body: { left: number; top: number; w: number; h: number; } | undefined, k: number) => { left: number; top: number; w: number; h: number; } | undefined
   sepColumnVariant: "pill" | "rings"
+  /** Variante B/C/D degli anelli (null = storico). */
+  sepRingVoteVariant: "number" | "label" | "capsule" | null
   sepOX: number
   sepOY: number
   /** `sepanc` manuale (posizione fissa della colonna), null = auto (segue la qualità). */
@@ -82,7 +84,7 @@ export async function placeSeparateRatings(ed: PlaceSeparateRatingsEditor, p: Pl
     rankingBadgeStyle,
     ribbonSide,
   } = ed
-  const { CH, CW, badgeFont, badgeGeo, badgeGeoItems, badgePw, customRowRendered, effComingSoonSide, effSepTopLight, effectiveItemTransforms, finalRankBadge, genreAtTop, genreBadgeRect, glassLayers, input, isBottomStyle, isCard, isFresh, isLandscape, itemTransformsForSeparate, notchEdge, pushFam, qualityStackAnchor, ribbonLayout, scaledBody, sepColumnVariant, sepOX, sepOY, separateManualAnchor, separateFrame, sepSideNotch, separateBadgeScaleEff, separateItemKey, showComingSoon, topBadge, topRightAnchored } = p
+  const { CH, CW, badgeFont, badgeGeo, badgeGeoItems, badgePw, customRowRendered, effComingSoonSide, effSepTopLight, effectiveItemTransforms, finalRankBadge, genreAtTop, genreBadgeRect, glassLayers, input, isBottomStyle, isCard, isFresh, isLandscape, itemTransformsForSeparate, notchEdge, pushFam, qualityStackAnchor, ribbonLayout, scaledBody, sepColumnVariant, sepRingVoteVariant, sepOX, sepOY, separateManualAnchor, separateFrame, sepSideNotch, separateBadgeScaleEff, separateItemKey, showComingSoon, topBadge, topRightAnchored } = p
   let { separateInkSource } = p
   if (badgesEnabled !== false && !customRowRendered && !isBottomStyle && input.separateRatings?.length && !isFresh && !isCard) {
     const items = input.separateRatings.slice(0, MAX_SEPARATE_RATINGS)
@@ -116,12 +118,12 @@ export async function placeSeparateRatings(ed: PlaceSeparateRatingsEditor, p: Pl
     const frameTarget = frameActiveRender
       ? { w: ((separateFrame as BadgeFrame).w * CW) / 1000, h: ((separateFrame as BadgeFrame).h * CH) / 1000 }
       : null
-    const stackKey = badgeCacheKey("separate", items.map((i) => `${i.id}${i.value}`).join(","), CW, badgeFont, effSepTopLight, separateBadgeScaleEff, separateItemKey, sepColumnVariant === "rings" ? "rings" : undefined, sideNotch ? `notch-${sideNotch}-${notchEdgeEff}` : undefined, frameTarget ? `fr${Math.round(frameTarget.w)}x${Math.round(frameTarget.h)}` : undefined)
+    const stackKey = badgeCacheKey("separate", items.map((i) => `${i.id}${i.value}`).join(","), CW, badgeFont, effSepTopLight, separateBadgeScaleEff, separateItemKey, sepColumnVariant === "rings" ? (sepRingVoteVariant ?? "rings") : undefined, sideNotch ? `notch-${sideNotch}-${notchEdgeEff}` : undefined, frameTarget ? `fr${Math.round(frameTarget.w)}x${Math.round(frameTarget.h)}` : undefined)
     const cached = cacheGet<SeparateRatingStack>(stackKey)
     const stack = cached ?? await coalesceBadgeRender(stackKey, () =>
       (sideNotch
         ? renderSeparateRatingsSideNotch(items, badgePw, effSepTopLight, sideNotch, notchEdgeEff, badgeFont, separateBadgeScaleEff)
-        : renderSeparateRatingStack(items, badgePw, effSepTopLight, badgeFont, separateBadgeScaleEff, itemTransformsForSeparate, sepColumnVariant, frameTarget))
+        : renderSeparateRatingStack(items, badgePw, effSepTopLight, badgeFont, separateBadgeScaleEff, itemTransformsForSeparate, sepColumnVariant, sepRingVoteVariant, frameTarget))
         .then((r) => { if (r) cacheSet(stackKey, r, ["badge"], BADGE_CACHE_TTL); return r })
     )
     // Linguetta: la LASTRA parte a un gap ottico sotto quella della qualità;

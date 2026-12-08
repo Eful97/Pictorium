@@ -144,7 +144,7 @@ export function buildHouseGenreSvg(input: HouseGenreInput): { svg: string; w: nu
     // Stella ink: off-white minimale (adattata sul fondo chiaro), mai oro.
     const inkStarFill = inkStarInkFor(bottomLight, textColor)
     const buildBare = (size: number) => s === "ink"
-      ? buildGenreInkSvg(genreName, voteStr, yearStr, size, accentColor, textColor, 0, parts, font, inkStarFill)
+      ? buildGenreInkSvg(genreName, voteStr, yearStr, size, accentColor, textColor, 0, parts, font, inkStarFill, !!bottomLight)
       : buildGenreTextSvg(genreName, voteStr, yearStr, size, textColor, s, 0, parts, font)
     result = buildBare(fs)
     // Per shadow/ink il renderW include shadowPad*2 + safePad*2 aggiuntivi
@@ -302,7 +302,7 @@ export interface HouseRankingInput {
 }
 
 
-export function buildHouseRankingSvg(input: HouseRankingInput): { svg: string; w: number; h: number } {
+export function buildHouseRankingSvg(input: HouseRankingInput): { svg: string; w: number; h: number; bleed?: { x: number; y: number; w: number; h: number } } {
   const { rank, pw, topLight, accentColor, side, isAnime } = input
   const s = input.style || "default"
   const detached = input.detached ?? false
@@ -425,7 +425,7 @@ export interface HouseExtraInput {
  * corner pill) — they stay accepted for backwards compatibility but are not
  * advertised as native extra styles in the Lab gallery.
  */
-export function buildHouseExtraSvg(input: HouseExtraInput): { svg: string; w: number; h: number } {
+export function buildHouseExtraSvg(input: HouseExtraInput): { svg: string; w: number; h: number; bleed?: { x: number; y: number; w: number; h: number } } {
   // `split` is RANKING-ONLY (`rs=split`): an extra badge reached through the
   // legacy `rs` fallback (no `xbs`) never renders the two-tone chip — it
   // degrades to the historic default plate. `xbs=split` is not a valid value,

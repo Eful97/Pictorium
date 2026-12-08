@@ -329,6 +329,22 @@ export function buildRankingCornerSvg(fullText: string, fs: number, accentColor:
  * Sized as a fraction of the render width so it scales with `pw` like every
  * other badge; `topBadgeScale` applies downstream as a bitmap resize.
  */
+/**
+ * Correzione ottica dei numerali che hanno molto spazio vuoto a destra
+ * dell'avanzamento: il `1` (e quindi `11`, `21`… quando è in coda) viene
+ * centrato sull'AVANZAMENTO ma il suo inchiostro vive a sinistra dentro quella
+ * cella, così il numero sembra spostato verso il bordo. Misurato sul render a
+ * 1x, in frazioni di `fs`: Inter -0.035, Oswald -0.035, Barlow Condensed
+ * -0.020 (il suo `1` ha un bearing diverso). Ogni altro digit sta entro
+ * 0.01·fs, quindi resta byte-identico: la correzione si applica solo al `1`
+ * finale.
+ */
+const NUMBER_ONE_OPTICAL_SHIFT_FACTOR: Readonly<Record<BadgeFont, number>> = {
+  inter: 0.035,
+  oswald: 0.035,
+  "barlow-condensed": 0.02,
+}
+
 export function buildRankingNumberSvg(rank: number, pw: number, font: BadgeFont = "inter") {
   const digits = String(rank)
   // Digit ink height ≈ 0.145 × pw (era 0.19: troppo dominante, spingeva giù
@@ -341,6 +357,8 @@ export function buildRankingNumberSvg(rank: number, pw: number, font: BadgeFont 
     advances.reduce((a, b) => a + b, 0) + track * Math.max(0, digits.length - 1),
     fs * 0.35,
   )
+  // Il `1` in coda trascina l'inchiostro a sinistra della cella di avanzamento.
+  const opticalShift = digits.endsWith("1") ? Math.round(fs * NUMBER_ONE_OPTICAL_SHIFT_FACTOR[font]) : 0
   const inkH = Math.round(fs * 0.72)
   // Room for the soft shadow blur + offset on every side (no plate).
   const pad = Math.max(8, Math.round(pw * 0.03))
@@ -357,7 +375,7 @@ export function buildRankingNumberSvg(rank: number, pw: number, font: BadgeFont 
     `<feDropShadow dx="0" dy="${off}" stdDeviation="${blur}" flood-color="#000000" flood-opacity="0.59"/>` +
     `</filter></defs>`
   const textEl =
-    `<text x="${pad + textW / 2}" y="${renderH / 2}" text-anchor="middle" dominant-baseline="central" ` +
+    `<text x="${pad + textW / 2 + opticalShift}" y="${renderH / 2}" text-anchor="middle" dominant-baseline="central" ` +
     `font-family="${fontFamilyFor(digits, font)}" font-weight="${RANKING_FONT_WEIGHT}" font-size="${fs}" ` +
     `fill="url(#${gradId})" filter="url(#${shadowId})"${textFitAttrs(textW)}>${escSvg(digits)}</text>`
   return { svg: `<svg xmlns="http://www.w3.org/2000/svg" width="${renderW}" height="${renderH}" viewBox="0 0 ${renderW} ${renderH}">${defs}${textEl}</svg>`, w: renderW, h: renderH }
@@ -473,48 +491,69 @@ export function buildExtraBorderedSvg(label: string, fs: number, textColor: stri
 
 
 /**
- * `sfumato` per il badge superiore (rank/extra): stessa geometria agganciata di
- * `bordo` (canvas = box, nessun pad ombra, a filo del bordo alto, `r = fs*0.55`)
- * con la ricetta materiale di `buildGenreGradientBorderSvg` (placca scura/chiara +
- * cornice a gradiente bianco → accent → bianco tenue). Id gradiente `gsf`.
+ * `sfumato` per il badge superiore (rank/extra): stessa ricetta materiale di
+ * `buildGenreGradientBorderSvg` (placca scura/chiara + cornice a gradiente
+ * bianco → accent → bianco tenue) e stessa FORMA del genere: capsula piena
+ * (`rx = boxH / 2`) con l'ombra 3D condivisa. Id gradiente `gsf`.
+ *
+ * Il canvas include `TOP_SHADOW_PAD` su tre lati (come la pill centrata) ma
+ * NON in alto: il badge resta a filo del bordo del poster, quindi la coda
+ * dell'ombra cade verso il basso e non viene tagliata.
  */
 export function buildTopGradientBorderSvg(label: string, fs: number, accentColor: string | null | undefined, topLight: boolean, font: BadgeFont = "inter") {
   const px = Math.round(fs * BADGE_BOX_PAD_X_FACTOR)
   const textW = Math.max(estimateTextWidth(label, fs, font), fs)
   const totalW = textW + px * 2
   const boxH = badgeBoxHeight(fs)
-  const r = Math.round(fs * 0.55)
+  const r = boxH / 2
   const bw = 1.6
   const a = usableAccent(accentColor) ?? "#ffffff"
   const plate = topLight ? "rgba(255,255,255,0.80)" : "rgba(10,14,24,0.74)"
   const ink = topLight ? "rgba(0,0,0,0.85)" : "rgba(255,255,255,0.95)"
   const edge = topLight ? "#000000" : "#ffffff"
-  const defs = `<defs><linearGradient id="gsf" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${edge}" stop-opacity="0.9"/><stop offset="0.5" stop-color="${a}"/><stop offset="1" stop-color="${edge}" stop-opacity="0.25"/></linearGradient></defs>`
-  const bgEl = `<rect x="${bw / 2}" y="${bw / 2}" width="${totalW - bw}" height="${boxH - bw}" rx="${r}" fill="${plate}" stroke="url(#gsf)" stroke-width="${bw}"/>`
-  const textEl = `<text x="${totalW / 2}" y="${boxH / 2}" text-anchor="middle" dominant-baseline="central" font-family="${fontFamilyFor(label, font)}" font-weight="700" font-size="${fs}" fill="${ink}"${textFitAttrs(textW)}>${escSvg(label)}</text>`
-  return { svg: `<svg xmlns="http://www.w3.org/2000/svg" width="${totalW}" height="${boxH}" viewBox="0 0 ${totalW} ${boxH}">${defs}${bgEl}${textEl}</svg>`, w: totalW, h: boxH }
+  const renderW = totalW + TOP_SHADOW_PAD * 2
+  const renderH = boxH + TOP_SHADOW_PAD
+  const ox = TOP_SHADOW_PAD
+  const defs = `<defs><linearGradient id="gsf" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${edge}" stop-opacity="0.9"/><stop offset="0.5" stop-color="${a}"/><stop offset="1" stop-color="${edge}" stop-opacity="0.25"/></linearGradient>${TOP_SHADOW_FILTER}</defs>`
+  const bgEl = `<rect x="${ox + bw / 2}" y="${bw / 2}" width="${totalW - bw}" height="${boxH - bw}" rx="${r}" fill="${plate}" stroke="url(#gsf)" stroke-width="${bw}" filter="url(#tds)"/>`
+  const textEl = `<text x="${ox + totalW / 2}" y="${boxH / 2}" text-anchor="middle" dominant-baseline="central" font-family="${fontFamilyFor(label, font)}" font-weight="700" font-size="${fs}" fill="${ink}"${textFitAttrs(textW)}>${escSvg(label)}</text>`
+  return {
+    svg: `<svg xmlns="http://www.w3.org/2000/svg" width="${renderW}" height="${renderH}" viewBox="0 0 ${renderW} ${renderH}">${defs}${bgEl}${textEl}</svg>`,
+    w: renderW,
+    h: renderH,
+    bleed: { x: ox, y: 0, w: totalW, h: boxH },
+  }
 }
 
 
 /**
- * `tinta` per il badge superiore (rank/extra): stessa geometria agganciata di
- * `bordo`/`sfumato` (canvas = box, nessun pad ombra, a filo del bordo alto) con
- * la ricetta materiale di `buildGenreTintSvg` (velo neutro + accent 25% con
- * bordo accent 60%, testo = accent schiarito/scurito).
+ * `tinta` per il badge superiore (rank/extra): stessa ricetta materiale di
+ * `buildGenreTintSvg` (velo neutro + accent 25% con bordo accent 60%, testo =
+ * accent schiarito/scurito) e stessa FORMA del genere: capsula piena con
+ * l'ombra 3D condivisa. Canvas con `TOP_SHADOW_PAD` su tre lati, badge a filo
+ * del bordo alto (la coda dell'ombra non viene tagliata).
  */
 export function buildTopTintSvg(label: string, fs: number, accentColor: string | null | undefined, topLight: boolean, font: BadgeFont = "inter") {
   const px = Math.round(fs * BADGE_BOX_PAD_X_FACTOR)
   const textW = Math.max(estimateTextWidth(label, fs, font), fs)
   const totalW = textW + px * 2
   const boxH = badgeBoxHeight(fs)
-  const r = Math.round(fs * 0.55)
+  const r = boxH / 2
   const a = usableAccent(accentColor) ?? "#ffffff"
   const ink = topLight ? mixHex(a, -0.55) : mixHex(a, 0.62)
   const veil = topLight ? "rgba(255,255,255,0.62)" : "rgba(0,0,0,0.38)"
-  const bgEl = `<rect x="0" y="0" width="${totalW}" height="${boxH}" rx="${r}" fill="${veil}"/>` +
-    `<rect x="0.6" y="0.6" width="${totalW - 1.2}" height="${boxH - 1.2}" rx="${r}" fill="${a}" fill-opacity="0.25" stroke="${a}" stroke-opacity="0.6" stroke-width="1.2"/>`
-  const textEl = `<text x="${totalW / 2}" y="${boxH / 2}" text-anchor="middle" dominant-baseline="central" font-family="${fontFamilyFor(label, font)}" font-weight="700" font-size="${fs}" fill="${ink}"${textFitAttrs(textW)}>${escSvg(label)}</text>`
-  return { svg: `<svg xmlns="http://www.w3.org/2000/svg" width="${totalW}" height="${boxH}" viewBox="0 0 ${totalW} ${boxH}">${bgEl}${textEl}</svg>`, w: totalW, h: boxH }
+  const renderW = totalW + TOP_SHADOW_PAD * 2
+  const renderH = boxH + TOP_SHADOW_PAD
+  const ox = TOP_SHADOW_PAD
+  const bgEl = `<rect x="${ox}" y="0" width="${totalW}" height="${boxH}" rx="${r}" fill="${veil}" filter="url(#tds)"/>` +
+    `<rect x="${ox + 0.6}" y="0.6" width="${totalW - 1.2}" height="${boxH - 1.2}" rx="${r}" fill="${a}" fill-opacity="0.25" stroke="${a}" stroke-opacity="0.6" stroke-width="1.2"/>`
+  const textEl = `<text x="${ox + totalW / 2}" y="${boxH / 2}" text-anchor="middle" dominant-baseline="central" font-family="${fontFamilyFor(label, font)}" font-weight="700" font-size="${fs}" fill="${ink}"${textFitAttrs(textW)}>${escSvg(label)}</text>`
+  return {
+    svg: `<svg xmlns="http://www.w3.org/2000/svg" width="${renderW}" height="${renderH}" viewBox="0 0 ${renderW} ${renderH}"><defs>${TOP_SHADOW_FILTER}</defs>${bgEl}${textEl}</svg>`,
+    w: renderW,
+    h: renderH,
+    bleed: { x: ox, y: 0, w: totalW, h: boxH },
+  }
 }
 
 // ---------------------------------------------------------------------------

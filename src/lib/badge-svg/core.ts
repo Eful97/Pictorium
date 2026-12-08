@@ -21,12 +21,29 @@ export const GENRE_PILL_PAD_X_FACTOR = 0.55
 export const GENRE_PILL_PAD_Y_FACTOR = 0.30
 
 
-/** Altezza della pill genere (`buildGenrePillSvg`): fs + 2 × 0.30fs. */
+/**
+ * Altezza della pill genere COMPATTA (`buildGenrePillSvg`, e i materiali che ne
+ * condividono la scatola: notch, split, tinta/sfumato genere).
+ *
+ * Perché due altezze e non una: `genrePillHeight` (padding Y 0.30×fs) è il box
+ * "stretto" che vive nella fascia bassa del poster accanto al logo titolo,
+ * dove ogni pixel di altezza ruba spazio al badge; `badgeBoxHeight` (0.40×fs)
+ * è il box dei badge CENTRALI superiori (rank/extra, qualità), che non hanno
+ * quel vincolo e hanno bisogno di aria sopra/sotto le maiuscole.
+ *
+ * Non unificarle: la differenza è di ruolo, non una svista. Se un domani un
+ * badge passa da una famiglia all'altra deve cambiare anche la funzione
+ * chiamata, non il fattore.
+ */
 export function genrePillHeight(fs: number): number {
   return fs + Math.round(fs * GENRE_PILL_PAD_Y_FACTOR) * 2
 }
 
 
+/**
+ * Altezza del box dei badge centrali (qualità, rank/extra, pill età): vedi
+ * `genrePillHeight` per il perché resta distinta dalla pill compatta.
+ */
 export function badgeBoxHeight(fs: number): number {
   return fs + Math.round(fs * BADGE_BOX_PAD_Y_FACTOR) * 2
 }
