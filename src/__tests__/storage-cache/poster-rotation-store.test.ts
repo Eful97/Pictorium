@@ -214,9 +214,9 @@ async function fetchRouter(input: unknown): Promise<Response> {
   throw new Error(`rotation router: unhandled URL ${url.slice(0, 120)}`)
 }
 
-async function getPoster(id: number, extra = ""): Promise<Response> {
+async function getPoster(id: number, extra = "", headers?: Record<string, string>): Promise<Response> {
   return posterGET(
-    new NextRequest(`http://localhost:3000/api/poster/movie/${id}?api_key=test${extra}`),
+    new NextRequest(`http://localhost:3000/api/poster/movie/${id}?api_key=test${extra}`, { headers }),
     { params: Promise.resolve({ type: "movie", id: String(id) }) },
   )
 }
@@ -1262,6 +1262,9 @@ describe("dynamic GET across the day cut (unmapped, logo + 2 clean posters)", ()
     expect(maxAge2).toBeGreaterThan(0)
     expect(maxAge2).toBeLessThanOrEqual(Math.round(6 * 60 * 60 * 1.1))
     expect(cc2).not.toContain(`max-age=${secondsUntilDynamicRotationCut(T2)}`)
+    // No cache may hand out yesterday's poster after the cut.
+    expect(cc1).not.toContain("stale-while-revalidate")
+    expect(cc2).not.toContain("stale-while-revalidate")
   })
 
   it("saved rotating title: max-age is capped at the next cut, no 24h/7d client cache past it", async () => {
@@ -1280,6 +1283,17 @@ describe("dynamic GET across the day cut (unmapped, logo + 2 clean posters)", ()
     const cc = res.headers.get("cache-control") ?? ""
     expect(cc).toContain(`max-age=${secondsUntilDynamicRotationCut(T)}`)
     expect(cc).not.toContain("max-age=86400")
+
+    const hit = await getPoster(616010)
+    const notModified = await getPoster(616010, "", { "if-none-match": hit.headers.get("etag") ?? "" })
+    expect(notModified.status).toBe(304)
+    for (const r of [res, hit, notModified]) {
+      for (const name of ["cache-control", "cdn-cache-control", "surrogate-control"]) {
+        const value = r.headers.get(name) ?? ""
+        expect(value).not.toContain("stale-while-revalidate")
+        expect(value).toContain("must-revalidate")
+      }
+    }
   })
 
   it("saved title WITHOUT rotation keeps the historical 24h cache policy", async () => {
@@ -1295,6 +1309,7 @@ describe("dynamic GET across the day cut (unmapped, logo + 2 clean posters)", ()
     const res = await getPoster(616011)
     expect(res.status).toBe(200)
     expect(res.headers.get("cache-control") ?? "").toContain("max-age=86400")
+    expect(res.headers.get("cache-control") ?? "").toContain("stale-while-revalidate")
   })
 
   it("adds the requested-language posters only when the global scope default is ON (unmapped)", async () => {
