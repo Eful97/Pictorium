@@ -352,8 +352,34 @@ export function isBadgeFont(v: string | null | undefined): v is BadgeFont {
  * query `sepstyle` > mapping per-titolo > config token > server defaults >
  * "column". Assente o non valido → column (URL e mapping esistenti invariati).
  */
-export const SEPARATE_RATINGS_STYLES = ["column", "bottom-bar", "bottom-pills", "bottom-mono", "bottom-color", "bottom-rings", "rings", "notch-crema", "notch-vetro", "notch-inchiostro", "notch-sfumato", "column-notch-crema", "column-notch-vetro", "column-notch-inchiostro", "column-notch-sfumato"] as const
+export const SEPARATE_RATINGS_STYLES = ["column", "bottom-bar", "bottom-pills", "bottom-mono", "bottom-color", "bottom-rings", "rings", "ring-number", "ring-label", "ring-capsule", "bottom-ring-number", "bottom-ring-label", "bottom-ring-capsule", "notch-crema", "notch-vetro", "notch-inchiostro", "notch-sfumato", "column-notch-crema", "column-notch-vetro", "column-notch-inchiostro", "column-notch-sfumato"] as const
 export type SeparateRatingsStyle = (typeof SEPARATE_RATINGS_STYLES)[number]
+
+/**
+ * Varianti "con il voto" degli anelli (mockup B/C/D), sia in colonna
+ * (`ring-*`) sia in riga bassa (`bottom-ring-*`). Gli anelli storici
+ * (`rings`/`bottom-rings`) restano INVARIATI e non producono una variante:
+ * `null` = resa storica (solo arco, logo dentro).
+ */
+export const RING_VOTE_VARIANTS = ["number", "label", "capsule"] as const
+export type RingVoteVariant = (typeof RING_VOTE_VARIANTS)[number]
+
+/** `ring-*` / `bottom-ring-*` → variante B/C/D, altrimenti null (storico). */
+export function ringVoteVariantOf(style: string | null | undefined): RingVoteVariant | null {
+  if (!style) return null
+  const m = /^(?:bottom-)?ring-(number|label|capsule)$/.exec(style)
+  return m ? (m[1] as RingVoteVariant) : null
+}
+
+/** True per uno stile colonna-anelli (storico o variante B/C/D). */
+export function isRingColumnStyle(style: string | null | undefined): boolean {
+  return style === "rings" || /^ring-(number|label|capsule)$/.test(style ?? "")
+}
+
+/** True per uno stile riga-anelli (storico o variante B/C/D). */
+export function isRingBottomStyle(style: string | null | undefined): boolean {
+  return style === "bottom-rings" || /^bottom-ring-(number|label|capsule)$/.test(style ?? "")
+}
 
 export const DEFAULT_SEPARATE_RATINGS_STYLE: SeparateRatingsStyle = "column"
 
@@ -437,7 +463,7 @@ export function columnNotchMaterialOf(v: string | null | undefined): NotchMateri
 
 /** Varianti colonna (a destra, sotto la qualità): pill, anelli, linguetta. */
 export function isColumnSeparateRatingsStyle(v: string | null | undefined): boolean {
-  return v === "column" || v === "rings" || columnNotchMaterialOf(v) !== null
+  return v === "column" || isRingColumnStyle(v) || columnNotchMaterialOf(v) !== null
 }
 
 /** True per le modalità bottom (esclude ogni variante colonna). */
@@ -491,7 +517,7 @@ export function resolveSeparateBottomLight(variant: string | null | undefined, c
 }
 
 /** Variante bottom per il renderer riga: colonna esclusa per tipo. */
-export type SeparateBottomVariant = Exclude<SeparateRatingsStyle, "column" | "rings" | `column-notch-${NotchMaterial}`>
+export type SeparateBottomVariant = Exclude<SeparateRatingsStyle, "column" | "rings" | `column-notch-${NotchMaterial}` | `ring-${RingVoteVariant}`>
 export function isRibbonRankingStyle(v: string | null | undefined): boolean {
   return v === "netflix" || v === "netflix-color" || v === "colored"
 }

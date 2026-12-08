@@ -13,6 +13,19 @@ export const GENRE_INK_HALO_WIDTH = 1
 export const GENRE_INK_LIGHTNESS_STEP = 0.12
 
 
+/**
+ * Contrasto minimo (WCAG 2, testo normale) del glifo ink contro la banda del
+ * poster. Sotto questa soglia l'accento viene schiarito mantenendo hue e
+ * saturazione: gli accenti blu/viola profondi (`#032541` su una banda scura
+ * misura 1.59:1) restano illeggibili con il solo gradiente storico.
+ */
+export const INK_MIN_GLYPH_CONTRAST = 4.5
+
+/** Passo della ricerca di lightness; bound superiore come i solver accento. */
+const INK_LIGHTNESS_SEARCH_STEP = 0.02
+const INK_LIGHTNESS_MAX = 0.94
+
+
 function hexChannels(hex: string): [number, number, number] | null {
   if (!/^#[0-9a-fA-F]{6}$/.test(hex)) return null
   return [parseInt(hex.slice(1, 3), 16), parseInt(hex.slice(3, 5), 16), parseInt(hex.slice(5, 7), 16)]
@@ -77,6 +90,66 @@ export function accentInkLightHex(hex: string | null | undefined, step = GENRE_I
 }
 
 
+function relativeLuminance(r: number, g: number, b: number): number {
+  const f = (c: number) => {
+    const v = c / 255
+    return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4)
+  }
+  return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b)
+}
+
+
+function contrastRatio(a: number[], b: number[]): number {
+  const l1 = relativeLuminance(a[0], a[1], a[2])
+  const l2 = relativeLuminance(b[0], b[1], b[2])
+  const hi = Math.max(l1, l2), lo = Math.min(l1, l2)
+  return (hi + 0.05) / (lo + 0.05)
+}
+
+
+/**
+ * Accento ink leggibile su una banda di polarità nota: hue e saturazione
+ * restano quelli dell'accento, la lightness si muove solo quanto serve per
+ * raggiungere `INK_MIN_GLYPH_CONTRAST` contro il fondo rappresentativo di
+ * quella polarità. Un accento già leggibile è restituito INTATTO (stessa
+ * stringa: i byte storici non cambiano). Senza `bandLight` il comportamento è
+ * quello storico (solo il gradiente `accentInkLightHex`).
+ *
+ * Il fondo rappresentativo è volutamente conservativo: `#141821` per la banda
+ * scura e `#D8D8D8` per la chiara, cioè gli stessi valori su cui sono misurati
+ * i contrasti nei test. Non è un campione per-immagine: la pipeline accento
+ * per-banda resta quella di `adaptiveAccentHexForBand`.
+ */
+const INK_BAND_DARK: readonly [number, number, number] = [20, 24, 33]
+const INK_BAND_LIGHT: readonly [number, number, number] = [216, 216, 216]
+
+export function accessibleInkHex(
+  hex: string | null | undefined,
+  bandLight: boolean | undefined,
+  step = GENRE_INK_LIGHTNESS_STEP,
+): { readonly base: string | null; readonly light: string | null } {
+  const light = accentInkLightHex(hex, step)
+  if (!hex || bandLight === undefined || !light) return { base: light, light }
+  const ch = hexChannels(hex)
+  if (!ch) return { base: light, light }
+  const band = [...(bandLight ? INK_BAND_LIGHT : INK_BAND_DARK)]
+  if (contrastRatio(ch, band) >= INK_MIN_GLYPH_CONTRAST) return { base: hex, light }
+  const { h, s, l } = hslFromRgb(ch[0], ch[1], ch[2])
+  // Banda scura: si schiarisce. Banda chiara: si scurisce. Mai entrambe.
+  const direction = bandLight ? -1 : 1
+  for (let k = 1; k <= 40; k++) {
+    const lift = l + direction * INK_LIGHTNESS_SEARCH_STEP * k
+    if (lift < 0 || lift > INK_LIGHTNESS_MAX) break
+    const rgb = rgbFromHsl(h, s, lift)
+    if (contrastRatio(rgb, band) < INK_MIN_GLYPH_CONTRAST) continue
+    const base = `#${toHex2(rgb[0])}${toHex2(rgb[1])}${toHex2(rgb[2])}`
+    const [lr, lg, lb] = rgbFromHsl(h, s, Math.max(0, Math.min(1, lift + step)))
+    return { base, light: `#${toHex2(lr)}${toHex2(lg)}${toHex2(lb)}` }
+  }
+  return { base: hex, light }
+}
+
+
 /**
  * Stile `ink` (badge genere/rating): tipografia NUDA come `shadow` (stessa
  * geometria, stesso text flow a segmenti, safe pad e shadow pad), fill dei
@@ -100,6 +173,14 @@ export function buildGenreInkSvg(
   font: BadgeFont = "inter",
   /** Override fill stella (default: off-white minimale, mai oro). */
   starFill?: string,
+  /**
+   * Polarità della banda locale sotto il badge (stessa bandiera già usata dal
+   * chiamante per il testo). Presente = l'accento viene schiarito/scurito
+   * quanto basta a raggiungere `INK_MIN_GLYPH_CONTRAST` sul fondo
+   * rappresentativo di quella polarità; assente = solo il gradiente storico
+   * (byte-identico).
+   */
+  bandLight?: boolean,
 ) {
   // Geometria identica a `shadow` (bare typography, nessun contenitore).
   const dims = genreBadgeSvgDims(fs, genreName, voteStr, yearStr, parts, undefined, font)
@@ -119,10 +200,12 @@ export function buildGenreInkSvg(
     starFill: starFill ?? GENRE_INK_STAR_INK,
     font,
   })
-  const lightHex = accentInkLightHex(accentColor)
-  const inkFill = accentColor && lightHex ? "url(#gik)" : fallbackInk
+  const lifted = accessibleInkHex(accentColor, bandLight)
+  const baseHex = bandLight !== undefined ? lifted.base : accentColor
+  const lightHex = bandLight !== undefined ? lifted.light : accentInkLightHex(accentColor)
+  const inkFill = baseHex && lightHex ? "url(#gik)" : fallbackInk
   const gradDef = inkFill === "url(#gik)"
-    ? `<linearGradient id="gik" x1="0" y1="0" x2="1" y2="0"><stop offset="0%" stop-color="${accentColor}"/><stop offset="100%" stop-color="${lightHex}"/></linearGradient>`
+    ? `<linearGradient id="gik" x1="0" y1="0" x2="1" y2="0"><stop offset="0%" stop-color="${baseHex}"/><stop offset="100%" stop-color="${lightHex}"/></linearGradient>`
     : ""
   const defs = `<defs>${gradDef}${TOP_SHADOW_FILTER}</defs>`
   // Due passate: alone scuro (solo stroke, `fill="none"`) sotto, inchiostro

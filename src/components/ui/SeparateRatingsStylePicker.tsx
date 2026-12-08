@@ -1,7 +1,7 @@
 "use client"
 
 import { useState } from "react"
-import { columnNotchMaterialOf, getSeparateRatingsStyleForShape, notchMaterialOf } from "@/lib/badge-styles"
+import { columnNotchMaterialOf, getSeparateRatingsStyleForShape, isRingBottomStyle, isRingColumnStyle, notchMaterialOf } from "@/lib/badge-styles"
 import { buildNotchSvg } from "@/lib/badge-svg-shared"
 import { SEPARATE_STYLE_GROUPS, SEPARATE_VARIANT_LABELS, groupOf } from "@/lib/badge-style-groups"
 import { enabledFamilyMember, familyMember } from "@/components/ui/style-family"
@@ -54,7 +54,9 @@ function SepSwatch({ style }: { style: string }) {
     )
   }
   const pill = (k: number, cls: string, bg = SATIN) => <span key={k} className={`block rounded-[3px] ${cls}`} style={{ background: bg }} />
-  switch (style) {
+  // Le varianti con voto condividono lo schema degli anelli della loro posizione.
+  const kind = isRingColumnStyle(style) ? "rings" : isRingBottomStyle(style) ? "bottom-rings" : style
+  switch (kind) {
     case "column":
       return <span className={`${box} flex-col gap-[2px]`}>{[0, 1, 2].map((k) => pill(k, "w-3 h-[4px]"))}</span>
     case "rings":
@@ -106,9 +108,13 @@ export function SeparateRatingsStylePicker({
   const active = (openId ? SEPARATE_STYLE_GROUPS.find((g) => g.id === openId) : undefined) ?? valueGroup
   const [notchMemory, setNotchMemory] = useState<Record<string, string>>({})
   const [notchOpen, setNotchOpen] = useState(false)
+  const [ringMemory, setRingMemory] = useState<Record<string, string>>({})
+  const [ringOpen, setRingOpen] = useState(false)
+  const isRing = (m: string) => isRingColumnStyle(m) || isRingBottomStyle(m)
   const pick = (member: string, groupId: string) => {
     setMemory((m) => ({ ...m, [groupId]: member }))
     if (notchSwatchUri(member)) setNotchMemory((m) => ({ ...m, [groupId]: member }))
+    if (isRing(member)) setRingMemory((m) => ({ ...m, [groupId]: member }))
     onChange(member as SepStyle)
   }
   const isNotch = (m: string) => notchSwatchUri(m) !== null
@@ -123,7 +129,7 @@ export function SeparateRatingsStylePicker({
         aria-checked={checked}
         disabled={off}
         title={off ? t("ui.separateRatingsBarLandscapeHint") : undefined}
-        onClick={() => { if (!off) { setNotchOpen(false); pick(m, groupId) } }}
+        onClick={() => { if (!off) { setNotchOpen(false); setRingOpen(false); pick(m, groupId) } }}
         className={tileClass(off, checked)}
       >
         <SepSwatch style={m} />
@@ -136,6 +142,33 @@ export function SeparateRatingsStylePicker({
   // Tile Notch: il materiale attivo, altrimenti l'ultimo scelto in questa posizione, altrimenti il primo.
   const notchRep = notchChecked ? shown : (active && notchMemory[active.id]) || notchMembers[0]
   const showVariants = notchMembers.length > 0 && (notchChecked || notchOpen)
+  // Tile Anelli: stesso schema del Notch (classico + varianti con voto).
+  const ringMembers = active ? active.members.filter(isRing) : []
+  const ringChecked = ringMembers.includes(shown)
+  const ringRep = ringChecked ? shown : (active && ringMemory[active.id]) || ringMembers[0]
+  const showRings = ringMembers.length > 1 && (ringChecked || ringOpen)
+  const tiles = active ? active.members.filter((m) => !isNotch(m) && !isRing(m)) : []
+  const tileCount = tiles.length + (ringRep ? 1 : 0) + (notchMembers.length ? 1 : 0)
+  const variantRow = (members: readonly string[], testId: string) => (
+    <div className="space-y-1" data-testid={testId}>
+      <span className="text-[10px] text-muted font-medium block">{t("ui.styleVariants")}</span>
+      <div className="flex flex-wrap gap-1" role="radiogroup" aria-label={t("ui.styleVariants")}>
+        {members.map((m) => (
+          <button
+            key={m}
+            type="button"
+            role="radio"
+            aria-checked={shown === m}
+            onClick={() => active && pick(m, active.id)}
+            className={`flex items-center gap-1 py-1 px-1.5 rounded-lg border text-[10px] font-semibold transition duration-150 cursor-pointer ${shown === m ? VARIANT_ON : VARIANT_OFF}`}
+          >
+            <SepSwatch style={m} />
+            <span className="leading-tight truncate">{t(SEPARATE_VARIANT_LABELS[m] ?? MEMBER_LABELS[m])}</span>
+          </button>
+        ))}
+      </div>
+    </div>
+  )
   return (
     <>
       <div className="grid grid-cols-2 gap-1">
@@ -148,7 +181,7 @@ export function SeparateRatingsStylePicker({
               type="button"
               aria-pressed={pressed}
               disabled={target === null}
-              onClick={() => { setOpenId(g.id); setNotchOpen(false); if (target !== null) pick(target, g.id) }}
+              onClick={() => { setOpenId(g.id); setNotchOpen(false); setRingOpen(false); if (target !== null) pick(target, g.id) }}
               className={`flex-1 py-1 px-1 rounded-lg text-[11px] font-semibold transition duration-150 ${pressed ? CHIP_ON : CHIP_OFF} ${target === null ? "cursor-not-allowed opacity-50" : "cursor-pointer"}`}
             >
               {t(g.labelKey)}
@@ -158,13 +191,25 @@ export function SeparateRatingsStylePicker({
       </div>
       {active && (
         <div className="space-y-1.5">
-          <div className={`grid ${active.members.filter((m) => !isNotch(m)).length + (notchMembers.length ? 1 : 0) > 5 ? "grid-cols-6" : active.members.filter((m) => !isNotch(m)).length + (notchMembers.length ? 1 : 0) > 3 ? "grid-cols-5" : "grid-cols-3"} gap-1.5`} role="radiogroup" aria-label={t("ui.separateRatingsStyle")}>
-            {active.members.filter((m) => !isNotch(m)).map((m) => chip(m, active.id))}
+          <div className={`grid ${tileCount > 5 ? "grid-cols-6" : tileCount > 3 ? "grid-cols-5" : "grid-cols-3"} gap-1.5`} role="radiogroup" aria-label={t("ui.separateRatingsStyle")}>
+            {tiles.map((m) => chip(m, active.id))}
+            {ringRep && (
+              <button
+                type="button"
+                role="radio"
+                aria-checked={ringChecked}
+                onClick={() => { setNotchOpen(false); setRingOpen(true); pick(ringRep, active.id) }}
+                className={tileClass(false, ringChecked)}
+              >
+                <SepSwatch style={ringRep} />
+                <span className="text-[10px] font-semibold leading-tight truncate max-w-full">{t("ui.sepRings")}</span>
+              </button>
+            )}
             {notchRep && (
               <button
                 type="button"
                 aria-pressed={notchChecked}
-                onClick={() => { setNotchOpen(true); pick(notchRep, active.id) }}
+                onClick={() => { setRingOpen(false); setNotchOpen(true); pick(notchRep, active.id) }}
                 className={tileClass(false, notchChecked)}
               >
                 <SepSwatch style={notchRep} />
@@ -172,26 +217,8 @@ export function SeparateRatingsStylePicker({
               </button>
             )}
           </div>
-          {showVariants && (
-            <div className="space-y-1" data-testid="sep-style-variants">
-              <span className="text-[10px] text-muted font-medium block">{t("ui.styleVariants")}</span>
-              <div className="flex flex-wrap gap-1" role="radiogroup" aria-label={t("ui.styleVariants")}>
-                {notchMembers.map((m) => (
-                  <button
-                    key={m}
-                    type="button"
-                    role="radio"
-                    aria-checked={shown === m}
-                    onClick={() => pick(m, active.id)}
-                    className={`flex items-center gap-1 py-1 px-1.5 rounded-lg border text-[10px] font-semibold transition duration-150 cursor-pointer ${shown === m ? VARIANT_ON : VARIANT_OFF}`}
-                  >
-                    <SepSwatch style={m} />
-                    <span className="leading-tight truncate">{t(SEPARATE_VARIANT_LABELS[m] ?? MEMBER_LABELS[m])}</span>
-                  </button>
-                ))}
-              </div>
-            </div>
-          )}
+          {showRings && variantRow(ringMembers, "sep-ring-variants")}
+          {showVariants && variantRow(notchMembers, "sep-style-variants")}
         </div>
       )}
     </>

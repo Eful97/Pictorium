@@ -27,7 +27,7 @@ import { isNextEpisodeBadgeKey,DEFAULT_SASH_ORDER } from "./badge-priority"
 import { DEMO_SAMPLE_NETWORK } from "./demo-samples"
 import { isPosterFreshScope,DEFAULT_POSTER_FRESH_SCOPE } from "./types"
 import { directorBadgeLabel } from "./awards"
-import { isRibbonRankingStyle,notchMaterialOf,isBottomSeparateRatingsStyle,columnNotchMaterialOf,isNotchSeparateRatingsStyle,isAgeBadgeStyle,isAwardBadgeMode,getSeparateRatingsStyleForShape,normalizeExtraBadgeStyleForRender,DEFAULT_AGE_BADGE_STYLE,DEFAULT_AWARD_BADGE_MODE,resolveSeparateBottomLight,type SeparateBottomVariant,type AgeBadgeStyle,type AwardBadgeMode } from "./badge-styles"
+import { isRibbonRankingStyle,notchMaterialOf,isBottomSeparateRatingsStyle,columnNotchMaterialOf,isNotchSeparateRatingsStyle,isAgeBadgeStyle,isAwardBadgeMode,getSeparateRatingsStyleForShape,normalizeExtraBadgeStyleForRender,DEFAULT_AGE_BADGE_STYLE,DEFAULT_AWARD_BADGE_MODE,resolveSeparateBottomLight,isRingColumnStyle,isRingBottomStyle,ringVoteVariantOf,type SeparateBottomVariant,type AgeBadgeStyle,type AwardBadgeMode } from "./badge-styles"
 import { normalizeBadgeFont } from "./badge-svg-shared"
 import { isRankKey } from "./i18n"
 import { type BadgeFrames, framedFlags, frameShapeApplies, renderedFrameLayout } from "./badge-frame"
@@ -463,7 +463,9 @@ export async function generatePosterBuffer(input: GenerationInput): Promise<Buff
   const isBottomStyle = isBottomSeparateRatingsStyle(effBottomStyle)
   // Colore forzato (solo barra/pill): sostituisce la polarità automatica del materiale.
   const effSepBottomLight = resolveSeparateBottomLight(effBottomStyle, input.sepColor, bottomLight)
-  const sepColumnVariant = effBottomStyle === "rings" ? "rings" as const : "pill" as const
+  const sepColumnVariant = isRingColumnStyle(effBottomStyle) ? "rings" as const : "pill" as const
+  // Variante B/C/D degli anelli (colonna o riga): null = anello storico.
+  const sepRingVoteVariant = ringVoteVariantOf(effBottomStyle)
   // Linguetta laterale (`column-notch-*`): la colonna diventa UNA linguetta.
   const sepSideNotch = columnNotchMaterialOf(effBottomStyle)
   const bottomVariant: SeparateBottomVariant | null = isBottomStyle ? effBottomStyle : null
@@ -589,9 +591,9 @@ export async function generatePosterBuffer(input: GenerationInput): Promise<Buff
         bottom: (input.separateRatings?.length ?? 0) > 0,
         top: notchStepLabel.length > 0,
       })
-    : effBottomStyle === "bottom-rings" && bottomItemCount > 0
+    : isRingBottomStyle(effBottomStyle) && bottomItemCount > 0
       // Row height + its bottom margin + a breathing gap, so the title logo sits clear of the rings.
-      ? bottomRingsRowHeight(badgePw, separateBadgeScale) + Math.round(20 * CH / 570) + 12
+      ? bottomRingsRowHeight(badgePw, separateBadgeScale, sepRingVoteVariant) + Math.round(20 * CH / 570) + 12
       : 0
   // `bottomMarginPct` = margine del fondo logo dal bordo canvas (il `topOffset`
   // portrait abbassa il logo di altri 10px, quindi entra nella riserva).
@@ -1340,7 +1342,7 @@ export async function generatePosterBuffer(input: GenerationInput): Promise<Buff
   // Solo stile colonna: in modalità bottom gli items vanno alla riga sotto.
   // Fresh/Card: i valori vivono come righe testo nella colonna meta / banda card (sotto).
   // Master OFF silences the band (same gate as the custom row above).
-  ;({ separateInkSource } = await placeSeparateRatings(input, { CH, CW, badgeFont, badgeGeo, badgeGeoItems, badgePw, customRowRendered, effComingSoonSide, effSepTopLight, effectiveItemTransforms, finalRankBadge, genreAtTop, genreBadgeRect, glassLayers, input, isBottomStyle, isCard, isFresh, isLandscape, itemTransformsForSeparate, notchEdge: sepNotchEdge, pushFam, qualityStackAnchor, ribbonLayout, scaledBody, sepColumnVariant, sepOX, sepOY, separateManualAnchor, separateFrame: sepFrame, sepSideNotch, separateBadgeScaleEff, separateInkSource, separateItemKey, showComingSoon, topBadge, topRightAnchored }))
+  ;({ separateInkSource } = await placeSeparateRatings(input, { CH, CW, badgeFont, badgeGeo, badgeGeoItems, badgePw, customRowRendered, effComingSoonSide, effSepTopLight, effectiveItemTransforms, finalRankBadge, genreAtTop, genreBadgeRect, glassLayers, input, isBottomStyle, isCard, isFresh, isLandscape, itemTransformsForSeparate, notchEdge: sepNotchEdge, pushFam, qualityStackAnchor, ribbonLayout, scaledBody, sepColumnVariant, sepRingVoteVariant, sepOX, sepOY, separateManualAnchor, separateFrame: sepFrame, sepSideNotch, separateBadgeScaleEff, separateInkSource, separateItemKey, showComingSoon, topBadge, topRightAnchored }))
   // rimpiazza colonna e badge genere
   // (già soppresso a monte via flag effettivi) sul bordo inferiore. La barra
   // in portrait è full-width a filo; in landscape la barra non esiste più
@@ -1356,7 +1358,7 @@ export async function generatePosterBuffer(input: GenerationInput): Promise<Buff
   // incollata al bordo). Con 0 rating resta il solo gradino alto (genere/anno).
   const notchStepMaterial = bottomVariant ? notchMaterialOf(bottomVariant) : null
   const bottomPaints = bottomItemCount > 0 || (!!notchStepMaterial && notchStepLabel.length > 0)
-  await placeBottomRow(input, { CH, CW, accentColorGenre, badgeFont, badgeGeoItems, badgePw, bandRowTop, bottomAnchorEff, bottomManual, bottomPaints, bottomVariant, displaced, effSepBottomLight, effectiveItemTransforms, genreLabel, glassBlurOverrides, glassLayers, input, isCard, isFresh, isLandscape, itemTransformsForSeparate, logoResult, notchStepLabel, notchStepMaterial, notchStepRawGenre, notchStepRawYear, pushFam, sepOX, sepOY, separateBadgeScaleEff, separateItemKey, stepPaintsAccent, year })
+  await placeBottomRow(input, { CH, CW, accentColorGenre, badgeFont, badgeGeoItems, badgePw, bandRowTop, bottomAnchorEff, bottomManual, bottomPaints, bottomVariant, displaced, effSepBottomLight, effectiveItemTransforms, genreLabel, glassBlurOverrides, glassLayers, input, isCard, isFresh, isLandscape, itemTransformsForSeparate, logoResult, notchStepLabel, notchStepMaterial, notchStepRawGenre, notchStepRawYear, pushFam, sepOX, sepOY, separateBadgeScaleEff, separateItemKey, ringVoteVariant: sepRingVoteVariant, stepPaintsAccent, year })
 
 
   // -----------------------------------------------------------------------
@@ -1399,7 +1401,7 @@ export async function generatePosterBuffer(input: GenerationInput): Promise<Buff
     badgeFont, genreBadgeScale, cardMainBadgeRendered, typeIconInlineAux, genreBadgeLight, isLandscape,
     separateBadgeScaleEff, effSepBottomLight, CH, qualityStackAnchor, rankingBadgeStyle, ribbonSide,
     finalRankBadge, showComingSoon, effComingSoonSide, ribbonLayout, topRightAnchored, extraBadgeStyle,
-    effSepTopLight, sepColumnVariant, sepOY, logoFetch, hideLogo, sepOX,
+    effSepTopLight, sepColumnVariant: sepRingVoteVariant ? "pill" : sepColumnVariant, sepOY, logoFetch, hideLogo, sepOX,
     displaced, composites, badgeGeo, networkLogoResult, rawLogoResult, accentOverride,
     networkLogoForLayout, posterBuf, blurOverlay, cardPng, logoScale, networkLogoScale,
     topBadgeScale, topBadgeOffsetX, topBadgeOffsetY, logoOffsetX, logoOffsetY, networkLogoOffsetX,

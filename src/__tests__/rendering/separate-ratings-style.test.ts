@@ -91,9 +91,9 @@ describe("separateRatingsStyle enum", () => {
   it("default column, additive styles, guards", () => {
     expect(DEFAULT_SEPARATE_RATINGS_STYLE).toBe("column")
     expect([...SEPARATE_RATINGS_STYLES].sort()).toEqual([
-      "bottom-bar", "bottom-color", "bottom-mono", "bottom-pills", "bottom-rings", "column",
+      "bottom-bar", "bottom-color", "bottom-mono", "bottom-pills", "bottom-ring-capsule", "bottom-ring-label", "bottom-ring-number", "bottom-rings", "column",
       "column-notch-crema", "column-notch-inchiostro", "column-notch-sfumato", "column-notch-vetro",
-      "notch-crema", "notch-inchiostro", "notch-sfumato", "notch-vetro", "rings",
+      "notch-crema", "notch-inchiostro", "notch-sfumato", "notch-vetro", "ring-capsule", "ring-label", "ring-number", "rings",
     ])
     // Linguetta laterale: variante COLONNA, mai bottom né gradino.
     for (const style of ["column-notch-crema", "column-notch-vetro"] as const) {
@@ -476,6 +476,12 @@ describe("URL preview/default/Stremio", () => {
     expect(c1.get("sepstyle")).toBe("bottom-bar")
     expect(c1.get("dv")).toBe(buildStremioPosterSearchParams({ compactTuning: true }).get("dv"))
     expect(c2.get("sepstyle")).toBe("bottom-pills")
+  })
+
+  it("Stremio: ogni stile non default è emesso (anelli con voto inclusi)", () => {
+    for (const style of ["rings", "ring-number", "ring-label", "ring-capsule", "bottom-ring-number", "bottom-ring-label", "bottom-ring-capsule"] as const) {
+      expect(buildStremioPosterSearchParams({ separateRatings: true, separateRatingsStyle: style }).get("sepstyle")).toBe(style)
+    }
   })
 
   it("Stremio: normalizza a formato noto, raw a formato ignoto (Nuvio {shape})", () => {

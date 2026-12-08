@@ -67,8 +67,8 @@ export const QUALITY_STYLE_GROUPS: readonly StyleGroup[] = [
  * `notch-*`).
  */
 export const SEPARATE_STYLE_GROUPS: readonly StyleGroup[] = [
-  { id: "column", labelKey: "ui.sepGroupColumn", members: ["column", "rings", "column-notch-crema", "column-notch-vetro", "column-notch-inchiostro", "column-notch-sfumato"] },
-  { id: "bottom", labelKey: "ui.sepGroupBottom", members: ["bottom-bar", "bottom-pills", "bottom-mono", "bottom-color", "bottom-rings", "notch-crema", "notch-vetro", "notch-inchiostro", "notch-sfumato"] },
+  { id: "column", labelKey: "ui.sepGroupColumn", members: ["column", "rings", "ring-number", "ring-label", "ring-capsule", "column-notch-crema", "column-notch-vetro", "column-notch-inchiostro", "column-notch-sfumato"] },
+  { id: "bottom", labelKey: "ui.sepGroupBottom", members: ["bottom-bar", "bottom-pills", "bottom-mono", "bottom-color", "bottom-rings", "bottom-ring-number", "bottom-ring-label", "bottom-ring-capsule", "notch-crema", "notch-vetro", "notch-inchiostro", "notch-sfumato"] },
 ]
 
 /** Etichetta della variante dentro la famiglia, quando quella dello stile ripeterebbe la famiglia. */
@@ -76,6 +76,13 @@ export const SEPARATE_VARIANT_LABELS: Readonly<Record<string, string>> = {
   column: "ui.sepVariantPills",
   "bottom-bar": "ui.sepVariantBar",
   "bottom-pills": "ui.sepVariantPills",
+  // Varianti B/C/D degli anelli: stessa etichetta in colonna e in riga.
+  "ring-number": "ui.sepRingNumber",
+  "ring-label": "ui.sepRingLabel",
+  "ring-capsule": "ui.sepRingCapsule",
+  "bottom-ring-number": "ui.sepRingNumber",
+  "bottom-ring-label": "ui.sepRingLabel",
+  "bottom-ring-capsule": "ui.sepRingCapsule",
   ...NOTCH_VARIANT_LABELS,
   "column-notch-crema": "ui.notchCrema",
   "column-notch-vetro": "ui.notchVetro",

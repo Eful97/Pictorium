@@ -55,6 +55,8 @@ export interface PlaceBottomRowInputs {
   sepOY: number
   separateBadgeScaleEff: number
   separateItemKey: string
+  /** Variante B/C/D degli anelli in riga (null = storico). */
+  ringVoteVariant: "number" | "label" | "capsule" | null
   stepPaintsAccent: boolean
   year: string | undefined
 }
@@ -64,14 +66,14 @@ export async function placeBottomRow(ed: PlaceBottomRowEditor, p: PlaceBottomRow
     badgeHomeGhosts,
     badgesEnabled,
   } = ed
-  const { CH, CW, accentColorGenre, badgeFont, badgeGeoItems, badgePw, bandRowTop, bottomAnchorEff, bottomManual, bottomPaints, bottomVariant, displaced, effSepBottomLight, effectiveItemTransforms, genreLabel, glassBlurOverrides, glassLayers, input, isCard, isFresh, isLandscape, itemTransformsForSeparate, logoResult, notchStepLabel, notchStepMaterial, notchStepRawGenre, notchStepRawYear, pushFam, sepOX, sepOY, separateBadgeScaleEff, separateItemKey, stepPaintsAccent, year } = p
+  const { CH, CW, accentColorGenre, badgeFont, badgeGeoItems, badgePw, bandRowTop, bottomAnchorEff, bottomManual, bottomPaints, bottomVariant, displaced, effSepBottomLight, effectiveItemTransforms, genreLabel, glassBlurOverrides, glassLayers, input, isCard, isFresh, isLandscape, itemTransformsForSeparate, logoResult, notchStepLabel, notchStepMaterial, notchStepRawGenre, notchStepRawYear, pushFam, sepOX, sepOY, separateBadgeScaleEff, separateItemKey, stepPaintsAccent, year, ringVoteVariant } = p
   if (bottomPaints && badgesEnabled && bottomVariant && !isFresh && !isCard) {
     const items = (input.separateRatings ?? []).slice(0, MAX_SEPARATE_RATINGS)
     const isBar = bottomVariant === "bottom-bar"
     const isNotchStep = !!notchStepMaterial
     const availW = isBar && !isLandscape ? CW : (isLandscape ? CW - 80 : CW - 36)
     const notchStepAccent = isNotchStep && stepPaintsAccent ? accentColorGenre : null
-    const bottomKey = badgeCacheKey("separate-bottom", bottomVariant, items.map((i) => `${i.id}${i.value}`).join(","), isNotchStep ? notchStepLabel : undefined, isNotchStep ? (notchStepAccent ?? "na") : undefined, CW, badgeFont, separateBadgeScaleEff, availW, effSepBottomLight ? "bl1" : "bl0", separateItemKey)
+    const bottomKey = badgeCacheKey("separate-bottom", bottomVariant, items.map((i) => `${i.id}${i.value}`).join(","), isNotchStep ? notchStepLabel : undefined, isNotchStep ? (notchStepAccent ?? "na") : undefined, CW, badgeFont, separateBadgeScaleEff, availW, effSepBottomLight ? "bl1" : "bl0", separateItemKey, ringVoteVariant ?? undefined)
     const cached = cacheGet<SeparateRatingStack>(bottomKey)
     const bottom = cached ?? await coalesceBadgeRender(bottomKey, () =>
       (isNotchStep
