@@ -93,10 +93,11 @@ export async function resolvePosterCacheIdentity(ctx: PosterCacheIdentityContext
   // `defaultAutoRotateBackdrop` (stessi toggle dei nuovi mapping).
   const dynamicDayBucket = getDynamicRotationBucket({
     hasMapping: !!mapping,
-    hasQueryPoster: hardenedParams.has("poster"),
+    // Scelta esplicita: portrait `poster=`, landscape `backdrop=` (la base 16:9).
+    hasQueryPoster: earlyLandscape ? hardenedParams.has("backdrop") : hardenedParams.has("poster"),
     isLandscape: earlyLandscape,
-    portraitEnabled: sd.autoRotateClean ?? false,
-    backdropEnabled: sd.defaultAutoRotateBackdrop ?? false,
+    portraitEnabled: configOverride?.autoRotateClean ?? sd.autoRotateClean ?? false,
+    backdropEnabled: configOverride?.defaultAutoRotateBackdrop ?? sd.defaultAutoRotateBackdrop ?? false,
     nowMs: startTime,
   })
   // Global rotation-scope default for UNMAPPED portrait titles only: when ON
@@ -108,15 +109,15 @@ export async function resolvePosterCacheIdentity(ctx: PosterCacheIdentityContext
   const dynamicRotationIncludeOriginal =
     configOverride?.defaultRotationIncludeOriginal ?? sd.defaultRotationIncludeOriginal ?? false
   const dynamicBucketKey = dynamicDayBucket !== null ? `:dd${dynamicDayBucket}` : ""
-  // TTL allineato al prossimo cut (header + storage esplicito sotto): oltre
-  // il cut la chiave cambia comunque, mai contenuto stantio oltre il giorno.
-  // Titoli salvati con rotazione attiva: stesso cut 02:00 UTC come TTL, così
-  // client/CDN/storage non servono la copia di ieri oltre il cambio giorno
-  // (la rotazione scatta solo se la richiesta raggiunge la route).
+  // TTL allineato al prossimo cut per i titoli SALVATI con rotazione attiva:
+  // così client/CDN/storage non servono la copia di ieri oltre il cambio
+  // giorno (la rotazione scatta solo se la richiesta raggiunge la route).
+  // Per i titoli NON salvati il cut NON allunga la policy dinamica: il valore
+  // effettivo è `min(cut, dynamicPosterTtlSec)` (rank/Top 250 restano freschi
+  // ~6h), calcolato sotto quando la cache key è disponibile.
   const dynamicCutTtlSec = dynamicDayBucket !== null || (!!mapping && isRotating)
     ? secondsUntilDynamicRotationCut(startTime)
     : null
-  const dynamicCutTtlMs = dynamicCutTtlSec !== null ? dynamicCutTtlSec * 1000 : null
   const mapVersion = mapping?.updatedAt ? `:mu${mapping.updatedAt}` : ""
   const configHash = configOverride ? hashKey(JSON.stringify(configOverride)) : ""
   const outputFormat = resolveImageFormat(req.headers.get("accept"), req.nextUrl.searchParams.get("fmt") || req.nextUrl.searchParams.get("format"))
@@ -199,13 +200,20 @@ export async function resolvePosterCacheIdentity(ctx: PosterCacheIdentityContext
   // Tag con UUID solo come hash (userTagFragment, stessa forma della cache
   // key): mai l'UUID in chiaro nei tag di cache.
   const mappingTag = mapping ? `poster:${mediaType}:${tmdbId}${scopedUser ? `:${userTagFragment(scopedUser)}` : ""}` : undefined
+  // Per i non salvati, la rotazione non deve estendere il TTL dinamico oltre
+  // la sua policy (~6h): il cut resta solo un limite superiore. Lo stesso
+  // valore (in sec e in ms) alimenta header, storage e fact-cap.
+  const effectiveCutTtlSec = dynamicPoster && dynamicCutTtlSec !== null
+    ? Math.min(dynamicCutTtlSec, dynamicPosterTtlSec(cacheKey))
+    : dynamicCutTtlSec
+  const dynamicCutTtlMs = effectiveCutTtlSec !== null ? effectiveCutTtlSec * 1000 : null
   // TTL reale della entry canonica (jitter deterministico ±10%): threadato
   // negli header così restano sincronizzati con lo storage (M3). La variante
   // ha storage key propria → TTL proprio (vedi serveResponseVariant).
-  const dynamicTtlSec = dynamicPoster ? (dynamicCutTtlSec ?? dynamicPosterTtlSec(cacheKey)) : (dynamicCutTtlSec ?? undefined)
+  const dynamicTtlSec = dynamicPoster ? (effectiveCutTtlSec ?? dynamicPosterTtlSec(cacheKey)) : (dynamicCutTtlSec ?? undefined)
   // La variante è un'entry separata (storage key propria) con TTL proprio.
   const variantTtlSec = needsVariant
-    ? (dynamicPoster ? (dynamicCutTtlSec ?? dynamicPosterTtlSec(variantKey)) : (dynamicCutTtlSec ?? undefined))
+    ? (dynamicPoster ? (effectiveCutTtlSec ?? dynamicPosterTtlSec(variantKey)) : (dynamicCutTtlSec ?? undefined))
     : undefined
 
   // Validatore della richiesta condizionale: null in preview (sempre 200) e

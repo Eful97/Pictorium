@@ -22,6 +22,7 @@ vi.mock("@upstash/redis", () => {
     set = handler("set")
     del = handler("del")
     hgetall = handler("hgetall")
+    hget = handler("hget")
     hset = handler("hset")
     hdel = handler("hdel")
     incr = handler("incr")
@@ -149,5 +150,16 @@ describe("upstash-kv-client (client REST Upstash: credenziali, fail-closed, inol
       { method: "scan", args: [0, { match: "user:*", count: 100 }] },
       { method: "zadd", args: ["rank", { score: 3, member: "m" }] },
     ])
+  })
+})
+
+describe("upstash-kv-client: hget", () => {
+  it("forwards key and field to the SDK", async () => {
+    process.env.UPSTASH_REDIS_REST_URL = "https://example.upstash.io"
+    process.env.UPSTASH_REDIS_REST_TOKEN = "test-token"
+    sdk.calls.length = 0
+    const { kv } = await import("@/lib/upstash-kv-client")
+    await kv.hget("mappings", "movie:1")
+    expect(sdk.calls).toEqual([{ method: "hget", args: ["mappings", "movie:1"] }])
   })
 })

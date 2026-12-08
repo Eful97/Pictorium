@@ -76,6 +76,7 @@ export async function POST(req: NextRequest) {
       gradientHeight: defaults.gradientHeight ?? renderDefaults.blurHeight,
       networkLogo: defaults.networkLogo ?? renderDefaults.networkLogo,
       autoRotateClean: defaults.autoRotateClean ?? false,
+      defaultAutoRotateBackdrop: defaults.defaultAutoRotateBackdrop ?? false,
       // Esclusioni automatiche space-wide (flat condivisi, nessun per-titolo):
       // viaggiano nel token composto così i link installati restano
       // self-contained anche senza defaults d'istanza (il server risanitize).

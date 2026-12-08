@@ -50,6 +50,9 @@ vi.mock("ioredis", () => {
       const had = this.state.strings.delete(key) || this.state.hashes.delete(key)
       return had ? 1 : 0
     }
+    async hget(key: string, field: string): Promise<string | null> {
+      return this.state.hashes.get(key)?.get(field) ?? null
+    }
     async hgetall(key: string): Promise<Record<string, string>> {
       const out: Record<string, string> = {}
       for (const [f, v] of this.state.hashes.get(key) ?? []) out[f] = v
@@ -317,6 +320,8 @@ describe("kv.ts (Step 1: selezione backend + serializzazione)", () => {
     expect(await client.hgetall("mappings")).toEqual({ "movie:1": { tmdbId: 1 }, note: "ciao" })
     expect(state.hashes.get("mappings")?.get("movie:1")).toBe('{"tmdbId":1}')
     expect(state.hashes.get("mappings")?.get("note")).toBe("ciao")
+    expect(await client.hget("mappings", "movie:1")).toEqual({ tmdbId: 1 })
+    expect(await client.hget("mappings", "assente")).toBeNull()
     expect(await client.hdel("mappings", "note")).toBe(1)
     expect(await client.hgetall("mappings")).toEqual({ "movie:1": { tmdbId: 1 } })
     expect(await client.del("ttl")).toBe(1)

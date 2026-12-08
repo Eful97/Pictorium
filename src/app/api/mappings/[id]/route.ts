@@ -9,6 +9,7 @@ import { checkUserAuth, getScopedUserId, extractUserParam, invalidUserResponse, 
 import { readJsonBody, BodyTooLargeError, DEFAULT_MAX_BODY_BYTES } from "@/lib/read-body"
 import { sanitizeEpisodeThumbnailStills, MAX_EPISODE_STILL_OVERRIDES } from "@/lib/episode-stills"
 import type { Mapping } from "@/lib/types"
+import { rotationLockKey, SAVE_LOCK_WAIT_MS, withRotationLock } from "@/lib/poster-rotation"
 
 type RouteParams = { id: string }
 
@@ -103,7 +104,6 @@ export async function PUT(req: NextRequest, { params }: { params: Promise<RouteP
   if (!tmdbId || !type || (type !== "movie" && type !== "tv")) {
     return Response.json({ error: "Invalid id format" }, { status: 400 })
   }
-  const existingPromise = getById(type as "movie" | "tv", tmdbId, scoped)
   let body: unknown
   try {
     body = await readJsonBody(req, DEFAULT_MAX_BODY_BYTES)
@@ -111,47 +111,53 @@ export async function PUT(req: NextRequest, { params }: { params: Promise<RouteP
     if (e instanceof BodyTooLargeError) return Response.json({ error: "Request body too large" }, { status: 413 })
     return Response.json({ error: "Invalid JSON body" }, { status: 400 })
   }
-  const existing = await existingPromise
   const parsed = mappingUpdateSchema.safeParse(body)
   if (!parsed.success) {
     return Response.json({ error: "Validation failed", details: parsed.error.flatten() }, { status: 400 })
   }
-  if (!existing) return Response.json({ error: "not found" }, { status: 404 })
-  const hasField = <K extends keyof typeof parsed.data>(key: K) =>
-    Object.prototype.hasOwnProperty.call(parsed.data, key)
-  await upsert({
-    ...existing,
-    ...parsed.data,
-    logoPath: hasField("logoPath") ? (parsed.data.logoPath ?? null) : existing.logoPath,
-    backdropPath: hasField("backdropPath") ? (parsed.data.backdropPath ?? null) : existing.backdropPath,
-    customBadge: hasField("customBadge") ? (parsed.data.customBadge ?? null) : existing.customBadge,
-    badgeExtra: hasField("badgeExtra") ? (parsed.data.badgeExtra ?? null) : existing.badgeExtra,
-    originalPosterPath: parsed.data.originalPosterPath ?? existing.originalPosterPath,
-    language: parsed.data.language ?? existing.language,
-    genreName: parsed.data.genreName ?? existing.genreName,
-    voteAverage: parsed.data.voteAverage ?? existing.voteAverage,
-    trendRank: parsed.data.trendRank ?? existing.trendRank,
-    trendPeriod: parsed.data.trendPeriod ?? existing.trendPeriod,
-    tvType: parsed.data.tvType ?? existing.tvType,
-    tvStatus: parsed.data.tvStatus ?? existing.tvStatus,
-    accentColor: parsed.data.accentColor ?? existing.accentColor,
-    badgeRank: parsed.data.badgeRank ?? existing.badgeRank,
-    badgeLabel: parsed.data.badgeLabel ?? existing.badgeLabel,
-    animeRank: hasField("animeRank") ? (parsed.data.animeRank ?? null) : existing.animeRank,
-    // External-URL custom base: present → save (null = remove), absent →
-    // preserve. updatedAt is always bumped → `mv` in Stremio URLs and `:mu`
-    // in the cache key invalidate the previous poster. The two bases are
-    // per-format independent: each PUT only touches the key it names.
-    customPosterUrl: hasField("customPosterUrl") ? (parsed.data.customPosterUrl ?? null) : existing.customPosterUrl,
-    customBackdropUrl: hasField("customBackdropUrl") ? (parsed.data.customBackdropUrl ?? null) : existing.customBackdropUrl,
-    releaseDate: parsed.data.releaseDate ?? existing.releaseDate,
-    firstAirDate: parsed.data.firstAirDate ?? existing.firstAirDate,
-    logoDisabled: parsed.data.logoDisabled ?? existing.logoDisabled,
-    episodeGroupId: hasField("episodeGroupId") ? (parsed.data.episodeGroupId ?? null) : existing.episodeGroupId,
-    tmdbId: existing.tmdbId,
-    mediaType: existing.mediaType,
-    updatedAt: new Date().toISOString(),
-  }, scoped)
+  // Read-modify-write sotto il lock della rotazione: né la rotazione né questo
+  // update possono riscrivere un record letto prima della scrittura dell'altro.
+  const found = await withRotationLock(rotationLockKey(type, tmdbId, scoped), async () => {
+    const existing = await getById(type as "movie" | "tv", tmdbId, scoped)
+    if (!existing) return false
+    const hasField = <K extends keyof typeof parsed.data>(key: K) =>
+      Object.prototype.hasOwnProperty.call(parsed.data, key)
+    await upsert({
+      ...existing,
+      ...parsed.data,
+      logoPath: hasField("logoPath") ? (parsed.data.logoPath ?? null) : existing.logoPath,
+      backdropPath: hasField("backdropPath") ? (parsed.data.backdropPath ?? null) : existing.backdropPath,
+      customBadge: hasField("customBadge") ? (parsed.data.customBadge ?? null) : existing.customBadge,
+      badgeExtra: hasField("badgeExtra") ? (parsed.data.badgeExtra ?? null) : existing.badgeExtra,
+      originalPosterPath: parsed.data.originalPosterPath ?? existing.originalPosterPath,
+      language: parsed.data.language ?? existing.language,
+      genreName: parsed.data.genreName ?? existing.genreName,
+      voteAverage: parsed.data.voteAverage ?? existing.voteAverage,
+      trendRank: parsed.data.trendRank ?? existing.trendRank,
+      trendPeriod: parsed.data.trendPeriod ?? existing.trendPeriod,
+      tvType: parsed.data.tvType ?? existing.tvType,
+      tvStatus: parsed.data.tvStatus ?? existing.tvStatus,
+      accentColor: parsed.data.accentColor ?? existing.accentColor,
+      badgeRank: parsed.data.badgeRank ?? existing.badgeRank,
+      badgeLabel: parsed.data.badgeLabel ?? existing.badgeLabel,
+      animeRank: hasField("animeRank") ? (parsed.data.animeRank ?? null) : existing.animeRank,
+      // External-URL custom base: present → save (null = remove), absent →
+      // preserve. updatedAt is always bumped → `mv` in Stremio URLs and `:mu`
+      // in the cache key invalidate the previous poster. The two bases are
+      // per-format independent: each PUT only touches the key it names.
+      customPosterUrl: hasField("customPosterUrl") ? (parsed.data.customPosterUrl ?? null) : existing.customPosterUrl,
+      customBackdropUrl: hasField("customBackdropUrl") ? (parsed.data.customBackdropUrl ?? null) : existing.customBackdropUrl,
+      releaseDate: parsed.data.releaseDate ?? existing.releaseDate,
+      firstAirDate: parsed.data.firstAirDate ?? existing.firstAirDate,
+      logoDisabled: parsed.data.logoDisabled ?? existing.logoDisabled,
+      episodeGroupId: hasField("episodeGroupId") ? (parsed.data.episodeGroupId ?? null) : existing.episodeGroupId,
+      tmdbId: existing.tmdbId,
+      mediaType: existing.mediaType,
+      updatedAt: new Date().toISOString(),
+    }, scoped)
+    return true
+  }, SAVE_LOCK_WAIT_MS)
+  if (!found) return Response.json({ error: "not found" }, { status: 404 })
   if (scoped) {
     cacheInvalidatePosterDataForUser(type, tmdbId, scoped)
     await bumpCatalogEpoch(scoped)
@@ -257,27 +263,31 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<Rout
     }
     rotation = value
   }
-  const existing = await getById(type as "movie" | "tv", tmdbId, scoped)
-  if (!existing) return Response.json({ error: "not found" }, { status: 404 })
-  const next: Mapping = { ...existing }
-  if (hasStills) {
-    if (stills === null) delete next.episodeThumbnailStills
-    else next.episodeThumbnailStills = stills
-  }
-  if (hasRotation) {
-    if (rotation === null) delete next.thumbnailRotation
-    else next.thumbnailRotation = rotation
-  }
-  const stillEntries = next.episodeThumbnailStills ? Object.keys(next.episodeThumbnailStills).length : 0
-  const hasThumbnailData = stillEntries > 0 || typeof next.thumbnailRotation === "boolean"
-  if (!hasThumbnailData && !hasPosterData(next)) {
-    // The mapping only ever held thumbnail customization (no poster input):
-    // removing it is the clean equivalent of clearing the last thumbnail keys.
-    // Full saves always carry poster data, so this never deletes a saved poster.
-    await remove(type as "movie" | "tv", tmdbId, scoped)
-  } else {
-    await upsert(next, scoped, { keepUpdatedAt: true })
-  }
+  const found = await withRotationLock(rotationLockKey(type, tmdbId, scoped), async () => {
+    const existing = await getById(type as "movie" | "tv", tmdbId, scoped)
+    if (!existing) return false
+    const next: Mapping = { ...existing }
+    if (hasStills) {
+      if (stills === null) delete next.episodeThumbnailStills
+      else next.episodeThumbnailStills = stills
+    }
+    if (hasRotation) {
+      if (rotation === null) delete next.thumbnailRotation
+      else next.thumbnailRotation = rotation
+    }
+    const stillEntries = next.episodeThumbnailStills ? Object.keys(next.episodeThumbnailStills).length : 0
+    const hasThumbnailData = stillEntries > 0 || typeof next.thumbnailRotation === "boolean"
+    if (!hasThumbnailData && !hasPosterData(next)) {
+      // The mapping only ever held thumbnail customization (no poster input):
+      // removing it is the clean equivalent of clearing the last thumbnail keys.
+      // Full saves always carry poster data, so this never deletes a saved poster.
+      await remove(type as "movie" | "tv", tmdbId, scoped)
+    } else {
+      await upsert(next, scoped, { keepUpdatedAt: true })
+    }
+    return true
+  }, SAVE_LOCK_WAIT_MS)
+  if (!found) return Response.json({ error: "not found" }, { status: 404 })
   // Meta/catalog freshness only: the composed thumbnail URLs live in `/meta`
   // bodies and catalog payloads consume the same epoch. Poster data/caches are
   // deliberately NOT invalidated — poster identity did not change.
@@ -305,7 +315,12 @@ export async function DELETE(req: NextRequest, { params }: { params: Promise<Rou
   if (!tmdbId || !type || (type !== "movie" && type !== "tv")) {
     return Response.json({ error: "Invalid id format" }, { status: 400 })
   }
-  await remove(type as "movie" | "tv", tmdbId, scoped)
+  // Sotto lock: una rotazione già in corso non può ricreare il record rimosso.
+  await withRotationLock(
+    rotationLockKey(type, tmdbId, scoped),
+    () => remove(type as "movie" | "tv", tmdbId, scoped),
+    SAVE_LOCK_WAIT_MS,
+  )
   // Cascata alias: senza, un alias orfano continuerebbe a dirottare il tt sul
   // tmdbId eliminato (fail-open verso il vecchio 404, mai crash — ma meglio pulire).
   await removeAliasesFor(type as "movie" | "tv", tmdbId, scoped)

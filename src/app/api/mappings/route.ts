@@ -9,6 +9,7 @@ import { checkUserAuth, getScopedUserId, extractUserParam, invalidUserResponse, 
 import { getWarmupCatalogs } from "@/lib/catalog-definitions"
 import { getServerDefaults } from "@/lib/server-defaults"
 import { buildStremioPosterUrl } from "@/lib/stremio-poster-url"
+import { rotationLockKey, SAVE_LOCK_WAIT_MS, withRotationLock } from "@/lib/poster-rotation"
 import { resolveRouteApiKey } from "@/lib/tmdb"
 import { createLogger } from "@/lib/logger"
 import { readJsonBody, BodyTooLargeError, DEFAULT_MAX_BODY_BYTES } from "@/lib/read-body"
@@ -108,7 +109,13 @@ export async function POST(req: NextRequest) {
   }
 
   try {
-    await upsert(newMapping, scoped)
+    // Stesso lock della rotazione (stessa chiave): una rotazione concorrente
+    // non può sovrascrivere questo save con un record letto prima.
+    await withRotationLock(
+      rotationLockKey(newMapping.mediaType, newMapping.tmdbId, scoped),
+      () => upsert(newMapping, scoped),
+      SAVE_LOCK_WAIT_MS,
+    )
   } catch (e) {
     if (e instanceof QuotaExceededError) {
       return Response.json({ error: e.message }, { status: 413 })

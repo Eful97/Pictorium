@@ -1,6 +1,7 @@
 import type { Mapping } from "@/lib/types"
 import { upsert } from "@/lib/store"
 import { normalizeRotationLanguage } from "@/lib/rotation-language"
+import { createLogger } from "@/lib/logger"
 
 export interface EffectiveRotationState {
   readonly availablePosters: readonly string[]
@@ -111,9 +112,17 @@ export function getEffectiveRotationState(
 /**
  * Stato di rotazione degli sfondi landscape (mirror dei poster verticali):
  * richiede autoRotateBackdrop + almeno 2 backdrop non esclusi.
+ * `defaultEnabled` è il default di spazio: fallback per i titoli SENZA un
+ * override per-titolo (`autoRotateBackdrop` null/assente = eredita), come il
+ * portrait. Un `true`/`false` esplicito vince sempre; omettere l'argomento
+ * mantiene il comportamento storico (eredità spenta).
  */
-export function getEffectiveBackdropRotationState(mapping: Mapping | null): EffectiveBackdropRotationState {
-  if (!mapping?.autoRotateBackdrop || !mapping.cleanBackdrops || mapping.cleanBackdrops.length < 2) {
+export function getEffectiveBackdropRotationState(
+  mapping: Mapping | null,
+  defaultEnabled: boolean = false,
+): EffectiveBackdropRotationState {
+  const enabled = mapping?.autoRotateBackdrop ?? defaultEnabled
+  if (!enabled || !mapping?.cleanBackdrops || mapping.cleanBackdrops.length < 2) {
     return { availableBackdrops: [], isRotating: false }
   }
 
@@ -128,12 +137,37 @@ export function getEffectiveBackdropRotationState(mapping: Mapping | null): Effe
 // ---- Per-poster mutex for safe concurrent rotation ----
 
 const rotationLocks = new Map<string, Promise<void>>()
+const log = createLogger("rotation")
+
+/** Attesa massima di un salvataggio prima di scrivere senza lock. */
+export const SAVE_LOCK_WAIT_MS = 5000
+/** Attesa massima di una rotazione (dentro il render): poi rinuncia. */
+export const ROTATION_LOCK_WAIT_MS = 2000
+
+/** Canonical per-title lock key shared by rotation and the save endpoints. */
+export function rotationLockKey(mediaType: string, tmdbId: number, userId?: string | null): string {
+  return `${userId ?? "global"}:${mediaType}:${tmdbId}`
+}
 
 /**
  * Acquire a per-id lock, run `fn`, then release.
- * Guarantees at most one rotation write per poster at a time.
+ * Guarantees at most one rotation/save write per poster at a time.
+ *
+ * `timeoutMs` (optional) bounds the WAIT when the holder is stuck (e.g. a KV
+ * write that never settles). On expiry `onTimeout` runs instead; by default it
+ * is `fn` without the lock (a user save must not hang), logged. Rotation passes
+ * a no-op: it can always retry on a later request.
  */
-export async function withRotationLock<T>(key: string, fn: () => Promise<T>): Promise<T> {
+export async function withRotationLock<T>(
+  key: string,
+  fn: () => Promise<T>,
+  timeoutMs?: number,
+  onTimeout: () => Promise<T> = () => {
+    log.warn("Rotation lock timeout, writing without lock", { key })
+    return fn()
+  },
+): Promise<T> {
+  const deadline = timeoutMs !== undefined ? Date.now() + timeoutMs : null
   while (true) {
     const existing = rotationLocks.get(key)
     if (!existing) {
@@ -148,8 +182,21 @@ export async function withRotationLock<T>(key: string, fn: () => Promise<T>): Pr
         resolveLock()
       }
     }
-    // Wait for the existing lock to finish, then retry
-    await existing
+    if (deadline === null) {
+      // Wait for the existing lock to finish, then retry
+      await existing
+      continue
+    }
+    const remaining = deadline - Date.now()
+    if (remaining <= 0) {
+      // Holder stuck past the bound: never hang the caller.
+      return await onTimeout()
+    }
+    let timer: ReturnType<typeof setTimeout> | undefined
+    const timeout = new Promise<"timeout">((resolve) => { timer = setTimeout(() => resolve("timeout"), remaining) })
+    const outcome = await Promise.race([existing.then(() => "released" as const), timeout])
+    if (timer) clearTimeout(timer)
+    if (outcome === "timeout") return await onTimeout()
   }
 }
 
@@ -185,12 +232,15 @@ export async function tryRotatePoster(
   if (!rotationState.isRotating || rotationState.availablePosters.length < 2) {
     return null
   }
+  // Pre-check sul mapping già letto: non dovuta → niente lock né rilettura.
+  // Monotono: se questo snapshot non è dovuto, uno più recente non lo è.
+  if (!isRotationDue(mapping.cleanPosterUpdatedAt, Date.now())) return null
 
-  const key = `${userId ?? "global"}:${mapping.mediaType}:${mapping.tmdbId}`
-  return withRotationLock(key, async () => {
+  const key = rotationLockKey(mapping.mediaType, mapping.tmdbId, userId)
+  return withRotationLock<Mapping | null>(key, async () => {
     // Re-read mapping from store to get the latest state
     const { getById } = await import("@/lib/store")
-    const currentMapping = await getById(mapping.mediaType, mapping.tmdbId, userId ?? null)
+    const currentMapping = await getById(mapping.mediaType, mapping.tmdbId, userId ?? null, { fresh: true })
     if (!currentMapping) return null
 
     const now = Date.now()
@@ -200,28 +250,33 @@ export async function tryRotatePoster(
     const currentAvailable = availablePosterRotationPaths(currentMapping, selectedLang)
     if (currentAvailable.length < 2) return null
 
+    // Copia: `getById` può restituire l'oggetto della cache in memoria. Mutarlo
+    // prima della persist riuscita lascerebbe la cache sporca su scrittura
+    // fallita (e renderebbe il "save perso" visibile anche in-process).
+    const current = { ...currentMapping }
+
     // Ancora = posizione REALE del poster corrente (l'indice salvato può essere
     // sfasato da esclusioni/lingua/scelta manuale); fallback all'indice salvato.
-    const posterIdx = currentMapping.posterPath ? currentAvailable.indexOf(currentMapping.posterPath) : -1
-    const currentIdx = posterIdx >= 0 ? posterIdx : (currentMapping.cleanPosterIndex ?? -1)
+    const posterIdx = current.posterPath ? currentAvailable.indexOf(current.posterPath) : -1
+    const currentIdx = posterIdx >= 0 ? posterIdx : (current.cleanPosterIndex ?? -1)
     const newIndex = currentIdx < 0 ? 0 : (currentIdx + 1) % currentAvailable.length
     const newPosterPath = currentAvailable[newIndex]
 
-    if (newPosterPath === currentMapping.posterPath) {
-      // Pool degenerato (path duplicati): niente da ruotare, segna il giorno.
-      currentMapping.cleanPosterUpdatedAt = new Date(now).toISOString()
-      currentMapping.updatedAt = new Date(now).toISOString()
-      await upsert(currentMapping, userId ?? null)
+    if (newPosterPath === current.posterPath) {
+      // Pool degenerato (path duplicati): niente da ruotare, segna il giorno
+      // senza toccare `updatedAt` (niente `mv`/cache invalidation a vuoto).
+      current.cleanPosterUpdatedAt = new Date(now).toISOString()
+      await upsert(current, userId ?? null, { keepUpdatedAt: true })
       return null
     }
 
-    currentMapping.posterPath = newPosterPath
-    currentMapping.cleanPosterIndex = newIndex
-    currentMapping.cleanPosterUpdatedAt = new Date(now).toISOString()
-    currentMapping.updatedAt = new Date(now).toISOString()
-    await upsert(currentMapping, userId ?? null)
-    return currentMapping
-  })
+    current.posterPath = newPosterPath
+    current.cleanPosterIndex = newIndex
+    current.cleanPosterUpdatedAt = new Date(now).toISOString()
+    current.updatedAt = new Date(now).toISOString()
+    await upsert(current, userId ?? null)
+    return current
+  }, ROTATION_LOCK_WAIT_MS, async () => null)
 }
 
 /**
@@ -239,40 +294,44 @@ export async function tryRotateBackdrop(
   if (!rotationState.isRotating || rotationState.availableBackdrops.length < 2) {
     return null
   }
+  // Pre-check (vedi tryRotatePoster): evita lock e rilettura quando non è dovuta.
+  if (!isRotationDue(mapping.cleanBackdropUpdatedAt, Date.now())) return null
 
-  const key = `${userId ?? "global"}:${mapping.mediaType}:${mapping.tmdbId}`
-  return withRotationLock(key, async () => {
+  const key = rotationLockKey(mapping.mediaType, mapping.tmdbId, userId)
+  return withRotationLock<Mapping | null>(key, async () => {
     const { getById } = await import("@/lib/store")
-    const currentMapping = await getById(mapping.mediaType, mapping.tmdbId, userId ?? null)
+    const currentMapping = await getById(mapping.mediaType, mapping.tmdbId, userId ?? null, { fresh: true })
     if (!currentMapping) return null
 
     const now = Date.now()
     if (!isRotationDue(currentMapping.cleanBackdropUpdatedAt, now)) return null
 
-    const excludedSet = new Set(currentMapping.excludedBackdrops || [])
-    const currentAvailable = (currentMapping.cleanBackdrops || [])
+    // Copia: vedi tryRotatePoster (mai mutare la cache dello store).
+    const current = { ...currentMapping }
+
+    const excludedSet = new Set(current.excludedBackdrops || [])
+    const currentAvailable = (current.cleanBackdrops || [])
       .filter((path) => !excludedSet.has(path))
     if (currentAvailable.length < 2) return null
 
-    const backdropIdx = currentMapping.backdropPath ? currentAvailable.indexOf(currentMapping.backdropPath) : -1
-    const currentIdx = backdropIdx >= 0 ? backdropIdx : (currentMapping.cleanBackdropIndex ?? -1)
+    const backdropIdx = current.backdropPath ? currentAvailable.indexOf(current.backdropPath) : -1
+    const currentIdx = backdropIdx >= 0 ? backdropIdx : (current.cleanBackdropIndex ?? -1)
     const newIndex = currentIdx < 0 ? 0 : (currentIdx + 1) % currentAvailable.length
     const newBackdropPath = currentAvailable[newIndex]
 
-    if (newBackdropPath === currentMapping.backdropPath) {
-      currentMapping.cleanBackdropUpdatedAt = new Date(now).toISOString()
-      currentMapping.updatedAt = new Date(now).toISOString()
-      await upsert(currentMapping, userId ?? null)
+    if (newBackdropPath === current.backdropPath) {
+      current.cleanBackdropUpdatedAt = new Date(now).toISOString()
+      await upsert(current, userId ?? null, { keepUpdatedAt: true })
       return null
     }
 
-    currentMapping.backdropPath = newBackdropPath
-    currentMapping.cleanBackdropIndex = newIndex
-    currentMapping.cleanBackdropUpdatedAt = new Date(now).toISOString()
-    currentMapping.updatedAt = new Date(now).toISOString()
-    await upsert(currentMapping, userId ?? null)
-    return currentMapping
-  })
+    current.backdropPath = newBackdropPath
+    current.cleanBackdropIndex = newIndex
+    current.cleanBackdropUpdatedAt = new Date(now).toISOString()
+    current.updatedAt = new Date(now).toISOString()
+    await upsert(current, userId ?? null)
+    return current
+  }, ROTATION_LOCK_WAIT_MS, async () => null)
 }
 
 // ---------------------------------------------------------------------------

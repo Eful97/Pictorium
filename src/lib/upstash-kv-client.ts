@@ -90,6 +90,9 @@ export const kv = {
     // returns object maps); callers keep their historical unconstrained cast.
     return client().hgetall(key) as Promise<T | null>
   },
+  async hget<T = unknown>(key: string, field: string): Promise<T | null> {
+    return client().hget<T>(key, field)
+  },
   async hset(key: string, obj: Record<string, unknown>): Promise<number> {
     return client().hset(key, obj)
   },

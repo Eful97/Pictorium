@@ -95,7 +95,7 @@ export type OpenPosterBrowserImplEditor = Pick<PosterEditorCtx,
   | "setAgeBadge"
   | "setAgeBadgeStyle"
   | "setAgeCountry"
-  | "setAutoRotateBackdrop"
+  | "setAutoRotateBackdropState"
   | "setAutoRotateCleanState"
   | "setAwardBadgeStyle"
   | "setBackdropOffsetX"
@@ -276,7 +276,7 @@ export async function openPosterBrowserImpl(ed: OpenPosterBrowserImplEditor, p: 
     setAgeBadge,
     setAgeBadgeStyle,
     setAgeCountry,
-    setAutoRotateBackdrop,
+    setAutoRotateBackdropState,
     setAutoRotateCleanState,
     setAwardBadgeStyle,
     setBackdropOffsetX,
@@ -611,7 +611,11 @@ export async function openPosterBrowserImpl(ed: OpenPosterBrowserImplEditor, p: 
     }
     setExcludedPosters(existing.excludedPosters || [])
     setRotationBackdrops(existing.cleanBackdrops || [])
-    setAutoRotateBackdrop(existing.autoRotateBackdrop ?? defaultAutoRotateBackdrop)
+    // null/assente = eredita il default globale (non è un override esplicito).
+    setAutoRotateBackdropState(
+      existing.autoRotateBackdrop ?? defaultAutoRotateBackdrop,
+      existing.autoRotateBackdrop != null,
+    )
     setExcludedBackdrops(existing.excludedBackdrops || [])
     setLogoDisabled(eff?.logoDisabled ?? false)
     // Offset logo: profilo salvato (mapping.landscape in landscape) > default
@@ -775,7 +779,7 @@ export async function openPosterBrowserImpl(ed: OpenPosterBrowserImplEditor, p: 
     setAutoRotateCleanState(defaultAutoRotateClean, false)
     setExcludedPosters([])
     setRotationBackdrops([])
-    setAutoRotateBackdrop(defaultAutoRotateBackdrop)
+    setAutoRotateBackdropState(defaultAutoRotateBackdrop, false)
     setExcludedBackdrops([])
     setLogoDisabled(false)
     setLogoAutoSelected(false)

@@ -215,6 +215,12 @@ interface PosterSaveDeps {
   excludedPosters: string[]
   rotationBackdrops: string[]
   autoRotateBackdrop: boolean
+  /**
+   * Provenienza dell'override landscape: boolean = esplicito (persistito),
+   * null/undefined = eredita il default di spazio (campo omesso dal save).
+   * Come il portrait: `undefined` legacy mantiene il comportamento storico.
+   */
+  autoRotateBackdropOverride?: boolean | null
   defaultAutoRotateBackdrop: boolean
   excludedBackdrops: string[]
   backdrops: TMDBImage[]
@@ -370,7 +376,7 @@ export function usePosterSave(deps: PosterSaveDeps) {
     rotationPosters, rotationIncludeNonClean, rotationIncludeOriginal, titleOrigLang, autoRotateClean, autoRotateCleanOverride, defaultAutoRotateClean, excludedPosters, accentColor, autoAccentColor, logoDisabled, setLogoDisabled,
     portraitBaseBackdropPath, portraitBaseLogoPath,
     logoText, logoFont, setLogoText, setLogoFont,
-    rotationBackdrops, autoRotateBackdrop, defaultAutoRotateBackdrop, excludedBackdrops, backdrops,
+    rotationBackdrops, autoRotateBackdrop, autoRotateBackdropOverride, defaultAutoRotateBackdrop, excludedBackdrops, backdrops,
     setLogoScale, setLogoOffsetX, setLogoOffsetY,     networkLogo, networkLogoPosition, networkLogoFollowTitle, ribbonEnabled, lang, episodeGroupId, posterShape, posterLayout, posterFreshScope,
     logoAnchor,
     qualityAnchor,
@@ -1126,7 +1132,7 @@ export function usePosterSave(deps: PosterSaveDeps) {
       ? (nextRotationBackdrops.length > 0
         ? nextRotationBackdrops
         : defaultAutoRotateBackdrop && isNewMapping
-          ? backdrops.map((b) => b.file_path)
+          ? backdrops.filter((b) => b.iso_639_1 === null).map((b) => b.file_path)
           : [])
       : (prevMapping?.cleanBackdrops ?? [])
     const effectiveRotationBackdrops = baseRotationBackdrops.filter((path) => !excludedBackdropSet.has(path))
@@ -1295,8 +1301,12 @@ export function usePosterSave(deps: PosterSaveDeps) {
           networkLogoOffsetX: keepFlatKey("networkLogoOffsetX", networkLogoOffsetX),
           networkLogoOffsetY: keepFlatKey("networkLogoOffsetY", networkLogoOffsetY),
           cleanPosters: effectiveRotationPosters.length > 0 ? effectiveRotationPosters : undefined,
-          cleanPosterIndex: 0,
-          cleanPosterUpdatedAt: new Date().toISOString(),
+          // Il formato in editing riparte da zero; un save in landscape non
+          // deve azzerare indice/timer del verticale (l'altro formato).
+          cleanPosterIndex: isLandscapeMode ? (prevMapping?.cleanPosterIndex ?? 0) : 0,
+          cleanPosterUpdatedAt: isLandscapeMode
+            ? (prevMapping?.cleanPosterUpdatedAt ?? new Date().toISOString())
+            : new Date().toISOString(),
           // Explicit override persisted; inherit (null) omits the field so the
           // space default keeps driving the title after the save.
           autoRotateClean: effectiveRotationPosters.length > 1
@@ -1318,7 +1328,14 @@ export function usePosterSave(deps: PosterSaveDeps) {
           cleanBackdrops: effectiveRotationBackdrops.length > 0 ? effectiveRotationBackdrops : undefined,
           cleanBackdropIndex: isLandscapeMode ? 0 : (prevMapping?.cleanBackdropIndex ?? undefined),
           cleanBackdropUpdatedAt: isLandscapeMode ? new Date().toISOString() : (prevMapping?.cleanBackdropUpdatedAt ?? undefined),
-          autoRotateBackdrop: effectiveRotationBackdrops.length > 1 ? autoRotateBackdrop : undefined,
+          // Ereditato (null) = campo omesso, il default di spazio continua a
+          // governare. In portrait non si tocca il formato landscape: si
+          // preserva il valore salvato, mai il live (che può essere ereditato).
+          autoRotateBackdrop: isLandscapeMode
+            ? (effectiveRotationBackdrops.length > 1
+              ? (autoRotateBackdropOverride === undefined ? autoRotateBackdrop : (autoRotateBackdropOverride ?? undefined))
+              : undefined)
+            : (prevMapping?.autoRotateBackdrop ?? undefined),
           excludedBackdrops: nextExcludedBackdrops.length > 0 ? nextExcludedBackdrops : undefined,
           networkLogo: keepFlatKey("networkLogo", networkLogo !== undefined ? networkLogo : undefined),
           // Follow congelato per-titolo (flat in portrait, preservato in

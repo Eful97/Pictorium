@@ -168,8 +168,9 @@ export function PosterEditorProvider({
     rotationPosters, setRotationPosters, rotationIncludeNonClean, setRotationIncludeNonClean,
     rotationIncludeOriginal, setRotationIncludeOriginal, autoRotateClean, setAutoRotateClean,
     autoRotateCleanExplicit, excludedPosters, setExcludedPosters, rotationBackdrops, setRotationBackdrops,
-    autoRotateBackdrop, setAutoRotateBackdrop, excludedBackdrops, setExcludedBackdrops,
+    autoRotateBackdrop, setAutoRotateBackdrop, autoRotateBackdropExplicit, excludedBackdrops, setExcludedBackdrops,
     setAutoRotateCleanOverride, resetAutoRotateCleanOverride, setAutoRotateCleanState,
+    setAutoRotateBackdropState, setAutoRotateBackdropOverride,
   } = useEditorRotationState({ defaultAutoRotateClean })
 
   const {
@@ -709,6 +710,9 @@ export function PosterEditorProvider({
       setRotationBackdrops,
       autoRotateBackdrop,
       setAutoRotateBackdrop,
+      autoRotateBackdropExplicit,
+      setAutoRotateBackdropState,
+      setAutoRotateBackdropOverride,
       excludedBackdrops,
       setExcludedBackdrops,
 
@@ -995,7 +999,8 @@ export function PosterEditorProvider({
       autoRotateCleanExplicit, setAutoRotateCleanOverride, resetAutoRotateCleanOverride, setAutoRotateCleanState,
       excludedPosters, setExcludedPosters,
       rotationBackdrops, setRotationBackdrops,
-      autoRotateBackdrop, setAutoRotateBackdrop,
+      autoRotateBackdrop, setAutoRotateBackdrop, autoRotateBackdropExplicit,
+      setAutoRotateBackdropState, setAutoRotateBackdropOverride,
       excludedBackdrops, setExcludedBackdrops,
 
       // Episode Group

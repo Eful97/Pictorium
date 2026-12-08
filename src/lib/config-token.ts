@@ -186,6 +186,8 @@ export const configTokenSchema = z.object({
   /** Quality group layout (flat-only): absent = stacked (colonna storica). */
   qualityGroupLayout: z.enum(QUALITY_GROUP_LAYOUTS).nullable().optional(),
   autoRotateClean: z.boolean(),
+  /** Default rotazione sfondi landscape: opzionale per back-compat (token vecchi validi). */
+  defaultAutoRotateBackdrop: z.boolean().optional(),
   /** Default rotazione poster (Solo clean / Clean + lingua): opzionale per back-compat. */
   defaultRotationIncludeNonClean: z.boolean().optional(),
   defaultRotationIncludeOriginal: z.boolean().optional(),

@@ -780,6 +780,10 @@ export interface PosterEditorCtx {
   setRotationBackdrops: (v: string[] | ((prev: string[]) => string[])) => void
   autoRotateBackdrop: boolean
   setAutoRotateBackdrop: (v: boolean | ((prev: boolean) => boolean)) => void
+  /** Provenienza: true = scelta per-titolo, false = eredita il default di spazio. */
+  autoRotateBackdropExplicit: boolean
+  setAutoRotateBackdropState: (value: boolean, explicit: boolean) => void
+  setAutoRotateBackdropOverride: (v: boolean) => void
   excludedBackdrops: string[]
   setExcludedBackdrops: (v: string[] | ((prev: string[]) => string[])) => void
 
