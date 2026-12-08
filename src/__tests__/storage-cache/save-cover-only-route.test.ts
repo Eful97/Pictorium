@@ -8,6 +8,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest"
 import { NextRequest } from "next/server"
 import { POST } from "@/app/api/mappings/route"
 import { getById, upsert } from "@/lib/store"
+import { rotationLockKey, withRotationLock } from "@/lib/poster-rotation"
 import type { Mapping } from "@/lib/types"
 
 vi.mock("@/lib/store", () => ({
@@ -53,6 +54,24 @@ vi.mock("@/lib/cache", () => ({
 vi.mock("@/lib/catalog-epoch", () => ({
   bumpCatalogEpoch: vi.fn(),
 }))
+
+describe("B8: the save write shares the rotation lock", () => {
+  it("waits for a held rotation lock before upserting", async () => {
+    let release!: () => void
+    const held = withRotationLock(
+      rotationLockKey("movie", 550, null),
+      () => new Promise<void>((resolve) => { release = resolve }),
+    )
+    const pending = POST(postRequest(coverOnlyBody()))
+    await new Promise((resolve) => setTimeout(resolve, 10))
+    expect(vi.mocked(upsert)).not.toHaveBeenCalled()
+    release()
+    const res = await pending
+    expect(res.status).toBe(200)
+    expect(vi.mocked(upsert)).toHaveBeenCalledTimes(1)
+    await held
+  })
+})
 
 const BASE = "http://localhost:3000/api/mappings"
 

@@ -205,8 +205,10 @@ export function BackdropOptions({ backdrops, backdropActivePath, selectBackdrop,
     if (populatedRotationRef.current) return
     populatedRotationRef.current = true
     ed.setRotationBackdrops(topFitRotationBackdrops)
-    if (ed.defaultAutoRotateBackdrop && topFitRotationBackdrops.length > 1) {
-      ed.setAutoRotateBackdrop(true)
+    // Mai sovrascrivere una scelta esplicita del titolo (come il verticale).
+    if (ed.defaultAutoRotateBackdrop && topFitRotationBackdrops.length > 1 && !ed.autoRotateBackdropExplicit) {
+      // Auto-seed dal default globale: eredità, non scelta esplicita.
+      ed.setAutoRotateBackdropState(true, false)
     }
   }, [topFitRotationBackdrops, fitLoading, isSavedBackdrop]) // eslint-disable-line react-hooks/exhaustive-deps -- intenzionale: solo sui risultati fit
 
@@ -222,7 +224,7 @@ export function BackdropOptions({ backdrops, backdropActivePath, selectBackdrop,
     if (next && topFitRotationBackdrops.length > 0) {
       ed.setRotationBackdrops(topFitRotationBackdrops)
     }
-    ed.setAutoRotateBackdrop(next)
+    ed.setAutoRotateBackdropOverride(next)
   }
 
   const [excludedSaveState, setExcludedSaveState] = useState<"idle" | "saving" | "saved" | "error">("idle")

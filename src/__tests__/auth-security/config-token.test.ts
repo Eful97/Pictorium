@@ -59,6 +59,20 @@ afterEach(() => {
   vi.resetModules()
 })
 
+describe("B7: optional defaultAutoRotateBackdrop field", () => {
+  it("a legacy token without the field still validates", async () => {
+    const { encodeConfig, decodeConfig } = await importConfigToken()
+    const token = encodeConfig(MINIMAL_CONFIG)
+    expect(decodeConfig(token)).toEqual(MINIMAL_CONFIG)
+  })
+
+  it("round-trips an explicit defaultAutoRotateBackdrop", async () => {
+    const { encodeConfig, decodeConfig } = await importConfigToken()
+    const withBackdrop = { ...SAMPLE_CONFIG, defaultAutoRotateBackdrop: true }
+    expect(decodeConfig(encodeConfig(withBackdrop))).toEqual(withBackdrop)
+  })
+})
+
 describe("encodeConfig / decodeConfig round-trip", () => {
   it("encodes and decodes without a secret (dev/test)", async () => {
     const { encodeConfig, decodeConfig } = await importConfigToken()

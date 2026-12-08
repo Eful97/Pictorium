@@ -13,6 +13,8 @@ export interface TMDBSessionEntry {
   details?: TMDBDetails
   images?: TMDBImagesResponse
   externalIds?: TMDBExternalIds
+  /** `images` was requested with the original language too (even if TMDB had none). */
+  includesOriginalLang?: boolean
 }
 
 const SESSION_TTL_MS = 10 * 60 * 1000

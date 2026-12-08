@@ -110,6 +110,7 @@ function wrapKvWithTimeout(inner: KvClient): KvClient {
     del: (key: string): Promise<number> => guardKv(() => inner.del(key)),
     hgetall: <T = Record<string, unknown>>(key: string): Promise<T | null> =>
       guardKv(() => inner.hgetall<T>(key)),
+    hget: <T = unknown>(key: string, field: string): Promise<T | null> => guardKv(() => inner.hget<T>(key, field)),
     hset: (key: string, obj: Record<string, unknown>): Promise<number> =>
       guardKv(() => inner.hset(key, obj)),
     hdel: (key: string, ...fields: string[]): Promise<number> => guardKv(() => inner.hdel(key, ...fields)),
@@ -161,6 +162,7 @@ export interface KvClient {
   set(key: string, value: unknown, opts?: { ex?: number }): Promise<void>
   del(key: string): Promise<number>
   hgetall<T = Record<string, unknown>>(key: string): Promise<T | null>
+  hget<T = unknown>(key: string, field: string): Promise<T | null>
   hset(key: string, obj: Record<string, unknown>): Promise<number>
   hdel(key: string, ...fields: string[]): Promise<number>
   incr(key: string): Promise<number>
@@ -300,6 +302,7 @@ type UpstashKv = {
   set(key: string, value: unknown, opts?: { ex?: number }): Promise<unknown>
   del(key: string): Promise<number>
   hgetall<T>(key: string): Promise<T | null>
+  hget<T>(key: string, field: string): Promise<T | null>
   hset(key: string, obj: Record<string, unknown>): Promise<number>
   hdel(key: string, ...fields: string[]): Promise<number>
   incr(key: string): Promise<number>
@@ -335,6 +338,9 @@ const upstashKv: KvClient = {
   },
   async hgetall<T = Record<string, unknown>>(key: string): Promise<T | null> {
     return (await loadUpstash()).hgetall<T>(key)
+  },
+  async hget<T = unknown>(key: string, field: string): Promise<T | null> {
+    return (await loadUpstash()).hget<T>(key, field)
   },
   async hset(key: string, obj: Record<string, unknown>): Promise<number> {
     return (await loadUpstash()).hset(key, obj)
@@ -388,6 +394,7 @@ type RedisLike = {
   set(key: string, value: string, ...args: (string | number)[]): Promise<unknown>
   del(key: string): Promise<number>
   hgetall(key: string): Promise<Record<string, string>>
+  hget(key: string, field: string): Promise<string | null>
   hset(key: string, obj: Record<string, string>): Promise<number>
   hdel(key: string, ...fields: string[]): Promise<number>
   incr(key: string): Promise<number>
@@ -459,6 +466,10 @@ const redisKv: KvClient = {
     const out: Record<string, unknown> = {}
     for (const [field, val] of entries) out[field] = decodeValue(val)
     return out as T
+  },
+  async hget<T = unknown>(key: string, field: string): Promise<T | null> {
+    const raw = await (await ensureRedis()).hget(key, field)
+    return raw === null ? null : decodeValue<T>(raw)
   },
   async hset(key: string, obj: Record<string, unknown>): Promise<number> {
     const encoded: Record<string, string> = {}

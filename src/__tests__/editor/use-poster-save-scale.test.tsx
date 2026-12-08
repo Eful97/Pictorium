@@ -268,6 +268,92 @@ describe("usePosterSave portrait rotation inherit (per-title override)", () => {
   })
 })
 
+describe("B1: landscape rotation seed is clean-only", () => {
+  it("seeds cleanBackdrops with only clean backdrops (iso_639_1 === null)", async () => {
+    const { result } = renderHook(() => usePosterSave(baseDeps({
+      posterShape: "landscape",
+      defaultAutoRotateBackdrop: true,
+      autoRotateBackdrop: true,
+      mappingsMap: new Map<string, Mapping>(),
+      backdrops: [
+        { file_path: "/bd-clean-1.jpg", iso_639_1: null, vote_average: 0, width: 1280, height: 720 },
+        { file_path: "/bd-lang-it.jpg", iso_639_1: "it", vote_average: 0, width: 1280, height: 720 },
+        { file_path: "/bd-clean-2.jpg", iso_639_1: null, vote_average: 0, width: 1280, height: 720 },
+      ],
+    })))
+    await act(async () => {
+      await result.current.saveConfig({ silent: true })
+    })
+    const post = posted.filter((p) => String(p.url).includes("/api/mappings"))[0]
+    expect(post.body.cleanBackdrops).toEqual(["/bd-clean-1.jpg", "/bd-clean-2.jpg"])
+  })
+})
+
+describe("B7: landscape rotation provenance at save", () => {
+  it("landscape save with inherited default omits autoRotateBackdrop", async () => {
+    const { result } = renderHook(() => usePosterSave(baseDeps({
+      posterShape: "landscape",
+      rotationBackdrops: ["/bd-a.jpg", "/bd-b.jpg"],
+      autoRotateBackdrop: true,
+      defaultAutoRotateBackdrop: true,
+      autoRotateBackdropOverride: null,
+    })))
+    await act(async () => {
+      await result.current.saveConfig({ silent: true })
+    })
+    const post = posted.filter((p) => String(p.url).includes("/api/mappings"))[0]
+    expect(post.body).not.toHaveProperty("autoRotateBackdrop")
+  })
+
+  it("landscape save with an explicit false persists it", async () => {
+    const { result } = renderHook(() => usePosterSave(baseDeps({
+      posterShape: "landscape",
+      rotationBackdrops: ["/bd-a.jpg", "/bd-b.jpg"],
+      autoRotateBackdrop: false,
+      autoRotateBackdropOverride: false,
+    })))
+    await act(async () => {
+      await result.current.saveConfig({ silent: true })
+    })
+    const post = posted.filter((p) => String(p.url).includes("/api/mappings"))[0]
+    expect(post.body.autoRotateBackdrop).toBe(false)
+  })
+
+  it("portrait save never freezes the live landscape value", async () => {
+    const prev = mapping({ autoRotateBackdrop: undefined })
+    const { result } = renderHook(() => usePosterSave(baseDeps({
+      posterShape: "poster",
+      mappingsMap: new Map([["movie:1", prev]]),
+      autoRotateBackdrop: true,
+      defaultAutoRotateBackdrop: true,
+    })))
+    await act(async () => {
+      await result.current.saveConfig({ silent: true })
+    })
+    const post = posted.filter((p) => String(p.url).includes("/api/mappings"))[0]
+    expect(post.body).not.toHaveProperty("autoRotateBackdrop")
+  })
+})
+
+describe("O5: cross-shape save preserves portrait rotation state", () => {
+  it("a landscape save keeps the portrait index and timestamp", async () => {
+    const prev = mapping({
+      cleanPosterIndex: 2,
+      cleanPosterUpdatedAt: "2026-01-01T00:00:00.000Z",
+    })
+    const { result } = renderHook(() => usePosterSave(baseDeps({
+      posterShape: "landscape",
+      mappingsMap: new Map([["movie:1", prev]]),
+    })))
+    await act(async () => {
+      await result.current.saveConfig({ silent: true })
+    })
+    const post = posted.filter((p) => String(p.url).includes("/api/mappings"))[0]
+    expect(post.body.cleanPosterIndex).toBe(2)
+    expect(post.body.cleanPosterUpdatedAt).toBe("2026-01-01T00:00:00.000Z")
+  })
+})
+
 describe("usePosterSave separateBadgeScale", () => {
   it("portrait: congela il flat per-titolo", async () => {
     const { result } = renderHook(() => usePosterSave(baseDeps()))

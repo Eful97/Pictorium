@@ -287,6 +287,19 @@ describe("getEffectiveBackdropRotationState", () => {
   })
 })
 
+describe("B7: landscape default inheritance (space default)", () => {
+  it("inherits defaultEnabled when the per-title flag is absent", () => {
+    const m = mapping({ cleanBackdrops: ["/a.jpg", "/b.jpg"] })
+    expect(getEffectiveBackdropRotationState(m).isRotating).toBe(false)
+    expect(getEffectiveBackdropRotationState(m, true).isRotating).toBe(true)
+  })
+
+  it("an explicit false wins over the space default", () => {
+    const m = mapping({ autoRotateBackdrop: false, cleanBackdrops: ["/a.jpg", "/b.jpg"] })
+    expect(getEffectiveBackdropRotationState(m, true).isRotating).toBe(false)
+  })
+})
+
 describe("dynamicRotationBucket", () => {
   const day = 24 * 60 * 60 * 1000
   // 2026-10-01T00:00:00Z: prima del cut delle 02:00 → bucket del giorno prima.

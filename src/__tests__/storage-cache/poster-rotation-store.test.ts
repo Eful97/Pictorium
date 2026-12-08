@@ -36,10 +36,16 @@ import {
   secondsUntilDynamicRotationCut,
   rotationIndexFor,
   getDynamicRotationBucket,
+  rotationLockKey,
+  withRotationLock,
 } from "@/lib/poster-rotation"
 import { getAll, getById, getImdbAlias, upsert } from "@/lib/store"
 import { getServerDefaultsChecked } from "@/lib/server-defaults"
 import { mappingVersionParam } from "@/lib/stremio-poster-url"
+import { encodeConfig, type PictoriumUserConfig } from "@/lib/config-token"
+import { resolvePosterCacheIdentity } from "@/app/api/poster/[type]/[id]/cache-key"
+import { getRegionDef } from "@/lib/regions"
+import type { ServerDefaults } from "@/lib/server-defaults"
 import type { Mapping } from "@/lib/types"
 
 vi.mock("@/lib/store", () => ({
@@ -138,8 +144,23 @@ function storedUser(userId: string, type: string, id: number): Mapping | undefin
 // Shared TMDB/fetch harness for the GET tests.
 let png: Buffer
 const fetchedUrls: string[] = []
+const imageRequestUrls: string[] = []
+let originalLangFixture: string | null = null
 let imagesFixture: (id: number) => { posters: unknown[]; logos: unknown[]; backdrops: unknown[] } =
   () => ({ posters: [], logos: [], backdrops: [] })
+
+// Mimic TMDB `include_image_language`: null-language images always pass, the
+// rest only when their language was requested.
+function filterImagesByLanguages(
+  url: string,
+  imgs: { posters: unknown[]; logos: unknown[]; backdrops: unknown[] },
+) {
+  const m = /include_image_language=([^&]+)/.exec(url)
+  const langs = m ? decodeURIComponent(m[1]).split(",") : []
+  const keep = (iso: unknown) => iso === null || iso === undefined || langs.includes(String(iso))
+  const pick = (arr: unknown[]) => arr.filter((img) => keep((img as { iso_639_1?: unknown }).iso_639_1))
+  return { posters: pick(imgs.posters), logos: pick(imgs.logos), backdrops: pick(imgs.backdrops) }
+}
 
 function tmdbImage(filePath: string, iso: string | null, w: number, h: number) {
   return { file_path: filePath, iso_639_1: iso, vote_average: 0, width: w, height: h }
@@ -149,7 +170,7 @@ function tmdbDetails(id: number) {
   return {
     id,
     title: `Film ${id}`,
-    original_language: "en",
+    original_language: originalLangFixture ?? "en",
     genres: [{ id: 28, name: "Action" }],
     vote_average: 7.5,
     vote_count: 100,
@@ -181,7 +202,10 @@ async function fetchRouter(input: unknown): Promise<Response> {
   const m = /\/(movie|tv)\/(\d+)/.exec(url)
   const id = Number(m?.[2] ?? 0)
   if (url.includes("/external_ids")) return Response.json({ id, imdb_id: `tt${id}` })
-  if (url.includes("/images")) return Response.json({ id, ...imagesFixture(id) })
+  if (url.includes("/images")) {
+    imageRequestUrls.push(url)
+    return Response.json({ id, ...filterImagesByLanguages(url, imagesFixture(id)) })
+  }
   if (url.includes("/keywords")) return Response.json({ id, keywords: [] })
   if (url.includes("/videos")) return Response.json({ id, results: [] })
   if (url.includes("/credits")) return Response.json({ id, cast: [], crew: [] })
@@ -228,6 +252,8 @@ beforeEach(async () => {
   clearTvdbCache()
   __resetImageBytesForTest()
   fetchedUrls.length = 0
+  imageRequestUrls.length = 0
+  originalLangFixture = null
   imagesFixture = () => ({ posters: [], logos: [], backdrops: [] })
   vi.mocked(getServerDefaultsChecked).mockResolvedValue({
     autoRotateClean: true,
@@ -247,7 +273,7 @@ afterEach(() => {
   cacheClear()
 })
 
-describe("tryRotatePoster against the store (sliding 24h, not a UTC day)", () => {
+describe("tryRotatePoster against the store (fixed 02:00 UTC cut, not a sliding 24h)", () => {
   function rotatingPoster(input: Partial<Mapping> & { tmdbId: number }): Mapping {
     return seedGlobal(baseMapping({
       posterPath: "/a.jpg",
@@ -447,6 +473,87 @@ describe("tryRotatePoster against the store (sliding 24h, not a UTC day)", () =>
     const after = mappingVersionParam(res)
     expect(after).not.toBeNull()
     expect(after).not.toBe(before)
+  })
+})
+
+describe("O3: degenerate pool marks the day without bumping updatedAt", () => {
+  it("uses keepUpdatedAt when the next path equals the current one", async () => {
+    const T = Date.UTC(2026, 9, 6, 12, 0, 0)
+    vi.spyOn(Date, "now").mockReturnValue(T)
+    const m = seedGlobal(baseMapping({
+      tmdbId: 618000,
+      posterPath: "/dup.jpg",
+      cleanPosters: ["/dup.jpg", "/dup.jpg"],
+      cleanPosterIndex: 0,
+      cleanPosterUpdatedAt: new Date(T - DAY - 1_000).toISOString(),
+      autoRotateClean: true,
+    }))
+    const res = await tryRotatePoster(m, getEffectiveRotationState(m))
+    expect(res).toBeNull()
+    expect(vi.mocked(upsert)).toHaveBeenCalledTimes(1)
+    expect(vi.mocked(upsert).mock.calls[0][2]).toEqual({ keepUpdatedAt: true })
+  })
+})
+
+describe("O4: not-due fast path skips the store read", () => {
+  it("does not re-read the store when the passed mapping is already in the bucket", async () => {
+    const T = Date.UTC(2026, 9, 6, 12, 0, 0)
+    vi.spyOn(Date, "now").mockReturnValue(T)
+    const m = baseMapping({
+      tmdbId: 618100,
+      cleanPosters: ["/a.jpg", "/b.jpg"],
+      cleanPosterIndex: 0,
+      cleanPosterUpdatedAt: new Date(T - 60_000).toISOString(),
+      autoRotateClean: true,
+    })
+    expect(await tryRotatePoster(m, getEffectiveRotationState(m))).toBeNull()
+    expect(vi.mocked(getById)).not.toHaveBeenCalled()
+  })
+})
+
+describe("O1: stable dynamic pool order", () => {
+  it("same images in reversed order select the same poster", async () => {
+    const ID_A = 617500
+    const ID_B = 617501
+    const logo = { ...tmdbImage("/o1-logo.png", "en", 300, 150) }
+    imagesFixture = (id) =>
+      id === ID_A
+        ? { posters: [tmdbImage("/o1-a.jpg", null, 500, 750), tmdbImage("/o1-b.jpg", null, 500, 750)], logos: [logo], backdrops: [] }
+        : id === ID_B
+          ? { posters: [tmdbImage("/o1-b.jpg", null, 500, 750), tmdbImage("/o1-a.jpg", null, 500, 750)], logos: [logo], backdrops: [] }
+          : { posters: [], logos: [], backdrops: [] }
+    let nowMs = Date.UTC(2026, 9, 1, 12, 0, 0)
+    while (rotationIndexFor(dynamicRotationBucket(nowMs), 2) !== 1) nowMs += DAY
+    vi.spyOn(Date, "now").mockReturnValue(nowMs)
+
+    expect((await getPoster(ID_A)).status).toBe(200)
+    const pickedA = fetchedUrls.find((u) => u.includes("/o1-")) ?? null
+    fetchedUrls.length = 0
+    __resetImageBytesForTest()
+    expect((await getPoster(ID_B)).status).toBe(200)
+    const pickedB = fetchedUrls.find((u) => u.includes("/o1-")) ?? null
+    expect(pickedA).not.toBeNull()
+    expect(pickedB).toBe(pickedA)
+  })
+})
+
+describe("B8: rotation never mutates the object returned by getById", () => {
+  it("a failed upsert leaves the shared store object unchanged", async () => {
+    const shared = baseMapping({
+      tmdbId: 618001,
+      posterPath: "/a.jpg",
+      cleanPosters: ["/a.jpg", "/b.jpg"],
+      cleanPosterIndex: 0,
+      cleanPosterUpdatedAt: new Date(Date.now() - 25 * HOUR).toISOString(),
+      autoRotateClean: true,
+    })
+    const before = { ...shared }
+    vi.mocked(getById).mockResolvedValueOnce(shared)
+    vi.mocked(upsert).mockRejectedValueOnce(new Error("write failed"))
+    await expect(
+      tryRotatePoster(shared, getEffectiveRotationState(shared)),
+    ).rejects.toThrow("write failed")
+    expect(shared).toEqual(before)
   })
 })
 
@@ -714,6 +821,259 @@ describe("dynamic wiring with the real functions (02:00 UTC cut, no store)", () 
   })
 })
 
+describe("B2: config token drives the dynamic rotation gate (unmapped)", () => {
+  const CONFIG_BASE: PictoriumUserConfig = {
+    globalBadges: true,
+    rankingBadges: false,
+    badgeStyle: "shadow",
+    rankingBadgeStyle: "default",
+    blurEnabled: false,
+    blurIntensity: 5,
+    blurFade: 50,
+    blurDarkness: 30,
+    gradientHeight: 30,
+    networkLogo: true,
+    autoRotateClean: false,
+  }
+  const ID = 617000
+  let pickIndexOneMs = 0
+
+  beforeEach(() => {
+    imagesFixture = (fixtureId) =>
+      fixtureId === ID
+        ? {
+            posters: [tmdbImage("/b2-clean-a.jpg", null, 500, 750), tmdbImage("/b2-clean-b.jpg", null, 500, 750)],
+            logos: [{ ...tmdbImage("/b2-logo.png", "en", 300, 150) }],
+            backdrops: [],
+          }
+        : { posters: [], logos: [], backdrops: [] }
+    let nowMs = Date.UTC(2026, 9, 1, 12, 0, 0)
+    while (rotationIndexFor(dynamicRotationBucket(nowMs), 2) !== 1) nowMs += DAY
+    pickIndexOneMs = nowMs
+  })
+
+  it("token autoRotateClean ON enables rotation even when the space default is OFF", async () => {
+    vi.mocked(getServerDefaultsChecked).mockResolvedValue({ autoRotateClean: false, defaultAutoRotateBackdrop: false, region: "IT" })
+    vi.spyOn(Date, "now").mockReturnValue(pickIndexOneMs)
+    const token = encodeConfig({ ...CONFIG_BASE, autoRotateClean: true })
+    const res = await getPoster(ID, `&config=${token}`)
+    expect(res.status).toBe(200)
+    expect(fetchedUrls.some((u) => u.includes("/b2-clean-b.jpg"))).toBe(true)
+  })
+
+  it("token autoRotateClean OFF disables rotation even when the space default is ON", async () => {
+    vi.mocked(getServerDefaultsChecked).mockResolvedValue({ autoRotateClean: true, defaultAutoRotateBackdrop: false, region: "IT" })
+    vi.spyOn(Date, "now").mockReturnValue(pickIndexOneMs)
+    const token = encodeConfig({ ...CONFIG_BASE, autoRotateClean: false })
+    const res = await getPoster(ID, `&config=${token}`)
+    expect(res.status).toBe(200)
+    expect(fetchedUrls.some((u) => u.includes("/b2-clean-a.jpg"))).toBe(true)
+    expect(fetchedUrls.some((u) => u.includes("/b2-clean-b.jpg"))).toBe(false)
+  })
+})
+
+describe("B3: dynamic rotation never extends the dynamic freshness policy", () => {
+  const ID = 617100
+  it("unmapped rotating poster keeps the ~6h dynamic TTL, not the cut TTL", async () => {
+    imagesFixture = (fixtureId) =>
+      fixtureId === ID
+        ? {
+            posters: [tmdbImage("/b3-clean-a.jpg", null, 500, 750), tmdbImage("/b3-clean-b.jpg", null, 500, 750)],
+            logos: [{ ...tmdbImage("/b3-logo.png", "en", 300, 150) }],
+            backdrops: [],
+          }
+        : { posters: [], logos: [], backdrops: [] }
+    // 12:00 UTC: secondsUntilDynamicRotationCut is ~14h, well above the 6h base.
+    const T = Date.UTC(2026, 9, 1, 12, 0, 0)
+    vi.spyOn(Date, "now").mockReturnValue(T)
+    const res = await getPoster(ID)
+    expect(res.status).toBe(200)
+    const cc = res.headers.get("cache-control") ?? ""
+    const maxAge = Number(/max-age=(\d+)/.exec(cc)?.[1] ?? "0")
+    // Base 6h + max +10% deterministic jitter.
+    expect(maxAge).toBeLessThanOrEqual(Math.round(6 * 60 * 60 * 1.1))
+  })
+})
+
+describe("B4: landscape explicit backdrop disables the dynamic day bucket", () => {
+  it("backdrop= is the explicit choice in landscape (no :dd bucket / cut TTL)", async () => {
+    const params = new URLSearchParams("backdrop=/b4-bd.jpg")
+    const identity = await resolvePosterCacheIdentity({
+      req: new NextRequest("http://localhost:3000/api/poster/movie/1"),
+      mediaType: "movie",
+      tmdbId: 1,
+      scopedUser: null,
+      isPreview: false,
+      previewUnlocked: false,
+      configOverride: null,
+      mapping: null,
+      sd: { autoRotateClean: true, defaultAutoRotateBackdrop: true } as ServerDefaults,
+      posterRegion: getRegionDef("IT"),
+      earlyLandscape: true,
+      isRotating: false,
+      customRatingConfig: { enabled: false } as never,
+      sepDisplay: false,
+      sdHash: "x",
+      hardenedParams: params,
+      cacheParams: new URLSearchParams(),
+      preTrendRank: null,
+      preAnimeRank: null,
+      startTime: Date.now(),
+    })
+    expect(identity.dynamicDayBucket).toBeNull()
+    expect(identity.cacheKey).not.toContain(":dd")
+  })
+})
+
+describe("B5: an active custom base disables rotation for that shape", () => {
+  const CUSTOM = "https://image.tmdb.org/t/p/w500/custom-base.jpg"
+  it("portrait custom base: no rotation write", async () => {
+    seedGlobal(baseMapping({
+      tmdbId: 617300,
+      posterPath: "/a.jpg",
+      customPosterUrl: CUSTOM,
+      cleanPosters: ["/a.jpg", "/b.jpg"],
+      cleanPosterIndex: 0,
+      cleanPosterUpdatedAt: new Date(Date.now() - 25 * HOUR).toISOString(),
+      autoRotateClean: true,
+      showBadges: false,
+      rankingBadges: false,
+    }))
+    const res = await getPoster(617300)
+    expect(res.status).toBe(200)
+    expect(vi.mocked(upsert)).not.toHaveBeenCalled()
+  })
+
+  it("portrait custom base does not stop the landscape backdrop rotation", async () => {
+    seedGlobal(baseMapping({
+      tmdbId: 617301,
+      posterShape: "landscape",
+      posterPath: "/a.jpg",
+      customPosterUrl: CUSTOM,
+      backdropPath: "/bd-a.jpg",
+      cleanBackdrops: ["/bd-a.jpg", "/bd-b.jpg"],
+      cleanBackdropIndex: 0,
+      cleanBackdropUpdatedAt: new Date(Date.now() - 25 * HOUR).toISOString(),
+      autoRotateBackdrop: true,
+      showBadges: false,
+      rankingBadges: false,
+    }))
+    const res = await getPoster(617301, "&shape=landscape")
+    expect(res.status).toBe(200)
+    expect(vi.mocked(upsert)).toHaveBeenCalledTimes(1)
+    expect(storedGlobal("movie", 617301)?.backdropPath).toBe("/bd-b.jpg")
+  })
+})
+
+describe("B8: a due rotation queued behind a save keeps the saved fields", () => {
+  it("re-reads inside the lock instead of writing its older snapshot", async () => {
+    seedGlobal(baseMapping({
+      tmdbId: 617390,
+      posterPath: "/a.jpg",
+      cleanPosters: ["/a.jpg", "/b.jpg"],
+      cleanPosterIndex: 0,
+      cleanPosterUpdatedAt: new Date(Date.now() - 25 * HOUR).toISOString(),
+      autoRotateClean: true,
+    }))
+    const snapshot = { ...storedGlobal("movie", 617390)! }
+    let release!: () => void
+    const gate = new Promise<void>((resolve) => { release = resolve })
+    const save = withRotationLock(rotationLockKey("movie", 617390, null), async () => {
+      await gate
+      await upsert({ ...snapshot, customBadge: "saved" })
+    })
+    const rotation = tryRotatePoster(snapshot, getEffectiveRotationState(snapshot))
+    release()
+    await Promise.all([save, rotation])
+    expect(storedGlobal("movie", 617390)).toMatchObject({ posterPath: "/b.jpg", customBadge: "saved" })
+  })
+})
+
+describe("B6: original-language posters enter the unmapped dynamic pool", () => {
+  const ID = 617400
+  const ID_CACHE = 617401
+  let pickIndexOneMs = 0
+
+  beforeEach(() => {
+    originalLangFixture = "fr"
+    imagesFixture = (fixtureId) =>
+      fixtureId === ID || fixtureId === ID_CACHE
+        ? {
+            posters: [tmdbImage("/b6-clean.jpg", null, 500, 750), tmdbImage("/b6-fr.jpg", "fr", 500, 750)],
+            logos: [{ ...tmdbImage("/b6-logo.png", "en", 300, 150) }],
+            backdrops: [],
+          }
+        : { posters: [], logos: [], backdrops: [] }
+    let nowMs = Date.UTC(2026, 9, 1, 12, 0, 0)
+    while (rotationIndexFor(dynamicRotationBucket(nowMs), 2) !== 1) nowMs += DAY
+    pickIndexOneMs = nowMs
+  })
+
+  it("with includeOriginal ON the original-language posters are fetched and can be selected", async () => {
+    vi.mocked(getServerDefaultsChecked).mockResolvedValue({
+      autoRotateClean: true, defaultAutoRotateBackdrop: false, region: "IT", defaultRotationIncludeOriginal: true,
+    })
+    vi.spyOn(Date, "now").mockReturnValue(pickIndexOneMs)
+    const res = await getPoster(ID)
+    expect(res.status).toBe(200)
+    expect(imageRequestUrls.some((u) => u.includes("fr"))).toBe(true)
+    expect(fetchedUrls.some((u) => u.includes("/b6-fr.jpg"))).toBe(true)
+  })
+
+  it("with includeOriginal OFF there is no extra /images call and no original-language fetch", async () => {
+    vi.mocked(getServerDefaultsChecked).mockResolvedValue({
+      autoRotateClean: true, defaultAutoRotateBackdrop: false, region: "IT", defaultRotationIncludeOriginal: false,
+    })
+    vi.spyOn(Date, "now").mockReturnValue(pickIndexOneMs)
+    const res = await getPoster(ID)
+    expect(res.status).toBe(200)
+    expect(imageRequestUrls.some((u) => u.includes("fr"))).toBe(false)
+    expect(fetchedUrls.some((u) => u.includes("/b6-clean.jpg"))).toBe(true)
+    expect(fetchedUrls.some((u) => u.includes("/b6-logo.png"))).toBe(true)
+  })
+
+  it("asks for the original language once even when TMDB has no poster in it", async () => {
+    imagesFixture = () => ({
+      posters: [tmdbImage("/b6-clean.jpg", null, 500, 750)],
+      logos: [{ ...tmdbImage("/b6-logo.png", "en", 300, 150) }],
+      backdrops: [],
+    })
+    vi.mocked(getServerDefaultsChecked).mockResolvedValue({
+      autoRotateClean: true, defaultAutoRotateBackdrop: false, region: "IT", defaultRotationIncludeOriginal: true,
+    })
+    vi.spyOn(Date, "now").mockReturnValue(pickIndexOneMs)
+    expect((await getPoster(617402)).status).toBe(200)
+    expect(imageRequestUrls.some((u) => u.includes("fr"))).toBe(true)
+
+    // Drop every other cache: only the TMDB session cache may answer now.
+    cacheClear()
+    imageRequestUrls.length = 0
+    expect((await getPoster(617402)).status).toBe(200)
+    expect(imageRequestUrls).toEqual([])
+  })
+
+  it("does not serve a session-cache image set missing the original language", async () => {
+    // OFF first populates the session cache (preferred "it": no fr).
+    vi.mocked(getServerDefaultsChecked).mockResolvedValue({
+      autoRotateClean: true, defaultAutoRotateBackdrop: false, region: "IT", defaultRotationIncludeOriginal: false,
+    })
+    vi.spyOn(Date, "now").mockReturnValue(pickIndexOneMs)
+    expect((await getPoster(ID_CACHE)).status).toBe(200)
+    expect(imageRequestUrls.some((u) => u.includes("fr"))).toBe(false)
+
+    // ON on the same title/language must not reuse the incomplete cache.
+    vi.mocked(getServerDefaultsChecked).mockResolvedValue({
+      autoRotateClean: true, defaultAutoRotateBackdrop: false, region: "IT", defaultRotationIncludeOriginal: true,
+    })
+    imageRequestUrls.length = 0
+    fetchedUrls.length = 0
+    expect((await getPoster(ID_CACHE)).status).toBe(200)
+    expect(imageRequestUrls.length).toBeGreaterThan(0)
+    expect(imageRequestUrls.some((u) => u.includes("fr"))).toBe(true)
+    expect(fetchedUrls.some((u) => u.includes("/b6-fr.jpg"))).toBe(true)
+  })
+})
+
 describe("saved-poster GET: rotation runs before any cache read", () => {
   it("first GET rotates (one write) and changes mv; second GET does not rewrite", async () => {
     seedGlobal(baseMapping({
@@ -894,8 +1254,14 @@ describe("dynamic GET across the day cut (unmapped, logo + 2 clean posters)", ()
 
     const cc1 = res1.headers.get("cache-control") ?? ""
     const cc2 = res2.headers.get("cache-control") ?? ""
+    // T1 (01:59) is 60s before the cut: the cut is the tighter bound.
     expect(cc1).toContain(`max-age=${secondsUntilDynamicRotationCut(T1)}`)
-    expect(cc2).toContain(`max-age=${secondsUntilDynamicRotationCut(T2)}`)
+    // T2 (02:01) is ~a day from the cut, but the dynamic policy (~6h) wins:
+    // rotation must not extend the freshness of rank/Top 250 facts.
+    const maxAge2 = Number(/max-age=(\d+)/.exec(cc2)?.[1] ?? "0")
+    expect(maxAge2).toBeGreaterThan(0)
+    expect(maxAge2).toBeLessThanOrEqual(Math.round(6 * 60 * 60 * 1.1))
+    expect(cc2).not.toContain(`max-age=${secondsUntilDynamicRotationCut(T2)}`)
   })
 
   it("saved rotating title: max-age is capped at the next cut, no 24h/7d client cache past it", async () => {

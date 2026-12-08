@@ -22,6 +22,9 @@ export function useEditorRotationState({ defaultAutoRotateClean }: { defaultAuto
   const [excludedPosters, setExcludedPosters] = useState<string[]>([])
   const [rotationBackdrops, setRotationBackdrops] = useState<string[]>([])
   const [autoRotateBackdrop, setAutoRotateBackdrop] = useState(false)
+  // Provenienza del flag landscape: esplicito = il titolo ha scelto, altrimenti
+  // eredita il default di spazio (non va congelato come esplicito al save).
+  const [autoRotateBackdropExplicit, setAutoRotateBackdropExplicit] = useState(false)
   const [excludedBackdrops, setExcludedBackdrops] = useState<string[]>([])
   // Per-title rotation override (see interface contract): explicit values are
   // saved, the reset returns to inherit so the space default keeps governing.
@@ -37,12 +40,21 @@ export function useEditorRotationState({ defaultAutoRotateClean }: { defaultAuto
     setAutoRotateClean(value)
     setAutoRotateCleanExplicit(explicit)
   }, [])
+  const setAutoRotateBackdropState = useCallback((value: boolean, explicit: boolean) => {
+    setAutoRotateBackdrop(value)
+    setAutoRotateBackdropExplicit(explicit)
+  }, [])
+  const setAutoRotateBackdropOverride = useCallback((v: boolean) => {
+    setAutoRotateBackdrop(v)
+    setAutoRotateBackdropExplicit(true)
+  }, [])
 
   return {
     rotationPosters, setRotationPosters, rotationIncludeNonClean, setRotationIncludeNonClean,
     rotationIncludeOriginal, setRotationIncludeOriginal, autoRotateClean, setAutoRotateClean,
     autoRotateCleanExplicit, excludedPosters, setExcludedPosters, rotationBackdrops, setRotationBackdrops,
-    autoRotateBackdrop, setAutoRotateBackdrop, excludedBackdrops, setExcludedBackdrops,
+    autoRotateBackdrop, setAutoRotateBackdrop, autoRotateBackdropExplicit, excludedBackdrops, setExcludedBackdrops,
     setAutoRotateCleanOverride, resetAutoRotateCleanOverride, setAutoRotateCleanState,
+    setAutoRotateBackdropState, setAutoRotateBackdropOverride,
   }
 }

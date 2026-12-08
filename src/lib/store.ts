@@ -595,13 +595,25 @@ export async function getAll(userId?: string | null): Promise<Mapping[]> {
   return Object.values(await readFromMem())
 }
 
-export async function getById(type: "movie" | "tv", id: number, userId?: string | null): Promise<Mapping | null> {
+export async function getById(
+  type: "movie" | "tv",
+  id: number,
+  userId?: string | null,
+  /** `fresh`: in KV mode read the field itself, never the cache nor an older in-flight read. */
+  options?: { fresh?: boolean },
+): Promise<Mapping | null> {
   // Namespace stretto: con userId SOLO il namespace, mai fallback globale.
   if (userId) {
     assertValidUserId(userId)
+    if (options?.fresh && isKvMode()) {
+      return (await withKvTimeout(getKv().hget<Mapping>(userKvKey(userId), `${type}:${id}`))) ?? null
+    }
     if (isKvMode()) return (await kvReadAllCachedFor(userId))[`${type}:${id}`] ?? null
     const data = await readUserFromMem(userId)
     return data[`${type}:${id}`] ?? null
+  }
+  if (options?.fresh && isKvMode()) {
+    return (await withKvTimeout(getKv().hget<Mapping>("mappings", `${type}:${id}`))) ?? null
   }
   if (isKvMode()) return (await kvReadAllCached())[`${type}:${id}`] ?? null
   const key = `${type}:${id}`

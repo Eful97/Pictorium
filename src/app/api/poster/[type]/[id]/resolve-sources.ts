@@ -282,6 +282,10 @@ export async function resolveMappingSources(
   return { showBadges, rankingBadges }
 }
 
+/** Code-unit order: identical on every instance, whatever its locale. */
+const byFilePath = (a: TMDBImage, b: TMDBImage): number =>
+  a.file_path < b.file_path ? -1 : a.file_path > b.file_path ? 1 : 0
+
 /**
  * Ramo automatico (titolo non salvato): details/images/external_ids TMDB con
  * session cache, scelta poster/logo/backdrop (best-fit, rotazione dinamica,
@@ -338,10 +342,23 @@ export async function resolveAutoSources(
     // grande e la stessa RTT, quindi il retry è condizionato e paga l'extra
     // RTT solo nei casi in cui aggiunge davvero qualcosa.
     const sessionData = getTMDBSessionCache(mediaType, tmdbId, preferredLanguage)
+    // Rotazione dinamica portrait attiva con opt-in "lingua originale": la
+    // lingua del titolo deve entrare nel pool, quindi va chiesta a TMDB (e la
+    // session cache, indicizzata per lingua preferita, non deve servire un
+    // set che ne è privo).
+    const rotationNeedsOriginal =
+      dynamicRotationIncludeOriginal && !isLandscape && dynamicDayBucket !== null
     let details: Awaited<ReturnType<typeof getDetails>>
     let images: Awaited<ReturnType<typeof getImages>>
     let extIds: { imdb_id: string | null; tvdb_id?: number | null; wikidata_id?: string | null }
-    if (sessionData?.details && sessionData.images) {
+    const cachedOrigLang = normalizeRotationLanguage(sessionData?.details?.original_language)
+    const cacheNeedsOriginalMissing =
+      rotationNeedsOriginal
+      && cachedOrigLang !== null
+      && cachedOrigLang !== normalizeRotationLanguage(preferredLanguage)
+      && cachedOrigLang !== "en"
+      && !sessionData?.includesOriginalLang
+    if (sessionData?.details && sessionData.images && !cacheNeedsOriginalMissing) {
       details = sessionData.details
       images = sessionData.images
       extIds = sessionData.externalIds ?? { imdb_id: null, tvdb_id: null }
@@ -369,11 +386,14 @@ export async function resolveAutoSources(
       // Con clean ABILITATI la condizione storica resta invariata.
       const cleanDisabled = sd.disableCleanPosters === true
       const needsOrigLang = origLang && origLang !== preferredLanguage && origLang !== "en"
-        && (imgs.posters.length === 0 || imgs.logos.length === 0 || cleanDisabled)
+        && (imgs.posters.length === 0 || imgs.logos.length === 0 || cleanDisabled || rotationNeedsOriginal)
+      let includesOriginalLang = false
       images = needsOrigLang
-        ? await getImages(mediaType, tmdbId, `${baseLangs},${origLang}`, apiKey, renderAbort.signal, POSTER_TMDB_TIMEOUT_MS).catch(() => imgs)
+        ? await getImages(mediaType, tmdbId, `${baseLangs},${origLang}`, apiKey, renderAbort.signal, POSTER_TMDB_TIMEOUT_MS)
+          .then((withOrig) => { includesOriginalLang = true; return withOrig })
+          .catch(() => imgs)
         : imgs
-      setTMDBSessionCache(mediaType, tmdbId, preferredLanguage, { details: det, images, externalIds: extIds })
+      setTMDBSessionCache(mediaType, tmdbId, preferredLanguage, { details: det, images, externalIds: extIds, includesOriginalLang })
     }
     // Candidato sfondo per il ramo landscape: backdrop principale TMDB,
     // poi il primo backdrops di /images (già 16:9 nativi).
@@ -542,6 +562,9 @@ export async function resolveAutoSources(
             return (dynamicRotationIncludeNonClean && posterLang === preferredLangKey)
               || (dynamicRotationIncludeOriginal && posterLang === originalLangKey)
           })
+          // Ordine stabile: `rotationIndexFor` deve scegliere la stessa immagine
+          // anche se TMDB restituisce la stessa lista in ordine diverso.
+          .sort(byFilePath)
         : []
       if (dynamicDayBucket !== null && dynamicPortraitPool.length >= 2) {
         const picked = dynamicPortraitPool[rotationIndexFor(dynamicDayBucket, dynamicPortraitPool.length)]
@@ -741,7 +764,10 @@ export async function resolveAutoSources(
     // storico invariato.
     let dynamicLandscapeRotated = false
     if (isLandscape && !queryBackdrop && hasTitleLogo && dynamicDayBucket !== null) {
-      const dynamicBackdropPool = (images.backdrops ?? []).filter((b) => b.iso_639_1 === null)
+      const dynamicBackdropPool = (images.backdrops ?? [])
+        .filter((b) => b.iso_639_1 === null)
+        // Ordine stabile (vedi pool portrait): mai dipendere dall'ordine TMDB.
+        .sort(byFilePath)
       if (dynamicBackdropPool.length >= 2) {
         artwork.autoBackdropPath = dynamicBackdropPool[rotationIndexFor(dynamicDayBucket, dynamicBackdropPool.length)].file_path
         dynamicLandscapeRotated = true

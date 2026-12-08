@@ -443,7 +443,7 @@ export function usePictorium(): PictoriumCtx {
     autoRotateClean, autoRotateCleanExplicit, 
     excludedPosters, 
     rotationBackdrops, 
-    autoRotateBackdrop, 
+    autoRotateBackdrop, autoRotateBackdropExplicit,
     excludedBackdrops, 
     // Episode Group
     episodeGroupId, 
@@ -772,7 +772,7 @@ export function usePictorium(): PictoriumCtx {
     autoRotateCleanOverride: autoRotateCleanExplicit ? autoRotateClean : null,
     excludedPosters, accentColor, autoAccentColor, logoDisabled, setLogoDisabled,
     logoText, logoFont, setLogoText, setLogoFont,
-    rotationBackdrops, autoRotateBackdrop, defaultAutoRotateBackdrop, excludedBackdrops, backdrops,
+    rotationBackdrops, autoRotateBackdrop, autoRotateBackdropOverride: autoRotateBackdropExplicit ? autoRotateBackdrop : null, defaultAutoRotateBackdrop, excludedBackdrops, backdrops,
     setLogoScale, setLogoOffsetX, setLogoOffsetY, networkLogo, networkLogoPosition, networkLogoFollowTitle,
     ribbonEnabled, lang, episodeGroupId, episodeThumbnailStills, thumbnailRotationOverride, posterShape,
     posterLayout, posterFreshScope,
