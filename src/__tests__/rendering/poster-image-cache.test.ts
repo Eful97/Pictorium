@@ -1,19 +1,8 @@
 import sharp from "sharp"
-import { beforeEach, describe, expect, it, vi } from "vitest"
+import { beforeEach, describe, expect, it } from "vitest"
 import { cacheClear, cacheSet } from "@/lib/cache"
 import { RENDER_VERSION } from "@/lib/render-version"
 
-// Mock solo extractBadgeColor: gli altri export di poster-render-helpers restano
-// reali (STD_W/STD_H, isValidHex, fitBadgeToCanvas, ...).
-vi.mock("@/lib/poster-render-helpers", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/lib/poster-render-helpers")>()
-  return {
-    ...actual,
-    extractBadgeColor: vi.fn(async () => "#123456"),
-  }
-})
-
-import { extractBadgeColor } from "@/lib/poster-render-helpers"
 import {
   bottomLuminance,
   extractSceneTint,
@@ -23,10 +12,7 @@ import {
   backdropMetaCached,
   resizeBackdropCached,
   resizeLogoCached,
-  resolveBadgeColors,
 } from "@/lib/poster-service"
-
-const mockedExtract = vi.mocked(extractBadgeColor)
 
 function solidPng(width: number, height: number, color = "#102030"): Promise<Buffer> {
   return sharp({
@@ -36,52 +22,6 @@ function solidPng(width: number, height: number, color = "#102030"): Promise<Buf
 
 beforeEach(() => {
   cacheClear()
-  mockedExtract.mockClear()
-  mockedExtract.mockResolvedValue("#123456")
-})
-
-describe("resolveBadgeColors (cache colori accent)", () => {
-  it("computes once and reuses the cached pair for the same srcs", async () => {
-    const poster = await solidPng(100, 150)
-    const logo = await solidPng(40, 20, "#ff0000")
-
-    const first = await resolveBadgeColors(poster, logo, "Action", "/p1.jpg", "/l1.png")
-    const second = await resolveBadgeColors(poster, logo, "Action", "/p1.jpg", "/l1.png")
-
-    expect(first).toEqual({ genreColor: "#123456", rankColor: "#123456" })
-    expect(second).toEqual(first)
-    // Una sola computazione (bottom + top), la seconda chiamata è cache hit
-    expect(mockedExtract).toHaveBeenCalledTimes(2)
-  })
-
-  it("separates entries by poster src, logo src and genre", async () => {
-    const poster = await solidPng(100, 150)
-
-    await resolveBadgeColors(poster, null, "Action", "/p1.jpg", null)
-    await resolveBadgeColors(poster, null, "Action", "/p2.jpg", null)
-    await resolveBadgeColors(poster, null, "Action", "/p1.jpg", "/l.png")
-    await resolveBadgeColors(poster, null, "Drama", "/p1.jpg", null)
-
-    expect(mockedExtract).toHaveBeenCalledTimes(8)
-  })
-
-  it("does not cache when posterSrc is missing", async () => {
-    const poster = await solidPng(100, 150)
-
-    await resolveBadgeColors(poster, null, "Action", null, null)
-    await resolveBadgeColors(poster, null, "Action", null, null)
-
-    expect(mockedExtract).toHaveBeenCalledTimes(4)
-  })
-
-  it("applies the genre fallback when extraction returns an invalid color", async () => {
-    mockedExtract.mockResolvedValue("not-a-color")
-    const poster = await solidPng(100, 150)
-
-    const colors = await resolveBadgeColors(poster, null, "UnknownGenre", "/p1.jpg", null)
-
-    expect(colors).toEqual({ genreColor: "#555555", rankColor: "#555555" })
-  })
 })
 
 describe("resizeLogoCached (cache resize logo)", () => {

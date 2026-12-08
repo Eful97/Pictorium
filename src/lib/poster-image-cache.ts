@@ -1,7 +1,5 @@
 import sharp from "sharp"
 import { cacheGet, cacheSet } from "./cache"
-import { GENRE_FALLBACK } from "./badges"
-import { extractBadgeColor, isValidHex } from "./poster-render-helpers"
 
 // TTL cache image-level (colori badge, resize logo/backdrop): le immagini TMDB
 // sono immutabili per path → 24h come la badge cache. Le entry si auto-espellono
@@ -18,34 +16,6 @@ const IMAGE_CACHE_TAG = "poster-extract"
 // risultato dipende solo dall'immagine sorgente (URL TMDB immutabili per path)
 // → si può cachare per path. Nessun cambio dell'output visivo: stesse operazioni
 // sharp, stesso ordine, stessi parametri — solo eseguite una volta.
-
-export interface BadgeColorsResult {
-  readonly genreColor: string
-  readonly rankColor: string
-}
-
-/** Colori accent (genere + rank) con cache per (posterSrc, logoSrc, genreName, hueMode, bottomFraction). */
-export async function resolveBadgeColors(
-  posterBuf: Buffer,
-  logoFetch: Buffer | null,
-  genreName: string | null,
-  posterSrc?: string | null,
-  logoSrc?: string | null,
-): Promise<BadgeColorsResult> {
-  const key = posterSrc ? `extract:${posterSrc}:${logoSrc ?? "x"}:${genreName ?? "x"}` : null
-  const cached = key ? cacheGet<BadgeColorsResult>(key) : null
-  if (cached) return cached
-  const [gColor, rColor] = await Promise.all([
-    extractBadgeColor(posterBuf, logoFetch, genreName, 'bottom'),
-    extractBadgeColor(posterBuf, logoFetch, null, 'top'),
-  ])
-  const colors: BadgeColorsResult = {
-    genreColor: isValidHex(gColor) ? gColor : (genreName ? GENRE_FALLBACK[genreName] : undefined) || "#555555",
-    rankColor: isValidHex(rColor) ? rColor : "#555555",
-  }
-  if (key) cacheSet(key, colors, [IMAGE_CACHE_TAG], IMAGE_CACHE_TTL)
-  return colors
-}
 
 export interface ResizedImage {
   readonly input: Buffer

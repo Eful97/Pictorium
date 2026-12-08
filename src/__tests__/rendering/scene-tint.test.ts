@@ -1,6 +1,6 @@
 ﻿import { describe, it, expect } from "vitest"
 import sharp from "sharp"
-import { findSceneTint, findAccentColor, isManualAccent, computeBottomLight, hexLuminance, bottomEdgeAverage, isWarmGoldAccent } from "@/lib/accent-color"
+import { findSceneTint, isManualAccent, computeBottomLight, hexLuminance, bottomEdgeAverage, isWarmGoldAccent } from "@/lib/accent-color"
 import { extractSceneTint } from "@/lib/poster-render-helpers"
 import { GENRE_FALLBACK } from "@/lib/badges"
 
@@ -16,6 +16,13 @@ function createSolidRawRgba(w: number, h: number, r: number, g: number, b: numbe
 }
 
 describe("findSceneTint (same-hue scene tint extraction)", () => {
+  it.each([[40, 160, 40], [160, 40, 160], [150, 75, 0], [0, 90, 180]])(
+    "flat color exactly on a 30° bucket boundary (%i,%i,%i) is kept, not replaced by the genre",
+    (r, g, b) => {
+      expect(findSceneTint(createSolidRawRgba(100, 100, r, g, b), 100, 100, "Drama")).toEqual({ r, g, b })
+    },
+  )
+
   it("solid green raw image -> G dominant with significant margin over R and B", () => {
     const raw = createSolidRawRgba(100, 100, 20, 180, 30)
     const tint = findSceneTint(raw, 100, 100, "Action")
@@ -30,17 +37,13 @@ describe("findSceneTint (same-hue scene tint extraction)", () => {
     expect(tint.b).toBeGreaterThan(tint.g + 30)
   })
 
-  it("amber image (229, 142, 38) -> R max and same-hue (proves non-rotation vs complementary +150°)", () => {
+  it("amber image (229, 142, 38) -> R max and same-hue (no hue rotation)", () => {
     const raw = createSolidRawRgba(100, 100, 229, 142, 38)
     const sceneTint = findSceneTint(raw, 100, 100, "Action")
-    const accentBadge = findAccentColor(raw, 100, 100, "Action")
 
     // Scene tint must keep warm amber hue (R dominant, G mid, B lowest)
     expect(sceneTint.r).toBeGreaterThan(sceneTint.g)
     expect(sceneTint.g).toBeGreaterThan(sceneTint.b)
-
-    // Contrast with findAccentColor (+150° rotation gives cool cyan/blue where B or G dominates R)
-    expect(accentBadge.b).toBeGreaterThan(accentBadge.r)
   })
 
   it("golden image (200, 140, 30) keeps a saturated gold tint (not muted olive)", () => {
@@ -67,15 +70,6 @@ describe("findSceneTint (same-hue scene tint extraction)", () => {
     expect(tint.b).toBe(expectedB)
   })
 
-  it("findAccentColor remains byte-identical after analyzeBuckets extraction", () => {
-    const rawGreen = createSolidRawRgba(50, 50, 20, 180, 30)
-    const resGreen = findAccentColor(rawGreen, 50, 50, "Action")
-    expect(resGreen).toEqual(findAccentColor(rawGreen, 50, 50, "Action"))
-
-    const rawGrey = createSolidRawRgba(50, 50, 80, 80, 80)
-    const resGrey = findAccentColor(rawGrey, 50, 50, "Drama")
-    expect(resGrey).toEqual(findAccentColor(rawGrey, 50, 50, "Drama"))
-  })
 })
 
 describe("findSceneTint (background representative medians)", () => {
@@ -195,9 +189,31 @@ describe("findSceneTint (median edge cases)", () => {
     expect(findSceneTint(buf, w, h, "Crime")).toEqual({ r: 20, g: 30, b: 60 })
   })
 
-  it("desaturated grey and near-black pixels never vote", () => {
-    // The frame is grey + near-black noise; only a small saturated teal
-    // patch at the corner contributes weight → teal wins, medians exact.
+  it("a saturated patch that clears the relative threshold wins exactly", () => {
+    // Grey + near-black noise, with a saturated teal block covering ~8% of the
+    // frame (above VIBRANT_SHARE_MIN) → teal wins, medians exact.
+    const w = 100, h = 100
+    const buf = Buffer.alloc(w * h * 4)
+    for (let y = 0; y < h; y++) {
+      for (let x = 0; x < w; x++) {
+        const i = (y * w + x) * 4
+        const tealBlock = x < 32 && y < 32
+        const nearBlack = !tealBlock && (x + y) % 3 === 0
+        const [r, g, b] = tealBlock ? [81, 149, 163] : nearBlack ? [5, 5, 5] : [150, 150, 150]
+        buf[i] = r
+        buf[i + 1] = g
+        buf[i + 2] = b
+        buf[i + 3] = 255
+      }
+    }
+    expect(findSceneTint(buf, w, h, "Crime")).toEqual({ r: 81, g: 149, b: 163 })
+  })
+
+  it("a saturated patch below the relative threshold falls back to the genre color", () => {
+    // Same frame, but the teal block is only ~1.4% of the sampled frame —
+    // beneath VIBRANT_SHARE_MIN (0.5% is the floor, but the block is emptied
+    // by the near-black overlap and grey dominance far below it). A tiny
+    // chromatic island must NOT drive the tint of a monochrome poster.
     const w = 100, h = 100
     const buf = Buffer.alloc(w * h * 4)
     for (let y = 0; y < h; y++) {
@@ -212,7 +228,37 @@ describe("findSceneTint (median edge cases)", () => {
         buf[i + 3] = 255
       }
     }
-    expect(findSceneTint(buf, w, h, "Crime")).toEqual({ r: 81, g: 149, b: 163 })
+    const fallback = GENRE_FALLBACK["Crime"] || "#555555"
+    const fr = parseInt(fallback.slice(1, 3), 16)
+    const fg = parseInt(fallback.slice(3, 5), 16)
+    const fb = parseInt(fallback.slice(5, 7), 16)
+    expect(findSceneTint(buf, w, h, "Crime")).toEqual({ r: fr, g: fg, b: fb })
+  })
+
+  it("a hue family straddling a bucket boundary outvotes a lighter contiguous one", () => {
+    // Cyan (~180°, straddles buckets 5/6) split into two ~40-sample halves vs
+    // a contiguous magenta family (~300°, one bucket) with ~70 samples: each
+    // cyan bucket is individually lighter, but their 2-neighbour zone (~80)
+    // beats the magenta zone. The old per-bucket max picked magenta.
+    const w = 100, h = 100
+    const buf = Buffer.alloc(w * h * 4)
+    for (let y = 0; y < h; y++) {
+      for (let x = 0; x < w; x++) {
+        const i = (y * w + x) * 4
+        const cyanA = x < 20                       // hue ~178°
+        const cyanB = x >= 20 && x < 40            // hue ~182°
+        const magenta = x >= 40 && x < 70          // hue ~300°
+        const [r, g, b] = cyanA ? [20, 200, 205]
+          : cyanB ? [20, 205, 200]
+          : magenta ? [200, 20, 180]
+          : [150, 150, 150]
+        buf[i] = r; buf[i + 1] = g; buf[i + 2] = b; buf[i + 3] = 255
+      }
+    }
+    const tint = findSceneTint(buf, w, h, "Action")
+    // Cyan-dominant (G≈B, low R) — never the magenta winner.
+    expect(tint.g).toBeGreaterThan(tint.r + 100)
+    expect(tint.b).toBeGreaterThan(tint.r + 100)
   })
 
   it("red straddling the 0/360 boundary keeps every sample in-family", () => {
@@ -293,6 +339,30 @@ describe("extractSceneTint (poster-render-helpers)", () => {
     const b = parseInt(hex.slice(5, 7), 16)
     const r = parseInt(hex.slice(1, 3), 16)
     expect(b).toBeGreaterThan(r + 30)
+  })
+
+  it("landscape aspect-preserving thumb samples the REAL side edges, not the center", async () => {
+    // 16:9 base with teal edges and an orange center confined to the frame
+    // exclusion. `fit: "inside"` yields a ~200×113 thumb whose 15% frame maps
+    // to the true left/right edges → teal. A `fit: "cover"` crop would keep
+    // only the central ~26% (orange faces/logos) and return orange.
+    const w = 768, h = 432
+    const raw = Buffer.alloc(w * h * 4)
+    for (let y = 0; y < h; y++) {
+      for (let x = 0; x < w; x++) {
+        const i = (y * w + x) * 4
+        const center = x >= w * 0.25 && x < w * 0.75 && y >= h * 0.2 && y < h * 0.8
+        const [r, g, b] = center ? [230, 120, 20] : [20, 150, 165]
+        raw[i] = r; raw[i + 1] = g; raw[i + 2] = b; raw[i + 3] = 255
+      }
+    }
+    const jpegBuf = await sharp(raw, { raw: { width: w, height: h, channels: 4 } }).jpeg().toBuffer()
+    const hex = await extractSceneTint(jpegBuf, "Action")
+    const r = parseInt(hex.slice(1, 3), 16)
+    const g = parseInt(hex.slice(3, 5), 16)
+    const b = parseInt(hex.slice(5, 7), 16)
+    expect(g).toBeGreaterThan(r + 60)
+    expect(b).toBeGreaterThan(r + 60)
   })
 
   it("faces at the bottom do not hijack the tint (Silo regression)", async () => {
