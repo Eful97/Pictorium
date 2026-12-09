@@ -143,15 +143,15 @@ export function logoDefaultScale(logo: TMDBImage): number | null {
 export const FRESH_TITLE_LOGO_DEFAULT_SCALE = 100
 
 /**
- * Scala titolo massima per layout (controlli UI + clamp salvataggi):
- * Fresh 10..200 (richiesta utente "margine fino 150 o 200"), Standard 10..100
- * (limiti storici invariati). Il server accetta 10..200 ovunque (stesso clamp
- * in poster-config.ts); solo la UI per-titolo Standard resta a 100.
+ * Scala titolo massima per layout (controlli UI): 10..200 sia Fresh sia
+ * Standard. In Standard oltre 100 il box a scala 100 (con i cap di formato)
+ * cresce di s/100 fino al canvas (`computeLogoBox`); l'auto non supera 75,
+ * quindi >100 solo su scelta esplicita. Il server accetta 10..200 ovunque
+ * (poster-config.ts, validation.ts).
  */
 export const TITLE_LOGO_SCALE_MIN = 10
 export const FRESH_TITLE_LOGO_MAX_SCALE = 200
-export const STANDARD_TITLE_LOGO_MAX_SCALE = 100
-
+export const STANDARD_TITLE_LOGO_MAX_SCALE = 200
 export function clampTitleLogoScale(
   v: number,
   posterLayout: string | null | undefined,

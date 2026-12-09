@@ -24,6 +24,10 @@ export function useThumbnailBadgeGeometry(): BadgeDragGeometryAdapter {
     setThumbnailBadgeOffsetX,
     setThumbnailBadgeOffsetY,
     setThumbnailBadgeScale,
+    defaultThumbnailStackFrame,
+    defaultThumbnailFillerFrame,
+    setDefaultThumbnailStackFrame,
+    setDefaultThumbnailFillerFrame,
   } = ed
 
   return useMemo<BadgeDragGeometryAdapter>(() => ({
@@ -54,6 +58,16 @@ export function useThumbnailBadgeGeometry(): BadgeDragGeometryAdapter {
     logoOffsetX: 0,
     logoOffsetY: 0,
     posterLayout: "standard",
+    thumbnailSurface: true,
+    titleFrames: {
+      network: null, quality: null, separate: null, logo: null, rank: null,
+      extra: defaultThumbnailFillerFrame,
+      genre: defaultThumbnailStackFrame,
+    },
+    setTitleFrame: (family, value) => {
+      if (family === "genre") setDefaultThumbnailStackFrame(value)
+      else if (family === "extra") setDefaultThumbnailFillerFrame(value)
+    },
     applyFamilyMoves: (moves) => {
       for (const move of moves) {
         if (move.family !== "genre") continue
@@ -81,5 +95,9 @@ export function useThumbnailBadgeGeometry(): BadgeDragGeometryAdapter {
     setThumbnailBadgeOffsetX,
     setThumbnailBadgeOffsetY,
     setThumbnailBadgeScale,
+    defaultThumbnailStackFrame,
+    defaultThumbnailFillerFrame,
+    setDefaultThumbnailStackFrame,
+    setDefaultThumbnailFillerFrame,
   ])
 }

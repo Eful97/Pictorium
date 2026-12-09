@@ -1,3 +1,4 @@
+import { canonicalBadgeFrameParam } from "@/lib/badge-frame"
 /**
  * Pure, client-safe helpers for the per-episode still picker.
  *
@@ -174,6 +175,9 @@ export interface EpisodeThumbnailUrlInput {
    * parameter is absent.
    */
   readonly fillerStyle?: EpisodeFillerStyle | null
+  /** Cornici miniatura (`x,y,w,h` permille, "0"/assente = nessuna). `ffr` viaggia solo con `fill`. */
+  readonly stackFrame?: string | null
+  readonly fillerFrame?: string | null
   /**
    * Banner label locale (`flang`), emitted only together with `filler`.
    * Display-only, same rule as the settings preview.
@@ -229,6 +233,8 @@ export function buildEpisodeThumbnailUrl(input: EpisodeThumbnailUrlInput): strin
   if (input.blur) params.set("blur", "1")
   // Daily rotation: ON only, absence keeps the fixed-still URL unchanged.
   if (input.rotation) params.set("rotate", "1")
+  const stackFrame = canonicalBadgeFrameParam(input.stackFrame ?? "0")
+  if (stackFrame && stackFrame !== "0") params.set("vfr", stackFrame)
   // Anime filler banner: a REAL classification only. Absent/invalid = no
   // `fill` param at all, so the compositor draws no banner (same rule as
   // `/meta`); `flang` is display-only and travels only with the banner.
@@ -241,6 +247,8 @@ export function buildEpisodeThumbnailUrl(input: EpisodeThumbnailUrlInput): strin
     // when the space chose it, keeping pre-style URLs byte-identical.
     const fillerStyle = sanitizeEpisodeFillerStyle(input.fillerStyle)
     if (fillerStyle) params.set("fillStyle", fillerStyle)
+    const fillerFrame = canonicalBadgeFrameParam(input.fillerFrame ?? "0")
+    if (fillerFrame && fillerFrame !== "0") params.set("ffr", fillerFrame)
     const fillerLang = sanitizeEpisodeFillerLang(input.fillerLang)
     if (fillerLang) params.set("flang", fillerLang)
   }

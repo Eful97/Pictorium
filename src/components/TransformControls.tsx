@@ -17,7 +17,8 @@ import { GradientPresetRow } from "@/components/GradientPresetRow"
 import { SliderRow } from "@/components/SliderRow"
 import { resolveSeparateBadgeScaleFallback, separateBadgeScaleToUI, uiToSeparateBadgeScale, SEPARATE_BADGE_SCALE_UI_MIN, SEPARATE_BADGE_SCALE_UI_MAX, getSeparateRatingsStyleForShape, NUMBER_BADGE_BASE_OFFSET_X } from "@/lib/badge-styles"
 import { getBadgeOffsetRange } from "@/lib/badge-offset-ranges"
-import { defaultFrameKeyFor, frameAppliesFor, frameLayoutOfPosterLayout, resolveBadgeFrameChain } from "@/lib/badge-frame"
+import { genreFrameApplies, topFrameApplies } from "@/lib/badge-layout"
+import { BADGE_FRAME_REGISTRY, defaultFrameKeyFor, frameAppliesFor, frameLayoutOfPosterLayout, resolveBadgeFrameChain } from "@/lib/badge-frame"
 import { standardAnchorsReachable } from "@/lib/badge-anchor"
 import type { LandscapeBlurState } from "@/lib/contexts/PosterEditorContext"
 
@@ -89,6 +90,21 @@ export function TransformControls() {
       && resolveBadgeFrameChain(ed[defaultFrameKeyFor("network", ed.posterShape, networkVariantLayout)]) !== null)
   // Cornice rating separati: solo Standard (mai varianti Fresh/Card). Il box
   // governa posizione e offset X/Y, quindi gli offset si bloccano; la scala resta.
+  // Cornice logo titolo (solo Standard): il riquadro governa scala e posizione.
+  const logoFramed = !!selectedLogo && standardAnchorsReachable(ed.posterLayout, ed.posterFreshScope)
+    && frameAppliesFor("logo", ed.posterShape, "standard")
+    && resolveBadgeFrameChain(ed.logoFrame, ed[defaultFrameKeyFor("logo", ed.posterShape, "standard")]) !== null
+  // Cornici badge superiore (rank/extra) e genere: il riquadro governa scala e posizione.
+  const frameChainOn = (family: "rank" | "extra" | "genre"): boolean =>
+    standardAnchorsReachable(ed.posterLayout, ed.posterFreshScope)
+    && frameAppliesFor(family, ed.posterShape, "standard")
+    && resolveBadgeFrameChain(ed[BADGE_FRAME_REGISTRY[family].key], ed[defaultFrameKeyFor(family, ed.posterShape, "standard")]) !== null
+  // Stessi gate del server: dove la cornice è ignorata (nastro, notch, bar, ...) i controlli restano attivi.
+  const rankFramed = frameChainOn("rank")
+    && topFrameApplies({ topBadgeType: "rank", rankingBadgeStyle: ed.rankingBadgeStyle, extraBadgeStyle: ed.extraBadgeStyle, showComingSoon: false, hasTopBadge: true })
+  const extraFramed = frameChainOn("extra")
+    && topFrameApplies({ topBadgeType: "extra", rankingBadgeStyle: ed.rankingBadgeStyle, extraBadgeStyle: ed.extraBadgeStyle, showComingSoon: false, hasTopBadge: true })
+  const genreFramed = frameChainOn("genre") && genreFrameApplies({ badgeStyle: ed.badgeStyle, posterLayout: "standard" })
   const separateFramed = standardAnchorsReachable(ed.posterLayout, ed.posterFreshScope)
     && frameAppliesFor("separate", ed.posterShape, "standard")
     && resolveBadgeFrameChain(ed.separateFrame, ed[defaultFrameKeyFor("separate", ed.posterShape, "standard")]) !== null
@@ -274,12 +290,15 @@ export function TransformControls() {
             {t("ui.reset")}
           </button>
         </div>
+        {logoFramed && <p className="px-1 text-[11px] text-muted italic leading-tight">{t("ui.badgeFrameLockedCaption")}</p>}
+        <div inert={logoFramed || undefined} aria-disabled={logoFramed || undefined} className={logoFramed ? "opacity-50 pointer-events-none" : undefined}>
         <SliderRow icon={<Search className="w-3.5 h-3.5" />} label={t("ui.scale")} value={ed.logoScale} min={10} max={titleScaleMax} boundsMin={10} boundsMax={titleScaleMax} onChange={ed.setLogoScale} onDoubleClick={defaultLogoScale} editingValue={editingValue} editText={editText} setEditingValue={setEditingValue} setEditText={setEditText} editingKey="scale" />
         <div title={cardFixedTitle} className={isCardLayout ? "opacity-60" : undefined} aria-disabled={isCardLayout || undefined}>
         <fieldset disabled={isCardLayout} className="contents">
         <SliderRow icon={<ArrowLeftRight className="w-3.5 h-3.5" />} label="X" value={ed.logoOffsetX} min={logoBounds.minX} max={logoBounds.maxX} boundsMin={logoBounds.minX} boundsMax={logoBounds.maxX} onChange={ed.setLogoOffsetX} onDoubleClick={() => ed.setLogoOffsetX(0)} editingValue={editingValue} editText={editText} setEditingValue={setEditingValue} setEditText={setEditText} editingKey="ox" />
         <SliderRow icon={<ArrowUpDown className="w-3.5 h-3.5" />} label="Y" value={ed.logoOffsetY} min={logoBounds.minY} max={logoBounds.maxY} boundsMin={logoBounds.minY} boundsMax={logoBounds.maxY} onChange={ed.setLogoOffsetY} onDoubleClick={() => ed.setLogoOffsetY(0)} editingValue={editingValue} editText={editText} setEditingValue={setEditingValue} setEditText={setEditText} editingKey="oy" />
         </fieldset>
+        </div>
         </div>
         {isCardLayout && (
           <p className="text-[10px] text-muted italic leading-tight px-1">{t("ui.posterLayoutCardHint")}</p>
@@ -301,7 +320,7 @@ export function TransformControls() {
           </button>
         </div>
         <div title={cardFixedTitle} className={isCardLayout ? "opacity-60" : undefined} aria-disabled={isCardLayout || undefined}>
-        <fieldset disabled={isCardLayout} className="contents">
+        <fieldset disabled={isCardLayout || rankFramed} className="contents">
         <SliderRow
           icon={<Search className="w-3.5 h-3.5" />}
           label={t("ui.scale")}
@@ -376,6 +395,7 @@ export function TransformControls() {
             {t("ui.reset")}
           </button>
         </div>
+        <fieldset disabled={extraFramed} className="contents">
         <SliderRow
           icon={<Search className="w-3.5 h-3.5" />}
           label={t("ui.scale")}
@@ -429,6 +449,7 @@ export function TransformControls() {
           editingKey="extraOY"
           suffix="px"
         />
+        </fieldset>
       </div>
       )}
 
@@ -445,6 +466,7 @@ export function TransformControls() {
             {t("ui.reset")}
           </button>
         </div>
+        <fieldset disabled={genreFramed} className="contents">
         <SliderRow
           icon={<Search className="w-3.5 h-3.5" />}
           label={t("ui.scale")}
@@ -462,8 +484,9 @@ export function TransformControls() {
           editingKey="genreScale"
           suffix="%"
         />
+        </fieldset>
         <div title={cardFixedTitle} className={isCardLayout ? "opacity-60" : undefined} aria-disabled={isCardLayout || undefined}>
-        <fieldset disabled={isCardLayout} className="contents">
+        <fieldset disabled={isCardLayout || genreFramed} className="contents">
         <SliderRow
           icon={<ArrowLeftRight className="w-3.5 h-3.5" />}
           label="X"

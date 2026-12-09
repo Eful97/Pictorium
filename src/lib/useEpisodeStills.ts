@@ -188,6 +188,7 @@ export function useEpisodeStills({
         badgeScale: clampThumbnailBadgeScale(ed.thumbnailBadgeScale),
         voteSource: sanitizeThumbnailVoteSource(ed.thumbnailVoteSource),
         blur: ed.thumbnailBlurEnabled === true,
+        stackFrame: ed.defaultThumbnailStackFrame,
         user: user ?? null,
       })
     : null

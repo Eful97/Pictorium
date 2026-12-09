@@ -272,8 +272,8 @@ export function buildStremioPosterUrl(input: BuildStremioPosterUrlInput): URL {
     // Regola condivisa con il preview (context.tsx) via resolveFrameParam.
     // Landscape: solo le chiavi `*FrameLandscape` (mai le portrait: niente cache-bust).
     frames: effShape === "landscape"
-      ? resolveFramesForShape(effShape, { network: eff?.networkFrameLandscape, quality: eff?.qualityFrameLandscape, separate: eff?.separateFrameLandscape }, { network: sd.networkFrameLandscape, quality: sd.qualityFrameLandscape, separate: sd.separateFrameLandscape })
-      : resolveFramesForShape(effShape, { network: eff?.networkFrame, quality: eff?.qualityFrame, separate: eff?.separateFrame }, { network: sd.networkFrame, quality: sd.qualityFrame, separate: sd.separateFrame }),
+      ? resolveFramesForShape(effShape, { network: eff?.networkFrameLandscape, quality: eff?.qualityFrameLandscape, separate: eff?.separateFrameLandscape, logo: eff?.logoFrameLandscape, rank: eff?.rankFrameLandscape, extra: eff?.extraFrameLandscape, genre: eff?.genreFrameLandscape }, { network: sd.networkFrameLandscape, quality: sd.qualityFrameLandscape, separate: sd.separateFrameLandscape, logo: sd.logoFrameLandscape, rank: sd.rankFrameLandscape, extra: sd.extraFrameLandscape, genre: sd.genreFrameLandscape })
+      : resolveFramesForShape(effShape, { network: eff?.networkFrame, quality: eff?.qualityFrame, separate: eff?.separateFrame, logo: eff?.logoFrame, rank: eff?.rankFrame, extra: eff?.extraFrame, genre: eff?.genreFrame }, { network: sd.networkFrame, quality: sd.qualityFrame, separate: sd.separateFrame, logo: sd.logoFrame, rank: sd.rankFrame, extra: sd.extraFrame, genre: sd.genreFrame }),
     // Cornici per layout (Fresh/Card): stessa emissione minima, solo portrait.
     variantFrames: variantFrameEntriesForShape(
       effShape,

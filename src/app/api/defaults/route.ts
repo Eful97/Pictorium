@@ -1,7 +1,7 @@
 import { LOGO_ANCHORS } from "@/lib/logo-layout"
 import { SEPARATE_BOTTOM_COLORS } from "@/lib/badge-styles"
 import { BADGE_OVERFLOW_MODES } from "@/lib/badge-overflow"
-import { FRAME_KEYS, LAND_FRAME_KEYS, VARIANT_FRAME_KEYS, frameFieldSchemas, landFrameFieldSchemas, variantFrameFieldSchemas } from "@/lib/badge-frame"
+import { frameSlotSchema, FRAME_KEYS, LAND_FRAME_KEYS, VARIANT_FRAME_KEYS, frameFieldSchemas, landFrameFieldSchemas, variantFrameFieldSchemas } from "@/lib/badge-frame"
 import { QUALITY_ANCHORS, SEPARATE_ANCHORS, BOTTOM_ANCHORS, TOP_BADGE_ANCHORS, EXTRA_BADGE_ANCHORS } from "@/lib/badge-anchor"
 import { NextRequest } from "next/server"
 import { getServerDefaultsChecked, setServerDefaults, getServerDefaultsForUser, getStoredUserDefaults, setServerDefaultsForUser, getInstanceEnvDefaults, type ServerDefaults } from "@/lib/server-defaults"
@@ -244,6 +244,9 @@ const defaultsSchema = z.object({
   // Banner layout for composed episode thumbnails: `corner` (default compact
   // chip, absent render) or `strip` (full-width top plate). Display-only, flat.
   thumbnailFillerStyle: z.enum(["corner", "strip", "notch"]).optional(),
+  // Cornici miniature (permille `x,y,w,h` o "0"): pila voto/custom e chip filler.
+  thumbnailStackFrame: frameSlotSchema,
+  thumbnailFillerFrame: frameSlotSchema,
   region: z.string().max(32).optional(),
   // UI language (sanitized at read via isSupportedUiLang, like `region`).
   lang: z.string().max(8).optional(),

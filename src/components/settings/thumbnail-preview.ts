@@ -19,6 +19,7 @@
  * effect).
  */
 
+import { canonicalBadgeFrameParam } from "@/lib/badge-frame"
 import { buildEpisodeThumbnailUrl, sanitizeEpisodeStillPath } from "@/lib/episode-stills"
 import { userFetch } from "@/lib/http"
 import type { DefaultsPreviewDemoMedia } from "@/lib/poster-url"
@@ -150,6 +151,10 @@ export interface ThumbnailPreviewInput {
   sampleFiller?: boolean
   /** Filler banner layout (`fillStyle`; ignored without `sampleFiller`). */
   fillerStyle?: ThumbnailFillerStyle | null
+  /** Cornice pila voto/custom (`vfr`, permille); null/assente = ancora/offset/scala. */
+  stackFrame?: string | null
+  /** Cornice chip filler (`ffr`; ignorata senza `sampleFiller`). */
+  fillerFrame?: string | null
   /** Locale of the sample banner label (`flang`; ignored without `sampleFiller`). */
   fillerLang?: string | null
   /** Poster blur default → thumbnail spoiler blur (`blur=1`). */
@@ -260,6 +265,9 @@ export function buildThumbnailPreviewUrl(input: ThumbnailPreviewInput = {}): str
   // Always explicit: the switch must be observable in the preview (WYSIWYG).
   const source = sanitizeThumbnailVoteSource(input.voteSource)
   const params = [`bstyle=${style}`, `anchor=${anchor}`, `ox=${ox}`, `oy=${oy}`, `bscale=${badgeScale}`, `source=${source}`]
+  // Cornice pila sempre esplicita (`0` = nessuna): una bozza senza cornice deve battere il default
+  // salvato che la route risolverebbe da `u` (WYSIWYG, come fillStyle).
+  params.push(`vfr=${canonicalBadgeFrameParam(input.stackFrame ?? "0") ?? "0"}`)
   // OFF is the default: no blur param at all (byte-identical plain still).
   if (input.blur) params.push("blur=1")
   // Preview-only sample banner: the settings editor shows the strip layout
@@ -272,6 +280,7 @@ export function buildThumbnailPreviewUrl(input: ThumbnailPreviewInput = {}): str
     // Explicit layout (WYSIWYG): a staged `corner` must override a saved
     // `strip` space default, so the preview never relies on the fallback.
     params.push(`fillStyle=${sanitizeThumbnailFillerStyle(input.fillerStyle)}`)
+    params.push(`ffr=${canonicalBadgeFrameParam(input.fillerFrame ?? "0") ?? "0"}`)
     const flang = sanitizeFillerPreviewLang(input.fillerLang)
     if (flang) params.push(`flang=${flang}`)
   }

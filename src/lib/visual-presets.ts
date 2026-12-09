@@ -92,7 +92,7 @@ const FRAME_KEYS_SET: ReadonlySet<string> = new Set<string>(FRAME_KEYS)
  * e Landscape (flat separati, scritti solo dall'apply landscape). Senza di
  * esse le cornici di quei layout restano globali e ogni preset le eredita.
  */
-const PRESET_EXTRA_PORTRAIT_FRAME_KEYS: readonly string[] = ["defaultSeparateFrame", ...DEFAULT_VARIANT_FRAME_KEYS]
+const PRESET_EXTRA_PORTRAIT_FRAME_KEYS: readonly string[] = ["defaultSeparateFrame", "defaultLogoFrame", "defaultRankFrame", "defaultExtraFrame", "defaultGenreFrame", ...DEFAULT_VARIANT_FRAME_KEYS]
 const PRESET_LANDSCAPE_FRAME_KEYS: readonly string[] = DEFAULT_LAND_FRAME_KEYS
 const presetFrameSlotSchema = badgeFrameFieldSchema.nullable().optional()
 const presetExtraFrameSchemas = Object.fromEntries(

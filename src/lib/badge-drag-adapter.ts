@@ -108,4 +108,10 @@ export interface BadgeDragGeometryAdapter {
   readonly titleFrames?: Readonly<Record<BadgeFrameFamily, string | null>>
   /** Write a title frame draft of the current shape (present iff `titleFrames` is). */
   readonly setTitleFrame?: (family: BadgeFrameFamily, value: string | null) => void
+/**
+* Miniature surface: `titleFrames`/`setTitleFrame` are mapped onto the thumbnail
+* frames (`genre` = vote/custom stack, `extra` = corner filler chip). The overlay
+* then offers ONLY those two families and skips the poster style/layout gates.
+*/
+readonly thumbnailSurface?: boolean
 }

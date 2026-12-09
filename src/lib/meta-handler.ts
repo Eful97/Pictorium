@@ -1,3 +1,4 @@
+import { parseBadgeFrame, serializeBadgeFrame } from "@/lib/badge-frame"
 import crypto from "node:crypto"
 import { NextRequest } from "next/server"
 import { rateLimit, rateLimitKey, rateLimitResponse } from "@/lib/rate-limit"
@@ -176,6 +177,10 @@ interface EpisodeThumbnailOptions {
    * byte-identical; `strip`/`notch` are emitted only when a classification is drawn.
    */
   fillerStyle: "corner" | "strip" | "notch"
+  /** Cornice canonica della pila voto/custom (`vfr`); null = posizione storica (URL invariati). */
+  stackFrame: string | null
+  /** Cornice canonica del chip filler corner (`ffr`); emessa solo con la classificazione. */
+  fillerFrame: string | null
   /**
    * Base still provider: `tvdb` when the space resolves episode metadata from
    * TheTVDB (the compositor's `?stills=` contract), `tmdb` otherwise.
@@ -305,6 +310,19 @@ async function resolveEpisodeThumbnailOptions(
     return "corner"
   }
 
+  // Cornici: query > token > default salvato; "0"/assente/invalida = nessuna (null).
+  const pickFrame = (queryName: string, configValue: unknown, storedValue: unknown): string | null => {
+    const queryRaw = searchParams.get(queryName)
+    const candidates: unknown[] = queryRaw !== null ? [queryRaw, configValue, storedValue] : [configValue, storedValue]
+    for (const candidate of candidates) {
+      if (typeof candidate !== "string") continue
+      const f = parseBadgeFrame(candidate)
+      if (f) return serializeBadgeFrame(f)
+      if (candidate.trim() === "0") return null
+    }
+    return null
+  }
+
   const pickScale = (queryName: string, configValue: unknown, storedValue: unknown): number => {
     const queryRaw = searchParams.get(queryName)
     if (queryRaw !== null) {
@@ -349,6 +367,8 @@ async function resolveEpisodeThumbnailOptions(
     width: thumbnailDeliveryWidth(defaults.imageQualityThumbnail),
     fillerBadge: pickFillerBadge(),
     fillerStyle: pickFillerStyle(),
+    stackFrame: pickFrame("vfr", config?.thumbnailStackFrame, defaults.thumbnailStackFrame),
+    fillerFrame: pickFrame("ffr", config?.thumbnailFillerFrame, defaults.thumbnailFillerFrame),
     voteSource: pick(
       "source",
       config?.thumbnailVoteSource,
@@ -384,9 +404,12 @@ function thumbnailOptionsCacheFragment(options: EpisodeThumbnailOptions): string
   // Only a non-default layout changes the composed URLs (and therefore the
   // body): corner stays the historical fragment.
   const fillerStyleFragment = options.fillerBadge && options.fillerStyle !== "corner" ? `:fs${options.fillerStyle}` : ""
+  // Cornici: ognuna è un'immagine diversa; assenti = frammento vuoto (chiavi storiche).
+  const stackFrameFragment = options.stackFrame ? `:vf${options.stackFrame}` : ""
+  const fillerFrameFragment = options.fillerBadge && options.fillerStyle === "corner" && options.fillerFrame ? `:ff${options.fillerFrame}` : ""
   // Image quality width: only a non-historical width changes the URLs.
   const widthFragment = options.width === EPISODE_THUMBNAIL_WIDTH ? "" : `:tw${options.width}`
-  return `:tb${options.badgeStyle}:ta${options.anchor}:tx${options.offsetX}:ty${options.offsetY}:sc${options.badgeScale}:tv${options.voteSource}:tz${options.blur ? 1 : 0}${stillsFragment}${rotationFragment}${fillerFragment}${fillerStyleFragment}${widthFragment}${THUMBNAIL_URL_SHAPE_FRAGMENT}`
+  return `:tb${options.badgeStyle}:ta${options.anchor}:tx${options.offsetX}:ty${options.offsetY}:sc${options.badgeScale}:tv${options.voteSource}:tz${options.blur ? 1 : 0}${stillsFragment}${rotationFragment}${fillerFragment}${fillerStyleFragment}${stackFrameFragment}${fillerFrameFragment}${widthFragment}${THUMBNAIL_URL_SHAPE_FRAGMENT}`
 }
 
 /**
@@ -503,6 +526,9 @@ async function applyEpisodeThumbnails(
     // OFF = no param at all (byte-identical plain thumbnail), exactly like the
     // preview builder.
     if (options.blur) params.set("blur", "1")
+    // Cornice pila: solo se impostata (permille, indipendente dalla larghezza). Emessa anche per
+    // spazi solo-token (nessun namespace di fallback nella route).
+    if (options.stackFrame) params.set("vfr", options.stackFrame)
     // Daily still rotation: opt-in only, absent keeps the historical URL.
     if (options.rotation) params.set("rotate", "1")
     // Anime filler banner: only when the snapshot classifies this absolute
@@ -520,6 +546,7 @@ async function applyEpisodeThumbnails(
           // token-only spaces have no namespace for that fallback, so emitting
           // it here is what keeps their Stremio thumbnails WYSIWYG.
           if (options.fillerStyle !== "corner") params.set("fillStyle", options.fillerStyle)
+          if (options.fillerStyle === "corner" && options.fillerFrame) params.set("ffr", options.fillerFrame)
         }
       }
     }

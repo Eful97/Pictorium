@@ -2,7 +2,7 @@
 
 import { useEffect, useId, useState } from "react"
 import { SeparateRatingsStylePicker } from "@/components/ui/SeparateRatingsStylePicker"
-import { ChevronDown, Star, Trophy, Tv, Sparkles, Palette, Layers, Cloud, RotateCcw } from "lucide-react"
+import { ChevronDown, Star, Trophy, Tv, Sparkles, Palette, Layers, Cloud, Circle, RotateCcw } from "lucide-react"
 import { usePSelector } from "@/lib/context"
 import { useT } from "@/lib/contexts/TranslationContext"
 import { usePosterEditor } from "@/lib/contexts/PosterEditorContext"
@@ -278,6 +278,10 @@ export function BadgeControls() {
 
   const pane = (s: BadgeSection) => (section === s ? "" : " hidden")
   const blurOn = ed.posterShape === "landscape" ? ed.landscapeBlur.blurEnabled : ed.blurEnabled
+  // Ombra superiore: `topShade` 0 = nessun composite (render invariato). Il
+  // toggle ripristina il default di catena (50) quando si riaccende.
+  const topShadeVal = ed.posterShape === "landscape" ? ed.landscapeBlur.topShade : ed.topShade
+  const setTopShadeVal = (v: number) => { if (ed.posterShape === "landscape") ed.setLandscapeBlur({ topShade: v }); else ed.setTopShade(v) }
   // Dot on a sub-tab = something in that pane currently paints.
   const sectionActive: Record<BadgeSection, boolean> = {
     ratings: ed.globalBadges || ed.customRatings,
@@ -966,6 +970,16 @@ export function BadgeControls() {
               {t("ui.blurSection")}
             </span>
             <Toggle value={blurOn} onChange={(v) => { if (ed.posterShape === "landscape") ed.setLandscapeBlur({ blurEnabled: v }); else ed.setBlurEnabled(v) }} label={t("ui.blurSection")} />
+          </div>
+        </div>
+
+        <div className="pt-2 border-t border-surface2/50">
+          <div className="flex items-center justify-between">
+            <span className="text-zinc-300 font-medium flex items-center gap-1.5">
+              <Circle className="w-3.5 h-3.5 text-cyan-400" />
+              {t("ui.topShade")}
+            </span>
+            <Toggle value={topShadeVal > 0} onChange={(v) => setTopShadeVal(v ? 50 : 0)} label={t("ui.topShade")} />
           </div>
         </div>
       </div>

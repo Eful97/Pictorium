@@ -1,5 +1,6 @@
 "use client"
 
+import { topFrameApplies } from "@/lib/badge-layout"
 import { AnchorPositionSelector } from "@/components/AnchorPositionSelector"
 import { standardAnchorsReachable } from "@/lib/badge-anchor"
 import { useT } from "@/lib/contexts/TranslationContext"
@@ -66,6 +67,11 @@ export function PositionControls() {
     && resolveBadgeFrameChain(ed.qualityFrame, frameDef("quality")) !== null
   const framedSeparate = frameOn("separate")
     && resolveBadgeFrameChain(ed.separateFrame, frameDef("separate")) !== null
+  const framedLogo = frameOn("logo") && resolveBadgeFrameChain(ed.logoFrame, frameDef("logo")) !== null
+  const topGate = (type: "rank" | "extra"): boolean =>
+    topFrameApplies({ topBadgeType: type, rankingBadgeStyle: ed.rankingBadgeStyle, extraBadgeStyle: ed.extraBadgeStyle, showComingSoon: false, hasTopBadge: true })
+  const framedRank = frameOn("rank") && topGate("rank") && resolveBadgeFrameChain(ed.rankFrame, frameDef("rank")) !== null
+  const framedExtra = frameOn("extra") && topGate("extra") && resolveBadgeFrameChain(ed.extraFrame, frameDef("extra")) !== null
 
   const frameActions = (family: BadgeFrameFamily, own: string | null) => (
     <div className="flex flex-wrap gap-1.5">
@@ -111,15 +117,15 @@ export function PositionControls() {
         <p className="px-1 text-[11px] text-muted italic leading-tight">{t("ui.positionTabInactive")}</p>
       )}
       {show.logo && card("logo",
-        <AnchorPositionSelector label="ui.logoAnchor" testId="logo-anchor-group" optionTestPrefix="logo-anchor" value={ed.logoAnchor} onChange={(v) => { ed.setLogoAnchor(v); ed.setLogoOffsetX(0); ed.setLogoOffsetY(0) }} />
+        frameLock("logo", framedLogo, ed.logoFrame, <AnchorPositionSelector label="ui.logoAnchor" testId="logo-anchor-group" optionTestPrefix="logo-anchor" value={ed.logoAnchor} onChange={(v) => { ed.setLogoAnchor(v); ed.setLogoOffsetX(0); ed.setLogoOffsetY(0) }} />)
       )}
       {show.rank && card("rank",
-        <TopBadgeAnchorSelector value={ed.topBadgeAnchor} testId="badge-top-badge-anchor-group"
-          onChange={(a) => { ed.setTopBadgeAnchor(a); ed.setTopBadgeOffsetX(0); ed.setTopBadgeOffsetY(0) }} />
+        frameLock("rank", framedRank, ed.rankFrame, <TopBadgeAnchorSelector value={ed.topBadgeAnchor} testId="badge-top-badge-anchor-group"
+          onChange={(a) => { ed.setTopBadgeAnchor(a); ed.setTopBadgeOffsetX(0); ed.setTopBadgeOffsetY(0) }} />)
       )}
       {show.extra && card("extra",
-        <TopBadgeAnchorSelector label="ui.extraBadgeAnchor" optionTestPrefix="extra-badge-anchor" testId="badge-extra-badge-anchor-group"
-          value={ed.extraBadgeAnchor} onChange={(a) => { ed.setExtraBadgeAnchor(a); ed.setExtraBadgeOffsetX(0); ed.setExtraBadgeOffsetY(0) }} />
+        frameLock("extra", framedExtra, ed.extraFrame, <TopBadgeAnchorSelector label="ui.extraBadgeAnchor" optionTestPrefix="extra-badge-anchor" testId="badge-extra-badge-anchor-group"
+          value={ed.extraBadgeAnchor} onChange={(a) => { ed.setExtraBadgeAnchor(a); ed.setExtraBadgeOffsetX(0); ed.setExtraBadgeOffsetY(0) }} />)
       )}
       {show.network && card("network",
         frameLock("network", framedNetwork, ed.networkFrame, <AnchorPositionSelector logoRelative label="ui.networkLogoPosition" testId="badge-netpos-group" optionTestPrefix="netpos" value={ed.networkLogoPosition} onChange={(v) => ed.setNetworkLogoPosition(v)} />)

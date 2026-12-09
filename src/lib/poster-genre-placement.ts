@@ -35,6 +35,8 @@ export interface PlaceGenreBadgeInputs {
   combinedGenreOY: number
   displaced: Set<"genre" | "quality" | "network" | "separate" | "rating">
   genreAtTop: boolean
+  /** Box cornice `gfr` in px canvas (null senza cornice): corpo centrato, mai spostato/nascosto. */
+  genreFrameBox: { left: number; top: number; w: number; h: number } | null
   genreBadgeLight: boolean
   genreBadgeRect: { top: number; left: number; w: number; h: number; } | null
   genreBadgeResult: BadgeRender | null
@@ -74,7 +76,17 @@ export async function placeGenreBadge(ed: PlaceGenreBadgeEditor, p: PlaceGenreBa
     const anchorShiftX = anchorRight ? 40 : 0
     const rightPadX = Math.round(18 * CW / 380)
     const notchMaterial = notchMaterialOf(badgeStyle)
-    if (notchMaterial) {
+    const genreFrameBox = p.genreFrameBox
+    if (genreFrameBox) {
+      // Cornice genere: corpo centrato nel box. Niente anti-collisione col logo,
+      // niente displaced (posizione manuale), offset combinati a 0.
+      const frameBody = badgeBody(safeGenreBadgeResult)
+      const frameLeft = genreFrameBox.left + Math.round((genreFrameBox.w - frameBody.w) / 2)
+      const frameTop = genreFrameBox.top + Math.round((genreFrameBox.h - frameBody.h) / 2)
+      genreBadgeRect = { top: frameTop, left: frameLeft, w: frameBody.w, h: frameBody.h }
+      const frameCanvas = badgeCanvasForBody(frameLeft, frameTop, safeGenreBadgeResult)
+      pushFam("genre", { input: safeGenreBadgeResult.png, top: frameCanvas.top, left: frameCanvas.left })
+    } else if (notchMaterial) {
       // Notch: pillola a filo del bordo basso (come `bar`, Y tuning e shrink
       // anti-logo non si applicano). Portrait centrata, landscape a destra.
       const notchBody = badgeBody(safeGenreBadgeResult)

@@ -39,6 +39,7 @@ export function topShadeSVG(pw: number, ph: number, strength: number, heightPct 
  * Scrim d'angolo per il layout landscape "Cinematic Left": gradiente radiale
  * concentrato in basso a sinistra (logo + metadati), destra limpida.
  * Sostituisce la fascia blur/gradiente bassa quando non esplicitata.
+ * Composto solo con `blurEnabled` (`be=0` lo spegne).
  */
 export function cinematicCornerGradientSVG(pw: number, ph: number): string {
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${pw}" height="${ph}">

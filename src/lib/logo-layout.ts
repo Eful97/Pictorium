@@ -130,7 +130,21 @@ function cleanZero(value: number): number {
   return Object.is(value, -0) ? 0 : value
 }
 
+/** Scala titolo oltre la quale il box cresce moltiplicativamente (come Fresh/Card). */
+const LOGO_SCALE_BASE = 100
+const LOGO_SCALE_CEIL = 200
+
 export function computeLogoBox(input: LogoBoxInput): LogoBox {
+  // Scala esplicita > 100: i cap di formato (landscape 40%/24%, portrait 25% h)
+  // valgono a scala 100; oltre, il box a 100 cresce di s/100 fino al canvas,
+  // mantenendo l'aspect. s <= 100 resta sul percorso storico (byte-identico).
+  if (input.logoScale > LOGO_SCALE_BASE) {
+    const base = computeLogoBox({ ...input, logoScale: LOGO_SCALE_BASE })
+    const posterW = sanePositive(input.posterW, 1000)
+    const posterH = sanePositive(input.posterH, 1500)
+    const f = Math.min(Math.min(input.logoScale, LOGO_SCALE_CEIL) / LOGO_SCALE_BASE, posterW / base.width, posterH / base.height)
+    return { width: Math.max(Math.round(base.width * f), 1), height: Math.max(Math.round(base.height * f), 1) }
+  }
   const posterW = sanePositive(input.posterW, 1000)
   const posterH = sanePositive(input.posterH, 1500)
   const logoW = sanePositive(input.logoW, 1)
@@ -234,5 +248,8 @@ export function computeLogoOffsetBounds(input: Omit<LogoLayoutInput, "logoOffset
   const halfX = Math.round((posterW - box.width) / 2)
   const minX = input.align === "left" ? -padX : -halfX
   const maxX = input.align === "left" ? posterW - box.width - padX : halfX
-  return { minX: cleanZero(minX), maxX: cleanZero(maxX), minY: cleanZero(-baseTop), maxY: cleanZero(maxY) }
+  // `top` è clampato a 0: con un box quasi alto quanto il poster baseTop può
+  // essere negativo; senza questo minY supererebbe maxY e lo slider Y s'inverte.
+  const minY = Math.min(-baseTop, maxY)
+  return { minX: cleanZero(minX), maxX: cleanZero(maxX), minY: cleanZero(minY), maxY: cleanZero(maxY) }
 }

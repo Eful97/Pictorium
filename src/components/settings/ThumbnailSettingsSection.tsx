@@ -78,6 +78,8 @@ export function ThumbnailSettingsSection({ active }: { active: boolean }) {
   const ed = usePosterEditor()
 
   const positionHintId = "thumbnail-position-hint"
+  // Cornice pila attiva: ancora/offset/scala sono definiti dalla cornice (il server li ignora).
+  const stackFramed = ed.defaultThumbnailStackFrame !== null
 
   return (
     <div
@@ -213,7 +215,8 @@ export function ThumbnailSettingsSection({ active }: { active: boolean }) {
           <fieldset
             data-testid="thumbnail-control-position"
             aria-describedby={positionHintId}
-            className="space-y-2 pt-2.5 border-t border-white/[0.06]"
+            disabled={stackFramed}
+            className="space-y-2 pt-2.5 border-t border-white/[0.06] disabled:opacity-50"
           >
             <legend className="text-xs font-semibold text-zinc-200 px-0">
               {t("ui.badgePosition")}
@@ -246,6 +249,19 @@ export function ThumbnailSettingsSection({ active }: { active: boolean }) {
               {t("ui.thumbnailBadgePositionHint")}
             </p>
           </fieldset>
+          {stackFramed && (
+            <div data-testid="thumbnail-stack-frame-lock" className="flex items-center gap-2 px-0.5">
+              <p className="text-[11px] text-muted italic leading-tight">{t("ui.badgeFrameLockedCaption")}</p>
+              <button
+                type="button"
+                data-testid="thumbnail-stack-frame-reset"
+                onClick={() => ed.setDefaultThumbnailStackFrame(null)}
+                className={`${CHOICE_CLASS} px-3 shrink-0 ${CHOICE_OFF}`}
+              >
+                {t("ui.badgeFrameReset")}
+              </button>
+            </div>
+          )}
         </div>
       </section>
     </div>

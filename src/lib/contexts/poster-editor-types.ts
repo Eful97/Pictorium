@@ -214,6 +214,10 @@ export interface PosterEditorCtx {
   networkFrame: string | null
   /** Cornice rating separati permille (shape aperta, solo Standard). */
   separateFrame: string | null
+  logoFrame: string | null
+  rankFrame: string | null
+  extraFrame: string | null
+  genreFrame: string | null
   separateAnchor: SeparateAnchor
   topBadgeAnchor: TopBadgeAnchor
   extraBadgeAnchor: ExtraBadgeAnchor
@@ -227,10 +231,18 @@ export interface PosterEditorCtx {
   defaultQualityFrame: string | null
   defaultNetworkFrame: string | null
   defaultSeparateFrame: string | null
+  defaultLogoFrame: string | null
+  defaultRankFrame: string | null
+  defaultExtraFrame: string | null
+  defaultGenreFrame: string | null
   /** Cornici globali landscape (flat `default<Family>FrameLandscape`). */
   defaultNetworkFrameLandscape: string | null
   defaultQualityFrameLandscape: string | null
   defaultSeparateFrameLandscape: string | null
+  defaultLogoFrameLandscape: string | null
+  defaultRankFrameLandscape: string | null
+  defaultExtraFrameLandscape: string | null
+  defaultGenreFrameLandscape: string | null
   /** Cornici globali per layout (Fresh/Card, portrait). */
   defaultNetworkFrameFresh: string | null
   defaultQualityFrameFresh: string | null
@@ -338,6 +350,10 @@ export interface PosterEditorCtx {
   setDefaultThumbnailFillerBadge: (v: boolean | ((prev: boolean) => boolean)) => void
   /** Layout of the filler banner (`fillStyle`; default `corner`). */
   defaultThumbnailFillerStyle: ThumbnailFillerStyle
+  defaultThumbnailStackFrame: string | null
+  setDefaultThumbnailStackFrame: (v: string | null | ((prev: string | null) => string | null)) => void
+  defaultThumbnailFillerFrame: string | null
+  setDefaultThumbnailFillerFrame: (v: string | null | ((prev: string | null) => string | null)) => void
   setDefaultThumbnailFillerStyle: (v: ThumbnailFillerStyle | ((prev: ThumbnailFillerStyle) => ThumbnailFillerStyle)) => void
   defaultBlurEnabled: boolean
   setDefaultBlurEnabled: (v: boolean | ((prev: boolean) => boolean)) => void

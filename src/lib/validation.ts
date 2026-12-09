@@ -542,6 +542,10 @@ export const posterQuerySchema = z.object({
   nfr: boundedQueryString(24),
   qfr: boundedQueryString(24),
   sfr: boundedQueryString(24),
+  lfr: boundedQueryString(24),
+  rfr: boundedQueryString(24),
+  xfr: boundedQueryString(24),
+  gfr: boundedQueryString(24),
   // Cornici per layout (Fresh `nfrf`/`qfrf`, Card `nfrc`/`qfrc`), solo portrait.
   nfrf: boundedQueryString(24),
   qfrf: boundedQueryString(24),
