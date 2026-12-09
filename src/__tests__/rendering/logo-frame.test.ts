@@ -1,5 +1,5 @@
 /**
- * Cornice `lfr` del logo titolo: contain + centrato nel riquadro (Standard),
+ * Cornice `lfr` del logo titolo: contain, centrato in orizzontale e ancorato al fondo (Standard),
  * nessuna cornice = render invariato, e `logoResult` resta il bitmap disegnato.
  */
 import sharp from "sharp"
@@ -60,8 +60,10 @@ describe("logo frame (lfr)", () => {
     const box = await brightBox(buf)
     expect(box.l).toBeGreaterThanOrEqual(48)
     expect(box.r).toBeLessThanOrEqual(252)
-    expect(box.t).toBeGreaterThanOrEqual(140)
-    expect(box.b).toBeLessThanOrEqual(235)
+    // base ancorata al fondo della cornice (top 75 + h 225 = 300), logo ~91px alto
+    expect(box.t).toBeGreaterThanOrEqual(205)
+    expect(box.b).toBeLessThanOrEqual(300)
+    expect(box.b).toBeGreaterThanOrEqual(296)
     // contain: tocca i lati sinistro/destro (logo piu' largo che alto)
     expect(box.r - box.l).toBeGreaterThan(190)
   }, 60000)
