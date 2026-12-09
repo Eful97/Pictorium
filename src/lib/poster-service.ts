@@ -654,7 +654,9 @@ export async function generatePosterBuffer(input: GenerationInput): Promise<Buff
             const fitted = await resizeLogoCached(logoFetch, Math.max(1, Math.round(lw * s)), Math.max(1, Math.round(lh * s)), logoSrc)
             return {
               input: fitted.input,
-              top: Math.round(box.top + (box.h - fitted.h) / 2),
+              // Base ancorata al fondo della cornice: i loghi alti crescono verso l'alto,
+              // la linea di base resta uguale tra poster diversi.
+              top: Math.round(box.top + box.h - fitted.h),
               left: Math.round(box.left + (box.w - fitted.w) / 2),
               w: fitted.w,
               h: fitted.h,
