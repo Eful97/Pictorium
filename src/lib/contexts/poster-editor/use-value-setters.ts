@@ -160,6 +160,7 @@ export function useEditorValueSetters(defaults: EditorDefaults) {
   const setDefaultTopShade = useDefaultsSetter(update, "defaultTopShade")
   const setTopShadeHeight = useDefaultsSetter(update, "topShadeHeight")
   const setDefaultTopShadeHeight = useDefaultsSetter(update, "defaultTopShadeHeight")
+  const setDefaultLogoShadow = useDefaultsSetter(update, "defaultLogoShadow")
   const setBlurFade = useDefaultsSetter(update, "blurFade")
   const setBlurDarkness = useDefaultsSetter(update, "blurDarkness")
   const setBlurEnabled = useDefaultsSetter(update, "blurEnabled")
@@ -184,7 +185,7 @@ export function useEditorValueSetters(defaults: EditorDefaults) {
     setGenreBadgeOffsetY, setQualityBadgeScale, setQualityBadgeOffsetX, setQualityBadgeOffsetY,
     setSeparateBadgeScale, setSeparateBadgeOffsetX, setSeparateBadgeOffsetY, setBadgeItemTransforms,
     setNetworkLogoScale, setNetworkLogoOffsetX, setNetworkLogoOffsetY, setBlurIntensity, setTintStrength,
-    setTopShade, setDefaultTopShade, setTopShadeHeight, setDefaultTopShadeHeight, setBlurFade,
+    setTopShade, setDefaultTopShade, setTopShadeHeight, setDefaultTopShadeHeight, setDefaultLogoShadow, setBlurFade,
     setBlurDarkness, setBlurEnabled, setBadgeStyle, setRankingBadgeStyle, setExtraBadgeStyle, setBadgeFont,
     setQualityBadgeStyle, setQualityGroupLayout, setVideoFormats, setLogoAlign, setEpisodeMetadataSource,
     setRegion,

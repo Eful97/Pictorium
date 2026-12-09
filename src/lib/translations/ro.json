@@ -1081,6 +1081,8 @@
   "ui.tintStrength": "Intensitate nuanță",
   "ui.topShade": "Umbrire superioară",
   "ui.topShadeHeight": "Înălțimea umbrei superioare",
+  "ui.logoShadow": "Umbra logoului",
+  "ui.logoShadowHint": "Adds a soft dark shadow behind the title logo (Standard and landscape posters).",
   "ui.gradientPresetNatural": "Natural",
   "ui.gradientPresetColor": "Culoare",
   "ui.gradientPresetAdd": "Salvează stilul curent ca presetare",

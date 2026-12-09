@@ -105,6 +105,7 @@ const defaultsSchema = z.object({
   // renderer already fails closed on unknown ids).
   videoFormats: qualityMarkListSchema.nullable().optional(),
   defaultVideoFormats: qualityMarkListSchema.nullable().optional(),
+  logoShadow: z.boolean().optional(),
   blurEnabled: z.boolean().optional(),
   blurIntensity: z.number().optional(),
   blurFade: z.number().optional(),

@@ -99,6 +99,7 @@ export type BuildUrlPatternsEditor = Pick<PosterEditorCtx,
   | "defaultTopBadgeScale"
   | "defaultTopShade"
   | "defaultTopShadeHeight"
+  | "defaultLogoShadow"
   | "defaultUppercaseBottom"
   | "defaultUppercaseTop"
   | "defaultVideoFormats"
@@ -256,6 +257,7 @@ export function buildUrlPatterns(ed: BuildUrlPatternsEditor, p: BuildUrlPatterns
     defaultTopBadgeScale,
     defaultTopShade,
     defaultTopShadeHeight,
+    defaultLogoShadow,
     defaultUppercaseBottom,
     defaultUppercaseTop,
     defaultVideoFormats,
@@ -390,6 +392,7 @@ export function buildUrlPatterns(ed: BuildUrlPatternsEditor, p: BuildUrlPatterns
     tintStrength: noPreview ? defaultTintStrength : tmplLandscape ? landscapeBlur.tintStrength : tintStrength,
     topShade: noPreview ? defaultTopShade : tmplLandscape ? landscapeBlur.topShade : topShade,
     topShadeHeight: noPreview ? defaultTopShadeHeight : tmplLandscape ? landscapeBlur.topShadeHeight : topShadeHeight,
+    logoShadow: defaultLogoShadow,
     networkLogo: noPreview ? defaultNetworkLogo : networkLogo,
     networkLogoPosition: noPreview ? defaultNetworkLogoPosition : networkLogoPosition,
     logoAnchor: noPreview ? defaultLogoAnchor : logoAnchor,

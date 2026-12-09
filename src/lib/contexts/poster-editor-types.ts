@@ -642,6 +642,9 @@ export interface PosterEditorCtx {
   /** Altezza ombra superiore di default 0-100 (Impostazioni, default 25). */
   defaultTopShadeHeight: number
   setDefaultTopShadeHeight: (v: number | ((prev: number) => number)) => void
+  /** Ombra portata sotto al logo titolo (Impostazioni, default spenta). */
+  defaultLogoShadow: boolean
+  setDefaultLogoShadow: (v: boolean | ((prev: boolean) => boolean)) => void
   blurFade: number
   setBlurFade: (v: number | ((prev: number) => number)) => void
   blurDarkness: number

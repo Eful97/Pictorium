@@ -99,6 +99,8 @@ export interface DefaultsState extends DefaultLandFrameState, DefaultVariantFram
    * (default 25 = look storico).
    */
   defaultTopShadeHeight: number
+  /** Ombra portata sotto al logo titolo (Impostazioni, default acceso). */
+  defaultLogoShadow: boolean
   defaultGradientHeight: number
   defaultTopBadgeScale: number
   defaultTopBadgeOffsetX: number
@@ -425,6 +427,7 @@ const DEFAULT_FLAT_DEFAULTS: Omit<DefaultsState, "landscape"> = {
   defaultTintStrength: 20,
   defaultTopShade: 50,
   defaultTopShadeHeight: 25,
+  defaultLogoShadow: true,
   defaultGradientHeight: 30,
   defaultTopBadgeScale: 100,
   defaultTopBadgeOffsetX: 0,
@@ -692,6 +695,8 @@ interface StoredDefaults extends StoredLandFrameFields, StoredVariantFrameFields
   defaultTintStrength?: number
   defaultTopShade?: number
   defaultTopShadeHeight?: number
+  defaultLogoShadow?: boolean
+  logoShadow?: boolean
   defaultGradientHeight?: number
   defaultTopBadgeScale?: number
   defaultTopBadgeOffsetX?: number
@@ -1180,6 +1185,7 @@ function buildFromStored(d: StoredDefaults | null): DefaultsState {
     defaultTintStrength: d.defaultTintStrength ?? d.tintStrength ?? 20,
     defaultTopShade: d.defaultTopShade ?? d.topShade ?? 50,
     defaultTopShadeHeight: d.defaultTopShadeHeight ?? d.topShadeHeight ?? 25,
+    defaultLogoShadow: (d.defaultLogoShadow ?? d.logoShadow) !== false,
     defaultGradientHeight: d.defaultGradientHeight ?? d.gradientHeight ?? 30,
     defaultTopBadgeScale: d.defaultTopBadgeScale ?? d.topBadgeScale ?? 100,
     defaultTopBadgeOffsetX: d.defaultTopBadgeOffsetX ?? d.topBadgeOffsetX ?? 0,
@@ -1630,6 +1636,8 @@ export function defaultsToPayload(d: DefaultsState): Record<string, unknown> {
     // Always explicit: a staged choice must round-trip even when it equals the
     // absent default (`corner`).
     thumbnailFillerStyle: d.defaultThumbnailFillerStyle,
+    // Sempre esplicito (PUT fa merge): tornare OFF deve cancellare un true salvato.
+    logoShadow: d.defaultLogoShadow,
     thumbnailStackFrame: d.defaultThumbnailStackFrame ?? "0",
     thumbnailFillerFrame: d.defaultThumbnailFillerFrame ?? "0",
     region: d.defaultRegion,

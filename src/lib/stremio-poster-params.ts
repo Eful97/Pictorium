@@ -127,6 +127,8 @@ export interface StremioPosterParamsInput {
    * Sotto compactTuning entra in `dv` (stessa catena, stesso render).
    */
   readonly topShadeHeight?: number
+  /** Ombra portata sotto al logo titolo: `lsh=1` solo se acceso. */
+  readonly logoShadow?: boolean
   readonly networkLogo?: boolean
   /**
    * Posizione del logo network ("auto" = specchio dinamico).
@@ -597,6 +599,7 @@ export function buildStremioPosterSearchParams(input: StremioPosterParamsInput):
   if (input.qualityGroupLayout === "row") params.set("qgl", "row")
   params.set("lang", input.lang || "it")
   if (!blurEnabled) params.set("be", "0")
+  if (input.logoShadow) params.set("lsh", "1")
   // compactTuning: solo stile ad alta cardinalità omesso (vedi sopra) — il
   // resto resta esplicito per fedeltà ai default e ai token.
   if (!input.compactTuning) {

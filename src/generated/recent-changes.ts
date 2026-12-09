@@ -11,5 +11,4 @@ export interface RecentChange {
 }
 
 export const RECENT_CHANGES: RecentChange[] = [
-  { type: "fix", text: "Vercel shows the latest released tag as app version", sha: "da4e1b1", date: "2026-12-09" },
 ]

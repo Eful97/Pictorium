@@ -1081,6 +1081,8 @@
   "ui.tintStrength": "ティント強度",
   "ui.topShade": "上部シェード",
   "ui.topShadeHeight": "上部シェードの高さ",
+  "ui.logoShadow": "ロゴのドロップシャドウ",
+  "ui.logoShadowHint": "Adds a soft dark shadow behind the title logo (Standard and landscape posters).",
   "ui.gradientPresetNatural": "ナチュラル",
   "ui.gradientPresetColor": "カラー",
   "ui.gradientPresetAdd": "現在の設定をプリセットとして保存",

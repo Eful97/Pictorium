@@ -187,7 +187,7 @@ export const POSTER_CACHE_ALLOWLIST: ReadonlySet<string> = new Set([
   // Funzionali (letti dalla route / poster-config, mai stile libero).
   "badges", "ranking", "rt", "bg", "by", "gs", "br", "bq", "qbs", "awardstyle", "ribbon", "cr", "sep", "netLogo", "netPos", "lanc", "qanc", "sepanc", "tanc", "xanc", "banc", "netFollow", "wp", "wpr", "wpm", "ti",
   "age", "agecountry", "agebs", ...FRAME_PARAMS, ...VARIANT_FRAME_PARAMS,
-  "pre", "prefx", "side", "hideLogo", "tint", "be", "preview", "u", "user",
+  "pre", "prefx", "side", "hideLogo", "tint", "be", "lsh", "preview", "u", "user",
   "config", "c", "api_key", "mdblist_key", "simkl_key", "tvdb_key",
   "region", "country", "logoFit", "debug", "netgeo", "df", "gtop", "bov",
   // Segui-spazio: politica di rivalidazione (entra in chiave/ETag via serializzazione).

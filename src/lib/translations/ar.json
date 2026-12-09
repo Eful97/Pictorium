@@ -1081,6 +1081,8 @@
   "ui.tintStrength": "شدة الصبغة",
   "ui.topShade": "الظل العلوي",
   "ui.topShadeHeight": "ارتفاع الظل العلوي",
+  "ui.logoShadow": "ظل الشعار",
+  "ui.logoShadowHint": "Adds a soft dark shadow behind the title logo (Standard and landscape posters).",
   "ui.gradientPresetNatural": "طبيعي",
   "ui.gradientPresetColor": "ملون",
   "ui.gradientPresetAdd": "حفظ الحالي كإعداد مسبق",

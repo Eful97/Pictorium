@@ -115,6 +115,8 @@ interface BadgeParams {
    * storico). 0 = ombra disattivata qualunque sia `topShade`.
    */
   topShadeHeight?: number
+  /** Ombra portata sotto al logo titolo: `lsh=1` solo se acceso (URL storici invariati). */
+  logoShadow?: boolean
   /** Scala % + offset px del badge superiore (solo stili centrati per gli offset). */
   topBadgeScale: number
   topBadgeOffsetX: number
@@ -437,6 +439,7 @@ export function buildUrlPattern(bp: BadgeParams & {
     tintStrength: bp.tintStrength,
     topShade: bp.topShade,
     topShadeHeight: bp.topShadeHeight,
+    logoShadow: bp.logoShadow === true ? true : undefined,
     networkLogo: bp.networkLogo,
     networkLogoPosition: bp.networkLogoPosition,
     logoAnchor: bp.logoAnchor,
@@ -630,6 +633,7 @@ export function buildPreviewUrl(ps: PosterState, bp: BadgeParams, configToken?: 
   params.push(`tint=${bp.tintStrength ?? 20}`)
   params.push(`ts=${bp.topShade ?? 50}`)
   params.push(`tsh=${bp.topShadeHeight ?? 25}`)
+  if (bp.logoShadow) params.push("lsh=1")
   params.push(`bs=${bp.badgeStyle}`)
   params.push(`rs=${bp.rankingBadgeStyle}`)
   // Standalone extra style: opt-in only (absent = legacy `rs` fallback,
@@ -900,6 +904,7 @@ export interface DefaultsPreviewParams {
   defaultTintStrength?: number
   defaultTopShade?: number
   defaultTopShadeHeight?: number
+  defaultLogoShadow?: boolean
   defaultGradientHeight?: number
   defaultTopBadgeScale?: number
   defaultTopBadgeOffsetX?: number
@@ -1245,6 +1250,7 @@ export function buildDefaultsPreviewUrl(bp: DefaultsPreviewParams): string {
   params.push(`tint=${pick(land.tintStrength, bp.defaultTintStrength) ?? 20}`)
   params.push(`ts=${pick(land.topShade, bp.defaultTopShade) ?? 50}`)
   params.push(`tsh=${pick(land.topShadeHeight, bp.defaultTopShadeHeight) ?? 25}`)
+  if (bp.defaultLogoShadow) params.push("lsh=1")
   params.push(`tscale=${pick(land.topBadgeScale, bp.defaultTopBadgeScale) ?? 100}`)
   params.push(`tox=${pick(land.topBadgeOffsetX, bp.defaultTopBadgeOffsetX) ?? 0}`)
   params.push(`toy=${pick(land.topBadgeOffsetY, bp.defaultTopBadgeOffsetY) ?? 0}`)

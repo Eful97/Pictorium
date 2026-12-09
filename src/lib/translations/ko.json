@@ -1081,6 +1081,8 @@
   "ui.tintStrength": "틴트 강도",
   "ui.topShade": "상단 음영",
   "ui.topShadeHeight": "상단 음영 높이",
+  "ui.logoShadow": "로고 그림자",
+  "ui.logoShadowHint": "Adds a soft dark shadow behind the title logo (Standard and landscape posters).",
   "ui.gradientPresetNatural": "자연스러운",
   "ui.gradientPresetColor": "컬러",
   "ui.gradientPresetAdd": "현재 설정을 프리셋으로 저장",

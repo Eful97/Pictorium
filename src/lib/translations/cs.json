@@ -1081,6 +1081,8 @@
   "ui.tintStrength": "Síla odstínu",
   "ui.topShade": "Horní stín",
   "ui.topShadeHeight": "Výška horního stínu",
+  "ui.logoShadow": "Stín loga",
+  "ui.logoShadowHint": "Adds a soft dark shadow behind the title logo (Standard and landscape posters).",
   "ui.gradientPresetNatural": "Přirozený",
   "ui.gradientPresetColor": "Barevný",
   "ui.gradientPresetAdd": "Uložit aktuální jako preset",

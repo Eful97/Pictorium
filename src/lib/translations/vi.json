@@ -1139,6 +1139,8 @@
   "ui.tintStrength": "Độ nhuộm",
   "ui.topShade": "Bóng trên",
   "ui.topShadeHeight": "Chiều cao bóng đổ trên",
+  "ui.logoShadow": "Bóng đổ của logo",
+  "ui.logoShadowHint": "Adds a soft dark shadow behind the title logo (Standard and landscape posters).",
   "ui.gradientPresetNatural": "Tự nhiên",
   "ui.gradientPresetColor": "Màu",
   "ui.gradientPresetAdd": "Lưu hiện tại làm preset",

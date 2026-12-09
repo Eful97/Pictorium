@@ -470,6 +470,8 @@ export interface PosterRenderConfig {
   /** Stile icone del badge qualità (standard = pill testuale). */
   qualityBadgeStyle: QualityBadgeStyle
   blurEnabled: boolean
+  /** Ombra portata sotto al logo titolo (`lsh`; default spenta). */
+  logoShadow: boolean
   blurHeight: number
   blurIntensity: number
   blurFade: number
@@ -1076,6 +1078,8 @@ export function resolvePosterRenderConfig(input: PosterRenderConfigInput): Poste
   const { logoScale, logoOffsetX, logoOffsetY, logoAnchor, badgesEnabled } = resolveLogoFitGeometry({
     searchParams: q, mapping, configOverride, sd, hasQuery, showBadges,
   })
+  // Ombra portata del logo titolo: query `lsh` > default salvato > spenta.
+  const logoShadow = q.get("lsh") !== null ? q.get("lsh") === "1" : (isLiveFollow && esd.logoShadow !== false)
   const rankingEnabled = q.get("ranking") !== null
     ? q.get("ranking") !== "0"
     : (isLiveFollow
@@ -1645,6 +1649,7 @@ export function resolvePosterRenderConfig(input: PosterRenderConfigInput): Poste
     sepColor,
     qualityBadgeStyle,
     blurEnabled,
+    logoShadow,
     blurHeight,
     blurIntensity,
     blurFade,

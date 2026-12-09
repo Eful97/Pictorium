@@ -150,3 +150,44 @@ export async function buildLogoScrim(
   logoScrimCache.set(key, png)
   return png
 }
+
+/**
+ * Ombra portata del logo titolo (opt-in `lsh=1`): sagoma alpha del logo, sfocata,
+ * nera a 0.65 (stessa intensità dell'ombra 3D dei badge) e spostata in basso.
+ * Il raster dipende solo dal bitmap del logo già ridimensionato, quindi si
+ * memoizza per identità del buffer (`resizeLogoCached` restituisce lo stesso
+ * buffer per le stesse dimensioni); WeakMap = nessun tetto da gestire.
+ */
+const LOGO_SHADOW_ALPHA = 0.65
+const logoShadowCache = new WeakMap<Buffer, { png: Buffer; pad: number; dy: number }>()
+
+export async function buildLogoShadow(
+  logoPng: Buffer,
+  logoW: number,
+  logoH: number,
+): Promise<{ png: Buffer; pad: number; dy: number } | null> {
+  if (logoW <= 0 || logoH <= 0) return null
+  const hit = logoShadowCache.get(logoPng)
+  if (hit) return hit
+  const sigma = Math.min(8, Math.max(1.5, Math.min(logoW, logoH) * 0.05))
+  const pad = Math.ceil(sigma * 3)
+  const dy = Math.max(1, Math.round(sigma * 0.8))
+  const W = logoW + pad * 2
+  const H = logoH + pad * 2
+  const { data } = await sharp(logoPng)
+    .ensureAlpha()
+    .extend({ top: pad, bottom: pad, left: pad, right: pad, background: { r: 0, g: 0, b: 0, alpha: 0 } })
+    .extractChannel(3)
+    .blur(sigma)
+    .raw()
+    .toBuffer({ resolveWithObject: true })
+  // Intensità applicata qui: in sharp `linear` agisce sui colori, non sull'alpha.
+  for (let i = 0; i < data.length; i++) data[i] = Math.round(data[i] * LOGO_SHADOW_ALPHA)
+  const png = await sharp({ create: { width: W, height: H, channels: 3, background: { r: 0, g: 0, b: 0 } } })
+    .joinChannel(data, { raw: { width: W, height: H, channels: 1 } })
+    .png()
+    .toBuffer()
+  const out = { png, pad, dy }
+  logoShadowCache.set(logoPng, out)
+  return out
+}
