@@ -1,5 +1,5 @@
 import { isActiveTopBadgeAnchor } from "./badge-anchor"
-import { normalizeExtraBadgeStyleForRender, type BadgeStyle, type RankingBadgeStyle, type ExtraBadgeStyle, type ExtraBadgeFollowRank, isRibbonRankingStyle } from "./badge-styles"
+import { normalizeExtraBadgeStyleForRender, type BadgeStyle, type RankingBadgeStyle, type ExtraBadgeStyle, type ExtraBadgeFollowRank, isRibbonRankingStyle, notchMaterialOf } from "./badge-styles"
 
 export type BadgeSampleAnchor = "center" | "left" | "right"
 
@@ -323,7 +323,7 @@ export interface BadgeGeometryReport {
    * Cornice ATTIVA sul server per famiglia (stesse porte di resolveBadgePlacement:
    * portrait, non Fresh/Card, niente notch sulla qualità). Governa gli handle.
    */
-  readonly framed?: { readonly network: boolean; readonly quality: boolean; readonly separate: boolean }
+  readonly framed?: Readonly<Record<"network" | "quality" | "separate" | "logo" | "rank" | "extra" | "genre", boolean>>
   /**
    * Families whose X offset is IGNORED by this render (anchored/full-width
    * styles, e.g. the full-width genre bar): a drag handle on X would move
@@ -444,4 +444,40 @@ export function stackNetworkBelowCornerRank(params: {
   const overlapY = params.netTop < rankB + 4 && netB > params.rank.top - 4
   if (overlapX && overlapY) return rankB + params.gap
   return null
+}
+
+/**
+ * Gate unico della cornice del badge superiore (`rfr` classifica / `xfr` extra),
+ * condiviso da server ed editor. Esclusi: nastro Netflix e `colored` in
+ * classifica, stili `notch-*`, Coming Soon (nessun corpo disegnato).
+ * Solo Standard: Fresh/Card sono sezioni fisse (gate a monte).
+ */
+export function topFrameApplies(params: {
+  readonly topBadgeType: "rank" | "extra" | null | undefined
+  readonly rankingBadgeStyle: RankingBadgeStyle
+  readonly extraBadgeStyle?: ExtraBadgeStyle | ExtraBadgeFollowRank | string | null
+  readonly showComingSoon: boolean
+  readonly hasTopBadge: boolean
+}): boolean {
+  if (!params.hasTopBadge || !params.topBadgeType || params.showComingSoon) return false
+  if (params.topBadgeType === "rank" && isRibbonRankingStyle(params.rankingBadgeStyle)) return false
+  const style = resolveTopBadgeStyle({
+    topBadgeType: params.topBadgeType,
+    rankingBadgeStyle: params.rankingBadgeStyle,
+    extraBadgeStyle: params.extraBadgeStyle,
+  })
+  return notchMaterialOf(style) === null
+}
+
+/**
+ * Gate della cornice del genere (`gfr`), condiviso da server ed editor: solo
+ * Standard, fuori da bar e stili notch.
+ */
+export function genreFrameApplies(params: {
+  readonly badgeStyle: string | null | undefined
+  readonly posterLayout: string | null | undefined
+}): boolean {
+  return params.posterLayout === "standard"
+    && params.badgeStyle !== "bar"
+    && notchMaterialOf(params.badgeStyle as never) === null
 }

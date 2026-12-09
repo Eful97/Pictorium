@@ -697,6 +697,8 @@ export function useSettingsSession(): SettingsSessionResult {
       setDefaultThumbnailRotation: makeSimpleSetter(updateSession, "defaultThumbnailRotation"),
       setDefaultThumbnailFillerBadge: makeSimpleSetter(updateSession, "defaultThumbnailFillerBadge"),
       setDefaultThumbnailFillerStyle: makeSimpleSetter(updateSession, "defaultThumbnailFillerStyle"),
+      setDefaultThumbnailStackFrame: makeSimpleSetter(updateSession, "defaultThumbnailStackFrame"),
+      setDefaultThumbnailFillerFrame: makeSimpleSetter(updateSession, "defaultThumbnailFillerFrame"),
       setDefaultBlurEnabled: makeSimpleSetter(updateSession, "defaultBlurEnabled"),
       setDefaultBlurIntensity: makeSimpleSetter(updateSession, "defaultBlurIntensity"),
       setDefaultTintStrength: makeSimpleSetter(updateSession, "defaultTintStrength"),

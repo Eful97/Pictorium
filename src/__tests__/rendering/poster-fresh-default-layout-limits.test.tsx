@@ -1,6 +1,6 @@
 /**
  * Correction c2 task8a — defaults logo limits follow the EFFECTIVE selected
- * profile layout (Fresh 10..200, Standard 10..100 unchanged), both shapes.
+ * profile layout (Fresh 10..200, Standard 10..200 (auto invariato)), both shapes.
  * Real panels (TransformPanel portrait + LandscapeDefaultsSection via the
  * controlled previewShape), real provider, typed-input bounds included.
  */
@@ -54,17 +54,17 @@ beforeEach(() => {
 })
 
 describe("portrait defaults logo limits follow the flat layout", () => {
-  it("Standard flat: max 100, auto shows historic 75, typed 200 clamps to 100", () => {
+  it("Standard flat: max 200, auto shows historic 75, typed 200 accepted", () => {
     seedDefaults({ defaultPosterLayout: "standard", defaultPosterFreshScope: "ranked", defaultLogoScale: null })
     const { ctx } = renderWithProbe(createElement(TransformPanel, { active: true, previewShape: "portrait" }))
     const card = logoCard()
     const range = logoRange(card)
-    expect(range.getAttribute("max")).toBe("100")
+    expect(range.getAttribute("max")).toBe("200")
     expect(range.getAttribute("min")).toBe("10")
     expect((range as HTMLInputElement).value).toBe("75")
     expect(ctx().defaultLogoScale).toBeNull()
     typeLogoValue(card, "200")
-    expect(ctx().defaultLogoScale).toBe(100)
+    expect(ctx().defaultLogoScale).toBe(200)
   })
 
   it("Fresh-all flat: max 200, auto shows 100, typed 200 accepted", () => {
@@ -90,7 +90,7 @@ describe("portrait defaults logo limits follow the flat layout", () => {
   it("default profile layout switch updates the portrait max live", async () => {
     seedDefaults({ defaultPosterLayout: "standard", defaultPosterFreshScope: "ranked", defaultLogoScale: null })
     const { ctx } = renderWithProbe(createElement(TransformPanel, { active: true, previewShape: "portrait" }))
-    expect(logoRange(logoCard()).getAttribute("max")).toBe("100")
+    expect(logoRange(logoCard()).getAttribute("max")).toBe("200")
     await act(async () => {
       ctx().setDefaultPosterLayout("fresh")
       ctx().setDefaultPosterFreshScope("all")
@@ -100,18 +100,18 @@ describe("portrait defaults logo limits follow the flat layout", () => {
     await act(async () => {
       ctx().setDefaultPosterLayout("standard")
     })
-    expect(logoRange(logoCard()).getAttribute("max")).toBe("100")
+    expect(logoRange(logoCard()).getAttribute("max")).toBe("200")
     expect((logoRange(logoCard()) as HTMLInputElement).value).toBe("75")
   })
 })
 
 describe("landscape defaults logo limits inherit flat, override wins", () => {
-  it("flat Standard + empty land: landscape max 100, auto 75", () => {
+  it("flat Standard + empty land: landscape max 200, auto 75", () => {
     seedDefaults({ defaultPosterLayout: "standard", defaultPosterFreshScope: "ranked", defaultLogoScale: null, landscape: {} })
     renderWithProbe(createElement(TransformPanel, { active: true, previewShape: "landscape" }))
     const card = logoCard()
     const range = logoRange(card)
-    expect(range.getAttribute("max")).toBe("100")
+    expect(range.getAttribute("max")).toBe("200")
     expect((range as HTMLInputElement).value).toBe("75")
   })
 
@@ -142,11 +142,11 @@ describe("landscape defaults logo limits inherit flat, override wins", () => {
     expect((logoRange(logoCard()) as HTMLInputElement).value).toBe("100")
   })
 
-  it("landscape Standard typed 200 clamps to 100 (Standard limits unchanged)", () => {
+  it("landscape Standard typed 200 accepted (Standard max 200)", () => {
     seedDefaults({ defaultPosterLayout: "standard", defaultPosterFreshScope: "ranked", defaultLogoScale: null, landscape: {} })
     const { ctx } = renderWithProbe(createElement(TransformPanel, { active: true, previewShape: "landscape" }))
     const card = logoCard()
     typeLogoValue(card, "200")
-    expect(ctx().landscape.logoScale).toBe(100)
+    expect(ctx().landscape.logoScale).toBe(200)
   })
 })

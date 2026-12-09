@@ -424,6 +424,9 @@ export interface ServerDefaults extends FrameFields, LandFrameFields, VariantFra
    * Unknown values fail closed to `corner` at every read.
    */
   thumbnailFillerStyle?: "corner" | "strip" | "notch"
+  /** Cornici miniatura (`x,y,w,h` permille, "0" = nessuna): pila voto/custom e chip filler (corner). */
+  thumbnailStackFrame?: string | null
+  thumbnailFillerFrame?: string | null
   /** Regione classifiche JustWatch/FlixPatrol + lingua titoli (codice JW, es. "IT"). */
   region?: string
   /** Lingua UI scelta (codice UI, es. "vi"): lingua dei poster/meta nei cataloghi Stremio quando nessuna regione la implica. Sanitizzata in lettura. */
@@ -587,6 +590,8 @@ const CATALOG_ONLY_DEFAULTS = [
   "thumbnailRotation",
   "thumbnailFillerBadge",
   "thumbnailFillerStyle",
+  "thumbnailStackFrame",
+  "thumbnailFillerFrame",
   "seasonalHalloweenKeywords",
   "seasonalChristmasKeywords",
   "badgePresets",

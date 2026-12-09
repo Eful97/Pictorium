@@ -49,6 +49,7 @@ import {
   thumbnailCacheKey,
   thumbnailRotationBucket,
 } from "@/lib/thumbnail-renderer"
+import { canonicalBadgeFrameParam, canonicalizeBadgeFrame, parseBadgeFrame, type BadgeFrame } from "@/lib/badge-frame"
 import type { ThumbnailBadgeAnchor, ThumbnailBadgeStyle, ThumbnailFillerStatus, ThumbnailFillerStyle, ThumbnailVoteSource } from "@/lib/thumbnail-renderer"
 import { getServerDefaultsForUser } from "@/lib/server-defaults"
 import { getCatalogEpoch } from "@/lib/catalog-epoch"
@@ -163,6 +164,10 @@ function storedThumbnailScale(raw: unknown): number {
 
 function storedThumbnailFlag(raw: unknown): boolean {
   return typeof raw === "boolean" ? raw : false
+}
+
+function storedThumbnailFrame(raw: unknown): BadgeFrame | null {
+  return typeof raw === "string" ? parseBadgeFrame(raw) : null
 }
 
 function storedThumbnailFillerStyle(raw: unknown): ThumbnailFillerStyle {
@@ -486,6 +491,15 @@ export async function GET(req: NextRequest, { params }: { params: Promise<RouteP
   if (queryBadgeScale === null) {
     return jsonError("Invalid bscale: integer percent between 10 and 200", 400, acceptEncoding)
   }
+  // Cornici (`vfr` pila voto/custom, `ffr` chip filler corner): permille `x,y,w,h`, "0"/vuoto = nessuna.
+  // Contratto miniature: valore esplicito non valido = 400 (come bstyle/anchor).
+  const rawStackFrame = sp.get("vfr")
+  const rawFillerFrame = sp.get("ffr")
+  const canonStackFrame = rawStackFrame === null ? null : canonicalBadgeFrameParam(rawStackFrame)
+  const canonFillerFrame = rawFillerFrame === null ? null : canonicalBadgeFrameParam(rawFillerFrame)
+  if ((rawStackFrame !== null && canonStackFrame === null) || (rawFillerFrame !== null && canonFillerFrame === null)) {
+    return jsonError("Invalid vfr/ffr: expected permille x,y,w,h or 0", 400, acceptEncoding)
+  }
   const rawBlur = sp.get("blur")
   const queryBlur = parseThumbnailBlur(rawBlur)
   if (queryBlur === null) {
@@ -574,6 +588,19 @@ export async function GET(req: NextRequest, { params }: { params: Promise<RouteP
   const badgeScale = rawBadgeScale === null
     ? storedThumbnailScale(spaceDefaults.thumbnailBadgeScale)
     : queryBadgeScale
+  // Cornici: query > default salvato. Anonimi su istanza pubblica: valori da query a passi di 20 permille
+  // (anti cache-busting, come ox/oy); i default salvati restano esatti.
+  const quantizeAnonFrame = (v: BadgeFrame | null): BadgeFrame | null => {
+    if (!v || scopedUser || !isPublicPosterInstance()) return v
+    const q = (n: number): number => Math.round(n / 20) * 20
+    return canonicalizeBadgeFrame(`${q(v.x)},${q(v.y)},${Math.max(20, q(v.w))},${Math.max(20, q(v.h))}`)
+  }
+  const stackFrame = rawStackFrame === null
+    ? storedThumbnailFrame(spaceDefaults.thumbnailStackFrame)
+    : quantizeAnonFrame(parseBadgeFrame(canonStackFrame))
+  const fillerFrame = rawFillerFrame === null
+    ? storedThumbnailFrame(spaceDefaults.thumbnailFillerFrame)
+    : quantizeAnonFrame(parseBadgeFrame(canonFillerFrame))
   const blur = rawBlur === null ? storedThumbnailFlag(spaceDefaults.thumbnailBlur) : queryBlur
   const rotationEnabled = rawRotation === null
     ? storedThumbnailFlag(spaceDefaults.thumbnailRotation)
@@ -636,7 +663,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<RouteP
   // `iq=` = scelta staged dell'anteprima impostazioni (3 valori, stesso gate).
   const imageQuality = effectiveImageQuality(sp.get("iq") ?? spaceDefaults.imageQualityThumbnail)
   // Formato + qualità in coda all'identità: stessa miniatura, byte diversi.
-  const cacheKey = `${thumbnailCacheKey({ seriesId, seasonNumber, episodeNumber, still: effectiveStill, width, badges: badgeMode, badgeStyle, anchor: badgeAnchor, offsetX, offsetY, badgeScale, languages, blur, voteSource, provider: providerSelection.provider, stills: stillsSource, rotationBucket: rotation?.rotationBucket ?? undefined, epoch: thumbnailEpoch, filler: queryFill ?? undefined, fillerStyle: queryFill ? fillerStyle : undefined, fillerLang: fillerLanguage ?? undefined })}:f${outputFormat}:q${imageQuality}`
+  const cacheKey = `${thumbnailCacheKey({ seriesId, seasonNumber, episodeNumber, still: effectiveStill, width, badges: badgeMode, badgeStyle, anchor: badgeAnchor, offsetX, offsetY, badgeScale, languages, blur, voteSource, provider: providerSelection.provider, stills: stillsSource, rotationBucket: rotation?.rotationBucket ?? undefined, epoch: thumbnailEpoch, filler: queryFill ?? undefined, fillerStyle: queryFill ? fillerStyle : undefined, fillerLang: fillerLanguage ?? undefined, stackFrame, fillerFrame })}:f${outputFormat}:q${imageQuality}`
   if (!wantsGeometry) {
     const cached = cacheGet<{ body: Buffer; etag: string; voteSource?: ThumbnailVoteSource }>(cacheKey)
     if (cached) {
@@ -790,6 +817,8 @@ export async function GET(req: NextRequest, { params }: { params: Promise<RouteP
       // single local banner builder (no second renderer).
       filler: queryFill,
       fillerStyle: queryFill ? fillerStyle : null,
+      stackFrame,
+      fillerFrame,
       fillerLabel: queryFill
         ? createT(fillerLanguage ?? "en")(THUMBNAIL_FILLER_LABEL_KEYS[queryFill])
         : null,

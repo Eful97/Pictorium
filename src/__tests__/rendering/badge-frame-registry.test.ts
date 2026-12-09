@@ -21,12 +21,12 @@ describe("badge frame registry", () => {
   it("has unique URL params and matching flat keys per family", () => {
     const params = BADGE_FRAME_FAMILIES.map((f) => BADGE_FRAME_REGISTRY[f].param)
     expect(new Set(params).size).toBe(params.length)
-    // Tre famiglie: network (logo + "dove guardare"), qualità (badge età incluso), rating separati.
-    expect(FRAME_PARAMS).toEqual(["nfr", "qfr", "sfr"])
-    expect(FRAME_KEYS).toEqual(["networkFrame", "qualityFrame", "separateFrame"])
-    expect(DEFAULT_FRAME_KEYS).toEqual(["defaultNetworkFrame", "defaultQualityFrame", "defaultSeparateFrame"])
-    expect(LAND_FRAME_KEYS).toEqual(["networkFrameLandscape", "qualityFrameLandscape", "separateFrameLandscape"])
-    expect(DEFAULT_LAND_FRAME_KEYS).toEqual(["defaultNetworkFrameLandscape", "defaultQualityFrameLandscape", "defaultSeparateFrameLandscape"])
+    // Quattro famiglie: network (logo + "dove guardare"), qualità (badge età incluso), rating separati, logo titolo.
+    expect(FRAME_PARAMS).toEqual(["nfr", "qfr", "sfr", "lfr", "rfr", "xfr", "gfr"])
+    expect(FRAME_KEYS).toEqual(["networkFrame", "qualityFrame", "separateFrame", "logoFrame", "rankFrame", "extraFrame", "genreFrame"])
+    expect(DEFAULT_FRAME_KEYS).toEqual(["defaultNetworkFrame", "defaultQualityFrame", "defaultSeparateFrame", "defaultLogoFrame", "defaultRankFrame", "defaultExtraFrame", "defaultGenreFrame"])
+    expect(LAND_FRAME_KEYS).toEqual(["networkFrameLandscape", "qualityFrameLandscape", "separateFrameLandscape", "logoFrameLandscape", "rankFrameLandscape", "extraFrameLandscape", "genreFrameLandscape"])
+    expect(DEFAULT_LAND_FRAME_KEYS).toEqual(["defaultNetworkFrameLandscape", "defaultQualityFrameLandscape", "defaultSeparateFrameLandscape", "defaultLogoFrameLandscape", "defaultRankFrameLandscape", "defaultExtraFrameLandscape", "defaultGenreFrameLandscape"])
   })
 
   it("pins the upscale caps and default boxes (render-visible values)", () => {
@@ -37,6 +37,8 @@ describe("badge frame registry", () => {
     expect(BADGE_FRAME_REGISTRY.network.shapes.landscape).toEqual({ maxUpscale: 3, defaultBox: { x: 44, y: 37, w: 54, h: 163 } })
     expect(BADGE_FRAME_REGISTRY.separate.shapes.poster).toEqual({ maxUpscale: 1.6, defaultBox: { x: 780, y: 120, w: 160, h: 460 } })
     expect(BADGE_FRAME_REGISTRY.separate.shapes.landscape).toEqual({ maxUpscale: 1.6, defaultBox: { x: 690, y: 40, w: 60, h: 340 } })
+    expect(BADGE_FRAME_REGISTRY.logo.shapes.poster).toEqual({ maxUpscale: 2, defaultBox: { x: 150, y: 760, w: 700, h: 200 } })
+    expect(BADGE_FRAME_REGISTRY.logo.shapes.landscape).toEqual({ maxUpscale: 2, defaultBox: { x: 47, y: 740, w: 400, h: 240 } })
   })
 
   it("every family param is accepted by the URL cache allowlist", () => {

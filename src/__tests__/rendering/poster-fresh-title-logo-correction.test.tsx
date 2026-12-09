@@ -191,17 +191,17 @@ describe("c1 pure: displayed rank + effective Fresh + auto scale + bounds", () =
     expect(FRESH_TITLE_LOGO_DEFAULT_SCALE).toBe(100)
   })
 
-  it("clampTitleLogoScale: Fresh 10..200, Standard 10..100 invariato", () => {
+  it("clampTitleLogoScale: Fresh e Standard 10..200", () => {
     expect(TITLE_LOGO_SCALE_MIN).toBe(10)
     expect(FRESH_TITLE_LOGO_MAX_SCALE).toBe(200)
-    expect(STANDARD_TITLE_LOGO_MAX_SCALE).toBe(100)
+    expect(STANDARD_TITLE_LOGO_MAX_SCALE).toBe(200)
     expect(clampTitleLogoScale(200, "fresh")).toBe(200)
     expect(clampTitleLogoScale(250, "fresh")).toBe(200)
     expect(clampTitleLogoScale(5, "fresh")).toBe(10)
     expect(clampTitleLogoScale(150, "fresh")).toBe(150)
-    // Standard invariato: oltre 100 si ferma a 100 (vale per UI e clamp).
-    expect(clampTitleLogoScale(150, "standard")).toBe(100)
-    expect(clampTitleLogoScale(200, "standard")).toBe(100)
+    // Standard: oltre 100 fino a 200 (scelta esplicita; l'auto non supera 75).
+    expect(clampTitleLogoScale(150, "standard")).toBe(150)
+    expect(clampTitleLogoScale(250, "standard")).toBe(200)
     expect(clampTitleLogoScale(75, "standard")).toBe(75)
     expect(clampTitleLogoScale(75, null)).toBe(75)
   })
@@ -534,7 +534,7 @@ describe("c1 editor provenance + UI 150/200 + save/reload (actual provider)", ()
     expect(ctx().logoScaleExplicit).toBe(false)
   })
 
-  it("TransformControls: Fresh slider max 200 (slider + digitato), Standard max 100 invariato", async () => {
+  it("TransformControls: Fresh slider max 200 (slider + digitato), Standard max 200", async () => {
     const { Probe, ctx } = probe()
     const logo = { file_path: "/l.png", iso_639_1: "en", vote_average: 0, width: 220, height: 100 }
     const sel = { id: 11, media_type: "movie", title: "Probe", poster_path: "/p.jpg" }
@@ -543,8 +543,8 @@ describe("c1 editor provenance + UI 150/200 + save/reload (actual provider)", ()
       { selected: sel as never, selectedLogo: logo as never, metaInfo: { genres: [], voteAverage: 0 } as never },
     )
     const ranges = (): HTMLInputElement[] => Array.from(container.querySelectorAll('input[type="range"]'))
-    // Standard: nessun range a 200 (limite storico invariato), logo a 100.
-    expect(ranges().some((r) => r.getAttribute("max") === "200")).toBe(false)
+    // Standard: anche lo slider titolo arriva a 200 (>100 solo su scelta esplicita).
+    expect(ranges().some((r) => r.getAttribute("max") === "200")).toBe(true)
     await act(async () => {
       ctx().setPosterLayout("fresh")
     })
@@ -565,7 +565,7 @@ describe("c1 editor provenance + UI 150/200 + save/reload (actual provider)", ()
     fireEvent.blur(edit)
     expect(ctx().logoScale).toBe(200)
     expect(ctx().logoScaleExplicit).toBe(true)
-    // Standard: il digitato oltre 100 si ferma a 100 (limite invariato).
+    // Standard: il digitato 200 è accettato (stesso massimo di Fresh).
     await act(async () => {
       ctx().setPosterLayout("standard")
     })
@@ -575,7 +575,7 @@ describe("c1 editor provenance + UI 150/200 + save/reload (actual provider)", ()
     expect(stdEdit).not.toBeNull()
     fireEvent.change(stdEdit, { target: { value: "200" } })
     fireEvent.blur(stdEdit)
-    expect(ctx().logoScale).toBe(100)
+    expect(ctx().logoScale).toBe(200)
   })
 
   it("save: auto → null (mai 100 baked), espliciti 75/150/200 congelati; reload 200 intatto", async () => {

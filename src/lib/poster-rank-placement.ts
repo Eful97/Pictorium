@@ -1,8 +1,10 @@
+import sharp from "sharp"
 import type { GenerationInput } from "./poster-generation-input"
+import { containScale } from "./badge-frame"
 import { anchorRect, isActiveTopBadgeAnchor } from "./badge-anchor"
 import { cornerAnchoredLeft, cornerRankTop, isCornerAnchoredStyle, numberSharesComingSoonCorner } from "./badge-layout"
 import { isRibbonRankingStyle, resolveNumberBadgeBaseOffsetX } from "./badge-styles"
-import { type BadgeRender, badgeBody } from "./poster-render-helpers"
+import { type BadgeRender, badgeBody, scaleBadgeBleed } from "./poster-render-helpers"
 import type { ComingSoonRibbonLayout } from "./svg-badge"
 
 /**
@@ -35,6 +37,25 @@ export interface PlaceRankBadgeInputs {
   topBadgeAnchorEff: "auto" | "tl" | "tc" | "tr" | "ml" | "mc" | "mr" | "bl" | "bc" | "br"
   topBadgeStyle: "number" | "pill" | "colored" | "bordo" | "vetro" | "tinta" | "sfumato" | "split" | "editoriale" | "notch-crema" | "notch-vetro" | "notch-inchiostro" | "notch-sfumato" | "credits" | "default" | "netflix" | "netflix-color" | "corner"
   topFixedActive: boolean
+}
+
+/**
+ * Ridimensiona UNA volta il bitmap di un badge dentro una cornice (contain,
+ * tetto `maxUpscale`, misurato sul corpo senza bleed). Chiamato dopo il lookup
+ * cache: la cornice non entra mai nella chiave. Pura su `b`.
+ */
+export async function fitBadgeToFrame(
+  b: BadgeRender,
+  box: { left: number; top: number; w: number; h: number },
+  maxUpscale: number,
+): Promise<BadgeRender> {
+  const body = badgeBody(b)
+  const r = containScale(body.w, body.h, box.w, box.h, maxUpscale)
+  if (r === 1) return b
+  const w = Math.max(1, Math.round(b.w * r))
+  const h = Math.max(1, Math.round(b.h * r))
+  const png = await sharp(b.png).resize(w, h).toBuffer()
+  return { ...b, png, w, h, ...(b.bleed ? { bleed: scaleBadgeBleed(b.bleed, w / b.w, h / b.h) } : {}) }
 }
 
 export function placeRankBadge(ed: PlaceRankBadgeEditor, p: PlaceRankBadgeInputs): Pick<PlaceRankBadgeInputs, "finalRankBadge" | "finalRankLeft" | "finalRankTop"> {

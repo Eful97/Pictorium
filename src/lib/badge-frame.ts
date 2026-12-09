@@ -307,7 +307,7 @@ export function titleFrameToSave(
 // *FrameLandscape, default*FrameLandscape): il registry genera nomi, schemi e liste.
 // ---------------------------------------------------------------------------
 
-export const BADGE_FRAME_FAMILIES = ["network", "quality", "separate"] as const
+export const BADGE_FRAME_FAMILIES = ["network", "quality", "separate", "logo", "rank", "extra", "genre"] as const
 export type BadgeFrameFamily = (typeof BADGE_FRAME_FAMILIES)[number]
 
 /**
@@ -324,7 +324,7 @@ export type FrameKey<F extends BadgeFrameFamily = BadgeFrameFamily> = `${F}Frame
 /** Chiave del default globale (es. `defaultNetworkFrame`). */
 export type DefaultFrameKey<F extends BadgeFrameFamily = BadgeFrameFamily> = `default${Capitalize<F>}Frame`
 /** Parametro URL di una famiglia. */
-export type BadgeFrameParam = "nfr" | "qfr" | "sfr"
+export type BadgeFrameParam = "nfr" | "qfr" | "sfr" | "lfr" | "rfr" | "xfr" | "gfr"
 
 /** Chiave landscape flat di una famiglia (es. `networkFrameLandscape`). */
 export type LandFrameKey<F extends BadgeFrameFamily = BadgeFrameFamily> = `${F}FrameLandscape`
@@ -406,6 +406,59 @@ const RAW_BADGE_FRAME_REGISTRY: { readonly [F in BadgeFrameFamily]: RawFrameSpec
     geometryKey: "separate",
     labelKey: "ui.separateRatings",
   },
+  logo: {
+    param: "lfr",
+    key: "logoFrame",
+    defaultKey: "defaultLogoFrame",
+    // Solo Standard (Fresh/Card hanno i loro slot titolo e i controlli scala/offset).
+    variants: false,
+    shapes: {
+      // Tetto di upscale sulla sorgente del logo (TMDB ~500px): oltre resta centrato.
+      poster: { maxUpscale: 2, defaultBox: { x: 150, y: 760, w: 700, h: 200 } },
+      landscape: { maxUpscale: 2, defaultBox: { x: 47, y: 740, w: 400, h: 240 } },
+    },
+    geometryKey: "logo",
+    labelKey: "ui.logoSection",
+  },
+  // Badge superiore: classifica (`rfr`) ed extra (`xfr`) hanno una cornice ciascuna
+  // (stesso slot alto). Solo Standard (portrait + landscape); nastro/Coming Soon e Fresh/Card ignorano.
+  rank: {
+    param: "rfr",
+    key: "rankFrame",
+    defaultKey: "defaultRankFrame",
+    variants: false,
+    shapes: {
+      poster: { maxUpscale: 1.5, defaultBox: { x: 104, y: 13, w: 794, h: 132 } },
+      landscape: { maxUpscale: 1.5, defaultBox: { x: 255, y: 0, w: 491, h: 183 } },
+    },
+    geometryKey: "rank",
+    labelKey: "ui.rankFamily",
+  },
+  extra: {
+    param: "xfr",
+    key: "extraFrame",
+    defaultKey: "defaultExtraFrame",
+    variants: false,
+    shapes: {
+      poster: { maxUpscale: 1.5, defaultBox: { x: 310, y: 0, w: 380, h: 104 } },
+      landscape: { maxUpscale: 1.5, defaultBox: { x: 300, y: 0, w: 400, h: 183 } },
+    },
+    geometryKey: "extra",
+    labelKey: "ui.badgeExtraToggle",
+  },
+  // Bitmap genere Standard (genere + rating + anno + icona): fuori da bar/notch.
+  genre: {
+    param: "gfr",
+    key: "genreFrame",
+    defaultKey: "defaultGenreFrame",
+    variants: false,
+    shapes: {
+      poster: { maxUpscale: 1.5, defaultBox: { x: 70, y: 907, w: 860, h: 83 } },
+      landscape: { maxUpscale: 1.5, defaultBox: { x: 474, y: 808, w: 526, h: 169 } },
+    },
+    geometryKey: "genre",
+    labelKey: "ui.genreRatingBadge",
+  },
 }
 
 export const BADGE_FRAME_REGISTRY: { readonly [F in BadgeFrameFamily]: BadgeFrameFamilySpec<F> } = Object.fromEntries(
@@ -427,7 +480,7 @@ export const DEFAULT_LAND_FRAME_KEYS: readonly DefaultLandFrameKey[] = BADGE_FRA
 export type FrameFields = { [F in BadgeFrameFamily as FrameKey<F>]?: string | null }
 /** Campi cornice landscape flat (mapping, token, server defaults). */
 export type LandFrameFields = { [F in BadgeFrameFamily as LandFrameKey<F>]?: string | null }
-const frameSlotSchema = badgeFrameFieldSchema.nullable().optional()
+export const frameSlotSchema = badgeFrameFieldSchema.nullable().optional()
 type FrameSlotSchema = typeof frameSlotSchema
 
 /** Schemi zod dei campi flat cornice (mapping, config token). */

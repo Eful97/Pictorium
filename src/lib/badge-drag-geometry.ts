@@ -154,6 +154,10 @@ export interface FramedFlagsShape {
   readonly network: boolean
   readonly quality: boolean
   readonly separate: boolean
+  readonly logo: boolean
+  readonly rank: boolean
+  readonly extra: boolean
+  readonly genre: boolean
 }
 
 /**
@@ -192,7 +196,7 @@ export function parseBadgeDragGeometry(json: unknown): BadgeDragGeometry | null 
   }
   const framedRec = rec.framed && typeof rec.framed === "object" ? (rec.framed as Record<string, unknown>) : null
   const framed = framedRec && typeof framedRec.network === "boolean" && typeof framedRec.quality === "boolean"
-    ? { network: framedRec.network, quality: framedRec.quality, separate: framedRec.separate === true }
+    ? { network: framedRec.network, quality: framedRec.quality, separate: framedRec.separate === true, logo: framedRec.logo === true, rank: framedRec.rank === true, extra: framedRec.extra === true, genre: framedRec.genre === true }
     : undefined
   const fixedRaw = rec.fixedX
   const fixedRec = fixedRaw && typeof fixedRaw === "object" ? (fixedRaw as Record<string, unknown>) : {}

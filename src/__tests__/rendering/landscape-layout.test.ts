@@ -193,6 +193,24 @@ describe("landscape layout", () => {
     expect(await bottomLeftmostBrightX(unset)).toBeLessThanOrEqual(48)
   }, 60000)
 
+  it("drops the Cinematic Left corner scrim when blur is off (be=0)", async () => {
+    const midGray = await sharp({
+      create: { width: LAND_W, height: LAND_H, channels: 3, background: "#808080" },
+    }).jpeg().toBuffer()
+    const cornerLum = async (buf: Buffer): Promise<number> => {
+      const { data, info } = await sharp(buf).ensureAlpha().raw().toBuffer({ resolveWithObject: true })
+      const i = ((info.height - 12) * info.width + 12) * 4
+      return data[i]
+    }
+    const render = (logoAlign: "left" | "center", blurEnabled: boolean) =>
+      generatePosterBuffer(baseInput({ posterBuf: midGray, badgesEnabled: false, shape: "landscape", logoAlign, blurEnabled }))
+
+    // Senza blur lo scrim non esiste: left == center nell'angolo.
+    expect(await cornerLum(await render("left", false))).toBe(await cornerLum(await render("center", false)))
+    // Con blur attivo lo scrim d'angolo scurisce solo il layout left.
+    expect(await cornerLum(await render("left", true))).toBeLessThan(await cornerLum(await render("center", true)))
+  }, 60000)
+
   it("anchors the genre badge bottom-right in landscape instead of centered", async () => {
     const backdrop = await darkBackdrop()
     const poster = await darkPoster()

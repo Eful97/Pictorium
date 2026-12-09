@@ -269,6 +269,10 @@ interface PosterSaveDeps {
   qualityFrame: string | null
   networkFrame: string | null
   separateFrame: string | null
+  logoFrame: string | null
+  rankFrame: string | null
+  extraFrame: string | null
+  genreFrame: string | null
   /** `sepanc` (opzionale: i chiamanti senza colonna separati lo omettono = auto). */
   separateAnchor?: SeparateAnchor
   topBadgeAnchor: TopBadgeAnchor
@@ -383,6 +387,10 @@ export function usePosterSave(deps: PosterSaveDeps) {
     qualityFrame,
     networkFrame,
     separateFrame,
+    logoFrame,
+    rankFrame,
+    extraFrame,
+    genreFrame,
     separateAnchor,
     topBadgeAnchor,
     extraBadgeAnchor,
@@ -1350,7 +1358,7 @@ export function usePosterSave(deps: PosterSaveDeps) {
           // Cornici: una bozza invariata non congela il globale nel mapping (vedi titleFrameToSave).
           ...(Object.fromEntries(BADGE_FRAME_FAMILIES.map((f) => {
             const key = BADGE_FRAME_REGISTRY[f].key
-            const draft = ({ network: networkFrame, quality: qualityFrame, separate: separateFrame } as const)[f]
+            const draft = ({ network: networkFrame, quality: qualityFrame, separate: separateFrame, logo: logoFrame, rank: rankFrame, extra: extraFrame, genre: genreFrame } as const)[f]
             return [key, isLandscapeMode ? keepFlatKey(key, draft) : titleFrameToSave(draft, prevMapping?.[key])]
           })) as Partial<Record<FrameKey, string | null | undefined>>),
           // Cornici landscape (chiavi flat `<family>FrameLandscape`): la bozza e' quella della
@@ -1361,7 +1369,7 @@ export function usePosterSave(deps: PosterSaveDeps) {
             const prev = prevMapping?.[key]
             if (!frameShapeApplies(f, "landscape")) return [key, prev]
             if (isLandscapeMode) {
-              const draft = ({ network: networkFrame, quality: qualityFrame, separate: separateFrame } as Record<BadgeFrameFamily, string | null>)[f] ?? null
+              const draft = ({ network: networkFrame, quality: qualityFrame, separate: separateFrame, logo: logoFrame, rank: rankFrame, extra: extraFrame, genre: genreFrame } as Record<BadgeFrameFamily, string | null>)[f] ?? null
               return [key, titleFrameToSave(draft, prev)]
             }
             const stashed = landscapeStash?.[BADGE_FRAME_REGISTRY[f].key]

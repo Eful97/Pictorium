@@ -10,6 +10,7 @@ import type { PosterComposite } from "@/lib/poster-render-helpers"
 import { computeRegionStats } from "@/lib/image-utils"
 import { TOP_LIGHT_LUMINANCE } from "@/lib/constants"
 import { RENDER_VERSION } from "@/lib/render-version"
+import { containScale, frameToPx, serializeBadgeFrame, type BadgeFrame } from "@/lib/badge-frame"
 import type { BadgeBleed } from "@/lib/poster-render-helpers"
 import { readResponseBodyCapped } from "@/lib/outbound-stats"
 import { isTmdbImageCdnUrl } from "@/lib/resolve-image"
@@ -592,6 +593,31 @@ export function thumbnailBadgeSafeMarginY(width: number): number {
 }
 
 const THUMBNAIL_BADGE_GAP = 6
+/** Upscale caps for frames (the frame is a box the user draws; content is never stretched past these). */
+const STACK_FRAME_MAX_UPSCALE = 2
+const FILLER_FRAME_MAX_UPSCALE = 1.5
+
+/**
+ * Frame box (canvas px) clamped to the safe margins: clients crop thumbnails in
+ * rounded cards, so a frame can never push a badge into the cropped band. A frame
+ * entirely outside the safe area falls back to the safe area itself.
+ */
+function clampThumbnailFrameBox(
+  box: { left: number; top: number; w: number; h: number },
+  width: number,
+  height: number,
+  marginX: number,
+  marginY: number,
+): { left: number; top: number; w: number; h: number } {
+  const left = Math.max(marginX, box.left)
+  const top = Math.max(marginY, box.top)
+  const right = Math.min(width - marginX, box.left + box.w)
+  const bottom = Math.min(height - marginY, box.top + box.h)
+  if (right - left < 1 || bottom - top < 1) {
+    return { left: marginX, top: marginY, w: Math.max(1, width - marginX * 2), h: Math.max(1, height - marginY * 2) }
+  }
+  return { left, top, w: right - left, h: bottom - top }
+}
 
 /**
  * Source size of the still fetch for an allowlisted canvas width.
@@ -916,6 +942,10 @@ export interface ThumbnailCacheKeyInput {
    * so a garbage value can never fragment the cache.
    */
   readonly fillerLang?: string
+  /** Stack frame (`vfr`); absent = historical placement and key. */
+  readonly stackFrame?: BadgeFrame | null
+  /** Filler chip frame (`ffr`); only part of the key when a `corner` chip is drawn. */
+  readonly fillerFrame?: BadgeFrame | null
 }
 
 /**
@@ -995,9 +1025,15 @@ export function thumbnailCacheKey(input: ThumbnailCacheKeyInput): string {
   const fillerFragment = input.filler
     ? `:fl${input.filler}:fln${fillerLanguageTag(input.fillerLang)}:fls${input.fillerStyle ?? "corner"}`
     : ""
+  // Frames: an explicit frame is a different image. Absent = no fragment (byte-identical
+  // key). The filler frame only counts when a `corner` chip is actually drawn.
+  const stackFrameFragment = input.stackFrame ? `:vfr${serializeBadgeFrame(input.stackFrame)}` : ""
+  const fillerFrameFragment = input.filler && (input.fillerStyle ?? "corner") === "corner" && input.fillerFrame
+    ? `:ffr${serializeBadgeFrame(input.fillerFrame)}`
+    : ""
   // RENDER_VERSION namespaces the entry like the poster key: a renderer change
   // can never be served from a pre-change PNG.
-  return `thumbnail:v${RENDER_VERSION}:episode:${input.seriesId}:${input.seasonNumber}:${input.episodeNumber}:${stillPathHash(input.still)}:${input.width}:${input.badges}:bs${badgeStyle}:a${anchor}:x${ox}:y${oy}:sc${scale}:mx${THUMBNAIL_BADGE_SAFE_MARGIN_X}:my${THUMBNAIL_BADGE_SAFE_MARGIN_Y}:pr${provider}:src${voteSource}:si${stills}:b${input.blur ? 1 : 0}:${input.languages}${rotationFragment}${epochFragment}${fillerFragment}`
+  return `thumbnail:v${RENDER_VERSION}:episode:${input.seriesId}:${input.seasonNumber}:${input.episodeNumber}:${stillPathHash(input.still)}:${input.width}:${input.badges}:bs${badgeStyle}:a${anchor}:x${ox}:y${oy}:sc${scale}:mx${THUMBNAIL_BADGE_SAFE_MARGIN_X}:my${THUMBNAIL_BADGE_SAFE_MARGIN_Y}:pr${provider}:src${voteSource}:si${stills}:b${input.blur ? 1 : 0}:${input.languages}${rotationFragment}${epochFragment}${fillerFragment}${stackFrameFragment}${fillerFrameFragment}`
 }
 
 export class ThumbnailRenderError extends Error {
@@ -1202,6 +1238,17 @@ export interface RenderEpisodeThumbnailInput {
    * classified episode never renders an unlabeled or raw-key chip.
    */
   readonly fillerLabel?: string | null
+  /**
+   * Frame (`x,y,w,h` permille of the thumbnail canvas) of the vote/custom badge
+   * stack. When set it replaces anchor/offset/scale: the stack is scaled as one
+   * unit (contain, centred) into the frame. Absent = historical placement.
+   */
+  readonly stackFrame?: BadgeFrame | null
+  /**
+   * Frame of the filler chip (`corner` style only; strip/notch ignore it).
+   * The chip is contained and centred in the frame; the auto stack avoids it.
+   */
+  readonly fillerFrame?: BadgeFrame | null
   readonly signal?: AbortSignal
 }
 
@@ -1222,6 +1269,11 @@ export interface RenderEpisodeThumbnailResult {
   readonly stillSource: ThumbnailStillSource
   /** Visible stack box on the thumbnail canvas (drag/debug geometry). */
   readonly geometry: { readonly left: number; readonly top: number; readonly w: number; readonly h: number }
+  /** Visible body of the `corner` filler chip (canvas px); absent when no corner chip is drawn. */
+  readonly fillerGeometry?: { readonly left: number; readonly top: number; readonly w: number; readonly h: number }
+  /** True when an explicit frame placed the vote/custom stack / the corner chip. */
+  readonly stackFramed?: boolean
+  readonly fillerFramed?: boolean
 }
 
 /** `badges` diagnostics payload the shared enlarged-preview drag layer parses. */
@@ -1229,13 +1281,17 @@ export interface ThumbnailBadgeGeometryReport {
   readonly badges: {
     readonly canvasW: number
     readonly canvasH: number
-    /** No independent top slot exists on a thumbnail. */
-    readonly kind: null
+    /** `extra` = the corner filler chip is drawn (its frame family); otherwise no top slot. */
+    readonly kind: "extra" | null
     readonly layout: "ranked"
     /** The badge stack is the single movable family (`genre`). */
     readonly families: {
       readonly genre: RenderEpisodeThumbnailResult["geometry"]
+      /** Corner filler chip body (frame family `extra` of the shared drag layer). */
+      readonly extra?: RenderEpisodeThumbnailResult["geometry"]
     }
+    /** Server truth for the frame locks: stack = `genre`, chip = `extra`. */
+    readonly framed: Record<"network" | "quality" | "separate" | "logo" | "rank" | "extra" | "genre", boolean>
     /** The stack X offset is always applied: no locked axis. */
     readonly fixedX: Record<string, boolean>
     /** Every pill moves with the stack: no per-item or ghost targets. */
@@ -1255,15 +1311,19 @@ export interface ThumbnailBadgeGeometryReport {
  * per-item/ghost targets.
  */
 export function thumbnailBadgeGeometryReport(
-  result: Pick<RenderEpisodeThumbnailResult, "w" | "h" | "geometry">,
+  result: Pick<RenderEpisodeThumbnailResult, "w" | "h" | "geometry" | "fillerGeometry" | "stackFramed" | "fillerFramed">,
 ): ThumbnailBadgeGeometryReport {
   return {
     badges: {
       canvasW: result.w,
       canvasH: result.h,
-      kind: null,
+      kind: result.fillerGeometry ? "extra" : null,
       layout: "ranked",
-      families: { genre: result.geometry },
+      families: { genre: result.geometry, ...(result.fillerGeometry ? { extra: result.fillerGeometry } : {}) },
+      framed: {
+        network: false, quality: false, separate: false, logo: false, rank: false,
+        extra: result.fillerFramed === true, genre: result.stackFramed === true,
+      },
       fixedX: {},
       items: [],
     },
@@ -1541,7 +1601,9 @@ export async function renderEpisodeThumbnail(input: RenderEpisodeThumbnailInput)
   const badgeStyle = input.badgeStyle ?? DEFAULT_THUMBNAIL_BADGE_STYLE
   // Badge-stack scale (percent of the standard render). 100 = historical size
   // and the exact old pipeline (the bitmap is never touched).
-  const badgeScale = input.badgeScale ?? DEFAULT_THUMBNAIL_BADGE_SCALE
+  // With a stack frame the frame owns the size: badges are built at 100 and scaled once, as a unit, below.
+  const stackFrame = input.stackFrame ?? null
+  const badgeScale = stackFrame ? DEFAULT_THUMBNAIL_BADGE_SCALE : (input.badgeScale ?? DEFAULT_THUMBNAIL_BADGE_SCALE)
   // The branded path is its own material: only an explicit `branded` choice
   // selects it, and then bordo/vetro/pill are ignored. Other styles ignore
   // brand entirely (custom ratings fall back to the neutral text pill).
@@ -1729,8 +1791,31 @@ export async function renderEpisodeThumbnail(input: RenderEpisodeThumbnailInput)
     composites.push({ input: fillerNotch.png, left: fillerNotch.left - TOP_SHADOW_PAD, top: 0 })
     rendered.filler = true
   }
+  // Frame of the corner chip: contained + centred in the (safe-clamped) frame.
+  let fillerRect: { left: number; top: number; w: number; h: number } | null = null
+  let fillerFramed = false
   if (fillerBanner) {
-    composites.push({ input: fillerBanner.png, left: 0, top: 0 })
+    const fillerBox = fillerStyle === "corner" && input.fillerFrame
+      ? clampThumbnailFrameBox(frameToPx(input.fillerFrame, width, height), width, height, thumbnailBadgeSafeMarginX(width), thumbnailBadgeSafeMarginY(width))
+      : null
+    if (fillerBox) {
+      const k = containScale(fillerBanner.w, fillerBanner.h, fillerBox.w, fillerBox.h, FILLER_FRAME_MAX_UPSCALE)
+      const bmpW = FILLER_CHIP_MARGIN + fillerBanner.w + FILLER_BANNER_SHADOW_PAD
+      const bmpH = FILLER_CHIP_MARGIN + fillerBanner.h + FILLER_BANNER_SHADOW_PAD
+      const scaled = k === 1
+        ? fillerBanner.png
+        : await sharp(fillerBanner.png).resize(Math.max(1, Math.round(bmpW * k)), Math.max(1, Math.round(bmpH * k)), { fit: "fill" }).png().toBuffer()
+      const bodyW = Math.max(1, Math.round(fillerBanner.w * k))
+      const bodyH = Math.max(1, Math.round(fillerBanner.h * k))
+      const bodyLeft = Math.round(fillerBox.left + (fillerBox.w - bodyW) / 2)
+      const bodyTop = Math.round(fillerBox.top + (fillerBox.h - bodyH) / 2)
+      composites.push({ input: scaled, left: bodyLeft - Math.round(FILLER_CHIP_MARGIN * k), top: bodyTop - Math.round(FILLER_CHIP_MARGIN * k) })
+      fillerRect = { left: bodyLeft, top: bodyTop, w: bodyW, h: bodyH }
+      fillerFramed = true
+    } else {
+      composites.push({ input: fillerBanner.png, left: 0, top: 0 })
+      if (fillerStyle === "corner") fillerRect = { left: FILLER_CHIP_MARGIN, top: FILLER_CHIP_MARGIN, w: fillerBanner.w, h: fillerBanner.h }
+    }
     rendered.filler = true
   }
   // Corner-anchored stack (default top-right = TOP convention). `badgeBody`
@@ -1749,20 +1834,39 @@ export async function renderEpisodeThumbnail(input: RenderEpisodeThumbnailInput)
   const rawOffsetY = input.offsetY ?? 0
   const anchorRight = anchor === "tr" || anchor === "br"
   const anchorBottom = anchor === "bl" || anchor === "br"
+  // Stack frame: one contain factor on the union box of the (100%) badges, applied to each badge
+  // separately (the frosted-glass underlay is per layer) and to the gap; centred in the frame.
+  const stackFrameBox = stackFrame
+    ? clampThumbnailFrameBox(frameToPx(stackFrame, width, height), width, height, safeMarginX, safeMarginY)
+    : null
+  let stackScalePct = 100
+  let stackGap = THUMBNAIL_BADGE_GAP
+  if (stackFrameBox && (voteBadge || customBadge)) {
+    const raw = [voteBadge, customBadge].filter((b): b is ThumbnailBadge => b !== null).map((b) => badgeBody(b))
+    const rawH = raw.reduce((sum, body) => sum + body.h, 0) + THUMBNAIL_BADGE_GAP * Math.max(0, raw.length - 1)
+    const rawW = raw.reduce((max, body) => Math.max(max, body.w), 0)
+    const k = containScale(rawW, rawH, stackFrameBox.w, stackFrameBox.h, STACK_FRAME_MAX_UPSCALE)
+    stackScalePct = k * 100
+    if (k !== 1) {
+      stackGap = Math.max(1, Math.round(THUMBNAIL_BADGE_GAP * k))
+      if (voteBadge) voteBadge = await scaleThumbnailBadge(voteBadge, k * 100)
+      if (customBadge) customBadge = await scaleThumbnailBadge(customBadge, k * 100)
+    }
+  }
   const stack = [voteBadge, customBadge].filter((b): b is ThumbnailBadge => b !== null)
   const stackBodies = stack.map((badge) => badgeBody(badge))
   const stackH = stackBodies.reduce((sum, body) => sum + body.h, 0)
-    + THUMBNAIL_BADGE_GAP * Math.max(0, stackBodies.length - 1)
+    + stackGap * Math.max(0, stackBodies.length - 1)
   const widestBody = stackBodies.reduce((max, body) => Math.max(max, body.w), 0)
   // The corner chip occupies the top-left. A `tl` stack always starts below it;
   // a `tr` stack moves ONLY when the chip actually reaches its box (long label),
   // and bottom anchors never move. `fillerBanner.w` is the visible plate width.
   // A full-width strip covers the whole top edge, so both top anchors move
   // below it; bottom anchors keep their historical placement.
-  const cornerChipWidth = fillerBanner && fillerStyle === "corner" ? FILLER_CHIP_MARGIN + fillerBanner.w : 0
+  const cornerChipWidth = fillerBanner && fillerStyle === "corner" && !fillerFramed ? FILLER_CHIP_MARGIN + fillerBanner.w : 0
   const topStackBody = stackBodies[0]
   const trCollides =
-    fillerStyle === "corner" && anchor === "tr" && topStackBody
+    fillerStyle === "corner" && !fillerFramed && anchor === "tr" && topStackBody
       ? cornerChipWidth + THUMBNAIL_BADGE_GAP > width - safeMarginX - topStackBody.w
       : false
   const maxOffsetX = Math.max(0, width - safeMarginX * 2 - widestBody)
@@ -1776,7 +1880,16 @@ export async function renderEpisodeThumbnail(input: RenderEpisodeThumbnailInput)
     && stackLeftX < fillerNotch.left + fillerNotch.w + THUMBNAIL_BADGE_GAP
     && stackLeftX + widestBody > fillerNotch.left - THUMBNAIL_BADGE_GAP
   const notchShift = fillerNotch && notchFillerHit ? fillerNotch.h + THUMBNAIL_BADGE_GAP : 0
-  const bannerShift = fillerBanner && !anchorBottom
+  // Framed chip: the chip is wherever the user put it, so the historical top-left rules do not apply.
+  // An auto (unframed) top stack moves below the chip only when their boxes actually meet.
+  const offsetYForHit = Math.max(0, rawOffsetY)
+  const framedChipHit = fillerFramed && fillerRect !== null && !stackFrameBox && !anchorBottom
+    && stackLeftX < fillerRect.left + fillerRect.w + THUMBNAIL_BADGE_GAP
+    && stackLeftX + widestBody > fillerRect.left - THUMBNAIL_BADGE_GAP
+    && safeMarginY + offsetYForHit < fillerRect.top + fillerRect.h + THUMBNAIL_BADGE_GAP
+    && safeMarginY + offsetYForHit + stackH > fillerRect.top - THUMBNAIL_BADGE_GAP
+  const framedChipShift = framedChipHit && fillerRect ? Math.max(0, fillerRect.top + fillerRect.h + THUMBNAIL_BADGE_GAP - safeMarginY) : 0
+  const bannerShift = stackFrameBox ? 0 : fillerFramed ? framedChipShift : fillerBanner && !anchorBottom
     ? fillerStyle === "strip"
       ? fillerBanner.h + THUMBNAIL_BADGE_GAP
       : anchor === "tl" || trCollides
@@ -1789,7 +1902,10 @@ export async function renderEpisodeThumbnail(input: RenderEpisodeThumbnailInput)
   const offsetY = anchorBottom
     ? Math.max(-maxOffsetY, Math.min(0, rawOffsetY))
     : Math.max(0, Math.min(maxOffsetY, rawOffsetY))
-  let cursorTop = (anchorBottom ? height - safeMarginY - stackH : safeMarginY + bannerShift) + offsetY
+  let cursorTop = stackFrameBox
+    ? Math.round(stackFrameBox.top + (stackFrameBox.h - stackH) / 2)
+    : (anchorBottom ? height - safeMarginY - stackH : safeMarginY + bannerShift) + offsetY
+  const stackFrameLeft = stackFrameBox ? Math.round(stackFrameBox.left + (stackFrameBox.w - widestBody) / 2) : 0
   let unionLeft = Number.POSITIVE_INFINITY
   let unionTop = Number.POSITIVE_INFINITY
   let unionRight = 0
@@ -1797,7 +1913,9 @@ export async function renderEpisodeThumbnail(input: RenderEpisodeThumbnailInput)
   for (let i = 0; i < stack.length; i++) {
     const badge = stack[i]!
     const body = stackBodies[i]!
-    const bodyLeft = (anchorRight ? width - safeMarginX - body.w : safeMarginX) + offsetX
+    const bodyLeft = stackFrameBox
+      ? Math.round(stackFrameLeft + (widestBody - body.w) / 2)
+      : (anchorRight ? width - safeMarginX - body.w : safeMarginX) + offsetX
     const canvas = badgeCanvasForBody(bodyLeft, cursorTop, badge)
     let layerPng = badge.png
     if (voteIsGlass && badge === voteBadge) {
@@ -1805,7 +1923,8 @@ export async function renderEpisodeThumbnail(input: RenderEpisodeThumbnailInput)
       // exactly this canvas/position.
       const stats = await computeRegionStats(base, bodyLeft, cursorTop, body.w, body.h, { width, height })
       if (stats && stats.mean / 255 > TOP_LIGHT_LUMINANCE) {
-        const light = await fitVote(await renderNeutralVote(true))
+        const light0 = await fitVote(await renderNeutralVote(true))
+        const light = light0 && stackScalePct !== 100 ? await scaleThumbnailBadge(light0, stackScalePct) : light0
         if (light) layerPng = light.png
       }
     }
@@ -1816,7 +1935,7 @@ export async function renderEpisodeThumbnail(input: RenderEpisodeThumbnailInput)
     unionTop = Math.min(unionTop, cursorTop)
     unionRight = Math.max(unionRight, bodyLeft + body.w)
     unionBottom = Math.max(unionBottom, cursorTop + body.h)
-    cursorTop += body.h + THUMBNAIL_BADGE_GAP
+    cursorTop += body.h + stackGap
   }
   const geometry = stack.length > 0
     ? { left: unionLeft, top: unionTop, w: unionRight - unionLeft, h: unionBottom - unionTop }
@@ -1830,5 +1949,5 @@ export async function renderEpisodeThumbnail(input: RenderEpisodeThumbnailInput)
     if (glassLayers.size > 0) await insertFrostedGlassUnderlays(pipeline, composites, glassLayers, width, height)
     png = await pipeline.composite(composites).png().toBuffer()
   }
-  return { png, w: width, h: height, rendered, voteSource, stillSource, geometry }
+  return { png, w: width, h: height, rendered, voteSource, stillSource, geometry, ...(fillerRect ? { fillerGeometry: fillerRect } : {}), stackFramed: stackFrameBox !== null && stack.length > 0, fillerFramed }
 }

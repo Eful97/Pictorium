@@ -6,7 +6,7 @@
  */
 
 import { SEPARATE_BOTTOM_COLORS } from "@/lib/badge-styles"
-import { frameFieldSchemas, landFrameFieldSchemas, variantFrameFieldSchemas } from "@/lib/badge-frame"
+import { frameSlotSchema, frameFieldSchemas, landFrameFieldSchemas, variantFrameFieldSchemas } from "@/lib/badge-frame"
 import { BADGE_OVERFLOW_MODES } from "@/lib/badge-overflow"
 import { LOGO_ANCHORS } from "@/lib/logo-layout"
 import { QUALITY_ANCHORS, SEPARATE_ANCHORS, BOTTOM_ANCHORS, TOP_BADGE_ANCHORS, EXTRA_BADGE_ANCHORS } from "@/lib/badge-anchor"
@@ -287,6 +287,8 @@ export const configTokenSchema = z.object({
   // Layout of the filler banner (meta-only, flat): `corner` is the historical
   // compact chip and also the absent default; `strip` is the full-width plate.
   thumbnailFillerStyle: z.enum(["corner", "strip", "notch"]).optional(),
+  thumbnailStackFrame: frameSlotSchema,
+  thumbnailFillerFrame: frameSlotSchema,
   hubMode: z.enum(["all", "catalogs", "search"]).optional(),
   // Regione classifiche (codice JW "IT"/"US"... o slug FlixPatrol): validazione
   // lasca di proposito, la normalizzazione fail-closed avviene in risoluzione.

@@ -340,6 +340,10 @@ export default function EditView() {
       networkFrame: ed.networkFrame,
       qualityFrame: ed.qualityFrame,
       separateFrame: ed.separateFrame,
+      logoFrame: ed.logoFrame,
+      rankFrame: ed.rankFrame,
+      extraFrame: ed.extraFrame,
+      genreFrame: ed.genreFrame,
       separateAnchor: ed.separateAnchor,
       topBadgeAnchor: ed.topBadgeAnchor,
       extraBadgeAnchor: ed.extraBadgeAnchor,
@@ -389,7 +393,7 @@ export default function EditView() {
       },
     ed.defaultPosterShape,
     mappingVisualDefaults,
-  ), [previewPosterFilePath, ed.networkFrame, ed.qualityFrame, ed.separateFrame, previewCustomPosterUrl, selectedBackdropFilePath, selectedCustomBackdropUrl, selectedLogo?.file_path, selectedMapping, isLandscapeTuning, ed.posterShape, ed.logoDisabled, ed.landscapeBlur, ed.gradientHeight, ed.blurEnabled, ed.blurIntensity, ed.blurFade, ed.blurDarkness, ed.tintStrength, ed.topShade, ed.topShadeHeight, ed.logoScale, ed.logoOffsetX, ed.logoOffsetY, ed.topBadgeScale, ed.topBadgeOffsetX, ed.topBadgeOffsetY, ed.extraBadgeScale, ed.extraBadgeOffsetX, ed.extraBadgeOffsetY, ed.genreBadgeScale, ed.genreBadgeOffsetX, ed.genreBadgeOffsetY, ed.qualityBadgeScale, ed.qualityBadgeOffsetX, ed.qualityBadgeOffsetY, ed.separateBadgeScale, ed.separateBadgeOffsetX, ed.separateBadgeOffsetY, ed.badgeItemTransforms, ed.networkLogoScale, ed.networkLogoOffsetX, ed.networkLogoOffsetY, ed.backdropScale, ed.backdropOffsetX, ed.backdropOffsetY, ed.globalBadges, ed.rankingBadges, ed.badgeGenre, ed.badgeYear, ed.badgeRating, ed.badgeQuality, ed.customRatings, ed.separateRatings, ed.separateRatingsStyle, ed.posterLayout, ed.posterFreshScope, ed.networkLogo, ed.ribbonEnabled, ed.networkLogoPosition, ed.logoAnchor, ed.qualityAnchor, ed.separateAnchor, ed.topBadgeAnchor, ed.extraBadgeAnchor, ed.bottomAnchor, ed.networkLogoFollowTitle, ed.qualityBadgeStyle, ed.qualityGroupLayout, ed.badgeStyle, ed.rankingBadgeStyle, ed.extraBadgeStyle, ed.badgeFont, ed.awardBadgeStyle, ed.customBadge, ed.ageBadge, ed.ageCountry, ed.ageBadgeStyle, ed.videoFormats, ed.ratingSources, ed.seasonalTheme, accentColor, autoAccentColor, ed.logoText, ed.logoFont, portraitBaseBackdropPath, mappingVisualDefaults, ed.landscape, ed.defaultGradientHeight, ed.defaultBlurEnabled, ed.defaultBlurIntensity, ed.defaultBlurFade, ed.defaultBlurDarkness, ed.defaultTintStrength, ed.defaultTopShade, ed.defaultTopShadeHeight, ed.defaultPosterShape])
+  ), [previewPosterFilePath, ed.networkFrame, ed.qualityFrame, ed.separateFrame, ed.logoFrame, ed.rankFrame, ed.extraFrame, ed.genreFrame, previewCustomPosterUrl, selectedBackdropFilePath, selectedCustomBackdropUrl, selectedLogo?.file_path, selectedMapping, isLandscapeTuning, ed.posterShape, ed.logoDisabled, ed.landscapeBlur, ed.gradientHeight, ed.blurEnabled, ed.blurIntensity, ed.blurFade, ed.blurDarkness, ed.tintStrength, ed.topShade, ed.topShadeHeight, ed.logoScale, ed.logoOffsetX, ed.logoOffsetY, ed.topBadgeScale, ed.topBadgeOffsetX, ed.topBadgeOffsetY, ed.extraBadgeScale, ed.extraBadgeOffsetX, ed.extraBadgeOffsetY, ed.genreBadgeScale, ed.genreBadgeOffsetX, ed.genreBadgeOffsetY, ed.qualityBadgeScale, ed.qualityBadgeOffsetX, ed.qualityBadgeOffsetY, ed.separateBadgeScale, ed.separateBadgeOffsetX, ed.separateBadgeOffsetY, ed.badgeItemTransforms, ed.networkLogoScale, ed.networkLogoOffsetX, ed.networkLogoOffsetY, ed.backdropScale, ed.backdropOffsetX, ed.backdropOffsetY, ed.globalBadges, ed.rankingBadges, ed.badgeGenre, ed.badgeYear, ed.badgeRating, ed.badgeQuality, ed.customRatings, ed.separateRatings, ed.separateRatingsStyle, ed.posterLayout, ed.posterFreshScope, ed.networkLogo, ed.ribbonEnabled, ed.networkLogoPosition, ed.logoAnchor, ed.qualityAnchor, ed.separateAnchor, ed.topBadgeAnchor, ed.extraBadgeAnchor, ed.bottomAnchor, ed.networkLogoFollowTitle, ed.qualityBadgeStyle, ed.qualityGroupLayout, ed.badgeStyle, ed.rankingBadgeStyle, ed.extraBadgeStyle, ed.badgeFont, ed.awardBadgeStyle, ed.customBadge, ed.ageBadge, ed.ageCountry, ed.ageBadgeStyle, ed.videoFormats, ed.ratingSources, ed.seasonalTheme, accentColor, autoAccentColor, ed.logoText, ed.logoFont, portraitBaseBackdropPath, mappingVisualDefaults, ed.landscape, ed.defaultGradientHeight, ed.defaultBlurEnabled, ed.defaultBlurIntensity, ed.defaultBlurFade, ed.defaultBlurDarkness, ed.defaultTintStrength, ed.defaultTopShade, ed.defaultTopShadeHeight, ed.defaultPosterShape])
   const mappingDirty = mappingDirtyBase
 
   const [saveState, setSaveState] = useState<"idle" | "saving" | "error">("idle")
@@ -854,6 +858,10 @@ export default function EditView() {
       networkFrame: ed.networkFrame,
       qualityFrame: ed.qualityFrame,
       separateFrame: ed.separateFrame,
+      logoFrame: ed.logoFrame,
+      rankFrame: ed.rankFrame,
+      extraFrame: ed.extraFrame,
+      genreFrame: ed.genreFrame,
       separateAnchor: ed.separateAnchor,
       topBadgeAnchor: ed.topBadgeAnchor,
       extraBadgeAnchor: ed.extraBadgeAnchor,

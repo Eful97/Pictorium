@@ -8,7 +8,8 @@ import type { BadgeFamilyMove, BadgeGeometryFamily, BadgeItemMove } from "@/comp
 import { useBadgeDragGeometry } from "@/lib/useBadgeDragGeometry"
 import { usePosterEditorOptional } from "@/lib/contexts/PosterEditorContext"
 import { qualityGroupNotchMaterial, columnNotchMaterialOf } from "@/lib/badge-styles"
-import { defaultFrameKeyFor, frameAppliesFor, frameFromReportedBox, frameLayoutOfPosterLayout, moveFrame, notchFrameToEdge, parseBadgeFrame, resizeFrame, serializeBadgeFrame, type BadgeFrame, type BadgeFrameFamily, type FrameCorner, type FrameLayout } from "@/lib/badge-frame"
+import { genreFrameApplies, topFrameApplies } from "@/lib/badge-layout"
+import { BADGE_FRAME_FAMILIES, BADGE_FRAME_REGISTRY, defaultFrameKeyFor, frameAppliesFor, frameFromReportedBox, frameLayoutOfPosterLayout, moveFrame, notchFrameToEdge, parseBadgeFrame, resizeFrame, serializeBadgeFrame, type BadgeFrame, type BadgeFrameFamily, type FrameCorner, type FrameLayout } from "@/lib/badge-frame"
 import { effectiveSnapThreshold } from "@/lib/drag-snap"
 import { DragGridOverlay } from "@/components/settings/DragGridControls"
 import { FRESH_TITLE_LOGO_MAX_SCALE, STANDARD_TITLE_LOGO_MAX_SCALE } from "@/lib/logo-selection"
@@ -453,7 +454,9 @@ export function PosterBadgeDragLayer({
    * e con la linguetta notch: la UI segue lo stesso criterio, così non blocca
    * mai handle che non muovono nulla. Fuori da questo perimetro il rect non esiste.
    */
-  const fixedRendered = (defaults.posterLayout === "fresh" || configuredCard)
+  // Miniature: niente layout poster (Fresh/Card non esistono sul thumbnail).
+  const thumbSurface = adapter?.thumbnailSurface === true
+  const fixedRendered = !thumbSurface && (defaults.posterLayout === "fresh" || configuredCard)
     && (frameCtx?.posterFreshScope === "all" || shown?.layout === "ranked")
   // Fresh/Card renderizzati: cornice PROPRIA del layout (`default*FrameFresh`/`Card`,
   // solo portrait) per network e qualità; Standard (anche ricaduto) = cornice Standard.
@@ -466,7 +469,9 @@ export function PosterBadgeDragLayer({
   const frameSurface = enabled && frameCtx !== null
     && (adapter ? titleFrameSurface && frameLayout === "standard" : true)
   // Per shape + layout: il default letto/scritto e' quello del layout renderizzato.
-  const frameFamOn = (family: FrameFamily): boolean => frameSurface && frameAppliesFor(family, shape, frameLayout)
+  // Miniature: solo pila (`genre`) e chip filler (`extra`); nessun gate di stile/layout poster.
+  const frameFamOn = (family: FrameFamily): boolean => frameSurface
+    && (thumbSurface ? family === "genre" || family === "extra" : frameAppliesFor(family, shape, frameLayout))
   // Sorgente: superficie defaults = default globale del layout; per-titolo = bozza
   // del titolo per la forma corrente (null = eredita, gestito come cornice virtuale).
   const frameDefaultOf = (family: FrameFamily): string | null => titleFrameSurface
@@ -528,6 +533,32 @@ export function PosterBadgeDragLayer({
   // tranne sul notch dove la X è agganciata al bordo scelto (destra/sinistra) e
   // la Y scorre lungo il bordo. Il notch parte dalla cornice virtuale (box
   // reale) finché non è esplicito, così il contorno coincide col badge.
+  // Cornice logo del titolo (solo Standard): il box riportato del logo fa da
+  // cornice virtuale; il primo gesto scrive `lfr` esplicito.
+  const logoFramable = frameFamOn("logo") && frameCtx !== null && !!shown?.boxes.logo
+  const frameLogoExplicit = logoFramable && frameCtx ? parseBadgeFrame(frameDefaultOf("logo")) : null
+  const frameLogo = logoFramable ? (frameLogoExplicit ?? frameVirtualOf("logo")) : null
+  // Badge superiore (rank o extra: quello mostrato) e genere: stessi gate del
+  // server (topFrameApplies/genreFrameApplies). Il corpo riportato è la cornice virtuale.
+  // Defaults: stili PER SHAPE (landscape può avere stili propri, come per la qualità).
+  const [defaultBadgeStyleScoped] = shapeBadgeDefaults.scoped("badgeStyle", frameCtx?.defaultBadgeStyle, () => undefined)
+  const [defaultRankStyleScoped] = shapeBadgeDefaults.scoped("rankingBadgeStyle", frameCtx?.defaultRankingBadgeStyle, () => undefined)
+  const [defaultExtraStyleScoped] = shapeBadgeDefaults.scoped("extraBadgeStyle", frameCtx?.defaultExtraBadgeStyle, () => undefined)
+  const frameBadgeStyle = titleFrameSurface ? frameCtx?.badgeStyle : defaultBadgeStyleScoped
+  const frameRankStyle = titleFrameSurface ? frameCtx?.rankingBadgeStyle : defaultRankStyleScoped
+  const frameExtraStyle = titleFrameSurface ? frameCtx?.extraBadgeStyle : defaultExtraStyleScoped
+  const shownTopFamily: "rank" | "extra" | null = shown?.kind === "extra" ? "extra" : shown?.kind === "rank" ? "rank" : null
+  const topFrameOn = (family: "rank" | "extra"): boolean => shownTopFamily === family && frameLayout === "standard" && frameFamOn(family)
+    && !!shown?.boxes[family] && frameCtx !== null
+    && (thumbSurface || topFrameApplies({ topBadgeType: family, rankingBadgeStyle: frameRankStyle ?? "default", extraBadgeStyle: frameExtraStyle, showComingSoon: false, hasTopBadge: true }))
+  const genreFramable = frameLayout === "standard" && frameFamOn("genre") && !!shown?.boxes.genre && frameCtx !== null
+    && (thumbSurface || genreFrameApplies({ badgeStyle: frameBadgeStyle, posterLayout: "standard" }))
+  const frameRankExplicit = topFrameOn("rank") && frameCtx ? parseBadgeFrame(frameDefaultOf("rank")) : null
+  const frameExtraExplicit = topFrameOn("extra") && frameCtx ? parseBadgeFrame(frameDefaultOf("extra")) : null
+  const frameGenreExplicit = genreFramable && frameCtx ? parseBadgeFrame(frameDefaultOf("genre")) : null
+  const frameRank = topFrameOn("rank") ? (frameRankExplicit ?? frameVirtualOf("rank")) : null
+  const frameExtra = topFrameOn("extra") ? (frameExtraExplicit ?? frameVirtualOf("extra")) : null
+  const frameGenre = genreFramable ? (frameGenreExplicit ?? frameVirtualOf("genre")) : null
   const frameSeparate = separateFramable
     ? (() => {
         const virtual = frameVirtualOf("separate")
@@ -546,16 +577,19 @@ export function PosterBadgeDragLayer({
     network: frameNetworkExplicit !== null,
     quality: frameQualityExplicit !== null,
     separate: frameSeparateExplicit !== null,
+    logo: frameLogoExplicit !== null,
+    rank: frameRankExplicit !== null,
+    extra: frameExtraExplicit !== null,
+    genre: frameGenreExplicit !== null,
   })
   const framedNetwork = framedFlags.network
   const framedQuality = framedFlags.quality
   const framedSeparate = framedFlags.separate
+  const framedLogo = framedFlags.logo
   const isFramedFamily = useCallback(
-    (family: BadgeDragFamily): boolean =>
-      (family === "network" && framedNetwork)
-      || (family === "quality" && framedQuality)
-      || (family === "separate" && framedSeparate),
-    [framedNetwork, framedQuality, framedSeparate],
+    (family: BadgeDragFamily): boolean => (framedFlags as unknown as Record<string, boolean>)[family] === true,
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- framedFlags è ricreato a ogni render: dipende dai suoi valori
+    [framedNetwork, framedQuality, framedSeparate, framedLogo, framedFlags.rank, framedFlags.extra, framedFlags.genre],
   )
   const scaleLayout: BadgeScaleLayout =
     defaults.posterLayout === "fresh" ? "fresh" : cardLayoutActive ? "card" : "standard"
@@ -957,10 +991,10 @@ export function PosterBadgeDragLayer({
   /** Frames of a notch tab (separate column / quality group): X picks the edge, Y slides. */
   const isNotchFrameFamily = (family: FrameFamily): boolean =>
     (family === "separate" && separateNotch) || (family === "quality" && qualityNotch)
-  const frameDisplayOf = (family: FrameFamily): BadgeFrame | null => (family === "network" ? frameNetwork : family === "quality" ? frameQuality : family === "separate" ? frameSeparate : null)
+  const frameDisplayOf = (family: FrameFamily): BadgeFrame | null => (family === "network" ? frameNetwork : family === "quality" ? frameQuality : family === "separate" ? frameSeparate : family === "logo" ? frameLogo : family === "rank" ? frameRank : family === "extra" ? frameExtra : family === "genre" ? frameGenre : null)
   // Cornice (virtuale o esplicita) disegnata sopra l'handle: l'handle non riceve puntatore.
   const frameOverlays = (family: BadgeDragFamily): boolean =>
-    frameSurface && (family === "network" || family === "quality" || family === "separate") && frameDisplayOf(family) !== null
+    frameSurface && (BADGE_FRAME_FAMILIES as readonly string[]).includes(family) && frameDisplayOf(family as FrameFamily) !== null
 
   /** Scrive una cornice in una sola update (valore canonico `x,y,w,h`). */
   const writeFrame = (family: FrameFamily, frame: BadgeFrame) => {
@@ -1760,13 +1794,13 @@ export function PosterBadgeDragLayer({
           />
         ),
       )}
-      {frameSurface && (["network", "quality", "separate"] as const).map((family) => {
+      {frameSurface && BADGE_FRAME_FAMILIES.map((family) => {
         const base = frameDisplayOf(family)
         if (!base) return null
         const gesturing = frameGesture?.family === family ? frameGesture : null
         const live = gesturing ? gesturing.live : base
-        const label = t(family === "network" ? "ui.networkLogo" : family === "quality" ? "ui.badgeQuality" : "ui.separateRatings")
-        const explicit = family === "network" ? frameNetworkExplicit : family === "quality" ? frameQualityExplicit : frameSeparateExplicit
+        const label = t(family === "quality" ? "ui.badgeQuality" : BADGE_FRAME_REGISTRY[family].labelKey)
+        const explicit = ({ network: frameNetworkExplicit, quality: frameQualityExplicit, separate: frameSeparateExplicit, logo: frameLogoExplicit, rank: frameRankExplicit, extra: frameExtraExplicit, genre: frameGenreExplicit } as Record<FrameFamily, BadgeFrame | null>)[family]
         // Stati della cornice: rest = contorno tratteggiato leggero; hover/selected
         // riusano i toni dei riquadri badge (sky) o l'arancio per la cornice esplicita.
         // Notch (rating separati): cornice "classica" (sky/arancione) ma

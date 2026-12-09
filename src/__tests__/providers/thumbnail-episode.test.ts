@@ -1403,6 +1403,36 @@ describe("GET /api/thumbnail/tv/[id]/season/[season]/episode/[episode]", () => {
     }
   })
 
+  it("stack frame: stored default == explicit vfr, invalid vfr is 400, frame changes the bytes", async () => {
+    mockUpstream()
+    const query = `?still=${encodeURIComponent(STILL)}&w=320&badges=vote&source=tmdb`
+    const plain = await GET(thumbRequest(query), thumbParams())
+    expect(plain.status).toBe(200)
+    const plainBuf = Buffer.from(await plain.arrayBuffer())
+
+    const bad = await GET(thumbRequest(`${query}&vfr=nonsense`), thumbParams())
+    expect(bad.status).toBe(400)
+    const badFiller = await GET(thumbRequest(`${query}&ffr=1,2,3`), thumbParams())
+    expect(badFiller.status).toBe(400)
+
+    cacheClear()
+    const explicit = await GET(thumbRequest(`${query}&vfr=300,300,400,400`), thumbParams())
+    expect(explicit.status).toBe(200)
+    const explicitBuf = Buffer.from(await explicit.arrayBuffer())
+    expect(Buffer.compare(plainBuf, explicitBuf)).not.toBe(0)
+
+    cacheClear()
+    spaceDefaults.value = { thumbnailStackFrame: "300,300,400,400" }
+    const stored = await GET(thumbRequest(query), thumbParams())
+    expect(stored.status).toBe(200)
+    expect(Buffer.compare(explicitBuf, Buffer.from(await stored.arrayBuffer()))).toBe(0)
+
+    // "0" explicit in the query switches a stored frame off.
+    cacheClear()
+    const off = await GET(thumbRequest(`${query}&vfr=0`), thumbParams())
+    expect(Buffer.compare(plainBuf, Buffer.from(await off.arrayBuffer()))).toBe(0)
+  })
+
   it("delivers WebP by default and JPEG on fmt=jpeg, with Vary: Accept", async () => {
     mockUpstream()
     const path = `http://localhost:3000/api/thumbnail/tv/${SERIES}/season/${SEASON}/episode/${EPISODE}?still=${STILL}&w=320`

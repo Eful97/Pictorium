@@ -915,6 +915,8 @@ function EpisodeStillStudio({
           ? fillerStatus
           : null,
       fillerStyle: ed.defaultThumbnailFillerStyle,
+      stackFrame: ed.defaultThumbnailStackFrame,
+      fillerFrame: ed.defaultThumbnailFillerFrame,
       fillerLang: lang,
       user: userId,
     })

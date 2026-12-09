@@ -24,6 +24,7 @@ import { ArrowLeftRight, ArrowUpDown, Circle, Cloud, Image as ImageIcon, Minus, 
 import { getBadgeOffsetRange } from "@/lib/badge-offset-ranges"
 import { AvailabilityGate, isExtraStyleActive, isGenreStyleActive, isQualityStyleActive, isRankStyleActive, orderActiveFirst, type EffectiveBadgeFlags } from "@/components/settings/SettingsElementAvailability"
 import { BadgeItemTransformControls } from "@/components/settings/BadgeItemTransformControls"
+import { FRESH_TITLE_LOGO_MAX_SCALE, STANDARD_TITLE_LOGO_MAX_SCALE } from "@/lib/logo-selection"
 
 /** Compact inactive placeholder for geometry mode: the group stays
  *  discoverable with a short hint naming the tab that owns its switch.
@@ -129,7 +130,7 @@ function PortraitEffectiveGeometry({ editVal, editTxt, setEditVal, setEditTxt, e
   void fallbackNote
   const flatFresh = ed.defaultPosterLayout === "fresh"
   const flatFreshAll = flatFresh && ed.defaultPosterFreshScope === "all"
-  const logoMax = flatFresh ? 200 : 100
+  const logoMax = flatFresh ? FRESH_TITLE_LOGO_MAX_SCALE : STANDARD_TITLE_LOGO_MAX_SCALE
   const logoShown = ed.defaultLogoScale ?? (flatFreshAll ? 100 : 75)
   const logoCard = (
     <div {...famAttrs("logo")} className="bg-surface/50 border border-surface2/60 rounded-xl p-3.5 space-y-1.5 shadow-sm animate-fade-in">
@@ -317,7 +318,6 @@ function PortraitEffectiveGeometry({ editVal, editTxt, setEditVal, setEditTxt, e
               {t("ui.reset")}
             </button>
           )}
-          <Toggle value={ed.defaultBlurEnabled} onChange={(v) => ed.setDefaultBlurEnabled(v)} label={t("ui.blurSection")} />
         </div>
       </div>
       <p className="text-[11px] text-zinc-400 leading-snug -mt-1">{t("ui.blurSectionHint")}</p>
@@ -624,7 +624,7 @@ export function TransformPanel({ active, previewShape, onPreviewShapeChange, onP
         {(() => {
           const flatFresh = ed.defaultPosterLayout === "fresh"
           const flatFreshAll = flatFresh && ed.defaultPosterFreshScope === "all"
-          const logoMax = flatFresh ? 200 : 100
+          const logoMax = flatFresh ? FRESH_TITLE_LOGO_MAX_SCALE : STANDARD_TITLE_LOGO_MAX_SCALE
           const logoShown = ed.defaultLogoScale ?? (flatFreshAll ? 100 : 75)
           return (
         <SliderRow
@@ -1301,11 +1301,6 @@ export function TransformPanel({ active, previewShape, onPreviewShapeChange, onP
                 {t("ui.reset")}
               </button>
             )}
-            <Toggle
-              value={ed.defaultBlurEnabled}
-              onChange={(v) => ed.setDefaultBlurEnabled(v)}
-              label={t("ui.blurSection")}
-            />
           </div>
         </div>
         <p className="text-[11px] text-zinc-400 leading-snug -mt-1">{t("ui.blurSectionHint")}</p>

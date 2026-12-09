@@ -36,6 +36,7 @@ import { GradientPresetRow } from "@/components/GradientPresetRow"
 import type { GradientPresetValues } from "@/lib/gradient-presets"
 import type { LandscapeServerDefaults } from "@/lib/server-defaults"
 import { AvailabilityGate, isExtraStyleActive, isGenreStyleActive, isQualityStyleActive, isRankStyleActive, orderActiveFirst, type EffectiveBadgeFlags } from "@/components/settings/SettingsElementAvailability"
+import { FRESH_TITLE_LOGO_MAX_SCALE, STANDARD_TITLE_LOGO_MAX_SCALE } from "@/lib/logo-selection"
 
 
 interface Props {
@@ -666,7 +667,7 @@ export function LandscapeDefaultsSection({ editVal, editTxt, setEditVal, setEdit
           const effLandScope = land.posterFreshScope ?? ed.defaultPosterFreshScope
           const landFresh = effLandLayout === "fresh"
           const landFreshAll = landFresh && effLandScope === "all"
-          const landLogoMax = landFresh ? 200 : 100
+          const landLogoMax = landFresh ? FRESH_TITLE_LOGO_MAX_SCALE : STANDARD_TITLE_LOGO_MAX_SCALE
           const landLogoShown = land.logoScale ?? ed.defaultLogoScale ?? (landFreshAll ? 100 : 75)
           return (
         <SliderRow
@@ -869,11 +870,6 @@ export function LandscapeDefaultsSection({ editVal, editTxt, setEditVal, setEdit
                 <X className="w-3 h-3" />
               </button>
             )}
-            <Toggle
-              value={enabled}
-              onChange={(v) => set({ blurEnabled: v })}
-              label={`${t("ui.blurSection")} · ${t("ui.posterShapeLandscape")}`}
-            />
           </span>
         </div>
 

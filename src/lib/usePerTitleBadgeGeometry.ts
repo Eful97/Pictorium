@@ -327,6 +327,7 @@ export function usePerTitleBadgeGeometry(identity: string): BadgeDragGeometryAda
       network: ed.networkFrame,
       quality: ed.qualityFrame,
       separate: ed.separateFrame,
+      logo: ed.logoFrame, rank: ed.rankFrame, extra: ed.extraFrame, genre: ed.genreFrame,
     },
     setTitleFrame,
   }

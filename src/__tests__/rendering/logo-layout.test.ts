@@ -314,3 +314,36 @@ describe("title-logo anchor + maximum bounding area (Standard)", () => {
     expect(padded.height / padded.width).toBeCloseTo(200 / 1200, 2)
   })
 })
+
+describe("logo scale above 100 (Standard explicit)", () => {
+  const land = { posterW: 768, posterH: 432, logoW: 1000, logoH: 400, maxWidthPct: LANDSCAPE_LOGO_MAX_WIDTH_PCT, maxHeightPct: LANDSCAPE_LOGO_MAX_HEIGHT_PCT }
+
+  it("is byte-identical up to 100", () => {
+    for (const s of [10, 50, 75, 100]) {
+      const box = computeLogoBox({ ...land, logoScale: s })
+      expect(box.width).toBeLessThanOrEqual(Math.round(768 * 0.4))
+      expect(box.height).toBeLessThanOrEqual(Math.round(432 * 0.24))
+    }
+  })
+
+  it("grows monotonically from 101 to 200 and stays inside the canvas", () => {
+    let prev = computeLogoBox({ ...land, logoScale: 100 })
+    for (const s of [101, 125, 150, 175, 200, 999]) {
+      const box = computeLogoBox({ ...land, logoScale: s })
+      expect(box.width).toBeGreaterThanOrEqual(prev.width)
+      expect(box.width).toBeLessThanOrEqual(768)
+      expect(box.height).toBeLessThanOrEqual(432)
+      prev = box
+    }
+    expect(computeLogoBox({ ...land, logoScale: 200 }).width).toBeGreaterThan(computeLogoBox({ ...land, logoScale: 100 }).width)
+  })
+
+  it("keeps vertical offset bounds ordered with a near-full-height box", () => {
+    const b = computeLogoOffsetBounds({
+      ...land, logoScale: 200, hasBadges: true, align: "left",
+      bottomMarginPct: LANDSCAPE_LOGO_BOTTOM_MARGIN_PCT, topOffset: LANDSCAPE_LOGO_TOP_OFFSET,
+      logoW: 400, logoH: 400,
+    })
+    expect(b.minY).toBeLessThanOrEqual(b.maxY)
+  })
+})

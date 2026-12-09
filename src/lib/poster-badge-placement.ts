@@ -5,7 +5,7 @@ import { isActiveQualityAnchor, isLogoRelativePosition, type LogoRelativePositio
 import { isRibbonRankingStyle, notchMaterialOf, qualityGroupNotchMaterial, resolveQualityGroupLayout } from "./badge-styles"
 import { qualityBadgeIconPath } from "./quality-badge-styles"
 import { effectiveBadgeItemTransforms, isQualityItemId, isRatingItemId, serializeBadgeItemTransforms } from "./badge-item-transforms"
-import { isCornerAnchoredStyle, resolveTopBadgeStyle, isTopBadgeNumberRightCorner } from "./badge-layout"
+import { genreFrameApplies, isCornerAnchoredStyle, resolveTopBadgeStyle, isTopBadgeNumberRightCorner, topFrameApplies } from "./badge-layout"
 import { badgeCacheKey } from "./poster-cache-infra"
 import { type BadgeFrame, frameShapeApplies } from "./badge-frame"
 
@@ -85,9 +85,22 @@ export function resolveBadgePlacement({
   // migrated, else the legacy fallback — editing one never moves or resizes
   // the other.
   const isExtraTopBadge = topBadge?.type === "extra"
-  const effTopBadgeScale = isExtraTopBadge ? (extraBadgeScale ?? topBadgeScale) : topBadgeScale
-  const effTopBadgeOffsetX = isExtraTopBadge ? (extraBadgeOffsetX ?? topBadgeOffsetX) : topBadgeOffsetX
-  const effTopBadgeOffsetY = isExtraTopBadge ? (extraBadgeOffsetY ?? topBadgeOffsetY) : topBadgeOffsetY
+  // Cornici del badge superiore (una per tipo: rank = `rfr`, extra = `xfr`) e del
+  // genere (`gfr`): solo Standard portrait, gate condivisi con l'editor. Il
+  // badge incorniciato è una posizione manuale: scala 100, offset 0, ancora
+  // auto, nessuna posizione relativa al logo (la cornice vince su tutto).
+  // Fresh/Card sono sezioni fisse: nessuna cornice.
+  const topFrame: BadgeFrame | null = !isFresh && !isCard && frameShapeApplies(isExtraTopBadge ? "extra" : "rank", shape) && topFrameApplies({
+    topBadgeType: topBadge?.type, rankingBadgeStyle, extraBadgeStyle, showComingSoon, hasTopBadge: !!topBadge,
+  })
+    ? ((isExtraTopBadge ? input.frames?.extra : input.frames?.rank) ?? null)
+    : null
+  const genreFrame: BadgeFrame | null = !isFresh && !isCard && frameShapeApplies("genre", shape) && genreFrameApplies({
+    badgeStyle, posterLayout: "standard",
+  }) ? (input.frames?.genre ?? null) : null
+  const effTopBadgeScale = topFrame ? 100 : isExtraTopBadge ? (extraBadgeScale ?? topBadgeScale) : topBadgeScale
+  const effTopBadgeOffsetX = topFrame ? 0 : isExtraTopBadge ? (extraBadgeOffsetX ?? topBadgeOffsetX) : topBadgeOffsetX
+  const effTopBadgeOffsetY = topFrame ? 0 : isExtraTopBadge ? (extraBadgeOffsetY ?? topBadgeOffsetY) : topBadgeOffsetY
 
   const hasQualityBadge = badgeQuality !== false && !!quality
   // Badge età: master badge globale ON + etichetta risolta presente. NON
@@ -173,7 +186,7 @@ export function resolveBadgePlacement({
   // (già nell'angolo). Fresh/Card: mai attiva. Auto = nessun effetto.
   // Lo slot dipende dal tipo del badge superiore: extra → xanc, rank → tanc.
   const slotAnchor = topBadge?.type === "extra" ? extraBadgeAnchor : topBadgeAnchor
-  const topBadgeAnchorEff: AnchorChoice = !isFresh && !isCard && isActiveTopBadgeAnchor(slotAnchor) ? slotAnchor : "auto"
+  const topBadgeAnchorEff: AnchorChoice = !topFrame && !isFresh && !isCard && isActiveTopBadgeAnchor(slotAnchor) ? slotAnchor : "auto"
   // Coming Soon occupa lo slot alto e il corpo rank non viene disegnato
   // (`rankBadgeKey` nullo): con il nastro attivo l'ancora non ha nulla da
   // spostare e non deve trasferire quality/network sull'angolo destro.
@@ -186,7 +199,7 @@ export function resolveBadgePlacement({
   const topFixedActive = isActiveTopBadgeAnchor(topBadgeAnchorEff) && !!topBadge && !showComingSoon
     && !(isRibbonRankingStyle(rankingBadgeStyle) && topBadge?.type === "rank")
     && !topAnchorActive
-  const topRel: LogoRelativePosition | null = logoRelOk && !!topBadge && !showComingSoon
+  const topRel: LogoRelativePosition | null = !topFrame && logoRelOk && !!topBadge && !showComingSoon
     && !(isRibbonRankingStyle(rankingBadgeStyle) && topBadge?.type === "rank")
     && isLogoRelativePosition(slotAnchor) ? slotAnchor : null
   const topRightAnchored = topAnchorActive && topBadgeAnchorEff === "tr"
@@ -218,14 +231,17 @@ export function resolveBadgePlacement({
   // la polarità della banda alta (`topLight`), come i badge superiori.
   // Ancora manuale in fascia bassa: il genere resta nella fascia nell'angolo
   // scelto, mai spostato in alto (genreTopWhenFree ignorato).
-  const genreAtTop = input.genreTopWhenFree === true && shape !== "landscape" && !isFresh && !isCard
+  const genreAtTop = input.genreTopWhenFree === true && shape !== "landscape" && !isFresh && !isCard && !genreFrame
     && badgeStyle !== "bar" && !notchMaterialOf(badgeStyle) && !topBadge && !showComingSoon && !bottomManual
-  const genreLight = genreAtTop ? topBadgeLight : genreBadgeLight
+  // Con cornice il genere segue la banda della cornice (centro sopra 500‰ = alto).
+  const genreLight = genreFrame
+    ? (genreFrame.y + genreFrame.h / 2 < 500 ? topBadgeLight : genreBadgeLight)
+    : genreAtTop ? topBadgeLight : genreBadgeLight
   // Icona tipo: glifo inline nella riga del badge genere standard (Fresh/Card
   // non usano questo percorso: lì resta il fallback standalone).
   const genreTypeIcon: "movie" | "tv" | null = typeIcon && !isFresh && !isCard ? mediaType : null
   const genreBadgeKey = hasGenreBadge
-    ? badgeCacheKey("genre", genreName, voteAverage, CW, year, badgeStyle, badgeFont, genreStdAccent, genreLight, badgeGenre, badgeYear, badgeRating, genreBadgeScale, genreTypeIcon)
+    ? badgeCacheKey("genre", genreName, voteAverage, CW, year, badgeStyle, badgeFont, genreStdAccent, genreLight, badgeGenre, badgeYear, badgeRating, genreFrame ? 100 : genreBadgeScale, genreTypeIcon)
     : null
   // The award logo mode is part of the cache identity: the logo bitmap can
   // never be served for a textual request (or vice versa). Non-award extras
@@ -268,7 +284,7 @@ export function resolveBadgePlacement({
 
   const combinedTopOX = effTopBadgeOffsetX
   const combinedTopOY = effTopBadgeOffsetY
-  const combinedGenreOX = genreBadgeOffsetX
-  const combinedGenreOY = genreBadgeOffsetY
-  return { netFrame, qualFrame, sepFrame, genreBadgeKey, genreLight, genreTypeIcon, rankBadgeKey, isRankDetached, isAnimeRank, qualityBadgeKey, effectiveQuality, effQualityBadgeStyle, effectiveFormats, effQualityTopLight, hasAgeBadge, ageText, effAgeBadgeStyle, itemTransformsForQuality, effQualityGroupLayout, notchEdge, comingSoonKey, effComingSoonLabel, effComingSoonSide, effTopBadgeScale, effQualityGroupScale, netRel, qualityRel, bottomRel, topRel, bottomAnchorEff, combinedGenreOX, genreAtTop, combinedGenreOY, bottomManual, topBadgeStyle, combinedTopOX, topAnchorActive, topBadgeAnchorEff, combinedTopOY, topFixedActive, topRightAnchored, qualityAnchorEff, groupNotch, notchEdgeAuto, qualityManual, effectiveItemTransforms, separateItemKey, itemTransformsForSeparate, isExtraTopBadge, isRankNetflixRibbonStyle }
+  const combinedGenreOX = genreFrame ? 0 : genreBadgeOffsetX
+  const combinedGenreOY = genreFrame ? 0 : genreBadgeOffsetY
+  return { netFrame, qualFrame, topFrame, genreFrame, sepFrame, genreBadgeKey, genreLight, genreTypeIcon, rankBadgeKey, isRankDetached, isAnimeRank, qualityBadgeKey, effectiveQuality, effQualityBadgeStyle, effectiveFormats, effQualityTopLight, hasAgeBadge, ageText, effAgeBadgeStyle, itemTransformsForQuality, effQualityGroupLayout, notchEdge, comingSoonKey, effComingSoonLabel, effComingSoonSide, effTopBadgeScale, effQualityGroupScale, netRel, qualityRel, bottomRel, topRel, bottomAnchorEff, combinedGenreOX, genreAtTop, combinedGenreOY, bottomManual, topBadgeStyle, combinedTopOX, topAnchorActive, topBadgeAnchorEff, combinedTopOY, topFixedActive, topRightAnchored, qualityAnchorEff, groupNotch, notchEdgeAuto, qualityManual, effectiveItemTransforms, separateItemKey, itemTransformsForSeparate, isExtraTopBadge, isRankNetflixRibbonStyle }
 }

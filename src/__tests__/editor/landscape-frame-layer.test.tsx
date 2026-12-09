@@ -90,13 +90,14 @@ describe("landscape frames on the drag layer", () => {
     expect(net.getAttribute("data-frame")).not.toBe("700,20,260,90")
   })
 
-  it("rank, extra, genre and separate have no frame rect in landscape", async () => {
+  it("landscape draws the explicit rank/genre frames; extra and separate have none here", async () => {
     seed({ rankFrameLandscape: "100,100,200,80", genreFrameLandscape: "100,800,300,80", networkFrameLandscape: "100,200,300,400" })
     renderLayer("landscape")
     await screen.findByTestId("badge-frame-network")
-    for (const f of ["rank", "extra", "genre", "separate"]) {
+    for (const f of ["extra", "separate"]) {
       expect(screen.queryByTestId(`badge-frame-${f}`)).toBeNull()
     }
+    expect(screen.queryByTestId("badge-frame-genre")?.getAttribute("data-frame")).toBe("100,800,300,80")
   })
 
   it("keyboard nudges write ONLY default*FrameLandscape (portrait value untouched)", async () => {

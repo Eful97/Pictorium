@@ -11,7 +11,7 @@ import { rectsOverlap } from "./poster-layout-helpers"
 import type { GenerationInput } from "./poster-generation-input"
 
 export interface BadgeGeometryArgs {
-  readonly framed?: { readonly network: boolean; readonly quality: boolean; readonly separate: boolean }
+  readonly framed?: Readonly<Record<"network" | "quality" | "separate" | "logo" | "rank" | "extra" | "genre", boolean>>
   readonly isExtraTopBadge: boolean
   readonly isCard: boolean
   readonly isFresh: boolean
@@ -60,6 +60,12 @@ export interface BadgeGeometryArgs {
   readonly topFixedActive: boolean
   readonly topAnchorActive: boolean
   readonly logoAnchorEff: LogoAnchor
+  /** Logo disegnato in una cornice `lfr`: conta come ancora attiva (ostacolo fisso, niente lift). */
+  readonly logoFramed: boolean
+  /** Badge superiore (rank/extra) in cornice `rfr`/`xfr`: ostacolo fisso, niente avoidance. */
+  readonly topFramed?: boolean
+  /** Genere in cornice `gfr`: ostacolo fisso, fuori dalla fascia relativa e dall'avoidance. */
+  readonly genreFramed?: boolean
   readonly networkManual: boolean
   readonly qualityManual: boolean
   /** `sepanc` manuale (colonna, non bottom): la colonna è un ostacolo fisso, non segue la qualità. */
@@ -74,7 +80,7 @@ export interface BadgeGeometryArgs {
 }
 
 export async function reportBadgeGeometry({
-  framed, isExtraTopBadge, isCard, isFresh, finalRankBadge, finalRankLeft, badgeGeo, finalRankTop, isRankNetflixRibbonStyle, logoResult, freshOverlayGeo, cardOverlayGeo, isFixedNetwork, badgeGeoFixedX, badgeGeoItems, netRel, qualityRel, bottomRel, topRel, relGapPx, CW, relMarginPx, relBandBottomMargin, isBottomStyle, qualityStackAnchor, bodyFrame, genreBadgeRect, ratingBox, separateInkSource, qualityInkSource, combinedGenreOX, combinedGenreOY, qualityBadgeOffsetX, qualityBadgeOffsetY, networkLogoOffsetX, networkLogoOffsetY, combinedTopOX, combinedTopOY, topRankLayer, famLayers, qualityDetachedInk, netGeo, relLogoTop, relLogoBottom, CH, onNetworkGeometry, topFixedActive, topAnchorActive, logoAnchorEff, networkManual, qualityManual, separateManual, bottomManual, displaced, input, geometryLayout, composites, onBadgeGeometry,
+  framed, isExtraTopBadge, isCard, isFresh, finalRankBadge, finalRankLeft, badgeGeo, finalRankTop, isRankNetflixRibbonStyle, logoResult, logoFramed, topFramed, genreFramed, freshOverlayGeo, cardOverlayGeo, isFixedNetwork, badgeGeoFixedX, badgeGeoItems, netRel, qualityRel, bottomRel, topRel, relGapPx, CW, relMarginPx, relBandBottomMargin, isBottomStyle, qualityStackAnchor, bodyFrame, genreBadgeRect, ratingBox, separateInkSource, qualityInkSource, combinedGenreOX, combinedGenreOY, qualityBadgeOffsetX, qualityBadgeOffsetY, networkLogoOffsetX, networkLogoOffsetY, combinedTopOX, combinedTopOY, topRankLayer, famLayers, qualityDetachedInk, netGeo, relLogoTop, relLogoBottom, CH, onNetworkGeometry, topFixedActive, topAnchorActive, logoAnchorEff, networkManual, qualityManual, separateManual, bottomManual, displaced, input, geometryLayout, composites, onBadgeGeometry,
 }: BadgeGeometryArgs) {
   // The layout the renderer already used to pick the geometry profile: the
   // report can never disagree with the render (fallback profile vs ranked).
@@ -217,7 +223,7 @@ export async function reportBadgeGeometry({
     }
     const relFamSide: Array<{ fam: RelFam; side: LogoRelativePosition }> = []
     if (bottomRel) {
-      relFamSide.push({ fam: "genre", side: bottomRel }, { fam: "rating", side: bottomRel })
+      relFamSide.push(...(genreFramed ? [] : [{ fam: "genre" as const, side: bottomRel }]), { fam: "rating", side: bottomRel })
       if (isBottomStyle) relFamSide.push({ fam: "separate", side: bottomRel })
     }
     if (qualityRel) relFamSide.push({ fam: "quality", side: qualityRel })
@@ -267,10 +273,10 @@ export async function reportBadgeGeometry({
     type AvoidFam = "network" | "quality" | "genre" | "separate" | "rating"
     type Rect = { left: number; top: number; w: number; h: number }
     const manualObs: Rect[] = []
-    if ((topFixedActive || topAnchorActive || topRel !== null) && finalRankBadge && finalRankLeft !== null) {
+    if ((topFixedActive || topAnchorActive || topRel !== null || topFramed) && finalRankBadge && finalRankLeft !== null) {
       manualObs.push({ left: finalRankLeft, top: finalRankTop, w: badgeBody(finalRankBadge).w, h: badgeBody(finalRankBadge).h })
     }
-    if (isActiveLogoAnchor(logoAnchorEff) && logoResult) {
+    if ((isActiveLogoAnchor(logoAnchorEff) || logoFramed) && logoResult) {
       manualObs.push({ left: logoResult.left, top: logoResult.top, w: logoResult.w, h: logoResult.h })
     }
     // Box di una famiglia: report (badgeGeo) o, per le pills bottom senza report
@@ -288,7 +294,7 @@ export async function reportBadgeGeometry({
     }
     if (networkManual && badgeGeo.network) manualObs.push(badgeGeo.network)
     if (qualityManual && badgeGeo.quality) manualObs.push(badgeGeo.quality)
-    if (bottomManual && badgeGeo.genre) manualObs.push(badgeGeo.genre)
+    if ((bottomManual || genreFramed) && badgeGeo.genre) manualObs.push(badgeGeo.genre)
     if (bottomManual && ratingBox) manualObs.push(ratingBox)
     if (bottomManual && isBottomStyle && famBox("separate")) manualObs.push(famBox("separate")!)
     if (separateManual && famBox("separate")) manualObs.push(famBox("separate")!)
@@ -301,6 +307,7 @@ export async function reportBadgeGeometry({
         if (fam === "network") return !networkManual
         if (fam === "quality") return !qualityManual
         if (fam === "separate") return !sepLinked && !(isBottomStyle && bottomManual) && !separateManual
+        if (fam === "genre") return !bottomManual && !genreFramed
         return !bottomManual
       })
       // Sposta una famiglia: layer composti, box report, item, ink e geometria network.
@@ -390,6 +397,13 @@ export async function reportBadgeGeometry({
         ? { ...it, ink: { top: t.top, left: t.left, w: t.w, h: t.h } }
         : it
     })
+  }
+  // Genere/rank/extra in cornice: il box riportato è il corpo reso (cornice virtuale dell'editor).
+  if (genreFramed && badgeGeo.genre) frameFamilies = { ...frameFamilies, genre: badgeGeo.genre }
+  if (topFramed) {
+    const topFam = isExtraTopBadge ? "extra" : "rank"
+    const topBox = badgeGeo[topFam]
+    if (topBox) frameFamilies = { ...frameFamilies, [topFam]: topBox }
   }
   if (onBadgeGeometry && separateInkSource && badgeGeo.separate) {
     const src = separateInkSource
