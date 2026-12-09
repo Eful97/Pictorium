@@ -726,7 +726,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<RouteP
     const {
       badgeStyle, rankingBadgeStyle, qualityBadgeStyle, qualityGroupLayout, badgeFont, uppercaseBottom, uppercaseTop, sepColor,
     extraBadgeStyle,
-      blurEnabled, blurIntensity, blurDarkness, tintStrength, topShade, topShadeHeight,
+      blurEnabled, logoShadow, blurIntensity, blurDarkness, tintStrength, topShade, topShadeHeight,
       badgesEnabled, rankingEnabled,
       badgeGenre, badgeYear, badgeRating, badgeQuality, genreShort, ageBadge, ageBadgeStyle, awardBadgeStyle, minQuality, sashOrder,
       disabledContentTags, disabledNetworks,
@@ -955,7 +955,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<RouteP
       // second line of defence.
       posterBuf, logoFetch, backdropFetch: null,
       backdropScale: artwork.backdropScale, backdropOffsetX: artwork.backdropOffsetX, backdropOffsetY: artwork.backdropOffsetY,
-      blurEnabled, blurHeight: effBlurHeight, blurIntensity, blurFade: effBlurFade, blurDarkness, tintStrength, topShade, topShadeHeight,
+      blurEnabled, logoShadow, blurHeight: effBlurHeight, blurIntensity, blurFade: effBlurFade, blurDarkness, tintStrength, topShade, topShadeHeight,
       badgesEnabled, rankingEnabled, genreName: titleMeta.genreName, voteAverage: titleMeta.voteAverage, badgeStyle,
       rankingBadgeStyle, extraBadgeStyle, badgeFont, uppercaseBottom, uppercaseTop, sepColor, badgeGenre: effectiveBadgeGenre, badgeYear: effectiveBadgeYear, badgeRating: effectiveBadgeRating, badgeQuality, genreShort,
       qualityBadgeStyle,

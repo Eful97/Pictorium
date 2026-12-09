@@ -199,6 +199,8 @@ export interface ServerDefaults extends FrameFields, LandFrameFields, VariantFra
   /** Marchi qualità abilitati di default (formati A/V + marchi del pack). */
   videoFormats?: QualityMarkId[] | null
   defaultVideoFormats?: QualityMarkId[] | null
+  /** Ombra portata sotto al logo titolo (assente = accesa, false = spenta). Condivisa portrait/landscape. */
+  logoShadow?: boolean
   blurEnabled?: boolean
   blurIntensity?: number
   blurFade?: number

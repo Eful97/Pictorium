@@ -128,6 +128,13 @@ export function PosterLogoDefaults({ active }: { active: boolean }) {
   return (
     <Card id="poster-logo-defaults-title" title={t("ui.logoSection")} desc={t("ui.prefsLogosDesc")} icon={<Sparkles className="w-4 h-4 text-amber-400" />} active={active}>
       <ToggleRow
+        label={t("ui.logoShadow")}
+        hint={t("ui.logoShadowHint")}
+        icon={<Sparkles className={dim} />}
+        value={ed.defaultLogoShadow}
+        onChange={ed.setDefaultLogoShadow}
+      />
+      <ToggleRow
         label={t("ui.autoWordmark")}
         hint={t("ui.autoWordmarkHint")}
         icon={<Type className={dim} />}

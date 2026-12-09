@@ -1081,6 +1081,8 @@
   "ui.tintStrength": "Tonstyrka",
   "ui.topShade": "Toppskugga",
   "ui.topShadeHeight": "Övre skuggans höjd",
+  "ui.logoShadow": "Skugga på loggan",
+  "ui.logoShadowHint": "Adds a soft dark shadow behind the title logo (Standard and landscape posters).",
   "ui.gradientPresetNatural": "Naturlig",
   "ui.gradientPresetColor": "Färg",
   "ui.gradientPresetAdd": "Spara nuvarande som preset",

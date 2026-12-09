@@ -747,6 +747,7 @@ export function useSettingsSession(): SettingsSessionResult {
         }))
       },
       setDefaultTopShadeHeight: makeSimpleSetter(updateSession, "defaultTopShadeHeight"),
+      setDefaultLogoShadow: makeSimpleSetter(updateSession, "defaultLogoShadow"),
       setDefaultCustomRatings: makeSimpleSetter(updateSession, "defaultCustomRatings"),
       setDefaultCustomRatingEndpoint: makeSimpleSetter(updateSession, "defaultCustomRatingEndpoint"),
       setDefaultCustomRatingApiKeyHeader: makeSimpleSetter(updateSession, "defaultCustomRatingApiKeyHeader"),

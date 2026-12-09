@@ -1140,6 +1140,8 @@
   "ui.tintStrength": "Kekuatan rona",
   "ui.topShade": "Bayang atas",
   "ui.topShadeHeight": "Ketinggian bayang atas",
+  "ui.logoShadow": "Bayang logo",
+  "ui.logoShadowHint": "Adds a soft dark shadow behind the title logo (Standard and landscape posters).",
   "ui.gradientPresetNatural": "Semula jadi",
   "ui.gradientPresetColor": "Warna",
   "ui.gradientPresetAdd": "Simpan semasa sebagai pratetap",

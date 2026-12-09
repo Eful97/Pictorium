@@ -90,6 +90,7 @@ interface DefaultsPosterPreviewProps {
     defaultTintStrength: number
     defaultTopShade: number
     defaultTopShadeHeight: number
+    defaultLogoShadow: boolean
     defaultGradientHeight: number
     defaultTopBadgeScale: number
     defaultTopBadgeOffsetX: number
@@ -331,6 +332,7 @@ export function buildDefaultsPreviewUrlFromEditor(
       defaultTintStrength: ed.defaultTintStrength,
       defaultTopShade: ed.defaultTopShade,
       defaultTopShadeHeight: ed.defaultTopShadeHeight,
+      defaultLogoShadow: ed.defaultLogoShadow,
       defaultGradientHeight: ed.defaultGradientHeight,
       defaultTopBadgeScale: ed.defaultTopBadgeScale,
       defaultTopBadgeOffsetX: ed.defaultTopBadgeOffsetX,
@@ -667,6 +669,7 @@ export function DefaultsPosterPreview({ compact, floating, suspended, previewSha
     resolvedThumbnailStill,
     ed.defaultThumbnailFillerBadge,
     ed.defaultThumbnailFillerStyle,
+    ed.defaultLogoShadow,
     ed.defaultThumbnailStackFrame,
     ed.defaultThumbnailFillerFrame,
     previewFamily,

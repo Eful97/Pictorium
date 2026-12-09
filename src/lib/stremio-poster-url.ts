@@ -251,6 +251,7 @@ export function buildStremioPosterUrl(input: BuildStremioPosterUrlInput): URL {
     // (25 = look storico).
     topShade: eff?.topShade ?? sd.topShade ?? 50,
     topShadeHeight: eff?.topShadeHeight ?? sd.topShadeHeight ?? 25,
+    logoShadow: sd.logoShadow !== false ? true : undefined,
     customBadge,
     dateFormat: sd.dateFormat ?? undefined,
     genreTopWhenFree: sd.genreTopWhenFree ?? undefined,

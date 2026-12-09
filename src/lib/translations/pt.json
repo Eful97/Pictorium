@@ -1081,6 +1081,8 @@
   "ui.tintStrength": "Intensidade do matiz",
   "ui.topShade": "Sombra superior",
   "ui.topShadeHeight": "Altura da sombra superior",
+  "ui.logoShadow": "Sombra do logótipo",
+  "ui.logoShadowHint": "Adds a soft dark shadow behind the title logo (Standard and landscape posters).",
   "ui.gradientPresetNatural": "Natural",
   "ui.gradientPresetColor": "Cor",
   "ui.gradientPresetAdd": "Salvar atual como predefinição",

@@ -648,7 +648,7 @@ describe("mappingShapeChainEffective (correction c1 save boundary)", () => {
 describe("legacy Stremio URLs stay byte-identical (full-query fixture)", () => {
   // Volatile versioning params (own contracts, change independently):
   // `rv` = RENDER_VERSION, `mv` = mapping version, `dv` = compact-tuning
-  // signature. The shape contract pins every STABLE param absolutely and the
+  // signature. `lsh=1` = ombra logo attiva di default (sd vuoto). The shape contract pins every STABLE param absolutely and the
   // landscape/portrait relation exactly (landscape adds only `shape`).
   const VOLATILE = new Set(["rv", "mv", "dv"])
   function stableSearch(url: URL): string {
@@ -668,8 +668,8 @@ describe("legacy Stremio URLs stay byte-identical (full-query fixture)", () => {
       origin: "https://x.test", type: "movie", id: 1, defaults: {}, mapping,
       forceShape: "landscape",
     })
-    expect(stableSearch(portrait)).toBe("?bfont=inter&bg=0&bs=pill&lang=it&rs=default&title=T")
-    expect(stableSearch(landscape)).toBe("?bfont=inter&bg=0&bs=pill&lang=it&rs=default&shape=landscape&title=T")
+    expect(stableSearch(portrait)).toBe("?bfont=inter&bg=0&bs=pill&lang=it&lsh=1&rs=default&title=T")
+    expect(stableSearch(landscape)).toBe("?bfont=inter&bg=0&bs=pill&lang=it&lsh=1&rs=default&shape=landscape&title=T")
     // Relational byte-identity: landscape adds exactly `shape`, nothing else.
     const p = new URLSearchParams(portrait.search)
     const l = new URLSearchParams(landscape.search)

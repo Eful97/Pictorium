@@ -1081,6 +1081,8 @@
   "ui.tintStrength": "Renk şiddeti",
   "ui.topShade": "Üst gölge",
   "ui.topShadeHeight": "Üst gölge yüksekliği",
+  "ui.logoShadow": "Logo gölgesi",
+  "ui.logoShadowHint": "Adds a soft dark shadow behind the title logo (Standard and landscape posters).",
   "ui.gradientPresetNatural": "Doğal",
   "ui.gradientPresetColor": "Renkli",
   "ui.gradientPresetAdd": "Geçerliyi hazır ayar olarak kaydet",

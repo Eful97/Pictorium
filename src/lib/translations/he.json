@@ -1081,6 +1081,8 @@
   "ui.tintStrength": "עוצמת הגוון",
   "ui.topShade": "הצללה עליונה",
   "ui.topShadeHeight": "גובה ההצללה העליונה",
+  "ui.logoShadow": "צל ללוגו",
+  "ui.logoShadowHint": "Adds a soft dark shadow behind the title logo (Standard and landscape posters).",
   "ui.gradientPresetNatural": "טבעי",
   "ui.gradientPresetColor": "צבעוני",
   "ui.gradientPresetAdd": "שמירת הנוכחי כתבנית",

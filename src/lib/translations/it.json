@@ -1141,6 +1141,8 @@
   "ui.tintStrength": "Intensità tinta",
   "ui.topShade": "Ombra superiore",
   "ui.topShadeHeight": "Altezza ombra superiore",
+  "ui.logoShadow": "Ombra del logo",
+  "ui.logoShadowHint": "Aggiunge un'ombra scura sotto il logo del titolo (poster Standard e orizzontali).",
   "ui.gradientPresetNatural": "Naturale",
   "ui.gradientPresetColor": "Colore",
   "ui.gradientPresetAdd": "Salva corrente come preset",

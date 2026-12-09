@@ -1081,6 +1081,8 @@
   "ui.tintStrength": "Tintsterkte",
   "ui.topShade": "Bovenschaduw",
   "ui.topShadeHeight": "Hoogte schaduw boven",
+  "ui.logoShadow": "Slagschaduw van het logo",
+  "ui.logoShadowHint": "Adds a soft dark shadow behind the title logo (Standard and landscape posters).",
   "ui.gradientPresetNatural": "Natuurlijk",
   "ui.gradientPresetColor": "Kleur",
   "ui.gradientPresetAdd": "Huidige opslaan als preset",

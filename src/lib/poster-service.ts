@@ -16,7 +16,7 @@ import { normalizeAutomaticAccentHex } from "./accent-color"
 import { renderAwardLogoBadge } from "./award-logos"
 import { awardShortName,type AwardBadgeKey } from "./badge-labels"
 import { renderGenreBadge,renderRankingBadge,renderExtraBadge,renderComingSoonRibbon,comingSoonRibbonLayout } from "./svg-badge"
-import { buildLogoScrim,logoContrast,logoInkLuminance,logoScrimStrength,posterLogoZoneLuminance } from "./logo-contrast"
+import { buildLogoScrim,buildLogoShadow,logoContrast,logoInkLuminance,logoScrimStrength,posterLogoZoneLuminance } from "./logo-contrast"
 import { renderFirstMatchingNetworkLogoBadge,renderFirstMatchingNetworkRawBadge,renderFirstMatchingNetworkLogoBadgeHybrid,renderFirstMatchingNetworkRawBadgeHybrid,type NetworkCandidate } from "./network-svgs"
 import { isNetworkFixedPosition } from "./network-follow"
 import { isLogoRelativePosition,type LogoRelativePosition,isActiveBottomAnchor,isActiveSeparateAnchor,anchorCol,bottomAnchoredBodyLeft,anchorRect,anchorRow,isAnchorPosition,type AnchorPosition } from "./badge-anchor"
@@ -131,6 +131,7 @@ export async function generatePosterBuffer(input: GenerationInput): Promise<Buff
     hideLogo = false,
     seasonalTheme = null,
     logoScrimDisabled,
+    logoShadow,
     logoAlign,
     shape,
   } = input
@@ -753,6 +754,7 @@ export async function generatePosterBuffer(input: GenerationInput): Promise<Buff
   // Card: il bitmap riusato alimenta lo slot titolo dentro la card (blocco
   // 6c) — qui nessun composite storico.
   let logoScrimLayer: { top: number } | null = null
+  let logoShadowLayer: { top: number } | null = null
   if (logoResult && !isFresh && !isCard) {
     // Rete di sicurezza per la leggibilità: quando il logo e la fascia di poster
     // sotto hanno quasi la stessa luminosità, il logo sparisce. La selezione a
@@ -781,6 +783,29 @@ export async function generatePosterBuffer(input: GenerationInput): Promise<Buff
       }
     })().catch(() => null)
     if (scrim) { composites.push(scrim); logoScrimLayer = scrim }
+    // Ombra portata opt-in (`lsh=1`): sotto al logo, sopra la velatura. A flag
+    // spento nessun composite (output byte-identico). Il rettangolo si ritaglia
+    // alla tela (sharp rifiuta i composite che escono) e segue il lift del logo.
+    if (logoShadow) {
+      const sh = await buildLogoShadow(logoResult.input, logoResult.w, logoResult.h).catch(() => null)
+      if (sh) {
+        const sw = logoResult.w + sh.pad * 2
+        const shh = logoResult.h + sh.pad * 2
+        const x0 = logoResult.left - sh.pad
+        const y0 = logoResult.top - sh.pad + sh.dy
+        const cx = Math.max(0, -x0), cy = Math.max(0, -y0)
+        const cw = Math.min(sw, CW - Math.max(0, x0)) - cx
+        const ch = Math.min(shh, CH - Math.max(0, y0)) - cy
+        if (cw > 0 && ch > 0) {
+          const input = cx === 0 && cy === 0 && cw === sw && ch === shh
+            ? sh.png
+            : await sharp(sh.png).extract({ left: cx, top: cy, width: cw, height: ch }).png().toBuffer()
+          const layer = { input, top: Math.max(0, y0), left: Math.max(0, x0) }
+          composites.push(layer)
+          logoShadowLayer = layer
+        }
+      }
+    }
     composites.push(logoResult)
   }
 
@@ -1113,6 +1138,7 @@ export async function generatePosterBuffer(input: GenerationInput): Promise<Buff
       if (lift > 0) {
         (logoResult as { top: number }).top -= lift
         if (logoScrimLayer) logoScrimLayer.top = Math.max(0, logoScrimLayer.top - lift)
+        if (logoShadowLayer) logoShadowLayer.top = Math.max(0, logoShadowLayer.top - lift)
       }
     }
   }

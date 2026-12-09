@@ -1081,6 +1081,8 @@
   "ui.tintStrength": "Siła barwienia",
   "ui.topShade": "Cień u góry",
   "ui.topShadeHeight": "Wysokość górnego cienia",
+  "ui.logoShadow": "Cień logo",
+  "ui.logoShadowHint": "Adds a soft dark shadow behind the title logo (Standard and landscape posters).",
   "ui.gradientPresetNatural": "Naturalny",
   "ui.gradientPresetColor": "Kolorowy",
   "ui.gradientPresetAdd": "Zapisz bieżący jako preset",
