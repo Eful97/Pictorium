@@ -50,6 +50,25 @@ try {
     const tagMatch = /^v(\d+\.\d+\.\d+)$/.exec(rawTag)
     if (tagMatch) tagVersion = tagMatch[1]
   } catch {}
+  // Vercel clona shallow e senza tag: l'ultimo tag si legge dall'API GitHub
+  // (repo pubblico), così la versione combacia con quella Hosted senza env
+  // manuali. Fail-safe: timeout/errore → si prosegue col fallback legacy.
+  const { VERCEL_GIT_REPO_OWNER: owner, VERCEL_GIT_REPO_SLUG: repo } = process.env
+  if (!tagVersion && owner && repo) {
+    try {
+      const res = await fetch(
+        `https://api.github.com/repos/${owner}/${repo}/tags?per_page=100`,
+        { signal: AbortSignal.timeout(5000), headers: { accept: "application/vnd.github+json" } }
+      )
+      if (res.ok) {
+        const semver = (await res.json())
+          .map((t) => /^v(\d+)\.(\d+)\.(\d+)$/.exec(t.name))
+          .filter(Boolean)
+          .sort((a, b) => b[1] - a[1] || b[2] - a[2] || b[3] - a[3])[0]
+        if (semver) tagVersion = semver.slice(1).join(".")
+      }
+    } catch {}
+  }
   if (tagVersion) {
     version = tagVersion
   } else {
