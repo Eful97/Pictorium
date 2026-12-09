@@ -132,14 +132,14 @@ try {
     // Podio caricato
     await page.waitForFunction(() => {
       const imgs = Array.from(document.querySelectorAll(".p-frame img"))
-      return imgs.length >= 3 && imgs.every((i) => i.complete && i.naturalWidth > 0)
-    }, { timeout: 120_000 })
+      return imgs.length >= 1 && imgs.every((i) => i.complete && i.naturalWidth > 0)
+    }, null, { timeout: 120_000 })
     // Poster wall: aspetta che una buona parte delle card abbia il poster caricato
     await page.waitForFunction(() => {
       const imgs = Array.from(document.querySelectorAll(".poster-wall img"))
       const loaded = imgs.filter((i) => i.complete && i.naturalWidth > 0).length
       return imgs.length >= 10 && loaded >= Math.min(10, imgs.length)
-    }, { timeout: 120_000 })
+    }, null, { timeout: 120_000 })
     await page.waitForTimeout(1500)
     await page.screenshot({ path: path.join(OUT_DIR, "home.png"), fullPage: true })
     console.log("[shots] home.png ok")
@@ -162,7 +162,7 @@ try {
     await page.waitForFunction(() => {
       const img = document.querySelector(".preview-frame img")
       return img && img.complete && img.naturalWidth > 0
-    }, { timeout: 90_000 })
+    }, null, { timeout: 90_000 })
     await page.waitForTimeout(1000)
     await page.screenshot({ path: path.join(OUT_DIR, "editor.png") })
     console.log("[shots] editor.png ok")
@@ -210,7 +210,7 @@ try {
       const imgs = Array.from(document.querySelectorAll(".grid img"))
       const loaded = imgs.filter((i) => i.complete && i.naturalWidth > 0).length
       return loaded >= 4
-    }, { timeout: 120_000 })
+    }, null, { timeout: 120_000 })
     await page.waitForTimeout(1200)
     await page.screenshot({ path: path.join(OUT_DIR, "myposters.png"), fullPage: true })
     console.log("[shots] myposters.png ok")
@@ -250,11 +250,13 @@ try {
     fs.mkdirSync(STYLE_DIR, { recursive: true })
     // Galleria sempre in inglese (poster, logo e badge), per entrambi i README.
     const base = "lang=en&gradHeight=25&blur=30&bf=50&bd=40&logoFit=0"
+    // Ritaglio unico per tutti i badge qualità: stessa scala e stesse dimensioni.
+    const QUALITY_CROP = { x: 0.60, y: 0, w: 0.40, h: 0.45 }
     // Stesso titolo per riga: cambia solo lo stile.
     const shots = [
       ...["shadow", "pill", "bar", "colored", "bordo", "vetro", "minimal", "ink", "tinta", "sfumato", "split", "editoriale", "notch-crema", "notch-vetro", "notch-inchiostro", "notch-sfumato", "credits"]
         .map((bs) => ({ file: `badge-${bs}`, type: "movie", id: 24428, q: `bs=${bs}&ranking=0` })),
-      ...["netflix", "number", "corner", "pill", "split", "tinta", "sfumato", "editoriale", "notch-vetro", "credits"]
+      ...["netflix", "netflix-color", "number", "corner", "pill", "colored", "bordo", "vetro", "split", "tinta", "sfumato", "editoriale", "notch-crema", "notch-vetro", "notch-inchiostro", "notch-sfumato", "credits"]
         .map((rs) => ({ file: `rank-${rs}`, type: "tv", id: 1396, q: `ranking=1&rank=2&rs=${rs}` })),
       // pre=1 disegna il nastro solo se il film non è ancora disponibile in
       // digitale: qui conta la data digitale TMDB (type 4, US) ancora futura
@@ -266,16 +268,17 @@ try {
       // Badge qualità: colonna completa (4K + formati A/V) quando il titolo li ha.
       // `crop` = ritaglio della colonna in alto a destra (frazioni del poster).
       ...["standard", "mono", "color", "knockout", "premium", "nova", "gradient", "outline", "strip", "naked", "editoriale"]
-        .map((qbs) => ({ file: `quality-${qbs}`, type: "movie", id: 24428, q: `qbs=${qbs}&ranking=0`, crop: { x: 0.70, y: 0, w: 0.30, h: 0.32 }, width: 150 })),
+        .map((qbs) => ({ file: `quality-${qbs}`, type: "movie", id: 24428, q: `qbs=${qbs}&ranking=0`, crop: QUALITY_CROP, width: 240 })),
       // Artwork: sticker risoluzione/HDR + sticker età (PG-13) sotto, stesso stile.
-      { file: "quality-artwork", type: "movie", id: 24428, q: "qbs=artwork&age=1&agebs=artwork&agecountry=US&ranking=0", crop: { x: 0.70, y: 0, w: 0.30, h: 0.40 }, width: 150 },
+      { file: "quality-artwork", type: "movie", id: 24428, q: "qbs=artwork&age=1&agebs=artwork&agecountry=US&ranking=0", crop: QUALITY_CROP, width: 240 },
+      { file: "quality-cinema", type: "movie", id: 24428, q: "qbs=cinema&age=1&agebs=cinema&agecountry=US&ranking=0", crop: QUALITY_CROP, width: 240 },
       // Notch qualità: linguetta sul bordo destro, Impilata (qgl=stacked) e Orizzontale (qgl=row).
       ...["crema", "vetro", "inchiostro", "sfumato"]
-        .map((m) => ({ file: `quality-notch-${m}`, type: "movie", id: 24428, q: `qbs=notch-${m}&qgl=stacked&ranking=0`, crop: { x: 0.60, y: 0, w: 0.40, h: 0.4267 }, width: 150 })),
-      { file: "quality-notch-row", type: "movie", id: 24428, q: "qbs=notch-vetro&qgl=row&ranking=0", crop: { x: 0.60, y: 0, w: 0.40, h: 0.4267 }, width: 150 },
+        .map((m) => ({ file: `quality-notch-${m}`, type: "movie", id: 24428, q: `qbs=notch-${m}&qgl=stacked&ranking=0`, crop: QUALITY_CROP, width: 240 })),
+      { file: "quality-notch-row", type: "movie", id: 24428, q: "qbs=notch-vetro&qgl=row&ranking=0", crop: QUALITY_CROP, width: 240 },
       // Rating separati: un voto per fonte, in colonna (a destra) o in basso.
-      ...["column", "rings", "column-notch-crema", "column-notch-vetro", "column-notch-inchiostro", "column-notch-sfumato",
-        "bottom-bar", "bottom-pills", "bottom-mono", "bottom-color", "bottom-rings", "notch-crema", "notch-vetro", "notch-inchiostro", "notch-sfumato"]
+      ...["column", "rings", "ring-number", "ring-label", "ring-capsule", "column-notch-crema", "column-notch-vetro", "column-notch-inchiostro", "column-notch-sfumato",
+        "bottom-bar", "bottom-pills", "bottom-mono", "bottom-color", "bottom-rings", "bottom-ring-number", "bottom-ring-label", "bottom-ring-capsule", "notch-crema", "notch-vetro", "notch-inchiostro", "notch-sfumato"]
         .map((st) => ({ file: `sep-${st}`, type: "movie", id: 24428, q: `sep=1&sepstyle=${st}&rsrc=imdb,tmdb,tomatoes,metacritic,letterboxd&ranking=0` })),
       // Layout alternativi (freshScope=all: valgono anche fuori classifica).
       { file: "layout-fresh", type: "tv", id: 1396, q: "layout=fresh&freshScope=all&ranking=1&rank=2" },
@@ -287,7 +290,7 @@ try {
         .map((bstyle) => ({ file: `thumb-${bstyle}`, thumb: "1396/season/5/episode/14", q: `bstyle=${bstyle}`, width: 400 })),
       // Classificazione anime canon/filler (fill passato esplicito: la resa
       // non dipende dal dataset), Naruto Shippuden S1E1.
-      ...["manga", "anime", "filler", "mixed"]
+      ...["manga", "anime", "filler", "mixed", "recap", "lightnovel", "manhwa"]
         .map((fill) => ({ file: `filler-${fill}`, thumb: "31910/season/1/episode/1", q: `fill=${fill}&fillStyle=corner&flang=en`, width: 400 })),
       { file: "filler-strip", thumb: "31910/season/1/episode/1", q: "fill=filler&fillStyle=strip&flang=en", width: 400 },
       { file: "filler-notch", thumb: "31910/season/1/episode/1", q: "fill=filler&fillStyle=notch&flang=en", width: 400 },
@@ -328,12 +331,12 @@ try {
     // Ogni stile badge (genere, ranking), ogni look qualità e i rating separati
     // compaiono almeno una volta: aggiungi qui i nuovi stili quando nascono.
     const genreStyles = ["notch-vetro", "tinta", "notch-crema", "sfumato", "split", "editoriale", "notch-inchiostro", "vetro", "notch-sfumato", "bordo", "pill", "colored", "ink", "credits", "shadow", "bar", "minimal"]
-    const rankStyles = ["netflix", "notch-vetro", "tinta", "split", "sfumato", "credits", "number", "corner", "pill", "editoriale", "notch-crema", "bordo"]
-    const qualityStyles = ["standard", "artwork", "mono", "color", "knockout", "premium", "nova", "gradient", "outline", "strip", "naked", "editoriale", "notch-crema", "notch-vetro", "notch-inchiostro", "notch-sfumato"]
-    const sepStyles = ["bottom-rings", "bottom-pills", "rings", "bottom-mono", "bottom-color", "bottom-bar", "column"]
+    const rankStyles = ["netflix", "netflix-color", "colored", "vetro", "notch-inchiostro", "notch-sfumato", "notch-vetro", "tinta", "split", "sfumato", "credits", "number", "corner", "pill", "editoriale", "notch-crema", "bordo"]
+    const qualityStyles = ["standard", "artwork", "cinema", "mono", "color", "knockout", "premium", "nova", "gradient", "outline", "strip", "naked", "editoriale", "notch-crema", "notch-vetro", "notch-inchiostro", "notch-sfumato"]
+    const sepStyles = ["bottom-rings", "bottom-pills", "rings", "bottom-mono", "ring-number", "bottom-color", "bottom-ring-label", "bottom-bar", "ring-capsule", "column", "bottom-ring-capsule", "ring-label", "bottom-ring-number"]
     const looks = Array.from({ length: 42 }, (_, k) => {
       const q = qualityStyles[k % qualityStyles.length]
-      const quality = `&qbs=${q}${q === "artwork" ? "&age=1&agebs=artwork&agecountry=US" : ""}`
+      const quality = `&qbs=${q}${q === "artwork" || q === "cinema" ? `&age=1&agebs=${q}&agecountry=US` : ""}`
       if (k % 6 === 5) return `bs=minimal&sep=1&sepstyle=${sepStyles[Math.floor(k / 6) % sepStyles.length]}&rsrc=imdb,tmdb,tomatoes,metacritic&ranking=0${quality}`
       if (k % 3 === 2) return `ranking=1&rs=${rankStyles[Math.floor(k / 3) % rankStyles.length]}${quality}`
       return `bs=${genreStyles[(k - Math.floor((k + 1) / 3)) % genreStyles.length]}${quality}`

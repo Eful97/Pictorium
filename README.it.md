@@ -77,26 +77,26 @@ Stesso titolo, look diverso. Ogni stile è a un clic nell'editor e può diventar
 Genere, anno e voto in basso sul poster, in 17 look: dal semplice testo al vetro, all'inchiostro e al Notch.
 
 <table align="center">
-  <tr>
+  <tr valign="top">
     <td align="center"><img src="public/Screen/styles/badge-shadow.webp" alt="Shadow" width="180" /><br /><sub>Shadow</sub></td>
     <td align="center"><img src="public/Screen/styles/badge-pill.webp" alt="Pill" width="180" /><br /><sub>Pill</sub></td>
     <td align="center"><img src="public/Screen/styles/badge-bar.webp" alt="Bar" width="180" /><br /><sub>Bar</sub></td>
     <td align="center"><img src="public/Screen/styles/badge-colored.webp" alt="Color" width="180" /><br /><sub>Color</sub></td>
   </tr>
-  <tr>
+  <tr valign="top">
     <td align="center"><img src="public/Screen/styles/badge-bordo.webp" alt="Bordo" width="180" /><br /><sub>Bordo</sub></td>
     <td align="center"><img src="public/Screen/styles/badge-vetro.webp" alt="Vetro" width="180" /><br /><sub>Vetro</sub></td>
     <td align="center"><img src="public/Screen/styles/badge-minimal.webp" alt="Minimal" width="180" /><br /><sub>Minimal</sub></td>
     <td align="center"><img src="public/Screen/styles/badge-ink.webp" alt="Ink" width="180" /><br /><sub>Ink</sub></td>
   </tr>
-  <tr>
+  <tr valign="top">
     <td align="center"><img src="public/Screen/styles/badge-tinta.webp" alt="Tinta" width="180" /><br /><sub>Tinta</sub></td>
     <td align="center"><img src="public/Screen/styles/badge-sfumato.webp" alt="Sfumato" width="180" /><br /><sub>Sfumato</sub></td>
     <td align="center"><img src="public/Screen/styles/badge-split.webp" alt="Split" width="180" /><br /><sub>Split</sub></td>
     <td align="center"><img src="public/Screen/styles/badge-editoriale.webp" alt="Editoriale" width="180" /><br /><sub>Editoriale</sub></td>
     <td align="center"><img src="public/Screen/styles/badge-credits.webp" alt="Credits" width="180" /><br /><sub>Credits</sub></td>
   </tr>
-  <tr>
+  <tr valign="top">
     <td align="center"><img src="public/Screen/styles/badge-notch-crema.webp" alt="Notch · Crema" width="180" /><br /><sub>Notch · Crema</sub></td>
     <td align="center"><img src="public/Screen/styles/badge-notch-vetro.webp" alt="Notch · Vetro" width="180" /><br /><sub>Notch · Vetro</sub></td>
     <td align="center"><img src="public/Screen/styles/badge-notch-inchiostro.webp" alt="Notch · Inchiostro" width="180" /><br /><sub>Notch · Inchiostro</sub></td>
@@ -109,51 +109,59 @@ Genere, anno e voto in basso sul poster, in 17 look: dal semplice testo al vetro
 I badge di classifica seguono le classifiche reali (Netflix, JustWatch, FlixPatrol) e si aggiornano da soli quando un titolo sale o scende.
 
 <table align="center">
-  <tr>
-    <td align="center"><img src="public/Screen/styles/rank-netflix.webp" alt="Nastro Netflix" width="180" /><br /><sub>Nastro Netflix</sub></td>
-    <td align="center"><img src="public/Screen/styles/rank-number.webp" alt="Numero" width="180" /><br /><sub>Numero</sub></td>
-    <td align="center"><img src="public/Screen/styles/rank-corner.webp" alt="Angolo" width="180" /><br /><sub>Angolo</sub></td>
-    <td align="center"><img src="public/Screen/styles/rank-pill.webp" alt="Pill" width="180" /><br /><sub>Pill</sub></td>
+  <tr valign="top">
+    <td align="center"><img src="public/Screen/styles/rank-netflix.webp" alt="Nastro Netflix" width="140" /><br /><sub>Nastro Netflix</sub></td>
+    <td align="center"><img src="public/Screen/styles/rank-netflix-color.webp" alt="Netflix colore" width="140" /><br /><sub>Netflix colore</sub></td>
+    <td align="center"><img src="public/Screen/styles/rank-number.webp" alt="Numero" width="140" /><br /><sub>Numero</sub></td>
+    <td align="center"><img src="public/Screen/styles/rank-corner.webp" alt="Angolo" width="140" /><br /><sub>Angolo</sub></td>
+    <td align="center"><img src="public/Screen/styles/rank-pill.webp" alt="Pill" width="140" /><br /><sub>Pill</sub></td>
+    <td align="center"><img src="public/Screen/styles/rank-colored.webp" alt="Color" width="140" /><br /><sub>Color</sub></td>
   </tr>
-  <tr>
-    <td align="center"><img src="public/Screen/styles/rank-split.webp" alt="Split" width="180" /><br /><sub>Split</sub></td>
-    <td align="center"><img src="public/Screen/styles/rank-tinta.webp" alt="Tinta" width="180" /><br /><sub>Tinta</sub></td>
-    <td align="center"><img src="public/Screen/styles/rank-sfumato.webp" alt="Sfumato" width="180" /><br /><sub>Sfumato</sub></td>
-    <td align="center"><img src="public/Screen/styles/rank-editoriale.webp" alt="Editoriale" width="180" /><br /><sub>Editoriale</sub></td>
-    <td align="center"><img src="public/Screen/styles/rank-credits.webp" alt="Credits" width="180" /><br /><sub>Credits</sub></td>
+  <tr valign="top">
+    <td align="center"><img src="public/Screen/styles/rank-bordo.webp" alt="Bordo" width="140" /><br /><sub>Bordo</sub></td>
+    <td align="center"><img src="public/Screen/styles/rank-vetro.webp" alt="Vetro" width="140" /><br /><sub>Vetro</sub></td>
+    <td align="center"><img src="public/Screen/styles/rank-split.webp" alt="Split" width="140" /><br /><sub>Split</sub></td>
+    <td align="center"><img src="public/Screen/styles/rank-tinta.webp" alt="Tinta" width="140" /><br /><sub>Tinta</sub></td>
+    <td align="center"><img src="public/Screen/styles/rank-sfumato.webp" alt="Sfumato" width="140" /><br /><sub>Sfumato</sub></td>
+    <td align="center"><img src="public/Screen/styles/rank-editoriale.webp" alt="Editoriale" width="140" /><br /><sub>Editoriale</sub></td>
   </tr>
-  <tr>
-    <td align="center"><img src="public/Screen/styles/rank-notch-vetro.webp" alt="Notch" width="180" /><br /><sub>Notch</sub></td>
+  <tr valign="top">
+    <td align="center"><img src="public/Screen/styles/rank-notch-crema.webp" alt="Notch · Crema" width="140" /><br /><sub>Notch · Crema</sub></td>
+    <td align="center"><img src="public/Screen/styles/rank-notch-vetro.webp" alt="Notch" width="140" /><br /><sub>Notch</sub></td>
+    <td align="center"><img src="public/Screen/styles/rank-notch-inchiostro.webp" alt="Notch · Inchiostro" width="140" /><br /><sub>Notch · Inchiostro</sub></td>
+    <td align="center"><img src="public/Screen/styles/rank-notch-sfumato.webp" alt="Notch · Sfumato" width="140" /><br /><sub>Notch · Sfumato</sub></td>
+    <td align="center"><img src="public/Screen/styles/rank-credits.webp" alt="Credits" width="140" /><br /><sub>Credits</sub></td>
   </tr>
 </table>
 
 ### Badge qualità
 
-4K, HDR, Dolby Vision, Atmos e IMAX rilevati dal vivo dagli stream, in 13 look, Notch compreso. Il look Artwork disegna anche la classificazione per età come sticker coordinato.
+4K, HDR, Dolby Vision, Atmos e IMAX rilevati dal vivo dagli stream, in 17 look, Notch compreso. I look Artwork e Cinema disegnano anche la classificazione per età come sticker coordinato.
 
 <table align="center">
-  <tr>
-    <td align="center"><img src="public/Screen/styles/quality-standard.webp" alt="Standard" width="110" /><br /><sub>Standard</sub></td>
-    <td align="center"><img src="public/Screen/styles/quality-mono.webp" alt="Mono" width="110" /><br /><sub>Mono</sub></td>
-    <td align="center"><img src="public/Screen/styles/quality-color.webp" alt="Color" width="110" /><br /><sub>Color</sub></td>
-    <td align="center"><img src="public/Screen/styles/quality-knockout.webp" alt="Knockout" width="110" /><br /><sub>Knockout</sub></td>
-    <td align="center"><img src="public/Screen/styles/quality-premium.webp" alt="Premium" width="110" /><br /><sub>Premium</sub></td>
-    <td align="center"><img src="public/Screen/styles/quality-nova.webp" alt="Nova" width="110" /><br /><sub>Nova</sub></td>
+  <tr valign="top">
+    <td align="center"><img src="public/Screen/styles/quality-standard.webp" alt="Standard" width="130" /><br /><sub>Standard</sub></td>
+    <td align="center"><img src="public/Screen/styles/quality-mono.webp" alt="Mono" width="130" /><br /><sub>Mono</sub></td>
+    <td align="center"><img src="public/Screen/styles/quality-color.webp" alt="Color" width="130" /><br /><sub>Color</sub></td>
+    <td align="center"><img src="public/Screen/styles/quality-knockout.webp" alt="Knockout" width="130" /><br /><sub>Knockout</sub></td>
+    <td align="center"><img src="public/Screen/styles/quality-premium.webp" alt="Premium" width="130" /><br /><sub>Premium</sub></td>
+    <td align="center"><img src="public/Screen/styles/quality-nova.webp" alt="Nova" width="130" /><br /><sub>Nova</sub></td>
   </tr>
-  <tr>
-    <td align="center"><img src="public/Screen/styles/quality-gradient.webp" alt="Gradient" width="110" /><br /><sub>Gradient</sub></td>
-    <td align="center"><img src="public/Screen/styles/quality-outline.webp" alt="Outline" width="110" /><br /><sub>Outline</sub></td>
-    <td align="center"><img src="public/Screen/styles/quality-strip.webp" alt="Strip" width="110" /><br /><sub>Strip</sub></td>
-    <td align="center"><img src="public/Screen/styles/quality-naked.webp" alt="Naked" width="110" /><br /><sub>Naked</sub></td>
-    <td align="center"><img src="public/Screen/styles/quality-editoriale.webp" alt="Editoriale" width="110" /><br /><sub>Editoriale</sub></td>
-    <td align="center"><img src="public/Screen/styles/quality-artwork.webp" alt="Artwork · with age sticker" width="150" /><br /><sub>Artwork · with age sticker</sub></td>
+  <tr valign="top">
+    <td align="center"><img src="public/Screen/styles/quality-gradient.webp" alt="Gradient" width="130" /><br /><sub>Gradient</sub></td>
+    <td align="center"><img src="public/Screen/styles/quality-outline.webp" alt="Outline" width="130" /><br /><sub>Outline</sub></td>
+    <td align="center"><img src="public/Screen/styles/quality-strip.webp" alt="Strip" width="130" /><br /><sub>Strip</sub></td>
+    <td align="center"><img src="public/Screen/styles/quality-naked.webp" alt="Naked" width="130" /><br /><sub>Naked</sub></td>
+    <td align="center"><img src="public/Screen/styles/quality-editoriale.webp" alt="Editoriale" width="130" /><br /><sub>Editoriale</sub></td>
+    <td align="center"><img src="public/Screen/styles/quality-artwork.webp" alt="Artwork · con sticker età" width="130" /><br /><sub>Artwork · con sticker età</sub></td>
   </tr>
-  <tr>
-    <td align="center"><img src="public/Screen/styles/quality-notch-crema.webp" alt="Notch · Crema" width="110" /><br /><sub>Notch · Crema</sub></td>
-    <td align="center"><img src="public/Screen/styles/quality-notch-vetro.webp" alt="Notch · Vetro" width="110" /><br /><sub>Notch · Vetro</sub></td>
-    <td align="center"><img src="public/Screen/styles/quality-notch-inchiostro.webp" alt="Notch · Inchiostro" width="110" /><br /><sub>Notch · Inchiostro</sub></td>
-    <td align="center"><img src="public/Screen/styles/quality-notch-sfumato.webp" alt="Notch · Sfumato" width="110" /><br /><sub>Notch · Sfumato</sub></td>
-    <td align="center"><img src="public/Screen/styles/quality-notch-row.webp" alt="Notch · Orizzontale" width="110" /><br /><sub>Notch · Orizzontale</sub></td>
+  <tr valign="top">
+    <td align="center"><img src="public/Screen/styles/quality-cinema.webp" alt="Cinema · con sticker età" width="130" /><br /><sub>Cinema · con sticker età</sub></td>
+    <td align="center"><img src="public/Screen/styles/quality-notch-crema.webp" alt="Notch · Crema" width="130" /><br /><sub>Notch · Crema</sub></td>
+    <td align="center"><img src="public/Screen/styles/quality-notch-vetro.webp" alt="Notch · Vetro" width="130" /><br /><sub>Notch · Vetro</sub></td>
+    <td align="center"><img src="public/Screen/styles/quality-notch-inchiostro.webp" alt="Notch · Inchiostro" width="130" /><br /><sub>Notch · Inchiostro</sub></td>
+    <td align="center"><img src="public/Screen/styles/quality-notch-sfumato.webp" alt="Notch · Sfumato" width="130" /><br /><sub>Notch · Sfumato</sub></td>
+    <td align="center"><img src="public/Screen/styles/quality-notch-row.webp" alt="Notch · Orizzontale" width="130" /><br /><sub>Notch · Orizzontale</sub></td>
   </tr>
 </table>
 
@@ -162,28 +170,34 @@ I badge di classifica seguono le classifiche reali (Netflix, JustWatch, FlixPatr
 Un voto per fonte al posto della media ★: in colonna a destra oppure in basso. Gli anelli mostrano il voto come arco di avanzamento nel colore del marchio di ogni fonte; barra e pill si possono forzare in bianco o nero.
 
 <table align="center">
-  <tr>
-    <td align="center"><img src="public/Screen/styles/sep-column.webp" alt="Colonna · Pill" width="140" /><br /><sub>Colonna · Pill</sub></td>
-    <td align="center"><img src="public/Screen/styles/sep-rings.webp" alt="Colonna · Anelli" width="140" /><br /><sub>Colonna · Anelli</sub></td>
-    <td align="center"><img src="public/Screen/styles/sep-column-notch-crema.webp" alt="Colonna · Notch Crema" width="140" /><br /><sub>Colonna · Notch Crema</sub></td>
-    <td align="center"><img src="public/Screen/styles/sep-column-notch-vetro.webp" alt="Colonna · Notch Vetro" width="140" /><br /><sub>Colonna · Notch Vetro</sub></td>
+  <tr valign="top">
+    <td align="center"><img src="public/Screen/styles/sep-column.webp" alt="Colonna · Pill" width="130" /><br /><sub>Colonna · Pill</sub></td>
+    <td align="center"><img src="public/Screen/styles/sep-rings.webp" alt="Colonna · Anelli" width="130" /><br /><sub>Colonna · Anelli</sub></td>
+    <td align="center"><img src="public/Screen/styles/sep-ring-number.webp" alt="Colonna · Voto nell’anello" width="130" /><br /><sub>Colonna · Voto nell’anello</sub></td>
+    <td align="center"><img src="public/Screen/styles/sep-ring-label.webp" alt="Colonna · Voto sotto" width="130" /><br /><sub>Colonna · Voto sotto</sub></td>
+    <td align="center"><img src="public/Screen/styles/sep-ring-capsule.webp" alt="Colonna · Voto accanto" width="130" /><br /><sub>Colonna · Voto accanto</sub></td>
   </tr>
-  <tr>
-    <td align="center"><img src="public/Screen/styles/sep-column-notch-inchiostro.webp" alt="Colonna · Notch Inchiostro" width="140" /><br /><sub>Colonna · Notch Inchiostro</sub></td>
-    <td align="center"><img src="public/Screen/styles/sep-column-notch-sfumato.webp" alt="Colonna · Notch Sfumato" width="140" /><br /><sub>Colonna · Notch Sfumato</sub></td>
+  <tr valign="top">
+    <td align="center"><img src="public/Screen/styles/sep-column-notch-crema.webp" alt="Colonna · Notch Crema" width="130" /><br /><sub>Colonna · Notch Crema</sub></td>
+    <td align="center"><img src="public/Screen/styles/sep-column-notch-vetro.webp" alt="Colonna · Notch Vetro" width="130" /><br /><sub>Colonna · Notch Vetro</sub></td>
+    <td align="center"><img src="public/Screen/styles/sep-column-notch-inchiostro.webp" alt="Colonna · Notch Inchiostro" width="130" /><br /><sub>Colonna · Notch Inchiostro</sub></td>
+    <td align="center"><img src="public/Screen/styles/sep-column-notch-sfumato.webp" alt="Colonna · Notch Sfumato" width="130" /><br /><sub>Colonna · Notch Sfumato</sub></td>
   </tr>
-  <tr>
-    <td align="center"><img src="public/Screen/styles/sep-bottom-bar.webp" alt="In basso · Barra" width="140" /><br /><sub>In basso · Barra</sub></td>
-    <td align="center"><img src="public/Screen/styles/sep-bottom-pills.webp" alt="In basso · Pill" width="140" /><br /><sub>In basso · Pill</sub></td>
-    <td align="center"><img src="public/Screen/styles/sep-bottom-mono.webp" alt="In basso · Monocolore" width="140" /><br /><sub>In basso · Monocolore</sub></td>
-    <td align="center"><img src="public/Screen/styles/sep-bottom-color.webp" alt="In basso · Icone colorate" width="140" /><br /><sub>In basso · Icone colorate</sub></td>
-    <td align="center"><img src="public/Screen/styles/sep-bottom-rings.webp" alt="Bottom · Rings" width="140" /><br /><sub>Bottom · Rings</sub></td>
+  <tr valign="top">
+    <td align="center"><img src="public/Screen/styles/sep-bottom-bar.webp" alt="In basso · Barra" width="130" /><br /><sub>In basso · Barra</sub></td>
+    <td align="center"><img src="public/Screen/styles/sep-bottom-pills.webp" alt="In basso · Pill" width="130" /><br /><sub>In basso · Pill</sub></td>
+    <td align="center"><img src="public/Screen/styles/sep-bottom-mono.webp" alt="In basso · Monocolore" width="130" /><br /><sub>In basso · Monocolore</sub></td>
+    <td align="center"><img src="public/Screen/styles/sep-bottom-color.webp" alt="In basso · Icone colorate" width="130" /><br /><sub>In basso · Icone colorate</sub></td>
+    <td align="center"><img src="public/Screen/styles/sep-bottom-rings.webp" alt="Bottom · Rings" width="130" /><br /><sub>Bottom · Rings</sub></td>
+    <td align="center"><img src="public/Screen/styles/sep-bottom-ring-number.webp" alt="Bottom · Voto nell’anello" width="130" /><br /><sub>Bottom · Voto nell’anello</sub></td>
   </tr>
-  <tr>
-    <td align="center"><img src="public/Screen/styles/sep-notch-crema.webp" alt="In basso · Notch Crema" width="140" /><br /><sub>In basso · Notch Crema</sub></td>
-    <td align="center"><img src="public/Screen/styles/sep-notch-vetro.webp" alt="In basso · Notch Vetro" width="140" /><br /><sub>In basso · Notch Vetro</sub></td>
-    <td align="center"><img src="public/Screen/styles/sep-notch-inchiostro.webp" alt="In basso · Notch Inchiostro" width="140" /><br /><sub>In basso · Notch Inchiostro</sub></td>
-    <td align="center"><img src="public/Screen/styles/sep-notch-sfumato.webp" alt="In basso · Notch Sfumato" width="140" /><br /><sub>In basso · Notch Sfumato</sub></td>
+  <tr valign="top">
+    <td align="center"><img src="public/Screen/styles/sep-bottom-ring-label.webp" alt="Bottom · Voto sotto" width="130" /><br /><sub>Bottom · Voto sotto</sub></td>
+    <td align="center"><img src="public/Screen/styles/sep-bottom-ring-capsule.webp" alt="Bottom · Voto accanto" width="130" /><br /><sub>Bottom · Voto accanto</sub></td>
+    <td align="center"><img src="public/Screen/styles/sep-notch-crema.webp" alt="In basso · Notch Crema" width="130" /><br /><sub>In basso · Notch Crema</sub></td>
+    <td align="center"><img src="public/Screen/styles/sep-notch-vetro.webp" alt="In basso · Notch Vetro" width="130" /><br /><sub>In basso · Notch Vetro</sub></td>
+    <td align="center"><img src="public/Screen/styles/sep-notch-inchiostro.webp" alt="In basso · Notch Inchiostro" width="130" /><br /><sub>In basso · Notch Inchiostro</sub></td>
+    <td align="center"><img src="public/Screen/styles/sep-notch-sfumato.webp" alt="In basso · Notch Sfumato" width="130" /><br /><sub>In basso · Notch Sfumato</sub></td>
   </tr>
 </table>
 
@@ -192,7 +206,7 @@ Un voto per fonte al posto della media ★: in colonna a destra oppure in basso.
 Oltre al poster classico: **Fresh** sposta classifica e info di lato, gli skin **Card** incorniciano l'artwork come la tessera di un'app di streaming.
 
 <table align="center">
-  <tr>
+  <tr valign="top">
     <td align="center"><img src="public/Screen/styles/layout-fresh.webp" alt="Fresh" width="180" /><br /><sub>Fresh</sub></td>
     <td align="center"><img src="public/Screen/styles/card-provider-glass.webp" alt="Card · Provider Glass" width="180" /><br /><sub>Card · Provider Glass</sub></td>
     <td align="center"><img src="public/Screen/styles/card-nuvio.webp" alt="Card · Nuvio" width="180" /><br /><sub>Card · Nuvio</sub></td>
@@ -205,13 +219,13 @@ Oltre al poster classico: **Fresh** sposta classifica e info di lato, gli skin *
 Ogni episodio ha la sua miniatura con il voto **di quell'episodio**, non la media della serie. 7 stili di badge:
 
 <table align="center">
-  <tr>
+  <tr valign="top">
     <td align="center"><img src="public/Screen/styles/thumb-pill.webp" alt="Pill" width="200" /><br /><sub>Pill</sub></td>
     <td align="center"><img src="public/Screen/styles/thumb-bordo.webp" alt="Bordo" width="200" /><br /><sub>Bordo</sub></td>
     <td align="center"><img src="public/Screen/styles/thumb-vetro.webp" alt="Vetro" width="200" /><br /><sub>Vetro</sub></td>
     <td align="center"><img src="public/Screen/styles/thumb-branded.webp" alt="Branded" width="200" /><br /><sub>Branded</sub></td>
   </tr>
-  <tr>
+  <tr valign="top">
     <td align="center"><img src="public/Screen/styles/thumb-naked.webp" alt="Naked" width="200" /><br /><sub>Naked</sub></td>
     <td align="center"><img src="public/Screen/styles/thumb-score.webp" alt="Score" width="200" /><br /><sub>Score</sub></td>
     <td align="center"><img src="public/Screen/styles/thumb-circle.webp" alt="Circle" width="200" /><br /><sub>Circle</sub></td>
@@ -220,16 +234,21 @@ Ogni episodio ha la sua miniatura con il voto **di quell'episodio**, non la medi
 
 ### Anime: canonico o filler?
 
-Gli episodi anime sono etichettati prima di premere play, con un'etichetta d'angolo o una striscia a tutta larghezza o un notch.
+Gli episodi anime sono etichettati prima di premere play (manga canon, anime canon, filler, misto, recap, light novel o manhwa), con un'etichetta d'angolo o una striscia a tutta larghezza o un notch.
 
 <table align="center">
-  <tr>
+  <tr valign="top">
     <td align="center"><img src="public/Screen/styles/filler-manga.webp" alt="Manga Canon" width="260" /><br /><sub>Manga Canon</sub></td>
     <td align="center"><img src="public/Screen/styles/filler-anime.webp" alt="Anime Canon" width="260" /><br /><sub>Anime Canon</sub></td>
     <td align="center"><img src="public/Screen/styles/filler-filler.webp" alt="Filler" width="260" /><br /><sub>Filler</sub></td>
   </tr>
-  <tr>
+  <tr valign="top">
     <td align="center"><img src="public/Screen/styles/filler-mixed.webp" alt="Misto" width="260" /><br /><sub>Misto</sub></td>
+    <td align="center"><img src="public/Screen/styles/filler-recap.webp" alt="Recap" width="260" /><br /><sub>Recap</sub></td>
+    <td align="center"><img src="public/Screen/styles/filler-lightnovel.webp" alt="Light novel" width="260" /><br /><sub>Light novel</sub></td>
+  </tr>
+  <tr valign="top">
+    <td align="center"><img src="public/Screen/styles/filler-manhwa.webp" alt="Manhwa" width="260" /><br /><sub>Manhwa</sub></td>
     <td align="center"><img src="public/Screen/styles/filler-strip.webp" alt="Layout a striscia" width="260" /><br /><sub>Layout a striscia</sub></td>
     <td align="center"><img src="public/Screen/styles/filler-notch.webp" alt="Layout notch" width="260" /><br /><sub>Layout notch</sub></td>
   </tr>
@@ -238,7 +257,7 @@ Gli episodi anime sono etichettati prima di premere play, con un'etichetta d'ang
 ### …e altro
 
 <table align="center">
-  <tr>
+  <tr valign="top">
     <td align="center"><img src="public/Screen/styles/coming-soon.webp" alt="Coming Soon: al cinema, non ancora in streaming" width="180" /><br /><sub>Coming Soon: al cinema, non ancora in streaming</sub></td>
     <td align="center"><img src="public/Screen/styles/landscape.webp" alt="16:9 orizzontale con logo integrato" width="400" /><br /><sub>16:9 orizzontale con logo integrato</sub></td>
   </tr>

@@ -59,15 +59,15 @@ const TITLES = [
 // look qualità/età compare almeno una volta (ciclica sui titoli). Aggiungi qui i
 // nuovi stili quando nascono.
 const GENRE_STYLES = ["vetro", "bordo", "bar", "shadow", "colored", "pill", "notch-vetro", "tinta", "notch-crema", "sfumato", "editoriale", "notch-inchiostro", "split", "notch-sfumato", "credits", "minimal", "ink"]
-const RANK_STYLES = ["netflix", "number", "corner", "pill", "split", "tinta", "sfumato", "editoriale", "notch-vetro", "notch-crema", "credits", "bordo"]
-const QUALITY_STYLES = ["standard", "mono", "color", "knockout", "premium", "nova", "gradient", "outline", "strip", "naked", "editoriale", "artwork", "notch-crema", "notch-vetro", "notch-inchiostro", "notch-sfumato"]
+const RANK_STYLES = ["netflix", "netflix-color", "colored", "vetro", "notch-inchiostro", "notch-sfumato", "number", "corner", "pill", "split", "tinta", "sfumato", "editoriale", "notch-vetro", "notch-crema", "credits", "bordo"]
+const QUALITY_STYLES = ["standard", "mono", "color", "knockout", "premium", "nova", "gradient", "outline", "strip", "naked", "editoriale", "artwork", "cinema", "notch-crema", "notch-vetro", "notch-inchiostro", "notch-sfumato"]
 const ACCENTS = { bar: "&ac=%23f39c12", pill: "&ac=%23e74c3c" }
 const BASE_LOOK = "&gradHeight=25&blur=30&bf=50&bd=40"
 const STYLES = Array.from({ length: 36 }, (_, k) => {
   const isRank = k % 3 === 2
   const name = isRank ? RANK_STYLES[Math.floor(k / 3) % RANK_STYLES.length] : GENRE_STYLES[(k - Math.floor((k + 1) / 3)) % GENRE_STYLES.length]
   const q = QUALITY_STYLES[k % QUALITY_STYLES.length]
-  const age = q === "artwork" ? "&age=1&agebs=artwork&agecountry=US" : ""
+  const age = q === "artwork" || q === "cinema" ? `&age=1&agebs=${q}&agecountry=US` : ""
   const lead = isRank ? `ranking=&rs=${name}&tl=${k % 2}` : `bs=${name}&tl=${k % 2}${ACCENTS[name] ?? ""}`
   return `${lead}${BASE_LOOK}&qbs=${q}${age}`
 })
