@@ -216,7 +216,7 @@ Beyond the classic poster: **Fresh** puts the rank and the info on the side, the
 
 ### Episode thumbnails
 
-Every episode gets its own thumbnail with **that episode's** rating, not the series average. 15 badge styles:
+Every episode gets its own thumbnail with **that episode's** rating, not the series average. 16 badge styles, plus an **IMDb + TMDB** source that draws the two ratings separately (rings, branded or notch):
 
 <table align="center">
   <tr valign="top">
@@ -241,6 +241,12 @@ Every episode gets its own thumbnail with **that episode's** rating, not the ser
     <td align="center"><img src="public/Screen/styles/thumb-notch-vetro.webp" alt="Notch Glass" width="200" /><br /><sub>Notch · Glass</sub></td>
     <td align="center"><img src="public/Screen/styles/thumb-notch-inchiostro.webp" alt="Notch Ink" width="200" /><br /><sub>Notch · Ink</sub></td>
     <td align="center"><img src="public/Screen/styles/thumb-notch-sfumato.webp" alt="Notch Gradient" width="200" /><br /><sub>Notch · Gradient</sub></td>
+  </tr>
+  <tr valign="top">
+    <td align="center"><img src="public/Screen/styles/thumb-rings.webp" alt="Rings" width="200" /><br /><sub>Rings</sub></td>
+    <td align="center"><img src="public/Screen/styles/thumb-ring-number.webp" alt="Rings · Number inside" width="200" /><br /><sub>Rings · Number inside</sub></td>
+    <td align="center"><img src="public/Screen/styles/thumb-ring-label.webp" alt="Rings · Label below" width="200" /><br /><sub>Rings · Label below</sub></td>
+    <td align="center"><img src="public/Screen/styles/thumb-ring-capsule.webp" alt="Rings · Number beside" width="200" /><br /><sub>Rings · Number beside</sub></td>
   </tr>
 </table>
 

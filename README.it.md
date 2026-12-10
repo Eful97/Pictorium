@@ -216,7 +216,7 @@ Oltre al poster classico: **Fresh** sposta classifica e info di lato, gli skin *
 
 ### Miniature degli episodi
 
-Ogni episodio ha la sua miniatura con il voto **di quell'episodio**, non la media della serie. 15 stili di badge:
+Ogni episodio ha la sua miniatura con il voto **di quell'episodio**, non la media della serie. 16 stili di badge, più la sorgente **IMDb + TMDB** che disegna i due voti separati (anelli, brand o notch):
 
 <table align="center">
   <tr valign="top">
@@ -241,6 +241,12 @@ Ogni episodio ha la sua miniatura con il voto **di quell'episodio**, non la medi
     <td align="center"><img src="public/Screen/styles/thumb-notch-vetro.webp" alt="Notch Vetro" width="200" /><br /><sub>Notch · Vetro</sub></td>
     <td align="center"><img src="public/Screen/styles/thumb-notch-inchiostro.webp" alt="Notch Inchiostro" width="200" /><br /><sub>Notch · Inchiostro</sub></td>
     <td align="center"><img src="public/Screen/styles/thumb-notch-sfumato.webp" alt="Notch Sfumato" width="200" /><br /><sub>Notch · Sfumato</sub></td>
+  </tr>
+  <tr valign="top">
+    <td align="center"><img src="public/Screen/styles/thumb-rings.webp" alt="Anelli" width="200" /><br /><sub>Anelli</sub></td>
+    <td align="center"><img src="public/Screen/styles/thumb-ring-number.webp" alt="Anelli · Voto dentro" width="200" /><br /><sub>Anelli · Voto dentro</sub></td>
+    <td align="center"><img src="public/Screen/styles/thumb-ring-label.webp" alt="Anelli · Etichetta sotto" width="200" /><br /><sub>Anelli · Etichetta sotto</sub></td>
+    <td align="center"><img src="public/Screen/styles/thumb-ring-capsule.webp" alt="Anelli · Voto a fianco" width="200" /><br /><sub>Anelli · Voto a fianco</sub></td>
   </tr>
 </table>
 
