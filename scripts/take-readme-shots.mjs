@@ -284,10 +284,13 @@ try {
       { file: "layout-fresh", type: "tv", id: 1396, q: "layout=fresh&freshScope=all&ranking=1&rank=2" },
       ...["provider-glass", "nuvio", "stremio"]
         .map((layout) => ({ file: `card-${layout}`, type: "tv", id: 1396, q: `layout=${layout}&freshScope=all&ranking=1&rank=2` })),
-      // Miniature episodio (/api/thumbnail): voto dell'episodio nei 7 stili,
-      // su Breaking Bad S5E14 ("Ozymandias").
-      ...["pill", "bordo", "vetro", "branded", "naked", "score", "circle"]
+      // Miniature episodio (/api/thumbnail): voto dell'episodio in tutti gli stili,
+      // su Breaking Bad S5E14 ("Ozymandias"). I notch si agganciano al bordo
+      // piu' vicino: `anchor=br` li mostra sul bordo inferiore.
+      ...["pill", "bordo", "vetro", "shadow", "colored", "tinta", "sfumato", "branded", "naked", "score", "circle"]
         .map((bstyle) => ({ file: `thumb-${bstyle}`, thumb: "1396/season/5/episode/14", q: `bstyle=${bstyle}`, width: 400 })),
+      ...["crema", "vetro", "inchiostro", "sfumato"]
+        .map((m) => ({ file: `thumb-notch-${m}`, thumb: "1396/season/5/episode/14", q: `bstyle=notch-${m}&anchor=br`, width: 400 })),
       // Classificazione anime canon/filler (fill passato esplicito: la resa
       // non dipende dal dataset), Naruto Shippuden S1E1.
       ...["manga", "anime", "filler", "mixed", "recap", "lightnovel", "manhwa"]
