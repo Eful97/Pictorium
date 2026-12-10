@@ -1,6 +1,6 @@
 "use client"
 
-import { useState, useEffect, useCallback, type CSSProperties } from "react"
+import { useState, useEffect, useCallback, useRef, type CSSProperties } from "react"
 import dynamic from "next/dynamic"
 import { usePSelector } from "@/lib/context"
 import { useT } from "@/lib/contexts/TranslationContext"
@@ -234,6 +234,10 @@ clearActiveReplay()
       () => setUuidShortcutVisible(false),
     )
   }, [])
+  // Timer del retry dello scroll: va annullato all'unmount (altrimenti scade
+  // dopo il teardown e, nei test, solleva "window is not defined").
+  const uuidScrollTimer = useRef<ReturnType<typeof setTimeout>>(undefined)
+  useEffect(() => () => clearTimeout(uuidScrollTimer.current), [])
   const handleUuidShortcut = useCallback(() => {
     if (toolbarLocked) return
     const id = currentPathUuid()
@@ -245,6 +249,7 @@ clearActiveReplay()
     requestSettingsTab("spazio")
     setSettingsOpen(true)
     let tries = 0
+    clearTimeout(uuidScrollTimer.current)
     const tick = () => {
       window.dispatchEvent(new CustomEvent("pictorium:settings-space-tab"))
       const el = document.getElementById("pictorium-uuid-section")
@@ -255,9 +260,9 @@ clearActiveReplay()
         if (typeof el.scrollIntoView === "function") el.scrollIntoView({ behavior: "smooth", block: "start" })
         return
       }
-      if (++tries < 10) setTimeout(tick, 150)
+      if (++tries < 10) uuidScrollTimer.current = setTimeout(tick, 150)
     }
-    setTimeout(tick, 50)
+    uuidScrollTimer.current = setTimeout(tick, 50)
   }, [setSettingsOpen, toolbarLocked])
 
   return (
