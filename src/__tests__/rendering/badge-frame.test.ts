@@ -467,3 +467,31 @@ describe("badge-frame: separate notch moves only on the vertical edges", () => {
     expect(b.left).toBeLessThan(20)
   })
 })
+
+describe("allineamento logo (5° componente `a`)", () => {
+  it("round-trip: 0 alto, 1 centro, 2 = basso = nessun suffisso", async () => {
+    const m = await import("@/lib/badge-frame")
+    expect(m.canonicalBadgeFrameParam("10,20,300,200,0")).toBe("10,20,300,200,0")
+    expect(m.canonicalBadgeFrameParam("10,20,300,200,1")).toBe("10,20,300,200,1")
+    expect(m.canonicalBadgeFrameParam("10,20,300,200,2")).toBe("10,20,300,200")
+    expect(m.canonicalBadgeFrameParam("10,20,300,200,3")).toBeNull()
+    expect(m.canonicalBadgeFrameParam("10,20,300,200,1,1")).toBeNull()
+  })
+  it("scartato fuori dalla famiglia logo (nessuna chiave cache superflua)", async () => {
+    const m = await import("@/lib/badge-frame")
+    const p = new URLSearchParams("nfr=10,20,300,200,1&lfr=10,20,300,200,1&nfrf=10,20,300,200,0")
+    m.canonicalizeFrameParams(p, false)
+    expect(p.get("nfr")).toBe("10,20,300,200")
+    expect(p.get("lfr")).toBe("10,20,300,200,1")
+    expect(p.get("nfrf")).toBe("10,20,300,200")
+  })
+  it("move/resize/notch/clamp preservano `a`", async () => {
+    const m = await import("@/lib/badge-frame")
+    const f = { x: 100, y: 100, w: 300, h: 200, a: 1 as const }
+    expect(m.moveFrame(f, 10, 10).a).toBe(1)
+    expect(m.resizeFrame(f, "se", 10, 10).a).toBe(1)
+    expect(m.notchFrameToEdge(f, "right").a).toBe(1)
+    expect(m.clampBadgeFrame(f).a).toBe(1)
+    expect(m.serializeBadgeFrame({ x: 1, y: 2, w: 30, h: 40 })).toBe("1,2,30,40")
+  })
+})

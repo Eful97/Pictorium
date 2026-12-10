@@ -21,6 +21,12 @@ export interface BadgeFrame {
   readonly y: number
   readonly w: number
   readonly h: number
+  /**
+   * Allineamento verticale del contenuto nella cornice, SOLO famiglia `logo`:
+   * 0 = alto, 1 = centro, assente = basso (default storico, nessun suffisso
+   * serializzato: URL, chiavi cache e byte dei poster esistenti restano identici).
+   */
+  readonly a?: 0 | 1
 }
 
 export const BADGE_FRAME_MIN_SIZE = 20
@@ -51,24 +57,32 @@ export function clampBadgeFrame(frame: BadgeFrame): BadgeFrame {
   const h = clamp(frame.h, BADGE_FRAME_MIN_SIZE, BADGE_FRAME_MAX)
   const x = clamp(frame.x, 0, BADGE_FRAME_MAX - w)
   const y = clamp(frame.y, 0, BADGE_FRAME_MAX - h)
-  return { x, y, w, h }
+  return { x, y, w, h, ...alignOf(frame) }
+}
+
+/** Propaga l'allineamento (se presente) quando un helper ricostruisce `{x,y,w,h}`. */
+function alignOf(frame: BadgeFrame): { a?: 0 | 1 } {
+  return frame.a === undefined ? {} : { a: frame.a }
 }
 
 /**
- * Canonicalizza una cornice da `int,int,int,int` (poi clamp). Ritorna null se la
- * forma non è valida. NON gestisce il valore "none": vedi `parseBadgeFrame`.
+ * Canonicalizza una cornice da `int,int,int,int[,a]` (poi clamp). `a` (solo
+ * logo): `0` alto, `1` centro; `2` = basso = forma canonica senza suffisso.
+ * Ritorna null se la forma non è valida. NON gestisce il valore "none": vedi
+ * `parseBadgeFrame`.
  */
 export function canonicalizeBadgeFrame(raw: string): BadgeFrame | null {
   const parts = raw.trim().split(",")
-  if (parts.length !== 4) return null
+  if (parts.length !== 4 && parts.length !== 5) return null
   if (!parts.every((p) => INT_RE.test(p.trim()))) return null
-  const [x0, y0, w0, h0] = parts.map((p) => Number(p.trim()))
-  return clampBadgeFrame({ x: x0, y: y0, w: w0, h: h0 })
+  const [x0, y0, w0, h0, a0] = parts.map((p) => Number(p.trim()))
+  if (a0 !== undefined && a0 !== 0 && a0 !== 1 && a0 !== 2) return null
+  return clampBadgeFrame({ x: x0, y: y0, w: w0, h: h0, ...(a0 === 0 || a0 === 1 ? { a: a0 } : {}) })
 }
 
 /** Sposta la cornice di `dx,dy` permille preservando w/h (clamp sul canvas). */
 export function moveFrame(frame: BadgeFrame, dx: number, dy: number): BadgeFrame {
-  return clampBadgeFrame({ x: frame.x + dx, y: frame.y + dy, w: frame.w, h: frame.h })
+  return clampBadgeFrame({ x: frame.x + dx, y: frame.y + dy, w: frame.w, h: frame.h, ...alignOf(frame) })
 }
 
 export type FrameCorner = "nw" | "ne" | "sw" | "se"
@@ -87,7 +101,7 @@ export function resizeFrame(frame: BadgeFrame, corner: FrameCorner, dx: number, 
   if (corner === "ne" || corner === "se") r = clamp(r + dx, l + BADGE_FRAME_MIN_SIZE, BADGE_FRAME_MAX)
   if (corner === "nw" || corner === "ne") t = clamp(t + dy, 0, b - BADGE_FRAME_MIN_SIZE)
   if (corner === "sw" || corner === "se") b = clamp(b + dy, t + BADGE_FRAME_MIN_SIZE, BADGE_FRAME_MAX)
-  return { x: l, y: t, w: r - l, h: b - t }
+  return { x: l, y: t, w: r - l, h: b - t, ...alignOf(frame) }
 }
 
 /**
@@ -99,7 +113,7 @@ export function resizeFrame(frame: BadgeFrame, corner: FrameCorner, dx: number, 
  */
 export function notchFrameToEdge(frame: BadgeFrame, edge: "right" | "left"): BadgeFrame {
   const x = edge === "right" ? BADGE_FRAME_MAX - frame.w : 0
-  return clampBadgeFrame({ x, y: frame.y, w: frame.w, h: frame.h })
+  return clampBadgeFrame({ x, y: frame.y, w: frame.w, h: frame.h, ...alignOf(frame) })
 }
 
 /**
@@ -124,9 +138,10 @@ export function frameToStoredValue(frame: BadgeFrame | null): string {
   return frame ? serializeBadgeFrame(frame) : BADGE_FRAME_NONE
 }
 
-/** Forma canonica stringa (`x,y,w,h`), usata sia in URL sia in chiave cache. */
+/** Forma canonica stringa (`x,y,w,h[,a]`), usata sia in URL sia in chiave cache. */
 export function serializeBadgeFrame(frame: BadgeFrame): string {
-  return `${frame.x},${frame.y},${frame.w},${frame.h}`
+  const base = `${frame.x},${frame.y},${frame.w},${frame.h}`
+  return frame.a === undefined ? base : `${base},${frame.a}`
 }
 
 /**
@@ -143,13 +158,16 @@ export function parseBadgeFrame(raw: string | null | undefined): BadgeFrame | nu
 /**
  * Canonicalizzazione del parametro in URL (hardening): valido -> forma
  * canonica; vuoto / `0` -> `"0"` (none esplicito, presenza preservata);
- * invalido -> null (il chiamante elimina il parametro).
+ * invalido -> null (il chiamante elimina il parametro). `allowAlign` false
+ * scarta il 5° componente (famiglie diverse da `logo`: nessun effetto visivo,
+ * niente chiavi cache superflue).
  */
-export function canonicalBadgeFrameParam(raw: string): string | null {
+export function canonicalBadgeFrameParam(raw: string, allowAlign = true): string | null {
   const t = raw.trim()
   if (t === "" || t === BADGE_FRAME_NONE) return BADGE_FRAME_NONE
   const f = canonicalizeBadgeFrame(t)
-  return f ? serializeBadgeFrame(f) : null
+  if (!f) return null
+  return serializeBadgeFrame(allowAlign || f.a === undefined ? f : { x: f.x, y: f.y, w: f.w, h: f.h })
 }
 
 /** Spec di una famiglia per la shape (null = la famiglia non ha cornice in quella shape). */
@@ -242,14 +260,14 @@ export function canonicalizeFrameParams(params: URLSearchParams, landscape: bool
       params.delete(key)
       continue
     }
-    const canonical = canonicalBadgeFrameParam(params.get(key) ?? "")
+    const canonical = canonicalBadgeFrameParam(params.get(key) ?? "", family === "logo")
     if (canonical !== null) params.set(key, canonical)
     else params.delete(key)
   }
   // Varianti per layout (Fresh/Card): solo portrait; in landscape eliminate (nessun cache-bust).
   for (const key of VARIANT_FRAME_PARAMS) {
     if (!params.has(key)) continue
-    const canonical = landscape ? null : canonicalBadgeFrameParam(params.get(key) ?? "")
+    const canonical = landscape ? null : canonicalBadgeFrameParam(params.get(key) ?? "", false)
     if (canonical !== null) params.set(key, canonical)
     else params.delete(key)
   }

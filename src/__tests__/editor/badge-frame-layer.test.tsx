@@ -339,5 +339,36 @@ describe("frame selection: rest, hover, selected", () => {
     expect(screen.queryByTestId("badge-frame-quality-resize-se")).toBeNull()
   })
 
+  it("logo: le frecce di fianco alla cornice scrivono l'allineamento (basso -> centro -> alto) e si fermano agli estremi", async () => {
+    seedDefaults({ logoFrame: "100,500,300,200" })
+    const withLogo = payload()
+    ;(withLogo.badges.families as Record<string, unknown>).logo = { top: 400, left: 100, w: 200, h: 80 }
+    stubFetch(withLogo)
+    const { ctx } = renderLayer(LAYER)
+    await screen.findByTestId("badge-frame-logo")
+    expect(screen.queryByTestId("logo-frame-align-group")).toBeNull()
+    selectFrame("badge-frame-logo")
+    const up = await screen.findByTestId("logo-frame-align-up")
+    const down = screen.getByTestId("logo-frame-align-down") as HTMLButtonElement
+    expect(down.disabled).toBe(true)
+    fireEvent.click(up)
+    await waitFor(() => expect(ctx().defaultLogoFrame).toBe("100,500,300,200,1"))
+    fireEvent.click(screen.getByTestId("logo-frame-align-up"))
+    await waitFor(() => expect(ctx().defaultLogoFrame).toBe("100,500,300,200,0"))
+    expect((screen.getByTestId("logo-frame-align-up") as HTMLButtonElement).disabled).toBe(true)
+    fireEvent.click(screen.getByTestId("logo-frame-align-down"))
+    fireEvent.click(screen.getByTestId("logo-frame-align-down"))
+    await waitFor(() => expect(ctx().defaultLogoFrame).toBe("100,500,300,200"))
+  })
+
+  it("le altre famiglie non mostrano le frecce di allineamento", async () => {
+    seedDefaults({ qualityFrame: "100,200,300,400" })
+    stubFetch(payload())
+    renderLayer(LAYER)
+    await screen.findByTestId("badge-frame-quality")
+    selectFrame("badge-frame-quality")
+    expect(screen.queryByTestId("logo-frame-align-group")).toBeNull()
+  })
+
 })
 
