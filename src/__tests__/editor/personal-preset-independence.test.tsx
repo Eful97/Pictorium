@@ -224,6 +224,7 @@ describe("personal schema owns layout/scope/extra-style/age", () => {
       "defaultPortraitFitEnabled",
       "defaultLandscapeFitEnabled",
       "defaultUppercaseTop",
+      "defaultSeparateNativeScale",
       "defaultSepColor",
     ]) {
       expect(PERSONAL_FLAT_TO_LANDSCAPE, excluded).not.toHaveProperty(excluded)
@@ -231,7 +232,7 @@ describe("personal schema owns layout/scope/extra-style/age", () => {
     const personal = personalPortraitPatch(baseValues()) as unknown as Record<string, unknown>
     for (const key of OWNED_FLAT_KEYS) expect(personal, key).not.toBeUndefined()
     // Global look keys have no profile key but ride the personal patch as flats.
-    for (const key of ["defaultRatingSources", "defaultBadgeGenreShort", "defaultBadgeOverflow", "defaultUppercaseTop", "defaultSepColor", "defaultPortraitFitEnabled"]) {
+    for (const key of ["defaultRatingSources", "defaultBadgeGenreShort", "defaultBadgeOverflow", "defaultUppercaseTop", "defaultSeparateNativeScale", "defaultSepColor", "defaultPortraitFitEnabled"]) {
       expect(personal, key).toHaveProperty(key)
     }
     expect(personal).not.toHaveProperty("defaultPosterShape")

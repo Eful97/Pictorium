@@ -211,6 +211,7 @@ export interface DefaultsState extends DefaultLandFrameState, DefaultVariantFram
   defaultUppercaseBottom: boolean
   /** MAIUSCOLO badge sopra (extra, ranking/nastro, caption premi) (default OFF, globale). */
   defaultUppercaseTop: boolean
+  defaultSeparateNativeScale: boolean
   /** Colore forzato barra/pill rating separati (default auto, globale). */
   defaultSepColor: SeparateBottomColor
   /** Best-fit automatico per formato (sdoppiato da defaultLogoFitEnabled). */
@@ -484,6 +485,7 @@ const DEFAULT_FLAT_DEFAULTS: Omit<DefaultsState, "landscape"> = {
   defaultAutoWordmark: true,
   defaultUppercaseBottom: false,
   defaultUppercaseTop: false,
+  defaultSeparateNativeScale: false,
   defaultSepColor: "auto",
   defaultPortraitFitEnabled: true,
   defaultLandscapeFitEnabled: true,
@@ -800,8 +802,10 @@ interface StoredDefaults extends StoredLandFrameFields, StoredVariantFrameFields
   sepColor?: SeparateBottomColor
   /** Maiuscolo badge sopra (extra, ranking/nastro, caption premi) (default OFF): chiave local/server. */
   defaultUppercaseTop?: boolean
+  defaultSeparateNativeScale?: boolean
   /** Chiave flat server (ServerDefaults.uppercaseTop): assente = OFF. */
   uppercaseTop?: boolean
+  separateNativeScale?: boolean
   /** Chiave flat server (ServerDefaults.portraitBackdropFallback): assente = ON. */
   portraitBackdropFallback?: boolean
   /** Chiave flat server (ServerDefaults.autoWordmark): assente = ON. */
@@ -1266,6 +1270,7 @@ function buildFromStored(d: StoredDefaults | null): DefaultsState {
     defaultAutoWordmark: d.defaultAutoWordmark ?? d.autoWordmark ?? true,
     defaultUppercaseBottom: d.defaultUppercaseBottom ?? d.uppercaseBottom ?? false,
     defaultUppercaseTop: d.defaultUppercaseTop ?? d.uppercaseTop ?? false,
+    defaultSeparateNativeScale: d.defaultSeparateNativeScale ?? d.separateNativeScale ?? false,
     defaultSepColor: normalizeSeparateBottomColor(d.defaultSepColor ?? d.sepColor),
     // Migrazione: il vecchio flag unico alimenta entrambi i formati.
     defaultPortraitFitEnabled: d.defaultPortraitFitEnabled ?? d.defaultLogoFitEnabled ?? true,
@@ -1585,6 +1590,7 @@ export function defaultsToPayload(d: DefaultsState): Record<string, unknown> {
     // Sempre emesse (PUT fa merge: omettere la chiave a OFF lascerebbe `true`).
     uppercaseBottom: d.defaultUppercaseBottom,
     uppercaseTop: d.defaultUppercaseTop,
+    separateNativeScale: d.defaultSeparateNativeScale,
     sepColor: d.defaultSepColor,
     defaultPortraitFitEnabled: d.defaultPortraitFitEnabled,
     defaultLandscapeFitEnabled: d.defaultLandscapeFitEnabled,

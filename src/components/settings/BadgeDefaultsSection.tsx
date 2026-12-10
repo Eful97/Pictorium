@@ -1708,6 +1708,13 @@ export function BadgeDefaultsSection({ active, shape, onPreviewFamilyChange, pre
                 </div>
               )}
               {badgeRating && <p className="text-[11px] text-zinc-400 leading-snug -mt-1">{t("ui.separateRatingsHint")}</p>}
+              {badgeRating && separateRatings && (
+                <div className="flex items-center justify-between" title={t("ui.separateNativeScaleHint")}>
+                  <span className="text-muted">{t("ui.separateNativeScale")}</span>
+                  <Toggle value={ed.defaultSeparateNativeScale} onChange={ed.setDefaultSeparateNativeScale} label={t("ui.separateNativeScale")} />
+                </div>
+              )}
+              {badgeRating && separateRatings && <p className="text-[11px] text-zinc-400 leading-snug -mt-1">{t("ui.separateNativeScaleHint")}</p>}
               {badgeRating && separateRatings && mode === undefined && separateStylePicker}
 
               {/* Rating sources stay global in both targets. Legacy path only:

@@ -376,15 +376,21 @@ function ringTrackMarkup(cx: number, cy: number, g: ReturnType<typeof ringGeomet
 }
 
 /** Metriche testo/etichetta delle varianti con voto. */
-function ringVoteMetrics(variant: RingVoteVariant, fs: number, display: string, f: BadgeFont) {
-  const textFs = Math.round(fs * (variant === "label" ? 0.72 : variant === "number" ? 0.9 : 1.05))
-  const textW = Math.max(1, Math.round(estimateTextWidth(display, textFs, f)))
+function ringVoteMetrics(variant: RingVoteVariant, fs: number, display: string, f: BadgeFont, ringD?: number) {
+  let textFs = Math.round(fs * (variant === "label" ? 0.72 : variant === "number" ? 0.9 : 1.05))
+  let textW = Math.max(1, Math.round(estimateTextWidth(display, textFs, f)))
+  // "number": il testo sta dentro l'anello (cella larga ringD) — stringhe lunghe (`3.9/5`) si rimpiccioliscono.
+  const maxW = variant === "number" && ringD ? Math.round(ringD * 0.8) : 0
+  if (maxW && textW > maxW) {
+    textFs = Math.max(6, Math.floor((textFs * maxW) / textW))
+    textW = Math.max(1, Math.round(estimateTextWidth(display, textFs, f)))
+  }
   return { textFs, textW }
 }
 
 /** Box visibile di una cella con voto (senza riserva ombra). */
 function ringCellSize(variant: RingVoteVariant, fs: number, g: ReturnType<typeof ringGeometry>, display: string, f: BadgeFont): { w: number; h: number } {
-  const { textFs, textW } = ringVoteMetrics(variant, fs, display, f)
+  const { textFs, textW } = ringVoteMetrics(variant, fs, display, f, g.ringD)
   if (variant === "capsule") return { w: g.ringD + Math.round(fs * 0.3) + textW + Math.round(fs * 0.6), h: g.ringD }
   if (variant === "label") {
     const labelH = Math.round(textFs * 1.45)
@@ -408,7 +414,7 @@ function ringVoteMarkup(
   fs: number,
   f: BadgeFont,
 ): string {
-  const { textFs, textW } = ringVoteMetrics(variant, fs, display, f)
+  const { textFs, textW } = ringVoteMetrics(variant, fs, display, f, g.ringD)
   // Stessa polarità della piastra dell'anello: `light` = piastra chiara.
   const plate = light ? "rgba(255,255,255,0.88)" : "rgba(8,10,16,0.78)"
   const ink = light ? "rgba(0,0,0,0.90)" : "rgba(255,255,255,0.96)"
@@ -575,7 +581,7 @@ export interface SeparateRatingItem {
  * Fonti senza asset logo skippate; se nessuna resta → null.
  */
 export async function renderSeparateRatingStack(
-  items: readonly { id: string; value: number }[],
+  items: readonly { id: string; value: number; native?: boolean }[],
   pw: number,
   topLight = true,
   /** Font dei punteggi (default "inter" = resa storica; i loghi provider restano invariati). */
@@ -623,7 +629,7 @@ export async function renderSeparateRatingStack(
   for (const item of capped) {
     const logo = isRings ? await loadRoundRatingLogo(item.id, rg.logoD, false, topLight) : await loadSeparateRatingLogoForPlate(item.id, logoHeightFor(item.id, logoH), !topLight)
     if (!logo) continue
-    const rawDisplay = formatSeparateValue(item.id, item.value)
+    const rawDisplay = formatSeparateValue(item.id, item.value, item.native)
     const textW = Math.max(estimateTextWidth(rawDisplay, fs, f), 1)
     rows.push({ id: ratingItemId(item.id), logo, display: rawDisplay, textW, pillH: isRings ? (ringVoteVariant ? ringCellSize(ringVoteVariant, fs, rg, rawDisplay, f).h : ringD) : pt + logo.h + gap + fs + pt, value: item.value, arc: isRings ? await brandPrimaryColor(item.id) : null })
   }
@@ -805,7 +811,7 @@ export const SEPARATE_SIDE_NOTCH_SCALE = 0.75
  * per-item (come il gruppo qualità notch): `items`/`slotGhosts` vuoti.
  */
 export async function renderSeparateRatingsSideNotch(
-  items: readonly { id: string; value: number }[],
+  items: readonly { id: string; value: number; native?: boolean }[],
   pw: number,
   light: boolean,
   material: NotchMaterial,
@@ -823,7 +829,7 @@ export async function renderSeparateRatingsSideNotch(
   for (const item of items.slice(0, MAX_SEPARATE_RATINGS)) {
     const logo = await loadSeparateRatingLogoForPlate(item.id, logoH, !darkNotchPlate)
     if (!logo) continue
-    const display = formatSeparateValue(item.id, item.value)
+    const display = formatSeparateValue(item.id, item.value, item.native)
     rows.push({ logo, display, textW: Math.max(1, Math.round(estimateTextWidth(display, fs, f))) })
   }
   if (rows.length === 0) return null
@@ -889,7 +895,7 @@ export async function renderSeparateRatingsSideNotch(
  * mai clipping, mai numeri minuscoli a scala 100.
  */
 export async function renderSeparateRatingsBottom(
-  items: readonly { id: string; value: number }[],
+  items: readonly { id: string; value: number; native?: boolean }[],
   pw: number,
   variant: SeparateBottomVariant,
   /** Font dei valori (default "inter"; i loghi provider restano invariati). */
@@ -954,7 +960,7 @@ export async function renderSeparateRatingsBottom(
         ? await loadRoundRatingLogo(item.id, logoH, variant === "bottom-mono", bottomLight)
         : await loadSeparateRatingLogoForPlate(item.id, logoHeightFor(item.id, logoH), !bottomLight)
       if (!logo) continue
-      const display = formatSeparateValue(item.id, item.value)
+      const display = formatSeparateValue(item.id, item.value, item.native)
       const textW = Math.max(estimateTextWidth(display, size, f), 1)
       const cell = ringVoteVariant ? ringCellSize(ringVoteVariant, size, ringG, display, f) : { w: ringG.ringD, h: ringG.ringD }
       out.push(isRings
@@ -1290,7 +1296,7 @@ export function notchSeparateStepText(label: NotchSeparateStepLabel | null | und
  * dichiarato): il bitmap non riporta `items`/`slotGhosts`.
  */
 export async function renderSeparateRatingsNotch(
-  items: readonly { id: string; value: number }[],
+  items: readonly { id: string; value: number; native?: boolean }[],
   pw: number,
   variant: SeparateBottomVariant,
   /** Font dei valori (default "inter"; i loghi provider restano invariati). */
@@ -1328,7 +1334,7 @@ export async function renderSeparateRatingsNotch(
     for (const item of list) {
       const logo = await loadSeparateRatingLogoForPlate(item.id, logoH, !darkNotchPlate)
       if (!logo) continue
-      const display = formatSeparateValue(item.id, item.value)
+      const display = formatSeparateValue(item.id, item.value, item.native)
       const textW = Math.max(estimateTextWidth(display, fs, f), 1)
       out.push({ logo, display, textW, contentW: logo.w + gap + textW, contentH: Math.max(logo.h, fs), value: escSvg(display) })
     }

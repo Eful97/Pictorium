@@ -155,6 +155,8 @@
   "ui.separateRatings": "Separata betyg",
   "ui.separateRatingsHint": "Högerkolumn med ett betyg per leverantör (max 5), istället för ★-snittet.",
   "ui.separateRatingsStyle": "Layout för separata betyg",
+  "ui.separateNativeScale": "Betygens ursprungliga skala",
+  "ui.separateNativeScaleHint": "Visar varje leverantörs egen skala (t.ex. 3,9/5 för Letterboxd, 86 för Metacritic) istället för /10.",
   "ui.separateRatingsColumn": "Column",
   "ui.separateRatingsBottomBar": "Bottom bar",
   "ui.separateRatingsBottomPills": "Bottom pills",

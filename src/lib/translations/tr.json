@@ -155,6 +155,8 @@
   "ui.separateRatings": "Ayrı puanlar",
   "ui.separateRatingsHint": "Sağ sütunda sağlayıcı başına bir skor (en fazla 5), ★ ortalamanın yerine.",
   "ui.separateRatingsStyle": "Ayrı puanlar düzeni",
+  "ui.separateNativeScale": "Yerel puan ölçeği",
+  "ui.separateNativeScaleHint": "/10 yerine her sağlayıcının kendi ölçeğini gösterir (ör. Letterboxd için 3.9/5, Metacritic için 86).",
   "ui.separateRatingsColumn": "Column",
   "ui.separateRatingsBottomBar": "Bottom bar",
   "ui.separateRatingsBottomPills": "Bottom pills",

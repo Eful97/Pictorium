@@ -1096,6 +1096,7 @@ export default function EditView() {
         badgeFont: ed.defaultBadgeFont,
         defaultUppercaseBottom: ed.defaultUppercaseBottom,
         defaultUppercaseTop: ed.defaultUppercaseTop,
+        defaultSeparateNativeScale: ed.defaultSeparateNativeScale,
         defaultSepColor: ed.defaultSepColor,
         qualityBadgeStyle: ed.defaultQualityBadgeStyle,
         qualityGroupLayout: ed.defaultQualityGroupLayout,

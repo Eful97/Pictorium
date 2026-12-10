@@ -17,6 +17,7 @@ const owned = (): VisualPresetValues => ({
   defaultRatingSources: ["imdb", "letterboxd"],
   defaultBadgeGenreShort: true,
   defaultUppercaseTop: true,
+  defaultSeparateNativeScale: true,
   defaultUppercaseBottom: true,
   defaultGenreTopWhenFree: true,
   defaultAutoWordmark: false,
@@ -35,6 +36,7 @@ const live = (): VisualPresetValues => ({
   defaultRatingSources: ["tmdb"],
   defaultBadgeGenreShort: false,
   defaultUppercaseTop: false,
+  defaultSeparateNativeScale: false,
   defaultUppercaseBottom: false,
   defaultGenreTopWhenFree: false,
   defaultAutoWordmark: true,
@@ -50,7 +52,7 @@ const live = (): VisualPresetValues => ({
 })
 
 const GLOBALS = [
-  "defaultRatingSources", "defaultUppercaseTop", "defaultUppercaseBottom",
+  "defaultRatingSources", "defaultUppercaseTop", "defaultSeparateNativeScale", "defaultUppercaseBottom",
   "defaultGenreTopWhenFree", "defaultAutoWordmark", "defaultSepColor",
 ] as const
 /** Per-shape on the server (`land ?? flat`): flat for portrait, landscape profile for landscape. */
@@ -103,13 +105,13 @@ describe("personal preset owns global look keys", () => {
   it("legacy presets without the new keys fill factory values, never the live look", () => {
     const legacy: Record<string, unknown> = { ...base() }
     for (const key of [
-      "defaultBadgeGenreShort", "defaultUppercaseTop", "defaultUppercaseBottom", "defaultGenreTopWhenFree",
+      "defaultBadgeGenreShort", "defaultUppercaseTop", "defaultSeparateNativeScale", "defaultUppercaseBottom", "defaultGenreTopWhenFree",
       "defaultAutoWordmark", "defaultSepColor", "defaultBadgeOverflow", "defaultPreEffects",
       "defaultWatchProvidersMax", "defaultRankTrend", "defaultAwardBadgeStyle",
     ]) delete legacy[key]
     const filled = normalizePersonalPreset(legacy as unknown as VisualPresetValues) as unknown as Record<string, unknown>
     expect(filled).toMatchObject({
-      defaultBadgeGenreShort: false, defaultUppercaseTop: false, defaultUppercaseBottom: false,
+      defaultBadgeGenreShort: false, defaultUppercaseTop: false, defaultSeparateNativeScale: false, defaultUppercaseBottom: false,
       defaultGenreTopWhenFree: false, defaultAutoWordmark: true, defaultSepColor: "auto",
       defaultBadgeOverflow: "move", defaultPreEffects: "bgl", defaultWatchProvidersMax: 3,
       defaultRankTrend: false, defaultAwardBadgeStyle: "badge",

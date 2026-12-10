@@ -697,7 +697,7 @@ export function freshMetaRows(input: FreshMetaInput): FreshMetaRow[] {
   }
   if (showSeparate) {
     for (const s of separates) {
-      rows.push({ kind: "separate", text: formatSeparateValue(s.id, s.value), source: s.id, star: false })
+      rows.push({ kind: "separate", text: formatSeparateValue(s.id, s.value, s.native), source: s.id, star: false })
     }
   } else if (display.effectiveBadgeRating && input.voteAverage !== null && input.voteAverage > 0) {
     rows.push({ kind: "rating", text: input.voteAverage.toFixed(1), star: true })

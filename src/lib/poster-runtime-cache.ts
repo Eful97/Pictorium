@@ -324,7 +324,7 @@ export function normalizePosterCacheParams(
   // "1"/"0" restano in chiave. Qualsiasi altro valore è trattato dal resolver
   // come ASSENTE (eredita config/defaults), quindi collassa su assente: stesso
   // render, un'unica chiave (nessun avvelenamento né frammentazione).
-  for (const key of ["ucaseb", "ucaset"] as const) {
+  for (const key of ["ucaseb", "ucaset", "sepnat"] as const) {
     const v = params.get(key)
     if (v !== null && v !== "1" && v !== "0") params.delete(key)
   }

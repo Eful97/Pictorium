@@ -204,6 +204,7 @@ export const configTokenSchema = z.object({
   uppercaseBottom: z.boolean().optional(),
   // Maiuscolo badge sopra (extra, ranking/nastro, caption premi) (default OFF: assente = resa storica).
   uppercaseTop: z.boolean().optional(),
+  separateNativeScale: z.boolean().optional(),
   // Colore forzato barra/pill rating separati (default auto: assente = resa storica).
   sepColor: z.enum(SEPARATE_BOTTOM_COLORS).optional(),
   // customBadge con limite di lunghezza (finding 8): un valore illimitato

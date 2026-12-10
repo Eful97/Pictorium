@@ -156,6 +156,8 @@
   "ui.separateRatings": "Đánh giá riêng lẻ",
   "ui.separateRatingsHint": "Cột phải với một điểm cho mỗi nhà cung cấp (tối đa 5), thay cho điểm ★ trung bình.",
   "ui.separateRatingsStyle": "Bố cục điểm đánh giá riêng",
+  "ui.separateNativeScale": "Thang điểm gốc",
+  "ui.separateNativeScaleHint": "Hiển thị thang điểm riêng của từng nhà cung cấp (ví dụ 3.9/5 với Letterboxd, 86 với Metacritic) thay vì /10.",
   "ui.separateRatingsColumn": "Column",
   "ui.separateRatingsBottomBar": "Bottom bar",
   "ui.separateRatingsBottomPills": "Bottom pills",

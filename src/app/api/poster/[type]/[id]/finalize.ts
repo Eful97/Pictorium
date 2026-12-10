@@ -7,7 +7,7 @@
 import { createHash } from "node:crypto"
 import type { Mapping } from "@/lib/types"
 import type { CustomRatingConfig } from "@/lib/custom-rating"
-import type { SeparateRating } from "@/lib/ratings"
+import { separateItemsKey, type SeparateRating } from "@/lib/ratings"
 import type { EffectiveAccentMeta } from "@/lib/effective-accent"
 import type { GenerationInput } from "@/lib/poster-service"
 import { createLogger } from "@/lib/logger"
@@ -95,7 +95,7 @@ export async function finalizePosterRender(ctx: PosterFinalizeContext): Promise<
 
   // 10. Fix stale auto ETag: include dynamic data (rank, rating) so when it re-renders, the ETag changes
   if (!mapping && !isPreview) {
-    const sepSig = (useSeparate || bottomActive) ? sepItems.map((s) => `${s.id}${s.value}`).join(",") : ""
+    const sepSig = (useSeparate || bottomActive) ? separateItemsKey(sepItems) : ""
     // Rotazione dinamica: il bucket giorno entra nell'ETag così la
     // rivalidazione tra giorni non risponde mai 304 sul poster di ieri.
     const dynEtagSuffix = dynamicDayBucket !== null ? `:${dynamicDayBucket}` : ""

@@ -155,6 +155,8 @@
   "ui.separateRatings": "개별 평점",
   "ui.separateRatingsHint": "제공자별 점수를 오른쪽 열에 표시(최대 5개). ★ 평균을 대체.",
   "ui.separateRatingsStyle": "개별 평점 레이아웃",
+  "ui.separateNativeScale": "원래 평점 척도",
+  "ui.separateNativeScaleHint": "/10 대신 각 제공자의 고유 척도를 표시합니다(예: Letterboxd 3.9/5, Metacritic 86).",
   "ui.separateRatingsColumn": "Column",
   "ui.separateRatingsBottomBar": "Bottom bar",
   "ui.separateRatingsBottomPills": "Bottom pills",
