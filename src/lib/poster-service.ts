@@ -754,7 +754,7 @@ export async function generatePosterBuffer(input: GenerationInput): Promise<Buff
   // Card: il bitmap riusato alimenta lo slot titolo dentro la card (blocco
   // 6c) — qui nessun composite storico.
   let logoScrimLayer: { top: number } | null = null
-  let logoShadowLayer: { top: number } | null = null
+  let logoShadowLayer: { layer: PosterComposite; png: Buffer; w: number; h: number; x0: number; y0: number } | null = null
   if (logoResult && !isFresh && !isCard) {
     // Rete di sicurezza per la leggibilità: quando il logo e la fascia di poster
     // sotto hanno quasi la stessa luminosità, il logo sparisce. La selezione a
@@ -784,26 +784,15 @@ export async function generatePosterBuffer(input: GenerationInput): Promise<Buff
     })().catch(() => null)
     if (scrim) { composites.push(scrim); logoScrimLayer = scrim }
     // Ombra portata opt-in (`lsh=1`): sotto al logo, sopra la velatura. A flag
-    // spento nessun composite (output byte-identico). Il rettangolo si ritaglia
-    // alla tela (sharp rifiuta i composite che escono) e segue il lift del logo.
+    // spento nessun composite (output byte-identico). Si inserisce qui il
+    // segnaposto (ordine di composizione); il ritaglio alla tela (sharp rifiuta
+    // i composite che escono) avviene dopo il lift del logo, `finalizeLogoShadow`.
     if (logoShadow) {
       const sh = await buildLogoShadow(logoResult.input, logoResult.w, logoResult.h).catch(() => null)
       if (sh) {
-        const sw = logoResult.w + sh.pad * 2
-        const shh = logoResult.h + sh.pad * 2
-        const x0 = logoResult.left - sh.pad
-        const y0 = logoResult.top - sh.pad + sh.dy
-        const cx = Math.max(0, -x0), cy = Math.max(0, -y0)
-        const cw = Math.min(sw, CW - Math.max(0, x0)) - cx
-        const ch = Math.min(shh, CH - Math.max(0, y0)) - cy
-        if (cw > 0 && ch > 0) {
-          const input = cx === 0 && cy === 0 && cw === sw && ch === shh
-            ? sh.png
-            : await sharp(sh.png).extract({ left: cx, top: cy, width: cw, height: ch }).png().toBuffer()
-          const layer = { input, top: Math.max(0, y0), left: Math.max(0, x0) }
-          composites.push(layer)
-          logoShadowLayer = layer
-        }
+        const layer: PosterComposite = { input: sh.png, top: 0, left: 0 }
+        composites.push(layer)
+        logoShadowLayer = { layer, png: sh.png, w: logoResult.w + sh.pad * 2, h: logoResult.h + sh.pad * 2, x0: logoResult.left - sh.pad, y0: logoResult.top - sh.pad + sh.dy }
       }
     }
     composites.push(logoResult)
@@ -1138,8 +1127,26 @@ export async function generatePosterBuffer(input: GenerationInput): Promise<Buff
       if (lift > 0) {
         (logoResult as { top: number }).top -= lift
         if (logoScrimLayer) logoScrimLayer.top = Math.max(0, logoScrimLayer.top - lift)
-        if (logoShadowLayer) logoShadowLayer.top = Math.max(0, logoShadowLayer.top - lift)
+        if (logoShadowLayer) logoShadowLayer.y0 -= lift
       }
+    }
+  }
+  // Ombra logo: ritaglio alla tela dopo il lift. Qualsiasi errore toglie solo l'ombra.
+  if (logoShadowLayer) {
+    const { layer, png, w, h, x0, y0 } = logoShadowLayer
+    const cx = Math.max(0, -x0), cy = Math.max(0, -y0)
+    const cw = Math.min(w, CW - Math.max(0, x0)) - cx
+    const ch = Math.min(h, CH - Math.max(0, y0)) - cy
+    try {
+      if (cw <= 0 || ch <= 0) throw new Error("shadow outside canvas")
+      layer.input = cx === 0 && cy === 0 && cw === w && ch === h
+        ? png
+        : await sharp(png).extract({ left: cx, top: cy, width: cw, height: ch }).png().toBuffer()
+      layer.top = Math.max(0, y0)
+      layer.left = Math.max(0, x0)
+    } catch {
+      const at = composites.indexOf(layer)
+      if (at >= 0) composites.splice(at, 1)
     }
   }
   const relLogoTop = logoResult ? logoResult.top + (relLogoInk?.y ?? 0) : 0

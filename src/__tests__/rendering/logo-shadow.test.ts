@@ -87,4 +87,13 @@ describe("logo shadow (lsh)", () => {
     // dentro il logo nulla cambia
     expect(await lumaAt(on, x, Math.round((box.t + box.b) / 2))).toBe(await lumaAt(off, x, Math.round((box.t + box.b) / 2)))
   }, 60000)
+
+  it("clips cleanly when the logo sits on the bottom edge (no throw, shadow kept)", async () => {
+    const mk = async (extra: Partial<GenerationInput>) => generatePosterBuffer(baseInput({
+      posterBuf: await lightBg(STD_W, STD_H), logoFetch: await whiteLogo(), frames: { logo: { x: 100, y: 800, w: 400, h: 200 } }, ...extra,
+    }))
+    const off = await mk({})
+    const on = await mk({ logoShadow: true })
+    expect(on.equals(off)).toBe(false)
+  }, 60000)
 })

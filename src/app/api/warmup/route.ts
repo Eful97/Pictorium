@@ -100,6 +100,7 @@ function buildPosterUrl(input: BuildPosterUrlInput): URL {
     blurFade: defaults.blurFade,
     blurDarkness: defaults.blurDarkness,
     blurEnabled: defaults.blurEnabled,
+    logoShadow: defaults.logoShadow !== false ? true : undefined,
     topBadgeScale: defaults.topBadgeScale,
     topBadgeOffsetX: defaults.topBadgeOffsetX,
     topBadgeOffsetY: defaults.topBadgeOffsetY,
