@@ -287,10 +287,14 @@ try {
       // Miniature episodio (/api/thumbnail): voto dell'episodio in tutti gli stili,
       // su Breaking Bad S5E14 ("Ozymandias"). I notch si agganciano al bordo
       // piu' vicino: `anchor=br` li mostra sul bordo inferiore.
-      ...["pill", "bordo", "vetro", "shadow", "colored", "tinta", "sfumato", "branded", "naked", "score", "circle"]
+      ...["pill", "bordo", "vetro", "shadow", "colored", "tinta", "sfumato", "naked", "score", "circle"]
         .map((bstyle) => ({ file: `thumb-${bstyle}`, thumb: "1396/season/5/episode/14", q: `bstyle=${bstyle}`, width: 400 })),
+      // `source=both`: IMDb + TMDB separati (anelli/brand/notch con logo + voto).
+      // Il notch a due voti e' la linguetta del poster: `anchor=tr` la mostra sul bordo destro.
+      ...["branded", "rings", "ring-number", "ring-label", "ring-capsule"]
+        .map((bstyle) => ({ file: `thumb-${bstyle}`, thumb: "1396/season/5/episode/14", q: `bstyle=${bstyle}&source=both`, width: 400 })),
       ...["crema", "vetro", "inchiostro", "sfumato"]
-        .map((m) => ({ file: `thumb-notch-${m}`, thumb: "1396/season/5/episode/14", q: `bstyle=notch-${m}&anchor=br`, width: 400 })),
+        .map((m) => ({ file: `thumb-notch-${m}`, thumb: "1396/season/5/episode/14", q: `bstyle=notch-${m}&anchor=tr&source=both`, width: 400 })),
       // Classificazione anime canon/filler (fill passato esplicito: la resa
       // non dipende dal dataset), Naruto Shippuden S1E1.
       ...["manga", "anime", "filler", "mixed", "recap", "lightnovel", "manhwa"]
