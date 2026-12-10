@@ -5,12 +5,10 @@
 import sharp from "sharp"
 import { describe, it, expect } from "vitest"
 import { generatePosterBuffer, type GenerationInput } from "@/lib/poster-service"
-import { LAND_W, LAND_H, STD_W, STD_H } from "@/lib/image-utils"
+import { STD_W, STD_H } from "@/lib/image-utils"
 import type { WikidataResult } from "@/lib/awards"
 import type { ServerDefaults } from "@/lib/server-defaults"
 
-const dark = (w: number, h: number) =>
-  sharp({ create: { width: w, height: h, channels: 3, background: "#101010" } }).jpeg().toBuffer()
 const whiteLogo = (w = 220, h = 100) =>
   sharp({ create: { width: w, height: h, channels: 4, background: { r: 255, g: 255, b: 255, alpha: 1 } } }).png().toBuffer()
 
