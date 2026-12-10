@@ -1866,7 +1866,7 @@ export function PosterBadgeDragLayer({
               // Allineamento verticale del logo nella cornice: 0 basso (a assente), 1 centro, 2 alto.
               const step = live.a === 0 ? 2 : live.a === 1 ? 1 : 0
               const setStep = (s: number) => {
-                const { a: _a, ...box } = live
+                const box = { x: live.x, y: live.y, w: live.w, h: live.h }
                 writeFrame("logo", s === 2 ? { ...box, a: 0 } : s === 1 ? { ...box, a: 1 } : box)
               }
               const btn = "h-5 w-5 rounded bg-black/70 text-[10px] leading-none text-fuchsia-100 hover:bg-black/90 disabled:opacity-40"
