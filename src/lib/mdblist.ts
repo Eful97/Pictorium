@@ -330,9 +330,32 @@ export async function fetchCustomMDBList(
   // The explicit sort changes the payload, so it is part of the 12h source
   // key (legacy unsorted keys stay byte-identical).
   const sortFragment = sort ? `:so${sort.sortBy}:${sort.sortHow}` : ""
-  const cacheKey = `mdblist:custom:${targetHash}:${keyHash}${sortFragment}`
+  // The limit truncates the cached payload, so it is part of the key too (a
+  // 500-item entry must never answer a 1000-item request).
+  const cacheKey = `mdblist:custom:${targetHash}:${keyHash}:l${limit}${sortFragment}`
   const cached = cacheGet<MDBListEntry[]>(cacheKey)
   if (cached) return cached
+  // Inflight coalescing (same pattern as fetchMDBList): concurrent identical
+  // cold reads share one upstream call; a waiter keeps its own cap.
+  const pending = customMdbInflight.get(cacheKey)
+  if (pending) return raceWithAbort(pending, combineAbortSignals(signal, 10000))
+  const work = fetchCustomMDBListUpstream(target, key, limit, signal, sort, cacheKey)
+  customMdbInflight.set(cacheKey, work)
+  return work.finally(() => {
+    if (customMdbInflight.get(cacheKey) === work) customMdbInflight.delete(cacheKey)
+  })
+}
+
+const customMdbInflight = new Map<string, Promise<MDBListEntry[]>>()
+
+async function fetchCustomMDBListUpstream(
+  target: NonNullable<ReturnType<typeof parseMDBListTarget>>,
+  key: string | undefined,
+  limit: number,
+  signal: AbortSignal | undefined,
+  sort: { sortBy: string; sortHow: CustomCatalogSortOrder } | null | undefined,
+  cacheKey: string,
+): Promise<MDBListEntry[]> {
 
   // MDBList item sort query: `sort` field allowlist + `order` direction.
   // Applied to the keyed endpoint only (the public JSON fallback ignores
