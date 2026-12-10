@@ -524,6 +524,7 @@ export const posterQuerySchema = z.object({
   bfont: boundedQueryString(24),
   ucaseb: boundedQueryString(4),
   ucaset: boundedQueryString(4),
+  sepnat: boundedQueryString(4),
   sepcolor: boundedQueryString(8),
   // Text-as-logo: testo libero con bound stretto (oltre = 400, come
   // extra/label) e font allowlisted all'enum dei badge (enum finita:

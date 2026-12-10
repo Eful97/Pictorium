@@ -155,6 +155,8 @@
   "ui.separateRatings": "تقييمات منفصلة",
   "ui.separateRatingsHint": "عمود أيمن بدرجة لكل مزود (بحد أقصى 5)، بدلا من متوسط ★.",
   "ui.separateRatingsStyle": "تخطيط التقييمات المنفصلة",
+  "ui.separateNativeScale": "مقياس التقييم الأصلي",
+  "ui.separateNativeScaleHint": "عرض مقياس كل مزود (مثل 3.9/5 لـ Letterboxd و86 لـ Metacritic) بدلا من /10.",
   "ui.separateRatingsColumn": "Column",
   "ui.separateRatingsBottomBar": "Bottom bar",
   "ui.separateRatingsBottomPills": "Bottom pills",

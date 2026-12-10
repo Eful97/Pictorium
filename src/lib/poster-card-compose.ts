@@ -6,7 +6,7 @@ import type { BadgeGeometryFamily, BadgeGeometryBox } from "./badge-layout"
 import sharp from "sharp"
 import { renderMultiRatings, MAX_CUSTOM_RATINGS } from "./multi-rating-renderer"
 import { resolveSeparateDisplayState } from "./poster-config"
-import { MAX_SEPARATE_RATINGS } from "./ratings"
+import { MAX_SEPARATE_RATINGS, separateItemsKey } from "./ratings"
 import { renderSeparateRatingStack, renderSeparateRatingsBottom } from "./separate-rating-renderer"
 import { cacheGet, cacheSet } from "./cache"
 import { fitBadgeToCanvas, BadgeRender, PosterComposite, badgeCanvasForBody } from "./poster-render-helpers"
@@ -218,7 +218,7 @@ export async function composeCardLayer({
       const cardBottomVariant: SeparateBottomVariant = notchMaterialOf(bottomVariant) || isRingBottomStyle(bottomVariant) ? "bottom-pills" : bottomVariant
       const isBar = cardBottomVariant === "bottom-bar"
       const availW = isBar && !isLandscape ? CW : (isLandscape ? CW - 80 : CW - 36)
-      const cardBottomKey = badgeCacheKey("separate-bottom", cardBottomVariant, bottomItems.map((i) => `${i.id}${i.value}`).join(","), CW, badgeFont, separateBadgeScaleEff, availW, effSepBottomLight ? "bl1" : "bl0")
+      const cardBottomKey = badgeCacheKey("separate-bottom", cardBottomVariant, separateItemsKey(bottomItems), CW, badgeFont, separateBadgeScaleEff, availW, effSepBottomLight ? "bl1" : "bl0")
       const cachedBottom = cacheGet<{ png: Buffer; w: number; h: number }>(cardBottomKey)
       cardBottomRow = cachedBottom ?? await coalesceBadgeRender(cardBottomKey, () => renderSeparateRatingsBottom(bottomItems, badgePw, cardBottomVariant, badgeFont, separateBadgeScaleEff, availW, effSepBottomLight)
         .then((r) => { if (r) cacheSet(cardBottomKey, r, ["badge"], BADGE_CACHE_TTL); return r })
@@ -258,7 +258,7 @@ export async function composeCardLayer({
           || isTopBadgeNumberRightCorner({ topBadgeType: topBadge?.type, rankingBadgeStyle, extraBadgeStyle, ribbonSide, hasTopBadge: !!finalRankBadge }))
       const stackTop = (qualityStackAnchor ? qualityStackAnchor.top + 6 : netBaseTop - 10)
         + (isLandscape ? 0 : PORTRAIT_SEPARATE_SHIFT_Y)
-      const stackKey = badgeCacheKey("separate", columnItems.map((i) => `${i.id}${i.value}`).join(","), CW, badgeFont, effSepTopLight, separateBadgeScaleEff, sepColumnVariant === "rings" ? "rings" : undefined)
+      const stackKey = badgeCacheKey("separate", separateItemsKey(columnItems), CW, badgeFont, effSepTopLight, separateBadgeScaleEff, sepColumnVariant === "rings" ? "rings" : undefined)
       const cachedStack = cacheGet<{ png: Buffer; w: number; h: number }>(stackKey)
       const stack = cachedStack ?? await coalesceBadgeRender(stackKey, () => renderSeparateRatingStack(columnItems, badgePw, effSepTopLight, badgeFont, separateBadgeScaleEff, undefined, sepColumnVariant)
         .then((r) => { if (r) cacheSet(stackKey, r, ["badge"], BADGE_CACHE_TTL); return r })

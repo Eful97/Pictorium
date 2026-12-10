@@ -311,6 +311,7 @@ export interface ServerDefaults extends FrameFields, LandFrameFields, VariantFra
    * Il logo testuale NON è coperto: è testo scelto dall'utente.
    */
   uppercaseTop?: boolean
+  separateNativeScale?: boolean
   defaultLogoFitEnabled?: boolean
   /** Fit logo per-shape (toggle UI Impostazioni): vince sul legacy qui sopra.
    *  Già accettati dallo schema PUT e persistiti — mancava solo il tipo. */

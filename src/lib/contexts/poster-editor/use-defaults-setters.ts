@@ -180,6 +180,7 @@ export function useEditorDefaultsSetters(defaults: EditorDefaults) {
   const setDefaultAutoWordmark = useDefaultsSetter(update, "defaultAutoWordmark")
   const setDefaultUppercaseBottom = useDefaultsSetter(update, "defaultUppercaseBottom")
   const setDefaultUppercaseTop = useDefaultsSetter(update, "defaultUppercaseTop")
+  const setDefaultSeparateNativeScale = useDefaultsSetter(update, "defaultSeparateNativeScale")
   const setDefaultSepColor = useCallback(
     (v: SeparateBottomColor) => { update({ defaultSepColor: v }) },
     [update])
@@ -238,7 +239,7 @@ export function useEditorDefaultsSetters(defaults: EditorDefaults) {
     setDefaultRankTrendLandscape, setDefaultTypeIcon, setDefaultTypeIconLandscape, setDefaultAutoRotateClean,
     setDefaultRotationIncludeNonClean, setDefaultRotationIncludeOriginal, setDefaultAutoRotateBackdrop,
     setDefaultDisableCleanPosters, setDefaultPortraitBackdropFallback, setDefaultAutoWordmark,
-    setDefaultUppercaseBottom, setDefaultUppercaseTop, setDefaultSepColor, setDefaultPortraitFitEnabled,
+    setDefaultUppercaseBottom, setDefaultUppercaseTop, setDefaultSeparateNativeScale, setDefaultSepColor, setDefaultPortraitFitEnabled,
     setDefaultLandscapeFitEnabled, setDefaultNetworkLogo, setDefaultNetworkLogoPosition,
     setDefaultLogoAnchor, setDefaultQualityAnchor, setDefaultSeparateAnchor, setDefaultTopBadgeAnchor,
     setDefaultExtraBadgeAnchor, setDefaultBottomAnchor, setDefaultNetworkLogoFollowTitle,

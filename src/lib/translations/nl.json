@@ -155,6 +155,8 @@
   "ui.separateRatings": "Aparte beoordelingen",
   "ui.separateRatingsHint": "Rechterkolom met één score per provider (max 5), in plaats van het ★-gemiddelde.",
   "ui.separateRatingsStyle": "Indeling losse beoordelingen",
+  "ui.separateNativeScale": "Native beoordelingsschaal",
+  "ui.separateNativeScaleHint": "Toont de eigen schaal van elke provider (bijv. 3,9/5 voor Letterboxd, 86 voor Metacritic) in plaats van /10.",
   "ui.separateRatingsColumn": "Column",
   "ui.separateRatingsBottomBar": "Bottom bar",
   "ui.separateRatingsBottomPills": "Bottom pills",

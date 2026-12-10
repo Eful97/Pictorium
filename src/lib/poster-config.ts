@@ -170,7 +170,7 @@ export function resolveSeasonalTheme(
  */
 export function resolveUppercaseFlag(
   searchParams: URLSearchParams,
-  key: "ucaseb" | "ucaset",
+  key: "ucaseb" | "ucaset" | "sepnat",
   token: boolean | undefined,
   serverDefault: boolean | undefined,
 ): boolean {
@@ -178,6 +178,18 @@ export function resolveUppercaseFlag(
   if (q === "1") return true
   if (q === "0") return false
   return token ?? serverDefault ?? false
+}
+
+/**
+ * Rating separati a scala nativa (`sepnat`): stessa catena di `ucaset`
+ * (query "1"/"0" > config token > server defaults > false). Solo globale.
+ */
+export function resolveSeparateNativeScale(
+  searchParams: URLSearchParams,
+  token: boolean | undefined,
+  serverDefault: boolean | undefined,
+): boolean {
+  return resolveUppercaseFlag(searchParams, "sepnat", token, serverDefault)
 }
 
 /**
@@ -465,6 +477,7 @@ export interface PosterRenderConfig {
   uppercaseBottom: boolean
   /** Maiuscolo badge sopra (extra, ranking/nastro, caption premi) (default false = resa storica). */
   uppercaseTop: boolean
+  separateNativeScale: boolean
   /** Colore forzato barra/pill rating separati (auto = resa storica). */
   sepColor: SeparateBottomColor
   /** Stile icone del badge qualità (standard = pill testuale). */
@@ -1262,6 +1275,7 @@ export function resolvePosterRenderConfig(input: PosterRenderConfigInput): Poste
   // nessun override per-titolo/per-forma (come `autoWordmark`).
   const uppercaseBottom = resolveUppercaseFlag(q, "ucaseb", configOverride?.uppercaseBottom, sd.uppercaseBottom)
   const uppercaseTop = resolveUppercaseFlag(q, "ucaset", configOverride?.uppercaseTop, sd.uppercaseTop)
+  const separateNativeScale = resolveSeparateNativeScale(q, configOverride?.separateNativeScale, sd.separateNativeScale)
   const sepColor = resolveSepColor(q, configOverride?.sepColor, sd.sepColor)
 
   // Badge superiore — stessa catena di blur/gradient (query > mapping > config
@@ -1646,6 +1660,7 @@ export function resolvePosterRenderConfig(input: PosterRenderConfigInput): Poste
     badgeFont,
     uppercaseBottom,
     uppercaseTop,
+    separateNativeScale,
     sepColor,
     qualityBadgeStyle,
     blurEnabled,

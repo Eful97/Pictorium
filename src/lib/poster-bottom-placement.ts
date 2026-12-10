@@ -8,7 +8,7 @@ import { cacheGet, cacheSet } from "./cache"
 import { badgeCacheKey, coalesceBadgeRender } from "./poster-cache-infra"
 import { BADGE_CACHE_TTL, LANDSCAPE_BOTTOM_PILLS_SHIFT_X, LANDSCAPE_BOTTOM_PILLS_SHIFT_Y, NOTCH_STEP_GLASS_SIGMA_BOOST, PORTRAIT_SEPARATE_SHIFT_Y, inkRatios } from "./poster-layout-helpers"
 import { type PosterComposite, fitBadgeToCanvas } from "./poster-render-helpers"
-import { MAX_SEPARATE_RATINGS } from "./ratings"
+import { MAX_SEPARATE_RATINGS, separateItemsKey } from "./ratings"
 import { type SeparateRatingStack, renderSeparateRatingsBottom, renderSeparateRatingsNotch } from "./separate-rating-renderer"
 
 /**
@@ -73,7 +73,7 @@ export async function placeBottomRow(ed: PlaceBottomRowEditor, p: PlaceBottomRow
     const isNotchStep = !!notchStepMaterial
     const availW = isBar && !isLandscape ? CW : (isLandscape ? CW - 80 : CW - 36)
     const notchStepAccent = isNotchStep && stepPaintsAccent ? accentColorGenre : null
-    const bottomKey = badgeCacheKey("separate-bottom", bottomVariant, items.map((i) => `${i.id}${i.value}`).join(","), isNotchStep ? notchStepLabel : undefined, isNotchStep ? (notchStepAccent ?? "na") : undefined, CW, badgeFont, separateBadgeScaleEff, availW, effSepBottomLight ? "bl1" : "bl0", separateItemKey, ringVoteVariant ?? undefined)
+    const bottomKey = badgeCacheKey("separate-bottom", bottomVariant, separateItemsKey(items), isNotchStep ? notchStepLabel : undefined, isNotchStep ? (notchStepAccent ?? "na") : undefined, CW, badgeFont, separateBadgeScaleEff, availW, effSepBottomLight ? "bl1" : "bl0", separateItemKey, ringVoteVariant ?? undefined)
     const cached = cacheGet<SeparateRatingStack>(bottomKey)
     const bottom = cached ?? await coalesceBadgeRender(bottomKey, () =>
       (isNotchStep

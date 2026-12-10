@@ -63,6 +63,7 @@ interface BadgeParams {
   uppercaseBottom?: boolean
   /** Maiuscolo badge sopra (extra, ranking/nastro, caption premi) (default globale; assente/false = resa storica). */
   uppercaseTop?: boolean
+  separateNativeScale?: boolean
   /** Colore forzato barra/pill rating separati (default globale; assente/auto = automatico). */
   sepColor?: SeparateBottomColor | null
   /** Stile icone del badge qualità (default "standard"). */
@@ -650,6 +651,7 @@ export function buildPreviewUrl(ps: PosterState, bp: BadgeParams, configToken?: 
   // non salvato deve spegnere il default server già salvato ON (WYSIWYG).
   params.push(`ucaseb=${bp.uppercaseBottom ? "1" : "0"}`)
   params.push(`ucaset=${bp.uppercaseTop ? "1" : "0"}`)
+  params.push(`sepnat=${bp.separateNativeScale ? "1" : "0"}`)
   // Colore barra/pill SEMPRE esplicito in preview (auto/white/black): WYSIWYG con un default server diverso.
   params.push(`sepcolor=${bp.sepColor ?? "auto"}`)
   // Quality style ALWAYS explicit in preview (like bs/rs): without it, a
@@ -893,6 +895,7 @@ export interface DefaultsPreviewParams {
   defaultUppercaseBottom?: boolean
   /** Maiuscolo badge sopra (extra, ranking/nastro, caption premi) (default OFF). */
   defaultUppercaseTop?: boolean
+  defaultSeparateNativeScale?: boolean
   /** Colore forzato barra/pill rating separati (default auto). */
   defaultSepColor?: SeparateBottomColor | null
   defaultQualityBadgeStyle?: QualityBadgeStyle | null
@@ -1235,6 +1238,7 @@ export function buildDefaultsPreviewUrl(bp: DefaultsPreviewParams): string {
   params.push(`bfont=${pick(land.badgeFont ?? undefined, bp.defaultBadgeFont) ?? "inter"}`)
   params.push(`ucaseb=${bp.defaultUppercaseBottom ? "1" : "0"}`)
   params.push(`ucaset=${bp.defaultUppercaseTop ? "1" : "0"}`)
+  params.push(`sepnat=${bp.defaultSeparateNativeScale ? "1" : "0"}`)
   params.push(`sepcolor=${bp.defaultSepColor ?? "auto"}`)
   const effPreviewQbs = pick(land.qualityBadgeStyle ?? undefined, bp.defaultQualityBadgeStyle)
   params.push(`qbs=${normalizeQualityBadgeStyleForTransport(effPreviewQbs)}`)

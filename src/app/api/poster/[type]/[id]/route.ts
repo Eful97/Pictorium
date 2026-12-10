@@ -42,7 +42,7 @@ import { generatePosterBuffer, type GenerationInput, type NetworkGeometry, type 
 import { parseDateFormat } from "@/lib/release-badge"
 import { isCustomPosterUrl } from "@/lib/utils"
 import { createLogger } from "@/lib/logger"
-import { resolvePosterRenderConfig, resolvePosterShape, resolveSeparateRatingsEnabled } from "@/lib/poster-config"
+import { resolvePosterRenderConfig, resolvePosterShape, resolveSeparateNativeScale, resolveSeparateRatingsEnabled } from "@/lib/poster-config"
 import { isNotchSeparateRatingsStyle } from "@/lib/badge-styles"
 import { resolveAutoWordmark, resolveTextLogo } from "@/lib/text-logo"
 import { type StreamQualityResult } from "@/lib/stream-quality"
@@ -142,6 +142,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<RouteP
   // (resolveSeparateRatingsEnabled: query `sep` > mapping > config token >
   // server defaults > false, stessa di `cr` sopra). Unico punto di verità
   // con resolvePosterRenderConfig: mai catene duplicate che divergono.
+  const separateNativeScale = resolveSeparateNativeScale(req.nextUrl.searchParams, configOverride?.separateNativeScale, sd.separateNativeScale)
   const sepDisplay = resolveSeparateRatingsEnabled(
     req.nextUrl.searchParams,
     mapping,
@@ -651,7 +652,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<RouteP
       // Colonna separati: dai sources aggregati (anche con media skippata via
       // multiRatingOnly — i sources servono comunque). Vuoto → fallback media.
       // Vale per entrambi i canvas (la colonna segue il badge qualità).
-      if (sepDisplay) sepItems = pickSeparateRatings(effectiveAggregated, reqRatingSources)
+      if (sepDisplay) sepItems = pickSeparateRatings(effectiveAggregated, reqRatingSources, undefined, separateNativeScale)
       ratingAbort?.abort()
     }
 

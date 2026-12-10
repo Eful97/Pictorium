@@ -286,12 +286,25 @@ export function calculateAverageRating(
 /** Cap display colonna rating separati: oltre, la colonna destra mangia il poster. */
 export const MAX_SEPARATE_RATINGS = 5
 
-/** Fonti mostrate in percentuale invece che in decimi (valore /10 → `88%`). */
+/** Fonti mostrate in percentuale invece che in decimi (valore /10 → `88%`). Storico. */
 const PERCENT_SOURCES: ReadonlySet<string> = new Set(["tomatoes", "popcorntime"])
+
+/** Con "scala nativa" attiva: altre fonti nativamente 0-100 mostrate in percentuale. */
+const NATIVE_PERCENT_SOURCES: ReadonlySet<string> = new Set(["trakt", "anilist", "kitsu"])
+
+/** Con "scala nativa" attiva: scala ≠ /10 mostrata com'è (100 = intero, altrimenti 1 decimale su /max). */
+const NATIVE_MAX: Readonly<Record<string, number>> = { letterboxd: 5, rogerebert: 4, metacritic: 100, mdblist: 100 }
 
 export interface SeparateRating {
   readonly id: string
   readonly value: number
+  /** Scala nativa del provider (interruttore `sepnat`); assente/false = decimale /10 storico. */
+  readonly native?: boolean
+}
+
+/** Firma cache degli item separati: `native` aggiunge un suffisso solo quando attivo (chiavi storiche invariate). */
+export function separateItemsKey(items: ReadonlyArray<{ id: string; value: number; native?: boolean }>): string {
+  return items.map((i) => `${i.id}${i.value}${i.native ? "n" : ""}`).join(",")
 }
 
 /**
@@ -304,6 +317,7 @@ export function pickSeparateRatings(
   ratings: AggregatedRatings | null,
   requestedSources?: string[],
   max: number = MAX_SEPARATE_RATINGS,
+  native = false,
 ): SeparateRating[] {
   if (!ratings || !ratings.sources) return []
   const wanted = requestedSources && requestedSources.length > 0
@@ -313,14 +327,22 @@ export function pickSeparateRatings(
   for (const src of wanted) {
     if (out.length >= max) break
     const v = ratings.sources[src]
-    if (typeof v === "number" && Number.isFinite(v) && v > 0) out.push({ id: src, value: v })
+    if (typeof v === "number" && Number.isFinite(v) && v > 0) out.push(native ? { id: src, value: v, native: true } : { id: src, value: v })
   }
   return out
 }
 
-/** Formato display di una fonte separata: `7.3` decimale, `88%` per la famiglia percent. */
-export function formatSeparateValue(source: string, value: number): string {
-  if (PERCENT_SOURCES.has(source.toLowerCase())) return `${Math.round(value * 10)}%`
+/**
+ * Formato display di una fonte separata: `7.3` decimale, `88%` per la famiglia
+ * percent. Con `native` (default off) scale native del provider (`3.9/5`, `86`,
+ * `78%`); il valore resta /10 ovunque, cambia solo il testo.
+ */
+export function formatSeparateValue(source: string, value: number, native = false): string {
+  const id = source.toLowerCase()
+  if (PERCENT_SOURCES.has(id) || (native && NATIVE_PERCENT_SOURCES.has(id))) return `${Math.round(value * 10)}%`
+  const max = native ? NATIVE_MAX[id] : undefined
+  if (max === 100) return String(Math.round(value * 10))
+  if (max) return `${(Math.round(((value * max) / 10) * 10) / 10).toFixed(1)}/${max}`
   return (Math.round(value * 10) / 10).toFixed(1)
 }
 

@@ -155,6 +155,8 @@
   "ui.separateRatings": "Oddělená hodnocení",
   "ui.separateRatingsHint": "Pravý sloupec s jedním hodnocením na poskytovatele (max. 5), nahrazuje průměr ★.",
   "ui.separateRatingsStyle": "Rozvržení samostatných hodnocení",
+  "ui.separateNativeScale": "Nativní hodnoticí škála",
+  "ui.separateNativeScaleHint": "Zobrazí vlastní škálu každého poskytovatele (např. 3.9/5 pro Letterboxd, 86 pro Metacritic) místo /10.",
   "ui.separateRatingsColumn": "Column",
   "ui.separateRatingsBottomBar": "Bottom bar",
   "ui.separateRatingsBottomPills": "Bottom pills",

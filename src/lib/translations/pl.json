@@ -155,6 +155,8 @@
   "ui.separateRatings": "Oddzielne oceny",
   "ui.separateRatingsHint": "Prawa kolumna z jednym wynikiem na dostawcę (max 5), zamiast średniej ★.",
   "ui.separateRatingsStyle": "Układ osobnych ocen",
+  "ui.separateNativeScale": "Natywna skala ocen",
+  "ui.separateNativeScaleHint": "Pokazuje skalę każdego dostawcy (np. 3.9/5 dla Letterboxd, 86 dla Metacritic) zamiast /10.",
   "ui.separateRatingsColumn": "Column",
   "ui.separateRatingsBottomBar": "Bottom bar",
   "ui.separateRatingsBottomPills": "Bottom pills",

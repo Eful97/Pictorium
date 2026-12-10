@@ -778,6 +778,7 @@ export function useSettingsSession(): SettingsSessionResult {
       setDefaultAutoWordmark: makeSimpleSetter(updateSession, "defaultAutoWordmark"),
       setDefaultUppercaseBottom: makeSimpleSetter(updateSession, "defaultUppercaseBottom"),
       setDefaultUppercaseTop: makeSimpleSetter(updateSession, "defaultUppercaseTop"),
+      setDefaultSeparateNativeScale: makeSimpleSetter(updateSession, "defaultSeparateNativeScale"),
       setDefaultSepColor: makeSimpleSetter(updateSession, "defaultSepColor"),
       setDefaultAutoRotateBackdrop: makeSimpleSetter(updateSession, "defaultAutoRotateBackdrop"),
       setDefaultPortraitFitEnabled: makeSimpleSetter(updateSession, "defaultPortraitFitEnabled"),

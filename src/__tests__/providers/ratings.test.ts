@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest"
-import { fetchAggregatedRating, calculateAverageRating, parseRatingSources, resolveRatingSources, pickSeparateRatings, formatSeparateValue, MAX_SEPARATE_RATINGS } from "@/lib/ratings"
+import { fetchAggregatedRating, calculateAverageRating, parseRatingSources, resolveRatingSources, pickSeparateRatings, formatSeparateValue, separateItemsKey, MAX_SEPARATE_RATINGS } from "@/lib/ratings"
 import { cacheClear } from "@/lib/cache"
 import * as cacheModule from "@/lib/cache"
 
@@ -210,6 +210,36 @@ describe("pickSeparateRatings / formatSeparateValue (colonna separati)", () => {
     expect(formatSeparateValue("tmdb", 8.0)).toBe("8.0")
     expect(formatSeparateValue("tomatoes", 9.2)).toBe("92%")
     expect(formatSeparateValue("popcorntime", 7.9)).toBe("79%")
+    // default spento: decimale storico per tutti gli altri
+    for (const id of ["letterboxd", "rogerebert", "metacritic", "mdblist", "trakt", "anilist", "kitsu"]) {
+      expect(formatSeparateValue(id, 7.8)).toBe("7.8")
+    }
+  })
+
+  it("native=true: scale native per provider", () => {
+    const f = (id: string, v: number) => formatSeparateValue(id, v, true)
+    expect(f("letterboxd", 8.0)).toBe("4.0/5")
+    expect(f("letterboxd", 7.8)).toBe("3.9/5")
+    expect(f("rogerebert", 8.8)).toBe("3.5/4")
+    expect(f("metacritic", 8.6)).toBe("86")
+    expect(f("mdblist", 7.8)).toBe("78")
+    expect(f("trakt", 7.8)).toBe("78%")
+    expect(f("anilist", 7.8)).toBe("78%")
+    expect(f("kitsu", 8.2)).toBe("82%")
+    expect(f("tomatoes", 9.2)).toBe("92%")
+    for (const id of ["imdb", "tmdb", "metacriticuser", "simkl", "filmweb", "filmwebcritics", "mal", "tvmaze"]) {
+      expect(f(id, 7.8)).toBe("7.8")
+    }
+  })
+
+  it("pickSeparateRatings native marca gli item; separateItemsKey distingue le chiavi", () => {
+    const agg = { sources: { letterboxd: 8 } } as never
+    const off = pickSeparateRatings(agg, ["letterboxd"])
+    const on = pickSeparateRatings(agg, ["letterboxd"], 5, true)
+    expect(off).toEqual([{ id: "letterboxd", value: 8 }])
+    expect(on).toEqual([{ id: "letterboxd", value: 8, native: true }])
+    expect(separateItemsKey(off)).toBe("letterboxd8")
+    expect(separateItemsKey(on)).toBe("letterboxd8n")
   })
 })
 
