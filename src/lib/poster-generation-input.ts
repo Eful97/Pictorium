@@ -159,7 +159,7 @@ export interface GenerationInput {
   logoOffsetY: number | null
   /** Disattiva la velatura di sicurezza sotto al logo (default: attiva). */
   logoScrimDisabled?: boolean
-  /** Ombra portata sotto al logo titolo (default: spenta, output invariato). */
+  /** Ombra portata sotto al logo titolo (il default utente è acceso; assente qui = spenta, output invariato). */
   logoShadow?: boolean
 
   // Badge superiore (rank/extra in alto): scala % su tutti gli stili
