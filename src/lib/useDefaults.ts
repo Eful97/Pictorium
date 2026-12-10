@@ -31,7 +31,7 @@ import { normalizeSashOrder, DEFAULT_SASH_ORDER, type SashBucket } from "./badge
 import { sanitizeDisabledContentTags } from "./content-tags"
 import { sanitizeDisabledNetworks } from "./network-keys"
 import { DEFAULT_WATCH_MAX, sanitizeWatchMax, sanitizeWatchRegion } from "./regions"
-import { DEFAULT_QUALITY_BADGE_STYLE, type QualityBadgeStyle } from "./badge-styles"
+import { DEFAULT_QUALITY_BADGE_STYLE, THUMBNAIL_BADGE_STYLES, type QualityBadgeStyle } from "./badge-styles"
 import { DEFAULT_QUALITY_GROUP_LAYOUT, isQualityGroupLayout, type QualityGroupLayout } from "./badge-styles"
 import { DEFAULT_AGE_BADGE_STYLE, DEFAULT_AWARD_BADGE_MODE, isAgeBadgeStyle, isAwardBadgeMode, type AgeBadgeStyle, type AwardBadgeMode } from "./badge-styles"
 import { DEFAULT_BADGE_FONT, isBadgeFont, type BadgeFont } from "./badge-styles"
@@ -1085,7 +1085,7 @@ function hydrateLandscapeBadgePresets(
   return { badgePresets: raw as RetiredBadgeFamilyBindings }
 }
 
-const THUMBNAIL_BADGE_STYLE_VALUES = ["pill", "bordo", "vetro", "branded", "naked", "score", "circle"] as const
+const THUMBNAIL_BADGE_STYLE_VALUES = THUMBNAIL_BADGE_STYLES
 const THUMBNAIL_FILLER_STYLE_VALUES = ["corner", "strip", "notch"] as const
 const THUMBNAIL_ANCHOR_VALUES = ["tl", "tr", "bl", "br"] as const
 const THUMBNAIL_VOTE_SOURCE_VALUES = ["imdb", "tmdb"] as const

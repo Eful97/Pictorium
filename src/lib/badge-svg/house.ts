@@ -1,4 +1,4 @@
-import { notchMaterialOf, type BadgeStyle, type RankingBadgeStyle, type BadgeFont } from "../badge-styles"
+import { notchMaterialOf, type BadgeStyle, type RankingBadgeStyle, type BadgeFont, type NotchEdge } from "../badge-styles"
 import { isWarmGoldAccent, textColorForBg } from "../accent-color"
 import { GENRE_PILL_PAD_X_FACTOR, applyFillOpacity, escSvg, estimateTextWidth, fontFamilyFor, genreBadgeSafePad, genrePillMaxW, inkStarInkFor, normalizeBadgeFont, starInkFor } from "./core"
 import { TOP_TEXT_ONLY, buildCreditsLabelSvg, buildEditorialLabelSvg, buildGenreCreditsSvg, buildGenreEditorialSvg } from "./editorial-credits"
@@ -34,10 +34,12 @@ export interface HouseGenreInput {
   readonly textOpacity?: number
   /** Font dei testi (default "inter" = resa storica). */
   readonly font?: BadgeFont
+  /** Solo stili `notch-*`: bordo a cui si attacca la placca (default "bottom" = resa storica). */
+  readonly notchEdge?: NotchEdge
 }
 
 
-export function buildHouseGenreSvg(input: HouseGenreInput): { svg: string; w: number; h: number } {
+export function buildHouseGenreSvg(input: HouseGenreInput): { svg: string; w: number; h: number; body?: { x: number; y: number; w: number; h: number } } {
   const { genreName, voteStr, yearStr, pw, accentColor, parts } = input
   const s = input.style || "shadow"
   const scale = input.scale ?? 100
@@ -99,9 +101,9 @@ export function buildHouseGenreSvg(input: HouseGenreInput): { svg: string; w: nu
     ? (accentColor && accentColor !== "#555555" ? accentColor : "rgba(255,255,255,0.80)")
     : (isPill ? "rgba(255,255,255,0.80)" : "rgba(0,0,0,0.80)")
 
-  let result: { svg: string; w: number; h: number }
+  let result: { svg: string; w: number; h: number; body?: { x: number; y: number; w: number; h: number } }
   if (notch) {
-    result = buildNotchSvg(genreName, voteStr, yearStr, fs, accentColor, !!bottomLight, notch, "bottom", parts, font)
+    result = buildNotchSvg(genreName, voteStr, yearStr, fs, accentColor, !!bottomLight, notch, input.notchEdge ?? "bottom", parts, font)
   } else if (s === "tinta") {
     result = buildGenreTintSvg(genreName, voteStr, yearStr, fs, accentColor, !!bottomLight, parts, font)
   } else if (s === "sfumato") {

@@ -17,7 +17,7 @@ const PRE_EFFECTS_SCHEMA = z.string().regex(/^(0|[bgl]{1,3})$/)
 import { MAX_DISABLED_NETWORKS } from "@/lib/network-keys"
 import { BADGE_STYLES, RANKING_BADGE_STYLES, QUALITY_BADGE_STYLES, AGE_BADGE_STYLES, AWARD_BADGE_MODES, BADGE_FONTS, SEPARATE_RATINGS_STYLES, EXTRA_BADGE_STYLES, EXTRA_BADGE_FOLLOW_RANK } from "@/lib/badge-styles"
 import { POSTER_LAYOUTS, POSTER_FRESH_SCOPES, NETWORK_LOGO_POSITIONS } from "@/lib/types"
-import { QUALITY_GROUP_LAYOUTS } from "@/lib/badge-styles"
+import { QUALITY_GROUP_LAYOUTS, THUMBNAIL_BADGE_STYLES } from "@/lib/badge-styles"
 import { readJsonBody, BodyTooLargeError, DEFAULT_MAX_BODY_BYTES } from "@/lib/read-body"
 import { envWithFallback } from "@/lib/env-compat"
 import { SHAPE_FLAT_TO_LANDSCAPE, snapshotMissingLandscape } from "@/lib/visual-presets"
@@ -224,7 +224,7 @@ const defaultsSchema = z.object({
   // Miniature visual choices (default renderer look: pill/tr/0/0/no blur/imdb).
   // Meta-only: stored so the /meta composited URL matches the preview exactly.
   thumbnailBadgeStyle: z
-    .enum(["pill", "bordo", "vetro", "branded", "naked", "score", "circle", "dot"])
+    .enum([...THUMBNAIL_BADGE_STYLES, "dot"])
     // Backward-compatible alias: the retired `dot` id (round score badge) is
     // normalized to the canonical `circle`, so stored/defaults payloads from
     // older clients keep working without persisting the legacy value.

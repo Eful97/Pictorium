@@ -390,8 +390,8 @@ export interface ServerDefaults extends FrameFields, LandFrameFields, VariantFra
    * the historical pill/top-right/no-blur/IMDb look. Bounds are enforced at
    * every read (unknown values fail closed to the defaults).
    */
-  /** Vote-badge style (`bstyle`): pill | bordo | vetro | branded | naked | score | circle. `circle` is the round variant of `score` (same bucket colour + score, no logo); legacy `dot` is normalized to `circle`. Default `pill`. */
-  thumbnailBadgeStyle?: "pill" | "bordo" | "vetro" | "branded" | "naked" | "score" | "circle"
+  /** Vote-badge style (`bstyle`): pill | bordo | vetro | shadow | minimal | ink | colored | tinta | sfumato | split | editoriale | credits | branded | naked | score | circle (lista unica: `THUMBNAIL_BADGE_STYLES`). `circle` is the round variant of `score` (same bucket colour + score, no logo); legacy `dot` is normalized to `circle`. Default `pill`. */
+  thumbnailBadgeStyle?: import("./badge-styles").ThumbnailBadgeStyle
   /** Badge-stack corner (`anchor`): tl | tr | bl | br. Default `tr`. */
   thumbnailAnchor?: "tl" | "tr" | "bl" | "br"
   /** Horizontal px offset from the anchor (`ox`, -2000..2000). Default 0. */

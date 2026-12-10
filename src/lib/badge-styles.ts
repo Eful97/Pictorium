@@ -21,6 +21,30 @@ export const BADGE_STYLES = ["shadow", "pill", "bar", "colored", "bordo", "vetro
 export type BadgeStyle = (typeof BADGE_STYLES)[number]
 
 /**
+ * Stili del voto ★ delle miniature episodio (`bstyle`). Fonte unica per
+ * renderer, client, zod (token/defaults) e storage. Gli `EXTRA` riusano le
+ * ricette `renderGenreBadge` (poster); `bar` e `credits` sono
+ * esclusi (barra/filetto a tutta larghezza, non adatti a un badge d'angolo);
+ * i `notch-*` hanno un layout proprio a filo bordo (`THUMBNAIL_NOTCH_STYLES`). Quelli che consumano l'accento (`genreBadgeConsumesAccent`)
+ * lo ricavano dallo still; gli `EXTRA` rifanno il render chiaro se lo still
+ * sotto è chiaro (come `vetro`).
+ */
+export const THUMBNAIL_NEUTRAL_EXTRA_STYLES = ["shadow", "colored", "tinta", "sfumato"] as const
+/**
+ * Notch del voto: corpo a fondo tondo attaccato al bordo PIÙ VICINO tra basso,
+ * destra e sinistra della miniatura (raccordi concavi). Il bordo deriva da
+ * anchor + offset (vedi `.agents/render-params.md`), nessun parametro nuovo.
+ */
+export const THUMBNAIL_NOTCH_STYLES = ["notch-crema", "notch-vetro", "notch-inchiostro", "notch-sfumato"] as const
+export const THUMBNAIL_BADGE_STYLES = ["pill", "bordo", "vetro", ...THUMBNAIL_NEUTRAL_EXTRA_STYLES, ...THUMBNAIL_NOTCH_STYLES, "branded", "naked", "score", "circle"] as const
+export type ThumbnailBadgeStyle = (typeof THUMBNAIL_BADGE_STYLES)[number]
+export const THUMBNAIL_BADGE_STYLES_GROUPS = {
+  classic: ["pill", "bordo", "vetro", "shadow", "colored", "tinta", "sfumato"],
+  notch: THUMBNAIL_NOTCH_STYLES,
+  special: ["branded", "naked", "score", "circle"],
+} as const satisfies Record<string, readonly ThumbnailBadgeStyle[]>
+
+/**
  * Pillola a notch (genere, classifica, extra): un solo stile visivo — corpo a
  * fondo tondo che si raccorda al bordo del poster con due curve concave — in
  * quattro materiali. Il materiale è codificato nel valore dello stile
