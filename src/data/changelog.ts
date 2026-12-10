@@ -36,6 +36,7 @@ export const CHANGELOG: ChangelogRelease[] = [
     items: [
       { type: "feature", text: "Title logo, ranking, extra and genre/rating badges can now be placed and sized by dragging their purple frame, on portrait and landscape posters, just like the network and quality badges" },
       { type: "feature", text: "Episode thumbnails get the same purple frames for the vote stack and the anime filler chip: drag to move, resize to scale, and reset to go back to automatic placement" },
+      { type: "feature", text: "Episode thumbnails can now use the poster rating styles (Shadow, Color, Tinta, Sfumato) and the Notch plates, and the style picker is now a simple grid. A notch snaps to the nearest bottom, left or right edge and follows its purple frame when you drag it" },
       { type: "feature", text: "New \"Logo drop shadow\" option in Settings > Preferences, on by default: a soft shadow under the title logo keeps it readable on bright artwork (turn it off to get the previous look)" },
       { type: "fix", text: "Lowering the extra badge no longer drags the network logo down with it" },
       { type: "fix", text: "A title logo with a frame now sits on the bottom edge of its frame, so it lands exactly where you drop it" },

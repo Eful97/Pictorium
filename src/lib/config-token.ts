@@ -17,7 +17,7 @@ import { clamp } from "@/lib/image-utils"
 import { envWithFallback } from "@/lib/env-compat"
 import { BADGE_STYLES, RANKING_BADGE_STYLES, QUALITY_BADGE_STYLES, AGE_BADGE_STYLES, AWARD_BADGE_MODES, BADGE_FONTS, SEPARATE_RATINGS_STYLES, EXTRA_BADGE_STYLES, EXTRA_BADGE_FOLLOW_RANK } from "@/lib/badge-styles"
 import { POSTER_LAYOUTS, POSTER_FRESH_SCOPES, NETWORK_LOGO_POSITIONS } from "@/lib/types"
-import { QUALITY_GROUP_LAYOUTS } from "@/lib/badge-styles"
+import { QUALITY_GROUP_LAYOUTS, THUMBNAIL_BADGE_STYLES } from "@/lib/badge-styles"
 import { retiredBadgeFamilyBindingsSchema } from "@/lib/validation"
 import { MAX_DISABLED_NETWORKS } from "@/lib/network-keys"
 import { parseGenericVariantId } from "@/lib/streaming-catalogs"
@@ -265,7 +265,7 @@ export const configTokenSchema = z.object({
   // URLs match the settings preview. Absent/invalid = renderer defaults
   // (pill / tr / 0 / 0 / no blur / imdb); bounds re-checked at every read.
   thumbnailBadgeStyle: z
-    .enum(["pill", "bordo", "vetro", "branded", "naked", "score", "circle", "dot"])
+    .enum([...THUMBNAIL_BADGE_STYLES, "dot"])
     // Backward-compatible alias: the retired `dot` id (round score badge) is
     // normalized to the canonical `circle`, so old config tokens keep working
     // without ever persisting the legacy value.

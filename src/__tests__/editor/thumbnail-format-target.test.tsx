@@ -380,29 +380,18 @@ describe("settings format target: thumbnail", () => {
     expect(paramsOf(lastThumbnailUrl()!).get("w")).toBe("320")
     expect(paramsOf(lastThumbnailUrl()!).has("scale")).toBe(false)
 
-    // Style selector carries bstyle (pill/bordo/vetro/branded/naked/score/circle).
-    const styleSelect = screen.getByTestId("thumbnail-badge-style-select")
-    expect(within(styleSelect).getAllByRole("option")).toHaveLength(7)
-    expect(styleSelect.querySelector('option[value="dot"]')).toBeNull()
-    expect(styleSelect.querySelector('option[value="circle"]')).not.toBeNull()
-    fireEvent.change(styleSelect, { target: { value: "bordo" } })
-    await settle()
-    expect(paramsOf(lastThumbnailUrl()!).get("bstyle")).toBe("bordo")
-    fireEvent.change(styleSelect, { target: { value: "vetro" } })
-    await settle()
-    expect(paramsOf(lastThumbnailUrl()!).get("bstyle")).toBe("vetro")
-    fireEvent.change(styleSelect, { target: { value: "branded" } })
-    await settle()
-    expect(paramsOf(lastThumbnailUrl()!).get("bstyle")).toBe("branded")
-    fireEvent.change(styleSelect, { target: { value: "naked" } })
-    await settle()
-    expect(paramsOf(lastThumbnailUrl()!).get("bstyle")).toBe("naked")
-    fireEvent.change(styleSelect, { target: { value: "score" } })
-    await settle()
-    expect(paramsOf(lastThumbnailUrl()!).get("bstyle")).toBe("score")
-    fireEvent.change(styleSelect, { target: { value: "circle" } })
-    await settle()
-    expect(paramsOf(lastThumbnailUrl()!).get("bstyle")).toBe("circle")
+    // Style chip grid carries bstyle (one chip per thumbnail style, no `dot`, no `bar`).
+    const styleGrid = screen.getByTestId("thumbnail-control-badge-style")
+    expect(within(styleGrid).getAllByRole("button")).toHaveLength(15)
+    expect(screen.queryByTestId("thumbnail-badge-style-dot")).toBeNull()
+    expect(screen.queryByTestId("thumbnail-badge-style-bar")).toBeNull()
+    expect(screen.getByTestId("thumbnail-badge-style-circle")).not.toBeNull()
+    for (const style of ["bordo", "vetro", "shadow", "tinta", "colored", "notch-crema", "notch-inchiostro", "branded", "naked", "score", "circle"]) {
+      fireEvent.click(screen.getByTestId(`thumbnail-badge-style-${style}`))
+      await settle()
+      expect(paramsOf(lastThumbnailUrl()!).get("bstyle")).toBe(style)
+      expect(screen.getByTestId(`thumbnail-badge-style-${style}`).getAttribute("aria-pressed")).toBe("true")
+    }
     // Legacy id alias: the retired `dot` value still resolves to `circle` in
     // the client sanitizer (renderer parser does the same), so old stored
     // spaces/URLs keep the round badge instead of falling back to pill.

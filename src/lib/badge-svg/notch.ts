@@ -238,7 +238,7 @@ export function buildNotchSvg(genreName: string, voteStr: string, yearStr: strin
   })
   const textParts = buildGenreTextFlow({ genreName, voteStr, yearStr, fs, centerX: bodyX + boxW / 2, y: bodyY + boxH / 2, parts, starFill: skin.starFill, font })
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${renderW}" height="${renderH}" viewBox="0 0 ${renderW} ${renderH}"><defs>${STAR_GRADIENT_DEF}${skin.defs}${TOP_SHADOW_FILTER}</defs><path d="${d}" fill="${skin.fill}"${skin.stroke}${skin.filter}/><g fill="${skin.ink}">${textParts}</g></svg>`
-  return { svg, w: renderW, h: renderH }
+  return { svg, w: renderW, h: renderH, body: { x: bodyX, y: bodyY, w: boxW, h: boxH } }
 }
 
 

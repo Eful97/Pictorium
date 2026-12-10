@@ -6,13 +6,13 @@ import { usePosterEditor } from "@/lib/contexts/PosterEditorContext"
 import { Toggle } from "@/components/Toggle"
 import {
   THUMBNAIL_BADGE_ANCHORS,
-  THUMBNAIL_BADGE_STYLES,
+  THUMBNAIL_BADGE_STYLES_GROUPS,
   THUMBNAIL_FILLER_STYLES,
   THUMBNAIL_VOTE_SOURCES,
   sanitizeThumbnailBadgeStyle,
   sanitizeThumbnailFillerStyle,
 } from "@/components/settings/thumbnail-preview"
-import type { ThumbnailBadgeAnchor } from "@/lib/contexts/PosterEditorContext"
+import type { ThumbnailBadgeAnchor, ThumbnailBadgeStyle } from "@/lib/contexts/PosterEditorContext"
 
 const ANCHOR_LABEL_KEY: Record<ThumbnailBadgeAnchor, string> = {
   tl: "ui.thumbnailAnchorTopLeft",
@@ -20,10 +20,18 @@ const ANCHOR_LABEL_KEY: Record<ThumbnailBadgeAnchor, string> = {
   bl: "ui.thumbnailAnchorBottomLeft",
   br: "ui.thumbnailAnchorBottomRight",
 }
-const STYLE_LABEL_KEY: Record<(typeof THUMBNAIL_BADGE_STYLES)[number], string> = {
+const STYLE_LABEL_KEY: Record<ThumbnailBadgeStyle, string> = {
   pill: "ui.pill",
   bordo: "ui.bordo",
   vetro: "ui.vetro",
+  shadow: "ui.shadow",
+  colored: "ui.colored",
+  tinta: "ui.tinta",
+  sfumato: "ui.sfumato",
+  "notch-crema": "ui.notchCrema",
+  "notch-vetro": "ui.notchVetro",
+  "notch-inchiostro": "ui.notchInchiostro",
+  "notch-sfumato": "ui.notchSfumato",
   branded: "ui.thumbnailStyleBranded",
   naked: "ui.qbsNaked",
   // Reuses the existing "Rating"/"Voto" dictionary entry: no new i18n key,
@@ -60,7 +68,7 @@ const CHOICE_OFF = "bg-white/[0.03] border-white/10 text-zinc-300 hover:bg-white
  * poster panels and are hidden whenever this section is active.
  *
  * Applicable controls (<=6, one row each):
- * - vote badge style           → real: pill/bordo/vetro/branded/naked/score/circle (`bstyle`)
+ * - vote badge style           → real: chip grid, poster styles + brand/naked/score/circle (`bstyle`)
  * - vote provider source       → real: TMDB|IMDb segmented switch (`source`)
  * - spoiler blur               → real: maps to /api/thumbnail `blur`
  * - episode thumbnails enable  → real: persisted `/meta` toggle
@@ -76,6 +84,22 @@ const CHOICE_OFF = "bg-white/[0.03] border-white/10 text-zinc-300 hover:bg-white
 export function ThumbnailSettingsSection({ active }: { active: boolean }) {
   const { t } = useT()
   const ed = usePosterEditor()
+
+  const renderStyleChip = (style: ThumbnailBadgeStyle) => {
+    const selected = ed.thumbnailBadgeStyle === style
+    return (
+      <button
+        key={style}
+        type="button"
+        data-testid={`thumbnail-badge-style-${style}`}
+        aria-pressed={selected}
+        onClick={() => ed.setThumbnailBadgeStyle(sanitizeThumbnailBadgeStyle(style))}
+        className={`${CHOICE_CLASS} px-2 ${selected ? CHOICE_ON : CHOICE_OFF}`}
+      >
+        {t(STYLE_LABEL_KEY[style])}
+      </button>
+    )
+  }
 
   const positionHintId = "thumbnail-position-hint"
   // Cornice pila attiva: ancora/offset/scala sono definiti dalla cornice (il server li ignora).
@@ -115,23 +139,29 @@ export function ThumbnailSettingsSection({ active }: { active: boolean }) {
           hidden={!ed.defaultEpisodeThumbnails}
           className={ed.defaultEpisodeThumbnails ? "space-y-2.5" : "hidden"}
         >
-          {/* 2. Vote badge style: existing renderGenreBadge recipes + branded. */}
-          <div data-testid="thumbnail-control-badge-style" className={ROW_CLASS}>
-            <span className={LABEL_CLASS}>{t("ui.styleGenreBadge")}</span>
-            <select
+          {/* 2. Vote badge style: ONE chip grid (no dropdown). Classic poster
+              styles first, then a divider and the thumbnail-only ones that
+              carry the brand mark or the score colour. */}
+          <fieldset data-testid="thumbnail-control-badge-style" className="space-y-2">
+            <legend className={LABEL_CLASS}>{t("ui.styleGenreBadge")}</legend>
+            <div
+              role="group"
               data-testid="thumbnail-badge-style-select"
               aria-label={t("ui.styleGenreBadge")}
-              value={ed.thumbnailBadgeStyle}
-              onChange={(e) => ed.setThumbnailBadgeStyle(sanitizeThumbnailBadgeStyle(e.target.value))}
-              className={`bg-black/40 border border-white/10 rounded-lg px-2.5 py-1 text-[11px] text-zinc-100 min-h-[40px] cursor-pointer ${FOCUS_RING}`}
+              className="grid grid-cols-3 sm:grid-cols-4 gap-1.5"
             >
-              {THUMBNAIL_BADGE_STYLES.map((style) => (
-                <option key={style} value={style}>
-                  {t(STYLE_LABEL_KEY[style])}
-                </option>
-              ))}
-            </select>
-          </div>
+              {THUMBNAIL_BADGE_STYLES_GROUPS.classic.map(renderStyleChip)}
+            </div>
+            <div role="group" aria-label={t("ui.notch")} className="space-y-1.5 pt-2 border-t border-white/[0.06]">
+              <p className={HINT_CLASS}>{t("ui.notch")}</p>
+              <div className="grid grid-cols-3 sm:grid-cols-4 gap-1.5">
+                {THUMBNAIL_BADGE_STYLES_GROUPS.notch.map(renderStyleChip)}
+              </div>
+            </div>
+            <div role="group" aria-label={t("ui.styleGenreBadge")} className="grid grid-cols-3 sm:grid-cols-4 gap-1.5 pt-2 border-t border-white/[0.06]">
+              {THUMBNAIL_BADGE_STYLES_GROUPS.special.map(renderStyleChip)}
+            </div>
+          </fieldset>
 
           {/* 3. Vote provider source: explicit TMDB|IMDb segmented switch.
               Default IMDb = renderer default (per-episode Cinemeta poll); the

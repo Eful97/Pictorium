@@ -27,6 +27,7 @@ import {
   THUMBNAIL_BADGE_OFFSET_MIN,
   THUMBNAIL_BADGE_SCALE_MAX,
   THUMBNAIL_BADGE_SCALE_MIN,
+  THUMBNAIL_BADGE_STYLES,
   THUMBNAIL_WIDTHS,
   ThumbnailRenderError,
   parseThumbnailBadgeMode,
@@ -468,7 +469,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<RouteP
   const rawBadgeStyle = sp.get("bstyle")
   const queryBadgeStyle = parseThumbnailBadgeStyle(rawBadgeStyle)
   if (queryBadgeStyle === null) {
-    return jsonError("Invalid bstyle: must be pill, bordo, vetro, branded, naked, score or circle", 400, acceptEncoding)
+    return jsonError(`Invalid bstyle: must be one of ${THUMBNAIL_BADGE_STYLES.join(", ")}`, 400, acceptEncoding)
   }
   // Corner anchor + manual offsets (8px margin is the anchor's default).
   const rawAnchor = sp.get("anchor")
