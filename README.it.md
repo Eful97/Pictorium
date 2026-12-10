@@ -216,19 +216,31 @@ Oltre al poster classico: **Fresh** sposta classifica e info di lato, gli skin *
 
 ### Miniature degli episodi
 
-Ogni episodio ha la sua miniatura con il voto **di quell'episodio**, non la media della serie. 7 stili di badge:
+Ogni episodio ha la sua miniatura con il voto **di quell'episodio**, non la media della serie. 15 stili di badge:
 
 <table align="center">
   <tr valign="top">
     <td align="center"><img src="public/Screen/styles/thumb-pill.webp" alt="Pill" width="200" /><br /><sub>Pill</sub></td>
     <td align="center"><img src="public/Screen/styles/thumb-bordo.webp" alt="Bordo" width="200" /><br /><sub>Bordo</sub></td>
     <td align="center"><img src="public/Screen/styles/thumb-vetro.webp" alt="Vetro" width="200" /><br /><sub>Vetro</sub></td>
+    <td align="center"><img src="public/Screen/styles/thumb-shadow.webp" alt="Ombra" width="200" /><br /><sub>Ombra</sub></td>
+  </tr>
+  <tr valign="top">
+    <td align="center"><img src="public/Screen/styles/thumb-colored.webp" alt="Colore" width="200" /><br /><sub>Colore</sub></td>
+    <td align="center"><img src="public/Screen/styles/thumb-tinta.webp" alt="Tinta" width="200" /><br /><sub>Tinta</sub></td>
+    <td align="center"><img src="public/Screen/styles/thumb-sfumato.webp" alt="Sfumato" width="200" /><br /><sub>Sfumato</sub></td>
     <td align="center"><img src="public/Screen/styles/thumb-branded.webp" alt="Branded" width="200" /><br /><sub>Branded</sub></td>
   </tr>
   <tr valign="top">
     <td align="center"><img src="public/Screen/styles/thumb-naked.webp" alt="Naked" width="200" /><br /><sub>Naked</sub></td>
     <td align="center"><img src="public/Screen/styles/thumb-score.webp" alt="Score" width="200" /><br /><sub>Score</sub></td>
     <td align="center"><img src="public/Screen/styles/thumb-circle.webp" alt="Circle" width="200" /><br /><sub>Circle</sub></td>
+    <td align="center"><img src="public/Screen/styles/thumb-notch-crema.webp" alt="Notch Crema" width="200" /><br /><sub>Notch · Crema</sub></td>
+  </tr>
+  <tr valign="top">
+    <td align="center"><img src="public/Screen/styles/thumb-notch-vetro.webp" alt="Notch Vetro" width="200" /><br /><sub>Notch · Vetro</sub></td>
+    <td align="center"><img src="public/Screen/styles/thumb-notch-inchiostro.webp" alt="Notch Inchiostro" width="200" /><br /><sub>Notch · Inchiostro</sub></td>
+    <td align="center"><img src="public/Screen/styles/thumb-notch-sfumato.webp" alt="Notch Sfumato" width="200" /><br /><sub>Notch · Sfumato</sub></td>
   </tr>
 </table>
 
