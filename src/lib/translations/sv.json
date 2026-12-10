@@ -965,6 +965,7 @@
   "ui.thumbnailNumberingNote": "Avsnittsordningen följer inte TMDB:s standard: bilderna följer standardnumreringen, kontrollera avsnittet innan du sparar.",
   "ui.thumbnailStyleBranded": "Branded",
   "ui.thumbnailStyleCircle": "Circle",
+  "ui.thumbnailSourceBoth": "Båda",
   "ui.thumbnailFillerStatusManga": "Manga-kanon",
   "ui.thumbnailFillerStatusAnime": "Anime-kanon",
   "ui.thumbnailFillerStatusFiller": "Filler",

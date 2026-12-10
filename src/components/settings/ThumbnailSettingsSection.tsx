@@ -38,7 +38,13 @@ const STYLE_LABEL_KEY: Record<ThumbnailBadgeStyle, string> = {
   // and the label is exactly what the tile renders (the episode score).
   score: "ui.badgeRating",
   circle: "ui.thumbnailStyleCircle",
+  // Reuses the poster ring tile label ("Rings"/"Anelli"): no new i18n key.
+  rings: "ui.sepRings",
+  "ring-number": "ui.sepRingNumber",
+  "ring-label": "ui.sepRingLabel",
+  "ring-capsule": "ui.sepRingCapsule",
 }
+const RING_VARIANTS: readonly ThumbnailBadgeStyle[] = ["rings", "ring-number", "ring-label", "ring-capsule"]
 const ANCHOR_GLYPH: Record<ThumbnailBadgeAnchor, string> = {
   tl: "↖",
   tr: "↗",
@@ -85,8 +91,9 @@ export function ThumbnailSettingsSection({ active }: { active: boolean }) {
   const { t } = useT()
   const ed = usePosterEditor()
 
+  const isRingStyle = RING_VARIANTS.includes(ed.thumbnailBadgeStyle)
   const renderStyleChip = (style: ThumbnailBadgeStyle) => {
-    const selected = ed.thumbnailBadgeStyle === style
+    const selected = style === "rings" ? isRingStyle : ed.thumbnailBadgeStyle === style
     return (
       <button
         key={style}
@@ -159,8 +166,28 @@ export function ThumbnailSettingsSection({ active }: { active: boolean }) {
               </div>
             </div>
             <div role="group" aria-label={t("ui.styleGenreBadge")} className="grid grid-cols-3 sm:grid-cols-4 gap-1.5 pt-2 border-t border-white/[0.06]">
-              {THUMBNAIL_BADGE_STYLES_GROUPS.special.map(renderStyleChip)}
+              {THUMBNAIL_BADGE_STYLES_GROUPS.special.filter((s) => !s.startsWith("ring-")).map(renderStyleChip)}
             </div>
+            {isRingStyle && (
+              <div data-testid="thumbnail-ring-variants" className="space-y-1">
+                <span className="text-[10px] text-muted font-medium block">{t("ui.styleVariants")}</span>
+                <div role="radiogroup" aria-label={t("ui.styleVariants")} className="grid grid-cols-2 sm:grid-cols-4 gap-1.5">
+                  {RING_VARIANTS.map((v) => (
+                    <button
+                      key={v}
+                      type="button"
+                      role="radio"
+                      aria-checked={ed.thumbnailBadgeStyle === v}
+                      data-testid={`thumbnail-badge-style-${v}`}
+                      onClick={() => ed.setThumbnailBadgeStyle(sanitizeThumbnailBadgeStyle(v))}
+                      className={`${CHOICE_CLASS} px-2 ${ed.thumbnailBadgeStyle === v ? CHOICE_ON : CHOICE_OFF}`}
+                    >
+                      {t(STYLE_LABEL_KEY[v])}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
           </fieldset>
 
           {/* 3. Vote provider source: explicit TMDB|IMDb segmented switch.
@@ -169,10 +196,10 @@ export function ThumbnailSettingsSection({ active }: { active: boolean }) {
               Labels reuse the existing `ui.source_*` keys (never raw ids). */}
           <div data-testid="thumbnail-control-provider" className={ROW_CLASS}>
             <span className={LABEL_CLASS}>{t("ui.ratingSources")}</span>
-            <div role="group" aria-label={t("ui.ratingSources")} className="grid grid-cols-2 gap-1.5">
+            <div role="group" aria-label={t("ui.ratingSources")} className="grid grid-cols-3 gap-1.5">
               {THUMBNAIL_VOTE_SOURCES.map((source) => {
                 const selected = ed.thumbnailVoteSource === source
-                const labelKey = source === "imdb" ? "ui.source_imdb" : "ui.source_tmdb"
+                const labelKey = source === "imdb" ? "ui.source_imdb" : source === "tmdb" ? "ui.source_tmdb" : "ui.thumbnailSourceBoth"
                 return (
                   <button
                     key={source}

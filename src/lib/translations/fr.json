@@ -921,6 +921,7 @@
   "ui.thumbnailNumberingNote": "L'ordre des épisodes n'est pas le standard TMDB : les captures suivent la numérotation standard, vérifiez l'épisode avant d'enregistrer.",
   "ui.thumbnailStyleBranded": "Branded",
   "ui.thumbnailStyleCircle": "Circle",
+  "ui.thumbnailSourceBoth": "Les deux",
   "ui.thumbnailFillerStatusManga": "Canon manga",
   "ui.thumbnailFillerStatusAnime": "Canon anime",
   "ui.thumbnailFillerStatusFiller": "Filler",

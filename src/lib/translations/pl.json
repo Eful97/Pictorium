@@ -965,6 +965,7 @@
   "ui.thumbnailNumberingNote": "Kolejność odcinków nie jest standardowa dla TMDB: kadry idą za standardową numeracją, sprawdź odcinek przed zapisaniem.",
   "ui.thumbnailStyleBranded": "Branded",
   "ui.thumbnailStyleCircle": "Circle",
+  "ui.thumbnailSourceBoth": "Oba",
   "ui.thumbnailFillerStatusManga": "Kanon mangi",
   "ui.thumbnailFillerStatusAnime": "Kanon anime",
   "ui.thumbnailFillerStatusFiller": "Filler",

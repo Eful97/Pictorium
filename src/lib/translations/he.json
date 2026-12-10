@@ -965,6 +965,7 @@
   "ui.thumbnailNumberingNote": "סדר הפרקים אינו TMDB סטנדרטי: התמונות עוקבות אחר המספור הרגיל, אמת את הפרק לפני השמירה.",
   "ui.thumbnailStyleBranded": "Branded",
   "ui.thumbnailStyleCircle": "Circle",
+  "ui.thumbnailSourceBoth": "שניהם",
   "ui.thumbnailFillerStatusManga": "קנון מאנגה",
   "ui.thumbnailFillerStatusAnime": "קנון אנימה",
   "ui.thumbnailFillerStatusFiller": "פילר",

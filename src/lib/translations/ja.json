@@ -965,6 +965,7 @@
   "ui.thumbnailNumberingNote": "エピソードの順序は標準のTMDBと異なります: 画像は標準の番号に従うため、保存前にエピソードを確認してください。",
   "ui.thumbnailStyleBranded": "Branded",
   "ui.thumbnailStyleCircle": "Circle",
+  "ui.thumbnailSourceBoth": "両方",
   "ui.thumbnailFillerStatusManga": "漫画正典",
   "ui.thumbnailFillerStatusAnime": "アニメ正典",
   "ui.thumbnailFillerStatusFiller": "フィラー",

@@ -1025,6 +1025,7 @@
   "ui.thumbnailNumberingNote": "Episode ordering is not standard TMDB: stills follow standard numbering, verify the episode before saving.",
   "ui.thumbnailStyleBranded": "Branded",
   "ui.thumbnailStyleCircle": "Circle",
+  "ui.thumbnailSourceBoth": "Both",
   "ui.thumbnailFillerStatusManga": "Manga Canon",
   "ui.thumbnailFillerStatusAnime": "Anime Canon",
   "ui.thumbnailFillerStatusFiller": "Filler",

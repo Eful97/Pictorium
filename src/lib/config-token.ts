@@ -277,7 +277,7 @@ export const configTokenSchema = z.object({
   thumbnailOffsetY: z.number().min(-2000).max(2000).optional(),
   thumbnailBadgeScale: z.number().min(10).max(200).optional(),
   thumbnailBlur: z.boolean().optional(),
-  thumbnailVoteSource: z.enum(["imdb", "tmdb"]).optional(),
+  thumbnailVoteSource: z.enum(["imdb", "tmdb", "both"]).optional(),
   // Daily episode-thumbnail still rotation (meta-only, flat). Absent = OFF:
   // /meta keeps the historical fixed still and byte-identical bodies.
   thumbnailRotation: z.boolean().optional(),

@@ -965,6 +965,7 @@
   "ui.thumbnailNumberingNote": "A numeração dos episódios não é o padrão do TMDB: os stills seguem a numeração padrão, verifique o episódio antes de salvar.",
   "ui.thumbnailStyleBranded": "Branded",
   "ui.thumbnailStyleCircle": "Circle",
+  "ui.thumbnailSourceBoth": "Ambos",
   "ui.thumbnailFillerStatusManga": "Canon de mangá",
   "ui.thumbnailFillerStatusAnime": "Canon de anime",
   "ui.thumbnailFillerStatusFiller": "Filler",

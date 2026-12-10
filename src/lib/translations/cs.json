@@ -965,6 +965,7 @@
   "ui.thumbnailNumberingNote": "Řazení epizod není standardní TMDB: náhledy odpovídají standardnímu číslování, před uložením epizodu ověřte.",
   "ui.thumbnailStyleBranded": "Branded",
   "ui.thumbnailStyleCircle": "Circle",
+  "ui.thumbnailSourceBoth": "Oba",
   "ui.thumbnailFillerStatusManga": "Manga kánon",
   "ui.thumbnailFillerStatusAnime": "Anime kánon",
   "ui.thumbnailFillerStatusFiller": "Filler",

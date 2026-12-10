@@ -965,6 +965,7 @@
   "ui.thumbnailNumberingNote": "ترتيب الحلقات ليس قياسيًا في TMDB: اللقطات تتبع الترقيم القياسي، فتحقق من الحلقة قبل الحفظ.",
   "ui.thumbnailStyleBranded": "Branded",
   "ui.thumbnailStyleCircle": "Circle",
+  "ui.thumbnailSourceBoth": "كلاهما",
   "ui.thumbnailFillerStatusManga": "كانون المانغا",
   "ui.thumbnailFillerStatusAnime": "كانون الأنمي",
   "ui.thumbnailFillerStatusFiller": "حشو",

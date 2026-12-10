@@ -236,7 +236,7 @@ const defaultsSchema = z.object({
   thumbnailOffsetY: z.number().min(-2000).max(2000).optional(),
   thumbnailBadgeScale: z.number().min(10).max(200).optional(),
   thumbnailBlur: z.boolean().optional(),
-  thumbnailVoteSource: z.enum(["imdb", "tmdb"]).optional(),
+  thumbnailVoteSource: z.enum(["imdb", "tmdb", "both"]).optional(),
   // Daily still rotation for composed episode thumbnails (default OFF: absent
   // keeps the fixed still and byte-identical /meta bodies).
   thumbnailRotation: z.boolean().optional(),

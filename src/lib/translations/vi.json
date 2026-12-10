@@ -1023,6 +1023,7 @@
   "ui.thumbnailNumberingNote": "Thứ tự tập không theo chuẩn TMDB: ảnh theo đánh số chuẩn, hãy kiểm tra tập trước khi lưu.",
   "ui.thumbnailStyleBranded": "Branded",
   "ui.thumbnailStyleCircle": "Circle",
+  "ui.thumbnailSourceBoth": "Cả hai",
   "ui.thumbnailFillerStatusManga": "Canon manga",
   "ui.thumbnailFillerStatusAnime": "Canon anime",
   "ui.thumbnailFillerStatusFiller": "Filler",

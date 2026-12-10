@@ -51,7 +51,7 @@ import {
   thumbnailRotationBucket,
 } from "@/lib/thumbnail-renderer"
 import { canonicalBadgeFrameParam, canonicalizeBadgeFrame, parseBadgeFrame, type BadgeFrame } from "@/lib/badge-frame"
-import type { ThumbnailBadgeAnchor, ThumbnailBadgeStyle, ThumbnailFillerStatus, ThumbnailFillerStyle, ThumbnailVoteSource } from "@/lib/thumbnail-renderer"
+import type { ThumbnailBadgeAnchor, ThumbnailBadgeStyle, ThumbnailFillerStatus, ThumbnailFillerStyle, ThumbnailVoteProvider, ThumbnailVoteSource } from "@/lib/thumbnail-renderer"
 import { getServerDefaultsForUser } from "@/lib/server-defaults"
 import { getCatalogEpoch } from "@/lib/catalog-epoch"
 import { baseLangCode, createT } from "@/lib/i18n-server"
@@ -664,16 +664,19 @@ export async function GET(req: NextRequest, { params }: { params: Promise<RouteP
   // `iq=` = scelta staged dell'anteprima impostazioni (3 valori, stesso gate).
   const imageQuality = effectiveImageQuality(sp.get("iq") ?? spaceDefaults.imageQualityThumbnail)
   // Formato + qualità in coda all'identità: stessa miniatura, byte diversi.
+  // `both` draws IMDb first (TMDB joins it as a second vote below); the other
+  // styles only ever see this primary provider.
+  const primaryVoteSource: ThumbnailVoteProvider = voteSource === "both" ? DEFAULT_THUMBNAIL_VOTE_SOURCE : voteSource
   const cacheKey = `${thumbnailCacheKey({ seriesId, seasonNumber, episodeNumber, still: effectiveStill, width, badges: badgeMode, badgeStyle, anchor: badgeAnchor, offsetX, offsetY, badgeScale, languages, blur, voteSource, provider: providerSelection.provider, stills: stillsSource, rotationBucket: rotation?.rotationBucket ?? undefined, epoch: thumbnailEpoch, filler: queryFill ?? undefined, fillerStyle: queryFill ? fillerStyle : undefined, fillerLang: fillerLanguage ?? undefined, stackFrame, fillerFrame })}:f${outputFormat}:q${imageQuality}`
   if (!wantsGeometry) {
-    const cached = cacheGet<{ body: Buffer; etag: string; voteSource?: ThumbnailVoteSource }>(cacheKey)
+    const cached = cacheGet<{ body: Buffer; etag: string; voteSource?: ThumbnailVoteProvider }>(cacheKey)
     if (cached) {
       return imageResponse(
         cached.body,
         outputFormat,
         cached.etag,
         req.headers.get("if-none-match") === cached.etag,
-        resolveEpisodeVoteProvenance(providerSelection, cached.voteSource ?? voteSource),
+        resolveEpisodeVoteProvenance(providerSelection, cached.voteSource ?? primaryVoteSource),
       )
     }
   }
@@ -689,8 +692,8 @@ export async function GET(req: NextRequest, { params }: { params: Promise<RouteP
   // below (never an empty/500 regression when TMDB has the vote). Explicit
   // `?source=tmdb` skips this leg entirely. Only the TMDB leg is fail-closed.
   let voteAverage = 0
-  let effectiveVoteSource: ThumbnailVoteSource = voteSource
-  if (voteSource === "imdb") {
+  let effectiveVoteSource: ThumbnailVoteProvider = primaryVoteSource
+  if (voteSource !== "tmdb") {
     if (provider.id === "tmdb") {
       // Explicit `tmdb` provider (or `off`): no external episode provider is
       // consulted; the TMDB leg below is the source.
@@ -762,6 +765,22 @@ export async function GET(req: NextRequest, { params }: { params: Promise<RouteP
     }
   }
 
+  // `?source=both`: the TMDB episode vote as the SECOND ring next to a real
+  // IMDb hit. Fully fail-open (a TMDB miss just leaves the single IMDb vote);
+  // when IMDb already fell back to TMDB the primary is TMDB and there is no
+  // second vote to add.
+  let secondVote: { source: ThumbnailVoteProvider; value: number } | null = null
+  if (voteSource === "both" && effectiveVoteSource === "imdb") {
+    try {
+      const details = await getTVEpisodeDetails(seriesId, seasonNumber, episodeNumber, ratingLanguage(languages), apiKey, signal, 8000)
+      if (typeof details.vote_average === "number" && Number.isFinite(details.vote_average) && details.vote_average > 0) {
+        secondVote = { source: "tmdb", value: details.vote_average }
+      }
+    } catch {
+      secondVote = null
+    }
+  }
+
   // Optional custom provider. The pipeline already swallows transport/config
   // failures into `[]`; the extra guard keeps a future throwing provider from
   // turning a thumbnail into a 500 (both always degrades to vote-only).
@@ -813,6 +832,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<RouteP
       badgeScale,
       // Provenance of the ★ value: the fallback leg is genuinely TMDB.
       voteSource: effectiveVoteSource,
+      secondVote,
       blur,
       // Filler banner: status + localized label resolved above, drawn by the
       // single local banner builder (no second renderer).
