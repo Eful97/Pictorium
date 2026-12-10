@@ -86,9 +86,35 @@ function ratingsNullSet(cacheKey: string): void {
   ratingsNullAt.set(cacheKey, Date.now())
 }
 
-/** Solo per i test: svuota la negative cache dei null. */
+/**
+ * Negative cache of GENUINE MDBList misses (404 / 200 without sources), per raw
+ * key (key hash included): the raw cache stores only successes, so without it a
+ * title MDBList does not know re-spent quota every 60s. Transient outcomes
+ * (429/5xx/401/403/timeout) never enter. Short enough (2h) to let a fresh
+ * release gain ratings; in-memory, bounded, oldest-first eviction.
+ */
+const MDB_GENUINE_MISS_TTL_MS = 2 * 60 * 60 * 1000
+const MDB_GENUINE_MISS_MAX = 2000
+const mdbGenuineMissAt = new Map<string, number>()
+
+function mdbGenuineMissActive(rawKey: string, now: number = Date.now()): boolean {
+  const at = mdbGenuineMissAt.get(rawKey)
+  if (at === undefined) return false
+  if (now - at < MDB_GENUINE_MISS_TTL_MS) return true
+  mdbGenuineMissAt.delete(rawKey)
+  return false
+}
+
+function mdbGenuineMissSet(rawKey: string): void {
+  mdbGenuineMissAt.delete(rawKey)
+  if (mdbGenuineMissAt.size >= MDB_GENUINE_MISS_MAX) mdbGenuineMissAt.delete(mdbGenuineMissAt.keys().next().value!)
+  mdbGenuineMissAt.set(rawKey, Date.now())
+}
+
+/** Solo per i test: svuota la negative cache dei null (e dei miss genuini MDBList). */
 export function __resetRatingsNullForTest(): void {
   ratingsNullAt.clear()
+  mdbGenuineMissAt.clear()
 }
 
 /**
@@ -1012,6 +1038,7 @@ export function __resetMdbRawForTest(): void {
     } catch { /* noop */ }
   }
   mdbRawInflight.clear()
+  mdbGenuineMissAt.clear()
 }
 
 function transientMdbResult(): MdbListFetchResult {
@@ -1343,6 +1370,13 @@ async function fetchMdbListSources(
         resolveShared({ sources: { ...persisted.sources }, isGenuineMiss: false, rawTtlMs: MDB_RAW_TTL_MS, hydrated: true, whatsonFeatures: persisted.whatsonFeatures ?? null })
         return
       }
+      // Genuine-miss negative cache (2h): a title MDBList already answered
+      // "unknown" for is not re-asked on every 60s null window.
+      if (mdbGenuineMissActive(rawKey)) {
+        entry.settled = true
+        resolveShared({ sources: null, isGenuineMiss: true, rawTtlMs: MDB_RAW_TTL_MS })
+        return
+      }
       // Daily-quota parking sits BEHIND every cache layer above (L1, KV L2,
       // local disk): cache hits are still served for a parked key, only fresh
       // keyed upstream is skipped (zero quota spend until reset). Mock-server
@@ -1353,6 +1387,7 @@ async function fetchMdbListSources(
         return
       }
       const result = await fetchMdbListSourcesUpstream(upstreamUrl, key, controller.signal)
+      if (result.isGenuineMiss && !result.sources && !controller.signal.aborted) mdbGenuineMissSet(rawKey)
       // Mai avvelenare la cache grezza con un completamento tardivo dopo la
       // cancellazione: se l'owned è abortito o non resta alcun subscriber, il
       // risultato orfano si risolve solo sulla vecchia promise (nessun nuovo
