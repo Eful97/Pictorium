@@ -30,6 +30,15 @@ export interface ChangelogRelease {
  *  (which bumps on every commit and would leave the dot permanently on). */
 export const CHANGELOG: ChangelogRelease[] = [
   {
+    version: "1.29.6",
+    date: "2026-12-10",
+    title: "Release 1.29.6",
+    items: [
+      { type: "feature", text: "New \"Native rating scale\" option under Separate ratings (off by default): each provider shows its own scale, like 3.9/5 for Letterboxd, 86 for Metacritic or 78% for Trakt, instead of /10" },
+      { type: "feature", text: "A selected title logo frame now has up and down arrows to align the logo to the top, center or bottom of its frame" },
+    ],
+  },
+  {
     version: "1.29.5",
     date: "2026-12-09",
     title: "Release 1.29.5",
