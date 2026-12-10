@@ -965,6 +965,7 @@
   "ui.thumbnailNumberingNote": "Afleveringsvolgorde wijkt af van de standaard TMDB: stills volgen de standaardnummering, controleer de aflevering voor het opslaan.",
   "ui.thumbnailStyleBranded": "Branded",
   "ui.thumbnailStyleCircle": "Circle",
+  "ui.thumbnailSourceBoth": "Beide",
   "ui.thumbnailFillerStatusManga": "Manga-canon",
   "ui.thumbnailFillerStatusAnime": "Anime-canon",
   "ui.thumbnailFillerStatusFiller": "Filler",

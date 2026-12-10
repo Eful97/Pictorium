@@ -127,6 +127,86 @@ afterEach(() => {
   vi.restoreAllMocks()
 })
 
+describe("thumbnail rings style", () => {
+  it("parses `rings` and draws the vote as a bottom-rings row", async () => {
+    mockStill()
+    expect(parseThumbnailBadgeStyle("rings")).toBe("rings")
+    const result = await renderEpisodeThumbnail({
+      still: STILL,
+      width: 320,
+      badgeMode: "vote",
+      badgeStyle: "rings",
+      voteSource: "tmdb",
+      voteAverage: 8.4,
+      customRatings: [],
+      blur: false,
+    })
+    expect(result.rendered).toEqual({ vote: true, custom: false })
+    expect(renderSeparateRatingsBottom).toHaveBeenCalledTimes(1)
+    const [items, , variant] = vi.mocked(renderSeparateRatingsBottom).mock.calls[0]
+    expect(items).toEqual([{ id: "tmdb", value: 8.4 }])
+    expect(variant).toBe("bottom-rings")
+  })
+})
+
+describe("thumbnail free drag", () => {
+  it("parks presets inside the inset but lets a manual drag reach the canvas edge", async () => {
+    mockStill()
+    const common = { still: STILL, width: 320 as const, badgeMode: "vote" as const, badgeStyle: "score" as const, voteSource: "imdb" as const, voteAverage: 8.4, customRatings: [], blur: false }
+    const preset = await renderEpisodeThumbnail({ ...common, anchor: "tl" })
+    expect(preset.geometry.left).toBeGreaterThanOrEqual(20)
+    const left = await renderEpisodeThumbnail({ ...common, anchor: "tl", offsetX: -500, offsetY: -500 })
+    expect(left.geometry.left).toBe(0)
+    expect(left.geometry.top).toBe(0)
+    const right = await renderEpisodeThumbnail({ ...common, anchor: "tr", offsetX: 500, offsetY: 0 })
+    expect(Math.round(right.geometry.left + right.geometry.w)).toBe(320)
+  })
+})
+
+describe("thumbnail both providers", () => {
+  const base = {
+    still: STILL,
+    width: 320 as const,
+    badgeMode: "vote" as const,
+    voteSource: "imdb" as const,
+    voteAverage: 8.4,
+    secondVote: { source: "tmdb" as const, value: 7.9 },
+    customRatings: [],
+    blur: false,
+  }
+
+  it("draws IMDb + TMDB as two rings, with every ring variant", async () => {
+    mockStill()
+    for (const [style, variant] of [
+      ["rings", "bottom-rings"],
+      ["ring-number", "bottom-ring-number"],
+      ["ring-label", "bottom-ring-label"],
+      ["ring-capsule", "bottom-ring-capsule"],
+    ] as const) {
+      vi.mocked(renderSeparateRatingsBottom).mockClear()
+      const result = await renderEpisodeThumbnail({ ...base, badgeStyle: style })
+      expect(result.rendered.vote).toBe(true)
+      const [items, , v] = vi.mocked(renderSeparateRatingsBottom).mock.calls[0]
+      expect(items).toEqual([{ id: "imdb", value: 8.4 }, { id: "tmdb", value: 7.9 }])
+      expect(v).toBe(variant)
+    }
+  })
+
+  it("ignores the second vote for non brand styles", async () => {
+    mockStill()
+    await renderEpisodeThumbnail({ ...base, badgeStyle: "pill" })
+    expect(renderSeparateRatingsBottom).not.toHaveBeenCalled()
+  })
+
+  it("draws a notch with both providers as the logo + score plate", async () => {
+    mockStill()
+    const result = await renderEpisodeThumbnail({ ...base, badgeStyle: "notch-inchiostro", anchor: "tr" })
+    expect(result.rendered.vote).toBe(true)
+    expect(result.geometry.w).toBeGreaterThan(20)
+    expect(renderGenreBadge).not.toHaveBeenCalled()
+  })
+})
+
 describe("thumbnail score bucket map", () => {
   it("maps every tenth boundary and the intermediate values", () => {
     expect(thumbnailScoreBucket(4.9)?.id).toBe("garbage")

@@ -404,7 +404,7 @@ export interface ServerDefaults extends FrameFields, LandFrameFields, VariantFra
   /** Spoiler blur (`blur`): default false (no blur, byte-identical still). */
   thumbnailBlur?: boolean
   /** ★ episode vote source (`source`): imdb | tmdb. Default `imdb`. */
-  thumbnailVoteSource?: "imdb" | "tmdb"
+  thumbnailVoteSource?: "imdb" | "tmdb" | "both"
   /**
    * Daily episode-thumbnail still rotation (`rotate`). Meta-only flat flag:
    * absent/false = fixed `?still` (byte-identical historical thumbnail), true =

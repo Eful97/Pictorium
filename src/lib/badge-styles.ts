@@ -36,12 +36,12 @@ export const THUMBNAIL_NEUTRAL_EXTRA_STYLES = ["shadow", "colored", "tinta", "sf
  * anchor + offset (vedi `.agents/render-params.md`), nessun parametro nuovo.
  */
 export const THUMBNAIL_NOTCH_STYLES = ["notch-crema", "notch-vetro", "notch-inchiostro", "notch-sfumato"] as const
-export const THUMBNAIL_BADGE_STYLES = ["pill", "bordo", "vetro", ...THUMBNAIL_NEUTRAL_EXTRA_STYLES, ...THUMBNAIL_NOTCH_STYLES, "branded", "naked", "score", "circle"] as const
+export const THUMBNAIL_BADGE_STYLES = ["pill", "bordo", "vetro", ...THUMBNAIL_NEUTRAL_EXTRA_STYLES, ...THUMBNAIL_NOTCH_STYLES, "branded", "naked", "score", "circle", "rings", "ring-number", "ring-label", "ring-capsule"] as const
 export type ThumbnailBadgeStyle = (typeof THUMBNAIL_BADGE_STYLES)[number]
 export const THUMBNAIL_BADGE_STYLES_GROUPS = {
   classic: ["pill", "bordo", "vetro", "shadow", "colored", "tinta", "sfumato"],
   notch: THUMBNAIL_NOTCH_STYLES,
-  special: ["branded", "naked", "score", "circle"],
+  special: ["branded", "naked", "score", "circle", "rings", "ring-number", "ring-label", "ring-capsule"],
 } as const satisfies Record<string, readonly ThumbnailBadgeStyle[]>
 
 /**

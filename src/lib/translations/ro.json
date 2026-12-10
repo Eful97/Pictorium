@@ -965,6 +965,7 @@
   "ui.thumbnailNumberingNote": "Ordinea episoadelor nu este cea standard TMDB: cadrele urmează numerotarea standard, verifică episodul înainte de salvare.",
   "ui.thumbnailStyleBranded": "Branded",
   "ui.thumbnailStyleCircle": "Circle",
+  "ui.thumbnailSourceBoth": "Ambele",
   "ui.thumbnailFillerStatusManga": "Canon manga",
   "ui.thumbnailFillerStatusAnime": "Canon anime",
   "ui.thumbnailFillerStatusFiller": "Filler",

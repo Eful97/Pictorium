@@ -89,7 +89,7 @@ export function sanitizeThumbnailBadgeStyle(raw: unknown): ThumbnailBadgeStyle {
  * is the explicit episode `vote_average`. The settings preview always emits
  * the source explicitly (WYSIWYG), unlike legacy URLs where absence = IMDb.
  */
-export const THUMBNAIL_VOTE_SOURCES = ["imdb", "tmdb"] as const
+export const THUMBNAIL_VOTE_SOURCES = ["imdb", "tmdb", "both"] as const
 export type ThumbnailVoteSource = (typeof THUMBNAIL_VOTE_SOURCES)[number]
 export const DEFAULT_THUMBNAIL_VOTE_SOURCE: ThumbnailVoteSource = "imdb"
 

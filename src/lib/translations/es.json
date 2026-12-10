@@ -921,6 +921,7 @@
   "ui.thumbnailNumberingNote": "El orden de los episodios no es el estándar de TMDB: los fotogramas siguen la numeración estándar; verifica el episodio antes de guardar.",
   "ui.thumbnailStyleBranded": "Branded",
   "ui.thumbnailStyleCircle": "Circle",
+  "ui.thumbnailSourceBoth": "Ambos",
   "ui.thumbnailFillerStatusManga": "Canon manga",
   "ui.thumbnailFillerStatusAnime": "Canon anime",
   "ui.thumbnailFillerStatusFiller": "Relleno",

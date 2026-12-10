@@ -2,7 +2,7 @@ import { createHash } from "node:crypto"
 import sharp from "sharp"
 import { renderGenreBadge, renderSVG } from "@/lib/svg-badge"
 import { renderMultiRatings } from "@/lib/multi-rating-renderer"
-import { loadSeparateRatingLogo, renderSeparateRatingsBottom } from "@/lib/separate-rating-renderer"
+import { loadSeparateRatingLogo, renderSeparateRatingsBottom, renderSeparateRatingsNotch, renderSeparateRatingsSideNotch } from "@/lib/separate-rating-renderer"
 import { TOP_SHADOW_FILTER, TOP_SHADOW_PAD, escSvg, estimateTextWidth, fontFamilyFor, notchPathD } from "@/lib/badge-svg-shared"
 import { formatSeparateValue } from "@/lib/ratings"
 import { adaptiveAccentHexForBand, badgeBody, badgeCanvasForBody, extractSceneTint, fitBadgeToCanvas, insertFrostedGlassUnderlays, scaleBadgeBleed } from "@/lib/poster-render-helpers"
@@ -147,9 +147,12 @@ export function parseThumbnailBadgeScale(raw: string | null | undefined): number
  * EPISODE vote; a branded IMDb pill is reserved for an explicitly
  * episode-scoped custom rating.
  */
-export const THUMBNAIL_VOTE_SOURCES = ["tmdb", "imdb"] as const
+export const THUMBNAIL_VOTE_SOURCES = ["tmdb", "imdb", "both"] as const
+/** Requested source (`both` = IMDb + TMDB; honoured only by the brand-mark styles `rings`/`branded`, every other style draws the first available one). */
 export type ThumbnailVoteSource = (typeof THUMBNAIL_VOTE_SOURCES)[number]
-export const DEFAULT_THUMBNAIL_VOTE_SOURCE: ThumbnailVoteSource = "imdb"
+/** A concrete vote provider: what a drawn value actually comes from. */
+export type ThumbnailVoteProvider = Exclude<ThumbnailVoteSource, "both">
+export const DEFAULT_THUMBNAIL_VOTE_SOURCE: ThumbnailVoteProvider = "imdb"
 
 /**
  * `?source` parser: `imdb`/`tmdb` (case-insensitive). Absent means `imdb`
@@ -572,8 +575,8 @@ const MAX_STILL_URL_LENGTH = 1024
  * So the horizontal margin must clear the widest measured crop (Nuvio TV
  * 400x263 -> 23.12px); 26px leaves ~2.9px of raster/rounding headroom and
  * keeps the visible body inside at every anchor/style/scale. Vertical crop
- * does not happen on those cards (the image height always fits), so 12px only
- * keeps the body clear of the rounded corners (Nuvio radius presets are
+ * does not happen on those cards (the image height always fits), so 4px only
+ * keeps the body off the very edge (the 26px horizontal margin already clears the rounded corners; Nuvio radius presets are
  * 0..16dp).
  *
  * Margins scale with the canvas width so the same fraction survives at every
@@ -1220,7 +1223,12 @@ export interface RenderEpisodeThumbnailInput {
    */
   readonly customRatingsScope?: ThumbnailCustomRatingScope
   /** Provenance of `voteAverage`; absent = `imdb`. Does not change the ★ recipe. */
-  readonly voteSource?: ThumbnailVoteSource
+  readonly voteSource?: ThumbnailVoteProvider
+  /**
+   * Second provider vote (`?source=both`). Drawn next to `voteAverage` only by
+   * the brand-mark styles (`rings`, `branded`); every other style ignores it.
+   */
+  readonly secondVote?: { readonly source: ThumbnailVoteProvider; readonly value: number } | null
   /** Blur the still (spoiler protection); badges are always composited after. */
   readonly blur: boolean
   /**
@@ -1267,7 +1275,7 @@ export interface RenderEpisodeThumbnailResult {
    */
   readonly rendered: { readonly vote: boolean; readonly custom: boolean; readonly filler?: true }
   /** Provenance of the drawn ★ value, echoed for diagnostics/tests. */
-  readonly voteSource: ThumbnailVoteSource
+  readonly voteSource: ThumbnailVoteProvider
   /** Base actually used (TVDB can fail open to the TMDB path). */
   readonly stillSource: ThumbnailStillSource
   /** Visible stack box on the thumbnail canvas (drag/debug geometry). */
@@ -1622,6 +1630,11 @@ export async function renderEpisodeThumbnail(input: RenderEpisodeThumbnailInput)
   // and the same "no badge on missing/zero vote" contract, only the shape
   // differs. Legacy `dot` is normalized to `circle` by the parser.
   const useCircle = badgeStyle === "circle"
+  // `rings` reuses the poster `bottom-rings` renderer: one round brand ring per
+  // source (vote + genuine per-episode custom rating) in a single row.
+  const useRings = badgeStyle === "rings" || badgeStyle === "ring-number" || badgeStyle === "ring-label" || badgeStyle === "ring-capsule"
+  // Poster bottom-row id of the ring variant (`rings` = classic arc, `ring-*` = with the vote).
+  const ringsVariant = (badgeStyle === "rings" ? "bottom-rings" : `bottom-${badgeStyle}`) as "bottom-rings" | "bottom-ring-number" | "bottom-ring-label" | "bottom-ring-capsule"
   // Neutral vote pill recipe: `pill`/`bordo`/`vetro` plus the poster genre
   // styles added for thumbnails. Everything else (branded/naked/score/circle)
   // has its own path and uses the satin pill as its neutral fallback.
@@ -1677,7 +1690,7 @@ export async function renderEpisodeThumbnail(input: RenderEpisodeThumbnailInput)
   // (series IMDb/Trakt fetched by series id) must never be presented as the
   // episode's IMDb value next to the still. `pickBrandedThumbnailRating`
   // returns null for the default/`"title"` scope, so the text pill stays.
-  const brandedRating = wantsCustom && useBranded
+  const brandedRating = wantsCustom && (useBranded || useRings)
     ? pickBrandedThumbnailRating(input.customRatings, input.customRatingsScope)
     : null
 
@@ -1721,6 +1734,26 @@ export async function renderEpisodeThumbnail(input: RenderEpisodeThumbnailInput)
   // the plate + light/dark polarity measured under the plate itself.
   const voteIsGlass = badgeStyle === "vetro"
   const glassLayers = new Set<PosterComposite>()
+  let ringsMergedCustom = false
+  // `both`: the second provider vote joins the brand-mark styles (rings,
+  // branded, notch).
+  const voteItems: { id: string; value: number }[] = wantsVote ? [{ id: voteSource, value: input.voteAverage }] : []
+  const second = input.secondVote
+  if (wantsVote && second && second.source !== voteSource && Number.isFinite(second.value) && second.value > 0) {
+    voteItems.push({ id: second.source, value: second.value })
+  }
+  // Notch + two votes: the poster separate-ratings notch (logo + score rows,
+  // side plate on right/left, step on the bottom) instead of the neutral ★.
+  // A single vote keeps the historical ★ notch.
+  const brandNotchVote = voteIsNotch && voteItems.length > 1
+    ? async (light: boolean, edge: NotchEdge): Promise<ThumbnailBadge | null> => {
+        const stack = edge === "bottom"
+          ? await renderSeparateRatingsNotch(voteItems, width, badgeStyle as "notch-crema" | "notch-vetro" | "notch-inchiostro" | "notch-sfumato", "inter", 130, maxW, light)
+          : await renderSeparateRatingsSideNotch(voteItems, width, light, notchMaterialOf(badgeStyle)!, edge === "left" ? "left" : "right", "inter", 130)
+        if (!stack) return null
+        return { png: stack.png, w: stack.w, h: stack.h, ...(stack.body ? { bleed: { x: stack.body.left, y: stack.body.top, w: stack.body.w, h: stack.body.h } } : {}) }
+      }
+    : null
   if (wantsVote) {
     // Branded style: the vote source's own logo + inline score through the
     // SHARED separate-rating renderer (same `public/rating/*.svg` brand map).
@@ -1729,7 +1762,7 @@ export async function renderEpisodeThumbnail(input: RenderEpisodeThumbnailInput)
     // → neutral text pill fallback below (never a broken image).
     const brandedVote = badgeStyle === "branded" && !brandedRating
       ? await renderSeparateRatingsBottom(
-          [{ id: voteSource, value: input.voteAverage }],
+          voteItems,
           width,
           "bottom-pills",
           "inter",
@@ -1757,33 +1790,50 @@ export async function renderEpisodeThumbnail(input: RenderEpisodeThumbnailInput)
     const circleVote = useCircle
       ? await renderScoreCircleVoteBadge(voteSource, input.voteAverage, width)
       : null
+    // Rings: vote source + (when genuinely per-episode) the custom rating, as
+    // one row of brand rings. The custom item is consumed here, so the separate
+    // custom badge below is skipped. Null (missing logo) → neutral pill.
+    const ringsVote = useRings
+      ? await renderSeparateRatingsBottom(
+          [...voteItems, ...(brandedRating && !voteItems.some((i) => i.id === brandedRating.id) ? [brandedRating] : [])],
+          width,
+          ringsVariant,
+          "inter",
+          130,
+          maxW,
+        )
+      : null
+    if (ringsVote && brandedRating) ringsMergedCustom = true
     const voteSourceBadge = useCircle
       ? circleVote
+      : ringsVote
+        ? ringsVote
       : useScore
         ? scoreVote
-        : brandedVote ?? nakedVote ?? await renderNeutralVote(false, voteIsNotch ? "bottom" : undefined)
+        : brandedVote ?? nakedVote ?? (brandNotchVote ? await brandNotchVote(false, "bottom") : null) ?? await renderNeutralVote(false, voteIsNotch ? "bottom" : undefined)
     if (voteSourceBadge) {
       const fitted = await fitVote(voteSourceBadge)
       if (voteIsNotch) notchBadge = fitted
       else voteBadge = fitted
     }
   }
-  if (wantsCustom && brandedRating) {
+  if (wantsCustom && brandedRating && !ringsMergedCustom) {
     // Branded single pill: reused shared renderer (logo + inline score), not a
     // second implementation. `bottom-pills` is the horizontal TOP-parity
     // layout; the renderer's own fit keeps the row inside `maxW` and the
-    // canvas fit below bounds the height.
+    // canvas fit below bounds the height. `rings` (custom without a vote)
+    // draws the same item as a ring.
     const branded = await renderSeparateRatingsBottom(
       [brandedRating],
       width,
-      "bottom-pills",
+      useRings ? ringsVariant : "bottom-pills",
       "inter",
       130,
       maxW,
     )
     if (branded) customBadge = await fitBadgeToCanvas(await scaleThumbnailBadge(branded, badgeScale), maxW, perMaxH)
   }
-  if (wantsCustom && !customBadge) {
+  if (wantsCustom && !customBadge && !ringsMergedCustom) {
     // Fallback (unknown brand, non-positive value, or missing logo asset):
     // the shared text pill. The thumbnail still caps it to one item.
     const custom = await renderMultiRatings([input.customRatings[0]], maxW, false, "inter")
@@ -1826,7 +1876,7 @@ export async function renderEpisodeThumbnail(input: RenderEpisodeThumbnailInput)
   let fillerFramed = false
   if (fillerBanner) {
     const fillerBox = fillerStyle === "corner" && input.fillerFrame
-      ? clampThumbnailFrameBox(frameToPx(input.fillerFrame, width, height), width, height, thumbnailBadgeSafeMarginX(width), thumbnailBadgeSafeMarginY(width))
+      ? clampThumbnailFrameBox(frameToPx(input.fillerFrame, width, height), width, height, 0, 0)
       : null
     if (fillerBox) {
       const k = containScale(fillerBanner.w, fillerBanner.h, fillerBox.w, fillerBox.h, FILLER_FRAME_MAX_UPSCALE)
@@ -1867,7 +1917,7 @@ export async function renderEpisodeThumbnail(input: RenderEpisodeThumbnailInput)
   // Stack frame: one contain factor on the union box of the (100%) badges, applied to each badge
   // separately (the frosted-glass underlay is per layer) and to the gap; centred in the frame.
   const stackFrameBox = stackFrame
-    ? clampThumbnailFrameBox(frameToPx(stackFrame, width, height), width, height, safeMarginX, safeMarginY)
+    ? clampThumbnailFrameBox(frameToPx(stackFrame, width, height), width, height, 0, 0)
     : null
   let stackScalePct = 100
   let stackGap = THUMBNAIL_BADGE_GAP
@@ -1900,9 +1950,12 @@ export async function renderEpisodeThumbnail(input: RenderEpisodeThumbnailInput)
       ? cornerChipWidth + THUMBNAIL_BADGE_GAP > width - safeMarginX - topStackBody.w
       : false
   const maxOffsetX = Math.max(0, width - safeMarginX * 2 - widestBody)
+  // The margin is only the PRESET inset (where the corner buttons park the
+  // badge); manual drag is free up to the canvas edge, so the range extends
+  // by the inset on the edge side.
   const offsetX = anchorRight
-    ? Math.max(-maxOffsetX, Math.min(0, rawOffsetX))
-    : Math.max(0, Math.min(maxOffsetX, rawOffsetX))
+    ? Math.max(-(maxOffsetX + safeMarginX), Math.min(safeMarginX, rawOffsetX))
+    : Math.max(-safeMarginX, Math.min(maxOffsetX + safeMarginX, rawOffsetX))
   // Notch filler: a top stack moves below it only when the two horizontal spans
   // (fillets included, plus the gap) meet. Bottom anchors never move.
   const stackLeftX = (anchorRight ? width - safeMarginX - widestBody : safeMarginX) + offsetX
@@ -1930,8 +1983,8 @@ export async function renderEpisodeThumbnail(input: RenderEpisodeThumbnailInput)
   // exactly that inset; every other anchor keeps the historical range.
   const maxOffsetY = Math.max(0, height - safeMarginY * 2 - stackH - bannerShift)
   const offsetY = anchorBottom
-    ? Math.max(-maxOffsetY, Math.min(0, rawOffsetY))
-    : Math.max(0, Math.min(maxOffsetY, rawOffsetY))
+    ? Math.max(-(maxOffsetY + safeMarginY), Math.min(safeMarginY, rawOffsetY))
+    : Math.max(-safeMarginY, Math.min(maxOffsetY + safeMarginY, rawOffsetY))
   let cursorTop = stackFrameBox
     ? Math.round(stackFrameBox.top + (stackFrameBox.h - stackH) / 2)
     : (anchorBottom ? height - safeMarginY - stackH : safeMarginY + bannerShift) + offsetY
@@ -1999,7 +2052,7 @@ export async function renderEpisodeThumbnail(input: RenderEpisodeThumbnailInput)
     const dLeft = vx
     const edge: NotchEdge = dBottom <= dRight && dBottom <= dLeft ? "bottom" : dRight <= dLeft ? "right" : "left"
     const buildNotch = async (light: boolean): Promise<ThumbnailBadge> => {
-      const b = !light && edge === "bottom" ? notchBadge! : await fitVote(await renderNeutralVote(light, edge))
+      const b = !light && edge === "bottom" ? notchBadge! : await fitVote((brandNotchVote ? await brandNotchVote(light, edge) : null) ?? await renderNeutralVote(light, edge))
       // Contained scale can overshoot the canvas (fillets add height on the sides): fit again.
       return frameK !== 1 ? fitBadgeToCanvas(await scaleThumbnailBadge(b, frameK * 100), width, height) : b
     }
@@ -2015,7 +2068,7 @@ export async function renderEpisodeThumbnail(input: RenderEpisodeThumbnailInput)
       nbLeft = Math.max(reach, Math.min(width - reach - body.w, nFrame ? vx : vx + (anchorRight ? -reach : reach)))
     } else {
       nbLeft = edge === "right" ? width - body.w : 0
-      nbTop = Math.max(safeMarginY + reach, Math.min(height - safeMarginY - reach - body.h, vy))
+      nbTop = Math.max(reach, Math.min(height - reach - body.h, vy))
     }
     let nbPng = nb.png
     const stats = await computeRegionStats(base, nbLeft, nbTop, body.w, body.h, { width, height })

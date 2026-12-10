@@ -965,6 +965,7 @@
   "ui.thumbnailNumberingNote": "Bölüm sıralaması standart TMDB değil: kareler standart numaralandırmayı izler, kaydetmeden önce bölümü doğrulayın.",
   "ui.thumbnailStyleBranded": "Branded",
   "ui.thumbnailStyleCircle": "Circle",
+  "ui.thumbnailSourceBoth": "İkisi de",
   "ui.thumbnailFillerStatusManga": "Manga kanonu",
   "ui.thumbnailFillerStatusAnime": "Anime kanonu",
   "ui.thumbnailFillerStatusFiller": "Filler",

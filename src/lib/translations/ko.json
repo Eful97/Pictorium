@@ -965,6 +965,7 @@
   "ui.thumbnailNumberingNote": "에피소드 순서가 표준 TMDB와 다릅니다: 스틸컷은 표준 번호를 따르므로 저장 전에 에피소드를 확인하세요.",
   "ui.thumbnailStyleBranded": "Branded",
   "ui.thumbnailStyleCircle": "Circle",
+  "ui.thumbnailSourceBoth": "둘 다",
   "ui.thumbnailFillerStatusManga": "만화 정사",
   "ui.thumbnailFillerStatusAnime": "애니 정사",
   "ui.thumbnailFillerStatusFiller": "필러",

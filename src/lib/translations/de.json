@@ -965,6 +965,7 @@
   "ui.thumbnailNumberingNote": "Die Episodenreihenfolge entspricht nicht dem TMDB-Standard: Stills folgen der Standardnummerierung, Episode vor dem Speichern prüfen.",
   "ui.thumbnailStyleBranded": "Branded",
   "ui.thumbnailStyleCircle": "Circle",
+  "ui.thumbnailSourceBoth": "Beide",
   "ui.thumbnailFillerStatusManga": "Manga-Kanon",
   "ui.thumbnailFillerStatusAnime": "Anime-Kanon",
   "ui.thumbnailFillerStatusFiller": "Filler",

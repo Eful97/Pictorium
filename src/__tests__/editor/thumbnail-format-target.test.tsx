@@ -382,7 +382,7 @@ describe("settings format target: thumbnail", () => {
 
     // Style chip grid carries bstyle (one chip per thumbnail style, no `dot`, no `bar`).
     const styleGrid = screen.getByTestId("thumbnail-control-badge-style")
-    expect(within(styleGrid).getAllByRole("button")).toHaveLength(15)
+    expect(within(styleGrid).getAllByRole("button")).toHaveLength(16)
     expect(screen.queryByTestId("thumbnail-badge-style-dot")).toBeNull()
     expect(screen.queryByTestId("thumbnail-badge-style-bar")).toBeNull()
     expect(screen.getByTestId("thumbnail-badge-style-circle")).not.toBeNull()
@@ -443,9 +443,9 @@ describe("settings format target: thumbnail", () => {
 
     const provider = screen.getByTestId("thumbnail-control-provider")
     const options = within(provider).getAllByRole("button")
-    expect(options).toHaveLength(2)
+    expect(options).toHaveLength(3)
     // Existing i18n label keys (no raw renderer ids, no `imdb_`/`tmdb_` artifact).
-    expect(options.map((b) => b.textContent)).toEqual(["ui.source_imdb", "ui.source_tmdb"])
+    expect(options.map((b) => b.textContent)).toEqual(["ui.source_imdb", "ui.source_tmdb", "ui.thumbnailSourceBoth"])
     for (const option of options) {
       expect(option.textContent).not.toMatch(/^(imdb|tmdb)_/)
     }

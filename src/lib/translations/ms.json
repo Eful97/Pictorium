@@ -1025,6 +1025,7 @@
   "ui.thumbnailNumberingNote": "Susunan episod bukan TMDB standard: gambar pegun mengikut penomboran standard, sahkan episod sebelum menyimpan.",
   "ui.thumbnailStyleBranded": "Berjenama",
   "ui.thumbnailStyleCircle": "Bulatan",
+  "ui.thumbnailSourceBoth": "Kedua-duanya",
   "ui.thumbnailFillerStatusManga": "Kanon Manga",
   "ui.thumbnailFillerStatusAnime": "Kanon Anime",
   "ui.thumbnailFillerStatusFiller": "Filler",
