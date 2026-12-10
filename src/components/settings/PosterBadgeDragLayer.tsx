@@ -1862,6 +1862,42 @@ export function PosterBadgeDragLayer({
                 {t("ui.badgeFrameReset")}
               </button>
             )}
+            {family === "logo" && explicit && frameSel === family && (() => {
+              // Allineamento verticale del logo nella cornice: 0 basso (a assente), 1 centro, 2 alto.
+              const step = live.a === 0 ? 2 : live.a === 1 ? 1 : 0
+              const setStep = (s: number) => {
+                const { a: _a, ...box } = live
+                writeFrame("logo", s === 2 ? { ...box, a: 0 } : s === 1 ? { ...box, a: 1 } : box)
+              }
+              const btn = "h-5 w-5 rounded bg-black/70 text-[10px] leading-none text-fuchsia-100 hover:bg-black/90 disabled:opacity-40"
+              return (
+                <div
+                  data-testid="logo-frame-align-group"
+                  // Di fianco alla cornice: a destra, a sinistra se non c'è spazio.
+                  className={`absolute top-1/2 flex -translate-y-1/2 flex-col gap-1 ${live.x + live.w > 900 ? "right-full mr-1" : "left-full ml-1"}`}
+                >
+                  {([["up", "▲", step + 1, step >= 2, "ui.logoFrameAlignUp"], ["down", "▼", step - 1, step <= 0, "ui.logoFrameAlignDown"]] as const).map(([dir, glyph, next, off, key]) => (
+                    <button
+                      key={dir}
+                      type="button"
+                      data-testid={`logo-frame-align-${dir}`}
+                      aria-label={t(key)}
+                      title={t(key)}
+                      disabled={off}
+                      onPointerDown={(e) => e.stopPropagation()}
+                      onDoubleClick={(e) => e.stopPropagation()}
+                      onClick={(e) => {
+                        e.stopPropagation()
+                        setStep(next)
+                      }}
+                      className={btn}
+                    >
+                      {glyph}
+                    </button>
+                  ))}
+                </div>
+              )
+            })()}
             {frameSel === family && RESIZE_CORNERS.map((corner) => (
               <div
                 key={corner}
