@@ -30,6 +30,16 @@ export interface ChangelogRelease {
  *  (which bumps on every commit and would leave the dot permanently on). */
 export const CHANGELOG: ChangelogRelease[] = [
   {
+    version: "1.29.7",
+    date: "2026-12-10",
+    title: "Release 1.29.7",
+    items: [
+      { type: "feature", text: "Episode thumbnail vote badges get ring styles, with number, label and capsule variants" },
+      { type: "feature", text: "New \"both\" vote source for episode thumbnails: IMDb and TMDB shown together as two rings, branded pills or a logo + score notch plate" },
+      { type: "feature", text: "The thumbnail vote badge can now be dragged freely up to the canvas edge, while corner presets keep their usual inset" },
+    ],
+  },
+  {
     version: "1.29.6",
     date: "2026-12-10",
     title: "Release 1.29.6",
