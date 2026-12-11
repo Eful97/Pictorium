@@ -1727,7 +1727,7 @@ export function useDefaults() {
   // Modalità link del modal Installa, dal SOLO server (per spazio): fuori da
   // DefaultsState/payload, altrimenti la precedenza locale dell'hydration
   // la renderebbe per-dispositivo.
-  const [serverLinkMode, setServerLinkMode] = useState<"follow" | "fixed" | undefined>(undefined)
+  const [serverLinkMode, setServerLinkMode] = useState<{ ns: string | null; mode: "follow" | "fixed" } | undefined>(undefined)
   // Monotonic send id, bumped at every new payload arrival (effect body or
   // retry): a stale send resolving later announces nothing.
   const syncSeqRef = useRef(0)
@@ -1914,7 +1914,8 @@ export function useDefaults() {
             return
           }
           // Qualunque valore diverso da "fixed" vale "follow" (backup/import non passano dallo schema).
-          setServerLinkMode((serverData as { linkMode?: unknown }).linkMode === "fixed" ? "fixed" : undefined)
+          // `ns` lega il valore allo spazio da cui arriva (popstate: lo stato di A non vale per B).
+          setServerLinkMode((serverData as { linkMode?: unknown }).linkMode === "fixed" ? { ns: currentPathUuid(), mode: "fixed" } : undefined)
           const currentStored = readStoredDefaults()
           const serverLand = isPatchLandscapeRecord(
             (serverData as Record<string, unknown> | null)?.landscape,
