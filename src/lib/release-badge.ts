@@ -23,7 +23,10 @@ export function getUpcomingReleaseLabel(input: {
   dateFormat?: DateFormat | null
   /** Traduttore per la label — default `t` globale (M14: "In uscita" non è più hardcodato). */
   t?: UpcomingReleaseT
+  /** Status TMDB: un film "Released" è già disponibile anche se la data è futura (dato TMDB incoerente). */
+  status?: string | null
 }): string | null {
+  if (input.mediaType === "movie" && input.status === "Released") return null
   // Film: release_date futura. Serie TV: first_air_date futura (serie annunciate
   // ma non ancora in onda — prima le serie future non avevano alcun badge).
   const raw = input.mediaType === "movie" ? input.releaseDate : input.firstAirDate

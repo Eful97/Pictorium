@@ -613,6 +613,7 @@ export function BadgeControls() {
                   firstAirDate: metaInfo.first_air_date,
                   locale: lang,
                   dateFormat: ed.defaultDateFormat,
+                  status: metaInfo.status,
                   t,
                 })
                 const subGenre = getSubGenreLabel(metaInfo.keywords || [], lang)

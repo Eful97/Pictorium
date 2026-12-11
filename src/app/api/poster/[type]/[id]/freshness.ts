@@ -376,6 +376,7 @@ export function resolveFactCap(
     firstAirDate: titleMeta.firstAirDate,
     locale,
     dateFormat,
+    status: titleMeta.tvStatus,
     t,
   })
   const upcomingDateForCap = upcomingLabelForCap

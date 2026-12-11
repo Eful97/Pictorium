@@ -524,6 +524,7 @@ export function computeTopBadge(input: BadgeInput, t: BadgeT, locale?: string, o
     firstAirDate: input.firstAirDate,
     locale: locale || "it",
     dateFormat: dateFormat ?? "locale",
+    status: input.tvStatus,
     t,
   })
 
