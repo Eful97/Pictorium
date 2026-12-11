@@ -489,6 +489,8 @@
   "ui.statusFillerRevision": "גרסה",
   "ui.statusFillerSnapshotDate": "תאריך צילום המצב",
   "ui.statusFillerRecords": "רשומות",
+  "ui.statusQualityMovies": "Movies",
+  "ui.statusQualitySeries": "TV series",
   "ui.statusCache": "מטמון",
   "ui.statusCacheTotal": "סה״כ רשומות",
   "ui.statusCacheUntagged": "ללא תגית",

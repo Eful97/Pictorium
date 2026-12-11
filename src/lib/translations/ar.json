@@ -489,6 +489,8 @@
   "ui.statusFillerRevision": "المراجعة",
   "ui.statusFillerSnapshotDate": "تاريخ اللقطة",
   "ui.statusFillerRecords": "السجلات",
+  "ui.statusQualityMovies": "Movies",
+  "ui.statusQualitySeries": "TV series",
   "ui.statusCache": "ذاكرة التخزين المؤقت",
   "ui.statusCacheTotal": "إجمالي الإدخالات",
   "ui.statusCacheUntagged": "بدون وسم",

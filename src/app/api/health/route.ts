@@ -203,7 +203,7 @@ export async function GET(request: Request) {
     try {
       return avSpecsRuntimeInfo()
     } catch {
-      return { enabled: false, source: "bundled" as const, refreshedAt: null, refreshHours: 24, recordCount: 0 }
+      return { enabled: false, source: "bundled" as const, refreshedAt: null, refreshHours: 24, recordCount: 0, movieCount: null, seriesCount: null }
     }
   })()
 

@@ -489,6 +489,8 @@
   "ui.statusFillerRevision": "Revision",
   "ui.statusFillerSnapshotDate": "Datum för ögonblicksbild",
   "ui.statusFillerRecords": "Poster",
+  "ui.statusQualityMovies": "Movies",
+  "ui.statusQualitySeries": "TV series",
   "ui.statusCache": "Cache",
   "ui.statusCacheTotal": "Totalt poster",
   "ui.statusCacheUntagged": "Otaggade",
