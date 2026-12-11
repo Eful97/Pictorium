@@ -952,7 +952,7 @@ export function CataloghiView() {
             <h1 className="text-2xl font-bold text-zinc-50">{t("ui.catalogsTitle")}</h1>
             <p className="text-sm text-muted mt-1">{t("ui.catalogsSubtitle")}</p>
           </div>
-          <div className="flex items-center gap-2 self-start sm:self-center">
+          <div className="flex flex-wrap items-center gap-2 self-start sm:self-center">
             <button
               type="button"
               aria-label={t("ui.refreshLists")}
@@ -1054,7 +1054,7 @@ export function CataloghiView() {
       </>
 
       {/* Platform Filter Chips */}
-      <div className="flex items-center gap-1.5 overflow-x-auto scrollbar-none pb-2 mb-8">
+      <div className="flex flex-wrap sm:flex-nowrap items-center gap-1.5 sm:overflow-x-auto scrollbar-none pb-2 mb-8">
         {platformFilters.map((f) => (
           <button type="button"
             key={f.id}
@@ -1303,7 +1303,7 @@ export function CataloghiView() {
             </svg>
           </div>
           <p className="text-sm text-muted mb-2">{t("ui.noKey")}</p>
-          <p className="text-zinc-500 text-xs max-w-xs mx-auto leading-relaxed text-center">{t("ui.noKeySub")}</p>
+          <p className="text-zinc-400 text-xs max-w-xs mx-auto leading-relaxed text-center">{t("ui.noKeySub")}</p>
         </div>
       )}
 

@@ -182,7 +182,7 @@ export function OnboardingChecklistBody({
         type="button"
         data-testid="onboarding-skip"
         onClick={onSkip}
-        className="w-full rounded-xl py-2 text-xs text-zinc-600 transition-colors duration-150 hover:text-muted border-t border-white/5"
+        className="w-full rounded-xl py-3 text-xs text-zinc-400 transition-colors duration-150 hover:text-muted border-t border-white/5"
       >
         {t("ui.onboardingSkip")}
       </button>

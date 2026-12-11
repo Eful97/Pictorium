@@ -69,12 +69,12 @@ export function PosterBaseDefaults({ active }: { active: boolean }) {
   )
   return (
     <Card id="poster-base-defaults-title" title={t("ui.settingsTabStyle")} desc={t("ui.prefsPosterStyleDesc")} icon={<Palette className="w-4 h-4 text-purple-400" />} active={active}>
-      <div className="flex items-center justify-between py-1.5">
+      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 py-1.5">
         <span className="text-zinc-200 text-xs sm:text-sm font-medium flex items-center gap-2">
           <RectangleHorizontal className="w-4 h-4 text-accent-orange shrink-0" />
           <span>{t("ui.posterShape")} ({t("ui.posterLayoutStremio")})</span>
         </span>
-        <div className="flex gap-2">
+        <div className="flex gap-2 max-w-full">
           {shapeBtn("poster", t("ui.posterShapePortrait"), ed.defaultPosterShape !== "landscape")}
           {shapeBtn("landscape", t("ui.posterShapeLandscape"), ed.defaultPosterShape === "landscape")}
         </div>

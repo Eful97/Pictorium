@@ -268,7 +268,7 @@ export function PrefsPanel({ active }: { active: boolean }) {
         <fieldset className="min-w-0 border-0 p-0 m-0">
           <legend className="sr-only">{t("ui.commonAppearance")}</legend>
           <div className="space-y-1 divide-y divide-white/[0.04]">
-            <div className="flex items-center justify-between py-1.5">
+            <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 py-1.5">
               <span className="text-zinc-200 text-xs sm:text-sm font-medium flex items-center gap-2">
                 <Sun className="w-4 h-4 text-accent-orange shrink-0" />
                 <span>{t("ui.theme") || "Tema"}</span>
