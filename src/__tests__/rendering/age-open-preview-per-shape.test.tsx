@@ -263,6 +263,10 @@ async function renderRoot() {
   )
   await flush()
   expect(ctx, "provider context available").toBeTruthy()
+  // Default is "follow"; these tests assert the baked (fixed) template.
+  await act(async () => {
+    ctx!.setLinkMode("fixed")
+  })
   await flush()
 }
 

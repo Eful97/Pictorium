@@ -183,7 +183,7 @@ test.describe("pre-integration: Hebrew RTL document + InstallModal bidi", () => 
     await expect(dialog.locator("#install-mode-heading")).toHaveAttribute("dir", "auto")
     await expect(dialog.locator("#install-hub-title")).toHaveAttribute("dir", "auto")
 
-    await dialog.getByRole("tab", { name: /aio/i }).click()
+    await dialog.getByRole("tab", { name: /^custom url$/i }).click()
     const panel = dialog.locator("#install-panel-aio")
     const desc = panel.locator("p").first()
     await expect(desc).toHaveText("יש להדביק את הקישור הזה ב-AIOMetadata תחת Art Providers ← Poster URL Pattern.")

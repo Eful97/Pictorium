@@ -33,7 +33,7 @@ function openStremioTab() {
 }
 
 function openAioTab() {
-  fireEvent.click(screen.getByRole("tab", { name: /aio/i }))
+  fireEvent.click(screen.getByRole("tab", { name: /aio|^custom url$/i }))
 }
 
 function openNuvioTab() {
@@ -58,7 +58,6 @@ describe("InstallModal", () => {
           isOpen={true}
           onClose={vi.fn()}
           manifestUrl="https://pictorium.test/manifest.json"
-          hasUserSpace={true}
           linkMode={mode}
           onLinkModeChange={setMode}
           posterUrlPatternAuto={mode === "follow" ? `${AUTO}&live=1` : AUTO}

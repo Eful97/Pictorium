@@ -19,6 +19,16 @@ export async function syncUiLangDefault(lang: string): Promise<void> {
   } catch { /* best-effort */ }
 }
 
+/** Persists the Install-modal link mode ("Impostazioni fisse nel link") as a
+ *  per-space default (PUT merges). UI-only: never part of the visual hash.
+ *  Best-effort: failures are silent, the choice stays in memory. */
+export async function syncLinkModeDefault(linkMode: "follow" | "fixed"): Promise<void> {
+  try {
+    if (await isProfilelessOnMultiUser()) return
+    await userFetch("/api/defaults", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ linkMode }) })
+  } catch { /* best-effort */ }
+}
+
 /** Saves the defaults to localStorage and syncs them to the server.
  *  Writes ONLY the defaults: an open poster is left untouched (its per-title
  *  values stay frozen in the mapping on save).

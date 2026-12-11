@@ -7,6 +7,7 @@ export { mergeImageLists } from "./utils";
 import { getRegionDef, contentLanguageForUiLang } from "./regions"
 import type { EnrichedAnimeItem } from "./validation"
 import { copyText } from "./clipboard"
+import { syncLinkModeDefault } from "./save-defaults"
 import { useRatingSourcesRefresh } from "./useRatingSourcesRefresh"
 import { logoEffectiveAutoScale, resolveLogoDisplayedRank } from "./logo-selection"
 import { useTrending } from "./useTrending"
@@ -458,18 +459,28 @@ export function usePictorium(): PictoriumCtx {
     thumbnailRotationOverride, 
   } = editorCtx
 
-  // Modalità template AIO/Custom: per gli spazi utente default "follow"
-  // (Segui il mio spazio), altrove "fixed" (comportamento attuale). Se lo
-  // spazio compare dopo (unlock/query) e l'utente non ha scelto, passa a follow.
-  const [linkMode, setLinkMode] = useState<"follow" | "fixed">(() => (currentUserId ? "follow" : "fixed"))
+  // Modalità template AIO/Custom: default sempre "follow" (Segui il mio spazio);
+  // "Impostazioni fisse nel link" (fixed) lo abilita solo l'utente e la scelta
+  // appartiene allo SPAZIO (salvata nei default dello spazio, non nel
+  // dispositivo). Senza spazio utente resta in memoria.
+  const [linkMode, setLinkMode] = useState<"follow" | "fixed">("follow")
   const linkModeTouchedRef = useRef(false)
+  // Cambio spazio: il valore del precedente non si porta dietro.
   useEffect(() => {
-    if (currentUserId && !linkModeTouchedRef.current) setLinkMode("follow")
+    linkModeTouchedRef.current = false
+    setLinkMode("follow")
   }, [currentUserId])
-  const setLinkModeTracked = useCallback((v: React.SetStateAction<"follow" | "fixed">) => {
+  // Adotta la scelta salvata nello spazio, salvo che l'utente abbia già
+  // toccato la casella (un'hydration lenta non sovrascrive un click).
+  const serverLinkMode = editorCtx.serverLinkMode
+  useEffect(() => {
+    if (serverLinkMode && !linkModeTouchedRef.current) setLinkMode(serverLinkMode)
+  }, [serverLinkMode, currentUserId])
+  const setLinkModeTracked = useCallback((v: "follow" | "fixed") => {
     linkModeTouchedRef.current = true
     setLinkMode(v)
-  }, [])
+    if (currentUserId) void syncLinkModeDefault(v)
+  }, [currentUserId])
   const [copied, setCopied] = useState(false)
   const copiedTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   useEffect(() => {
