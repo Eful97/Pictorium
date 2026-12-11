@@ -156,7 +156,7 @@
   "ui.separateRatingsHint": "Colonne de droite avec une note par fournisseur (max. 5), remplace la moyenne ★.",
   "ui.separateRatingsStyle": "Disposition des notes séparées",
   "ui.separateNativeScale": "Échelle native des notes",
-  "ui.separateNativeScaleHint": "Affiche l'échelle propre à chaque fournisseur (ex. 3.9/5 pour Letterboxd, 86 pour Metacritic) au lieu de /10.",
+  "ui.separateNativeScaleHint": "Affiche l'échelle propre à chaque fournisseur (ex. 3.9 pour Letterboxd, 86 pour Metacritic) au lieu de /10.",
   "ui.separateRatingsColumn": "Column",
   "ui.separateRatingsBottomBar": "Bottom bar",
   "ui.separateRatingsBottomPills": "Bottom pills",

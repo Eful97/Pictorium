@@ -360,7 +360,7 @@ export function pickSeparateRatings(
 
 /**
  * Formato display di una fonte separata: `7.3` decimale, `88%` per la famiglia
- * percent. Con `native` (default off) scale native del provider (`3.9/5`, `86`,
+ * percent. Con `native` (default off) scale native del provider (`3.9`, `86`,
  * `78%`); il valore resta /10 ovunque, cambia solo il testo.
  */
 export function formatSeparateValue(source: string, value: number, native = false): string {
@@ -368,7 +368,7 @@ export function formatSeparateValue(source: string, value: number, native = fals
   if (PERCENT_SOURCES.has(id) || (native && NATIVE_PERCENT_SOURCES.has(id))) return `${Math.round(value * 10)}%`
   const max = native ? NATIVE_MAX[id] : undefined
   if (max === 100) return String(Math.round(value * 10))
-  if (max) return `${(Math.round(((value * max) / 10) * 10) / 10).toFixed(1)}/${max}`
+  if (max) return `${(Math.round(((value * max) / 10) * 10) / 10).toFixed(1)}`
   return (Math.round(value * 10) / 10).toFixed(1)
 }
 

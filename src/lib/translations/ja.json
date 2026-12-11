@@ -156,7 +156,7 @@
   "ui.separateRatingsHint": "プロバイダーごとのスコアを右列に表示（最大5件）。★平均の代わり。",
   "ui.separateRatingsStyle": "個別評価のレイアウト",
   "ui.separateNativeScale": "ネイティブ評価スケール",
-  "ui.separateNativeScaleHint": "/10の代わりに各プロバイダー固有のスケールを表示（例: Letterboxdは3.9/5、Metacriticは86）。",
+  "ui.separateNativeScaleHint": "/10の代わりに各プロバイダー固有のスケールを表示（例: Letterboxdは3.9、Metacriticは86）。",
   "ui.separateRatingsColumn": "Column",
   "ui.separateRatingsBottomBar": "Bottom bar",
   "ui.separateRatingsBottomPills": "Bottom pills",
