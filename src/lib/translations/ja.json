@@ -489,6 +489,8 @@
   "ui.statusFillerRevision": "リビジョン",
   "ui.statusFillerSnapshotDate": "スナップショット日付",
   "ui.statusFillerRecords": "レコード数",
+  "ui.statusQualityMovies": "Movies",
+  "ui.statusQualitySeries": "TV series",
   "ui.statusCache": "キャッシュ",
   "ui.statusCacheTotal": "全エントリ",
   "ui.statusCacheUntagged": "タグなし",

@@ -46,6 +46,8 @@ let inFlight = false
 let etag: string | null = null
 let epoch: string | null = null
 let prevEpoch: string | null = null
+/** Per-type title counts published in the DB repo README stats block (null until read). */
+let typeCounts: { movies: number; series: number } | null = null
 
 function parseEntry(raw: unknown): AVSpecEntry | null {
   if (!raw || typeof raw !== "object") return null
@@ -99,6 +101,32 @@ async function fetchRemote(): Promise<boolean> {
   }
 }
 
+/** Parse "### Movies / ### TV series" `- Total: N` lines from the README stats block. */
+export function parseReadmeCounts(md: string): { movies: number; series: number } | null {
+  const total = (heading: RegExp) => {
+    const m = md.match(new RegExp(heading.source + "[^#]*?-\\s*Total:\\s*(\\d+)", "i"))
+    return m ? Number(m[1]) : null
+  }
+  const movies = total(/###\s*Movies/)
+  const series = total(/###\s*TV series/)
+  return movies !== null && series !== null ? { movies, series } : null
+}
+
+async function fetchTypeCounts(): Promise<void> {
+  try {
+    const response = await fetch(new URL("README.md", REMOTE_URL), {
+      signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
+      cache: "no-store",
+    })
+    if (!response.ok) return
+    const text = await response.text()
+    if (text.length > MAX_BYTES) return
+    typeCounts = parseReadmeCounts(text) ?? typeCounts
+  } catch {
+    /* fail-open: keep previous counts */
+  }
+}
+
 function maybeRefresh(): void {
   if (REMOTE_DISABLED || inFlight) return
   const now = Date.now()
@@ -106,7 +134,7 @@ function maybeRefresh(): void {
   if (now - lastAttemptAt < RETRY_MS) return
   lastAttemptAt = now
   inFlight = true
-  void fetchRemote().finally(() => {
+  void fetchRemote().then((ok) => (ok ? fetchTypeCounts() : undefined)).finally(() => {
     inFlight = false
   })
 }
@@ -142,6 +170,9 @@ export interface AVSpecsRuntimeInfo {
   refreshedAt: string | null
   refreshHours: number
   recordCount: number
+  /** Titles per type from the DB repo README; null when not read yet. */
+  movieCount: number | null
+  seriesCount: number | null
 }
 
 /** Quality DB provenance for the status page; only schedules the background refresh. */
@@ -153,6 +184,8 @@ export function avSpecsRuntimeInfo(): AVSpecsRuntimeInfo {
     refreshedAt: remote ? new Date(loadedAt).toISOString() : null,
     refreshHours: REFRESH_HOURS,
     recordCount: remote?.size ?? seed.size,
+    movieCount: typeCounts?.movies ?? null,
+    seriesCount: typeCounts?.series ?? null,
   }
 }
 
@@ -172,4 +205,5 @@ export function __resetAVSpecsRemoteForTests(): void {
   etag = null
   epoch = null
   prevEpoch = null
+  typeCounts = null
 }

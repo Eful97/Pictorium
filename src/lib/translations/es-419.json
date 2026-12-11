@@ -492,6 +492,8 @@
   "ui.statusFillerRevision": "Revisión",
   "ui.statusFillerSnapshotDate": "Fecha de la instantánea",
   "ui.statusFillerRecords": "Registros",
+  "ui.statusQualityMovies": "Movies",
+  "ui.statusQualitySeries": "TV series",
   "ui.statusCache": "Caché",
   "ui.statusCacheTotal": "Entradas totales",
   "ui.statusCacheUntagged": "Sin etiqueta",

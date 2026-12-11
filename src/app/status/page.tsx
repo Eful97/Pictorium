@@ -52,6 +52,8 @@ interface HealthData {
     refreshedAt: string | null
     refreshHours: number
     recordCount: number
+    movieCount?: number | null
+    seriesCount?: number | null
   }
 }
 
@@ -155,10 +157,20 @@ function AnimeFillerCard({ filler }: { filler?: HealthData["filler"] }) {
 
 /** Quality (AV specs) database provenance: same layout/fail-open as the filler card. */
 function QualityDbCard({ quality }: { quality?: HealthData["quality"] }) {
-  return <DbProvenanceCard db={quality} title={t("ui.statusQualityTitle")} testId="status-quality-card" />
+  return (
+    <DbProvenanceCard db={quality} title={t("ui.statusQualityTitle")} testId="status-quality-card">
+      {quality && (
+        <>
+          <StatusRow label={t("ui.statusQualityMovies")} ok={quality.movieCount == null ? null : true} extra={quality.movieCount ?? t("ui.statusFillerUnavailable")} />
+          <StatusRow label={t("ui.statusQualitySeries")} ok={quality.seriesCount == null ? null : true} extra={quality.seriesCount ?? t("ui.statusFillerUnavailable")} />
+        </>
+      )}
+    </DbProvenanceCard>
+  )
 }
 
-function DbProvenanceCard({ db: filler, title, testId }: {
+function DbProvenanceCard({ db: filler, title, testId, children }: {
+  children?: React.ReactNode
   db?: { source: "remote" | "bundled"; refreshedAt: string | null; snapshotDate?: string | null; recordCount: number }
   title: string
   testId: string
@@ -189,6 +201,7 @@ function DbProvenanceCard({ db: filler, title, testId }: {
               <StatusRow label={t("ui.statusFillerSnapshotDate")} ok={null} extra={filler.snapshotDate} />
             )}
             <StatusRow label={t("ui.statusFillerRecords")} ok={null} extra={filler.recordCount} />
+            {children}
           </>
         )}
       </div>

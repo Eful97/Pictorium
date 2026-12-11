@@ -490,6 +490,8 @@
   "ui.statusFillerRevision": "Bản sửa đổi",
   "ui.statusFillerSnapshotDate": "Ngày bản chụp",
   "ui.statusFillerRecords": "Số bản ghi",
+  "ui.statusQualityMovies": "Movies",
+  "ui.statusQualitySeries": "TV series",
   "ui.statusCache": "Bộ nhớ đệm",
   "ui.statusCacheTotal": "Tổng số mục",
   "ui.statusCacheUntagged": "Chưa gắn thẻ",

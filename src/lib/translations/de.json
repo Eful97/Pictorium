@@ -489,6 +489,8 @@
   "ui.statusFillerRevision": "Revision",
   "ui.statusFillerSnapshotDate": "Snapshot-Datum",
   "ui.statusFillerRecords": "Einträge",
+  "ui.statusQualityMovies": "Movies",
+  "ui.statusQualitySeries": "TV series",
   "ui.statusCache": "Cache",
   "ui.statusCacheTotal": "Einträge gesamt",
   "ui.statusCacheUntagged": "Ohne Tag",

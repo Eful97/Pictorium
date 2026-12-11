@@ -489,6 +489,8 @@
   "ui.statusFillerRevision": "Revizyon",
   "ui.statusFillerSnapshotDate": "Anlık görüntü tarihi",
   "ui.statusFillerRecords": "Kayıtlar",
+  "ui.statusQualityMovies": "Movies",
+  "ui.statusQualitySeries": "TV series",
   "ui.statusCache": "Önbellek",
   "ui.statusCacheTotal": "Toplam kayıt",
   "ui.statusCacheUntagged": "Etiketsiz",

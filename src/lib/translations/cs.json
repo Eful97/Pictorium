@@ -489,6 +489,8 @@
   "ui.statusFillerRevision": "Revize",
   "ui.statusFillerSnapshotDate": "Datum snímku",
   "ui.statusFillerRecords": "Záznamy",
+  "ui.statusQualityMovies": "Movies",
+  "ui.statusQualitySeries": "TV series",
   "ui.statusCache": "Mezipaměť",
   "ui.statusCacheTotal": "Celkem záznamů",
   "ui.statusCacheUntagged": "Bez tagu",

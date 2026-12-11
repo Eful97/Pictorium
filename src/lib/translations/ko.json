@@ -489,6 +489,8 @@
   "ui.statusFillerRevision": "리비전",
   "ui.statusFillerSnapshotDate": "스냅샷 날짜",
   "ui.statusFillerRecords": "레코드",
+  "ui.statusQualityMovies": "Movies",
+  "ui.statusQualitySeries": "TV series",
   "ui.statusCache": "캐시",
   "ui.statusCacheTotal": "전체 항목",
   "ui.statusCacheUntagged": "태그 없음",
