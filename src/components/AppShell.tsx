@@ -453,8 +453,8 @@ checklist={wizardChecklist}
         </div>
       </div>
 
-      <div className="md:hidden fixed top-3 left-3 z-50 rounded-xl border border-border bg-surface shadow-sm">
-        <ThemeToggle className="[&>div]:left-0 [&>div]:right-auto" />
+      <div className={`md:hidden fixed top-3 left-3 z-50 rounded-full border border-white/10 bg-black/35 backdrop-blur-md ${view === "edit" && selected ? "hidden" : ""}`}>
+        <ThemeToggle className="[&>div]:left-0 [&>div]:right-auto [&>button]:relative [&>button]:min-h-8 [&>button]:min-w-8 [&>button]:p-1.5 [&>button]:rounded-full [&>button]:after:absolute [&>button]:after:-inset-1.5 [&>button]:after:content-[''] [&>button_svg]:w-3.5 [&>button_svg]:h-3.5" />
       </div>
       <div className="relative z-10 max-w-[1680px] mx-auto px-3 sm:px-4 pt-3 sm:pt-5 md:pt-[68px] pb-24 md:pb-6">
         {/* Header globale (logo + tagline + toolbar mobile) */}
@@ -541,7 +541,8 @@ checklist={wizardChecklist}
           {/* Cataloghi */}
           <button
             type="button"
-            onClick={() => { if (toolbarLocked) return; router.replace("cataloghi") }}
+            onClick={() => { if (toolbarLocked) return; router.replace(view === "cataloghi" ? "edit" : "cataloghi") }}
+            aria-current={view === "cataloghi" ? "page" : undefined}
             disabled={toolbarLocked}
             aria-disabled={toolbarLocked || undefined}
             className={`flex flex-col items-center justify-center gap-1 py-1 px-1 rounded-xl transition duration-150 active:scale-90 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed ${
@@ -589,7 +590,8 @@ checklist={wizardChecklist}
           {/* I Miei Poster */}
           <button
             type="button"
-            onClick={() => { if (toolbarLocked) return; router.replace("myposters") }}
+            onClick={() => { if (toolbarLocked) return; router.replace(view === "myposters" ? "edit" : "myposters") }}
+            aria-current={view === "myposters" ? "page" : undefined}
             disabled={toolbarLocked}
             aria-disabled={toolbarLocked || undefined}
             className={`flex flex-col items-center justify-center gap-1 py-1 px-1 rounded-xl transition duration-150 active:scale-90 cursor-pointer relative disabled:opacity-40 disabled:cursor-not-allowed ${
@@ -602,7 +604,7 @@ checklist={wizardChecklist}
               <div className="relative">
                 <Images className="w-5 h-5" />
                 {mappings.length > 0 && (
-                  <span className="absolute -top-1 -right-2 px-1 min-w-3.5 h-3.5 bg-accent-orange text-[9px] font-bold text-white rounded-full flex items-center justify-center leading-none">
+                  <span className="absolute -top-1 -right-2 px-1 min-w-3.5 h-3.5 bg-accent-orange text-[10px] font-bold text-white rounded-full flex items-center justify-center leading-none">
                     {mappings.length}
                   </span>
                 )}
@@ -614,7 +616,8 @@ checklist={wizardChecklist}
           {/* Miniature episodi */}
           <button
             type="button"
-            onClick={() => { if (toolbarLocked) return; router.replace("thumbnails") }}
+            onClick={() => { if (toolbarLocked) return; router.replace(view === "thumbnails" ? "edit" : "thumbnails") }}
+            aria-current={view === "thumbnails" ? "page" : undefined}
             disabled={toolbarLocked}
             aria-disabled={toolbarLocked || undefined}
             className={`flex flex-col items-center justify-center gap-1 py-1 px-1 rounded-xl transition duration-150 active:scale-90 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed ${
@@ -634,7 +637,8 @@ checklist={wizardChecklist}
           {multiUserOn && (
             <button
               type="button"
-              onClick={() => { if (toolbarLocked) return; router.replace("community") }}
+              onClick={() => { if (toolbarLocked) return; router.replace(view === "community" ? "edit" : "community") }}
+            aria-current={view === "community" ? "page" : undefined}
               disabled={toolbarLocked}
               aria-disabled={toolbarLocked || undefined}
               className={`flex flex-col items-center justify-center gap-1 py-1 px-1 rounded-xl transition duration-150 active:scale-90 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed ${

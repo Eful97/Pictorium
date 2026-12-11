@@ -523,7 +523,7 @@ export function ThumbnailsView() {
         </div>
 
         {rows.length === 0 ? (
-          <p className="text-sm text-muted text-center py-16" data-testid="thumbnail-zone-empty">
+          <p className="text-sm text-muted text-center py-8 sm:py-16" data-testid="thumbnail-zone-empty">
             {t("ui.thumbnailsZoneEmpty")}
           </p>
         ) : visible.length === 0 ? (

@@ -226,7 +226,7 @@ export function AddonCatalogModal({ isOpen, onClose }: { isOpen: boolean; onClos
   return (
     <div
       ref={popoverRef}
-      className="absolute right-0 top-full mt-2 w-[420px] max-w-[calc(100vw-2rem)] z-50 bg-surface/95 backdrop-blur-xl border border-white/10 rounded-2xl shadow-2xl overflow-hidden animate-scale-in"
+      className="fixed inset-x-3 top-[8dvh] max-h-[84dvh] overflow-y-auto sm:absolute sm:inset-x-auto sm:right-0 sm:top-full sm:mt-2 sm:max-h-none sm:overflow-hidden sm:w-[420px] sm:max-w-[calc(100vw-2rem)] z-50 bg-surface/95 backdrop-blur-xl border border-white/10 rounded-2xl shadow-2xl animate-scale-in"
       onClick={(e) => e.stopPropagation()}
     >
       <div className="flex items-center justify-between px-4 py-3 border-b border-white/10 bg-surface2/40">

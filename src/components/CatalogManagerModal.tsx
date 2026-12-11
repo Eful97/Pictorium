@@ -632,8 +632,8 @@ export function CatalogManagerModal({ isOpen, onClose }: CatalogManagerModalProp
       </div>
 
       {/* Multi-Selection & Global Toolbar */}
-      <div className="flex items-center justify-between px-4 py-2.5 bg-surface2/30 border-b border-white/10 text-xs gap-2 shrink-0">
-        <div className="flex items-center gap-2">
+      <div className="flex flex-wrap items-center justify-between px-4 py-2.5 bg-surface2/30 border-b border-white/10 text-xs gap-2 shrink-0">
+        <div className="flex flex-wrap items-center gap-2 min-w-0 max-w-full">
           <button
             type="button"
             onClick={toggleSelectAll}
@@ -644,13 +644,13 @@ export function CatalogManagerModal({ isOpen, onClose }: CatalogManagerModalProp
           </button>
 
           {selectedIds.size > 0 && (
-            <div className="flex items-center gap-1 bg-accent-orange/15 border border-accent-orange/30 px-2 py-0.5 rounded-lg text-accent-orange font-semibold text-[11px]">
+            <div className="flex flex-wrap items-center gap-1 max-w-full bg-accent-orange/15 border border-accent-orange/30 px-2 py-0.5 rounded-lg text-accent-orange font-semibold text-[11px]">
               <span>{t("ui.moveGroup")}</span>
               <button
                 type="button"
                 onClick={moveSelectedToTop}
                 title={t("ui.moveTop")}
-                className="p-1 hover:bg-accent-orange/20 rounded transition-colors"
+                className="p-2 sm:p-1 hover:bg-accent-orange/20 rounded transition-colors"
               >
                 <ChevronsUp className="w-3.5 h-3.5" />
               </button>
@@ -671,13 +671,13 @@ export function CatalogManagerModal({ isOpen, onClose }: CatalogManagerModalProp
                 }`}
               >
                 <Trash2 className="w-3.5 h-3.5" />
-                <span>{bulkArmed ? t("ui.bulkDeleteConfirm", { count: bulkCount }) : t("ui.bulkDelete", { count: bulkCount })}</span>
+                <span className={bulkArmed ? "" : "hidden sm:inline"}>{bulkArmed ? t("ui.bulkDeleteConfirm", { count: bulkCount }) : t("ui.bulkDelete", { count: bulkCount })}</span>
               </button>
               <button
                 type="button"
                 onClick={moveSelectedUp}
                 title={t("ui.moveUp1")}
-                className="p-1 hover:bg-accent-orange/20 rounded transition-colors"
+                className="p-2 sm:p-1 hover:bg-accent-orange/20 rounded transition-colors"
               >
                 <ArrowUp className="w-3.5 h-3.5" />
               </button>
@@ -685,7 +685,7 @@ export function CatalogManagerModal({ isOpen, onClose }: CatalogManagerModalProp
                 type="button"
                 onClick={moveSelectedDown}
                 title={t("ui.moveDown1")}
-                className="p-1 hover:bg-accent-orange/20 rounded transition-colors"
+                className="p-2 sm:p-1 hover:bg-accent-orange/20 rounded transition-colors"
               >
                 <ArrowDown className="w-3.5 h-3.5" />
               </button>
@@ -693,7 +693,7 @@ export function CatalogManagerModal({ isOpen, onClose }: CatalogManagerModalProp
                 type="button"
                 onClick={moveSelectedToBottom}
                 title={t("ui.moveBottom")}
-                className="p-1 hover:bg-accent-orange/20 rounded transition-colors"
+                className="p-2 sm:p-1 hover:bg-accent-orange/20 rounded transition-colors"
               >
                 <ChevronsDown className="w-3.5 h-3.5" />
               </button>

@@ -699,10 +699,10 @@ export function SettingsPanel({ setSettingsOpen, exportData, importData, mobile,
   const formatTargetSelector = (
     <div data-testid="format-target-selector" className="shrink-0 px-2.5 sm:px-6 pt-1 sm:pt-3">
       <div className={TAB_HEADER_CARD_CLASS}>
-        <div className="flex items-center justify-between gap-3">
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1.5 sm:gap-3">
           <span className="font-semibold text-zinc-200 text-xs">{t("ui.formatTarget")}</span>
           <div
-            className="flex gap-1 p-1 rounded-xl bg-black/40 border border-white/10"
+            className="flex w-full sm:w-auto gap-1 p-1 rounded-xl bg-black/40 border border-white/10"
             role="group"
             aria-label={t("ui.formatTarget")}
           >
@@ -713,7 +713,7 @@ export function SettingsPanel({ setSettingsOpen, exportData, importData, mobile,
                 data-testid={`format-target-${shape}`}
                 aria-pressed={editTargetShape === shape}
                 onClick={() => requestShapeChange(shape)}
-                className={`flex-1 min-h-[44px] md:min-h-0 py-1.5 px-3 rounded-lg text-[11px] font-semibold transition cursor-pointer whitespace-nowrap touch-manipulation ${
+                className={`flex-1 min-w-0 min-h-[44px] md:min-h-0 py-1.5 px-1.5 sm:px-3 rounded-lg text-[11px] leading-tight font-semibold transition cursor-pointer sm:whitespace-nowrap touch-manipulation ${
                   editTargetShape === shape
                     ? "bg-white/15 text-foreground shadow-sm"
                     : "text-muted hover:bg-white/5 hover:text-zinc-200"
@@ -873,8 +873,8 @@ export function SettingsPanel({ setSettingsOpen, exportData, importData, mobile,
   ) : null
 
   const footer = (
-    <div className="settings-dialog-footer border-t border-white/10 bg-[#0d0d10]/95 backdrop-blur-md px-4 sm:px-6 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] flex flex-col sm:flex-row items-center justify-between gap-3 shrink-0">
-      <div className="text-center sm:text-left">
+    <div className="settings-dialog-footer border-t border-white/10 bg-[#0d0d10]/95 backdrop-blur-md px-4 sm:px-6 py-2 sm:py-3 pb-[max(0.5rem,env(safe-area-inset-bottom))] sm:pb-[max(0.75rem,env(safe-area-inset-bottom))] flex flex-col sm:flex-row items-center justify-between gap-3 shrink-0">
+      <div className="flex items-center justify-between gap-3 sm:block text-left">
         <p role="status" data-testid="settings-save-status" className="text-xs text-zinc-400 select-none">
           {syncStatusText}
         </p>
@@ -887,7 +887,7 @@ export function SettingsPanel({ setSettingsOpen, exportData, importData, mobile,
             toast.info(t("ui.settingsResetAllStaged"))
           }}
           title={t("ui.settingsResetAllHint")}
-          className="mt-1 text-[11px] font-semibold text-zinc-400 hover:text-zinc-100 underline underline-offset-2 disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed touch-manipulation"
+          className="sm:mt-1 py-2 sm:py-0 text-[11px] font-semibold text-zinc-400 hover:text-zinc-100 underline underline-offset-2 disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed touch-manipulation"
         >
           {t("ui.settingsResetAll")}
         </button>
