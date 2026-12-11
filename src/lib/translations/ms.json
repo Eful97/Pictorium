@@ -157,7 +157,7 @@
   "ui.separateRatingsHint": "Lajur kanan dengan satu skor bagi setiap penyedia (maks 5), menggantikan purata ★.",
   "ui.separateRatingsStyle": "Susun atur penilaian berasingan",
   "ui.separateNativeScale": "Skala penilaian asal",
-  "ui.separateNativeScaleHint": "Papar skala setiap penyedia (cth. 3.9/5 untuk Letterboxd, 86 untuk Metacritic) dan bukannya /10.",
+  "ui.separateNativeScaleHint": "Papar skala setiap penyedia (cth. 3.9 untuk Letterboxd, 86 untuk Metacritic) dan bukannya /10.",
   "ui.separateRatingsColumn": "Lajur",
   "ui.separateRatingsBottomBar": "Bar bawah",
   "ui.separateRatingsBottomPills": "Pil bawah",

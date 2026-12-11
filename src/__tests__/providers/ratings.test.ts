@@ -218,9 +218,9 @@ describe("pickSeparateRatings / formatSeparateValue (colonna separati)", () => {
 
   it("native=true: scale native per provider", () => {
     const f = (id: string, v: number) => formatSeparateValue(id, v, true)
-    expect(f("letterboxd", 8.0)).toBe("4.0/5")
-    expect(f("letterboxd", 7.8)).toBe("3.9/5")
-    expect(f("rogerebert", 8.8)).toBe("3.5/4")
+    expect(f("letterboxd", 8.0)).toBe("4.0")
+    expect(f("letterboxd", 7.8)).toBe("3.9")
+    expect(f("rogerebert", 8.8)).toBe("3.5")
     expect(f("metacritic", 8.6)).toBe("86")
     expect(f("mdblist", 7.8)).toBe("78")
     expect(f("trakt", 7.8)).toBe("78%")

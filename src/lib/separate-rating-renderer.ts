@@ -379,7 +379,7 @@ function ringTrackMarkup(cx: number, cy: number, g: ReturnType<typeof ringGeomet
 function ringVoteMetrics(variant: RingVoteVariant, fs: number, display: string, f: BadgeFont, ringD?: number) {
   let textFs = Math.round(fs * (variant === "label" ? 0.72 : variant === "number" ? 0.9 : 1.05))
   let textW = Math.max(1, Math.round(estimateTextWidth(display, textFs, f)))
-  // "number": il testo sta dentro l'anello (cella larga ringD) — stringhe lunghe (`3.9/5`) si rimpiccioliscono.
+  // "number": il testo sta dentro l'anello (cella larga ringD) — stringhe lunghe (`3.9`) si rimpiccioliscono.
   const maxW = variant === "number" && ringD ? Math.round(ringD * 0.8) : 0
   if (maxW && textW > maxW) {
     textFs = Math.max(6, Math.floor((textFs * maxW) / textW))

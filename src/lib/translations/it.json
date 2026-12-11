@@ -157,7 +157,7 @@
   "ui.separateRatingsHint": "Colonna a destra con un voto per provider (max 5), al posto della media ★.",
   "ui.separateRatingsStyle": "Layout rating separati",
   "ui.separateNativeScale": "Scala nativa dei rating",
-  "ui.separateNativeScaleHint": "Mostra la scala di ogni provider (es. 3.9/5 per Letterboxd, 86 per Metacritic) invece di /10.",
+  "ui.separateNativeScaleHint": "Mostra la scala di ogni provider (es. 3.9 per Letterboxd, 86 per Metacritic) invece di /10.",
   "ui.separateRatingsColumn": "Colonna",
   "ui.separateRatingsBottomBar": "Barra in basso",
   "ui.separateRatingsBottomPills": "Pill in basso",

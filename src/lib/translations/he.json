@@ -156,7 +156,7 @@
   "ui.separateRatingsHint": "עמודה בצד ימין עם ציון אחד לכל ספק (עד 5), במקום ממוצע ★.",
   "ui.separateRatingsStyle": "פריסת דירוגים נפרדים",
   "ui.separateNativeScale": "סולם דירוג מקורי",
-  "ui.separateNativeScaleHint": "מציג את הסולם של כל ספק (למשל 3.9/5 ב-Letterboxd, 86 ב-Metacritic) במקום /10.",
+  "ui.separateNativeScaleHint": "מציג את הסולם של כל ספק (למשל 3.9 ב-Letterboxd, 86 ב-Metacritic) במקום /10.",
   "ui.separateRatingsColumn": "עמודה",
   "ui.separateRatingsBottomBar": "סרגל תחתון",
   "ui.separateRatingsBottomPills": "כמוסות תחתונות",

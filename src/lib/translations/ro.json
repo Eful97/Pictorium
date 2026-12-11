@@ -156,7 +156,7 @@
   "ui.separateRatingsHint": "Coloană în dreapta cu o notă per furnizor (max 5), înlocuind media ★.",
   "ui.separateRatingsStyle": "Aspect note separate",
   "ui.separateNativeScale": "Scară nativă a notelor",
-  "ui.separateNativeScaleHint": "Afișează scara fiecărui furnizor (ex. 3.9/5 pentru Letterboxd, 86 pentru Metacritic) în loc de /10.",
+  "ui.separateNativeScaleHint": "Afișează scara fiecărui furnizor (ex. 3.9 pentru Letterboxd, 86 pentru Metacritic) în loc de /10.",
   "ui.separateRatingsColumn": "Column",
   "ui.separateRatingsBottomBar": "Bottom bar",
   "ui.separateRatingsBottomPills": "Bottom pills",

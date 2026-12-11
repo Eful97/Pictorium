@@ -157,7 +157,7 @@
   "ui.separateRatingsHint": "Right column with one score per provider (max 5), replacing the ★ average.",
   "ui.separateRatingsStyle": "Separate ratings layout",
   "ui.separateNativeScale": "Native rating scale",
-  "ui.separateNativeScaleHint": "Show each provider's own scale (e.g. 3.9/5 for Letterboxd, 86 for Metacritic) instead of /10.",
+  "ui.separateNativeScaleHint": "Show each provider's own scale (e.g. 3.9 for Letterboxd, 86 for Metacritic) instead of /10.",
   "ui.separateRatingsColumn": "Column",
   "ui.separateRatingsBottomBar": "Bottom bar",
   "ui.separateRatingsBottomPills": "Bottom pills",
