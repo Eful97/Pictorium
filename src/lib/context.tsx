@@ -474,7 +474,7 @@ export function usePictorium(): PictoriumCtx {
   // toccato la casella (un'hydration lenta non sovrascrive un click).
   const serverLinkMode = editorCtx.serverLinkMode
   useEffect(() => {
-    if (serverLinkMode && !linkModeTouchedRef.current) setLinkMode(serverLinkMode)
+    if (serverLinkMode && serverLinkMode.ns === currentUserId && !linkModeTouchedRef.current) setLinkMode(serverLinkMode.mode)
   }, [serverLinkMode, currentUserId])
   const setLinkModeTracked = useCallback((v: "follow" | "fixed") => {
     linkModeTouchedRef.current = true
