@@ -1724,6 +1724,10 @@ export function useDefaults() {
   const lastPersistRef = useRef<string>("")
 
   const [syncStatus, setSyncStatus] = useState<DefaultSyncStatus>("idle")
+  // Modalità link del modal Installa, dal SOLO server (per spazio): fuori da
+  // DefaultsState/payload, altrimenti la precedenza locale dell'hydration
+  // la renderebbe per-dispositivo.
+  const [serverLinkMode, setServerLinkMode] = useState<"follow" | "fixed" | undefined>(undefined)
   // Monotonic send id, bumped at every new payload arrival (effect body or
   // retry): a stale send resolving later announces nothing.
   const syncSeqRef = useRef(0)
@@ -1870,6 +1874,8 @@ export function useDefaults() {
     // refresh, an old 200 never applies obsolete data.
     refreshSeqRef.current += 1
     const gen = refreshSeqRef.current
+    // Spazio nuovo/rinfrescato: il valore del precedente non deve restare.
+    setServerLinkMode(undefined)
     refreshAbortRef.current?.abort()
     const ctrl = new AbortController()
     refreshAbortRef.current = ctrl
@@ -1907,6 +1913,8 @@ export function useDefaults() {
             await settleIdle("unconfirmed")
             return
           }
+          // Qualunque valore diverso da "fixed" vale "follow" (backup/import non passano dallo schema).
+          setServerLinkMode((serverData as { linkMode?: unknown }).linkMode === "fixed" ? "fixed" : undefined)
           const currentStored = readStoredDefaults()
           const serverLand = isPatchLandscapeRecord(
             (serverData as Record<string, unknown> | null)?.landscape,
@@ -2255,7 +2263,7 @@ export function useDefaults() {
     }
   }, [hydrated, syncSend, syncStatus])
 
-  return { ...state, update, loadDefaultsToState, defaultSyncStatus: syncStatus, retryDefaultSync, saveStagedDefaults }
+  return { ...state, update, loadDefaultsToState, defaultSyncStatus: syncStatus, retryDefaultSync, saveStagedDefaults, serverLinkMode }
 }
 
 /** The `update` function returned by `useDefaults`. */

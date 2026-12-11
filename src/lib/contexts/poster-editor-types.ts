@@ -601,6 +601,8 @@ export interface PosterEditorCtx {
   loadDefaultsToState: () => void
   /** Authoritative defaults sync state (local + server truth for the footer). */
   defaultSyncStatus: DefaultSyncStatus
+  /** Modalità link del modal Installa salvata nello spazio (solo server; undefined = nessuna scelta salvata). */
+  serverLinkMode?: "follow" | "fixed"
   /** Immediate server retry of the current defaults payload (single PUT). */
   retryDefaultSync: () => Promise<boolean>
   /**

@@ -95,7 +95,7 @@ export interface PictoriumCtx {
    * comportamento attuale). Riguarda solo gli URL poster, mai il manifest.
    */
   linkMode: "follow" | "fixed"
-  setLinkMode: React.Dispatch<React.SetStateAction<"follow" | "fixed">>
+  setLinkMode: (m: "follow" | "fixed") => void
   lang: string
   openSections: Record<string, boolean>
   toggleSection: (k: string) => void

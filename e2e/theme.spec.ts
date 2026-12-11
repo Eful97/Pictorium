@@ -156,8 +156,9 @@ for (const width of [390, 1280]) {
     await page.getByRole("button", { name: /Installa Hub|^Installa$/ }).click()
     const dialog = page.getByRole("dialog", { name: "Collega Pictorium" })
     await expect(dialog).toBeVisible()
+    const tabLabels: Record<string, string> = { Stremio: "Add-on", AIOMetadata: "Custom URL", Nuvio: "Custom URL Nuvio" }
     for (const tab of ["Stremio", "AIOMetadata", "Nuvio"]) {
-      await dialog.getByRole("tab", { name: tab, exact: true }).click()
+      await dialog.getByRole("tab", { name: tabLabels[tab], exact: true }).click()
       for (const summary of await dialog.locator("summary:visible").all()) await summary.click()
       const whiteLabels = await dialog.evaluate((root) => Array.from(root.querySelectorAll<HTMLElement>("*"))
         .filter((el) => el.checkVisibility() && Array.from(el.childNodes).some((node) => node.nodeType === Node.TEXT_NODE && node.textContent?.trim()))

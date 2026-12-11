@@ -252,6 +252,8 @@ const defaultsSchema = z.object({
   region: z.string().max(32).optional(),
   // UI language (sanitized at read via isSupportedUiLang, like `region`).
   lang: z.string().max(8).optional(),
+  // Modal Installa: "Impostazioni fisse nel link" (solo UI, per spazio).
+  linkMode: z.enum(["follow", "fixed"]).optional(),
   dateFormat: z.enum(["locale", "dmy", "mdy", "iso"]).optional(),
   // Qualità immagini (Preferenze): salvata sempre, applicata solo se
   // PICTORIUM_IMAGE_QUALITY_OPTION=1 su istanza privata.
