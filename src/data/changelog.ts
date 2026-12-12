@@ -31,9 +31,16 @@ export interface ChangelogRelease {
 export const CHANGELOG: ChangelogRelease[] = [
   {
     version: "1.29.8",
-    date: "2026-12-11",
+    date: "2026-12-12",
     title: "Release 1.29.8",
     items: [
+      { type: "feature", text: "In the editor the IMDb id turns green when the title is in the quality database, and hovering it shows the known quality and formats" },
+      { type: "feature", text: "Redesigned install dialog: Add-on, Custom URL and Custom URL Nuvio tabs, copy link as the main action and quick links for Stremio Web and Nuvio" },
+      { type: "feature", text: "Custom URL templates now always follow your space settings; fixed links you already installed keep working" },
+      { type: "feature", text: "The quality database card on the status page shows how many movies and series it covers" },
+      { type: "fix", text: "Mobile: no more offscreen controls or overflow in settings, catalogs and popovers, with proper safe areas and a more compact layout" },
+      { type: "fix", text: "Movies TMDB already marks as Released no longer show the upcoming-release badge" },
+      { type: "fix", text: "Poster, logo and backdrop galleries no longer break when TMDB lists the same image twice" },
       { type: "fix", text: "Native rating scale now shows the bare number: 3.9 for Letterboxd instead of 3.9/5, 3.5 for Roger Ebert instead of 3.5/4" },
     ],
   },

@@ -11,7 +11,4 @@ export interface RecentChange {
 }
 
 export const RECENT_CHANGES: RecentChange[] = [
-  { type: "fix", text: "audit pass — offscreen controls, safe areas, compact chrome", sha: "90acc1a", date: "2026-12-12" },
-  { type: "fix", text: "tie saved linkMode to the space it was read from", sha: "0b825f9", date: "2026-12-12" },
-  { type: "feature", text: "rename hub tabs, add Nuvio link, persist linkMode per space", sha: "a42fd8b", date: "2026-12-12" },
 ]
