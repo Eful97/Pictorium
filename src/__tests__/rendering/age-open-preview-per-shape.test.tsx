@@ -149,37 +149,12 @@ function trioOf(p: URLSearchParams): AgeTrio {
   return { age: p.get("age"), agecountry: p.get("agecountry"), agebs: p.get("agebs") }
 }
 
-// Template contract (`buildStremioPosterSearchParams`): the age trio travels
-// ONLY when the badge is active (OFF = params absent so existing URLs stay
-// byte-identical and the server falls back to space defaults; with a config
-// token `age=0/1` is always explicit). So template consistency is asserted
-// through the production server chain, not byte equality:
-// - preview ON  => pattern carries the same explicit age=1/country/style;
-// - preview OFF => pattern never carries age=1, and resolving the pattern
-//   query against the same effective space defaults yields badge OFF.
-function expectPatternConsistent(sd: ServerDefaults) {
-  const q = lastPreviewParams()
+// Templates always follow the space: no age trio is baked, the server
+// resolves it from the saved space defaults.
+function expectPatternFollows() {
   const pat = patternParams()
-  const shape = q.get("shape") === "landscape" ? ("landscape" as const) : ("poster" as const)
-  const esd = effectiveDefaultsForShape(sd, shape)
-  if (q.get("age") === "1") {
-    expect(pat.get("age")).toBe("1")
-    expect(pat.get("agecountry")).toBe(q.get("agecountry"))
-    expect(pat.get("agebs")).toBe(q.get("agebs"))
-  } else {
-    expect(pat.get("age")).not.toBe("1")
-  }
-  const pq = new URLSearchParams()
-  for (const k of ["age", "agecountry", "agebs"] as const) {
-    const v = pat.get(k)
-    if (v !== null) pq.set(k, v)
-  }
-  const resolved = resolveAgeBadgeRequest(pq, null, esd, sd)
-  expect(resolved.ageBadge).toBe(q.get("age") === "1")
-  if (resolved.ageBadge) {
-    expect(resolved.ageCountry).toBe(q.get("agecountry"))
-    expect(resolved.ageBadgeStyle).toBe(q.get("agebs"))
-  }
+  expect(pat.get("live")).toBe("1")
+  for (const k of ["age", "agecountry", "agebs", "shape"]) expect(pat.has(k), k).toBe(false)
 }
 
 // The provider-emitted explicit trio must resolve through the production
@@ -206,15 +181,6 @@ function expectServerParity(sd: ServerDefaults) {
 
 // Space defaults mirroring the live editor state (flats + landscape profile)
 // for steps that edit the landscape mid-test.
-function liveSd(): ServerDefaults {
-  return {
-    ageBadge: ed!.defaultAgeBadge,
-    ageCountry: ed!.defaultAgeCountry,
-    ageBadgeStyle: ed!.defaultAgeBadgeStyle,
-    landscape: { ...ed!.landscape },
-  }
-}
-
 // --- Fixtures ---
 
 const ITEM_9101: SearchResult = { id: 9101, media_type: "movie", title: "Age Shape", poster_path: null }
@@ -263,11 +229,6 @@ async function renderRoot() {
   )
   await flush()
   expect(ctx, "provider context available").toBeTruthy()
-  // Default is "follow"; these tests assert the baked (fixed) template.
-  await act(async () => {
-    ctx!.setLinkMode("fixed")
-  })
-  await flush()
 }
 
 async function openFresh9101() {
@@ -350,7 +311,7 @@ describe("open-title age follows the selected shape (portrait ON / landscape OFF
 
     expect(ed!.posterShape).toBe("poster")
     expect(trioOf(lastPreviewParams())).toEqual({ age: "1", agecountry: "US", agebs: "knockout" })
-    expectPatternConsistent(SD_A)
+    expectPatternFollows()
     expectServerParity(SD_A)
 
     // Switching shape updates the URL immediately (no stale flat). The
@@ -366,7 +327,7 @@ describe("open-title age follows the selected shape (portrait ON / landscape OFF
     await settlePreview()
     expect(ed!.posterShape).toBe("landscape")
     expect(trioOf(lastPreviewParams())).toEqual({ age: "0", agecountry: "IT", agebs: "standard" })
-    expectPatternConsistent(SD_A)
+    expectPatternFollows()
     expectServerParity(SD_A)
   })
 
@@ -388,14 +349,14 @@ describe("open-title age follows the selected shape (portrait ON / landscape OFF
     })
     await settlePreview()
     expect(trioOf(lastPreviewParams())).toEqual({ age: "0", agecountry: "FR", agebs: "standard" })
-    expectPatternConsistent(liveSd())
+    expectPatternFollows()
 
     await act(async () => {
       ed!.setLandscape({ ageBadgeStyle: "knockout" })
     })
     await settlePreview()
     expect(trioOf(lastPreviewParams())).toEqual({ age: "0", agecountry: "FR", agebs: "knockout" })
-    expectPatternConsistent(liveSd())
+    expectPatternFollows()
 
     // Portrait flats untouched by the landscape-only edits.
     await act(async () => {
@@ -406,7 +367,7 @@ describe("open-title age follows the selected shape (portrait ON / landscape OFF
     })
     await settlePreview()
     expect(trioOf(lastPreviewParams())).toEqual({ age: "1", agecountry: "US", agebs: "knockout" })
-    expectPatternConsistent(liveSd())
+    expectPatternFollows()
   })
 })
 
@@ -432,7 +393,7 @@ describe("open-title age follows the selected shape (portrait OFF / landscape ON
 
     expect(ed!.posterShape).toBe("poster")
     expect(trioOf(lastPreviewParams())).toEqual({ age: "0", agecountry: "IT", agebs: "standard" })
-    expectPatternConsistent(SD_B)
+    expectPatternFollows()
     expectServerParity(SD_B)
 
     await act(async () => {
@@ -443,7 +404,7 @@ describe("open-title age follows the selected shape (portrait OFF / landscape ON
     })
     await settlePreview()
     expect(trioOf(lastPreviewParams())).toEqual({ age: "1", agecountry: "DE", agebs: "knockout" })
-    expectPatternConsistent(SD_B)
+    expectPatternFollows()
     expectServerParity(SD_B)
   })
 })

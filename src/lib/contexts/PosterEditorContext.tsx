@@ -178,7 +178,7 @@ export function PosterEditorProvider({
     region, defaultRegion, defaultDateFormat, defaultImageQualityPortrait, defaultImageQualityLandscape, defaultImageQualityThumbnail, defaultGenreTopWhenFree, defaultBadgeOverflow,
     loadDefaultsToState,
   } = defaults
-  const { defaultSyncStatus, retryDefaultSync, saveStagedDefaults, serverLinkMode } = defaults
+  const { defaultSyncStatus, retryDefaultSync, saveStagedDefaults } = defaults
   const {
     rotationPosters, setRotationPosters, rotationIncludeNonClean, setRotationIncludeNonClean,
     rotationIncludeOriginal, setRotationIncludeOriginal, autoRotateClean, setAutoRotateClean,
@@ -617,7 +617,6 @@ export function PosterEditorProvider({
       setDefaultBadgeOverflow,
       loadDefaultsToState,
       defaultSyncStatus,
-      serverLinkMode,
       retryDefaultSync,
       saveStagedDefaults,
 
@@ -981,7 +980,7 @@ export function PosterEditorProvider({
       landscapeDefaults, setLandscape, resetLandscape,
       defaultLogoAlign, setDefaultLogoAlign,
       loadDefaultsToState, applyVisualPreset, applyPerTitleVisualPreset, resetPerTitleVisuals,
-      defaultSyncStatus, serverLinkMode, retryDefaultSync, saveStagedDefaults,
+      defaultSyncStatus, retryDefaultSync, saveStagedDefaults,
 
       // Blur
       blurEnabled, setBlurEnabled,

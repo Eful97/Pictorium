@@ -434,8 +434,6 @@ export interface ServerDefaults extends FrameFields, LandFrameFields, VariantFra
   region?: string
   /** Lingua UI scelta (codice UI, es. "vi"): lingua dei poster/meta nei cataloghi Stremio quando nessuna regione la implica. Sanitizzata in lettura. */
   lang?: string
-  /** Modalità link poster del modal Installa: "follow" (segue lo spazio) o "fixed" (impostazioni fisse nel link). Solo UI: mai nell'hash visuale. */
-  linkMode?: "follow" | "fixed"
   /** Formato data badge "in uscita" (default `locale` = segue la lingua). */
   dateFormat?: DateFormat
   /**
@@ -600,7 +598,6 @@ const CATALOG_ONLY_DEFAULTS = [
   "seasonalHalloweenKeywords",
   "seasonalChristmasKeywords",
   "badgePresets",
-  "linkMode",
   // Raw choices: the poster/thumbnail keys carry the EFFECTIVE quality (`:q`, env-gated).
   "imageQualityPortrait",
   "imageQualityLandscape",

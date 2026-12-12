@@ -6,7 +6,7 @@ import { GET, PUT } from "@/app/api/defaults/route"
 import { cacheClear, cacheGet, cacheSet } from "@/lib/cache"
 import { bumpCatalogEpoch } from "@/lib/catalog-epoch"
 import { DATA_DIR } from "@/lib/data-dir"
-import { pickVisualDefaults, setServerDefaults } from "@/lib/server-defaults"
+import { setServerDefaults } from "@/lib/server-defaults"
 import { defaultsToPayload, type DefaultsState } from "@/lib/useDefaults"
 import { resolvePosterRenderConfig } from "@/lib/poster-config"
 
@@ -94,19 +94,6 @@ describe("PUT /api/defaults", () => {
     const getRes = await GET(new Request("http://localhost:3000/api/defaults", { headers: { "x-real-ip": testClientIp } }) as unknown as NextRequest)
     const data = await getRes.json()
     expect(data.disableCleanPosters).toBe(true)
-  })
-
-  it("persists the Install-modal linkMode through PUT and GET, rejects invalid values, keeps it out of the visual hash", async () => {
-    process.env.ADMIN_TOKEN = TEST_ADMIN_TOKEN
-    const putRes = await PUT(mockPutRequest({ linkMode: "fixed" }) as unknown as NextRequest)
-    expect(putRes.status).toBe(200)
-    const getRes = await GET(new Request("http://localhost:3000/api/defaults", { headers: { "x-real-ip": testClientIp } }) as unknown as NextRequest)
-    expect((await getRes.json()).linkMode).toBe("fixed")
-    const bad = await PUT(mockPutRequest({ linkMode: "nope" }) as unknown as NextRequest)
-    expect(bad.status).toBe(400)
-    expect(pickVisualDefaults({ badgeStyle: "shadow", linkMode: "fixed" } as never)).toEqual(
-      pickVisualDefaults({ badgeStyle: "shadow" } as never),
-    )
   })
 
   it("persists the global automations (portraitBackdropFallback, autoWordmark) through PUT and GET", async () => {
