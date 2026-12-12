@@ -162,11 +162,6 @@ async function renderRoot() {
   )
   await flush()
   expect(ctx, "provider context available").toBeTruthy()
-  // Default is "follow"; these tests assert the baked (fixed) template.
-  await act(async () => {
-    ctx!.setLinkMode("fixed")
-  })
-  await flush()
 }
 
 async function open9001() {
@@ -309,8 +304,8 @@ describe("unmapped follows live, mapped stays protected", () => {
   })
 })
 
-describe("defaults-only template bakes the effective per-shape layout", () => {
-  it("landscape delivery bakes the land profile", async () => {
+describe("defaults-only template follows the space", () => {
+  it("never bakes a layout, whatever the per-shape defaults", async () => {
     localStorage.setItem(
       "badgeDefaults",
       JSON.stringify({
@@ -321,21 +316,8 @@ describe("defaults-only template bakes the effective per-shape layout", () => {
     )
     await renderRoot()
     expect(ctx!.previewId).toBeNull()
-    expect(paramsOf(ctx!.urlPattern).get("layout")).toBe("fresh")
-  })
-
-  it("portrait delivery bakes the flat", async () => {
-    localStorage.setItem(
-      "badgeDefaults",
-      JSON.stringify({
-        defaultPosterShape: "poster",
-        defaultPosterLayout: "standard",
-        landscape: { posterLayout: "fresh" },
-      }),
-    )
-    await renderRoot()
-    expect(ctx!.previewId).toBeNull()
-    expect(paramsOf(ctx!.urlPattern).get("layout")).toBe("standard")
+    expect(paramsOf(ctx!.urlPattern).get("live")).toBe("1")
+    expect(paramsOf(ctx!.urlPattern).has("layout")).toBe(false)
   })
 })
 

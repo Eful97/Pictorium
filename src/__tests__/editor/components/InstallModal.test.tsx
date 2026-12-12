@@ -1,4 +1,3 @@
-import { useState } from "react"
 import { describe, expect, it, vi } from "vitest"
 import { fireEvent, screen, waitFor } from "@testing-library/react"
 import itDict from "@/lib/translations/it.json"
@@ -50,40 +49,6 @@ function webStremioLink(): HTMLAnchorElement {
 }
 
 describe("InstallModal", () => {
-  it("shows translated follow mode and keeps fixed settings in advanced options", () => {
-    function ControlledModal() {
-      const [mode, setMode] = useState<"follow" | "fixed">("follow")
-      return (
-        <InstallModal
-          isOpen={true}
-          onClose={vi.fn()}
-          manifestUrl="https://pictorium.test/manifest.json"
-          linkMode={mode}
-          onLinkModeChange={setMode}
-          posterUrlPatternAuto={mode === "follow" ? `${AUTO}&live=1` : AUTO}
-        />
-      )
-    }
-    renderWithCtx(<ControlledModal />, { t: (key) => (itDict as Record<string, string>)[key] ?? key })
-    openAioTab()
-    const aioPanel = document.getElementById("install-panel-aio")!
-    expect(aioPanel.textContent).toContain("Segui il mio spazio")
-    expect(aioPanel.textContent).toContain("Usa le modifiche salvate senza ricopiare il link")
-    const advanced = aioPanel.querySelector("details")!
-    expect(advanced).not.toHaveAttribute("open")
-    expect(templateInput().value).toContain("live=1")
-    fireEvent.click(advanced.querySelector("summary")!)
-    // Set open explicitly: jsdom does not consistently implement summary's default action.
-    advanced.open = true
-    const fixed = aioPanel.querySelector("input[type='checkbox']") as HTMLInputElement
-    fireEvent.click(fixed)
-    expect(fixed).toBeChecked()
-    expect(templateInput().value).toBe(AUTO)
-    fireEvent.click(fixed)
-    expect(fixed).not.toBeChecked()
-    expect(templateInput().value).toContain("live=1")
-  })
-
   it("does not render the GitHub star gratification footer", () => {
     renderWithCtx(
       <InstallModal isOpen={true} onClose={vi.fn()} manifestUrl="https://pictorium.test/manifest.json" />

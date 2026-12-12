@@ -214,11 +214,6 @@ async function renderRoot() {
   )
   await flush()
   expect(ctx, "provider context available").toBeTruthy()
-  // Default is "follow"; these tests assert the baked (fixed) template.
-  await act(async () => {
-    ctx!.setLinkMode("fixed")
-  })
-  await flush()
 }
 
 async function openFresh9201() {
@@ -287,12 +282,9 @@ describe("real provider: fresh landscape open keeps the owned profile (no portra
     expect(q.get("align")).toBe("center")
     expect(q.get("rs")).toBe("number")
 
-    // No-title template path is not this test (title open); the open-title
-    // template must carry the same open values.
-    const pat = patternParams()
-    expect(pat.get("shape")).toBe("landscape")
-    expect(pat.get("xbs")).toBe("follow-rank")
-    expect(pat.get("align")).toBe("center")
+    // The template always follows the space: no visuals baked.
+    expect(patternParams().get("live")).toBe("1")
+    for (const k of ["shape", "layout", "xbs", "align", "age"]) expect(patternParams().has(k), k).toBe(false)
 
     // Production server parity: preview query over the same saved-state sd.
     const landResolved = resolvePosterRenderConfig(baseInput({ searchParams: q, sd: SD }))
@@ -381,15 +373,9 @@ describe("no-title template follows the delivery landscape profile", () => {
     localStorage.setItem("badgeDefaults", JSON.stringify(STORED))
     await renderRoot()
     await flush()
-    // No title opened: template follows defaults live for the delivery shape.
-    const pat = patternParams()
-    expect(pat.get("shape")).toBe("landscape")
-    expect(pat.get("xbs")).toBe("follow-rank")
-    expect(pat.get("align")).toBe("center")
-    // Resolves through the production server to the same owned outcome.
-    const resolved = resolvePosterRenderConfig(baseInput({ searchParams: pat, sd: SD }))
-    expect(resolved.extraBadgeStyle).toBeNull()
-    expect(resolved.logoAlign).toBe("center")
+    // No title opened: the template follows the space, nothing is baked.
+    expect(patternParams().get("live")).toBe("1")
+    for (const k of ["shape", "layout", "xbs", "align", "age"]) expect(patternParams().has(k), k).toBe(false)
   })
 
   it("legacy null inherits the flat in the template (byte-identical)", async () => {

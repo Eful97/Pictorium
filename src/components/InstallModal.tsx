@@ -25,13 +25,6 @@ interface InstallModalProps {
   posterUrlPatternNuvio?: string
   posterUrlPatternNuvioImdb?: string
   posterUrlPatternNuvioAuto?: string
-  /**
-   * Modalità template poster (controllata dal context): "follow" = Segui il
-   * mio spazio (live=1, nessun visuale congelato), "fixed" = Impostazioni
-   * fisse nel link. Riguarda solo gli URL poster, mai il manifest.
-   */
-  linkMode?: "follow" | "fixed"
-  onLinkModeChange?: (m: "follow" | "fixed") => void
 }
 
 type InstallTab = "stremio" | "aio" | "nuvio"
@@ -138,8 +131,6 @@ export function InstallModal({
   posterUrlPatternNuvio,
   posterUrlPatternNuvioImdb,
   posterUrlPatternNuvioAuto,
-  linkMode: controlledLinkMode,
-  onLinkModeChange,
 }: InstallModalProps) {
   const { t } = useT()
   // Device config token (local-only spaces): the install carries the device
@@ -151,10 +142,6 @@ export function InstallModal({
   const [copied, setCopied] = useState(false)
   // Quale placeholder id usa il template: Auto (default), TMDB o IMDb.
   const [patternKind, setPatternKind] = useState<"tmdb" | "imdb" | "auto">("auto")
-  // Modalità template poster: "follow" / "fixed"
-  const [internalLinkMode, setInternalLinkMode] = useState<"follow" | "fixed">("follow")
-  const linkMode = controlledLinkMode ?? internalLinkMode
-  const setLinkMode = onLinkModeChange ?? setInternalLinkMode
   const [qrSvg, setQrSvg] = useState<string>("")
   const [baseManifestUrl, setBaseManifestUrl] = useState(propManifestUrl || "")
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
@@ -574,12 +561,6 @@ export function InstallModal({
                   )}
                 </div>
 
-                {/* Breve indicazione modalità corrente */}
-                <p dir="auto" className="text-xs sm:text-sm text-zinc-400 leading-relaxed">
-                  <strong className="text-zinc-200">{t(linkMode === "follow" ? "ui.linkModeFollow" : "ui.linkModeFixed")}</strong>:{" "}
-                  {t(linkMode === "follow" ? "ui.linkModeFollowSub" : "ui.linkModeFixedSub")}
-                </p>
-
                 {/* Opzioni avanzate */}
                 <details className="text-xs sm:text-sm border border-white/10 bg-white/[0.02] rounded-xl overflow-hidden group">
                   <summary
@@ -604,15 +585,6 @@ export function InstallModal({
                         <option value="imdb">IMDb ID</option>
                       </select>
                     </div>
-                    <label className="flex items-center gap-2.5 cursor-pointer text-zinc-300 hover:text-white">
-                      <input
-                        type="checkbox"
-                        checked={linkMode === "fixed"}
-                        onChange={(e) => setLinkMode(e.target.checked ? "fixed" : "follow")}
-                        className="h-4 w-4 rounded border-zinc-700 bg-zinc-900 text-accent-orange focus:ring-accent-orange cursor-pointer"
-                      />
-                      <span>{t("ui.linkModeFixed")}</span>
-                    </label>
                   </div>
                 </details>
               </div>
@@ -638,12 +610,6 @@ export function InstallModal({
                   copyLabel={t("ui.aiomLinkTitle")}
                 />
 
-                {/* Breve indicazione modalità corrente */}
-                <p dir="auto" className="text-xs sm:text-sm text-zinc-400 leading-relaxed">
-                  <strong className="text-zinc-200">{t(linkMode === "follow" ? "ui.linkModeFollow" : "ui.linkModeFixed")}</strong>:{" "}
-                  {t(linkMode === "follow" ? "ui.linkModeFollowSub" : "ui.linkModeFixedSub")}
-                </p>
-
                 {/* Opzioni avanzate */}
                 <details className="text-xs sm:text-sm border border-white/10 bg-white/[0.02] rounded-xl overflow-hidden group">
                   <summary
@@ -668,15 +634,6 @@ export function InstallModal({
                         <option value="imdb">IMDb ID</option>
                       </select>
                     </div>
-                    <label className="flex items-center gap-2.5 cursor-pointer text-zinc-300 hover:text-white">
-                      <input
-                        type="checkbox"
-                        checked={linkMode === "fixed"}
-                        onChange={(e) => setLinkMode(e.target.checked ? "fixed" : "follow")}
-                        className="h-4 w-4 rounded border-zinc-700 bg-zinc-900 text-accent-orange focus:ring-accent-orange cursor-pointer"
-                      />
-                      <span>{t("ui.linkModeFixed")}</span>
-                    </label>
                   </div>
                 </details>
               </div>
