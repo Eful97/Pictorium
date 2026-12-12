@@ -75,6 +75,7 @@ export default function EditView() {
   const saveConfig = usePSelector((v) => v.saveConfig)
   const saveCoverOnly = usePSelector((v) => v.saveCoverOnly)
   const selected = usePSelector((v) => v.selected)
+  const metaInfo = usePSelector((v) => v.metaInfo)
   const selectedLogo = usePSelector((v) => v.selectedLogo)
   const selectLogo = usePSelector((v) => v.selectLogo)
   const selectPoster = usePSelector((v) => v.selectPoster)
@@ -1873,7 +1874,7 @@ export default function EditView() {
                     <h3 className="text-[10px] font-semibold text-muted uppercase tracking-wider mb-1.5">{t("ui.details")}</h3>
                     <p className="text-sm font-bold tracking-tight text-zinc-50 truncate">{titleOf(selected)}</p>
                     <div ref={animeIdsRowRef} className="text-[11px] font-mono text-zinc-400 mt-1">
-                      {yearOf(selected)} · {selected.media_type === "movie" ? t("ui.movie") : t("ui.tvSeries")} · TMDB <a href={`https://www.themoviedb.org/${selected.media_type}/${selected.id}`} target="_blank" rel="noopener noreferrer" className="text-zinc-300 hover:text-white underline underline-offset-2">{selected.id}</a>{selected.imdb_id ? <> · IMDB <a href={`https://www.imdb.com/title/${selected.imdb_id}`} target="_blank" rel="noopener noreferrer" className="text-zinc-300 hover:text-white underline underline-offset-2">{selected.imdb_id}</a></> : ""}{tvdbId ? <> · TVDB <a href={`https://thetvdb.com/?tab=series&id=${tvdbId}`} target="_blank" rel="noopener noreferrer" className="text-zinc-300 hover:text-white underline underline-offset-2">{tvdbId}</a></> : ""}
+                      {yearOf(selected)} · {selected.media_type === "movie" ? t("ui.movie") : t("ui.tvSeries")} · TMDB <a href={`https://www.themoviedb.org/${selected.media_type}/${selected.id}`} target="_blank" rel="noopener noreferrer" className="text-zinc-300 hover:text-white underline underline-offset-2">{selected.id}</a>{selected.imdb_id ? <> · IMDB <a href={`https://www.imdb.com/title/${selected.imdb_id}`} target="_blank" rel="noopener noreferrer" title={metaInfo.avSpecs && metaInfo.imdb_id === selected.imdb_id ? [metaInfo.avSpecs.quality, ...(metaInfo.avSpecs.formats ?? [])].filter(Boolean).join(" · ") : undefined} className={`${metaInfo.avSpecs && metaInfo.imdb_id === selected.imdb_id ? "text-emerald-400 hover:text-emerald-300" : "text-zinc-300 hover:text-white"} underline underline-offset-2`}>{selected.imdb_id}</a></> : ""}{tvdbId ? <> · TVDB <a href={`https://thetvdb.com/?tab=series&id=${tvdbId}`} target="_blank" rel="noopener noreferrer" className="text-zinc-300 hover:text-white underline underline-offset-2">{tvdbId}</a></> : ""}
                       {([
                         { name: "Kitsu", ids: selected.anime_ids?.kitsu ?? [], base: "https://kitsu.app/anime/" },
                         { name: "MAL", ids: selected.anime_ids?.mal ?? [], base: "https://myanimelist.net/anime/" },
