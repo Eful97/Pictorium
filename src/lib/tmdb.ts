@@ -910,7 +910,10 @@ export async function getPopularTV(page = 1, language = "it-IT", apiKey?: string
 
 export async function getImages(mediaType: "movie" | "tv", id: number, languages = "en,null", apiKey?: string, signal?: AbortSignal, timeoutMs = 30000): Promise<TMDBImagesResponse> {
   const data = await tmdbFetch(`/${mediaType}/${id}/images?include_image_language=${encodeURIComponent(toImageLanguages(languages))}`, apiKey, signal, timeoutMs)
-  return parseTmdb<TMDBImagesResponse>("images", tmdbImagesResponseSchema, data)
+  const images = parseTmdb<TMDBImagesResponse>("images", tmdbImagesResponseSchema, data)
+  // TMDB a volte elenca lo stesso file_path due volte: le gallery lo usano come key React.
+  const unique = <T extends { file_path: string }>(list: T[] | undefined) => [...new Map((list ?? []).map((img) => [img.file_path, img])).values()]
+  return { ...images, posters: unique(images.posters), logos: unique(images.logos), backdrops: unique(images.backdrops) }
 }
 
 export interface TMDBEpisodeImage {
