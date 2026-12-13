@@ -383,6 +383,10 @@ test.describe("card layouts — settings selection (portrait + landscape)", () =
     const baseLand = (base.landscape ?? {}) as Record<string, unknown>
     const restore = {
       ...(base as Record<string, unknown>),
+      // The UI Save persists every editor field and PUT merges, so a key the
+      // baseline never had would survive. A leftover `extraBadgeStyle`
+      // overrides the `rs` fallback that later specs rely on.
+      extraBadgeStyle: base.extraBadgeStyle ?? null,
       posterLayout: base.posterLayout ?? "standard",
       posterFreshScope: base.posterFreshScope ?? "ranked",
       landscape: {
