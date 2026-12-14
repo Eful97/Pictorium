@@ -759,7 +759,7 @@ dither Bayer deterministico (ETag stabile). L'ombra lineare superiore è
 >
 > **Boundary di salvataggio (l'indipendenza è reale solo se il save preserva
 > l'altro formato — il POST `/api/mappings` è full-replace, la risoluzione
-> per-formato da sola non basta).** Regole (`usePosterSave`, puri in
+> per-formato da sola non basta).** Regole (`lib/poster-save/use-save-config.ts` e `style-backfill.ts`, puri in
 > `visual-presets.ts`): save landscape = flat portrait preservato VERBATIM
 > dal salvato (concreto resta, `null` resta `null`, assente resta assente —
 > mai il live landscape; mapping nuovo = assente/eredita, mai clone del
@@ -1674,11 +1674,13 @@ originale non è nel repo, quindi qui vale il contenuto, non il numero).
 
 ## Files coinvolti
 
-- `src/components/settings/PosterBadgeDragLayer.tsx` — overlay unico del trascinamento diretto (adattatore iniettabile)
+- `src/components/settings/PosterBadgeDragLayer.tsx` + `settings/drag-layer/` — overlay unico del trascinamento diretto (adattatore iniettabile)
+- `src/lib/poster-service.ts` + `poster-{top-badge-select,logo-resolve,accent-resolve,network-resolve}.ts` — pipeline di resa (stadi estratti)
+- `src/app/api/poster/[type]/[id]/` — route e moduli fratelli `backdrop-fallback`, `ratings-wait`, `polarity`, `title-overrides`
 - `src/lib/badge-drag-adapter.ts` — contratto dell'adattatore (letture + scritture del gesto)
 - `src/lib/usePerTitleBadgeGeometry.ts` — adattatore per-titolo (bozza del titolo aperto, reset per-titolo)
 - `src/components/PerTitleBadgeEditor.tsx` — ingresso fullscreen della preview per-titolo
-- `src/components/EditView.tsx` — preview WYSIWYG (singolo `<img src={previewUrl}>`), ingresso "Modifica poster"
+- `src/components/EditView.tsx` + `src/components/edit-view/` — editor per-titolo (hook e pannelli); preview WYSIWYG (singolo `<img src={previewUrl}>`) e ingresso "Modifica poster" in `edit-view/PreviewPanel.tsx`
 - `src/components/PortraitBaseBackdropPicker.tsx` — scelta del backdrop che alimenta la base portrait 2:3 (tile `PosterBtn` landscape, solo clean)
 - `src/lib/context.tsx` — stato, URL builder, localStorage
 - `src/lib/poster-url.ts` — `buildPreviewUrl()`, `buildUrlPattern()` (parametri client → URL server, incluso il flag preview `lauto`)

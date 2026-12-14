@@ -3,13 +3,12 @@ import { resolveBadgeOverflow } from "@/lib/badge-overflow"
 import { sanitizeWatchRegion } from "@/lib/regions"
 import { NextRequest } from "next/server"
 import { initSharp } from "@/lib/sharp-config"
-import { getImages, getDetails } from "@/lib/tmdb"
 import { pickVisualDefaults } from "@/lib/server-defaults"
 import { effectiveMappingForShape } from "@/lib/types"
 import { isValidWikidataQid } from "@/lib/awards"
 import { createT } from "@/lib/i18n-server"
-import { fetchAggregatedRating, pickSeparateRatings, resolveRatingSources, type SeparateRating } from "@/lib/ratings"
-import { getTMDBSessionCache, setTMDBSessionCache } from "@/lib/tmdb-session-cache"
+import { fetchAggregatedRating, resolveRatingSources } from "@/lib/ratings"
+import { getTMDBSessionCache } from "@/lib/tmdb-session-cache"
 import {
   acquirePosterFetchSlot,
   acquirePosterRenderSlot,
@@ -19,25 +18,16 @@ import {
   recordZombieRenderStart,
   writePosterError,
   recordPosterError,
-  recordBackdropCropRescue,
 } from "@/lib/poster-runtime-cache"
 import { type EffectiveAccentMeta } from "@/lib/effective-accent"
 import { resolveFinalRankWithListContext, sanitizePortraitBaseBackdropPath } from "@/lib/poster-params-hardening"
-import { DEMO_SAMPLE_GENRE, DEMO_SAMPLE_MOVIE_DATE, DEMO_SAMPLE_NETWORK, DEMO_SAMPLE_RANK, DEMO_SAMPLE_TV_DATE, NEUTRAL_SAMPLE_FLAG, isNeutralSampleRequest, mergeDemoSampleRatings, neutralSampleRatings } from "@/lib/demo-samples"
+import { DEMO_SAMPLE_RANK, NEUTRAL_SAMPLE_FLAG, isNeutralSampleRequest } from "@/lib/demo-samples"
 import {
-  STD_W,
   STD_H,
-  fetchImg,
   hashKey,
   isValidHex,
-  topLuminance,
-  bottomLuminance,
 } from "@/lib/poster-render-helpers"
-import { computeBottomLight } from "@/lib/accent-color"
-import { badgeSampleWindow, topBadgeSampleAnchor } from "@/lib/badge-layout"
-import { TOP_LIGHT_LUMINANCE } from "@/lib/constants"
-import { normalizeGenreName } from "@/lib/genre-normalize"
-import { LAND_H, landscapeBackdropUrl, cropBackdropToPortrait } from "@/lib/image-utils"
+import { LAND_H } from "@/lib/image-utils"
 import { generatePosterBuffer, type GenerationInput, type NetworkGeometry, type BadgeGeometryReport } from "@/lib/poster-service"
 import { parseDateFormat } from "@/lib/release-badge"
 import { isCustomPosterUrl } from "@/lib/utils"
@@ -47,7 +37,6 @@ import { isNotchSeparateRatingsStyle } from "@/lib/badge-styles"
 import { resolveAutoWordmark, resolveTextLogo } from "@/lib/text-logo"
 import { type StreamQualityResult } from "@/lib/stream-quality"
 import { type StreamQuality } from "@/lib/quality-tiers"
-import { computeVote } from "@/lib/rating-weights"
 import { createHash } from "node:crypto"
 import { resolveCustomRatingConfig, type RatingItem } from "@/lib/custom-rating"
 import {
@@ -61,7 +50,7 @@ import {
   posterErrorResponse,
 } from "./phases"
 import { admitPosterRequest } from "./admission"
-import { POSTER_TMDB_TIMEOUT_MS, RATING_WAIT_MS, RENDER_TIMEOUT_MS } from "./constants"
+import { RENDER_TIMEOUT_MS } from "./constants"
 import { runRankingPreflight } from "./ranking-preflight"
 import { buildPosterDebugJson } from "./debug"
 import { fetchRenderData } from "./fetch-render-data"
@@ -75,6 +64,10 @@ import { resolvePosterCacheIdentity } from "./cache-key"
 import { rankTrendFromPin } from "@/lib/rank-trend-label"
 import { finalizePosterRender } from "./finalize"
 import { resolveRenderDisplay } from "./display-state"
+import { rescuePosterFromBackdrop, resolveLandscapeBackdropFallback } from "./backdrop-fallback"
+import { awaitRatings } from "./ratings-wait"
+import { resolveBadgePolarity } from "./polarity"
+import { applyGenreAndDemoDates, applyNetworkOverrides } from "./title-overrides"
 import type { PosterArtwork, PosterTitleMeta } from "./sources"
 import { resolveAutoSources, resolveMappingSources, resolveNeutralSampleSources, resolveQuerySources, type SourceResolutionContext } from "./resolve-sources"
 
@@ -404,15 +397,12 @@ export async function GET(req: NextRequest, { params }: { params: Promise<RouteP
   // non-mappato ma attesa SOLO dopo il blocco dati parallelo, con un tetto
   // breve (RATING_WAIT_MS): se MDBList è lenta, il poster usa il voto TMDB
   // senza aspettare il timeout di fetch (8s).
-  // AbortController dedicato: passare renderAbort.signal a fetchAggregatedRating
-  // bypasserebbe il timeout interno di 8s (ratings.ts usa signal ?? timeout), e
-  // renderAbort non viene mai abortito a render riuscito → il controller va
-  // abortito subito dopo la race per non lasciare il fetch orfano in background.
+  // AbortController dedicato: renderAbort non viene mai abortito a render
+  // riuscito → il controller va abortito subito dopo la race per non lasciare
+  // il fetch orfano in background (ratings.ts combina il signal col suo timeout).
   let aggregatedRating: ReturnType<typeof fetchAggregatedRating> | null = null
   let multiRatingOnly = false
   const ratings: RatingItem[] = []
-  // Colonna rating separati: popolata dai sources aggregati dopo la race.
-  let sepItems: SeparateRating[] = []
   let ratingAbort: AbortController | null = null
   let showBadges = true
   let rankingBadges = true
@@ -469,59 +459,8 @@ export async function GET(req: NextRequest, { params }: { params: Promise<RouteP
     ;({ aggregatedRating, ratingAbort } = await resolveAutoSources(sourceCtx, artwork, titleMeta))
   }
 
-  // Landscape senza backdrop esplicito (query `backdrop` o mapping): i rami
-  // query/mapping non toccano TMDB, ma la base 16:9 richiede uno sfondo —
-  // fallback live a details.backdrop_path (poi primo backdrops di /images).
-  // Solo ramo landscape: il portrait non ne ha bisogno. Su errore resta null
-  // e il blocco landscape sotto risponde 404 onesto.
-  if (isLandscape && !neutralSample && !queryBackdrop && !mapping?.backdropPath && !artwork.autoBackdropPath) {
-    try {
-      const fbApiKey = effTmdbKey
-      const fbLang = canonicalLang || mapping?.language || posterRegion.lang2
-      const cached = getTMDBSessionCache(mediaType, tmdbId, fbLang)
-      let fbDetails = cached?.details
-      if (!fbDetails) {
-        fbDetails = await getDetails(mediaType, tmdbId, fbLang, fbApiKey, renderAbort.signal, POSTER_TMDB_TIMEOUT_MS)
-        const prev = getTMDBSessionCache(mediaType, tmdbId, fbLang)
-        setTMDBSessionCache(mediaType, tmdbId, fbLang, { ...prev ?? undefined, details: fbDetails })
-      }
-      artwork.autoBackdropPath = fbDetails?.backdrop_path || null
-      if (!artwork.autoBackdropPath) {
-        const fbImages = cached?.images
-          ?? await getImages(mediaType, tmdbId, `${fbLang},en,null`, fbApiKey, renderAbort.signal, POSTER_TMDB_TIMEOUT_MS).catch(() => null)
-        if (fbImages && !cached?.images) {
-          const prev = getTMDBSessionCache(mediaType, tmdbId, fbLang)
-          setTMDBSessionCache(mediaType, tmdbId, fbLang, { ...prev ?? undefined, images: fbImages })
-        }
-        artwork.autoBackdropPath = fbImages?.backdrops?.[0]?.file_path || null
-      }
-    } catch {
-      artwork.autoBackdropPath = null
-    }
-  }
-
-  // B2: fallback backdrop-crop — SOLO sostituzione del 404, mai su poster
-  // esistenti. Senza poster TMDB utilizzabile ma con un backdrop (query >
-  // mapping > automatico), la base diventa il cover-crop 2:3 del backdrop
-  // invece di 404. Vale per entrambi i canvas (in landscape la base coperta
-  // dal backdrop full-bleed alimenta comunque pillarbox e cache image-level,
-  // namespaced per path come le altre sorgenti). Deadline/fetch falliti
-  // restano 503/404: niente crop su dati degradati.
-  if (!artwork.posterPath && !deadlineFired && !artwork.autoFetchFailed) {
-    const cropSrc = queryBackdrop || mapping?.backdropPath || artwork.autoBackdropPath || artwork.backdropPath
-    if (cropSrc) {
-      try {
-        const cropBase = await fetchImg(landscapeBackdropUrl(cropSrc), renderAbort.signal).catch(() => null)
-        if (cropBase) {
-          artwork.posterPathBuffer = await cropBackdropToPortrait(cropBase)
-          artwork.posterPath = cropSrc
-          recordBackdropCropRescue()
-        }
-      } catch {
-        // Fallthrough al 404/503 sotto.
-      }
-    }
-  }
+  await resolveLandscapeBackdropFallback(sourceCtx, neutralSample, artwork)
+  await rescuePosterFromBackdrop(sourceCtx, deadlineFired, artwork)
 
   try {
     if (!artwork.posterPath) {
@@ -609,52 +548,10 @@ export async function GET(req: NextRequest, { params }: { params: Promise<RouteP
     const liveQualityResult = normalizeQualityResult(rawLiveQuality as StreamQualityResult | StreamQuality | string | null)
     const liveQuality = liveQualityResult.quality
 
-    // A1: upgrade del voto con la media TMDB+IMDb, ma con tetto breve: oltre
-    // RATING_WAIT_MS si usa il voto TMDB già impostato (niente blocco lungo).
-    // Dopo la race, se il fetch è ancora in corso viene abortito (no-op se ha
-    // già vinto): il risultato è scartato, non ha senso tenerlo in background.
-    // Demo samples: merge gap-only sulle fonti richieste (i voti reali non si
-    // toccano mai). Nessuna attesa aggiuntiva: la race sotto è quella esistente,
-    // saltata del tutto senza promise di fetch. Il rendering resta gated dai
-    // toggle a valle (br/custom/sep), mai forzato qui.
-    let aggregated: Awaited<ReturnType<typeof fetchAggregatedRating>> = null
-    let ratingsDegraded = false
-    if (aggregatedRating) {
-      // Fix L3: timer della race RATING_WAIT cancellato se vince il fetch.
-      let ratingTimer: ReturnType<typeof setTimeout> | undefined
-      const ratingTimeout = new Promise<Awaited<ReturnType<typeof fetchAggregatedRating>>>((resolve) => {
-        ratingTimer = setTimeout(() => resolve(null), RATING_WAIT_MS)
-      })
-      aggregated = await Promise.race([aggregatedRating, ratingTimeout])
-      if (ratingTimer) clearTimeout(ratingTimer)
-      ratingAbort?.abort()
-      // Una chiave MDBList/Simkl passata dalla richiesta (query/header) che non
-      // produce rating: render degradato, TTL effimero. La chiave di cache non
-      // contiene la chiave (solo `mdb=1`/`simkl=1`), quindi senza questo una
-      // chiave non valida in query lasciava in cache per 6-24 h, per tutti, un
-      // poster senza rating (audit M5). Le chiavi di spazio/istanza restano
-      // sulla policy di prima (un timeout non accorcia il TTL).
-      ratingsDegraded = aggregated === null && ratingKeyFromRequest
-    }
-    // Copia merged (mai in place: l'aggregato reale può essere cachato).
-    const effectiveAggregated = neutralSample
-      ? neutralSampleRatings(reqRatingSources)
-      : demoSamples ? mergeDemoSampleRatings(aggregated, reqRatingSources) : aggregated
-    if (effectiveAggregated) {
-      const imdbRating = effectiveAggregated?.sources.imdb
-      if (customRatingConfig.enabled && typeof imdbRating === "number" && Number.isFinite(imdbRating) && imdbRating > 0 && imdbRating <= 10) {
-        ratings.push({ id: "imdb", name: "IMDb", value: imdbRating, format: "decimal" })
-      }
-      if (!multiRatingOnly) {
-        const avgVote = computeVote(effectiveAggregated, reqRatingSources)
-        if (typeof avgVote === "number" && avgVote > 0) titleMeta.voteAverage = avgVote
-      }
-      // Colonna separati: dai sources aggregati (anche con media skippata via
-      // multiRatingOnly — i sources servono comunque). Vuoto → fallback media.
-      // Vale per entrambi i canvas (la colonna segue il badge qualità).
-      if (sepDisplay) sepItems = pickSeparateRatings(effectiveAggregated, reqRatingSources, undefined, separateNativeScale)
-      ratingAbort?.abort()
-    }
+    const { aggregated, ratingsDegraded, sepItems } = await awaitRatings({
+      aggregatedRating, ratingAbort, multiRatingOnly, ratingKeyFromRequest, neutralSample, demoSamples,
+      sepDisplay, reqRatingSources, customRatingConfig, separateNativeScale,
+    }, ratings, titleMeta)
 
     // Base effettiva: portrait = poster; landscape = sfondo TMDB o, in sua
     // assenza, pillarbox ricavato dal poster (vedi sotto).
@@ -785,47 +682,9 @@ export async function GET(req: NextRequest, { params }: { params: Promise<RouteP
     // Task D: riassegnato sotto dal freshness cap (solo restrizione, mai estensione).
     let effectiveTtlSec: number | undefined = ephemeral.effectiveTtlSec
 
-    // Polarità del badge genere in basso: speculare a topLight, ma corretta per
-    // la banda blur (che scurisce il fondo) — vedi computeBottomLight. `bl`
-    // esplicito vince (preview WYSIWYG), altrimenti decide il server.
-    const bottomLight = (qBottomLight === "1" || qBottomLight === "true") ? true : (qBottomLight === "0" || qBottomLight === "false") ? false : (computeBottomLight(bottomLum, blurDarkness, blurEnabled) ?? topLight)
-
-    // Polarità misurata sulla finestra del badge (badgeSampleWindow) invece
-    // della striscia intera. tl=/bl= espliciti vincono su tutto.
-    // La misura avviene sempre sulla tela 500×750 (computeRegionStats senza
-    // canvas): le proporzioni restano le stesse anche in landscape, quindi la
-    // finestra si calcola sempre su STD_W (mai LAND_W).
-    const badgeCanvasWidth = STD_W
-    const topBadgeType: "rank" | "extra" = rankingEnabled ? "rank" : "extra"
-    // `tanc` sposta il corpo rank, `xanc` il badge extra (tipo scelto come nel
-    // render: rank → tanc, extra → xanc). Solo Standard senza Coming Soon (il
-    // nastro occupa lo slot alto): la finestra di polarità segue la stessa gate.
-    const sampleTopAnchor = (!posterLayout || posterLayout === "standard") && !preRelease
-      ? (topBadgeType === "extra" ? extraBadgeAnchor : topBadgeAnchor) : "auto"
-    const topBadgeSampleSide = topBadgeSampleAnchor({ topBadgeType, rankingBadgeStyle, extraBadgeStyle, ribbonSide, topBadgeAnchor: sampleTopAnchor })
-    const topBadgeWindow = badgeSampleWindow(topBadgeSampleSide, badgeCanvasWidth)
-    const qTopLightRaw = hardenedParams.get("tl")
-    const qTopLightExplicit = qTopLightRaw === "1" || qTopLightRaw === "true" ? true : qTopLightRaw === "0" || qTopLightRaw === "false" ? false : null
-    let topBadgeLight: boolean
-    if (qTopLightExplicit !== null) {
-      topBadgeLight = qTopLightExplicit
-    } else {
-      const lum = await topLuminance(posterBuf, analysisKey, topBadgeWindow)
-      topBadgeLight = (lum ?? 0.5) > TOP_LIGHT_LUMINANCE
-    }
-    // genre badge anchor
-    let genreBadgeAnchor: "center" | "left" | "right" = "center"
-    if (isLandscape && logoAlign === "left") genreBadgeAnchor = "left"
-    const genreBadgeWindow = badgeSampleWindow(genreBadgeAnchor, badgeCanvasWidth)
-    const qBottomLightExplicit = qBottomLight === "1" || qBottomLight === "true" ? true : qBottomLight === "0" || qBottomLight === "false" ? false : null
-    let genreBadgeLight: boolean
-    if (qBottomLightExplicit !== null) {
-      genreBadgeLight = qBottomLightExplicit
-    } else {
-      const lum = await bottomLuminance(posterBuf, analysisKey, genreBadgeWindow)
-      const computed = computeBottomLight(lum, blurDarkness, blurEnabled)
-      genreBadgeLight = computed ?? topBadgeLight
-    }
+    const { bottomLight, topBadgeLight, genreBadgeLight } = await resolveBadgePolarity({
+      renderConfig, hardenedParams, posterBuf, analysisKey, qBottomLight, bottomLum, topLight, isLandscape,
+    })
     // Il rilevamento (`preReleaseDetected`) cambia nel tempo: non entra nella
     // cache key (verrebbe letta prima del fetch), il ritorno al poster normale
     // avviene alla scadenza del TTL (6h non-mappati, 24h mappati).
@@ -862,20 +721,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<RouteP
     }, titleMeta, { applyPreRelease: preReleaseDetected, locale, dateFormat, ephemeralTtl }, effectiveTtlSec)
     effectiveTtlSec = factCap.effectiveTtlSec
     const { factExpiresAtMs, policyBaseMs, cappedTtlMs, factCappedWrite } = factCap
-    // Normalizza i generi composti TV grezzi ("Sci-Fi & Fantasy" mai localizzato
-    // in it-IT) in etichette brevi da badge — stesso helper del client, così
-    // preview e poster Stremio non divergono e i mapping storici grezzi si
-    // sanano senza migrazione. Idempotente.
-    titleMeta.genreName = normalizeGenreName(titleMeta.genreName, locale) || null
-    // Demo samples: genere/anno reali quando disponibili, fallback fissi
-    // (passato deterministico: nessun badge upcoming/new) quando assenti.
-    if (demoSamples) {
-      if (!titleMeta.genreName) titleMeta.genreName = normalizeGenreName(DEMO_SAMPLE_GENRE, locale) || DEMO_SAMPLE_GENRE
-      if (!titleMeta.releaseDate && !titleMeta.firstAirDate) {
-        if (mediaType === "tv") titleMeta.firstAirDate = DEMO_SAMPLE_TV_DATE
-        else titleMeta.releaseDate = DEMO_SAMPLE_MOVIE_DATE
-      }
-    }
+    applyGenreAndDemoDates(titleMeta, locale, demoSamples, mediaType)
     const targetCenter = Math.round(30 * (isLandscape ? LAND_H : STD_H) / 570)
 
     // 8. Pre-resolve accent color override
@@ -915,24 +761,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<RouteP
       }
     }
 
-    // Neutral sample: Netflix is the network logo (never the demo title's own
-    // networks/companies). First candidate wins in the renderer.
-    if (neutralSample) {
-      titleMeta.tmdbNetworks = [DEMO_SAMPLE_NETWORK.name]
-      titleMeta.tmdbNetworksDetailed = [{ name: DEMO_SAMPLE_NETWORK.name, logoPath: DEMO_SAMPLE_NETWORK.logoPath }]
-      titleMeta.productionCompanies = []
-      titleMeta.productionCompaniesDetailed = []
-      titleMeta.tmdbStudios = []
-    }
-
-    // Fallback mapping network logo per poster salvati (quando non c'è fetch live)
-    if (mapping && titleMeta.tmdbNetworksDetailed.length === 0 && titleMeta.productionCompaniesDetailed.length === 0 && (mapping.networkLogoPath || mapping.networkLogoName)) {
-      const fallbackName = mapping.networkLogoName || "network"
-      const fallbackPath = mapping.networkLogoPath || null
-      // Non sappiamo se è network o production: mettiamo in networks per priorità
-      titleMeta.tmdbNetworks = [fallbackName]
-      titleMeta.tmdbNetworksDetailed = [{ name: fallbackName, logoPath: fallbackPath }]
-    }
+    applyNetworkOverrides(titleMeta, neutralSample, mapping)
 
     // 10. Generate poster buffer
     // Collettore geometria network per il debug (solo numeri): in fissa è la
