@@ -176,6 +176,9 @@ test.describe("Trasforma Verticale/Orizzontale preview-only", () => {
     expect(p.get("gradHeight")).toBe("30")
     // Preset gallery thumbnails (plain <img>) live only on the Preset tab:
     // prove them rendered here, before the switch to Trasforma unmounts them.
+    // The ready-made gallery ("Configurazioni rapide") is collapsed by default
+    // and loads no thumbnail until opened (b642add7).
+    await dialog.getByRole("button", { name: /Configurazioni rapide/ }).click()
     const gallery = dialog.locator('img[src*="/api/poster/"]')
     await expect.poll(() => gallery.count(), { timeout: 30_000 }).toBeGreaterThan(0)
     await expect

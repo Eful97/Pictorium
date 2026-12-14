@@ -57,10 +57,21 @@ test.describe("Badge style icon preview (vetro) themes", () => {
     await expect(settingsDialog).toBeHidden()
   }
 
+  // Vetro vive nella famiglia "Cornice": sceglierlo lascia la sua anteprima sul
+  // tile di famiglia (memoria per mount); "Barra" lo deseleziona senza perderla.
+  async function showVetroOnFamilyTile(controls: Locator) {
+    const section = controls.getByText("Stile badge", { exact: true }).locator("..")
+    const family = section.getByRole("button", { name: /Cornice/ })
+    await family.click()
+    await section.getByRole("radio", { name: "Vetro", exact: true }).click()
+    await family.click()
+    await section.getByRole("button", { name: /Barra/ }).click()
+  }
+
   async function readVetro(page: Page, controls: Locator) {
     // Griglia genere (la sezione ranking ha anch'essa un'opzione Vetro).
     const genreSection = controls.getByText("Stile badge", { exact: true }).locator("..")
-    const btn = genreSection.getByRole("button", { name: /Vetro/ })
+    const btn = genreSection.getByRole("button", { name: /Cornice/ })
     await expect(btn).toBeVisible()
     const wrap = btn.locator(".badge-style-preview")
     const icon = wrap.locator("span").last()
@@ -80,6 +91,7 @@ test.describe("Badge style icon preview (vetro) themes", () => {
       try { localStorage.setItem("pictorium_ui_theme", "light") } catch {}
     })
     const controls = await openGenreGrid(page)
+    await showVetroOnFamilyTile(controls)
     let s = await readVetro(page, controls)
     expect(s.theme).toBe("light")
     expect(s.iconColor).toBe("rgb(255, 255, 255)")
@@ -117,7 +129,7 @@ test.describe("Badge style icon preview (vetro) themes", () => {
 
   async function vetroTile(controls: Locator) {
     const genreSection = controls.getByText("Stile badge", { exact: true }).locator("..")
-    const btn = genreSection.getByRole("button", { name: /Vetro/ })
+    const btn = genreSection.getByRole("button", { name: /Cornice/ })
     await expect(btn).toBeVisible()
     return { btn, wrap: btn.locator(".badge-style-preview") }
   }
@@ -140,13 +152,8 @@ test.describe("Badge style icon preview (vetro) themes", () => {
       try { localStorage.setItem("pictorium_ui_theme", "light") } catch {}
     })
     const controls = await openGenreGrid(page)
+    await showVetroOnFamilyTile(controls)
     const { btn } = await vetroTile(controls)
-
-    // Stato unselected garantito (senza dipendere dalle traduzioni dei nomi).
-    if ((await btn.getAttribute("class"))?.includes("bg-accent-orange")) {
-      const section = controls.getByText("Stile badge", { exact: true }).locator("..")
-      await section.getByRole("button").first().click()
-    }
     let s = await readTile(btn)
     expect(s.btnClass).not.toContain("bg-accent-orange")
 
@@ -170,7 +177,7 @@ test.describe("Badge style icon preview (vetro) themes", () => {
     expect(s.wrapBg).toBe("rgb(37, 35, 33)")
     expect(s.iconColor).toBe("rgb(255, 255, 255)")
     expect(s.btnClass).toContain("bg-accent-orange")
-    expect(s.btnColor).toBe("rgb(201, 79, 36)")
+    expect(s.btnColor).toBe("rgb(181, 68, 29)")
     await btn.screenshot({ path: "test-results/vetro-hover-light-selected.png", animations: "disabled" })
 
     // Focus tastiera (stesso selettore): nessun flash, preview invariata.
@@ -216,6 +223,7 @@ test.describe("Badge style icon preview (vetro) themes", () => {
     await page.getByRole("radio", { name: "Scuro", exact: true }).click()
     await expect(page.locator("html")).toHaveAttribute("data-theme", "dark")
     const controlsDark = await openSettingsBadgeTab(page)
+    await showVetroOnFamilyTile(controlsDark)
     const dark = await vetroTile(controlsDark)
     const before = await readTile(dark.btn)
     expect(before.iconColor).toBe("rgb(255, 255, 255)")
@@ -242,8 +250,9 @@ test.describe("Badge style icon preview (vetro) themes", () => {
       document.documentElement.classList.remove("dark")
     })
     const controls = await openSettingsBadgeTab(page)
+    await showVetroOnFamilyTile(controls)
     const genreSection = controls.getByText("Stile badge", { exact: true }).locator("..")
-    const btn = genreSection.getByRole("button", { name: /Vetro/ })
+    const btn = genreSection.getByRole("button", { name: /Cornice/ })
     await expect(btn).toBeVisible()
     const wrap = btn.locator(".badge-style-preview")
     const icon = wrap.locator("span").last()

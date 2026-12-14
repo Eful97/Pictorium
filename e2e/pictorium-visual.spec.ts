@@ -1527,7 +1527,7 @@ test.describe("poster API — visual regression", () => {
     // Adesivo età dinamico (`agebs=artwork`) accanto al tier PNG: altezza come
     // gli adesivi Dolby, stessa colonna. L'età si risolve dalle release_dates
     // del mock TMDB (IT → VM14): serve `api_key` e nessun `poster` esplicito.
-    const qs = new URLSearchParams({ genreName: "Action", voteAverage: "7.8", badges: "1", ranking: "0", quality: "4K", qbs: "artwork", age: "1", agecountry: "IT", agebs: "artwork", api_key: "e2e-mock-key-00000000000000000000000000000001", preview: "1" })
+    const qs = new URLSearchParams({ genreName: "Action", voteAverage: "7.8", badges: "1", ranking: "0", quality: "4K", qbs: "artwork", age: "1", agecountry: "IT", qox: "-4", qoy: "6", agebs: "artwork", api_key: "e2e-mock-key-00000000000000000000000000000001", preview: "1" })
     const src = `/api/poster/${MEDIA_TYPE}/${MOVIE_TMDB}?${qs.toString()}`
     // Il poster viene scaricato via APIRequestContext (stessi byte dell'endpoint
     // Stremio, età inclusa) e mostrato come data URI: l'<img> diretto del
@@ -1543,7 +1543,7 @@ test.describe("poster API — visual regression", () => {
     // `agebs=cinema`: lastra nera, bordo metallico e barra di severità sotto
     // l'etichetta (IT → VM14 dal mock TMDB → ambra). Stesso download via
     // APIRequestContext del test artwork: l'età si risolve solo così.
-    const qs = new URLSearchParams({ genreName: "Action", voteAverage: "7.8", badges: "1", ranking: "0", quality: "4K", age: "1", agecountry: "IT", agebs: "cinema", api_key: "e2e-mock-key-00000000000000000000000000000001", preview: "1" })
+    const qs = new URLSearchParams({ genreName: "Action", voteAverage: "7.8", badges: "1", ranking: "0", quality: "4K", age: "1", agecountry: "IT", qox: "-4", qoy: "6", agebs: "cinema", api_key: "e2e-mock-key-00000000000000000000000000000001", preview: "1" })
     const res = await request.get(`/api/poster/${MEDIA_TYPE}/${MOVIE_TMDB}?${qs.toString()}`)
     expect(res.status()).toBe(200)
     const dataUri = `data:${res.headers()["content-type"]};base64,${(await res.body()).toString("base64")}`

@@ -25,7 +25,9 @@ const LOGO_SRC =
 // the integer width/height attributes on the <img> (18504 x 13340).
 const INTRINSIC_W = 18504
 const INTRINSIC_H = 13340
+// globals.css: 20px desktop, 14px nel footer compatto mobile.
 const RENDERED_HEIGHT = 20
+const MOBILE_RENDERED_HEIGHT = 14
 
 const VIEWPORTS = [
   { name: "mobile-320", width: 320, height: 800 },
@@ -89,11 +91,12 @@ for (const vp of VIEWPORTS) {
     })
     expect(decoded).toBe(true)
 
-    // 3. Rendered aspect matches the intrinsic ratio at exactly 20px height.
+    // 3. Rendered aspect matches the intrinsic ratio at the CSS height (20px, 14px on mobile).
     const logoBox = await logo.boundingBox()
     expect(logoBox).not.toBeNull()
-    const expectedW = RENDERED_HEIGHT * (INTRINSIC_W / INTRINSIC_H)
-    expect(Math.abs(logoBox!.height - RENDERED_HEIGHT)).toBeLessThanOrEqual(1)
+    const height = vp.width < 768 ? MOBILE_RENDERED_HEIGHT : RENDERED_HEIGHT
+    const expectedW = height * (INTRINSIC_W / INTRINSIC_H)
+    expect(Math.abs(logoBox!.height - height)).toBeLessThanOrEqual(1)
     expect(Math.abs(logoBox!.width - expectedW)).toBeLessThanOrEqual(1)
     expect(
       Math.abs(logoBox!.width / logoBox!.height - INTRINSIC_W / INTRINSIC_H),

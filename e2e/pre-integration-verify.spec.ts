@@ -230,9 +230,10 @@ test.describe("pre-integration: Hebrew RTL document + InstallModal bidi", () => 
     const search = page.getByPlaceholder(/חיפוש/)
     await expect(search).toBeVisible({ timeout: 30_000 })
     await search.fill("Avatar")
+    await search.press("Enter") // la home cerca solo su invio
     // The search result is a dedicated button; the demo carousel headings
     // share the same text but auto-scroll (never stable click targets).
-    const result = page.getByRole("button", { name: "Avatar", exact: true })
+    const result = page.getByRole("button", { name: /^Avatar \(/ }) // card risultato: "Titolo (anno)"
     await expect(result).toBeVisible({ timeout: 20_000 })
     await result.click()
     const grid = page.locator(".editor-panel-footer .grid")
@@ -264,9 +265,10 @@ test.describe("pre-integration: EditView footer 2x2 equal rows", () => {
     const search = page.getByPlaceholder(/cerca/i)
     await expect(search).toBeVisible({ timeout: 30_000 })
     await search.fill("Avatar")
+    await search.press("Enter") // la home cerca solo su invio
     // The search result is a dedicated button; the demo carousel headings
     // share the same text but auto-scroll (never stable click targets).
-    const result = page.getByRole("button", { name: "Avatar", exact: true })
+    const result = page.getByRole("button", { name: /^Avatar \(/ }) // card risultato: "Titolo (anno)"
     await expect(result).toBeVisible({ timeout: 20_000 })
     await result.click()
     const grid = page.locator(".editor-panel-footer .grid")

@@ -84,7 +84,7 @@ test.describe("Button interactions and immediate updates", () => {
     await expect(page.getByText(/Priorità & Nomi Cataloghi Stremio/i)).not.toBeVisible()
 
     // In Cataloghi: test "Aggiungi Catalogo" modal open & close
-    const addCatBtn = page.getByRole("button", { name: /Aggiungi Catalogo/i })
+    const addCatBtn = page.getByRole("button", { name: "Aggiungi Catalogo", exact: true })
     await addCatBtn.click()
     await expect(page.getByText("Nuovo Catalogo")).toBeVisible()
     const closeAddCatBtn = page.getByRole("button", { name: "Chiudi" }).first()
@@ -152,13 +152,13 @@ test.describe("Button interactions and immediate updates", () => {
     // hidden with their own copies of this heading earlier in DOM order.
     const badgePanel = page.getByRole("tabpanel", { name: "Badge", exact: true })
     await expect(badgePanel).toBeVisible()
-    await expect(badgePanel.getByText(/Stile badge predefinito/i)).toBeVisible()
+    await expect(badgePanel.getByText("Stile badge genere / rating / anno", { exact: true })).toBeVisible()
 
-    // Test Badge Style selector buttons (genre style grid: 7 options; the
-    // grid column count follows the option count in BadgeStyleSelector).
+    // Genre style grid: one tile per family, the variants open as radios from
+    // the family tile (BadgeStyleSelector).
     const genreWrap = badgePanel.getByTestId("badge-genre-style-wrap")
-    const pillBtn = genreWrap.getByRole("button", { name: "Pill" })
-    const bordoBtn = genreWrap.getByRole("button", { name: "Aa Bordo", exact: true }) // exact: "Bordo sfumato" also matches
+    const pillBtn = genreWrap.getByRole("button", { name: /Pillola/ })
+    const bordoBtn = genreWrap.getByRole("button", { name: /Cornice/ })
 
     await pillBtn.click()
     await expect(pillBtn).toHaveClass(/bg-accent-orange\/15/)
@@ -226,9 +226,9 @@ test.describe("Button interactions and immediate updates", () => {
     await expect(tmdbBtn).toHaveClass(/bg-white\/20/)
     await expect(tvdbBtn).not.toHaveClass(/bg-white\/20/)
 
-    // Switch to Trasforma tab: the Blur toggle ("Sfocatura") lives here
-    // (moved from Badge in 86251aff).
-    await page.getByRole("tab", { name: /Trasforma/i }).click()
+    // The Blur toggle ("Sfocatura") lives on the Informazioni tab (c2f4e7d1:
+    // poster toggles moved to their tabs; Trasforma keeps only the sliders).
+    await page.getByRole("tab", { name: "Informazioni", exact: true }).click()
 
     // Test Blur toggle switch ("Sfocatura": lo switch; "Sfocatura predefinita"
     // è solo l'intestazione della sezione slider nel tab Trasforma)
@@ -324,7 +324,11 @@ test.describe("Button interactions and immediate updates", () => {
     await rankGroup.getByRole("radio", { name: "Badge", exact: true }).click()
     const variantGroup = page.getByRole("radiogroup", { name: "Stile badge ranking predefinito" })
     await expect(variantGroup).toBeVisible()
-    await expect(variantGroup.getByRole("radio")).toHaveCount(10) // RANK_BADGE_VARIANTS (+tinta/sfumato/editoriale, e2d200f2)
+    // Varianti raggruppate in famiglie (RANK_VARIANT_GROUPS): la riga di primo
+    // livello ha 5 famiglie + "Angolo"; le varianti si aprono dalla famiglia.
+    await expect(variantGroup.getByRole("radio")).toHaveCount(6)
+    await variantGroup.getByRole("radio", { name: /Cornice/ }).click()
+    await expect(page.getByTestId("badge-style-variants").getByRole("radio")).toHaveCount(3)
     await rankGroup.getByRole("radio", { name: "Numero" }).click()
     await expect(rankGroup.getByRole("radio", { name: "Numero" })).toHaveAttribute("aria-checked", "true")
     // Immediate preview: the new request carries rs=number (single ribbon flag).

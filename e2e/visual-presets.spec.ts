@@ -13,9 +13,10 @@ async function ensureManageOpen(dialog: ReturnType<Page["getByRole"]>) {
     const gallery = dialog.getByRole("button", { name: /I miei preset/ }).first()
     if ((await gallery.getAttribute("aria-expanded")) !== "true") await gallery.click()
   }
-  if ((await dialog.getByTestId("visual-preset-create").count()) === 0) {
-    await dialog.getByTestId("visual-presets-manage-toggle").click()
-  }
+  // The manage disclosure is open by default and renders after the preset list
+  // loads: decide on its own state, a count() on the form would race the load.
+  const manage = dialog.getByTestId("visual-presets-manage-toggle")
+  if ((await manage.getAttribute("aria-expanded")) !== "true") await manage.click()
   await expect(dialog.getByTestId("visual-preset-create")).toBeVisible()
 }
 
@@ -60,7 +61,9 @@ test("personal styles are saved on the server and can be applied from another de
   const name = `Cinema ${Date.now()}`
   await dialog.getByRole("textbox", { name: "Nome del preset" }).fill(name)
   const saveResponse = page.waitForResponse((res) => res.url().includes("/api/defaults/presets") && res.request().method() === "POST")
+  // Preset writes are staged: nothing is POSTed until "Salva modifiche".
   await dialog.getByTestId("visual-preset-create").click()
+  await dialog.getByTestId("settings-save").click()
   expect((await saveResponse).ok()).toBeTruthy()
   await expect(dialog.getByRole("button", { name, exact: true })).toBeVisible()
   // The explicit update flow is offered for the APPLIED personal preset: apply
@@ -68,7 +71,7 @@ test("personal styles are saved on the server and can be applied from another de
   // preset" never silently replaces an existing one.
   await dialog.getByRole("button", { name, exact: true }).click()
   await dialog.getByRole("tab", { name: "Trasforma", exact: true }).click()
-  await scale.fill("65")
+  await scale.fill("66") // slider logo: min 10, step 2
   await dialog.getByRole("tab", { name: "Preset", exact: true }).click()
   await ensureManageOpen(dialog)
   await dialog.getByRole("textbox", { name: "Nome del preset" }).fill(name)
@@ -77,6 +80,7 @@ test("personal styles are saved on the server and can be applied from another de
   await update.click()
   const overwriteResponse = page.waitForResponse((res) => res.url().includes("/api/defaults/presets") && res.request().method() === "POST")
   await update.click()
+  await dialog.getByTestId("settings-save").click()
   const overwritten = await (await overwriteResponse).json()
   expect(overwritten.presets.filter((preset: { name: string }) => preset.name === name)).toHaveLength(1)
 
@@ -88,7 +92,7 @@ test("personal styles are saved on the server and can be applied from another de
     await secondDialog.getByRole("button", { name, exact: true }).click()
     await secondDialog.getByRole("tab", { name: "Trasforma", exact: true }).click()
     await expect(secondDialog.locator('input[type="range"]').first()).toBeVisible()
-    await expect(secondDialog.locator('input[type="range"]').first()).toHaveValue("65")
+    await expect(secondDialog.locator('input[type="range"]').first()).toHaveValue("66")
     await secondPage.screenshot({ path: "artifacts/personal-visual-presets.png" })
     await secondPage.setViewportSize({ width: 390, height: 844 })
     // Resize swaps the responsive branch and may remount the section
@@ -111,6 +115,8 @@ test("personal styles are saved on the server and can be applied from another de
     await secondPage.screenshot({ path: "artifacts/personal-visual-presets-mobile.png" })
     const deleted = secondPage.waitForResponse((res) => res.url().includes("/api/defaults/presets") && res.request().method() === "DELETE")
     await secondDialog.getByRole("button", { name: `Elimina ${name}`, exact: true }).click()
+    // Delete is staged too (89a2ec74): the global Save sends it.
+    await secondPage.getByTestId("settings-save").filter({ visible: true }).click()
     expect((await deleted).ok()).toBeTruthy()
     await expect(secondDialog.getByRole("button", { name, exact: true })).toHaveCount(0)
   } finally {
