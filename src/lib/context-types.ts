@@ -216,6 +216,8 @@ export interface PictoriumCtx {
   accentColor: string | null
   autoAccentColor: string | null
   setAccentColor: (v: string | null) => void
+  accentColorTop: string | null
+  setAccentColorTop: (v: string | null) => void
   topEdgeColor: string | null
   bottomEdgeColor: string | null
   autoSaveExcludedPosters: (nextExcluded: string[], nextRotationPosters?: string[], nextPreviewPoster?: TMDBImage) => Promise<void>

@@ -53,6 +53,8 @@ export function BadgeControls() {
   const selected = usePSelector((v) => v.selected)
   const metaInfo = usePSelector((v) => v.metaInfo)
   const accentColor = usePSelector((v) => v.accentColor)
+  const accentColorTop = usePSelector((v) => v.accentColorTop)
+  const setAccentColorTop = usePSelector((v) => v.setAccentColorTop)
   const autoAccentColor = usePSelector((v) => v.autoAccentColor)
   const mdblistAnimeList = usePSelector((v) => v.mdblistAnimeList)
   const trendRank = usePSelector((v) => v.trendRank)
@@ -71,6 +73,7 @@ export function BadgeControls() {
   // Accessible names for the label-less controls below (accent picker row,
   // rating-sources disclosure): stable IDs, no visual or handler change.
   const accentLabelId = useId()
+  const accentTopLabelId = useId()
   const sourcesPanelId = useId()
   // Remembered Card skin (transient UI only, never persisted): survives
   // classic/Fresh/Card switching, same rule as the standalone selector. A
@@ -97,7 +100,8 @@ export function BadgeControls() {
   // accentColor verbatim while isManualAccent holds.
   // NOTE: hooks stay above the early return (rules-of-hooks).
   const isCustomColorEarly = isManualAccent(accentColor, autoAccentColor)
-  const effective = useEffectiveAccent(previewUrl, !isCustomColorEarly)
+  const manualTop = accentColorTop && accentColorTop !== "auto" ? accentColorTop : null
+  const effective = useEffectiveAccent(previewUrl, !isCustomColorEarly || !manualTop)
   // Transient manual chooser (never persisted, never written to canonical
   // until the USER picks): keeps the manual path available while automatic
   // detection is loading/unknown. Resets on poster identity change.
@@ -473,7 +477,7 @@ export function BadgeControls() {
           <BadgeStyleSelector
             groups={GENRE_STYLE_GROUPS}
             value={ed.badgeStyle}
-            options={["shadow", "pill", "bar", "colored", "bordo", "vetro", "minimal", "ink", "tinta", "sfumato", "split", "editoriale", "credits", "notch-crema", "notch-vetro", "notch-inchiostro", "notch-sfumato"]}
+            options={["shadow", "pill", "bar", "colored", "bordo", "vetro", "soft", "minimal", "ink", "tinta", "sfumato", "split", "editoriale", "credits", "notch-crema", "notch-vetro", "notch-inchiostro", "notch-sfumato"]}
             // Stile "bar" non disponibile in landscape: il server lo degrada
             // a shadow (stesso endpoint, preview WYSIWYG garantita).
             disabled={ed.posterShape === "landscape" ? ["bar"] : []}
@@ -846,7 +850,40 @@ export function BadgeControls() {
             this reference): the native picker and the hex field share this
             visible label as accessible name — display only, no color logic
             change. */}
-        <span id={accentLabelId} className="text-[11px] text-muted font-medium block">{t("ui.accentSharedBadge")}</span>
+        {/* Upper badge accent: automatic unless the user picks one. */}
+        <span id={accentTopLabelId} className="text-[11px] text-muted font-medium block">{t("ui.accentTop")}</span>
+        <div className="flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2 shrink-0">
+            <input
+              type="color"
+              value={manualTop ?? effective.meta?.rankHex ?? "#555555"}
+              onChange={(e) => setAccentColorTop(e.target.value)}
+              aria-labelledby={accentTopLabelId}
+              title={t("ui.chooseManualColor")}
+              className="w-6 h-6 rounded cursor-pointer border-0 bg-transparent [&::-webkit-color-swatch-wrapper]:p-0 [&::-webkit-color-swatch]:rounded shadow-sm shrink-0"
+            />
+            <input
+              type="text"
+              value={manualTop ?? effective.meta?.rankHex ?? ""}
+              onChange={(e) => { if (/^#[0-9a-fA-F]{6}$/.test(e.target.value)) setAccentColorTop(e.target.value) }}
+              aria-labelledby={accentTopLabelId}
+              className="editor-input w-24 text-center px-2 py-1 font-mono text-[11px] shrink-0"
+              placeholder="Auto"
+            />
+          </div>
+          {manualTop && (
+            <button
+              type="button"
+              onClick={() => setAccentColorTop("auto")}
+              aria-label={`${t("ui.accentTop")}: Reset`}
+              className="text-[11px] text-zinc-400 hover:text-zinc-200 transition-colors px-1.5 py-0.5 rounded bg-surface2/50 border border-surface2 hover:bg-surface2 flex items-center gap-1"
+              title={t("ui.resetAutoColor")}
+            >
+              <RotateCcw className="w-3 h-3" />Reset
+            </button>
+          )}
+        </div>
+        <span id={accentLabelId} className="text-[11px] text-muted font-medium block">{t("ui.accentBottom")}</span>
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-2 shrink-0">
             <input

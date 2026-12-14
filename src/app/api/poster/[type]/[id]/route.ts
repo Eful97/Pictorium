@@ -730,12 +730,18 @@ export async function GET(req: NextRequest, { params }: { params: Promise<RouteP
     // profilo = automatico esplicito, mai resurrect del flat; assente =
     // eredita). Solo manuali persistiti: gli auto effettivi non si congelano.
     const qAc = hardenedParams.get("ac")
-    const effAccentForShape = effectiveMappingForShape(mapping, isLandscape ? "landscape" : "poster")?.accentColor
-    const accentOverride = (qAc && isValidHex(qAc))
-      ? { genreColor: qAc, rankColor: qAc }
-      : effAccentForShape
-        ? { genreColor: effAccentForShape, rankColor: effAccentForShape }
-        : null
+    const effForShape = effectiveMappingForShape(mapping, isLandscape ? "landscape" : "poster")
+    const bottomAccent = (qAc && isValidHex(qAc)) ? qAc : (effForShape?.accentColor || undefined)
+    // Upper badge: `act=` / saved `accentColorTop`. A hex overrides it; "auto"
+    // or absent follows the bottom accent (manual or automatic).
+    // An invalid `act` counts as absent, like in the cache key.
+    const qAct = hardenedParams.get("act")
+    const validAct = qAct === "auto" || (qAct && isValidHex(qAct)) ? qAct : null
+    const topSel = validAct ?? effForShape?.accentColorTop ?? bottomAccent
+    const topAccent = topSel && isValidHex(topSel) ? topSel : bottomAccent
+    const accentOverride = bottomAccent || topAccent
+      ? { genreColor: bottomAccent, rankColor: topAccent }
+      : null
 
     // 9. Debug mode — JSON instead of the poster (no render, no cache write,
     // no 304). With authorized `netgeo=1` generation runs first and the return

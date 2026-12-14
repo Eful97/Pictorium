@@ -16,7 +16,7 @@ import { renderGenreBadge, renderRankingBadge, renderExtraBadge, renderComingSoo
 import { buildLogoScrim, buildLogoShadow, logoContrast, logoInkLuminance, logoScrimStrength, posterLogoZoneLuminance } from "./logo-contrast"
 import { isNetworkFixedPosition } from "./network-follow"
 import { isLogoRelativePosition, type LogoRelativePosition, isActiveBottomAnchor, isActiveSeparateAnchor, anchorCol, bottomAnchoredBodyLeft, anchorRect, anchorRow, isAnchorPosition, type AnchorPosition } from "./badge-anchor"
-import { isActiveLogoAnchor, isTopLogoAnchor, type LogoAnchor, PORTRAIT_LOGO_TOP_OFFSET } from "./logo-layout"
+import { isActiveLogoAnchor, isTopLogoAnchor, type LogoAnchor, PORTRAIT_LOGO_TOP_OFFSET, SOFT_LOGO_BOTTOM_MARGIN_PCT } from "./logo-layout"
 import { isNetworkStudio, shouldSuppressExtraTopBadgeForNetwork } from "./poster-badge"
 import { isPosterFreshScope, DEFAULT_POSTER_FRESH_SCOPE } from "./types"
 import { isRibbonRankingStyle, notchMaterialOf, isBottomSeparateRatingsStyle, columnNotchMaterialOf, isNotchSeparateRatingsStyle, isAgeBadgeStyle, isAwardBadgeMode, getSeparateRatingsStyleForShape, normalizeExtraBadgeStyleForRender, DEFAULT_AGE_BADGE_STYLE, DEFAULT_AWARD_BADGE_MODE, resolveSeparateBottomLight, isRingColumnStyle, isRingBottomStyle, ringVoteVariantOf, type SeparateBottomVariant, type AgeBadgeStyle, type AwardBadgeMode } from "./badge-styles"
@@ -428,6 +428,11 @@ export async function generatePosterBuffer(input: GenerationInput): Promise<Buff
   const notchStepLogoMarginPct = notchStepReservePx > 0 && !isLandscape && !isFresh && !isCard
     ? Math.max(12, Math.ceil(((notchStepReservePx + 6 + PORTRAIT_LOGO_TOP_OFFSET) * 100) / CH))
     : null
+  // `soft`: logo più in alto insieme alla riga genere/voto.
+  const logoMarginPct = notchStepLogoMarginPct
+    ?? (badgeStyle === "soft" && logoHasBadges && !isLandscape && !isFresh && !isCard
+      // Riga spostata in alto/centro (`banc`): il logo non ha nulla da seguire.
+      && !(isActiveBottomAnchor(input.bottomAnchor) && anchorRow(input.bottomAnchor) !== "b") ? SOFT_LOGO_BOTTOM_MARGIN_PCT : null)
 
   // Logo baked-in in entrambi i formati (hideLogo esplicito lo salta:
   // veicolo del banner Nuvio pulito). In landscape valgono i vincoli del
@@ -463,7 +468,7 @@ export async function generatePosterBuffer(input: GenerationInput): Promise<Buff
     logoFetch && !hideLogo
       ? resolveLogoResult({
           logoFetch, logoFrame, isFresh, shape, CW, CH, logoScale, logoOffsetX, logoOffsetY, isLandscape,
-          logoAnchorEff, logoTopAnchored, logoMidAnchored, logoHasBadges, notchStepLogoMarginPct, align, logoSrc,
+          logoAnchorEff, logoTopAnchored, logoMidAnchored, logoHasBadges, notchStepLogoMarginPct: logoMarginPct, align, logoSrc,
         })
       : Promise.resolve(null),
   ])

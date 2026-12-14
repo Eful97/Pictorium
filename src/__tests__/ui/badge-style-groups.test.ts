@@ -19,9 +19,9 @@ describe("badge style groups", () => {
   })
 
   it("genre list collapses to families plus singles", () => {
-    const opts = ["shadow", "pill", "bar", "colored", "bordo", "vetro", "minimal", "ink", "tinta", "sfumato", "split", "editoriale", "notch-crema", "notch-vetro", "notch-inchiostro", "notch-sfumato"]
+    const opts = ["shadow", "pill", "bar", "colored", "bordo", "vetro", "soft", "minimal", "ink", "tinta", "sfumato", "split", "editoriale", "notch-crema", "notch-vetro", "notch-inchiostro", "notch-sfumato"]
     expect(ids(groupStyleOptions(opts, GENRE_STYLE_GROUPS))).toEqual([
-      "text:shadow,minimal,ink,editoriale", "pill:pill,colored,tinta,split", "bar", "frame:bordo,vetro,sfumato", "notch:notch-crema,notch-vetro,notch-inchiostro,notch-sfumato",
+      "text:shadow,soft,minimal,ink,editoriale", "pill:pill,colored,tinta,split", "bar", "frame:bordo,vetro,sfumato", "notch:notch-crema,notch-vetro,notch-inchiostro,notch-sfumato",
     ])
   })
 

@@ -488,6 +488,8 @@ export function usePictorium(): PictoriumCtx {
   // dei cataloghi): risolto on-demand quando il toggle è attivo.
   const [accentColor, setAccentColor] = useState<string | null>(null)
   const [autoAccentColor, setAutoAccentColor] = useState<string | null>(null)
+  // Upper badge: hex = manual, "auto"/null = automatic.
+  const [accentColorTop, setAccentColorTop] = useState<string | null>(null)
   // Accent adattivo: espone il colore dominante del poster come
   // --color-accent su <html>. Con uiAccent attivo, tutte le regole
   // .ui-accent (glow di pagina, slider, toggle, tab chip, podio)
@@ -621,7 +623,7 @@ export function usePictorium(): PictoriumCtx {
 
   const {
     previewUrl, portraitBasePickable, portraitBaseBackdropPath, portraitBaseLogoPath,
-  } = usePreviewUrl(editorCtx, { accentColor, autoAccentColor, bottomEdgeColor, currentUserId, lang, localConfigToken, localConfigTokenStatus, mappingsMap, metaInfo, navigation, portraitBasePick, posterPickedKey, setAccentColor, setAutoAccentColor, setBottomEdgeColor, setTopEdgeColor, stremioPreview, stremioPreviewUrl, titleOrigLang, tmdbKey, topEdgeColor, trendRank, trending })
+  } = usePreviewUrl(editorCtx, { accentColor, autoAccentColor, accentColorTop, bottomEdgeColor, currentUserId, lang, localConfigToken, localConfigTokenStatus, mappingsMap, metaInfo, navigation, portraitBasePick, posterPickedKey, setAccentColor, setAutoAccentColor, setBottomEdgeColor, setTopEdgeColor, stremioPreview, stremioPreviewUrl, titleOrigLang, tmdbKey, topEdgeColor, trendRank, trending })
 
   const loadCurrentItemData = createItemDataLoader(editorCtx, { currentUserId, lang, loadAbortRef, localConfigToken, localConfigTokenStatus, mdblistApiKey, navigation, setMdblistMatch, setMetaInfo, setServiceErrors, setTrendRank, tmdbKey })
 
@@ -706,7 +708,7 @@ export function usePictorium(): PictoriumCtx {
   usePosterLocaleRefresh(editorCtx, { applyLoadedSelection, lang, loadAbortRef, loadCurrentItemData, navigation, previewPosterRef, selectedLogoRef, serverHasTmdbKey, setLoadingImages, tmdbKey })
 
   const openPosterBrowser = async (item: SearchResult, shapeOverride?: PosterShape, existingOverride?: Mapping | null): Promise<number> => {
-    return openPosterBrowserImpl(editorCtx, { applyFreshLandscapeDefaults, applyLoadedSelection, existingOverride, getMappingsList, isMappingsHydrated, item, landscapeDefaults, loadAbortRef, loadCurrentItemData, logoOffsetDefault, navigation, openPosterBrowserRef, setAccentColor, setLoadingImages, setMdblistMatch, setMetaInfo, setOpenSections, setPosterPickedKey, setTrendRank, shapeOverride, waitForMappingsHydrated })
+    return openPosterBrowserImpl(editorCtx, { applyFreshLandscapeDefaults, applyLoadedSelection, existingOverride, getMappingsList, isMappingsHydrated, item, landscapeDefaults, loadAbortRef, loadCurrentItemData, logoOffsetDefault, navigation, openPosterBrowserRef, setAccentColor, setAccentColorTop, setLoadingImages, setMdblistMatch, setMetaInfo, setOpenSections, setPosterPickedKey, setTrendRank, shapeOverride, waitForMappingsHydrated })
   }
   const openPosterBrowserRef = useRef(openPosterBrowser)
   openPosterBrowserRef.current = openPosterBrowser
@@ -763,7 +765,7 @@ export function usePictorium(): PictoriumCtx {
     rotationPosters, rotationIncludeNonClean, rotationIncludeOriginal, titleOrigLang, autoRotateClean,
     defaultAutoRotateClean,
     autoRotateCleanOverride: autoRotateCleanExplicit ? autoRotateClean : null,
-    excludedPosters, accentColor, autoAccentColor, logoDisabled, setLogoDisabled,
+    excludedPosters, accentColor, autoAccentColor, accentColorTop, logoDisabled, setLogoDisabled,
     logoText, logoFont, setLogoText, setLogoFont,
     rotationBackdrops, autoRotateBackdrop, autoRotateBackdropOverride: autoRotateBackdropExplicit ? autoRotateBackdrop : null, defaultAutoRotateBackdrop, excludedBackdrops, backdrops,
     setLogoScale, setLogoOffsetX, setLogoOffsetY, networkLogo, networkLogoPosition, networkLogoFollowTitle,
@@ -825,7 +827,7 @@ export function usePictorium(): PictoriumCtx {
   }, [savePosterConfig, withSharedShapeStash])
 
   const saveCoverOnly = useCallback(async () => {
-    return saveCoverOnlyImpl(editorCtx, { editorCtx, mappingsMap, navigation, saveCoverOnlyPost, setAccentColor })
+    return saveCoverOnlyImpl(editorCtx, { editorCtx, mappingsMap, navigation, saveCoverOnlyPost, setAccentColor, setAccentColorTop })
   }, [saveCoverOnlyPost, editorCtx, navigation, mappingsMap, setAccentColor])
 
   const autoSaveExcludedPosters = useCallback(async (nextExcluded: string[], nextRotationPosters?: string[], nextPreviewPoster?: TMDBImage) => {
@@ -911,7 +913,7 @@ export function usePictorium(): PictoriumCtx {
     tvdbApiKey, setTvdbApiKey: setTvdbApiKeyFn,
     exportData, importData, removeRecentSearch: search.removeRecentSearch, clearRecentSearches: search.clearRecentSearches,
     copyUrl, copied,
-    accentColor, autoAccentColor, setAccentColor,
+    accentColor, autoAccentColor, setAccentColor, accentColorTop, setAccentColorTop,
     topEdgeColor, bottomEdgeColor,
     autoSaveExcludedPosters,
     autoSaveExcludedBackdrops,
@@ -955,7 +957,7 @@ export function usePictorium(): PictoriumCtx {
     refreshInstanceKeyPresence,
     serverKeyStatus,
     currentUserId,
-    accentColor, autoAccentColor, setAccentColor,
+    accentColor, autoAccentColor, setAccentColor, accentColorTop,
     topEdgeColor, bottomEdgeColor, autoSaveExcludedPosters, autoSaveExcludedBackdrops, prefetchTitle,
     trending.trending, trending.trendingError, trending.trendingStatus, trending.trendingUpdatedAt, trending.streamingCharts, trending.platformErrors, trending.mdblistAnimeList, trending.animeStatus, trending.animeSource, trending.animeUpdatedAt, trending.refreshNonce,
     trending.refreshLists, trending.loadPlatform,

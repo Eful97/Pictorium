@@ -33,6 +33,7 @@ export interface SaveCoverOnlyImplInputs {
   navigation: ReturnType<typeof useNavigation>
   saveCoverOnlyPost: () => Promise<boolean | undefined>
   setAccentColor: React.Dispatch<React.SetStateAction<string | null>>
+  setAccentColorTop: React.Dispatch<React.SetStateAction<string | null>>
 }
 
 export async function saveCoverOnlyImpl(ed: SaveCoverOnlyImplEditor, p: SaveCoverOnlyImplInputs) {
@@ -147,6 +148,7 @@ export async function saveCoverOnlyImpl(ed: SaveCoverOnlyImplEditor, p: SaveCove
     }
     editorCtx.resetPerTitleVisuals(navigation.selectedLogo)
     setAccentColor(null)
+    p.setAccentColorTop(null)
   }
   return ok
 }

@@ -56,7 +56,7 @@ export interface PosterDebugInput {
   readonly ageLabel: string | null
   readonly ageEphemeral: boolean
   readonly applyPreRelease: boolean
-  readonly accentOverride: { genreColor: string; rankColor: string } | null
+  readonly accentOverride: { genreColor?: string; rankColor?: string } | null
   readonly topLight: boolean
   readonly bottomLight: boolean
   readonly bottomActive: boolean
@@ -226,6 +226,7 @@ export function buildPosterDebugJson(input: PosterDebugInput): Record<string, un
       topShade,
       topShadeHeight,
       accentColor: accentOverride?.genreColor || null,
+      accentColorTop: accentOverride?.rankColor || null,
     },
     logos: {
       scale: logoScale,

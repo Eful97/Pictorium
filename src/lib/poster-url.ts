@@ -294,6 +294,8 @@ interface PosterState {
   accentColor?: string | null
   /** Colore auto-rilevato dal thumb client: se coincide con accentColor, `ac=` non si emette. */
   autoAccentColor?: string | null
+  /** Upper badge accent: hex = manual, "auto" = explicit automatic. */
+  accentColorTop?: string | null
   lang: string
   region?: string
   /** Formato data badge "in uscita" (preview sempre esplicita, WYSIWYG). */
@@ -781,6 +783,9 @@ export function buildPreviewUrl(ps: PosterState, bp: BadgeParams, configToken?: 
   // scavalcerebbe il calcolo server (tinta di scena) nella preview.
   const manualAccent = isManualAccent(ps.accentColor, ps.autoAccentColor) ? ps.accentColor : null
   if (manualAccent) params.push(`ac=${encodeURIComponent(manualAccent)}`)
+  // Without `act` the upper badge follows the bottom accent; "auto" also
+  // overrides a saved upper colour.
+  if (ps.accentColorTop) params.push(`act=${encodeURIComponent(ps.accentColorTop)}`)
   // Polarità badge (tl/bl) NON viene più emessa dalla preview: il server la
   // calcola sulla finestra del badge (badgeSampleWindow) e la preview carica
   // la stessa route, quindi WYSIWYG resta garantito. topEdgeColor/bottomEdgeColor

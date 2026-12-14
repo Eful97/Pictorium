@@ -125,6 +125,10 @@ export const BETTER_POSTER_VISUAL_DEFAULTS: VisualPresetValues =
     defaultTintStrength: 100,
     defaultGradientHeight: 35,
     defaultPreRelease: true,
+    // Riferimento BetterPoster: riga grigia senza placca (logo e riga più in
+    // alto, vedi `soft`) e placca superiore colorata, anche sul badge di riserva.
+    defaultBadgeStyle: "soft",
+    defaultRankingBadgeStyle: "colored",
   } as VisualPresetValues)
 
 /** Pictorium-native looks: same shared base, own style family + gradient. */

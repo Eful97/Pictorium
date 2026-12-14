@@ -24,6 +24,8 @@ export function useShapeSwitch({ selectedMapping, setPendingRemove }: {
 }) {
   const accentColor = usePSelector((v) => v.accentColor)
   const autoAccentColor = usePSelector((v) => v.autoAccentColor)
+  const accentColorTop = usePSelector((v) => v.accentColorTop)
+  const setAccentColorTop = usePSelector((v) => v.setAccentColorTop)
   const setAccentColor = usePSelector((v) => v.setAccentColor)
   const currentUserId = usePSelector((v) => v.currentUserId)
   const selected = usePSelector((v) => v.selected)
@@ -200,6 +202,7 @@ export function useShapeSwitch({ selectedMapping, setPendingRemove }: {
       // un null stashato non è mai un inherit intoccato. Preset a coppia.
       customBadge: ed.customBadge,
       accentColor: isManualAccent(accentColor, autoAccentColor) ? accentColor : null,
+      accentColorTop: accentColorTop ?? "auto",
       // Sfumatura ESCLUSA: ha profili dedicati per formato (flat = portrait,
       // landscapeBlur = landscape) e non passa più dallo stash.
     }
@@ -514,8 +517,12 @@ export function useShapeSwitch({ selectedMapping, setPendingRemove }: {
       setAccentColor(
         typeof restoredAccent === "string" && restoredAccent.length > 0 ? restoredAccent : autoAccentColor,
       )
+      const restoredTop = stashedTarget?.accentColorTop !== undefined
+        ? stashedTarget.accentColorTop
+        : savedEff?.accentColorTop
+      setAccentColorTop(typeof restoredTop === "string" && restoredTop.length > 0 ? restoredTop : null)
     }
-  }, [ed, removeBackdrop, selectedMapping, selected, currentUserId, shapeStashKey, setShapeStashKey, accentColor, autoAccentColor, setAccentColor, selectedLogo, setSelectedLogo, logos])
+  }, [ed, removeBackdrop, selectedMapping, selected, currentUserId, shapeStashKey, setShapeStashKey, accentColor, autoAccentColor, setAccentColor, accentColorTop, setAccentColorTop, selectedLogo, setSelectedLogo, logos])
 
   return { selectedStashKey, getShapeStash, handleShapeChange }
 }

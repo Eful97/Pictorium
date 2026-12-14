@@ -138,6 +138,7 @@ export async function PUT(req: NextRequest, { params }: { params: Promise<RouteP
       tvType: parsed.data.tvType ?? existing.tvType,
       tvStatus: parsed.data.tvStatus ?? existing.tvStatus,
       accentColor: parsed.data.accentColor ?? existing.accentColor,
+      accentColorTop: parsed.data.accentColorTop ?? existing.accentColorTop,
       badgeRank: parsed.data.badgeRank ?? existing.badgeRank,
       badgeLabel: parsed.data.badgeLabel ?? existing.badgeLabel,
       animeRank: hasField("animeRank") ? (parsed.data.animeRank ?? null) : existing.animeRank,

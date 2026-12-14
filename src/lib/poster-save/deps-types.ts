@@ -209,6 +209,7 @@ export interface PosterSaveDeps {
   accentColor: string | null
   /** Auto-rilevato: se coincide con accentColor, il mapping non congela alcun override. */
   autoAccentColor?: string | null
+  accentColorTop?: string | null
   logoDisabled: boolean
   setLogoDisabled: (v: boolean) => void
   /**

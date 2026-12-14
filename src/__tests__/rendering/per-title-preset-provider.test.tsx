@@ -202,7 +202,7 @@ describe("applyPerTitleVisualPreset portrait", () => {
       ed.applyVisualPreset(BETTER_POSTER_VISUAL_DEFAULTS, "portrait")
     })
     // Legacy path writes the global defaults …
-    expect((box.ed as PosterEditorCtx).defaultBadgeStyle).toBe("minimal")
+    expect((box.ed as PosterEditorCtx).defaultBadgeStyle).toBe("soft")
     // … and leaves the per-title logo local state alone.
     expect((box.ed as PosterEditorCtx).logoOffsetY).toBe(0)
   })

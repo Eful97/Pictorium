@@ -129,6 +129,8 @@ export const MOCK_CTX: PictoriumCtx = {
   accentColor: null,
   autoAccentColor: null,
   setAccentColor: stubFn,
+  accentColorTop: null,
+  setAccentColorTop: stubFn,
   stremioPreview: false,
   setStremioPreview: stubFn,
   stremioPreviewUrl: null,

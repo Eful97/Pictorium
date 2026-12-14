@@ -50,7 +50,7 @@ export function GenreStyleSection({ shape, onPreviewFamilyChange, styleDisabled,
         <BadgeStyleSelector
           groups={GENRE_STYLE_GROUPS}
           value={badgeStyle}
-          options={["shadow", "pill", "bar", "colored", "bordo", "vetro", "minimal", "ink", "tinta", "sfumato", "split", "editoriale", "credits", "notch-crema", "notch-vetro", "notch-inchiostro", "notch-sfumato"]}
+          options={["shadow", "pill", "bar", "colored", "bordo", "vetro", "soft", "minimal", "ink", "tinta", "sfumato", "split", "editoriale", "credits", "notch-crema", "notch-vetro", "notch-inchiostro", "notch-sfumato"]}
           onChange={(v) => {
             setBadgeStyle(v)
           }}

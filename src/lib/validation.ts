@@ -188,6 +188,7 @@ export const mappingSchema = z.object({
   // far arrivare stringhe arbitrarie al rendering SVG dei badge. Allineata
   // a poster-render-helpers.isValidHex (#rgb / #rrggbb) — finding 6.
   accentColor: z.string().regex(/^#[0-9a-fA-F]{3}([0-9a-fA-F]{3})?$/).nullable().optional(),
+  accentColorTop: z.string().regex(/^(auto|#[0-9a-fA-F]{3}([0-9a-fA-F]{3})?)$/).nullable().optional(),
   badgeExtra: z.string().nullable().optional(),
   badgeRank: z.number().int().min(0).nullable().optional(),
   badgeLabel: z.string().nullable().optional(),
@@ -373,6 +374,7 @@ export const mappingSchema = z.object({
     // Stessi vincoli dei flat (profilo legacy senza chiavi invariato).
     customBadge: z.string().max(40).nullable().optional(),
     accentColor: z.string().regex(/^#[0-9a-fA-F]{3}([0-9a-fA-F]{3})?$/).nullable().optional(),
+    accentColorTop: z.string().regex(/^(auto|#[0-9a-fA-F]{3}([0-9a-fA-F]{3})?)$/).nullable().optional(),
     badgePresetId: z.string().regex(RETIRED_PRESET_ID_RE).nullable().optional(),
     badgePresetRev: z.string().regex(RETIRED_PRESET_REV_RE).nullable().optional(),
     // Retired Badge Lab family map (profilo landscape): inert stored keys,
@@ -515,6 +517,7 @@ export const posterQuerySchema = z.object({
   /** Seasonal frame theme (ephemeral catalog context, canonical themes only). */
   theme: boundedQueryString(16),
   ac: boundedQueryString(10),
+  act: boundedQueryString(10),
   tl: boundedQueryString(8),
   bl: boundedQueryString(8),
   bs: boundedQueryString(16),

@@ -105,6 +105,14 @@ export const PORTRAIT_LOGO_MAX_HEIGHT_PCT = 25
 /** Calibrazione verticale portrait: il logo scende di 10px rispetto alla
  *  geometria base (margine + badge). Solo portrait (il landscape usa le sue
  *  costanti dedicate); passare come `topOffset` ai call site portrait. */
+/**
+ * Stile genere `soft` (look BetterPoster), solo portrait Standard: logo e riga
+ * genere/voto stanno più in alto. Margine logo in % dell'altezza, sollevamento
+ * riga in px sul canvas 500×750.
+ */
+export const SOFT_LOGO_BOTTOM_MARGIN_PCT = 18
+export const SOFT_ROW_LIFT_PX = 36
+
 export const PORTRAIT_LOGO_TOP_OFFSET = 10
 
 /** Vincoli logo sul canvas landscape 16:9 (usati da server, bound slider
