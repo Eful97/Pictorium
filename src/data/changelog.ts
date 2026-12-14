@@ -30,6 +30,16 @@ export interface ChangelogRelease {
  *  (which bumps on every commit and would leave the dot permanently on). */
 export const CHANGELOG: ChangelogRelease[] = [
   {
+    version: "1.29.9",
+    date: "2026-12-14",
+    title: "Release 1.29.9",
+    items: [
+      { type: "fix", text: "Settings fit small phones and short laptop screens, with the preview no longer clipped" },
+      { type: "fix", text: "The manual vote badge stays fully visible on episode thumbnails, with a Stremio and Nuvio preview" },
+      { type: "fix", text: "MDBList ratings show up on posters when the key is set as MDBLIST_API_KEY" },
+    ],
+  },
+  {
     version: "1.29.8",
     date: "2026-12-12",
     title: "Release 1.29.8",
