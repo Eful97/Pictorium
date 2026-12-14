@@ -1,4 +1,10 @@
-import { expect, test } from "@playwright/test"
+import { expect, test, type Page } from "@playwright/test"
+
+// Navigazione principale: barra diversa fra desktop e mobile, si clicca quella visibile.
+async function openCatalogs(page: Page) {
+  // Enter invece di click: su mobile l'indicatore dev di Next copre la barra in basso.
+  await page.getByRole("button", { name: "Cataloghi" }).filter({ visible: true }).first().press("Enter")
+}
 
 test.beforeEach(async ({ page }) => {
   await page.addInitScript(() => {
@@ -71,7 +77,7 @@ test("mixed catalog opens series absent from preview and restores focus on mobil
   })
   await page.goto("/")
   await expect(page.getByPlaceholder(/cerca/i)).toBeVisible({ timeout: 30_000 })
-  await page.getByRole("button", { name: "Sfoglia i cataloghi", exact: true }).click()
+  await openCatalogs(page)
   const card = page.getByRole("button", { name: "Audit mixed list — Serie TV" })
   await expect(card).toBeVisible()
   await card.focus()
@@ -107,7 +113,7 @@ test("a 400-title catalog loads thirty at a time and retries the next page", asy
   })
   await page.goto("/")
   await expect(page.getByPlaceholder(/cerca/i)).toBeVisible({ timeout: 30_000 })
-  await page.getByRole("button", { name: "Sfoglia i cataloghi", exact: true }).click()
+  await openCatalogs(page)
   await page.getByRole("button", { name: "Audit mixed list — Film" }).focus()
   await page.keyboard.press("Enter")
   const dialog = page.getByRole("dialog", { name: "Audit mixed list — Film" })
