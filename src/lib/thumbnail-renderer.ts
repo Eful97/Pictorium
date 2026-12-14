@@ -1925,7 +1925,7 @@ export async function renderEpisodeThumbnail(input: RenderEpisodeThumbnailInput)
     const raw = [voteBadge, customBadge].filter((b): b is ThumbnailBadge => b !== null).map((b) => badgeBody(b))
     const rawH = raw.reduce((sum, body) => sum + body.h, 0) + THUMBNAIL_BADGE_GAP * Math.max(0, raw.length - 1)
     const rawW = raw.reduce((max, body) => Math.max(max, body.w), 0)
-    const k = containScale(rawW, rawH, stackFrameBox.w, stackFrameBox.h, STACK_FRAME_MAX_UPSCALE)
+    const k = containScale(rawW, rawH, Math.min(stackFrameBox.w, maxW), stackFrameBox.h, STACK_FRAME_MAX_UPSCALE)
     stackScalePct = k * 100
     if (k !== 1) {
       stackGap = Math.max(1, Math.round(THUMBNAIL_BADGE_GAP * k))
@@ -1950,12 +1950,11 @@ export async function renderEpisodeThumbnail(input: RenderEpisodeThumbnailInput)
       ? cornerChipWidth + THUMBNAIL_BADGE_GAP > width - safeMarginX - topStackBody.w
       : false
   const maxOffsetX = Math.max(0, width - safeMarginX * 2 - widestBody)
-  // The margin is only the PRESET inset (where the corner buttons park the
-  // badge); manual drag is free up to the canvas edge, so the range extends
-  // by the inset on the edge side.
+  // Clients crop the sides of the 16:9 still (see the safe-margin doc), so a
+  // manual drag never pushes the stack past the horizontal safe margin.
   const offsetX = anchorRight
-    ? Math.max(-(maxOffsetX + safeMarginX), Math.min(safeMarginX, rawOffsetX))
-    : Math.max(-safeMarginX, Math.min(maxOffsetX + safeMarginX, rawOffsetX))
+    ? Math.max(-maxOffsetX, Math.min(0, rawOffsetX))
+    : Math.max(0, Math.min(maxOffsetX, rawOffsetX))
   // Notch filler: a top stack moves below it only when the two horizontal spans
   // (fillets included, plus the gap) meet. Bottom anchors never move.
   const stackLeftX = (anchorRight ? width - safeMarginX - widestBody : safeMarginX) + offsetX
@@ -1988,7 +1987,10 @@ export async function renderEpisodeThumbnail(input: RenderEpisodeThumbnailInput)
   let cursorTop = stackFrameBox
     ? Math.round(stackFrameBox.top + (stackFrameBox.h - stackH) / 2)
     : (anchorBottom ? height - safeMarginY - stackH : safeMarginY + bannerShift) + offsetY
-  const stackFrameLeft = stackFrameBox ? Math.round(stackFrameBox.left + (stackFrameBox.w - widestBody) / 2) : 0
+  // Clients crop the sides: a framed stack never leaves the horizontal safe span.
+  const stackFrameLeft = stackFrameBox
+    ? Math.max(safeMarginX, Math.min(width - safeMarginX - widestBody, Math.round(stackFrameBox.left + (stackFrameBox.w - widestBody) / 2)))
+    : 0
   let unionLeft = Number.POSITIVE_INFINITY
   let unionTop = Number.POSITIVE_INFINITY
   let unionRight = 0
