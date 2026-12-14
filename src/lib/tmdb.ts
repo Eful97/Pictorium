@@ -490,7 +490,7 @@ export async function resolveUserApiKeys(
     if (env) out.tmdb = { key: env, source: "env" }
   }
   if (allowInstanceFallback && !out.mdblist.key) {
-    const env = envWithFallback("MDBLIST_KEY")
+    const env = envWithFallback("MDBLIST_KEY") || process.env.MDBLIST_API_KEY
     if (env) out.mdblist = { key: env, source: "env" }
   }
   if (allowInstanceFallback && !out.tvdb.key) {
