@@ -382,7 +382,8 @@ test.describe("desktop global preview: search reachable without scroll", () => {
         { timeout: 45_000 },
       )
       .toBeGreaterThan(0)
-    expect(posterUrls.some((u) => u.includes("/api/poster/tv/1399"))).toBe(true)
+    // Il blob precedente resta visibile mentre il nuovo URL parte: attendi la richiesta.
+    await expect.poll(() => posterUrls.some((u) => u.includes("/api/poster/tv/1399")), { timeout: 45_000 }).toBe(true)
     // Preview-only selection: no staged save without explicit Save.
     await page.waitForTimeout(1200)
     expect(putUrls).toEqual([])

@@ -636,7 +636,7 @@ export function SettingsPanel({ setSettingsOpen, exportData, importData, mobile,
               role="tab"
               aria-selected={isActive}
               onClick={() => requestTabChange(tab.id)}
-              className={`flex items-center gap-2 py-3 px-3.5 text-xs sm:text-sm font-semibold border-b-2 transition cursor-pointer shrink-0 whitespace-nowrap ${
+              className={`flex items-center gap-2 py-3 md:[@media(max-height:819px)]:py-2 px-3.5 text-xs sm:text-sm font-semibold border-b-2 transition cursor-pointer shrink-0 whitespace-nowrap ${
                 isActive
                   ? "border-accent-orange text-accent-orange"
                   : "border-transparent text-zinc-400 hover:text-zinc-200"
@@ -737,7 +737,7 @@ export function SettingsPanel({ setSettingsOpen, exportData, importData, mobile,
             preview column into scroll at 720p/768p. */}
         <p
           data-testid="format-target-hint"
-          className="mt-1 text-[10px] text-muted leading-snug md:[@media(max-height:819px)]:hidden"
+          className="mt-1 text-[10px] text-muted leading-snug [@media(max-height:699px)]:hidden md:[@media(max-height:819px)]:hidden"
         >
           {t("ui.formatTargetHint")}
         </p>
@@ -873,7 +873,7 @@ export function SettingsPanel({ setSettingsOpen, exportData, importData, mobile,
   ) : null
 
   const footer = (
-    <div className="settings-dialog-footer border-t border-white/10 bg-[#0d0d10]/95 backdrop-blur-md px-4 sm:px-6 py-2 sm:py-3 pb-[max(0.5rem,env(safe-area-inset-bottom))] sm:pb-[max(0.75rem,env(safe-area-inset-bottom))] flex flex-col sm:flex-row items-center justify-between gap-3 shrink-0">
+    <div className="settings-dialog-footer border-t border-white/10 bg-[#0d0d10]/95 backdrop-blur-md px-4 sm:px-6 py-2 sm:py-3 pb-[max(0.5rem,env(safe-area-inset-bottom))] sm:pb-[max(0.75rem,env(safe-area-inset-bottom))] md:[@media(max-height:819px)]:py-2 md:[@media(max-height:819px)]:pb-2 flex flex-col sm:flex-row items-center justify-between gap-3 shrink-0">
       <div className="flex items-center justify-between gap-3 sm:block text-left">
         <p role="status" data-testid="settings-save-status" className="text-xs text-zinc-400 select-none">
           {syncStatusText}
