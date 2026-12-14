@@ -19,7 +19,7 @@ Il resolver `/meta` di Pictorium risolve gli id **solo** da `tt...` (IMDb) o
 `provider:id` (es. `tmdb:12345`). Un **numero nudo** viene trattato solo come
 fallback TMDB ed è un id non portabile → evitare sempre.
 
-Risoluzione dell'id (helper `catalogMetaId` in `catalog-handler.ts`):
+Risoluzione dell'id (helper `catalogMetaId` in `catalog-handler/meta.ts`):
 IMDb-first — se la fonte fornisce un `imdbId` valido (`tt` + 7-10 cifre,
 fail-closed come `isValidImdbId` in `imdb-csv.ts`; normalizzato in minuscolo
 perché il resolver `/meta` matcha il prefisso `tt` minuscolo) l'id del meta
@@ -330,7 +330,7 @@ incluso, base + variant chart, `all`/mixed per le overall). Additiva: le entry l
   `justwatch` = solo JW verificato (non supportato = omesso/vuoto onesto,
   outage = throw → retention). Provenance sul pin come i legacy.
 - **Righe miste:** gli snapshot `stream2:` portano `mediaType` reale per riga
-  (`tmdb.media_type`); il serving (`catalog-handler.ts`, ramo dedicato PRIMA
+  (`tmdb.media_type`); il serving (`catalog-handler/stream.ts`, ramo dedicato PRIMA
   dell'else platform, tipo route `all` ammesso solo per id `all`) preserva
   ordine/rank/tipo senza duplicare/splittare/rinumerare; gli item film
   portano gli hint video Easy come i movie, le serie restano byte-identiche.
@@ -1016,6 +1016,7 @@ regionale JW > base; liste custom con split `— Film/Serie TV` per `mixed`):
 - `src/app/api/streaming-availability/route.ts` — route discovery read-only
 - `src/app/api/streaming-catalog/route.ts` — browse read-only (proiezione TMDB originale, zero renderer)
 - `src/lib/catalog-handler.ts` — `pictoriumCatalog(req, mediaType, rawId, userParam, configParam)` (logica unica). `userParam` (param `u=`/`user`) è il profilo UUID: entra nel cache key come `:u<uuid>` e nei poster URL come `user` (`&u=`). `configParam` è il config token (`config=`).
+- `src/lib/catalog-handler/` — un modulo per famiglia: `search.ts`, `custom.ts` (addon inclusi), `jw.ts`, `anime.ts`, `stream.ts`, `platform.ts`; contesto e flag di ritorno in `branch.ts`. `catalog-handler.ts` tiene rate limit, chiavi, config, chart pin, cache key, post-filtro e TTL. I moduli figli non importano mai dal file principale.
 - `src/lib/ranking-source.ts` — selezione fonte Top 20 (pura, client-safe)
 - `src/lib/custom-ranking.ts` — Top 20 da lista custom (unica funzione condivisa)
 - `src/lib/streaming-ranking.ts` — Top 10 di una lista streaming come fonte ranking (pin condiviso, rank ufficiali 1..10)
