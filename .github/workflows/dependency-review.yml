@@ -1,0 +1,25 @@
+name: Dependency Review
+
+# Blocks a PR that introduces a dependency with a known high/critical
+# vulnerability or a licence incompatible with this repository's AGPL-3.0.
+on:
+  pull_request:
+    branches: [master, main]
+    paths:
+      - package.json
+      - package-lock.json
+      - .github/workflows/**
+
+permissions:
+  contents: read
+
+jobs:
+  dependency-review:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/dependency-review-action@bbc44d14a204704ccc493733616cd1e93a0321ec # v5.0.1
+        with:
+          fail-on-severity: high
+          # Source-available licences are not compatible with an AGPL repo.
+          deny-licenses: BUSL-1.1, SSPL-1.0

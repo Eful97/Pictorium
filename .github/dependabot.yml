@@ -1,15 +1,50 @@
-# Automated updates for the GitHub Actions used by .github/workflows/*.yml.
+# Automated updates: GitHub Actions, npm and the Docker base image.
 #
 # Actions are pinned to immutable 40-hex commit SHAs (with a `# vN` version
 # comment). Dependabot keeps them current: it bumps the SHA and the adjacent
 # version comment together, so pinning never freezes us on a stale action.
+#
+# Commit subjects must match scripts/check-commit-subjects.mjs, hence the
+# explicit `commit-message.prefix` on every ecosystem.
 version: 2
 updates:
   - package-ecosystem: "github-actions"
     directory: "/"
     schedule:
       interval: "weekly"
+    commit-message:
+      prefix: "ci"
     # One weekly PR for all action bumps instead of one PR per action.
     groups:
       github-actions:
         patterns: ["*"]
+
+  - package-ecosystem: "npm"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+    open-pull-requests-limit: 5
+    commit-message:
+      prefix: "chore(deps)"
+      prefix-development: "chore(deps-dev)"
+    # Majors (Next, React, sharp, ...) can change rendering/output: they are
+    # never auto-proposed; bump them by hand with the visual suite. Security
+    # updates are not subject to `ignore` and still arrive for any version.
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
+    groups:
+      npm-minor-patch:
+        update-types: ["minor", "patch"]
+
+  - package-ecosystem: "docker"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+    commit-message:
+      prefix: "build(deps)"
+    # The image tracks Node 22 (package.json engines); move to another major
+    # deliberately, not via a bot PR.
+    ignore:
+      - dependency-name: "node"
+        update-types: ["version-update:semver-major"]

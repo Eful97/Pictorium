@@ -1,0 +1,37 @@
+name: Catalog / manifest problem
+description: Empty or broken catalog, manifest won't install, id not resolved, AIOMetadata import fails.
+labels: [catalog]
+body:
+  - type: input
+    id: version
+    attributes:
+      label: Pictorium version
+    validations:
+      required: true
+  - type: dropdown
+    id: client
+    attributes:
+      label: Client
+      options: [Stremio, Nuvio, AIOMetadata, Jellyfin, Other]
+    validations:
+      required: true
+  - type: input
+    id: manifest
+    attributes:
+      label: Manifest URL (without your API keys / config token)
+  - type: input
+    id: id
+    attributes:
+      label: Title id that fails
+      description: e.g. tt0111161, tmdb:603, tvdb:81189, kitsu:1
+  - type: textarea
+    id: what
+    attributes:
+      label: What do you see instead of the expected catalog?
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Server logs or the failing response
+      render: shell

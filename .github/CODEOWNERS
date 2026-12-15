@@ -1,0 +1,7 @@
+# Reviewers auto-requested on PRs touching security-sensitive paths.
+# Add "Require review from Code Owners" to branch protection to enforce it.
+* @Eful97
+/.github/ @Eful97
+/Dockerfile @Eful97
+/entrypoint.sh @Eful97
+/SECURITY.md @Eful97
