@@ -134,6 +134,15 @@ and/or the trend badges. Full architecture: `.agents/catalog.md`.
 - Artwork images live on `https://artworks.thetvdb.com` (fixed CDN host, SSRF-allowlisted
   in `imgSrc` alongside `image.tmdb.org`).
 
+## Theatrical snapshot (`src/lib/theatrical-remote.ts`, `src/lib/pre-digital-detect.ts`)
+
+"Al cinema" / "Prossimamente" (poster) and the hide-unreleased catalog filter share `detectPreDigital`:
+
+1. **Snapshot** from repo `pictorium-theatrical-database` (`theatrical.json`, GitHub Action daily from TMDB `now_playing`/`upcoming` per region). Same loader pattern as `av-specs-remote.ts` (background refresh, ETag, fail-closed, shrink guard) but **no bundled seed** and ignored when `generatedAt` is older than 72 h. Region covered + id listed = proof of pre-digital (TMDB `release_dates`/`watch/providers` only as early exit); region covered + id absent = normal poster, zero network.
+2. **Live fallback** (no usable snapshot): TMDB `release_dates` type 4 + watch providers first; JustWatch (`hasJWOffers`) only when `availabilityProbeCanMatter` says the verdict can still change.
+
+Env `PICTORIUM_THEATRICAL_URL` (`off`) / `PICTORIUM_THEATRICAL_REFRESH_HOURS` (default 6). Status page card: `/api/health` → `theatrical`.
+
 ## Shared rules
 
 - Key precedence for unified-resolver consumers (`resolveUserApiKeys` in

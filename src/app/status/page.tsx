@@ -55,6 +55,17 @@ interface HealthData {
     movieCount?: number | null
     seriesCount?: number | null
   }
+  theatrical?: {
+    enabled: boolean
+    source: "remote" | "bundled"
+    refreshedAt: string | null
+    refreshHours: number
+    recordCount: number
+    snapshotDate: string | null
+    active: boolean
+    inTheatersCount: number | null
+    upcomingCount: number | null
+  }
 }
 
 interface CacheTagEntry {
@@ -163,6 +174,21 @@ function QualityDbCard({ quality }: { quality?: HealthData["quality"] }) {
         <>
           <StatusRow label={t("ui.statusQualityMovies")} ok={quality.movieCount == null ? null : true} extra={quality.movieCount ?? t("ui.statusFillerUnavailable")} />
           <StatusRow label={t("ui.statusQualitySeries")} ok={quality.seriesCount == null ? null : true} extra={quality.seriesCount ?? t("ui.statusFillerUnavailable")} />
+        </>
+      )}
+    </DbProvenanceCard>
+  )
+}
+
+/** Theatrical (in theaters / upcoming) database provenance: same layout/fail-open as the quality card. */
+function TheatricalDbCard({ theatrical }: { theatrical?: HealthData["theatrical"] }) {
+  return (
+    <DbProvenanceCard db={theatrical} title={t("ui.statusTheatricalTitle")} testId="status-theatrical-card">
+      {theatrical && (
+        <>
+          <StatusRow label={t("ui.statusTheatricalActive")} ok={theatrical.active ? true : null} extra={theatrical.active ? t("ui.statusTheatricalActiveYes") : t("ui.statusTheatricalActiveNo")} />
+          <StatusRow label={t("ui.statusTheatricalInTheaters")} ok={theatrical.inTheatersCount == null ? null : true} extra={theatrical.inTheatersCount ?? t("ui.statusFillerUnavailable")} />
+          <StatusRow label={t("ui.statusTheatricalUpcoming")} ok={theatrical.upcomingCount == null ? null : true} extra={theatrical.upcomingCount ?? t("ui.statusFillerUnavailable")} />
         </>
       )}
     </DbProvenanceCard>
@@ -430,7 +456,7 @@ export default function StatusPage() {
         {loading && <p className="text-zinc-400 mt-4">{t("ui.statusLoading")}</p>}
         {error && <p className="text-red-400 mt-4">{t("ui.statusError", { msg: error })}</p>}
         {/* Filler card stays visible on a failed health fetch (honest unavailable row). */}
-        {!loading && !data && <div className="mt-6 space-y-6"><AnimeFillerCard /><QualityDbCard /></div>}
+        {!loading && !data && <div className="mt-6 space-y-6"><AnimeFillerCard /><QualityDbCard /><TheatricalDbCard /></div>}
         {data && (
           <div className="mt-6 space-y-6">
             <div className="surface-card border-white/10 rounded-2xl p-5 shadow-xl">
@@ -463,6 +489,8 @@ export default function StatusPage() {
             <AnimeFillerCard filler={data.filler} />
 
             <QualityDbCard quality={data.quality} />
+
+            <TheatricalDbCard theatrical={data.theatrical} />
 
             <div className="surface-card border-white/10 rounded-2xl p-5 shadow-xl">
               <h2 className="text-base font-semibold mb-3">{t("ui.statusStorage")}</h2>

@@ -168,6 +168,31 @@ describe("StatusPage quality database card", () => {
     expect(within(card).getByText("4321")).toBeInTheDocument()
   })
 
+  it("renders the theatrical database card with snapshot date and counts", async () => {
+    stubStatusFetch({
+      ...baseHealth,
+      theatrical: {
+        enabled: true, source: "remote", refreshedAt: REFRESHED_AT, refreshHours: 6, recordCount: 77,
+        snapshotDate: "2026-11-09T03:24:10.000Z", active: true, inTheatersCount: 51, upcomingCount: 26,
+      },
+    })
+    render(<StatusPage />)
+    const card = await screen.findByTestId("status-theatrical-card")
+    expect(within(card).getByText("ui.statusTheatricalTitle")).toBeInTheDocument()
+    expect(card.querySelector("time")!.getAttribute("datetime")).toBe(REFRESHED_AT)
+    expect(within(card).getByText("ui.statusTheatricalActiveYes")).toBeInTheDocument()
+    expect(within(card).getByText("2026-11-09T03:24:10.000Z")).toBeInTheDocument()
+    expect(within(card).getByText("51")).toBeInTheDocument()
+    expect(within(card).getByText("26")).toBeInTheDocument()
+  })
+
+  it("theatrical card stays honest when the payload has no theatrical field", async () => {
+    stubStatusFetch(baseHealth)
+    render(<StatusPage />)
+    const card = await screen.findByTestId("status-theatrical-card")
+    expect(within(card).getByText("ui.statusFillerUnavailable")).toBeInTheDocument()
+  })
+
   it("shows an unavailable row when the payload has no quality field", async () => {
     stubStatusFetch(baseHealth)
     render(<StatusPage />)

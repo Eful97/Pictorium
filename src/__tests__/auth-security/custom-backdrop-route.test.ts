@@ -61,6 +61,8 @@ vi.mock("@/lib/justwatch", () => ({
   getJWTitleQuality: vi.fn(async () => null),
   jwRankingsRemainingMs: vi.fn(() => null),
   jwTitlesRemainingMs: vi.fn(() => null),
+  jwAvailabilityRemainingMs: vi.fn(() => null),
+  hasJWOffers: vi.fn(async () => null),
   JW_DIGITAL_MONETIZATION_MODES: ["FLATRATE", "FREE", "BUY", "RENT", "ADS"],
 }))
 
