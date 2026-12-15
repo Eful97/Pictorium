@@ -30,6 +30,14 @@ export interface ChangelogRelease {
  *  (which bumps on every commit and would leave the dot permanently on). */
 export const CHANGELOG: ChangelogRelease[] = [
   {
+    version: "1.30.0",
+    date: "2026-12-15",
+    title: "Release 1.30.0",
+    items: [
+      { type: "feature", text: "BetterPoster preset refined: no veil, lighter bottom tint (80%) and an explicit top shade height" },
+    ],
+  },
+  {
     version: "1.29.9",
     date: "2026-12-15",
     title: "Release 1.29.9",
