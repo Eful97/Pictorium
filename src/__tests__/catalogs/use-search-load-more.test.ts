@@ -56,6 +56,24 @@ describe("useSearch loadMore", () => {
     expect(result.current.searchPage).toBe(2)
   })
 
+  it("un titolo ripetuto su due pagine compare una sola volta (chiave React unica)", async () => {
+    mockedHttp.mockResolvedValueOnce(pageOf([1, 55694], "movie", 3))
+    mockedHttp.mockResolvedValueOnce(pageOf([55694, 3], "movie", 3)) // TMDB sposta i risultati tra le richieste
+    const { result } = renderHook(() => useSearch("k", "it"))
+    act(() => {
+      result.current.setQuery("batman")
+    })
+    await act(async () => {
+      await result.current.doSearch("batman", 1)
+    })
+    await act(async () => {
+      await result.current.loadMore()
+    })
+    const keys = result.current.results.map((r) => `${r.media_type}:${r.id}`)
+    expect(keys).toEqual(["movie:1", "movie:55694", "movie:3"])
+    expect(new Set(keys).size).toBe(keys.length)
+  })
+
   it("loadMoreFiltered prosegue finché non accumula targetNew match", async () => {
     mockedHttp.mockResolvedValueOnce(mixedPage(1, 20)) // pagina 1: setup via doSearch diretto
     const { result } = renderHook(() => useSearch("k", "it"))
