@@ -392,6 +392,10 @@
   "ui.badgeFrameUseGlobal": "Använd den globala ramen",
   "ui.logoFrameAlignUp": "Flytta logotypen uppåt",
   "ui.logoFrameAlignDown": "Flytta logotypen nedåt",
+
+  "ui.badgeFrameAlignUp": "Move up in the frame",
+
+  "ui.badgeFrameAlignDown": "Move down in the frame",
   "ui.badgeFrameReset": "Återställ till automatisk",
   "ui.topBadgeAnchor": "Placering av rankingbadge",
   "ui.extraBadgeAnchor": "Placering av extrabadge",

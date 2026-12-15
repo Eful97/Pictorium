@@ -392,6 +392,10 @@
   "ui.badgeFrameUseGlobal": "Použít globální rámeček",
   "ui.logoFrameAlignUp": "Posunout logo nahoru",
   "ui.logoFrameAlignDown": "Posunout logo dolů",
+
+  "ui.badgeFrameAlignUp": "Move up in the frame",
+
+  "ui.badgeFrameAlignDown": "Move down in the frame",
   "ui.badgeFrameReset": "Obnovit automatické",
   "ui.topBadgeAnchor": "Pozice odznaku žebříčku",
   "ui.extraBadgeAnchor": "Pozice dodatečného odznaku",

@@ -392,6 +392,10 @@
   "ui.badgeFrameUseGlobal": "全体の枠を使用",
   "ui.logoFrameAlignUp": "ロゴを上へ",
   "ui.logoFrameAlignDown": "ロゴを下へ",
+
+  "ui.badgeFrameAlignUp": "Move up in the frame",
+
+  "ui.badgeFrameAlignDown": "Move down in the frame",
   "ui.badgeFrameReset": "自動に戻す",
   "ui.topBadgeAnchor": "ランキングバッジの位置",
   "ui.extraBadgeAnchor": "追加バッジの位置",

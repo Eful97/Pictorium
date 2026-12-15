@@ -485,6 +485,29 @@ describe("allineamento logo (5° componente `a`)", () => {
     expect(p.get("lfr")).toBe("10,20,300,200,1")
     expect(p.get("nfrf")).toBe("10,20,300,200")
   })
+  it("rank/extra: stesso significato assoluto, il centro (default storico) non scrive suffisso", async () => {
+    const m = await import("@/lib/badge-frame")
+    const p = new URLSearchParams("rfr=10,20,300,200,1&xfr=10,20,300,200,0&lfr=10,20,300,200,2&gfr=10,20,300,200,0")
+    m.canonicalizeFrameParams(p, false)
+    expect(p.get("rfr")).toBe("10,20,300,200")
+    expect(p.get("xfr")).toBe("10,20,300,200,0")
+    expect(p.get("lfr")).toBe("10,20,300,200")
+    expect(p.get("gfr")).toBe("10,20,300,200")
+    const q = new URLSearchParams("rfr=10,20,300,200,2")
+    m.canonicalizeFrameParams(q, false)
+    expect(q.get("rfr")).toBe("10,20,300,200,2")
+  })
+  it("frameAlignY / frameWithAlignY: default per famiglia, nessun suffisso al default", async () => {
+    const m = await import("@/lib/badge-frame")
+    const f = { x: 1, y: 2, w: 30, h: 40 }
+    expect(m.frameAlignY("logo", f)).toBe("bottom")
+    expect(m.frameAlignY("rank", f)).toBe("middle")
+    expect(m.frameWithAlignY("rank", f, "middle")).toEqual(f)
+    expect(m.frameWithAlignY("rank", f, "top").a).toBe(0)
+    expect(m.frameWithAlignY("rank", f, "bottom").a).toBe(2)
+    expect(m.frameWithAlignY("logo", f, "bottom")).toEqual(f)
+    expect(m.frameWithAlignY("logo", f, "middle").a).toBe(1)
+  })
   it("move/resize/notch/clamp preservano `a`", async () => {
     const m = await import("@/lib/badge-frame")
     const f = { x: 100, y: 100, w: 300, h: 200, a: 1 as const }

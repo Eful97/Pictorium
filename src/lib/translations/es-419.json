@@ -392,6 +392,10 @@
   "ui.badgeFrameUseGlobal": "Usar el marco global",
   "ui.logoFrameAlignUp": "Subir el logo",
   "ui.logoFrameAlignDown": "Bajar el logo",
+
+  "ui.badgeFrameAlignUp": "Move up in the frame",
+
+  "ui.badgeFrameAlignDown": "Move down in the frame",
   "ui.badgeFrameReset": "Restablecer automático",
   "ui.topBadgeAnchor": "Posición de la insignia de ranking",
   "ui.extraBadgeAnchor": "Posición de la insignia extra",

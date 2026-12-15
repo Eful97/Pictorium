@@ -388,6 +388,10 @@
   "ui.badgeFrameUseGlobal": "Utiliser le cadre global",
   "ui.logoFrameAlignUp": "Monter le logo",
   "ui.logoFrameAlignDown": "Descendre le logo",
+
+  "ui.badgeFrameAlignUp": "Move up in the frame",
+
+  "ui.badgeFrameAlignDown": "Move down in the frame",
   "ui.badgeFrameReset": "Rétablir l’automatique",
   "ui.topBadgeAnchor": "Position du badge de classement",
   "ui.extraBadgeAnchor": "Position du badge supplémentaire",

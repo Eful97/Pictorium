@@ -393,6 +393,10 @@
   "ui.badgeFrameUseGlobal": "Dùng khung chung",
   "ui.logoFrameAlignUp": "Dời logo lên",
   "ui.logoFrameAlignDown": "Dời logo xuống",
+
+  "ui.badgeFrameAlignUp": "Move up in the frame",
+
+  "ui.badgeFrameAlignDown": "Move down in the frame",
   "ui.badgeFrameReset": "Đặt lại tự động",
   "ui.topBadgeAnchor": "Vị trí huy hiệu xếp hạng",
   "ui.extraBadgeAnchor": "Vị trí huy hiệu bổ sung",

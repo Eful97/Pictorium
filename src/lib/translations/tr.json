@@ -392,6 +392,10 @@
   "ui.badgeFrameUseGlobal": "Genel çerçeveyi kullan",
   "ui.logoFrameAlignUp": "Logoyu yukarı taşı",
   "ui.logoFrameAlignDown": "Logoyu aşağı taşı",
+
+  "ui.badgeFrameAlignUp": "Move up in the frame",
+
+  "ui.badgeFrameAlignDown": "Move down in the frame",
   "ui.badgeFrameReset": "Otomatiğe sıfırla",
   "ui.topBadgeAnchor": "Sıralama rozetinin konumu",
   "ui.extraBadgeAnchor": "Ek rozetin konumu",

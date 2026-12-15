@@ -392,6 +392,10 @@
   "ui.badgeFrameUseGlobal": "استخدام الإطار العام",
   "ui.logoFrameAlignUp": "تحريك الشعار للأعلى",
   "ui.logoFrameAlignDown": "تحريك الشعار للأسفل",
+
+  "ui.badgeFrameAlignUp": "Move up in the frame",
+
+  "ui.badgeFrameAlignDown": "Move down in the frame",
   "ui.badgeFrameReset": "استعادة التلقائي",
   "ui.topBadgeAnchor": "موضع شارة الترتيب",
   "ui.extraBadgeAnchor": "موضع الشارة الإضافية",

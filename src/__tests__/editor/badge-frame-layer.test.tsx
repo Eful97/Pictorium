@@ -361,6 +361,23 @@ describe("frame selection: rest, hover, selected", () => {
     await waitFor(() => expect(ctx().defaultLogoFrame).toBe("100,500,300,200"))
   })
 
+  it("rank: le frecce partono dal centro (default storico) e scrivono alto/basso", async () => {
+    seedDefaults({ rankFrame: "100,500,300,200" })
+    const withRank = payload()
+    ;(withRank.badges.families as Record<string, unknown>).rank = { top: 400, left: 100, w: 200, h: 80 }
+    ;(withRank.badges as Record<string, unknown>).kind = "rank"
+    stubFetch(withRank)
+    const { ctx } = renderLayer(LAYER)
+    await screen.findByTestId("badge-frame-rank")
+    selectFrame("badge-frame-rank")
+    fireEvent.click(await screen.findByTestId("rank-frame-align-up"))
+    await waitFor(() => expect(ctx().defaultRankFrame).toBe("100,500,300,200,0"))
+    fireEvent.click(screen.getByTestId("rank-frame-align-down"))
+    await waitFor(() => expect(ctx().defaultRankFrame).toBe("100,500,300,200"))
+    fireEvent.click(screen.getByTestId("rank-frame-align-down"))
+    await waitFor(() => expect(ctx().defaultRankFrame).toBe("100,500,300,200,2"))
+  })
+
   it("le altre famiglie non mostrano le frecce di allineamento", async () => {
     seedDefaults({ qualityFrame: "100,200,300,400" })
     stubFetch(payload())

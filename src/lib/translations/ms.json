@@ -393,6 +393,10 @@
   "ui.badgeFrameUseGlobal": "Guna bingkai global",
   "ui.logoFrameAlignUp": "Alih logo ke atas",
   "ui.logoFrameAlignDown": "Alih logo ke bawah",
+
+  "ui.badgeFrameAlignUp": "Move up in the frame",
+
+  "ui.badgeFrameAlignDown": "Move down in the frame",
   "ui.badgeFrameReset": "Tetapkan semula kepada automatik",
   "ui.topBadgeAnchor": "Kedudukan lencana kedudukan",
   "ui.extraBadgeAnchor": "Kedudukan lencana ekstra",

@@ -392,6 +392,10 @@
   "ui.badgeFrameUseGlobal": "Użyj globalnej ramki",
   "ui.logoFrameAlignUp": "Przesuń logo w górę",
   "ui.logoFrameAlignDown": "Przesuń logo w dół",
+
+  "ui.badgeFrameAlignUp": "Move up in the frame",
+
+  "ui.badgeFrameAlignDown": "Move down in the frame",
   "ui.badgeFrameReset": "Przywróć automatyczne",
   "ui.topBadgeAnchor": "Położenie odznaki rankingu",
   "ui.extraBadgeAnchor": "Położenie dodatkowej odznaki",

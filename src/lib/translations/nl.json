@@ -392,6 +392,10 @@
   "ui.badgeFrameUseGlobal": "Globaal kader gebruiken",
   "ui.logoFrameAlignUp": "Logo omhoog",
   "ui.logoFrameAlignDown": "Logo omlaag",
+
+  "ui.badgeFrameAlignUp": "Move up in the frame",
+
+  "ui.badgeFrameAlignDown": "Move down in the frame",
   "ui.badgeFrameReset": "Terugzetten naar automatisch",
   "ui.topBadgeAnchor": "Positie ranglijstbadge",
   "ui.extraBadgeAnchor": "Positie extra badge",

@@ -392,6 +392,10 @@
   "ui.badgeFrameUseGlobal": "Folosește cadrul global",
   "ui.logoFrameAlignUp": "Mută logoul în sus",
   "ui.logoFrameAlignDown": "Mută logoul în jos",
+
+  "ui.badgeFrameAlignUp": "Move up in the frame",
+
+  "ui.badgeFrameAlignDown": "Move down in the frame",
   "ui.badgeFrameReset": "Revino la automat",
   "ui.topBadgeAnchor": "Poziția insignei de clasament",
   "ui.extraBadgeAnchor": "Poziția insignei suplimentare",

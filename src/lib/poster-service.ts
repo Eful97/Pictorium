@@ -21,7 +21,7 @@ import { isNetworkStudio, shouldSuppressExtraTopBadgeForNetwork } from "./poster
 import { isPosterFreshScope, DEFAULT_POSTER_FRESH_SCOPE } from "./types"
 import { isRibbonRankingStyle, notchMaterialOf, isBottomSeparateRatingsStyle, columnNotchMaterialOf, isNotchSeparateRatingsStyle, isAgeBadgeStyle, isAwardBadgeMode, getSeparateRatingsStyleForShape, normalizeExtraBadgeStyleForRender, DEFAULT_AGE_BADGE_STYLE, DEFAULT_AWARD_BADGE_MODE, resolveSeparateBottomLight, isRingColumnStyle, isRingBottomStyle, ringVoteVariantOf, type SeparateBottomVariant, type AgeBadgeStyle, type AwardBadgeMode } from "./badge-styles"
 import { normalizeBadgeFont } from "./badge-svg-shared"
-import { type BadgeFrame, type BadgeFrames, framedFlags, frameShapeApplies, frameShapeSpec, frameToPx, renderedFrameLayout } from "./badge-frame"
+import { type BadgeFrame, type BadgeFrames, frameAlignY, framedFlags, frameShapeApplies, frameShapeSpec, frameToPx, renderedFrameLayout } from "./badge-frame"
 import { isEffectiveFreshLayout, isFreshRank, prepareFreshReconstructedBackground, type FreshOverlayGeometry } from "./fresh-layout"
 import { type CardOverlayGeometry } from "./card-layout"
 import { isEffectiveCardLayout } from "./card-layout-skins"
@@ -969,7 +969,11 @@ export async function generatePosterBuffer(input: GenerationInput): Promise<Buff
   if (topFrameBox && finalRankBadge) {
     const topBody = badgeBody(finalRankBadge)
     finalRankLeft = topFrameBox.left + Math.round((topFrameBox.w - topBody.w) / 2)
-    finalRankTop = topFrameBox.top + Math.round((topFrameBox.h - topBody.h) / 2)
+    // Verticale: `a` assente = centro (storico, byte-identico); alto/basso a filo del bordo.
+    const topAlign = topFrame ? frameAlignY(topBadge?.type === "extra" ? "extra" : "rank", topFrame) : "middle"
+    finalRankTop = topAlign === "top" ? topFrameBox.top
+      : topAlign === "bottom" ? topFrameBox.top + topFrameBox.h - topBody.h
+      : topFrameBox.top + Math.round((topFrameBox.h - topBody.h) / 2)
   }
   // Occupante centrale dello slot alto per lo shrink dei laterali
   // (network/qualità): il badge rank/extra, o il genere spostato in alto.

@@ -1,7 +1,7 @@
 import type { Dispatch, SetStateAction } from "react"
 import { RESIZE_CORNERS } from "@/components/settings/drag-layer/constants"
 import type { FrameFamily, FrameGesture } from "@/components/settings/drag-layer/frame"
-import { serializeBadgeFrame, type BadgeFrame, type FrameCorner } from "@/lib/badge-frame"
+import { frameAlignY, frameSupportsAlignY, frameWithAlignY, serializeBadgeFrame, type BadgeFrame, type FrameAlignY, type FrameCorner } from "@/lib/badge-frame"
 
 /** Props of one framed rect (cornice): the frame state of its family, plus the parent handlers. */
 export interface BadgeFrameRectProps {
@@ -98,25 +98,23 @@ export function BadgeFrameRect({
           {t("ui.badgeFrameReset")}
         </button>
       )}
-      {family === "logo" && explicit && frameSel === family && (() => {
-        // Allineamento verticale del logo nella cornice: 0 basso (a assente), 1 centro, 2 alto.
-        const step = live.a === 0 ? 2 : live.a === 1 ? 1 : 0
-        const setStep = (s: number) => {
-          const box = { x: live.x, y: live.y, w: live.w, h: live.h }
-          writeFrame("logo", s === 2 ? { ...box, a: 0 } : s === 1 ? { ...box, a: 1 } : box)
-        }
+      {frameSupportsAlignY(family) && explicit && frameSel === family && (() => {
+        // Allineamento verticale nella cornice (logo, rank, extra): 0 basso, 1 centro, 2 alto.
+        const STEPS: readonly FrameAlignY[] = ["bottom", "middle", "top"]
+        const step = STEPS.indexOf(frameAlignY(family, live))
+        const setStep = (s: number) => writeFrame(family, frameWithAlignY(family, live, STEPS[s]))
         const btn = "h-5 w-5 rounded bg-black/70 text-[10px] leading-none text-fuchsia-100 hover:bg-black/90 disabled:opacity-40"
         return (
           <div
-            data-testid="logo-frame-align-group"
+            data-testid={`${family}-frame-align-group`}
             // Di fianco alla cornice: a destra, a sinistra se non c'è spazio.
             className={`absolute top-1/2 flex -translate-y-1/2 flex-col gap-1 ${live.x + live.w > 900 ? "right-full mr-1" : "left-full ml-1"}`}
           >
-            {([["up", "▲", step + 1, step >= 2, "ui.logoFrameAlignUp"], ["down", "▼", step - 1, step <= 0, "ui.logoFrameAlignDown"]] as const).map(([dir, glyph, next, off, key]) => (
+            {([["up", "▲", step + 1, step >= 2, family === "logo" ? "ui.logoFrameAlignUp" : "ui.badgeFrameAlignUp"], ["down", "▼", step - 1, step <= 0, family === "logo" ? "ui.logoFrameAlignDown" : "ui.badgeFrameAlignDown"]] as const).map(([dir, glyph, next, off, key]) => (
               <button
                 key={dir}
                 type="button"
-                data-testid={`logo-frame-align-${dir}`}
+                data-testid={`${family}-frame-align-${dir}`}
                 aria-label={t(key)}
                 title={t(key)}
                 disabled={off}

@@ -392,6 +392,10 @@
   "ui.badgeFrameUseGlobal": "전역 프레임 사용",
   "ui.logoFrameAlignUp": "로고 위로",
   "ui.logoFrameAlignDown": "로고 아래로",
+
+  "ui.badgeFrameAlignUp": "Move up in the frame",
+
+  "ui.badgeFrameAlignDown": "Move down in the frame",
   "ui.badgeFrameReset": "자동으로 재설정",
   "ui.topBadgeAnchor": "순위 배지 위치",
   "ui.extraBadgeAnchor": "추가 배지 위치",

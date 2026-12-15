@@ -393,6 +393,10 @@
   "ui.badgeFrameUseGlobal": "Usa la cornice globale",
   "ui.logoFrameAlignUp": "Sposta il logo in alto",
   "ui.logoFrameAlignDown": "Sposta il logo in basso",
+
+  "ui.badgeFrameAlignUp": "Sposta in alto nella cornice",
+
+  "ui.badgeFrameAlignDown": "Sposta in basso nella cornice",
   "ui.badgeFrameReset": "Ripristina automatico",
   "ui.topBadgeAnchor": "Posizione badge classifica",
   "ui.extraBadgeAnchor": "Posizione badge extra",

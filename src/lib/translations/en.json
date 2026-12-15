@@ -393,6 +393,10 @@
   "ui.badgeFrameUseGlobal": "Use the global frame",
   "ui.logoFrameAlignUp": "Move logo up",
   "ui.logoFrameAlignDown": "Move logo down",
+
+  "ui.badgeFrameAlignUp": "Move up in the frame",
+
+  "ui.badgeFrameAlignDown": "Move down in the frame",
   "ui.badgeFrameReset": "Reset to automatic",
   "ui.topBadgeAnchor": "Ranking badge position",
   "ui.extraBadgeAnchor": "Extra badge position",
