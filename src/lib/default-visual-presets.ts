@@ -21,6 +21,11 @@ export const GLASS_PRESET_LABEL = "Glass"
 export const CINEMA_PRESET_LABEL = "Cinema"
 export const MONO_PRESET_LABEL = "Mono"
 export const APPLE_PRESET_LABEL = "Apple"
+export const NOIR_PRESET_LABEL = "Noir"
+export const AURORA_PRESET_LABEL = "Aurora"
+export const CREDITS_PRESET_LABEL = "Credits"
+export const RINGS_PRESET_LABEL = "Rings"
+export const LITE_PRESET_LABEL = "Lite"
 
 const SHARED_RATING_SOURCES_16: VisualPresetValues["defaultRatingSources"] = [
   "imdb",
@@ -160,12 +165,13 @@ export const NOTCH_VISUAL_DEFAULTS: VisualPresetValues = pictoriumLook({
   defaultSeparateRatings: true,
   defaultSeparateRatingsStyle: "column-notch-crema",
   defaultSashOrder: ["upcoming", "rank", "new", "award", "extra"],
+  defaultNetworkLogo: true,
   defaultBlurIntensity: 20,
   defaultBlurFade: 50,
-  defaultBlurDarkness: 30,
-  defaultTintStrength: 20,
-  defaultGradientHeight: 35,
-})
+  defaultBlurDarkness: 45,
+  defaultTintStrength: 0,
+  defaultGradientHeight: 38,
+}, { gradientHeight: 38, blurIntensity: 20, blurFade: 50, blurDarkness: 45, tintStrength: 0 })
 
 /** Editorial: magazine style, condensed font, light gradient. */
 export const EDITORIAL_VISUAL_DEFAULTS: VisualPresetValues = pictoriumLook({
@@ -181,7 +187,7 @@ export const EDITORIAL_VISUAL_DEFAULTS: VisualPresetValues = pictoriumLook({
   defaultBlurDarkness: 20,
   defaultTintStrength: 0,
   defaultGradientHeight: 30,
-})
+}, { gradientHeight: 30, blurIntensity: 10, blurFade: 50, blurDarkness: 20, tintStrength: 0 })
 
 /** Glass: translucent badges, strong blur, separate pills at the bottom. */
 export const GLASS_VISUAL_DEFAULTS: VisualPresetValues = pictoriumLook({
@@ -192,18 +198,19 @@ export const GLASS_VISUAL_DEFAULTS: VisualPresetValues = pictoriumLook({
   defaultSeparateRatings: true,
   defaultSeparateRatingsStyle: "bottom-pills",
   defaultSashOrder: ["upcoming", "rank", "new", "award", "extra"],
-  defaultBlurIntensity: 40,
+  defaultNetworkLogo: true,
+  defaultBlurIntensity: 50,
   defaultBlurFade: 60,
   defaultBlurDarkness: 40,
-  defaultTintStrength: 30,
-  defaultGradientHeight: 35,
-})
+  defaultTintStrength: 40,
+  defaultGradientHeight: 40,
+}, { gradientHeight: 40, blurIntensity: 40, blurFade: 60, blurDarkness: 40, tintStrength: 30 })
 
 /** Cinema: dark ink badges, oswald, premium quality, Nero gradient, ribbon. */
 export const CINEMA_VISUAL_DEFAULTS: VisualPresetValues = pictoriumLook({
   defaultBadgeStyle: "ink",
   defaultRankingBadges: true,
-  defaultRankingBadgeStyle: "netflix-color",
+  defaultRankingBadgeStyle: "bordo",
   defaultQualityBadgeStyle: "premium",
   defaultBadgeQuality: true,
   defaultBadgeFont: "oswald",
@@ -212,9 +219,9 @@ export const CINEMA_VISUAL_DEFAULTS: VisualPresetValues = pictoriumLook({
   defaultSashOrder: ["upcoming", "rank", "new", "award", "extra"],
   defaultBlurIntensity: 1,
   defaultBlurFade: 100,
-  defaultBlurDarkness: 100,
+  defaultBlurDarkness: 85,
   defaultTintStrength: 0,
-  defaultGradientHeight: 50,
+  defaultGradientHeight: 45,
 })
 
 /** Mono: quiet look, monochrome quality, round mono ratings, no blur. */
@@ -224,13 +231,91 @@ export const MONO_VISUAL_DEFAULTS: VisualPresetValues = pictoriumLook({
   defaultBadgeQuality: true,
   defaultSeparateRatings: true,
   defaultSeparateRatingsStyle: "bottom-mono",
+  defaultBlurEnabled: true,
+  defaultBlurIntensity: 10,
+  defaultBlurFade: 50,
+  defaultBlurDarkness: 30,
+  defaultTintStrength: 0,
+  defaultGradientHeight: 30,
+}, { gradientHeight: 30, blurIntensity: 10, blurFade: 50, blurDarkness: 30, tintStrength: 0 })
+
+/** Noir: dark inkwell notches, oswald, deep shadow, premium quality. */
+export const NOIR_VISUAL_DEFAULTS: VisualPresetValues = pictoriumLook({
+  defaultBadgeStyle: "notch-inchiostro",
+  defaultRankingBadges: true,
+  defaultRankingBadgeStyle: "notch-inchiostro",
+  defaultQualityBadgeStyle: "notch-inchiostro",
+  defaultBadgeQuality: true,
+  defaultBadgeFont: "oswald",
+  defaultSeparateRatings: true,
+  defaultSeparateRatingsStyle: "column-notch-inchiostro",
+  defaultSashOrder: ["upcoming", "rank", "new", "award", "extra"],
+  defaultBlurIntensity: 10,
+  defaultBlurFade: 80,
+  defaultBlurDarkness: 90,
+  defaultTintStrength: 0,
+  defaultGradientHeight: 45,
+}, { gradientHeight: 45, blurIntensity: 10, blurFade: 80, blurDarkness: 90, tintStrength: 0 })
+
+/** Aurora: soft fading badges over a strongly tinted, colourful gradient. */
+export const AURORA_VISUAL_DEFAULTS: VisualPresetValues = pictoriumLook({
+  defaultBadgeStyle: "sfumato",
+  defaultRankingBadges: true,
+  defaultRankingBadgeStyle: "sfumato",
+  defaultQualityBadgeStyle: "gradient",
+  defaultBadgeQuality: true,
+  defaultSeparateRatings: true,
+  defaultSeparateRatingsStyle: "bottom-color",
+  defaultSashOrder: ["upcoming", "rank", "new", "award", "extra"],
+  defaultBlurIntensity: 30,
+  defaultBlurFade: 60,
+  defaultBlurDarkness: 10,
+  defaultTintStrength: 70,
+  defaultGradientHeight: 40,
+}, { gradientHeight: 40, blurIntensity: 30, blurFade: 60, blurDarkness: 10, tintStrength: 50 })
+
+/** Credits: film-credits rules, condensed type, light neutral gradient. */
+export const CREDITS_VISUAL_DEFAULTS: VisualPresetValues = pictoriumLook({
+  defaultBadgeStyle: "credits",
+  defaultRankingBadges: true,
+  defaultRankingBadgeStyle: "credits",
+  defaultQualityBadgeStyle: "standard",
+  defaultBadgeQuality: true,
+  defaultBadgeFont: "barlow-condensed",
+  defaultSashOrder: ["upcoming", "rank", "new", "award", "extra"],
+  defaultBlurIntensity: 10,
+  defaultBlurFade: 40,
+  defaultBlurDarkness: 30,
+  defaultTintStrength: 0,
+  defaultGradientHeight: 30,
+}, { gradientHeight: 30, blurIntensity: 10, blurFade: 40, blurDarkness: 30, tintStrength: 0 })
+
+/** Rings: round score rings at the bottom, mono quality marks. */
+export const RINGS_VISUAL_DEFAULTS: VisualPresetValues = pictoriumLook({
+  defaultBadgeStyle: "minimal",
+  defaultQualityBadgeStyle: "mono",
+  defaultBadgeQuality: true,
+  defaultSeparateRatings: true,
+  defaultSeparateRatingsStyle: "bottom-ring-number",
+  defaultBlurIntensity: 20,
+  defaultBlurFade: 50,
+  defaultBlurDarkness: 30,
+  defaultTintStrength: 20,
+  defaultGradientHeight: 35,
+}, { gradientHeight: 35, blurIntensity: 20, blurFade: 50, blurDarkness: 30, tintStrength: 20 })
+
+/** Lite: the barest look, genre + rating only, no blur, short gradient. */
+export const LITE_VISUAL_DEFAULTS: VisualPresetValues = pictoriumLook({
+  defaultBadgeStyle: "minimal",
+  defaultQualityBadgeStyle: "mono",
+  defaultBadgeQuality: false,
   defaultBlurEnabled: false,
   defaultBlurIntensity: 20,
   defaultBlurFade: 50,
   defaultBlurDarkness: 30,
   defaultTintStrength: 0,
-  defaultGradientHeight: 30,
-})
+  defaultGradientHeight: 25,
+}, { gradientHeight: 25, blurIntensity: 20, blurFade: 50, blurDarkness: 30, tintStrength: 0 })
 
 /**
  * Snapshot Apple (fedele a `pictorium-visual-preset-apple.json`, entry

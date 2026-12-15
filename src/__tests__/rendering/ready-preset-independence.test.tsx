@@ -331,7 +331,7 @@ const SIGNATURE_PINS: Record<ReadyId, Record<string, unknown>> = {
   glass: { separateRatings: true, separateRatingsStyle: "bottom-pills", rankingBadges: true },
   notch: { separateRatings: true, separateRatingsStyle: "column-notch-crema", rankingBadges: true },
   editorial: { rankingBadgeStyle: "editoriale", badgeQuality: true },
-  cinema: { rankingBadgeStyle: "netflix-color", ribbonEnabled: true, badgeStyle: "ink" },
+  cinema: { rankingBadgeStyle: "bordo", ribbonEnabled: true, badgeStyle: "ink" },
   mono: { separateRatings: true, separateRatingsStyle: "bottom-mono", badgeStyle: "minimal" },
   essential: { badgeStyle: "minimal", badgeRating: false, badgeQuality: false, customRatings: false },
   ratings: { badgeStyle: "pill", badgeGenre: false, badgeRating: true, customRatings: true },

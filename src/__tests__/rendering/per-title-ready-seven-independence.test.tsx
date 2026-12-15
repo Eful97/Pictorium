@@ -126,9 +126,9 @@ function assertCleanPatch(
 }
 
 describe("shared ready-seven leaf (single truth)", () => {
-  it("exposes the eleven canonical looks in gallery order", () => {
+  it("exposes the sixteen canonical looks in gallery order", () => {
     expect(READY_PRESET_ENTRIES.map((e) => e.id)).toEqual([
-      "apple", "better-poster", "essential", "ratings", "full", "notch", "editorial", "glass", "cinema", "mono", "fresh",
+      "apple", "better-poster", "essential", "ratings", "full", "notch", "editorial", "glass", "cinema", "mono", "fresh", "noir", "aurora", "credits", "rings", "lite",
     ])
   })
 
