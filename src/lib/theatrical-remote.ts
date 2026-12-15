@@ -25,7 +25,8 @@ export interface TheatricalEntry {
 }
 
 export interface TheatricalLookup {
-  /** True when a fresh snapshot covers the region: an absent entry then means "not pre-digital". */
+  /** True when a fresh snapshot covers the region completely: an absent entry then means "not pre-digital".
+   *  False (with no entry) = unknown: use the live detection. */
   covered: boolean
   entry: TheatricalEntry | null
 }
@@ -52,6 +53,8 @@ interface Snapshot {
   generatedAt: string
   generatedMs: number
   regions: ReadonlyMap<string, ReadonlyMap<number, TheatricalEntry>>
+  /** Regions whose discovery was truncated: an absent title there is unknown, not a negative. */
+  incompleteRegions: ReadonlySet<string>
   total: number
   inTheaters: number
   upcoming: number
@@ -67,7 +70,12 @@ const dayOrNull = (v: unknown): string | null => (typeof v === "string" && DAY.t
 
 function parseSnapshot(parsed: unknown): Snapshot | null {
   if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return null
-  const { version, generatedAt, regions } = parsed as { version?: unknown; generatedAt?: unknown; regions?: unknown }
+  const { version, generatedAt, regions, coverage } = parsed as {
+    version?: unknown
+    generatedAt?: unknown
+    regions?: unknown
+    coverage?: unknown
+  }
   if (version !== 1 || typeof generatedAt !== "string") return null
   const generatedMs = Date.parse(generatedAt)
   if (!Number.isFinite(generatedMs)) return null
@@ -91,7 +99,18 @@ function parseSnapshot(parsed: unknown): Snapshot | null {
     }
     map.set(code, byId)
   }
-  return total >= MIN_REMOTE_ENTRIES ? { generatedAt, generatedMs, regions: map, total, inTheaters, upcoming } : null
+  // Optional `coverage` (additive, version stays 1). Without it (older snapshots) nothing is
+  // known about completeness and the previous behaviour stands. With it, a region counts as
+  // complete only when it says `complete: true`; malformed metadata never grants completeness.
+  const incompleteRegions = new Set<string>()
+  if (coverage && typeof coverage === "object" && !Array.isArray(coverage)) {
+    for (const code of map.keys()) {
+      if ((coverage as Record<string, { complete?: unknown } | null>)[code]?.complete !== true) incompleteRegions.add(code)
+    }
+  }
+  return total >= MIN_REMOTE_ENTRIES
+    ? { generatedAt, generatedMs, regions: map, incompleteRegions, total, inTheaters, upcoming }
+    : null
 }
 
 async function fetchRemote(): Promise<boolean> {
@@ -146,9 +165,14 @@ function freshSnapshot(): Snapshot | null {
  */
 export function lookupTheatrical(tmdbId: number, regionCode: string): TheatricalLookup {
   maybeRefresh()
-  const region = freshSnapshot()?.regions.get(regionCode.toUpperCase())
-  if (!region) return { covered: false, entry: null }
-  return { covered: true, entry: region.get(tmdbId) ?? null }
+  const snap = freshSnapshot()
+  const code = regionCode.toUpperCase()
+  const region = snap?.regions.get(code)
+  if (!snap || !region) return { covered: false, entry: null }
+  const entry = region.get(tmdbId) ?? null
+  // Present = positive. Absent from a truncated region = unknown: live detection decides.
+  if (!entry && snap.incompleteRegions.has(code)) return { covered: false, entry: null }
+  return { covered: true, entry }
 }
 
 export interface TheatricalRuntimeInfo {

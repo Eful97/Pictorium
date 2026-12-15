@@ -63,6 +63,33 @@ describe("theatrical remote snapshot", () => {
     expect(lookupTheatrical(1001, "JP")).toEqual({ covered: false, entry: null })
   })
 
+  it("coverage: complete region keeps absent = certain negative", async () => {
+    mockFetch(async () => json(snapshot(30, { coverage: { IT: { complete: true, truncated: false }, US: { complete: true } } })))
+    await refreshTheatricalNow()
+    expect(lookupTheatrical(9999, "IT")).toEqual({ covered: true, entry: null })
+  })
+
+  it("coverage: truncated region -> absent title is unknown (live detection), present title still positive", async () => {
+    mockFetch(async () => json(snapshot(30, { coverage: { IT: { complete: false, truncated: true }, US: { complete: true } } })))
+    await refreshTheatricalNow()
+    expect(lookupTheatrical(9999, "IT")).toEqual({ covered: false, entry: null })
+    expect(lookupTheatrical(1001, "IT")).toMatchObject({ covered: true, entry: { phase: "inTheaters" } })
+    expect(lookupTheatrical(9999, "US")).toEqual({ covered: true, entry: null })
+  })
+
+  it("coverage: region missing from a present coverage block, or malformed, is never a certain negative", async () => {
+    mockFetch(async () => json(snapshot(30, { coverage: { IT: "yes", US: null } })))
+    await refreshTheatricalNow()
+    expect(lookupTheatrical(9999, "IT")).toEqual({ covered: false, entry: null })
+    expect(lookupTheatrical(9999, "US")).toEqual({ covered: false, entry: null })
+  })
+
+  it("coverage: absent or non-object coverage (older snapshots) keeps the previous behaviour", async () => {
+    mockFetch(async () => json(snapshot(30, { coverage: [1, 2] })))
+    await refreshTheatricalNow()
+    expect(lookupTheatrical(9999, "IT")).toEqual({ covered: true, entry: null })
+  })
+
   it("runtime info exposes the snapshot date and counts", async () => {
     const snap = snapshot(30)
     mockFetch(async () => json(snap))
