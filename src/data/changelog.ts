@@ -38,6 +38,7 @@ export const CHANGELOG: ChangelogRelease[] = [
       { type: "feature", text: "Notch, Editorial, Glass, Mono and Cinema presets refined, plus five new ones: Noir, Aurora, Credits, Rings and Lite" },
       { type: "feature", text: "BetterPoster preset refined: no veil, lighter bottom tint (80%) and an explicit top shade height" },
       { type: "fix", text: "Streaming providers with spelling variants, like Sony Liv and Sonyliv Amazon Channel, are now treated as one" },
+      { type: "fix", text: "The pre-digital grayscale effect works again after switching it off and back on in the settings" },
     ],
   },
   {
