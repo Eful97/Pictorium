@@ -111,7 +111,6 @@ Rank badges follow the real charts (Netflix, JustWatch, FlixPatrol) and update t
 <table align="center">
   <tr valign="top">
     <td align="center"><img src="public/Screen/styles/rank-netflix.webp" alt="Netflix ribbon" width="140" /><br /><sub>Netflix ribbon</sub></td>
-    <td align="center"><img src="public/Screen/styles/rank-netflix-color.webp" alt="Netflix color" width="140" /><br /><sub>Netflix color</sub></td>
     <td align="center"><img src="public/Screen/styles/rank-number.webp" alt="Number" width="140" /><br /><sub>Number</sub></td>
     <td align="center"><img src="public/Screen/styles/rank-corner.webp" alt="Corner" width="140" /><br /><sub>Corner</sub></td>
     <td align="center"><img src="public/Screen/styles/rank-pill.webp" alt="Pill" width="140" /><br /><sub>Pill</sub></td>
