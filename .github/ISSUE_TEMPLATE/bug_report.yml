@@ -7,7 +7,7 @@ body:
     attributes:
       label: Pictorium version
       description: Release tag, Docker image tag, or commit.
-      placeholder: "1.29.9"
+      placeholder: "1.30.0"
     validations:
       required: true
   - type: dropdown
