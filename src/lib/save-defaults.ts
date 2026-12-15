@@ -1,5 +1,5 @@
 import type { PosterEditorCtx } from "@/lib/contexts/PosterEditorContext"
-import { preEffectsParam } from "./pre-effects"
+import { PRE_EFFECTS_ALL, canonicalPreEffects } from "./pre-effects"
 import { userFetch } from "@/lib/http"
 import { isProfilelessOnMultiUser, notifyProfilelessOnce } from "@/lib/guest-guard"
 import { defaultsStorageKey } from "@/lib/useDefaults"
@@ -139,7 +139,8 @@ export async function saveDefaults(ed: PosterEditorCtx): Promise<boolean> {
     bottomAnchor: ed.defaultBottomAnchor,
     networkLogoFollowTitle: ed.defaultNetworkLogoFollowTitle,
     preRelease: ed.defaultPreRelease,
-    preEffects: preEffectsParam(ed.defaultPreEffects) ?? undefined,
+    // Always explicit: the server merges PUTs, so omitting the all-on default would keep a stale "bl".
+    preEffects: canonicalPreEffects(ed.defaultPreEffects) ?? PRE_EFFECTS_ALL,
     defaultRibbonSide: ed.defaultRibbonSide,
     defaultEpisodeMetadataSource: ed.defaultEpisodeMetadataSource,
     episodeThumbnails: ed.defaultEpisodeThumbnails,
