@@ -1,0 +1,37 @@
+name: Bug report
+description: Something renders wrong or breaks (poster, badges, UI, deploy).
+labels: [bug]
+body:
+  - type: input
+    id: version
+    attributes:
+      label: Pictorium version
+      description: Release tag, Docker image tag, or commit.
+      placeholder: "1.29.9"
+    validations:
+      required: true
+  - type: dropdown
+    id: deploy
+    attributes:
+      label: How are you running it?
+      options: [Docker, Docker Compose, Hugging Face Space, Vercel, VPS / Node, Other]
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened and what did you expect?
+    validations:
+      required: true
+  - type: textarea
+    id: repro
+    attributes:
+      label: Poster URL / steps to reproduce
+      description: Remove API keys and tokens from any URL before pasting.
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs or screenshot
+      render: shell

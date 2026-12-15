@@ -1,0 +1,19 @@
+name: Feature request
+description: Suggest a new badge, preset, source or option.
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What are you trying to do?
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: Proposed solution
+      description: Mockups or example posters welcome.
+  - type: textarea
+    id: alt
+    attributes:
+      label: Alternatives you considered
