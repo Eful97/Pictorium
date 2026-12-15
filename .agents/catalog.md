@@ -494,16 +494,17 @@ preservato dentro e fuori il gruppo anime, nessun duplicato.
 ### Rating per-episodio delle thumbnail (`episode-ratings-provider.ts`)
 
 La ★ della thumbnail episodio è alimentata da un registry di provider con
-default **ShowGrid**: poll IMDb per-episodio via ShowGrid, poi fallback al voto
-TMDB dell'episodio. La scelta è una decisione esplicita dell'operatore che
-accetta il rischio di terze parti: ShowGrid non ha licenza e il permesso del
-provider è ancora pendente. Nessuna env è richiesta. Cinemeta NON è più
-consultato sul percorso episodio (i rating dei titoli restano su
-`lib/cinemeta.ts`, invariati): i vecchi valori `cinemeta`/`imdb`/
-`imdb-cinemeta` sono accettati come alias del default ShowGrid, così un deploy
-esistente continua a funzionare. `PICTORIUM_EPISODE_RATINGS_PROVIDER` accetta
-`showgrid` (default) e `tmdb`/`off` (solo voto TMDB, nessun provider esterno);
-un valore sconosciuto logga un warning e usa ShowGrid. ShowGrid è attivo in produzione (nessun gate
+default **`imdb-datasets`**: voti dai dataset non commerciali IMDb, poi ShowGrid
+per ciò che manca (uscite nuove), poi voto TMDB dell'episodio. Ogni istanza
+scarica da sé i dataset (`lib/imdb-ratings-db.ts`, indice compatto di
+`lib/imdb-index.mjs`, refresh ogni 24 h; su Vercel l'indice è creato al build).
+Lo stesso indice è la fonte primaria del voto IMDb dei titoli, davanti a
+MDBList e Cinemeta (`lib/cinemeta.ts`). Finché l'indice non è caricato, o con
+`PICTORIUM_IMDB_DATASETS_URL=off`, il default è ShowGrid. Cinemeta NON è
+consultato sul percorso episodio: i vecchi valori `cinemeta`/`imdb`/
+`imdb-cinemeta` sono alias del default. `PICTORIUM_EPISODE_RATINGS_PROVIDER`
+accetta `imdb-datasets`, `showgrid` e `tmdb`/`off` (solo voto TMDB); un valore
+sconosciuto logga un warning e usa il default. ShowGrid (nessun gate
 ack/URL): `GET /api/sg/getEpisodeRatings?imdbID=<tt…>` (nessuna chiave, 8s
 timeout, cap 512KB), righe `sno`/`eno`/`r`/`v` mappate su `S:E` (ordine
 irrilevante, voti 0/fuori range/non numerici scartati), cache 12h con tag
@@ -512,7 +513,7 @@ irrilevante, voti 0/fuori range/non numerici scartati), cache 12h con tag
 requisito. Un hit resta `imdb` nell'header (i valori sono il poll IMDb
 per-episodio servito da ShowGrid); l'header `X-Pictorium-Vote-Source` resta
 onesto (`imdb` | `tmdb` | `imdb-fallback`, quest'ultimo quando un provider
-sconosciuto configurato è stato servito dal default ShowGrid) e l'id del
+sconosciuto configurato è stato servito dal default) e l'id del
 provider effettivo entra nella cache key/ETag (`pr<provider>`); nessuna
 chiave/namespace nei log.
 

@@ -1701,7 +1701,7 @@ originale non è nel repo, quindi qui vale il contenuto, non il numero).
 - `src/components/settings/BadgeItemTransformControls.tsx` — controlli numerici per item (stessi valori delle maniglie)
 - `src/lib/badge-drag-geometry.ts` — geometria/box riportati, snap e contenimento del drag (incluso il parsing di `badges.items`)
 - `src/lib/custom-rating/` — provider server-side (`fetchCustomRatings`, `resolveCustomRatingConfig`, `formatRating`)
-- `src/lib/ratings.ts` — aggregatore voti (`fetchAggregatedRating`: routing per selezione — Cinemeta primario + join diretto senza fonti MDBList-exclusive, MDBList solo per gli irrisolti; cache solo base provider mai voto diretto; negativa con fallback nativo; budget 60/40 senza floor, `resolveRatingSources`, `pickSeparateRatings`/`formatSeparateValue`)
+- `src/lib/ratings.ts` — aggregatore voti (`fetchAggregatedRating`: routing per selezione — dataset IMDb e poi Cinemeta primari + join diretto senza fonti MDBList-exclusive; il dataset vince anche sull'`imdb` di MDBList, MDBList solo per gli irrisolti; cache solo base provider mai voto diretto; negativa con fallback nativo; budget 60/40 senza floor, `resolveRatingSources`, `pickSeparateRatings`/`formatSeparateValue`)
 - `src/lib/cinemeta.ts` — voto IMDb gratis senza chiave (meta movie/series + fallback tipo, miss su meta vuoto; primario imdb-family quando richiesto; waiter coalesced abort-safe via `raceWithAbort`)
 - `src/lib/simkl.ts` — voto Simkl diretto (BYOK, redirect 301 + details; solo se `simkl` in `rsrc`)
 - `src/lib/anime-ratings.ts` — voti anime diretti (AniZip mapping tmdb→imdb con fallback + AniList GraphQL + Kitsu REST; solo se `anilist`/`kitsu` in `rsrc`). `anilist`/`kitsu`/`simkl` NON arrivano da MDBList: il parse resta per compatibilità

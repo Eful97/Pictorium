@@ -6,7 +6,7 @@
   "scripts": {
     "predev": "node scripts/write-app-version.mjs && node scripts/write-render-version.mjs && node scripts/write-recent-changes.mjs",
     "dev": "next dev",
-    "prebuild": "node scripts/write-app-version.mjs && node scripts/write-render-version.mjs && node scripts/write-recent-changes.mjs",
+    "prebuild": "node scripts/write-app-version.mjs && node scripts/write-render-version.mjs && node scripts/write-recent-changes.mjs && node scripts/build-imdb-index.mjs",
     "build": "next build",
     "start": "next start",
     "lint": "eslint --cache .",

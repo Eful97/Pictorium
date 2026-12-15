@@ -2475,6 +2475,14 @@ button.status-version:hover {
   height: 20px;
 }
 
+/* TMDB e IMDb impilate: una sola riga di strip, niente a capo di spazi/versione. */
+.status-credits-notices {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  min-width: 0;
+}
+
 .status-credits-notice {
   min-width: 0;
   font-size: 10.5px;

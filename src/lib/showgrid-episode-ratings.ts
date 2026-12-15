@@ -180,7 +180,10 @@ export async function fetchShowgridEpisodeRatings(
     })
     // 404/5xx and any other non-OK response are failures: no negative cache,
     // the caller falls back and a later request may retry.
-    if (!res.ok) return emptyMap()
+    if (!res.ok) {
+      log.warn("ShowGrid episode ratings request rejected", { status: res.status })
+      return emptyMap()
+    }
 
     let data: unknown
     try {

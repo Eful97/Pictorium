@@ -245,6 +245,6 @@ describe("ShowGrid as the default provider", () => {
       expect(selection.usedFallback).toBe(true)
     }
     expect(warn).toHaveBeenCalled()
-    expect(capturedWarnings(warn)).toContain("using ShowGrid instead")
+    expect(capturedWarnings(warn)).toContain("using the default instead")
   })
 })

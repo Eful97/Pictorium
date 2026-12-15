@@ -4,6 +4,7 @@ import { createLogger } from "@/lib/logger"
 import { envWithFallback } from "@/lib/env-compat"
 import { createCircuitBreaker, parseRetryAfterMs } from "@/lib/circuit-breaker"
 import { combineAbortSignals, raceWithAbort } from "@/lib/abort-signal"
+import { imdbDatasetRating } from "@/lib/imdb-ratings-db"
 
 const log = createLogger("cinemeta")
 
@@ -213,6 +214,9 @@ export async function fetchCinemetaRating(
   signal?: AbortSignal,
 ): Promise<number | null> {
   if (!imdbId) return null
+  // IMDb dataset first: local, fresh daily; Cinemeta covers what it lacks.
+  const local = imdbDatasetRating(imdbId)
+  if (local !== null) return local
   const primary: "movie" | "series" = mediaType === "tv" || mediaType === "series" ? "series" : "movie"
   const secondary: "movie" | "series" = primary === "movie" ? "series" : "movie"
 

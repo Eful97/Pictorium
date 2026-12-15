@@ -76,6 +76,8 @@ export default defineConfig({
         // stato locale (defaults, mapping salvati) in ./data.
         POSTERIUM_DATA_DIR: testDataDir,
         PICTORIUM_DATA_DIR: testDataDir,
+        // Niente download dei dataset IMDb nei test.
+        PICTORIUM_IMDB_DATASETS_URL: "off",
         TMDB_BASE_URL: `${mockUrl}/3`,
         TMDB_IMG_URL: `${mockUrl}/t/p`,
         NEXT_PUBLIC_TMDB_IMG_URL: `${mockUrl}/t/p`,

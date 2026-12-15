@@ -31,7 +31,8 @@ export default defineConfig({
     // Tests that hit a stalled KV wait for the command cap: 500ms (the
     // minimum `withKvTimeout` accepts) instead of the 2s production default.
     // kv-command-timeout.test.ts clears it to assert the default itself.
-    env: { PICTORIUM_KV_COMMAND_TIMEOUT_MS: "500" },
+    // Never download the IMDb datasets from tests.
+    env: { PICTORIUM_KV_COMMAND_TIMEOUT_MS: "500", PICTORIUM_IMDB_DATASETS_URL: "off" },
     exclude: [
       "node_modules/**",
       ".kilo/**",

@@ -69,7 +69,7 @@ for (const vp of VIEWPORTS) {
     // 1. Exact notice inside the accessible, never-hidden Credits region.
     const credits = page.getByRole("region", { name: "Credits" })
     await expect(credits).toBeVisible()
-    const notice = credits.getByRole("link")
+    const notice = credits.getByRole("link", { name: NOTICE })
     await expect(notice).toBeVisible()
     await expect(notice).toHaveText(NOTICE)
     await expect(notice).toHaveAttribute("href", "https://www.themoviedb.org/")

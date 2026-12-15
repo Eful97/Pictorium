@@ -19,13 +19,14 @@
  * and future config reloads all observe the same resolver.
  */
 
+import { imdbDatasetEpisodes, isImdbDatasetReady } from "@/lib/imdb-ratings-db"
 import { fetchShowgridEpisodeRatings } from "@/lib/showgrid-episode-ratings"
 import { createLogger } from "@/lib/logger"
 
 const log = createLogger("episode-ratings")
 
-/** Canonical provider ids. `showgrid` is the default episode source. */
-export const EPISODE_RATINGS_PROVIDERS = ["tmdb", "showgrid"] as const
+/** Canonical provider ids. `imdb-datasets` is the default once its index is loaded. */
+export const EPISODE_RATINGS_PROVIDERS = ["tmdb", "showgrid", "imdb-datasets"] as const
 export type EpisodeRatingsProviderId = (typeof EPISODE_RATINGS_PROVIDERS)[number]
 
 /** Everything a provider needs to resolve ONE episode rating. */
@@ -69,11 +70,14 @@ export interface EpisodeRatingsProviderSelection {
 /** Provenance of the ★ value, echoed in `X-Pictorium-Vote-Source`. */
 export type EpisodeVoteProvenance = "imdb" | "tmdb" | "imdb-fallback"
 
-const DEFAULT_PROVIDER = "showgrid"
+/** ShowGrid until the IMDb index is loaded (or when datasets are `off`). */
+function defaultProvider(): EpisodeRatingsProviderId {
+  return isImdbDatasetReady() ? "imdb-datasets" : "showgrid"
+}
 /**
  * Legacy values that used to select Cinemeta on the episode path. Cinemeta is
- * gone here, so they resolve to the default ShowGrid IMDb poll (never a
- * fallback to the removed source).
+ * gone here, so they resolve to the default IMDb source (never a fallback to
+ * the removed one).
  */
 const CINEMETA_ALIASES = new Set(["cinemeta", "imdb", "imdb-cinemeta"])
 
@@ -100,11 +104,10 @@ export function __resetEpisodeRatingsProviderWarnings(): void {
 /**
  * Resolve the configured provider for this process/request.
  *
- * No configuration selects ShowGrid (the default, user-accepted third-party
- * risk). Unknown values fall back to ShowGrid with `usedFallback: true` (and a
- * warning log). `tmdb`/`off` select the route-owned TMDB leg explicitly and are
- * not a fallback. Legacy Cinemeta aliases resolve to ShowGrid because Cinemeta
- * is no longer part of the episode path.
+ * No configuration selects the default: `imdb-datasets`, or ShowGrid while the
+ * index is not loaded. Unknown values fall back to it with `usedFallback: true`
+ * (and a warning log). `tmdb`/`off` select the route-owned TMDB leg explicitly
+ * and are not a fallback. Legacy Cinemeta aliases resolve to the default.
  */
 export function resolveEpisodeRatingsProvider(
   env: EnvLike = process.env,
@@ -112,7 +115,12 @@ export function resolveEpisodeRatingsProvider(
   const configured = readEnv(env, "PICTORIUM_EPISODE_RATINGS_PROVIDER").toLowerCase()
 
   if (!configured) {
-    return { provider: DEFAULT_PROVIDER, requested: DEFAULT_PROVIDER, usedFallback: false, reason: null }
+    const provider = defaultProvider()
+    return { provider, requested: provider, usedFallback: false, reason: null }
+  }
+
+  if (configured === "imdb-datasets") {
+    return { provider: defaultProvider(), requested: configured, usedFallback: false, reason: null }
   }
 
   if (configured === "showgrid") {
@@ -123,8 +131,8 @@ export function resolveEpisodeRatingsProvider(
 
   if (CINEMETA_ALIASES.has(configured)) {
     // Cinemeta was removed from the episode path; keep old deployments working
-    // by resolving their value to the default ShowGrid source.
-    return { provider: "showgrid", requested: configured, usedFallback: false, reason: null }
+    // by resolving their value to the default source.
+    return { provider: defaultProvider(), requested: configured, usedFallback: false, reason: null }
   }
 
   if (configured === "tmdb" || configured === "off") {
@@ -135,10 +143,10 @@ export function resolveEpisodeRatingsProvider(
 
   warnOnce(
     `fallback:${configured}:unknown`,
-    `Unknown PICTORIUM_EPISODE_RATINGS_PROVIDER value "${configured}"; using ShowGrid instead`,
+    `Unknown PICTORIUM_EPISODE_RATINGS_PROVIDER value "${configured}"; using the default instead`,
     { provider: configured },
   )
-  return { provider: DEFAULT_PROVIDER, requested: configured, usedFallback: true, reason: "unknown-provider" }
+  return { provider: defaultProvider(), requested: configured, usedFallback: true, reason: "unknown-provider" }
 }
 
 /**
@@ -232,6 +240,23 @@ export function mapTmdbEpisodeToImdb(
   return null
 }
 
+/** IMDb dataset first; series or episode it lacks (new releases) go to ShowGrid. */
+const imdbDatasetsProvider: EpisodeRatingsProvider = {
+  id: "imdb-datasets",
+  async fetch(query) {
+    const ratings = imdbDatasetEpisodes(query.imdbId)
+    if (ratings.size > 0) {
+      const counts = query.loadSeasonEpisodeCounts ? await query.loadSeasonEpisodeCounts().catch(() => null) : null
+      const target = mapTmdbEpisodeToImdb(counts, ratings.keys(), query.season, query.episode)
+      // Unmappable numbering: ShowGrid has the same structure, don't ask it.
+      if (!target) return null
+      const rating = ratings.get(`${target.season}:${target.episode}`)
+      if (rating !== undefined) return rating
+    }
+    return showgridProvider.fetch(query)
+  },
+}
+
 const showgridProvider: EpisodeRatingsProvider = {
   id: "showgrid",
   async fetch(query) {
@@ -248,6 +273,7 @@ const showgridProvider: EpisodeRatingsProvider = {
 }
 
 const REGISTRY: Record<EpisodeRatingsProviderId, EpisodeRatingsProvider> = {
+  "imdb-datasets": imdbDatasetsProvider,
   showgrid: showgridProvider,
   tmdb: tmdbProvider,
 }
@@ -260,11 +286,10 @@ export function getEpisodeRatingsProvider(id: EpisodeRatingsProviderId): Episode
  * Header value for the ★ actually drawn.
  *
  * `imdb-fallback` is only for an unknown configured provider that therefore
- * resolved through the default ShowGrid IMDb poll: the pixels come from an
- * IMDb poll, but the response honestly discloses the configured provider did
- * not run. A genuine ShowGrid hit (and a legacy
- * Cinemeta alias, now served by ShowGrid) stays `imdb`; any TMDB leg values
- * are `tmdb`.
+ * resolved through the default IMDb source: the pixels come from an IMDb
+ * poll, but the response honestly discloses the configured provider did not
+ * run. A genuine hit (and a legacy Cinemeta alias) stays `imdb`; any TMDB leg
+ * values are `tmdb`.
  */
 export function resolveEpisodeVoteProvenance(
   selection: EpisodeRatingsProviderSelection,
