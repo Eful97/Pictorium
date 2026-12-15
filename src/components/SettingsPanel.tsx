@@ -699,10 +699,12 @@ export function SettingsPanel({ setSettingsOpen, exportData, importData, mobile,
   const formatTargetSelector = (
     <div data-testid="format-target-selector" className="shrink-0 px-2.5 sm:px-6 pt-1 sm:pt-3">
       <div className={TAB_HEADER_CARD_CLASS}>
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1.5 sm:gap-3">
+        {/* flex-wrap: se il gruppo non entra accanto all'etichetta (pannello
+            stretto, "Miniature episodi" lungo) va a capo invece di sbordare. */}
+        <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-center sm:justify-between gap-1.5 sm:gap-3">
           <span className="font-semibold text-zinc-200 text-xs">{t("ui.formatTarget")}</span>
           <div
-            className="flex w-full sm:w-auto gap-1 p-1 rounded-xl bg-black/40 border border-white/10"
+            className="flex w-full sm:w-auto sm:max-w-full gap-1 p-1 rounded-xl bg-black/40 border border-white/10"
             role="group"
             aria-label={t("ui.formatTarget")}
           >
@@ -713,7 +715,7 @@ export function SettingsPanel({ setSettingsOpen, exportData, importData, mobile,
                 data-testid={`format-target-${shape}`}
                 aria-pressed={editTargetShape === shape}
                 onClick={() => requestShapeChange(shape)}
-                className={`flex-1 min-w-0 min-h-[44px] md:min-h-0 py-1.5 px-1.5 sm:px-3 rounded-lg text-[11px] leading-tight font-semibold transition cursor-pointer sm:whitespace-nowrap touch-manipulation ${
+                className={`flex-1 min-w-0 min-h-[44px] md:min-h-0 py-1.5 px-1.5 sm:px-3 rounded-lg text-[11px] leading-tight font-semibold transition cursor-pointer touch-manipulation ${
                   editTargetShape === shape
                     ? "bg-white/15 text-foreground shadow-sm"
                     : "text-muted hover:bg-white/5 hover:text-zinc-200"
