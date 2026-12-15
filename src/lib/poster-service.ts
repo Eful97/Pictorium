@@ -101,9 +101,6 @@ export async function generatePosterBuffer(input: GenerationInput): Promise<Buff
     disabledContentTags = null,
     disabledNetworks = null,
     topLight, targetCenter, ribbonSide,
-    // Nastro stile Netflix all'angolo: default true (comportamento storico per
-    // i chiamanti diretti/test che non passano il campo).
-    ribbonEnabled = true,
     // Tinta accent sul default centrato (degrado "colored" senza nastro).
     rankingBadgeAccent = false,
     bottomLight: bottomLightOpt,
@@ -193,7 +190,7 @@ export async function generatePosterBuffer(input: GenerationInput): Promise<Buff
     input, mediaType, releaseDate, firstAirDate, lastAirDate, seasonCount, nextEpisodeAirDate, nextEpisodeSeason,
     nextEpisodeNumber, numberOfEpisodes, originCountries, genreIds, voteAverage, finalRank, animeRankResult,
     wikidataResult, t, tvType, tvStatus, tmdbKeywords, imdbTop250, whatsonFeatures, disabledContentTags, locale,
-    sashOrder, queryExtra, qLabel, rankingEnabled, preRelease, preInTheaters, preBeige, ribbonEnabled, badgePw,
+    sashOrder, queryExtra, qLabel, rankingEnabled, preRelease, preInTheaters, preBeige, badgePw,
   })
   const { computed, studioBadge, isNetStudio, gatedQueryExtra, showComingSoon, ribbonTextLabel, ribbonLayout } = sel
   let topBadge: TopBadge | null = sel.topBadge

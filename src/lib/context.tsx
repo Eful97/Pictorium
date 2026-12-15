@@ -697,13 +697,13 @@ export function usePictorium(): PictoriumCtx {
     if (logoScaleExplicit) return
     const animeRank = trending.mdblistAnimeList?.find((a) => a.id === navigation.selected!.id)?.rank ?? null
     const hasCustomExtra = typeof customBadge === "string" && customBadge.trim().length > 0
-    const displayed = resolveLogoDisplayedRank({ trendRank, animeRank, rankingEnabled: rankingBadges, hasCustomExtra, showComingSoon: preRelease && !hasCustomExtra && ribbonEnabled })
+    const displayed = resolveLogoDisplayedRank({ trendRank, animeRank, rankingEnabled: rankingBadges, hasCustomExtra, showComingSoon: preRelease && !hasCustomExtra })
     const next = logoEffectiveAutoScale(
       navigation.selectedLogo,
       { posterLayout, posterFreshScope, displayedRank: displayed },
     )
     if (next !== logoScale) setLogoScale(next, { auto: true })
-  }, [navigation.selected, navigation.selectedLogo, logoScaleExplicit, logoScale, trendRank, trending.mdblistAnimeList, rankingBadges, posterLayout, posterFreshScope, customBadge, preRelease, ribbonEnabled, setLogoScale])
+  }, [navigation.selected, navigation.selectedLogo, logoScaleExplicit, logoScale, trendRank, trending.mdblistAnimeList, rankingBadges, posterLayout, posterFreshScope, customBadge, preRelease, setLogoScale])
 
   usePosterLocaleRefresh(editorCtx, { applyLoadedSelection, lang, loadAbortRef, loadCurrentItemData, navigation, previewPosterRef, selectedLogoRef, serverHasTmdbKey, setLoadingImages, tmdbKey })
 

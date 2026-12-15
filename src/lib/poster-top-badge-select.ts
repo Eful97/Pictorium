@@ -40,7 +40,6 @@ type TopBadgeSelectArgs = {
   preRelease: boolean
   preInTheaters: boolean
   preBeige: boolean
-  ribbonEnabled: boolean
   badgePw: number
 }
 
@@ -50,7 +49,7 @@ export function selectTopBadge({
   input, mediaType, releaseDate, firstAirDate, lastAirDate, seasonCount, nextEpisodeAirDate, nextEpisodeSeason,
   nextEpisodeNumber, numberOfEpisodes, originCountries, genreIds, voteAverage, finalRank, animeRankResult,
   wikidataResult, t, tvType, tvStatus, tmdbKeywords, imdbTop250, whatsonFeatures, disabledContentTags, locale,
-  sashOrder, queryExtra, qLabel, rankingEnabled, preRelease, preInTheaters, preBeige, ribbonEnabled, badgePw,
+  sashOrder, queryExtra, qLabel, rankingEnabled, preRelease, preInTheaters, preBeige, badgePw,
 }: TopBadgeSelectArgs) {
   const badgeInput: BadgeInput = {
     mediaType,
@@ -151,9 +150,9 @@ export function selectTopBadge({
   const showComingSoon = !!preRelease && !gatedQueryExtra
     && topBadge?.type === "extra"
     && (topBadge.label === comingSoonLabel || topBadge.label === inTheatersLabel || isUpcomingTop)
-    // Nastro disattivato: l'etichetta resta come badge extra centrale
-    // (ramo rank standard) invece del nastro angolare rosso.
-    && ribbonEnabled
+  // Il nastro rosso segue SOLO `preRelease` (effetto pre-digital): è
+  // indipendente da `ribbonEnabled`, che governa il nastro delle classifiche.
+  // `pre` OFF → niente nastro (al più il badge beige, vedi preBeige).
   // Testo effettivo del nastro (una delle tre etichette).
   const ribbonTextLabel = showComingSoon && topBadge?.type === "extra" ? topBadge.label : comingSoonLabel
   const ribbonLayout = showComingSoon ? comingSoonRibbonLayout(badgePw) : null

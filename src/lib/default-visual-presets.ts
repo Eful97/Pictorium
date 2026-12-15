@@ -124,7 +124,9 @@ export const BETTER_POSTER_VISUAL_DEFAULTS: VisualPresetValues =
     defaultBlurDarkness: 30,
     defaultTintStrength: 100,
     defaultGradientHeight: 35,
-    defaultPreRelease: true,
+    // Pre-digital OFF: niente nastro rosso/velo (il nastro ora segue solo `pre`);
+    // il rilevamento resta come badge beige "Al cinema"/"Prossimamente".
+    defaultPreRelease: false,
     // Riferimento BetterPoster: riga grigia senza placca (logo e riga più in
     // alto, vedi `soft`) e placca superiore colorata, anche sul badge di riserva.
     defaultBadgeStyle: "soft",
