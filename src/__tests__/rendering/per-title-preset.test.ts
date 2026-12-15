@@ -123,7 +123,7 @@ describe("portrait projection values", () => {
     expect(bare.networkLogo).toBe(false)
     expect(bare.gradientHeight).toBe(35)
     expect(bare.blurFade).toBe(10)
-    expect(bare.tintStrength).toBe(100)
+    expect(bare.tintStrength).toBe(80)
     expect(bare.networkLogoFollowTitle).toBe(true)
     expect(bare.networkLogoOffsetX).toBe(0)
     expect(bare.networkLogoOffsetY).toBe(0)

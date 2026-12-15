@@ -121,9 +121,11 @@ export const BETTER_POSTER_VISUAL_DEFAULTS: VisualPresetValues =
     defaultSashOrder: ["upcoming", "rank", "new", "award", "extra"],
     defaultBlurEnabled: true,
     defaultBlurFade: 10,
-    defaultBlurDarkness: 30,
-    defaultTintStrength: 100,
+    defaultBlurDarkness: 0,
+    defaultTintStrength: 80,
     defaultGradientHeight: 35,
+    defaultTopShade: 50,
+    defaultTopShadeHeight: 25,
     // Pre-digital OFF: niente nastro rosso/velo (il nastro ora segue solo `pre`);
     // il rilevamento resta come badge beige "Al cinema"/"Prossimamente".
     defaultPreRelease: false,
