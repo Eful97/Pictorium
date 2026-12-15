@@ -44,7 +44,7 @@ import { DEFAULT_QUALITY_BADGE_OFFSET_X, DEFAULT_QUALITY_BADGE_OFFSET_Y } from "
 import type { RetiredBadgeFamilyBindings } from "./types"
 import { KNOWN_VIDEO_FORMATS } from "./av-specs"
 import { isQualityMarkId, type QualityMarkId } from "./quality-badge-pack"
-import { PRE_EFFECTS_ALL, canonicalPreEffects, preEffectsParam } from "./pre-effects"
+import { PRE_EFFECTS_ALL, canonicalPreEffects } from "./pre-effects"
 import type {
   ThumbnailBadgeAnchor,
   ThumbnailBadgeStyle,
@@ -1617,7 +1617,8 @@ export function defaultsToPayload(d: DefaultsState): Record<string, unknown> {
     bottomAnchor: d.defaultBottomAnchor,
     networkLogoFollowTitle: d.defaultNetworkLogoFollowTitle,
     preRelease: d.defaultPreRelease,
-    preEffects: preEffectsParam(d.defaultPreEffects) ?? undefined,
+    // Always explicit: the server merges PUTs, so omitting the all-on default would keep a stale "bl".
+    preEffects: canonicalPreEffects(d.defaultPreEffects) ?? PRE_EFFECTS_ALL,
     ribbonSide: d.defaultRibbonSide,
     ribbonEnabled: d.defaultRibbonEnabled,
     posterShape: d.defaultPosterShape,
