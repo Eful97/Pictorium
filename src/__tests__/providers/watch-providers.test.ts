@@ -57,6 +57,13 @@ describe("parseWatchProviders", () => {
     expect(parseWatchProviders({ results: { GB: { flatrate } } }, "GB").map((p) => p.id)).toEqual([1, 3, 5, 7, 8, 10])
   })
 
+  it("collapses spacing variants (Sony Liv / Sonyliv Amazon Channel) but keeps Sony Pictures apart", () => {
+    const flatrate = [
+      ["Sony Liv", "/a"], ["Sonyliv Amazon Channel", "/b"], ["Sony Pictures Amazon Channel", "/c"],
+    ].map(([provider_name, logo_path], i) => ({ provider_id: 237 + i, provider_name, logo_path, display_priority: i }))
+    expect(parseWatchProviders({ results: { IN: { flatrate } } }, "IN").map((p) => p.id)).toEqual([237, 239])
+  })
+
   it("returns [] for a missing region", () => {
     expect(parseWatchProviders(doc, "US")).toEqual([])
   })

@@ -56,7 +56,8 @@ function providerFamily(name: string): string {
       .replace(/\s*(plus|\+)$/, "")
       .trim()
   }
-  return f
+  // Senza spazi: "Sony Liv" e "Sonyliv Amazon Channel" → stessa famiglia.
+  return f.replace(/\s/g, "")
 }
 
 export interface WatchProvidersResult {
