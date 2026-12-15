@@ -1,5 +1,15 @@
 import {
   APPLE_PRESET_LABEL,
+  AURORA_PRESET_LABEL,
+  AURORA_VISUAL_DEFAULTS,
+  CREDITS_PRESET_LABEL,
+  CREDITS_VISUAL_DEFAULTS,
+  LITE_PRESET_LABEL,
+  LITE_VISUAL_DEFAULTS,
+  NOIR_PRESET_LABEL,
+  NOIR_VISUAL_DEFAULTS,
+  RINGS_PRESET_LABEL,
+  RINGS_VISUAL_DEFAULTS,
   APPLE_VISUAL_DEFAULTS,
   BETTER_POSTER_PRESET_LABEL,
   BETTER_POSTER_VISUAL_DEFAULTS,
@@ -20,7 +30,7 @@ import { quickLookDesired, type QuickLookId } from "./quick-visual-presets"
 import type { VisualPresetValues } from "./visual-presets"
 
 /**
- * The eleven canonical ready looks (single source for the global Preset-tab
+ * The sixteen canonical ready looks (single source for the global Preset-tab
  * gallery AND the per-title quick chooser — never duplicated JSON).
  *
  * - Apple / BetterPoster / Fresh: the shared snapshot constants (same
@@ -128,5 +138,45 @@ export const READY_PRESET_ENTRIES: ReadonlyArray<ReadyPresetEntry> = [
     descKey: "ui.configPresetFreshDesc",
     fresh: true,
     desired: () => FRESH_VISUAL_DEFAULTS,
+  },
+  {
+    id: "noir",
+    label: NOIR_PRESET_LABEL,
+    labelKey: "ui.configPresetNoir",
+    descKey: "ui.configPresetNoirDesc",
+    fresh: false,
+    desired: () => NOIR_VISUAL_DEFAULTS,
+  },
+  {
+    id: "aurora",
+    label: AURORA_PRESET_LABEL,
+    labelKey: "ui.configPresetAurora",
+    descKey: "ui.configPresetAuroraDesc",
+    fresh: false,
+    desired: () => AURORA_VISUAL_DEFAULTS,
+  },
+  {
+    id: "credits",
+    label: CREDITS_PRESET_LABEL,
+    labelKey: "ui.configPresetCredits",
+    descKey: "ui.configPresetCreditsDesc",
+    fresh: false,
+    desired: () => CREDITS_VISUAL_DEFAULTS,
+  },
+  {
+    id: "rings",
+    label: RINGS_PRESET_LABEL,
+    labelKey: "ui.configPresetRings",
+    descKey: "ui.configPresetRingsDesc",
+    fresh: false,
+    desired: () => RINGS_VISUAL_DEFAULTS,
+  },
+  {
+    id: "lite",
+    label: LITE_PRESET_LABEL,
+    labelKey: "ui.configPresetLite",
+    descKey: "ui.configPresetLiteDesc",
+    fresh: false,
+    desired: () => LITE_VISUAL_DEFAULTS,
   },
 ]

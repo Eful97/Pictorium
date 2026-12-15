@@ -57,6 +57,11 @@ const READY_LABEL_KEYS = [
   "ui.configPresetRatings",
   "ui.configPresetFull",
   "ui.configPresetFresh",
+  "ui.configPresetNoir",
+  "ui.configPresetAurora",
+  "ui.configPresetCredits",
+  "ui.configPresetRings",
+  "ui.configPresetLite",
 ] as const
 
 const readyItLabels: Record<string, string> = Object.fromEntries(
