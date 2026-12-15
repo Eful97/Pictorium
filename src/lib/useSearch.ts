@@ -6,6 +6,17 @@ import { t } from "./i18n"
 import type { SearchResult } from "./types"
 import { toast } from "sonner"
 
+/** TMDB can repeat a title across pages (rankings shift between requests): the grid keys tiles by media type + id. */
+export function uniqueSearchResults(list: SearchResult[]): SearchResult[] {
+  const seen = new Set<string>()
+  return list.filter((r) => {
+    const key = `${r.media_type}:${r.id}`
+    if (seen.has(key)) return false
+    seen.add(key)
+    return true
+  })
+}
+
 function readRecentSearches(): string[] {
   if (typeof window === "undefined" || !window.localStorage) return []
   try {
@@ -92,7 +103,7 @@ export function useSearch(tmdbKey: string, lang: string, hasServerKey = false) {
       } else if (!activeRef.current) {
         activeRef.current = { query: searchQuery, lang: language }
       }
-      setResults(page === 1 ? newResults : (prev) => [...prev, ...newResults])
+      setResults(page === 1 ? uniqueSearchResults(newResults) : (prev) => uniqueSearchResults([...prev, ...newResults]))
       setTotalResults(data.total_results || 0)
       setTotalPages(Math.min(data.total_pages || 0, 500))
       if (page > 1) setSearchPage(page)
