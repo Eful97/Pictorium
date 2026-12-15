@@ -78,6 +78,8 @@ export default defineConfig({
         PICTORIUM_DATA_DIR: testDataDir,
         // Niente download dei dataset IMDb nei test.
         PICTORIUM_IMDB_DATASETS_URL: "off",
+        // Niente snapshot teatrale remoto: verdetti pre-digitali deterministici dal mock.
+        PICTORIUM_THEATRICAL_URL: "off",
         TMDB_BASE_URL: `${mockUrl}/3`,
         TMDB_IMG_URL: `${mockUrl}/t/p`,
         NEXT_PUBLIC_TMDB_IMG_URL: `${mockUrl}/t/p`,

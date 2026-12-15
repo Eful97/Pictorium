@@ -8,6 +8,10 @@ import * as matchers from "@testing-library/jest-dom/matchers"
 import { _resetPinCache } from "@/lib/pin-auth"
 import { __resetKey401Cache } from "@/lib/tmdb"
 
+// Snapshot teatrale remoto: spento nella suite unit (nessun fetch verso GitHub,
+// verdetti deterministici). `theatrical-remote.test.ts` lo riattiva con stubEnv.
+process.env.PICTORIUM_THEATRICAL_URL = "off"
+
 // ---------------------------------------------------------------------------
 // Isolated DATA_DIR for the unit suite.
 //

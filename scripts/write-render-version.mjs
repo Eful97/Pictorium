@@ -131,6 +131,8 @@ const RENDER_FILES = [
   "src/lib/poster-network-resolve.ts",
   "src/lib/poster-url.ts",
   "src/lib/pre-release.ts",
+  "src/lib/pre-digital-detect.ts",
+  "src/lib/theatrical-remote.ts",
   "src/lib/pre-effects.ts",
   "src/lib/provider-brand-palette.ts",
   "src/lib/quality-badge-pack.ts",

@@ -1,6 +1,8 @@
 import * as tmdbApi from "@/lib/tmdb"
 import { hasJWOffers } from "@/lib/justwatch"
+import { lookupTheatrical } from "@/lib/theatrical-remote"
 import {
+  availabilityProbeCanMatter,
   extractDigitalReleaseDate,
   extractProviderAvailability,
   resolveTheatricalPhase,
@@ -8,9 +10,18 @@ import {
 } from "@/lib/pre-release"
 
 /**
- * Rilevatore pre-digitale condiviso (poster + filtro cataloghi): stessa
- * precedenza JustWatch > TMDB release_dates (type 4) > TMDB watch providers,
- * quindi "Al cinema" sul poster e "nascosto" nel catalogo concordano sempre.
+ * Rilevatore pre-digitale condiviso (poster + filtro cataloghi), così "Al
+ * cinema" sul poster e "nascosto" nel catalogo concordano sempre.
+ *
+ * Ordine delle fonti:
+ * 1. Snapshot giornaliero `pictorium-theatrical-database` (memoria, zero rete):
+ *    titolo in lista = prova positiva di "non ancora digitale"; titolo assente
+ *    (regione coperta) = poster normale. Per i soli titoli in lista un controllo
+ *    TMDB leggero fa da uscita anticipata se nel frattempo è diventato digitale.
+ * 2. Senza snapshot utilizzabile (non caricato, scaduto, regione assente):
+ *    TMDB release_dates (type 4) + watch providers, e JustWatch solo se il
+ *    verdetto può ancora cambiare (`availabilityProbeCanMatter`).
+ *
  * Il tetto di tempo resta al chiamante (ognuno ha il proprio budget).
  * Ogni errore è fail-open: il verdetto resta com'è, mai un flip per un buco dati.
  */
@@ -32,22 +43,66 @@ export interface PreDigitalDetectInput {
   timeoutMs: number
 }
 
+/** Fail-open: ogni errore (anche sincrono) diventa null, mai un'eccezione. */
+async function safe<T>(fn: () => Promise<T>): Promise<T | null> {
+  try {
+    return await fn()
+  } catch {
+    return null
+  }
+}
+
 export async function detectPreDigital(input: PreDigitalDetectInput): Promise<PreDigitalDetection> {
+  const snap = lookupTheatrical(input.tmdbId, input.regionCode)
+  if (!snap.covered) return detectLive(input)
+  // Regione coperta, id assente: verdetto DECISO "non pre-digitale". `jwAvailable`
+  // resta un valore noto (false, non null): null significa "indeciso" e farebbe
+  // scadere il poster con TTL effimero (poster-freshness) per ogni titolo.
+  if (!snap.entry) return { phase: null, digitalDate: null, jwAvailable: false }
+  return detectListed(input, snap.entry)
+}
+
+/** Titolo in lista nello snapshot: prova positiva, con uscita anticipata via TMDB. */
+async function detectListed(
+  input: PreDigitalDetectInput,
+  entry: { theatrical: string | null; digital: string | null },
+): Promise<PreDigitalDetection> {
+  const { tmdbId, theatricalDate, regionCode, apiKey, signal, timeoutMs } = input
+  const [relDates, wp] = await Promise.all([
+    safe(() => tmdbApi.getReleaseDates("movie", tmdbId, apiKey, signal, timeoutMs)),
+    safe(() => tmdbApi.getWatchProviders("movie", tmdbId, apiKey, signal, timeoutMs)),
+  ])
+  const digitalDate = (relDates ? extractDigitalReleaseDate(relDates, regionCode) : null) ?? entry.digital
+  const jwAvailable = extractProviderAvailability(wp, regionCode) === true
+  const phase = resolveTheatricalPhase({
+    mediaType: "movie",
+    theatricalDate: entry.theatrical ?? theatricalDate,
+    digitalDate,
+    jwAvailable,
+  })
+  return { phase, digitalDate, jwAvailable }
+}
+
+/** Fallback live: TMDB prima, JustWatch solo nei casi dubbi. */
+async function detectLive(input: PreDigitalDetectInput): Promise<PreDigitalDetection> {
   const { tmdbId, title, theatricalDate, regionCode, apiKey, signal, timeoutMs } = input
-  const [relDates, jw] = await Promise.all([
-    tmdbApi.getReleaseDates("movie", tmdbId, apiKey, signal, timeoutMs).catch(() => null),
-    hasJWOffers(tmdbId, "MOVIE", title, regionCode, signal).catch(() => null),
+  const [relDates, wp] = await Promise.all([
+    safe(() => tmdbApi.getReleaseDates("movie", tmdbId, apiKey, signal, timeoutMs)),
+    safe(() => tmdbApi.getWatchProviders("movie", tmdbId, apiKey, signal, timeoutMs)),
   ])
   const digitalDate = relDates ? extractDigitalReleaseDate(relDates, regionCode) : null
-  // JW non ha risposto/trovato il titolo (ricerca per titolo, top 5): secondo
-  // parere per tmdbId dai watch providers TMDB della regione. Solo un esito
-  // positivo cambia il verdetto.
-  let jwAvailable = jw
+  // Solo un esito positivo dei watch providers cambia il verdetto (l'assenza è
+  // dato ignoto, mai false).
+  let jwAvailable: boolean | null = extractProviderAvailability(wp, regionCode) === true ? true : null
   if (jwAvailable !== true) {
-    try {
-      const wp = await tmdbApi.getWatchProviders("movie", tmdbId, apiKey, signal, timeoutMs)
-      if (extractProviderAvailability(wp, regionCode) === true) jwAvailable = true
-    } catch { /* fail-open: verdetto invariato */ }
+    if (availabilityProbeCanMatter(theatricalDate, digitalDate)) {
+      const jw = await safe(() => hasJWOffers(tmdbId, "MOVIE", title, regionCode, signal))
+      if (jw !== null) jwAvailable = jw
+    } else {
+      // Verdetto già deciso senza JW (data digitale passata / film fuori finestra):
+      // valore noto, così la freschezza non lo tratta come indeciso (TTL effimero).
+      jwAvailable = false
+    }
   }
   const phase = resolveTheatricalPhase({ mediaType: "movie", theatricalDate, digitalDate, jwAvailable })
   return { phase, digitalDate, jwAvailable }

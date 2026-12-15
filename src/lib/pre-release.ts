@@ -34,6 +34,27 @@ export function isWithinDetectionWindow(
   return now - t < DETECTION_MAX_AGE_MS
 }
 
+/**
+ * True se una sonda di disponibilità (JustWatch) può ancora cambiare il verdetto
+ * di `resolveTheatricalPhase`: con data digitale passata o data teatrale ignota/
+ * oltre la finestra il verdetto è già null qualunque sia la risposta, quindi la
+ * chiamata si risparmia (JW è la fonte instabile e rate-limitata).
+ */
+export function availabilityProbeCanMatter(
+  theatricalDate: string | null | undefined,
+  digitalDate: string | null | undefined,
+  now: number = Date.now(),
+): boolean {
+  if (digitalDate) {
+    const d = Date.parse(`${digitalDate}T00:00:00Z`)
+    return Number.isFinite(d) && d > now
+  }
+  if (!theatricalDate) return false
+  const t = Date.parse(theatricalDate)
+  if (!Number.isFinite(t)) return false
+  return t > now || now - t < THEATRICAL_WINDOW_MS
+}
+
 // Opacità del velo nero sul poster pre-release (0-1).
 export const PRE_RELEASE_DIM_ALPHA = 0.45
 
