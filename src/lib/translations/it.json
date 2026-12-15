@@ -393,6 +393,10 @@
   "ui.badgeFrameUseGlobal": "Usa la cornice globale",
   "ui.logoFrameAlignUp": "Sposta il logo in alto",
   "ui.logoFrameAlignDown": "Sposta il logo in basso",
+
+  "ui.badgeFrameAlignUp": "Sposta in alto nella cornice",
+
+  "ui.badgeFrameAlignDown": "Sposta in basso nella cornice",
   "ui.badgeFrameReset": "Ripristina automatico",
   "ui.topBadgeAnchor": "Posizione badge classifica",
   "ui.extraBadgeAnchor": "Posizione badge extra",
@@ -768,6 +772,8 @@
   "ui.disableLogos": "Disabilita loghi",
   "ui.logosDisabled": "Loghi disabilitati",
   "ui.accentSharedBadge": "Colore accent effettivamente dipinto (badge e gradiente)",
+  "ui.accentTop": "Colore badge in alto",
+  "ui.accentBottom": "Colore sfumatura e badge in basso",
   "ui.rename": "Rinomina",
   "ui.collectionNamePh": "Nome collezione",
   "ui.collectionOptions": "Opzioni collezione",
@@ -1144,6 +1150,7 @@
   "ui.sepColorAuto": "Automatico",
   "ui.sepColorWhite": "Bianco",
   "ui.sepColorBlack": "Nero",
+  "ui.bsSoft": "Soffuso",
   "ui.minimal": "Minimale",
   "ui.tintStrength": "Intensità tinta",
   "ui.topShade": "Ombra superiore",

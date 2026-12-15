@@ -432,9 +432,9 @@ describe("snapshot presets respect the edit target", () => {
     expect(JSON.stringify(ctx().defaultRatingSources)).toBe(beforeSources)
     await saveStaged()
     // Snapshot values land on the target profile (flat ranking style + own landscape profile win).
-    expect(ctx().landscape.rankingBadgeStyle).toBe("default")
+    expect(ctx().landscape.rankingBadgeStyle).toBe("colored")
     expect(ctx().landscape.globalBadges).toBe(true)
-    expect(ctx().landscape.badgeStyle).toBe("minimal")
+    expect(ctx().landscape.badgeStyle).toBe("soft")
     expect(ctx().landscape.gradientHeight).toBe(50)
     // Ready contract: a landscape-target ready apply takes the explicit
     // follow-own-rank marker instead of inheriting a tuned style

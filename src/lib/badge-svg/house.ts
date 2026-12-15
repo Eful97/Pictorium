@@ -47,7 +47,7 @@ export function buildHouseGenreSvg(input: HouseGenreInput): { svg: string; w: nu
   const font = normalizeBadgeFont(input.font)
   // Base 28.6px (+30% scala nativa): resa bilanciata e leggibile, lo slider `gscale` parte da 100.
   // (La compattezza di pill/colored vive nel padding di buildGenrePillSvg, mai nel font.)
-  let finalFs = (input.fontSize ?? 28.6) * pw / 380
+  let finalFs = (input.fontSize ?? (s === "soft" ? 34 : 28.6)) * pw / 380
   // Barra full-width: vedi nota in buildExtraBadgeSVG.
   if (s === "bar") finalFs = (finalFs * scale) / 100
   const aestheticMaxW = Math.round(pw * 0.86) // 86% per margine estetico
@@ -86,7 +86,9 @@ export function buildHouseGenreSvg(input: HouseGenreInput): { svg: string; w: nu
   const isBar = s === "bar"
 
   const isTranslucent = s === "vetro" || s === "bordo"
-  const recipeText = s === "colored"
+  const recipeText = s === "soft"
+    ? "rgba(255,255,255,0.62)"
+    : s === "colored"
     ? textColorForBg(accentColor || "")
     : isTranslucent
       ? (bottomLight ? "rgba(0,0,0,0.80)" : TRANSLUCENT_BADGE_TEXT)

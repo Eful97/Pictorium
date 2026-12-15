@@ -1,12 +1,12 @@
 {
   "name": "pictorium",
-  "version": "1.29.8",
+  "version": "1.29.9",
   "license": "AGPL-3.0-only",
   "private": true,
   "scripts": {
     "predev": "node scripts/write-app-version.mjs && node scripts/write-render-version.mjs && node scripts/write-recent-changes.mjs",
     "dev": "next dev",
-    "prebuild": "node scripts/write-app-version.mjs && node scripts/write-render-version.mjs && node scripts/write-recent-changes.mjs",
+    "prebuild": "node scripts/write-app-version.mjs && node scripts/write-render-version.mjs && node scripts/write-recent-changes.mjs && node scripts/build-imdb-index.mjs",
     "build": "next build",
     "start": "next start",
     "lint": "eslint --cache .",
@@ -57,7 +57,7 @@
     "babel-plugin-react-compiler": "^1.0.0",
     "dependency-cruiser": "18.7.2",
     "eslint": "^9",
-    "eslint-config-next": "16.4.6",
+    "eslint-config-next": "16.5.1",
     "fast-check": "^4.10.2",
     "jsdom": "^30.0.1",
     "knip": "6.44.1",

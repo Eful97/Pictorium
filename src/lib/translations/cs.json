@@ -392,6 +392,10 @@
   "ui.badgeFrameUseGlobal": "Použít globální rámeček",
   "ui.logoFrameAlignUp": "Posunout logo nahoru",
   "ui.logoFrameAlignDown": "Posunout logo dolů",
+
+  "ui.badgeFrameAlignUp": "Move up in the frame",
+
+  "ui.badgeFrameAlignDown": "Move down in the frame",
   "ui.badgeFrameReset": "Obnovit automatické",
   "ui.topBadgeAnchor": "Pozice odznaku žebříčku",
   "ui.extraBadgeAnchor": "Pozice dodatečného odznaku",
@@ -724,6 +728,8 @@
   "ui.disableLogos": "Zakázat loga",
   "ui.logosDisabled": "Loga zakázána",
   "ui.accentSharedBadge": "Skutečně vykreslená barva akcentu (odznaky a přechod)",
+  "ui.accentTop": "Top badge color",
+  "ui.accentBottom": "Gradient and bottom badge color",
   "ui.rename": "Přejmenovat",
   "ui.collectionNamePh": "Název kolekce",
   "ui.collectionOptions": "Možnosti kolekce",
@@ -1084,6 +1090,7 @@
   "ui.sepColorAuto": "Automaticky",
   "ui.sepColorWhite": "Bílá",
   "ui.sepColorBlack": "Černá",
+  "ui.bsSoft": "Soft",
   "ui.minimal": "Minimální",
   "ui.tintStrength": "Síla odstínu",
   "ui.topShade": "Horní stín",

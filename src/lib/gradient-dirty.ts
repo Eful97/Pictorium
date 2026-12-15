@@ -177,6 +177,12 @@ function sameStringList(
   return left.length === right.length && left.every((v, i) => v === right[i])
 }
 
+/** Come `normalizeAccentHex`, con "auto" equivalente ad assente. */
+function normalizeTopAccent(value: string | null | undefined): string | null {
+  const hex = normalizeAccentHex(value)
+  return hex === "auto" ? null : hex
+}
+
 /** Hex normalizzato per il confronto (case-insensitive, vuoto = assente). */
 function normalizeAccentHex(value: string | null | undefined): string | null {
   if (typeof value !== "string") return null
@@ -289,6 +295,7 @@ export interface FullMappingCheckState extends FrameFields, LandFrameFields {
   accentColor?: string | null
   /** Accent auto-rilevato dal client (provenienza del manuale, mai un default). */
   autoAccentColor?: string | null
+  accentColorTop?: string | null
   /** Logo testuale digitato (stringa vuota/spazi = nessun logo). */
   logoText?: string | null
   /** Font del logo testuale (enum badge; assente/null = inter). */
@@ -422,6 +429,8 @@ export function isMappingDirty(
   // per sempre non salvato; il reset ad auto da un manuale diverso resta
   // invece un'edit (il save sgancerebbe il mapping).
   const savedAccent = normalizeAccentHex(eff.accentColor)
+  // "auto" and absent both normalize to null (follows the bottom accent).
+  if (current.accentColorTop !== undefined && normalizeTopAccent(current.accentColorTop) !== normalizeTopAccent(eff.accentColorTop)) return true
   if (isManualAccent(current.accentColor, current.autoAccentColor)) {
     if (normalizeAccentHex(current.accentColor) !== savedAccent) return true
   } else {

@@ -24,13 +24,14 @@ import type { LocalConfigTokenStatus } from "../useLocalConfigToken"
  * poster color detection that feeds the gate.
  */
 export function usePreviewUrl(editorCtx: PosterEditorCtx, {
-  accentColor, autoAccentColor, bottomEdgeColor, currentUserId, lang, localConfigToken,
+  accentColor, autoAccentColor, accentColorTop, bottomEdgeColor, currentUserId, lang, localConfigToken,
   localConfigTokenStatus, mappingsMap, metaInfo, navigation, portraitBasePick, posterPickedKey,
   setAccentColor, setAutoAccentColor, setBottomEdgeColor, setTopEdgeColor, stremioPreview, stremioPreviewUrl,
   titleOrigLang, tmdbKey, topEdgeColor, trendRank, trending,
 }: {
   accentColor: string | null
   autoAccentColor: string | null
+  accentColorTop: string | null
   bottomEdgeColor: string | null
   currentUserId: string | null
   lang: string
@@ -254,7 +255,7 @@ export function usePreviewUrl(editorCtx: PosterEditorCtx, {
         logoScaleIsAuto: !logoScaleExplicit,
         backdropScale, backdropOffsetX, backdropOffsetY,
         metaInfo, trendRank, mdblistAnimeList: trending.mdblistAnimeList,
-        topEdgeColor, bottomEdgeColor, accentColor, autoAccentColor, lang, tmdbKey,
+        topEdgeColor, bottomEdgeColor, accentColor, autoAccentColor, accentColorTop, lang, tmdbKey,
         region: editorCtx.defaultRegion,
         // Rank/region effimeri di lista (decisione A): la preview usa lo
         // stesso snapshot Stremio della riga cliccata (stesso `rk=`/`region=`).
@@ -271,7 +272,7 @@ export function usePreviewUrl(editorCtx: PosterEditorCtx, {
   }, [stremioPreview, networkFrame, qualityFrame, separateFrame, logoFrame, rankFrame, extraFrame, genreFrame, editorCtx.defaultNetworkFrame, editorCtx.defaultQualityFrame, editorCtx.defaultSeparateFrame, editorCtx.defaultLogoFrame, editorCtx.defaultRankFrame, editorCtx.defaultExtraFrame, editorCtx.defaultGenreFrame, editorCtx.defaultNetworkFrameLandscape, editorCtx.defaultQualityFrameLandscape, editorCtx.defaultSeparateFrameLandscape, editorCtx.defaultLogoFrameLandscape, editorCtx.defaultRankFrameLandscape, editorCtx.defaultExtraFrameLandscape, editorCtx.defaultGenreFrameLandscape, stremioPreviewUrl, navigation.selected, navigation.previewPoster, navigation.selectedLogo, navigation.seasonalTheme, navigation.listRank, navigation.listRegion, seasonalTheme, selectedBackdrop,
     previewBaseAuto, portraitBaseChoice, savedPortraitBase, logoText, logoFont, logoDisabled, autoWordmark,
     logoScale, logoScaleExplicit, logoOffsetX, logoOffsetY, backdropScale, backdropOffsetX, backdropOffsetY,
-    metaInfo, trendRank, trending.mdblistAnimeList, topEdgeColor, bottomEdgeColor, accentColor, autoAccentColor, lang, tmdbKey,
+    metaInfo, trendRank, trending.mdblistAnimeList, topEdgeColor, bottomEdgeColor, accentColor, autoAccentColor, accentColorTop, lang, tmdbKey,
     editorCtx.defaultRegion, editorCtx.defaultDateFormat, editorCtx.defaultGenreTopWhenFree, editorCtx.defaultBadgeOverflow, currentUserId, localConfigToken, localConfigTokenStatus,
     editorCtx.defaultLogoShadow, defaultUppercaseBottom, defaultUppercaseTop, defaultSeparateNativeScale, defaultSepColor, globalBadges, rankingBadges, badgeStyle, rankingBadgeStyle, extraBadgeStyle, badgeFont, qualityBadgeStyle, qualityGroupLayout, videoFormats, badgeGenre, badgeYear, badgeRating, badgeQuality, ageBadge, ageCountry, ageBadgeStyle, awardBadgeStyle, defaultAgeBadge, defaultAgeCountry, defaultAgeBadgeStyle, defaultAwardBadgeStyle, customRatings, ratingSources, separateRatings, separateRatingsStyle, posterLayout, posterFreshScope, customBadge, editorCtx.defaultDisabledContentTags, editorCtx.defaultDisabledNetworks, editorCtx.defaultWatchProviders, editorCtx.defaultWatchProvidersLandscape, editorCtx.defaultWatchProvidersMax, editorCtx.defaultWatchRegion, editorCtx.defaultTypeIcon, editorCtx.defaultTypeIconLandscape, editorCtx.defaultRankTrend, editorCtx.defaultRankTrendLandscape, gradientHeight, blurIntensity, blurFade, blurDarkness, blurEnabled, landscapeBlur, landscapeDefaults, tintStrength, topShade, topShadeHeight, networkLogo, networkLogoPosition, logoAnchor, qualityAnchor, separateAnchor, topBadgeAnchor, extraBadgeAnchor, bottomAnchor, networkLogoFollowTitle, preRelease, ribbonSide, ribbonEnabled, posterShape, logoAlign, topBadgeScale, topBadgeOffsetX, topBadgeOffsetY, extraBadgeScale, extraBadgeOffsetX, extraBadgeOffsetY, genreBadgeScale, qualityBadgeScale, networkLogoScale, separateBadgeScale, separateBadgeOffsetX, separateBadgeOffsetY, badgeItemTransforms, fallbackGeometry, genreBadgeOffsetX, genreBadgeOffsetY, qualityBadgeOffsetX, qualityBadgeOffsetY, networkLogoOffsetX, networkLogoOffsetY])
 

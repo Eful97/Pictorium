@@ -1,49 +1,40 @@
-import { renderWatchProviderRow } from "@/lib/watch-providers-render"
 import sharp from "sharp"
 import { cardLayoutGeometry, isCardRankDisplayable } from "./card-layout-geometry"
 import { applyLayoutGeometry, resolvePosterGeometryLayout } from "./fallback-geometry"
 import { attachRankTrendArrow, buildRankTrendArrowSvg, placeRankTrendArrow, rankTrendModeFor } from "./rank-trend-label"
 import { renderMultiRatings } from "./multi-rating-renderer"
-import { bottomRingsRowHeight,notchSeparateStepBodyHeight,notchSeparateStepText } from "./separate-rating-renderer"
-import { cacheGet,cacheSet } from "./cache"
-import { GENRE_FALLBACK } from "./badges"
+import { bottomRingsRowHeight, notchSeparateStepBodyHeight, notchSeparateStepText } from "./separate-rating-renderer"
+import { cacheGet, cacheSet } from "./cache"
 import { abbreviateGenreName } from "./genre-abbrev"
 import { applyUppercase } from "./text-case"
 import { applyBlur } from "./blur"
-import { STD_W,STD_H,extractSceneTint,fitBadgeToCanvas,BadgeRender,PosterComposite,badgeBody,badgeCanvasForBody,scaleBadgeBleed,topBandMeanRGB,bottomBandMeanRGB,effectiveTopBackgroundLuminance,effectiveBottomBackgroundLuminance,adaptiveAccentHexForBand } from "./poster-render-helpers"
-import { LAND_W,LAND_H } from "./image-utils"
-import { normalizeAutomaticAccentHex } from "./accent-color"
+import { STD_W, STD_H, fitBadgeToCanvas, BadgeRender, PosterComposite, badgeBody, badgeCanvasForBody, scaleBadgeBleed } from "./poster-render-helpers"
+import { LAND_W, LAND_H } from "./image-utils"
 import { renderAwardLogoBadge } from "./award-logos"
-import { awardShortName,type AwardBadgeKey } from "./badge-labels"
-import { renderGenreBadge,renderRankingBadge,renderExtraBadge,renderComingSoonRibbon,comingSoonRibbonLayout } from "./svg-badge"
-import { buildLogoScrim,buildLogoShadow,logoContrast,logoInkLuminance,logoScrimStrength,posterLogoZoneLuminance } from "./logo-contrast"
-import { renderFirstMatchingNetworkLogoBadge,renderFirstMatchingNetworkRawBadge,renderFirstMatchingNetworkLogoBadgeHybrid,renderFirstMatchingNetworkRawBadgeHybrid,type NetworkCandidate } from "./network-svgs"
+import { awardShortName, type AwardBadgeKey } from "./badge-labels"
+import { renderGenreBadge, renderRankingBadge, renderExtraBadge, renderComingSoonRibbon } from "./svg-badge"
+import { buildLogoScrim, buildLogoShadow, logoContrast, logoInkLuminance, logoScrimStrength, posterLogoZoneLuminance } from "./logo-contrast"
 import { isNetworkFixedPosition } from "./network-follow"
-import { isLogoRelativePosition,type LogoRelativePosition,isActiveBottomAnchor,isActiveSeparateAnchor,anchorCol,bottomAnchoredBodyLeft,anchorRect,anchorRow,isAnchorPosition,type AnchorPosition } from "./badge-anchor"
-import { computeLogoLayout,isActiveLogoAnchor,isTopLogoAnchor,type LogoAnchor,PORTRAIT_LOGO_MAX_HEIGHT_PCT,PORTRAIT_LOGO_TOP_OFFSET,LANDSCAPE_LOGO_MAX_WIDTH_PCT,LANDSCAPE_LOGO_MAX_HEIGHT_PCT,LANDSCAPE_LOGO_BOTTOM_MARGIN_PCT,LANDSCAPE_LOGO_TOP_OFFSET,LANDSCAPE_LOGO_SHIFT_X,LANDSCAPE_LOGO_SHIFT_Y } from "./logo-layout"
-import { logoDefaultScaleFromAspect,FRESH_TITLE_LOGO_DEFAULT_SCALE } from "./logo-selection"
-import { computeTopBadge,getNextEpisodeLabel,isNetworkStudio,shouldSuppressExtraTopBadgeForNetwork,type BadgeInput } from "./poster-badge"
-import { isNextEpisodeBadgeKey,DEFAULT_SASH_ORDER } from "./badge-priority"
-import { DEMO_SAMPLE_NETWORK } from "./demo-samples"
-import { isPosterFreshScope,DEFAULT_POSTER_FRESH_SCOPE } from "./types"
-import { directorBadgeLabel } from "./awards"
-import { isRibbonRankingStyle,notchMaterialOf,isBottomSeparateRatingsStyle,columnNotchMaterialOf,isNotchSeparateRatingsStyle,isAgeBadgeStyle,isAwardBadgeMode,getSeparateRatingsStyleForShape,normalizeExtraBadgeStyleForRender,DEFAULT_AGE_BADGE_STYLE,DEFAULT_AWARD_BADGE_MODE,resolveSeparateBottomLight,isRingColumnStyle,isRingBottomStyle,ringVoteVariantOf,type SeparateBottomVariant,type AgeBadgeStyle,type AwardBadgeMode } from "./badge-styles"
+import { isLogoRelativePosition, type LogoRelativePosition, isActiveBottomAnchor, isActiveSeparateAnchor, anchorCol, bottomAnchoredBodyLeft, anchorRect, anchorRow, isAnchorPosition, type AnchorPosition } from "./badge-anchor"
+import { isActiveLogoAnchor, isTopLogoAnchor, type LogoAnchor, PORTRAIT_LOGO_TOP_OFFSET, SOFT_LOGO_BOTTOM_MARGIN_PCT } from "./logo-layout"
+import { isNetworkStudio, shouldSuppressExtraTopBadgeForNetwork } from "./poster-badge"
+import { isPosterFreshScope, DEFAULT_POSTER_FRESH_SCOPE } from "./types"
+import { isRibbonRankingStyle, notchMaterialOf, isBottomSeparateRatingsStyle, columnNotchMaterialOf, isNotchSeparateRatingsStyle, isAgeBadgeStyle, isAwardBadgeMode, getSeparateRatingsStyleForShape, normalizeExtraBadgeStyleForRender, DEFAULT_AGE_BADGE_STYLE, DEFAULT_AWARD_BADGE_MODE, resolveSeparateBottomLight, isRingColumnStyle, isRingBottomStyle, ringVoteVariantOf, type SeparateBottomVariant, type AgeBadgeStyle, type AwardBadgeMode } from "./badge-styles"
 import { normalizeBadgeFont } from "./badge-svg-shared"
-import { isRankKey } from "./i18n"
-import { BADGE_FRAME_REGISTRY, type BadgeFrame, type BadgeFrames, containScale, framedFlags, frameShapeApplies, frameShapeSpec, frameToPx, renderedFrameLayout } from "./badge-frame"
-import { isEffectiveFreshLayout,isFreshRank,prepareFreshReconstructedBackground,type FreshOverlayGeometry } from "./fresh-layout"
+import { type BadgeFrame, type BadgeFrames, frameAlignY, framedFlags, frameShapeApplies, frameShapeSpec, frameToPx, renderedFrameLayout } from "./badge-frame"
+import { isEffectiveFreshLayout, isFreshRank, prepareFreshReconstructedBackground, type FreshOverlayGeometry } from "./fresh-layout"
 import { type CardOverlayGeometry } from "./card-layout"
 import { isEffectiveCardLayout } from "./card-layout-skins"
-import { genreBadgeConsumesAccent,topBadgeConsumesAccent,type NetworkGeometry,type BadgeGeometryFamily,type BadgeGeometryBox,type BadgeGeometryItem } from "./badge-layout"
-import { type QualityBadgeGroupResult,renderQualityBadgeGroup } from "./quality-badges"
+import { type NetworkGeometry, type BadgeGeometryFamily, type BadgeGeometryBox, type BadgeGeometryItem } from "./badge-layout"
+import { type QualityBadgeGroupResult, renderQualityBadgeGroup } from "./quality-badges"
 export { isCornerAnchoredStyle, resolveTopBadgeStyle, genreBadgeConsumesAccent, topBadgeConsumesAccent, cornerRankTop, cornerAnchoredLeft, isNumberRightCorner, isTopBadgeNumberRightCorner, numberSharesComingSoonCorner, type NetworkGeometry, type BadgeGeometryReport, NETWORK_LOGO_SHIFT_Y, NETWORK_ABOVE_LOGO_LIFT, cornerNetworkAboveTitle, stackNetworkBelowCornerRank } from "./badge-layout"
 export { __resetQualityIconCacheForTests, renderQualityIconBadge, renderColorIconBadge, renderPremiumIconBadge, type QualityBadgeGroupResult, renderQualityBadgeGroup } from "./quality-badges"
 
 // Helper di layout, tipi di input e helper Card estratti in moduli dedicati;
 // le API storiche restano ri-esportate da qui.
-import { BADGE_CACHE_TTL,scaleBitmapForLayout,inkBounds,inkRatios,BELOW_LOGO_MIN_SCALE,LOGO_LIFT_TARGET_SCALE,LOGO_LIFT_MAX_FRAC } from "./poster-layout-helpers"
+import { BADGE_CACHE_TTL, scaleBitmapForLayout, inkBounds, inkRatios, BELOW_LOGO_MIN_SCALE, LOGO_LIFT_TARGET_SCALE, LOGO_LIFT_MAX_FRAC } from "./poster-layout-helpers"
 import type { GenerationInput } from "./poster-generation-input"
-import type { RelEntry,InkSource } from "./poster-layout-helpers"
+import type { RelEntry, InkSource } from "./poster-layout-helpers"
 export { LANDSCAPE_BOTTOM_PILLS_SHIFT_X, LANDSCAPE_BOTTOM_PILLS_SHIFT_Y, PORTRAIT_SEPARATE_SHIFT_Y } from "./poster-layout-helpers"
 export type { GenerationInput } from "./poster-generation-input"
 export { resolveCardBrandAccent, renderCardMainBadge } from "./poster-card-helpers"
@@ -64,14 +55,18 @@ import { reportBadgeGeometry } from "./poster-badge-geometry"
 import { composeCardLayer } from "./poster-card-compose"
 import { composeFinalPoster } from "./poster-final-composite"
 import { PRE_EFFECTS_DEFAULT } from "./pre-effects"
-import { getVignette,getLandscapeScrim,getPreReleaseDim,getTopShade } from "./poster-overlay-cache"
-import { resizeLogoCached,backdropMetaCached,resizeBackdropCached } from "./poster-image-cache"
+import { getVignette, getLandscapeScrim, getPreReleaseDim, getTopShade } from "./poster-overlay-cache"
+import { backdropMetaCached, resizeBackdropCached } from "./poster-image-cache"
 import { placeBottomRow } from "./poster-bottom-placement"
 import { placeSeparateRatings } from "./poster-separate-placement"
 import { placeQualityStack } from "./poster-quality-placement"
 import { placeNetworkLogo } from "./poster-network-placement"
 import { fitBadgeToFrame, placeRankBadge } from "./poster-rank-placement"
 import { placeGenreBadge } from "./poster-genre-placement"
+import { selectTopBadge, type TopBadge } from "./poster-top-badge-select"
+import { resolveBadgeAccents } from "./poster-accent-resolve"
+import { resolveLogoResult } from "./poster-logo-resolve"
+import { resolveNetworkLogo } from "./poster-network-resolve"
 export { resizeLogoCached, backdropMetaCached, resizeBackdropCached } from "./poster-image-cache"
 
 
@@ -106,9 +101,6 @@ export async function generatePosterBuffer(input: GenerationInput): Promise<Buff
     disabledContentTags = null,
     disabledNetworks = null,
     topLight, targetCenter, ribbonSide,
-    // Nastro stile Netflix all'angolo: default true (comportamento storico per
-    // i chiamanti diretti/test che non passano il campo).
-    ribbonEnabled = true,
     // Tinta accent sul default centrato (degrado "colored" senza nastro).
     rankingBadgeAccent = false,
     bottomLight: bottomLightOpt,
@@ -194,111 +186,14 @@ export async function generatePosterBuffer(input: GenerationInput): Promise<Buff
   // badge) usa già l'effettivo.
   // -----------------------------------------------------------------------
 
-  const badgeInput: BadgeInput = {
-    mediaType,
-    tmdbId: input.tmdbId ?? null,
-    digitalReleaseDate: input.digitalReleaseDate ?? null,
-    releaseDate: releaseDate ?? null,
-    firstAirDate: firstAirDate ?? null,
-    lastAirDate: lastAirDate ?? null,
-    seasonCount: seasonCount ?? null,
-    nextEpisodeAirDate: nextEpisodeAirDate ?? null,
-    nextEpisodeSeason: nextEpisodeSeason ?? null,
-    nextEpisodeNumber: nextEpisodeNumber ?? null,
-    numberOfEpisodes: numberOfEpisodes ?? null,
-    originCountries: [...originCountries],
-    genreIds: genreIds ? [...genreIds] : null,
-    voteAverage: voteAverage ?? 0,
-    trendRank: finalRank,
-    animeRank: animeRankResult,
-    awards: wikidataResult.awards,
-    nominations: wikidataResult.nominations,
-    studios: wikidataResult.studios,
-    director: directorBadgeLabel(wikidataResult.director, t),
-    tvType: tvType ?? null,
-    tvStatus,
-    keywords: [...tmdbKeywords],
-    imdbTop250: !!imdbTop250,
-    whatsonFeatures: whatsonFeatures ?? null,
-    disabledContentTags: disabledContentTags ?? null,
-  }
-  const computed = computeTopBadge(badgeInput, t, locale, sashOrder ?? null, input.dateFormat ?? "locale")
-  const studioBadge = computed.studioBadge
-  const isNetStudio = isNetworkStudio(studioBadge)
-
-  let topBadge: { type: "extra"; label: string } | { type: "rank"; rank: number; label: string; ribbonLabel?: string } | null = null
-  // Canonical manual next-episode identity resolves to the CURRENT dated
-  // label (or nothing when elapsed). Any other manual text wins verbatim;
-  // an elapsed identity falls through to the computed badge (no stale date).
-  const isManualNextToken = isNextEpisodeBadgeKey(queryExtra ?? null)
-  const manualNextLabel = isManualNextToken
-    ? getNextEpisodeLabel({
-      mediaType,
-      airDate: nextEpisodeAirDate ?? null,
-      locale,
-      dateFormat: input.dateFormat ?? "locale",
-      t,
-    })
-    : null
-  const effectiveQueryExtra = isManualNextToken ? manualNextLabel : queryExtra
-  // "Badge extra" master (Informazioni): every NON-rank top badge is off when
-  // the caller cleared all non-rank sash buckets, while the rank bucket stays
-  // (classification follows its own switch). A manual custom extra (`extra=`)
-  // must follow the same gate so it cannot resurrect a hidden extra; Coming
-  // Soon/preRelease is NOT gated here — it has its own dedicated selector.
-  const extrasEnabled = (sashOrder ?? DEFAULT_SASH_ORDER).some((b) => b !== "rank")
-  const gatedQueryExtra = extrasEnabled ? effectiveQueryExtra : null
-  // The top slot (rank AND explicit extra) is governed ONLY by the TOP
-  // toggles (rankingEnabled/sash/queryExtra): disabling the lower
-  // genre/rating group (badgesEnabled = false) hides just that row and
-  // must NOT suppress rank/extra here. Genuine ranking OFF still hides the
-  // slot via the rankingEnabled gate below — never force-enabled.
-  if (rankingEnabled) {
-    if (gatedQueryExtra) {
-      topBadge = { type: "extra" as const, label: gatedQueryExtra }
-    } else if (computed.badge) {
-      const b = computed.badge
-      if (b.type === "extra") {
-        topBadge = { type: "extra" as const, label: b.label }
-      } else {
-        // Sottotitolo nastro: override custom esplicito (non rank-key) vince,
-        // altrimenti il periodo computato ("Oggi", anche per gli anime).
-        const customRibbon = qLabel && !isRankKey(qLabel) ? qLabel : undefined
-        topBadge = { type: "rank" as const, rank: b.rank!, label: qLabel || b.rankLabel || b.label, ribbonLabel: customRibbon ?? b.ribbonLabel ?? b.label }
-      }
-    }
-  }
-  // Badge Coming Soon: vince sul badge calcolato ma non sul custom esplicito
-  // (`queryExtra`) né sull'upcomingRelease teatrale (che ha già la data).
-  // Indipendente da rankingEnabled e dal master "Badge extra": è stato del
-  // contenuto con il proprio selettore (`preRelease`), quindi resta visibile
-  // anche con le classifiche o gli extra spenti. Il custom (`extra=`) è invece
-  // soggetto al master: quando gli extra sono spenti non può risuscitarlo.
-  // Fase teatrale: un film già uscito in sala usa l'etichetta "Al cinema"
-  // (badge extra normale, nessun nastro); solo il non-ancora-uscito resta
-  // "Prossimamente" col nastro angolare rosso.
-  const comingSoonLabel = t("badge.comingSoon")
-  const inTheatersLabel = t("badge.inTheaters")
-  const preReleaseLabel = preInTheaters ? inTheatersLabel : comingSoonLabel
-  // `pre` ON: le tre etichette (data "In uscita", "Prossimamente", "Al cinema")
-  // vivono nel nastro rosso. `pre` OFF (preBeige): stesse etichette ma come
-  // badge extra beige normale, soggetto a classifiche + master "Badge extra".
-  const preBeigeActive = preBeige && rankingEnabled && extrasEnabled
-  const isUpcomingTop = !!computed.upcomingRelease
-    && topBadge?.type === "extra"
-    && topBadge.label === computed.upcomingRelease
-  if ((preRelease || preBeigeActive) && !gatedQueryExtra && !isUpcomingTop) {
-    topBadge = { type: "extra" as const, label: preReleaseLabel }
-  }
-  const showComingSoon = !!preRelease && !gatedQueryExtra
-    && topBadge?.type === "extra"
-    && (topBadge.label === comingSoonLabel || topBadge.label === inTheatersLabel || isUpcomingTop)
-    // Nastro disattivato: l'etichetta resta come badge extra centrale
-    // (ramo rank standard) invece del nastro angolare rosso.
-    && ribbonEnabled
-  // Testo effettivo del nastro (una delle tre etichette).
-  const ribbonTextLabel = showComingSoon && topBadge?.type === "extra" ? topBadge.label : comingSoonLabel
-  const ribbonLayout = showComingSoon ? comingSoonRibbonLayout(badgePw) : null
+  const sel = selectTopBadge({
+    input, mediaType, releaseDate, firstAirDate, lastAirDate, seasonCount, nextEpisodeAirDate, nextEpisodeSeason,
+    nextEpisodeNumber, numberOfEpisodes, originCountries, genreIds, voteAverage, finalRank, animeRankResult,
+    wikidataResult, t, tvType, tvStatus, tmdbKeywords, imdbTop250, whatsonFeatures, disabledContentTags, locale,
+    sashOrder, queryExtra, qLabel, rankingEnabled, preRelease, preInTheaters, preBeige, badgePw,
+  })
+  const { computed, studioBadge, isNetStudio, gatedQueryExtra, showComingSoon, ribbonTextLabel, ribbonLayout } = sel
+  let topBadge: TopBadge | null = sel.topBadge
 
   // Fresh opt-in layout EFFETTIVO: stessa risoluzione input, composizione
   // separata. Ogni gate sotto è `&& !isFresh` (Card aggiunge `&& !isCard` agli
@@ -493,85 +388,14 @@ export async function generatePosterBuffer(input: GenerationInput): Promise<Buff
   // decode here. The gate also covers the extra top badge with ranking off
   // (via preRelease, the only branch turning it on without rankingEnabled):
   // the corner tint stays automatic there too.
-  const genrePaintsAccent = hasGenreBadge && !isFresh && !isCard && genreBadgeConsumesAccent(badgeStyle)
-  const cardGenrePaints = isCard && badgesEnabled !== false && genreBadgeConsumesAccent(badgeStyle)
-  // Gradino dei rating separati: crema/inchiostro/sfumato si tingono con la
-  // scena come la notch genere (vetro no) — stessa banda bassa adattiva.
-  const stepPaintsAccent = !!bottomVariant && !isFresh && !isCard && isNotchSeparateRatingsStyle(bottomVariant) && genreBadgeConsumesAccent(bottomVariant)
-  const topPaintsAccent = topBadgeConsumesAccent({
-    topBadgeType: topBadge?.type ?? null,
-    rankingBadgeStyle,
-    extraBadgeStyle,
-    rankingBadgeAccent,
+  const {
+    genrePaintsAccent, cardGenrePaints, stepPaintsAccent, topPaintsAccent, sceneTintHex, topBand, bottomBand,
+    accentColorGenre, genreStdAccent, rankStdAccent, blurTintHex,
+  } = await resolveBadgeAccents({
+    hasGenreBadge, isFresh, isCard, badgeStyle, badgesEnabled, bottomVariant, rankingBadgeStyle, extraBadgeStyle,
+    rankingBadgeAccent, topBadge, showComingSoon, accentOverride, posterBuf, genreName, analysisKey, blurEnabled,
+    topShade, topShadeHeight, blurDarkness, CW, CH,
   })
-  const needsSceneTint =
-    (blurEnabled && !accentOverride?.genreColor) ||
-    (genrePaintsAccent && !accentOverride?.genreColor) ||
-    (stepPaintsAccent && !accentOverride?.genreColor) ||
-    (cardGenrePaints && !accentOverride?.genreColor) ||
-    (!!topBadge && !showComingSoon && topPaintsAccent && !accentOverride?.rankColor)
-  const sceneTintHex = needsSceneTint
-    ? await extractSceneTint(posterBuf, genreName, analysisKey ? `${analysisKey}:${genreName ?? "x"}` : null)
-    : null
-
-  // Automatic badge accent: per-band adaptive on the extracted scene tint
-  // (same hue/saturation, L in [0.24, 0.60], renderer text 4.5:1 first, 3:1
-  // background separation second, deterministic best-effort when infeasible).
-  // Each band samples the EFFECTIVE canvas the route already fitted
-  // (portrait STD_W × STD_H, landscape LAND_W × LAND_H — near-identity
-  // resize, no new fetch, at most one small cached crop decode per band per
-  // title): top 8% strip veiled by the black top-shade edge alpha
-  // (0.75·topShade/100; topShade = 0 or topShadeHeight = 0 = no veil) for rank/extra, bottom 8%
-  // strip veiled by blurDarkness ONLY when the bottom blur is actually
-  // enabled for genre. Two-band approximation, NOT per-badge pixel-exact:
-  // explicit offsets can move a badge outside its band (anchor-nearest still
-  // applies); vignette/pre-release/side scrims are not modeled
-  // (conservative). Manual `ac=` overrides bypass adaptation byte-identically;
-  // without extraction the genre/gray fallbacks keep the legacy fixed 5/12
-  // normalization byte-identically (every GENRE_FALLBACK entry, Comedy
-  // included); without a band sample the extracted tint does too. Blur keeps
-  // the natural tint (never the adapted badge). Fresh/Card chrome is
-  // suppressed below (`!isFresh && !isCard` gates) so their fixed looks are
-  // untouched — only a standard automatic colored extra reused inside
-  // Fresh/Card adapts through this shared path. Provider-glass/neutral fixed
-  // palettes never pass through here.
-  const needsTopAdaptive = !!topBadge && !showComingSoon && topPaintsAccent && !accentOverride?.rankColor && !!sceneTintHex
-  const needsBottomAdaptive = (genrePaintsAccent || stepPaintsAccent) && !accentOverride?.genreColor && !!sceneTintHex
-  const [topBand, bottomBand] = await Promise.all([
-    needsTopAdaptive
-      ? topBandMeanRGB(posterBuf, {
-          cacheKey: analysisKey ? `accent:${analysisKey}` : null,
-          canvasW: CW,
-          canvasH: CH,
-        }).catch(() => null)
-      : Promise.resolve(null),
-    needsBottomAdaptive
-      ? bottomBandMeanRGB(posterBuf, {
-          cacheKey: analysisKey ? `accent:${analysisKey}` : null,
-          canvasW: CW,
-          canvasH: CH,
-        }).catch(() => null)
-      : Promise.resolve(null),
-  ])
-  const topBgLum = topBand ? effectiveTopBackgroundLuminance(topBand, topShade, topShadeHeight) : null
-  const bottomBgLum = bottomBand ? effectiveBottomBackgroundLuminance(bottomBand, blurDarkness, blurEnabled) : null
-  const accentColorGenre = accentOverride?.genreColor ?? adaptiveAccentHexForBand(sceneTintHex, GENRE_FALLBACK[genreName || ""] || "#555555", bottomBgLum)
-  const accentColorRank = accentOverride?.rankColor ?? adaptiveAccentHexForBand(sceneTintHex, "#555555", topBgLum)
-  // Styles that ignore the accent keep the legacy stable value in the
-  // STANDARD badge cache keys/renders below: no per-title tint means no new
-  // cache color and no key churn when an extraction ran for another consumer
-  // (e.g. the blur overlay). The rendered bitmaps are identical either way
-  // (the builders ignore the accent for these styles). Presets, the Card
-  // main badge and consuming styles keep the adaptive values above.
-  const genreStdAccent = genrePaintsAccent
-    ? accentColorGenre
-    : (accentOverride?.genreColor ?? normalizeAutomaticAccentHex(GENRE_FALLBACK[genreName || ""] || "#555555"))
-  const rankStdAccent = (!!topBadge && !showComingSoon && topPaintsAccent)
-    ? accentColorRank
-    : (accentOverride?.rankColor ?? normalizeAutomaticAccentHex("#555555"))
-
-  // Override esplicito `ac=` vince sempre; poi tinta di scena; rete di sicurezza: fallback genere
-  const blurTintHex = accentOverride?.genreColor ?? sceneTintHex ?? (GENRE_FALLBACK[genreName || ""] || "#555555")
 
   // Gradino dei rating separati (`notch-*`): genere/anno del gradino alto con i
   // flag RAW dell'utente (la soppressione bottom vale solo per il badge genere
@@ -601,6 +425,11 @@ export async function generatePosterBuffer(input: GenerationInput): Promise<Buff
   const notchStepLogoMarginPct = notchStepReservePx > 0 && !isLandscape && !isFresh && !isCard
     ? Math.max(12, Math.ceil(((notchStepReservePx + 6 + PORTRAIT_LOGO_TOP_OFFSET) * 100) / CH))
     : null
+  // `soft`: logo più in alto insieme alla riga genere/voto.
+  const logoMarginPct = notchStepLogoMarginPct
+    ?? (badgeStyle === "soft" && logoHasBadges && !isLandscape && !isFresh && !isCard
+      // Riga spostata in alto/centro (`banc`): il logo non ha nulla da seguire.
+      && !(isActiveBottomAnchor(input.bottomAnchor) && anchorRow(input.bottomAnchor) !== "b") ? SOFT_LOGO_BOTTOM_MARGIN_PCT : null)
 
   // Logo baked-in in entrambi i formati (hideLogo esplicito lo salta:
   // veicolo del banner Nuvio pulito). In landscape valgono i vincoli del
@@ -634,82 +463,10 @@ export async function generatePosterBuffer(input: GenerationInput): Promise<Buff
       accentColor: blurTintHex,
     }),
     logoFetch && !hideLogo
-      ? (async () => {
-          const lMeta = await sharp(logoFetch).metadata()
-          const lw = lMeta.width || 200
-          const lh = lMeta.height || 100
-          // Single source: logoDefaultScaleFromAspect (logo-selection.ts).
-          // (lw/lh hanno sempre fallback > 0, niente guardia null.)
-          // Fresh EFFETTIVO + scala auto (null) = 100 (task8a: il default
-          // Fresh non segue la curva aspect da 75 — impostazione 100, non
-          // canvas 100%: il bound resta il title cap fresh + canvas).
-          // Espliciti (anche 75) invariati; fallback Standard effettivo
-          // (fresh+ranked senza rank valido) resta sulla curva aspect.
-          const defScale = isFresh && logoScale == null
-            ? FRESH_TITLE_LOGO_DEFAULT_SCALE
-            : (logoDefaultScaleFromAspect(lw, lh) ?? 75)
-          if (logoFrame) {
-            const box = frameToPx(logoFrame, CW, CH)
-            const maxUp = frameShapeSpec("logo", shape)?.maxUpscale ?? BADGE_FRAME_REGISTRY.logo.shapes.poster.maxUpscale
-            const s = containScale(lw, lh, box.w, box.h, maxUp)
-            const fitted = await resizeLogoCached(logoFetch, Math.max(1, Math.round(lw * s)), Math.max(1, Math.round(lh * s)), logoSrc)
-            return {
-              input: fitted.input,
-              // Default (a assente): base ancorata al fondo della cornice, i loghi alti
-              // crescono verso l'alto e la linea di base resta uguale tra poster.
-              // `a`: 0 = a filo del bordo alto, 1 = centrato verticalmente.
-              top: Math.round(logoFrame.a === 0 ? box.top : logoFrame.a === 1 ? box.top + (box.h - fitted.h) / 2 : box.top + box.h - fitted.h),
-              left: Math.round(box.left + (box.w - fitted.w) / 2),
-              w: fitted.w,
-              h: fitted.h,
-            } as const
-          }
-          const uScale = logoScale ?? defScale
-          const uOx = logoOffsetX ?? 0
-          const uOy = logoOffsetY ?? 0
-          const layout = computeLogoLayout({
-            posterW: CW, posterH: CH, logoW: lw, logoH: lh,
-            logoScale: uScale,
-            // Calibrazione geometrica landscape invisibile agli slider (+10 X /
-            // -10 Y): si somma agli offset utente espliciti (anche 0), come
-            // PORTRAIT_LOGO_TOP_OFFSET in portrait. Gli slider mostrano 0.
-            // Con ancora attiva niente calibrazione X (gli offset sono relativi
-            // all'angolo); la Y resta solo per le ancore basse (stessa quota
-            // storica sopra la zona genere), non per quelle alte.
-            logoOffsetX: uOx + (isLandscape && logoAnchorEff === "auto" ? LANDSCAPE_LOGO_SHIFT_X : 0),
-            logoOffsetY: uOy + (isLandscape && !logoTopAnchored && !logoMidAnchored ? LANDSCAPE_LOGO_SHIFT_Y : 0),
-            anchor: logoAnchorEff,
-            hasBadges: logoHasBadges,
-            // Fondo logo in linea col badge genere (~10px dal bordo, vedi
-            // costanti landscape in logo-layout.ts). In portrait margine
-            // maggiorato solo col badge genere (12% vs 10% storico).
-            bottomMarginPct: isLandscape ? LANDSCAPE_LOGO_BOTTOM_MARGIN_PCT : (notchStepLogoMarginPct ?? (logoHasBadges ? 12 : undefined)),
-            // Vincoli logo per formato (stessi di context.tsx e
-            // poster-fit-score.ts): portrait cap solo altezza + calibrazione
-            // +10px; landscape contenuto 40% larghezza / 24% altezza.
-            // Fresh EFFETTIVO: l'utente comanda fino al canvas — i cap di
-            // formato standard cadono SEMPRE (auto e esplicito condividono lo
-            // stesso percorso: auto fresh vale 100 come esplicito 100, quindi
-            // auto==esplicito100 byte-identici; l'unico bound resta il title
-            // cap fresh, ingrandito della stessa % nel blocco 6b, più il
-            // canvas). Standard e fallback Standard (ranked senza rank)
-            // restano storici, quindi i render neutrali non-fresh sono
-            // byte-identici.
-            ...(isFresh
-              ? {}
-              : (isLandscape
-                ? { maxWidthPct: LANDSCAPE_LOGO_MAX_WIDTH_PCT, maxHeightPct: LANDSCAPE_LOGO_MAX_HEIGHT_PCT, topOffset: LANDSCAPE_LOGO_TOP_OFFSET }
-                : {
-                    maxHeightPct: PORTRAIT_LOGO_MAX_HEIGHT_PCT,
-                    topOffset: PORTRAIT_LOGO_TOP_OFFSET,
-                  })),
-            align,
-          })
-          const resized = await resizeLogoCached(logoFetch, layout.width, layout.height, logoSrc)
-          const aW = resized.w
-          const aH = resized.h
-          return { input: resized.input, top: Math.max(0, Math.round(layout.top + (layout.height - aH))), left: Math.round(layout.left + ((layout.width - aW) / 2)), w: aW, h: aH } as const
-        })()
+      ? resolveLogoResult({
+          logoFetch, logoFrame, isFresh, shape, CW, CH, logoScale, logoOffsetX, logoOffsetY, isLandscape,
+          logoAnchorEff, logoTopAnchored, logoMidAnchored, logoHasBadges, notchStepLogoMarginPct: logoMarginPct, align, logoSrc,
+        })
       : Promise.resolve(null),
   ])
 
@@ -806,79 +563,11 @@ export async function generatePosterBuffer(input: GenerationInput): Promise<Buff
   // -----------------------------------------------------------------------
 
   // Network logo (parallel with badge render) — SVG first, TMDB fallback
-  const netLogoEnabled = networkLogo ?? (qNetLogo !== null ? qNetLogo !== "0" : (sd.networkLogo !== false && (mapping?.networkLogo ?? true) !== false))
-  // Se i candidati dettagliati sono disponibili, usali (con logo_path); altrimenti fallback a soli nomi per retrocompat.
-  const hasDetailed = !!(tmdbNetworksDetailed?.length || productionCompaniesDetailed?.length)
-  const detailedCandidates: NetworkCandidate[] = hasDetailed
-    ? [
-        ...(tmdbNetworksDetailed ?? []),
-        ...(productionCompaniesDetailed ?? []),
-        // Wikidata studios non hanno logo_path TMDB -> solo name
-        ...wikidataResult.studios.map((s) => ({ name: s, logoPath: null as string | null })),
-        ...tmdbStudios.map((s) => ({ name: s, logoPath: null })),
-        ...(isNetStudio ? [] : studioBadge ? [{ name: studioBadge, logoPath: null as string | null }] : []),
-        // Mapping salvato come fallback extra (se presente)
-        ...(mapping?.networkLogoName ? [{ name: mapping.networkLogoName!, logoPath: mapping.networkLogoPath ?? null }] : []),
-      ]
-    : []
-  const stringCandidates = [
-    ...tmdbNetworks,
-    ...productionCompanies,
-    ...wikidataResult.studios,
-    ...tmdbStudios,
-    isNetStudio ? null : studioBadge,
-  ].filter(Boolean) as string[]
-  // Unifica: se abbiamo detailed, usiamo hybrid; altrimenti legacy string path
-  const networkCandidatesHybrid: (NetworkCandidate | string)[] = hasDetailed ? detailedCandidates : stringCandidates
-
-  // NOTE: no polarity override here by design — the composited mark is the
-  // raw brand artwork and `topLight` does not repaint it (it only tints the
-  // positioning pill and the Marvel wordmark). A per-brand inconsistent
-  // override is worse than a uniform inert one: house polarity validates but
-  // stays reserved for this family (see the support matrix).
-
-  // B1: pass pill + raw in parallelo (prima sequenziali). Semantica
-  // preservata: il raw resta usato solo se la pill matcha (stesso match,
-  // resa diversa: pill stilizzata vs colori originali). Il doppio
-  // download/scan TMDB è eliminato dalla memo in network-svgs.
-  // Download dei loghi provider in parallelo al ramo network (mai throw → null).
-  const watchRowPromise = watchProviders && watchProviders.length > 0
-    ? renderWatchProviderRow(watchProviders, Math.round(badgePw * 0.09), undefined, undefined,
-        // Cornice network attiva (Standard, portrait e landscape): la forma della
-        // cornice (aspetto in px: h*CH/CW) sceglie colonne/righe della griglia.
-        input.frames?.network && frameShapeApplies("network", shape) ? { w: input.frames.network.w, h: (input.frames.network.h * CH) / CW } : null)
-    : Promise.resolve(null)
-  let [pillLogoResult, rawLogoResult] = netLogoEnabled
-    ? await Promise.all([
-        hasDetailed
-          ? renderFirstMatchingNetworkLogoBadgeHybrid(networkCandidatesHybrid as NetworkCandidate[], badgePw, topLight, undefined, disabledNetworks)
-          : renderFirstMatchingNetworkLogoBadge(stringCandidates, badgePw, topLight, disabledNetworks),
-        hasDetailed
-          ? renderFirstMatchingNetworkRawBadgeHybrid(networkCandidatesHybrid as NetworkCandidate[], badgePw, topLight, undefined, disabledNetworks)
-          : renderFirstMatchingNetworkRawBadge(stringCandidates, badgePw, topLight, disabledNetworks),
-      ])
-    : [null, null]
-  // Demo samples network fallback: the ordered candidates above keep full
-  // priority (real brands, wikidata studios, saved mapping); the bundled
-  // brand renders solely when nothing matched. Same renderer, zero network.
-  if (netLogoEnabled && !pillLogoResult && input.demoSamples) {
-    const demoCandidates = [{ name: DEMO_SAMPLE_NETWORK.name, logoPath: DEMO_SAMPLE_NETWORK.logoPath }]
-    pillLogoResult = await renderFirstMatchingNetworkLogoBadgeHybrid(demoCandidates, badgePw, topLight, undefined, disabledNetworks)
-    rawLogoResult = pillLogoResult
-      ? await renderFirstMatchingNetworkRawBadgeHybrid(demoCandidates, badgePw, topLight, undefined, disabledNetworks)
-      : null
-  }
-  // "Dove guardare": con provider disponibili la fila sostituisce il logo
-  // network (stesso slot/bitmap, quindi stesso layout). Vuota o con download
-  // falliti → null e il ramo network sopra resta com'è oggi.
-  const watchRow = await watchRowPromise
-  if (watchRow) {
-    pillLogoResult = { ...watchRow, networkKey: "__watch_providers", matchedName: "watch-providers" }
-    rawLogoResult = pillLogoResult
-  }
-  const networkLogoResult = pillLogoResult
-  // Network: sempre visibile quando abilitato, subito sopra il logo film, quasi attaccato — SVG resta raw, TMDB fallback è A (ricolor + ombra) per non risultare scuro.
-  const networkRawResult = networkLogoResult ? rawLogoResult : null
+  const { networkLogoResult, rawLogoResult, networkRawResult } = await resolveNetworkLogo({
+    networkLogo, qNetLogo, sd, mapping, tmdbNetworks, productionCompanies, tmdbNetworksDetailed,
+    productionCompaniesDetailed, tmdbStudios, wikidataResult, isNetStudio, studioBadge, watchProviders, badgePw,
+    topLight, disabledNetworks, input, CW, CH, shape,
+  })
 
   // An auto extra badge repeating the visibly drawn provider is redundant
   // (M: "Sky" pill + NOW mark = same Sky information twice). The legacy
@@ -1277,7 +966,11 @@ export async function generatePosterBuffer(input: GenerationInput): Promise<Buff
   if (topFrameBox && finalRankBadge) {
     const topBody = badgeBody(finalRankBadge)
     finalRankLeft = topFrameBox.left + Math.round((topFrameBox.w - topBody.w) / 2)
-    finalRankTop = topFrameBox.top + Math.round((topFrameBox.h - topBody.h) / 2)
+    // Verticale: `a` assente = centro (storico, byte-identico); alto/basso a filo del bordo.
+    const topAlign = topFrame ? frameAlignY(topBadge?.type === "extra" ? "extra" : "rank", topFrame) : "middle"
+    finalRankTop = topAlign === "top" ? topFrameBox.top
+      : topAlign === "bottom" ? topFrameBox.top + topFrameBox.h - topBody.h
+      : topFrameBox.top + Math.round((topFrameBox.h - topBody.h) / 2)
   }
   // Occupante centrale dello slot alto per lo shrink dei laterali
   // (network/qualità): il badge rank/extra, o il genere spostato in alto.

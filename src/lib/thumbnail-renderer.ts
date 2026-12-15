@@ -139,8 +139,7 @@ export function parseThumbnailBadgeScale(raw: string | null | undefined): number
  * Source of the ★ episode vote.
  *
  * `imdb` (default) is the per-episode IMDb poll resolved by the route through
- * ShowGrid (the default episode provider; Cinemeta is no longer consulted on
- * this path); `tmdb` is the episode `vote_average`. The value itself is always
+ * the episode-ratings provider (Trakt, then the IMDb dataset); `tmdb` is the episode `vote_average`. The value itself is always
  * resolved by the caller and passed as `voteAverage`: this renderer only knows
  * the provenance (it is part of the render/cache identity), never a second
  * upstream. The neutral ★ is used for both sources because it represents the
@@ -902,7 +901,7 @@ export interface ThumbnailCacheKeyInput {
   /** ★ vote provenance; absent = `imdb` (default episode-vote source). */
   readonly voteSource?: ThumbnailVoteSource
   /**
-   * Effective episode-ratings provider id; absent = `showgrid` (default). The
+   * Effective episode-ratings provider id; absent = the default. The
    * same still can be served from different providers (different bytes/ETags),
    * and one provider must never reuse another provider's entry.
    */
@@ -983,9 +982,9 @@ export function thumbnailCacheKey(input: ThumbnailCacheKeyInput): string {
   // different images (and ETags). `src<tmdb|imdb>` never carries an id or a
   // secret.
   const voteSource = input.voteSource ?? DEFAULT_THUMBNAIL_VOTE_SOURCE
-  // The provider is part of the identity: a value pinned from ShowGrid must
+  // The provider is part of the identity: a value pinned from one provider must
   // never satisfy a request configured for another provider (and vice versa).
-  const provider = input.provider ?? "showgrid"
+  const provider = input.provider ?? "default"
   // The vote-pill style is part of the identity: pill/bordo/vetro/branded/
   // naked/score/circle are different images (and ETags) of the same still.
   // Absent = pill. `score` therefore produces `:bsscore:` and `circle` (the
@@ -1925,7 +1924,7 @@ export async function renderEpisodeThumbnail(input: RenderEpisodeThumbnailInput)
     const raw = [voteBadge, customBadge].filter((b): b is ThumbnailBadge => b !== null).map((b) => badgeBody(b))
     const rawH = raw.reduce((sum, body) => sum + body.h, 0) + THUMBNAIL_BADGE_GAP * Math.max(0, raw.length - 1)
     const rawW = raw.reduce((max, body) => Math.max(max, body.w), 0)
-    const k = containScale(rawW, rawH, stackFrameBox.w, stackFrameBox.h, STACK_FRAME_MAX_UPSCALE)
+    const k = containScale(rawW, rawH, Math.min(stackFrameBox.w, maxW), stackFrameBox.h, STACK_FRAME_MAX_UPSCALE)
     stackScalePct = k * 100
     if (k !== 1) {
       stackGap = Math.max(1, Math.round(THUMBNAIL_BADGE_GAP * k))
@@ -1950,12 +1949,11 @@ export async function renderEpisodeThumbnail(input: RenderEpisodeThumbnailInput)
       ? cornerChipWidth + THUMBNAIL_BADGE_GAP > width - safeMarginX - topStackBody.w
       : false
   const maxOffsetX = Math.max(0, width - safeMarginX * 2 - widestBody)
-  // The margin is only the PRESET inset (where the corner buttons park the
-  // badge); manual drag is free up to the canvas edge, so the range extends
-  // by the inset on the edge side.
+  // Clients crop the sides of the 16:9 still (see the safe-margin doc), so a
+  // manual drag never pushes the stack past the horizontal safe margin.
   const offsetX = anchorRight
-    ? Math.max(-(maxOffsetX + safeMarginX), Math.min(safeMarginX, rawOffsetX))
-    : Math.max(-safeMarginX, Math.min(maxOffsetX + safeMarginX, rawOffsetX))
+    ? Math.max(-maxOffsetX, Math.min(0, rawOffsetX))
+    : Math.max(0, Math.min(maxOffsetX, rawOffsetX))
   // Notch filler: a top stack moves below it only when the two horizontal spans
   // (fillets included, plus the gap) meet. Bottom anchors never move.
   const stackLeftX = (anchorRight ? width - safeMarginX - widestBody : safeMarginX) + offsetX
@@ -1988,7 +1986,10 @@ export async function renderEpisodeThumbnail(input: RenderEpisodeThumbnailInput)
   let cursorTop = stackFrameBox
     ? Math.round(stackFrameBox.top + (stackFrameBox.h - stackH) / 2)
     : (anchorBottom ? height - safeMarginY - stackH : safeMarginY + bannerShift) + offsetY
-  const stackFrameLeft = stackFrameBox ? Math.round(stackFrameBox.left + (stackFrameBox.w - widestBody) / 2) : 0
+  // Clients crop the sides: a framed stack never leaves the horizontal safe span.
+  const stackFrameLeft = stackFrameBox
+    ? Math.max(safeMarginX, Math.min(width - safeMarginX - widestBody, Math.round(stackFrameBox.left + (stackFrameBox.w - widestBody) / 2)))
+    : 0
   let unionLeft = Number.POSITIVE_INFINITY
   let unionTop = Number.POSITIVE_INFINITY
   let unionRight = 0

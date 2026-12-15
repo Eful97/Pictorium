@@ -1,9 +1,9 @@
 "use client"
 
-import { useEffect, useState, useId, type ReactNode } from "react"
+import { useEffect, useState, useId } from "react"
 import { SeparateColorChips } from "@/components/ui/SeparateColorChips"
 import { SeparateRatingsStylePicker } from "@/components/ui/SeparateRatingsStylePicker"
-import { ArrowUpToLine, Award, ChevronDown, Circle, Cloud, Flame, Layers, Menu, Palette, ShieldCheck, SlidersHorizontal, Sparkles, Star, Tag, Trophy, Tv, Type } from "lucide-react"
+import { ArrowUpToLine, Award, ChevronDown, Circle, Cloud, Layers, Menu, Palette, ShieldCheck, SlidersHorizontal, Sparkles, Star, Tag, Trophy, Tv } from "lucide-react"
 import { useT } from "@/lib/contexts/TranslationContext"
 import { usePosterEditor } from "@/lib/contexts/PosterEditorContext"
 import { usePSelector } from "@/lib/context"
@@ -22,17 +22,17 @@ import {
   type RankBadgeVariant,
   type RankRibbonVariant,
 } from "@/components/RankingAppearanceSelector"
-import { type ExtraBadgeStyle, type RankingBadgeStyle } from "@/lib/badge-styles"
+import { type RankingBadgeStyle } from "@/lib/badge-styles"
 import type { LandscapeServerDefaults } from "@/lib/server-defaults"
 import type { VisualPresetValues } from "@/lib/visual-presets"
-import { parsePreEffects, serializePreEffects } from "@/lib/pre-effects"
+import { parsePreEffects } from "@/lib/pre-effects"
 import { Toggle } from "@/components/Toggle"
 import { PosterStyleCard } from "@/components/settings/PosterStyleCard"
 import { VisualPresetsSection } from "@/components/settings/VisualPresetsSection"
 import { REGIONS } from "@/lib/regions"
 import { PosterLayoutSelector } from "@/components/PosterLayoutSelector"
 import { isCardSkin, type CardSkin } from "@/lib/card-layout-skins"
-import { BadgeStyleSelector, BadgeFontSelector, AwardBadgeModeSelector } from "@/components/ui"
+import { BadgeStyleSelector, AwardBadgeModeSelector } from "@/components/ui"
 import { EXTRA_STYLE_GROUPS, QUALITY_STYLE_GROUPS } from "@/lib/badge-style-groups"
 import type { DefaultsPreviewFamily } from "@/lib/poster-url"
 import type { PosterElementId } from "@/components/settings/PosterElementNavigation"
@@ -44,17 +44,15 @@ import { CardTitle, GenreStyleSection, QualityStyleSection } from "@/components/
 import { AvailabilityGate, availabilityDisplayState, isAgeStyleActive, isBadgeFontActive, isCustomRatingsActive, isExtraStyleActive, isGenreStyleActive, isQualityStyleActive, isSeparateStyleActive, orderActiveFirst, type EffectiveBadgeFlags } from "@/components/settings/SettingsElementAvailability"
 import { RatingSourceIcon } from "@/components/RatingSourceIcon"
 import { UI_RATING_SOURCES } from "@/lib/rating-weights"
-import { SASH_BUCKETS, DEFAULT_SASH_ORDER, parseSashOrder, moveSashItem, type SashBucket } from "@/lib/badge-priority"
+import { SASH_BUCKETS, DEFAULT_SASH_ORDER, moveSashItem, type SashBucket } from "@/lib/badge-priority"
 import { formatRating } from "@/lib/custom-rating/formatter"
 import { saveDefaults } from "@/lib/save-defaults"
 import { http } from "@/lib/http"
-import { captureVisualPreset, normalizePresetExtraTuning, presetProjectionMatches, independentLandscapeDefaults } from "@/lib/visual-presets"
+import { captureVisualPreset, presetProjectionMatches, independentLandscapeDefaults } from "@/lib/visual-presets"
 import { clearedExtraForPresetApply } from "@/lib/extra-materialize"
 import {
   applyLandscapeIsolated,
   applyPortraitIsolated,
-  portraitPresetPatch,
-  resolveEffectiveLandscape,
   withReadyPresetAgeOff,
   withReadyPresetWatchProvidersOff,
   withReadyPresetLayoutStandard,
@@ -64,140 +62,16 @@ import {
   BETTER_POSTER_VISUAL_DEFAULTS,
 } from "@/lib/default-visual-presets"
 
-// Rank-only stash: rank OFF remembers the exact order (rank position
-// included) per edit target, so rank ON restores it without reshuffling the
-// other categories. The award/extra master never touches it.
-const RANK_SASH_STASH_KEY = "pictorium_rank_sash_stash"
-const RANK_SASH_STASH_KEY_LANDSCAPE = "pictorium_rank_sash_stash:landscape"
-
-// Extras master stash: OFF remembers exactly which NON-rank buckets were
-// enabled (per edit target), so ON restores those categories without
-// resurrecting ones the user had individually disabled. Never shares keys
-// with the rank stash (the two masters stay independent).
-const EXTRA_SASH_STASH_KEY = "pictorium_extra_sash_stash"
-const EXTRA_SASH_STASH_KEY_LANDSCAPE = "pictorium_extra_sash_stash:landscape"
-
-// Staged-mode stash (five-tab settings): in-memory per edit target, never
-// localStorage and never a durable config write before the global Save.
-// Standalone (mode undefined) keeps the legacy localStorage stash.
-const stagedStash = new Map<string, SashBucket[]>()
-
-function stashSashOrder(key: string, order: readonly SashBucket[] | null | undefined, staged?: boolean): void {
-  if (staged) {
-    if (order && order.length > 0) stagedStash.set(key, [...order])
-    return
-  }
-  try {
-    if (order && order.length > 0) localStorage.setItem(key, JSON.stringify(order))
-  } catch {}
-}
-
-function popStashedSashOrder(key: string, staged?: boolean): SashBucket[] | null {
-  if (staged) {
-    const hit = stagedStash.get(key) ?? null
-    if (hit) stagedStash.delete(key)
-    return hit && hit.length > 0 ? hit : null
-  }
-  try {
-    const raw = localStorage.getItem(key)
-    if (!raw) return null
-    localStorage.removeItem(key)
-    const arr: unknown = JSON.parse(raw)
-    if (!Array.isArray(arr)) return null
-    const parsed = parseSashOrder(arr.join(","))
-    return parsed && parsed.length > 0 ? parsed : null
-  } catch {
-    return null
-  }
-}
-
-/**
- * Whether the ribbon side control (Nuvio/Stremio) is visible. The side
- * switch also mirrors the `number` rank numeral, so it stays reachable
- * when the ranking style is `number` even with the ribbon itself off.
- * Every other style keeps the historic ribbon-only rule.
- */
-export function isSideControlVisible(args: {
-  ribbonEnabled: boolean | null | undefined
-  rankingBadgeStyle: string | null | undefined
-}): boolean {
-  return !!args.ribbonEnabled || args.rankingBadgeStyle === "number"
-}
-
-/** Presentational macro-group disclosure for the Badge tab. The body stays
- *  mounted and hides via `hidden` (no state loss, no tab stops when closed).
- *  Never reports a preview family: child cards keep their own `famAttrs`. */
-function BadgeGroup({ id, title, icon: Icon, defaultOpen, hidden, children, bare }: {
-  id: "style" | "base" | "overlay" | "quality"
-  title: string
-  icon: typeof Layers
-  defaultOpen: boolean
-  hidden?: boolean
-  children: ReactNode
-  /** Family mode: selected element cards shown directly, no macro heading. */
-  bare?: boolean
-}) {
-  const [open, setOpen] = useState(defaultOpen)
-  const bodyId = useId()
-  if (bare) {
-    return (
-      <div data-testid={`badge-group-${id}`} hidden={hidden} className="space-y-3.5">
-        {children}
-      </div>
-    )
-  }
-  return (
-    <section data-testid={`badge-group-${id}`} hidden={hidden}>
-      <button
-        type="button"
-        data-testid={`badge-group-${id}-toggle`}
-        aria-expanded={open}
-        aria-controls={bodyId}
-        onClick={() => setOpen((v) => !v)}
-        className="w-full flex items-center justify-between gap-2 px-1 py-1 min-h-[44px] cursor-pointer touch-manipulation"
-      >
-        <span className="flex items-center gap-1.5 text-xs font-bold text-zinc-100">
-          <Icon className="w-3.5 h-3.5 text-accent-orange" />
-          {title}
-        </span>
-        <ChevronDown
-          className={`w-4 h-4 text-zinc-400 transition-transform duration-200 ${
-            open ? "rotate-180" : ""
-          }`}
-        />
-      </button>
-      <div id={bodyId} hidden={!open} className="space-y-3.5">
-        {children}
-      </div>
-    </section>
-  )
-}
-
-/** Common badge font (single existing selector, moved outside the genre
- *  gate): the same BadgeFontSelector + target scoping as GenreStyleSection,
- *  rendered once outside the genre AvailabilityGate so a disabled genre
- *  fieldset never traps it. Gated by the canonical isBadgeFontActive over the
- *  effective flags (common text style): with no supported font consumer
- *  active the whole group unmounts — never an orphan disclosure/hint. */
-function CommonFontCard({ shape, onPreviewFamilyChange, flags }: { shape?: BadgeShapeTarget; onPreviewFamilyChange?: (f: DefaultsPreviewFamily) => void; flags: EffectiveBadgeFlags }) {
-  const { t } = useT()
-  const ed = usePosterEditor()
-  const { scoped } = useShapeBadgeDefaults(shape)
-  const [badgeFont, setBadgeFont] = scoped("badgeFont", ed.defaultBadgeFont, ed.setDefaultBadgeFont)
-  const famAttrs = (family: DefaultsPreviewFamily) => ({
-    "data-preview-family": family,
-    onFocusCapture: () => onPreviewFamilyChange?.(family),
-    onPointerDownCapture: () => onPreviewFamilyChange?.(family),
-  })
-  const fontActive = isBadgeFontActive(flags)
-  if (!fontActive) return null
-  return (
-    <div {...famAttrs("genre")} data-testid="badge-common-font" className="bg-surface/50 border border-surface2/60 rounded-xl p-3.5 space-y-1.5 shadow-sm">
-      <CardTitle icon={Type} color="text-accent-orange">{t("ui.badgeFont")}</CardTitle>
-      <BadgeFontSelector value={badgeFont} onChange={(v) => setBadgeFont(v)} />
-    </div>
-  )
-}
+import { BadgeGroup } from "@/components/settings/badge-defaults/BadgeGroup"
+import { CommonFontCard } from "@/components/settings/badge-defaults/CommonFontCard"
+import { RANK_SASH_STASH_KEY, RANK_SASH_STASH_KEY_LANDSCAPE, EXTRA_SASH_STASH_KEY, EXTRA_SASH_STASH_KEY_LANDSCAPE, stashSashOrder, popStashedSashOrder } from "@/components/settings/badge-defaults/sash-stash"
+export { isSideControlVisible } from "@/components/settings/badge-defaults/side-control"
+import { extraOptions, EXTRA_STYLE_LABELS } from "@/components/settings/badge-defaults/extra-style-options"
+import { PRESET_TO_LAND } from "@/components/settings/badge-defaults/preset-to-land"
+import { highlightProjection, snapshotGlobalsMatch } from "@/components/settings/badge-defaults/snapshot-match"
+import { RatingSourcesCard } from "@/components/settings/badge-defaults/RatingSourcesCard"
+import { SashCategoriesCard } from "@/components/settings/badge-defaults/SashCategoriesCard"
+import { PreReleaseCard } from "@/components/settings/badge-defaults/PreReleaseCard"
 
 /** Badge defaults tab. `shape` selects the edit target (T1 single selector):
  * portrait reads/writes the shared flats, landscape the `landscape` profile.
@@ -343,27 +217,6 @@ export function BadgeDefaultsSection({ active, shape, onPreviewFamilyChange, pre
   const effDisplay = availabilityDisplayState(effFlags)
   void customRowActive
   void effDisplay
-  // Extra style options: the full renderer-supported subset (canonical
-  // EXTRA_BADGE_STYLES order preserved: colored always offered, never gated
-  // on the current value — the renderer already handles every entry).
-  // Hoisted above the shared cards (same values, same callbacks).
-  const extraOptions: ExtraBadgeStyle[] = ["default", "pill", "corner", "vetro", "bordo", "colored", "tinta", "sfumato", "editoriale", "credits", "notch-crema", "notch-vetro", "notch-inchiostro", "notch-sfumato"]
-  const EXTRA_STYLE_LABELS: Record<ExtraBadgeStyle, string> = {
-    default: "ui.bsDefault",
-    pill: "ui.pill",
-    corner: "ui.corner",
-    vetro: "ui.vetro",
-    bordo: "ui.bordo",
-    colored: "ui.colored",
-    tinta: "ui.tinta",
-    sfumato: "ui.sfumato",
-    editoriale: "ui.editoriale",
-    credits: "ui.credits",
-    "notch-crema": "ui.notchCrema",
-    "notch-vetro": "ui.notchVetro",
-    "notch-inchiostro": "ui.notchInchiostro",
-    "notch-sfumato": "ui.notchSfumato",
-  }
   // Shared separate-style picker (single implementation, reused callbacks):
   // the appearance tab owns it in a dedicated wrapper; standalone keeps the
   // legacy in-card placement via the same node (never duplicated on screen).
@@ -936,67 +789,6 @@ export function BadgeDefaultsSection({ active, shape, onPreviewFamilyChange, pre
     applyQuickForTarget(QUICK_BADGE_PATCHES.full, true, { id: "full", name: t("ui.configPresetFull") })
   }
 
-  // Snapshot preset keys that live in the landscape profile: `defaultX` maps
-  // to the `x` profile key. Everything else (rating sources, fit flags, …)
-  // stays global. Logo alignment is Auto-only (never staged from a preset).
-  // Delivery shape never follows a preset here.
-  const PRESET_TO_LAND: Record<string, keyof LandscapeServerDefaults> = {
-    defaultGlobalBadges: "globalBadges",
-    defaultRankingBadges: "rankingBadges",
-    defaultBadgeGenre: "badgeGenre",
-    defaultBadgeYear: "badgeYear",
-    defaultBadgeRating: "badgeRating",
-    defaultBadgeQuality: "badgeQuality",
-    defaultCustomRatings: "customRatings",
-    defaultSeparateRatings: "separateRatings",
-    defaultSeparateRatingsStyle: "separateRatingsStyle",
-    defaultBadgeStyle: "badgeStyle",
-    defaultRankingBadgeStyle: "rankingBadgeStyle",
-    defaultBadgeFont: "badgeFont",
-    defaultQualityBadgeStyle: "qualityBadgeStyle",
-    defaultQualityGroupLayout: "qualityGroupLayout",
-    defaultVideoFormats: "videoFormats",
-    defaultSashOrder: "sashOrder",
-    defaultNetworkLogo: "networkLogo",
-    defaultNetworkLogoPosition: "networkLogoPosition",
-    defaultPreRelease: "preRelease",
-    defaultRibbonEnabled: "ribbonEnabled",
-    defaultRibbonSide: "ribbonSide",
-    defaultLogoScale: "logoScale",
-    defaultLogoOffsetX: "logoOffsetX",
-    defaultLogoOffsetY: "logoOffsetY",
-    defaultBlurEnabled: "blurEnabled",
-    defaultBlurIntensity: "blurIntensity",
-    defaultBlurFade: "blurFade",
-    defaultBlurDarkness: "blurDarkness",
-    defaultTintStrength: "tintStrength",
-    defaultTopShade: "topShade",
-    defaultTopShadeHeight: "topShadeHeight",
-    defaultGradientHeight: "gradientHeight",
-    defaultTopBadgeScale: "topBadgeScale",
-    defaultTopBadgeOffsetX: "topBadgeOffsetX",
-    defaultTopBadgeOffsetY: "topBadgeOffsetY",
-    defaultExtraBadgeScale: "extraBadgeScale",
-    defaultExtraBadgeOffsetX: "extraBadgeOffsetX",
-    defaultExtraBadgeOffsetY: "extraBadgeOffsetY",
-    defaultGenreBadgeScale: "genreBadgeScale",
-    defaultGenreBadgeOffsetX: "genreBadgeOffsetX",
-    defaultGenreBadgeOffsetY: "genreBadgeOffsetY",
-    defaultQualityBadgeScale: "qualityBadgeScale",
-    defaultQualityBadgeOffsetX: "qualityBadgeOffsetX",
-    defaultQualityBadgeOffsetY: "qualityBadgeOffsetY",
-    defaultSeparateBadgeScale: "separateBadgeScale",
-    defaultSeparateBadgeOffsetX: "separateBadgeOffsetX",
-    defaultSeparateBadgeOffsetY: "separateBadgeOffsetY",
-    // Per-ITEM corrections: part of the preset's own visual recipe, so the
-    // landscape apply writes the snapshot value (built-ins carry `null` =
-    // automatic). Without the mapping the profile kept the previous look's
-    // corrections and the landscape poster stayed moved.
-    defaultBadgeItemTransforms: "badgeItemTransforms",
-    defaultNetworkLogoScale: "networkLogoScale",
-    defaultNetworkLogoOffsetX: "networkLogoOffsetX",
-    defaultNetworkLogoOffsetY: "networkLogoOffsetY",
-  }
 
   // Snapshot highlight per target (recognition only, never apply/params):
   // portrait = mapped flats + applied globals, ignores the other-format
@@ -1005,34 +797,14 @@ export function BadgeDefaultsSection({ active, shape, onPreviewFamilyChange, pre
   // (e.g. extraBadgeStyle). Per-field comparison (no whole-object JSON:
   // nested key order is not canonical). Reuses existing helpers.
   const snapshotHighlightSource = captureVisualPreset(ed)
-  /** Shape projection of a recipe, extra-tuning normalized (same on both
-   *  sides of the highlight compare). */
-  function highlightProjection(values: VisualPresetValues): Record<string, unknown> {
-    const normalized = normalizePresetExtraTuning(values)
-    return (isLandscape ? resolveEffectiveLandscape(normalized) : portraitPresetPatch(normalized)) as unknown as Record<string, unknown>
-  }
-  function snapshotFieldEqual(a: unknown, b: unknown): boolean {
-    if (a === b) return true
-    if (Array.isArray(a) || Array.isArray(b)) return JSON.stringify(a) === JSON.stringify(b)
-    return false
-  }
-  function snapshotGlobalsMatch(cur: VisualPresetValues, preset: VisualPresetValues): boolean {
-    // Logo alignment is Auto-only (no selector): never part of the match —
-    // the staged session always carries null and legacy presets may not.
-    return (
-      snapshotFieldEqual(cur.defaultRatingSources, preset.defaultRatingSources) &&
-      cur.defaultPortraitFitEnabled === preset.defaultPortraitFitEnabled &&
-      cur.defaultLandscapeFitEnabled === preset.defaultLandscapeFitEnabled
-    )
-  }
   function matchesSnapshotPreset(preset: VisualPresetValues): boolean {
     if (!snapshotGlobalsMatch(snapshotHighlightSource, preset)) return false
     // Extra-tuning normalized on both sides first (effective extra per
     // axis): legacy looks without explicit extra compare by their own rank
     // tuning, modern explicit extra compares verbatim.
     return presetProjectionMatches(
-      highlightProjection(snapshotHighlightSource),
-      highlightProjection(preset),
+      highlightProjection(snapshotHighlightSource, isLandscape),
+      highlightProjection(preset, isLandscape),
     )
   }
   const isBetterPoster = matchesSnapshotPreset(BETTER_POSTER_VISUAL_DEFAULTS) && readyLayoutStandard
@@ -1051,8 +823,8 @@ export function BadgeDefaultsSection({ active, shape, onPreviewFamilyChange, pre
   const appleHighlightSource = captureVisualPreset(ed)
   const isApple =
     presetProjectionMatches(
-      highlightProjection(appleHighlightSource),
-      highlightProjection(APPLE_VISUAL_DEFAULTS),
+      highlightProjection(appleHighlightSource, isLandscape),
+      highlightProjection(APPLE_VISUAL_DEFAULTS, isLandscape),
     ) && readyLayoutStandard
   const applyApple = () => {
     const isolated = isLandscape
@@ -1891,51 +1663,7 @@ export function BadgeDefaultsSection({ active, shape, onPreviewFamilyChange, pre
           always accessible even when rating/master off; setter semantics
           unchanged. Legacy standalone keeps the in-card gated version. */}
       {familyMode && (
-      <div data-testid="badge-sources-card" hidden={hideFor("sources")} className="bg-surface/50 border border-surface2/60 rounded-xl p-3.5 space-y-3 shadow-sm">
-        <span className="font-semibold text-zinc-200 flex items-center gap-1.5">
-          <Star className="w-3.5 h-3.5 text-amber-400" />
-          {t("ui.ratingSources")}
-        </span>
-        <p className="text-[11px] text-zinc-400 italic -mt-1">{t("ui.ratingSourcesHint")}</p>
-        <div className="flex items-center gap-1.5 text-[10px]">
-          <button type="button" onClick={() => ed.setDefaultRatingSources(UI_RATING_SOURCES.map((s) => s.id))} className="text-accent-orange hover:underline font-semibold cursor-pointer">{t("ui.enableAll")}</button>
-          <span className="text-zinc-600">·</span>
-          <button type="button" onClick={() => ed.setDefaultRatingSources(["imdb"])} className="text-muted hover:text-zinc-200 cursor-pointer">{t("ui.sourcesImdbOnly")}</button>
-        </div>
-        <div className="grid grid-cols-2 gap-1.5 max-h-52 overflow-y-auto pr-0.5">
-          {UI_RATING_SOURCES.map((s) => {
-            const current = ed.defaultRatingSources ?? ["imdb", "tmdb"]
-            const isSelected = current.includes(s.id)
-            return (
-              <button key={s.id} type="button" onClick={() => {
-                if (isSelected) { if (current.length > 1) ed.setDefaultRatingSources(current.filter((x) => x !== s.id)) }
-                else ed.setDefaultRatingSources([...current, s.id])
-              }} className={`flex items-center justify-between px-2 py-1.5 rounded-lg text-[10.5px] border cursor-pointer ${isSelected ? "bg-accent-orange/[0.12] border-accent-orange/35 text-zinc-100" : "bg-white/[0.03] border-white/[0.04] text-zinc-400"}` }>
-                <span className="flex items-center gap-1.5 truncate"><RatingSourceIcon id={s.id} className="w-3.5 h-3.5 shrink-0" /><span className="truncate">{t(s.labelKey)}</span></span>
-                <span className={`w-2 h-2 rounded-full shrink-0 ml-1 ${isSelected ? "bg-accent-orange" : "bg-zinc-700"}`} />
-              </button>
-            )
-          })}
-        </div>
-        <div className="pt-1 border-t border-surface2/50">
-          <div className="flex items-center justify-between" title={t("ui.customRatingsHint")}>
-            <span className="text-zinc-300 font-medium flex items-center gap-1.5"><Star className="w-3.5 h-3.5 text-teal-400" />{t("ui.customRatings")}</span>
-            <Toggle value={customRatings} onChange={(v) => setCustomRatings(v)} label={t("ui.customRatings")} />
-          </div>
-          {customRatings && (
-            <div className="pl-3 py-1 space-y-2 border-l-2 border-surface2 ml-1 mt-1.5">
-              <label className="text-[11px] text-muted block mb-1">{t("ui.customRatingEndpoint")}</label>
-              <input type="url" value={ed.defaultCustomRatingEndpoint ?? ""} onChange={(e) => ed.setDefaultCustomRatingEndpoint(e.target.value)} placeholder="https://example.com/ratings/{imdbId}" maxLength={500} dir="ltr" className="w-full text-xs font-mono py-1.5 px-2.5 rounded-lg bg-black/40 border border-white/10 text-foreground placeholder-zinc-600 focus:outline-none focus:border-teal-500/50" />
-              <p className="text-[11px] text-zinc-400 italic">{t("ui.customRatingKeyHint")}</p>
-              <button type="button" disabled={crTestBusy || customTestBlocked} title={customTestBlocked ? t("ui.customRatingSaveFirstHint") : undefined} onClick={runCustomRatingTest} className="px-3 py-1.5 rounded-lg text-[11px] font-semibold bg-teal-500/15 text-teal-300 border border-teal-500/30 disabled:opacity-50 cursor-pointer disabled:cursor-not-allowed">{crTestBusy ? t("ui.customRatingTesting") : t("ui.customRatingTest")}</button>
-              {customTestBlocked && (
-                <p className="text-[10px] text-zinc-500 italic leading-tight pt-1">{t("ui.customRatingSaveFirstHint")}</p>
-              )}
-              {customRatingTestResult}
-            </div>
-          )}
-        </div>
-      </div>
+      <RatingSourcesCard hidden={hideFor("sources")} ed={ed} t={t} customRatings={customRatings} setCustomRatings={setCustomRatings} crTestBusy={crTestBusy} customTestBlocked={customTestBlocked} runCustomRatingTest={runCustomRatingTest} customRatingTestResult={customRatingTestResult} />
       )}
 
       {/* Special overlays: sash, network, prerelease. The Classifica card is
@@ -1946,58 +1674,11 @@ export function BadgeDefaultsSection({ active, shape, onPreviewFamilyChange, pre
       {/* Sash categories (info family kept for the preview sample). Award and
           extra are owned by the "badge extra" master above (one unit); rank is
           the "classifiche" master. Time-sensitive categories stay individual. */}
-      <div {...famAttrs("info")} hidden={hideFor("rank", "info") || modeHide("information")} className="bg-surface/50 border border-surface2/60 rounded-xl p-3.5 space-y-1.5 shadow-sm">
-        <span className="text-[11px] text-muted font-medium block">{t("ui.sashTitle")}</span>
-        <div className="space-y-1.5">
-          {(["upcoming", "new"] as const).map((b) => (
-            <div key={b} className="flex items-center justify-between">
-              <span className="text-muted">{t(`ui.sash_${b}`)}</span>
-              <Toggle
-                value={sashOrder.includes(b)}
-                onChange={(v) => toggleBucket(b, v)}
-                label={t(`ui.sash_${b}`)}
-              />
-            </div>
-          ))}
-        </div>
-      </div>
+      <SashCategoriesCard previewAttrs={famAttrs("info")} hidden={hideFor("rank", "info") || modeHide("information")} t={t} sashOrder={sashOrder} toggleBucket={toggleBucket} />
 
       {/* Coming Soon: release state only. The angular ribbon follows the
           shared legacy ribbon flag (no independent switch on purpose). */}
-      <div {...famAttrs("info")} hidden={hideFor("info") || modeHide("information")} className="bg-surface/50 border border-surface2/60 rounded-xl p-3.5 space-y-1.5 shadow-sm" title={t("ui.preReleaseHint")}>
-        <div className="flex items-center justify-between">
-          <span className="text-zinc-300 font-medium flex items-center gap-1.5">
-            <Flame className="w-3.5 h-3.5 text-orange-400" />
-            {t("ui.preRelease")}
-          </span>
-          <Toggle
-            value={preRelease}
-            onChange={(v) => {
-              setPreRelease(v)
-            }}
-            label={t("ui.preRelease")}
-          />
-        </div>
-        <p className="text-[11px] text-zinc-400 leading-snug">{t("ui.preReleaseHint")}</p>
-        <div className="space-y-1.5 pt-1.5 border-t border-surface2/60">
-          {([
-            { key: "blur", label: t("ui.preFxBlur"), off: !preRelease },
-            { key: "gray", label: t("ui.preFxGray"), off: !preRelease },
-            // Il logo è un modificatore del grigio: senza grigio non fa nulla.
-            { key: "logo", label: t("ui.preFxLogo"), off: !preRelease || !preFx.gray },
-          ] as const).map((o) => (
-            <div key={o.key} className={`flex items-center justify-between pl-5 ${o.off ? "opacity-50" : ""}`}>
-              <span className="text-zinc-300 text-xs">{o.label}</span>
-              <Toggle
-                value={preFx[o.key]}
-                disabled={o.off}
-                label={o.label}
-                onChange={(v) => ed.setDefaultPreEffects(serializePreEffects({ ...preFx, [o.key]: v }))}
-              />
-            </div>
-          ))}
-        </div>
-      </div>
+      <PreReleaseCard previewAttrs={famAttrs("info")} hidden={hideFor("info") || modeHide("information")} t={t} ed={ed} preRelease={preRelease} setPreRelease={setPreRelease} preFx={preFx} />
 
       {/* Network logo (quality family kept, overlay placement only) */}
       <div {...famAttrs("quality")} hidden={hideFor("logo") || modeHide("information")} className="bg-surface/50 border border-surface2/60 rounded-xl p-3.5 space-y-2 shadow-sm">

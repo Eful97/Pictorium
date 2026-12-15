@@ -12,6 +12,7 @@ import { TWO_WEEKS_MS } from "./constants"
 import { fetchAnimeRatings, normalizeAnimeSide } from "./anime-ratings"
 import { fetchTvmazeRating } from "./tvmaze"
 import { fetchCinemetaRating } from "./cinemeta"
+import { imdbDatasetRating, isImdbDatasetReady } from "./imdb-ratings-db"
 import { getJWImdbScore } from "./justwatch"
 import type { MdbListWhatsonFeatures } from "./content-tags"
 
@@ -1519,7 +1520,7 @@ export async function fetchAggregatedRating(
   // TVmaze via flag (nessuna selezione esplicita) non deve condividere l'entry
   // all-source: la selezione invece lo copre già dentro `selKey`.
   const tvmazeFlagKey = effWantTvmaze && !selSet ? ":tv" : ""
-  const cacheKey = `mdb:ratings:${RATINGS_CACHE_VERSION}:${mdbIdentity}:${keyHash}${effWantSimkl ? `:${simklHash}` : ""}${effWantAnime ? `:${animeFlag}:${animeSide ?? "x"}` : ""}${effWantImdb ? ":ci:jw" : ""}${tvmazeFlagKey}:sel:${selKey}:mdb:${mdbSeg}:mv${minVotesPolicy}`
+  const cacheKey = `mdb:ratings:${RATINGS_CACHE_VERSION}:${mdbIdentity}:${keyHash}${effWantSimkl ? `:${simklHash}` : ""}${effWantAnime ? `:${animeFlag}:${animeSide ?? "x"}` : ""}${effWantImdb ? `:ci:jw${isImdbDatasetReady() ? ":ds" : ""}` : ""}${tvmazeFlagKey}:sel:${selKey}:mdb:${mdbSeg}:mv${minVotesPolicy}`
 
   // Cache hit: overlay diretto su COPIA (mai mutare l'oggetto condiviso).
   const cached = cacheGet<AggregatedRatings>(cacheKey)
@@ -1773,6 +1774,9 @@ export async function fetchAggregatedRating(
     }
 
     const sources: Record<string, number> = mdbResult.sources ? { ...mdbResult.sources } : {}
+    // Il dataset IMDb vince anche sul voto `imdb` di MDBList.
+    const datasetImdb = effWantImdb ? imdbDatasetRating(cleanImdb) : null
+    if (datasetImdb !== null) sources.imdb = datasetImdb
     // Fallback IMDb via Cinemeta (gratis, senza chiave): SOLO se MDBList non
     // lo fornisce e solo se richiesto. Sequenziale apposta: a chiave MDBList
     // funzionante zero chiamate extra; sul miss path costa dentro il residuo

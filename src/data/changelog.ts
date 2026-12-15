@@ -30,6 +30,20 @@ export interface ChangelogRelease {
  *  (which bumps on every commit and would leave the dot permanently on). */
 export const CHANGELOG: ChangelogRelease[] = [
   {
+    version: "1.29.9",
+    date: "2026-12-15",
+    title: "Release 1.29.9",
+    items: [
+      { type: "feature", text: "BetterPoster preset gets its look: soft grey genre row, deeper bottom tint and a top badge with its own accent colour" },
+      { type: "feature", text: "IMDb title and episode ratings come from the IMDb datasets, with Trakt as the primary source for episode thumbnails" },
+      { type: "feature", text: "Rank and extra badges can be aligned to the top, middle or bottom of their frame" },
+      { type: "fix", text: "The In theaters and Coming soon ribbon now follows only the pre-digital effect setting, and BetterPoster ships with it off" },
+      { type: "fix", text: "Settings fit small phones and short laptop screens, with the preview no longer clipped" },
+      { type: "fix", text: "The manual vote badge stays fully visible on episode thumbnails, with a Stremio and Nuvio preview" },
+      { type: "fix", text: "MDBList ratings show up on posters when the key is set as MDBLIST_API_KEY" },
+    ],
+  },
+  {
     version: "1.29.8",
     date: "2026-12-12",
     title: "Release 1.29.8",

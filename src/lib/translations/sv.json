@@ -392,6 +392,10 @@
   "ui.badgeFrameUseGlobal": "Använd den globala ramen",
   "ui.logoFrameAlignUp": "Flytta logotypen uppåt",
   "ui.logoFrameAlignDown": "Flytta logotypen nedåt",
+
+  "ui.badgeFrameAlignUp": "Move up in the frame",
+
+  "ui.badgeFrameAlignDown": "Move down in the frame",
   "ui.badgeFrameReset": "Återställ till automatisk",
   "ui.topBadgeAnchor": "Placering av rankingbadge",
   "ui.extraBadgeAnchor": "Placering av extrabadge",
@@ -724,6 +728,8 @@
   "ui.disableLogos": "Inaktivera logotyper",
   "ui.logosDisabled": "Logotyper inaktiverade",
   "ui.accentSharedBadge": "Faktiskt målad accentfärg (brickor och gradient)",
+  "ui.accentTop": "Top badge color",
+  "ui.accentBottom": "Gradient and bottom badge color",
   "ui.rename": "Byt namn",
   "ui.collectionNamePh": "Samlingsnamn",
   "ui.collectionOptions": "Samlingsalternativ",
@@ -1084,6 +1090,7 @@
   "ui.sepColorAuto": "Automatisk",
   "ui.sepColorWhite": "Vit",
   "ui.sepColorBlack": "Svart",
+  "ui.bsSoft": "Soft",
   "ui.minimal": "Minimal",
   "ui.tintStrength": "Tonstyrka",
   "ui.topShade": "Toppskugga",

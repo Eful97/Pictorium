@@ -209,9 +209,9 @@ describe("BadgeControls families: common accent label and sources disclosure sta
     renderEditor()
     const common = family("badge-family-common")
     // Visible localized label (existing key, no new copy).
-    expect(within(common).getByText("ui.accentSharedBadge")).toBeInTheDocument()
+    expect(within(common).getByText("ui.accentBottom")).toBeInTheDocument()
     // Both controls (native color + hex field) expose it as accessible name.
-    const labelled = within(common).getAllByLabelText("ui.accentSharedBadge")
+    const labelled = within(common).getAllByLabelText("ui.accentBottom")
     expect(labelled).toHaveLength(2)
     expect(labelled.map((el) => el.tagName.toLowerCase())).toEqual(["input", "input"])
     expect(labelled.map((el) => el.getAttribute("type")).sort()).toEqual(["color", "text"])

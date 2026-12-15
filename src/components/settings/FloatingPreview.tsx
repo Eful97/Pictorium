@@ -225,7 +225,7 @@ export function FloatingPreview({
         drag-and-drop that would swallow the gesture). */}
       <div className={floating && minimized ? "hidden" : undefined}>{children}</div>
       {floating && (
-      <div className="mt-1.5 flex items-center justify-center gap-1.5">
+      <div className="mt-1.5 [@media(max-height:699px)]:mt-0.5 flex items-center justify-center gap-1.5">
         {minimized ? (
           <button
             type="button"

@@ -68,7 +68,7 @@ test("light home with a key and poster editor", async ({ page }) => {
   await page.goto("/")
   await expect(page.locator(".home-hero-title")).toBeVisible()
   await expect(page.locator(".home-hero-title .accent-word")).toHaveCSS("filter", "none")
-  await expect(page.locator(".home-hero-title .accent-word")).toHaveCSS("-webkit-text-fill-color", "rgb(201, 79, 36)")
+  await expect(page.locator(".home-hero-title .accent-word")).toHaveCSS("-webkit-text-fill-color", "rgb(181, 68, 29)")
   await page.screenshot({ path: "test-results/theme-hero-light.png", fullPage: true, animations: "disabled" })
   const search = page.getByPlaceholder(/cerca/i)
   await expect(search).toHaveCSS("background-color", "rgba(0, 0, 0, 0)")

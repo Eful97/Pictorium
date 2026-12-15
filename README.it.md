@@ -111,7 +111,6 @@ I badge di classifica seguono le classifiche reali (Netflix, JustWatch, FlixPatr
 <table align="center">
   <tr valign="top">
     <td align="center"><img src="public/Screen/styles/rank-netflix.webp" alt="Nastro Netflix" width="140" /><br /><sub>Nastro Netflix</sub></td>
-    <td align="center"><img src="public/Screen/styles/rank-netflix-color.webp" alt="Netflix colore" width="140" /><br /><sub>Netflix colore</sub></td>
     <td align="center"><img src="public/Screen/styles/rank-number.webp" alt="Numero" width="140" /><br /><sub>Numero</sub></td>
     <td align="center"><img src="public/Screen/styles/rank-corner.webp" alt="Angolo" width="140" /><br /><sub>Angolo</sub></td>
     <td align="center"><img src="public/Screen/styles/rank-pill.webp" alt="Pill" width="140" /><br /><sub>Pill</sub></td>

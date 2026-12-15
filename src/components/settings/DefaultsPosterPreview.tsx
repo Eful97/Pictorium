@@ -472,6 +472,29 @@ export function DefaultsPosterPreview({ compact, floating, suspended, previewSha
   // Third edit target: the SAME settings panel, but the live sample comes from
   // the existing episode-thumbnail compositor instead of the poster route.
   const isThumbnail = previewShape === "thumbnail"
+  // Client framing of the 16:9 still: Stremio shows it whole, Nuvio's 420x256
+  // episode card cover-crops the sides (preview-only, never saved).
+  const [thumbClient, setThumbClient] = useState<"stremio" | "nuvio">("stremio")
+  const clientStyle = isThumbnail && thumbClient === "nuvio" ? { clipPath: "inset(0 3.85% round 16px)" } : undefined
+  const clientToggle = isThumbnail ? (
+    <div role="group" className="flex justify-center gap-1 mt-1 shrink-0">
+      {(["stremio", "nuvio"] as const).map((client) => (
+        <button
+          key={client}
+          type="button"
+          aria-pressed={thumbClient === client}
+          onClick={() => setThumbClient(client)}
+          className={`rounded-full border px-3 py-0.5 text-[10px] font-semibold cursor-pointer transition ${
+            thumbClient === client
+              ? "bg-accent-orange/15 border-accent-orange/30 text-accent-orange"
+              : "border-white/10 text-zinc-400 hover:text-zinc-200"
+          }`}
+        >
+          {client === "stremio" ? "Stremio" : "Nuvio"}
+        </button>
+      ))}
+    </div>
+  ) : null
   // Same drag overlay/adapter contract as the poster editor, writer = the
   // thumbnail offsets. Only the master ON has badges to manipulate.
   const thumbnailGeometryAdapter = useThumbnailBadgeGeometry()
@@ -1013,7 +1036,7 @@ export function DefaultsPosterPreview({ compact, floating, suspended, previewSha
                   src={imgSrc}
                   alt={demoTitle}
                   draggable={false}
-                  className="block mx-auto max-h-[78dvh] w-auto max-w-full object-contain rounded-xl"
+                  className="block mx-auto max-h-[78dvh] [@media(max-height:699px)]:max-h-[60dvh] w-auto max-w-full object-contain rounded-xl"
                 />
                 <PosterBadgeDragLayer
                   previewUrl={debouncedUrl}
@@ -1036,7 +1059,7 @@ export function DefaultsPosterPreview({ compact, floating, suspended, previewSha
               <img
                 src={imgSrc}
                 alt={demoTitle}
-                className="mx-auto max-h-[78dvh] w-auto max-w-full object-contain rounded-xl"
+                className="mx-auto max-h-[78dvh] [@media(max-height:699px)]:max-h-[60dvh] w-auto max-w-full object-contain rounded-xl"
               />
             </button>
           )}
@@ -1151,7 +1174,7 @@ export function DefaultsPosterPreview({ compact, floating, suspended, previewSha
         {inlineRankSwitch && <div className="hidden w-full justify-center mt-1 mb-0.5 [@media(min-height:820px)]:flex">{inlineRankSwitch}</div>}
 
         <div className="flex justify-center">
-          <div data-testid="defaults-preview-media" className={`relative select-none bg-zinc-950/80 rounded-xl overflow-hidden shadow-inner border border-white/10 ${
+          <div data-testid="defaults-preview-media" style={clientStyle} className={`relative select-none bg-zinc-950/80 rounded-xl overflow-hidden shadow-inner border border-white/10 ${
             isLandscape ? "w-full aspect-video" : "w-[120px] max-w-[44vw] aspect-[2/3]"
           }`}>
             {previewLoading && (
@@ -1209,6 +1232,7 @@ export function DefaultsPosterPreview({ compact, floating, suspended, previewSha
             )}
           </div>
         </div>
+        {clientToggle}
         <ImageQualitySelector target={qualityTarget} />
         {searchRow}
         </div>
@@ -1228,7 +1252,7 @@ export function DefaultsPosterPreview({ compact, floating, suspended, previewSha
   if (floating) {
     return (
       <div className="overflow-hidden rounded-2xl border border-white/15 bg-zinc-950/90 shadow-xl">
-        <div data-testid="defaults-preview-media" className={`relative w-full select-none bg-zinc-950/80 ${
+        <div data-testid="defaults-preview-media" style={clientStyle} className={`relative w-full select-none bg-zinc-950/80 ${
           isLandscape ? "aspect-video" : "aspect-[2/3]"
         }`}>
           {previewLoading && (
@@ -1341,6 +1365,7 @@ export function DefaultsPosterPreview({ compact, floating, suspended, previewSha
           </div>
         </Modal>
         {zoomModal}
+        {clientToggle}
       </div>
     )
   }
@@ -1384,10 +1409,10 @@ export function DefaultsPosterPreview({ compact, floating, suspended, previewSha
       {editingChipRendered}
       {inlineRankSwitch && <div className="hidden w-full justify-center mt-1 mb-0.5 [@media(min-height:820px)]:flex">{inlineRankSwitch}</div>}
 
-      <div data-testid="defaults-preview-media" className={`relative select-none bg-zinc-950/90 rounded-2xl overflow-hidden shadow-2xl border border-white/10 mx-auto mt-1 w-full shrink-0 ${
+      <div data-testid="defaults-preview-media" style={clientStyle} className={`relative select-none bg-zinc-950/90 rounded-2xl overflow-hidden shadow-2xl border border-white/10 mx-auto mt-1 w-full shrink-0 ${
         isLandscape
-          ? "aspect-video max-w-[min(100%,calc((88dvh_-_493px)*1.778))] max-h-[calc(88dvh_-_493px)] min-h-[90px] [@media(min-height:820px)]:max-w-[min(100%,calc((88dvh_-_545px)*1.778))] [@media(min-height:820px)]:max-h-[calc(88dvh_-_545px)]"
-          : "aspect-[2/3] max-w-[min(100%,calc((88dvh_-_493px)*0.667))] max-h-[calc(88dvh_-_493px)] min-h-[120px] [@media(min-height:820px)]:max-w-[min(100%,calc((88dvh_-_545px)*0.667))] [@media(min-height:820px)]:max-h-[calc(88dvh_-_545px)]"
+          ? "aspect-video max-w-[min(100%,calc((88dvh_-_493px)*1.778))] max-h-[calc(88dvh_-_493px)] min-h-[90px] [@media(min-height:820px)]:max-w-[min(100%,calc((88dvh_-_577px)*1.778))] [@media(min-height:820px)]:max-h-[calc(88dvh_-_577px)]"
+          : "aspect-[2/3] max-w-[min(100%,calc((88dvh_-_493px)*0.667))] max-h-[calc(88dvh_-_493px)] min-h-[120px] [@media(min-height:820px)]:max-w-[min(100%,calc((88dvh_-_577px)*0.667))] [@media(min-height:820px)]:max-h-[calc(88dvh_-_577px)]"
       }`}>
         {previewLoading && (
           <div className="absolute top-0 inset-x-0 h-1 bg-accent-orange/20 z-30 overflow-hidden">
@@ -1454,6 +1479,7 @@ export function DefaultsPosterPreview({ compact, floating, suspended, previewSha
         )}
       </div>
 
+      {clientToggle}
       <ImageQualitySelector target={qualityTarget} />
       <div className="w-full mt-1 shrink-0">
         {searchRow}

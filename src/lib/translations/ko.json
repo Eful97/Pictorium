@@ -392,6 +392,10 @@
   "ui.badgeFrameUseGlobal": "전역 프레임 사용",
   "ui.logoFrameAlignUp": "로고 위로",
   "ui.logoFrameAlignDown": "로고 아래로",
+
+  "ui.badgeFrameAlignUp": "Move up in the frame",
+
+  "ui.badgeFrameAlignDown": "Move down in the frame",
   "ui.badgeFrameReset": "자동으로 재설정",
   "ui.topBadgeAnchor": "순위 배지 위치",
   "ui.extraBadgeAnchor": "추가 배지 위치",
@@ -724,6 +728,8 @@
   "ui.disableLogos": "로고 끄기",
   "ui.logosDisabled": "로고 꺼짐",
   "ui.accentSharedBadge": "실제로 칠해진 강조색(배지와 그라데이션)",
+  "ui.accentTop": "Top badge color",
+  "ui.accentBottom": "Gradient and bottom badge color",
   "ui.rename": "이름 바꾸기",
   "ui.collectionNamePh": "컬렉션 이름",
   "ui.collectionOptions": "컬렉션 설정",
@@ -1084,6 +1090,7 @@
   "ui.sepColorAuto": "자동",
   "ui.sepColorWhite": "흰색",
   "ui.sepColorBlack": "검정",
+  "ui.bsSoft": "Soft",
   "ui.minimal": "미니멀",
   "ui.tintStrength": "틴트 강도",
   "ui.topShade": "상단 음영",

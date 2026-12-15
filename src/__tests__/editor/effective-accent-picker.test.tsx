@@ -144,7 +144,7 @@ function renderHarness(opts: HarnessOpts = {}) {
 }
 
 function nativePicker(container: HTMLElement): HTMLInputElement {
-  const el = container.querySelector('input[type="color"]')
+  const el = container.querySelectorAll('input[type="color"]')[1] ?? null /* [0] = upper badge picker */
   expect(el).not.toBeNull()
   return el as HTMLInputElement
 }
@@ -608,7 +608,7 @@ describe("manual path stays exact and always available", () => {
     await waitFor(() => expect(container.textContent).toContain(tEn("ui.accentAutoUnavailable")))
     expect(nativePicker(container).disabled).toBe(true)
     // Hex field stays editable in every state.
-    const hexField = container.querySelector('input[type="text"]') as HTMLInputElement
+    const hexField = container.querySelectorAll('input[type="text"]')[1] as HTMLInputElement
     expect(hexField).not.toBeNull()
     // Opening the chooser enables the native picker but writes NOTHING.
     fireEvent.click(screen.getByRole("button", { name: tEn("ui.chooseManualColor") }))

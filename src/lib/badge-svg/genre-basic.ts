@@ -51,7 +51,7 @@ export function genreBadgeSvgDims(fs: number, genreName: string, voteStr: string
   const isMinimal = style === "minimal"
   const opts = normalizeParts(parts)
   const gap = Math.round(fs / 3)
-  const gapStar = Math.round(fs / 6)
+  const gapStar = Math.round(fs / (style === "soft" ? 4 : 6))
   const bulletW = isMinimal ? Math.round(fs * 0.28) : Math.round(fs * 0.35)
   const starW = Math.round(fs * 0.92)
   const genreW = (opts.showGenre && genreName) ? estimateTextWidth(genreName, fs, font) : 0
@@ -115,6 +115,8 @@ export function buildGenreTextFlow({ genreName, voteStr, yearStr, fs, centerX, y
   // puo piu uscire dal contenitore stimato.
   const bulletText = isMinimal ? "|" : "•"
   const texts: string[] = []
+  // `soft`: puntino nello stesso grigio del testo (nessuna attenuazione extra).
+  const bulletOpacity = style === "soft" ? undefined : 0.45
   const segText = (text: string, cx: number, w: number, opacity?: number): void => {
     const op = opacity !== undefined ? ` fill-opacity="${opacity}"` : ""
     texts.push(`<text x="${round2(cx)}" y="${y}" text-anchor="middle" dominant-baseline="central" font-family="${flowFamily}" font-weight="${GENRE_FONT_WEIGHT}" font-size="${fs}"${textFitAttrs(w)}${op}>${escSvg(text)}</text>`)
@@ -128,7 +130,7 @@ export function buildGenreTextFlow({ genreName, voteStr, yearStr, fs, centerX, y
     cursor += dims.iconW
     if (dims.iconGap > 0) {
       cursor += dims.gap
-      segText(bulletText, cursor + dims.bulletW / 2, dims.bulletW, 0.45)
+      segText(bulletText, cursor + dims.bulletW / 2, dims.bulletW, bulletOpacity)
       cursor += dims.bulletW + dims.gap
     }
   }
@@ -137,7 +139,7 @@ export function buildGenreTextFlow({ genreName, voteStr, yearStr, fs, centerX, y
     cursor += dims.genreW
     if (hasRating || hasYear) {
       cursor += dims.gap
-      segText(bulletText, cursor + dims.bulletW / 2, dims.bulletW, 0.45)
+      segText(bulletText, cursor + dims.bulletW / 2, dims.bulletW, bulletOpacity)
       cursor += dims.bulletW + dims.gap
     }
   }
@@ -149,7 +151,7 @@ export function buildGenreTextFlow({ genreName, voteStr, yearStr, fs, centerX, y
     cursor += dims.voteW
     if (hasYear) {
       cursor += dims.gap
-      segText(bulletText, cursor + dims.bulletW / 2, dims.bulletW, 0.45)
+      segText(bulletText, cursor + dims.bulletW / 2, dims.bulletW, bulletOpacity)
       cursor += dims.bulletW + dims.gap
     }
   }
@@ -246,7 +248,7 @@ export function buildGenreTextSvg(genreName: string, voteStr: string, yearStr: s
   const safePad = genreBadgeSafePad(fs)
   const renderW = dims.totalW + shadowPad * 2 + safePad * 2
   const renderH = dims.svgH + shadowDrop
-  const textParts = buildGenreTextFlow({ genreName, voteStr, yearStr, fs, centerX: renderW / 2 + textOffsetX, y: shadowDrop + (dims.svgH - shadowDrop) / 2, parts, style, font })
+  const textParts = buildGenreTextFlow({ genreName, voteStr, yearStr, fs, centerX: renderW / 2 + textOffsetX, y: shadowDrop + (dims.svgH - shadowDrop) / 2, parts, style, font, starFill: style === "soft" ? textColor : undefined })
   let defs = `<defs>${STAR_GRADIENT_DEF}`
   let filterAttr = ""
   if (style === "shadow") {

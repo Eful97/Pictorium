@@ -56,7 +56,7 @@ export function TransformControls() {
     // custom o pre-release (nastro attivo) = nessun rank mostrato.
     const animeRank = selected ? (mdblistAnime?.find((a) => a.id === selected.id)?.rank ?? null) : null
     const hasCustomExtra = typeof ed.customBadge === "string" && ed.customBadge.trim().length > 0
-    const displayed = resolveLogoDisplayedRank({ trendRank, animeRank, rankingEnabled: ed.rankingBadges, hasCustomExtra, showComingSoon: ed.preRelease && !hasCustomExtra && ed.ribbonEnabled })
+    const displayed = resolveLogoDisplayedRank({ trendRank, animeRank, rankingEnabled: ed.rankingBadges, hasCustomExtra, showComingSoon: ed.preRelease && !hasCustomExtra })
     ed.setLogoScale(
       logoEffectiveAutoScale(selectedLogo, { posterLayout: ed.posterLayout, posterFreshScope: ed.posterFreshScope, displayedRank: displayed }),
       { auto: true },

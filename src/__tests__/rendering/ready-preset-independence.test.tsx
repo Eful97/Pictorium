@@ -327,7 +327,7 @@ function switchEditTargetToLandscape() {
 /** Signature pins proving each look staged its OWN recipe (not a rotation). */
 const SIGNATURE_PINS: Record<ReadyId, Record<string, unknown>> = {
   apple: { rankingBadgeStyle: "number", ribbonEnabled: true, badgeStyle: "minimal" },
-  "better-poster": { rankingBadgeStyle: "default", ribbonEnabled: false, badgeStyle: "minimal" },
+  "better-poster": { rankingBadgeStyle: "colored", ribbonEnabled: false, badgeStyle: "soft" },
   glass: { separateRatings: true, separateRatingsStyle: "bottom-pills", rankingBadges: true },
   notch: { separateRatings: true, separateRatingsStyle: "column-notch-crema", rankingBadges: true },
   editorial: { rankingBadgeStyle: "editoriale", badgeQuality: true },

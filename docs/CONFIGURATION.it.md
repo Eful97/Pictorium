@@ -30,14 +30,17 @@ Tutte le variabili usano il prefisso `PICTORIUM_*`. I vecchi nomi `POSTERIUM_*` 
 | `PICTORIUM_MDBLIST_KEY` | *(opzionale)* | Chiave MDBList per liste personalizzate, cataloghi anime e rating aggregati. |
 | `PICTORIUM_FANART_KEY` | *(opzionale)* | Chiave progetto Fanart.tv per la sezione poster verticali nell'editor (solo server, mai esposta al browser). Senza, la sezione spiega che non è configurata. |
 | `PICTORIUM_RATING_MIN_VOTES` | `10` | Numero minimo di voti per fonte per i rating aggregati MDBList: le fonti con `votes` note sotto questa soglia vengono escluse; `0` disattiva il filtro. Conteggi assenti/malformati restano sempre; RogerEbert è esente. |
-| `PICTORIUM_TRAKT_CLIENT_ID` | *(opzionale)* | Client ID API Trakt (registrazione app Pictorium unica) per le liste pubbliche come cataloghi custom e per l'OAuth per-spazio (PKCE, senza secret). |
+| `PICTORIUM_TRAKT_CLIENT_ID` | *(opzionale)* | Client ID API Trakt (registrazione app Pictorium unica) per le liste pubbliche come cataloghi custom e per l'OAuth per-spazio (PKCE, senza secret), e per i voti IMDb letti tramite Trakt (fonte ★ episodio primaria). |
 | `PICTORIUM_TRAKT_REDIRECT_URI` | *(opzionale)* | URI di redirect OAuth esatta registrata nella dashboard Trakt (il path è sempre `/api/trakt/callback`, es. `https://your-instance/api/trakt/callback`). Mai derivata dalla richiesta. |
 | `PICTORIUM_CUSTOM_RATING_*` | *(non impostate)* | Provider voti personalizzato (`_ENABLED`, `_ENDPOINT`, `_API_KEY`, `_API_KEY_HEADER`) più `PICTORIUM_CUSTOM_RATINGS` per la riga predefinita. Endpoint e header si possono impostare anche dall'editor; la chiave è solo env. Vedi [docs/custom-rating.md](custom-rating.md). |
-| `PICTORIUM_EPISODE_RATINGS_PROVIDER` | `showgrid` | Fonte ★ per episodio nelle miniature TV: `showgrid` (poll IMDb per-episodio via ShowGrid, poi voto episodio TMDB) oppure `tmdb`/`off` (solo voto episodio TMDB). Valori sconosciuti loggano un warning e usano ShowGrid. |
-| `PICTORIUM_SHOWGRID_URL` | *(non impostata)* | Override opzionale dell'origin http(s) per l'API ShowGrid predefinita (default `https://api.theshowgrid.com`; lo stesso override serve il mock E2E deterministico). |
+| `PICTORIUM_IMDB_DATASETS_URL` | `https://datasets.imdbws.com` | Voti IMDb di titoli ed episodi dai [dataset non commerciali](https://developer.imdb.com/non-commercial-datasets/), scaricati da ogni istanza (circa 65 MB al giorno, ogni giorno alle 03:00 UTC) e salvati come `imdb-ratings.bin` nella data dir; su Vercel il file viene creato al deploy e si aggiorna solo al redeploy. Senza storage persistente ogni riavvio riscarica. `off` disattiva. IMDb consente solo l'uso personale e non commerciale. |
+| `PICTORIUM_EPISODE_RATINGS_PROVIDER` | `trakt` | Fonte ★ per episodio nelle miniature TV: `trakt` (voto IMDb via Trakt, poi dataset IMDb, poi voto episodio TMDB), `imdb-datasets` (dataset, poi TMDB) oppure `tmdb`/`off` (solo voto episodio TMDB). Senza `PICTORIUM_TRAKT_CLIENT_ID` guidano i dataset. I vecchi valori `cinemeta`/`imdb`/`showgrid` sono alias del default; valori sconosciuti loggano un warning e usano il default. |
+| `TMDB_API_KEY` / `MDBLIST_API_KEY` / `TVDB_API_KEY` | *(optional)* | Nomi senza prefisso accettati come fallback di `PICTORIUM_TMDB_KEY`, `_MDBLIST_KEY` e `_TVDB_API_KEY`. |
+| `PICTORIUM_SIMKL_CLIENT_ID` | *(optional)* | Client ID Simkl per le liste Simkl (letto anche da `SIMKL_CLIENT_ID` / `SIMKL_API_KEY`). |
+| `PICTORIUM_MULTI_USER_ALLOW_ENV_FALLBACK` | `0` | Solo multi-utente: `1` permette alle richieste di uno spazio utente di ripiegare sulle chiavi env d'istanza (spento di default: ogni spazio consuma la propria quota). |
 
 > [!NOTE]
-> **Rating episodi.** ShowGrid è attivo di default per una decisione esplicita dell'operatore che accetta il rischio di terze parti: non ha licenza e il permesso del provider è ancora in sospeso (cache 12h, fail-open sul voto TMDB). Cinemeta non è più consultato sul percorso episodi (i valori legacy `cinemeta`/`imdb` sono alias di ShowGrid); i rating dei titoli continuano a usare Cinemeta.
+> **Voti IMDb.** Episodi: Trakt (`/shows/{id}/seasons/{s}/episodes/{e}/ratings`, client ID dell'istanza, nessun login utente), poi dataset IMDb, poi voto TMDB. Titoli: dataset IMDb, Cinemeta, Trakt, JustWatch, poi MDBList. Le richieste Trakt si fermano su un 429 fino a `Retry-After` e passano alla fonte successiva (fail-open). Trakt è citato nel README.
 >
 > **Quota MDBList.** La quota giornaliera è per account, condivisa tra chiavi e app; le chiamate rating senza chiave vengono saltate (restano i fallback Cinemeta/nativi).
 >
@@ -73,6 +76,8 @@ Tutte le variabili usano il prefisso `PICTORIUM_*`. I vecchi nomi `POSTERIUM_*` 
 | `PICTORIUM_MAX_MAPPINGS_PER_USER` | `500` | Numero massimo di poster salvabili per ogni spazio utente. |
 | `PICTORIUM_MAX_USERS` | *(illimitato)* | Limite massimo di spazi utente creabili. Il default illimitato è mantenuto per compatibilità (istanze esistenti possono già superare qualsiasi tetto fisso); **su istanze pubbliche imposta un valore esplicito** per limitare la creazione di spazi. |
 | `PICTORIUM_PUBLIC_STATS` | `1` | Imposta `0` per restituire i conteggi utenti di `/api/status` solo agli admin (la striscia "spazi" in home resta nascosta ai visitatori). |
+| `PICTORIUM_USER_RETENTION_DAYS` | `180` | La pulizia admin rimuove gli spazi inattivi da più di questi giorni; `0` = mai. |
+| `PICTORIUM_UNUSED_USER_GRACE_DAYS` | `14` | La pulizia rimuove gli spazi mai usati (nessuna attività addon, nessuna chiave salvata) dopo questo periodo; `0` = mai. |
 
 <details>
 <summary><strong>Stili di rendering predefiniti</strong></summary>
@@ -94,6 +99,17 @@ Tutte le variabili usano il prefisso `PICTORIUM_*`. I vecchi nomi `POSTERIUM_*` 
 | `PICTORIUM_NETWORK_LOGO` | `1` | Mostra/nasconde il logo del network o studio di produzione. |
 | `PICTORIUM_PRE_RELEASE` | `0` | Presentazione dello stato pre-release per i film non ancora in streaming: ON = nastro rosso d'angolo (data "In uscita" / "Prossimamente" / "Al cinema") più velo scuro finché il film non è uscito; OFF = le stesse etichette come normali badge extra beige (niente nastro, niente velo). Il rilevamento gira sempre per i film recenti/in arrivo. |
 | `PICTORIUM_GRADIENT_HEIGHT` | `65` | Altezza percentuale della sfumatura scura inferiore. |
+| `PICTORIUM_GLOBAL_BADGES` / `PICTORIUM_RANKING_BADGES` | `1` | Interruttore generale dei badge / dei badge classifica. |
+| `PICTORIUM_BADGE_GENRE` / `_BADGE_YEAR` / `_BADGE_RATING` | `1` | Mostra genere, anno e voto nel badge in basso. |
+| `PICTORIUM_RATING_SOURCES` / `PICTORIUM_SEPARATE_RATINGS` | *(built-in)* | Fonti voto separate da virgole; `SEPARATE_RATINGS=1` disegna un badge per fonte. |
+| `PICTORIUM_BLUR_INTENSITY` / `_BLUR_FADE` / `_BLUR_DARKNESS` | *(built-in)* | Regolazione della sfocatura, stessa scala degli slider dell'editor. |
+| `PICTORIUM_TOP_BADGE_SCALE` / `_OFFSET_X` / `_OFFSET_Y` | *(built-in)* | Scala e posizione del badge superiore. Stesso schema per `GENRE_BADGE_*`, `QUALITY_BADGE_*` e `NETWORK_LOGO_*`; `SEPARATE_BADGE_SCALE` ha solo la scala. |
+| `PICTORIUM_QUALITY_BADGE_STYLE` / `PICTORIUM_AWARD_BADGE_STYLE` / `PICTORIUM_BADGE_FONT` | *(built-in)* | Stile badge qualità; presentazione dei premi (`badge`, `logo`); font dei badge (`inter`, `barlow-condensed`, `oswald`). |
+| `PICTORIUM_VIDEO_FORMATS` / `PICTORIUM_QUALITY_MIN` | *(built-in)* | Marchi formato da mostrare (separati da virgole); qualità minima che merita un badge (`SD`, `HD`, `FHD`, `4K`). |
+| `PICTORIUM_SASH_ORDER` | *(built-in)* | Priorità del badge superiore: `upcoming`, `rank`, `new`, `award`, `extra` separati da virgole. |
+| `PICTORIUM_POSTER_SHAPE` / `PICTORIUM_LOGO_ALIGN` | `poster` / *(built-in)* | Formato predefinito (`poster`, `landscape`) e allineamento del logo (`left`, `center`). |
+| `PICTORIUM_LOGO_FIT_ENABLED` / `PICTORIUM_AUTO_ROTATE_CLEAN` / `PICTORIUM_DISABLE_CLEAN_POSTERS` | *(built-in)* | Adattamento automatico del logo; rotazione tra i poster clean; mai usare i poster clean. |
+| `PICTORIUM_EPISODE_METADATA_SOURCE` | *(built-in)* | Fonte dei metadati episodio: `tmdb` o `tvdb`. |
 
 </details>
 
@@ -115,6 +131,26 @@ Tutte le variabili usano il prefisso `PICTORIUM_*`. I vecchi nomi `POSTERIUM_*` 
 | `PICTORIUM_CACHE_MAX_MB` | `150` | RAM massima per la cache metadati in memoria (deve essere > 10 MB, altrimenti `150`). |
 | `PICTORIUM_POSTER_DISK_CACHE` | attivo (spento su Vercel) | Salva i poster renderizzati in `DATA_DIR/poster-cache`: dopo un riavvio/deploy tornano dal disco (~0,4 ms) invece di essere ri-renderizzati a freddo. Stessi TTL/SWR della memoria; svuotato con il clear della cache o il salvataggio dei default globali. `0`/`false`/`off`/`no` lo disattiva. |
 | `PICTORIUM_POSTER_DISK_CACHE_MB` | `512` | Tetto della cache poster su disco (16–10240 MB); si eliminano prima i file usati meno di recente. |
+| `PICTORIUM_AUTO_FIT_TIMEOUT_MS` | `1200` | Tetto dello scoring dei poster clean (300–10000 ms). |
+| `PICTORIUM_AUTO_FIT_FETCH_TIMEOUT_MS` | `5000` | Tetto dei download immagini del best-fit (1000–15000 ms). |
+| `PICTORIUM_AUTO_FIT_CANDIDATE_COUNT` | `8` | Candidati TMDB valutati dal best-fit (1–32). |
+| `PICTORIUM_BEST_FIT_ENABLED` | *(auto)* | Non impostata = decidono richiesta e impostazioni salvate; `1` forza il best-fit, `0` lo disattiva. |
+| `PICTORIUM_RATING_WAIT_MS` | `1500` | Quanto un render aspetta i voti (300–10000 ms). |
+| `WIKIDATA_TIMEOUT` | `2500` | Budget per i premi (300–10000 ms, senza prefisso). |
+| `PICTORIUM_MDBLIST_TIMEOUT_MS` | `1500` | Timeout richieste MDBList (300–10000 ms). |
+| `PICTORIUM_CINEMETA_TIMEOUT_MS` | `1500` | Timeout richieste Cinemeta (300–10000 ms). |
+| `PICTORIUM_ANIME_RATINGS_TIMEOUT_MS` | `1200` | Timeout dei voti anime (300–10000 ms). |
+| `PICTORIUM_JUSTWATCH_TIMEOUT_MS` | `2500` | Timeout richieste JustWatch (500–10000 ms). |
+| `PICTORIUM_CATALOG_TMDB_TIMEOUT_MS` | `2500` | Timeout TMDB nei cataloghi (500–15000 ms). |
+| `PICTORIUM_TVDB_TIMEOUT_MS` | `5000` | Timeout richieste TheTVDB (1000–15000 ms). |
+| `PICTORIUM_TVDB_EPISODES_BUDGET_MS` | `20000` | Budget totale per la paginazione episodi TheTVDB (5000–60000 ms). |
+| `PICTORIUM_TVMAZE_TIMEOUT_MS` | `1500` | Timeout richieste TVmaze (300–10000 ms). |
+| `PICTORIUM_SIMKL_TIMEOUT_MS` | `1500` | Timeout richieste Simkl (300–10000 ms). |
+| `PICTORIUM_TRAKT_TIMEOUT_MS` | `8000` | Timeout dello scambio token Trakt (100–30000 ms). |
+| `PICTORIUM_PROXY_DEADLINE_MS` | `20000` | Scadenza del proxy addon (5000–120000 ms). |
+| `PICTORIUM_KV_COMMAND_TIMEOUT_MS` | `2000` | Tetto di un singolo comando Redis/KV (500–10000 ms). |
+| `PICTORIUM_CACHE_REFRESH_HOUR` | `3` | Ora (0–23) del refresh giornaliero dei poster mappati. |
+| `SHARP_CACHE_ITEMS` | `50` | Dimensione della cache operazioni di libvips. |
 
 </details>
 
@@ -138,6 +174,15 @@ Tutte le variabili usano il prefisso `PICTORIUM_*`. I vecchi nomi `POSTERIUM_*` 
 | `SHARP_CONCURRENCY` / `SHARP_CACHE_MEMORY_MB` | `2` / `64` | Impostate dal Dockerfile e sovrascrivibili in Compose. |
 | `UV_THREADPOOL_SIZE` | `8` | Pool di thread libuv condiviso da sharp, resvg, I/O su file e risoluzioni DNS. Impostata dal Dockerfile e sovrascrivibile in Compose; su host con molti core si può alzare a 16. |
 | `NODE_MAX_OLD_SPACE` | `384` | **Build arg** dell'immagine (`docker build --build-arg NODE_MAX_OLD_SPACE=1024 …`). `scripts/tune-env.mjs` può suggerire valori tarati. |
+| `PICTORIUM_CONTACT_EMAIL` | *(empty)* | Contatto dell'operatore mostrato dal pulsante Segnala di Stremio. |
+| `PICTORIUM_RATELIMIT_KV` | *(on with KV)* | `0` tiene i contatori del rate limit in memoria. |
+| `PICTORIUM_DEBUG` | `0` | `1` registra la cartella dati all'avvio (storage su file). |
+| `PICTORIUM_FILLER_OWN_URL` / `PICTORIUM_FILLER_OWN_REFRESH_HOURS` | GitHub raw / `24` | Snapshot remoto dei filler anime; URL `off` lo disattiva, ore `0` = una volta per processo. |
+| `PICTORIUM_KOFI_VPS_CURRENT` / `PICTORIUM_KOFI_VPS_TARGET` | *(unset)* | Valori della barra obiettivo donazioni. |
+| `NEXT_PUBLIC_SITE_URL` | *(placeholder)* | Origine pubblica usata dalla sitemap. |
+| `NEXT_PUBLIC_POSTER_CDN_URL` / `POSTER_CDN_URL` | *(unset)* | Origine CDN per gli URL pubblici dei poster. |
+| `NEXT_PUBLIC_PICTORIUM_FILLER_CORRECTION` | *(off)* | A build time: `1` attiva il prototipo di correzione filler. |
+| `TMDB_BASE_URL` / `TMDB_IMG_URL` / `JUSTWATCH_API_URL` / `MDBLIST_API_URL` / `CINEMETA_API_URL` / `TVDB_API_URL` / `TVMAZE_API_URL` / `TRAKT_API_URL` / `SIMKL_API_URL` / `FANART_API_URL` / `KITSU_API_URL` / `ANILIST_API_URL` / `ANIZIP_API_URL` / `WIKIDATA_API_URL` / `WIKIDATA_SPARQL_URL` / `IMDB_CHART_URL` | *(official)* | Override degli URL upstream, per test e mirror. Di norma da non impostare. |
 
 </details>
 

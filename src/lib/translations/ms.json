@@ -393,6 +393,10 @@
   "ui.badgeFrameUseGlobal": "Guna bingkai global",
   "ui.logoFrameAlignUp": "Alih logo ke atas",
   "ui.logoFrameAlignDown": "Alih logo ke bawah",
+
+  "ui.badgeFrameAlignUp": "Move up in the frame",
+
+  "ui.badgeFrameAlignDown": "Move down in the frame",
   "ui.badgeFrameReset": "Tetapkan semula kepada automatik",
   "ui.topBadgeAnchor": "Kedudukan lencana kedudukan",
   "ui.extraBadgeAnchor": "Kedudukan lencana ekstra",
@@ -768,6 +772,8 @@
   "ui.disableLogos": "Nyahaktifkan logo",
   "ui.logosDisabled": "Logo dinyahaktifkan",
   "ui.accentSharedBadge": "Warna aksen yang sebenarnya dicat (lencana dan gradien)",
+  "ui.accentTop": "Top badge color",
+  "ui.accentBottom": "Gradient and bottom badge color",
   "ui.rename": "Namakan semula",
   "ui.collectionNamePh": "Nama koleksi",
   "ui.collectionOptions": "Pilihan koleksi",
@@ -1143,6 +1149,7 @@
   "ui.sepColorAuto": "Automatik",
   "ui.sepColorWhite": "Putih",
   "ui.sepColorBlack": "Hitam",
+  "ui.bsSoft": "Soft",
   "ui.minimal": "Minimal",
   "ui.tintStrength": "Kekuatan rona",
   "ui.topShade": "Bayang atas",

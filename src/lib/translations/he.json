@@ -392,6 +392,10 @@
   "ui.badgeFrameUseGlobal": "השתמש במסגרת הגלובלית",
   "ui.logoFrameAlignUp": "הזז את הלוגו למעלה",
   "ui.logoFrameAlignDown": "הזז את הלוגו למטה",
+
+  "ui.badgeFrameAlignUp": "Move up in the frame",
+
+  "ui.badgeFrameAlignDown": "Move down in the frame",
   "ui.badgeFrameReset": "שחזור לאוטומטי",
   "ui.topBadgeAnchor": "מיקום תג הדירוג",
   "ui.extraBadgeAnchor": "מיקום תג נוסף",
@@ -724,6 +728,8 @@
   "ui.disableLogos": "השבתת לוגואים",
   "ui.logosDisabled": "הלוגואים מושבתים",
   "ui.accentSharedBadge": "צבע ההדגשה שנצבע בפועל (תגים ומעבר צבע)",
+  "ui.accentTop": "Top badge color",
+  "ui.accentBottom": "Gradient and bottom badge color",
   "ui.rename": "שינוי שם",
   "ui.collectionNamePh": "שם האוסף",
   "ui.collectionOptions": "אפשרויות האוסף",
@@ -1084,6 +1090,7 @@
   "ui.sepColorAuto": "אוטומטי",
   "ui.sepColorWhite": "לבן",
   "ui.sepColorBlack": "שחור",
+  "ui.bsSoft": "Soft",
   "ui.minimal": "מינימלי",
   "ui.tintStrength": "עוצמת הגוון",
   "ui.topShade": "הצללה עליונה",

@@ -118,8 +118,8 @@ describe("projectPerTitleVisualPreset allowlist (acceptance 1)", () => {
 describe("portrait projection values", () => {
   it("copies mapped flats, active-shape gradient and portrait network layer", () => {
     const { bare, logo } = projectPerTitleVisualPreset(BETTER_POSTER_VISUAL_DEFAULTS, "poster")
-    expect(bare.badgeStyle).toBe("minimal")
-    expect(bare.rankingBadgeStyle).toBe("default")
+    expect(bare.badgeStyle).toBe("soft")
+    expect(bare.rankingBadgeStyle).toBe("colored")
     expect(bare.networkLogo).toBe(false)
     expect(bare.gradientHeight).toBe(35)
     expect(bare.blurFade).toBe(10)

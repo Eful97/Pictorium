@@ -23,8 +23,8 @@ import { STD_W, STD_H } from "./image-utils"
  *    - Curva scurimento: shade(u) = 1 - darkAlpha · u (stessa rampa di u,
  *      atterraggio a derivata zero, nessun kink a metà fascia)
  *    - Blend sigma: smoothstep S(t) da sigmaLow a sigmaHigh (diffusione progressiva)
- *    - Tinta accento: lerp cromatico controllato (default 20%) verso accentColor
- *      sulla stessa rampa u (tinta piena solo al fondo)
+ *    - Tinta accento: lerp (tintStrength) verso la versione profonda e satura
+ *      di accentColor (deepTint); la rampa è quella dell'alpha
  *    - Dithering ordinato Bayer 4x4 deterministico (±1 LSB su RGBA): rompe il
  *      banding del gradiente scuro senza cambiare il valor medio locale.
  *      Deterministico per (x, y) — mai Math.random (ETag/snapshot stabili).
@@ -77,6 +77,22 @@ function parseHexColor(hex?: string): { r: number; g: number; b: number } | null
   const b = parseInt(hex.slice(5, 7), 16)
   if (Number.isNaN(r) || Number.isNaN(g) || Number.isNaN(b)) return null
   return { r, g, b }
+}
+
+/**
+ * Deep version of the tint for the bottom of the gradient: same hue, full
+ * saturation (near-neutral tints stay neutral), very low lightness driven by
+ * the darkness slider (30 → L≈0.08, 100 → black).
+ */
+function deepTint(tint: { r: number; g: number; b: number }, darkAlpha: number): { r: number; g: number; b: number } {
+  const max = Math.max(tint.r, tint.g, tint.b), min = Math.min(tint.r, tint.g, tint.b)
+  const d = max - min
+  const l = (max + min) / 510
+  const sat = d === 0 ? 0 : d / 255 / (1 - Math.abs(2 * l - 1))
+  const outL = 0.11 * (1 - darkAlpha)
+  const chroma = (1 - Math.abs(2 * outL - 1)) * (sat < 0.12 ? sat : 1) * 255
+  const channel = (v: number) => Math.round(outL * 255 - chroma / 2 + (d === 0 ? 0 : ((v - min) / d) * chroma))
+  return { r: channel(tint.r), g: channel(tint.g), b: channel(tint.b) }
 }
 
 export async function applyBlur(params: BlurParams): Promise<BlurOverlay | null> {
@@ -137,6 +153,7 @@ export async function applyBlur(params: BlurParams): Promise<BlurOverlay | null>
   const tint = parseHexColor(accentColor)
   // Frazione controllata: 0.20 di default, calibrata per arricchire la base senza sporcare l'artwork
   const tintStrength = tint ? Math.min(Math.max(userTintStrength ?? 0.20, 0), 1) : 0
+  const deep = tint ? deepTint(tint, darkAlpha) : null
   const overlay = Buffer.alloc(extH * canvasW * 4)
 
   for (let y = 0; y < extH; y++) {
@@ -151,9 +168,6 @@ export async function applyBlur(params: BlurParams): Promise<BlurOverlay | null>
     const wHigh = t * t * (3 - 2 * t)
     const wLow = 1 - wHigh
 
-    // Miscelazione tinta progressiva verso il fondo
-    const tintMix = tintStrength * u
-    const invTint = 1 - tintMix
 
     const rowOffset = y * canvasW
     // Riga Bayer per il dithering ordinato (solo i 2 bit bassi contano)
@@ -166,10 +180,15 @@ export async function applyBlur(params: BlurParams): Promise<BlurOverlay | null>
       let g = blurLow[si + 1] * wLow + blurHigh[si + 1] * wHigh
       let b = blurLow[si + 2] * wLow + blurHigh[si + 2] * wHigh
 
-      if (tint) {
-        r = r * invTint + tint.r * tintMix
-        g = g * invTint + tint.g * tintMix
-        b = b * invTint + tint.b * tintMix
+      r *= shade
+      g *= shade
+      b *= shade
+      // La tinta sostituisce l'artwork sfocato in proporzione a tintStrength:
+      // la rampa è già nell'alpha (niente doppia rampa che lascia trasparire).
+      if (deep) {
+        r += (deep.r - r) * tintStrength
+        g += (deep.g - g) * tintStrength
+        b += (deep.b - b) * tintStrength
       }
 
       // Dithering ordinato anti-banding: il gradiente scuro ha <1 livello
@@ -179,9 +198,9 @@ export async function applyBlur(params: BlurParams): Promise<BlurOverlay | null>
       // Stesso valore sui 3 canali (niente speckle cromatico, la tinta resta).
       const dither = (BAYER_4X4[bayerRow | (x & 3)]! - 7.5) / 8 * DITHER_AMPLITUDE
 
-      overlay[di] = Math.min(255, Math.max(0, Math.round(r * shade + dither)))
-      overlay[di + 1] = Math.min(255, Math.max(0, Math.round(g * shade + dither)))
-      overlay[di + 2] = Math.min(255, Math.max(0, Math.round(b * shade + dither)))
+      overlay[di] = Math.min(255, Math.max(0, Math.round(r + dither)))
+      overlay[di + 1] = Math.min(255, Math.max(0, Math.round(g + dither)))
+      overlay[di + 2] = Math.min(255, Math.max(0, Math.round(b + dither)))
       // L'alpha si dithera solo all'interno del gradiente: agli estremi esatti
       // (0 in alto per il bleed senza cuciture, 255 in basso) non c'è errore di
       // quantizzazione da decorrelare — il rumore lì sarebbe solo rumore.

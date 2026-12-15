@@ -94,14 +94,24 @@ export function HomeStatusStrip() {
           height={13340}
           className="status-credits-logo"
         />
-        <a
-          className="status-credits-notice"
-          href="https://www.themoviedb.org/"
-          target="_blank"
-          rel="noreferrer"
-        >
-          This product uses the TMDB API but is not endorsed or certified by TMDB.
-        </a>
+        <div className="status-credits-notices">
+          <a
+            className="status-credits-notice"
+            href="https://www.themoviedb.org/"
+            target="_blank"
+            rel="noreferrer"
+          >
+            This product uses the TMDB API but is not endorsed or certified by TMDB.
+          </a>
+          <a
+            className="status-credits-notice"
+            href="https://www.imdb.com/"
+            target="_blank"
+            rel="noreferrer"
+          >
+            Information courtesy of IMDb (https://www.imdb.com). Used with permission.
+          </a>
+        </div>
       </section>
       <div className="status-right">
         {spaces !== null && (

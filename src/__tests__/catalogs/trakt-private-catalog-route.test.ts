@@ -128,6 +128,10 @@ describe("Stremio catalog: owning-user private Trakt watchlist (task 4)", () => 
     connCtl.leaseScript.length = 0
     global.fetch = vi.fn().mockImplementation((url: unknown, init?: { headers?: Record<string, string> }) => {
       const u = String(url)
+      // IMDb-rating lookups (`/…/ratings`) are not catalog fetches: no IMDb value here.
+      if (u.startsWith("http://trakt.test/") && u.includes("/ratings")) {
+        return Promise.resolve({ ok: true, status: 200, headers: new Headers(), json: async () => ({}) })
+      }
       if (u.startsWith("http://trakt.test/")) {
         const h = init?.headers ?? {}
         const auth = (h["Authorization"] ?? null) as string | null

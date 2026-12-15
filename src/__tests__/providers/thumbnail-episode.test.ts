@@ -1,4 +1,5 @@
 // @vitest-environment node
+import { __resetTraktRatingsForTests } from "@/lib/trakt-imdb-ratings"
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest"
 import { NextRequest } from "next/server"
 import sharp from "sharp"
@@ -135,9 +136,9 @@ interface UpstreamOptions {
   seriesVoteAverage?: number
   /** IMDb id returned by `/external_ids`; `null` = no id. */
   imdbId?: string | null
-  /** ShowGrid `ratings[]` rows (per-episode IMDb polls). */
-  showgridRatings?: { season: number; episode: number; rating: number | string }[]
-  showgridStatus?: number
+  /** Trakt per-episode IMDb ratings (`imdb.rating`). */
+  traktRatings?: { season: number; episode: number; rating: number | string }[]
+  traktStatus?: number
   /**
    * Episode `/images` stills. `undefined` = the historical single still
    * (`STILL`), `null` = an episode with NO still at all, an array = explicit
@@ -160,8 +161,7 @@ function mockUpstream(options: UpstreamOptions = {}) {
     if (
       options.requireApiKey &&
       !url.includes("image.tmdb.org") &&
-      !url.includes("theshowgrid.com") &&
-      !url.includes("showgrid") &&
+      !url.includes("api.trakt.tv") &&
       !url.includes("api_key=")
     ) {
       return new Response("invalid api key", { status: 401 })
@@ -186,18 +186,17 @@ function mockUpstream(options: UpstreamOptions = {}) {
     if (url.includes("/external_ids")) {
       return Response.json({ id: SERIES, imdb_id: options.imdbId === undefined ? "tt1234567" : options.imdbId })
     }
-    // ShowGrid per-episode IMDb polls (`?source=imdb`, default provider).
-    if (url.includes("theshowgrid.com") || url.includes("showgrid")) {
-      if (options.showgridStatus && options.showgridStatus >= 400) {
-        return new Response("upstream failed", { status: options.showgridStatus })
+    // Trakt per-episode IMDb polls (`?source=imdb`, default provider).
+    if (url.includes("api.trakt.tv")) {
+      if (options.traktStatus && options.traktStatus >= 400) {
+        return new Response("upstream failed", { status: options.traktStatus })
       }
-      return Response.json({
-        ratings: (options.showgridRatings ?? []).map((entry) => ({
-          sno: entry.season,
-          eno: entry.episode,
-          r: entry.rating,
-        })),
-      })
+      const match = /\/seasons\/(\d+)\/episodes\/(\d+)\/ratings/.exec(url)
+      const entry = (options.traktRatings ?? []).find(
+        (row) => match && row.season === Number(match[1]) && row.episode === Number(match[2]),
+      )
+      if (!entry) return new Response("not found", { status: 404 })
+      return Response.json({ imdb: { rating: entry.rating, votes: 1234 } })
     }
     // Episode `/images`: the auto-still fallback (empty/absent `?still`) and
     // daily rotation. Must be matched BEFORE the episode-details branch below
@@ -268,10 +267,10 @@ function stillFetchCount(spy: ReturnType<typeof mockUpstream>): number {
   }).length
 }
 
-function showgridCalls(spy: ReturnType<typeof mockUpstream>): number {
+function traktCalls(spy: ReturnType<typeof mockUpstream>): number {
   return spy.mock.calls.filter(([input]) => {
     const url = String(typeof input === "string" ? input : input instanceof URL ? input.href : (input as Request).url)
-    return url.includes("theshowgrid.com") || url.includes("showgrid")
+    return url.includes("api.trakt.tv")
   }).length
 }
 
@@ -330,6 +329,7 @@ function cacheKey(overrides: {
     blur: overrides.blur ?? false,
     // The cache-key default mirrors the route default: absent = imdb.
     voteSource: overrides.source ?? "imdb",
+    provider: "trakt",
     rotationBucket: overrides.rotationBucket,
     filler: overrides.fill,
     fillerLang: overrides.fillerLang,
@@ -446,6 +446,8 @@ beforeEach(() => {
   __clearTMDBCache()
   __resetKey401Cache()
   __clearImdbCache()
+  __resetTraktRatingsForTests()
+  process.env.PICTORIUM_TRAKT_CLIENT_ID = "test-client"
   custom.enabled = false
   custom.ratings = []
   spaceDefaults.value = {}
@@ -456,6 +458,7 @@ beforeEach(() => {
 })
 
 afterEach(() => {
+  delete process.env.PICTORIUM_TRAKT_CLIENT_ID
   vi.restoreAllMocks()
   cacheClear()
   __clearTMDBCache()
@@ -2060,11 +2063,11 @@ describe("GET /api/thumbnail/tv/[id]/season/[season]/episode/[episode]", () => {
   })
 })
 
-describe("?source=imdb (ShowGrid per-episode vote, default)", () => {
+describe("?source=imdb (Trakt per-episode vote, default)", () => {
   const imdbHit = { season: SEASON, episode: EPISODE, rating: 9.1 }
 
-  it("defaults to IMDb when source is absent (ShowGrid 9.1 wins, no Cinemeta)", async () => {
-    const fetchSpy = mockUpstream({ episodeVoteAverage: EPISODE_VOTE, showgridRatings: [imdbHit] })
+  it("defaults to IMDb when source is absent (Trakt 9.1 wins, no Cinemeta)", async () => {
+    const fetchSpy = mockUpstream({ episodeVoteAverage: EPISODE_VOTE, traktRatings: [imdbHit] })
 
     // No `source` parameter at all: the default must be the IMDb poll.
     const res = await GET(thumbRequest(`?still=${encodeURIComponent(STILL)}&badges=vote`), thumbParams())
@@ -2072,7 +2075,7 @@ describe("?source=imdb (ShowGrid per-episode vote, default)", () => {
     expect(res.status).toBe(200)
     expect(vi.mocked(renderGenreBadge).mock.calls[0]?.[1]).toBe(9.1)
     expect(vi.mocked(renderGenreBadge).mock.calls[0]?.[1]).not.toBe(EPISODE_VOTE)
-    expect(showgridCalls(fetchSpy)).toBe(1)
+    expect(traktCalls(fetchSpy)).toBe(1)
     expect(cinemetaCalls(fetchSpy)).toBe(0)
     expect(episodeDetailsCalls(fetchSpy)).toBe(0)
     // The absent-source cache entry IS the imdb entry, never the tmdb one.
@@ -2081,20 +2084,20 @@ describe("?source=imdb (ShowGrid per-episode vote, default)", () => {
     expect(cacheGet(cacheKey({ badges: "vote", source: "tmdb" }))).toBeNull()
   })
 
-  it("defaults to IMDb and fails open to the TMDB vote on a ShowGrid miss", async () => {
-    const fetchSpy = mockUpstream({ episodeVoteAverage: EPISODE_VOTE, showgridRatings: [] })
+  it("defaults to IMDb and fails open to the TMDB vote on a Trakt miss", async () => {
+    const fetchSpy = mockUpstream({ episodeVoteAverage: EPISODE_VOTE, traktRatings: [] })
 
     const res = await GET(thumbRequest(`?still=${encodeURIComponent(STILL)}&badges=vote`), thumbParams())
 
     expect(res.status).toBe(200)
     expect(vi.mocked(renderGenreBadge).mock.calls[0]?.[1]).toBe(EPISODE_VOTE)
-    expect(showgridCalls(fetchSpy)).toBe(1)
+    expect(traktCalls(fetchSpy)).toBe(1)
     expect(cinemetaCalls(fetchSpy)).toBe(0)
     expect(episodeDetailsCalls(fetchSpy)).toBe(1)
   })
 
   it("defaults to IMDb and fails open to the TMDB vote when the poll is zero", async () => {
-    mockUpstream({ episodeVoteAverage: EPISODE_VOTE, showgridRatings: [{ ...imdbHit, rating: 0 }] })
+    mockUpstream({ episodeVoteAverage: EPISODE_VOTE, traktRatings: [{ ...imdbHit, rating: 0 }] })
 
     const res = await GET(thumbRequest(`?still=${encodeURIComponent(STILL)}&badges=vote`), thumbParams())
 
@@ -2102,24 +2105,24 @@ describe("?source=imdb (ShowGrid per-episode vote, default)", () => {
     expect(vi.mocked(renderGenreBadge).mock.calls[0]?.[1]).toBe(EPISODE_VOTE)
   })
 
-  it("explicit source=tmdb forces the TMDB vote even when ShowGrid has a rating", async () => {
-    const fetchSpy = mockUpstream({ episodeVoteAverage: EPISODE_VOTE, showgridRatings: [imdbHit] })
+  it("explicit source=tmdb forces the TMDB vote even when Trakt has a rating", async () => {
+    const fetchSpy = mockUpstream({ episodeVoteAverage: EPISODE_VOTE, traktRatings: [imdbHit] })
 
     const res = await GET(thumbRequest(`?still=${encodeURIComponent(STILL)}&badges=vote&source=tmdb`), thumbParams())
 
     expect(res.status).toBe(200)
     expect(vi.mocked(renderGenreBadge).mock.calls[0]?.[1]).toBe(EPISODE_VOTE)
     expect(vi.mocked(renderGenreBadge).mock.calls[0]?.[1]).not.toBe(9.1)
-    // Explicit tmdb never consults the episode provider (ShowGrid or Cinemeta).
-    expect(showgridCalls(fetchSpy)).toBe(0)
+    // Explicit tmdb never consults the episode provider (Trakt or Cinemeta).
+    expect(traktCalls(fetchSpy)).toBe(0)
     expect(cinemetaCalls(fetchSpy)).toBe(0)
     expect(episodeDetailsCalls(fetchSpy)).toBe(1)
     expect(cacheGet(cacheKey({ badges: "vote", source: "tmdb" }))).not.toBeNull()
     expect(cacheGet(cacheKey({ badges: "vote", source: "imdb" }))).toBeNull()
   })
 
-  it("draws the ★ with the ShowGrid IMDb poll on a hit, never the TMDB vote", async () => {
-    const fetchSpy = mockUpstream({ episodeVoteAverage: EPISODE_VOTE, showgridRatings: [imdbHit] })
+  it("draws the ★ with the Trakt IMDb poll on a hit, never the TMDB vote", async () => {
+    const fetchSpy = mockUpstream({ episodeVoteAverage: EPISODE_VOTE, traktRatings: [imdbHit] })
 
     const res = await GET(thumbRequest(`?still=${encodeURIComponent(STILL)}&badges=vote&source=imdb`), thumbParams())
 
@@ -2127,9 +2130,9 @@ describe("?source=imdb (ShowGrid per-episode vote, default)", () => {
     expect(renderGenreBadge).toHaveBeenCalledTimes(1)
     expect(vi.mocked(renderGenreBadge).mock.calls[0]?.[1]).toBe(9.1)
     expect(vi.mocked(renderGenreBadge).mock.calls[0]?.[1]).not.toBe(EPISODE_VOTE)
-    // The IMDb leg is one ShowGrid fetch; the ★ no longer needs TMDB episode
+    // The IMDb leg is one Trakt fetch; the ★ no longer needs TMDB episode
     // metadata on a hit and Cinemeta is never called.
-    expect(showgridCalls(fetchSpy)).toBe(1)
+    expect(traktCalls(fetchSpy)).toBe(1)
     expect(cinemetaCalls(fetchSpy)).toBe(0)
     expect(episodeDetailsCalls(fetchSpy)).toBe(0)
     // IMDb and TMDB renders are separate cache entries.
@@ -2137,20 +2140,20 @@ describe("?source=imdb (ShowGrid per-episode vote, default)", () => {
     expect(cacheGet(cacheKey({ badges: "vote", source: "tmdb" }))).toBeNull()
   })
 
-  it("falls back to the TMDB episode vote on an empty ShowGrid map", async () => {
-    const fetchSpy = mockUpstream({ episodeVoteAverage: EPISODE_VOTE, showgridRatings: [] })
+  it("falls back to the TMDB episode vote on an empty Trakt map", async () => {
+    const fetchSpy = mockUpstream({ episodeVoteAverage: EPISODE_VOTE, traktRatings: [] })
 
     const res = await GET(thumbRequest(`?still=${encodeURIComponent(STILL)}&badges=vote&source=imdb`), thumbParams())
 
     expect(res.status).toBe(200)
     expect(vi.mocked(renderGenreBadge).mock.calls[0]?.[1]).toBe(EPISODE_VOTE)
-    expect(showgridCalls(fetchSpy)).toBe(1)
+    expect(traktCalls(fetchSpy)).toBe(1)
     expect(cinemetaCalls(fetchSpy)).toBe(0)
     expect(episodeDetailsCalls(fetchSpy)).toBe(1)
   })
 
   it("falls back to the TMDB episode vote when the IMDb poll is zero", async () => {
-    mockUpstream({ episodeVoteAverage: EPISODE_VOTE, showgridRatings: [{ ...imdbHit, rating: 0 }] })
+    mockUpstream({ episodeVoteAverage: EPISODE_VOTE, traktRatings: [{ ...imdbHit, rating: 0 }] })
 
     const res = await GET(thumbRequest(`?still=${encodeURIComponent(STILL)}&badges=vote&source=imdb`), thumbParams())
 
@@ -2158,8 +2161,8 @@ describe("?source=imdb (ShowGrid per-episode vote, default)", () => {
     expect(vi.mocked(renderGenreBadge).mock.calls[0]?.[1]).toBe(EPISODE_VOTE)
   })
 
-  it("falls open to the TMDB episode vote when ShowGrid errors", async () => {
-    mockUpstream({ episodeVoteAverage: EPISODE_VOTE, showgridStatus: 500 })
+  it("falls open to the TMDB episode vote when Trakt errors", async () => {
+    mockUpstream({ episodeVoteAverage: EPISODE_VOTE, traktStatus: 500 })
 
     const res = await GET(thumbRequest(`?still=${encodeURIComponent(STILL)}&badges=vote&source=imdb`), thumbParams())
 
@@ -2168,25 +2171,25 @@ describe("?source=imdb (ShowGrid per-episode vote, default)", () => {
   })
 
   it("rejects a malformed series IMDb id fail-closed and falls back to TMDB", async () => {
-    // `resolveImdbId` can return anything upstream ships: ShowGrid's
+    // `resolveImdbId` can return anything upstream ships: Trakt's
     // `^tt\\d+$` gate must reject it before any fetch.
     const fetchSpy = mockUpstream({
       imdbId: "0944947",
       episodeVoteAverage: EPISODE_VOTE,
-      showgridRatings: [imdbHit],
+      traktRatings: [imdbHit],
     })
 
     const res = await GET(thumbRequest(`?still=${encodeURIComponent(STILL)}&badges=vote&source=imdb`), thumbParams())
 
     expect(res.status).toBe(200)
     expect(vi.mocked(renderGenreBadge).mock.calls[0]?.[1]).toBe(EPISODE_VOTE)
-    expect(showgridCalls(fetchSpy)).toBe(0)
+    expect(traktCalls(fetchSpy)).toBe(0)
     expect(cinemetaCalls(fetchSpy)).toBe(0)
     expect(episodeDetailsCalls(fetchSpy)).toBe(1)
   })
 
   it("returns 502 when the TMDB fallback is unavailable and never caches it", async () => {
-    mockUpstream({ episodeStatus: 500, showgridRatings: [] })
+    mockUpstream({ episodeStatus: 500, traktRatings: [] })
 
     const res = await GET(thumbRequest(`?still=${encodeURIComponent(STILL)}&badges=vote&source=imdb`), thumbParams())
 
@@ -2210,7 +2213,7 @@ describe("?source=imdb (ShowGrid per-episode vote, default)", () => {
   })
 
   it("keeps a distinct cache entry and ETag per source", async () => {
-    mockUpstream({ episodeVoteAverage: EPISODE_VOTE, showgridRatings: [imdbHit] })
+    mockUpstream({ episodeVoteAverage: EPISODE_VOTE, traktRatings: [imdbHit] })
     const still = encodeURIComponent(STILL)
 
     const tmdbRes = await GET(thumbRequest(`?still=${still}&source=tmdb`), thumbParams())
@@ -2225,7 +2228,7 @@ describe("?source=imdb (ShowGrid per-episode vote, default)", () => {
   })
 
   it("never caches an IMDb-source render failure", async () => {
-    mockUpstream({ stillStatus: 404, showgridRatings: [imdbHit] })
+    mockUpstream({ stillStatus: 404, traktRatings: [imdbHit] })
 
     const res = await GET(thumbRequest(`?still=${encodeURIComponent(STILL)}&source=imdb`), thumbParams())
 

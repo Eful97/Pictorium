@@ -30,9 +30,9 @@ import { badgeCacheKey,coalesceBadgeRender } from "./poster-cache-infra"
  */
 export async function resolveCardBrandAccent(
   providerLogo: { png: Buffer } | null | undefined,
-  accentOverride: { genreColor: string; rankColor: string } | null | undefined,
+  accentOverride: { genreColor?: string; rankColor?: string } | null | undefined,
 ): Promise<string | null> {
-  if (accentOverride && isValidHex(accentOverride.genreColor)) return accentOverride.genreColor
+  if (accentOverride?.genreColor && isValidHex(accentOverride.genreColor)) return accentOverride.genreColor
   if (!providerLogo || !Buffer.isBuffer(providerLogo.png) || providerLogo.png.length === 0) return null
   try {
     const { data, info } = await sharp(providerLogo.png).ensureAlpha().raw().toBuffer({ resolveWithObject: true })

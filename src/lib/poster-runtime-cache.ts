@@ -193,6 +193,10 @@ export function normalizePosterCacheParams(
   if (ac !== null && !/^#([0-9A-Fa-f]{3}){1,2}$/.test(ac)) {
     params.delete("ac")
   }
+  const act = params.get("act")
+  if (act !== null && act !== "auto" && !/^#([0-9A-Fa-f]{3}){1,2}$/.test(act)) {
+    params.delete("act")
+  }
   // Text-as-logo: il testo entra nella chiave (due wordmark diversi sono due
   // render diversi) ma canonicalizzato — spazi collassati, blank = assente —
   // così ?ltext=+++ collassa sulla resa storica senza logo. Il font è

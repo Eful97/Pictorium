@@ -50,7 +50,14 @@ const nextConfig: NextConfig = {
   },
   serverExternalPackages: ["@resvg/resvg-js", "sharp", "ioredis"],
   outputFileTracingIncludes: {
-    "/api/poster/**/*": ["src/assets/fonts/**/*"],
+    // `data/imdb-ratings.bin` esiste solo sui build Vercel (scripts/build-imdb-index.mjs).
+    "/api/poster/**/*": ["src/assets/fonts/**/*", "data/imdb-ratings.bin"],
+    "/api/thumbnail/**/*": ["data/imdb-ratings.bin"],
+    "/api/tmdb/**/*": ["data/imdb-ratings.bin"],
+    "/meta/**/*": ["data/imdb-ratings.bin"],
+    "/catalog/**/*": ["data/imdb-ratings.bin"],
+    "/c/**/*": ["data/imdb-ratings.bin"],
+    "/u/**/*": ["data/imdb-ratings.bin"],
   },
   outputFileTracingExcludes: {
     "/api/poster/**/*": ["next.config.ts"],

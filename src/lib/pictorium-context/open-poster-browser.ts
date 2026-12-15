@@ -191,6 +191,7 @@ export interface OpenPosterBrowserImplInputs {
   navigation: ReturnType<typeof useNavigation>
   openPosterBrowserRef: React.RefObject<(item: SearchResult, shapeOverride?: PosterShape, existingOverride?: Mapping | null) => Promise<number>>
   setAccentColor: React.Dispatch<React.SetStateAction<string | null>>
+  setAccentColorTop: React.Dispatch<React.SetStateAction<string | null>>
   setLoadingImages: React.Dispatch<React.SetStateAction<boolean>>
   setMdblistMatch: React.Dispatch<React.SetStateAction<{ key: string; rank: number; } | null>>
   setMetaInfo: React.Dispatch<React.SetStateAction<MetaInfo>>
@@ -577,6 +578,7 @@ export async function openPosterBrowserImpl(ed: OpenPosterBrowserImplEditor, p: 
     // save successivo dropperebbe il manuale. Null/assente = automatico in
     // attesa del ricalcolo (mai colori campionati congelati qui).
     setAccentColor(eff?.accentColor ?? null)
+    p.setAccentColorTop(eff?.accentColorTop ?? null)
     // null/assente = titolo salvato fermo (nessuna migrazione dei salvataggi):
     // un booleano salvato resta un override esplicito.
     setAutoRotateCleanState(

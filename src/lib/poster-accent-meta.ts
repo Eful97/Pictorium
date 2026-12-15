@@ -20,7 +20,7 @@ export interface AccentMetaArgs {
   readonly accentColorGenre: string
   readonly genreStdAccent: string
   readonly rankStdAccent: string
-  readonly accentOverride: { genreColor: string; rankColor: string } | null
+  readonly accentOverride: { genreColor?: string; rankColor?: string } | null
   readonly blurOverlay: BlurOverlay | null
   readonly tintStrength: number
   readonly blurTintHex: string
@@ -47,11 +47,11 @@ export function reportEffectiveAccentMeta({
         ? rankStdAccent
         : null
       const topPaintsEff = topComposited && topEffHex !== null
-      const manualGenre = accentOverride && isValidHex(accentOverride.genreColor)
-        ? accentOverride.genreColor
+      const manualGenre = accentOverride && isValidHex(accentOverride.genreColor ?? "")
+        ? accentOverride.genreColor ?? null
         : null
-      const manualRank = accentOverride && isValidHex(accentOverride.rankColor)
-        ? accentOverride.rankColor
+      const manualRank = accentOverride && isValidHex(accentOverride.rankColor ?? "")
+        ? accentOverride.rankColor ?? null
         : null
       const provFor = (
         paints: boolean,
@@ -73,8 +73,8 @@ export function reportEffectiveAccentMeta({
       // it into the artwork) with a non-zero tint strength; a disabled or
       // transparent gradient is honestly `not-painted`, never a fake hex.
       const gradientPaintsEff = !!blurOverlay && tintStrength > 0 && isValidHex(blurTintHex)
-      const manualGradient = accentOverride && isValidHex(accentOverride.genreColor)
-        ? accentOverride.genreColor
+      const manualGradient = accentOverride && isValidHex(accentOverride.genreColor ?? "")
+        ? accentOverride.genreColor ?? null
         : null
       const provGradient: EffectiveAccentMeta["provGradient"] = !gradientPaintsEff
         ? "not-painted"

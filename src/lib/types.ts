@@ -288,6 +288,8 @@ export interface Mapping extends FrameFields, LandFrameFields, VariantFrameField
   trendRank?: number | null
   trendPeriod?: string | null
   accentColor?: string | null
+  /** Upper badge accent: hex override; "auto"/absent = follows the bottom one. */
+  accentColorTop?: string | null
   tvType?: string | null
   tvStatus?: string | null
   badgeExtra?: string | null
@@ -671,6 +673,7 @@ export interface LandscapeSettings {
    * congelano mai (il save scrive manual-or-null per forma).
    */
   accentColor?: string | null
+  accentColorTop?: string | null
   /**
    * Retired Badge Lab binding, COPPIA atomica (vedi effectiveMappingForShape): se UNA
    * delle due chiavi è presente nel profilo (inclusa null), la coppia
@@ -730,6 +733,7 @@ export function effectiveMappingForShape(mapping: Mapping | null, shape: PosterS
     ...mapping,
     customBadge: l.customBadge !== undefined ? l.customBadge : mapping.customBadge,
     accentColor: l.accentColor !== undefined ? l.accentColor : mapping.accentColor,
+    accentColorTop: l.accentColorTop !== undefined ? l.accentColorTop : mapping.accentColorTop,
     badgePresetId: landOwnsPresetPair ? (l.badgePresetId ?? null) : mapping.badgePresetId,
     badgePresetRev: landOwnsPresetPair ? (l.badgePresetRev ?? null) : mapping.badgePresetRev,
     badgePresets: mergeRetiredBadgePresetsField(mapping.badgePresets, l.badgePresets),

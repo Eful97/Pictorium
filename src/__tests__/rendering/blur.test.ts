@@ -162,7 +162,7 @@ describe("applyBlur", () => {
     // With amber accent: R should be significantly higher than B
     const rWith = withAccent!.overlay[lastRow]
     const bWith = withAccent!.overlay[lastRow + 2]
-    expect(rWith).toBeGreaterThan(bWith + 10)
+    expect(rWith).toBeGreaterThan(bWith + 5)
   })
 
   it("is deterministic: repeated calls produce identical buffers", async () => {

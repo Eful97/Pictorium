@@ -85,7 +85,7 @@ export function resolveProviderGlassBrandHex(
  */
 export function resolveProviderGlassAccent(
   networkKey: unknown,
-  accentOverride: { genreColor: string; rankColor: string } | null | undefined,
+  accentOverride: { genreColor?: string; rankColor?: string } | null | undefined,
 ): string | null {
   if (accentOverride && isHexColor(accentOverride.genreColor))
     return accentOverride.genreColor

@@ -231,7 +231,7 @@ describe("cover-only portrait keeps an untouched landscape rotation off", () => 
         mappingsMap: new Map([["movie:7", prev]]),
         navigation: { selected: { media_type: "movie", id: 7 }, previewPoster: null, setPreviewPoster: noop } as never,
         saveCoverOnlyPost: async () => true,
-        setAccentColor: noop as never,
+        setAccentColor: noop as never, setAccentColorTop: vi.fn() as never,
       },
     )
     expect(setAutoRotateBackdropState).toHaveBeenCalledWith(false, false)

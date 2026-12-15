@@ -1,3 +1,4 @@
+import { SOFT_ROW_LIFT_PX } from "./logo-layout"
 import type { GenerationInput } from "./poster-generation-input"
 import { type AnchorPosition, anchorRect, anchorRow, bottomAnchoredBodyLeft, isActiveBottomAnchor } from "./badge-anchor"
 import { landscapeRightAnchorLeft } from "./badge-layout"
@@ -130,7 +131,8 @@ export async function placeGenreBadge(ed: PlaceGenreBadgeEditor, p: PlaceGenreBa
       const styleCornerShiftY = anchorRight && (badgeStyle === "bordo" || badgeStyle === "vetro" || badgeStyle === "tinta" || badgeStyle === "sfumato" || badgeStyle === "split") ? 15 : 0
       // Ombra/minimale in landscape: testo nudo, +10px verso l'alto per
       // staccarlo dal bordo (con e senza separati).
-      const styleLiftY = anchorRight && (badgeStyle === "shadow" || badgeStyle === "minimal") ? 10 : 0
+      const styleLiftY = anchorRight && (badgeStyle === "shadow" || badgeStyle === "minimal") ? 10
+        : badgeStyle === "soft" && CW < CH ? Math.round(SOFT_ROW_LIFT_PX * CH / 750) : 0
       // In alto (slot libero): corpo sulla griglia superiore di network/qualità
       // (netBaseTop), offset utente applicati come in basso.
       // Fascia inferiore in riga t/m (`banc` tl/tc/tr/ml/mc/mr): il corpo va

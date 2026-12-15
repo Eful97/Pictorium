@@ -1551,6 +1551,7 @@ export const MAPPING_SHAPE_LAND_KEYS = [
   "ribbonEnabled",
   "customBadge",
   "accentColor",
+  "accentColorTop",
   "badgePresetId",
   "badgePresetRev",
 ] as const
@@ -1635,6 +1636,7 @@ const MAPPING_SHAPE_PROFILE_KEY: Record<MappingShapeLandKey, string> = {
   // Identity (flat bare name = profile key): the formerly-shared visuals.
   customBadge: "customBadge",
   accentColor: "accentColor",
+  accentColorTop: "accentColorTop",
   badgePresetId: "badgePresetId",
   badgePresetRev: "badgePresetRev",
 }
@@ -1691,6 +1693,7 @@ export const MAPPING_SHAPE_FACTORY: Record<MappingShapeLandKey, unknown> = {
   // the boundary (sparse profile), never a factory guess over live state.
   customBadge: null,
   accentColor: null,
+  accentColorTop: null,
   badgePresetId: null,
   badgePresetRev: null,
 }
@@ -1789,6 +1792,7 @@ export function mappingShapeChainEffective(
     }
     case "customBadge":
     case "accentColor":
+    case "accentColorTop":
     case "badgePresetId":
     case "badgePresetRev":
       // By design: no defaults provenance exists for the formerly-shared

@@ -150,16 +150,16 @@ describe("thumbnail rings style", () => {
 })
 
 describe("thumbnail free drag", () => {
-  it("parks presets inside the inset but lets a manual drag reach the canvas edge", async () => {
+  it("parks presets inside the inset but stops a manual drag at the horizontal safe margin", async () => {
     mockStill()
     const common = { still: STILL, width: 320 as const, badgeMode: "vote" as const, badgeStyle: "score" as const, voteSource: "imdb" as const, voteAverage: 8.4, customRatings: [], blur: false }
     const preset = await renderEpisodeThumbnail({ ...common, anchor: "tl" })
     expect(preset.geometry.left).toBeGreaterThanOrEqual(20)
     const left = await renderEpisodeThumbnail({ ...common, anchor: "tl", offsetX: -500, offsetY: -500 })
-    expect(left.geometry.left).toBe(0)
+    expect(left.geometry.left).toBe(26)
     expect(left.geometry.top).toBe(0)
     const right = await renderEpisodeThumbnail({ ...common, anchor: "tr", offsetX: 500, offsetY: 0 })
-    expect(Math.round(right.geometry.left + right.geometry.w)).toBe(320)
+    expect(Math.round(right.geometry.left + right.geometry.w)).toBe(294)
   })
 })
 

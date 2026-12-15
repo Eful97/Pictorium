@@ -60,7 +60,7 @@ export function SettingsSearch({
   const activeOptionId = results.length > 0 ? optionId(Math.min(activeIndex, results.length - 1)) : undefined
 
   return (
-    <div className="relative px-3 sm:px-6 py-1.5 border-b border-white/5" data-testid="settings-search">
+    <div className="relative px-3 sm:px-6 py-1.5 md:[@media(max-height:900px)]:py-0.5 border-b border-white/5" data-testid="settings-search">
       <div className="relative">
         <Search className="w-3.5 h-3.5 text-zinc-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" aria-hidden />
         <input
@@ -101,7 +101,7 @@ export function SettingsSearch({
           }}
           placeholder={t("ui.settingsSearchPlaceholder")}
           aria-label={t("ui.settingsSearchPlaceholder")}
-          className="w-full pl-8 pr-3 min-h-[36px] rounded-lg bg-white/5 border border-white/10 text-xs text-zinc-100 placeholder:text-zinc-500 focus:outline-none focus:border-accent-orange/50"
+          className="w-full pl-8 pr-3 min-h-[36px] md:[@media(max-height:900px)]:min-h-[28px] rounded-lg bg-white/5 border border-white/10 text-xs text-zinc-100 placeholder:text-zinc-500 focus:outline-none focus:border-accent-orange/50"
         />
       </div>
       {showList && (

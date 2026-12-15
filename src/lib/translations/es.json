@@ -392,6 +392,10 @@
   "ui.badgeFrameUseGlobal": "Usar el marco global",
   "ui.logoFrameAlignUp": "Subir el logo",
   "ui.logoFrameAlignDown": "Bajar el logo",
+
+  "ui.badgeFrameAlignUp": "Move up in the frame",
+
+  "ui.badgeFrameAlignDown": "Move down in the frame",
   "ui.badgeFrameReset": "Restablecer automático",
   "ui.topBadgeAnchor": "Posición de la insignia de ranking",
   "ui.extraBadgeAnchor": "Posición de la insignia extra",
@@ -719,6 +723,8 @@
   "ui.disableLogos": "Desactivar logos",
   "ui.logosDisabled": "Logos desactivados",
   "ui.accentSharedBadge": "Color de acento realmente pintado (insignias y degradado)",
+  "ui.accentTop": "Top badge color",
+  "ui.accentBottom": "Gradient and bottom badge color",
   "ui.rename": "Renombrar",
   "ui.collectionNamePh": "Nombre de la colección",
   "ui.collectionOptions": "Opciones de la colección",
@@ -1084,6 +1090,7 @@
   "ui.sepColorAuto": "Automático",
   "ui.sepColorWhite": "Blanco",
   "ui.sepColorBlack": "Negro",
+  "ui.bsSoft": "Soft",
   "ui.minimal": "Minimalista",
   "ui.tintStrength": "Intensidad del tinte",
   "ui.topShade": "Sombra superior",

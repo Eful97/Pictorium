@@ -161,7 +161,7 @@ export const POSTER_CACHE_ALLOWLIST: ReadonlySet<string> = new Set([
   // canonicalized + quantized below; dropped for anonymous keyless requests.
   "fbg",
   "bscale", "box", "boy", "gradHeight", "blur", "bf", "bd", "voteAverage",
-  "year", "rd", "fad", "mv", "fmt", "format", "shape", "layout", "freshScope", "qgl", "align", "ac",
+  "year", "rd", "fad", "mv", "fmt", "format", "shape", "layout", "freshScope", "qgl", "align", "ac", "act",
   "tl", "bl", "bs", "rs", "xbs", "bfont", "ucaseb", "ucaset", "sepnat", "sepcolor", "sepstyle", "ts", "tsh", "dv",
   // Text-as-logo (titoli senza logo TMDB): `ltext` è testo libero ma con
   // bound stretto (60) e canonicalizzato sul valore del mapping in presets
@@ -574,6 +574,11 @@ export function hardenPosterSearchParams(
     const ac = canonicalizeAccent(params.get("ac"))
     if (ac) params.set("ac", ac)
     else params.delete("ac")
+  }
+  if (params.has("act")) {
+    const act = params.get("act") === "auto" ? "auto" : canonicalizeAccent(params.get("act"))
+    if (act) params.set("act", act)
+    else params.delete("act")
   }
 
   // Free-text solo da mapping curato: la query viene canonicalizzata sul

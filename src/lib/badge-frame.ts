@@ -22,11 +22,32 @@ export interface BadgeFrame {
   readonly w: number
   readonly h: number
   /**
-   * Allineamento verticale del contenuto nella cornice, SOLO famiglia `logo`:
-   * 0 = alto, 1 = centro, assente = basso (default storico, nessun suffisso
-   * serializzato: URL, chiavi cache e byte dei poster esistenti restano identici).
+   * Allineamento verticale del contenuto nella cornice, famiglie `logo`, `rank`,
+   * `extra` (significato assoluto): 0 = alto, 1 = centro, 2 = basso. Assente =
+   * default della famiglia (logo: basso; rank/extra: centro, storico), nessun
+   * suffisso serializzato: URL, chiavi cache e byte dei poster esistenti restano
+   * identici. Un valore pari al default viene eliminato in canonicalizzazione.
    */
-  readonly a?: 0 | 1
+  readonly a?: 0 | 1 | 2
+}
+
+export type FrameAlignY = "top" | "middle" | "bottom"
+const ALIGN_Y_VALUE: Record<FrameAlignY, 0 | 1 | 2> = { top: 0, middle: 1, bottom: 2 }
+/** Default per famiglia con allineamento (assenza di `a`); le altre famiglie non lo supportano. */
+const ALIGN_Y_DEFAULT = { logo: 2, rank: 1, extra: 1 } as const
+export function frameSupportsAlignY(family: string): family is keyof typeof ALIGN_Y_DEFAULT {
+  return family in ALIGN_Y_DEFAULT
+}
+/** Allineamento verticale effettivo (unica regola per server e UI). */
+export function frameAlignY(family: keyof typeof ALIGN_Y_DEFAULT, frame: BadgeFrame): FrameAlignY {
+  const a = frame.a ?? ALIGN_Y_DEFAULT[family]
+  return a === 0 ? "top" : a === 1 ? "middle" : "bottom"
+}
+/** Cornice con l'allineamento scelto; il default della famiglia non scrive `a` (forma canonica). */
+export function frameWithAlignY(family: keyof typeof ALIGN_Y_DEFAULT, frame: BadgeFrame, align: FrameAlignY): BadgeFrame {
+  const a = ALIGN_Y_VALUE[align]
+  const { x, y, w, h } = frame
+  return a === ALIGN_Y_DEFAULT[family] ? { x, y, w, h } : { x, y, w, h, a }
 }
 
 export const BADGE_FRAME_MIN_SIZE = 20
@@ -61,7 +82,7 @@ export function clampBadgeFrame(frame: BadgeFrame): BadgeFrame {
 }
 
 /** Propaga l'allineamento (se presente) quando un helper ricostruisce `{x,y,w,h}`. */
-function alignOf(frame: BadgeFrame): { a?: 0 | 1 } {
+function alignOf(frame: BadgeFrame): { a?: 0 | 1 | 2 } {
   return frame.a === undefined ? {} : { a: frame.a }
 }
 
@@ -77,7 +98,7 @@ export function canonicalizeBadgeFrame(raw: string): BadgeFrame | null {
   if (!parts.every((p) => INT_RE.test(p.trim()))) return null
   const [x0, y0, w0, h0, a0] = parts.map((p) => Number(p.trim()))
   if (a0 !== undefined && a0 !== 0 && a0 !== 1 && a0 !== 2) return null
-  return clampBadgeFrame({ x: x0, y: y0, w: w0, h: h0, ...(a0 === 0 || a0 === 1 ? { a: a0 } : {}) })
+  return clampBadgeFrame({ x: x0, y: y0, w: w0, h: h0, ...(a0 === 0 || a0 === 1 || a0 === 2 ? { a: a0 } : {}) })
 }
 
 /** Sposta la cornice di `dx,dy` permille preservando w/h (clamp sul canvas). */
@@ -162,12 +183,12 @@ export function parseBadgeFrame(raw: string | null | undefined): BadgeFrame | nu
  * scarta il 5° componente (famiglie diverse da `logo`: nessun effetto visivo,
  * niente chiavi cache superflue).
  */
-export function canonicalBadgeFrameParam(raw: string, allowAlign = true): string | null {
+export function canonicalBadgeFrameParam(raw: string, allowAlign = true, defaultA: 0 | 1 | 2 = 2): string | null {
   const t = raw.trim()
   if (t === "" || t === BADGE_FRAME_NONE) return BADGE_FRAME_NONE
   const f = canonicalizeBadgeFrame(t)
   if (!f) return null
-  return serializeBadgeFrame(allowAlign || f.a === undefined ? f : { x: f.x, y: f.y, w: f.w, h: f.h })
+  return serializeBadgeFrame(allowAlign && f.a !== undefined && f.a !== defaultA ? f : { x: f.x, y: f.y, w: f.w, h: f.h })
 }
 
 /** Spec di una famiglia per la shape (null = la famiglia non ha cornice in quella shape). */
@@ -260,7 +281,7 @@ export function canonicalizeFrameParams(params: URLSearchParams, landscape: bool
       params.delete(key)
       continue
     }
-    const canonical = canonicalBadgeFrameParam(params.get(key) ?? "", family === "logo")
+    const canonical = canonicalBadgeFrameParam(params.get(key) ?? "", frameSupportsAlignY(family), family === "rank" || family === "extra" ? 1 : 2)
     if (canonical !== null) params.set(key, canonical)
     else params.delete(key)
   }

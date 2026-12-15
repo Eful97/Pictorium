@@ -292,6 +292,15 @@ describe("instance keys precedence (resolveUserApiKeys)", () => {
   })
 })
 
+describe("instance keys env fallback", () => {
+  it("MDBLIST_API_KEY alone resolves as env key, matching what /api/defaults reports", async () => {
+    process.env.MDBLIST_API_KEY = "mdblist-unprefixed"
+    const tmdb = await import("@/lib/tmdb")
+    const resolved = await tmdb.resolveUserApiKeys(anonymousKeyRequest(), null)
+    expect(resolved.mdblist).toEqual({ key: "mdblist-unprefixed", source: "env" })
+  })
+})
+
 describe("instance keys KV mode", () => {
   it("uses KV instance:keys/instance:enc (no file branch) and resolves anonymously", async () => {
     process.env.KV_REST_API_URL = "https://kv.test"

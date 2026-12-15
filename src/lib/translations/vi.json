@@ -393,6 +393,10 @@
   "ui.badgeFrameUseGlobal": "Dùng khung chung",
   "ui.logoFrameAlignUp": "Dời logo lên",
   "ui.logoFrameAlignDown": "Dời logo xuống",
+
+  "ui.badgeFrameAlignUp": "Move up in the frame",
+
+  "ui.badgeFrameAlignDown": "Move down in the frame",
   "ui.badgeFrameReset": "Đặt lại tự động",
   "ui.topBadgeAnchor": "Vị trí huy hiệu xếp hạng",
   "ui.extraBadgeAnchor": "Vị trí huy hiệu bổ sung",
@@ -768,6 +772,8 @@
   "ui.disableLogos": "Tắt logo",
   "ui.logosDisabled": "Đã tắt logo",
   "ui.accentSharedBadge": "Màu nhấn thực tế được vẽ (huy hiệu và chuyển màu)",
+  "ui.accentTop": "Top badge color",
+  "ui.accentBottom": "Gradient and bottom badge color",
   "ui.rename": "Đổi tên",
   "ui.collectionNamePh": "Tên bộ sưu tập",
   "ui.collectionOptions": "Tùy chọn bộ sưu tập",
@@ -1142,6 +1148,7 @@
   "ui.sepColorAuto": "Tự động",
   "ui.sepColorWhite": "Trắng",
   "ui.sepColorBlack": "Đen",
+  "ui.bsSoft": "Soft",
   "ui.minimal": "Tối giản",
   "ui.tintStrength": "Độ nhuộm",
   "ui.topShade": "Bóng trên",

@@ -205,6 +205,7 @@ function key(
     languages: "en,null",
     blur: false,
     voteSource,
+    provider: "tmdb",
     stills,
   })}:fpng:qmedium`
 }

@@ -70,7 +70,7 @@ export interface CardComposeArgs {
   readonly badgeGeo: Partial<Record<BadgeGeometryFamily, BadgeGeometryBox>>
   readonly networkLogoResult: { png: Buffer; w: number; h: number; networkKey: string; matchedName: string } | null
   readonly rawLogoResult: { png: Buffer; w: number; h: number; networkKey: string; matchedName: string } | null
-  readonly accentOverride: { genreColor: string; rankColor: string } | null
+  readonly accentOverride: { genreColor?: string; rankColor?: string } | null
   readonly networkLogoForLayout: { png: Buffer; w: number; h: number; networkKey: string; matchedName: string } | null
   readonly posterBuf: Buffer<ArrayBufferLike>
   readonly blurOverlay: BlurOverlay | null

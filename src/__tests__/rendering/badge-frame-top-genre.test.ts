@@ -70,6 +70,16 @@ describe("rank frame (rfr)", () => {
     const moved = await render({ rank: true, frames: { rank: moveFrame(v, 0, 300) } })
     expect(moved.geo.families.rank.top).toBeGreaterThan(base.geo.families.rank.top + 100)
   }, 120000)
+  it("vertical align in a tall frame: a absent = middle (byte-identical to a=1), 0 = top, 2 = bottom", async () => {
+    const tall = { x: 300, y: 300, w: 400, h: 400 }
+    const mid = await render({ rank: true, frames: { rank: tall } })
+    const explicitMid = await render({ rank: true, frames: { rank: { ...tall, a: 1 } } })
+    const top = await render({ rank: true, frames: { rank: { ...tall, a: 0 } } })
+    const bottom = await render({ rank: true, frames: { rank: { ...tall, a: 2 } } })
+    expect(explicitMid.buf.equals(mid.buf)).toBe(true)
+    expect(top.geo.families.rank.top).toBeLessThan(mid.geo.families.rank.top)
+    expect(bottom.geo.families.rank.top).toBeGreaterThan(mid.geo.families.rank.top)
+  }, 120000)
 })
 
 describe("rank frame leaves the network logo alone", () => {

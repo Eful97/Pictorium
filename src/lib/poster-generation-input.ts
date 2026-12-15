@@ -379,7 +379,7 @@ export interface GenerationInput {
    */
   onAccentMeta?: ((meta: EffectiveAccentMeta) => void) | null
   sd: ServerDefaults
-  accentOverride: { genreColor: string; rankColor: string } | null
+  accentOverride: { genreColor?: string; rankColor?: string } | null
   /** Pre-resolved IMDb Top 250 membership. Falls back gracefully when falsy. */
   imdbTop250?: boolean
   /**

@@ -93,6 +93,7 @@ export async function POST(req: NextRequest) {
     tvType: parsed.data.tvType ?? undefined,
     tvStatus: parsed.data.tvStatus ?? undefined,
     accentColor: parsed.data.accentColor ?? undefined,
+    accentColorTop: parsed.data.accentColorTop ?? undefined,
     badgeExtra: parsed.data.badgeExtra ?? undefined,
     badgeRank: parsed.data.badgeRank ?? undefined,
     badgeLabel: parsed.data.badgeLabel ?? undefined,
