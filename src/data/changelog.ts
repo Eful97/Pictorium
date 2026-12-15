@@ -34,7 +34,10 @@ export const CHANGELOG: ChangelogRelease[] = [
     date: "2026-12-15",
     title: "Release 1.30.0",
     items: [
+      { type: "feature", text: "In theaters and Coming soon badges rely on a daily database of titles still in theaters, so they stay accurate and no longer depend on JustWatch being reachable" },
+      { type: "feature", text: "Notch, Editorial, Glass, Mono and Cinema presets refined, plus five new ones: Noir, Aurora, Credits, Rings and Lite" },
       { type: "feature", text: "BetterPoster preset refined: no veil, lighter bottom tint (80%) and an explicit top shade height" },
+      { type: "fix", text: "Streaming providers with spelling variants, like Sony Liv and Sonyliv Amazon Channel, are now treated as one" },
     ],
   },
   {
