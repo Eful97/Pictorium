@@ -7,7 +7,7 @@
  * `X-Pictorium-Vote-Source: imdb|tmdb` so a TMDB fallback is observable
  * without inferring it from the pixels (body/ETag unchanged).
  */
-import { beforeEach, describe, expect, it, vi } from "vitest"
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { NextRequest } from "next/server"
 import { cacheClear } from "@/lib/cache"
 
@@ -28,11 +28,9 @@ vi.mock("@/lib/imdb-cache", () => ({
   resolveImdbId: vi.fn(async () => "tt1234567"),
 }))
 
-vi.mock("@/lib/showgrid-episode-ratings", () => ({
-  fetchShowgridEpisodeRatings: vi.fn(async () => {
-    const rating = upstream.imdbRating
-    return new Map(rating === null ? [] : [["1:2", { rating, votes: 1234 }]])
-  }),
+vi.mock("@/lib/trakt-imdb-ratings", () => ({
+  fetchTraktEpisodeImdbRating: vi.fn(async () => upstream.imdbRating),
+  fetchTraktImdbTitleRating: vi.fn(async () => null),
 }))
 
 vi.mock("@/lib/tmdb", async (importOriginal) => {
@@ -78,9 +76,14 @@ describe("thumbnail vote provenance header", () => {
   beforeEach(() => {
     cacheClear()
     upstream.imdbRating = 8.7
+    process.env.PICTORIUM_TRAKT_CLIENT_ID = "test-client"
   })
 
-  it("echoes imdb when the default ShowGrid per-episode poll wins", async () => {
+  afterEach(() => {
+    delete process.env.PICTORIUM_TRAKT_CLIENT_ID
+  })
+
+  it("echoes imdb when the default Trakt per-episode rating wins", async () => {
     const res = await GET(request("/still-imdb.jpg"), params())
 
     expect(res.status).toBe(200)

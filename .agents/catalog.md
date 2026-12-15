@@ -494,28 +494,27 @@ preservato dentro e fuori il gruppo anime, nessun duplicato.
 ### Rating per-episodio delle thumbnail (`episode-ratings-provider.ts`)
 
 La ★ della thumbnail episodio è alimentata da un registry di provider con
-default **`imdb-datasets`**: voti dai dataset non commerciali IMDb, poi ShowGrid
-per ciò che manca (uscite nuove), poi voto TMDB dell'episodio. Ogni istanza
-scarica da sé i dataset (`lib/imdb-ratings-db.ts`, indice compatto di
-`lib/imdb-index.mjs`, refresh ogni 24 h; su Vercel l'indice è creato al build).
-Lo stesso indice è la fonte primaria del voto IMDb dei titoli, davanti a
-MDBList e Cinemeta (`lib/cinemeta.ts`). Finché l'indice non è caricato, o con
-`PICTORIUM_IMDB_DATASETS_URL=off`, il default è ShowGrid. Cinemeta NON è
-consultato sul percorso episodio: i vecchi valori `cinemeta`/`imdb`/
-`imdb-cinemeta` sono alias del default. `PICTORIUM_EPISODE_RATINGS_PROVIDER`
-accetta `imdb-datasets`, `showgrid` e `tmdb`/`off` (solo voto TMDB); un valore
-sconosciuto logga un warning e usa il default. ShowGrid (nessun gate
-ack/URL): `GET /api/sg/getEpisodeRatings?imdbID=<tt…>` (nessuna chiave, 8s
-timeout, cap 512KB), righe `sno`/`eno`/`r`/`v` mappate su `S:E` (ordine
-irrilevante, voti 0/fuori range/non numerici scartati), cache 12h con tag
-`showgrid`, failure mai cacheate, fail-open a vuoto. `PICTORIUM_SHOWGRID_URL`
-è solo un override opzionale dell'origin (E2E mock/self-hosting), non un
-requisito. Un hit resta `imdb` nell'header (i valori sono il poll IMDb
-per-episodio servito da ShowGrid); l'header `X-Pictorium-Vote-Source` resta
-onesto (`imdb` | `tmdb` | `imdb-fallback`, quest'ultimo quando un provider
-sconosciuto configurato è stato servito dal default) e l'id del
-provider effettivo entra nella cache key/ETag (`pr<provider>`); nessuna
-chiave/namespace nei log.
+default **`trakt`** (se `PICTORIUM_TRAKT_CLIENT_ID` è impostato): voto IMDb
+dell'episodio via Trakt (`lib/trakt-imdb-ratings.ts`,
+`GET /shows/{id}/seasons/{s}/episodes/{e}/ratings?extended=all` → `imdb.rating`;
+solo client ID d'istanza, nessun login utente; numerazione S:E passata così com'è),
+poi dataset IMDb, poi voto TMDB dell'episodio. Senza client ID guidano i dataset
+(`imdb-datasets`), e senza indice il default è il voto TMDB. Ogni istanza scarica
+da sé i dataset (`lib/imdb-ratings-db.ts`, indice compatto di `lib/imdb-index.mjs`,
+refresh giornaliero alle 03:00 UTC; su Vercel l'indice è creato al build). Voto
+dei titoli (`lib/cinemeta.ts`): dataset IMDb, Cinemeta, Trakt (solo per ciò che
+Cinemeta non ha), poi JustWatch e MDBList nei flussi di `lib/ratings.ts`.
+Trakt: timeout 3s, hit cache 12h / miss 30min, failure mai cacheate, lookup
+concorrenti coalescati, un 429 ferma ogni chiamata fino a `Retry-After`
+(max 5 min) e l'esito è sempre fail-open a `null`. ShowGrid è stato rimosso:
+`showgrid` è un alias del default. Cinemeta NON è consultato sul percorso
+episodio (`cinemeta`/`imdb`/`imdb-cinemeta` sono alias del default).
+`PICTORIUM_EPISODE_RATINGS_PROVIDER` accetta `trakt`, `imdb-datasets` e
+`tmdb`/`off` (solo voto TMDB); un valore sconosciuto logga un warning e usa il
+default. Un hit resta `imdb` nell'header; `X-Pictorium-Vote-Source` resta onesto
+(`imdb` | `tmdb` | `imdb-fallback`, quest'ultimo quando un provider sconosciuto
+configurato è stato servito dal default) e l'id del provider effettivo entra
+nella cache key/ETag (`pr<provider>`); nessuna chiave/namespace nei log.
 
 ### Copertine episodio: switch provider TMDB <-> TVDB e cache client
 

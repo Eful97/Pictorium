@@ -3,13 +3,12 @@
  * Route wiring of the episode-ratings provider registry.
  *
  * Proves the end-to-end contract of the thumbnail ★:
- * - default = ShowGrid IMDb poll (`X-Pictorium-Vote-Source: imdb`);
- * - a ShowGrid miss/error fails open to the TMDB episode vote (`tmdb`);
+ * - default = Trakt IMDb rating (`X-Pictorium-Vote-Source: imdb`);
+ * - a Trakt miss/error fails open to the TMDB episode vote (`tmdb`);
  * - Cinemeta is never fetched on the episode path;
- * - an opt-in provider without ack/URL is served by ShowGrid and disclosed as
+ * - an unknown provider is served by the default and disclosed as
  *   `imdb-fallback` (never silently labelled `imdb`);
- * - an acknowledged-but-unimplemented provider fails closed to the TMDB
- *   episode vote, and `off` does the same without consulting ShowGrid.
+ * - `off` uses the TMDB episode vote without consulting Trakt.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { NextRequest } from "next/server"
@@ -24,11 +23,11 @@ vi.mock("@/lib/rate-limit", () => ({
 vi.mock("@/lib/sharp-config", () => ({ initSharp: vi.fn() }))
 
 const upstream = vi.hoisted(() => ({
-  showgridRating: 9.1 as number | null,
-  throwShowgrid: false,
+  traktRating: 9.1 as number | null,
+  throwTrakt: false,
   tmdbVote: 6.1,
   renderInputs: [] as { voteAverage: number; voteSource?: string }[],
-  showgridCalls: 0,
+  traktCalls: 0,
   cinemetaFetches: [] as string[],
 }))
 
@@ -36,16 +35,13 @@ vi.mock("@/lib/imdb-cache", () => ({
   resolveImdbId: vi.fn(async () => "tt0903747"),
 }))
 
-vi.mock("@/lib/showgrid-episode-ratings", () => ({
-  fetchShowgridEpisodeRatings: vi.fn(async () => {
-    upstream.showgridCalls++
-    if (upstream.throwShowgrid) throw new Error("showgrid outage")
-    return new Map(
-      upstream.showgridRating === null
-        ? []
-        : [["1:1", { rating: upstream.showgridRating, votes: 12345 }]],
-    )
+vi.mock("@/lib/trakt-imdb-ratings", () => ({
+  fetchTraktEpisodeImdbRating: vi.fn(async () => {
+    upstream.traktCalls++
+    if (upstream.throwTrakt) throw new Error("trakt outage")
+    return upstream.traktRating
   }),
+  fetchTraktImdbTitleRating: vi.fn(async () => null),
 }))
 
 vi.mock("@/lib/tmdb", async (importOriginal) => {
@@ -105,48 +101,48 @@ let globalFetch: ReturnType<typeof vi.spyOn>
 
 beforeEach(() => {
   cacheClear()
-  upstream.showgridRating = 9.1
-  upstream.throwShowgrid = false
+  upstream.traktRating = 9.1
+  upstream.throwTrakt = false
   upstream.renderInputs = []
-  upstream.showgridCalls = 0
+  upstream.traktCalls = 0
   upstream.cinemetaFetches = []
   globalFetch = vi.spyOn(globalThis, "fetch").mockImplementation(async () => Response.json({}))
   delete process.env.PICTORIUM_EPISODE_RATINGS_PROVIDER
-  delete process.env.PICTORIUM_SHOWGRID_URL
+  process.env.PICTORIUM_TRAKT_CLIENT_ID = "test-client"
 })
 
 afterEach(() => {
   vi.restoreAllMocks()
   cacheClear()
   delete process.env.PICTORIUM_EPISODE_RATINGS_PROVIDER
-  delete process.env.PICTORIUM_SHOWGRID_URL
+  delete process.env.PICTORIUM_TRAKT_CLIENT_ID
 })
 
 describe("thumbnail ★ provider wiring", () => {
-  it("defaults to ShowGrid and draws its 9.1 IMDb poll for S01E01", async () => {
+  it("defaults to Trakt and draws its 9.1 IMDb poll for S01E01", async () => {
     const res = await GET(request(), params())
 
     expect(res.status).toBe(200)
     expect(res.headers.get("X-Pictorium-Vote-Source")).toBe("imdb")
-    expect(upstream.showgridCalls).toBe(1)
+    expect(upstream.traktCalls).toBe(1)
     expect(cinemetaFetches(globalFetch)).toEqual([])
     expect(lastRender()).toEqual({ voteAverage: 9.1, voteSource: "imdb" })
   })
 
-  it("fails open to the TMDB episode vote when ShowGrid misses", async () => {
-    upstream.showgridRating = null
+  it("fails open to the TMDB episode vote when Trakt misses", async () => {
+    upstream.traktRating = null
 
     const res = await GET(request(), params())
 
     expect(res.status).toBe(200)
     expect(res.headers.get("X-Pictorium-Vote-Source")).toBe("tmdb")
-    expect(upstream.showgridCalls).toBe(1)
+    expect(upstream.traktCalls).toBe(1)
     expect(cinemetaFetches(globalFetch)).toEqual([])
     expect(lastRender()).toEqual({ voteAverage: 6.1, voteSource: "tmdb" })
   })
 
-  it("fails open to the TMDB episode vote when ShowGrid throws", async () => {
-    upstream.throwShowgrid = true
+  it("fails open to the TMDB episode vote when Trakt throws", async () => {
+    upstream.throwTrakt = true
 
     const res = await GET(request(), params())
 
@@ -156,7 +152,7 @@ describe("thumbnail ★ provider wiring", () => {
     expect(lastRender()).toEqual({ voteAverage: 6.1, voteSource: "tmdb" })
   })
 
-  it("serves an unknown provider config through ShowGrid and discloses imdb-fallback", async () => {
+  it("serves an unknown provider config through Trakt and discloses imdb-fallback", async () => {
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {})
     process.env.PICTORIUM_EPISODE_RATINGS_PROVIDER = "seriesgraph"
 
@@ -164,20 +160,20 @@ describe("thumbnail ★ provider wiring", () => {
 
     expect(res.status).toBe(200)
     expect(res.headers.get("X-Pictorium-Vote-Source")).toBe("imdb-fallback")
-    expect(upstream.showgridCalls).toBe(1)
+    expect(upstream.traktCalls).toBe(1)
     expect(cinemetaFetches(globalFetch)).toEqual([])
     expect(lastRender()).toEqual({ voteAverage: 9.1, voteSource: "imdb" })
     expect(warn).toHaveBeenCalled()
   })
 
-  it("off never consults ShowGrid and uses the TMDB episode vote", async () => {
+  it("off never consults Trakt and uses the TMDB episode vote", async () => {
     process.env.PICTORIUM_EPISODE_RATINGS_PROVIDER = "off"
 
     const res = await GET(request(), params())
 
     expect(res.status).toBe(200)
     expect(res.headers.get("X-Pictorium-Vote-Source")).toBe("tmdb")
-    expect(upstream.showgridCalls).toBe(0)
+    expect(upstream.traktCalls).toBe(0)
     expect(cinemetaFetches(globalFetch)).toEqual([])
     expect(lastRender()).toEqual({ voteAverage: 6.1, voteSource: "tmdb" })
   })

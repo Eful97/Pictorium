@@ -1,32 +1,31 @@
 /**
  * Episode ratings provider registry (the ★ of a TV episode thumbnail).
  *
- * The default is ShowGrid's per-episode IMDb poll, followed by the TMDB episode
- * vote as the fail-open fallback. This is an explicit product decision by the
- * operator, who accepted the third-party risk: ShowGrid has no licence and the
- * provider permission is still pending. No environment variable is required.
+ * The default is Trakt's per-episode IMDb rating (when a Trakt client ID is
+ * configured), falling back to the local IMDb dataset, then to the TMDB episode
+ * vote (the route-owned, fail-open leg). Without a client ID the dataset leads.
  *
- * Cinemeta is NO LONGER consulted on the episode path. Title ratings keep using
- * `lib/cinemeta.ts` untouched; only this episode-facing registry changed. Legacy
- * `cinemeta`/`imdb`/`imdb-cinemeta` values are accepted as aliases of the
- * default ShowGrid source so an existing deployment keeps working.
+ * Cinemeta is NOT consulted on the episode path. Legacy `cinemeta`/`imdb`/
+ * `imdb-cinemeta`/`showgrid` values are accepted as aliases of the default so
+ * an existing deployment keeps working.
  *
- * The only other value is `tmdb`/`off` (TMDB episode vote only). Any unknown
- * value logs a warning and falls back to ShowGrid. This module only owns
- * selection, provenance and the provider contract.
+ * `tmdb`/`off` select the TMDB episode vote only. Any unknown value logs a
+ * warning and falls back to the default. This module only owns selection,
+ * provenance and the provider contract.
  *
  * The env is read per call (never at module level) so tests, request handling
  * and future config reloads all observe the same resolver.
  */
 
 import { imdbDatasetEpisodes, isImdbDatasetReady } from "@/lib/imdb-ratings-db"
-import { fetchShowgridEpisodeRatings } from "@/lib/showgrid-episode-ratings"
+import { fetchTraktEpisodeImdbRating } from "@/lib/trakt-imdb-ratings"
+import { getTraktClientId } from "@/lib/trakt-api"
 import { createLogger } from "@/lib/logger"
 
 const log = createLogger("episode-ratings")
 
-/** Canonical provider ids. `imdb-datasets` is the default once its index is loaded. */
-export const EPISODE_RATINGS_PROVIDERS = ["tmdb", "showgrid", "imdb-datasets"] as const
+/** Canonical provider ids. `trakt` is the default when a client ID is set. */
+export const EPISODE_RATINGS_PROVIDERS = ["tmdb", "trakt", "imdb-datasets"] as const
 export type EpisodeRatingsProviderId = (typeof EPISODE_RATINGS_PROVIDERS)[number]
 
 /** Everything a provider needs to resolve ONE episode rating. */
@@ -70,16 +69,17 @@ export interface EpisodeRatingsProviderSelection {
 /** Provenance of the ★ value, echoed in `X-Pictorium-Vote-Source`. */
 export type EpisodeVoteProvenance = "imdb" | "tmdb" | "imdb-fallback"
 
-/** ShowGrid until the IMDb index is loaded (or when datasets are `off`). */
+/** Trakt with a client ID, else the IMDb dataset once loaded, else the TMDB vote. */
 function defaultProvider(): EpisodeRatingsProviderId {
-  return isImdbDatasetReady() ? "imdb-datasets" : "showgrid"
+  if (getTraktClientId()) return "trakt"
+  return isImdbDatasetReady() ? "imdb-datasets" : "tmdb"
 }
 /**
  * Legacy values that used to select Cinemeta on the episode path. Cinemeta is
  * gone here, so they resolve to the default IMDb source (never a fallback to
  * the removed one).
  */
-const CINEMETA_ALIASES = new Set(["cinemeta", "imdb", "imdb-cinemeta"])
+const CINEMETA_ALIASES = new Set(["cinemeta", "imdb", "imdb-cinemeta", "showgrid"])
 
 type EnvLike = Record<string, string | undefined>
 
@@ -104,8 +104,7 @@ export function __resetEpisodeRatingsProviderWarnings(): void {
 /**
  * Resolve the configured provider for this process/request.
  *
- * No configuration selects the default: `imdb-datasets`, or ShowGrid while the
- * index is not loaded. Unknown values fall back to it with `usedFallback: true`
+ * No configuration selects the default chain (Trakt, dataset, TMDB). Unknown values fall back to it with `usedFallback: true`
  * (and a warning log). `tmdb`/`off` select the route-owned TMDB leg explicitly
  * and are not a fallback. Legacy Cinemeta aliases resolve to the default.
  */
@@ -119,14 +118,11 @@ export function resolveEpisodeRatingsProvider(
     return { provider, requested: provider, usedFallback: false, reason: null }
   }
 
-  if (configured === "imdb-datasets") {
-    return { provider: defaultProvider(), requested: configured, usedFallback: false, reason: null }
-  }
-
-  if (configured === "showgrid") {
-    // ShowGrid needs no key and no URL: its public origin is the built-in
-    // default and `PICTORIUM_SHOWGRID_URL` is only an optional override.
-    return { provider: "showgrid", requested: configured, usedFallback: false, reason: null }
+  if (configured === "trakt" || configured === "imdb-datasets") {
+    // Explicit choice, honoured while its prerequisite exists (client ID /
+    // loaded index); otherwise the default chain serves.
+    const ready = configured === "trakt" ? !!getTraktClientId() : isImdbDatasetReady()
+    return { provider: ready ? configured : defaultProvider(), requested: configured, usedFallback: false, reason: null }
   }
 
   if (CINEMETA_ALIASES.has(configured)) {
@@ -160,12 +156,6 @@ const tmdbProvider: EpisodeRatingsProvider = {
   },
 }
 
-/**
- * ShowGrid per-episode IMDb poll. Fail-open: an invalid id, transport error,
- * empty payload or missing/zero entry resolves to `null`, so the route's TMDB
- * leg still serves the ★. This is the default episode source (the operator
- * explicitly accepted the third-party risk: no licence, permission pending).
- */
 /**
  * Translate a TMDB S:E into the IMDb S:E used by the ratings map.
  *
@@ -240,41 +230,35 @@ export function mapTmdbEpisodeToImdb(
   return null
 }
 
-/** IMDb dataset first; series or episode it lacks (new releases) go to ShowGrid. */
+/** Local IMDb dataset (IMDb numbering, mapped from TMDB's). `null` on any miss. */
 const imdbDatasetsProvider: EpisodeRatingsProvider = {
   id: "imdb-datasets",
   async fetch(query) {
     const ratings = imdbDatasetEpisodes(query.imdbId)
-    if (ratings.size > 0) {
-      const counts = query.loadSeasonEpisodeCounts ? await query.loadSeasonEpisodeCounts().catch(() => null) : null
-      const target = mapTmdbEpisodeToImdb(counts, ratings.keys(), query.season, query.episode)
-      // Unmappable numbering: ShowGrid has the same structure, don't ask it.
-      if (!target) return null
-      const rating = ratings.get(`${target.season}:${target.episode}`)
-      if (rating !== undefined) return rating
-    }
-    return showgridProvider.fetch(query)
-  },
-}
-
-const showgridProvider: EpisodeRatingsProvider = {
-  id: "showgrid",
-  async fetch(query) {
-    const ratings = await fetchShowgridEpisodeRatings(query.imdbId, query.signal)
     if (ratings.size === 0) return null
     const counts = query.loadSeasonEpisodeCounts ? await query.loadSeasonEpisodeCounts().catch(() => null) : null
     const target = mapTmdbEpisodeToImdb(counts, ratings.keys(), query.season, query.episode)
     if (!target) return null
-    const entry = ratings.get(`${target.season}:${target.episode}`)
-    if (!entry) return null
-    if (!Number.isFinite(entry.rating) || entry.rating <= 0) return null
-    return entry.rating
+    return ratings.get(`${target.season}:${target.episode}`) ?? null
+  },
+}
+
+/**
+ * Trakt's IMDb episode rating first, then the dataset on any miss or error.
+ * Trakt takes its season/episode numbers from TMDB-style metadata, so the TMDB
+ * pair is sent as-is (no IMDb remapping on this leg).
+ */
+const traktProvider: EpisodeRatingsProvider = {
+  id: "trakt",
+  async fetch(query) {
+    const rating = await fetchTraktEpisodeImdbRating(query.imdbId, query.season, query.episode, query.signal)
+    return rating ?? imdbDatasetsProvider.fetch(query)
   },
 }
 
 const REGISTRY: Record<EpisodeRatingsProviderId, EpisodeRatingsProvider> = {
   "imdb-datasets": imdbDatasetsProvider,
-  showgrid: showgridProvider,
+  trakt: traktProvider,
   tmdb: tmdbProvider,
 }
 

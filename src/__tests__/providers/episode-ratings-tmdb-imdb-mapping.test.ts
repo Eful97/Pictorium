@@ -1,6 +1,6 @@
 // @vitest-environment node
 /**
- * TMDB → IMDb episode numbering for the ShowGrid ★ (thumbnail S:E is TMDB).
+ * TMDB → IMDb episode numbering for the dataset ★ (thumbnail S:E is TMDB).
  * Lupin (tt2531336): TMDB 10/7/8, IMDb 5/5/7/8 — a direct lookup read Part 2's
  * scores for TMDB season 2 and fell back to TMDB for 1:6-10.
  */

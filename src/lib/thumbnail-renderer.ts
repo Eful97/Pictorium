@@ -139,8 +139,7 @@ export function parseThumbnailBadgeScale(raw: string | null | undefined): number
  * Source of the ★ episode vote.
  *
  * `imdb` (default) is the per-episode IMDb poll resolved by the route through
- * ShowGrid (the default episode provider; Cinemeta is no longer consulted on
- * this path); `tmdb` is the episode `vote_average`. The value itself is always
+ * the episode-ratings provider (Trakt, then the IMDb dataset); `tmdb` is the episode `vote_average`. The value itself is always
  * resolved by the caller and passed as `voteAverage`: this renderer only knows
  * the provenance (it is part of the render/cache identity), never a second
  * upstream. The neutral ★ is used for both sources because it represents the
@@ -902,7 +901,7 @@ export interface ThumbnailCacheKeyInput {
   /** ★ vote provenance; absent = `imdb` (default episode-vote source). */
   readonly voteSource?: ThumbnailVoteSource
   /**
-   * Effective episode-ratings provider id; absent = `showgrid` (default). The
+   * Effective episode-ratings provider id; absent = the default. The
    * same still can be served from different providers (different bytes/ETags),
    * and one provider must never reuse another provider's entry.
    */
@@ -983,9 +982,9 @@ export function thumbnailCacheKey(input: ThumbnailCacheKeyInput): string {
   // different images (and ETags). `src<tmdb|imdb>` never carries an id or a
   // secret.
   const voteSource = input.voteSource ?? DEFAULT_THUMBNAIL_VOTE_SOURCE
-  // The provider is part of the identity: a value pinned from ShowGrid must
+  // The provider is part of the identity: a value pinned from one provider must
   // never satisfy a request configured for another provider (and vice versa).
-  const provider = input.provider ?? "showgrid"
+  const provider = input.provider ?? "default"
   // The vote-pill style is part of the identity: pill/bordo/vetro/branded/
   // naked/score/circle are different images (and ETags) of the same still.
   // Absent = pill. `score` therefore produces `:bsscore:` and `circle` (the

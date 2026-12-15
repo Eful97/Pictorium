@@ -1,9 +1,9 @@
+import { getTraktClientId, traktApiBase, traktHeaders } from "@/lib/trakt-api"
 import crypto from "node:crypto"
 import { cacheGet, cacheSet } from "@/lib/cache"
 import { combineAbortSignals } from "@/lib/abort-signal"
 import { fetchCustomMDBList, type MDBListEntry } from "@/lib/mdblist"
 import { createLogger } from "@/lib/logger"
-import { envWithFallback } from "@/lib/env-compat"
 import { isPrivateHost } from "@/lib/safe-remote-fetch"
 import { detectCatalogProvider, isTraktUserContentUrl } from "./catalog-provider-detect"
 import { parseJWDynamicUrl } from "./catalog-provider-detect"
@@ -250,28 +250,7 @@ const TRAKT_TIMEOUT_MS = 8000
 const TRAKT_PAGE_LIMIT = 100
 const TMDB_API_HOST = "api.themoviedb.org"
 
-function getTraktClientId(): string | undefined {
-  return envWithFallback("TRAKT_CLIENT_ID") || process.env.TRAKT_CLIENT_ID
-}
 
-/**
- * Header ufficiali Trakt v2 (stessi della path pubblica). Con `accessToken`
- * la chiamata è autenticata come proprietario (liste private + watchlist);
- * senza resta la Client ID d'istanza (liste pubbliche). Il token vive solo in
- * memoria server, mai nei log/URL/cache key (solo il suo hash di fences, vedi
- * dispatcher).
- */
-function traktHeaders(clientId: string, accessToken?: string): Record<string, string> {
-  const headers: Record<string, string> = {
-    Accept: "application/json",
-    "Content-Type": "application/json",
-    "trakt-api-version": "2",
-    "trakt-api-key": clientId,
-    "User-Agent": "Mozilla/5.0 Pictorium",
-  }
-  if (accessToken) headers.Authorization = `Bearer ${accessToken}`
-  return headers
-}
 
 // ── Authenticated Trakt (task 4) ──────────────────────────────────────
 // Il contesto nasce SOLO da un UUID proprietario già autorizzato dal caller
@@ -303,11 +282,6 @@ async function resolveTraktAuthContext(userId: string): Promise<TraktAuthContext
   return { kind: "token", accessToken: lease.accessToken, generation: lease.generation, noCache: lease.noCache }
 }
 
-function traktApiBase(): string {
-  const override = process.env.TRAKT_API_URL?.replace(/\/+$/, "")
-  if (override) return override
-  return "https://api.trakt.tv"
-}
 
 /**
  * Normalizza voci di catalogo al contratto comune (Fase 0):

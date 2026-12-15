@@ -32,7 +32,7 @@ export default defineConfig({
     // minimum `withKvTimeout` accepts) instead of the 2s production default.
     // kv-command-timeout.test.ts clears it to assert the default itself.
     // Never download the IMDb datasets from tests.
-    env: { PICTORIUM_KV_COMMAND_TIMEOUT_MS: "500", PICTORIUM_IMDB_DATASETS_URL: "off" },
+    env: { PICTORIUM_KV_COMMAND_TIMEOUT_MS: "500", PICTORIUM_IMDB_DATASETS_URL: "off", PICTORIUM_TRAKT_CLIENT_ID: "", TRAKT_CLIENT_ID: "" },
     exclude: [
       "node_modules/**",
       ".kilo/**",

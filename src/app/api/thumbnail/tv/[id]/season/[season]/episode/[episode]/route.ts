@@ -216,9 +216,9 @@ function imageResponse(
     Vary: "Accept",
   }
   // Provenance of the ★ value actually drawn: `imdb` = per-episode IMDb poll
-  // (ShowGrid by default), `tmdb` = the fail-open episode `vote_average`
+  // (Trakt, then the IMDb dataset), `tmdb` = the fail-open episode `vote_average`
   // fallback, `imdb-fallback` = an unknown provider was configured, so the
-  // default ShowGrid poll served the value. Additive diagnostic header (no body/ETag change), so the
+  // default provider served the value. Additive diagnostic header (no body/ETag change), so the
   // source is observable without re-rendering or inferring it from the pixels.
   if (voteSource) headers["X-Pictorium-Vote-Source"] = voteSource
   if (notModified) return new Response(null, { status: 304, headers })
@@ -388,14 +388,14 @@ async function loadEpisodeStillCandidates(
  * selects where that per-episode value comes from:
  *
  * - `imdb` (default): the configured episode-ratings provider. The default is
- *   `showgrid` (per-episode IMDb poll, resolved through the series IMDb id).
+ *   `trakt` (per-episode IMDb rating, resolved through the series IMDb id) with
+ *   the IMDb dataset as fallback.
  *   Any invalid/missing id, transport error, empty map or missing/zero entry
  *   fails OPEN back to the TMDB episode vote, so the IMDb poll is the
  *   preferred source but never an empty/500 regression. Cinemeta is no longer
- *   consulted on this path (see `episode-ratings-provider.ts`; the operator
- *   explicitly accepted the ShowGrid risk: no licence, permission pending).
+ *   consulted on this path (see `episode-ratings-provider.ts`).
  *   `PICTORIUM_EPISODE_RATINGS_PROVIDER=tmdb`/`off` skips the provider; an
- *   unknown value makes the route warn and use ShowGrid;
+ *   unknown value makes the route warn and use the default;
  * - `tmdb` (explicit): `vote_average` of this very episode, no episode
  *   provider is consulted at all.
  *
@@ -407,7 +407,7 @@ async function loadEpisodeStillCandidates(
  * The source actually drawn is echoed in the additive
  * `X-Pictorium-Vote-Source` header (`imdb` | `tmdb` | `imdb-fallback`): a miss
  * that fell back to the TMDB episode vote, or a configured opt-in provider
- * that could not run and resolved through the default ShowGrid poll, is
+ * that could not run and resolved through the default provider, is
  * observable without inferring it from pixels.
  */
 export async function GET(req: NextRequest, { params }: { params: Promise<RouteParams> }) {
@@ -685,7 +685,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<RouteP
   // episode rating, never the series average).
   //
   // `imdb` is the DEFAULT source: resolve the series IMDb id, then ask the
-  // configured episode-ratings provider (ShowGrid by default, see
+  // configured episode-ratings provider (Trakt by default, see
   // `episode-ratings-provider.ts`). The whole provider leg is fail-open: an
   // invalid/missing id, a transport error, an empty map or a missing/zero
   // entry all leave `voteAverage` at 0 and the source falls back to TMDB
@@ -701,8 +701,8 @@ export async function GET(req: NextRequest, { params }: { params: Promise<RouteP
     } else {
       try {
         const imdbId = await resolveImdbId("tv", seriesId, apiKey, 8000, signal)
-        // The provider owns its parsing/validation: ShowGrid rejects malformed
-        // ids before any fetch.
+        // The provider owns its parsing/validation: Trakt and the dataset reject
+        // malformed ids before any fetch.
         const rating = await provider.fetch({
           seriesId,
           imdbId,
@@ -863,7 +863,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<RouteP
   const etag = `"${createHash("sha256").update(body).digest("hex")}"`
   // The cache stores the renderer's provenance (`imdb`/`tmdb`); the response
   // header additionally discloses an unknown configured provider that resolved
-  // through ShowGrid (`imdb-fallback`), computed per request so a shared cache entry
+  // through the default (`imdb-fallback`), computed per request so a shared cache entry
   // stays honest for both callers.
   const voteProvenance = resolveEpisodeVoteProvenance(providerSelection, effectiveVoteSource)
   // Failures never reach this point, so only successful composites are cached.

@@ -5,6 +5,7 @@ import { envWithFallback } from "@/lib/env-compat"
 import { createCircuitBreaker, parseRetryAfterMs } from "@/lib/circuit-breaker"
 import { combineAbortSignals, raceWithAbort } from "@/lib/abort-signal"
 import { imdbDatasetRating } from "@/lib/imdb-ratings-db"
+import { fetchTraktImdbTitleRating } from "@/lib/trakt-imdb-ratings"
 
 const log = createLogger("cinemeta")
 
@@ -202,21 +203,11 @@ async function fetchCinemetaType(
   }
 }
 
-/**
- * Voto IMDb via Cinemeta (gratis, senza chiave). Prova il tipo coerente col
- * mediaType e, se senza voto, l'altro tipo (Cinemeta risolve spesso anche sul
- * tipo "sbagliato", ma non sempre). Ritorna null su transienti (il chiamante
- * decide il fallback) e registra i miss in negativa.
- */
-export async function fetchCinemetaRating(
-  imdbId: string | null | undefined,
+async function fetchCinemetaOnly(
+  imdbId: string,
   mediaType?: CinemetaMediaType,
   signal?: AbortSignal,
 ): Promise<number | null> {
-  if (!imdbId) return null
-  // IMDb dataset first: local, fresh daily; Cinemeta covers what it lacks.
-  const local = imdbDatasetRating(imdbId)
-  if (local !== null) return local
   const primary: "movie" | "series" = mediaType === "tv" || mediaType === "series" ? "series" : "movie"
   const secondary: "movie" | "series" = primary === "movie" ? "series" : "movie"
 
@@ -227,4 +218,23 @@ export async function fetchCinemetaRating(
   if (first.status !== "miss") return null
   const second = await fetchCinemetaType(imdbId, secondary, signal)
   return second.rating
+}
+
+/**
+ * Voto IMDb di un titolo, in ordine: dataset IMDb (locale, giornaliero),
+ * Cinemeta (gratis, senza chiave: tipo coerente col mediaType, poi l'altro;
+ * null sui transienti, miss in negativa), poi Trakt (solo se configurato, solo
+ * per ciò che Cinemeta non ha). Il chiamante decide i fallback successivi.
+ */
+export async function fetchCinemetaRating(
+  imdbId: string | null | undefined,
+  mediaType?: CinemetaMediaType,
+  signal?: AbortSignal,
+): Promise<number | null> {
+  if (!imdbId) return null
+  const local = imdbDatasetRating(imdbId)
+  if (local !== null) return local
+  const viaCinemeta = await fetchCinemetaOnly(imdbId, mediaType, signal)
+  if (viaCinemeta !== null) return viaCinemeta
+  return fetchTraktImdbTitleRating(imdbId, mediaType, signal)
 }
