@@ -363,11 +363,14 @@ describe.each(READY_IDS.map((id) => [id] as [ReadyId]))(
   (id) => {
     it(
       "rotated-ready, tuned, Fresh and Card seeds converge",
-      // Bounded per-test budget only (assertions unchanged): ~1.5s isolated,
-      // ~2.6s under 4-file contention, 5.3s in the full 534-file suite from
-      // worker scheduling inflation with identical assertions. Missing-element
-      // findBy* still rejects at ~1s, so real failures keep failing fast.
-      { timeout: 10_000 },
+      // Bounded per-test budget only (assertions unchanged). Four full
+      // render+Save cycles per look, on real timers: ~1.5s isolated, but on
+      // shared CI runners 3.5s-5.8s on a fast run and 5.6s-10.3s on a slow one
+      // (same code, same shard), the first test of the file always the slowest
+      // (cold module graph). A 10s cap flaked on a slow runner at 10.3s; 30s
+      // keeps ~3x headroom. Missing-element findBy* still rejects at ~1s, so
+      // real failures keep failing fast.
+      { timeout: 30_000 },
       async () => {
       vi.useRealTimers()
       const seeds: Array<{ name: string; seed: () => void }> = [

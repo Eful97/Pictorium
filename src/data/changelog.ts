@@ -30,6 +30,16 @@ export interface ChangelogRelease {
  *  (which bumps on every commit and would leave the dot permanently on). */
 export const CHANGELOG: ChangelogRelease[] = [
   {
+    version: "2.0.0",
+    date: "2026-12-15",
+    title: "Release 2.0.0",
+    items: [
+      { type: "fix", text: "In theaters badges no longer treat a title as absent when a region's theatrical data is truncated, malformed or contradictory" },
+      { type: "fix", text: "Upcoming movies that TMDB marks as Released keep their release date badge" },
+      { type: "fix", text: "Search results no longer repeat a title when loading more pages" },
+    ],
+  },
+  {
     version: "1.30.0",
     date: "2026-12-15",
     title: "Release 1.30.0",
