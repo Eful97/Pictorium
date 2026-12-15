@@ -393,6 +393,10 @@ export async function fetchRenderData(
                 // Solo film: la fase teatrale decide il badge ("Al cinema" vs
                 // "Prossimamente"), il boolean resta il gate del velo.
                 preInTheaters = phase === "inTheaters"
+                // TMDB marca spesso "Released" film ancora in arrivo: lo status
+                // fa scartare la data ("In uscita gg.mm.aa") e lascia il generico
+                // "Prossimamente". Con fase upcoming accertata la data futura vince.
+                if (phase === "upcoming" && titleMeta.tvStatus === "Released") titleMeta.tvStatus = null
                 return phase !== null
               } catch {
                 return false
