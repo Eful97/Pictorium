@@ -184,6 +184,7 @@ jobs:
         with:
           node-version: 22
       - run: node scripts/check-commit-subjects.mjs
+      - run: node scripts/check-release-ready.mjs
 
   visual:
     needs: changes
