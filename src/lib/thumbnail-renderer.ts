@@ -603,9 +603,8 @@ const STACK_FRAME_MAX_UPSCALE = 2
 const FILLER_FRAME_MAX_UPSCALE = 1.5
 
 /**
- * Frame box (canvas px) clamped to the safe margins: clients crop thumbnails in
- * rounded cards, so a frame can never push a badge into the cropped band. A frame
- * entirely outside the safe area falls back to the safe area itself.
+ * Frame box (canvas px) clamped to the given margins (callers pass 0: an explicit
+ * frame may use the whole still). A frame entirely outside falls back to that area.
  */
 function clampThumbnailFrameBox(
   box: { left: number; top: number; w: number; h: number },
@@ -1924,7 +1923,7 @@ export async function renderEpisodeThumbnail(input: RenderEpisodeThumbnailInput)
     const raw = [voteBadge, customBadge].filter((b): b is ThumbnailBadge => b !== null).map((b) => badgeBody(b))
     const rawH = raw.reduce((sum, body) => sum + body.h, 0) + THUMBNAIL_BADGE_GAP * Math.max(0, raw.length - 1)
     const rawW = raw.reduce((max, body) => Math.max(max, body.w), 0)
-    const k = containScale(rawW, rawH, Math.min(stackFrameBox.w, maxW), stackFrameBox.h, STACK_FRAME_MAX_UPSCALE)
+    const k = containScale(rawW, rawH, stackFrameBox.w, stackFrameBox.h, STACK_FRAME_MAX_UPSCALE)
     stackScalePct = k * 100
     if (k !== 1) {
       stackGap = Math.max(1, Math.round(THUMBNAIL_BADGE_GAP * k))
@@ -1986,9 +1985,9 @@ export async function renderEpisodeThumbnail(input: RenderEpisodeThumbnailInput)
   let cursorTop = stackFrameBox
     ? Math.round(stackFrameBox.top + (stackFrameBox.h - stackH) / 2)
     : (anchorBottom ? height - safeMarginY - stackH : safeMarginY + bannerShift) + offsetY
-  // Clients crop the sides: a framed stack never leaves the horizontal safe span.
+  // An explicit frame owns the position: it may reach the canvas edges (no safe margin).
   const stackFrameLeft = stackFrameBox
-    ? Math.max(safeMarginX, Math.min(width - safeMarginX - widestBody, Math.round(stackFrameBox.left + (stackFrameBox.w - widestBody) / 2)))
+    ? Math.max(0, Math.min(width - widestBody, Math.round(stackFrameBox.left + (stackFrameBox.w - widestBody) / 2)))
     : 0
   let unionLeft = Number.POSITIVE_INFINITY
   let unionTop = Number.POSITIVE_INFINITY
