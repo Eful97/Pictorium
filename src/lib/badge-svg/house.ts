@@ -272,6 +272,10 @@ export function buildNetflixRankBadgeSVG(rank: number, pw: number, topLight: boo
 }
 
 
+/** Badge superiore (rank ed extra): stessa base font (griglia 380) e stesso cap. */
+const TOP_BADGE_BASE_FS = 25
+const TOP_BADGE_MAX_W_FACTOR = 0.776
+
 export interface HouseRankingInput {
   readonly rank: number
   readonly label?: string
@@ -289,7 +293,7 @@ export interface HouseRankingInput {
    * absent/true = nastro (legacy behavior, storico). Altri stili lo ignorano.
    */
   readonly ribbon?: boolean
-  /** Dimensione font assoluta (px su griglia 380; senza = base 30 della ricetta). */
+  /** Dimensione font assoluta (px su griglia 380; senza = base 25 della ricetta). */
   readonly fontSize?: number
   /** Fill testo esplicito (rgba già risolto; senza = adattivo della ricetta). */
   readonly textColor?: string
@@ -313,9 +317,9 @@ export function buildHouseRankingSvg(input: HouseRankingInput): { svg: string; w
   const font = normalizeBadgeFont(input.font)
   const periodText = input.label || "Oggi"
   const fullText = `#${rank} ${periodText}`
-  const maxBadgeW = pw - 20
-  // Base 30px: placca visibile in alto, lo slider `topBadgeScale` parte da 100.
-  let finalFs = (input.fontSize ?? 30) * pw / 380
+  const maxBadgeW = Math.round(pw * TOP_BADGE_MAX_W_FACTOR)
+  // Base 25px: placca visibile in alto, lo slider `topBadgeScale` parte da 100.
+  let finalFs = (input.fontSize ?? TOP_BADGE_BASE_FS) * pw / 380
   const projectedW = estimateTextWidth(fullText, finalFs, font) + Math.round(finalFs * 2) + Math.round(finalFs * 0.6) * 2
   if (projectedW > maxBadgeW) {
     finalFs = Math.max(maxBadgeW / projectedW * finalFs, 10)
@@ -366,7 +370,7 @@ export function buildHouseRankingSvg(input: HouseRankingInput): { svg: string; w
       detached,
       font,
       textColor: fg,
-      maxWidth: maxBadgeW,
+      maxWidth: pw - 20,
     })
   } else if (s === "pill") {
     return buildRankingPillSvg(fullText, fs, fg, bg, !!topLight, true, font)
@@ -409,7 +413,7 @@ export interface HouseExtraInput {
   readonly accentColor?: string
   /** Placca fluttuante con 4 angoli raccordati (badge staccato dal top via toy). */
   readonly detached?: boolean
-  /** Dimensione font assoluta (px su griglia 380; senza = base 27 della ricetta, 90% del ranking). */
+  /** Dimensione font assoluta (px su griglia 380; senza = base 25 della ricetta, come il ranking). */
   readonly fontSize?: number
   /** Fill testo esplicito (rgba già risolto; senza = adattivo della ricetta). */
   readonly textColor?: string
@@ -438,12 +442,10 @@ export function buildHouseExtraSvg(input: HouseExtraInput): { svg: string; w: nu
   const s = rawStyle === "split" ? "default" : rawStyle
   const notch = notchMaterialOf(s)
   const f = normalizeBadgeFont(input.font)
-  // Cap estetico per gli stili compatti: oltre il 65% di pw il testo si
-  // rimpicciolisce (le label corte restano invariate).
-  const maxBadgeW = Math.round(input.pw * 0.65)
-  // Extra al 90% del badge ranking (base 30): a pari fs le label lunghe
-  // ("Candidato Golden Globe") restano compatte rispetto ai rank.
-  let finalFs = (input.fontSize ?? 30 * 0.9) * input.pw / 380
+  // Stessa base e stesso cap del ranking: si rimpiccioliscono solo le label
+  // che non ci stanno.
+  const maxBadgeW = Math.round(input.pw * TOP_BADGE_MAX_W_FACTOR)
+  let finalFs = (input.fontSize ?? TOP_BADGE_BASE_FS) * input.pw / 380
   const projectedW = estimateTextWidth(input.label, finalFs, f) + Math.round(finalFs * 2) + Math.round(finalFs * 0.6) * 2
   if (projectedW > maxBadgeW) {
     finalFs = Math.max(maxBadgeW / projectedW * finalFs, 10)
@@ -467,7 +469,7 @@ export function buildHouseExtraSvg(input: HouseExtraInput): { svg: string; w: nu
     result = buildExtraPillSvg(input.label, fs, fg, bg, !!input.topLight, true, f)
   } else if (s === "corner") {
     // Corner style for every top badge (rank or extra): same flat accent
-    // pill as the ranking corner, fed by the extra label. The 65% cap,
+    // pill as the ranking corner, fed by the extra label. The width cap,
     // font and accent fallback above apply unchanged.
     result = buildRankingCornerSvg(input.label, fs, input.accentColor || "#555555", f)
   } else if (s === "number") {
