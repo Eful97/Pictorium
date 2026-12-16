@@ -55,6 +55,12 @@ interface HealthData {
     movieCount?: number | null
     seriesCount?: number | null
   }
+  episodeRatings?: {
+    provider: string
+    trakt: { configured: boolean; paused: boolean; rateLimited: number }
+    fallbacks: number
+    imdbIndexBuiltAt: string | null
+  }
   theatrical?: {
     enabled: boolean
     source: "remote" | "bundled"
@@ -65,6 +71,7 @@ interface HealthData {
     active: boolean
     inTheatersCount: number | null
     upcomingCount: number | null
+    incompleteRegions?: string[]
   }
 }
 
@@ -180,6 +187,25 @@ function QualityDbCard({ quality }: { quality?: HealthData["quality"] }) {
   )
 }
 
+function EpisodeRatingsCard({ info }: { info: NonNullable<HealthData["episodeRatings"]> }) {
+  return (
+    <div className="surface-card border-white/10 rounded-2xl p-5 shadow-xl" data-testid="status-episode-ratings-card">
+      <h2 className="text-base font-semibold mb-3">{t("ui.statusEpisodeRatings")}</h2>
+      <div className="space-y-1">
+        <StatusRow label={t("ui.statusEpisodeProvider")} ok={null} extra={info.provider} />
+        {info.trakt.configured && (
+          <>
+            <StatusRow label={t("ui.statusTraktPaused")} ok={!info.trakt.paused} extra={info.trakt.paused ? t("ui.statusTheatricalActiveYes") : t("ui.statusTheatricalActiveNo")} />
+            <StatusRow label={t("ui.statusTraktRateLimited")} ok={null} extra={info.trakt.rateLimited} />
+          </>
+        )}
+        <StatusRow label={t("ui.statusVoteFallbacks")} ok={null} extra={info.fallbacks} />
+        <StatusRow label={t("ui.statusImdbIndexDate")} ok={null} extra={info.imdbIndexBuiltAt?.slice(0, 10) ?? t("ui.statusFillerUnavailable")} />
+      </div>
+    </div>
+  )
+}
+
 /** Theatrical (in theaters / upcoming) database provenance: same layout/fail-open as the quality card. */
 function TheatricalDbCard({ theatrical }: { theatrical?: HealthData["theatrical"] }) {
   return (
@@ -189,6 +215,9 @@ function TheatricalDbCard({ theatrical }: { theatrical?: HealthData["theatrical"
           <StatusRow label={t("ui.statusTheatricalActive")} ok={theatrical.active ? true : null} extra={theatrical.active ? t("ui.statusTheatricalActiveYes") : t("ui.statusTheatricalActiveNo")} />
           <StatusRow label={t("ui.statusTheatricalInTheaters")} ok={theatrical.inTheatersCount == null ? null : true} extra={theatrical.inTheatersCount ?? t("ui.statusFillerUnavailable")} />
           <StatusRow label={t("ui.statusTheatricalUpcoming")} ok={theatrical.upcomingCount == null ? null : true} extra={theatrical.upcomingCount ?? t("ui.statusFillerUnavailable")} />
+          {!!theatrical.incompleteRegions?.length && (
+            <StatusRow label={t("ui.statusTheatricalIncomplete")} ok={null} extra={theatrical.incompleteRegions.join(", ")} />
+          )}
         </>
       )}
     </DbProvenanceCard>
@@ -205,13 +234,18 @@ function DbProvenanceCard({ db: filler, title, testId, children }: {
   const validRefreshedAt = refreshedAt && !Number.isNaN(new Date(refreshedAt).getTime())
     ? refreshedAt
     : null
+  // Data older than 72 h gets a red dot (same window the theatrical snapshot uses).
+  const [now] = useState(() => Date.now())
+  const isOld = (date?: string | null) => !!date && now - new Date(date).getTime() > 72 * 60 * 60 * 1000
+  // An upstream snapshot date may be legitimately old (anime filler): only theatrical expires on it.
+  const staleSnapshot = testId === "status-theatrical-card" && isOld(filler?.snapshotDate)
   return (
     <div className="surface-card border-white/10 rounded-2xl p-5 shadow-xl" data-testid={testId}>
       <h2 className="text-base font-semibold mb-3">{title}</h2>
       <div className="space-y-1">
         <StatusRow
           label={t("ui.statusFillerUpdated")}
-          ok={validRefreshedAt ? true : null}
+          ok={validRefreshedAt ? !isOld(validRefreshedAt) : null}
           extra={validRefreshedAt
             ? <time dateTime={validRefreshedAt}>{new Date(validRefreshedAt).toLocaleString(getLang())}</time>
             : t("ui.statusFillerUnavailable")}
@@ -221,10 +255,12 @@ function DbProvenanceCard({ db: filler, title, testId, children }: {
             <StatusRow
               label={t("ui.statusFillerSource")}
               ok={null}
-              extra={filler.source === "remote" ? t("ui.statusFillerSourceRemote") : t("ui.statusFillerSourceBundled")}
+              extra={filler.source === "remote"
+                ? t("ui.statusFillerSourceRemote")
+                : filler.recordCount ? t("ui.statusFillerSourceBundled") : t("ui.statusFillerUnavailable")}
             />
             {filler.snapshotDate && (
-              <StatusRow label={t("ui.statusFillerSnapshotDate")} ok={null} extra={filler.snapshotDate} />
+              <StatusRow label={t("ui.statusFillerSnapshotDate")} ok={staleSnapshot ? false : null} extra={filler.snapshotDate} />
             )}
             <StatusRow label={t("ui.statusFillerRecords")} ok={null} extra={filler.recordCount} />
             {children}
@@ -491,6 +527,8 @@ export default function StatusPage() {
             <QualityDbCard quality={data.quality} />
 
             <TheatricalDbCard theatrical={data.theatrical} />
+
+            {data.episodeRatings && <EpisodeRatingsCard info={data.episodeRatings} />}
 
             <div className="surface-card border-white/10 rounded-2xl p-5 shadow-xl">
               <h2 className="text-base font-semibold mb-3">{t("ui.statusStorage")}</h2>

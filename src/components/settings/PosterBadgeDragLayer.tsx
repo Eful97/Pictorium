@@ -60,6 +60,7 @@ export type { BadgeDragTargetLevel } from "@/components/settings/drag-layer/targ
 import { badgeTargetLabel } from "@/components/settings/drag-layer/labels"
 import { BadgeFrameRect } from "@/components/settings/drag-layer/BadgeFrameRect"
 import { FrameModeToggle } from "@/components/settings/drag-layer/FrameModeToggle"
+import { ConfirmDialog } from "@/components/ConfirmDialog"
 
 /**
  * Direct element editing over the server-rendered defaults preview.
@@ -320,12 +321,17 @@ export function PosterBadgeDragLayer({
   }
   const framesAdvanced = modeSlot === undefined || (modeChoice ?? (hasFrame ? "advanced" : "simple")) === "advanced"
   const frameSurface = frameCapable && (thumbSurface || framesAdvanced)
+  const [confirmSimple, setConfirmSimple] = useState(false)
   const toggleFrameMode = () => {
     if (!framesAdvanced) {
       setModeChoice("advanced")
       return
     }
-    if (hasFrame && !window.confirm(t("ui.frameModeConfirm"))) return
+    if (hasFrame) setConfirmSimple(true)
+    else leaveAdvanced()
+  }
+  const leaveAdvanced = () => {
+    setConfirmSimple(false)
     for (const f of framedNow) {
       // Per-titolo: "0" = nessuna (null erediterebbe di nuovo il default globale).
       if (titleFrameSurface) adapter?.setTitleFrame?.(f, "0")
@@ -1537,6 +1543,16 @@ export function PosterBadgeDragLayer({
   }
 
   return (
+    <>
+    <ConfirmDialog
+      open={confirmSimple}
+      title={t("ui.frameModeAdvanced")}
+      message={t("ui.frameModeConfirm")}
+      confirmLabel={t("ui.delete")}
+      onConfirm={leaveAdvanced}
+      onCancel={() => setConfirmSimple(false)}
+      overlayClassName="fixed inset-0 z-[300] flex items-center justify-center p-4 bg-black/70 backdrop-blur-md animate-fade-in"
+    />
     <div
       ref={rootRef}
       data-testid={testId ?? "badge-drag-layer"}
@@ -1780,5 +1796,6 @@ export function PosterBadgeDragLayer({
           limits + the frame. */}
       {selected.length === 1 && resizeCorners(selected[0])}
     </div>
+    </>
   )
 }
