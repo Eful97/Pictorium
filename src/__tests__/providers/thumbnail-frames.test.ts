@@ -49,12 +49,19 @@ describe("thumbnail stack frame", () => {
     expect(Math.abs(cx - framed.w / 2)).toBeLessThanOrEqual(3)
   })
 
-  it("keeps the stack inside the safe margins even with an edge frame", async () => {
+  it("keeps the stack inside the canvas with an edge frame", async () => {
     const r = await run({ stackFrame: { x: 0, y: 0, w: 60, h: 60 } })
     expect(r.geometry.left).toBeGreaterThanOrEqual(0)
     expect(r.geometry.top).toBeGreaterThanOrEqual(0)
     expect(r.geometry.left + r.geometry.w).toBeLessThanOrEqual(r.w)
     expect(r.geometry.top + r.geometry.h).toBeLessThanOrEqual(r.h)
+  })
+
+  it("a frame hugging a side edge puts the stack flush with it", async () => {
+    const left = await run({ stackFrame: { x: 0, y: 0, w: 200, h: 200 } })
+    expect(left.geometry.left).toBeLessThanOrEqual(1)
+    const right = await run({ stackFrame: { x: 800, y: 0, w: 200, h: 200 } })
+    expect(right.w - (right.geometry.left + right.geometry.w)).toBeLessThanOrEqual(1)
   })
 
   it("frame changes the cache key; no frame keeps it identical", () => {
