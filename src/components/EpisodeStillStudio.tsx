@@ -950,6 +950,24 @@ export function EpisodeStillStudio({
     current.stillEpisode ?? current.episode,
   )
 
+  // Which source drew the ★ (route header). Same Accept as the <img> webp
+  // variant, so it reads the server cache instead of rendering again.
+  const [voteSource, setVoteSource] = useState<{ url: string; value: string } | null>(null)
+  // Waits for the <img> to finish: a concurrent request would render twice.
+  const [loadedUrl, setLoadedUrl] = useState<string | null>(null)
+  useEffect(() => {
+    if (!previewUrl || loadedUrl !== previewUrl) return
+    const abort = new AbortController()
+    fetch(previewUrl, { headers: { Accept: "image/webp" }, signal: abort.signal })
+      .then((res) => {
+        const value = res.headers.get("X-Pictorium-Vote-Source")
+        if (value) setVoteSource({ url: previewUrl, value })
+      })
+      .catch(() => {})
+    return () => abort.abort()
+  }, [previewUrl, loadedUrl])
+  const voteSourceLabel = voteSource && voteSource.url === previewUrl ? (voteSource.value === "tmdb" ? "TMDB" : "IMDb") : null
+
   const stagedCount = Object.keys(staged).length
 
   // Closing without saving discards the draft: staged choices only exist in
@@ -1303,6 +1321,7 @@ export function EpisodeStillStudio({
                 <img
                   data-testid="episode-still-preview"
                   src={previewUrl}
+                  onLoad={() => setLoadedUrl(previewUrl)}
                   alt={t("ui.episodeStillPickerTitle")}
                   className="max-w-full max-h-full object-contain rounded-lg border border-white/10 bg-zinc-900 shadow-lg shadow-black/30"
                 />
@@ -1335,6 +1354,16 @@ export function EpisodeStillStudio({
                 snapshot has no classification for this title/episode. The
                 settings preview sample never claims a real status: without
                 data there is no banner (by design, no guessed label). */}
+            {previewUrl && /[?&](vfr|ffr)=(?!0(&|$))/.test(previewUrl) && (
+              <p data-testid="episode-crop-hint" className="shrink-0 text-[11px] leading-relaxed text-amber-300/90">
+                {t("ui.thumbnailFrameCropHint")}
+              </p>
+            )}
+            {voteSourceLabel && (
+              <p data-testid="episode-vote-source" className="shrink-0 text-[11px] text-zinc-400">
+                {t("ui.episodeVoteSource")}: {voteSourceLabel}
+              </p>
+            )}
             {fillerUnavailable && (
               <p
                 data-testid="episode-filler-unavailable"

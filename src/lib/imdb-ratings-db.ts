@@ -112,6 +112,11 @@ function current(): ImdbIndex | null {
   return index
 }
 
+/** Build time of the loaded index (ISO), null when none. No side effects. */
+export function imdbDatasetBuiltAt(): string | null {
+  return index && builtAt ? new Date(builtAt).toISOString() : null
+}
+
 /** True once an index is available (also starts the background refresh). */
 export function isImdbDatasetReady(): boolean {
   return current() !== null

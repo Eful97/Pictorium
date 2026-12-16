@@ -13,6 +13,7 @@ export const ConfirmDialog = React.memo(function ConfirmDialog({
   onCancel,
   inline,
   anchor,
+  overlayClassName,
 }: {
   open: boolean
   title: string
@@ -29,6 +30,8 @@ export const ConfirmDialog = React.memo(function ConfirmDialog({
    * sotto il cestino di una tile in griglia). Senza, comportamento invariato.
    */
   anchor?: { top: number; left: number } | null
+  /** Override classi overlay del Modal (sopra i dialog gia aperti). */
+  overlayClassName?: string
 }) {
   const { t } = useT()
 
@@ -80,7 +83,7 @@ export const ConfirmDialog = React.memo(function ConfirmDialog({
   }
 
   return (
-    <Modal isOpen={open} onClose={onCancel} labelledBy="confirm-dialog-title" className="max-w-sm p-5 space-y-4">
+    <Modal isOpen={open} onClose={onCancel} labelledBy="confirm-dialog-title" overlayClassName={overlayClassName} className="max-w-sm p-5 space-y-4">
       <div>
         <h3 id="confirm-dialog-title" className="text-base font-bold text-zinc-100 mb-2">{title}</h3>
         <p className="text-xs text-zinc-400 leading-relaxed">{message}</p>

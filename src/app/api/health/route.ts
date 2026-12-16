@@ -12,6 +12,9 @@ import { extractUserParam, getScopedUserId, checkUserAuth, userDir } from "@/lib
 import { ownFillerMapInfo, ownFillerRuntimeInfo } from "@/lib/anime-filler"
 import { avSpecsRuntimeInfo } from "@/lib/av-specs-remote"
 import { theatricalRuntimeInfo } from "@/lib/theatrical-remote"
+import { resolveEpisodeRatingsProvider, voteFallbackCount } from "@/lib/episode-ratings-provider"
+import { traktRatingsRuntimeInfo } from "@/lib/trakt-imdb-ratings"
+import { imdbDatasetBuiltAt } from "@/lib/imdb-ratings-db"
 
 // Fix L15: i campi streaming devono testare DAVVERO JustWatch e FlixPatrol
 // (prima testavano due endpoint TMDB, fuorviante). I probe girano solo con
@@ -213,7 +216,16 @@ export async function GET(request: Request) {
     try {
       return theatricalRuntimeInfo()
     } catch {
-      return { enabled: false, source: "bundled" as const, refreshedAt: null, refreshHours: 6, recordCount: 0, snapshotDate: null, active: false, inTheatersCount: null, upcomingCount: null }
+      return { enabled: false, source: "bundled" as const, refreshedAt: null, refreshHours: 6, recordCount: 0, snapshotDate: null, active: false, inTheatersCount: null, upcomingCount: null, incompleteRegions: [] }
+    }
+  })()
+
+  // Episode ★ diagnostics: counters only, no ids, keys or paths.
+  const episodeRatings = (() => {
+    try {
+      return { provider: resolveEpisodeRatingsProvider().provider, trakt: traktRatingsRuntimeInfo(), fallbacks: voteFallbackCount(), imdbIndexBuiltAt: imdbDatasetBuiltAt() }
+    } catch {
+      return undefined
     }
   })()
 
@@ -229,6 +241,7 @@ export async function GET(request: Request) {
     filler,
     quality,
     theatrical,
+    episodeRatings,
   }
 
   const storageOk = storageMode === "kv" || storage.dataDirWritable || storage.mappingCount === 0

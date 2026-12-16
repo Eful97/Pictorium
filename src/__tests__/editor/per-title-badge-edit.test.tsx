@@ -760,13 +760,13 @@ describe("per-title direct editing — frames", () => {
     const toggle = screen.getByTestId("frame-mode-toggle")
     expect(toggle.getAttribute("aria-pressed")).toBe("true")
 
-    const confirm = vi.spyOn(window, "confirm").mockReturnValueOnce(false).mockReturnValueOnce(true)
     fireEvent.click(toggle)
+    fireEvent.click(await screen.findByRole("button", { name: /cancel/i }))
     expect(ed!.qualityFrame).toBe("700,100,200,300")
 
     fireEvent.click(toggle)
+    fireEvent.click(await screen.findByRole("button", { name: /^(delete|ui\.delete)$/i }))
     await waitFor(() => expect(ed!.qualityFrame).toBe("0"))
     expect(screen.queryByTestId("badge-frame-quality")).toBeNull()
-    confirm.mockRestore()
   })
 })

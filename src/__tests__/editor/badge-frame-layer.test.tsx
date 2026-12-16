@@ -399,15 +399,15 @@ describe("simple / frames mode (defaults surface)", () => {
     const toggle = await screen.findByTestId("frame-mode-toggle")
     expect(toggle.getAttribute("aria-pressed")).toBe("true")
 
-    const confirm = vi.spyOn(window, "confirm").mockReturnValueOnce(false).mockReturnValueOnce(true)
     fireEvent.click(toggle)
+    fireEvent.click(await screen.findByRole("button", { name: /cancel/i }))
     expect(ctx().defaultQualityFrame).toBe("100,200,300,400")
 
     fireEvent.click(toggle)
+    fireEvent.click(await screen.findByRole("button", { name: /^(delete|ui\.delete)$/i }))
     await waitFor(() => expect(ctx().defaultQualityFrame).toBeNull())
     expect(screen.queryByTestId("badge-frame-quality")).toBeNull()
     expect(screen.getByTestId("badge-drag-handle-quality")).toBeTruthy()
-    confirm.mockRestore()
     slot.remove()
   })
 })

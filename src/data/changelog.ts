@@ -34,7 +34,15 @@ export const CHANGELOG: ChangelogRelease[] = [
     date: "2026-12-16",
     title: "Release 2.0.2",
     items: [
-      { type: "fix", text: "Let framed episode thumbnail scores reach the edge of the thumbnail" },
+      { type: "feature", text: "The editor opens in a simple mode, with badge frames behind a toggle; switching back to simple asks before removing existing frames" },
+      { type: "feature", text: "Rank and extra top badges share the same font size, shrinking only when a label does not fit" },
+      { type: "feature", text: "The status page shows episode rating health, incomplete theatrical regions and flags databases older than three days" },
+      { type: "feature", text: "The episode preview shows where the rating comes from and warns when a frame may be cropped on Stremio Web or Nuvio" },
+      { type: "fix", text: "Posters update as soon as a movie changes its In theaters or Coming soon state" },
+      { type: "fix", text: "Episode thumbnails that fell back to the TMDB rating refresh after 30 minutes instead of 12 hours" },
+      { type: "fix", text: "Cached Trakt ratings stay visible while Trakt is rate limiting requests" },
+      { type: "fix", text: "Leaving the advanced editor asks for confirmation in an in-app dialog" },
+      { type: "fix", text: "Let framed episode thumbnail scores reach the edge; Stremio Web and Nuvio crop thumbnail sides, so a badge flush to a side can look cut there" },
     ],
   },
   {
