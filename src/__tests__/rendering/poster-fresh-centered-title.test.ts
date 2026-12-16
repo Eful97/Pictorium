@@ -99,8 +99,8 @@ const PRE_RANKED_LANDSCAPE = "9855da6e40a3868899b83547ee22b3926c3849dd43c0c7b9aa
 const TASK8A2_BEFORE_UNRANKED_PORTRAIT = "413bc344ed1930ac4d98ae52dcb88485a76c56b929f93ef1c94e5ea88cdd8146"
 const TASK8A2_BEFORE_UNRANKED_LANDSCAPE = "7c80714616beae0f7d7ea886df768fcdbcd04554cba6154fd7e9533a5b560c07"
 // Star ink-centre re-pin (intentional user-visible fix in e24b2784: badge-svg-shared.ts:319 starDy = round2(starR * 0.0955); the commit omitted the re-pin) — the 80-era standard bytes below moved with the star row, nothing else.
-const PRE_STANDARD_PORTRAIT = "1744263c5a1ae0dacc6a7941e41ef72319e1ef97a6fe7e8a19d594d803e804fd"
-const PRE_STANDARD_LANDSCAPE = "4137f6e151154b45ccc4b8f64d3efda1c71951f6b6cf946845491f5350c520b4"
+const PRE_STANDARD_PORTRAIT = "457393f94a209cfce17f8d2b92e086caa64c47b6512921667fce7478efa5b290"
+const PRE_STANDARD_LANDSCAPE = "dd7599e60c59b1c118df2b8fc9b455ab0eaa327b983d89b61206cff14a83fd04"
 // F2 re-pin (user-authorized genre clipping/centering fix: segmented texts +
 // path star replace the dx/dy ★-glyph flow for Inter latin — the standard
 // portrait/landscape genre badge re-renders, all other fixtures byte-identical.
@@ -115,8 +115,8 @@ const LEGACY_TOP_SHADE_50_RANKED_LANDSCAPE = "65d45c108f0e81c14ac5e9402414e32908
 const LEGACY_TOP_SHADE_50_UNRANKED_PORTRAIT = "e1e4b228a05e29c6d9a5509c4b7769a1be7808c1456e2d6592b23803e7255359"
 const LEGACY_TOP_SHADE_50_UNRANKED_LANDSCAPE = "959f0b9aa491031004fa68c812f0323bd1024ff270c913633306bfc73a060429"
 // Same star ink-centre re-pin (e24b2784, badge-svg-shared.ts:319): the 50-default standard bytes moved with the star row.
-const LEGACY_TOP_SHADE_50_STANDARD_PORTRAIT = "8e51a6d52c8fd105925fa8e458495358d4e2cbccbb755d94dacf2bf6f8b22d9e"
-const LEGACY_TOP_SHADE_50_STANDARD_LANDSCAPE = "f49524cc961c3e7ab9c2915cd39db0d1a3e30035d58fd63c0723afe242218e34"
+const LEGACY_TOP_SHADE_50_STANDARD_PORTRAIT = "3cd3b0a42ea1bd59dbdc751ea27969b62f1807ec2e639894a0534615ab605288"
+const LEGACY_TOP_SHADE_50_STANDARD_LANDSCAPE = "da46a4ea74fb50f0b1b9b2c7e244c0b3e36bce763e28d8cd26fcf1fa9a0e1fa4"
 
 function sha(buf: Buffer): string {
   return createHash("sha256").update(buf).digest("hex")

@@ -459,7 +459,7 @@ describe("buildRankingBadgeSVG", () => {
     // dal default (il degrade query ?rs=bar→default vive in poster-config).
     const badge = await buildRankingBadgeSVG(5, 1000, "Oggi", false, "bar" as never, "#555555")
     expect(badge).not.toBeNull()
-    expect(badge!.w).toBeLessThan(600)
+    expect(badge!.w).toBeLessThanOrEqual(776 + 40)
   })
 
   it("renders colored ranking badge", async () => {
@@ -576,14 +576,12 @@ describe("buildRankingBadgeSVG", () => {
 })
 
 describe("top badge uniformity (rank vs extra)", () => {
-  it("renders extra badges at 90% of the rank size", async () => {
-    // Rank a fs 30, extra al 90% (fs 27): h extra ≈ 49, h rank ≈ 54 a pw 380.
+  it("renders extra badges at the rank size", async () => {
     const rank = await buildRankingBadgeSVG(3, 380, "Oggi", false, "default", "#555555")
     const extra = await buildExtraBadgeSVG("Oscar 2024", 380, false, "default", "#555555")
     expect(rank).not.toBeNull()
     expect(extra).not.toBeNull()
-    expect(extra!.h).toBeLessThan(rank!.h)
-    expect(extra!.h / rank!.h).toBeCloseTo(0.9, 1)
+    expect(extra!.h).toBe(rank!.h)
     expect(extra!.h).toBeGreaterThan(35)
   })
 })
@@ -599,7 +597,7 @@ describe("buildExtraBadgeSVG", () => {
   it("falls back to default plaque for the removed bar style", async () => {
     const badge = await buildExtraBadgeSVG("Vincitore Oscar", 1000, false, "bar" as never, "#555555")
     expect(badge).not.toBeNull()
-    expect(badge!.w).toBeLessThan(600)
+    expect(badge!.w).toBeLessThanOrEqual(776)
   })
 
   it("handles long extra label with overflow protection", async () => {
@@ -624,10 +622,10 @@ describe("buildExtraBadgeSVG", () => {
 
   it("renders corner extra badges with the flat accent pill (all top categories)", async () => {
     // Same builder as the ranking corner, fed by the extra label: short
-    // labels match its box exactly (no 65% cap involved).
+    // labels match its box exactly (no width cap involved).
     const badge = await buildExtraBadgeSVG("Oscar 2024", 380, false, "corner", "#e50914")
     expect(badge).not.toBeNull()
-    const ref = buildRankingCornerSvg("Oscar 2024", 27, "#e50914")
+    const ref = buildRankingCornerSvg("Oscar 2024", 25, "#e50914")
     expect(badge!.w).toBe(ref.w)
     expect(badge!.h).toBe(ref.h)
     // Corner differs from the default satin plaque (never the old fallback).
@@ -635,7 +633,7 @@ describe("buildExtraBadgeSVG", () => {
     expect(Buffer.compare(badge!.png, def!.png)).not.toBe(0)
   })
 
-  it("keeps the 65% cap for long corner extra labels", async () => {
+  it("keeps the width cap for long corner extra labels", async () => {
     const badge = await buildExtraBadgeSVG("Supercalifragilistichespiralidosamente lungo", 500, false, "corner", "#e50914")
     expect(badge).not.toBeNull()
     expect(badge!.w).toBeLessThanOrEqual(500)

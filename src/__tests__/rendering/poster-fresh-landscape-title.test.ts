@@ -104,16 +104,16 @@ const BEFORE_LAND_UNRANKED_100 = "d7cca9877d1cb5c917c74e1fd23bfeb0b7a20b634bc7c7
 // below: explicit stored 80 values must keep rendering those exact bytes.
 const BEFORE_PORTRAIT_RANKED_TASK12 = "6223370bd52c76b7a2cbc9ea3f111fc3810adfa281067a91f36368478c508ef8"
 // Star ink-centre re-pin (intentional user-visible fix in e24b2784: badge-svg-shared.ts:319 starDy = round2(starR * 0.0955); the commit omitted the re-pin) — the 80-era standard bytes below moved with the star row, nothing else.
-const BEFORE_STANDARD_PORTRAIT = "1744263c5a1ae0dacc6a7941e41ef72319e1ef97a6fe7e8a19d594d803e804fd"
-const BEFORE_STANDARD_LANDSCAPE = "4137f6e151154b45ccc4b8f64d3efda1c71951f6b6cf946845491f5350c520b4"
+const BEFORE_STANDARD_PORTRAIT = "457393f94a209cfce17f8d2b92e086caa64c47b6512921667fce7478efa5b290"
+const BEFORE_STANDARD_LANDSCAPE = "dd7599e60c59b1c118df2b8fc9b455ab0eaa327b983d89b61206cff14a83fd04"
 // F2 re-pin (user-authorized genre clip fix — see poster-fresh-centered-title.test.ts).
 // Explicit topShade 50 pins (demonstrated 50-default bytes for the exact
 // fixtures above — identical inputs/bytes as
 // poster-fresh-centered-title.test.ts and poster-fresh-unranked.test.ts).
 const LEGACY_TOP_SHADE_50_PORTRAIT_RANKED = "d51df33910ccfd418fd07b1ea407aa90601dca36460e75b84a859231bb778048"
 // Same star ink-centre re-pin (e24b2784, badge-svg-shared.ts:319): the 50-default standard bytes moved with the star row.
-const LEGACY_TOP_SHADE_50_STANDARD_PORTRAIT = "8e51a6d52c8fd105925fa8e458495358d4e2cbccbb755d94dacf2bf6f8b22d9e"
-const LEGACY_TOP_SHADE_50_STANDARD_LANDSCAPE = "f49524cc961c3e7ab9c2915cd39db0d1a3e30035d58fd63c0723afe242218e34"
+const LEGACY_TOP_SHADE_50_STANDARD_PORTRAIT = "3cd3b0a42ea1bd59dbdc751ea27969b62f1807ec2e639894a0534615ab605288"
+const LEGACY_TOP_SHADE_50_STANDARD_LANDSCAPE = "da46a4ea74fb50f0b1b9b2c7e244c0b3e36bce763e28d8cd26fcf1fa9a0e1fa4"
 
 function sha(buf: Buffer): string {
   return createHash("sha256").update(buf).digest("hex")
