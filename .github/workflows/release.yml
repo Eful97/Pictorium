@@ -51,7 +51,27 @@ jobs:
   # EVERY matrix leg, so all three shards still gate publishing: no separate
   # aggregate alias job is needed here (the aggregate in ci.yml exists only to
   # republish the literal `verify` context that branch protection requires).
+  # Cheap gate (no `npm ci`): a wrong version or missing changelog fails in
+  # seconds instead of after verify+visual. The publish job keeps its own check.
+  preflight:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: ${{ github.event.inputs.tag || github.ref }}
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: 22
+      # Backfilled tags older than the script skip the gate.
+      - env:
+          INPUT_TAG: ${{ github.event.inputs.tag || github.ref_name }}
+        run: |
+          if [ -f scripts/check-release-ready.mjs ]; then
+            node scripts/check-release-ready.mjs "$INPUT_TAG"
+          fi
+
   verify:
+    needs: preflight
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
@@ -81,6 +101,7 @@ jobs:
         if: matrix.shard == '1/3'
 
   commits:
+    needs: preflight
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -94,6 +115,7 @@ jobs:
       - run: node scripts/check-commit-subjects.mjs
 
   visual:
+    needs: preflight
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7

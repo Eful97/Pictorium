@@ -14,16 +14,10 @@ if (!packageJson || typeof packageJson.version !== "string" || packageJson.versi
   throw new Error("package.json version is missing")
 }
 
-// La versione dell'app segue il tag pubblicato: l'ultimo tag versione
-// (vX.Y.Z) raggiungibile da HEAD vince sempre, così APP_VERSION resta in
-// linea col tag senza bump manuali del package.json a ogni rilascio.
-// Senza tag/git (es. build Docker senza .git) si ricade sulla logica legacy:
-// major.minor dal package.json + patch = commit da quando la versione fu
-// impostata. APP_COMMIT è lo SHA corto di HEAD (debug "quale commit gira?");
-// "unknown" quando git non è disponibile.
-// Se git non è disponibile (es. build Docker senza .git), si ricade sulla versione base del package.json.
+// La versione dell'app è la più alta tra package.json e l'ultimo tag vX.Y.Z
+// raggiungibile da HEAD. Senza tag/git (es. build Docker senza .git) resta
+// quella del package.json. APP_COMMIT è lo SHA corto di HEAD; "unknown" senza git.
 const baseVersion = packageJson.version.trim()
-const [major, minor, basePatch = "0"] = baseVersion.split(".")
 let version = baseVersion
 let commit = "unknown"
 try {
@@ -69,52 +63,9 @@ try {
       }
     } catch {}
   }
-  if (tagVersion) {
-    version = tagVersion
-  } else {
-  let headVersion = null
-  try {
-    const headPkg = execFileSync("git", ["show", "HEAD:package.json"], {
-      cwd: rootDir,
-      encoding: "utf-8",
-      stdio: ["ignore", "pipe", "ignore"],
-    })
-    headVersion = JSON.parse(headPkg)?.version?.trim()
-  } catch {}
-
-  if (headVersion && headVersion !== baseVersion) {
-    // Versione modificata localmente ma non ancora committata: parte da basePatch
-    version = `${major}.${minor}.${basePatch}`
-  } else {
-    // Trova l'ultimo commit che ha modificato il campo version in package.json
-    const introCommit = execFileSync(
-      "git",
-      ["log", "-G", '"version":', "-n", "1", "--pretty=format:%H", "package.json"],
-      {
-        cwd: rootDir,
-        encoding: "utf-8",
-        stdio: ["ignore", "pipe", "ignore"],
-      }
-    ).trim()
-
-    if (introCommit && /^[0-9a-f]{40}$/i.test(introCommit)) {
-      const commitCount = execFileSync(
-        "git",
-        ["rev-list", "--count", `${introCommit}..HEAD`],
-        {
-          cwd: rootDir,
-          encoding: "utf-8",
-          stdio: ["ignore", "pipe", "ignore"],
-        }
-      ).trim()
-
-      if (/^\d+$/.test(commitCount)) {
-        const patchNum = (parseInt(basePatch, 10) || 0) + parseInt(commitCount, 10)
-        version = `${major}.${minor}.${patchNum}`
-      }
-    }
-  }
-  }
+  // Il bump a fine lavoro precede il tag: vince la versione più alta. Senza
+  // tag resta la base del package.json (mai patch inventate come 2.0.10).
+  if (tagVersion && tagVersion.localeCompare(baseVersion, "en", { numeric: true }) > 0) version = tagVersion
 } catch {}
 
 // Override esplicito (`APP_VERSION=x.y.z`): vince su tutto. Serve alle build CI,

@@ -16,3 +16,6 @@ artifacts
 coverage
 graphify-out
 *.tsbuildinfo
+# Not read by the build (e2e stays: unit tests import it and next build type-checks them).
+design-systems
+.agents

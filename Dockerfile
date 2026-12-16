@@ -30,6 +30,9 @@ LABEL org.opencontainers.image.description="Dynamic cinematic poster generator f
 LABEL org.opencontainers.image.source="https://github.com/Eful97/Pictorium"
 LABEL org.opencontainers.image.authors="Eful97"
 LABEL org.opencontainers.image.licenses="AGPL-3.0-only"
+# CI images get version/revision from docker/metadata-action; this covers manual builds.
+ARG APP_VERSION
+LABEL org.opencontainers.image.version="${APP_VERSION}"
 ENV NODE_ENV=production
 ENV NEXT_TELEMETRY_DISABLED=1
 ENV PORT=8080
