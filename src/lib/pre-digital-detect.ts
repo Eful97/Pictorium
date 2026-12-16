@@ -16,7 +16,8 @@ import {
  * Ordine delle fonti:
  * 1. Snapshot giornaliero `pictorium-theatrical-database` (memoria, zero rete):
  *    titolo in lista = prova positiva di "non ancora digitale"; titolo assente
- *    (regione coperta) = poster normale. Per i soli titoli in lista un controllo
+ *    (regione coperta e completa) = poster normale; assente da una regione
+ *    troncata = dato ignoto, si passa al punto 2. Per i soli titoli in lista un controllo
  *    TMDB leggero fa da uscita anticipata se nel frattempo è diventato digitale.
  * 2. Senza snapshot utilizzabile (non caricato, scaduto, regione assente):
  *    TMDB release_dates (type 4) + watch providers, e JustWatch solo se il

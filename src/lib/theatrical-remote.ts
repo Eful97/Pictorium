@@ -168,8 +168,8 @@ function freshSnapshot(): Snapshot | null {
 
 /**
  * Entry for (tmdbId, region). `covered: false` = no usable snapshot for the
- * region (not loaded yet, stale, disabled, or region not generated): callers
- * must use the live detection.
+ * region (not loaded yet, stale, disabled, region not generated, or id absent
+ * from an incomplete region): callers must use the live detection.
  */
 export function lookupTheatrical(tmdbId: number, regionCode: string): TheatricalLookup {
   maybeRefresh()
