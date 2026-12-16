@@ -97,6 +97,15 @@ function warnOnce(key: string, message: string, data?: Record<string, unknown>):
 }
 
 /** Reset the warn-once state (tests only). */
+let voteFallbacks = 0
+/** Thumbnails rendered with the TMDB vote although an IMDb one was wanted. */
+export function recordVoteFallback(): void {
+  voteFallbacks++
+}
+export function voteFallbackCount(): number {
+  return voteFallbacks
+}
+
 export function __resetEpisodeRatingsProviderWarnings(): void {
   warnedKeys.clear()
 }

@@ -9,6 +9,7 @@ import {
   getEpisodeRatingsProvider,
   resolveEpisodeRatingsProvider,
   resolveEpisodeVoteProvenance,
+  recordVoteFallback,
 } from "@/lib/episode-ratings-provider"
 import type { EpisodeVoteProvenance } from "@/lib/episode-ratings-provider"
 import { fetchCustomRatings, resolveCustomRatingConfig } from "@/lib/custom-rating"
@@ -65,6 +66,10 @@ type RouteParams = { id: string; season: string; episode: string }
 const log = createLogger("thumbnail")
 
 const CACHE_TTL_MS = 12 * 60 * 60 * 1000
+// ★ served by the TMDB fail-open although an IMDb vote was wanted (Trakt 429,
+// dataset miss): retry soon instead of freezing the fallback for 12 h.
+const FALLBACK_CACHE_TTL_MS = 30 * 60 * 1000
+const FALLBACK_CACHE_CONTROL = "public, max-age=1800, s-maxage=1800, stale-while-revalidate=3600"
 const CACHE_TAGS = ["tmdb", "images", "thumbnail"]
 const CACHE_CONTROL = "public, max-age=43200, s-maxage=43200, stale-while-revalidate=3600"
 const MAX_LANGUAGES_LENGTH = 120
@@ -206,10 +211,11 @@ function imageResponse(
   etag: string,
   notModified: boolean,
   voteSource?: EpisodeVoteProvenance,
+  voteFallback = false,
 ): Response {
   const headers: Record<string, string> = {
     ETag: etag,
-    "Cache-Control": CACHE_CONTROL,
+    "Cache-Control": voteFallback ? FALLBACK_CACHE_CONTROL : CACHE_CONTROL,
     "Access-Control-Allow-Origin": "*",
     "Access-Control-Allow-Headers": "*",
     // Formato negoziato sull'Accept: le cache condivise devono distinguerlo.
@@ -668,6 +674,9 @@ export async function GET(req: NextRequest, { params }: { params: Promise<RouteP
   // styles only ever see this primary provider.
   const primaryVoteSource: ThumbnailVoteProvider = voteSource === "both" ? DEFAULT_THUMBNAIL_VOTE_SOURCE : voteSource
   const cacheKey = `${thumbnailCacheKey({ seriesId, seasonNumber, episodeNumber, still: effectiveStill, width, badges: badgeMode, badgeStyle, anchor: badgeAnchor, offsetX, offsetY, badgeScale, languages, blur, voteSource, provider: providerSelection.provider, stills: stillsSource, rotationBucket: rotation?.rotationBucket ?? undefined, epoch: thumbnailEpoch, filler: queryFill ?? undefined, fillerStyle: queryFill ? fillerStyle : undefined, fillerLang: fillerLanguage ?? undefined, stackFrame, fillerFrame })}:f${outputFormat}:q${imageQuality}`
+  // An explicit `tmdb`/`off` provider makes TMDB the real source, not a fallback.
+  const isVoteFallback = (effective: ThumbnailVoteProvider) =>
+    primaryVoteSource !== "tmdb" && effective === "tmdb" && providerSelection.provider !== "tmdb"
   if (!wantsGeometry) {
     const cached = cacheGet<{ body: Buffer; etag: string; voteSource?: ThumbnailVoteProvider }>(cacheKey)
     if (cached) {
@@ -677,6 +686,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<RouteP
         cached.etag,
         req.headers.get("if-none-match") === cached.etag,
         resolveEpisodeVoteProvenance(providerSelection, cached.voteSource ?? primaryVoteSource),
+        isVoteFallback(cached.voteSource ?? primaryVoteSource),
       )
     }
   }
@@ -859,6 +869,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<RouteP
     return jsonGzip(thumbnailBadgeGeometryReport(result), 200, undefined, acceptEncoding)
   }
 
+  if (isVoteFallback(effectiveVoteSource)) recordVoteFallback()
   const body = await encodeThumbnail(result.png, outputFormat, imageQuality)
   const etag = `"${createHash("sha256").update(body).digest("hex")}"`
   // The cache stores the renderer's provenance (`imdb`/`tmdb`); the response
@@ -867,12 +878,13 @@ export async function GET(req: NextRequest, { params }: { params: Promise<RouteP
   // stays honest for both callers.
   const voteProvenance = resolveEpisodeVoteProvenance(providerSelection, effectiveVoteSource)
   // Failures never reach this point, so only successful composites are cached.
-  cacheSet(cacheKey, { body, etag, voteSource: effectiveVoteSource }, CACHE_TAGS, CACHE_TTL_MS)
+  cacheSet(cacheKey, { body, etag, voteSource: effectiveVoteSource }, CACHE_TAGS, isVoteFallback(effectiveVoteSource) ? FALLBACK_CACHE_TTL_MS : CACHE_TTL_MS)
   return imageResponse(
     body,
     outputFormat,
     etag,
     req.headers.get("if-none-match") === etag,
     voteProvenance,
+    isVoteFallback(effectiveVoteSource),
   )
 }

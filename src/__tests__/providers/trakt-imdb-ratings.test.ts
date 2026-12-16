@@ -82,6 +82,15 @@ describe("Trakt IMDb ratings", () => {
     expect(spy).toHaveBeenCalledTimes(1)
   })
 
+  it("serves cached ratings while paused by a 429", async () => {
+    mockFetch((url) => (url.includes("/episodes/1/") ? json({ imdb: { rating: 7.7 } }) : json({}, 429)))
+
+    await fetchTraktEpisodeImdbRating("tt0903747", 1, 1)
+    await fetchTraktEpisodeImdbRating("tt0903747", 1, 2)
+
+    await expect(fetchTraktEpisodeImdbRating("tt0903747", 1, 1)).resolves.toBe(7.7)
+  })
+
   it("does not cache server errors", async () => {
     let calls = 0
     mockFetch(() => (++calls === 1 ? json({}, 500) : json({ imdb: { rating: 7.7 } })))

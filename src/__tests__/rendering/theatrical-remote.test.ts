@@ -153,6 +153,19 @@ describe("theatrical remote snapshot", () => {
     expect(await refreshTheatricalNow()).toBe(false)
   })
 
+  it("detectPreDigital: id absent from a truncated region goes through the live detection", async () => {
+    mockFetch(async () => json(snapshot(30, { coverage: { IT: { complete: false, truncated: true } } })))
+    await refreshTheatricalNow()
+    const getReleaseDates = vi.fn(async () => ({ results: [] }))
+    vi.doMock("@/lib/tmdb", () => ({ getReleaseDates, getWatchProviders: vi.fn(async () => ({ id: 1, results: {} })) }))
+    vi.doMock("@/lib/justwatch", () => ({ hasJWOffers: vi.fn(async () => null) }))
+    const { detectPreDigital } = await import("@/lib/pre-digital-detect")
+    await detectPreDigital({ tmdbId: 9999, title: "T", theatricalDate: null, regionCode: "IT", timeoutMs: 1000 })
+    expect(getReleaseDates).toHaveBeenCalled()
+    vi.doUnmock("@/lib/tmdb")
+    vi.doUnmock("@/lib/justwatch")
+  })
+
   it("fail-closed: too few entries, bad status, bad JSON and a big shrink keep the previous snapshot", async () => {
     mockFetch(async () => json(snapshot(100)))
     await refreshTheatricalNow()

@@ -5,6 +5,7 @@
 // (L1.5). Corpo spostato da route.ts invariato.
 
 import { avSpecsEpoch, avSpecsPrevEpoch } from "@/lib/av-specs-remote"
+import { lookupTheatrical } from "@/lib/theatrical-remote"
 import type { NextRequest } from "next/server"
 import type { Mapping } from "@/lib/types"
 import type { RegionDef } from "@/lib/regions"
@@ -149,7 +150,11 @@ export async function resolvePosterCacheIdentity(ctx: PosterCacheIdentityContext
   // finche lo snapshot non e stato caricato: chiave storica invariata.
   const avEpoch = avSpecsEpoch()
   const avKey = avEpoch ? `:av${avEpoch}` : ""
-  const keyBase = `poster:v${RENDER_VERSION}:${mediaType}:${tmdbId}:reg${posterRegion.code}:r${cachedRank ?? "x"}:lr${preTrendRank ?? "x"}${rankTrend ? `:lt${rankTrend === "up" ? "u" : "d"}` : ""}:la${preAnimeRank ?? "x"}:sd${sdHash}:${cacheParams.toString()}${rotateKey}${mapVersion}${dynamicBucketKey}${portraitBaseKey}${configHash ? `:cfg${configHash}` : ""}${formatKey}${qualityKey}`
+  // Theatrical snapshot verdict of THIS title: a phase flip gets a new key at
+  // once, while the daily snapshot swap leaves every other title's key alone.
+  const theatrical = mediaType === "movie" ? lookupTheatrical(Number(tmdbId), posterRegion.code).entry : null
+  const theatricalKey = theatrical ? `:th${theatrical.phase}${theatrical.digital ?? ""}` : ""
+  const keyBase = `poster:v${RENDER_VERSION}:${mediaType}:${tmdbId}:reg${posterRegion.code}:r${cachedRank ?? "x"}:lr${preTrendRank ?? "x"}${rankTrend ? `:lt${rankTrend === "up" ? "u" : "d"}` : ""}:la${preAnimeRank ?? "x"}:sd${sdHash}:${cacheParams.toString()}${rotateKey}${mapVersion}${dynamicBucketKey}${portraitBaseKey}${configHash ? `:cfg${configHash}` : ""}${formatKey}${qualityKey}${theatricalKey}`
   const cacheKey = `${keyBase}${avKey}`
   // A data update changes `avKey` for every title. Instead of a cold miss storm,
   // the previous epoch's body (or the pre-load key right after a restart) is

@@ -35,6 +35,12 @@ interface Outcome {
 const NONE: Outcome = { rating: null, notFound: false }
 const inflight = new Map<string, Promise<Outcome>>()
 let pausedUntil = 0
+let rateLimited = 0
+
+/** Process-local counters for the status page. */
+export function traktRatingsRuntimeInfo() {
+  return { configured: !!getTraktClientId(), paused: Date.now() < pausedUntil, rateLimited }
+}
 
 function parseImdbRating(data: unknown): number | null {
   const imdb = (data as { imdb?: { rating?: unknown } } | null)?.imdb
@@ -56,6 +62,7 @@ async function request(path: string, clientId: string, signal?: AbortSignal): Pr
       signal: combineAbortSignals(signal, TIMEOUT_MS),
     })
     if (res.status === 429) {
+      rateLimited++
       pausedUntil = Date.now() + retryAfterMs(res)
       log.warn("Trakt rate limited, pausing rating lookups", { until: new Date(pausedUntil).toISOString() })
       return NONE
@@ -80,9 +87,11 @@ async function request(path: string, clientId: string, signal?: AbortSignal): Pr
 
 async function lookup(path: string, signal?: AbortSignal): Promise<Outcome> {
   const clientId = getTraktClientId()
-  if (!clientId || Date.now() < pausedUntil) return NONE
+  if (!clientId) return NONE
+  // Cached answers cost no request, so they are served during a 429 pause too.
   const cached = cacheGet<{ rating: number | null }>(`trakt:imdb:${path}`)
   if (cached) return { rating: cached.rating, notFound: false }
+  if (Date.now() < pausedUntil) return NONE
   // Concurrent lookups of one resource share a single request.
   let pending = inflight.get(path)
   if (!pending) {

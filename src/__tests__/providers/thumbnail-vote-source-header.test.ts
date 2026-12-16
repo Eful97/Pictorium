@@ -88,6 +88,7 @@ describe("thumbnail vote provenance header", () => {
 
     expect(res.status).toBe(200)
     expect(res.headers.get("X-Pictorium-Vote-Source")).toBe("imdb")
+    expect(res.headers.get("Cache-Control")).toContain("max-age=43200")
   })
 
   it("echoes the tmdb fallback when the IMDb episode poll misses", async () => {
@@ -96,5 +97,9 @@ describe("thumbnail vote provenance header", () => {
 
     expect(res.status).toBe(200)
     expect(res.headers.get("X-Pictorium-Vote-Source")).toBe("tmdb")
+    expect(res.headers.get("Cache-Control")).toContain("max-age=1800")
+    // Also on the in-process cache hit.
+    const hit = await GET(request("/still-tmdb.jpg"), params())
+    expect(hit.headers.get("Cache-Control")).toContain("max-age=1800")
   })
 })

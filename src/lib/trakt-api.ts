@@ -1,4 +1,5 @@
 import { envWithFallback } from "@/lib/env-compat"
+import { APP_VERSION } from "@/generated/app-version"
 
 /** Instance-level Trakt client ID (`PICTORIUM_TRAKT_CLIENT_ID`), if configured. */
 export function getTraktClientId(): string | undefined {
@@ -17,7 +18,7 @@ export function traktHeaders(clientId: string, accessToken?: string): Record<str
     "Content-Type": "application/json",
     "trakt-api-version": "2",
     "trakt-api-key": clientId,
-    "User-Agent": "Mozilla/5.0 Pictorium",
+    "User-Agent": `Mozilla/5.0 Pictorium/${APP_VERSION}`,
   }
   if (accessToken) headers.Authorization = `Bearer ${accessToken}`
   return headers
