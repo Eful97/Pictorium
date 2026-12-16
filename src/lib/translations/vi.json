@@ -1285,6 +1285,8 @@
   "ui.defaultsPreviewZoomOpen": "Phóng to bản xem trước",
   "ui.defaultsPreviewZoomClose": "Đóng bản xem trước đã phóng to",
   "ui.badgeDragToggle": "Kéo huy hiệu",
+  "ui.frameModeAdvanced": "Khung",
+  "ui.frameModeConfirm": "Chuyển sang chế độ đơn giản sẽ xóa các khung đã đặt. Tiếp tục?",
   "ui.dragGrid": "Lưới",
   "ui.badgeDragHint": "Kéo một huy hiệu để di chuyển; tay nắm lấy từ poster đã kết xuất. Phím mũi tên dịch 1px (Shift: 10px).",
   "ui.badgeDragRanked": "Bố cục có xếp hạng",

@@ -1271,6 +1271,8 @@
   "ui.defaultsPreviewZoomOpen": "Voorbeeld vergroten",
   "ui.defaultsPreviewZoomClose": "Vergrote voorbeeld sluiten",
   "ui.badgeDragToggle": "Badges slepen",
+  "ui.frameModeAdvanced": "Kaders",
+  "ui.frameModeConfirm": "In de eenvoudige modus worden de ingestelde kaders verwijderd. Doorgaan?",
   "ui.dragGrid": "Raster",
   "ui.badgeDragHint": "Sleep een badge om hem te verplaatsen; de grepen komen uit de gerenderde poster. Pijltoetsen verplaatsen 1px (Shift: 10px).",
   "ui.badgeDragRanked": "Ranking-indeling",

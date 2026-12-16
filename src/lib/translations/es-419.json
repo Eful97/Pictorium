@@ -1271,6 +1271,8 @@
   "ui.defaultsPreviewZoomOpen": "Ampliar vista previa",
   "ui.defaultsPreviewZoomClose": "Cerrar vista previa ampliada",
   "ui.badgeDragToggle": "Arrastrar insignias",
+  "ui.frameModeAdvanced": "Marcos",
+  "ui.frameModeConfirm": "Al cambiar al modo simple se eliminan los marcos definidos. ¿Continuar?",
   "ui.dragGrid": "Cuadrícula",
   "ui.badgeDragHint": "Arrastra una insignia para moverla; los tiradores vienen del póster renderizado. Las flechas la mueven 1px (Mayús: 10px).",
   "ui.badgeDragRanked": "Diseño con ranking",

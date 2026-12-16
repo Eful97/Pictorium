@@ -1271,6 +1271,8 @@
   "ui.defaultsPreviewZoomOpen": "Powiększ podgląd",
   "ui.defaultsPreviewZoomClose": "Zamknij powiększony podgląd",
   "ui.badgeDragToggle": "Przeciągaj plakietki",
+  "ui.frameModeAdvanced": "Ramki",
+  "ui.frameModeConfirm": "Przejście do trybu prostego usuwa ustawione ramki. Kontynuować?",
   "ui.dragGrid": "Siatka",
   "ui.badgeDragHint": "Przeciągnij plakietkę, aby ją przesunąć; uchwyty pochodzą z wyrenderowanego plakatu. Strzałki przesuwają o 1px (Shift: 10px).",
   "ui.badgeDragRanked": "Układ z rankingiem",

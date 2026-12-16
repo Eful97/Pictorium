@@ -1271,6 +1271,8 @@
   "ui.defaultsPreviewZoomOpen": "Mărește previzualizarea",
   "ui.defaultsPreviewZoomClose": "Închide previzualizarea mărită",
   "ui.badgeDragToggle": "Trage insigne",
+  "ui.frameModeAdvanced": "Cadre",
+  "ui.frameModeConfirm": "Trecerea la modul simplu elimină cadrele setate. Continuați?",
   "ui.dragGrid": "Grilă",
   "ui.badgeDragHint": "Trage o insignă pentru a o muta; mânerele provin din posterul randat. Tastele săgeți o mută cu 1px (Shift: 10px).",
   "ui.badgeDragRanked": "Aranjament cu clasament",

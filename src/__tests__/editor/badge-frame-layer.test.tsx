@@ -389,3 +389,25 @@ describe("frame selection: rest, hover, selected", () => {
 
 })
 
+describe("simple / frames mode (defaults surface)", () => {
+  it("opens in frame mode with a saved frame and clears it only after confirmation", async () => {
+    seedDefaults({ qualityFrame: "100,200,300,400" })
+    stubFetch(payload())
+    const slot = document.body.appendChild(document.createElement("div"))
+    const { ctx } = renderLayer(createElement(PosterBadgeDragLayer, { previewUrl: PREVIEW_URL, shape: "poster", enabled: true, modeSlot: slot }))
+    await screen.findByTestId("badge-frame-quality")
+    const toggle = await screen.findByTestId("frame-mode-toggle")
+    expect(toggle.getAttribute("aria-pressed")).toBe("true")
+
+    const confirm = vi.spyOn(window, "confirm").mockReturnValueOnce(false).mockReturnValueOnce(true)
+    fireEvent.click(toggle)
+    expect(ctx().defaultQualityFrame).toBe("100,200,300,400")
+
+    fireEvent.click(toggle)
+    await waitFor(() => expect(ctx().defaultQualityFrame).toBeNull())
+    expect(screen.queryByTestId("badge-frame-quality")).toBeNull()
+    expect(screen.getByTestId("badge-drag-handle-quality")).toBeTruthy()
+    confirm.mockRestore()
+    slot.remove()
+  })
+})

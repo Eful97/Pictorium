@@ -1271,6 +1271,8 @@
   "ui.defaultsPreviewZoomOpen": "Agrandir l'aperçu",
   "ui.defaultsPreviewZoomClose": "Fermer l'aperçu agrandi",
   "ui.badgeDragToggle": "Déplacer les badges",
+  "ui.frameModeAdvanced": "Cadres",
+  "ui.frameModeConfirm": "Le mode simple supprime les cadres définis. Continuer ?",
   "ui.dragGrid": "Grille",
   "ui.badgeDragHint": "Fais glisser un badge pour le déplacer ; les poignées viennent du poster rendu. Les flèches le déplacent de 1px (Maj : 10px).",
   "ui.badgeDragRanked": "Disposition classement",

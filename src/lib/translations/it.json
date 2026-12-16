@@ -1287,6 +1287,8 @@
   "ui.defaultsPreviewZoomOpen": "Ingrandisci anteprima",
   "ui.defaultsPreviewZoomClose": "Chiudi anteprima ingrandita",
   "ui.badgeDragToggle": "Trascina i badge",
+  "ui.frameModeAdvanced": "Cornici",
+  "ui.frameModeConfirm": "Passando alla modalità semplice le cornici impostate vengono rimosse. Continuare?",
   "ui.dragGrid": "Griglia",
   "ui.badgeDragHint": "Trascina un badge per spostarlo; le maniglie vengono dal poster renderizzato. Le frecce lo spostano di 1px (Shift: 10px).",
   "ui.badgeDragRanked": "Layout con classifica",

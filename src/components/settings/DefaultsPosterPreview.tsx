@@ -442,6 +442,7 @@ export function DefaultsPosterPreview({ compact, floating, suspended, previewSha
   const [zoomed, setZoomed] = useState(false)
   // Alignment grid (per viewer, browser-only): overlay + snapping while dragging.
   const [dragGrid, setDragGrid] = useState(false)
+  const [modeSlot, setModeSlot] = useState<HTMLElement | null>(null)
   useEffect(() => {
     setDragGrid(readDragGrid())
   }, [])
@@ -1005,6 +1006,7 @@ export function DefaultsPosterPreview({ compact, floating, suspended, previewSha
                   </button>
                 ))}
               </div>
+              <div ref={setModeSlot} />
               <DragGridToggle
                 enabled={dragGrid}
                 onToggle={() => {
@@ -1043,6 +1045,7 @@ export function DefaultsPosterPreview({ compact, floating, suspended, previewSha
                   shape={isLandscape ? "landscape" : "poster"}
                   enabled
                   gridOn={dragGrid}
+                  modeSlot={modeSlot}
                   targetLevel={targetLevel}
                   adapter={isThumbnail ? thumbnailGeometryAdapter : undefined}
                 />

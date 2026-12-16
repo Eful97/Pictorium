@@ -1271,6 +1271,8 @@
   "ui.defaultsPreviewZoomOpen": "Ampliar pré-visualização",
   "ui.defaultsPreviewZoomClose": "Fechar pré-visualização ampliada",
   "ui.badgeDragToggle": "Arrastar badges",
+  "ui.frameModeAdvanced": "Molduras",
+  "ui.frameModeConfirm": "Ao passar para o modo simples, as molduras definidas são removidas. Continuar?",
   "ui.dragGrid": "Grade",
   "ui.badgeDragHint": "Arrasta um badge para o mover; as pegas vêm do poster renderizado. As setas movem 1px (Shift: 10px).",
   "ui.badgeDragRanked": "Layout com ranking",

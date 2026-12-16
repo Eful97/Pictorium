@@ -1271,6 +1271,8 @@
   "ui.defaultsPreviewZoomOpen": "Förstora förhandsvisningen",
   "ui.defaultsPreviewZoomClose": "Stäng förstorad förhandsvisning",
   "ui.badgeDragToggle": "Dra märken",
+  "ui.frameModeAdvanced": "Ramar",
+  "ui.frameModeConfirm": "I enkelt läge tas de inställda ramarna bort. Fortsätta?",
   "ui.dragGrid": "Rutnät",
   "ui.badgeDragHint": "Dra ett märke för att flytta det; handtagen kommer från den renderade affischen. Piltangenterna flyttar 1px (Shift: 10px).",
   "ui.badgeDragRanked": "Rankningslayout",

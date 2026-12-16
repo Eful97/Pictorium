@@ -1271,6 +1271,8 @@
   "ui.defaultsPreviewZoomOpen": "미리보기 확대",
   "ui.defaultsPreviewZoomClose": "확대된 미리보기 닫기",
   "ui.badgeDragToggle": "배지 드래그",
+  "ui.frameModeAdvanced": "프레임",
+  "ui.frameModeConfirm": "간단 모드로 전환하면 설정한 프레임이 삭제됩니다. 계속할까요?",
   "ui.dragGrid": "그리드",
   "ui.badgeDragHint": "배지를 드래그해 이동합니다. 핸들은 렌더링된 포스터에서 가져옵니다. 화살표 키로 1px 이동(Shift: 10px).",
   "ui.badgeDragRanked": "랭킹 레이아웃",

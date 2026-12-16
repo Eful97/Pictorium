@@ -1271,6 +1271,8 @@
   "ui.defaultsPreviewZoomOpen": "Vorschau vergrößern",
   "ui.defaultsPreviewZoomClose": "Vergrößerte Vorschau schließen",
   "ui.badgeDragToggle": "Badges ziehen",
+  "ui.frameModeAdvanced": "Rahmen",
+  "ui.frameModeConfirm": "Im einfachen Modus werden die festgelegten Rahmen entfernt. Fortfahren?",
   "ui.dragGrid": "Raster",
   "ui.badgeDragHint": "Ziehe ein Badge, um es zu verschieben; die Griffe stammen aus dem gerenderten Poster. Pfeiltasten verschieben um 1px (Shift: 10px).",
   "ui.badgeDragRanked": "Ranking-Layout",

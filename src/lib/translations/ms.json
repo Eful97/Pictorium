@@ -1286,6 +1286,8 @@
   "ui.defaultsPreviewZoomOpen": "Besarkan pratonton",
   "ui.defaultsPreviewZoomClose": "Tutup pratonton yang dibesarkan",
   "ui.badgeDragToggle": "Seret lencana",
+  "ui.frameModeAdvanced": "Bingkai",
+  "ui.frameModeConfirm": "Beralih ke mod ringkas akan membuang bingkai yang ditetapkan. Teruskan?",
   "ui.dragGrid": "Grid",
   "ui.badgeDragHint": "Seret lencana untuk memindahkannya; pemegang datang dari poster yang dipaparkan. Kekunci anak panah menggerakkannya 1px (Shift: 10px).",
   "ui.badgeDragRanked": "Susun atur berkedudukan",
