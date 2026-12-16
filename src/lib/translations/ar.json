@@ -1271,6 +1271,8 @@
   "ui.defaultsPreviewZoomOpen": "تكبير المعاينة",
   "ui.defaultsPreviewZoomClose": "إغلاق المعاينة المكبّرة",
   "ui.badgeDragToggle": "سحب الشارات",
+  "ui.frameModeAdvanced": "الإطارات",
+  "ui.frameModeConfirm": "سيؤدي التبديل إلى الوضع البسيط إلى إزالة الإطارات المحددة. هل تريد المتابعة؟",
   "ui.dragGrid": "شبكة",
   "ui.badgeDragHint": "اسحب شارة لتحريكها؛ المقابض تأتي من الملصق المُعالج. أسهم لوحة المفاتيح تحركها 1px (Shift: 10px).",
   "ui.badgeDragRanked": "تخطيط التصنيف",

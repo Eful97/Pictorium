@@ -727,6 +727,10 @@ describe("per-title direct editing — frames", () => {
 
     // The per-title adapter exposes `titleFrames`, so the SAME shared frame
     // surface is reachable here: the virtual frame sits on the reported box.
+    // Di default l'editor è in modalità semplice: nessuna cornice finché non si attiva.
+    const toggle = await screen.findByTestId("frame-mode-toggle")
+    expect(screen.queryByTestId("badge-frame-quality")).toBeNull()
+    fireEvent.click(toggle)
     const frame = await screen.findByTestId("badge-frame-quality")
     expect(ed!.qualityFrame).toBeNull()
     expect(ed!.defaultQualityFrame).toBeNull()
@@ -744,5 +748,25 @@ describe("per-title direct editing — frames", () => {
     expect(savedBodies).toHaveLength(0)
     // WYSIWYG: the preview asks the shared renderer for the title frame.
     await waitFor(() => expect(previewParam("qfr")).toBe(ed!.qualityFrame), { timeout: 3000 })
+  })
+
+  it("opens in frame mode with a saved frame and removes it only after confirmation", async () => {
+    mappingsPayload = [savedMapping(ITEM_A, { qualityFrame: "700,100,200,300" })]
+    await renderRoot()
+    await openItem(ITEM_A)
+    await openBadgeEditor()
+
+    await screen.findByTestId("badge-frame-quality")
+    const toggle = screen.getByTestId("frame-mode-toggle")
+    expect(toggle.getAttribute("aria-pressed")).toBe("true")
+
+    const confirm = vi.spyOn(window, "confirm").mockReturnValueOnce(false).mockReturnValueOnce(true)
+    fireEvent.click(toggle)
+    expect(ed!.qualityFrame).toBe("700,100,200,300")
+
+    fireEvent.click(toggle)
+    await waitFor(() => expect(ed!.qualityFrame).toBe("0"))
+    expect(screen.queryByTestId("badge-frame-quality")).toBeNull()
+    confirm.mockRestore()
   })
 })

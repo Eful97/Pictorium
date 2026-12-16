@@ -1271,6 +1271,8 @@
   "ui.defaultsPreviewZoomOpen": "Önizlemeyi büyüt",
   "ui.defaultsPreviewZoomClose": "Büyütülmüş önizlemeyi kapat",
   "ui.badgeDragToggle": "Rozetleri sürükle",
+  "ui.frameModeAdvanced": "Çerçeveler",
+  "ui.frameModeConfirm": "Basit moda geçildiğinde ayarlanan çerçeveler kaldırılır. Devam edilsin mi?",
   "ui.dragGrid": "Izgara",
   "ui.badgeDragHint": "Taşımak için bir rozeti sürükle; tutamaçlar işlenen posterden gelir. Ok tuşları 1px kaydırır (Shift: 10px).",
   "ui.badgeDragRanked": "Sıralama düzeni",

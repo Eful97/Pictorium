@@ -1,6 +1,7 @@
 "use client"
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
+import { createPortal } from "react-dom"
 import { useT } from "@/lib/contexts/TranslationContext"
 import { useShapeBadgeDefaults, useShapeBadgeGeometryDefaults } from "@/components/settings/useShapeDefaults"
 import type { BadgeDragGeometryAdapter } from "@/lib/badge-drag-adapter"
@@ -58,6 +59,7 @@ import { handleTestId, normalizeTargets, sameTarget, targetKey, type BadgeDragTa
 export type { BadgeDragTargetLevel } from "@/components/settings/drag-layer/targets"
 import { badgeTargetLabel } from "@/components/settings/drag-layer/labels"
 import { BadgeFrameRect } from "@/components/settings/drag-layer/BadgeFrameRect"
+import { FrameModeToggle } from "@/components/settings/drag-layer/FrameModeToggle"
 
 /**
  * Direct element editing over the server-rendered defaults preview.
@@ -167,6 +169,7 @@ export function PosterBadgeDragLayer({
   gridOn = false,
   targetLevel = "group",
   adapter,
+  modeSlot,
   "data-testid": testId,
 }: {
   /** Exact URL of the poster currently displayed (already debounced). */
@@ -192,6 +195,12 @@ export function PosterBadgeDragLayer({
    * only the open poster's draft and never a global default.
    */
   adapter?: BadgeDragGeometryAdapter
+  /**
+   * Dove disegnare il toggle semplice/avanzata (portal). Assente = sempre
+   * avanzata (cornici visibili); presente (anche `null` prima del mount) =
+   * semplice di default, avanzata se esiste già una cornice.
+   */
+  modeSlot?: HTMLElement | null
   "data-testid"?: string
 }) {
   const { t } = useT()
@@ -290,8 +299,40 @@ export function PosterBadgeDragLayer({
   // usa solo in Standard — in Fresh/Card vincono le chiavi varianti, non editabili
   // da questa superficie. Il thumbnail adapter non espone `titleFrames`: niente cornice.
   const titleFrameSurface = adapter?.titleFrames !== undefined
-  const frameSurface = enabled && frameCtx !== null
+  const frameCapable = enabled && frameCtx !== null
     && (adapter ? titleFrameSurface && frameLayout === "standard" : true)
+  // Cornici presenti (salvate, o riportate dal renderer: es. ereditate dal
+  // default globale sul per-titolo). In semplice sparirebbero gli handle.
+  const framedNow = frameCapable && !thumbSurface
+    ? BADGE_FRAME_FAMILIES.filter((f) => shown?.framed?.[f] === true || (frameAppliesFor(f, shape, frameLayout)
+      && parseBadgeFrame(titleFrameSurface
+        ? (adapter?.titleFrames?.[f] ?? null)
+        : (frameCtx?.[defaultFrameKeyFor(f, shape, frameLayout)] as string | null | undefined) ?? null) !== null))
+    : []
+  const hasFrame = framedNow.length > 0
+  const [modeChoice, setModeChoice] = useState<"simple" | "advanced" | null>(null)
+  // Una cornice che COMPARE (preset, undo) annulla la scelta; quella appena
+  // cancellata che il renderer riporta ancora (stale) non la tocca.
+  const [hadFrame, setHadFrame] = useState(hasFrame)
+  if (hadFrame !== hasFrame) {
+    setHadFrame(hasFrame)
+    if (hasFrame) setModeChoice(null)
+  }
+  const framesAdvanced = modeSlot === undefined || (modeChoice ?? (hasFrame ? "advanced" : "simple")) === "advanced"
+  const frameSurface = frameCapable && (thumbSurface || framesAdvanced)
+  const toggleFrameMode = () => {
+    if (!framesAdvanced) {
+      setModeChoice("advanced")
+      return
+    }
+    if (hasFrame && !window.confirm(t("ui.frameModeConfirm"))) return
+    for (const f of framedNow) {
+      // Per-titolo: "0" = nessuna (null erediterebbe di nuovo il default globale).
+      if (titleFrameSurface) adapter?.setTitleFrame?.(f, "0")
+      else frameCtx?.setDefaultFrame(f, null, shape, frameLayout)
+    }
+    setModeChoice("simple")
+  }
   // Per shape + layout: il default letto/scritto e' quello del layout renderizzato.
   // Miniature: solo pila (`genre`) e chip filler (`extra`); nessun gate di stile/layout poster.
   const frameFamOn = (family: FrameFamily): boolean => frameSurface
@@ -1506,6 +1547,9 @@ export function PosterBadgeDragLayer({
       data-item-count={itemHandles.length}
       className="absolute inset-0 z-10 pointer-events-none"
     >
+      {modeSlot && frameCapable && !thumbSurface
+        ? createPortal(<FrameModeToggle advanced={framesAdvanced} onToggle={toggleFrameMode} />, modeSlot)
+        : null}
       {/* Empty poster areas clear the selection (never closes the dialog). */}
       <div
         data-testid="badge-drag-backdrop"

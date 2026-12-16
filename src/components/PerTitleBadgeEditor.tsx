@@ -53,6 +53,7 @@ export function PerTitleBadgeEditor({
   const adapter = usePerTitleBadgeGeometry(identity)
   const [targetLevel, setTargetLevel] = useState<"group" | "item">("group")
   const [dragGrid, setDragGrid] = useState(false)
+  const [modeSlot, setModeSlot] = useState<HTMLElement | null>(null)
   useEffect(() => {
     setDragGrid(readDragGrid())
   }, [])
@@ -90,6 +91,7 @@ export function PerTitleBadgeEditor({
               </button>
             ))}
           </div>
+          <div ref={setModeSlot} />
           <DragGridToggle
             compact
             enabled={dragGrid}
@@ -125,6 +127,7 @@ export function PerTitleBadgeEditor({
               shape={shape}
               enabled={isOpen}
               gridOn={dragGrid}
+              modeSlot={modeSlot}
               targetLevel={targetLevel}
               adapter={adapter}
             />

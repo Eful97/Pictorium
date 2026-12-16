@@ -1287,6 +1287,8 @@
   "ui.defaultsPreviewZoomOpen": "Enlarge preview",
   "ui.defaultsPreviewZoomClose": "Close enlarged preview",
   "ui.badgeDragToggle": "Drag badges",
+  "ui.frameModeAdvanced": "Frames",
+  "ui.frameModeConfirm": "Switching to simple mode removes the frames you set. Continue?",
   "ui.dragGrid": "Grid",
   "ui.badgeDragHint": "Drag a badge to move it; the handles come from the rendered poster. Arrow keys nudge it by 1px (Shift: 10px).",
   "ui.badgeDragRanked": "Ranking layout",

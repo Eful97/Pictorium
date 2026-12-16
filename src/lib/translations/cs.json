@@ -1271,6 +1271,8 @@
   "ui.defaultsPreviewZoomOpen": "Zvětšit náhled",
   "ui.defaultsPreviewZoomClose": "Zavřít zvětšený náhled",
   "ui.badgeDragToggle": "Přetahujte odznaky",
+  "ui.frameModeAdvanced": "Rámečky",
+  "ui.frameModeConfirm": "Přepnutím do jednoduchého režimu se nastavené rámečky odstraní. Pokračovat?",
   "ui.dragGrid": "Mřížka",
   "ui.badgeDragHint": "Přetáhněte odznak pro jeho přesunutí; úchyty pocházejí z vykresleného plakátu. Šipky posouvají o 1px (Shift: 10px).",
   "ui.badgeDragRanked": "Rozložení s žebříčkem",

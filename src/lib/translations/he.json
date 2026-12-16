@@ -1271,6 +1271,8 @@
   "ui.defaultsPreviewZoomOpen": "הגדלת התצוגה המקדימה",
   "ui.defaultsPreviewZoomClose": "סגירת התצוגה המקדימה המוגדלת",
   "ui.badgeDragToggle": "גרירת תגים",
+  "ui.frameModeAdvanced": "מסגרות",
+  "ui.frameModeConfirm": "מעבר למצב פשוט יסיר את המסגרות שהוגדרו. להמשיך?",
   "ui.dragGrid": "רשת",
   "ui.badgeDragHint": "גרור תג כדי להזיז אותו; הידיות מגיעות מהפוסטר המעובד. מקשי החצים מזיזים 1px (Shift: 10px).",
   "ui.badgeDragRanked": "פריסת דירוג",

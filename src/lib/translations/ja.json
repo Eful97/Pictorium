@@ -1271,6 +1271,8 @@
   "ui.defaultsPreviewZoomOpen": "プレビューを拡大",
   "ui.defaultsPreviewZoomClose": "拡大プレビューを閉じる",
   "ui.badgeDragToggle": "バッジをドラッグ",
+  "ui.frameModeAdvanced": "フレーム",
+  "ui.frameModeConfirm": "シンプルモードに切り替えると、設定したフレームは削除されます。続行しますか？",
   "ui.dragGrid": "グリッド",
   "ui.badgeDragHint": "バッジをドラッグして移動します。ハンドルは描画されたポスターから取得します。矢印キーで1px移動（Shiftで10px）。",
   "ui.badgeDragRanked": "ランキング配置",
