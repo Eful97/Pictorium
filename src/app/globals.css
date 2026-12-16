@@ -2475,6 +2475,11 @@ button.status-version:hover {
   height: 20px;
 }
 
+/* Blocco pieno: più basso di TMDB, stessa larghezza ottica (~28px). */
+.status-credits-logo-imdb {
+  height: 14px;
+}
+
 /* TMDB e IMDb impilate: una sola riga di strip, niente a capo di spazi/versione. */
 .status-credits-notices {
   display: flex;
@@ -2610,6 +2615,10 @@ button.status-version:hover {
 
   .status-credits-logo {
     height: 14px;
+  }
+
+  .status-credits-logo-imdb {
+    height: 10px;
   }
 
   .status-credits-notice {

@@ -94,6 +94,14 @@ export function HomeStatusStrip() {
           height={13340}
           className="status-credits-logo"
         />
+        {/* eslint-disable-next-line @next/next/no-img-element -- local SVG asset */}
+        <img
+          src="/rating/imdb.svg"
+          alt="IMDb"
+          width={575}
+          height={290}
+          className="status-credits-logo status-credits-logo-imdb"
+        />
         <div className="status-credits-notices">
           <a
             className="status-credits-notice"
