@@ -27,9 +27,9 @@ type PosterKind = { iso_639_1?: string | null } | null | undefined
 export const GRADIENT_PRESET_COLOR: GradientPresetValues = {
   gradientHeight: 35,
   blurIntensity: 20,
-  blurFade: 10,
+  blurFade: 60,
   blurDarkness: 30,
-  tintStrength: 100,
+  tintStrength: 75,
   blurEnabled: true,
 }
 
