@@ -179,7 +179,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<RouteP
     trendSnapshotPin, animeSnapshotPin, streamingSnapshotPin, preTrendRank, preAnimeRank, preflightMs,
   } = await runRankingPreflight({
     req, hardenedParams, mediaType, tmdbId, mapping, earlyEffMapping, sd, configOverride, configToken,
-    posterRegion, scopedUser, effTmdbKey, effMdblistKey, effTvdbKey, startTime,
+    posterRegion, scopedUser, effTmdbKey, effMdblistKey, effTvdbKey, startTime, neutralSample,
   })
   // Opt-in `rt=1`: freccia (su/giù) di movimento JW sul rank AUTOMATICO (stessa riga
   // dello snapshot da cui viene preTrendRank). Entra in cache key/ETag.
@@ -532,7 +532,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<RouteP
       configToken, posterRegion, sessionLang, rotationSelectedLang, canonicalQuality, isLandscape,
       earlyLandscape, queryPoster, queryBackdrop, showBadges, rankingBadges, sepDisplay,
       customRatingConfig, reqRatingSources, effTmdbKey, effMdblistKey, effSimklKey, preTrendRank,
-      preAnimeRank, renderAbort,
+      preAnimeRank, renderAbort, neutralSample,
     }, artwork, titleMeta, { aggregatedRating, multiRatingOnly, ratingAbort })
     ;({ aggregatedRating, multiRatingOnly, ratingAbort } = pendingRating)
 
@@ -696,7 +696,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<RouteP
     // Qualità + formati A/V (vedi quality.ts).
     const { finalQuality, finalVideoFormats } = resolveRenderQuality({
       req, sd, earlyEffSd, earlyEffMapping, qQualityParam, liveQuality, liveQualityResult,
-      minQuality, badgeQuality, demoSamples,
+      minQuality, badgeQuality, demoSamples, neutralSample,
     }, titleMeta)
 
     const locale = canonicalLang || mapping?.language || posterRegion.lang2

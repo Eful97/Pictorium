@@ -1043,9 +1043,8 @@ export interface DefaultsPreviewParams {
    *  Informazioni family shows a pertinent sample even when the demo title has
    *  no real informational badge. Absent = genuine data path. */
   previewExtra?: string | null
-  /** Preset thumbnails only: render the neutral style sample (`sample=neutral`:
-   *  neutral base, Pictorium logo, fixed genre/year/rating) instead of the
-   *  demo title. Absent = the demo title as usual. */
+  /** Preset thumbnails only: style sample (`sample=neutral`: demo title
+   *  artwork, fixed badge values). Absent = the demo title's real data. */
   neutralSample?: boolean
 }
 

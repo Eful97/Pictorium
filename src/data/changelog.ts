@@ -38,6 +38,8 @@ export const CHANGELOG: ChangelogRelease[] = [
       { type: "feature", text: "Rank and extra top badges share the same font size, shrinking only when a label does not fit" },
       { type: "feature", text: "The status page shows episode rating health, incomplete theatrical regions and flags databases older than three days" },
       { type: "feature", text: "The episode preview shows where the rating comes from and warns when a frame may be cropped on Stremio Web or Nuvio" },
+      { type: "feature", text: "Preset previews show your reference title with sample badges" },
+      { type: "feature", text: "The footer shows the IMDb logo next to the TMDB logo" },
       { type: "fix", text: "Posters update as soon as a movie changes its In theaters or Coming soon state" },
       { type: "fix", text: "Episode thumbnails that fell back to the TMDB rating refresh after 30 minutes instead of 12 hours" },
       { type: "fix", text: "Cached Trakt ratings stay visible while Trakt is rate limiting requests" },
