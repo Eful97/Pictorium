@@ -1,6 +1,6 @@
 /**
- * BetterPoster soft portrait gradient (fade 60, darkness 30, tint 75, no top
- * shade). The horizontal recipe keeps its own numbers, including top shade 50.
+ * BetterPoster soft portrait gradient (fade 60, darkness 30, tint 75). The
+ * horizontal recipe keeps its own numbers; top shade 50 comes from the flat.
  */
 import { describe, expect, it } from "vitest"
 import { BETTER_POSTER_VISUAL_DEFAULTS } from "@/lib/default-visual-presets"
@@ -16,8 +16,7 @@ describe("BetterPoster portrait velatura", () => {
     expect(v.defaultTintStrength).toBe(75)
     expect(v.defaultTopShadeHeight).toBe(25)
     expect(v.defaultGradientHeight).toBe(35)
-    // Soft gradient recipe: no top shade on portrait.
-    expect(v.defaultTopShade).toBe(0)
+    expect(v.defaultTopShade).toBe(50)
   })
 
   it("horizontal recipe is untouched: own landscape profile byte-exact", () => {
@@ -27,7 +26,6 @@ describe("BetterPoster portrait velatura", () => {
       blurFade: 100,
       blurDarkness: 100,
       tintStrength: 0,
-      topShade: 50,
     })
     // Effective landscape keeps every own number; only top surfaces as 50.
     const eff = resolveEffectiveLandscape(BETTER_POSTER_VISUAL_DEFAULTS)

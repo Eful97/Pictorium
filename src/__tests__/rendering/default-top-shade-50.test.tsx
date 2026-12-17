@@ -9,7 +9,6 @@
  *   stored profiles / personal presets / per-title mappings;
  * - applying a preset to portrait freezes the other shape's saved top (never
  *   leaks the new flat 50 into it).
- * Exception: BetterPoster portrait has no top shade (soft gradient recipe).
  * BetterPoster velatura (darkness 0 -> 30) lives in better-poster-darkness-30.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
@@ -68,13 +67,12 @@ describe("ready-seven own top 50 in both shapes (shared canonical source)", () =
 
   it.each(READY_IDS)("%s portrait flat is 50 and effective landscape is 50", (id) => {
     const entry = READY_PRESET_ENTRIES.find((e) => e.id === id)!
-    expect(portraitPresetPatch(entry.desired(true)).defaultTopShade).toBe(id === "better-poster" ? 0 : 50)
+    expect(portraitPresetPatch(entry.desired(true)).defaultTopShade).toBe(50)
     expect(resolveEffectiveLandscape(entry.desired(false))?.topShade).toBe(50)
   })
 
   it("snapshot constants carry the canonical 50 (flat, nested where present)", () => {
-    expect(BETTER_POSTER_VISUAL_DEFAULTS.defaultTopShade).toBe(0)
-    expect(BETTER_POSTER_VISUAL_DEFAULTS.landscape?.topShade).toBe(50)
+    expect(BETTER_POSTER_VISUAL_DEFAULTS.defaultTopShade).toBe(50)
     expect(MONO_VISUAL_DEFAULTS.defaultTopShade).toBe(50)
     expect(APPLE_VISUAL_DEFAULTS.defaultTopShade).toBe(50)
     expect(APPLE_VISUAL_DEFAULTS.landscape?.topShade).toBe(50)
@@ -178,25 +176,25 @@ describe("explicit stored values are respected verbatim (no migration)", () => {
 })
 
 describe("applying a preset to portrait freezes the other shape's saved top", () => {
-  it("inheriting landscape freezes the pre-edit effective (no preset flat leak)", () => {
+  it("inheriting landscape freezes the pre-edit effective (no flat-50 leak)", () => {
     const current = visualPresetValuesSchema.parse({
       ...APPLE_VISUAL_DEFAULTS,
       defaultTopShade: 10,
       landscape: {},
     }) as VisualPresetValues
     const next = applyPortraitIsolated(current, BETTER_POSTER_VISUAL_DEFAULTS)
-    expect(next.defaultTopShade).toBe(0)
+    expect(next.defaultTopShade).toBe(50)
     expect(next.landscape?.topShade).toBe(10)
   })
 
-  it("an explicit other-shape top 30 stays 30 (never overwritten by the preset flat)", () => {
+  it("an explicit other-shape top 30 stays 30 (never overwritten by the flat 50)", () => {
     const current = visualPresetValuesSchema.parse({
       ...APPLE_VISUAL_DEFAULTS,
       defaultTopShade: 10,
       landscape: { topShade: 30 },
     }) as VisualPresetValues
     const next = applyPortraitIsolated(current, BETTER_POSTER_VISUAL_DEFAULTS)
-    expect(next.defaultTopShade).toBe(0)
+    expect(next.defaultTopShade).toBe(50)
     expect(next.landscape?.topShade).toBe(30)
   })
 })
