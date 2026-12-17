@@ -44,6 +44,7 @@ export const CHANGELOG: ChangelogRelease[] = [
       { type: "fix", text: "Posters update as soon as a movie changes its In theaters or Coming soon state" },
       { type: "fix", text: "In theaters and Coming soon follow your country's cinema release date, including late local releases" },
       { type: "fix", text: "Settings preview fits 720p screens without scrolling" },
+      { type: "fix", text: "The editor preview shows the top badge in its real colour, without the gloss overlay" },
       { type: "fix", text: "Episode thumbnails that fell back to the TMDB rating refresh after 30 minutes instead of 12 hours" },
       { type: "fix", text: "Cached Trakt ratings stay visible while Trakt is rate limiting requests" },
       { type: "fix", text: "Leaving the advanced editor asks for confirmation in an in-app dialog" },

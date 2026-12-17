@@ -9,7 +9,7 @@ import type { Mapping } from "@/lib/types"
 import type { usePosterPreview } from "@/lib/usePosterPreview"
 import { EditorPanel } from "@/components/EditorPanel"
 import { PosterPreview } from "@/components/PosterPreview"
-import { PosterDepthEdge, PosterDepthSheen } from "@/components/PosterDepthGlow"
+import { PosterDepthEdge } from "@/components/PosterDepthGlow"
 import type { MobileSection } from "./useArtworkTiles"
 import type { SaveState } from "./usePosterSaveActions"
 
@@ -207,7 +207,6 @@ export function PreviewPanel({
                   landscape={ed.posterShape === "landscape"}
                 />
               </div>
-              <PosterDepthSheen sheenStrength={20} />
             </div>
           </div>
         </div>

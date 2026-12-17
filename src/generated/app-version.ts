@@ -5,4 +5,4 @@
 // APP_COMMIT: SHA corto di HEAD (quale commit gira in produzione);
 // "unknown" senza git.
 export const APP_VERSION = "2.0.2"
-export const APP_COMMIT = "f6059956"
+export const APP_COMMIT = "c8dac898"
