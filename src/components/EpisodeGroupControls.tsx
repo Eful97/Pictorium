@@ -24,11 +24,8 @@ export function EpisodeGroupControls({
   const serverKeyStatus = usePSelector((v) => v.serverKeyStatus)
   // Chiave TVDB effettiva = device oppure namespace (risolta dal server via ?u=).
   const hasTvdbKey = !!tvdbApiKey || !!serverKeyStatus?.tvdb
-  const mappingsMap = usePSelector((v) => v.mappingsMap)
+  const allMappings = usePSelector((v) => v.allMappings)
   const loadMappings = usePSelector((v) => v.loadMappings)
-  const previewPoster = usePSelector((v) => v.previewPoster)
-  const posters = usePSelector((v) => v.posters)
-  const saveConfig = usePSelector((v) => v.saveConfig)
   const ed = usePosterEditor()
 
   const [epGroups, setEpGroups] = useState<{ id: string; name: string; group_count: number; episode_count: number }[]>([])
@@ -144,10 +141,10 @@ export function EpisodeGroupControls({
     setSaving(true)
     try {
       const key = `${selected.media_type}:${selected.id}`
-      const existing = mappingsMap.get(key)
+      const existing = allMappings.find((m) => `${m.mediaType}:${m.tmdbId}` === key)
 
       if (existing) {
-        // Aggiorna solo episodeGroupId sul mapping esistente (mantiene poster clean + logo)
+        // Aggiorna solo episodeGroupId sul mapping esistente (il resto del record resta invariato)
         await http(`/api/mappings/${key}`, {
           method: "PUT",
           headers: { "Content-Type": "application/json" },
@@ -157,32 +154,21 @@ export function EpisodeGroupControls({
           }),
         })
         await loadMappings()
-      } else {
-        // Nessun mapping precedente: usa il flusso completo di saveConfig
-        // per preservare copertina clean + auto-logo best-fit (evita bug "non clean senza logo")
-        if (previewPoster) {
-          await saveConfig()
-        } else {
-          // Fallback se previewPoster non è ancora pronto: scegli il miglior clean
-          const cleanPoster = posters.find((p) => p.iso_639_1 === null) || posters[0]
-          const fallbackPath = cleanPoster?.file_path || selected.poster_path || null
-          const fallbackLang = (cleanPoster?.iso_639_1 as string | null) ?? null
-          await http("/api/mappings", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
-              tmdbId: selected.id,
-              mediaType: selected.media_type,
-              title: selected.name || selected.title || "",
-              posterPath: fallbackPath,
-              logoPath: null,
-              originalPosterPath: selected.poster_path || null,
-              language: fallbackLang,
-              episodeGroupId: ed.episodeGroupId || null,
-            }),
-          })
-          await loadMappings()
-        }
+      } else if (ed.episodeGroupId) {
+        // No record yet: store the order only. A full save here would freeze
+        // an auto poster the user never chose.
+        await http("/api/mappings", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            tmdbId: selected.id,
+            mediaType: selected.media_type,
+            title: selected.name || selected.title || "",
+            posterPath: "",
+            episodeGroupId: ed.episodeGroupId,
+          }),
+        })
+        await loadMappings()
       }
 
       setSaved(true)

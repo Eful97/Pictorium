@@ -36,7 +36,7 @@ describe("poster: saved UI language without ?lang=", () => {
     state.sd = { lang: "vi", region: "IT" }
     expect((await run("lang=fr")).canonicalLang).toBe("fr")
     expect((await run("", "de")).canonicalLang).toBe("de")
-    state.mapping = { language: "ja" }
+    state.mapping = { language: "ja", posterPath: "/p.jpg" }
     expect((await run("")).canonicalLang).toBeNull()
   })
   it("no saved lang: unchanged (null)", async () => {

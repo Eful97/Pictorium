@@ -251,9 +251,8 @@ export function usePosterSave(deps: PosterSaveDeps) {
    * Thumbnail-only save ("Save thumbnails" in the episode studio / rotation
    * toggle in the Miniature zone): PATCHes just `episodeThumbnailStills` and
    * `thumbnailRotation`. Never touches poster fields, `updatedAt`/`mv`, clean
-   * rotation state or poster caches. A missing mapping (new title) falls back
-   * to the normal full save, which is the only path that creates the record —
-   * there is no saved poster to pollute in that case.
+   * rotation state or poster caches. A missing mapping (new title) creates a
+   * settings-only record (`posterPath: ""`), never a full save.
    */
   const saveThumbnailSettings = useCallback(async (settings: ThumbnailSettingsWrite): Promise<boolean> => {
     if (!selected) return false
@@ -271,15 +270,35 @@ export function usePosterSave(deps: PosterSaveDeps) {
       return true
     } catch (error) {
       if (error instanceof ApiError && error.status === 404) {
-        // No mapping yet: thumbnail overrides need the mapping record created
-        // by the full save. No poster exists to leak into, so this fallback is
-        // the deliberate exception.
-        return (await saveConfig()) !== false
+        // No record yet: create a settings-only one. A full save here would
+        // freeze an auto poster the user never chose.
+        const stills = settings.episodeThumbnailStills
+        const rotation = settings.thumbnailRotation
+        if (!Object.keys(stills ?? {}).length && typeof rotation !== "boolean") return true
+        try {
+          await http("/api/mappings", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              tmdbId: selected.id,
+              mediaType: selected.media_type,
+              title: selected.name || selected.title || "",
+              posterPath: "",
+              episodeThumbnailStills: stills ?? undefined,
+              thumbnailRotation: rotation ?? undefined,
+            }),
+          })
+          await loadMappings()
+          return true
+        } catch {
+          import("sonner").then(({ toast }) => toast.error(t("ui.saveError")))
+          return false
+        }
       }
       import("sonner").then(({ toast }) => toast.error(t("ui.saveError")))
       return false
     }
-  }, [selected, loadMappings, saveConfig])
+  }, [selected, loadMappings])
 
   return { selectPoster, selectLogo, removeLogo, selectBackdrop, removeBackdrop, saveConfig, saveCoverOnly, saveThumbnailSettings }
 }

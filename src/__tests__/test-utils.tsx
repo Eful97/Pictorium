@@ -98,6 +98,7 @@ export const MOCK_CTX: PictoriumCtx = {
   removeRecentSearch: stubFn,
   clearRecentSearches: stubFn,
   mappings: [],
+  allMappings: [],
   settingsRef: { current: null },
   langRef: { current: null },
   setLangOpen: stubFn,
@@ -201,7 +202,7 @@ export const MOCK_CTX: PictoriumCtx = {
 }
 
 export function createWrapper(overrides?: Partial<PictoriumCtx>) {
-  const ctx = { ...MOCK_CTX, ...overrides }
+  const ctx = { ...MOCK_CTX, allMappings: overrides?.mappings ?? [], ...overrides }
   return function Wrapper({ children }: { children: ReactNode }) {
     return (
       <ThemeProvider>

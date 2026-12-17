@@ -11,7 +11,7 @@ import type { AggregatedRatings } from "../ratings"
 import { isSavedOriginalPoster } from "../rotation-language"
 import { normalizeSeasonalThemeChoice } from "../seasonal-theme"
 import { TEXT_LOGO_DEFAULT_FONT } from "../text-logo"
-import { type Mapping, type PosterShape, type SearchResult, effectiveMappingForShape } from "../types"
+import { type Mapping, type PosterShape, type SearchResult, effectiveMappingForShape, isPosterMapping } from "../types"
 import { readStoredDefaultBadgeItemTransforms } from "../useDefaults"
 import type { ImageLists } from "../utils"
 
@@ -375,6 +375,8 @@ export async function openPosterBrowserImpl(ed: OpenPosterBrowserImplEditor, p: 
   } else {
     existing = getMappingsList().find((m) => m.mediaType === itemType && m.tmdbId === itemId) ?? null
   }
+  // A settings-only record is not a saved poster: the title opens as new.
+  if (!isPosterMapping(existing)) existing = null
   navigation.setSelected(item)
   navigation.setSelectedLogo(null)
   setLogoAutoSelected(false)

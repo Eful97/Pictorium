@@ -266,7 +266,7 @@ export function usePictorium(): PictoriumCtx {
       : getRegionDef(editorCtx.defaultRegion).lang
   const search = useSearch(tmdbKey, tmdbLang, serverHasTmdbKey)
   const {
-    mappings, mappingsMap, loadMappings, removeMapping, exportData, importData, isMappingsHydrated,
+    mappings, allMappings, mappingsMap, loadMappings, removeMapping, exportData, importData, isMappingsHydrated,
     getMappingsList, waitForMappingsHydrated,
   } = useMappingsStore()
   const {
@@ -678,7 +678,7 @@ export function usePictorium(): PictoriumCtx {
   // wipe in-memory tweaks (open already synced styles beforehand, the refresh
   // must also not revert a just-changed region).
   const applyLoadedSelection = (data: ImageLists, details: { original_language: string; title?: string | null; name?: string | null }, item: SearchResult, skipDefaultsSync = false, openShapeOverride?: PosterShape, mappingOverride?: Mapping | null) => {
-    return applyLoadedSelectionImpl(editorCtx, { applyFreshLandscapeDefaults, data, details, item, landscapeDefaults, lang, logoScaleDefaultFor, mappingOverride, mappingsMap, navigation, openShapeOverride, setTitleOrigLang, skipDefaultsSync })
+    return applyLoadedSelectionImpl(editorCtx, { applyFreshLandscapeDefaults, data, details, item, landscapeDefaults, lang, logoScaleDefaultFor, mappingOverride, mappingsMap, navigation, openShapeOverride, savedRecord: getMappingsList().find((m) => m.mediaType === item.media_type && m.tmdbId === item.id) ?? null, setTitleOrigLang, skipDefaultsSync })
   }
 
   // --- Rank-effect scala titolo (correzione c1) ---
@@ -895,7 +895,7 @@ export function usePictorium(): PictoriumCtx {
     titleOf, yearOf, posterUrl,
     trending: trending.trending, trendingError: trending.trendingError, trendingStatus: trending.trendingStatus, trendingUpdatedAt: trending.trendingUpdatedAt, streamingCharts: trending.streamingCharts, platformErrors: trending.platformErrors, mdblistAnimeList: trending.mdblistAnimeList, animeStatus: trending.animeStatus, animeSource: trending.animeSource, animeUpdatedAt: trending.animeUpdatedAt, refreshNonce: trending.refreshNonce,
     STREAMING_PLATFORMS, loadMappings,
-    query: search.query, results: search.results, searching: search.searching, error: search.error, setError: search.setError, totalResults: search.totalResults, totalPages: search.totalPages, searchPage: search.searchPage, recentSearches: search.recentSearches, mappings,
+    query: search.query, results: search.results, searching: search.searching, error: search.error, setError: search.setError, totalResults: search.totalResults, totalPages: search.totalPages, searchPage: search.searchPage, recentSearches: search.recentSearches, mappings, allMappings,
 
     settingsRef, langRef,
     setLangOpen, langOpen, pickLang,
@@ -949,6 +949,7 @@ export function usePictorium(): PictoriumCtx {
     mappingsMap, tmdbKey, search.query, search.results, search.searching, search.totalResults, search.totalPages, search.searchPage, search.recentSearches, search.clearRecentSearches,
     search.doSearch, search.loadMore, search.loadMoreFiltered, search.retryFailed, search.failedPage, search.hasSearched, search.error,
     mappings,
+    allMappings,
     langOpen, settingsOpen, showLangPicker,
     tmdbKeyInput, showKey, copied, mdblistApiKey, tvdbApiKey,
     serverHasTmdbKey,

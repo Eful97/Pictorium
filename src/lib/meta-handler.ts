@@ -32,7 +32,7 @@ import { getScopedUserId, userExists, scopedRateLimitKey } from "@/lib/user-auth
 import { touchUserActivity } from "@/lib/user-activity"
 import { buildStremioPosterUrl, stremioPosterShape } from "@/lib/stremio-poster-url"
 import { mappingHasBothShapeBases } from "@/lib/catalog-shape"
-import { isPosterShape } from "@/lib/types"
+import { isPosterMapping, isPosterShape } from "@/lib/types"
 import { normalizeSeasonalTheme, resolveEffectiveSeasonalTheme } from "@/lib/seasonal-theme"
 import { getOriginFromRequest } from "@/lib/poster-public-url"
 import { enrichVideosWithTvdbDetailed, tvdbLanguageForContentLanguage } from "@/lib/tvdb"
@@ -625,7 +625,8 @@ async function pictoriumPosterUrl(
   const serverDefaults = scopedUser ? await getServerDefaultsForUser(scopedUser) : await getServerDefaultsChecked()
   const userConfig = configParam ? decodeConfig(configParam) : null
   const defaults = userConfig ? { ...serverDefaults, ...userConfig } : serverDefaults
-  const mapping = await getById(type === "series" ? "tv" : "movie", id, scopedUser)
+  const row = await getById(type === "series" ? "tv" : "movie", id, scopedUser)
+  const mapping = isPosterMapping(row) ? row : null
   // Dual-format saved title (both base families): serve both canvases,
   // `poster` = portrait (same contract as the catalogs). Single-format
   // titles keep the historical shape resolution byte-identically.

@@ -8,44 +8,10 @@ import { checkAdminToken, isSameOrigin, adminAuthResponse, originMismatchRespons
 import { checkUserAuth, getScopedUserId, extractUserParam, invalidUserResponse, isMultiUserEnabled, userAuthResponse, scopedRateLimitKey } from "@/lib/user-auth"
 import { readJsonBody, BodyTooLargeError, DEFAULT_MAX_BODY_BYTES } from "@/lib/read-body"
 import { sanitizeEpisodeThumbnailStills, MAX_EPISODE_STILL_OVERRIDES } from "@/lib/episode-stills"
-import type { Mapping } from "@/lib/types"
+import { isPosterMapping, type Mapping } from "@/lib/types"
 import { rotationLockKey, SAVE_LOCK_WAIT_MS, withRotationLock } from "@/lib/poster-rotation"
 
 type RouteParams = { id: string }
-
-/**
- * Keys a mapping can carry WITHOUT holding any poster customization.
- *
- * `posterPath` is deliberately NOT here: it is the saved cover identity and a
- * full save always writes it, so a mapping that has it is a poster mapping and
- * must never be removed by a thumbnail delete.
- */
-const THUMBNAIL_ONLY_MAPPING_KEYS: ReadonlySet<string> = new Set([
-  "tmdbId",
-  "mediaType",
-  "title",
-  "updatedAt",
-  "episodeThumbnailStills",
-  "thumbnailRotation",
-  "originalPosterPath",
-  "language",
-  "genreName",
-  "voteAverage",
-  "trendRank",
-  "trendPeriod",
-  "imdbId",
-  "wikidataId",
-  "tvType",
-  "tvStatus",
-  "releaseDate",
-  "firstAirDate",
-  "episodeGroupId",
-])
-
-/** True when the mapping carries at least one poster-facing input. */
-function hasPosterData(mapping: Mapping): boolean {
-  return Object.keys(mapping).some((key) => !THUMBNAIL_ONLY_MAPPING_KEYS.has(key))
-}
 
 function resolveScope(req: NextRequest): { scoped: string | null; error?: Response } {
   const rawUser = extractUserParam(req)
@@ -278,8 +244,8 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<Rout
     }
     const stillEntries = next.episodeThumbnailStills ? Object.keys(next.episodeThumbnailStills).length : 0
     const hasThumbnailData = stillEntries > 0 || typeof next.thumbnailRotation === "boolean"
-    if (!hasThumbnailData && !hasPosterData(next)) {
-      // The mapping only ever held thumbnail customization (no poster input):
+    if (!hasThumbnailData && !next.episodeGroupId && !isPosterMapping(next)) {
+      // The mapping only ever held thumbnail customization (no poster, no order):
       // removing it is the clean equivalent of clearing the last thumbnail keys.
       // Full saves always carry poster data, so this never deletes a saved poster.
       await remove(type as "movie" | "tv", tmdbId, scoped)

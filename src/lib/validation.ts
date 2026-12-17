@@ -110,7 +110,8 @@ export const mappingSchema = z.object({
   tmdbId: z.number().int().positive(),
   mediaType: z.enum(["movie", "tv"]),
   title: z.string().min(1),
-  posterPath: z.string().min(1),
+  // "" = settings-only record (see `isPosterMapping`).
+  posterPath: z.string(),
   // Base image esterna (custom URL import): solo http/https, max 2000 char.
   // La sicurezza SSRF non dipende dallo schema ma dai check al render
   // (allowlist + DNS/IP + redirect manuali): qui si rifiuta solo il non-URL.
