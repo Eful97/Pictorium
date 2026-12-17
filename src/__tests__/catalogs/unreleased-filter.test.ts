@@ -3,11 +3,16 @@ import { beforeEach, describe, expect, it, vi } from "vitest"
 const getDetails = vi.fn()
 const detectPreDigital = vi.fn()
 const tmdbFindByImdb = vi.fn()
+const lookupTheatrical = vi.fn()
+vi.mock("@/lib/theatrical-remote", () => ({ lookupTheatrical: (...a: unknown[]) => lookupTheatrical(...a) }))
 vi.mock("@/lib/tmdb", () => ({
   getDetails: (...a: unknown[]) => getDetails(...a),
   tmdbFindByImdb: (...a: unknown[]) => tmdbFindByImdb(...a),
 }))
-vi.mock("@/lib/pre-digital-detect", () => ({ detectPreDigital: (...a: unknown[]) => detectPreDigital(...a) }))
+vi.mock("@/lib/pre-digital-detect", async (importOriginal) => ({
+  ...await importOriginal<typeof import("@/lib/pre-digital-detect")>(),
+  detectPreDigital: (...a: unknown[]) => detectPreDigital(...a),
+}))
 
 import {
   __resetUnreleasedVerdicts,
@@ -38,6 +43,7 @@ describe("filterUnreleasedMovies", () => {
     __resetUnreleasedVerdicts()
     getDetails.mockReset()
     detectPreDigital.mockReset()
+    lookupTheatrical.mockReset().mockReturnValue({ covered: false, entry: null })
   })
 
   it("hides only pre-digital movies, keeps order, fail-open on errors", async () => {
@@ -70,6 +76,23 @@ describe("filterUnreleasedMovies", () => {
     const out = await filterUnreleasedMovies(res([movie(9)]), ctx)
     expect((await out.json()).metas).toHaveLength(1)
     expect(detectPreDigital).not.toHaveBeenCalled()
+  })
+
+  it("old release_date but listed in the database: detection runs", async () => {
+    lookupTheatrical.mockReturnValue({ covered: true, entry: { phase: "upcoming", theatrical: null, digital: null } })
+    getDetails.mockResolvedValue({ id: 9, title: "Late", release_date: "2001-01-01" })
+    detectPreDigital.mockResolvedValue({ phase: "upcoming", digitalDate: null, jwAvailable: false })
+    const out = await filterUnreleasedMovies(res([movie(9)]), ctx)
+    expect((await out.json()).metas).toHaveLength(0)
+    expect(lookupTheatrical).toHaveBeenCalledWith(9, "IT")
+  })
+
+  it("old title gated before the database loads is rechecked once it does", async () => {
+    getDetails.mockResolvedValue({ id: 9, title: "Late", release_date: "2001-01-01" })
+    detectPreDigital.mockResolvedValue({ phase: "upcoming", digitalDate: null, jwAvailable: false })
+    expect((await (await filterUnreleasedMovies(res([movie(9)]), ctx)).json()).metas).toHaveLength(1)
+    lookupTheatrical.mockReturnValue({ covered: true, entry: { phase: "upcoming", theatrical: null, digital: null } })
+    expect((await (await filterUnreleasedMovies(res([movie(9)]), ctx)).json()).metas).toHaveLength(0)
   })
 
   it("caches verdicts per region+tmdbId", async () => {

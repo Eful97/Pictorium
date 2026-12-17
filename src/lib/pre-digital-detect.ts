@@ -5,6 +5,8 @@ import {
   availabilityProbeCanMatter,
   extractDigitalReleaseDate,
   extractProviderAvailability,
+  extractTheatricalReleaseDate,
+  isWithinDetectionWindow,
   resolveTheatricalPhase,
   type TheatricalPhase,
 } from "@/lib/pre-release"
@@ -21,7 +23,8 @@ import {
  *    TMDB leggero fa da uscita anticipata se nel frattempo è diventato digitale.
  * 2. Senza snapshot utilizzabile (non caricato, scaduto, regione assente):
  *    TMDB release_dates (type 4) + watch providers, e JustWatch solo se il
- *    verdetto può ancora cambiare (`availabilityProbeCanMatter`).
+ *    verdetto può ancora cambiare (`availabilityProbeCanMatter`). La data al
+ *    cinema è quella regionale (type 2/3), con `release_date` come riserva.
  *
  * Il tetto di tempo resta al chiamante (ognuno ha il proprio budget).
  * Ogni errore è fail-open: il verdetto resta com'è, mai un flip per un buco dati.
@@ -51,6 +54,14 @@ async function safe<T>(fn: () => Promise<T>): Promise<T | null> {
   } catch {
     return null
   }
+}
+
+/**
+ * Gate dei chiamanti: un titolo presente nello snapshot va rilevato anche se la
+ * `release_date` principale è fuori finestra (uscita regionale molto successiva).
+ */
+export function shouldDetectPreDigital(tmdbId: number, regionCode: string, releaseDate: string | null): boolean {
+  return !!lookupTheatrical(tmdbId, regionCode).entry || isWithinDetectionWindow(releaseDate)
 }
 
 export async function detectPreDigital(input: PreDigitalDetectInput): Promise<PreDigitalDetection> {
@@ -92,11 +103,13 @@ async function detectLive(input: PreDigitalDetectInput): Promise<PreDigitalDetec
     safe(() => tmdbApi.getWatchProviders("movie", tmdbId, apiKey, signal, timeoutMs)),
   ])
   const digitalDate = relDates ? extractDigitalReleaseDate(relDates, regionCode) : null
+  const regional = relDates ? extractTheatricalReleaseDate(relDates, regionCode) : null
+  const theatrical = regional ?? theatricalDate
   // Solo un esito positivo dei watch providers cambia il verdetto (l'assenza è
   // dato ignoto, mai false).
   let jwAvailable: boolean | null = extractProviderAvailability(wp, regionCode) === true ? true : null
   if (jwAvailable !== true) {
-    if (availabilityProbeCanMatter(theatricalDate, digitalDate)) {
+    if (availabilityProbeCanMatter(theatrical, digitalDate)) {
       const jw = await safe(() => hasJWOffers(tmdbId, "MOVIE", title, regionCode, signal))
       if (jw !== null) jwAvailable = jw
     } else {
@@ -105,6 +118,11 @@ async function detectLive(input: PreDigitalDetectInput): Promise<PreDigitalDetec
       jwAvailable = false
     }
   }
-  const phase = resolveTheatricalPhase({ mediaType: "movie", theatricalDate, digitalDate, jwAvailable })
+  // Uscita regionale futura senza data digitale né offerte: "Prossimamente"
+  // anche se JW non risponde. Non vale per la riserva `release_date`.
+  const regionalUpcoming = !!regional && Date.parse(regional) > Date.now() && !digitalDate && jwAvailable !== true
+  const phase = regionalUpcoming
+    ? "upcoming"
+    : resolveTheatricalPhase({ mediaType: "movie", theatricalDate: theatrical, digitalDate, jwAvailable })
   return { phase, digitalDate, jwAvailable }
 }

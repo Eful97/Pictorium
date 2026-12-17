@@ -25,6 +25,15 @@ vi.mock("@/lib/custom-rating", async (importOriginal) => ({
   ...await importOriginal<typeof import("@/lib/custom-rating")>(),
   fetchCustomRatings: vi.fn(async () => []),
 }))
+const theatricalEntry = vi.hoisted(() => ({ current: null as null | { phase: "upcoming"; theatrical: string | null; digital: string | null } }))
+vi.mock("@/lib/theatrical-remote", async (importOriginal) => {
+  const mod = await importOriginal<typeof import("@/lib/theatrical-remote")>()
+  return {
+    ...mod,
+    lookupTheatrical: (...a: Parameters<typeof mod.lookupTheatrical>) =>
+      theatricalEntry.current ? { covered: true, entry: theatricalEntry.current } : mod.lookupTheatrical(...a),
+  }
+})
 vi.mock("@/lib/multi-rating-renderer", () => ({ renderMultiRatings: vi.fn(async () => null) }))
 
 vi.mock("@/lib/rate-limit", () => ({
@@ -222,6 +231,7 @@ describe("GET /api/poster pre-release detection (mocked production route)", () =
   })
 
   afterEach(() => {
+    theatricalEntry.current = null
     cacheClear()
     __resetTMDBSessionCache()
   })
@@ -242,6 +252,12 @@ describe("GET /api/poster pre-release detection (mocked production route)", () =
   it("pre OFF: detection still runs, but nothing is applied (beige path)", async () => {
     const pre = await debugOf("&pre=0")
     expect(pre).toMatchObject({ enabled: false, detected: true, applied: false })
+    expect(mockedGetReleaseDates).toHaveBeenCalled()
+  })
+
+  it("old release_date but listed in the database: detection runs", async () => {
+    theatricalEntry.current = { phase: "upcoming", theatrical: null, digital: "2099-01-01" }
+    expect((await debugOf("&pre=1&rd=2001-05-01")).detected).toBe(true)
     expect(mockedGetReleaseDates).toHaveBeenCalled()
   })
 

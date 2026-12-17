@@ -659,10 +659,12 @@ ON). Assente/OFF = comportamento e byte identici, zero I/O in più.
   righe `type: movie`; le serie restano sempre.
 - **Rilevatore condiviso** `lib/pre-digital-detect.ts` (stessa precedenza del
   badge poster: JustWatch > TMDB `release_dates` type 4 > watch providers ->
-  `resolveTheatricalPhase`), regione = `region.code` del catalogo come il
+  `resolveTheatricalPhase`; nel ramo live la data al cinema è quella regionale
+  TMDB type 2/3, riserva `release_date`, e una data regionale futura senza
+  digitale né offerte è `upcoming` anche con JW ignoto), regione = `region.code` del catalogo come il
   poster. Poster e catalogo concordano: nascosto = fase `upcoming|inTheaters`.
 - **Costi/fail-open**: film oltre la finestra (`isWithinDetectionWindow`, 365gg)
-  = zero rete; verdetti cachati per (regione, tmdbId) (nascosto 6h, visibile
+  e assenti dallo snapshot (`shouldDetectPreDigital`) = nessun rilevamento; verdetti cachati per (regione, tmdbId) (nascosto 6h, visibile
   24h, ignoto non cachato); id `tt` risolti via `tmdbFindByImdb` con mappa
   stabile; concorrenza 5, 2.5s per titolo, 3s per pagina; qualsiasi
   errore/timeout = titolo visibile.
