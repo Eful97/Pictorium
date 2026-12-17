@@ -715,7 +715,7 @@ export function SettingsPanel({ setSettingsOpen, exportData, importData, mobile,
                 data-testid={`format-target-${shape}`}
                 aria-pressed={editTargetShape === shape}
                 onClick={() => requestShapeChange(shape)}
-                className={`flex-1 min-w-0 min-h-[44px] md:min-h-0 py-1.5 px-1.5 sm:px-3 rounded-lg text-[11px] leading-tight font-semibold transition cursor-pointer touch-manipulation ${
+                className={`flex-1 sm:flex-auto min-w-0 min-h-[44px] md:min-h-0 py-1.5 px-1.5 sm:px-3 rounded-lg text-[11px] leading-tight font-semibold transition cursor-pointer touch-manipulation ${
                   editTargetShape === shape
                     ? "bg-white/15 text-foreground shadow-sm"
                     : "text-muted hover:bg-white/5 hover:text-zinc-200"
