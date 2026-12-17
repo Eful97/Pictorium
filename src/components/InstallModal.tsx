@@ -354,7 +354,7 @@ export function InstallModal({
       isOpen={isOpen}
       onClose={onClose}
       labelledBy="install-hub-title"
-      className="max-w-md w-full max-h-[90vh] overflow-y-auto p-0 space-y-0"
+      className="max-w-md md:max-w-3xl w-full max-h-[90vh] overflow-y-auto p-0 space-y-0"
     >
       <div className="w-full flex flex-col">
         {/* Header */}
@@ -420,7 +420,9 @@ export function InstallModal({
               : {})}
             hidden={hasTabs && activeTab !== "stremio"}
           >
-            <div className="space-y-4">
+            {/* Da md: scelta e azioni a sinistra, altro dispositivo e controlli a destra. */}
+            <div className="grid gap-4 md:grid-cols-2 md:items-start md:gap-5">
+            <div className="space-y-4 min-w-0">
               {/* 1. Titolo "Cosa vuoi includere?" */}
               <div className="space-y-2">
                 <h3 id="install-mode-heading" dir="auto" className="text-xs sm:text-sm font-semibold text-zinc-200">
@@ -505,6 +507,8 @@ export function InstallModal({
                 </a>
               </div>
 
+            </div>
+            <div className="space-y-4 min-w-0">
               {/* 6. Sezione espandibile QR code (desktop e mobile) */}
               <details className="border border-white/10 bg-white/[0.02] rounded-xl overflow-hidden group">
                 <summary
@@ -524,6 +528,7 @@ export function InstallModal({
 
               {/* Live diagnostics of the selected context: never blocking. */}
               <InstallCheckSection manifestUrl={resolvedManifestUrl} />
+            </div>
             </div>
           </div>
 

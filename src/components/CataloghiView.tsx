@@ -20,9 +20,10 @@ import { rankingSourceBrowsingName, resolveCatalogDisplayName } from "@/lib/rank
 import { posterUrl } from "@/lib/utils"
 import { userFetch } from "@/lib/http"
 import { currentPathUuid } from "@/lib/user-token"
-import { X, Check, ListPlus, Plus, Trash2, Film, Tv, Shuffle, Power, SlidersHorizontal, Home, RefreshCw } from "lucide-react"
+import { ChevronDown, X, Check, ListPlus, Plus, Trash2, Film, Tv, Shuffle, Power, SlidersHorizontal, Home, RefreshCw } from "lucide-react"
 import { StreamingCatalogDialog } from "@/components/StreamingCatalogDialog"
 import { JwDynamicCatalogDialog } from "@/components/JwDynamicCatalogDialog"
+import { MenuItem } from "@/components/ui/MenuItem"
 import { StreamingCatalogCard } from "@/components/StreamingCatalogCard"
 import { CatalogSourceBadge } from "@/components/CatalogSourceBadge"
 import { PublicationLine } from "@/components/PublicationLine"
@@ -762,6 +763,18 @@ export function CataloghiView() {
   const [isManagerOpen, setIsManagerOpen] = useState(false)
   const [isStreamDialogOpen, setIsStreamDialogOpen] = useState(false)
   const [isJwDynOpen, setIsJwDynOpen] = useState(false)
+  const [isAddMenuOpen, setIsAddMenuOpen] = useState(false)
+  const addMenuRef = useRef<HTMLDivElement>(null)
+  // Listener sul documento, non un backdrop `fixed`: la vista ha un transform
+  // (animazione d'entrata) che lo confinerebbe al riquadro centrale.
+  useEffect(() => {
+    if (!isAddMenuOpen) return
+    const close = (e: PointerEvent) => {
+      if (!addMenuRef.current?.contains(e.target as Node)) setIsAddMenuOpen(false)
+    }
+    document.addEventListener("pointerdown", close)
+    return () => document.removeEventListener("pointerdown", close)
+  }, [isAddMenuOpen])
   const addCustomCatalog = usePSelector((v) => v.addCustomCatalog)
   const [refreshing, setRefreshing] = useState(false)
 
@@ -978,34 +991,51 @@ export function CataloghiView() {
               </button>
               <CatalogManagerModal isOpen={isManagerOpen} onClose={() => setIsManagerOpen(false)} />
             </div>
-            <div className="relative">
+            {/* Un solo "Aggiungi": le quattro strade stanno nel menu, i dialog
+                restano ancorati a questo stesso contenitore. */}
+            <div ref={addMenuRef} className="relative" onKeyDown={(e) => { if (e.key === "Escape") setIsAddMenuOpen(false) }}>
               <button
                 type="button"
+                aria-haspopup="menu"
+                aria-expanded={isAddMenuOpen}
                 onClick={(e) => {
                   e.stopPropagation()
-                  setIsAddAddonOpen((prev) => !prev)
                   setIsAddCustomOpen(false)
+                  setIsAddAddonOpen(false)
+                  setIsAddMenuOpen((prev) => !prev)
                 }}
-                title={t("ui.addonModeHint")}
-                className="flex items-center gap-2 px-3.5 py-2 rounded-xl bg-surface2 border border-white/10 hover:border-white/20 text-zinc-200 text-xs font-semibold hover:text-white active:scale-95 transition shadow-sm"
-              >
-                <ListPlus className="w-4 h-4" />
-                <span>{t("ui.addonMode")}</span>
-              </button>
-              <AddonCatalogModal isOpen={isAddAddonOpen} onClose={() => setIsAddAddonOpen(false)} />
-            </div>
-            <div className="relative">
-              <button
-                type="button"
-                onClick={(e) => {
-                  e.stopPropagation()
-                  setIsStreamDialogOpen((prev) => !prev)
-                }}
-                className="flex items-center gap-2 px-3.5 py-2 rounded-xl bg-surface2 border border-white/10 hover:border-white/20 text-zinc-200 text-xs font-semibold hover:text-white active:scale-95 transition shadow-sm"
+                className="flex items-center gap-2 px-4 py-2 rounded-xl bg-accent-orange-strong text-white text-xs font-semibold hover:bg-accent-orange-strong/90 active:scale-95 transition shadow-md"
               >
                 <Plus className="w-4 h-4" />
-                <span>{t("ui.streamAddTop10")}</span>
+                <span>{t("ui.addCatalog")}</span>
+                <ChevronDown className={`w-3.5 h-3.5 transition-transform ${isAddMenuOpen ? "rotate-180" : ""}`} />
               </button>
+              {isAddMenuOpen && (
+                  <div
+                    role="menu"
+                    className="absolute left-0 sm:left-auto sm:right-0 top-full mt-2 z-50 w-72 max-w-[calc(100vw-24px)] flex flex-col gap-1 p-2 rounded-2xl bg-surface border border-border shadow-2xl shadow-black/50 animate-fade-scale-in"
+                  >
+                    {[
+                      { label: t("ui.customCatalogs"), icon: <ListPlus className="w-4 h-4" />, open: setIsAddCustomOpen },
+                      { label: t("ui.addonMode"), icon: <ListPlus className="w-4 h-4" />, open: setIsAddAddonOpen },
+                      { label: t("ui.streamAddTop10"), icon: <Plus className="w-4 h-4" />, open: setIsStreamDialogOpen },
+                      { label: t("ui.jwDynAdd"), icon: <Plus className="w-4 h-4" />, open: setIsJwDynOpen },
+                    ].map((entry) => (
+                      <MenuItem
+                        key={entry.label}
+                        icon={entry.icon}
+                        label={entry.label}
+                        onClick={() => {
+                          setIsAddMenuOpen(false)
+                          setIsAddCustomOpen(false)
+                          setIsAddAddonOpen(false)
+                          entry.open(true)
+                        }}
+                      />
+                    ))}
+                  </div>
+              )}
+              <AddonCatalogModal isOpen={isAddAddonOpen} onClose={() => setIsAddAddonOpen(false)} />
               <StreamingCatalogDialog
                 isOpen={isStreamDialogOpen}
                 onClose={() => setIsStreamDialogOpen(false)}
@@ -1013,19 +1043,6 @@ export function CataloghiView() {
                 isLegacy={!isStreamingOptIn}
                 onAddBatch={addStreamingSelections}
               />
-            </div>
-            <div className="relative">
-              <button
-                type="button"
-                onClick={(e) => {
-                  e.stopPropagation()
-                  setIsJwDynOpen((prev) => !prev)
-                }}
-                className="flex items-center gap-2 px-3.5 py-2 rounded-xl bg-surface2 border border-white/10 hover:border-white/20 text-zinc-200 text-xs font-semibold hover:text-white active:scale-95 transition shadow-sm"
-              >
-                <Plus className="w-4 h-4" />
-                <span>{t("ui.jwDynAdd")}</span>
-              </button>
               <JwDynamicCatalogDialog
                 isOpen={isJwDynOpen}
                 onClose={() => setIsJwDynOpen(false)}
@@ -1033,20 +1050,6 @@ export function CataloghiView() {
                 existingUrls={customCatalogs.map((c) => c.url)}
                 onAdd={addCustomCatalog}
               />
-            </div>
-            <div className="relative">
-              <button
-                type="button"
-                onClick={(e) => {
-                  e.stopPropagation()
-                  setIsAddCustomOpen((prev) => !prev)
-                  setIsAddAddonOpen(false)
-                }}
-                className="flex items-center gap-2 px-4 py-2 rounded-xl bg-accent-orange-strong text-white text-xs font-semibold hover:bg-accent-orange-strong/90 active:scale-95 transition shadow-md"
-              >
-                <ListPlus className="w-4 h-4" />
-                <span>{t("ui.addCatalog")}</span>
-              </button>
               <CustomCatalogModal isOpen={isAddCustomOpen} onClose={() => setIsAddCustomOpen(false)} />
             </div>
           </div>

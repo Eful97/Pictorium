@@ -48,10 +48,10 @@ export function EditorPanel({ title, tabs, activeTab, onTabChange, headerRight, 
     <section aria-label={ariaLabel} className={`editor-panel rounded-2xl border border-white/10 bg-zinc-950/75 shadow-2xl shadow-black/40 backdrop-blur-xl ${className}`}>
       {(title || tabs) && (
         <div className="editor-panel-header">
-          <div className="flex gap-1 overflow-x-auto scrollbar-none flex-1 min-w-0 items-center">
+          <div className="flex gap-1 overflow-x-auto scrollbar-none flex-1 min-w-0 items-center lg:flex-wrap lg:overflow-visible">
             {title && <h3 className="text-[13px] font-semibold text-muted uppercase tracking-wider shrink-0">{title}</h3>}
             {tabs && (
-              <div className="flex gap-1 overflow-x-auto scrollbar-none" role="tablist" onKeyDown={handleKeyDown}>
+              <div className="flex gap-1 overflow-x-auto scrollbar-none lg:flex-wrap lg:overflow-visible" role="tablist" onKeyDown={handleKeyDown}>
                 {tabs.map((tab) => (
                   <button type="button"
                     key={tab.key}

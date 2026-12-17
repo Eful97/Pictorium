@@ -16,10 +16,21 @@ import { ChevronLeft, ChevronRight } from "lucide-react"
 function SecurePosterImg({ url, loading }: { url: string; loading: "eager" | "lazy" }) {
   const tmdbKey = usePSelector((v) => v.tmdbKey)
   const src = useSecurePosterUrl(url, tmdbKey)
-  const [last, setLast] = useState(src)
-  if (src && src !== last) setLast(src)
-  // eslint-disable-next-line @next/next/no-img-element -- poster dinamico /api/poster
-  return <img src={src ?? last ?? undefined} alt="" loading={loading} decoding="async" />
+  // Due strati: il nuovo poster sfuma sopra il precedente.
+  const [shot, setShot] = useState<{ cur: string | null; prev: string | null }>({ cur: src, prev: null })
+  // Sotto resta solo un poster davvero caricato (mai l'URL provvisorio).
+  const [loaded, setLoaded] = useState<string | null>(null)
+  if (src && src !== shot.cur) setShot({ cur: src, prev: shot.cur !== null && shot.cur === loaded ? shot.cur : shot.prev })
+  return (
+    <>
+      {shot.prev ? (
+        // eslint-disable-next-line @next/next/no-img-element -- poster dinamico /api/poster
+        <img key={shot.prev} className="hero-shot" src={shot.prev} alt="" decoding="async" />
+      ) : null}
+      {/* eslint-disable-next-line @next/next/no-img-element -- poster dinamico /api/poster */}
+      <img key={shot.cur ?? "empty"} className={shot.prev ? "hero-shot hero-shot-in" : "hero-shot"} src={shot.cur ?? undefined} onLoad={() => setLoaded(shot.cur)} alt="" loading={loading} decoding="async" />
+    </>
+  )
 }
 
 // Poster statico di riserva, usato solo finché il trending non è caricato o se
@@ -62,6 +73,16 @@ export function HomeHero({ search }: { search?: ReactNode }) {
   // con prefers-reduced-motion non parte.
   const [auto, setAuto] = useState(true)
   const stop = () => setAuto(false)
+
+  // Parola rotante del titolo: `heroTitleAccent` è una lista separata da "|".
+  const words = t("ui.heroTitleAccent").split("|")
+  const [wordIndex, setWordIndex] = useState(0)
+  useEffect(() => {
+    if (words.length < 2 || typeof window.matchMedia !== "function" || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return
+    const id = setInterval(() => setWordIndex((i) => i + 1), 2600)
+    return () => clearInterval(id)
+  }, [words.length])
+  const word = words[wordIndex % words.length]
 
   // Namespace utente (?u=) per il poster: senza, il server non può risolvere le
   // chiavi salvate nel profilo e risponde 503 su profilo fresco. A `/` è
@@ -144,7 +165,11 @@ export function HomeHero({ search }: { search?: ReactNode }) {
       <div className="home-hero-copy">
         <h1 className="home-hero-title animate-fade-up" style={{ animationDelay: "0ms" }}>
           {t("ui.heroTitleLead")}
-          <span className="accent-word">{t("ui.heroTitleAccent")}</span>
+          {/* Le parole invisibili riservano la larghezza della più lunga: niente reflow. */}
+          <span className="hero-rotator">
+            <span key={word} className="accent-word">{word}</span>
+            {words.length > 1 && words.map((w) => <span key={w} className="hero-rotator-sizer" aria-hidden="true">{w}</span>)}
+          </span>
           {t("ui.heroTitleTail")}
         </h1>
         <p className="home-hero-sub mt-3 animate-fade-up" style={{ animationDelay: "140ms" }}>{t("ui.heroSubtitle")}</p>

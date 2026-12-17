@@ -48,7 +48,16 @@ export function PosterCarousel() {
         : null
     io?.observe(el)
     document.addEventListener("visibilitychange", apply)
+    // Riflettore: il CSS illumina il muro attorno a --mx/--my (solo mouse).
+    const spot = (e: PointerEvent) => {
+      if (e.pointerType !== "mouse") return
+      const r = el.getBoundingClientRect()
+      el.style.setProperty("--mx", `${Math.round(e.clientX - r.left)}px`)
+      el.style.setProperty("--my", `${Math.round(e.clientY - r.top)}px`)
+    }
+    window.addEventListener("pointermove", spot, { passive: true })
     return () => {
+      window.removeEventListener("pointermove", spot)
       io?.disconnect()
       document.removeEventListener("visibilitychange", apply)
     }

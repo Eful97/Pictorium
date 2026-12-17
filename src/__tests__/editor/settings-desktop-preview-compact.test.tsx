@@ -116,9 +116,9 @@ describe("desktop global preview compact layout", () => {
     expect(media.className).toContain("aspect-[2/3]")
     // Bounded on both axes: full poster fits the remaining column height
     // (no vertical overflow), with a visually useful floor (no 1px shrink).
-    expect(media.className).toContain("max-h-[calc(88dvh_-_493px)]")
+    expect(media.className).toContain("max-h-[calc(88dvh_-_493px_+_var(--preview-gain,0px))]")
     expect(media.className).toContain("min-h-[120px]")
-    expect(media.className).toContain("max-w-[min(100%,calc((88dvh_-_493px)*0.667))]")
+    expect(media.className).toContain("max-w-[min(100%,calc((88dvh_-_493px_+_var(--preview-gain,0px))*0.667))]")
   })
 
   it("landscape: same poster-first order with 16/9 bounds", async () => {
@@ -128,7 +128,7 @@ describe("desktop global preview compact layout", () => {
     const media = screen.getByTestId("defaults-preview-media")
     expect(media.compareDocumentPosition(search) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
     expect(media.className).toContain("aspect-video")
-    expect(media.className).toContain("max-h-[calc(88dvh_-_493px)]")
+    expect(media.className).toContain("max-h-[calc(88dvh_-_493px_+_var(--preview-gain,0px))]")
     expect(media.className).toContain("min-h-[90px]")
     expect(screen.queryByText("ui.previewEditingHint")).toBeNull()
     expect(screen.queryByText("ui.settingsGlobalDesc")).toBeNull()

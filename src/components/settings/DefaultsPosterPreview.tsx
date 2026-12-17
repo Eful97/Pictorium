@@ -1414,8 +1414,8 @@ export function DefaultsPosterPreview({ compact, floating, suspended, previewSha
 
       <div data-testid="defaults-preview-media" style={clientStyle} className={`relative select-none bg-zinc-950/90 rounded-2xl overflow-hidden shadow-2xl border border-white/10 mx-auto mt-1 w-full shrink-0 ${
         isLandscape
-          ? "aspect-video max-w-[min(100%,calc((88dvh_-_493px)*1.778))] max-h-[calc(88dvh_-_493px)] min-h-[90px] [@media(min-height:820px)]:max-w-[min(100%,calc((88dvh_-_577px)*1.778))] [@media(min-height:820px)]:max-h-[calc(88dvh_-_577px)]"
-          : "aspect-[2/3] max-w-[min(100%,calc((88dvh_-_493px)*0.667))] max-h-[calc(88dvh_-_493px)] min-h-[120px] [@media(min-height:820px)]:max-w-[min(100%,calc((88dvh_-_577px)*0.667))] [@media(min-height:820px)]:max-h-[calc(88dvh_-_577px)]"
+          ? "lg:[--preview-gain:110px] aspect-video max-w-[min(100%,calc((88dvh_-_493px_+_var(--preview-gain,0px))*1.778))] max-h-[calc(88dvh_-_493px_+_var(--preview-gain,0px))] min-h-[90px] [@media(min-height:820px)]:max-w-[min(100%,calc((88dvh_-_577px_+_var(--preview-gain,0px))*1.778))] [@media(min-height:820px)]:max-h-[calc(88dvh_-_577px_+_var(--preview-gain,0px))]"
+          : "lg:[--preview-gain:110px] aspect-[2/3] max-w-[min(100%,calc((88dvh_-_493px_+_var(--preview-gain,0px))*0.667))] max-h-[calc(88dvh_-_493px_+_var(--preview-gain,0px))] min-h-[120px] [@media(min-height:820px)]:max-w-[min(100%,calc((88dvh_-_577px_+_var(--preview-gain,0px))*0.667))] [@media(min-height:820px)]:max-h-[calc(88dvh_-_577px_+_var(--preview-gain,0px))]"
       }`}>
         {previewLoading && (
           <div className="absolute top-0 inset-x-0 h-1 bg-accent-orange/20 z-30 overflow-hidden">

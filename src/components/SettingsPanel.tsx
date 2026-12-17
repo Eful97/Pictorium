@@ -591,7 +591,7 @@ export function SettingsPanel({ setSettingsOpen, exportData, importData, mobile,
       activeTab === "position")
 
   const tabsNav = (
-    <div className="shrink-0">
+    <div className="shrink-0 lg:flex lg:flex-col lg:w-52 lg:border-r lg:border-white/10 lg:overflow-y-auto">
       {/* Mobile Category Selector: primary + secondary optgroups */}
       <div className="sm:hidden px-2.5 py-1 bg-white/[0.03] border-b border-white/10 flex items-center justify-between gap-2">
         <label htmlFor="mobile-settings-category" className="text-xs font-semibold text-zinc-400 shrink-0">
@@ -624,7 +624,7 @@ export function SettingsPanel({ setSettingsOpen, exportData, importData, mobile,
       <div
         role="tablist"
         aria-label={t("ui.settingsTitle")}
-        className="hidden sm:flex border-b border-white/10 px-3 sm:px-6 bg-white/[0.02] gap-1 overflow-x-auto scrollbar-none"
+        className="hidden sm:flex border-b border-white/10 px-3 sm:px-6 bg-white/[0.02] gap-1 overflow-x-auto scrollbar-none lg:flex-col lg:border-b-0 lg:px-2 lg:py-2 lg:bg-transparent lg:overflow-visible"
       >
         {PRIMARY_TABS.map((tab) => {
           const Icon = tab.icon
@@ -636,7 +636,7 @@ export function SettingsPanel({ setSettingsOpen, exportData, importData, mobile,
               role="tab"
               aria-selected={isActive}
               onClick={() => requestTabChange(tab.id)}
-              className={`flex items-center gap-2 py-3 md:[@media(max-height:819px)]:py-2 px-3.5 text-xs sm:text-sm font-semibold border-b-2 transition cursor-pointer shrink-0 whitespace-nowrap ${
+              className={`flex items-center gap-2 py-3 md:[@media(max-height:819px)]:py-2 px-3.5 text-xs sm:text-sm font-semibold border-b-2 transition cursor-pointer shrink-0 whitespace-nowrap lg:w-full lg:py-2 lg:px-3 lg:border-b-0 lg:border-l-2 lg:rounded-r-lg lg:hover:bg-white/5 ${
                 isActive
                   ? "border-accent-orange text-accent-orange"
                   : "border-transparent text-zinc-400 hover:text-zinc-200"
@@ -651,7 +651,7 @@ export function SettingsPanel({ setSettingsOpen, exportData, importData, mobile,
       {/* Desktop secondary nav (Prefs/Catalogs/Space/Data): compact links, never equal tabs */}
       <div
         aria-label={t("ui.settingsGroupSecondary")}
-        className="hidden sm:flex items-center gap-1 px-3 sm:px-6 py-1.5 bg-white/[0.01] border-b border-white/5"
+        className="hidden sm:flex items-center gap-1 px-3 sm:px-6 py-1.5 bg-white/[0.01] border-b border-white/5 lg:flex-col lg:items-stretch lg:px-2 lg:py-2 lg:border-b-0 lg:border-t"
       >
         <span className="text-[10px] uppercase tracking-wide text-zinc-400 font-semibold mr-1">
           {t("ui.settingsGroupSecondary")}
@@ -942,7 +942,7 @@ export function SettingsPanel({ setSettingsOpen, exportData, importData, mobile,
   const stagedPrimary = (
     <PresetStagingContext.Provider value={presetStaging}>
     <PosterEditorValueOverride value={session.value}>
-      <div className={`relative flex-1 min-h-0 ${showPreview && mobileViewport !== true ? (previewIsLandscape ? "flex flex-col md:grid md:grid-cols-[minmax(0,1fr)_minmax(300px,40%)] md:grid-rows-[minmax(0,1fr)] lg:grid-cols-[minmax(0,1fr)_minmax(360px,44%)]" : "flex flex-col md:grid md:grid-cols-[minmax(0,1fr)_minmax(220px,32%)] md:grid-rows-[minmax(0,1fr)]") : "flex flex-col"}`}>
+      <div className={`relative flex-1 min-h-0 ${showPreview && mobileViewport !== true ? (previewIsLandscape ? "flex flex-col md:grid md:grid-cols-[minmax(0,1fr)_minmax(300px,40%)] md:grid-rows-[minmax(0,1fr)] lg:grid-cols-[minmax(0,1fr)_minmax(360px,44%)]" : "flex flex-col md:grid md:grid-cols-[minmax(0,1fr)_minmax(220px,32%)] md:grid-rows-[minmax(0,1fr)] lg:grid-cols-[minmax(0,1fr)_minmax(280px,38%)]") : "flex flex-col"}`}>
         {showPreview && (
           <FloatingPreview
             corner={previewCorner}
@@ -1115,7 +1115,7 @@ export function SettingsPanel({ setSettingsOpen, exportData, importData, mobile,
         tabIndex={-1}
         className={isMobileLayout
           ? "settings-panel flex flex-col h-full min-h-0 w-full max-w-lg mx-auto overflow-hidden"
-          : "settings-panel settings-dialog-panel relative outline-none w-full max-w-5xl h-[88dvh] max-h-[88dvh] flex flex-col rounded-2xl border border-white/10 bg-[#121216] shadow-2xl shadow-black/90 select-text animate-modal-panel-in overflow-hidden my-auto transition-[max-width,height,max-height,margin] duration-200"}
+          : "settings-panel settings-dialog-panel relative outline-none w-full max-w-5xl lg:max-w-6xl h-[88dvh] max-h-[88dvh] flex flex-col rounded-2xl border border-white/10 bg-[#121216] shadow-2xl shadow-black/90 select-text animate-modal-panel-in overflow-hidden my-auto transition-[max-width,height,max-height,margin] duration-200"}
         onClick={isMobileLayout ? undefined : (e) => e.stopPropagation()}
       >
         {isMobileLayout ? (
@@ -1144,10 +1144,15 @@ export function SettingsPanel({ setSettingsOpen, exportData, importData, mobile,
           </div>
         )}
 
-        {tabsNav}
-        {tabHeaderSlot}
-        {conflictBanner}
-        {stagedPrimary}
+        {/* Da lg la navigazione è una colonna laterale; sotto resta in alto. */}
+        <div className="flex-1 min-h-0 flex flex-col lg:flex-row">
+          {tabsNav}
+          <div className="flex-1 min-w-0 min-h-0 flex flex-col">
+            {tabHeaderSlot}
+            {conflictBanner}
+            {stagedPrimary}
+          </div>
+        </div>
         {pendingDialog}
         {footer}
       </div>

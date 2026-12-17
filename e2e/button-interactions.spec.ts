@@ -86,6 +86,7 @@ test.describe("Button interactions and immediate updates", () => {
     // In Cataloghi: test "Aggiungi Catalogo" modal open & close
     const addCatBtn = page.getByRole("button", { name: "Aggiungi Catalogo", exact: true })
     await addCatBtn.click()
+    await page.getByRole("menu").getByRole("button", { name: "Cataloghi Personalizzati" }).click()
     await expect(page.getByText("Nuovo Catalogo")).toBeVisible()
     const closeAddCatBtn = page.getByRole("button", { name: "Chiudi" }).first()
     await closeAddCatBtn.click()

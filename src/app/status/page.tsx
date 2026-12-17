@@ -402,8 +402,8 @@ export default function StatusPage() {
 
   return (
     <div className="min-h-screen bg-background text-foreground relative isolate">
-      <div className="app-shell-bg" aria-hidden="true" />
-      <div className="max-w-2xl mx-auto px-4 py-8">
+      <div className="app-shell-bg is-inner" aria-hidden="true" />
+      <div className="max-w-2xl lg:max-w-5xl mx-auto px-4 py-8">
         <Link href={backHref} className="inline-flex items-center gap-2 text-sm text-zinc-400 hover:text-accent transition-colors mb-6">{t("ui.statusBack")}</Link>
         <div className="flex items-start justify-between gap-3">
           <div>
@@ -492,9 +492,9 @@ export default function StatusPage() {
         {loading && <p className="text-zinc-400 mt-4">{t("ui.statusLoading")}</p>}
         {error && <p className="text-red-400 mt-4">{t("ui.statusError", { msg: error })}</p>}
         {/* Filler card stays visible on a failed health fetch (honest unavailable row). */}
-        {!loading && !data && <div className="mt-6 space-y-6"><AnimeFillerCard /><QualityDbCard /><TheatricalDbCard /></div>}
+        {!loading && !data && <div className="mt-6 lg:columns-2 lg:gap-6 [&>*]:mb-6 [&>*]:break-inside-avoid"><AnimeFillerCard /><QualityDbCard /><TheatricalDbCard /></div>}
         {data && (
-          <div className="mt-6 space-y-6">
+          <div className="mt-6 lg:columns-2 lg:gap-6 [&>*]:mb-6 [&>*]:break-inside-avoid">
             <div className="surface-card border-white/10 rounded-2xl p-5 shadow-xl">
               <div className="flex items-center gap-2 mb-3">
                 <StatusBadge ok={data.tmdb.apiKey} />

@@ -290,6 +290,7 @@ export function ThumbnailsView() {
   const loadMappings = usePSelector((v) => v.loadMappings)
   const navigateToPoster = usePSelector((v) => v.navigateToPoster)
   const lang = usePSelector((v) => v.lang)
+  const router = usePSelector((v) => v.router)
   const ed = usePosterEditor()
   const visualQuery = useMemo(() => {
     const q = new URLSearchParams({
@@ -523,9 +524,24 @@ export function ThumbnailsView() {
         </div>
 
         {rows.length === 0 ? (
-          <p className="text-sm text-muted text-center py-8 sm:py-16" data-testid="thumbnail-zone-empty">
-            {t("ui.thumbnailsZoneEmpty")}
-          </p>
+          <div className="text-center py-8 sm:py-14" data-testid="thumbnail-zone-empty">
+            <div className="relative h-20 w-[8.5rem] mx-auto mb-7" aria-hidden="true">
+              <div className="absolute inset-0 rounded-xl border border-white/10 bg-white/[0.04] rotate-[-8deg]" />
+              <div className="absolute inset-0 rounded-xl border border-white/10 bg-white/[0.04] rotate-[8deg]" />
+              <div className="absolute inset-0 rounded-xl border border-accent-orange/45 bg-gradient-to-b from-accent-orange/[0.18] to-transparent flex items-center justify-center shadow-[0_0_34px_rgb(var(--accent-rgb)/0.25)]">
+                <ImageIcon className="w-7 h-7 text-accent-orange" />
+              </div>
+            </div>
+            <p className="text-sm text-muted max-w-md mx-auto">{t("ui.thumbnailsZoneEmpty")}</p>
+            <button
+              type="button"
+              onClick={() => router.push("edit")}
+              className="mt-5 inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-accent-orange-strong hover:bg-accent-orange-strong/90 text-white text-sm font-semibold shadow-md active:scale-95 transition cursor-pointer"
+            >
+              <Search className="w-4 h-4" />
+              {t("ui.searchCta")}
+            </button>
+          </div>
         ) : visible.length === 0 ? (
           <p className="text-sm text-muted text-center py-16" data-testid="thumbnail-zone-no-results">
             {t("ui.noResultsForQuery")}

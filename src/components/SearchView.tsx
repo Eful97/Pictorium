@@ -269,6 +269,10 @@ export function SearchView() {
                       </div>
                     )}
 
+                    <span aria-hidden="true" className="absolute bottom-2 left-1/2 -translate-x-1/2 z-10 px-3 py-1.5 rounded-full bg-black/70 backdrop-blur-md border border-white/15 text-[11px] font-semibold text-white whitespace-nowrap pointer-events-none opacity-0 translate-y-1 transition duration-300 group-hover:opacity-100 group-hover:translate-y-0 group-focus-within:opacity-100 group-focus-within:translate-y-0">
+                      {t("ui.customize")}
+                    </span>
+
                     {/* Badge se già personalizzato/salvato */}
                     {mapping && (
                       <div
