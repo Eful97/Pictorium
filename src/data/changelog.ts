@@ -39,6 +39,7 @@ export const CHANGELOG: ChangelogRelease[] = [
       { type: "feature", text: "My Posters opens on a centred carousel, and posters show a Customize label on hover" },
       { type: "feature", text: "Wide screens: side menu and larger preview in Settings, two-column Install and Status pages" },
       { type: "feature", text: "Settings open on the Presets tab" },
+      { type: "fix", text: "Easier to read hints in the Settings preview and title search" },
       { type: "fix", text: "Saving only episode thumbnails or episode order no longer creates a saved poster" },
       { type: "feature", text: "Editor: taller preview, panel tabs no longer cut off, and save buttons visible at 720p" },
       { type: "feature", text: "Cleaner inner pages with a compact header, and a search button when there are no episode thumbnails yet" },

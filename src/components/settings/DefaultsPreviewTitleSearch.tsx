@@ -254,7 +254,7 @@ export function DefaultsPreviewTitleSearch({
         error={error}
       />
       {!canSearch ? (
-        <p className="text-[11px] text-zinc-500 mt-1.5 px-1">{t("ui.noKey")}</p>
+        <p className="text-[11px] text-zinc-400 mt-1.5 px-1">{t("ui.noKey")}</p>
       ) : null}
       {demoMedia?.title ? (
         <div className="flex items-center gap-2 mt-2 px-1">
