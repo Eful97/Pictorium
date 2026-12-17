@@ -31,7 +31,7 @@ export interface ChangelogRelease {
 export const CHANGELOG: ChangelogRelease[] = [
   {
     version: "2.0.2",
-    date: "2026-12-16",
+    date: "2026-12-17",
     title: "Release 2.0.2",
     items: [
       { type: "feature", text: "New home: rotating headline, today's Top 10 movies and series for your country, and a refined poster wall" },
@@ -39,7 +39,7 @@ export const CHANGELOG: ChangelogRelease[] = [
       { type: "feature", text: "My Posters opens on a centred carousel, and posters show a Customize label on hover" },
       { type: "feature", text: "Wide screens: side menu and larger preview in Settings, two-column Install and Status pages" },
       { type: "feature", text: "Settings open on the Presets tab" },
-      { type: "fix", text: "The ElfHosted card no longer covers page titles; open it from its icon" },
+      { type: "fix", text: "On inner pages the ElfHosted card starts closed, so it no longer covers titles; open it from its icon" },
       { type: "feature", text: "Community: loading placeholders and clearer empty and error screens" },
       { type: "fix", text: "Easier to read hints in the Settings preview and title search" },
       { type: "fix", text: "Saving only episode thumbnails or episode order no longer creates a saved poster" },
