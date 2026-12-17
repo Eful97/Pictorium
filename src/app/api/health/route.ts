@@ -4,6 +4,7 @@ import { NextResponse } from "next/server"
 import { rateLimit, rateLimitKey, rateLimitResponse } from "@/lib/rate-limit"
 import { DATA_DIR } from "@/lib/data-dir"
 import { getAll, getStorageMode } from "@/lib/store"
+import { isPosterMapping } from "@/lib/types"
 import { getStorageBackend } from "@/lib/kv"
 import { checkTmdbEndpoint, resolveUserApiKeys } from "@/lib/tmdb"
 import { getJWRankings } from "@/lib/justwatch"
@@ -141,7 +142,7 @@ export async function GET(request: Request) {
     await fsp.mkdir(DATA_DIR, { recursive: true }).catch(() => {})
   }
 
-  const mappings = await getAll(scopedUserId).catch(() => [])
+  const mappings = (await getAll(scopedUserId).catch(() => [])).filter(isPosterMapping)
   const lastMappingUpdatedAt = mappings
     .map((m) => m.updatedAt)
     .filter(Boolean)

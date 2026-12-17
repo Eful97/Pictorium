@@ -4,7 +4,7 @@
 // Nessuna rete oltre allo storage. Corpo spostato da route.ts invariato.
 
 import type { NextRequest } from "next/server"
-import type { Mapping } from "@/lib/types"
+import { isPosterMapping, type Mapping } from "@/lib/types"
 import { getById } from "@/lib/store"
 import { getServerDefaultsForUser, getServerDefaultsChecked, effectiveDefaultsForShape, type ServerDefaults } from "@/lib/server-defaults"
 import { getRegionDef, normalizeRegion, parseRegion, defaultRegionForLang, pickSavedUiLang, type RegionDef } from "@/lib/regions"
@@ -49,7 +49,7 @@ export async function loadPosterRequestContext(
     getById(mediaType, tmdbId, scopedUser),
     scopedUser ? getServerDefaultsForUser(scopedUser) : getServerDefaultsChecked(),
   ])
-  let mapping = mappingRow
+  let mapping = isPosterMapping(mappingRow) ? mappingRow : null
   const sd = sdRow
   // Automazioni globali (solo default/space, mai per-titolo o per-forma):
   // catena config token > server defaults > ON. La chiave assente significa ON,

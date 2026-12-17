@@ -1308,7 +1308,7 @@ describe("GET /api/poster/[type]/[id] error and edge cases", () => {
     expect(res.status).toBe(400)
   })
 
-  it("returns 404 when posterPath is null after resolution", async () => {
+  it("renders a settings-only record like an unmapped title", async () => {
     mockedGetById.mockResolvedValue({
       tmdbId: 99,
       mediaType: "movie",
@@ -1322,7 +1322,7 @@ describe("GET /api/poster/[type]/[id] error and edge cases", () => {
 
     const req = adminReq("http://localhost:3000/api/poster/movie/99")
     const res = await GET(req, { params: Promise.resolve({ type: "movie", id: "99" }) })
-    expect(res.status).toBe(404)
+    expect(res.status).toBe(200)
   })
 
   it("returns 404 when poster image fetch fails", async () => {

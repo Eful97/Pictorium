@@ -285,7 +285,7 @@ const ThumbnailCard = React.memo(function ThumbnailCard({
 })
 
 export function ThumbnailsView() {
-  const mappings = usePSelector((v) => v.mappings)
+  const mappings = usePSelector((v) => v.allMappings)
   const currentUserId = usePSelector((v) => v.currentUserId)
   const loadMappings = usePSelector((v) => v.loadMappings)
   const navigateToPoster = usePSelector((v) => v.navigateToPoster)

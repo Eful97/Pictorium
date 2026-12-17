@@ -131,6 +131,8 @@ export interface PictoriumCtx {
   saveCoverOnly: () => Promise<boolean | void>
   removeMapping: (m: Mapping) => Promise<void>
   mappingsMap: Map<string, Mapping>
+  /** `mappings` plus settings-only records (episode thumbnails / order). */
+  allMappings: Mapping[]
   goHome: () => void
   sourceView: "edit" | "search" | "myposters" | "thumbnails" | "cataloghi" | "community" | null
   /**

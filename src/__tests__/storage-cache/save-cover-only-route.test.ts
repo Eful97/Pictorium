@@ -116,13 +116,31 @@ beforeEach(() => {
 })
 
 describe("POST /api/mappings cover-only full replacement", () => {
-  it("persists the minimal body verbatim without reading/merging the existing mapping", async () => {
+  it("keeps the settings of a settings-only record", async () => {
+    vi.mocked(getById).mockResolvedValueOnce({
+      tmdbId: 550, mediaType: "movie", title: "T", posterPath: "", updatedAt: "2026-01-01T00:00:00.000Z",
+      episodeThumbnailStills: { "1:1": "/still.jpg" },
+    } as unknown as Mapping)
+    await POST(postRequest(coverOnlyBody()))
+    const saved = vi.mocked(upsert).mock.calls[0][0] as Mapping
+    expect(saved.posterPath).toBe("/clean.jpg")
+    expect(saved.episodeThumbnailStills).toEqual({ "1:1": "/still.jpg" })
+  })
+
+  it("a settings-only write never replaces a saved poster", async () => {
+    vi.mocked(getById).mockResolvedValueOnce({
+      tmdbId: 550, mediaType: "movie", title: "T", posterPath: "/saved.jpg", updatedAt: "2026-01-01T00:00:00.000Z",
+    } as unknown as Mapping)
+    await POST(postRequest({ tmdbId: 550, mediaType: "movie", title: "T", posterPath: "", episodeGroupId: "ep1" }))
+    const saved = vi.mocked(upsert).mock.calls[0][0] as Mapping
+    expect(saved.posterPath).toBe("/saved.jpg")
+    expect(saved.episodeGroupId).toBe("ep1")
+  })
+
+  it("persists the minimal body verbatim without merging an existing poster mapping", async () => {
     const res = await POST(postRequest(coverOnlyBody()))
     expect(res.status).toBe(200)
     expect(upsert).toHaveBeenCalledTimes(1)
-    // Full-replace proof: the route never reads the stored mapping, so no
-    // previously frozen styling can survive through a merge.
-    expect(getById).not.toHaveBeenCalled()
     const saved = vi.mocked(upsert).mock.calls[0][0] as Mapping
     expect(saved.tmdbId).toBe(550)
     expect(saved.posterPath).toBe("/clean.jpg")

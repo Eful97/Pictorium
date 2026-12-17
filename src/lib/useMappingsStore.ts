@@ -2,6 +2,7 @@
 
 import { useState, useCallback, useEffect, useMemo, useRef } from "react"
 import type { Mapping } from "./types"
+import { isPosterMapping } from "./types"
 import { http, userFetch } from "./http"
 import { USER_UNLOCK_EVENT, currentPathUuid } from "./user-token"
 import { applyLocalBackup, applyPersonalKeys, collectLocalBackup, collectPersonalKeys, stripLocalPersonalKeys } from "./backup-local"
@@ -34,14 +35,16 @@ function notifySkippedPersonalKeys(skipped: number): void {
 }
 
 export function useMappingsStore() {
-  const [mappings, setMappings] = useState<Mapping[]>([])
+  const [allMappings, setMappings] = useState<Mapping[]>([])
+  // Saved posters only; `allMappings` also carries settings-only records.
+  const mappings = useMemo(() => allMappings.filter(isPosterMapping), [allMappings])
   // Opening a title waits for the first list load instead of treating a
   // pending saved mapping as absent. Failure releases the wait as before.
   const hydratedRef = useRef(false)
   const hydrationWaitersRef = useRef<((list: Mapping[]) => void)[]>([])
   // Publish loaded results before React renders, and track later mutations.
-  const latestListRef = useRef<Mapping[]>(mappings)
-  latestListRef.current = mappings
+  const latestListRef = useRef<Mapping[]>(allMappings)
+  latestListRef.current = allMappings
 
   const isMappingsHydrated = useCallback(() => hydratedRef.current, [])
 
@@ -245,5 +248,5 @@ export function useMappingsStore() {
     } catch { /* niente toast */ }
   }, [])
 
-  return { mappings, setMappings, mappingsMap, loadMappings, removeMapping, exportData, importData, isMappingsHydrated, getMappingsList, waitForMappingsHydrated }
+  return { mappings, allMappings, setMappings, mappingsMap, loadMappings, removeMapping, exportData, importData, isMappingsHydrated, getMappingsList, waitForMappingsHydrated }
 }

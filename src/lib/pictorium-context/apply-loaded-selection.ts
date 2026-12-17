@@ -70,6 +70,8 @@ export interface ApplyLoadedSelectionImplInputs {
   mappingsMap: Map<string, Mapping>
   navigation: ReturnType<typeof useNavigation>
   openShapeOverride: PosterShape | undefined
+  /** Stored record, settings-only ones included (`mappingsMap` has posters only). */
+  savedRecord: Mapping | null
   setTitleOrigLang: React.Dispatch<React.SetStateAction<string | null>>
   skipDefaultsSync: boolean
 }
@@ -113,7 +115,7 @@ export function applyLoadedSelectionImpl(ed: ApplyLoadedSelectionImplEditor, p: 
     setThumbnailRotationOverride,
     setTopBadgeAnchor,
   } = ed
-  const { applyFreshLandscapeDefaults, data, details, item, landscapeDefaults, lang, logoScaleDefaultFor, mappingOverride, mappingsMap, navigation, openShapeOverride, setTitleOrigLang, skipDefaultsSync } = p
+  const { applyFreshLandscapeDefaults, data, details, item, landscapeDefaults, lang, logoScaleDefaultFor, mappingOverride, mappingsMap, navigation, openShapeOverride, savedRecord, setTitleOrigLang, skipDefaultsSync } = p
   const itemType = item.media_type
   const itemId = item.id
   setTitleOrigLang(details.original_language ?? null)
@@ -252,9 +254,9 @@ export function applyLoadedSelectionImpl(ed: ApplyLoadedSelectionImplEditor, p: 
     // the flats here would clobber the land profile, so the post-load path
     // leaves these exactly as the open sync left them (mid-load tweaks and
     // the land profile both survive).
-    setEpisodeGroupId(null)
-    setEpisodeThumbnailStills({})
-    setThumbnailRotationOverride(null)
+    setEpisodeGroupId(savedRecord?.episodeGroupId ?? null)
+    setEpisodeThumbnailStills(sanitizeEpisodeThumbnailStills(savedRecord?.episodeThumbnailStills) ?? {})
+    setThumbnailRotationOverride(savedRecord?.thumbnailRotation ?? null)
     const clean = data.posters?.find((p: TMDBImage) => p.iso_639_1 === null)
     const langPoster = data.posters?.find((p: TMDBImage) => p.iso_639_1 === lang)
     const firstPoster = data.posters?.[0]

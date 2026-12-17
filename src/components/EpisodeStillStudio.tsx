@@ -1048,8 +1048,7 @@ export function EpisodeStillStudio({
     setSaving(true)
     // Thumbnail-only save: ONLY `episodeThumbnailStills` + the rotation choice
     // are written, so poster fields/`mv`/caches stay untouched. The full save
-    // remains the fallback for harnesses without the saver and for a title
-    // with no mapping yet (the PATCH saver delegates internally).
+    // remains the fallback only for harnesses without the saver.
     const thumbnailSaver = saveThumbnailSettingsRef.current
     Promise.resolve(
       thumbnailSaver

@@ -1,5 +1,6 @@
 import { NextRequest } from "next/server"
 import { getAll, getById, upsert, removeAll, QuotaExceededError } from "@/lib/store"
+import { isPosterMapping, type Mapping } from "@/lib/types"
 import { rateLimit, rateLimitKey, rateLimitResponse } from "@/lib/rate-limit"
 import { cacheInvalidate, cacheInvalidatePosterData, cacheInvalidatePosterDataFor, cacheInvalidatePosterDataForUser } from "@/lib/cache"
 import { bumpCatalogEpoch } from "@/lib/catalog-epoch"
@@ -114,7 +115,21 @@ export async function POST(req: NextRequest) {
     // non può sovrascrivere questo save con un record letto prima.
     await withRotationLock(
       rotationLockKey(newMapping.mediaType, newMapping.tmdbId, scoped),
-      () => upsert(newMapping, scoped),
+      async () => {
+        // Settings-only records and poster saves share one row: neither write
+        // may drop what the other stored.
+        const prev = await getById(newMapping.mediaType, newMapping.tmdbId, scoped)
+        const settings = ["episodeThumbnailStills", "thumbnailRotation", "episodeGroupId"] as const
+        let next: Mapping = newMapping
+        if (prev && !isPosterMapping(newMapping) && isPosterMapping(prev)) {
+          next = { ...prev }
+          for (const key of settings) if (parsed.data[key] !== undefined) Object.assign(next, { [key]: parsed.data[key] })
+        } else if (prev && !isPosterMapping(prev)) {
+          next = { ...newMapping }
+          for (const key of settings) if (parsed.data[key] == null) Object.assign(next, { [key]: prev[key] })
+        }
+        await upsert(next, scoped)
+      },
       SAVE_LOCK_WAIT_MS,
     )
   } catch (e) {
@@ -148,7 +163,7 @@ export async function POST(req: NextRequest) {
   // Warm poster cache — impopola cache TMDB + poster prima che Stremio/utenti richiedano.
   // Guardia VERCEL (fix M11): il self-fetch su 127.0.0.1 non esiste su Vercel
   // serverless; prima il warmup falliva sempre e loggava warning ingannevoli.
-  if (!process.env.VERCEL) {
+  if (!process.env.VERCEL && isPosterMapping(parsed.data)) {
     const internalOrigin = `http://127.0.0.1:${process.env.PORT || "3000"}`
     void (async () => {
       const savedMapping = await getById(parsed.data.mediaType, parsed.data.tmdbId)

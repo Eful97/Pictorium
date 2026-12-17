@@ -15,6 +15,7 @@ import { buildStremioPosterSearchParams } from "@/lib/stremio-poster-params"
 import { getWarmupCatalogs } from "@/lib/catalog-definitions"
 import { getRegionDef, normalizeRegion } from "@/lib/regions"
 import { getAll } from "@/lib/store"
+import { isPosterMapping } from "@/lib/types"
 import { getTrending, resolveRouteApiKey } from "@/lib/tmdb"
 import { rateLimit, rateLimitKey, rateLimitResponse } from "@/lib/rate-limit"
 import { checkAdminToken, adminAuthResponse, isSameOrigin, originMismatchResponse } from "@/lib/auth"
@@ -248,7 +249,7 @@ async function runWarmup(req: NextRequest) {
       }
     }
     if (mappings.status === "fulfilled") {
-      for (const mapping of mappings.value.slice(0, mappingLimit)) {
+      for (const mapping of mappings.value.filter(isPosterMapping).slice(0, mappingLimit)) {
         addTarget(targets, { type: routeTypeForMedia(mapping.mediaType), id: mapping.tmdbId, source: "mapping" })
       }
     }

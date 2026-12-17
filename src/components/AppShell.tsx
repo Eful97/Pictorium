@@ -55,9 +55,10 @@ export function AppShell() {
   const view = usePSelector((v) => v.view)
   const router = usePSelector((v) => v.router)
   const mappings = usePSelector((v) => v.mappings)
+  const allMappings = usePSelector((v) => v.allMappings)
   const tmdbKey = usePSelector((v) => v.tmdbKey)
   const serverHasTmdbKey = usePSelector((v) => v.serverHasTmdbKey)
-  const thumbnailCount = mappings.filter((m) => m.mediaType === "tv" && hasThumbnailCustomization(m)).length
+  const thumbnailCount = allMappings.filter((m) => m.mediaType === "tv" && hasThumbnailCustomization(m)).length
   const selected = usePSelector((v) => v.selected)
   const exportData = usePSelector((v) => v.exportData)
   const importData = usePSelector((v) => v.importData)

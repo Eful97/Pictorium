@@ -7,7 +7,7 @@ import { buildStremioPosterUrl, stremioPosterShape } from "@/lib/stremio-poster-
 import { getOriginFromRequest } from "@/lib/poster-public-url"
 import { resolveEffectiveSeasonalTheme, type SeasonalTheme } from "@/lib/seasonal-theme"
 import { getExplicitCatalogShape, mappingHasBothShapeBases, normalizeCatalogShapeKeys } from "@/lib/catalog-shape"
-import type { PosterShape } from "@/lib/types"
+import { isPosterMapping, type PosterShape } from "@/lib/types"
 
 // La chiave MDBList della richiesta resta SOLO server-side (fetch rank/voti
 // al momento del catalogo): non entra mai nel poster URL (M2 — finirebbe nel
@@ -80,7 +80,7 @@ export async function buildPosterRowContext(opts: {
     // for a failing store (fail-open: rows serve with default shape).
     mappingByKey = new Map<string, Mapping>()
     for (const m of await getAll(opts.scopedUser)) {
-      mappingByKey.set(`${m.mediaType}:${m.tmdbId}`, m)
+      if (isPosterMapping(m)) mappingByKey.set(`${m.mediaType}:${m.tmdbId}`, m)
     }
   } catch {
     // Test-mock fallback (no getAll export) or failing store: per-row getById
@@ -146,7 +146,8 @@ async function resolveRowMapping(
 ): Promise<Mapping | null> {
   if (ctx.mappingByKey) return ctx.mappingByKey.get(posterMappingKey(type, id)) ?? null
   try {
-    return await getById(type === "series" ? "tv" : "movie", id, ctx.scopedUser)
+    const row = await getById(type === "series" ? "tv" : "movie", id, ctx.scopedUser)
+    return isPosterMapping(row) ? row : null
   } catch {
     return null
   }

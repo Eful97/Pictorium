@@ -2,6 +2,7 @@ import type { NextRequest } from "next/server"
 import { animeArtworkPosterId } from "@/lib/addon-proxy"
 import { resolveUserApiKeys, tmdbFindByTvdb } from "@/lib/tmdb"
 import { getAll, getImdbAlias, type ImdbAlias } from "@/lib/store"
+import { isPosterMapping } from "@/lib/types"
 import { checkUserAuth, getScopedUserId, lookupUserPresence, userRateLimitKey } from "@/lib/user-auth"
 import { verifySessionFromRequestSync } from "@/lib/pin-auth"
 import { checkAdminToken } from "@/lib/auth"
@@ -53,7 +54,7 @@ export interface PosterAdmission {
  */
 async function findMappingByImdb(imdbId: string, userId?: string | null) {
   const all = await getAll(userId)
-  return all.find((m) => m.imdbId?.trim() === imdbId) ?? null
+  return all.find((m) => isPosterMapping(m) && m.imdbId?.trim() === imdbId) ?? null
 }
 
 

@@ -196,6 +196,15 @@ export interface FlixPatrolChart {
  */
 export type ShapeDraft = LandscapeSettings & FrameFields
 
+/**
+ * False for settings-only records (`posterPath: ""`): episode thumbnails or
+ * episode order saved on a title whose poster was never saved. Poster surfaces
+ * (My Posters, editor saved state, poster render, catalogs) must skip them.
+ */
+export function isPosterMapping(m: { posterPath?: string | null } | null | undefined): boolean {
+  return Boolean(m?.posterPath)
+}
+
 export interface Mapping extends FrameFields, LandFrameFields, VariantFrameFields {
   tmdbId: number
   mediaType: "movie" | "tv"
