@@ -79,11 +79,23 @@ function initScript(key) {
 }
 
 async function newPage(browser) {
-  const page = await browser.newPage({ viewport: { width: 1440, height: 900 } })
+  const page = await browser.newPage({ viewport: { width: 1600, height: 900 }, deviceScaleFactor: 1.6 })
   // Congela marquee/bob/pulse: screenshot e click stabili.
-  await page.emulateMedia({ reducedMotion: "reduce" })
+  await page.emulateMedia({ reducedMotion: "reduce", colorScheme: "dark" })
+  // Niente bollino dev di Next negli screenshot.
+  await page.addInitScript(() => addEventListener("DOMContentLoaded", () => {
+    document.head.insertAdjacentHTML("beforeend", "<style>nextjs-portal{display:none!important}</style>")
+  }))
   await page.addInitScript(initScript(TMDB_KEY), TMDB_KEY)
   return page
+}
+
+// Cartella dati nuova (niente classifiche in cache) con classifica e lingua US,
+// coerenti col README inglese.
+const DATA_DIR = path.join(ROOT, ".next-e2e", REAL ? `shots-data-${Date.now()}` : "data")
+if (REAL) {
+  fs.mkdirSync(DATA_DIR, { recursive: true })
+  fs.writeFileSync(path.join(DATA_DIR, "defaults.json"), JSON.stringify({ region: "US", lang: "en" }))
 }
 
 const APP_ENV = {
@@ -95,15 +107,16 @@ const APP_ENV = {
   // Chiave server-side: la UI single-user non legge più tmdb_key da localStorage.
   ...(REAL ? { PICTORIUM_TMDB_KEY: TMDB_KEY } : {}),
   NEXT_DIST_DIR: ".next-e2e",
-  POSTERIUM_DATA_DIR: path.join(ROOT, ".next-e2e", "data"),
-  PICTORIUM_DATA_DIR: path.join(ROOT, ".next-e2e", "data"),
+  POSTERIUM_DATA_DIR: DATA_DIR,
+  PICTORIUM_DATA_DIR: DATA_DIR,
   // In modalità reale NON sovrascriviamo TMDB_* (default = API/CDN reali).
   ...(REAL ? {} : {
     TMDB_BASE_URL: `${MOCK_URL}/3`,
     TMDB_IMG_URL: `${MOCK_URL}/t/p`,
     NEXT_PUBLIC_TMDB_IMG_URL: `${MOCK_URL}/t/p`,
   }),
-  JUSTWATCH_API_URL: `${MOCK_URL}/graphql`,
+  // Con TMDB reale anche la classifica è reale (10 titoli, non i 3 del mock).
+  ...(REAL ? {} : { JUSTWATCH_API_URL: `${MOCK_URL}/graphql` }),
   WIKIDATA_SPARQL_URL: `${MOCK_URL}/sparql`,
   WIKIDATA_API_URL: `${MOCK_URL}/w/api.php`,
   IMDB_CHART_URL: `${MOCK_URL}/chart/top`,
@@ -128,6 +141,13 @@ try {
   // ---- 1. Home (hero + carosello + strip di stato) ----
   if (RUN("home")) {
     const page = await newPage(browser)
+    // Rank del titolo nel confronto: è l'unica richiesta poster con `layout` e `rank`.
+    let heroRank = 99
+    page.on("request", (r) => {
+      const u = r.url()
+      if (u.includes("/api/poster/movie/") && u.includes("&layout=")) heroRank = Number(u.match(/[?&]rank=(\d+)/)?.[1] ?? 99)
+    })
+    await page.setViewportSize({ width: 1600, height: 1180 }) // hero + classifica intera
     await page.goto(`${APP_URL}/`, { waitUntil: "domcontentloaded" })
     // Podio caricato
     await page.waitForFunction(() => {
@@ -140,8 +160,19 @@ try {
       const loaded = imgs.filter((i) => i.complete && i.naturalWidth > 0).length
       return imgs.length >= 10 && loaded >= Math.min(10, imgs.length)
     }, null, { timeout: 120_000 })
-    await page.waitForTimeout(1500)
-    await page.screenshot({ path: path.join(OUT_DIR, "home.png"), fullPage: true })
+    // Il confronto pesca un film a caso: con dati reali ricarica finché è nel podio.
+    for (let i = 0; REAL && i < 40; i++) {
+      if (heroRank <= 3) break
+      heroRank = 99
+      await page.reload({ waitUntil: "domcontentloaded" })
+      await page.waitForFunction(() => {
+        const imgs = Array.from(document.querySelectorAll(".p-frame img"))
+        return imgs.length >= 2 && imgs.every((im) => im.complete && im.naturalWidth > 0)
+      }, null, { timeout: 120_000 })
+      await page.waitForTimeout(500)
+    }
+    await page.waitForTimeout(2500)
+    await page.screenshot({ path: path.join(OUT_DIR, "home.png") })
     console.log("[shots] home.png ok")
     await page.close()
   }
@@ -152,18 +183,26 @@ try {
     await page.goto(`${APP_URL}/`, { waitUntil: "domcontentloaded" })
     const search = page.getByPlaceholder(/search/i).first()
     await search.waitFor({ state: "visible", timeout: 60_000 })
-    await search.fill("avatar")
+    // Titolo fisso dell'editor nel README (il mock conosce solo Avatar).
+    const title = REAL ? "Project Hail Mary" : "Avatar"
+    await search.fill(title)
     await search.press("Enter")
-    await page.getByText(/Avatar/i).first().waitFor({ state: "visible", timeout: 90_000 })
+    await page.getByText(new RegExp(title, "i")).first().waitFor({ state: "visible", timeout: 90_000 })
     // force: le card dei risultati hanno animazioni di ingresso continue che
     // rendono l'elemento "mai stabile" per l'actionability check di Playwright.
-    await page.getByText(/Avatar/i).first().click({ force: true })
+    await page.getByText(new RegExp(title, "i")).first().click({ force: true })
     // Editor: anteprima server-rendered caricata
     await page.waitForFunction(() => {
       const img = document.querySelector(".preview-frame img")
       return img && img.complete && img.naturalWidth > 0
     }, null, { timeout: 90_000 })
-    await page.waitForTimeout(1000)
+    // Griglia locandine e loghi: tutte le immagini a schermo caricate.
+    await page.waitForFunction(() => Array.from(document.images)
+      .filter((i) => { const r = i.getBoundingClientRect(); return r.width > 0 && r.top < innerHeight && r.bottom > 0 })
+      .every((i) => i.complete && i.naturalWidth > 0 && getComputedStyle(i).opacity !== "0"), null, { timeout: 90_000 })
+    await page.waitForTimeout(3000)
+    // Strumento solo di sviluppo: fuori dallo screenshot.
+    await page.evaluate(() => document.querySelectorAll("button").forEach((b) => { if (/debug fit/i.test(b.textContent || "")) b.style.visibility = "hidden" }))
     await page.screenshot({ path: path.join(OUT_DIR, "editor.png") })
     console.log("[shots] editor.png ok")
     await page.close()

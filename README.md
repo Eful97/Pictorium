@@ -36,6 +36,11 @@
   <img src="public/Screen/poster-wall.jpg" alt="Real posters from a Pictorium library" width="100%" />
 </p>
 
+<p align="center">
+  <img src="public/Screen/home.png" alt="The Pictorium home: search, before and after comparison and today's Top 10" width="100%" />
+  <br /><em>The home: search a title, compare the result, browse today's Top 10</em>
+</p>
+
 ---
 
 ## ✨ Ready in 3 steps
