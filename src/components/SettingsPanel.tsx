@@ -225,7 +225,7 @@ export function SettingsPanel({ setSettingsOpen, exportData, importData, mobile,
 
   // Fresh open (no deep-link request) lands on Preferenze; an explicit
   // requested tab still wins at mount and through the effect below.
-  const [activeTab, setActiveTab] = useState<TabId>(() => normalizeTab(consumeSettingsTab()) ?? "prefs")
+  const [activeTab, setActiveTab] = useState<TabId>(() => normalizeTab(consumeSettingsTab()) ?? "preset")
   useEffect(() => {
     const requested = normalizeTab(consumeSettingsTab())
     if (requested) setActiveTab(requested)

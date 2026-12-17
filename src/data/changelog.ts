@@ -38,6 +38,7 @@ export const CHANGELOG: ChangelogRelease[] = [
       { type: "feature", text: "Catalogs: a single Add button with a menu, and larger poster previews" },
       { type: "feature", text: "My Posters opens on a centred carousel, and posters show a Customize label on hover" },
       { type: "feature", text: "Wide screens: side menu and larger preview in Settings, two-column Install and Status pages" },
+      { type: "feature", text: "Settings open on the Presets tab" },
       { type: "feature", text: "Editor: taller preview, panel tabs no longer cut off, and save buttons visible at 720p" },
       { type: "feature", text: "Cleaner inner pages with a compact header, and a search button when there are no episode thumbnails yet" },
       { type: "feature", text: "The editor opens in a simple mode, with badge frames behind a toggle; switching back to simple asks before removing existing frames" },
