@@ -294,7 +294,7 @@ checklist={wizardChecklist}
       )}
 
       {/* Desktop Top-Left Community Island (GitHub & Ko-fi Goal) */}
-      {!(view === "edit" && selected) && <DesktopCommunityLinks />}
+      {!(view === "edit" && selected) && <DesktopCommunityLinks inner={view !== "edit"} />}
 
       {/* Desktop page navigation — centered island (labels from lg) */}
       <nav aria-label={t("ui.mainNav")} className="hidden md:flex absolute top-4 left-1/2 -translate-x-1/2 z-20" data-testid="desktop-page-nav">

@@ -7,8 +7,8 @@ import { useT } from "@/lib/contexts/TranslationContext"
 /**
  * Floating island in alto a sinistra per desktop (speculare alla toolbar di destra).
  */
-export function DesktopCommunityLinks() {
-  const menu = useElfHostedMenu("desktop")
+export function DesktopCommunityLinks({ inner = false }: { inner?: boolean }) {
+  const menu = useElfHostedMenu(inner ? "inner" : "desktop")
   const { t } = useT()
 
   return (

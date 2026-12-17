@@ -10,7 +10,7 @@ const TOGGLE_EVENT = "pictorium:elfhosted-toggle"
 const DEPLOY_URL =
   "https://store.elfhosted.com/product/pictorium/?utm_source=pictorium-public&utm_medium=landing&utm_campaign=upgrade"
 
-export type ElfHostedScope = "desktop" | "mobile"
+export type ElfHostedScope = "desktop" | "inner" | "mobile"
 
 function storageKey(scope: ElfHostedScope): string {
   return `${MINIMIZED_KEY_PREFIX}${scope}`
@@ -18,11 +18,12 @@ function storageKey(scope: ElfHostedScope): string {
 
 /**
  * Default per viewport: desktop open (side card, no layout cost), mobile
- * minimized (inline panel would push the page down). An explicit session
+ * minimized (inline panel would push the page down), desktop inner pages
+ * minimized too (the card would cover their title). An explicit session
  * choice ("1" minimized / "0" open) wins over the default.
  */
 function readMinimized(scope: ElfHostedScope): boolean {
-  const fallback = scope === "mobile"
+  const fallback = scope !== "desktop"
   try {
     const stored = window.sessionStorage?.getItem(storageKey(scope))
     return stored === "1" ? true : stored === "0" ? false : fallback
@@ -49,6 +50,7 @@ export function useElfHostedMenu(scope: ElfHostedScope): ElfHostedMenu {
 
   useEffect(() => {
     let live = true
+    setOpen(!readMinimized(scope))
     fetchServerStatus().then(
       (s) => { if (live) setHostedBy(s.hostedBy) },
       () => {},

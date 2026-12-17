@@ -1,7 +1,7 @@
 "use client"
 
 import { useCallback, useEffect, useMemo, useState } from "react"
-import { Check, Heart, Pencil, Trash2, Wand2, X } from "lucide-react"
+import { AlertTriangle, Check, Heart, Pencil, Trash2, Users, Wand2, X } from "lucide-react"
 import { toast } from "sonner"
 import { useT } from "@/lib/contexts/TranslationContext"
 import { usePosterEditor, type PosterEditorCtx } from "@/lib/contexts/PosterEditorContext"
@@ -16,6 +16,23 @@ import { projectPreset, withTargetExtraCleanup, type ProjectionEditor } from "@/
 import { READY_PRESET_ENTRIES } from "@/lib/ready-visual-presets"
 import { requestPresetApply } from "@/lib/community-preset-apply"
 import { requestSettingsTab } from "@/lib/settings-tab"
+
+/** Empty / error / unavailable: centred icon, message and optional action. */
+function Notice({ icon: Icon, text, action, onAction, testId, alert }: {
+  icon: typeof Users; text: string; action?: string; onAction?: () => void; testId?: string; alert?: boolean
+}) {
+  return (
+    <div className="flex flex-col items-center py-14 text-center" data-testid={testId}>
+      <div className="mb-4 flex h-16 w-16 items-center justify-center rounded-2xl border border-accent-orange/45 bg-gradient-to-b from-accent-orange/[0.18] to-transparent shadow-[0_0_34px_rgb(var(--accent-rgb)/0.25)]">
+        <Icon className="h-7 w-7 text-accent-orange" aria-hidden="true" />
+      </div>
+      <p role={alert ? "alert" : undefined} className="mx-auto max-w-md text-sm text-muted">{text}</p>
+      {action && (
+        <button type="button" onClick={onAction} className="btn-primary mt-5 h-10 px-5 text-sm cursor-pointer">{action}</button>
+      )}
+    </div>
+  )
+}
 
 /** Podium badges (#1 gold, #2 silver, #3 bronze). */
 const RANK_BADGE = [
@@ -145,16 +162,22 @@ export function CommunityView() {
 
       <section className="max-w-7xl mx-auto px-4 pb-28 md:pb-10" data-testid="community-view">
         {unavailable ? (
-          <p className="text-sm text-muted" data-testid="community-unavailable">{t("ui.communityUnavailable")}</p>
+          <Notice icon={Users} text={t("ui.communityUnavailable")} testId="community-unavailable" />
         ) : error ? (
-          <div className="flex items-center gap-3">
-            <p role="alert" className="text-sm text-muted">{t("ui.sharedPresetsError")}</p>
-            <button type="button" onClick={() => void load()} className="text-sm text-accent-orange cursor-pointer">{t("ui.retry")}</button>
-          </div>
+          <Notice icon={AlertTriangle} text={t("ui.sharedPresetsError")} action={t("ui.retry")} onAction={() => void load()} alert />
         ) : presets === null ? (
-          <p role="status" className="text-sm text-muted">{t("ui.loading")}</p>
+          <div role="status" aria-label={t("ui.loading")} className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-3">
+            {Array.from({ length: 5 }, (_, i) => (
+              <div key={i} className="rounded-2xl border border-white/10 bg-white/[0.02] p-2.5 animate-pulse">
+                <div className={`rounded-xl bg-white/[0.06] ${shape === "portrait" ? "aspect-[2/3]" : "aspect-video"}`} />
+                <div className="mt-2.5 h-9 rounded-lg bg-white/[0.04]" />
+                <div className="mt-2.5 h-10 rounded-xl bg-white/[0.04]" />
+              </div>
+            ))}
+          </div>
         ) : presets.length === 0 ? (
-          <p className="text-sm text-muted" data-testid="community-empty">{t("ui.communityEmpty")}</p>
+          <Notice icon={Users} text={t("ui.communityEmpty")} action={t("ui.settingsTabPreset")} testId="community-empty"
+            onAction={() => { requestSettingsTab("preset"); setSettingsOpen(true) }} />
         ) : (
           <ol className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-3" data-testid="community-ranking">
             {presets.map((preset, index) => {
