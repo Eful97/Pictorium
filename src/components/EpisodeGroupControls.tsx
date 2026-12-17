@@ -163,7 +163,7 @@ export function EpisodeGroupControls({
           body: JSON.stringify({
             tmdbId: selected.id,
             mediaType: selected.media_type,
-            title: selected.name || selected.title || "",
+            title: selected.name || selected.title || String(selected.id),
             posterPath: "",
             episodeGroupId: ed.episodeGroupId,
           }),

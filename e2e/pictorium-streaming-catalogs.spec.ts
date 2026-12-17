@@ -471,7 +471,7 @@ async function openCatalogs(page: Page) {
 
 async function openAddDialog(page: Page) {
   await page.getByRole("button", { name: "Aggiungi Catalogo", exact: true }).click()
-  await page.getByRole("menu").getByRole("button", { name: /Aggiungi Top 10/ }).click()
+  await page.getByTestId("add-catalog-menu").getByRole("button", { name: /Aggiungi Top 10/ }).click()
   await expect(page.getByTestId("streaming-catalog-dialog")).toBeVisible()
 }
 

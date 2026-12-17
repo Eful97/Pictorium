@@ -996,7 +996,6 @@ export function CataloghiView() {
             <div ref={addMenuRef} className="relative" onKeyDown={(e) => { if (e.key === "Escape") setIsAddMenuOpen(false) }}>
               <button
                 type="button"
-                aria-haspopup="menu"
                 aria-expanded={isAddMenuOpen}
                 onClick={(e) => {
                   e.stopPropagation()
@@ -1012,7 +1011,7 @@ export function CataloghiView() {
               </button>
               {isAddMenuOpen && (
                   <div
-                    role="menu"
+                    data-testid="add-catalog-menu"
                     className="absolute left-0 sm:left-auto sm:right-0 top-full mt-2 z-50 w-72 max-w-[calc(100vw-24px)] flex flex-col gap-1 p-2 rounded-2xl bg-surface border border-border shadow-2xl shadow-black/50 animate-fade-scale-in"
                   >
                     {[
