@@ -59,7 +59,9 @@ export default defineConfig({
       },
       {
         extends: true,
-        test: { name: "dom", environment: "jsdom", include: ["**/*.test.tsx"] },
+        // Porta 1: nessuno ci ascolta. Con il default localhost:3000 un dev server
+        // acceso risponde alle XHR dei test e genera errori asincroni.
+        test: { name: "dom", environment: "jsdom", environmentOptions: { jsdom: { url: "http://localhost:1/" } }, include: ["**/*.test.tsx"] },
       },
     ],
     coverage: {
