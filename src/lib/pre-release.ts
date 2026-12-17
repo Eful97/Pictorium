@@ -10,6 +10,7 @@ import type { TMDBReleaseDatesResponse } from "./tmdb"
 
 // TMDB release type 4 = Digital (3 = Theatrical, 5 = Physical, 6 = TV).
 const DIGITAL_RELEASE_TYPE = 4
+const THEATRICAL_RELEASE_TYPES: readonly number[] = [2, 3]
 
 // Finestra "ancora al cinema": senza data digitale nota, un film uscito da
 // poco senza offerte streaming è quasi sempre in finestra theatrical.
@@ -63,13 +64,14 @@ export const PRE_RELEASE_DIM_ALPHA = 0.45
 export const PRE_RELEASE_BLUR_SIGMA = 4
 
 /**
- * Estrae la prima data di uscita digitale (type 4) per la regione data.
- * Ritorna `YYYY-MM-DD` o null. Match esatto sulla regione, nessun fallback:
- * una data digitale di un altro paese non dice nulla sulla disponibilità locale.
+ * Prima data `YYYY-MM-DD` tra i tipi richiesti per la regione, o null. Match
+ * esatto sulla regione, nessun fallback: la data di un altro paese non dice
+ * nulla sulla disponibilità locale.
  */
-export function extractDigitalReleaseDate(
+function earliestReleaseDate(
   resp: TMDBReleaseDatesResponse | null | undefined,
   regionCode: string,
+  types: readonly number[],
 ): string | null {
   const results = resp?.results
   if (!Array.isArray(results) || results.length === 0) return null
@@ -78,12 +80,31 @@ export function extractDigitalReleaseDate(
   )
   const list = entry?.release_dates
   if (!Array.isArray(list) || list.length === 0) return null
-  const digital = list
-    .filter((d) => d.type === DIGITAL_RELEASE_TYPE && typeof d.release_date === "string")
+  const dates = list
+    .filter((d) => types.includes(d.type) && typeof d.release_date === "string")
     .map((d) => d.release_date.slice(0, 10))
     .filter((s) => /^\d{4}-\d{2}-\d{2}$/.test(s))
     .sort()
-  return digital[0] ?? null
+  return dates[0] ?? null
+}
+
+/** Prima data di uscita digitale (type 4) per la regione. */
+export function extractDigitalReleaseDate(
+  resp: TMDBReleaseDatesResponse | null | undefined,
+  regionCode: string,
+): string | null {
+  return earliestReleaseDate(resp, regionCode, [DIGITAL_RELEASE_TYPE])
+}
+
+/**
+ * Prima data al cinema (type 2 limitata, 3 sala; la premiere type 1 è esclusa)
+ * per la regione. Stessa regola di `theatricalDate` in pictorium-theatrical-database.
+ */
+export function extractTheatricalReleaseDate(
+  resp: TMDBReleaseDatesResponse | null | undefined,
+  regionCode: string,
+): string | null {
+  return earliestReleaseDate(resp, regionCode, THEATRICAL_RELEASE_TYPES)
 }
 
 export interface WatchProvidersLike {

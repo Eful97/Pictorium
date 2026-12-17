@@ -1,6 +1,6 @@
 import { concurrentMap } from "@/lib/episode-ordering"
-import { detectPreDigital } from "@/lib/pre-digital-detect"
-import { isWithinDetectionWindow } from "@/lib/pre-release"
+import { detectPreDigital, shouldDetectPreDigital } from "@/lib/pre-digital-detect"
+import { lookupTheatrical } from "@/lib/theatrical-remote"
 import { getDetails, tmdbFindByImdb } from "@/lib/tmdb"
 
 /**
@@ -92,8 +92,13 @@ async function isHidden(tmdbId: number, ctx: UnreleasedFilterCtx, signal: AbortS
   try {
     const d = await getDetails("movie", tmdbId, ctx.lang, ctx.apiKey, signal, PER_TITLE_TIMEOUT_MS)
     const theatricalDate = d.release_date || null
-    // Film vecchio: zero rete, mai nascosto.
-    if (!isWithinDetectionWindow(theatricalDate)) { putVerdict(key, false); return false }
+    // Film vecchio e fuori snapshot: nessun rilevamento, mai nascosto.
+    if (!shouldDetectPreDigital(tmdbId, ctx.regionCode, theatricalDate)) {
+      // Cachato solo se lo snapshot copre la regione: a freddo o scaduto il
+      // titolo potrebbe risultare in lista pochi secondi dopo.
+      if (lookupTheatrical(tmdbId, ctx.regionCode).covered) putVerdict(key, false)
+      return false
+    }
     const det = await detectPreDigital({
       tmdbId,
       title: d.title || d.name || null,

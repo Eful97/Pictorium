@@ -281,13 +281,16 @@ const server = http.createServer(async (req, res) => {
     // le entry presenti così gli spec asseriscono il match stesso-paese.
     const relMatch = pathname.match(/^\/3\/movie\/(\d+)\/release_dates$/)
     if (relMatch) {
+      // Matrix (603): solo premiere (type 1), così il pre-release non trova una
+      // data IT regionale e la fase la decide `rd` (spec "pre-release split").
+      const itType = relMatch[1] === "603" ? 1 : 3
       return json(res, 200, {
         id: Number(relMatch[1]),
         results: [
           {
             iso_3166_1: "IT",
             release_dates: [
-              { certification: "VM14", release_date: "2024-01-10T00:00:00.000Z", type: 3 },
+              { certification: "VM14", release_date: "2024-01-10T00:00:00.000Z", type: itType },
             ],
           },
           {

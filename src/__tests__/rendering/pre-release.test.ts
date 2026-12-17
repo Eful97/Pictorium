@@ -6,6 +6,7 @@ import { generatePosterBuffer, type GenerationInput } from "@/lib/poster-service
 import type { ServerDefaults } from "@/lib/server-defaults"
 import {
   extractDigitalReleaseDate,
+  extractTheatricalReleaseDate,
   hasDigitalOffer,
   isDigitalPreRelease,
   isWithinDetectionWindow,
@@ -19,6 +20,25 @@ const NOW = new Date("2026-07-27T12:00:00Z").getTime()
 function releaseDatesResp(results: { iso_3166_1: string; release_dates: { release_date: string; type: number }[] }[]) {
   return { id: 1, results }
 }
+
+describe("extractTheatricalReleaseDate", () => {
+  const d = (date: string, type: number) => ({ release_date: `${date}T00:00:00.000Z`, type })
+
+  it("returns the earliest type 2/3 date of the exact region, ignoring premieres", () => {
+    const resp = releaseDatesResp([
+      { iso_3166_1: "US", release_dates: [d("2026-01-01", 3)] },
+      { iso_3166_1: "IT", release_dates: [d("2026-02-01", 1), d("2026-11-13", 3), d("2026-10-30", 2), d("2026-03-01", 4)] },
+    ])
+    expect(extractTheatricalReleaseDate(resp, "it")).toBe("2026-10-30")
+  })
+
+  it("returns null without theatrical dates for the region", () => {
+    const resp = releaseDatesResp([{ iso_3166_1: "IT", release_dates: [d("2026-02-01", 1)] }])
+    expect(extractTheatricalReleaseDate(resp, "IT")).toBeNull()
+    expect(extractTheatricalReleaseDate(resp, "GB")).toBeNull()
+    expect(extractTheatricalReleaseDate(null, "IT")).toBeNull()
+  })
+})
 
 describe("extractDigitalReleaseDate", () => {
   it("returns the earliest type-4 date for the exact region", () => {

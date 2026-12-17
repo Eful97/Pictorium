@@ -111,3 +111,47 @@ describe("detectPreDigital: live fallback (no snapshot)", () => {
     expect((await detectPreDigital(input(daysFromNow(-10)))).phase).toBeNull()
   })
 })
+
+describe("detectPreDigital: regional theatrical date (live)", () => {
+  const regional = (date: string) => ({
+    results: [{ iso_3166_1: "IT", release_dates: [{ type: 3, release_date: `${date}T00:00:00.000Z` }] }],
+  })
+
+  it("past release_date, future regional date, no offers => upcoming", async () => {
+    getReleaseDates.mockResolvedValue(regional(daysFromNow(30)))
+    hasJWOffers.mockResolvedValue(false)
+    expect((await detectPreDigital(input(daysFromNow(-90)))).phase).toBe("upcoming")
+  })
+
+  it("future regional date, JustWatch unknown => upcoming, jwAvailable stays null", async () => {
+    getReleaseDates.mockResolvedValue(regional(daysFromNow(30)))
+    const det = await detectPreDigital(input(daysFromNow(-90)))
+    expect(det).toMatchObject({ phase: "upcoming", jwAvailable: null })
+    expect(hasJWOffers).toHaveBeenCalled()
+  })
+
+  it("future regional date but JustWatch has offers => null", async () => {
+    getReleaseDates.mockResolvedValue(regional(daysFromNow(30)))
+    hasJWOffers.mockResolvedValue(true)
+    expect((await detectPreDigital(input(daysFromNow(-90)))).phase).toBeNull()
+  })
+
+  it("old release_date, recent regional date, no offers => inTheaters", async () => {
+    getReleaseDates.mockResolvedValue(regional(daysFromNow(-20)))
+    hasJWOffers.mockResolvedValue(false)
+    expect((await detectPreDigital(input(daysFromNow(-200)))).phase).toBe("inTheaters")
+  })
+
+  it("no regional date (premiere/other region only): release_date rules as before", async () => {
+    getReleaseDates.mockResolvedValue({
+      results: [
+        { iso_3166_1: "IT", release_dates: [{ type: 1, release_date: `${daysFromNow(30)}T00:00:00.000Z` }] },
+        { iso_3166_1: "US", release_dates: [{ type: 3, release_date: `${daysFromNow(30)}T00:00:00.000Z` }] },
+      ],
+    })
+    // Future release_date fallback without a JW answer is still unknown.
+    expect((await detectPreDigital(input(daysFromNow(30)))).phase).toBeNull()
+    hasJWOffers.mockResolvedValue(false)
+    expect((await detectPreDigital(input(daysFromNow(-10)))).phase).toBe("inTheaters")
+  })
+})

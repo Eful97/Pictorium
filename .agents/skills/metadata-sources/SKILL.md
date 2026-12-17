@@ -139,7 +139,9 @@ and/or the trend badges. Full architecture: `.agents/catalog.md`.
 "Al cinema" / "Prossimamente" (poster) and the hide-unreleased catalog filter share `detectPreDigital`:
 
 1. **Snapshot** from repo `pictorium-theatrical-database` (`theatrical.json`, GitHub Action daily from TMDB `now_playing`/`upcoming` per region). Same loader pattern as `av-specs-remote.ts` (background refresh, ETag, fail-closed, shrink guard) but **no bundled seed** and ignored when `generatedAt` is older than 72 h. Region covered + id listed = proof of pre-digital (TMDB `release_dates`/`watch/providers` only as early exit); region covered + id absent = normal poster, zero network.
-2. **Live fallback** (no usable snapshot): TMDB `release_dates` type 4 + watch providers first; JustWatch (`hasJWOffers`) only when `availabilityProbeCanMatter` says the verdict can still change.
+2. **Live fallback** (no usable snapshot): TMDB `release_dates` type 4 + watch providers first; JustWatch (`hasJWOffers`) only when `availabilityProbeCanMatter` says the verdict can still change. Theatrical date = regional TMDB type 2/3 (`extractTheatricalReleaseDate`), `release_date` as fallback; future regional date with no digital date and no offers = `upcoming` even if JustWatch is unknown.
+
+Callers gate detection with `shouldDetectPreDigital`: listed in the snapshot, or `release_date` within 365 days.
 
 Env `PICTORIUM_THEATRICAL_URL` (`off`) / `PICTORIUM_THEATRICAL_REFRESH_HOURS` (default 6). Status page card: `/api/health` → `theatrical`.
 
