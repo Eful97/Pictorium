@@ -129,10 +129,8 @@ export const BETTER_POSTER_VISUAL_DEFAULTS: VisualPresetValues =
     defaultBlurDarkness: 30,
     defaultTintStrength: 75,
     defaultGradientHeight: 35,
-    defaultTopShade: 0,
+    defaultTopShade: 50,
     defaultTopShadeHeight: 25,
-    // Portrait has no top shade; landscape keeps its own 50.
-    landscape: { ...SHARED_LANDSCAPE, topShade: 50 },
     // Pre-digital OFF: niente nastro rosso/velo (il nastro ora segue solo `pre`);
     // il rilevamento resta come badge beige "Al cinema"/"Prossimamente".
     defaultPreRelease: false,
