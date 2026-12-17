@@ -127,6 +127,17 @@ describe("POST /api/mappings cover-only full replacement", () => {
     expect(saved.episodeThumbnailStills).toEqual({ "1:1": "/still.jpg" })
   })
 
+  it("does not restore settings that a full save cleared with null", async () => {
+    vi.mocked(getById).mockResolvedValueOnce({
+      tmdbId: 550, mediaType: "movie", title: "T", posterPath: "", updatedAt: "2026-01-01T00:00:00.000Z",
+      episodeThumbnailStills: { "1:1": "/still.jpg" }, thumbnailRotation: true,
+    } as unknown as Mapping)
+    await POST(postRequest({ ...coverOnlyBody(), episodeThumbnailStills: null, thumbnailRotation: null }))
+    const saved = vi.mocked(upsert).mock.calls[0][0] as Mapping
+    expect(saved.episodeThumbnailStills).toBeNull()
+    expect(saved.thumbnailRotation).toBeNull()
+  })
+
   it("a settings-only write never replaces a saved poster", async () => {
     vi.mocked(getById).mockResolvedValueOnce({
       tmdbId: 550, mediaType: "movie", title: "T", posterPath: "/saved.jpg", updatedAt: "2026-01-01T00:00:00.000Z",

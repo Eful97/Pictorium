@@ -43,6 +43,7 @@ export const CHANGELOG: ChangelogRelease[] = [
       { type: "feature", text: "Community: loading placeholders and clearer empty and error screens" },
       { type: "fix", text: "Easier to read hints in the Settings preview and title search" },
       { type: "fix", text: "Saving only episode thumbnails or episode order no longer creates a saved poster" },
+      { type: "fix", text: "Cleared episode thumbnail choices no longer come back when you save the poster" },
       { type: "feature", text: "Editor: taller preview, panel tabs no longer cut off, and save buttons visible at 720p" },
       { type: "feature", text: "Cleaner inner pages with a compact header, and a search button when there are no episode thumbnails yet" },
       { type: "feature", text: "The editor opens in a simple mode, with badge frames behind a toggle; switching back to simple asks before removing existing frames" },

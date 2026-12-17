@@ -698,16 +698,11 @@ export function useSaveConfig(deps: PosterSaveDeps) {
           networkLogoPath: networkLogoPath ?? null,
           networkLogoName: networkLogoName ?? null,
           episodeGroupId: episodeGroupId || undefined,
-          // Per-episode still overrides: sanitized/omitted when empty so the
-          // payload of titles that never used the picker stays unchanged.
-          episodeThumbnailStills: sanitizeEpisodeThumbnailStills(episodeThumbnailStills) ?? undefined,
-          // Per-title daily still rotation: explicit true/false wins on the
-          // space default. Inherit (null/absent) is omitted: the mapping POST
-          // is a full replacement, so the key is dropped and `/meta` falls
-          // back to the space default (never a stale saved choice).
-          ...(typeof thumbnailRotationOverride === "boolean"
-            ? { thumbnailRotation: thumbnailRotationOverride }
-            : null),
+          // Per-title thumbnail settings. The POST is a full replacement, and
+          // null means "cleared / inherit": an omitted key would let the server
+          // restore what a settings-only record still holds.
+          episodeThumbnailStills: sanitizeEpisodeThumbnailStills(episodeThumbnailStills),
+          thumbnailRotation: typeof thumbnailRotationOverride === "boolean" ? thumbnailRotationOverride : null,
           posterShape,
           // Graphical layout congelato per-titolo (flat in portrait, preservato
           // in landscape come gli altri tuning per-shape): in landscape il flat

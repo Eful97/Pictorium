@@ -126,7 +126,7 @@ export async function POST(req: NextRequest) {
           for (const key of settings) if (parsed.data[key] !== undefined) Object.assign(next, { [key]: parsed.data[key] })
         } else if (prev && !isPosterMapping(prev)) {
           next = { ...newMapping }
-          for (const key of settings) if (parsed.data[key] == null) Object.assign(next, { [key]: prev[key] })
+          for (const key of settings) if (parsed.data[key] === undefined) Object.assign(next, { [key]: prev[key] })
         }
         await upsert(next, scoped)
       },

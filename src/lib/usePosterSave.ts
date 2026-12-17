@@ -282,7 +282,7 @@ export function usePosterSave(deps: PosterSaveDeps) {
             body: JSON.stringify({
               tmdbId: selected.id,
               mediaType: selected.media_type,
-              title: selected.name || selected.title || "",
+              title: selected.name || selected.title || String(selected.id),
               posterPath: "",
               episodeThumbnailStills: stills ?? undefined,
               thumbnailRotation: rotation ?? undefined,
