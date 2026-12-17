@@ -40,6 +40,7 @@ export const CHANGELOG: ChangelogRelease[] = [
       { type: "feature", text: "The episode preview shows where the rating comes from and warns when a frame may be cropped on Stremio Web or Nuvio" },
       { type: "feature", text: "Preset previews show your reference title with sample badges" },
       { type: "feature", text: "The footer shows the IMDb logo next to the TMDB logo" },
+      { type: "feature", text: "The Color and BetterPoster presets use a softer bottom gradient; BetterPoster also drops the top shade" },
       { type: "fix", text: "Posters update as soon as a movie changes its In theaters or Coming soon state" },
       { type: "fix", text: "Episode thumbnails that fell back to the TMDB rating refresh after 30 minutes instead of 12 hours" },
       { type: "fix", text: "Cached Trakt ratings stay visible while Trakt is rate limiting requests" },

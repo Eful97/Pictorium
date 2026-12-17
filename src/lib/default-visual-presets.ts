@@ -116,7 +116,7 @@ const SHARED_VISUAL_BASE = {
   landscape: SHARED_LANDSCAPE,
 }
 
-/** Snapshot BetterPoster: blur on, ranking/sash on, separati off, tinta piena. */
+/** Snapshot BetterPoster: blur on, ranking/sash on, separati off, tinta 75. */
 export const BETTER_POSTER_VISUAL_DEFAULTS: VisualPresetValues =
   captureVisualPreset({
     ...SHARED_VISUAL_BASE,
@@ -125,12 +125,14 @@ export const BETTER_POSTER_VISUAL_DEFAULTS: VisualPresetValues =
     defaultSeparateRatingsStyle: "column",
     defaultSashOrder: ["upcoming", "rank", "new", "award", "extra"],
     defaultBlurEnabled: true,
-    defaultBlurFade: 10,
-    defaultBlurDarkness: 0,
-    defaultTintStrength: 80,
+    defaultBlurFade: 60,
+    defaultBlurDarkness: 30,
+    defaultTintStrength: 75,
     defaultGradientHeight: 35,
-    defaultTopShade: 50,
+    defaultTopShade: 0,
     defaultTopShadeHeight: 25,
+    // Portrait has no top shade; landscape keeps its own 50.
+    landscape: { ...SHARED_LANDSCAPE, topShade: 50 },
     // Pre-digital OFF: niente nastro rosso/velo (il nastro ora segue solo `pre`);
     // il rilevamento resta come badge beige "Al cinema"/"Prossimamente".
     defaultPreRelease: false,

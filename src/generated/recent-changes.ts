@@ -11,4 +11,5 @@ export interface RecentChange {
 }
 
 export const RECENT_CHANGES: RecentChange[] = [
+  { type: "feature", text: "preset previews show your reference title with sample badges", sha: "9436c7d", date: "2026-12-17" },
 ]
