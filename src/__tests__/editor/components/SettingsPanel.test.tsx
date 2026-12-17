@@ -111,7 +111,7 @@ beforeEach(() => {
 })
 
 describe("SettingsPanel five-tab navigation", () => {
-  it("shows six primary tabs in order with Preset first and Preferenze selected on fresh open", async () => {
+  it("shows six primary tabs in order with Preset first and selected on fresh open", async () => {
     renderPanel()
     await screen.findByTestId("presets-panel")
     const tabs = primaryTabs()
@@ -123,10 +123,9 @@ describe("SettingsPanel five-tab navigation", () => {
       "ui.settingsTabTransform",
       "ui.position",
     ])
-    // Fresh open (no deep link) lands on the Preferenze secondary tab.
-    for (const tab of tabs) expect(tab).toHaveAttribute("aria-selected", "false")
-    expect(screen.getByTestId("settings-secondary-prefs")).toHaveAttribute("aria-pressed", "true")
-    expect(screen.getByRole("tabpanel", { name: "ui.settingsTabPrefs" })).toBeInTheDocument()
+    // Fresh open (no deep link) lands on the Preset tab.
+    tabs.forEach((tab, i) => expect(tab).toHaveAttribute("aria-selected", i === 0 ? "true" : "false"))
+    expect(screen.getByTestId("settings-secondary-prefs")).toHaveAttribute("aria-pressed", "false")
     // Tags tab (sixth, label resolved by the i18n test mock): opens its own
     // tabpanel and takes selection.
     fireEvent.click(screen.getByRole("tab", { name: "Tag e Network" }))
