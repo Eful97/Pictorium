@@ -26,6 +26,7 @@ export interface RenderQualityContext {
   readonly minQuality: StreamQuality
   readonly badgeQuality: boolean
   readonly demoSamples: boolean
+  readonly neutralSample: boolean
 }
 
 /** DB tier can lag a new 4K release: a better live tier wins, otherwise the DB value. */
@@ -42,10 +43,10 @@ export interface RenderQuality {
 export function resolveRenderQuality(ctx: RenderQualityContext, titleMeta: PosterTitleMeta): RenderQuality {
   const {
     req, sd, earlyEffSd, earlyEffMapping, qQualityParam, liveQuality, liveQualityResult,
-    minQuality, badgeQuality, demoSamples,
+    minQuality, badgeQuality, demoSamples, neutralSample,
   } = ctx
   // Database locale AV specs (prioritario per 4K e formati, zero rete):
-  const localSpec = lookupAVSpecsServer(titleMeta.imdbId)
+  const localSpec = neutralSample ? null : lookupAVSpecsServer(titleMeta.imdbId)
   // Soglia minima qualità all'uscita: la cache upstream (`resolveStreamQuality`)
   // tiene sempre il raw — qui si sopprime solo il badge sotto soglia.
   // Demo samples (Settings preview only): a demo tier only when no real

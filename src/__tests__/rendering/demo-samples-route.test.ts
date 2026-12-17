@@ -266,6 +266,28 @@ describe("GET /api/poster demo samples (Settings preview only)", () => {
     expect(fetched.some((u) => u.includes("image.tmdb.org") || u.includes("/t/p/"))).toBe(false)
   })
 
+  it("neutral sample uses the reference title's artwork with fixed badges and no data fetch", async () => {
+    vi.clearAllMocks()
+    armEmptyUpstream()
+    mockedGetDetailsWithExternalIds.mockResolvedValue({ ...EMPTY_DETAILS, vote_average: 3, release_date: "1999-05-05", external_ids: { imdb_id: "tt0000044" } } as never)
+    mockedGetImages.mockResolvedValue({ id: 44, posters: [{ file_path: "/real.jpg", iso_639_1: null, vote_average: 5, vote_count: 1, aspect_ratio: 0.667, width: 500, height: 750 }], logos: [{ file_path: "/logo.png", iso_639_1: "en", vote_average: 5, vote_count: 1, aspect_ratio: 4, width: 400, height: 100 }], backdrops: [] })
+    const url = "http://localhost:3000/api/poster/movie/44?rsrc=imdb,tmdb&badges=1&ranking=1&preview=1&demosamples=1&sample=neutral&debug=1&api_key=test"
+    const res = await GET(renderReq(url), { params: Promise.resolve({ type: "movie", id: "44" }) })
+    expect(res.status).toBe(200)
+    const body = await res.json()
+    const dump = JSON.stringify(body)
+    expect(dump).not.toContain("pictorium:neutral")
+    expect(body.genre.year).toBe("2026")
+    expect(body.vote.average).toBeCloseTo(8, 5)
+    expect(body.rankings.finalRank).toBe(11)
+    expect(body.quality.value).toBe("4K")
+    expect(fetchAggregatedRating).not.toHaveBeenCalled()
+    expect(fetchAllWikidata).not.toHaveBeenCalled()
+    expect(resolveStreamQuality).not.toHaveBeenCalled()
+    expect(mockedGetJWRankings).not.toHaveBeenCalled()
+    expect(getReleaseDates).not.toHaveBeenCalled()
+  })
+
   it("neutral sample always shows Netflix, never the demo title's own network", async () => {
     mockedGetDetails.mockResolvedValue({ ...EMPTY_DETAILS, networks: [{ id: 1, name: "HBO", logo_path: "/hbo.png" }] } as never)
     const url = "http://localhost:3000/api/poster/movie/44?rsrc=imdb&badges=1&netLogo=1&preview=1&demosamples=1&sample=neutral&api_key=test"

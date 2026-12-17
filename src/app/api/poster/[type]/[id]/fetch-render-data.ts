@@ -67,6 +67,8 @@ export interface RenderFetchContext {
   readonly preTrendRank: number | null
   readonly preAnimeRank: number | null
   readonly renderAbort: AbortController
+  /** Miniature degli stili: badge fissi, nessun fetch di dati sul titolo. */
+  readonly neutralSample: boolean
 }
 
 /** Voto aggregato in corso: avviato dal ramo automatico o qui, atteso dopo dalla route. */
@@ -88,7 +90,7 @@ export async function fetchRenderData(
     configOverride, configToken, posterRegion, sessionLang, rotationSelectedLang,
     canonicalQuality, isLandscape, earlyLandscape, queryPoster, queryBackdrop, showBadges,
     rankingBadges, sepDisplay, customRatingConfig, reqRatingSources, effTmdbKey, effMdblistKey,
-    effSimklKey, preTrendRank, preAnimeRank, renderAbort,
+    effSimklKey, preTrendRank, preAnimeRank, renderAbort, neutralSample,
   } = ctx
   let { aggregatedRating, multiRatingOnly, ratingAbort } = pending
   // Invariante: la route risponde 404/503 prima di chiamare il fetch quando
@@ -150,7 +152,7 @@ export async function fetchRenderData(
   // sovrapporsi a loro. Semantica invariata: un reject arriva comunque al
   // job catch attraverso l'await di Block B.
   const wikidataIdPromise: Promise<string | null> =
-    !titleMeta.wikidataId && rankingEnabledEarly && effTmdbKey
+    !neutralSample && !titleMeta.wikidataId && rankingEnabledEarly && effTmdbKey
       ? resolveWikidataId(mediaType, tmdbId, effTmdbKey, 1500)
       : Promise.resolve(titleMeta.wikidataId)
 
@@ -161,7 +163,7 @@ export async function fetchRenderData(
   // fetchPosterBaseWithCustom: the saved URL stays user input, never
   // trusted. safeTmdbImgSrc: a non-TMDB posterPath (hand-written legacy
   // mapping) must not throw the render → null fallback.
-  const mappingCustomUrl = earlyLandscape
+  const mappingCustomUrl = neutralSample ? null : earlyLandscape
     ? (mapping?.customBackdropUrl ? mapping.customBackdropUrl : null)
     : (mapping?.customPosterUrl ? mapping.customPosterUrl : null)
   const tmdbFallbackSrc = mapping?.posterPath ? safeTmdbImgSrc(mapping.posterPath) : null
@@ -331,7 +333,7 @@ export async function fetchRenderData(
         // Pre-cache snapshot reuse, no second fetch.
         ? Promise.resolve(preAnimeRank)
         : Promise.resolve(null),
-      (badgeQualityEarly)
+      (badgeQualityEarly && !neutralSample)
         ? (qQualityParam
             ? Promise.resolve(qQualityParam)
             : (() => {
@@ -355,7 +357,7 @@ export async function fetchRenderData(
       // JustWatch ha la precedenza, TMDB release_dates (type 4) come
       // fallback. Tetto 2500ms con fail-open: a dati ignoti il poster
       // resta normale invece di attendere gli upstream.
-      (mediaType === "movie" && isWithinDetectionWindow(titleMeta.releaseDate ?? mapping?.releaseDate ?? null)
+      (!neutralSample && mediaType === "movie" && isWithinDetectionWindow(titleMeta.releaseDate ?? mapping?.releaseDate ?? null)
         ? (async (): Promise<boolean> => {
             let preTimer: ReturnType<typeof setTimeout> | undefined
             const preTimeout = new Promise<false>((r) => {
@@ -429,7 +431,7 @@ export async function fetchRenderData(
           wikidataTimer = setTimeout(() => { wikidataTimedOut = true; r({ ...emptyWikidata, degraded: true }) }, WIKIDATA_TIMEOUT)
         })
         const result: WikidataResult = await Promise.race([
-          rankingEnabledEarly
+          rankingEnabledEarly && !neutralSample
             ? fetchAllWikidata(tmdbId, mediaType, combineAbortSignals(renderAbort.signal, wdAbort.signal), { wikidataId: resolvedWikidataId }).catch((): WikidataResult => ({ ...emptyWikidata, degraded: true }))
             : Promise.resolve({ ...emptyWikidata }),
           wikidataTimeout,
@@ -447,7 +449,7 @@ export async function fetchRenderData(
         })
         return result
       })(),
-      rankingEnabledEarly
+      rankingEnabledEarly && !neutralSample
         ? getKeywords(mediaType, tmdbId, effTmdbKey, renderAbort.signal, POSTER_TMDB_TIMEOUT_MS).catch(() => [])
         : Promise.resolve([]),
       (async () => {
@@ -455,6 +457,7 @@ export async function fetchRenderData(
         // dei custom rating: senza, preview e poster mappati non avrebbero
         // mai i sources (desync WYSIWYG).
         const sepFetch = sepDisplay
+        if (neutralSample) return false
         if (!rankingEnabledEarly && !customRatingConfig.enabled && !sepFetch) return false
         if (!titleMeta.imdbId) {
           // F6: externalIds già in session cache (ramo non-mappato) → niente rete.
@@ -517,7 +520,7 @@ export async function fetchRenderData(
       // fail-open (a dati ignoti il badge si nasconde, mai 500). `ok`
       // distingue il miss genuino (dati ok, paese assente → cache stabile)
       // dal degrado rete (TTL effimero come la qualità).
-      (ageFetchEnabledEarly && effTmdbKey
+      (ageFetchEnabledEarly && effTmdbKey && !neutralSample
         ? (async (): Promise<{ label: string | null; ok: boolean }> => {
             try {
               if (mediaType === "movie") {

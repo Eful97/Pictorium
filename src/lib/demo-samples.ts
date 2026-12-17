@@ -115,10 +115,10 @@ export function mergeDemoSampleRatings(
 
 /**
  * Neutral style sample (preset thumbnails: community page + Preset tab).
- * `sample=neutral` on an effective preview WITH demo samples renders a
- * synthetic title instead of the demo title's artwork and metadata: neutral
- * generated base, bundled Pictorium logo, fixed genre/year/rating. Styles
- * then compare like for like and render without any TMDB key.
+ * `sample=neutral` on an effective preview WITH demo samples keeps only the
+ * reference title's artwork: every badge value is fixed (genre/year/rating/
+ * rank/network/quality/age) and no badge data is fetched. Without a TMDB key
+ * the artwork falls back to the neutral base and the bundled Pictorium logo.
  */
 export const NEUTRAL_SAMPLE_FLAG = "sample"
 export const NEUTRAL_SAMPLE_VALUE = "neutral"

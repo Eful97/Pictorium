@@ -86,6 +86,8 @@ export interface RankingPreflightContext {
   readonly effMdblistKey: string | undefined
   readonly effTvdbKey: string | undefined
   readonly startTime: number
+  /** Miniature degli stili: rank fisso, nessuna classifica da leggere. */
+  readonly neutralSample: boolean
 }
 
 /** Esito letto dalla cache key e dalla risoluzione finale del rank. */
@@ -150,8 +152,8 @@ export async function runRankingPreflight(ctx: RankingPreflightContext) {
   // H3: read-only pin budget — a hanging durable read degrades to null (live
   // fragment in the coalescing key, no rank) instead of stalling the poster.
   const pinBudgetMs = Math.max(1, Math.min(POSTER_PREFLIGHT_MS, POSTER_TMDB_TIMEOUT_MS, RENDER_TIMEOUT_MS - (Date.now() - startTime)))
-  const needTrendFetch = rankingEnabledPre && !hasValidQRankOverride && !hasValidListRankPre
-  const needAnimeFetch = rankingEnabledPre && !(Number.isFinite(qAnimeRankPre) && qAnimeRankPre > 0) && !hasValidListRankPre
+  const needTrendFetch = !ctx.neutralSample && rankingEnabledPre && !hasValidQRankOverride && !hasValidListRankPre
+  const needAnimeFetch = !ctx.neutralSample && rankingEnabledPre && !(Number.isFinite(qAnimeRankPre) && qAnimeRankPre > 0) && !hasValidListRankPre
   const animeListKey = mediaType === "movie" ? "mdblistAnimeMovie" : "mdblistAnime"
   // MDBList key effective for the anime family: resolveUserApiKeys already
   // applies the multi-user instance/env guard (scoped requests never inherit

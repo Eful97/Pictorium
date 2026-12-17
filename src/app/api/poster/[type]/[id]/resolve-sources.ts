@@ -71,6 +71,8 @@ export interface SourceResolutionContext {
   readonly queryPortraitBase: string | null
   readonly queryGenre: string | null
   readonly queryVote: string | null
+  /** Solo artwork (miniature degli stili): non avviare il fetch del voto. */
+  readonly skipRating?: boolean
 }
 
 export interface ExplicitSourcesResult {
@@ -141,8 +143,10 @@ export function resolveQuerySources(
 
 /**
  * Ramo campione neutro (`sample=neutral`, solo preview con demo samples):
- * titolo sintetico per le miniature degli stili. Base neutra generata, logo
- * Pictorium dal bundle, genere/anno/voto fissi: nessuna rete, nessuna chiave.
+ * miniature degli stili. Solo poster/logo/sfondo vengono dal titolo di
+ * riferimento (stesso ramo automatico dell'anteprima principale); genere, anno,
+ * voto e gli altri badge sono fissi. Senza chiave o con TMDB giù: base neutra
+ * generata e logo Pictorium dal bundle (mai 404/503).
  */
 export async function resolveNeutralSampleSources(
   ctx: SourceResolutionContext,
@@ -150,6 +154,24 @@ export async function resolveNeutralSampleSources(
   titleMeta: PosterTitleMeta,
 ): Promise<ExplicitSourcesResult> {
   const { req, mediaType, isLandscape } = ctx
+  titleMeta.genreName = NEUTRAL_SAMPLE_GENRE
+  titleMeta.voteAverage = NEUTRAL_SAMPLE_RATING
+  if (mediaType === "tv") titleMeta.firstAirDate = NEUTRAL_SAMPLE_TV_DATE
+  else titleMeta.releaseDate = NEUTRAL_SAMPLE_MOVIE_DATE
+  const result = {
+    showBadges: req.nextUrl.searchParams.get("badges") !== "0",
+    rankingBadges: req.nextUrl.searchParams.get("ranking") !== "0",
+  }
+  if (ctx.effTmdbKey) {
+    // Copie usa-e-getta: i metadati reali del titolo non devono mai passare.
+    const probe = { ...artwork }
+    await resolveAutoSources({ ...ctx, mapping: null, queryLogo: null, queryBackdrop: null, queryPortraitBase: null, skipRating: true }, probe, { ...titleMeta })
+    const backdrop = probe.autoBackdropPath ?? probe.backdropPath
+    if (!probe.autoFetchFailed && probe.posterPath && (!isLandscape || backdrop)) {
+      Object.assign(artwork, probe, { backdropPath: backdrop })
+      return result
+    }
+  }
   const [base, landscapeBase, logo] = await Promise.all([
     neutralSampleBase(false),
     isLandscape ? neutralSampleBase(true) : Promise.resolve(null),
@@ -166,14 +188,7 @@ export async function resolveNeutralSampleSources(
   artwork.logoPathBuffer = logo
   artwork.textLogo = null
   artwork.textLogoAuto = false
-  titleMeta.genreName = NEUTRAL_SAMPLE_GENRE
-  titleMeta.voteAverage = NEUTRAL_SAMPLE_RATING
-  if (mediaType === "tv") titleMeta.firstAirDate = NEUTRAL_SAMPLE_TV_DATE
-  else titleMeta.releaseDate = NEUTRAL_SAMPLE_MOVIE_DATE
-  return {
-    showBadges: req.nextUrl.searchParams.get("badges") !== "0",
-    rankingBadges: req.nextUrl.searchParams.get("ranking") !== "0",
-  }
+  return result
 }
 
 /** Ramo mapping: titolo salvato (base, logo/wordmark, backdrop, genere localizzato). */
@@ -415,7 +430,7 @@ export async function resolveAutoSources(
     // Task C: senza IMDb ma con TMDB id + tipo esplicito si richiedono
     // comunque le fonti via /tmdb/{movie|show}/ (stesso endpoint condiviso,
     // nessuna seconda resa).
-    const canRequestRatings = !!titleMeta.imdbId || isMdbTmdbIdentityUsable(tmdbId, mediaType)
+    const canRequestRatings = !ctx.skipRating && (!!titleMeta.imdbId || isMdbTmdbIdentityUsable(tmdbId, mediaType))
     ratingAbort = canRequestRatings ? new AbortController() : null
     aggregatedRating = canRequestRatings
       ? fetchAggregatedRating(titleMeta.imdbId, effMdblistKey, AbortSignal.any([renderAbort.signal, ratingAbort!.signal]), {
