@@ -764,6 +764,20 @@ input[type="range"]::-moz-range-thumb:active {
 }
 .animate-view-enter { animation: view-enter var(--dur-base) var(--ease-out-expo) both; }
 
+/* Pagine interne: i blocchi entrano a cascata. `backwards`: a fine animazione non
+   resta nessun transform (niente stacking context sopra tendine e dialog). */
+@media (prefers-reduced-motion: no-preference) {
+  .inner-view > * > * { animation: view-enter 0.45s var(--ease-out-expo) backwards; }
+  .inner-view > * > :nth-child(2) { animation-delay: 60ms; }
+  .inner-view > * > :nth-child(3) { animation-delay: 120ms; }
+  .inner-view > * > :nth-child(4) { animation-delay: 180ms; }
+  .inner-view > * > :nth-child(n+5) { animation-delay: 240ms; }
+}
+
+/* Pagine interne: foto di fondo smorzata, le strisce non competono col contenuto. */
+.app-shell-bg { transition: opacity 0.4s ease; }
+.app-shell-bg.is-inner { opacity: 0.45; }
+
 /* Contenuto tab editor (destra): il cambio sezione sale leggermente invece
    di un fade piatto. */
 @keyframes tab-fade-in {
@@ -1360,6 +1374,41 @@ html.light .header-logo-dark {
   transform: scale(1.02);
 }
 
+/* Marchio home: ingresso, riflesso che passa sul logo, sottotitolo che si accende. */
+.brand-mark { position: relative; }
+@media (prefers-reduced-motion: no-preference) {
+  .brand-mark { animation: brand-in 0.8s cubic-bezier(0.2, 0.9, 0.3, 1.25) both; }
+  .brand-mark::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background: linear-gradient(105deg, transparent 40%, rgb(255 190 140 / 0.9) 50%, transparent 60%) 150% 0 / 300% 100% no-repeat;
+    -webkit-mask: url("/pictorium.svg") center / contain no-repeat;
+    mask: url("/pictorium.svg") center / contain no-repeat;
+    animation: brand-shine 5s ease-in-out 0.9s infinite;
+  }
+  .brand-mark + .header-tagline {
+    --tag: rgba(161, 161, 170, 0.78);
+    background: linear-gradient(105deg, var(--tag) 42%, var(--color-accent-orange) 50%, var(--tag) 58%) 100% 0 / 300% 100%;
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+    animation: tagline-in 0.9s ease 0.25s both, tagline-shine 5s ease-in-out 1.3s infinite;
+  }
+  [data-theme="light"] .brand-mark + .header-tagline { --tag: var(--color-muted); }
+}
+@keyframes brand-in { from { opacity: 0; transform: translateY(-14px); } to { opacity: 1; transform: none; } }
+@keyframes brand-shine { from { background-position: 150% 0; } 35%, to { background-position: -50% 0; } }
+@keyframes tagline-in { from { opacity: 0; letter-spacing: 0.4em; } to { opacity: 1; letter-spacing: 0.14em; } }
+@keyframes tagline-shine { from { background-position: 100% 0; } 35%, to { background-position: 0 0; } }
+
+/* Pagine interne: solo il logo, piccolo, così il contenuto parte più in alto. */
+.brand-mark.brand-compact { margin-bottom: 1rem; }
+.brand-compact .header-logo { height: 34px; }
+@media (min-width: 768px) { .brand-compact .header-logo { height: 40px; } }
+.brand-compact + .header-tagline { display: none; }
+
 /* Quiet dark: orb decorativo rimosso */
 
 .floating-group {
@@ -1753,6 +1802,13 @@ select:focus-visible {
 .posters:has(> *:nth-child(9):hover) > *:nth-child(-n+8) { translate: -35px 0; }
 .posters:has(> *:nth-child(10):hover) > *:nth-child(-n+9) { translate: -35px 0; }
 
+/* Desktop: poster più grandi nelle card dei cataloghi. */
+@media (min-width: 641px) {
+  .simkl-list-card:not(.simkl-list-card--single) .posters { height: 244px; padding-top: 16px; }
+  .simkl-list-card:not(.simkl-list-card--single) .posters > *,
+  .simkl-list-card:not(.simkl-list-card--single) .poster-placeholder { width: 146px; height: 216px; border-radius: 8px; }
+  .simkl-list-card:not(.simkl-list-card--single) .posters > *:nth-child(n+2) { margin-left: -36px; }
+}
 /* Info sotto */
 .info {
   padding: 16px 18px 18px;
@@ -2003,6 +2059,9 @@ select:focus-visible {
 
 /* Hero a due colonne: copia (sinistra) + podio poster (destra) */
 .home-hero {
+  /* Sopra la striscia classifiche: la tendina ricerche recenti deve coprirla. */
+  position: relative;
+  z-index: 2;
   display: grid;
   grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
   gap: clamp(2rem, 5vw, 4.5rem);
@@ -2123,6 +2182,109 @@ select:focus-visible {
   position: absolute;
   inset: 0;
   background: radial-gradient(ellipse 60% 70% at 28% 50%, rgb(9 8 12 / 0.9), transparent 80%);
+}
+
+/* Riflettore: il muro resta in penombra e si accende vicino al cursore. */
+@media (min-width: 921px) and (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .home-stage-wall {
+    opacity: 0.55;
+    -webkit-mask-image: radial-gradient(circle 190px at var(--mx, -999px) var(--my, -999px), #000, rgb(0 0 0 / 0.38));
+    mask-image: radial-gradient(circle 190px at var(--mx, -999px) var(--my, -999px), #000, rgb(0 0 0 / 0.38));
+  }
+}
+
+/* Parola rotante: tutte le parole nella stessa cella, visibile solo la prima. */
+.hero-rotator { display: inline-grid; vertical-align: bottom; justify-items: start; }
+.hero-rotator > span { grid-area: 1 / 1; }
+.hero-rotator-sizer { visibility: hidden; }
+@media (max-width: 920px) { .hero-rotator { justify-items: center; } }
+
+/* Dissolvenza tra stili */
+.hero-compare .hero-shot { position: absolute; inset: 0; }
+.hero-compare .hero-before { z-index: 1; }
+
+/* Sollevamento al passaggio: la luce resta dietro la carta (ombra), mai sopra. */
+@media (prefers-reduced-motion: no-preference) {
+  .hero-compare {
+    transition: transform 0.3s ease, box-shadow 0.3s ease;
+  }
+  .hero-compare:hover {
+    transform: translateY(-6px);
+    box-shadow: 0 34px 70px rgba(0, 0, 0, 0.6), 0 0 36px rgb(var(--accent-rgb) / 0.22);
+  }
+  .hero-shot-in { animation: hero-shot-in 0.6s ease both; }
+  .hero-rotator .accent-word { animation: hero-word-in 0.45s ease both; }
+}
+@keyframes hero-shot-in { from { opacity: 0; transform: scale(1.04); } to { opacity: 1; transform: none; } }
+@keyframes hero-word-in { from { opacity: 0; transform: translateY(0.35em); } to { opacity: 1; transform: none; } }
+
+/* In classifica oggi */
+.home-ranking { max-width: 1180px; margin: 0 auto; padding: 0.5rem 0 1rem; }
+.home-ranking-head { display: flex; align-items: center; gap: 0.4rem; margin-bottom: 0.4rem; }
+.home-ranking h2 { margin-right: auto; font-size: 1.05rem; font-weight: 700; color: var(--color-foreground); }
+.home-ranking .home-ranking-arrow {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  aspect-ratio: auto;
+  border-radius: 999px;
+  color: var(--color-foreground);
+  background: var(--color-surface2);
+  box-shadow: none;
+}
+.home-ranking .home-ranking-arrow:hover { transform: none; background: var(--color-accent-orange); color: #fff; box-shadow: none; }
+.home-ranking ul + .home-ranking-head { margin-top: 1rem; }
+.home-ranking ul {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: clamp(118px, 32vw, 160px);
+  justify-content: safe center;
+  gap: 0.75rem;
+  overflow-x: auto;
+  padding: 8px 4px 12px;
+  scroll-snap-type: x proximity;
+  scrollbar-width: none;
+}
+.home-ranking li { scroll-snap-align: start; }
+.home-ranking button {
+  position: relative;
+  display: block;
+  width: 100%;
+  aspect-ratio: 2 / 3;
+  border-radius: 0.75rem;
+  overflow: hidden;
+  cursor: pointer;
+  background: var(--color-surface2);
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.4);
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+.home-ranking button:hover { transform: translateY(-6px); box-shadow: 0 20px 36px rgba(0, 0, 0, 0.55); }
+.home-ranking button:focus-visible { outline: 2px solid var(--color-accent-orange); outline-offset: 2px; }
+.home-ranking img { width: 100%; height: 100%; object-fit: cover; }
+.home-ranking li span {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  padding: 1.6rem 0.9rem 0.3rem 0.55rem;
+  font-size: 2rem;
+  font-weight: 800;
+  line-height: 1;
+  color: #fff;
+  background: radial-gradient(ellipse at bottom left, rgba(0, 0, 0, 0.85), transparent 72%);
+}
+/* Ingresso a cascata allo scroll: solo dove view() esiste, altrove statica. */
+@media (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: view()) {
+    .home-ranking li {
+      animation: hero-word-in linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 60%;
+    }
+    .home-ranking li:nth-child(2n) { animation-range: entry 10% entry 70%; }
+    .home-ranking li:nth-child(3n) { animation-range: entry 20% entry 80%; }
+  }
 }
 
 /* ── Podio poster (3D) ─────────────────────────────────────── */

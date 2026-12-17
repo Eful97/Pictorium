@@ -276,7 +276,7 @@ clearActiveReplay()
     >
       {/* Static ambient background: one fixed photo behind all content
           (dark photo in dark theme, light photo in light theme). */}
-      <div className="app-shell-bg" aria-hidden="true" />
+      <div className={view === "edit" ? "app-shell-bg" : "app-shell-bg is-inner"} aria-hidden="true" />
       {serviceErrors.tmdb && (
         <div className="mx-auto max-w-lg mt-2 mb-0 px-4 py-2 bg-red-900/40 border border-red-800/50 rounded-xl text-xs text-red-300 text-center">
           {t("ui.statusTmdbUnavailable")}
@@ -490,30 +490,32 @@ checklist={wizardChecklist}
               )}
             </div>
           )}
-          {/* eslint-disable-next-line @next/next/no-img-element -- local SVG asset */}
-          <img
-            onClick={goHome}
-            onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); goHome() } }}
-            role="button"
-            tabIndex={0}
-            aria-label={t("ui.homeBtn")}
-            src="/pictorium.svg"
-            alt="Pictorium"
-            decoding="async"
-            className="header-logo header-logo-dark h-10 sm:h-12 md:h-[72px] w-auto cursor-pointer hover:brightness-110 active:scale-95 transition duration-150 mb-1.5 md:mb-2"
-          />
-          {/* eslint-disable-next-line @next/next/no-img-element -- local SVG asset */}
-          <img
-            onClick={goHome}
-            onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); goHome() } }}
-            role="button"
-            tabIndex={0}
-            aria-label={t("ui.homeBtn")}
-            src="/pictorium-light.svg"
-            alt="Pictorium"
-            decoding="async"
-            className="header-logo header-logo-light h-10 sm:h-12 md:h-[72px] w-auto cursor-pointer hover:brightness-110 active:scale-95 transition duration-150 mb-1.5 md:mb-2"
-          />
+          <div className={`brand-mark mb-1.5 md:mb-2 ${view === "edit" ? "" : "brand-compact"}`}>
+            {/* eslint-disable-next-line @next/next/no-img-element -- local SVG asset */}
+            <img
+              onClick={goHome}
+              onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); goHome() } }}
+              role="button"
+              tabIndex={0}
+              aria-label={t("ui.homeBtn")}
+              src="/pictorium.svg"
+              alt="Pictorium"
+              decoding="async"
+              className="header-logo header-logo-dark h-10 sm:h-12 md:h-[72px] w-auto cursor-pointer hover:brightness-110 active:scale-95 transition duration-150"
+            />
+            {/* eslint-disable-next-line @next/next/no-img-element -- local SVG asset */}
+            <img
+              onClick={goHome}
+              onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); goHome() } }}
+              role="button"
+              tabIndex={0}
+              aria-label={t("ui.homeBtn")}
+              src="/pictorium-light.svg"
+              alt="Pictorium"
+              decoding="async"
+              className="header-logo header-logo-light h-10 sm:h-12 md:h-[72px] w-auto cursor-pointer hover:brightness-110 active:scale-95 transition duration-150"
+            />
+          </div>
           <p className="header-tagline text-center text-[10px] sm:text-xs md:text-sm mb-3.5 sm:mb-4 md:mb-4 max-w-xs sm:max-w-none">{t("ui.homeTagline")}</p>
           <MobileCommunityLinks />
         </div>
@@ -521,7 +523,7 @@ checklist={wizardChecklist}
 
         <ProxyModal isOpen={proxyOpen} onClose={() => setProxyOpen(false)} />
         <InstallModal isOpen={installOpen} onClose={() => setInstallOpen(false)} posterUrlPattern={urlPattern} posterUrlPatternImdb={urlPatternImdb} posterUrlPatternAuto={urlPatternAuto} posterUrlPatternNuvio={urlPatternNuvio} posterUrlPatternNuvioImdb={urlPatternNuvioImdb} posterUrlPatternNuvioAuto={urlPatternNuvioAuto} />
-        <div key={view} className="animate-view-enter">
+        <div key={view} className={view === "edit" ? "animate-view-enter" : "animate-view-enter inner-view"}>
           {view === "search" ? <SearchView /> : view === "myposters" ? <MyPostersView /> : view === "thumbnails" ? <ThumbnailsView /> : view === "cataloghi" ? <CataloghiView /> : view === "community" ? <CommunityView /> : <EditView />}
         </div>
         {/* Strip di stato: presente nelle viste principali, nascosto in editor poster */}

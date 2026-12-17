@@ -34,6 +34,12 @@ export const CHANGELOG: ChangelogRelease[] = [
     date: "2026-12-16",
     title: "Release 2.0.2",
     items: [
+      { type: "feature", text: "New home: rotating headline, today's Top 10 movies and series for your country, and a refined poster wall" },
+      { type: "feature", text: "Catalogs: a single Add button with a menu, and larger poster previews" },
+      { type: "feature", text: "My Posters opens on a centred carousel, and posters show a Customize label on hover" },
+      { type: "feature", text: "Wide screens: side menu and larger preview in Settings, two-column Install and Status pages" },
+      { type: "feature", text: "Editor: taller preview, panel tabs no longer cut off, and save buttons visible at 720p" },
+      { type: "feature", text: "Cleaner inner pages with a compact header, and a search button when there are no episode thumbnails yet" },
       { type: "feature", text: "The editor opens in a simple mode, with badge frames behind a toggle; switching back to simple asks before removing existing frames" },
       { type: "feature", text: "Rank and extra top badges share the same font size, shrinking only when a label does not fit" },
       { type: "feature", text: "The status page shows episode rating health, incomplete theatrical regions and flags databases older than three days" },

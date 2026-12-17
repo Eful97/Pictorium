@@ -185,6 +185,11 @@ export const MoodBoardTile = React.memo(function MoodBoardTile({
         <PosterDepthEdge edgeStrength={40} edgeCoverage={10} />
         <div className={`relative z-[1] ${isLandscape ? "aspect-video" : "aspect-[2/3]"} bg-surface/80 overflow-hidden`}>
           <TilePoster mapping={m} imgClassName="transition-transform duration-500 ease-out group-hover:scale-[1.05]" />
+          {!selectMode && !confirming && (
+            <span aria-hidden="true" className="absolute bottom-2 left-1/2 -translate-x-1/2 z-10 px-3 py-1.5 rounded-full bg-black/70 backdrop-blur-md border border-white/15 text-[11px] font-semibold text-white whitespace-nowrap pointer-events-none opacity-0 translate-y-1 transition duration-300 group-hover:opacity-100 group-hover:translate-y-0 group-focus-within:opacity-100 group-focus-within:translate-y-0">
+              {t("ui.customize")}
+            </span>
+          )}
 
           {/* Inline delete confirm: overlay locale alla tile. */}
           {!selectMode && confirming && (

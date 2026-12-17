@@ -7,6 +7,7 @@ import { usePosterEditor } from "@/lib/contexts/PosterEditorContext"
 import type { Mapping } from "@/lib/types"
 import { PosterCarousel } from "@/components/PosterCarousel"
 import { HomeHero } from "@/components/HomeHero"
+import { HomeRanking } from "@/components/HomeRanking"
 import { PerTitleBadgeEditor } from "@/components/PerTitleBadgeEditor"
 import { ConfirmDialog } from "@/components/ConfirmDialog"
 import { usePosterPreview } from "@/lib/usePosterPreview"
@@ -124,14 +125,14 @@ export default function EditView() {
       {selected && !profileGate && (
         <div className="flex flex-col items-center w-full">
           {/* Desktop Header con logo grande e centrato */}
-          <header className="hidden lg:flex w-full px-4 md:px-6 -mt-1 md:-mt-4 mb-3 flex-col items-center">
+          <header className="hidden lg:flex w-full px-4 md:px-6 -mt-1 md:-mt-4 mb-2 flex-col items-center">
             {/* eslint-disable-next-line @next/next/no-img-element -- logo locale */}
             <img
               onClick={goHome}
               src="/pictorium.svg"
               alt="Pictorium"
               decoding="async"
-              className="header-logo header-logo-dark h-20 md:h-24 w-auto cursor-pointer hover:brightness-110 active:scale-95 transition duration-150 mb-1"
+              className="header-logo header-logo-dark h-10 w-auto cursor-pointer hover:brightness-110 active:scale-95 transition duration-150 mb-1"
               title="Pictorium"
             />
             {/* eslint-disable-next-line @next/next/no-img-element -- local SVG asset */}
@@ -140,7 +141,7 @@ export default function EditView() {
               src="/pictorium-light.svg"
               alt="Pictorium"
               decoding="async"
-              className="header-logo header-logo-light h-20 md:h-24 w-auto cursor-pointer hover:brightness-110 active:scale-95 transition duration-150 mb-1"
+              className="header-logo header-logo-light h-10 w-auto cursor-pointer hover:brightness-110 active:scale-95 transition duration-150 mb-1"
               title="Pictorium"
             />
           </header>
@@ -157,7 +158,7 @@ export default function EditView() {
             setMobileSection={setMobileSection}
           />
 
-          <div className="editor-workspace w-full px-2 sm:px-4 md:px-6 lg:h-[clamp(640px,calc(100dvh-175px),880px)] lg:min-h-0">
+          <div className="editor-workspace w-full px-2 sm:px-4 md:px-6 lg:h-[clamp(600px,calc(100dvh-120px),880px)] lg:min-h-0">
 
             {/* LEFT: Poster (verticale) o Sfondi (orizzontale) */}
             <AssetsPanel artwork={artwork} mobileSection={mobileSection} activePosterTab={activePosterTab} setActivePosterTab={setActivePosterTab} />
@@ -204,6 +205,7 @@ export default function EditView() {
         <div className="home-stage">
           <PosterCarousel />
           <HomeHero search={searchBar} />
+          <HomeRanking />
         </div>
       )}
 

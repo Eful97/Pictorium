@@ -17,7 +17,8 @@ interface Props {
 }
 
 export function PosterCoverflow({ items, onOpen, t }: Props) {
-  const [active, setActive] = useState(0)
+  // null = non ancora sfogliato: si parte dal centro, con poster su entrambi i lati.
+  const [active, setActive] = useState<number | null>(null)
   const [width, setWidth] = useState(1000)
   const stageRef = useRef<HTMLDivElement>(null)
   // Trascinamento live (mouse e touch): le card seguono il dito, poi si
@@ -26,7 +27,7 @@ export function PosterCoverflow({ items, onOpen, t }: Props) {
   const [dragDx, setDragDx] = useState(0)
   const n = items.length
   const hasItems = n > 0
-  const cur = Math.min(active, Math.max(0, n - 1))
+  const cur = Math.min(active ?? Math.floor((n - 1) / 2), Math.max(0, n - 1))
   const go = (i: number) => setActive(Math.max(0, Math.min(n - 1, i)))
 
   useEffect(() => {
@@ -73,7 +74,7 @@ export function PosterCoverflow({ items, onOpen, t }: Props) {
           src={posterUrl(ambient, "w92")}
           alt=""
           aria-hidden="true"
-          className="absolute inset-x-0 top-[15%] mx-auto w-1/2 h-1/2 object-cover blur-3xl opacity-20 saturate-150 pointer-events-none animate-fade-in"
+          className="absolute inset-x-0 top-[5%] mx-auto w-3/4 h-4/5 object-cover blur-3xl opacity-35 saturate-150 pointer-events-none animate-fade-in"
         />
       )}
       <div
