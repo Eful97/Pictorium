@@ -24,9 +24,13 @@
  * 6. `node scripts/write-render-version.mjs` (i poster con nuovi bollini
  *    invalidano la cache da soli via hash).
  *
- * STATO VERIFICA: AWARD_LISTS_LAST_VERIFIED sotto. Vale "unknown" finché
- * nessuno ricostruisce una verifica puntuale dei singoli dati: meglio una
- * data sconosciuta dichiarata che una data finta.
+ * STATO VERIFICA: AWARD_LISTS_LAST_VERIFIED sotto (2026-12-18). Revisione
+ * voce per voce completata il 2026-12-18: identità TMDB (titolo+anno,
+ * namespace film/tv) di ogni entry ricontrollate su TMDB; assegnazioni
+ * winner/nominee incrociate con le pagine cerimonia ufficiali/Wikipedia
+ * (Oscar 2023-2026, Globe 2026, Emmy 2025 + spot storici). Le 200 entry
+ * aggiunte il 2026-12-18 vengono dal collector semi-automatico
+ * (docs/awards-updater.md) con verifica identità per titolo+anno.
  *
  * REGOLA D'ORO: gli ID film e gli ID serie di TMDB sono due namespace
  * separati (film/105 = Ritorno al futuro, tv/105 = Sex and the City).
@@ -54,8 +58,9 @@ export type AwardCanonicalName = "Oscar" | "Golden Globe" | "Emmy" | "Cannes" | 
  * liste. "unknown" = nessuna verifica ricostruibile (stato iniziale onesto:
  * la data dell'ultimo commit NON conta come verifica, vedi procedura sopra).
  * Da aggiornare SOLO dopo aver ricontrollato voce per voce.
+ * Ultima verifica completa: 2026-12-18 (vedi STATO VERIFICA in testa).
  */
-export const AWARD_LISTS_LAST_VERIFIED = "unknown"
+export const AWARD_LISTS_LAST_VERIFIED = "2026-12-18"
 
 /**
  * Soglia di anzianità della verifica: oltre questi giorni
@@ -92,7 +97,7 @@ export function isAwardListsReviewDue(
   return nowMs - t > thresholdDays * 24 * 60 * 60 * 1000
 }
 
-/** Oscar miglior film — VINCITORI (film-year 2015-2024). */
+/** Oscar miglior film — VINCITORI (film-year 2015-2025). */
 const OSCAR_WINNER_MOVIE_IDS: ReadonlySet<number> = new Set([
   314365, // 2015  Spotlight
   376867, // 2016  Moonlight
@@ -104,6 +109,7 @@ const OSCAR_WINNER_MOVIE_IDS: ReadonlySet<number> = new Set([
   545611, // 2022  Everything Everywhere All at Once
   872585, // 2023  Oppenheimer
   1064213, // 2024  Anora
+  1054867, // 2025  One Battle After Another
 ]);
 
 /** Oscar miglior film — CANDIDATI non vincitori (film-year 2022-2024). */
@@ -138,9 +144,18 @@ const OSCAR_NOMINEE_MOVIE_IDS: ReadonlySet<number> = new Set([
   497828, // Triangle of Sadness
   49046, // All Quiet on the Western Front
   777245, // Women Talking
+  701387, // Bugonia [movie 2025,2026]
+  1124566, // Sentimental Value [movie 2025,2026]
+  1241983, // Train Dreams [movie 2025,2026]
+  1317288, // Marty Supreme [movie 2025,2026]
+  911430, // F1 [movie 2025]
+  1062722, // Frankenstein [movie 2025]
+  858024, // Hamnet [movie 2025]
+  1233413, // Sinners [movie 2025]
+  1220564, // The Secret Agent [movie 2025]
 ]);
 
-/** Golden Globe film (drama + musical/comedy) — VINCITORI (film-year 2015-2024). */
+/** Golden Globe film (drama + musical/comedy) — VINCITORI (film-year 2015-2025). */
 const GLOBE_WINNER_MOVIE_IDS: ReadonlySet<number> = new Set([
   // Drama
   281957, // 2015  The Revenant
@@ -164,10 +179,62 @@ const GLOBE_WINNER_MOVIE_IDS: ReadonlySet<number> = new Set([
   674324, // 2022  The Banshees of Inisherin
   792307, // 2023  Poor Things
   974950, // 2024  Emilia Pérez
+  1054867, // One Battle After Another [movie 2026]
+  858024, // Hamnet [movie 2026]
 ]);
 
-/** Golden Globe film — CANDIDATI: seed dal prossimo aggiornamento annuale. */
+/** Golden Globe film — CANDIDATI (collezionati 2026-12-18 da goldenglobes.com awdb via scripts/collect-award-candidates.mjs, identità TMDB verificate per titolo+anno; commento: titolo [categoria anni-cerimonia]). */
 const GLOBE_NOMINEE_MOVIE_IDS: ReadonlySet<number> = new Set([
+  76341, // Mad Max: Fury Road [movie 2016]
+  271718, // Trainwreck [movie 2016]
+  293660, // Deadpool [movie 2017]
+  315664, // Florence Foster Jenkins [movie 2017]
+  316029, // The Greatest Showman [movie 2018]
+  324786, // Hacksaw Ridge [movie 2017]
+  334541, // Manchester by the Sea [movie 2017]
+  338766, // Hell or High Water [movie 2017]
+  342737, // 20th Century Women [movie 2017]
+  369557, // Sing Street [movie 2017]
+  374720, // Dunkirk [movie 2018]
+  375262, // The Favourite [movie 2019]
+  389015, // I, Tonya [movie 2018]
+  398978, // The Irishman [movie 2020]
+  400650, // Mary Poppins Returns [movie 2019]
+  446354, // The Post [movie 2018]
+  455207, // Crazy Rich Asians [movie 2019]
+  465914, // If Beale Street Could Talk [movie 2019]
+  467244, // The Zone of Interest [movie 2024]
+  487558, // BlacKkKlansman [movie 2019]
+  504608, // Rocketman [movie 2020]
+  515001, // Jojo Rabbit [movie 2020]
+  528888, // Dolemite Is My Name [movie 2020]
+  545611, // Everything Everywhere All at Once [movie 2023]
+  546554, // Knives Out [movie 2020]
+  551332, // The Two Popes [movie 2020]
+  556984, // The Trial of the Chicago 7 [movie 2021]
+  582014, // Promising Young Woman [movie 2021]
+  614560, // Mank [movie 2021]
+  614917, // King Richard [movie 2022]
+  639988, // No Other Choice [movie 2026]
+  661374, // Glass Onion: A Knives Out Mystery [movie 2023]
+  661539, // A Complete Unknown [movie 2025]
+  666277, // Past Lives [movie 2024]
+  701387, // Bugonia [movie 2026]
+  718032, // Licorice Pizza [movie 2022]
+  730047, // Cyrano [movie 2022]
+  777270, // Belfast [movie 2022]
+  839369, // May December [movie 2024]
+  840430, // The Holdovers [movie 2024]
+  915935, // Anatomy of a Fall [movie 2024]
+  937287, // Challengers [movie 2025]
+  974576, // Conclave [movie 2025]
+  1013850, // A Real Pain [movie 2025]
+  1028196, // Nickel Boys [movie 2025]
+  1056360, // American Fiction [movie 2024]
+  1124566, // Sentimental Value [movie 2026]
+  1211472, // September 5 [movie 2025]
+  1317288, // Marty Supreme [movie 2026]
+  1456349, // It Was Just an Accident [movie 2026]
 ]);
 
 /** Golden Globe serie (drama + musical/comedy + limited) — VINCITORI. */
@@ -201,10 +268,86 @@ const GLOBE_WINNER_TV_IDS: ReadonlySet<number> = new Set([
   111803, // The White Lotus
   154385, // BEEF
   241259, // Baby Reindeer
+  247767, // The Studio [tv 2026]
+  249042, // Adolescence [tv 2026]
+  250307, // The Pitt [tv 2026]
 ]);
 
-/** Golden Globe serie — CANDIDATI: seed dal prossimo aggiornamento annuale. */
+/** Golden Globe serie — CANDIDATI (collezionati 2026-12-18 da goldenglobes.com awdb via scripts/collect-award-candidates.mjs, identità TMDB verificate per titolo+anno; commento: titolo [categoria anni-cerimonia]). */
 const GLOBE_NOMINEE_TV_IDS: ReadonlySet<number> = new Set([
+  1399, // Game of Thrones [tv 2016,2017,2018]
+  2947, // Veep [tv 2016,2017]
+  39852, // The Sinner [tv 2018]
+  42009, // Black Mirror [tv 2026]
+  56570, // Outlander [tv 2016]
+  60059, // Better Call Saul [tv 2023]
+  60573, // Silicon Valley [tv 2016]
+  60622, // Fargo [tv 2016,2018,2024]
+  60791, // American Crime [tv 2016,2017]
+  61381, // Black-ish [tv 2017,2018]
+  62516, // Flesh and Bone [tv 2016]
+  63247, // Westworld [tv 2017]
+  63351, // Narcos [tv 2016]
+  64043, // Casual [tv 2016]
+  64254, // Master of None [tv 2018]
+  66276, // The Night Of [tv 2017]
+  66573, // The Good Place [tv 2019]
+  66732, // Stranger Things [tv 2017,2018]
+  67136, // This Is Us [tv 2017,2018]
+  69740, // Ozark [tv 2021,2023]
+  70453, // Sharp Objects [tv 2019]
+  71733, // SMILF [tv 2018]
+  72039, // Escape at Dannemora [tv 2019]
+  72750, // Killing Eve [tv 2019,2020]
+  73107, // Barry [tv 2018,2019,2020,2024]
+  73925, // Kidding [tv 2019]
+  79084, // Pose [tv 2019,2022]
+  79299, // A Very English Scandal [tv 2019]
+  80335, // Homecoming [tv 2019]
+  80443, // The Loudest Voice [tv 2020]
+  81131, // Fosse/Verdon [tv 2020]
+  81354, // Ratched [tv 2021]
+  82596, // Emily in Paris [tv 2021]
+  82744, // Catch-22 [tv 2020]
+  82816, // Lovecraft Country [tv 2021]
+  82856, // The Mandalorian [tv 2021]
+  83127, // The Politician [tv 2020]
+  83851, // The Undoing [tv 2021]
+  89905, // Normal People [tv 2021]
+  90282, // The Morning Show [tv 2020,2022,2024]
+  90705, // Small Axe [tv 2021]
+  93287, // The Flight Attendant [tv 2021]
+  93405, // Squid Game [tv 2022,2025]
+  93812, // The Great [tv 2021,2022]
+  94028, // Ripley [tv 2025]
+  95215, // Reservation Dogs [tv 2022]
+  95396, // Severance [tv 2023,2026]
+  95480, // Slow Horses [tv 2025,2026]
+  97546, // Ted Lasso [tv 2021,2022,2024]
+  99581, // Unorthodox [tv 2021]
+  100088, // The Last of Us [tv 2024]
+  107113, // Only Murders in the Building [tv 2022,2023,2024,2025,2026]
+  110695, // Dopesick [tv 2022]
+  111141, // Maid [tv 2022]
+  114925, // Pam & Tommy [tv 2023]
+  115004, // Mare of Easttown [tv 2022]
+  117303, // Lessons in Chemistry [tv 2024]
+  119051, // Wednesday [tv 2023]
+  122066, // The Dropout [tv 2023]
+  147050, // Disclaimer [tv 2025]
+  155421, // All the Light We Cannot See [tv 2024]
+  155537, // Black Bird [tv 2023]
+  157744, // 1923 [tv 2024]
+  194764, // The Penguin [tv 2025]
+  216089, // Fellow Travelers [tv 2024]
+  222766, // The Day of the Jackal [tv 2025]
+  225171, // Pluribus [tv 2026]
+  225634, // Monsters: The Lyle and Erik Menendez Story [tv 2025]
+  241405, // Dying for Sex [tv 2026]
+  246386, // All Her Fault [tv 2026]
+  250504, // The Beast in Me [tv 2026]
+  250923, // Nobody Wants This [tv 2025,2026]
+  253376, // The Girlfriend [tv 2026]
 ]);
 
 /** Emmy (drama + comedy + limited, sole serie) — VINCITORI. */
@@ -240,11 +383,80 @@ const EMMY_WINNER_TV_IDS: ReadonlySet<number> = new Set([
   111803, // The White Lotus
   154385, // BEEF
   241259, // Baby Reindeer
+  15114, // John Adams [tv 2008]
+  16997, // The Pacific [tv 2010]
+  20056, // Broken Trail [tv 2007]
+  61585, // Olive Kitteridge [tv 2015]
+  70796, // The Marvelous Mrs. Maisel [tv 2018,2019,2020,2022,2023]
+  247767, // The Studio [tv 2025]
+  250307, // The Pitt [tv 2025,2026]
 ]);
 
-/** Emmy — CANDIDATI (nominee verificati; il resto resta da collezionare via docs/awards-updater.md). */
+/** Emmy — CANDIDATI (Dexter backfill 2008-2011 + collezionati 2026-12-18 da televisionacademy.com via scripts/collect-award-candidates.mjs, identità TMDB verificate per titolo+anno; commento: titolo [categoria anni-cerimonia]). */
 const EMMY_NOMINEE_TV_IDS: ReadonlySet<number> = new Set([
   1405, // 2008-2011 Outstanding Drama nominee: Dexter (backfill autorizzato: televisionacademy.com/shows/dexter + year pages 2008-2011; MAI winner)
+  186, // Weeds [tv 2009]
+  688, // The West Wing [tv 2006]
+  1416, // Grey's Anatomy [tv 2006,2007]
+  1417, // Glee [tv 2010,2011]
+  1418, // The Big Bang Theory [tv 2011,2012,2013,2014]
+  1434, // Family Guy [tv 2009]
+  1621, // Boardwalk Empire [tv 2011,2012]
+  2409, // Sleeper Cell [tv 2006]
+  4278, // Friday Night Lights [tv 2011]
+  4392, // Big Love [tv 2009]
+  4546, // Curb Your Enthusiasm [tv 2006,2008,2010,2012,2018,2020,2022,2024]
+  4556, // Scrubs [tv 2006]
+  4589, // Arrested Development [tv 2006]
+  4598, // Boston Legal [tv 2007,2008]
+  4626, // Ugly Betty [tv 2007]
+  4920, // Damages [tv 2008,2009]
+  10545, // True Blood [tv 2010]
+  12584, // Tin Man [tv 2008]
+  17035, // Generation Kill [tv 2009]
+  17967, // Treme [tv 2014]
+  18053, // Nurse Jackie [tv 2010]
+  19997, // The Andromeda Strain [tv 2008]
+  33907, // Downton Abbey [tv 2012,2013,2014,2015,2016]
+  46648, // True Detective [tv 2014]
+  57092, // The White Queen [tv 2014]
+  60059, // Better Call Saul [tv 2015,2016,2017,2019,2020,2022,2023]
+  60573, // Silicon Valley [tv 2014,2015,2016,2017,2018]
+  60791, // American Crime [tv 2015,2016]
+  61381, // Black-ish [tv 2016,2017,2018,2021]
+  61406, // Transparent [tv 2015,2016]
+  61671, // Unbreakable Kimmy Schmidt [tv 2015,2016,2017,2018]
+  62560, // Mr. Robot [tv 2016]
+  62829, // Bonnie & Clyde [tv 2014]
+  63247, // Westworld [tv 2017,2018]
+  65495, // Atlanta [tv 2017,2018]
+  66276, // The Night Of [tv 2017]
+  66732, // Stranger Things [tv 2017,2018,2020,2022]
+  67136, // This Is Us [tv 2017,2018,2019,2021]
+  72750, // Killing Eve [tv 2019,2020]
+  72787, // Patrick Melrose [tv 2018]
+  73107, // Barry [tv 2018,2019,2022,2023]
+  73467, // Godless [tv 2018]
+  81723, // The Gilded Age [tv 2024,2026]
+  83867, // Andor [tv 2023,2025]
+  90282, // The Morning Show [tv 2024]
+  92830, // Obi-Wan Kenobi [tv 2023]
+  94028, // Ripley [tv 2024]
+  94997, // House of the Dragon [tv 2023]
+  95215, // Reservation Dogs [tv 2024]
+  95396, // Severance [tv 2025]
+  95480, // Slow Horses [tv 2024,2025,2026]
+  95555, // Daisy Jones & The Six [tv 2023]
+  108545, // 3 Body Problem [tv 2024]
+  117303, // Lessons in Chemistry [tv 2024]
+  117488, // Yellowjackets [tv 2023]
+  119051, // Wednesday [tv 2023]
+  125935, // Abbott Elementary [tv 2023,2024,2025,2026]
+  136311, // Shrinking [tv 2025,2026]
+  157367, // Palm Royale [tv 2024]
+  224372, // A Knight of the Seven Kingdoms [tv 2026]
+  225171, // Pluribus [tv 2026]
+  250923, // Nobody Wants This [tv 2025,2026]
 ]);
 
 /** Palma d'Oro (Cannes) — VINCITORI (film-year 2015-2024; nel 2020 niente festival). */

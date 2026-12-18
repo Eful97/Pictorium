@@ -145,10 +145,14 @@ describe("awards updater correction1: strict curated parser fails closed", () =>
     expect([...(parsed.get("EMMY_NOMINEE_TV_IDS") ?? [])]).toEqual([1405])
   })
 
-  it("real award-ids.ts: no phantom comment-year ids; Dexter set is exactly {1405}", () => {
+  it("real award-ids.ts: no phantom comment-year ids; Dexter is nominee-only", () => {
     const src = fs.readFileSync(path.resolve("src/lib/award-ids.ts"), "utf-8")
     const parsed = parseCuratedNumbers(src, { required: ["EMMY_WINNER_TV_IDS", "EMMY_NOMINEE_TV_IDS"] })
-    expect([...(parsed.get("EMMY_NOMINEE_TV_IDS") ?? [])]).toEqual([1405])
+    // Dexter (1405) resta nominee-only: presente tra i candidati Emmy,
+    // mai tra i vincitori. Il set ora contiene anche le collezioni
+    // 2026-12-18 (wide), quindi niente pin esatto sulla sua cardinalità.
+    expect(parsed.get("EMMY_NOMINEE_TV_IDS")?.has(1405)).toBe(true)
+    expect(parsed.get("EMMY_WINNER_TV_IDS")?.has(1405)).toBe(false)
     // The old digit-regex swallowed comment years (e.g. `// 2015 Spotlight`)
     // as ids: those ceremony years must not appear as curated Oscar winners.
     const oscarWinners = parsed.get("OSCAR_WINNER_MOVIE_IDS") ?? new Set()

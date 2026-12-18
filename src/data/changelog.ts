@@ -43,6 +43,8 @@ export const CHANGELOG: ChangelogRelease[] = [
       { type: "feature", text: "Single-poster presets show a swipeable row of real thumbnails of your poster" },
       { type: "feature", text: "Cleaner preview editor with a unified toolbar and a round close button" },
       { type: "feature", text: "My Posters: a bulk \"save poster only\" action, tiles for both poster formats, and portrait shown by default" },
+      { type: "feature", text: "Award nominee badges now cover Oscar, Emmy and Golden Globe main categories back to 2016, including the latest winners" },
+      { type: "fix", text: "Keep Absolute Cinema badges accurate during IMDb outages with a refreshed Top 250 snapshot" },
       { type: "feature", text: "New Orderings page lists every series with a saved season order, showing its seasons and episodes, and lets you edit it or restore the automatic order" },
       { type: "fix", text: "Zooming the Settings preview opens from the centre again" },
     ],

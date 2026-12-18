@@ -155,7 +155,7 @@ describe("correction1: snapshot generator reproducibility/provenance/safety", ()
     const b2 = fs.readFileSync(out2);
     expect(sha(b1)).toBe(sha(b2));
     const content = b1.toString("utf8");
-    expect(content).toContain('"importedOn":"2026-10-22"');
+    expect(content).toContain('"importedOn":"2026-12-18"');
     expect(content).toContain('"sourceGeneratedAt":"UNKNOWN"');
   });
 });

@@ -431,7 +431,7 @@ async function getTop250OrderedIds(signal?: AbortSignal): Promise<readonly strin
   }
 
   // 4. Dynamic fetch with curated static fallback (verified ordered snapshot
-  //    dated 2026-10-22, see src/lib/imdb-top250-data.ts provenance).
+  //    dated 2026-12-18, see src/lib/imdb-top250-data.ts provenance).
   // R3: il signal del caller che avvia il fetch lo abortisce per tutti i
   // waiter — degradazione sicura: ogni waiter ripiega sul dataset statico.
   inflightTop250 = (async () => {
@@ -487,7 +487,7 @@ async function getTop250RankedOrderedIds(signal?: AbortSignal): Promise<readonly
   }
 
   // 4. Ranked live fetch with curated static fallback (verified ordered
-  //    snapshot dated 2026-10-22, see src/lib/imdb-top250-data.ts).
+  //    snapshot dated 2026-12-18, see src/lib/imdb-top250-data.ts).
   inflightRanked = (async () => {
     const fetched = await fetchTop250RankedIds(signal)
     if (isValidOrderedCache(fetched)) {

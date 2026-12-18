@@ -77,10 +77,11 @@ Upstream gaps (missing P166 claim ≠ not-a-winner — official lists rule):
 Revenant (281957) lists Oscar craft wins + BAFTA Best Film but no Globe
 claim upstream, yet won the 2015 Globe Drama (curated, correct to keep);
 Shōgun/Crown Emmy claims and several Globe film claims are likewise absent
-upstream. This incompleteness is WHY the curated lists exist and why
-`AWARD_LISTS_LAST_VERIFIED` stays `"unknown"`: the 2026-10-22 checks above
-are a same-day spot verification, not the full per-entry review the annual
-ritual requires.
+upstream. This incompleteness is WHY the curated lists exist. (At the time
+of the 2026-10-22 checks, `AWARD_LISTS_LAST_VERIFIED` therefore stayed
+`"unknown"`: those were a same-day spot verification, not the full
+per-entry review the annual ritual requires. The full review was
+completed on 2026-12-18 — see §3.)
 
 ## 3. Nominee coverage (bounded, honest — INCOMPLETE)
 
@@ -97,10 +98,18 @@ ritual requires.
   nominee TMDB IDs via per-title fallbacks exceeds this task's verification
   budget. No bulk unverified imports were performed (PostersPlus IDs were
   NOT copied). The annual ritual in `award-ids.ts` covers the fill.
-- Status: curated nomination lists remain INCOMPLETE (blocker above) —
-  not a whole-task success claim.
-- `AWARD_LISTS_LAST_VERIFIED` remains `"unknown"` (honest): no blind annual
-  bump — a date requires the full relevant review, not this bounded change.
+- Status at 2026-10-22: curated nomination lists INCOMPLETE (blocker above).
+- **Update 2026-12-18:** the blocker is resolved. The semi-automatic
+  collector (`scripts/collect-award-candidates.mjs`, official pages/API)
+  filled the nominee lists (Globe film/TV 2016–2026, Emmy 2006–2026, Oscar
+  2025–2026 nominees) with TMDB identities verified per title+year; the
+  full per-entry review of every curated set (winner/nominee status
+  cross-checked against ceremony pages, Oscar 2023–2026 / Globe 2026 /
+  Emmy 2025 + historical spot checks) was completed and
+  `AWARD_LISTS_LAST_VERIFIED` set to `2026-12-18` accordingly. Remaining
+  honest gaps: Oscar Best Picture nominees 2015–2021 are still not curated
+  (out of the filled windows), and Cannes/Venezia remain manual
+  (collector does not cover festivals).
 
 ## 4. Cache invalidation for the strictness + short-label change
 
