@@ -23,7 +23,7 @@ function SecurePosterImg({ url, loading }: { url: string; loading: "eager" | "la
   if (src && src !== shot.cur) setShot({ cur: src, prev: shot.cur !== null && shot.cur === loaded ? shot.cur : shot.prev })
   return (
     <>
-      {shot.prev ? (
+      {shot.prev && shot.prev !== shot.cur ? (
         // eslint-disable-next-line @next/next/no-img-element -- poster dinamico /api/poster
         <img key={shot.prev} className="hero-shot" src={shot.prev} alt="" decoding="async" />
       ) : null}

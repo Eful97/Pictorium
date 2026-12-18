@@ -95,6 +95,7 @@
   "ui.settingsResetAllHint": "ポスターの見た目を工場出荷時の値に戻します。言語・国・日付形式・画質・プロバイダーは保持されます。保存を押すまで何も保存されません。",
   "ui.settingsResetAllStaged": "初期値を下書きに戻しました: 適用するには保存を押してください",
   "ui.appliedImmediately": "Applied immediately",
+  "ui.requiresSaveChanges": "保存が必要です",
   "ui.uppercaseSection": "Uppercase",
   "ui.settingsSearchPlaceholder": "Search settings…",
   "ui.settingsSearchEmpty": "No results",

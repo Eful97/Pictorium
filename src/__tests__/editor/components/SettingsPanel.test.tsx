@@ -159,6 +159,21 @@ describe("SettingsPanel five-tab navigation", () => {
     expect(screen.getByText("ui.exportJson")).toBeInTheDocument()
   })
 
+  it("prefs: staged controls carry the requires-save badge, language stays applied-immediately", async () => {
+    renderPanel()
+    await screen.findByTestId("presets-panel")
+    fireEvent.click(screen.getByTestId("settings-secondary-prefs"))
+    const panel = screen.getByRole("tabpanel", { name: "ui.settingsTabPrefs" })
+    const staged = (label: string) => screen.getByText(label).closest("span, h3")!
+    expect(staged("ui.region")).toHaveTextContent("ui.requiresSaveChanges")
+    expect(staged("ui.dateFormat")).toHaveTextContent("ui.requiresSaveChanges")
+    expect(panel.querySelector("#prefs-rotation-title")).toHaveTextContent("ui.requiresSaveChanges")
+    const lang = screen.getByText("ui.chooseLanguage").closest("span")!
+    expect(lang).toHaveTextContent("ui.appliedImmediately")
+    expect(lang).not.toHaveTextContent("ui.requiresSaveChanges")
+    expect(panel).toBeInTheDocument()
+  })
+
   it("space tab appears with multi-user on and keeps prefs/data reachable", async () => {
     resetGuestGuardForTests()
     vi.stubGlobal(
@@ -206,6 +221,60 @@ describe("SettingsPanel five-tab navigation", () => {
     expect(screen.queryByPlaceholderText("ui.tmdbKeyPlaceholder")).toBeNull()
     expect(screen.queryByPlaceholderText("ui.mdblistKeyPlaceholder")).toBeNull()
     expect(screen.queryByPlaceholderText("ui.tvdbKeyPlaceholder")).toBeNull()
+  })
+
+  it("shows the global-scope description in the desktop header with the compact height rules", async () => {
+    renderPanel()
+    await screen.findByTestId("presets-panel")
+    const desc = screen.getByTestId("settings-global-desc")
+    expect(desc).toHaveTextContent("ui.settingsGlobalDesc")
+    expect(desc.className).toContain("[@media(max-height:699px)]:hidden")
+    expect(desc.className).toContain("md:[@media(max-height:819px)]:hidden")
+  })
+
+  it("mobile: compact scope line names the active format and follows the primary tabs", async () => {
+    Object.defineProperty(window, "innerWidth", { configurable: true, writable: true, value: 390 })
+    renderPanel()
+    await screen.findByTestId("presets-panel")
+    const scope = screen.getByTestId("settings-mobile-scope")
+    expect(scope).toHaveTextContent("ui.settingsGlobalDesc")
+    expect(scope).toHaveTextContent("ui.formatTarget")
+    expect(scope).toHaveTextContent("ui.posterShapePortrait")
+    // Secondary tabs carry no format target: the line must disappear there.
+    fireEvent.click(screen.getByTestId("settings-secondary-prefs"))
+    expect(screen.queryByTestId("settings-mobile-scope")).toBeNull()
+  })
+
+  it("data tab orders Backup before API keys, with the keys testid preserved inside the panel", async () => {
+    renderPanel()
+    await screen.findByTestId("presets-panel")
+    fireEvent.click(screen.getByTestId("settings-secondary-data"))
+    const backup = await screen.findByText("ui.exportJson")
+    const keys = screen.getByTestId("settings-data-keys")
+    expect(screen.getByTestId("data-panel-scope")).toBeInTheDocument()
+    // Backup card first, keys section after it in DOM order.
+    expect(backup.compareDocumentPosition(keys) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  })
+
+  it("catalogs manager button names its destination in the visible label", async () => {
+    renderPanel()
+    await screen.findByTestId("presets-panel")
+    fireEvent.click(screen.getByTestId("settings-secondary-catalogs"))
+    const btn = await screen.findByTestId("settings-open-catalog-manager")
+    expect(btn.textContent).toContain("ui.priorityNames")
+    expect(btn.textContent).toContain("ui.catalogsTitle")
+  })
+
+  it("footer reset is a bordered secondary button with the scope hint beside it", async () => {
+    renderPanel()
+    await screen.findByTestId("presets-panel")
+    const reset = screen.getByTestId("settings-reset-all")
+    expect(reset.className).toContain("border")
+    expect(reset.className).not.toContain("underline")
+    const hint = screen.getByTestId("settings-reset-all-hint")
+    expect(hint).toHaveClass("hidden")
+    expect(hint).toHaveClass("sm:block")
+    expect(hint).toHaveTextContent("ui.settingsResetAllHint")
   })
 })
 

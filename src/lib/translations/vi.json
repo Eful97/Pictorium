@@ -96,6 +96,7 @@
   "ui.settingsResetAllHint": "Đưa giao diện poster về giá trị mặc định. Ngôn ngữ, quốc gia, định dạng ngày, chất lượng hình ảnh và nhà cung cấp được giữ lại. Không lưu gì cho đến khi bạn nhấn Lưu.",
   "ui.settingsResetAllStaged": "Đã khôi phục mặc định trong bản nháp: nhấn Lưu để áp dụng",
   "ui.appliedImmediately": "Applied immediately",
+  "ui.requiresSaveChanges": "Cần lưu thay đổi",
   "ui.uppercaseSection": "Uppercase",
   "ui.settingsSearchPlaceholder": "Search settings…",
   "ui.settingsSearchEmpty": "No results",

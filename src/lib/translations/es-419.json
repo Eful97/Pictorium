@@ -95,6 +95,7 @@
   "ui.settingsResetAllHint": "Devuelve el aspecto de los pósteres a los valores de fábrica. Se conservan idioma, país, formato de fecha, calidad de imagen y proveedores. No se guarda hasta que pulses Guardar.",
   "ui.settingsResetAllStaged": "Valores predeterminados restaurados en el borrador: presiona Guardar para aplicarlos",
   "ui.appliedImmediately": "Applied immediately",
+  "ui.requiresSaveChanges": "Requiere guardar cambios",
   "ui.uppercaseSection": "Uppercase",
   "ui.settingsSearchPlaceholder": "Search settings…",
   "ui.settingsSearchEmpty": "No results",

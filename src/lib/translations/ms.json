@@ -96,6 +96,7 @@
   "ui.settingsResetAllHint": "Set semula rupa poster kepada nilai kilang. Bahasa, negara, format tarikh, kualiti imej dan penyedia dikekalkan. Tiada apa yang disimpan sehingga anda menekan Simpan.",
   "ui.settingsResetAllStaged": "Tetapan lalai dipulihkan dalam draf: tekan Simpan untuk menggunakan",
   "ui.appliedImmediately": "Digunakan serta-merta",
+  "ui.requiresSaveChanges": "Memerlukan penyimpanan",
   "ui.uppercaseSection": "Huruf besar",
   "ui.settingsSearchPlaceholder": "Cari tetapan…",
   "ui.settingsSearchEmpty": "Tiada hasil",

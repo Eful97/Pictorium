@@ -985,19 +985,24 @@ export function SettingsPanel({ setSettingsOpen, exportData, importData, mobile 
         <p role="status" data-testid="settings-save-status" className="text-xs text-zinc-400 select-none truncate">
           {syncStatusText}
         </p>
-        <button
-          type="button"
-          data-testid="settings-reset-all"
-          disabled={session.saving}
-          onClick={() => {
-            session.resetToFactory()
-            toast.info(t("ui.settingsResetAllStaged"))
-          }}
-          title={t("ui.settingsResetAllHint")}
-          className="self-start sm:mt-1 py-1 sm:py-0 text-[11px] font-semibold text-zinc-400 hover:text-zinc-100 underline underline-offset-2 disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed touch-manipulation"
-        >
-          {t("ui.settingsResetAll")}
-        </button>
+        <div className="self-start sm:mt-1 flex items-center gap-2 min-w-0">
+          <button
+            type="button"
+            data-testid="settings-reset-all"
+            disabled={session.saving}
+            onClick={() => {
+              session.resetToFactory()
+              toast.info(t("ui.settingsResetAllStaged"))
+            }}
+            title={t("ui.settingsResetAllHint")}
+            className="shrink-0 min-h-[36px] sm:min-h-0 px-2.5 py-1 sm:py-0.5 rounded-lg border border-white/15 text-[11px] font-semibold text-zinc-300 hover:text-zinc-100 hover:bg-white/[0.06] disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed touch-manipulation"
+          >
+            {t("ui.settingsResetAll")}
+          </button>
+          <p data-testid="settings-reset-all-hint" className="hidden sm:block min-w-0 text-[10px] text-zinc-500 leading-snug">
+            {t("ui.settingsResetAllHint")}
+          </p>
+        </div>
       </div>
       <div className="flex items-center justify-end gap-2.5 shrink-0">
         <button
@@ -1125,7 +1130,7 @@ export function SettingsPanel({ setSettingsOpen, exportData, importData, mobile 
                 })}
                 className="flex items-center gap-2 px-4 py-2.5 min-h-[44px] rounded-xl bg-white/10 hover:bg-white/20 text-xs sm:text-sm font-semibold text-zinc-100 transition active:scale-95 cursor-pointer touch-manipulation"
               >
-                {t("ui.priorityNames")}
+                {t("ui.priorityNames")} — {t("ui.catalogsTitle")}
               </button>
               <p className="text-[11px] text-zinc-400 leading-relaxed mt-1.5">{t("ui.priorityNamesHint")}</p>
             </div>
@@ -1141,15 +1146,6 @@ export function SettingsPanel({ setSettingsOpen, exportData, importData, mobile 
               <TraktAccountSection active={activeTab === "spazio"} onRequestExternalAction={requestAction} />
             </div>
           )}
-          {/* API keys: same tab as the backup/diagnostics panel, but the
-              tabpanel role is owned solely by DataPanel below (one tabpanel
-              per tab). ApiKeysSection renders its own labelled <section>. */}
-          <div
-            data-testid="settings-data-keys"
-            className={`space-y-3.5 text-xs ${activeTab === "data" ? "block animate-tab-fade-in" : "hidden"}`}
-          >
-            <ApiKeysSection multiUser={multiUserOn} />
-          </div>
           <DataPanel
             active={activeTab === "data"}
             exportData={exportData}
@@ -1157,6 +1153,15 @@ export function SettingsPanel({ setSettingsOpen, exportData, importData, mobile 
             setSettingsOpen={setSettingsOpen}
             multiUserOn={multiUserOn}
             requestAction={requestAction}
+            afterBackup={
+              /* API keys sit between Backup and Diagnostics inside DataPanel;
+                 the tabpanel role stays owned solely by DataPanel (one
+                 tabpanel per tab). ApiKeysSection renders its own labelled
+                 <section>. Testid and spacing classes are preserved. */
+              <div data-testid="settings-data-keys" className="space-y-3.5 text-xs">
+                <ApiKeysSection multiUser={multiUserOn} />
+              </div>
+            }
           />
         </div>
       </div>
@@ -1179,7 +1184,7 @@ export function SettingsPanel({ setSettingsOpen, exportData, importData, mobile 
       </button>
       <h2 id="settings-dialog-title" className="min-w-0 flex-1 text-sm font-bold text-zinc-100 flex items-center gap-2">
         <SlidersHorizontal className="w-4 h-4 shrink-0 text-accent-orange" aria-hidden="true" />
-        <span className="truncate">{t("ui.settingsTitle") || t("ui.settingsGlobalTitle")}</span>
+        <span className="truncate">{t("ui.settingsGlobalTitle") || t("ui.settingsTitle")}</span>
       </h2>
       {isPrimary && (
         <div
@@ -1241,7 +1246,25 @@ export function SettingsPanel({ setSettingsOpen, exportData, importData, mobile 
         onClick={isMobileLayout ? undefined : (e) => e.stopPropagation()}
       >
         {isMobileLayout ? (
-          mobileHeader
+          <>
+            {mobileHeader}
+            {/* Compact mobile scope line: global scope + active edit format in
+                one row under the header (icon-only format pill carries no
+                visible label). Primary tabs only, where the format applies. */}
+            {isPrimary && (
+              <div
+                data-testid="settings-mobile-scope"
+                className="shrink-0 px-3 pt-1.5 pb-1 border-b border-white/[0.06]"
+              >
+                <p className="text-[11px] text-zinc-400 leading-snug">
+                  <span className="[@media(max-height:699px)]:hidden">{t("ui.settingsGlobalDesc")}{" "}</span>
+                  <span className="font-semibold text-zinc-200">
+                    {t("ui.formatTarget")}: {formatLabel(editTargetShape)}
+                  </span>
+                </p>
+              </div>
+            )}
+          </>
         ) : (
           <div className="settings-dialog-header flex items-center justify-between px-4 sm:px-6 py-4 border-b border-white/10 bg-[#141418] shrink-0">
             <div className="flex items-center gap-2.5">
@@ -1252,6 +1275,12 @@ export function SettingsPanel({ setSettingsOpen, exportData, importData, mobile 
                 <h3 id="settings-dialog-title" className="text-sm sm:text-base font-bold text-zinc-100 flex items-center gap-1.5">
                   <span>{t("ui.settingsGlobalTitle") || t("ui.settingsTitle")}</span>
                 </h3>
+                <p
+                  data-testid="settings-global-desc"
+                  className="mt-0.5 text-[11px] text-zinc-400 leading-snug [@media(max-height:699px)]:hidden md:[@media(max-height:819px)]:hidden"
+                >
+                  {t("ui.settingsGlobalDesc")}
+                </p>
               </div>
             </div>
             <button

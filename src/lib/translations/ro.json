@@ -95,6 +95,7 @@
   "ui.settingsResetAllHint": "Readuce aspectul posterelor la valorile din fabrică. Limba, țara, formatul datei, calitatea imaginii și furnizorii sunt păstrați. Nimic nu se salvează până apeși Salvare.",
   "ui.settingsResetAllStaged": "Valorile implicite au fost restaurate în schiță: apasă Salvează pentru a aplica",
   "ui.appliedImmediately": "Applied immediately",
+  "ui.requiresSaveChanges": "Necesită salvare",
   "ui.uppercaseSection": "Uppercase",
   "ui.settingsSearchPlaceholder": "Search settings…",
   "ui.settingsSearchEmpty": "No results",

@@ -95,6 +95,7 @@
   "ui.settingsResetAllHint": "Zet het posterontwerp terug op fabriekswaarden. Taal, land, datumformaat, beeldkwaliteit en aanbieders blijven behouden. Niets wordt opgeslagen tot je op Opslaan drukt.",
   "ui.settingsResetAllStaged": "Standaardwaarden hersteld in het concept: druk op Opslaan om toe te passen",
   "ui.appliedImmediately": "Applied immediately",
+  "ui.requiresSaveChanges": "Opslaan vereist",
   "ui.uppercaseSection": "Uppercase",
   "ui.settingsSearchPlaceholder": "Search settings…",
   "ui.settingsSearchEmpty": "No results",

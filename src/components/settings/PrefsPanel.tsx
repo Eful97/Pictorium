@@ -9,6 +9,7 @@ import { ThemeToggle } from "@/components/ThemeToggle"
 import { CHART_REGIONS, GLOBAL_REGION_CODE } from "@/lib/regions"
 import { UI_LANGUAGES } from "@/lib/utils"
 import { PosterBaseDefaults, PosterLogoDefaults } from "@/components/settings/PosterDefaultsSection"
+import { RequiresSaveBadge } from "@/components/settings/RequiresSaveBadge"
 
 /** Marca i controlli che si applicano subito, senza passare dal Save del footer. */
 function ImmediateBadge({ label }: { label: string }) {
@@ -62,7 +63,7 @@ export function PrefsPanel({ active }: { active: boolean }) {
             </select>
           </div>
           <div className="flex items-center justify-between gap-3">
-            <span className="text-zinc-200 text-xs sm:text-sm font-medium">{t("ui.region")}</span>
+            <span className="text-zinc-200 text-xs sm:text-sm font-medium">{t("ui.region")}<RequiresSaveBadge /></span>
             <select
               value={ed.defaultRegion}
               onChange={(e) => {
@@ -79,7 +80,7 @@ export function PrefsPanel({ active }: { active: boolean }) {
             </select>
           </div>
           <div className="flex items-center justify-between gap-3">
-            <span className="text-zinc-200 text-xs sm:text-sm font-medium">{t("ui.dateFormat")}</span>
+            <span className="text-zinc-200 text-xs sm:text-sm font-medium">{t("ui.dateFormat")}<RequiresSaveBadge /></span>
             <select
               value={ed.defaultDateFormat}
               onChange={(e) => {
@@ -109,6 +110,7 @@ export function PrefsPanel({ active }: { active: boolean }) {
         <h3 id="prefs-episode-metadata-title" className="font-semibold text-zinc-100 text-sm flex items-center gap-2">
           <Tv className="w-4 h-4 text-sky-400" />
           <span>{t("ui.episodeMetadataSource")}</span>
+          <RequiresSaveBadge />
         </h3>
         <div className="flex items-center justify-between gap-3 pt-0.5">
           <span className="text-zinc-200 text-xs sm:text-sm font-medium">Provider</span>
@@ -172,6 +174,7 @@ export function PrefsPanel({ active }: { active: boolean }) {
         <h3 id="prefs-rotation-title" className="font-semibold text-zinc-100 text-sm flex items-center gap-2">
           <RotateCcw className="w-4 h-4 text-emerald-400" />
           <span>{t("ui.autoRotate")}</span>
+          <RequiresSaveBadge />
         </h3>
         <fieldset className="min-w-0 border-0 p-0 m-0">
           <legend className="sr-only">{t("ui.autoRotate")}</legend>
