@@ -18,6 +18,8 @@ import { computeAbsoluteCinema, computeBadge, getAllBadgeOptions } from "@/lib/b
 import { GET } from "@/app/api/imdb-top250/route";
 import { NextRequest } from "next/server";
 import chartFixture from "../fixtures/imdb-top250-chart.json";
+import { checkProvenanceFreshness, checkSnapshotFreshness } from "../../../scripts/check-imdb-top250-freshness.mjs";
+import { SNAPSHOT_REFRESH_THRESHOLD_DAYS } from "../../../scripts/write-imdb-top250-snapshot.mjs";
 
 const RANK_100_ID = "tt0338013"; // Eternal Sunshine of the Spotless Mind
 const RANK_101_ID = "tt0053604"; // The Apartment
@@ -69,6 +71,36 @@ describe("authoritative Top250 snapshot (user capture 2026-12-18)", () => {
     expect(IMDB_TOP_250_ORDERED_IDS[99]).toBe(RANK_100_ID);
     expect(IMDB_TOP_250_ORDERED_IDS[100]).toBe(RANK_101_ID);
     expect(IMDB_TOP_250_ORDERED_IDS[249]).toBe(RANK_250_ID);
+  });
+});
+
+describe("snapshot refresh cadence (90 days, quarterly)", () => {
+  const NOW = Date.parse("2026-12-18T00:00:00Z");
+
+  it("threshold is the single documented constant: 90 days", () => {
+    expect(SNAPSHOT_REFRESH_THRESHOLD_DAYS).toBe(90);
+  });
+
+  it("exact-threshold day is still fresh; one day beyond is due", () => {
+    // Al giorno 90 esatto lo snapshot e' ancora fresco (serve "oltre" la soglia).
+    expect(checkSnapshotFreshness("2026-09-19", NOW)).toBeNull();
+    expect(checkSnapshotFreshness("2026-09-18", NOW)).toMatch(/vecchio di 91 giorni.*soglia 90/);
+  });
+
+  it("committed provenance is fresh today", () => {
+    expect(checkProvenanceFreshness(IMDB_TOP_250_PROVENANCE, NOW)).toBeNull();
+  });
+
+  it("malformed, impossible and future dates are due; missing provenance is due", () => {
+    expect(checkSnapshotFreshness("18/12/2026", NOW)).toMatch(/malformata/);
+    expect(checkSnapshotFreshness("2026-02-31", NOW, 10000)).toMatch(/impossibile/);
+    expect(checkSnapshotFreshness("2027-01-01", NOW)).toMatch(/futura/);
+    expect(checkSnapshotFreshness(undefined, NOW)).toMatch(/assente/);
+    expect(checkProvenanceFreshness(null, NOW)).toMatch(/assente/);
+  });
+
+  it("bisestile valida resta fresca entro soglia ampia (round-trip esatto)", () => {
+    expect(checkSnapshotFreshness("2024-02-29", NOW, 10000)).toBeNull();
   });
 });
 

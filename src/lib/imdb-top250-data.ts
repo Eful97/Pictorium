@@ -4,6 +4,7 @@
 // Source SHA-256: 8cc47429cf90b4a751c1196bd0243fefa951644c5f4f56862386b15ff937621f (4011826 bytes).
 // Reproduce: node scripts/write-imdb-top250-snapshot.mjs (fixture: src/__tests__/fixtures/imdb-top250-chart.json) or re-run with the same external HTML (SHA-256 above).
 // Absolute Cinema = movies ranked 1..100 of this ordered snapshot (rank 100 in, rank 101 out).
+// Refresh cadence: re-capture at least every 90 days (quarterly); check with node scripts/check-imdb-top250-freshness.mjs.
 export const IMDB_TOP_250_PROVENANCE = {"sourceUrl":"https://www.imdb.com/it/chart/top/","sourceFile":"I migliori 250 film di IMDb.htm","sourceSha256":"8cc47429cf90b4a751c1196bd0243fefa951644c5f4f56862386b15ff937621f","sourceBytes":4011826,"importedOn":"2026-12-18","sourceGeneratedAt":"UNKNOWN"} as const;
 export const IMDB_TOP_250_ORDERED_IDS: readonly string[] = [
   "tt0111161", // #1 The Shawshank Redemption

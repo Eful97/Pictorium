@@ -31,6 +31,17 @@
  *   node scripts/write-imdb-top250-snapshot.mjs "<external-HTML>" --imported-on <YYYY-MM-DD> --write-fixture src/__tests__/fixtures/imdb-top250-chart.json
  * The minimal fixture is a curated cache of the capture, never a second
  * source of truth — the external HTML capture stays authoritative.
+ *
+ * Refresh cadence (documented rule): re-capture at least every
+ * SNAPSHOT_REFRESH_THRESHOLD_DAYS (90 days, quarterly).
+ *   node scripts/check-imdb-top250-freshness.mjs
+ * exits 0 while the committed provenance `importedOn` is within the
+ * threshold and 1 (REFRESH DUE) once it is older, so the snapshot never
+ * ages silently when the live IMDb chart is blocked. The threshold is a
+ * single exported constant below — this header and the generated file
+ * header cite it, never a second copy of the number. The check is manual
+ * (no CI/runtime hook, mirroring scripts/check-award-lists.mjs): it only
+ * signals, it never blocks rendering.
  */
 import fs from "node:fs";
 import path from "node:path";
@@ -43,6 +54,14 @@ const DEFAULT_OUT = path.join(rootDir, "src", "lib", "imdb-top250-data.ts");
 const TT_ID_RE = /^tt\d{7,8}$/;
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 const SHA256_RE = /^[0-9a-f]{64}$/;
+
+/**
+ * Documented refresh cadence for the committed snapshot: re-capture at
+ * least every 90 days (quarterly). Enforced by
+ * scripts/check-imdb-top250-freshness.mjs (manual, signal-only); cited by
+ * the generated header below. Single source of the number.
+ */
+export const SNAPSHOT_REFRESH_THRESHOLD_DAYS = 90;
 
 /** Canonical Top chart URLs accepted as snapshot sources (Italian/English only). */
 export const ALLOWED_CHART_URLS = [
@@ -250,6 +269,7 @@ export function buildOutput(ordered, meta, command, sourceKindLabel) {
   lines.push(`// Source SHA-256: ${meta.sourceSha256} (${meta.sourceBytes} bytes).`);
   lines.push(`// Reproduce: ${command} (fixture: src/__tests__/fixtures/imdb-top250-chart.json) or re-run with the same external HTML (SHA-256 above).`);
   lines.push(`// Absolute Cinema = movies ranked 1..100 of this ordered snapshot (rank 100 in, rank 101 out).`);
+  lines.push(`// Refresh cadence: re-capture at least every ${SNAPSHOT_REFRESH_THRESHOLD_DAYS} days (quarterly); check with node scripts/check-imdb-top250-freshness.mjs.`);
   lines.push(`export const IMDB_TOP_250_PROVENANCE = ${JSON.stringify(meta)} as const;`);
   lines.push("export const IMDB_TOP_250_ORDERED_IDS: readonly string[] = [");
   for (const e of ordered) {
