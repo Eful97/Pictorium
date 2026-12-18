@@ -62,6 +62,7 @@ export function PosterStyleCard({
   compact = false,
   active = true,
   collapsible = false,
+  defaultOpen = false,
 }: {
   title: string
   desc: string
@@ -77,8 +78,10 @@ export function PosterStyleCard({
   /** Header toggles the body, closed by default (Preset tab). Collapsed body
    *  stays mounted but hidden, and its thumbnails do not fetch. */
   collapsible?: boolean
+  /** With collapsible: start expanded (default false = closed). */
+  defaultOpen?: boolean
 }) {
-  const [open, setOpen] = useState(!collapsible)
+  const [open, setOpen] = useState(!collapsible || defaultOpen)
   const bodyId = useId()
   const thumbsEnabled = active && open
   const landscape = thumbnailShape === "landscape"

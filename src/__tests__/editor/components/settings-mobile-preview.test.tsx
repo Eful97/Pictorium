@@ -123,14 +123,14 @@ beforeEach(() => {
 })
 
 describe("settings mobile floating preview (authorized overlay contract)", () => {
-  it("default float: snapped top-right overlay, no reserved section, single owner, correct ratio", async () => {
+  it("default float: snapped bottom-right overlay, no reserved section, single owner, correct ratio", async () => {
     renderPanel()
     await screen.findByTestId("presets-panel")
     const preview = screen.getByTestId("settings-preview")
     const controls = screen.getByTestId("settings-controls")
     // Floating overlay (out of flow) — never a reserved in-flow section.
     expect(preview).toHaveAttribute("data-floating", "true")
-    expect(preview).toHaveAttribute("data-corner", "tr")
+    expect(preview).toHaveAttribute("data-corner", "br")
     expect(preview.className).toMatch(/absolute/)
     // DOM order is preview-then-controls (matches visual/focus order).
     expect(preview.compareDocumentPosition(controls) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
@@ -161,12 +161,12 @@ describe("settings mobile floating preview (authorized overlay contract)", () =>
   it("landscape edit target keeps video bounds without duplicating the preview", async () => {
     renderPanel()
     await screen.findByTestId("presets-panel")
-    fireEvent.click(within(screen.getByTestId("format-target-selector")).getByText("ui.posterShapeLandscape"))
+    fireEvent.click(within(screen.getByTestId("format-target-selector")).getByTestId("format-target-landscape"))
     const media = screen.getByTestId("defaults-preview-media")
     expect(media.className).toMatch(/aspect-video/)
     expect(screen.getAllByTestId("defaults-preview-media")).toHaveLength(1)
     // Wider float card for the 16/9 frame, still corner-snapped.
-    expect(screen.getByTestId("settings-preview")).toHaveAttribute("data-corner", "tr")
+    expect(screen.getByTestId("settings-preview")).toHaveAttribute("data-corner", "br")
     // Shape switch stages nothing by itself: no PUT, draft intact.
     expect(puts).toHaveLength(0)
   })
@@ -199,18 +199,18 @@ describe("settings mobile floating preview (authorized overlay contract)", () =>
     renderPanel()
     await screen.findByTestId("presets-panel")
     const preview = () => screen.getByTestId("settings-preview")
-    expect(preview()).toHaveAttribute("data-corner", "tr")
-    // Pointer cycle: tr -> br -> bl.
-    fireEvent.click(screen.getByTestId("floating-preview-corner"))
     expect(preview()).toHaveAttribute("data-corner", "br")
+    // Pointer cycle: br -> bl -> tl.
     fireEvent.click(screen.getByTestId("floating-preview-corner"))
     expect(preview()).toHaveAttribute("data-corner", "bl")
-    // Keyboard cycle: focus + Enter continues bl -> tl.
+    fireEvent.click(screen.getByTestId("floating-preview-corner"))
+    expect(preview()).toHaveAttribute("data-corner", "tl")
+    // Keyboard cycle: focus + Enter continues tl -> tr.
     const cycle = screen.getByTestId("floating-preview-corner")
     cycle.focus()
     fireEvent.keyDown(cycle, { key: "Enter" })
     fireEvent.click(cycle)
-    expect(preview()).toHaveAttribute("data-corner", "tl")
+    expect(preview()).toHaveAttribute("data-corner", "tr")
     expect(puts).toHaveLength(0)
     // Resize to desktop: static column (no toolbar), corner remembered.
     setMobileWidth(1280)
@@ -221,7 +221,7 @@ describe("settings mobile floating preview (authorized overlay contract)", () =>
     // Back to mobile: same corner, same single owner.
     setMobileWidth(390)
     act(() => { window.dispatchEvent(new Event("resize")) })
-    expect(screen.getByTestId("settings-preview")).toHaveAttribute("data-corner", "tl")
+    expect(screen.getByTestId("settings-preview")).toHaveAttribute("data-corner", "tr")
     expect(screen.getByTestId("floating-preview-corner")).toBeInTheDocument()
     expect(puts).toHaveLength(0)
   })
@@ -287,12 +287,12 @@ describe("settings mobile floating drag vs tap (transport mocks, real blob path)
     await screen.findByTestId("presets-panel")
     const zoomOpen = await screen.findByTestId("defaults-preview-zoom-open", undefined, { timeout: 5000 })
     const float = screen.getByTestId("settings-preview")
-    expect(float).toHaveAttribute("data-corner", "tr")
+    expect(float).toHaveAttribute("data-corner", "br")
     // Small movement under the threshold is still a tap (zoom opens).
     fireEvent.pointerDown(zoomOpen, { pointerId: 1, pointerType: "mouse", button: 0, clientX: 100, clientY: 100 })
     fireEvent.pointerMove(zoomOpen, { pointerId: 1, pointerType: "mouse", clientX: 104, clientY: 103 })
     fireEvent.pointerUp(zoomOpen, { pointerId: 1, pointerType: "mouse", clientX: 104, clientY: 103 })
-    expect(float).toHaveAttribute("data-corner", "tr")
+    expect(float).toHaveAttribute("data-corner", "br")
     fireEvent.click(zoomOpen)
     expect(screen.getAllByRole("dialog")).toHaveLength(2)
     fireEvent.keyDown(document.body, { key: "Escape" })
@@ -323,7 +323,7 @@ describe("settings mobile resize + save contract", () => {
     await screen.findByTestId("poster-style-apple")
     fireEvent.click(screen.getByTestId("poster-style-apple"))
     fireEvent.click(screen.getByRole("tab", { name: "ui.settingsTabBadge" }))
-    fireEvent.click(within(screen.getByTestId("format-target-selector")).getByText("ui.posterShapeLandscape"))
+    fireEvent.click(within(screen.getByTestId("format-target-selector")).getByTestId("format-target-landscape"))
     expect(puts).toHaveLength(0)
     expect(screen.getAllByRole("dialog")).toHaveLength(1)
     setMobileWidth(1280)
@@ -331,7 +331,7 @@ describe("settings mobile resize + save contract", () => {
     expect(screen.getAllByRole("dialog")).toHaveLength(1)
     expect(screen.getByRole("tab", { name: "ui.settingsTabBadge" })).toHaveAttribute("aria-selected", "true")
     expect(
-      within(screen.getByTestId("format-target-selector")).getByText("ui.posterShapeLandscape").closest("button"),
+      within(screen.getByTestId("format-target-selector")).getByTestId("format-target-landscape"),
     ).toHaveAttribute("aria-pressed", "true")
     expect(screen.getByTestId("settings-save")).not.toBeDisabled()
     setMobileWidth(390)
@@ -540,14 +540,14 @@ describe("settings mobile floating title search (preview-only dialog)", () => {
     openSearch()
     await screen.findByTestId("floating-preview-search-dialog")
     const float = screen.getByTestId("settings-preview")
-    expect(float).toHaveAttribute("data-corner", "tr")
+    expect(float).toHaveAttribute("data-corner", "br")
     const box = dialogSearchBox()
     // Typing/scrolling gesture inside the dialog (portal-bubbled through the
     // React tree) must not start a corner drag on the floating wrapper.
     fireEvent.pointerDown(box, { pointerId: 9, pointerType: "touch", clientX: 200, clientY: 400 })
     fireEvent.pointerMove(box, { pointerId: 9, pointerType: "touch", clientX: 210, clientY: 430 })
     fireEvent.pointerUp(box, { pointerId: 9, pointerType: "touch", clientX: 210, clientY: 430 })
-    expect(float).toHaveAttribute("data-corner", "tr")
+    expect(float).toHaveAttribute("data-corner", "br")
     expect(screen.getByTestId("floating-preview-search-dialog")).toBeInTheDocument()
     expect(puts).toHaveLength(0)
   })

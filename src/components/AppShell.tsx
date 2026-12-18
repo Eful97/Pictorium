@@ -15,6 +15,8 @@ import { isMultiUserServer } from "@/lib/guest-guard"
 import { Settings, Plug, QrCode, Images, Library, KeyRound, Clapperboard, Users } from "lucide-react"
 import { DesktopCommunityLinks, MobileCommunityLinks } from "@/components/HeaderCommunityLinks"
 import { ThemeToggle } from "@/components/ThemeToggle"
+import { useNavPill } from "@/components/NavPill"
+import { initModalOrigin } from "@/lib/modal-origin"
 import type { Mapping } from "@/lib/types"
 
 /** Titles with any per-title thumbnail customization (zone badge/count). */
@@ -69,6 +71,21 @@ export function AppShell() {
   const regionActions = useEditorRegionActions()
   const setShowLangPicker = usePSelector((v) => v.setShowLangPicker)
   const [proxyOpen, setProxyOpen] = useState(false)
+  // Pillola mobile/desktop: segue solo le viste (le voci che aprono modali no).
+  const activeNavKey = view === "cataloghi" || view === "myposters" || view === "thumbnails" || view === "community" ? view : null
+  const desktopPill = useNavPill(activeNavKey, "rounded-xl nav-pill-glass")
+  const mobilePill = useNavPill(activeNavKey, "rounded-2xl nav-pill-glass")
+  useEffect(() => initModalOrigin(), [])
+  // Tastiera aperta: la barra fluttuante si nasconde (su iOS resterebbe dietro).
+  const [kbdOpen, setKbdOpen] = useState(false)
+  useEffect(() => {
+    const isField = (t: EventTarget | null) => t instanceof HTMLElement && /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)
+    const onIn = (e: FocusEvent) => { if (isField(e.target)) setKbdOpen(true) }
+    const onOut = () => setKbdOpen(false)
+    document.addEventListener("focusin", onIn)
+    document.addEventListener("focusout", onOut)
+    return () => { document.removeEventListener("focusin", onIn); document.removeEventListener("focusout", onOut) }
+  }, [])
 
   /** Every settings close path runs through the panel session guard: the
    *  shell never unmounts the panel directly (no silent draft loss). */
@@ -298,18 +315,20 @@ checklist={wizardChecklist}
 
       {/* Desktop page navigation — centered island (labels from lg) */}
       <nav aria-label={t("ui.mainNav")} className="hidden md:flex absolute top-4 left-1/2 -translate-x-1/2 z-20" data-testid="desktop-page-nav">
-        <div className="flex items-center gap-0.5 p-0.5 rounded-2xl bg-black/60 backdrop-blur-xl border border-white/10 shadow-2xl shadow-black/50">
+        <div ref={desktopPill.ref} className="relative flex items-center gap-0.5 p-1 rounded-2xl bg-black/60 backdrop-blur-xl border border-white/10 shadow-2xl shadow-black/50">
+              {desktopPill.pill}
               {/* Cataloghi Button */}
               <button
                 type="button"
+                data-nav-key="cataloghi"
                 onClick={() => { if (toolbarLocked) return; if (view === "cataloghi") { router.push("edit") } else { router.push("cataloghi") } }}
                 disabled={toolbarLocked}
                 aria-disabled={toolbarLocked || undefined}
                 aria-label={t("ui.catalogs")}
                 title={t("ui.catalogs")}
-                className={`flex items-center gap-1.5 px-2 py-1.5 rounded-xl text-xs font-medium transition duration-150 active:scale-[0.95] cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed ${
+                className={`relative z-10 flex items-center gap-1.5 px-2.5 h-8 rounded-xl text-xs font-medium transition duration-150 active:scale-[0.95] cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed ${
                   view === "cataloghi"
-                    ? "bg-white/15 text-foreground font-semibold border border-white/20"
+                    ? "text-white font-semibold"
                     : "text-zinc-300 hover:text-white hover:bg-white/[0.08]"
                 }`}
               >
@@ -322,12 +341,13 @@ checklist={wizardChecklist}
                 type="button"
                 aria-label={`${t("ui.myPostersBtn") || "I Miei Poster"} ${mappings.length}`}
                 title={t("ui.myPostersBtn")}
+                data-nav-key="myposters"
                 onClick={() => { if (toolbarLocked) return; if (view === "myposters") { router.push("edit") } else { router.push("myposters") } }}
                 disabled={toolbarLocked}
                 aria-disabled={toolbarLocked || undefined}
-                className={`flex items-center gap-1.5 px-2 py-1.5 rounded-xl text-xs font-medium transition duration-150 active:scale-[0.95] cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed ${
+                className={`relative z-10 flex items-center gap-1.5 px-2.5 h-8 rounded-xl text-xs font-medium transition duration-150 active:scale-[0.95] cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed ${
                   view === "myposters"
-                    ? "bg-white/15 text-foreground font-semibold border border-white/20"
+                    ? "text-white font-semibold"
                     : "text-zinc-300 hover:text-white hover:bg-white/[0.08]"
                 }`}
               >
@@ -342,12 +362,13 @@ checklist={wizardChecklist}
                 type="button"
                 aria-label={`${t("ui.thumbnailsNav")} ${thumbnailCount}`}
                 title={t("ui.thumbnailsNav")}
+                data-nav-key="thumbnails"
                 onClick={() => { if (toolbarLocked) return; if (view === "thumbnails") { router.push("edit") } else { router.push("thumbnails") } }}
                 disabled={toolbarLocked}
                 aria-disabled={toolbarLocked || undefined}
-                className={`flex items-center gap-1.5 px-2 py-1.5 rounded-xl text-xs font-medium transition duration-150 active:scale-[0.95] cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed ${
+                className={`relative z-10 flex items-center gap-1.5 px-2.5 h-8 rounded-xl text-xs font-medium transition duration-150 active:scale-[0.95] cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed ${
                   view === "thumbnails"
-                    ? "bg-white/15 text-foreground font-semibold border border-white/20"
+                    ? "text-white font-semibold"
                     : "text-zinc-300 hover:text-white hover:bg-white/[0.08]"
                 }`}
                 data-testid="thumbnails-nav-desktop"
@@ -366,12 +387,13 @@ checklist={wizardChecklist}
                   type="button"
                   aria-label={t("ui.communityNav")}
                   title={t("ui.communityNav")}
-                  onClick={() => { if (toolbarLocked) return; if (view === "community") { router.push("edit") } else { router.push("community") } }}
+                  data-nav-key="community"
+                onClick={() => { if (toolbarLocked) return; if (view === "community") { router.push("edit") } else { router.push("community") } }}
                   disabled={toolbarLocked}
                   aria-disabled={toolbarLocked || undefined}
-                  className={`flex items-center gap-1.5 px-2 py-1.5 rounded-xl text-xs font-medium transition duration-150 active:scale-[0.95] cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed ${
+                  className={`relative z-10 flex items-center gap-1.5 px-2.5 h-8 rounded-xl text-xs font-medium transition duration-150 active:scale-[0.95] cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed ${
                     view === "community"
-                      ? "bg-white/15 text-foreground font-semibold border border-white/20"
+                      ? "text-white font-semibold"
                       : "text-zinc-300 hover:text-white hover:bg-white/[0.08]"
                   }`}
                   data-testid="community-nav-desktop"
@@ -385,16 +407,17 @@ checklist={wizardChecklist}
 
       {/* Desktop Toolbar — Floating Island */}
       <div className="hidden md:flex absolute top-4 right-4 z-20">
-        <div className="flex items-center gap-0.5 p-0.5 rounded-2xl bg-black/60 backdrop-blur-xl border border-white/10 shadow-2xl shadow-black/50 relative z-50">
+        <div className="flex items-center gap-0.5 p-1 rounded-2xl bg-black/60 backdrop-blur-xl border border-white/10 shadow-2xl shadow-black/50 relative z-50">
           {/* Installa Pictorium Hub Pill Button */}
           <button
             type="button"
+            data-modal-origin
             onClick={handleInstallCatalog}
             disabled={toolbarLocked}
             aria-disabled={toolbarLocked || undefined}
             aria-label={t("ui.installHub")}
             title={t("ui.installHub")}
-            className="top-action-button-primary flex items-center gap-2 px-3 py-1.5 rounded-xl font-semibold text-xs shadow-md shadow-accent-orange/20 hover:scale-[1.02] active:scale-[0.97] transition duration-150 border cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:scale-100"
+            className={`top-action-button-primary ${installOpen ? "ring-2 ring-accent-orange/50 ring-offset-1 ring-offset-black" : ""} flex items-center gap-2 px-3 h-8 rounded-xl font-semibold text-xs shadow-md shadow-accent-orange/20 hover:scale-[1.02] active:scale-[0.97] transition duration-150 border cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:scale-100`}
           >
             <QrCode className="w-3.5 h-3.5 text-white" />
             <span>{t("ui.installHub")}</span>
@@ -405,12 +428,13 @@ checklist={wizardChecklist}
           {/* Proxy Modal */}
           <button
             type="button"
+            data-modal-origin
             aria-label={t("ui.addonProxy")}
             title={t("ui.addonProxy")}
             onClick={() => { if (toolbarLocked) return; setProxyOpen(true) }}
             disabled={toolbarLocked}
             aria-disabled={toolbarLocked || undefined}
-            className="p-1.5 rounded-xl text-zinc-400 hover:text-accent-orange hover:bg-white/[0.08] active:scale-90 transition duration-150 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+            className={`h-8 w-8 flex items-center justify-center rounded-xl hover:text-accent-orange hover:bg-white/[0.08] active:scale-90 transition duration-150 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed ${proxyOpen ? "text-accent-orange bg-accent-orange/15 ring-1 ring-accent-orange/30" : "text-zinc-400"}`}
           >
             <Plug className="w-4 h-4" />
           </button>
@@ -419,18 +443,17 @@ checklist={wizardChecklist}
           {uuidShortcutVisible && (
             <button
               type="button"
+              data-modal-origin
               aria-label={t("ui.userSpaceTitle")}
               title={t("ui.userSpaceTitle")}
               onClick={handleUuidShortcut}
               disabled={toolbarLocked}
               aria-disabled={toolbarLocked || undefined}
-              className="p-1.5 rounded-xl text-zinc-400 hover:text-accent-orange hover:bg-white/[0.08] active:scale-90 transition duration-150 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+              className="h-8 w-8 flex items-center justify-center rounded-xl text-zinc-400 hover:text-accent-orange hover:bg-white/[0.08] active:scale-90 transition duration-150 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
             >
               <KeyRound className="w-4 h-4" />
             </button>
           )}
-
-          <div className="h-4 w-px bg-white/10 mx-0.5" />
 
           {/* Theme Selector */}
           <ThemeToggle />
@@ -438,12 +461,13 @@ checklist={wizardChecklist}
           {/* Settings Button */}
           <button
             type="button"
+            data-modal-origin
             aria-label={t("ui.settingsTitle") || t("ui.settingsGlobal")}
             title={t("ui.settingsGlobal")}
             onClick={(e) => { e.stopPropagation(); if (toolbarLocked) return; if (settingsOpen) requestSettingsClose(); else setSettingsOpen(true) }}
             disabled={toolbarLocked}
             aria-disabled={toolbarLocked || undefined}
-            className={`p-1.5 rounded-xl hover:text-white hover:bg-white/[0.08] active:scale-90 transition duration-150 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed ${
+            className={`h-8 w-8 flex items-center justify-center rounded-xl hover:text-white hover:bg-white/[0.08] active:scale-90 transition duration-150 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed ${
               settingsOpen ? "bg-white/10 text-foreground" : "text-zinc-400"
             }`}
           >
@@ -455,7 +479,7 @@ checklist={wizardChecklist}
       <div className={`md:hidden fixed top-3 left-3 z-50 rounded-full border border-white/10 bg-black/35 backdrop-blur-md ${view === "edit" && selected ? "hidden" : ""}`}>
         <ThemeToggle className="[&>div]:left-0 [&>div]:right-auto [&>button]:relative [&>button]:min-h-8 [&>button]:min-w-8 [&>button]:p-1.5 [&>button]:rounded-full [&>button]:after:absolute [&>button]:after:-inset-1.5 [&>button]:after:content-[''] [&>button_svg]:w-3.5 [&>button_svg]:h-3.5" />
       </div>
-      <div className="relative z-10 max-w-[1680px] mx-auto px-3 sm:px-4 pt-3 sm:pt-5 md:pt-[68px] pb-24 md:pb-6">
+      <div className="relative z-10 max-w-[1680px] mx-auto px-3 sm:px-4 pt-3 sm:pt-5 md:pt-[68px] pb-28 md:pb-6">
         {/* Header globale (logo + tagline + toolbar mobile) */}
         {!(view === "edit" && selected) && (
         <div className="flex flex-col items-center pb-3 sm:pb-4 animate-fade-scale-in relative">
@@ -465,7 +489,8 @@ checklist={wizardChecklist}
               {multiUserOn && (
                 <button
                   type="button"
-                  aria-label={t("ui.addonProxy")}
+                  data-modal-origin
+            aria-label={t("ui.addonProxy")}
                   title={t("ui.addonProxy")}
                   onClick={() => { if (toolbarLocked) return; setProxyOpen(true) }}
                   disabled={toolbarLocked}
@@ -479,7 +504,8 @@ checklist={wizardChecklist}
               {uuidShortcutVisible && (
                 <button
                   type="button"
-                  aria-label={t("ui.userSpaceTitle")}
+                  data-modal-origin
+              aria-label={t("ui.userSpaceTitle")}
                   title={t("ui.userSpaceTitle")}
                   onClick={handleUuidShortcut}
                   disabled={toolbarLocked}
@@ -534,19 +560,21 @@ checklist={wizardChecklist}
       {/* Mobile Bottom Navigation Bar (iOS / Android Style) */}
       <nav
         aria-label={t("ui.mainNav")}
-        className={`md:hidden fixed bottom-0 left-0 right-0 z-40 bg-zinc-950/90 backdrop-blur-2xl border-t border-white/[0.08] shadow-[0_-10px_30px_rgba(0,0,0,0.5)] px-2 pt-1.5 pb-[max(0.5rem,env(safe-area-inset-bottom))] transition duration-200 ${
-          view === "edit" && selected ? "translate-y-full pointer-events-none opacity-0" : "translate-y-0 opacity-100"
+        className={`md:hidden fixed left-3 right-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-40 rounded-[28px] bg-zinc-950/70 backdrop-blur-2xl border border-white/10 shadow-[0_12px_40px_rgba(0,0,0,0.55),inset_0_1px_0_rgba(255,255,255,0.08)] p-1.5 transition duration-300 ${
+          (view === "edit" && selected) || kbdOpen ? "translate-y-[220%] pointer-events-none opacity-0" : "translate-y-0 opacity-100"
         }`}
       >
-        <div className="grid grid-cols-6 items-center justify-around max-w-md mx-auto">
+        <div ref={mobilePill.ref} className="relative grid grid-cols-6 items-center justify-around max-w-md mx-auto">
+          {mobilePill.pill}
           {/* Cataloghi */}
           <button
             type="button"
+            data-nav-key="cataloghi"
             onClick={() => { if (toolbarLocked) return; router.replace(view === "cataloghi" ? "edit" : "cataloghi") }}
             aria-current={view === "cataloghi" ? "page" : undefined}
             disabled={toolbarLocked}
             aria-disabled={toolbarLocked || undefined}
-            className={`flex flex-col items-center justify-center gap-1 py-1 px-1 rounded-xl transition duration-150 active:scale-90 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed ${
+            className={`relative z-10 flex flex-col items-center justify-center gap-1 py-1 px-1 rounded-2xl transition duration-150 active:scale-90 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed ${
               view === "cataloghi"
                 ? "text-accent-orange font-semibold"
                 : "text-zinc-400 hover:text-zinc-200"
@@ -564,9 +592,10 @@ checklist={wizardChecklist}
             onClick={() => { if (toolbarLocked) return; setProxyOpen(true) }}
             disabled={toolbarLocked}
             aria-disabled={toolbarLocked || undefined}
+            data-modal-origin
             aria-label={t("ui.addonProxy")}
             title={t("ui.addonProxy")}
-            className="flex flex-col items-center justify-center gap-1 py-1 px-1 rounded-xl transition duration-150 active:scale-90 cursor-pointer text-zinc-400 hover:text-zinc-200 disabled:opacity-40 disabled:cursor-not-allowed"
+            className={`relative z-10 flex flex-col items-center justify-center gap-1 py-1 px-1 rounded-2xl transition duration-150 active:scale-90 cursor-pointer hover:text-zinc-200 disabled:opacity-40 disabled:cursor-not-allowed ${proxyOpen ? "text-accent-orange font-semibold" : "text-zinc-400"}`}
           >
             <span className="h-8 flex items-center justify-center">
               <Plug className="w-5 h-5 text-accent-orange" />
@@ -577,12 +606,13 @@ checklist={wizardChecklist}
           {/* Installa Hub (Featured Central Pill) */}
           <button
             type="button"
+            data-modal-origin
             onClick={handleInstallCatalog}
             disabled={toolbarLocked}
             aria-disabled={toolbarLocked || undefined}
-            className="flex flex-col items-center justify-center gap-1 py-1 px-1 rounded-xl transition duration-150 active:scale-90 cursor-pointer text-zinc-300 hover:text-white disabled:opacity-40 disabled:cursor-not-allowed"
+            className="relative z-10 flex flex-col items-center justify-center gap-1 py-1 px-1 rounded-2xl transition duration-150 active:scale-90 cursor-pointer text-zinc-300 hover:text-white disabled:opacity-40 disabled:cursor-not-allowed"
           >
-            <div className="w-8 h-8 rounded-full bg-gradient-to-tr from-accent-orange to-amber-500 flex items-center justify-center text-white shadow-md shadow-accent-orange/30">
+            <div className={`w-8 h-8 rounded-full bg-gradient-to-tr from-accent-orange to-amber-500 flex items-center justify-center text-white shadow-md shadow-accent-orange/30 transition ${installOpen ? "ring-2 ring-white/70 ring-offset-2 ring-offset-zinc-950" : ""}`}>
               <QrCode className="w-4 h-4" />
             </div>
             <span className="text-[10px] font-semibold text-white tracking-tight truncate">{t("ui.install")}</span>
@@ -591,11 +621,12 @@ checklist={wizardChecklist}
           {/* I Miei Poster */}
           <button
             type="button"
+            data-nav-key="myposters"
             onClick={() => { if (toolbarLocked) return; router.replace(view === "myposters" ? "edit" : "myposters") }}
             aria-current={view === "myposters" ? "page" : undefined}
             disabled={toolbarLocked}
             aria-disabled={toolbarLocked || undefined}
-            className={`flex flex-col items-center justify-center gap-1 py-1 px-1 rounded-xl transition duration-150 active:scale-90 cursor-pointer relative disabled:opacity-40 disabled:cursor-not-allowed ${
+            className={`relative z-10 flex flex-col items-center justify-center gap-1 py-1 px-1 rounded-2xl transition duration-150 active:scale-90 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed ${
               view === "myposters"
                 ? "text-accent-orange font-semibold"
                 : "text-zinc-400 hover:text-zinc-200"
@@ -617,11 +648,12 @@ checklist={wizardChecklist}
           {/* Miniature episodi */}
           <button
             type="button"
+            data-nav-key="thumbnails"
             onClick={() => { if (toolbarLocked) return; router.replace(view === "thumbnails" ? "edit" : "thumbnails") }}
             aria-current={view === "thumbnails" ? "page" : undefined}
             disabled={toolbarLocked}
             aria-disabled={toolbarLocked || undefined}
-            className={`flex flex-col items-center justify-center gap-1 py-1 px-1 rounded-xl transition duration-150 active:scale-90 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed ${
+            className={`relative z-10 flex flex-col items-center justify-center gap-1 py-1 px-1 rounded-2xl transition duration-150 active:scale-90 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed ${
               view === "thumbnails"
                 ? "text-accent-orange font-semibold"
                 : "text-zinc-400 hover:text-zinc-200"
@@ -638,11 +670,12 @@ checklist={wizardChecklist}
           {multiUserOn && (
             <button
               type="button"
-              onClick={() => { if (toolbarLocked) return; router.replace(view === "community" ? "edit" : "community") }}
+              data-nav-key="community"
+            onClick={() => { if (toolbarLocked) return; router.replace(view === "community" ? "edit" : "community") }}
             aria-current={view === "community" ? "page" : undefined}
               disabled={toolbarLocked}
               aria-disabled={toolbarLocked || undefined}
-              className={`flex flex-col items-center justify-center gap-1 py-1 px-1 rounded-xl transition duration-150 active:scale-90 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed ${
+              className={`relative z-10 flex flex-col items-center justify-center gap-1 py-1 px-1 rounded-2xl transition duration-150 active:scale-90 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed ${
                 view === "community"
                   ? "text-accent-orange font-semibold"
                   : "text-zinc-400 hover:text-zinc-200"
@@ -659,10 +692,11 @@ checklist={wizardChecklist}
           {/* Impostazioni */}
           <button
             type="button"
+            data-modal-origin
             onClick={() => { if (toolbarLocked) return; if (settingsOpen) requestSettingsClose(); else setSettingsOpen(true) }}
             disabled={toolbarLocked}
             aria-disabled={toolbarLocked || undefined}
-            className={`flex flex-col items-center justify-center gap-1 py-1 px-1 rounded-xl transition duration-150 active:scale-90 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed ${
+            className={`relative z-10 flex flex-col items-center justify-center gap-1 py-1 px-1 rounded-2xl transition duration-150 active:scale-90 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed ${
               settingsOpen
                 ? "text-accent-orange font-semibold"
                 : "text-zinc-400 hover:text-zinc-200"
@@ -684,7 +718,6 @@ checklist={wizardChecklist}
           setSettingsOpen={setSettingsOpen}
           exportData={exportData}
           importData={importData}
-          onOpenInstall={() => setInstallOpen(true)}
         />
       )}
     </div>

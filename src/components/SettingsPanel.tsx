@@ -5,6 +5,8 @@ import { toast } from "sonner"
 import { useT } from "@/lib/contexts/TranslationContext"
 import { PosterEditorValueOverride, usePosterEditor, type EditTargetShape } from "@/lib/contexts/PosterEditorContext"
 import { useSettingsSession } from "@/components/settings/useSettingsSession"
+import { useNavPill } from "@/components/NavPill"
+import { readModalOrigin, consumeModalOrigin } from "@/lib/modal-origin"
 import { UserKeysSection } from "@/components/UserKeysSection"
 import { UserSpaceSection } from "@/components/UserSpaceSection"
 import { TraktAccountSection } from "@/components/TraktAccountSection"
@@ -39,7 +41,11 @@ import {
   Info,
   Sparkles,
   Tags,
-  Download,
+  Ellipsis,
+  ChevronLeft,
+  RectangleVertical,
+  RectangleHorizontal,
+  Clapperboard,
 } from "lucide-react"
 import { DefaultsPosterPreview } from "@/components/settings/DefaultsPosterPreview"
 import { FloatingPreview, type FloatingPreviewCorner } from "@/components/settings/FloatingPreview"
@@ -124,10 +130,9 @@ interface Props {
   exportData: (opts?: BackupExportOptions) => void
   importData: (opts?: BackupImportOptions) => void
   mobile?: boolean
-  onOpenInstall?: () => void
 }
 
-export function SettingsPanel({ setSettingsOpen, exportData, importData, mobile, onOpenInstall }: Props) {
+export function SettingsPanel({ setSettingsOpen, exportData, importData, mobile }: Props) {
   const { t } = useT()
   // Single shared draft session: the ONLY owner of staged settings state.
   // One instance per panel mount — AppShell mounts a single responsive panel,
@@ -230,6 +235,27 @@ export function SettingsPanel({ setSettingsOpen, exportData, importData, mobile,
     const requested = normalizeTab(consumeSettingsTab())
     if (requested) setActiveTab(requested)
   }, [])
+  // Mobile: barra tab in basso con pillola; le tab secondarie stanno nel menu "Altro".
+  const [originStyle] = useState(readModalOrigin)
+  useEffect(() => { consumeModalOrigin() }, [])
+  const [moreOpen, setMoreOpen] = useState(false)
+  const isPrimaryTabId = PRIMARY_TABS.some((tab) => tab.id === activeTab)
+  const mobileTabPill = useNavPill(isPrimaryTabId ? activeTab : "more", "rounded-full nav-pill-glass")
+  const moreRef = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    if (!moreOpen) return
+    const onDown = (e: PointerEvent) => { if (!moreRef.current?.contains(e.target as Node)) setMoreOpen(false) }
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return
+      // Chiude solo il menu: l'Escape non deve arrivare al dialog sotto.
+      e.preventDefault()
+      e.stopPropagation()
+      setMoreOpen(false)
+    }
+    document.addEventListener("pointerdown", onDown)
+    window.addEventListener("keydown", onKey, true)
+    return () => { document.removeEventListener("pointerdown", onDown); window.removeEventListener("keydown", onKey, true) }
+  }, [moreOpen])
   // Preview-only editing family + demo title: never persisted.
   const [previewFamily, setPreviewFamily] = useState<DefaultsPreviewFamily>("auto")
   const currentUserId = usePSelector((v) => v.currentUserId)
@@ -240,7 +266,7 @@ export function SettingsPanel({ setSettingsOpen, exportData, importData, mobile,
   // Floating mini-preview state (mobile overlay only, in-memory): corner
   // snap + minimize survive tab switches and resize (the single preview
   // owner never unmounts across them).
-  const [previewCorner, setPreviewCorner] = useState<FloatingPreviewCorner>("tr")
+  const [previewCorner, setPreviewCorner] = useState<FloatingPreviewCorner>("br")
   const [previewMinimized, setPreviewMinimized] = useState(false)
 
   // Free navigation: tab/shape moves never prompt and never discard.
@@ -590,35 +616,114 @@ export function SettingsPanel({ setSettingsOpen, exportData, importData, mobile,
       activeTab === "transform" ||
       activeTab === "position")
 
+  // Mobile: formato (verticale/orizzontale/miniature) come pillola a sole icone nell'header.
+  const formatPill = useNavPill(editTargetShape, "rounded-full nav-pill-glass")
+  const FORMAT_ICON = { portrait: RectangleVertical, landscape: RectangleHorizontal, thumbnail: Clapperboard } as const
+  const formatLabel = (shape: EditTargetShape) =>
+    shape === "portrait" ? t("ui.posterShapePortrait") : shape === "landscape" ? t("ui.posterShapeLandscape") : t("ui.episodeThumbnails")
+  const secondaryTabs = SECONDARY_TABS.filter((tab) => tab.id !== "spazio" || showSpaceTab)
+  const activeSecondary = secondaryTabs.find((tab) => tab.id === activeTab)
+  const MoreIcon = activeSecondary?.icon ?? Ellipsis
+  const tabBtn = "relative z-10 flex items-center justify-center gap-1.5 h-11 rounded-full text-[11px] font-semibold transition duration-150 active:scale-95 cursor-pointer touch-manipulation disabled:opacity-40"
+  const mobileTabBar = (
+    <div className="shrink-0 px-3 pt-1.5 pb-[max(0.5rem,env(safe-area-inset-bottom))]" data-testid="settings-mobile-tabbar">
+      <div className="relative">
+        {moreOpen && (
+          <div
+            ref={moreRef}
+            role="menu"
+            aria-label={t("ui.settingsGroupSecondary")}
+            className="absolute bottom-full right-0 mb-2 min-w-48 rounded-2xl border border-white/10 bg-zinc-950/90 backdrop-blur-2xl p-1.5 shadow-2xl shadow-black/60 animate-fade-scale-in z-30"
+          >
+            {secondaryTabs.map((tab) => {
+              const Icon = tab.icon
+              const isActive = activeTab === tab.id
+              return (
+                <button
+                  key={tab.id}
+                  type="button"
+                  role="menuitem"
+                  data-testid={`settings-mobile-secondary-${tab.id}`}
+                  onClick={() => { setMoreOpen(false); requestTabChange(tab.id) }}
+                  className={`w-full flex items-center gap-2.5 min-h-11 px-3 rounded-xl text-xs font-semibold cursor-pointer touch-manipulation ${
+                    isActive ? "bg-accent-orange/15 text-white" : "text-zinc-300 hover:bg-white/[0.08]"
+                  }`}
+                >
+                  <Icon className="w-4 h-4 text-accent-orange" aria-hidden="true" />
+                  <span>{t(tab.labelKey)}</span>
+                </button>
+              )
+            })}
+          </div>
+        )}
+        <div
+          ref={mobileTabPill.ref}
+          role="group"
+          aria-label={t("ui.settingsTitle")}
+          className="relative flex items-center gap-0.5 p-1 rounded-full border border-white/10 bg-zinc-950/70 backdrop-blur-2xl shadow-[0_8px_30px_rgba(0,0,0,0.5),inset_0_1px_0_rgba(255,255,255,0.08)]"
+        >
+          {mobileTabPill.pill}
+          {PRIMARY_TABS.map((tab) => {
+            const Icon = tab.icon
+            const isActive = activeTab === tab.id
+            return (
+              <button
+                key={tab.id}
+                type="button"
+                data-nav-key={tab.id}
+                aria-pressed={isActive}
+                aria-label={t(tab.labelKey)}
+                title={t(tab.labelKey)}
+                onClick={() => { setMoreOpen(false); requestTabChange(tab.id) }}
+                className={`${tabBtn} ${isActive ? "flex-none px-3 text-white" : "flex-1 min-w-0 text-zinc-400"}`}
+              >
+                <Icon className={`w-4 h-4 shrink-0 ${isActive ? "text-accent-orange" : ""}`} aria-hidden="true" />
+                {isActive && <span className="truncate max-w-[6.5rem]">{t(tab.labelKey)}</span>}
+              </button>
+            )
+          })}
+          <button
+            type="button"
+            data-nav-key="more"
+            aria-haspopup="menu"
+            aria-expanded={moreOpen}
+            aria-label={t("ui.settingsGroupSecondary")}
+            title={t("ui.settingsGroupSecondary")}
+            onClick={() => setMoreOpen((v) => !v)}
+            className={`${tabBtn} ${activeSecondary ? "flex-none px-3 text-white" : "flex-1 min-w-0 text-zinc-400"}`}
+          >
+            <MoreIcon className={`w-4 h-4 shrink-0 ${activeSecondary ? "text-accent-orange" : ""}`} aria-hidden="true" />
+            {activeSecondary && <span className="truncate max-w-[6.5rem]">{t(activeSecondary.labelKey)}</span>}
+          </button>
+        </div>
+      </div>
+    </div>
+  )
+
   const tabsNav = (
     <div className="shrink-0 lg:flex lg:flex-col lg:w-52 lg:border-r lg:border-white/10 lg:overflow-y-auto">
-      {/* Mobile Category Selector: primary + secondary optgroups */}
-      <div className="sm:hidden px-2.5 py-1 bg-white/[0.03] border-b border-white/10 flex items-center justify-between gap-2">
-        <label htmlFor="mobile-settings-category" className="text-xs font-semibold text-zinc-400 shrink-0">
-          {t("ui.section")}:
-        </label>
-        <select
-          id="mobile-settings-category"
-          value={activeTab}
-          onChange={(e) => requestTabChange(e.target.value as TabId)}
-          className="flex-1 bg-zinc-900 border border-white/15 text-zinc-100 rounded-xl px-3 min-h-[44px] h-11 text-xs sm:text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-accent-orange cursor-pointer touch-manipulation"
-        >
-          <optgroup label={t("ui.settingsGroupPrimary")}>
-            {PRIMARY_TABS.map((tab) => (
-              <option key={tab.id} value={tab.id} className="bg-zinc-900 text-zinc-100 py-1">
-                {t(tab.labelKey)}
-              </option>
-            ))}
-          </optgroup>
-          <optgroup label={t("ui.settingsGroupSecondary")}>
-            {SECONDARY_TABS.filter((tab) => tab.id !== "spazio" || showSpaceTab).map((tab) => (
-              <option key={tab.id} value={tab.id} className="bg-zinc-900 text-zinc-100 py-1">
-                {t(tab.labelKey)}
-              </option>
-            ))}
-          </optgroup>
-        </select>
-      </div>
+      {/* Selettore nativo: non è più la UI mobile (la barra in basso, vedi
+          mobileTabBar) ma resta nascosto agli utenti come hook stabile per i
+          test e2e (#mobile-settings-category) — mai raggiungibile da tastiera/AT. */}
+      <select
+        id="mobile-settings-category"
+        aria-hidden="true"
+        tabIndex={-1}
+        value={activeTab}
+        onChange={(e) => requestTabChange(e.target.value as TabId)}
+        className="sr-only sm:hidden"
+      >
+        <optgroup label={t("ui.settingsGroupPrimary")}>
+          {PRIMARY_TABS.map((tab) => (
+            <option key={tab.id} value={tab.id}>{t(tab.labelKey)}</option>
+          ))}
+        </optgroup>
+        <optgroup label={t("ui.settingsGroupSecondary")}>
+          {SECONDARY_TABS.filter((tab) => tab.id !== "spazio" || showSpaceTab).map((tab) => (
+            <option key={tab.id} value={tab.id}>{t(tab.labelKey)}</option>
+          ))}
+        </optgroup>
+      </select>
 
       {/* Desktop primary tablist (five equal tabs) */}
       <div
@@ -750,8 +855,8 @@ export function SettingsPanel({ setSettingsOpen, exportData, importData, mobile,
   const activeSecondaryDef = SECONDARY_TABS.find((tab) => tab.id === activeTab)
   const ActiveSecondaryIcon = activeSecondaryDef?.icon ?? SlidersHorizontal
   const tabHeaderSlot = (
-    <div data-testid="settings-tab-header-slot" className="shrink-0">
-      {isPrimary ? (
+    <div data-testid="settings-tab-header-slot" className={mobileViewport === true ? "hidden" : "shrink-0"}>
+      {mobileViewport === true ? null : isPrimary ? (
         formatTargetSelector
       ) : (
         <div className="px-2.5 sm:px-6 pt-1 sm:pt-3">
@@ -875,9 +980,9 @@ export function SettingsPanel({ setSettingsOpen, exportData, importData, mobile,
   ) : null
 
   const footer = (
-    <div className="settings-dialog-footer border-t border-white/10 bg-[#0d0d10]/95 backdrop-blur-md px-4 sm:px-6 py-2 sm:py-3 pb-[max(0.5rem,env(safe-area-inset-bottom))] sm:pb-[max(0.75rem,env(safe-area-inset-bottom))] md:[@media(max-height:819px)]:py-2 md:[@media(max-height:819px)]:pb-2 flex flex-col sm:flex-row items-center justify-between gap-3 shrink-0">
-      <div className="flex items-center justify-between gap-3 sm:block text-left">
-        <p role="status" data-testid="settings-save-status" className="text-xs text-zinc-400 select-none">
+    <div className="settings-dialog-footer border-t border-white/10 bg-[#0d0d10]/95 backdrop-blur-md px-4 sm:px-6 py-2 sm:py-3 pb-[max(0.5rem,env(safe-area-inset-bottom))] sm:pb-[max(0.75rem,env(safe-area-inset-bottom))] md:[@media(max-height:819px)]:py-2 md:[@media(max-height:819px)]:pb-2 flex items-center justify-between gap-3 shrink-0">
+      <div className="flex flex-col min-w-0 text-left">
+        <p role="status" data-testid="settings-save-status" className="text-xs text-zinc-400 select-none truncate">
           {syncStatusText}
         </p>
         <button
@@ -889,33 +994,18 @@ export function SettingsPanel({ setSettingsOpen, exportData, importData, mobile,
             toast.info(t("ui.settingsResetAllStaged"))
           }}
           title={t("ui.settingsResetAllHint")}
-          className="sm:mt-1 py-2 sm:py-0 text-[11px] font-semibold text-zinc-400 hover:text-zinc-100 underline underline-offset-2 disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed touch-manipulation"
+          className="self-start sm:mt-1 py-1 sm:py-0 text-[11px] font-semibold text-zinc-400 hover:text-zinc-100 underline underline-offset-2 disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed touch-manipulation"
         >
           {t("ui.settingsResetAll")}
         </button>
       </div>
-      <div className="flex items-center justify-between sm:justify-end gap-2.5 w-full sm:w-auto">
-        {onOpenInstall && (
-          <button
-            type="button"
-            data-testid="settings-install"
-            disabled={session.saving}
-            onClick={() => requestAction(() => {
-              doClose()
-              onOpenInstall()
-            })}
-            className="px-4 py-2.5 min-h-[44px] h-11 rounded-xl bg-accent-orange/15 hover:bg-accent-orange/25 border border-accent-orange/30 text-xs sm:text-sm font-semibold text-accent-orange transition active:scale-95 cursor-pointer touch-manipulation flex items-center justify-center gap-1.5 disabled:opacity-40 disabled:cursor-not-allowed"
-          >
-            <Download className="w-3.5 h-3.5" />
-            <span>{t("ui.install")}</span>
-          </button>
-        )}
+      <div className="flex items-center justify-end gap-2.5 shrink-0">
         <button
           type="button"
           data-testid="settings-save"
           disabled={saveDisabled}
           onClick={handleSave}
-          className="flex items-center justify-center gap-2 px-5 py-2.5 min-h-[44px] h-11 rounded-xl text-xs sm:text-sm font-semibold bg-accent-orange hover:bg-accent-orange/90 disabled:opacity-40 text-white shadow-lg shadow-accent-orange/25 active:scale-95 transition cursor-pointer disabled:cursor-not-allowed touch-manipulation"
+          className="flex items-center justify-center gap-2 px-5 py-2.5 min-h-[44px] h-11 rounded-xl text-xs sm:text-sm font-semibold bg-accent-orange hover:bg-accent-orange/90 disabled:bg-white/[0.08] disabled:hover:bg-white/[0.08] disabled:text-zinc-500 disabled:shadow-none text-white shadow-lg shadow-accent-orange/25 active:scale-95 transition cursor-pointer disabled:cursor-not-allowed touch-manipulation"
         >
           <span>{session.saving ? t("ui.saving") : t("ui.settingsSaveChanges")}</span>
         </button>
@@ -1076,20 +1166,51 @@ export function SettingsPanel({ setSettingsOpen, exportData, importData, mobile,
 
   const isMobileLayout = mobileViewport === true
   const mobileHeader = (
-    <div className="sticky top-0 z-20 bg-surface/95 backdrop-blur-2xl flex items-center justify-between px-2.5 py-1.5 border-b border-white/10 shadow-lg shadow-black/20 shrink-0">
-      <h2 id="settings-dialog-title" className="text-sm font-bold text-zinc-100 flex items-center gap-2">
-        <SlidersHorizontal className="w-4 h-4 text-accent-orange" />
-        <span>{t("ui.settingsGlobalTitle") || t("ui.settingsTitle")}</span>
-      </h2>
+    <div className="sticky top-0 z-20 bg-surface/95 backdrop-blur-2xl flex items-center gap-2 px-2 py-1 border-b border-white/10 shadow-lg shadow-black/20 shrink-0">
       <button
         type="button"
         aria-label={t("ui.back")}
+        title={t("ui.back")}
         disabled={session.saving}
         onClick={requestClose}
-        className="px-4 py-2.5 rounded-xl bg-white/[0.08] border border-white/10 text-xs sm:text-sm font-semibold text-zinc-200 hover:text-white active:scale-95 transition duration-150 min-h-[44px] min-w-[44px] inline-flex items-center justify-center touch-manipulation cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+        className="shrink-0 rounded-full bg-white/[0.08] border border-white/10 text-zinc-200 hover:text-white active:scale-90 transition duration-150 min-h-[44px] min-w-[44px] inline-flex items-center justify-center touch-manipulation cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
       >
-        {t("ui.back")}
+        <ChevronLeft className="w-5 h-5" aria-hidden="true" />
       </button>
+      <h2 id="settings-dialog-title" className="min-w-0 flex-1 text-sm font-bold text-zinc-100 flex items-center gap-2">
+        <SlidersHorizontal className="w-4 h-4 shrink-0 text-accent-orange" aria-hidden="true" />
+        <span className="truncate">{t("ui.settingsTitle") || t("ui.settingsGlobalTitle")}</span>
+      </h2>
+      {isPrimary && (
+        <div
+          data-testid="format-target-selector"
+          ref={formatPill.ref}
+          role="group"
+          aria-label={t("ui.formatTarget")}
+          className="relative shrink-0 flex items-center gap-0.5 p-1 rounded-full border border-white/10 bg-zinc-950/70"
+        >
+          {formatPill.pill}
+          {(["portrait", "landscape", "thumbnail"] as const).map((shape) => {
+            const Icon = FORMAT_ICON[shape]
+            const active = editTargetShape === shape
+            return (
+              <button
+                key={shape}
+                type="button"
+                data-testid={`format-target-${shape}`}
+                data-nav-key={shape}
+                aria-pressed={active}
+                aria-label={formatLabel(shape)}
+                title={formatLabel(shape)}
+                onClick={() => requestShapeChange(shape)}
+                className={`relative z-10 min-h-[40px] min-w-[40px] rounded-full inline-flex items-center justify-center transition duration-150 active:scale-90 cursor-pointer touch-manipulation ${active ? "text-white" : "text-zinc-400"}`}
+              >
+                <Icon className={`w-4 h-4 ${active ? "text-accent-orange" : ""}`} aria-hidden="true" />
+              </button>
+            )
+          })}
+        </div>
+      )}
     </div>
   )
 
@@ -1113,9 +1234,10 @@ export function SettingsPanel({ setSettingsOpen, exportData, importData, mobile,
       <div
         ref={settingsRef}
         tabIndex={-1}
+        style={isMobileLayout ? undefined : originStyle}
         className={isMobileLayout
           ? "settings-panel flex flex-col h-full min-h-0 w-full max-w-lg mx-auto overflow-hidden"
-          : "settings-panel settings-dialog-panel relative outline-none w-full max-w-5xl lg:max-w-6xl h-[88dvh] max-h-[88dvh] flex flex-col rounded-2xl border border-white/10 bg-[#121216] shadow-2xl shadow-black/90 select-text animate-modal-panel-in overflow-hidden my-auto transition-[max-width,height,max-height,margin] duration-200"}
+          : "settings-panel settings-dialog-panel relative outline-none w-full max-w-5xl lg:max-w-7xl 2xl:max-w-[88rem] h-[88dvh] max-h-[88dvh] flex flex-col rounded-2xl border border-white/10 bg-[#121216] shadow-2xl shadow-black/90 select-text animate-modal-panel-in overflow-hidden my-auto transition-[max-width,height,max-height,margin] duration-200"}
         onClick={isMobileLayout ? undefined : (e) => e.stopPropagation()}
       >
         {isMobileLayout ? (
@@ -1153,6 +1275,7 @@ export function SettingsPanel({ setSettingsOpen, exportData, importData, mobile,
             {stagedPrimary}
           </div>
         </div>
+        {isMobileLayout && mobileTabBar}
         {pendingDialog}
         {footer}
       </div>

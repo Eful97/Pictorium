@@ -3,6 +3,7 @@
 import { Grid3x3 } from "lucide-react"
 import { useT } from "@/lib/contexts/TranslationContext"
 import { dragGridLinePcts } from "@/lib/drag-snap"
+import { tbToggle } from "@/components/settings/toolbar-styles"
 
 /** Lines that read as the strong guides: poster centre and the thirds (they coincide with divisions). */
 function isMajorLine(pct: number): boolean {
@@ -60,11 +61,7 @@ export function DragGridToggle({
       aria-pressed={enabled}
       aria-label={t("ui.dragGrid")}
       onClick={onToggle}
-      className={`flex items-center gap-1 ${compact ? "min-h-[36px]" : "min-h-[44px]"} px-3 rounded-lg border text-xs font-semibold transition cursor-pointer active:scale-95 ${
-        enabled
-          ? "bg-accent-orange/20 text-accent-orange border-accent-orange/50"
-          : "bg-white/10 text-zinc-100 border-white/20 hover:bg-white/20"
-      }`}
+      className={tbToggle(enabled, compact ? "sm" : "md")}
     >
       <Grid3x3 className="w-3.5 h-3.5" aria-hidden="true" />
       <span>{t("ui.dragGrid")}</span>

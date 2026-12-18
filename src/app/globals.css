@@ -797,10 +797,21 @@ input[type="range"]::-moz-range-thumb:active {
    differenza con fade-scale-in (dropdown) è la traduzione verticale, che
    rende il pannello "emergente" invece di "materializzarsi". */
 @keyframes modal-panel-in {
-  from { opacity: 0; transform: translateY(14px) scale(0.97); }
-  to { opacity: 1; transform: translateY(0) scale(1); }
+  from { opacity: 0; transform: translate(var(--modal-dx, 0px), var(--modal-dy, 14px)) scale(var(--modal-s, 0.97)); }
+  to { opacity: 1; transform: translate(0, 0) scale(1); }
 }
-.animate-modal-panel-in { animation: modal-panel-in var(--dur-base) var(--ease-out-expo) both; }
+.animate-modal-panel-in { animation: modal-panel-in var(--dur-slow, 320ms) var(--ease-out-expo) both; }
+
+/* Uscita: torna verso il pulsante d'origine (stesse variabili); senza
+   origine resta il vecchio fade-scale-out. */
+@keyframes modal-panel-out {
+  from { opacity: 1; transform: translate(0, 0) scale(1); }
+  to { opacity: 0; transform: translate(var(--modal-dx, 0px), var(--modal-dy, -4px)) scale(var(--modal-s, 0.95)); }
+}
+.animate-modal-panel-out { animation: modal-panel-out var(--dur-base) ease-in both; }
+@media (prefers-reduced-motion: reduce) {
+  .animate-modal-panel-in, .animate-modal-panel-out { animation-duration: 1ms; }
+}
 
 .toggle-thumb {
   position: absolute;
@@ -2546,6 +2557,31 @@ a.status-live-badge:hover {
   box-shadow: 0 0 8px rgba(34, 197, 94, 0.6);
 }
 
+/* Stato reale: neutro mentre verifica, rosso se l'istanza non risponde. */
+.status-live-badge[data-state="checking"] {
+  background: rgba(255, 255, 255, 0.04);
+  border-color: rgba(255, 255, 255, 0.1);
+  color: #a1a1aa;
+}
+.status-live-badge[data-state="checking"] .pulse-dot {
+  background: #71717a;
+  box-shadow: none;
+}
+.status-live-badge[data-state="checking"] .pulse-dot::after,
+.status-live-badge[data-state="down"] .pulse-dot::after {
+  animation: none;
+  opacity: 0;
+}
+.status-live-badge[data-state="down"] {
+  background: rgba(239, 68, 68, 0.08);
+  border-color: rgba(239, 68, 68, 0.25);
+  color: #f87171;
+}
+.status-live-badge[data-state="down"] .pulse-dot {
+  background: #ef4444;
+  box-shadow: 0 0 8px rgba(239, 68, 68, 0.6);
+}
+
 .pulse-dot::after {
   content: '';
   position: absolute;
@@ -2593,14 +2629,45 @@ a.status-live-badge:hover {
 .status-version {
   display: inline-flex;
   align-items: center;
-  gap: 0.35rem;
-  padding: 0.2rem 0.5rem;
-  border-radius: 6px;
-  background: rgba(255, 255, 255, 0.025);
-  border: 1px solid rgba(255, 255, 255, 0.06);
-  color: #a1a1aa;
-  font-size: 10px;
+  gap: 0.4rem;
+  padding: 0.25rem 0.65rem;
+  border-radius: 9999px;
+  background: rgba(249, 115, 22, 0.07);
+  border: 1px solid rgba(249, 115, 22, 0.22);
+  color: #d4d4d8;
+  font-size: 10.5px;
   letter-spacing: 0.02em;
+}
+
+.status-version-label {
+  font-family: var(--font-sans, inherit);
+  font-weight: 600;
+  color: #fdba74;
+}
+
+.status-version-num {
+  color: #a1a1aa;
+}
+
+.status-pill-cap {
+  margin-left: -0.25rem;
+  color: #71717a;
+}
+
+.status-pill-active {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding-left: 0.45rem;
+  border-left: 1px solid rgba(255, 255, 255, 0.1);
+  color: #86efac;
+}
+
+.status-pill-active-dot {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: #22c55e;
 }
 
 /* Version badge doubles as changelog button (same footer, mobile included). */
@@ -2612,8 +2679,8 @@ button.status-version {
 
 button.status-version:hover {
   color: #ffffff;
-  background: rgba(255, 255, 255, 0.08);
-  border-color: rgba(255, 255, 255, 0.18);
+  background: rgba(249, 115, 22, 0.14);
+  border-color: rgba(249, 115, 22, 0.45);
 }
 
 /* Attribuzione TMDB: regione "Credits" inline a SINISTRA della stessa strip
@@ -2635,6 +2702,7 @@ button.status-version:hover {
   flex: none;
   width: auto;
   height: 20px;
+  opacity: 0.8;
 }
 
 /* Blocco pieno: più basso di TMDB, stessa larghezza ottica (~28px). */
@@ -2654,7 +2722,7 @@ button.status-version:hover {
   min-width: 0;
   font-size: 10.5px;
   line-height: 1.4;
-  color: #a1a1aa;
+  color: #8b8b94;
   letter-spacing: 0.01em;
   text-decoration: none;
   overflow-wrap: anywhere;
@@ -3158,6 +3226,11 @@ button.status-version:hover {
 [data-theme="light"] .status-live-badge {
   color: #166534;
 }
+[data-theme="light"] .status-live-badge[data-state="checking"] { color: #52525b; }
+[data-theme="light"] .status-live-badge[data-state="down"] { color: #b91c1c; }
+[data-theme="light"] .status-version-label { color: #c2410c; }
+[data-theme="light"] .status-version-num { color: #52525b; }
+[data-theme="light"] .status-pill-active { color: #166534; }
 [data-theme="light"] .simkl-list-card {
   color: var(--color-foreground);
 }
@@ -3298,4 +3371,30 @@ html.light button:has(> .badge-style-preview):not([class*="bg-accent-orange"]):h
 .overflow-y-auto,
 .overflow-auto {
   overscroll-behavior: contain;
+}
+
+/* Pillola "liquid glass" delle nav (desktop e mobile): vedi NavPill.tsx. */
+.nav-pill {
+  z-index: 0;
+  will-change: transform, width;
+  transition: opacity 180ms ease;
+}
+.nav-pill-animate {
+  transition:
+    transform 300ms cubic-bezier(0.34, 1.25, 0.64, 1),
+    width 300ms cubic-bezier(0.34, 1.25, 0.64, 1),
+    height 300ms cubic-bezier(0.34, 1.25, 0.64, 1),
+    opacity 180ms ease;
+}
+.nav-pill-glass {
+  background: linear-gradient(180deg, rgba(249, 115, 22, 0.28), rgba(249, 115, 22, 0.12));
+  border: 1px solid rgba(249, 115, 22, 0.4);
+  backdrop-filter: blur(6px) saturate(1.4);
+  -webkit-backdrop-filter: blur(6px) saturate(1.4);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.22),
+    0 6px 18px -6px rgba(249, 115, 22, 0.5);
+}
+@media (prefers-reduced-motion: reduce) {
+  .nav-pill-animate { transition: opacity 180ms ease; }
 }

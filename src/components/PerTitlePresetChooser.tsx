@@ -8,9 +8,163 @@ import { usePSelector } from "@/lib/context"
 import { requestSettingsTab } from "@/lib/settings-tab"
 import { http } from "@/lib/http"
 import { READY_PRESET_ENTRIES } from "@/lib/ready-visual-presets"
-import type { VisualPreset, VisualPresetShape, VisualPresetValues } from "@/lib/visual-presets"
+import { captureVisualPreset, type VisualPreset, type VisualPresetShape, type VisualPresetValues } from "@/lib/visual-presets"
+import { projectPreset, withTargetExtraCleanup, type ProjectionEditor } from "@/lib/preset-apply-projection"
+import { buildDefaultsPreviewUrlFromEditor } from "@/components/settings/DefaultsPosterPreview"
+import { useAuthenticatedPreviewUrl } from "@/lib/useAuthenticatedPreview"
+import type { PosterEditorCtx } from "@/lib/contexts/PosterEditorContext"
 
 const endpoint = "/api/defaults/presets"
+
+/** Una miniatura del carosello: il poster del titolo con il look del preset. */
+function PresetThumb({ label, hint, url, shape, onApply }: {
+  label: string
+  hint?: string
+  url: string | null
+  shape: VisualPresetShape
+  onApply: () => void
+}) {
+  const frameRef = useRef<HTMLSpanElement>(null)
+  const [seen, setSeen] = useState(false)
+  // Render lazy: il server compone la miniatura solo quando entra in vista.
+  useEffect(() => {
+    if (seen || !url) return
+    const el = frameRef.current
+    if (!el || typeof IntersectionObserver === "undefined") return
+    const io = new IntersectionObserver((entries) => {
+      if (entries.some((e) => e.isIntersecting)) {
+        setSeen(true)
+        io.disconnect()
+      }
+    }, { rootMargin: "160px" })
+    io.observe(el)
+    return () => io.disconnect()
+  }, [seen, url])
+  const src = useAuthenticatedPreviewUrl(seen ? url : null)
+  const landscape = shape === "landscape"
+  return (
+    <button
+      type="button"
+      title={hint}
+      onClick={onApply}
+      className={`group shrink-0 snap-start flex flex-col items-center gap-1.5 rounded-xl border border-transparent p-1 cursor-pointer touch-manipulation transition hover:border-white/10 hover:bg-white/[0.06] ${landscape ? "w-[132px]" : "w-[78px]"}`}
+    >
+      <span
+        ref={frameRef}
+        aria-hidden="true"
+        className={`relative block w-full overflow-hidden rounded-lg border border-white/10 bg-white/[0.04] group-hover:border-accent-orange/50 ${landscape ? "aspect-video" : "aspect-[2/3]"}`}
+      >
+        {src ? (
+          /* eslint-disable-next-line @next/next/no-img-element */
+          <img
+            src={src}
+            alt=""
+            loading="lazy"
+            onError={(e) => e.currentTarget.classList.add("opacity-0")}
+            className="h-full w-full object-contain"
+          />
+        ) : (
+          <span className="absolute inset-0 animate-pulse bg-white/[0.03]" />
+        )}
+      </span>
+      <span className="w-full truncate text-center text-[10.5px] font-medium text-zinc-300 group-hover:text-white">{label}</span>
+    </button>
+  )
+}
+
+type CarouselStatus = "loading" | "error" | "empty" | "ready"
+
+/**
+ * Carosello a riga unica: pronti + personali. Le miniature riusano la stessa
+ * proiezione e lo stesso builder URL della galleria globale (mai un render
+ * finto), ma sul titolo in editing. Monta solo da aperto: da chiuso non
+ * costruisce URL né lancia render.
+ */
+function PresetCarousel({ shape, saved, status, onRetry, onApply }: {
+  shape: VisualPresetShape
+  saved: VisualPreset[]
+  status: CarouselStatus
+  onRetry: () => void
+  onApply: (values: VisualPresetValues) => void
+}) {
+  const { t, lang } = useT()
+  const ed = usePosterEditor()
+  const selected = usePSelector((v) => v.selected)
+  const tmdbKey = usePSelector((v) => v.tmdbKey)
+  const userId = usePSelector((v) => v.currentUserId)
+  const localConfigToken = usePSelector((v) => v.localConfigToken)
+
+  const buildUrl = useCallback((desired: VisualPresetValues, ageOff = false, readyPin = false, freshPin = false): string | null => {
+    try {
+      const live = { ...captureVisualPreset(ed), landscape: ed.landscape }
+      const snapshot = withTargetExtraCleanup(
+        projectPreset(ed as unknown as ProjectionEditor, live, desired, shape, ageOff, readyPin, freshPin),
+        shape,
+      )
+      return buildDefaultsPreviewUrlFromEditor(
+        { ...ed, ...snapshot } as unknown as PosterEditorCtx,
+        {
+          tmdbKey,
+          userId,
+          configToken: localConfigToken,
+          lang,
+          demoMedia: selected
+            ? { mediaType: selected.media_type === "tv" ? "tv" : "movie", id: selected.id, title: selected.title || selected.name || null }
+            : null,
+          previewShape: shape,
+          previewFamily: null,
+          neutralSample: true,
+          presetOwned: !readyPin,
+        },
+      ).url
+    } catch {
+      return null
+    }
+  }, [ed, shape, tmdbKey, userId, localConfigToken, lang, selected])
+
+  return (
+    <div
+      data-testid="per-title-preset-carousel"
+      className="-mx-1 flex snap-x items-start gap-1.5 overflow-x-auto px-1 pb-2 [scrollbar-width:thin]"
+    >
+      {READY_PRESET_ENTRIES.map((preset) => {
+        const desired = preset.desired(shape === "portrait")
+        return (
+          <PresetThumb
+            key={preset.id}
+            label={t(preset.labelKey)}
+            hint={t(preset.descKey)}
+            url={buildUrl(desired, true, true, preset.fresh)}
+            shape={shape}
+            onApply={() => onApply(desired)}
+          />
+        )
+      })}
+      <span aria-hidden="true" className="shrink-0 self-stretch w-px bg-white/10 mx-1" />
+      {status === "loading" ? (
+        <p role="status" className="shrink-0 self-center px-2 text-[11px] text-muted">{t("ui.loading")}</p>
+      ) : status === "error" ? (
+        <div className="shrink-0 self-center flex items-center gap-2 px-2 text-[11px]">
+          <p role="alert" className="text-muted">{t("ui.visualPresetsError")}</p>
+          <button type="button" onClick={onRetry} className="text-accent-orange cursor-pointer">{t("ui.retry")}</button>
+        </div>
+      ) : status === "empty" ? (
+        <p className="shrink-0 self-center max-w-[170px] px-2 text-[11px] text-muted">{t("ui.perTitlePresetsEmpty")}</p>
+      ) : (
+        saved.map((preset) => (
+          <PresetThumb
+            key={preset.id}
+            label={preset.name}
+            hint={preset.name}
+            url={buildUrl(preset.values)}
+            shape={shape}
+            onApply={() => onApply(preset.values)}
+          />
+        ))
+      )}
+    </div>
+  )
+}
 
 /**
  * PerTitlePresetChooser — compact quick-preset disclosure for single-poster
@@ -181,52 +335,17 @@ export function PerTitlePresetChooser({ shape = "portrait" }: { shape?: VisualPr
             {t("ui.perTitleGoGlobal")}
           </button>
         </div>
-        <div className="space-y-2">
+        <div className="space-y-1">
           <p className="text-[11px] font-semibold text-zinc-300">{t("ui.configPresetTitle")}</p>
           <p data-testid="per-title-age-note" className="text-[11px] text-muted italic">{t("ui.perTitleAgeGlobalNote")}</p>
-          <div className="flex flex-wrap gap-3 pt-1">
-            {READY_PRESET_ENTRIES.map((preset) => (
-              <button
-                key={preset.id}
-                type="button"
-                title={t(preset.descKey)}
-                onClick={() => applyPreset(preset.desired(shape === "portrait"))}
-                className="flex items-center gap-2 max-w-full min-h-[44px] rounded-2xl border border-white/10 bg-linear-to-b from-white/[0.06] to-white/[0.02] py-2 pl-3.5 pr-5 text-zinc-300 shadow-sm hover:border-white/25 hover:text-white transition-colors cursor-pointer"
-              >
-                <span aria-hidden="true" className="h-1.5 w-1.5 shrink-0 rounded-full bg-zinc-500" />
-                <span className="max-w-[200px] truncate">{t(preset.labelKey)}</span>
-              </button>
-            ))}
-          </div>
         </div>
-        <div className="space-y-2">
-          <p className="text-[11px] font-semibold text-zinc-300">{t("ui.visualPresetsTitle")}</p>
-          {loading || !fresh ? (
-            <p role="status" className="text-muted">{t("ui.loading")}</p>
-          ) : error ? (
-            <div className="flex items-center gap-2">
-              <p role="alert" className="text-muted">{t("ui.visualPresetsError")}</p>
-              <button type="button" onClick={retry} className="text-accent-orange cursor-pointer">{t("ui.retry")}</button>
-            </div>
-          ) : visiblePresets.length === 0 ? (
-            <p className="text-muted">{t("ui.perTitlePresetsEmpty")}</p>
-          ) : (
-            <div className="flex flex-wrap gap-3 pt-1">
-              {visiblePresets.map((preset) => (
-                <button
-                  key={preset.id}
-                  type="button"
-                  title={preset.name}
-                  onClick={() => applyPreset(preset.values)}
-                  className="flex items-center gap-2 max-w-full min-h-[44px] rounded-2xl border border-white/10 bg-linear-to-b from-white/[0.06] to-white/[0.02] py-2 pl-3.5 pr-5 text-zinc-300 shadow-sm hover:border-white/25 hover:text-white transition-colors cursor-pointer"
-                >
-                  <span aria-hidden="true" className="h-1.5 w-1.5 shrink-0 rounded-full bg-zinc-500" />
-                  <span className="max-w-[200px] truncate">{preset.name}</span>
-                </button>
-              ))}
-            </div>
-          )}
-        </div>
+        <PresetCarousel
+          shape={shape}
+          saved={visiblePresets}
+          status={loading || !fresh ? "loading" : error ? "error" : visiblePresets.length === 0 ? "empty" : "ready"}
+          onRetry={retry}
+          onApply={applyPreset}
+        />
       </div>
       )}
     </section>
