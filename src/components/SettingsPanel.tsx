@@ -995,7 +995,7 @@ export function SettingsPanel({ setSettingsOpen, exportData, importData, mobile 
               toast.info(t("ui.settingsResetAllStaged"))
             }}
             title={t("ui.settingsResetAllHint")}
-            className="shrink-0 min-h-[36px] sm:min-h-0 px-2.5 py-1 sm:py-0.5 rounded-lg border border-white/15 text-[11px] font-semibold text-zinc-300 hover:text-zinc-100 hover:bg-white/[0.06] disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed touch-manipulation"
+            className="shrink-0 min-h-[36px] sm:min-h-0 px-2.5 py-1 sm:py-0 rounded-lg border border-white/15 text-[11px] font-semibold text-zinc-300 hover:text-zinc-100 hover:bg-white/[0.06] disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed touch-manipulation"
           >
             {t("ui.settingsResetAll")}
           </button>
