@@ -13,7 +13,7 @@ export function useRightTabs() {
   const sourceView = usePSelector((v) => v.sourceView)
   const { t } = useT()
   const [activeRightTab, setActiveRightTab] = useState<RightTab>(
-    sourceView === "thumbnails" ? "stagioni" : "logo",
+    sourceView === "thumbnails" || sourceView === "orderings" ? "stagioni" : "logo",
   )
   // One-shot intent: entering from the Miniature zone must open the episode
   // thumbnail studio directly. The flag is consumed by EpisodePreview once the
@@ -36,7 +36,7 @@ export function useRightTabs() {
   // seasons tab (the studio host) as soon as the TV title is open, without
   // overriding a later manual tab choice.
   useEffect(() => {
-    if (sourceView !== "thumbnails" || selected?.media_type !== "tv") return
+    if ((sourceView !== "thumbnails" && sourceView !== "orderings") || selected?.media_type !== "tv") return
     setActiveRightTab("stagioni")
   }, [sourceView, selected?.id, selected?.media_type])
 

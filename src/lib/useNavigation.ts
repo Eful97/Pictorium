@@ -179,6 +179,12 @@ export function useNavigation() {
         setPreviewPoster(null)
         setSelectedLogo(null)
         setPreviewId(null)
+      } else if (targetView === "orderings" || source === "orderings") {
+        setViewState("orderings")
+        setSelected(null)
+        setPreviewPoster(null)
+        setSelectedLogo(null)
+        setPreviewId(null)
       } else if (targetView === "community") {
         setViewState("community")
         setSelected(null)
