@@ -30,6 +30,22 @@ export interface ChangelogRelease {
  *  (which bumps on every commit and would leave the dot permanently on). */
 export const CHANGELOG: ChangelogRelease[] = [
   {
+    version: "2.0.3",
+    date: "2026-12-18",
+    title: "Release 2.0.3",
+    items: [
+      { type: "feature", text: "Redesigned What's new window with a timeline, clear tags and a highlighted latest release" },
+      { type: "feature", text: "Home status bar with live service status, a spaces counter and a clear What's new button" },
+      { type: "feature", text: "Floating bottom menu on mobile, and a sliding highlight in the desktop menu" },
+      { type: "feature", text: "Settings, Proxy and Install windows open from the button you tapped, and that button stays lit while the window is open" },
+      { type: "feature", text: "Mobile Settings: bottom tab bar, icon-only format switch and a single Save button" },
+      { type: "feature", text: "Quick presets open by default, and Settings are wider on large screens" },
+      { type: "feature", text: "Single-poster presets show a swipeable row of real thumbnails of your poster" },
+      { type: "feature", text: "Cleaner preview editor with a unified toolbar and a round close button" },
+      { type: "fix", text: "Zooming the Settings preview opens from the centre again" },
+    ],
+  },
+  {
     version: "2.0.2",
     date: "2026-12-17",
     title: "Release 2.0.2",

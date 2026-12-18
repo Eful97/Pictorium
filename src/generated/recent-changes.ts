@@ -11,9 +11,4 @@ export interface RecentChange {
 }
 
 export const RECENT_CHANGES: RecentChange[] = [
-  { type: "fix", text: "keep the format labels on one line so the preview fits 720p", sha: "c8dac89", date: "2026-12-17" },
-  { type: "fix", text: "In theaters and Coming soon follow your country's cinema release date", sha: "276e97c", date: "2026-12-17" },
-  { type: "fix", text: "keep the top shade at 50 in the BetterPoster preset", sha: "213db8f", date: "2026-12-17" },
-  { type: "feature", text: "softer bottom gradient in the Color and BetterPoster presets", sha: "f605995", date: "2026-12-17" },
-  { type: "feature", text: "preset previews show your reference title with sample badges", sha: "9436c7d", date: "2026-12-17" },
 ]
