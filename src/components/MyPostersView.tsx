@@ -7,7 +7,7 @@ import { toSearchResult } from "@/lib/types"
 import { buildCoverOnlyPayload } from "@/lib/cover-only-save"
 import { posterUrl } from "@/lib/utils"
 import { ConfirmDialog } from "@/components/ConfirmDialog"
-import { Search, X, Square, CheckSquare, Trash2, Calendar, ArrowUpAZ, ChevronDown, Clapperboard, Tv, Sparkles, LayoutGrid, ListOrdered, RectangleHorizontal, RectangleVertical, Grid2x2, GalleryHorizontalEnd } from "lucide-react"
+import { Trash2, Calendar, ArrowUpAZ, ChevronDown, Clapperboard, Tv, Sparkles, LayoutGrid, ListOrdered, RectangleHorizontal, RectangleVertical, Grid2x2, GalleryHorizontalEnd } from "lucide-react"
 import { http } from "@/lib/http"
 import { MoodBoardTile, type TileHandlers } from "@/components/MoodBoardTile"
 import { PosterCoverflow } from "@/components/PosterCoverflow"
@@ -17,6 +17,7 @@ import { CollectionBar } from "@/components/CollectionBar"
 import { useCollections } from "@/lib/useCollections"
 import { useCountUp } from "@/lib/useCountUp"
 import type { Mapping } from "@/lib/types"
+import { ListSearch, SelectModeButton, SelectionBar } from "@/components/ListToolbar"
 
 // Contatore animato isolato: useCountUp fa setState a ogni frame per 600ms —
 // dentro MyPostersView ri-renderizzava l'intera griglia a ogni tick.
@@ -40,7 +41,6 @@ export function MyPostersView() {
   // Ricerca reattiva: l'input resta immediato, filtro/sort/raggruppamento
   // della griglia rincorrono a priorità bassa (niente jank sul keystroke).
   const deferredFilter = useDeferredValue(filter)
-  const filterRef = useRef<HTMLInputElement>(null)
   const [typeFilter, setTypeFilter] = useState<"all" | "movie" | "tv" | "anime">("all")
   const [formatFilter, setFormatFilter] = useState<"all" | "poster" | "landscape">("poster")
   const [selectMode, setSelectMode] = useState(false)
@@ -303,6 +303,20 @@ export function MyPostersView() {
     return baseFiltered
   }, [baseFiltered, portraitItems, landscapeItems, formatFilter])
 
+  // "Seleziona tutti" agisce su ciò che il filtro mostra (sezione corrente).
+  const filteredKeys = useMemo(() => filtered.map((m) => `${m.mediaType}:${m.tmdbId}`), [filtered])
+  const selectedVisibleCount = filteredKeys.filter((k) => selected.has(k)).length
+  const allVisibleSelected = filteredKeys.length > 0 && selectedVisibleCount === filteredKeys.length
+  const someVisibleSelected = selectedVisibleCount > 0 && !allVisibleSelected
+  const toggleSelectAllVisible = useCallback(() => {
+    setSelected((prev) => {
+      const next = new Set(prev)
+      const remove = filteredKeys.length > 0 && filteredKeys.every((k) => next.has(k))
+      for (const k of filteredKeys) { if (remove) next.delete(k); else next.add(k) }
+      return next
+    })
+  }, [filteredKeys])
+
   // Handler tile stabili (un solo oggetto): con memo le tile si ri-renderizzano
   // solo se le loro props cambiano (isSelected/count/confirming), non a ogni
   // tick del parent.
@@ -364,20 +378,6 @@ export function MyPostersView() {
     return () => document.removeEventListener("mousedown", handler)
   }, [sortOpen, closeSortDropdown])
 
-  // Shortcut "/" per il filtro titolo (non quando si sta già digitando)
-  useEffect(() => {
-    const fn = (e: KeyboardEvent) => {
-      if (e.key !== "/" || e.metaKey || e.ctrlKey || e.altKey) return
-      const el = document.activeElement
-      const isTyping = !!el && (el.tagName === "INPUT" || el.tagName === "TEXTAREA" || el.tagName === "SELECT" || (el as HTMLElement).isContentEditable)
-      if (!isTyping) {
-        e.preventDefault()
-        filterRef.current?.focus()
-      }
-    }
-    addEventListener("keydown", fn)
-    return () => removeEventListener("keydown", fn)
-  }, [])
 
   return (
     <div className="pt-4 animate-fade-scale-in">
@@ -403,34 +403,7 @@ export function MyPostersView() {
       <div className="flex flex-col md:flex-row items-stretch md:items-center justify-between gap-2.5 mb-4 px-4 max-w-7xl mx-auto">
         {/* Ricerca e Filtri Tipo */}
         <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 flex-1">
-          <div role="search" className="search-shell flex items-center h-10 rounded-xl transition duration-300 group w-full sm:w-64">
-            <span className="shrink-0 pl-3 text-zinc-500 group-focus-within:text-zinc-300 transition-colors">
-              <Search size={14} />
-            </span>
-            <input
-              ref={filterRef}
-              value={filter}
-              onChange={(e) => setFilter(e.target.value)}
-              placeholder={t("ui.filterPlaceholder")}
-              aria-label={t("ui.filterPlaceholder")}
-              className="flex-1 bg-transparent text-xs outline-none placeholder:text-muted focus:placeholder:text-muted px-2 h-full transition-colors duration-200"
-            />
-            {filter.length === 0 && (
-              <kbd className="hidden md:inline-flex items-center px-1.5 py-0.5 mr-1.5 text-[10px] font-mono font-medium text-zinc-500 bg-white/[0.06] border border-white/10 rounded-md pointer-events-none select-none">
-                /
-              </kbd>
-            )}
-            {filter.length > 0 && (
-              <button
-                type="button"
-                aria-label={t("ui.filterPlaceholder")}
-                onClick={() => setFilter("")}
-                className="shrink-0 w-6 h-6 mr-1.5 flex items-center justify-center bg-zinc-700/60 text-zinc-300 rounded-full hover:bg-zinc-600 active:scale-90 transition duration-200"
-              >
-                <X className="w-3.5 h-3.5" />
-              </button>
-            )}
-          </div>
+          <ListSearch value={filter} onChange={setFilter} />
 
           {/* Segmented Type Control Chips */}
           <div className="flex items-center p-1 bg-surface rounded-xl border border-surface2/60 gap-1 overflow-x-auto">
@@ -577,19 +550,10 @@ export function MyPostersView() {
             )}
           </div>
 
-          <button
-            type="button"
-            aria-label={selectMode ? t("ui.cancel") : t("ui.select")}
-            onClick={() => { setSelectMode((v) => !v); setSelected(new Set()); setConfirmingKey(null) }}
-            className={`h-10 px-3 rounded-xl text-xs font-medium transition duration-150 active:scale-95 flex items-center justify-center gap-1.5 border ${
-              selectMode
-                ? "bg-blue-500/20 text-blue-400 border-blue-500/40 shadow-sm"
-                : "bg-surface border-surface2/60 text-muted hover:bg-surface2 hover:text-zinc-200"
-            }`}
-          >
-            {selectMode ? <CheckSquare className="w-3.5 h-3.5 text-blue-400" /> : <Square className="w-3.5 h-3.5" />}
-            <span>{selectMode ? t("ui.cancel") : t("ui.select")}</span>
-          </button>
+          <SelectModeButton
+            active={selectMode}
+            onToggle={() => { setSelectMode((v) => !v); setSelected(new Set()); setConfirmingKey(null) }}
+          />
 
           {mappings.length > 0 && (
             <div className="relative">
@@ -632,17 +596,20 @@ export function MyPostersView() {
         </div>
       )}
 
-      {selected.size > 0 && (
-        <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 mb-4 mx-auto max-w-7xl w-full px-4 animate-fade-scale-in bg-surface/80 border border-surface2/80 rounded-2xl p-2.5">
-          <span className="text-xs font-semibold text-zinc-200 tabular-nums">
-            {t("ui.selectedCount", { count: selected.size })}
-          </span>
-          <div className="flex flex-wrap items-center gap-2 justify-end">
+      {selectMode && (
+        <div className="mx-auto max-w-7xl w-full px-4">
+        <SelectionBar
+          count={selected.size}
+          allSelected={allVisibleSelected}
+          someSelected={someVisibleSelected}
+          onToggleAll={toggleSelectAllVisible}
+          selectAllDisabled={filtered.length === 0}
+        >
             <div className="flex items-center gap-1.5 bg-black/20 rounded-xl p-1 border border-white/5">
               <span className="text-[11px] text-zinc-400 px-1.5 hidden sm:inline-flex items-center gap-1"><ListOrdered className="w-3 h-3" /> {t("ui.ordering")}</span>
               <button
                 type="button"
-                disabled={bulkSaving}
+                disabled={bulkSaving || selected.size === 0}
                 onClick={() => bulkSetOrdering("standard")}
                 className="text-xs px-2.5 py-1 rounded-lg bg-surface2/60 text-zinc-200 hover:bg-surface2 border border-white/10 disabled:opacity-50"
                 title={t("ui.setStandard")}
@@ -651,7 +618,7 @@ export function MyPostersView() {
               </button>
               <button
                 type="button"
-                disabled={bulkSaving || !hasTvdbKey}
+                disabled={bulkSaving || selected.size === 0 || !hasTvdbKey}
                 onClick={() => bulkSetOrdering("tvdb")}
                 className={`text-xs px-2.5 py-1 rounded-lg border disabled:opacity-50 ${!hasTvdbKey ? "bg-surface2/20 text-zinc-500 border-white/5 cursor-not-allowed" : "bg-surface2/60 text-zinc-200 hover:bg-surface2 border-white/10"}`}
                 title={hasTvdbKey ? t("ui.setTvdb") : t("ui.tvdbKeyNeeded")}
@@ -660,7 +627,7 @@ export function MyPostersView() {
               </button>
               <button
                 type="button"
-                disabled={bulkSaving}
+                disabled={bulkSaving || selected.size === 0}
                 onClick={() => bulkSetOrdering("anizip")}
                 className="text-xs px-2.5 py-1 rounded-lg bg-surface2/60 text-zinc-200 hover:bg-surface2 border border-white/10 disabled:opacity-50"
                 title={t("ui.setAnizip")}
@@ -671,7 +638,7 @@ export function MyPostersView() {
             <div className="relative">
               <button
                 type="button"
-                disabled={bulkSaving}
+                disabled={bulkSaving || selected.size === 0}
                 onClick={() => setShowCoverOnly(true)}
                 title={t("ui.saveCoverOnlyHint")}
                 className="text-xs px-3 py-1.5 rounded-xl bg-surface2/60 text-zinc-200 hover:bg-surface2 border border-white/10 active:scale-95 transition duration-150 disabled:opacity-50"
@@ -687,19 +654,11 @@ export function MyPostersView() {
                 onCancel={() => setShowCoverOnly(false)}
               />
             </div>
-            <button
-              type="button"
-              aria-label={t("ui.cancel")}
-              onClick={() => { setSelectMode(false); setSelected(new Set()) }}
-              className="text-xs text-muted hover:text-zinc-200 px-3 py-1.5 rounded-lg hover:bg-surface2 active:scale-95 transition duration-150"
-            >
-              {t("ui.cancel")}
-            </button>
             <div className="relative">
               <button
                 type="button"
                 aria-label={t("ui.delete")}
-                disabled={deleting}
+                disabled={deleting || selected.size === 0}
                 onClick={() => setShowDeleteSelected(true)}
                 className="flex items-center gap-1.5 text-xs font-semibold text-rose-300 bg-rose-500/15 border border-rose-500/30 px-3.5 py-1.5 rounded-xl hover:bg-rose-500/25 active:scale-95 transition duration-150 disabled:opacity-50 disabled:cursor-not-allowed"
               >
@@ -714,7 +673,7 @@ export function MyPostersView() {
                 onCancel={() => setShowDeleteSelected(false)}
               />
             </div>
-          </div>
+        </SelectionBar>
         </div>
       )}
       {filtered.length === 0 && (

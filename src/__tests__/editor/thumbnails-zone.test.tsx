@@ -108,7 +108,7 @@ describe("Thumbnails zone (top-level)", () => {
     renderWithCtx(<ThumbnailsView />, { lang: "en", mappings: baseMappings() })
     expect(screen.getAllByTestId("thumbnail-zone-row")).toHaveLength(3)
 
-    const search = screen.getByPlaceholderText(t("ui.thumbnailsZoneSearch"))
+    const search = screen.getByPlaceholderText(t("ui.filterPlaceholder"))
     fireEvent.change(search, { target: { value: "rotation" } })
     expect(screen.getAllByTestId("thumbnail-zone-row")).toHaveLength(1)
     expect(screen.getByText("Rotation Only")).toBeTruthy()
