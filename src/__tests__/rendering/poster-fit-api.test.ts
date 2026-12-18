@@ -90,6 +90,21 @@ describe("POST /api/poster-fit", () => {
     expect(res.status).toBe(400)
   })
 
+  it.each([
+    "/../../x/evil.jpg",
+    "/a/b.jpg",
+    "/x.jpg?evil=1",
+    "/x.jpg#frag",
+    "/x%2F..%2Fy.jpg",
+    "//evil.com/x.jpg",
+    "/notraster.html",
+  ])("returns 400 for a non-single-file TMDB path (%s)", async (bad) => {
+    const asPoster = await POST(mockNextRequest({ posterPaths: [bad], logoPath: "/logo.png" }))
+    expect(asPoster.status).toBe(400)
+    const asLogo = await POST(mockNextRequest({ posterPaths: ["/test.jpg"], logoPath: bad }))
+    expect(asLogo.status).toBe(400)
+  })
+
   it("returns 400 for empty posterPaths", async () => {
     const req = mockNextRequest({ posterPaths: [], logoPath: "/logo.png" })
     const res = await POST(req)
