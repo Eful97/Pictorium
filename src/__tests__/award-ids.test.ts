@@ -30,10 +30,11 @@ describe("lookupAwardIds", () => {
     expect(lookupAwardIds(475557, "movie")).toEqual({ wins: ["Venezia"], noms: [] })
   })
 
-  it("BAFTA Best Film winner (Conclave 2024: BAFTA win + Oscar nom)", () => {
+  it("BAFTA Best Film winner (Conclave 2024: BAFTA win + Oscar/Globe nom)", () => {
     // Cross-org overlap legittimo (come Oscar vs Globe): Conclave è anche
-    // tra i candidati Oscar 2024 (OSCAR_NOMINEE_MOVIE_IDS). La win vince.
-    expect(lookupAwardIds(974576, "movie")).toEqual({ wins: ["BAFTA"], noms: ["Oscar"] })
+    // tra i candidati Oscar 2024 (OSCAR_NOMINEE_MOVIE_IDS) e Golden Globe
+    // 2025 (GLOBE_NOMINEE_MOVIE_IDS, collezione 2026-12-18). La win vince.
+    expect(lookupAwardIds(974576, "movie")).toEqual({ wins: ["BAFTA"], noms: ["Oscar", "Golden Globe"] })
   })
 
   it("BAFTA multi-win ordering follows badge-labels priority (Roma: Venezia + BAFTA; 1917: BAFTA + Globe)", () => {
@@ -52,8 +53,10 @@ describe("lookupAwardIds", () => {
     expect(lookupAwardIds(1396, "tv")).toEqual({ wins: ["Emmy"], noms: [] })
   })
 
-  it("TV: Globe winner without Emmy (Abbott Elementary)", () => {
-    expect(lookupAwardIds(125935, "tv")).toEqual({ wins: ["Golden Globe"], noms: [] })
+  it("TV: Globe winner, Emmy nominee only (Abbott Elementary)", () => {
+    // Globe winner curato; mai vinto un Emmy, ma candidato Emmy
+    // 2023-2026 (collezione 2026-12-18): la win Globe resta primaria.
+    expect(lookupAwardIds(125935, "tv")).toEqual({ wins: ["Golden Globe"], noms: ["Emmy"] })
   })
 
   it("namespace separati: film/105 non è tv/105", () => {

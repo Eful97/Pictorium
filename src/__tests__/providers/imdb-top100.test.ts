@@ -22,7 +22,7 @@ import chartFixture from "../fixtures/imdb-top250-chart.json";
 const RANK_100_ID = "tt0338013"; // Eternal Sunshine of the Spotless Mind
 const RANK_101_ID = "tt0053604"; // The Apartment
 const RANK_1_ID = "tt0111161";
-const RANK_250_ID = "tt10431500";
+const RANK_250_ID = "tt0242519"; // Hera Pheri
 
 function nextDataHtmlWithRanks(ids: string[]): string {
   const edges = ids.map((id, i) => ({ currentRank: i + 1, node: { id, titleType: { id: "movie" } } }));
@@ -46,14 +46,14 @@ beforeEach(() => {
   vi.restoreAllMocks();
 });
 
-describe("authoritative Top250 snapshot (user capture 2026-10-22)", () => {
+describe("authoritative Top250 snapshot (user capture 2026-12-18)", () => {
   it("holds exactly 250 unique ordered ids with provenance", () => {
     expect(TOP_250_EXPECTED_COUNT).toBe(250);
     expect(IMDB_TOP_250_ORDERED_IDS).toHaveLength(250);
     expect(new Set(IMDB_TOP_250_ORDERED_IDS).size).toBe(250);
     expect(IMDB_TOP_250_IDS.size).toBe(250);
     expect(IMDB_TOP_250_PROVENANCE.sourceUrl).toBe("https://www.imdb.com/it/chart/top/");
-    expect(IMDB_TOP_250_PROVENANCE.importedOn).toBe("2026-10-22");
+    expect(IMDB_TOP_250_PROVENANCE.importedOn).toBe("2026-12-18");
     expect(IMDB_TOP_250_PROVENANCE.sourceGeneratedAt).toBe("UNKNOWN");
     expect(IMDB_TOP_250_PROVENANCE.sourceSha256).toMatch(/^[0-9a-f]{64}$/);
   });
