@@ -1,5 +1,6 @@
 import { hasDigitalOffer } from "./pre-release"
-import { combineAbortSignals, raceWithAbort } from "./abort-signal"
+import { combineAbortSignals } from "./abort-signal"
+import { joinFlight, type Flight } from "./shared-flight"
 import { timedFetch } from "./outbound-stats"
 import { envWithFallback } from "@/lib/env-compat"
 import { createCircuitBreaker } from "@/lib/circuit-breaker"
@@ -296,26 +297,18 @@ let ddCookie: string | null = null
  * its own cap (own signal + JW_TIMEOUT_MS) so a slow owner never appends a
  * short-deadline caller; the owner/transport/entry are untouched.
  */
-const jwRankingsInflight = new Map<string, Promise<JWRankEntry[]>>()
-const jwTitlesInflight = new Map<string, Promise<JWRankEntry[]>>()
+const jwRankingsInflight = new Map<string, Flight<JWRankEntry[]>>()
+const jwTitlesInflight = new Map<string, Flight<JWRankEntry[]>>()
 
-async function joinJwInflight(
-  map: Map<string, Promise<JWRankEntry[]>>,
+// Il trasporto gira sul signal POSSEDUTO (vedi shared-flight.ts): l'abort
+// dell'owner non avvelena i waiter; `start` riceve quel signal.
+function joinJwInflight(
+  map: Map<string, Flight<JWRankEntry[]>>,
   cacheKey: string,
   signal: AbortSignal | undefined,
-  start: () => Promise<JWRankEntry[]>,
+  start: (owned: AbortSignal) => Promise<JWRankEntry[]>,
 ): Promise<JWRankEntry[]> {
-  const existing = map.get(cacheKey)
-  if (existing) {
-    return raceWithAbort(existing, combineAbortSignals(signal, JW_TIMEOUT_MS))
-  }
-  const current: { promise?: Promise<JWRankEntry[]> } = {}
-  const work = start().finally(() => {
-    if (map.get(cacheKey) === current.promise) map.delete(cacheKey)
-  })
-  current.promise = work
-  map.set(cacheKey, work)
-  return work
+  return joinFlight(map, cacheKey, signal, JW_TIMEOUT_MS, start)
 }
 
 function captureCookie(headers?: Headers): void {
@@ -565,13 +558,16 @@ export async function getJWRankings(
     return shared.data
   }
 
-  if (isCircuitOpen()) {
+  // Join PRIMA dell'ammissione: chi si unisce a un flight vivo non ammette il
+  // trial half-open (il token verrebbe scartato e il breaker resterebbe
+  // wedged). Nessun await tra questo check e `start`, che cattura il trial.
+  if (!jwRankingsInflight.has(cacheKey) && isCircuitOpen()) {
     if (strict) throw new Error(`JustWatch circuit open (${objectType})`)
     return []
   }
   // Inflight coalescing (cold catalog fan-out): concurrent identical queries
   // share one transport; each waiter keeps its own cap (see joinJwInflight).
-  return joinJwInflight(jwRankingsInflight, cacheKey, signal, async () => {
+  return joinJwInflight(jwRankingsInflight, cacheKey, signal, async (signal) => {
   // Trial ownership, captured synchronously at admission (no await above or
   // below until the fetch): null when admitted while CLOSED (never the
   // trial), the live id when admitted as the half-open trial.
@@ -844,13 +840,14 @@ export async function getJWTitles(opts: JWTitleOptions): Promise<JWRankEntry[]> 
     return shared.data
   }
 
-  if (isCircuitOpen()) {
+  // Join prima dell'ammissione (vedi getJWRankings).
+  if (!jwTitlesInflight.has(cacheKey) && isCircuitOpen()) {
     if (strict) throw new Error(`JustWatch titles circuit open (${objectType})`)
     return []
   }
 
   // Inflight coalescing: same shared-transport rule as getJWRankings above.
-  return joinJwInflight(jwTitlesInflight, cacheKey, signal, async () => {
+  return joinJwInflight(jwTitlesInflight, cacheKey, signal, async (signal) => {
   // Come sopra: ownership del trial catturata in modo sincrono all'ammissione.
   const trial = justwatchBreaker.currentTrial()
 
@@ -1147,7 +1144,7 @@ interface TitleOffersPayload {
 // gli altri ricevono lo stesso esito, fail-open a null come oggi su errore.
 // Le due cache per-risultato (quality/availability) e i parser restano
 // invariati: cambia solo il trasporto condiviso, mai la semantica.
-const titleOffersInflight = new Map<string, Promise<TitleOffersPayload | null>>()
+const titleOffersInflight = new Map<string, Flight<TitleOffersPayload | null>>()
 
 function titleOffersInflightKey(
   country: string,
@@ -1170,9 +1167,9 @@ async function fetchTitleOffersShared(
   const key = titleOffersInflightKey(country, language, filter)
   // Offers are localized facts, not chart ranks, and require a real country.
   if (country === GLOBAL_REGION_CODE) country = "US"
-  const existing = titleOffersInflight.get(key)
-  if (existing) return existing
-  const promise: Promise<TitleOffersPayload | null> = (async (): Promise<TitleOffersPayload | null> => {
+  // Mai reject (null su errore/abort): il waiter che esce sul proprio signal
+  // riceve null come l'owner cancellato.
+  return joinFlight(titleOffersInflight, key, signal, JW_TIMEOUT_MS, async (signal): Promise<TitleOffersPayload | null> => {
     try {
       const res = await timedFetch(JW_API, {
         method: "POST",
@@ -1211,14 +1208,8 @@ async function fetchTitleOffersShared(
       if (signal?.aborted) releaseCircuitTrial(trial)
       else recordCircuitFailure()
       return null
-    } finally {
-      // Stesso pattern di tmdb.ts: delete per chiave al settle. Nessuna race:
-      // il finally gira prima di qualsiasi waiter successivo (ordine microtask).
-      titleOffersInflight.delete(key)
     }
-  })()
-  titleOffersInflight.set(key, promise)
-  return promise
+  }).catch(() => null)
 }
 
 /**
@@ -1362,7 +1353,7 @@ export interface JWImdbScore {
 }
 
 const imdbScoreCache = new Map<string, { data: JWImdbScore | null; timestamp: number; ttl: number }>()
-const imdbScoreInflight = new Map<string, Promise<JWImdbScore | null>>()
+const imdbScoreInflight = new Map<string, Flight<JWImdbScore | null>>()
 const IMDB_SCORE_NULL_TTL_MS = 60_000
 
 /** Solo per i test/telemetria: parse puro del nodo JW → score valido o null. */
@@ -1395,19 +1386,20 @@ export async function getJWImdbScore(args: {
   const cacheKey = `${args.objectType}:${imdbId ?? ""}:${tmdbId ?? ""}`
   const cached = imdbScoreCache.get(cacheKey)
   if (cached && Date.now() - cached.timestamp < cached.ttl) return cached.data
-  if (isCircuitOpen()) return null
+  // Nessuna ammissione qui: `peekOpen` è read-only, l'ammissione del trial
+  // half-open spetta solo a `jwGraphql` (che lo esegue e registra l'esito).
+  // Ammettere qui e poi lanciare in jwGraphql, o uscire per abort, lascerebbe
+  // il trial orfano e il breaker wedged.
   if (args.signal?.aborted) return null
+  if (justwatchBreaker.peekOpen()) return null
 
-  const existing = imdbScoreInflight.get(cacheKey)
-  if (existing) return raceWithAbort(existing, combineAbortSignals(args.signal, JW_TIMEOUT_MS)).catch(() => null)
-
-  const work = (async (): Promise<JWImdbScore | null> => {
+  return joinFlight(imdbScoreInflight, cacheKey, args.signal, JW_TIMEOUT_MS, async (signal): Promise<JWImdbScore | null> => {
     try {
       const data = await jwGraphql<{ popularTitles?: { edges?: unknown[] } }>(
         "GetTitleImdbScore",
         TITLE_IMDB_SCORE_QUERY,
         { filter: { objectTypes: [args.objectType], searchQuery: title } },
-        args.signal,
+        signal,
       )
       let found: JWImdbScore | null = null
       for (const e of data?.popularTitles?.edges ?? []) {
@@ -1424,12 +1416,8 @@ export async function getJWImdbScore(args: {
       return found
     } catch {
       return null
-    } finally {
-      imdbScoreInflight.delete(cacheKey)
     }
-  })()
-  imdbScoreInflight.set(cacheKey, work)
-  return work
+  }).catch(() => null)
 }
 
 export function __resetJWRankingsCache(): void {

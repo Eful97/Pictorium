@@ -429,8 +429,9 @@ describe("JustWatch cancellation liveness (real modules)", () => {
     // its catch holds the stale null token so it cannot release R_new's slot.
     // Without safe transport ownership the admitted trial is orphaned and the
     // breaker wedges (next probe fails fast without network). With the fix
-    // R_new never admits while joining, so the abort is a safe no-op and the
-    // breaker stays recoverable with no double-counted outcome.
+    // R_new never admits while joining, so no trial slot is orphaned: the
+    // abort settles both waiters to null with a single recorded outcome, and
+    // the breaker recovers at the ordinary cooldown (see assertions below).
     const fetchSpy = vi
       .spyOn(globalThis, "fetch")
       .mockImplementation(hangOnAbort as unknown as typeof fetch)
@@ -456,15 +457,21 @@ describe("JustWatch cancellation liveness (real modules)", () => {
     expect(fetchSpy).toHaveBeenCalledTimes(6)
 
     // The original transport owner aborts: both waiters settle to null
-    // (transport fail-open), and no outcome is double-counted.
+    // (transport fail-open), and no outcome is double-counted. With the
+    // owned-flight transport (shared-flight.ts) the abort of R_old no longer
+    // kills the transport while R_new is still subscribed: the hung upstream
+    // dies by its own internal timeout, which is a genuine provider failure
+    // and re-trips the breaker exactly once (no orphaned trial — R_new never
+    // admitted one — and no second fetch). Recovery is the ordinary cooldown.
     oldCtrl.abort()
     expect(await oldReq).toBeNull()
     expect(await newReq).toBeNull()
     expect(fetchSpy).toHaveBeenCalledTimes(6)
-    expect(isJustwatchBreakerOpen()).toBe(false)
+    expect(isJustwatchBreakerOpen()).toBe(true)
 
-    // The breaker recovers: the next probe touches the network instead of
-    // wedging on [] / null.
+    // The breaker recovers at the next cooldown: the next probe touches the
+    // network instead of wedging on [] / null.
+    advance(61_000)
     fetchSpy.mockImplementation(async () => okRankingsRow(9001))
     const recovered = await getJWRankings("MOVIE", "FR", 5, undefined, "fr-FR")
     expect(fetchSpy).toHaveBeenCalledTimes(7)

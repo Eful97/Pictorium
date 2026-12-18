@@ -10,6 +10,7 @@ import { createLogger } from "@/lib/logger"
 import { envWithFallback } from "@/lib/env-compat"
 import { createCircuitBreaker, parseRetryAfterMs } from "@/lib/circuit-breaker"
 import { combineAbortSignals } from "./abort-signal"
+import { joinFlight, type Flight } from "./shared-flight"
 import { timedFetch } from "./outbound-stats"
 
 const log = createLogger("tvdb")
@@ -82,7 +83,7 @@ async function tvdbFetch(url: string, init: RequestInit, timeoutMs: number, sign
 
 // Token cache: JWT valido fino a 25 giorni (TVDB fornisce token da 30 giorni)
 const tokenCache = new Map<string, { token: string; expiry: number }>()
-const inflightTokens = new Map<string, Promise<string | null>>()
+const inflightTokens = new Map<string, Flight<string | null>>()
 
 // Remote ID cache: (es. tt6468322 -> tvdbId)
 const remoteIdCache = new Map<string, { tvdbId: number; expiry: number }>()
@@ -182,10 +183,9 @@ export async function getTvdbToken(apiKey: string, signal?: AbortSignal): Promis
     return cached.token
   }
 
-  const existingInflight = inflightTokens.get(tokenKey)
-  if (existingInflight) return existingInflight
-
-  const fetchPromise = (async () => {
+  // Trasporto sul signal POSSEDUTO (shared-flight.ts): l'abort del primo
+  // chiamante non fa fallire il login condiviso per gli altri. Mai reject.
+  return joinFlight(inflightTokens, tokenKey, signal, TVDB_TIMEOUT_MS, async (signal): Promise<string | null> => {
     try {
       const res = await tvdbFetch(
         `${TVDB_API}/login`,
@@ -214,13 +214,8 @@ export async function getTvdbToken(apiKey: string, signal?: AbortSignal): Promis
     } catch (e) {
       log.error("TVDB login exception", { error: e instanceof Error ? e.message : String(e) })
       return null
-    } finally {
-      inflightTokens.delete(tokenKey)
     }
-  })()
-
-  inflightTokens.set(tokenKey, fetchPromise)
-  return fetchPromise
+  }).catch(() => null)
 }
 
 // Remote ID cache per i film (mappa separata: gli id serie/film vivono in
