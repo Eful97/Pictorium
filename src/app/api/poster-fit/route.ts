@@ -11,6 +11,7 @@ import { checkUserAuth, getScopedUserId, extractUserParam, invalidUserResponse, 
 import { initSharp } from "@/lib/sharp-config"
 import { timedFetch } from "@/lib/outbound-stats"
 import { cachedImageBytes } from "@/lib/image-bytes-cache"
+import { isTmdbImageCdnUrl } from "@/lib/resolve-image"
 
 const log = createLogger("poster-fit-api")
 
@@ -133,7 +134,20 @@ export async function POST(req: NextRequest) {
   // Fix L5: validazione STRUTTURALE del body — prima `body.posterPaths?.length`
 // passava anche per valori non-array con `.length` (es. una stringa) e il
 // successivo `.map` schiantava con TypeError → 500 generico.
-const isValidPosterPath = (p: unknown): p is string => typeof p === "string" && p.startsWith("/") && p.length > 1 && p.length <= 300
+// Il path entra in una URL del CDN TMDB: oltre alla forma ("/" iniziale) deve
+// essere un singolo file raster, senza query/fragment/escape/traversal. Il
+// round-trip tramite URL deve lasciare il path invariato (nessuna
+// normalizzazione `..`) e `isTmdbImageCdnUrl` conferma host + shape.
+const isValidPosterPath = (p: unknown): p is string => {
+  if (typeof p !== "string" || p.length <= 1 || p.length > 300 || !/^\/[A-Za-z0-9_.-]+$/.test(p)) return false
+  const url = `${TMDB_IMAGE_BASE}/w500${p}`
+  try {
+    const u = new URL(url)
+    return u.href === url && !u.search && !u.hash && isTmdbImageCdnUrl(url)
+  } catch {
+    return false
+  }
+}
 if (!Array.isArray(body.posterPaths) || body.posterPaths.length === 0 || !body.posterPaths.every(isValidPosterPath)) {
   return Response.json({ error: "posterPaths must be a non-empty array of absolute poster paths" }, { status: 400 })
 }
