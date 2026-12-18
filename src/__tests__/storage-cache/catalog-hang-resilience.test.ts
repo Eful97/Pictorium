@@ -81,15 +81,16 @@ describe("tmdbFetch waiter con signal proprio", () => {
     await expect(p1).rejects.toThrow()
   }, 10000)
 
-  it("senza signal il waiter condivide ancora l'esito (compatibilità)", async () => {
+  it("senza signal il waiter esce sul proprio cap, non su quello dell'owner (trasporto a cap fisso)", async () => {
     mockHangingFetch()
     const id = 977002
-    const p1 = getDetails("movie", id, "it-IT", "shared-key-a", undefined, 300)
+    // L'owner esce a 300ms, ben prima del waiter: handler subito, niente rejection non gestita.
+    const p1 = expect(getDetails("movie", id, "it-IT", "shared-key-a", undefined, 300)).rejects.toThrow()
     await new Promise((r) => setTimeout(r, 50))
     const start = Date.now()
-    await expect(getDetails("movie", id, "it-IT", "shared-key-b")).rejects.toThrow()
+    await expect(getDetails("movie", id, "it-IT", "shared-key-b", undefined, 600)).rejects.toThrow()
     expect(Date.now() - start).toBeLessThan(2000)
-    await expect(p1).rejects.toThrow()
+    await p1
   }, 10000)
 
   it("dopo il settle l'inflight è libero: la chiave non resta avvelenata", async () => {

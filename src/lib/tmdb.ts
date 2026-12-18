@@ -3,7 +3,7 @@ import { createHash } from "node:crypto"
 import { createLogger } from "@/lib/logger"
 import { envWithFallback } from "@/lib/env-compat"
 import { isMultiUserEnabled } from "@/lib/user-auth"
-import { combineAbortSignals, raceWithAbort } from "./abort-signal"
+import { combineAbortSignals, raceWithAbort, signalAbortReason } from "./abort-signal"
 import { timedFetch } from "./outbound-stats"
 import { cacheGetSharedUpstream, cacheSetSharedUpstream } from "./cache"
 
@@ -529,7 +529,61 @@ export async function resolveRouteApiKey(req: KeyRequest, kind: ApiKeyKind = "tm
   return (await resolveUserApiKeys(req, getScopedUserId(extractUserParam(req))))[kind].key
 }
 
-const inflight = new Map<string, Promise<unknown>>()
+// Ogni entry possiede un controller: il trasporto condiviso gira sul signal
+// POSSEDUTO (mai su quello del primo chiamante) e ogni subscriber — owner
+// incluso — gareggia col proprio signal+cap. L'owned è abortito solo quando
+// resta senza subscriber (o al timeout interno): l'abort dell'owner non
+// avvelena più i waiter. Stesso schema di cinemeta.ts.
+interface TmdbInflight {
+  promise: Promise<unknown>
+  controller: AbortController
+  subscribers: number
+  settled: boolean
+}
+const inflight = new Map<string, TmdbInflight>()
+
+// Cap FISSO del trasporto condiviso (come CINEMETA_TIMEOUT_MS in cinemeta.ts):
+// mai il timeoutMs del creatore — i subscriber hanno cap eterogenei (catalogo
+// 2.5s, poster 8s, default 30s) e ognuno gareggia col proprio; il trasporto
+// vive finché resta un subscriber vivo o questo tetto, mai meno.
+const TMDB_TRANSPORT_TIMEOUT_MS = 30 * 1000
+
+function releaseTmdbSubscriber(cacheKey: string, entry: TmdbInflight): void {
+  entry.subscribers -= 1
+  if (entry.subscribers <= 0 && !entry.settled) {
+    try {
+      entry.controller.abort(new DOMException("Aborted", "AbortError"))
+    } catch { /* noop */ }
+    if (inflight.get(cacheKey) === entry) inflight.delete(cacheKey)
+  }
+}
+
+/**
+ * Un subscriber (owner o waiter) gareggia col proprio signal+cap. L'abort del
+ * chiamante rilascia SUBITO (sincrono, come la catena AbortSignal.any di prima)
+ * così, se è l'ultimo, il transport posseduto parte/risulta abortito senza
+ * attendere il microtask del reject.
+ */
+async function awaitTmdbEntry(
+  cacheKey: string,
+  entry: TmdbInflight,
+  signal: AbortSignal | undefined,
+  timeoutMs: number,
+): Promise<unknown> {
+  let released = false
+  const release = () => {
+    if (released) return
+    released = true
+    releaseTmdbSubscriber(cacheKey, entry)
+  }
+  signal?.addEventListener("abort", release, { once: true })
+  try {
+    return await raceWithAbort(entry.promise, combineAbortSignals(signal, timeoutMs))
+  } finally {
+    signal?.removeEventListener("abort", release)
+    release()
+  }
+}
 
 // Negative cache per chiavi 401 (v1.23.0): un 401 TMDB significa chiave
 // invalida (deterministico, non transient) — senza, un catalogo con chiave
@@ -707,27 +761,30 @@ async function tmdbFetch(path: string, apiKey?: string, signal?: AbortSignal, ti
   // primo: senza, una fetch da 30s appende anche chi aveva 2.5s di tetto.
   // Il cap proprio (timeoutMs combinato col signal del chiamante) scatta solo
   // sul waiter: l'owner, il transport e l'entry condivisa restano intatti.
-  if (existing) return raceWithAbort(existing, combineAbortSignals(signal, timeoutMs))
+  if (existing) {
+    if (!existing.controller.signal.aborted) {
+      existing.subscribers += 1
+      return awaitTmdbEntry(cacheKey, existing, signal, timeoutMs)
+    }
+    // Entry condannata (owned già abortito): mai accodarsi, parte una fetch fresca.
+    if (inflight.get(cacheKey) === existing) inflight.delete(cacheKey)
+  }
 
   // Actual fetch URL includes the api_key (kept separate from cacheKey)
   const fetchUrl = new URL(neutralUrl.toString())
   fetchUrl.searchParams.set("api_key", key)
 
   // Nota: l'inflight coalescing è condiviso tra richieste concorrenti sulla
-  // stessa URL — il transport è unico (signal/timeout dell'owner). Ogni waiter
-  // applica comunque il proprio cap (signal + timeoutMs) solo sulla propria
-  // attesa: scade senza abortire l'owner né rimuovere l'entry condivisa.
+  // stessa URL — il transport è unico e gira sul signal POSSEDUTO dall'entry
+  // con cap fisso (TMDB_TRANSPORT_TIMEOUT_MS), mai su signal/timeout del
+  // creatore. Ogni subscriber applica comunque il proprio cap (signal +
+  // timeoutMs) solo sulla propria attesa: scade rilasciando la propria
+  // sottoscrizione, senza abortire il transport finché resta un waiter vivo.
   //
-  // Deadline FORZATA dell'owner sullo stesso signal del transport: un
+  // Il cap fisso del transport garantisce comunque una deadline FORZATA: un
   // transport che ignora l'abort o un body che non completa mai (`res.json()`
-  // non ha signal) non devono trattenere l'entry all'infinito — ogni waiter
-  // futuro sulla stessa chiave coalescerebbe sulla promise morta e scadrebbe
-  // al proprio cap, con la chiave avvelenata in modo selettivo (stessa URL
-  // 502, permutazioni sane). `raceWithAbort` rigetta al cap senza abortire
-  // null'altro; l'entry si libera e la chiave si riprende al retry. Il
-  // transport zombie resta orfano in background senza bloccare nessuno.
-  // Nessun timer nuovo: il cap è lo stesso `AbortSignal.timeout` già passato
-  // al transport (stesso wall-clock di prima per i transport cooperativi).
+  // non ha signal) non trattengono l'entry oltre il tetto — scaduto il tetto
+  // l'entry si libera e la chiave si riprende al retry.
   // `raceWithAbort` su signal già abortito rigetta senza sottoscrivere la
   // promise creata comunque dall'argomento, lasciandone il reject orfano
   // (unhandled rejection nei log). L'assorbimento conserva il comportamento
@@ -737,7 +794,11 @@ async function tmdbFetch(path: string, apiKey?: string, signal?: AbortSignal, ti
     if (sig.aborted) promise.catch(() => {})
     return raceWithAbort(promise, sig)
   }
-  const current: { promise?: Promise<unknown> } = {}
+  const controller = new AbortController()
+  // Chiamante già cancellato: il transport viene comunque tentato ma parte
+  // abortito (nessun lavoro upstream), come prima dell'owned-controller.
+  if (signal?.aborted) controller.abort(signalAbortReason(signal))
+  const entry: TmdbInflight = { promise: undefined as unknown as Promise<unknown>, controller, subscribers: 1, settled: false }
   const work = (async () => {
     // Fase 4: L2 condivisa dei metadati (chiave hashata, mai URL/chiave API).
     // La Map locale resta autoritativa per capacità/LRU/TTL; la L2 evita che
@@ -746,10 +807,11 @@ async function tmdbFetch(path: string, apiKey?: string, signal?: AbortSignal, ti
     const shared = await cacheGetSharedUpstream<unknown>(`tmdb:${cacheKey}`)
     if (shared && Date.now() - shared.timestamp < (shared.ttlMs ?? CACHE_TTL)) {
       tmdbStats.cacheHits++
-      if (inflight.get(cacheKey) === current.promise) {
+      if (inflight.get(cacheKey) === entry) {
         if (fetchCache.size >= CACHE_MAX) fetchCache.delete(fetchCache.keys().next().value!)
         fetchCache.set(cacheKey, { data: shared.data, timestamp: shared.timestamp, ttlMs: shared.ttlMs })
       }
+      entry.settled = true
       return shared.data
     }
     // Chiave in throttling (429 recente): niente rete fino a scadenza
@@ -758,9 +820,11 @@ async function tmdbFetch(path: string, apiKey?: string, signal?: AbortSignal, ti
     if (isKey429(key)) throw new Error("TMDB fetch failed: 429")
     tmdbStats.networkCalls++
     tmdbStats.lastCallTime = new Date().toISOString()
-    // D5: tetto interno combinato col signal esterno (default 30s). Il path
-    // poster passa 8s: un TMDB appeso non deve tenere uno slot di render.
-    const transportSignal = combineAbortSignals(signal, timeoutMs)
+    // Cap fisso del transport (TMDB_TRANSPORT_TIMEOUT_MS): il timeoutMs del
+    // singolo chiamante resta il cap della SUA attesa (race in subscribe);
+    // se è l'ultimo subscriber a scadere, il release abortisce l'owned e il
+    // transport muore lì — un TMDB appeso non tiene uno slot di render.
+    const transportSignal = combineAbortSignals(controller.signal, TMDB_TRANSPORT_TIMEOUT_MS)
     try {
       const res = (await raceOwner(
         timedFetch(fetchUrl.toString(), { signal: transportSignal }),
@@ -770,12 +834,12 @@ async function tmdbFetch(path: string, apiKey?: string, signal?: AbortSignal, ti
       if (res.status === 429) markKey429(key, res.headers?.get("retry-after") ?? null)
       if (res.status >= 500) markErr5xx(cacheKey, res.status)
       if (!res.ok) throw new Error(`TMDB fetch failed: ${res.status}`)
-      // Il body non ha signal: stessa deadline totale dell'owner, mai attesa
+      // Il body non ha signal: stessa deadline del transport, mai attesa
       // illimitata con l'entry trattenuta.
       const data = await raceOwner(res.json(), transportSignal)
       // Late settlement dopo un ricambio (scaduto e già liberato): non deve
       // né cancellare l'entry del nuovo owner né scriverci sopra dati stantii.
-      if (inflight.get(cacheKey) !== current.promise) return data
+      if (inflight.get(cacheKey) !== entry) return data
       // Evict LRU (first key = least-recently-used) when at capacity
       if (fetchCache.size >= CACHE_MAX) fetchCache.delete(fetchCache.keys().next().value!)
       const timestamp = Date.now()
@@ -788,15 +852,20 @@ async function tmdbFetch(path: string, apiKey?: string, signal?: AbortSignal, ti
       cacheSetSharedUpstream(`tmdb:${cacheKey}`, data, ttlMs, timestamp)
       return data
     } finally {
-      if (inflight.get(cacheKey) === current.promise) inflight.delete(cacheKey)
+      entry.settled = true
+      if (inflight.get(cacheKey) === entry) inflight.delete(cacheKey)
     }
   })()
-  current.promise = work.finally(() => {
-    if (inflight.get(cacheKey) === current.promise) inflight.delete(cacheKey)
+  entry.promise = work.finally(() => {
+    if (inflight.get(cacheKey) === entry) inflight.delete(cacheKey)
   })
 
-  inflight.set(cacheKey, current.promise)
-  return current.promise
+  // Nessun subscriber può aver agganciato la promise (signal già abortito).
+  entry.promise.catch(() => {})
+  inflight.set(cacheKey, entry)
+  // Owner = primo subscriber: gareggia col proprio signal+cap senza toccare il
+  // trasporto condiviso; se è l'ultimo a restare, il release abortisce l'owned.
+  return awaitTmdbEntry(cacheKey, entry, signal, timeoutMs)
 }
 
 /**
