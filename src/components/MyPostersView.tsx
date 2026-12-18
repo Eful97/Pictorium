@@ -4,6 +4,7 @@ import React, { useState, useMemo, useEffect, useRef, useCallback, useDeferredVa
 import { usePSelector } from "@/lib/context"
 import { useT } from "@/lib/contexts/TranslationContext"
 import { toSearchResult } from "@/lib/types"
+import { buildCoverOnlyPayload } from "@/lib/cover-only-save"
 import { posterUrl } from "@/lib/utils"
 import { ConfirmDialog } from "@/components/ConfirmDialog"
 import { Search, X, Square, CheckSquare, Trash2, Calendar, ArrowUpAZ, ChevronDown, Clapperboard, Tv, Sparkles, LayoutGrid, ListOrdered, RectangleHorizontal, RectangleVertical, Grid2x2, GalleryHorizontalEnd } from "lucide-react"
@@ -41,7 +42,7 @@ export function MyPostersView() {
   const deferredFilter = useDeferredValue(filter)
   const filterRef = useRef<HTMLInputElement>(null)
   const [typeFilter, setTypeFilter] = useState<"all" | "movie" | "tv" | "anime">("all")
-  const [formatFilter, setFormatFilter] = useState<"all" | "poster" | "landscape">("all")
+  const [formatFilter, setFormatFilter] = useState<"all" | "poster" | "landscape">("poster")
   const [selectMode, setSelectMode] = useState(false)
   const [selected, setSelected] = useState<Set<string>>(new Set())
   const [showDeleteAll, setShowDeleteAll] = useState(false)
@@ -55,6 +56,7 @@ export function MyPostersView() {
   const [sortClosing, setSortClosing] = useState(false)
   const [deleting, setDeleting] = useState(false)
   const [bulkSaving, setBulkSaving] = useState(false)
+  const [showCoverOnly, setShowCoverOnly] = useState(false)
   const [lightbox, setLightbox] = useState<{ mapping: Mapping } | null>(null)
   const lightboxTileRef = useRef<HTMLElement | null>(null)
   const [activeCollection, setActiveCollection] = useState<string | null>(null)
@@ -192,6 +194,63 @@ export function MyPostersView() {
     }
   }
 
+  // "Salva solo poster" in blocco: ricostruisce il payload cover-only dal
+  // mapping salvato (stesso builder del singolo) → stile personalizzato
+  // azzerato, il titolo segue i default globali.
+  const bulkSaveCoverOnly = async () => {
+    const items = mappings.filter((m) => selected.has(`${m.mediaType}:${m.tmdbId}`))
+    if (items.length === 0) return
+    setBulkSaving(true)
+    try {
+      const results = await Promise.allSettled(
+        items.map(async (m) => {
+          const img = (file: string | null | undefined, iso: string | null = null) =>
+            file ? { file_path: file, iso_639_1: iso, vote_average: 0, width: 0, height: 0 } : null
+          const body = buildCoverOnlyPayload({
+            selected: toSearchResult({ id: m.tmdbId, media_type: m.mediaType, title: m.title, poster_path: m.originalPosterPath ?? m.posterPath }),
+            previewPoster: img(m.customPosterUrl || m.posterPath, m.language ?? null),
+            selectedBackdrop: img(m.customBackdropUrl || m.backdropPath),
+            selectedLogo: img(m.logoPath),
+            logoDisabled: m.logoDisabled === true,
+            logoText: m.logoText ?? undefined,
+            logoFont: m.logoFont ?? null,
+            prevMapping: m,
+            metaInfo: {
+              genres: m.genreName ? [{ id: 0, name: m.genreName }] : undefined,
+              voteAverage: m.voteAverage ?? undefined,
+              type: m.tvType,
+              status: m.tvStatus,
+              release_date: m.releaseDate,
+              first_air_date: m.firstAirDate,
+              imdb_id: m.imdbId,
+              wikidata_id: m.wikidataId,
+            },
+            lang,
+            episodeGroupId: m.episodeGroupId,
+            posterShape: m.posterShape ?? "poster",
+          })
+          if (!body) throw new Error("no cover")
+          await http("/api/mappings", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(body),
+          })
+        })
+      )
+      const failed = results.filter((r) => r.status === "rejected").length
+      const { toast } = await import("sonner")
+      if (failed > 0) toast.error(t("ui.saveError"))
+      else {
+        toast.success(t("ui.saveSuccess"))
+        setSelected(new Set())
+        setSelectMode(false)
+      }
+      await loadMappings()
+    } finally {
+      setBulkSaving(false)
+    }
+  }
+
   const countByCollection = useMemo(() => {
     const acc: Record<string, number> = {}
     for (const col of collections) {
@@ -224,12 +283,18 @@ export function MyPostersView() {
   }, [mappings, deferredFilter, sortBy, typeFilter, activeCollection, collections])
 
   // Sezioni separate per formato: mai verticali e orizzontali mischiati.
+  // Un titolo salvato in entrambi i formati (dual: poster + backdrop) compare
+  // in entrambe le sezioni, con la tile che mostra la base di quel formato.
   const portraitItems = useMemo(
-    () => baseFiltered.filter((m) => m.posterShape !== "landscape"),
+    () => baseFiltered
+      .filter((m) => m.posterShape !== "landscape" || !!m.posterPath)
+      .map((m) => (m.posterShape === "landscape" ? { ...m, posterShape: "poster" as const } : m)),
     [baseFiltered],
   )
   const landscapeItems = useMemo(
-    () => baseFiltered.filter((m) => m.posterShape === "landscape"),
+    () => baseFiltered
+      .filter((m) => m.posterShape === "landscape" || !!m.backdropPath || !!m.customBackdropUrl)
+      .map((m) => (m.posterShape === "landscape" ? m : { ...m, posterShape: "landscape" as const })),
     [baseFiltered],
   )
   const filtered = useMemo(() => {
@@ -276,7 +341,7 @@ export function MyPostersView() {
       const key = `${m.mediaType}:${m.tmdbId}`
       return (
         <MoodBoardTile
-          key={key}
+          key={`${key}:${m.posterShape === "landscape" ? "l" : "p"}`}
           mapping={m}
           idx={idx}
           selectMode={selectMode}
@@ -424,7 +489,7 @@ export function MyPostersView() {
           <div className="flex items-center p-1 bg-surface rounded-xl border border-surface2/60 gap-1 overflow-x-auto" role="group" aria-label={t("ui.posterShape")}>
             <button
               type="button"
-              onClick={() => setFormatFilter(formatFilter === "poster" ? "all" : "poster")}
+              onClick={() => setFormatFilter("poster")}
               title={t("ui.posterShapePortrait")}
               aria-pressed={formatFilter === "poster"}
               className={`px-2.5 py-1.5 rounded-lg text-xs font-medium transition duration-150 flex items-center gap-1.5 shrink-0 ${
@@ -437,7 +502,7 @@ export function MyPostersView() {
             </button>
             <button
               type="button"
-              onClick={() => setFormatFilter(formatFilter === "landscape" ? "all" : "landscape")}
+              onClick={() => setFormatFilter("landscape")}
               title={t("ui.posterShapeLandscape")}
               aria-pressed={formatFilter === "landscape"}
               className={`px-2.5 py-1.5 rounded-lg text-xs font-medium transition duration-150 flex items-center gap-1.5 shrink-0 ${
@@ -602,6 +667,25 @@ export function MyPostersView() {
               >
                 AniZip
               </button>
+            </div>
+            <div className="relative">
+              <button
+                type="button"
+                disabled={bulkSaving}
+                onClick={() => setShowCoverOnly(true)}
+                title={t("ui.saveCoverOnlyHint")}
+                className="text-xs px-3 py-1.5 rounded-xl bg-surface2/60 text-zinc-200 hover:bg-surface2 border border-white/10 active:scale-95 transition duration-150 disabled:opacity-50"
+              >
+                {t("ui.saveCoverOnly")}
+              </button>
+              <ConfirmDialog
+                open={showCoverOnly}
+                title={`${t("ui.saveCoverOnly")} (${selected.size})`}
+                message={t("ui.saveCoverOnlyHint")}
+                confirmLabel={t("ui.saveCoverOnly")}
+                onConfirm={() => { setShowCoverOnly(false); void bulkSaveCoverOnly() }}
+                onCancel={() => setShowCoverOnly(false)}
+              />
             </div>
             <button
               type="button"
