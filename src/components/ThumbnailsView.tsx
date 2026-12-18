@@ -1,7 +1,7 @@
 "use client"
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react"
-import { Check, CheckSquare, ChevronDown, ImageIcon, MoreHorizontal, Pencil, Search, Square, Trash2, X } from "lucide-react"
+import { Check, ChevronDown, ImageIcon, MoreHorizontal, Pencil, Search, Trash2 } from "lucide-react"
 import { usePSelector } from "@/lib/context"
 import { useT } from "@/lib/contexts/TranslationContext"
 import { http } from "@/lib/http"
@@ -20,6 +20,7 @@ import type { Mapping } from "@/lib/types"
 import { ThumbnailRotationSelector } from "@/components/settings/ThumbnailRotationSelector"
 import { ConfirmDialog } from "@/components/ConfirmDialog"
 import { PosterDepthEdge } from "@/components/PosterDepthGlow"
+import { ListSearch, SelectModeButton, SelectionBar } from "@/components/ListToolbar"
 
 /**
  * Top-level Miniature zone ("Miniature episodi").
@@ -452,76 +453,39 @@ export function ThumbnailsView() {
       </section>
 
       <section className="max-w-7xl mx-auto px-4">
-        {/* Search + selection toolbar */}
-        <div className="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-3 mb-5">
-          <div role="search" className="search-shell flex items-center h-10 rounded-xl group flex-1 min-w-0">
-            <span className="shrink-0 pl-3 text-zinc-500 group-focus-within:text-zinc-300 transition-colors">
-              <Search size={14} />
-            </span>
-            <input
-              value={filter}
-              onChange={(event) => setFilter(event.target.value)}
-              placeholder={t("ui.thumbnailsZoneSearch")}
-              aria-label={t("ui.thumbnailsZoneSearch")}
-              className="flex-1 bg-transparent text-xs outline-none placeholder:text-muted px-2 h-full"
-            />
-            {filter.length > 0 && (
-              <button
-                type="button"
-                aria-label={t("ui.thumbnailsZoneClear")}
-                onClick={() => setFilter("")}
-                className="shrink-0 w-6 h-6 mr-1.5 flex items-center justify-center bg-zinc-700/60 text-zinc-300 rounded-full hover:bg-zinc-600 active:scale-90 transition duration-200"
-              >
-                <X className="w-3.5 h-3.5" />
-              </button>
-            )}
-          </div>
-          <div className="flex items-center gap-2 shrink-0 self-end sm:self-auto">
-            {selectMode && (
-              <>
-                <label className="inline-flex items-center gap-1.5 text-[11px] text-zinc-300 cursor-pointer select-none">
-                  <input
-                    type="checkbox"
-                    aria-label={t("ui.selectAll")}
-                    checked={allVisibleSelected}
-                    ref={(el) => { if (el) el.indeterminate = someVisibleSelected }}
-                    onChange={toggleSelectAllVisible}
-                    disabled={visible.length === 0}
-                    className="h-3.5 w-3.5 accent-accent-orange"
-                  />
-                  {t("ui.selectAll")}
-                </label>
-                <span className="text-[11px] text-muted tabular-nums" data-testid="thumbnails-selected-count" data-count={selected.size}>
-                  {t("ui.selectedCount", { count: selected.size })}
-                </span>
-                <button
-                  type="button"
-                  onClick={() => setConfirmOpen(true)}
-                  disabled={selected.size === 0 || deleting}
-                  className="h-10 inline-flex items-center gap-1.5 rounded-xl border border-red-400/30 bg-red-500/10 px-3 text-xs font-semibold text-red-300 hover:bg-red-500/20 disabled:opacity-40 disabled:cursor-not-allowed"
-                  data-testid="thumbnails-bulk-delete"
-                >
-                  <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
-                  {t("ui.deleteSelected", { count: selected.size })}
-                </button>
-              </>
-            )}
-            <button
-              type="button"
-              onClick={() => { setSelectMode((v) => !v); setSelected(new Set()) }}
+        <div className="flex flex-col sm:flex-row sm:items-center gap-2 mb-4">
+          <ListSearch value={filter} onChange={setFilter} />
+          <div className="sm:ml-auto">
+            <SelectModeButton
+              active={selectMode}
+              onToggle={() => { setSelectMode((v) => !v); setSelected(new Set()) }}
               disabled={rows.length === 0}
-              data-testid="thumbnails-select-mode"
-              className={`h-10 px-3 rounded-xl text-xs font-medium transition duration-150 active:scale-95 flex items-center gap-1.5 border disabled:opacity-40 disabled:cursor-not-allowed ${
-                selectMode
-                  ? "bg-blue-500/20 text-blue-400 border-blue-500/40 shadow-sm"
-                  : "bg-surface border-surface2/60 text-muted hover:bg-surface2 hover:text-zinc-200"
-              }`}
-            >
-              {selectMode ? <CheckSquare className="w-3.5 h-3.5" /> : <Square className="w-3.5 h-3.5" />}
-              {selectMode ? t("ui.cancel") : t("ui.select")}
-            </button>
+              testId="thumbnails-select-mode"
+            />
           </div>
         </div>
+
+        {selectMode && rows.length > 0 && (
+          <SelectionBar
+            count={selected.size}
+            allSelected={allVisibleSelected}
+            someSelected={someVisibleSelected}
+            onToggleAll={toggleSelectAllVisible}
+            selectAllDisabled={visible.length === 0}
+            countTestId="thumbnails-selected-count"
+          >
+            <button
+              type="button"
+              onClick={() => setConfirmOpen(true)}
+              disabled={selected.size === 0 || deleting}
+              className="h-9 inline-flex items-center gap-1.5 rounded-xl border border-red-400/30 bg-red-500/10 px-3 text-xs font-semibold text-red-300 hover:bg-red-500/20 disabled:opacity-40 disabled:cursor-not-allowed"
+              data-testid="thumbnails-bulk-delete"
+            >
+              <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
+              {t("ui.deleteSelected", { count: selected.size })}
+            </button>
+          </SelectionBar>
+        )}
 
         {rows.length === 0 ? (
           <div className="text-center py-8 sm:py-14" data-testid="thumbnail-zone-empty">
