@@ -48,6 +48,7 @@ export const CHANGELOG: ChangelogRelease[] = [
       { type: "feature", text: "New Orderings page lists every series with a saved season order, showing its seasons and episodes, and lets you edit it or restore the automatic order" },
       { type: "feature", text: "My Posters, Thumbnails and Orderings now share the same search field and selection bar, and in Orderings you can select several series and restore their automatic order in one go" },
       { type: "fix", text: "Zooming the Settings preview opens from the centre again" },
+      { type: "feature", text: "Settings spell out the global scope, and staged controls show they need Save" },
     ],
   },
   {

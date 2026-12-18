@@ -13,7 +13,6 @@ import { RequiresSaveBadge } from "@/components/settings/RequiresSaveBadge"
  */
 
 function Card({ id, title, desc, icon, active, requiresSave, children }: { id: string; title: string; desc?: string; icon: ReactNode; active: boolean; requiresSave?: boolean; children: ReactNode }) {
-  const { t } = useT()
   return (
     <section
       aria-labelledby={id}
