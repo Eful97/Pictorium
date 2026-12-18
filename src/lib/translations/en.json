@@ -96,6 +96,7 @@
   "ui.settingsResetAllHint": "Reset the poster look to factory values. Language, country, date format, image quality and providers are kept. Nothing is saved until you press Save.",
   "ui.settingsResetAllStaged": "Defaults restored in the draft: press Save to apply",
   "ui.appliedImmediately": "Applied immediately",
+  "ui.requiresSaveChanges": "Requires Save changes",
   "ui.uppercaseSection": "Uppercase",
   "ui.settingsSearchPlaceholder": "Search settings…",
   "ui.settingsSearchEmpty": "No results",

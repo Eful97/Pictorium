@@ -5,13 +5,15 @@ import { Palette, RectangleHorizontal, RectangleVertical, Sparkles, Type } from 
 import { useT } from "@/lib/contexts/TranslationContext"
 import { usePosterEditor } from "@/lib/contexts/PosterEditorContext"
 import { Toggle } from "@/components/Toggle"
+import { RequiresSaveBadge } from "@/components/settings/RequiresSaveBadge"
 
 /**
  * Default poster (staged, stesso Save): tutte e tre le card vivono in
  * Preferenze, lì dove l'utente cerca le basi globali dell'aspetto.
  */
 
-function Card({ id, title, desc, icon, active, children }: { id: string; title: string; desc?: string; icon: ReactNode; active: boolean; children: ReactNode }) {
+function Card({ id, title, desc, icon, active, requiresSave, children }: { id: string; title: string; desc?: string; icon: ReactNode; active: boolean; requiresSave?: boolean; children: ReactNode }) {
+  const { t } = useT()
   return (
     <section
       aria-labelledby={id}
@@ -21,6 +23,7 @@ function Card({ id, title, desc, icon, active, children }: { id: string; title: 
       <h3 id={id} className="font-semibold text-zinc-100 text-sm flex items-center gap-2">
         {icon}
         <span>{title}</span>
+        {requiresSave && <RequiresSaveBadge />}
       </h3>
       {desc && <p className="text-[11px] text-zinc-400 leading-relaxed -mt-1.5">{desc}</p>}
       <fieldset className="min-w-0 border-0 p-0 m-0">
@@ -68,7 +71,7 @@ export function PosterBaseDefaults({ active }: { active: boolean }) {
     </button>
   )
   return (
-    <Card id="poster-base-defaults-title" title={t("ui.settingsTabStyle")} desc={t("ui.prefsPosterStyleDesc")} icon={<Palette className="w-4 h-4 text-purple-400" />} active={active}>
+    <Card id="poster-base-defaults-title" title={t("ui.settingsTabStyle")} desc={t("ui.prefsPosterStyleDesc")} icon={<Palette className="w-4 h-4 text-purple-400" />} active={active} requiresSave>
       <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 py-1.5">
         <span className="text-zinc-200 text-xs sm:text-sm font-medium flex items-center gap-2">
           <RectangleHorizontal className="w-4 h-4 text-accent-orange shrink-0" />
@@ -126,7 +129,7 @@ export function PosterLogoDefaults({ active }: { active: boolean }) {
   const { t } = useT()
   const ed = usePosterEditor()
   return (
-    <Card id="poster-logo-defaults-title" title={t("ui.logoSection")} desc={t("ui.prefsLogosDesc")} icon={<Sparkles className="w-4 h-4 text-amber-400" />} active={active}>
+    <Card id="poster-logo-defaults-title" title={t("ui.logoSection")} desc={t("ui.prefsLogosDesc")} icon={<Sparkles className="w-4 h-4 text-amber-400" />} active={active} requiresSave>
       <ToggleRow
         label={t("ui.logoShadow")}
         hint={t("ui.logoShadowHint")}

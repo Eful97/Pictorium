@@ -95,6 +95,7 @@
   "ui.settingsResetAllHint": "Återställer affischernas utseende till fabriksvärden. Språk, land, datumformat, bildkvalitet och leverantörer behålls. Inget sparas förrän du trycker Spara.",
   "ui.settingsResetAllStaged": "Standardvärden återställda i utkastet: tryck på Spara för att tillämpa",
   "ui.appliedImmediately": "Applied immediately",
+  "ui.requiresSaveChanges": "Kräver att spara",
   "ui.uppercaseSection": "Uppercase",
   "ui.settingsSearchPlaceholder": "Search settings…",
   "ui.settingsSearchEmpty": "No results",

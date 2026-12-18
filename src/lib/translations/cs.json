@@ -95,6 +95,7 @@
   "ui.settingsResetAllHint": "Obnoví vzhled plakátů na tovární hodnoty. Jazyk, země, formát data, kvalita obrazu a poskytovatelé zůstanou zachovány. Nic se neuloží, dokud neklikneš Uložit.",
   "ui.settingsResetAllStaged": "Výchozí hodnoty obnoveny v konceptu: pro použití stiskněte Uložit",
   "ui.appliedImmediately": "Applied immediately",
+  "ui.requiresSaveChanges": "Vyžaduje uložení",
   "ui.uppercaseSection": "Uppercase",
   "ui.settingsSearchPlaceholder": "Search settings…",
   "ui.settingsSearchEmpty": "No results",

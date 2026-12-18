@@ -9,10 +9,16 @@ import type { DefaultsPreviewDemoMedia } from "@/lib/poster-url"
 /**
  * Desktop global-settings preview compact contract (Impostazioni globali):
  * title search sits DIRECTLY BELOW the poster in the same DOM order
- * (keyboard/AT order matches visual order, no flex-order swaps), the redundant
- * explanations are gone (hint + global desc) while the demo-data caution,
+ * (keyboard/AT order matches visual order, no flex-order swaps), the editing
+ * hint stays out of the preview column while the demo-data caution,
  * loading/error/retry/zoom status paths stay intact, and the mobile
  * compact + floating branches are byte-identical in behavior.
+ *
+ * The global-scope description (ui.settingsGlobalDesc) is NOT rendered by
+ * this preview component: it lives in the SettingsPanel header, hidden below
+ * 700px of viewport height (and below 820px on md+) so the compact preview
+ * column never loses poster height. That header contract is covered by
+ * SettingsPanel tests; here it only asserts the preview never duplicates it.
  */
 
 /** Transport-level fake XHR: serves the real preview blob path in jsdom. */
@@ -103,8 +109,10 @@ describe("desktop global preview compact layout", () => {
     const media = screen.getByTestId("defaults-preview-media")
     expect(media.compareDocumentPosition(search) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
 
-    // Redundant desktop explanations are gone…
+    // Redundant desktop explanations are gone from the preview column…
     expect(screen.queryByText("ui.previewEditingHint")).toBeNull()
+    // The global-scope description lives in the panel header (SettingsPanel),
+    // never duplicated inside the preview.
     expect(screen.queryByText("ui.settingsGlobalDesc")).toBeNull()
     // …while the header, editing chip (hint kept as its tooltip),
     // demo-data caution and ratio bounds stay.

@@ -95,6 +95,7 @@
   "ui.settingsResetAllHint": "מחזיר את מראה הפוסטרים לערכי ברירת המחדל. השפה, המדינה, תבנית התאריך, איכות התמונה והספקים נשמרים. שום דבר לא נשמר עד ללחיצה על שמירה.",
   "ui.settingsResetAllStaged": "ברירות המחדל שוחזרו בטיוטה: לחץ על שמירה כדי להחיל",
   "ui.appliedImmediately": "Applied immediately",
+  "ui.requiresSaveChanges": "דורש שמירה",
   "ui.uppercaseSection": "Uppercase",
   "ui.settingsSearchPlaceholder": "Search settings…",
   "ui.settingsSearchEmpty": "No results",

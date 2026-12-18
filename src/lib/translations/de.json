@@ -95,6 +95,7 @@
   "ui.settingsResetAllHint": "Setzt das Poster-Design auf Werkswerte zurück. Sprache, Land, Datumsformat, Bildqualität und Anbieter bleiben erhalten. Nichts wird gespeichert, bis du Speichern drückst.",
   "ui.settingsResetAllStaged": "Standardwerte im Entwurf wiederhergestellt: zum Anwenden auf Speichern drücken",
   "ui.appliedImmediately": "Applied immediately",
+  "ui.requiresSaveChanges": "Erfordert Speichern",
   "ui.uppercaseSection": "Uppercase",
   "ui.settingsSearchPlaceholder": "Search settings…",
   "ui.settingsSearchEmpty": "No results",

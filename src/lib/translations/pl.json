@@ -95,6 +95,7 @@
   "ui.settingsResetAllHint": "Przywraca wygląd plakatów do wartości fabrycznych. Język, kraj, format daty, jakość obrazu i dostawcy zostają zachowani. Nic nie zostanie zapisane, dopóki nie klikniesz Zapisz.",
   "ui.settingsResetAllStaged": "Przywrócono ustawienia domyślne w szkicu: naciśnij Zapisz, aby zastosować",
   "ui.appliedImmediately": "Applied immediately",
+  "ui.requiresSaveChanges": "Wymaga zapisu",
   "ui.uppercaseSection": "Uppercase",
   "ui.settingsSearchPlaceholder": "Search settings…",
   "ui.settingsSearchEmpty": "No results",

@@ -1,6 +1,6 @@
 "use client"
 
-import { useState, useEffect, useRef, useCallback } from "react"
+import { useState, useEffect, useRef, useCallback, type ReactNode } from "react"
 import { toast } from "sonner"
 import { usePSelector } from "@/lib/context"
 import { useT } from "@/lib/contexts/TranslationContext"
@@ -13,12 +13,14 @@ import { AdminUnlockCard } from "@/components/AdminUnlockCard"
 import { Activity, ChevronDown, Database, Download, ExternalLink, Flame, KeyRound, Lock, Trash2, Upload, Wand2 } from "lucide-react"
 
 /** Scheda Dati & Cache (backup, diagnostica, token admin, PIN). Estratta da SettingsPanel con il suo stato locale. */
-export function DataPanel({ active, exportData, importData, setSettingsOpen, multiUserOn, requestAction }: {
+export function DataPanel({ active, exportData, importData, setSettingsOpen, multiUserOn, requestAction, afterBackup }: {
   active: boolean
   exportData: (opts?: BackupExportOptions) => void
   importData: (opts?: BackupImportOptions) => void
   setSettingsOpen: (v: boolean) => void
   multiUserOn: boolean | null
+  /** Slot rendered between the Backup card and Diagnostics (API keys section). */
+  afterBackup?: ReactNode
   /**
    * Guarded close+action (five-tab settings): export/import/repeat-setup
    * run through the session dirty-guard and execute only on confirmed
@@ -226,6 +228,8 @@ export function DataPanel({ active, exportData, importData, setSettingsOpen, mul
         </button>
         <p className="text-[11px] text-zinc-400 leading-relaxed -mt-1.5">{t("ui.repeatSetupHint")}</p>
       </div>
+
+      {afterBackup}
 
       {/* Diagnostica & manutenzione (disclosure: chiusa di default, contenuto
           smontato — niente DOM né fetch finché non la si apre) */}

@@ -95,6 +95,7 @@
   "ui.settingsResetAllHint": "Poster görünümünü fabrika değerlerine döndürür. Dil, ülke, tarih biçimi, görüntü kalitesi ve sağlayıcılar korunur. Kaydet'e basmadan hiçbir şey kaydedilmez.",
   "ui.settingsResetAllStaged": "Varsayılanlar taslağa geri yüklendi: uygulamak için Kaydet'e basın",
   "ui.appliedImmediately": "Applied immediately",
+  "ui.requiresSaveChanges": "Kaydetme gerekir",
   "ui.uppercaseSection": "Uppercase",
   "ui.settingsSearchPlaceholder": "Search settings…",
   "ui.settingsSearchEmpty": "No results",

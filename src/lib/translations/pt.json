@@ -95,6 +95,7 @@
   "ui.settingsResetAllHint": "Repõe o aspeto dos pósteres nos valores de fábrica. Idioma, país, formato de data, qualidade de imagem e fornecedores são mantidos. Nada é guardado até premires Guardar.",
   "ui.settingsResetAllStaged": "Padrões restaurados no rascunho: clique em Salvar para aplicar",
   "ui.appliedImmediately": "Applied immediately",
+  "ui.requiresSaveChanges": "Requer salvamento",
   "ui.uppercaseSection": "Uppercase",
   "ui.settingsSearchPlaceholder": "Search settings…",
   "ui.settingsSearchEmpty": "No results",

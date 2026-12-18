@@ -95,6 +95,7 @@
   "ui.settingsResetAllHint": "Rétablit l'apparence des posters aux valeurs d'usine. Langue, pays, format de date, qualité d'image et fournisseurs sont conservés. Rien n'est enregistré avant Enregistrer.",
   "ui.settingsResetAllStaged": "Valeurs par défaut rétablies dans le brouillon : appuyez sur Enregistrer pour appliquer",
   "ui.appliedImmediately": "Applied immediately",
+  "ui.requiresSaveChanges": "Nécessite l’enregistrement",
   "ui.uppercaseSection": "Uppercase",
   "ui.settingsSearchPlaceholder": "Search settings…",
   "ui.settingsSearchEmpty": "No results",

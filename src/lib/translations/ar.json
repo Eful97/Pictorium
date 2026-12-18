@@ -95,6 +95,7 @@
   "ui.settingsResetAllHint": "يعيد مظهر الملصقات إلى قيم المصنع. تُحافظ اللغة والبلد وتنسيق التاريخ وجودة الصورة والمزوّدون. لا يُحفظ شيء حتى تضغط حفظ.",
   "ui.settingsResetAllStaged": "تمت استعادة الافتراضيات في المسودة: اضغط حفظ للتطبيق",
   "ui.appliedImmediately": "Applied immediately",
+  "ui.requiresSaveChanges": "يتطلب الحفظ",
   "ui.uppercaseSection": "Uppercase",
   "ui.settingsSearchPlaceholder": "Search settings…",
   "ui.settingsSearchEmpty": "No results",
