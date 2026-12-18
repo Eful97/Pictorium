@@ -407,21 +407,32 @@ async function pictoriumCatalogInner(
   })
   const themeFragment = catalogTheme ? `:th${catalogTheme}` : ""
 
-  // Per-request poster context (H2, single build): effectiveDefaults +
+  // Lazy per-request poster context (H2, single build): effectiveDefaults +
   // decoded userConfig + one getAll-derived mapping Map feed every row below.
   // decodeConfig already ran once at the call site above — never per row.
-  const posterCtx = await buildPosterRowContext({
-    scopedUser,
-    effectiveDefaults,
-    userConfig,
-    configParam,
-    req,
-    posterLang,
-    posterRegion: region.code,
-    userParam,
-    catalogId,
-    seasonalTheme: catalogTheme,
-  })
+  // Deferred past the outer-body cache lookup: on an `if (cached)` hit the
+  // mapping Map is pure waste (posterCtx never enters the cache key, which
+  // rides on epoch/sdHash already computed above). The search branch below
+  // resolves it through `ensurePosterCtx()` before dispatching.
+  type PosterCtx = Awaited<ReturnType<typeof buildPosterRowContext>>
+  let posterCtxCache: PosterCtx | null = null
+  const ensurePosterCtx = async (): Promise<PosterCtx> => {
+    if (!posterCtxCache) {
+      posterCtxCache = await buildPosterRowContext({
+        scopedUser,
+        effectiveDefaults,
+        userConfig,
+        configParam,
+        req,
+        posterLang,
+        posterRegion: region.code,
+        userParam,
+        catalogId,
+        seasonalTheme: catalogTheme,
+      })
+    }
+    return posterCtxCache
+  }
 
   // --- Gestione Ricerca Stremio (sia via barra di ricerca che catalogo dedicato) ---
   // Eccezione addon: se il catalogo importato dichiara `search`, la query va
@@ -439,7 +450,7 @@ async function pictoriumCatalogInner(
     return ok
   })()
   if (extra.search && !addonSearchPassthrough) {
-    return searchCatalog({ req, stType, catalogId, scopedUser, configParam, apiKey, mdblistKey, tmdbLang, posterCtx, regionFragment, themeFragment, freshness, extra: { ...extra, search: extra.search } })
+    return searchCatalog({ req, stType, catalogId, scopedUser, configParam, apiKey, mdblistKey, tmdbLang, posterCtx: await ensurePosterCtx(), regionFragment, themeFragment, freshness, extra: { ...extra, search: extra.search } })
   }
 
   // Se è un catalogo di ricerca dedicato ma non è stata passata alcuna query
@@ -562,6 +573,7 @@ async function pictoriumCatalogInner(
   }
   if (cached) return catalogResponse(cached, 200, streamingSourceHeaders())
 
+  const posterCtx = await ensurePosterCtx()
   try {
     const ctx: BranchContext = { req, extra, stType, catalogId, scopedUser, configParam, apiKey, mdblistKey, tvdbKey, userConfig, region, tmdbLang, posterCtx, rankingSource, rankingCustom, chartPin, chartFloor, streamingRankingPin, streamingRankingCoords, streamingSel, traktUnfencedPrivate, regionFragment, themeFragment, freshness }
     let branch: Response | BranchResult

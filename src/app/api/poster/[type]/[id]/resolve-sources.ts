@@ -19,7 +19,7 @@ import { selectBestLogo, logoBestLogoFallbackReason } from "@/lib/logo-selection
 import { resolveAutoWordmark, resolveTextLogo } from "@/lib/text-logo"
 import { combineAbortSignals } from "@/lib/abort-signal"
 import { cachedImageBytes } from "@/lib/image-bytes-cache"
-import { timedFetch, readResponseBody } from "@/lib/outbound-stats"
+import { timedFetch, readResponseBodyCapped } from "@/lib/outbound-stats"
 import { createLogger } from "@/lib/logger"
 import {
   NEUTRAL_SAMPLE_GENRE,
@@ -625,7 +625,7 @@ export async function resolveAutoSources(
               return cachedImageBytes(url, async () => {
                 const res = await timedFetch(url, { signal: imgSignal })
                 if (!res.ok) throw new Error(`HTTP ${res.status}`)
-                return Buffer.from(await readResponseBody(res))
+                return Buffer.from(await readResponseBodyCapped(res, 10 * 1024 * 1024, () => new Error("image too large")))
               }, imgSignal)
             },
             fetchCandidateImage: async (path: string) => {
@@ -637,7 +637,7 @@ export async function resolveAutoSources(
               return cachedImageBytes(url, async () => {
                 const res = await timedFetch(url, { signal: candidateSignal })
                 if (!res.ok) throw new Error(`HTTP ${res.status}`)
-                return Buffer.from(await readResponseBody(res))
+                return Buffer.from(await readResponseBodyCapped(res, 10 * 1024 * 1024, () => new Error("image too large")))
               }, candidateSignal)
             },
             // Scala/offset utente e badge master: gli stessi input del render
@@ -824,7 +824,7 @@ export async function resolveAutoSources(
                 return cachedImageBytes(url, async () => {
                   const res = await timedFetch(url, { signal: imgSignal })
                   if (!res.ok) throw new Error(`HTTP ${res.status}`)
-                  return Buffer.from(await readResponseBody(res))
+                  return Buffer.from(await readResponseBodyCapped(res, 10 * 1024 * 1024, () => new Error("image too large")))
                 }, imgSignal)
               },
               fetchCandidateImage: async (path: string) => {
@@ -838,7 +838,7 @@ export async function resolveAutoSources(
                 return cachedImageBytes(url, async () => {
                   const res = await timedFetch(url, { signal: candidateSignal })
                   if (!res.ok) throw new Error(`HTTP ${res.status}`)
-                  return Buffer.from(await readResponseBody(res))
+                  return Buffer.from(await readResponseBodyCapped(res, 10 * 1024 * 1024, () => new Error("image too large")))
                 }, candidateSignal)
               },
               logoScale: fitGeometry.logoScale ?? undefined,
@@ -853,6 +853,10 @@ export async function resolveAutoSources(
                 log.info("Best-fit: improved landscape backdrop selected", { mediaType, tmdbId, bestFit: landFit.posterPath, original: artwork.autoBackdropPath })
               }
               artwork.autoBackdropPath = landFit.posterPath
+              // Mirror portrait: reuse the best-fit downloads instead of
+              // re-fetching the w780 backdrop / w500 logo downstream.
+              if (landFit.posterBuffer) artwork.backdropPathBuffer = landFit.posterBuffer
+              if (landFit.logoBuffer) artwork.logoPathBuffer = landFit.logoBuffer
             }
           }
         } catch (e) {

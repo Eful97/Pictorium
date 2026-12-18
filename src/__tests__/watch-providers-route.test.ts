@@ -174,4 +174,19 @@ describe("route forwards watch providers", () => {
     expect(degraded.cacheControl).toContain("120")
     expect(normal.cacheControl).not.toContain("max-age=120,")
   })
+
+  it("a hanging provider fetch is capped at ~1500ms, aborted, and degrades with the short TTL", async () => {
+    let seenSignal: AbortSignal | undefined
+    mockedProviders.mockImplementationOnce((_m, _id, _r, _k, signal) => {
+      seenSignal = signal
+      return new Promise((resolve) => signal?.addEventListener("abort", () => resolve({ providers: [], failed: true })))
+    })
+    const t0 = Date.now()
+    const gen = await renderOnce("&wp=1", 99107)
+    const elapsed = Date.now() - t0
+    expect(elapsed).toBeLessThan(4000)
+    expect(seenSignal?.aborted).toBe(true)
+    expect(gen.watchProviders ?? []).toEqual([])
+    expect(gen.cacheControl).toContain("120")
+  })
 })
