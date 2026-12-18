@@ -352,6 +352,9 @@ function enqueueWrite<T>(task: () => Promise<T>): Promise<T> {
       throw error
     },
   )
+  // Il chiamante riceve l'errore da `run`; la catena memorizzata non deve
+  // restare una rejection non gestita.
+  writeQueue.catch(() => {})
   return run
 }
 
