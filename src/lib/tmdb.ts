@@ -593,6 +593,47 @@ export function __resetErr5xxCache(): void {
   err5xxAt.clear()
 }
 
+// Negative cache per 429 TMDB: il rate-limit è per chiave, non per URL. Senza,
+// i worker di riga e la richiesta successiva continuano a sparare durante il
+// throttling e allungano la finestra. Keyed per hash chiave (mai in chiaro),
+// TTL da `Retry-After` (secondi) con default e tetto brevi.
+const KEY_429_DEFAULT_MS = 5 * 1000
+const KEY_429_MAX_MS = 30 * 1000
+const key429Until = new Map<string, number>()
+
+function isKey429(key: string): boolean {
+  const h = key401Hash(key)
+  const until = key429Until.get(h)
+  if (until === undefined) return false
+  if (Date.now() >= until) {
+    key429Until.delete(h)
+    return false
+  }
+  return true
+}
+
+function markKey429(key: string, retryAfter: string | null): void {
+  const secs = retryAfter === null ? NaN : Number(retryAfter)
+  let ttl: number
+  if (Number.isFinite(secs) && secs > 0) {
+    ttl = Math.min(secs * 1000, KEY_429_MAX_MS)
+  } else if (retryAfter !== null) {
+    // Forma HTTP-date di Retry-After (RFC 9110): delta dall'istante dichiarato.
+    const at = Date.parse(retryAfter)
+    ttl = Number.isFinite(at) ? Math.min(Math.max(at - Date.now(), 0), KEY_429_MAX_MS) : KEY_429_DEFAULT_MS
+    if (ttl <= 0) ttl = KEY_429_DEFAULT_MS
+  } else {
+    ttl = KEY_429_DEFAULT_MS
+  }
+  if (key429Until.size >= KEY_401_CAP) key429Until.delete(key429Until.keys().next().value!)
+  key429Until.set(key401Hash(key), Date.now() + ttl)
+}
+
+/** Solo per i test: azzera la negative cache 429. */
+export function __resetKey429Cache(): void {
+  key429Until.clear()
+}
+
 interface TMDBStats {
   totalCalls: number
   cacheHits: number
@@ -711,6 +752,10 @@ async function tmdbFetch(path: string, apiKey?: string, signal?: AbortSignal, ti
       }
       return shared.data
     }
+    // Chiave in throttling (429 recente): niente rete fino a scadenza
+    // Retry-After. Il controllo sta DOPO L1 e L2 (chiave neutra, nessun
+    // upstream): un dato già fresco si serve anche durante il blocco.
+    if (isKey429(key)) throw new Error("TMDB fetch failed: 429")
     tmdbStats.networkCalls++
     tmdbStats.lastCallTime = new Date().toISOString()
     // D5: tetto interno combinato col signal esterno (default 30s). Il path
@@ -722,6 +767,7 @@ async function tmdbFetch(path: string, apiKey?: string, signal?: AbortSignal, ti
         transportSignal,
       )) as Response
       if (res.status === 401) markKey401(key)
+      if (res.status === 429) markKey429(key, res.headers?.get("retry-after") ?? null)
       if (res.status >= 500) markErr5xx(cacheKey, res.status)
       if (!res.ok) throw new Error(`TMDB fetch failed: ${res.status}`)
       // Il body non ha signal: stessa deadline totale dell'owner, mai attesa
@@ -1324,6 +1370,7 @@ export async function personTvCredits(personId: number, language = "it-IT", apiK
 export function __clearTMDBCache(): void {
   fetchCache.clear()
   key401At.clear()
+  key429Until.clear()
   err5xxAt.clear()
 }
 

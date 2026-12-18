@@ -922,7 +922,7 @@ export async function setServerDefaults(d: ServerDefaults): Promise<void> {
   }
   const existing = writeQueue
   writeQueue = (async () => {
-    await existing
+    await existing.catch(() => {})
     try {
       await fs.mkdir(DATA_DIR, { recursive: true })
       await atomicWriteFile(FILE, JSON.stringify(d, null, 2))
