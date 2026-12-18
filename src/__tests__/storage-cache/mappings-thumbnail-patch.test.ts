@@ -135,6 +135,47 @@ describe("PATCH /api/mappings/[id] thumbnail-only write", () => {
     expect(upsert).not.toHaveBeenCalled()
   })
 
+  it("restores the automatic season order with episodeGroupId null and keeps the poster identity", async () => {
+    const before = existingMapping()
+    const res = await PATCH(patchRequest({ episodeGroupId: null }), params)
+    expect(res.status).toBe(200)
+    const [saved, , options] = vi.mocked(upsert).mock.calls[0]
+    expect(options).toEqual({ keepUpdatedAt: true })
+    expect("episodeGroupId" in (saved as Mapping)).toBe(false)
+    expect((saved as Mapping).updatedAt).toBe(before.updatedAt)
+    expect(mappingVersionParam(saved as Mapping)).toBe(mappingVersionParam(before))
+    expect((saved as Mapping).episodeThumbnailStills).toEqual({ "1:1": "/still-one.jpg" })
+    expect(cacheInvalidate).toHaveBeenCalledWith("stremio")
+    expect(cacheInvalidatePosterDataFor).not.toHaveBeenCalled()
+  })
+
+  it("saves a valid episodeGroupId and rejects malformed ones", async () => {
+    const ok = await PATCH(patchRequest({ episodeGroupId: "tvdb:official" }), params)
+    expect(ok.status).toBe(200)
+    expect((vi.mocked(upsert).mock.calls[0][0] as Mapping).episodeGroupId).toBe("tvdb:official")
+    vi.mocked(upsert).mockClear()
+    for (const value of ["", 42, "x".repeat(81), ["a"]]) {
+      const res = await PATCH(patchRequest({ episodeGroupId: value }), params)
+      expect(res.status, JSON.stringify(value)).toBe(400)
+    }
+    expect(upsert).not.toHaveBeenCalled()
+  })
+
+  it("removes a settings-only record once its last order is cleared", async () => {
+    vi.mocked(getById).mockResolvedValue({
+      tmdbId: 999,
+      mediaType: "tv",
+      title: "Serie",
+      posterPath: "",
+      episodeGroupId: "standard",
+      updatedAt: "2026-01-01T00:00:00.000Z",
+    } as Mapping)
+    const res = await PATCH(patchRequest({ episodeGroupId: null }), params)
+    expect(res.status).toBe(200)
+    expect(remove).toHaveBeenCalledTimes(1)
+    expect(upsert).not.toHaveBeenCalled()
+  })
+
   it("clears thumbnailRotation with an explicit null (back to inherited)", async () => {
     const res = await PATCH(patchRequest({ thumbnailRotation: null }), params)
     expect(res.status).toBe(200)

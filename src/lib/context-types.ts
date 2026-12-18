@@ -7,7 +7,7 @@ import type { SaveConfigOverrides, ThumbnailSettingsWrite } from "./usePosterSav
 import type { AggregatedRatings } from "./ratings"
 import type { CatalogShapes } from "./catalog-shape"
 
-export type ViewType = "search" | "myposters" | "thumbnails" | "edit" | "cataloghi" | "community"
+export type ViewType = "search" | "myposters" | "thumbnails" | "orderings" | "edit" | "cataloghi" | "community"
 
 export interface MetaInfo {
   genres: { id: number; name: string }[]
@@ -134,7 +134,7 @@ export interface PictoriumCtx {
   /** `mappings` plus settings-only records (episode thumbnails / order). */
   allMappings: Mapping[]
   goHome: () => void
-  sourceView: "edit" | "search" | "myposters" | "thumbnails" | "cataloghi" | "community" | null
+  sourceView: "edit" | "search" | "myposters" | "thumbnails" | "orderings" | "cataloghi" | "community" | null
   /**
    * Apre un titolo nell'editor. `originatingListName` è il nome visibile
    * della lista/catalogo di origine (contesto effimero per il `theme=`

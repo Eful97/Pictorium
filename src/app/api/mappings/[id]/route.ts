@@ -138,8 +138,9 @@ export async function PUT(req: NextRequest, { params }: { params: Promise<RouteP
 }
 
 /**
- * Thumbnail-only write: persists ONLY the per-title episode-thumbnail keys
- * (`episodeThumbnailStills`, `thumbnailRotation`) on an EXISTING mapping.
+ * Thumbnail/order write: persists ONLY the per-title episode-thumbnail keys
+ * (`episodeThumbnailStills`, `thumbnailRotation`) and the season order
+ * (`episodeGroupId`, null = back to automatic) on an EXISTING mapping.
  *
  * Contract (why not PUT/POST):
  * - the full save is a replace of the whole visual state and stamps a new
@@ -188,14 +189,23 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<Rout
     return Response.json({ error: "Invalid body" }, { status: 400 })
   }
   const raw = body as Record<string, unknown>
-  const allowed = new Set(["episodeThumbnailStills", "thumbnailRotation"])
+  const allowed = new Set(["episodeThumbnailStills", "thumbnailRotation", "episodeGroupId"])
   if (Object.keys(raw).some((key) => !allowed.has(key))) {
-    return Response.json({ error: "Only thumbnail settings can be written here" }, { status: 400 })
+    return Response.json({ error: "Only thumbnail and season-order settings can be written here" }, { status: 400 })
   }
   const hasStills = Object.prototype.hasOwnProperty.call(raw, "episodeThumbnailStills")
   const hasRotation = Object.prototype.hasOwnProperty.call(raw, "thumbnailRotation")
-  if (!hasStills && !hasRotation) {
+  const hasGroup = Object.prototype.hasOwnProperty.call(raw, "episodeGroupId")
+  if (!hasStills && !hasRotation && !hasGroup) {
     return Response.json({ error: "No thumbnail settings in body" }, { status: 400 })
+  }
+  let groupId: string | null | undefined
+  if (hasGroup) {
+    const value = raw.episodeGroupId
+    if (value !== null && (typeof value !== "string" || value.length === 0 || value.length > 80)) {
+      return Response.json({ error: "Invalid episodeGroupId" }, { status: 400 })
+    }
+    groupId = value
   }
   let stills: Record<string, string> | null | undefined
   if (hasStills) {
@@ -241,6 +251,10 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<Rout
     if (hasRotation) {
       if (rotation === null) delete next.thumbnailRotation
       else next.thumbnailRotation = rotation
+    }
+    if (hasGroup) {
+      if (groupId === null) delete next.episodeGroupId
+      else next.episodeGroupId = groupId
     }
     const stillEntries = next.episodeThumbnailStills ? Object.keys(next.episodeThumbnailStills).length : 0
     const hasThumbnailData = stillEntries > 0 || typeof next.thumbnailRotation === "boolean"

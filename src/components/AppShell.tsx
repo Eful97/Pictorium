@@ -12,7 +12,7 @@ import { requestSettingsTab } from "@/lib/settings-tab"
 import { ONBOARDING_INSTALL_OPENED_EVENT, dismissOnboarding, readOnboardingProgress } from "@/lib/onboarding-progress"
 import { useOnboardingReplayIntent } from "@/lib/use-onboarding-replay"
 import { isMultiUserServer } from "@/lib/guest-guard"
-import { Settings, Plug, QrCode, Images, Library, KeyRound, Clapperboard, Users } from "lucide-react"
+import { Settings, Plug, QrCode, Images, Library, KeyRound, Clapperboard, Users, ListOrdered } from "lucide-react"
 import { DesktopCommunityLinks, MobileCommunityLinks } from "@/components/HeaderCommunityLinks"
 import { ThemeToggle } from "@/components/ThemeToggle"
 import { useNavPill } from "@/components/NavPill"
@@ -30,6 +30,7 @@ const SettingsPanel = dynamic(() => import("@/components/SettingsPanel").then((m
 const SearchView = dynamic(() => import("@/components/SearchView").then((m) => m.SearchView), { ssr: false })
 const MyPostersView = dynamic(() => import("@/components/MyPostersView").then((m) => m.MyPostersView), { ssr: false })
 const ThumbnailsView = dynamic(() => import("@/components/ThumbnailsView").then((m) => m.ThumbnailsView), { ssr: false })
+const OrderingsView = dynamic(() => import("@/components/OrderingsView").then((m) => m.OrderingsView), { ssr: false })
 const CataloghiView = dynamic(() => import("@/components/CataloghiView").then((m) => m.CataloghiView), { ssr: false })
 const CommunityView = dynamic(() => import("@/components/CommunityView").then((m) => m.CommunityView), { ssr: false })
 const EditView = dynamic(() => import("@/components/EditView"), { ssr: false, loading: () => <div className="h-64 flex items-center justify-center text-xs text-zinc-500 animate-pulse">…</div> })
@@ -61,6 +62,7 @@ export function AppShell() {
   const tmdbKey = usePSelector((v) => v.tmdbKey)
   const serverHasTmdbKey = usePSelector((v) => v.serverHasTmdbKey)
   const thumbnailCount = allMappings.filter((m) => m.mediaType === "tv" && hasThumbnailCustomization(m)).length
+  const orderingCount = allMappings.filter((m) => m.mediaType === "tv" && !!m.episodeGroupId).length
   const selected = usePSelector((v) => v.selected)
   const exportData = usePSelector((v) => v.exportData)
   const importData = usePSelector((v) => v.importData)
@@ -72,7 +74,7 @@ export function AppShell() {
   const setShowLangPicker = usePSelector((v) => v.setShowLangPicker)
   const [proxyOpen, setProxyOpen] = useState(false)
   // Pillola mobile/desktop: segue solo le viste (le voci che aprono modali no).
-  const activeNavKey = view === "cataloghi" || view === "myposters" || view === "thumbnails" || view === "community" ? view : null
+  const activeNavKey = view === "cataloghi" || view === "myposters" || view === "thumbnails" || view === "orderings" || view === "community" ? view : null
   const desktopPill = useNavPill(activeNavKey, "rounded-xl nav-pill-glass")
   const mobilePill = useNavPill(activeNavKey, "rounded-2xl nav-pill-glass")
   useEffect(() => initModalOrigin(), [])
@@ -381,6 +383,30 @@ checklist={wizardChecklist}
                 </span>
               </button>
 
+              {/* Ordinamenti stagioni (top-level zone) */}
+              <button
+                type="button"
+                aria-label={`${t("ui.orderingsNav")} ${orderingCount}`}
+                title={t("ui.orderingsNav")}
+                data-nav-key="orderings"
+                onClick={() => { if (toolbarLocked) return; if (view === "orderings") { router.push("edit") } else { router.push("orderings") } }}
+                disabled={toolbarLocked}
+                aria-disabled={toolbarLocked || undefined}
+                className={`relative z-10 flex items-center gap-1.5 px-2.5 h-8 rounded-xl text-xs font-medium transition duration-150 active:scale-[0.95] cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed ${
+                  view === "orderings"
+                    ? "text-white font-semibold"
+                    : "text-zinc-300 hover:text-white hover:bg-white/[0.08]"
+                }`}
+                data-testid="orderings-nav-desktop"
+              >
+                <ListOrdered className="w-3.5 h-3.5 text-accent-orange" />
+                <span className="hidden xl:inline">{t("ui.orderingsNav")}</span>
+                {" "}
+                <span className="text-[9px] font-mono px-1 py-0.5 rounded-md bg-white/[0.08] text-zinc-300 border border-white/10">
+                  {orderingCount}
+                </span>
+              </button>
+
               {/* Community presets (multi-user instances only) */}
               {multiUserOn && (
                 <button
@@ -551,7 +577,7 @@ checklist={wizardChecklist}
         <ProxyModal isOpen={proxyOpen} onClose={() => setProxyOpen(false)} />
         <InstallModal isOpen={installOpen} onClose={() => setInstallOpen(false)} posterUrlPattern={urlPattern} posterUrlPatternImdb={urlPatternImdb} posterUrlPatternAuto={urlPatternAuto} posterUrlPatternNuvio={urlPatternNuvio} posterUrlPatternNuvioImdb={urlPatternNuvioImdb} posterUrlPatternNuvioAuto={urlPatternNuvioAuto} />
         <div key={view} className={view === "edit" ? "animate-view-enter" : "animate-view-enter inner-view"}>
-          {view === "search" ? <SearchView /> : view === "myposters" ? <MyPostersView /> : view === "thumbnails" ? <ThumbnailsView /> : view === "cataloghi" ? <CataloghiView /> : view === "community" ? <CommunityView /> : <EditView />}
+          {view === "search" ? <SearchView /> : view === "myposters" ? <MyPostersView /> : view === "thumbnails" ? <ThumbnailsView /> : view === "orderings" ? <OrderingsView /> : view === "cataloghi" ? <CataloghiView /> : view === "community" ? <CommunityView /> : <EditView />}
         </div>
         {/* Strip di stato: presente nelle viste principali, nascosto in editor poster */}
         {!(view === "edit" && selected) && <HomeStatusStrip />}
@@ -564,7 +590,7 @@ checklist={wizardChecklist}
           (view === "edit" && selected) || kbdOpen ? "translate-y-[220%] pointer-events-none opacity-0" : "translate-y-0 opacity-100"
         }`}
       >
-        <div ref={mobilePill.ref} className="relative grid grid-cols-6 items-center justify-around max-w-md mx-auto">
+        <div ref={mobilePill.ref} className="relative flex items-center justify-around max-w-md mx-auto">
           {mobilePill.pill}
           {/* Cataloghi */}
           <button
@@ -664,6 +690,27 @@ checklist={wizardChecklist}
               <Clapperboard className="w-5 h-5" />
             </span>
             <span className="text-[10px] tracking-tight truncate">{t("ui.thumbnailsNav")}</span>
+          </button>
+
+          {/* Ordinamenti stagioni */}
+          <button
+            type="button"
+            data-nav-key="orderings"
+            onClick={() => { if (toolbarLocked) return; router.replace(view === "orderings" ? "edit" : "orderings") }}
+            aria-current={view === "orderings" ? "page" : undefined}
+            disabled={toolbarLocked}
+            aria-disabled={toolbarLocked || undefined}
+            className={`relative z-10 flex flex-col items-center justify-center gap-1 py-1 px-1 rounded-2xl transition duration-150 active:scale-90 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed ${
+              view === "orderings"
+                ? "text-accent-orange font-semibold"
+                : "text-zinc-400 hover:text-zinc-200"
+            }`}
+            data-testid="orderings-nav-mobile"
+          >
+            <span className="h-8 flex items-center justify-center">
+              <ListOrdered className="w-5 h-5" />
+            </span>
+            <span className="text-[10px] tracking-tight truncate">{t("ui.orderingsNavShort")}</span>
           </button>
 
           {/* Community presets (multi-user instances only) */}

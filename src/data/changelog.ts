@@ -42,6 +42,8 @@ export const CHANGELOG: ChangelogRelease[] = [
       { type: "feature", text: "Quick presets open by default, and Settings are wider on large screens" },
       { type: "feature", text: "Single-poster presets show a swipeable row of real thumbnails of your poster" },
       { type: "feature", text: "Cleaner preview editor with a unified toolbar and a round close button" },
+      { type: "feature", text: "My Posters: a bulk \"save poster only\" action, tiles for both poster formats, and portrait shown by default" },
+      { type: "feature", text: "New Orderings page lists every series with a saved season order, showing its seasons and episodes, and lets you edit it or restore the automatic order" },
       { type: "fix", text: "Zooming the Settings preview opens from the centre again" },
     ],
   },
