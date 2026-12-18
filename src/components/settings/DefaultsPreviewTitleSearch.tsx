@@ -257,7 +257,7 @@ export function DefaultsPreviewTitleSearch({
         <p className="text-[11px] text-zinc-400 mt-1.5 px-1">{t("ui.noKey")}</p>
       ) : null}
       {demoMedia?.title ? (
-        <div className="flex items-center gap-2 mt-2 px-1">
+        <div className="flex items-center gap-2 mt-2 rounded-xl border border-white/10 bg-white/[0.03] pl-2.5 pr-1">
           <p className="min-w-0 flex-1 truncate text-[11px] text-zinc-300">
             <span className="text-zinc-500">{t("ui.defaultsPreviewSelected")}: </span>
             <span className="font-semibold text-zinc-100">{demoMedia.title}</span>

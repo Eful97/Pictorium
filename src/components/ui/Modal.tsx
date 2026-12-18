@@ -1,8 +1,9 @@
 "use client"
 
-import { useEffect, useLayoutEffect, useRef } from "react"
+import { useEffect, useLayoutEffect, useRef, useState } from "react"
 import { createPortal } from "react-dom"
 import { playExitGhost } from "@/lib/motion"
+import { readModalOrigin, consumeModalOrigin } from "@/lib/modal-origin"
 
 const FOCUSABLE = [
   "a[href]", "button:not([disabled])", "input:not([disabled])", "select:not([disabled])",
@@ -33,10 +34,16 @@ interface ModalProps {
  * Dialog accessibile condiviso: overlay + pannello, focus trap, Escape,
  * scroll lock e ripristino del focus alla chiusura.
  */
-export function Modal({
+export function Modal(props: ModalProps) {
+  return props.isOpen ? <ModalBody {...props} /> : null
+}
+
+function ModalBody({
   isOpen, onClose, closeOnEscape = true, closeOnBackdrop = true,
   labelledBy, describedBy, testId, className = "", overlayClassName, children,
 }: ModalProps) {
+  const [originStyle] = useState(readModalOrigin)
+  useEffect(() => { consumeModalOrigin() }, [])
   const panelRef = useRef<HTMLDivElement>(null)
   const overlayRef = useRef<HTMLDivElement>(null)
 
@@ -116,6 +123,7 @@ export function Modal({
         data-modal-panel
         tabIndex={-1}
         data-testid={testId}
+        style={originStyle}
         className={`relative outline-none w-full max-w-lg rounded-2xl border border-white/10 bg-surface/95 p-6 shadow-2xl space-y-5 select-text animate-modal-panel-in ${className}`}
       >
         {children}

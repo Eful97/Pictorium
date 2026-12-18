@@ -64,7 +64,7 @@ function spawnGhost(node: HTMLElement, panelSelector?: string): void {
   const panel = panelSelector ? ghost.querySelector<HTMLElement>(panelSelector) : null
   if (panel) {
     panel.classList.remove("animate-modal-panel-in")
-    panel.classList.add("animate-fade-scale-out")
+    panel.classList.add("animate-modal-panel-out")
   }
   document.body.appendChild(ghost)
   ghost.addEventListener("animationend", (e) => { if (e.target === ghost) ghost.remove() })

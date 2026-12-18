@@ -27,6 +27,10 @@ export function HomeStatusStrip() {
   // false) to avoid SSR hydration mismatch. Compared against the last seen
   // auto sha — only a genuinely new commit relights it. With empty auto
   // (no git, e.g. Docker build) it falls back to the curated version.
+  // Stato servizi: "checking" finché /api/status non risponde (pallino neutro,
+  // mai un verde non verificato); "down" se l'istanza non risponde. Non usa
+  // /api/health: quello sonda TMDB dal vivo a ogni chiamata.
+  const [serviceState, setServiceState] = useState<"checking" | "ok" | "down">("checking")
   const [changelogOpen, setChangelogOpen] = useState(false)
   const [hasUnseen, setHasUnseen] = useState(false)
 
@@ -56,6 +60,7 @@ export function HomeStatusStrip() {
       .then((r) => (r.ok ? r.json() : null))
       .then((d) => {
         if (cancelled) return
+        setServiceState(d ? "ok" : "down")
         if (d?.multiUser === true && typeof d.users === "number" && typeof d.activeUsers === "number") {
           setSpaces({
             users: d.users,
@@ -64,7 +69,9 @@ export function HomeStatusStrip() {
           })
         }
       })
-      .catch(() => {})
+      .catch(() => {
+        if (!cancelled) setServiceState("down")
+      })
     return () => {
       cancelled = true
     }
@@ -73,7 +80,7 @@ export function HomeStatusStrip() {
   return (
     <footer className="status-strip max-w-5xl mx-auto mt-10" data-testid="home-status">
       <div className="status-left">
-        <Link href={statusHref} className="status-live-badge" suppressHydrationWarning>
+        <Link href={statusHref} className="status-live-badge" data-state={serviceState} suppressHydrationWarning>
           <span className="pulse-dot" aria-hidden="true" />
           <span>{t("ui.statusTitle")}</span>
         </Link>
@@ -130,7 +137,12 @@ export function HomeStatusStrip() {
               : t("ui.spacesUsed", { used: spaces.users, active: spaces.activeUsers })}
           >
             <Users className="w-3 h-3 text-zinc-400" aria-hidden="true" />
-            <span data-testid="home-spaces">{spaces.users}</span>
+            <span data-testid="home-spaces" className="status-pill-value">{spaces.users}</span>
+            {spaces.maxUsers > 0 && <span className="status-pill-cap">/{spaces.maxUsers}</span>}
+            <span className="status-pill-active">
+              <span className="status-pill-active-dot" aria-hidden="true" />
+              {spaces.activeUsers}
+            </span>
           </div>
         )}
         <button
@@ -142,7 +154,8 @@ export function HomeStatusStrip() {
           className="status-version"
         >
           <History className="w-3 h-3 shrink-0" aria-hidden="true" />
-          <span>v{APP_VERSION}</span>
+          <span className="status-version-label">{t("ui.changelogFeature")}</span>
+          <span className="status-version-num">v{APP_VERSION}</span>
           {hasUnseen && (
             <span data-testid="changelog-dot" className="changelog-dot" aria-hidden="true" />
           )}

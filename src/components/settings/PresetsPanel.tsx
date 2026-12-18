@@ -262,6 +262,7 @@ export function PresetsPanel({
           showBadge={false}
           compact
           collapsible
+          defaultOpen
           active={active}
           options={READY_PRESET_ENTRIES.map((entry) => {
             const desired = entry.desired(shape === "portrait")

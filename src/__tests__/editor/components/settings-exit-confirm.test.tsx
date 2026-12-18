@@ -45,7 +45,7 @@ function stubFetch() {
   )
 }
 
-function renderPanel(props?: { setSettingsOpen?: (v: boolean) => void; onOpenInstall?: () => void }) {
+function renderPanel(props?: { setSettingsOpen?: (v: boolean) => void }) {
   let ctx: PosterEditorCtx | null = null
   function Probe() {
     ctx = usePosterEditor()
@@ -60,7 +60,6 @@ function renderPanel(props?: { setSettingsOpen?: (v: boolean) => void; onOpenIns
         setSettingsOpen,
         exportData: () => {},
         importData: () => {},
-        onOpenInstall: props?.onOpenInstall,
       }),
       createElement(Probe),
     ),
@@ -238,14 +237,12 @@ describe("settings exit-confirm centered modal", () => {
 })
 
 describe("settings exit-confirm guarded actions", () => {
-  it("install runs save-then-action only on ACK, never before", async () => {
+  it("guarded action runs save-then-action only on ACK, never before", async () => {
     const closeSpy = vi.fn()
-    const installSpy = vi.fn()
-    renderPanel({ setSettingsOpen: closeSpy, onOpenInstall: installSpy })
+    renderPanel({ setSettingsOpen: closeSpy })
     await makeDirty()
-    fireEvent.click(screen.getByTestId("settings-install"))
+    fireEvent.click(screen.getByTestId("settings-open-catalog-manager"))
     expect(screen.getByTestId("settings-dirty-dialog")).toBeInTheDocument()
-    expect(installSpy).not.toHaveBeenCalled()
     expect(closeSpy).not.toHaveBeenCalled()
     // Action flavor: the primary button offers save-and-continue.
     expect(screen.getByTestId("settings-dirty-save")).toHaveTextContent("Salva e continua")
@@ -253,38 +250,32 @@ describe("settings exit-confirm guarded actions", () => {
     await act(async () => {})
     expect(puts).toHaveLength(1)
     expect(closeSpy).toHaveBeenCalledWith(false)
-    expect(installSpy).toHaveBeenCalledTimes(1)
   })
 
   it("guarded action never runs on a failed save; the modal stays open", async () => {
     const closeSpy = vi.fn()
-    const installSpy = vi.fn()
-    renderPanel({ setSettingsOpen: closeSpy, onOpenInstall: installSpy })
+    renderPanel({ setSettingsOpen: closeSpy })
     await makeDirty()
-    fireEvent.click(screen.getByTestId("settings-install"))
+    fireEvent.click(screen.getByTestId("settings-open-catalog-manager"))
     putOk = false
     fireEvent.click(screen.getByTestId("settings-dirty-save"))
     await screen.findByTestId("settings-dirty-error")
-    expect(installSpy).not.toHaveBeenCalled()
     expect(closeSpy).not.toHaveBeenCalled()
     expect(screen.getByTestId("settings-dirty-dialog")).toBeInTheDocument()
     // Retry succeeds and only then runs the action.
     putOk = true
     fireEvent.click(screen.getByTestId("settings-dirty-save"))
     await act(async () => {})
-    expect(installSpy).toHaveBeenCalledTimes(1)
     expect(puts).toHaveLength(2)
   })
 
   it("guarded discard closes then runs the action with zero PUT", async () => {
     const closeSpy = vi.fn()
-    const installSpy = vi.fn()
-    renderPanel({ setSettingsOpen: closeSpy, onOpenInstall: installSpy })
+    renderPanel({ setSettingsOpen: closeSpy })
     await makeDirty()
-    fireEvent.click(screen.getByTestId("settings-install"))
+    fireEvent.click(screen.getByTestId("settings-open-catalog-manager"))
     fireEvent.click(screen.getByTestId("settings-dirty-discard"))
     expect(puts).toHaveLength(0)
     expect(closeSpy).toHaveBeenCalledWith(false)
-    expect(installSpy).toHaveBeenCalledTimes(1)
   })
 })

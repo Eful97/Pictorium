@@ -14,7 +14,7 @@ export function DesktopCommunityLinks({ inner = false }: { inner?: boolean }) {
   return (
     <div className="hidden md:flex absolute top-4 left-4 z-20">
       <div className="flex w-max flex-col items-start">
-      <div className="flex w-max items-center gap-1.5 p-1.5 rounded-2xl bg-black/60 backdrop-blur-xl border border-white/10 shadow-2xl shadow-black/50 relative z-50">
+      <div className="flex w-max items-center gap-0.5 p-1 rounded-2xl bg-black/60 backdrop-blur-xl border border-white/10 shadow-2xl shadow-black/50 relative z-50">
         {/* GitHub Button */}
         <a
           href="https://github.com/Eful97/Pictorium"
@@ -22,7 +22,7 @@ export function DesktopCommunityLinks({ inner = false }: { inner?: boolean }) {
           rel="noopener noreferrer"
           aria-label="GitHub Repository"
           title="GitHub Repository"
-          className="p-2 rounded-xl text-zinc-400 hover:text-white hover:bg-white/[0.08] active:scale-90 transition duration-150 flex items-center justify-center cursor-pointer"
+          className="h-8 w-8 rounded-xl text-zinc-400 active:scale-90 transition duration-150 flex items-center justify-center cursor-pointer hover:text-white hover:bg-white/[0.08]"
         >
           <GithubIcon className="w-4 h-4" />
         </a>
@@ -34,7 +34,7 @@ export function DesktopCommunityLinks({ inner = false }: { inner?: boolean }) {
           rel="noopener noreferrer"
           aria-label="Discord Community"
           title="Discord Community"
-          className="p-2 rounded-xl text-zinc-400 hover:text-white hover:bg-white/[0.08] active:scale-90 transition duration-150 flex items-center justify-center cursor-pointer"
+          className="h-8 w-8 rounded-xl text-zinc-400 active:scale-90 transition duration-150 flex items-center justify-center cursor-pointer hover:text-[#8f9aff] hover:bg-[#5865f2]/15"
         >
           <DiscordIcon className="w-4 h-4" />
         </a>
@@ -47,7 +47,7 @@ export function DesktopCommunityLinks({ inner = false }: { inner?: boolean }) {
             aria-expanded={menu.open}
             aria-label={t("ui.hostedByToggle")}
             title={t("ui.hostedByToggle")}
-            className={`p-1.5 rounded-xl active:scale-90 transition duration-150 flex items-center justify-center cursor-pointer ${
+            className={`h-8 w-8 rounded-xl active:scale-90 transition duration-150 flex items-center justify-center cursor-pointer ${
               menu.open ? "bg-white/10" : "hover:bg-white/[0.08]"
             }`}
           >
@@ -63,7 +63,7 @@ export function DesktopCommunityLinks({ inner = false }: { inner?: boolean }) {
           rel="noopener noreferrer"
           aria-label="Support on Ko-fi"
           title="Support on Ko-fi"
-          className="p-2 rounded-xl text-zinc-400 hover:text-white hover:bg-white/[0.08] active:scale-90 transition duration-150 flex items-center justify-center cursor-pointer"
+          className="h-8 w-8 rounded-xl text-zinc-400 active:scale-90 transition duration-150 flex items-center justify-center cursor-pointer text-[#ff7f7d]/80 hover:text-[#ff5e5b] hover:bg-[#ff5e5b]/15"
         >
           <KofiIcon className="w-4 h-4" />
         </a>

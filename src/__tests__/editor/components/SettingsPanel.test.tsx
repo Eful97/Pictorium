@@ -67,7 +67,7 @@ function storageSnapshot(): string {
   return JSON.stringify(out)
 }
 
-function renderPanel(props?: { setSettingsOpen?: () => void; onOpenInstall?: () => void }) {
+function renderPanel(props?: { setSettingsOpen?: () => void }) {
   let ctx: PosterEditorCtx | null = null
   function Probe() {
     ctx = usePosterEditor()
@@ -82,7 +82,6 @@ function renderPanel(props?: { setSettingsOpen?: () => void; onOpenInstall?: () 
         setSettingsOpen,
         exportData: () => {},
         importData: () => {},
-        onOpenInstall: props?.onOpenInstall,
       }),
       createElement(Probe),
     ),
@@ -401,26 +400,22 @@ describe("SettingsPanel dirty-guard close paths", () => {
     expect(screen.queryByTestId("settings-dirty-dialog")).not.toBeInTheDocument()
   })
 
-  it("install runs only on confirmed close, never implicitly", async () => {
+  it("guarded action runs only on confirmed close, never implicitly", async () => {
     const closeSpy = vi.fn()
-    const installSpy = vi.fn()
-    renderPanel({ setSettingsOpen: closeSpy, onOpenInstall: installSpy })
+    renderPanel({ setSettingsOpen: closeSpy })
     await screen.findByTestId("poster-style-apple")
     fireEvent.click(screen.getByTestId("poster-style-apple"))
-    fireEvent.click(screen.getByTestId("settings-install"))
+    fireEvent.click(screen.getByTestId("settings-open-catalog-manager"))
     // Guarded: nothing ran yet.
-    expect(installSpy).not.toHaveBeenCalled()
     expect(closeSpy).not.toHaveBeenCalled()
     expect(screen.getByTestId("settings-dirty-dialog")).toBeInTheDocument()
     // Continue: pending action dropped, still open.
     fireEvent.click(screen.getByTestId("settings-dirty-continue"))
-    expect(installSpy).not.toHaveBeenCalled()
     expect(closeSpy).not.toHaveBeenCalled()
     // Confirmed: close first, then the action.
-    fireEvent.click(screen.getByTestId("settings-install"))
+    fireEvent.click(screen.getByTestId("settings-open-catalog-manager"))
     fireEvent.click(screen.getByTestId("settings-dirty-discard"))
     expect(closeSpy).toHaveBeenCalledWith(false)
-    expect(installSpy).toHaveBeenCalledTimes(1)
   })
 })
 

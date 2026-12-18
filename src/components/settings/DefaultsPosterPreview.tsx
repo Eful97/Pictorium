@@ -1,13 +1,14 @@
 "use client"
 
 import { useEffect, useRef, useState, useId } from "react"
-import { ChevronDown, ImageOff, RefreshCw, Search, Sparkles } from "lucide-react"
+import { ChevronDown, ImageOff, Info, RefreshCw, Search, Sparkles, X } from "lucide-react"
 import { usePosterEditor, type EditTargetShape, type PosterEditorCtx } from "@/lib/contexts/PosterEditorContext"
 import { useT } from "@/lib/contexts/TranslationContext"
 import { buildDefaultsPreviewUrl, isDefaultsPreviewRankConfigured, type DefaultsPreviewDemoMedia, type DefaultsPreviewFamily } from "@/lib/poster-url"
 import { DEFAULT_SASH_ORDER, type SashBucket } from "@/lib/badge-priority"
 import { usePSelector } from "@/lib/context"
 import { getRegionDef } from "@/lib/regions"
+import { tbSegment, TB_GROUP } from "@/components/settings/toolbar-styles"
 import { Modal } from "@/components/ui/Modal"
 import { PosterBadgeDragLayer } from "@/components/settings/PosterBadgeDragLayer"
 import { previewRequestHeaders } from "@/lib/user-token"
@@ -915,7 +916,7 @@ export function DefaultsPosterPreview({ compact, floating, suspended, previewSha
         aria-label={t("ui.posterLayout")}
         data-testid={testId}
         data-rank-state={rankState}
-        className={`inline-flex max-w-full flex-wrap items-center justify-center rounded-lg border border-white/20 overflow-hidden bg-black/30 ${inZoom ? "shrink-0" : ""}`}
+        className={`${TB_GROUP} justify-center ${inZoom ? "shrink-0" : ""}`}
       >
         {(["with", "without"] as const).map((state) => {
           const active = rankState === state
@@ -935,13 +936,7 @@ export function DefaultsPosterPreview({ compact, floating, suspended, previewSha
                 if (unavailable) return
                 onPreviewFamilyChange?.(state === "with" ? "rank" : "extra")
               }}
-              className={`${inZoom ? "min-h-[44px]" : "min-h-[36px]"} px-2.5 text-[10.5px] font-semibold transition-colors touch-manipulation ${inZoom ? "min-w-[44px]" : ""} ${
-                active
-                  ? "bg-accent-orange/20 text-accent-orange"
-                  : unavailable
-                    ? "text-zinc-500 opacity-50 cursor-not-allowed"
-                    : "text-zinc-200 hover:bg-white/15 cursor-pointer"
-              }`}
+              className={unavailable ? `${tbSegment(false, inZoom ? "md" : "sm")} !text-zinc-500 opacity-50 !cursor-not-allowed hover:!bg-transparent` : tbSegment(active, inZoom ? "md" : "sm")}
             >
               {t(state === "with" ? "ui.badgeDragRanked" : "ui.badgeDragFallback")}
             </button>
@@ -975,17 +970,29 @@ export function DefaultsPosterPreview({ compact, floating, suspended, previewSha
       className="max-w-3xl text-center min-w-0"
     >
       <h3 id="defaults-preview-zoom-title" className="sr-only">{demoTitle}</h3>
+      {imgSrc && editorActive ? (
+        <button
+          type="button"
+          data-testid="defaults-preview-badge-edit-close"
+          onClick={() => setZoomed(false)}
+          aria-label={t("ui.defaultsPreviewZoomClose")}
+          title={t("ui.close")}
+          className="absolute top-3 right-3 z-10 h-11 w-11 inline-flex items-center justify-center rounded-full border border-white/10 bg-white/10 text-zinc-200 hover:bg-white/20 hover:text-white cursor-pointer transition duration-150 active:scale-90 touch-manipulation"
+        >
+          <X className="w-4 h-4" aria-hidden="true" />
+        </button>
+      ) : null}
       {imgSrc ? (
         <div className="flex flex-col items-center gap-2 min-w-0">
           {editorActive && (
-            <div className="flex items-center justify-center gap-2 flex-wrap">
+            <div className="flex items-center justify-center gap-2 flex-wrap w-full px-11">
               {/* GROUP vs ITEM level: the explicit target switch of the
                   editor (two labelled buttons, one active mode at a time). */}
               <div
                 role="group"
                 aria-label={t("ui.badgeTargetLevel")}
                 data-testid="defaults-preview-target-level"
-                className="flex items-center rounded-lg border border-white/20 overflow-hidden"
+                className={TB_GROUP}
               >
                 {(["group", "item"] as const).map((level) => (
                   <button
@@ -996,11 +1003,7 @@ export function DefaultsPosterPreview({ compact, floating, suspended, previewSha
                     aria-label={t(level === "group" ? "ui.badgeTargetGroups" : "ui.badgeTargetItems")}
                     title={t(level === "group" ? "ui.badgeTargetGroupsHint" : "ui.badgeTargetItemsHint")}
                     onClick={() => setTargetLevel(level)}
-                    className={`min-h-[44px] px-3 text-xs font-semibold transition cursor-pointer active:scale-95 ${
-                      targetLevel === level
-                        ? "bg-accent-orange/20 text-accent-orange"
-                        : "bg-white/5 text-zinc-100 hover:bg-white/15"
-                    }`}
+                    className={tbSegment(targetLevel === level)}
                   >
                     {t(level === "group" ? "ui.badgeTargetGroups" : "ui.badgeTargetItems")}
                   </button>
@@ -1016,15 +1019,6 @@ export function DefaultsPosterPreview({ compact, floating, suspended, previewSha
                 }}
               />
               {renderRankSwitch("zoom")}
-              <button
-                type="button"
-                data-testid="defaults-preview-badge-edit-close"
-                onClick={() => setZoomed(false)}
-                aria-label={t("ui.defaultsPreviewZoomClose")}
-                className="min-h-[44px] px-3 rounded-lg border border-white/20 bg-white/10 hover:bg-white/20 text-xs font-semibold text-zinc-100 cursor-pointer transition active:scale-95"
-              >
-                {t("ui.close")}
-              </button>
             </div>
           )}
           {editorActive ? (
@@ -1394,20 +1388,20 @@ export function DefaultsPosterPreview({ compact, floating, suspended, previewSha
   // with its own `max-h-44 overflow-y-auto` scroller, so it never pushes
   // the column into scroll at ordinary heights.
   return (
-    <div className="w-full flex flex-col items-center bg-surface/40 border border-surface2/60 rounded-2xl p-2 shadow-md min-h-0">
-      <div className="w-full flex items-center justify-between gap-1 mb-0.5 px-1 shrink-0">
-        <div className="flex items-center gap-1.5 text-xs font-semibold text-zinc-200 min-w-0">
-          <Sparkles className="w-3.5 h-3.5 text-accent-orange shrink-0" />
+    <div className="w-full flex flex-col items-center bg-white/[0.03] border border-white/10 rounded-2xl p-2 shadow-md min-h-0">
+      <div className="w-full flex items-center justify-between gap-2 mb-1 px-1 shrink-0">
+        <div className="flex items-center gap-2 text-xs font-semibold text-zinc-100 min-w-0">
+          <span className="inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-md bg-accent-orange/15 text-accent-orange">
+            <Sparkles className="w-2.5 h-2.5" aria-hidden="true" />
+          </span>
           <span className="truncate">{t("ui.defaultsPreviewTitle")}</span>
         </div>
-        <div className="flex items-center gap-1.5 min-w-0 shrink-0">
-          {/* No separate "edit poster" entry: the poster itself is the entry
-              (aria-label `ui.defaultsPreviewZoomOpen`) and opens this same
-              enlarged editor. */}
-          <span className="text-[10px] text-zinc-400 font-mono truncate">
-            {demoMedia?.title ? demoTitle : t("ui.defaultsPreviewSubtitle")}
-          </span>
-        </div>
+        {/* No separate "edit poster" entry: the poster itself is the entry
+            (aria-label `ui.defaultsPreviewZoomOpen`) and opens this same
+            enlarged editor. */}
+        <span className="min-w-0 max-w-[55%] truncate rounded-full border border-white/10 bg-white/[0.04] px-2 py-0.5 text-[10px] font-medium text-zinc-400">
+          {demoMedia?.title ? demoTitle : t("ui.defaultsPreviewSubtitle")}
+        </span>
       </div>
       {editingChipRendered}
       {inlineRankSwitch && <div className="hidden w-full justify-center mt-1 mb-0.5 [@media(min-height:820px)]:flex">{inlineRankSwitch}</div>}
@@ -1488,8 +1482,9 @@ export function DefaultsPosterPreview({ compact, floating, suspended, previewSha
         {searchRow}
       </div>
 
-      <p className="text-[10px] text-amber-200/70 text-center mt-1 px-2 select-none leading-snug shrink-0">
-        {t("ui.defaultsPreviewSamplesNotice")}
+      <p className="flex items-start justify-center gap-1 text-[10px] text-amber-200/70 text-center mt-1 px-2 select-none leading-snug shrink-0">
+        <Info className="w-3 h-3 mt-px shrink-0" aria-hidden="true" />
+        <span>{t("ui.defaultsPreviewSamplesNotice")}</span>
       </p>
       {zoomModal}
     </div>
