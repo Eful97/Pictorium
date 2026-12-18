@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useMemo, useState, type CSSProperties, type ReactNode } from "react"
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react"
 import { usePSelector } from "@/lib/context"
 import { currentPathUuid } from "@/lib/user-token"
 import { useT } from "@/lib/contexts/TranslationContext"
@@ -73,15 +73,34 @@ export function HomeHero({ search }: { search?: ReactNode }) {
   // con prefers-reduced-motion non parte.
   const [auto, setAuto] = useState(true)
   const stop = () => setAuto(false)
+  // Pausa autoplay fuori viewport o a tab nascosto: gli interval sotto
+  // generano render poster server continui anche a pagina ferma in
+  // background. Riprendono da soli al rientro in vista.
+  const sectionRef = useRef<HTMLElement | null>(null)
+  const [heroPaused, setHeroPaused] = useState(false)
+  useEffect(() => {
+    const el = sectionRef.current
+    let visible = true
+    const sync = () => setHeroPaused(!(visible && !document.hidden))
+    const onVis = () => sync()
+    document.addEventListener("visibilitychange", onVis)
+    let io: IntersectionObserver | null = null
+    if (el && typeof IntersectionObserver === "function") {
+      io = new IntersectionObserver(([entry]) => { visible = entry.isIntersecting; sync() }, { threshold: 0.05 })
+      io.observe(el)
+    }
+    sync()
+    return () => { io?.disconnect(); document.removeEventListener("visibilitychange", onVis) }
+  }, [])
 
   // Parola rotante del titolo: `heroTitleAccent` è una lista separata da "|".
   const words = t("ui.heroTitleAccent").split("|")
   const [wordIndex, setWordIndex] = useState(0)
   useEffect(() => {
-    if (words.length < 2 || typeof window.matchMedia !== "function" || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return
+    if (heroPaused || words.length < 2 || typeof window.matchMedia !== "function" || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return
     const id = setInterval(() => setWordIndex((i) => i + 1), 2600)
     return () => clearInterval(id)
-  }, [words.length])
+  }, [heroPaused, words.length])
   const word = words[wordIndex % words.length]
 
   // Namespace utente (?u=) per il poster: senza, il server non può risolvere le
@@ -138,7 +157,7 @@ export function HomeHero({ search }: { search?: ReactNode }) {
   const hasBefore = before !== null
 
   useEffect(() => {
-    if (!auto || typeof window.matchMedia !== "function" || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return
+    if (!auto || heroPaused || typeof window.matchMedia !== "function" || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return
     const cycle = setInterval(() => {
       setStyleId((cur) => HERO_STYLES[(HERO_STYLES.findIndex((s) => s.id === cur) + 1) % HERO_STYLES.length].id)
     }, 3200)
@@ -158,10 +177,10 @@ export function HomeHero({ search }: { search?: ReactNode }) {
       clearTimeout(invite)
       cancelAnimationFrame(raf)
     }
-  }, [auto, hasBefore])
+  }, [auto, heroPaused, hasBefore])
 
   return (
-    <section className="home-hero animate-fade-scale-in-hero">
+    <section ref={sectionRef} className="home-hero animate-fade-scale-in-hero">
       <div className="home-hero-copy">
         <h1 className="home-hero-title animate-fade-up" style={{ animationDelay: "0ms" }}>
           {t("ui.heroTitleLead")}

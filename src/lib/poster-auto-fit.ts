@@ -57,9 +57,10 @@ const TMDB_CANDIDATE_COUNT = (() => {
   const n = raw ? parseInt(raw, 10) : 8
   return Number.isFinite(n) ? Math.min(Math.max(n, 1), 32) : 8
 })()
-// Tetto dello SCORING (CPU-bound): lo scoring è una metrica, non il prodotto —
-// oltre questo tempo si usa il fallback (primo clean). Ridotto a 1200ms per
-// stringere il caso peggiore del render non-mappato; sovrascrivibile via env.
+// Tetto CPU-bound (scoring + adjust dei top-6, stessa race): sono metriche,
+// non il prodotto — oltre questo tempo si usa il fallback (primo clean).
+// Ridotto a 1200ms per stringere il caso peggiore del render non-mappato;
+// sovrascrivibile via env. Il fetch di rete resta separato sotto.
 const AUTO_FIT_TIMEOUT_MS = (() => {
   const raw = envWithFallback("AUTO_FIT_TIMEOUT_MS")
   const n = raw ? parseInt(raw, 10) : 1200
@@ -189,9 +190,11 @@ export interface RankBestFitOutcome {
 }
 
 /**
- * Come `rankPostersByFit`, ma con esito esplicito: al timeout NON si aspetta
- * `adjustFitResults` (fino a 6 decode sharp) per un risultato che finirà
- * comunque nel fallback — si esce subito con `ranked: []`.
+ * Come `rankPostersByFit` + `adjustFitResults`, ma con esito esplicito: il
+ * cap AUTO_FIT_TIMEOUT_MS copre ENTRAMBE le fasi (scoring + adjust dei top-6).
+ * Al timeout si esce subito con `ranked: []` (fallback primo clean, mai
+ * cachato): il lavoro JS sottostante non si annulla, ma la latenza percepita
+ * resta bounded dal cap invece di sommarsi all'adjust non cappato.
  */
 export async function rankBestFitPostersWithOutcome(
   posterEntries: PosterBufferEntry[],
@@ -207,14 +210,18 @@ export async function rankBestFitPostersWithOutcome(
   if (posterEntries.length === 0) return { ranked: [], complete: true }
 
   const outcome = await withTimeoutOutcome(
-    rankPostersByFit(posterEntries, logoBuffer, logoScale, logoOffsetX, logoOffsetY, hasBadges, offsetYVariants, shape, anchor),
+    (async () => {
+      const scored = await rankPostersByFit(posterEntries, logoBuffer, logoScale, logoOffsetX, logoOffsetY, hasBadges, offsetYVariants, shape, anchor)
+      if (scored.length === 0) return [] as RankedFitResult[]
+      return adjustFitResults({ ranked: scored, posterEntries, shape })
+    })(),
     AUTO_FIT_TIMEOUT_MS,
   )
-  // Timeout (o scoring rifiutato): niente lista parziale, niente adjust.
+  // Timeout (scoring o adjust) o scoring rifiutato: niente lista parziale.
   if (!outcome.settled) return { ranked: [], complete: false }
   if (outcome.value.length === 0) return { ranked: [], complete: false }
 
-  const ranked = await adjustFitResults({ ranked: outcome.value, posterEntries, shape })
+  const ranked = outcome.value
   // Un candidato che non ha prodotto score rende l'esito parziale: i punteggi
   // restanti non sono confrontabili con la lista intera.
   return { ranked, complete: ranked.length === posterEntries.length }

@@ -141,6 +141,37 @@ export function resolvePosterShape(
 }
 
 /**
+ * "Dove guardare" (watch providers) selection — the exact chain used inside
+ * resolvePosterRenderConfig, factored out so the poster route can start the
+ * upstream fetch in parallel with the render-data block instead of awaiting
+ * it in series afterwards. Single source of truth: both call sites use this
+ * helper, so precedence can never drift between the early start and the
+ * canonical render config.
+ */
+export function resolveWatchProvidersSelection(input: {
+  searchParams: URLSearchParams
+  posterShape: PosterShape
+  configOverride: PictoriumUserConfig | null
+  sd: ServerDefaults
+}): { watchProviders: boolean; watchRegion: string | null } {
+  const { searchParams: q, posterShape, configOverride, sd } = input
+  const rawWp = q.get("wp")
+  // Per forma: il landscape ha il proprio default (`watchProvidersLandscape`, fallback al flat
+  // storico così chi aveva "Dove guardare" ON non perde nulla); il verticale resta com'era.
+  const watchProviders: boolean = rawWp !== null
+    ? rawWp !== "0"
+    : posterShape === "landscape"
+      ? (sd.watchProvidersLandscape ?? sd.watchProviders ?? false)
+      : (configOverride?.watchProviders ?? sd.watchProviders ?? false)
+  const landWatchRegion = posterShape === "landscape" ? sd.landscape?.watchRegion : undefined
+  const watchRegion: string | null = sanitizeWatchRegion(q.get("wpr"))
+    ?? (typeof landWatchRegion === "string"
+      ? sanitizeWatchRegion(landWatchRegion)
+      : (sanitizeWatchRegion(configOverride?.watchRegion) ?? sanitizeWatchRegion(sd.watchRegion)))
+  return { watchProviders, watchRegion }
+}
+
+/**
  * Seasonal frame theme — query `theme` ONLY (ephemeral originating-list
  * context from the catalog handler or the client editor). No mapping,
  * config-token, or defaults chain: there is deliberately no selector,
@@ -1153,23 +1184,15 @@ export function resolvePosterRenderConfig(input: PosterRenderConfigInput): Poste
     : sanitizeDisabledNetworks(configOverride?.disabledNetworks ?? sd.disabledNetworks ?? [])
   // "Dove guardare" — catena: query `wp`/`wpr` > config token > server defaults > OFF / paese
   // del poster. Regione sanitizzata a ogni livello (garbage cade al successivo).
-  const rawWp = q.get("wp")
-  // Per forma: il landscape ha il proprio default (`watchProvidersLandscape`, fallback al flat
-  // storico così chi aveva "Dove guardare" ON non perde nulla); il verticale resta com'era.
-  const watchProviders: boolean = rawWp !== null
-    ? rawWp !== "0"
-    : posterShape === "landscape"
-      ? (sd.watchProvidersLandscape ?? sd.watchProviders ?? false)
-      : (configOverride?.watchProviders ?? sd.watchProviders ?? false)
+  // Shared helper: the poster route starts this fetch early (parallel to
+  // fetchRenderData); both call sites must resolve identically.
+  const { watchProviders, watchRegion } = resolveWatchProvidersSelection({
+    searchParams: q, posterShape, configOverride, sd,
+  })
   // Numero icone — query `wpm` (1..6) > server defaults > 3.
   // Per forma: il profilo landscape (esd) vince sul flat; il paese landscape
   // esplicito ("" = paese del poster) batte anche il config token (flat).
   const watchProvidersMax: number = sanitizeWatchMax(q.get("wpm")) ?? sanitizeWatchMax(esd.watchProvidersMax) ?? sanitizeWatchMax(sd.watchProvidersMax) ?? DEFAULT_WATCH_MAX
-  const landWatchRegion = posterShape === "landscape" ? sd.landscape?.watchRegion : undefined
-  const watchRegion: string | null = sanitizeWatchRegion(q.get("wpr"))
-    ?? (typeof landWatchRegion === "string"
-      ? sanitizeWatchRegion(landWatchRegion)
-      : (sanitizeWatchRegion(configOverride?.watchRegion) ?? sanitizeWatchRegion(sd.watchRegion)))
   // Icona tipo — query `ti` > default per forma (`typeIcon` portrait / `typeIconLandscape`) > OFF.
   const rawTi = q.get("ti")
   const typeIcon: boolean = rawTi !== null

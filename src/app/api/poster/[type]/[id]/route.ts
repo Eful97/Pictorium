@@ -32,7 +32,7 @@ import { generatePosterBuffer, type GenerationInput, type NetworkGeometry, type 
 import { parseDateFormat } from "@/lib/release-badge"
 import { isCustomPosterUrl } from "@/lib/utils"
 import { createLogger } from "@/lib/logger"
-import { resolvePosterRenderConfig, resolvePosterShape, resolveSeparateNativeScale, resolveSeparateRatingsEnabled } from "@/lib/poster-config"
+import { resolvePosterRenderConfig, resolvePosterShape, resolveSeparateNativeScale, resolveSeparateRatingsEnabled, resolveWatchProvidersSelection } from "@/lib/poster-config"
 import { isNotchSeparateRatingsStyle } from "@/lib/badge-styles"
 import { resolveAutoWordmark, resolveTextLogo } from "@/lib/text-logo"
 import { type StreamQualityResult } from "@/lib/stream-quality"
@@ -521,6 +521,26 @@ export async function GET(req: NextRequest, { params }: { params: Promise<RouteP
     // H1: the render slot is acquired just before the composite below —
     // never held across the Block A/B network waits above. Unchanged 503 +
     // Retry-After backpressure when all slots stay busy past the timeout.
+    // "Dove guardare" (watch providers): avviato qui, non atteso — gira in
+    // parallelo a fetchRenderData/prepareRenderBase e viene atteso solo al
+    // suo punto d'uso sotto (policy TTL + genInput). Selezione risolta con
+    // l'helper condiviso di poster-config (stessa catena del renderConfig
+    // canonico più sotto): risultato identico, latenza sovrapposta.
+    const earlyPosterShape = resolvePosterShape(hardenedParams, mapping, configOverride, sd)
+    const earlyWp = resolveWatchProvidersSelection({
+      searchParams: hardenedParams,
+      posterShape: earlyPosterShape,
+      configOverride,
+      sd,
+    })
+    const earlyWpRegion = sanitizeWatchRegion(earlyWp.watchRegion ?? posterRegion.code)
+    // Aborted at the await point below when the 1500ms budget expires (or on
+    // drift), so a slow upstream never keeps a socket past the budget.
+    const wpAbort = new AbortController()
+    const watchProvidersPromise: Promise<WatchProvidersResult> = earlyWp.watchProviders && earlyWpRegion
+      ? getWatchProvidersResult(mediaType as "movie" | "tv", tmdbId, earlyWpRegion, effTmdbKey, AbortSignal.any([renderAbort.signal, wpAbort.signal]))
+      : Promise.resolve({ providers: [], failed: false })
+
     // 5. Fetch in parallelo (fetch-render-data.ts): flag early, base custom, Block A + Block B.
     const {
       qQualityParam, rankingEnabledEarly, preJw, preDigital, effectiveCustomUrl, wikidataRaceTimedOut,
@@ -650,16 +670,32 @@ export async function GET(req: NextRequest, { params }: { params: Promise<RouteP
       preRelease, preEffects, posterShape, posterLayout, posterFreshScope, logoAlign, seasonalTheme, hideLogo,
     } = renderConfig
 
-    // "Dove guardare": fetch provider flatrate solo se opt-in, paese `wpr` >
-    // defaults > paese del poster. Cap 1500 ms e renderAbort: mai oltre il
-    // caso peggiore, errore/timeout → lista vuota (poster invariato).
-    const wpRegion = sanitizeWatchRegion(watchRegion ?? posterRegion.code)
-    const watchProvidersPromise: Promise<WatchProvidersResult> = watchProviders && wpRegion
-      ? getWatchProvidersResult(mediaType as "movie" | "tv", tmdbId, wpRegion, effTmdbKey,
-          AbortSignal.any([renderAbort.signal, AbortSignal.timeout(WATCH_PROVIDERS_TIMEOUT_MS)]))
-      : Promise.resolve({ providers: [], failed: false })
-    // Atteso qui (non allo step 10): l'esito degradato serve alla policy TTL sotto.
-    const watchProvidersResolved = await watchProvidersPromise
+    // "Dove guardare": started before fetchRenderData (see above) so its
+    // latency overlaps the render-data block; awaited here (not at step 10)
+    // because the degraded outcome feeds the TTL policy below. The early
+    // selection must match the canonical renderConfig resolution: if a
+    // future chain change ever drifts them apart, log it and degrade to no
+    // provider badges for this render instead of failing the whole poster
+    // (a throw here would be a cache-poisoning 500). The 1500ms budget is
+    // anchored at this await point (signal created below at the await),
+    // so the early start only ever helps latency — a slow render-data
+    // block can never starve the provider fetch of its timeout window.
+    const wpDrift = earlyWp.watchProviders !== watchProviders || earlyWp.watchRegion !== watchRegion
+    if (wpDrift) {
+      log.warn("watch-providers selection drift between early start and renderConfig — degrading to no badges", { mediaType, tmdbId, early: earlyWp, canonical: { watchProviders, watchRegion } })
+    }
+    // 1500ms anchored HERE (not at the early start): the await races the
+    // early-started fetch against a fresh timeout window, so a slow
+    // render-data block can only overlap latency, never starve the budget.
+    // getWatchProvidersResult never rejects, so the losing branch is safe.
+    let wpTimer: ReturnType<typeof setTimeout> | undefined
+    const wpTimeout = new Promise<WatchProvidersResult>((resolve) => {
+      wpTimer = setTimeout(() => { wpAbort.abort(); resolve({ providers: [], failed: true }) }, WATCH_PROVIDERS_TIMEOUT_MS)
+    })
+    if (wpDrift) wpAbort.abort()
+    const watchProvidersResolved: WatchProvidersResult = wpDrift
+      ? { providers: [], failed: true }
+      : await Promise.race([watchProvidersPromise, wpTimeout]).finally(() => clearTimeout(wpTimer))
     const watchProviderList = watchProvidersResolved.providers.slice(0, renderConfig.watchProvidersMax)
 
     // Blur non-clean + stato display dei rating separati (display-state.ts).
