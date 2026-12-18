@@ -259,10 +259,10 @@ export const MoodBoardTile = React.memo(function MoodBoardTile({
                 <Folder className="w-3.5 h-3.5 text-zinc-400" />{t("ui.collections")}
                 {collectionCount > 0 && <span className="ml-auto text-[10px] tabular-nums text-zinc-400">{collectionCount}</span>}
               </button>
-              <button type="button" role="menuitem" className={itemCls} onClick={menuAction(() => handlers.toggleShape(m))}>
+              {!isDual && <button type="button" role="menuitem" className={itemCls} onClick={menuAction(() => handlers.toggleShape(m))}>
                 {isLandscape ? <RectangleVertical className="w-3.5 h-3.5 text-zinc-400" /> : <RectangleHorizontal className="w-3.5 h-3.5 text-zinc-400" />}
                 {isLandscape ? t("ui.setAsPortrait") : t("ui.setAsLandscape")}
-              </button>
+              </button>}
               <div className="h-px bg-white/[0.07] my-1" />
               <button type="button" role="menuitem" className={`${itemCls} !text-red-300 hover:!bg-red-500/15`} onClick={menuAction(() => handlers.remove(m))}>
                 <Trash2 className="w-3.5 h-3.5" />{t("ui.delete")}
