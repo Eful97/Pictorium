@@ -34,7 +34,7 @@ export const CHANGELOG: ChangelogRelease[] = [
     date: "2026-12-18",
     title: "Release 2.0.3",
     items: [
-      { type: "feature", text: "Redesigned What's new window with a timeline, clear tags and a highlighted latest release" },
+      { type: "feature", text: "Redesigned What's new window: wider, with a card per release, changes grouped by type and a link to each release on GitHub" },
       { type: "feature", text: "Home status bar with live service status, a spaces counter and a clear What's new button" },
       { type: "feature", text: "Floating bottom menu on mobile, and a sliding highlight in the desktop menu" },
       { type: "feature", text: "Settings, Proxy and Install windows open from the button you tapped, and that button stays lit while the window is open" },
