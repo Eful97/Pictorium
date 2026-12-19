@@ -594,6 +594,7 @@
   "ui.localSaveFailed": "Không thể lưu trên thiết bị này",
   "ui.settingsDone": "Xong",
   "ui.unconfirmed": "Đã tải cục bộ — máy chủ chưa được xác nhận",
+  "ui.noProfileTitle": "Chưa có hồ sơ",
   "ui.noProfileLocalOnly": "Bạn đang duyệt mà không có hồ sơ, nên các cài đặt này chỉ nằm trong trình duyệt. Tạo hồ sơ để lưu và dùng trong Stremio.",
   "ui.bar": "Thanh",
   "ui.styleGenreBadge": "Kiểu huy hiệu",

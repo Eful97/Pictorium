@@ -551,6 +551,7 @@
   "ui.localSaveFailed": "Bu cihaza kaydedilemedi",
   "ui.settingsDone": "Bitti",
   "ui.unconfirmed": "Yerel olarak yüklendi — sunucu doğrulanmadı",
+  "ui.noProfileTitle": "Profil yok",
   "ui.noProfileLocalOnly": "Profilsiz geziniyorsunuz, bu ayarlar bu tarayıcıda kalır. Kaydetmek ve Stremio'da kullanmak için bir profil oluşturun.",
   "ui.bar": "Çubuk",
   "ui.styleGenreBadge": "Rozet stili",

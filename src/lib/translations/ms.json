@@ -594,6 +594,7 @@
   "ui.localSaveFailed": "Tidak dapat menyimpan pada peranti ini",
   "ui.settingsDone": "Selesai",
   "ui.unconfirmed": "Dimuatkan secara tempatan — pelayan belum mengesahkan",
+  "ui.noProfileTitle": "Tiada profil",
   "ui.noProfileLocalOnly": "Anda menyemak imbas tanpa profil, jadi tetapan ini kekal dalam pelayar ini. Cipta profil untuk menyimpannya dan menggunakannya dalam Stremio.",
   "ui.bar": "Bar",
   "ui.styleGenreBadge": "Gaya lencana",

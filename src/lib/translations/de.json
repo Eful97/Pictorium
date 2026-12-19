@@ -915,6 +915,7 @@
   "ui.localSaveFailed": "Speichern auf diesem Gerät fehlgeschlagen",
   "ui.settingsDone": "Fertig",
   "ui.unconfirmed": "Lokal geladen — Server nicht bestätigt",
+  "ui.noProfileTitle": "Ohne Profil",
   "ui.noProfileLocalOnly": "Du bist ohne Profil unterwegs, daher bleiben diese Einstellungen nur in diesem Browser. Erstelle ein Profil, um sie zu speichern und in Stremio zu nutzen.",
   "ui.bulkNeedTv": "Mindestens eine Serie auswählen",
   "ui.customLoadingTitles": "Titel werden geladen…",

@@ -1,5 +1,6 @@
 "use client"
 
+import { toastTimer } from "./poster-save/toast-position"
 import { currentPathUuid, getStoredUserPassword, getStoredUserToken, isUserUnlocked } from "./user-token"
 import { hasAdminToken } from "./admin-token"
 import { t } from "./i18n"
@@ -288,7 +289,11 @@ let profilelessNoticeShown = false
 export function notifyProfilelessOnce(): void {
   if (profilelessNoticeShown) return
   profilelessNoticeShown = true
-  void import("sonner").then(({ toast }) => toast.info(t("ui.noProfileLocalOnly")))
+  void import("sonner").then(({ toast }) => toast.info(t("ui.noProfileTitle"), {
+      description: t("ui.noProfileLocalOnly"),
+      ...toastTimer(6000),
+    }),
+  )
 }
 
 /** Solo per i test: azzera le memo. */

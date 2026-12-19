@@ -551,6 +551,7 @@
   "ui.localSaveFailed": "이 기기에 저장하지 못했습니다",
   "ui.settingsDone": "완료",
   "ui.unconfirmed": "로컬에서 로드됨 — 서버 미확인",
+  "ui.noProfileTitle": "프로필 없음",
   "ui.noProfileLocalOnly": "프로필 없이 둘러보고 있어 이 설정은 이 브라우저에만 남습니다. 저장하고 Stremio에서 사용하려면 프로필을 만드세요.",
   "ui.bar": "바",
   "ui.styleGenreBadge": "배지 스타일",

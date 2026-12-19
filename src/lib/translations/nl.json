@@ -551,6 +551,7 @@
   "ui.localSaveFailed": "Opslaan op dit apparaat mislukt",
   "ui.settingsDone": "Gereed",
   "ui.unconfirmed": "Lokaal geladen — server niet bevestigd",
+  "ui.noProfileTitle": "Zonder profiel",
   "ui.noProfileLocalOnly": "Je bladert zonder profiel, dus deze instellingen blijven in deze browser. Maak een profiel om ze op te slaan en in Stremio te gebruiken.",
   "ui.bar": "Balk",
   "ui.styleGenreBadge": "Badgestijl",

@@ -316,55 +316,43 @@ input[type="range"]::-moz-range-thumb:active {
   }
 }
 
-/* Capsula a Pillola fluttuante dinamica (larghezza adattiva al contenuto).
-   NON sovrascrivere position/right/left/transform/transition: sonner impila i
-   toast in `position:absolute` e li muove con transform (--y,
+/* Card piatta (stile A) per TUTTI i toast. Il colore di tipo arriva da
+   --toast-accent / --toast-ink (varianti sotto): barra a sinistra, icona e
+   timer lo usano. NON sovrascrivere position/right/left/transform/transition:
+   sonner impila i toast in `position:absolute` e li muove con transform (--y,
    --lift-amount, --offset, --toasts-before) e con l'animazione di `height`.
-   Forzare position:relative, un right/left custom o una transition sul
-   transform disallinea lift/entry/exit: i toast si accavallano e "salgono"
-   fuori posto. Qui resta solo l'estetica (pillola, vetro, tipografia). */
+   Qui resta solo l'estetica; l'unica animazione custom è la barra timer
+   (::before, larghezza) e il pop dell'icona. */
 [data-sonner-toast] {
-  width: fit-content !important;
-  width: -moz-fit-content !important;
-  min-width: fit-content !important;
-  max-width: min(92vw, 540px) !important;
-  border-radius: 9999px !important;
-  padding: 9px 18px 9px 12px !important;
-  min-height: 40px !important;
+  --toast-accent: #e85d2a;
+  --toast-ink: #ff8c53;
+  /* min-width:fit-content batteva max-width (il min vince): un messaggio lungo
+     faceva una pillola da 800px+. Larghezza al contenuto, tetto 420px. */
+  width: max-content !important;
+  min-width: min(240px, 92vw) !important;
+  max-width: min(92vw, 420px) !important;
+  border-radius: 14px !important;
+  padding: 12px 16px 12px 14px !important;
+  min-height: 44px !important;
   box-sizing: border-box !important;
   display: inline-flex !important;
   align-items: center !important;
-  gap: 10px !important;
+  gap: 12px !important;
   font-family: var(--font-sans), system-ui, -apple-system, sans-serif !important;
-
-  /* Superficie Dark Obsidian Glass + Backlight Glow Arancio */
-  background:
-    radial-gradient(110% 140% at 0% 50%, rgba(232, 93, 42, 0.28) 0%, transparent 65%),
-    radial-gradient(90% 120% at 100% 50%, rgba(245, 158, 11, 0.12) 0%, transparent 60%),
-    linear-gradient(180deg, rgba(28, 22, 24, 0.94) 0%, rgba(14, 14, 17, 0.98) 100%) !important;
-  border: 1px solid rgba(232, 93, 42, 0.48) !important;
-
-  /* Vetro con forte sfocatura */
-  backdrop-filter: blur(20px) saturate(190%) !important;
-  -webkit-backdrop-filter: blur(20px) saturate(190%) !important;
-
-  /* Profondità e alone arancio */
+  background: #1b1a1d !important;
+  border: 1px solid #2e2b2f !important;
   box-shadow:
-    0 16px 40px -4px rgba(0, 0, 0, 0.75),
-    0 0 24px -2px rgba(232, 93, 42, 0.35),
-    inset 0 1px 0 rgba(255, 255, 255, 0.22),
-    inset 0 -1px 0 rgba(0, 0, 0, 0.5) !important;
+    inset 3px 0 0 var(--toast-accent),
+    0 8px 24px -6px rgba(0, 0, 0, 0.6) !important;
 }
 
-/* Toast con descrizione estesa (adattamento morbido del border radius) */
+/* Titolo + descrizione: icona allineata in alto */
 [data-sonner-toast]:has([data-description]) {
-  border-radius: 20px !important;
   align-items: flex-start !important;
-  padding: 12px 18px 12px 14px !important;
 }
 
 [data-sonner-toast]:has([data-description]) [data-icon] {
-  margin-top: 2px !important;
+  margin-top: 1px !important;
 }
 
 @media (max-width: 600px) {
@@ -391,30 +379,38 @@ input[type="range"]::-moz-range-thumb:active {
   overflow: hidden !important;
 }
 
-/* Riflesso liquido (Shimmer Sweep) sulla curva della pillola.
-   Solo fuori dallo stato expanded/removed: in expanded sonner usa lo STESSO
-   ::after come "ponte" di hover sopra il toast (bottom:100%) e deve restare
-   nativo e non clippato. Lo sweep anima background-position dentro la pillola
-   (nessun transform dell'elemento, quindi nessun overflow:hidden necessario:
-   il background è comunque ritagliato dal border-radius). */
-[data-sonner-toast]:not([data-expanded="true"]):not([data-removed="true"])::after {
+/* Barra timer su [data-content]::after. NON su ::before del toast: sonner lo
+   usa per swipe/exit e lì le sue regole (più specifiche) vincerebbero.
+   Durata da --toast-duration (default 3s = default sonner; chi usa una
+   duration custom la passa con toastTimer()). Pausa su data-expanded, lo
+   stesso flag su cui sonner ferma il suo timer. Nascosta per i toast dietro
+   lo stack (sonner nasconde i figli, non i pseudo del toast). */
+[data-sonner-toast] [data-content]::after {
   content: "";
   position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  background-image: linear-gradient(
-    105deg,
-    transparent 15%,
-    rgba(255, 255, 255, 0.04) 40%,
-    rgba(255, 255, 255, 0.26) 50%,
-    rgba(255, 255, 255, 0.04) 60%,
-    transparent 85%
-  );
-  background-repeat: no-repeat;
-  background-size: 220% 100%;
-  background-position: 130% 0;
+  left: 12px;
+  right: 12px;
+  bottom: 0;
+  height: 2px;
+  border-radius: 2px 2px 0 0;
+  background: var(--toast-accent);
+  transform-origin: left;
   pointer-events: none;
-  animation: toast-shimmer-sweep 1.1s cubic-bezier(0.16, 1, 0.3, 1) 0.12s 1 forwards;
+  animation: toast-timer var(--toast-duration, 3s) linear forwards;
+}
+[dir="rtl"] [data-sonner-toast] [data-content]::after { transform-origin: right; }
+[data-sonner-toast][data-expanded="true"] [data-content]::after { animation-play-state: paused; }
+@keyframes toast-timer {
+  from { transform: scaleX(1); }
+  to { transform: scaleX(0); }
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-sonner-toast] [data-content]::after { display: none; }
+}
+[dir="rtl"] [data-sonner-toast] {
+  box-shadow:
+    inset -3px 0 0 var(--toast-accent),
+    0 8px 24px -6px rgba(0, 0, 0, 0.6) !important;
 }
 
 /* Exit: nessun transform custom. Sonner anima --y (translateY) e opacity in
@@ -422,16 +418,13 @@ input[type="range"]::-moz-range-thumb:active {
    faceva uscire il toast "a mezz'aria" (translateY(-8px)/scale) invece che
    dal bordo della sezione. */
 
-/* Icona contenuta nella "Goccia" d'arancio */
+/* Icona: cerchio tinto col colore di tipo */
 [data-sonner-toast] [data-icon] {
   width: 24px !important;
   height: 24px !important;
   border-radius: 9999px !important;
-  background: linear-gradient(135deg, #ff8c53 0%, #e85d2a 55%, #c2410c 100%) !important;
-  box-shadow:
-    0 0 14px rgba(232, 93, 42, 0.75),
-    0 2px 6px rgba(0, 0, 0, 0.4),
-    inset 0 1px 1px rgba(255, 255, 255, 0.5) !important;
+  background: color-mix(in srgb, var(--toast-accent) 22%, transparent) !important;
+  box-shadow: none !important;
   display: flex !important;
   align-items: center !important;
   justify-content: center !important;
@@ -441,46 +434,27 @@ input[type="range"]::-moz-range-thumb:active {
   animation: droplet-pop 0.5s cubic-bezier(0.34, 1.56, 0.64, 1) both !important;
 }
 
-/* Respiro della goccia: glow forte nello ::after, animato solo in opacity */
-[data-sonner-toast] [data-icon]::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  pointer-events: none;
-  box-shadow:
-    0 0 22px rgba(232, 93, 42, 0.95),
-    0 0 8px #ff8c53;
-  opacity: 0;
-  animation: droplet-glow 3s ease-in-out 0.6s infinite;
-}
-
 [data-sonner-toast] [data-icon] svg {
   width: 13px !important;
   height: 13px !important;
-  color: #ffffff !important;
-  stroke: #ffffff !important;
-  stroke-width: 2.6 !important;
+  color: var(--toast-ink) !important;
+  stroke: var(--toast-ink) !important;
+  stroke-width: 2.4 !important;
 }
 
-/* Goccia liquida luminosa per i toast senza icona esplicita */
+/* Pallino piatto per i toast senza icona esplicita */
 [data-sonner-toast]:not(:has([data-icon])) [data-title]::before {
   content: "";
   display: inline-block;
-  width: 9px;
-  height: 9px;
+  width: 8px;
+  height: 8px;
   border-radius: 9999px;
-  background: linear-gradient(135deg, #ff9466 0%, #e85d2a 100%);
-  box-shadow:
-    0 0 10px rgba(232, 93, 42, 0.95),
-    0 0 3px #ff9466;
+  background: var(--toast-ink);
   margin-right: 9px;
   vertical-align: middle;
   transform: translateY(-1px);
   flex-shrink: 0;
-  animation:
-    droplet-pop 0.45s cubic-bezier(0.34, 1.56, 0.64, 1) both,
-    droplet-breathe 3s ease-in-out infinite 0.5s;
+  animation: droplet-pop 0.45s cubic-bezier(0.34, 1.56, 0.64, 1) both;
 }
 
 /* Contenuto e Tipografia */
@@ -493,13 +467,9 @@ input[type="range"]::-moz-range-thumb:active {
   flex: 1 1 auto !important;
 }
 
-/* Messaggi su riga singola: la pillola si allunga esattamente quanto serve al testo */
-[data-sonner-toast]:not(:has([data-description])) [data-title] {
-  white-space: nowrap !important;
-}
-
-/* Messaggi lunghi o con descrizione: vanno a capo fluidamente */
-[data-sonner-toast]:has([data-description]) [data-title],
+/* I messaggi brevi restano su una riga (la pillola si stringe al testo);
+   quelli lunghi vanno a capo entro max-width invece di allargare la pillola. */
+[data-sonner-toast] [data-title],
 [data-sonner-toast] [data-description] {
   white-space: normal !important;
   overflow-wrap: break-word !important;
@@ -512,7 +482,6 @@ input[type="range"]::-moz-range-thumb:active {
   line-height: 1.4 !important;
   color: #ffffff !important;
   letter-spacing: -0.01em !important;
-  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.6) !important;
 }
 
 [data-sonner-toast] [data-description] {
@@ -543,6 +512,46 @@ input[type="range"]::-moz-range-thumb:active {
   transform: scale(1.02) !important;
 }
 
+/* La X serve ai toast che restano di più o chiedono attenzione (error,
+   warning, info/notice); sui success da 3s sarebbe solo rumore. */
+[data-sonner-toast][data-type="error"],
+[data-sonner-toast][data-type="warning"],
+[data-sonner-toast][data-type="info"] {
+  padding-inline-end: 42px !important;
+}
+[data-sonner-toast]:not([data-type="error"]):not([data-type="warning"]):not([data-type="info"]) [data-close-button] {
+  display: none !important;
+}
+
+/* X di chiusura: dentro il toast (il clip overflow:hidden taglierebbe
+   l'offset nativo di sonner), sempre visibile, centrata sulla pillola e
+   allineata in alto per i toast multi-riga/card. Riserva spazio a destra. */
+[data-sonner-toast] [data-close-button] {
+  left: auto !important;
+  right: 8px !important;
+  top: 50% !important;
+  transform: translateY(-50%) !important;
+  width: 24px !important;
+  height: 24px !important;
+  opacity: 1 !important;
+}
+[dir="rtl"] [data-sonner-toast] [data-close-button] {
+  right: auto !important;
+  left: 8px !important;
+}
+[data-sonner-toast]:has([data-description]) [data-close-button] {
+  top: 10px !important;
+  transform: none !important;
+}
+[data-theme="light"] [data-sonner-toast] [data-close-button] {
+  color: var(--color-foreground) !important;
+  background: rgba(0, 0, 0, 0.06) !important;
+  border-color: rgba(0, 0, 0, 0.14) !important;
+}
+[data-theme="light"] [data-sonner-toast] [data-close-button]:hover {
+  color: var(--color-foreground) !important;
+}
+
 [data-sonner-toast] [data-close-button] {
   background: rgba(255, 255, 255, 0.08) !important;
   border: 1px solid rgba(255, 255, 255, 0.15) !important;
@@ -564,78 +573,14 @@ input[type="range"]::-moz-range-thumb:active {
   color: #ffffff !important;
 }
 
-/* --- Varianti di tipo --- */
-
-/* Successo (Arancio luminoso / Amber) */
-[data-sonner-toast][data-type="success"],
-[data-rich-colors="true"][data-sonner-toast][data-type="success"] {
-  border-color: rgba(232, 93, 42, 0.58) !important;
-  background:
-    radial-gradient(110% 140% at 0% 50%, rgba(232, 93, 42, 0.32) 0%, transparent 65%),
-    radial-gradient(90% 120% at 100% 50%, rgba(245, 158, 11, 0.14) 0%, transparent 60%),
-    linear-gradient(180deg, rgba(30, 22, 24, 0.94) 0%, rgba(14, 14, 17, 0.98) 100%) !important;
-  box-shadow:
-    0 16px 40px -4px rgba(0, 0, 0, 0.75),
-    0 0 28px -2px rgba(232, 93, 42, 0.42),
-    inset 0 1px 0 rgba(255, 255, 255, 0.24),
-    inset 0 -1px 0 rgba(0, 0, 0, 0.5) !important;
+/* --- Varianti di tipo: cambiano solo i due colori --- */
+[data-sonner-toast][data-type="error"] {
+  --toast-accent: #ef4444;
+  --toast-ink: #f87171;
 }
-[data-sonner-toast][data-type="success"] [data-icon] {
-  background: linear-gradient(135deg, #ff8c53 0%, #e85d2a 55%, #c2410c 100%) !important;
-  box-shadow:
-    0 0 14px rgba(232, 93, 42, 0.8),
-    0 2px 6px rgba(0, 0, 0, 0.4),
-    inset 0 1px 1px rgba(255, 255, 255, 0.5) !important;
-}
-
-/* Errore (Rosso corallo / rubino) */
-[data-sonner-toast][data-type="error"],
-[data-rich-colors="true"][data-sonner-toast][data-type="error"] {
-  border-color: rgba(239, 68, 68, 0.55) !important;
-  background:
-    radial-gradient(110% 140% at 0% 50%, rgba(239, 68, 68, 0.28) 0%, transparent 65%),
-    radial-gradient(90% 120% at 100% 50%, rgba(220, 38, 38, 0.12) 0%, transparent 60%),
-    linear-gradient(180deg, rgba(32, 20, 22, 0.94) 0%, rgba(16, 14, 16, 0.98) 100%) !important;
-  box-shadow:
-    0 16px 40px -4px rgba(0, 0, 0, 0.75),
-    0 0 28px -2px rgba(239, 68, 68, 0.38),
-    inset 0 1px 0 rgba(255, 255, 255, 0.24),
-    inset 0 -1px 0 rgba(0, 0, 0, 0.5) !important;
-}
-[data-sonner-toast][data-type="error"] [data-icon] {
-  background: linear-gradient(135deg, #f87171 0%, #ef4444 60%, #b91c1c 100%) !important;
-  box-shadow:
-    0 0 14px rgba(239, 68, 68, 0.8),
-    0 2px 6px rgba(0, 0, 0, 0.4),
-    inset 0 1px 1px rgba(255, 255, 255, 0.5) !important;
-}
-
-/* Warning (Ambra calda) */
-[data-sonner-toast][data-type="warning"],
-[data-rich-colors="true"][data-sonner-toast][data-type="warning"] {
-  border-color: rgba(245, 158, 11, 0.55) !important;
-  background:
-    radial-gradient(110% 140% at 0% 50%, rgba(245, 158, 11, 0.28) 0%, transparent 65%),
-    radial-gradient(90% 120% at 100% 50%, rgba(217, 119, 6, 0.12) 0%, transparent 60%),
-    linear-gradient(180deg, rgba(32, 26, 20, 0.94) 0%, rgba(16, 15, 14, 0.98) 100%) !important;
-  box-shadow:
-    0 16px 40px -4px rgba(0, 0, 0, 0.75),
-    0 0 28px -2px rgba(245, 158, 11, 0.38),
-    inset 0 1px 0 rgba(255, 255, 255, 0.24),
-    inset 0 -1px 0 rgba(0, 0, 0, 0.5) !important;
-}
-[data-sonner-toast][data-type="warning"] [data-icon] {
-  background: linear-gradient(135deg, #fbbf24 0%, #f59e0b 60%, #b45309 100%) !important;
-  box-shadow:
-    0 0 14px rgba(245, 158, 11, 0.8),
-    0 2px 6px rgba(0, 0, 0, 0.4),
-    inset 0 1px 1px rgba(255, 255, 255, 0.5) !important;
-}
-
-/* Info (Arancio Pictorium) */
-[data-sonner-toast][data-type="info"],
-[data-rich-colors="true"][data-sonner-toast][data-type="info"] {
-  border-color: rgba(232, 93, 42, 0.58) !important;
+[data-sonner-toast][data-type="warning"] {
+  --toast-accent: #f59e0b;
+  --toast-ink: #fbbf24;
 }
 
 /* Keyframes */
@@ -651,44 +596,6 @@ input[type="range"]::-moz-range-thumb:active {
   100% {
     transform: scale(1) rotate(0deg);
     opacity: 1;
-  }
-}
-
-@keyframes droplet-glow {
-  0%, 100% { opacity: 0; }
-  50% { opacity: 1; }
-}
-
-@keyframes droplet-breathe {
-  0%, 100% {
-    box-shadow:
-      0 0 14px rgba(232, 93, 42, 0.7),
-      0 2px 6px rgba(0, 0, 0, 0.4),
-      inset 0 1px 1px rgba(255, 255, 255, 0.5);
-  }
-  50% {
-    box-shadow:
-      0 0 22px rgba(232, 93, 42, 0.95),
-      0 0 8px #ff8c53,
-      0 2px 6px rgba(0, 0, 0, 0.4),
-      inset 0 1px 1px rgba(255, 255, 255, 0.6);
-  }
-}
-
-@keyframes toast-shimmer-sweep {
-  0% {
-    background-position: 130% 0;
-    opacity: 0;
-  }
-  15% {
-    opacity: 0.85;
-  }
-  85% {
-    opacity: 0.85;
-  }
-  100% {
-    background-position: -30% 0;
-    opacity: 0;
   }
 }
 
@@ -3211,8 +3118,14 @@ button.status-version:hover {
 [data-theme="light"] [data-sonner-toast] {
   background: var(--color-surface) !important;
   border-color: var(--color-border-strong) !important;
-  box-shadow: 0 8px 30px rgba(37,35,33,0.12) !important;
+  box-shadow: inset 3px 0 0 var(--toast-accent), 0 8px 30px rgba(37,35,33,0.12) !important;
 }
+[dir="rtl"][data-theme="light"] [data-sonner-toast] {
+  box-shadow: inset -3px 0 0 var(--toast-accent), 0 8px 30px rgba(37,35,33,0.12) !important;
+}
+[data-theme="light"] [data-sonner-toast] { --toast-ink: #c2410c; }
+[data-theme="light"] [data-sonner-toast][data-type="error"] { --toast-ink: #b91c1c; }
+[data-theme="light"] [data-sonner-toast][data-type="warning"] { --toast-ink: #b45309; }
 [data-theme="light"] [data-sonner-toast] [data-title],
 [data-theme="light"] [data-sonner-toast] [data-description] {
   color: var(--color-foreground) !important;

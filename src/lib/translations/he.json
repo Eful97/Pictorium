@@ -551,6 +551,7 @@
   "ui.localSaveFailed": "לא ניתן היה לשמור במכשיר זה",
   "ui.settingsDone": "סיום",
   "ui.unconfirmed": "נטען מקומית — השרת לא אישר",
+  "ui.noProfileTitle": "ללא פרופיל",
   "ui.noProfileLocalOnly": "הגלישה מתבצעת ללא פרופיל, ולכן ההגדרות האלה נשארות בדפדפן זה בלבד. יש ליצור פרופיל כדי לשמור אותן ולהשתמש בהן ב-Stremio.",
   "ui.bar": "סרגל",
   "ui.styleGenreBadge": "סגנון התג",

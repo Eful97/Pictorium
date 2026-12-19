@@ -551,6 +551,7 @@
   "ui.localSaveFailed": "Uložení do zařízení se nezdařilo",
   "ui.settingsDone": "Hotovo",
   "ui.unconfirmed": "Načteno lokálně — server nepotvrzen",
+  "ui.noProfileTitle": "Bez profilu",
   "ui.noProfileLocalOnly": "Procházíte bez profilu, takže tato nastavení zůstanou jen v tomto prohlížeči. Vytvořte si profil, abyste je uložili a mohli používat ve Stremiu.",
   "ui.bar": "Pruh",
   "ui.styleGenreBadge": "Styl odznaku",
