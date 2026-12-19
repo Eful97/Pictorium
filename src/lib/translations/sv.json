@@ -551,6 +551,7 @@
   "ui.localSaveFailed": "Kunde inte spara på den här enheten",
   "ui.settingsDone": "Klar",
   "ui.unconfirmed": "Läst in lokalt — servern inte bekräftad",
+  "ui.noProfileTitle": "Utan profil",
   "ui.noProfileLocalOnly": "Du surfar utan profil, så dessa inställningar stannar i denna webbläsare. Skapa en profil för att spara dem och använda dem i Stremio.",
   "ui.bar": "Stapel",
   "ui.styleGenreBadge": "Badgestil",

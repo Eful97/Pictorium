@@ -551,6 +551,7 @@
   "ui.localSaveFailed": "تعذّر الحفظ على هذا الجهاز",
   "ui.settingsDone": "تم",
   "ui.unconfirmed": "تم التحميل محليًا — الخادم غير مؤكد",
+  "ui.noProfileTitle": "بدون ملف شخصي",
   "ui.noProfileLocalOnly": "تتصفح بدون ملف، لذا تبقى هذه الإعدادات في هذا المتصفح. أنشئ ملفا لحفظها واستخدامها في Stremio.",
   "ui.bar": "شريط",
   "ui.styleGenreBadge": "نمط الشارة",

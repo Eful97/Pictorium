@@ -13,7 +13,7 @@ import { normalizeGenreName } from "./genre-normalize"
 import { http, ApiError } from "./http"
 import type { PosterSaveDeps, ThumbnailSettingsWrite } from "./poster-save/deps-types"
 export type { SaveConfigOverrides, ThumbnailSettingsWrite } from "./poster-save/deps-types"
-import { saveSuccessToastPosition } from "./poster-save/toast-position"
+import { saveSuccessToastPosition, toastTimer } from "./poster-save/toast-position"
 import { useSaveConfig } from "./poster-save/use-save-config"
 
 export function usePosterSave(deps: PosterSaveDeps) {
