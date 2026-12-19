@@ -967,7 +967,7 @@ export function DefaultsPosterPreview({ compact, floating, suspended, previewSha
       onClose={() => setZoomed(false)}
       labelledBy="defaults-preview-zoom-title"
       overlayClassName="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/80 backdrop-blur-md animate-fade-in"
-      className="max-w-3xl text-center min-w-0"
+      className="max-w-3xl text-center min-w-0 max-h-[calc(100dvh-2rem)] overflow-y-auto"
     >
       <h3 id="defaults-preview-zoom-title" className="sr-only">{demoTitle}</h3>
       {imgSrc && editorActive ? (

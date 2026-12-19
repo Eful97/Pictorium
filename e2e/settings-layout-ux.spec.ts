@@ -360,16 +360,11 @@ test.describe("mobile collapse + groups + footer", () => {
     await expect(page.getByPlaceholder(/cerca/i)).toBeVisible({ timeout: 30_000 })
     const panel = await openMobilePanel(page)
     await waitPreview(panel)
-    // Slot coherence mobile: Badge vs Preferenze. Mobile keeps a wider bound
-    // than the desktop-canonical 16px (desktop tests unchanged): the format
-    // slot carries 44px touch buttons (explicit target requirement) while
-    // the secondary slot is a text title — structurally ~18px apart. The
-    // bound still guards "no jump" on tab switches.
-    const badgeBox = await slotBox(panel)
+    // Mobile has no header slot (hidden by design: the format switch lives in
+    // the dialog header), so no slot-height coherence to check; just switch
+    // category back and forth like the old flow did.
     await panel.locator("#mobile-settings-category").selectOption("prefs")
     await page.waitForTimeout(400)
-    const prefsBox = await slotBox(panel)
-    expect(prefsBox.height).toBeLessThanOrEqual(badgeBox.height + 24)
     await panel.locator("#mobile-settings-category").selectOption("badge")
     await waitPreview(panel)
     // Let the remounted preview + any debounce settle before counting.
@@ -503,7 +498,7 @@ test.describe("mobile collapse + groups + footer", () => {
       .toContain("rank")
     // Landscape target: quality toggle (Informazioni tab) writes the
     // landscape profile only.
-    await panel.getByTestId("format-target-selector").getByText("Orizzontale", { exact: true }).click()
+    await panel.getByTestId("format-target-landscape").click()
     await panel.locator("#mobile-settings-category").selectOption("information")
     await expect(panel.getByTestId("badge-group-quality").filter({ visible: true })).toBeVisible()
     await panel.getByRole("switch", { name: "Qualità streaming" }).click()
@@ -549,9 +544,9 @@ test.describe("mobile collapse + groups + footer", () => {
       const controls = panel.getByTestId("settings-controls")
       const media = panel.getByTestId("defaults-preview-media")
       await expect(float).toBeVisible()
-      // Default: floating overlay snapped top-right; single preview owner.
+      // Default: floating overlay snapped bottom-right; single preview owner.
       await expect(float).toHaveAttribute("data-floating", "true")
-      await expect(float).toHaveAttribute("data-corner", "tr")
+      await expect(float).toHaveAttribute("data-corner", "br")
       await expect(media).toHaveCount(1)
       // The overlay consumes no layout: controls own a materially taller
       // body than the old clipped strip ever left (~52px).
@@ -570,7 +565,7 @@ test.describe("mobile collapse + groups + footer", () => {
       await expect(panel.getByTestId("settings-save")).toBeVisible()
       await expect(panel.getByTestId("settings-save-status")).toBeVisible()
       // Landscape edit target: 16/9 bounds, same safe-area containment.
-      await panel.getByTestId("format-target-selector").getByText("Orizzontale", { exact: true }).click()
+      await panel.getByTestId("format-target-landscape").click()
       await page.waitForTimeout(400)
       const landBox = (await media.boundingBox())!
       expect(landBox.width / landBox.height).toBeGreaterThan(1.5)
@@ -608,7 +603,7 @@ test.describe("mobile collapse + groups + footer", () => {
       await page.keyboard.press("Escape")
       await expect(landDialogs).toHaveCount(1)
       await expect(media).toBeVisible()
-      await panel.getByTestId("format-target-selector").getByText("Verticale", { exact: true }).click()
+      await panel.getByTestId("format-target-portrait").click()
       await page.waitForTimeout(400)
       // Pointer drag snaps to the nearest safe corner (bottom-left here),
       // staying contained and off the Save.
@@ -656,6 +651,9 @@ test.describe("mobile collapse + groups + footer", () => {
       expect(natural.w).toBeGreaterThan(0)
       expect(natural.h / natural.w).toBeGreaterThan(1.3)
       expect(natural.h / natural.w).toBeLessThan(1.7)
+      // The zoom modal scrolls: on short viewports the editor toolbar sits above
+      // the poster, so bring the image into view before measuring containment.
+      await enlarged.scrollIntoViewIfNeeded()
       const enlargedBox = (await enlarged.boundingBox())!
       const vp = page.viewportSize()!
       expect(enlargedBox.x).toBeGreaterThanOrEqual(-1)

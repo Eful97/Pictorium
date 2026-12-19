@@ -261,7 +261,7 @@ for (const viewport of [
     // runs on the Badge tab: the family preview reset (mounted by focusing
     // a family card) only exists off the default Preset tab.
     const mountFirst = dialog.locator(
-      'button:not([disabled]), input:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])',
+      'button:not([disabled]), input:not([disabled]), select:not([disabled]):not([tabindex="-1"]), [tabindex]:not([tabindex="-1"])',
     ).filter({ visible: true }).first()
     await expect(mountFirst).toBeFocused()
     if (viewport.width < 640) await dialog.locator("#mobile-settings-category").selectOption("badge")
@@ -282,7 +282,7 @@ for (const viewport of [
       .toBeGreaterThan(0)
     await page.waitForTimeout(500)
     const controls = dialog.locator(
-      'button:not([disabled]), input:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])',
+      'button:not([disabled]), input:not([disabled]), select:not([disabled]):not([tabindex="-1"]), [tabindex]:not([tabindex="-1"])',
     ).filter({ visible: true })
     const initialCount = await controls.count()
     expect(initialCount).toBeGreaterThan(3)
