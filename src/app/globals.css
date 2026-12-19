@@ -379,6 +379,13 @@ input[type="range"]::-moz-range-thumb:active {
   overflow: hidden !important;
 }
 
+/* Toast dietro lo stack collassato: sonner li nasconde (opacity 0 sui figli)
+   ma il <li> resta hit-testable; con i toast ora a più righe quello dietro
+   sporge e intercetta i click (es. il Save del footer settings). */
+[data-sonner-toast][data-front="false"]:not([data-expanded="true"]) {
+  pointer-events: none !important;
+}
+
 /* Barra timer su [data-content]::after. NON su ::before del toast: sonner lo
    usa per swipe/exit e lì le sue regole (più specifiche) vincerebbero.
    Durata da --toast-duration (default 3s = default sonner; chi usa una
