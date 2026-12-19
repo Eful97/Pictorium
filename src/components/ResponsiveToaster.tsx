@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { t } from "@/lib/i18n";
 import { Toaster } from "sonner";
 import { AlertCircle, AlertTriangle, Check, Info } from "lucide-react";
 
@@ -44,7 +45,10 @@ export function ResponsiveToaster() {
       // Burst di click ripetuti: mostra l'intero stack (sonner default 3
       // nasconderebbe i toast oltre il terzo finché i primi non scadono).
       visibleToasts={5}
-      closeButton={false}
+      // X dentro la card (posizionata via CSS); la mostrano solo error/warning/
+      // info, i success la nascondono (globals.css).
+      closeButton
+      toastOptions={{ closeButtonAriaLabel: t("ui.close") }}
       richColors={false}
       icons={{
         success: <Check className="w-3.5 h-3.5 stroke-[2.5]" />,

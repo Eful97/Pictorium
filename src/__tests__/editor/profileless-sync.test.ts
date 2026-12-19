@@ -115,7 +115,10 @@ describe("profileless editor on a multi-user instance", () => {
     notifyProfilelessOnce()
     await flush()
     expect(toastInfo).toHaveBeenCalledTimes(1)
-    expect(toastInfo).toHaveBeenCalledWith("ui.noProfileLocalOnly")
+    expect(toastInfo).toHaveBeenCalledWith(
+      "ui.noProfileTitle",
+      expect.objectContaining({ description: "ui.noProfileLocalOnly" }),
+    )
   })
 
   it("saveDefaults: no PUT from the multi-user root editor, notice instead of a failure", async () => {

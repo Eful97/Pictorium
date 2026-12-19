@@ -918,6 +918,7 @@
   "ui.localSaveFailed": "No se pudo guardar en este dispositivo",
   "ui.settingsDone": "Listo",
   "ui.unconfirmed": "Cargado localmente — servidor no confirmado",
+  "ui.noProfileTitle": "Sin perfil",
   "ui.noProfileLocalOnly": "Estás navegando sin perfil, así que esta configuración se queda en este navegador. Crea un perfil para guardarla y usarla en Stremio.",
   "ui.tvdbKey": "Clave API de TheTVDB",
   "ui.tvdbKeyPlaceholder": "Ingresa la clave API de TheTVDB...",

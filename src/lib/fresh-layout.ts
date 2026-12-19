@@ -125,6 +125,10 @@ import { resolveSeparateDisplayState } from "./poster-config"
  */
 export const FRESH_RANK_MAX = 100
 
+// PNG usati solo come input di composite in memoria (mai in cache né restituiti
+// al client): zlib level 0 = stessi pixel (lossless), niente costo di deflate.
+const INTERMEDIATE_PNG = { compressionLevel: 0 } as const
+
 /**
  * Whether a rank may draw the glass numeral. Anything else (zero,
  * negatives, non-integers, non-finite, above the accepted max, null) draws
@@ -1065,7 +1069,7 @@ export async function renderFreshGlassNumeral(
     width: Math.max(1, cropRight - cropLeft),
     height: Math.max(1, cropBottom - cropTop),
   }
-  const maskPng = await sharp(maskFull).extract(crop).png().toBuffer()
+  const maskPng = await sharp(maskFull).extract(crop).png(INTERMEDIATE_PNG).toBuffer()
   const layerW = crop.width
   const layerH = crop.height
 
@@ -1096,7 +1100,7 @@ export async function renderFreshGlassNumeral(
   const maskPlaced = await placeOverlayInRoi(maskPng, layerW, layerH, Math.round(dx), Math.round(dy), roiW, roiH)
   const maskCanvas = await sharp({ create: { width: roiW, height: roiH, channels: 4, background: transparent } })
     .composite(maskPlaced ? [{ input: maskPlaced.png, left: maskPlaced.left, top: maskPlaced.top }] : [])
-    .png()
+    .png(INTERMEDIATE_PNG)
     .toBuffer()
 
   // Artwork-derived frost fill (simplified frosted-glass approximation — no
@@ -1105,11 +1109,11 @@ export async function renderFreshGlassNumeral(
     .extract({ left: rx0, top: ry0, width: roiW, height: roiH })
     .blur(FRESH_GLASS_BLUR)
     .modulate({ brightness: 1.12, saturation: 1.15 })
-    .png()
+    .png(INTERMEDIATE_PNG)
     .toBuffer()
   const fillPng = await sharp(roiBlur)
     .composite([{ input: maskCanvas, blend: "dest-in" }])
-    .png()
+    .png(INTERMEDIATE_PNG)
     .toBuffer()
 
   // Light modeling clipped to the glyphs: sheen top, shade bottom.
@@ -1127,15 +1131,15 @@ export async function renderFreshGlassNumeral(
   // Same measured crop as the mask: the vertical light gradient keeps its
   // glyph alignment because every layer is cut from identical scratch
   // coordinates.
-  const modelPng = await sharp(modelFull).extract(crop).png().toBuffer()
+  const modelPng = await sharp(modelFull).extract(crop).png(INTERMEDIATE_PNG).toBuffer()
   const modelPlaced = await placeOverlayInRoi(modelPng, layerW, layerH, Math.round(dx), Math.round(dy), roiW, roiH)
   const modelCanvas = await sharp({ create: { width: roiW, height: roiH, channels: 4, background: transparent } })
     .composite(modelPlaced ? [{ input: modelPlaced.png, left: modelPlaced.left, top: modelPlaced.top }] : [])
-    .png()
+    .png(INTERMEDIATE_PNG)
     .toBuffer()
   const modelMasked = await sharp(modelCanvas)
     .composite([{ input: maskCanvas, blend: "dest-in" }])
-    .png()
+    .png(INTERMEDIATE_PNG)
     .toBuffer()
 
   // Beveled rim (renderFreshNumeralRim): bright gradient ring derived from
@@ -1143,7 +1147,7 @@ export async function renderFreshGlassNumeral(
   // construction, same frosted aesthetic as the fill/model above. Same
   // measured crop: ring and shadow keep their glyph alignment.
   const rimFull = (await renderFreshNumeralRim(box)).png
-  const rimPng = await sharp(rimFull).extract(crop).png().toBuffer()
+  const rimPng = await sharp(rimFull).extract(crop).png(INTERMEDIATE_PNG).toBuffer()
 
   const rimPlaced = await placeOverlayInRoi(rimPng, layerW, layerH, Math.round(dx), Math.round(dy), roiW, roiH)
   const png = await sharp({ create: { width: roiW, height: roiH, channels: 4, background: transparent } })
@@ -1152,7 +1156,7 @@ export async function renderFreshGlassNumeral(
       { input: modelMasked, left: 0, top: 0 },
       ...(rimPlaced ? [{ input: rimPlaced.png, left: rimPlaced.left, top: rimPlaced.top }] : []),
     ])
-    .png()
+    .png(INTERMEDIATE_PNG)
     .toBuffer()
   return { png, w: roiW, h: roiH, left: rx0, top: ry0 }
 }
@@ -1322,7 +1326,7 @@ export async function renderFreshLeftBlurStrip(
     }
   }
   const png = await sharp(overlay, { raw: { width: stripW, height: stripH, channels: 4 } })
-    .png()
+    .png(INTERMEDIATE_PNG)
     .toBuffer()
   return { png, w: stripW, h: stripH, left: 0, top: 0 }
 }
@@ -1460,7 +1464,7 @@ export async function prepareFreshReconstructedBackground(
   // pipeline re-decodes this buffer; PNG roundtrips bit-exactly so the
   // shifted region stays pixel-identical to the original decode.
   const png = await sharp(out, { raw: { width: W, height: H, channels: 4 } })
-    .png()
+    .png(INTERMEDIATE_PNG)
     .toBuffer()
   return { png, shiftX, CW: W, CH: H }
 }

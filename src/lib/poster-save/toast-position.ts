@@ -1,3 +1,4 @@
+import type { CSSProperties } from "react"
 
 /**
  * Per-title save success toast position: bottom-right on desktop (>= lg),
@@ -11,4 +12,13 @@ export function saveSuccessToastPosition(): "bottom-right" | undefined {
   } catch {
     return undefined
   }
+}
+
+/**
+ * Duration + CSS var that drives the toast timer bar (globals.css,
+ * `--toast-duration`): keep bar and sonner's real timer in sync for toasts
+ * with a custom duration.
+ */
+export function toastTimer(ms: number): { duration: number; style: CSSProperties } {
+  return { duration: ms, style: { "--toast-duration": `${ms}ms` } as CSSProperties }
 }

@@ -918,6 +918,7 @@
   "ui.localSaveFailed": "Échec de l'enregistrement sur cet appareil",
   "ui.settingsDone": "Terminé",
   "ui.unconfirmed": "Chargé localement — serveur non confirmé",
+  "ui.noProfileTitle": "Sans profil",
   "ui.noProfileLocalOnly": "Vous naviguez sans profil : ces réglages restent dans ce navigateur. Créez un profil pour les enregistrer et les utiliser dans Stremio.",
   "ui.tvdbKey": "Clé API TheTVDB",
   "ui.tvdbKeyPlaceholder": "Saisissez la clé API TheTVDB...",

@@ -551,6 +551,7 @@
   "ui.localSaveFailed": "Salvarea pe acest dispozitiv a eșuat",
   "ui.settingsDone": "Gata",
   "ui.unconfirmed": "Încărcat local — server neconfirmat",
+  "ui.noProfileTitle": "Fără profil",
   "ui.noProfileLocalOnly": "Navighezi fără profil, deci aceste setări rămân în acest browser. Creează un profil pentru a le salva și a le utiliza în Stremio.",
   "ui.bar": "Bară",
   "ui.styleGenreBadge": "Stil insignă",
