@@ -727,7 +727,7 @@ export function useSaveConfig(deps: PosterSaveDeps) {
       if (!overrides.silent) {
         const successPosition = saveSuccessToastPosition()
         import("sonner").then(({ toast }) => toast.success(t("ui.saveSuccess"), {
-          duration: 2500,
+          ...toastTimer(2500),
           ...(successPosition ? { position: successPosition } : {}),
         }))
       }

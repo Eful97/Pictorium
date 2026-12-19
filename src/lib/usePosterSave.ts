@@ -232,7 +232,7 @@ export function usePosterSave(deps: PosterSaveDeps) {
       // Same desktop override as the full save; top-center inherited below lg. Errors unchanged.
       const coverSuccessPosition = saveSuccessToastPosition()
       import("sonner").then(({ toast }) => toast.success(t("ui.saveSuccess"), {
-        duration: 2500,
+        ...toastTimer(2500),
         ...(coverSuccessPosition ? { position: coverSuccessPosition } : {}),
       }))
       await loadMappings()

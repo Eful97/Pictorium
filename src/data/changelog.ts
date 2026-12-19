@@ -35,6 +35,7 @@ export const CHANGELOG: ChangelogRelease[] = [
     title: "Release 2.0.4",
     items: [
       { type: "perf", text: "Fresh posters are generated faster the first time, before they reach the cache" },
+      { type: "fix", text: "The enlarged poster preview now scrolls on small phones, so the poster is never cut off" },
       { type: "feature", text: "Notifications have a cleaner card look, long messages no longer stretch across the screen, and warnings and errors can be dismissed with a close button" },
     ],
   },

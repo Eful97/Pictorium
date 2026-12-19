@@ -622,7 +622,7 @@ describe("save success toast position (desktop bottom-right, mobile top-center)"
     })
     expect(ok).toBe(true)
     await vi.waitFor(() => expect(toast.success).toHaveBeenCalledTimes(1))
-    expect(vi.mocked(toast.success).mock.calls[0]?.[1]).toEqual({ duration: 2500, position: "bottom-right" })
+    expect(vi.mocked(toast.success).mock.calls[0]?.[1]).toEqual({ duration: 2500, style: { "--toast-duration": "2500ms" }, position: "bottom-right" })
   })
 
   it("saveConfig mobile/tablet (<1024, 390/768): success toast inherits global top-center (no override)", async () => {
@@ -636,7 +636,7 @@ describe("save success toast position (desktop bottom-right, mobile top-center)"
     })
     expect(ok).toBe(true)
     await vi.waitFor(() => expect(toast.success).toHaveBeenCalledTimes(1))
-    expect(vi.mocked(toast.success).mock.calls[0]?.[1]).toEqual({ duration: 2500 })
+    expect(vi.mocked(toast.success).mock.calls[0]?.[1]).toEqual({ duration: 2500, style: { "--toast-duration": "2500ms" } })
     expect(vi.mocked(toast.success).mock.calls[0]?.[1]).not.toHaveProperty("position")
   })
 
@@ -651,7 +651,7 @@ describe("save success toast position (desktop bottom-right, mobile top-center)"
     })
     expect(ok).toBe(true)
     await vi.waitFor(() => expect(toast.success).toHaveBeenCalledTimes(1))
-    expect(vi.mocked(toast.success).mock.calls[0]?.[1]).toEqual({ duration: 2500, position: "bottom-right" })
+    expect(vi.mocked(toast.success).mock.calls[0]?.[1]).toEqual({ duration: 2500, style: { "--toast-duration": "2500ms" }, position: "bottom-right" })
   })
 
   it("saveCoverOnly mobile/tablet (<1024): success toast inherits global top-center (no override)", async () => {
@@ -665,7 +665,7 @@ describe("save success toast position (desktop bottom-right, mobile top-center)"
     })
     expect(ok).toBe(true)
     await vi.waitFor(() => expect(toast.success).toHaveBeenCalledTimes(1))
-    expect(vi.mocked(toast.success).mock.calls[0]?.[1]).toEqual({ duration: 2500 })
+    expect(vi.mocked(toast.success).mock.calls[0]?.[1]).toEqual({ duration: 2500, style: { "--toast-duration": "2500ms" } })
     expect(vi.mocked(toast.success).mock.calls[0]?.[1]).not.toHaveProperty("position")
   })
 
