@@ -1325,7 +1325,7 @@ async function roundedArtworkCard(
     `<svg xmlns="http://www.w3.org/2000/svg" width="${cardW}" height="${cardH}" viewBox="0 0 ${cardW} ${cardH}">` +
     `<rect width="${cardW}" height="${cardH}" rx="${r}" ry="${r}" fill="#ffffff"/></svg>`
   const mask = await renderSVG(maskSvg, cardW)
-  return sharp(cover).composite([{ input: mask, blend: "dest-in" }]).png().toBuffer()
+  return sharp(cover).composite([{ input: mask, blend: "dest-in" }]).png(INTERMEDIATE_PNG).toBuffer()
 }
 
 async function cardShadowLayer(cardW: number, cardH: number, radius: number): Promise<{ png: Buffer; w: number; h: number; pad: number }> {
@@ -2118,6 +2118,6 @@ export async function renderCardPoster(input: CardLayoutInput): Promise<Buffer> 
     .resize(CW, CH, { fit: "fill" })
     .ensureAlpha()
     .composite(composites)
-    .png()
+    .png(INTERMEDIATE_PNG)
     .toBuffer()
 }
