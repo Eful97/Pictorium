@@ -159,6 +159,10 @@ import {
   MAX_SEPARATE_RATINGS,
 } from "./ratings"
 
+// PNG usati solo come input di composite in memoria (mai in cache né restituiti
+// al client): zlib level 0 = stessi pixel (lossless), niente costo di deflate.
+const INTERMEDIATE_PNG = { compressionLevel: 0 } as const
+
 /** One resolved rating value (already validated upstream, no fetching here). */
 export interface CardRatingValue {
   readonly id: string
@@ -1951,7 +1955,7 @@ export async function renderCardPoster(input: CardLayoutInput): Promise<Buffer> 
     try {
       trimmed = await sharp(fitted.png)
         .extract({ left: ink.minX, top: ink.minY, width: trimW, height: trimH })
-        .png()
+        .png(INTERMEDIATE_PNG)
         .toBuffer()
     } catch {
       return null
@@ -2064,7 +2068,7 @@ export async function renderCardPoster(input: CardLayoutInput): Promise<Buffer> 
             const png =
               dw === ow && dh === oh
                 ? ov.png
-                : await sharp(ov.png).resize(dw, dh, { fit: "inside" }).png().toBuffer()
+                : await sharp(ov.png).resize(dw, dh, { fit: "inside" }).png(INTERMEDIATE_PNG).toBuffer()
             const baseOx = band.x0 + Math.floor((band.w - dw) / 2)
             const baseOy = band.y0 + Math.floor((band.h - dh) / 2)
             const ox = mox === 0 ? baseOx : clampInt(baseOx + mox, 0, Math.max(0, CW - dw))
