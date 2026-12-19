@@ -30,6 +30,14 @@ export interface ChangelogRelease {
  *  (which bumps on every commit and would leave the dot permanently on). */
 export const CHANGELOG: ChangelogRelease[] = [
   {
+    version: "2.0.4",
+    date: "2026-12-19",
+    title: "Release 2.0.4",
+    items: [
+      { type: "perf", text: "Fresh posters are generated faster the first time, before they reach the cache" },
+    ],
+  },
+  {
     version: "2.0.3",
     date: "2026-12-18",
     title: "Release 2.0.3",
