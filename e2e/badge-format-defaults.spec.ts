@@ -408,7 +408,7 @@ test.describe("Badge Verticale/Orizzontale: isolation + persistence", () => {
     // for every primary tab): geometry proof, not just visibility.
     const formatTarget = dialog.getByTestId("format-target-selector")
     await expect(formatTarget).toBeVisible()
-    await expect(formatTarget.getByText("Verticale", { exact: true })).toHaveAttribute(
+    await expect(formatTarget.getByTestId("format-target-portrait")).toHaveAttribute(
       "aria-pressed",
       "true",
     )
@@ -448,7 +448,7 @@ test.describe("Badge Verticale/Orizzontale: isolation + persistence", () => {
     p = await nextPreview(
       seen,
       async () => {
-        await formatTarget.getByText("Orizzontale", { exact: true }).click()
+        await formatTarget.getByTestId("format-target-landscape").click()
       },
       (u) =>
         u.searchParams.get("shape") === "landscape" &&
@@ -578,7 +578,7 @@ test.describe("Badge Verticale/Orizzontale: isolation + persistence", () => {
     // target (pressed state) plus the last preview transport prove it.
     await dialog.getByRole("tab", { name: "Trasforma", exact: true }).click()
     await expect(dialog.getByRole("tabpanel", { name: "Trasforma" })).toBeVisible()
-    await expect(formatTarget.getByText("Orizzontale", { exact: true })).toHaveAttribute(
+    await expect(formatTarget.getByTestId("format-target-landscape")).toHaveAttribute(
       "aria-pressed",
       "true",
     )
@@ -592,7 +592,7 @@ test.describe("Badge Verticale/Orizzontale: isolation + persistence", () => {
     // the last preview transport instead of waiting for a new request.
     await gotoTab(dialog, "Badge")
     await expect(dialog.getByTestId("ranking-presentation")).toBeVisible()
-    await expect(formatTarget.getByText("Orizzontale", { exact: true })).toHaveAttribute(
+    await expect(formatTarget.getByTestId("format-target-landscape")).toHaveAttribute(
       "aria-pressed",
       "true",
     )
@@ -613,7 +613,7 @@ test.describe("Badge Verticale/Orizzontale: isolation + persistence", () => {
     await expect(
       dialog.getByTestId("badge-extra-style-wrap").filter({ visible: true }),
     ).toBeVisible()
-    await expect(formatTarget.getByText("Orizzontale", { exact: true })).toHaveAttribute(
+    await expect(formatTarget.getByTestId("format-target-landscape")).toHaveAttribute(
       "aria-pressed",
       "true",
     )
@@ -629,7 +629,7 @@ test.describe("Badge Verticale/Orizzontale: isolation + persistence", () => {
     p = await nextPreview(
       seen,
       async () => {
-        await formatTarget.getByText("Verticale", { exact: true }).click()
+        await formatTarget.getByTestId("format-target-portrait").click()
       },
       (u) =>
         u.searchParams.get("shape") === "poster" &&
@@ -691,7 +691,7 @@ test.describe("Badge Verticale/Orizzontale: isolation + persistence", () => {
     p = await nextPreview(
       seen2,
       async () => {
-        await formatTarget2.getByText("Orizzontale", { exact: true }).click()
+        await formatTarget2.getByTestId("format-target-landscape").click()
       },
       (u) =>
         u.searchParams.get("shape") === "landscape" &&
@@ -764,7 +764,7 @@ test.describe("Badge Verticale/Orizzontale: isolation + persistence", () => {
     p = await nextPreview(
       seen,
       async () => {
-        await formatTarget.getByText("Orizzontale", { exact: true }).click()
+        await formatTarget.getByTestId("format-target-landscape").click()
       },
       (u) =>
         u.searchParams.get("shape") === "landscape" &&
@@ -806,7 +806,7 @@ test.describe("Badge Verticale/Orizzontale: isolation + persistence", () => {
     p = await nextPreview(
       seen,
       async () => {
-        await formatTarget.getByText("Verticale", { exact: true }).click()
+        await formatTarget.getByTestId("format-target-portrait").click()
       },
       (u) =>
         u.searchParams.get("shape") === "poster" &&

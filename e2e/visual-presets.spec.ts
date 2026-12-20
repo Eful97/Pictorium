@@ -113,6 +113,10 @@ test("personal styles are saved on the server and can be applied from another de
     // manage disclosure below): the preset tile sits above its delete row.
     expect(deleteBox!.y).toBeGreaterThan(presetBox!.y)
     await secondPage.screenshot({ path: "artifacts/personal-visual-presets-mobile.png" })
+    // On phones the floating preview sits over the last row's delete button:
+    // move it to another corner first, like a user would (corner-cycle).
+    const cornerCycle = secondPage.getByTestId("floating-preview-corner")
+    if (await cornerCycle.isVisible()) await cornerCycle.click()
     const deleted = secondPage.waitForResponse((res) => res.url().includes("/api/defaults/presets") && res.request().method() === "DELETE")
     await secondDialog.getByRole("button", { name: `Elimina ${name}`, exact: true }).click()
     // Delete is staged too (89a2ec74): the global Save sends it.

@@ -174,11 +174,8 @@ test.describe("Trasforma Verticale/Orizzontale preview-only", () => {
     let p = await waitPreview(seen)
     expect(p.get("shape")).toBe("poster")
     expect(p.get("gradHeight")).toBe("30")
-    // Preset gallery thumbnails (plain <img>) live only on the Preset tab:
-    // prove them rendered here, before the switch to Trasforma unmounts them.
-    // The ready-made gallery ("Configurazioni rapide") is collapsed by default
-    // and loads no thumbnail until opened (b642add7).
-    await dialog.getByRole("button", { name: /Configurazioni rapide/ }).click()
+    // The ready-made gallery ("Configurazioni rapide") is open by default
+    // (defaultOpen), so no click: a click would collapse it.
     const gallery = dialog.locator('img[src*="/api/poster/"]')
     await expect.poll(() => gallery.count(), { timeout: 30_000 }).toBeGreaterThan(0)
     await expect
@@ -237,7 +234,7 @@ test.describe("Trasforma Verticale/Orizzontale preview-only", () => {
     p = await nextPreview(
       seen,
       async () => {
-        await formatTarget.getByText("Orizzontale", { exact: true }).click()
+        await formatTarget.getByTestId("format-target-landscape").click()
       },
       (u) => u.searchParams.get("shape") === "landscape",
     )
@@ -274,7 +271,7 @@ test.describe("Trasforma Verticale/Orizzontale preview-only", () => {
     p = await nextPreview(
       seen,
       async () => {
-        await formatTarget.getByText("Verticale", { exact: true }).click()
+        await formatTarget.getByTestId("format-target-portrait").click()
       },
       (u) => u.searchParams.get("shape") === "poster",
     )
@@ -324,7 +321,7 @@ test.describe("Trasforma Verticale/Orizzontale preview-only", () => {
     p = await nextPreview(
       seen,
       async () => {
-        await page.locator(".settings-panel:visible").getByTestId("format-target-selector").getByText("Orizzontale", { exact: true }).click()
+        await page.locator(".settings-panel:visible").getByTestId("format-target-selector").getByTestId("format-target-landscape").click()
       },
       (u) => u.searchParams.get("shape") === "landscape",
     )
@@ -347,7 +344,7 @@ test.describe("Trasforma Verticale/Orizzontale preview-only", () => {
     p = await nextPreview(
       seen,
       async () => {
-        await page.locator(".settings-panel:visible").getByTestId("format-target-selector").getByText("Verticale", { exact: true }).click()
+        await page.locator(".settings-panel:visible").getByTestId("format-target-selector").getByTestId("format-target-portrait").click()
       },
       (u) => u.searchParams.get("shape") === "poster",
     )

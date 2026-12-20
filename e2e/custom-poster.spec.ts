@@ -123,11 +123,14 @@ test.describe("customPosterUrl in Miei poster", () => {
     await expect(tileBroken).toHaveAttribute("src", FALLBACK_B)
     await expect.poll(() => widthOf(tileBroken), { timeout: 15_000 }).toBeGreaterThan(0)
 
-    // Orizzontale: backdrop, custom ignorato
+    // Orizzontale: la vista si apre in verticale (db7379ed); col filtro
+    // Orizzontale la tile mostra il backdrop, custom ignorato
+    await page.locator('button[title="Orizzontale"]').click()
     const tileLand = page.locator('img[alt="Orizzontale Custom"]')
     await tileLand.scrollIntoViewIfNeeded()
     await expect(tileLand).toHaveAttribute("src", BACKDROP)
     expect(await tileLand.getAttribute("src")).not.toBe(CUSTOM_IGNORED)
+    await page.locator('button[title="Verticale"]').click()
 
     // Cambio URL dopo errore SENZA reload: dopo il PUT, il toggle di formato
     // di UN'ALTRA tile ricarica i mapping e la tile rotta — stessa istanza
@@ -137,8 +140,17 @@ test.describe("customPosterUrl in Miei poster", () => {
     await tileAction(page, "Custom Valido", "Imposta come orizzontale")
     await expect(tileBroken).toHaveAttribute("src", CUSTOM_NEW, { timeout: 15_000 })
     await expect.poll(() => widthOf(tileBroken), { timeout: 15_000 }).toBeGreaterThan(0)
-    // Ripristino stato seed per indipendenza tra test
-    await tileAction(page, "Custom Valido", "Imposta come verticale")
+    // Ripristino stato seed per indipendenza tra test. Dopo db7379ed la tile
+    // resta nella vista verticale (menu: sempre "Imposta come orizzontale"),
+    // quindi si ripristina via API.
+    await page.evaluate(async () => {
+      const r = await fetch("/api/mappings/movie:9001", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ posterShape: "poster" }),
+      })
+      if (!r.ok) throw new Error(`PUT: ${r.status}`)
+    })
   })
 
   test("ingrandimento: custom valido, fallback su rotto, landscape, nuovo URL dopo errore", async ({ page }) => {
@@ -167,7 +179,8 @@ test.describe("customPosterUrl in Miei poster", () => {
     await page.keyboard.press("Escape")
     await expect(dialog).not.toBeVisible()
 
-    // Ingrandimento landscape: backdrop, custom ignorato
+    // Ingrandimento landscape: backdrop, custom ignorato (filtro Orizzontale)
+    await page.locator('button[title="Orizzontale"]').click()
     await tileAction(page, "Orizzontale Custom", "Anteprima rapida")
     await expect(dialog).toBeVisible()
     const lightLand = dialog.locator('img[alt="Orizzontale Custom"]')
@@ -175,6 +188,7 @@ test.describe("customPosterUrl in Miei poster", () => {
     await expect.poll(() => widthOf(lightLand), { timeout: 15_000 }).toBeGreaterThan(0)
     await page.keyboard.press("Escape")
     await expect(dialog).not.toBeVisible()
+    await page.locator('button[title="Verticale"]').click()
 
     // Nuovo URL dopo errore: l'ingrandimento mostra la nuova immagine caricata
     await putCustom(page, "movie:9002", CUSTOM_NEW)

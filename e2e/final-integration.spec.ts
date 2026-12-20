@@ -189,8 +189,13 @@ test.describe("onboarding replay wiring", () => {
     await page.getByRole("button", { name: "Italiano" }).click()
     await page.getByRole("button", { name: "Italia" }).click()
     await page.getByRole("button", { name: "Salta questo passaggio" }).click()
+    // The setup flow continues with "Create your preset": skip it too.
+    await page.getByTestId("preset-wizard-nav").getByRole("button", { name: "Salta", exact: true }).click()
 
-    // After the wizard, the new action checklist appears despite the legacy flag.
+    // After the wizard the tour opens stepped aside (never stacked on the
+    // wizard): the checklist is one tap away on the reopen pill, despite the
+    // legacy flag.
+    await page.getByTestId("onboarding-reopen").click()
     await expect(page.getByTestId("onboarding-checklist")).toBeVisible({ timeout: 15_000 })
 
     // Dismiss persists per-namespace (booleans only: no keys or secrets).
