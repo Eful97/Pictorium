@@ -1,6 +1,6 @@
 "use client"
 
-import { Palette, Sparkles, type LucideIcon } from "lucide-react"
+import { Palette, SeparatorVertical, Sparkles, Star, type LucideIcon } from "lucide-react"
 import type { ReactNode } from "react"
 import { useT } from "@/lib/contexts/TranslationContext"
 import { usePosterEditor } from "@/lib/contexts/PosterEditorContext"
@@ -59,7 +59,7 @@ export function GenreStyleSection({ shape, onPreviewFamilyChange, styleDisabled,
         />
         </fieldset>
         <div className="pt-2 space-y-1.5">
-          <label className="text-[11px] text-muted font-medium block">{t("ui.genreSeparator")}</label>
+          <label className="text-[11px] text-muted font-medium flex items-center gap-1.5"><SeparatorVertical className="w-3.5 h-3.5 text-sky-400" />{t("ui.genreSeparator")}</label>
           <div role="group" aria-label={t("ui.genreSeparator")} className="flex flex-wrap gap-1">
             {GENRE_SEPARATORS.map((sep) => {
               const pressed = ed.defaultGenreSeparator === sep
@@ -81,7 +81,7 @@ export function GenreStyleSection({ shape, onPreviewFamilyChange, styleDisabled,
           <p className="text-[10px] text-muted italic leading-tight">{t("ui.genreSeparatorHint")}</p>
         </div>
         <div className="pt-2 space-y-1.5">
-          <label className="text-[11px] text-muted font-medium block">{t("ui.genreStarTone")}</label>
+          <label className="text-[11px] text-muted font-medium flex items-center gap-1.5"><Star className="w-3.5 h-3.5 text-amber-400" />{t("ui.genreStarTone")}</label>
           <div role="group" aria-label={t("ui.genreStarTone")} className="flex flex-wrap gap-1">
             {GENRE_STAR_TONES.map((tone) => {
               const pressed = ed.defaultGenreStarTone === tone
