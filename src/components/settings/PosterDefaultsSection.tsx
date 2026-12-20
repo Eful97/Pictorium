@@ -8,8 +8,8 @@ import { Toggle } from "@/components/Toggle"
 import { RequiresSaveBadge } from "@/components/settings/RequiresSaveBadge"
 
 /**
- * Default poster (staged, stesso Save): tutte e tre le card vivono in
- * Preferenze, lì dove l'utente cerca le basi globali dell'aspetto.
+ * Default poster (staged, stesso Save): tutte e tre le card vivono nella
+ * tab Poster (formato e basi, maiuscolo dei testi, loghi).
  */
 
 function Card({ id, title, desc, icon, active, requiresSave, children }: { id: string; title: string; desc?: string; icon: ReactNode; active: boolean; requiresSave?: boolean; children: ReactNode }) {
@@ -50,7 +50,7 @@ function ToggleRow({ label, hint, icon, value, onChange }: { label: string; hint
 
 const dim = "w-4 h-4 text-zinc-400 shrink-0"
 
-/** Preset: formato di consegna e basi automatiche. */
+/** Poster: formato di consegna e basi automatiche. */
 export function PosterBaseDefaults({ active }: { active: boolean }) {
   const { t } = useT()
   const ed = usePosterEditor()
@@ -99,7 +99,7 @@ export function PosterBaseDefaults({ active }: { active: boolean }) {
   )
 }
 
-/** Informazioni: maiuscolo dei testi badge. */
+/** Poster: maiuscolo dei testi badge. */
 export function PosterTextDefaults({ active }: { active: boolean }) {
   const { t } = useT()
   const ed = usePosterEditor()
@@ -123,7 +123,7 @@ export function PosterTextDefaults({ active }: { active: boolean }) {
   )
 }
 
-/** Trasforma: wordmark automatico e adattamento logo. */
+/** Poster: ombra logo, wordmark automatico e adattamento logo. */
 export function PosterLogoDefaults({ active }: { active: boolean }) {
   const { t } = useT()
   const ed = usePosterEditor()

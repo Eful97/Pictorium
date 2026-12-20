@@ -4,7 +4,7 @@
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { act, fireEvent, screen } from "@testing-library/react"
-import { PrefsPanel } from "@/components/settings/PrefsPanel"
+import { PosterLogoDefaults } from "@/components/settings/PosterDefaultsSection"
 import { shouldSkipServerSync } from "@/lib/guest-guard"
 import { t } from "@/lib/i18n"
 import { renderWithCtx } from "@/__tests__/test-utils"
@@ -74,7 +74,7 @@ describe("logo shadow global toggle", () => {
   }
 
   it("renders in the logos card, defaults ON and persists both states", async () => {
-    renderWithCtx(<PrefsPanel active />)
+    renderWithCtx(<PosterLogoDefaults active />)
     await settle()
     const toggle = screen.getByRole("switch", { name: t("ui.logoShadow") })
     expect(toggle).toHaveAttribute("aria-checked", "true")

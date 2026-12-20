@@ -8,19 +8,10 @@ import { Toggle } from "@/components/Toggle"
 import { ThemeToggle } from "@/components/ThemeToggle"
 import { CHART_REGIONS, GLOBAL_REGION_CODE } from "@/lib/regions"
 import { UI_LANGUAGES } from "@/lib/utils"
-import { PosterBaseDefaults, PosterLogoDefaults } from "@/components/settings/PosterDefaultsSection"
 import { RequiresSaveBadge } from "@/components/settings/RequiresSaveBadge"
+import { ImmediateBadge } from "@/components/settings/ImmediateBadge"
 
-/** Marca i controlli che si applicano subito, senza passare dal Save del footer. */
-function ImmediateBadge({ label }: { label: string }) {
-  return (
-    <span className="ml-2 inline-flex items-center rounded-full bg-emerald-500/15 px-2 py-0.5 text-[10px] font-semibold text-emerald-300 align-middle">
-      {label}
-    </span>
-  )
-}
-
-/** Scheda Prefs (localizzazione, metadati episodi, default rotazione/poster, aspetto). Estratta da SettingsPanel: solo JSX + context. */
+/** Scheda Prefs (localizzazione, metadati episodi, rotazione automatica, aspetto). Estratta da SettingsPanel: solo JSX + context. */
 export function PrefsPanel({ active }: { active: boolean }) {
   const lang = usePSelector((v) => v.lang)
   const pickLang = usePSelector((v) => v.pickLang)
@@ -46,7 +37,7 @@ export function PrefsPanel({ active }: { active: boolean }) {
         <p className="text-[11px] text-zinc-400 leading-relaxed -mt-1.5">{t("ui.prefsLanguageDesc")}</p>
         <div className="space-y-3 pt-1">
           <div className="flex items-center justify-between gap-3">
-            <span className="text-zinc-200 text-xs sm:text-sm font-medium">{t("ui.chooseLanguage")}<ImmediateBadge label={t("ui.appliedImmediately")} /></span>
+            <span className="text-zinc-200 text-xs sm:text-sm font-medium">{t("ui.chooseLanguage")}<ImmediateBadge /></span>
             <select
               value={lang}
               onChange={(e) => {
@@ -251,13 +242,7 @@ export function PrefsPanel({ active }: { active: boolean }) {
         </fieldset>
       </section>
 
-      {/* Gruppo 4: Stile Poster — formato di consegna e basi automatiche */}
-      <PosterBaseDefaults active={active} />
-
-      {/* Gruppo 5: Loghi — wordmark automatico e adattamento logo */}
-      <PosterLogoDefaults active={active} />
-
-      {/* Gruppo 6: Aspetto dell'interfaccia — tema e tinta dinamica */}
+      {/* Gruppo 4: Aspetto dell'interfaccia — tema e tinta dinamica */}
       <section
         aria-labelledby="prefs-appearance-title"
         className="bg-surface/50 border border-surface2/60 rounded-xl p-4 space-y-3.5 shadow-sm"
@@ -265,7 +250,7 @@ export function PrefsPanel({ active }: { active: boolean }) {
         <h3 id="prefs-appearance-title" className="font-semibold text-zinc-100 text-sm flex items-center gap-2">
           <Sun className="w-4 h-4 text-accent-orange" />
           <span>{t("ui.commonAppearance")}</span>
-          <ImmediateBadge label={t("ui.appliedImmediately")} />
+          <ImmediateBadge />
         </h3>
         <p className="text-[11px] text-zinc-400 leading-relaxed -mt-1.5">{t("ui.prefsAppearanceDesc")}</p>
         <fieldset className="min-w-0 border-0 p-0 m-0">
@@ -274,7 +259,7 @@ export function PrefsPanel({ active }: { active: boolean }) {
             <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 py-1.5">
               <span className="text-zinc-200 text-xs sm:text-sm font-medium flex items-center gap-2">
                 <Sun className="w-4 h-4 text-accent-orange shrink-0" />
-                <span>{t("ui.theme") || "Tema"}</span>
+                <span>{t("ui.theme")}</span>
               </span>
               <ThemeToggle showLabels />
             </div>

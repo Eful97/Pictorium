@@ -2,17 +2,18 @@ import type { SettingsTabId } from "@/lib/settings-tab"
 
 /** Voci cercabili del pannello impostazioni: chiave i18n del controllo → tab che lo ospita. */
 export const SETTINGS_SEARCH_INDEX: ReadonlyArray<{ key: string; tab: SettingsTabId }> = [
-  // Preferenze — stile poster (formato, basi, loghi) · Informazioni — maiuscolo
-  { key: "ui.posterShape", tab: "prefs" },
-  { key: "ui.disableCleanPosters", tab: "prefs" },
-  { key: "ui.portraitBackdropFallback", tab: "prefs" },
-  { key: "ui.autoWordmark", tab: "prefs" },
-  { key: "ui.logoFitPortrait", tab: "prefs" },
-  { key: "ui.logoFitLandscape", tab: "prefs" },
-  { key: "ui.uppercaseBottom", tab: "information" },
+  // Poster — formato, basi, loghi, maiuscolo
+  { key: "ui.posterShape", tab: "poster" },
+  { key: "ui.disableCleanPosters", tab: "poster" },
+  { key: "ui.portraitBackdropFallback", tab: "poster" },
+  { key: "ui.logoShadow", tab: "poster" },
+  { key: "ui.autoWordmark", tab: "poster" },
+  { key: "ui.logoFitPortrait", tab: "poster" },
+  { key: "ui.logoFitLandscape", tab: "poster" },
+  { key: "ui.uppercaseBottom", tab: "poster" },
   { key: "ui.genreSeparator", tab: "badge" },
   { key: "ui.genreStarTone", tab: "badge" },
-  { key: "ui.uppercaseTop", tab: "information" },
+  { key: "ui.uppercaseTop", tab: "poster" },
   // Informazioni
   { key: "ui.badgeGenre", tab: "information" },
   { key: "ui.badgeGenreShort", tab: "information" },
@@ -55,4 +56,7 @@ export const SETTINGS_SEARCH_INDEX: ReadonlyArray<{ key: string; tab: SettingsTa
   { key: "ui.exportJson", tab: "data" },
   { key: "ui.importJson", tab: "data" },
   { key: "ui.settingsTabData", tab: "data" },
+  { key: "ui.settingsTabSecurity", tab: "security" },
+  { key: "ui.pinSecurityTitle", tab: "security" },
+  { key: "ui.adminTokenTitle", tab: "security" },
 ]

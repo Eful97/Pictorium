@@ -63,7 +63,6 @@ describe("Repeat guided setup integration (DataPanel guard -> wizard -> tour)", 
           exportData={vi.fn()}
           importData={vi.fn()}
           setSettingsOpen={vi.fn()}
-          multiUserOn={false}
           requestAction={guard}
         />
         {wizardOpen && (

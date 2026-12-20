@@ -15,9 +15,10 @@ import { TagsNetworksSection } from "@/components/settings/TagsNetworksSection"
 import { TransformPanel } from "@/components/settings/TransformPanel"
 import { PositionPanel } from "@/components/settings/PositionPanel"
 import { DataPanel } from "@/components/settings/DataPanel"
+import { SecurityPanel } from "@/components/settings/SecurityPanel"
 import { ApiKeysSection } from "@/components/settings/ApiKeysSection"
 import { SettingsSearch } from "@/components/settings/SettingsSearch"
-import { PosterTextDefaults } from "@/components/settings/PosterDefaultsSection"
+import { PosterBaseDefaults, PosterLogoDefaults, PosterTextDefaults } from "@/components/settings/PosterDefaultsSection"
 import { PrefsPanel } from "@/components/settings/PrefsPanel"
 import { PresetsPanel } from "@/components/settings/PresetsPanel"
 import { ThumbnailSettingsSection } from "@/components/settings/ThumbnailSettingsSection"
@@ -46,6 +47,9 @@ import {
   RectangleVertical,
   RectangleHorizontal,
   Clapperboard,
+  Library,
+  Lock,
+  Frame,
 } from "lucide-react"
 import { DefaultsPosterPreview } from "@/components/settings/DefaultsPosterPreview"
 import { FloatingPreview, type FloatingPreviewCorner } from "@/components/settings/FloatingPreview"
@@ -55,8 +59,8 @@ import { usePSelector } from "@/lib/context"
 import { usePreviewDemoMedia } from "@/lib/defaults-preview-media"
 import type { BackupExportOptions, BackupImportOptions } from "@/lib/useMappingsStore"
 
-type PrimaryTabId = "preset" | "information" | "badge" | "tags" | "transform" | "position"
-type SecondaryTabId = "prefs" | "data" | "catalogs" | "spazio"
+type PrimaryTabId = "preset" | "poster" | "information" | "badge" | "tags" | "transform" | "position"
+type SecondaryTabId = "prefs" | "data" | "catalogs" | "spazio" | "security"
 type TabId = PrimaryTabId | SecondaryTabId
 
 /** Ordered keyword-list equality (draft vs live) for staged dirtiness. */
@@ -66,6 +70,7 @@ function sameKeywordList(a: readonly string[], b: readonly string[]): boolean {
 
 const PRIMARY_TABS: ReadonlyArray<{ id: PrimaryTabId; labelKey: string; icon: typeof Sparkles }> = [
   { id: "preset", labelKey: "ui.settingsTabPreset", icon: Sparkles },
+  { id: "poster", labelKey: "ui.poster", icon: Frame },
   // The former Classifiche tab was folded into the two tabs that own its
   // controls: the on/off masters live in Informazioni and the ranking style /
   // priority order live in Badge. Deep links alias it (normalizeTab below).
@@ -78,8 +83,9 @@ const PRIMARY_TABS: ReadonlyArray<{ id: PrimaryTabId; labelKey: string; icon: ty
 
 const SECONDARY_TABS: ReadonlyArray<{ id: SecondaryTabId; labelKey: string; icon: typeof SlidersHorizontal }> = [
   { id: "prefs", labelKey: "ui.settingsTabPrefs", icon: SlidersHorizontal },
-  { id: "catalogs", labelKey: "ui.catalogsTitle", icon: SlidersHorizontal },
+  { id: "catalogs", labelKey: "ui.catalogsTitle", icon: Library },
   { id: "spazio", labelKey: "ui.settingsTabSpace", icon: KeyRound },
+  { id: "security", labelKey: "ui.settingsTabSecurity", icon: Lock },
   { id: "data", labelKey: "ui.settingsTabData", icon: Database },
 ]
 
@@ -103,6 +109,7 @@ function normalizeTab(tab: string | null): TabId | null {
   if (tab === "rankings") return "badge"
   if (
     tab === "preset" ||
+    tab === "poster" ||
     tab === "information" ||
     tab === "tags" ||
     tab === "trasforma" ||
@@ -110,6 +117,7 @@ function normalizeTab(tab: string | null): TabId | null {
     tab === "prefs" ||
     tab === "data" ||
     tab === "catalogs" ||
+    tab === "security" ||
     tab === "spazio"
   ) {
     return (tab === "trasforma" ? "transform" : tab) as TabId
@@ -593,7 +601,7 @@ export function SettingsPanel({ setSettingsOpen, exportData, importData, mobile 
             ? t("ui.synced")
             : t("ui.settingsNotSavedYet")
 
-  const isPrimary = activeTab !== "prefs" && activeTab !== "data" && activeTab !== "catalogs" && activeTab !== "spazio"
+  const isPrimary = isPrimaryTabId
   const showPreview = isPrimary
   // Miniature uses the 16:9 thumbnail canvas for the preview column/card.
   const previewIsLandscape = editTargetShape !== "portrait"
@@ -610,6 +618,7 @@ export function SettingsPanel({ setSettingsOpen, exportData, importData, mobile 
   const thumbnailControlsActive =
     thumbnailTarget &&
     (activeTab === "preset" ||
+      activeTab === "poster" ||
       activeTab === "information" ||
       activeTab === "badge" ||
       activeTab === "tags" ||
@@ -1060,6 +1069,9 @@ export function SettingsPanel({ setSettingsOpen, exportData, importData, mobile 
         )}
         <div className="min-w-0 min-h-0 flex-1 overflow-y-auto p-3 sm:p-6 space-y-3 sm:space-y-4 md:col-start-1 md:row-start-1" data-testid="settings-controls" data-scroll="settings-controls">
           <PresetsPanel shape={controlShape} demoMedia={previewDemoMedia} active={activeTab === "preset" && !thumbnailTarget} />
+          <PosterBaseDefaults active={activeTab === "poster" && !thumbnailTarget} />
+          <PosterTextDefaults active={activeTab === "poster" && !thumbnailTarget} />
+          <PosterLogoDefaults active={activeTab === "poster" && !thumbnailTarget} />
           <BadgeDefaultsSection
             active={activeTab === "information" && !thumbnailTarget}
             shape={controlShape}
@@ -1069,7 +1081,6 @@ export function SettingsPanel({ setSettingsOpen, exportData, importData, mobile 
             onPreviewFamilyChange={setPreviewFamily}
             presetsEnabled={false}
           />
-          <PosterTextDefaults active={activeTab === "information" && !thumbnailTarget} />
           <BadgeDefaultsSection
             active={activeTab === "badge" && !thumbnailTarget}
             shape={controlShape}
@@ -1146,12 +1157,12 @@ export function SettingsPanel({ setSettingsOpen, exportData, importData, mobile 
               <TraktAccountSection active={activeTab === "spazio"} onRequestExternalAction={requestAction} />
             </div>
           )}
+          <SecurityPanel active={activeTab === "security"} multiUserOn={multiUserOn} />
           <DataPanel
             active={activeTab === "data"}
             exportData={exportData}
             importData={importData}
             setSettingsOpen={setSettingsOpen}
-            multiUserOn={multiUserOn}
             requestAction={requestAction}
             afterBackup={
               /* API keys sit between Backup and Diagnostics inside DataPanel;
