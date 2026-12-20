@@ -8,6 +8,7 @@ import { ChevronLeft, Lock, ArrowRight, ShieldCheck } from "lucide-react"
 import { isMultiUserServer } from "@/lib/guest-guard"
 import { currentPathUuid } from "@/lib/user-token"
 import { OnboardingChecklistBody, type OnboardingChecklistBodyProps } from "@/components/OnboardingChecklistBody"
+import { PresetWizardBody } from "@/components/PresetWizard"
 
 /** Griglia scorrevole con sfumatura in basso finché c'è altro da scorrere:
  *  senza, l'ultima riga tagliata non dice che la lista continua. */
@@ -52,6 +53,12 @@ interface SetupWizardProps {
    * il wizard finisce come prima e la guida si apre a parte.
    */
   checklist?: OnboardingChecklistBodyProps
+  /**
+   * Opzionale: dopo regione/PIN propone il configuratore del preset (saltabile,
+   * chiede la chiave TMDB se manca). Chiamato se il preset è stato creato: il
+   * chiamante chiude il wizard e apre la rifinitura. Senza, il passo non esiste.
+   */
+  onPresetCreated?: () => void
 }
 
 /**
@@ -61,9 +68,9 @@ interface SetupWizardProps {
  * 3. protezione con PIN (solo in single-user: in multi-user ogni utente ha la sua password),
  * 4. (opzionale) guida di primo avvio con percorsi e checklist.
  */
-export function LangPicker({ onPickLang, onPickRegion, onDone, skipPin, checklist }: SetupWizardProps) {
+export function LangPicker({ onPickLang, onPickRegion, onDone, skipPin, checklist, onPresetCreated }: SetupWizardProps) {
   const { t } = useT()
-  const [step, setStep] = useState<"lang" | "region" | "pin" | "start">("lang")
+  const [step, setStep] = useState<"lang" | "region" | "pin" | "preset" | "start">("lang")
   const [pin, setPin] = useState("")
   const [pinError, setPinError] = useState<string | null>(null)
   const [pinLoading, setPinLoading] = useState(false)
@@ -93,7 +100,8 @@ export function LangPicker({ onPickLang, onPickRegion, onDone, skipPin, checklis
 
   // Fine di regione/PIN: il passo guida se previsto, altrimenti chiude.
   const finishSetup = () => {
-    if (checklist) setStep("start")
+    if (onPresetCreated) setStep("preset")
+    else if (checklist) setStep("start")
     else onDone()
   }
 
@@ -154,6 +162,7 @@ export function LangPicker({ onPickLang, onPickRegion, onDone, skipPin, checklis
 
   const getTitle = () => {
     if (step === "start") return t("ui.onboardingActionTitle")
+    if (step === "preset") return t("ui.presetWizardTitle")
     if (step === "pin") return t("ui.setupPinTitle")
     if (step === "region") return t("ui.setupRegionTitle")
     return t("ui.welcome")
@@ -161,6 +170,7 @@ export function LangPicker({ onPickLang, onPickRegion, onDone, skipPin, checklis
 
   const getSubtitle = () => {
     if (step === "start") return t("ui.onboardingActionDesc")
+    if (step === "preset") return t("ui.presetWizardIntro")
     if (step === "pin") return t("ui.setupPinSubtitle")
     if (step === "region") return t("ui.setupRegionSubtitle")
     return t("ui.welcomeSubtitle")
@@ -276,13 +286,26 @@ export function LangPicker({ onPickLang, onPickRegion, onDone, skipPin, checklis
           </div>
         )}
 
+        {step === "preset" && onPresetCreated && (
+          <div key="preset" className="surface-card p-5 sm:p-6 rounded-3xl animate-step-enter max-w-2xl mx-auto">
+            <PresetWizardBody
+              mode="setup"
+              onFinished={(created) => {
+                if (created) onPresetCreated()
+                else if (checklist) setStep("start")
+                else onDone()
+              }}
+            />
+          </div>
+        )}
+
         {step === "start" && checklist && (
           <div key="start" className="surface-card grid gap-3 p-5 sm:p-6 rounded-3xl animate-step-enter max-w-md mx-auto">
             <OnboardingChecklistBody {...checklist} hideDescription />
           </div>
         )}
 
-        {step !== "lang" && step !== "start" && (
+        {step !== "lang" && step !== "start" && step !== "preset" && (
           <button
             type="button"
             onClick={() => setStep(step === "pin" ? "region" : "lang")}

@@ -9,10 +9,10 @@ import { LangPicker } from "@/components/LangPicker"
 import { HomeStatusStrip } from "@/components/HomeStatusStrip"
 import { currentPathUuid, isUserUnlocked, requestUserUnlock, USER_UNLOCK_EVENT } from "@/lib/user-token"
 import { requestSettingsTab } from "@/lib/settings-tab"
-import { ONBOARDING_INSTALL_OPENED_EVENT, dismissOnboarding, readOnboardingProgress } from "@/lib/onboarding-progress"
+import { ONBOARDING_INSTALL_OPENED_EVENT } from "@/lib/onboarding-progress"
 import { useOnboardingReplayIntent } from "@/lib/use-onboarding-replay"
 import { isMultiUserServer } from "@/lib/guest-guard"
-import { Settings, Plug, QrCode, Images, Library, KeyRound, Clapperboard, Users, ListOrdered } from "lucide-react"
+import { Sparkles, Settings, Plug, QrCode, Images, Library, KeyRound, Clapperboard, Users, ListOrdered } from "lucide-react"
 import { DesktopCommunityLinks, MobileCommunityLinks } from "@/components/HeaderCommunityLinks"
 import { ThemeToggle } from "@/components/ThemeToggle"
 import { useNavPill } from "@/components/NavPill"
@@ -36,6 +36,7 @@ const CommunityView = dynamic(() => import("@/components/CommunityView").then((m
 const EditView = dynamic(() => import("@/components/EditView"), { ssr: false, loading: () => <div className="h-64 flex items-center justify-center text-xs text-zinc-500 animate-pulse">…</div> })
 const ProxyModal = dynamic(() => import("@/components/ProxyModal").then((m) => m.ProxyModal), { ssr: false })
 const InstallModal = dynamic(() => import("@/components/InstallModal").then((m) => m.InstallModal), { ssr: false })
+const PresetWizardModal = dynamic(() => import("@/components/PresetWizard").then((m) => m.PresetWizardModal), { ssr: false })
 const OnboardingTour = dynamic(() => import("@/components/OnboardingTour").then((m) => m.OnboardingTour), { ssr: false })
 const PinLockModal = dynamic(() => import("@/components/PinLockModal").then((m) => m.PinLockModal), { ssr: false })
 const UserUnlockModal = dynamic(() => import("@/components/UserUnlockModal").then((m) => m.UserUnlockModal), { ssr: false })
@@ -59,8 +60,6 @@ export function AppShell() {
   const router = usePSelector((v) => v.router)
   const mappings = usePSelector((v) => v.mappings)
   const allMappings = usePSelector((v) => v.allMappings)
-  const tmdbKey = usePSelector((v) => v.tmdbKey)
-  const serverHasTmdbKey = usePSelector((v) => v.serverHasTmdbKey)
   const thumbnailCount = allMappings.filter((m) => m.mediaType === "tv" && hasThumbnailCustomization(m)).length
   const orderingCount = allMappings.filter((m) => m.mediaType === "tv" && !!m.episodeGroupId).length
   const selected = usePSelector((v) => v.selected)
@@ -144,6 +143,17 @@ export function AppShell() {
 
 
   const [installOpen, setInstallOpen] = useState(false)
+  const [presetWizardOpen, setPresetWizardOpen] = useState(false)
+  useEffect(() => {
+    const open = () => setPresetWizardOpen(true)
+    window.addEventListener("pictorium:preset-wizard-open", open)
+    return () => window.removeEventListener("pictorium:preset-wizard-open", open)
+  }, [])
+  // Preset created by the guided builder: review it on the Preset tab (staged, confirmed with Save).
+  const openCreatedPreset = useCallback(() => {
+    requestSettingsTab("preset")
+    setSettingsOpen(true)
+  }, [setSettingsOpen])
 
   // Explicit onboarding replay ("Repeat guided setup"): transient intent,
   // scoped to the requesting namespace and consumed once when the setup
@@ -169,34 +179,6 @@ promotePendingReplay()
 if (shownChecklist) setWizardChecklistFor({ userId: currentUserId })
 }, [promotePendingReplay, setShowLangPicker, currentUserId])
 const tourStartStepped = wizardChecklistFor !== null && wizardChecklistFor.userId === currentUserId
-
-// Installation already opened in a previous session (persisted, booleans only):
-// read when the wizard opens, never during render (no hydration mismatch).
-const [wizardInstallOpened, setWizardInstallOpened] = useState(false)
-useEffect(() => {
-if (showLangPicker) setWizardInstallOpened(readOnboardingProgress(currentUserId)?.installOpened === true)
-}, [showLangPicker, currentUserId])
-
-// Wizard checklist step: same destinations as the tour. Every action closes
-// the wizard first; skip persists the namespaced dismissal and retires any
-// replay so the tour never comes back for a space that just said "skip".
-const wizardChecklist = {
-hasKey: !!tmdbKey || serverHasTmdbKey,
-hasSavedPoster: (mappings ?? []).length > 0,
-installOpened: wizardInstallOpened,
-onInstall: () => { handleWizardDone(true); setInstallOpen(true) },
-onCustomize: () => { handleWizardDone(true); router.push("search") },
-onOpenKeySettings: () => {
-handleWizardDone(true)
-requestSettingsTab("spazio")
-setSettingsOpen(true)
-},
-onSkip: () => {
-dismissOnboarding(currentUserId)
-handleWizardDone(true)
-clearActiveReplay()
-},
-}
 
 // First-use onboarding: the tour checklist advances when the install modal
   // actually opens (real action, not the click) — including toolbar opens.
@@ -306,8 +288,8 @@ clearActiveReplay()
         <LangPicker
           onPickLang={pickLang}
           onPickRegion={(regionCode) => { regionActions.applyRegion(regionCode) }}
-          onDone={() => handleWizardDone()}
-checklist={wizardChecklist}
+          onDone={() => handleWizardDone(true)}
+          onPresetCreated={() => { openCreatedPreset(); handleWizardDone(true) }}
           skipPin={isUserPath || uuidShortcutVisible}
         />
       )}
@@ -449,6 +431,21 @@ checklist={wizardChecklist}
             <span>{t("ui.installHub")}</span>
           </button>
 
+          {/* Guided preset builder: icon-only, right of Install Hub */}
+          <button
+            type="button"
+            data-modal-origin
+            data-testid="preset-wizard-open"
+            onClick={() => { if (!toolbarLocked) setPresetWizardOpen(true) }}
+            disabled={toolbarLocked}
+            aria-disabled={toolbarLocked || undefined}
+            aria-label={t("ui.presetWizardOpen")}
+            title={t("ui.presetWizardOpen")}
+            className="flex items-center justify-center w-8 h-8 rounded-xl text-zinc-300 hover:bg-white/10 active:scale-[0.97] transition duration-150 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+          >
+            <Sparkles className="w-3.5 h-3.5 text-accent-orange" />
+          </button>
+
           <div className="h-4 w-px bg-white/10 mx-0.5" />
 
           {/* Proxy Modal */}
@@ -575,6 +572,7 @@ checklist={wizardChecklist}
         )}
 
         <ProxyModal isOpen={proxyOpen} onClose={() => setProxyOpen(false)} />
+        {presetWizardOpen && <PresetWizardModal onClose={() => setPresetWizardOpen(false)} onCreated={() => { setPresetWizardOpen(false); openCreatedPreset() }} />}
         <InstallModal isOpen={installOpen} onClose={() => setInstallOpen(false)} posterUrlPattern={urlPattern} posterUrlPatternImdb={urlPatternImdb} posterUrlPatternAuto={urlPatternAuto} posterUrlPatternNuvio={urlPatternNuvio} posterUrlPatternNuvioImdb={urlPatternNuvioImdb} posterUrlPatternNuvioAuto={urlPatternNuvioAuto} />
         <div key={view} className={view === "edit" ? "animate-view-enter" : "animate-view-enter inner-view"}>
           {view === "search" ? <SearchView /> : view === "myposters" ? <MyPostersView /> : view === "thumbnails" ? <ThumbnailsView /> : view === "orderings" ? <OrderingsView /> : view === "cataloghi" ? <CataloghiView /> : view === "community" ? <CommunityView /> : <EditView />}
