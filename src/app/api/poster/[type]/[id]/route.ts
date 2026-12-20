@@ -21,6 +21,7 @@ import {
 } from "@/lib/poster-runtime-cache"
 import { type EffectiveAccentMeta } from "@/lib/effective-accent"
 import { resolveFinalRankWithListContext, sanitizePortraitBaseBackdropPath } from "@/lib/poster-params-hardening"
+import { PRE_SAMPLE_FLAG } from "@/lib/pre-effects"
 import { DEMO_SAMPLE_RANK, NEUTRAL_SAMPLE_FLAG, isNeutralSampleRequest } from "@/lib/demo-samples"
 import {
   STD_H,
@@ -545,7 +546,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<RouteP
     const {
       qQualityParam, rankingEnabledEarly, preJw, preDigital, effectiveCustomUrl, wikidataRaceTimedOut,
       backdropCustomForFetch, originalBase, logoFetch, backdropFetch, rankingResult, animeRankResult,
-      rawLiveQuality, preReleaseDetected, preInTheaters, wikidataResult, tmdbKeywords, imdbTop250, ageCert,
+      rawLiveQuality, preReleaseDetected: preReleaseDetectedReal, preInTheaters, wikidataResult, tmdbKeywords, imdbTop250, ageCert,
       ...pendingRating
     } = await fetchRenderData({
       req, hardenedParams, mediaType, tmdbId, mapping, earlyEffMapping, sd, earlyEffSd, configOverride,
@@ -555,6 +556,8 @@ export async function GET(req: NextRequest, { params }: { params: Promise<RouteP
       preAnimeRank, renderAbort, neutralSample,
     }, artwork, titleMeta, { aggregatedRating, multiRatingOnly, ratingAbort })
     ;({ aggregatedRating, multiRatingOnly, ratingAbort } = pendingRating)
+    // Settings/wizard preview only: paint the pre-digital effect on a sample movie (never real data, never cached).
+    const preReleaseDetected = preReleaseDetectedReal || (demoSamples && hardenedParams.get(PRE_SAMPLE_FLAG) === "1")
 
     // Base portrait: l'URL custom vince solo se scaricato e validato,
     // altrimenti vale il TMDB (fallback parallelo, mai seriale).

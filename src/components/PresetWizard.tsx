@@ -22,6 +22,8 @@ import { BadgeStyleSelector } from "@/components/ui"
 import { RatingSourceIcon } from "@/components/RatingSourceIcon"
 import { UI_RATING_SOURCES } from "@/lib/rating-weights"
 import { Modal } from "@/components/ui/Modal"
+import { Toggle } from "@/components/Toggle"
+import { PRE_EFFECTS_ALL, parsePreEffects, serializePreEffects } from "@/lib/pre-effects"
 import { SeparateRatingsStylePicker } from "@/components/ui/SeparateRatingsStylePicker"
 import {
   RankingAppearanceSelector, legacyExtraStyleForRank, rankingAppearanceValue, rankVariantValue, resolveRankVariant,
@@ -52,6 +54,7 @@ const NAME_FORM = "preset-wizard-name"
 const QUESTION_KEYS: Record<WizardQuestionId, { q: string; hint?: string }> = {
   atmo: { q: "ui.presetWizardQAtmo", hint: "ui.presetWizardQAtmoHint" },
   rateSources: { q: "ui.presetWizardQSources", hint: "ui.presetWizardQSourcesHint" },
+  pre: { q: "ui.preRelease", hint: "ui.preReleaseHint" },
   watch: { q: "ui.presetWizardQWatch", hint: "ui.presetWizardQWatchHint" },
   type: { q: "ui.presetWizardQType", hint: "ui.presetWizardQTypeHint" },
   rank: { q: "ui.presetWizardQRank", hint: "ui.presetWizardQRankHint" },
@@ -113,6 +116,7 @@ export function PresetWizardBody({ mode, onFinished }: { mode: "setup" | "full";
   const previewFamily: DefaultsPreviewFamily | null =
     currentQ === "rank" ? "rank"
     : currentQ === "extra" ? "extra"
+    : currentQ === "pre" ? "pre"
     : currentQ === "rate" || currentQ === "rateMode" || currentQ === "rateSources" ? (answers.rate === "separate" ? "ratings" : "genre")
     : currentQ === "qual" ? "quality"
     : null
@@ -124,13 +128,14 @@ export function PresetWizardBody({ mode, onFinished }: { mode: "setup" | "full";
         { tmdbKey, userId, configToken: localConfigToken, lang, demoMedia, previewShape: "portrait", previewFamily, neutralSample: !demoMedia, presetOwned: true },
       ).url
       // The demo title has no chart position: give the ranking badge a sample so every style shows.
-      return values.defaultRankingBadges ? `${built}&rank=${PREVIEW_SAMPLE_RANK}` : built
+      return values.defaultRankingBadges && previewFamily !== "pre" ? `${built}&rank=${PREVIEW_SAMPLE_RANK}` : built
     } catch { return null }
   }, [phase, ed, values, tmdbKey, userId, localConfigToken, lang, previewFamily, demoMedia])
   useEffect(() => { setImgFailed(false) }, [previewUrl])
 
   const q = flow[idx]
   const family = phase === "style" ? styleFamilyFor(q, answers) : null
+  const preFx = parsePreEffects(answers.preEffects ?? PRE_EFFECTS_ALL)
   const sources = answers.sources ?? base.defaultRatingSources ?? DEFAULT_SOURCES
   // `nextFlow`: the rate answer can add/remove the rating follow-ups right after it.
   const advance = (nextFlow = flow, done = answered) => {
@@ -351,7 +356,29 @@ export function PresetWizardBody({ mode, onFinished }: { mode: "setup" | "full";
                   )
                 })}
               </div>
-            ) : <div className="mt-4 flex flex-wrap gap-2">{yesNo(q)}</div>}
+            ) : (
+              <>
+                <div className="mt-4 flex flex-wrap gap-2">{yesNo(q)}</div>
+                {q === "pre" && answers.pre && (
+                  <div className="mt-4 space-y-1.5 rounded-xl border border-white/10 bg-white/[0.03] p-3" data-testid="preset-wizard-prefx">
+                    {([
+                      { key: "blur", label: "ui.preFxBlur", off: false },
+                      { key: "gray", label: "ui.preFxGray", off: false },
+                      // Logo is a modifier of the grey: without grey it does nothing.
+                      { key: "logo", label: "ui.preFxLogo", off: !preFx.gray },
+                    ] as const).map((o) => (
+                      <div key={o.key} className={`flex items-center justify-between ${o.off ? "opacity-50" : ""}`}>
+                        <span className="text-xs text-zinc-300">{t(o.label)}</span>
+                        <Toggle
+                          value={preFx[o.key]} disabled={o.off} label={t(o.label)}
+                          onChange={(v) => setAnswers((a) => ({ ...a, preEffects: serializePreEffects({ ...parsePreEffects(a.preEffects), [o.key]: v }) }))}
+                        />
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </>
+            )}
           </div>
         )}
 

@@ -11,6 +11,12 @@ export interface PreEffects {
 
 export const PRE_EFFECTS_ALL = "bgl"
 
+/**
+ * Preview-only (needs `demosamples=1`): paint the effect on a movie that is not
+ * really in theaters, so the user can see what the toggle does.
+ */
+export const PRE_SAMPLE_FLAG = "presample"
+
 export const PRE_EFFECTS_DEFAULT: PreEffects = { blur: true, gray: true, logo: true }
 
 /** Stringa canonica ("bgl" sottoinsieme ordinato, "0" = nessuno) o null se non valida. */

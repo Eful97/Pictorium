@@ -55,6 +55,17 @@ describe("buildDefaultsPreviewUrl", () => {
     expect(url).not.toContain("u=")
   })
 
+  it("asks for the pre-digital sample only for the pre family with the effect on", () => {
+    const on = new URL(buildDefaultsPreviewUrl({ ...baseDefaults, defaultPreRelease: true, previewFamily: "pre" }), "http://localhost").searchParams
+    expect(on.get("presample")).toBe("1")
+    expect(on.get("pre")).toBe("1")
+    expect(on.get("sash") ?? "").not.toContain("rank")
+    for (const [pre, family] of [[false, "pre"], [true, "info"], [true, null]] as const) {
+      const p = new URL(buildDefaultsPreviewUrl({ ...baseDefaults, defaultPreRelease: pre, previewFamily: family }), "http://localhost").searchParams
+      expect(p.has("presample")).toBe(false)
+    }
+  })
+
   it("passes the configured TMDB key and user namespace to the render endpoint", () => {
     const url = buildDefaultsPreviewUrl({ ...baseDefaults, tmdbKey: "demo+key", userId: "demo-user" })
     const params = new URL(url, "http://localhost").searchParams

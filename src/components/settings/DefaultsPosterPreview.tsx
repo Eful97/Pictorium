@@ -177,6 +177,7 @@ const PREVIEW_FAMILY_LABEL_KEY: Record<DefaultsPreviewFamily, string> = {
   rank: "ui.rankFamily",
   info: "ui.titleInfoFamily",
   extra: "ui.titleInfoFamily",
+  pre: "ui.preRelease",
   genre: "ui.genreRatingBadge",
   ratings: "ui.ratingsFamily",
   quality: "ui.badgeQuality",
@@ -900,7 +901,7 @@ export function DefaultsPosterPreview({ compact, floating, suspended, previewSha
     ? "without"
     : previewFamily === "rank"
       ? "with"
-      : previewFamily === "info" || previewFamily === "extra" || previewFamily === "position"
+      : previewFamily === "info" || previewFamily === "extra" || previewFamily === "pre" || previewFamily === "position"
         ? "without"
         : "unset"
   const rankSwitchEnabled = editorActive && !!onPreviewFamilyChange && !isThumbnail

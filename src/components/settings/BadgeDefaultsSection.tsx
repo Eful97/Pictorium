@@ -1678,7 +1678,7 @@ export function BadgeDefaultsSection({ active, shape, onPreviewFamilyChange, pre
 
       {/* Coming Soon: release state only. The angular ribbon follows the
           shared legacy ribbon flag (no independent switch on purpose). */}
-      <PreReleaseCard previewAttrs={famAttrs("info")} hidden={hideFor("info") || modeHide("information")} t={t} ed={ed} preRelease={preRelease} setPreRelease={setPreRelease} preFx={preFx} />
+      <PreReleaseCard previewAttrs={famAttrs("pre")} hidden={hideFor("info") || modeHide("information")} t={t} ed={ed} preRelease={preRelease} setPreRelease={setPreRelease} preFx={preFx} />
 
       {/* Network logo (quality family kept, overlay placement only) */}
       <div {...famAttrs("quality")} hidden={hideFor("logo") || modeHide("information")} className="bg-surface/50 border border-surface2/60 rounded-xl p-3.5 space-y-2 shadow-sm">

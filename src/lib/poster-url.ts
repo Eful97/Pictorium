@@ -1,6 +1,6 @@
 import type { LogoAnchor } from "@/lib/logo-layout"
 import { isGenreSeparator, isGenreStarTone, type GenreSeparator, type GenreStarTone } from "./badge-svg/genre-basic"
-import { PRE_EFFECTS_ALL, canonicalPreEffects } from "./pre-effects"
+import { PRE_EFFECTS_ALL, PRE_SAMPLE_FLAG, canonicalPreEffects } from "./pre-effects"
 import type { QualityAnchor, SeparateAnchor, BottomAnchor, TopBadgeAnchor, ExtraBadgeAnchor } from "@/lib/badge-anchor"
 import { getDomain } from "./utils"
 import {
@@ -1089,6 +1089,7 @@ export type DefaultsPreviewFamily =
   | "rank"
   | "info"
   | "extra"
+  | "pre"
   | "genre"
   | "ratings"
   | "quality"
@@ -1171,7 +1172,7 @@ export function buildDefaultsPreviewUrl(bp: DefaultsPreviewParams): string {
   const previewSash: readonly SashBucket[] =
     bp.previewFamily === "rank"
       ? (isDefaultsPreviewRankConfigured(bp) ? ["rank"] : withoutRankSash)
-      : bp.previewFamily === "info" || bp.previewFamily === "extra" || bp.previewFamily === "position"
+      : bp.previewFamily === "info" || bp.previewFamily === "extra" || bp.previewFamily === "pre" || bp.previewFamily === "position"
         ? withoutRankSash
         : effPreviewSash
   params.push(`sash=${previewSash.join(",")}`)
@@ -1351,6 +1352,8 @@ export function buildDefaultsPreviewUrl(bp: DefaultsPreviewParams): string {
   params.push(`pre=${pick(land.preRelease, bp.defaultPreRelease) ? "1" : "0"}`)
   // Esplicito anche `prefx`: un default salvato diverso non deve scavalcare il toggle staged.
   params.push(`prefx=${canonicalPreEffects(bp.defaultPreEffects) ?? PRE_EFFECTS_ALL}`)
+  // Pre-digital family: the demo title is not a movie in theaters, so ask the route to paint the effect (demo samples only).
+  if (bp.previewFamily === "pre" && pick(land.preRelease, bp.defaultPreRelease)) params.push(`${PRE_SAMPLE_FLAG}=1`)
   const effPreviewSide = pick(land.ribbonSide, bp.defaultRibbonSide)
   if (effPreviewSide) params.push(`side=${effPreviewSide}`)
   // Cornice globale. La preview carica comunque i default salvati dal server:
