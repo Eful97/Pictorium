@@ -1,5 +1,7 @@
 import { frameParamEntries, type VariantFrameParam } from "@/lib/badge-frame"
 import { PRE_EFFECTS_ALL, canonicalPreEffects, preEffectsParam } from "./pre-effects"
+import type { GenreSeparator } from "./badge-svg/genre-basic"
+import type { GenreStarTone } from "./badge-svg/genre-basic"
 import { POSTER_URL_VERSION } from "@/lib/render-version"
 import type { BadgeStyle, RankingBadgeStyle, QualityBadgeStyle, BadgeFont, SeparateRatingsStyle, ExtraBadgeStyle, ExtraBadgeFollowRank, AwardBadgeMode } from "@/lib/badge-styles"
 import { getSeparateBadgeDefaultScale, getSeparateRatingsStyleForShape, isAgeBadgeStyle, isAwardBadgeMode, isBottomSeparateRatingsStyle, isColumnSeparateRatingsStyle, isQualityBadgeStyle, DEFAULT_QUALITY_BADGE_STYLE, DEFAULT_AWARD_BADGE_MODE } from "@/lib/badge-styles"
@@ -98,6 +100,10 @@ export interface StremioPosterParamsInput {
   readonly badgeFont?: BadgeFont
   /** Maiuscolo badge sotto (genere · voto · anno, nomi rating custom): emesso come `ucaseb=1` solo se true (URL esistenti invariati). */
   readonly uppercaseBottom?: boolean
+  /** Separatore badge: emesso come `gsep=<valore>` solo se diverso da `auto` (URL esistenti invariati). */
+  /** Separatore badge: emesso come `gstar=<valore>` solo se diverso da `auto` (URL esistenti invariati). */
+  readonly genreSeparator?: GenreSeparator
+  readonly genreStarTone?: GenreStarTone
   /** Maiuscolo badge sopra (extra, ranking/nastro, caption premi): emesso come `ucaset=1` solo se true (URL esistenti invariati). */
   /** Rating separati a scala nativa: emesso come `sepnat=1` solo se true (URL esistenti invariati). */
   readonly separateNativeScale?: boolean
@@ -637,6 +643,8 @@ export function buildStremioPosterSearchParams(input: StremioPosterParamsInput):
   // Maiuscolo badge sotto/sopra: solo ON (OFF = assente → URL e cache
   // esistenti byte-identici; il server risolve OFF da solo).
   if (input.uppercaseBottom === true) params.set("ucaseb", "1")
+  if (input.genreSeparator && input.genreSeparator !== "auto") params.set("gsep", input.genreSeparator)
+  if (input.genreStarTone && input.genreStarTone !== "auto") params.set("gstar", input.genreStarTone)
   if (input.uppercaseTop === true) params.set("ucaset", "1")
   if (input.separateNativeScale === true) params.set("sepnat", "1")
   if (input.sepColor === "white" || input.sepColor === "black") params.set("sepcolor", input.sepColor)

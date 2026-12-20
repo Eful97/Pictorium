@@ -179,6 +179,8 @@ export function useEditorDefaultsSetters(defaults: EditorDefaults) {
   const setDefaultPortraitBackdropFallback = useDefaultsSetter(update, "defaultPortraitBackdropFallback")
   const setDefaultAutoWordmark = useDefaultsSetter(update, "defaultAutoWordmark")
   const setDefaultUppercaseBottom = useDefaultsSetter(update, "defaultUppercaseBottom")
+  const setDefaultGenreSeparator = useDefaultsSetter(update, "defaultGenreSeparator")
+  const setDefaultGenreStarTone = useDefaultsSetter(update, "defaultGenreStarTone")
   const setDefaultUppercaseTop = useDefaultsSetter(update, "defaultUppercaseTop")
   const setDefaultSeparateNativeScale = useDefaultsSetter(update, "defaultSeparateNativeScale")
   const setDefaultSepColor = useCallback(
@@ -239,7 +241,7 @@ export function useEditorDefaultsSetters(defaults: EditorDefaults) {
     setDefaultRankTrendLandscape, setDefaultTypeIcon, setDefaultTypeIconLandscape, setDefaultAutoRotateClean,
     setDefaultRotationIncludeNonClean, setDefaultRotationIncludeOriginal, setDefaultAutoRotateBackdrop,
     setDefaultDisableCleanPosters, setDefaultPortraitBackdropFallback, setDefaultAutoWordmark,
-    setDefaultUppercaseBottom, setDefaultUppercaseTop, setDefaultSeparateNativeScale, setDefaultSepColor, setDefaultPortraitFitEnabled,
+    setDefaultUppercaseBottom, setDefaultGenreSeparator, setDefaultGenreStarTone, setDefaultUppercaseTop, setDefaultSeparateNativeScale, setDefaultSepColor, setDefaultPortraitFitEnabled,
     setDefaultLandscapeFitEnabled, setDefaultNetworkLogo, setDefaultNetworkLogoPosition,
     setDefaultLogoAnchor, setDefaultQualityAnchor, setDefaultSeparateAnchor, setDefaultTopBadgeAnchor,
     setDefaultExtraBadgeAnchor, setDefaultBottomAnchor, setDefaultNetworkLogoFollowTitle,

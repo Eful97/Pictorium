@@ -179,6 +179,8 @@ export async function composeCardLayer({
         showYear: cardRawYear,
         showRating: cardRawBadgeRating,
         typeIcon: typeIcon ? mediaType : null,
+        separator: input.genreSeparator,
+        starTone: input.genreStarTone,
         badgePw,
         CW,
         // Card: la banda non è un bordo poster, la pillola a notch resterebbe

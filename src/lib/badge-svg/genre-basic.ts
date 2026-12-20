@@ -15,12 +15,52 @@ type GenreBadgeText = {
  * con tutte le parti attive l'output SVG \u00e8 byte-identico al precedente
  * "genere \u2022 \u2605 voto \u2022 anno" (i test di regressione visiva non cambiano).
  */
+export type GenreSeparator = "auto" | "dot" | "bar" | "slash" | "none"
+
+export const GENRE_SEPARATORS: readonly GenreSeparator[] = ["auto", "dot", "bar", "slash", "none"]
+
+export function isGenreSeparator(v: unknown): v is GenreSeparator {
+  return typeof v === "string" && (GENRE_SEPARATORS as readonly string[]).includes(v)
+}
+
+/**
+ * Glifo e larghezza del separatore tra segmenti. `auto` = resa storica per stile
+ * (barra per `minimal`, puntino per gli altri). `none` = nessun glifo (w 0): lo
+ * spazio gap+0+gap resta, cosi il badge non cambia ritmo.
+ */
+export function genreSeparatorGlyph(sep: GenreSeparator | undefined, style: string | undefined, fs: number): { text: string; w: number } {
+  const kind = !sep || sep === "auto" ? (style === "minimal" ? "bar" : "dot") : sep
+  if (kind === "bar") return { text: "|", w: Math.round(fs * 0.28) }
+  if (kind === "slash") return { text: "/", w: Math.round(fs * 0.4) }
+  if (kind === "none") return { text: "", w: 0 }
+  return { text: "\u2022", w: Math.round(fs * 0.35) }
+}
+
+
+export type GenreStarTone = "auto" | "mono" | "gold"
+
+export const GENRE_STAR_TONES: readonly GenreStarTone[] = ["auto", "mono", "gold"]
+
+export function isGenreStarTone(v: unknown): v is GenreStarTone {
+  return typeof v === "string" && (GENRE_STAR_TONES as readonly string[]).includes(v)
+}
+
+/** Def del gradiente oro solo quando serve esplicitamente (`gold`): `auto` resta byte-identico. */
+export function starToneDefs(parts: GenreParts | undefined): string {
+  return parts?.starTone === "gold" ? STAR_GRADIENT_DEF : ""
+}
+
+
 export interface GenreParts {
   readonly showGenre?: boolean
   readonly showYear?: boolean
   readonly showRating?: boolean
   /** Glifo film/serie inline davanti alla riga (solo glifo, senza sfondo). */
   readonly typeIcon?: TypeIconKind | null
+  /** Separatore tra segmenti (default `auto` = resa storica per stile). */
+  readonly separator?: GenreSeparator
+  /** Colore stella: `auto` = per stile (storico), `mono` = come il testo, `gold` = oro. */
+  readonly starTone?: GenreStarTone
 }
 
 
@@ -30,6 +70,8 @@ export function normalizeParts(parts?: GenreParts): Required<GenreParts> {
     showYear: parts?.showYear ?? true,
     showRating: parts?.showRating ?? true,
     typeIcon: parts?.typeIcon ?? null,
+    separator: parts?.separator ?? "auto",
+    starTone: parts?.starTone ?? "auto",
   }
 }
 
@@ -48,11 +90,10 @@ type GenreTextFlowArgs = GenreBadgeText & {
 
 
 export function genreBadgeSvgDims(fs: number, genreName: string, voteStr: string, yearStr: string, parts?: GenreParts, style?: string, font: BadgeFont = "inter") {
-  const isMinimal = style === "minimal"
   const opts = normalizeParts(parts)
   const gap = Math.round(fs / 3)
   const gapStar = Math.round(fs / (style === "soft" ? 4 : 6))
-  const bulletW = isMinimal ? Math.round(fs * 0.28) : Math.round(fs * 0.35)
+  const bulletW = genreSeparatorGlyph(opts.separator, style, fs).w
   const starW = Math.round(fs * 0.92)
   const genreW = (opts.showGenre && genreName) ? estimateTextWidth(genreName, fs, font) : 0
   const voteW = (opts.showRating && voteStr) ? estimateTextWidth(voteStr, fs, font) : 0
@@ -78,7 +119,6 @@ export function genreBadgeSvgDims(fs: number, genreName: string, voteStr: string
 
 
 export function buildGenreTextFlow({ genreName, voteStr, yearStr, fs, centerX, y, parts, style, starFill, font = "inter" }: GenreTextFlowArgs) {
-  const isMinimal = style === "minimal"
   const opts = normalizeParts(parts)
   const dims = genreBadgeSvgDims(fs, genreName, voteStr, yearStr, opts, style, font)
   // Allineamento verticale della stella (tutti gli stili): il path 5 punte ha
@@ -113,11 +153,12 @@ export function buildGenreTextFlow({ genreName, voteStr, yearStr, fs, centerX, y
   // onorato da entrambi i renderer) e la stella e un path posizionato dalle
   // stesse stime — i due renderer convergono per costruzione e la riga non
   // puo piu uscire dal contenitore stimato.
-  const bulletText = isMinimal ? "|" : "•"
+  const bulletText = genreSeparatorGlyph(opts.separator, style, fs).text
   const texts: string[] = []
   // `soft`: puntino nello stesso grigio del testo (nessuna attenuazione extra).
   const bulletOpacity = style === "soft" ? undefined : 0.45
   const segText = (text: string, cx: number, w: number, opacity?: number): void => {
+    if (!text) return
     const op = opacity !== undefined ? ` fill-opacity="${opacity}"` : ""
     texts.push(`<text x="${round2(cx)}" y="${y}" text-anchor="middle" dominant-baseline="central" font-family="${flowFamily}" font-weight="${GENRE_FONT_WEIGHT}" font-size="${fs}"${textFitAttrs(w)}${op}>${escSvg(text)}</text>`)
   }
@@ -161,7 +202,7 @@ export function buildGenreTextFlow({ genreName, voteStr, yearStr, fs, centerX, y
   }
   let t = iconEl + texts.join("")
   if (starCx !== null) {
-    t += `<g transform="translate(${round2(starCx)},${round2(y + starDy)})" fill="${starFill ?? "url(#starg)"}"><path d="${starPath(starR)}"/></g>`
+    t += `<g transform="translate(${round2(starCx)},${round2(y + starDy)})" fill="${opts.starTone === "mono" ? "inherit" : opts.starTone === "gold" ? "url(#starg)" : (starFill ?? "url(#starg)")}"><path d="${starPath(starR)}"/></g>`
   }
   return t
 }

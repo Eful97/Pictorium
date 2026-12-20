@@ -112,6 +112,8 @@ export async function saveDefaults(ed: PosterEditorCtx): Promise<boolean> {
     portraitBackdropFallback: ed.defaultPortraitBackdropFallback,
     autoWordmark: ed.defaultAutoWordmark,
     uppercaseBottom: ed.defaultUppercaseBottom,
+    genreSeparator: ed.defaultGenreSeparator,
+    genreStarTone: ed.defaultGenreStarTone,
     uppercaseTop: ed.defaultUppercaseTop,
     separateNativeScale: ed.defaultSeparateNativeScale,
     sepColor: ed.defaultSepColor,

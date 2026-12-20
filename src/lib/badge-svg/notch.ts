@@ -1,7 +1,7 @@
 import type { BadgeFont, NotchMaterial, NotchEdge } from "../badge-styles"
 import { apcaLc, textColorForBg } from "../accent-color"
 import { GENRE_PILL_PAD_X_FACTOR, STAR_GRADIENT_DEF, escSvg, estimateTextWidth, fontFamilyFor, genrePillHeight, textFitAttrs } from "./core"
-import { GenreParts, buildGenreTextFlow, genreBadgeSvgDims, normalizeParts, round2 } from "./genre-basic"
+import { GenreParts, buildGenreTextFlow, genreBadgeSvgDims, normalizeParts, round2, starToneDefs } from "./genre-basic"
 import { mixHex, usableAccent } from "./genre-styles"
 import { SATIN_PILL_INK_DARK, SATIN_PILL_INK_LIGHT, TOP_SHADOW_FILTER, TOP_SHADOW_PAD, satinPillStops } from "./primitives"
 
@@ -252,9 +252,9 @@ export function buildNotchSvg(genreName: string, voteStr: string, yearStr: strin
 export function buildGenreSplitSvg(genreName: string, voteStr: string, yearStr: string, fs: number, accentColor: string | null | undefined, bottomLight: boolean, parts?: GenreParts, font: BadgeFont = "inter") {
   const opts = normalizeParts(parts)
   const showLeft = opts.showRating && !!voteStr
-  const rightParts: GenreParts = { showGenre: opts.showGenre, showYear: opts.showYear, showRating: false }
+  const rightParts: GenreParts = { showGenre: opts.showGenre, showYear: opts.showYear, showRating: false, separator: opts.separator, starTone: opts.starTone }
   const showRight = (opts.showGenre && !!genreName) || (opts.showYear && !!yearStr)
-  const leftParts: GenreParts = { showGenre: false, showYear: false, showRating: true }
+  const leftParts: GenreParts = { showGenre: false, showYear: false, showRating: true, starTone: opts.starTone }
   const padX = Math.round(fs * GENRE_PILL_PAD_X_FACTOR * 0.9)
   const boxH = genrePillHeight(fs)
   const ld = showLeft ? genreBadgeSvgDims(fs, genreName, voteStr, yearStr, leftParts, undefined, font) : null
@@ -272,7 +272,7 @@ export function buildGenreSplitSvg(genreName: string, voteStr: string, yearStr: 
   const satinInk = bottomLight ? SATIN_PILL_INK_LIGHT : SATIN_PILL_INK_DARK
   const leftEl = ld ? `<rect x="${ox}" y="0" width="${leftW}" height="${boxH}" fill="${a}"/><g fill="${leftInk}">${buildGenreTextFlow({ genreName, voteStr, yearStr, fs, centerX: ox + leftW / 2, y: boxH / 2, parts: leftParts, starFill: leftInk, font })}</g>` : ""
   const rightEl = rd ? `<rect x="${ox + leftW}" y="0" width="${rightW}" height="${boxH}" fill="url(#gspl)"/><g fill="${satinInk}">${buildGenreTextFlow({ genreName, voteStr, yearStr, fs: rfs, centerX: ox + leftW + rightW / 2, y: boxH / 2, parts: rightParts, font })}</g>` : ""
-  const defs = `<defs><linearGradient id="gspl" x1="0" y1="0" x2="0" y2="1">${satinPillStops(bottomLight)}</linearGradient><clipPath id="gspc"><rect x="${ox}" y="0" width="${boxW}" height="${boxH}" rx="${r}"/></clipPath>${TOP_SHADOW_FILTER}</defs>`
+  const defs = `<defs>${starToneDefs(parts)}<linearGradient id="gspl" x1="0" y1="0" x2="0" y2="1">${satinPillStops(bottomLight)}</linearGradient><clipPath id="gspc"><rect x="${ox}" y="0" width="${boxW}" height="${boxH}" rx="${r}"/></clipPath>${TOP_SHADOW_FILTER}</defs>`
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${renderW}" height="${renderH}" viewBox="0 0 ${renderW} ${renderH}">${defs}<rect x="${ox}" y="0" width="${boxW}" height="${boxH}" rx="${r}" fill="#000000" filter="url(#tds)"/><g clip-path="url(#gspc)">${leftEl}${rightEl}</g></svg>`
   return { svg, w: renderW, h: renderH }
 }

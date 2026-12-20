@@ -1,11 +1,20 @@
 import type { BadgeFont } from "../badge-styles"
 import { TYPE_ICON_PATHS, TYPE_ICON_INK_W } from "../type-icon-glyphs"
 import { escSvg, estimateTextWidth, fontFamilyFor } from "./core"
-import { GenreParts, normalizeParts, round2, starPath } from "./genre-basic"
+import { GenreParts, GenreSeparator, normalizeParts, round2, starPath, starToneDefs } from "./genre-basic"
 import { TOP_SHADOW_PAD, badgeTextBox } from "./primitives"
 
 /** Text-only parts: the material builders reused by top badges (rank/extra label). */
 export const TOP_TEXT_ONLY: GenreParts = { showGenre: true, showYear: false, showRating: false }
+
+
+/** Glifo separatore delle righe editorial/credits (`auto` = resa storica dello stile). */
+function lineSeparator(sep: GenreSeparator, autoGlyph: string): string {
+  if (sep === "dot") return "\u00b7"
+  if (sep === "bar") return "|"
+  if (sep === "slash") return "/"
+  return sep === "none" ? "" : autoGlyph
+}
 
 
 /** Margine laterale dei marchi editoriali qualità/età (em di fs). */
@@ -28,8 +37,9 @@ export function buildGenreEditorialSvg(genreName: string, voteStr: string, yearS
   const fs = Math.round(fs0 * 0.92)
   const ls = round2(fs * EDITORIAL_TRACKING_EM)
   const ink = "rgba(255,255,255,0.95)"
-  const segs: { kind: "text" | "star" | "icon"; text: string }[] = []
-  const pushSep = () => { if (segs.length) segs.push({ kind: "text", text: "·" }) }
+  const segs: { kind: "text" | "star" | "sep" | "icon"; text: string }[] = []
+  const sepGlyph = lineSeparator(opts.separator, "·")
+  const pushSep = () => { if (segs.length && sepGlyph) segs.push({ kind: "sep", text: sepGlyph }) }
   if (opts.typeIcon) segs.push({ kind: "icon", text: "" })
   if (opts.showGenre && genreName) { pushSep(); segs.push({ kind: "text", text: genreName.toLocaleUpperCase() }) }
   if (opts.showYear && yearStr) { pushSep(); segs.push({ kind: "text", text: yearStr }) }
@@ -59,17 +69,17 @@ export function buildGenreEditorialSvg(genreName: string, voteStr: string, yearS
       out += `<path fill-rule="evenodd" transform="translate(${round2(x - 3 * k)},${round2(ty - 12 * k)}) scale(${round2(k)})" d="${TYPE_ICON_PATHS[opts.typeIcon]}"/>`
     } else if (sg.kind === "star") {
       const r = starW / 2
-      out += `<g transform="translate(${round2(x + r)},${round2(ty + r * 0.0955)})"><path d="${starPath(r)}"/></g>`
+      out += `<g transform="translate(${round2(x + r)},${round2(ty + r * 0.0955)})"${opts.starTone === "gold" ? ' fill="url(#starg)"' : ""}><path d="${starPath(r)}"/></g>`
       out += textEl(sg.text, x + starW + starGap, widths[i] - starW - starGap)
     } else {
-      out += textEl(sg.text, x, widths[i], sg.text === "·" ? ` fill-opacity="0.7"` : "")
+      out += textEl(sg.text, x, widths[i], sg.kind === "sep" ? ` fill-opacity="0.7"` : "")
     }
     x += widths[i] + gap
   })
   const ruleW = Math.round(fs * 2.8)
   const rule = `<rect x="${round2((renderW - ruleW) / 2)}" y="${ruleY}" width="${ruleW}" height="1.5" fill-opacity="0.85"/>`
   const shadowDef = `<filter id="ged" x="-10%" y="-40%" width="120%" height="180%"><feDropShadow dx="0" dy="1" stdDeviation="2.5" flood-color="#000000" flood-opacity="0.75"/></filter>`
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${renderW}" height="${renderH}" viewBox="0 0 ${renderW} ${renderH}"><defs>${shadowDef}</defs><g fill="${ink}" filter="url(#ged)">${rule}${out}</g></svg>`
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${renderW}" height="${renderH}" viewBox="0 0 ${renderW} ${renderH}"><defs>${starToneDefs(parts)}${shadowDef}</defs><g fill="${ink}" filter="url(#ged)">${rule}${out}</g></svg>`
   return { svg, w: renderW, h: renderH }
 }
 
@@ -104,7 +114,8 @@ export function buildGenreCreditsSvg(genreName: string, voteStr: string, yearStr
   const ink = bottomLight ? "rgba(0,0,0,0.85)" : "rgba(255,255,255,0.92)"
   const accent = accentColor && /^#[0-9a-f]{6}$/i.test(accentColor) && accentColor !== "#555555" ? accentColor : undefined
   const segs: { kind: "text" | "star" | "sep" | "icon"; text: string }[] = []
-  const pushSep = () => { if (segs.length) segs.push({ kind: "sep", text: "/" }) }
+  const sepGlyph = lineSeparator(opts.separator, "/")
+  const pushSep = () => { if (segs.length && sepGlyph) segs.push({ kind: "sep", text: sepGlyph }) }
   if (opts.typeIcon) segs.push({ kind: "icon", text: "" })
   if (opts.showYear && yearStr) { pushSep(); segs.push({ kind: "text", text: yearStr }) }
   if (opts.showGenre && genreName) { pushSep(); segs.push({ kind: "text", text: genreName.toLocaleUpperCase() }) }
@@ -135,7 +146,7 @@ export function buildGenreCreditsSvg(genreName: string, voteStr: string, yearStr
       out += `<path fill-rule="evenodd" transform="translate(${round2(x - 3 * k)},${round2(ty - 12 * k)}) scale(${round2(k)})" d="${TYPE_ICON_PATHS[opts.typeIcon]}"/>`
     } else if (sg.kind === "star") {
       const r = starW / 2
-      out += `<g transform="translate(${round2(x + r)},${round2(ty + r * 0.0955)})"><path d="${starPath(r)}"/></g>`
+      out += `<g transform="translate(${round2(x + r)},${round2(ty + r * 0.0955)})"${opts.starTone === "gold" ? ' fill="url(#starg)"' : ""}><path d="${starPath(r)}"/></g>`
       out += textEl(sg.text, x + starW + starGap, widths[i] - starW - starGap)
     } else if (sg.kind === "sep") {
       out += textEl(sg.text, x, widths[i], accent ?? ink)
@@ -146,7 +157,7 @@ export function buildGenreCreditsSvg(genreName: string, voteStr: string, yearStr
   })
   const rule = `<rect x="${padX}" y="${ruleY}" width="${Math.max(1, renderW - padX * 2)}" height="${ruleH}" fill="${accent ?? ink}"/>`
   const shadowDef = bottomLight ? "" : `<filter id="gcr" x="-10%" y="-40%" width="120%" height="180%"><feDropShadow dx="0" dy="1" stdDeviation="2" flood-color="#000000" flood-opacity="0.7"/></filter>`
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${renderW}" height="${renderH}" viewBox="0 0 ${renderW} ${renderH}"><defs>${shadowDef}</defs><g fill="${ink}"${bottomLight ? "" : ` filter="url(#gcr)"`}>${rule}${out}</g></svg>`
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${renderW}" height="${renderH}" viewBox="0 0 ${renderW} ${renderH}"><defs>${starToneDefs(parts)}${shadowDef}</defs><g fill="${ink}"${bottomLight ? "" : ` filter="url(#gcr)"`}>${rule}${out}</g></svg>`
   return { svg, w: renderW, h: renderH }
 }
 

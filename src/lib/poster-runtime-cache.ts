@@ -332,6 +332,11 @@ export function normalizePosterCacheParams(
     const v = params.get(key)
     if (v !== null && v !== "1" && v !== "0") params.delete(key)
   }
+  // gsep: i valori validi (incluso `auto` esplicito) restano in chiave; invalido/vuoto = assente.
+  const gsep = params.get("gsep")
+  if (gsep !== null && !["auto", "dot", "bar", "slash", "none"].includes(gsep)) params.delete("gsep")
+  const gstar = params.get("gstar")
+  if (gstar !== null && !["auto", "mono", "gold"].includes(gstar)) params.delete("gstar")
   // sepcolor: solo white/black restano in chiave; auto/garbage/vuoto
   // collassano su assente (stesso render, un'unica chiave).
   const sepcolor = params.get("sepcolor")

@@ -527,6 +527,8 @@ export const posterQuerySchema = z.object({
   xbs: boundedQueryString(16),
   bfont: boundedQueryString(24),
   ucaseb: boundedQueryString(4),
+  gsep: boundedQueryString(8),
+  gstar: boundedQueryString(8),
   ucaset: boundedQueryString(4),
   sepnat: boundedQueryString(4),
   sepcolor: boundedQueryString(8),

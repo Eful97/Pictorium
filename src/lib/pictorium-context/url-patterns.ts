@@ -101,6 +101,8 @@ export type BuildUrlPatternsEditor = Pick<PosterEditorCtx,
   | "defaultTopShadeHeight"
   | "defaultLogoShadow"
   | "defaultUppercaseBottom"
+  | "defaultGenreSeparator"
+  | "defaultGenreStarTone"
   | "defaultUppercaseTop"
   | "defaultSeparateNativeScale"
   | "defaultVideoFormats"
@@ -259,6 +261,8 @@ export function buildUrlPatterns(ed: BuildUrlPatternsEditor, p: BuildUrlPatterns
     defaultTopShadeHeight,
     defaultLogoShadow,
     defaultUppercaseBottom,
+    defaultGenreSeparator,
+    defaultGenreStarTone,
     defaultUppercaseTop,
     defaultSeparateNativeScale,
     defaultVideoFormats,
@@ -361,6 +365,8 @@ export function buildUrlPatterns(ed: BuildUrlPatternsEditor, p: BuildUrlPatterns
     extraBadgeStyle: noPreview ? tmplEffExtra : extraBadgeStyle,
     badgeFont: noPreview ? defaultBadgeFont : badgeFont,
     uppercaseBottom: defaultUppercaseBottom,
+    genreSeparator: defaultGenreSeparator,
+    genreStarTone: defaultGenreStarTone,
     uppercaseTop: defaultUppercaseTop,
     separateNativeScale: defaultSeparateNativeScale,
     sepColor: defaultSepColor,

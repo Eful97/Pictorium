@@ -777,6 +777,8 @@ export function useSettingsSession(): SettingsSessionResult {
       setDefaultPortraitBackdropFallback: makeSimpleSetter(updateSession, "defaultPortraitBackdropFallback"),
       setDefaultAutoWordmark: makeSimpleSetter(updateSession, "defaultAutoWordmark"),
       setDefaultUppercaseBottom: makeSimpleSetter(updateSession, "defaultUppercaseBottom"),
+      setDefaultGenreSeparator: makeSimpleSetter(updateSession, "defaultGenreSeparator"),
+      setDefaultGenreStarTone: makeSimpleSetter(updateSession, "defaultGenreStarTone"),
       setDefaultUppercaseTop: makeSimpleSetter(updateSession, "defaultUppercaseTop"),
       setDefaultSeparateNativeScale: makeSimpleSetter(updateSession, "defaultSeparateNativeScale"),
       setDefaultSepColor: makeSimpleSetter(updateSession, "defaultSepColor"),

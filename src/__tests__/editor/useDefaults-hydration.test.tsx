@@ -284,7 +284,7 @@ describe("useDefaults hydration", () => {
     }
     // i valori utente devono sopravvivere al (doppio) mount
     // (preEffects: l'all-on di default ora viaggia sempre esplicito, vedi saveDefaults)
-    expect(JSON.parse(storage.getItem("badgeDefaults")!)).toEqual({ ...USER_SAVED, preEffects: "bgl" })
+    expect(JSON.parse(storage.getItem("badgeDefaults")!)).toEqual({ ...USER_SAVED, preEffects: "bgl", genreSeparator: "auto", genreStarTone: "auto" })
     // e nessun PUT spurio deve partire al mount
     expect(putBodies).toEqual([])
   })

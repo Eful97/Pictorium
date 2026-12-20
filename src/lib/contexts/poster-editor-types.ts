@@ -1,6 +1,7 @@
 // Contract of the poster editor context: the value shape and the exported
 // editor types. Split out of PosterEditorContext.tsx (no behavior change);
 // PosterEditorContext re-exports everything here, so imports stay stable.
+import type { GenreSeparator, GenreStarTone } from "../badge-svg/genre-basic"
 
 import { type LogoAnchor } from "@/lib/logo-layout"
 import { type QualityAnchor, type SeparateAnchor, type BottomAnchor, type TopBadgeAnchor, type ExtraBadgeAnchor } from "@/lib/badge-anchor"
@@ -525,6 +526,11 @@ export interface PosterEditorCtx {
   /** Maiuscolo badge sotto (genere · voto · anno, nomi rating custom) (default OFF). */
   defaultUppercaseBottom: boolean
   setDefaultUppercaseBottom: (v: boolean | ((prev: boolean) => boolean)) => void
+  /** Separatore badge genere/voto/anno (default `auto` = resa storica per stile). */
+  defaultGenreSeparator: GenreSeparator
+  defaultGenreStarTone: GenreStarTone
+  setDefaultGenreSeparator: (v: GenreSeparator | ((prev: GenreSeparator) => GenreSeparator)) => void
+  setDefaultGenreStarTone: (v: GenreStarTone | ((prev: GenreStarTone) => GenreStarTone)) => void
   /** Maiuscolo badge sopra (extra, ranking/nastro, caption premi) (default OFF). */
   defaultUppercaseTop: boolean
   defaultSeparateNativeScale: boolean

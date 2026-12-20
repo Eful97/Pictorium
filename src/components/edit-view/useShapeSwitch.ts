@@ -425,6 +425,8 @@ export function useShapeSwitch({ selectedMapping, setPendingRemove }: {
         extraBadgeStyle: ed.defaultExtraBadgeStyle,
         badgeFont: ed.defaultBadgeFont,
         defaultUppercaseBottom: ed.defaultUppercaseBottom,
+        defaultGenreSeparator: ed.defaultGenreSeparator,
+        defaultGenreStarTone: ed.defaultGenreStarTone,
         defaultUppercaseTop: ed.defaultUppercaseTop,
         defaultSeparateNativeScale: ed.defaultSeparateNativeScale,
         defaultSepColor: ed.defaultSepColor,
