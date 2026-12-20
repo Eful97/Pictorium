@@ -90,7 +90,7 @@ export function SearchBar({
           }
         }}
         placeholder={placeholder}
-        className="flex-1 bg-transparent text-xs md:text-sm outline-none px-2 h-full transition-colors duration-200 placeholder:text-zinc-500 focus:placeholder:text-muted"
+        className="flex-1 min-w-0 bg-transparent text-xs md:text-sm outline-none px-2 h-full transition-colors duration-200 placeholder:text-zinc-500 focus:placeholder:text-muted"
       />
 
       {!focused && text.length === 0 && (
@@ -113,7 +113,7 @@ export function SearchBar({
             }
           }}
           disabled={!canSearch || text.trim().length < 2}
-          className="shrink-0 w-8 sm:w-10 h-8 sm:h-10 mr-1.5 flex items-center justify-center text-white rounded-full active:scale-90 disabled:opacity-40 disabled:cursor-not-allowed disabled:active:scale-100 transition duration-200 bg-accent-orange hover:shadow-lg hover:shadow-accent-orange/30 cursor-pointer"
+          className={`shrink-0 ${large ? "w-8 sm:w-10 h-8 sm:h-10 mr-1.5" : "w-7 h-7 mr-1.5"} flex items-center justify-center text-white rounded-full active:scale-90 disabled:opacity-40 disabled:cursor-not-allowed disabled:active:scale-100 transition duration-200 bg-accent-orange hover:shadow-lg hover:shadow-accent-orange/30 cursor-pointer`}
         >
           <ArrowRight className="w-4 h-4" />
         </button>
