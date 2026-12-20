@@ -116,12 +116,12 @@ describe("preset wizard flow data", () => {
     expect(activeQuestions(WIZARD_FULL_QUESTIONS, answers({ rate: "compact" }))).toContain("rateMode")
   })
 
-  it("atmosphere, title, platforms and type icon map to their keys", () => {
-    const v = buildWizardValues(base, answers({ atmo: "cinema", title: "left", watch: true, type: true }))
-    expect(v).toMatchObject({ ...WIZARD_ATMOSPHERES.cinema, defaultLogoAnchor: "bl", defaultBottomAnchor: "bl", defaultWatchProviders: true, defaultTypeIcon: true })
+  it("atmosphere, platforms and type icon map to their keys; title is always centered", () => {
+    const v = buildWizardValues(base, answers({ atmo: "cinema", watch: true, type: true }))
+    expect(v).toMatchObject({ ...WIZARD_ATMOSPHERES.cinema, defaultLogoAnchor: "auto", defaultBottomAnchor: "auto", defaultWatchProviders: true, defaultTypeIcon: true })
     const kept = buildWizardValues(base, answers())
     expect(kept.defaultBlurIntensity).toBe(base.defaultBlurIntensity)
-    expect(kept.defaultLogoAnchor).toBe(base.defaultLogoAnchor)
+    expect(kept).toMatchObject({ defaultLogoAnchor: "auto", defaultBottomAnchor: "auto" })
     expect(kept).toMatchObject({ defaultWatchProviders: false, defaultTypeIcon: false })
   })
 
