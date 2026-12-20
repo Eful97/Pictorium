@@ -24,6 +24,7 @@ describe("settings-tab Lab retirement", () => {
   it("exposes no Lab primary tab", () => {
     expect([...PRIMARY_SETTINGS_TABS]).toEqual([
       "preset",
+      "poster",
       "information",
       "badge",
       "tags",

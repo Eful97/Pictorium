@@ -18,7 +18,6 @@ function renderDataPanel(overrides: {
       exportData={exportData}
       importData={importData}
       setSettingsOpen={setSettingsOpen}
-      multiUserOn={false}
     />,
   )
   return { exportData, importData, setSettingsOpen }

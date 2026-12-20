@@ -110,12 +110,13 @@ beforeEach(() => {
 })
 
 describe("SettingsPanel five-tab navigation", () => {
-  it("shows six primary tabs in order with Preset first and selected on fresh open", async () => {
+  it("shows seven primary tabs in order with Preset first and selected on fresh open", async () => {
     renderPanel()
     await screen.findByTestId("presets-panel")
     const tabs = primaryTabs()
     expect(tabs.map((b) => b.textContent)).toEqual([
       "ui.settingsTabPreset",
+      "ui.poster",
       "ui.settingsTabInformation",
       "ui.settingsTabBadge",
       "Tag e Network",
@@ -140,7 +141,7 @@ describe("SettingsPanel five-tab navigation", () => {
   it("secondary Prefs/Data links live outside the primary tablist; Space only with content", async () => {
     const { container } = renderPanel()
     await screen.findByTestId("presets-panel")
-    expect(primaryTabs()).toHaveLength(6)
+    expect(primaryTabs()).toHaveLength(7)
     // Preferenze leads the secondary row, directly after the Transform primary tab.
     const secondaryIds = Array.from(
       container.querySelectorAll('[data-testid^="settings-secondary-"]'),
@@ -148,6 +149,7 @@ describe("SettingsPanel five-tab navigation", () => {
     expect(secondaryIds).toEqual([
       "settings-secondary-prefs",
       "settings-secondary-catalogs",
+      "settings-secondary-security",
       "settings-secondary-data",
     ])
     expect(screen.getByTestId("settings-secondary-prefs")).toBeInTheDocument()
@@ -196,7 +198,7 @@ describe("SettingsPanel five-tab navigation", () => {
     renderPanel()
     await screen.findByTestId("presets-panel")
     const space = await screen.findByTestId("settings-secondary-spazio")
-    expect(primaryTabs()).toHaveLength(6)
+    expect(primaryTabs()).toHaveLength(7)
     fireEvent.click(space)
     expect(await screen.findByText("ui.userSpaceOr")).toBeInTheDocument()
     resetGuestGuardForTests()
@@ -212,7 +214,7 @@ describe("SettingsPanel five-tab navigation", () => {
     expect(groups).toEqual(["ui.settingsGroupPrimary", "ui.settingsGroupSecondary"])
     // Full navigation order: Preferenze directly after Transform, before Catalogs/Data.
     const values = Array.from(select.querySelectorAll("option")).map((o) => o.getAttribute("value"))
-    expect(values).toEqual(["preset", "information", "badge", "tags", "transform", "position", "prefs", "catalogs", "data"])
+    expect(values).toEqual(["preset", "poster", "information", "badge", "tags", "transform", "position", "prefs", "catalogs", "security", "data"])
   })
 
   it("does not render API key inputs", async () => {
@@ -650,12 +652,13 @@ describe("SettingsPanel shape, resize and tab homes", () => {
 })
 
 describe("SettingsPanel prefs/data panels", () => {
-  it("prefs keeps delivery format staged under Save", async () => {
+  it("poster tab keeps delivery format staged under Save", async () => {
     const { ctx } = renderPanel()
     await screen.findByTestId("presets-panel")
-    fireEvent.click(screen.getByTestId("settings-secondary-prefs"))
-    const prefsPanel = screen.getByRole("tabpanel", { name: "ui.settingsTabPrefs" })
-    const landscapeBtn = within(prefsPanel).getByRole("button", { name: "ui.posterShapeLandscape" })
+    // Forma poster vive nella tab Poster (card Stile), non più in Preferenze.
+    fireEvent.click(screen.getByRole("tab", { name: "ui.poster" }))
+    const presetPanel = document.querySelector<HTMLElement>('[aria-labelledby="poster-base-defaults-title"]')!
+    const landscapeBtn = within(presetPanel).getByRole("button", { name: "ui.posterShapeLandscape" })
     fireEvent.click(landscapeBtn)
     expect(puts).toHaveLength(0)
     expect(ctx().defaultPosterShape).not.toBe("landscape")

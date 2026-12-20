@@ -19,7 +19,7 @@ describe("SettingsSearch", () => {
     render(<SettingsSearch onPick={onPick} tabLabel={(tab) => `tab:${tab}`} />)
     fireEvent.change(searchInput(), { target: { value: "uppercaseTop" } })
     fireEvent.click(screen.getByRole("option", { name: /ui\.uppercaseTop/ }))
-    expect(onPick).toHaveBeenCalledWith("information")
+    expect(onPick).toHaveBeenCalledWith("poster")
   })
 
   it("shows an empty state and nothing for a blank query", () => {
