@@ -1015,7 +1015,7 @@ export function SettingsPanel({ setSettingsOpen, exportData, importData, mobile 
           >
             {t("ui.settingsResetAll")}
           </button>
-          <p data-testid="settings-reset-all-hint" className="hidden sm:block min-w-0 text-[10px] text-zinc-500 leading-snug">
+          <p data-testid="settings-reset-all-hint" className="hidden sm:block min-w-0 text-[10px] text-zinc-400 leading-snug">
             {t("ui.settingsResetAllHint")}
           </p>
         </div>
