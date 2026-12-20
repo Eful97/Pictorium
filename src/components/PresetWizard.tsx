@@ -7,6 +7,9 @@ import { usePosterEditor, type PosterEditorCtx } from "@/lib/contexts/PosterEdit
 import { usePSelector } from "@/lib/context"
 import { ApiError, http } from "@/lib/http"
 import { buildDefaultsPreviewUrlFromEditor } from "@/components/settings/DefaultsPosterPreview"
+import { DefaultsPreviewTitleSearch } from "@/components/settings/DefaultsPreviewTitleSearch"
+import { usePreviewDemoMedia } from "@/lib/defaults-preview-media"
+import { getRegionDef } from "@/lib/regions"
 import { requestPresetApply } from "@/lib/community-preset-apply"
 import type { DefaultsPreviewFamily } from "@/lib/poster-url"
 import { captureVisualPreset, type VisualPreset } from "@/lib/visual-presets"
@@ -90,6 +93,7 @@ export function PresetWizardBody({ mode, onFinished }: { mode: "setup" | "full";
   const userId = usePSelector((v) => v.currentUserId)
   const localConfigToken = usePSelector((v) => v.localConfigToken)
 
+  const [demoMedia, setDemoMedia] = usePreviewDemoMedia(userId)
   const [phase, setPhase] = useState<Phase>(() => (!tmdbKey && !serverHasTmdbKey ? "key" : "ask"))
   const [idx, setIdx] = useState(0)
   const [answers, setAnswers] = useState<WizardAnswers>(DEFAULT_WIZARD_ANSWERS)
@@ -119,12 +123,12 @@ export function PresetWizardBody({ mode, onFinished }: { mode: "setup" | "full";
     try {
       const built = buildDefaultsPreviewUrlFromEditor(
         { ...ed, ...values } as unknown as PosterEditorCtx,
-        { tmdbKey, userId, configToken: localConfigToken, lang, demoMedia: null, previewShape: "portrait", previewFamily, neutralSample: true, presetOwned: true },
+        { tmdbKey, userId, configToken: localConfigToken, lang, demoMedia, previewShape: "portrait", previewFamily, neutralSample: !demoMedia, presetOwned: true },
       ).url
       // The demo title has no chart position: give the ranking badge a sample so every style shows.
       return values.defaultRankingBadges ? `${built}&rank=${PREVIEW_SAMPLE_RANK}` : built
     } catch { return null }
-  }, [phase, ed, values, tmdbKey, userId, localConfigToken, lang, previewFamily])
+  }, [phase, ed, values, tmdbKey, userId, localConfigToken, lang, previewFamily, demoMedia])
   useEffect(() => { setImgFailed(false) }, [previewUrl])
 
   const q = flow[idx]
@@ -285,6 +289,12 @@ export function PresetWizardBody({ mode, onFinished }: { mode: "setup" | "full";
           <img src={previewUrl} alt={t("ui.presetWizardPreviewAlt")} onError={() => setImgFailed(true)} className="aspect-[2/3] w-full rounded-xl bg-white/5 object-cover" />
         ) : (
           <div className="aspect-[2/3] w-full rounded-xl bg-white/5 border border-white/10" />
+        )}
+        {phase !== "key" && (
+          <DefaultsPreviewTitleSearch
+            tmdbKey={tmdbKey} hasServerKey={serverHasTmdbKey} language={getRegionDef(ed.defaultRegion).lang}
+            demoMedia={demoMedia} onDemoMediaChange={setDemoMedia}
+          />
         )}
       </div>
 

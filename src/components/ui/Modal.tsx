@@ -46,6 +46,10 @@ function ModalBody({
   useEffect(() => { consumeModalOrigin() }, [])
   const panelRef = useRef<HTMLDivElement>(null)
   const overlayRef = useRef<HTMLDivElement>(null)
+  // Callers pass inline handlers: keep the latest in a ref so the focus effect
+  // below does not re-run (and steal focus back to the first control) per render.
+  const onCloseRef = useRef(onClose)
+  onCloseRef.current = onClose
 
   // Uscita animata per ogni via di chiusura (Escape, backdrop, bottoni del
   // chiamante, smontaggio del genitore): il nodo è ancora disponibile qui.
@@ -74,7 +78,7 @@ function ModalBody({
         // desktop settings dialog also closes on Escape): the topmost modal
         // owns it. Capture runs before any outer bubble handler.
         e.stopPropagation()
-        onClose()
+        onCloseRef.current()
         return
       }
       if (e.key !== "Tab" || !panel) return
@@ -104,7 +108,7 @@ function ModalBody({
       }
       window.scrollTo(scrollX, scrollY)
     }
-  }, [isOpen, onClose, closeOnEscape])
+  }, [isOpen, closeOnEscape])
 
   if (!isOpen) return null
 

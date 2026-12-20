@@ -261,9 +261,6 @@ export function DefaultsPreviewTitleSearch({
           <p className="min-w-0 flex-1 truncate text-[11px] text-zinc-300">
             <span className="text-zinc-500">{t("ui.defaultsPreviewSelected")}: </span>
             <span className="font-semibold text-zinc-100">{demoMedia.title}</span>
-            <span className="ml-1.5 font-mono text-[10px] text-zinc-500">
-              {demoMedia.mediaType === "tv" ? "tv" : "movie"}:{demoMedia.id}
-            </span>
           </p>
           <button
             type="button"
