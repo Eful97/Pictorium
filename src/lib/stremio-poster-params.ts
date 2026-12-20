@@ -41,6 +41,10 @@ export interface StremioPosterParamsInput {
   readonly badgeGenre?: boolean
   readonly badgeYear?: boolean
   readonly badgeGenreShort?: boolean
+  /** Salta Animation nella selezione del genere mostrato (`gskip=1` solo ON). */
+  readonly badgeSkipAnimationGenre?: boolean
+  /** Secondo genere nella riga del badge (`g2=1` solo ON). */
+  readonly badgeSecondGenre?: boolean
   readonly badgeRating?: boolean
   readonly badgeQuality?: boolean
   /** Badge testuale di classificazione per età: emesso come `age=1` solo
@@ -470,6 +474,8 @@ export function buildStremioPosterSearchParams(input: StremioPosterParamsInput):
   if (input.badgeGenre === false) params.set("bg", "0")
   if (input.badgeYear === false) params.set("by", "0")
   if (input.badgeGenreShort === true) params.set("gs", "1")
+  if (input.badgeSkipAnimationGenre === true) params.set("gskip", "1")
+  if (input.badgeSecondGenre === true) params.set("g2", "1")
   if (input.badgeRating === false) params.set("br", "0")
   if (input.badgeQuality === false) params.set("bq", "0")
   // Badge età (default OFF): con token stateless sempre esplicito (come

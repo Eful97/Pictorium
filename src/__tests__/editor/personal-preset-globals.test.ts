@@ -58,6 +58,8 @@ const GLOBALS = [
 /** Per-shape on the server (`land ?? flat`): flat for portrait, landscape profile for landscape. */
 const SHAPE_KEYS: Record<string, string> = {
   defaultBadgeGenreShort: "badgeGenreShort",
+  defaultBadgeSkipAnimationGenre: "badgeSkipAnimationGenre",
+  defaultBadgeSecondGenre: "badgeSecondGenre",
   defaultBadgeOverflow: "badgeOverflow",
   defaultWatchProvidersMax: "watchProvidersMax",
   defaultPreEffects: "preEffects",

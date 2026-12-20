@@ -4,6 +4,7 @@ import { effectiveMappingForShape, type Mapping } from "@/lib/types"
 import type { RegionDef } from "@/lib/regions"
 import type { ServerDefaults } from "@/lib/server-defaults"
 import { resolvePosterLayout, resolveLogoFitGeometry } from "@/lib/poster-config"
+import { pickDisplayGenres } from "@/lib/genre-select"
 import { BEST_FIT_GLOBAL, resolveLogoFitEnabled } from "@/lib/best-fit-config"
 import { AUTO_FIT_FETCH_TIMEOUT_MS, selectAutoFitCandidates, selectBestLogoFitPosterPath } from "@/lib/poster-auto-fit"
 import { matchTMDBStudios } from "@/lib/awards"
@@ -70,6 +71,9 @@ export interface SourceResolutionContext {
   readonly queryBackdrop: string | null
   readonly queryPortraitBase: string | null
   readonly queryGenre: string | null
+  /** Selezione generi mostrati (`gskip`/`g2` già risolti da poster-config). */
+  readonly skipAnimationGenre?: boolean
+  readonly secondGenre?: boolean
   readonly queryVote: string | null
   /** Solo artwork (miniature degli stili): non avviare il fetch del voto. */
   readonly skipRating?: boolean
@@ -110,6 +114,7 @@ export function resolveQuerySources(
     if (!Number.isFinite(artwork.backdropOffsetY)) artwork.backdropOffsetY = 0
   }
   if (queryGenre) titleMeta.genreName = queryGenre
+  titleMeta.genreName2 = hardenedParams.get("genreName2")
   if (queryVote) {
     titleMeta.voteAverage = Number(queryVote)
     if (!Number.isFinite(titleMeta.voteAverage)) titleMeta.voteAverage = null
@@ -155,6 +160,7 @@ export async function resolveNeutralSampleSources(
 ): Promise<ExplicitSourcesResult> {
   const { req, mediaType, isLandscape } = ctx
   titleMeta.genreName = NEUTRAL_SAMPLE_GENRE
+  titleMeta.genreName2 = null
   titleMeta.voteAverage = NEUTRAL_SAMPLE_RATING
   if (mediaType === "tv") titleMeta.firstAirDate = NEUTRAL_SAMPLE_TV_DATE
   else titleMeta.releaseDate = NEUTRAL_SAMPLE_MOVIE_DATE
@@ -276,7 +282,9 @@ export async function resolveMappingSources(
       if (!cached?.details && localizedDetails) {
         setTMDBSessionCache(mediaType, tmdbId, genreLang, { ...cached ?? undefined, details: localizedDetails })
       }
-      titleMeta.genreName = localizedDetails?.genres?.[0]?.name || titleMeta.genreName
+      const localizedSel = pickDisplayGenres(localizedDetails?.genres, { skipAnimation: ctx.skipAnimationGenre, secondGenre: ctx.secondGenre })
+      titleMeta.genreName = localizedSel.primary?.name || titleMeta.genreName
+      titleMeta.genreName2 = localizedSel.secondary?.name ?? null
       if (Array.isArray(localizedDetails?.genres)) {
         titleMeta.genreIds = localizedDetails.genres.map((g) => g.id).filter((id): id is number => Number.isFinite(id))
       }
@@ -448,7 +456,9 @@ export async function resolveAutoSources(
           tmdbFallbackVote: details.vote_average ?? undefined,
         }).catch(() => null)
       : Promise.resolve(null)
-    titleMeta.genreName = details.genres[0]?.name || null
+    const autoSel = pickDisplayGenres(details.genres, { skipAnimation: ctx.skipAnimationGenre, secondGenre: ctx.secondGenre })
+    titleMeta.genreName = autoSel.primary?.name || null
+    titleMeta.genreName2 = autoSel.secondary?.name ?? null
     titleMeta.genreIds = Array.isArray(details.genres) ? details.genres.map((g) => g.id).filter((id): id is number => Number.isFinite(id)) : null
     titleMeta.voteAverage = details.vote_average ?? 0
     titleMeta.releaseDate = details.release_date || null

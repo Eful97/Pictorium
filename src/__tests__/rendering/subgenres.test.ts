@@ -9,8 +9,9 @@ describe("subgenres detection", () => {
     const HEBREW = /[\u0590-\u05FF]/
     // "Found Footage" e "Film Noir" restano in latino anche in ebraico: sono
     // nomi propri di genere, traslitterarli li renderebbe meno riconoscibili.
-    const LATIN_BY_DESIGN = new Set(["found footage", "film noir"])
-    for (const kw of ["time travel", "cyberpunk", "whodunit", "heist", "zombie", "vampire", "paranormal", "kaiju", "post-apocalyptic", "found footage", "film noir", "spaghetti western", "martial arts", "space opera", "superhero", "mafia", "spy", "prison", "courtroom", "slasher", "werewolf", "body horror"]) {
+    // Le demografiche anime sono loanword latini di design (come in italiano).
+    const LATIN_BY_DESIGN = new Set(["found footage", "film noir", "shounen", "seinen", "shoujo", "josei"])
+    for (const kw of ["time travel", "cyberpunk", "whodunit", "heist", "zombie", "vampire", "paranormal", "kaiju", "post-apocalyptic", "found footage", "film noir", "spaghetti western", "martial arts", "space opera", "superhero", "mafia", "spy", "prison", "courtroom", "slasher", "werewolf", "body horror", "shounen", "seinen", "shoujo", "josei"]) {
       const he = getSubGenreLabel([kw], "he")
       expect(he, kw).toBeTruthy()
       if (!LATIN_BY_DESIGN.has(kw)) {
@@ -28,8 +29,8 @@ describe("subgenres detection", () => {
     // "Found Footage", "Film noir", "Cyberpunk", "Spaghetti Western", "Body
     // horror", "Mafia" e "Slasher" restano invariati: sono nomi di genere usati
     // anche in polacco (e coincidono con la label italiana).
-    const LATIN_BY_DESIGN = new Set(["found footage", "film noir", "cyberpunk", "spaghetti western", "body horror", "mafia", "slasher"])
-    for (const kw of ["time travel", "cyberpunk", "whodunit", "heist", "zombie", "vampire", "paranormal", "kaiju", "post-apocalyptic", "found footage", "film noir", "spaghetti western", "martial arts", "space opera", "superhero", "mafia", "spy", "prison", "courtroom", "slasher", "werewolf", "body horror"]) {
+    const LATIN_BY_DESIGN = new Set(["found footage", "film noir", "cyberpunk", "spaghetti western", "body horror", "mafia", "slasher", "shounen", "seinen", "shoujo", "josei"])
+    for (const kw of ["time travel", "cyberpunk", "whodunit", "heist", "zombie", "vampire", "paranormal", "kaiju", "post-apocalyptic", "found footage", "film noir", "spaghetti western", "martial arts", "space opera", "superhero", "mafia", "spy", "prison", "courtroom", "slasher", "werewolf", "body horror", "shounen", "seinen", "shoujo", "josei"]) {
       const pl = getSubGenreLabel([kw], "pl")
       expect(pl, kw).toBeTruthy()
       if (LATIN_BY_DESIGN.has(kw)) continue

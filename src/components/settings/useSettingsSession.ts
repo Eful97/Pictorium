@@ -731,6 +731,8 @@ export function useSettingsSession(): SettingsSessionResult {
       setDefaultBadgeGenre: makeSimpleSetter(updateSession, "defaultBadgeGenre"),
       setDefaultBadgeYear: makeSimpleSetter(updateSession, "defaultBadgeYear"),
       setDefaultBadgeGenreShort: makeSimpleSetter(updateSession, "defaultBadgeGenreShort"),
+      setDefaultBadgeSkipAnimationGenre: makeSimpleSetter(updateSession, "defaultBadgeSkipAnimationGenre"),
+      setDefaultBadgeSecondGenre: makeSimpleSetter(updateSession, "defaultBadgeSecondGenre"),
       setDefaultBadgeRating: makeSimpleSetter(updateSession, "defaultBadgeRating"),
       setDefaultBadgeQuality: makeSimpleSetter(updateSession, "defaultBadgeQuality"),
       setDefaultAgeBadge,

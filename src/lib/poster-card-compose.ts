@@ -33,6 +33,8 @@ export interface CardComposeArgs {
   readonly bottomVariant: SeparateBottomVariant | null
   readonly voteAverage: number | null
   readonly genreName: string | null
+  /** Secondo genere mostrato (assente/null = storico). */
+  readonly genreName2?: string | null
   readonly year: string | undefined
   readonly typeIcon: boolean | undefined
   readonly mediaType: "movie" | "tv"
@@ -93,7 +95,7 @@ export interface CardComposeArgs {
 }
 
 export async function composeCardLayer({
-  isCard, topBadge, input, badgesEnabled, badgeGenre, badgeYear, isBottomStyle, bottomVariant, voteAverage, genreName, year, typeIcon, mediaType, badgePw, CW, badgeStyle, accentColorGenre, bottomLight, badgeFont, genreBadgeScale, cardMainBadgeRendered, typeIconInlineAux, genreBadgeLight, isLandscape, separateBadgeScaleEff, effSepBottomLight, CH, qualityStackAnchor, rankingBadgeStyle, ribbonSide, finalRankBadge, showComingSoon, effComingSoonSide, ribbonLayout, topRightAnchored, extraBadgeStyle, effSepTopLight, sepColumnVariant, sepOY, logoFetch, hideLogo, sepOX, displaced, composites, badgeGeo, networkLogoResult, rawLogoResult, accentOverride, networkLogoForLayout, posterBuf, blurOverlay, cardPng, logoScale, networkLogoScale, topBadgeScale, topBadgeOffsetX, topBadgeOffsetY, logoOffsetX, logoOffsetY, networkLogoOffsetX, networkLogoOffsetY, genreBadgeOffsetX, genreBadgeOffsetY, cardOverlayGeo, isExtraTopBadge, finalRankLeft, finalRankTop,
+  isCard, topBadge, input, badgesEnabled, badgeGenre, badgeYear, isBottomStyle, bottomVariant, voteAverage, genreName, genreName2, year, typeIcon, mediaType, badgePw, CW, badgeStyle, accentColorGenre, bottomLight, badgeFont, genreBadgeScale, cardMainBadgeRendered, typeIconInlineAux, genreBadgeLight, isLandscape, separateBadgeScaleEff, effSepBottomLight, CH, qualityStackAnchor, rankingBadgeStyle, ribbonSide, finalRankBadge, showComingSoon, effComingSoonSide, ribbonLayout, topRightAnchored, extraBadgeStyle, effSepTopLight, sepColumnVariant, sepOY, logoFetch, hideLogo, sepOX, displaced, composites, badgeGeo, networkLogoResult, rawLogoResult, accentOverride, networkLogoForLayout, posterBuf, blurOverlay, cardPng, logoScale, networkLogoScale, topBadgeScale, topBadgeOffsetX, topBadgeOffsetY, logoOffsetX, logoOffsetY, networkLogoOffsetX, networkLogoOffsetY, genreBadgeOffsetX, genreBadgeOffsetY, cardOverlayGeo, isExtraTopBadge, finalRankLeft, finalRankTop,
 }: CardComposeArgs) {
   if (isCard) {
     // Stessa priorità dello standard: il rank arriva dal topBadge già
@@ -173,6 +175,7 @@ export async function composeCardLayer({
     if (cardMainAvailable) {
       const rendered = await renderCardMainBadge({
         genreName,
+        genreName2: genreName2 ?? null,
         year,
         aggregate: cardAggregate,
         showGenre: cardRawGenre,
@@ -185,7 +188,7 @@ export async function composeCardLayer({
         CW,
         // Card: la banda non è un bordo poster, la pillola a notch resterebbe
         // sospesa a metà → si rende come pill classica.
-        badgeStyle: notchMaterialOf(badgeStyle) ? "pill" : badgeStyle,
+        badgeStyle: notchMaterialOf(badgeStyle) ? "pill" : badgeStyle === "corners" ? "shadow" : badgeStyle,
         accentColor: accentColorGenre,
         bottomLight,
         badgeFont,

@@ -2,7 +2,7 @@ import { notchMaterialOf, type BadgeStyle, type RankingBadgeStyle, type BadgeFon
 import { isWarmGoldAccent, textColorForBg } from "../accent-color"
 import { GENRE_PILL_PAD_X_FACTOR, applyFillOpacity, escSvg, estimateTextWidth, fontFamilyFor, genreBadgeSafePad, genrePillMaxW, inkStarInkFor, normalizeBadgeFont, starInkFor } from "./core"
 import { TOP_TEXT_ONLY, buildCreditsLabelSvg, buildEditorialLabelSvg, buildGenreCreditsSvg, buildGenreEditorialSvg } from "./editorial-credits"
-import { GenreParts, buildGenreBarSvg, buildGenrePillSvg, buildGenreTextSvg, genreBadgeSvgDims } from "./genre-basic"
+import { GenreParts, buildGenreBarSvg, buildGenreCornersSvg, buildGenrePillSvg, buildGenreTextSvg, genreBadgeSvgDims } from "./genre-basic"
 import { buildGenreBorderedSvg, buildGenreGlassSvg, buildGenreGradientBorderSvg, buildGenreInkSvg, buildGenreTintSvg } from "./genre-styles"
 import { buildGenreSplitSvg, buildNotchSvg } from "./notch"
 import { badgeDropShadow, satinPillStops } from "./primitives"
@@ -17,6 +17,8 @@ export const TRANSLUCENT_BADGE_TEXT = "#e5e7eb"
 
 export interface HouseGenreInput {
   readonly genreName: string
+  /** Secondo genere mostrato (solo con `parts.showGenre2`): assente = storico. */
+  readonly genreName2?: string | null
   readonly voteStr: string
   readonly yearStr: string
   readonly pw: number
@@ -40,7 +42,7 @@ export interface HouseGenreInput {
 
 
 export function buildHouseGenreSvg(input: HouseGenreInput): { svg: string; w: number; h: number; body?: { x: number; y: number; w: number; h: number } } {
-  const { genreName, voteStr, yearStr, pw, accentColor, parts } = input
+  const { genreName, genreName2, voteStr, yearStr, pw, accentColor, parts } = input
   const s = input.style || "shadow"
   const scale = input.scale ?? 100
   const bottomLight = input.bottomLight
@@ -49,17 +51,17 @@ export function buildHouseGenreSvg(input: HouseGenreInput): { svg: string; w: nu
   // (La compattezza di pill/colored vive nel padding di buildGenrePillSvg, mai nel font.)
   let finalFs = (input.fontSize ?? (s === "soft" ? 34 : 28.6)) * pw / 380
   // Barra full-width: vedi nota in buildExtraBadgeSVG.
-  if (s === "bar") finalFs = (finalFs * scale) / 100
+  if (s === "bar" || s === "corners") finalFs = (finalFs * scale) / 100
   const aestheticMaxW = Math.round(pw * 0.86) // 86% per margine estetico
   const isMinimal = s === "minimal"
-  let dims = genreBadgeSvgDims(finalFs, genreName, voteStr, yearStr, parts, s, font)
+  let dims = genreBadgeSvgDims(finalFs, genreName, voteStr, yearStr, parts, s, font, genreName2)
   let safePad = genreBadgeSafePad(finalFs)
   // Per shadow, ink e minimal, il builder aggiunge shadowPad*2 al renderW finale
   const extraShadowPad = s === "shadow" || s === "ink" ? 8 : (isMinimal ? 2 : 0)
   const estimatedRenderW = dims.totalW + safePad * 2 + extraShadowPad * 2
   if (estimatedRenderW > aestheticMaxW) {
     finalFs = Math.max(aestheticMaxW / estimatedRenderW * finalFs, 10)
-    dims = genreBadgeSvgDims(finalFs, genreName, voteStr, yearStr, parts, s, font)
+    dims = genreBadgeSvgDims(finalFs, genreName, voteStr, yearStr, parts, s, font, genreName2)
     safePad = genreBadgeSafePad(finalFs)
   }
 
@@ -72,13 +74,13 @@ export function buildHouseGenreSvg(input: HouseGenreInput): { svg: string; w: nu
     const maxPillW = genrePillMaxW(pw)
     for (let i = 0; i < 3; i++) {
       const _padX = Math.round(finalFs * GENRE_PILL_PAD_X_FACTOR)
-      const _dims = genreBadgeSvgDims(finalFs, genreName, voteStr, yearStr, parts, undefined, font)
+      const _dims = genreBadgeSvgDims(finalFs, genreName, voteStr, yearStr, parts, undefined, font, genreName2)
       const total = _dims.textContentW + _padX * 2
       // Margine 4px: il builder arrotonda per eccesso rispetto alla stima.
       if (total + 4 <= maxPillW) break
       finalFs = Math.max((maxPillW - 4) / total * finalFs, 10)
     }
-    dims = genreBadgeSvgDims(finalFs, genreName, voteStr, yearStr, parts, undefined, font)
+    dims = genreBadgeSvgDims(finalFs, genreName, voteStr, yearStr, parts, undefined, font, genreName2)
     safePad = genreBadgeSafePad(finalFs)
   }
   let fs = Math.round(finalFs)
@@ -121,13 +123,16 @@ export function buildHouseGenreSvg(input: HouseGenreInput): { svg: string; w: nu
     result = buildGenreBorderedSvg(genreName, voteStr, yearStr, fs, textColor, bottomLight ?? false, 0, parts, starInkFor(bottomLight, s, textColor), font)
   } else if (s === "vetro") {
     result = buildGenreGlassSvg(genreName, voteStr, yearStr, fs, textColor, bottomLight ?? false, 0, parts, starInkFor(bottomLight, s, textColor), font)
+  } else if (s === "corners") {
+    // Testo nudo a tutta larghezza (genere a sinistra, voto a destra).
+    result = buildGenreCornersSvg(genreName, voteStr, yearStr, pw, fs, textColor, parts, font, genreName2)
   } else if (isBar) {
     // Barra genere: testo ad alto contrasto polarizzato sul fondo (come pill).
     const barText = input.textColor ?? (bottomLight ? "rgba(255,255,255,0.95)" : "rgba(0,0,0,0.88)")
     const barTextFinal = input.textOpacity === undefined ? barText : applyFillOpacity(barText, input.textOpacity)
     // Barra satinata: polarità invertita (`satinPillStops`), la stella segue il
     // contenitore effettivo (barra chiara su banda scura → inchiostro testo).
-    result = buildGenreBarSvg(genreName, voteStr, yearStr, pw, fs, barTextFinal, !!bottomLight, 0, parts, starInkFor(bottomLight, s, barTextFinal), font)
+    result = buildGenreBarSvg(genreName, voteStr, yearStr, pw, fs, barTextFinal, !!bottomLight, 0, parts, starInkFor(bottomLight, s, barTextFinal), font, genreName2)
   } else if (isPill) {
     // colored: tinta piatta (niente satinatura); pill: satinatura polare.
     // Stella: la pill satinata usa la stessa polarita della barra
@@ -138,7 +143,7 @@ export function buildHouseGenreSvg(input: HouseGenreInput): { svg: string; w: nu
     const starFill = s === "pill"
       ? starInkFor(bottomLight, "bar", textColor)
       : (s === "colored" && accentColor && isWarmGoldAccent(accentColor) ? textColor : undefined)
-    result = buildGenrePillSvg(genreName, voteStr, yearStr, fs, bgColor, textColor, 0, parts, !!bottomLight, useSatin, starFill, font)
+    result = buildGenrePillSvg(genreName, voteStr, yearStr, fs, bgColor, textColor, 0, parts, !!bottomLight, useSatin, starFill, font, genreName2)
   } else {
     // Testo nudo: `shadow`/`minimal` (buildGenreTextSvg) e `ink`
     // (buildGenreInkSvg: accento in gradiente + alone, stessa geometria).
@@ -149,7 +154,7 @@ export function buildHouseGenreSvg(input: HouseGenreInput): { svg: string; w: nu
     const inkStarFill = inkStarInkFor(bottomLight, textColor)
     const buildBare = (size: number) => s === "ink"
       ? buildGenreInkSvg(genreName, voteStr, yearStr, size, accentColor, textColor, 0, parts, font, inkStarFill, !!bottomLight)
-      : buildGenreTextSvg(genreName, voteStr, yearStr, size, textColor, s, 0, parts, font)
+      : buildGenreTextSvg(genreName, voteStr, yearStr, size, textColor, s, 0, parts, font, genreName2)
     result = buildBare(fs)
     // Per shadow/ink il renderW include shadowPad*2 + safePad*2 aggiuntivi
     // Assicuriamoci che non superi aestheticMaxW

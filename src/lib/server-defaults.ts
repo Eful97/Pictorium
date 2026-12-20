@@ -98,6 +98,10 @@ export interface LandscapeServerDefaults {
   badgeGenre?: boolean
   badgeYear?: boolean
   badgeGenreShort?: boolean
+  /** Salta Animation (id 16) nella selezione del genere mostrato (default OFF). */
+  badgeSkipAnimationGenre?: boolean
+  /** Mostra un secondo genere nella riga del badge (default OFF). */
+  badgeSecondGenre?: boolean
   badgeRating?: boolean
   badgeQuality?: boolean
   /**
@@ -221,6 +225,10 @@ export interface ServerDefaults extends FrameFields, LandFrameFields, VariantFra
   badgeGenre?: boolean
   badgeYear?: boolean
   badgeGenreShort?: boolean
+  /** Salta Animation (id 16) nella selezione del genere mostrato (default OFF). */
+  badgeSkipAnimationGenre?: boolean
+  /** Mostra un secondo genere nella riga del badge (default OFF). */
+  badgeSecondGenre?: boolean
   badgeRating?: boolean
   badgeQuality?: boolean
   /** Badge testuale di classificazione per età (default OFF). Flat portrait:

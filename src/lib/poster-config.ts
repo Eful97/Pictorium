@@ -211,6 +211,31 @@ export function resolveGenreSeparator(
   return isGenreSeparator(serverDefault) ? serverDefault : "auto"
 }
 
+/**
+ * Selezione generi mostrati (`gskip`/`g2`): stessa catena di `gs` (query
+ * presente = esplicita, `"1"` = ON, qualsiasi altro valore presente = OFF;
+ * altrimenti config token > defaults effettivi per forma > flat > false).
+ * Helper early per la route: i rami sorgente girano prima del
+ * `resolvePosterRenderConfig` completo, che riusa lo stesso helper.
+ */
+export function resolveGenreSelectionFlags(input: {
+  searchParams: URLSearchParams
+  tokenSkipAnimation?: boolean
+  tokenSecondGenre?: boolean
+  effectiveSkipAnimation?: boolean
+  effectiveSecondGenre?: boolean
+  flatSkipAnimation?: boolean
+  flatSecondGenre?: boolean
+}): { skipAnimationGenre: boolean; secondGenre: boolean } {
+  const qSkip = input.searchParams.get("gskip")
+  const skipAnimationGenre = qSkip !== null ? qSkip === "1"
+    : (input.tokenSkipAnimation ?? input.effectiveSkipAnimation ?? input.flatSkipAnimation ?? false)
+  const qG2 = input.searchParams.get("g2")
+  const secondGenre = qG2 !== null ? qG2 === "1"
+    : (input.tokenSecondGenre ?? input.effectiveSecondGenre ?? input.flatSecondGenre ?? false)
+  return { skipAnimationGenre, secondGenre }
+}
+
 export function resolveGenreStarTone(
   searchParams: URLSearchParams,
   token: unknown,
@@ -571,6 +596,15 @@ export interface PosterRenderConfig {
   badgeRating: boolean
   badgeQuality: boolean
   genreShort: boolean
+  /** Salta Animation (id 16) nella selezione del genere mostrato quando
+   *  esistono altri generi (`gskip`; default OFF = resa storica). Solo
+   *  globale, applicato alla risoluzione server e alla preview client —
+   *  mai al `genreName` salvato nel mapping. */
+  skipAnimationGenre: boolean
+  /** Mostra un secondo genere nella riga del badge (`g2`; default OFF =
+   *  resa storica a genere singolo). Solo globale: il secondo genere è
+   *  scelto con la stessa selezione del primo (`genre-select`). */
+  secondGenre: boolean
   /** Badge testuale di classificazione per età (default OFF). Per-shape con
    *  per-titolo: query `age` > mapping effettivo per formato > config token >
    *  defaults effettivi per forma > flat > false (come gli altri toggle
@@ -1174,6 +1208,19 @@ export function resolvePosterRenderConfig(input: PosterRenderConfigInput): Poste
   // Abbreviazione generi (Sci-Fi, Docu, ...): query `gs=1` > config token > server defaults > off.
   const qGs = q.get("gs")
   const genreShort = qGs !== null ? qGs === "1" : (configOverride?.badgeGenreShort ?? esd.badgeGenreShort ?? sd.badgeGenreShort ?? false)
+  // Selezione generi mostrati: `gskip=1` salta Animation (id 16) se esistono
+  // altri generi; `g2=1` aggiunge il secondo genere della stessa selezione.
+  // Solo globali, stessa catena di `gs` (query esplicita vince su tutto,
+  // incluso un OFF staged che deve prevalere sul default salvato).
+  const { skipAnimationGenre, secondGenre } = resolveGenreSelectionFlags({
+    searchParams: q,
+    tokenSkipAnimation: configOverride?.badgeSkipAnimationGenre,
+    tokenSecondGenre: configOverride?.badgeSecondGenre,
+    effectiveSkipAnimation: esd.badgeSkipAnimationGenre,
+    effectiveSecondGenre: esd.badgeSecondGenre,
+    flatSkipAnimation: sd.badgeSkipAnimationGenre,
+    flatSecondGenre: sd.badgeSecondGenre,
+  })
 
   // Badge età (classificazione regionale testuale) — per-shape con
   // per-titolo via resolveAgeBadgeRequest (unico punto di verità con la
@@ -1283,7 +1330,7 @@ export function resolvePosterRenderConfig(input: PosterRenderConfigInput): Poste
   // Stile "bar" non disponibile in landscape (full-width incoerente con
   // l'ancoraggio basso-destra 16:9): degrada a shadow come il ranking bar
   // degrada a default. Vale per preview e Stremio (stesso endpoint).
-  if (posterShape === "landscape" && badgeStyle === "bar") badgeStyle = DEFAULT_BADGE_STYLE
+  if (posterShape === "landscape" && (badgeStyle === "bar" || badgeStyle === "corners")) badgeStyle = DEFAULT_BADGE_STYLE
 
   // Stile icone qualità — catena: query `qbs` > mapping effettivo per formato >
   // config token > server defaults > "standard". Valori non validi → standard.
@@ -1731,6 +1778,8 @@ export function resolvePosterRenderConfig(input: PosterRenderConfigInput): Poste
     badgeGenre,
     badgeYear,
     genreShort,
+    skipAnimationGenre,
+    secondGenre,
     badgeRating,
     badgeQuality,
     ageBadge,

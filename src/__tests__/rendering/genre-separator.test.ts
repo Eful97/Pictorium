@@ -6,7 +6,7 @@
 import { describe, it, expect } from "vitest"
 import { buildGenreTextFlow, genreBadgeSvgDims, genreSeparatorGlyph, isGenreSeparator, type GenreSeparator } from "@/lib/badge-svg/genre-basic"
 import { buildGenreCreditsSvg, buildGenreEditorialSvg } from "@/lib/badge-svg/editorial-credits"
-import { resolveGenreSeparator, resolveGenreStarTone } from "@/lib/poster-config"
+import { resolveGenreSelectionFlags, resolveGenreSeparator, resolveGenreStarTone } from "@/lib/poster-config"
 
 const flow = (separator?: GenreSeparator, style = "pill") =>
   buildGenreTextFlow({ genreName: "Drama", voteStr: "8.3", yearStr: "2024", fs: 30, centerX: 200, y: 20, style, parts: { separator } })
@@ -63,6 +63,48 @@ describe("genre separator", () => {
     expect(resolveGenreSeparator(q("gsep=zzz"), "bar", "dot")).toBe("bar")
     expect(resolveGenreSeparator(q(""), undefined, "dot")).toBe("dot")
     expect(resolveGenreSeparator(q(""), undefined, undefined)).toBe("auto")
+  })
+})
+
+describe("second genre segment", () => {
+  const flow2 = (genreName2?: string | null, separator?: GenreSeparator, style = "pill") =>
+    buildGenreTextFlow({ genreName: "Drama", genreName2, voteStr: "8.3", yearStr: "2024", fs: 30, centerX: 200, y: 20, style, parts: { separator, showGenre2: true } })
+
+  it("OFF (nessun secondo genere): byte-identico allo storico", () => {
+    expect(flow2(null)).toBe(flow("dot"))
+    expect(flow2(undefined)).toBe(flow("dot"))
+    const d = genreBadgeSvgDims(30, "Drama", "8.3", "2024", { showGenre2: true }, undefined, "inter", null)
+    const base = genreBadgeSvgDims(30, "Drama", "8.3", "2024", { separator: "dot" })
+    expect(d.genre2W).toBe(0)
+    expect(d.textContentW).toBe(base.textContentW)
+  })
+
+  it("ON: il secondo genere entra nella riga con lo stesso separatore gsep", () => {
+    expect(flow2("History")).toContain(">History<")
+    expect(flow2("History", "slash")).toContain(">/<")
+    expect(flow2("History", "bar")).toContain(">|<")
+    const d = genreBadgeSvgDims(30, "Drama", "8.3", "2024", { showGenre2: true }, undefined, "inter", "History")
+    const base = genreBadgeSvgDims(30, "Drama", "8.3", "2024", { separator: "dot" })
+    expect(d.genre2W).toBeGreaterThan(0)
+    // Un segmento in più = genre2W + gap+bullet+gap (stesso ritmo degli altri).
+    expect(d.textContentW - base.textContentW).toBe(d.genre2W + d.gap * 2 + d.bulletW)
+  })
+
+  it("gsep=none: nessun glifo tra i generi ma ritmo invariato", () => {
+    const d = genreBadgeSvgDims(30, "Drama", "8.3", "2024", { showGenre2: true, separator: "none" }, undefined, "inter", "History")
+    const withDot = genreBadgeSvgDims(30, "Drama", "8.3", "2024", { showGenre2: true, separator: "dot" }, undefined, "inter", "History")
+    expect(d.bulletW).toBe(0)
+    expect(withDot.textContentW - d.textContentW).toBe(3 * withDot.bulletW)
+    expect(flow2("History", "none")).not.toContain("></text>")
+  })
+
+  it("resolver gskip/g2: query esplicita vince (anche OFF), poi token > effettivo > flat > false", () => {
+    const q = (s: string) => new URLSearchParams(s)
+    expect(resolveGenreSelectionFlags({ searchParams: q("gskip=1&g2=1") })).toEqual({ skipAnimationGenre: true, secondGenre: true })
+    expect(resolveGenreSelectionFlags({ searchParams: q("gskip=0&g2=0"), tokenSkipAnimation: true, tokenSecondGenre: true })).toEqual({ skipAnimationGenre: false, secondGenre: false })
+    expect(resolveGenreSelectionFlags({ searchParams: q("gskip=x"), flatSkipAnimation: true })).toEqual({ skipAnimationGenre: false, secondGenre: false })
+    expect(resolveGenreSelectionFlags({ searchParams: q(""), tokenSecondGenre: true })).toEqual({ skipAnimationGenre: false, secondGenre: true })
+    expect(resolveGenreSelectionFlags({ searchParams: q(""), effectiveSkipAnimation: true, flatSecondGenre: true })).toEqual({ skipAnimationGenre: true, secondGenre: true })
   })
 })
 

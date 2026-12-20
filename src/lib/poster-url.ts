@@ -18,6 +18,7 @@ import { RENDER_VERSION } from "./render-version"
 import { isValidWikidataQid } from "./badge-labels"
 
 import { normalizeGenreName } from "./genre-normalize"
+import { pickDisplayGenres } from "./genre-select"
 import type { SearchResult, TMDBImage } from "./types"
 import type { EnrichedAnimeItem } from "./validation"
 import type { BadgeStyle, RankingBadgeStyle, QualityBadgeStyle, QualityGroupLayout, BadgeFont, SeparateRatingsStyle, ExtraBadgeStyle, ExtraBadgeFollowRank } from "./badge-styles"
@@ -78,6 +79,10 @@ interface BadgeParams {
   badgeYear?: boolean
   /** Genere abbreviato: emesso come `gs=1` solo quando true (assente = default OFF). */
   badgeGenreShort?: boolean
+  /** Salta Animation nella selezione del genere mostrato: `gskip=1` solo ON in Stremio; preview sempre esplicita. */
+  badgeSkipAnimationGenre?: boolean
+  /** Secondo genere nella riga: `g2=1` solo ON in Stremio; preview sempre esplicita. */
+  badgeSecondGenre?: boolean
   badgeRating?: boolean
   badgeQuality?: boolean
   /** Badge età testuale: `false` emette `age=0` (default OFF). */
@@ -413,6 +418,8 @@ export function buildUrlPattern(bp: BadgeParams & {
     badgeGenre: bp.badgeGenre,
     badgeYear: bp.badgeYear,
     badgeGenreShort: bp.badgeGenreShort,
+    badgeSkipAnimationGenre: bp.badgeSkipAnimationGenre,
+    badgeSecondGenre: bp.badgeSecondGenre,
     badgeRating: bp.badgeRating,
     badgeQuality: bp.badgeQuality,
     ageBadge: bp.ageBadge ?? undefined,
@@ -521,6 +528,8 @@ export function buildPreviewUrl(ps: PosterState, bp: BadgeParams, configToken?: 
   params.push(`bg=${bp.badgeGenre !== false ? "1" : "0"}`)
   params.push(`by=${bp.badgeYear !== false ? "1" : "0"}`)
   if (bp.badgeGenreShort) params.push("gs=1")
+  params.push(`gskip=${bp.badgeSkipAnimationGenre ? "1" : "0"}`)
+  params.push(`g2=${bp.badgeSecondGenre ? "1" : "0"}`)
   params.push(`br=${bp.badgeRating !== false ? "1" : "0"}`)
   params.push(`bq=${bp.badgeQuality !== false ? "1" : "0"}`)
   // Badge età sempre esplicito in preview (ON e OFF): senza, un default
@@ -545,8 +554,11 @@ export function buildPreviewUrl(ps: PosterState, bp: BadgeParams, configToken?: 
   if (bp.ratingSources && bp.ratingSources.length > 0) params.push(`rsrc=${encodeURIComponent(bp.ratingSources.join(","))}`)
   if (ps.previewPoster && !ps.previewBaseAuto) {
     params.push(`poster=${encodeURIComponent(ps.previewPoster.file_path)}`)
-    const genre = normalizeGenreName(ps.metaInfo.genres[0]?.name, ps.lang)
+    const displayGenres = pickDisplayGenres(ps.metaInfo.genres, { skipAnimation: bp.badgeSkipAnimationGenre === true, secondGenre: bp.badgeSecondGenre === true })
+    const genre = normalizeGenreName(displayGenres.primary?.name, ps.lang)
     if (genre) params.push(`genreName=${encodeURIComponent(genre)}`)
+    const genre2 = displayGenres.secondary ? normalizeGenreName(displayGenres.secondary.name, ps.lang) : ""
+    if (genre2) params.push(`genreName2=${encodeURIComponent(genre2)}`)
     // Un decimale come il badge (`toFixed(1)` nel renderer): la media grezza
     // può essere un float lungo (es. 7.080000000000001) che supera il bound
     // anti-flood della query e fa rispondere 400 al poster.
@@ -884,6 +896,8 @@ export interface DefaultsPreviewParams {
   defaultBadgeGenre?: boolean
   defaultBadgeYear?: boolean
   defaultBadgeGenreShort?: boolean
+  defaultBadgeSkipAnimationGenre?: boolean
+  defaultBadgeSecondGenre?: boolean
   defaultBadgeRating?: boolean
   defaultBadgeQuality?: boolean
   /** Badge età testuale di default portrait (default OFF): sempre esplicito in preview. In preview landscape vince il profilo `landscape` (`land ?? flat`). */
@@ -1200,6 +1214,8 @@ export function buildDefaultsPreviewUrl(bp: DefaultsPreviewParams): string {
   params.push(`by=${pick(land.badgeYear, bp.defaultBadgeYear) !== false ? "1" : "0"}`)
   // Esplicito (anche `0`): la bozza non salvata deve vincere sul default server.
   params.push(`gs=${pick(land.badgeGenreShort, bp.defaultBadgeGenreShort) === true ? "1" : "0"}`)
+  params.push(`gskip=${pick(land.badgeSkipAnimationGenre, bp.defaultBadgeSkipAnimationGenre) === true ? "1" : "0"}`)
+  params.push(`g2=${pick(land.badgeSecondGenre, bp.defaultBadgeSecondGenre) === true ? "1" : "0"}`)
   params.push(`br=${pick(land.badgeRating, bp.defaultBadgeRating) !== false ? "1" : "0"}`)
   params.push(`bq=${pick(land.badgeQuality, bp.defaultBadgeQuality) !== false ? "1" : "0"}`)
   // Badge età sempre esplicito in preview (toggle + paese non salvati devono

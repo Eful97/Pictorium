@@ -100,6 +100,8 @@ export type UseLiveTitleDefaultsEditor = Pick<PosterEditorCtx,
   | "setBadgeFont"
   | "setBadgeGenre"
   | "setBadgeGenreShort"
+  | "setBadgeSkipAnimationGenre"
+  | "setBadgeSecondGenre"
   | "setBadgeItemTransforms"
   | "setBadgeQuality"
   | "setBadgeRating"
@@ -250,6 +252,8 @@ export function useLiveTitleDefaults(ed: UseLiveTitleDefaultsEditor, p: UseLiveT
     setBadgeFont,
     setBadgeGenre,
     setBadgeGenreShort,
+    setBadgeSkipAnimationGenre,
+    setBadgeSecondGenre,
     setBadgeItemTransforms,
     setBadgeQuality,
     setBadgeRating,
@@ -408,6 +412,8 @@ export function useLiveTitleDefaults(ed: UseLiveTitleDefaultsEditor, p: UseLiveT
     if (changed("badgeGenre")) setBadgeGenre(cur.badgeGenre as boolean)
     if (changed("badgeYear")) setBadgeYear(cur.badgeYear as boolean)
     if (changed("badgeGenreShort")) setBadgeGenreShort(cur.badgeGenreShort as boolean)
+    if (changed("badgeSkipAnimationGenre")) setBadgeSkipAnimationGenre(cur.badgeSkipAnimationGenre as boolean)
+    if (changed("badgeSecondGenre")) setBadgeSecondGenre(cur.badgeSecondGenre as boolean)
     if (changed("badgeRating")) setBadgeRating(cur.badgeRating as boolean)
     if (changed("badgeQuality")) setBadgeQuality(cur.badgeQuality as boolean)
     // Badge età per-titolo live (unmapped title only, like the other

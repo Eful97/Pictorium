@@ -42,6 +42,10 @@ export const SUBGENRE_TAG_KEYS: readonly string[] = [
   "slasher",
   "werewolf",
   "bodyhorror",
+  "demographic-shounen",
+  "demographic-seinen",
+  "demographic-shoujo",
+  "demographic-josei",
 ]
 
 export const SUBGENRE_TAG_PREFIX = "subgenre:"

@@ -99,6 +99,8 @@ export const BADGE_VISUAL_LAND_KEYS = [
   "badgeGenre",
   "badgeYear",
   "badgeGenreShort",
+  "badgeSkipAnimationGenre",
+  "badgeSecondGenre",
   "badgeRating",
   "badgeQuality",
   "customRatings",

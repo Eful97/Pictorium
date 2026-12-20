@@ -6,6 +6,8 @@
 export interface SubGenreRule {
   key: string
   keywords: string[]
+  /** Keyword uguale per intero (`^kw$`): evita `shoujo-ai` → Shoujo. */
+  exact?: boolean
   labels: Record<string, string>
 }
 
@@ -149,6 +151,34 @@ export const SUB_GENRES: readonly SubGenreRule[] = [
     keywords: ["body horror"],
     labels: { it: "Body Horror", en: "Body Horror", fr: "Body Horror", de: "Body Horror", es: "Body Horror", he: "אימה גופנית", pl: "Body horror", ar: "رعب جسدي", tr: "Beden Korku", nl: "Body horror", sv: "Body horror", vi: "Kinh dị cơ thể", ms: "Seram Tubuh", ja: "ボディホラー", ko: "바디 호러", pt: "Body Horror", cs: "Body horror", ro: "Body horror" },
   },
+  // Anime demographics (issue #109): appended in coda come le regole sopra —
+  // match keyword puri; l'applicabilità (solo serie animate) è il gate in
+  // `poster-badge.ts` (`isAnimeDemographicEligible`), mai qui. Loanword
+  // pressoché invariati tra le lingue; le grafie locali sono le più diffuse.
+  {
+    key: "demographic-shounen",
+    exact: true,
+    keywords: ["shounen", "shonen"],
+    labels: { it: "Shounen", en: "Shounen", fr: "Shounen", de: "Shounen", es: "Shounen", he: "שונן", pl: "Shounen", ar: "شونين", tr: "Shounen", nl: "Shounen", sv: "Shounen", vi: "Shounen", ms: "Shounen", ja: "少年漫画", ko: "소년만화", pt: "Shounen", cs: "Shounen", ro: "Shounen" },
+  },
+  {
+    key: "demographic-seinen",
+    exact: true,
+    keywords: ["seinen"],
+    labels: { it: "Seinen", en: "Seinen", fr: "Seinen", de: "Seinen", es: "Seinen", he: "סיינן", pl: "Seinen", ar: "سينين", tr: "Seinen", nl: "Seinen", sv: "Seinen", vi: "Seinen", ms: "Seinen", ja: "青年漫画", ko: "성인만화", pt: "Seinen", cs: "Seinen", ro: "Seinen" },
+  },
+  {
+    key: "demographic-shoujo",
+    exact: true,
+    keywords: ["shoujo", "shocho"],
+    labels: { it: "Shoujo", en: "Shoujo", fr: "Shoujo", de: "Shoujo", es: "Shoujo", he: "שוג'ו", pl: "Shoujo", ar: "شوجو", tr: "Shoujo", nl: "Shoujo", sv: "Shoujo", vi: "Shoujo", ms: "Shoujo", ja: "少女漫画", ko: "소녀만화", pt: "Shoujo", cs: "Shoujo", ro: "Shoujo" },
+  },
+  {
+    key: "demographic-josei",
+    exact: true,
+    keywords: ["josei"],
+    labels: { it: "Josei", en: "Josei", fr: "Josei", de: "Josei", es: "Josei", he: "ג׳וסי", pl: "Josei", ar: "جوسي", tr: "Josei", nl: "Josei", sv: "Josei", vi: "Josei", ms: "Josei", ja: "女性漫画", ko: "여성만화", pt: "Josei", cs: "Josei", ro: "Josei" },
+  },
 ]
 
 function matchKeywordPattern(keyword: string, kwPattern: string): boolean {
@@ -204,8 +234,8 @@ export function getAllSubGenreMatches(
   const lang = (locale || "it").slice(0, 2)
   const out: { key: string; label: string }[] = []
   for (const sub of SUB_GENRES) {
-    if (sub.keywords.some((kwPattern) => normalized.some((nk) => matchKeywordPattern(nk, kwPattern)))) {
-      // Tutte le 17 lingue UI canoniche hanno i 22 label; locale non
+    if (sub.keywords.some((kwPattern) => normalized.some((nk) => (sub.exact ? nk.trim().toLowerCase() === kwPattern : matchKeywordPattern(nk, kwPattern))))) {
+      // Tutte le 17 lingue UI canoniche hanno i 26 label; locale non
       // supportati ripiegano sull'italiano.
       out.push({ key: sub.key, label: sub.labels[lang] || sub.labels.it })
     }

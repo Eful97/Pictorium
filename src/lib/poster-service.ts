@@ -19,7 +19,7 @@ import { isLogoRelativePosition, type LogoRelativePosition, isActiveBottomAnchor
 import { isActiveLogoAnchor, isTopLogoAnchor, type LogoAnchor, PORTRAIT_LOGO_TOP_OFFSET, SOFT_LOGO_BOTTOM_MARGIN_PCT } from "./logo-layout"
 import { isNetworkStudio, shouldSuppressExtraTopBadgeForNetwork } from "./poster-badge"
 import { isPosterFreshScope, DEFAULT_POSTER_FRESH_SCOPE } from "./types"
-import { isRibbonRankingStyle, notchMaterialOf, isBottomSeparateRatingsStyle, columnNotchMaterialOf, isNotchSeparateRatingsStyle, isAgeBadgeStyle, isAwardBadgeMode, getSeparateRatingsStyleForShape, normalizeExtraBadgeStyleForRender, DEFAULT_AGE_BADGE_STYLE, DEFAULT_AWARD_BADGE_MODE, resolveSeparateBottomLight, isRingColumnStyle, isRingBottomStyle, ringVoteVariantOf, type SeparateBottomVariant, type AgeBadgeStyle, type AwardBadgeMode } from "./badge-styles"
+import { isFullWidthGenreStyle, isRibbonRankingStyle, notchMaterialOf, isBottomSeparateRatingsStyle, columnNotchMaterialOf, isNotchSeparateRatingsStyle, isAgeBadgeStyle, isAwardBadgeMode, getSeparateRatingsStyleForShape, normalizeExtraBadgeStyleForRender, DEFAULT_AGE_BADGE_STYLE, DEFAULT_AWARD_BADGE_MODE, resolveSeparateBottomLight, isRingColumnStyle, isRingBottomStyle, ringVoteVariantOf, type SeparateBottomVariant, type AgeBadgeStyle, type AwardBadgeMode } from "./badge-styles"
 import { normalizeBadgeFont } from "./badge-svg-shared"
 import { type BadgeFrame, type BadgeFrames, frameAlignY, framedFlags, frameShapeApplies, frameShapeSpec, frameToPx, renderedFrameLayout } from "./badge-frame"
 import { isEffectiveFreshLayout, isFreshRank, prepareFreshReconstructedBackground, type FreshOverlayGeometry } from "./fresh-layout"
@@ -146,6 +146,10 @@ export async function generatePosterBuffer(input: GenerationInput): Promise<Buff
   const upB = <T extends string | null | undefined>(s: T): T => applyUppercase(s, upperBottom, locale)
   const upT = <T extends string | null | undefined>(s: T): T => applyUppercase(s, upperTop, locale)
   const genreLabel = upB(input.genreShort && genreName ? abbreviateGenreName(genreName) : genreName)
+  // Secondo genere mostrato: stessa abbreviazione/maiuscolo del primo
+  // (solo testo mostrato; la chiave accento resta il primo genere).
+  const genreName2Raw = input.genreName2 ?? null
+  const genreLabel2 = genreName2Raw ? upB(input.genreShort ? abbreviateGenreName(genreName2Raw) : genreName2Raw) : null
   // Stile pill età normalizzato (assente/invalido → "standard" = resa
   // storica; entra nella chiave solo con l'età presente).
   const ageBadgeStyle: AgeBadgeStyle = isAgeBadgeStyle(rawAgeBadgeStyle) ? rawAgeBadgeStyle : DEFAULT_AGE_BADGE_STYLE
@@ -637,7 +641,7 @@ export async function generatePosterBuffer(input: GenerationInput): Promise<Buff
     topLight, qualityBadgeScale, ribbonSide, comingSoonLabel: ribbonTextLabel, isFresh, isCard,
     bottomAnchor, qualityAnchor, logoResult, networkLogoPosition, extraBadgeAnchor, topBadgeAnchor,
     showComingSoon, networkLogo, input, shape, badgeStyle, topBadgeLight,
-    genreBadgeLight, typeIcon, mediaType, hasGenreBadge, genreName: genreLabel, voteAverage,
+    genreBadgeLight, typeIcon, mediaType, hasGenreBadge, genreName: genreLabel, genreName2: genreLabel2, voteAverage,
     CW, year, badgeFont, genreStdAccent, badgeGenre, badgeYear,
     badgeRating, genreBadgeScale, rankStdAccent, rankingBadgeAccent, awardLogoTopKey, awardLogoTopCaption,
     badgeItemTransforms, genreBadgeOffsetX, genreBadgeOffsetY,
@@ -657,7 +661,7 @@ export async function generatePosterBuffer(input: GenerationInput): Promise<Buff
     genreBadgeKey && !genreTopOnlyHidden
       ? (cacheGet<BadgeRender>(genreBadgeKey)
           || coalesceBadgeRender(genreBadgeKey, () =>
-                renderGenreBadge(genreLabel ?? "", voteAverage ?? 0, badgePw, year, badgeStyle, genreStdAccent, genreLight, { showGenre: badgeGenre, showYear: badgeYear, showRating: badgeRating, typeIcon: genreTypeIcon, separator: input.genreSeparator, starTone: input.genreStarTone }, badgeStyle === "bar" ? genreBadgeScale : 100, badgeFont)
+                renderGenreBadge(genreLabel ?? "", voteAverage ?? 0, badgePw, year, badgeStyle, genreStdAccent, genreLight, { showGenre: badgeGenre, showGenre2: genreLabel2 != null, showYear: badgeYear, showRating: badgeRating, typeIcon: genreTypeIcon, separator: input.genreSeparator, starTone: input.genreStarTone }, badgeStyle === "bar" ? genreBadgeScale : 100, badgeFont, undefined, genreLabel2)
                 .then((r) => { if (r) cacheSet(genreBadgeKey, r, ["badge"], BADGE_CACHE_TTL); return r })
             ))
       : Promise.resolve(null)
@@ -754,7 +758,7 @@ export async function generatePosterBuffer(input: GenerationInput): Promise<Buff
       : Promise.resolve(null),
     genreBadgeResult && genreFrameBox
       ? fitBadgeToFrame(genreBadgeResult, genreFrameBox, (frameShapeSpec("genre", shape)?.maxUpscale ?? 1.5))
-      : genreBadgeResult && genreBadgeScale !== 100 && badgeStyle !== "bar"
+      : genreBadgeResult && genreBadgeScale !== 100 && !isFullWidthGenreStyle(badgeStyle)
         ? scaleBitmapForLayout(genreBadgeResult, genreBadgeScale)
         : Promise.resolve(genreBadgeResult),
     qualityBadgeResult && effQualityGroupScale !== 100
@@ -911,12 +915,12 @@ export async function generatePosterBuffer(input: GenerationInput): Promise<Buff
   // spazio basta sempre e il percorso resta byte-identico).
   let genreBadgeRect: { top: number; left: number; w: number; h: number } | null = null
   // Fresh/Card: la colonna meta sostituisce il badge genere (nessun duplicato).
-  ;({ genreBadgeRect } = await placeGenreBadge(input, { CH, CW, badgeFont, badgePw, bottomAnchorEff, bottomManual, combinedGenreOX, combinedGenreOY, displaced, genreAtTop, genreFrameBox, genreBadgeLight, genreBadgeRect, genreBadgeResult, genreLabel, genreStdAccent, genreTypeIcon, glassLayers, input, isCard, isFresh, isLandscapeLeft, logoResult, pushFam, safeGenreBadgeResult, shape, year }))
+  ;({ genreBadgeRect } = await placeGenreBadge(input, { CH, CW, badgeFont, badgePw, bottomAnchorEff, bottomManual, combinedGenreOX, combinedGenreOY, displaced, genreAtTop, genreFrameBox, genreBadgeLight, genreBadgeRect, genreBadgeResult, genreLabel, genreLabel2, genreStdAccent, genreTypeIcon, glassLayers, input, isCard, isFresh, isLandscapeLeft, logoResult, pushFam, safeGenreBadgeResult, shape, year }))
   if (genreBadgeRect) {
     badgeGeo.genre = { ...genreBadgeRect }
     // Full-width bar (portrait and landscape right-anchored): the X tuning is
     // never applied by the renderer, so a handle on X would be a lie.
-    if (badgeStyle === "bar") badgeGeoFixedX.genre = true
+    if (isFullWidthGenreStyle(badgeStyle)) badgeGeoFixedX.genre = true
   }
   // Riga custom provider: se renderizzata, la colonna separati si nasconde
   // (mai due stack di rating impilati — il provider vince). In modalità
@@ -943,7 +947,7 @@ export async function generatePosterBuffer(input: GenerationInput): Promise<Buff
     const row = customRowBitmap
     if (row) {
       const legacyTop = safeGenreBadgeResult && !genreAtTop && !genreFrameBox
-        ? (badgeStyle === "bar" || notchMaterialOf(badgeStyle) ? CH - safeGenreBadgeResult.h
+        ? (isFullWidthGenreStyle(badgeStyle) || notchMaterialOf(badgeStyle) ? CH - safeGenreBadgeResult.h
           : CH - safeGenreBadgeResult.h - Math.max(0, Math.round(targetCenter - safeGenreBadgeResult.h / 2)) + combinedGenreOY)
         : CH - 20
       const ratingLeft = Math.max(0, Math.min(CW - row.w, bottomAnchorEff !== "auto" ? bottomAnchoredBodyLeft(bottomAnchorEff, row.w, await inkRatios(row), CW) : Math.round((CW - row.w) / 2)))
@@ -1161,7 +1165,7 @@ export async function generatePosterBuffer(input: GenerationInput): Promise<Buff
   let cardMainBadgeRendered = false
   ;({ cardMainBadgeRendered, typeIconInlineAux, cardPng, cardOverlayGeo } = await composeCardLayer({
     isCard, topBadge, input, badgesEnabled, badgeGenre, badgeYear,
-    isBottomStyle, bottomVariant, voteAverage, genreName: genreLabel, year, typeIcon,
+    isBottomStyle, bottomVariant, voteAverage, genreName: genreLabel, genreName2: genreLabel2, year, typeIcon,
     mediaType, badgePw, CW, badgeStyle, accentColorGenre, bottomLight,
     badgeFont, genreBadgeScale, cardMainBadgeRendered, typeIconInlineAux, genreBadgeLight, isLandscape,
     separateBadgeScaleEff, effSepBottomLight, CH, qualityStackAnchor, rankingBadgeStyle, ribbonSide,

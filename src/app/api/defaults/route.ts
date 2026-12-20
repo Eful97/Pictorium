@@ -142,6 +142,8 @@ const defaultsSchema = z.object({
   badgeGenre: z.boolean().optional(),
   badgeYear: z.boolean().optional(),
   badgeGenreShort: z.boolean().optional(),
+  badgeSkipAnimationGenre: z.boolean().optional(),
+  badgeSecondGenre: z.boolean().optional(),
   badgeRating: z.boolean().optional(),
   badgeQuality: z.boolean().optional(),
   /** Badge età testuale (default OFF). Flat portrait (il profilo
@@ -329,6 +331,8 @@ const defaultsSchema = z.object({
     badgeGenre: z.boolean().optional(),
     badgeYear: z.boolean().optional(),
     badgeGenreShort: z.boolean().optional(),
+  badgeSkipAnimationGenre: z.boolean().optional(),
+  badgeSecondGenre: z.boolean().optional(),
     badgeRating: z.boolean().optional(),
     badgeQuality: z.boolean().optional(),
     /**

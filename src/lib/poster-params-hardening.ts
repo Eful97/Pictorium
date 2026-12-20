@@ -148,7 +148,7 @@ export function isPreviewDowngraded(input: PreviewDowngradeInput): boolean {
 // route ma fuori schema (toggles, identità, token, debug).
 export const POSTER_CACHE_ALLOWLIST: ReadonlySet<string> = new Set([
   // Schema query (bound R1).
-  "extra", "label", "title", "genreName", "poster", "logo", "backdrop",
+  "extra", "label", "title", "genreName", "genreName2", "poster", "logo", "backdrop",
   "quality", "formats", "qmin", "lang", "rsrc", "rw", "sash", "dct", "dnet", "imdbId", "wikidata_id",
   "rank", "animerank", "scale", "ox", "oy", "tscale", "tox", "toy",
   "exscale", "exox", "exoy",
@@ -224,7 +224,7 @@ const STEP_10_PARAMS: ReadonlySet<string> = new Set([
 // whenever the request carries no image override. Without an override they
 // never change the render, so in presets mode they only fragment the cache.
 const DERIVED_HINT_PARAMS: ReadonlySet<string> = new Set([
-  "title", "genreName", "voteAverage", "year", "rd", "fad", "imdbId", "wikidata_id",
+  "title", "genreName", "genreName2", "voteAverage", "year", "rd", "fad", "imdbId", "wikidata_id",
 ])
 
 // rank: explicit rank override, kept as a canonical integer in [0, RANK_MAX]

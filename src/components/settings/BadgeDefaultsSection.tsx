@@ -146,6 +146,8 @@ export function BadgeDefaultsSection({ active, shape, onPreviewFamilyChange, pre
   const [badgeGenre, setBadgeGenre] = scoped("badgeGenre", ed.defaultBadgeGenre, ed.setDefaultBadgeGenre)
   const [badgeYear, setBadgeYear] = scoped("badgeYear", ed.defaultBadgeYear, ed.setDefaultBadgeYear)
   const [badgeGenreShort, setBadgeGenreShort] = scoped("badgeGenreShort", ed.defaultBadgeGenreShort, ed.setDefaultBadgeGenreShort)
+  const [badgeSkipAnimationGenre, setBadgeSkipAnimationGenre] = scoped("badgeSkipAnimationGenre", ed.defaultBadgeSkipAnimationGenre, ed.setDefaultBadgeSkipAnimationGenre)
+  const [badgeSecondGenre, setBadgeSecondGenre] = scoped("badgeSecondGenre", ed.defaultBadgeSecondGenre, ed.setDefaultBadgeSecondGenre)
   const [badgeRating, setBadgeRating] = scoped("badgeRating", ed.defaultBadgeRating, ed.setDefaultBadgeRating)
   const [separateRatings, setSeparateRatings] = scoped("separateRatings", ed.defaultSeparateRatings, ed.setDefaultSeparateRatings)
   const [separateRatingsStyle, setSeparateRatingsStyle] = scoped("separateRatingsStyle", ed.defaultSeparateRatingsStyle, ed.setDefaultSeparateRatingsStyle)
@@ -1424,6 +1426,35 @@ export function BadgeDefaultsSection({ active, shape, onPreviewFamilyChange, pre
                   />
                 </div>
                 <p className="text-[11px] text-zinc-400 leading-snug -mt-1">{t("ui.badgeGenreShortHint")}</p>
+              </div>
+            </fieldset>
+          )}
+
+          {/* Selezione generi mostrati: salta Animation + secondo genere,
+              stessi gate del genere abbreviato (solo globali). */}
+          {globalBadges && (
+            <fieldset disabled={defaultBottomMetaLocked} className="contents">
+              <div className="pt-2 mt-1 border-t border-surface2/50 space-y-1">
+                <div className="flex items-center justify-between py-1" title={t("ui.badgeSkipAnimationGenreHint")}>
+                  <span className="text-zinc-300 font-medium">{t("ui.badgeSkipAnimationGenre")}</span>
+                  <Toggle
+                    value={badgeSkipAnimationGenre}
+                    onChange={(v) => setBadgeSkipAnimationGenre(v)}
+                    label={t("ui.badgeSkipAnimationGenre")}
+                    disabled={defaultBottomMetaLocked}
+                  />
+                </div>
+                <p className="text-[11px] text-zinc-400 leading-snug -mt-1">{t("ui.badgeSkipAnimationGenreHint")}</p>
+                <div className="flex items-center justify-between py-1" title={t("ui.badgeSecondGenreHint")}>
+                  <span className="text-zinc-300 font-medium">{t("ui.badgeSecondGenre")}</span>
+                  <Toggle
+                    value={badgeSecondGenre}
+                    onChange={(v) => setBadgeSecondGenre(v)}
+                    label={t("ui.badgeSecondGenre")}
+                    disabled={defaultBottomMetaLocked}
+                  />
+                </div>
+                <p className="text-[11px] text-zinc-400 leading-snug -mt-1">{t("ui.badgeSecondGenreHint")}</p>
               </div>
             </fieldset>
           )}

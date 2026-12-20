@@ -5,6 +5,8 @@ import { TOP_SHADOW_FILTER, TOP_SHADOW_PAD, satinPillStops } from "./primitives"
 
 type GenreBadgeText = {
   readonly genreName: string
+  /** Secondo genere mostrato (solo con `GenreParts.showGenre2`): assente = genere singolo storico. */
+  readonly genreName2?: string | null
   readonly voteStr: string
   readonly yearStr: string
 }
@@ -53,6 +55,8 @@ export function starToneDefs(parts: GenreParts | undefined): string {
 
 export interface GenreParts {
   readonly showGenre?: boolean
+  /** Secondo genere inline dopo il primo (default OFF = resa storica). */
+  readonly showGenre2?: boolean
   readonly showYear?: boolean
   readonly showRating?: boolean
   /** Glifo film/serie inline davanti alla riga (solo glifo, senza sfondo). */
@@ -67,6 +71,7 @@ export interface GenreParts {
 export function normalizeParts(parts?: GenreParts): Required<GenreParts> {
   return {
     showGenre: parts?.showGenre ?? true,
+    showGenre2: parts?.showGenre2 ?? false,
     showYear: parts?.showYear ?? true,
     showRating: parts?.showRating ?? true,
     typeIcon: parts?.typeIcon ?? null,
@@ -89,38 +94,42 @@ type GenreTextFlowArgs = GenreBadgeText & {
 }
 
 
-export function genreBadgeSvgDims(fs: number, genreName: string, voteStr: string, yearStr: string, parts?: GenreParts, style?: string, font: BadgeFont = "inter") {
+export function genreBadgeSvgDims(fs: number, genreName: string, voteStr: string, yearStr: string, parts?: GenreParts, style?: string, font: BadgeFont = "inter", genreName2?: string | null) {
   const opts = normalizeParts(parts)
   const gap = Math.round(fs / 3)
   const gapStar = Math.round(fs / (style === "soft" ? 4 : 6))
   const bulletW = genreSeparatorGlyph(opts.separator, style, fs).w
   const starW = Math.round(fs * 0.92)
   const genreW = (opts.showGenre && genreName) ? estimateTextWidth(genreName, fs, font) : 0
+  const genre2W = (opts.showGenre && opts.showGenre2 && genreName2) ? estimateTextWidth(genreName2, fs, font) : 0
   const voteW = (opts.showRating && voteStr) ? estimateTextWidth(voteStr, fs, font) : 0
   const yearW = (opts.showYear && yearStr) ? estimateTextWidth(yearStr, fs, font) : 0
   const buf = Math.round(fs * 0.25)
   // Segmenti condizionali separati da gap+bullet+gap. Con tutti ON questo
-  // produce: genreW + (gap+bulletW+gap) + (starW+gapStar+voteW) + (gap+bulletW+gap) + yearW.
+  // produce: genreW + (gap+bulletW+gap) + genre2W + (gap+bulletW+gap) +
+  // (starW+gapStar+voteW) + (gap+bulletW+gap) + yearW. Senza secondo genere
+  // (default) la formula è identica allo storico.
   const segGenre = genreW > 0 ? 1 : 0
+  const segGenre2 = genre2W > 0 ? 1 : 0
   const segRating = voteW > 0 ? 1 : 0
   const segYear = yearW > 0 ? 1 : 0
-  const segCount = segGenre + segRating + segYear
+  const segCount = segGenre + segGenre2 + segRating + segYear
   // Glifo tipo inline: larghezza = inchiostro (≈0.8 fs) + spazio verso il testo.
   const iconW = opts.typeIcon ? Math.round(fs * 0.8) : 0
   // Come ogni altro segmento: spazio + puntino + spazio verso il testo.
   const iconGap = opts.typeIcon && segCount > 0 ? gap + bulletW + gap : 0
   const textContentW = (segCount > 0
-    ? (genreW + (segRating ? starW + gapStar + voteW : 0) + yearW) + (segCount - 1) * (gap + bulletW + gap)
+    ? (genreW + genre2W + (segRating ? starW + gapStar + voteW : 0) + yearW) + (segCount - 1) * (gap + bulletW + gap)
     : 0) + iconW + iconGap
   const totalW = textContentW + buf
   const svgH = badgeBoxHeight(fs)
-  return { starW, gap, gapStar, totalW, svgH, genreW, voteW, yearW, bulletW, textContentW, iconW, iconGap }
+  return { starW, gap, gapStar, totalW, svgH, genreW, genre2W, voteW, yearW, bulletW, textContentW, iconW, iconGap }
 }
 
 
-export function buildGenreTextFlow({ genreName, voteStr, yearStr, fs, centerX, y, parts, style, starFill, font = "inter" }: GenreTextFlowArgs) {
+export function buildGenreTextFlow({ genreName, genreName2, voteStr, yearStr, fs, centerX, y, parts, style, starFill, font = "inter" }: GenreTextFlowArgs) {
   const opts = normalizeParts(parts)
-  const dims = genreBadgeSvgDims(fs, genreName, voteStr, yearStr, opts, style, font)
+  const dims = genreBadgeSvgDims(fs, genreName, voteStr, yearStr, opts, style, font, genreName2)
   // Allineamento verticale della stella (tutti gli stili): il path 5 punte ha
   // il centro geometrico in (0,0) ma l'inchiostro e asimmetrico — punta in
   // alto a -R, base delle due punte inferiori a 0.809R — quindi il centro
@@ -134,6 +143,7 @@ export function buildGenreTextFlow({ genreName, voteStr, yearStr, fs, centerX, y
   const starR = dims.starW / 2
   const starDy = round2(starR * 0.0955)
   const hasGenre = opts.showGenre && !!genreName
+  const hasGenre2 = hasGenre && opts.showGenre2 && !!genreName2
   const hasRating = opts.showRating && !!voteStr
   const hasYear = opts.showYear && !!yearStr
   // Famiglia effettiva del flusso (stessa semplificazione storica: decide il
@@ -178,6 +188,13 @@ export function buildGenreTextFlow({ genreName, voteStr, yearStr, fs, centerX, y
   if (hasGenre) {
     segText(genreName, cursor + dims.genreW / 2, dims.genreW)
     cursor += dims.genreW
+    if (hasGenre2) {
+      cursor += dims.gap
+      segText(bulletText, cursor + dims.bulletW / 2, dims.bulletW, bulletOpacity)
+      cursor += dims.bulletW + dims.gap
+      segText(genreName2 as string, cursor + dims.genre2W / 2, dims.genre2W)
+      cursor += dims.genre2W
+    }
     if (hasRating || hasYear) {
       cursor += dims.gap
       segText(bulletText, cursor + dims.bulletW / 2, dims.bulletW, bulletOpacity)
@@ -226,10 +243,10 @@ export function round2(n: number): number {
 }
 
 
-export function buildGenreBarSvg(genreName: string, voteStr: string, yearStr: string, pw: number, fs: number, textColor: string, bottomLight: boolean, textOffsetX = 0, parts?: GenreParts, starFill?: string, font: BadgeFont = "inter") {
+export function buildGenreBarSvg(genreName: string, voteStr: string, yearStr: string, pw: number, fs: number, textColor: string, bottomLight: boolean, textOffsetX = 0, parts?: GenreParts, starFill?: string, font: BadgeFont = "inter", genreName2?: string | null) {
   const barH = badgeBoxHeight(fs)
   const barR = Math.round(fs * 0.7)
-  const textParts = buildGenreTextFlow({ genreName, voteStr, yearStr, fs, centerX: pw / 2 + textOffsetX, y: barH / 2, parts, starFill, font })
+  const textParts = buildGenreTextFlow({ genreName, genreName2, voteStr, yearStr, fs, centerX: pw / 2 + textOffsetX, y: barH / 2, parts, starFill, font })
   const pathD = `M 0,${barH} L 0,${barR} A ${barR},${barR} 0 0,1 ${barR},0 L ${pw - barR},0 A ${barR},${barR} 0 0,1 ${pw},${barR} L ${pw},${barH} Z`
   // Finitura quality-badge: gradiente satinato polarizzato sul fondo (stessa
   // polarità della pill genere), niente alone d'ombra, bordo adattivo 1.5px
@@ -259,9 +276,10 @@ export function buildGenrePillSvg(
   /** Override fill stella (colored su accent caldo: oro → colore testo). */
   starFill?: string,
   font: BadgeFont = "inter",
+  genreName2?: string | null,
 ) {
   const padX = Math.round(fs * GENRE_PILL_PAD_X_FACTOR)
-  const dims = genreBadgeSvgDims(fs, genreName, voteStr, yearStr, parts, undefined, font)
+  const dims = genreBadgeSvgDims(fs, genreName, voteStr, yearStr, parts, undefined, font, genreName2)
   const pillW = dims.textContentW + padX * 2
   const pillH = fs + Math.round(fs * GENRE_PILL_PAD_Y_FACTOR) * 2
   const pillR = pillH / 2
@@ -271,7 +289,7 @@ export function buildGenrePillSvg(
   const renderH = pillH + TOP_SHADOW_PAD * 2
   const ox = TOP_SHADOW_PAD
   const oy = TOP_SHADOW_PAD
-  const textParts = buildGenreTextFlow({ genreName, voteStr, yearStr, fs, centerX: ox + pillW / 2 + textOffsetX, y: oy + pillH / 2, parts, starFill, font })
+  const textParts = buildGenreTextFlow({ genreName, genreName2, voteStr, yearStr, fs, centerX: ox + pillW / 2 + textOffsetX, y: oy + pillH / 2, parts, starFill, font })
   const gradDef = useSatin ? `<linearGradient id="gpg" x1="0" y1="0" x2="0" y2="1">${satinPillStops(topLight)}</linearGradient>` : ""
   const fill = useSatin ? "url(#gpg)" : bgColor
   const stroke = topLight ? "rgba(0,0,0,0.12)" : "rgba(255,255,255,0.22)"
@@ -281,15 +299,15 @@ export function buildGenrePillSvg(
 }
 
 
-export function buildGenreTextSvg(genreName: string, voteStr: string, yearStr: string, fs: number, textColor: string, style: string, textOffsetX = 0, parts?: GenreParts, font: BadgeFont = "inter") {
+export function buildGenreTextSvg(genreName: string, voteStr: string, yearStr: string, fs: number, textColor: string, style: string, textOffsetX = 0, parts?: GenreParts, font: BadgeFont = "inter", genreName2?: string | null) {
   const isMinimal = style === "minimal"
-  const dims = genreBadgeSvgDims(fs, genreName, voteStr, yearStr, parts, style, font)
+  const dims = genreBadgeSvgDims(fs, genreName, voteStr, yearStr, parts, style, font, genreName2)
   const shadowPad = style === "shadow" ? 8 : (isMinimal ? 2 : 0)
   const shadowDrop = style === "shadow" ? 5 : (isMinimal ? 1 : 0)
   const safePad = genreBadgeSafePad(fs)
   const renderW = dims.totalW + shadowPad * 2 + safePad * 2
   const renderH = dims.svgH + shadowDrop
-  const textParts = buildGenreTextFlow({ genreName, voteStr, yearStr, fs, centerX: renderW / 2 + textOffsetX, y: shadowDrop + (dims.svgH - shadowDrop) / 2, parts, style, font, starFill: style === "soft" ? textColor : undefined })
+  const textParts = buildGenreTextFlow({ genreName, genreName2, voteStr, yearStr, fs, centerX: renderW / 2 + textOffsetX, y: shadowDrop + (dims.svgH - shadowDrop) / 2, parts, style, font, starFill: style === "soft" ? textColor : undefined })
   let defs = `<defs>${STAR_GRADIENT_DEF}`
   let filterAttr = ""
   if (style === "shadow") {
@@ -303,6 +321,44 @@ export function buildGenreTextSvg(genreName: string, voteStr: string, yearStr: s
   }
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${renderW}" height="${renderH}" viewBox="0 0 ${renderW} ${renderH}">${defs}<g fill="${textColor}"${filterAttr}>${textParts}</g></svg>`
   return { svg, w: renderW, h: renderH }
+}
+
+/**
+ * Stile `corners`: riga a tutta larghezza poster, testo nudo con l'ombra di
+ * `shadow`. Gruppo sinistro (icona, genere, secondo genere, anno) ancorato al
+ * margine sinistro, voto ★ ancorato al margine destro. Ogni gruppo riusa
+ * `buildGenreTextFlow` (segmenti ad ancora centrale + textLength), quindi
+ * Blink e resvg convergono come per gli altri stili. Se manca uno dei due
+ * gruppi (rating nascosto/separato, genere spento) il gruppo rimasto va al
+ * centro: mai un angolo vuoto che sembri un bug.
+ */
+export function buildGenreCornersSvg(genreName: string, voteStr: string, yearStr: string, pw: number, fs: number, textColor: string, parts?: GenreParts, font: BadgeFont = "inter", genreName2?: string | null) {
+  const opts = normalizeParts(parts)
+  const hasRight = opts.showRating && !!voteStr
+  const leftParts: GenreParts = { ...opts, showRating: false }
+  const rightParts: GenreParts = { ...opts, showGenre: false, showGenre2: false, showYear: false, typeIcon: null, showRating: true }
+  const leftDims = genreBadgeSvgDims(fs, genreName, voteStr, yearStr, leftParts, "corners", font, genreName2)
+  const rightDims = genreBadgeSvgDims(fs, genreName, voteStr, yearStr, rightParts, "corners", font, genreName2)
+  const hasLeft = leftDims.textContentW > 0
+  const shadowDrop = 5
+  const h = leftDims.svgH + shadowDrop
+  const y = shadowDrop + (leftDims.svgH - shadowDrop) / 2
+  // Stesso margine laterale degli altri elementi a filo (18 su griglia 380).
+  const padX = Math.round(18 * pw / 380)
+  const flow = (centerX: number, p: GenreParts) =>
+    buildGenreTextFlow({ genreName, genreName2, voteStr, yearStr, fs, centerX, y, parts: p, style: "corners", font })
+  let textParts = ""
+  if (hasLeft && hasRight) {
+    textParts = flow(padX + leftDims.textContentW / 2, leftParts)
+      + flow(pw - padX - rightDims.textContentW / 2, rightParts)
+  } else if (hasLeft) {
+    textParts = flow(pw / 2, leftParts)
+  } else if (hasRight) {
+    textParts = flow(pw / 2, rightParts)
+  }
+  const defs = `<defs>${STAR_GRADIENT_DEF}<filter id="sh" x="-5%" y="-50%" width="110%" height="200%"><feDropShadow dx="0" dy="2" stdDeviation="1.5" flood-color="rgba(0,0,0,0.8)"/><feDropShadow dx="0" dy="5" stdDeviation="4.5" flood-color="rgba(0,0,0,0.55)"/></filter></defs>`
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${pw}" height="${h}" viewBox="0 0 ${pw} ${h}">${defs}<g fill="${textColor}" filter="url(#sh)">${textParts}</g></svg>`
+  return { svg, w: pw, h }
 }
 
 // --- Genre `ink` (bare accent typography) -----------------------------------

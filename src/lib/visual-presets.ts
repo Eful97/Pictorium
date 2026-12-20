@@ -75,6 +75,8 @@ const landscapeSchema = z.object({
   awardBadgeStyle: z.enum(AWARD_BADGE_MODES).nullable().optional(),
   // Per-shape on the server (`land ?? flat`): the edited shape owns its own value.
   badgeGenreShort: z.boolean().optional(),
+  badgeSkipAnimationGenre: z.boolean().optional(),
+  badgeSecondGenre: z.boolean().optional(),
   badgeOverflow: z.enum(BADGE_OVERFLOW_MODES).optional(),
   watchProvidersMax: z.number().int().min(1).max(6).optional(),
   preEffects: z.string().regex(/^(0|[bgl]{1,3})$/).optional(),
@@ -529,6 +531,8 @@ export const PERSONAL_FLAT_TO_LANDSCAPE: Record<string, LandscapeMapKey> = {
   defaultAgeBadgeStyle: "ageBadgeStyle",
   defaultAwardBadgeStyle: "awardBadgeStyle",
   defaultBadgeGenreShort: "badgeGenreShort",
+  defaultBadgeSkipAnimationGenre: "badgeSkipAnimationGenre",
+  defaultBadgeSecondGenre: "badgeSecondGenre",
   defaultBadgeOverflow: "badgeOverflow",
   defaultWatchProvidersMax: "watchProvidersMax",
   defaultPreEffects: "preEffects",

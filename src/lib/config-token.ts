@@ -97,6 +97,8 @@ export const configTokenSchema = z.object({
   badgeGenre: z.boolean().optional(),
   badgeYear: z.boolean().optional(),
   badgeGenreShort: z.boolean().optional(),
+  badgeSkipAnimationGenre: z.boolean().optional(),
+  badgeSecondGenre: z.boolean().optional(),
   badgeRating: z.boolean().optional(),
   badgeQuality: z.boolean().optional(),
   /** Badge età testuale (default OFF): opzionale per back-compat token vecchi. */
