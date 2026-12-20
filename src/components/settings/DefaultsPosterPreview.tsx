@@ -1081,7 +1081,7 @@ export function DefaultsPosterPreview({ compact, floating, suspended, previewSha
       <span
         data-testid="defaults-preview-editing"
         title={t("ui.previewEditingHint")}
-        className="inline-flex max-w-full items-center gap-1 rounded-full bg-accent-orange/10 border border-accent-orange/30 text-accent-orange text-[10px] font-semibold px-2 py-0.5 truncate"
+        className="inline-flex max-w-full items-center gap-1 rounded-full bg-accent-orange/[0.06] border border-accent-orange/30 text-accent-orange text-[10px] font-semibold px-2 py-0.5 truncate"
       >
         <span className="truncate">
           {t("ui.previewEditingNow")}:{" "}

@@ -149,7 +149,7 @@ export function HomeStatusStrip() {
           type="button"
           onClick={() => setChangelogOpen(true)}
           data-testid="changelog-open"
-          aria-label={`${t("ui.changelogTitle")} v${APP_VERSION}`}
+          aria-label={`${t("ui.changelogFeature")} v${APP_VERSION}`}
           title={t("ui.changelogTitle")}
           className="status-version"
         >
