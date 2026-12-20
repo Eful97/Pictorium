@@ -1,4 +1,5 @@
 import { DEFAULT_SASH_ORDER } from "./badge-priority"
+import { PRE_EFFECTS_ALL } from "./pre-effects"
 import { DEFAULT_POSTER_FRESH_SCOPE, DEFAULT_POSTER_LAYOUT, type PosterLayout } from "./types"
 import { visualPresetValuesSchema, type VisualPresetValues } from "./visual-presets"
 
@@ -11,7 +12,7 @@ import { visualPresetValuesSchema, type VisualPresetValues } from "./visual-pres
 
 /** `rate` is yes/no; `rateMode` (average vs per source) and `rateSources` follow only after a yes. */
 export type WizardQuestionId =
-  | "atmo" | "rank" | "extra" | "genre" | "year" | "rate" | "rateMode" | "rateSources"
+  | "atmo" | "rank" | "extra" | "pre" | "genre" | "year" | "rate" | "rateMode" | "rateSources"
   | "qual" | "age" | "net" | "watch" | "type"
 export type WizardRate = "compact" | "separate" | "none"
 export type WizardAtmo = "clean" | "soft" | "cinema"
@@ -33,6 +34,10 @@ export interface WizardAnswers {
   type: boolean
   rank: boolean
   extra: boolean
+  /** Pre-digital effect (veil + "coming soon" ribbon on movies still in theaters). */
+  pre: boolean
+  /** Effect parts (`prefx`: b/g/l subset); absent = all. Only used with `pre`. */
+  preEffects?: string
   genre: boolean
   year: boolean
   rate: WizardRate
@@ -50,7 +55,7 @@ export interface WizardAnswers {
 
 /** Everything off: the wizard starts from a bare poster and badges appear as they are answered. */
 export const DEFAULT_WIZARD_ANSWERS: WizardAnswers = {
-  rank: false, extra: false, genre: false, year: false, rate: "none", qual: false, age: false, net: false, watch: false, type: false, styles: {},
+  rank: false, extra: false, pre: false, genre: false, year: false, rate: "none", qual: false, age: false, net: false, watch: false, type: false, styles: {},
 }
 
 /** Badge switches forced off before the answers apply. */
@@ -60,15 +65,16 @@ const WIZARD_BARE_BASE = {
   defaultPreRelease: false, defaultNetworkLogo: false, defaultTypeIcon: false, defaultWatchProviders: false,
   // Ranking picker offers Nastro/Numero/Badge only: a Fresh/Card default layout would ignore those styles.
   defaultPosterLayout: DEFAULT_POSTER_LAYOUT, defaultPosterFreshScope: DEFAULT_POSTER_FRESH_SCOPE,
+  defaultPreEffects: PRE_EFFECTS_ALL,
   // Title and bottom row always centered at the bottom.
   defaultLogoAnchor: "auto", defaultBottomAnchor: "auto",
 } as const
 
 /** Full flow (toolbar) and short flow (first setup: no style sub-steps). */
 export const WIZARD_FULL_QUESTIONS: readonly WizardQuestionId[] = [
-  "atmo", "rank", "extra", "genre", "year", "rate", "rateMode", "rateSources", "qual", "age", "net", "watch", "type",
+  "atmo", "rank", "extra", "pre", "genre", "year", "rate", "rateMode", "rateSources", "qual", "age", "net", "watch", "type",
 ]
-export const WIZARD_SHORT_QUESTIONS: readonly WizardQuestionId[] = ["atmo", "rank", "extra", "genre", "year", "rate", "rateMode", "qual"]
+export const WIZARD_SHORT_QUESTIONS: readonly WizardQuestionId[] = ["atmo", "rank", "extra", "pre", "genre", "year", "rate", "rateMode", "qual"]
 
 /** Questions actually asked with these answers: rating follow-ups only after a yes to ratings. */
 export function activeQuestions(flow: readonly WizardQuestionId[], a: WizardAnswers): WizardQuestionId[] {
@@ -98,7 +104,8 @@ export function buildWizardValues(base: VisualPresetValues, a: WizardAnswers): V
     ...WIZARD_BARE_BASE,
     defaultGlobalBadges: a.rank || a.extra || a.genre || a.year || a.rate !== "none" || a.qual || a.age,
     defaultRankingBadges: a.rank,
-    defaultPreRelease: a.extra,
+    defaultPreRelease: a.pre,
+    ...(a.pre && a.preEffects ? { defaultPreEffects: a.preEffects } : {}),
     defaultBadgeGenre: a.genre,
     defaultBadgeYear: a.year,
     defaultBadgeRating: a.rate !== "none",

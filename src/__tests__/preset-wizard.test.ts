@@ -55,7 +55,7 @@ describe("preset wizard builder", () => {
   })
 
   it("maps yes/no answers to the preset keys", () => {
-    const on = buildWizardValues(base, answers({ rank: true, extra: true, year: true, qual: true, age: true, net: true }))
+    const on = buildWizardValues(base, answers({ rank: true, extra: true, pre: true, year: true, qual: true, age: true, net: true }))
     expect(on).toMatchObject({
       defaultRankingBadges: true, defaultPreRelease: true, defaultBadgeYear: true,
       defaultBadgeQuality: true, defaultAgeBadge: true, defaultNetworkLogo: true,
@@ -123,6 +123,16 @@ describe("preset wizard flow data", () => {
     expect(kept.defaultBlurIntensity).toBe(base.defaultBlurIntensity)
     expect(kept).toMatchObject({ defaultLogoAnchor: "auto", defaultBottomAnchor: "auto" })
     expect(kept).toMatchObject({ defaultWatchProviders: false, defaultTypeIcon: false })
+  })
+
+  it("pre-digital answer drives the effect, independent from the extra badges", () => {
+    expect(buildWizardValues(base, answers({ pre: true })).defaultPreRelease).toBe(true)
+    expect(buildWizardValues(base, answers({ extra: true })).defaultPreRelease).toBe(false)
+    expect(buildWizardValues(base, answers({ pre: true, preEffects: "b" })).defaultPreEffects).toBe("b")
+    expect(buildWizardValues(base, answers({ pre: true })).defaultPreEffects).toBe("bgl")
+    expect(buildWizardValues(base, answers({ pre: false, preEffects: "b" })).defaultPreEffects).toBe("bgl")
+    expect(WIZARD_FULL_QUESTIONS).toContain("pre")
+    expect(WIZARD_SHORT_QUESTIONS).toContain("pre")
   })
 
   it("rating sources apply only with ratings on, and follow-ups hide with ratings off", () => {

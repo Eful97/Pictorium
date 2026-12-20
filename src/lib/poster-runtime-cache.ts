@@ -255,6 +255,11 @@ export function normalizePosterCacheParams(
   if (sample !== null && sample !== "neutral") {
     params.delete("sample")
   }
+  // presample: stesso trattamento (solo "1"; preview + demosamples).
+  const presample = params.get("presample")
+  if (presample !== null && presample !== "1") {
+    params.delete("presample")
+  }
   const bs = params.get("bs")
   if (bs !== null && !isBadgeStyle(bs)) {
     params.delete("bs")
