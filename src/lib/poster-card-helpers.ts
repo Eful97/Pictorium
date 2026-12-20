@@ -3,6 +3,7 @@ import { cacheGet,cacheSet } from "./cache"
 import { isValidHex } from "./poster-render-helpers"
 import { renderGenreBadge } from "./svg-badge"
 import type { BadgeFont } from "./badge-styles"
+import type { GenreSeparator, GenreStarTone } from "./badge-svg/genre-basic"
 import { type BadgeStyle } from "./badge-styles"
 import { BADGE_CACHE_TTL } from "./poster-layout-helpers"
 import { badgeCacheKey,coalesceBadgeRender } from "./poster-cache-infra"
@@ -93,6 +94,9 @@ export async function renderCardMainBadge(args: {
   readonly showRating: boolean
   /** Icona tipo film/serie inline (stessa riga del genere). */
   readonly typeIcon?: "movie" | "tv" | null
+  /** Separatore badge (assente = `auto`). */
+  readonly separator?: GenreSeparator
+  readonly starTone?: GenreStarTone
   readonly badgePw: number
   readonly CW: number
   readonly badgeStyle: BadgeStyle
@@ -102,11 +106,11 @@ export async function renderCardMainBadge(args: {
   readonly nativeScale: number
 }): Promise<{ png: Buffer; w: number; h: number } | null> {
   const vote = args.aggregate ?? 0
-  const key = badgeCacheKey("card-genre", args.genreName, vote, args.CW, args.year, args.badgeStyle, args.badgeFont, args.accentColor, args.bottomLight, args.showGenre, args.showYear, args.showRating, args.nativeScale, args.typeIcon ?? null)
+  const key = badgeCacheKey("card-genre", args.genreName, vote, args.CW, args.year, args.badgeStyle, args.badgeFont, args.accentColor, args.bottomLight, args.showGenre, args.showYear, args.showRating, args.nativeScale, args.typeIcon ?? null, args.separator ?? "auto", args.starTone ?? "auto")
   const cached = cacheGet<{ png: Buffer; w: number; h: number }>(key)
   if (cached) return cached
   return coalesceBadgeRender(key, () =>
-    renderGenreBadge(args.genreName ?? "", vote, args.badgePw, args.year, args.badgeStyle, args.accentColor, args.bottomLight, { showGenre: args.showGenre, showYear: args.showYear, showRating: args.showRating, typeIcon: args.typeIcon ?? null }, args.nativeScale, args.badgeFont)
+    renderGenreBadge(args.genreName ?? "", vote, args.badgePw, args.year, args.badgeStyle, args.accentColor, args.bottomLight, { showGenre: args.showGenre, showYear: args.showYear, showRating: args.showRating, typeIcon: args.typeIcon ?? null, separator: args.separator, starTone: args.starTone }, args.nativeScale, args.badgeFont)
       .then((r) => { if (r) cacheSet(key, r, ["badge"], BADGE_CACHE_TTL); return r }),
   )
 }

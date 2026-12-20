@@ -303,6 +303,9 @@ export interface ServerDefaults extends FrameFields, LandFrameFields, VariantFra
    * never per-title or per-shape.
    */
   uppercaseBottom?: boolean
+  /** Separatore badge genere/voto/anno (assente = `auto`). */
+  genreSeparator?: "auto" | "dot" | "bar" | "slash" | "none"
+  genreStarTone?: "auto" | "mono" | "gold"
   /** Colore forzato barra/pill rating separati (auto/white/black; assente = auto). Global only. */
   sepColor?: SeparateBottomColor
   /**

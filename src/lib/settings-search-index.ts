@@ -10,6 +10,8 @@ export const SETTINGS_SEARCH_INDEX: ReadonlyArray<{ key: string; tab: SettingsTa
   { key: "ui.logoFitPortrait", tab: "prefs" },
   { key: "ui.logoFitLandscape", tab: "prefs" },
   { key: "ui.uppercaseBottom", tab: "information" },
+  { key: "ui.genreSeparator", tab: "badge" },
+  { key: "ui.genreStarTone", tab: "badge" },
   { key: "ui.uppercaseTop", tab: "information" },
   // Informazioni
   { key: "ui.badgeGenre", tab: "information" },

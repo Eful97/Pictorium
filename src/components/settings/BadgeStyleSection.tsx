@@ -5,6 +5,7 @@ import type { ReactNode } from "react"
 import { useT } from "@/lib/contexts/TranslationContext"
 import { usePosterEditor } from "@/lib/contexts/PosterEditorContext"
 import { BadgeStyleSelector, VideoFormatSelector, BadgeFontSelector } from "@/components/ui"
+import { GENRE_SEPARATORS, GENRE_STAR_TONES, genreSeparatorGlyph } from "@/lib/badge-svg/genre-basic"
 import { GENRE_STYLE_GROUPS, QUALITY_STYLE_GROUPS } from "@/lib/badge-style-groups"
 import { KNOWN_VIDEO_FORMATS } from "@/lib/av-specs"
 import { QUALITY_BADGE_STYLES } from "@/lib/badge-styles"
@@ -57,6 +58,50 @@ export function GenreStyleSection({ shape, onPreviewFamilyChange, styleDisabled,
           t={t}
         />
         </fieldset>
+        <div className="pt-2 space-y-1.5">
+          <label className="text-[11px] text-muted font-medium block">{t("ui.genreSeparator")}</label>
+          <div role="group" aria-label={t("ui.genreSeparator")} className="flex flex-wrap gap-1">
+            {GENRE_SEPARATORS.map((sep) => {
+              const pressed = ed.defaultGenreSeparator === sep
+              return (
+                <button
+                  key={sep}
+                  type="button"
+                  aria-pressed={pressed}
+                  onClick={() => ed.setDefaultGenreSeparator(sep)}
+                  className={`py-1 px-2.5 min-w-9 rounded-lg text-[11px] font-semibold transition duration-150 cursor-pointer ${
+                    pressed ? "bg-white/20 text-white shadow-sm" : "bg-white/5 text-muted hover:bg-white/10 hover:text-zinc-200"
+                  }`}
+                >
+                  {sep === "auto" ? t("ui.auto") : sep === "none" ? t("ui.genreSeparatorNone") : genreSeparatorGlyph(sep, undefined, 1).text}
+                </button>
+              )
+            })}
+          </div>
+          <p className="text-[10px] text-muted italic leading-tight">{t("ui.genreSeparatorHint")}</p>
+        </div>
+        <div className="pt-2 space-y-1.5">
+          <label className="text-[11px] text-muted font-medium block">{t("ui.genreStarTone")}</label>
+          <div role="group" aria-label={t("ui.genreStarTone")} className="flex flex-wrap gap-1">
+            {GENRE_STAR_TONES.map((tone) => {
+              const pressed = ed.defaultGenreStarTone === tone
+              return (
+                <button
+                  key={tone}
+                  type="button"
+                  aria-pressed={pressed}
+                  onClick={() => ed.setDefaultGenreStarTone(tone)}
+                  className={`py-1 px-2.5 min-w-9 rounded-lg text-[11px] font-semibold transition duration-150 cursor-pointer ${
+                    pressed ? "bg-white/20 text-white shadow-sm" : "bg-white/5 text-muted hover:bg-white/10 hover:text-zinc-200"
+                  }`}
+                >
+                  {tone === "auto" ? t("ui.auto") : tone === "mono" ? t("ui.genreStarMono") : t("ui.genreStarGold")}
+                </button>
+              )
+            })}
+          </div>
+          <p className="text-[10px] text-muted italic leading-tight">{t("ui.genreStarToneHint")}</p>
+        </div>
       </div>
 
       {showFont && (

@@ -10,6 +10,7 @@ import { resolveLogoAnchor, type LogoAnchor } from "@/lib/logo-layout"
 import { resolveQualityAnchor, type QualityAnchor, resolveSeparateAnchor, type SeparateAnchor, resolveBottomAnchor, type BottomAnchor, resolveTopBadgeAnchor, type TopBadgeAnchor, resolveExtraBadgeAnchor, type ExtraBadgeAnchor } from "@/lib/badge-anchor"
 import type { PictoriumUserConfig } from "./config-token"
 import type { AwardBadgeMode, SeparateBottomColor } from "./badge-styles"
+import { isGenreSeparator, isGenreStarTone, type GenreSeparator, type GenreStarTone } from "./badge-svg/genre-basic"
 import { isSeparateBottomColor, normalizeSeparateBottomColor } from "./badge-styles"
 import { normalizeSeasonalTheme, resolveEffectiveSeasonalTheme, type SeasonalTheme } from "./seasonal-theme"
 import { effectiveMappingForShape, isNetworkLogoPosition, isPosterLayout, isPosterFreshScope, DEFAULT_POSTER_LAYOUT, DEFAULT_POSTER_FRESH_SCOPE, type Mapping, type NetworkLogoPosition, type PosterLayout, type PosterFreshScope, type PosterShape } from "./types"
@@ -199,6 +200,28 @@ export function resolveSeasonalTheme(
  * espliciti (ogni altro valore = assente) > config token > server defaults >
  * false. Solo globale (nessun override per-titolo/per-forma).
  */
+export function resolveGenreSeparator(
+  searchParams: URLSearchParams,
+  token: unknown,
+  serverDefault: unknown,
+): GenreSeparator {
+  const q = searchParams.get("gsep")
+  if (isGenreSeparator(q)) return q
+  if (isGenreSeparator(token)) return token
+  return isGenreSeparator(serverDefault) ? serverDefault : "auto"
+}
+
+export function resolveGenreStarTone(
+  searchParams: URLSearchParams,
+  token: unknown,
+  serverDefault: unknown,
+): GenreStarTone {
+  const q = searchParams.get("gstar")
+  if (isGenreStarTone(q)) return q
+  if (isGenreStarTone(token)) return token
+  return isGenreStarTone(serverDefault) ? serverDefault : "auto"
+}
+
 export function resolveUppercaseFlag(
   searchParams: URLSearchParams,
   key: "ucaseb" | "ucaset" | "sepnat",
@@ -504,6 +527,10 @@ export interface PosterRenderConfig {
   extraBadgeStyle: ExtraBadgeStyle | null
   /** Font dei testi badge ("inter" = resa storica). */
   badgeFont: BadgeFont
+  /** Separatore badge genere/voto/anno (`gsep` > config token > server defaults > `auto` = resa storica per stile). */
+  genreSeparator: GenreSeparator
+  /** Colore stella badge genere/voto (`gstar` > config token > server defaults > `auto`). */
+  genreStarTone: GenreStarTone
   /** Maiuscolo badge sotto (genere · voto · anno, nomi rating custom) (default false = resa storica). */
   uppercaseBottom: boolean
   /** Maiuscolo badge sopra (extra, ranking/nastro, caption premi) (default false = resa storica). */
@@ -1297,6 +1324,8 @@ export function resolvePosterRenderConfig(input: PosterRenderConfigInput): Poste
   // altro = assente) > config token > server defaults > false. Solo globale:
   // nessun override per-titolo/per-forma (come `autoWordmark`).
   const uppercaseBottom = resolveUppercaseFlag(q, "ucaseb", configOverride?.uppercaseBottom, sd.uppercaseBottom)
+  const genreSeparator = resolveGenreSeparator(q, configOverride?.genreSeparator, sd.genreSeparator)
+  const genreStarTone = resolveGenreStarTone(q, configOverride?.genreStarTone, sd.genreStarTone)
   const uppercaseTop = resolveUppercaseFlag(q, "ucaset", configOverride?.uppercaseTop, sd.uppercaseTop)
   const separateNativeScale = resolveSeparateNativeScale(q, configOverride?.separateNativeScale, sd.separateNativeScale)
   const sepColor = resolveSepColor(q, configOverride?.sepColor, sd.sepColor)
@@ -1682,6 +1711,8 @@ export function resolvePosterRenderConfig(input: PosterRenderConfigInput): Poste
     extraBadgeStyle,
     badgeFont,
     uppercaseBottom,
+    genreSeparator,
+    genreStarTone,
     uppercaseTop,
     separateNativeScale,
     sepColor,

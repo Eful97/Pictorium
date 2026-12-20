@@ -1,6 +1,6 @@
 import type { BadgeFont } from "../badge-styles"
 import { BADGE_BOX_PAD_X_FACTOR, GENRE_INK_STAR_INK, GENRE_PILL_PAD_X_FACTOR, STAR_GRADIENT_DEF, genreBadgeSafePad, genrePillHeight } from "./core"
-import { GenreParts, buildGenreTextFlow, genreBadgeSvgDims } from "./genre-basic"
+import { GenreParts, buildGenreTextFlow, genreBadgeSvgDims, starToneDefs } from "./genre-basic"
 import { TEXT_LOGO_HALO, TOP_SHADOW_FILTER, TOP_SHADOW_PAD, glassStops } from "./primitives"
 
 /** Spessore VISIBILE dell'alone ink (px sul box): lo stroke è centrato
@@ -207,7 +207,7 @@ export function buildGenreInkSvg(
   const gradDef = inkFill === "url(#gik)"
     ? `<linearGradient id="gik" x1="0" y1="0" x2="1" y2="0"><stop offset="0%" stop-color="${baseHex}"/><stop offset="100%" stop-color="${lightHex}"/></linearGradient>`
     : ""
-  const defs = `<defs>${gradDef}${TOP_SHADOW_FILTER}</defs>`
+  const defs = `<defs>${gradDef}${starToneDefs(parts)}${TOP_SHADOW_FILTER}</defs>`
   // Due passate: alone scuro (solo stroke, `fill="none"`) sotto, inchiostro
   // sopra. Gli attributi inline dei segmenti (fill-opacity del bullet, fill
   // della stella) restano quelli del text flow: la stella si porta il proprio
@@ -290,7 +290,7 @@ export function buildGenreTintSvg(genreName: string, voteStr: string, yearStr: s
   const r = boxH / 2
   const body = `<rect x="${ox}" y="${oy}" width="${boxW}" height="${boxH}" rx="${r}" fill="${veil}" filter="url(#tds)"/>` +
     `<rect x="${ox + 0.6}" y="${oy + 0.6}" width="${boxW - 1.2}" height="${boxH - 1.2}" rx="${r}" fill="${a}" fill-opacity="0.25" stroke="${a}" stroke-opacity="${oy + 0.6}" stroke-width="1.2"/>`
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${renderW}" height="${renderH}" viewBox="0 0 ${renderW} ${renderH}"><defs>${TOP_SHADOW_FILTER}</defs>${body}<g fill="${ink}">${textParts}</g></svg>`
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${renderW}" height="${renderH}" viewBox="0 0 ${renderW} ${renderH}"><defs>${starToneDefs(parts)}${TOP_SHADOW_FILTER}</defs>${body}<g fill="${ink}">${textParts}</g></svg>`
   return { svg, w: renderW, h: renderH }
 }
 

@@ -9,6 +9,7 @@ type StoredLandFrameFields = { [K in LandFrameKey]?: string | null }
 type DefaultVariantFrameState = { [K in DefaultVariantFrameKey]: string | null }
 type StoredVariantFrameFields = { [K in VariantFrameKey]?: string | null }
 import { normalizeSeparateBottomColor, type SeparateBottomColor } from "./badge-styles"
+import { isGenreSeparator, isGenreStarTone, type GenreSeparator, type GenreStarTone } from "./badge-svg/genre-basic"
 import { pickBadgeOverflow, type BadgeOverflow } from "@/lib/badge-overflow"
 import { isLogoAnchor, type LogoAnchor } from "@/lib/logo-layout"
 import { isQualityAnchor, isSeparateAnchor, type QualityAnchor, type SeparateAnchor, isBottomAnchor, type BottomAnchor, isTopBadgeAnchor, type TopBadgeAnchor, isExtraBadgeAnchor, type ExtraBadgeAnchor } from "@/lib/badge-anchor"
@@ -209,6 +210,9 @@ export interface DefaultsState extends DefaultLandFrameState, DefaultVariantFram
   defaultAutoWordmark: boolean
   /** MAIUSCOLO badge sotto (genere · voto · anno, nomi rating custom) (default OFF, globale). */
   defaultUppercaseBottom: boolean
+  /** Separatore badge genere/voto/anno (`auto` = resa storica per stile). */
+  defaultGenreSeparator: GenreSeparator
+  defaultGenreStarTone: GenreStarTone
   /** MAIUSCOLO badge sopra (extra, ranking/nastro, caption premi) (default OFF, globale). */
   defaultUppercaseTop: boolean
   defaultSeparateNativeScale: boolean
@@ -484,6 +488,8 @@ const DEFAULT_FLAT_DEFAULTS: Omit<DefaultsState, "landscape"> = {
   defaultPortraitBackdropFallback: true,
   defaultAutoWordmark: true,
   defaultUppercaseBottom: false,
+  defaultGenreSeparator: "auto",
+  defaultGenreStarTone: "auto",
   defaultUppercaseTop: false,
   defaultSeparateNativeScale: false,
   defaultSepColor: "auto",
@@ -795,6 +801,12 @@ interface StoredDefaults extends StoredLandFrameFields, StoredVariantFrameFields
   defaultAutoWordmark?: boolean
   /** Maiuscolo badge sotto (genere · voto · anno, nomi rating custom) (default OFF): chiave local/server. */
   defaultUppercaseBottom?: boolean
+  defaultGenreSeparator?: GenreSeparator
+  defaultGenreStarTone?: GenreStarTone
+  /** Chiave flat server (ServerDefaults.genreSeparator): assente = `auto`. */
+  /** Chiave flat server (ServerDefaults.genreStarTone): assente = `auto`. */
+  genreSeparator?: GenreSeparator
+  genreStarTone?: GenreStarTone
   /** Chiave flat server (ServerDefaults.uppercaseBottom): assente = OFF. */
   uppercaseBottom?: boolean
   /** Colore forzato barra/pill (auto/white/black): chiave local/server. */
@@ -1269,6 +1281,8 @@ function buildFromStored(d: StoredDefaults | null): DefaultsState {
     defaultPortraitBackdropFallback: d.defaultPortraitBackdropFallback ?? d.portraitBackdropFallback ?? true,
     defaultAutoWordmark: d.defaultAutoWordmark ?? d.autoWordmark ?? true,
     defaultUppercaseBottom: d.defaultUppercaseBottom ?? d.uppercaseBottom ?? false,
+    defaultGenreSeparator: isGenreSeparator(d.defaultGenreSeparator) ? d.defaultGenreSeparator : isGenreSeparator(d.genreSeparator) ? d.genreSeparator : "auto",
+    defaultGenreStarTone: isGenreStarTone(d.defaultGenreStarTone) ? d.defaultGenreStarTone : isGenreStarTone(d.genreStarTone) ? d.genreStarTone : "auto",
     defaultUppercaseTop: d.defaultUppercaseTop ?? d.uppercaseTop ?? false,
     defaultSeparateNativeScale: d.defaultSeparateNativeScale ?? d.separateNativeScale ?? false,
     defaultSepColor: normalizeSeparateBottomColor(d.defaultSepColor ?? d.sepColor),
@@ -1589,6 +1603,8 @@ export function defaultsToPayload(d: DefaultsState): Record<string, unknown> {
     autoWordmark: d.defaultAutoWordmark,
     // Sempre emesse (PUT fa merge: omettere la chiave a OFF lascerebbe `true`).
     uppercaseBottom: d.defaultUppercaseBottom,
+    genreSeparator: d.defaultGenreSeparator,
+    genreStarTone: d.defaultGenreStarTone,
     uppercaseTop: d.defaultUppercaseTop,
     separateNativeScale: d.defaultSeparateNativeScale,
     sepColor: d.defaultSepColor,

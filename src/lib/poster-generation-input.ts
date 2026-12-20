@@ -1,4 +1,6 @@
 import type { BadgeFrames } from "./badge-frame"
+import type { GenreSeparator } from "./badge-svg/genre-basic"
+import type { GenreStarTone } from "./badge-svg/genre-basic"
 import type { WatchProvider } from "@/lib/watch-providers"
 import type { RatingItem } from "./custom-rating/types"
 import type { SeparateRating } from "./ratings"
@@ -96,6 +98,9 @@ export interface GenerationInput {
   badgeFont?: BadgeFont | null
   /** MAIUSCOLO badge sotto (genere · voto · anno, nomi rating custom) (assente/false = resa storica). */
   uppercaseBottom?: boolean
+  /** Separatore tra i segmenti del badge genere/voto/anno (assente/`auto` = resa storica per stile). */
+  genreSeparator?: GenreSeparator
+  genreStarTone?: GenreStarTone
   /** MAIUSCOLO badge sopra (extra, ranking/nastro, caption premi) (assente/false = resa storica). */
   uppercaseTop?: boolean
   separateNativeScale?: boolean

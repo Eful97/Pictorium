@@ -1,3 +1,5 @@
+import { isGenreSeparator } from "./badge-svg/genre-basic"
+import { isGenreStarTone } from "./badge-svg/genre-basic"
 import { dropTitleOwnedGeometry, parseFallbackGeometry, serializeFallbackGeometry } from "./fallback-geometry"
 import { resolveFramesForShape, variantFrameEntriesForShape, variantFrameValues } from "@/lib/badge-frame"
 import { buildPosterPublicUrl } from "@/lib/poster-public-url"
@@ -202,6 +204,8 @@ export function buildStremioPosterUrl(input: BuildStremioPosterUrlInput): URL {
     extraBadgeStyle: eff?.extraBadgeStyle ?? shapeExtraStyle ?? undefined,
     badgeFont: eff?.badgeFont ?? sd.badgeFont ?? input.defaults.badgeFont ?? undefined,
     uppercaseBottom: sd.uppercaseBottom === true ? true : undefined,
+    genreSeparator: isGenreSeparator(sd.genreSeparator) && sd.genreSeparator !== "auto" ? sd.genreSeparator : undefined,
+    genreStarTone: isGenreStarTone(sd.genreStarTone) && sd.genreStarTone !== "auto" ? sd.genreStarTone : undefined,
     uppercaseTop: sd.uppercaseTop === true ? true : undefined,
     separateNativeScale: sd.separateNativeScale === true ? true : undefined,
     sepColor: sd.sepColor === "white" || sd.sepColor === "black" ? sd.sepColor : undefined,

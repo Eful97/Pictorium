@@ -183,6 +183,8 @@ const defaultsSchema = z.object({
   autoWordmark: z.boolean().optional(),
   // Maiuscolo badge sotto (genere · voto · anno, nomi rating custom) (default OFF: assente = resa storica).
   uppercaseBottom: z.boolean().optional(),
+  genreSeparator: z.enum(["auto", "dot", "bar", "slash", "none"]).optional(),
+  genreStarTone: z.enum(["auto", "mono", "gold"]).optional(),
   // Maiuscolo badge sopra (extra, ranking/nastro, caption premi) (default OFF: assente = resa storica).
   uppercaseTop: z.boolean().optional(),
   separateNativeScale: z.boolean().optional(),

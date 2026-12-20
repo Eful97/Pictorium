@@ -1,4 +1,6 @@
 import { NextRequest } from "next/server"
+import { isGenreSeparator } from "@/lib/badge-svg/genre-basic"
+import { isGenreStarTone } from "@/lib/badge-svg/genre-basic"
 import crypto from "node:crypto"
 import { getJWRankings } from "@/lib/justwatch"
 import { warmTop250 } from "@/lib/imdb-top250"
@@ -125,6 +127,8 @@ function buildPosterUrl(input: BuildPosterUrlInput): URL {
     networkLogoOffsetY: defaults.networkLogoOffsetY,
     // Maiuscolo badge sotto/sopra: stesse chiavi che i cataloghi emettono con ON.
     uppercaseBottom: defaults.uppercaseBottom === true ? true : undefined,
+    genreSeparator: isGenreSeparator(defaults.genreSeparator) && defaults.genreSeparator !== "auto" ? defaults.genreSeparator : undefined,
+    genreStarTone: isGenreStarTone(defaults.genreStarTone) && defaults.genreStarTone !== "auto" ? defaults.genreStarTone : undefined,
     uppercaseTop: defaults.uppercaseTop === true ? true : undefined,
     separateNativeScale: defaults.separateNativeScale === true ? true : undefined,
     sepColor: defaults.sepColor === "white" || defaults.sepColor === "black" ? defaults.sepColor : undefined,

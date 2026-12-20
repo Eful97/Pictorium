@@ -34,6 +34,7 @@ export const CHANGELOG: ChangelogRelease[] = [
     date: "2026-12-19",
     title: "Release 2.0.4",
     items: [
+      { type: "feature", text: "Genre, rating and year badges now let you pick the separator (dot, bar, slash or none) and keep the star monochrome or gold" },
       { type: "perf", text: "Fresh posters are generated faster the first time, before they reach the cache" },
       { type: "fix", text: "The enlarged poster preview now scrolls on small phones, so the poster is never cut off" },
       { type: "feature", text: "A new \"In theaters\" switch in Tags & Networks lets you hide the badge for movies still in theaters, so the ranking number stays on the poster" },
