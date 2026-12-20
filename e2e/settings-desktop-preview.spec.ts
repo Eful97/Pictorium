@@ -357,8 +357,10 @@ test.describe("desktop global preview: search reachable without scroll", () => {
     // viewport, not clipped by the column scroll container).
     const colBox = (await dialog.getByTestId("settings-preview").boundingBox())!
     expect(optBox.y, "dropdown option top inside preview column").toBeGreaterThanOrEqual(colBox.y - 1)
+    // 2px: the option scrolls flush with the column edge and fractional
+    // layout (e.g. 616.05 vs 615.80) is not a crop.
     expect(optBox.y + optBox.height, "dropdown option bottom inside preview column").toBeLessThanOrEqual(
-      colBox.y + colBox.height + 1,
+      colBox.y + colBox.height + 2,
     )
     expect(optBox.x, "dropdown option left inside preview column").toBeGreaterThanOrEqual(colBox.x - 1)
     expect(optBox.x + optBox.width, "dropdown option right inside preview column").toBeLessThanOrEqual(
@@ -370,7 +372,7 @@ test.describe("desktop global preview: search reachable without scroll", () => {
     const footerBox = await dialog.locator(".settings-dialog-footer").boundingBox()
     if (footerBox) {
       expect(optBox.y + optBox.height, "dropdown option bottom above footer").toBeLessThanOrEqual(
-        footerBox.y + 1,
+        footerBox.y + 2,
       )
     }
     // Pointer path: click selects and rebuilds the real preview URL.

@@ -227,20 +227,17 @@ test.describe("Button interactions and immediate updates", () => {
     await expect(tmdbBtn).toHaveClass(/bg-white\/20/)
     await expect(tvdbBtn).not.toHaveClass(/bg-white\/20/)
 
-    // The Blur toggle ("Sfocatura") lives on the Informazioni tab (c2f4e7d1:
-    // poster toggles moved to their tabs; Trasforma keeps only the sliders).
-    await page.getByRole("tab", { name: "Informazioni", exact: true }).click()
-
-    // Test Blur toggle switch ("Sfocatura": lo switch; "Sfocatura predefinita"
-    // è solo l'intestazione della sezione slider nel tab Trasforma)
-    const blurToggle = page.getByRole("switch", { name: "Sfocatura", exact: true })
-    const initialBlurChecked = await blurToggle.getAttribute("aria-checked")
-    await blurToggle.click()
-    const afterBlurChecked = await blurToggle.getAttribute("aria-checked")
-    expect(afterBlurChecked).not.toBe(initialBlurChecked)
-    // Toggle back
-    await blurToggle.click()
-    expect(await blurToggle.getAttribute("aria-checked")).toBe(initialBlurChecked)
+    // The blur master switch is gone: gradient/blur looks are independent
+    // presets (Naturale / Colore / Nero) in the Trasforma tab (480138e7).
+    await page.getByRole("tab", { name: "Trasforma", exact: true }).click()
+    const naturale = page.getByRole("button", { name: "Naturale", exact: true }).first()
+    const colore = page.getByRole("button", { name: "Colore", exact: true }).first()
+    await colore.click()
+    await expect(colore).toHaveAttribute("aria-pressed", "true")
+    await expect(naturale).toHaveAttribute("aria-pressed", "false")
+    await naturale.click()
+    await expect(naturale).toHaveAttribute("aria-pressed", "true")
+    await expect(colore).toHaveAttribute("aria-pressed", "false")
 
     // Switch back to Badge tab (il tab "Stile" non esiste più: rinominato Badge)
     await page.getByRole("tab", { name: "Badge", exact: true }).click()
