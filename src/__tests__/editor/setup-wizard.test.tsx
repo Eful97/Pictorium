@@ -127,6 +127,26 @@ describe("SetupWizard", () => {
     expect(screen.queryByText("Proteggi il tuo pannello")).not.toBeInTheDocument()
     expect(onDone).toHaveBeenCalledTimes(1)
   })
+  it("salta il PIN quando ADMIN_TOKEN è configurato e non c'è ancora un PIN (il PUT darebbe 401)", async () => {
+    const fetchMock = vi.fn().mockResolvedValue({
+      json: async () => ({ hasPin: false, authenticated: true, hasAdminToken: true }),
+    })
+    vi.stubGlobal("fetch", fetchMock)
+    try {
+      const user = userEvent.setup()
+      const { onDone } = renderWizard()
+      await vi.waitFor(() => expect(fetchMock).toHaveBeenCalledWith("/api/auth/pin"))
+      await new Promise((r) => setTimeout(r, 0))
+
+      await user.click(screen.getByText("English"))
+      await user.click(screen.getByText("Giappone"))
+      expect(screen.queryByText("Proteggi il tuo pannello")).not.toBeInTheDocument()
+      expect(onDone).toHaveBeenCalledTimes(1)
+    } finally {
+      vi.unstubAllGlobals()
+    }
+  })
+
   describe("passo guida finale (checklist)", () => {
     function renderWithChecklist(skipPin = true) {
       const onDone = vi.fn()

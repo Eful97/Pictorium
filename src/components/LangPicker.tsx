@@ -90,7 +90,20 @@ export function LangPicker({ onPickLang, onPickRegion, onDone, skipPin, checklis
     return () => { active = false }
   }, [skipPin])
 
-  const shouldSkipPin = skipPin ?? multiUser
+  // ADMIN_TOKEN configurato e nessun PIN: il primo set richiede l'header
+  // x-admin-token, che il wizard non invia (401). Il token già protegge il
+  // pannello: salta lo step; il PIN si imposta poi da Impostazioni → Sicurezza.
+  const [adminTokenNoPin, setAdminTokenNoPin] = useState(false)
+  useEffect(() => {
+    let active = true
+    fetch("/api/auth/pin")
+      .then((r) => r.json())
+      .then((d) => { if (active && d?.hasAdminToken && !d?.hasPin) setAdminTokenNoPin(true) })
+      .catch(() => {})
+    return () => { active = false }
+  }, [])
+
+  const shouldSkipPin = (skipPin ?? multiUser) || adminTokenNoPin
 
   useEffect(() => {
     if (step === "pin") {
