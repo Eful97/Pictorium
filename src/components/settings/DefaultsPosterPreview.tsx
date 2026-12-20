@@ -72,6 +72,8 @@ interface DefaultsPosterPreviewProps {
     defaultBadgeGenre: boolean
     defaultBadgeYear: boolean
     defaultBadgeGenreShort: boolean
+    defaultBadgeSkipAnimationGenre: boolean
+    defaultBadgeSecondGenre: boolean
     defaultBadgeRating: boolean
     defaultBadgeQuality: boolean
     defaultCustomRatings: boolean
@@ -236,13 +238,15 @@ export function buildDefaultsPreviewUrlFromEditor(
   if (opts.neutralSample === true) {
     const owned = opts.presetOwned === true
     const landKeep: Record<string, unknown> = { ...(ed.landscape as unknown as Record<string, unknown>) }
-    if (!owned) for (const k of ["badgeGenreShort", "awardBadgeStyle", "badgeOverflow", "watchProvidersMax"]) delete landKeep[k]
+    if (!owned) for (const k of ["badgeGenreShort", "badgeSkipAnimationGenre", "badgeSecondGenre", "awardBadgeStyle", "badgeOverflow", "watchProvidersMax"]) delete landKeep[k]
     ed = {
       ...ed,
       ...(owned ? null : {
         defaultRankTrend: false,
         defaultRankTrendLandscape: false,
         defaultBadgeGenreShort: false,
+        defaultBadgeSkipAnimationGenre: false,
+        defaultBadgeSecondGenre: false,
         defaultAwardBadgeStyle: undefined,
         defaultGenreTopWhenFree: false,
         defaultBadgeOverflow: undefined,
@@ -308,6 +312,8 @@ export function buildDefaultsPreviewUrlFromEditor(
       defaultBadgeGenre: ed.defaultBadgeGenre,
       defaultBadgeYear: ed.defaultBadgeYear,
       defaultBadgeGenreShort: ed.defaultBadgeGenreShort,
+      defaultBadgeSkipAnimationGenre: ed.defaultBadgeSkipAnimationGenre,
+      defaultBadgeSecondGenre: ed.defaultBadgeSecondGenre,
       defaultBadgeRating: ed.defaultBadgeRating,
       defaultBadgeQuality: ed.defaultBadgeQuality,
       defaultAgeBadge: ed.defaultAgeBadge,
@@ -615,6 +621,8 @@ export function DefaultsPosterPreview({ compact, floating, suspended, previewSha
     ed.defaultBadgeGenre,
     ed.defaultBadgeYear,
     ed.defaultBadgeGenreShort,
+    ed.defaultBadgeSkipAnimationGenre,
+    ed.defaultBadgeSecondGenre,
     ed.defaultBadgeRating,
     ed.defaultBadgeQuality,
     ed.defaultAgeBadge,

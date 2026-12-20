@@ -141,6 +141,12 @@ export interface PosterEditorCtx {
   setBadgeYear: (v: boolean | ((prev: boolean) => boolean)) => void
   badgeGenreShort: boolean
   setBadgeGenreShort: (v: boolean | ((prev: boolean) => boolean)) => void
+  /** Salta Animation nella selezione del genere mostrato (default OFF). */
+  badgeSkipAnimationGenre: boolean
+  setBadgeSkipAnimationGenre: (v: boolean | ((prev: boolean) => boolean)) => void
+  /** Mostra un secondo genere nella riga del badge (default OFF). */
+  badgeSecondGenre: boolean
+  setBadgeSecondGenre: (v: boolean | ((prev: boolean) => boolean)) => void
   badgeRating: boolean
   setBadgeRating: (v: boolean | ((prev: boolean) => boolean)) => void
   badgeQuality: boolean
@@ -435,6 +441,10 @@ export interface PosterEditorCtx {
   setDefaultBadgeYear: (v: boolean | ((prev: boolean) => boolean)) => void
   defaultBadgeGenreShort: boolean
   setDefaultBadgeGenreShort: (v: boolean | ((prev: boolean) => boolean)) => void
+  defaultBadgeSkipAnimationGenre: boolean
+  setDefaultBadgeSkipAnimationGenre: (v: boolean | ((prev: boolean) => boolean)) => void
+  defaultBadgeSecondGenre: boolean
+  setDefaultBadgeSecondGenre: (v: boolean | ((prev: boolean) => boolean)) => void
   defaultBadgeRating: boolean
   setDefaultBadgeRating: (v: boolean | ((prev: boolean) => boolean)) => void
   defaultBadgeQuality: boolean

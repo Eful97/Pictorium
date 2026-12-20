@@ -84,6 +84,8 @@ const USER_SAVED = {
   rankingBadges: true,
   badgeGenre: true,
   badgeGenreShort: false,
+  badgeSkipAnimationGenre: false,
+  badgeSecondGenre: false,
   badgeYear: false,
   badgeRating: true,
   badgeQuality: true,

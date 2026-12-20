@@ -11,4 +11,12 @@ export interface RecentChange {
 }
 
 export const RECENT_CHANGES: RecentChange[] = [
+  { type: "fix", text: "The setup wizard no longer fails with Unauthorized when an admin token is set, it skips the PIN step", sha: "af0cb64", date: "2026-12-20" },
+  { type: "fix", text: "The version button, the reset hint and the preview chip meet accessibility name and contrast rules", sha: "2190c34", date: "2026-12-20" },
+  { type: "feature", text: "Create your preset asks about the pre-digital effect and its options; the global preview shows it", sha: "efea7cc", date: "2026-12-20" },
+  { type: "feature", text: "Create your preset no longer asks where to put the title, it is always centered at the bottom", sha: "ec9b7ca", date: "2026-12-20" },
+  { type: "feature", text: "Create your preset lets you pick the sample title shown in the preview", sha: "124d19d", date: "2026-12-20" },
+  { type: "feature", text: "Create your preset now asks about atmosphere, title position, rating sources and streaming platforms", sha: "c388832", date: "2026-12-20" },
+  { type: "feature", text: "Create your own poster preset with a guided questionnaire from the top bar and at first setup", sha: "37d7d26", date: "2026-12-20" },
+  { type: "feature", text: "Settings get a Poster tab for format, uppercase and logos, and a Security tab for PIN and admin token", sha: "844c4ba", date: "2026-12-20" },
 ]

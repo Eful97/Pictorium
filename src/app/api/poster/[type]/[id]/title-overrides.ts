@@ -9,6 +9,8 @@ export function applyGenreAndDemoDates(titleMeta: PosterTitleMeta, locale: strin
   // preview e poster Stremio non divergono e i mapping storici grezzi si
   // sanano senza migrazione. Idempotente.
   titleMeta.genreName = normalizeGenreName(titleMeta.genreName, locale) || null
+  // Secondo genere: stessa normalizzazione del client (poster-url), o i composti TV restano grezzi.
+  titleMeta.genreName2 = normalizeGenreName(titleMeta.genreName2, locale) || null
   // Demo samples: genere/anno reali quando disponibili, fallback fissi
   // (passato deterministico: nessun badge upcoming/new) quando assenti.
   if (demoSamples) {

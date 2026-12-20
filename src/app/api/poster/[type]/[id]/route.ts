@@ -33,7 +33,8 @@ import { generatePosterBuffer, type GenerationInput, type NetworkGeometry, type 
 import { parseDateFormat } from "@/lib/release-badge"
 import { isCustomPosterUrl } from "@/lib/utils"
 import { createLogger } from "@/lib/logger"
-import { resolvePosterRenderConfig, resolvePosterShape, resolveSeparateNativeScale, resolveSeparateRatingsEnabled, resolveWatchProvidersSelection } from "@/lib/poster-config"
+import { resolveGenreSelectionFlags, resolvePosterRenderConfig, resolvePosterShape, resolveSeparateNativeScale, resolveSeparateRatingsEnabled, resolveWatchProvidersSelection } from "@/lib/poster-config"
+import { effectiveDefaultsForShape } from "@/lib/server-defaults-shape"
 import { isNotchSeparateRatingsStyle } from "@/lib/badge-styles"
 import { resolveAutoWordmark, resolveTextLogo } from "@/lib/text-logo"
 import { type StreamQualityResult } from "@/lib/stream-quality"
@@ -372,6 +373,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<RouteP
   }
   const titleMeta: PosterTitleMeta = {
     genreName: null,
+    genreName2: null,
     voteAverage: null,
     releaseDate: null,
     firstAirDate: null,
@@ -428,6 +430,18 @@ export async function GET(req: NextRequest, { params }: { params: Promise<RouteP
   // catena degli altri parametri — vedi resolvePosterShape). Solo
   // "landscape" attiva il ramo 16:9 con base = sfondo TMDB.
   const isLandscape = resolvePosterShape(req.nextUrl.searchParams, mapping, configOverride, sd) === "landscape"
+  // Selezione generi mostrati (`gskip`/`g2`): risolta qui (stesso helper del
+  // render config completo sotto) perché i rami sorgente la applicano alla
+  // risoluzione del genere prima che il config completo sia disponibile.
+  const earlyGenreSelection = resolveGenreSelectionFlags({
+    searchParams: hardenedParams,
+    tokenSkipAnimation: configOverride?.badgeSkipAnimationGenre,
+    tokenSecondGenre: configOverride?.badgeSecondGenre,
+    effectiveSkipAnimation: effectiveDefaultsForShape(sd, isLandscape ? "landscape" : "poster").badgeSkipAnimationGenre,
+    effectiveSecondGenre: effectiveDefaultsForShape(sd, isLandscape ? "landscape" : "poster").badgeSecondGenre,
+    flatSkipAnimation: sd.badgeSkipAnimationGenre,
+    flatSecondGenre: sd.badgeSecondGenre,
+  })
   const queryGenre = hardenedParams.get("genreName")
   const queryVote = hardenedParams.get("voteAverage")
   // Fonti voto medio ★ — stessa catena canonica di poster-config/Stremio:
@@ -449,6 +463,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<RouteP
     dynamicDayBucket, dynamicRotationIncludeNonClean, dynamicRotationIncludeOriginal, effTmdbKey, effMdblistKey, effSimklKey,
     reqRatingSources, renderAbort, queryPoster, queryLogo, queryBackdrop,
     queryPortraitBase, queryGenre, queryVote,
+    skipAnimationGenre: earlyGenreSelection.skipAnimationGenre, secondGenre: earlyGenreSelection.secondGenre,
   }
   if (neutralSample) {
     ;({ showBadges, rankingBadges } = await resolveNeutralSampleSources(sourceCtx, artwork, titleMeta))
@@ -649,7 +664,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<RouteP
     extraBadgeStyle,
       blurEnabled, logoShadow, blurIntensity, blurDarkness, tintStrength, topShade, topShadeHeight,
       badgesEnabled, rankingEnabled,
-      badgeGenre, badgeYear, badgeRating, badgeQuality, genreShort, ageBadge, ageBadgeStyle, awardBadgeStyle, minQuality, sashOrder,
+      badgeGenre, badgeYear, badgeRating, badgeQuality, genreShort, secondGenre, ageBadge, ageBadgeStyle, awardBadgeStyle, minQuality, sashOrder,
       disabledContentTags, disabledNetworks,
       separateRatings, separateRatingsStyle,
       logoScale, logoOffsetX, logoOffsetY,
@@ -836,7 +851,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<RouteP
       backdropScale: artwork.backdropScale, backdropOffsetX: artwork.backdropOffsetX, backdropOffsetY: artwork.backdropOffsetY,
       blurEnabled, logoShadow, blurHeight: effBlurHeight, blurIntensity, blurFade: effBlurFade, blurDarkness, tintStrength, topShade, topShadeHeight,
       badgesEnabled, rankingEnabled, genreName: titleMeta.genreName, voteAverage: titleMeta.voteAverage, badgeStyle,
-      rankingBadgeStyle, extraBadgeStyle, badgeFont, uppercaseBottom, genreSeparator, genreStarTone, uppercaseTop, sepColor, badgeGenre: effectiveBadgeGenre, badgeYear: effectiveBadgeYear, badgeRating: effectiveBadgeRating, badgeQuality, genreShort,
+      rankingBadgeStyle, extraBadgeStyle, badgeFont, uppercaseBottom, genreSeparator, genreStarTone, uppercaseTop, sepColor, badgeGenre: effectiveBadgeGenre, badgeYear: effectiveBadgeYear, badgeRating: effectiveBadgeRating, badgeQuality, genreShort, genreName2: secondGenre ? (titleMeta.genreName2 ?? null) : null,
       qualityBadgeStyle,
       qualityGroupLayout,
       videoFormats: finalVideoFormats,

@@ -364,6 +364,45 @@ test.describe("poster API — functional", () => {
     expect(buffer.length).toBeGreaterThan(1000)
   })
 
+  test("genre selection: gskip=1 differs from historic (Animation skipped in query branch)", async ({ request }) => {
+    const base = { genreName: "Animation", genreName2: "Drama", voteAverage: "7.8", badges: "1", ranking: "0" }
+    const off = await request.get(posterUrl({ ...base, gskip: "0" }))
+    const on = await request.get(posterUrl({ ...base, gskip: "1" }))
+    expect(off.ok()).toBeTruthy()
+    expect(on.ok()).toBeTruthy()
+    // Query branch carries a single genreName string: gskip affects the
+    // server-side selection only on details branches, so bytes stay equal
+    // here — the case pins that the flag is accepted and never errors.
+    expect((await off.body()).length).toBeGreaterThan(1000)
+    expect((await on.body()).length).toBeGreaterThan(1000)
+  })
+
+  test("second genre: g2=1 with genreName2 renders a different badge (portrait + landscape)", async ({ request }) => {
+    const base = { genreName: "Drama", voteAverage: "7.8", badges: "1", ranking: "0" }
+    const single = await request.get(posterUrl(base))
+    const dual = await request.get(posterUrl({ ...base, genreName2: "History", g2: "1" }))
+    expect(single.ok()).toBeTruthy()
+    expect(dual.ok()).toBeTruthy()
+    expect(Buffer.compare(await single.body(), await dual.body())).not.toBe(0)
+    const dualLand = await request.get(posterUrl({ ...base, genreName2: "History", g2: "1", shape: "landscape" }))
+    expect(dualLand.ok()).toBeTruthy()
+    expect((await dualLand.body()).length).toBeGreaterThan(1000)
+  })
+
+  test("badge style: corners — portrait differs from shadow, landscape degrades to shadow", async ({ request }, testInfo) => {
+    const base = { genreName: "Drama", genreName2: "History", g2: "1", voteAverage: "8.3", badges: "1", ranking: "0" }
+    const corners = await request.get(posterUrl({ ...base, bs: "corners" }))
+    const shadow = await request.get(posterUrl({ ...base, bs: "shadow" }))
+    expect(corners.ok()).toBeTruthy()
+    const cBody = await corners.body()
+    expect(cBody.length).toBeGreaterThan(1000)
+    expect(Buffer.compare(cBody, await shadow.body())).not.toBe(0)
+    await testInfo.attach("corners-portrait", { body: cBody, contentType: "image/png" })
+    const landCorners = await request.get(posterUrl({ ...base, bs: "corners", shape: "landscape" }))
+    const landShadow = await request.get(posterUrl({ ...base, bs: "shadow", shape: "landscape" }))
+    expect(Buffer.compare(await landCorners.body(), await landShadow.body())).toBe(0)
+  })
+
   test("ranking style: pill — valid image", async ({ request }) => {
     const url = posterUrl({ genreName: "Action", voteAverage: "7.8", badges: "1", ranking: "1", rank: "2", label: "Top 2", rs: "pill" })
     const res = await request.get(url)

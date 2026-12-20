@@ -1,5 +1,5 @@
 import { isActiveTopBadgeAnchor } from "./badge-anchor"
-import { normalizeExtraBadgeStyleForRender, type BadgeStyle, type RankingBadgeStyle, type ExtraBadgeStyle, type ExtraBadgeFollowRank, isRibbonRankingStyle, notchMaterialOf } from "./badge-styles"
+import { normalizeExtraBadgeStyleForRender, type BadgeStyle, type RankingBadgeStyle, type ExtraBadgeStyle, type ExtraBadgeFollowRank, isRibbonRankingStyle, notchMaterialOf, isFullWidthGenreStyle } from "./badge-styles"
 
 export type BadgeSampleAnchor = "center" | "left" | "right"
 
@@ -478,6 +478,6 @@ export function genreFrameApplies(params: {
   readonly posterLayout: string | null | undefined
 }): boolean {
   return params.posterLayout === "standard"
-    && params.badgeStyle !== "bar"
+    && !isFullWidthGenreStyle(params.badgeStyle)
     && notchMaterialOf(params.badgeStyle as never) === null
 }

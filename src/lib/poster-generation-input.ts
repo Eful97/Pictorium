@@ -76,6 +76,10 @@ export interface GenerationInput {
   badgeRating: boolean
   /** Genere abbreviato nel badge (solo testo; assente = nome intero). */
   genreShort?: boolean
+  /** Secondo genere mostrato nella riga (già localizzato+normalizzato;
+   *  null/assente = resa storica a genere singolo). Solo testo: la chiave
+   *  accento resta il primo genere (`genreName`). */
+  genreName2?: string | null
   badgeQuality?: boolean
   quality?: string | null
   /** Etichetta di classificazione per età già risolta e sanificata dalla

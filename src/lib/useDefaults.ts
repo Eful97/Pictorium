@@ -139,6 +139,10 @@ export interface DefaultsState extends DefaultLandFrameState, DefaultVariantFram
   defaultBadgeYear: boolean
   /** Genere abbreviato (es. Science Fiction → Sci-Fi); default OFF. */
   defaultBadgeGenreShort: boolean
+  /** Salta Animation nella selezione del genere mostrato (default OFF). */
+  defaultBadgeSkipAnimationGenre: boolean
+  /** Mostra un secondo genere nella riga del badge (default OFF). */
+  defaultBadgeSecondGenre: boolean
   defaultBadgeRating: boolean
   defaultBadgeQuality: boolean
   /** Badge età testuale di default portrait (default OFF). */
@@ -296,6 +300,10 @@ export interface DefaultsState extends DefaultLandFrameState, DefaultVariantFram
   badgeYear: boolean
   /** Genere abbreviato nel badge (default OFF). */
   badgeGenreShort: boolean
+  /** Salta Animation nella selezione del genere mostrato (default OFF). */
+  badgeSkipAnimationGenre: boolean
+  /** Mostra un secondo genere nella riga del badge (default OFF). */
+  badgeSecondGenre: boolean
   badgeRating: boolean
   badgeQuality: boolean
   /** Riga rating custom provider (default ON). */
@@ -457,6 +465,8 @@ const DEFAULT_FLAT_DEFAULTS: Omit<DefaultsState, "landscape"> = {
   defaultBadgeGenre: true,
   defaultBadgeYear: true,
   defaultBadgeGenreShort: false,
+  defaultBadgeSkipAnimationGenre: false,
+  defaultBadgeSecondGenre: false,
   defaultBadgeRating: true,
   defaultBadgeQuality: true,
   defaultAgeBadge: false,
@@ -546,6 +556,8 @@ const DEFAULT_FLAT_DEFAULTS: Omit<DefaultsState, "landscape"> = {
   badgeGenre: true,
   badgeYear: true,
   badgeGenreShort: false,
+  badgeSkipAnimationGenre: false,
+  badgeSecondGenre: false,
   badgeRating: true,
   badgeQuality: true,
   customRatings: true,
@@ -640,6 +652,8 @@ interface StoredDefaults extends StoredLandFrameFields, StoredVariantFrameFields
   badgeGenre?: boolean
   badgeYear?: boolean
   badgeGenreShort?: boolean
+  badgeSkipAnimationGenre?: boolean
+  badgeSecondGenre?: boolean
   badgeRating?: boolean
   badgeQuality?: boolean
   ageBadge?: boolean
@@ -729,6 +743,8 @@ interface StoredDefaults extends StoredLandFrameFields, StoredVariantFrameFields
   defaultBadgeGenre?: boolean
   defaultBadgeYear?: boolean
   defaultBadgeGenreShort?: boolean
+  defaultBadgeSkipAnimationGenre?: boolean
+  defaultBadgeSecondGenre?: boolean
   defaultBadgeRating?: boolean
   defaultBadgeQuality?: boolean
   defaultAgeBadge?: boolean
@@ -1231,6 +1247,8 @@ function buildFromStored(d: StoredDefaults | null): DefaultsState {
     defaultBadgeGenre: d.defaultBadgeGenre ?? d.badgeGenre ?? true,
     defaultBadgeYear: d.defaultBadgeYear ?? d.badgeYear ?? true,
     defaultBadgeGenreShort: d.defaultBadgeGenreShort ?? d.badgeGenreShort ?? false,
+    defaultBadgeSkipAnimationGenre: d.defaultBadgeSkipAnimationGenre ?? d.badgeSkipAnimationGenre ?? false,
+    defaultBadgeSecondGenre: d.defaultBadgeSecondGenre ?? d.badgeSecondGenre ?? false,
     defaultBadgeRating: d.defaultBadgeRating ?? d.badgeRating ?? true,
     defaultBadgeQuality: d.defaultBadgeQuality ?? d.badgeQuality ?? true,
     // Badge età portrait: default OFF; paese validato fail-closed su "IT"
@@ -1369,6 +1387,8 @@ function buildFromStored(d: StoredDefaults | null): DefaultsState {
     badgeGenre: d.badgeGenre ?? d.defaultBadgeGenre ?? true,
     badgeYear: d.badgeYear ?? d.defaultBadgeYear ?? true,
     badgeGenreShort: d.badgeGenreShort ?? d.defaultBadgeGenreShort ?? false,
+    badgeSkipAnimationGenre: d.badgeSkipAnimationGenre ?? d.defaultBadgeSkipAnimationGenre ?? false,
+    badgeSecondGenre: d.badgeSecondGenre ?? d.defaultBadgeSecondGenre ?? false,
     badgeRating: d.badgeRating ?? d.defaultBadgeRating ?? true,
     badgeQuality: d.badgeQuality ?? d.defaultBadgeQuality ?? true,
     customRatings: d.customRatings ?? d.defaultCustomRatings ?? true,
@@ -1562,6 +1582,8 @@ export function defaultsToPayload(d: DefaultsState): Record<string, unknown> {
     badgeGenre: d.defaultBadgeGenre,
     badgeYear: d.defaultBadgeYear,
     badgeGenreShort: d.defaultBadgeGenreShort,
+    badgeSkipAnimationGenre: d.defaultBadgeSkipAnimationGenre,
+    badgeSecondGenre: d.defaultBadgeSecondGenre,
     badgeRating: d.defaultBadgeRating,
     badgeQuality: d.defaultBadgeQuality,
     ageBadge: d.defaultAgeBadge,

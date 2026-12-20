@@ -90,6 +90,9 @@ export interface PosterArtwork {
  */
 export interface PosterTitleMeta {
   genreName: string | null
+  /** Secondo genere MOSTRATO (selezione `genre-select` con `g2`): solo
+   *  testo del badge, mai salvato nel mapping; null = genere singolo. */
+  genreName2: string | null
   voteAverage: number | null
   releaseDate: string | null
   firstAirDate: string | null

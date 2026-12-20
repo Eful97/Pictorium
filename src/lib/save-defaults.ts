@@ -37,6 +37,8 @@ export async function saveDefaults(ed: PosterEditorCtx): Promise<boolean> {
     badgeGenre: ed.defaultBadgeGenre,
     badgeYear: ed.defaultBadgeYear,
     badgeGenreShort: ed.defaultBadgeGenreShort,
+    badgeSkipAnimationGenre: ed.defaultBadgeSkipAnimationGenre,
+    badgeSecondGenre: ed.defaultBadgeSecondGenre,
     badgeRating: ed.defaultBadgeRating,
     badgeQuality: ed.defaultBadgeQuality,
     // Badge età portrait (default OFF, paese IT): persistito come gli altri

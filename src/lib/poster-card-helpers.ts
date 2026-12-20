@@ -87,6 +87,8 @@ export async function resolveCardBrandAccent(
  */
 export async function renderCardMainBadge(args: {
   readonly genreName: string | null
+  /** Secondo genere mostrato (stessa riga, builder condiviso): assente = storico. */
+  readonly genreName2?: string | null
   readonly year: string | undefined
   readonly aggregate: number | null
   readonly showGenre: boolean
@@ -106,11 +108,11 @@ export async function renderCardMainBadge(args: {
   readonly nativeScale: number
 }): Promise<{ png: Buffer; w: number; h: number } | null> {
   const vote = args.aggregate ?? 0
-  const key = badgeCacheKey("card-genre", args.genreName, vote, args.CW, args.year, args.badgeStyle, args.badgeFont, args.accentColor, args.bottomLight, args.showGenre, args.showYear, args.showRating, args.nativeScale, args.typeIcon ?? null, args.separator ?? "auto", args.starTone ?? "auto")
+  const key = badgeCacheKey("card-genre", args.genreName, vote, args.CW, args.year, args.badgeStyle, args.badgeFont, args.accentColor, args.bottomLight, args.showGenre, args.showYear, args.showRating, args.nativeScale, args.typeIcon ?? null, args.separator ?? "auto", args.starTone ?? "auto", args.genreName2 ?? "")
   const cached = cacheGet<{ png: Buffer; w: number; h: number }>(key)
   if (cached) return cached
   return coalesceBadgeRender(key, () =>
-    renderGenreBadge(args.genreName ?? "", vote, args.badgePw, args.year, args.badgeStyle, args.accentColor, args.bottomLight, { showGenre: args.showGenre, showYear: args.showYear, showRating: args.showRating, typeIcon: args.typeIcon ?? null, separator: args.separator, starTone: args.starTone }, args.nativeScale, args.badgeFont)
+    renderGenreBadge(args.genreName ?? "", vote, args.badgePw, args.year, args.badgeStyle, args.accentColor, args.bottomLight, { showGenre: args.showGenre, showGenre2: args.genreName2 != null, showYear: args.showYear, showRating: args.showRating, typeIcon: args.typeIcon ?? null, separator: args.separator, starTone: args.starTone }, args.nativeScale, args.badgeFont, undefined, args.genreName2 ?? null)
       .then((r) => { if (r) cacheSet(key, r, ["badge"], BADGE_CACHE_TTL); return r }),
   )
 }

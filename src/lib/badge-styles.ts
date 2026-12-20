@@ -17,8 +17,17 @@
  * shared 3D shadow filter (`TOP_SHADOW_FILTER`). Appended last so no existing
  * style order/identifier changes (client selects hardcode their own lists).
  */
-export const BADGE_STYLES = ["shadow", "pill", "bar", "colored", "bordo", "vetro", "minimal", "ink", "tinta", "sfumato", "split", "editoriale", "notch-crema", "notch-vetro", "notch-inchiostro", "notch-sfumato", "credits", "soft"] as const
+export const BADGE_STYLES = ["shadow", "pill", "bar", "colored", "bordo", "vetro", "minimal", "ink", "tinta", "sfumato", "split", "editoriale", "notch-crema", "notch-vetro", "notch-inchiostro", "notch-sfumato", "credits", "soft", "corners"] as const
 export type BadgeStyle = (typeof BADGE_STYLES)[number]
+
+/**
+ * Stili genere a tutta larghezza poster (portrait): `bar` (barra satinata) e
+ * `corners` (testo nudo, genere a sinistra / voto a destra). Fonte unica per
+ * i punti di posizionamento che trattano la riga come full-width.
+ */
+export function isFullWidthGenreStyle(style: string | null | undefined): boolean {
+  return style === "bar" || style === "corners"
+}
 
 /**
  * Stili del voto ★ delle miniature episodio (`bstyle`). Fonte unica per

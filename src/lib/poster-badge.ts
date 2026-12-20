@@ -7,7 +7,7 @@ import { computeBadge, computeAbsoluteCinema, isMiniseriesType, isReturningStatu
 import { getAwardBadgeKey, getAwardBadgeLabel, getNominationBadgeLabel, type AwardBadgeKey } from "./badge-labels"
 import { withIdAwards, withIdNoms } from "./award-ids"
 import { formatReleaseDate, getUpcomingReleaseLabel, type DateFormat } from "./release-badge"
-import { getSubGenreMatch, getAllSubGenreMatches } from "./subgenres"
+import { getAllSubGenreMatches } from "./subgenres"
 import { isContentTagDisabled } from "./content-tags"
 import type { MdbListWhatsonFeatures } from "./content-tags"
 
@@ -478,6 +478,33 @@ export function isKDramaBadgeEligible(
   return isKDramaOrigin(originCountries) && !isAnimationGenreIds(genreIds)
 }
 
+/** Chiavi canoniche delle demografiche anime (`subgenres.ts`, in coda). */
+export const ANIME_DEMOGRAPHIC_KEYS: readonly string[] = [
+  "demographic-shounen",
+  "demographic-seinen",
+  "demographic-shoujo",
+  "demographic-josei",
+]
+
+export function isAnimeDemographicKey(key: string | null | undefined): boolean {
+  return !!key && ANIME_DEMOGRAPHIC_KEYS.includes(key)
+}
+
+/**
+ * Eleggibilità alla demografica AUTOMATICA (e alla sua presenza nel menu
+ * manuale): solo serie TV animate (genere Animation id 16 presente).
+ * Un film o una serie live-action con keyword `shounen` non la riceve mai;
+ * generi mancanti = non eleggibile (a differenza del K-Drama, qui il gate
+ * è costitutivo: senza Animation dichiarato non è un anime certo).
+ * Formula unica, mai forkata (computeTopBadge + BadgeControls).
+ */
+export function isAnimeDemographicEligible(
+  mediaType: "movie" | "tv" | string | undefined | null,
+  genreIds?: readonly number[] | undefined | null,
+): boolean {
+  return mediaType === "tv" && isAnimationGenreIds(genreIds)
+}
+
 /**
  * Single entry point for badge computation — shared by server (route.ts)
  * and client (usePosterSave.ts, poster-url.ts).
@@ -528,7 +555,16 @@ export function computeTopBadge(input: BadgeInput, t: BadgeT, locale?: string, o
     t,
   })
 
-  const subGenreMatch = getSubGenreMatch(input.keywords || [], locale)
+  const allSubGenreMatches = getAllSubGenreMatches(input.keywords || [], locale)
+  // Demografica anime (issue #109): solo serie animate — su film/live-action
+  // la keyword da sola non basta. Nel pick automatico, quando eleggibile,
+  // la demografica è più specifica del sottogenere generico e vince su di
+  // esso (stesso bucket `subgenre`, stessa esclusione `dct` per chiave).
+  const demographicEligible = isAnimeDemographicEligible(input.mediaType, input.genreIds)
+  const eligibleMatches = demographicEligible
+    ? allSubGenreMatches
+    : allSubGenreMatches.filter((m) => !isAnimeDemographicKey(m.key))
+  const subGenreMatch = eligibleMatches[0] ?? null
   const subGenreBadge = subGenreMatch?.label ?? null
   // Auto pick: with several canonical keyword matches a disabled first
   // match yields to the next ENABLED sub-genre before lower-priority
@@ -536,9 +572,12 @@ export function computeTopBadge(input: BadgeInput, t: BadgeT, locale?: string, o
   // stays the first overall match (manual dropdown stays unfiltered and
   // authoritative: an explicit choice can still select a disabled label).
   const disabledSet = input.disabledContentTags ?? null
-  const autoSubGenre = getAllSubGenreMatches(input.keywords || [], locale).find(
+  const enabledMatches = eligibleMatches.filter(
     (m) => !isContentTagDisabled("subgenre", m.key, disabledSet),
-  ) ?? null
+  )
+  const autoSubGenre = demographicEligible
+    ? (enabledMatches.find((m) => isAnimeDemographicKey(m.key)) ?? enabledMatches[0] ?? null)
+    : (enabledMatches[0] ?? null)
 
   const justAdded = getJustAddedLabel({
     digitalReleaseDate: input.digitalReleaseDate,

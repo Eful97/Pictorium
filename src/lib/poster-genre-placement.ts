@@ -2,7 +2,7 @@ import { SOFT_ROW_LIFT_PX } from "./logo-layout"
 import type { GenerationInput } from "./poster-generation-input"
 import { type AnchorPosition, anchorRect, anchorRow, bottomAnchoredBodyLeft, isActiveBottomAnchor } from "./badge-anchor"
 import { landscapeRightAnchorLeft } from "./badge-layout"
-import { notchMaterialOf } from "./badge-styles"
+import { isFullWidthGenreStyle, notchMaterialOf } from "./badge-styles"
 import { cacheGet, cacheSet } from "./cache"
 import { logoAlignPadX } from "./logo-layout"
 import { badgeCacheKey, coalesceBadgeRender } from "./poster-cache-infra"
@@ -42,6 +42,7 @@ export interface PlaceGenreBadgeInputs {
   genreBadgeRect: { top: number; left: number; w: number; h: number; } | null
   genreBadgeResult: BadgeRender | null
   genreLabel: string | null
+  genreLabel2?: string | null
   genreStdAccent: string
   genreTypeIcon: "movie" | "tv" | null
   glassLayers: Set<PosterComposite>
@@ -65,7 +66,7 @@ export async function placeGenreBadge(ed: PlaceGenreBadgeEditor, p: PlaceGenreBa
     targetCenter,
     voteAverage,
   } = ed
-  const { CH, CW, badgeFont, badgePw, bottomAnchorEff, bottomManual, combinedGenreOX, combinedGenreOY, displaced, genreAtTop, genreBadgeLight, genreBadgeResult, genreLabel, genreStdAccent, genreTypeIcon, glassLayers, input, isCard, isFresh, isLandscapeLeft, logoResult, pushFam, safeGenreBadgeResult, shape, year } = p
+  const { CH, CW, badgeFont, badgePw, bottomAnchorEff, bottomManual, combinedGenreOX, combinedGenreOY, displaced, genreAtTop, genreBadgeLight, genreBadgeResult, genreLabel, genreLabel2, genreStdAccent, genreTypeIcon, glassLayers, input, isCard, isFresh, isLandscapeLeft, logoResult, pushFam, safeGenreBadgeResult, shape, year } = p
   let { genreBadgeRect } = p
   if (safeGenreBadgeResult && !isFresh && !isCard) {
     const landscapeShiftX = shape === "landscape" ? -55 : 0
@@ -102,7 +103,7 @@ export async function placeGenreBadge(ed: PlaceGenreBadgeEditor, p: PlaceGenreBa
       const notchLayer = { input: safeGenreBadgeResult.png, top: notchCanvas.top, left: notchCanvas.left }
       if (notchMaterial === "vetro") glassLayers.add(notchLayer)
       pushFam("genre", notchLayer)
-    } else if (badgeStyle === "bar") {
+    } else if (isFullWidthGenreStyle(badgeStyle)) {
       // In landscape la barra è resa a badgePw (non full-width): col banner
       // va a destra come gli altri stili; altrimenti (portrait) resta
       // full-width ancorata a sinistra. (Nel ramo false shape è di certo
@@ -117,7 +118,11 @@ export async function placeGenreBadge(ed: PlaceGenreBadgeEditor, p: PlaceGenreBa
         : (isLandscapeLeft
           ? logoAlignPadX(CW) + combinedGenreOX
           : 0) + landscapeShiftX
-      const barBodyTop = CH - genreBody.h
+      // `corners` è testo nudo: stessa quota verticale di `shadow` (non a filo
+      // bordo come la barra, che ha una placca da appoggiare al bordo).
+      const barBodyTop = badgeStyle === "corners"
+        ? CH - genreBody.h - Math.max(0, Math.round(targetCenter - genreBody.h / 2)) + combinedGenreOY
+        : CH - genreBody.h
       genreBadgeRect = { top: barBodyTop, left: barBodyLeft, w: genreBody.w, h: genreBody.h }
       const barCanvas = badgeCanvasForBody(barBodyLeft, barBodyTop, safeGenreBadgeResult)
       pushFam("genre", { input: safeGenreBadgeResult.png, top: barCanvas.top, left: barCanvas.left })
@@ -153,12 +158,12 @@ export async function placeGenreBadge(ed: PlaceGenreBadgeEditor, p: PlaceGenreBa
       // divergono con shrink overflow e metriche dei font).
       let sepCenterShift = 0
       if (anchorRight && genreBadgeResult && (input.separateRatings?.length ?? 0) > 0) {
-        const fullKey = badgeCacheKey("genre", genreLabel, voteAverage, CW, year, badgeStyle, badgeFont, genreStdAccent, genreBadgeLight, badgeGenre, badgeYear, true, genreBadgeScale, genreTypeIcon, input.genreSeparator ?? "auto", input.genreStarTone ?? "auto")
+        const fullKey = badgeCacheKey("genre", genreLabel, voteAverage, CW, year, badgeStyle, badgeFont, genreStdAccent, genreBadgeLight, badgeGenre, badgeYear, true, genreBadgeScale, genreTypeIcon, input.genreSeparator ?? "auto", input.genreStarTone ?? "auto", genreLabel2 ?? "")
         const fullHit = cacheGet<{ png: Buffer; w: number; h: number }>(fullKey)
         const fullW = fullHit
           ? fullHit.w
           : await coalesceBadgeRender(fullKey, () =>
-              renderGenreBadge(genreLabel ?? "", voteAverage ?? 0, badgePw, year, badgeStyle, genreStdAccent, genreBadgeLight, { showGenre: badgeGenre, showYear: badgeYear, showRating: true, typeIcon: genreTypeIcon, separator: input.genreSeparator, starTone: input.genreStarTone }, 100, badgeFont)
+              renderGenreBadge(genreLabel ?? "", voteAverage ?? 0, badgePw, year, badgeStyle, genreStdAccent, genreBadgeLight, { showGenre: badgeGenre, showGenre2: genreLabel2 != null, showYear: badgeYear, showRating: true, typeIcon: genreTypeIcon, separator: input.genreSeparator, starTone: input.genreStarTone }, 100, badgeFont, undefined, genreLabel2)
                 .then((r) => { if (r) cacheSet(fullKey, r, ["badge"], BADGE_CACHE_TTL); return r }),
             ).then((r) => (r ? r.w : null), () => null)
         if (fullW != null && fullW > genreBadgeResult.w) {

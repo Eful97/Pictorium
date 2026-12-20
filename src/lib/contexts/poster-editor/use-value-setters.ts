@@ -26,6 +26,8 @@ export function useEditorValueSetters(defaults: EditorDefaults) {
   const setBadgeGenre = useDefaultsSetter(update, "badgeGenre")
   const setBadgeYear = useDefaultsSetter(update, "badgeYear")
   const setBadgeGenreShort = useDefaultsSetter(update, "badgeGenreShort")
+  const setBadgeSkipAnimationGenre = useDefaultsSetter(update, "badgeSkipAnimationGenre")
+  const setBadgeSecondGenre = useDefaultsSetter(update, "badgeSecondGenre")
   const setBadgeRating = useDefaultsSetter(update, "badgeRating")
   const setBadgeQuality = useDefaultsSetter(update, "badgeQuality")
   const setCustomRatings = useDefaultsSetter(update, "customRatings")
@@ -175,7 +177,7 @@ export function useEditorValueSetters(defaults: EditorDefaults) {
   const setEpisodeMetadataSource = useDefaultsSetter(update, "episodeMetadataSource")
   const setRegion = useDefaultsSetter(update, "region")
   return {
-    setGlobalBadges, setRankingBadges, setBadgeGenre, setBadgeYear, setBadgeGenreShort, setBadgeRating,
+    setGlobalBadges, setRankingBadges, setBadgeGenre, setBadgeYear, setBadgeGenreShort, setBadgeSkipAnimationGenre, setBadgeSecondGenre, setBadgeRating,
     setBadgeQuality, setCustomRatings, setRatingSources, setSeparateRatings, setSeparateRatingsStyle,
     setPosterLayout, setPosterFreshScope, setNetworkLogo, setNetworkLogoPosition, setLogoAnchor,
     setQualityAnchor, setFrame, setDefaultFrame, setSeparateAnchor, setTopBadgeAnchor, setExtraBadgeAnchor,

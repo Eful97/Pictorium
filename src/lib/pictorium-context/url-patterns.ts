@@ -18,6 +18,8 @@ export type BuildUrlPatternsEditor = Pick<PosterEditorCtx,
   | "badgeFont"
   | "badgeGenre"
   | "badgeGenreShort"
+  | "badgeSkipAnimationGenre"
+  | "badgeSecondGenre"
   | "badgeItemTransforms"
   | "badgeQuality"
   | "badgeRating"
@@ -37,6 +39,8 @@ export type BuildUrlPatternsEditor = Pick<PosterEditorCtx,
   | "defaultBadgeFont"
   | "defaultBadgeGenre"
   | "defaultBadgeGenreShort"
+  | "defaultBadgeSkipAnimationGenre"
+  | "defaultBadgeSecondGenre"
   | "defaultBadgeItemTransforms"
   | "defaultFallbackGeometry"
   | "defaultBadgeOverflow"
@@ -178,6 +182,8 @@ export function buildUrlPatterns(ed: BuildUrlPatternsEditor, p: BuildUrlPatterns
     badgeFont,
     badgeGenre,
     badgeGenreShort,
+    badgeSkipAnimationGenre,
+    badgeSecondGenre,
     badgeItemTransforms,
     badgeQuality,
     badgeRating,
@@ -197,6 +203,8 @@ export function buildUrlPatterns(ed: BuildUrlPatternsEditor, p: BuildUrlPatterns
     defaultBadgeFont,
     defaultBadgeGenre,
     defaultBadgeGenreShort,
+    defaultBadgeSkipAnimationGenre,
+    defaultBadgeSecondGenre,
     defaultBadgeItemTransforms,
     defaultFallbackGeometry,
     defaultBadgeOverflow,
@@ -376,6 +384,8 @@ export function buildUrlPatterns(ed: BuildUrlPatternsEditor, p: BuildUrlPatterns
     badgeGenre: noPreview ? defaultBadgeGenre : badgeGenre,
     badgeYear: noPreview ? defaultBadgeYear : badgeYear,
     badgeGenreShort: noPreview ? defaultBadgeGenreShort : badgeGenreShort,
+    badgeSkipAnimationGenre: noPreview ? defaultBadgeSkipAnimationGenre : badgeSkipAnimationGenre,
+    badgeSecondGenre: noPreview ? defaultBadgeSecondGenre : badgeSecondGenre,
     badgeRating: noPreview ? defaultBadgeRating : badgeRating,
     badgeQuality: noPreview ? defaultBadgeQuality : badgeQuality,
     // Badge età per-titolo: vedi tmplAge/deliveryAge sopra per i default;

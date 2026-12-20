@@ -431,6 +431,7 @@ export const posterQuerySchema = z.object({
   label: boundedQueryString(80),
   title: boundedQueryString(200),
   genreName: boundedQueryString(60),
+  genreName2: boundedQueryString(60),
   // Custom base from an external URL (custom tile in preview / saved mapping):
   // wide bound like the mapping (customPosterUrl max 2000) — direct CDN URLs
   // exceed the 160 chars of TMDB paths. An anti-flood bound stays: each

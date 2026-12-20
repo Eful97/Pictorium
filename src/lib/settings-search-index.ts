@@ -17,6 +17,8 @@ export const SETTINGS_SEARCH_INDEX: ReadonlyArray<{ key: string; tab: SettingsTa
   // Informazioni
   { key: "ui.badgeGenre", tab: "information" },
   { key: "ui.badgeGenreShort", tab: "information" },
+  { key: "ui.badgeSkipAnimationGenre", tab: "information" },
+  { key: "ui.badgeSecondGenre", tab: "information" },
   { key: "ui.badgeYear", tab: "information" },
   { key: "ui.badgeRating", tab: "information" },
   { key: "ui.badgeQuality", tab: "information" },

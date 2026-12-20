@@ -106,6 +106,8 @@ export function useEditorDefaultsSetters(defaults: EditorDefaults) {
   const setDefaultBadgeGenre = useDefaultsSetter(update, "defaultBadgeGenre")
   const setDefaultBadgeYear = useDefaultsSetter(update, "defaultBadgeYear")
   const setDefaultBadgeGenreShort = useDefaultsSetter(update, "defaultBadgeGenreShort")
+  const setDefaultBadgeSkipAnimationGenre = useDefaultsSetter(update, "defaultBadgeSkipAnimationGenre")
+  const setDefaultBadgeSecondGenre = useDefaultsSetter(update, "defaultBadgeSecondGenre")
   const setDefaultBadgeRating = useDefaultsSetter(update, "defaultBadgeRating")
   const setDefaultBadgeQuality = useDefaultsSetter(update, "defaultBadgeQuality")
   // Setter età portrait: prima della PRIMA modifica congelano nel profilo
@@ -231,7 +233,7 @@ export function useEditorDefaultsSetters(defaults: EditorDefaults) {
     setDefaultFallbackGeometry,
     setDefaultNetworkLogoScale, setDefaultNetworkLogoOffsetX, setDefaultNetworkLogoOffsetY,
     setDefaultGlobalBadges, setDefaultRankingBadges, setDefaultBadgeGenre, setDefaultBadgeYear,
-    setDefaultBadgeGenreShort, setDefaultBadgeRating, setDefaultBadgeQuality, setDefaultAgeBadge,
+    setDefaultBadgeGenreShort, setDefaultBadgeSkipAnimationGenre, setDefaultBadgeSecondGenre, setDefaultBadgeRating, setDefaultBadgeQuality, setDefaultAgeBadge,
     setDefaultAgeCountry, setDefaultAgeBadgeStyle, setDefaultAwardBadgeStyle, setDefaultCustomRatings,
     setDefaultCustomRatingEndpoint, setDefaultCustomRatingApiKeyHeader, setDefaultRatingSources,
     setDefaultSeparateRatings, setDefaultSeparateRatingsStyle, setDefaultPosterLayout,

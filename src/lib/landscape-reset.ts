@@ -59,6 +59,8 @@ export const LANDSCAPE_RESET_KEYS = [
   "badgeGenre",
   "badgeYear",
   "badgeGenreShort",
+  "badgeSkipAnimationGenre",
+  "badgeSecondGenre",
   "badgeRating",
   "badgeQuality",
   "ageBadge",

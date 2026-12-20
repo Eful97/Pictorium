@@ -40,6 +40,10 @@ export const CHANGELOG: ChangelogRelease[] = [
       { type: "feature", text: "A new \"In theaters\" switch in Tags & Networks lets you hide the badge for movies still in theaters, so the ranking number stays on the poster" },
       { type: "feature", text: "Notifications have a cleaner card look, long messages no longer stretch across the screen, and warnings and errors can be dismissed with a close button" },
       { type: "feature", text: "New Create your preset button in the top bar, in Settings and at first setup builds your poster look step by step: atmosphere, badges, the pre-digital effect, rating sources and streaming platforms, with a live preview you can switch to any title you like, the same badge styles as Settings and a final summary to change any answer" },
+      { type: "feature", text: "Optionally show the real genre instead of Animation on animated titles, so series like The Simpsons keep their actual genre on the poster" },
+      { type: "feature", text: "The genre badge can now show a second genre next to the first, using your chosen separator (for example Drama - History)" },
+      { type: "feature", text: "Animated series can show their demographic (Shounen, Seinen, Shoujo or Josei) as a badge, detected automatically from TMDB" },
+      { type: "feature", text: "New Corners genre style puts the genre on the left and the rating on the right of the same line at the bottom of the poster" },
     ],
   },
   {

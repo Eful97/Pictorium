@@ -28,9 +28,9 @@ import { type ExtraBadgeStyle, type RankingBadgeStyle } from "@/lib/badge-styles
 import type { SeasonalThemeChoice } from "@/lib/seasonal-theme"
 import { PACK_MARK_IDS, QUALITY_MARK_IDS, isPackMark, qualityMarkLabel } from "@/lib/quality-badge-pack"
 import { getAwardBadgeLabel, getNominationBadgeLabel } from "@/lib/badge-labels"
-import { getBasedOnBookLabel, getFewEpisodesLabel, getNewSeasonLabel, getNextEpisodeLabel, getReturningSeasonLabel, getSeriesEndedLabel, getTrueStoryLabel, isKDramaBadgeEligible } from "@/lib/poster-badge"
+import { getBasedOnBookLabel, getFewEpisodesLabel, getNewSeasonLabel, getNextEpisodeLabel, getReturningSeasonLabel, getSeriesEndedLabel, getTrueStoryLabel, isAnimeDemographicEligible, isAnimeDemographicKey, isKDramaBadgeEligible } from "@/lib/poster-badge"
 import { withIdAwards, withIdNoms } from "@/lib/award-ids"
-import { getSubGenreLabel } from "@/lib/subgenres"
+import { getAllSubGenreMatches, getSubGenreLabel } from "@/lib/subgenres"
 import { getUpcomingReleaseLabel } from "@/lib/release-badge"
 import { isPrefixedKey, badgeKey } from "@/lib/i18n"
 import { getAllBadgeOptions, isMiniseriesType, isReturningStatus, NEXT_EPISODE_BADGE_KEY } from "@/lib/badge-priority"
@@ -477,7 +477,7 @@ export function BadgeControls() {
           <BadgeStyleSelector
             groups={GENRE_STYLE_GROUPS}
             value={ed.badgeStyle}
-            options={["shadow", "pill", "bar", "colored", "bordo", "vetro", "soft", "minimal", "ink", "tinta", "sfumato", "split", "editoriale", "credits", "notch-crema", "notch-vetro", "notch-inchiostro", "notch-sfumato"]}
+            options={["shadow", "pill", "bar", "colored", "bordo", "vetro", "soft", "minimal", "ink", "tinta", "sfumato", "split", "editoriale", "credits", "corners", "notch-crema", "notch-vetro", "notch-inchiostro", "notch-sfumato"]}
             // Stile "bar" non disponibile in landscape: il server lo degrada
             // a shadow (stesso endpoint, preview WYSIWYG garantita).
             disabled={ed.posterShape === "landscape" ? ["bar"] : []}
@@ -620,7 +620,11 @@ export function BadgeControls() {
                   status: metaInfo.status,
                   t,
                 })
-                const subGenre = getSubGenreLabel(metaInfo.keywords || [], lang)
+                const demographicEligible = isAnimeDemographicEligible(selected.media_type, (metaInfo.genres || []).map((g) => g.id))
+                const subGenre = demographicEligible
+                  ? (getAllSubGenreMatches(metaInfo.keywords || [], lang).find((m) => isAnimeDemographicKey(m.key))?.label
+                    ?? getSubGenreLabel(metaInfo.keywords || [], lang))
+                  : (getAllSubGenreMatches(metaInfo.keywords || [], lang).find((m) => !isAnimeDemographicKey(m.key))?.label ?? null)
                 // Come nel motore: serie appena finita ≠ nuova stagione.
                 const newSeason = selected.media_type === "tv" && !seriesEnded ? getNewSeasonLabel({
                   lastAirDate: metaInfo.last_air_date,
