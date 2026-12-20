@@ -16,7 +16,7 @@ import { captureVisualPreset, type VisualPreset } from "@/lib/visual-presets"
 import {
   DEFAULT_WIZARD_ANSWERS, WIZARD_FULL_QUESTIONS, WIZARD_SHORT_QUESTIONS,
   activeQuestions, buildWizardValues, styleFamilyFor,
-  type WizardAnswers, type WizardAtmo, type WizardQuestionId, type WizardStyleFamily, type WizardTitle,
+  type WizardAnswers, type WizardAtmo, type WizardQuestionId, type WizardStyleFamily,
 } from "@/lib/preset-wizard"
 import { BadgeStyleSelector } from "@/components/ui"
 import { RatingSourceIcon } from "@/components/RatingSourceIcon"
@@ -51,7 +51,6 @@ const NAME_FORM = "preset-wizard-name"
 
 const QUESTION_KEYS: Record<WizardQuestionId, { q: string; hint?: string }> = {
   atmo: { q: "ui.presetWizardQAtmo", hint: "ui.presetWizardQAtmoHint" },
-  title: { q: "ui.presetWizardQTitle" },
   rateSources: { q: "ui.presetWizardQSources", hint: "ui.presetWizardQSourcesHint" },
   watch: { q: "ui.presetWizardQWatch", hint: "ui.presetWizardQWatchHint" },
   type: { q: "ui.presetWizardQType", hint: "ui.presetWizardQTypeHint" },
@@ -70,7 +69,6 @@ const ATMO_KEYS: Record<WizardAtmo, { label: string; desc: string }> = {
   soft: { label: "ui.presetWizardAtmoSoft", desc: "ui.presetWizardAtmoSoftDesc" },
   cinema: { label: "ui.presetWizardAtmoCinema", desc: "ui.presetWizardAtmoCinemaDesc" },
 }
-const TITLE_KEYS: Record<WizardTitle, string> = { center: "ui.presetWizardTitleCenter", left: "ui.presetWizardTitleLeft" }
 const DEFAULT_SOURCES = ["imdb", "tmdb"]
 const WHAT_KEYS: Record<WizardStyleFamily, string> = {
   rank: "ui.presetWizardWhatRank", extra: "ui.presetWizardWhatExtra", rateCompact: "ui.presetWizardWhatRateCompact",
@@ -195,7 +193,6 @@ export function PresetWizardBody({ mode, onFinished }: { mode: "setup" | "full";
   const answerText = (key: WizardQuestionId): string => {
     switch (key) {
       case "atmo": return answers.atmo ? t(ATMO_KEYS[answers.atmo].label) : "—"
-      case "title": return answers.title ? t(TITLE_KEYS[answers.title]) : "—"
       case "rate": return t(answers.rate !== "none" ? "ui.presetWizardYes" : "ui.presetWizardNo")
       case "rateMode": return t(answers.rate === "separate" ? "ui.presetWizardRateSeparate" : "ui.presetWizardRateCompact")
       case "rateSources": return UI_RATING_SOURCES.filter((x) => sources.includes(x.id)).map((x) => t(x.labelKey)).join(", ")
@@ -214,7 +211,7 @@ export function PresetWizardBody({ mode, onFinished }: { mode: "setup" | "full";
     </div>
   )
 
-  const yesNo = (key: Exclude<WizardQuestionId, "rateMode" | "atmo" | "title" | "rateSources">) => (
+  const yesNo = (key: Exclude<WizardQuestionId, "rateMode" | "atmo" | "rateSources">) => (
     <>
       {[true, false].map((v) => (
         <button
@@ -339,9 +336,6 @@ export function PresetWizardBody({ mode, onFinished }: { mode: "setup" | "full";
             ) : q === "atmo" ? cards(
               (["clean", "soft", "cinema"] as const).map((v) => ({ v, on: answers.atmo === v, ...ATMO_KEYS[v] })),
               (v) => answer({ atmo: v }),
-            ) : q === "title" ? cards(
-              (["center", "left"] as const).map((v) => ({ v, on: answers.title === v, label: TITLE_KEYS[v] })),
-              (v) => answer({ title: v }),
             ) : q === "rateSources" ? (
               <div className="mt-4 grid grid-cols-2 sm:grid-cols-3 gap-1.5" data-testid="preset-wizard-sources">
                 {UI_RATING_SOURCES.map((src) => {

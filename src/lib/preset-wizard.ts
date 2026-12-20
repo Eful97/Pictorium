@@ -11,11 +11,10 @@ import { visualPresetValuesSchema, type VisualPresetValues } from "./visual-pres
 
 /** `rate` is yes/no; `rateMode` (average vs per source) and `rateSources` follow only after a yes. */
 export type WizardQuestionId =
-  | "atmo" | "title" | "rank" | "extra" | "genre" | "year" | "rate" | "rateMode" | "rateSources"
+  | "atmo" | "rank" | "extra" | "genre" | "year" | "rate" | "rateMode" | "rateSources"
   | "qual" | "age" | "net" | "watch" | "type"
 export type WizardRate = "compact" | "separate" | "none"
 export type WizardAtmo = "clean" | "soft" | "cinema"
-export type WizardTitle = "center" | "left"
 
 /** Overall look: bundles of the blur/gradient keys (values from the ready Lite, Glass and Cinema presets). */
 export const WIZARD_ATMOSPHERES: Record<WizardAtmo, Partial<VisualPresetValues>> = {
@@ -23,18 +22,12 @@ export const WIZARD_ATMOSPHERES: Record<WizardAtmo, Partial<VisualPresetValues>>
   soft: { defaultBlurEnabled: true, defaultBlurIntensity: 50, defaultBlurFade: 60, defaultBlurDarkness: 40, defaultTintStrength: 40, defaultGradientHeight: 40, defaultTopShade: 50, defaultTopShadeHeight: 25 },
   cinema: { defaultBlurEnabled: true, defaultBlurIntensity: 1, defaultBlurFade: 100, defaultBlurDarkness: 85, defaultTintStrength: 0, defaultGradientHeight: 45, defaultTopShade: 70, defaultTopShadeHeight: 30 },
 }
-/** Title position: logo anchor + bottom row (genre/rating) following it. */
-const WIZARD_TITLES: Record<WizardTitle, Partial<VisualPresetValues>> = {
-  center: { defaultLogoAnchor: "auto", defaultBottomAnchor: "auto" },
-  left: { defaultLogoAnchor: "bl", defaultBottomAnchor: "bl" },
-}
 /** Families that offer a style choice right after a positive answer. */
 export type WizardStyleFamily = "rank" | "extra" | "rateCompact" | "rateSeparate" | "qual" | "age"
 
 export interface WizardAnswers {
   /** Absent = keep the current look / position / sources. */
   atmo?: WizardAtmo
-  title?: WizardTitle
   sources?: string[]
   watch: boolean
   type: boolean
@@ -67,11 +60,13 @@ const WIZARD_BARE_BASE = {
   defaultPreRelease: false, defaultNetworkLogo: false, defaultTypeIcon: false, defaultWatchProviders: false,
   // Ranking picker offers Nastro/Numero/Badge only: a Fresh/Card default layout would ignore those styles.
   defaultPosterLayout: DEFAULT_POSTER_LAYOUT, defaultPosterFreshScope: DEFAULT_POSTER_FRESH_SCOPE,
+  // Title and bottom row always centered at the bottom.
+  defaultLogoAnchor: "auto", defaultBottomAnchor: "auto",
 } as const
 
 /** Full flow (toolbar) and short flow (first setup: no style sub-steps). */
 export const WIZARD_FULL_QUESTIONS: readonly WizardQuestionId[] = [
-  "atmo", "title", "rank", "extra", "genre", "year", "rate", "rateMode", "rateSources", "qual", "age", "net", "watch", "type",
+  "atmo", "rank", "extra", "genre", "year", "rate", "rateMode", "rateSources", "qual", "age", "net", "watch", "type",
 ]
 export const WIZARD_SHORT_QUESTIONS: readonly WizardQuestionId[] = ["atmo", "rank", "extra", "genre", "year", "rate", "rateMode", "qual"]
 
@@ -114,7 +109,6 @@ export function buildWizardValues(base: VisualPresetValues, a: WizardAnswers): V
     defaultWatchProviders: a.watch,
     defaultTypeIcon: a.type,
     ...(a.atmo ? WIZARD_ATMOSPHERES[a.atmo] : {}),
-    ...(a.title ? WIZARD_TITLES[a.title] : {}),
     ...(a.rate !== "none" && a.sources?.length ? { defaultRatingSources: a.sources } : {}),
     // Top badge buckets: rank follows the ranking answer, upcoming/new/award/extra follow the extra answer.
     defaultSashOrder: DEFAULT_SASH_ORDER.filter((b) => (b === "rank" ? a.rank : a.extra)),
