@@ -202,6 +202,12 @@ export function PresetsPanel({
     router.push("community")
   }
 
+  // Guided builder lives in the app shell: close settings (guarded) and ask it to open.
+  const openWizard = () => {
+    window.dispatchEvent(new CustomEvent("pictorium:settings-close-request"))
+    window.dispatchEvent(new CustomEvent("pictorium:preset-wizard-open"))
+  }
+
   // Community gallery exists only on MULTI_USER servers.
   const [multiUser, setMultiUser] = useState(false)
   const [sharedRefresh, setSharedRefresh] = useState(0)
@@ -253,6 +259,17 @@ export function PresetsPanel({
       hidden={!active}
       className={`space-y-3.5 text-xs ${active ? "block animate-tab-fade-in" : "hidden"}`}
     >
+      <div className="flex items-center justify-between gap-3 rounded-xl border border-white/10 bg-white/[0.03] px-3 py-2.5">
+        <p className="text-muted">{t("ui.presetWizardInvite")}</p>
+        <button
+          type="button"
+          data-testid="preset-wizard-invite"
+          onClick={openWizard}
+          className="shrink-0 rounded-lg border border-white/10 px-3 py-1.5 font-medium text-zinc-200 hover:bg-white/5 cursor-pointer"
+        >
+          {t("ui.presetWizardOpen")}
+        </button>
+      </div>
       <div>
         <PosterStyleCard
           title={t("ui.configPresetTitle")}
