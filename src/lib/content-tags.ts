@@ -57,6 +57,7 @@ export const SUBGENRE_FAMILY_TAG = "subgenre"
 export const CONTENT_TAG_IDS: readonly string[] = [
   // upcoming bucket
   "upcoming",
+  "inTheaters",
   // new bucket
   "newMovie",
   "newSeries",

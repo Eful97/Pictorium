@@ -704,12 +704,16 @@ export async function GET(req: NextRequest, { params }: { params: Promise<RouteP
       effectiveBadgeRating, effectiveBadgeGenre, effectiveBadgeYear, logoBadgeVisibility,
     } = resolveRenderDisplay({ renderConfig, isPreview, mapping, queryPoster, sepItems }, artwork)
 
+    // Tag "In theaters" spento (tab Tag e Network): film già in sala → né
+    // nastro/effetti né badge beige, resta il badge di classifica.
+    const preShown = preReleaseDetected && !(preInTheaters && disabledContentTags?.includes("inTheaters"))
+
     // TTL effimero per i render degradati (vedi freshness.ts).
     const ephemeral = resolveEphemeralPolicy({
       mediaType, tmdbId, mapping, sd, hardenedParams, canonicalLang, posterRegion, t, demoSamples,
       badgesEnabled, rankingEnabled, badgeQuality, ageBadge, preRelease, queryExtra, sashOrder,
       disabledContentTags, qQualityParam, liveQualityResult, ageCert, wikidataResult, wikidataRaceTimedOut,
-      effectiveCustomUrl, originalBase, preDigital, preJw, preReleaseDetected, finalRank, animeRankResult,
+      effectiveCustomUrl, originalBase, preDigital, preJw, preReleaseDetected: preShown, finalRank, animeRankResult,
       tmdbKeywords, imdbTop250, aggregated, dynamicTtlSec, immutablePoster,
       watchProvidersDegraded: watchProvidersResolved.failed,
       ratingsDegraded,
@@ -724,10 +728,10 @@ export async function GET(req: NextRequest, { params }: { params: Promise<RouteP
     // Il rilevamento (`preReleaseDetected`) cambia nel tempo: non entra nella
     // cache key (verrebbe letta prima del fetch), il ritorno al poster normale
     // avviene alla scadenza del TTL (6h non-mappati, 24h mappati).
-    const applyPreRelease = preRelease && preReleaseDetected
+    const applyPreRelease = preRelease && preShown
     // Stesso rilevamento, `pre` spento: stesse etichette ma come badge beige
     // normali (niente nastro rosso, niente velo).
-    const applyPreBeige = !preRelease && preReleaseDetected
+    const applyPreBeige = !preRelease && preShown
 
     // Qualità + formati A/V (vedi quality.ts).
     const { finalQuality, finalVideoFormats } = resolveRenderQuality({
