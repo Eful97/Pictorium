@@ -315,6 +315,8 @@ export function SettingsPanel({ setSettingsOpen, exportData, importData, mobile 
   }
   const requestCloseRef = useRef(requestClose)
   requestCloseRef.current = requestClose
+  const requestActionRef = useRef(requestAction)
+  requestActionRef.current = requestAction
 
   const resolvePendingNav = (mode: "discard" | "keep") => {
     if (session.saving) return
@@ -379,10 +381,15 @@ export function SettingsPanel({ setSettingsOpen, exportData, importData, mobile 
   // External close requests (toolbar toggle): every close path goes through
   // the session guard — the shell never unmounts the panel directly.
   useEffect(() => {
-    const onRequest = () => requestCloseRef.current()
+    // `detail.then` runs only once the panel really closes (after the unsaved-changes guard).
+    const onRequest = (e: Event) => {
+      const then = (e as CustomEvent<{ then?: () => void } | null>).detail?.then
+      if (then) requestActionRef.current(() => { setSettingsOpen(false); then() })
+      else requestCloseRef.current()
+    }
     window.addEventListener("pictorium:settings-close-request", onRequest)
     return () => window.removeEventListener("pictorium:settings-close-request", onRequest)
-  }, [])
+  }, [setSettingsOpen])
 
   const settingsRef = useRef<HTMLDivElement>(null)
   const continueRef = useRef<HTMLButtonElement>(null)
