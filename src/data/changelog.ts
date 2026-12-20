@@ -36,6 +36,7 @@ export const CHANGELOG: ChangelogRelease[] = [
     items: [
       { type: "perf", text: "Fresh posters are generated faster the first time, before they reach the cache" },
       { type: "fix", text: "The enlarged poster preview now scrolls on small phones, so the poster is never cut off" },
+      { type: "feature", text: "A new \"In theaters\" switch in Tags & Networks lets you hide the badge for movies still in theaters, so the ranking number stays on the poster" },
       { type: "feature", text: "Notifications have a cleaner card look, long messages no longer stretch across the screen, and warnings and errors can be dismissed with a close button" },
     ],
   },

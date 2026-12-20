@@ -104,7 +104,10 @@ export function TagsNetworksSection({ active }: { active: boolean }) {
   const tagRows = (ids: readonly string[], labels: Record<string, string>): TagRow[] =>
     ids.map((id) => ({ id, label: labels[id] ?? id }))
 
-  const upcomingRows: TagRow[] = [{ id: "upcoming", label: t("ui.sash_upcoming") }]
+  const upcomingRows: TagRow[] = [
+    { id: "upcoming", label: t("ui.sash_upcoming") },
+    { id: "inTheaters", label: t("badge.inTheaters") },
+  ]
   const newRows: TagRow[] = tagRows(["newMovie", "newSeries", "justAdded", "newSeason"], {
     newMovie: t("badge.newMovie"),
     newSeries: t("badge.newSeries"),
