@@ -9,14 +9,38 @@ import { visualPresetValuesSchema, type VisualPresetValues } from "./visual-pres
  * that knows which key an answer writes.
  */
 
-export type WizardQuestionId = "rank" | "extra" | "year" | "rate" | "qual" | "age" | "net"
+/** `rate` is yes/no; `rateMode` (average vs per source) and `rateSources` follow only after a yes. */
+export type WizardQuestionId =
+  | "atmo" | "title" | "rank" | "extra" | "genre" | "year" | "rate" | "rateMode" | "rateSources"
+  | "qual" | "age" | "net" | "watch" | "type"
 export type WizardRate = "compact" | "separate" | "none"
+export type WizardAtmo = "clean" | "soft" | "cinema"
+export type WizardTitle = "center" | "left"
+
+/** Overall look: bundles of the blur/gradient keys (values from the ready Lite, Glass and Cinema presets). */
+export const WIZARD_ATMOSPHERES: Record<WizardAtmo, Partial<VisualPresetValues>> = {
+  clean: { defaultBlurEnabled: false, defaultBlurIntensity: 20, defaultBlurFade: 50, defaultBlurDarkness: 30, defaultTintStrength: 0, defaultGradientHeight: 25, defaultTopShade: 30, defaultTopShadeHeight: 25 },
+  soft: { defaultBlurEnabled: true, defaultBlurIntensity: 50, defaultBlurFade: 60, defaultBlurDarkness: 40, defaultTintStrength: 40, defaultGradientHeight: 40, defaultTopShade: 50, defaultTopShadeHeight: 25 },
+  cinema: { defaultBlurEnabled: true, defaultBlurIntensity: 1, defaultBlurFade: 100, defaultBlurDarkness: 85, defaultTintStrength: 0, defaultGradientHeight: 45, defaultTopShade: 70, defaultTopShadeHeight: 30 },
+}
+/** Title position: logo anchor + bottom row (genre/rating) following it. */
+const WIZARD_TITLES: Record<WizardTitle, Partial<VisualPresetValues>> = {
+  center: { defaultLogoAnchor: "auto", defaultBottomAnchor: "auto" },
+  left: { defaultLogoAnchor: "bl", defaultBottomAnchor: "bl" },
+}
 /** Families that offer a style choice right after a positive answer. */
 export type WizardStyleFamily = "rank" | "extra" | "rateCompact" | "rateSeparate" | "qual" | "age"
 
 export interface WizardAnswers {
+  /** Absent = keep the current look / position / sources. */
+  atmo?: WizardAtmo
+  title?: WizardTitle
+  sources?: string[]
+  watch: boolean
+  type: boolean
   rank: boolean
   extra: boolean
+  genre: boolean
   year: boolean
   rate: WizardRate
   qual: boolean
@@ -33,10 +57,10 @@ export interface WizardAnswers {
 
 /** Everything off: the wizard starts from a bare poster and badges appear as they are answered. */
 export const DEFAULT_WIZARD_ANSWERS: WizardAnswers = {
-  rank: false, extra: false, year: false, rate: "none", qual: false, age: false, net: false, styles: {},
+  rank: false, extra: false, genre: false, year: false, rate: "none", qual: false, age: false, net: false, watch: false, type: false, styles: {},
 }
 
-/** Badge switches forced off before the answers apply (genre, type icon, providers have no question). */
+/** Badge switches forced off before the answers apply. */
 const WIZARD_BARE_BASE = {
   defaultGlobalBadges: false, defaultRankingBadges: false, defaultBadgeGenre: false, defaultBadgeYear: false,
   defaultBadgeRating: false, defaultBadgeQuality: false, defaultSeparateRatings: false, defaultAgeBadge: false,
@@ -46,15 +70,22 @@ const WIZARD_BARE_BASE = {
 } as const
 
 /** Full flow (toolbar) and short flow (first setup: no style sub-steps). */
-export const WIZARD_FULL_QUESTIONS: readonly WizardQuestionId[] = ["rank", "extra", "year", "rate", "qual", "age", "net"]
-export const WIZARD_SHORT_QUESTIONS: readonly WizardQuestionId[] = ["rank", "extra", "rate", "qual"]
+export const WIZARD_FULL_QUESTIONS: readonly WizardQuestionId[] = [
+  "atmo", "title", "rank", "extra", "genre", "year", "rate", "rateMode", "rateSources", "qual", "age", "net", "watch", "type",
+]
+export const WIZARD_SHORT_QUESTIONS: readonly WizardQuestionId[] = ["atmo", "rank", "extra", "genre", "year", "rate", "rateMode", "qual"]
 
-/** Question -> style family asked after a positive answer (rate depends on the answer). */
+/** Questions actually asked with these answers: rating follow-ups only after a yes to ratings. */
+export function activeQuestions(flow: readonly WizardQuestionId[], a: WizardAnswers): WizardQuestionId[] {
+  return flow.filter((q) => (q !== "rateMode" && q !== "rateSources") || a.rate !== "none")
+}
+
+/** Question -> style family asked after a positive answer (rateMode depends on the answer). */
 export function styleFamilyFor(q: WizardQuestionId, a: WizardAnswers): WizardStyleFamily | null {
   switch (q) {
     case "rank": return a.rank ? "rank" : null
     case "extra": return a.extra ? "extra" : null
-    case "rate": return a.rate === "compact" ? "rateCompact" : a.rate === "separate" ? "rateSeparate" : null
+    case "rateMode": return a.rate === "compact" ? "rateCompact" : a.rate === "separate" ? "rateSeparate" : null
     case "qual": return a.qual ? "qual" : null
     case "age": return a.age ? "age" : null
     default: return null
@@ -70,15 +101,21 @@ export function buildWizardValues(base: VisualPresetValues, a: WizardAnswers): V
   const st = a.styles
   const patch: Record<string, unknown> = {
     ...WIZARD_BARE_BASE,
-    defaultGlobalBadges: a.rank || a.extra || a.year || a.rate !== "none" || a.qual || a.age,
+    defaultGlobalBadges: a.rank || a.extra || a.genre || a.year || a.rate !== "none" || a.qual || a.age,
     defaultRankingBadges: a.rank,
     defaultPreRelease: a.extra,
+    defaultBadgeGenre: a.genre,
     defaultBadgeYear: a.year,
     defaultBadgeRating: a.rate !== "none",
     defaultSeparateRatings: a.rate === "separate",
     defaultBadgeQuality: a.qual,
     defaultAgeBadge: a.age,
     defaultNetworkLogo: a.net,
+    defaultWatchProviders: a.watch,
+    defaultTypeIcon: a.type,
+    ...(a.atmo ? WIZARD_ATMOSPHERES[a.atmo] : {}),
+    ...(a.title ? WIZARD_TITLES[a.title] : {}),
+    ...(a.rate !== "none" && a.sources?.length ? { defaultRatingSources: a.sources } : {}),
     // Top badge buckets: rank follows the ranking answer, upcoming/new/award/extra follow the extra answer.
     defaultSashOrder: DEFAULT_SASH_ORDER.filter((b) => (b === "rank" ? a.rank : a.extra)),
   }

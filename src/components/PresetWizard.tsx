@@ -1,7 +1,7 @@
 "use client"
 
 import { useEffect, useMemo, useState } from "react"
-import { ChevronLeft, X } from "lucide-react"
+import { ArrowRight, ChevronLeft, Pencil, X } from "lucide-react"
 import { useT } from "@/lib/contexts/TranslationContext"
 import { usePosterEditor, type PosterEditorCtx } from "@/lib/contexts/PosterEditorContext"
 import { usePSelector } from "@/lib/context"
@@ -12,10 +12,13 @@ import type { DefaultsPreviewFamily } from "@/lib/poster-url"
 import { captureVisualPreset, type VisualPreset } from "@/lib/visual-presets"
 import {
   DEFAULT_WIZARD_ANSWERS, WIZARD_FULL_QUESTIONS, WIZARD_SHORT_QUESTIONS,
-  buildWizardValues, styleFamilyFor,
-  type WizardAnswers, type WizardQuestionId, type WizardStyleFamily,
+  activeQuestions, buildWizardValues, styleFamilyFor,
+  type WizardAnswers, type WizardAtmo, type WizardQuestionId, type WizardStyleFamily, type WizardTitle,
 } from "@/lib/preset-wizard"
 import { BadgeStyleSelector } from "@/components/ui"
+import { RatingSourceIcon } from "@/components/RatingSourceIcon"
+import { UI_RATING_SOURCES } from "@/lib/rating-weights"
+import { Modal } from "@/components/ui/Modal"
 import { SeparateRatingsStylePicker } from "@/components/ui/SeparateRatingsStylePicker"
 import {
   RankingAppearanceSelector, legacyExtraStyleForRank, rankingAppearanceValue, rankVariantValue, resolveRankVariant,
@@ -34,19 +37,38 @@ const ENDPOINT = "/api/defaults/presets"
 const PREVIEW_SAMPLE_RANK = 3
 type Phase = "key" | "ask" | "style" | "name"
 
-const BTN = "px-4 py-2 rounded-xl text-xs font-medium border border-white/10 text-zinc-200 hover:bg-white/5 transition active:scale-95 cursor-pointer"
-const BTN_ON = "border-accent-orange text-white bg-white/5"
-const BTN_PRIMARY = "px-4 py-2 rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 text-black font-semibold text-xs hover:opacity-90 transition active:scale-95 disabled:opacity-30 cursor-pointer"
+const BTN = "min-w-24 px-5 py-2.5 rounded-xl text-sm font-medium border border-white/10 bg-white/[0.03] text-zinc-200 hover:bg-white/[0.07] hover:border-white/20 transition active:scale-95 cursor-pointer"
+const BTN_ON = "!border-amber-500/70 !bg-amber-500/10 text-white"
+const NAV_H = "h-10 inline-flex items-center justify-center gap-1.5 rounded-xl px-4 text-sm font-medium transition active:scale-95 cursor-pointer"
+const BTN_PRIMARY = `${NAV_H} bg-gradient-to-r from-amber-500 to-orange-500 text-black font-semibold shadow-lg shadow-amber-500/20 hover:opacity-90 disabled:opacity-30 disabled:pointer-events-none`
+const BTN_SECONDARY = `${NAV_H} border border-white/10 bg-white/[0.03] text-zinc-200 hover:bg-white/[0.07] hover:border-white/20`
+const BTN_GHOST = `${NAV_H} text-zinc-400 hover:text-zinc-100 hover:bg-white/5`
+const KEY_FORM = "preset-wizard-key"
+const NAME_FORM = "preset-wizard-name"
 
 const QUESTION_KEYS: Record<WizardQuestionId, { q: string; hint?: string }> = {
+  atmo: { q: "ui.presetWizardQAtmo", hint: "ui.presetWizardQAtmoHint" },
+  title: { q: "ui.presetWizardQTitle" },
+  rateSources: { q: "ui.presetWizardQSources", hint: "ui.presetWizardQSourcesHint" },
+  watch: { q: "ui.presetWizardQWatch", hint: "ui.presetWizardQWatchHint" },
+  type: { q: "ui.presetWizardQType", hint: "ui.presetWizardQTypeHint" },
   rank: { q: "ui.presetWizardQRank", hint: "ui.presetWizardQRankHint" },
   extra: { q: "ui.presetWizardQExtra", hint: "ui.presetWizardQExtraHint" },
+  genre: { q: "ui.presetWizardQGenre" },
   year: { q: "ui.presetWizardQYear" },
   rate: { q: "ui.presetWizardQRate", hint: "ui.presetWizardQRateHint" },
+  rateMode: { q: "ui.presetWizardQRateMode" },
   qual: { q: "ui.presetWizardQQual", hint: "ui.presetWizardQQualHint" },
   age: { q: "ui.presetWizardQAge", hint: "ui.presetWizardQAgeHint" },
   net: { q: "ui.presetWizardQNet" },
 }
+const ATMO_KEYS: Record<WizardAtmo, { label: string; desc: string }> = {
+  clean: { label: "ui.presetWizardAtmoClean", desc: "ui.presetWizardAtmoCleanDesc" },
+  soft: { label: "ui.presetWizardAtmoSoft", desc: "ui.presetWizardAtmoSoftDesc" },
+  cinema: { label: "ui.presetWizardAtmoCinema", desc: "ui.presetWizardAtmoCinemaDesc" },
+}
+const TITLE_KEYS: Record<WizardTitle, string> = { center: "ui.presetWizardTitleCenter", left: "ui.presetWizardTitleLeft" }
+const DEFAULT_SOURCES = ["imdb", "tmdb"]
 const WHAT_KEYS: Record<WizardStyleFamily, string> = {
   rank: "ui.presetWizardWhatRank", extra: "ui.presetWizardWhatExtra", rateCompact: "ui.presetWizardWhatRateCompact",
   rateSeparate: "ui.presetWizardWhatRateSeparate", qual: "ui.presetWizardWhatQual", age: "ui.presetWizardWhatAge",
@@ -68,12 +90,14 @@ export function PresetWizardBody({ mode, onFinished }: { mode: "setup" | "full";
   const userId = usePSelector((v) => v.currentUserId)
   const localConfigToken = usePSelector((v) => v.localConfigToken)
 
-  const flow = mode === "setup" ? WIZARD_SHORT_QUESTIONS : WIZARD_FULL_QUESTIONS
   const [phase, setPhase] = useState<Phase>(() => (!tmdbKey && !serverHasTmdbKey ? "key" : "ask"))
   const [idx, setIdx] = useState(0)
   const [answers, setAnswers] = useState<WizardAnswers>(DEFAULT_WIZARD_ANSWERS)
+  const flow = activeQuestions(mode === "setup" ? WIZARD_SHORT_QUESTIONS : WIZARD_FULL_QUESTIONS, answers)
   // Highlight an option only once its question was answered (everything starts off).
   const [answered, setAnswered] = useState<ReadonlySet<WizardQuestionId>>(new Set())
+  // Editing from the summary: after the change, jump straight back to it (asking only new follow-ups).
+  const [fromReview, setFromReview] = useState(false)
   const [keyInput, setKeyInput] = useState("")
   const [name, setName] = useState("")
   const [error, setError] = useState<string | null>(null)
@@ -87,7 +111,7 @@ export function PresetWizardBody({ mode, onFinished }: { mode: "setup" | "full";
   const previewFamily: DefaultsPreviewFamily | null =
     currentQ === "rank" ? "rank"
     : currentQ === "extra" ? "extra"
-    : currentQ === "rate" ? (answers.rate === "separate" ? "ratings" : "genre")
+    : currentQ === "rate" || currentQ === "rateMode" || currentQ === "rateSources" ? (answers.rate === "separate" ? "ratings" : "genre")
     : currentQ === "qual" ? "quality"
     : null
   const previewUrl = useMemo(() => {
@@ -105,13 +129,30 @@ export function PresetWizardBody({ mode, onFinished }: { mode: "setup" | "full";
 
   const q = flow[idx]
   const family = phase === "style" ? styleFamilyFor(q, answers) : null
-  const advance = () => { setError(null); if (idx + 1 < flow.length) { setIdx(idx + 1); setPhase("ask") } else setPhase("name") }
+  const sources = answers.sources ?? base.defaultRatingSources ?? DEFAULT_SOURCES
+  // `nextFlow`: the rate answer can add/remove the rating follow-ups right after it.
+  const advance = (nextFlow = flow, done = answered) => {
+    setError(null)
+    const j = fromReview ? nextFlow.findIndex((x, i) => i > idx && !done.has(x)) : idx + 1 < nextFlow.length ? idx + 1 : -1
+    if (j < 0) { setPhase("name"); return }
+    setIdx(j)
+    setPhase("ask")
+  }
+  // A tap only selects (the preview updates, so every option can be tried); Next confirms.
   const answer = (patch: Partial<WizardAnswers>) => {
-    const next = { ...answers, ...patch }
-    setAnswers(next)
+    setAnswers({ ...answers, ...patch })
     setAnswered(new Set(answered).add(q))
-    if (mode === "full" && styleFamilyFor(q, next)) { setPhase("style"); return }
-    advance()
+  }
+  const proceed = () => {
+    const done = new Set(answered).add(q)
+    setAnswered(done)
+    if (mode === "full" && styleFamilyFor(q, answers)) { setPhase("style"); return }
+    advance(flow, done)
+  }
+  const edit = (target: WizardQuestionId) => { setError(null); setFromReview(true); setIdx(flow.indexOf(target)); setPhase("ask") }
+  const toggleSource = (id: string) => {
+    const nextSources = sources.includes(id) ? sources.filter((x) => x !== id) : [...sources, id]
+    if (nextSources.length) setAnswers({ ...answers, sources: nextSources })
   }
   const back = () => {
     setError(null)
@@ -147,10 +188,37 @@ export function PresetWizardBody({ mode, onFinished }: { mode: "setup" | "full";
     } finally { setBusy(false) }
   }
 
-  const yesNo = (key: "rank" | "extra" | "year" | "qual" | "age" | "net") => (
+  const answerText = (key: WizardQuestionId): string => {
+    switch (key) {
+      case "atmo": return answers.atmo ? t(ATMO_KEYS[answers.atmo].label) : "—"
+      case "title": return answers.title ? t(TITLE_KEYS[answers.title]) : "—"
+      case "rate": return t(answers.rate !== "none" ? "ui.presetWizardYes" : "ui.presetWizardNo")
+      case "rateMode": return t(answers.rate === "separate" ? "ui.presetWizardRateSeparate" : "ui.presetWizardRateCompact")
+      case "rateSources": return UI_RATING_SOURCES.filter((x) => sources.includes(x.id)).map((x) => t(x.labelKey)).join(", ")
+      default: return t(answers[key] ? "ui.presetWizardYes" : "ui.presetWizardNo")
+    }
+  }
+  // Big option cards (title + optional one-line explanation).
+  const cards = <V extends string>(options: readonly { v: V; label: string; desc?: string; on: boolean }[], pick: (v: V) => void) => (
+    <div className="mt-4 grid gap-2">
+      {options.map((o) => (
+        <button key={o.v} type="button" className={`${BTN} text-left ${o.on ? BTN_ON : ""}`} onClick={() => pick(o.v)}>
+          <span className="block font-semibold text-zinc-100">{t(o.label)}</span>
+          {o.desc && <span className="block mt-0.5 text-xs font-normal text-muted">{t(o.desc)}</span>}
+        </button>
+      ))}
+    </div>
+  )
+
+  const yesNo = (key: Exclude<WizardQuestionId, "rateMode" | "atmo" | "title" | "rateSources">) => (
     <>
       {[true, false].map((v) => (
-        <button key={String(v)} type="button" className={`${BTN} ${answered.has(key) && answers[key] === v ? BTN_ON : ""}`} onClick={() => answer({ [key]: v } as Partial<WizardAnswers>)}>
+        <button
+          key={String(v)} type="button"
+          className={`${BTN} ${answered.has(key) && (key === "rate" ? (answers.rate !== "none") === v : answers[key] === v) ? BTN_ON : ""}`}
+          // Yes to ratings keeps the chosen mode (compact by default); no turns them off.
+          onClick={() => answer(key === "rate" ? { rate: v ? (answers.rate === "none" ? "compact" : answers.rate) : "none" } : { [key]: v } as Partial<WizardAnswers>)}
+        >
           {t(v ? "ui.presetWizardYes" : "ui.presetWizardNo")}
         </button>
       ))}
@@ -220,9 +288,22 @@ export function PresetWizardBody({ mode, onFinished }: { mode: "setup" | "full";
         )}
       </div>
 
-      <div className="min-w-0">
+      <div className="min-w-0 flex flex-col sm:min-h-full">
+        {phase !== "key" && (
+          <div className="mb-4">
+            <div className="flex items-center justify-between text-[11px] text-muted mb-1.5">
+              {phase !== "name" && <span>{t("ui.presetWizardStep", { n: idx + 1, total: flow.length })}</span>}
+            </div>
+            <div className="flex gap-1" aria-hidden>
+              {flow.map((_, i) => (
+                <span key={i} className={`h-1 flex-1 rounded-full transition-colors ${phase === "name" || i < idx ? "bg-amber-500" : i === idx ? "bg-amber-500/60" : "bg-white/10"}`} />
+              ))}
+            </div>
+          </div>
+        )}
+        <div className="flex-1">
         {phase === "key" && (
-          <form onSubmit={(e) => { e.preventDefault(); submitKey() }}>
+          <form id={KEY_FORM} onSubmit={(e) => { e.preventDefault(); submitKey() }}>
             <h3 className="text-base font-semibold text-zinc-100">{t("ui.presetWizardKeyTitle")}</h3>
             <p className="text-xs text-muted mt-1">{t("ui.presetWizardKeyDesc")}</p>
             <input
@@ -231,39 +312,54 @@ export function PresetWizardBody({ mode, onFinished }: { mode: "setup" | "full";
               placeholder={t("ui.tmdbKeyPlaceholder")} aria-label={t("ui.tmdbKey")}
               className="mt-3 w-full rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-xs text-zinc-100"
             />
-            <div className="mt-3"><button type="submit" className={BTN_PRIMARY}>{t("ui.presetWizardKeyContinue")}</button></div>
           </form>
         )}
 
         {phase === "ask" && (
           <div>
-            <p className="text-[11px] text-muted">{t("ui.presetWizardStep", { n: idx + 1, total: flow.length })}</p>
-            <h3 className="text-base font-semibold text-zinc-100 mt-0.5">{t(QUESTION_KEYS[q].q)}</h3>
+            <h3 className="text-base font-semibold text-zinc-100">{t(QUESTION_KEYS[q].q)}</h3>
             {QUESTION_KEYS[q].hint && <p className="text-xs text-muted mt-1">{t(QUESTION_KEYS[q].hint!)}</p>}
-            <div className="mt-3 flex flex-wrap gap-2">
-              {q === "rate" ? (
-                (["compact", "separate", "none"] as const).map((v) => (
-                  <button key={v} type="button" className={`${BTN} ${answered.has("rate") && answers.rate === v ? BTN_ON : ""}`} onClick={() => answer({ rate: v })}>
-                    {t(v === "compact" ? "ui.presetWizardRateCompact" : v === "separate" ? "ui.presetWizardRateSeparate" : "ui.presetWizardRateNone")}
-                  </button>
-                ))
-              ) : yesNo(q)}
-            </div>
+            {q === "rateMode" ? cards(
+              (["compact", "separate"] as const).map((v) => ({
+                v, on: answered.has("rateMode") && answers.rate === v,
+                label: v === "compact" ? "ui.presetWizardRateCompact" : "ui.presetWizardRateSeparate",
+                desc: v === "compact" ? "ui.presetWizardRateCompactDesc" : "ui.presetWizardRateSeparateDesc",
+              })),
+              (v) => answer({ rate: v }),
+            ) : q === "atmo" ? cards(
+              (["clean", "soft", "cinema"] as const).map((v) => ({ v, on: answers.atmo === v, ...ATMO_KEYS[v] })),
+              (v) => answer({ atmo: v }),
+            ) : q === "title" ? cards(
+              (["center", "left"] as const).map((v) => ({ v, on: answers.title === v, label: TITLE_KEYS[v] })),
+              (v) => answer({ title: v }),
+            ) : q === "rateSources" ? (
+              <div className="mt-4 grid grid-cols-2 sm:grid-cols-3 gap-1.5" data-testid="preset-wizard-sources">
+                {UI_RATING_SOURCES.map((src) => {
+                  const on = sources.includes(src.id)
+                  return (
+                    <button
+                      key={src.id} type="button" aria-pressed={on} onClick={() => toggleSource(src.id)}
+                      className={`flex items-center gap-2 rounded-xl border px-3 py-2 text-xs transition active:scale-95 cursor-pointer ${on ? "border-amber-500/60 bg-amber-500/10 text-zinc-100" : "border-white/10 bg-white/[0.03] text-zinc-400 hover:bg-white/[0.07]"}`}
+                    >
+                      <RatingSourceIcon id={src.id} className="w-4 h-4 shrink-0" />
+                      <span className="truncate">{t(src.labelKey)}</span>
+                    </button>
+                  )
+                })}
+              </div>
+            ) : <div className="mt-4 flex flex-wrap gap-2">{yesNo(q)}</div>}
           </div>
         )}
 
         {phase === "style" && family && (
           <div>
-            <div className="flex items-center justify-between gap-3">
-              <h3 className="text-base font-semibold text-zinc-100">{t("ui.presetWizardStyleTitle", { what: t(WHAT_KEYS[family]) })}</h3>
-              <button type="button" className={BTN_PRIMARY} onClick={advance}>{t("ui.next")}</button>
-            </div>
+            <h3 className="text-base font-semibold text-zinc-100">{t("ui.presetWizardStyleTitle", { what: t(WHAT_KEYS[family]) })}</h3>
             <div className="mt-3">{styleControls(family)}</div>
           </div>
         )}
 
         {phase === "name" && (
-          <form onSubmit={(e) => { e.preventDefault(); void create() }}>
+          <form id={NAME_FORM} onSubmit={(e) => { e.preventDefault(); void create() }}>
             <h3 className="text-base font-semibold text-zinc-100">{t("ui.presetWizardNameTitle")}</h3>
             <p className="text-xs text-muted mt-1">{t("ui.presetWizardNameDesc")}</p>
             <input
@@ -272,49 +368,83 @@ export function PresetWizardBody({ mode, onFinished }: { mode: "setup" | "full";
               placeholder={t("ui.presetWizardNamePlaceholder")} aria-label={t("ui.presetWizardNameTitle")}
               className="mt-3 w-full rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-xs text-zinc-100"
             />
-            <div className="mt-3"><button type="submit" disabled={busy} className={BTN_PRIMARY}>{t("ui.presetWizardCreate")}</button></div>
+            <div className="mt-5" data-testid="preset-wizard-review">
+              <p className="text-xs font-semibold text-zinc-200">{t("ui.presetWizardReviewTitle")}</p>
+              <p className="text-[11px] text-muted mt-0.5">{t("ui.presetWizardReviewHint")}</p>
+              <div className="mt-2 grid gap-1.5 sm:grid-cols-2">
+                {flow.map((x) => (
+                  <button
+                    key={x} type="button" onClick={() => edit(x)}
+                    className="group flex items-center gap-2 rounded-xl border border-white/10 bg-white/[0.03] px-3 py-2 text-left transition hover:bg-white/[0.07] hover:border-white/20 cursor-pointer"
+                  >
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate text-[11px] text-muted">{t(QUESTION_KEYS[x].q)}</span>
+                      <span className="block truncate text-xs font-medium text-zinc-100">{answerText(x)}</span>
+                    </span>
+                    <Pencil className="w-3.5 h-3.5 shrink-0 text-zinc-500 group-hover:text-zinc-200 transition" />
+                  </button>
+                ))}
+              </div>
+            </div>
           </form>
         )}
 
-        {error && <p role="alert" className="mt-2 text-xs text-red-400">{error}</p>}
+        {error && <p role="alert" className="mt-3 text-xs text-red-400">{error}</p>}
+        </div>
 
-        <div className="mt-5 flex items-center justify-between">
-          {canGoBack ? (
-            <button type="button" onClick={back} className="flex items-center gap-1 text-xs text-zinc-400 hover:text-white cursor-pointer">
-              <ChevronLeft className="w-3.5 h-3.5" />{t("ui.back")}
+        <div
+          className="sticky bottom-0 -mx-1 mt-6 flex items-center gap-2 border-t border-white/10 px-1 pt-4 pb-1"
+          style={{ background: "var(--glass-tint)" }}
+          data-testid="preset-wizard-nav"
+        >
+          {canGoBack && (
+            <button type="button" onClick={back} className={`${BTN_SECONDARY} pl-3`}>
+              <ChevronLeft className="w-4 h-4" />{t("ui.back")}
             </button>
-          ) : <span />}
-          <button type="button" onClick={() => onFinished(false)} className="text-xs text-zinc-400 hover:text-zinc-200 cursor-pointer">
-            {t("ui.presetWizardSkip")}
-          </button>
+          )}
+          <div className="ml-auto flex items-center gap-2">
+            <button type="button" onClick={() => onFinished(false)} className={BTN_GHOST}>
+              {t("ui.presetWizardSkip")}
+            </button>
+            {phase === "key" && (
+              <button type="submit" form={KEY_FORM} className={BTN_PRIMARY}>
+                {t("ui.presetWizardKeyContinue")}<ArrowRight className="w-4 h-4" />
+              </button>
+            )}
+            {(phase === "style" || (phase === "ask" && (answered.has(q) || q === "rateSources"))) && (
+              <button type="button" onClick={phase === "style" ? () => advance() : proceed} className={BTN_PRIMARY}>
+                {t("ui.next")}<ArrowRight className="w-4 h-4" />
+              </button>
+            )}
+            {phase === "name" && (
+              <button type="submit" form={NAME_FORM} disabled={busy} className={BTN_PRIMARY}>
+                {t("ui.presetWizardCreate")}<ArrowRight className="w-4 h-4" />
+              </button>
+            )}
+          </div>
         </div>
       </div>
     </div>
   )
 }
 
-/** Toolbar entry: modal around the full flow. */
+/** Toolbar entry: shared Modal (same entrance/exit, origin, focus trap as the other dialogs). */
 export function PresetWizardModal({ onClose, onCreated }: { onClose: () => void; onCreated: () => void }) {
   const { t } = useT()
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") onClose() }
-    window.addEventListener("keydown", onKey)
-    return () => window.removeEventListener("keydown", onKey)
-  }, [onClose])
   return (
-    <div className="fixed inset-0 z-[90] bg-black/70 backdrop-blur-sm flex items-center justify-center p-4" onClick={onClose}>
-      <div
-        role="dialog" aria-modal="true" aria-label={t("ui.presetWizardTitle")}
-        className="surface-card relative w-full max-w-4xl rounded-3xl p-5 sm:p-6 max-h-[94vh] overflow-y-auto"
-        onClick={(e) => e.stopPropagation()}
-      >
-        <button type="button" onClick={onClose} aria-label={t("ui.cancel")} className="absolute right-4 top-4 text-zinc-400 hover:text-white cursor-pointer">
-          <X className="w-4 h-4" />
-        </button>
-        <h2 className="text-lg font-bold text-zinc-100 pr-8">{t("ui.presetWizardTitle")}</h2>
-        <p className="text-xs text-muted mt-0.5 mb-4">{t("ui.presetWizardIntro")}</p>
-        <PresetWizardBody mode="full" onFinished={(created) => { if (created) onCreated(); else onClose() }} />
+    <Modal
+      isOpen onClose={onClose} labelledBy="preset-wizard-title" testId="preset-wizard-modal"
+      // --glass-tint: the sticky nav bar matches the panel background (as in the setup glass card).
+      className="!max-w-4xl !p-5 sm:!p-6 !rounded-3xl max-h-[94vh] overflow-y-auto [--glass-tint:color-mix(in_srgb,var(--color-surface)_95%,transparent)]"
+    >
+      <div>
+      <button type="button" onClick={onClose} aria-label={t("ui.cancel")} className="absolute right-4 top-4 rounded-lg p-1 text-zinc-400 hover:text-white hover:bg-white/5 transition cursor-pointer">
+        <X className="w-4 h-4" />
+      </button>
+      <h2 id="preset-wizard-title" className="text-lg font-bold text-zinc-100 pr-8">{t("ui.presetWizardTitle")}</h2>
+      <p className="text-xs text-muted mt-0.5 mb-5">{t("ui.presetWizardIntro")}</p>
+      <PresetWizardBody mode="full" onFinished={(created) => { if (created) onCreated(); else onClose() }} />
       </div>
-    </div>
+    </Modal>
   )
 }

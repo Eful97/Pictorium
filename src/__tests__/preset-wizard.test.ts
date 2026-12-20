@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 import {
-  DEFAULT_WIZARD_ANSWERS, WIZARD_FULL_QUESTIONS, WIZARD_SHORT_QUESTIONS,
+  DEFAULT_WIZARD_ANSWERS, WIZARD_ATMOSPHERES, WIZARD_FULL_QUESTIONS, activeQuestions, WIZARD_SHORT_QUESTIONS,
   buildWizardValues, styleFamilyFor, type WizardAnswers,
 } from "@/lib/preset-wizard"
 import { READY_PRESET_ENTRIES } from "@/lib/ready-visual-presets"
@@ -105,9 +105,34 @@ describe("preset wizard flow data", () => {
   it("asks a style only after a positive answer on a styled badge", () => {
     expect(styleFamilyFor("rank", answers({ rank: false }))).toBeNull()
     expect(styleFamilyFor("rank", answers({ rank: true }))).toBe("rank")
-    expect(styleFamilyFor("rate", answers({ rate: "none" }))).toBeNull()
-    expect(styleFamilyFor("rate", answers({ rate: "separate" }))).toBe("rateSeparate")
+    expect(styleFamilyFor("rate", answers({ rate: "separate" }))).toBeNull()
+    expect(styleFamilyFor("rateMode", answers({ rate: "none" }))).toBeNull()
+    expect(styleFamilyFor("rateMode", answers({ rate: "separate" }))).toBe("rateSeparate")
     expect(styleFamilyFor("year", answers({ year: true }))).toBeNull()
   })
 
+  it("asks compact vs column only after a yes to ratings", () => {
+    expect(activeQuestions(WIZARD_FULL_QUESTIONS, answers({ rate: "none" }))).not.toContain("rateMode")
+    expect(activeQuestions(WIZARD_FULL_QUESTIONS, answers({ rate: "compact" }))).toContain("rateMode")
+  })
+
+  it("atmosphere, title, platforms and type icon map to their keys", () => {
+    const v = buildWizardValues(base, answers({ atmo: "cinema", title: "left", watch: true, type: true }))
+    expect(v).toMatchObject({ ...WIZARD_ATMOSPHERES.cinema, defaultLogoAnchor: "bl", defaultBottomAnchor: "bl", defaultWatchProviders: true, defaultTypeIcon: true })
+    const kept = buildWizardValues(base, answers())
+    expect(kept.defaultBlurIntensity).toBe(base.defaultBlurIntensity)
+    expect(kept.defaultLogoAnchor).toBe(base.defaultLogoAnchor)
+    expect(kept).toMatchObject({ defaultWatchProviders: false, defaultTypeIcon: false })
+  })
+
+  it("rating sources apply only with ratings on, and follow-ups hide with ratings off", () => {
+    expect(buildWizardValues(base, answers({ rate: "compact", sources: ["imdb", "trakt"] })).defaultRatingSources).toEqual(["imdb", "trakt"])
+    expect(buildWizardValues(base, answers({ rate: "none", sources: ["trakt"] })).defaultRatingSources).toEqual(base.defaultRatingSources)
+    expect(activeQuestions(WIZARD_FULL_QUESTIONS, answers({ rate: "none" }))).not.toContain("rateSources")
+  })
+
+  it("genre answer drives the genre badge", () => {
+    expect(buildWizardValues(base, answers({ genre: true }))).toMatchObject({ defaultBadgeGenre: true, defaultGlobalBadges: true })
+    expect(buildWizardValues(base, answers({ genre: false })).defaultBadgeGenre).toBe(false)
+  })
 })

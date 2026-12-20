@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { toast } from "sonner"
+import { Sparkles } from "lucide-react"
 import { useT } from "@/lib/contexts/TranslationContext"
 import { ApiError, http } from "@/lib/http"
 import { isMultiUserServer } from "@/lib/guest-guard"
@@ -202,10 +203,11 @@ export function PresetsPanel({
     router.push("community")
   }
 
-  // Guided builder lives in the app shell: close settings (guarded) and ask it to open.
+  // Guided builder lives in the app shell: it opens only once settings really closed (guarded).
   const openWizard = () => {
-    window.dispatchEvent(new CustomEvent("pictorium:settings-close-request"))
-    window.dispatchEvent(new CustomEvent("pictorium:preset-wizard-open"))
+    window.dispatchEvent(new CustomEvent("pictorium:settings-close-request", {
+      detail: { then: () => window.dispatchEvent(new CustomEvent("pictorium:preset-wizard-open")) },
+    }))
   }
 
   // Community gallery exists only on MULTI_USER servers.
@@ -263,10 +265,12 @@ export function PresetsPanel({
         <p className="text-muted">{t("ui.presetWizardInvite")}</p>
         <button
           type="button"
+          data-modal-origin
           data-testid="preset-wizard-invite"
           onClick={openWizard}
-          className="shrink-0 rounded-lg border border-white/10 px-3 py-1.5 font-medium text-zinc-200 hover:bg-white/5 cursor-pointer"
+          className="shrink-0 inline-flex items-center gap-1.5 rounded-lg border border-white/10 bg-white/[0.03] px-3 py-1.5 font-medium text-zinc-200 hover:bg-white/[0.08] hover:border-white/20 active:scale-[0.97] transition duration-150 cursor-pointer"
         >
+          <Sparkles className="w-3.5 h-3.5 text-accent-orange" />
           {t("ui.presetWizardOpen")}
         </button>
       </div>

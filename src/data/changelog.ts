@@ -39,7 +39,7 @@ export const CHANGELOG: ChangelogRelease[] = [
       { type: "fix", text: "The enlarged poster preview now scrolls on small phones, so the poster is never cut off" },
       { type: "feature", text: "A new \"In theaters\" switch in Tags & Networks lets you hide the badge for movies still in theaters, so the ranking number stays on the poster" },
       { type: "feature", text: "Notifications have a cleaner card look, long messages no longer stretch across the screen, and warnings and errors can be dismissed with a close button" },
-      { type: "feature", text: "New Create your preset button in the top bar, and at first setup, builds your poster look by answering a few questions, with a live preview and the same badge styles as Settings" },
+      { type: "feature", text: "New Create your preset button in the top bar, in Settings and at first setup builds your poster look step by step: atmosphere, title position, badges, rating sources and streaming platforms, with a live preview, the same badge styles as Settings and a final summary to change any answer" },
     ],
   },
   {
