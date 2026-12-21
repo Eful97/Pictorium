@@ -9,7 +9,7 @@ import { POSTER_URL_VERSION } from "@/lib/render-version"
 import { getById } from "@/lib/store"
 import { decodeConfig, type PictoriumUserConfig } from "@/lib/config-token"
 import { selectBestLogo } from "@/lib/logo-selection"
-import { buildDescription, buildPersonLinks } from "@/lib/meta-extras"
+import { buildPersonLinks } from "@/lib/meta-extras"
 import {
   getDetails,
   getFullDetails,
@@ -856,6 +856,7 @@ export async function pictoriumMeta(
     updatedAt?: string
     episodeThumbnailStills?: Record<string, string> | null
     thumbnailRotation?: boolean | null
+    customPlot?: string | null
   } | null = null
   try {
     const pre = await getById(tmdbMediaType, tmdbId, scopedUser)
@@ -865,10 +866,16 @@ export async function pictoriumMeta(
         updatedAt: pre.updatedAt,
         episodeThumbnailStills: pre.episodeThumbnailStills ?? null,
         thumbnailRotation: pre.thumbnailRotation ?? null,
+        customPlot: pre.customPlot ?? null,
       }
     }
   } catch { /* ignore — fallback a auto */ }
-  const egKey = preMappingForCache ? `${preMappingForCache.episodeGroupId ?? "auto"}:${preMappingForCache.updatedAt ?? ""}` : "auto"
+  // The plot write keeps `updatedAt` (PATCH), so the text itself must feed the
+  // key: editing or clearing the plot always targets a fresh meta body.
+  const customPlot = preMappingForCache?.customPlot || undefined
+  const egKey = preMappingForCache
+    ? `${preMappingForCache.episodeGroupId ?? "auto"}:${preMappingForCache.updatedAt ?? ""}${customPlot ? `:cp${customPlot}` : ""}`
+    : "auto"
   // Persisted Miniature visual choices, resolved only when the compositor is
   // actually used (query > mapping override > token > defaults > renderer
   // default). The per-title rotation override is a tri-state: explicit
@@ -1186,10 +1193,10 @@ export async function pictoriumMeta(
     ]
     const metaLinks = buildMetaLinks(getOriginFromRequest(req), stType, genres, imdbId, people)
 
-    // Trama: fonte scelta (TVDB opzionale) → TMDB lingua scelta → inglese
+    // Trama: scritta a mano per il titolo → fonte scelta (TVDB opzionale) → TMDB lingua scelta → inglese
     // (solo se vuota, una chiamata) → tagline.
-    let plot: string | undefined
-    if (plotSource === "tvdb" && tvdbApiKey) {
+    let plot: string | undefined = customPlot
+    if (!plot && plotSource === "tvdb" && tvdbApiKey) {
       plot = (await getTvdbOverview(
         stType === "movie" ? "movie" : "series",
         imdbId || String(tmdbId),
@@ -1218,7 +1225,7 @@ export async function pictoriumMeta(
       // sovrapporre a Nuvio un secondo logo (anche via arricchimento card
       // dal dettaglio).
       logo: landscapePoster ? undefined : logo,
-      description: buildDescription(plot, details, tmdbLang),
+      description: plot,
       releaseInfo: (details.release_date || details.first_air_date || "").slice(0, 4) || undefined,
       released: details.release_date ? `${details.release_date}T00:00:00.000Z` : undefined,
       runtime: details.runtime ? `${details.runtime} min` : undefined,

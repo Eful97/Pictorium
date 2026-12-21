@@ -61,21 +61,21 @@ describe("DataPanel personal keys opt-ins", () => {
     fireEvent.click(screen.getByText(t("ui.exportJson")))
     expect(exportData).toHaveBeenLastCalledWith({
       includePersonalKeys: false,
-      sections: { settings: true, catalogs: true, posters: true, thumbnails: true, orderings: true },
+      sections: { settings: true, catalogs: true, posters: true, thumbnails: true, orderings: true, plots: true },
     })
     fireEvent.click(screen.getByRole("checkbox", { name: t("ui.myPosters") }))
     fireEvent.click(screen.getByRole("checkbox", { name: t("ui.orderingsNav") }))
     fireEvent.click(screen.getByText(t("ui.exportJson")))
     expect(exportData).toHaveBeenLastCalledWith({
       includePersonalKeys: false,
-      sections: { settings: true, catalogs: true, posters: false, thumbnails: true, orderings: false },
+      sections: { settings: true, catalogs: true, posters: false, thumbnails: true, orderings: false, plots: true },
     })
   })
 
   it("disables export when no section is selected", () => {
     const exportData = vi.fn()
     renderDataPanel({ exportData })
-    for (const key of ["ui.settingsGlobal", "ui.catalogs", "ui.myPosters", "ui.thumbnailsNav", "ui.orderingsNav"]) {
+    for (const key of ["ui.settingsGlobal", "ui.catalogs", "ui.myPosters", "ui.thumbnailsNav", "ui.orderingsNav", "ui.plotsMode"]) {
       fireEvent.click(screen.getByRole("checkbox", { name: t(key) }))
     }
     const btn = screen.getByText(t("ui.exportJson")).closest("button") as HTMLButtonElement

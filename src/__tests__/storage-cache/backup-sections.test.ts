@@ -9,7 +9,7 @@ import {
 import type { Mapping } from "@/lib/types"
 
 const only = (k: keyof BackupSections): BackupSections => ({
-  settings: false, catalogs: false, posters: false, thumbnails: false, orderings: false, [k]: true,
+  settings: false, catalogs: false, posters: false, thumbnails: false, orderings: false, plots: false, [k]: true,
 })
 
 const full = {
@@ -120,5 +120,30 @@ describe("mergeMappingsForImport", () => {
   it("unknown title with poster is left as is", () => {
     const file = [{ tmdbId: 9, mediaType: "tv", title: "New", posterPath: "/z.jpg" }]
     expect(mergeMappingsForImport(file, [])).toEqual(file)
+  })
+})
+
+describe("customPlot in the plots section", () => {
+  const plotOnly = {
+    tmdbId: 9, mediaType: "movie", title: "OnlyPlot", posterPath: "", updatedAt: "2026-01-09",
+    customPlot: "La mia trama",
+  } as unknown as Mapping
+
+  it("exports a plot-only record as a minimal record with the plots section", () => {
+    const out = sliceMappings([plotOnly], only("plots")) as unknown as Record<string, unknown>[]
+    expect(out).toEqual([{ tmdbId: 9, mediaType: "movie", title: "OnlyPlot", updatedAt: "2026-01-09", customPlot: "La mia trama" }])
+  })
+
+  it("does not export it when plots is off", () => {
+    expect(sliceMappings([plotOnly], only("posters"))).toEqual([])
+    expect(sliceMappings([plotOnly], only("thumbnails"))).toEqual([])
+  })
+
+  it("poster records drop the plot unless plots is selected", () => {
+    const withPoster = { ...plotOnly, posterPath: "/p.jpg" } as unknown as Mapping
+    const out = sliceMappings([withPoster], only("posters")) as unknown as Record<string, unknown>[]
+    expect(out[0]).not.toHaveProperty("customPlot")
+    const both = sliceMappings([withPoster], { ...only("posters"), plots: true }) as unknown as Record<string, unknown>[]
+    expect(both[0].customPlot).toBe("La mia trama")
   })
 })

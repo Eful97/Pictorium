@@ -7,7 +7,7 @@ import { isPosterMapping } from "./types"
  * record per campo, così importare le miniature non cancella il poster).
  */
 
-export const BACKUP_SECTIONS = ["settings", "catalogs", "posters", "thumbnails", "orderings"] as const
+export const BACKUP_SECTIONS = ["settings", "catalogs", "posters", "thumbnails", "orderings", "plots"] as const
 export type BackupSection = (typeof BACKUP_SECTIONS)[number]
 export type BackupSections = Record<BackupSection, boolean>
 
@@ -17,11 +17,14 @@ export const ALL_BACKUP_SECTIONS: BackupSections = {
   posters: true,
   thumbnails: true,
   orderings: true,
+  plots: true,
 }
 
 /** Campi del record `Mapping` che appartengono a ciascun gruppo "per titolo". */
 export const THUMBNAIL_FIELDS = ["episodeThumbnailStills", "thumbnailRotation"] as const
 export const ORDERING_FIELDS = ["episodeGroupId"] as const
+/** Trama scritta a mano per titolo (sezione "Trame"). */
+export const PLOT_FIELDS = ["customPlot"] as const
 
 type AnyRecord = Record<string, unknown>
 
@@ -35,6 +38,10 @@ export function hasThumbnailData(m: Mapping): boolean {
 
 export function hasOrderingData(m: Mapping): boolean {
   return typeof m.episodeGroupId === "string" && m.episodeGroupId.length > 0
+}
+
+export function hasPlotData(m: Mapping): boolean {
+  return typeof m.customPlot === "string" && m.customPlot.length > 0
 }
 
 function omit(record: Mapping, fields: readonly string[]): Mapping {
@@ -53,7 +60,7 @@ function pick(record: Mapping, fields: readonly string[]): AnyRecord {
 /**
  * Record da scrivere nel file per le sezioni scelte.
  * - Poster scelti: record completo dei poster, senza i gruppi non scelti.
- * - Solo miniature/ordinamenti: record minimo (identità + campi del gruppo),
+ * - Solo miniature/ordinamenti/trame: record minimo (identità + campi del gruppo),
  *   senza `posterPath`, così l'import non può sovrascrivere il poster locale.
  */
 export function sliceMappings(all: readonly Mapping[], sections: BackupSections): Mapping[] {
@@ -63,10 +70,12 @@ export function sliceMappings(all: readonly Mapping[], sections: BackupSections)
       let rec = m
       if (!sections.thumbnails) rec = omit(rec, THUMBNAIL_FIELDS)
       if (!sections.orderings) rec = omit(rec, ORDERING_FIELDS)
+      if (!sections.plots) rec = omit(rec, PLOT_FIELDS)
       out.push(rec)
       continue
     }
     const extra: AnyRecord = {}
+    if (sections.plots && hasPlotData(m)) Object.assign(extra, pick(m, PLOT_FIELDS))
     if (sections.thumbnails && hasThumbnailData(m)) Object.assign(extra, pick(m, THUMBNAIL_FIELDS))
     if (sections.orderings && hasOrderingData(m)) Object.assign(extra, pick(m, ORDERING_FIELDS))
     if (Object.keys(extra).length === 0) continue
@@ -110,7 +119,7 @@ export function buildBackupPayload(
   }
   let content = false
   const all = Array.isArray(server.mappings) ? (server.mappings as Mapping[]) : []
-  if (sections.posters || sections.thumbnails || sections.orderings) {
+  if (sections.posters || sections.thumbnails || sections.orderings || sections.plots) {
     const mappings = sliceMappings(all, sections)
     if (mappings.length > 0) {
       out.mappings = mappings

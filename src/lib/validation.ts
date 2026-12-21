@@ -390,6 +390,8 @@ export const mappingSchema = z.object({
   defaultRankingBadgeStyle: z.enum(RANKING_BADGE_STYLES).nullable().optional(),
   defaultExtraBadgeStyle: z.union([z.enum(EXTRA_BADGE_STYLES), z.literal(EXTRA_BADGE_FOLLOW_RANK)]).nullable().optional(),
   episodeGroupId: z.string().max(80).nullable().optional(),
+  // Trama scritta a mano (sanitizzata dalle route: sanitizeCustomPlot).
+  customPlot: z.string().max(5000).nullable().optional(),
   // Per-episode thumbnail overrides chosen in the editor picker: `S:E` keys,
   // TMDB single-segment still paths (same sanitizer as thumbnail-renderer).
   // Absent/null = raw episode stills; bounded so a hostile write cannot store

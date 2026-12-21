@@ -89,3 +89,47 @@ describe("OrderingsView bulk select + restore", () => {
     expect(screen.getAllByTestId("ordering-edit")).toHaveLength(3)
   })
 })
+
+describe("OrderingsView Trame list", () => {
+beforeEach(() => {
+m.http.mockReset().mockResolvedValue({})
+m.loadMappings.mockClear()
+m.navigateToPoster.mockClear()
+m.mappings = [
+tv(1, "Alpha"),
+{ mediaType: "movie", tmdbId: 7, title: "Zeta", posterPath: "", customPlot: "Una trama mia", updatedAt: "2026-12-01T00:00:00.000Z" },
+{ ...tv(2, "Beta", null), customPlot: "Altra trama" },
+]
+})
+
+it("lists every title with a custom plot (movies included) and counts both lists", () => {
+render(<OrderingsView />)
+expect(screen.getByTestId("orderings-mode-orderings").textContent).toContain("1")
+expect(screen.getByTestId("orderings-mode-plots").textContent).toContain("2")
+fireEvent.click(screen.getByTestId("orderings-mode-plots"))
+const rows = screen.getAllByTestId("plot-row")
+expect(rows.map((r) => within(r).getByTestId("plot-preview").textContent)).toEqual(["Altra trama", "Una trama mia"])
+expect(screen.queryAllByTestId("ordering-row")).toHaveLength(0)
+fireEvent.click(screen.getByTestId("orderings-mode-orderings"))
+})
+
+it("restores only the plot with a customPlot-only PATCH after confirm", async () => {
+render(<OrderingsView />)
+fireEvent.click(screen.getByTestId("orderings-mode-plots"))
+fireEvent.click(screen.getAllByTestId("plot-reset")[1])
+fireEvent.click(within(await screen.findByRole("dialog")).getByText("ui.orderingReset"))
+await waitFor(() => expect(m.http).toHaveBeenCalledTimes(1))
+expect(m.http.mock.calls[0][0]).toBe("/api/mappings/movie:7")
+expect(m.http.mock.calls[0][1]).toMatchObject({ method: "PATCH", body: JSON.stringify({ customPlot: null }) })
+fireEvent.click(screen.getByTestId("orderings-mode-orderings"))
+})
+
+it("edit opens the editor from the orderings zone", () => {
+render(<OrderingsView />)
+fireEvent.click(screen.getByTestId("orderings-mode-plots"))
+fireEvent.click(screen.getAllByTestId("plot-edit")[0])
+expect(m.navigateToPoster).toHaveBeenCalledTimes(1)
+expect(m.navigateToPoster.mock.calls[0][1]).toBe("orderings")
+fireEvent.click(screen.getByTestId("orderings-mode-orderings"))
+})
+})

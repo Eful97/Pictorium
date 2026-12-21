@@ -61,7 +61,7 @@ export function AppShell() {
   const mappings = usePSelector((v) => v.mappings)
   const allMappings = usePSelector((v) => v.allMappings)
   const thumbnailCount = allMappings.filter((m) => m.mediaType === "tv" && hasThumbnailCustomization(m)).length
-  const orderingCount = allMappings.filter((m) => m.mediaType === "tv" && !!m.episodeGroupId).length
+  const orderingCount = allMappings.filter((m) => (m.mediaType === "tv" && !!m.episodeGroupId) || !!m.customPlot).length
   const selected = usePSelector((v) => v.selected)
   const exportData = usePSelector((v) => v.exportData)
   const importData = usePSelector((v) => v.importData)
@@ -368,8 +368,8 @@ const tourStartStepped = wizardChecklistFor !== null && wizardChecklistFor.userI
               {/* Ordinamenti stagioni (top-level zone) */}
               <button
                 type="button"
-                aria-label={`${t("ui.orderingsNav")} ${orderingCount}`}
-                title={t("ui.orderingsNav")}
+                aria-label={`${t("ui.orderingsNavFull")} ${orderingCount}`}
+                title={t("ui.orderingsNavFull")}
                 data-nav-key="orderings"
                 onClick={() => { if (toolbarLocked) return; if (view === "orderings") { router.push("edit") } else { router.push("orderings") } }}
                 disabled={toolbarLocked}
@@ -382,7 +382,7 @@ const tourStartStepped = wizardChecklistFor !== null && wizardChecklistFor.userI
                 data-testid="orderings-nav-desktop"
               >
                 <ListOrdered className="w-3.5 h-3.5 text-accent-orange" />
-                <span className="hidden xl:inline">{t("ui.orderingsNav")}</span>
+                <span className="hidden xl:inline">{t("ui.orderingsNavFull")}</span>
                 {" "}
                 <span className="text-[9px] font-mono px-1 py-0.5 rounded-md bg-white/[0.08] text-zinc-300 border border-white/10">
                   {orderingCount}

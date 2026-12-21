@@ -76,19 +76,19 @@ verde e il budget va considerato quando si aggiungono campi al manifest.
   (stessa forma di Cinemeta); i chip persone aprono
   `stremio:///search?search=<nome>` (nomi deduplicati, cast = primi 10 di TMDB
   `credits`); l'IMDb link compare solo con un `tt` valido. Studi e network non
-  hanno categoria Stremio: niente chip, solo riga di descrizione. Il body meta
+  hanno categoria Stremio: non compaiono nel meta. Il body meta
   porta il frammento cache `:lk1` per non servire per 12h i body precedenti
   privi di `links`.
-- **`meta.description`** (`lib/meta-extras.ts`, zero richieste in più: tutto da
-  `getFullDetails`): trama + riga vuota + righe finali `Cast` (primi 5 con
-  personaggio), `Creato da`/`Network` (solo serie), `Produzione` (studi · paesi);
-  righe senza dati omesse, etichette IT per lingua `it*`, altrimenti EN. Trama:
-  fonte `plotSource` (`tmdb` default | `tvdb`, config token > default
+- **`meta.description`** (`lib/meta-handler.ts`): SOLO la trama, nessuna riga extra (cast,
+  creatori, network e produzione non compaiono: il client mostra già `cast` e i chip). Ordine:
+  trama scritta a mano per titolo (`Mapping.customPlot`, max 1000 caratteri, pulita da
+  `sanitizeCustomPlot`; scrittura via `PATCH /api/mappings/[id]` che non tocca poster né
+  `updatedAt`; il testo entra nella chiave cache meta; backup: sezione `plots`; elenco e
+  ripristino nella zona Ordinamenti, vista Trame) → fonte `plotSource` (`tmdb` default | `tvdb`, config token > default
   namespace/istanza; indipendente da `episodeMetadataSource`; TVDB solo con chiave,
   `getTvdbOverview` → `/series|movies/{id}/translations/{lang}`, fail-open su
   TMDB; frammento cache `:ptvdb`) → trama TMDB in lingua → `en-US` (una
-  `getDetails`, solo se vuota e lingua non inglese, fail-open) → tagline. `meta.cast` resta solo nomi (i personaggi stanno solo
-  nella descrizione).
+  `getDetails`, solo se vuota e lingua non inglese, fail-open) → tagline.
 
 ### Regola `skip` < 100 item
 

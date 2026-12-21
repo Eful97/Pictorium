@@ -529,6 +529,8 @@ export interface Mapping extends FrameFields, LandFrameFields, VariantFrameField
   bestFitScore?: number | null
   bestFitReasons?: string[] | null
   episodeGroupId?: string | null
+  /** Trama scritta a mano: vince su ogni fonte in `/meta` (vedi custom-plot.ts). */
+  customPlot?: string | null
 }
 
 /**
