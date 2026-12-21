@@ -38,6 +38,9 @@ export const CHANGELOG: ChangelogRelease[] = [
       { type: "feature", text: "New Rating below genre style centers the genre and year on one line with the rating on the line under it" },
       { type: "fix", text: "The Corners genre style now follows the badge size slider, so it can be made larger or smaller" },
       { type: "fix", text: "On hosted instances the pre-digital preview, the second genre and the skip Animation switch now update the preview when toggled" },
+      { type: "feature", text: "Title pages now show clickable cast, director and writer chips, plus cast with their characters, studios, networks and countries under the plot" },
+      { type: "feature", text: "New Plot source setting lets you take the title plot from TMDB or TheTVDB (needs a TVDB key), with an English fallback when the plot is missing" },
+      { type: "feature", text: "Backup in Data & Cache lets you pick which sections to export (settings, catalogs, posters, thumbnails, orderings), and importing thumbnails or orderings never overwrites a saved poster" },
     ],
   },
   {
