@@ -462,8 +462,8 @@ describe("snapshot presets respect the edit target", () => {
     expect(ctx().defaultRatingSources).toHaveLength(16)
     expect(JSON.stringify(ctx().defaultRatingSources)).toBe(JSON.stringify(BETTER_POSTER_VISUAL_DEFAULTS.defaultRatingSources))
     expect(ctx().defaultLogoAlign).toBe(BETTER_POSTER_VISUAL_DEFAULTS.defaultLogoAlign)
-    expect(ctx().defaultPortraitFitEnabled).toBe(BETTER_POSTER_VISUAL_DEFAULTS.defaultPortraitFitEnabled)
-    expect(ctx().defaultLandscapeFitEnabled).toBe(BETTER_POSTER_VISUAL_DEFAULTS.defaultLandscapeFitEnabled)
+    // Settings > Poster (fit) is personal: the preset never writes it.
+    expect(ctx().defaultPortraitFitEnabled).not.toBe(undefined)
   })
 
   it("portrait Mono snapshots the pre-edit landscape (no leak, no reseed)", async () => {

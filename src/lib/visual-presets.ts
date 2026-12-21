@@ -150,6 +150,10 @@ export const visualPresetValuesSchema = z.object({
   // optional so legacy presets stay valid; missing fills the factory value at
   // personal apply (never the live previous look). Bounded enums only.
   defaultBadgeGenreShort: z.boolean().optional(),
+  // Genre selection (per shape, `land ?? flat`) and genre badge look (global flats): optional, factory-filled at personal apply.
+  defaultBadgeSkipAnimationGenre: z.boolean().optional(), defaultBadgeSecondGenre: z.boolean().optional(),
+  defaultGenreSeparator: z.enum(["auto", "dot", "bar", "slash", "none"]).optional(),
+  defaultGenreStarTone: z.enum(["auto", "mono", "gold"]).optional(),
   defaultUppercaseTop: z.boolean().optional(), defaultSeparateNativeScale: z.boolean().optional(), defaultUppercaseBottom: z.boolean().optional(),
   defaultGenreTopWhenFree: z.boolean().optional(), defaultAutoWordmark: z.boolean().optional(),
   defaultSepColor: z.enum(SEPARATE_BOTTOM_COLORS).optional(),
@@ -225,7 +229,9 @@ export const visualPresetValuesSchema = z.object({
   defaultPosterLayout: z.enum(POSTER_LAYOUTS).default(DEFAULT_POSTER_LAYOUT),
   defaultPosterFreshScope: z.enum(POSTER_FRESH_SCOPES).default(DEFAULT_POSTER_FRESH_SCOPE),
   defaultPosterShape: z.enum(["poster", "landscape"]), defaultLogoAlign: z.enum(["left", "center"]).nullable(),
-  defaultPortraitFitEnabled: z.boolean(), defaultLandscapeFitEnabled: z.boolean(),
+  // Poster tab (format, uppercase, wordmark, fit) is personal, never preset-owned:
+  // kept optional only so presets stored before that decision still parse; never captured or applied.
+  defaultPortraitFitEnabled: z.boolean().optional(), defaultLandscapeFitEnabled: z.boolean().optional(),
   landscape: landscapeSchema,
 }).strict()
 
@@ -418,9 +424,18 @@ export function presetProjectionMatches(
   return true
 }
 
+/**
+ * Settings > Poster controls (uppercase, automatic wordmark, fit): personal to the
+ * space, never saved in or applied by a preset. Still in the schema (optional) so
+ * presets stored earlier keep parsing; capture skips them and apply ignores them.
+ */
+const POSTER_TAB_KEYS: ReadonlySet<string> = new Set([
+  "defaultUppercaseTop", "defaultUppercaseBottom", "defaultAutoWordmark", "defaultPortraitFitEnabled", "defaultLandscapeFitEnabled",
+])
+
 export function captureVisualPreset(source: z.input<typeof visualPresetValuesSchema>): VisualPresetValues {
   return visualPresetValuesSchema.parse(Object.fromEntries(
-    Object.keys(visualPresetValuesSchema.shape).map((key) => [
+    Object.keys(visualPresetValuesSchema.shape).filter((key) => !POSTER_TAB_KEYS.has(key)).map((key) => [
       key,
       // Nested landscape passes through raw: pick only schema-known keys so
       // profile overrides outside the preset contract never crash capture.
@@ -546,17 +561,18 @@ export const PERSONAL_FLAT_TO_LANDSCAPE: Record<string, LandscapeMapKey> = {
  * delivery shape and miniature settings. Factory values fill legacy presets.
  */
 const PERSONAL_GLOBAL_FACTORY = {
-  defaultUppercaseTop: false,
   defaultSeparateNativeScale: false,
-  defaultUppercaseBottom: false,
   defaultGenreTopWhenFree: false,
-  defaultAutoWordmark: true,
   defaultSepColor: "auto",
   defaultRankTrend: false,
+  defaultGenreSeparator: "auto",
+  defaultGenreStarTone: "auto",
 } as const
 /** Per-shape owned flats (profile key via PERSONAL_FLAT_TO_LANDSCAPE): factory fill only. */
 const PERSONAL_SHAPE_FACTORY = {
   defaultBadgeGenreShort: false,
+  defaultBadgeSkipAnimationGenre: false,
+  defaultBadgeSecondGenre: false,
   defaultBadgeOverflow: "move",
   defaultWatchProvidersMax: 3,
   defaultPreEffects: PRE_EFFECTS_ALL,
@@ -564,20 +580,15 @@ const PERSONAL_SHAPE_FACTORY = {
 const PERSONAL_GLOBAL_FLAT_KEYS: readonly string[] = [
   ...Object.keys(PERSONAL_GLOBAL_FACTORY),
   "defaultRatingSources",
-  "defaultPortraitFitEnabled",
-  "defaultLandscapeFitEnabled",
 ]
 
 /**
  * Defined global flats of a (normalized) personal preset; arrays are copied.
- * Only the fit flag of the edited shape is written (the other canvas stays live).
  */
-function pickPersonalGlobals(values: VisualPresetValues, shape: "portrait" | "landscape"): Record<string, unknown> {
+function pickPersonalGlobals(values: VisualPresetValues, _shape: "portrait" | "landscape"): Record<string, unknown> {
   const src = values as unknown as Record<string, unknown>
-  const otherFit = shape === "portrait" ? "defaultLandscapeFitEnabled" : "defaultPortraitFitEnabled"
   const out: Record<string, unknown> = {}
   for (const k of PERSONAL_GLOBAL_FLAT_KEYS) {
-    if (k === otherFit) continue
     const v = src[k]
     if (v !== undefined) out[k] = Array.isArray(v) ? [...v] : v
   }

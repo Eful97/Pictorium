@@ -184,10 +184,11 @@ describe.each(CASES)("snapshot highlight $label", ({ label }) => {
     expect(isHighlighted(presetButton(label))).toBe(false)
     fireEvent.click(presetButton(label))
     expect(isHighlighted(presetButton(label))).toBe(true)
+    // Settings > Poster (fit) is personal: toggling it never breaks the highlight.
     await act(async () => {
       ctx().setDefaultPortraitFitEnabled(!ctx().defaultPortraitFitEnabled)
     })
-    expect(isHighlighted(presetButton(label))).toBe(false)
+    expect(isHighlighted(presetButton(label))).toBe(true)
   })
 })
 

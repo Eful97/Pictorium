@@ -232,8 +232,12 @@ describe("personal schema owns layout/scope/extra-style/age", () => {
     const personal = personalPortraitPatch(baseValues()) as unknown as Record<string, unknown>
     for (const key of OWNED_FLAT_KEYS) expect(personal, key).not.toBeUndefined()
     // Global look keys have no profile key but ride the personal patch as flats.
-    for (const key of ["defaultRatingSources", "defaultBadgeGenreShort", "defaultBadgeOverflow", "defaultUppercaseTop", "defaultSeparateNativeScale", "defaultSepColor", "defaultPortraitFitEnabled"]) {
+    for (const key of ["defaultRatingSources", "defaultBadgeGenreShort", "defaultBadgeOverflow", "defaultSeparateNativeScale", "defaultSepColor", "defaultGenreSeparator", "defaultGenreStarTone"]) {
       expect(personal, key).toHaveProperty(key)
+    }
+    // Settings > Poster is personal to the space: a preset never carries it.
+    for (const key of ["defaultUppercaseTop", "defaultUppercaseBottom", "defaultAutoWordmark", "defaultPortraitFitEnabled", "defaultLandscapeFitEnabled"]) {
+      expect(personal, key).not.toHaveProperty(key)
     }
     expect(personal).not.toHaveProperty("defaultPosterShape")
     expect(personal).not.toHaveProperty("defaultLogoAlign")
@@ -829,11 +833,11 @@ describe("SettingsPanel personal portrait independence", () => {
       })
       // Other shape frozen to the pre-edit effective (never the personal look).
       expect(body.landscape).toMatchObject(frozen)
-      // Preset-owned globals (providers, fit) follow the saved preset, not the seed.
+      // Preset-owned globals (providers) follow the saved preset; Poster tab (fit) stays the seed's.
       const savedValues = presetStore[0].values as Record<string, unknown>
       expect(body.ratingSources).toEqual(savedValues.defaultRatingSources)
-      expect(body.defaultPortraitFitEnabled).toBe(savedValues.defaultPortraitFitEnabled)
-      // Portrait edit: the landscape canvas fit stays the seed's live value.
+      expect(body.defaultPortraitFitEnabled).toBe(typeof seeded.defaultPortraitFitEnabled === "boolean" ? seeded.defaultPortraitFitEnabled : true)
+      // Both canvases' fit stay the seed's live value.
       expect(body.defaultLandscapeFitEnabled).toBe(typeof seeded.defaultLandscapeFitEnabled === "boolean" ? seeded.defaultLandscapeFitEnabled : true)
       expect(screen.getByTestId("settings-save")).toBeDisabled()
       const recipe = { ...(body as Record<string, unknown>) }

@@ -15,8 +15,6 @@ export function snapshotGlobalsMatch(cur: VisualPresetValues, preset: VisualPres
   // Logo alignment is Auto-only (no selector): never part of the match —
   // the staged session always carries null and legacy presets may not.
   return (
-    snapshotFieldEqual(cur.defaultRatingSources, preset.defaultRatingSources) &&
-    cur.defaultPortraitFitEnabled === preset.defaultPortraitFitEnabled &&
-    cur.defaultLandscapeFitEnabled === preset.defaultLandscapeFitEnabled
+    snapshotFieldEqual(cur.defaultRatingSources, preset.defaultRatingSources)
   )
 }
