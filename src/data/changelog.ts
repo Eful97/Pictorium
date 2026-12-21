@@ -41,6 +41,7 @@ export const CHANGELOG: ChangelogRelease[] = [
       { type: "feature", text: "Title pages now show clickable cast, director and writer chips that open a Stremio search" },
       { type: "feature", text: "New Plot source setting lets you take the title plot from TMDB or TheTVDB (needs a TVDB key), with an English fallback when the plot is missing" },
       { type: "feature", text: "New Plot tab lets you write your own plot for any movie or series, the Orderings zone lists your custom plots and Data & Cache can back them up" },
+      { type: "fix", text: "Edits to a title’s own plot or episode thumbnails now reach Stremio within a minute instead of after several minutes" },
       { type: "feature", text: "Backup in Data & Cache lets you pick which sections to export (settings, catalogs, posters, thumbnails, orderings), and importing thumbnails or orderings never overwrites a saved poster" },
     ],
   },
