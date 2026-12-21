@@ -12,7 +12,7 @@ export function sanitizeCustomPlot(raw: unknown): string | null | undefined {
   if (typeof raw !== "string") return undefined
   const clean = raw
     .replace(/\r\n?/g, "\n")
-    // eslint-disable-next-line no-control-regex -- strip controlli tranne \n (0x0A)
+    // strip controlli tranne \n (0x0A)
     .replace(/[\u0000-\u0009\u000B-\u001F\u007F-\u009F\u2028\u2029]/g, "")
     .replace(/\n{3,}/g, "\n\n")
     .trim()

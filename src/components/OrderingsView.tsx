@@ -104,6 +104,7 @@ function orderKind(groupId: string): OrderKind {
 type ZoneMode = "orderings" | "plots"
 // Survives unmounting: coming Back from the editor returns to the same list.
 let lastMode: ZoneMode = "orderings"
+const rememberMode = (next: ZoneMode) => { lastMode = next }
 
 const keyOf = (mapping: Mapping) => `${mapping.mediaType}:${mapping.tmdbId}`
 const capitalize = (value: string) => value.charAt(0).toUpperCase() + value.slice(1)
@@ -308,7 +309,7 @@ export function OrderingsView() {
 
   const switchMode = (next: ZoneMode) => {
     if (next === mode) return
-    lastMode = next
+    rememberMode(next)
     setModeState(next)
     setFilter("")
     setSelectMode(false)
