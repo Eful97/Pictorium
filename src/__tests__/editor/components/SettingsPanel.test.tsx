@@ -672,11 +672,22 @@ describe("SettingsPanel prefs/data panels", () => {
     renderPanel()
     await screen.findByTestId("presets-panel")
     fireEvent.click(screen.getByTestId("settings-secondary-prefs"))
-    const tvdbBtn = screen.getByRole("button", { name: "TVDB" })
-    const tmdbBtn = screen.getByRole("button", { name: "TMDB" })
+    const tvdbBtn = screen.getAllByRole("button", { name: "TVDB" })[0]
+    const tmdbBtn = screen.getAllByRole("button", { name: "TMDB" })[0]
     expect(tmdbBtn.className).toContain("bg-white/20")
     fireEvent.click(tvdbBtn)
     expect(tvdbBtn.className).toContain("bg-white/20")
+    expect(screen.getByTestId("settings-save")).not.toBeDisabled()
+  })
+
+  it("stages the plot source: dirty until Save", async () => {
+    renderPanel()
+    await screen.findByTestId("presets-panel")
+    fireEvent.click(screen.getByTestId("settings-secondary-prefs"))
+    expect(screen.getByTestId("settings-save")).toBeDisabled()
+    const plotTvdb = screen.getAllByRole("button", { name: "TVDB" })[1]
+    fireEvent.click(plotTvdb)
+    expect(plotTvdb.className).toContain("bg-white/20")
     expect(screen.getByTestId("settings-save")).not.toBeDisabled()
   })
 

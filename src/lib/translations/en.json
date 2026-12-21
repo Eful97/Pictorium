@@ -1040,6 +1040,8 @@
   "ui.tvdbKeyPlaceholder": "Enter TheTVDB API key...",
   "ui.episodeMetadataSource": "Episode Metadata Source",
   "ui.episodeMetadataSourceHint": "Use TheTVDB or TMDB for episode covers (screencaps) and episode overviews.",
+  "ui.plotSource": "Plot source",
+  "ui.plotSourceHint": "Where the title's plot comes from: TMDB or TheTVDB (needs a TVDB key). If the chosen source has no plot, TMDB is used.",
   "ui.episodeThumbnails": "Episode thumbnails",
   "ui.thumbnailsZoneSubtitle": "Titles with custom episode thumbnails. Editing here never touches the poster.",
   "ui.thumbnailsZoneEmpty": "No customized episode thumbnails yet. Open a poster and use Episode thumbnails to customize them.",

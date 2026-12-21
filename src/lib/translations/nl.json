@@ -980,6 +980,8 @@
   "ui.tvdbKeyPlaceholder": "Voer TheTVDB API-sleutel in...",
   "ui.episodeMetadataSource": "Bron van afleveringsmetadata",
   "ui.episodeMetadataSourceHint": "Gebruik TheTVDB of TMDB voor afleveringscovers en -overzichten.",
+  "ui.plotSource": "Bron van de plot",
+  "ui.plotSourceHint": "Waar de plot van de titel vandaan komt: TMDB of TheTVDB (TVDB-sleutel nodig). Heeft de gekozen bron geen plot, dan wordt TMDB gebruikt.",
   "ui.episodeThumbnails": "Episode thumbnails",
   "ui.thumbnailsZoneSubtitle": "Titels met aangepaste afleveringminiaturen. Bewerken hier raakt de poster nooit aan.",
   "ui.thumbnailsZoneEmpty": "Nog geen aangepaste afleveringminiaturen. Open een poster en gebruik Afleveringminiaturen om ze aan te passen.",

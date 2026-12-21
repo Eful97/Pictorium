@@ -55,6 +55,7 @@ const FACTORY_RESET_KEEP: ReadonlySet<string> = new Set([
   "defaultRegion",
   "defaultDateFormat",
   "defaultEpisodeMetadataSource",
+  "defaultPlotSource",
   "defaultEpisodeThumbnails",
   "defaultCustomRatingEndpoint",
   "defaultCustomRatingApiKeyHeader",
@@ -685,6 +686,7 @@ export function useSettingsSession(): SettingsSessionResult {
       setDefaultQualityGroupLayout: makeSimpleSetter(updateSession, "defaultQualityGroupLayout"),
       setDefaultVideoFormats: makeSimpleSetter(updateSession, "defaultVideoFormats"),
       setDefaultEpisodeMetadataSource: makeSimpleSetter(updateSession, "defaultEpisodeMetadataSource"),
+      setDefaultPlotSource: makeSimpleSetter(updateSession, "defaultPlotSource"),
       setDefaultEpisodeThumbnails: makeSimpleSetter(updateSession, "defaultEpisodeThumbnails"),
       // Miniature visual choices (same staged ownership as the fields above).
       setThumbnailBadgeStyle,

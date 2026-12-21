@@ -224,6 +224,8 @@ const defaultsSchema = z.object({
   qualityGroupLayout: z.enum(QUALITY_GROUP_LAYOUTS).optional(),
   logoAlign: z.enum(["left", "center"]).nullable().optional(),
   episodeMetadataSource: z.enum(["tmdb", "tvdb"]).optional(),
+  // Fonte della trama del titolo in /meta (indipendente dalle miniature/episodi).
+  plotSource: z.enum(["tmdb", "tvdb"]).optional(),
   // Composed episode thumbnails (default OFF: absent keeps raw stills).
   episodeThumbnails: z.boolean().optional(),
   // Miniature visual choices (default renderer look: pill/tr/0/0/no blur/imdb).

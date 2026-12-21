@@ -263,6 +263,7 @@ export const configTokenSchema = z.object({
   disabledCatalogIds: z.array(z.string().max(80)).optional(),
   homeDisabledCatalogIds: z.array(z.string().max(80)).optional(),
   episodeMetadataSource: z.enum(["tmdb", "tvdb"]).optional(),
+  plotSource: z.enum(["tmdb", "tvdb"]).optional(),
   // Episode thumbnails composited by /api/thumbnail (default OFF: absent keeps
   // the raw TMDB stills and byte-identical /meta bodies). Meta-only, flat.
   episodeThumbnails: z.boolean().optional(),

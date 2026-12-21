@@ -257,6 +257,8 @@ export interface DefaultsState extends DefaultLandFrameState, DefaultVariantFram
   /** Allineamento blocco logo/metadati di default (null = default di formato). */
   defaultLogoAlign: "left" | "center" | null
   defaultEpisodeMetadataSource: "tmdb" | "tvdb"
+  /** Fonte della trama del titolo in /meta. */
+  defaultPlotSource: "tmdb" | "tvdb"
   /** Episode thumbnails composed by /api/thumbnail in /meta (default OFF). */
   defaultEpisodeThumbnails: boolean
   /** Miniature vote-pill style (`bstyle`; default `pill`). */
@@ -530,6 +532,7 @@ const DEFAULT_FLAT_DEFAULTS: Omit<DefaultsState, "landscape"> = {
   defaultPosterShape: "poster",
   defaultLogoAlign: null,
   defaultEpisodeMetadataSource: "tmdb",
+  defaultPlotSource: "tmdb",
   defaultEpisodeThumbnails: false,
   defaultThumbnailBadgeStyle: "pill",
   defaultThumbnailAnchor: "tr",
@@ -881,6 +884,9 @@ interface StoredDefaults extends StoredLandFrameFields, StoredVariantFrameFields
   logoAlign?: "left" | "center"
   defaultEpisodeMetadataSource?: "tmdb" | "tvdb"
   episodeMetadataSource?: "tmdb" | "tvdb"
+  defaultPlotSource?: "tmdb" | "tvdb"
+  /** Chiave flat server (ServerDefaults.plotSource): assente = TMDB. */
+  plotSource?: "tmdb" | "tvdb"
   /** Composed episode thumbnails (default OFF): prefixed local key. */
   defaultEpisodeThumbnails?: boolean
   /** Chiave flat server (ServerDefaults.episodeThumbnails): assente = OFF. */
@@ -1335,6 +1341,7 @@ function buildFromStored(d: StoredDefaults | null): DefaultsState {
     defaultPosterShape: storedDefaultShape ?? "poster",
     defaultLogoAlign: d.defaultLogoAlign === "left" || d.defaultLogoAlign === "center" ? d.defaultLogoAlign : null,
     defaultEpisodeMetadataSource: d.defaultEpisodeMetadataSource ?? d.episodeMetadataSource ?? "tmdb",
+    defaultPlotSource: d.defaultPlotSource ?? d.plotSource ?? "tmdb",
     // Opt-in composed episode thumbnails: absent everywhere = OFF (legacy
     // raw stills, byte-identical /meta bodies).
     defaultEpisodeThumbnails: d.defaultEpisodeThumbnails ?? d.episodeThumbnails ?? false,
@@ -1662,6 +1669,7 @@ export function defaultsToPayload(d: DefaultsState): Record<string, unknown> {
     posterShape: d.defaultPosterShape,
     logoAlign: d.defaultLogoAlign,
     episodeMetadataSource: d.defaultEpisodeMetadataSource,
+    plotSource: d.defaultPlotSource,
     // Always emitted (like autoWordmark): PUT merges, so omitting the key
     // when the toggle goes back OFF would leave a stored `true` behind.
     episodeThumbnails: d.defaultEpisodeThumbnails,

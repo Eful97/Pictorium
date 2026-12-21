@@ -1,6 +1,6 @@
 "use client"
 
-import { Globe, Image as ImageIcon, Palette, RectangleHorizontal, RectangleVertical, RotateCcw, Sun, Tv } from "lucide-react"
+import { FileText, Globe, Image as ImageIcon, Palette, RectangleHorizontal, RectangleVertical, RotateCcw, Sun, Tv } from "lucide-react"
 import { usePSelector } from "@/lib/context"
 import { useT } from "@/lib/contexts/TranslationContext"
 import { usePosterEditor } from "@/lib/contexts/PosterEditorContext"
@@ -155,6 +155,42 @@ export function PrefsPanel({ active }: { active: boolean }) {
             {t("ui.episodeThumbnailsHint")}
           </p>
         </div>
+      </section>
+
+      {/* Gruppo 2b: Fonte della trama del titolo (indipendente da miniature/episodi) */}
+      <section
+        aria-labelledby="prefs-plot-source-title"
+        className="bg-surface/50 border border-surface2/60 rounded-xl p-4 space-y-3.5 shadow-sm"
+      >
+        <h3 id="prefs-plot-source-title" className="font-semibold text-zinc-100 text-sm flex items-center gap-2">
+          <FileText className="w-4 h-4 text-amber-400" />
+          <span>{t("ui.plotSource")}</span>
+          <RequiresSaveBadge />
+        </h3>
+        <div className="flex items-center justify-between gap-3 pt-0.5">
+          <span className="text-zinc-200 text-xs sm:text-sm font-medium">Provider</span>
+          <div className="flex gap-2">
+            {(["tmdb", "tvdb"] as const).map((src) => (
+              <button
+                key={src}
+                type="button"
+                onClick={() => {
+                  ed.setDefaultPlotSource(src)
+                }}
+                className={`px-4 py-2 min-h-[40px] rounded-xl text-xs sm:text-sm font-semibold transition duration-150 cursor-pointer touch-manipulation ${
+                  ed.defaultPlotSource === src
+                    ? "bg-white/20 text-white shadow-sm"
+                    : "bg-white/5 text-muted hover:bg-white/10 hover:text-zinc-200"
+                }`}
+              >
+                {src.toUpperCase()}
+              </button>
+            ))}
+          </div>
+        </div>
+        <p className="text-xs text-zinc-400 leading-relaxed pt-1 border-t border-white/[0.04]">
+          {t("ui.plotSourceHint")}
+        </p>
       </section>
 
       {/* Gruppo 3: Default Rotazione — portrait, scope e landscape in un'unica card */}

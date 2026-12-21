@@ -1038,6 +1038,8 @@
   "ui.tvdbKeyPlaceholder": "Nhập API key TheTVDB...",
   "ui.episodeMetadataSource": "Nguồn metadata tập",
   "ui.episodeMetadataSourceHint": "Dùng TheTVDB hoặc TMDB cho ảnh tập (screencap) và tóm tắt tập.",
+  "ui.plotSource": "Nguồn nội dung phim",
+  "ui.plotSourceHint": "Nơi lấy nội dung của tựa phim: TMDB hoặc TheTVDB (cần khóa TVDB). Nếu nguồn đã chọn không có nội dung, sẽ dùng TMDB.",
   "ui.episodeThumbnails": "Episode thumbnails",
   "ui.thumbnailsZoneSubtitle": "Tiêu đề có ảnh thu nhỏ tập tùy chỉnh. Chỉnh sửa ở đây không bao giờ ảnh hưởng đến áp phích.",
   "ui.thumbnailsZoneEmpty": "Chưa có ảnh thu nhỏ tập tùy chỉnh. Mở một áp phích và dùng Ảnh thu nhỏ tập.",

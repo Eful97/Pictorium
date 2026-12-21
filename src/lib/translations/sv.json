@@ -980,6 +980,8 @@
   "ui.tvdbKeyPlaceholder": "Ange TheTVDB API-nyckel...",
   "ui.episodeMetadataSource": "Källa för avsnittsmetadata",
   "ui.episodeMetadataSourceHint": "Använd TheTVDB eller TMDB för avsnittsomslag och avsnittsöversikter.",
+  "ui.plotSource": "Källa för handlingen",
+  "ui.plotSourceHint": "Varifrån titelns handling hämtas: TMDB eller TheTVDB (kräver TVDB-nyckel). Saknar vald källa handling används TMDB.",
   "ui.episodeThumbnails": "Episode thumbnails",
   "ui.thumbnailsZoneSubtitle": "Titlar med anpassade avsnittsminiatyrer. Redigering här påverkar aldrig affischen.",
   "ui.thumbnailsZoneEmpty": "Inga anpassade avsnittsminiatyrer än. Öppna en affisch och använd Avsnittsminiatyrer.",

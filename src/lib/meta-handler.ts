@@ -9,7 +9,9 @@ import { POSTER_URL_VERSION } from "@/lib/render-version"
 import { getById } from "@/lib/store"
 import { decodeConfig, type PictoriumUserConfig } from "@/lib/config-token"
 import { selectBestLogo } from "@/lib/logo-selection"
+import { buildDescription, buildPersonLinks } from "@/lib/meta-extras"
 import {
+  getDetails,
   getFullDetails,
   getImages,
   getTVSeason,
@@ -35,7 +37,7 @@ import { mappingHasBothShapeBases } from "@/lib/catalog-shape"
 import { isPosterMapping, isPosterShape } from "@/lib/types"
 import { normalizeSeasonalTheme, resolveEffectiveSeasonalTheme } from "@/lib/seasonal-theme"
 import { getOriginFromRequest } from "@/lib/poster-public-url"
-import { enrichVideosWithTvdbDetailed, tvdbLanguageForContentLanguage } from "@/lib/tvdb"
+import { enrichVideosWithTvdbDetailed, getTvdbOverview, tvdbLanguageForContentLanguage } from "@/lib/tvdb"
 import { buildVideosFromAnizip, buildVideosFromGroupsDetailed, buildVideosFromTvdbDetailed, concurrentMap, isSeasonEpisodesComplete } from "@/lib/episode-ordering"
 import { groupDetailsEpisodeCount, groupDetailsRegularEpisodeCount, resolveDefaultEpisodeGroupId } from "@/lib/episode-group-default"
 import { createLogger } from "@/lib/logger"
@@ -78,7 +80,7 @@ export interface StremioTrailer {
  */
 export interface StremioLink {
   name: string
-  category: "Genres" | "imdb"
+  category: "Genres" | "imdb" | "Cast" | "Directors" | "Writers"
   url: string
 }
 
@@ -571,6 +573,7 @@ function buildMetaLinks(
   stType: "movie" | "series",
   genres: string[],
   imdbId: string | null,
+  people: StremioLink[] = [],
 ): StremioLink[] {
   const links: StremioLink[] = []
   const catalogId = stType === "movie" ? "pictorium-jw-movies" : "pictorium-jw-series"
@@ -586,6 +589,7 @@ function buildMetaLinks(
       url: `stremio:///discover/${encodeURIComponent(manifestUrl)}/${stType}/${catalogId}?genre=${encodeURIComponent(name)}`,
     })
   }
+  links.push(...people)
   if (imdbId && isValidImdbId(imdbId)) {
     links.push({
       name: "IMDb",
@@ -762,6 +766,11 @@ export async function pictoriumMeta(
     configuredMetadataSource === "tmdb" || configuredMetadataSource === "tvdb"
       ? configuredMetadataSource
       : tvdbApiKey ? "tvdb" : "tmdb"
+  // Title plot provider (independent from the episode/thumbnail source):
+  // config token > namespace/instance defaults > TMDB. TVDB needs a key;
+  // without one (or without a TVDB overview) the TMDB plot is served.
+  const configuredPlotSource = userConfig?.plotSource ?? effectiveDefaults.plotSource
+  const plotSource: "tmdb" | "tvdb" = configuredPlotSource === "tvdb" && tvdbApiKey ? "tvdb" : "tmdb"
   // Base still provider for the compositor. Same semantics as the metadata
   // source: TVDB when the space resolves episodes from TheTVDB AND a key is
   // available (the route fails open to the required TMDB still otherwise).
@@ -912,7 +921,7 @@ export async function pictoriumMeta(
   // data must not reuse a body composed with the previous classifications.
   const fillerEpoch = fillerSnapshotEpoch()
   const fillerEpochFragment = fillerEpoch ? `:fi${fillerEpoch}` : ""
-  const cacheKey = `stremio:meta:${stType}:${cleanId}:pv${POSTER_URL_VERSION}${scopedUser ? `:u${hashUserFragment(scopedUser)}` : ""}:ak${apiKey ? hashFragment(apiKey) : "none"}${configParam ? `:cfg${hashFragment(configParam)}` : ""}${mdblistKey ? `:mk${hashFragment(mdblistKey)}` : ""}${tvdbApiKey ? `:tk${hashFragment(tvdbApiKey)}` : ""}:es${episodeMetadataSource}:eg${hashFragment(egKey)}:r${region.code}:l${posterLang}${stType === "series" ? ":eo2" : ""}${metaThemeFragment}${metaShapeFragment}${episodeThumbnailCacheFragment}:mhv3:lk1${freshness}${fillerEpochFragment}`
+  const cacheKey = `stremio:meta:${stType}:${cleanId}:pv${POSTER_URL_VERSION}${scopedUser ? `:u${hashUserFragment(scopedUser)}` : ""}:ak${apiKey ? hashFragment(apiKey) : "none"}${configParam ? `:cfg${hashFragment(configParam)}` : ""}${mdblistKey ? `:mk${hashFragment(mdblistKey)}` : ""}${tvdbApiKey ? `:tk${hashFragment(tvdbApiKey)}` : ""}:es${episodeMetadataSource}:eg${hashFragment(egKey)}:r${region.code}:l${posterLang}${stType === "series" ? ":eo2" : ""}${metaThemeFragment}${metaShapeFragment}${episodeThumbnailCacheFragment}:mhv4${plotSource === "tvdb" ? ":ptvdb" : ""}:lk1${freshness}${fillerEpochFragment}`
   const cached = await cacheGetShared<{ meta: StremioMetaDetail; __partial?: boolean }>(cacheKey, ["stremio", "meta"])
   // __partial is only an internal signal for the hit HTTP header: never in the JSON.
   if (cached) return metaResponse({ meta: cached.meta }, cached.__partial === true)
@@ -1170,7 +1179,30 @@ export async function pictoriumMeta(
     }
 
     const genres = (details.genres || []).map((g) => g.name)
-    const metaLinks = buildMetaLinks(getOriginFromRequest(req), stType, genres, imdbId)
+    const people: StremioLink[] = [
+      ...buildPersonLinks("Directors", director),
+      ...buildPersonLinks("Writers", writers),
+      ...buildPersonLinks("Cast", cast),
+    ]
+    const metaLinks = buildMetaLinks(getOriginFromRequest(req), stType, genres, imdbId, people)
+
+    // Trama: fonte scelta (TVDB opzionale) → TMDB lingua scelta → inglese
+    // (solo se vuota, una chiamata) → tagline.
+    let plot: string | undefined
+    if (plotSource === "tvdb" && tvdbApiKey) {
+      plot = (await getTvdbOverview(
+        stType === "movie" ? "movie" : "series",
+        imdbId || String(tmdbId),
+        tvdbLanguageForContentLanguage(tmdbLang),
+        tvdbApiKey,
+        requestSignal,
+      )) || undefined
+    }
+    plot = plot || details.overview?.trim() || undefined
+    if (!plot && !tmdbLang.toLowerCase().startsWith("en")) {
+      plot = (await getDetails(tmdbMediaType, tmdbId, "en-US", apiKey, requestSignal, 5000).catch(() => null))?.overview?.trim() || undefined
+    }
+    plot = plot || details.tagline?.trim() || undefined
     const meta: StremioMetaDetail = {
       id: cleanId,
       imdb_id: imdbId || undefined,
@@ -1186,7 +1218,7 @@ export async function pictoriumMeta(
       // sovrapporre a Nuvio un secondo logo (anche via arricchimento card
       // dal dettaglio).
       logo: landscapePoster ? undefined : logo,
-      description: details.overview || details.tagline || undefined,
+      description: buildDescription(plot, details, tmdbLang),
       releaseInfo: (details.release_date || details.first_air_date || "").slice(0, 4) || undefined,
       released: details.release_date ? `${details.release_date}T00:00:00.000Z` : undefined,
       runtime: details.runtime ? `${details.runtime} min` : undefined,

@@ -51,6 +51,7 @@ export const SETTINGS_SEARCH_INDEX: ReadonlyArray<{ key: string; tab: SettingsTa
   { key: "ui.dateFormat", tab: "prefs" },
   { key: "ui.episodeMetadataSource", tab: "prefs" },
   { key: "ui.episodeThumbnails", tab: "prefs" },
+  { key: "ui.plotSource", tab: "prefs" },
   { key: "ui.autoRotate", tab: "prefs" },
   { key: "ui.commonAppearance", tab: "prefs" },
   { key: "ui.uiAccentDynamic", tab: "prefs" },

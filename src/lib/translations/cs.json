@@ -980,6 +980,8 @@
   "ui.tvdbKeyPlaceholder": "Zadej API klíč TheTVDB...",
   "ui.episodeMetadataSource": "Zdroj metadat epizod",
   "ui.episodeMetadataSourceHint": "Použij TheTVDB nebo TMDB pro náhledy epizod a přehledy.",
+  "ui.plotSource": "Zdroj děje",
+  "ui.plotSourceHint": "Odkud pochází popis děje titulu: TMDB nebo TheTVDB (vyžaduje klíč TVDB). Pokud zvolený zdroj děj nemá, použije se TMDB.",
   "ui.episodeThumbnails": "Episode thumbnails",
   "ui.thumbnailsZoneSubtitle": "Tituly s vlastními miniaturami epizod. Úpravy zde nikdy nemění plakát.",
   "ui.thumbnailsZoneEmpty": "Zatím žádné vlastní miniatury epizod. Otevřete plakát a použijte Miniatury epizod.",

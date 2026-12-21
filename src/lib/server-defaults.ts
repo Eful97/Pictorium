@@ -386,6 +386,8 @@ export interface ServerDefaults extends FrameFields, LandFrameFields, VariantFra
    *  `landscape` assente/nullo. */
   logoAlign?: "left" | "center" | null
   episodeMetadataSource?: "tmdb" | "tvdb"
+  /** Fonte della trama del titolo in `/meta` (assente = TMDB). */
+  plotSource?: "tmdb" | "tvdb"
   /**
    * Episode thumbnails composed by `/api/thumbnail` (rating pills baked into
    * the still) instead of the raw TMDB w500 stills. Flat/shared (no landscape
@@ -593,6 +595,7 @@ const CATALOG_ONLY_DEFAULTS = [
   "hideUnreleasedMovies",
   "catalogShapes",
   "episodeMetadataSource",
+  "plotSource",
   "episodeThumbnails",
   "thumbnailBadgeStyle",
   "thumbnailAnchor",
