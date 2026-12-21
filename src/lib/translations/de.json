@@ -991,6 +991,7 @@
   "ui.episodeMetadataSource": "Episoden-Metadatenquelle",
   "ui.episodeMetadataSourceHint": "TheTVDB oder TMDB für Episoden-Cover und -Beschreibungen verwenden.",
   "ui.plotSource": "Quelle der Handlung",
+  "ui.thumbnailSource": "Quelle der Vorschaubilder",
   "ui.plotSourceHint": "Woher die Handlung des Titels stammt: TMDB oder TheTVDB (TVDB-Schlüssel nötig). Hat die gewählte Quelle keine Handlung, wird TMDB verwendet.",
   "ui.episodeThumbnails": "Episode thumbnails",
   "ui.thumbnailsZoneSubtitle": "Titel mit angepassten Episoden-Vorschaubildern. Bearbeiten hier ändert nie das Poster.",

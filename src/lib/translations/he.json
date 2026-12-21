@@ -991,6 +991,7 @@
   "ui.episodeMetadataSource": "מקור מטא-דאטה של פרקים",
   "ui.episodeMetadataSourceHint": "שימוש ב-TheTVDB או ב-TMDB עבור תמונות הפרקים (screencaps) והתקצירים שלהם.",
   "ui.plotSource": "מקור העלילה",
+  "ui.thumbnailSource": "מקור התמונות הממוזערות",
   "ui.plotSourceHint": "מהיכן להביא את עלילת הכותר: TMDB או TheTVDB (נדרש מפתח TVDB). אם למקור שנבחר אין עלילה, נעשה שימוש ב-TMDB.",
   "ui.episodeThumbnails": "Episode thumbnails",
   "ui.thumbnailsZoneSubtitle": "כותרים עם תמונות ממוזערות מותאמות לפרקים. עריכה כאן לא נוגעת בפוסטר.",

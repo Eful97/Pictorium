@@ -1051,6 +1051,7 @@
   "ui.episodeMetadataSource": "Sumber Metadata Episod",
   "ui.episodeMetadataSourceHint": "Gunakan TheTVDB atau TMDB untuk kulit episod (tangkapan skrin) dan ringkasan episod.",
   "ui.plotSource": "Sumber sinopsis",
+  "ui.thumbnailSource": "Sumber lakaran kecil",
   "ui.plotSourceHint": "Dari mana sinopsis tajuk diambil: TMDB atau TheTVDB (perlu kunci TVDB). Jika sumber yang dipilih tiada sinopsis, TMDB digunakan.",
   "ui.episodeThumbnails": "Lakaran kenit episod",
   "ui.thumbnailsZoneSubtitle": "Tajuk dengan lakaran kenit episod tersuai. Penyuntingan di sini tidak sekali-kali menyentuh poster.",
