@@ -83,6 +83,22 @@ describe("POST /api/warmup — TMDB key forwarding to poster self-fetch", () => 
     }
   })
 
+  it("renders within its own requests on loopback, never marks a public URL", async () => {
+    const { POST } = await import("@/app/api/warmup/route")
+    await POST(warmupRequest())
+    const local = posterCalls(fetchSpy).map(([url]) => new URL(String(url)))
+    expect(local.length).toBeGreaterThan(0)
+    expect(local.every((u) => u.searchParams.get("__poster_refresh") === "1")).toBe(true)
+
+    fetchSpy.mockClear()
+    vi.stubEnv("PICTORIUM_WARMUP_ORIGIN", "https://posters.example.com")
+    await POST(warmupRequest())
+    vi.unstubAllEnvs()
+    const remote = posterCalls(fetchSpy).map(([url]) => new URL(String(url)))
+    expect(remote.length).toBeGreaterThan(0)
+    expect(remote.some((u) => u.searchParams.has("__poster_refresh"))).toBe(false)
+  })
+
   it("sends no x-api-key header without a key (no bare undefined)", async () => {
     const { POST } = await import("@/app/api/warmup/route")
 

@@ -35,6 +35,8 @@ export const CHANGELOG: ChangelogRelease[] = [
     title: "Release 2.0.6",
     items: [
       { type: "fix", text: "Changes to episode thumbnails now show up within about an hour instead of 12 on setups that use a fixed thumbnail URL, such as AIOMetadata" },
+      { type: "fix", text: "On your first visit Pictorium now greets you in your browser's language instead of always Italian" },
+      { type: "perf", text: "After an app update, posters you already had show right away and refresh in the background instead of all being redrawn first (from the next update on)" },
     ],
   },
   {

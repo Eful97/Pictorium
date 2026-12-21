@@ -61,6 +61,8 @@ export interface PosterCacheIdentity {
   cacheKey: string
   /** Same render under the previous A/V epoch (or the pre-load key): served as stale while the current key warms. */
   staleBridgeKey: string | null
+  /** Same poster drawn by a previous build (RENDER_VERSION) or A/V epoch, restored from disk: served as stale like above. */
+  prevRenderKey: string | null
   needsVariant: boolean
   variantKey: string
   immutablePoster: boolean
@@ -165,8 +167,7 @@ export async function resolvePosterCacheIdentity(ctx: PosterCacheIdentityContext
   const variantKey = needsVariant ? `${cacheKey}:fmt${outputFormat}` : cacheKey
   // Disk L1.5: after a restart/deploy the canonical render comes back from
   // disk (original timestamp → same TTL/SWR) instead of a cold render.
-  await hydratePosterFromDisk(cacheKey)
-  if (staleBridgeKey && !isPreview) await hydratePosterFromDisk(staleBridgeKey)
+  const prevRenderKey = await hydratePosterFromDisk(cacheKey)
   const currentMappingVersion = mappingVersionParam(mapping)
   // Rating dinamici: con provider abilitato niente cache immutable annuale
   // (i rating cambiano) — vale anche il display-aware locale: solo la riga
@@ -238,6 +239,7 @@ export async function resolvePosterCacheIdentity(ctx: PosterCacheIdentityContext
     imageQuality,
     cacheKey,
     staleBridgeKey,
+    prevRenderKey,
     needsVariant,
     variantKey,
     immutablePoster,

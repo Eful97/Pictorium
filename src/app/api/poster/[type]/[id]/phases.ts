@@ -31,6 +31,8 @@ export type ServeResponseVariant = (
   canonical: PosterCachePayload,
   opts?: { ttlMs?: number; immutable?: boolean; factCapped?: boolean; expiresAt?: number },
   latencyOrigin?: "cached" | "render" | "skip",
+  /** The canonical is a stale hit: convert for this response only, store nothing. */
+  staleCanonical?: boolean,
 ) => Promise<Response>
 
 /** Contesto condiviso dei lookup di cache (memory cache check di GET). */
@@ -290,7 +292,7 @@ export function checkPosterCanonicalCache(
     // warm the edge cache too; each path records one "cached" sample.
     schedulePosterRefresh(req, isPreview)
     log.debug("Poster cache: stale hit (refresh scheduled)", { mediaType, tmdbId, ms: Date.now() - startTime })
-    if (needsVariant) return serveResponseVariant(cachedPoster.payload, undefined, "cached")
+    if (needsVariant) return serveResponseVariant(cachedPoster.payload, undefined, "cached", true)
     recordPosterLatency("cached", Date.now() - startTime)
     return posterResponse(cachedPoster.payload, cachedPoster.immutable ?? immutablePoster, isPreview, dynamicPoster, outputFormat, cachedPoster.factCapped ? httpRemainingSec(cachedPoster.remainingMs, cachedPoster.ttlSec ?? dynamicTtlSec, Date.now(), cachedPoster.expiresAt) : (cachedPoster.ttlSec ?? dynamicTtlSec), undefined, isLive, cachedPoster.factCapped, true)
   }

@@ -20,6 +20,7 @@ import { getAll } from "@/lib/store"
 import { isPosterMapping } from "@/lib/types"
 import { getTrending, resolveRouteApiKey } from "@/lib/tmdb"
 import { rateLimit, rateLimitKey, rateLimitResponse } from "@/lib/rate-limit"
+import { POSTER_REFRESH_PARAM } from "@/lib/poster-runtime-cache"
 import { checkAdminToken, adminAuthResponse, isSameOrigin, originMismatchResponse } from "@/lib/auth"
 import { createLogger } from "@/lib/logger"
 import { envWithFallback } from "@/lib/env-compat"
@@ -134,6 +135,11 @@ function buildPosterUrl(input: BuildPosterUrlInput): URL {
     sepColor: defaults.sepColor === "white" || defaults.sepColor === "black" ? defaults.sepColor : undefined,
   })
   params.forEach((value, key) => url.searchParams.set(key, value))
+  // Loopback: render within THIS request. A stale hit would answer at once and
+  // leave the render to a detached refresh, so `concurrency` would cap nothing
+  // (after an update every poster is stale). Fresh posters are still just hits.
+  // Never on a CDN/public URL: the marker would warm a different edge entry.
+  if (url.hostname === "127.0.0.1") url.searchParams.set(POSTER_REFRESH_PARAM, "1")
   return url
 }
 
