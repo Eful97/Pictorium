@@ -503,6 +503,8 @@ export interface PosterEditorCtx {
   setDefaultWatchProviders: (v: boolean | ((prev: boolean) => boolean)) => void
   defaultWatchRegion: string | null
   setDefaultWatchRegion: (v: string | null) => void
+  defaultPreRegion2: string | null
+  setDefaultPreRegion2: (v: string | null) => void
   /** "Dove guardare" sui landscape (indipendente dal verticale) e max icone 1..6. */
   defaultWatchProvidersLandscape: boolean
   setDefaultWatchProvidersLandscape: (v: boolean | ((prev: boolean) => boolean)) => void

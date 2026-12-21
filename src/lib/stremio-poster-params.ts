@@ -215,6 +215,8 @@ export interface StremioPosterParamsInput {
   readonly preRelease?: boolean
   /** Effetti del velo pre-digitale (`prefx`). Assente = tutti. */
   readonly preEffects?: string
+  /** Paese secondario pre-digitale (`pr2`): emesso solo se valido, così gli URL senza restano identici. */
+  readonly preRegion2?: string | null
   /** Nasconde il logo film dal composite (banner pulito per i client che
    *  sovrappongono già il logo da catalogo). Default OFF. */
   readonly hideLogo?: boolean
@@ -568,6 +570,8 @@ export function buildStremioPosterSearchParams(input: StremioPosterParamsInput):
   if (input.preRelease) params.set("pre", "1")
   const preFx = preEffectsParam(input.preEffects)
   if (preFx) params.set("prefx", preFx)
+  const pr2 = sanitizeWatchRegion(input.preRegion2)
+  if (pr2) params.set("pr2", pr2)
   if (input.hideLogo) params.set("hideLogo", "1")
   if (input.ribbonSide === "right") params.set("side", "right")
   else if (input.ribbonSide === "left") params.set("side", "left")

@@ -213,6 +213,7 @@ const defaultsSchema = z.object({
   logoOffsetY: z.number().nullable().optional(),
   preRelease: z.boolean().optional(),
   preEffects: PRE_EFFECTS_SCHEMA.optional(),
+  preRegion2: z.string().max(2).optional(),
   ribbonSide: z.enum(["left", "right"]).optional(),
   ribbonEnabled: z.boolean().optional(),
   posterShape: z.enum(["poster", "landscape"]).optional(),

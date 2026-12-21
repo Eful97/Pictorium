@@ -155,3 +155,52 @@ describe("detectPreDigital: regional theatrical date (live)", () => {
     expect((await detectPreDigital(input(daysFromNow(-10)))).phase).toBe("inTheaters")
   })
 })
+
+describe("detectPreDigital: second country (extraRegionCode)", () => {
+  const withUs = (extra: Record<string, unknown> = {}) => ({ ...input(daysFromNow(-10)), extraRegionCode: "US", ...extra })
+  const usDigital = (date: string) => ({
+    results: [{ iso_3166_1: "US", release_dates: [{ type: 4, release_date: `${date}T00:00:00.000Z` }] }],
+  })
+
+  it("live: US digital date passed => normal poster, JustWatch not called, date = the earliest", async () => {
+    getReleaseDates.mockResolvedValue({
+      results: [...releaseDates(daysFromNow(60)).results, ...usDigital(daysFromNow(-3)).results],
+    })
+    const det = await detectPreDigital(withUs())
+    expect(det.phase).toBeNull()
+    expect(det.digitalDate).toBe(daysFromNow(-3))
+    expect(hasJWOffers).not.toHaveBeenCalled()
+  })
+
+  it("live: US providers => available, JustWatch skipped", async () => {
+    getWatchProviders.mockResolvedValue({ id: 1, results: { US: { rent: [{ provider_id: 2 }] } } })
+    expect(await detectPreDigital(withUs())).toMatchObject({ phase: null, jwAvailable: true })
+    expect(hasJWOffers).not.toHaveBeenCalled()
+  })
+
+  it("live: without the second country the same title stays in theaters (control)", async () => {
+    getWatchProviders.mockResolvedValue({ id: 1, results: { US: { rent: [{ provider_id: 2 }] } } })
+    hasJWOffers.mockResolvedValue(false)
+    expect((await detectPreDigital({ ...withUs(), extraRegionCode: null })).phase).toBe("inTheaters")
+  })
+
+  it("snapshot-listed in the primary but digital in the US: early exit, normal poster", async () => {
+    lookupTheatrical.mockReturnValue({ covered: true, entry: { phase: "inTheaters", theatrical: daysFromNow(-5), digital: null } })
+    getReleaseDates.mockResolvedValue(usDigital(daysFromNow(-1)))
+    expect((await detectPreDigital(withUs())).phase).toBeNull()
+  })
+
+  it("same as primary or invalid: no-op", async () => {
+    getWatchProviders.mockResolvedValue({ id: 1, results: { IT: {} } })
+    hasJWOffers.mockResolvedValue(false)
+    expect((await detectPreDigital(withUs({ extraRegionCode: "IT" }))).phase).toBe("inTheaters")
+    expect((await detectPreDigital(withUs({ extraRegionCode: "__proto__" }))).phase).toBe("inTheaters")
+  })
+
+  it("US data missing / TMDB down: never flips the primary verdict", async () => {
+    getReleaseDates.mockRejectedValue(new Error("down"))
+    getWatchProviders.mockRejectedValue(new Error("down"))
+    hasJWOffers.mockResolvedValue(false)
+    expect((await detectPreDigital(withUs())).phase).toBe("inTheaters")
+  })
+})

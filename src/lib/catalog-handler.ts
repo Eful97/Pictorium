@@ -13,7 +13,7 @@ import { addonRankingSourceKey } from "@/lib/addon-ranking"
 import { findRankingCustomCatalog } from "@/lib/custom-ranking"
 import { detectCatalogProvider, isTraktUserContentUrl } from "@/lib/catalog-provider-detect"
 import { resolveJWGenreCode } from "@/lib/justwatch"
-import { getRegionDef, pickSavedUiLang } from "@/lib/regions"
+import { getRegionDef, pickSavedUiLang, sanitizeWatchRegion } from "@/lib/regions"
 import { getCatalogEpoch } from "@/lib/catalog-epoch"
 import { filterUnreleasedMovies, isUnreleasedFilterCatalog, type UnreleasedFilterCtx } from "./catalog-handler/unreleased-filter"
 import { normalizeCatalogId, normalizeCatalogIdKeys, normalizeCatalogIdList } from "@/lib/catalog-definitions"
@@ -220,7 +220,7 @@ async function pictoriumCatalogInner(
   // Liste JW dinamiche "upcoming" escluse: sono per definizione solo titoli non ancora usciti.
   const isUpcomingList = userConfig.customCatalogs?.some((c) => c.id === catalogId && /^justwatch:upcoming\b/.test(c.url ?? "")) === true
   if (userConfig.hideUnreleasedMovies === true && apiKey && !isUpcomingList && isUnreleasedFilterCatalog(catalogId)) {
-    unreleased.ctx = { regionCode: region.code, lang: tmdbLang, apiKey }
+    unreleased.ctx = { regionCode: region.code, extraRegionCode: sanitizeWatchRegion(userConfig.preRegion2 ?? effectiveDefaults.preRegion2), lang: tmdbLang, apiKey }
   }
 
   // Global Top 20 ranking source for this slot (movie/series). Platform,

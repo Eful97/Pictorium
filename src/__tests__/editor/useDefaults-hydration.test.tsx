@@ -41,6 +41,7 @@ const USER_SAVED = {
   badgeOverflow: "move",
   watchProviders: false,
   watchRegion: "",
+  preRegion2: "",
   watchProvidersLandscape: false,
   watchProvidersMax: 3,
   typeIcon: false,

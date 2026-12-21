@@ -173,6 +173,23 @@ export function resolveWatchProvidersSelection(input: {
 }
 
 /**
+ * Paese secondario del rilevamento pre-digitale (`pr2`): query > config token >
+ * server defaults. Una query presente ma vuota/invalida = nessun secondo
+ * paese (l'anteprima la manda sempre esplicita). Helper condiviso: poster e
+ * filtro cataloghi non possono divergere. Mai in cache key senza sanitize.
+ */
+export function resolvePreRegion2(input: {
+  searchParams: URLSearchParams
+  configOverride: PictoriumUserConfig | null
+  sd: ServerDefaults
+}): string | null {
+  const { searchParams: q, configOverride, sd } = input
+  return q.has("pr2")
+    ? sanitizeWatchRegion(q.get("pr2"))
+    : (sanitizeWatchRegion(configOverride?.preRegion2) ?? sanitizeWatchRegion(sd.preRegion2))
+}
+
+/**
  * Seasonal frame theme — query `theme` ONLY (ephemeral originating-list
  * context from the catalog handler or the client editor). No mapping,
  * config-token, or defaults chain: there is deliberately no selector,

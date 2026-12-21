@@ -62,6 +62,7 @@ export async function saveDefaults(ed: PosterEditorCtx): Promise<boolean> {
     disabledNetworks: ed.defaultDisabledNetworks,
     watchProviders: ed.defaultWatchProviders,
     watchRegion: ed.defaultWatchRegion ?? "",
+    preRegion2: ed.defaultPreRegion2 ?? "",
     watchProvidersLandscape: ed.defaultWatchProvidersLandscape,
     watchProvidersMax: ed.defaultWatchProvidersMax,
     typeIcon: ed.defaultTypeIcon,
