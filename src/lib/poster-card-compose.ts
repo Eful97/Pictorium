@@ -188,7 +188,7 @@ export async function composeCardLayer({
         CW,
         // Card: la banda non è un bordo poster, la pillola a notch resterebbe
         // sospesa a metà → si rende come pill classica.
-        badgeStyle: notchMaterialOf(badgeStyle) ? "pill" : badgeStyle === "corners" ? "shadow" : badgeStyle,
+        badgeStyle: notchMaterialOf(badgeStyle) ? "pill" : badgeStyle === "corners" || badgeStyle === "stacked" ? "shadow" : badgeStyle,
         accentColor: accentColorGenre,
         bottomLight,
         badgeFont,

@@ -1198,6 +1198,7 @@
   "ui.sepColorBlack": "Black",
   "ui.bsSoft": "Soft",
   "ui.corners": "Corners",
+  "ui.stacked": "Rating below",
   "ui.minimal": "Minimal",
   "ui.tintStrength": "Tint strength",
   "ui.topShade": "Top shade",

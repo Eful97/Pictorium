@@ -477,7 +477,7 @@ export function BadgeControls() {
           <BadgeStyleSelector
             groups={GENRE_STYLE_GROUPS}
             value={ed.badgeStyle}
-            options={["shadow", "pill", "bar", "colored", "bordo", "vetro", "soft", "minimal", "ink", "tinta", "sfumato", "split", "editoriale", "credits", "corners", "notch-crema", "notch-vetro", "notch-inchiostro", "notch-sfumato"]}
+            options={["shadow", "pill", "bar", "colored", "bordo", "vetro", "soft", "minimal", "ink", "tinta", "sfumato", "split", "editoriale", "credits", "corners", "stacked", "notch-crema", "notch-vetro", "notch-inchiostro", "notch-sfumato"]}
             // Stile "bar" non disponibile in landscape: il server lo degrada
             // a shadow (stesso endpoint, preview WYSIWYG garantita).
             disabled={ed.posterShape === "landscape" ? ["bar"] : []}

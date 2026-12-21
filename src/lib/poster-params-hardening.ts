@@ -200,6 +200,12 @@ export const POSTER_CACHE_ALLOWLIST: ReadonlySet<string> = new Set([
   // Demo samples (Settings defaults preview only): separa le chiavi con/senza
   // campioni; il valore è fail-closed in normalizePosterCacheParams.
   "demosamples",
+  // Pre-digital sample (`presample=1`, preview + demosamples): senza, la chiave
+  // cache collide col render senza effetto e l'anteprima non cambia mai.
+  "presample",
+  // Selezione generi (`gskip` salta Animation, `g2` secondo genere): cambiano il
+  // badge, quindi devono entrare in chiave.
+  "gskip", "g2",
   // Neutral style sample (preset thumbnails): preview + demosamples only,
   // fail-closed in normalizePosterCacheParams and dropped on non-preview.
   "sample",

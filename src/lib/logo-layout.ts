@@ -113,6 +113,15 @@ export const PORTRAIT_LOGO_MAX_HEIGHT_PCT = 25
 export const SOFT_LOGO_BOTTOM_MARGIN_PCT = 18
 export const SOFT_ROW_LIFT_PX = 36
 
+/**
+ * Stile genere `stacked` (due righe): il logo sale della riga in più. Margine
+ * base 12% + 4% (≈ una riga a scala 100) per ogni 100 di `gscale`.
+ */
+export function stackedLogoBottomMarginPct(genreBadgeScale: number | null | undefined): number {
+  const scale = Number.isFinite(genreBadgeScale) && (genreBadgeScale as number) > 0 ? (genreBadgeScale as number) : 100
+  return 12 + Math.ceil((4 * scale) / 100)
+}
+
 export const PORTRAIT_LOGO_TOP_OFFSET = 10
 
 /** Vincoli logo sul canvas landscape 16:9 (usati da server, bound slider
