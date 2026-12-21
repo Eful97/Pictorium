@@ -347,6 +347,12 @@ function mockT(key: string, params?: Record<string, string | number>): string {
   return val
 }
 
+// The suite runs in Italian (see getLang below): match the browser language
+// too, or a first visit would follow jsdom's en-US.
+if (typeof window !== "undefined") {
+  Object.defineProperty(window.navigator, "languages", { configurable: true, get: () => ["it-IT"] })
+}
+
 vi.mock("@/lib/i18n", async (importOriginal) => {
   // The real registry stays available to the loader (canonicalDictLang,
   // registerDictionary, ...): the mock only fakes synchronous resolution.

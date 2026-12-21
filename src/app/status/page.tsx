@@ -5,6 +5,7 @@ import Link from "next/link"
 import { RefreshCw } from "lucide-react"
 import { t, getLang, setLang, isDictionaryLoaded } from "@/lib/i18n"
 import { loadLanguage } from "@/lib/i18n-loader"
+import { uiLangFromBrowser } from "@/lib/regions"
 import { APP_COMMIT, APP_VERSION } from "@/generated/app-version"
 import { currentPathUuid, userAuthHeaders } from "@/lib/user-token"
 import { adminAuthHeaders } from "@/lib/admin-token"
@@ -291,8 +292,8 @@ export default function StatusPage() {
   useEffect(() => {
     let cancelled = false
     try {
-      const saved = localStorage.getItem("preferred_lang")
-      if (saved && saved !== getLang()) {
+      const saved = localStorage.getItem("preferred_lang") || uiLangFromBrowser(navigator.languages)
+      if (saved !== getLang()) {
         // The dict loads before the commit: no fallback labels.
         if (isDictionaryLoaded(saved)) {
           setLang(saved)

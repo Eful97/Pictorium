@@ -60,7 +60,7 @@ services:
       # Firma dei config token URL (CONFIG_HMAC_SECRET). Senza, i token non sono firmati.
       - CONFIG_HMAC_SECRET=${CONFIG_HMAC_SECRET:-}
       # Cifratura AES-256-GCM delle apiKeys dei profili cloud (openssl rand -hex 32).
-      # Senza, le chiavi dei profili restano in chiaro a riposo (warning in prod).
+      # Senza, il salvataggio delle chiavi dei profili viene rifiutato (mai in chiaro).
       - PROFILE_ENCRYPTION_KEY=${PROFILE_ENCRYPTION_KEY:-}
       # Proxy fidato (dietro Cloudflare/Caddy/Nginx) e allowlist host pubblici
       - PICTORIUM_TRUST_PROXY=${PICTORIUM_TRUST_PROXY:-${POSTERIUM_TRUST_PROXY:-}}

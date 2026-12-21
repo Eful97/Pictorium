@@ -218,7 +218,11 @@ test.describe("Button interactions and immediate updates", () => {
     await page.getByRole("button", { name: "Preferenze", exact: true }).click()
 
     // Test Episode metadata source buttons
-    const episodeSourceSection = page.locator(".flex.gap-2").filter({ hasText: "TMDB" })
+    const episodeSourceSection = page
+      .getByRole("region", { name: /Fonte metadati episodi/i })
+      .locator(".flex.gap-2")
+      .filter({ hasText: "TMDB" })
+      .first()
     const tvdbBtn = episodeSourceSection.getByRole("button", { name: "TVDB" })
     const tmdbBtn = episodeSourceSection.getByRole("button", { name: "TMDB" })
     await tvdbBtn.click()
