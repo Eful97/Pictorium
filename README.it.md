@@ -63,9 +63,10 @@
 | 🖼️ **Artwork pulito** | Locandine senza testo, loghi HD posizionati senza coprire i volti, sfocatura cinematografica. |
 | ⭐ **Voti e badge** | IMDb, TMDB, Rotten Tomatoes, Letterboxd, MAL e oltre 16 fonti, qualità 4K/HDR/Dolby, Oscar e festival. |
 | 📺 **Stagioni intelligenti** | Parti separate (*La Casa di Carta*, *Lupin*) e vere stagioni anime (*Re:ZERO*, *Jujutsu Kaisen*). |
+| 📝 **Schede titolo ricche** | Trame da TMDB o TheTVDB, oppure scritte da te, più chip cliccabili di cast, regia e sceneggiatura. |
 | 🌐 **I tuoi cataloghi** | Liste Letterboxd, Trakt, TMDB, TheTVDB, MDBList e IMDb, più classifiche di tendenza dal vivo. |
 | 🌍 **19 lingue** | Tutta l'interfaccia, con cambio al volo. |
-| 🔒 **Privato di default** | PIN o spazi personali con chiavi cifrate e backup in un clic. |
+| 🔒 **Privato di default** | PIN o spazi personali con chiavi cifrate e backup esportabile e importabile per sezioni. |
 
 ## 🧩 Funziona con
 
