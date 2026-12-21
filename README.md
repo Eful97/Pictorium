@@ -63,9 +63,10 @@
 | 🖼️ **Clean artwork** | Textless posters, HD logos placed without covering faces, cinematic blur. |
 | ⭐ **Ratings & badges** | IMDb, TMDB, Rotten Tomatoes, Letterboxd, MAL and 16+ sources, 4K/HDR/Dolby quality, Oscars & festivals. |
 | 📺 **Smart seasons** | Split parts (*Money Heist*, *Lupin*) and real anime seasons (*Re:ZERO*, *Jujutsu Kaisen*). |
+| 📝 **Rich title pages** | Plots from TMDB or TheTVDB, or write your own, plus clickable cast, director and writer chips. |
 | 🌐 **Your catalogs** | Letterboxd, Trakt, TMDB, TheTVDB, MDBList and IMDb lists, plus live trending charts. |
 | 🌍 **19 languages** | The whole UI, switchable live. |
-| 🔒 **Private by default** | PIN or personal spaces with encrypted keys and one-click backup. |
+| 🔒 **Private by default** | PIN or personal spaces with encrypted keys and backup you can export and import by section. |
 
 ## 🧩 Works with
 
