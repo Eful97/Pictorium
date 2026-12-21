@@ -7,11 +7,14 @@ import { http, userFetch } from "./http"
 import { USER_UNLOCK_EVENT, currentPathUuid } from "./user-token"
 import { applyLocalBackup, applyPersonalKeys, collectLocalBackup, collectPersonalKeys, stripLocalPersonalKeys } from "./backup-local"
 import { t } from "./i18n"
+import { buildBackupPayload, mergeMappingsForImport, type BackupSections } from "./backup-sections"
 
 /** Opt-in flags for personal API keys in backup export (all default off). */
 export interface BackupExportOptions {
   /** Include device keys with valid personal provenance as `local.personalKeys`. */
   includePersonalKeys?: boolean
+  /** Sezioni da includere nel file. Assente = tutte (comportamento storico). */
+  sections?: BackupSections
 }
 
 /** Opt-in flags for personal API keys in backup import (all default off). */
@@ -130,7 +133,13 @@ export function useMappingsStore() {
       } catch {
         local = {}
       }
-      const blob = new Blob([JSON.stringify({ ...data, local }, null, 2)], { type: "application/json" })
+      // Senza `sections` (chiamanti storici) il file è sempre completo, anche se vuoto.
+      const payload = opts?.sections ? buildBackupPayload(data, local, opts.sections) : { ...data, local }
+      if (!payload) {
+        import("sonner").then(({ toast }) => toast(t("ui.backupNothingToExport")))
+        return
+      }
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" })
       const url = URL.createObjectURL(blob)
       const a = document.createElement("a")
       a.href = url
@@ -153,13 +162,19 @@ export function useMappingsStore() {
       const text = await file.text()
       try {
         const data = JSON.parse(text)
+        // Merge per campo sui record locali: un file con sole miniature o soli
+        // ordinamenti non deve sostituire il poster già salvato.
+        const toSend =
+          data && typeof data === "object" && !Array.isArray(data) && Array.isArray((data as { mappings?: unknown }).mappings)
+            ? { ...data, mappings: mergeMappingsForImport((data as { mappings: unknown[] }).mappings, latestListRef.current) }
+            : data
         // Personal keys never leave the device: strip them from the server
         // payload (the server applies its own sections and ignores `local`)
         // and apply them locally below, opt-in only.
         const res = await userFetch("/api/mappings/import", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(stripLocalPersonalKeys(data)),
+          body: JSON.stringify(stripLocalPersonalKeys(toSend)),
         })
         if (!res.ok) {
           const errBody = await res.json().catch(() => null)
