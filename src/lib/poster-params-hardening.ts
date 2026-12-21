@@ -185,7 +185,7 @@ export const POSTER_CACHE_ALLOWLIST: ReadonlySet<string> = new Set([
   // seasonal-theme.ts).
   "theme",
   // Funzionali (letti dalla route / poster-config, mai stile libero).
-  "badges", "ranking", "rt", "bg", "by", "gs", "br", "bq", "qbs", "awardstyle", "ribbon", "cr", "sep", "netLogo", "netPos", "lanc", "qanc", "sepanc", "tanc", "xanc", "banc", "netFollow", "wp", "wpr", "wpm", "ti",
+  "badges", "ranking", "rt", "bg", "by", "gs", "br", "bq", "qbs", "awardstyle", "ribbon", "cr", "sep", "netLogo", "netPos", "lanc", "qanc", "sepanc", "tanc", "xanc", "banc", "netFollow", "wp", "wpr", "wpm", "ti", "pr2",
   "age", "agecountry", "agebs", ...FRAME_PARAMS, ...VARIANT_FRAME_PARAMS,
   "pre", "prefx", "side", "hideLogo", "tint", "be", "lsh", "preview", "u", "user",
   "config", "c", "api_key", "mdblist_key", "simkl_key", "tvdb_key",

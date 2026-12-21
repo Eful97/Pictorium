@@ -23,7 +23,7 @@ import { getTMDBSessionCache } from "@/lib/tmdb-session-cache"
 import { isCustomPosterUrl } from "@/lib/utils"
 import { isImdbTop100 } from "@/lib/imdb-top250"
 import { isRotatedNonCleanPoster } from "@/lib/poster-rotation"
-import { resolveAgeBadgeRequest } from "@/lib/poster-config"
+import { resolveAgeBadgeRequest, resolvePreRegion2 } from "@/lib/poster-config"
 import { resolveAgeCertification } from "@/lib/certification"
 import { resolveStreamQuality } from "@/lib/stream-quality"
 import { resolveWikidataId } from "@/lib/imdb-cache"
@@ -384,6 +384,7 @@ export async function fetchRenderData(
                   title: preTitle,
                   theatricalDate: titleMeta.releaseDate ?? mapping?.releaseDate ?? null,
                   regionCode: posterRegion.code,
+                  extraRegionCode: resolvePreRegion2({ searchParams: hardenedParams, configOverride, sd }),
                   apiKey,
                   signal: renderAbort.signal,
                   timeoutMs: POSTER_TMDB_TIMEOUT_MS,

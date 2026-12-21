@@ -5,6 +5,7 @@ import { NextRequest } from "next/server"
 import "@/lib/i18n-server"
 import { configTokenSchema, encodeConfig, partialCatalogTokenSchema, type PictoriumUserConfig } from "@/lib/config-token"
 import { getServerDefaultsChecked } from "@/lib/server-defaults"
+import { sanitizeWatchRegion } from "@/lib/regions"
 import { resolvePosterRenderConfig } from "@/lib/poster-config"
 import { rateLimit, rateLimitKey, rateLimitResponse } from "@/lib/rate-limit"
 import { isSameOrigin, originMismatchResponse } from "@/lib/auth"
@@ -89,6 +90,7 @@ export async function POST(req: NextRequest) {
       ...(defaults.watchProviders === true
         ? { watchProviders: true, ...(defaults.watchRegion ? { watchRegion: defaults.watchRegion } : {}) }
         : {}),
+      ...(sanitizeWatchRegion(defaults.preRegion2) ? { preRegion2: sanitizeWatchRegion(defaults.preRegion2) as string } : {}),
       // Global BadgeLab family defaults are intentionally NOT baked here:
       // the token is a flat/back-compat config layer, so freezing the flat
       // map would shadow the server landscape profile at delivery (config >

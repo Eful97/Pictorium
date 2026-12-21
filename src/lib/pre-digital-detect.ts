@@ -1,6 +1,7 @@
 import * as tmdbApi from "@/lib/tmdb"
 import { hasJWOffers } from "@/lib/justwatch"
 import { lookupTheatrical } from "@/lib/theatrical-remote"
+import { sanitizeWatchRegion } from "@/lib/regions"
 import {
   availabilityProbeCanMatter,
   extractDigitalReleaseDate,
@@ -42,9 +43,41 @@ export interface PreDigitalDetectInput {
   /** Data teatrale TMDB `YYYY-MM-DD` o null. */
   theatricalDate: string | null
   regionCode: string
+  /**
+   * Paese secondario opzionale: il film conta come già digitale se lo è in
+   * almeno uno dei due (data digitale più vicina, offerte TMDB). Data teatrale
+   * e fase restano quelle del paese primario. Assente/uguale/invalido = no-op.
+   */
+  extraRegionCode?: string | null
   apiKey?: string
   signal?: AbortSignal
   timeoutMs: number
+}
+
+/** Paese secondario valido e diverso dal primario, altrimenti null (no-op). */
+function secondRegion(input: PreDigitalDetectInput): string | null {
+  const r = sanitizeWatchRegion(input.extraRegionCode)
+  return r && r !== input.regionCode.toUpperCase() ? r : null
+}
+
+/**
+ * Unisce il paese secondario ai verdetti del primario: data digitale = la più
+ * vicina tra i due (così anche la scadenza di freschezza segue la data buona),
+ * disponibilità = primario OR secondario (solo prova positiva, mai false).
+ */
+function withSecondRegion(
+  region2: string | null,
+  relDates: Parameters<typeof extractDigitalReleaseDate>[0],
+  wp: Parameters<typeof extractProviderAvailability>[0],
+  digitalDate: string | null,
+  available: boolean,
+): { digitalDate: string | null; available: boolean } {
+  if (!region2) return { digitalDate, available }
+  const d2 = relDates ? extractDigitalReleaseDate(relDates, region2) : null
+  return {
+    digitalDate: d2 && (!digitalDate || d2 < digitalDate) ? d2 : digitalDate,
+    available: available || extractProviderAvailability(wp, region2) === true,
+  }
 }
 
 /** Fail-open: ogni errore (anche sincrono) diventa null, mai un'eccezione. */
@@ -84,8 +117,15 @@ async function detectListed(
     safe(() => tmdbApi.getReleaseDates("movie", tmdbId, apiKey, signal, timeoutMs)),
     safe(() => tmdbApi.getWatchProviders("movie", tmdbId, apiKey, signal, timeoutMs)),
   ])
-  const digitalDate = (relDates ? extractDigitalReleaseDate(relDates, regionCode) : null) ?? entry.digital
-  const jwAvailable = extractProviderAvailability(wp, regionCode) === true
+  const merged = withSecondRegion(
+    secondRegion(input),
+    relDates,
+    wp,
+    (relDates ? extractDigitalReleaseDate(relDates, regionCode) : null) ?? entry.digital,
+    extractProviderAvailability(wp, regionCode) === true,
+  )
+  const { digitalDate } = merged
+  const jwAvailable = merged.available
   const phase = resolveTheatricalPhase({
     mediaType: "movie",
     theatricalDate: entry.theatrical ?? theatricalDate,
@@ -102,12 +142,18 @@ async function detectLive(input: PreDigitalDetectInput): Promise<PreDigitalDetec
     safe(() => tmdbApi.getReleaseDates("movie", tmdbId, apiKey, signal, timeoutMs)),
     safe(() => tmdbApi.getWatchProviders("movie", tmdbId, apiKey, signal, timeoutMs)),
   ])
-  const digitalDate = relDates ? extractDigitalReleaseDate(relDates, regionCode) : null
+  const { digitalDate, available: tmdbAvailable } = withSecondRegion(
+    secondRegion(input),
+    relDates,
+    wp,
+    relDates ? extractDigitalReleaseDate(relDates, regionCode) : null,
+    extractProviderAvailability(wp, regionCode) === true,
+  )
   const regional = relDates ? extractTheatricalReleaseDate(relDates, regionCode) : null
   const theatrical = regional ?? theatricalDate
   // Solo un esito positivo dei watch providers cambia il verdetto (l'assenza è
   // dato ignoto, mai false).
-  let jwAvailable: boolean | null = extractProviderAvailability(wp, regionCode) === true ? true : null
+  let jwAvailable: boolean | null = tmdbAvailable ? true : null
   if (jwAvailable !== true) {
     if (availabilityProbeCanMatter(theatrical, digitalDate)) {
       const jw = await safe(() => hasJWOffers(tmdbId, "MOVIE", title, regionCode, signal))

@@ -177,6 +177,12 @@ export function normalizePosterCacheParams(
     if (region) params.set("wpr", region)
     else params.delete("wpr")
   }
+  const pr2 = params.get("pr2")
+  if (pr2 !== null) {
+    const region = sanitizeWatchRegion(pr2)
+    if (region) params.set("pr2", region)
+    else params.delete("pr2")
+  }
   // wpm: valido 1..6 resta esplicito (3 = default → collassa su assente); invalido → assente.
   const wpm = params.get("wpm")
   if (wpm !== null) {

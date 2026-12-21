@@ -6,7 +6,7 @@ import { useT } from "@/lib/contexts/TranslationContext"
 import { usePosterEditor } from "@/lib/contexts/PosterEditorContext"
 import { Toggle } from "@/components/Toggle"
 import { ThemeToggle } from "@/components/ThemeToggle"
-import { CHART_REGIONS, GLOBAL_REGION_CODE } from "@/lib/regions"
+import { CHART_REGIONS, GLOBAL_REGION_CODE, REGIONS } from "@/lib/regions"
 import { UI_LANGUAGES } from "@/lib/utils"
 import { RequiresSaveBadge } from "@/components/settings/RequiresSaveBadge"
 import { ImmediateBadge } from "@/components/settings/ImmediateBadge"
@@ -71,6 +71,24 @@ export function PrefsPanel({ active }: { active: boolean }) {
             </select>
           </div>
           <div className="flex items-center justify-between gap-3">
+            <span className="text-zinc-200 text-xs sm:text-sm font-medium">{t("ui.preRegion2Label")}<RequiresSaveBadge /></span>
+            <select
+              value={ed.defaultPreRegion2 ?? ""}
+              onChange={(e) => {
+                ed.setDefaultPreRegion2(e.target.value || null)
+              }}
+              aria-label={t("ui.preRegion2Label")}
+              className="max-w-[210px] truncate px-3 py-2 min-h-[40px] rounded-xl text-xs sm:text-sm font-medium bg-white/5 text-zinc-100 border border-white/10 hover:bg-white/10 focus:outline-none focus:border-accent-orange/50 cursor-pointer touch-manipulation"
+            >
+              <option value="" className="bg-zinc-900 text-zinc-100">{t("ui.preRegion2None")}</option>
+              {REGIONS.map((r) => (
+                <option key={r.code} value={r.code} className="bg-zinc-900 text-zinc-100">
+                  {r.flag} {r.label}
+                </option>
+              ))}
+            </select>
+          </div>
+          <div className="flex items-center justify-between gap-3">
             <span className="text-zinc-200 text-xs sm:text-sm font-medium">{t("ui.dateFormat")}<RequiresSaveBadge /></span>
             <select
               value={ed.defaultDateFormat}
@@ -89,6 +107,7 @@ export function PrefsPanel({ active }: { active: boolean }) {
         </div>
         <div className="space-y-1.5 pt-1 border-t border-white/[0.04]">
           <p className="text-xs text-zinc-400 leading-relaxed">{t("ui.regionHint")}</p>
+          <p className="text-xs text-zinc-400 leading-relaxed">{t("ui.preRegion2Hint")}</p>
           <p className="text-xs text-zinc-400 leading-relaxed">{t("ui.dateFormatHint")}</p>
         </div>
       </section>

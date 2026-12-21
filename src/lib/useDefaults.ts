@@ -185,6 +185,8 @@ export interface DefaultsState extends DefaultLandFrameState, DefaultVariantFram
   defaultWatchProviders: boolean
   /** Paese provider (codice REGIONS) o null = paese del poster. */
   defaultWatchRegion: string | null
+  /** Paese secondario del rilevamento pre-digitale (codice REGIONS) o null = nessuno. */
+  defaultPreRegion2: string | null
   /** "Dove guardare" sui landscape, indipendente dal verticale. */
   defaultWatchProvidersLandscape: boolean
   /** Max icone provider (1..6, default 3). */
@@ -486,6 +488,7 @@ const DEFAULT_FLAT_DEFAULTS: Omit<DefaultsState, "landscape"> = {
   defaultDisabledNetworks: [],
   defaultWatchProviders: false,
   defaultWatchRegion: null,
+  defaultPreRegion2: null,
   defaultWatchProvidersLandscape: false,
   defaultWatchProvidersMax: 3,
   defaultTypeIcon: false,
@@ -794,6 +797,8 @@ interface StoredDefaults extends StoredLandFrameFields, StoredVariantFrameFields
   watchProviders?: boolean
   defaultWatchRegion?: string | null
   watchRegion?: string | null
+  defaultPreRegion2?: string | null
+  preRegion2?: string | null
   defaultWatchProvidersLandscape?: boolean
   watchProvidersLandscape?: boolean
   defaultWatchProvidersMax?: number
@@ -1289,6 +1294,7 @@ function buildFromStored(d: StoredDefaults | null): DefaultsState {
     defaultDisabledNetworks: sanitizeDisabledNetworks(d.defaultDisabledNetworks ?? d.disabledNetworks),
     defaultWatchProviders: d.defaultWatchProviders ?? d.watchProviders ?? false,
     defaultWatchRegion: sanitizeWatchRegion(d.defaultWatchRegion ?? d.watchRegion),
+    defaultPreRegion2: sanitizeWatchRegion(d.defaultPreRegion2 ?? d.preRegion2),
     // Migrazione: chi aveva "Dove guardare" ON lo ritrova ON anche sul landscape.
     defaultWatchProvidersLandscape: d.defaultWatchProvidersLandscape ?? d.watchProvidersLandscape ?? d.defaultWatchProviders ?? d.watchProviders ?? false,
     defaultWatchProvidersMax: sanitizeWatchMax(d.defaultWatchProvidersMax ?? d.watchProvidersMax) ?? DEFAULT_WATCH_MAX,
@@ -1615,6 +1621,7 @@ export function defaultsToPayload(d: DefaultsState): Record<string, unknown> {
     // refresh. Regione assente = "" (lo schema non accetta null; sanitizeWatchRegion → null).
     watchProviders: d.defaultWatchProviders,
     watchRegion: d.defaultWatchRegion ?? "",
+    preRegion2: d.defaultPreRegion2 ?? "",
     watchProvidersLandscape: d.defaultWatchProvidersLandscape,
     watchProvidersMax: d.defaultWatchProvidersMax,
     typeIcon: d.defaultTypeIcon,
@@ -1996,6 +2003,9 @@ export function useDefaults() {
           if (currentStored?.defaultWatchProviders === undefined && currentStored?.watchProviders === undefined && typeof serverData.watchProviders === "boolean") {
             merged.defaultWatchProviders = serverData.watchProviders
             merged.defaultWatchRegion = typeof serverData.watchRegion === "string" ? serverData.watchRegion : null
+          }
+          if (currentStored?.defaultPreRegion2 === undefined && currentStored?.preRegion2 === undefined && typeof serverData.preRegion2 === "string") {
+            merged.defaultPreRegion2 = serverData.preRegion2
           }
           if (currentStored?.defaultWatchProvidersLandscape === undefined && currentStored?.watchProvidersLandscape === undefined && typeof serverData.watchProvidersLandscape === "boolean") {
             merged.defaultWatchProvidersLandscape = serverData.watchProvidersLandscape

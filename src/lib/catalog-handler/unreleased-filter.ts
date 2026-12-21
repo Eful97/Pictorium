@@ -81,12 +81,14 @@ async function resolveTmdbId(ref: { tmdbId: number } | { imdbId: string }, ctx: 
 
 export interface UnreleasedFilterCtx {
   regionCode: string
+  /** Paese secondario pre-digitale (`pr2`): digitale in uno dei due = visibile. */
+  extraRegionCode?: string | null
   lang: string
   apiKey?: string
 }
 
 async function isHidden(tmdbId: number, ctx: UnreleasedFilterCtx, signal: AbortSignal): Promise<boolean | null> {
-  const key = `${ctx.regionCode}:${tmdbId}`
+  const key = `${ctx.regionCode}:${ctx.extraRegionCode ?? ""}:${tmdbId}`
   const hit = verdicts.get(key)
   if (hit && hit.exp > Date.now()) return hit.hidden
   try {
@@ -104,6 +106,7 @@ async function isHidden(tmdbId: number, ctx: UnreleasedFilterCtx, signal: AbortS
       title: d.title || d.name || null,
       theatricalDate,
       regionCode: ctx.regionCode,
+      extraRegionCode: ctx.extraRegionCode,
       apiKey: ctx.apiKey,
       signal,
       timeoutMs: PER_TITLE_TIMEOUT_MS,

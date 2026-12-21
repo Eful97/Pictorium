@@ -292,6 +292,7 @@ export function buildStremioPosterUrl(input: BuildStremioPosterUrlInput): URL {
     bottomAnchor: eff?.bottomAnchor ?? sd.bottomAnchor,
     preRelease: sd.preRelease,
     preEffects: sd.preEffects,
+    preRegion2: sd.preRegion2,
     // hideLogo viaggia solo sul banner (il chiamante lo imposta insieme a
     // forceShape): poster/preview/Stremio non lo vedono mai.
     hideLogo: input.hideLogo,

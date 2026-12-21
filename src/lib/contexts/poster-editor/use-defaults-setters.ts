@@ -166,6 +166,8 @@ export function useEditorDefaultsSetters(defaults: EditorDefaults) {
   const setDefaultWatchProviders = useDefaultsSetter(update, "defaultWatchProviders")
   const setDefaultWatchRegion = useCallback(
     (v: string | null) => update({ defaultWatchRegion: v }), [update])
+  const setDefaultPreRegion2 = useCallback(
+    (v: string | null) => update({ defaultPreRegion2: v }), [update])
   const setDefaultWatchProvidersLandscape = useDefaultsSetter(update, "defaultWatchProvidersLandscape")
   const setDefaultWatchProvidersMax = useCallback(
     (v: number) => update({ defaultWatchProvidersMax: v }), [update])
@@ -239,7 +241,7 @@ export function useEditorDefaultsSetters(defaults: EditorDefaults) {
     setDefaultCustomRatingEndpoint, setDefaultCustomRatingApiKeyHeader, setDefaultRatingSources,
     setDefaultSeparateRatings, setDefaultSeparateRatingsStyle, setDefaultPosterLayout,
     setDefaultPosterFreshScope, setDefaultSashOrder, setDefaultDisabledContentTags,
-    setDefaultDisabledNetworks, setDefaultWatchProviders, setDefaultWatchRegion,
+    setDefaultDisabledNetworks, setDefaultWatchProviders, setDefaultWatchRegion, setDefaultPreRegion2,
     setDefaultWatchProvidersLandscape, setDefaultWatchProvidersMax, setDefaultRankTrend,
     setDefaultRankTrendLandscape, setDefaultTypeIcon, setDefaultTypeIconLandscape, setDefaultAutoRotateClean,
     setDefaultRotationIncludeNonClean, setDefaultRotationIncludeOriginal, setDefaultAutoRotateBackdrop,

@@ -372,6 +372,8 @@ export interface ServerDefaults extends FrameFields, LandFrameFields, VariantFra
   preRelease?: boolean
   /** Effetti pre-digitale (`prefx`: sottoinsieme di "bgl" o "0"). Assente = tutti. */
   preEffects?: string
+  /** Paese secondario del rilevamento pre-digitale (`pr2`): digitale in uno dei due = già disponibile. */
+  preRegion2?: string
   ribbonSide?: "left" | "right"
   /** Nastro stile Netflix all'angolo (false = badge classifica centrato). Default ON. */
   ribbonEnabled?: boolean

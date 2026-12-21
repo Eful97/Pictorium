@@ -32,6 +32,7 @@ export interface LocalConfigTokenInput {
   readonly disabledNetworks?: readonly string[]
   readonly watchProviders?: boolean
   readonly watchRegion?: string | null
+  readonly preRegion2?: string | null
   /** UI language: profileless multi-user can't persist it as a server default, so it travels in the token. */
   readonly lang?: string
 }
@@ -125,6 +126,7 @@ export function useLocalConfigToken(input: LocalConfigTokenInput): LocalConfigTo
         ...(input.watchProviders === true
           ? { watchProviders: true, ...(input.watchRegion ? { watchRegion: input.watchRegion } : {}) }
           : {}),
+        ...(input.preRegion2 ? { preRegion2: input.preRegion2 } : {}),
         ...(input.lang ? { lang: input.lang } : {}),
       })
       if (cancelled) return
@@ -148,7 +150,7 @@ export function useLocalConfigToken(input: LocalConfigTokenInput): LocalConfigTo
     return () => {
       cancelled = true
     }
-  }, [input.streamingSelections, input.customCatalogs, input.rankingSourceMovie, input.rankingSourceSeries, input.catalogShapes, input.catalogShowEmojis, input.hideUnreleasedMovies, input.seasonalHalloweenKeywords, input.seasonalChristmasKeywords, input.disabledContentTags, input.disabledNetworks, input.watchProviders, input.watchRegion, input.lang])
+  }, [input.streamingSelections, input.customCatalogs, input.rankingSourceMovie, input.rankingSourceSeries, input.catalogShapes, input.catalogShowEmojis, input.hideUnreleasedMovies, input.seasonalHalloweenKeywords, input.seasonalChristmasKeywords, input.disabledContentTags, input.disabledNetworks, input.watchProviders, input.watchRegion, input.preRegion2, input.lang])
 
   return { token, status }
 }
