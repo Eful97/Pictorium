@@ -47,12 +47,42 @@ describe("DataPanel personal keys opt-ins", () => {
     renderDataPanel({ exportData, setSettingsOpen })
     // Default: explicit false.
     fireEvent.click(screen.getByText(t("ui.exportJson")))
-    expect(exportData).toHaveBeenCalledWith({ includePersonalKeys: false })
+    expect(exportData).toHaveBeenCalledWith(expect.objectContaining({ includePersonalKeys: false }))
     expect(setSettingsOpen).toHaveBeenCalledWith(false)
     // Opt-in.
     fireEvent.click(checkboxes().includeExport)
     fireEvent.click(screen.getByText(t("ui.exportJson")))
-    expect(exportData).toHaveBeenLastCalledWith({ includePersonalKeys: true })
+    expect(exportData).toHaveBeenLastCalledWith(expect.objectContaining({ includePersonalKeys: true }))
+  })
+
+  it("export passes the chosen sections (all on by default)", () => {
+    const exportData = vi.fn()
+    renderDataPanel({ exportData })
+    fireEvent.click(screen.getByText(t("ui.exportJson")))
+    expect(exportData).toHaveBeenLastCalledWith({
+      includePersonalKeys: false,
+      sections: { settings: true, catalogs: true, posters: true, thumbnails: true, orderings: true },
+    })
+    fireEvent.click(screen.getByRole("checkbox", { name: t("ui.myPosters") }))
+    fireEvent.click(screen.getByRole("checkbox", { name: t("ui.orderingsNav") }))
+    fireEvent.click(screen.getByText(t("ui.exportJson")))
+    expect(exportData).toHaveBeenLastCalledWith({
+      includePersonalKeys: false,
+      sections: { settings: true, catalogs: true, posters: false, thumbnails: true, orderings: false },
+    })
+  })
+
+  it("disables export when no section is selected", () => {
+    const exportData = vi.fn()
+    renderDataPanel({ exportData })
+    for (const key of ["ui.settingsGlobal", "ui.catalogs", "ui.myPosters", "ui.thumbnailsNav", "ui.orderingsNav"]) {
+      fireEvent.click(screen.getByRole("checkbox", { name: t(key) }))
+    }
+    const btn = screen.getByText(t("ui.exportJson")).closest("button") as HTMLButtonElement
+    expect(btn).toBeDisabled()
+    expect(screen.getByText(t("ui.backupNothingSelected"))).toBeInTheDocument()
+    fireEvent.click(btn)
+    expect(exportData).not.toHaveBeenCalled()
   })
 
   it("import passes the flags snapshot and closes settings", () => {

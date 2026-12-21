@@ -6,10 +6,74 @@ import { usePSelector } from "@/lib/context"
 import { useT } from "@/lib/contexts/TranslationContext"
 import { ApiError, http } from "@/lib/http"
 import { requestOnboardingReplay } from "@/lib/onboarding-progress"
-import { MenuItem } from "@/components/ui"
 import { adminAuthHeaders, hasAdminToken } from "@/lib/admin-token"
 import type { BackupExportOptions, BackupImportOptions } from "@/lib/useMappingsStore"
-import { Activity, ChevronDown, Database, Download, ExternalLink, Flame, Trash2, Upload, Wand2 } from "lucide-react"
+import {
+  ALL_BACKUP_SECTIONS,
+  hasOrderingData,
+  hasThumbnailData,
+  type BackupSection,
+  type BackupSections,
+} from "@/lib/backup-sections"
+import { isPosterMapping } from "@/lib/types"
+import {
+  Activity, ArrowUpDown, Check, ChevronDown, Database, Download, ExternalLink, Flame, Images, KeyRound,
+  LayoutGrid, Library, SlidersHorizontal, Trash2, Upload, Wand2,
+} from "lucide-react"
+
+/** Tessera di una sezione del backup: checkbox reale (accessibile) con aspetto a scheda. */
+function SectionTile({ icon, title, desc, count, checked, onChange }: {
+  icon: ReactNode
+  title: string
+  desc: string
+  count?: number
+  checked: boolean
+  onChange: (v: boolean) => void
+}) {
+  return (
+    <label
+      className={`relative flex items-start gap-3 p-3 rounded-xl border cursor-pointer touch-manipulation transition duration-150 active:scale-[0.99] focus-within:ring-2 focus-within:ring-accent-orange/60 ${
+        checked
+          ? "border-accent-orange/60 bg-accent-orange/[0.08] shadow-[0_0_0_1px_rgba(255,255,255,0.02)]"
+          : "border-white/[0.08] bg-white/[0.03] hover:bg-white/[0.06]"
+      }`}
+    >
+      <input
+        type="checkbox"
+        aria-label={title}
+        checked={checked}
+        onChange={(e) => onChange(e.target.checked)}
+        className="sr-only"
+      />
+      <span
+        className={`w-9 h-9 shrink-0 rounded-lg flex items-center justify-center transition ${
+          checked ? "bg-accent-orange/20 text-accent-orange" : "bg-white/[0.06] text-zinc-400"
+        }`}
+      >
+        {icon}
+      </span>
+      <span className="min-w-0 flex-1 pr-6">
+        <span className="flex items-center gap-2">
+          <span className="text-[13px] font-semibold text-zinc-100 leading-tight">{title}</span>
+          {count !== undefined && (
+            <span className="text-[10px] font-mono tabular-nums text-zinc-400 bg-white/[0.06] px-1.5 py-0.5 rounded-md">
+              {count}
+            </span>
+          )}
+        </span>
+        <span className="block text-[11px] text-zinc-400 leading-snug mt-0.5">{desc}</span>
+      </span>
+      <span
+        aria-hidden="true"
+        className={`absolute top-2.5 right-2.5 w-5 h-5 rounded-full flex items-center justify-center border transition ${
+          checked ? "bg-accent-orange border-accent-orange text-black" : "border-white/20 text-transparent"
+        }`}
+      >
+        <Check className="w-3 h-3" strokeWidth={3} />
+      </span>
+    </label>
+  )
+}
 
 /** Scheda Dati & Cache (backup, chiavi API, diagnostica). Estratta da SettingsPanel con il suo stato locale. */
 export function DataPanel({ active, exportData, importData, setSettingsOpen, requestAction, afterBackup }: {
@@ -41,6 +105,16 @@ export function DataPanel({ active, exportData, importData, setSettingsOpen, req
   const [includeKeysExport, setIncludeKeysExport] = useState(false)
   const [importKeys, setImportKeys] = useState(false)
   const [overwriteKeys, setOverwriteKeys] = useState(false)
+  // Sezioni del backup: tutte incluse di default, l'utente toglie ciò che non serve.
+  const [sections, setSections] = useState<BackupSections>({ ...ALL_BACKUP_SECTIONS })
+  const toggleSection = (key: BackupSection) => (v: boolean) => setSections((prev) => ({ ...prev, [key]: v }))
+  const anySection = Object.values(sections).some(Boolean)
+  const allMappings = usePSelector((v) => v.allMappings)
+  const counts = {
+    posters: (allMappings ?? []).filter(isPosterMapping).length,
+    thumbnails: (allMappings ?? []).filter(hasThumbnailData).length,
+    orderings: (allMappings ?? []).filter(hasOrderingData).length,
+  }
   const [cacheCount, setCacheCount] = useState<number | null>(null)
   // Disclosure "Diagnostica & manutenzione": chiusa di default, contenuto
   // SMONTATO (niente DOM né fetch finché l'utente non la apre).
@@ -123,13 +197,62 @@ export function DataPanel({ active, exportData, importData, setSettingsOpen, req
           <span>{t("ui.statusDataFile")}</span>
         </span>
         <p className="text-[11px] text-zinc-400 leading-relaxed -mt-1.5">{t("ui.dataFileHint")}</p>
-        <p data-testid="data-panel-scope" className="text-[11px] text-muted leading-relaxed">
-          {t("ui.backupKeysPlaintextWarn")}
-        </p>
+        {/* Sezioni incluse nell'esportazione. L'import applica invece tutto ciò
+            che trova nel file, fondendo i record per campo. */}
+        <div className="space-y-2 pt-1">
+          <p className="text-[11px] font-semibold uppercase tracking-wider text-zinc-500">{t("ui.backupSectionsTitle")}</p>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            <SectionTile
+              icon={<SlidersHorizontal className="w-4 h-4" />}
+              title={t("ui.settingsGlobal")}
+              desc={t("ui.backupSecSettingsDesc")}
+              checked={sections.settings}
+              onChange={toggleSection("settings")}
+            />
+            <SectionTile
+              icon={<Library className="w-4 h-4" />}
+              title={t("ui.catalogs")}
+              desc={t("ui.backupSecCatalogsDesc")}
+              checked={sections.catalogs}
+              onChange={toggleSection("catalogs")}
+            />
+            <SectionTile
+              icon={<LayoutGrid className="w-4 h-4" />}
+              title={t("ui.myPosters")}
+              desc={t("ui.backupSecPostersDesc")}
+              count={counts.posters}
+              checked={sections.posters}
+              onChange={toggleSection("posters")}
+            />
+            <SectionTile
+              icon={<Images className="w-4 h-4" />}
+              title={t("ui.thumbnailsNav")}
+              desc={t("ui.backupSecThumbnailsDesc")}
+              count={counts.thumbnails}
+              checked={sections.thumbnails}
+              onChange={toggleSection("thumbnails")}
+            />
+            <SectionTile
+              icon={<ArrowUpDown className="w-4 h-4" />}
+              title={t("ui.orderingsNav")}
+              desc={t("ui.backupSecOrderingsDesc")}
+              count={counts.orderings}
+              checked={sections.orderings}
+              onChange={toggleSection("orderings")}
+            />
+          </div>
+        </div>
         {/* Personal API keys (device only, never server keys): consent first,
             separate opt-ins, all OFF by default. Overwrite is only meaningful
             with import enabled and resets when import is unchecked. */}
-        <div className="space-y-1 pt-1">
+        <div className="rounded-xl border border-white/[0.08] bg-black/20 p-3 space-y-1">
+          <p className="flex items-center gap-2 text-xs font-semibold text-zinc-200">
+            <KeyRound className="w-3.5 h-3.5 text-amber-400" />
+            <span>{t("ui.backupPersonalKeysTitle")}</span>
+          </p>
+          <p data-testid="data-panel-scope" className="text-[11px] text-muted leading-relaxed">
+            {t("ui.backupKeysPlaintextWarn")}
+          </p>
           <label className="flex items-start gap-2 py-1 cursor-pointer touch-manipulation">
             <input
               type="checkbox"
@@ -163,28 +286,38 @@ export function DataPanel({ active, exportData, importData, setSettingsOpen, req
             <span className="text-xs text-zinc-300 leading-relaxed">{t("ui.backupOverwritePersonalKeys")}</span>
           </label>
         </div>
-        <div className="grid grid-cols-2 gap-2.5 pt-1">
-          <MenuItem
-            icon={<Download className="w-4 h-4 text-accent-orange" />}
-            label={t("ui.exportJson")}
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1">
+          <button
+            type="button"
+            disabled={!anySection}
             onClick={() => {
               guarded(() => {
-                exportData({ includePersonalKeys: includeKeysExport })
+                exportData({ includePersonalKeys: includeKeysExport, sections })
                 setSettingsOpen(false)
               })
             }}
-          />
-          <MenuItem
-            icon={<Upload className="w-4 h-4 text-blue-400" />}
-            label={t("ui.importJson")}
+            className="flex items-center justify-center gap-2 px-4 py-2.5 min-h-[44px] rounded-xl text-xs sm:text-sm font-semibold bg-accent-orange text-black hover:brightness-110 active:scale-[0.98] transition shadow-sm cursor-pointer touch-manipulation disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:brightness-100"
+          >
+            <Download className="w-4 h-4" />
+            <span>{t("ui.exportJson")}</span>
+          </button>
+          <button
+            type="button"
             onClick={() => {
               guarded(() => {
                 importData({ importPersonalKeys: importKeys, overwritePersonalKeys: importKeys && overwriteKeys })
                 setSettingsOpen(false)
               })
             }}
-          />
+            className="flex items-center justify-center gap-2 px-4 py-2.5 min-h-[44px] rounded-xl text-xs sm:text-sm font-semibold bg-white/[0.06] text-zinc-100 hover:bg-white/[0.1] active:scale-[0.98] transition border border-white/[0.1] cursor-pointer touch-manipulation"
+          >
+            <Upload className="w-4 h-4 text-blue-400" />
+            <span>{t("ui.importJson")}</span>
+          </button>
         </div>
+        <p className="text-[11px] text-zinc-400 leading-relaxed -mt-1">
+          {anySection ? t("ui.backupImportHint") : t("ui.backupNothingSelected")}
+        </p>
         <button
           type="button"
           data-testid="repeat-setup"
