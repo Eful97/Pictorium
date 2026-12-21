@@ -1040,6 +1040,8 @@
   "ui.tvdbKeyPlaceholder": "Inserisci chiave API TheTVDB...",
   "ui.episodeMetadataSource": "Fonte Metadati Episodi",
   "ui.episodeMetadataSourceHint": "Usa TheTVDB o TMDB per le copertine (screenshot) e le trame degli episodi.",
+  "ui.plotSource": "Fonte Trama",
+  "ui.plotSourceHint": "Da dove prendere la trama del titolo: TMDB o TheTVDB (serve la chiave TVDB). Se la fonte scelta non ha la trama, si usa TMDB.",
   "ui.episodeThumbnails": "Miniature episodi",
   "ui.thumbnailsZoneSubtitle": "Titoli con miniature episodi personalizzate. Modificare qui non tocca mai il poster.",
   "ui.thumbnailsZoneEmpty": "Nessuna miniatura episodio personalizzata. Apri un poster e usa Miniature episodi per personalizzarle.",

@@ -980,6 +980,8 @@
   "ui.tvdbKeyPlaceholder": "TheTVDB API 키 입력...",
   "ui.episodeMetadataSource": "에피소드 메타데이터 소스",
   "ui.episodeMetadataSourceHint": "에피소드 이미지(스크린샷)와 개요에 TheTVDB 또는 TMDB를 사용합니다.",
+  "ui.plotSource": "줄거리 소스",
+  "ui.plotSourceHint": "작품 줄거리를 가져올 곳: TMDB 또는 TheTVDB(TVDB 키 필요). 선택한 소스에 줄거리가 없으면 TMDB를 사용합니다.",
   "ui.episodeThumbnails": "Episode thumbnails",
   "ui.thumbnailsZoneSubtitle": "에피소드 썸네일을 사용자 지정한 제목. 여기서 편집해도 포스터는 변경되지 않습니다.",
   "ui.thumbnailsZoneEmpty": "아직 사용자 지정한 에피소드 썸네일이 없습니다. 포스터를 열고 에피소드 썸네일을 사용하세요.",

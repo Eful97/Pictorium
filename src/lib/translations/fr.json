@@ -936,6 +936,8 @@
   "ui.tvdbKeyPlaceholder": "Saisissez la clé API TheTVDB...",
   "ui.episodeMetadataSource": "Source des métadonnées d'épisodes",
   "ui.episodeMetadataSourceHint": "Utiliser TheTVDB ou TMDB pour les visuels (captures) et les résumés des épisodes.",
+  "ui.plotSource": "Source du synopsis",
+  "ui.plotSourceHint": "D'où vient le synopsis du titre : TMDB ou TheTVDB (clé TVDB requise). Si la source choisie n'a pas de synopsis, TMDB est utilisé.",
   "ui.episodeThumbnails": "Episode thumbnails",
   "ui.thumbnailsZoneSubtitle": "Titres avec des miniatures d’épisodes personnalisées. Modifier ici ne touche jamais l’affiche.",
   "ui.thumbnailsZoneEmpty": "Aucune miniature d’épisode personnalisée pour l’instant. Ouvrez une affiche et utilisez Miniatures d’épisodes pour les personnaliser.",

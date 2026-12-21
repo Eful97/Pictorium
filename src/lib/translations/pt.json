@@ -980,6 +980,8 @@
   "ui.tvdbKeyPlaceholder": "Digite a chave API TheTVDB...",
   "ui.episodeMetadataSource": "Fonte de metadados de episódios",
   "ui.episodeMetadataSourceHint": "Usa TheTVDB ou TMDB para capas (screenshots) e sinopses dos episódios.",
+  "ui.plotSource": "Fonte da sinopse",
+  "ui.plotSourceHint": "De onde vem a sinopse do título: TMDB ou TheTVDB (requer chave TVDB). Se a fonte escolhida não tiver sinopse, usa-se o TMDB.",
   "ui.episodeThumbnails": "Episode thumbnails",
   "ui.thumbnailsZoneSubtitle": "Títulos com miniaturas de episódios personalizadas. Editar aqui nunca altera o pôster.",
   "ui.thumbnailsZoneEmpty": "Ainda não há miniaturas de episódios personalizadas. Abra um pôster e use Miniaturas de episódios para personalizá-las.",

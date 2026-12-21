@@ -150,6 +150,7 @@ const USER_SAVED = {
   posterShape: "poster",
   logoAlign: null,
   episodeMetadataSource: "tvdb",
+  plotSource: "tmdb",
   episodeThumbnails: false,
   // Miniature visual choices: always explicit in the payload (renderer
   // defaults), so the fixture must carry them to stay byte-equal.

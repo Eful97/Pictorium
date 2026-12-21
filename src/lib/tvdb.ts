@@ -122,6 +122,7 @@ export function clearTvdbCache(): void {
   movieIdCache.clear()
   episodesCache.clear()
   seasonTypesCache.clear()
+  overviewCache.clear()
   artworksCache.clear()
   tvdbBreaker.reset()
 }
@@ -495,6 +496,49 @@ export async function getTvdbSeasonTypes(tvdbSeriesId: number, apiKey: string, s
   } catch (e) {
     log.error("TVDB seasonTypes exception", { error: e instanceof Error ? e.message : String(e) })
     return []
+  }
+}
+
+// Overview cache: (kind:tvdbId:lang -> trama | "" se TVDB non la ha)
+const overviewCache = new Map<string, { overview: string; expiry: number }>()
+
+/**
+ * Trama TVDB del titolo (`/series|movies/{id}/translations/{lang}`), `lang`
+ * = codice a 3 lettere (`tvdbLanguageForContentLanguage`). null = non
+ * disponibile (id non risolto, traduzione assente, errore/breaker): il
+ * chiamante ricade sulla trama TMDB. Fail-open, mai throw.
+ */
+export async function getTvdbOverview(
+  kind: "series" | "movie",
+  remoteId: string,
+  lang: string,
+  apiKey: string,
+  signal?: AbortSignal,
+): Promise<string | null> {
+  try {
+    const tvdbId = kind === "series"
+      ? await getTvdbSeriesId(remoteId, apiKey, signal)
+      : await getTvdbMovieId(remoteId, apiKey, signal)
+    if (!tvdbId) return null
+    const cacheKey = `ov:${kind}:${tvdbId}:${lang}`
+    const cached = overviewCache.get(cacheKey)
+    if (cached && Date.now() < cached.expiry) return cached.overview || null
+
+    const token = await getTvdbToken(apiKey, signal)
+    if (!token) return null
+    const res = await tvdbFetch(
+      `${TVDB_API}/${kind === "series" ? "series" : "movies"}/${tvdbId}/translations/${encodeURIComponent(lang)}`,
+      { headers: { Authorization: `Bearer ${token}`, Accept: "application/json" } },
+      TVDB_TIMEOUT_MS,
+      signal,
+    )
+    if (!res) return null
+    const json = await res.json()
+    const overview = typeof json?.data?.overview === "string" ? json.data.overview.trim() : ""
+    setBounded(overviewCache, cacheKey, { overview, expiry: Date.now() + CACHE_TTL_EPISODES }, MAX_EPISODE_ENTRIES)
+    return overview || null
+  } catch {
+    return null
   }
 }
 

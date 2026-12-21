@@ -206,6 +206,7 @@ export function useEditorDefaultsSetters(defaults: EditorDefaults) {
   const setDefaultPosterShape = useDefaultsSetter(update, "defaultPosterShape")
   const setDefaultLogoAlign = useDefaultsSetter(update, "defaultLogoAlign")
   const setDefaultEpisodeMetadataSource = useDefaultsSetter(update, "defaultEpisodeMetadataSource")
+  const setDefaultPlotSource = useDefaultsSetter(update, "defaultPlotSource")
   const setDefaultEpisodeThumbnails = useDefaultsSetter(update, "defaultEpisodeThumbnails")
   const setDefaultRegion = useDefaultsSetter(update, "defaultRegion")
   const setDefaultDateFormat = useDefaultsSetter(update, "defaultDateFormat")
@@ -248,7 +249,7 @@ export function useEditorDefaultsSetters(defaults: EditorDefaults) {
     setDefaultLogoAnchor, setDefaultQualityAnchor, setDefaultSeparateAnchor, setDefaultTopBadgeAnchor,
     setDefaultExtraBadgeAnchor, setDefaultBottomAnchor, setDefaultNetworkLogoFollowTitle,
     setDefaultPreRelease, setDefaultPreEffects, setDefaultRibbonSide, setDefaultRibbonEnabled, setDefaultPosterShape,
-    setDefaultLogoAlign, setDefaultEpisodeMetadataSource, setDefaultEpisodeThumbnails, setDefaultRegion,
+    setDefaultLogoAlign, setDefaultEpisodeMetadataSource, setDefaultPlotSource, setDefaultEpisodeThumbnails, setDefaultRegion,
     setDefaultDateFormat, setDefaultImageQualityPortrait, setDefaultImageQualityLandscape,
     setDefaultImageQualityThumbnail, setDefaultGenreTopWhenFree, setDefaultBadgeOverflow,
   }

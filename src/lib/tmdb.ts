@@ -192,6 +192,8 @@ const tmdbDetailsSchema = z.object({
   original_language: z.string().optional(),
   networks: z.array(tmdbCompanySchema).optional(),
   production_companies: z.array(tmdbCompanySchema).optional(),
+  production_countries: z.array(z.object({ name: z.string().optional() }).passthrough()).optional(),
+  created_by: z.array(z.object({ name: z.string().optional() }).passthrough()).optional(),
 }).passthrough()
 
 // Stessa cosa per i gruppi di episodi: struttura annidata, tutto opzionale
@@ -1223,6 +1225,8 @@ export interface TMDBDetails {
   number_of_episodes?: number
   networks?: { id: number; name: string; logo_path: string | null; origin_country: string }[]
   production_companies?: { id: number; name: string; logo_path: string | null; origin_country: string }[]
+  production_countries?: { iso_3166_1?: string; name: string }[]
+  created_by?: { id?: number; name: string }[]
   original_language?: string
   poster_path?: string | null
   seasons?: { id: number; season_number: number; name: string; episode_count: number; air_date?: string; poster_path?: string | null }[]

@@ -980,6 +980,8 @@
   "ui.tvdbKeyPlaceholder": "أدخل مفتاح TheTVDB API...",
   "ui.episodeMetadataSource": "مصدر بيانات الحلقات",
   "ui.episodeMetadataSourceHint": "استخدم TheTVDB أو TMDB لأغلفة الحلقات وملخصاتها.",
+  "ui.plotSource": "مصدر القصة",
+  "ui.plotSourceHint": "من أين تؤخذ قصة العنوان: TMDB أو TheTVDB (يتطلب مفتاح TVDB). إذا لم يكن للمصدر المختار قصة، يُستخدم TMDB.",
   "ui.episodeThumbnails": "Episode thumbnails",
   "ui.thumbnailsZoneSubtitle": "عناوين بصور حلقات مصغرة مخصصة. التعديل هنا لا يمس الملصق أبدًا.",
   "ui.thumbnailsZoneEmpty": "لا توجد صور حلقات مصغرة مخصصة بعد. افتح ملصقًا واستخدم صور الحلقات المصغرة.",

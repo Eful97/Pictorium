@@ -980,6 +980,8 @@
   "ui.tvdbKeyPlaceholder": "Wpisz klucz API TheTVDB...",
   "ui.episodeMetadataSource": "Źródło metadanych odcinków",
   "ui.episodeMetadataSourceHint": "Użyj TheTVDB lub TMDB dla okładek odcinków (screeny) i opisów odcinków.",
+  "ui.plotSource": "Źródło opisu fabuły",
+  "ui.plotSourceHint": "Skąd pochodzi opis fabuły tytułu: TMDB lub TheTVDB (wymaga klucza TVDB). Jeśli wybrane źródło nie ma opisu, używany jest TMDB.",
   "ui.episodeThumbnails": "Episode thumbnails",
   "ui.thumbnailsZoneSubtitle": "Tytuły z niestandardowymi miniaturami odcinków. Edycja tutaj nigdy nie zmienia plakatu.",
   "ui.thumbnailsZoneEmpty": "Brak niestandardowych miniatur odcinków. Otwórz plakat i użyj Miniatur odcinków, aby je dostosować.",

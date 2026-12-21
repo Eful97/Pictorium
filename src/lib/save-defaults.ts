@@ -147,6 +147,7 @@ export async function saveDefaults(ed: PosterEditorCtx): Promise<boolean> {
     preEffects: canonicalPreEffects(ed.defaultPreEffects) ?? PRE_EFFECTS_ALL,
     defaultRibbonSide: ed.defaultRibbonSide,
     defaultEpisodeMetadataSource: ed.defaultEpisodeMetadataSource,
+    plotSource: ed.defaultPlotSource,
     episodeThumbnails: ed.defaultEpisodeThumbnails,
     // Miniature visual choices (WYSIWYG parity with /meta): the manual save
     // carries the same live values the settings preview emits.

@@ -70,11 +70,22 @@ verde e il budget va considerato quando si aggiungono campi al manifest.
 - **`contactEmail`**: da `PICTORIUM_CONTACT_EMAIL` (fallback legacy
   `POSTERIUM_CONTACT_EMAIL` via `envWithFallback`), incluso solo se è un
   indirizzo plausibile; senza env il campo è omesso (nessun contatto inventato).
-- **`meta.links`**: categorie canoniche stremio-core `Genres` e `imdb`. I generi
-  aprono `stremio:///discover/<manifest-encoded>/<type>/pictorium-jw-*?genre=...`
-  (stessa forma di Cinemeta); l'IMDb link compare solo con un `tt` valido. Il
-  body meta porta il frammento cache `:lk1` per non servire per 12h i body
-  precedenti privi di `links`.
+- **`meta.links`**: categorie canoniche stremio-core `Genres`, `Directors`,
+  `Writers`, `Cast` e `imdb`. I generi aprono
+  `stremio:///discover/<manifest-encoded>/<type>/pictorium-jw-*?genre=...`
+  (stessa forma di Cinemeta); i chip persone aprono
+  `stremio:///search?search=<nome>` (nomi deduplicati, cast = primi 10 di TMDB
+  `credits`); l'IMDb link compare solo con un `tt` valido. Studi e network non
+  hanno categoria Stremio: niente chip, solo riga di descrizione. Il body meta
+  porta il frammento cache `:lk1` per non servire per 12h i body precedenti
+  privi di `links`.
+- **`meta.description`** (`lib/meta-extras.ts`, zero richieste in più: tutto da
+  `getFullDetails`): trama + riga vuota + righe finali `Cast` (primi 5 con
+  personaggio), `Creato da`/`Network` (solo serie), `Produzione` (studi · paesi);
+  righe senza dati omesse, etichette IT per lingua `it*`, altrimenti EN. Trama:
+  lingua scelta → `en-US` (una `getDetails`, solo se vuota e lingua non inglese,
+  fail-open) → tagline. `meta.cast` resta solo nomi (i personaggi stanno solo
+  nella descrizione).
 
 ### Regola `skip` < 100 item
 
@@ -95,7 +106,7 @@ pubblicizza. È questa rimozione a tenere lo spazio default sotto gli 8 KB.
 - [ ] Manifest default <8192 byte e linter inline verde.
 - [ ] `background` assoluto e ≥1024×786; `logo` assoluto.
 - [ ] `contactEmail` solo da env valida.
-- [ ] `/meta` con `links` `Genres`/`imdb` quando applicabili.
+- [ ] `/meta` con `links` `Genres`/`Directors`/`Writers`/`Cast`/`imdb` quando applicabili.
 
 ## Flusso per catalogo
 
@@ -869,9 +880,10 @@ chiave d'istanza condivisa) resta valida per quel caso.
   sul refresh schedulato del tag `catalog`); catalogo **vuoto** → 60 s.
 - Cache meta (`meta-handler.ts`): key include `episodeGroupId:updatedAt` del
   mapping (film e serie) così save poster/ordinamento invalidano anche
-  cross-instance; frammento `:mhv2` (dual-format: `landscapePoster` accanto al
-  `poster` portrait; `mhv1` senza la coppia non viene più letto e scade col
-  TTL; storicamente `mhv1` = hints video film) TTL 12h.
+  cross-instance; frammento `:mhv4` (`mhv2` = dual-format: `landscapePoster`
+  accanto al `poster` portrait; `mhv4` = descrizione con righe finali e chip
+  persone: i body precedenti non vengono più letti e scadono col TTL;
+  storicamente `mhv1` = hints video film) TTL 12h.
 - Su deploy multi-istanza (Vercel serverless) la `cacheInvalidate("stremio")`
   del save non raggiunge le altre istanze: il cache key catalogo include anche
   epoch globale (`lib/catalog-epoch.ts`, bump su ogni scrittura
