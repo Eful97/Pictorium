@@ -342,6 +342,8 @@ describe("ready snapshots are complete (unit)", () => {
   it("Apple/BetterPoster/Glass carry every preset-contract key", () => {
     for (const values of [APPLE_VISUAL_DEFAULTS, BETTER_POSTER_VISUAL_DEFAULTS, MONO_VISUAL_DEFAULTS]) {
       for (const key of Object.keys(visualPresetValuesSchema.shape)) {
+        // Settings > Poster is personal, not part of the preset contract.
+        if (["defaultUppercaseTop", "defaultUppercaseBottom", "defaultAutoWordmark", "defaultPortraitFitEnabled", "defaultLandscapeFitEnabled"].includes(key)) continue
         expect(values as unknown as Record<string, unknown>, key).toHaveProperty(key)
       }
     }

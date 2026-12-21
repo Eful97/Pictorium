@@ -3,6 +3,7 @@ import { BETTER_POSTER_VISUAL_DEFAULTS } from "@/lib/default-visual-presets"
 import {
   applyPersonalLandscapeIsolated,
   applyPersonalPortraitIsolated,
+  captureVisualPreset,
   normalizePersonalPreset,
   personalLandscapeFlatPatch,
   personalPortraitPatch,
@@ -16,6 +17,10 @@ const owned = (): VisualPresetValues => ({
   ...base(),
   defaultRatingSources: ["imdb", "letterboxd"],
   defaultBadgeGenreShort: true,
+  defaultBadgeSkipAnimationGenre: true,
+  defaultBadgeSecondGenre: true,
+  defaultGenreSeparator: "slash",
+  defaultGenreStarTone: "mono",
   defaultUppercaseTop: true,
   defaultSeparateNativeScale: true,
   defaultUppercaseBottom: true,
@@ -35,6 +40,10 @@ const live = (): VisualPresetValues => ({
   ...base(),
   defaultRatingSources: ["tmdb"],
   defaultBadgeGenreShort: false,
+  defaultBadgeSkipAnimationGenre: false,
+  defaultBadgeSecondGenre: false,
+  defaultGenreSeparator: "auto",
+  defaultGenreStarTone: "auto",
   defaultUppercaseTop: false,
   defaultSeparateNativeScale: false,
   defaultUppercaseBottom: false,
@@ -52,9 +61,11 @@ const live = (): VisualPresetValues => ({
 })
 
 const GLOBALS = [
-  "defaultRatingSources", "defaultUppercaseTop", "defaultSeparateNativeScale", "defaultUppercaseBottom",
-  "defaultGenreTopWhenFree", "defaultAutoWordmark", "defaultSepColor",
+  "defaultRatingSources", "defaultSeparateNativeScale", "defaultGenreTopWhenFree", "defaultSepColor",
+  "defaultGenreSeparator", "defaultGenreStarTone",
 ] as const
+/** Settings > Poster: personal to the space, never written by a preset apply. */
+const POSTER_TAB = ["defaultUppercaseTop", "defaultUppercaseBottom", "defaultAutoWordmark", "defaultPortraitFitEnabled", "defaultLandscapeFitEnabled"] as const
 /** Per-shape on the server (`land ?? flat`): flat for portrait, landscape profile for landscape. */
 const SHAPE_KEYS: Record<string, string> = {
   defaultBadgeGenreShort: "badgeGenreShort",
@@ -79,8 +90,7 @@ describe("personal preset owns global look keys", () => {
     const want = owned() as unknown as Record<string, unknown>
     for (const key of GLOBALS) expect(next[key], key).toEqual(want[key])
     for (const key of Object.keys(SHAPE_KEYS)) expect(next[key], key).toEqual(want[key])
-    expect(next.defaultPortraitFitEnabled).toBe(false)
-    expect(next.defaultLandscapeFitEnabled).toBe(true) // other canvas stays live
+    for (const key of POSTER_TAB) expect(next[key], key).toEqual((live() as unknown as Record<string, unknown>)[key])
     expect(next.defaultRankTrend).toBe(true)
     expect(next.defaultAwardBadgeStyle).toBe("logo")
     const patch = personalPortraitPatch(owned()) as unknown as Record<string, unknown>
@@ -96,8 +106,7 @@ describe("personal preset owns global look keys", () => {
       expect(land[prof], prof).toEqual(want[flat])
       expect(next[flat], `${flat} portrait flat frozen`).toEqual((live() as unknown as Record<string, unknown>)[flat])
     }
-    expect(next.defaultLandscapeFitEnabled).toBe(false)
-    expect(next.defaultPortraitFitEnabled).toBe(true) // other canvas stays live
+    for (const key of POSTER_TAB) expect(next[key], key).toEqual((live() as unknown as Record<string, unknown>)[key])
     expect(next.defaultRankTrendLandscape).toBe(true)
     expect(next.defaultRankTrend).toBe(false) // portrait flat untouched
     expect((next.landscape as Record<string, unknown>).awardBadgeStyle).toBe("logo")
@@ -107,14 +116,15 @@ describe("personal preset owns global look keys", () => {
   it("legacy presets without the new keys fill factory values, never the live look", () => {
     const legacy: Record<string, unknown> = { ...base() }
     for (const key of [
-      "defaultBadgeGenreShort", "defaultUppercaseTop", "defaultSeparateNativeScale", "defaultUppercaseBottom", "defaultGenreTopWhenFree",
-      "defaultAutoWordmark", "defaultSepColor", "defaultBadgeOverflow", "defaultPreEffects",
+      "defaultBadgeGenreShort", "defaultBadgeSkipAnimationGenre", "defaultBadgeSecondGenre", "defaultGenreSeparator", "defaultGenreStarTone",
+      "defaultSeparateNativeScale", "defaultGenreTopWhenFree", "defaultSepColor", "defaultBadgeOverflow", "defaultPreEffects",
       "defaultWatchProvidersMax", "defaultRankTrend", "defaultAwardBadgeStyle",
     ]) delete legacy[key]
     const filled = normalizePersonalPreset(legacy as unknown as VisualPresetValues) as unknown as Record<string, unknown>
     expect(filled).toMatchObject({
-      defaultBadgeGenreShort: false, defaultUppercaseTop: false, defaultSeparateNativeScale: false, defaultUppercaseBottom: false,
-      defaultGenreTopWhenFree: false, defaultAutoWordmark: true, defaultSepColor: "auto",
+      defaultBadgeGenreShort: false, defaultBadgeSkipAnimationGenre: false, defaultBadgeSecondGenre: false,
+      defaultGenreSeparator: "auto", defaultGenreStarTone: "auto", defaultSeparateNativeScale: false,
+      defaultGenreTopWhenFree: false, defaultSepColor: "auto",
       defaultBadgeOverflow: "move", defaultPreEffects: "bgl", defaultWatchProvidersMax: 3,
       defaultRankTrend: false, defaultAwardBadgeStyle: "badge",
     })
@@ -136,9 +146,16 @@ describe("personal preset owns global look keys", () => {
   it("personalLandscapeFlatPatch carries what the Presets tab must commit besides the profile", () => {
     const applied = applyPersonalLandscapeIsolated(live(), owned())
     const flat = personalLandscapeFlatPatch(applied)
-    expect(flat).toMatchObject({ defaultRankTrendLandscape: true, defaultSepColor: "black", defaultLandscapeFitEnabled: false })
-    expect(flat).not.toHaveProperty("defaultPortraitFitEnabled")
+    expect(flat).toMatchObject({ defaultRankTrendLandscape: true, defaultSepColor: "black", defaultGenreSeparator: "slash" })
+    for (const key of POSTER_TAB) expect(flat, key).not.toHaveProperty(key)
     expect(flat).not.toHaveProperty("defaultRankTrend")
+  })
+
+  it("never captures the Poster tab: the live editor values do not enter a new preset", () => {
+    const captured = captureVisualPreset({ ...owned() } as never) as unknown as Record<string, unknown>
+    for (const key of POSTER_TAB) expect(captured, key).not.toHaveProperty(key)
+    expect(captured.defaultGenreSeparator).toBe("slash")
+    expect(captured).not.toHaveProperty("defaultLogoShadow")
   })
 
   it("never writes credentials, custom-rating endpoints, region, tags or networks", () => {

@@ -928,8 +928,6 @@ export function BadgeDefaultsSection({ active, shape, onPreviewFamilyChange, pre
       // Logo alignment stays Auto (never staged from a preset, even a legacy
       // one carrying an explicit value); the staged session normalizes anyway.
       defaultLogoAlign: null,
-      defaultPortraitFitEnabled: values.defaultPortraitFitEnabled,
-      defaultLandscapeFitEnabled: values.defaultLandscapeFitEnabled,
     } as unknown as VisualPresetValues, "landscape", { ...meta, kind: "ready" })
   }
 

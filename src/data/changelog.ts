@@ -34,6 +34,7 @@ export const CHANGELOG: ChangelogRelease[] = [
     date: "2026-12-21",
     title: "Release 2.0.5",
     items: [
+      { type: "feature", text: "Presets now save the genre separator, star tone, second genre and skip Animation choices, while the whole Poster tab stays personal to your space" },
       { type: "feature", text: "New Rating below genre style centers the genre and year on one line with the rating on the line under it" },
       { type: "fix", text: "The Corners genre style now follows the badge size slider, so it can be made larger or smaller" },
       { type: "fix", text: "On hosted instances the pre-digital preview, the second genre and the skip Animation switch now update the preview when toggled" },
