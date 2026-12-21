@@ -114,7 +114,7 @@ export interface StremioMetaDetail {
   videos?: StremioVideo[]
 }
 
-function metaResponse(body: { meta: StremioMetaDetail | null }, isPartial = false): Response {
+function metaResponse(body: { meta: StremioMetaDetail | null }, isPartial = false, shortTtl = false): Response {
   return Response.json(body, {
     headers: {
       // Stremio Web uses a CDN with long caching: 12h made ordering changes
@@ -125,7 +125,10 @@ function metaResponse(body: { meta: StremioMetaDetail | null }, isPartial = fals
       // Partial data (interrupted/truncated seasons): short downstream TTL
       // with no SWR, so 60s is a hard upper stale bound and the retry can
       // actually serve the recovery instead of extended-stale content.
-      "Cache-Control": isPartial
+      // Per-title hand edits (plot, episode thumbnails): the user expects to
+      // see them right away, so downstream caches (Stremio) keep the body
+      // 60s at most, no SWR.
+      "Cache-Control": isPartial || shortTtl
         ? "public, max-age=60"
         : "public, max-age=300, stale-while-revalidate=600",
       "Access-Control-Allow-Origin": "*",
@@ -873,6 +876,9 @@ export async function pictoriumMeta(
   // The plot write keeps `updatedAt` (PATCH), so the text itself must feed the
   // key: editing or clearing the plot always targets a fresh meta body.
   const customPlot = preMappingForCache?.customPlot || undefined
+  const hasTitleEdits = !!customPlot
+    || Object.keys(preMappingForCache?.episodeThumbnailStills ?? {}).length > 0
+    || typeof preMappingForCache?.thumbnailRotation === "boolean"
   const egKey = preMappingForCache
     ? `${preMappingForCache.episodeGroupId ?? "auto"}:${preMappingForCache.updatedAt ?? ""}${customPlot ? `:cp${customPlot}` : ""}`
     : "auto"
@@ -931,7 +937,7 @@ export async function pictoriumMeta(
   const cacheKey = `stremio:meta:${stType}:${cleanId}:pv${POSTER_URL_VERSION}${scopedUser ? `:u${hashUserFragment(scopedUser)}` : ""}:ak${apiKey ? hashFragment(apiKey) : "none"}${configParam ? `:cfg${hashFragment(configParam)}` : ""}${mdblistKey ? `:mk${hashFragment(mdblistKey)}` : ""}${tvdbApiKey ? `:tk${hashFragment(tvdbApiKey)}` : ""}:es${episodeMetadataSource}:eg${hashFragment(egKey)}:r${region.code}:l${posterLang}${stType === "series" ? ":eo2" : ""}${metaThemeFragment}${metaShapeFragment}${episodeThumbnailCacheFragment}:mhv4${plotSource === "tvdb" ? ":ptvdb" : ""}:lk1${freshness}${fillerEpochFragment}`
   const cached = await cacheGetShared<{ meta: StremioMetaDetail; __partial?: boolean }>(cacheKey, ["stremio", "meta"])
   // __partial is only an internal signal for the hit HTTP header: never in the JSON.
-  if (cached) return metaResponse({ meta: cached.meta }, cached.__partial === true)
+  if (cached) return metaResponse({ meta: cached.meta }, cached.__partial === true, hasTitleEdits)
 
   try {
     const details = await getFullDetails(tmdbMediaType, tmdbId, tmdbLang, apiKey, requestSignal)
@@ -1248,7 +1254,7 @@ export async function pictoriumMeta(
     } else {
       cacheSet(cacheKey, { ...body, __partial: true as const }, ["stremio", "meta"], 60 * 1000)
     }
-    return metaResponse(body, isPartialSeasonData)
+    return metaResponse(body, isPartialSeasonData, hasTitleEdits)
   } catch (e) {
     log.error("Meta retrieval error", { error: e instanceof Error ? e.message : String(e) })
     return metaResponse({ meta: null })
