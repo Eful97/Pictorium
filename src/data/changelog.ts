@@ -44,6 +44,7 @@ export const CHANGELOG: ChangelogRelease[] = [
       { type: "feature", text: "New Plot tab lets you write your own plot for any movie or series, the Orderings zone lists your custom plots and Data & Cache can back them up" },
       { type: "fix", text: "Edits to a title’s own plot or episode thumbnails now reach Stremio within a minute instead of after several minutes" },
       { type: "feature", text: "Backup in Data & Cache lets you pick which sections to export (settings, catalogs, posters, thumbnails, orderings), and importing thumbnails or orderings never overwrites a saved poster" },
+      { type: "fix", text: "Switches and sliders in Settings stay orange when Dynamic UI tint is on, instead of turning white" },
     ],
   },
   {
