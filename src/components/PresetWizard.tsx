@@ -35,7 +35,7 @@ import { EXTRA_STYLE_GROUPS, GENRE_STYLE_GROUPS, QUALITY_STYLE_GROUPS } from "@/
 import { AGE_BADGE_STYLES, QUALITY_BADGE_STYLES, type AgeBadgeStyle, type ExtraBadgeStyle, type QualityBadgeStyle, type RankingBadgeStyle } from "@/lib/badge-styles"
 
 /** Same option list the Badge tab offers for the compact rating/genre style. */
-const COMPACT_RATING_OPTIONS = ["shadow", "pill", "bar", "colored", "bordo", "vetro", "soft", "minimal", "ink", "tinta", "sfumato", "split", "editoriale", "credits", "corners", "notch-crema", "notch-vetro", "notch-inchiostro", "notch-sfumato"] as const
+const COMPACT_RATING_OPTIONS = ["shadow", "pill", "bar", "colored", "bordo", "vetro", "soft", "minimal", "ink", "tinta", "sfumato", "split", "editoriale", "credits", "corners", "stacked", "notch-crema", "notch-vetro", "notch-inchiostro", "notch-sfumato"] as const
 type CompactRatingStyle = (typeof COMPACT_RATING_OPTIONS)[number]
 
 const ENDPOINT = "/api/defaults/presets"

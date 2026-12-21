@@ -2,7 +2,7 @@ import { notchMaterialOf, type BadgeStyle, type RankingBadgeStyle, type BadgeFon
 import { isWarmGoldAccent, textColorForBg } from "../accent-color"
 import { GENRE_PILL_PAD_X_FACTOR, applyFillOpacity, escSvg, estimateTextWidth, fontFamilyFor, genreBadgeSafePad, genrePillMaxW, inkStarInkFor, normalizeBadgeFont, starInkFor } from "./core"
 import { TOP_TEXT_ONLY, buildCreditsLabelSvg, buildEditorialLabelSvg, buildGenreCreditsSvg, buildGenreEditorialSvg } from "./editorial-credits"
-import { GenreParts, buildGenreBarSvg, buildGenreCornersSvg, buildGenrePillSvg, buildGenreTextSvg, genreBadgeSvgDims } from "./genre-basic"
+import { GenreParts, buildGenreBarSvg, buildGenreCornersSvg, buildGenreStackedSvg, buildGenrePillSvg, buildGenreTextSvg, genreBadgeSvgDims } from "./genre-basic"
 import { buildGenreBorderedSvg, buildGenreGlassSvg, buildGenreGradientBorderSvg, buildGenreInkSvg, buildGenreTintSvg } from "./genre-styles"
 import { buildGenreSplitSvg, buildNotchSvg } from "./notch"
 import { badgeDropShadow, satinPillStops } from "./primitives"
@@ -51,7 +51,7 @@ export function buildHouseGenreSvg(input: HouseGenreInput): { svg: string; w: nu
   // (La compattezza di pill/colored vive nel padding di buildGenrePillSvg, mai nel font.)
   let finalFs = (input.fontSize ?? (s === "soft" ? 34 : 28.6)) * pw / 380
   // Barra full-width: vedi nota in buildExtraBadgeSVG.
-  if (s === "bar" || s === "corners") finalFs = (finalFs * scale) / 100
+  if (s === "bar") finalFs = (finalFs * scale) / 100
   const aestheticMaxW = Math.round(pw * 0.86) // 86% per margine estetico
   const isMinimal = s === "minimal"
   let dims = genreBadgeSvgDims(finalFs, genreName, voteStr, yearStr, parts, s, font, genreName2)
@@ -59,8 +59,24 @@ export function buildHouseGenreSvg(input: HouseGenreInput): { svg: string; w: nu
   // Per shadow, ink e minimal, il builder aggiunge shadowPad*2 al renderW finale
   const extraShadowPad = s === "shadow" || s === "ink" ? 8 : (isMinimal ? 2 : 0)
   const estimatedRenderW = dims.totalW + safePad * 2 + extraShadowPad * 2
-  if (estimatedRenderW > aestheticMaxW) {
-    finalFs = Math.max(aestheticMaxW / estimatedRenderW * finalFs, 10)
+  const maxW = aestheticMaxW
+  if (estimatedRenderW > maxW) {
+    finalFs = Math.max(maxW / estimatedRenderW * finalFs, 10)
+    dims = genreBadgeSvgDims(finalFs, genreName, voteStr, yearStr, parts, s, font, genreName2)
+    safePad = genreBadgeSafePad(finalFs)
+  }
+  if (s === "corners" && scale !== 100) {
+    // Scala dopo il tetto storico a riga unica (scala 100 invariata): due gruppi
+    // agli angoli, quindi può crescere finché sinistro + destro + margini + respiro
+    // centrale stanno nella larghezza poster.
+    finalFs = (finalFs * scale) / 100
+    const need = (f: number) => {
+      const left = genreBadgeSvgDims(f, genreName, voteStr, yearStr, { ...parts, showRating: false }, s, font, genreName2)
+      const right = genreBadgeSvgDims(f, genreName, voteStr, yearStr, { ...parts, showGenre: false, showGenre2: false, showYear: false, typeIcon: null, showRating: true }, s, font, genreName2)
+      return left.textContentW + right.textContentW + Math.round(f * 2) + 2 * Math.round(18 * pw / 380)
+    }
+    const n = need(finalFs)
+    if (n > pw) finalFs = Math.max((pw / n) * finalFs, 10)
     dims = genreBadgeSvgDims(finalFs, genreName, voteStr, yearStr, parts, s, font, genreName2)
     safePad = genreBadgeSafePad(finalFs)
   }
@@ -123,6 +139,8 @@ export function buildHouseGenreSvg(input: HouseGenreInput): { svg: string; w: nu
     result = buildGenreBorderedSvg(genreName, voteStr, yearStr, fs, textColor, bottomLight ?? false, 0, parts, starInkFor(bottomLight, s, textColor), font)
   } else if (s === "vetro") {
     result = buildGenreGlassSvg(genreName, voteStr, yearStr, fs, textColor, bottomLight ?? false, 0, parts, starInkFor(bottomLight, s, textColor), font)
+  } else if (s === "stacked") {
+    result = buildGenreStackedSvg(genreName, voteStr, yearStr, fs, textColor, parts, font, genreName2)
   } else if (s === "corners") {
     // Testo nudo a tutta larghezza (genere a sinistra, voto a destra).
     result = buildGenreCornersSvg(genreName, voteStr, yearStr, pw, fs, textColor, parts, font, genreName2)

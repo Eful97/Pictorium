@@ -16,7 +16,7 @@ import { renderGenreBadge, renderRankingBadge, renderExtraBadge, renderComingSoo
 import { buildLogoScrim, buildLogoShadow, logoContrast, logoInkLuminance, logoScrimStrength, posterLogoZoneLuminance } from "./logo-contrast"
 import { isNetworkFixedPosition } from "./network-follow"
 import { isLogoRelativePosition, type LogoRelativePosition, isActiveBottomAnchor, isActiveSeparateAnchor, anchorCol, bottomAnchoredBodyLeft, anchorRect, anchorRow, isAnchorPosition, type AnchorPosition } from "./badge-anchor"
-import { isActiveLogoAnchor, isTopLogoAnchor, type LogoAnchor, PORTRAIT_LOGO_TOP_OFFSET, SOFT_LOGO_BOTTOM_MARGIN_PCT } from "./logo-layout"
+import { isActiveLogoAnchor, isTopLogoAnchor, type LogoAnchor, PORTRAIT_LOGO_TOP_OFFSET, SOFT_LOGO_BOTTOM_MARGIN_PCT, stackedLogoBottomMarginPct } from "./logo-layout"
 import { isNetworkStudio, shouldSuppressExtraTopBadgeForNetwork } from "./poster-badge"
 import { isPosterFreshScope, DEFAULT_POSTER_FRESH_SCOPE } from "./types"
 import { isFullWidthGenreStyle, isRibbonRankingStyle, notchMaterialOf, isBottomSeparateRatingsStyle, columnNotchMaterialOf, isNotchSeparateRatingsStyle, isAgeBadgeStyle, isAwardBadgeMode, getSeparateRatingsStyleForShape, normalizeExtraBadgeStyleForRender, DEFAULT_AGE_BADGE_STYLE, DEFAULT_AWARD_BADGE_MODE, resolveSeparateBottomLight, isRingColumnStyle, isRingBottomStyle, ringVoteVariantOf, type SeparateBottomVariant, type AgeBadgeStyle, type AwardBadgeMode } from "./badge-styles"
@@ -433,7 +433,10 @@ export async function generatePosterBuffer(input: GenerationInput): Promise<Buff
   const logoMarginPct = notchStepLogoMarginPct
     ?? (badgeStyle === "soft" && logoHasBadges && !isLandscape && !isFresh && !isCard
       // Riga spostata in alto/centro (`banc`): il logo non ha nulla da seguire.
-      && !(isActiveBottomAnchor(input.bottomAnchor) && anchorRow(input.bottomAnchor) !== "b") ? SOFT_LOGO_BOTTOM_MARGIN_PCT : null)
+      && !(isActiveBottomAnchor(input.bottomAnchor) && anchorRow(input.bottomAnchor) !== "b") ? SOFT_LOGO_BOTTOM_MARGIN_PCT
+      // `stacked`: riga in più sotto il genere, il logo sale di conseguenza.
+      : badgeStyle === "stacked" && logoHasBadges && !isLandscape && !isFresh && !isCard
+        && !(isActiveBottomAnchor(input.bottomAnchor) && anchorRow(input.bottomAnchor) !== "b") ? stackedLogoBottomMarginPct(input.genreBadgeScale) : null)
 
   // Logo baked-in in entrambi i formati (hideLogo esplicito lo salta:
   // veicolo del banner Nuvio pulito). In landscape valgono i vincoli del
@@ -661,7 +664,7 @@ export async function generatePosterBuffer(input: GenerationInput): Promise<Buff
     genreBadgeKey && !genreTopOnlyHidden
       ? (cacheGet<BadgeRender>(genreBadgeKey)
           || coalesceBadgeRender(genreBadgeKey, () =>
-                renderGenreBadge(genreLabel ?? "", voteAverage ?? 0, badgePw, year, badgeStyle, genreStdAccent, genreLight, { showGenre: badgeGenre, showGenre2: genreLabel2 != null, showYear: badgeYear, showRating: badgeRating, typeIcon: genreTypeIcon, separator: input.genreSeparator, starTone: input.genreStarTone }, badgeStyle === "bar" ? genreBadgeScale : 100, badgeFont, undefined, genreLabel2)
+                renderGenreBadge(genreLabel ?? "", voteAverage ?? 0, badgePw, year, badgeStyle, genreStdAccent, genreLight, { showGenre: badgeGenre, showGenre2: genreLabel2 != null, showYear: badgeYear, showRating: badgeRating, typeIcon: genreTypeIcon, separator: input.genreSeparator, starTone: input.genreStarTone }, isFullWidthGenreStyle(badgeStyle) ? genreBadgeScale : 100, badgeFont, undefined, genreLabel2)
                 .then((r) => { if (r) cacheSet(genreBadgeKey, r, ["badge"], BADGE_CACHE_TTL); return r })
             ))
       : Promise.resolve(null)

@@ -361,6 +361,37 @@ export function buildGenreCornersSvg(genreName: string, voteStr: string, yearStr
   return { svg, w: pw, h }
 }
 
+/**
+ * Stile `stacked`: testo nudo (ombra di `shadow`) su due righe centrate, genere
+ * (+ secondo genere, anno, icona) sopra e ★ voto sotto. Canvas largo quanto il
+ * contenuto (come `shadow`), quindi scala, cornice e offset funzionano come
+ * per gli altri stili. Con un solo gruppo presente resta una riga.
+ */
+export function buildGenreStackedSvg(genreName: string, voteStr: string, yearStr: string, fs: number, textColor: string, parts?: GenreParts, font: BadgeFont = "inter", genreName2?: string | null) {
+  const opts = normalizeParts(parts)
+  const hasRating = opts.showRating && !!voteStr
+  const topParts: GenreParts = { ...opts, showRating: false }
+  const ratingParts: GenreParts = { ...opts, showGenre: false, showGenre2: false, showYear: false, typeIcon: null, showRating: true }
+  const topDims = genreBadgeSvgDims(fs, genreName, voteStr, yearStr, topParts, "shadow", font, genreName2)
+  const ratingDims = genreBadgeSvgDims(fs, genreName, voteStr, yearStr, ratingParts, "shadow", font, genreName2)
+  const hasTop = topDims.textContentW > 0
+  const shadowPad = 8
+  const shadowDrop = 5
+  const safePad = genreBadgeSafePad(fs)
+  const contentW = Math.max(hasTop ? topDims.textContentW : 0, hasRating ? ratingDims.textContentW : 0)
+  const renderW = contentW + Math.round(fs * 0.25) + shadowPad * 2 + safePad * 2
+  const rows = hasTop && hasRating ? 2 : 1
+  const pitch = Math.round(fs * 1.35)
+  const renderH = topDims.svgH + shadowDrop + (rows - 1) * pitch
+  const y0 = shadowDrop + (topDims.svgH - shadowDrop) / 2
+  const flow = (p: GenreParts, y: number) =>
+    buildGenreTextFlow({ genreName, genreName2, voteStr, yearStr, fs, centerX: renderW / 2, y, parts: p, style: "shadow", font })
+  const textParts = (hasTop ? flow(topParts, y0) : "") + (hasRating ? flow(ratingParts, y0 + (hasTop ? pitch : 0)) : "")
+  const defs = `<defs>${STAR_GRADIENT_DEF}<filter id="sh" x="-50%" y="-50%" width="200%" height="200%"><feDropShadow dx="0" dy="2" stdDeviation="1.5" flood-color="rgba(0,0,0,0.8)"/><feDropShadow dx="0" dy="5" stdDeviation="4.5" flood-color="rgba(0,0,0,0.55)"/></filter></defs>`
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${renderW}" height="${renderH}" viewBox="0 0 ${renderW} ${renderH}">${defs}<g fill="${textColor}" filter="url(#sh)">${textParts}</g></svg>`
+  return { svg, w: renderW, h: renderH }
+}
+
 // --- Genre `ink` (bare accent typography) -----------------------------------
 // Stessa geometria/test flow di `shadow` (nessuna placca, nessun bordo): il
 // fill dei glifi è l'accento di scena in gradiente orizzontale (accento →

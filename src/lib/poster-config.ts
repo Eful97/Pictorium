@@ -11,7 +11,7 @@ import { resolveQualityAnchor, type QualityAnchor, resolveSeparateAnchor, type S
 import type { PictoriumUserConfig } from "./config-token"
 import type { AwardBadgeMode, SeparateBottomColor } from "./badge-styles"
 import { isGenreSeparator, isGenreStarTone, type GenreSeparator, type GenreStarTone } from "./badge-svg/genre-basic"
-import { isSeparateBottomColor, normalizeSeparateBottomColor } from "./badge-styles"
+import { isFullWidthGenreStyle, isSeparateBottomColor, normalizeSeparateBottomColor } from "./badge-styles"
 import { normalizeSeasonalTheme, resolveEffectiveSeasonalTheme, type SeasonalTheme } from "./seasonal-theme"
 import { effectiveMappingForShape, isNetworkLogoPosition, isPosterLayout, isPosterFreshScope, DEFAULT_POSTER_LAYOUT, DEFAULT_POSTER_FRESH_SCOPE, type Mapping, type NetworkLogoPosition, type PosterLayout, type PosterFreshScope, type PosterShape } from "./types"
 import type { FanartSections } from "./fanart"
@@ -1330,7 +1330,7 @@ export function resolvePosterRenderConfig(input: PosterRenderConfigInput): Poste
   // Stile "bar" non disponibile in landscape (full-width incoerente con
   // l'ancoraggio basso-destra 16:9): degrada a shadow come il ranking bar
   // degrada a default. Vale per preview e Stremio (stesso endpoint).
-  if (posterShape === "landscape" && (badgeStyle === "bar" || badgeStyle === "corners")) badgeStyle = DEFAULT_BADGE_STYLE
+  if (posterShape === "landscape" && (isFullWidthGenreStyle(badgeStyle) || badgeStyle === "stacked")) badgeStyle = DEFAULT_BADGE_STYLE
 
   // Stile icone qualità — catena: query `qbs` > mapping effettivo per formato >
   // config token > server defaults > "standard". Valori non validi → standard.
