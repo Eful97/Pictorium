@@ -30,6 +30,16 @@ export interface ChangelogRelease {
  *  (which bumps on every commit and would leave the dot permanently on). */
 export const CHANGELOG: ChangelogRelease[] = [
   {
+    version: "2.0.5",
+    date: "2026-12-21",
+    title: "Release 2.0.5",
+    items: [
+      { type: "feature", text: "New Rating below genre style centers the genre and year on one line with the rating on the line under it" },
+      { type: "fix", text: "The Corners genre style now follows the badge size slider, so it can be made larger or smaller" },
+      { type: "fix", text: "On hosted instances the pre-digital preview, the second genre and the skip Animation switch now update the preview when toggled" },
+    ],
+  },
+  {
     version: "2.0.4",
     date: "2026-12-19",
     title: "Release 2.0.4",
