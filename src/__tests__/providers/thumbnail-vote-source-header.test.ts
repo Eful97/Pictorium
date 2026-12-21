@@ -88,7 +88,7 @@ describe("thumbnail vote provenance header", () => {
 
     expect(res.status).toBe(200)
     expect(res.headers.get("X-Pictorium-Vote-Source")).toBe("imdb")
-    expect(res.headers.get("Cache-Control")).toContain("max-age=43200")
+    expect(res.headers.get("Cache-Control")).toContain("max-age=3600")
   })
 
   it("echoes the tmdb fallback when the IMDb episode poll misses", async () => {

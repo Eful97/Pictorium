@@ -30,6 +30,14 @@ export interface ChangelogRelease {
  *  (which bumps on every commit and would leave the dot permanently on). */
 export const CHANGELOG: ChangelogRelease[] = [
   {
+    version: "2.0.6",
+    date: "2026-12-21",
+    title: "Release 2.0.6",
+    items: [
+      { type: "fix", text: "Changes to episode thumbnails now show up within about an hour instead of 12 on setups that use a fixed thumbnail URL, such as AIOMetadata" },
+    ],
+  },
+  {
     version: "2.0.5",
     date: "2026-12-21",
     title: "Release 2.0.5",

@@ -71,7 +71,9 @@ const CACHE_TTL_MS = 12 * 60 * 60 * 1000
 const FALLBACK_CACHE_TTL_MS = 30 * 60 * 1000
 const FALLBACK_CACHE_CONTROL = "public, max-age=1800, s-maxage=1800, stale-while-revalidate=3600"
 const CACHE_TAGS = ["tmdb", "images", "thumbnail"]
-const CACHE_CONTROL = "public, max-age=43200, s-maxage=43200, stale-while-revalidate=3600"
+// Downstream copies live 1 h (server entry stays 12 h): fixed-URL patterns
+// (AIOMetadata) only see a settings change once the client copy expires.
+const CACHE_CONTROL = "public, max-age=3600, s-maxage=3600, stale-while-revalidate=3600"
 const MAX_LANGUAGES_LENGTH = 120
 
 function jsonError(message: string, status: number, acceptEncoding: string | null): Response {
@@ -385,7 +387,7 @@ async function loadEpisodeStillCandidates(
  * keep their historical placement. `flang` is display-only: an unusable tag is
  * ignored, never a 400.
  *
- * The response is a PNG cached for 12 hours (same `tmdb`/`images` family) and
+ * The response is cached 12 hours server-side (1 hour downstream) and
  * revalidated with a content-hash ETag; upstream failures are never cached.
  * Badge style/provider/vote-source/stills changes produce a different
  * `thumbnailCacheKey`, so a longer TTL never serves a stale representation.
