@@ -991,6 +991,7 @@
   "ui.episodeMetadataSource": "Bölüm Meta Veri Kaynağı",
   "ui.episodeMetadataSourceHint": "Bölüm kapakları ve özetleri için TheTVDB veya TMDB kullanın.",
   "ui.plotSource": "Konu kaynağı",
+  "ui.thumbnailSource": "Küçük resim kaynağı",
   "ui.plotSourceHint": "Yapımın konusunun alındığı yer: TMDB veya TheTVDB (TVDB anahtarı gerekir). Seçilen kaynakta konu yoksa TMDB kullanılır.",
   "ui.episodeThumbnails": "Episode thumbnails",
   "ui.thumbnailsZoneSubtitle": "Özel bölüm küçük resimleri olan başlıklar. Burada düzenlemek postere asla dokunmaz.",

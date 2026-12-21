@@ -991,6 +991,7 @@
   "ui.episodeMetadataSource": "Fonte de metadados de episódios",
   "ui.episodeMetadataSourceHint": "Usa TheTVDB ou TMDB para capas (screenshots) e sinopses dos episódios.",
   "ui.plotSource": "Fonte da sinopse",
+  "ui.thumbnailSource": "Fonte das miniaturas",
   "ui.plotSourceHint": "De onde vem a sinopse do título: TMDB ou TheTVDB (requer chave TVDB). Se a fonte escolhida não tiver sinopse, usa-se o TMDB.",
   "ui.episodeThumbnails": "Episode thumbnails",
   "ui.thumbnailsZoneSubtitle": "Títulos com miniaturas de episódios personalizadas. Editar aqui nunca altera o pôster.",

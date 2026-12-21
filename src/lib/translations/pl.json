@@ -991,6 +991,7 @@
   "ui.episodeMetadataSource": "Źródło metadanych odcinków",
   "ui.episodeMetadataSourceHint": "Użyj TheTVDB lub TMDB dla okładek odcinków (screeny) i opisów odcinków.",
   "ui.plotSource": "Źródło opisu fabuły",
+  "ui.thumbnailSource": "Źródło miniatur",
   "ui.plotSourceHint": "Skąd pochodzi opis fabuły tytułu: TMDB lub TheTVDB (wymaga klucza TVDB). Jeśli wybrane źródło nie ma opisu, używany jest TMDB.",
   "ui.episodeThumbnails": "Episode thumbnails",
   "ui.thumbnailsZoneSubtitle": "Tytuły z niestandardowymi miniaturami odcinków. Edycja tutaj nigdy nie zmienia plakatu.",

@@ -83,8 +83,11 @@ verde e il budget va considerato quando si aggiungono campi al manifest.
   `getFullDetails`): trama + riga vuota + righe finali `Cast` (primi 5 con
   personaggio), `Creato da`/`Network` (solo serie), `Produzione` (studi · paesi);
   righe senza dati omesse, etichette IT per lingua `it*`, altrimenti EN. Trama:
-  lingua scelta → `en-US` (una `getDetails`, solo se vuota e lingua non inglese,
-  fail-open) → tagline. `meta.cast` resta solo nomi (i personaggi stanno solo
+  fonte `plotSource` (`tmdb` default | `tvdb`, config token > default
+  namespace/istanza; indipendente da `episodeMetadataSource`; TVDB solo con chiave,
+  `getTvdbOverview` → `/series|movies/{id}/translations/{lang}`, fail-open su
+  TMDB; frammento cache `:ptvdb`) → trama TMDB in lingua → `en-US` (una
+  `getDetails`, solo se vuota e lingua non inglese, fail-open) → tagline. `meta.cast` resta solo nomi (i personaggi stanno solo
   nella descrizione).
 
 ### Regola `skip` < 100 item

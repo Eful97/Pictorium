@@ -991,6 +991,7 @@
   "ui.episodeMetadataSource": "エピソードメタデータソース",
   "ui.episodeMetadataSourceHint": "エピソード画像(スクリーンショット)と概要にTheTVDBまたはTMDBを使用。",
   "ui.plotSource": "あらすじのソース",
+  "ui.thumbnailSource": "サムネイルのソース",
   "ui.plotSourceHint": "作品のあらすじの取得元：TMDB または TheTVDB（TVDB キーが必要）。選択したソースにあらすじがない場合は TMDB を使用します。",
   "ui.episodeThumbnails": "Episode thumbnails",
   "ui.thumbnailsZoneSubtitle": "エピソードサムネイルをカスタマイズしたタイトル。ここでの編集はポスターに影響しません。",

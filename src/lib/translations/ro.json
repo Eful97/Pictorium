@@ -991,6 +991,7 @@
   "ui.episodeMetadataSource": "Sursă metadate episoade",
   "ui.episodeMetadataSourceHint": "Folosește TheTVDB sau TMDB pentru coperțile episoadelor (cadre) și sinopsisurile episoadelor.",
   "ui.plotSource": "Sursa intrigii",
+  "ui.thumbnailSource": "Sursa miniaturilor",
   "ui.plotSourceHint": "De unde provine intriga titlului: TMDB sau TheTVDB (necesită cheie TVDB). Dacă sursa aleasă nu are intrigă, se folosește TMDB.",
   "ui.episodeThumbnails": "Episode thumbnails",
   "ui.thumbnailsZoneSubtitle": "Titluri cu miniaturi de episod personalizate. Editarea aici nu afectează niciodată posterul.",
