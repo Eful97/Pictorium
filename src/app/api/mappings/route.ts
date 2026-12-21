@@ -1,6 +1,7 @@
 import { NextRequest } from "next/server"
 import { getAll, getById, upsert, removeAll, QuotaExceededError } from "@/lib/store"
 import { isPosterMapping, type Mapping } from "@/lib/types"
+import { sanitizeCustomPlot } from "@/lib/custom-plot"
 import { rateLimit, rateLimitKey, rateLimitResponse } from "@/lib/rate-limit"
 import { cacheInvalidate, cacheInvalidatePosterData, cacheInvalidatePosterDataFor, cacheInvalidatePosterDataForUser } from "@/lib/cache"
 import { bumpCatalogEpoch } from "@/lib/catalog-epoch"
@@ -107,6 +108,7 @@ export async function POST(req: NextRequest) {
     networkLogoPath: parsed.data.networkLogoPath ?? null,
     networkLogoName: parsed.data.networkLogoName ?? null,
     episodeGroupId: parsed.data.episodeGroupId ?? undefined,
+    customPlot: sanitizeCustomPlot(parsed.data.customPlot) ?? undefined,
     updatedAt: new Date().toISOString(),
   }
 
@@ -119,14 +121,20 @@ export async function POST(req: NextRequest) {
         // Settings-only records and poster saves share one row: neither write
         // may drop what the other stored.
         const prev = await getById(newMapping.mediaType, newMapping.tmdbId, scoped)
-        const settings = ["episodeThumbnailStills", "thumbnailRotation", "episodeGroupId"] as const
+        const settings = ["episodeThumbnailStills", "thumbnailRotation", "episodeGroupId", "customPlot"] as const
         let next: Mapping = newMapping
         if (prev && !isPosterMapping(newMapping) && isPosterMapping(prev)) {
           next = { ...prev }
-          for (const key of settings) if (parsed.data[key] !== undefined) Object.assign(next, { [key]: parsed.data[key] })
+          for (const key of settings) {
+            if (parsed.data[key] === undefined) continue
+            Object.assign(next, { [key]: key === "customPlot" ? newMapping.customPlot : parsed.data[key] })
+          }
         } else if (prev && !isPosterMapping(prev)) {
           next = { ...newMapping }
           for (const key of settings) if (parsed.data[key] === undefined) Object.assign(next, { [key]: prev[key] })
+        } else if (prev && isPosterMapping(newMapping) && newMapping.customPlot === undefined && prev.customPlot) {
+          // Full poster save from a client that never edited the plot: keep it.
+          next = { ...newMapping, customPlot: prev.customPlot }
         }
         await upsert(next, scoped)
       },

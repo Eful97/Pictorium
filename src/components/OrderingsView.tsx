@@ -10,6 +10,9 @@ import { toSearchResult } from "@/lib/types"
 import type { Mapping } from "@/lib/types"
 import { ConfirmDialog } from "@/components/ConfirmDialog"
 import { ListSearch, SelectModeButton, SelectionBar } from "@/components/ListToolbar"
+import { PlotRow } from "@/components/PlotRow"
+import { loadFallbackPoster } from "@/lib/fallback-poster"
+import { requestPlotTab } from "@/lib/plot-intent"
 
 /**
  * Top-level "Ordinamenti" zone: every TV title with a saved season order
@@ -90,27 +93,6 @@ function loadCounts(
   return request
 }
 
-// Settings-only records (order saved without a poster) have no `posterPath`:
-// the first TMDB poster stands in, same one-request-per-series rule.
-const posterCache = new Map<number, Promise<string | null>>()
-
-function loadFallbackPoster(tmdbId: number, lang: string | null | undefined, tmdbKey: string | null | undefined): Promise<string | null> {
-  const hit = posterCache.get(tmdbId)
-  if (hit) return hit
-  const base = (lang || "en").split("-")[0]
-  const request = userFetch(`/api/tmdb/${tmdbId}/images?type=tv&languages=${encodeURIComponent(`${base},en,null`)}`, {
-    headers: tmdbKey ? { "x-api-key": tmdbKey } : undefined,
-  })
-    .then((res) => res.json())
-    .then((data): string | null => data?.posters?.[0]?.file_path ?? null)
-    .catch(() => {
-      posterCache.delete(tmdbId)
-      return null
-    })
-  posterCache.set(tmdbId, request)
-  return request
-}
-
 type OrderKind = "standard" | "tvdb" | "tmdb"
 
 function orderKind(groupId: string): OrderKind {
@@ -118,6 +100,10 @@ function orderKind(groupId: string): OrderKind {
   if (groupId === "tvdb" || groupId.startsWith("tvdb:")) return "tvdb"
   return "tmdb"
 }
+
+type ZoneMode = "orderings" | "plots"
+// Survives unmounting: coming Back from the editor returns to the same list.
+let lastMode: ZoneMode = "orderings"
 
 const keyOf = (mapping: Mapping) => `${mapping.mediaType}:${mapping.tmdbId}`
 const capitalize = (value: string) => value.charAt(0).toUpperCase() + value.slice(1)
@@ -171,7 +157,7 @@ const OrderingRow = React.memo(function OrderingRow({ mapping, idx, tmdbKey, tvd
   useEffect(() => {
     if (!needsPoster || !visible) return
     let active = true
-    void loadFallbackPoster(mapping.tmdbId, lang, tmdbKey).then((path) => { if (active) setFallbackPoster(path) })
+    void loadFallbackPoster(mapping.tmdbId, "tv", lang, tmdbKey).then((path) => { if (active) setFallbackPoster(path) })
     return () => { active = false }
   }, [needsPoster, visible, mapping.tmdbId, lang, tmdbKey])
 
@@ -317,8 +303,19 @@ export function OrderingsView() {
   const [selected, setSelected] = useState<Set<string>>(new Set())
   const [pendingBulk, setPendingBulk] = useState(false)
   const [bulkBusy, setBulkBusy] = useState(false)
+  const [mode, setModeState] = useState<ZoneMode>(lastMode)
+  const plots = mode === "plots"
 
-  const rows = useMemo(
+  const switchMode = (next: ZoneMode) => {
+    if (next === mode) return
+    lastMode = next
+    setModeState(next)
+    setFilter("")
+    setSelectMode(false)
+    setSelected(new Set())
+  }
+
+  const orderingRows = useMemo(
     () =>
       mappings
         .filter((mapping) => mapping.mediaType === "tv" && !!mapping.episodeGroupId)
@@ -326,6 +323,18 @@ export function OrderingsView() {
         .sort((a, b) => a.title.localeCompare(b.title, lang || undefined)),
     [mappings, lang],
   )
+  const plotRows = useMemo(
+    () =>
+      mappings
+        .filter((mapping) => !!mapping.customPlot)
+        .slice()
+        .sort((a, b) => a.title.localeCompare(b.title, lang || undefined)),
+    [mappings, lang],
+  )
+  const rows = plots ? plotRows : orderingRows
+  // One PATCH body per list: the restore only ever clears its own field.
+  const resetBody = plots ? { customPlot: null } : { episodeGroupId: null }
+  const restoredMsg = plots ? "ui.plotRestored" : "ui.orderingRestored"
 
   const query = filter.trim().toLocaleLowerCase(lang || undefined)
   const visible = useMemo(
@@ -335,6 +344,7 @@ export function OrderingsView() {
 
   const openEditor = useCallback(
     (mapping: Mapping) => {
+      if (plots) requestPlotTab()
       navigateToPoster(
         toSearchResult({
           id: mapping.tmdbId,
@@ -346,7 +356,7 @@ export function OrderingsView() {
         "orderings",
       )
     },
-    [navigateToPoster],
+    [navigateToPoster, plots],
   )
 
   const toggleSelect = useCallback((key: string) => {
@@ -389,7 +399,7 @@ export function OrderingsView() {
           http(`/api/mappings/${keyOf(mapping)}`, {
             method: "PATCH",
             headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ episodeGroupId: null }),
+            body: JSON.stringify(resetBody),
           }),
         ),
       )
@@ -401,7 +411,7 @@ export function OrderingsView() {
       } else {
         setSelected(new Set())
         setSelectMode(false)
-        import("sonner").then(({ toast }) => toast.success(t("ui.orderingRestored")))
+        import("sonner").then(({ toast }) => toast.success(t(restoredMsg)))
       }
     } finally {
       setBulkBusy(false)
@@ -416,10 +426,10 @@ export function OrderingsView() {
       await http(`/api/mappings/${keyOf(mapping)}`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ episodeGroupId: null }),
+        body: JSON.stringify(resetBody),
       })
       await loadMappings()
-      import("sonner").then(({ toast }) => toast.success(t("ui.orderingRestored")))
+      import("sonner").then(({ toast }) => toast.success(t(restoredMsg)))
     } catch {
       import("sonner").then(({ toast }) => toast.error(t("ui.saveError")))
     } finally {
@@ -433,22 +443,40 @@ export function OrderingsView() {
         <div className="text-center md:text-left">
           <span className="hero-kicker mb-3">
             <span className="dot" aria-hidden="true" />
-            {t("ui.orderingsNav")}
+            {t("ui.orderingsNavFull")}
           </span>
           <h1
             id="orderings-title"
             className="text-2xl md:text-3xl font-bold tracking-tight text-zinc-50 flex items-center justify-center md:justify-start gap-3"
           >
-            {t("ui.orderingsTitle")}
+            {plots ? t("ui.plotsTitle") : t("ui.orderingsTitle")}
             <span className="text-xs font-mono px-2 py-0.5 rounded-full bg-white/[0.06] border border-white/10 text-muted tabular-nums">
               {rows.length}
             </span>
           </h1>
-          <p className="text-sm text-muted mt-1">{t("ui.orderingsSubtitle")}</p>
+          <p className="text-sm text-muted mt-1">{plots ? t("ui.plotsSubtitle") : t("ui.orderingsSubtitle")}</p>
         </div>
       </section>
 
       <section className="max-w-7xl mx-auto px-4">
+        <div role="tablist" aria-label={t("ui.orderingsNavFull")} className="flex gap-2 mb-4" data-testid="orderings-mode">
+          {([["orderings", t("ui.orderingsNav"), orderingRows.length], ["plots", t("ui.plotsMode"), plotRows.length]] as const).map(([key, label, count]) => (
+            <button
+              key={key}
+              type="button"
+              role="tab"
+              aria-selected={mode === key}
+              data-testid={`orderings-mode-${key}`}
+              onClick={() => switchMode(key)}
+              className={`px-4 py-2 min-h-[40px] rounded-xl text-xs sm:text-sm font-semibold transition duration-150 cursor-pointer touch-manipulation inline-flex items-center gap-2 ${
+                mode === key ? "bg-white/20 text-white shadow-sm" : "bg-white/5 text-muted hover:bg-white/10 hover:text-zinc-200"
+              }`}
+            >
+              {label}
+              <span className="text-[10px] font-mono tabular-nums opacity-70">{count}</span>
+            </button>
+          ))}
+        </div>
         {rows.length > 0 && (
           <div className="flex flex-col sm:flex-row sm:items-center gap-2 mb-4">
             <ListSearch value={filter} onChange={setFilter} />
@@ -489,7 +517,7 @@ export function OrderingsView() {
                 <ListOrdered className="w-7 h-7 text-accent-orange" />
               </div>
             </div>
-            <p className="text-sm text-muted max-w-md mx-auto">{t("ui.orderingsEmpty")}</p>
+            <p className="text-sm text-muted max-w-md mx-auto">{plots ? t("ui.plotsEmpty") : t("ui.orderingsEmpty")}</p>
             <button
               type="button"
               onClick={() => router.push("edit")}
@@ -505,7 +533,21 @@ export function OrderingsView() {
           </p>
         ) : (
           <ul className="grid gap-3 grid-cols-1 lg:grid-cols-2 xl:grid-cols-3">
-            {visible.map((mapping, idx) => (
+            {visible.map((mapping, idx) => plots ? (
+              <PlotRow
+                key={keyOf(mapping)}
+                mapping={mapping}
+                idx={idx}
+                tmdbKey={tmdbKey}
+                lang={lang}
+                busy={busyKey === keyOf(mapping)}
+                selectMode={selectMode}
+                selected={selected.has(keyOf(mapping))}
+                onOpen={openEditor}
+                onReset={requestReset}
+                onToggle={toggleSelect}
+              />
+            ) : (
               <OrderingRow
                 key={keyOf(mapping)}
                 mapping={mapping}
@@ -527,8 +569,8 @@ export function OrderingsView() {
 
       <ConfirmDialog
         open={pendingReset !== null}
-        title={t("ui.orderingResetTitle")}
-        message={t("ui.orderingResetMsg", { title: pendingReset?.title ?? "" })}
+        title={plots ? t("ui.plotResetTitle") : t("ui.orderingResetTitle")}
+        message={plots ? t("ui.plotResetMsg", { title: pendingReset?.title ?? "" }) : t("ui.orderingResetMsg", { title: pendingReset?.title ?? "" })}
         confirmLabel={t("ui.orderingReset")}
         onConfirm={() => {
           const target = pendingReset
@@ -539,7 +581,7 @@ export function OrderingsView() {
       />
       <ConfirmDialog
         open={pendingBulk}
-        title={t("ui.orderingResetTitle")}
+        title={plots ? t("ui.plotResetTitle") : t("ui.orderingResetTitle")}
         message={t("ui.selectedCount", { count: selected.size })}
         confirmLabel={t("ui.orderingReset")}
         onConfirm={() => {

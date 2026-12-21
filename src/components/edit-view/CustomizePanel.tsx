@@ -12,6 +12,7 @@ import { BadgeControls } from "@/components/BadgeControls"
 import { TransformControls } from "@/components/TransformControls"
 import { PositionControls } from "@/components/PositionControls"
 import { EpisodeGroupControls } from "@/components/EpisodeGroupControls"
+import { PlotControls } from "@/components/PlotControls"
 import { TitleDetails } from "./TitleDetails"
 import type { useArtworkTiles, MobileSection } from "./useArtworkTiles"
 import type { useRightTabs } from "./useRightTabs"
@@ -70,6 +71,7 @@ export function CustomizePanel({ artwork, tabs, mobileSection, setMobileSection,
         {activeRightTab === "badge" && <BadgeControls />}
         {activeRightTab === "transform" && <TransformControls />}
         {activeRightTab === "position" && <PositionControls />}
+        {activeRightTab === "trama" && <PlotControls />}
         {activeRightTab === "stagioni" && (
           <EpisodeGroupControls
             autoOpenThumbnailStudio={autoOpenThumbnailStudio}

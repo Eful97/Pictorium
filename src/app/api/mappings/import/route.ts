@@ -2,6 +2,7 @@ import { NextRequest } from "next/server"
 import { importMappings, setImdbAlias, QuotaExceededError } from "@/lib/store"
 import type { Mapping } from "@/lib/types"
 import { aliasSchema, mappingSchema } from "@/lib/validation"
+import { sanitizeCustomPlot } from "@/lib/custom-plot"
 import { getServerDefaultsChecked, getStoredUserDefaults, setServerDefaults, setServerDefaultsForUser, type ServerDefaults } from "@/lib/server-defaults"
 import {
   MAX_BACKUP_ALIASES,
@@ -92,6 +93,8 @@ function validateMappingsList(rawInput: unknown): { valid: Mapping[]; errors: Re
       if (parsed.success) {
         valid.push({
           ...parsed.data,
+          // Free text from a file: same cleaning/limit as the editor write.
+          ...(parsed.data.customPlot !== undefined ? { customPlot: sanitizeCustomPlot(parsed.data.customPlot) ?? undefined } : {}),
           updatedAt: (parsed.data as { updatedAt?: string }).updatedAt || new Date().toISOString(),
         } as Mapping)
       } else {

@@ -11,13 +11,14 @@ import type { BackupExportOptions, BackupImportOptions } from "@/lib/useMappings
 import {
   ALL_BACKUP_SECTIONS,
   hasOrderingData,
+  hasPlotData,
   hasThumbnailData,
   type BackupSection,
   type BackupSections,
 } from "@/lib/backup-sections"
 import { isPosterMapping } from "@/lib/types"
 import {
-  Activity, ArrowUpDown, Check, ChevronDown, Database, Download, ExternalLink, Flame, Images, KeyRound,
+  Activity, ArrowUpDown, Check, ChevronDown, Database, Download, ExternalLink, FileText, Flame, Images, KeyRound,
   LayoutGrid, Library, SlidersHorizontal, Trash2, Upload, Wand2,
 } from "lucide-react"
 
@@ -114,6 +115,7 @@ export function DataPanel({ active, exportData, importData, setSettingsOpen, req
     posters: (allMappings ?? []).filter(isPosterMapping).length,
     thumbnails: (allMappings ?? []).filter(hasThumbnailData).length,
     orderings: (allMappings ?? []).filter(hasOrderingData).length,
+    plots: (allMappings ?? []).filter(hasPlotData).length,
   }
   const [cacheCount, setCacheCount] = useState<number | null>(null)
   // Disclosure "Diagnostica & manutenzione": chiusa di default, contenuto
@@ -239,6 +241,14 @@ export function DataPanel({ active, exportData, importData, setSettingsOpen, req
               count={counts.orderings}
               checked={sections.orderings}
               onChange={toggleSection("orderings")}
+            />
+            <SectionTile
+              icon={<FileText className="w-4 h-4" />}
+              title={t("ui.plotsMode")}
+              desc={t("ui.backupSecPlotsDesc")}
+              count={counts.plots}
+              checked={sections.plots}
+              onChange={toggleSection("plots")}
             />
           </div>
         </div>

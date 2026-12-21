@@ -9,6 +9,7 @@ import { checkUserAuth, getScopedUserId, extractUserParam, invalidUserResponse, 
 import { readJsonBody, BodyTooLargeError, DEFAULT_MAX_BODY_BYTES } from "@/lib/read-body"
 import { sanitizeEpisodeThumbnailStills, MAX_EPISODE_STILL_OVERRIDES } from "@/lib/episode-stills"
 import { isPosterMapping, type Mapping } from "@/lib/types"
+import { CUSTOM_PLOT_MAX, sanitizeCustomPlot } from "@/lib/custom-plot"
 import { rotationLockKey, SAVE_LOCK_WAIT_MS, withRotationLock } from "@/lib/poster-rotation"
 
 type RouteParams = { id: string }
@@ -118,6 +119,7 @@ export async function PUT(req: NextRequest, { params }: { params: Promise<RouteP
       firstAirDate: parsed.data.firstAirDate ?? existing.firstAirDate,
       logoDisabled: parsed.data.logoDisabled ?? existing.logoDisabled,
       episodeGroupId: hasField("episodeGroupId") ? (parsed.data.episodeGroupId ?? null) : existing.episodeGroupId,
+      customPlot: hasField("customPlot") ? (sanitizeCustomPlot(parsed.data.customPlot) ?? null) : existing.customPlot,
       tmdbId: existing.tmdbId,
       mediaType: existing.mediaType,
       updatedAt: new Date().toISOString(),
@@ -138,9 +140,10 @@ export async function PUT(req: NextRequest, { params }: { params: Promise<RouteP
 }
 
 /**
- * Thumbnail/order write: persists ONLY the per-title episode-thumbnail keys
- * (`episodeThumbnailStills`, `thumbnailRotation`) and the season order
- * (`episodeGroupId`, null = back to automatic) on an EXISTING mapping.
+ * Thumbnail/order/plot write: persists ONLY the per-title episode-thumbnail keys
+ * (`episodeThumbnailStills`, `thumbnailRotation`), the season order
+ * (`episodeGroupId`, null = back to automatic) and the hand-written plot
+ * (`customPlot`, null/empty = back to the chosen source) on an EXISTING mapping.
  *
  * Contract (why not PUT/POST):
  * - the full save is a replace of the whole visual state and stamps a new
@@ -189,15 +192,24 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<Rout
     return Response.json({ error: "Invalid body" }, { status: 400 })
   }
   const raw = body as Record<string, unknown>
-  const allowed = new Set(["episodeThumbnailStills", "thumbnailRotation", "episodeGroupId"])
+  const allowed = new Set(["episodeThumbnailStills", "thumbnailRotation", "episodeGroupId", "customPlot"])
   if (Object.keys(raw).some((key) => !allowed.has(key))) {
-    return Response.json({ error: "Only thumbnail and season-order settings can be written here" }, { status: 400 })
+    return Response.json({ error: "Only thumbnail, season-order and plot settings can be written here" }, { status: 400 })
   }
   const hasStills = Object.prototype.hasOwnProperty.call(raw, "episodeThumbnailStills")
   const hasRotation = Object.prototype.hasOwnProperty.call(raw, "thumbnailRotation")
   const hasGroup = Object.prototype.hasOwnProperty.call(raw, "episodeGroupId")
-  if (!hasStills && !hasRotation && !hasGroup) {
+  const hasPlot = Object.prototype.hasOwnProperty.call(raw, "customPlot")
+  if (!hasStills && !hasRotation && !hasGroup && !hasPlot) {
     return Response.json({ error: "No thumbnail settings in body" }, { status: 400 })
+  }
+  let plot: string | null | undefined
+  if (hasPlot) {
+    const value = raw.customPlot
+    if (value !== null && (typeof value !== "string" || value.length > CUSTOM_PLOT_MAX * 5)) {
+      return Response.json({ error: "Invalid customPlot" }, { status: 400 })
+    }
+    plot = sanitizeCustomPlot(value) ?? null
   }
   let groupId: string | null | undefined
   if (hasGroup) {
@@ -256,9 +268,13 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<Rout
       if (groupId === null) delete next.episodeGroupId
       else next.episodeGroupId = groupId
     }
+    if (hasPlot) {
+      if (plot === null) delete next.customPlot
+      else next.customPlot = plot
+    }
     const stillEntries = next.episodeThumbnailStills ? Object.keys(next.episodeThumbnailStills).length : 0
     const hasThumbnailData = stillEntries > 0 || typeof next.thumbnailRotation === "boolean"
-    if (!hasThumbnailData && !next.episodeGroupId && !isPosterMapping(next)) {
+    if (!hasThumbnailData && !next.episodeGroupId && !next.customPlot && !isPosterMapping(next)) {
       // The mapping only ever held thumbnail customization (no poster, no order):
       // removing it is the clean equivalent of clearing the last thumbnail keys.
       // Full saves always carry poster data, so this never deletes a saved poster.
