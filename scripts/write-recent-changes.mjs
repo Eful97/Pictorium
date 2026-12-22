@@ -18,20 +18,34 @@ const ALLOWED_TYPES = new Map([
 
 const SUBJECT_RE = /^(feat|fix|perf)(\(.+?\))?(!)?:\s*(.+?)\s*$/
 
-async function getCuratedDate() {
+async function getCurated() {
   try {
     const raw = await fs.readFile(changelogPath, "utf-8")
-    const m = raw.match(/date:\s*"(\d{4}-\d{2}-\d{2})"/)
-    return m ? m[1] : null
+    return {
+      version: raw.match(/version:\s*"(\d+\.\d+\.\d+)"/)?.[1] ?? null,
+      date: raw.match(/date:\s*"(\d{4}-\d{2}-\d{2})"/)?.[1] ?? null,
+    }
   } catch {
-    return null
+    return { version: null, date: null }
   }
 }
 
-function gitLog() {
+function tagExists(tag) {
+  try {
+    execFileSync("git", ["rev-parse", "--verify", "--quiet", `refs/tags/${tag}^{commit}`], {
+      cwd: rootDir,
+      stdio: "ignore",
+    })
+    return true
+  } catch {
+    return false
+  }
+}
+
+function gitLog(range = "HEAD") {
   const raw = execFileSync(
     "git",
-    ["log", `-n`, String(LOG_COUNT), "--pretty=format:%H|%ad|%s", "--date=short", "--no-merges"],
+    ["log", `-n`, String(LOG_COUNT), "--pretty=format:%H|%ad|%s", "--date=short", "--no-merges", range],
     { cwd: rootDir, encoding: "utf-8", stdio: ["ignore", "pipe", "ignore"] }
   )
   return raw
@@ -106,9 +120,15 @@ async function main() {
     console.log("[recent-changes] nessuno storico git: file esistente invariato")
     return
   }
-  const curatedDate = await getCuratedDate()
+  const { version: curatedVersion, date: curatedDate } = await getCurated()
+  const curatedTag = curatedVersion ? `v${curatedVersion}` : null
   let pool = entries
-  if (curatedDate) {
+  if (curatedTag && tagExists(curatedTag)) {
+    // Il tag dice esattamente cosa contiene la release: le date no, perché le
+    // note possono essere scritte prima degli ultimi commit rilasciati.
+    pool = gitLog(`refs/tags/${curatedTag}..HEAD`)
+  } else if (curatedDate) {
+    // Release non ancora taggata (o tag non scaricati): confronto per data.
     const newer = entries.filter((e) => e.date > curatedDate)
     // Solo commit davvero nuovi; se la curata copre già tutto, niente auto.
     pool = newer.length > 0 ? newer : []
