@@ -38,6 +38,8 @@ export const CHANGELOG: ChangelogRelease[] = [
       { type: "fix", text: "Season order, plots and episode thumbnails you change now show up in the Pictorium addon within about a minute instead of up to 15" },
       { type: "fix", text: "New episodes get their plot and image within an hour or two of TMDB or TVDB adding them, instead of up to 12-18 hours" },
       { type: "fix", text: "Catalogs, search and title pages now always use the address you opened Pictorium from, so posters load correctly when the same instance is reached from more than one address" },
+      { type: "fix", text: "Coming Soon now also appears when only your second country has an upcoming digital release" },
+      { type: "feature", text: "The Coming Soon ribbon now shows the digital release date when it is known" },
       { type: "fix", text: "On your first visit Pictorium now greets you in your browser's language instead of always Italian" },
       { type: "perf", text: "After an app update, posters you already had show right away and refresh in the background instead of all being redrawn first (from the next update on)" },
     ],
