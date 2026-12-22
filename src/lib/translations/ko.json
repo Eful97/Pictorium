@@ -1287,7 +1287,7 @@
 
   "ui.hideUnreleasedMovies": "아직 디지털로 출시되지 않은 작품 숨기기",
 
-  "ui.hideUnreleasedMoviesHint": "극장 상영 중이거나 개봉 예정인 영화를 해당 지역에서 스트리밍, 대여 또는 구매할 수 있을 때까지 Pictorium 카탈로그에서 제외합니다.",
+  "ui.hideUnreleasedMoviesHint": "극장 상영 중이거나 개봉 예정인 영화를 해당 지역에서 스트리밍, 대여 또는 구매할 수 있을 때까지 Pictorium 카탈로그에서 제외합니다. 아직 첫 방영되지 않은 시리즈도 제외합니다.",
 
 
   "ui.networkLogoHint": "스튜디오나 방송망 로고(예: Netflix, HBO)가 있는 작품의 포스터에 해당 로고를 표시합니다.",

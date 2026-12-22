@@ -1287,7 +1287,7 @@
 
   "ui.hideUnreleasedMovies": "Dölj titlar som inte släppts digitalt än",
 
-  "ui.hideUnreleasedMoviesHint": "Tar bort filmer som fortfarande går på bio eller snart kommer från Pictoriums kataloger tills de går att streama, hyra eller köpa i din region.",
+  "ui.hideUnreleasedMoviesHint": "Tar bort filmer som fortfarande går på bio eller snart kommer från Pictoriums kataloger tills de går att streama, hyra eller köpa i din region. Tar även bort serier som inte har haft premiär än.",
 
 
   "ui.networkLogoHint": "Visar studions eller kanalens logotyp (t.ex. Netflix, HBO) på affischen för titlar som har en.",

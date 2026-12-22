@@ -77,7 +77,7 @@ describe("automatic Top-20 window (shared contract)", () => {
     expect(isAutomaticTrendRank("5")).toBe(false)
   })
 
-  it("still skips unreleased, duplicates and rankless rows with compact order", async () => {
+  it("keeps unreleased rows, skips duplicates and rankless rows", async () => {
     vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(
       edgesResponse([
         { tmdbId: 301, rank: 5, date: "2024-01-01" },
@@ -89,7 +89,7 @@ describe("automatic Top-20 window (shared contract)", () => {
     )
 
     const rows = await getJWRankings("SHOW", "IT", 10)
-    expect(rows.map((r) => r.tmdbId)).toEqual([301, 304])
-    expect(rows.map((r) => r.rank)).toEqual([5, 9])
+    expect(rows.map((r) => r.tmdbId)).toEqual([301, 302, 304])
+    expect(rows.map((r) => r.rank)).toEqual([5, 7, 9])
   })
 })

@@ -558,7 +558,7 @@
 
   "ui.hideUnreleasedMovies": "Ẩn các tựa phim chưa phát hành kỹ thuật số",
 
-  "ui.hideUnreleasedMoviesHint": "Loại khỏi danh mục Pictorium những phim còn đang chiếu rạp hoặc sắp ra mắt, cho đến khi có thể xem trực tuyến, thuê hoặc mua tại khu vực của bạn.",
+  "ui.hideUnreleasedMoviesHint": "Loại khỏi danh mục Pictorium những phim còn đang chiếu rạp hoặc sắp ra mắt, cho đến khi có thể xem trực tuyến, thuê hoặc mua tại khu vực của bạn. Cũng loại bỏ các loạt phim chưa bắt đầu phát sóng.",
 
 
   "ui.networkLogoHint": "Hiển thị logo hãng phim hoặc đài/mạng (vd. Netflix, HBO) trên poster cho các tựa phim có logo.",

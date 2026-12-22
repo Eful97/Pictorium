@@ -1287,7 +1287,7 @@
 
   "ui.hideUnreleasedMovies": "Ocultar títulos ainda não lançados em digital",
 
-  "ui.hideUnreleasedMoviesHint": "Remove dos catálogos do Pictorium os filmes ainda em cartaz ou por estrear, até estarem disponíveis em streaming, aluguel ou compra na tua região.",
+  "ui.hideUnreleasedMoviesHint": "Remove dos catálogos do Pictorium os filmes ainda em cartaz ou por estrear, até estarem disponíveis em streaming, aluguel ou compra na tua região. Remove também as séries que ainda não estrearam.",
 
 
   "ui.networkLogoHint": "Mostra no pôster a marca do estúdio ou da rede (ex.: Netflix, HBO) nos títulos que a tenham.",

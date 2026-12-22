@@ -1287,7 +1287,7 @@
 
   "ui.hideUnreleasedMovies": "Ukryj tytuły niedostępne jeszcze cyfrowo",
 
-  "ui.hideUnreleasedMoviesHint": "Usuwa z katalogów Pictorium filmy, które są jeszcze w kinach lub dopiero się pojawią, dopóki nie będą dostępne w streamingu, wypożyczeniu lub zakupie w Twoim regionie.",
+  "ui.hideUnreleasedMoviesHint": "Usuwa z katalogów Pictorium filmy, które są jeszcze w kinach lub dopiero się pojawią, dopóki nie będą dostępne w streamingu, wypożyczeniu lub zakupie w Twoim regionie. Usuwa też seriale, które nie miały jeszcze premiery.",
 
 
   "ui.networkLogoHint": "Pokazuje na plakacie logo studia lub sieci (np. Netflix, HBO) dla tytułów, które je mają.",

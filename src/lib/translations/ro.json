@@ -1287,7 +1287,7 @@
 
   "ui.hideUnreleasedMovies": "Ascunde titlurile încă nelansate digital",
 
-  "ui.hideUnreleasedMoviesHint": "Elimină din cataloagele Pictorium filmele aflate încă în cinema sau care urmează să apară, până când sunt disponibile prin streaming, închiriere sau cumpărare în regiunea ta.",
+  "ui.hideUnreleasedMoviesHint": "Elimină din cataloagele Pictorium filmele aflate încă în cinema sau care urmează să apară, până când sunt disponibile prin streaming, închiriere sau cumpărare în regiunea ta. Elimină și serialele care nu au avut încă premiera.",
 
 
   "ui.networkLogoHint": "Afișează pe poster sigla studioului sau a rețelei (ex. Netflix, HBO) pentru titlurile care o au.",

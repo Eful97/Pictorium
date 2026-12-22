@@ -558,7 +558,7 @@
 
   "ui.hideUnreleasedMovies": "Hide titles not yet released digitally",
 
-  "ui.hideUnreleasedMoviesHint": "Removes movies still in theaters or upcoming from Pictorium catalogs until they are available to stream, rent or buy in your region.",
+  "ui.hideUnreleasedMoviesHint": "Removes movies still in theaters or upcoming from Pictorium catalogs until they are available to stream, rent or buy in your region. Also removes series that have not premiered yet.",
 
 
   "ui.networkLogoHint": "Shows the studio or network mark (e.g. Netflix, HBO) on the poster for titles that have one.",
