@@ -48,7 +48,7 @@ function tmdbDetailsResponse(tmdbId: number, imdb: string, seasons: { n: number;
   })
 }
 
-function tmdbSeasonResponse(season: number, count: number, opts?: { futureLast?: boolean; prefix?: string }) {
+function tmdbSeasonResponse(season: number, count: number, opts?: { futureLast?: boolean; lastAired?: string; prefix?: string }) {
   return Response.json({
     id: season,
     season_number: season,
@@ -60,7 +60,7 @@ function tmdbSeasonResponse(season: number, count: number, opts?: { futureLast?:
       name: `${opts?.prefix ?? "Ep"} ${k + 1}`,
       overview: "Trama TMDB",
       still_path: "/tmdb.jpg",
-      air_date: opts?.futureLast && k === count - 1 ? "2099-06-01" : "2020-01-01",
+      air_date: k === count - 1 ? (opts?.lastAired ?? (opts?.futureLast ? "2099-06-01" : "2020-01-01")) : "2020-01-01",
       vote_average: 8.0,
     })),
   })
@@ -74,7 +74,7 @@ function tvdbSearchResponse(tvdbId: number) {
   return Response.json({ status: "success", data: [{ series: { id: tvdbId } }] })
 }
 
-function tvdbPageResponse(eps: { s: number; n: number }[], totalPages?: number) {
+function tvdbPageResponse(eps: { s: number; n: number; aired?: string }[], totalPages?: number) {
   return Response.json({
     status: "success",
     data: {
@@ -85,7 +85,7 @@ function tvdbPageResponse(eps: { s: number; n: number }[], totalPages?: number) 
         name: `TVDB S${e.s}E${e.n}`,
         overview: `Trama TVDB S${e.s}E${e.n}.`,
         image: `/banners/ep/${e.s}-${e.n}.jpg`,
-        aired: "2020-01-01",
+        aired: e.aired ?? "2020-01-01",
       })),
     },
     links: totalPages !== undefined ? { page: 0, total_pages: totalPages } : {},
@@ -311,8 +311,7 @@ describe("partial episode integrity and short-cache", () => {
       const body = await res.json()
 
       expect(body.meta.videos).toHaveLength(2)
-      expect(res.headers.get("Cache-Control")).toContain("max-age=300")
-      expect(res.headers.get("Cache-Control")).toContain("stale-while-revalidate")
+      expect(res.headers.get("Cache-Control")).toBe("public, max-age=60")
 
       nowOffset += 61 * 1000
       __clearTMDBCache()
@@ -344,8 +343,7 @@ describe("partial episode integrity and short-cache", () => {
       const res = await metaGET(new NextRequest(url), metaParams("series", "tmdb:961003.json"))
 
       expect((await res.json()).meta.videos).toHaveLength(1)
-      expect(res.headers.get("Cache-Control")).toContain("max-age=300")
-      expect(res.headers.get("Cache-Control")).toContain("stale-while-revalidate")
+      expect(res.headers.get("Cache-Control")).toBe("public, max-age=60")
 
       nowOffset += 61 * 1000
       __clearTMDBCache()
@@ -368,8 +366,7 @@ describe("partial episode integrity and short-cache", () => {
       const res = await metaGET(new NextRequest(url), metaParams("series", "tmdb:961004.json"))
 
       expect((await res.json()).meta.videos).toHaveLength(6)
-      expect(res.headers.get("Cache-Control")).toContain("max-age=300")
-      expect(res.headers.get("Cache-Control")).toContain("stale-while-revalidate")
+      expect(res.headers.get("Cache-Control")).toBe("public, max-age=60")
 
       nowOffset += 61 * 1000
       __clearTMDBCache()
@@ -378,8 +375,47 @@ describe("partial episode integrity and short-cache", () => {
     })
   })
 
+  describe("series with recent or imminent episodes refresh hourly", () => {
+    const day = (offset: number) => new Date(REAL_NOW() + offset * 86_400_000).toISOString().slice(0, 10)
+
+    it.each([
+      ["aired yesterday", 961021, -1, true],
+      ["airing next week", 961022, 7, true],
+      ["aired a month ago", 961023, -30, false],
+    ])("%s", async (_label, id, offset, refetched) => {
+      const calls = installRouter((url) => {
+        if (url.includes(`/tv/${id}?`)) return tmdbDetailsResponse(id, `tt${id}0`, [{ n: 1, count: 2 }])
+        if (url.includes(`/tv/${id}/images`)) return Response.json({ id, logos: [] })
+        if (url.includes(`/tv/${id}/episode_groups`)) return Response.json({ results: [] })
+        if (url.includes(`/tv/${id}/season/1`)) return tmdbSeasonResponse(1, 2, { lastAired: day(offset) })
+        throw new Error(`unexpected fetch ${url}`)
+      })
+      const url = `http://localhost:3000/meta/series/tmdb:${id}.json?api_key=k-active`
+      const get = () => metaGET(new NextRequest(url), metaParams("series", `tmdb:${id}.json`))
+      await get()
+      expect(seasonCalls(calls)).toHaveLength(1)
+      nowOffset += 59 * 60 * 1000
+      await get()
+      expect(seasonCalls(calls)).toHaveLength(1)
+      nowOffset += 2 * 60 * 1000
+      await get()
+      expect(seasonCalls(calls)).toHaveLength(refetched ? 2 : 1)
+    })
+
+    it.each([[-1, true], [-30, false]])("TVDB list aired %i days from now", async (offset, refetched) => {
+      const calls = installRouter((url) =>
+        url.includes("/login") ? tvdbLoginResponse() : tvdbPageResponse([{ s: 1, n: 1, aired: day(offset) }], 1),
+      )
+      const episodeCalls = () => calls.filter((u) => u.includes("/episodes/")).length
+      await getTvdbEpisodesResult(75720, "ita", "tvdb-k-active")
+      nowOffset += 61 * 60 * 1000
+      await getTvdbEpisodesResult(75720, "ita", "tvdb-k-active")
+      expect(episodeCalls()).toBe(refetched ? 2 : 1)
+    })
+  })
+
   describe("TVDB pagination never poisons long-lived caches", () => {
-    function tvdbRouter(pages: ({ s: number; n: number }[] | "error" | "throw")[], totalPages: number) {
+    function tvdbRouter(pages: ({ s: number; n: number; aired?: string }[] | "error" | "throw")[], totalPages: number) {
       return installRouter((url) => {
         if (url.includes("/login")) return tvdbLoginResponse()
         const m = url.match(/\/episodes\/[^?]*\?page=(\d+)/)

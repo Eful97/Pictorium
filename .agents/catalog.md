@@ -559,7 +559,8 @@ nella cache key/ETag (`pr<provider>`); nessuna chiave/namespace nei log.
   meccanismo è un URL nuovo: `mv` per il poster mappato, `stills=` per la
   base TVDB della thumbnail, host diverso per le copertine grezze
   (`image.tmdb.org` vs `artworks.thetvdb.com`). Il body `/meta` viaggia con
-  `Cache-Control: public, max-age=300, stale-while-revalidate=600`: dopo uno
+  `Cache-Control: public, max-age=60` (cache server 12h, 1h per le serie con
+  episodi entro 14 giorni, vedi `src/lib/episode-freshness.ts`): dopo uno
   switch la finestra residua è del client, mai della cache server (la chiave
   è già ruotata); `/catalog` è `no-cache` e si rivalida sempre.
 

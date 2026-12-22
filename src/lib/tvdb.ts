@@ -12,6 +12,7 @@ import { createCircuitBreaker, parseRetryAfterMs } from "@/lib/circuit-breaker"
 import { combineAbortSignals } from "./abort-signal"
 import { joinFlight, type Flight } from "./shared-flight"
 import { timedFetch } from "./outbound-stats"
+import { ACTIVE_EPISODES_TTL_MS, hasActiveEpisodes } from "./episode-freshness"
 
 const log = createLogger("tvdb")
 
@@ -1132,8 +1133,8 @@ export interface TvdbEpisodesResult {
 /**
  * Fetches the episode list with plots and still covers from TheTVDB,
  * reporting pagination completeness. Only complete results are cached
- * (6h); interrupted ones are never cached so truncated lists cannot
- * poison source, meta, and preview.
+ * (6h, 1h with recent/imminent episodes); interrupted ones are never
+ * cached so truncated lists cannot poison source, meta, and preview.
  */
 export async function getTvdbEpisodesResult(tvdbSeriesId: number, language = "ita", apiKey: string, seasonType: string = "default", signal?: AbortSignal, budgetUntilParam?: number): Promise<TvdbEpisodesResult> {
   const normalizedType = seasonType?.trim() || "default"
@@ -1224,7 +1225,8 @@ export async function getTvdbEpisodesResult(tvdbSeriesId: number, language = "it
     if (hasMore) interrupted = true
 
     if (!interrupted && allEpisodes.length > 0) {
-      setBounded(episodesCache, cacheKey, { episodes: allEpisodes, expiry: Date.now() + CACHE_TTL_EPISODES }, MAX_EPISODE_ENTRIES)
+      const ttl = hasActiveEpisodes(allEpisodes.map((ep) => ep.aired)) ? ACTIVE_EPISODES_TTL_MS : CACHE_TTL_EPISODES
+      setBounded(episodesCache, cacheKey, { episodes: allEpisodes, expiry: Date.now() + ttl }, MAX_EPISODE_ENTRIES)
     }
 
     return { episodes: allEpisodes, complete: !interrupted }

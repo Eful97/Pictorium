@@ -99,7 +99,7 @@ GET {yourInstanceUrl}/api/thumbnail/tv/{tmdbId}/season/{season}/episode/{episode
   names no existing space is treated as anonymous before key resolution (same
   collapse as the poster route), so the instance/server key applies again and
   the same `u` behaves identically on posters and thumbnails.
-- Response: PNG, ETag + `304`, 30-minute cache. Failures never cache.
+- Response: PNG, ETag + `304`, 1-hour client cache (30 minutes when the rating falls back to TMDB). Failures never cache.
 
 AIOMetadata **Episode Thumbnail URL Pattern** (paste as-is; AIO already
 URL-encodes `{thumbnail}`, do not encode it again):

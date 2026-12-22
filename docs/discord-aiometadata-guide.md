@@ -282,7 +282,7 @@ https://<host>/api/thumbnail/tv/{tmdb_id}/season/{season}/episode/{episode}?stil
   auto-resolves the episode's first TMDB still (200, same bytes as the
   explicit path), and answers `400` only when TMDB has no still at all for that
   episode — those rows then keep the client's own placeholder.
-- Like posters, the image is cached for 30 minutes with an ETag — Save
+- Like posters, the image is cached for 1 hour with an ETag — Save
   Configuration once (Section 11) after adding the pattern.
 
 **If every thumbnail fails**, the response body names the failing leg. Do not

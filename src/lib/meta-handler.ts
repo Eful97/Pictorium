@@ -3,6 +3,7 @@ import crypto from "node:crypto"
 import { NextRequest } from "next/server"
 import { rateLimit, rateLimitKey, rateLimitResponse } from "@/lib/rate-limit"
 import { cacheGetShared, cacheSet, hashUserFragment } from "@/lib/cache"
+import { ACTIVE_EPISODES_TTL_MS, hasActiveEpisodes } from "@/lib/episode-freshness"
 import { getServerDefaultsChecked, getServerDefaultsForUser, type ServerDefaults } from "@/lib/server-defaults"
 import { thumbnailDeliveryWidth } from "@/lib/poster-params-hardening"
 import { POSTER_URL_VERSION } from "@/lib/render-version"
@@ -114,23 +115,14 @@ export interface StremioMetaDetail {
   videos?: StremioVideo[]
 }
 
-function metaResponse(body: { meta: StremioMetaDetail | null }, isPartial = false, shortTtl = false): Response {
+function metaResponse(body: { meta: StremioMetaDetail | null }): Response {
   return Response.json(body, {
     headers: {
-      // Stremio Web uses a CDN with long caching: 12h made ordering changes
-      // invisible (Re:ZERO: worked on Nuvio/bypass, not on Stremio web).
-      // 5 min + a short SWR is enough for performance and lets episodeGroupId
-      // changes propagate quickly. The server still invalidates the internal
-      // cache on PUT/POST mapping.
-      // Partial data (interrupted/truncated seasons): short downstream TTL
-      // with no SWR, so 60s is a hard upper stale bound and the retry can
-      // actually serve the recovery instead of extended-stale content.
-      // Per-title hand edits (plot, episode thumbnails): the user expects to
-      // see them right away, so downstream caches (Stremio) keep the body
-      // 60s at most, no SWR.
-      "Cache-Control": isPartial || shortTtl
-        ? "public, max-age=60"
-        : "public, max-age=300, stale-while-revalidate=600",
+      // Downstream caches (Stremio) keep the body 60s at most, no SWR: season
+      // order, plot and thumbnail edits must show up right away, including the
+      // FIRST edit of a title whose previous body is already downloaded. The
+      // server cache (key rotated on every save) absorbs the extra requests.
+      "Cache-Control": "public, max-age=60",
       "Access-Control-Allow-Origin": "*",
     },
   })
@@ -876,9 +868,6 @@ export async function pictoriumMeta(
   // The plot write keeps `updatedAt` (PATCH), so the text itself must feed the
   // key: editing or clearing the plot always targets a fresh meta body.
   const customPlot = preMappingForCache?.customPlot || undefined
-  const hasTitleEdits = !!customPlot
-    || Object.keys(preMappingForCache?.episodeThumbnailStills ?? {}).length > 0
-    || typeof preMappingForCache?.thumbnailRotation === "boolean"
   const egKey = preMappingForCache
     ? `${preMappingForCache.episodeGroupId ?? "auto"}:${preMappingForCache.updatedAt ?? ""}${customPlot ? `:cp${customPlot}` : ""}`
     : "auto"
@@ -935,9 +924,8 @@ export async function pictoriumMeta(
   const fillerEpoch = fillerSnapshotEpoch()
   const fillerEpochFragment = fillerEpoch ? `:fi${fillerEpoch}` : ""
   const cacheKey = `stremio:meta:${stType}:${cleanId}:pv${POSTER_URL_VERSION}${scopedUser ? `:u${hashUserFragment(scopedUser)}` : ""}:ak${apiKey ? hashFragment(apiKey) : "none"}${configParam ? `:cfg${hashFragment(configParam)}` : ""}${mdblistKey ? `:mk${hashFragment(mdblistKey)}` : ""}${tvdbApiKey ? `:tk${hashFragment(tvdbApiKey)}` : ""}:es${episodeMetadataSource}:eg${hashFragment(egKey)}:r${region.code}:l${posterLang}${stType === "series" ? ":eo2" : ""}${metaThemeFragment}${metaShapeFragment}${episodeThumbnailCacheFragment}:mhv4${plotSource === "tvdb" ? ":ptvdb" : ""}:lk1${freshness}${fillerEpochFragment}`
-  const cached = await cacheGetShared<{ meta: StremioMetaDetail; __partial?: boolean }>(cacheKey, ["stremio", "meta"])
-  // __partial is only an internal signal for the hit HTTP header: never in the JSON.
-  if (cached) return metaResponse({ meta: cached.meta }, cached.__partial === true, hasTitleEdits)
+  const cached = await cacheGetShared<{ meta: StremioMetaDetail }>(cacheKey, ["stremio", "meta"])
+  if (cached) return metaResponse(cached)
 
   try {
     const details = await getFullDetails(tmdbMediaType, tmdbId, tmdbLang, apiKey, requestSignal)
@@ -1248,13 +1236,15 @@ export async function pictoriumMeta(
     const body = { meta }
     // Never freeze partial/incomplete season data (upstream timeout or error)
     // for 12h: a short TTL lets the next request retry the missing seasons.
-    // __partial only travels in cache for the hit HTTP header, never in JSON.
+    // Series with recent/imminent episodes get 1h: their plots and stills are
+    // still landing upstream. Everything else keeps 12h.
     if (!isPartialSeasonData) {
-      cacheSet(cacheKey, body, ["stremio", "meta"], 12 * 60 * 60 * 1000)
+      const active = hasActiveEpisodes((videos ?? []).map((v) => v.released))
+      cacheSet(cacheKey, body, ["stremio", "meta"], active ? ACTIVE_EPISODES_TTL_MS : 12 * 60 * 60 * 1000)
     } else {
-      cacheSet(cacheKey, { ...body, __partial: true as const }, ["stremio", "meta"], 60 * 1000)
+      cacheSet(cacheKey, body, ["stremio", "meta"], 60 * 1000)
     }
-    return metaResponse(body, isPartialSeasonData, hasTitleEdits)
+    return metaResponse(body)
   } catch (e) {
     log.error("Meta retrieval error", { error: e instanceof Error ? e.message : String(e) })
     return metaResponse({ meta: null })

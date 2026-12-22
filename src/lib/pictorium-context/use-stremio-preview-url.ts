@@ -61,7 +61,7 @@ export function useStremioPreviewUrl(editorCtx: PosterEditorCtx, {
     params.set("shape", posterShape === "landscape" ? "landscape" : "poster")
     const qs = params.toString() ? `?${params.toString()}` : ""
     let live = true
-    // no-store: /meta risponde `max-age=300` per Stremio, ma qui serve
+    // no-store: /meta risponde `max-age=60` per Stremio, ma qui serve
     // l'URL fresco post-save (il `mv` cambia a ogni salvataggio).
     http<{ meta?: { poster?: string | null } }>(`/meta/${stype}/tmdb:${sel.id}${qs}`, { timeout: 15000, cache: "no-store" })
       .then((d) => { if (live) setStremioPreviewUrl(d?.meta?.poster || null) })

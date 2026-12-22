@@ -35,6 +35,8 @@ export const CHANGELOG: ChangelogRelease[] = [
     title: "Release 2.0.6",
     items: [
       { type: "fix", text: "Changes to episode thumbnails now show up within about an hour instead of 12 on setups that use a fixed thumbnail URL, such as AIOMetadata" },
+      { type: "fix", text: "Season order, plots and episode thumbnails you change now show up in the Pictorium addon within about a minute instead of up to 15" },
+      { type: "fix", text: "New episodes get their plot and image within an hour or two of TMDB or TVDB adding them, instead of up to 12-18 hours" },
       { type: "fix", text: "On your first visit Pictorium now greets you in your browser's language instead of always Italian" },
       { type: "perf", text: "After an app update, posters you already had show right away and refresh in the background instead of all being redrawn first (from the next update on)" },
     ],
