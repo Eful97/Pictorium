@@ -30,6 +30,27 @@ export interface ChangelogRelease {
  *  (which bumps on every commit and would leave the dot permanently on). */
 export const CHANGELOG: ChangelogRelease[] = [
   {
+    version: "2.0.6",
+    date: "2026-12-21",
+    title: "Release 2.0.6",
+    items: [
+      { type: "fix", text: "Changes to episode thumbnails now show up within about an hour instead of 12 on setups that use a fixed thumbnail URL, such as AIOMetadata" },
+      { type: "fix", text: "Season order, plots and episode thumbnails you change now show up in the Pictorium addon within about a minute instead of up to 15" },
+      { type: "fix", text: "New episodes get their plot and image within an hour or two of TMDB or TVDB adding them, instead of up to 12-18 hours" },
+      { type: "fix", text: "Catalogs, search and title pages now always use the address you opened Pictorium from, so posters load correctly when the same instance is reached from more than one address" },
+      { type: "fix", text: "Coming Soon now also appears when only your second country has an upcoming digital release" },
+      { type: "feature", text: "The Coming Soon ribbon now shows the digital release date when it is known" },
+      { type: "fix", text: "Quality badges no longer show another country's streaming quality" },
+      { type: "perf", text: "Posters refresh faster by reusing artwork already downloaded" },
+      { type: "fix", text: "On your first visit Pictorium now greets you in your browser's language instead of always Italian" },
+      { type: "perf", text: "After an app update, posters you already had show right away and refresh in the background instead of all being redrawn first (from the next update on)" },
+      { type: "fix", text: "In Create your preset, Skip now moves to the next question and keeps your answers instead of closing the guide, and network and platform logos are now a single choice" },
+      { type: "fix", text: "Settings now shows catalog changes as saved only once the server confirms them, and lets you retry when saving fails" },
+      { type: "fix", text: "Searching in Settings now takes you straight to the control you picked instead of only opening its tab" },
+      { type: "fix", text: "Episode thumbnail settings now have a single tab instead of seven tabs with the same content" },
+    ],
+  },
+  {
     version: "2.0.5",
     date: "2026-12-21",
     title: "Release 2.0.5",

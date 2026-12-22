@@ -5,6 +5,7 @@
  * Firmato con HMAC-SHA256 per prevenire manomissioni.
  */
 
+import { badgeGeometryShape, boundBadgeGeometry } from "./badge-geometry-params"
 import { SEPARATE_BOTTOM_COLORS } from "@/lib/badge-styles"
 import { frameSlotSchema, frameFieldSchemas, landFrameFieldSchemas, variantFrameFieldSchemas } from "@/lib/badge-frame"
 import { BADGE_OVERFLOW_MODES } from "@/lib/badge-overflow"
@@ -89,6 +90,11 @@ const streamingSelectionSchema = z.object({
   ),
 })
 
+// Bounds are applied after parsing (boundBadgeGeometry), so old tokens never fail here.
+const tokenNumber = z.number().finite()
+const tokenBadgeGeometry = { scale: tokenNumber.optional(), offset: tokenNumber.optional() }
+const tokenExtraGeometry = { scale: tokenNumber.nullable().optional(), offset: tokenNumber.nullable().optional() }
+
 export const configTokenSchema = z.object({
   // No landscape subset by contract: flat values here apply to both shapes.
   // Tokens carrying an unknown `landscape` key keep validating (stripped).
@@ -115,9 +121,7 @@ export const configTokenSchema = z.object({
   customRatings: z.boolean().optional(),
   ratingSources: z.array(z.string().max(20)).optional(),
   separateRatings: z.boolean().optional(),
-  separateBadgeScale: z.number().finite().optional(),
-  separateBadgeOffsetX: z.number().finite().optional(),
-  separateBadgeOffsetY: z.number().finite().optional(),
+  ...badgeGeometryShape(["separateBadge"], tokenBadgeGeometry),
   separateRatingsStyle: z.enum(SEPARATE_RATINGS_STYLES).optional(),
   badgeStyle: badgeStyleSchema,
   rankingBadgeStyle: rankingBadgeStyleSchema,
@@ -144,26 +148,15 @@ export const configTokenSchema = z.object({
   gradientHeight: z.number().finite(),
   // Scala/offset del badge superiore: opzionali per back-compat (i token
   // generati prima non devono fallire il safeParse — vedi logoFitEnabled).
-  topBadgeScale: z.number().finite().optional(),
-  topBadgeOffsetX: z.number().finite().optional(),
-  topBadgeOffsetY: z.number().finite().optional(),
+  ...badgeGeometryShape(["topBadge"], tokenBadgeGeometry),
   /** Tuning EXTRA superiore: opzionale+nullable (token vecchi senza campo restano validi). */
-  extraBadgeScale: z.number().finite().nullable().optional(),
-  extraBadgeOffsetX: z.number().finite().nullable().optional(),
-  extraBadgeOffsetY: z.number().finite().nullable().optional(),
-  genreBadgeScale: z.number().finite().optional(),
-  genreBadgeOffsetX: z.number().finite().optional(),
-  genreBadgeOffsetY: z.number().finite().optional(),
-  qualityBadgeScale: z.number().finite().optional(),
-  qualityBadgeOffsetX: z.number().finite().optional(),
-  qualityBadgeOffsetY: z.number().finite().optional(),
+  ...badgeGeometryShape(["extraBadge"], tokenExtraGeometry),
+  ...badgeGeometryShape(["genreBadge", "qualityBadge"], tokenBadgeGeometry),
   /** Per-item corrections (stable identity, canonical wire form), bounded. */
   badgeItemTransforms: z.string().max(4096).nullable().optional(),
   /** Fallback-layout geometry profile (`fbg`), canonical wire form. */
   fallbackGeometry: z.string().max(200).nullable().optional(),
-  networkLogoScale: z.number().finite().optional(),
-  networkLogoOffsetX: z.number().finite().optional(),
-  networkLogoOffsetY: z.number().finite().optional(),
+  ...badgeGeometryShape(["networkLogo"], tokenBadgeGeometry),
   networkLogo: z.boolean(),
   networkLogoPosition: z.enum(NETWORK_LOGO_POSITIONS).optional(),
   logoAnchor: z.enum(LOGO_ANCHORS).optional(),
@@ -475,18 +468,7 @@ export function decodeConfig(token: string): PictoriumUserConfig | null {
       blurFade: clamp(Math.round(result.data.blurFade), 0, 100),
       blurDarkness: clamp(Math.round(result.data.blurDarkness), 0, 100),
       gradientHeight: clamp(Math.round(result.data.gradientHeight), 5, 100),
-      topBadgeScale: result.data.topBadgeScale !== undefined ? clamp(Math.round(result.data.topBadgeScale), 10, 200) : undefined,
-      topBadgeOffsetX: result.data.topBadgeOffsetX !== undefined ? clamp(Math.round(result.data.topBadgeOffsetX), -2000, 2000) : undefined,
-      topBadgeOffsetY: result.data.topBadgeOffsetY !== undefined ? clamp(Math.round(result.data.topBadgeOffsetY), -2000, 2000) : undefined,
-      extraBadgeScale: result.data.extraBadgeScale != null ? clamp(Math.round(result.data.extraBadgeScale), 10, 200) : undefined,
-      extraBadgeOffsetX: result.data.extraBadgeOffsetX != null ? clamp(Math.round(result.data.extraBadgeOffsetX), -2000, 2000) : undefined,
-      extraBadgeOffsetY: result.data.extraBadgeOffsetY != null ? clamp(Math.round(result.data.extraBadgeOffsetY), -2000, 2000) : undefined,
-      genreBadgeScale: result.data.genreBadgeScale !== undefined ? clamp(Math.round(result.data.genreBadgeScale), 10, 200) : undefined,
-      genreBadgeOffsetX: result.data.genreBadgeOffsetX !== undefined ? clamp(Math.round(result.data.genreBadgeOffsetX), -2000, 2000) : undefined,
-      genreBadgeOffsetY: result.data.genreBadgeOffsetY !== undefined ? clamp(Math.round(result.data.genreBadgeOffsetY), -2000, 2000) : undefined,
-      qualityBadgeScale: result.data.qualityBadgeScale !== undefined ? clamp(Math.round(result.data.qualityBadgeScale), 10, 200) : undefined,
-      qualityBadgeOffsetX: result.data.qualityBadgeOffsetX !== undefined ? clamp(Math.round(result.data.qualityBadgeOffsetX), -2000, 2000) : undefined,
-      qualityBadgeOffsetY: result.data.qualityBadgeOffsetY !== undefined ? clamp(Math.round(result.data.qualityBadgeOffsetY), -2000, 2000) : undefined,
+      ...boundBadgeGeometry(["topBadge", "extraBadge", "genreBadge", "qualityBadge"], result.data),
       // Canonical wire form of the per-item corrections (invalid entries
       // dropped). Absent when nothing is configured: legacy tokens keep their
       // exact shape.
@@ -498,12 +480,7 @@ export function decodeConfig(token: string): PictoriumUserConfig | null {
         const fbg = canonicalFallbackGeometry(result.data.fallbackGeometry)
         return fbg ? { fallbackGeometry: fbg } : {}
       })(),
-      separateBadgeScale: result.data.separateBadgeScale !== undefined ? clamp(Math.round(result.data.separateBadgeScale), 10, 200) : undefined,
-      separateBadgeOffsetX: result.data.separateBadgeOffsetX !== undefined ? clamp(Math.round(result.data.separateBadgeOffsetX), -2000, 2000) : undefined,
-      separateBadgeOffsetY: result.data.separateBadgeOffsetY !== undefined ? clamp(Math.round(result.data.separateBadgeOffsetY), -2000, 2000) : undefined,
-      networkLogoScale: result.data.networkLogoScale !== undefined ? clamp(Math.round(result.data.networkLogoScale), 10, 200) : undefined,
-      networkLogoOffsetX: result.data.networkLogoOffsetX !== undefined ? clamp(Math.round(result.data.networkLogoOffsetX), -2000, 2000) : undefined,
-      networkLogoOffsetY: result.data.networkLogoOffsetY !== undefined ? clamp(Math.round(result.data.networkLogoOffsetY), -2000, 2000) : undefined,
+      ...boundBadgeGeometry(["separateBadge", "networkLogo"], result.data),
     }
 
     return clamped

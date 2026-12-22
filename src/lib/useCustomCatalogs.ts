@@ -87,6 +87,22 @@ export function useCustomCatalogs(
   // risposte ritardate possono chiudere il server con il payload vecchio
   // (A lenta che atterra dopo B). La catena garantisce A-poi-B.
   const putChainRef = useRef<Promise<void>>(Promise.resolve())
+  // Callers awaiting the outcome of the latest payload (Settings footer Save).
+  const syncWaitersRef = useRef<Array<(ok: boolean) => void>>([])
+  const settleSyncWaiters = useCallback((ok: boolean) => {
+    for (const resolve of syncWaitersRef.current.splice(0)) resolve(ok)
+  }, [])
+  /**
+   * Resolves once the current catalog payload is acknowledged (or kept local
+   * by design for guests/locked spaces): `false` = the server refused it.
+   * Call right after the setters: the attempt bump is batched with them, so
+   * the sync effect always runs, also when the payload did not change or a
+   * previous attempt failed (= retry).
+   */
+  const waitForCatalogSync = useCallback(() => new Promise<boolean>((resolve) => {
+    syncWaitersRef.current.push(resolve)
+    setSyncAttempt((n) => n + 1)
+  }), [])
 
   // Refresh cataloghi dal server (namespace via userFetch su /u/<uuid>).
   // Rilegge i flag "saved" fresh da localStorage e riempie solo ciò che è
@@ -436,14 +452,23 @@ export function useCustomCatalogs(
   const payloadStr = JSON.stringify({ customCatalogs, disabledCatalogIds, homeDisabledCatalogIds, catalogOrder, catalogRenames, catalogShapes, catalogShowEmojis, hideUnreleasedMovies, seasonalHalloweenKeywords, seasonalChristmasKeywords, streamingSelections })
   useEffect(() => {
     pendingRef.current = payloadStr
-    if (!hydrated || lastSyncRef.current === payloadStr) return
+    if (!hydrated) return
+    if (lastSyncRef.current === payloadStr) {
+      settleSyncWaiters(true)
+      return
+    }
     const timer = setTimeout(() => {
       // Queue the guard together with the write so slow auth checks cannot reorder PUTs.
       putChainRef.current = putChainRef.current.then(async () => {
-        if (pendingRef.current !== payloadStr || lastSyncRef.current === payloadStr) return
+        if (pendingRef.current !== payloadStr) return
+        if (lastSyncRef.current === payloadStr) {
+          settleSyncWaiters(true)
+          return
+        }
         try {
           if (await shouldSkipServerSync()) {
             if (await isProfilelessOnMultiUser()) notifyProfilelessOnce()
+            if (pendingRef.current === payloadStr) settleSyncWaiters(true)
             return
           }
           if (pendingRef.current !== payloadStr) return
@@ -457,8 +482,10 @@ export function useCustomCatalogs(
           lastSyncRef.current = payloadStr
           setCatalogsSyncNonce((n) => n + 1)
           if (pendingRef.current !== payloadStr) setSyncAttempt((n) => n + 1)
+          else settleSyncWaiters(true)
         } catch (error) {
           if (pendingRef.current !== payloadStr) return
+          settleSyncWaiters(false)
           console.warn("[catalogs] Sync failed:", error)
           const { toast } = await import("sonner")
           toast.warning(t("ui.catalogSyncFailed"), {
@@ -468,7 +495,7 @@ export function useCustomCatalogs(
       })
     }, 400)
     return () => clearTimeout(timer)
-  }, [payloadStr, syncAttempt, hydrated])
+  }, [payloadStr, syncAttempt, hydrated, settleSyncWaiters])
 
   const setCustomCatalogs = useCallback((catalogs: CustomCatalogConfig[]) => {
     setCustomCatalogsState(catalogs)
@@ -1006,6 +1033,7 @@ export function useCustomCatalogs(
     removeCustomCatalog,
     toggleCustomCatalog,
     catalogsSyncNonce,
+    waitForCatalogSync,
     disabledCatalogIds,
     setDisabledCatalogIds,
     toggleBuiltinCatalog,

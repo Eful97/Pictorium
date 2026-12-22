@@ -1,3 +1,4 @@
+import { overlayBadgeGeometry, type BadgeGeometryFields } from "./badge-geometry-params"
 import type { LogoAnchor } from "./logo-layout"
 export type { LogoAnchor }
 import type { QualityAnchor, SeparateAnchor, BottomAnchor, TopBadgeAnchor, ExtraBadgeAnchor } from "./badge-anchor"
@@ -205,7 +206,7 @@ export function isPosterMapping(m: { posterPath?: string | null } | null | undef
   return Boolean(m?.posterPath)
 }
 
-export interface Mapping extends FrameFields, LandFrameFields, VariantFrameFields {
+export interface Mapping extends BadgeGeometryFields<number | null>, FrameFields, LandFrameFields, VariantFrameFields {
   tmdbId: number
   mediaType: "movie" | "tv"
   title: string
@@ -245,42 +246,12 @@ export interface Mapping extends FrameFields, LandFrameFields, VariantFrameField
   logoScale?: number | null
   logoOffsetX?: number | null
   logoOffsetY?: number | null
-  /** Scala % del badge superiore (rank/extra). Default 100. */
-  topBadgeScale?: number | null
-  /** Offset px del badge superiore — applicati solo agli stili centrati. */
-  topBadgeOffsetX?: number | null
-  topBadgeOffsetY?: number | null
-  /** Scala % del badge genere/rating in basso. Default 100. */
-  genreBadgeScale?: number | null
-  /** Offset px del badge genere/rating — solo stili non-bar. */
-  genreBadgeOffsetX?: number | null
-  genreBadgeOffsetY?: number | null
-  /** Scala % del badge qualità (streaming). Default 100. */
-  qualityBadgeScale?: number | null
-  /** Offset px del badge qualità. */
-  qualityBadgeOffsetX?: number | null
-  qualityBadgeOffsetY?: number | null
   /**
    * Per-ITEM corrections (single rating pill / single quality-AV mark) by
    * stable identity, in canonical wire form (`badge-item-transforms`).
    * Absent/null = automatic layout (byte-identical historic render).
    */
   badgeItemTransforms?: string | null
-  /** Scala % del logo network. Default 100. */
-  networkLogoScale?: number | null
-  /** Offset px del logo network. */
-  networkLogoOffsetX?: number | null
-  networkLogoOffsetY?: number | null
-  /**
-   * Scala % del badge EXTRA superiore (default 100). Offset solo stili
-   * centrati. Null/assente = fallback legacy sul tuning classifica
-   * (`topBadgeScale/OffsetX/Y`): i due gruppi restano indipendenti solo dopo
-   * migrazione esplicita (il primo edit classifica materializza l'extra).
-   */
-  extraBadgeScale?: number | null
-  /** Offset px del badge EXTRA superiore (vedi sopra). */
-  extraBadgeOffsetX?: number | null
-  extraBadgeOffsetY?: number | null
   /**
    * Il network segue il layout storico ancorato al titolo (default true).
    * False + nox/noy valorizzati (per-shape) = posizione assoluta. Null/assente
@@ -377,12 +348,6 @@ export interface Mapping extends FrameFields, LandFrameFields, VariantFrameField
   ratingSources?: string[] | null
   /** Colonna rating separati a destra (sostituisce la media ★). Default OFF. */
   separateRatings?: boolean | null
-  /** Scala % della colonna rating separati (default 100 = resa storica). */
-  separateBadgeScale?: number | null
-  /** Offset px del gruppo rating separati (colonna/pills; bar portrait: solo Y). Default 0. */
-  separateBadgeOffsetX?: number | null
-  /** Offset px del gruppo rating separati (negativo = su, positivo = giù). Default 0. */
-  separateBadgeOffsetY?: number | null
   /**
    * Layout dei rating separati ("column" = colonna destra storica;
    * "bottom-bar"/"bottom-pills" = modalità bottom con genere+anno soppressi
@@ -547,7 +512,7 @@ export interface Mapping extends FrameFields, LandFrameFields, VariantFrameField
  * `landscape` si comportano esattamente come prima (chiavi assenti/null =
  * fallback al flat, backward compatible).
  */
-export interface LandscapeSettings {
+export interface LandscapeSettings extends BadgeGeometryFields<number | null> {
   /**
    * Per-shape logo identity. The flat `logoPath`/`logoDisabled`/`logoText`/
    * `logoFont` are the PORTRAIT identity and the fallback for every key that
@@ -566,27 +531,8 @@ export interface LandscapeSettings {
   logoScale?: number | null
   logoOffsetX?: number | null
   logoOffsetY?: number | null
-  topBadgeScale?: number | null
-  topBadgeOffsetX?: number | null
-  topBadgeOffsetY?: number | null
-  /** Tuning EXTRA superiore (null/assente = fallback legacy classifica). */
-  extraBadgeScale?: number | null
-  extraBadgeOffsetX?: number | null
-  extraBadgeOffsetY?: number | null
-  genreBadgeScale?: number | null
-  genreBadgeOffsetX?: number | null
-  genreBadgeOffsetY?: number | null
-  qualityBadgeScale?: number | null
-  qualityBadgeOffsetX?: number | null
-  qualityBadgeOffsetY?: number | null
   /** Per-item corrections (stable identity, canonical wire form). */
   badgeItemTransforms?: string | null
-  /** Scala % della colonna rating separati (default 100 = resa storica). */
-  separateBadgeScale?: number | null
-  /** Offset px del gruppo rating separati (colonna/pills; bar portrait: solo Y). Default 0. */
-  separateBadgeOffsetX?: number | null
-  /** Offset px del gruppo rating separati (negativo = su, positivo = giù). Default 0. */
-  separateBadgeOffsetY?: number | null
   /** Layout dei rating separati (default "column" = colonna storica). */
   separateRatingsStyle?: SeparateRatingsStyle | null
   /** Graphical poster layout ("standard" = resa storica, "fresh" = opt-in). */
@@ -595,9 +541,6 @@ export interface LandscapeSettings {
   posterFreshScope?: PosterFreshScope | null
   /** Layout del gruppo qualità ("stacked" = colonna storica, "row" = orizzontale). */
   qualityGroupLayout?: QualityGroupLayout | null
-  networkLogoScale?: number | null
-  networkLogoOffsetX?: number | null
-  networkLogoOffsetY?: number | null
   /** Il network segue il titolo (default true). False + nox/noy = assoluta landscape. Null/assente = eredita. */
   networkLogoFollowTitle?: boolean | null
   gradientHeight?: number | null
@@ -757,29 +700,14 @@ export function effectiveMappingForShape(mapping: Mapping | null, shape: PosterS
     logoScale: l.logoScale ?? mapping.logoScale,
     logoOffsetX: l.logoOffsetX ?? mapping.logoOffsetX,
     logoOffsetY: l.logoOffsetY ?? mapping.logoOffsetY,
-    topBadgeScale: l.topBadgeScale ?? mapping.topBadgeScale,
-    topBadgeOffsetX: l.topBadgeOffsetX ?? mapping.topBadgeOffsetX,
-    topBadgeOffsetY: l.topBadgeOffsetY ?? mapping.topBadgeOffsetY,
-    extraBadgeScale: l.extraBadgeScale ?? mapping.extraBadgeScale,
-    extraBadgeOffsetX: l.extraBadgeOffsetX ?? mapping.extraBadgeOffsetX,
-    extraBadgeOffsetY: l.extraBadgeOffsetY ?? mapping.extraBadgeOffsetY,
-    genreBadgeScale: l.genreBadgeScale ?? mapping.genreBadgeScale,
-    genreBadgeOffsetX: l.genreBadgeOffsetX ?? mapping.genreBadgeOffsetX,
-    genreBadgeOffsetY: l.genreBadgeOffsetY ?? mapping.genreBadgeOffsetY,
-    qualityBadgeScale: l.qualityBadgeScale ?? mapping.qualityBadgeScale,
-    qualityBadgeOffsetX: l.qualityBadgeOffsetX ?? mapping.qualityBadgeOffsetX,
-    qualityBadgeOffsetY: l.qualityBadgeOffsetY ?? mapping.qualityBadgeOffsetY,
+    ...overlayBadgeGeometry(["topBadge", "extraBadge", "genreBadge", "qualityBadge"], l, mapping),
     badgeItemTransforms: l.badgeItemTransforms !== undefined ? l.badgeItemTransforms : mapping.badgeItemTransforms,
-    separateBadgeScale: l.separateBadgeScale ?? mapping.separateBadgeScale,
-    separateBadgeOffsetX: l.separateBadgeOffsetX ?? mapping.separateBadgeOffsetX,
-    separateBadgeOffsetY: l.separateBadgeOffsetY ?? mapping.separateBadgeOffsetY,
+    ...overlayBadgeGeometry(["separateBadge"], l, mapping),
     separateRatingsStyle: l.separateRatingsStyle ?? mapping.separateRatingsStyle,
     posterLayout: l.posterLayout ?? mapping.posterLayout,
     posterFreshScope: l.posterFreshScope ?? mapping.posterFreshScope,
     qualityGroupLayout: l.qualityGroupLayout ?? mapping.qualityGroupLayout,
-    networkLogoScale: l.networkLogoScale ?? mapping.networkLogoScale,
-    networkLogoOffsetX: l.networkLogoOffsetX ?? mapping.networkLogoOffsetX,
-    networkLogoOffsetY: l.networkLogoOffsetY ?? mapping.networkLogoOffsetY,
+    ...overlayBadgeGeometry(["networkLogo"], l, mapping),
     networkLogoFollowTitle: l.networkLogoFollowTitle ?? mapping.networkLogoFollowTitle,
     gradientHeight: l.gradientHeight ?? mapping.gradientHeight,
     blurEnabled: l.blurEnabled ?? mapping.blurEnabled,

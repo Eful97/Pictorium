@@ -3,7 +3,7 @@
 import { useEffect, useRef } from "react"
 import { setLang as setI18nLang, isDictionaryLoaded } from "../i18n"
 import { loadLanguage } from "../i18n-loader"
-import { isSupportedUiLang, defaultRegionForLang } from "../regions"
+import { isSupportedUiLang, defaultRegionForLang, uiLangFromBrowser } from "../regions"
 import { syncUiLangDefault } from "../save-defaults"
 import type { PosterEditorCtx } from "../contexts/PosterEditorContext"
 
@@ -52,11 +52,17 @@ export function useUiLanguageActions({ safeGetItem, safeSetItem, setLang, setSho
     // Only supported UI languages (SUPPORTED_UI_LANGS, including chart-less
     // ones like `vi`); a legacy value (zh/ru from the old picker) re-shows
     // the picker.
-    if (!saved || !isSupportedUiLang(saved)) {
+    // The picker itself speaks the browser language (never persisted: only an
+    // explicit pick is saved), in English while that dictionary loads.
+    const firstVisit = !saved || !isSupportedUiLang(saved)
+    const code = firstVisit ? uiLangFromBrowser(navigator.languages) : saved.toLowerCase()
+    if (firstVisit) {
       setShowLangPicker(true)
-      return
+      if (!isDictionaryLoaded(code)) {
+        setLang("en")
+        setI18nLang("en")
+      }
     }
-    const code = saved.toLowerCase()
     // Dictionary ready: commit immediately. Otherwise the dict loads before
     // the commit (no optimistic language with fallback labels).
     if (isDictionaryLoaded(code)) {

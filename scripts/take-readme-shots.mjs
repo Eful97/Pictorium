@@ -107,7 +107,6 @@ const APP_ENV = {
   // Chiave server-side: la UI single-user non legge più tmdb_key da localStorage.
   ...(REAL ? { PICTORIUM_TMDB_KEY: TMDB_KEY } : {}),
   NEXT_DIST_DIR: ".next-e2e",
-  POSTERIUM_DATA_DIR: DATA_DIR,
   PICTORIUM_DATA_DIR: DATA_DIR,
   // In modalità reale NON sovrascriviamo TMDB_* (default = API/CDN reali).
   ...(REAL ? {} : {

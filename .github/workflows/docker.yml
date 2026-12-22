@@ -1,32 +1,17 @@
 name: Build and Publish Docker Image
 
 on:
-  # Branch pushes only VERIFY the build (push: false below): publishing is
-  # green-gated via workflow_run (CI success), release (published) and the
-  # tag dispatch fired by release.yml after its gates, so red CI can never
-  # push images.
-  push:
-    branches: [master, main]
-    # Version tags are BUILD-ONLY: the tag arrives before the Release pipeline
-    # (verify/commits/visual gates in release.yml) has finished, so publishing
-    # here would race those gates and could ship a release image for a red tag.
-    # The semver image is published only by the already-verified paths
-    # (workflow_run on CI success / release published). The trigger is kept so
-    # the tagged commit still proves it builds, but push: false.
-    tags: ['v*.*.*']
-    # Docs-only master pushes need no image: skip the build entirely (CI itself
-    # is skipped too, so the workflow_run publish path does not fire either).
-    # Path filters are not evaluated for tag pushes, so releases are never
-    # skipped by this rule.
-    paths-ignore: ['**.md', 'docs/**', 'LICENSE']
-  # PRs validate the image build only (push/latest gates below never match):
-  # amd64-only and no registry login, so it stays cheap and cannot publish.
+  # No `push` trigger: branch and tag pushes used to run two extra multi-arch
+  # builds that never published anything. Every published image comes from an
+  # already-verified path: workflow_run (CI success on master), release
+  # (published) and the version-tag dispatch fired by release.yml after its
+  # gates. Red CI can never push images. Docs-only master pushes skip CI, so
+  # workflow_run does not fire and no image is built for them.
+  #
+  # PRs validate the image build only: amd64, no registry login, no push.
   pull_request:
     branches: [master]
     paths: ['Dockerfile', '.dockerignore', 'package.json', 'package-lock.json', 'next.config.*', 'scripts/**', '.github/workflows/docker.yml']
-  # Publish happens on CI-verified master pushes, published releases and a
-  # version-tag workflow_dispatch (release.yml, post-gates) only (a version
-  # tag push is build-only and never logs in or pushes).
   workflow_run:
     workflows: [CI]
     types: [completed]
@@ -36,14 +21,32 @@ on:
   workflow_dispatch:
 
 # Default read-only per il workflow: nessun job eredita `packages: write`.
-# Solo il job `docker` (login GHCR + push) riceve il permesso di scrittura;
+# Solo i job che fanno push su GHCR ricevono il permesso di scrittura;
 # Docker Hub usa secret propri e non consuma GITHUB_TOKEN.
 permissions:
   contents: read
 
+env:
+  # Publish gate, shared by logins and push. A dispatch publishes only from a
+  # version tag (release.yml `publish` fires it AFTER its gates are green: a
+  # GITHUB_TOKEN-created release never triggers `release: published`, but
+  # workflow_dispatch is exempt from that rule). workflow_run is filtered on
+  # conclusion and event by the `build` job condition below.
+  # KEEP IN SYNC with the `if` of the `publish` job (`env` is unavailable there).
+  PUBLISH: ${{ github.event_name == 'release' || github.event_name == 'workflow_run' || (github.event_name == 'workflow_dispatch' && startsWith(github.ref, 'refs/tags/v')) }}
+  # Registry paths must be lowercase.
+  IMAGES: |
+    eful97/pictorium
+    eful97/posterium
+    ghcr.io/eful97/pictorium
+
 jobs:
-  docker:
-    name: Build & Push Multi-Arch Image
+  # One native runner per architecture: under QEMU the arm64 `npm run build`
+  # took ~865s against ~98s on amd64. Each leg pushes its image by digest,
+  # without tags; `publish` then joins them under the public tags, so a failed
+  # architecture never leaves a half-updated `latest`.
+  build:
+    name: Build image (${{ matrix.arch }})
     permissions:
       contents: read
       packages: write
@@ -51,54 +54,53 @@ jobs:
     # run was a branch push that passed ALL gates (event == 'push' also keeps
     # PR-originated CI runs from ever publishing).
     if: github.event_name != 'workflow_run' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push')
-    runs-on: ubuntu-24.04
+    strategy:
+      matrix:
+        # PR validation builds amd64 only.
+        include: ${{ fromJSON(github.event_name == 'pull_request' && '[{"arch":"amd64","runner":"ubuntu-24.04"}]' || '[{"arch":"amd64","runner":"ubuntu-24.04"},{"arch":"arm64","runner":"ubuntu-24.04-arm"}]') }}
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 30
+    # Each leg fills only its own key, so the matrix legs never overwrite each other.
+    outputs:
+      digest_amd64: ${{ steps.digest.outputs.digest_amd64 }}
+      digest_arm64: ${{ steps.digest.outputs.digest_arm64 }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           # workflow_run/release run on default-branch context (GITHUB_SHA =
           # default tip, NOT the tested commit): pin the gated ref explicitly.
-          # A tag push already carries the tag in github.ref.
+          # A tag dispatch already carries the tag in github.ref.
           ref: ${{ github.event.workflow_run.head_sha || github.event.release.tag_name || github.ref }}
-
-      - name: Set up QEMU
-        uses: docker/setup-qemu-action@99012661954931238ded8c8b007157a8430204e1 # v4
+          # write-recent-changes.mjs reads the last 30 commits (LOG_COUNT); the
+          # default depth of 1 left the changelog modal's list empty.
+          fetch-depth: 30
 
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4
 
-      # Publish gate (identical for both logins and the push): only the two
-      # already-verified paths may publish. A `push` event is build-only, and a
-      # version tag push is deliberately NOT listed here — release.yml gates
-      # (verify/commits/visual) run on the same tag, so publishing on the tag
-      # would race them. latest/branch images come from workflow_run (CI
-      # success); semver images come from the dispatch that release.yml
-      # `publish` fires on the tag AFTER its gates are green (a
-      # GITHUB_TOKEN-created release never triggers `release: published`, but
-      # workflow_dispatch is exempt from that rule).
       - name: Log in to Docker Hub
-        if: github.event_name == 'release' || (github.event_name == 'workflow_dispatch' && startsWith(github.ref, 'refs/tags/v')) || (github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push')
+        if: env.PUBLISH == 'true'
         uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4
         with:
           username: ${{ secrets.DOCKERHUB_USERNAME }}
           password: ${{ secrets.DOCKERHUB_TOKEN }}
 
       - name: Log in to GitHub Container Registry (GHCR)
-        if: github.event_name == 'release' || (github.event_name == 'workflow_dispatch' && startsWith(github.ref, 'refs/tags/v')) || (github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push')
+        if: env.PUBLISH == 'true'
         uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: Extract Docker metadata (tags, labels)
+      # KEEP `tags` IN SYNC with the `publish` job: here they only determine the
+      # version (APP_VERSION) and the labels, there they name the final image.
+      - name: Extract Docker metadata (version, labels)
         id: meta
         uses: docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302 # v6
         with:
-          images: |
-            eful97/pictorium
-            eful97/posterium
-            ghcr.io/${{ github.repository }}
+          images: ${{ env.IMAGES }}
           tags: |
             type=raw,value=latest,enable=${{ github.ref == 'refs/heads/master' || github.ref == 'refs/heads/main' }}
             type=ref,event=branch
@@ -106,28 +108,92 @@ jobs:
             type=sha,prefix=sha-
 
       - name: Generate recent-changes for the changelog modal
-        # Il builder Docker non ha .git nel context: si genera qui (checkout
-        # completo) così l'immagine incorpora i commit di questo push. Lo
-        # script non sovrascrive mai senza git (fail-safe per altri builder).
+        # Il builder Docker non ha .git nel context: si genera qui così
+        # l'immagine incorpora i commit di questo push. Lo script non
+        # sovrascrive mai senza git (fail-safe per altri builder).
         run: node scripts/write-recent-changes.mjs
 
-      - name: Build and push Docker image
+      - name: Build Docker image (push by digest when publishing)
+        id: build
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7
         with:
           context: .
-          # PR validation builds only the native arch; amd64+arm64 (QEMU) stay
-          # on branch/release/tag builds (tag builds never push).
-          platforms: linux/amd64${{ github.event_name != 'pull_request' && ',linux/arm64' || '' }}
-          # Build-only unless the gate above matched: a version tag push builds
-          # the tagged commit, it never publishes semver/latest/branch tags.
-          push: ${{ github.event_name == 'release' || (github.event_name == 'workflow_dispatch' && startsWith(github.ref, 'refs/tags/v')) || (github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push') }}
-          tags: ${{ steps.meta.outputs.tags }}
+          platforms: linux/${{ matrix.arch }}
           labels: ${{ steps.meta.outputs.labels }}
+          # Same names as IMAGES, comma-separated: digest pushes need untagged names.
+          outputs: ${{ env.PUBLISH == 'true' && 'type=image,"name=eful97/pictorium,eful97/posterium,ghcr.io/eful97/pictorium",push-by-digest=true,name-canonical=true,push=true' || 'type=cacheonly' }}
           # Versione vera dentro l'immagine: il generator la legge da APP_VERSION
           # perché il build context esclude .git. Su tag vX.Y.Z metadata-action
           # restituisce X.Y.Z; su push di branch/sha il valore non è semver e il
           # generator lo ignora (fallback alla versione base del package.json).
           build-args: |
             APP_VERSION=${{ steps.meta.outputs.version }}
-          cache-from: type=gha
-          cache-to: type=gha,mode=max
+          # Only master (workflow_run) writes the cache: PRs and tags can read it,
+          # while their own copies were visible to nobody else and filled the
+          # repository's 10 GB cache quota.
+          cache-from: type=gha,scope=${{ matrix.arch }}
+          cache-to: ${{ github.event_name == 'workflow_run' && format('type=gha,mode=max,scope={0}', matrix.arch) || '' }}
+
+      - name: Export digest
+        id: digest
+        if: env.PUBLISH == 'true'
+        env:
+          ARCH: ${{ matrix.arch }}
+          DIGEST: ${{ steps.build.outputs.digest }}
+        run: echo "digest_${ARCH}=${DIGEST}" >> "$GITHUB_OUTPUT"
+
+  publish:
+    name: Publish multi-arch tags
+    needs: build
+    # Skipped automatically when `build` failed or was skipped.
+    if: github.event_name == 'release' || github.event_name == 'workflow_run' || (github.event_name == 'workflow_dispatch' && startsWith(github.ref, 'refs/tags/v'))
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4
+
+      - name: Log in to Docker Hub
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4
+        with:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+
+      - name: Log in to GitHub Container Registry (GHCR)
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      # latest/branch tags come from workflow_run, semver tags from the version-tag
+      # dispatch or a published release.
+      - name: Extract Docker metadata (tags)
+        id: meta
+        uses: docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302 # v6
+        with:
+          images: ${{ env.IMAGES }}
+          tags: |
+            type=raw,value=latest,enable=${{ github.ref == 'refs/heads/master' || github.ref == 'refs/heads/main' }}
+            type=ref,event=branch
+            type=semver,pattern={{version}}
+            type=sha,prefix=sha-
+
+      - name: Join both architectures under the public tags
+        env:
+          TAGS: ${{ steps.meta.outputs.tags }}
+          DIGEST_AMD64: ${{ needs.build.outputs.digest_amd64 }}
+          DIGEST_ARM64: ${{ needs.build.outputs.digest_arm64 }}
+        run: |
+          # Never publish a manifest that is missing an architecture.
+          : "${DIGEST_AMD64:?missing amd64 digest}" "${DIGEST_ARM64:?missing arm64 digest}"
+          for image in $IMAGES; do
+            args=()
+            for tag in $TAGS; do
+              if [ "${tag%:*}" = "$image" ]; then args+=(-t "$tag"); fi
+            done
+            docker buildx imagetools create "${args[@]}" "$image@$DIGEST_AMD64" "$image@$DIGEST_ARM64"
+          done

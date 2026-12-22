@@ -19,7 +19,8 @@ import {
  * Ordine delle fonti:
  * 1. Snapshot giornaliero `pictorium-theatrical-database` (memoria, zero rete):
  *    titolo in lista = prova positiva di "non ancora digitale"; titolo assente
- *    (regione coperta e completa) = poster normale; assente da una regione
+ *    (regione coperta e completa) = poster normale, salvo data digitale nello
+ *    snapshot del paese secondario; assente da una regione
  *    troncata = dato ignoto, si passa al punto 2. Per i soli titoli in lista un controllo
  *    TMDB leggero fa da uscita anticipata se nel frattempo è diventato digitale.
  * 2. Senza snapshot utilizzabile (non caricato, scaduto, regione assente):
@@ -89,6 +90,11 @@ async function safe<T>(fn: () => Promise<T>): Promise<T | null> {
   }
 }
 
+/** Data digitale nello snapshot del paese secondario, null se assente. */
+export function lookupSecondDigital(tmdbId: number, region2: string | null): string | null {
+  return region2 ? lookupTheatrical(tmdbId, region2).entry?.digital ?? null : null
+}
+
 /**
  * Gate dei chiamanti: un titolo presente nello snapshot va rilevato anche se la
  * `release_date` principale è fuori finestra (uscita regionale molto successiva).
@@ -100,6 +106,11 @@ export function shouldDetectPreDigital(tmdbId: number, regionCode: string, relea
 export async function detectPreDigital(input: PreDigitalDetectInput): Promise<PreDigitalDetection> {
   const snap = lookupTheatrical(input.tmdbId, input.regionCode)
   if (!snap.covered) return detectLive(input)
+  // Assente dal primario ma con data digitale nota nel paese secondario: stesso
+  // esito del percorso live, che unisce le date dei due paesi. La sola fase in
+  // sala del secondario non basta (il primario potrebbe averlo già in digitale).
+  const second = snap.entry ? null : lookupSecondDigital(input.tmdbId, secondRegion(input))
+  if (second) return detectListed(input, { theatrical: null, digital: second })
   // Regione coperta, id assente: verdetto DECISO "non pre-digitale". `jwAvailable`
   // resta un valore noto (false, non null): null significa "indeciso" e farebbe
   // scadere il poster con TTL effimero (poster-freshness) per ogni titolo.

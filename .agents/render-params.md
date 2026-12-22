@@ -13,6 +13,15 @@ condivisa e i consumer interessati (URL client e lato server) e aggiorna solo
 quelli toccati — mai edit speculari forzati su entrambi i lati per cambi
 solo-server al renderer condiviso. Lo skill `poster-sync` guida il workflow.
 
+## Registro della geometria badge
+
+Scala e offset di tutte le famiglie di badge (18 parametri) sono definiti in
+`src/lib/badge-geometry-params.ts`: nome query, limiti, schemi, catena server,
+overlay per formato e hardening della cache derivano da lì. Restano scritti a mano
+l'emissione degli URL (l'ordine dei parametri è un contratto) e stato/controlli
+dell'editor: `badge-geometry-params.test.ts` fallisce se uno di quei file non ne
+nomina uno (controlla la presenza, non ogni singolo uso). Le altre famiglie di parametri non sono ancora migrate.
+
 ## Livelli di design: Contenuto vs Chrome
 
 Due livelli, mai mescolati:

@@ -355,7 +355,30 @@ describe("SettingsPanel staged session + global save", () => {
     fireEvent.click(save)
     await vi.waitFor(() => expect(setHalloween).toHaveBeenCalledWith(["spooky night"]))
     expect(setChristmas).toHaveBeenCalledWith([])
-    expect(toast.success).toHaveBeenCalledWith("ui.saved")
+    await vi.waitFor(() => expect(toast.success).toHaveBeenCalledWith("ui.saved"))
+  })
+
+  it("catalog draft refused by the server: no success toast, still dirty, Save retries", async () => {
+    vi.mocked(toast.success).mockClear()
+    const waitForCatalogSync = vi.fn().mockResolvedValueOnce(false).mockResolvedValueOnce(true)
+    const setHide = vi.fn()
+    renderWithCtx(
+      createElement(SettingsPanel, { setSettingsOpen: () => {}, exportData: () => {}, importData: () => {} }),
+      { hideUnreleasedMovies: false, setHideUnreleasedMovies: setHide, waitForCatalogSync } as never,
+    )
+    await screen.findByTestId("presets-panel")
+    fireEvent.click(screen.getByRole("button", { name: "ui.catalogsTitle" }))
+    fireEvent.click(screen.getByRole("switch", { name: "ui.hideUnreleasedMovies" }))
+    fireEvent.click(screen.getByTestId("settings-save"))
+    await vi.waitFor(() => expect(screen.getByTestId("settings-save-status")).toHaveTextContent("ui.saveError"))
+    expect(setHide).toHaveBeenCalledWith(true)
+    expect(toast.success).not.toHaveBeenCalled()
+    expect(screen.getByTestId("settings-save")).not.toBeDisabled()
+
+    fireEvent.click(screen.getByTestId("settings-save"))
+    await vi.waitFor(() => expect(toast.success).toHaveBeenCalledWith("ui.saved"))
+    expect(waitForCatalogSync).toHaveBeenCalledTimes(2)
+    expect(screen.getByTestId("settings-save")).toBeDisabled()
   })
 
   it("failed save keeps the editable draft and the global Save retries on the same page", async () => {

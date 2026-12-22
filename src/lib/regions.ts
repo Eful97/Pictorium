@@ -194,6 +194,22 @@ export function pickSavedUiLang(...candidates: unknown[]): string | null {
   return null
 }
 
+/**
+ * First-visit UI language from the browser preferences (`navigator.languages`,
+ * in order), English when none is supported. Exact tags win (`pt-BR`); every
+ * regional Spanish except Spain's maps to `es-419`.
+ */
+export function uiLangFromBrowser(languages: readonly string[]): string {
+  for (const tag of languages) {
+    const code = tag.toLowerCase()
+    if (isSupportedUiLang(code)) return code
+    const base = code.split("-")[0]
+    if (base === "es") return code === "es-es" ? "es" : "es-419"
+    if (isSupportedUiLang(base)) return base
+  }
+  return "en"
+}
+
 /** Localize poster metadata independently of chart country, preserving matching regional locales. */
 export function contentLanguageForUiLang(lang: string | null | undefined, regionCode: string): string {
   const region = getRegionDef(regionCode)

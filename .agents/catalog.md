@@ -559,7 +559,8 @@ nella cache key/ETag (`pr<provider>`); nessuna chiave/namespace nei log.
   meccanismo è un URL nuovo: `mv` per il poster mappato, `stills=` per la
   base TVDB della thumbnail, host diverso per le copertine grezze
   (`image.tmdb.org` vs `artworks.thetvdb.com`). Il body `/meta` viaggia con
-  `Cache-Control: public, max-age=300, stale-while-revalidate=600`: dopo uno
+  `Cache-Control: public, max-age=60` (cache server 12h, 1h per le serie con
+  episodi entro 14 giorni, vedi `src/lib/episode-freshness.ts`): dopo uno
   switch la finestra residua è del client, mai della cache server (la chiave
   è già ruotata); `/catalog` è `no-cache` e si rivalida sempre.
 
@@ -872,6 +873,9 @@ chiave d'istanza condivisa) resta valida per quel caso.
 
 - Cache catalogo (`cacheSet`/`cacheGet` in `lib/cache.ts`): key include tipo,
   `catalogId`, `POSTER_URL_VERSION`, hash `config` e hash `mdblist_key`.
+  Catalogo, ricerca e meta includono anche `:o<hash>` dell'origin della richiesta
+  (`originCacheFragment`): i body contengono URL assoluti, senza il frammento un
+  `Host` falso (o un IP LAN) finiva nei poster serviti a tutti.
   La key è `stremio:catalog:v5` (v5 = dual-format: i body v4 servivano una sola
   forma collassata, le entry v4 non vengono più lette e scadono naturalmente;
   v4 aveva introdotto gli hints video film: le entry v3 senza

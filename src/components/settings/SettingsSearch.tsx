@@ -20,7 +20,8 @@ export function SettingsSearch({
   tabLabel,
   isTabAvailable,
 }: {
-  onPick: (tab: SettingsTabId) => void
+  /** `label` = testo visibile del controllo, per portarlo in vista. */
+  onPick: (tab: SettingsTabId, label: string) => void
   tabLabel: (tab: SettingsTabId) => string
   isTabAvailable?: (tab: SettingsTabId) => boolean
 }) {
@@ -48,10 +49,10 @@ export function SettingsSearch({
     return scored.slice(0, MAX_RESULTS)
   }, [q, t, isTabAvailable])
 
-  const pick = (tab: SettingsTabId) => {
+  const pick = (tab: SettingsTabId, label: string) => {
     setQuery("")
     setActiveIndex(0)
-    onPick(tab)
+    onPick(tab, label)
   }
 
   const showList = q.length > 0
@@ -60,7 +61,7 @@ export function SettingsSearch({
   const activeOptionId = results.length > 0 ? optionId(Math.min(activeIndex, results.length - 1)) : undefined
 
   return (
-    <div className="relative px-3 sm:px-6 py-1.5 md:[@media(max-height:900px)]:py-0.5 border-b border-white/5" data-testid="settings-search">
+    <div className="relative px-3 sm:px-6 lg:px-2 py-1.5 md:[@media(max-height:900px)]:py-0.5 border-b border-white/5" data-testid="settings-search">
       <div className="relative">
         <Search className="w-3.5 h-3.5 text-zinc-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" aria-hidden />
         <input
@@ -96,7 +97,7 @@ export function SettingsSearch({
             if (e.key === "Enter") {
               e.preventDefault()
               const target = results[Math.min(activeIndex, results.length - 1)]
-              if (target) pick(target.tab)
+              if (target) pick(target.tab, target.label)
             }
           }}
           placeholder={t("ui.settingsSearchPlaceholder")}
@@ -109,7 +110,7 @@ export function SettingsSearch({
           id={listId}
           role="listbox"
           aria-label={t("ui.settingsSearchPlaceholder")}
-          className="absolute z-20 left-3 right-3 sm:left-6 sm:right-6 mt-1 rounded-xl border border-white/10 bg-zinc-900 shadow-xl overflow-hidden"
+          className="absolute z-20 left-3 right-3 sm:left-6 sm:right-6 lg:left-2 lg:right-2 mt-1 rounded-xl border border-white/10 bg-zinc-900 shadow-xl overflow-hidden"
         >
           {results.length === 0 ? (
             <li role="presentation" className="px-3 py-2 text-xs text-zinc-400">{t("ui.settingsSearchEmpty")}</li>
@@ -122,7 +123,7 @@ export function SettingsSearch({
                   aria-selected={index === Math.min(activeIndex, results.length - 1)}
                   tabIndex={-1}
                   onMouseEnter={() => setActiveIndex(index)}
-                  onClick={() => pick(r.tab)}
+                  onClick={() => pick(r.tab, r.label)}
                   className={`w-full flex items-center justify-between gap-3 px-3 py-2 text-left text-xs cursor-pointer ${
                     index === Math.min(activeIndex, results.length - 1) ? "bg-white/10" : "hover:bg-white/10"
                   }`}

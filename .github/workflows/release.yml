@@ -55,6 +55,7 @@ jobs:
   # seconds instead of after verify+visual. The publish job keeps its own check.
   preflight:
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -73,6 +74,7 @@ jobs:
   verify:
     needs: preflight
     runs-on: ubuntu-latest
+    timeout-minutes: 25
     strategy:
       fail-fast: false
       matrix:
@@ -103,6 +105,7 @@ jobs:
   commits:
     needs: preflight
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -117,6 +120,7 @@ jobs:
   visual:
     needs: preflight
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -144,6 +148,7 @@ jobs:
   publish:
     needs: [verify, commits, visual]
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     permissions:
       contents: write
       # `gh workflow run docker.yml` below (semver image publish).

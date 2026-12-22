@@ -203,4 +203,30 @@ describe("detectPreDigital: second country (extraRegionCode)", () => {
     hasJWOffers.mockResolvedValue(false)
     expect((await detectPreDigital(withUs())).phase).toBe("inTheaters")
   })
+
+  describe("snapshot covers the primary but does not list the title", () => {
+    const listedOnlyIn = (region: string, digital: string | null) =>
+      lookupTheatrical.mockImplementation((_id: number, code: string) => ({
+        covered: true,
+        entry: code === region ? { phase: digital ? "upcoming" : "inTheaters", theatrical: daysFromNow(-60), digital } : null,
+      }))
+
+    it("future digital date in the second country => upcoming with that date", async () => {
+      listedOnlyIn("US", daysFromNow(3))
+      expect(await detectPreDigital(withUs())).toMatchObject({ phase: "upcoming", digitalDate: daysFromNow(3) })
+      expect((await detectPreDigital({ ...withUs(), extraRegionCode: null })).phase).toBeNull()
+    })
+
+    it("already digital in the primary => normal poster", async () => {
+      listedOnlyIn("US", daysFromNow(3))
+      getReleaseDates.mockResolvedValue(releaseDates(daysFromNow(-20)))
+      expect((await detectPreDigital(withUs())).phase).toBeNull()
+    })
+
+    it("only in theaters in the second country => normal poster, zero network", async () => {
+      listedOnlyIn("US", null)
+      expect((await detectPreDigital(withUs())).phase).toBeNull()
+      expect(getReleaseDates).not.toHaveBeenCalled()
+    })
+  })
 })

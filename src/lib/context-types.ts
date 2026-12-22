@@ -240,6 +240,8 @@ export interface PictoriumCtx {
   toggleCustomCatalog: (id: string) => void
   /** Bumped on every acknowledged catalog PUT (custom edits retarget rank consumers). */
   catalogsSyncNonce: number
+  /** Outcome of the latest catalog PUT: call right after the setters; false = refused by the server. */
+  waitForCatalogSync: () => Promise<boolean>
   disabledCatalogIds: string[]
   setDisabledCatalogIds: (ids: string[]) => void
   toggleBuiltinCatalog: (id: string) => void

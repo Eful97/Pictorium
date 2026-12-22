@@ -16,7 +16,7 @@ import { captureVisualPreset, type VisualPreset } from "@/lib/visual-presets"
 import {
   DEFAULT_WIZARD_ANSWERS, WIZARD_FULL_QUESTIONS, WIZARD_SHORT_QUESTIONS,
   activeQuestions, buildWizardValues, styleFamilyFor,
-  type WizardAnswers, type WizardAtmo, type WizardQuestionId, type WizardStyleFamily,
+  type WizardAnswers, type WizardAtmo, type WizardNet, type WizardQuestionId, type WizardStyleFamily,
 } from "@/lib/preset-wizard"
 import { BadgeStyleSelector } from "@/components/ui"
 import { RatingSourceIcon } from "@/components/RatingSourceIcon"
@@ -55,7 +55,6 @@ const QUESTION_KEYS: Record<WizardQuestionId, { q: string; hint?: string }> = {
   atmo: { q: "ui.presetWizardQAtmo", hint: "ui.presetWizardQAtmoHint" },
   rateSources: { q: "ui.presetWizardQSources", hint: "ui.presetWizardQSourcesHint" },
   pre: { q: "ui.preRelease", hint: "ui.preReleaseHint" },
-  watch: { q: "ui.presetWizardQWatch", hint: "ui.presetWizardQWatchHint" },
   type: { q: "ui.presetWizardQType", hint: "ui.presetWizardQTypeHint" },
   rank: { q: "ui.presetWizardQRank", hint: "ui.presetWizardQRankHint" },
   extra: { q: "ui.presetWizardQExtra", hint: "ui.presetWizardQExtraHint" },
@@ -72,6 +71,11 @@ const ATMO_KEYS: Record<WizardAtmo, { label: string; desc: string }> = {
   soft: { label: "ui.presetWizardAtmoSoft", desc: "ui.presetWizardAtmoSoftDesc" },
   cinema: { label: "ui.presetWizardAtmoCinema", desc: "ui.presetWizardAtmoCinemaDesc" },
 }
+const NET_KEYS: Record<WizardNet, { label: string; desc?: string }> = {
+  none: { label: "ui.presetWizardNo" },
+  network: { label: "ui.networkLogo" },
+  watch: { label: "ui.watchProvidersLabel", desc: "ui.presetWizardQWatchHint" },
+}
 const DEFAULT_SOURCES = ["imdb", "tmdb"]
 const WHAT_KEYS: Record<WizardStyleFamily, string> = {
   rank: "ui.presetWizardWhatRank", extra: "ui.presetWizardWhatExtra", rateCompact: "ui.presetWizardWhatRateCompact",
@@ -83,7 +87,8 @@ const WHAT_KEYS: Record<WizardStyleFamily, string> = {
  * `full` = every question with a per-badge style choice. A missing TMDB key is
  * asked first, inline (the live preview needs it). Creating stores a personal
  * portrait preset and queues it for the Preset tab, where it is reviewed and
- * confirmed with Save (`onFinished(true)`); skipping calls `onFinished(false)`.
+ * confirmed with Save (`onFinished(true)`). Skip moves past one question only;
+ * leaving is the dialog X, or "Skip all" in setup (`onFinished(false)`).
  */
 export function PresetWizardBody({ mode, onFinished }: { mode: "setup" | "full"; onFinished: (created: boolean) => void }) {
   const { t, lang } = useT()
@@ -152,8 +157,18 @@ export function PresetWizardBody({ mode, onFinished }: { mode: "setup" | "full";
   }
   const proceed = () => {
     const done = new Set(answered).add(q)
+    // Genre turned on from the summary: revisit the year step, which owns the shared badge style.
+    if (fromReview && mode === "full" && q === "genre" && answers.genre && !answers.styles.rateCompact) done.delete("year")
     setAnswered(done)
     if (mode === "full" && styleFamilyFor(q, answers)) { setPhase("style"); return }
+    advance(flow, done)
+  }
+  // Skip leaves this question at its current value (off, or the current look) and moves on.
+  const skip = () => {
+    setError(null)
+    if (phase === "key") { setPhase("ask"); return }
+    const done = new Set(answered).add(q)
+    setAnswered(done)
     advance(flow, done)
   }
   const edit = (target: WizardQuestionId) => { setError(null); setFromReview(true); setIdx(flow.indexOf(target)); setPhase("ask") }
@@ -164,10 +179,12 @@ export function PresetWizardBody({ mode, onFinished }: { mode: "setup" | "full";
   const back = () => {
     setError(null)
     if (phase === "style") setPhase("ask")
-    else if (phase === "name") { setIdx(flow.length - 1); setPhase("ask") }
+    else if (phase === "ask" && fromReview) setPhase("name")
+    else if (phase === "name") { setFromReview(false); setIdx(flow.length - 1); setPhase("ask") }
     else if (idx > 0) setIdx(idx - 1)
   }
-  const canGoBack = phase === "style" || phase === "name" || (phase === "ask" && idx > 0)
+  const canGoBack = phase === "style" || phase === "name" || (phase === "ask" && (fromReview || idx > 0))
+  const canProceed = answered.has(q) || q === "rateSources"
 
   const submitKey = () => {
     const v = keyInput.trim()
@@ -198,6 +215,7 @@ export function PresetWizardBody({ mode, onFinished }: { mode: "setup" | "full";
   const answerText = (key: WizardQuestionId): string => {
     switch (key) {
       case "atmo": return answers.atmo ? t(ATMO_KEYS[answers.atmo].label) : "—"
+      case "net": return t(NET_KEYS[answers.net].label)
       case "rate": return t(answers.rate !== "none" ? "ui.presetWizardYes" : "ui.presetWizardNo")
       case "rateMode": return t(answers.rate === "separate" ? "ui.presetWizardRateSeparate" : "ui.presetWizardRateCompact")
       case "rateSources": return UI_RATING_SOURCES.filter((x) => sources.includes(x.id)).map((x) => t(x.labelKey)).join(", ")
@@ -216,7 +234,7 @@ export function PresetWizardBody({ mode, onFinished }: { mode: "setup" | "full";
     </div>
   )
 
-  const yesNo = (key: Exclude<WizardQuestionId, "rateMode" | "atmo" | "rateSources">) => (
+  const yesNo = (key: Exclude<WizardQuestionId, "rateMode" | "atmo" | "rateSources" | "net">) => (
     <>
       {[true, false].map((v) => (
         <button
@@ -284,7 +302,7 @@ export function PresetWizardBody({ mode, onFinished }: { mode: "setup" | "full";
   }
 
   return (
-    <div className="grid gap-5 sm:grid-cols-[200px_minmax(0,1fr)] items-start">
+    <div className="preset-wizard grid gap-5 sm:grid-cols-[200px_minmax(0,1fr)] items-start">
       <div className="mx-auto w-36 sm:w-full" data-testid="preset-wizard-preview">
         {previewUrl && !imgFailed ? (
           // eslint-disable-next-line @next/next/no-img-element -- dynamic poster render URL
@@ -341,6 +359,9 @@ export function PresetWizardBody({ mode, onFinished }: { mode: "setup" | "full";
             ) : q === "atmo" ? cards(
               (["clean", "soft", "cinema"] as const).map((v) => ({ v, on: answers.atmo === v, ...ATMO_KEYS[v] })),
               (v) => answer({ atmo: v }),
+            ) : q === "net" ? cards(
+              (["none", "network", "watch"] as const).map((v) => ({ v, on: answered.has("net") && answers.net === v, ...NET_KEYS[v] })),
+              (v) => answer({ net: v }),
             ) : q === "rateSources" ? (
               <div className="mt-4 grid grid-cols-2 sm:grid-cols-3 gap-1.5" data-testid="preset-wizard-sources">
                 {UI_RATING_SOURCES.map((src) => {
@@ -434,15 +455,22 @@ export function PresetWizardBody({ mode, onFinished }: { mode: "setup" | "full";
             </button>
           )}
           <div className="ml-auto flex items-center gap-2">
-            <button type="button" onClick={() => onFinished(false)} className={BTN_GHOST}>
-              {t("ui.presetWizardSkip")}
-            </button>
+            {mode === "setup" && (
+              <button type="button" onClick={() => onFinished(false)} className={BTN_GHOST}>
+                {t("ui.presetWizardSkipAll")}
+              </button>
+            )}
+            {(phase === "key" || (phase === "ask" && !canProceed)) && (
+              <button type="button" onClick={skip} className={mode === "setup" ? BTN_SECONDARY : BTN_GHOST}>
+                {t("ui.presetWizardSkip")}
+              </button>
+            )}
             {phase === "key" && (
               <button type="submit" form={KEY_FORM} className={BTN_PRIMARY}>
                 {t("ui.presetWizardKeyContinue")}<ArrowRight className="w-4 h-4" />
               </button>
             )}
-            {(phase === "style" || (phase === "ask" && (answered.has(q) || q === "rateSources"))) && (
+            {(phase === "style" || (phase === "ask" && canProceed)) && (
               <button type="button" onClick={phase === "style" ? () => advance() : proceed} className={BTN_PRIMARY}>
                 {t("ui.next")}<ArrowRight className="w-4 h-4" />
               </button>

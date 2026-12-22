@@ -14,8 +14,26 @@ import {
   normalizeRegion,
   parseRegion,
   regionToFlixSlug,
+  uiLangFromBrowser,
 } from "@/lib/regions"
 import { PICKER_LANGS, UI_LANGUAGES } from "@/lib/utils"
+
+describe("uiLangFromBrowser", () => {
+  it.each([
+    [["en-US"], "en"],
+    [["it-IT", "en"], "it"],
+    [["pt-BR"], "pt-br"],
+    [["pt-PT"], "pt"],
+    [["es-ES"], "es"],
+    [["es"], "es"],
+    [["es-MX"], "es-419"],
+    [["zh-CN", "fr-CA"], "fr"],
+    [["zh-CN"], "en"],
+    [[], "en"],
+  ])("%j -> %s", (languages, expected) => {
+    expect(uiLangFromBrowser(languages)).toBe(expected)
+  })
+})
 
 describe("regions", () => {
   it("puts global charts first and preserves their selection across UI languages", () => {

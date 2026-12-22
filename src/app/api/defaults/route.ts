@@ -21,6 +21,7 @@ import { QUALITY_GROUP_LAYOUTS, THUMBNAIL_BADGE_STYLES } from "@/lib/badge-style
 import { readJsonBody, BodyTooLargeError, DEFAULT_MAX_BODY_BYTES } from "@/lib/read-body"
 import { envWithFallback } from "@/lib/env-compat"
 import { SHAPE_FLAT_TO_LANDSCAPE, snapshotMissingLandscape } from "@/lib/visual-presets"
+import { badgeGeometryShape } from "@/lib/badge-geometry-params"
 import { qualityMarkListSchema, retiredBadgeFamilyBindingsSchema } from "@/lib/validation"
 import { parseGenericVariantId } from "@/lib/streaming-catalogs"
 import { isLandscapeResetKey, sanitizeLandscapeReset } from "@/lib/landscape-reset"
@@ -87,6 +88,10 @@ const streamingSelectionSchema = z.object({
   ),
 })
 
+const defaultsBadgeGeometry = { scale: z.number().optional(), offset: z.number().optional() }
+// Null = the extra badge follows the ranking tuning.
+const defaultsExtraGeometry = { scale: z.number().nullable().optional(), offset: z.number().nullable().optional() }
+
 const defaultsSchema = z.object({
   badgeStyle: z.enum(BADGE_STYLES).optional(),
   /**
@@ -114,29 +119,14 @@ const defaultsSchema = z.object({
   topShade: z.number().optional(),
   topShadeHeight: z.number().optional(),
   gradientHeight: z.number().optional(),
-  topBadgeScale: z.number().optional(),
-  topBadgeOffsetX: z.number().optional(),
-  topBadgeOffsetY: z.number().optional(),
-  /** Tuning EXTRA superiore (null/assente = fallback legacy classifica). */
-  extraBadgeScale: z.number().nullable().optional(),
-  extraBadgeOffsetX: z.number().nullable().optional(),
-  extraBadgeOffsetY: z.number().nullable().optional(),
-  genreBadgeScale: z.number().optional(),
-  qualityBadgeScale: z.number().optional(),
+  ...badgeGeometryShape(["topBadge"], defaultsBadgeGeometry),
+  ...badgeGeometryShape(["extraBadge"], defaultsExtraGeometry),
+  ...badgeGeometryShape(["genreBadge", "qualityBadge"], defaultsBadgeGeometry),
   /** Per-item corrections (stable identity, canonical wire form). Max 4k, bounded. */
   badgeItemTransforms: z.string().max(4096).nullable().optional(),
   /** Fallback-layout geometry profile (`fbg`, canonical wire form). */
   fallbackGeometry: z.string().max(200).nullable().optional(),
-  separateBadgeScale: z.number().optional(),
-  separateBadgeOffsetX: z.number().optional(),
-  separateBadgeOffsetY: z.number().optional(),
-  networkLogoScale: z.number().optional(),
-  genreBadgeOffsetX: z.number().optional(),
-  genreBadgeOffsetY: z.number().optional(),
-  qualityBadgeOffsetX: z.number().optional(),
-  qualityBadgeOffsetY: z.number().optional(),
-  networkLogoOffsetX: z.number().optional(),
-  networkLogoOffsetY: z.number().optional(),
+  ...badgeGeometryShape(["separateBadge", "networkLogo"], defaultsBadgeGeometry),
   globalBadges: z.boolean().optional(),
   rankingBadges: z.boolean().optional(),
   badgeGenre: z.boolean().optional(),
@@ -293,31 +283,18 @@ const defaultsSchema = z.object({
     logoScale: z.number().nullable().optional(),
     logoOffsetX: z.number().nullable().optional(),
     logoOffsetY: z.number().nullable().optional(),
-    topBadgeScale: z.number().optional(),
-    topBadgeOffsetX: z.number().optional(),
-    topBadgeOffsetY: z.number().optional(),
-    extraBadgeScale: z.number().nullable().optional(),
-    extraBadgeOffsetX: z.number().nullable().optional(),
-    extraBadgeOffsetY: z.number().nullable().optional(),
-    genreBadgeScale: z.number().optional(),
-    genreBadgeOffsetX: z.number().optional(),
-    genreBadgeOffsetY: z.number().optional(),
-    qualityBadgeScale: z.number().optional(),
-    qualityBadgeOffsetX: z.number().optional(),
-    qualityBadgeOffsetY: z.number().optional(),
+    ...badgeGeometryShape(["topBadge"], defaultsBadgeGeometry),
+    ...badgeGeometryShape(["extraBadge"], defaultsExtraGeometry),
+    ...badgeGeometryShape(["genreBadge", "qualityBadge"], defaultsBadgeGeometry),
     /** Per-item corrections (stable identity, canonical wire form). */
     badgeItemTransforms: z.string().max(4096).nullable().optional(),
     fallbackGeometry: z.string().max(200).nullable().optional(),
-    separateBadgeScale: z.number().optional(),
-    separateBadgeOffsetX: z.number().optional(),
-    separateBadgeOffsetY: z.number().optional(),
+    ...badgeGeometryShape(["separateBadge"], defaultsBadgeGeometry),
     separateRatingsStyle: z.enum(SEPARATE_RATINGS_STYLES).optional(),
     posterLayout: z.enum(POSTER_LAYOUTS).optional(),
     posterFreshScope: z.enum(POSTER_FRESH_SCOPES).optional(),
     qualityGroupLayout: z.enum(QUALITY_GROUP_LAYOUTS).optional(),
-    networkLogoScale: z.number().optional(),
-    networkLogoOffsetX: z.number().optional(),
-    networkLogoOffsetY: z.number().optional(),
+    ...badgeGeometryShape(["networkLogo"], defaultsBadgeGeometry),
     badgeStyle: z.enum(BADGE_STYLES).optional(),
     /**
      * BadgeLab family map del profilo: stesso contratto sparso del flat

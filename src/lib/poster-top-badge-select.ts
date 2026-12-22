@@ -1,6 +1,7 @@
 import { comingSoonRibbonLayout } from "./svg-badge"
 import { computeTopBadge, getNextEpisodeLabel, isNetworkStudio, type BadgeInput } from "./poster-badge"
 import { isNextEpisodeBadgeKey, DEFAULT_SASH_ORDER } from "./badge-priority"
+import { getUpcomingReleaseLabel } from "./release-badge"
 import { directorBadgeLabel } from "./awards"
 import { isRankKey } from "./i18n"
 import type { GenerationInput } from "./poster-generation-input"
@@ -136,7 +137,12 @@ export function selectTopBadge({
   // "Prossimamente" col nastro angolare rosso.
   const comingSoonLabel = t("badge.comingSoon")
   const inTheatersLabel = t("badge.inTheaters")
-  const preReleaseLabel = preInTheaters ? inTheatersLabel : comingSoonLabel
+  // Uscita digitale futura nota: "In uscita <data>" al posto del generico
+  // "Prossimamente". Niente `status`: "Released" qui riguarda solo la sala.
+  const digitalLabel = preInTheaters ? null : getUpcomingReleaseLabel({
+    mediaType, releaseDate: input.digitalReleaseDate, locale, dateFormat: input.dateFormat ?? "locale", t,
+  })
+  const preReleaseLabel = preInTheaters ? inTheatersLabel : digitalLabel ?? comingSoonLabel
   // `pre` ON: le tre etichette (data "In uscita", "Prossimamente", "Al cinema")
   // vivono nel nastro rosso. `pre` OFF (preBeige): stesse etichette ma come
   // badge extra beige normale, soggetto a classifiche + master "Badge extra".
@@ -149,7 +155,7 @@ export function selectTopBadge({
   }
   const showComingSoon = !!preRelease && !gatedQueryExtra
     && topBadge?.type === "extra"
-    && (topBadge.label === comingSoonLabel || topBadge.label === inTheatersLabel || isUpcomingTop)
+    && (topBadge.label === preReleaseLabel || isUpcomingTop)
   // Il nastro rosso segue SOLO `preRelease` (effetto pre-digital): è
   // indipendente da `ribbonEnabled`, che governa il nastro delle classifiche.
   // `pre` OFF → niente nastro (al più il badge beige, vedi preBeige).

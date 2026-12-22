@@ -15,6 +15,7 @@
  *
  * Wire form: `g:s,x,y;q:...` (s = integer or `a` for automatic).
  */
+import { BADGE_GEOMETRY_QUERY, badgeGeometryKeys } from "./badge-geometry-params"
 import { getQualityBadgeOffsetDefault, getSeparateBadgeDefaultScale } from "./badge-styles"
 
 export type FallbackGeometryFamily = "genre" | "quality" | "separate" | "network" | "logo"
@@ -142,10 +143,9 @@ export const FAMILY_GEOMETRY_FIELDS: Readonly<Record<FallbackGeometryFamily, Fam
 /** Query param that overrides each flat geometry field. */
 export const GEOMETRY_QUERY_PARAMS: Readonly<Record<string, string>> = {
   logoScale: "scale", logoOffsetX: "ox", logoOffsetY: "oy",
-  genreBadgeScale: "gscale", genreBadgeOffsetX: "gox", genreBadgeOffsetY: "goy",
-  qualityBadgeScale: "qscale", qualityBadgeOffsetX: "qox", qualityBadgeOffsetY: "qoy",
-  separateBadgeScale: "sepscale", separateBadgeOffsetX: "sepox", separateBadgeOffsetY: "sepoy",
-  networkLogoScale: "netscale", networkLogoOffsetX: "nox", networkLogoOffsetY: "noy",
+  ...Object.fromEntries((["genreBadge", "qualityBadge", "separateBadge", "networkLogo"] as const)
+    .flatMap((family) => badgeGeometryKeys(family))
+    .map((key) => [key, BADGE_GEOMETRY_QUERY[key]])),
 }
 
 /**

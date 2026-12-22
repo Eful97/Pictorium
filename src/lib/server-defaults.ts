@@ -1,3 +1,4 @@
+import type { BadgeGeometryFields } from "./badge-geometry-params"
 import fs from "node:fs/promises"
 import type { SeparateBottomColor } from "@/lib/badge-styles"
 import { existsSync, readFileSync } from "node:fs"
@@ -33,7 +34,7 @@ const log = createLogger("server-defaults")
  * flats, `null` counts as absent (logo scale/offset keep their own
  * null-means-auto/zero contract below).
  */
-export interface LandscapeServerDefaults {
+export interface LandscapeServerDefaults extends BadgeGeometryFields<number, number | null> {
   gradientHeight?: number
   blurEnabled?: boolean
   blurIntensity?: number
@@ -51,34 +52,12 @@ export interface LandscapeServerDefaults {
   /** Offset px logo film (null = 0). */
   logoOffsetX?: number | null
   logoOffsetY?: number | null
-  topBadgeScale?: number
-  topBadgeOffsetX?: number
-  topBadgeOffsetY?: number
-  /** Tuning EXTRA superiore (null/assente = fallback legacy classifica). */
-  extraBadgeScale?: number | null
-  extraBadgeOffsetX?: number | null
-  extraBadgeOffsetY?: number | null
-  genreBadgeScale?: number
-  genreBadgeOffsetX?: number
-  genreBadgeOffsetY?: number
-  qualityBadgeScale?: number
-  qualityBadgeOffsetX?: number
-  qualityBadgeOffsetY?: number
-  /** Scala % della colonna rating separati (default 100 = resa storica). */
-  separateBadgeScale?: number
-  /** Offset px del gruppo rating separati (colonna/pills; bar portrait: solo Y). Default 0. */
-  separateBadgeOffsetX?: number
-  /** Offset px del gruppo rating separati (negativo = su, positivo = giù). Default 0. */
-  separateBadgeOffsetY?: number
   /** Layout dei rating separati (default "column" = colonna destra storica). */
   /** Per-ITEM corrections (single rating pill / single quality-AV mark), canonical wire form. Null/absent = automatic layout. */
   badgeItemTransforms?: string | null
   /** Fallback-layout geometry profile (`fbg`, canonical wire form). Null/absent = fallback layout inherits the ranked geometry. */
   fallbackGeometry?: string | null
   separateRatingsStyle?: SeparateRatingsStyle
-  networkLogoScale?: number
-  networkLogoOffsetX?: number
-  networkLogoOffsetY?: number
   /** Il network segue il titolo (default true). False = fisso con nox/noy per-shape. Null/assente = eredita. */
   networkLogoFollowTitle?: boolean | null
   /** Genre/rating badge style ("shadow" historic default). */
@@ -183,7 +162,7 @@ export interface LandscapeServerDefaults {
  */
 export { effectiveDefaultsForShape } from "./server-defaults-shape"
 
-export interface ServerDefaults extends FrameFields, LandFrameFields, VariantFrameFields {
+export interface ServerDefaults extends BadgeGeometryFields<number, number | null>, FrameFields, LandFrameFields, VariantFrameFields {
   badgeStyle?: BadgeStyle
   rankingBadgeStyle?: RankingBadgeStyle
   /** Standalone extra-badge style (flat-only): absent/null = legacy `rs` fallback; flat "follow-rank" also resolves own-rank. */
@@ -262,12 +241,6 @@ export interface ServerDefaults extends FrameFields, LandFrameFields, VariantFra
   ratingSources?: string[]
   /** Colonna rating separati a destra (sostituisce la media ★). Default OFF. */
   separateRatings?: boolean
-  /** Scala % della colonna rating separati (default 100 = resa storica). */
-  separateBadgeScale?: number
-  /** Offset px del gruppo rating separati (colonna/pills; bar portrait: solo Y). Default 0. */
-  separateBadgeOffsetX?: number
-  /** Offset px del gruppo rating separati (negativo = su, positivo = giù). Default 0. */
-  separateBadgeOffsetY?: number
   /** Layout dei rating separati (default "column" = colonna destra storica). */
   /** Per-ITEM corrections (single rating pill / single quality-AV mark), canonical wire form. Null/absent = automatic layout. */
   badgeItemTransforms?: string | null
@@ -342,30 +315,6 @@ export interface ServerDefaults extends FrameFields, LandFrameFields, VariantFra
   /** Offset px logo film (null = 0). */
   logoOffsetX?: number | null
   logoOffsetY?: number | null
-  /** Scala % del badge CLASSIFICA superiore. Default 100. */
-  topBadgeScale?: number
-  /** Offset px del badge CLASSIFICA superiore (solo stili centrati). Default 0. */
-  topBadgeOffsetX?: number
-  topBadgeOffsetY?: number
-  /** Tuning EXTRA superiore (null/assente = fallback legacy classifica). */
-  extraBadgeScale?: number | null
-  extraBadgeOffsetX?: number | null
-  extraBadgeOffsetY?: number | null
-  /** Scala % del badge genere/rating in basso. Default 100. */
-  genreBadgeScale?: number
-  /** Offset px del badge genere/rating (solo stili non-bar). Default 0. */
-  genreBadgeOffsetX?: number
-  genreBadgeOffsetY?: number
-  /** Scala % del badge qualità (streaming). Default 100. */
-  qualityBadgeScale?: number
-  /** Offset px del badge qualità. Default 0. */
-  qualityBadgeOffsetX?: number
-  qualityBadgeOffsetY?: number
-  /** Scala % del logo network. Default 100. */
-  networkLogoScale?: number
-  /** Offset px del logo network. Default 0. */
-  networkLogoOffsetX?: number
-  networkLogoOffsetY?: number
   /** Il network segue il titolo (default true). False = fisso con nox/noy per-shape. Null/assente = eredita. */
   networkLogoFollowTitle?: boolean | null
   /** Effetto pre-digitale (darken + badge Coming Soon, solo film). Default OFF. */

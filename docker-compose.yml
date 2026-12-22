@@ -52,15 +52,13 @@ services:
       # è stata rimossa: se ancora presente viene ignorata e non apre nulla.
       # Gli endpoint poster/cataloghi restano sempre aperti.
       - PICTORIUM_ADMIN_TOKEN=${PICTORIUM_ADMIN_TOKEN:-${POSTERIUM_ADMIN_TOKEN:-}}
-      - POSTERIUM_ADMIN_TOKEN=${POSTERIUM_ADMIN_TOKEN:-}
       # Token warmup: l'app/entrypoint leggono PICTORIUM_/POSTERIUM_WARMUP_TOKEN
       # (il vecchio WARMUP_TOKEN senza prefisso non è mai letto).
       - PICTORIUM_WARMUP_TOKEN=${PICTORIUM_WARMUP_TOKEN:-${POSTERIUM_WARMUP_TOKEN:-}}
-      - POSTERIUM_WARMUP_TOKEN=${POSTERIUM_WARMUP_TOKEN:-}
       # Firma dei config token URL (CONFIG_HMAC_SECRET). Senza, i token non sono firmati.
       - CONFIG_HMAC_SECRET=${CONFIG_HMAC_SECRET:-}
       # Cifratura AES-256-GCM delle apiKeys dei profili cloud (openssl rand -hex 32).
-      # Senza, le chiavi dei profili restano in chiaro a riposo (warning in prod).
+      # Senza, il salvataggio delle chiavi dei profili viene rifiutato (mai in chiaro).
       - PROFILE_ENCRYPTION_KEY=${PROFILE_ENCRYPTION_KEY:-}
       # Proxy fidato (dietro Cloudflare/Caddy/Nginx) e allowlist host pubblici
       - PICTORIUM_TRUST_PROXY=${PICTORIUM_TRUST_PROXY:-${POSTERIUM_TRUST_PROXY:-}}
@@ -85,11 +83,8 @@ services:
 
       # ── Opzionali — Cache ──
       - PICTORIUM_CACHE_MAX=${PICTORIUM_CACHE_MAX:-${POSTERIUM_CACHE_MAX:-4000}}
-      - POSTERIUM_CACHE_MAX=${POSTERIUM_CACHE_MAX:-4000}
       - PICTORIUM_CACHE_MAX_MB=${PICTORIUM_CACHE_MAX_MB:-${POSTERIUM_CACHE_MAX_MB:-150}}
-      - POSTERIUM_CACHE_MAX_MB=${POSTERIUM_CACHE_MAX_MB:-150}
       - PICTORIUM_CACHE_REFRESH_HOUR=${PICTORIUM_CACHE_REFRESH_HOUR:-${POSTERIUM_CACHE_REFRESH_HOUR:-3}}
-      - POSTERIUM_CACHE_REFRESH_HOUR=${POSTERIUM_CACHE_REFRESH_HOUR:-3}
       # Byte-cache immagini TMDB e attesa rating: vuoti = default del codice
       # (32MB / 1500ms). Su VPS con RAM alzare IMG a 128.
       - PICTORIUM_IMG_CACHE_MB=${PICTORIUM_IMG_CACHE_MB:-}
@@ -102,11 +97,8 @@ services:
       # PICTORIUM_MAX_CONCURRENT_RENDERS (es. 8) e la cache per più poster/s
       # sulle griglie fredde — vedi README "Tuning performance".
       - PICTORIUM_MAX_CONCURRENT_RENDERS=${PICTORIUM_MAX_CONCURRENT_RENDERS:-${POSTERIUM_MAX_CONCURRENT_RENDERS:-4}}
-      - POSTERIUM_MAX_CONCURRENT_RENDERS=${POSTERIUM_MAX_CONCURRENT_RENDERS:-4}
       - PICTORIUM_RENDER_SLOT_WAIT_MS=${PICTORIUM_RENDER_SLOT_WAIT_MS:-${POSTERIUM_RENDER_SLOT_WAIT_MS:-15000}}
-      - POSTERIUM_RENDER_SLOT_WAIT_MS=${POSTERIUM_RENDER_SLOT_WAIT_MS:-15000}
       - PICTORIUM_RENDER_TIMEOUT_MS=${PICTORIUM_RENDER_TIMEOUT_MS:-${POSTERIUM_RENDER_TIMEOUT_MS:-30000}}
-      - POSTERIUM_RENDER_TIMEOUT_MS=${POSTERIUM_RENDER_TIMEOUT_MS:-30000}
 
       # ── Opzionali — Sharp (ottimizzazione CPU/RAM) ──
       - SHARP_CONCURRENCY=${SHARP_CONCURRENCY:-2}
@@ -117,9 +109,7 @@ services:
 
       # ── Opzionali — Logging ──
       - PICTORIUM_LOG_LEVEL=${PICTORIUM_LOG_LEVEL:-${POSTERIUM_LOG_LEVEL:-info}}
-      - POSTERIUM_LOG_LEVEL=${POSTERIUM_LOG_LEVEL:-info}
       - PICTORIUM_LOG_FORMAT=${PICTORIUM_LOG_FORMAT:-${POSTERIUM_LOG_FORMAT:-}}
-      - POSTERIUM_LOG_FORMAT=${POSTERIUM_LOG_FORMAT:-}
 
       # ── Opzionali — CDN ──
       - POSTER_CDN_URL=${POSTER_CDN_URL:-}

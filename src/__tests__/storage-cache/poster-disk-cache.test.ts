@@ -31,6 +31,39 @@ describe("poster disk cache", () => {
     cacheInvalidate("disk-t1")
   })
 
+  it("after an update, restores the previous build's render under its own key and overwrites it later", async () => {
+    const oldKey = "poster:vaaaaaaaaaa:movie:1:x"
+    const newKey = "poster:vbbbbbbbbbb:movie:1:x"
+    const tags = ["poster", "disk-ver"]
+    persistPosterToDisk(oldKey, Buffer.from("OLD"), { etag: "e-old" }, tags, 3_600_000, Date.now())
+    await vi.waitFor(() => expect(binFiles(dir)).toHaveLength(1))
+
+    expect(await hydratePosterFromDisk("poster:vbbbbbbbbbb:movie:2:x")).toBeNull()
+    expect(await hydratePosterFromDisk(newKey)).toBe(oldKey)
+    expect(cacheGetStale(newKey).data).toBeNull()
+    expect(cacheGetStale<Buffer>(oldKey).data?.toString()).toBe("OLD")
+
+    // Wait on the size, not by reading: an open handle makes the rename fail on Windows.
+    const size = () => fs.statSync(path.join(dir, binFiles(dir)[0])).size
+    const oldSize = size()
+    persistPosterToDisk(newKey, Buffer.from("NEW RENDER"), { etag: "e-new" }, tags, 3_600_000, Date.now())
+    await vi.waitFor(() => expect(size()).not.toBe(oldSize), { timeout: 10_000 })
+    expect(await hydratePosterFromDisk(newKey)).toBeNull()
+    expect(cacheGetStale<Buffer>(newKey).data?.toString()).toBe("NEW RENDER")
+    expect(binFiles(dir)).toHaveLength(1)
+    cacheInvalidate("disk-ver")
+  })
+
+  it("finds a poster whatever A/V epoch it was saved with, but keeps formats apart", async () => {
+    const saved = "poster:vaaaaaaaaaa:movie:3:x:fmtwebp:av11111111"
+    persistPosterToDisk(saved, Buffer.from("AV"), { etag: "e" }, ["poster", "disk-av"], 3_600_000, Date.now())
+    await vi.waitFor(() => expect(binFiles(dir)).toHaveLength(1))
+    expect(await hydratePosterFromDisk("poster:vaaaaaaaaaa:movie:3:x:fmtwebp")).toBe(saved)
+    expect(await hydratePosterFromDisk("poster:vbbbbbbbbbb:movie:3:x:fmtwebp:av22222222")).toBe(saved)
+    expect(await hydratePosterFromDisk("poster:vaaaaaaaaaa:movie:3:x:fmtwebp:av11111111:fmtjpeg")).toBeNull()
+    cacheInvalidate("disk-av")
+  })
+
   it("never persists ephemeral (<10min) entries", async () => {
     persistPosterToDisk("poster:test:short", Buffer.from("x"), {}, ["poster"], 60_000, Date.now())
     persistPosterToDisk("poster:test:long", Buffer.from("y"), {}, ["poster", "disk-t2"], 3_600_000, Date.now())

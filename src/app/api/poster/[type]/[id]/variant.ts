@@ -62,7 +62,7 @@ export function createResponseVariantServer(ctx: ResponseVariantContext): ServeR
     outputFormat, canonicalFormat, variantKey, variantTtlSec, mappingTag, dynamicPoster, immutablePoster,
     imageQuality,
   } = ctx
-  return async (canonical: PosterCachePayload, opts?: { ttlMs?: number; immutable?: boolean; factCapped?: boolean; expiresAt?: number }, latencyOrigin: "cached" | "render" | "skip" = "skip"): Promise<Response> => {
+  return async (canonical: PosterCachePayload, opts?: { ttlMs?: number; immutable?: boolean; factCapped?: boolean; expiresAt?: number }, latencyOrigin: "cached" | "render" | "skip" = "skip", staleCanonical = false): Promise<Response> => {
   const noteTerminalServe = (): void => {
     if (latencyOrigin === "cached") recordPosterLatency("cached", Date.now() - startTime)
     else if (latencyOrigin === "render") recordPosterLatency("render", Date.now() - startTime)
@@ -167,13 +167,15 @@ export function createResponseVariantServer(ctx: ResponseVariantContext): ServeR
   // Le preview editor (`preview=1`, ogni tick di slider) non sporcano lo
   // storage: la chiave le separa già, ma scrivere ogni tick è flood.
   // A 304 with remaining 0 stores nothing (no browser renewal extension).
+  // A stale canonical stores nothing either: its variant would look fresh for a
+  // full TTL and hide the refreshed render.
   const freshVariantHttpSec =
     variantExpiresAt !== undefined
       ? Math.max(0, Math.floor((variantExpiresAt - nowAfterConvert) / 1000))
       : variantTtlMs !== undefined
         ? Math.max(0, Math.floor(variantTtlMs / 1000))
         : variantTtlSec
-  if (!isPreview && !(variantExpiresAt !== undefined && variantExpiresAt - nowAfterConvert <= 0)) {
+  if (!isPreview && !staleCanonical && !(variantExpiresAt !== undefined && variantExpiresAt - nowAfterConvert <= 0)) {
     writeCachedPoster(variantKey, variant, mappingTag, {
       ...(variantTtlMs !== undefined ? { ttlMs: variantTtlMs } : {}),
       immutable: opts?.immutable ?? immutablePoster,
@@ -186,6 +188,6 @@ export function createResponseVariantServer(ctx: ResponseVariantContext): ServeR
     return new Response(null, { status: 304, headers: posterNotModifiedHeaders(variant.etag, opts?.immutable ?? immutablePoster, dynamicPoster, freshVariantHttpSec, isLive, variant.accentMeta, variantCappedFresh) })
   }
   noteTerminalServe()
-  return posterResponse(variant, opts?.immutable ?? immutablePoster, isPreview, dynamicPoster, outputFormat, freshVariantHttpSec, undefined, isLive, variantCappedFresh)
+  return posterResponse(variant, opts?.immutable ?? immutablePoster, isPreview, dynamicPoster, outputFormat, freshVariantHttpSec, undefined, isLive, variantCappedFresh, staleCanonical)
   }
 }

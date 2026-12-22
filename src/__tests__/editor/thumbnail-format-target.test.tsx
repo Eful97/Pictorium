@@ -398,9 +398,7 @@ describe("settings format target: thumbnail", () => {
     expect(sanitizeThumbnailBadgeStyle("dot")).toBe("circle")
     expect(sanitizeThumbnailBadgeStyle(" CIRCLE ")).toBe("circle")
 
-    // Transform tab: poster geometry is hidden, thumbnail controls stay.
-    fireEvent.click(screen.getByRole("tab", { name: "ui.settingsTabTransform" }))
-    await settle()
+    // Poster geometry is hidden, thumbnail controls stay.
     expect(screen.getByTestId("transform-geo-logo")).not.toBeVisible()
     expect(screen.getByTestId("thumbnail-control-position")).toBeVisible()
 
@@ -408,6 +406,8 @@ describe("settings format target: thumbnail", () => {
     fireEvent.click(screen.getByTestId("format-target-portrait"))
     await settle()
     expect(screen.getByTestId("thumbnail-settings")).not.toBeVisible()
+    fireEvent.click(screen.getByRole("tab", { name: "ui.settingsTabTransform" }))
+    await settle()
     expect(screen.getByTestId("transform-geo-logo")).toBeVisible()
   })
 
@@ -474,11 +474,34 @@ describe("settings format target: thumbnail", () => {
     fireEvent.click(screen.getByTestId("format-target-thumbnail"))
     await settle()
 
-    fireEvent.click(screen.getByRole("tab", { name: "ui.settingsTabTransform" }))
+    // One panel = one nav entry, reachable again from a secondary tab.
+    expect(screen.getAllByRole("tab").map((tab) => tab.textContent)).toEqual(["ui.episodeThumbnails"])
+    fireEvent.click(screen.getByTestId("settings-secondary-prefs"))
+    await settle()
+    fireEvent.click(screen.getByRole("tab", { name: "ui.episodeThumbnails" }))
     await settle()
 
     expect(screen.getByTestId("format-target-selector")).not.toBeNull()
     expect(screen.getByTestId("format-target-thumbnail")).toHaveAttribute("aria-pressed", "true")
     expect(ctx().editTargetShape).toBe("thumbnail")
+
+    // Back to a poster format: all seven tabs, on the one left before.
+    fireEvent.click(screen.getByTestId("format-target-portrait"))
+    await settle()
+    expect(screen.getAllByRole("tab")).toHaveLength(7)
+    expect(screen.getByRole("tab", { name: "ui.settingsTabBadge" })).toHaveAttribute("aria-selected", "true")
+  })
+
+  it("searching a poster control leaves Miniature and opens its tab", async () => {
+    const ctx = mountPanel()
+    await openBadgeTab()
+    fireEvent.click(screen.getByTestId("format-target-thumbnail"))
+    await settle()
+    const search = screen.getByRole("combobox", { name: "ui.settingsSearchPlaceholder" })
+    fireEvent.change(search, { target: { value: "ui.blurSection" } })
+    fireEvent.keyDown(search, { key: "Enter" })
+    await settle()
+    expect(ctx().editTargetShape).toBe("portrait")
+    expect(screen.getByRole("tab", { name: "ui.settingsTabTransform" })).toHaveAttribute("aria-selected", "true")
   })
 })

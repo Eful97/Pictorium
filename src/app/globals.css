@@ -766,8 +766,9 @@ input[type="range"]::-moz-range-thumb:active {
   box-shadow: inset 0 1px 0 rgba(255,255,255,0.15);
 }
 
-/* Impostazioni globali: sempre arancione, mai tinta dinamica del poster. */
-.settings-panel {
+/* Impostazioni globali e "Crea il tuo preset": sempre arancione, mai tinta dinamica del poster. */
+.settings-panel,
+.preset-wizard {
   --color-accent: var(--color-accent-orange);
 }
 

@@ -64,6 +64,22 @@ describe("context i18n loader integration (real dictionaries)", () => {
     vi.restoreAllMocks()
   })
 
+  it.each([
+    ["en-US", "en"],
+    ["de-DE", "de"],
+  ])("first visit follows the browser language %s without saving it", async (tag, expected) => {
+    vi.spyOn(navigator, "languages", "get").mockReturnValue([tag])
+    render(
+      <PictoriumRoot>
+        <Probe />
+      </PictoriumRoot>,
+    )
+    await vi.waitFor(() => expect(ctx?.lang).toBe(expected))
+    expect(getLang()).toBe(expected)
+    expect(ctx?.showLangPicker).toBe(true)
+    expect(localStorage.getItem("preferred_lang")).toBeNull()
+  })
+
   it("saved non-default language commits after load with correct badge labels", async () => {
     localStorage.setItem("badgeDefaults", JSON.stringify({ region: "IT" }))
     localStorage.setItem("preferred_lang", "fr")

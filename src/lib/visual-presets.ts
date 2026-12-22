@@ -1,3 +1,4 @@
+import { defaultBadgeGeometryKeys } from "./badge-geometry-params"
 import { LOGO_ANCHORS, isLogoAnchor } from "@/lib/logo-layout"
 import { FRAME_KEYS, DEFAULT_LAND_FRAME_KEYS, DEFAULT_VARIANT_FRAME_KEYS, badgeFrameFieldSchema, defaultFrameFieldSchemas, type FrameKey } from "@/lib/badge-frame"
 import { QUALITY_ANCHORS, SEPARATE_ANCHORS, isQualityAnchor, isSeparateAnchor, BOTTOM_ANCHORS, isBottomAnchor, TOP_BADGE_ANCHORS, isTopBadgeAnchor, EXTRA_BADGE_ANCHORS, isExtraBadgeAnchor } from "@/lib/badge-anchor"
@@ -502,25 +503,9 @@ export const PRESET_FLAT_TO_LANDSCAPE: Record<string, LandscapeMapKey> = {
   defaultTopShade: "topShade",
   defaultTopShadeHeight: "topShadeHeight",
   defaultGradientHeight: "gradientHeight",
-  defaultTopBadgeScale: "topBadgeScale",
-  defaultTopBadgeOffsetX: "topBadgeOffsetX",
-  defaultTopBadgeOffsetY: "topBadgeOffsetY",
-  defaultExtraBadgeScale: "extraBadgeScale",
-  defaultExtraBadgeOffsetX: "extraBadgeOffsetX",
-  defaultExtraBadgeOffsetY: "extraBadgeOffsetY",
-  defaultGenreBadgeScale: "genreBadgeScale",
-  defaultGenreBadgeOffsetX: "genreBadgeOffsetX",
-  defaultGenreBadgeOffsetY: "genreBadgeOffsetY",
-  defaultQualityBadgeScale: "qualityBadgeScale",
-  defaultQualityBadgeOffsetX: "qualityBadgeOffsetX",
-  defaultQualityBadgeOffsetY: "qualityBadgeOffsetY",
-  defaultSeparateBadgeScale: "separateBadgeScale",
-  defaultSeparateBadgeOffsetX: "separateBadgeOffsetX",
-  defaultSeparateBadgeOffsetY: "separateBadgeOffsetY",
+  ...defaultBadgeGeometryKeys(["topBadge", "extraBadge", "genreBadge", "qualityBadge", "separateBadge"]),
   defaultBadgeItemTransforms: "badgeItemTransforms",
-  defaultNetworkLogoScale: "networkLogoScale",
-  defaultNetworkLogoOffsetX: "networkLogoOffsetX",
-  defaultNetworkLogoOffsetY: "networkLogoOffsetY",
+  ...defaultBadgeGeometryKeys(["networkLogo"]),
 }
 
 /**

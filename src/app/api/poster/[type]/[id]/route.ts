@@ -192,7 +192,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<RouteP
   // debug (cache-key.ts). Idrata la entry canonica dal disco.
   const {
     dynamicDayBucket, dynamicRotationIncludeNonClean, dynamicRotationIncludeOriginal, dynamicCutTtlMs, outputFormat, legacyAvif,
-    canonicalFormat, imageQuality, cacheKey, staleBridgeKey, needsVariant, variantKey, immutablePoster, refreshRequest,
+    canonicalFormat, imageQuality, cacheKey, staleBridgeKey, prevRenderKey, needsVariant, variantKey, immutablePoster, refreshRequest,
     isLive, isDebug, wantNetGeo, wantBadgeGhosts, dynamicPoster, mappingTag, dynamicTtlSec,
     variantTtlSec, ifNoneMatch, isConditional,
   } = await resolvePosterCacheIdentity({
@@ -240,10 +240,23 @@ export async function GET(req: NextRequest, { params }: { params: Promise<RouteP
   let cachedPoster = readCachedPoster(cacheKey, cachedPosterNow)
   // A/V data update: no current-epoch body yet -> serve the previous epoch's as
   // stale (background refresh re-renders under the new key). Never for
-  // previews (they must show the staged settings) or fact-capped bodies.
+  // previews (they must show the staged settings) or, on this in-memory path,
+  // fact-capped bodies.
   if (!cachedPoster.payload && staleBridgeKey && !isPreview) {
     const bridged = readCachedPoster(staleBridgeKey, cachedPosterNow)
     if (bridged.payload && !bridged.factCapped) cachedPoster = { ...bridged, stale: true }
+  }
+  // App update (new RENDER_VERSION) or restart: same bridge from the body left
+  // on disk by the previous build, so an upgrade never starts from an empty cache. A fact-capped body is
+  // fine until its fact expires: only the look is old. It loses the cap flags
+  // because it goes out as a stale hit (always revalidated). Not in dev: there
+  // a new version means render code just edited, to be seen at once.
+  if (!cachedPoster.payload && prevRenderKey && !isPreview && process.env.NODE_ENV !== "development") {
+    const prev = readCachedPoster(prevRenderKey, cachedPosterNow)
+    if (prev.payload && (!prev.factCapped || (prev.remainingMs ?? 0) > 0)) {
+      const { buffer, etag, accentMeta } = prev.payload
+      cachedPoster = { payload: { buffer, etag, ...(accentMeta ? { accentMeta } : {}) }, stale: true, immutable: false, remainingMs: null }
+    }
   }
   const canonicalLookupResponse = checkPosterCanonicalCache(cacheLookupCtx, cachedPoster, cachedPosterNow)
   if (canonicalLookupResponse) return canonicalLookupResponse

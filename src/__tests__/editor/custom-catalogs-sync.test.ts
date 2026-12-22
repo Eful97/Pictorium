@@ -81,6 +81,32 @@ describe("useCustomCatalogs auto-sync", () => {
     expect(JSON.parse(putBodies()[0]).customCatalogs).toHaveLength(1)
   })
 
+  it("waitForCatalogSync: false se rifiutato, true al retry e a payload invariato", async () => {
+    let status = 500
+    mockedPut.mockImplementation(async (_url: string, init?: RequestInit) => {
+      if (init?.method !== "PUT") return okGet
+      return status === 200 ? okPut() : rejectPut(status)
+    })
+    const store = memStore()
+    const { result } = renderHook(() => useCustomCatalogs(store.get, store.set))
+    const wait = async (before?: () => void) => {
+      let outcome: boolean | undefined
+      await act(async () => {
+        before?.()
+        void result.current.waitForCatalogSync().then((ok) => { outcome = ok })
+      })
+      await waitFor(() => expect(outcome).toBeDefined(), { timeout: 2000 })
+      return outcome
+    }
+    expect(await wait(() => result.current.setHideUnreleasedMovies(true))).toBe(false)
+    status = 200
+    expect(await wait()).toBe(true)
+    expect(JSON.parse(putBodies().at(-1)!).hideUnreleasedMovies).toBe(true)
+    const sent = putBodies().length
+    expect(await wait()).toBe(true)
+    expect(putBodies()).toHaveLength(sent)
+  })
+
   it("PUT 200: payload confermato una sola volta", async () => {
     mockedPut.mockImplementation(async (url: string, init?: RequestInit) => {
       if (init?.method === "PUT") return okPut()
