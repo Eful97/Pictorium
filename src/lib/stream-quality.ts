@@ -145,7 +145,8 @@ export async function resolveStreamQuality(
 ): Promise<StreamQualityResult> {
   const lastSeason = seasonCount != null ? Math.trunc(seasonCount) : NaN
   const seasonSuffix = type === "series" && Number.isFinite(lastSeason) && lastSeason > 0 ? `:s${lastSeason}` : ""
-  const cacheKey = `${type}:${imdbId || tmdbId || searchTitle}${seasonSuffix}`
+  // The country is part of the identity: JustWatch quality is regional.
+  const cacheKey = `${type}:${(region || "IT").toUpperCase()}:${imdbId || tmdbId || searchTitle}${seasonSuffix}`
   const cached = qualityCache.get(cacheKey)
   if (cached) {
     // TTL differenziato per esito: resolved (anche null) 30min, timeout/error

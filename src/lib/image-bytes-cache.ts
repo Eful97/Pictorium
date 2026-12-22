@@ -13,10 +13,12 @@
  *   separato dal budget dei poster renderizzati: i byte non devono mai far
  *   evictare l'entry più preziosa (il poster composto).
  * - Mai abort/errori in cache: solo buffer completi e validati dal chiamante.
+ * - Sotto la RAM c'è il disco (image-disk-cache.ts) per le sole immagini TMDB/TVDB.
  * - Solo osservabilità aggiuntiva (stats), nessuna semantica di fetch alterata.
  */
 
 import { envWithFallback } from "./env-compat"
+import { throughImageDisk } from "./image-disk-cache"
 import { raceWithAbort, signalAbortReason } from "./abort-signal"
 
 const IMG_BYTES_TTL_MS = 24 * 60 * 60 * 1000
@@ -92,7 +94,7 @@ export async function cachedImageBytes(
   doFetch: () => Promise<Buffer>,
   signal?: AbortSignal,
 ): Promise<Buffer> {
-  return cachedImageBytesOnce(url, doFetch, true, signal)
+  return cachedImageBytesOnce(url, () => throughImageDisk(url, doFetch), true, signal)
 }
 
 function abortRejection(signal: AbortSignal): Promise<never> {
