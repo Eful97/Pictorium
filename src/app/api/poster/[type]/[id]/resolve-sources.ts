@@ -64,6 +64,7 @@ export interface SourceResolutionContext {
   readonly effTmdbKey: string | undefined
   readonly effMdblistKey: string | undefined
   readonly effSimklKey: string | undefined
+  readonly effOmdbKey: string | undefined
   readonly reqRatingSources: string[]
   readonly renderAbort: AbortController
   readonly queryPoster: string | null
@@ -323,7 +324,7 @@ export async function resolveAutoSources(
   const {
     req, sd, mediaType, tmdbId, configOverride, posterRegion, canonicalLang, isLandscape,
     autoWordmarkEnabled, portraitBackdropFallback, dynamicDayBucket,
-    dynamicRotationIncludeNonClean, dynamicRotationIncludeOriginal, effTmdbKey, effMdblistKey, effSimklKey, reqRatingSources,
+    dynamicRotationIncludeNonClean, dynamicRotationIncludeOriginal, effTmdbKey, effMdblistKey, effSimklKey, effOmdbKey, reqRatingSources,
     renderAbort, queryBackdrop, queryLogo, queryPortraitBase,
   } = ctx
   // Geometria del logo per lo scoring best-fit: stessa catena del render,
@@ -442,7 +443,7 @@ export async function resolveAutoSources(
     ratingAbort = canRequestRatings ? new AbortController() : null
     aggregatedRating = canRequestRatings
       ? fetchAggregatedRating(titleMeta.imdbId, effMdblistKey, AbortSignal.any([renderAbort.signal, ratingAbort!.signal]), {
-          simklKey: effSimklKey,
+          simklKey: effSimklKey, omdbKey: effOmdbKey,
           tmdbId,
           mediaType,
           wantSimkl,

@@ -2,6 +2,7 @@ import { parseBadgeFrame, serializeBadgeFrame } from "@/lib/badge-frame"
 import { NextRequest } from "next/server"
 import { rateLimit, rateLimitKey, rateLimitResponse } from "@/lib/rate-limit"
 import { cacheGetShared, cacheSet, hashUserFragment } from "@/lib/cache"
+import { fetchOmdbRatings } from "@/lib/omdb"
 import { ACTIVE_EPISODES_TTL_MS, hasActiveEpisodes } from "@/lib/episode-freshness"
 import { getServerDefaultsChecked, getServerDefaultsForUser, type ServerDefaults } from "@/lib/server-defaults"
 import { thumbnailDeliveryWidth } from "@/lib/poster-params-hardening"
@@ -758,10 +759,15 @@ export async function pictoriumMeta(
       ? configuredMetadataSource
       : tvdbApiKey ? "tvdb" : "tmdb"
   // Title plot provider (independent from the episode/thumbnail source):
-  // config token > namespace/instance defaults > TMDB. TVDB needs a key;
-  // without one (or without a TVDB overview) the TMDB plot is served.
+  // config token > namespace/instance defaults > TMDB. TVDB and IMDb (via
+  // OMDb, English only) need a key; without one, or without a plot there, the
+  // TMDB plot is served.
   const configuredPlotSource = userConfig?.plotSource ?? effectiveDefaults.plotSource
-  const plotSource: "tmdb" | "tvdb" = configuredPlotSource === "tvdb" && tvdbApiKey ? "tvdb" : "tmdb"
+  const omdbKey = resolvedKeys.omdb.key
+  const plotSource: "tmdb" | "tvdb" | "imdb" =
+    configuredPlotSource === "tvdb" && tvdbApiKey ? "tvdb"
+      : configuredPlotSource === "imdb" && omdbKey ? "imdb"
+        : "tmdb"
   // Base still provider for the compositor. Same semantics as the metadata
   // source: TVDB when the space resolves episodes from TheTVDB AND a key is
   // available (the route fails open to the required TMDB still otherwise).
@@ -919,7 +925,7 @@ export async function pictoriumMeta(
   // data must not reuse a body composed with the previous classifications.
   const fillerEpoch = fillerSnapshotEpoch()
   const fillerEpochFragment = fillerEpoch ? `:fi${fillerEpoch}` : ""
-  const cacheKey = `stremio:meta:${stType}:${cleanId}:pv${POSTER_URL_VERSION}${scopedUser ? `:u${hashUserFragment(scopedUser)}` : ""}:ak${apiKey ? hashFragment(apiKey) : "none"}${configParam ? `:cfg${hashFragment(configParam)}` : ""}${mdblistKey ? `:mk${hashFragment(mdblistKey)}` : ""}${tvdbApiKey ? `:tk${hashFragment(tvdbApiKey)}` : ""}:es${episodeMetadataSource}:eg${hashFragment(egKey)}:r${region.code}:l${posterLang}${stType === "series" ? ":eo2" : ""}${metaThemeFragment}${metaShapeFragment}${episodeThumbnailCacheFragment}:mhv4${plotSource === "tvdb" ? ":ptvdb" : ""}:lk1${freshness}${fillerEpochFragment}`
+  const cacheKey = `stremio:meta:${stType}:${cleanId}:pv${POSTER_URL_VERSION}${scopedUser ? `:u${hashUserFragment(scopedUser)}` : ""}:ak${apiKey ? hashFragment(apiKey) : "none"}${configParam ? `:cfg${hashFragment(configParam)}` : ""}${mdblistKey ? `:mk${hashFragment(mdblistKey)}` : ""}${tvdbApiKey ? `:tk${hashFragment(tvdbApiKey)}` : ""}:es${episodeMetadataSource}:eg${hashFragment(egKey)}:r${region.code}:l${posterLang}${stType === "series" ? ":eo2" : ""}${metaThemeFragment}${metaShapeFragment}${episodeThumbnailCacheFragment}:mhv4${plotSource === "tmdb" ? "" : `:p${plotSource}`}:lk1${freshness}${fillerEpochFragment}`
   const cached = await cacheGetShared<{ meta: StremioMetaDetail }>(cacheKey, ["stremio", "meta"])
   if (cached) return metaResponse(cached)
 
@@ -1183,7 +1189,7 @@ export async function pictoriumMeta(
     ]
     const metaLinks = buildMetaLinks(getOriginFromRequest(req), stType, genres, imdbId, people)
 
-    // Trama: scritta a mano per il titolo → fonte scelta (TVDB opzionale) → TMDB lingua scelta → inglese
+    // Trama: scritta a mano per il titolo → fonte scelta (TVDB o IMDb, opzionali) → TMDB lingua scelta → inglese
     // (solo se vuota, una chiamata) → tagline.
     let plot: string | undefined = customPlot
     if (!plot && plotSource === "tvdb" && tvdbApiKey) {
@@ -1194,6 +1200,13 @@ export async function pictoriumMeta(
         tvdbApiKey,
         requestSignal,
       )) || undefined
+    }
+    // Errore temporaneo OMDb: la trama TMDB di ripiego non va tenuta 12h.
+    let plotDegraded = false
+    if (!plot && plotSource === "imdb" && omdbKey && imdbId) {
+      const omdb = await fetchOmdbRatings(imdbId, omdbKey, requestSignal)
+      plot = omdb.ratings?.plot || undefined
+      plotDegraded = omdb.failed
     }
     plot = plot || details.overview?.trim() || undefined
     if (!plot && !tmdbLang.toLowerCase().startsWith("en")) {
@@ -1236,7 +1249,8 @@ export async function pictoriumMeta(
     // still landing upstream. Everything else keeps 12h.
     if (!isPartialSeasonData) {
       const active = hasActiveEpisodes((videos ?? []).map((v) => v.released))
-      cacheSet(cacheKey, body, ["stremio", "meta"], active ? ACTIVE_EPISODES_TTL_MS : 12 * 60 * 60 * 1000)
+      const ttl = active ? ACTIVE_EPISODES_TTL_MS : 12 * 60 * 60 * 1000
+      cacheSet(cacheKey, body, ["stremio", "meta"], plotDegraded ? Math.min(ttl, 15 * 60 * 1000) : ttl)
     } else {
       cacheSet(cacheKey, body, ["stremio", "meta"], 60 * 1000)
     }

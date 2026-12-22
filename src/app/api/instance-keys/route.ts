@@ -12,7 +12,7 @@ import { BodyTooLargeError, DEFAULT_MAX_BODY_BYTES, readJsonBody } from "@/lib/r
 /**
  * Instance API keys (single-user deployments, follow-up UI in Settings).
  *
- * GET → presence only: `{tmdb, mdblist, tvdb, simkl, fanart}` booleans plus
+ * GET → presence only: `{tmdb, mdblist, tvdb, simkl, fanart, omdb}` booleans plus
  * `{storage, writable, decryptable}`. NEVER values — the same public signal
  * `GET /api/defaults` already exposes as `hasInstanceKeys`, extended with
  * honest storage health. No auth needed for presence.

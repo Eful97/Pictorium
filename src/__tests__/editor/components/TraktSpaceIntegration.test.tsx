@@ -52,7 +52,7 @@ function stubFetch(): void {
         ok: true,
         status: 200,
         headers: { get: () => null },
-        json: async () => ({ tmdb: false, mdblist: false, tvdb: false, simkl: false, fanart: false }),
+        json: async () => ({ tmdb: false, mdblist: false, tvdb: false, simkl: false, fanart: false, omdb: false }),
       }
     }
     if (init?.method === "PUT" && u.includes("/api/defaults")) {

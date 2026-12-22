@@ -8,7 +8,7 @@ import { writePersonalDeviceKey } from "../device-keys"
  * API key actions: user edits (stamped as personal device keys), the one-time
  * init from storage and /api/defaults, and the instance key presence refresh.
  */
-export function useApiKeyActions({ safeGetItem, setTheme, setTmdbKeyState, setTmdbKeyInput, setMdblistApiKey, setTvdbApiKey, setInstanceHasTmdbKey, setInstanceHasMdblistKey }: {
+export function useApiKeyActions({ safeGetItem, setTheme, setTmdbKeyState, setTmdbKeyInput, setMdblistApiKey, setTvdbApiKey, setInstanceHasTmdbKey, setInstanceHasMdblistKey, setInstanceHasOmdbKey }: {
   safeGetItem: (key: string) => string | null
   setTheme: (theme: "dark" | "light") => void
   setTmdbKeyState: (v: string) => void
@@ -17,6 +17,7 @@ export function useApiKeyActions({ safeGetItem, setTheme, setTmdbKeyState, setTm
   setTvdbApiKey: (v: string) => void
   setInstanceHasTmdbKey: (v: boolean) => void
   setInstanceHasMdblistKey: (v: boolean) => void
+  setInstanceHasOmdbKey: (v: boolean) => void
 }) {
   const keyInit = useRef(false)
   const setTmdbKey = useCallback((val: string) => {
@@ -59,6 +60,7 @@ export function useApiKeyActions({ safeGetItem, setTheme, setTmdbKeyState, setTm
       .then((data) => {
         if (data?.hasInstanceKeys?.tmdbKey) setInstanceHasTmdbKey(true)
         if (data?.hasInstanceKeys?.mdblistKey) setInstanceHasMdblistKey(true)
+        if (data?.hasInstanceKeys?.omdbKey) setInstanceHasOmdbKey(true)
         if (!data?.serverKeys) return
         const { tmdbKey, mdblistApiKey: mdblistKey, tvdbApiKey: tvdbKey } = data.serverKeys
         if (!savedTmdb && tmdbKey) {
@@ -75,7 +77,7 @@ export function useApiKeyActions({ safeGetItem, setTheme, setTmdbKeyState, setTm
       .catch(() => {
         /* ignore network errors on init */
       })
-  }, [safeGetItem, setInstanceHasMdblistKey, setInstanceHasTmdbKey, setMdblistApiKey, setTheme, setTmdbKeyInput, setTmdbKeyState, setTvdbApiKey])
+  }, [safeGetItem, setInstanceHasMdblistKey, setInstanceHasOmdbKey, setInstanceHasTmdbKey, setMdblistApiKey, setTheme, setTmdbKeyInput, setTmdbKeyState, setTvdbApiKey])
 
   // Presence refresh after an instance-keys save (Settings → Data): the same
   // /api/defaults signal the init load reads, so env + encrypted store stay
@@ -86,14 +88,15 @@ export function useApiKeyActions({ safeGetItem, setTheme, setTmdbKeyState, setTm
       const res = await userFetch("/api/defaults", { cache: "no-store" })
       if (!res.ok) return
       const data = (await res.json().catch(() => null)) as
-        | { hasInstanceKeys?: { tmdbKey?: boolean; mdblistKey?: boolean } }
+        | { hasInstanceKeys?: { tmdbKey?: boolean; mdblistKey?: boolean; omdbKey?: boolean } }
         | null
       if (!data?.hasInstanceKeys) return
       setInstanceHasTmdbKey(data.hasInstanceKeys.tmdbKey === true)
       setInstanceHasMdblistKey(data.hasInstanceKeys.mdblistKey === true)
+      setInstanceHasOmdbKey(data.hasInstanceKeys.omdbKey === true)
     } catch {
       /* best-effort: the save already succeeded, presence is advisory */
     }
-  }, [setInstanceHasMdblistKey, setInstanceHasTmdbKey])
+  }, [setInstanceHasMdblistKey, setInstanceHasOmdbKey, setInstanceHasTmdbKey])
   return { setTmdbKey, setMdblistApiKeyFn, setTvdbApiKeyFn, refreshInstanceKeyPresence }
 }

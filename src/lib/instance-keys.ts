@@ -68,6 +68,7 @@ export interface InstanceKeysStatus {
   tvdb: boolean
   simkl: boolean
   fanart: boolean
+  omdb: boolean
   storage: "kv" | "file"
   /** The store can accept writes (KV configured, or the file dir is writable). */
   writable: boolean
@@ -132,6 +133,7 @@ function presenceOf(record: InstanceKeysRecord | null): Record<UserKeyKind, bool
     tvdb: isValidEncBundle(record?.keys.tvdb),
     simkl: isValidEncBundle(record?.keys.simkl),
     fanart: isValidEncBundle(record?.keys.fanart),
+    omdb: isValidEncBundle(record?.keys.omdb),
   }
 }
 

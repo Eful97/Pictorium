@@ -100,9 +100,10 @@ export function buildPosterCacheParams(
     canonicalLang: string | null
     effMdblistKey: string | null | undefined
     effSimklKey: string | null | undefined
+    effOmdbKey: string | null | undefined
   },
 ): { hardenedParams: URLSearchParams; cacheParams: URLSearchParams; demoSamples: boolean; wantAccentMeta: boolean } {
-  const { isPreview, rawPreview, previewUnlocked, scopedUser, mapping, earlyEffMapping, earlyLandscape, canonicalQuality, canonicalLang, effMdblistKey, effSimklKey } = input
+  const { isPreview, rawPreview, previewUnlocked, scopedUser, mapping, earlyEffMapping, earlyLandscape, canonicalQuality, canonicalLang, effMdblistKey, effSimklKey, effOmdbKey } = input
   // Hardening anti cache-busting (v1.23.0): con presets attivi le richieste
   // non-preview collassano su un set finito di render (quantize numerici +
   // palette ac + extra canonico dal mapping + strip override keyless su
@@ -193,6 +194,8 @@ export function buildPosterCacheParams(
   if (effMdblistKey) cacheParams.set("mdb", "1")
   cacheParams.delete("simkl_key")
   if (effSimklKey) cacheParams.set("simkl", "1")
+  cacheParams.delete("omdb_key")
+  if (effOmdbKey) cacheParams.set("omdb", "1")
   // La chiave TVDB non entra mai in chiaro nella cache key (segreto in
   // memoria). Il poster automatico non usa più TVDB (rescue rimosso: la
   // selezione TVDB è solo manuale), quindi nessun flag server-side.

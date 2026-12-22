@@ -80,6 +80,8 @@ const FORBIDDEN_DEFAULT_KEYS = new Set([
   "tmdbkey",
   "mdblistapikey",
   "tvdbapikey",
+  "omdbkey",
+  "omdb_key",
   "apikey",
   "api_key",
 ])

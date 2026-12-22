@@ -23,6 +23,7 @@ interface InstanceStatus {
   tvdb: boolean
   simkl: boolean
   fanart: boolean
+  omdb: boolean
   storage: "kv" | "file"
   writable: boolean
   decryptable: boolean
@@ -34,29 +35,30 @@ const KIND_LABELS: Record<InstanceKeyKind, string> = {
   tvdb: "TVDB",
   simkl: "Simkl Client ID",
   fanart: "Fanart.tv Project Key",
+  omdb: "OMDb",
 }
 
 function emptyBooleans(): Record<InstanceKeyKind, boolean> {
-  return { tmdb: false, mdblist: false, tvdb: false, simkl: false, fanart: false }
+  return { tmdb: false, mdblist: false, tvdb: false, simkl: false, fanart: false, omdb: false }
 }
 
 function emptyValues(): Record<InstanceKeyKind, string> {
-  return { tmdb: "", mdblist: "", tvdb: "", simkl: "", fanart: "" }
+  return { tmdb: "", mdblist: "", tvdb: "", simkl: "", fanart: "", omdb: "" }
 }
 
 /**
  * Provider brand logo left of the key input (same row, non-interactive):
  * the brand SVG asset already shipped for ratings/space keys (local file,
- * 20px high, bounded width, aspect preserved). `RatingSourceIcon` falls back
+ * 20px high, centered in a fixed 32px slot so every input lines up). `RatingSourceIcon` falls back
  * to a generic icon when an asset is missing, so no row can ever render a
  * broken image or an external fetch.
  */
 function ProviderLogo({ kind, label }: { kind: InstanceKeyKind; label: string }) {
   return (
-    <span title={label} className="inline-flex items-center self-center min-w-0 shrink-0 grow-0 basis-auto">
+    <span title={label} className="inline-flex w-8 items-center justify-center self-center shrink-0">
       <RatingSourceIcon
         id={kind}
-        className="h-5 w-auto max-w-10 object-contain inline-block shrink-0"
+        className="h-5 w-auto max-w-full object-contain inline-block shrink-0"
       />
     </span>
   )
@@ -71,6 +73,7 @@ function statusFrom(data: unknown): InstanceStatus | null {
     tvdb: d.tvdb === true,
     simkl: d.simkl === true,
     fanart: d.fanart === true,
+    omdb: d.omdb === true,
     storage: d.storage === "kv" ? "kv" : "file",
     writable: d.writable === true,
     // Older/missing fields: fail open on the display only (never invents a

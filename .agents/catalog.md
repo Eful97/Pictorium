@@ -84,10 +84,12 @@ verde e il budget va considerato quando si aggiungono campi al manifest.
   trama scritta a mano per titolo (`Mapping.customPlot`, max 1000 caratteri, pulita da
   `sanitizeCustomPlot`; scrittura via `PATCH /api/mappings/[id]` che non tocca poster né
   `updatedAt`; il testo entra nella chiave cache meta; backup: sezione `plots`; elenco e
-  ripristino nella zona Ordinamenti, vista Trame) → fonte `plotSource` (`tmdb` default | `tvdb`, config token > default
+  ripristino nella zona Ordinamenti, vista Trame) → fonte `plotSource` (`tmdb` default | `tvdb` | `imdb`, config token > default
   namespace/istanza; indipendente da `episodeMetadataSource`; TVDB solo con chiave,
   `getTvdbOverview` → `/series|movies/{id}/translations/{lang}`, fail-open su
-  TMDB; frammento cache `:ptvdb`) → trama TMDB in lingua → `en-US` (una
+  TMDB; IMDb = `Plot` breve di OMDb (`fetchOmdbRatings`, stessa risposta in cache dei voti), solo inglese, solo
+  con chiave OMDb e id `tt`, fail-open su TMDB: se OMDb fallisce il body resta in cache max 15 min; frammento
+  cache `:ptvdb` / `:pimdb`) → trama TMDB in lingua → `en-US` (una
   `getDetails`, solo se vuota e lingua non inglese, fail-open) → tagline.
 
 ### Regola `skip` < 100 item

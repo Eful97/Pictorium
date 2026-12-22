@@ -5,11 +5,40 @@ import { usePSelector } from "@/lib/context"
 import { useT } from "@/lib/contexts/TranslationContext"
 import { usePosterEditor } from "@/lib/contexts/PosterEditorContext"
 import { Toggle } from "@/components/Toggle"
+import { RatingSourceIcon } from "@/components/RatingSourceIcon"
 import { ThemeToggle } from "@/components/ThemeToggle"
 import { CHART_REGIONS, GLOBAL_REGION_CODE, REGIONS } from "@/lib/regions"
 import { UI_LANGUAGES } from "@/lib/utils"
 import { RequiresSaveBadge } from "@/components/settings/RequiresSaveBadge"
 import { ImmediateBadge } from "@/components/settings/ImmediateBadge"
+
+const SOURCE_NAMES = { tmdb: "TMDB", tvdb: "TVDB", imdb: "IMDb" } as const
+
+/** Pulsante fonte con il logo del servizio; il nome resta per tooltip e screen reader. */
+function SourceButton({ source, active, disabled, onSelect }: {
+  source: keyof typeof SOURCE_NAMES
+  active: boolean
+  disabled?: boolean
+  onSelect: () => void
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onSelect}
+      disabled={disabled}
+      aria-label={SOURCE_NAMES[source]}
+      aria-pressed={active}
+      title={SOURCE_NAMES[source]}
+      className={`inline-flex items-center justify-center px-2.5 py-1.5 min-h-[40px] rounded-xl transition duration-150 cursor-pointer touch-manipulation disabled:opacity-30 disabled:grayscale disabled:cursor-not-allowed ${
+        active
+          ? "bg-white/20 ring-1 ring-accent-orange shadow-sm"
+          : "bg-white/5 opacity-70 enabled:hover:bg-white/10 enabled:hover:opacity-100"
+      }`}
+    >
+      <RatingSourceIcon id={source} className="h-7 w-11" />
+    </button>
+  )
+}
 
 /** Scheda Prefs (localizzazione, metadati episodi, rotazione automatica, aspetto). Estratta da SettingsPanel: solo JSX + context. */
 export function PrefsPanel({ active }: { active: boolean }) {
@@ -19,6 +48,13 @@ export function PrefsPanel({ active }: { active: boolean }) {
   const setUiAccent = usePSelector((v) => v.setUiAccent)
   const { t } = useT()
   const ed = usePosterEditor()
+  // La trama la risolve il server: conta la chiave dello spazio, o quella
+  // d'istanza fuori da uno spazio. Senza chiave il server ripiega su TMDB.
+  const currentUserId = usePSelector((v) => v.currentUserId)
+  const serverKeyStatus = usePSelector((v) => v.serverKeyStatus)
+  const instanceHasOmdbKey = usePSelector((v) => v.instanceHasOmdbKey)
+  const hasOmdbKey = currentUserId ? serverKeyStatus?.omdb === true : instanceHasOmdbKey
+  const activePlotSource = ed.defaultPlotSource === "imdb" && !hasOmdbKey ? "tmdb" : ed.defaultPlotSource
   return (
     <div
       role="tabpanel"
@@ -125,32 +161,14 @@ export function PrefsPanel({ active }: { active: boolean }) {
         <div className="flex items-center justify-between gap-3 pt-0.5">
           <span className="text-zinc-200 text-xs sm:text-sm font-medium">{t("ui.thumbnailSource")}</span>
           <div className="flex gap-2">
-            <button
-              type="button"
-              onClick={() => {
-                ed.setDefaultEpisodeMetadataSource("tmdb")
-              }}
-              className={`px-4 py-2 min-h-[40px] rounded-xl text-xs sm:text-sm font-semibold transition duration-150 cursor-pointer touch-manipulation ${
-                (ed.defaultEpisodeMetadataSource ?? ed.episodeMetadataSource) === "tmdb"
-                  ? "bg-white/20 text-white shadow-sm"
-                  : "bg-white/5 text-muted hover:bg-white/10 hover:text-zinc-200"
-              }`}
-            >
-              TMDB
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                ed.setDefaultEpisodeMetadataSource("tvdb")
-              }}
-              className={`px-4 py-2 min-h-[40px] rounded-xl text-xs sm:text-sm font-semibold transition duration-150 cursor-pointer touch-manipulation ${
-                (ed.defaultEpisodeMetadataSource ?? ed.episodeMetadataSource) === "tvdb"
-                  ? "bg-white/20 text-white shadow-sm"
-                  : "bg-white/5 text-muted hover:bg-white/10 hover:text-zinc-200"
-              }`}
-            >
-              TVDB
-            </button>
+            {(["tmdb", "tvdb"] as const).map((src) => (
+              <SourceButton
+                key={src}
+                source={src}
+                active={(ed.defaultEpisodeMetadataSource ?? ed.episodeMetadataSource) === src}
+                onSelect={() => ed.setDefaultEpisodeMetadataSource(src)}
+              />
+            ))}
           </div>
         </div>
         <p className="text-xs text-zinc-400 leading-relaxed pt-1 border-t border-white/[0.04]">
@@ -181,21 +199,14 @@ export function PrefsPanel({ active }: { active: boolean }) {
               <span>{t("ui.plotSource")}</span>
             </span>
             <div className="flex gap-2">
-              {(["tmdb", "tvdb"] as const).map((src) => (
-                <button
+              {(["tmdb", "tvdb", "imdb"] as const).map((src) => (
+                <SourceButton
                   key={src}
-                  type="button"
-                  onClick={() => {
-                    ed.setDefaultPlotSource(src)
-                  }}
-                  className={`px-4 py-2 min-h-[40px] rounded-xl text-xs sm:text-sm font-semibold transition duration-150 cursor-pointer touch-manipulation ${
-                    ed.defaultPlotSource === src
-                      ? "bg-white/20 text-white shadow-sm"
-                      : "bg-white/5 text-muted hover:bg-white/10 hover:text-zinc-200"
-                  }`}
-                >
-                  {src.toUpperCase()}
-                </button>
+                  source={src}
+                  active={activePlotSource === src}
+                  disabled={src === "imdb" && !hasOmdbKey}
+                  onSelect={() => ed.setDefaultPlotSource(src)}
+                />
               ))}
             </div>
           </div>

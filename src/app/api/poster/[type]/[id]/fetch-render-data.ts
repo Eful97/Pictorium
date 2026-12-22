@@ -63,6 +63,7 @@ export interface RenderFetchContext {
   readonly effTmdbKey: string | undefined
   readonly effMdblistKey: string | undefined
   readonly effSimklKey: string | undefined
+  readonly effOmdbKey: string | undefined
   readonly preTrendRank: number | null
   readonly preAnimeRank: number | null
   readonly renderAbort: AbortController
@@ -89,7 +90,7 @@ export async function fetchRenderData(
     configOverride, configToken, posterRegion, sessionLang, rotationSelectedLang,
     canonicalQuality, isLandscape, earlyLandscape, queryPoster, queryBackdrop, showBadges,
     rankingBadges, sepDisplay, customRatingConfig, reqRatingSources, effTmdbKey, effMdblistKey,
-    effSimklKey, preTrendRank, preAnimeRank, renderAbort, neutralSample,
+    effSimklKey, effOmdbKey, preTrendRank, preAnimeRank, renderAbort, neutralSample,
   } = ctx
   let { aggregatedRating, multiRatingOnly, ratingAbort } = pending
   // Invariante: la route risponde 404/503 prima di chiamare il fetch quando
@@ -490,7 +491,7 @@ export async function fetchRenderData(
             effMdblistKey,
             combineAbortSignals(AbortSignal.any([renderAbort.signal, ratingAbort.signal]), RATING_WAIT_MS),
             {
-              simklKey: effSimklKey,
+              simklKey: effSimklKey, omdbKey: effOmdbKey,
               tmdbId,
               mediaType,
               wantSimkl,

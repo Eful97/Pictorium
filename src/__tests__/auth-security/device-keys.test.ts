@@ -24,7 +24,7 @@ function memStorage(seed: Record<string, string> = {}): DeviceKeyStorage & { dum
 }
 
 describe("device-keys (provenienza fail-closed)", () => {
-  it("roundtrip per tutte e 5 le kind con marker legato al valore", () => {
+  it("roundtrip per tutte le kind con marker legato al valore", () => {
     const s = memStorage()
     for (const kind of DEVICE_KEY_KINDS) {
       expect(writePersonalDeviceKey(s, kind, `personal-key-${kind}-123`)).toBe(true)
@@ -37,6 +37,7 @@ describe("device-keys (provenienza fail-closed)", () => {
       tvdb: "tvdb_key",
       simkl: "simkl_key",
       fanart: "fanart_key",
+      omdb: "omdb_key",
     })
   })
 

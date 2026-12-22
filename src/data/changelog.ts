@@ -30,6 +30,18 @@ export interface ChangelogRelease {
  *  (which bumps on every commit and would leave the dot permanently on). */
 export const CHANGELOG: ChangelogRelease[] = [
   {
+    version: "2.0.7",
+    date: "2026-12-22",
+    title: "Release 2.0.7",
+    items: [
+      { type: "feature", text: "You can now add your own OMDb key in your space or in Settings to fill in missing IMDb, Rotten Tomatoes and Metacritic ratings" },
+      { type: "feature", text: "You can now choose IMDb as the plot source for movies and series. It needs an OMDb key and plots are in English only" },
+      { type: "feature", text: "The plot and thumbnail source pickers in Settings now show each service's logo" },
+      { type: "fix", text: "What's new no longer lists changes that were already part of the release" },
+      { type: "fix", text: "API key fields now line up with each other whatever the size of the provider logo" },
+    ],
+  },
+  {
     version: "2.0.6",
     date: "2026-12-22",
     title: "Release 2.0.6",

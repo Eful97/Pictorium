@@ -43,6 +43,7 @@ describe("catalog rank cache-busting integration", () => {
       tvdb: { key: undefined, source: "env" },
       simkl: { key: undefined, source: "env" },
       fanart: { key: undefined, source: "env" },
+      omdb: { key: undefined, source: "env" },
     })
     vi.spyOn(tmdbModule, "getDetailsWithExternalIds").mockImplementation(async (_type, id) => ({
       id,
@@ -91,6 +92,7 @@ describe("JW popular/trending arbitrary-skip canonical windows carry no automati
       tvdb: { key: undefined, source: "env" },
       simkl: { key: undefined, source: "env" },
       fanart: { key: undefined, source: "env" },
+      omdb: { key: undefined, source: "env" },
     })
     vi.spyOn(tmdbModule, "getDetailsWithExternalIds").mockImplementation(async (_type, id) => ({
       id,

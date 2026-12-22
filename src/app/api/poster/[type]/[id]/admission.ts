@@ -41,6 +41,7 @@ export interface PosterAdmission {
   readonly effMdblistKey: string | undefined
   readonly effTvdbKey: string | undefined
   readonly effSimklKey: string | undefined
+  readonly effOmdbKey: string | undefined
   /** MDBList/Simkl key supplied by this request (query/header), not the space or the instance. */
   readonly ratingKeyFromRequest: boolean
   readonly configToken: string | null
@@ -185,8 +186,9 @@ export async function admitPosterRequest(
   const effMdblistKey = effKeys.mdblist?.key
   const effTvdbKey = effKeys.tvdb?.key
   const effSimklKey = effKeys.simkl?.key
+  const effOmdbKey = effKeys.omdb?.key
   const fromRequest = (src: string | undefined) => src === "query" || src === "header"
-  const ratingKeyFromRequest = fromRequest(effKeys.mdblist?.source) || fromRequest(effKeys.simkl?.source)
+  const ratingKeyFromRequest = fromRequest(effKeys.mdblist?.source) || fromRequest(effKeys.simkl?.source) || fromRequest(effKeys.omdb?.source)
 
   // Decode optional stateless config token (stile AIOMetadata / RPDB)
   const configToken = req.nextUrl.searchParams.get("config") || req.nextUrl.searchParams.get("c")
@@ -304,6 +306,7 @@ export async function admitPosterRequest(
     effMdblistKey,
     effTvdbKey,
     effSimklKey,
+    effOmdbKey,
     ratingKeyFromRequest,
     configToken,
     configOverride,

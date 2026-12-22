@@ -17,7 +17,7 @@ import {
 import type { UserKeyKind } from "@/lib/user-keys"
 import { DEVICE_KEY_NAMES, clearDeviceKey, writePersonalDeviceKey } from "@/lib/device-keys"
 
-const KINDS: readonly UserKeyKind[] = ["tmdb", "mdblist", "tvdb", "simkl", "fanart"]
+const KINDS: readonly UserKeyKind[] = ["tmdb", "mdblist", "tvdb", "simkl", "fanart", "omdb"]
 
 // Contratto token col resto dell'app (ri-esportato per compatibilità):
 // secret di sessione, MAI in URL/query/log.
@@ -117,7 +117,7 @@ function KeyRow({
           onChange={onChange ? (e) => onChange(e.target.value) : undefined}
           onFocus={onFocus}
           placeholder={placeholder}
-          // Server API key (tmdb/mdblist/tvdb/simkl/fanart): Latin machine
+          // Server API key (tmdb/mdblist/tvdb/simkl/fanart/omdb): Latin machine
           // string, LTR in both modes (the eye toggle flips type, never dir).
           dir="ltr"
           className="flex-1 min-w-0 w-0 font-mono text-xs py-1.5 px-3 rounded-lg bg-black/40 border border-white/10 text-white placeholder-zinc-600 focus:outline-none focus:border-accent-orange/50"
@@ -181,6 +181,7 @@ const SAVED_KEY_MASKS: Record<UserKeyKind, string> = {
   tvdb: "••••••••••••••••••••••••••••••••", // 32 caratteri (TVDB)
   simkl: "••••••••••••••••••••••••••••••••", // Simkl Client ID
   fanart: "••••••••••••••••••••••••••••••••", // Fanart.tv Project Key
+  omdb: "••••••••", // 8 caratteri (OMDb)
 }
 
 const KIND_LABELS: Record<UserKeyKind, string> = {
@@ -189,12 +190,13 @@ const KIND_LABELS: Record<UserKeyKind, string> = {
   tvdb: "TVDB",
   simkl: "Simkl Client ID",
   fanart: "Fanart.tv Project Key",
+  omdb: "OMDb",
 }
 
 /**
  * Provider brand logo left of the key input (same row, non-interactive):
  * actual brand SVG asset (same files as RatingSourceIcon), 20px high,
- * width bounded (~32-40px), aspect preserved (contain). No CSS filter
+ * centered in a fixed 32px slot so every input starts at the same x (contain). No CSS filter
  * recolor: user art stays untouched. The visible text label above the input
  * keeps the full brand + credential type wording, so no instruction is
  * erased (one field per provider: Project vs Key wording kept); the logo
@@ -202,10 +204,10 @@ const KIND_LABELS: Record<UserKeyKind, string> = {
  */
 function ProviderLogo({ kind, label }: { kind: UserKeyKind; label: string }) {
   return (
-    <span title={label} className="inline-flex items-center self-center min-w-0 shrink-0 grow-0 basis-auto">
+    <span title={label} className="inline-flex w-8 items-center justify-center self-center shrink-0">
       <RatingSourceIcon
         id={kind}
-        className="h-5 w-auto max-w-10 object-contain inline-block shrink-0"
+        className="h-5 w-auto max-w-full object-contain inline-block shrink-0"
       />
     </span>
   )
@@ -234,14 +236,14 @@ export function UserKeysSection() {
   // presente ma non decifrabile = chiave inutilizzabile (env mancante/ruotata),
   // il badge deve dirlo invece di un verde bugiardo.
   const [healthy, setHealthy] = useState<Record<UserKeyKind, boolean> | null>(null)
-  const [values, setValues] = useState<Record<UserKeyKind, string>>({ tmdb: "", mdblist: "", tvdb: "", simkl: "", fanart: "" })
-  const [dirty, setDirty] = useState<Record<UserKeyKind, boolean>>({ tmdb: false, mdblist: false, tvdb: false, simkl: false, fanart: false })
+  const [values, setValues] = useState<Record<UserKeyKind, string>>({ tmdb: "", mdblist: "", tvdb: "", simkl: "", fanart: "", omdb: "" })
+  const [dirty, setDirty] = useState<Record<UserKeyKind, boolean>>({ tmdb: false, mdblist: false, tvdb: false, simkl: false, fanart: false, omdb: false })
   const [busy, setBusy] = useState(false)
   const [unauthorized, setUnauthorized] = useState(false)
   // Mostra/copia: valori digitati oppure rivelati dal server su richiesta
   // esplicita (reveal autenticato, mai in elenco). Dopo refresh/restart una
   // chiave salvata si rivela così, senza ridigitarla.
-  const [show, setShow] = useState<Record<UserKeyKind, boolean>>({ tmdb: false, mdblist: false, tvdb: false, simkl: false, fanart: false })
+  const [show, setShow] = useState<Record<UserKeyKind, boolean>>({ tmdb: false, mdblist: false, tvdb: false, simkl: false, fanart: false, omdb: false })
   const [copiedKind, setCopiedKind] = useState<UserKeyKind | null>(null)
   const [revealingKind, setRevealingKind] = useState<UserKeyKind | null>(null)
   const [verifyingKind, setVerifyingKind] = useState<UserKeyKind | null>(null)
@@ -261,7 +263,7 @@ export function UserKeysSection() {
     const stored = getStoredUserToken(id) || ""
     setToken(stored)
     // Riuso chiavi del dispositivo: precompila solo a status noto e assente.
-    const prefill: Record<UserKeyKind, string> = { tmdb: "", mdblist: "", tvdb: "", simkl: "", fanart: "" }
+    const prefill: Record<UserKeyKind, string> = { tmdb: "", mdblist: "", tvdb: "", simkl: "", fanart: "", omdb: "" }
     for (const kind of KINDS) prefill[kind] = safeGetItem(DEVICE_KEY_NAMES[kind])
     // Auth: secret oppure password di sessione (stile AIO). Il retry interno
     // copre il secret stantio che oscura la password fresca (niente refresh
@@ -279,12 +281,12 @@ export function UserKeysSection() {
       .then((data) => {
         if (!data) return
         setUnauthorized(false)
-        const next: Record<UserKeyKind, boolean> = { tmdb: false, mdblist: false, tvdb: false, simkl: false, fanart: false }
+        const next: Record<UserKeyKind, boolean> = { tmdb: false, mdblist: false, tvdb: false, simkl: false, fanart: false, omdb: false }
         for (const kind of KINDS) next[kind] = data[kind] === true
         setStatus(next)
         const dis = data.disabled
         if (dis && typeof dis === "object") {
-          const d: Record<UserKeyKind, boolean> = { tmdb: false, mdblist: false, tvdb: false, simkl: false, fanart: false }
+          const d: Record<UserKeyKind, boolean> = { tmdb: false, mdblist: false, tvdb: false, simkl: false, fanart: false, omdb: false }
           for (const kind of KINDS) d[kind] = dis[kind] === true
           setDisabledKeys(d)
         } else {
@@ -292,7 +294,7 @@ export function UserKeysSection() {
         }
         const dec = data.health?.decryptable
         if (dec && typeof dec === "object") {
-          const h: Record<UserKeyKind, boolean> = { tmdb: false, mdblist: false, tvdb: false, simkl: false, fanart: false }
+          const h: Record<UserKeyKind, boolean> = { tmdb: false, mdblist: false, tvdb: false, simkl: false, fanart: false, omdb: false }
           for (const kind of KINDS) h[kind] = dec[kind] === true
           setHealthy(h)
         } else {
@@ -309,7 +311,7 @@ export function UserKeysSection() {
           }
           return vals
         })
-        setDirty({ tmdb: false, mdblist: false, tvdb: false, simkl: false, fanart: false })
+        setDirty({ tmdb: false, mdblist: false, tvdb: false, simkl: false, fanart: false, omdb: false })
       })
       .catch(() => null)
   }, [])
@@ -456,7 +458,7 @@ export function UserKeysSection() {
         return
       }
       setDisabledKeys((prev) => {
-        const base = prev ?? { tmdb: false, mdblist: false, tvdb: false, simkl: false, fanart: false }
+        const base = prev ?? { tmdb: false, mdblist: false, tvdb: false, simkl: false, fanart: false, omdb: false }
         return { ...base, [kind]: !isDisabled }
       })
       if (!isDisabled) {
@@ -526,7 +528,7 @@ export function UserKeysSection() {
         setStatus(next)
         if (data.disabled && typeof data.disabled === "object") {
           setDisabledKeys((prev) => {
-            const base = prev ?? { tmdb: false, mdblist: false, tvdb: false, simkl: false, fanart: false }
+            const base = prev ?? { tmdb: false, mdblist: false, tvdb: false, simkl: false, fanart: false, omdb: false }
             const merged = { ...base }
             for (const kind of KINDS) {
               if (typeof data.disabled[kind] === "boolean") merged[kind] = data.disabled[kind]
@@ -537,7 +539,7 @@ export function UserKeysSection() {
         // I valori restano negli input dopo il save (occhio/copia devono
         // funzionare anche a chiave salvata: il server non li restituisce
         // mai). Si azzerano solo al refresh — da lì serve ridigitarli.
-        setDirty({ tmdb: false, mdblist: false, tvdb: false, simkl: false, fanart: false })
+        setDirty({ tmdb: false, mdblist: false, tvdb: false, simkl: false, fanart: false, omdb: false })
         // Riallinea lo status chiavi del context (gate ricerca/hero): senza,
         // resterebbe stantio fino al refresh e i poster non partirebbero.
         // Stesso idioma del cambio password in UserSpaceSection.

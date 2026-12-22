@@ -106,7 +106,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<RouteP
   if (admission instanceof Response) return admission
   const {
     mediaType, tmdbId, pathImdbId, scopedUser, rawPreview, isPreview, previewUnlocked,
-    effTmdbKey, effMdblistKey, effTvdbKey, effSimklKey, ratingKeyFromRequest, configToken, configOverride,
+    effTmdbKey, effMdblistKey, effTvdbKey, effSimklKey, effOmdbKey, ratingKeyFromRequest, configToken, configOverride,
   } = admission
 
   // 1. Mapping + server defaults, regione/lingua, forma e rotazione 24h
@@ -170,6 +170,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<RouteP
     canonicalLang,
     effMdblistKey,
     effSimklKey,
+    effOmdbKey,
   })
   // Neutral style sample (preset thumbnails): phases already dropped the flag
   // unless it rides an accepted demo-samples preview.
@@ -473,7 +474,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<RouteP
   const sourceCtx: SourceResolutionContext = {
     req, hardenedParams, mediaType, tmdbId, mapping, earlyEffMapping, sd, configOverride, configToken,
     posterRegion, canonicalLang, isLandscape, autoWordmarkEnabled, portraitBackdropFallback,
-    dynamicDayBucket, dynamicRotationIncludeNonClean, dynamicRotationIncludeOriginal, effTmdbKey, effMdblistKey, effSimklKey,
+    dynamicDayBucket, dynamicRotationIncludeNonClean, dynamicRotationIncludeOriginal, effTmdbKey, effMdblistKey, effSimklKey, effOmdbKey,
     reqRatingSources, renderAbort, queryPoster, queryLogo, queryBackdrop,
     queryPortraitBase, queryGenre, queryVote,
     skipAnimationGenre: earlyGenreSelection.skipAnimationGenre, secondGenre: earlyGenreSelection.secondGenre,
@@ -580,7 +581,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<RouteP
       req, hardenedParams, mediaType, tmdbId, mapping, earlyEffMapping, sd, earlyEffSd, configOverride,
       configToken, posterRegion, sessionLang, rotationSelectedLang, canonicalQuality, isLandscape,
       earlyLandscape, queryPoster, queryBackdrop, showBadges, rankingBadges, sepDisplay,
-      customRatingConfig, reqRatingSources, effTmdbKey, effMdblistKey, effSimklKey, preTrendRank,
+      customRatingConfig, reqRatingSources, effTmdbKey, effMdblistKey, effSimklKey, effOmdbKey, preTrendRank,
       preAnimeRank, renderAbort, neutralSample,
     }, artwork, titleMeta, { aggregatedRating, multiRatingOnly, ratingAbort })
     ;({ aggregatedRating, multiRatingOnly, ratingAbort } = pendingRating)

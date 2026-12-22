@@ -1724,6 +1724,7 @@ Editor: di default **modalità semplice** (handle sposta/scala, niente cornici);
 - `src/lib/ratings.ts` — aggregatore voti (`fetchAggregatedRating`: routing per selezione — dataset IMDb e poi Cinemeta primari + join diretto senza fonti MDBList-exclusive; il dataset vince anche sull'`imdb` di MDBList, MDBList solo per gli irrisolti; cache solo base provider mai voto diretto; negativa con fallback nativo; budget 60/40 senza floor, `resolveRatingSources`, `pickSeparateRatings`/`formatSeparateValue`)
 - `src/lib/cinemeta.ts` — voto IMDb gratis senza chiave (meta movie/series + fallback tipo, miss su meta vuoto; primario imdb-family quando richiesto; waiter coalesced abort-safe via `raceWithAbort`)
 - `src/lib/simkl.ts` — voto Simkl diretto (BYOK, redirect 301 + details; solo se `simkl` in `rsrc`)
+- `src/lib/omdb.ts` — riempi-buchi OMDb (BYOK `omdb_key`): `imdb`/`tomatoes`/`metacritic` richiesti in `rsrc` e non forniti dalle altre fonti; mai sopra un valore esistente. Errore temporaneo → `partial`, cache 60s
 - `src/lib/anime-ratings.ts` — voti anime diretti (AniZip mapping tmdb→imdb con fallback + AniList GraphQL + Kitsu REST; solo se `anilist`/`kitsu` in `rsrc`). `anilist`/`kitsu`/`simkl` NON arrivano da MDBList: il parse resta per compatibilità
 - `src/lib/badge-priority.ts` — logica priorità badge (condivisa)
 - `src/lib/badge-labels.ts` — label pure client-safe (match studio/network, label premi/nomination, QID regex; foglia senza import server, in RENDER_FILES)

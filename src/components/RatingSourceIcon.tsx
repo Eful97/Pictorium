@@ -13,6 +13,7 @@ const RATING_ICON_FILES: Record<string, string> = {
   simkl: "/rating/simkl.svg",
   tvdb: "/rating/tvdb.svg",
   fanart: "/rating/art.svg",
+  omdb: "/rating/omdb.svg",
   mal: "/rating/mal.svg",
   anilist: "/rating/anilist.svg",
   kitsu: "/rating/kitsu.svg",

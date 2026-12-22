@@ -19,6 +19,7 @@ export function useApiKeyState() {
   // Presenza MDBList lato istanza (store d'istanza o env): serve solo a
   // omettere `mdblist_key` dal template, MAI a mettere valori nel client.
   const [instanceHasMdblistKey, setInstanceHasMdblistKey] = useState(false)
+  const [instanceHasOmdbKey, setInstanceHasOmdbKey] = useState(false)
   // Namespace utente (multi-user): uuid dal path /u/<uuid> (o ?u=). Mai
   // catturato una volta sola: back/forward e navigazioni SPA che riusano
   // l'albero lascerebbero lo stato stantio (listener post-unlock mai
@@ -40,7 +41,7 @@ export function useApiKeyState() {
   }, [])
   // Presenza chiavi server-side del namespace (solo booleani, mai valori):
   // con token valido, il template AIO omette le chiavi (le risolve il server).
-  const [serverKeyStatus, setServerKeyStatus] = useState<{ tmdb: boolean; mdblist: boolean; tvdb: boolean } | null>(null)
+  const [serverKeyStatus, setServerKeyStatus] = useState<{ tmdb: boolean; mdblist: boolean; tvdb: boolean; omdb: boolean } | null>(null)
   useEffect(() => {
     if (!currentUserId) return
     let cancelled = false
@@ -59,7 +60,7 @@ export function useApiKeyState() {
         .then((r) => (r.ok ? r.json() : null))
         .then((d) => {
           if (cancelled || !d) return
-          setServerKeyStatus({ tmdb: d.tmdb === true, mdblist: d.mdblist === true, tvdb: d.tvdb === true })
+          setServerKeyStatus({ tmdb: d.tmdb === true, mdblist: d.mdblist === true, tvdb: d.tvdb === true, omdb: d.omdb === true })
         })
         .catch(() => null)
     }
@@ -80,8 +81,8 @@ export function useApiKeyState() {
   const [tmdbKeyInput, setTmdbKeyInput] = useState("")
   const [showKey, setShowKey] = useState(false)
   return {
-    tmdbKey, instanceHasTmdbKey, instanceHasMdblistKey, currentUserId, serverKeyStatus, serverHasTmdbKey,
+    tmdbKey, instanceHasTmdbKey, instanceHasMdblistKey, instanceHasOmdbKey, currentUserId, serverKeyStatus, serverHasTmdbKey,
     mdblistApiKey, setMdblistApiKey, tvdbApiKey, setTvdbApiKey, tmdbKeyInput, setTmdbKeyInput, showKey,
-    setShowKey, setTmdbKeyState, setInstanceHasTmdbKey, setInstanceHasMdblistKey,
+    setShowKey, setTmdbKeyState, setInstanceHasTmdbKey, setInstanceHasMdblistKey, setInstanceHasOmdbKey,
   }
 }

@@ -45,7 +45,7 @@ function stubKeysFetch() {
       return {
         ok: true,
         status: 200,
-        json: async () => ({ tmdb: false, mdblist: false, tvdb: false, simkl: false, fanart: false }),
+        json: async () => ({ tmdb: false, mdblist: false, tvdb: false, simkl: false, fanart: false, omdb: false }),
       }
     }
     return { ok: false, status: 404, json: async () => ({}) }
@@ -75,7 +75,7 @@ describe("Space provider logos", () => {
     renderWithCtx(<UserKeysSection />)
 
     await waitFor(() => {
-      expect(document.querySelectorAll("input")).toHaveLength(5)
+      expect(document.querySelectorAll("input")).toHaveLength(6)
     })
 
     // Plaintext provider labels (with genuine credential type) stay visible.
@@ -94,13 +94,14 @@ describe("Space provider logos", () => {
       tvdb: "/rating/tvdb.svg",
       simkl: "/rating/simkl.svg",
       fanart: "/rating/art.svg",
+      omdb: "/rating/omdb.svg",
     }
     for (const [kind, src] of Object.entries(expectedSrc)) {
       const img = document.querySelector(`img[src="${src}"]`)
       expect(img, `logo img for ${kind}`).not.toBeNull()
       expect(img!.className).toMatch(/h-5/)
       expect(img!.className).toMatch(/object-contain/)
-      expect(img!.className).toMatch(/max-w-10/)
+      expect(img!.className).toMatch(/max-w-full/)
       expect(img!.className).not.toMatch(/filter|grayscale|hue-rotate|invert/)
       // Tooltip with the full brand name.
       expect(img!.closest("span[title]")?.getAttribute("title")).toBeTruthy()
@@ -121,24 +122,24 @@ describe("Space provider logos", () => {
     renderWithCtx(<UserKeysSection />)
 
     await waitFor(() => {
-      expect(document.querySelectorAll("input")).toHaveLength(5)
+      expect(document.querySelectorAll("input")).toHaveLength(6)
     })
 
     expect(document.querySelector('img[src="/rating/trakt.svg"]')).toBeNull()
     expect(screen.queryByText("Trakt")).toBeNull()
     // Recovery key / UUID labels are not providers: they keep text, untouched.
-    expect(document.querySelectorAll("input")).toHaveLength(5)
+    expect(document.querySelectorAll("input")).toHaveLength(6)
   })
 
   it("associates every key input with its text label (htmlFor) and keeps LTR/auth behavior", async () => {
     renderWithCtx(<UserKeysSection />)
 
     await waitFor(() => {
-      expect(document.querySelectorAll("input")).toHaveLength(5)
+      expect(document.querySelectorAll("input")).toHaveLength(6)
     })
 
     const labels = Array.from(document.querySelectorAll("label"))
-    expect(labels).toHaveLength(5)
+    expect(labels).toHaveLength(6)
     for (const label of labels) {
       const forId = label.getAttribute("for")
       expect(forId, "label htmlFor").toBeTruthy()
@@ -148,8 +149,8 @@ describe("Space provider logos", () => {
       expect(input?.getAttribute("dir")).toBe("ltr")
     }
     // Action buttons per row + save: verify/show/copy/deactivate unchanged.
-    expect(screen.getAllByRole("button", { name: "ui.verifyKey" })).toHaveLength(5)
-    expect(screen.getAllByRole("button", { name: "ui.showKey" })).toHaveLength(5)
+    expect(screen.getAllByRole("button", { name: "ui.verifyKey" })).toHaveLength(6)
+    expect(screen.getAllByRole("button", { name: "ui.showKey" })).toHaveLength(6)
     expect(screen.getByRole("button", { name: "ui.save" })).toBeInTheDocument()
   })
 

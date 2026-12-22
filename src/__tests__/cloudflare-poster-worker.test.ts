@@ -249,6 +249,7 @@ const bypassCases: Array<[string, BypassCase]> = [
   ["auth-query", { query: "?simkl_key=k" }],
   ["auth-query", { query: "?tvdb_key=k" }],
   ["auth-query", { query: "?fanart_key=k" }],
+  ["auth-query", { query: "?omdb_key=k" }],
   ["preview", { query: "?preview=1" }],
   ["refresh", { query: "?__poster_refresh=1" }],
   ["live", { query: "?live=1" }],

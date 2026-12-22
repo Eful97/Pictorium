@@ -60,7 +60,7 @@
 
 #### Multi-user spaces (public / shared instances)
 With `PICTORIUM_MULTI_USER=1`, multiple users share one server with complete isolation:
-* **Personal space via UUID**: each user has a `/u/<uuid>/configure` URL with separate mappings, preferences and API keys (TMDB, MDBList, TVDB, Simkl, Fanart.tv).
+* **Personal space via UUID**: each user has a `/u/<uuid>/configure` URL with separate mappings, preferences and API keys (TMDB, MDBList, TVDB, Simkl, Fanart.tv, OMDb).
 * **Encrypted at rest**: user API keys are stored encrypted on disk using AES-256-GCM via `PROFILE_ENCRYPTION_KEY`.
 * **Authentication & recovery**:
   * **Session password**: required on each visit to unlock the editor (never stored permanently in the browser).
