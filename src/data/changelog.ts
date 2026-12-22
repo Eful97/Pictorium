@@ -44,6 +44,10 @@ export const CHANGELOG: ChangelogRelease[] = [
       { type: "perf", text: "Posters refresh faster by reusing artwork already downloaded" },
       { type: "fix", text: "On your first visit Pictorium now greets you in your browser's language instead of always Italian" },
       { type: "perf", text: "After an app update, posters you already had show right away and refresh in the background instead of all being redrawn first (from the next update on)" },
+      { type: "fix", text: "In Create your preset, Skip now moves to the next question and keeps your answers instead of closing the guide, and network and platform logos are now a single choice" },
+      { type: "fix", text: "Settings now shows catalog changes as saved only once the server confirms them, and lets you retry when saving fails" },
+      { type: "fix", text: "Searching in Settings now takes you straight to the control you picked instead of only opening its tab" },
+      { type: "fix", text: "Episode thumbnail settings now have a single tab instead of seven tabs with the same content" },
     ],
   },
   {
