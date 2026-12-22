@@ -143,5 +143,23 @@ export async function POST(req: NextRequest): Promise<Response> {
     }
   }
 
+  if (provider === "omdb") {
+    // 401 copre sia la chiave errata (o non ancora confermata via email) sia
+    // la quota giornaliera esaurita: in quel caso la chiave è valida.
+    try {
+      const res = await fetch(`https://www.omdbapi.com/?i=tt0111161&apikey=${encodeURIComponent(cleanKey)}`, {
+        signal: AbortSignal.timeout(6000),
+      })
+      const data = await res.json().catch(() => null)
+      if ((res.ok && data?.Response === "True") || (res.status === 401 && /limit reached/i.test(String(data?.Error)))) {
+        return Response.json({ valid: true })
+      }
+      return invalidOrUnreachable("OMDb")
+    } catch (e) {
+      log.warn("OMDb key validation failed", { error: e instanceof Error ? e.message : String(e) })
+      return invalidOrUnreachable("OMDb")
+    }
+  }
+
   return Response.json({ valid: false, message: "Unknown provider" }, { status: 400 })
 }

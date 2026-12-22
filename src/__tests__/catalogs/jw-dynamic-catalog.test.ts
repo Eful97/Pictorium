@@ -47,6 +47,7 @@ beforeEach(() => {
     tvdb: { key: undefined, source: "none" },
     simkl: { key: undefined, source: "none" },
     fanart: { key: undefined, source: "none" },
+    omdb: { key: undefined, source: "none" },
   })
 })
 

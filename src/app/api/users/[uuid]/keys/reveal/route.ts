@@ -46,7 +46,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<Route
     ? (body as Record<string, unknown>).kind
     : undefined
   if (typeof kind !== "string" || !(USER_KEY_KINDS as readonly string[]).includes(kind)) {
-    return Response.json({ error: "Invalid kind: use tmdb, mdblist, tvdb or simkl" }, { status: 400 })
+    return Response.json({ error: `Invalid kind: use ${USER_KEY_KINDS.join(", ")}` }, { status: 400 })
   }
   // Azione esplicita del proprietario: restituisce anche le kind
   // disattivate (serve alla riattivazione senza ridigitare).

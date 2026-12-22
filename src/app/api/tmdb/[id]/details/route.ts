@@ -2,7 +2,7 @@ import { lookupAVSpecsServer } from "@/lib/av-specs-remote"
 import crypto from "node:crypto"
 import { NextRequest } from "next/server"
 import { getDetails, getExternalIds, resolveRouteApiKey } from "@/lib/tmdb"
-import { fetchAggregatedRating, isMdbTmdbIdentityUsable, resolveRatingSources } from "@/lib/ratings"
+import { RATINGS_PARTIAL_TTL_MS, fetchAggregatedRating, isMdbTmdbIdentityUsable, resolveRatingSources } from "@/lib/ratings"
 import { computeVote } from "@/lib/rating-weights"
 import { rateLimit, rateLimitKey, rateLimitResponse } from "@/lib/rate-limit"
 import { cacheGet, cacheSet } from "@/lib/cache"
@@ -27,6 +27,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
   const apiKey = await resolveRouteApiKey(req)
   const mdblistKey = await resolveRouteApiKey(req, "mdblist")
   const simklKey = await resolveRouteApiKey(req, "simkl")
+  const omdbKey = await resolveRouteApiKey(req, "omdb")
   // Stesso default della poster route: assente/vuota/invalida -> IMDb-only
   // (`DEFAULT_RATING_SOURCES`), mai legacy all-source. Solo default locale,
   // nessun mapping o token.
@@ -47,11 +48,12 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
   // Le fonti anime non hanno chiavi (endpoint pubblici): rsrcKey le copre.
   const mdblistHash = mdblistKey ? crypto.createHash("sha1").update(mdblistKey).digest("hex").slice(0, 8) : ""
   const simklHash = simklKey ? crypto.createHash("sha1").update(simklKey).digest("hex").slice(0, 8) : ""
+  const omdbHash = omdbKey ? crypto.createHash("sha1").update(omdbKey).digest("hex").slice(0, 8) : ""
   const rsrcKey = ratingSources.slice().sort().join(",")
   // v15: default esplicito IMDb-only, mai all-source; nuova precedenza direct.
   // (Il frammento rsrcKey distingue comunque le selezioni, incluso il vecchio
   // default imdb+tmdb: le entry pre-cambio non vengono riusate.)
-  const cacheKey = `details:v15:${type}:${tmdbId}:${language}:${mdblistHash || "nomk"}:${simklHash || "nosk"}:${rsrcKey}`
+  const cacheKey = `details:v15:${type}:${tmdbId}:${language}:${mdblistHash || "nomk"}:${simklHash || "nosk"}:${rsrcKey}${omdbHash ? `:om${omdbHash}` : ""}`
   interface Genre { id: number; name: string }
   interface Episode { id: number; name: string; air_date: string | null; episode_number: number; season_number: number }
 
@@ -65,6 +67,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
     ])
     const imdbId = extIds.imdb_id
     let aggregatedData: Awaited<ReturnType<typeof fetchAggregatedRating>> = null
+    let ratingsPartial = false
     // Task C: senza IMDb ma con TMDB id + tipo esplicito (qui mediaType è
     // sempre movie|tv) si richiedono comunque le fonti via /tmdb/{movie|show}/.
     const canRequestRatings = !!imdbId || isMdbTmdbIdentityUsable(tmdbId, mediaType)
@@ -86,6 +89,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
             const aggregated = await Promise.race([
               fetchAggregatedRating(imdbId, mdblistKey, ratingCtrl.signal, {
                 simklKey,
+                omdbKey,
                 tmdbId,
                 mediaType,
                 wantSimkl,
@@ -100,6 +104,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
               ratingTimeout,
             ])
             aggregatedData = aggregated
+            ratingsPartial = aggregated?.partial === true
             const avgVote = computeVote(aggregated, ratingSources)
             return avgVote ?? data.vote_average ?? 0
           } finally {
@@ -112,7 +117,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
     // serve al client per il param wikidata_id della preview (fast-path REST
     // awards senza passare dallo SPARQL lento).
     const body = { title: data.title, name: data.name, genres: data.genres || [], voteAverage: rating, voteCount: data.vote_count, type: data.type, status: data.status, release_date: data.release_date, first_air_date: data.first_air_date, last_air_date: data.last_air_date, next_episode_to_air: data.next_episode_to_air, number_of_seasons: data.number_of_seasons, number_of_episodes: data.number_of_episodes, networks: data.networks, production_companies: data.production_companies, imdb_id: extIds.imdb_id, wikidata_id: extIds.wikidata_id ?? null, original_language: data.original_language, aggregatedRatings: aggregatedData }
-    cacheSet(cacheKey, body, ["tmdb", "details"])
+    cacheSet(cacheKey, body, ["tmdb", "details"], ratingsPartial ? RATINGS_PARTIAL_TTL_MS : undefined)
     return Response.json({ ...body, anime_ids, avSpecs: lookupAVSpecsServer(imdbId) })
   } catch {
     return Response.json({ genres: [], voteAverage: 0, voteCount: 0, status: null, type: null, release_date: null, first_air_date: null, last_air_date: null, next_episode_to_air: null, number_of_seasons: null, number_of_episodes: null, title: null, name: null, imdb_id: null })

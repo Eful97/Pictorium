@@ -169,7 +169,7 @@ export interface BuildUrlPatternsInputs {
   localConfigToken: string | null
   mdblistApiKey: string
   previewId: string | null
-  serverKeyStatus: { tmdb: boolean; mdblist: boolean; tvdb: boolean; } | null
+  serverKeyStatus: { tmdb: boolean; mdblist: boolean; tvdb: boolean; omdb: boolean; } | null
   tmdbKey: string
 }
 

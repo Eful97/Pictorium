@@ -7,6 +7,7 @@ import { createCircuitBreaker, parseRetryAfterMs, type CircuitBreaker } from "@/
 import { hashMdbKeyForQuota, isMdbKeyParked, noteMdbQuotaExhausted429, noteMdbQuotaSuccess } from "@/lib/mdblist-quota"
 import { combineAbortSignals, raceWithAbort } from "@/lib/abort-signal"
 import { fetchSimklRating } from "./simkl"
+import { fetchOmdbRatings, OMDB_SOURCES, type OmdbResult, type OmdbSource } from "./omdb"
 import { getPersistedMdbRaw, setPersistedMdbRaw } from "./mdblist-raw-cache"
 import { TWO_WEEKS_MS } from "./constants"
 import { fetchAnimeRatings, normalizeAnimeSide } from "./anime-ratings"
@@ -147,6 +148,9 @@ import { DEFAULT_RATING_SOURCES, UI_RATING_SOURCES, SUPPORTED_RATING_SOURCES, pa
 export { DEFAULT_RATING_SOURCES, UI_RATING_SOURCES, SUPPORTED_RATING_SOURCES, parseRatingSources, resolveRatingSources }
 export type { RatingSource } from "./rating-weights"
 
+/** TTL breve dei risultati a cui manca OMDb per un errore temporaneo. */
+export const RATINGS_PARTIAL_TTL_MS = 60_000
+
 export interface AggregatedRatings {
   sources: Record<string, number>
   average: number
@@ -160,6 +164,8 @@ export interface AggregatedRatings {
    * negative certification.
    */
   whatsonFeatures?: MdbListWhatsonFeatures
+  /** OMDb serviva ma ha fallito in modo temporaneo: da non tenere in cache a lungo. */
+  partial?: true
 }
 
 /**
@@ -375,6 +381,8 @@ export function formatSeparateValue(source: string, value: number, native = fals
 
 export interface FetchAggregatedOptions {
   simklKey?: string | null
+  /** Chiave OMDb: riempie imdb/tomatoes/metacritic richiesti e ancora mancanti. */
+  omdbKey?: string | null
   tmdbId?: number | string | null
   mediaType?: "movie" | "tv" | "series" | "anime" | null
   wantSimkl?: boolean
@@ -629,6 +637,7 @@ function withDirectTmdbOverlay(base: AggregatedRatings, vote: number | null): Ag
   // Feature flags are request-independent payload data: the direct TMDB
   // overlay only touches the numeric rating and must never drop them.
   if (base.whatsonFeatures) next.whatsonFeatures = base.whatsonFeatures
+  if (base.partial) next.partial = true
   return next
 }
 
@@ -1459,6 +1468,9 @@ export async function fetchAggregatedRating(
   const effWantAnime = effWantAnilist || effWantKitsu
   const effWantImdb = selSet ? selSet.has("imdb") : !!opts?.wantImdb
 
+  const wantsOmdb = (s: OmdbSource) => (s === "imdb" ? effWantImdb : !selSet || selSet.has(s))
+  const omdbKey = cleanImdb && OMDB_SOURCES.some(wantsOmdb) ? opts?.omdbKey?.trim() || null : null
+
   // Routing: simkl/anilist/kitsu/tvmaze da soli non chiamano mai MDBList (direct
   // provider condizionali); MAL resta MDBList-exclusive. Selezioni senza
   // fonti MDBList-exclusive (solo imdb/tmdb + direct-only) usano Cinemeta
@@ -1506,6 +1518,7 @@ export async function fetchAggregatedRating(
   const minVotesPolicy = resolveRatingMinVotes()
   const keyHash = key ? crypto.createHash("sha1").update(key).digest("hex").slice(0, 8) : "nomk"
   const simklHash = effWantSimkl && opts?.simklKey ? crypto.createHash("sha1").update(opts.simklKey.trim()).digest("hex").slice(0, 8) : "nosk"
+  const omdbFlagKey = omdbKey ? `:om${crypto.createHash("sha1").update(omdbKey).digest("hex").slice(0, 8)}` : ""
   // Le fonti anime cambiano i sources → parte del cache key (flag, mai ID).
   // Stesso per wantImdb (Cinemeta): senza, togglare rsrc in editor servirebbe
   // entry con/senza imdb a caso dentro le 6h di TTL.
@@ -1520,7 +1533,7 @@ export async function fetchAggregatedRating(
   // TVmaze via flag (nessuna selezione esplicita) non deve condividere l'entry
   // all-source: la selezione invece lo copre già dentro `selKey`.
   const tvmazeFlagKey = effWantTvmaze && !selSet ? ":tv" : ""
-  const cacheKey = `mdb:ratings:${RATINGS_CACHE_VERSION}:${mdbIdentity}:${keyHash}${effWantSimkl ? `:${simklHash}` : ""}${effWantAnime ? `:${animeFlag}:${animeSide ?? "x"}` : ""}${effWantImdb ? `:ci:jw${isImdbDatasetReady() ? ":ds" : ""}` : ""}${tvmazeFlagKey}:sel:${selKey}:mdb:${mdbSeg}:mv${minVotesPolicy}`
+  const cacheKey = `mdb:ratings:${RATINGS_CACHE_VERSION}:${mdbIdentity}:${keyHash}${effWantSimkl ? `:${simklHash}` : ""}${effWantAnime ? `:${animeFlag}:${animeSide ?? "x"}` : ""}${effWantImdb ? `:ci:jw${isImdbDatasetReady() ? ":ds" : ""}` : ""}${tvmazeFlagKey}${omdbFlagKey}:sel:${selKey}:mdb:${mdbSeg}:mv${minVotesPolicy}`
 
   // Cache hit: overlay diretto su COPIA (mai mutare l'oggetto condiviso).
   const cached = cacheGet<AggregatedRatings>(cacheKey)
@@ -1614,6 +1627,26 @@ export async function fetchAggregatedRating(
     }
   }
 
+  // OMDb riempie solo i buchi: mai sopra un valore già presente. Una sola
+  // richiesta porta tutte e tre le fonti, quindi la promise è condivisa.
+  let omdbP: Promise<OmdbResult> | null = null
+  const missingOmdb = (target: Record<string, number>) =>
+    omdbKey ? OMDB_SOURCES.filter((s) => wantsOmdb(s) && target[s] === undefined) : []
+  const startOmdb = () => (omdbP ??= fetchOmdbRatings(cleanImdb!, omdbKey!, upstream))
+  /** Ritorna true se OMDb serviva ma ha fallito in modo temporaneo. */
+  const fillFromOmdb = async (target: Record<string, number>): Promise<boolean> => {
+    const missing = missingOmdb(target)
+    if (missing.length === 0) return false
+    const { ratings, failed } = await joinSide(startOmdb(), remainingMs(), { ratings: null, failed: true })
+    for (const s of missing) {
+      const value = ratings?.sources[s]
+      if (value === undefined) continue
+      if (s === "imdb" && minVotesPolicy > 0 && ratings!.imdbVotes !== null && ratings!.imdbVotes < minVotesPolicy) continue
+      target[s] = value
+    }
+    return failed
+  }
+
   try {
     // Ramo famiglia+diretti (solo imdb/tmdb + simkl/anilist/kitsu/tvmaze, nessuna
     // fonte MDBList-exclusive): Cinemeta primario con share limitata per
@@ -1674,6 +1707,7 @@ export async function fetchAggregatedRating(
           }
         }
       }
+      const omdbFailed = await fillFromOmdb(base)
       {
         const rem = remainingMs()
         const [simklRating, animeRatings, tvmazeRating] = await Promise.all([
@@ -1697,11 +1731,13 @@ export async function fetchAggregatedRating(
         if (effectiveDirectVote !== null && selSet!.has("tmdb")) {
           const uncached: AggregatedRatings = { sources: { ...base }, average: averageFor(base), count: Object.keys(base).length }
           if (mdbFeatures) uncached.whatsonFeatures = mdbFeatures
+          if (omdbFailed) uncached.partial = true
           return withDirectTmdbOverlay(uncached, effectiveDirectVote)
         }
         const cachedBase: AggregatedRatings = { sources: { ...base }, average: averageFor(base), count: Object.keys(base).length }
         if (mdbFeatures) cachedBase.whatsonFeatures = mdbFeatures
-        cacheSet(cacheKey, cachedBase, ["mdb", "simkl", "anime"], RATINGS_SUCCESS_TTL_MS)
+        if (omdbFailed) cachedBase.partial = true
+        cacheSet(cacheKey, cachedBase, ["mdb", "simkl", "anime"], omdbFailed ? RATINGS_PARTIAL_TTL_MS : RATINGS_SUCCESS_TTL_MS)
         return effectiveDirectVote !== null ? withDirectTmdbOverlay(cachedBase, effectiveDirectVote) : cachedBase
       }
       // Solo voto diretto, nessuna base provider: risultato nativo senza
@@ -1710,7 +1746,7 @@ export async function fetchAggregatedRating(
         const rounded = roundVote(effectiveDirectVote)
         return { sources: { tmdb: rounded }, average: rounded, count: 1 }
       }
-      if (mdbGenuineMiss) ratingsNullSet(cacheKey)
+      if (mdbGenuineMiss && !omdbFailed) ratingsNullSet(cacheKey)
       return null
     }
 
@@ -1777,6 +1813,9 @@ export async function fetchAggregatedRating(
     // Il dataset IMDb vince anche sul voto `imdb` di MDBList.
     const datasetImdb = effWantImdb ? imdbDatasetRating(cleanImdb) : null
     if (datasetImdb !== null) sources.imdb = datasetImdb
+    // RT/Metacritic mancanti: OMDb parte subito, in parallelo ai fallback IMDb.
+    // Se manca solo imdb resta l'ultima risorsa (quota giornaliera limitata).
+    if (missingOmdb(sources).some((s) => s !== "imdb")) void startOmdb()
     // Fallback IMDb via Cinemeta (gratis, senza chiave): SOLO se MDBList non
     // lo fornisce e solo se richiesto. Sequenziale apposta: a chiave MDBList
     // funzionante zero chiamate extra; sul miss path costa dentro il residuo
@@ -1799,6 +1838,7 @@ export async function fetchAggregatedRating(
       const jw = await jwImdbFallback()
       if (jw !== null) sources.imdb = jw
     }
+    const omdbFailed = await fillFromOmdb(sources)
     {
       const rem = remainingMs()
       const [simklRating, animeRatings, tvmazeRating] = await Promise.all([
@@ -1831,7 +1871,8 @@ export async function fetchAggregatedRating(
       // Same-response feature flags (zero extra fetch): cached with the
       // aggregate so the 6h TTL serves them; raw-cache hits may lack them.
       if (mdbResult.whatsonFeatures) result.whatsonFeatures = mdbResult.whatsonFeatures
-      cacheSet(cacheKey, result, effWantAnime ? ["mdb", "simkl", "anime"] : ["mdb", "simkl"], RATINGS_SUCCESS_TTL_MS)
+      if (omdbFailed) result.partial = true
+      cacheSet(cacheKey, result, effWantAnime ? ["mdb", "simkl", "anime"] : ["mdb", "simkl"], omdbFailed ? RATINGS_PARTIAL_TTL_MS : RATINGS_SUCCESS_TTL_MS)
       return effectiveDirectVote !== null ? withDirectTmdbOverlay(result, effectiveDirectVote) : result
     }
     // Outage totale ma voto diretto genuino: il tmdb diretto resta un
@@ -1842,7 +1883,7 @@ export async function fetchAggregatedRating(
       return { sources: { tmdb: rounded }, average: rounded, count: 1 }
     }
 
-    if (mdbResult.isGenuineMiss) {
+    if (mdbResult.isGenuineMiss && !omdbFailed) {
       ratingsNullSet(cacheKey)
     }
     return null

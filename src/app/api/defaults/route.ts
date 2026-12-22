@@ -216,7 +216,7 @@ const defaultsSchema = z.object({
   logoAlign: z.enum(["left", "center"]).nullable().optional(),
   episodeMetadataSource: z.enum(["tmdb", "tvdb"]).optional(),
   // Fonte della trama del titolo in /meta (indipendente dalle miniature/episodi).
-  plotSource: z.enum(["tmdb", "tvdb"]).optional(),
+  plotSource: z.enum(["tmdb", "tvdb", "imdb"]).optional(),
   // Composed episode thumbnails (default OFF: absent keeps raw stills).
   episodeThumbnails: z.boolean().optional(),
   // Miniature visual choices (default renderer look: pill/tr/0/0/no blur/imdb).
@@ -481,6 +481,7 @@ export async function GET(req: NextRequest) {
     tmdbKey: !!(envWithFallback("TMDB_KEY") || process.env.TMDB_API_KEY) || instancePresence?.tmdb === true,
     mdblistKey: !!(envWithFallback("MDBLIST_KEY") || process.env.MDBLIST_API_KEY) || instancePresence?.mdblist === true,
     tvdbKey: !!(envWithFallback("TVDB_API_KEY") || process.env.TVDB_API_KEY) || instancePresence?.tvdb === true,
+    omdbKey: !!(envWithFallback("OMDB_KEY") || process.env.OMDB_API_KEY) || instancePresence?.omdb === true,
   }
   // Le chiavi d'istanza non devono mai trapelare: il ramo fail-closed
   // requireAdminToken (solo ADMIN_TOKEN o sessione PIN valida) le espone,

@@ -367,7 +367,7 @@ export function resolveRequestApiKey(req: { headers: Headers | { get: (name: str
   return undefined
 }
 
-export type ApiKeyKind = "tmdb" | "mdblist" | "tvdb" | "simkl" | "fanart"
+export type ApiKeyKind = "tmdb" | "mdblist" | "tvdb" | "simkl" | "fanart" | "omdb"
 export type ApiKeySource = "header" | "query" | "namespace" | "instance" | "env" | "none"
 
 export interface ResolvedApiKey {
@@ -381,6 +381,7 @@ export interface ResolvedUserApiKeys {
   tvdb: ResolvedApiKey
   simkl: ResolvedApiKey
   fanart: ResolvedApiKey
+  omdb: ResolvedApiKey
 }
 
 type KeyRequest = {
@@ -422,6 +423,7 @@ function searchParamsOf(req: KeyRequest): URLSearchParams | undefined {
  * - tvdb: header `x-tvdb-key` > query `tvdb_key` > namespace.tvdb > istanza > env TVDB.
  * - simkl: query `simkl_key` > header `x-simkl-key`/`simkl-api-key` > namespace.simkl > istanza > env SIMKL_CLIENT_ID/SIMKL_API_KEY.
  * - fanart: query `fanart_key` > header `x-fanart-key` > namespace.fanart > istanza > env FANART (chiave progetto: spazio vince sull'istanza).
+ * - omdb: query `omdb_key` > header `x-omdb-key` > namespace.omdb > istanza > env OMDB_KEY/OMDB_API_KEY.
  */
 export async function resolveUserApiKeys(
   req: KeyRequest,
@@ -433,6 +435,7 @@ export async function resolveUserApiKeys(
     tvdb: { key: undefined, source: "none" },
     simkl: { key: undefined, source: "none" },
     fanart: { key: undefined, source: "none" },
+    omdb: { key: undefined, source: "none" },
   }
   // 1. Richiesta esplicita (ogni kind indipendente: l'header TMDB non deve
   // oscurare le query mdblist_key/tvdb_key/simkl_key).
@@ -467,8 +470,14 @@ export async function resolveUserApiKeys(
     const headerFanart = req.headers.get("x-fanart-key")
     if (headerFanart) out.fanart = { key: headerFanart, source: "header" }
   }
+  const queryOmdb = sp?.get("omdb_key")
+  if (queryOmdb) out.omdb = { key: queryOmdb, source: "query" }
+  else {
+    const headerOmdb = req.headers.get("x-omdb-key")
+    if (headerOmdb) out.omdb = { key: headerOmdb, source: "header" }
+  }
   // 2. Namespace utente (una sola lettura per tutte le kind).
-  if (userId && (!out.tmdb.key || !out.mdblist.key || !out.tvdb.key || !out.simkl.key || !out.fanart.key)) {
+  if (userId && (!out.tmdb.key || !out.mdblist.key || !out.tvdb.key || !out.simkl.key || !out.fanart.key || !out.omdb.key)) {
     try {
       const { getUserKeys } = await import("@/lib/user-keys")
       const scoped = await getUserKeys(userId)
@@ -477,6 +486,7 @@ export async function resolveUserApiKeys(
       if (!out.tvdb.key && scoped.tvdb) out.tvdb = { key: scoped.tvdb, source: "namespace" }
       if (!out.simkl.key && scoped.simkl) out.simkl = { key: scoped.simkl, source: "namespace" }
       if (!out.fanart.key && scoped.fanart) out.fanart = { key: scoped.fanart, source: "namespace" }
+      if (!out.omdb.key && scoped.omdb) out.omdb = { key: scoped.omdb, source: "namespace" }
     } catch {
       // getUserKeys logga già: qui fallback all'env sotto (degraded, mai throw).
     }
@@ -498,7 +508,7 @@ export async function resolveUserApiKeys(
   // (un outage dello store non deve mai rompere cataloghi/poster).
   if (
     allowInstanceFallback &&
-    (!out.tmdb.key || !out.mdblist.key || !out.tvdb.key || !out.simkl.key || !out.fanart.key)
+    (!out.tmdb.key || !out.mdblist.key || !out.tvdb.key || !out.simkl.key || !out.fanart.key || !out.omdb.key)
   ) {
     try {
       const { getInstanceKeys } = await import("@/lib/instance-keys")
@@ -508,6 +518,7 @@ export async function resolveUserApiKeys(
       if (!out.tvdb.key && instance.tvdb) out.tvdb = { key: instance.tvdb, source: "instance" }
       if (!out.simkl.key && instance.simkl) out.simkl = { key: instance.simkl, source: "instance" }
       if (!out.fanart.key && instance.fanart) out.fanart = { key: instance.fanart, source: "instance" }
+      if (!out.omdb.key && instance.omdb) out.omdb = { key: instance.omdb, source: "instance" }
     } catch {
       // Lo store logga già: qui si prosegue con l'env (degraded, mai throw).
     }
@@ -532,6 +543,10 @@ export async function resolveUserApiKeys(
   if (allowInstanceFallback && !out.fanart.key) {
     const env = envWithFallback("FANART_KEY")
     if (env) out.fanart = { key: env, source: "env" }
+  }
+  if (allowInstanceFallback && !out.omdb.key) {
+    const env = envWithFallback("OMDB_KEY") || process.env.OMDB_API_KEY
+    if (env) out.omdb = { key: env, source: "env" }
   }
   return out
 }

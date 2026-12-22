@@ -136,7 +136,7 @@ const POSTER_PATH_PREFIX = "/api/poster/";
 // Worker-internal params: stripped from the upstream target AND from the key.
 const INTERNAL_QUERY_KEYS = new Set(["__fmt", "__format"]);
 // Secrets: bypass the cache, forwarded untouched, never enter the key in the clear.
-const AUTH_QUERY_KEYS = new Set(["api_key", "mdblist_key", "simkl_key", "tvdb_key", "fanart_key"]);
+const AUTH_QUERY_KEYS = new Set(["api_key", "mdblist_key", "simkl_key", "tvdb_key", "fanart_key", "omdb_key"]);
 const CREDENTIAL_HEADERS = [
   "authorization",
   "cookie",
@@ -146,6 +146,7 @@ const CREDENTIAL_HEADERS = [
   "x-simkl-key",
   "simkl-api-key",
   "x-fanart-key",
+  "x-omdb-key",
 ];
 // Conditional GET: the origin owns revalidation, the edge must not serve/collapse it.
 const CONDITIONAL_HEADERS = [

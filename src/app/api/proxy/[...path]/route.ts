@@ -259,7 +259,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ path
     // Esclusi i parametri di controllo del proxy stesso e le chiavi API
     // (fix M6): la chiave TMDB/MDBList dell'utente non deve finire sul server
     // dell'addon proxyato.
-    const STRIPPED_PARAMS = new Set(["target", "url", "u", "user", "sig", "api_key", "apikey", "x-api-key", "mdblist_key"])
+    const STRIPPED_PARAMS = new Set(["target", "url", "u", "user", "sig", "api_key", "apikey", "x-api-key", "mdblist_key", "simkl_key", "tvdb_key", "fanart_key", "omdb_key"])
     const targetQuery = new URLSearchParams()
     for (const [k, v] of searchParams) {
       if (STRIPPED_PARAMS.has(k.toLowerCase())) continue

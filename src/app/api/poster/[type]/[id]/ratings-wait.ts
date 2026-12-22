@@ -46,13 +46,13 @@ export async function awaitRatings(input: RatingsWaitInput, ratings: RatingItem[
     aggregated = await Promise.race([aggregatedRating, ratingTimeout])
     if (ratingTimer) clearTimeout(ratingTimer)
     ratingAbort?.abort()
-    // Una chiave MDBList/Simkl passata dalla richiesta (query/header) che non
+    // Una chiave MDBList/Simkl/OMDb passata dalla richiesta (query/header) che non
     // produce rating: render degradato, TTL effimero. La chiave di cache non
     // contiene la chiave (solo `mdb=1`/`simkl=1`), quindi senza questo una
     // chiave non valida in query lasciava in cache per 6-24 h, per tutti, un
     // poster senza rating (audit M5). Le chiavi di spazio/istanza restano
     // sulla policy di prima (un timeout non accorcia il TTL).
-    ratingsDegraded = aggregated === null && ratingKeyFromRequest
+    ratingsDegraded = (aggregated === null || aggregated.partial === true) && ratingKeyFromRequest
   }
   // Copia merged (mai in place: l'aggregato reale può essere cachato).
   const effectiveAggregated = neutralSample

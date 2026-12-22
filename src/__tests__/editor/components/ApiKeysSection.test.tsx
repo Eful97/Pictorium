@@ -16,6 +16,7 @@ const BASE = {
   tvdb: false,
   simkl: false,
   fanart: false,
+  omdb: false,
   storage: "file",
   writable: true,
   decryptable: true,
@@ -222,7 +223,7 @@ describe("ApiKeysSection", () => {
     installFetch({ get: BASE })
     renderSection()
     await waitFor(() => {
-      expect(document.querySelectorAll("input")).toHaveLength(5)
+      expect(document.querySelectorAll("input")).toHaveLength(6)
     })
 
     const expectedSrc: Record<string, string> = {
@@ -231,6 +232,7 @@ describe("ApiKeysSection", () => {
       tvdb: "/rating/tvdb.svg",
       simkl: "/rating/simkl.svg",
       fanart: "/rating/art.svg",
+      omdb: "/rating/omdb.svg",
     }
     for (const [kind, src] of Object.entries(expectedSrc)) {
       const img = document.querySelector(`img[src="${src}"]`)

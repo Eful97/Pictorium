@@ -21,8 +21,8 @@ function isKvMode(): boolean {
   return getStorageMode() === "kv"
 }
 
-export type UserKeyKind = "tmdb" | "mdblist" | "tvdb" | "simkl" | "fanart"
-export const USER_KEY_KINDS: readonly UserKeyKind[] = ["tmdb", "mdblist", "tvdb", "simkl", "fanart"]
+export type UserKeyKind = "tmdb" | "mdblist" | "tvdb" | "simkl" | "fanart" | "omdb"
+export const USER_KEY_KINDS: readonly UserKeyKind[] = ["tmdb", "mdblist", "tvdb", "simkl", "fanart", "omdb"]
 
 export type UserKeys = Partial<Record<UserKeyKind, string>>
 
@@ -139,6 +139,7 @@ export async function getUserKeysDisabled(userId: string): Promise<Record<UserKe
     tvdb: disabled.tvdb === true,
     simkl: disabled.simkl === true,
     fanart: disabled.fanart === true,
+    omdb: disabled.omdb === true,
   }
 }
 
@@ -181,6 +182,7 @@ export async function getUserKeysStatus(userId: string): Promise<Record<UserKeyK
     tvdb: isValidEncBundle(file?.keys.tvdb),
     simkl: isValidEncBundle(file?.keys.simkl),
     fanart: isValidEncBundle(file?.keys.fanart),
+    omdb: isValidEncBundle(file?.keys.omdb),
   }
 }
 
@@ -206,12 +208,13 @@ export async function getUserKeysHealth(userId: string): Promise<UserKeysHealth>
     tvdb: isValidEncBundle(file?.keys.tvdb),
     simkl: isValidEncBundle(file?.keys.simkl),
     fanart: isValidEncBundle(file?.keys.fanart),
+    omdb: isValidEncBundle(file?.keys.omdb),
   }
   const key = profileEncryptionKey()
   if (!key) {
-    return { present, decryptable: { tmdb: false, mdblist: false, tvdb: false, simkl: false, fanart: false }, encryptionAvailable: false }
+    return { present, decryptable: { tmdb: false, mdblist: false, tvdb: false, simkl: false, fanart: false, omdb: false }, encryptionAvailable: false }
   }
-  const decryptable: Record<UserKeyKind, boolean> = { tmdb: false, mdblist: false, tvdb: false, simkl: false, fanart: false }
+  const decryptable: Record<UserKeyKind, boolean> = { tmdb: false, mdblist: false, tvdb: false, simkl: false, fanart: false, omdb: false }
   for (const kind of USER_KEY_KINDS) {
     const bundle = file?.keys[kind]
     if (!isValidEncBundle(bundle)) continue

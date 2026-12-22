@@ -260,7 +260,7 @@ export interface DefaultsState extends DefaultLandFrameState, DefaultVariantFram
   defaultLogoAlign: "left" | "center" | null
   defaultEpisodeMetadataSource: "tmdb" | "tvdb"
   /** Fonte della trama del titolo in /meta. */
-  defaultPlotSource: "tmdb" | "tvdb"
+  defaultPlotSource: "tmdb" | "tvdb" | "imdb"
   /** Episode thumbnails composed by /api/thumbnail in /meta (default OFF). */
   defaultEpisodeThumbnails: boolean
   /** Miniature vote-pill style (`bstyle`; default `pill`). */
@@ -889,9 +889,9 @@ interface StoredDefaults extends StoredLandFrameFields, StoredVariantFrameFields
   logoAlign?: "left" | "center"
   defaultEpisodeMetadataSource?: "tmdb" | "tvdb"
   episodeMetadataSource?: "tmdb" | "tvdb"
-  defaultPlotSource?: "tmdb" | "tvdb"
+  defaultPlotSource?: "tmdb" | "tvdb" | "imdb"
   /** Chiave flat server (ServerDefaults.plotSource): assente = TMDB. */
-  plotSource?: "tmdb" | "tvdb"
+  plotSource?: "tmdb" | "tvdb" | "imdb"
   /** Composed episode thumbnails (default OFF): prefixed local key. */
   defaultEpisodeThumbnails?: boolean
   /** Chiave flat server (ServerDefaults.episodeThumbnails): assente = OFF. */

@@ -338,7 +338,7 @@ export interface ServerDefaults extends BadgeGeometryFields<number, number | nul
   logoAlign?: "left" | "center" | null
   episodeMetadataSource?: "tmdb" | "tvdb"
   /** Fonte della trama del titolo in `/meta` (assente = TMDB). */
-  plotSource?: "tmdb" | "tvdb"
+  plotSource?: "tmdb" | "tvdb" | "imdb"
   /**
    * Episode thumbnails composed by `/api/thumbnail` (rating pills baked into
    * the still) instead of the raw TMDB w500 stills. Flat/shared (no landscape

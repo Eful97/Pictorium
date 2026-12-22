@@ -117,6 +117,7 @@ export const MOCK_CTX: PictoriumCtx = {
   serverHasTmdbKey: false,
   instanceHasTmdbKey: false,
   instanceHasMdblistKey: false,
+  instanceHasOmdbKey: false,
   refreshInstanceKeyPresence: asyncStubFn,
   serverKeyStatus: null,
   mdblistApiKey: "",

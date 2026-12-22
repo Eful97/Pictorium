@@ -1175,7 +1175,7 @@ export function schedulePosterRefresh(req: NextRequest, isPreview: boolean = fal
   if (apiKeyForRefresh) refreshHeaders["x-api-key"] = apiKeyForRefresh
   // The other provider keys too: without them the refresh would render another
   // cache key (no `mdb=1`/`simkl=1`) and the stale poster would never be replaced.
-  for (const name of ["x-mdblist-key", "x-tvdb-key", "x-simkl-key", "simkl-api-key", "x-fanart-key"]) {
+  for (const name of ["x-mdblist-key", "x-tvdb-key", "x-simkl-key", "simkl-api-key", "x-fanart-key", "x-omdb-key"]) {
     const value = req.headers.get(name)
     if (value) refreshHeaders[name] = value
   }

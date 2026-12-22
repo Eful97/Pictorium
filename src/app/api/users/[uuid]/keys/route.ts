@@ -26,7 +26,7 @@ type RouteParams = { uuid: string }
 /**
  * Chiavi API del namespace (multi-user, slice 2).
  *
- * GET → solo presenza per kind (`{tmdb, mdblist, tvdb, simkl}` booleani) + flag
+ * GET → solo presenza per kind (`{tmdb, mdblist, tvdb, simkl, fanart, omdb}` booleani) + flag
  * soft-disable (`disabled`): MAI valori, MAI nei log. PUT → salva/cancella
  * (stringa = imposta, `""`/`null` = cancella, campo assente = invariato) e
  * soft-disable (`{ value?, disabled? }`: il flag non tocca il materiale).

@@ -236,6 +236,20 @@ describe("POST /api/validate-key", () => {
     expect(json.valid).toBe(false)
   })
 
+  it.each([
+    ["accepts a working OMDb key", { Response: "True" }, 200, true],
+    ["accepts an OMDb key that only ran out of daily quota", { Response: "False", Error: "Request limit reached!" }, 401, true],
+    ["rejects a wrong OMDb key", { Response: "False", Error: "Invalid API key!" }, 401, false],
+  ])("%s", async (_name, body, status, valid) => {
+    vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(Response.json(body, { status }))
+    const res = await POST(new NextRequest("http://localhost:3000/api/validate-key", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ provider: "omdb", key: "test-omdb-key" }),
+    }))
+    expect((await res.json()).valid).toBe(valid)
+  })
+
   it("rejects oversized bodies with 413 before buffering (anti-OOM v1.23.0)", async () => {
     const req = new NextRequest("http://localhost:3000/api/validate-key", {
       method: "POST",

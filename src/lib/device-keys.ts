@@ -16,9 +16,9 @@
  * Dependency-free, injected storage, never throws.
  */
 
-export type DeviceKeyKind = "tmdb" | "mdblist" | "tvdb" | "simkl" | "fanart"
+export type DeviceKeyKind = "tmdb" | "mdblist" | "tvdb" | "simkl" | "fanart" | "omdb"
 
-export const DEVICE_KEY_KINDS: readonly DeviceKeyKind[] = ["tmdb", "mdblist", "tvdb", "simkl", "fanart"]
+export const DEVICE_KEY_KINDS: readonly DeviceKeyKind[] = ["tmdb", "mdblist", "tvdb", "simkl", "fanart", "omdb"]
 
 export const DEVICE_KEY_NAMES: Record<DeviceKeyKind, string> = {
   tmdb: "tmdb_key",
@@ -26,6 +26,7 @@ export const DEVICE_KEY_NAMES: Record<DeviceKeyKind, string> = {
   tvdb: "tvdb_key",
   simkl: "simkl_key",
   fanart: "fanart_key",
+  omdb: "omdb_key",
 }
 
 export interface DeviceKeyStorage {

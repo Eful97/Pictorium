@@ -337,8 +337,8 @@ export interface PosterEditorCtx {
   setDefaultVideoFormats: (v: QualityMarkId[] | ((prev: QualityMarkId[]) => QualityMarkId[])) => void
   defaultEpisodeMetadataSource: "tmdb" | "tvdb"
   setDefaultEpisodeMetadataSource: (v: "tmdb" | "tvdb" | ((prev: "tmdb" | "tvdb") => "tmdb" | "tvdb")) => void
-  defaultPlotSource: "tmdb" | "tvdb"
-  setDefaultPlotSource: (v: "tmdb" | "tvdb" | ((prev: "tmdb" | "tvdb") => "tmdb" | "tvdb")) => void
+  defaultPlotSource: "tmdb" | "tvdb" | "imdb"
+  setDefaultPlotSource: (v: "tmdb" | "tvdb" | "imdb" | ((prev: "tmdb" | "tvdb" | "imdb") => "tmdb" | "tvdb" | "imdb")) => void
   /** Episode thumbnails composed by /api/thumbnail in /meta (default OFF). */
   defaultEpisodeThumbnails: boolean
   setDefaultEpisodeThumbnails: (v: boolean | ((prev: boolean) => boolean)) => void

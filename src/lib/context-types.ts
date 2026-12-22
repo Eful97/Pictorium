@@ -204,7 +204,9 @@ export interface PictoriumCtx {
   /** Rilegge la presenza d'istanza dopo un salvataggio (mai valori in stato). */
   refreshInstanceKeyPresence: () => Promise<void>
   /** Presenza chiavi server-side del namespace (solo booleani, mai valori). */
-  serverKeyStatus: { tmdb: boolean; mdblist: boolean; tvdb: boolean } | null
+  serverKeyStatus: { tmdb: boolean; mdblist: boolean; tvdb: boolean; omdb: boolean } | null
+  /** L'istanza ha una chiave OMDb (env o store): abilita la trama IMDb fuori da uno spazio. */
+  instanceHasOmdbKey: boolean
   /** UUID del namespace su path /u/<uuid> (o ?u=), null altrove. */
   currentUserId: string | null
   mdblistApiKey: string
