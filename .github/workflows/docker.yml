@@ -107,6 +107,12 @@ jobs:
             type=semver,pattern={{version}}
             type=sha,prefix=sha-
 
+      - name: Fetch version tags
+        # write-recent-changes.mjs skips the commits already inside the curated
+        # release's tag; the shallow checkout does not bring tags along. Same
+        # depth as the checkout, so the history already fetched is not cut.
+        run: git fetch --no-tags --depth=30 origin '+refs/tags/v*:refs/tags/v*'
+
       - name: Generate recent-changes for the changelog modal
         # Il builder Docker non ha .git nel context: si genera qui così
         # l'immagine incorpora i commit di questo push. Lo script non

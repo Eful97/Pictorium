@@ -31,7 +31,7 @@ export interface ChangelogRelease {
 export const CHANGELOG: ChangelogRelease[] = [
   {
     version: "2.0.6",
-    date: "2026-12-21",
+    date: "2026-12-22",
     title: "Release 2.0.6",
     items: [
       { type: "fix", text: "Changes to episode thumbnails now show up within about an hour instead of 12 on setups that use a fixed thumbnail URL, such as AIOMetadata" },
