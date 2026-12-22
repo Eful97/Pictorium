@@ -35,6 +35,7 @@ permissions:
 jobs:
   update-snapshots:
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     outputs:
       changed: ${{ steps.detect.outputs.changed }}
     steps:
@@ -115,6 +116,7 @@ jobs:
     needs: update-snapshots
     if: needs.update-snapshots.outputs.changed == 'true'
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     permissions:
       contents: write
     steps:
