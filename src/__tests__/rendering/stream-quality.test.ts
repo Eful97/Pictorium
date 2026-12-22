@@ -333,6 +333,26 @@ describe("QUALITY_SOURCE + regione JW (v1.23.0)", () => {
     }
   })
 
+  it("two countries never share a cached quality for the same title", async () => {
+    vi.resetModules()
+    const mod = await import("@/lib/stream-quality")
+    const body = (presentationType: string) => ({
+      data: { popularTitles: { edges: [{ node: { content: { externalIds: { tmdbId: 550 } }, offers: [{ presentationType }] } }] } },
+    })
+    vi.spyOn(globalThis, "fetch").mockImplementation(async (_url, init) =>
+      Response.json(body(String((init as { body?: unknown })?.body).includes('"country":"US"') ? "SD" : "HD")),
+    )
+    try {
+      const ask = (country: string) => mod.resolveStreamQuality("movie", "tt0133093", 550, "Test", undefined, null, country)
+      expect((await ask("IT")).quality).toBe("FHD")
+      expect((await ask("US")).quality).toBe("SD")
+      expect((await ask("IT")).quality).toBe("FHD")
+    } finally {
+      vi.restoreAllMocks()
+      vi.resetModules()
+    }
+  })
+
   it("justwatch: salta Torrentio e passa la regione della richiesta", async () => {
     vi.resetModules()
     vi.stubEnv("PICTORIUM_QUALITY_SOURCE", "justwatch")
