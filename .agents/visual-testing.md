@@ -50,7 +50,8 @@ Regole:
 - `e2e/pictorium-parity.spec.ts`: confronto debug/pixel tra preview esplicita e
   titolo mappato Stremio. Includerlo nel batch finale per modifiche URL,
   mapping o precedenze, insieme ai relativi unit test.
-- Il job CI `visual` esegue solo lo spec visuale: non sostituisce il gate parity.
+- Il job CI `visual` esegue visual e parity; il job `e2e` (3 shard, dentro il check `verify`) esegue tutti gli altri spec tranne
+  `card-layout` e `colored-light-text`, che non hanno ancora i baseline Linux.
 - `playwright.config.ts` avvia `next dev` con mock e dati isolati per invocazione;
   il riuso dell'app richiede `PLAYWRIGHT_REUSE_APP=1` esplicito. Al gate finale
   rispettare comunque il requisito fresh di `AGENTS.md`.

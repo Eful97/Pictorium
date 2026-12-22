@@ -9,7 +9,7 @@ import { expect, test, type Locator, type Page } from "@playwright/test"
 // La CSP che permette le immagini del mock arriva da `POSTER_CDN_URL`
 // in playwright.config.ts (meccanismo esistente di src/lib/csp.ts).
 
-const MOCK_IMG = "http://127.0.0.1:8790/t/p"
+const MOCK_IMG = `http://127.0.0.1:${process.env.MOCK_PORT || "8790"}/t/p`
 const CUSTOM_OK = `${MOCK_IMG}/w342/e2e-custom-valido.jpg`
 const CUSTOM_NEW = `${MOCK_IMG}/w342/e2e-custom-nuovo.jpg`
 const CUSTOM_IGNORED = `${MOCK_IMG}/w342/e2e-custom-ignored.jpg`
