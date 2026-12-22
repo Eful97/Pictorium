@@ -21,6 +21,7 @@ import path from "node:path"
 import { atomicWriteFile } from "@/lib/atomic-write"
 import { cacheGetStale, cacheRestoreLocal, posterDiskWipeGeneration } from "@/lib/cache"
 import { POSTER_DISK_CACHE_DIR } from "@/lib/data-dir"
+import { createDiskLruIndex } from "@/lib/disk-lru-index"
 import { envWithFallback } from "@/lib/env-compat"
 import { createLogger } from "@/lib/logger"
 
@@ -47,9 +48,7 @@ let dir: string | null = defaultDir()
 /** Last cache.ts wipe generation seen: a write/read started before a wipe never lands after it. */
 let generation = posterDiskWipeGeneration()
 let wipedAt = 0
-let index: Map<string, { size: number; usedAt: number }> | null = null
-let indexLoading: Promise<void> | null = null
-let totalBytes = 0
+const index = createDiskLruIndex(MAX_BYTES)
 const hydrating = new Map<string, Promise<string | null>>()
 
 interface DiskHeader {
@@ -68,8 +67,7 @@ function syncWipe(): void {
   generation = g
   // Unlinks below are async: until they land, reject anything written before now.
   wipedAt = Date.now()
-  index = null
-  totalBytes = 0
+  index.reset()
   const d = dir
   if (!d) return
   void fsp.readdir(d).then(
@@ -87,51 +85,6 @@ function fileName(key: string): string {
   return `${crypto.createHash("sha256").update(posterIdentity(key)).digest("hex").slice(0, 40)}.bin`
 }
 
-async function ensureIndex(d: string): Promise<void> {
-  if (index) return
-  indexLoading ??= (async () => {
-    const next = new Map<string, { size: number; usedAt: number }>()
-    let bytes = 0
-    await fsp.mkdir(d, { recursive: true })
-    for (const name of await fsp.readdir(d)) {
-      if (!name.endsWith(".bin")) continue
-      const st = await fsp.stat(path.join(d, name)).catch(() => null)
-      if (!st) continue
-      next.set(name, { size: st.size, usedAt: st.mtimeMs })
-      bytes += st.size
-    }
-    index = next
-    totalBytes = bytes
-  })().finally(() => { indexLoading = null })
-  await indexLoading
-}
-
-async function evictIfNeeded(d: string): Promise<void> {
-  if (!index || totalBytes <= MAX_BYTES) return
-  // ponytail: full sort on overflow only, O(n log n) on a few thousand files.
-  const target = MAX_BYTES * 0.9
-  for (const [name, e] of [...index].sort((a, b) => a[1].usedAt - b[1].usedAt)) {
-    if (totalBytes <= target || !index) break
-    // A concurrent eviction (or wipe) may already have dropped it.
-    if (!index.delete(name)) continue
-    totalBytes -= e.size
-    await fsp.unlink(path.join(d, name)).catch(() => {})
-  }
-}
-
-function track(name: string, size: number): void {
-  if (!index) return
-  const prev = index.get(name)
-  if (prev) totalBytes -= prev.size
-  index.set(name, { size, usedAt: Date.now() })
-  totalBytes += size
-}
-
-function forget(name: string): void {
-  const prev = index?.get(name)
-  if (prev) { totalBytes -= prev.size; index!.delete(name) }
-}
-
 /** Fire-and-forget persist of one canonical poster (never throws, never awaited by the render). */
 export function persistPosterToDisk(
   key: string,
@@ -147,7 +100,7 @@ export function persistPosterToDisk(
   const gen = generation
   const name = fileName(key)
   void (async () => {
-    await ensureIndex(d)
+    await index.ensure(d)
     const header = Buffer.from(JSON.stringify({ key, timestamp, writtenAt: Date.now(), ttl: ttlMs, tags, headers } satisfies DiskHeader))
     const len = Buffer.alloc(4)
     len.writeUInt32LE(header.length)
@@ -157,8 +110,8 @@ export function persistPosterToDisk(
       await fsp.unlink(path.join(d, name)).catch(() => {})
       return
     }
-    track(name, data.length)
-    await evictIfNeeded(d)
+    index.track(name, data.length)
+    await index.evictIfNeeded(d)
   })().catch((e) => log.debug("poster disk write failed", { error: String(e) }))
 }
 
@@ -192,7 +145,7 @@ export function hydratePosterFromDisk(key: string): Promise<string | null> {
       ? (JSON.parse(raw.subarray(4, 4 + len).toString("utf8")) as DiskHeader)
       : null
     if (!header || posterIdentity(header.key) !== posterIdentity(key) || !(header.writtenAt >= wipedAt) || Date.now() - header.timestamp > MAX_AGE_MS) {
-      forget(name)
+      index.forget(name)
       await fsp.unlink(file).catch(() => {})
       return null
     }
@@ -201,10 +154,10 @@ export function hydratePosterFromDisk(key: string): Promise<string | null> {
     const bytes = Buffer.from(raw.subarray(4 + len))
     cacheRestoreLocal(header.key, bytes, header.tags, header.ttl, header.timestamp)
     cacheRestoreLocal(`${header.key}:headers`, header.headers, header.tags, header.ttl, header.timestamp)
-    // LRU signal for eviction (mtime = last use).
+    // LRU signal for eviction.
     const now = new Date()
     void fsp.utimes(file, now, now).catch(() => {})
-    if (index?.has(name)) index.get(name)!.usedAt = now.getTime()
+    index.touch(name, now.getTime())
     return header.key === key ? null : header.key
   })()
     .catch((e) => {
@@ -220,7 +173,6 @@ export function hydratePosterFromDisk(key: string): Promise<string | null> {
 export function __setPosterDiskCacheDirForTest(next: string | null): void {
   dir = next
   generation = posterDiskWipeGeneration()
-  index = null
-  totalBytes = 0
+  index.reset()
   hydrating.clear()
 }

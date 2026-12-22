@@ -273,7 +273,7 @@ const CACHE_TTL = 5 * 60 * 1000
  * Details (`/movie/{id}`, `/tv/{id}`) get an ADAPTIVE lifetime instead of the
  * flat 5 minutes: up to 24h when nothing is imminent, short when the title is
  * unreleased/recent/undated, and never past the day a date-driven fact flips
- * (release, first air, next episode). Every other endpoint keeps CACHE_TTL.
+ * (release, first air, next episode). Other endpoints: see tmdbCacheTtlMs.
  */
 const DETAILS_PATH = /^\/(movie|tv)\/\d+(\?|$)/
 const DETAILS_MAX_TTL = 24 * 60 * 60 * 1000
@@ -308,13 +308,39 @@ export function detailsCacheTtlMs(data: unknown, mediaType: "movie" | "tv", now:
   }
   return Math.max(DETAILS_MIN_TTL, ttl)
 }
+
+const STABLE_PATH = /^\/(?:movie|tv)\/\d+\/(keywords|content_ratings|release_dates)(?:\?|$)/
+const DAY_MS = 24 * 60 * 60 * 1000
+
+/**
+ * Cache lifetime (ms) of any TMDB body. Facts that rarely change live longer:
+ * keywords 7 days, age ratings 24h (new shows gain countries over time),
+ * release dates 24h once the movie is over a year old with nothing scheduled.
+ * Empty answers, recent movies and every other endpoint keep CACHE_TTL.
+ */
+export function tmdbCacheTtlMs(path: string, data: unknown, now: number = Date.now()): number {
+  const details = DETAILS_PATH.exec(path)
+  if (details) return detailsCacheTtlMs(data, details[1] as "movie" | "tv", now)
+  const kind = STABLE_PATH.exec(path)?.[1]
+  if (!kind || !data || typeof data !== "object") return CACHE_TTL
+  const body = data as { keywords?: unknown; results?: unknown }
+  const rows = [body.keywords, body.results].find((v): v is unknown[] => Array.isArray(v) && v.length > 0)
+  if (!rows) return CACHE_TTL
+  if (kind === "keywords") return 7 * DAY_MS
+  if (kind === "content_ratings") return DAY_MS
+  const dates = (rows as { release_dates?: { release_date?: unknown }[] }[])
+    .flatMap((r) => r?.release_dates ?? [])
+    .map((r) => Date.parse(String(r?.release_date)))
+    .filter(Number.isFinite)
+  const settled = dates.length > 0 && Math.min(...dates) < now - 365 * DAY_MS && Math.max(...dates) <= now
+  return settled ? DAY_MS : CACHE_TTL
+}
 /**
  * Cold-catalog enlargement (H4, capacity only): 500 entries thrash when cold
  * catalogs fan out across regions/languages/users on the shared layer (each
  * cold 20-row catalog is ~60 details/images/external_ids entries before the
  * 5min TTL even matters). 2500 small entries stay a few MB. The 5min TTL is
- * intentionally unchanged for every endpoint except details (adaptive, see
- * DETAILS_PATH) — catalog/chart tests pin short-TTL refetch
+ * intentionally unchanged except where tmdbCacheTtlMs says otherwise — catalog/chart tests pin short-TTL refetch
  * semantics on this layer, and body freshness stays owned by the catalog
  * (1h) and chart-cycle TTLs above it.
  */
@@ -845,8 +871,7 @@ async function tmdbFetch(path: string, apiKey?: string, signal?: AbortSignal, ti
       // Evict LRU (first key = least-recently-used) when at capacity
       if (fetchCache.size >= CACHE_MAX) fetchCache.delete(fetchCache.keys().next().value!)
       const timestamp = Date.now()
-      const detailsMatch = DETAILS_PATH.exec(path)
-      const ttlMs = detailsMatch ? detailsCacheTtlMs(data, detailsMatch[1] as "movie" | "tv", timestamp) : CACHE_TTL
+      const ttlMs = tmdbCacheTtlMs(path, data, timestamp)
       fetchCache.set(cacheKey, { data, timestamp, ttlMs })
       // Fase 4: pubblica sullo shared layer con la stessa TTL (5 min). La
       // guardia 64KB/no-Buffer di cache.ts scarta i payload grandi (es.

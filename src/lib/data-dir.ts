@@ -20,3 +20,6 @@ if (process.env.VERCEL && getStorageMode() === "file") {
 
 /** Rendered-poster disk cache (poster-disk-cache.ts; wiped by cache.ts). */
 export const POSTER_DISK_CACHE_DIR = path.join(DATA_DIR, "poster-cache")
+
+/** Original artwork disk cache (image-disk-cache.ts). */
+export const IMAGE_DISK_CACHE_DIR = path.join(DATA_DIR, "image-cache")
