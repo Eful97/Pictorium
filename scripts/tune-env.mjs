@@ -406,7 +406,6 @@ async function runBench({ rec, host, candidates, benchN, port, mockPort, log }) 
       const dataDir = path.join(rootDir, ".next-tune", `data-${slots}`)
       spawnNode([nextBin, "dev", "-H", "127.0.0.1", "-p", String(port)], {
         NEXT_DIST_DIR: ".next-tune",
-        POSTERIUM_DATA_DIR: dataDir,
         PICTORIUM_DATA_DIR: dataDir,
         NODE_OPTIONS: `--max-old-space-size=${rec.nodeOldSpaceMb}`,
         PORT: String(port),

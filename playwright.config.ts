@@ -74,7 +74,6 @@ export default defineConfig({
         NEXT_DIST_DIR: ".next-e2e",
         // Data dir isolata: i test visivi non devono essere inquinati dallo
         // stato locale (defaults, mapping salvati) in ./data.
-        POSTERIUM_DATA_DIR: testDataDir,
         PICTORIUM_DATA_DIR: testDataDir,
         // Niente download dei dataset IMDb nei test.
         PICTORIUM_IMDB_DATASETS_URL: "off",

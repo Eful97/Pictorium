@@ -406,7 +406,6 @@ async function run() {
       [path.join(rootDir, "node_modules", "next", "dist", "bin", "next"), "dev", "-H", "127.0.0.1", "-p", String(PORT)],
       {
         NEXT_DIST_DIR: ".next-bench",
-        POSTERIUM_DATA_DIR: path.join(rootDir, ".next-bench", "data"),
         PICTORIUM_DATA_DIR: path.join(rootDir, ".next-bench", "data"),
         NODE_OPTIONS: "--max-old-space-size=384",
         // Private throwaway instance on loopback: anonymous image overrides

@@ -47,7 +47,6 @@ ENV SHARP_CONCURRENCY=2
 ENV UV_THREADPOOL_SIZE=8
 ENV SHARP_CACHE_MEMORY_MB=64
 ENV PICTORIUM_DATA_DIR=/data
-ENV POSTERIUM_DATA_DIR=/data
 
 # In node:22-bookworm l'utente 'node' ha già uid 1000 / gid 1000,
 # che coincide esattamente con l'owner dello storage HF Spaces (persistenza distribuita).

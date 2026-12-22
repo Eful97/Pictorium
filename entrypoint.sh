@@ -102,4 +102,4 @@ if [ "$WARMUP_ENABLED" = "1" ]; then
   ) & )
 fi
 
-exec env PICTORIUM_DATA_DIR="$DATA_DIR" POSTERIUM_DATA_DIR="$DATA_DIR" node server.js
+exec env PICTORIUM_DATA_DIR="$DATA_DIR" node server.js

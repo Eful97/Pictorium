@@ -930,7 +930,6 @@ async function run() {
     const dataDir = path.join(rootDir, DIST_DIR, "data")
     const childEnv = {
       NEXT_DIST_DIR: DIST_DIR,
-      POSTERIUM_DATA_DIR: dataDir,
       PICTORIUM_DATA_DIR: dataDir,
       NODE_OPTIONS: "--max-old-space-size=384",
       // PORT esplicita: schedulePosterRefresh costruisce il self-fetch di
