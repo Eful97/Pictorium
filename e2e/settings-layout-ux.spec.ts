@@ -1,113 +1,26 @@
-import { test, expect, type Locator, type Page } from "@playwright/test"
-import { gotoPresetTab } from "./settings-tab"
+import { test, expect } from "@playwright/test"
 import { putDefaultsWithRetry } from "./defaults-retry"
+import {
+  FACTORY_SETUP,
+  seed,
+  putFactory,
+  getDefaults,
+  openSettings,
+  waitPreview,
+  setTab,
+  openMobilePanel,
+  expectCoherentSlotHeights,
+  slotBox,
+  expectNoOverflow,
+  expectFloatContained,
+} from "./settings-layout-helpers"
 
 // Settings layout UX acceptance (T1-T4, runtime only — no snapshots here):
 // responsive grid (portrait/landscape, no overflow), stable tab header slot,
 // mobile preview collapse, badge macro-groups, footer Fine + retry.
 // Deterministic: factory defaults per test + restore, mock server, no keys.
-
-const DEMO_PROFILE = "e2e-settings-layout"
-
-const FACTORY_SETUP = {
-  badgeStyle: "shadow",
-  rankingBadgeStyle: "default",
-  extraBadgeStyle: null,
-  badgeFont: "inter",
-  qualityBadgeStyle: "standard",
-  videoFormats: null,
-  blurEnabled: true,
-  blurIntensity: 20,
-  blurFade: 50,
-  blurDarkness: 30,
-  tintStrength: 20,
-  topShade: 50,
-  gradientHeight: 30,
-  topBadgeScale: 100,
-  topBadgeOffsetX: 0,
-  topBadgeOffsetY: 0,
-  genreBadgeScale: 100,
-  qualityBadgeScale: 100,
-  separateBadgeScale: 130,
-  separateBadgeOffsetX: 0,
-  separateBadgeOffsetY: 0,
-  networkLogoScale: 100,
-  genreBadgeOffsetX: 0,
-  genreBadgeOffsetY: 0,
-  qualityBadgeOffsetX: -10,
-  qualityBadgeOffsetY: 15,
-  networkLogoOffsetX: 0,
-  networkLogoOffsetY: 0,
-  globalBadges: true,
-  rankingBadges: true,
-  badgeGenre: true,
-  badgeYear: true,
-  badgeRating: true,
-  badgeQuality: true,
-  customRatings: true,
-  customRatingEndpoint: "",
-  customRatingApiKeyHeader: "",
-  ratingSources: ["imdb", "tmdb"],
-  separateRatings: false,
-  separateRatingsStyle: "column",
-  sashOrder: ["upcoming", "rank", "new", "award", "extra"],
-  networkLogo: true,
-  networkLogoPosition: "auto",
-  preRelease: false,
-  ribbonSide: "left",
-  ribbonEnabled: true,
-  posterShape: "poster",
-  region: "IT",
-  dateFormat: "locale",
-  episodeMetadataSource: "tmdb",
-  logoAlign: null,
-  logoScale: null,
-  logoOffsetX: null,
-  logoOffsetY: null,
-  defaultAutoRotateBackdrop: false,
-  defaultLandscapeFitEnabled: true,
-  defaultPortraitFitEnabled: true,
-  disableCleanPosters: false,
-  landscape: {
-    qualityBadgeOffsetX: 0,
-    qualityBadgeOffsetY: 0,
-  },
-}
-
-async function seed(page: Page, lang: string, theme: "dark" | "light" = "dark") {
-  await page.addInitScript(
-    ({ l, p, th }: { l: string; p: string; th: string }) => {
-      try {
-        localStorage.clear()
-        localStorage.setItem("pictorium_profile_id", p)
-        localStorage.setItem("pictorium_profile_stateless", "1")
-        localStorage.setItem("pictorium_onboarding_done", "true")
-        localStorage.setItem("preferred_lang", l)
-        localStorage.setItem("pictorium_ui_theme", th)
-        localStorage.setItem("tmdb_key", "mock-tmdb-key-0000000000")
-      } catch {}
-    },
-    { l: lang, p: DEMO_PROFILE, th: theme },
-  )
-}
-
-async function putFactory(page: Page) {
-  // Single boot: the first goto provides the fetch origin; the trailing
-  // reload is dropped (the test navigates right after). Each navigation
-  // boots ~11 GETs into the shared `defaults` bucket (30 burst, 3/sec
-  // refill), so redundant boots trip 429s across the serial file run.
-  // The PUT itself retries a legitimate 429 via the shared helper.
-  await page.goto("/")
-  await putDefaultsWithRetry(page, "setup defaults", FACTORY_SETUP)
-}
-
-async function getDefaults(page: Page): Promise<Record<string, unknown>> {
-  return page.evaluate(async () => {
-    const r = await fetch("/api/defaults")
-    if (!r.ok) throw new Error(`get defaults: ${r.status}`)
-    return (await r.json()) as Record<string, unknown>
-  })
-}
+// The mobile floating preview matrix lives in settings-mobile-float.spec.ts:
+// Playwright shards by file, and one file held up the whole CI run.
 
 test.beforeEach(async ({ page }) => {
   await putFactory(page)
@@ -130,89 +43,6 @@ test.afterEach(async ({ page }) => {
   const got = await getDefaults(page)
   expect(got).toMatchObject(FACTORY_SETUP)
 })
-
-async function openSettings(page: Page, dialogName: RegExp): Promise<Locator> {
-  // Proven pattern (settings-keyboard): single click, no open/close loop.
-  await page
-    .getByRole("button", { name: /Configura tutti i poster|Tutti i poster|Impostazioni|Configure all posters|All posters|Settings/i })
-    .filter({ visible: true })
-    .click({ timeout: 15_000 })
-  const dialog = page.getByRole("dialog", { name: dialogName }).filter({ visible: true })
-  await expect(dialog).toBeVisible({ timeout: 15_000 })
-  await gotoPresetTab(dialog)
-  return dialog
-}
-
-async function waitPreview(dialog: Locator) {
-  const image = dialog.getByAltText("Avatar").first()
-  await expect(image).toBeVisible({ timeout: 45_000 })
-  await expect
-    .poll(() => image.evaluate((el: HTMLImageElement) => el.naturalWidth), { timeout: 45_000 })
-    .toBeGreaterThan(0)
-}
-
-async function setTab(dialog: Locator, name: string, mobile: boolean) {
-  if (mobile) {
-    await dialog.locator("#mobile-settings-category").selectOption(name)
-  } else if (name === "Preferenze" || name === "Preferences" || name === "Dati & Cache" || name === "Data & Cache") {
-    // Secondary nav: compact aria-pressed buttons, never role=tab.
-    await dialog.getByRole("button", { name, exact: true }).click()
-  } else {
-    await dialog.getByRole("tab", { name, exact: true }).click()
-  }
-  await settleTabSwitch(dialog)
-}
-
-async function settleTabSwitch(dialog: Locator) {
-  await dialog.page().waitForTimeout(400)
-}
-
-async function openMobilePanel(page: Page): Promise<Locator> {
-  const panel = page.locator(".settings-panel:visible").first()
-  await page
-    .getByRole("button", { name: /Impostazioni/i })
-    .filter({ visible: true })
-    .click({ timeout: 15_000 })
-  await expect(panel).toBeVisible({ timeout: 15_000 })
-  await gotoPresetTab(panel)
-  return panel
-}
-
-// Slot heights from [primary, primary, secondary, secondary] tab visits.
-// Primary tabs share the format selector + its multi-line
-// `ui.formatTargetHint` (deliberate since 94540337), so the secondary text
-// title is legitimately shorter: compare like with like, and a secondary
-// slot must never grow past the primary one.
-function expectCoherentSlotHeights(shapes: Array<{ height: number }>) {
-  const [p1, p2, ...secondary] = shapes
-  expect(Math.abs(p2.height - p1.height)).toBeLessThanOrEqual(16)
-  for (const s of secondary) {
-    expect(Math.abs(s.height - secondary[0].height)).toBeLessThanOrEqual(16)
-    expect(s.height).toBeLessThanOrEqual(p1.height + 16)
-  }
-}
-
-async function slotBox(dialog: Locator) {
-  const slot = dialog.getByTestId("settings-tab-header-slot")
-  await expect(slot).toBeVisible()
-  const box = await slot.boundingBox()
-  expect(box).not.toBeNull()
-  return box!
-}
-
-async function expectNoOverflow(page: Page, dialog: Locator) {
-  const controls = dialog.getByTestId("settings-controls")
-  const flat = await controls.evaluate((el) => el.scrollWidth <= el.clientWidth + 1)
-  expect(flat).toBe(true)
-  const box = await dialog.boundingBox()
-  const vp = page.viewportSize()
-  expect(box).not.toBeNull()
-  expect(vp).not.toBeNull()
-  expect(box!.x).toBeGreaterThanOrEqual(-1)
-  expect(box!.y).toBeGreaterThanOrEqual(-1)
-  expect(box!.x + box!.width).toBeLessThanOrEqual(vp!.width + 1)
-  expect(box!.x + box!.width).toBeGreaterThan(0)
-}
 
 test.describe("desktop layout + header slot", () => {
   test("1280px IT: no overflow on every tab, coherent header slot", async ({ page }) => {
@@ -316,43 +146,6 @@ test.describe("desktop layout + header slot", () => {
 })
 
 test.describe("mobile collapse + groups + footer", () => {
-  // Floating-overlay geometry: the real mini poster stays fully inside the
-  // allowed body area (below the format selector, above the footer), inside
-  // the viewport, and never overlapping the Save button.
-  async function expectFloatContained(panel: Locator, page: Page) {
-    const float = panel.getByTestId("settings-preview")
-    const media = panel.getByTestId("defaults-preview-media")
-    const format = panel.getByTestId("format-target-selector")
-    const footer = panel.locator(".settings-dialog-footer")
-    const save = panel.getByTestId("settings-save")
-    const vp = page.viewportSize()!
-    const floatBox = (await float.boundingBox())!
-    const mediaBox = (await media.boundingBox())!
-    const formatBox = (await format.boundingBox())!
-    const footerBox = (await footer.boundingBox())!
-    const saveBox = (await save.boundingBox())!
-    // Mini poster fully below the format selector and above the footer…
-    expect(mediaBox.y).toBeGreaterThanOrEqual(formatBox.y + formatBox.height - 1)
-    expect(mediaBox.y + mediaBox.height).toBeLessThanOrEqual(footerBox.y + 1)
-    // …fully inside the viewport and inside its own float card…
-    expect(mediaBox.x).toBeGreaterThanOrEqual(0)
-    expect(mediaBox.x + mediaBox.width).toBeLessThanOrEqual(vp.width + 1)
-    expect(mediaBox.y).toBeGreaterThanOrEqual(0)
-    expect(mediaBox.y + mediaBox.height).toBeLessThanOrEqual(vp.height + 1)
-    expect(mediaBox.x).toBeGreaterThanOrEqual(floatBox.x - 1)
-    expect(mediaBox.x + mediaBox.width).toBeLessThanOrEqual(floatBox.x + floatBox.width + 1)
-    // …and the whole float (card + toolbar) above the footer, off the Save.
-    expect(floatBox.y).toBeGreaterThanOrEqual(0)
-    expect(floatBox.y + floatBox.height).toBeLessThanOrEqual(footerBox.y + 1)
-    const overlapsSave = !(
-      floatBox.x + floatBox.width <= saveBox.x ||
-      saveBox.x + saveBox.width <= floatBox.x ||
-      floatBox.y + floatBox.height <= saveBox.y ||
-      saveBox.y + saveBox.height <= floatBox.y
-    )
-    expect(overlapsSave).toBe(false)
-  }
-
   test("390x844 IT: minimize shrinks the float, controls keep full height, no extra fetch", async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 })
     await seed(page, "it")
@@ -513,171 +306,6 @@ test.describe("mobile collapse + groups + footer", () => {
     const d = await getDefaults(page)
     expect(d.badgeQuality).toBe(true)
   })
-
-  // Matrix split: ten independent cases (was one 10-combo loop overrunning
-  // the 60s test budget at the refill sleep with zero assertion failures).
-  // Each case runs the full original scenario for its viewport/theme.
-  const mobileFloatCombos: Array<{ width: number; height: number; theme: "dark" | "light" }> = []
-  for (const width of [320, 360, 390, 430]) {
-    mobileFloatCombos.push({ width, height: 568, theme: "dark" })
-    mobileFloatCombos.push({ width, height: 568, theme: "light" })
-  }
-  mobileFloatCombos.push({ width: 390, height: 700, theme: "dark" })
-  mobileFloatCombos.push({ width: 390, height: 700, theme: "light" })
-  for (const { width, height, theme } of mobileFloatCombos) {
-    test(`mobile floating preview: full poster in safe corners, tall controls (${width}x${height}, ${theme})`, async ({
-      page,
-    }) => {
-      // Read-only geometry (no server writes): no defaultsDirty flag.
-      // Track PUTs for this viewport/theme: this contract never stages a save.
-      const putUrls: string[] = []
-      page.on("request", (req) => {
-        if (req.method() === "PUT" && req.url().includes("/api/defaults")) putUrls.push(req.url())
-      })
-      await page.setViewportSize({ width, height })
-      await seed(page, "it", theme)
-      await page.goto("/")
-      await expect(page.getByPlaceholder(/cerca/i)).toBeVisible({ timeout: 30_000 })
-      const panel = await openMobilePanel(page)
-      await waitPreview(panel)
-      const float = panel.getByTestId("settings-preview")
-      const controls = panel.getByTestId("settings-controls")
-      const media = panel.getByTestId("defaults-preview-media")
-      await expect(float).toBeVisible()
-      // Default: floating overlay snapped bottom-right; single preview owner.
-      await expect(float).toHaveAttribute("data-floating", "true")
-      await expect(float).toHaveAttribute("data-corner", "br")
-      await expect(media).toHaveCount(1)
-      // The overlay consumes no layout: controls own a materially taller
-      // body than the old clipped strip ever left (~52px).
-      const minUseful = height >= 700 ? 260 : 180
-      const controlsBox = (await controls.boundingBox())!
-      expect(controlsBox.height).toBeGreaterThanOrEqual(minUseful)
-      // Portrait keeps the 2/3 ratio, fully visible in the safe area.
-      const mediaBox = (await media.boundingBox())!
-      expect(mediaBox.width).toBeGreaterThan(0)
-      expect(mediaBox.height / mediaBox.width).toBeGreaterThan(1.3)
-      expect(mediaBox.height / mediaBox.width).toBeLessThan(1.7)
-      await expectFloatContained(panel, page)
-      await expectNoOverflow(page, panel)
-      // Save stays visible + reachable via the safe-area footer (mobile
-      // footer contract: global Save + sync status, no Done button).
-      await expect(panel.getByTestId("settings-save")).toBeVisible()
-      await expect(panel.getByTestId("settings-save-status")).toBeVisible()
-      // Landscape edit target: 16/9 bounds, same safe-area containment.
-      await panel.getByTestId("format-target-landscape").click()
-      await page.waitForTimeout(400)
-      const landBox = (await media.boundingBox())!
-      expect(landBox.width / landBox.height).toBeGreaterThan(1.5)
-      expect(landBox.width / landBox.height).toBeLessThan(1.9)
-      await expectFloatContained(panel, page)
-      await expectNoOverflow(page, panel)
-      await expect(panel.getByTestId("settings-save")).toBeVisible()
-      // Landscape zoom: the same overlay shows the true 16/9 image fully
-      // contained, then closes without any PUT.
-      await panel.getByTestId("defaults-preview-zoom-open").click()
-      const landDialogs = page.getByRole("dialog")
-      await expect(landDialogs).toHaveCount(2)
-      const landZoom = page.locator('[role="dialog"][aria-labelledby="defaults-preview-zoom-title"]')
-      await expect(landZoom).toBeVisible()
-      const enlargedLand = landZoom.getByAltText("Avatar")
-      await expect(enlargedLand).toHaveCount(1)
-      await expect(enlargedLand).toBeVisible()
-      // Decode wait (same pattern as waitPreview): visibility alone can pass
-      // on the alt-text placeholder box before the blob decodes.
-      await expect
-        .poll(() => enlargedLand.evaluate((el: HTMLImageElement) => el.naturalWidth), { timeout: 45_000 })
-        .toBeGreaterThan(0)
-      const naturalLand = await enlargedLand.evaluate((el: HTMLImageElement) => ({
-        w: el.naturalWidth, h: el.naturalHeight,
-      }))
-      expect(naturalLand.w).toBeGreaterThan(0)
-      expect(naturalLand.w / naturalLand.h).toBeGreaterThan(1.5)
-      expect(naturalLand.w / naturalLand.h).toBeLessThan(1.9)
-      const enlargedLandBox = (await enlargedLand.boundingBox())!
-      const vpLand = page.viewportSize()!
-      expect(enlargedLandBox.x).toBeGreaterThanOrEqual(-1)
-      expect(enlargedLandBox.x + enlargedLandBox.width).toBeLessThanOrEqual(vpLand.width + 1)
-      expect(enlargedLandBox.y).toBeGreaterThanOrEqual(-1)
-      expect(enlargedLandBox.y + enlargedLandBox.height).toBeLessThanOrEqual(vpLand.height + 1)
-      await page.keyboard.press("Escape")
-      await expect(landDialogs).toHaveCount(1)
-      await expect(media).toBeVisible()
-      await panel.getByTestId("format-target-portrait").click()
-      await page.waitForTimeout(400)
-      // Pointer drag snaps to the nearest safe corner (bottom-left here),
-      // staying contained and off the Save.
-      const from = (await float.boundingBox())!
-      await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2)
-      await page.mouse.down()
-      await page.mouse.move(width / 4, height - 80, { steps: 10 })
-      await page.mouse.up()
-      await expect(float).toHaveAttribute("data-corner", "bl")
-      await expectFloatContained(panel, page)
-      // Scrolling the controls never moves the float (stays visible).
-      const floatBeforeScroll = await float.boundingBox()
-      await controls.evaluate((el) => { el.scrollTop = el.scrollHeight })
-      await page.waitForTimeout(300)
-      const floatAfterScroll = await float.boundingBox()
-      expect(Math.abs(floatAfterScroll!.x - floatBeforeScroll!.x)).toBeLessThanOrEqual(2)
-      expect(Math.abs(floatAfterScroll!.y - floatBeforeScroll!.y)).toBeLessThanOrEqual(2)
-      // Keyboard corner cycle returns toward the top (bl -> tl).
-      const cornerBtn = panel.getByTestId("floating-preview-corner")
-      await cornerBtn.focus()
-      await page.keyboard.press("Enter")
-      await expect(float).toHaveAttribute("data-corner", "tl")
-      await expectFloatContained(panel, page)
-      // Tap the thumbnail: the large preview fits the viewport with the
-      // full image ratio, then closes without any PUT.
-      await panel.getByTestId("defaults-preview-zoom-open").click()
-      const dialogs = page.getByRole("dialog")
-      await expect(dialogs).toHaveCount(2)
-      // Scope to the zoom overlay via its labelledby identity (the settings
-      // shell uses settings-dialog-title): a page-wide nth() matches the
-      // background home scroller's Avatar cards instead of the zoom image.
-      const zoomDialog = page.locator('[role="dialog"][aria-labelledby="defaults-preview-zoom-title"]')
-      await expect(zoomDialog).toBeVisible()
-      const enlarged = zoomDialog.getByAltText("Avatar")
-      await expect(enlarged).toHaveCount(1)
-      await expect(enlarged).toBeVisible()
-      // Decode wait (same pattern as waitPreview): visibility alone can pass
-      // on the alt-text placeholder box before the blob decodes.
-      await expect
-        .poll(() => enlarged.evaluate((el: HTMLImageElement) => el.naturalWidth), { timeout: 45_000 })
-        .toBeGreaterThan(0)
-      const natural = await enlarged.evaluate((el: HTMLImageElement) => ({
-        w: el.naturalWidth, h: el.naturalHeight,
-      }))
-      expect(natural.w).toBeGreaterThan(0)
-      expect(natural.h / natural.w).toBeGreaterThan(1.3)
-      expect(natural.h / natural.w).toBeLessThan(1.7)
-      // The zoom modal scrolls: on short viewports the editor toolbar sits above
-      // the poster, so bring the image into view before measuring containment.
-      await enlarged.scrollIntoViewIfNeeded()
-      const enlargedBox = (await enlarged.boundingBox())!
-      const vp = page.viewportSize()!
-      expect(enlargedBox.x).toBeGreaterThanOrEqual(-1)
-      expect(enlargedBox.x + enlargedBox.width).toBeLessThanOrEqual(vp.width + 1)
-      expect(enlargedBox.y).toBeGreaterThanOrEqual(-1)
-      expect(enlargedBox.y + enlargedBox.height).toBeLessThanOrEqual(vp.height + 1)
-      await page.keyboard.press("Escape")
-      await expect(dialogs).toHaveCount(1)
-      await expect(media).toBeVisible()
-      // Minimize then restore via pointer: same single owner throughout.
-      await panel.getByTestId("floating-preview-minimize").click()
-      await expect(media).toBeHidden()
-      await panel.getByTestId("floating-preview-restore").click()
-      await expect(media).toBeVisible()
-      await expect(media).toHaveCount(1)
-      await page.screenshot({ path: `artifacts/settings-mobile-float-${width}x${height}-${theme}.png` })
-      // Clean session: the header back button closes with no guard dialog.
-      await panel.getByRole("button", { name: "Indietro", exact: true }).click()
-      await expect(panel).toBeHidden()
-      // Refill window for the shared defaults bucket before the next boot.
-      await page.waitForTimeout(1000)
-      expect(putUrls).toEqual([])
-    })
-  }
 
   test("footer retry recovers a failed PUT (single-instance namespace)", async ({ page }) => {
     // This test writes non-factory server state (switch + retry PUTs).

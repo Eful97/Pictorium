@@ -174,9 +174,10 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # 5, not 3: Playwright splits by file and test count, and with 3 one
-        # shard took twice as long as the others.
-        shard: [1, 2, 3, 4, 5]
+        # Playwright splits by file and test count. 6 is what keeps the two
+        # slowest files (settings-layout-ux, settings-mobile-float) apart:
+        # check with `playwright test --list --shard=N/6` before changing it.
+        shard: [1, 2, 3, 4, 5, 6]
     steps:
       # A failed OR skipped changes job must fail this gate, never skip it.
       - name: Change detection must be green
@@ -193,7 +194,7 @@ jobs:
         if: needs.changes.outputs.code == 'true'
       - run: npx playwright install --with-deps chromium
         if: needs.changes.outputs.code == 'true'
-      - run: npx playwright test --shard=${{ matrix.shard }}/5 'e2e/(?!pictorium-visual|pictorium-parity|card-layout|colored-light-text)'
+      - run: npx playwright test --shard=${{ matrix.shard }}/6 'e2e/(?!pictorium-visual|pictorium-parity|card-layout|colored-light-text)'
         if: needs.changes.outputs.code == 'true'
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: failure() && needs.changes.outputs.code == 'true'
