@@ -35,8 +35,10 @@ export const SETTINGS_SEARCH_INDEX: ReadonlyArray<{ key: string; tab: SettingsTa
   { key: "ui.sepColor", tab: "badge" },
   { key: "ui.separateNativeScale", tab: "information" },
   // Tag & reti
-  { key: "ui.networkLogo", tab: "tags" },
+  { key: "ui.networkLogo", tab: "information" },
   { key: "ui.settingsTabTagsNetworks", tab: "tags" },
+  { key: "ui.tagExclusionsTitle", tab: "tags" },
+  { key: "ui.networkExclusionsTitle", tab: "tags" },
   // Trasforma / Posizione
   { key: "ui.blurSection", tab: "trasforma" },
   { key: "ui.darkness", tab: "trasforma" },
@@ -48,6 +50,7 @@ export const SETTINGS_SEARCH_INDEX: ReadonlyArray<{ key: string; tab: SettingsTa
   // Preferenze
   { key: "ui.chooseLanguage", tab: "prefs" },
   { key: "ui.region", tab: "prefs" },
+  { key: "ui.preRegion2Label", tab: "prefs" },
   { key: "ui.dateFormat", tab: "prefs" },
   { key: "ui.episodeMetadataSource", tab: "prefs" },
   { key: "ui.episodeThumbnails", tab: "prefs" },
@@ -55,7 +58,19 @@ export const SETTINGS_SEARCH_INDEX: ReadonlyArray<{ key: string; tab: SettingsTa
   { key: "ui.autoRotate", tab: "prefs" },
   { key: "ui.commonAppearance", tab: "prefs" },
   { key: "ui.uiAccentDynamic", tab: "prefs" },
+  // Cataloghi
+  { key: "ui.hideUnreleasedMovies", tab: "catalogs" },
+  { key: "ui.seasonalKeywordsTitle", tab: "catalogs" },
+  { key: "ui.seasonalHalloweenKeywords", tab: "catalogs" },
+  { key: "ui.seasonalChristmasKeywords", tab: "catalogs" },
+  { key: "ui.priorityNames", tab: "catalogs" },
+  // Spazio (solo dove la tab esiste)
+  { key: "ui.userSpaceTitle", tab: "spazio" },
+  { key: "ui.userKeysTitle", tab: "spazio" },
   // Dati & cache
+  { key: "ui.configureKeys", tab: "data" },
+  { key: "ui.repeatSetup", tab: "data" },
+  { key: "ui.cacheDiagnostics", tab: "data" },
   { key: "ui.exportJson", tab: "data" },
   { key: "ui.importJson", tab: "data" },
   { key: "ui.settingsTabData", tab: "data" },

@@ -193,6 +193,7 @@ export function usePictorium(): PictoriumCtx {
     removeCustomCatalog: removeCustomCatalogBase,
     toggleCustomCatalog,
     catalogsSyncNonce,
+    waitForCatalogSync,
     disabledCatalogIds,
     setDisabledCatalogIds,
     toggleBuiltinCatalog,
@@ -924,7 +925,7 @@ export function usePictorium(): PictoriumCtx {
     uiAccent, setUiAccent,
     serviceErrors, setServiceErrors,
     hasNetflixRank,
-    customCatalogs, setCustomCatalogs, addCustomCatalog, removeCustomCatalog, toggleCustomCatalog, catalogsSyncNonce,
+    customCatalogs, setCustomCatalogs, addCustomCatalog, removeCustomCatalog, toggleCustomCatalog, catalogsSyncNonce, waitForCatalogSync,
     disabledCatalogIds, setDisabledCatalogIds, toggleBuiltinCatalog,
     homeDisabledCatalogIds, setHomeDisabledCatalogIds, toggleCatalogHome,
     catalogOrder, setCatalogOrder, moveCatalog,
@@ -968,7 +969,7 @@ export function usePictorium(): PictoriumCtx {
     customCatalogs, disabledCatalogIds, homeDisabledCatalogIds, catalogOrder, catalogRenames, catalogShapes,
     catalogShowEmojis, hideUnreleasedMovies, seasonalHalloweenKeywords, seasonalChristmasKeywords,
     streamingSelections,
-    rankingSourceMovie, rankingSourceSeries, rankSourceNonce, catalogsSyncNonce, localConfigToken,
+    rankingSourceMovie, rankingSourceSeries, rankSourceNonce, catalogsSyncNonce, waitForCatalogSync, localConfigToken,
     localConfigTokenStatus,
   ])
 }

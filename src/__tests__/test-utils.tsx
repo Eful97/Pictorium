@@ -154,6 +154,7 @@ export const MOCK_CTX: PictoriumCtx = {
   removeCustomCatalog: stubFn,
   toggleCustomCatalog: stubFn,
   catalogsSyncNonce: 0,
+  waitForCatalogSync: async () => true,
   disabledCatalogIds: [],
   setDisabledCatalogIds: stubFn,
   toggleBuiltinCatalog: stubFn,

@@ -31,6 +31,7 @@ import { PresetStagingContext, enqueuePresetOp, flushPresetOps, type PresetOp, t
 import { isMultiUserServer } from "@/lib/guest-guard"
 import { currentPathUuid } from "@/lib/user-token"
 import { consumeSettingsTab } from "@/lib/settings-tab"
+import { revealSetting } from "@/lib/reveal-setting"
 import {
   SlidersHorizontal,
   Move,
@@ -190,7 +191,18 @@ export function SettingsPanel({ setSettingsOpen, exportData, importData, mobile 
     refreshKey: presetRefreshKey,
     enqueue: (op) => setPresetOps((prev) => enqueuePresetOp(prev, op)),
   }), [presetOps, presetRefreshKey])
-  const stagedCatalogDirty = seasonalDirty || hideUnreleasedDirty || presetOps.length > 0
+  // Catalog drafts land locally first: when the server refuses them the panel
+  // stays dirty until a later PUT is acknowledged (nonce moves on), also when
+  // the retry comes from the catalog warning toast.
+  const catalogsSyncNonce = usePSelector((v) => v.catalogsSyncNonce)
+  const catalogsSyncNonceRef = useRef(catalogsSyncNonce)
+  catalogsSyncNonceRef.current = catalogsSyncNonce
+  const waitForCatalogSync = usePSelector((v) => v.waitForCatalogSync)
+  const [catalogSyncFailedAt, setCatalogSyncFailedAt] = useState<number | null>(null)
+  const catalogSyncFailed = catalogSyncFailedAt !== null && catalogSyncFailedAt === catalogsSyncNonce
+  const [savingExtras, setSavingExtras] = useState(false)
+  const saving = session.saving || savingExtras
+  const stagedCatalogDirty = seasonalDirty || hideUnreleasedDirty || catalogSyncFailed || presetOps.length > 0
   // Returns false (and keeps the unsent operations) when a request fails.
   const flushStagedPresets = useCallback(async (): Promise<boolean> => {
     if (presetOps.length === 0) return true
@@ -225,6 +237,7 @@ export function SettingsPanel({ setSettingsOpen, exportData, importData, mobile 
     setPresetOps([])
     setHideUnreleasedDraft(null)
     setSeasonalDraft(null)
+    setCatalogSyncFailedAt(null)
     setSeasonalSaved(false)
     setSeasonalResetNonce((nonce) => nonce + 1)
   }, [])
@@ -236,18 +249,31 @@ export function SettingsPanel({ setSettingsOpen, exportData, importData, mobile 
     return () => window.removeEventListener("resize", update)
   }, [])
 
-  // Fresh open (no deep-link request) lands on Preferenze; an explicit
+  // Fresh open (no deep-link request) lands on Preset; an explicit
   // requested tab still wins at mount and through the effect below.
-  const [activeTab, setActiveTab] = useState<TabId>(() => normalizeTab(consumeSettingsTab()) ?? "preset")
+  const [requestedTab] = useState(() => normalizeTab(consumeSettingsTab()))
+  const [activeTab, setActiveTab] = useState<TabId>(requestedTab ?? "preset")
   useEffect(() => {
-    const requested = normalizeTab(consumeSettingsTab())
-    if (requested) setActiveTab(requested)
+    const requested = normalizeTab(consumeSettingsTab()) ?? requestedTab
+    if (!requested) return
+    setActiveTab(requested)
+    // A link to a poster tab needs a poster format: Miniature has no such tab.
+    if (editTargetShape === "thumbnail" && PRIMARY_TABS.some((tab) => tab.id === requested)) setEditTargetShape("portrait")
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- mount only
   }, [])
   // Mobile: barra tab in basso con pillola; le tab secondarie stanno nel menu "Altro".
   const [originStyle] = useState(readModalOrigin)
   useEffect(() => { consumeModalOrigin() }, [])
   const [moreOpen, setMoreOpen] = useState(false)
   const isPrimaryTabId = PRIMARY_TABS.some((tab) => tab.id === activeTab)
+  // Miniature has one panel, so the nav shows one entry instead of seven tabs
+  // with the same content. It carries the last poster tab's id: leaving
+  // Miniature returns there.
+  const lastPrimaryTabRef = useRef<PrimaryTabId>("preset")
+  if (isPrimaryTabId) lastPrimaryTabRef.current = activeTab as PrimaryTabId
+  const primaryTabs: typeof PRIMARY_TABS = editTargetShape === "thumbnail"
+    ? [{ id: lastPrimaryTabRef.current, labelKey: "ui.episodeThumbnails", icon: Clapperboard }]
+    : PRIMARY_TABS
   const mobileTabPill = useNavPill(isPrimaryTabId ? activeTab : "more", "rounded-full nav-pill-glass")
   const moreRef = useRef<HTMLDivElement>(null)
   useEffect(() => {
@@ -293,12 +319,28 @@ export function SettingsPanel({ setSettingsOpen, exportData, importData, mobile 
     if (tab === activeTab) return
     setActiveTab(tab)
   }
+  // Search result: open the tab in a format that has the control, then bring
+  // the control into view (the effect runs after that tab has rendered).
+  const [revealLabel, setRevealLabel] = useState<string | null>(null)
+  useEffect(() => {
+    if (revealLabel === null) return
+    const body = settingsRef.current?.querySelector<HTMLElement>('[data-testid="settings-body"]')
+    if (body) revealSetting(body, revealLabel)
+    setRevealLabel(null)
+  }, [revealLabel])
+  const requestSearchPick = (tab: string, label: string) => {
+    const target = resolveSearchTab(tab)
+    if (!target) return
+    if (editTargetShape === "thumbnail" && PRIMARY_TABS.some((x) => x.id === target)) setEditTargetShape("portrait")
+    requestTabChange(target)
+    setRevealLabel(label)
+  }
   const requestShapeChange = (shape: EditTargetShape) => {
     if (shape === editTargetShape) return
     setEditTargetShape(shape)
   }
   const requestClose = () => {
-    if (session.saving) return
+    if (saving) return
     if (session.dirty || stagedCatalogDirty) {
       setPendingNav({ kind: "close" })
       return
@@ -306,7 +348,7 @@ export function SettingsPanel({ setSettingsOpen, exportData, importData, mobile 
     doClose()
   }
   const requestAction = (run: () => void) => {
-    if (session.saving) return
+    if (saving) return
     if (session.dirty || stagedCatalogDirty) {
       setPendingNav({ kind: "action", run })
       return
@@ -319,7 +361,7 @@ export function SettingsPanel({ setSettingsOpen, exportData, importData, mobile 
   requestActionRef.current = requestAction
 
   const resolvePendingNav = (mode: "discard" | "keep") => {
-    if (session.saving) return
+    if (saving) return
     if (mode === "keep" || !pendingNav) {
       setPendingNav(null)
       return
@@ -339,38 +381,44 @@ export function SettingsPanel({ setSettingsOpen, exportData, importData, mobile 
     setPendingNav(null)
   }, [])
 
-  // Save-then-exit (or save-then-action): a single staged PUT through the
-  // shared session. Close/action runs ONLY on save ACK; a failed save keeps
-  // the modal open with the draft intact so the user can retry. The session
-  // itself drops concurrent saves (busy) and the buttons stay disabled while
-  // saving (double-click guard). Conflict disables save: the draft is never
-  // secretly overwritten — discard/rebase recovers explicitly.
-  const handlePendingSave = async () => {
-    if (session.saving || session.conflict || !pendingNav) return
-    // Nothing to PUT when only the staged seasonal draft is dirty: the
-    // session save stays skipped and the canonical seasonal persistence runs
-    // below (same endpoint, same Save action).
-    if (session.dirty) {
-      const res = await session.save()
-      if (!res.ok) {
-        toast.error(t("ui.saveError"))
-        return
-      }
-    }
-    if (seasonalDirty && seasonalDraft) {
-      applySeasonalDraft(seasonalDraft)
-      setSeasonalDraft(null)
-      setSeasonalSaved(true)
-    }
-    if (hideUnreleasedDirty) {
-      applyHideUnreleasedDraft()
-      setSeasonalSaved(true)
-    }
-    if (!(await flushStagedPresets())) {
+  // The only save path (footer Save + exit modal): one staged PUT through the
+  // shared session, then the catalog drafts, then the queued preset ops.
+  // Resolves true only when the server acknowledged every part; a failure
+  // keeps the page dirty so the same button retries. Conflict disables save:
+  // the draft is never secretly overwritten — discard/rebase recovers.
+  const saveAll = async (): Promise<boolean> => {
+    if (session.dirty && !(await session.save()).ok) {
       toast.error(t("ui.saveError"))
-      return
+      return false
+    }
+    if (seasonalDirty || hideUnreleasedDirty || catalogSyncFailed) {
+      if (seasonalDirty && seasonalDraft) applySeasonalDraft(seasonalDraft)
+      setSeasonalDraft(null)
+      applyHideUnreleasedDraft()
+      setSavingExtras(true)
+      const ok = await waitForCatalogSync()
+      setSavingExtras(false)
+      setCatalogSyncFailedAt(ok ? null : catalogsSyncNonceRef.current)
+      // The catalog owner already shows its own warning, with a Retry action.
+      if (!ok) return false
+      setSeasonalSaved(true)
+    }
+    setSavingExtras(true)
+    const presetsOk = await flushStagedPresets()
+    setSavingExtras(false)
+    if (!presetsOk) {
+      toast.error(t("ui.saveError"))
+      return false
     }
     toast.success(t("ui.saved"))
+    return true
+  }
+
+  // Save-then-exit (or save-then-action): close/action runs ONLY on save ACK;
+  // a failed save keeps the modal open so the user can retry.
+  const handlePendingSave = async () => {
+    if (saving || session.conflict || !pendingNav) return
+    if (!(await saveAll())) return
     const nav = pendingNav
     setPendingNav(null)
     if (nav.kind === "action") {
@@ -410,7 +458,7 @@ export function SettingsPanel({ setSettingsOpen, exportData, importData, mobile 
       if (e.key === "Escape") {
         e.preventDefault()
         e.stopPropagation()
-        if (!session.saving) setPendingNav(null)
+        if (!saving) setPendingNav(null)
         return
       }
       if (e.key === "Enter") {
@@ -444,7 +492,7 @@ export function SettingsPanel({ setSettingsOpen, exportData, importData, mobile 
         restoreFocusRef.current.focus()
       }
     }
-  }, [pendingNav, session.saving])
+  }, [pendingNav, saving])
 
   // Single focus owner for both viewports: capture the opener once (never
   // re-capture after first mount), initial focus on open, Tab trap inside
@@ -567,40 +615,17 @@ export function SettingsPanel({ setSettingsOpen, exportData, importData, mobile 
     return () => window.removeEventListener("pictorium:settings-space-tab", onSpaceTab)
   }, [])
 
-  // Single global Save: one staged PUT, stays on the page, short toasts.
-  // Error retains the editable draft (session-owned). A seasonal-only draft
-  // skips the session PUT and lands through the canonical catalog writer.
+  // Single global Save: stays on the page, short toasts.
   const handleSave = async () => {
-    if (session.saving) return
-    if (session.dirty) {
-      const res = await session.save()
-      if (!res.ok) {
-        toast.error(t("ui.saveError"))
-        return
-      }
-    }
-    if (seasonalDirty && seasonalDraft) {
-      applySeasonalDraft(seasonalDraft)
-      setSeasonalDraft(null)
-      setSeasonalSaved(true)
-    }
-    if (hideUnreleasedDirty) {
-      applyHideUnreleasedDraft()
-      setSeasonalSaved(true)
-    }
-    if (!(await flushStagedPresets())) {
-      toast.error(t("ui.saveError"))
-      return
-    }
-    toast.success(t("ui.saved"))
+    if (!saving) await saveAll()
   }
   const statusDirty = session.dirty || stagedCatalogDirty
-  const saveDisabled = !statusDirty || session.saving || session.conflict
-  const syncStatusText = session.saving
+  const saveDisabled = !statusDirty || saving || session.conflict
+  const syncStatusText = saving
     ? t("ui.syncing")
     : session.conflict
       ? t("ui.settingsConflict")
-      : session.result !== null && !session.result.ok
+      : catalogSyncFailed || (session.result !== null && !session.result.ok)
         ? t("ui.saveError")
         : statusDirty
           ? t("ui.unsavedChanges")
@@ -619,18 +644,7 @@ export function SettingsPanel({ setSettingsOpen, exportData, importData, mobile 
   // Miniature mode: poster-only panels stay mounted but inactive, and the
   // compact thumbnail section owns the visual tabs (never dead toggles).
   const thumbnailTarget = editTargetShape === "thumbnail"
-  // Every primary tab shows the thumbnail controls in Miniature mode: the
-  // poster panels are hidden there, so leaving one tab empty (Tags) would be a
-  // dead surface. Tags/Networks itself is poster-only and stays hidden.
-  const thumbnailControlsActive =
-    thumbnailTarget &&
-    (activeTab === "preset" ||
-      activeTab === "poster" ||
-      activeTab === "information" ||
-      activeTab === "badge" ||
-      activeTab === "tags" ||
-      activeTab === "transform" ||
-      activeTab === "position")
+  const thumbnailControlsActive = thumbnailTarget && isPrimary
 
   // Mobile: formato (verticale/orizzontale/miniature) come pillola a sole icone nell'header.
   const formatPill = useNavPill(editTargetShape, "rounded-full nav-pill-glass")
@@ -679,7 +693,7 @@ export function SettingsPanel({ setSettingsOpen, exportData, importData, mobile 
           className="relative flex items-center gap-0.5 p-1 rounded-full border border-white/10 bg-zinc-950/70 backdrop-blur-2xl shadow-[0_8px_30px_rgba(0,0,0,0.5),inset_0_1px_0_rgba(255,255,255,0.08)]"
         >
           {mobileTabPill.pill}
-          {PRIMARY_TABS.map((tab) => {
+          {primaryTabs.map((tab) => {
             const Icon = tab.icon
             const isActive = activeTab === tab.id
             return (
@@ -730,7 +744,7 @@ export function SettingsPanel({ setSettingsOpen, exportData, importData, mobile 
         className="sr-only sm:hidden"
       >
         <optgroup label={t("ui.settingsGroupPrimary")}>
-          {PRIMARY_TABS.map((tab) => (
+          {primaryTabs.map((tab) => (
             <option key={tab.id} value={tab.id}>{t(tab.labelKey)}</option>
           ))}
         </optgroup>
@@ -747,7 +761,7 @@ export function SettingsPanel({ setSettingsOpen, exportData, importData, mobile 
         aria-label={t("ui.settingsTitle")}
         className="hidden sm:flex border-b border-white/10 px-3 sm:px-6 bg-white/[0.02] gap-1 overflow-x-auto scrollbar-none lg:flex-col lg:border-b-0 lg:px-2 lg:py-2 lg:bg-transparent lg:overflow-visible"
       >
-        {PRIMARY_TABS.map((tab) => {
+        {primaryTabs.map((tab) => {
           const Icon = tab.icon
           const isActive = activeTab === tab.id
           return (
@@ -800,10 +814,8 @@ export function SettingsPanel({ setSettingsOpen, exportData, importData, mobile 
         })}
       </div>
       <SettingsSearch
-        onPick={(tab) => {
-          const target = resolveSearchTab(tab)
-          if (target) requestTabChange(target)
-        }}
+        onPick={requestSearchPick}
+        isTabAvailable={(tab) => tab !== "spazio" || showSpaceTab}
         tabLabel={(tab) => {
           const id = resolveSearchTab(tab)
           const def = [...PRIMARY_TABS, ...SECONDARY_TABS].find((x) => x.id === id)
@@ -907,7 +919,7 @@ export function SettingsPanel({ setSettingsOpen, exportData, importData, mobile 
   // (label "Save and continue"), discard closes then runs the action,
   // continue drops the pending action and keeps the edits.
   const pendingIsAction = pendingNav?.kind === "action"
-  const pendingSaveFailed = session.result !== null && !session.result.ok
+  const pendingSaveFailed = catalogSyncFailed || (session.result !== null && !session.result.ok)
   const pendingDialog = (
     <Modal
       isOpen={pendingNav !== null}
@@ -928,10 +940,10 @@ export function SettingsPanel({ setSettingsOpen, exportData, importData, mobile 
           {t("ui.settingsUnsavedHint")}
         </p>
       </div>
-      {session.saving && (
+      {saving && (
         <p role="status" className="text-xs text-zinc-300">{t("ui.saving")}</p>
       )}
-      {pendingSaveFailed && !session.saving && (
+      {pendingSaveFailed && !saving && (
         <p role="alert" data-testid="settings-dirty-error" className="text-xs text-red-300 font-semibold">
           {t("ui.saveError")}
         </p>
@@ -943,11 +955,11 @@ export function SettingsPanel({ setSettingsOpen, exportData, importData, mobile 
         <button
           type="button"
           data-testid="settings-dirty-save"
-          disabled={session.saving || session.conflict}
+          disabled={saving || session.conflict}
           onClick={handlePendingSave}
           className="w-full min-h-[44px] rounded-xl bg-accent-orange hover:bg-accent-orange/90 disabled:opacity-40 text-xs sm:text-sm font-semibold text-white cursor-pointer disabled:cursor-not-allowed touch-manipulation"
         >
-          {session.saving
+          {saving
             ? t("ui.saving")
             : pendingIsAction
               ? t("ui.settingsSaveAndContinue")
@@ -957,7 +969,7 @@ export function SettingsPanel({ setSettingsOpen, exportData, importData, mobile 
           ref={continueRef}
           type="button"
           data-testid="settings-dirty-continue"
-          disabled={session.saving}
+          disabled={saving}
           onClick={() => resolvePendingNav("keep")}
           className="w-full min-h-[44px] rounded-xl bg-white/10 hover:bg-white/20 disabled:opacity-40 text-xs sm:text-sm font-semibold text-zinc-100 cursor-pointer disabled:cursor-not-allowed touch-manipulation"
         >
@@ -966,7 +978,7 @@ export function SettingsPanel({ setSettingsOpen, exportData, importData, mobile 
         <button
           type="button"
           data-testid="settings-dirty-discard"
-          disabled={session.saving}
+          disabled={saving}
           onClick={() => resolvePendingNav("discard")}
           className="w-full min-h-[44px] rounded-xl bg-transparent hover:bg-white/10 disabled:opacity-40 text-xs sm:text-sm font-semibold text-zinc-400 hover:text-zinc-100 border border-white/10 cursor-pointer disabled:cursor-not-allowed touch-manipulation"
         >
@@ -983,7 +995,7 @@ export function SettingsPanel({ setSettingsOpen, exportData, importData, mobile 
       <button
         type="button"
         data-testid="settings-conflict-discard"
-        disabled={session.saving}
+        disabled={saving}
         onClick={() => {
           session.discard()
           resetSeasonalDraft()
@@ -1005,7 +1017,7 @@ export function SettingsPanel({ setSettingsOpen, exportData, importData, mobile 
           <button
             type="button"
             data-testid="settings-reset-all"
-            disabled={session.saving}
+            disabled={saving}
             onClick={() => {
               session.resetToFactory()
               toast.info(t("ui.settingsResetAllStaged"))
@@ -1028,7 +1040,7 @@ export function SettingsPanel({ setSettingsOpen, exportData, importData, mobile 
           onClick={handleSave}
           className="flex items-center justify-center gap-2 px-5 py-2.5 min-h-[44px] h-11 rounded-xl text-xs sm:text-sm font-semibold bg-accent-orange hover:bg-accent-orange/90 disabled:bg-white/[0.08] disabled:hover:bg-white/[0.08] disabled:text-zinc-500 disabled:shadow-none text-white shadow-lg shadow-accent-orange/25 active:scale-95 transition cursor-pointer disabled:cursor-not-allowed touch-manipulation"
         >
-          <span>{session.saving ? t("ui.saving") : t("ui.settingsSaveChanges")}</span>
+          <span>{saving ? t("ui.saving") : t("ui.settingsSaveChanges")}</span>
         </button>
       </div>
     </div>
@@ -1053,7 +1065,7 @@ export function SettingsPanel({ setSettingsOpen, exportData, importData, mobile 
   const stagedPrimary = (
     <PresetStagingContext.Provider value={presetStaging}>
     <PosterEditorValueOverride value={session.value}>
-      <div className={`relative flex-1 min-h-0 ${showPreview && mobileViewport !== true ? (previewIsLandscape ? "flex flex-col md:grid md:grid-cols-[minmax(0,1fr)_minmax(300px,40%)] md:grid-rows-[minmax(0,1fr)] lg:grid-cols-[minmax(0,1fr)_minmax(360px,44%)]" : "flex flex-col md:grid md:grid-cols-[minmax(0,1fr)_minmax(220px,32%)] md:grid-rows-[minmax(0,1fr)] lg:grid-cols-[minmax(0,1fr)_minmax(280px,38%)]") : "flex flex-col"}`}>
+      <div data-testid="settings-body" className={`relative flex-1 min-h-0 ${showPreview && mobileViewport !== true ? (previewIsLandscape ? "flex flex-col md:grid md:grid-cols-[minmax(0,1fr)_minmax(300px,40%)] md:grid-rows-[minmax(0,1fr)] lg:grid-cols-[minmax(0,1fr)_minmax(360px,44%)]" : "flex flex-col md:grid md:grid-cols-[minmax(0,1fr)_minmax(220px,32%)] md:grid-rows-[minmax(0,1fr)] lg:grid-cols-[minmax(0,1fr)_minmax(280px,38%)]") : "flex flex-col"}`}>
         {showPreview && (
           <FloatingPreview
             corner={previewCorner}
@@ -1194,7 +1206,7 @@ export function SettingsPanel({ setSettingsOpen, exportData, importData, mobile 
         type="button"
         aria-label={t("ui.back")}
         title={t("ui.back")}
-        disabled={session.saving}
+        disabled={saving}
         onClick={requestClose}
         className="shrink-0 rounded-full bg-white/[0.08] border border-white/10 text-zinc-200 hover:text-white active:scale-90 transition duration-150 min-h-[44px] min-w-[44px] inline-flex items-center justify-center touch-manipulation cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
       >
@@ -1304,7 +1316,7 @@ export function SettingsPanel({ setSettingsOpen, exportData, importData, mobile 
             <button
               type="button"
               aria-label={t("ui.close")}
-              disabled={session.saving}
+              disabled={saving}
               onClick={requestClose}
               className="p-1.5 rounded-xl text-zinc-400 hover:text-white hover:bg-white/10 transition active:scale-90 cursor-pointer min-w-[36px] min-h-[36px] flex items-center justify-center disabled:opacity-40 disabled:cursor-not-allowed"
             >
