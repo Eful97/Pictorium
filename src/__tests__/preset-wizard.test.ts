@@ -55,12 +55,12 @@ describe("preset wizard builder", () => {
   })
 
   it("maps yes/no answers to the preset keys", () => {
-    const on = buildWizardValues(base, answers({ rank: true, extra: true, pre: true, year: true, qual: true, age: true, net: true }))
+    const on = buildWizardValues(base, answers({ rank: true, extra: true, pre: true, year: true, qual: true, age: true, net: "network" }))
     expect(on).toMatchObject({
       defaultRankingBadges: true, defaultPreRelease: true, defaultBadgeYear: true,
       defaultBadgeQuality: true, defaultAgeBadge: true, defaultNetworkLogo: true,
     })
-    const off = buildWizardValues(base, answers({ rank: false, extra: false, year: false, qual: false, age: false, net: false, rate: "none" }))
+    const off = buildWizardValues(base, answers({ rank: false, extra: false, year: false, qual: false, age: false, net: "none", rate: "none" }))
     expect(off).toMatchObject({
       defaultRankingBadges: false, defaultPreRelease: false, defaultBadgeYear: false,
       defaultBadgeQuality: false, defaultAgeBadge: false, defaultNetworkLogo: false,
@@ -81,6 +81,18 @@ describe("preset wizard builder", () => {
     })
     const off = buildWizardValues(base, answers({ rank: false, styles: { rank: "pill" } }))
     expect(off.defaultRankingBadgeStyle).toBe(base.defaultRankingBadgeStyle)
+  })
+
+  it("genre or year alone keep their chosen style, also next to separate ratings", () => {
+    const styles = { rateCompact: "bar" }
+    expect(buildWizardValues(base, answers({ genre: true, styles })).defaultBadgeStyle).toBe("bar")
+    expect(buildWizardValues(base, answers({ year: true, rate: "separate", styles })).defaultBadgeStyle).toBe("bar")
+    expect(buildWizardValues(base, answers({ styles })).defaultBadgeStyle).toBe(base.defaultBadgeStyle)
+  })
+
+  it("network logo and watch providers are never both on", () => {
+    expect(buildWizardValues(base, answers({ net: "network" }))).toMatchObject({ defaultNetworkLogo: true, defaultWatchProviders: false })
+    expect(buildWizardValues(base, answers({ net: "watch" }))).toMatchObject({ defaultNetworkLogo: false, defaultWatchProviders: true })
   })
 
   it("separate rating style applies only to separate ratings", () => {
@@ -108,7 +120,12 @@ describe("preset wizard flow data", () => {
     expect(styleFamilyFor("rate", answers({ rate: "separate" }))).toBeNull()
     expect(styleFamilyFor("rateMode", answers({ rate: "none" }))).toBeNull()
     expect(styleFamilyFor("rateMode", answers({ rate: "separate" }))).toBe("rateSeparate")
-    expect(styleFamilyFor("year", answers({ year: true }))).toBeNull()
+    expect(styleFamilyFor("year", answers({ year: true }))).toBe("rateCompact")
+    expect(styleFamilyFor("year", answers({ genre: true }))).toBe("rateCompact")
+    expect(styleFamilyFor("year", answers())).toBeNull()
+    // The shared genre/year/rating badge style is asked only once.
+    expect(styleFamilyFor("rateMode", answers({ rate: "compact" }))).toBe("rateCompact")
+    expect(styleFamilyFor("rateMode", answers({ rate: "compact", genre: true }))).toBeNull()
   })
 
   it("asks compact vs column only after a yes to ratings", () => {
@@ -117,7 +134,7 @@ describe("preset wizard flow data", () => {
   })
 
   it("atmosphere, platforms and type icon map to their keys; title is always centered", () => {
-    const v = buildWizardValues(base, answers({ atmo: "cinema", watch: true, type: true }))
+    const v = buildWizardValues(base, answers({ atmo: "cinema", net: "watch", type: true }))
     expect(v).toMatchObject({ ...WIZARD_ATMOSPHERES.cinema, defaultLogoAnchor: "auto", defaultBottomAnchor: "auto", defaultWatchProviders: true, defaultTypeIcon: true })
     const kept = buildWizardValues(base, answers())
     expect(kept.defaultBlurIntensity).toBe(base.defaultBlurIntensity)

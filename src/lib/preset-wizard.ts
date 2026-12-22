@@ -13,8 +13,10 @@ import { visualPresetValuesSchema, type VisualPresetValues } from "./visual-pres
 /** `rate` is yes/no; `rateMode` (average vs per source) and `rateSources` follow only after a yes. */
 export type WizardQuestionId =
   | "atmo" | "rank" | "extra" | "pre" | "genre" | "year" | "rate" | "rateMode" | "rateSources"
-  | "qual" | "age" | "net" | "watch" | "type"
+  | "qual" | "age" | "net" | "type"
 export type WizardRate = "compact" | "separate" | "none"
+/** Network logo and watch providers share one poster slot (providers win): one choice, never both. */
+export type WizardNet = "none" | "network" | "watch"
 export type WizardAtmo = "clean" | "soft" | "cinema"
 
 /** Overall look: bundles of the blur/gradient keys (values from the ready Lite, Glass and Cinema presets). */
@@ -30,7 +32,6 @@ export interface WizardAnswers {
   /** Absent = keep the current look / position / sources. */
   atmo?: WizardAtmo
   sources?: string[]
-  watch: boolean
   type: boolean
   rank: boolean
   extra: boolean
@@ -43,7 +44,7 @@ export interface WizardAnswers {
   rate: WizardRate
   qual: boolean
   age: boolean
-  net: boolean
+  net: WizardNet
   /** Chosen style per family; absent = keep the current style. */
   styles: Partial<Record<WizardStyleFamily, string>>
   /** Ranking ribbon (Nastro) state, owned by the ranking style picker; absent = keep. */
@@ -55,7 +56,7 @@ export interface WizardAnswers {
 
 /** Everything off: the wizard starts from a bare poster and badges appear as they are answered. */
 export const DEFAULT_WIZARD_ANSWERS: WizardAnswers = {
-  rank: false, extra: false, pre: false, genre: false, year: false, rate: "none", qual: false, age: false, net: false, watch: false, type: false, styles: {},
+  rank: false, extra: false, pre: false, genre: false, year: false, rate: "none", qual: false, age: false, net: "none", type: false, styles: {},
 }
 
 /** Badge switches forced off before the answers apply. */
@@ -72,7 +73,7 @@ const WIZARD_BARE_BASE = {
 
 /** Full flow (toolbar) and short flow (first setup: no style sub-steps). */
 export const WIZARD_FULL_QUESTIONS: readonly WizardQuestionId[] = [
-  "atmo", "rank", "extra", "pre", "genre", "year", "rate", "rateMode", "rateSources", "qual", "age", "net", "watch", "type",
+  "atmo", "rank", "extra", "pre", "genre", "year", "rate", "rateMode", "rateSources", "qual", "age", "net", "type",
 ]
 export const WIZARD_SHORT_QUESTIONS: readonly WizardQuestionId[] = ["atmo", "rank", "extra", "pre", "genre", "year", "rate", "rateMode", "qual"]
 
@@ -81,12 +82,14 @@ export function activeQuestions(flow: readonly WizardQuestionId[], a: WizardAnsw
   return flow.filter((q) => (q !== "rateMode" && q !== "rateSources") || a.rate !== "none")
 }
 
-/** Question -> style family asked after a positive answer (rateMode depends on the answer). */
+/** Question -> style family asked after a positive answer (rateMode depends on the answer).
+ * Genre, year and compact rating share one badge: its style is asked once, at the first point it is known to show. */
 export function styleFamilyFor(q: WizardQuestionId, a: WizardAnswers): WizardStyleFamily | null {
   switch (q) {
     case "rank": return a.rank ? "rank" : null
     case "extra": return a.extra ? "extra" : null
-    case "rateMode": return a.rate === "compact" ? "rateCompact" : a.rate === "separate" ? "rateSeparate" : null
+    case "year": return a.genre || a.year ? "rateCompact" : null
+    case "rateMode": return a.rate === "compact" ? (a.genre || a.year ? null : "rateCompact") : a.rate === "separate" ? "rateSeparate" : null
     case "qual": return a.qual ? "qual" : null
     case "age": return a.age ? "age" : null
     default: return null
@@ -112,8 +115,8 @@ export function buildWizardValues(base: VisualPresetValues, a: WizardAnswers): V
     defaultSeparateRatings: a.rate === "separate",
     defaultBadgeQuality: a.qual,
     defaultAgeBadge: a.age,
-    defaultNetworkLogo: a.net,
-    defaultWatchProviders: a.watch,
+    defaultNetworkLogo: a.net === "network",
+    defaultWatchProviders: a.net === "watch",
     defaultTypeIcon: a.type,
     ...(a.atmo ? WIZARD_ATMOSPHERES[a.atmo] : {}),
     ...(a.rate !== "none" && a.sources?.length ? { defaultRatingSources: a.sources } : {}),
@@ -129,7 +132,7 @@ export function buildWizardValues(base: VisualPresetValues, a: WizardAnswers): V
   if (a.rank && a.ribbonEnabled !== undefined) patch.defaultRibbonEnabled = a.ribbonEnabled
   if (a.rank && a.ribbonSide) patch.defaultRibbonSide = a.ribbonSide
   if (a.extra && st.extra) patch.defaultExtraBadgeStyle = st.extra
-  if (a.rate === "compact" && st.rateCompact) patch.defaultBadgeStyle = st.rateCompact
+  if ((a.genre || a.year || a.rate === "compact") && st.rateCompact) patch.defaultBadgeStyle = st.rateCompact
   if (a.rate === "separate" && st.rateSeparate) patch.defaultSeparateRatingsStyle = st.rateSeparate
   if (a.qual && st.qual) patch.defaultQualityBadgeStyle = st.qual
   if (a.age && st.age) patch.defaultAgeBadgeStyle = st.age
