@@ -40,6 +40,8 @@ export const CHANGELOG: ChangelogRelease[] = [
       { type: "fix", text: "Catalogs, search and title pages now always use the address you opened Pictorium from, so posters load correctly when the same instance is reached from more than one address" },
       { type: "fix", text: "Coming Soon now also appears when only your second country has an upcoming digital release" },
       { type: "feature", text: "The Coming Soon ribbon now shows the digital release date when it is known" },
+      { type: "fix", text: "Quality badges no longer show another country's streaming quality" },
+      { type: "perf", text: "Posters refresh faster by reusing artwork already downloaded" },
       { type: "fix", text: "On your first visit Pictorium now greets you in your browser's language instead of always Italian" },
       { type: "perf", text: "After an app update, posters you already had show right away and refresh in the background instead of all being redrawn first (from the next update on)" },
     ],

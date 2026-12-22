@@ -57,13 +57,21 @@ function isRaster(b: Buffer): boolean {
 async function read(d: string, name: string): Promise<Buffer | null> {
   const file = path.join(d, name)
   try {
-    const { mtime, mtimeMs } = await fsp.stat(file)
-    if (Date.now() - mtimeMs > MAX_AGE_MS) {
+    // One handle for age and bytes: both always describe the same file.
+    const handle = await fsp.open(file, "r")
+    let mtime: Date
+    let bytes: Buffer | null = null
+    try {
+      mtime = (await handle.stat()).mtime
+      if (Date.now() - mtime.getTime() <= MAX_AGE_MS) bytes = await handle.readFile()
+    } finally {
+      await handle.close()
+    }
+    if (!bytes) {
       index.forget(name)
       await fsp.unlink(file).catch(() => {})
       return null
     }
-    const bytes = await fsp.readFile(file)
     if (!isRaster(bytes)) return null
     const now = new Date()
     void fsp.utimes(file, now, mtime).catch(() => {})
