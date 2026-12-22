@@ -63,6 +63,7 @@ import {
   type SeparateRatingsStyle,
 } from "./badge-styles"
 import { NON_CLEAN_BLUR_FADE, NON_CLEAN_GRADIENT_HEIGHT } from "./gradient-defaults"
+import { resolveBadgeGeometry } from "./badge-geometry-params"
 import { parsePreEffects, type PreEffects } from "./pre-effects"
 import { DEFAULT_AGE_COUNTRY, normalizeCertificationCountry } from "./certification"
 import {
@@ -1396,24 +1397,10 @@ export function resolvePosterRenderConfig(input: PosterRenderConfigInput): Poste
 
   // Badge superiore — stessa catena di blur/gradient (query > mapping > config
   // > server defaults > default), stessi bound del logo (scala %, offset px).
-  const qTScaleNum = q.get("tscale") ? Number(q.get("tscale")) : NaN
-  const resolvedTopBadgeScale = q.get("tscale") !== null
-    ? (Number.isFinite(qTScaleNum) && qTScaleNum !== 0 ? clamp(Math.round(qTScaleNum), 10, 200) : 100)
-    : (m?.topBadgeScale != null && Number.isFinite(m.topBadgeScale)
-        ? clamp(Math.round(m.topBadgeScale), 10, 200)
-        : (configOverride?.topBadgeScale != null && Number.isFinite(configOverride.topBadgeScale)
-            ? clamp(Math.round(configOverride.topBadgeScale), 10, 200)
-            : (esd.topBadgeScale != null && Number.isFinite(esd.topBadgeScale)
-                ? clamp(Math.round(esd.topBadgeScale), 10, 200)
-                : 100)))
-  const qToxNum = q.get("tox") ? Number(q.get("tox")) : NaN
-  const resolvedTopBadgeOffsetX = q.get("tox") !== null
-    ? (Number.isFinite(qToxNum) ? clamp(Math.round(qToxNum), -2000, 2000) : 0)
-    : (m?.topBadgeOffsetX ?? configOverride?.topBadgeOffsetX ?? esd.topBadgeOffsetX ?? 0)
-  const qToyNum = q.get("toy") ? Number(q.get("toy")) : NaN
-  const resolvedTopBadgeOffsetY = q.get("toy") !== null
-    ? (Number.isFinite(qToyNum) ? clamp(Math.round(qToyNum), -2000, 2000) : 0)
-    : (m?.topBadgeOffsetY ?? configOverride?.topBadgeOffsetY ?? esd.topBadgeOffsetY ?? 0)
+  const geometryLevels = [m, configOverride, esd]
+  const resolvedTopBadgeScale = resolveBadgeGeometry("topBadgeScale", q, geometryLevels, 100)
+  const resolvedTopBadgeOffsetX = resolveBadgeGeometry("topBadgeOffsetX", q, geometryLevels, 0)
+  const resolvedTopBadgeOffsetY = resolveBadgeGeometry("topBadgeOffsetY", q, geometryLevels, 0)
   // Factory tuning per stile di CLASSIFICA (additivo, solo `split` ne ha una
   // diversa): applicato DOPO la catena, asse per asse, sui soli valori ancora
   // NEUTRALI (100/0/0) — che sono l'unico marcatore osservabile di "tuning mai
@@ -1437,98 +1424,36 @@ export function resolvePosterRenderConfig(input: PosterRenderConfigInput): Poste
   // token > defaults per-shape), ma NULLABLE con fallback legacy: assente
   // ovunque (o query invalida) = null e il render usa il tuning classifica.
   // Mai default 100/0 baked qui: il fallback vive al sito d'uso per kind.
-  const qExScaleNum = q.get("exscale") ? Number(q.get("exscale")) : NaN
-  const extraBadgeScale = q.get("exscale") !== null
-    ? (Number.isFinite(qExScaleNum) && qExScaleNum !== 0 ? clamp(Math.round(qExScaleNum), 10, 200) : null)
-    : (m?.extraBadgeScale != null && Number.isFinite(m.extraBadgeScale)
-        ? clamp(Math.round(m.extraBadgeScale), 10, 200)
-        : (configOverride?.extraBadgeScale != null && Number.isFinite(configOverride.extraBadgeScale)
-            ? clamp(Math.round(configOverride.extraBadgeScale), 10, 200)
-            : (esd.extraBadgeScale != null && Number.isFinite(esd.extraBadgeScale)
-                ? clamp(Math.round(esd.extraBadgeScale), 10, 200)
-                : null)))
-  const qExoxNum = q.get("exox") ? Number(q.get("exox")) : NaN
-  const extraBadgeOffsetX = q.get("exox") !== null
-    ? (Number.isFinite(qExoxNum) ? clamp(Math.round(qExoxNum), -2000, 2000) : null)
-    : (m?.extraBadgeOffsetX ?? configOverride?.extraBadgeOffsetX ?? esd.extraBadgeOffsetX ?? null)
-  const qExoyNum = q.get("exoy") ? Number(q.get("exoy")) : NaN
-  const extraBadgeOffsetY = q.get("exoy") !== null
-    ? (Number.isFinite(qExoyNum) ? clamp(Math.round(qExoyNum), -2000, 2000) : null)
-    : (m?.extraBadgeOffsetY ?? configOverride?.extraBadgeOffsetY ?? esd.extraBadgeOffsetY ?? null)
+  const extraBadgeScale = resolveBadgeGeometry("extraBadgeScale", q, geometryLevels, null)
+  const extraBadgeOffsetX = resolveBadgeGeometry("extraBadgeOffsetX", q, geometryLevels, null)
+  const extraBadgeOffsetY = resolveBadgeGeometry("extraBadgeOffsetY", q, geometryLevels, null)
 
   // Badge genere/rating in basso — stessa catena (query > mapping > config >
   // server defaults > default), stessi bound della scala (%, 10..200).
-  const qGScaleNum = q.get("gscale") ? Number(q.get("gscale")) : NaN
-  const genreBadgeScale = q.get("gscale") !== null
-    ? (Number.isFinite(qGScaleNum) && qGScaleNum !== 0 ? clamp(Math.round(qGScaleNum), 10, 200) : 100)
-    : (m?.genreBadgeScale != null && Number.isFinite(m.genreBadgeScale)
-        ? clamp(Math.round(m.genreBadgeScale), 10, 200)
-        : (configOverride?.genreBadgeScale != null && Number.isFinite(configOverride.genreBadgeScale)
-            ? clamp(Math.round(configOverride.genreBadgeScale), 10, 200)
-            : (esd.genreBadgeScale != null && Number.isFinite(esd.genreBadgeScale)
-                ? clamp(Math.round(esd.genreBadgeScale), 10, 200)
-                : 100)))
-
-  // Offset badge genere — stessa catena, clamp px come il logo.
-  const qGoxNum = q.get("gox") ? Number(q.get("gox")) : NaN
-  const genreBadgeOffsetX = q.get("gox") !== null
-    ? (Number.isFinite(qGoxNum) ? clamp(Math.round(qGoxNum), -2000, 2000) : 0)
-    : (m?.genreBadgeOffsetX ?? configOverride?.genreBadgeOffsetX ?? esd.genreBadgeOffsetX ?? 0)
-  const qGoyNum = q.get("goy") ? Number(q.get("goy")) : NaN
-  const genreBadgeOffsetY = q.get("goy") !== null
-    ? (Number.isFinite(qGoyNum) ? clamp(Math.round(qGoyNum), -2000, 2000) : 0)
-    : (m?.genreBadgeOffsetY ?? configOverride?.genreBadgeOffsetY ?? esd.genreBadgeOffsetY ?? 0)
+  const genreBadgeScale = resolveBadgeGeometry("genreBadgeScale", q, geometryLevels, 100)
+  const genreBadgeOffsetX = resolveBadgeGeometry("genreBadgeOffsetX", q, geometryLevels, 0)
+  const genreBadgeOffsetY = resolveBadgeGeometry("genreBadgeOffsetY", q, geometryLevels, 0)
 
   // Badge qualità streaming — stessa catena, stessi bound (%, 10..200).
-  const qQScaleNum = q.get("qscale") ? Number(q.get("qscale")) : NaN
-  const qualityBadgeScale = q.get("qscale") !== null
-    ? (Number.isFinite(qQScaleNum) && qQScaleNum !== 0 ? clamp(Math.round(qQScaleNum), 10, 200) : 100)
-    : (m?.qualityBadgeScale != null && Number.isFinite(m.qualityBadgeScale)
-        ? clamp(Math.round(m.qualityBadgeScale), 10, 200)
-        : (configOverride?.qualityBadgeScale != null && Number.isFinite(configOverride.qualityBadgeScale)
-            ? clamp(Math.round(configOverride.qualityBadgeScale), 10, 200)
-            : (esd.qualityBadgeScale != null && Number.isFinite(esd.qualityBadgeScale)
-                ? clamp(Math.round(esd.qualityBadgeScale), 10, 200)
-                : 100)))
+  const qualityBadgeScale = resolveBadgeGeometry("qualityBadgeScale", q, geometryLevels, 100)
 
   // Offset badge qualità — stessa catena, clamp px come il logo. Fallback di
   // formato: portrait (Verticale) -10/+10, landscape (Orizzontale) 0/0 — gli
-  // espliciti (query/mapping/config/defaults, incluso 0) vincono sempre.
-  const qQoxNum = q.get("qox") ? Number(q.get("qox")) : NaN
-  const qualityBadgeOffsetX = q.get("qox") !== null
-    ? (Number.isFinite(qQoxNum) ? clamp(Math.round(qQoxNum), -2000, 2000) : 0)
-    : (m?.qualityBadgeOffsetX ?? configOverride?.qualityBadgeOffsetX ?? esd.qualityBadgeOffsetX ?? getQualityBadgeOffsetDefault(posterShape, "x"))
-  const qQoyNum = q.get("qoy") ? Number(q.get("qoy")) : NaN
-  const qualityBadgeOffsetY = q.get("qoy") !== null
-    ? (Number.isFinite(qQoyNum) ? clamp(Math.round(qQoyNum), -2000, 2000) : 0)
-    : (m?.qualityBadgeOffsetY ?? configOverride?.qualityBadgeOffsetY ?? esd.qualityBadgeOffsetY ?? getQualityBadgeOffsetDefault(posterShape, "y"))
+  // espliciti (query/mapping/config/defaults, incluso 0) vincono sempre. Query invalida = 0.
+  const qualityBadgeOffsetX = resolveBadgeGeometry("qualityBadgeOffsetX", q, geometryLevels, getQualityBadgeOffsetDefault(posterShape, "x"), 0)
+  const qualityBadgeOffsetY = resolveBadgeGeometry("qualityBadgeOffsetY", q, geometryLevels, getQualityBadgeOffsetDefault(posterShape, "y"), 0)
 
   // Colonna rating separati — stessa catena, stessi bound (%, 10..200).
   // Default unico 130 per tutti gli stili (solo fallthrough "tutto assente").
   // Query presente ma invalida → 130 (coerente col nuovo default; range/clamp
   // invariati). Esplicito (incluso 100) da query/mapping/token/defaults vince.
-  const qSepScaleNum = q.get("sepscale") ? Number(q.get("sepscale")) : NaN
-  const separateBadgeScale = q.get("sepscale") !== null
-    ? (Number.isFinite(qSepScaleNum) && qSepScaleNum !== 0 ? clamp(Math.round(qSepScaleNum), 10, 200) : getSeparateBadgeDefaultScale(separateRatingsStyle))
-    : (m?.separateBadgeScale != null && Number.isFinite(m.separateBadgeScale)
-        ? clamp(Math.round(m.separateBadgeScale), 10, 200)
-        : (configOverride?.separateBadgeScale != null && Number.isFinite(configOverride.separateBadgeScale)
-            ? clamp(Math.round(configOverride.separateBadgeScale), 10, 200)
-            : (esd.separateBadgeScale != null && Number.isFinite(esd.separateBadgeScale)
-                ? clamp(Math.round(esd.separateBadgeScale), 10, 200)
-                : getSeparateBadgeDefaultScale(separateRatingsStyle))))
+  const separateBadgeScale = resolveBadgeGeometry("separateBadgeScale", q, geometryLevels, getSeparateBadgeDefaultScale(separateRatingsStyle))
 
   // Offset gruppo rating separati — stessa catena (query > mapping effettivo
   // per formato > config token > defaults effettivi > 0), clamp px come gli
   // altri offset. Muovono l'intero gruppo (mai i singoli provider).
-  const qSepoxNum = q.get("sepox") ? Number(q.get("sepox")) : NaN
-  const separateBadgeOffsetX = q.get("sepox") !== null
-    ? (Number.isFinite(qSepoxNum) ? clamp(Math.round(qSepoxNum), -2000, 2000) : 0)
-    : (m?.separateBadgeOffsetX ?? configOverride?.separateBadgeOffsetX ?? esd.separateBadgeOffsetX ?? 0)
-  const qSepoyNum = q.get("sepoy") ? Number(q.get("sepoy")) : NaN
-  const separateBadgeOffsetY = q.get("sepoy") !== null
-    ? (Number.isFinite(qSepoyNum) ? clamp(Math.round(qSepoyNum), -2000, 2000) : 0)
-    : (m?.separateBadgeOffsetY ?? configOverride?.separateBadgeOffsetY ?? esd.separateBadgeOffsetY ?? 0)
+  const separateBadgeOffsetX = resolveBadgeGeometry("separateBadgeOffsetX", q, geometryLevels, 0)
+  const separateBadgeOffsetY = resolveBadgeGeometry("separateBadgeOffsetY", q, geometryLevels, 0)
 
   // Per-ITEM corrections (single rating pill / single quality-AV mark) — same
   // chain as the group geometry: query `bit` > mapping effettivo per formato >
@@ -1576,16 +1501,7 @@ export function resolvePosterRenderConfig(input: PosterRenderConfigInput): Poste
   )
 
   // Logo network — stessa catena, stessi bound (%, 10..200).
-  const qNScaleNum = q.get("netscale") ? Number(q.get("netscale")) : NaN
-  const networkLogoScale = q.get("netscale") !== null
-    ? (Number.isFinite(qNScaleNum) && qNScaleNum !== 0 ? clamp(Math.round(qNScaleNum), 10, 200) : 100)
-    : (m?.networkLogoScale != null && Number.isFinite(m.networkLogoScale)
-        ? clamp(Math.round(m.networkLogoScale), 10, 200)
-        : (configOverride?.networkLogoScale != null && Number.isFinite(configOverride.networkLogoScale)
-            ? clamp(Math.round(configOverride.networkLogoScale), 10, 200)
-            : (esd.networkLogoScale != null && Number.isFinite(esd.networkLogoScale)
-                ? clamp(Math.round(esd.networkLogoScale), 10, 200)
-                : 100)))
+  const networkLogoScale = resolveBadgeGeometry("networkLogoScale", q, geometryLevels, 100)
 
   // Offset logo network — stessa catena, clamp px come il logo. In landscape
   // la risoluzione esclude i flat di un layer fixed (follow===false): sono
@@ -1594,30 +1510,19 @@ export function resolvePosterRenderConfig(input: PosterRenderConfigInput): Poste
   const landNetOffsets = posterShape === "landscape"
     ? resolveLandscapeNetworkOffsets(q, mapping, configOverride, sd)
     : null
-  const qNoxNum = q.get("nox") ? Number(q.get("nox")) : NaN
   // Flat di un layer fixed (follow===false) esclusi anche qui: sono assoluti
   // della loro shape, mai offset relativi (mode switch/reset a 0,0).
-  const mNoxOff = mapping?.networkLogoFollowTitle === false ? undefined : m?.networkLogoOffsetX
-  const cNoxOff = configOverride?.networkLogoFollowTitle === false
-    ? undefined
-    : configOverride?.networkLogoOffsetX
-  const sNoxOff = sd.networkLogoFollowTitle === false ? undefined : esd.networkLogoOffsetX
+  const networkOffsetLevels = [
+    mapping?.networkLogoFollowTitle === false ? null : m,
+    configOverride?.networkLogoFollowTitle === false ? null : configOverride,
+    sd.networkLogoFollowTitle === false ? null : esd,
+  ]
   const networkLogoOffsetX = landNetOffsets
     ? landNetOffsets.x
-    : (q.get("nox") !== null
-      ? (Number.isFinite(qNoxNum) ? clamp(Math.round(qNoxNum), -2000, 2000) : 0)
-      : (mNoxOff ?? cNoxOff ?? sNoxOff ?? 0))
-  const qNoyNum = q.get("noy") ? Number(q.get("noy")) : NaN
-  const mNoyOff = mapping?.networkLogoFollowTitle === false ? undefined : m?.networkLogoOffsetY
-  const cNoyOff = configOverride?.networkLogoFollowTitle === false
-    ? undefined
-    : configOverride?.networkLogoOffsetY
-  const sNoyOff = sd.networkLogoFollowTitle === false ? undefined : esd.networkLogoOffsetY
+    : resolveBadgeGeometry("networkLogoOffsetX", q, networkOffsetLevels, 0)
   const networkLogoOffsetY = landNetOffsets
     ? landNetOffsets.y
-    : (q.get("noy") !== null
-      ? (Number.isFinite(qNoyNum) ? clamp(Math.round(qNoyNum), -2000, 2000) : 0)
-      : (mNoyOff ?? cNoyOff ?? sNoyOff ?? 0))
+    : resolveBadgeGeometry("networkLogoOffsetY", q, networkOffsetLevels, 0)
 
   // Prefixed labels (`__badge.*`) resolve in the request language — a
   // `__badge.anime` customBadge from a config token used to reach the

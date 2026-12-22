@@ -1,3 +1,4 @@
+import { BADGE_GEOMETRY_QUERY } from "./badge-geometry-params"
 import type { NextRequest } from "next/server"
 import os from "node:os"
 import { cacheGet, cacheGetStale, cacheRemainingMs, cacheSet } from "@/lib/cache"
@@ -504,9 +505,8 @@ export function normalizePosterCacheParams(
   // Malformed numerics (non-finite) → delete for known numeric params, so a
   // garbage value cannot mint a distinct cache entry for an identical render.
   const NUMERIC_POSTER_PARAMS: ReadonlySet<string> = new Set([
-    "rank", "animerank", "rk", "scale", "ox", "oy", "tscale", "tox", "toy",
-    "exscale", "exox", "exoy", "gscale", "gox", "goy", "qscale", "qox", "qoy",
-    "sepscale", "sepox", "sepoy", "netscale", "nox", "noy", "bscale", "box",
+    ...Object.values(BADGE_GEOMETRY_QUERY),
+    "rank", "animerank", "rk", "scale", "ox", "oy", "bscale", "box",
     "boy", "gradHeight", "blur", "bf", "bd", "tint", "ts", "tsh", "mv",
     "year", "voteAverage",
   ])

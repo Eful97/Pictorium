@@ -1,3 +1,4 @@
+import { BADGE_GEOMETRY_QUERY, badgeGeometryShape } from "./badge-geometry-params"
 import { LOGO_ANCHORS } from "@/lib/logo-layout"
 import { QUALITY_ANCHORS, SEPARATE_ANCHORS, BOTTOM_ANCHORS, TOP_BADGE_ANCHORS, EXTRA_BADGE_ANCHORS } from "@/lib/badge-anchor"
 import { z } from "zod"
@@ -106,6 +107,12 @@ const episodeThumbnailStillsSchema = z.custom<Record<string, string> | null | un
   return sanitized !== null && Object.keys(sanitized).length === entries.length
 }).nullable().optional()
 
+/** Saved geometry: whole numbers, scales within the render bounds, null = inherit. */
+const savedBadgeGeometry = {
+  scale: z.number().int().min(10).max(200).nullable().optional(),
+  offset: z.number().int().nullable().optional(),
+}
+
 export const mappingSchema = z.object({
   tmdbId: z.number().int().positive(),
   mediaType: z.enum(["movie", "tv"]),
@@ -132,22 +139,9 @@ export const mappingSchema = z.object({
   logoScale: z.number().int().min(10).max(200).nullable().optional(),
   logoOffsetX: z.number().int().nullable().optional(),
   logoOffsetY: z.number().int().nullable().optional(),
-  topBadgeScale: z.number().int().min(10).max(200).nullable().optional(),
-  topBadgeOffsetX: z.number().int().nullable().optional(),
-  topBadgeOffsetY: z.number().int().nullable().optional(),
+  ...badgeGeometryShape(["topBadge"], savedBadgeGeometry),
   /** Tuning EXTRA superiore (stessi bound classifica; null/assente = fallback legacy). */
-  extraBadgeScale: z.number().int().min(10).max(200).nullable().optional(),
-  extraBadgeOffsetX: z.number().int().nullable().optional(),
-  extraBadgeOffsetY: z.number().int().nullable().optional(),
-  genreBadgeScale: z.number().int().min(10).max(200).nullable().optional(),
-  genreBadgeOffsetX: z.number().int().nullable().optional(),
-  genreBadgeOffsetY: z.number().int().nullable().optional(),
-  qualityBadgeScale: z.number().int().min(10).max(200).nullable().optional(),
-  qualityBadgeOffsetX: z.number().int().nullable().optional(),
-  qualityBadgeOffsetY: z.number().int().nullable().optional(),
-  networkLogoScale: z.number().int().min(10).max(200).nullable().optional(),
-  networkLogoOffsetX: z.number().int().nullable().optional(),
-  networkLogoOffsetY: z.number().int().nullable().optional(),
+  ...badgeGeometryShape(["extraBadge", "genreBadge", "qualityBadge", "networkLogo"], savedBadgeGeometry),
   networkLogoFollowTitle: z.boolean().nullable().optional(),
   showBadges: z.boolean().nullable().optional(),
   rankingBadges: z.boolean().nullable().optional(),
@@ -169,9 +163,7 @@ export const mappingSchema = z.object({
   // strict al render via parseRatingSources (whitelist SUPPORTED_RATING_SOURCES).
   ratingSources: z.array(z.string().max(20)).nullable().optional(),
   separateRatings: z.boolean().nullable().optional(),
-  separateBadgeScale: z.number().int().min(10).max(200).nullable().optional(),
-  separateBadgeOffsetX: z.number().int().nullable().optional(),
-  separateBadgeOffsetY: z.number().int().nullable().optional(),
+  ...badgeGeometryShape(["separateBadge"], savedBadgeGeometry),
   /** Per-item corrections (canonical wire form, null = automatic layout). */
   badgeItemTransforms: z.string().max(4096).nullable().optional(),
   separateRatingsStyle: z.enum(SEPARATE_RATINGS_STYLES).nullable().optional(),
@@ -301,30 +293,14 @@ export const mappingSchema = z.object({
     logoScale: z.number().int().min(10).max(200).nullable().optional(),
     logoOffsetX: z.number().int().nullable().optional(),
     logoOffsetY: z.number().int().nullable().optional(),
-    topBadgeScale: z.number().int().min(10).max(200).nullable().optional(),
-    topBadgeOffsetX: z.number().int().nullable().optional(),
-    topBadgeOffsetY: z.number().int().nullable().optional(),
-    extraBadgeScale: z.number().int().min(10).max(200).nullable().optional(),
-    extraBadgeOffsetX: z.number().int().nullable().optional(),
-    extraBadgeOffsetY: z.number().int().nullable().optional(),
-    genreBadgeScale: z.number().int().min(10).max(200).nullable().optional(),
-    genreBadgeOffsetX: z.number().int().nullable().optional(),
-    genreBadgeOffsetY: z.number().int().nullable().optional(),
-    qualityBadgeScale: z.number().int().min(10).max(200).nullable().optional(),
-    qualityBadgeOffsetX: z.number().int().nullable().optional(),
-    qualityBadgeOffsetY: z.number().int().nullable().optional(),
-    separateBadgeScale: z.number().int().min(10).max(200).nullable().optional(),
-    separateBadgeOffsetX: z.number().int().nullable().optional(),
-    separateBadgeOffsetY: z.number().int().nullable().optional(),
+    ...badgeGeometryShape(["topBadge", "extraBadge", "genreBadge", "qualityBadge", "separateBadge"], savedBadgeGeometry),
     /** Per-item corrections (canonical wire form, null = automatic layout). */
     badgeItemTransforms: z.string().max(4096).nullable().optional(),
     separateRatingsStyle: z.enum(SEPARATE_RATINGS_STYLES).nullable().optional(),
     posterLayout: z.enum(POSTER_LAYOUTS).nullable().optional(),
     posterFreshScope: z.enum(POSTER_FRESH_SCOPES).nullable().optional(),
     qualityGroupLayout: z.enum(QUALITY_GROUP_LAYOUTS).nullable().optional(),
-    networkLogoScale: z.number().int().min(10).max(200).nullable().optional(),
-    networkLogoOffsetX: z.number().int().nullable().optional(),
-    networkLogoOffsetY: z.number().int().nullable().optional(),
+    ...badgeGeometryShape(["networkLogo"], savedBadgeGeometry),
     networkLogoFollowTitle: z.boolean().nullable().optional(),
     gradientHeight: z.number().nullable().optional(),
     blurEnabled: z.boolean().nullable().optional(),
@@ -428,6 +404,10 @@ const boundedQueryString = (max: number) => z.string().max(max).optional()
 const intQueryString = (maxDigits: number) =>
   z.string().regex(new RegExp(`^-?\\d{1,${maxDigits}}$`)).optional()
 
+const badgeGeometryQueryShape = Object.fromEntries(
+  Object.values(BADGE_GEOMETRY_QUERY).map((name) => [name, boundedQueryString(12)]),
+)
+
 export const posterQuerySchema = z.object({
   extra: boundedQueryString(80),
   label: boundedQueryString(80),
@@ -477,26 +457,8 @@ export const posterQuerySchema = z.object({
   scale: boundedQueryString(12),
   ox: boundedQueryString(12),
   oy: boundedQueryString(12),
-  tscale: boundedQueryString(12),
-  tox: boundedQueryString(12),
-  toy: boundedQueryString(12),
-  /** Tuning EXTRA superiore (`exscale`/`exox`/`exoy`): opt-in, assente = fallback legacy classifica. */
-  exscale: boundedQueryString(12),
-  exox: boundedQueryString(12),
-  exoy: boundedQueryString(12),
-  gscale: boundedQueryString(12),
-  gox: boundedQueryString(12),
-  goy: boundedQueryString(12),
-  qscale: boundedQueryString(12),
-  qox: boundedQueryString(12),
-  qoy: boundedQueryString(12),
-  sepscale: boundedQueryString(12),
-  sepox: boundedQueryString(12),
-  sepoy: boundedQueryString(12),
+  ...badgeGeometryQueryShape,
   sepstyle: boundedQueryString(24),
-  netscale: boundedQueryString(12),
-  nox: boundedQueryString(12),
-  noy: boundedQueryString(12),
   bscale: boundedQueryString(12),
   box: boundedQueryString(12),
   boy: boundedQueryString(12),

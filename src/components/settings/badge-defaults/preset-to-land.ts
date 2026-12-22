@@ -1,3 +1,4 @@
+import { defaultBadgeGeometryKeys } from "@/lib/badge-geometry-params"
 import type { LandscapeServerDefaults } from "@/lib/server-defaults"
 
 // Snapshot preset keys that live in the landscape profile: `defaultX` maps
@@ -37,27 +38,11 @@ export const PRESET_TO_LAND: Record<string, keyof LandscapeServerDefaults> = {
   defaultTopShade: "topShade",
   defaultTopShadeHeight: "topShadeHeight",
   defaultGradientHeight: "gradientHeight",
-  defaultTopBadgeScale: "topBadgeScale",
-  defaultTopBadgeOffsetX: "topBadgeOffsetX",
-  defaultTopBadgeOffsetY: "topBadgeOffsetY",
-  defaultExtraBadgeScale: "extraBadgeScale",
-  defaultExtraBadgeOffsetX: "extraBadgeOffsetX",
-  defaultExtraBadgeOffsetY: "extraBadgeOffsetY",
-  defaultGenreBadgeScale: "genreBadgeScale",
-  defaultGenreBadgeOffsetX: "genreBadgeOffsetX",
-  defaultGenreBadgeOffsetY: "genreBadgeOffsetY",
-  defaultQualityBadgeScale: "qualityBadgeScale",
-  defaultQualityBadgeOffsetX: "qualityBadgeOffsetX",
-  defaultQualityBadgeOffsetY: "qualityBadgeOffsetY",
-  defaultSeparateBadgeScale: "separateBadgeScale",
-  defaultSeparateBadgeOffsetX: "separateBadgeOffsetX",
-  defaultSeparateBadgeOffsetY: "separateBadgeOffsetY",
+  ...defaultBadgeGeometryKeys(["topBadge", "extraBadge", "genreBadge", "qualityBadge", "separateBadge"]),
   // Per-ITEM corrections: part of the preset's own visual recipe, so the
   // landscape apply writes the snapshot value (built-ins carry `null` =
   // automatic). Without the mapping the profile kept the previous look's
   // corrections and the landscape poster stayed moved.
   defaultBadgeItemTransforms: "badgeItemTransforms",
-  defaultNetworkLogoScale: "networkLogoScale",
-  defaultNetworkLogoOffsetX: "networkLogoOffsetX",
-  defaultNetworkLogoOffsetY: "networkLogoOffsetY",
+  ...defaultBadgeGeometryKeys(["networkLogo"]),
 }

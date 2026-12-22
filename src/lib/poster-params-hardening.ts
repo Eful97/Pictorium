@@ -18,6 +18,7 @@
 // (mapping/defaults utente) non vengono mai toccati: solo la query.
 // ---------------------------------------------------------------------------
 
+import { BADGE_GEOMETRY_OFFSET_QUERY, BADGE_GEOMETRY_QUERY, BADGE_GEOMETRY_SCALE_QUERY } from "./badge-geometry-params"
 import { isBadgeOverflow } from "@/lib/badge-overflow"
 import { isLogoAnchor } from "@/lib/logo-layout"
 import { isQualityAnchor, isSeparateAnchor, isTopBadgeAnchor, isExtraBadgeAnchor, isBottomAnchor } from "@/lib/badge-anchor"
@@ -150,9 +151,8 @@ export const POSTER_CACHE_ALLOWLIST: ReadonlySet<string> = new Set([
   // Schema query (bound R1).
   "extra", "label", "title", "genreName", "genreName2", "poster", "logo", "backdrop",
   "quality", "formats", "qmin", "lang", "rsrc", "rw", "sash", "dct", "dnet", "imdbId", "wikidata_id",
-  "rank", "animerank", "scale", "ox", "oy", "tscale", "tox", "toy",
-  "exscale", "exox", "exoy",
-  "gscale", "gox", "goy", "qscale", "qox", "qoy", "sepscale", "sepox", "sepoy", "netscale", "nox", "noy",
+  "rank", "animerank", "scale", "ox", "oy",
+  ...Object.values(BADGE_GEOMETRY_QUERY),
   // Per-ITEM badge transforms (single rating pill / single quality-AV mark,
   // canonical wire form). Canonicalized below: an invalid value collapses onto
   // absent, so garbage can never fragment the cache with identical pixels.
@@ -217,13 +217,13 @@ export const POSTER_CACHE_ALLOWLIST: ReadonlySet<string> = new Set([
 // Numerici 0-100 (gradienti/blur/tinta/fade/ombra-alta/altezza-ombra) e offset px: step 5.
 const STEP_5_PARAMS: ReadonlySet<string> = new Set([
   "gradHeight", "blur", "bf", "bd", "tint", "ts", "tsh",
-  "tox", "toy", "exox", "exoy", "gox", "goy", "qox", "qoy", "sepox", "sepoy", "nox", "noy",
+  ...BADGE_GEOMETRY_OFFSET_QUERY,
   "ox", "oy", "box", "boy",
 ])
 
 // Scale percentuali: step 10.
 const STEP_10_PARAMS: ReadonlySet<string> = new Set([
-  "tscale", "exscale", "gscale", "qscale", "sepscale", "netscale", "scale", "bscale",
+  ...BADGE_GEOMETRY_SCALE_QUERY, "scale", "bscale",
 ])
 
 // Metadata hints the route derives server-side (TMDB details / saved mapping)
@@ -833,9 +833,8 @@ export function hardenPosterSearchParams(
   }
   // malformed numerics
   const NUMERIC_POSTER_PARAMS: ReadonlySet<string> = new Set([
-    "rank", "animerank", "rk", "scale", "ox", "oy", "tscale", "tox", "toy",
-    "exscale", "exox", "exoy", "gscale", "gox", "goy", "qscale", "qox", "qoy",
-    "sepscale", "sepox", "sepoy", "netscale", "nox", "noy", "bscale", "box",
+    ...Object.values(BADGE_GEOMETRY_QUERY),
+    "rank", "animerank", "rk", "scale", "ox", "oy", "bscale", "box",
     "boy", "gradHeight", "blur", "bf", "bd", "tint", "ts", "tsh", "mv",
     "year", "voteAverage",
   ])
