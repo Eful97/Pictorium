@@ -221,7 +221,7 @@ test.describe("Button interactions and immediate updates", () => {
     const episodeSourceSection = page
       .getByRole("region", { name: /Fonte metadati episodi/i })
       .locator(".flex.gap-2")
-      .filter({ hasText: "TMDB" })
+      .filter({ has: page.getByRole("button", { name: "TMDB" }) })
       .first()
     const tvdbBtn = episodeSourceSection.getByRole("button", { name: "TVDB" })
     const tmdbBtn = episodeSourceSection.getByRole("button", { name: "TMDB" })

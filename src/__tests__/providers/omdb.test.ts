@@ -28,11 +28,12 @@ beforeEach(() => {
   vi.stubEnv("OMDB_API_URL", "https://omdb.test")
   vi.stubGlobal("fetch", vi.fn(async (input: unknown) => {
     const url = String(input)
-    if (url.startsWith("https://omdb.test")) {
+    const { hostname } = new URL(url)
+    if (hostname === "omdb.test") {
       omdbCalls.push(url)
       return omdbReply()
     }
-    if (url.includes("mdblist.com")) return mdbReply()
+    if (hostname === "mdblist.com" || hostname.endsWith(".mdblist.com")) return mdbReply()
     return new Response("{}", { status: 404 })
   }))
 })
