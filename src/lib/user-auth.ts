@@ -82,11 +82,6 @@ function hashSecret(secret: string): string {
   return crypto.createHash("sha256").update(secret, "utf-8").digest("hex")
 }
 
-function constantTimeEqual(a: string, b: string): boolean {
-  if (a.length !== b.length) return false
-  return crypto.timingSafeEqual(Buffer.from(a), Buffer.from(b))
-}
-
 export interface CreatedUser {
   uuid: string
   /** Mostrato una sola volta: mai persistito, mai loggato. */
@@ -267,7 +262,7 @@ export async function verifyUserToken(userId: string, token: string | null | und
   const record = await readAuthRecord(userId)
   const stored = record?.hash ?? null
   if (!stored) return false
-  return constantTimeEqual(candidate, stored)
+  return hexEqual(candidate, stored)
 }
 
 /**

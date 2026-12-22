@@ -1,5 +1,4 @@
 import { parseBadgeFrame, serializeBadgeFrame } from "@/lib/badge-frame"
-import crypto from "node:crypto"
 import { NextRequest } from "next/server"
 import { rateLimit, rateLimitKey, rateLimitResponse } from "@/lib/rate-limit"
 import { cacheGetShared, cacheSet, hashUserFragment } from "@/lib/cache"
@@ -38,6 +37,7 @@ import { mappingHasBothShapeBases } from "@/lib/catalog-shape"
 import { isPosterMapping, isPosterShape } from "@/lib/types"
 import { normalizeSeasonalTheme, resolveEffectiveSeasonalTheme } from "@/lib/seasonal-theme"
 import { getOriginFromRequest } from "@/lib/poster-public-url"
+import { hashFragment, originCacheFragment } from "@/lib/catalog-handler/request"
 import { enrichVideosWithTvdbDetailed, getTvdbOverview, tvdbLanguageForContentLanguage } from "@/lib/tvdb"
 import { buildVideosFromAnizip, buildVideosFromGroupsDetailed, buildVideosFromTvdbDetailed, concurrentMap, isSeasonEpisodesComplete } from "@/lib/episode-ordering"
 import { groupDetailsEpisodeCount, groupDetailsRegularEpisodeCount, resolveDefaultEpisodeGroupId } from "@/lib/episode-group-default"
@@ -126,10 +126,6 @@ function metaResponse(body: { meta: StremioMetaDetail | null }): Response {
       "Access-Control-Allow-Origin": "*",
     },
   })
-}
-
-function hashFragment(value: string): string {
-  return crypto.createHash("sha1").update(value).digest("hex").slice(0, 8)
 }
 
 /**
@@ -908,7 +904,7 @@ export async function pictoriumMeta(
   // cacheInvalidate("stremio") non arriva.
   const epoch = await getCatalogEpoch(scopedUser)
   const sdHash = hashFragment(JSON.stringify(effectiveDefaults))
-  const freshness = `:e${epoch}:sd${sdHash}`
+  const freshness = `:e${epoch}:sd${sdHash}${originCacheFragment(req)}`
   // mhv3: `imdbRating` follows Cinemeta IMDb (TMDB fail-open); mhv2 bodies
   // serve TMDB-only ratings, so they must not be reused.
   // `:es` carries the RESOLVED episode provider (token > defaults > key

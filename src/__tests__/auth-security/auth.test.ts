@@ -68,6 +68,14 @@ describe("checkAdminToken", () => {
     }
   })
 
+  it("rejects (never throws) a non-ASCII token with the same character count", async () => {
+    process.env.POSTERIUM_ADMIN_TOKEN = "secret"
+    const headers = { "x-admin-token": "secre\u00e9", authorization: "Bearer secre\u00e9" }
+    const req = new NextRequest("http://localhost:3000/api/mappings", { method: "POST", headers })
+    expect(await checkAdminToken(req)).toBe(false)
+    expect(await requireAdminToken(req)).toBe(false)
+  })
+
   it("rejects when a token is configured but the header is missing", async () => {
     Object.assign(process.env, { NODE_ENV: "production" })
     process.env.POSTERIUM_ADMIN_TOKEN = "secret"

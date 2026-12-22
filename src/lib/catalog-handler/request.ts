@@ -2,6 +2,7 @@ import crypto from "node:crypto"
 import { NextRequest } from "next/server"
 import type { ServerDefaults } from "@/lib/server-defaults"
 import type { PictoriumUserConfig } from "@/lib/config-token"
+import { getOriginFromRequest } from "@/lib/poster-public-url"
 import { getRegionDef, normalizeRegion, parseRegion, type RegionDef } from "@/lib/regions"
 import { GENERIC_STREAMING_CATALOG_ID_PREFIX, STREAMING_CATALOG_ID_PREFIX } from "@/lib/streaming-catalogs"
 import { PLATFORM_SLUGS } from "./chart"
@@ -103,6 +104,15 @@ export function isUnfilteredCatalogGenre(genre?: string | null): boolean {
 /** Hash breve e stabile di una chiave per i cache key — mai il frammento grezzo. */
 export function hashFragment(value: string): string {
   return crypto.createHash("sha1").update(value).digest("hex").slice(0, 8)
+}
+
+/**
+ * Cached catalog/search/meta bodies embed absolute URLs on the request origin,
+ * so the origin must be part of the key: without it a spoofed Host (or a LAN
+ * address) served its own poster URLs to every other visitor.
+ */
+export function originCacheFragment(req: NextRequest): string {
+  return `:o${hashFragment(getOriginFromRequest(req))}`
 }
 
 

@@ -1,7 +1,6 @@
 import { NextRequest } from "next/server"
 import { isGenreSeparator } from "@/lib/badge-svg/genre-basic"
 import { isGenreStarTone } from "@/lib/badge-svg/genre-basic"
-import crypto from "node:crypto"
 import { getJWRankings } from "@/lib/justwatch"
 import { warmTop250 } from "@/lib/imdb-top250"
 
@@ -21,7 +20,7 @@ import { isPosterMapping } from "@/lib/types"
 import { getTrending, resolveRouteApiKey } from "@/lib/tmdb"
 import { rateLimit, rateLimitKey, rateLimitResponse } from "@/lib/rate-limit"
 import { POSTER_REFRESH_PARAM } from "@/lib/poster-runtime-cache"
-import { checkAdminToken, adminAuthResponse, isSameOrigin, originMismatchResponse } from "@/lib/auth"
+import { checkAdminToken, adminAuthResponse, constantTimeEqual, isSameOrigin, originMismatchResponse } from "@/lib/auth"
 import { createLogger } from "@/lib/logger"
 import { envWithFallback } from "@/lib/env-compat"
 
@@ -141,11 +140,6 @@ function buildPosterUrl(input: BuildPosterUrlInput): URL {
   // Never on a CDN/public URL: the marker would warm a different edge entry.
   if (url.hostname === "127.0.0.1") url.searchParams.set(POSTER_REFRESH_PARAM, "1")
   return url
-}
-
-function constantTimeEqual(a: string, b: string): boolean {
-  if (a.length !== b.length) return false
-  return crypto.timingSafeEqual(Buffer.from(a), Buffer.from(b))
 }
 
 /** C2: origin fidato per il self-fetch (mai dalla richiesta). */

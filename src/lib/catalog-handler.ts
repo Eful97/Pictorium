@@ -26,7 +26,7 @@ import { customCatalogSortFragment, type CustomCatalogConfig } from "@/lib/types
 import { PLATFORM_JW_PACKAGES, chartFamilyForCatalogRequest, resolveCatalogSeasonalTheme } from "./catalog-handler/chart"
 import { filterMetasByCatalogGenre, tmdbGenreNames, withMovieCatalogHints } from "./catalog-handler/meta"
 import { buildPosterRowContext } from "./catalog-handler/poster-rows"
-import { catalogResponse, hashFragment, isKnownCatalogId, isUnfilteredCatalogGenre, normalizeCatalogType, parseCatalogExtra, resolveCatalogRegionWithDefaults } from "./catalog-handler/request"
+import { catalogResponse, hashFragment, isKnownCatalogId, isUnfilteredCatalogGenre, normalizeCatalogType, originCacheFragment, parseCatalogExtra, resolveCatalogRegionWithDefaults } from "./catalog-handler/request"
 import { StremioMeta, log } from "./catalog-handler/shared"
 import { animeCatalog } from "./catalog-handler/anime"
 import type { BranchContext, BranchResult } from "./catalog-handler/branch"
@@ -166,7 +166,7 @@ async function pictoriumCatalogInner(
   // config-token hash below: a per-catalog format change rotates the key via
   // sdHash (namespace save) or cfg (token override) with no extra fragment.
   const sdHash = hashFragment(JSON.stringify(effectiveDefaults))
-  const freshness = `:e${epoch}:sd${sdHash}`
+  const freshness = `:e${epoch}:sd${sdHash}${originCacheFragment(req)}`
   // Regione classifiche (JustWatch + FlixPatrol) e lingua titoli: entra in ogni
   // cache key così cataloghi di paesi diversi non si avvelenano a vicenda.
   // Opt-in streaming selection (service + country): a malformed or

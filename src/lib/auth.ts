@@ -66,9 +66,12 @@ export function hasAdminTokenConfigured(): boolean {
   return !!resolveAdminToken()
 }
 
-function constantTimeEqual(a: string, b: string): boolean {
-  if (a.length !== b.length) return false
-  return crypto.timingSafeEqual(Buffer.from(a), Buffer.from(b))
+/** Lengths are compared in bytes: a non-ASCII header with the same character
+ *  count would make timingSafeEqual throw (500 instead of 401). */
+export function constantTimeEqual(a: string, b: string): boolean {
+  const left = Buffer.from(a)
+  const right = Buffer.from(b)
+  return left.length === right.length && crypto.timingSafeEqual(left, right)
 }
 
 /** True solo se la richiesta porta l'ADMIN_TOKEN configurato (header), mai per una sessione PIN. */

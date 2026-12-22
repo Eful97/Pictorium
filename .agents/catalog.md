@@ -873,6 +873,9 @@ chiave d'istanza condivisa) resta valida per quel caso.
 
 - Cache catalogo (`cacheSet`/`cacheGet` in `lib/cache.ts`): key include tipo,
   `catalogId`, `POSTER_URL_VERSION`, hash `config` e hash `mdblist_key`.
+  Catalogo, ricerca e meta includono anche `:o<hash>` dell'origin della richiesta
+  (`originCacheFragment`): i body contengono URL assoluti, senza il frammento un
+  `Host` falso (o un IP LAN) finiva nei poster serviti a tutti.
   La key è `stremio:catalog:v5` (v5 = dual-format: i body v4 servivano una sola
   forma collassata, le entry v4 non vengono più lette e scadono naturalmente;
   v4 aveva introdotto gli hints video film: le entry v3 senza
