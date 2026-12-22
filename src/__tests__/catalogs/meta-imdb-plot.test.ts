@@ -48,7 +48,7 @@ beforeEach(() => {
   vi.stubEnv("OMDB_API_URL", "https://omdb.test")
   vi.spyOn(globalThis, "fetch").mockImplementation(async (url: unknown) => {
     const value = String(url)
-    if (value.startsWith("https://omdb.test")) {
+    if (new URL(value).hostname === "omdb.test") {
       omdbCalls++
       return omdbReply()
     }
