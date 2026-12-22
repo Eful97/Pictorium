@@ -558,7 +558,7 @@
 
   "ui.hideUnreleasedMovies": "Nascondi i titoli non ancora usciti in digitale",
 
-  "ui.hideUnreleasedMoviesHint": "Toglie dai cataloghi Pictorium i film ancora al cinema o in arrivo, finché non sono disponibili in streaming, noleggio o acquisto nella tua regione.",
+  "ui.hideUnreleasedMoviesHint": "Toglie dai cataloghi Pictorium i film ancora al cinema o in arrivo, finché non sono disponibili in streaming, noleggio o acquisto nella tua regione. Toglie anche le serie non ancora iniziate.",
 
 
   "ui.networkLogoHint": "Mostra sul poster il marchio dello studio o della rete (es. Netflix, HBO) per i titoli che ne hanno uno.",

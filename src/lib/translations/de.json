@@ -1287,7 +1287,7 @@
 
   "ui.hideUnreleasedMovies": "Noch nicht digital erschienene Titel ausblenden",
 
-  "ui.hideUnreleasedMoviesHint": "Entfernt Filme, die noch im Kino laufen oder bevorstehen, aus den Pictorium-Katalogen, bis sie in deiner Region per Stream, Leihe oder Kauf verfügbar sind.",
+  "ui.hideUnreleasedMoviesHint": "Entfernt Filme, die noch im Kino laufen oder bevorstehen, aus den Pictorium-Katalogen, bis sie in deiner Region per Stream, Leihe oder Kauf verfügbar sind. Entfernt auch Serien, die noch nicht gestartet sind.",
 
 
   "ui.networkLogoHint": "Zeigt für Titel mit Studio- oder Senderlogo (z. B. Netflix, HBO) dieses Logo auf dem Poster.",

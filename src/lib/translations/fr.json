@@ -1287,7 +1287,7 @@
 
   "ui.hideUnreleasedMovies": "Masquer les titres pas encore sortis en numérique",
 
-  "ui.hideUnreleasedMoviesHint": "Retire des catalogues Pictorium les films encore en salle ou à venir, tant qu'ils ne sont pas disponibles en streaming, location ou achat dans votre région.",
+  "ui.hideUnreleasedMoviesHint": "Retire des catalogues Pictorium les films encore en salle ou à venir, tant qu'ils ne sont pas disponibles en streaming, location ou achat dans votre région. Retire aussi les séries qui n'ont pas encore débuté.",
 
 
   "ui.networkLogoHint": "Affiche sur l'affiche le logo du studio ou de la chaîne (ex. Netflix, HBO) pour les titres qui en ont un.",

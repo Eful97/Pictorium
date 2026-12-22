@@ -1287,7 +1287,7 @@
 
   "ui.hideUnreleasedMovies": "Henüz dijitalde çıkmamış yapımları gizle",
 
-  "ui.hideUnreleasedMoviesHint": "Hâlâ sinemada olan veya yakında çıkacak filmleri, bölgenizde akış, kiralama veya satın alma ile erişilebilir olana kadar Pictorium kataloglarından çıkarır.",
+  "ui.hideUnreleasedMoviesHint": "Hâlâ sinemada olan veya yakında çıkacak filmleri, bölgenizde akış, kiralama veya satın alma ile erişilebilir olana kadar Pictorium kataloglarından çıkarır. Henüz yayınlanmaya başlamamış dizileri de çıkarır.",
 
 
   "ui.networkLogoHint": "Stüdyo veya ağ logosunu (ör. Netflix, HBO) bunlara sahip yapımlar için posterde gösterir.",

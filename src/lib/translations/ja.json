@@ -1287,7 +1287,7 @@
 
   "ui.hideUnreleasedMovies": "デジタル配信前の作品を非表示",
 
-  "ui.hideUnreleasedMoviesHint": "劇場公開中または公開予定の映画を、お住まいの地域で配信・レンタル・購入できるようになるまで Pictorium のカタログから除外します。",
+  "ui.hideUnreleasedMoviesHint": "劇場公開中または公開予定の映画を、お住まいの地域で配信・レンタル・購入できるようになるまで Pictorium のカタログから除外します。まだ放送・配信が始まっていないシリーズも除外します。",
 
 
   "ui.networkLogoHint": "スタジオやネットワークのロゴ(例: Netflix、HBO)がある作品のポスターに、そのロゴを表示します。",

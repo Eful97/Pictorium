@@ -103,7 +103,23 @@ describe("filterUnreleasedMovies", () => {
     expect(getDetails).toHaveBeenCalledTimes(1)
   })
 
-  it("passes through non-ok and series-only bodies untouched", async () => {
+  it("hides series that have not premiered yet, keeps aired, undated and failing ones", async () => {
+    const future = new Date(Date.now() + 5 * 86400000).toISOString().slice(0, 10)
+    tmdbFindByImdb.mockResolvedValue(24)
+    getDetails.mockImplementation(async (_t: string, id: number) => {
+      if (id === 23) throw new Error("boom")
+      return { id, name: `S${id}`, first_air_date: id === 22 ? null : id === 21 ? recent : future }
+    })
+    const series = (n: number) => ({ id: `tmdb:${n}`, type: "series", poster: `https://x/api/poster/tv/${n}?rv=1` })
+    const out = await filterUnreleasedMovies(
+      res([series(20), series(21), series(22), series(23), { id: "tt7654321", type: "series", poster: null }]), ctx)
+    expect((await out.json()).metas.map((m: { id: string }) => m.id)).toEqual(["tmdb:21", "tmdb:22", "tmdb:23"])
+    expect(tmdbFindByImdb).toHaveBeenCalledWith("tt7654321", "tv", "k", expect.anything())
+    expect(getDetails.mock.calls.every((c) => c[0] === "tv")).toBe(true)
+    expect(detectPreDigital).not.toHaveBeenCalled()
+  })
+
+  it("passes through non-ok and unrecognizable bodies untouched", async () => {
     const bad = Response.json({ metas: [] }, { status: 404 })
     expect(await filterUnreleasedMovies(bad, ctx)).toBe(bad)
     const s = res([{ id: "tt1", type: "series" }])

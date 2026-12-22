@@ -657,7 +657,7 @@ Fonti ammesse:
   via `sdHash`/`configHash`. `/api/trending/rank` custom risponde
   `private, no-cache` (l'URL non cambia con la selezione), JW resta `public`.
 
-## Filtro «nascondi film non ancora usciti in digitale» (`hideUnreleasedMovies`)
+## Filtro «nascondi titoli non ancora usciti in digitale» (`hideUnreleasedMovies`)
 
 Opt-in per spazio (default OFF, Impostazioni → Cataloghi), catalog-only: viaggia
 in `ServerDefaults` (`CATALOG_ONLY_DEFAULTS`, mai nell'hash poster), nel config
@@ -672,8 +672,15 @@ ON). Assente/OFF = comportamento e byte identici, zero I/O in più.
   `skip` può quindi avere piccoli salti).
 - **Ambito**: classifiche built-in, Top 10 streaming e TUTTI i cataloghi
   importati (custom, addon). Esclusi: ricerca (`pictorium-search*`), anime e le
-  liste JW dinamiche `upcoming` (per definizione solo titoli non usciti). Solo
-  righe `type: movie`; le serie restano sempre.
+  liste JW dinamiche `upcoming` (per definizione solo titoli non usciti). Righe
+  `type: movie` e `type: series`.
+- **Serie**: nascosta se la `first_air_date` TMDB è futura (stesso criterio del
+  badge «In uscita»); data assente, id non risolvibile o errore = visibile.
+  Nessun verdetto cachato: basta la cache dei dettagli TMDB, che scade al
+  giorno di uscita. Il rilevatore sotto vale solo per i film.
+- **Classifiche JustWatch**: `getJWRankings` non scarta le date future; un titolo
+  annunciato ma non uscito resta al rank della fonte (questo opt-in è l'unico
+  modo per nasconderlo).
 - **Rilevatore condiviso** `lib/pre-digital-detect.ts` (stessa precedenza del
   badge poster: JustWatch > TMDB `release_dates` type 4 > watch providers ->
   `resolveTheatricalPhase`; nel ramo live la data al cinema è quella regionale

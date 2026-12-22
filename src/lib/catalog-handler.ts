@@ -216,7 +216,7 @@ async function pictoriumCatalogInner(
   const savedLang = pickSavedUiLang(userConfig?.lang, effectiveDefaults.lang)
   const posterLang = savedLang ?? tmdbLang.slice(0, 2).toLowerCase()
   const regionFragment = `:r${region.code}${savedLang ? `:l${savedLang}` : ""}`
-  // Filtro film non ancora digitali: stessa regione del poster (region.code).
+  // Filtro titoli non ancora usciti (film e serie): stessa regione del poster (region.code).
   // Liste JW dinamiche "upcoming" escluse: sono per definizione solo titoli non ancora usciti.
   const isUpcomingList = userConfig.customCatalogs?.some((c) => c.id === catalogId && /^justwatch:upcoming\b/.test(c.url ?? "")) === true
   if (userConfig.hideUnreleasedMovies === true && apiKey && !isUpcomingList && isUnreleasedFilterCatalog(catalogId)) {

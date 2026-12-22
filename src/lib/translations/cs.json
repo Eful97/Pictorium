@@ -1287,7 +1287,7 @@
 
   "ui.hideUnreleasedMovies": "Skrýt tituly, které ještě nevyšly digitálně",
 
-  "ui.hideUnreleasedMoviesHint": "Odebere z katalogů Pictorium filmy, které jsou stále v kinech nebo teprve vyjdou, dokud nebudou ve vašem regionu dostupné ke streamování, půjčení nebo koupi.",
+  "ui.hideUnreleasedMoviesHint": "Odebere z katalogů Pictorium filmy, které jsou stále v kinech nebo teprve vyjdou, dokud nebudou ve vašem regionu dostupné ke streamování, půjčení nebo koupi. Odebere také seriály, které ještě neměly premiéru.",
 
 
   "ui.networkLogoHint": "Zobrazí na plakátu logo studia nebo sítě (např. Netflix, HBO) u titulů, které ho mají.",

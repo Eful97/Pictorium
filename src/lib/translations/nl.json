@@ -1287,7 +1287,7 @@
 
   "ui.hideUnreleasedMovies": "Titels die nog niet digitaal uit zijn verbergen",
 
-  "ui.hideUnreleasedMoviesHint": "Haalt films die nog in de bioscoop draaien of binnenkort verschijnen uit de Pictorium-catalogi, totdat ze in jouw regio te streamen, huren of kopen zijn.",
+  "ui.hideUnreleasedMoviesHint": "Haalt films die nog in de bioscoop draaien of binnenkort verschijnen uit de Pictorium-catalogi, totdat ze in jouw regio te streamen, huren of kopen zijn. Haalt ook series weg die nog niet in première zijn gegaan.",
 
 
   "ui.networkLogoHint": "Toont het studio- of zenderlogo (bijv. Netflix, HBO) op de poster voor titels die er een hebben.",

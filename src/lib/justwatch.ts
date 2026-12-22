@@ -19,7 +19,6 @@ const QUERY = `query GetStreamingChartInfo($country: Country!, $countryStreaming
         ... on MovieOrShowOrSeason {
           content(country: $country, language: $language) {
             title
-            originalReleaseDate
             externalIds { tmdbId imdbId }
           }
         }
@@ -251,7 +250,7 @@ const CACHE_TTL = 6 * 60 * 60 * 1000
 const CACHE_MAX = 1000
 
 // A4: negative cache per i risultati vuoti (60s). Un JW che risponde
-// 200-vuoto (o che filtra tutto come unreleased) non fa scattare il circuit
+// 200-vuoto non fa scattare il circuit
 // breaker (solo errori/throw lo fanno) e verrebbe rifetchato a ogni
 // render/catalogo — thunder. Il timestamp retrodatato scade dopo NEGATIVE_TTL
 // usando il check esistente, senza toccarne la semantica.
@@ -656,20 +655,16 @@ export async function getJWRankings(
   const edges = (json?.data?.streamingCharts?.edges ?? []) as JWLooseEdge[]
   const seenTmdb = new Set<number>()
   const result: JWRankEntry[] = []
-  // Gli streamingCharts includono titoli annunciati ma non ancora usciti:
-  // scarta le date future (stesso criterio di getJWTitles/isUnreleased).
-  // Data mancante = rilasciato (mai nascondere per metadati incompleti).
-  const today = new Date().toISOString().slice(0, 10)
+  // La classifica rispecchia la fonte: i titoli annunciati ma non ancora usciti
+  // restano al loro rank. Per nasconderli c'è l'opt-in `hideUnreleasedMovies`.
 
   for (const e of edges) {
     const tmdbId = Number(e?.node?.content?.externalIds?.tmdbId)
     const imdbId = e?.node?.content?.externalIds?.imdbId || null
     const title = e?.node?.content?.title || null
-    const relDate = e?.node?.content?.originalReleaseDate
     const info = e?.streamingChartInfo
     const rank = info?.rank
     if (!tmdbId || !rank || seenTmdb.has(tmdbId)) continue
-    if (relDate && relDate > today) continue
     seenTmdb.add(tmdbId)
     // Campi trend solo se presenti: le righe senza restano identiche a prima.
     const trend = info?.trend === "UP" || info?.trend === "DOWN" || info?.trend === "STABLE" ? info.trend : undefined

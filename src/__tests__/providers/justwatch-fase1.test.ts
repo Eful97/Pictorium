@@ -85,7 +85,7 @@ describe("JustWatch Fase 1 (unreleased, doppio-decode, breaker)", () => {
     expect(resolveJWGenreCode(null)).toBeNull()
   })
 
-  it("getJWRankings scarta i titoli con releaseDate futura, tiene gli altri", async () => {
+  it("getJWRankings tiene anche i titoli con releaseDate futura", async () => {
     vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(
       streamingChartResponse([
         { tmdbId: 11, rank: 1, date: "2020-01-01" },
@@ -95,7 +95,7 @@ describe("JustWatch Fase 1 (unreleased, doppio-decode, breaker)", () => {
     )
 
     const rows = await getJWRankings("MOVIE", "IT", 10)
-    expect(rows.map((r) => r.tmdbId)).toEqual([11, 33])
+    expect(rows.map((r) => r.tmdbId)).toEqual([11, 22, 33])
   })
 
   it("il breaker apre dopo 5 fallimenti non-403 (non prima)", async () => {
