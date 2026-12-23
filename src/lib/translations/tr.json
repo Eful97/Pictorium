@@ -1250,6 +1250,7 @@
   "ui.changelogFix": "Düzeltmeler",
   "ui.changelogRecent": "Son güncellemeler",
   "ui.changelogViewOnGithub": "GitHub'da görüntüle",
+  "ui.changelogOlder": "Önceki sürümler",
   "ui.hostedByToggle": "Sponsor bilgisi: ElfHosted",
   "ui.hostedByTitle": "{name} tarafından barındırılıyor ❤️",
   "ui.hostedByShared": "Oluşturma yuvalarını ve önbelleği herkesle paylaşıyorsunuz.",

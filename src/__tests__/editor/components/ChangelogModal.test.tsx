@@ -4,7 +4,7 @@ import userEvent from "@testing-library/user-event"
 import { HomeStatusStrip } from "@/components/HomeStatusStrip"
 import { ChangelogModal } from "@/components/ChangelogModal"
 import { renderWithCtx } from "@/__tests__/test-utils"
-import { CHANGELOG_SEEN_KEY, LATEST_CHANGELOG_VERSION, seenValue } from "@/data/changelog"
+import { CHANGELOG, CHANGELOG_SEEN_KEY, LATEST_CHANGELOG_VERSION, seenValue } from "@/data/changelog"
 
 // Sezione auto sempre vuota qui (determinismo): il percorso non-vuoto è
 // coperto da ChangelogRecent.test.tsx con modulo mockato.
@@ -42,10 +42,17 @@ describe("ChangelogModal", () => {
     renderWithCtx(<ChangelogModal isOpen={true} onClose={() => {}} />)
     expect(screen.getByTestId("changelog-list")).not.toBeNull()
     // Newest entry first, English body (body is intentionally not translated)
-    expect(screen.getByText("v1.21")).not.toBeNull()
-    expect(screen.getByText("Join the Discord community from the header links")).not.toBeNull()
+    expect(screen.getByText(`v${CHANGELOG[0].version}`)).not.toBeNull()
     // Category labels go through i18n (it in test ctx)
     expect(screen.getAllByText("Novità").length).toBeGreaterThan(0)
+  })
+
+  it("shows only the 10 newest releases and links to the older ones", () => {
+    renderWithCtx(<ChangelogModal isOpen={true} onClose={() => {}} />)
+    const shown = screen.getAllByText(/^v\d+\.\d+/, { selector: "a" }).map((el) => el.textContent)
+    expect(shown).toEqual(CHANGELOG.slice(0, 10).map((r) => `v${r.version}`))
+    const older = screen.getByTestId("changelog-list").querySelectorAll('a[href="https://github.com/Eful97/Pictorium/releases"]')
+    expect(older).toHaveLength(1)
   })
 
   it("closes via the Close button", async () => {

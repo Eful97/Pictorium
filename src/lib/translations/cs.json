@@ -1250,6 +1250,7 @@
   "ui.changelogFix": "Opravy",
   "ui.changelogRecent": "Nedávné aktualizace",
   "ui.changelogViewOnGithub": "Zobrazit na GitHubu",
+  "ui.changelogOlder": "Předchozí verze",
   "ui.hostedByToggle": "Info o sponzorovi: ElfHosted",
   "ui.hostedByTitle": "Hostováno {name} ❤️",
   "ui.hostedByShared": "Renderovací sloty a mezipaměť sdílíš s ostatními.",

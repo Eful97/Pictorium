@@ -9,6 +9,9 @@ import { RECENT_CHANGES } from "@/generated/recent-changes"
 
 const REPO_URL = "https://github.com/Eful97/Pictorium"
 
+/** Le versioni più vecchie restano in CHANGELOG (note di release) ma si leggono su GitHub. */
+const MAX_RELEASES = 10
+
 const TYPE_ORDER: ChangelogItemType[] = ["feature", "perf", "fix"]
 
 const TYPE_LABEL_KEY: Record<ChangelogItemType, string> = {
@@ -151,7 +154,7 @@ export function ChangelogModal({ isOpen, onClose }: Props) {
           </section>
         )}
 
-        {CHANGELOG.map((release) => (
+        {CHANGELOG.slice(0, MAX_RELEASES).map((release) => (
           <section key={release.version} aria-label={`v${release.version}`} className={cardCls}>
             <div className="flex items-baseline justify-between gap-3">
               <a
@@ -184,6 +187,9 @@ export function ChangelogModal({ isOpen, onClose }: Props) {
             <GithubFooter href={`${REPO_URL}/releases/tag/v${release.version}`} label={githubLabel} />
           </section>
         ))}
+        {CHANGELOG.length > MAX_RELEASES && (
+          <GithubFooter href={`${REPO_URL}/releases`} label={t("ui.changelogOlder")} />
+        )}
       </div>
 
       <div className="flex justify-end pt-3">

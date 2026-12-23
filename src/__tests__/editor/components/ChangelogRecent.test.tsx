@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from "vitest"
 import { screen, within } from "@testing-library/react"
 import { renderWithCtx } from "@/__tests__/test-utils"
 import { ChangelogModal } from "@/components/ChangelogModal"
+import { CHANGELOG } from "@/data/changelog"
 
 vi.mock("@/generated/recent-changes", () => ({
   RECENT_CHANGES: [
@@ -17,12 +18,12 @@ describe("ChangelogModal recent section", () => {
     expect(screen.getByText("Auto entry one")).not.toBeNull()
     expect(screen.getByText("2026-09-01")).not.toBeNull()
     // Curated release history still present, below the recent section
-    expect(screen.getByText("v1.23")).not.toBeNull()
-    expect(screen.getByText("v1.22")).not.toBeNull()
+    expect(screen.getByText(`v${CHANGELOG[0].version}`)).not.toBeNull()
+    expect(screen.getByText(`v${CHANGELOG[1].version}`)).not.toBeNull()
     const list = screen.getByTestId("changelog-list")
     const order = within(list).getAllByRole("generic").map((el) => el.textContent ?? "")
     const recentIdx = order.findIndex((t) => t.includes("Auto entry one"))
-    const curatedIdx = order.findIndex((t) => t.includes("v1.23"))
+    const curatedIdx = order.findIndex((t) => t.includes(`v${CHANGELOG[0].version}`))
     expect(recentIdx).toBeGreaterThanOrEqual(0)
     expect(curatedIdx).toBeGreaterThanOrEqual(0)
     expect(recentIdx).toBeLessThan(curatedIdx)

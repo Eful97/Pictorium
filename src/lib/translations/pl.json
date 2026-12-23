@@ -1250,6 +1250,7 @@
   "ui.changelogFix": "Poprawki",
   "ui.changelogRecent": "Ostatnie aktualizacje",
   "ui.changelogViewOnGithub": "Zobacz na GitHubie",
+  "ui.changelogOlder": "Wcześniejsze wersje",
   "ui.hostedByToggle": "Informacja o sponsoringu: ElfHosted",
   "ui.hostedByTitle": "Hosting: {name} ❤️",
   "ui.hostedByShared": "Współdzielisz miejsca renderowania i pamięć podręczną z innymi.",
