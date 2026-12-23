@@ -11,6 +11,7 @@ export interface RecentChange {
 }
 
 export const RECENT_CHANGES: RecentChange[] = [
+  { type: "feature", text: "Ask badge styles after the rating questions while creating a preset", sha: "bae99ab", date: "2026-12-23" },
   { type: "feature", text: "Choose Logo or Icon for the network logo while creating a preset", sha: "c791e2f", date: "2026-12-23" },
   { type: "fix", text: "Leaving a page while charts load no longer empties the chart catalogs for a minute", sha: "4b2c8c1", date: "2026-12-23" },
   { type: "feature", text: "Show network logos as an icon in the brand's color, with new artwork for several logos", sha: "f1f0ade", date: "2026-12-23" },

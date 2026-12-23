@@ -16,7 +16,8 @@ is licensed by it.
 > below was replaced, so their SHA256 in §4.3 no longer matches; origin and
 > licensing of the new versions are **unknown**.
 > `Marvel_Studios_2016_logo.svg` was replaced by `Marvel_Logo.svg`, and
-> `public/networks/icons/ghibli.png` was added.
+> `public/networks/icons/ghibli.png` and `public/networks/Toei_Animation_logo.png`
+> (white wordmark and face) were added.
 >
 > - `public/networks/20th_Century_Studios_(2020) [Recuperato].svg`
 > - `public/networks/DC_Studios_logo.svg`
@@ -27,6 +28,7 @@ is licensed by it.
 > - `public/networks/Mainichi_Broadcasting_System_logo.svg`
 > - `public/networks/Mediaset_Infinity_logo.svg`
 > - `public/networks/Now_logo.svg`
+> - `public/networks/Paramount+_with_Showtime_logo.svg`
 > - `public/networks/Paramount_Plus.svg`
 > - `public/networks/Pluto_TV_logo_2024.svg`
 > - `public/networks/Studio_Ghibli.svg`
@@ -35,6 +37,16 @@ is licensed by it.
 > - `public/networks/cr_logo_noTagline.svg`
 > - `public/networks/dreamworks-animation-logo-vector.svg`
 > - `public/networks/starz.svg`
+>
+> Edited in place from the audited files (dark text made white or brighter, empty
+> margins cropped): `12x16-batinthesun.png`,
+> `Taodue_logo.svg`, `direzione-generale-cinema-e-audiovisivo-vector-logo.svg`.
+> `public/networks/icons/prime.png` was composed from `Prime_Video_logo_(2024).svg`.
+>
+> Added to `public/networks/icons/` from the provider icons served by JustWatch
+> (`images.justwatch.com`, 332x332; terms of reuse **not assessed**): `disney.png`,
+> `mediaset.png`, `starz.png`, `britbox.png`, `raiplay.png`, `tv8.png`. `youtube.png` was
+> composed from a redrawn play symbol and the wordmark of the TMDB logo.
 
 ## 1. Inventory (exact)
 

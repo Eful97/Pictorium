@@ -112,18 +112,18 @@ describe("tmdb-fallback sentinel registry", () => {
     expect(TMDB_FALLBACK_SENTINEL).toBe("__tmdb_fallback")
     expect(NETWORK_IDS).not.toContain(TMDB_FALLBACK_SENTINEL)
     expect(NETWORK_DISPLAY_NAMES[TMDB_FALLBACK_SENTINEL]).toBeUndefined()
-    // 76 canonical marks + the sentinel share one bounded list.
-    expect(MAX_DISABLED_NETWORKS).toBe(77)
+    // 77 canonical marks + the sentinel share one bounded list.
+    expect(MAX_DISABLED_NETWORKS).toBe(78)
   })
 
-  it("sanitize keeps the sentinel, drops unknown, dedupes, caps at 77", () => {
+  it("sanitize keeps the sentinel, drops unknown, dedupes, caps at 78", () => {
     expect(sanitizeDisabledNetworks([TMDB_FALLBACK_SENTINEL])).toEqual([TMDB_FALLBACK_SENTINEL])
     expect(
       sanitizeDisabledNetworks(["bogus", TMDB_FALLBACK_SENTINEL, "netflix", TMDB_FALLBACK_SENTINEL]),
     ).toEqual([TMDB_FALLBACK_SENTINEL, "netflix"])
     expect(sanitizeDisabledNetworks("nope" as unknown as string[])).toEqual([])
     const full = [...NETWORK_IDS, TMDB_FALLBACK_SENTINEL, "extra-overflow"]
-    expect(sanitizeDisabledNetworks(full)).toHaveLength(77)
+    expect(sanitizeDisabledNetworks(full)).toHaveLength(78)
     expect(sanitizeDisabledNetworks(full)).toContain(TMDB_FALLBACK_SENTINEL)
   })
 

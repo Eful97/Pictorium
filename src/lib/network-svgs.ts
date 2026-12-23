@@ -10,7 +10,7 @@ import {
   NETWORK_DISPLAY_NAMES,
 } from "@/lib/network-keys"
 import { NETWORK_MARK_FILES, WHITE_WHEN_BARE } from "@/lib/network-files"
-import { drawNetworkIcon } from "@/lib/network-icon"
+import { drawNetworkIcon, lightenDarkInk } from "@/lib/network-icon"
 
 const log = createLogger("network-svgs")
 
@@ -143,6 +143,7 @@ const NETWORK_TARGET_W: Record<string, number> = {
   britbox: 62,
   argos: 62,
   real_time: 62,
+  toei_animation: 58,
 }
 
 // Single matcher lives in the client-safe `network-keys.ts` (imported
@@ -408,8 +409,8 @@ async function loadTmdbNetworkPng(logoPath: string, pw: number, topLight: boolea
     const maxLogoH = desiredH
     const { data, info } = await sharp(buf).resize(desiredW, maxLogoH, { fit: "inside", withoutEnlargement: false }).png().toBuffer({ resolveWithObject: true })
 
-    // Preserve the original TMDB colors; keep the existing drop shadow.
-    const originalLogo = data
+    // TMDB colors stay, except dark parts that would vanish on a dark poster.
+    const originalLogo = await lightenDarkInk(data)
 
     const shadowBlur = Math.max(2, Math.round(3 * pw / 380))
     const shadowDy = Math.max(1, Math.round(2 * pw / 380))
@@ -452,8 +453,8 @@ async function loadTmdbNetworkRawPng(logoPath: string, pw: number, topLight: boo
     const maxLogoH = desiredH
     const { data, info } = await sharp(buf).resize(desiredW, maxLogoH, { fit: "inside", withoutEnlargement: false }).png().toBuffer({ resolveWithObject: true })
 
-    // Preserve the original TMDB colors; keep the existing drop shadow.
-    const originalLogo = data
+    // TMDB colors stay, except dark parts that would vanish on a dark poster.
+    const originalLogo = await lightenDarkInk(data)
 
     const shadowBlur = Math.max(2, Math.round(3 * pw / 380))
     const shadowDy = Math.max(1, Math.round(2 * pw / 380))

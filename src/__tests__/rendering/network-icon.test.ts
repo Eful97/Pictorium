@@ -690,6 +690,8 @@ describe("network-svgs", () => {
     expect(getNetworkSvgResult("BONES", 500)?.networkKey).toBe("bones")
     expect(getNetworkSvgResult("Studio Bones", 500)?.networkKey).toBe("bones")
     expect(getNetworkSvgResult("BONES Studio", 500)?.networkKey).toBe("bones")
+    expect(getNetworkSvgResult("Toei Animation", 500)?.networkKey).toBe("toei_animation")
+    expect(getNetworkSvgResult("Toei Company", 500)).toBeNull()
   })
 })
 

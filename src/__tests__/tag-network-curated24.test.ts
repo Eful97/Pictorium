@@ -5,14 +5,14 @@
  * - 9 bundled marks (peacock, discovery_plus, bbc, itv, channel4,
  *   starz, britbox, argos, real_time) with clean filenames: single matcher aliases,
  *   guarded against substring false positives; peacock wins over generic NBC.
- * - registry coherence: 76 IDs ↔ 76 files, display names, asset existence,
+ * - registry coherence: 77 IDs ↔ 77 files, display names, asset existence,
  *   old upload names gone, new provider-glass brands fall back to neutral
  *   (no invented palette).
  * - renderer semantics: Other OFF suppresses every non-featured local mark
  *   before load AND the whole TMDB fallback before fetch; featured marks
  *   stay on their own toggles; old stored hidden IDs are preserved and
  *   honored individually.
- * - transport: bounds/token/URL/cache carry all 77 entries; mixed groups
+ * - transport: bounds/token/URL/cache carry all 78 entries; mixed groups
  *   stay explicit (never silently migrated).
  */
 import { describe, it, expect, vi, beforeEach } from "vitest"
@@ -56,10 +56,10 @@ const mockedFetchImg = vi.mocked(fetchImg)
 
 const ROOT = path.resolve(__dirname, "../..")
 
-describe("curated registry (76 marks, 24 featured)", () => {
-  it("exposes 76 canonical IDs with display names and a 24-strong featured set", () => {
-    expect(NETWORK_IDS).toHaveLength(76)
-    expect(new Set(NETWORK_IDS).size).toBe(76)
+describe("curated registry (77 marks, 24 featured)", () => {
+  it("exposes 77 canonical IDs with display names and a 24-strong featured set", () => {
+    expect(NETWORK_IDS).toHaveLength(77)
+    expect(new Set(NETWORK_IDS).size).toBe(77)
     for (const id of NETWORK_IDS) {
       expect(typeof NETWORK_DISPLAY_NAMES[id]).toBe("string")
       expect(NETWORK_DISPLAY_NAMES[id].length).toBeGreaterThan(0)
@@ -388,15 +388,15 @@ describe("curated renderer semantics (Other group)", () => {
 })
 
 describe("curated transport (bounds, token, URL, cache)", () => {
-  it("bounds derive from the registry: 76 + sentinel = 77", () => {
+  it("bounds derive from the registry: 77 + sentinel = 78", () => {
     expect(MAX_DISABLED_NETWORKS).toBe(NETWORK_IDS.length + 1)
-    expect(MAX_DISABLED_NETWORKS).toBe(77)
+    expect(MAX_DISABLED_NETWORKS).toBe(78)
     const full = [...NETWORK_IDS, TMDB_FALLBACK_SENTINEL]
     expect(sanitizeDisabledNetworks(full)).toEqual(full)
-    expect(sanitizeDisabledNetworks([...full, "extra-overflow"])).toHaveLength(77)
+    expect(sanitizeDisabledNetworks([...full, "extra-overflow"])).toHaveLength(78)
   })
 
-  it("config tokens accept the full 77-entry list and reject overlong ones", () => {
+  it("config tokens accept the full 78-entry list and reject overlong ones", () => {
     const base = {
       globalBadges: true,
       rankingBadges: true,
