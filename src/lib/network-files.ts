@@ -94,7 +94,7 @@ export const NETWORK_MARK_FILES: Readonly<Record<string, string>> = {
   bbc: "bbc.svg",
   itv: "itv.svg",
   channel4: "channel-4.svg",
-  starz: "starz.svg",
+  starz: "Starz_2022.svg",
   britbox: "britbox.svg",
   argos: "argos.svg",
   real_time: "Real_Time_logo.svg",

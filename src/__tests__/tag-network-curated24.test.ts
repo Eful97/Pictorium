@@ -87,7 +87,7 @@ describe("curated registry (77 marks, 24 featured)", () => {
     expect(NETWORK_MARK_FILES["bbc"]).toBe("bbc.svg")
     expect(NETWORK_MARK_FILES["itv"]).toBe("itv.svg")
     expect(NETWORK_MARK_FILES["channel4"]).toBe("channel-4.svg")
-    expect(NETWORK_MARK_FILES["starz"]).toBe("starz.svg")
+    expect(NETWORK_MARK_FILES["starz"]).toBe("Starz_2022.svg")
     expect(NETWORK_MARK_FILES["britbox"]).toBe("britbox.svg")
     expect(NETWORK_MARK_FILES["argos"]).toBe("argos.svg")
     expect(NETWORK_MARK_FILES["real_time"]).toBe("Real_Time_logo.svg")
