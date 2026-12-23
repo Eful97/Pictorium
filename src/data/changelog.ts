@@ -42,6 +42,7 @@ export const CHANGELOG: ChangelogRelease[] = [
       { type: "fix", text: "JustWatch charts now include titles that are not out yet, so the top spots match the source" },
       { type: "fix", text: "What's new no longer lists changes that were already part of the release" },
       { type: "fix", text: "API key fields now line up with each other whatever the size of the provider logo" },
+      { type: "fix", text: "The Brazilian Portuguese interface reads better and has fewer texts left in English, thanks to replicant026" },
     ],
   },
   {
