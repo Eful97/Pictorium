@@ -24,6 +24,7 @@ export const PRESET_TO_LAND: Record<string, keyof LandscapeServerDefaults> = {
   defaultSashOrder: "sashOrder",
   defaultNetworkLogo: "networkLogo",
   defaultNetworkLogoPosition: "networkLogoPosition",
+  defaultNetworkLogoStyle: "networkLogoStyle",
   defaultPreRelease: "preRelease",
   defaultRibbonEnabled: "ribbonEnabled",
   defaultRibbonSide: "ribbonSide",

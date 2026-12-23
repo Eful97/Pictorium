@@ -105,6 +105,7 @@ export type PerTitleVisualBareKey =
   | "videoFormats"
   | "networkLogo"
   | "networkLogoPosition"
+  | "networkLogoStyle"
   | "logoAnchor"
   | "qualityAnchor"
   | FrameKey
@@ -342,7 +343,7 @@ export function projectPerTitleVisualPreset(
     "badgeStyle", "rankingBadgeStyle",
     "posterLayout", "posterFreshScope",
     "badgeFont", "qualityBadgeStyle", "qualityGroupLayout", "videoFormats",
-    "networkLogo", "networkLogoPosition",
+    "networkLogo", "networkLogoPosition", "networkLogoStyle",
     "logoAnchor",
     "qualityAnchor",
     ...FRAME_KEYS,

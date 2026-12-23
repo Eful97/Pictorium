@@ -114,7 +114,7 @@ export async function generatePosterBuffer(input: GenerationInput): Promise<Buff
     tvType, tvStatus, releaseDate, firstAirDate,
     lastAirDate, seasonCount, nextEpisodeAirDate, nextEpisodeSeason, nextEpisodeNumber, numberOfEpisodes, originCountries, genreIds,
     wikidataResult, tmdbKeywords, locale, t,
-    qLabel, queryExtra, qNetLogo, networkLogo, networkLogoPosition = "auto", logoAnchor = "auto", qualityAnchor = "auto", separateAnchor = "auto", topBadgeAnchor = "auto", extraBadgeAnchor = "auto", bottomAnchor = "auto", networkLogoFollowTitle, networkFixedX, networkFixedY, onNetworkGeometry, onBadgeGeometry, badgeItemTransforms, onAccentMeta, sd, accentOverride, imdbTop250, whatsonFeatures,
+    qLabel, queryExtra, qNetLogo, networkLogo, networkLogoPosition = "auto", networkLogoStyle = "logo", logoAnchor = "auto", qualityAnchor = "auto", separateAnchor = "auto", topBadgeAnchor = "auto", extraBadgeAnchor = "auto", bottomAnchor = "auto", networkLogoFollowTitle, networkFixedX, networkFixedY, onNetworkGeometry, onBadgeGeometry, badgeItemTransforms, onAccentMeta, sd, accentOverride, imdbTop250, whatsonFeatures,
     logoSrc, backdropSrc, analysisKey,
     preRelease = false,
     preEffects = PRE_EFFECTS_DEFAULT,
@@ -573,7 +573,7 @@ export async function generatePosterBuffer(input: GenerationInput): Promise<Buff
   const { networkLogoResult, rawLogoResult, networkRawResult } = await resolveNetworkLogo({
     networkLogo, qNetLogo, sd, mapping, tmdbNetworks, productionCompanies, tmdbNetworksDetailed,
     productionCompaniesDetailed, tmdbStudios, wikidataResult, isNetStudio, studioBadge, watchProviders, badgePw,
-    topLight, disabledNetworks, input, CW, CH, shape,
+    topLight, disabledNetworks, input, CW, CH, shape, networkLogoStyle,
   })
 
   // An auto extra badge repeating the visibly drawn provider is redundant

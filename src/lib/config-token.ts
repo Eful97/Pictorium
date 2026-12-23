@@ -17,7 +17,7 @@ import { z } from "zod"
 import { clamp } from "@/lib/image-utils"
 import { envWithFallback } from "@/lib/env-compat"
 import { BADGE_STYLES, RANKING_BADGE_STYLES, QUALITY_BADGE_STYLES, AGE_BADGE_STYLES, AWARD_BADGE_MODES, BADGE_FONTS, SEPARATE_RATINGS_STYLES, EXTRA_BADGE_STYLES, EXTRA_BADGE_FOLLOW_RANK } from "@/lib/badge-styles"
-import { POSTER_LAYOUTS, POSTER_FRESH_SCOPES, NETWORK_LOGO_POSITIONS } from "@/lib/types"
+import { POSTER_LAYOUTS, POSTER_FRESH_SCOPES, NETWORK_LOGO_POSITIONS, NETWORK_LOGO_STYLES } from "@/lib/types"
 import { QUALITY_GROUP_LAYOUTS, THUMBNAIL_BADGE_STYLES } from "@/lib/badge-styles"
 import { retiredBadgeFamilyBindingsSchema } from "@/lib/validation"
 import { MAX_DISABLED_NETWORKS } from "@/lib/network-keys"
@@ -159,6 +159,7 @@ export const configTokenSchema = z.object({
   ...badgeGeometryShape(["networkLogo"], tokenBadgeGeometry),
   networkLogo: z.boolean(),
   networkLogoPosition: z.enum(NETWORK_LOGO_POSITIONS).optional(),
+  networkLogoStyle: z.enum(NETWORK_LOGO_STYLES).optional(),
   logoAnchor: z.enum(LOGO_ANCHORS).optional(),
   qualityAnchor: z.enum(QUALITY_ANCHORS).optional(),
   // Cornici chrome "x,y,w,h" (permille) o "0"; forma validata da badge-frame.

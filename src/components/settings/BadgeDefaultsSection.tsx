@@ -33,6 +33,7 @@ import { REGIONS } from "@/lib/regions"
 import { PosterLayoutSelector } from "@/components/PosterLayoutSelector"
 import { isCardSkin, type CardSkin } from "@/lib/card-layout-skins"
 import { BadgeStyleSelector, AwardBadgeModeSelector } from "@/components/ui"
+import { NetworkLogoStyleSelector } from "@/components/NetworkLogoStyleSelector"
 import { EXTRA_STYLE_GROUPS, QUALITY_STYLE_GROUPS } from "@/lib/badge-style-groups"
 import type { DefaultsPreviewFamily } from "@/lib/poster-url"
 import type { PosterElementId } from "@/components/settings/PosterElementNavigation"
@@ -161,6 +162,7 @@ export function BadgeDefaultsSection({ active, shape, onPreviewFamilyChange, pre
   const [badgeQuality, setBadgeQuality] = scoped("badgeQuality", ed.defaultBadgeQuality, ed.setDefaultBadgeQuality)
   const [networkLogo, setNetworkLogo] = scoped("networkLogo", ed.defaultNetworkLogo, ed.setDefaultNetworkLogo)
   const [networkLogoPosition] = scoped("networkLogoPosition", ed.defaultNetworkLogoPosition, ed.setDefaultNetworkLogoPosition)
+  const [networkLogoStyle, setNetworkLogoStyle] = scoped("networkLogoStyle", ed.defaultNetworkLogoStyle, ed.setDefaultNetworkLogoStyle)
   const [badgeStyle] = scoped("badgeStyle", ed.defaultBadgeStyle, ed.setDefaultBadgeStyle)
   const [rankingBadgeStyle, setRankingBadgeStyle] = scoped("rankingBadgeStyle", ed.defaultRankingBadgeStyle, ed.setDefaultRankingBadgeStyle)
   const [extraBadgeStyle, setExtraBadgeStyle] = scoped("extraBadgeStyle", ed.defaultExtraBadgeStyle, ed.setDefaultExtraBadgeStyle)
@@ -653,6 +655,7 @@ export function BadgeDefaultsSection({ active, shape, onPreviewFamilyChange, pre
     JSON.stringify(effTarget("videoFormats", ed.defaultVideoFormats)) === JSON.stringify([...KNOWN_VIDEO_FORMATS]) &&
     JSON.stringify(sashOrder) === JSON.stringify([...DEFAULT_SASH_ORDER]) &&
     networkLogoPosition === "auto" &&
+    networkLogoStyle === "logo" &&
     effTarget("networkLogoFollowTitle", ed.defaultNetworkLogoFollowTitle) === true &&
     ribbonSide === "left" &&
     preRelease === false &&
@@ -1726,6 +1729,7 @@ export function BadgeDefaultsSection({ active, shape, onPreviewFamilyChange, pre
             />
           </div>
           <p className="text-[11px] text-zinc-400 leading-snug -mt-1">{t("ui.networkLogoHint")}</p>
+          {networkLogo && <NetworkLogoStyleSelector value={networkLogoStyle} onChange={setNetworkLogoStyle} t={t} />}
 
           {/* "Dove guardare": space-wide (flat), staged like the other defaults. */}
           <div className="flex items-center justify-between border-t border-white/10 pt-2">

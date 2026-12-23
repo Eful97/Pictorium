@@ -303,6 +303,16 @@ describe("resolvePosterRenderConfig", () => {
     expect(resolvePosterRenderConfig(baseInput({ sd: { networkLogoPosition: "top" } })).networkLogoPosition).toBe("top")
   })
 
+  it("networkLogoStyle: query wins, then mapping, then config token, then sd, then logo", () => {
+    const style = (over: Parameters<typeof baseInput>[0]) => resolvePosterRenderConfig(baseInput(over)).networkLogoStyle
+    const q = (netStyle: string) => new URLSearchParams({ netStyle })
+    expect(style({})).toBe("logo")
+    expect(style({ searchParams: q("logo"), mapping: mapping({ networkLogoStyle: "icon" }) })).toBe("logo")
+    expect(style({ searchParams: q("junk"), mapping: mapping({ networkLogoStyle: "icon" }) })).toBe("icon")
+    expect(style({ configOverride: config({ networkLogoStyle: "icon" }), sd: { networkLogoStyle: "logo" } })).toBe("icon")
+    expect(style({ sd: { networkLogoStyle: "icon" } })).toBe("icon")
+  })
+
   it("hideLogo: only explicit query hides the film logo (default false, no mapping/config chain)", () => {
     expect(resolvePosterRenderConfig(baseInput()).hideLogo).toBe(false)
     expect(resolvePosterRenderConfig(baseInput({ searchParams: new URLSearchParams({ hideLogo: "1" }) })).hideLogo).toBe(true)

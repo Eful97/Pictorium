@@ -379,6 +379,7 @@
   "ui.tmdbKey": "מפתח TMDB אישי",
   "ui.keyTooShort": "אורך המפתח חייב להיות 20 תווים לפחות",
   "ui.networkLogo": "לוגו הרשת",
+  "ui.networkStyleIcon": "אייקון",
   "ui.followTitleLogo": "התאמה ללוגו הכותרת",
   "ui.networkFreezeEmpty": "לוגו הרשת אינו מוצג — ההתאמה נשארת פעילה",
   "ui.networkLogoPosition": "מיקום לוגו הרשת",

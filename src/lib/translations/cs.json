@@ -379,6 +379,7 @@
   "ui.tmdbKey": "Osobní TMDB klíč",
   "ui.keyTooShort": "Klíč musí mít aspoň 20 znaků",
   "ui.networkLogo": "Logo sítě",
+  "ui.networkStyleIcon": "Ikona",
   "ui.followTitleLogo": "Sledovat logo titulku",
   "ui.networkFreezeEmpty": "Logo sítě se nevykreslilo — sledování zůstává zapnuté",
   "ui.networkLogoPosition": "Pozice loga sítě",

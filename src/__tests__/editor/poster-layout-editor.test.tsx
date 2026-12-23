@@ -700,7 +700,7 @@ describe("save freezes the layout per shape", () => {
           setLogoOffsetX: () => {},
           setLogoOffsetY: () => {},
           networkLogo: true,
-          networkLogoPosition: "auto",
+          networkLogoPosition: "auto", networkLogoStyle: "logo" as const,
           logoAnchor: "auto",
           qualityAnchor: "auto",
           networkFrame: null,

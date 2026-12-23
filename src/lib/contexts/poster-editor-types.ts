@@ -5,7 +5,7 @@ import type { GenreSeparator, GenreStarTone } from "../badge-svg/genre-basic"
 
 import { type LogoAnchor } from "@/lib/logo-layout"
 import { type QualityAnchor, type SeparateAnchor, type BottomAnchor, type TopBadgeAnchor, type ExtraBadgeAnchor } from "@/lib/badge-anchor"
-import type { TMDBImage, NetworkLogoPosition, PosterLayout, PosterFreshScope, PosterShape, ShapeDraft } from "@/lib/types"
+import type { TMDBImage, NetworkLogoPosition, NetworkLogoStyle, PosterLayout, PosterFreshScope, PosterShape, ShapeDraft } from "@/lib/types"
 import { type DefaultSyncStatus, type DefaultsState, type StagedSaveResult } from "@/lib/useDefaults"
 import type { LandscapeServerDefaults } from "@/lib/server-defaults"
 import { type BadgeFrameFamily, type FrameLayout } from "@/lib/badge-frame"
@@ -213,6 +213,7 @@ export interface PosterEditorCtx {
   networkLogo: boolean
   setNetworkLogo: (v: boolean | ((prev: boolean) => boolean)) => void
   networkLogoPosition: NetworkLogoPosition
+  networkLogoStyle: NetworkLogoStyle
   logoAnchor: LogoAnchor
   qualityAnchor: QualityAnchor
   /** Cornice qualità permille (portrait): "x,y,w,h", "0" = none, null = eredita. */
@@ -230,6 +231,7 @@ export interface PosterEditorCtx {
   extraBadgeAnchor: ExtraBadgeAnchor
   bottomAnchor: BottomAnchor
   setNetworkLogoPosition: (v: NetworkLogoPosition | ((prev: NetworkLogoPosition) => NetworkLogoPosition)) => void
+  setNetworkLogoStyle: (v: NetworkLogoStyle | ((prev: NetworkLogoStyle) => NetworkLogoStyle)) => void
   setLogoAnchor: (v: LogoAnchor | ((prev: LogoAnchor) => LogoAnchor)) => void
   setQualityAnchor: (v: QualityAnchor | ((prev: QualityAnchor) => QualityAnchor)) => void
   /** Bozza per-title di una famiglia cornice (chiave = BADGE_FRAME_REGISTRY[family].key). */
@@ -563,6 +565,7 @@ export interface PosterEditorCtx {
   defaultNetworkLogo: boolean
   setDefaultNetworkLogo: (v: boolean | ((prev: boolean) => boolean)) => void
   defaultNetworkLogoPosition: NetworkLogoPosition
+  defaultNetworkLogoStyle: NetworkLogoStyle
   defaultLogoAnchor: LogoAnchor
   defaultQualityAnchor: QualityAnchor
   defaultSeparateAnchor: SeparateAnchor
@@ -570,6 +573,7 @@ export interface PosterEditorCtx {
   defaultExtraBadgeAnchor: ExtraBadgeAnchor
   defaultBottomAnchor: BottomAnchor
   setDefaultNetworkLogoPosition: (v: NetworkLogoPosition | ((prev: NetworkLogoPosition) => NetworkLogoPosition)) => void
+  setDefaultNetworkLogoStyle: (v: NetworkLogoStyle | ((prev: NetworkLogoStyle) => NetworkLogoStyle)) => void
   setDefaultLogoAnchor: (v: LogoAnchor | ((prev: LogoAnchor) => LogoAnchor)) => void
   setDefaultQualityAnchor: (v: QualityAnchor | ((prev: QualityAnchor) => QualityAnchor)) => void
   setDefaultSeparateAnchor: (v: SeparateAnchor | ((prev: SeparateAnchor) => SeparateAnchor)) => void

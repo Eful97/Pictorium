@@ -73,6 +73,7 @@ export type BuildUrlPatternsEditor = Pick<PosterEditorCtx,
   | "defaultNetworkLogoOffsetX"
   | "defaultNetworkLogoOffsetY"
   | "defaultNetworkLogoPosition"
+  | "defaultNetworkLogoStyle"
   | "defaultNetworkLogoScale"
   | "defaultPosterFreshScope"
   | "defaultPosterLayout"
@@ -128,6 +129,7 @@ export type BuildUrlPatternsEditor = Pick<PosterEditorCtx,
   | "networkLogoOffsetX"
   | "networkLogoOffsetY"
   | "networkLogoPosition"
+  | "networkLogoStyle"
   | "networkLogoScale"
   | "posterFreshScope"
   | "posterLayout"
@@ -237,6 +239,7 @@ export function buildUrlPatterns(ed: BuildUrlPatternsEditor, p: BuildUrlPatterns
     defaultNetworkLogoOffsetX,
     defaultNetworkLogoOffsetY,
     defaultNetworkLogoPosition,
+    defaultNetworkLogoStyle,
     defaultNetworkLogoScale,
     defaultPosterFreshScope,
     defaultPosterLayout,
@@ -292,6 +295,7 @@ export function buildUrlPatterns(ed: BuildUrlPatternsEditor, p: BuildUrlPatterns
     networkLogoOffsetX,
     networkLogoOffsetY,
     networkLogoPosition,
+    networkLogoStyle,
     networkLogoScale,
     posterFreshScope,
     posterLayout,
@@ -413,6 +417,7 @@ export function buildUrlPatterns(ed: BuildUrlPatternsEditor, p: BuildUrlPatterns
     logoShadow: defaultLogoShadow,
     networkLogo: noPreview ? defaultNetworkLogo : networkLogo,
     networkLogoPosition: noPreview ? defaultNetworkLogoPosition : networkLogoPosition,
+    networkLogoStyle: noPreview ? defaultNetworkLogoStyle : networkLogoStyle,
     logoAnchor: noPreview ? defaultLogoAnchor : logoAnchor,
     qualityAnchor: noPreview ? defaultQualityAnchor : qualityAnchor,
     separateAnchor: noPreview ? defaultSeparateAnchor : separateAnchor,

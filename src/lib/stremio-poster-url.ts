@@ -269,6 +269,7 @@ export function buildStremioPosterUrl(input: BuildStremioPosterUrlInput): URL {
     // Ancoraggio network: effettivo per formato (profilo landscape vince sul
     // flat), poi default globale (come networkLogo).
     networkLogoPosition: eff?.networkLogoPosition ?? sd.networkLogoPosition,
+    networkLogoStyle: eff?.networkLogoStyle ?? sd.networkLogoStyle,
     logoAnchor: eff?.logoAnchor ?? sd.logoAnchor,
     qualityAnchor: eff?.qualityAnchor ?? sd.qualityAnchor,
     // Cornice: catena completa risolta qui (eff > sd). Emissione minima (cache

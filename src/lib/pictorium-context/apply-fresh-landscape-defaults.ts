@@ -40,6 +40,7 @@ export type ApplyFreshLandscapeDefaultsImplEditor = Pick<PosterEditorCtx,
   | "defaultNetworkLogoOffsetX"
   | "defaultNetworkLogoOffsetY"
   | "defaultNetworkLogoPosition"
+  | "defaultNetworkLogoStyle"
   | "defaultNetworkLogoScale"
   | "defaultPosterFreshScope"
   | "defaultPosterLayout"
@@ -90,6 +91,7 @@ export type ApplyFreshLandscapeDefaultsImplEditor = Pick<PosterEditorCtx,
   | "setNetworkLogoOffsetX"
   | "setNetworkLogoOffsetY"
   | "setNetworkLogoPosition"
+  | "setNetworkLogoStyle"
   | "setNetworkLogoScale"
   | "setPosterFreshScope"
   | "setPosterLayout"
@@ -150,6 +152,7 @@ export function applyFreshLandscapeDefaultsImpl(ed: ApplyFreshLandscapeDefaultsI
     defaultNetworkLogoOffsetX,
     defaultNetworkLogoOffsetY,
     defaultNetworkLogoPosition,
+    defaultNetworkLogoStyle,
     defaultNetworkLogoScale,
     defaultPosterFreshScope,
     defaultPosterLayout,
@@ -200,6 +203,7 @@ export function applyFreshLandscapeDefaultsImpl(ed: ApplyFreshLandscapeDefaultsI
     setNetworkLogoOffsetX,
     setNetworkLogoOffsetY,
     setNetworkLogoPosition,
+    setNetworkLogoStyle,
     setNetworkLogoScale,
     setPosterFreshScope,
     setPosterLayout,
@@ -309,6 +313,7 @@ export function applyFreshLandscapeDefaultsImpl(ed: ApplyFreshLandscapeDefaultsI
   setNetworkLogoOffsetY(freshNetView.follow ? freshNetView.relativeY : (freshNetView.fixedY ?? defaultNetworkLogoOffsetY))
   setNetworkLogo(land?.networkLogo ?? defaultNetworkLogo)
   setNetworkLogoPosition(land?.networkLogoPosition ?? defaultNetworkLogoPosition)
+  setNetworkLogoStyle(land?.networkLogoStyle ?? defaultNetworkLogoStyle)
   setLogoAnchor(land?.logoAnchor ?? defaultLogoAnchor)
   setQualityAnchor(land?.qualityAnchor ?? defaultQualityAnchor)
   for (const f of BADGE_FRAME_FAMILIES) setFrame(f, null)

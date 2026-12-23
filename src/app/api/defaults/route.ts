@@ -16,7 +16,7 @@ import { z } from "zod"
 const PRE_EFFECTS_SCHEMA = z.string().regex(/^(0|[bgl]{1,3})$/)
 import { MAX_DISABLED_NETWORKS } from "@/lib/network-keys"
 import { BADGE_STYLES, RANKING_BADGE_STYLES, QUALITY_BADGE_STYLES, AGE_BADGE_STYLES, AWARD_BADGE_MODES, BADGE_FONTS, SEPARATE_RATINGS_STYLES, EXTRA_BADGE_STYLES, EXTRA_BADGE_FOLLOW_RANK } from "@/lib/badge-styles"
-import { POSTER_LAYOUTS, POSTER_FRESH_SCOPES, NETWORK_LOGO_POSITIONS } from "@/lib/types"
+import { POSTER_LAYOUTS, POSTER_FRESH_SCOPES, NETWORK_LOGO_POSITIONS, NETWORK_LOGO_STYLES } from "@/lib/types"
 import { QUALITY_GROUP_LAYOUTS, THUMBNAIL_BADGE_STYLES } from "@/lib/badge-styles"
 import { readJsonBody, BodyTooLargeError, DEFAULT_MAX_BODY_BYTES } from "@/lib/read-body"
 import { envWithFallback } from "@/lib/env-compat"
@@ -187,6 +187,7 @@ const defaultsSchema = z.object({
   defaultLandscapeFitEnabled: z.boolean().optional(),
   networkLogo: z.boolean().optional(),
   networkLogoPosition: z.enum(NETWORK_LOGO_POSITIONS).optional(),
+  networkLogoStyle: z.enum(NETWORK_LOGO_STYLES).optional(),
   logoAnchor: z.enum(LOGO_ANCHORS).optional(),
   qualityAnchor: z.enum(QUALITY_ANCHORS).optional(),
   ...frameFieldSchemas(),
@@ -332,6 +333,7 @@ const defaultsSchema = z.object({
     separateRatings: z.boolean().optional(),
     networkLogo: z.boolean().optional(),
     networkLogoPosition: z.enum(NETWORK_LOGO_POSITIONS).optional(),
+    networkLogoStyle: z.enum(NETWORK_LOGO_STYLES).optional(),
     badgeOverflow: z.enum(BADGE_OVERFLOW_MODES).optional(),
     watchProvidersMax: z.number().int().min(1).max(6).optional(),
     watchRegion: z.string().max(2).optional(),

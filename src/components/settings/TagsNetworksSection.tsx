@@ -7,6 +7,7 @@ import { Toggle } from "@/components/Toggle"
 import { SUBGENRE_TAG_KEYS, SUBGENRE_TAG_PREFIX, sanitizeDisabledContentTags } from "@/lib/content-tags"
 import { FEATURED_NETWORK_IDS, NETWORK_DISPLAY_NAMES, TMDB_FALLBACK_SENTINEL, sanitizeDisabledNetworks } from "@/lib/network-keys"
 import { networkAssetUrl, TMDB_LOGO_ASSET_URL } from "@/lib/network-assets"
+import { WHITE_WHEN_BARE } from "@/lib/network-files"
 import { getSubGenreLabelByKey } from "@/lib/subgenres"
 
 interface TagRow {
@@ -276,7 +277,7 @@ export function TagsNetworksSection({ active }: { active: boolean }) {
                         src={asset}
                         alt=""
                         loading="lazy"
-                        className="h-4 w-8 shrink-0 object-contain"
+                        className={`h-4 w-8 shrink-0 object-contain ${WHITE_WHEN_BARE.has(id) ? "brightness-0 invert" : ""}`}
                       />
                     ) : null}
                     <span className="text-xs text-zinc-300 truncate">{label}</span>

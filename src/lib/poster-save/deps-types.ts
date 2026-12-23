@@ -1,6 +1,6 @@
 import { type LogoAnchor } from "@/lib/logo-layout"
 import { type QualityAnchor, type SeparateAnchor, type BottomAnchor, type TopBadgeAnchor, type ExtraBadgeAnchor } from "@/lib/badge-anchor"
-import type { SearchResult, TMDBImage, Mapping, NetworkLogoPosition, PosterShape } from "../types"
+import type { SearchResult, TMDBImage, Mapping, NetworkLogoPosition, NetworkLogoStyle, PosterShape } from "../types"
 import type { SashBucket } from "../badge-priority"
 import type { EnrichedAnimeItem } from "../validation"
 import type { QualityMarkId } from "../quality-badge-pack"
@@ -119,6 +119,7 @@ export interface PosterSaveDeps {
   defaultVideoFormats?: QualityMarkId[] | null
   defaultNetworkLogo?: boolean
   defaultNetworkLogoPosition?: NetworkLogoPosition
+  defaultNetworkLogoStyle?: NetworkLogoStyle
   defaultLogoAnchor?: LogoAnchor
   defaultQualityAnchor?: QualityAnchor
   defaultSeparateAnchor?: SeparateAnchor
@@ -247,6 +248,7 @@ export interface PosterSaveDeps {
   networkLogo: boolean
   /** Ancoraggio orizzontale del logo network per-titolo (congelato al save). */
   networkLogoPosition: NetworkLogoPosition
+  networkLogoStyle: NetworkLogoStyle
   logoAnchor: LogoAnchor
   qualityAnchor: QualityAnchor
   qualityFrame: string | null

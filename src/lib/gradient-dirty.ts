@@ -258,6 +258,7 @@ export interface FullMappingCheckState extends FrameFields, LandFrameFields {
   networkLogo?: boolean
   ribbonEnabled?: boolean
   networkLogoPosition?: string
+  networkLogoStyle?: string
   logoAnchor?: string
   qualityAnchor?: string
   networkFrame?: string | null
@@ -379,6 +380,7 @@ export function isMappingDirty(
   if ((current.networkLogo ?? true) !== (eff.networkLogo ?? true)) return true
   if ((current.ribbonEnabled ?? true) !== (eff.ribbonEnabled ?? true)) return true
   if ((current.networkLogoPosition ?? "auto") !== (eff.networkLogoPosition ?? "auto")) return true
+  if ((current.networkLogoStyle ?? "logo") !== (eff.networkLogoStyle ?? "logo")) return true
   if ((current.logoAnchor ?? "auto") !== (eff.logoAnchor ?? "auto")) return true
   if ((current.qualityAnchor ?? "auto") !== (eff.qualityAnchor ?? "auto")) return true
   if (BADGE_FRAME_FAMILIES.some((f) => {

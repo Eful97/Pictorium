@@ -62,6 +62,7 @@ export const LANDSCAPE_RESET_KEYS = [
   "separateRatings",
   "networkLogo",
   "networkLogoPosition",
+  "networkLogoStyle",
   "logoAnchor",
   "qualityAnchor",
   "separateAnchor",

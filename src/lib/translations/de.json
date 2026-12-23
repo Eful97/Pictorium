@@ -379,6 +379,7 @@
   "ui.tmdbKey": "Persönlicher TMDB-Schlüssel",
   "ui.keyTooShort": "Der Schlüssel muss mindestens 20 Zeichen lang sein",
   "ui.networkLogo": "Netzwerk-Logo",
+  "ui.networkStyleIcon": "Symbol",
   "ui.followTitleLogo": "Dem Titellogo folgen",
   "ui.networkFreezeEmpty": "Netzwerklogo wird nicht gerendert — Folgen bleibt aktiv",
   "ui.networkLogoPosition": "Netzwerk-Logo-Position",

@@ -117,6 +117,7 @@ interface DefaultsPosterPreviewProps {
     defaultNetworkLogoOffsetY: number
     defaultNetworkLogo: boolean
     defaultNetworkLogoPosition: import("@/lib/types").NetworkLogoPosition
+    defaultNetworkLogoStyle: import("@/lib/types").NetworkLogoStyle
     defaultLogoAnchor: import("@/lib/types").LogoAnchor
     defaultQualityAnchor: import("@/lib/types").QualityAnchor
     defaultQualityFrame: string | null
@@ -368,6 +369,7 @@ export function buildDefaultsPreviewUrlFromEditor(
       defaultNetworkLogoOffsetY: ed.defaultNetworkLogoOffsetY,
       defaultNetworkLogo: ed.defaultNetworkLogo,
       defaultNetworkLogoPosition: ed.defaultNetworkLogoPosition,
+      defaultNetworkLogoStyle: ed.defaultNetworkLogoStyle,
       defaultLogoAnchor: ed.defaultLogoAnchor,
       defaultQualityAnchor: ed.defaultQualityAnchor,
       defaultQualityFrame: ed.defaultQualityFrame,
@@ -671,6 +673,7 @@ export function DefaultsPosterPreview({ compact, floating, suspended, previewSha
     ed.defaultNetworkLogoOffsetY,
     ed.defaultNetworkLogo,
     ed.defaultNetworkLogoPosition,
+    ed.defaultNetworkLogoStyle,
     ed.defaultLogoAnchor,
     ed.defaultQualityAnchor,
     ed.defaultQualityFrame,

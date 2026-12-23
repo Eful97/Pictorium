@@ -13,7 +13,7 @@ import type { AwardBadgeMode, SeparateBottomColor } from "./badge-styles"
 import { isGenreSeparator, isGenreStarTone, type GenreSeparator, type GenreStarTone } from "./badge-svg/genre-basic"
 import { isFullWidthGenreStyle, isSeparateBottomColor, normalizeSeparateBottomColor } from "./badge-styles"
 import { normalizeSeasonalTheme, resolveEffectiveSeasonalTheme, type SeasonalTheme } from "./seasonal-theme"
-import { effectiveMappingForShape, isNetworkLogoPosition, isPosterLayout, isPosterFreshScope, DEFAULT_POSTER_LAYOUT, DEFAULT_POSTER_FRESH_SCOPE, type Mapping, type NetworkLogoPosition, type PosterLayout, type PosterFreshScope, type PosterShape } from "./types"
+import { effectiveMappingForShape, isNetworkLogoPosition, isNetworkLogoStyle, isPosterLayout, isPosterFreshScope, DEFAULT_POSTER_LAYOUT, DEFAULT_POSTER_FRESH_SCOPE, type Mapping, type NetworkLogoPosition, type NetworkLogoStyle, type PosterLayout, type PosterFreshScope, type PosterShape } from "./types"
 import type { FanartSections } from "./fanart"
 import { effectiveDefaultsForShape } from "./server-defaults-shape"
 import type { ServerDefaults } from "./server-defaults"
@@ -749,6 +749,8 @@ export interface PosterRenderConfig {
    * (specchio dinamico odierno, byte-identico).
    */
   networkLogoPosition: NetworkLogoPosition
+  /** Resa del logo network (query `netStyle`), stessa catena di `netPos`. */
+  networkLogoStyle: NetworkLogoStyle
   logoAnchor: LogoAnchor
   qualityAnchor: QualityAnchor
   /** `sepanc`: ancora manuale della colonna rating separati (`auto` = segue la qualità). */
@@ -1549,6 +1551,9 @@ export function resolvePosterRenderConfig(input: PosterRenderConfigInput): Poste
   const networkLogoPosition: NetworkLogoPosition = isNetworkLogoPosition(qNetPosNorm)
     ? qNetPosNorm
     : (savedNetPos ?? configNetPos ?? (isNetworkLogoPosition(defaultsNetPos) ? defaultsNetPos : "auto"))
+  const networkLogoStyle: NetworkLogoStyle = [
+    q.get("netStyle")?.toLowerCase(), m?.networkLogoStyle, configOverride?.networkLogoStyle, esd.networkLogoStyle, sd.networkLogoStyle,
+  ].find(isNetworkLogoStyle) ?? "logo"
   // logoAnchor arriva da `resolveLogoFitGeometry` (catena unica con il
   // best-fit): qui restano solo le altre ancore.
   const qualityAnchor: QualityAnchor = resolveQualityAnchor({
@@ -1753,6 +1758,7 @@ export function resolvePosterRenderConfig(input: PosterRenderConfigInput): Poste
     qNetLogo,
     networkLogo,
     networkLogoPosition,
+    networkLogoStyle,
     logoAnchor,
     qualityAnchor,
     separateAnchor,
