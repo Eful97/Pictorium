@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest"
 import {
   DEFAULT_WIZARD_ANSWERS, WIZARD_ATMOSPHERES, WIZARD_FULL_QUESTIONS, activeQuestions, WIZARD_SHORT_QUESTIONS,
-  buildWizardValues, styleFamilyFor, type WizardAnswers,
+  buildWizardValues, styleFamiliesFor, type WizardAnswers,
 } from "@/lib/preset-wizard"
 import { READY_PRESET_ENTRIES } from "@/lib/ready-visual-presets"
 import { visualPresetValuesSchema } from "@/lib/visual-presets"
@@ -84,8 +84,8 @@ describe("preset wizard builder", () => {
   })
 
   it("asks Logo or Icon only for the network logo and stores the choice", () => {
-    expect(styleFamilyFor("net", answers({ net: "network" }))).toBe("net")
-    expect(styleFamilyFor("net", answers({ net: "watch" }))).toBeNull()
+    expect(styleFamiliesFor("net", answers({ net: "network" }))).toEqual(["net"])
+    expect(styleFamiliesFor("net", answers({ net: "watch" }))).toEqual([])
     expect(buildWizardValues(base, answers({ net: "network", styles: { net: "icon" } })).defaultNetworkLogoStyle).toBe("icon")
     expect(buildWizardValues(base, answers({ net: "watch", styles: { net: "icon" } })).defaultNetworkLogoStyle).toBe(base.defaultNetworkLogoStyle)
   })
@@ -122,17 +122,29 @@ describe("preset wizard flow data", () => {
   })
 
   it("asks a style only after a positive answer on a styled badge", () => {
-    expect(styleFamilyFor("rank", answers({ rank: false }))).toBeNull()
-    expect(styleFamilyFor("rank", answers({ rank: true }))).toBe("rank")
-    expect(styleFamilyFor("rate", answers({ rate: "separate" }))).toBeNull()
-    expect(styleFamilyFor("rateMode", answers({ rate: "none" }))).toBeNull()
-    expect(styleFamilyFor("rateMode", answers({ rate: "separate" }))).toBe("rateSeparate")
-    expect(styleFamilyFor("year", answers({ year: true }))).toBe("rateCompact")
-    expect(styleFamilyFor("year", answers({ genre: true }))).toBe("rateCompact")
-    expect(styleFamilyFor("year", answers())).toBeNull()
-    // The shared genre/year/rating badge style is asked only once.
-    expect(styleFamilyFor("rateMode", answers({ rate: "compact" }))).toBe("rateCompact")
-    expect(styleFamilyFor("rateMode", answers({ rate: "compact", genre: true }))).toBeNull()
+    expect(styleFamiliesFor("rank", answers({ rank: false }))).toEqual([])
+    expect(styleFamiliesFor("rank", answers({ rank: true }))).toEqual(["rank"])
+  })
+
+  it("asks the genre/year/rating badge style once, when its content is final", () => {
+    for (const rate of ["none", "compact", "separate"] as const) {
+      const a = answers({ genre: true, year: true, rate })
+      expect(styleFamiliesFor("genre", a)).toEqual([])
+      expect(styleFamiliesFor("year", a)).toEqual([])
+      const asked = [...styleFamiliesFor("rate", a), ...styleFamiliesFor("rateMode", a)]
+      expect(asked).toEqual(rate === "separate" ? ["rateCompact", "rateSeparate"] : ["rateCompact"])
+    }
+    // With a yes to ratings the mode comes first.
+    expect(styleFamiliesFor("rate", answers({ genre: true, rate: "compact" }))).toEqual([])
+    expect(styleFamiliesFor("rate", answers({ year: true }))).toEqual(["rateCompact"])
+    expect(styleFamiliesFor("rate", answers())).toEqual([])
+    expect(styleFamiliesFor("rateMode", answers({ rate: "compact" }))).toEqual(["rateCompact"])
+    expect(styleFamiliesFor("rateMode", answers({ rate: "separate" }))).toEqual(["rateSeparate"])
+  })
+
+  it("asks the pre-digital effect last", () => {
+    expect(WIZARD_FULL_QUESTIONS.at(-1)).toBe("pre")
+    expect(WIZARD_SHORT_QUESTIONS.at(-1)).toBe("pre")
   })
 
   it("asks compact vs column only after a yes to ratings", () => {

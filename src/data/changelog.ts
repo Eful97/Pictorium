@@ -41,6 +41,7 @@ export const CHANGELOG: ChangelogRelease[] = [
       { type: "feature", text: "What's new now shows the 10 latest versions, with a link to the earlier ones on GitHub" },
       { type: "feature", text: "Network logos can now be shown as an icon, inside a rounded tile in the brand's color. Choose Logo or Icon in Settings, for a single title or while creating a preset" },
       { type: "feature", text: "Several network and studio logos have new artwork, including Warner Bros., Marvel, 20th Century Studios, Tubi and Pluto TV" },
+      { type: "fix", text: "In Create your preset, the genre and rating badge style is asked after the rating questions, so the preview shows the final badge, and the pre-digital effect comes last" },
       { type: "fix", text: "Leaving a page while charts are loading no longer leaves the chart catalogs empty for a minute" },
       { type: "fix", text: "JustWatch charts now include titles that are not out yet, so the top spots match the source" },
       { type: "fix", text: "What's new no longer lists changes that were already part of the release" },
