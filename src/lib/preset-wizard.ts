@@ -73,27 +73,29 @@ const WIZARD_BARE_BASE = {
 
 /** Full flow (toolbar) and short flow (first setup: no style sub-steps). */
 export const WIZARD_FULL_QUESTIONS: readonly WizardQuestionId[] = [
-  "atmo", "rank", "extra", "pre", "genre", "year", "rate", "rateMode", "rateSources", "qual", "age", "net", "type",
+  "atmo", "rank", "extra", "genre", "year", "rate", "rateMode", "rateSources", "qual", "age", "net", "type", "pre",
 ]
-export const WIZARD_SHORT_QUESTIONS: readonly WizardQuestionId[] = ["atmo", "rank", "extra", "pre", "genre", "year", "rate", "rateMode", "qual"]
+export const WIZARD_SHORT_QUESTIONS: readonly WizardQuestionId[] = ["atmo", "rank", "extra", "genre", "year", "rate", "rateMode", "qual", "pre"]
 
 /** Questions actually asked with these answers: rating follow-ups only after a yes to ratings. */
 export function activeQuestions(flow: readonly WizardQuestionId[], a: WizardAnswers): WizardQuestionId[] {
   return flow.filter((q) => (q !== "rateMode" && q !== "rateSources") || a.rate !== "none")
 }
 
-/** Question -> style family asked after a positive answer (rateMode depends on the answer).
- * Genre, year and compact rating share one badge: its style is asked once, at the first point it is known to show. */
-export function styleFamilyFor(q: WizardQuestionId, a: WizardAnswers): WizardStyleFamily | null {
+/** Question -> style families asked, in order, after a positive answer.
+ * Genre, year and compact rating share one badge: its style is asked once, when its content is final
+ * (after the rating mode, or right after a no to ratings), so the preview shows the real badge. */
+export function styleFamiliesFor(q: WizardQuestionId, a: WizardAnswers): WizardStyleFamily[] {
+  const shared: WizardStyleFamily[] = a.genre || a.year || a.rate === "compact" ? ["rateCompact"] : []
   switch (q) {
-    case "rank": return a.rank ? "rank" : null
-    case "extra": return a.extra ? "extra" : null
-    case "year": return a.genre || a.year ? "rateCompact" : null
-    case "rateMode": return a.rate === "compact" ? (a.genre || a.year ? null : "rateCompact") : a.rate === "separate" ? "rateSeparate" : null
-    case "qual": return a.qual ? "qual" : null
-    case "age": return a.age ? "age" : null
-    case "net": return a.net === "network" ? "net" : null
-    default: return null
+    case "rank": return a.rank ? ["rank"] : []
+    case "extra": return a.extra ? ["extra"] : []
+    case "rate": return a.rate === "none" ? shared : []
+    case "rateMode": return a.rate === "none" ? [] : a.rate === "separate" ? [...shared, "rateSeparate"] : shared
+    case "qual": return a.qual ? ["qual"] : []
+    case "age": return a.age ? ["age"] : []
+    case "net": return a.net === "network" ? ["net"] : []
+    default: return []
   }
 }
 

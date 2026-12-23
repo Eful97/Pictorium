@@ -15,7 +15,7 @@ import type { DefaultsPreviewFamily } from "@/lib/poster-url"
 import { captureVisualPreset, type VisualPreset } from "@/lib/visual-presets"
 import {
   DEFAULT_WIZARD_ANSWERS, WIZARD_FULL_QUESTIONS, WIZARD_SHORT_QUESTIONS,
-  activeQuestions, buildWizardValues, styleFamilyFor,
+  activeQuestions, buildWizardValues, styleFamiliesFor,
   type WizardAnswers, type WizardAtmo, type WizardNet, type WizardQuestionId, type WizardStyleFamily,
 } from "@/lib/preset-wizard"
 import { BadgeStyleSelector } from "@/components/ui"
@@ -105,6 +105,8 @@ export function PresetWizardBody({ mode, onFinished }: { mode: "setup" | "full";
   const [demoMedia, setDemoMedia] = usePreviewDemoMedia(userId)
   const [phase, setPhase] = useState<Phase>(() => (!tmdbKey && !serverHasTmdbKey ? "key" : "ask"))
   const [idx, setIdx] = useState(0)
+  /** Which style of the current question is shown (the rating mode can ask two). */
+  const [styleIdx, setStyleIdx] = useState(0)
   const [answers, setAnswers] = useState<WizardAnswers>(DEFAULT_WIZARD_ANSWERS)
   const flow = activeQuestions(mode === "setup" ? WIZARD_SHORT_QUESTIONS : WIZARD_FULL_QUESTIONS, answers)
   // Highlight an option only once its question was answered (everything starts off).
@@ -121,10 +123,12 @@ export function PresetWizardBody({ mode, onFinished }: { mode: "setup" | "full";
   const values = useMemo(() => buildWizardValues(base, answers), [base, answers])
   // The demo title is not ranked/flagged: force the sample that shows the badge being asked about.
   const currentQ = phase === "ask" || phase === "style" ? flow[idx] : null
+  const family = phase === "style" ? styleFamiliesFor(flow[idx], answers)[styleIdx] ?? null : null
   const previewFamily: DefaultsPreviewFamily | null =
     currentQ === "rank" ? "rank"
     : currentQ === "extra" ? "extra"
     : currentQ === "pre" ? "pre"
+    : family === "rateCompact" ? "genre"
     : currentQ === "rate" || currentQ === "rateMode" || currentQ === "rateSources" ? (answers.rate === "separate" ? "ratings" : "genre")
     : currentQ === "qual" ? "quality"
     : null
@@ -142,7 +146,6 @@ export function PresetWizardBody({ mode, onFinished }: { mode: "setup" | "full";
   useEffect(() => { setImgFailed(false) }, [previewUrl])
 
   const q = flow[idx]
-  const family = phase === "style" ? styleFamilyFor(q, answers) : null
   const preFx = parsePreEffects(answers.preEffects ?? PRE_EFFECTS_ALL)
   const sources = answers.sources ?? base.defaultRatingSources ?? DEFAULT_SOURCES
   // `nextFlow`: the rate answer can add/remove the rating follow-ups right after it.
@@ -158,14 +161,20 @@ export function PresetWizardBody({ mode, onFinished }: { mode: "setup" | "full";
     setAnswers({ ...answers, ...patch })
     setAnswered(new Set(answered).add(q))
   }
+  const showStyle = (i: number) => { setStyleIdx(i); setPhase("style") }
   const proceed = () => {
     const done = new Set(answered).add(q)
-    // Genre turned on from the summary: revisit the year step, which owns the shared badge style.
-    if (fromReview && mode === "full" && q === "genre" && answers.genre && !answers.styles.rateCompact) done.delete("year")
     setAnswered(done)
-    if (mode === "full" && styleFamilyFor(q, answers)) { setPhase("style"); return }
+    // Genre or year turned on from the summary: ask the shared badge style, owned by the rating steps.
+    if (fromReview && mode === "full" && (q === "genre" || q === "year") && answers[q] && !answers.styles.rateCompact) {
+      setIdx(flow.indexOf(answers.rate === "none" ? "rate" : "rateMode"))
+      showStyle(0)
+      return
+    }
+    if (mode === "full" && styleFamiliesFor(q, answers).length) { showStyle(0); return }
     advance(flow, done)
   }
+  const nextStyle = () => (styleIdx + 1 < styleFamiliesFor(q, answers).length ? showStyle(styleIdx + 1) : advance())
   // Skip leaves this question at its current value (off, or the current look) and moves on.
   const skip = () => {
     setError(null)
@@ -181,7 +190,8 @@ export function PresetWizardBody({ mode, onFinished }: { mode: "setup" | "full";
   }
   const back = () => {
     setError(null)
-    if (phase === "style") setPhase("ask")
+    if (phase === "style" && styleIdx > 0) showStyle(styleIdx - 1)
+    else if (phase === "style") setPhase("ask")
     else if (phase === "ask" && fromReview) setPhase("name")
     else if (phase === "name") { setFromReview(false); setIdx(flow.length - 1); setPhase("ask") }
     else if (idx > 0) setIdx(idx - 1)
@@ -476,7 +486,7 @@ export function PresetWizardBody({ mode, onFinished }: { mode: "setup" | "full";
               </button>
             )}
             {(phase === "style" || (phase === "ask" && canProceed)) && (
-              <button type="button" onClick={phase === "style" ? () => advance() : proceed} className={BTN_PRIMARY}>
+              <button type="button" onClick={phase === "style" ? nextStyle : proceed} className={BTN_PRIMARY}>
                 {t("ui.next")}<ArrowRight className="w-4 h-4" />
               </button>
             )}
