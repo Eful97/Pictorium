@@ -1,3 +1,4 @@
+import { signalAbortReason } from "@/lib/abort-signal"
 import {
   CHART_LIVE_PIN_ID,
   commitChartFamilySnapshot,
@@ -526,6 +527,9 @@ export async function ensureFreshChartFamily(
       const fetch = opts?.fetch ?? ((ctx) => fetchChartFamilyRows(family, ctx))
       result = await fetch({ ...input, floor })
     } catch (e) {
+      // The caller left (page closed, navigation): not a source outage, so no
+      // 60s gate — it would empty every cold catalog. Deadlines still gate.
+      if (input.signal?.aborted && signalAbortReason(input.signal).name !== "TimeoutError") return startPin
       log.debug("chartfam refresh fetch failed; last good snapshot kept", {
         family,
         error: e instanceof Error ? e.message : String(e),
