@@ -11,7 +11,7 @@ import { type LogoAnchor } from "./logo-layout"
 import type { MdbListWhatsonFeatures } from "./content-tags"
 import type { DateFormat } from "./release-badge"
 import type { SashBucket } from "./badge-priority"
-import type { Mapping,NetworkLogoPosition,PosterLayout,PosterFreshScope } from "./types"
+import type { Mapping,NetworkLogoPosition, NetworkLogoStyle,PosterLayout,PosterFreshScope } from "./types"
 import { type SeasonalTheme } from "./seasonal-theme"
 import type { ServerDefaults } from "./server-defaults"
 import type { WikidataResult } from "./awards"
@@ -289,6 +289,7 @@ export interface GenerationInput {
    * (byte-identico al passato).
    */
   networkLogoPosition?: NetworkLogoPosition
+  networkLogoStyle?: NetworkLogoStyle
   /**
    * Ancora d'angolo del logo titolo (solo Standard; Fresh/Card la ignorano).
    * "auto" (default) = posizione storica, byte-identica. Vedi `LogoAnchor`.

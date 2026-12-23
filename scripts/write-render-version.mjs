@@ -89,6 +89,7 @@ const RENDER_FILES = [
   "src/lib/logo-selection.ts",
   "src/lib/multi-rating-renderer.ts",
   "src/lib/network-files.ts",
+  "src/lib/network-icon.ts",
   "src/lib/network-follow.ts",
   "src/lib/network-keys.ts",
   "src/lib/network-svgs.ts",
@@ -203,6 +204,7 @@ const RENDER_DIRS = [
   "public/quality-badges/pack",
   "public/quality-badges/artwork",
   "public/quality-badges/cinema",
+  "public/networks/icons",
 ]
 
 async function walkRenderDir(rel) {

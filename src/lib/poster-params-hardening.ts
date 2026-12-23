@@ -29,7 +29,7 @@ import { CHART_REGIONS, SUPPORTED_UI_LANGS } from "./regions"
 import { parseRatingSources } from "./ratings"
 import { isSeparateRatingsStyle, isQualityGroupLayout, DEFAULT_QUALITY_GROUP_LAYOUT, isQualityBadgeStyle, isBadgeStyle, isRankingBadgeStyle } from "./badge-styles"
 import { parseRegion } from "./regions"
-import { isPosterLayout, isPosterFreshScope, isNetworkLogoPosition, DEFAULT_POSTER_FRESH_SCOPE } from "./types"
+import { isPosterLayout, isPosterFreshScope, isNetworkLogoPosition, isNetworkLogoStyle, DEFAULT_POSTER_FRESH_SCOPE } from "./types"
 import { ANIME_RANK_MAX, parseSashOrder } from "./badge-priority"
 import { MAX_QUALITY_MARKS, isQualityMarkId } from "./quality-badge-pack"
 import { normalizeLogoFont, sanitizeLogoText } from "./text-logo"
@@ -185,7 +185,7 @@ export const POSTER_CACHE_ALLOWLIST: ReadonlySet<string> = new Set([
   // seasonal-theme.ts).
   "theme",
   // Funzionali (letti dalla route / poster-config, mai stile libero).
-  "badges", "ranking", "rt", "bg", "by", "gs", "br", "bq", "qbs", "awardstyle", "ribbon", "cr", "sep", "netLogo", "netPos", "lanc", "qanc", "sepanc", "tanc", "xanc", "banc", "netFollow", "wp", "wpr", "wpm", "ti", "pr2",
+  "badges", "ranking", "rt", "bg", "by", "gs", "br", "bq", "qbs", "awardstyle", "ribbon", "cr", "sep", "netLogo", "netPos", "netStyle", "lanc", "qanc", "sepanc", "tanc", "xanc", "banc", "netFollow", "wp", "wpr", "wpm", "ti", "pr2",
   "age", "agecountry", "agebs", ...FRAME_PARAMS, ...VARIANT_FRAME_PARAMS,
   "pre", "prefx", "side", "hideLogo", "tint", "be", "lsh", "preview", "u", "user",
   "config", "c", "api_key", "mdblist_key", "simkl_key", "tvdb_key", "omdb_key",
@@ -725,6 +725,12 @@ export function hardenPosterSearchParams(
     const v = (params.get("netPos") || "").toLowerCase()
     if (isNetworkLogoPosition(v)) params.set("netPos", v)
     else params.delete("netPos")
+  }
+  // netStyle: enum finita (logo/icon) — garbage collassato come netPos.
+  if (params.has("netStyle")) {
+    const v = (params.get("netStyle") || "").toLowerCase()
+    if (isNetworkLogoStyle(v)) params.set("netStyle", v)
+    else params.delete("netStyle")
   }
   // agecountry: territorio ISO-2 maiuscolo, GLOBAL esplicitamente escluso
   // (non è un territorio di certification). Presente-ma-invalido → delete:

@@ -1,8 +1,9 @@
 import { renderWatchProviderRow } from "@/lib/watch-providers-render"
-import { renderFirstMatchingNetworkLogoBadge, renderFirstMatchingNetworkRawBadge, renderFirstMatchingNetworkLogoBadgeHybrid, renderFirstMatchingNetworkRawBadgeHybrid, type NetworkCandidate } from "./network-svgs"
+import { renderFirstMatchingNetworkLogoBadge, renderFirstMatchingNetworkRawBadge, renderFirstMatchingNetworkLogoBadgeHybrid, renderFirstMatchingNetworkRawBadgeHybrid, renderNetworkIcon, type NetworkCandidate } from "./network-svgs"
 import { DEMO_SAMPLE_NETWORK } from "./demo-samples"
 import { frameShapeApplies } from "./badge-frame"
 import type { GenerationInput } from "./poster-generation-input"
+import type { NetworkLogoStyle } from "./types"
 
 
 type NetworkLogoArgs = {
@@ -26,6 +27,7 @@ type NetworkLogoArgs = {
   CW: number
   CH: number
   shape: GenerationInput["shape"]
+  networkLogoStyle: NetworkLogoStyle
 }
 
 // Estratto da poster-service.ts (righe 809-881): logo network / riga watch providers.
@@ -33,7 +35,7 @@ type NetworkLogoArgs = {
 export async function resolveNetworkLogo({
   networkLogo, qNetLogo, sd, mapping, tmdbNetworks, productionCompanies, tmdbNetworksDetailed,
   productionCompaniesDetailed, tmdbStudios, wikidataResult, isNetStudio, studioBadge, watchProviders, badgePw,
-  topLight, disabledNetworks, input, CW, CH, shape,
+  topLight, disabledNetworks, input, CW, CH, shape, networkLogoStyle,
 }: NetworkLogoArgs) {
   const netLogoEnabled = networkLogo ?? (qNetLogo !== null ? qNetLogo !== "0" : (sd.networkLogo !== false && (mapping?.networkLogo ?? true) !== false))
   // Se i candidati dettagliati sono disponibili, usali (con logo_path); altrimenti fallback a soli nomi per retrocompat.
@@ -104,6 +106,10 @@ export async function resolveNetworkLogo({
   if (watchRow) {
     pillLogoResult = { ...watchRow, networkKey: "__watch_providers", matchedName: "watch-providers" }
     rawLogoResult = pillLogoResult
+  } else if (networkLogoStyle === "icon" && rawLogoResult) {
+    // Icona: stesso marchio già scelto sopra, ridisegnato in un riquadro.
+    // Fallita → resta il logo classico.
+    rawLogoResult = { ...rawLogoResult, ...(await renderNetworkIcon(rawLogoResult, badgePw)) }
   }
   const networkLogoResult = pillLogoResult
   // Network: sempre visibile quando abilitato, subito sopra il logo film, quasi attaccato — SVG resta raw, TMDB fallback è A (ricolor + ombra) per non risultare scuro.

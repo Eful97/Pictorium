@@ -5,7 +5,7 @@ import { type AgeBadgeStyle, type AwardBadgeMode, type BadgeFont, type BadgeStyl
 import type { LandscapeBlurState } from "../contexts/PosterEditorContext"
 import { resolveNetworkShapeView } from "../network-follow"
 import { effectiveShapeDefaultFreshScope, effectiveShapeDefaultLayout } from "../poster-layout-resolve"
-import { DEFAULT_POSTER_FRESH_SCOPE, type Mapping, type NetworkLogoPosition, type PosterFreshScope, type PosterLayout, type PosterShape } from "../types"
+import { DEFAULT_POSTER_FRESH_SCOPE, type Mapping, type NetworkLogoPosition, type NetworkLogoStyle, type PosterFreshScope, type PosterLayout, type PosterShape } from "../types"
 import type { RibbonSide } from "../useDefaults"
 import type { BottomAnchor, ExtraBadgeAnchor, QualityAnchor, SeparateAnchor, TopBadgeAnchor } from "@/lib/badge-anchor"
 import type { LogoAnchor } from "@/lib/logo-layout"
@@ -59,6 +59,7 @@ export type UseLiveTitleDefaultsEditor = Pick<PosterEditorCtx,
   | "defaultNetworkLogoOffsetX"
   | "defaultNetworkLogoOffsetY"
   | "defaultNetworkLogoPosition"
+  | "defaultNetworkLogoStyle"
   | "defaultNetworkLogoScale"
   | "defaultPosterFreshScope"
   | "defaultPosterLayout"
@@ -130,6 +131,7 @@ export type UseLiveTitleDefaultsEditor = Pick<PosterEditorCtx,
   | "setNetworkLogoOffsetX"
   | "setNetworkLogoOffsetY"
   | "setNetworkLogoPosition"
+  | "setNetworkLogoStyle"
   | "setNetworkLogoScale"
   | "setPosterFreshScope"
   | "setPosterLayout"
@@ -211,6 +213,7 @@ export function useLiveTitleDefaults(ed: UseLiveTitleDefaultsEditor, p: UseLiveT
     defaultNetworkLogoOffsetX,
     defaultNetworkLogoOffsetY,
     defaultNetworkLogoPosition,
+    defaultNetworkLogoStyle,
     defaultNetworkLogoScale,
     defaultPosterFreshScope,
     defaultPosterLayout,
@@ -282,6 +285,7 @@ export function useLiveTitleDefaults(ed: UseLiveTitleDefaultsEditor, p: UseLiveT
     setNetworkLogoOffsetX,
     setNetworkLogoOffsetY,
     setNetworkLogoPosition,
+    setNetworkLogoStyle,
     setNetworkLogoScale,
     setPosterFreshScope,
     setPosterLayout,
@@ -338,7 +342,7 @@ export function useLiveTitleDefaults(ed: UseLiveTitleDefaultsEditor, p: UseLiveT
       separateRatingsStyle: defaultSeparateRatingsStyle,
       posterLayout: defaultPosterLayout,
       posterFreshScope: defaultPosterFreshScope,
-      networkLogo: defaultNetworkLogo, networkLogoPosition: defaultNetworkLogoPosition, networkLogoFollowTitle: defaultNetworkLogoFollowTitle, preRelease: defaultPreRelease, ribbonSide: defaultRibbonSide, ribbonEnabled: defaultRibbonEnabled, posterShape: defaultPosterShape,
+      networkLogo: defaultNetworkLogo, networkLogoPosition: defaultNetworkLogoPosition, networkLogoStyle: defaultNetworkLogoStyle, networkLogoFollowTitle: defaultNetworkLogoFollowTitle, preRelease: defaultPreRelease, ribbonSide: defaultRibbonSide, ribbonEnabled: defaultRibbonEnabled, posterShape: defaultPosterShape,
       logoAnchor: defaultLogoAnchor,
       qualityAnchor: defaultQualityAnchor,
       separateAnchor: defaultSeparateAnchor,
@@ -482,6 +486,7 @@ export function useLiveTitleDefaults(ed: UseLiveTitleDefaultsEditor, p: UseLiveT
     }
     if (changed("networkLogo")) setNetworkLogo(cur.networkLogo as boolean)
     if (changed("networkLogoPosition")) setNetworkLogoPosition(cur.networkLogoPosition as NetworkLogoPosition)
+    if (changed("networkLogoStyle")) setNetworkLogoStyle(cur.networkLogoStyle as NetworkLogoStyle)
     if (changed("logoAnchor")) setLogoAnchor(cur.logoAnchor as LogoAnchor)
     if (changed("qualityAnchor")) setQualityAnchor(cur.qualityAnchor as QualityAnchor)
     if (changed("separateAnchor")) setSeparateAnchor(cur.separateAnchor as SeparateAnchor)

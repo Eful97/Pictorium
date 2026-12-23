@@ -194,6 +194,7 @@ export function useEditorDefaultsSetters(defaults: EditorDefaults) {
   const setDefaultLandscapeFitEnabled = useDefaultsSetter(update, "defaultLandscapeFitEnabled")
   const setDefaultNetworkLogo = useDefaultsSetter(update, "defaultNetworkLogo")
   const setDefaultNetworkLogoPosition = useDefaultsSetter(update, "defaultNetworkLogoPosition")
+  const setDefaultNetworkLogoStyle = useDefaultsSetter(update, "defaultNetworkLogoStyle")
   const setDefaultLogoAnchor = useDefaultsSetter(update, "defaultLogoAnchor")
   const setDefaultQualityAnchor = useDefaultsSetter(update, "defaultQualityAnchor")
   const setDefaultSeparateAnchor = useDefaultsSetter(update, "defaultSeparateAnchor")
@@ -247,7 +248,7 @@ export function useEditorDefaultsSetters(defaults: EditorDefaults) {
     setDefaultRotationIncludeNonClean, setDefaultRotationIncludeOriginal, setDefaultAutoRotateBackdrop,
     setDefaultDisableCleanPosters, setDefaultPortraitBackdropFallback, setDefaultAutoWordmark,
     setDefaultUppercaseBottom, setDefaultGenreSeparator, setDefaultGenreStarTone, setDefaultUppercaseTop, setDefaultSeparateNativeScale, setDefaultSepColor, setDefaultPortraitFitEnabled,
-    setDefaultLandscapeFitEnabled, setDefaultNetworkLogo, setDefaultNetworkLogoPosition,
+    setDefaultLandscapeFitEnabled, setDefaultNetworkLogo, setDefaultNetworkLogoPosition, setDefaultNetworkLogoStyle,
     setDefaultLogoAnchor, setDefaultQualityAnchor, setDefaultSeparateAnchor, setDefaultTopBadgeAnchor,
     setDefaultExtraBadgeAnchor, setDefaultBottomAnchor, setDefaultNetworkLogoFollowTitle,
     setDefaultPreRelease, setDefaultPreEffects, setDefaultRibbonSide, setDefaultRibbonEnabled, setDefaultPosterShape,

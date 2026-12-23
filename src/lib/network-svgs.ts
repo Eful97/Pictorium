@@ -9,7 +9,8 @@ import {
   isTmdbFallbackDisabled,
   NETWORK_DISPLAY_NAMES,
 } from "@/lib/network-keys"
-import { NETWORK_MARK_FILES } from "@/lib/network-files"
+import { NETWORK_MARK_FILES, WHITE_WHEN_BARE } from "@/lib/network-files"
+import { drawNetworkIcon } from "@/lib/network-icon"
 
 const log = createLogger("network-svgs")
 
@@ -159,15 +160,7 @@ async function loadNetworkPng(networkKey: string, pw: number, topLight: boolean 
   if (!fs.existsSync(filePath)) return null
   try {
     const sharp = (await import("sharp")).default
-    let svgBuffer: Buffer
-    if (networkKey === "marvel") {
-      const studiosColor = topLight ? "#ffffff" : "#121216"
-      const raw = await fs.promises.readFile(filePath, "utf-8")
-      const modified = raw.replace(".studios-fg { fill: #121216; }", `.studios-fg { fill: ${studiosColor}; }`)
-      svgBuffer = Buffer.from(modified)
-    } else {
-      svgBuffer = await fs.promises.readFile(filePath)
-    }
+    const svgBuffer = await fs.promises.readFile(filePath)
 
     // Uniform area: tutti i loghi stessa area visiva (~3600px² @500), flat ultra-wide ridotti
     let targetW: number
@@ -178,7 +171,7 @@ async function loadNetworkPng(networkKey: string, pw: number, topLight: boolean 
       const w = meta.width || 100
       const h = meta.height || 50
       const aspect = w / h
-      const isFlatWide = ["lionsgate", "sony", "legendary", "fandango", "pixar", "dreamworks", "taodue", "mappa", "madhouse", "skydance", "studiocanal", "castle_rock", "jagged_edge", "bones", "amazon_mgm", "discovery_plus", "bbc", "britbox", "itv", "peacock"].includes(networkKey)
+      const isFlatWide = ["lionsgate", "sony", "fandango", "pixar", "taodue", "mappa", "madhouse", "skydance", "studiocanal", "castle_rock", "jagged_edge", "bones", "amazon_mgm", "discovery_plus", "bbc", "britbox", "itv", "peacock"].includes(networkKey)
       // La "N" Netflix è un'icona verticale: ad area uniforme uscirebbe altissima (~80px) → area -60%
       const areaScale = isFlatWide ? 0.62 : networkKey === "netflix" ? 0.4 : networkKey === "dc" ? 0.75 : 1 // Lionsgate, Pixar e simili troppo larghi → area -38%
       const desiredArea = 3600 * areaScale * (pw / 500) * (pw / 500)
@@ -544,7 +537,7 @@ export async function renderFirstMatchingNetworkRawBadgeHybrid(
   topLight: boolean = false,
   signal?: AbortSignal,
   disabledNetworks?: readonly string[] | null,
-): Promise<{ png: Buffer; w: number; h: number; networkKey: string; matchedName: string } | null> {
+): Promise<{ png: Buffer; w: number; h: number; networkKey: string; matchedName: string; logoPath?: string } | null> {
   const names = candidates.map((c) => (typeof c === "string" ? c : c?.name) ?? null).filter(Boolean) as string[]
   // Combined-lockup pre-pass: both brands present and enabled → one mark.
   const combined = await renderCombinedNetworkLockup(names, pw, topLight, disabledNetworks, true)
@@ -576,10 +569,54 @@ export async function renderFirstMatchingNetworkRawBadgeHybrid(
     const tmdbRes = await loadTmdbNetworkRawPng(logoPath, pw, topLight, signal)
     if (tmdbRes) {
       const fallbackKey = networkKey ?? name.toLowerCase().replace(/\s+/g, "_").slice(0, 24)
-      return { ...tmdbRes, networkKey: fallbackKey, matchedName: name }
+      return { ...tmdbRes, networkKey: fallbackKey, matchedName: name, logoPath }
     }
   }
   return null
+}
+
+/** Icona curata `public/networks/icons/<networkKey>.(svg|png|webp)`, se c'è. */
+async function curatedIconFile(networkKey: string): Promise<string | null> {
+  const dir = path.join(NETWORKS_DIR, "icons")
+  // Confronto coi nomi elencati: `networkKey` può derivare da un nome TMDB,
+  // non deve mai comporre un percorso.
+  const files = await fs.promises.readdir(dir).catch(() => [] as string[])
+  const file = files.find((f) => /\.(svg|png|webp)$/i.test(f) && path.parse(f).name === networkKey)
+  return file ? path.join(dir, file) : null
+}
+
+/**
+ * Resa "Icona" di un marchio già risolto (`netStyle=icon`). `logoPath` = logo
+ * TMDB (download già in memo); assente = file locale di `networkKey`.
+ * Un'icona curata (`curatedIconFile`) vince su entrambi.
+ */
+export async function renderNetworkIcon(
+  mark: { networkKey: string; logoPath?: string },
+  pw: number,
+): Promise<{ png: Buffer; w: number; h: number } | null> {
+  const { networkKey, logoPath } = mark
+  const cacheKey = `icon:${logoPath ?? networkKey}:${pw}`
+  const cached = networkLogoCache.get(cacheKey)
+  if (cached) return cached
+  try {
+    const curated = await curatedIconFile(networkKey)
+    if (curated) {
+      const icon = await drawNetworkIcon(await fs.promises.readFile(curated), networkKey, "curated", pw)
+      networkLogoCacheSet(cacheKey, icon)
+      return icon
+    }
+    const filename = NETWORK_FILES[networkKey]
+    const source = logoPath
+      ? await fetchValidatedTmdbLogoBuffer(logoPath)
+      : filename ? await fs.promises.readFile(path.join(NETWORKS_DIR, filename)) : null
+    if (!source) return null
+    const result = await drawNetworkIcon(source, networkKey, logoPath ? "tmdb" : "bundled", pw)
+    networkLogoCacheSet(cacheKey, result)
+    return result
+  } catch (e) {
+    log.error(`Failed to draw icon for ${networkKey}`, { error: e instanceof Error ? e.message : String(e) })
+    return null
+  }
 }
 
 /** Logo network raw con ombra morbida a contrasto per massima leggibilità. */
@@ -593,15 +630,7 @@ async function loadNetworkRawPng(networkKey: string, pw: number, topLight: boole
   if (!fs.existsSync(filePath)) return null
   try {
     const sharp = (await import("sharp")).default
-    let svgBuffer: Buffer
-    if (networkKey === "marvel") {
-      const studiosColor = topLight ? "#ffffff" : "#121216"
-      const raw = await fs.promises.readFile(filePath, "utf-8")
-      const modified = raw.replace(".studios-fg { fill: #121216; }", `.studios-fg { fill: ${studiosColor}; }`)
-      svgBuffer = Buffer.from(modified)
-    } else {
-      svgBuffer = await fs.promises.readFile(filePath)
-    }
+    const svgBuffer = await fs.promises.readFile(filePath)
     // Uniform area come per loadNetworkPng — flat ridotti
     let targetW: number
     let maxLogoH: number
@@ -611,7 +640,7 @@ async function loadNetworkRawPng(networkKey: string, pw: number, topLight: boole
       const w = meta.width || 100
       const h = meta.height || 50
       const aspect = w / h
-      const isFlatWide2 = ["lionsgate", "sony", "legendary", "fandango", "pixar", "dreamworks", "taodue", "mappa", "madhouse", "skydance", "studiocanal", "castle_rock", "jagged_edge", "bones", "amazon_mgm", "discovery_plus", "bbc", "britbox", "itv", "peacock"].includes(networkKey)
+      const isFlatWide2 = ["lionsgate", "sony", "fandango", "pixar", "taodue", "mappa", "madhouse", "skydance", "studiocanal", "castle_rock", "jagged_edge", "bones", "amazon_mgm", "discovery_plus", "bbc", "britbox", "itv", "peacock"].includes(networkKey)
       // La "N" Netflix è un'icona verticale: ad area uniforme uscirebbe altissima (~80px) → area -60%
       const areaScale2 = isFlatWide2 ? 0.62 : networkKey === "netflix" ? 0.4 : networkKey === "dc" ? 0.75 : 1
       const desiredArea = 3600 * areaScale2 * (pw / 500) * (pw / 500)
@@ -626,10 +655,16 @@ async function loadNetworkRawPng(networkKey: string, pw: number, topLight: boole
       targetW = Math.round(60 * pw / 380)
       maxLogoH = Math.round(26 * pw / 380)
     }
-    const { data, info } = await sharp(svgBuffer, { density })
+    const { data: art, info } = await sharp(svgBuffer, { density })
       .resize(targetW, maxLogoH, { fit: "inside", withoutEnlargement: false })
       .png()
       .toBuffer({ resolveWithObject: true })
+    const data = WHITE_WHEN_BARE.has(networkKey)
+      ? await sharp({ create: { width: info.width, height: info.height, channels: 4, background: "#ffffff" } })
+          .composite([{ input: art, blend: "dest-in" }])
+          .png()
+          .toBuffer()
+      : art
 
     // Ombra a contrasto (drop shadow) per staccare il logo dallo sfondo
     const shadowBlur = Math.max(2, Math.round(3 * pw / 380))

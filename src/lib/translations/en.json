@@ -380,6 +380,7 @@
   "ui.tmdbKey": "Personal TMDB Key",
   "ui.keyTooShort": "The key must be at least 20 characters long",
   "ui.networkLogo": "Network logo",
+  "ui.networkStyleIcon": "Icon",
   "ui.followTitleLogo": "Follow the title logo",
   "ui.networkFreezeEmpty": "Network logo isn't rendered — keeping follow on",
   "ui.networkLogoPosition": "Network logo position",

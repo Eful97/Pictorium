@@ -58,6 +58,7 @@ export type OpenPosterBrowserImplEditor = Pick<PosterEditorCtx,
   | "defaultNetworkLogoOffsetX"
   | "defaultNetworkLogoOffsetY"
   | "defaultNetworkLogoPosition"
+  | "defaultNetworkLogoStyle"
   | "defaultNetworkLogoScale"
   | "defaultPosterFreshScope"
   | "defaultPosterLayout"
@@ -139,6 +140,7 @@ export type OpenPosterBrowserImplEditor = Pick<PosterEditorCtx,
   | "setNetworkLogoOffsetX"
   | "setNetworkLogoOffsetY"
   | "setNetworkLogoPosition"
+  | "setNetworkLogoStyle"
   | "setNetworkLogoScale"
   | "setPosterFreshScope"
   | "setPosterLayout"
@@ -238,6 +240,7 @@ export async function openPosterBrowserImpl(ed: OpenPosterBrowserImplEditor, p: 
     defaultNetworkLogoOffsetX,
     defaultNetworkLogoOffsetY,
     defaultNetworkLogoPosition,
+    defaultNetworkLogoStyle,
     defaultNetworkLogoScale,
     defaultPosterFreshScope,
     defaultPosterLayout,
@@ -319,6 +322,7 @@ export async function openPosterBrowserImpl(ed: OpenPosterBrowserImplEditor, p: 
     setNetworkLogoOffsetX,
     setNetworkLogoOffsetY,
     setNetworkLogoPosition,
+    setNetworkLogoStyle,
     setNetworkLogoScale,
     setPosterFreshScope,
     setPosterLayout,
@@ -456,6 +460,7 @@ export async function openPosterBrowserImpl(ed: OpenPosterBrowserImplEditor, p: 
     setSeparateRatings(eff?.separateRatings ?? landDef?.separateRatings ?? defaultSeparateRatings)
     setNetworkLogo(eff?.networkLogo ?? landDef?.networkLogo ?? defaultNetworkLogo)
     setNetworkLogoPosition(eff?.networkLogoPosition ?? landDef?.networkLogoPosition ?? defaultNetworkLogoPosition)
+    setNetworkLogoStyle(eff?.networkLogoStyle ?? landDef?.networkLogoStyle ?? defaultNetworkLogoStyle)
     setLogoAnchor(eff?.logoAnchor ?? landDef?.logoAnchor ?? defaultLogoAnchor)
     setQualityAnchor(eff?.qualityAnchor ?? landDef?.qualityAnchor ?? defaultQualityAnchor)
     // Bozza = cornice del titolo per la shape aperta (solo portrait).
@@ -737,6 +742,7 @@ export async function openPosterBrowserImpl(ed: OpenPosterBrowserImplEditor, p: 
     })
     setNetworkLogo(unmappedLand?.networkLogo ?? defaultNetworkLogo)
     setNetworkLogoPosition(unmappedLand?.networkLogoPosition ?? defaultNetworkLogoPosition)
+    setNetworkLogoStyle(unmappedLand?.networkLogoStyle ?? defaultNetworkLogoStyle)
     setLogoAnchor(unmappedLand?.logoAnchor ?? defaultLogoAnchor)
     setQualityAnchor(unmappedLand?.qualityAnchor ?? defaultQualityAnchor)
     for (const f of BADGE_FRAME_FAMILIES) setFrame(f, null)

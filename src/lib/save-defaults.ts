@@ -124,6 +124,7 @@ export async function saveDefaults(ed: PosterEditorCtx): Promise<boolean> {
     defaultLandscapeFitEnabled: ed.defaultLandscapeFitEnabled,
     defaultNetworkLogo: ed.defaultNetworkLogo,
     networkLogoPosition: ed.defaultNetworkLogoPosition,
+    networkLogoStyle: ed.defaultNetworkLogoStyle,
     logoAnchor: ed.defaultLogoAnchor,
     qualityAnchor: ed.defaultQualityAnchor,
     ...(Object.fromEntries(BADGE_FRAME_FAMILIES.map((f) => [

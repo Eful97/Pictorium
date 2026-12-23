@@ -47,8 +47,8 @@ function pushWatchProviderParams(params: string[], on: boolean | null | undefine
 }
 import { normalizeLogoFont, sanitizeLogoText } from "./text-logo"
 import type { QualityMarkId } from "./quality-badge-pack"
-import type { PosterShape, NetworkLogoPosition, PosterLayout, PosterFreshScope } from "./types"
-import { isPosterLayout, isNetworkLogoPosition } from "./types"
+import type { PosterShape, NetworkLogoPosition, NetworkLogoStyle, PosterLayout, PosterFreshScope } from "./types"
+import { isPosterLayout, isNetworkLogoPosition, isNetworkLogoStyle } from "./types"
 import { BADGE_FRAME_FAMILIES, type BadgeFrame, type BadgeFrameParamValues, frameParamEntries, resolvePreviewFrameParam, variantFrameEntriesForShape, variantFrameValues } from "./badge-frame"
 import type { DateFormat } from "./release-badge"
 
@@ -170,6 +170,7 @@ interface BadgeParams {
   networkLogo?: boolean
   /** Ancoraggio orizzontale del logo network (preview WYSIWYG, sempre esplicito). */
   networkLogoPosition?: NetworkLogoPosition
+  networkLogoStyle?: NetworkLogoStyle
   /** Cornice `qfr` (permille, portrait). `null` = esplicito "nessuna"; undefined = non emesso. */
   qualityFrame?: BadgeFrame | null
   /** Cornice `nfr` (permille, shape aperta). `null` = esplicito "nessuna"; undefined = non emesso. */
@@ -457,6 +458,7 @@ export function buildUrlPattern(bp: BadgeParams & {
     logoShadow: bp.logoShadow === true ? true : undefined,
     networkLogo: bp.networkLogo,
     networkLogoPosition: bp.networkLogoPosition,
+    networkLogoStyle: bp.networkLogoStyle,
     logoAnchor: bp.logoAnchor,
     qualityAnchor: bp.qualityAnchor,
     separateAnchor: bp.separateAnchor,
@@ -717,6 +719,7 @@ export function buildPreviewUrl(ps: PosterState, bp: BadgeParams, configToken?: 
   // SEMPRE esplicito (come ribbon/side): senza, un mapping salvato con
   // posizione forzata scavalcerebbe lo stato editor (desync WYSIWYG).
   params.push(`netPos=${isNetworkLogoPosition(bp.networkLogoPosition) ? bp.networkLogoPosition : "auto"}`)
+  if (isNetworkLogoStyle(bp.networkLogoStyle)) params.push(`netStyle=${bp.networkLogoStyle}`)
   params.push(`lanc=${bp.logoAnchor ?? "auto"}`)
   params.push(`qanc=${bp.qualityAnchor ?? "auto"}`)
   // Cornice: emessa esplicita quando il chiamante la imposta (`null` = "0"
@@ -964,6 +967,7 @@ export interface DefaultsPreviewParams {
   defaultNetworkLogoOffsetY?: number
   defaultNetworkLogo?: boolean
   defaultNetworkLogoPosition?: NetworkLogoPosition
+  defaultNetworkLogoStyle?: NetworkLogoStyle
   defaultLogoAnchor?: LogoAnchor
   defaultQualityAnchor?: QualityAnchor
   /** Cornice qualità globale permille (portrait); null/assente = nessuna (come Stremio via `sd`). */
@@ -1353,6 +1357,8 @@ export function buildDefaultsPreviewUrl(bp: DefaultsPreviewParams): string {
   params.push(`netLogo=${pick(land.networkLogo, bp.defaultNetworkLogo) !== false ? "1" : "0"}`)
   const landNetPos = pick(land.networkLogoPosition ?? undefined, bp.defaultNetworkLogoPosition)
   params.push(`netPos=${isNetworkLogoPosition(landNetPos) ? landNetPos : "auto"}`)
+  const landNetStyle = pick(land.networkLogoStyle ?? undefined, bp.defaultNetworkLogoStyle)
+  if (isNetworkLogoStyle(landNetStyle)) params.push(`netStyle=${landNetStyle}`)
   params.push(`lanc=${pick(land.logoAnchor ?? undefined, bp.defaultLogoAnchor) ?? "auto"}`)
   params.push(`qanc=${pick(land.qualityAnchor ?? undefined, bp.defaultQualityAnchor) ?? "auto"}`)
   params.push(`sepanc=${pick(land.separateAnchor ?? undefined, bp.defaultSeparateAnchor) ?? "auto"}`)

@@ -120,6 +120,7 @@ const USER_SAVED = {
   defaultLandscapeFitEnabled: true,
   networkLogo: true,
   networkLogoPosition: "auto",
+  networkLogoStyle: "logo",
   logoAnchor: "auto",
   qualityAnchor: "auto",
   qualityFrame: null,

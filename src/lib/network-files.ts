@@ -52,7 +52,7 @@ export const NETWORK_MARK_FILES: Readonly<Record<string, string>> = {
   columbia: "Columbia_Pictures.svg",
   sony: "Sony_logo.svg",
   disney_pictures: "Walt_Disney_Pictures_text_logo.svg",
-  marvel: "Marvel_Studios_2016_logo.svg",
+  marvel: "Marvel_Logo.svg",
   pixar: "Pixar_logo.svg",
   a24: "A24_logo.svg",
   legendary: "Legendary_Entertainment_logo.svg",
@@ -99,3 +99,10 @@ export const NETWORK_MARK_FILES: Readonly<Record<string, string>> = {
   argos: "argos.svg",
   real_time: "Real_Time_logo.svg",
 }
+
+/**
+ * Marchi con file a colori troppo scuri per stare liberi su un poster: senza
+ * riquadro (`netStyle=logo`) escono bianchi, come nelle
+ * miniature delle Impostazioni; l'icona parte invece dal file.
+ */
+export const WHITE_WHEN_BARE: ReadonlySet<string> = new Set(["disney", "paramount", "sky", "ghibli", "mediaset", "legendary", "dreamworks"])

@@ -380,6 +380,7 @@
   "ui.tmdbKey": "Kunci TMDB Peribadi",
   "ui.keyTooShort": "Kunci mesti sekurang-kurangnya 20 aksara",
   "ui.networkLogo": "Logo rangkaian",
+  "ui.networkStyleIcon": "Ikon",
   "ui.followTitleLogo": "Ikut logo tajuk",
   "ui.networkFreezeEmpty": "Logo rangkaian tidak dipaparkan — ikut dikekalkan aktif",
   "ui.networkLogoPosition": "Kedudukan logo rangkaian",

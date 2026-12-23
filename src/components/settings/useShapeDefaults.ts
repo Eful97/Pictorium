@@ -116,6 +116,7 @@ export const BADGE_VISUAL_LAND_KEYS = [
   "sashOrder",
   "networkLogo",
   "networkLogoPosition",
+  "networkLogoStyle",
   "logoAnchor",
   "qualityAnchor",
   "separateAnchor",

@@ -115,6 +115,17 @@ export type NetworkLogoPosition = (typeof NETWORK_LOGO_POSITIONS)[number]
  */
 export const NETWORK_LOGO_POSITION_CHOICES = ANCHOR_CHOICES_REL
 
+/**
+ * Resa del logo network: "logo" = marchio libero (storico), "icon" = marchio
+ * in un riquadro arrotondato colorato, stessa area (`network-icon.ts`).
+ */
+export const NETWORK_LOGO_STYLES = ["logo", "icon"] as const
+export type NetworkLogoStyle = (typeof NETWORK_LOGO_STYLES)[number]
+
+export function isNetworkLogoStyle(value: unknown): value is NetworkLogoStyle {
+  return typeof value === "string" && (NETWORK_LOGO_STYLES as readonly string[]).includes(value)
+}
+
 export function isNetworkLogoPosition(value: unknown): value is NetworkLogoPosition {
   return typeof value === "string" && (NETWORK_LOGO_POSITIONS as readonly string[]).includes(value)
 }
@@ -438,6 +449,7 @@ export interface Mapping extends BadgeGeometryFields<number | null>, FrameFields
   networkLogo?: boolean | null
   /** Posizione del logo network ("auto" = specchio dinamico, "top" = angolo alto lato nastro). */
   networkLogoPosition?: NetworkLogoPosition | null
+  networkLogoStyle?: NetworkLogoStyle | null
   logoAnchor?: LogoAnchor | null
   qualityAnchor?: QualityAnchor | null
   separateAnchor?: SeparateAnchor | null
@@ -604,6 +616,7 @@ export interface LandscapeSettings extends BadgeGeometryFields<number | null> {
   networkLogo?: boolean | null
   /** Ancoraggio logo network ("auto" = specchio dinamico). */
   networkLogoPosition?: NetworkLogoPosition | null
+  networkLogoStyle?: NetworkLogoStyle | null
   logoAnchor?: LogoAnchor | null
   qualityAnchor?: QualityAnchor | null
   separateAnchor?: SeparateAnchor | null
@@ -739,6 +752,7 @@ export function effectiveMappingForShape(mapping: Mapping | null, shape: PosterS
     videoFormats: l.videoFormats ?? mapping.videoFormats,
     networkLogo: l.networkLogo ?? mapping.networkLogo,
     networkLogoPosition: l.networkLogoPosition ?? mapping.networkLogoPosition,
+    networkLogoStyle: l.networkLogoStyle ?? mapping.networkLogoStyle,
     logoAnchor: l.logoAnchor ?? mapping.logoAnchor,
     qualityAnchor: l.qualityAnchor ?? mapping.qualityAnchor,
     separateAnchor: l.separateAnchor ?? mapping.separateAnchor,

@@ -12,6 +12,30 @@ or brand owner. Filenames are **not** treated as evidence of provenance — a fi
 named after a brand does not establish that the artwork came from that brand or
 is licensed by it.
 
+> **Changes after this audit (2026-12-23, not assessed).** The artwork of the files
+> below was replaced, so their SHA256 in §4.3 no longer matches; origin and
+> licensing of the new versions are **unknown**.
+> `Marvel_Studios_2016_logo.svg` was replaced by `Marvel_Logo.svg`, and
+> `public/networks/icons/ghibli.png` was added.
+>
+> - `public/networks/20th_Century_Studios_(2020) [Recuperato].svg`
+> - `public/networks/DC_Studios_logo.svg`
+> - `public/networks/Disney+_logo.svg`
+> - `public/networks/Legendary_Entertainment_logo.svg`
+> - `public/networks/Logo_of_RAI_(2016).svg`
+> - `public/networks/MGM+_logo.svg`
+> - `public/networks/Mainichi_Broadcasting_System_logo.svg`
+> - `public/networks/Mediaset_Infinity_logo.svg`
+> - `public/networks/Now_logo.svg`
+> - `public/networks/Paramount_Plus.svg`
+> - `public/networks/Pluto_TV_logo_2024.svg`
+> - `public/networks/Studio_Ghibli.svg`
+> - `public/networks/Tubi logo.svg`
+> - `public/networks/Warner_Bros_logo.svg`
+> - `public/networks/cr_logo_noTagline.svg`
+> - `public/networks/dreamworks-animation-logo-vector.svg`
+> - `public/networks/starz.svg`
+
 ## 1. Inventory (exact)
 
 - `public/rating/` — **16 files** (16 SVG; 14 audited 2026-10-12 + 2 added in `480138e7`, reviewed 2026-10-13).

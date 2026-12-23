@@ -12,7 +12,7 @@ import { isQualityMarkId } from "./quality-badge-pack"
 import { qualityMarkListSchema } from "./validation"
 import { SASH_BUCKETS } from "./badge-priority"
 import { DEFAULT_AGE_COUNTRY, normalizeCertificationCountry } from "./certification"
-import { DEFAULT_POSTER_FRESH_SCOPE, DEFAULT_POSTER_LAYOUT, POSTER_FRESH_SCOPES, POSTER_LAYOUTS, NETWORK_LOGO_POSITIONS, isNetworkLogoPosition } from "./types"
+import { DEFAULT_POSTER_FRESH_SCOPE, DEFAULT_POSTER_LAYOUT, POSTER_FRESH_SCOPES, POSTER_LAYOUTS, NETWORK_LOGO_POSITIONS, NETWORK_LOGO_STYLES, isNetworkLogoPosition, isNetworkLogoStyle } from "./types"
 import type { LandscapeServerDefaults } from "./server-defaults"
 
 const percent = z.number().finite().min(0).max(100)
@@ -54,7 +54,7 @@ const landscapeSchema = z.object({
   qualityGroupLayout: z.enum(QUALITY_GROUP_LAYOUTS).nullable().optional(),
   videoFormats: qualityMarkListSchema.nullable().optional(),
   sashOrder: z.array(z.enum(SASH_BUCKETS)).max(SASH_BUCKETS.length).optional(),
-  networkLogo: z.boolean().optional(), networkLogoPosition: z.enum(NETWORK_LOGO_POSITIONS).optional(),
+  networkLogo: z.boolean().optional(), networkLogoPosition: z.enum(NETWORK_LOGO_POSITIONS).optional(), networkLogoStyle: z.enum(NETWORK_LOGO_STYLES).optional(),
   logoAnchor: z.enum(LOGO_ANCHORS).optional(),
   qualityAnchor: z.enum(QUALITY_ANCHORS).optional(),
   separateAnchor: z.enum(SEPARATE_ANCHORS).optional(),
@@ -209,7 +209,7 @@ export const visualPresetValuesSchema = z.object({
   // Stile separati aggiunto dopo: default("column") per non invalidare i preset salvati.
   defaultSeparateRatingsStyle: z.enum(SEPARATE_RATINGS_STYLES).default("column"),
   defaultNetworkLogoScale: scale, defaultNetworkLogoOffsetX: offset, defaultNetworkLogoOffsetY: offset,
-  defaultNetworkLogo: z.boolean(), defaultNetworkLogoPosition: z.enum(NETWORK_LOGO_POSITIONS), defaultPreRelease: z.boolean(),
+  defaultNetworkLogo: z.boolean(), defaultNetworkLogoPosition: z.enum(NETWORK_LOGO_POSITIONS), defaultNetworkLogoStyle: z.enum(NETWORK_LOGO_STYLES).default("logo"), defaultPreRelease: z.boolean(),
   defaultLogoAnchor: z.enum(LOGO_ANCHORS).optional(),
   defaultQualityAnchor: z.enum(QUALITY_ANCHORS).optional(),
   // Cornice qualità globale portrait (come le ancore: chiave default* nel preset).
@@ -479,6 +479,7 @@ export const PRESET_FLAT_TO_LANDSCAPE: Record<string, LandscapeMapKey> = {
   defaultSashOrder: "sashOrder",
   defaultNetworkLogo: "networkLogo",
   defaultNetworkLogoPosition: "networkLogoPosition",
+  defaultNetworkLogoStyle: "networkLogoStyle",
   defaultLogoAnchor: "logoAnchor",
   defaultQualityAnchor: "qualityAnchor",
   // Cornice portrait: proiettata dal patch portrait; mai congelata nel profilo landscape.
@@ -1542,6 +1543,7 @@ export const MAPPING_SHAPE_LAND_KEYS = [
   "videoFormats",
   "networkLogo",
   "networkLogoPosition",
+  "networkLogoStyle",
   "logoAnchor",
   "qualityAnchor",
   "separateAnchor",
@@ -1626,6 +1628,7 @@ const MAPPING_SHAPE_PROFILE_KEY: Record<MappingShapeLandKey, string> = {
   videoFormats: "videoFormats",
   networkLogo: "networkLogo",
   networkLogoPosition: "networkLogoPosition",
+  networkLogoStyle: "networkLogoStyle",
   logoAnchor: "logoAnchor",
   qualityAnchor: "qualityAnchor",
   separateAnchor: "separateAnchor",
@@ -1681,6 +1684,7 @@ export const MAPPING_SHAPE_FACTORY: Record<MappingShapeLandKey, unknown> = {
   videoFormats: [...KNOWN_VIDEO_FORMATS],
   networkLogo: true,
   networkLogoPosition: "auto",
+  networkLogoStyle: "logo",
   logoAnchor: "auto",
   qualityAnchor: "auto",
   separateAnchor: "auto",
@@ -1755,6 +1759,8 @@ export function mappingShapeChainEffective(
       }
     case "networkLogoPosition":
       return { known: true, value: isNetworkLogoPosition(raw) ? raw : "auto" }
+    case "networkLogoStyle":
+      return { known: true, value: isNetworkLogoStyle(raw) ? raw : "logo" }
     case "logoAnchor":
       return { known: true, value: isLogoAnchor(raw) ? raw : "auto" }
     case "qualityAnchor":

@@ -5,7 +5,7 @@ import { z } from "zod"
 import { frameFieldSchemas, landFrameFieldSchemas, variantFrameFieldSchemas } from "./badge-frame"
 import { BADGE_STYLES, RANKING_BADGE_STYLES, QUALITY_BADGE_STYLES, AGE_BADGE_STYLES, AWARD_BADGE_MODES, BADGE_FONTS, SEPARATE_RATINGS_STYLES, EXTRA_BADGE_STYLES, EXTRA_BADGE_FOLLOW_RANK } from "./badge-styles"
 import { TEXT_LOGO_MAX_LENGTH } from "./text-logo"
-import { POSTER_LAYOUTS, POSTER_FRESH_SCOPES, NETWORK_LOGO_POSITIONS, RETIRED_BADGE_FAMILY_IDS, type RetiredBadgeFamilyBindings, type RetiredBadgeFamilyFollows } from "./types"
+import { POSTER_LAYOUTS, POSTER_FRESH_SCOPES, NETWORK_LOGO_POSITIONS, NETWORK_LOGO_STYLES, RETIRED_BADGE_FAMILY_IDS, type RetiredBadgeFamilyBindings, type RetiredBadgeFamilyFollows } from "./types"
 import { QUALITY_GROUP_LAYOUTS } from "./badge-styles"
 import { MAX_EPISODE_STILL_OVERRIDES, sanitizeEpisodeThumbnailStills } from "./episode-stills"
 import { MAX_QUALITY_MARKS, canonicalQualityMarkSelection } from "./quality-badge-pack"
@@ -258,6 +258,7 @@ export const mappingSchema = z.object({
   logoDisabled: z.boolean().nullable().optional(),
   networkLogo: z.boolean().nullable().optional(),
   networkLogoPosition: z.enum(NETWORK_LOGO_POSITIONS).nullable().optional(),
+  networkLogoStyle: z.enum(NETWORK_LOGO_STYLES).nullable().optional(),
   logoAnchor: z.enum(LOGO_ANCHORS).nullable().optional(),
   qualityAnchor: z.enum(QUALITY_ANCHORS).nullable().optional(),
   ...frameFieldSchemas(),
@@ -336,6 +337,7 @@ export const mappingSchema = z.object({
     videoFormats: qualityMarkListSchema.nullable().optional(),
     networkLogo: z.boolean().nullable().optional(),
     networkLogoPosition: z.enum(NETWORK_LOGO_POSITIONS).nullable().optional(),
+    networkLogoStyle: z.enum(NETWORK_LOGO_STYLES).nullable().optional(),
     logoAnchor: z.enum(LOGO_ANCHORS).nullable().optional(),
     qualityAnchor: z.enum(QUALITY_ANCHORS).nullable().optional(),
   separateAnchor: z.enum(SEPARATE_ANCHORS).nullable().optional(),
@@ -508,6 +510,7 @@ export const posterQuerySchema = z.object({
   lauto: boundedQueryString(4),
   df: boundedQueryString(8),
   netPos: boundedQueryString(8),
+  netStyle: boundedQueryString(8),
   lanc: boundedQueryString(8),
   qanc: boundedQueryString(8),
   // Cornice qualità/rating "x,y,w,h" permille (max 4×4 cifre + virgole, con margine).

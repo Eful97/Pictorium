@@ -148,6 +148,7 @@ export interface StremioPosterParamsInput {
    * esistenti non cambiano e il server risolve `auto` da solo).
    */
   readonly networkLogoPosition?: import("@/lib/types").NetworkLogoPosition
+  readonly networkLogoStyle?: import("@/lib/types").NetworkLogoStyle
   readonly logoAnchor?: import("@/lib/logo-layout").LogoAnchor
   readonly qualityAnchor?: import("@/lib/badge-anchor").QualityAnchor
   /** `nfr`/`qfr` (cornici permille, per shape): emessi solo quando impostati. */
@@ -567,6 +568,7 @@ export function buildStremioPosterSearchParams(input: StremioPosterParamsInput):
   if (input.networkLogoPosition && input.networkLogoPosition !== "auto") {
     params.set("netPos", input.networkLogoPosition)
   }
+  if (input.networkLogoStyle === "icon") params.set("netStyle", "icon")
   if (input.preRelease) params.set("pre", "1")
   const preFx = preEffectsParam(input.preEffects)
   if (preFx) params.set("prefx", preFx)

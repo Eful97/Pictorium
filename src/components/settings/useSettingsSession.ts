@@ -793,6 +793,7 @@ export function useSettingsSession(): SettingsSessionResult {
       setDefaultLandscapeFitEnabled: makeSimpleSetter(updateSession, "defaultLandscapeFitEnabled"),
       setDefaultNetworkLogo: makeSimpleSetter(updateSession, "defaultNetworkLogo"),
       setDefaultNetworkLogoPosition: makeSimpleSetter(updateSession, "defaultNetworkLogoPosition"),
+      setDefaultNetworkLogoStyle: makeSimpleSetter(updateSession, "defaultNetworkLogoStyle"),
       setDefaultLogoAnchor: makeSimpleSetter(updateSession, "defaultLogoAnchor"),
       setDefaultQualityAnchor: makeSimpleSetter(updateSession, "defaultQualityAnchor"),
       setDefaultFrame: (family: BadgeFrameFamily, v: string | null, shape?: string | null, layout: FrameLayout = "standard") =>

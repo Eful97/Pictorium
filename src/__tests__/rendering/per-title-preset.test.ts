@@ -41,7 +41,7 @@ const ALLOWLIST: ReadonlySet<string> = new Set<string>([
   "badgeStyle", "rankingBadgeStyle", "extraBadgeStyle",
   "posterLayout", "posterFreshScope",
   "badgeFont", "qualityBadgeStyle", "videoFormats",
-  "networkLogo", "networkLogoPosition", "networkLogoFollowTitle",
+  "networkLogo", "networkLogoPosition", "networkLogoStyle", "networkLogoFollowTitle",
   "logoAnchor", "qualityAnchor", "separateAnchor", "topBadgeAnchor", "extraBadgeAnchor", "bottomAnchor",
   "preRelease", "ribbonEnabled",
   "gradientHeight", "blurEnabled", "blurIntensity", "blurFade",

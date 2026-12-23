@@ -11,4 +11,5 @@ export interface RecentChange {
 }
 
 export const RECENT_CHANGES: RecentChange[] = [
+  { type: "feature", text: "What's new shows the 10 latest versions with a link to earlier ones", sha: "e5951de", date: "2026-12-23" },
 ]

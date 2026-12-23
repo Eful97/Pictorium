@@ -9,6 +9,7 @@ import { usePosterEditor } from "@/lib/contexts/PosterEditorContext"
 import { Toggle } from "@/components/Toggle"
 import { isCardSkin, type CardSkin } from "@/lib/card-layout-skins"
 import { BadgeStyleSelector, BadgeFontSelector, AwardBadgeModeSelector, VideoFormatSelector } from "@/components/ui"
+import { NetworkLogoStyleSelector } from "@/components/NetworkLogoStyleSelector"
 import { GENRE_STYLE_GROUPS, EXTRA_STYLE_GROUPS, QUALITY_STYLE_GROUPS } from "@/lib/badge-style-groups"
 import {
   RankingAppearanceSelector,
@@ -1003,6 +1004,7 @@ export function BadgeControls() {
             </span>
             <Toggle value={ed.networkLogo} onChange={(v) => ed.setNetworkLogo(v)} label={t("ui.networkLogo")} />
           </div>
+          {ed.networkLogo && <NetworkLogoStyleSelector value={ed.networkLogoStyle} onChange={ed.setNetworkLogoStyle} t={t} />}
         </div>
 
         <div className="pt-2 border-t border-surface2/50">
