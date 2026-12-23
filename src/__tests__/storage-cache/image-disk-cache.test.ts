@@ -1,4 +1,5 @@
 import fs from "node:fs"
+import fsp from "node:fs/promises"
 import os from "node:os"
 import path from "node:path"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
@@ -35,9 +36,15 @@ describe("original artwork disk cache", () => {
     const file = path.join(dir, binFiles(dir)[0]!)
     const daysAgo = (n: number) => new Date(Date.now() - n * 86_400_000)
     fs.utimesSync(file, daysAgo(59), daysAgo(59))
+    const utimes = vi.spyOn(fsp, "utimes")
     await throughImageDisk(URL_A, fetcher)
     expect(fetcher).toHaveBeenCalledTimes(1)
-    await vi.waitFor(() => expect(fs.statSync(file).atimeMs).toBeGreaterThan(daysAgo(1).getTime()))
+    // Await the background write itself: on Linux (relatime) the read alone already moves atime,
+    // and a late write would undo the 61 days set below.
+    await vi.waitFor(() => expect(utimes).toHaveBeenCalledTimes(1))
+    await utimes.mock.results[0]!.value
+    utimes.mockRestore()
+    expect(fs.statSync(file).atimeMs).toBeGreaterThan(daysAgo(1).getTime())
     expect(fs.statSync(file).mtimeMs).toBeLessThan(daysAgo(58).getTime())
     fs.utimesSync(file, new Date(), daysAgo(61))
     await throughImageDisk(URL_A, fetcher)
