@@ -111,6 +111,7 @@ export default defineConfig({
         TVDB_API_KEY: "",
         POSTERIUM_TVDB_API_KEY: "",
         PICTORIUM_TVDB_API_KEY: "",
+        PICTORIUM_SERIESGRAPH_API_KEY: "",
         PICTORIUM_ADMIN_TOKEN: "",
         POSTERIUM_ADMIN_TOKEN: "",
         PICTORIUM_HOSTED_BY: "",

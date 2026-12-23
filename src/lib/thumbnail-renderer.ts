@@ -145,8 +145,11 @@ export function parseThumbnailBadgeScale(raw: string | null | undefined): number
  * upstream. The neutral ★ is used for both sources because it represents the
  * EPISODE vote; a branded IMDb pill is reserved for an explicitly
  * episode-scoped custom rating.
+ *
+ * `seriesgraph` is the Series Graph community rating: it always draws its own
+ * attributed badge (`renderSeriesGraphVoteBadge`), whatever the badge style.
  */
-export const THUMBNAIL_VOTE_SOURCES = ["tmdb", "imdb", "both"] as const
+export const THUMBNAIL_VOTE_SOURCES = ["tmdb", "imdb", "both", "seriesgraph"] as const
 /** Requested source (`both` = IMDb + TMDB; honoured only by the brand-mark styles `rings`/`branded`, every other style draws the first available one). */
 export type ThumbnailVoteSource = (typeof THUMBNAIL_VOTE_SOURCES)[number]
 /** A concrete vote provider: what a drawn value actually comes from. */
@@ -154,7 +157,7 @@ export type ThumbnailVoteProvider = Exclude<ThumbnailVoteSource, "both">
 export const DEFAULT_THUMBNAIL_VOTE_SOURCE: ThumbnailVoteProvider = "imdb"
 
 /**
- * `?source` parser: `imdb`/`tmdb` (case-insensitive). Absent means `imdb`
+ * `?source` parser: `imdb`/`tmdb`/`both`/`seriesgraph` (case-insensitive). Absent means `imdb`
  * (IMDb is the default episode-vote source); `tmdb` explicitly forces the
  * TMDB episode vote. Any other value is invalid (`null`) so the route can
  * reject it with 400.
@@ -1409,6 +1412,8 @@ export function thumbnailScoreBucket(value: number): ThumbnailScoreBucket | null
 }
 
 const SCORE_BADGE_BASE_FONT = 36
+/** Smaller than the plain score tile: the plate also carries the icon. */
+const SERIESGRAPH_BADGE_BASE_FONT = 28
 /** Shadow padding around the score tile (same family as the naked badge). */
 const SCORE_BADGE_SHADOW_PAD = 8
 
@@ -1542,6 +1547,56 @@ async function renderScoreVoteBadge(
 }
 
 /**
+ * Series Graph badge: dark plate with the unaltered official icon and the score
+ * on its bucket colour. A missing icon or score returns `null` (no badge)
+ * instead of an unattributed one. The API terms also ask for the name next to
+ * the icon: icon-only here is a deliberate project choice, the name is in the
+ * settings note and in the Stremio `links` entry.
+ */
+async function renderSeriesGraphVoteBadge(value: number, canvasWidth: ThumbnailWidth): Promise<ThumbnailBadge | null> {
+  const bucket = thumbnailScoreBucket(value)
+  if (!bucket) return null
+  const fs = Math.max(12, Math.round((SERIESGRAPH_BADGE_BASE_FONT * canvasWidth) / 380))
+  const inset = Math.max(2, Math.round(fs * 0.16))
+  const tileH = Math.round(fs * 1.4)
+  const boxH = tileH + inset * 2
+  const icon = await loadSeparateRatingLogo("seriesgraph", Math.round(boxH * 0.64))
+  if (!icon) return null
+  const display = formatSeparateValue("seriesgraph", value)
+  const textW = Math.max(1, Math.round(estimateTextWidth(display, fs, "inter")))
+  const tileW = textW + Math.round(fs * 0.7)
+  const gap = Math.max(4, Math.round(fs * 0.28))
+  const pad = SCORE_BADGE_SHADOW_PAD
+  const iconX = pad + gap
+  const iconY = pad + Math.round((boxH - icon.h) / 2)
+  const tileX = iconX + icon.w + gap
+  const boxW = tileX + tileW + inset - pad
+  const midY = pad + boxH / 2
+  const radius = Math.round(boxH * 0.26)
+  const canvasW = boxW + pad * 2
+  const canvasH = boxH + pad * 2
+  const svg =
+    `<svg xmlns="http://www.w3.org/2000/svg" width="${canvasW}" height="${canvasH}">` +
+    `<defs><filter id="sgShadow" x="-50%" y="-50%" width="200%" height="200%">` +
+    `<feDropShadow dx="0" dy="2" stdDeviation="2.5" flood-color="#000000" flood-opacity="0.55"/></filter>` +
+    // Same rounded crop as Series Graph's own ready-made badge (6/24).
+    `<clipPath id="sgIcon"><rect x="${iconX}" y="${iconY}" width="${icon.w}" height="${icon.h}" rx="${icon.h / 4}"/></clipPath></defs>` +
+    `<rect x="${pad}" y="${pad}" width="${boxW}" height="${boxH}" rx="${radius}" fill="#18171c" filter="url(#sgShadow)"/>` +
+    `<image href="data:image/png;base64,${icon.png.toString("base64")}" x="${iconX}" y="${iconY}" width="${icon.w}" height="${icon.h}" clip-path="url(#sgIcon)"/>` +
+    `<rect x="${tileX}" y="${pad + inset}" width="${tileW}" height="${tileH}" rx="${Math.max(2, radius - inset)}" fill="${bucket.color}"/>` +
+    `<text x="${tileX + tileW / 2}" y="${midY}" text-anchor="middle" dominant-baseline="central" ` +
+    `font-family="${fontFamilyFor(display, "inter")}" font-weight="900" font-size="${fs}" fill="${bucket.ink}" ` +
+    `textLength="${textW}" lengthAdjust="spacingAndGlyphs">${escSvg(display)}</text>` +
+    `</svg>`
+  return {
+    png: await renderSVG(svg, canvasW),
+    w: canvasW,
+    h: canvasH,
+    bleed: { x: pad, y: pad, w: boxW, h: boxH },
+  }
+}
+
+/**
  * Score circle: the ROUND variant of the score tile — same data/colour contract
  * (bucket colour fill, same white/black ink, same big score, NO provider logo,
  * same shadow), but the container is a filled circle instead of the rounded
@@ -1607,7 +1662,10 @@ export async function renderEpisodeThumbnail(input: RenderEpisodeThumbnailInput)
   const width = input.width
   const height = thumbnailHeight(width)
   const voteSource = input.voteSource ?? DEFAULT_THUMBNAIL_VOTE_SOURCE
-  const badgeStyle = input.badgeStyle ?? DEFAULT_THUMBNAIL_BADGE_STYLE
+  // Series Graph has one badge for every style (attribution is mandatory): it
+  // goes through the `score` path, so rings/notch/glass never apply to it.
+  const isSeriesGraph = voteSource === "seriesgraph"
+  const badgeStyle = isSeriesGraph ? "score" : (input.badgeStyle ?? DEFAULT_THUMBNAIL_BADGE_STYLE)
   // Badge-stack scale (percent of the standard render). 100 = historical size
   // and the exact old pipeline (the bitmap is never touched).
   // With a stack frame the frame owns the size: badges are built at 100 and scaled once, as a unit, below.
@@ -1779,9 +1837,11 @@ export async function renderEpisodeThumbnail(input: RenderEpisodeThumbnailInput)
     // Score tile: bucket colour + big score, NO brand mark. `null` (missing /
     // zero vote) stays null: score style never falls back to a fake pill or an
     // invented bucket.
-    const scoreVote = useScore
-      ? await renderScoreVoteBadge(voteSource, input.voteAverage, width)
-      : null
+    const scoreVote = isSeriesGraph
+      ? await renderSeriesGraphVoteBadge(input.voteAverage, width)
+      : useScore
+        ? await renderScoreVoteBadge(voteSource, input.voteAverage, width)
+        : null
     // Score circle: same bucket colour + score as `score`, round container.
     // `null` (missing / zero vote) stays null: circle never falls back to a
     // pill either.

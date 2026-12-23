@@ -2207,7 +2207,7 @@ describe("?source=imdb (Trakt per-episode vote, default)", () => {
         thumbParams(),
       )
       expect(res.status).toBe(400)
-      await expect(res.json()).resolves.toMatchObject({ error: "Invalid source: must be tmdb or imdb" })
+      await expect(res.json()).resolves.toMatchObject({ error: "Invalid source: must be tmdb, imdb, both or seriesgraph" })
     }
     expect(fetchSpy).not.toHaveBeenCalled()
   })

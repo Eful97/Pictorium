@@ -46,6 +46,7 @@ import { createLogger } from "@/lib/logger"
 import { sanitizeEpisodeStillPath } from "@/lib/episode-stills"
 import { fillerSnapshotEpoch, resolveFillerStatus } from "@/lib/anime-filler"
 import { fetchCinemetaRating } from "@/lib/cinemeta"
+import { seriesGraphLink } from "@/lib/seriesgraph-ratings"
 import type {
   ThumbnailBadgeAnchor,
   ThumbnailBadgeStyle,
@@ -82,7 +83,7 @@ export interface StremioTrailer {
  */
 export interface StremioLink {
   name: string
-  category: "Genres" | "imdb" | "Cast" | "Directors" | "Writers"
+  category: "Genres" | "imdb" | "Cast" | "Directors" | "Writers" | "Ratings"
   url: string
 }
 
@@ -566,6 +567,7 @@ function buildMetaLinks(
   genres: string[],
   imdbId: string | null,
   people: StremioLink[] = [],
+  seriesGraphUrl: string | null = null,
 ): StremioLink[] {
   const links: StremioLink[] = []
   const catalogId = stType === "movie" ? "pictorium-jw-movies" : "pictorium-jw-series"
@@ -588,6 +590,11 @@ function buildMetaLinks(
       category: "imdb",
       url: `https://www.imdb.com/title/${encodeURIComponent(imdbId.trim().toLowerCase())}/`,
     })
+  }
+  // Attribution link required by Series Graph: the rating itself is drawn inside
+  // the episode image, which cannot carry a link.
+  if (seriesGraphUrl) {
+    links.push({ name: "Series Graph (community ratings)", category: "Ratings", url: seriesGraphUrl })
   }
   return links
 }
@@ -1187,7 +1194,10 @@ export async function pictoriumMeta(
       ...buildPersonLinks("Writers", writers),
       ...buildPersonLinks("Cast", cast),
     ]
-    const metaLinks = buildMetaLinks(getOriginFromRequest(req), stType, genres, imdbId, people)
+    const seriesGraphUrl = episodeThumbnailOptions?.voteSource === "seriesgraph"
+      ? await seriesGraphLink(tmdbId)
+      : null
+    const metaLinks = buildMetaLinks(getOriginFromRequest(req), stType, genres, imdbId, people, seriesGraphUrl)
 
     // Trama: scritta a mano per il titolo → fonte scelta (TVDB o IMDb, opzionali) → TMDB lingua scelta → inglese
     // (solo se vuota, una chiamata) → tagline.

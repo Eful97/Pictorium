@@ -24,6 +24,12 @@ import {
   sanitizeThumbnailBadgeStyle,
 } from "@/components/settings/thumbnail-preview"
 
+const serverStatus = vi.hoisted(() => ({ multiUser: false, hostedBy: null, imageQualityOption: false, seriesGraph: true }))
+vi.mock("@/lib/guest-guard", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/guest-guard")>()),
+  fetchServerStatus: vi.fn(async () => serverStatus),
+}))
+
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: vi.fn(), replace: vi.fn(), back: vi.fn() }),
 }))
@@ -47,6 +53,7 @@ describe("settings format target: thumbnail", () => {
       }),
     )
     vi.stubGlobal("fetch", vi.fn(async () => ({ ok: true, json: async () => ({}) })))
+    serverStatus.seriesGraph = true
     class FakeXHR {
       onprogress: ((e: unknown) => void) | null = null
       onload: (() => void) | null = null
@@ -434,6 +441,20 @@ describe("settings format target: thumbnail", () => {
     expect((ctx as unknown as PosterEditorCtx).thumbnailBadgeOffsetY).toBe(0)
   })
 
+  it("keeps Series Graph visible but disabled when the server has no key", async () => {
+    serverStatus.seriesGraph = false
+    mountPanel()
+    await openBadgeTab()
+    fireEvent.click(screen.getByTestId("format-target-thumbnail"))
+    await settle()
+    await enableThumbnailBadges()
+
+    expect(screen.getByTestId("thumbnail-provider-seriesgraph")).toBeDisabled()
+    expect(screen.getByTestId("thumbnail-provider-imdb")).toBeEnabled()
+    expect(screen.getByTestId("thumbnail-seriesgraph-unavailable")).toBeInTheDocument()
+    expect(screen.getByTestId("thumbnail-badge-style-pill")).toBeEnabled()
+  })
+
   it("provider switch offers IMDb + TMDB, defaults to IMDb and drives ?source", async () => {
     mountPanel()
     await openBadgeTab()
@@ -443,12 +464,10 @@ describe("settings format target: thumbnail", () => {
 
     const provider = screen.getByTestId("thumbnail-control-provider")
     const options = within(provider).getAllByRole("button")
-    expect(options).toHaveLength(3)
-    // Existing i18n label keys (no raw renderer ids, no `imdb_`/`tmdb_` artifact).
-    expect(options.map((b) => b.textContent)).toEqual(["ui.source_imdb", "ui.source_tmdb", "ui.thumbnailSourceBoth"])
-    for (const option of options) {
-      expect(option.textContent).not.toMatch(/^(imdb|tmdb)_/)
-    }
+    expect(options).toHaveLength(4)
+    // Logo buttons: the i18n label is the accessible name.
+    expect(options.map((b) => b.getAttribute("aria-label"))).toEqual(["ui.source_imdb", "ui.source_tmdb", "ui.thumbnailSourceBoth", "ui.source_seriesgraph"])
+    expect(options.map((b) => b.querySelectorAll("img").length)).toEqual([1, 1, 2, 1])
 
     // Default = IMDb (renderer default), explicit in the WYSIWYG preview URL.
     expect(screen.getByTestId("thumbnail-provider-imdb")).toHaveAttribute("aria-pressed", "true")
@@ -466,6 +485,17 @@ describe("settings format target: thumbnail", () => {
     fireEvent.click(screen.getByTestId("thumbnail-provider-imdb"))
     await settle()
     expect(paramsOf(lastThumbnailUrl()!).get("source")).toBe("imdb")
+
+    // Series Graph: community note shown, badge styles visible but disabled.
+    expect(screen.queryByTestId("thumbnail-seriesgraph-hint")).toBeNull()
+    expect(screen.queryByTestId("thumbnail-seriesgraph-credit")).toBeNull()
+    fireEvent.click(screen.getByTestId("thumbnail-provider-seriesgraph"))
+    await settle()
+    expect(paramsOf(lastThumbnailUrl()!).get("source")).toBe("seriesgraph")
+    expect(screen.getByTestId("thumbnail-seriesgraph-hint")).toBeInTheDocument()
+    expect(screen.getByTestId("thumbnail-badge-style-pill")).toBeVisible()
+    expect(screen.getByTestId("thumbnail-badge-style-pill")).toBeDisabled()
+    expect(screen.getByTestId("thumbnail-seriesgraph-credit")).toHaveAttribute("href", "https://seriesgraph.com/")
   })
 
   it("keeps the target across settings tabs (context persistence)", async () => {

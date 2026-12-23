@@ -966,7 +966,9 @@ export function EpisodeStillStudio({
       .catch(() => {})
     return () => abort.abort()
   }, [previewUrl, loadedUrl])
-  const voteSourceLabel = voteSource && voteSource.url === previewUrl ? (voteSource.value === "tmdb" ? "TMDB" : "IMDb") : null
+  const voteSourceLabel = voteSource && voteSource.url === previewUrl
+    ? ({ tmdb: "TMDB", seriesgraph: "Series Graph" } as Record<string, string>)[voteSource.value] ?? "IMDb"
+    : null
 
   const stagedCount = Object.keys(staged).length
 

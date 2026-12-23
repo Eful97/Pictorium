@@ -9,6 +9,7 @@ import { isUserKeysEncryptionAvailable } from "@/lib/user-keys"
 import { envWithFallback } from "@/lib/env-compat"
 import { isImageQualityOptionEnabled } from "@/lib/poster-params-hardening"
 import { requireAdminToken } from "@/lib/auth"
+import { getSeriesGraphApiKey } from "@/lib/seriesgraph-ratings"
 
 /**
  * Sponsor/hosting pubblico dell'istanza (banner UI, mai segreti).
@@ -65,6 +66,7 @@ export async function GET(req: NextRequest) {
       multiUser,
       hostedBy: resolveHostedBy(req),
       imageQualityOption: isImageQualityOptionEnabled(),
+      seriesGraph: !!getSeriesGraphApiKey(),
       timestamp: new Date().toISOString(),
     }, { headers: NO_STORE })
   }
@@ -88,6 +90,7 @@ export async function GET(req: NextRequest) {
     inflight: { tmdb: getTmdbInflightSize(), store: getStoreInflightSize() },
     hostedBy: resolveHostedBy(req),
     imageQualityOption: isImageQualityOptionEnabled(),
+    seriesGraph: !!getSeriesGraphApiKey(),
     timestamp: new Date().toISOString(),
   }, { headers: NO_STORE })
 }

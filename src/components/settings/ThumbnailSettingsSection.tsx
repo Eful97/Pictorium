@@ -1,9 +1,12 @@
 "use client"
 
-import { Image as ImageIcon } from "lucide-react"
+import { useEffect, useState } from "react"
+import { ExternalLink, Image as ImageIcon } from "lucide-react"
 import { useT } from "@/lib/contexts/TranslationContext"
 import { usePosterEditor } from "@/lib/contexts/PosterEditorContext"
+import { RatingSourceIcon } from "@/components/RatingSourceIcon"
 import { Toggle } from "@/components/Toggle"
+import { fetchServerStatus } from "@/lib/guest-guard"
 import {
   THUMBNAIL_BADGE_ANCHORS,
   THUMBNAIL_BADGE_STYLES_GROUPS,
@@ -12,7 +15,7 @@ import {
   sanitizeThumbnailBadgeStyle,
   sanitizeThumbnailFillerStyle,
 } from "@/components/settings/thumbnail-preview"
-import type { ThumbnailBadgeAnchor, ThumbnailBadgeStyle } from "@/lib/contexts/PosterEditorContext"
+import type { ThumbnailBadgeAnchor, ThumbnailBadgeStyle, ThumbnailVoteSource } from "@/lib/contexts/PosterEditorContext"
 
 const ANCHOR_LABEL_KEY: Record<ThumbnailBadgeAnchor, string> = {
   tl: "ui.thumbnailAnchorTopLeft",
@@ -43,6 +46,13 @@ const STYLE_LABEL_KEY: Record<ThumbnailBadgeStyle, string> = {
   "ring-number": "ui.sepRingNumber",
   "ring-label": "ui.sepRingLabel",
   "ring-capsule": "ui.sepRingCapsule",
+}
+/** Brand marks and accessible name of each vote source button. */
+const VOTE_SOURCE_UI: Record<ThumbnailVoteSource, { icons: readonly string[]; labelKey: string }> = {
+  imdb: { icons: ["imdb"], labelKey: "ui.source_imdb" },
+  tmdb: { icons: ["tmdb"], labelKey: "ui.source_tmdb" },
+  both: { icons: ["imdb", "tmdb"], labelKey: "ui.thumbnailSourceBoth" },
+  seriesgraph: { icons: ["seriesgraph"], labelKey: "ui.source_seriesgraph" },
 }
 const RING_VARIANTS: readonly ThumbnailBadgeStyle[] = ["rings", "ring-number", "ring-label", "ring-capsule"]
 const ANCHOR_GLYPH: Record<ThumbnailBadgeAnchor, string> = {
@@ -75,7 +85,7 @@ const CHOICE_OFF = "bg-white/[0.03] border-white/10 text-zinc-300 hover:bg-white
  *
  * Applicable controls (<=6, one row each):
  * - vote badge style           → real: chip grid, poster styles + brand/naked/score/circle (`bstyle`)
- * - vote provider source       → real: TMDB|IMDb segmented switch (`source`)
+ * - vote provider source       → real: IMDb|TMDB|both|Series Graph logo switch (`source`)
  * - spoiler blur               → real: maps to /api/thumbnail `blur`
  * - episode thumbnails enable  → real: persisted `/meta` toggle
  * - corner presets + X/Y       → real (default top-right, manual = custom)
@@ -108,6 +118,15 @@ export function ThumbnailSettingsSection({ active }: { active: boolean }) {
     )
   }
 
+  // null = not known yet. Without the instance key the source cannot be picked
+  // and a saved choice renders as IMDb/TMDB, so the styles stay usable.
+  const [seriesGraphAvailable, setSeriesGraphAvailable] = useState<boolean | null>(null)
+  useEffect(() => {
+    let live = true
+    fetchServerStatus().then((s) => { if (live) setSeriesGraphAvailable(s.seriesGraph) }, () => {})
+    return () => { live = false }
+  }, [])
+  const isSeriesGraph = seriesGraphAvailable === true && ed.thumbnailVoteSource === "seriesgraph"
   const positionHintId = "thumbnail-position-hint"
   // Cornice pila attiva: ancora/offset/scala sono definiti dalla cornice (il server li ignora).
   const stackFramed = ed.defaultThumbnailStackFrame !== null
@@ -149,7 +168,13 @@ export function ThumbnailSettingsSection({ active }: { active: boolean }) {
           {/* 2. Vote badge style: ONE chip grid (no dropdown). Classic poster
               styles first, then a divider and the thumbnail-only ones that
               carry the brand mark or the score colour. */}
-          <fieldset data-testid="thumbnail-control-badge-style" className="space-y-2">
+          {/* Series Graph draws its own attributed badge: styles stay visible
+              but cannot be picked. */}
+          <fieldset
+            data-testid="thumbnail-control-badge-style"
+            disabled={isSeriesGraph}
+            className={`space-y-2 ${isSeriesGraph ? "opacity-40 [&_button]:cursor-not-allowed" : ""}`}
+          >
             <legend className={LABEL_CLASS}>{t("ui.styleGenreBadge")}</legend>
             <div
               role="group"
@@ -190,33 +215,61 @@ export function ThumbnailSettingsSection({ active }: { active: boolean }) {
             )}
           </fieldset>
 
-          {/* 3. Vote provider source: explicit TMDB|IMDb segmented switch.
-              Default IMDb = renderer default (per-episode Cinemeta poll); the
+          {/* 3. Vote provider source: one logo button per source.
+              Default IMDb = renderer default (per-episode IMDb rating); the
               preview URL always carries `?source=` so the choice is visible.
-              Labels reuse the existing `ui.source_*` keys (never raw ids). */}
-          <div data-testid="thumbnail-control-provider" className={ROW_CLASS}>
-            <span className={LABEL_CLASS}>{t("ui.ratingSources")}</span>
-            <div role="group" aria-label={t("ui.ratingSources")} className="grid grid-cols-3 gap-1.5">
+              The `ui.source_*` label is the accessible name and tooltip. */}
+          <div data-testid="thumbnail-control-provider" className="space-y-2 py-1.5">
+            <span className={`${LABEL_CLASS} block`}>{t("ui.ratingSources")}</span>
+            <div role="group" aria-label={t("ui.ratingSources")} className="grid grid-cols-4 gap-1.5">
               {THUMBNAIL_VOTE_SOURCES.map((source) => {
                 const selected = ed.thumbnailVoteSource === source
-                const labelKey = source === "imdb" ? "ui.source_imdb" : source === "tmdb" ? "ui.source_tmdb" : "ui.thumbnailSourceBoth"
+                const { icons, labelKey } = VOTE_SOURCE_UI[source]
+                const unavailable = source === "seriesgraph" && seriesGraphAvailable !== true
                 return (
                   <button
                     key={source}
                     type="button"
                     data-testid={`thumbnail-provider-${source}`}
+                    disabled={unavailable}
                     aria-pressed={selected}
                     aria-label={t(labelKey)}
                     title={t(labelKey)}
                     onClick={() => ed.setThumbnailVoteSource(source)}
-                    className={`${CHOICE_CLASS} px-3 ${selected ? CHOICE_ON : CHOICE_OFF}`}
+                    className={`${CHOICE_CLASS} px-2.5 flex items-center justify-center gap-1 disabled:opacity-40 disabled:cursor-not-allowed ${selected ? CHOICE_ON : CHOICE_OFF}`}
                   >
-                    {t(labelKey)}
+                    {icons.map((id) => (
+                      <RatingSourceIcon key={id} id={id} className={id === "seriesgraph" ? "h-3.5 w-3.5 rounded-sm" : "h-3.5 w-auto"} />
+                    ))}
                   </button>
                 )
               })}
             </div>
           </div>
+
+          {seriesGraphAvailable === false && (
+            <p data-testid="thumbnail-seriesgraph-unavailable" className={`${HINT_CLASS} px-0.5`}>
+              {t("ui.seriesGraphUnavailable")}
+            </p>
+          )}
+          {isSeriesGraph && (
+            <div data-testid="thumbnail-seriesgraph-hint" className="space-y-1.5 px-0.5">
+              <p className={HINT_CLASS}>{t("ui.seriesGraphHint")}</p>
+              {/* Attribution link: only with this source, so it never reads as
+                  the origin of the IMDb/TMDB ratings. */}
+              <a
+                href="https://seriesgraph.com/"
+                target="_blank"
+                rel="noreferrer"
+                data-testid="thumbnail-seriesgraph-credit"
+                className={`inline-flex items-center gap-1.5 rounded text-[11px] font-medium text-zinc-300 underline-offset-2 hover:underline ${FOCUS_RING}`}
+              >
+                <RatingSourceIcon id="seriesgraph" className="h-4 w-4 rounded" />
+                Series Graph
+                <ExternalLink className="h-3 w-3 text-muted" aria-hidden="true" />
+              </a>
+            </div>
+          )}
 
           {/* 4. Anime filler banner: meta-only classification strip. Off
               keeps the compositor URL byte-identical; on lets /meta append

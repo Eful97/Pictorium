@@ -51,7 +51,7 @@ export type ThumbnailBadgeStyle = import("@/lib/badge-styles").ThumbnailBadgeSty
 export type ThumbnailBadgeAnchor = "tl" | "tr" | "bl" | "br"
 
 /** Thumbnail ★ vote source (mirrors the renderer `source` contract; default IMDb). */
-export type ThumbnailVoteSource = "imdb" | "tmdb" | "both"
+export type ThumbnailVoteSource = "imdb" | "tmdb" | "both" | "seriesgraph"
 
 /** Filler banner layout (mirrors the renderer `fillStyle` contract; default corner). */
 export type ThumbnailFillerStyle = "corner" | "strip" | "notch"

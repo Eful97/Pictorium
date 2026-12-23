@@ -370,7 +370,7 @@ export interface ServerDefaults extends BadgeGeometryFields<number, number | nul
   /** Spoiler blur (`blur`): default false (no blur, byte-identical still). */
   thumbnailBlur?: boolean
   /** ★ episode vote source (`source`): imdb | tmdb. Default `imdb`. */
-  thumbnailVoteSource?: "imdb" | "tmdb" | "both"
+  thumbnailVoteSource?: "imdb" | "tmdb" | "both" | "seriesgraph"
   /**
    * Daily episode-thumbnail still rotation (`rotate`). Meta-only flat flag:
    * absent/false = fixed `?still` (byte-identical historical thumbnail), true =

@@ -59,6 +59,7 @@ import { baseLangCode, createT } from "@/lib/i18n-server"
 import { canonicalPosterLang, effectiveImageQuality, isPublicPosterInstance } from "@/lib/poster-params-hardening"
 import { resolveImageFormat } from "@/lib/poster-runtime-cache"
 import { POSTER_ENCODE_QUALITY, type ImageQuality } from "@/lib/image-quality"
+import { fetchSeriesGraphShow, SERIESGRAPH_RENDER_TTL_MS } from "@/lib/seriesgraph-ratings"
 import sharp from "sharp"
 
 type RouteParams = { id: string; season: string; episode: string }
@@ -525,7 +526,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<RouteP
   const rawVoteSource = sp.get("source")
   const queryVoteSource = parseThumbnailVoteSource(rawVoteSource)
   if (queryVoteSource === null) {
-    return jsonError("Invalid source: must be tmdb or imdb", 400, acceptEncoding)
+    return jsonError("Invalid source: must be tmdb, imdb, both or seriesgraph", 400, acceptEncoding)
   }
   // Anime filler banner: the code is emitted by `/meta` only for a classified
   // episode. Absent (or blank, like a blank `still`) = no banner and the
@@ -678,7 +679,8 @@ export async function GET(req: NextRequest, { params }: { params: Promise<RouteP
   const cacheKey = `${thumbnailCacheKey({ seriesId, seasonNumber, episodeNumber, still: effectiveStill, width, badges: badgeMode, badgeStyle, anchor: badgeAnchor, offsetX, offsetY, badgeScale, languages, blur, voteSource, provider: providerSelection.provider, stills: stillsSource, rotationBucket: rotation?.rotationBucket ?? undefined, epoch: thumbnailEpoch, filler: queryFill ?? undefined, fillerStyle: queryFill ? fillerStyle : undefined, fillerLang: fillerLanguage ?? undefined, stackFrame, fillerFrame })}:f${outputFormat}:q${imageQuality}`
   // An explicit `tmdb`/`off` provider makes TMDB the real source, not a fallback.
   const isVoteFallback = (effective: ThumbnailVoteProvider) =>
-    primaryVoteSource !== "tmdb" && effective === "tmdb" && providerSelection.provider !== "tmdb"
+    (primaryVoteSource === "seriesgraph" && effective !== "seriesgraph") ||
+    (primaryVoteSource !== "tmdb" && effective === "tmdb" && providerSelection.provider !== "tmdb")
   if (!wantsGeometry) {
     const cached = cacheGet<{ body: Buffer; etag: string; voteSource?: ThumbnailVoteProvider }>(cacheKey)
     if (cached) {
@@ -705,7 +707,14 @@ export async function GET(req: NextRequest, { params }: { params: Promise<RouteP
   // `?source=tmdb` skips this leg entirely. Only the TMDB leg is fail-closed.
   let voteAverage = 0
   let effectiveVoteSource: ThumbnailVoteProvider = primaryVoteSource
-  if (voteSource !== "tmdb") {
+  // Series Graph community rating (TMDB numbering). A miss (no key, no votes,
+  // error) continues with the default IMDb → TMDB chain and its own badge.
+  if (primaryVoteSource === "seriesgraph") {
+    const show = await fetchSeriesGraphShow(seriesId)
+    voteAverage = show?.ratings[`${seasonNumber}:${episodeNumber}`] ?? 0
+    if (voteAverage === 0) effectiveVoteSource = DEFAULT_THUMBNAIL_VOTE_SOURCE
+  }
+  if (effectiveVoteSource === "imdb") {
     if (provider.id === "tmdb") {
       // Explicit `tmdb` provider (or `off`): no external episode provider is
       // consulted; the TMDB leg below is the source.
@@ -879,8 +888,11 @@ export async function GET(req: NextRequest, { params }: { params: Promise<RouteP
   // through the default (`imdb-fallback`), computed per request so a shared cache entry
   // stays honest for both callers.
   const voteProvenance = resolveEpisodeVoteProvenance(providerSelection, effectiveVoteSource)
+  const renderTtl = isVoteFallback(effectiveVoteSource)
+    ? FALLBACK_CACHE_TTL_MS
+    : effectiveVoteSource === "seriesgraph" ? SERIESGRAPH_RENDER_TTL_MS : CACHE_TTL_MS
   // Failures never reach this point, so only successful composites are cached.
-  cacheSet(cacheKey, { body, etag, voteSource: effectiveVoteSource }, CACHE_TAGS, isVoteFallback(effectiveVoteSource) ? FALLBACK_CACHE_TTL_MS : CACHE_TTL_MS)
+  cacheSet(cacheKey, { body, etag, voteSource: effectiveVoteSource }, CACHE_TAGS, renderTtl)
   return imageResponse(
     body,
     outputFormat,

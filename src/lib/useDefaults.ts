@@ -1137,7 +1137,7 @@ function hydrateLandscapeBadgePresets(
 const THUMBNAIL_BADGE_STYLE_VALUES = THUMBNAIL_BADGE_STYLES
 const THUMBNAIL_FILLER_STYLE_VALUES = ["corner", "strip", "notch"] as const
 const THUMBNAIL_ANCHOR_VALUES = ["tl", "tr", "bl", "br"] as const
-const THUMBNAIL_VOTE_SOURCE_VALUES = ["imdb", "tmdb"] as const
+const THUMBNAIL_VOTE_SOURCE_VALUES: readonly ThumbnailVoteSource[] = ["imdb", "tmdb", "both", "seriesgraph"]
 const THUMBNAIL_OFFSET_LIMIT = 2000
 
 /** Storage is unvalidated JSON: unknown values fail closed to the defaults. */

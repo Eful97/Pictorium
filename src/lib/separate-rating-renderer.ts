@@ -22,6 +22,7 @@ import {
 const SEPARATE_RATING_ICON_FILES: Record<string, string> = {
   imdb: "imdb.svg",
   tmdb: "tmdb.svg",
+  seriesgraph: "seriesgraph.png",
   mdblist: "mdblist.svg",
   tomatoes: "tomatoes.svg",
   popcorntime: "popcorntime.svg",
