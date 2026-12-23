@@ -25,6 +25,7 @@ const ICON_SIDE_AT_500 = 60
 /** Colori noti dei marchi i cui file sono bianchi o senza tinta dominante. */
 export const NETWORK_ICON_COLORS: Readonly<Record<string, Rgb>> = {
   netflix: DARK,
+  prime: [26, 132, 255],
   disney: [12, 40, 110],
   paramount: [0, 84, 230],
   rai: [0, 0, 153],
@@ -39,15 +40,20 @@ export const NETWORK_ICON_COLORS: Readonly<Record<string, Rgb>> = {
   ghibli: [20, 130, 200],
   nbc: DARK,
   studiocanal: WHITE,
-  dg_cinema: LIGHT,
+  dg_cinema: DARK,
   dc: LIGHT,
   bigtalk: LIGHT,
-  batinthesun: LIGHT,
+  batinthesun: DARK,
   gracie: [0, 0, 0],
   anton: LIGHT,
   filmauro: [228, 21, 42],
   bbc: DARK,
   discovery_plus: [2, 23, 116],
+  argos: DARK,
+  bones: DARK,
+  bellanova: DARK,
+  paramount_showtime: DARK,
+  toei_animation: DARK,
 }
 
 /** Marchi che perderebbero senso come sagoma piena: colori originali. */
@@ -55,6 +61,7 @@ const ORIGINAL_ART: ReadonlySet<string> = new Set([
   "peacock", "century", "discovery_plus", "warner", "tubi", "netflix", "marvel", "dc", "nbc", "bbc", "sky_cinema", "bandai", "studiocanal",
   "dg_cinema", "bigtalk", "batinthesun", "horrorsection", "gracie", "deseo",
   "anton", "comix_wave", "filmauro", "next_ent", "real_time",
+  "argos", "bones", "bellanova", "paramount_showtime", "toei_animation",
 ])
 
 function luminance(c: Rgb): number {
@@ -71,15 +78,33 @@ function contrast(a: Rgb, b: Rgb): number {
   return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05)
 }
 
+/** Colore che si perde su un poster scuro (per i grigi la soglia è più alta). */
+function isDark(c: Rgb): boolean {
+  return luminance(c) < (Math.max(...c) - Math.min(...c) < 45 ? 0.12 : 0.085)
+}
+
+/** Settore di tinta da 30° (0–11); null = pixel senza colore. */
+function hueBin(r: number, g: number, b: number): number | null {
+  const max = Math.max(r, g, b)
+  const delta = max - Math.min(r, g, b)
+  if (delta < 45 || delta / max < 0.3) return null
+  const hue = max === r ? ((g - b) / delta + 6) % 6 : max === g ? (b - r) / delta + 2 : (r - g) / delta + 4
+  return Math.floor(hue * 2)
+}
+
+const hueDistance = (a: number, b: number) => Math.min(Math.abs(a - b), 12 - Math.abs(a - b))
+
 interface LogoStats {
   /** Media dei pixel della tinta più diffusa; null = logo senza colore. */
   dominant: Rgb | null
   /** Quota di pixel opachi: vicino a 1 = logo con fondo pieno. */
   fill: number
   luminance: number
-  /** Quote di pixel opachi quasi bianchi e quasi neri. */
+  /** Quote di pixel opachi quasi bianchi e scuri (persi su un poster scuro). */
   white: number
-  black: number
+  dark: number
+  /** Quota dei pixel colorati lontani (oltre 60°) dalla tinta dominante. */
+  otherHues: number
 }
 
 /** `data` = RGBA raw. Esportata per i test. */
@@ -89,20 +114,17 @@ export function logoStats(data: Uint8Array): LogoStats {
   let chromatic = 0
   let lum = 0
   let white = 0
-  let black = 0
+  let dark = 0
   for (let i = 0; i < data.length; i += 4) {
     if (data[i + 3] < 200) continue
     opaque++
     const r = data[i], g = data[i + 1], b = data[i + 2]
     lum += luminance([r, g, b])
-    const max = Math.max(r, g, b)
-    const delta = max - Math.min(r, g, b)
-    if (max - delta > 225) white++
-    else if (max < 45) black++
-    if (delta < 45 || delta / max < 0.3) continue
+    if (isDark([r, g, b])) dark++
+    if (Math.min(r, g, b) > 225) white++
+    const bin = hueBin(r, g, b)
+    if (bin === null) continue
     chromatic++
-    const hue = max === r ? ((g - b) / delta + 6) % 6 : max === g ? (b - r) / delta + 2 : (r - g) / delta + 4
-    const bin = Math.floor(hue * 2)
     const sum = hues.get(bin) ?? [0, 0, 0, 0]
     sum[0]++
     sum[1] += r
@@ -110,10 +132,64 @@ export function logoStats(data: Uint8Array): LogoStats {
     sum[3] += b
     hues.set(bin, sum)
   }
-  const stats = { fill: opaque / Math.max(1, data.length / 4), luminance: lum / Math.max(1, opaque), white: white / Math.max(1, opaque), black: black / Math.max(1, opaque) }
-  if (!opaque || chromatic / opaque < 0.12) return { dominant: null, ...stats }
-  const [n, r, g, b] = [...hues.values()].sort((a, c) => c[0] - a[0])[0]
-  return { dominant: [Math.round(r / n), Math.round(g / n), Math.round(b / n)], ...stats }
+  const stats = { fill: opaque / Math.max(1, data.length / 4), luminance: lum / Math.max(1, opaque), white: white / Math.max(1, opaque), dark: dark / Math.max(1, opaque) }
+  if (!opaque || chromatic / opaque < 0.12) return { dominant: null, otherHues: 0, ...stats }
+  const [top, [n, r, g, b]] = [...hues.entries()].sort((a, c) => c[1][0] - a[1][0])[0]
+  let far = 0
+  for (const [bin, [count]] of hues) if (hueDistance(bin, top) > 2) far += count
+  return { dominant: [Math.round(r / n), Math.round(g / n), Math.round(b / n)], otherHues: far / chromatic, ...stats }
+}
+
+/**
+ * Loghi TMDB pensati per fondo bianco: le parti nere o blu notte diventano
+ * bianche, i colori vivi restano. Si decide per macchia intera: quella
+ * circondata da altri colori (contorno, ombra, fondo di una scritta bianca)
+ * resta scura, altrimenti si fonderebbe. Un logo a fondo pieno non cambia.
+ */
+export async function lightenDarkInk(png: Buffer): Promise<Buffer> {
+  const sharp = (await import("sharp")).default
+  const { data, info } = await sharp(png).ensureAlpha().raw().toBuffer({ resolveWithObject: true })
+  const { dark, dominant, fill, white } = logoStats(data)
+  if (dark < 0.02 || fill > 0.85) return png
+  // Nero con sfumature di grigio, senza altri colori: tutto bianco.
+  const plain = !dominant && dark > 0.6 && white < 0.03
+  // La tinta dominante si decide in blocco: sfumature e bordi non si spezzano.
+  const mainBin = dominant && hueBin(...dominant)
+  const mainDark = !!dominant && isDark(dominant)
+  const { width, height } = info
+  const EMPTY = 0, COLOR = 1, DARK_INK = 2, SEEN = 3
+  const kind = new Uint8Array(width * height)
+  for (let p = 0; p < kind.length; p++) {
+    if (data[p * 4 + 3] < 40) continue
+    const c: Rgb = [data[p * 4], data[p * 4 + 1], data[p * 4 + 2]]
+    const bin = hueBin(...c)
+    const main = bin !== null && mainBin !== null && hueDistance(bin, mainBin) <= 1
+    kind[p] = plain || (main ? mainDark : isDark(c)) ? DARK_INK : COLOR
+  }
+  for (let start = 0; start < kind.length; start++) {
+    if (kind[start] !== DARK_INK) continue
+    const blob = [start]
+    kind[start] = SEEN
+    let edge = 0
+    let touching = 0
+    for (let k = 0; k < blob.length; k++) {
+      const p = blob[k]
+      const x = p % width
+      for (const n of [x > 0 ? p - 1 : -1, x < width - 1 ? p + 1 : -1, p - width, p + width]) {
+        const next = n < 0 || n >= kind.length ? EMPTY : kind[n]
+        if (next === DARK_INK) {
+          kind[n] = SEEN
+          blob.push(n)
+        } else if (next !== SEEN) {
+          edge++
+          if (next === COLOR) touching++
+        }
+      }
+    }
+    if (touching > edge * 0.35) continue
+    for (const p of blob) data.fill(255, p * 4, p * 4 + 3)
+  }
+  return sharp(data, { raw: { width, height, channels: 4 } }).png().toBuffer()
 }
 
 /** Colori di riquadro e marchio. `ink: null` = colori originali del logo. */
@@ -124,10 +200,12 @@ export function networkIconColors(networkKey: string, source: NetworkIconSource,
     return { tile: known ?? (stats.luminance > 0.2 ? DARK : LIGHT), ink: null }
   }
   // Loghi TMDB con bianco dentro il colore (la "2" di ZDF): come sagoma la
-  // parte bianca sparirebbe. Fondo chiaro se c'è anche del nero da leggere.
-  if (source === "tmdb" && stats.dominant && stats.white > 0.05) {
-    return { tile: known ?? (stats.black > 0.05 ? LIGHT : DARK), ink: null }
+  // parte bianca sparirebbe. Fondo chiaro se c'è anche dello scuro da leggere.
+  if (source === "tmdb" && stats.white > 0.03 && (stats.dominant || stats.dark > 0.05)) {
+    return { tile: known ?? (stats.dark > 0.05 ? LIGHT : DARK), ink: null }
   }
+  // Loghi TMDB multicolore: i colori sono il marchio.
+  if (source === "tmdb" && stats.otherHues > 0.15) return { tile: known ?? DARK, ink: null }
   let tile: Rgb = known ?? stats.dominant ?? DARK
   if (luminance(tile) > 0.45) return { tile, ink: INK }
   while (contrast(tile, WHITE) < 3) tile = [tile[0] * 0.94, tile[1] * 0.94, tile[2] * 0.94]
@@ -174,7 +252,7 @@ export async function drawNetworkIcon(
         .composite([{ input: mark.data, blend: "dest-in" }])
         .png()
         .toBuffer()
-    : mark.data
+    : source === "tmdb" && tile === DARK ? await lightenDarkInk(mark.data) : mark.data
 
   // Stessa ombra (e stesso margine di tela) dei loghi classici.
   const blur = Math.max(2, Math.round((3 * pw) / 380))
