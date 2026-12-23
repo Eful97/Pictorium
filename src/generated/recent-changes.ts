@@ -11,5 +11,6 @@ export interface RecentChange {
 }
 
 export const RECENT_CHANGES: RecentChange[] = [
+  { type: "feature", text: "Show network logos as an icon in the brand's color, with new artwork for several logos", sha: "f1f0ade", date: "2026-12-23" },
   { type: "feature", text: "What's new shows the 10 latest versions with a link to earlier ones", sha: "e5951de", date: "2026-12-23" },
 ]

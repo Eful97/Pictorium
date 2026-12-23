@@ -1740,5 +1740,6 @@
   "ui.presetWizardWhatRateSeparate": "oddělená hodnocení",
   "ui.presetWizardWhatQual": "štítky kvality",
   "ui.presetWizardWhatAge": "štítek věkového hodnocení",
+  "ui.presetWizardWhatNet": "logo sítě",
   "ui.presetWizardSaveError": "Předvolbu nelze uložit. Zkontrolujte, zda je váš prostor odemčen."
 }

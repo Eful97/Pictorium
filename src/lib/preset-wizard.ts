@@ -26,7 +26,7 @@ export const WIZARD_ATMOSPHERES: Record<WizardAtmo, Partial<VisualPresetValues>>
   cinema: { defaultBlurEnabled: true, defaultBlurIntensity: 1, defaultBlurFade: 100, defaultBlurDarkness: 85, defaultTintStrength: 0, defaultGradientHeight: 45, defaultTopShade: 70, defaultTopShadeHeight: 30 },
 }
 /** Families that offer a style choice right after a positive answer. */
-export type WizardStyleFamily = "rank" | "extra" | "rateCompact" | "rateSeparate" | "qual" | "age"
+export type WizardStyleFamily = "rank" | "extra" | "rateCompact" | "rateSeparate" | "qual" | "age" | "net"
 
 export interface WizardAnswers {
   /** Absent = keep the current look / position / sources. */
@@ -92,6 +92,7 @@ export function styleFamilyFor(q: WizardQuestionId, a: WizardAnswers): WizardSty
     case "rateMode": return a.rate === "compact" ? (a.genre || a.year ? null : "rateCompact") : a.rate === "separate" ? "rateSeparate" : null
     case "qual": return a.qual ? "qual" : null
     case "age": return a.age ? "age" : null
+    case "net": return a.net === "network" ? "net" : null
     default: return null
   }
 }
@@ -136,5 +137,6 @@ export function buildWizardValues(base: VisualPresetValues, a: WizardAnswers): V
   if (a.rate === "separate" && st.rateSeparate) patch.defaultSeparateRatingsStyle = st.rateSeparate
   if (a.qual && st.qual) patch.defaultQualityBadgeStyle = st.qual
   if (a.age && st.age) patch.defaultAgeBadgeStyle = st.age
+  if (a.net === "network" && st.net) patch.defaultNetworkLogoStyle = st.net
   return visualPresetValuesSchema.parse({ ...base, ...patch })
 }

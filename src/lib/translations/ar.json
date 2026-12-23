@@ -1740,5 +1740,6 @@
   "ui.presetWizardWhatRateSeparate": "التقييمات المنفصلة",
   "ui.presetWizardWhatQual": "شارات الجودة",
   "ui.presetWizardWhatAge": "شارة الفئة العمرية",
+  "ui.presetWizardWhatNet": "شعار الشبكة",
   "ui.presetWizardSaveError": "تعذّر حفظ الإعداد المسبق. تحقق من أن مساحتك مفتوحة."
 }

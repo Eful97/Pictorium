@@ -1740,5 +1740,6 @@
   "ui.presetWizardWhatRateSeparate": "đánh giá tách riêng",
   "ui.presetWizardWhatQual": "huy hiệu chất lượng",
   "ui.presetWizardWhatAge": "huy hiệu độ tuổi",
+  "ui.presetWizardWhatNet": "logo nhà đài",
   "ui.presetWizardSaveError": "Không thể lưu preset. Hãy kiểm tra xem không gian của bạn đã được mở khóa chưa."
 }

@@ -1740,5 +1740,6 @@
   "ui.presetWizardWhatRateSeparate": "따로 표시하는 평점",
   "ui.presetWizardWhatQual": "화질 배지",
   "ui.presetWizardWhatAge": "연령 등급 배지",
+  "ui.presetWizardWhatNet": "네트워크 로고",
   "ui.presetWizardSaveError": "프리셋을 저장할 수 없습니다. 공간이 잠금 해제되어 있는지 확인하세요."
 }

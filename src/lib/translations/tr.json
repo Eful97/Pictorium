@@ -1740,5 +1740,6 @@
   "ui.presetWizardWhatRateSeparate": "ayrı puanlar",
   "ui.presetWizardWhatQual": "kalite rozetleri",
   "ui.presetWizardWhatAge": "yaş rozeti",
+  "ui.presetWizardWhatNet": "ağ logosu",
   "ui.presetWizardSaveError": "Ön ayar kaydedilemedi. Alanının kilidinin açık olduğunu kontrol et."
 }

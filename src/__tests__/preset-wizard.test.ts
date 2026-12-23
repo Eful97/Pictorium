@@ -83,6 +83,13 @@ describe("preset wizard builder", () => {
     expect(off.defaultRankingBadgeStyle).toBe(base.defaultRankingBadgeStyle)
   })
 
+  it("asks Logo or Icon only for the network logo and stores the choice", () => {
+    expect(styleFamilyFor("net", answers({ net: "network" }))).toBe("net")
+    expect(styleFamilyFor("net", answers({ net: "watch" }))).toBeNull()
+    expect(buildWizardValues(base, answers({ net: "network", styles: { net: "icon" } })).defaultNetworkLogoStyle).toBe("icon")
+    expect(buildWizardValues(base, answers({ net: "watch", styles: { net: "icon" } })).defaultNetworkLogoStyle).toBe(base.defaultNetworkLogoStyle)
+  })
+
   it("genre or year alone keep their chosen style, also next to separate ratings", () => {
     const styles = { rateCompact: "bar" }
     expect(buildWizardValues(base, answers({ genre: true, styles })).defaultBadgeStyle).toBe("bar")

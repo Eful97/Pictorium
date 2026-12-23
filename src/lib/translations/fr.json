@@ -1740,5 +1740,6 @@
   "ui.presetWizardWhatRateSeparate": "les notes séparées",
   "ui.presetWizardWhatQual": "les badges de qualité",
   "ui.presetWizardWhatAge": "le badge d'âge",
+  "ui.presetWizardWhatNet": "le logo du réseau",
   "ui.presetWizardSaveError": "Impossible d'enregistrer le préréglage. Vérifiez que votre espace est déverrouillé."
 }

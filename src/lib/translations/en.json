@@ -1740,5 +1740,6 @@
   "ui.presetWizardWhatRateSeparate": "the separate ratings",
   "ui.presetWizardWhatQual": "the quality badges",
   "ui.presetWizardWhatAge": "the age badge",
+  "ui.presetWizardWhatNet": "the network logo",
   "ui.presetWizardSaveError": "Unable to save the preset. Check that your space is unlocked."
 }

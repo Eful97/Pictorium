@@ -1740,5 +1740,6 @@
   "ui.presetWizardWhatRateSeparate": "個別の評価",
   "ui.presetWizardWhatQual": "画質のバッジ",
   "ui.presetWizardWhatAge": "年齢区分のバッジ",
+  "ui.presetWizardWhatNet": "ネットワークロゴ",
   "ui.presetWizardSaveError": "プリセットを保存できません。スペースがロックされていないか確認してください。"
 }
