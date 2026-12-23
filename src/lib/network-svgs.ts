@@ -139,7 +139,7 @@ const NETWORK_TARGET_W: Record<string, number> = {
   bbc: 62,
   itv: 58,
   channel4: 44,
-  starz: 54,
+  starz: 62,
   britbox: 62,
   argos: 62,
   real_time: 62,

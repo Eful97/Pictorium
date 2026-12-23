@@ -15,7 +15,8 @@ is licensed by it.
 > **Changes after this audit (2026-12-23, not assessed).** The artwork of the files
 > below was replaced, so their SHA256 in §4.3 no longer matches; origin and
 > licensing of the new versions are **unknown**.
-> `Marvel_Studios_2016_logo.svg` was replaced by `Marvel_Logo.svg`, and
+> `Marvel_Studios_2016_logo.svg` was replaced by `Marvel_Logo.svg`, `starz.svg` by
+> `Starz_2022.svg` (recolored white), and
 > `public/networks/icons/ghibli.png` and `public/networks/Toei_Animation_logo.png`
 > (white wordmark and face) were added.
 >
@@ -36,7 +37,6 @@ is licensed by it.
 > - `public/networks/Warner_Bros_logo.svg`
 > - `public/networks/cr_logo_noTagline.svg`
 > - `public/networks/dreamworks-animation-logo-vector.svg`
-> - `public/networks/starz.svg`
 >
 > Edited in place from the audited files (dark text made white or brighter, empty
 > margins cropped): `12x16-batinthesun.png`,
