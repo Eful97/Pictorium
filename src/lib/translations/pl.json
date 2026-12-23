@@ -1740,5 +1740,6 @@
   "ui.presetWizardWhatRateSeparate": "osobne oceny",
   "ui.presetWizardWhatQual": "oznaczenia jakości",
   "ui.presetWizardWhatAge": "oznaczenie wieku",
+  "ui.presetWizardWhatNet": "logo sieci",
   "ui.presetWizardSaveError": "Nie można zapisać presetu. Sprawdź, czy twoja przestrzeń jest odblokowana."
 }

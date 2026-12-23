@@ -1740,5 +1740,6 @@
   "ui.presetWizardWhatRateSeparate": "las calificaciones separadas",
   "ui.presetWizardWhatQual": "las insignias de calidad",
   "ui.presetWizardWhatAge": "la insignia de edad",
+  "ui.presetWizardWhatNet": "el logo de la red",
   "ui.presetWizardSaveError": "No se pudo guardar el preajuste. Verifica que tu espacio esté desbloqueado."
 }

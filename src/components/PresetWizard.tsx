@@ -30,6 +30,8 @@ import {
   resolveRankingAppearance, resolveRibbonVariant, ribbonVariantValue,
 } from "@/components/RankingAppearanceSelector"
 import { isCardSkin, type CardSkin } from "@/lib/card-layout-skins"
+import { NetworkLogoStyleSelector } from "@/components/NetworkLogoStyleSelector"
+import type { NetworkLogoStyle } from "@/lib/types"
 import { extraOptions } from "@/components/settings/badge-defaults/extra-style-options"
 import { EXTRA_STYLE_GROUPS, GENRE_STYLE_GROUPS, QUALITY_STYLE_GROUPS } from "@/lib/badge-style-groups"
 import { AGE_BADGE_STYLES, QUALITY_BADGE_STYLES, type AgeBadgeStyle, type ExtraBadgeStyle, type QualityBadgeStyle, type RankingBadgeStyle } from "@/lib/badge-styles"
@@ -80,6 +82,7 @@ const DEFAULT_SOURCES = ["imdb", "tmdb"]
 const WHAT_KEYS: Record<WizardStyleFamily, string> = {
   rank: "ui.presetWizardWhatRank", extra: "ui.presetWizardWhatExtra", rateCompact: "ui.presetWizardWhatRateCompact",
   rateSeparate: "ui.presetWizardWhatRateSeparate", qual: "ui.presetWizardWhatQual", age: "ui.presetWizardWhatAge",
+  net: "ui.presetWizardWhatNet",
 }
 
 /**
@@ -298,6 +301,8 @@ export function PresetWizardBody({ mode, onFinished }: { mode: "setup" | "full";
         return <BadgeStyleSelector groups={QUALITY_STYLE_GROUPS} value={(answers.styles.qual ?? base.defaultQualityBadgeStyle) as QualityBadgeStyle} options={QUALITY_BADGE_STYLES} onChange={(v) => setStyle("qual", v)} t={t} />
       case "age":
         return <BadgeStyleSelector groups={QUALITY_STYLE_GROUPS} value={(answers.styles.age ?? base.defaultAgeBadgeStyle ?? "standard") as AgeBadgeStyle} options={AGE_BADGE_STYLES} family="age" onChange={(v) => setStyle("age", v)} t={t} />
+      case "net":
+        return <NetworkLogoStyleSelector value={(answers.styles.net ?? base.defaultNetworkLogoStyle) as NetworkLogoStyle} onChange={(v) => setStyle("net", v)} t={t} />
     }
   }
 

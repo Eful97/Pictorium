@@ -1740,5 +1740,6 @@
   "ui.presetWizardWhatRateSeparate": "evaluările separate",
   "ui.presetWizardWhatQual": "insignele de calitate",
   "ui.presetWizardWhatAge": "insigna de vârstă",
+  "ui.presetWizardWhatNet": "logoul rețelei",
   "ui.presetWizardSaveError": "Presetarea nu poate fi salvată. Verifică dacă spațiul tău este deblocat."
 }

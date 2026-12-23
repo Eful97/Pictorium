@@ -1740,5 +1740,6 @@
   "ui.presetWizardWhatRateSeparate": "as avaliações separadas",
   "ui.presetWizardWhatQual": "os selos de qualidade",
   "ui.presetWizardWhatAge": "o selo de classificação etária",
+  "ui.presetWizardWhatNet": "o logo da rede",
   "ui.presetWizardSaveError": "Não foi possível salvar o predefinido. Verifique se o seu espaço está desbloqueado."
 }

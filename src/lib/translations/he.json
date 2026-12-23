@@ -1740,5 +1740,6 @@
   "ui.presetWizardWhatRateSeparate": "הדירוגים הנפרדים",
   "ui.presetWizardWhatQual": "תגי האיכות",
   "ui.presetWizardWhatAge": "תג הגיל",
+  "ui.presetWizardWhatNet": "לוגו הרשת",
   "ui.presetWizardSaveError": "לא ניתן לשמור את ההגדרה המוגדרת מראש. בדוק שהמרחב שלך נפתח."
 }

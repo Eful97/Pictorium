@@ -1740,5 +1740,6 @@
   "ui.presetWizardWhatRateSeparate": "die getrennten Bewertungen",
   "ui.presetWizardWhatQual": "die Qualitäts-Abzeichen",
   "ui.presetWizardWhatAge": "das Altersabzeichen",
+  "ui.presetWizardWhatNet": "das Netzwerk-Logo",
   "ui.presetWizardSaveError": "Die Voreinstellung konnte nicht gespeichert werden. Prüfe, ob dein Bereich entsperrt ist."
 }
