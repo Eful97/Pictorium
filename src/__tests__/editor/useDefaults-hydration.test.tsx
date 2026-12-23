@@ -322,6 +322,15 @@ describe("useDefaults hydration", () => {
     expect(result.current.defaultLandscapeFitEnabled).toBe(false)
   })
 
+  it.each(["imdb", "tmdb", "both", "seriesgraph"])("conserva la fonte voto miniature %s dopo il ricaricamento", async (source) => {
+    storage.setItem("badgeDefaults", JSON.stringify({ defaultThumbnailVoteSource: source }))
+    const { result } = renderHook(() => useDefaults())
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(1200)
+    })
+    expect(result.current.defaultThumbnailVoteSource).toBe(source)
+  })
+
   it("legge il default globale dello scope rotazione dallo storage", async () => {
     storage.setItem("badgeDefaults", JSON.stringify({ defaultRotationIncludeNonClean: true }))
     const { result } = renderHook(() => useDefaults())

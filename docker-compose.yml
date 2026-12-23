@@ -22,6 +22,8 @@ services:
       - PICTORIUM_MDBLIST_KEY=${PICTORIUM_MDBLIST_KEY:-${POSTERIUM_MDBLIST_KEY:-}}
       - PICTORIUM_TVDB_API_KEY=${PICTORIUM_TVDB_API_KEY:-${POSTERIUM_TVDB_API_KEY:-}}
       - PICTORIUM_OMDB_KEY=${PICTORIUM_OMDB_KEY:-}
+      # Voti community Series Graph nelle miniature (chiave gratuita, seriesgraph.com/developers); vuota = opzione disattivata
+      - PICTORIUM_SERIESGRAPH_API_KEY=${PICTORIUM_SERIESGRAPH_API_KEY:-}
       # ── Custom Rating Provider ──
       # Endpoint/header configurabili anche dall'editor (vince sul qui sotto);
       # la chiave resta SEMPRE env (mai in UI/token/URL).

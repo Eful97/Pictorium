@@ -144,6 +144,7 @@ const RENDER_FILES = [
   "src/lib/ratings.ts",
   "src/lib/release-badge.ts",
   "src/lib/separate-rating-renderer.ts",
+  "src/lib/seriesgraph-ratings.ts",
   "src/lib/server-defaults.ts",
   "src/lib/seasonal-theme.ts",
   "src/lib/stream-quality.ts",

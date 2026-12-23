@@ -67,7 +67,7 @@ export interface EpisodeRatingsProviderSelection {
 }
 
 /** Provenance of the ★ value, echoed in `X-Pictorium-Vote-Source`. */
-export type EpisodeVoteProvenance = "imdb" | "tmdb" | "imdb-fallback"
+export type EpisodeVoteProvenance = "imdb" | "tmdb" | "imdb-fallback" | "seriesgraph"
 
 /** Trakt with a client ID, else the IMDb dataset once loaded, else the TMDB vote. */
 function defaultProvider(): EpisodeRatingsProviderId {
@@ -98,7 +98,7 @@ function warnOnce(key: string, message: string, data?: Record<string, unknown>):
 
 /** Reset the warn-once state (tests only). */
 let voteFallbacks = 0
-/** Thumbnails rendered with the TMDB vote although an IMDb one was wanted. */
+/** Thumbnails rendered with a fallback vote instead of the wanted source. */
 export function recordVoteFallback(): void {
   voteFallbacks++
 }
@@ -286,8 +286,8 @@ export function getEpisodeRatingsProvider(id: EpisodeRatingsProviderId): Episode
  */
 export function resolveEpisodeVoteProvenance(
   selection: EpisodeRatingsProviderSelection,
-  effectiveSource: "imdb" | "tmdb",
+  effectiveSource: "imdb" | "tmdb" | "seriesgraph",
 ): EpisodeVoteProvenance {
-  if (effectiveSource === "tmdb") return "tmdb"
+  if (effectiveSource !== "imdb") return effectiveSource
   return selection.usedFallback ? "imdb-fallback" : "imdb"
 }

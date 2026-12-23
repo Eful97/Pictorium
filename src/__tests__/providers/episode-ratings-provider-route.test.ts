@@ -78,9 +78,9 @@ vi.mock("@/lib/thumbnail-renderer", async (importOriginal) => {
 
 const { GET } = await import("@/app/api/thumbnail/tv/[id]/season/[season]/episode/[episode]/route")
 
-function request(): NextRequest {
+function request(source = "imdb"): NextRequest {
   return new NextRequest(
-    "http://localhost:3000/api/thumbnail/tv/1396/season/1/episode/1?still=%2Fstill.jpg&w=320&badges=vote&source=imdb",
+    `http://localhost:3000/api/thumbnail/tv/1396/season/1/episode/1?still=%2Fstill.jpg&w=320&badges=vote&source=${source}`,
   )
 }
 
@@ -175,6 +175,37 @@ describe("thumbnail ★ provider wiring", () => {
     expect(res.headers.get("X-Pictorium-Vote-Source")).toBe("tmdb")
     expect(upstream.traktCalls).toBe(0)
     expect(cinemetaFetches(globalFetch)).toEqual([])
+    expect(lastRender()).toEqual({ voteAverage: 6.1, voteSource: "tmdb" })
+  })
+})
+
+describe("Series Graph vote source", () => {
+  it("draws the community rating without consulting the IMDb chain", async () => {
+    process.env.PICTORIUM_SERIESGRAPH_API_KEY = "sg_test"
+    globalFetch.mockImplementation(async () => Response.json({ episodes: [{ season: 1, episode: 1, rating: 8.6 }] }))
+
+    const res = await GET(request("seriesgraph"), params())
+
+    expect(res.status).toBe(200)
+    expect(res.headers.get("X-Pictorium-Vote-Source")).toBe("seriesgraph")
+    expect(upstream.traktCalls).toBe(0)
+    expect(lastRender()).toEqual({ voteAverage: 8.6, voteSource: "seriesgraph" })
+  })
+
+  it("falls back to IMDb, labelled as IMDb and retried soon, without a key", async () => {
+    const res = await GET(request("seriesgraph"), params())
+
+    expect(res.headers.get("X-Pictorium-Vote-Source")).toBe("imdb")
+    expect(res.headers.get("Cache-Control")).toContain("max-age=1800")
+    expect(lastRender()).toEqual({ voteAverage: 9.1, voteSource: "imdb" })
+  })
+
+  it("falls back to TMDB when IMDb misses too", async () => {
+    upstream.traktRating = null
+
+    const res = await GET(request("seriesgraph"), params())
+
+    expect(res.headers.get("X-Pictorium-Vote-Source")).toBe("tmdb")
     expect(lastRender()).toEqual({ voteAverage: 6.1, voteSource: "tmdb" })
   })
 })

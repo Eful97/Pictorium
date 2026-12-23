@@ -152,6 +152,8 @@ export interface ServerStatus {
   readonly hostedBy: "elfhosted" | null
   /** Scelta qualità immagini nelle Preferenze (istanza privata + env). */
   readonly imageQualityOption: boolean
+  /** Chiave Series Graph impostata sull'istanza (mai il valore). */
+  readonly seriesGraph: boolean
 }
 
 let serverStatusCache: Promise<ServerStatus> | null = null
@@ -165,6 +167,7 @@ export function fetchServerStatus(): Promise<ServerStatus> {
         multiUser: d?.multiUser === true,
         hostedBy: d?.hostedBy === "elfhosted" ? "elfhosted" : null,
         imageQualityOption: d?.imageQualityOption === true,
+        seriesGraph: d?.seriesGraph === true,
       }))
     serverStatusCache.catch(() => {
       serverStatusCache = null

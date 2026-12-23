@@ -3,6 +3,7 @@ import { Star } from "lucide-react"
 const RATING_ICON_FILES: Record<string, string> = {
   imdb: "/rating/imdb.svg",
   tmdb: "/rating/tmdb.svg",
+  seriesgraph: "/rating/seriesgraph.png",
   mdblist: "/rating/mdblist.svg",
   tomatoes: "/rating/tomatoes.svg",
   popcorntime: "/rating/popcorntime.svg",
