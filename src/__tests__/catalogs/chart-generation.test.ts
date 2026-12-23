@@ -358,6 +358,22 @@ describe("chart-generation per-family refresh lifecycle", () => {
     expect(pinnedFamilyRows(pin)).toHaveLength(3)
   })
 
+  it("does not gate when the caller left, but still gates on a deadline", async () => {
+    const abortedBy = (reason: DOMException) => {
+      const ctrl = new AbortController()
+      return ensureFreshChartFamily({ ...JW_MOVIE, signal: ctrl.signal }, {
+        fetch: async () => {
+          ctrl.abort(reason)
+          throw reason
+        },
+      })
+    }
+    expect((await abortedBy(new DOMException("left", "AbortError"))).id).toBe(CHART_LIVE_PIN_ID)
+    expect(await isChartFamilyGated(JW_MOVIE)).toBe(false)
+    await abortedBy(new DOMException("deadline", "TimeoutError"))
+    expect(await isChartFamilyGated(JW_MOVIE)).toBe(true)
+  })
+
   it("fails closed on invalid rows (no publish, gated)", async () => {
     const pin = await ensureFreshChartFamily(JW_MOVIE, {
       fetch: vi.fn(async () => ({ rows: [{ nope: 1 }], status: "ok" as const })),
