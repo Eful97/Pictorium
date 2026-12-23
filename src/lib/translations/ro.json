@@ -1250,6 +1250,7 @@
   "ui.changelogFix": "Corecții",
   "ui.changelogRecent": "Actualizări recente",
   "ui.changelogViewOnGithub": "Vezi pe GitHub",
+  "ui.changelogOlder": "Versiuni anterioare",
   "ui.hostedByToggle": "Info sponsor: ElfHosted",
   "ui.hostedByTitle": "Găzduit de {name} ❤️",
   "ui.hostedByShared": "Împarți sloturile de randare și memoria cache cu toți ceilalți.",

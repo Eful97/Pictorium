@@ -1250,6 +1250,7 @@
   "ui.changelogFix": "إصلاحات",
   "ui.changelogRecent": "التحديثات الأخيرة",
   "ui.changelogViewOnGithub": "عرض على GitHub",
+  "ui.changelogOlder": "الإصدارات السابقة",
   "ui.hostedByToggle": "معلومات الراعي: ElfHosted",
   "ui.hostedByTitle": "مستضاف بواسطة {name} ❤️",
   "ui.hostedByShared": "تتشارك خانات العرض والذاكرة مع الجميع.",

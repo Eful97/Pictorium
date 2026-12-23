@@ -1250,6 +1250,7 @@
   "ui.changelogFix": "תיקונים",
   "ui.changelogRecent": "עדכונים אחרונים",
   "ui.changelogViewOnGithub": "צפה ב-GitHub",
+  "ui.changelogOlder": "גרסאות קודמות",
   "ui.hostedByToggle": "מידע על הנותן החסות: ElfHosted",
   "ui.hostedByTitle": "מתארח אצל {name} ❤️",
   "ui.hostedByShared": "מקומות העיבוד והמטמון משותפים לכל המשתמשים.",

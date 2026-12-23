@@ -1250,6 +1250,7 @@
   "ui.changelogFix": "Oplossingen",
   "ui.changelogRecent": "Recente updates",
   "ui.changelogViewOnGithub": "Bekijk op GitHub",
+  "ui.changelogOlder": "Eerdere versies",
   "ui.hostedByToggle": "Sponsorinfo: ElfHosted",
   "ui.hostedByTitle": "Gehost door {name} ❤️",
   "ui.hostedByShared": "Je deelt renderslots en cache met alle anderen.",

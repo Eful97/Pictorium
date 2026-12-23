@@ -38,6 +38,7 @@ export const CHANGELOG: ChangelogRelease[] = [
       { type: "feature", text: "You can now choose IMDb as the plot source for movies and series. It needs an OMDb key and plots are in English only" },
       { type: "feature", text: "The plot and thumbnail source pickers in Settings now show each service's logo" },
       { type: "feature", text: "Hide titles not yet released digitally now also hides series that have not premiered yet" },
+      { type: "feature", text: "What's new now shows the 10 latest versions, with a link to the earlier ones on GitHub" },
       { type: "fix", text: "JustWatch charts now include titles that are not out yet, so the top spots match the source" },
       { type: "fix", text: "What's new no longer lists changes that were already part of the release" },
       { type: "fix", text: "API key fields now line up with each other whatever the size of the provider logo" },

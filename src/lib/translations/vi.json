@@ -1308,6 +1308,7 @@
   "ui.changelogFix": "Sửa lỗi",
   "ui.changelogRecent": "Cập nhật gần đây",
   "ui.changelogViewOnGithub": "Xem trên GitHub",
+  "ui.changelogOlder": "Các phiên bản trước",
   "ui.hostedByToggle": "Thông tin tài trợ: ElfHosted",
   "ui.hostedByTitle": "Được host bởi {name} ❤️",
   "ui.hostedByShared": "Bạn đang dùng chung khe vẽ và cache với mọi người.",

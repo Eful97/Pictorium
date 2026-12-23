@@ -1310,6 +1310,7 @@
   "ui.changelogFix": "Fixes",
   "ui.changelogRecent": "Recent updates",
   "ui.changelogViewOnGithub": "View on GitHub",
+  "ui.changelogOlder": "Earlier versions",
   "ui.hostedByToggle": "Sponsor info: ElfHosted",
   "ui.hostedByTitle": "Hosted by {name} ❤️",
   "ui.hostedByShared": "You're sharing rendering slots and cache with everyone else.",

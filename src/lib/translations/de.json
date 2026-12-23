@@ -1250,6 +1250,7 @@
   "ui.changelogFix": "Korrekturen",
   "ui.changelogRecent": "Aktuelle Updates",
   "ui.changelogViewOnGithub": "Auf GitHub ansehen",
+  "ui.changelogOlder": "Frühere Versionen",
   "ui.hostedByToggle": "Sponsor-Info: ElfHosted",
   "ui.hostedByTitle": "Gehostet von {name} ❤️",
   "ui.hostedByShared": "Du teilst Render-Slots und Cache mit allen anderen.",

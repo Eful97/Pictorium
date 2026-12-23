@@ -1250,6 +1250,7 @@
   "ui.changelogFix": "修正",
   "ui.changelogRecent": "最近の更新",
   "ui.changelogViewOnGithub": "GitHubで見る",
+  "ui.changelogOlder": "以前のバージョン",
   "ui.hostedByToggle": "スポンサー情報: ElfHosted",
   "ui.hostedByTitle": "{name}がホスティング ❤️",
   "ui.hostedByShared": "レンダリングスロットとキャッシュは他のすべてのユーザーと共有されています。",

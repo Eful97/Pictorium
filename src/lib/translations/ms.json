@@ -1309,6 +1309,7 @@
   "ui.changelogFix": "Pembetulan",
   "ui.changelogRecent": "Kemas kini terkini",
   "ui.changelogViewOnGithub": "Lihat di GitHub",
+  "ui.changelogOlder": "Versi terdahulu",
   "ui.hostedByToggle": "Maklumat penaja: ElfHosted",
   "ui.hostedByTitle": "Dihoskan oleh {name} ❤️",
   "ui.hostedByShared": "Anda berkongsi slot pemaparan dan cache dengan semua orang lain.",
