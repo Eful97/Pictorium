@@ -512,6 +512,7 @@
   "ui.statusFillerRecords": "레코드",
   "ui.statusQualityMovies": "Movies",
   "ui.statusQualitySeries": "TV series",
+  "ui.statusAwardsTitle": "수상 및 Top 250 데이터베이스",
   "ui.statusTheatricalTitle": "In Theaters Database",
   "ui.statusTheatricalActive": "In use",
   "ui.statusTheatricalActiveYes": "Yes",

@@ -186,6 +186,20 @@ describe("StatusPage quality database card", () => {
     expect(within(card).getByText("26")).toBeInTheDocument()
   })
 
+  it("renders the awards card, where an old snapshot date is not an error", async () => {
+    const refreshedAt = new Date().toISOString()
+    stubStatusFetch({
+      ...baseHealth,
+      awards: { enabled: true, source: "remote", refreshedAt, refreshHours: 24, recordCount: 3246, snapshotDate: "2026-01-02" },
+    })
+    render(<StatusPage />)
+    const card = await screen.findByTestId("status-awards-card")
+    expect(within(card).getByText("2026-01-02")).toBeInTheDocument()
+    expect(within(card).getByText("3246")).toBeInTheDocument()
+    expect(card.querySelector("time")).toHaveAttribute("datetime", refreshedAt)
+    expect(card.innerHTML).not.toMatch(/red|danger|error/i)
+  })
+
   it("theatrical card stays honest when the payload has no theatrical field", async () => {
     stubStatusFetch(baseHealth)
     render(<StatusPage />)

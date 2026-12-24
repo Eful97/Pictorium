@@ -56,6 +56,7 @@ export const CHANGELOG: ChangelogRelease[] = [
       { type: "perf", text: "New posters are drawn faster, in some styles in about half the time" },
       { type: "feature", text: "Award badges now cover many more titles, including older classics, BAFTA nominees and the David di Donatello, and new winners arrive without an app update" },
       { type: "feature", text: "The director badge now also covers Denis Villeneuve, David Fincher, Wes Anderson, Hayao Miyazaki, Greta Gerwig, Paolo Sorrentino, the Coen brothers and others" },
+      { type: "feature", text: "The service status page now shows the awards and Top 250 database" },
       { type: "fix", text: "A temporary storage problem no longer lets a save replace your settings, API keys or posters with empty ones, and no longer makes the server look like it has no PIN" },
       { type: "fix", text: "The addresses of your custom lists are now sent only to people who can edit the server settings" },
       { type: "fix", text: "The Brazilian Portuguese interface reads better and has fewer texts left in English, thanks to replicant026" },
