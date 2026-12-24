@@ -47,8 +47,9 @@ function pushWatchProviderParams(params: string[], on: boolean | null | undefine
 }
 import { normalizeLogoFont, sanitizeLogoText } from "./text-logo"
 import type { QualityMarkId } from "./quality-badge-pack"
-import type { PosterShape, NetworkLogoPosition, NetworkLogoStyle, PosterLayout, PosterFreshScope } from "./types"
-import { isPosterLayout, isNetworkLogoPosition, isNetworkLogoStyle } from "./types"
+import type { PosterShape, NetworkLogoPosition, NetworkLogoStyle, PosterLayout, PosterFreshScope, PosterOtherLayout } from "./types"
+import { isOnlySceneLayouts } from "./poster-layout-resolve"
+import { isPosterOtherLayout, isPosterLayout, isNetworkLogoPosition, isNetworkLogoStyle } from "./types"
 import { BADGE_FRAME_FAMILIES, type BadgeFrame, type BadgeFrameParamValues, frameParamEntries, resolvePreviewFrameParam, variantFrameEntriesForShape, variantFrameValues } from "./badge-frame"
 import type { DateFormat } from "./release-badge"
 
@@ -214,6 +215,7 @@ interface BadgeParams {
    * e un ranked esplicito non prevarrebbe su un all ereditato.
    */
   posterFreshScope?: PosterFreshScope | null
+  posterLayoutOthers?: PosterOtherLayout | null
   /**
    * Layout del gruppo qualità in editing. Sempre esplicito in preview
    * (`qgl=stacked|row`, default "stacked"): senza, un mapping o un default
@@ -472,6 +474,7 @@ export function buildUrlPattern(bp: BadgeParams & {
     logoAlign: bp.logoAlign,
     posterLayout: bp.posterLayout ?? undefined,
     posterFreshScope: bp.posterFreshScope ?? undefined,
+    posterLayoutOthers: bp.posterLayoutOthers ?? undefined,
     qualityGroupLayout: bp.qualityGroupLayout ?? undefined,
     topBadgeScale: bp.topBadgeScale,
     topBadgeOffsetX: bp.topBadgeOffsetX,
@@ -680,11 +683,11 @@ export function buildPreviewUrl(ps: PosterState, bp: BadgeParams, configToken?: 
   params.push(`tscale=${bp.topBadgeScale}`)
   params.push(`tox=${bp.topBadgeOffsetX}`)
   params.push(`toy=${bp.topBadgeOffsetY}`)
-  // Extra tuning: opt-in only (absent = legacy classifica fallback,
-  // existing preview URLs stay byte-identical).
-  if (bp.extraBadgeScale != null) params.push(`exscale=${bp.extraBadgeScale}`)
-  if (bp.extraBadgeOffsetX != null) params.push(`exox=${bp.extraBadgeOffsetX}`)
-  if (bp.extraBadgeOffsetY != null) params.push(`exoy=${bp.extraBadgeOffsetY}`)
+  // Extra tuning: always explicit (null = follow the rank slot), otherwise the
+  // server would fall back to the saved mapping and a reset would not show.
+  params.push(`exscale=${bp.extraBadgeScale ?? bp.topBadgeScale}`)
+  params.push(`exox=${bp.extraBadgeOffsetX ?? bp.topBadgeOffsetX}`)
+  params.push(`exoy=${bp.extraBadgeOffsetY ?? bp.topBadgeOffsetY}`)
   params.push(`gscale=${bp.genreBadgeScale}`)
   params.push(`gox=${bp.genreBadgeOffsetX}`)
   params.push(`goy=${bp.genreBadgeOffsetY}`)
@@ -782,6 +785,7 @@ export function buildPreviewUrl(ps: PosterState, bp: BadgeParams, configToken?: 
   // default salvato ranked scavalcerebbe la scelta editor — e tornando ad
   // all senza parametro il server erediterebbe ranked (desync WYSIWYG).
   params.push(`freshScope=${bp.posterFreshScope === "all" ? "all" : "ranked"}`)
+  params.push(`layoutOthers=${isPosterOtherLayout(bp.posterLayoutOthers) ? bp.posterLayoutOthers : "standard"}`)
   // Layout gruppo qualità: esplicito in preview SOLO quando lo staging lo
   // definisce (`qgl=stacked|row`), così un mapping/default salvato row non
   // viene mai scavalcato da un valore non posseduto dall'editor. Assente =
@@ -1016,6 +1020,7 @@ export interface DefaultsPreviewParams {
    * (`freshScope=all|ranked`), mai persistito da qui.
    */
   defaultPosterFreshScope?: PosterFreshScope | null
+  defaultPosterLayoutOthers?: PosterOtherLayout | null
   /** Layout del gruppo qualità del formato (profilo `land.qualityGroupLayout`
    *  ?? flat `defaultQualityGroupLayout`), sempre esplicito in preview
    *  (`qgl=stacked|row`), mai persistito da qui. */
@@ -1294,14 +1299,15 @@ export function buildDefaultsPreviewUrl(bp: DefaultsPreviewParams): string {
   params.push(`tscale=${pick(land.topBadgeScale, bp.defaultTopBadgeScale) ?? 100}`)
   params.push(`tox=${pick(land.topBadgeOffsetX, bp.defaultTopBadgeOffsetX) ?? 0}`)
   params.push(`toy=${pick(land.topBadgeOffsetY, bp.defaultTopBadgeOffsetY) ?? 0}`)
-  // Extra tuning: opt-in only (absent = legacy classifica fallback,
-  // existing preview URLs stay byte-identical). Profilo landscape incluso.
+  // Extra tuning: always explicit. "Follows the chart tuning" is null here, but
+  // an absent parameter would let the server fall back to the SAVED value, so a
+  // reset would not show until Save. Profilo landscape incluso.
   const effExScale = pick(land.extraBadgeScale, bp.defaultExtraBadgeScale)
   const effExOX = pick(land.extraBadgeOffsetX, bp.defaultExtraBadgeOffsetX)
   const effExOY = pick(land.extraBadgeOffsetY, bp.defaultExtraBadgeOffsetY)
-  if (effExScale != null) params.push(`exscale=${effExScale}`)
-  if (effExOX != null) params.push(`exox=${effExOX}`)
-  if (effExOY != null) params.push(`exoy=${effExOY}`)
+  params.push(`exscale=${effExScale ?? pick(land.topBadgeScale, bp.defaultTopBadgeScale) ?? 100}`)
+  params.push(`exox=${effExOX ?? pick(land.topBadgeOffsetX, bp.defaultTopBadgeOffsetX) ?? 0}`)
+  params.push(`exoy=${effExOY ?? pick(land.topBadgeOffsetY, bp.defaultTopBadgeOffsetY) ?? 0}`)
   params.push(`gscale=${pick(land.genreBadgeScale, bp.defaultGenreBadgeScale) ?? 100}`)
   params.push(`gox=${pick(land.genreBadgeOffsetX, bp.defaultGenreBadgeOffsetX) ?? 0}`)
   params.push(`goy=${pick(land.genreBadgeOffsetY, bp.defaultGenreBadgeOffsetY) ?? 0}`)
@@ -1405,13 +1411,19 @@ export function buildDefaultsPreviewUrl(bp: DefaultsPreviewParams): string {
   // hanno aspetto fisso e nascondono il badge genere per contratto renderer —
   // mai restyle) così `bs`/`bfont` restano visibili; staged/salvato intatti.
   const effPreviewLayoutRaw = (previewLandscape ? land.posterLayout : undefined) ?? bp.defaultPosterLayout
-  const effPreviewLayout = bp.previewFamily === "genre" || bp.previewFamily === "award" ? "standard" : effPreviewLayoutRaw
+  const effPreviewOthersRaw = (previewLandscape ? land.posterLayoutOthers : undefined) ?? bp.defaultPosterLayoutOthers
+  // Con soli layout "scena" nessuno stile si vede: niente campione standard.
+  const forceStandard = (bp.previewFamily === "genre" || bp.previewFamily === "award") && !isOnlySceneLayouts(effPreviewLayoutRaw, effPreviewOthersRaw)
+  const effPreviewLayout = forceStandard ? "standard" : effPreviewLayoutRaw
   params.push(`layout=${isPosterLayout(effPreviewLayout) ? effPreviewLayout : "standard"}`)
   // Scope effettivo del formato in anteprima (`land ?? flat`, come UI e
   // server): SEMPRE esplicito in preview (come layout), così la preview dei
   // default mostra davvero lo scope selezionato per quel formato.
   const effPreviewScope = (previewLandscape ? land.posterFreshScope : undefined) ?? bp.defaultPosterFreshScope
   params.push(`freshScope=${effPreviewScope === "all" ? "all" : "ranked"}`)
+  // Titoli fuori classifica: stessa regola, forzato standard con il layout.
+  const effPreviewOthers = forceStandard ? "standard" : effPreviewOthersRaw
+  params.push(`layoutOthers=${isPosterOtherLayout(effPreviewOthers) ? effPreviewOthers : "standard"}`)
   // Layout gruppo qualità effettivo del formato in anteprima (`land ?? flat`,
   // come UI e server), esplicito solo quando definito — l'assenza lascia la
   // risoluzione server (mapping > token > defaults > stacked).

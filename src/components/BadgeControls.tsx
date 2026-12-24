@@ -2,12 +2,12 @@
 
 import { useEffect, useId, useState } from "react"
 import { SeparateRatingsStylePicker } from "@/components/ui/SeparateRatingsStylePicker"
-import { ChevronDown, Star, Trophy, Tv, Sparkles, Palette, Layers, Cloud, Circle, RotateCcw } from "lucide-react"
+import { ChevronDown, Star, Trophy, Tv, Sparkles, Palette, Layers, LayoutTemplate, Cloud, Circle, RotateCcw } from "lucide-react"
 import { usePSelector } from "@/lib/context"
 import { useT } from "@/lib/contexts/TranslationContext"
 import { usePosterEditor } from "@/lib/contexts/PosterEditorContext"
 import { Toggle } from "@/components/Toggle"
-import { isCardSkin, type CardSkin } from "@/lib/card-layout-skins"
+import { PosterLayoutPicker, type LayoutPair } from "@/components/PosterLayoutPicker"
 import { BadgeStyleSelector, BadgeFontSelector, AwardBadgeModeSelector, VideoFormatSelector } from "@/components/ui"
 import { NetworkLogoStyleSelector } from "@/components/NetworkLogoStyleSelector"
 import { GENRE_STYLE_GROUPS, EXTRA_STYLE_GROUPS, QUALITY_STYLE_GROUPS } from "@/lib/badge-style-groups"
@@ -21,7 +21,6 @@ import {
   ribbonVariantValue,
   legacyExtraStyleForRank,
   type RankingAppearance,
-  type RankingPresentation,
   type RankBadgeVariant,
   type RankRibbonVariant,
 } from "@/components/RankingAppearanceSelector"
@@ -35,6 +34,8 @@ import { getAllSubGenreMatches, getSubGenreLabel } from "@/lib/subgenres"
 import { getUpcomingReleaseLabel } from "@/lib/release-badge"
 import { isPrefixedKey, badgeKey } from "@/lib/i18n"
 import { getAllBadgeOptions, isMiniseriesType, isReturningStatus, NEXT_EPISODE_BADGE_KEY } from "@/lib/badge-priority"
+import { resolveLogoDisplayedRank } from "@/lib/logo-selection"
+import { effectivePosterLayout } from "@/lib/poster-layout-resolve"
 import { isManualAccent } from "@/lib/accent-color"
 import { resolveAccentPickerDisplay, useEffectiveAccent } from "@/lib/useEffectiveAccent"
 import { isBottomSeparateRatingsStyle, isNotchSeparateRatingsStyle, QUALITY_BADGE_STYLES, AGE_BADGE_STYLES } from "@/lib/badge-styles"
@@ -76,15 +77,6 @@ export function BadgeControls() {
   const accentLabelId = useId()
   const accentTopLabelId = useId()
   const sourcesPanelId = useId()
-  // Remembered Card skin (transient UI only, never persisted): survives
-  // classic/Fresh/Card switching, same rule as the standalone selector. A
-  // saved skin hydrates it with no write. Hooks stay above the early return.
-  const [rememberedSkin, setRememberedSkin] = useState<CardSkin>(() =>
-    isCardSkin(ed.posterLayout) ? ed.posterLayout : "provider-glass",
-  )
-  useEffect(() => {
-    if (isCardSkin(ed.posterLayout)) setRememberedSkin(ed.posterLayout)
-  }, [ed.posterLayout])
   // Effective-accent display sync (display/canonical split, normative): the
   // server reports the hex ACTUALLY painted per band for the exact preview
   // URL rendered by <PosterPreview>. Transport is the `X-Pictorium-Accent`
@@ -207,57 +199,20 @@ export function BadgeControls() {
     ed.setRibbonEnabled(next.ribbonEnabled)
   }
 
-  // Unified ranking presentation (per-title Classifica): one exclusive
-  // Nastro/Numero/Badge/Fresh/Card choice over the existing stored fields —
-  // no second layout card, no second renderer. Classic writes
-  // posterLayout=standard plus the canonical rank style above (extra freeze
-  // intact); Fresh writes fresh+ranked with the enter-once offset reset;
-  // Card writes the remembered skin + ranked. New selections always stage
-  // the ranked scope (ranked-only rule, same as the global Classifiche); a
-  // stored explicit "all" on an existing mapping is preserved until an
-  // explicit new selection (never rewritten on mount). Side stays omitted:
-  // side is global-only (defaults), so a per-title switch would preview a
-  // choice the save cannot keep.
-  const presentation: RankingPresentation =
-    ed.posterLayout === "fresh" ? "fresh" : isCardSkin(ed.posterLayout) ? "card" : appearance
-  function handlePresentation(p: RankingPresentation) {
-    if (p === "fresh") {
-      // Actual transition only: re-clicking the already-selected Fresh
-      // preserves deliberate slider edits (and the stored scope) made while
-      // Fresh. One-way reset — returning to a classic never restores the old
-      // offsets. Neutralizes ONLY the title-logo and genre/rating-group
-      // positions in the edited shape: per-title offsets are plain numbers
-      // (0 = neutral slider center; the global null/null auto contract does
-      // not exist per-title). Scales and every other recipe stay intact, and
-      // only the edited shape is touched (the other shape freezes at save).
-      if (ed.posterLayout !== "fresh") {
-        ed.setGenreBadgeOffsetX(0)
-        ed.setGenreBadgeOffsetY(0)
-        ed.setLogoOffsetX(0)
-        ed.setLogoOffsetY(0)
-        ed.setPosterLayout("fresh")
-        if (ed.posterFreshScope !== "ranked") ed.setPosterFreshScope("ranked")
-      }
-      return
+  function handleLayout(next: LayoutPair) {
+    // Actual entry only: re-picking Fresh keeps the slider edits made on it.
+    // Per-title offsets are plain numbers (0 = neutral), unlike the defaults.
+    if (next.layout === "fresh" && ed.posterLayout !== "fresh") {
+      ed.setGenreBadgeOffsetX(0)
+      ed.setGenreBadgeOffsetY(0)
+      ed.setLogoOffsetX(0)
+      ed.setLogoOffsetY(0)
     }
-    if (p === "card") {
-      const skin = isCardSkin(ed.posterLayout) ? ed.posterLayout : rememberedSkin
-      // Re-clicking the already-selected skin is a no-op (stored scope kept).
-      if (ed.posterLayout !== skin) {
-        ed.setPosterLayout(skin)
-        if (ed.posterFreshScope !== "ranked") ed.setPosterFreshScope("ranked")
-      }
-      return
-    }
-    if (ed.posterLayout !== "standard") ed.setPosterLayout("standard")
-    handleAppearance(p)
-  }
-  function handleCardSkin(skin: CardSkin) {
-    setRememberedSkin(skin)
-    if (ed.posterLayout !== skin) {
-      ed.setPosterLayout(skin)
+    if (next.layout !== ed.posterLayout) {
+      ed.setPosterLayout(next.layout)
       if (ed.posterFreshScope !== "ranked") ed.setPosterFreshScope("ranked")
     }
+    if (next.others !== ed.posterLayoutOthers) ed.setPosterLayoutOthers(next.others)
   }
 
   // Extra style options: the full renderer-supported subset (same order as
@@ -281,6 +236,18 @@ export function BadgeControls() {
     "notch-sfumato": "ui.notchSfumato",
   }
 
+  // Only Standard can be styled: under any other layout the style pickers go
+  // away. Follows the layout this title really gets, with or without a rank.
+  const customExtra = typeof ed.customBadge === "string" && ed.customBadge.trim().length > 0
+  const displayedRank = resolveLogoDisplayedRank({
+    trendRank,
+    animeRank: selected ? (mdblistAnimeList?.find((a) => a.id === selected.id)?.rank ?? null) : null,
+    rankingEnabled: ed.rankingBadges,
+    hasCustomExtra: customExtra,
+    showComingSoon: ed.preRelease && !customExtra,
+  })
+  const paintedLayout = effectivePosterLayout(ed.posterLayout, ed.posterFreshScope, ed.posterLayoutOthers, displayedRank)
+  const stylable = paintedLayout === "standard"
   const pane = (s: BadgeSection) => (section === s ? "" : " hidden")
   const blurOn = ed.posterShape === "landscape" ? ed.landscapeBlur.blurEnabled : ed.blurEnabled
   // Ombra superiore: `topShade` 0 = nessun composite (render invariato). Il
@@ -361,7 +328,7 @@ export function BadgeControls() {
                 </div>
               )}
               {ed.badgeRating && ed.separateRatings && (
-                <div className="pt-1 space-y-1.5" title={t("ui.separateRatingsHint")}>
+                <div hidden={!stylable || undefined} className="pt-1 space-y-1.5" title={t("ui.separateRatingsHint")}>
                   <span className="text-[11px] text-muted font-medium block">{t("ui.separateRatingsStyle")}</span>
                   <SeparateRatingsStylePicker value={ed.separateRatingsStyle} landscape={ed.posterShape === "landscape"} onChange={(v) => ed.setSeparateRatingsStyle(v)} t={t} />
                   {ed.posterShape === "landscape" && (
@@ -473,7 +440,7 @@ export function BadgeControls() {
         </div>
 
         {/* Genre badge style + font: same family as the activation above. */}
-        <div className="pt-2 border-t border-surface2/50 space-y-1.5">
+        <div hidden={!stylable || undefined} className="pt-2 border-t border-surface2/50 space-y-1.5">
           <span className="text-[11px] text-muted font-medium block">{t("ui.styleGenreBadge")}</span>
           <BadgeStyleSelector
             groups={GENRE_STYLE_GROUPS}
@@ -490,7 +457,7 @@ export function BadgeControls() {
           />
         </div>
 
-        <div className="pt-2 border-t border-surface2/50 space-y-1.5">
+        <div hidden={!stylable || undefined} className="pt-2 border-t border-surface2/50 space-y-1.5">
           <label className="text-[11px] text-muted font-medium block">
             {t("ui.badgeFont")}
           </label>
@@ -526,7 +493,7 @@ export function BadgeControls() {
               the unchanged server contract). No side control here: side is
               global-only (defaults), so a per-title switch would preview a
               choice the save cannot keep. */}
-          <div className="pt-2 border-t border-surface2/50 space-y-1.5">
+          <div hidden={!stylable || undefined} className="pt-2 border-t border-surface2/50 space-y-1.5">
             <span className="text-[11px] text-muted font-medium flex items-center gap-1.5">
               <Trophy className="w-3 h-3 text-amber-500" />
               {t("ui.rankFamily")}
@@ -538,17 +505,8 @@ export function BadgeControls() {
               onAppearance={handleAppearance}
               onVariant={handleVariant}
               onRibbonVariant={handleRibbonVariant}
-              presentation={presentation}
-              onPresentation={handlePresentation}
-              cardSkin={isCardSkin(ed.posterLayout) ? ed.posterLayout : rememberedSkin}
-              onCardSkin={handleCardSkin}
             />
-            {(presentation === "fresh" || presentation === "card") && (
-              <p className="text-[10px] text-muted italic leading-tight">
-                {t(presentation === "card" ? "ui.posterLayoutScopeHint" : "ui.posterFreshScopeHint")}
-              </p>
-            )}
-            {(presentation === "nastro" || presentation === "numero") && (
+            {(appearance === "nastro" || appearance === "numero") && (
               <p className="text-[10px] text-muted italic leading-tight">{t("ui.ribbonPosition")}: {t("ui.settings")}</p>
             )}
           </div>
@@ -692,7 +650,7 @@ export function BadgeControls() {
         {/* Informazioni sul titolo: own extra look, never a fallback.
             Without an explicit choice it shows the effective inherited style.
             Always reachable, even with the genre master off (like defaults). */}
-        <div className="pt-2 border-t border-surface2/50 space-y-1.5">
+        <div hidden={!stylable || undefined} className="pt-2 border-t border-surface2/50 space-y-1.5">
           <span className="text-[11px] text-muted font-medium block">{t("ui.titleInfoFamily")}</span>
           <span className="text-[11px] text-muted font-medium block">{t("ui.extraBadgeStyle")}</span>
           {(ed.extraBadgeStyle == null || ed.extraBadgeStyle === "follow-rank") && (
@@ -714,7 +672,7 @@ export function BadgeControls() {
         {/* Per-title award top-badge mode (independent per shape): the
             historic text badge or the bundled award logo. Same URL-driven
             renderer, so the WYSIWYG preview is the final poster. */}
-        <div data-testid="badge-award-style" className="pt-2 border-t border-surface2/50 space-y-2">
+        <div hidden={!stylable || undefined} data-testid="badge-award-style" className="pt-2 border-t border-surface2/50 space-y-2">
           <div className="space-y-1.5">
             <span className="text-zinc-300 font-medium block">{t("ui.awardBadgeStyle")}</span>
             <AwardBadgeModeSelector value={ed.awardBadgeStyle} onChange={(v) => ed.setAwardBadgeStyle(v)} t={t} />
@@ -736,7 +694,7 @@ export function BadgeControls() {
 
           {ed.badgeQuality && (
             <div className="pl-3 py-1 space-y-2.5 border-l-2 border-surface2 ml-1 animate-fade-in">
-              <div>
+              <div hidden={!stylable || undefined}>
                 <label className="text-[11px] text-muted font-medium block mb-1">{t("ui.qualityBadgeStyle")}</label>
                 <BadgeStyleSelector
                   groups={QUALITY_STYLE_GROUPS}
@@ -821,7 +779,7 @@ export function BadgeControls() {
                     ))}
                   </select>
                 </div>
-                <div className="space-y-1.5">
+                <div hidden={!stylable || undefined} className="space-y-1.5">
                   <label className="text-[11px] text-muted font-medium block">
                     {t("ui.ageBadgeStyle")}
                   </label>
@@ -842,6 +800,14 @@ export function BadgeControls() {
       </div>
 
       {/* FAMILY 5: Common appearance — accent color, network logo and blur. */}
+      <div data-testid="badge-family-layout" className={`bg-surface/50 border border-surface2/60 rounded-xl p-3 space-y-3 shadow-sm${pane("look")}`}>
+        <span className="text-zinc-300 font-medium flex items-center gap-1.5">
+          <LayoutTemplate className="w-3.5 h-3.5 text-accent-orange" />
+          {t("ui.layoutSection")}
+        </span>
+        <PosterLayoutPicker perTitle layout={ed.posterLayout} others={ed.posterLayoutOthers} onChange={handleLayout} />
+      </div>
+
       <div data-testid="badge-family-common" className={`bg-surface/50 border border-surface2/60 rounded-xl p-3 space-y-3 shadow-sm${pane("look")}`}>
         <div className="flex items-center justify-between">
           <span className="font-semibold text-zinc-200 flex items-center gap-1.5">
@@ -1007,7 +973,7 @@ export function BadgeControls() {
           {ed.networkLogo && <NetworkLogoStyleSelector value={ed.networkLogoStyle} onChange={ed.setNetworkLogoStyle} t={t} />}
         </div>
 
-        <div className="pt-2 border-t border-surface2/50">
+        <div hidden={!stylable || undefined} className="pt-2 border-t border-surface2/50">
           <div className="flex items-center justify-between">
             <span className="text-zinc-300 font-medium flex items-center gap-1.5">
               <Cloud className="w-3.5 h-3.5 text-cyan-400" />
@@ -1017,7 +983,7 @@ export function BadgeControls() {
           </div>
         </div>
 
-        <div className="pt-2 border-t border-surface2/50">
+        <div hidden={!stylable || undefined} className="pt-2 border-t border-surface2/50">
           <div className="flex items-center justify-between">
             <span className="text-zinc-300 font-medium flex items-center gap-1.5">
               <Circle className="w-3.5 h-3.5 text-cyan-400" />

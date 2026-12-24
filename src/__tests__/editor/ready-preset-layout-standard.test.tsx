@@ -200,8 +200,7 @@ function activeBadgePanel(): HTMLElement {
 }
 
 function rankingsPrimary(): HTMLElement {
-  const group = within(activeBadgePanel()).getByTestId("ranking-presentation")
-  return within(group).getByRole("radiogroup", { name: "ui.rankFamily" })
+  return within(activeBadgePanel()).getByRole("radiogroup", { name: "ui.rankFamily" })
 }
 
 function checkedPresentation(): string[] {
@@ -471,9 +470,9 @@ describe("unified Fresh <-> ready transitions keep reset/reclick rules", () => {
     await act(async () => {})
     // Enter Fresh from Standard: neutral entry reset (existing contract).
     fireEvent.click(
-      within(rankingsPrimary()).getByRole("radio", { name: "ui.posterLayoutGroupedFresh" }),
+      screen.getByTestId("layout-option-fresh"),
     )
-    expect(checkedPresentation()).toEqual([expect.stringContaining("Fresh")])
+    expect(screen.getByTestId("layout-option-fresh")).toHaveAttribute("aria-checked", "true")
     // Ready detour owns Standard again with its canonical Numero.
     openPresetTab()
     fireEvent.click(screen.getByTestId("poster-style-apple"))
@@ -484,10 +483,10 @@ describe("unified Fresh <-> ready transitions keep reset/reclick rules", () => {
     ).toHaveAttribute("aria-checked", "true")
     // Back to Fresh re-enters neutral (one-way: leaving Fresh never restores).
     fireEvent.click(
-      within(rankingsPrimary()).getByRole("radio", { name: "ui.posterLayoutGroupedFresh" }),
+      screen.getByTestId("layout-option-fresh"),
     )
     expect(
-      within(rankingsPrimary()).getByRole("radio", { name: "ui.posterLayoutGroupedFresh" }),
+      screen.getByTestId("layout-option-fresh"),
     ).toHaveAttribute("aria-checked", "true")
     expect(puts).toHaveLength(0)
   })

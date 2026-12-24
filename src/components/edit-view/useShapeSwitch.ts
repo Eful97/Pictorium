@@ -4,7 +4,7 @@ import { useState, useRef, useEffect, useCallback, type Dispatch, type SetStateA
 import { usePSelector } from "@/lib/context"
 import { usePosterEditor } from "@/lib/contexts/PosterEditorContext"
 import type { Mapping, TMDBImage } from "@/lib/types"
-import { effectiveMappingForShape, isPosterLayout, isPosterFreshScope, DEFAULT_POSTER_FRESH_SCOPE, type LandscapeSettings, type ShapeDraft } from "@/lib/types"
+import { effectiveMappingForShape, isPosterLayout, isPosterFreshScope, isPosterOtherLayout, DEFAULT_POSTER_FRESH_SCOPE, type LandscapeSettings, type ShapeDraft } from "@/lib/types"
 import { perTitleDraftKey } from "@/lib/shape-draft"
 import { MAPPING_SHAPE_FACTORY, mappingShapeChainEffective, type MappingShapeLandKey } from "@/lib/visual-presets"
 import { isSeparateRatingsStyle, type BadgeFont } from "@/lib/badge-styles"
@@ -167,6 +167,7 @@ export function useShapeSwitch({ selectedMapping, setPendingRemove }: {
       separateRatingsStyle: ed.separateRatingsStyle,
       posterLayout: ed.posterLayout,
       posterFreshScope: ed.posterFreshScope,
+    posterLayoutOthers: ed.posterLayoutOthers,
       qualityGroupLayout: ed.qualityGroupLayout,
       networkLogoScale: ed.networkLogoScale, networkLogoOffsetX: ed.networkLogoOffsetX, networkLogoOffsetY: ed.networkLogoOffsetY,
       networkLogoFollowTitle: ed.networkLogoFollowTitle,
@@ -302,11 +303,11 @@ export function useShapeSwitch({ selectedMapping, setPendingRemove }: {
       ed.setTopBadgeScale(src.topBadgeScale ?? landFallback?.topBadgeScale ?? ed.topBadgeScale, { materialize: false })
       ed.setTopBadgeOffsetX(src.topBadgeOffsetX ?? landFallback?.topBadgeOffsetX ?? ed.topBadgeOffsetX, { materialize: false })
       ed.setTopBadgeOffsetY(src.topBadgeOffsetY ?? landFallback?.topBadgeOffsetY ?? ed.topBadgeOffsetY, { materialize: false })
-      // Independent extra: stash, then saved profile, then null (never live
-      // values from the other shape nor classifica defaults; null = legacy fallback).
-      ed.setExtraBadgeScale(src.extraBadgeScale ?? landFallback?.extraBadgeScale ?? null)
-      ed.setExtraBadgeOffsetX(src.extraBadgeOffsetX ?? landFallback?.extraBadgeOffsetX ?? null)
-      ed.setExtraBadgeOffsetY(src.extraBadgeOffsetY ?? landFallback?.extraBadgeOffsetY ?? null)
+      // Independent extra: stash, then saved profile, then the global value (never live
+      // values from the other shape nor classifica defaults; null = follow the rank slot).
+      ed.setExtraBadgeScale(src.extraBadgeScale ?? landFallback?.extraBadgeScale ?? ed.defaultExtraBadgeScale)
+      ed.setExtraBadgeOffsetX(src.extraBadgeOffsetX ?? landFallback?.extraBadgeOffsetX ?? ed.defaultExtraBadgeOffsetX)
+      ed.setExtraBadgeOffsetY(src.extraBadgeOffsetY ?? landFallback?.extraBadgeOffsetY ?? ed.defaultExtraBadgeOffsetY)
       ed.setGenreBadgeScale(src.genreBadgeScale ?? landFallback?.genreBadgeScale ?? ed.genreBadgeScale)
       ed.setGenreBadgeOffsetX(src.genreBadgeOffsetX ?? landFallback?.genreBadgeOffsetX ?? ed.genreBadgeOffsetX)
       ed.setGenreBadgeOffsetY(src.genreBadgeOffsetY ?? landFallback?.genreBadgeOffsetY ?? ed.genreBadgeOffsetY)
@@ -364,6 +365,11 @@ export function useShapeSwitch({ selectedMapping, setPendingRemove }: {
           : ed.defaultPosterFreshScope
         const resolved = isPosterFreshScope(scopeSrc) ? scopeSrc : (isPosterFreshScope(shapeDefault) ? shapeDefault : DEFAULT_POSTER_FRESH_SCOPE)
         ed.setPosterFreshScope(resolved)
+      }
+      {
+        const shapeDefault: unknown = (next === "landscape" ? (ed.landscape as unknown as Record<string, unknown>).posterLayoutOthers : undefined) ?? ed.defaultPosterLayoutOthers
+        const resolved = src.posterLayoutOthers ?? landFallback?.posterLayoutOthers ?? shapeDefault
+        ed.setPosterLayoutOthers(isPosterOtherLayout(resolved) ? resolved : "standard")
       }
       ed.setNetworkLogoScale(src.networkLogoScale ?? landFallback?.networkLogoScale ?? ed.networkLogoScale)
       // Effective network view composing the saved mapping with the global

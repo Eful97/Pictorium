@@ -559,11 +559,11 @@ describe("SettingsPanel shape, resize and tab homes", () => {
     await screen.findByTestId("presets-panel")
     clickTab("ui.settingsTabBadge")
     // The Classifica section carries ONLY the rank badge selector.
-    const presentation = screen.getByTestId("ranking-presentation")
+    const presentation = screen.getByTestId("layout-picker").closest('[role="tabpanel"]') as HTMLElement
     expect(
       within(presentation).getByRole("radiogroup", { name: "ui.rankFamily" }),
     ).toBeInTheDocument()
-    const badgePanel = presentation.closest('[role="tabpanel"]') as HTMLElement
+    const badgePanel = presentation
     // Both selectors live in Information and never duplicate on the style tab.
     expect(within(badgePanel).queryByRole("switch", { name: "ui.badgeExtraToggle" })).toBeNull()
     expect(within(badgePanel).queryByRole("switch", { name: "ui.rankingsToggle" })).toBeNull()
@@ -574,7 +574,7 @@ describe("SettingsPanel shape, resize and tab homes", () => {
     const infoPanel = screen.getByRole("switch", { name: "ui.rankingsToggle" }).closest('[role="tabpanel"]') as HTMLElement
     // No rank badge selector on the visibility tab (scoped to its panel: the
     // hidden Badge tabpanel still mounts its selector).
-    expect(within(infoPanel).queryByTestId("ranking-presentation")).toBeNull()
+    expect(within(infoPanel).queryByTestId("layout-picker")).toBeNull()
     expect(screen.getByRole("switch", { name: "ui.badgeGenre" })).toBeInTheDocument()
     expect(screen.getByRole("switch", { name: "ui.badgeYear" })).toBeInTheDocument()
     expect(screen.getByRole("switch", { name: "ui.badgeRating" })).toBeInTheDocument()

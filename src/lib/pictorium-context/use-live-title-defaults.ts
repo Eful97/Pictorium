@@ -4,8 +4,8 @@ import { resolveShapeBadgeItemTransforms } from "../badge-item-transforms"
 import { type AgeBadgeStyle, type AwardBadgeMode, type BadgeFont, type BadgeStyle, type ExtraBadgeFollowRank, type ExtraBadgeStyle, type QualityBadgeStyle, type QualityGroupLayout, type RankingBadgeStyle, type SeparateRatingsStyle, isExtraBadgeStyle, isExtraFollowRank } from "../badge-styles"
 import type { LandscapeBlurState } from "../contexts/PosterEditorContext"
 import { resolveNetworkShapeView } from "../network-follow"
-import { effectiveShapeDefaultFreshScope, effectiveShapeDefaultLayout } from "../poster-layout-resolve"
-import { DEFAULT_POSTER_FRESH_SCOPE, type Mapping, type NetworkLogoPosition, type NetworkLogoStyle, type PosterFreshScope, type PosterLayout, type PosterShape } from "../types"
+import { effectiveShapeDefaultFreshScope, effectiveShapeDefaultLayoutOthers, effectiveShapeDefaultLayout } from "../poster-layout-resolve"
+import { DEFAULT_POSTER_FRESH_SCOPE, type Mapping, type NetworkLogoPosition, type NetworkLogoStyle, type PosterFreshScope, type PosterOtherLayout, type PosterLayout, type PosterShape } from "../types"
 import type { RibbonSide } from "../useDefaults"
 import type { BottomAnchor, ExtraBadgeAnchor, QualityAnchor, SeparateAnchor, TopBadgeAnchor } from "@/lib/badge-anchor"
 import type { LogoAnchor } from "@/lib/logo-layout"
@@ -62,6 +62,7 @@ export type UseLiveTitleDefaultsEditor = Pick<PosterEditorCtx,
   | "defaultNetworkLogoStyle"
   | "defaultNetworkLogoScale"
   | "defaultPosterFreshScope"
+  | "defaultPosterLayoutOthers"
   | "defaultPosterLayout"
   | "defaultPosterShape"
   | "defaultPreRelease"
@@ -134,6 +135,7 @@ export type UseLiveTitleDefaultsEditor = Pick<PosterEditorCtx,
   | "setNetworkLogoStyle"
   | "setNetworkLogoScale"
   | "setPosterFreshScope"
+  | "setPosterLayoutOthers"
   | "setPosterLayout"
   | "setPosterShape"
   | "setPreRelease"
@@ -216,6 +218,7 @@ export function useLiveTitleDefaults(ed: UseLiveTitleDefaultsEditor, p: UseLiveT
     defaultNetworkLogoStyle,
     defaultNetworkLogoScale,
     defaultPosterFreshScope,
+    defaultPosterLayoutOthers,
     defaultPosterLayout,
     defaultPosterShape,
     defaultPreRelease,
@@ -288,6 +291,7 @@ export function useLiveTitleDefaults(ed: UseLiveTitleDefaultsEditor, p: UseLiveT
     setNetworkLogoStyle,
     setNetworkLogoScale,
     setPosterFreshScope,
+    setPosterLayoutOthers,
     setPosterLayout,
     setPosterShape,
     setPreRelease,
@@ -342,6 +346,7 @@ export function useLiveTitleDefaults(ed: UseLiveTitleDefaultsEditor, p: UseLiveT
       separateRatingsStyle: defaultSeparateRatingsStyle,
       posterLayout: defaultPosterLayout,
       posterFreshScope: defaultPosterFreshScope,
+      posterLayoutOthers: defaultPosterLayoutOthers,
       networkLogo: defaultNetworkLogo, networkLogoPosition: defaultNetworkLogoPosition, networkLogoStyle: defaultNetworkLogoStyle, networkLogoFollowTitle: defaultNetworkLogoFollowTitle, preRelease: defaultPreRelease, ribbonSide: defaultRibbonSide, ribbonEnabled: defaultRibbonEnabled, posterShape: defaultPosterShape,
       logoAnchor: defaultLogoAnchor,
       qualityAnchor: defaultQualityAnchor,
@@ -484,6 +489,13 @@ export function useLiveTitleDefaults(ed: UseLiveTitleDefaultsEditor, p: UseLiveT
           : flatScope,
       )
     }
+    if (changed("posterLayoutOthers")) {
+      setPosterLayoutOthers(effectiveShapeDefaultLayoutOthers(
+        cur.posterLayoutOthers as PosterOtherLayout,
+        (cur.landscape ?? {}) as Parameters<typeof effectiveShapeDefaultLayoutOthers>[1],
+        posterShape,
+      ))
+    }
     if (changed("networkLogo")) setNetworkLogo(cur.networkLogo as boolean)
     if (changed("networkLogoPosition")) setNetworkLogoPosition(cur.networkLogoPosition as NetworkLogoPosition)
     if (changed("networkLogoStyle")) setNetworkLogoStyle(cur.networkLogoStyle as NetworkLogoStyle)
@@ -621,6 +633,7 @@ export function useLiveTitleDefaults(ed: UseLiveTitleDefaultsEditor, p: UseLiveT
         // path. Absent profile key = follow the flat default.
         if (landKeyChanged("posterLayout")) setPosterLayout((eff("posterLayout", defaultPosterLayout) ?? "standard") as PosterLayout)
         if (landKeyChanged("posterFreshScope")) setPosterFreshScope((eff("posterFreshScope", defaultPosterFreshScope) ?? DEFAULT_POSTER_FRESH_SCOPE) as PosterFreshScope)
+        if (landKeyChanged("posterLayoutOthers")) setPosterLayoutOthers((eff("posterLayoutOthers", defaultPosterLayoutOthers) ?? "standard") as PosterOtherLayout)
         if (landKeyChanged("qualityGroupLayout")) setQualityGroupLayout(eff("qualityGroupLayout", defaultQualityGroupLayout) as QualityGroupLayout)
         // Coming Soon landscape profile (unmapped title only): the open
         // poster follows `land ?? flat`, same rule as the server and the open

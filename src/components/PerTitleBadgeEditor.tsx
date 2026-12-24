@@ -53,6 +53,7 @@ export function PerTitleBadgeEditor({
   const adapter = usePerTitleBadgeGeometry(identity)
   const [targetLevel, setTargetLevel] = useState<"group" | "item">("group")
   const [dragGrid, setDragGrid] = useState(false)
+  const [locked, setLocked] = useState(false)
   const [modeSlot, setModeSlot] = useState<HTMLElement | null>(null)
   useEffect(() => {
     setDragGrid(readDragGrid())
@@ -66,7 +67,7 @@ export function PerTitleBadgeEditor({
           {/* GROUP vs ITEM level: the explicit target switch of the editor
               (one hit-testable level at a time, so overlapping boxes can never
               make a group unreachable). */}
-          <div
+          {!locked && <div
             role="group"
             aria-label={t("ui.badgeTargetLevel")}
             data-testid="per-title-badge-editor-target-level"
@@ -90,9 +91,9 @@ export function PerTitleBadgeEditor({
                 {t(level === "group" ? "ui.badgeTargetGroups" : "ui.badgeTargetItems")}
               </button>
             ))}
-          </div>
+          </div>}
           <div ref={setModeSlot} />
-          <DragGridToggle
+          {!locked && <DragGridToggle
             compact
             enabled={dragGrid}
             onToggle={() => {
@@ -100,7 +101,7 @@ export function PerTitleBadgeEditor({
               setDragGrid(next)
               writeDragGrid(next)
             }}
-          />
+          />}
           <button
             type="button"
             data-testid="per-title-badge-editor-close"
@@ -126,12 +127,14 @@ export function PerTitleBadgeEditor({
               previewUrl={previewUrl}
               shape={shape}
               enabled={isOpen}
-              gridOn={dragGrid}
+              gridOn={dragGrid && !locked}
               modeSlot={modeSlot}
+              onLocked={setLocked}
               targetLevel={targetLevel}
               adapter={adapter}
             />
           </div>
+          {locked && <p className="mt-2 text-xs text-zinc-400" data-testid="layout-locked-hint">{t("ui.layoutLocked")}</p>}
         </>
       ) : null}
     </Modal>

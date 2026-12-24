@@ -143,6 +143,7 @@ export interface LandscapeServerDefaults extends BadgeGeometryFields<number, num
   posterLayout?: import("@/lib/types").PosterLayout | null
   /** Fresh apply scope ("ranked" = default: solo con rank; "all" = override esplicito). Assente/null = segue il flat. */
   posterFreshScope?: import("@/lib/types").PosterFreshScope | null
+  posterLayoutOthers?: import("@/lib/types").PosterOtherLayout | null
   /** Quality group layout ("stacked" = historic column, "row" = horizontal). Assente/null = segue il flat. */
   qualityGroupLayout?: import("@/lib/badge-styles").QualityGroupLayout | null
   /** Enabled sash buckets (canonical order; empty = all off). */
@@ -335,6 +336,7 @@ export interface ServerDefaults extends BadgeGeometryFields<number, number | nul
   posterLayout?: import("@/lib/types").PosterLayout
   /** Fresh apply scope globale ("ranked" = default: solo con rank; "all" = override esplicito). */
   posterFreshScope?: import("@/lib/types").PosterFreshScope
+  posterLayoutOthers?: import("@/lib/types").PosterOtherLayout
   /** Allineamento blocco logo/metadati (null = default di formato: portrait
    *  "center", landscape "left"). Flat portrait E fallback per il profilo
    *  `landscape` assente/nullo. */

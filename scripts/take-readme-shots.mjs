@@ -10,7 +10,7 @@
 //      TMDB_KEY=xxx node scripts/take-readme-shots.mjs  (poster reali)
 //      TMDB_KEY=xxx SHOTS=styles node scripts/take-readme-shots.mjs
 //        (solo la galleria stili del README in public/Screen/styles/;
-//         SHOTS accetta home,editor,myposters,demos,styles separati da virgola)
+//         SHOTS accetta homewall,home,editor,myposters,demos,styles separati da virgola)
 //
 // Avvia: mock server (e2e/mock-server.mjs) + `next dev` con le base URL
 // puntate al mock (o a TMDB reale), poi cattura: home.jpg, editor.jpg,
@@ -32,9 +32,12 @@ const APP_URL = `http://127.0.0.1:${APP_PORT}`
 
 const TMDB_KEY = process.env.TMDB_KEY || ""
 const REAL = !!TMDB_KEY
-const SHOTS = (process.env.SHOTS || "home,editor,myposters,demos,styles,walls").split(",")
+const SHOTS = (process.env.SHOTS || "homewall,home,editor,myposters,demos,styles,walls").split(",")
 const RUN = (name) => SHOTS.includes(name)
 console.log(`[shots] modalità: ${REAL ? "TMDB REALE (poster veri)" : "MOCK (gradiente)"}`)
+
+/** Layout a tutto poster (galleria e wall). */
+const SCENES = ["player", "museo", "trittico", "arco", "manifesto", "pellicola"]
 
 const children = []
 function start(cmd, args, env) {
@@ -123,9 +126,9 @@ const APP_ENV = {
     NEXT_PUBLIC_TMDB_IMG_URL: `${MOCK_URL}/t/p`,
   }),
   // Con TMDB reale anche la classifica è reale (10 titoli, non i 3 del mock).
-  ...(REAL ? {} : { JUSTWATCH_API_URL: `${MOCK_URL}/graphql` }),
+  // MDBList reale (PICTORIUM_MDBLIST_KEY di .env.local): il mock dà gli stessi voti a ogni titolo.
+  ...(REAL ? {} : { JUSTWATCH_API_URL: `${MOCK_URL}/graphql`, MDBLIST_API_URL: `${MOCK_URL}/mdblist/api` }),
   IMDB_CHART_URL: `${MOCK_URL}/chart/top`,
-  MDBLIST_API_URL: `${MOCK_URL}/mdblist/api`,
     TRAKT_API_URL: `${MOCK_URL}/trakt`,
     SIMKL_API_URL: `${MOCK_URL}/simkl`,
     ANIZIP_API_URL: `${MOCK_URL}/anizip`,
@@ -143,14 +146,22 @@ try {
   fs.mkdirSync(OUT_DIR, { recursive: true })
   const browser = await chromium.launch()
 
+  // ---- 0. Muro della home (public/poster-wall): da istanza pulita, senza le impostazioni salvate di chi lancia ----
+  if (RUN("homewall")) {
+    if (!REAL) throw new Error("il muro della home richiede TMDB_KEY (render reali)")
+    const code = await new Promise((resolve) => spawn(process.execPath, ["scripts/generate-poster-wall.mjs", APP_URL], { cwd: ROOT, stdio: "inherit" }).on("exit", resolve))
+    if (code !== 0) throw new Error("muro della home non generato")
+  }
+
   // ---- 1. Home (hero + carosello + strip di stato) ----
   if (RUN("home")) {
     const page = await newPage(browser)
+    // Escluso il titolo di riserva (278), mostrato con rank 1 prima della classifica.
     // Rank del titolo nel confronto: è l'unica richiesta poster con `layout` e `rank`.
     let heroRank = 99
     page.on("request", (r) => {
       const u = r.url()
-      if (u.includes("/api/poster/movie/") && u.includes("&layout=")) heroRank = Number(u.match(/[?&]rank=(\d+)/)?.[1] ?? 99)
+      if (u.includes("/api/poster/movie/") && !u.includes("/movie/278?") && u.includes("&layout=")) heroRank = Number(u.match(/[?&]rank=(\d+)/)?.[1] ?? 99)
     })
     await page.setViewportSize({ width: 1600, height: 1180 }) // hero + classifica intera
     await page.goto(`${APP_URL}/`, { waitUntil: "domcontentloaded" })
@@ -176,7 +187,11 @@ try {
       }, null, { timeout: 120_000 })
       await page.waitForTimeout(500)
     }
-    await page.waitForTimeout(2500)
+    // Terzo stile della rotazione (Manifesto): mostra uno dei layout a tutto poster.
+    const heroNext = page.locator(".hero-nav button").last()
+    await heroNext.click()
+    await heroNext.click()
+    await page.waitForTimeout(8000)
     await saveJpeg(page, "home.jpg")
     console.log("[shots] home.jpg ok")
     await page.close()
@@ -300,14 +315,13 @@ try {
     const shots = [
       ...["shadow", "pill", "bar", "colored", "bordo", "vetro", "minimal", "ink", "tinta", "sfumato", "split", "editoriale", "notch-crema", "notch-vetro", "notch-inchiostro", "notch-sfumato", "credits", "soft", "corners", "stacked"]
         .map((bs) => ({ file: `badge-${bs}`, type: "movie", id: 24428, q: `bs=${bs}&ranking=0` })),
-      ...["netflix", "netflix-color", "number", "corner", "pill", "colored", "bordo", "vetro", "split", "tinta", "sfumato", "editoriale", "notch-crema", "notch-vetro", "notch-inchiostro", "notch-sfumato", "credits"]
+      ...["netflix", "number", "corner", "pill", "colored", "bordo", "vetro", "split", "tinta", "sfumato", "editoriale", "notch-crema", "notch-vetro", "notch-inchiostro", "notch-sfumato", "credits"]
         .map((rs) => ({ file: `rank-${rs}`, type: "tv", id: 1396, q: `ranking=1&rank=2&rs=${rs}` })),
       // pre=1 disegna il nastro solo se il film non è ancora disponibile in
-      // digitale: qui conta la data digitale TMDB (type 4, US) ancora futura
-      // (1457866 → 2026-12-23). Quando passa, scegli un altro film con
-      // `COMING_ID=<id> ONLY=coming-soon SHOTS=styles` (JustWatch è mockato
-      // nello script: solo la data digitale TMDB dà la prova).
-      { file: "coming-soon", type: "movie", id: Number(process.env.COMING_ID) || 1457866, q: "pre=1&ranking=0" },
+      // digitale (Dune: Part Three, al cinema dal 2026-12-18). Quando esce in
+      // digitale scegli un altro film con
+      // `COMING_ID=<id> ONLY=coming-soon SHOTS=styles`.
+      { file: "coming-soon", type: "movie", id: Number(process.env.COMING_ID) || 1170608, q: "pre=1&ranking=0" },
       { file: "landscape", type: "tv", id: 1396, q: "shape=landscape&ranking=0", width: 640 },
       // Badge qualità: colonna completa (4K + formati A/V) quando il titolo li ha.
       // `crop` = ritaglio della colonna in alto a destra (frazioni del poster).
@@ -326,6 +340,7 @@ try {
         .map((st) => ({ file: `sep-${st}`, type: "movie", id: 24428, q: `sep=1&sepstyle=${st}&rsrc=imdb,tmdb,tomatoes,metacritic,letterboxd&ranking=0` })),
       // Layout alternativi (freshScope=all: valgono anche fuori classifica).
       { file: "layout-fresh", type: "tv", id: 1396, q: "layout=fresh&freshScope=all&ranking=1&rank=2" },
+      ...SCENES.map((layout) => ({ file: `layout-${layout}`, type: "tv", id: 1396, q: `layout=${layout}&ranking=1&rank=2` })),
       ...["provider-glass", "nuvio", "stremio"]
         .map((layout) => ({ file: `card-${layout}`, type: "tv", id: 1396, q: `layout=${layout}&freshScope=all&ranking=1&rank=2` })),
       // Miniature episodio (/api/thumbnail): voto dell'episodio in tutti gli stili,
@@ -392,13 +407,19 @@ try {
       if (k % 3 === 2) return `ranking=1&rs=${rankStyles[Math.floor(k / 3) % rankStyles.length]}${quality}`
       return `bs=${genreStyles[(k - Math.floor((k + 1) / 3)) % genreStyles.length]}${quality}`
     })
+    // Una tessera su tre usa un layout a tutto poster, metà con classifica e metà senza.
+    const sceneLook = (k) => {
+      const l = SCENES[k % SCENES.length]
+      const scores = k % 4 === 1 ? "&sep=1&rsrc=imdb,tmdb,tomatoes,metacritic" : ""
+      return `layout=${l}&layoutOthers=${l}${scores}${k % 2 === Math.floor(k / 6) % 2 ? "&ranking=1" : ""}`
+    }
     const render = async (shape, n, w) => {
       const tiles = []
       for (let i = 0; i < n; i++) {
         const [type, id] = titles[i % titles.length]
-        const look = looks[(i + (shape === "landscape" ? 5 : 0)) % looks.length]
+        const look = i % 3 === 1 ? sceneLook(Math.floor(i / 3)) : looks[(i + (shape === "landscape" ? 5 : 0)) % looks.length]
         const rank = look.includes("ranking=1") ? `&rank=${(i % 9) + 1}` : "&ranking=0"
-        const url = `${APP_URL}/api/poster/${type}/${id}?lang=en&gradHeight=25&blur=30&bf=50&bd=40&logoFit=0&${look}${rank}${shape === "landscape" ? "&shape=landscape" : ""}&preview=1&${key}`
+        const url = `${APP_URL}/api/poster/${type}/${id}?lang=en&gradHeight=25&blur=30&bf=50&bd=40&logoFit=0&${look}${rank}${shape === "landscape" ? `&shape=landscape${look.startsWith("layout=") ? "" : "&by=0"}` : ""}&preview=1&${key}`
         const res = await fetch(url)
         if (!res.ok) { console.log(`[shots] wall skip ${id}: HTTP ${res.status}`); continue }
         tiles.push(await sharp(Buffer.from(await res.arrayBuffer())).resize({ width: w }).png().toBuffer())

@@ -23,7 +23,7 @@ export function usePosterSave(deps: PosterSaveDeps) {
     logoOffsetY, selectedBackdrop, setSelectedBackdrop, setBackdropScale, setBackdropOffsetX, setBackdropOffsetY, rankingBadges, blurFade,
     landscapeBlur, setLandscapeBlur, defaultLogoScale, defaultLogoOffsetX, defaultLogoOffsetY, landscapeDefaults, gradientHeight, setGradientHeight,
     setBlurFade, logoDisabled, setLogoDisabled, logoText, logoFont, setLogoText, setLogoFont, setLogoScale,
-    setLogoOffsetX, setLogoOffsetY, lang, episodeGroupId, posterShape, posterLayout, posterFreshScope
+    setLogoOffsetX, setLogoOffsetY, lang, episodeGroupId, posterShape, posterLayout, posterFreshScope, posterLayoutOthers
   } = deps
 
   const selectPoster = useCallback(async (image: TMDBImage) => {
@@ -79,7 +79,7 @@ export function usePosterSave(deps: PosterSaveDeps) {
       const animeRank = mdblistAnimeList?.find((a) => a.id === selected?.id)?.rank ?? null
       const displayed = resolveLogoDisplayedRank({ trendRank, animeRank, rankingEnabled: rankingBadges })
       setLogoScale(
-        logoEffectiveAutoScale(logo, { posterLayout, posterFreshScope, displayedRank: displayed }),
+        logoEffectiveAutoScale(logo, { posterLayout, posterFreshScope, posterLayoutOthers, displayedRank: displayed }),
         { auto: true },
       )
     }
@@ -107,7 +107,7 @@ export function usePosterSave(deps: PosterSaveDeps) {
       }
     }
     if (selected) setPreviewId(`${selected.media_type}:${selected.id}`)
-  }, [selected, previewPoster, mappingsMap, posters, posterShape, posterLayout, posterFreshScope, landscapeDefaults, defaultLogoScale, defaultLogoOffsetX, defaultLogoOffsetY, trendRank, mdblistAnimeList, rankingBadges]) // eslint-disable-line react-hooks/exhaustive-deps -- setter refs are stable
+  }, [selected, previewPoster, mappingsMap, posters, posterShape, posterLayout, posterFreshScope, posterLayoutOthers, landscapeDefaults, defaultLogoScale, defaultLogoOffsetX, defaultLogoOffsetY, trendRank, mdblistAnimeList, rankingBadges]) // eslint-disable-line react-hooks/exhaustive-deps -- setter refs are stable
 
   const removeLogo = useCallback(async () => {
     if (!selected) return

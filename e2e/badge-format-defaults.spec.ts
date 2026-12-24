@@ -10,7 +10,7 @@ import { putDefaultsWithRetry } from "./defaults-retry"
 //
 // Actual five-tab settings (staged, explicit Save only): the dialog opens on
 // the Preset tab (never Badge); rank lives in Classifiche (unified
-// Nastro/Numero/Badge/Fresh/Card presentation, same rs field contract),
+// Nastro/Numero/Badge presentation, same rs field contract),
 // extra styles in Badge, the quality visibility switch in Informazioni, and
 // geometry in Trasforma. The format selector is the single shared top edit
 // target across tabs; draft edits move the preview URL only and the backend
@@ -432,11 +432,11 @@ test.describe("Badge Verticale/Orizzontale: isolation + persistence", () => {
       badgeQuality: true,
     })
 
-    // Rank lives in Classifiche (unified Nastro/Numero/Badge/Fresh/Card over
+    // Rank lives in Classifiche (unified Nastro/Numero/Badge over
     // the same rs contract — never renamed to fit this spec). Five-tab Badge
     // renders bare: no macro-group disclosures to expand, controls are direct.
     await gotoTab(dialog, "Badge")
-    const presentation = dialog.getByTestId("ranking-presentation")
+    const presentation = dialog.getByTestId("badge-classifica-card").filter({ visible: true })
     await expect(presentation).toBeVisible()
 
     // Orizzontale: same values (profile inherits flats), landscape shape.
@@ -591,13 +591,13 @@ test.describe("Badge Verticale/Orizzontale: isolation + persistence", () => {
     // refetch is expected — assert the retained target + values in UI and
     // the last preview transport instead of waiting for a new request.
     await gotoTab(dialog, "Badge")
-    await expect(dialog.getByTestId("ranking-presentation")).toBeVisible()
+    await expect(dialog.getByTestId("badge-classifica-card").filter({ visible: true })).toBeVisible()
     await expect(formatTarget.getByTestId("format-target-landscape")).toHaveAttribute(
       "aria-pressed",
       "true",
     )
     await expect(
-      dialog.getByTestId("ranking-presentation").getByRole("radio", {
+      dialog.getByTestId("badge-classifica-card").filter({ visible: true }).getByRole("radio", {
         name: "Numero",
       }),
     ).toHaveAttribute("aria-checked", "true")
@@ -704,7 +704,7 @@ test.describe("Badge Verticale/Orizzontale: isolation + persistence", () => {
     expect(p.get("bq")).toBe("0")
     await gotoTab(dialog2, "Badge")
     await expect(
-      dialog2.getByTestId("ranking-presentation").getByRole("radio", { name: "Numero" }),
+      dialog2.getByTestId("badge-classifica-card").filter({ visible: true }).getByRole("radio", { name: "Numero" }),
     ).toHaveAttribute("aria-checked", "true")
     await gotoTab(dialog2, "Badge")
     await expect(
@@ -750,7 +750,7 @@ test.describe("Badge Verticale/Orizzontale: isolation + persistence", () => {
     // Rank home is the Badge tab (the former Classifiche tab was folded;
     // the ranking appearance lives in Badge).
     await category.selectOption("badge")
-    const presentation = panel.getByTestId("ranking-presentation")
+    const presentation = panel.getByTestId("badge-classifica-card").filter({ visible: true })
     await expect(presentation).toBeVisible()
 
     // Staged baseline: nothing persists until the footer Save.
@@ -777,7 +777,7 @@ test.describe("Badge Verticale/Orizzontale: isolation + persistence", () => {
     let mNow = await getDefaults(page)
     expect(mNow).toMatchObject({ posterShape: "poster", rankingBadgeStyle: "pill" })
 
-    // Numero in Classifiche (Nastro/Numero/Badge/Fresh/Card over rs).
+    // Numero in Classifiche (Nastro/Numero/Badge over rs).
     const numero = presentation.getByRole("radio", { name: "Numero" })
     p = await nextPreview(
       seen,

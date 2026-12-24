@@ -35,6 +35,7 @@ export const LANDSCAPE_RESET_KEYS = [
   "separateRatingsStyle",
   "posterLayout",
   "posterFreshScope",
+  "posterLayoutOthers",
   ...badgeGeometryKeys("networkLogo"),
   "badgeStyle",
   "badgePresets",

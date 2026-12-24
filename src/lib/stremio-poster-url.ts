@@ -325,6 +325,7 @@ export function buildStremioPosterUrl(input: BuildStremioPosterUrlInput): URL {
     // an explicit `all` travels as `freshScope=all` so it overrides an
     // inherited ranked for unsaved/template consumers.
     posterFreshScope: eff?.posterFreshScope ?? sd.posterFreshScope,
+    posterLayoutOthers: eff?.posterLayoutOthers ?? sd.posterLayoutOthers,
     // Quality group layout: same raw/absent contract (absent = stacked, no
     // param on legacy URLs; an explicit `row` travels as `qgl=row`).
     qualityGroupLayout: eff?.qualityGroupLayout ?? sd.qualityGroupLayout,

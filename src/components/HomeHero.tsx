@@ -12,7 +12,7 @@ import { ChevronLeft, ChevronRight, Pause, Play } from "lucide-react"
 /** M21: `<img>` che recupera il poster con la chiave in header x-api-key
  *  (object URL) invece di incollare api_key nel query string del DOM.
  *  Cambiando URL (stile) tiene visibile l'ultimo poster finché il nuovo non
- *  arriva: niente flash vuoto a ogni click sui chip. */
+ *  arriva: niente flash vuoto a ogni cambio di stile. */
 function SecurePosterImg({ url, loading }: { url: string; loading: "eager" | "lazy" }) {
   const tmdbKey = usePSelector((v) => v.tmdbKey)
   const src = useSecurePosterUrl(url, tmdbKey)
@@ -39,13 +39,16 @@ function SecurePosterImg({ url, loading }: { url: string; loading: "eager" | "la
 const FALLBACK_ITEM: SearchResult = toSearchResult({ id: 278, media_type: "movie", title: "The Shawshank Redemption", name: "The Shawshank Redemption" })
 const FALLBACK_PARAMS = "genreName=Dramma&voteAverage=9.3&ranking=&rank=1"
 
-// Stili mostrati dai chip: `layout` (Fresh o Standard), `rs` = badge classifica
-// (su ogni poster del hero), `bs` = badge genere/voto. Etichette già tradotte.
+// Stili che ruotano da soli: `layout` (vale anche senza posizione in classifica), `rs` = badge classifica
+// (su ogni poster del hero), `bs` = badge genere/voto.
 const HERO_STYLES = [
-  { id: "fresh", label: "ui.posterLayoutFresh", layout: "fresh", rs: "netflix", bs: "minimal" },
-  { id: "vetro", label: "ui.vetro", layout: "standard", rs: "vetro", bs: "vetro" },
-  { id: "editoriale", label: "ui.editoriale", layout: "standard", rs: "editoriale", bs: "editoriale" },
-  { id: "notch", label: "ui.notch", layout: "standard", rs: "notch-crema", bs: "notch-crema" },
+  { layout: "fresh", rs: "netflix", bs: "minimal" },
+  { layout: "player", rs: "netflix", bs: "minimal" },
+  { layout: "manifesto", rs: "netflix", bs: "minimal" },
+  { layout: "standard", rs: "vetro", bs: "vetro" },
+  { layout: "trittico", rs: "netflix", bs: "minimal" },
+  { layout: "museo", rs: "netflix", bs: "minimal" },
+  { layout: "standard", rs: "notch-crema", bs: "notch-crema" },
 ] as const
 
 /** Fisher–Yates: copia mescolata deterministica solo per test (Math.random stub). */
@@ -67,12 +70,13 @@ export function HomeHero({ search }: { search?: ReactNode }) {
   // Formato scelto nelle impostazioni: in landscape il confronto è 16:9.
   const landscape = usePosterEditorOptional()?.defaultPosterShape === "landscape"
   const { t } = useT()
-  const [styleId, setStyleId] = useState<(typeof HERO_STYLES)[number]["id"]>("fresh")
-  const style = HERO_STYLES.find((s) => s.id === styleId)!
+  // Indice libero (cresce o va sotto zero con le frecce), riportato nella lista qui.
+  const [styleIndex, setStyleIndex] = useState(0)
+  const style = HERO_STYLES.at(styleIndex % HERO_STYLES.length)!
   const [pos, setPos] = useState(60)
-  // Autoplay finché l'utente non tocca nulla: gli stili ruotano da soli e lo
-  // slider fa un'oscillazione d'invito. Il primo gesto (chip, slider) lo ferma;
-  // con prefers-reduced-motion non parte.
+  // Gli stili ruotano sempre da soli (li ferma solo il tasto pausa); lo slider
+  // fa un'oscillazione d'invito finché l'utente non lo tocca. Con
+  // prefers-reduced-motion non parte nulla.
   const [auto, setAuto] = useState(true)
   const stop = () => setAuto(false)
   // Pausa autoplay fuori viewport o a tab nascosto: gli interval sotto
@@ -136,9 +140,9 @@ export function HomeHero({ search }: { search?: ReactNode }) {
 
   const { item } = hero
   // `layout` sempre esplicito: un layout del profilo (Fresh, Card) ignorerebbe
-  // `rs`/`bs` e i chip degli stili standard non cambierebbero nulla.
+  // `rs`/`bs` e gli stili standard non cambierebbero nulla.
   // URL pulito: la chiave viaggia solo via header x-api-key (useSecurePosterUrl).
-  const url = `/api/poster/${item.media_type}/${item.id}?${hero.params}&layout=${style.layout}&rs=${style.rs}&bs=${style.bs}&tl=0&gradHeight=25&blur=30&bf=50&bd=40&logoFit=0${landscape ? "&shape=landscape" : ""}${nsSuffix}`
+  const url = `/api/poster/${item.media_type}/${item.id}?${hero.params}&layout=${style.layout}&layoutOthers=${style.layout}&rs=${style.rs}&bs=${style.bs}&tl=0&gradHeight=25&blur=30&bf=50&bd=40&logoFit=0${landscape ? "&shape=landscape" : ""}${nsSuffix}`
   // Poster TMDB "grezzo" per il confronto (image.tmdb.org è già in CSP img-src);
   // in landscape il backdrop (w780, come il render 768×432).
   // Landscape: "prima" = primo backdrop TMDB pulito (senza testo, iso_639_1
@@ -171,10 +175,14 @@ export function HomeHero({ search }: { search?: ReactNode }) {
   const hasBefore = before !== null
 
   useEffect(() => {
+    if (heroPaused || typeof window.matchMedia !== "function" || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return
+    // Riparte da capo a ogni cambio: dopo una freccia lo stile resta il tempo pieno.
+    const next = setTimeout(() => setStyleIndex(styleIndex + 1), 3200)
+    return () => clearTimeout(next)
+  }, [heroPaused, styleIndex])
+
+  useEffect(() => {
     if (!auto || heroPaused || typeof window.matchMedia !== "function" || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return
-    const cycle = setInterval(() => {
-      setStyleId((cur) => HERO_STYLES[(HERO_STYLES.findIndex((s) => s.id === cur) + 1) % HERO_STYLES.length].id)
-    }, 3200)
     let raf = 0
     const invite = setTimeout(() => {
       if (!hasBefore || invitedRef.current) return
@@ -188,7 +196,6 @@ export function HomeHero({ search }: { search?: ReactNode }) {
       raf = requestAnimationFrame(step)
     }, 1200)
     return () => {
-      clearInterval(cycle)
       clearTimeout(invite)
       cancelAnimationFrame(raf)
     }
@@ -261,21 +268,9 @@ export function HomeHero({ search }: { search?: ReactNode }) {
               <span>TMDB</span>
             </div>
           ) : null}
-          <div className="hero-style-row" role="group" aria-label={t("ui.styleGenreBadge")}>
-            {HERO_STYLES.map((s) => (
-              <button
-                key={s.id}
-                type="button"
-                className="hero-style-chip"
-                aria-pressed={styleId === s.id}
-                onClick={() => {
-                  stop()
-                  setStyleId(s.id)
-                }}
-              >
-                {t(s.label)}
-              </button>
-            ))}
+          <div className="hero-nav">
+            <button type="button" aria-label={t("ui.scrollPrev")} onClick={() => setStyleIndex((i) => i - 1)}><ChevronLeft className="w-4 h-4" aria-hidden="true" /></button>
+            <button type="button" aria-label={t("ui.scrollNext")} onClick={() => setStyleIndex((i) => i + 1)}><ChevronRight className="w-4 h-4" aria-hidden="true" /></button>
           </div>
         </div>
       </div>

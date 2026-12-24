@@ -5,7 +5,7 @@ import { ChevronDown, Layers } from "lucide-react"
  *  mounted and hides via `hidden` (no state loss, no tab stops when closed).
  *  Never reports a preview family: child cards keep their own `famAttrs`. */
 export function BadgeGroup({ id, title, icon: Icon, defaultOpen, hidden, children, bare }: {
-  id: "style" | "base" | "overlay" | "quality"
+  id: "layout" | "style" | "base" | "overlay" | "quality"
   title: string
   icon: typeof Layers
   defaultOpen: boolean

@@ -233,6 +233,7 @@ export function buildGuideConfirmValues(
     "defaultAgeBadgeStyle",
     "defaultPosterLayout",
     "defaultPosterFreshScope",
+    "defaultPosterLayoutOthers",
   ]) {
     delete outRec[k]
   }

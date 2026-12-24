@@ -1,3 +1,4 @@
+import type { SceneLayout } from "./types"
 import { captureVisualPreset, type VisualPresetValues } from "./visual-presets"
 
 /**
@@ -305,6 +306,38 @@ export const RINGS_VISUAL_DEFAULTS: VisualPresetValues = pictoriumLook({
   defaultGradientHeight: 35,
 }, { gradientHeight: 35, blurIntensity: 20, blurFade: 50, blurDarkness: 30, tintStrength: 20 })
 
+/**
+ * One look per scene layout, for titles with and without a rank. The layout
+ * draws everything itself, so the looks share one clean recipe: rank, genre,
+ * year, average score and network logo, no quality marks nor scores by source.
+ */
+function sceneLook(layout: SceneLayout): VisualPresetValues {
+  return pictoriumLook({
+    defaultPosterLayout: layout,
+    defaultPosterLayoutOthers: layout,
+    defaultRankingBadges: true,
+    defaultSashOrder: ["upcoming", "rank", "new", "award", "extra"],
+    defaultBadgeYear: true,
+    defaultNetworkLogo: true,
+    defaultBadgeQuality: false,
+    // Not drawn by the scene: what Standard gets if the layout is changed later.
+    defaultBlurIntensity: 20,
+    defaultBlurFade: 50,
+    defaultBlurDarkness: 30,
+    defaultTintStrength: 20,
+    defaultGradientHeight: 35,
+  }, { gradientHeight: 35, blurIntensity: 20, blurFade: 50, blurDarkness: 30, tintStrength: 20, posterLayout: layout, posterLayoutOthers: layout })
+}
+
+export const SCENE_VISUAL_DEFAULTS: Record<SceneLayout, VisualPresetValues> = {
+  player: sceneLook("player"),
+  museo: sceneLook("museo"),
+  trittico: sceneLook("trittico"),
+  arco: sceneLook("arco"),
+  manifesto: sceneLook("manifesto"),
+  pellicola: sceneLook("pellicola"),
+}
+
 /** Lite: the barest look, genre + rating only, no blur, short gradient. */
 export const LITE_VISUAL_DEFAULTS: VisualPresetValues = pictoriumLook({
   defaultBadgeStyle: "minimal",
@@ -549,6 +582,7 @@ export const FRESH_VISUAL_DEFAULTS: VisualPresetValues =
     defaultRibbonSide: "left",
     defaultPosterLayout: "fresh",
     defaultPosterFreshScope: "ranked",
+    defaultPosterLayoutOthers: "standard",
     defaultPosterShape: "poster",
     defaultLogoAlign: null,
     defaultPortraitFitEnabled: false,
@@ -613,5 +647,6 @@ export const FRESH_VISUAL_DEFAULTS: VisualPresetValues =
       ribbonSide: "left",
       posterLayout: "fresh",
       posterFreshScope: "ranked",
+      posterLayoutOthers: "standard",
     },
   } as VisualPresetValues)

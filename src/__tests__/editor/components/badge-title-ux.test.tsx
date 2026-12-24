@@ -113,16 +113,16 @@ describe("master top badge + rank/title-info split", () => {
     await act(async () => {})
     expect(screen.queryByRole("switch", { name: "ui.ribbon" })).toBeNull()
     expect(screen.queryByText("ui.styleRankingExtra")).toBeNull()
-    // Unified presentation: five exclusive choices (no separate layout
+    // Rank look only (the layout has its own section, no layout
     // card), variant rows follow the presentation, no side row here.
     expect(screen.queryByTestId("poster-layout-card")).toBeNull()
     const group = appearanceGroup()
-    expect(within(group).getAllByRole("radio")).toHaveLength(5)
-    for (const name of ["ui.ribbon", "ui.number", "ui.badgeSection", "ui.posterLayoutGroupedFresh", "ui.posterLayoutGroupedCard"]) {
+    expect(within(group).getAllByRole("radio")).toHaveLength(3)
+    for (const name of ["ui.ribbon", "ui.number", "ui.badgeSection"]) {
       expect(within(group).getByRole("radio", { name })).toBeInTheDocument()
     }
     expect(within(group).getAllByRole("radio").filter((o) => o.getAttribute("aria-checked") === "true")).toHaveLength(1)
-    expect(screen.queryByTestId("poster-layout-skins")).toBeNull()
+    expect(screen.queryByTestId("layout-card-skins")).toBeNull()
     expect(screen.queryByRole("radiogroup", { name: "ui.position" })).toBeNull()
     expect(screen.getByText("ui.rankFamily")).toBeInTheDocument()
     expect(screen.getByText("ui.titleInfoFamily")).toBeInTheDocument()

@@ -125,11 +125,7 @@ describe("ranked-only scope per title (no scope dropdown, stored all preserved)"
     return { ctx }
   }
 
-  function presentationGroup(): HTMLElement {
-    return within(screen.getByTestId("ranking-presentation")).getByRole("radiogroup", { name: "ui.rankFamily" })
-  }
-
-  it("never shows a scope dropdown; Fresh/Card show the ranked-only hint with ranked staged", async () => {
+  it("never shows a scope dropdown; Fresh/Card stage the ranked scope", async () => {
     const { ctx } = renderEditor()
     await act(async () => {})
     // Standard: no scope control, no hint (stored preference untouched).
@@ -139,25 +135,23 @@ describe("ranked-only scope per title (no scope dropdown, stored all preserved)"
     expect(screen.queryByText("ui.posterLayoutScopeHint")).toBeNull()
     // Fresh stages fresh+ranked with the ranked-only hint (no ALL choice).
     fireEvent.click(
-      within(presentationGroup()).getByRole("radio", { name: "ui.posterLayoutGroupedFresh" }),
+      screen.getByTestId("layout-option-fresh"),
     )
     expect(ctx().posterLayout).toBe("fresh")
     expect(ctx().posterFreshScope).toBe("ranked")
     expect(screen.queryByTestId("fresh-scope-selector")).toBeNull()
     expect(screen.queryByTestId("fresh-scope-select")).toBeNull()
-    expect(screen.getByText("ui.posterFreshScopeHint")).toBeTruthy()
     // Card stages the remembered skin + ranked with the generic hint.
     fireEvent.click(
-      within(presentationGroup()).getByRole("radio", { name: "ui.posterLayoutGroupedCard" }),
+      screen.getByTestId("layout-option-card"),
     )
     expect(ctx().posterLayout).toBe("provider-glass")
     expect(ctx().posterFreshScope).toBe("ranked")
     expect(screen.queryByTestId("fresh-scope-selector")).toBeNull()
-    expect(screen.getByText("ui.posterLayoutScopeHint")).toBeTruthy()
     expect(screen.queryByText("ui.posterFreshScope")).toBeNull()
     // Back to a classic: hints hide again, no scope control appears.
     fireEvent.click(
-      within(presentationGroup()).getByRole("radio", { name: "ui.ribbon" }),
+      screen.getByTestId("layout-option-standard"),
     )
     expect(ctx().posterLayout).toBe("standard")
     expect(screen.queryByTestId("fresh-scope-selector")).toBeNull()
@@ -177,24 +171,24 @@ describe("ranked-only scope per title (no scope dropdown, stored all preserved)"
     expect(ctx().posterLayout).toBe("fresh")
     expect(ctx().posterFreshScope).toBe("all")
     expect(
-      within(presentationGroup()).getByRole("radio", { name: "ui.posterLayoutGroupedFresh" }),
+      screen.getByTestId("layout-option-fresh"),
     ).toHaveAttribute("aria-checked", "true")
     expect(screen.queryByTestId("fresh-scope-selector")).toBeNull()
     const stored = JSON.parse(localStorage.getItem("badgeDefaults") ?? "{}")
     expect(stored.posterFreshScope).toBe("all")
     // Re-clicking Fresh is a no-op (stored scope kept).
     fireEvent.click(
-      within(presentationGroup()).getByRole("radio", { name: "ui.posterLayoutGroupedFresh" }),
+      screen.getByTestId("layout-option-fresh"),
     )
     expect(ctx().posterFreshScope).toBe("all")
-    // A new selection (classic detour + Fresh) stages ranked.
+    // Any new selection stages ranked.
     fireEvent.click(
-      within(presentationGroup()).getByRole("radio", { name: "ui.ribbon" }),
+      screen.getByTestId("layout-option-standard"),
     )
     expect(ctx().posterLayout).toBe("standard")
-    expect(ctx().posterFreshScope).toBe("all")
+    expect(ctx().posterFreshScope).toBe("ranked")
     fireEvent.click(
-      within(presentationGroup()).getByRole("radio", { name: "ui.posterLayoutGroupedFresh" }),
+      screen.getByTestId("layout-option-fresh"),
     )
     expect(ctx().posterLayout).toBe("fresh")
     expect(ctx().posterFreshScope).toBe("ranked")
@@ -221,10 +215,9 @@ describe("per-title Card round-trip (portrait provider-glass, landscape stremio)
       genre: ctx().genreBadgeScale,
       net: ctx().networkLogoScale,
     }
-    const group = within(screen.getByTestId("ranking-presentation")).getByRole("radiogroup", { name: "ui.rankFamily" })
     // Card stages the remembered default skin (provider-glass) + ranked.
     fireEvent.click(
-      within(group).getByRole("radio", { name: "ui.posterLayoutGroupedCard" }),
+      screen.getByTestId("layout-option-card"),
     )
     expect(ctx().posterLayout).toBe("provider-glass")
     expect(ctx().posterFreshScope).toBe("ranked")
@@ -263,23 +256,23 @@ describe("per-title Card round-trip (portrait provider-glass, landscape stremio)
     expect(paramsOf(preview).get("layout")).toBe("provider-glass")
     // Classic detour keeps the remembered skin; Card restores it (not the default).
     fireEvent.click(
-      within(group).getByRole("radio", { name: "ui.ribbon" }),
+      screen.getByTestId("layout-option-standard"),
     )
     expect(ctx().posterLayout).toBe("standard")
-    expect(ctx().rankingBadgeStyle).toBe("netflix")
+    expect(ctx().rankingBadgeStyle).toBe(before.rank)
     fireEvent.click(
-      within(group).getByRole("radio", { name: "ui.posterLayoutGroupedCard" }),
+      screen.getByTestId("layout-option-card"),
     )
     expect(ctx().posterLayout).toBe("provider-glass")
     // Skin switch stages stremio + ranked, Card stays checked with one skin checked.
-    const skins = screen.getByTestId("poster-layout-skins")
+    const skins = screen.getByTestId("layout-card-skins")
     fireEvent.click(
       within(skins).getByRole("radio", { name: "ui.posterLayoutSkinViolet" }),
     )
     expect(ctx().posterLayout).toBe("stremio")
     expect(ctx().posterFreshScope).toBe("ranked")
     expect(
-      within(group).getByRole("radio", { name: "ui.posterLayoutGroupedCard" }),
+      screen.getByTestId("layout-option-card"),
     ).toHaveAttribute("aria-checked", "true")
   })
 })
@@ -408,14 +401,13 @@ describe("Card transform applicability (all user transforms live)", () => {
       nox: ctx().networkLogoOffsetX,
       follow: ctx().networkLogoFollowTitle,
     }
-    const group = within(screen.getByTestId("ranking-presentation")).getByRole("radiogroup", { name: "ui.rankFamily" })
     fireEvent.click(
-      within(group).getByRole("radio", { name: "ui.posterLayoutGroupedCard" }),
+      screen.getByTestId("layout-option-card"),
     )
     // Remembered default skin first, then the nuvio skin (explicit switch).
     expect(ctx().posterLayout).toBe("provider-glass")
     fireEvent.click(
-      within(screen.getByTestId("poster-layout-skins")).getByRole("radio", { name: "ui.posterLayoutSkinBlack" }),
+      within(screen.getByTestId("layout-card-skins")).getByRole("radio", { name: "ui.posterLayoutSkinBlack" }),
     )
     expect(ctx().posterLayout).toBe("nuvio")
     // The shared compositor applies the user transforms on Card too: no
@@ -461,13 +453,12 @@ describe("Card transform applicability (all user transforms live)", () => {
       ctx().setGlobalBadges(true)
       ctx().setBadgeQuality(true)
     })
-    const group = within(screen.getByTestId("ranking-presentation")).getByRole("radiogroup", { name: "ui.rankFamily" })
     fireEvent.click(
-      within(group).getByRole("radio", { name: "ui.posterLayoutGroupedCard" }),
+      screen.getByTestId("layout-option-card"),
     )
     expect(ctx().posterLayout).toBe("provider-glass")
     fireEvent.click(
-      within(screen.getByTestId("poster-layout-skins")).getByRole("radio", { name: "ui.posterLayoutSkinBlack" }),
+      within(screen.getByTestId("layout-card-skins")).getByRole("radio", { name: "ui.posterLayoutSkinBlack" }),
     )
     expect(ctx().posterLayout).toBe("nuvio")
     const headings = screen.getAllByText("ui.genreRatingBadge", { exact: false })
@@ -505,9 +496,8 @@ describe("Card transform applicability (all user transforms live)", () => {
       ctx().setGlobalBadges(true)
       ctx().setBadgeQuality(true)
     })
-    const group = within(screen.getByTestId("ranking-presentation")).getByRole("radiogroup", { name: "ui.rankFamily" })
     fireEvent.click(
-      within(group).getByRole("radio", { name: "ui.posterLayoutGroupedFresh" }),
+      screen.getByTestId("layout-option-fresh"),
     )
     expect(ctx().posterLayout).toBe("fresh")
     expect(document.querySelectorAll("fieldset[disabled]").length).toBe(0)

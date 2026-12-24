@@ -12,7 +12,7 @@ import { isQualityMarkId } from "./quality-badge-pack"
 import { qualityMarkListSchema } from "./validation"
 import { SASH_BUCKETS } from "./badge-priority"
 import { DEFAULT_AGE_COUNTRY, normalizeCertificationCountry } from "./certification"
-import { DEFAULT_POSTER_FRESH_SCOPE, DEFAULT_POSTER_LAYOUT, POSTER_FRESH_SCOPES, POSTER_LAYOUTS, NETWORK_LOGO_POSITIONS, NETWORK_LOGO_STYLES, isNetworkLogoPosition, isNetworkLogoStyle } from "./types"
+import { DEFAULT_POSTER_FRESH_SCOPE, DEFAULT_POSTER_LAYOUT_OTHERS, DEFAULT_POSTER_LAYOUT, POSTER_FRESH_SCOPES, POSTER_OTHER_LAYOUTS, POSTER_LAYOUTS, NETWORK_LOGO_POSITIONS, NETWORK_LOGO_STYLES, isNetworkLogoPosition, isNetworkLogoStyle, type SceneLayout } from "./types"
 import type { LandscapeServerDefaults } from "./server-defaults"
 
 const percent = z.number().finite().min(0).max(100)
@@ -69,6 +69,7 @@ const landscapeSchema = z.object({
   // keys: absent/null = inherit the flat at render (`land ?? flat` chains).
   posterLayout: z.enum(POSTER_LAYOUTS).nullable().optional(),
   posterFreshScope: z.enum(POSTER_FRESH_SCOPES).nullable().optional(),
+  posterLayoutOthers: z.enum(POSTER_OTHER_LAYOUTS).nullable().optional(),
   ageBadge: z.boolean().nullable().optional(),
   ageCountry: z.string().max(8).nullable().optional(),
   ageBadgeStyle: z.enum(AGE_BADGE_STYLES).nullable().optional(),
@@ -229,6 +230,7 @@ export const visualPresetValuesSchema = z.object({
   // + ranked, like useDefaults) — never the live previous look.
   defaultPosterLayout: z.enum(POSTER_LAYOUTS).default(DEFAULT_POSTER_LAYOUT),
   defaultPosterFreshScope: z.enum(POSTER_FRESH_SCOPES).default(DEFAULT_POSTER_FRESH_SCOPE),
+  defaultPosterLayoutOthers: z.enum(POSTER_OTHER_LAYOUTS).default(DEFAULT_POSTER_LAYOUT_OTHERS),
   defaultPosterShape: z.enum(["poster", "landscape"]), defaultLogoAlign: z.enum(["left", "center"]).nullable(),
   // Poster tab (format, uppercase, wordmark, fit) is personal, never preset-owned:
   // kept optional only so presets stored before that decision still parse; never captured or applied.
@@ -527,6 +529,7 @@ export const PERSONAL_FLAT_TO_LANDSCAPE: Record<string, LandscapeMapKey> = {
   defaultExtraBadgeStyle: "extraBadgeStyle",
   defaultPosterLayout: "posterLayout",
   defaultPosterFreshScope: "posterFreshScope",
+  defaultPosterLayoutOthers: "posterLayoutOthers",
   defaultAgeBadge: "ageBadge",
   defaultAgeCountry: "ageCountry",
   defaultAgeBadgeStyle: "ageBadgeStyle",
@@ -616,6 +619,7 @@ export function normalizePersonalPreset<T extends VisualPresetValues>(values: T)
   const v = { ...(values as unknown as Record<string, unknown>) }
   if (v.defaultPosterLayout === undefined) v.defaultPosterLayout = DEFAULT_POSTER_LAYOUT
   if (v.defaultPosterFreshScope === undefined) v.defaultPosterFreshScope = DEFAULT_POSTER_FRESH_SCOPE
+  if (v.defaultPosterLayoutOthers === undefined) v.defaultPosterLayoutOthers = DEFAULT_POSTER_LAYOUT_OTHERS
   if (v.defaultExtraBadgeStyle === undefined) v.defaultExtraBadgeStyle = null
   if (v.defaultAgeBadge === undefined) v.defaultAgeBadge = false
   if (v.defaultAgeCountry === undefined || normalizeCertificationCountry(v.defaultAgeCountry) == null) {
@@ -662,6 +666,7 @@ export function normalizePersonalPreset<T extends VisualPresetValues>(values: T)
     ["defaultVideoFormats", "videoFormats"],
     ["defaultPosterLayout", "posterLayout"],
     ["defaultPosterFreshScope", "posterFreshScope"],
+    ["defaultPosterLayoutOthers", "posterLayoutOthers"],
     ["defaultNetworkLogoFollowTitle", "networkLogoFollowTitle"],
     ["defaultAgeBadgeStyle", "ageBadgeStyle"],
     ["defaultAgeBadge", "ageBadge"],
@@ -812,6 +817,7 @@ const NULL_INHERIT_LANDSCAPE_KEYS = new Set([
   // personal apply path handles their null fallback separately.)
   "posterLayout",
   "posterFreshScope",
+  "posterLayoutOthers",
   // Quality group layout: explicit `null` means inherit the flat on every
   // consumer (`land ?? flat`), exactly like the style above.
   "qualityGroupLayout",
@@ -1100,6 +1106,8 @@ export function withReadyPresetAgeOff(
  *   (including Fresh/Card skins) stays.
  * - landscape: profile `posterLayout = "standard"`; flats stay byte-identical.
  *
+ * Scene looks (Player, Museum…) own their layout the same way: pass `layout`.
+ *
  * Fresh scope, delivery shape and every other key pass through untouched;
  * entering Fresh afterwards still runs its neutral entry reset. Pure;
  * snapshots are editor-shaped records, never persisted here (callers stage
@@ -1109,10 +1117,12 @@ export function withReadyPresetLayoutStandard(
   live: { defaultPosterLayout?: unknown; landscape?: unknown },
   isolated: Record<string, unknown>,
   shape: "portrait" | "landscape",
+  layout: "standard" | SceneLayout = "standard",
 ): Record<string, unknown> {
   if (shape === "landscape") {
     const land = { ...((isolated.landscape ?? {}) as Record<string, unknown>) }
-    land.posterLayout = "standard"
+    land.posterLayout = layout
+    land.posterLayoutOthers = layout
     return { ...isolated, landscape: land }
   }
   const liveLand = ((live.landscape ?? {}) as Record<string, unknown>)
@@ -1126,7 +1136,11 @@ export function withReadyPresetLayoutStandard(
     const eff = (liveLand.posterLayout ?? (live as Record<string, unknown>).defaultPosterLayout) as unknown
     if (eff !== undefined && eff !== null) isoLand.posterLayout = eff
   }
-  return { ...isolated, defaultPosterLayout: "standard", landscape: isoLand }
+  if (isoLand.posterLayoutOthers === undefined || isoLand.posterLayoutOthers === null) {
+    const effOthers = (liveLand.posterLayoutOthers ?? (live as Record<string, unknown>).defaultPosterLayoutOthers) as unknown
+    if (effOthers !== undefined && effOthers !== null) isoLand.posterLayoutOthers = effOthers
+  }
+  return { ...isolated, defaultPosterLayout: layout, defaultPosterLayoutOthers: layout, landscape: isoLand }
 }
 
 /**
@@ -1136,14 +1150,16 @@ export function withReadyPresetLayoutStandard(
  * matching badge visuals never claims a Standard tile. Pure read.
  */
 export function isTargetLayoutStandard(
-  source: { defaultPosterLayout?: unknown; landscape?: unknown },
+  source: { defaultPosterLayout?: unknown; defaultPosterLayoutOthers?: unknown; landscape?: unknown },
   shape: "portrait" | "landscape",
+  layout: "standard" | SceneLayout = "standard",
 ): boolean {
   if (shape === "landscape") {
     const land = ((source.landscape ?? {}) as Record<string, unknown>)
-    return (land.posterLayout ?? source.defaultPosterLayout) === "standard"
+    return (land.posterLayout ?? source.defaultPosterLayout) === layout
+      && (land.posterLayoutOthers ?? source.defaultPosterLayoutOthers ?? "standard") === layout
   }
-  return source.defaultPosterLayout === "standard"
+  return source.defaultPosterLayout === layout && (source.defaultPosterLayoutOthers ?? "standard") === layout
 }
 
 /**
@@ -1170,6 +1186,7 @@ export function withReadyPresetLayoutFresh(
     const land = { ...((isolated.landscape ?? {}) as Record<string, unknown>) }
     land.posterLayout = "fresh"
     land.posterFreshScope = "ranked"
+    land.posterLayoutOthers = "standard"
     return { ...isolated, landscape: land }
   }
   const liveLand = ((live.landscape ?? {}) as Record<string, unknown>)
@@ -1178,11 +1195,15 @@ export function withReadyPresetLayoutFresh(
     const eff = (liveLand.posterLayout ?? (live as Record<string, unknown>).defaultPosterLayout) as unknown
     if (eff !== undefined && eff !== null) isoLand.posterLayout = eff
   }
+  if (isoLand.posterLayoutOthers === undefined || isoLand.posterLayoutOthers === null) {
+    const effOthers = (liveLand.posterLayoutOthers ?? (live as Record<string, unknown>).defaultPosterLayoutOthers) as unknown
+    if (effOthers !== undefined && effOthers !== null) isoLand.posterLayoutOthers = effOthers
+  }
   if (isoLand.posterFreshScope === undefined || isoLand.posterFreshScope === null) {
     const effScope = (liveLand.posterFreshScope ?? (live as Record<string, unknown>).defaultPosterFreshScope) as unknown
     if (effScope !== undefined && effScope !== null) isoLand.posterFreshScope = effScope
   }
-  return { ...isolated, defaultPosterLayout: "fresh", defaultPosterFreshScope: "ranked", landscape: isoLand }
+  return { ...isolated, defaultPosterLayout: "fresh", defaultPosterFreshScope: "ranked", defaultPosterLayoutOthers: "standard", landscape: isoLand }
 }
 
 /**
@@ -1192,14 +1213,15 @@ export function withReadyPresetLayoutFresh(
  * matching badge visuals never claims the Fresh tile. Pure read.
  */
 export function isTargetLayoutFresh(
-  source: { defaultPosterLayout?: unknown; landscape?: unknown },
+  source: { defaultPosterLayout?: unknown; defaultPosterLayoutOthers?: unknown; landscape?: unknown },
   shape: "portrait" | "landscape",
 ): boolean {
   if (shape === "landscape") {
     const land = ((source.landscape ?? {}) as Record<string, unknown>)
     return (land.posterLayout ?? source.defaultPosterLayout) === "fresh"
+      && (land.posterLayoutOthers ?? source.defaultPosterLayoutOthers ?? "standard") === "standard"
   }
-  return source.defaultPosterLayout === "fresh"
+  return source.defaultPosterLayout === "fresh" && (source.defaultPosterLayoutOthers ?? "standard") === "standard"
 }
 
 /**
@@ -1222,6 +1244,7 @@ export const SHAPE_FLAT_TO_LANDSCAPE: Record<string, LandscapeMapKey> = {
   defaultAwardBadgeStyle: "awardBadgeStyle",
   defaultPosterLayout: "posterLayout",
   defaultPosterFreshScope: "posterFreshScope",
+  defaultPosterLayoutOthers: "posterLayoutOthers",
   /** Standalone extra style (profile override, absent = legacy `rs` fallback). */
   defaultExtraBadgeStyle: "extraBadgeStyle",
   /**

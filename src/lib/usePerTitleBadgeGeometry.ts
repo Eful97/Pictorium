@@ -200,10 +200,10 @@ export function usePerTitleBadgeGeometry(identity: string): BadgeDragGeometryAda
           ed.setTopBadgeOffsetY(isLandscape ? (land.topBadgeOffsetY ?? ed.defaultTopBadgeOffsetY) : ed.defaultTopBadgeOffsetY)
           break
         case "extra":
-          // Legacy follow contract: null = inherit the rank slot again.
-          ed.setExtraBadgeScale(null)
-          ed.setExtraBadgeOffsetX(null)
-          ed.setExtraBadgeOffsetY(null)
+          // Back to the global value like every other family; null = follow the rank slot.
+          ed.setExtraBadgeScale(isLandscape ? (land.extraBadgeScale ?? ed.defaultExtraBadgeScale) : ed.defaultExtraBadgeScale)
+          ed.setExtraBadgeOffsetX(isLandscape ? (land.extraBadgeOffsetX ?? ed.defaultExtraBadgeOffsetX) : ed.defaultExtraBadgeOffsetX)
+          ed.setExtraBadgeOffsetY(isLandscape ? (land.extraBadgeOffsetY ?? ed.defaultExtraBadgeOffsetY) : ed.defaultExtraBadgeOffsetY)
           break
         case "genre":
           ed.setGenreBadgeScale(isLandscape ? (land.genreBadgeScale ?? ed.defaultGenreBadgeScale) : ed.defaultGenreBadgeScale)

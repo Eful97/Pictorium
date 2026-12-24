@@ -171,6 +171,7 @@ export function PosterBadgeDragLayer({
   targetLevel = "group",
   adapter,
   modeSlot,
+  onLocked,
   "data-testid": testId,
 }: {
   /** Exact URL of the poster currently displayed (already debounced). */
@@ -202,6 +203,8 @@ export function PosterBadgeDragLayer({
    * semplice di default, avanzata se esiste già una cornice.
    */
   modeSlot?: HTMLElement | null
+  /** Told when the painted layout cannot be edited, so the host hides its tools. */
+  onLocked?: (locked: boolean) => void
   "data-testid"?: string
 }) {
   const { t } = useT()
@@ -258,6 +261,8 @@ export function PosterBadgeDragLayer({
   // While the next render lands, the previous boxes are still the last
   // authority we have: they only draw handles, they never drive values.
   const shown = geometry ?? lastGeometryRef.current
+  const locked = shown?.locked === true
+  useEffect(() => { onLocked?.(locked) }, [locked, onLocked])
   /**
    * FROZEN network (follow OFF + absolute coords): the renderer composes the
    * absolute box verbatim in Standard and Fresh and applies NO relative offset
@@ -1399,7 +1404,7 @@ export function PosterBadgeDragLayer({
     setSelected(normalizeTargets(done.additive ? [...done.base, ...hits] : hits))
   }
 
-  if (!enabled || !shown) return null
+  if (!enabled || !shown || locked) return null
 
   const layout = topBadgeLayout(shown.layout, shown.kind)
   const marqueeRect = marquee

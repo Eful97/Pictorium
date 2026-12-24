@@ -13,7 +13,7 @@ import { PresetThumbnail } from "@/components/settings/VisualPresetsSection"
 import { sharedPresetsEndpoint, type SharedPreset } from "@/components/settings/SharedPresetsSection"
 import { captureVisualPreset, type VisualPresetShape, type VisualPresetValues } from "@/lib/visual-presets"
 import { projectPreset, withTargetExtraCleanup, type ProjectionEditor } from "@/lib/preset-apply-projection"
-import { READY_PRESET_ENTRIES } from "@/lib/ready-visual-presets"
+import { READY_PRESET_ENTRIES, type ReadyPresetLayout } from "@/lib/ready-visual-presets"
 import { requestPresetApply } from "@/lib/community-preset-apply"
 import { requestSettingsTab } from "@/lib/settings-tab"
 
@@ -82,18 +82,18 @@ export function CommunityView() {
   }, [load])
 
   // Built-in ready looks: name/values/flags from the canonical entries.
-  const resolve = useCallback((preset: SharedPreset): { name: string; values: VisualPresetValues; ready?: { fresh: boolean } } | null => {
+  const resolve = useCallback((preset: SharedPreset): { name: string; values: VisualPresetValues; ready?: { layout: ReadyPresetLayout } } | null => {
     if (!preset.builtin) return preset.values ? { name: preset.name, values: preset.values } : null
     const entry = READY_PRESET_ENTRIES.find((candidate) => candidate.id === preset.builtin)
     if (!entry) return null
-    return { name: t(entry.labelKey), values: entry.desired(shape === "portrait"), ready: { fresh: entry.fresh } }
+    return { name: t(entry.labelKey), values: entry.desired(shape === "portrait"), ready: { layout: entry.layout } }
   }, [t, shape])
 
   // Thumbnails = the exact post-apply snapshot (shared projection).
   const live = useMemo(() => ({ ...captureVisualPreset(ed), landscape: ed.landscape }), [ed])
-  const thumbUrl = useCallback((values: VisualPresetValues, ready?: { fresh: boolean }): string | null => {
+  const thumbUrl = useCallback((values: VisualPresetValues, ready?: { layout: ReadyPresetLayout }): string | null => {
     try {
-      const projected = projectPreset(ed as unknown as ProjectionEditor, live, values, shape, !!ready, !!ready, ready?.fresh ?? false)
+      const projected = projectPreset(ed as unknown as ProjectionEditor, live, values, shape, !!ready, !!ready, ready?.layout)
       return buildDefaultsPreviewUrlFromEditor(
         { ...ed, ...withTargetExtraCleanup(projected, shape) } as unknown as PosterEditorCtx,
         { tmdbKey, userId, configToken: localConfigToken, lang, demoMedia: demoMedia ?? null, previewShape: shape, previewFamily: null, neutralSample: true, presetOwned: !ready },

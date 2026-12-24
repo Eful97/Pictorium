@@ -1,7 +1,7 @@
 import type { LandscapeServerDefaults } from "@/lib/server-defaults"
 import type { PosterEditorCtx } from "@/lib/contexts/PosterEditorContext"
 import { type ExtraBadgeFollowRank, type ExtraBadgeStyle, isExtraBadgeStyle, isExtraFollowRank } from "../badge-styles"
-import { effectiveShapeDefaultAge, effectiveShapeDefaultAwardMode, effectiveShapeDefaultFreshScope, effectiveShapeDefaultLayout } from "../poster-layout-resolve"
+import { effectiveShapeDefaultAge, effectiveShapeDefaultAwardMode, effectiveShapeDefaultFreshScope, effectiveShapeDefaultLayoutOthers, effectiveShapeDefaultLayout } from "../poster-layout-resolve"
 import { buildUrlPattern } from "../poster-url"
 
 /**
@@ -76,6 +76,7 @@ export type BuildUrlPatternsEditor = Pick<PosterEditorCtx,
   | "defaultNetworkLogoStyle"
   | "defaultNetworkLogoScale"
   | "defaultPosterFreshScope"
+  | "defaultPosterLayoutOthers"
   | "defaultPosterLayout"
   | "defaultPosterShape"
   | "defaultPreRelease"
@@ -132,6 +133,7 @@ export type BuildUrlPatternsEditor = Pick<PosterEditorCtx,
   | "networkLogoStyle"
   | "networkLogoScale"
   | "posterFreshScope"
+  | "posterLayoutOthers"
   | "posterLayout"
   | "posterShape"
   | "preRelease"
@@ -242,6 +244,7 @@ export function buildUrlPatterns(ed: BuildUrlPatternsEditor, p: BuildUrlPatterns
     defaultNetworkLogoStyle,
     defaultNetworkLogoScale,
     defaultPosterFreshScope,
+    defaultPosterLayoutOthers,
     defaultPosterLayout,
     defaultPosterShape,
     defaultPreRelease,
@@ -298,6 +301,7 @@ export function buildUrlPatterns(ed: BuildUrlPatternsEditor, p: BuildUrlPatterns
     networkLogoStyle,
     networkLogoScale,
     posterFreshScope,
+    posterLayoutOthers,
     posterLayout,
     posterShape,
     preRelease,
@@ -447,6 +451,9 @@ export function buildUrlPatterns(ed: BuildUrlPatternsEditor, p: BuildUrlPatterns
     posterFreshScope: noPreview
       ? effectiveShapeDefaultFreshScope(defaultPosterFreshScope, landscapeDefaults, defaultPosterShape)
       : posterFreshScope,
+    posterLayoutOthers: noPreview
+      ? effectiveShapeDefaultLayoutOthers(defaultPosterLayoutOthers, landscapeDefaults, defaultPosterShape)
+      : posterLayoutOthers,
     logoAlign: noPreview ? (tmplEffAlign ?? undefined) : logoAlign,
     topBadgeScale: noPreview ? defaultTopBadgeScale : topBadgeScale,
     topBadgeOffsetX: noPreview ? defaultTopBadgeOffsetX : topBadgeOffsetX,

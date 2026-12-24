@@ -1106,6 +1106,7 @@ export function SettingsPanel({ setSettingsOpen, exportData, importData, mobile 
             mode="appearance"
             testStaged
             testDirty={session.dirty}
+            previewFamily={previewFamily}
             onPreviewFamilyChange={setPreviewFamily}
             presetsEnabled={false}
           />

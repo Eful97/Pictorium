@@ -2,6 +2,8 @@
 
 import { topFrameApplies } from "@/lib/badge-layout"
 import { AnchorPositionSelector } from "@/components/AnchorPositionSelector"
+import { SceneLayoutNote } from "@/components/SceneLayoutNote"
+import { isOnlySceneLayouts } from "@/lib/poster-layout-resolve"
 import { standardAnchorsReachable } from "@/lib/badge-anchor"
 import { useT } from "@/lib/contexts/TranslationContext"
 import { usePosterEditor } from "@/lib/contexts/PosterEditorContext"
@@ -27,7 +29,7 @@ export function PositionControls() {
   const { t } = useT()
   const ed = usePosterEditor()
   const selectedLogo = usePSelector((v) => v.selectedLogo)
-  const anchorsReachable = standardAnchorsReachable(ed.posterLayout, ed.posterFreshScope)
+  const anchorsReachable = standardAnchorsReachable(ed.posterLayout, ed.posterFreshScope, ed.posterLayoutOthers)
   // Solo ciò che il poster disegna davvero: un elemento spento non ha posizione.
   const flags: EffectiveBadgeFlags = {
     globalBadges: ed.globalBadges,
@@ -110,9 +112,13 @@ export function PositionControls() {
     </div>
   )
 
+  // Scene layouts are fixed compositions: nothing here would move anything.
+  if (isOnlySceneLayouts(ed.posterLayout, ed.posterLayoutOthers)) return <SceneLayoutNote layout={ed.posterLayout} others={ed.posterLayoutOthers} />
+
   return (
     <div className="space-y-3">
       <h3 className="px-1 font-semibold text-zinc-200">{t("ui.position")}</h3>
+      <SceneLayoutNote layout={ed.posterLayout} others={ed.posterLayoutOthers} />
       {!Object.values(show).some(Boolean) && (
         <p className="px-1 text-[11px] text-muted italic leading-tight">{t("ui.positionTabInactive")}</p>
       )}

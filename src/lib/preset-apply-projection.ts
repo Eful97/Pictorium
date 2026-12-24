@@ -1,5 +1,6 @@
 import { clearedExtraForPresetApply } from "./extra-materialize"
 import { withReadyPresetExtraStyleReset } from "./quick-visual-presets"
+import type { ReadyPresetLayout } from "./ready-visual-presets"
 import {
   applyLandscapeIsolated,
   applyPersonalLandscapeIsolated,
@@ -18,6 +19,7 @@ type PresetShape = "portrait" | "landscape"
 export type ProjectionEditor = {
   defaultPosterLayout?: unknown
   defaultPosterFreshScope?: unknown
+  defaultPosterLayoutOthers?: unknown
   defaultAgeBadge?: unknown
   defaultExtraBadgeStyle?: unknown
   landscape?: unknown
@@ -28,7 +30,7 @@ export type ProjectionEditor = {
  * so thumbnails always match what "Apply" stages).
  *
  * - Personal presets (no flags): `personalPresetProjection`.
- * - Ready looks (`ageOff` + `readyPin`, `freshPin` for Fresh): frozen
+ * - Ready looks (`ageOff` + `readyPin`, `layout` for Fresh and the scene layouts): frozen
  *   contract + canonical layout, extra-style reset, age/watch-providers off.
  */
 export function projectPreset(
@@ -38,7 +40,7 @@ export function projectPreset(
   shape: PresetShape,
   ageOff = false,
   readyPin = false,
-  freshPin = false,
+  layout: ReadyPresetLayout = "standard",
 ): VisualPresetValues {
   if (!ageOff && !readyPin) return personalPresetProjection(live, desired, shape)
   const isolated = shape === "landscape" ? applyLandscapeIsolated(live, desired) : applyPortraitIsolated(live, desired)
@@ -48,7 +50,7 @@ export function projectPreset(
   // Ready canonical layout: Standard looks own Standard, Fresh owns
   // Fresh+ranked; the other shape's effective output stays frozen.
   const withLayout = ageOff
-    ? (freshPin ? withReadyPresetLayoutFresh(ed, rest, shape) : withReadyPresetLayoutStandard(ed, rest, shape))
+    ? (layout === "fresh" ? withReadyPresetLayoutFresh(ed, rest, shape) : withReadyPresetLayoutStandard(ed, rest, shape, layout))
     : rest
   // Ready looks return the edited shape to follow-own-rank extra style
   // (live `ed`: the schema-stripped capture drops the standalone key).

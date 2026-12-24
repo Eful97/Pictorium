@@ -46,7 +46,7 @@ const PREMIUM_TIER_RECOLOR: Readonly<Record<string, string>> = {
   [QUALITY_TIER_ICON_FILLS.letters]: premiumAccentHex("gold"),
 }
 
-function loadQualityIconSvg(iconPath: string): Promise<string | null> {
+export function loadQualityIconSvg(iconPath: string): Promise<string | null> {
   const memo = qualityIconMemo.get(iconPath)
   if (memo) return memo
   const p = (async (): Promise<string | null> => {
@@ -87,7 +87,7 @@ function qualityAssetMime(iconPath: string): string | null {
   return null
 }
 
-function loadQualityAssetDataUri(iconPath: string): Promise<string | null> {
+export function loadQualityAssetDataUri(iconPath: string): Promise<string | null> {
   const memo = qualityAssetMemo.get(iconPath)
   if (memo) return memo
   const p = (async (): Promise<string | null> => {

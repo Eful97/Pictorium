@@ -58,19 +58,34 @@ export function isPosterShape(value: unknown): value is PosterShape {
  * "fresh" via fresh-layout.ts (shade + glass numeral + meta column),
  * reusing the standard base/blur/chrome.
  */
-export const POSTER_LAYOUTS = ["standard", "fresh", "provider-glass", "nuvio", "stremio"] as const
+export const SCENE_LAYOUTS = ["player", "museo", "trittico", "arco", "manifesto", "pellicola"] as const
+export type SceneLayout = (typeof SCENE_LAYOUTS)[number]
+
+export function isSceneLayout(value: unknown): value is SceneLayout {
+  return (SCENE_LAYOUTS as readonly unknown[]).includes(value)
+}
+
+export const POSTER_LAYOUTS = ["standard", "fresh", "provider-glass", "nuvio", "stremio", ...SCENE_LAYOUTS] as const
 export type PosterLayout = (typeof POSTER_LAYOUTS)[number]
 
 export const DEFAULT_POSTER_LAYOUT: PosterLayout = "standard"
 
 export function isPosterLayout(value: unknown): value is PosterLayout {
-  return (
-    value === "standard" ||
-    value === "fresh" ||
-    value === "provider-glass" ||
-    value === "nuvio" ||
-    value === "stremio"
-  )
+  return (POSTER_LAYOUTS as readonly unknown[]).includes(value)
+}
+
+/**
+ * Layout for titles OUTSIDE the chart (query `layoutOthers`, mapping/config/
+ * defaults `posterLayoutOthers`): applies when `posterLayout` needs a rank the
+ * title does not have. Card skins are excluded (built around the numeral).
+ */
+export const POSTER_OTHER_LAYOUTS = ["standard", "fresh", ...SCENE_LAYOUTS] as const
+export type PosterOtherLayout = (typeof POSTER_OTHER_LAYOUTS)[number]
+
+export const DEFAULT_POSTER_LAYOUT_OTHERS: PosterOtherLayout = "standard"
+
+export function isPosterOtherLayout(value: unknown): value is PosterOtherLayout {
+  return (POSTER_OTHER_LAYOUTS as readonly unknown[]).includes(value)
 }
 
 /**
@@ -473,6 +488,8 @@ export interface Mapping extends BadgeGeometryFields<number | null>, FrameFields
    * per-formato del layout (flat + profilo `landscape`).
    */
   posterFreshScope?: PosterFreshScope | null
+  /** Layout dei titoli fuori classifica (assente = segue i default). */
+  posterLayoutOthers?: PosterOtherLayout | null
   /**
    * Layout del gruppo qualità per-titolo ("stacked" = colonna storica,
    * "row" = orizzontale max 2 per riga). Stessa regola per-formato del layout
@@ -550,6 +567,8 @@ export interface LandscapeSettings extends BadgeGeometryFields<number | null> {
   posterLayout?: PosterLayout | null
   /** Fresh apply scope ("ranked" = default: solo con rank; "all" = override esplicito). */
   posterFreshScope?: PosterFreshScope | null
+  /** Layout dei titoli fuori classifica (assente = segue i default). */
+  posterLayoutOthers?: PosterOtherLayout | null
   /** Layout del gruppo qualità ("stacked" = colonna storica, "row" = orizzontale). */
   qualityGroupLayout?: QualityGroupLayout | null
   /** Il network segue il titolo (default true). False + nox/noy = assoluta landscape. Null/assente = eredita. */
@@ -718,6 +737,7 @@ export function effectiveMappingForShape(mapping: Mapping | null, shape: PosterS
     separateRatingsStyle: l.separateRatingsStyle ?? mapping.separateRatingsStyle,
     posterLayout: l.posterLayout ?? mapping.posterLayout,
     posterFreshScope: l.posterFreshScope ?? mapping.posterFreshScope,
+    posterLayoutOthers: l.posterLayoutOthers ?? mapping.posterLayoutOthers,
     qualityGroupLayout: l.qualityGroupLayout ?? mapping.qualityGroupLayout,
     ...overlayBadgeGeometry(["networkLogo"], l, mapping),
     networkLogoFollowTitle: l.networkLogoFollowTitle ?? mapping.networkLogoFollowTitle,

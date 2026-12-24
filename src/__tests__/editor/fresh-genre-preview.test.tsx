@@ -105,8 +105,16 @@ function renderPanel() {
   return view
 }
 
+/** Under Fresh the style cards show only for the kind of title left on Standard. */
+function pickFallbackLayout() {
+  const button = screen.getAllByTestId("layout-target-others").find((b) => b.closest("[hidden]") === null)
+  expect(button, "visible fallback layout button").toBeTruthy()
+  fireEvent.click(button!)
+}
+
 function openBadgeTab() {
   fireEvent.click(screen.getByRole("tab", { name: "ui.settingsTabBadge" }))
+  pickFallbackLayout()
 }
 
 /** Visible genre-style card (the three five-tab instances stay mounted; the
@@ -254,6 +262,7 @@ describe("SettingsPanel: Fresh genre-style interaction previews standard, stages
     expect(lastPreviewUrl().get("layout")).toBe("fresh")
     expect(puts.length).toBe(putsAfterMount)
 
+    pickFallbackLayout()
     // Re-select bar so the explicit Save carries a changed style.
     fireEvent.pointerDown(genreOption(visibleGenreWrap(), "ui.bar"))
     fireEvent.click(genreOption(visibleGenreWrap(), "ui.bar"))

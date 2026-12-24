@@ -123,7 +123,7 @@ describe("preset wizard flow data", () => {
 
   it("asks a style only after a positive answer on a styled badge", () => {
     expect(styleFamiliesFor("rank", answers({ rank: false }))).toEqual([])
-    expect(styleFamiliesFor("rank", answers({ rank: true }))).toEqual(["rank"])
+    expect(styleFamiliesFor("layout", answers({ rank: true }))).toEqual(["rank"])
   })
 
   it("asks the genre/year/rating badge style once, when its content is final", () => {
@@ -180,5 +180,26 @@ describe("preset wizard flow data", () => {
   it("genre answer drives the genre badge", () => {
     expect(buildWizardValues(base, answers({ genre: true }))).toMatchObject({ defaultBadgeGenre: true, defaultGlobalBadges: true })
     expect(buildWizardValues(base, answers({ genre: false })).defaultBadgeGenre).toBe(false)
+  })
+})
+
+describe("preset wizard layouts", () => {
+  it("writes both layouts, and the fallback everywhere when no title is ranked", () => {
+    expect(buildWizardValues(base, answers({ rank: true, posterLayout: "manifesto", posterLayoutOthers: "museo" })))
+      .toMatchObject({ defaultPosterLayout: "manifesto", defaultPosterLayoutOthers: "museo" })
+    expect(buildWizardValues(base, answers({ rank: false, posterLayout: "manifesto", posterLayoutOthers: "museo" })))
+      .toMatchObject({ defaultPosterLayout: "museo", defaultPosterLayoutOthers: "museo" })
+  })
+
+  it("asks styles, blur and type icon only while a title can show them", () => {
+    const scenes = answers({ rank: true, extra: true, qual: true, posterLayout: "player", posterLayoutOthers: "arco" })
+    expect(activeQuestions(WIZARD_FULL_QUESTIONS, scenes)).not.toContain("atmo")
+    expect(activeQuestions(WIZARD_FULL_QUESTIONS, scenes)).not.toContain("type")
+    expect(styleFamiliesFor("layout", scenes)).toEqual([])
+    expect(styleFamiliesFor("qual", scenes)).toEqual([])
+    const mixed = { ...scenes, posterLayoutOthers: "standard" as const }
+    expect(activeQuestions(WIZARD_FULL_QUESTIONS, mixed)).toContain("atmo")
+    expect(styleFamiliesFor("layout", mixed)).toEqual([])
+    expect(styleFamiliesFor("qual", mixed)).toEqual(["qual"])
   })
 })

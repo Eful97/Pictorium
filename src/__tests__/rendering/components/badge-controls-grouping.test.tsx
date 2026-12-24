@@ -60,8 +60,8 @@ beforeEach(() => {
   vi.stubGlobal("fetch", vi.fn(async () => ({ ok: false, json: async () => ({}) })))
 })
 
-describe("BadgeControls families: six groups, each control exactly once", () => {
-  it("renders the six families exactly once with the shared card layout", () => {
+describe("BadgeControls families: seven groups, each control exactly once", () => {
+  it("renders the seven families exactly once with the shared card layout", () => {
     renderEditor()
     const ids = [
       "badge-family-genre",
@@ -69,6 +69,7 @@ describe("BadgeControls families: six groups, each control exactly once", () => 
       "badge-family-seasonal",
       "badge-family-extra",
       "badge-family-quality",
+      "badge-family-layout",
       "badge-family-common",
     ]
     for (const id of ids) expect(family(id)).toBeInTheDocument()
@@ -81,7 +82,7 @@ describe("BadgeControls families: six groups, each control exactly once", () => 
     // the Lab "Use for title" handoff instead. The Lab page, the saved
     // mappings and the rendering are untouched.
     expect(screen.queryByTestId("badge-family-presets")).toBeNull()
-    expect(document.querySelectorAll('[data-testid^="badge-family-"]')).toHaveLength(6)
+    expect(document.querySelectorAll('[data-testid^="badge-family-"]')).toHaveLength(7)
   })
 
   it("genre/year/ratings family owns activation, style/font and rating sources", () => {
@@ -97,15 +98,15 @@ describe("BadgeControls families: six groups, each control exactly once", () => 
     expect(within(genre).getByText("ui.ratingSources")).toBeInTheDocument()
   })
 
-  it("ranking family owns the master plus Nastro/Numero/Badge/Fresh/Card", () => {
+  it("ranking family owns the master plus Nastro/Numero/Badge", () => {
     renderEditor()
     const ranking = family("badge-family-ranking")
     expect(within(ranking).getByRole("switch", { name: "ui.topBadge" })).toBeInTheDocument()
     expect(screen.getAllByRole("switch", { name: "ui.topBadge" })).toHaveLength(1)
     expect(within(ranking).getByText("ui.singleBadgeHint")).toBeInTheDocument()
     const appearance = within(ranking).getByRole("radiogroup", { name: "ui.rankFamily" })
-    expect(within(appearance).getAllByRole("radio")).toHaveLength(5)
-    for (const name of ["ui.ribbon", "ui.number", "ui.badgeSection", "ui.posterLayoutGroupedFresh", "ui.posterLayoutGroupedCard"]) {
+    expect(within(appearance).getAllByRole("radio")).toHaveLength(3)
+    for (const name of ["ui.ribbon", "ui.number", "ui.badgeSection"]) {
       expect(within(appearance).getByRole("radio", { name })).toBeInTheDocument()
     }
   })
@@ -172,6 +173,7 @@ describe("BadgeControls families: approved DOM order genre/ranking/extra/quality
       "badge-family-ranking",
       "badge-family-extra",
       "badge-family-quality",
+      "badge-family-layout",
       "badge-family-common",
       "badge-family-seasonal",
     ])

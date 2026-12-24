@@ -353,10 +353,10 @@ describe("per-title unified ranking presentation (BadgeControls)", () => {
   function presentationGroup(): HTMLElement {
     // Single exclusive group (replaces the old separate ui.posterLayout card
     // and the legacy 3-choice rank group): exactly one radio checked.
-    return within(screen.getByTestId("ranking-presentation")).getByRole("radiogroup", { name: "ui.rankFamily" })
+    return screen.getByRole("radiogroup", { name: "ui.rankFamily" })
   }
 
-  it("single exclusive 5-choice group, no separate layout card, no scope dropdown", () => {
+  it("rank looks and layout are separate choices, no legacy layout card, no scope dropdown", () => {
     renderEditor()
     // The old separate layout card (and its scope dropdown) is gone.
     expect(screen.queryByTestId("poster-layout-card")).toBeNull()
@@ -365,8 +365,8 @@ describe("per-title unified ranking presentation (BadgeControls)", () => {
     expect(screen.queryByTestId("fresh-scope-select")).toBeNull()
     const group = presentationGroup()
     const options = within(group).getAllByRole("radio")
-    expect(options).toHaveLength(5)
-    for (const name of ["ui.ribbon", "ui.number", "ui.badgeSection", "ui.posterLayoutGroupedFresh", "ui.posterLayoutGroupedCard"]) {
+    expect(options).toHaveLength(3)
+    for (const name of ["ui.ribbon", "ui.number", "ui.badgeSection"]) {
       expect(within(group).getByRole("radio", { name })).toBeInTheDocument()
     }
     // Seeded Standard+Nastro: exactly one checked (Nastro).
@@ -376,7 +376,7 @@ describe("per-title unified ranking presentation (BadgeControls)", () => {
       "true",
     )
     // Card skins stay hidden until Card is selected.
-    expect(screen.queryByTestId("poster-layout-skins")).toBeNull()
+    expect(screen.queryByTestId("layout-card-skins")).toBeNull()
   })
 
   it("switching to Fresh stages fresh+ranked with the enter-once offset reset; scales intact, back is one-way", async () => {
@@ -396,7 +396,7 @@ describe("per-title unified ranking presentation (BadgeControls)", () => {
       top: ctx().topBadgeScale,
       genreScale: ctx().genreBadgeScale,
     }
-    fireEvent.click(within(presentationGroup()).getByRole("radio", { name: "ui.posterLayoutGroupedFresh" }))
+    fireEvent.click(screen.getByTestId("layout-option-fresh"))
     expect(ctx().posterLayout).toBe("fresh")
     expect(ctx().posterFreshScope).toBe("ranked")
     // Enter-once reset: only the four offsets neutralized (per-title plain
@@ -413,12 +413,12 @@ describe("per-title unified ranking presentation (BadgeControls)", () => {
     expect(ctx().logoScaleExplicit).toBe(true)
     expect(ctx().topBadgeScale).toBe(before.top)
     expect(ctx().genreBadgeScale).toBe(before.genreScale)
-    // Switching back via Nastro restores Standard without restoring offsets.
+    // Switching back to Standard restores it Standard without restoring offsets.
     fireEvent.click(
-      within(presentationGroup()).getByRole("radio", { name: "ui.ribbon" }),
+      screen.getByTestId("layout-option-standard"),
     )
     expect(ctx().posterLayout).toBe("standard")
-    expect(ctx().rankingBadgeStyle).toBe("netflix")
+    expect(ctx().rankingBadgeStyle).toBe(before.rank)
     expect(ctx().genreBadgeOffsetX).toBe(0)
     expect(ctx().genreBadgeOffsetY).toBe(0)
     expect(ctx().logoOffsetX).toBe(0)
@@ -720,6 +720,7 @@ describe("save freezes the layout per shape", () => {
           posterShape: shape,
           posterLayout: layout,
           posterFreshScope: "all",
+          posterLayoutOthers: "standard",
           defaultSashOrder: null,
         })
         save = saveConfig

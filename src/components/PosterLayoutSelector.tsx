@@ -11,7 +11,7 @@ import { isCardSkin, type CardSkin } from "@/lib/card-layout-skins"
 // intact (contract P1); this selector only exposes the choice.
 const LAYOUTS = ["standard", "fresh", "provider-glass", "nuvio", "stremio"] as const satisfies readonly PosterLayout[]
 
-const LAYOUT_LABELS: Record<PosterLayout, string> = {
+const LAYOUT_LABELS: Record<(typeof LAYOUTS)[number], string> = {
   standard: "ui.posterLayoutStandard",
   fresh: "ui.posterLayoutFresh",
   "provider-glass": "ui.posterLayoutProviderGlass",

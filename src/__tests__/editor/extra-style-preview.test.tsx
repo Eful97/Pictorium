@@ -392,6 +392,13 @@ describe("colored is always offered in both extra style selectors", () => {
   })
 })
 
+/** Under Fresh the style cards show only for the kind of title left on Standard. */
+function pickFallbackLayout() {
+  const button = screen.getAllByTestId("layout-target-others").find((b) => b.closest("[hidden]") === null)
+  expect(button, "visible fallback layout button").toBeTruthy()
+  fireEvent.click(button!)
+}
+
 describe("SettingsPanel: Fresh stays staged while the extra sample previews xbs", () => {
   function renderPanel() {
     const p = probe()
@@ -428,6 +435,7 @@ describe("SettingsPanel: Fresh stays staged while the extra sample previews xbs"
     const putsAfterMount = puts.length
     // Appearance tab owns the standalone extra style card.
     fireEvent.click(screen.getByRole("tab", { name: "ui.settingsTabBadge" }))
+    pickFallbackLayout()
     const wrap = visibleExtraWrap()
     const vetro = extraOption(wrap, "ui.vetro")
     fireEvent.pointerDown(vetro)
@@ -474,6 +482,7 @@ describe("SettingsPanel: Fresh stays staged while the extra sample previews xbs"
       await vi.advanceTimersByTimeAsync(600)
     })
     fireEvent.click(screen.getByRole("tab", { name: "ui.settingsTabBadge" }))
+    pickFallbackLayout()
     const wrap = visibleExtraWrap()
     const bordo = extraOption(wrap, "ui.bordo")
     fireEvent.pointerDown(bordo)

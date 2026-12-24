@@ -868,6 +868,7 @@ describe("save freezes the scope per shape", () => {
           posterShape: shape,
           posterLayout: "fresh",
           posterFreshScope: scope,
+          posterLayoutOthers: "standard",
           defaultSashOrder: null,
         })
         save = saveConfig

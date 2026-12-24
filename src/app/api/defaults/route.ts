@@ -17,7 +17,7 @@ import { z } from "zod"
 const PRE_EFFECTS_SCHEMA = z.string().regex(/^(0|[bgl]{1,3})$/)
 import { MAX_DISABLED_NETWORKS } from "@/lib/network-keys"
 import { BADGE_STYLES, RANKING_BADGE_STYLES, QUALITY_BADGE_STYLES, AGE_BADGE_STYLES, AWARD_BADGE_MODES, BADGE_FONTS, SEPARATE_RATINGS_STYLES, EXTRA_BADGE_STYLES, EXTRA_BADGE_FOLLOW_RANK } from "@/lib/badge-styles"
-import { POSTER_LAYOUTS, POSTER_FRESH_SCOPES, NETWORK_LOGO_POSITIONS, NETWORK_LOGO_STYLES } from "@/lib/types"
+import { POSTER_LAYOUTS, POSTER_FRESH_SCOPES, POSTER_OTHER_LAYOUTS, NETWORK_LOGO_POSITIONS, NETWORK_LOGO_STYLES } from "@/lib/types"
 import { QUALITY_GROUP_LAYOUTS, THUMBNAIL_BADGE_STYLES } from "@/lib/badge-styles"
 import { readJsonBody, BodyTooLargeError, DEFAULT_MAX_BODY_BYTES } from "@/lib/read-body"
 import { envWithFallback } from "@/lib/env-compat"
@@ -213,6 +213,7 @@ const defaultsSchema = z.object({
   posterLayout: z.enum(POSTER_LAYOUTS).optional(),
   /** Fresh apply scope (flat): absent = all historic render. */
   posterFreshScope: z.enum(POSTER_FRESH_SCOPES).optional(),
+  posterLayoutOthers: z.enum(POSTER_OTHER_LAYOUTS).optional(),
   /** Quality group layout (flat): absent = stacked historic column. */
   qualityGroupLayout: z.enum(QUALITY_GROUP_LAYOUTS).optional(),
   logoAlign: z.enum(["left", "center"]).nullable().optional(),
@@ -295,6 +296,7 @@ const defaultsSchema = z.object({
     separateRatingsStyle: z.enum(SEPARATE_RATINGS_STYLES).optional(),
     posterLayout: z.enum(POSTER_LAYOUTS).optional(),
     posterFreshScope: z.enum(POSTER_FRESH_SCOPES).optional(),
+    posterLayoutOthers: z.enum(POSTER_OTHER_LAYOUTS).optional(),
     qualityGroupLayout: z.enum(QUALITY_GROUP_LAYOUTS).optional(),
     ...badgeGeometryShape(["networkLogo"], defaultsBadgeGeometry),
     badgeStyle: z.enum(BADGE_STYLES).optional(),

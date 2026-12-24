@@ -15,7 +15,7 @@ import type { DefaultsPreviewFamily } from "@/lib/poster-url"
 import { captureVisualPreset, type VisualPreset } from "@/lib/visual-presets"
 import {
   DEFAULT_WIZARD_ANSWERS, WIZARD_FULL_QUESTIONS, WIZARD_SHORT_QUESTIONS,
-  activeQuestions, buildWizardValues, styleFamiliesFor,
+  activeQuestions, buildWizardValues, styleFamiliesFor, usedLayouts,
   type WizardAnswers, type WizardAtmo, type WizardNet, type WizardQuestionId, type WizardStyleFamily,
 } from "@/lib/preset-wizard"
 import { BadgeStyleSelector } from "@/components/ui"
@@ -29,7 +29,7 @@ import {
   RankingAppearanceSelector, legacyExtraStyleForRank, rankingAppearanceValue, rankVariantValue, resolveRankVariant,
   resolveRankingAppearance, resolveRibbonVariant, ribbonVariantValue,
 } from "@/components/RankingAppearanceSelector"
-import { isCardSkin, type CardSkin } from "@/lib/card-layout-skins"
+import { PosterLayoutPicker, layoutLabelKey } from "@/components/PosterLayoutPicker"
 import { NetworkLogoStyleSelector } from "@/components/NetworkLogoStyleSelector"
 import type { NetworkLogoStyle } from "@/lib/types"
 import { extraOptions } from "@/components/settings/badge-defaults/extra-style-options"
@@ -58,6 +58,7 @@ const QUESTION_KEYS: Record<WizardQuestionId, { q: string; hint?: string }> = {
   rateSources: { q: "ui.presetWizardQSources", hint: "ui.presetWizardQSourcesHint" },
   pre: { q: "ui.preRelease", hint: "ui.preReleaseHint" },
   type: { q: "ui.presetWizardQType", hint: "ui.presetWizardQTypeHint" },
+  layout: { q: "ui.presetWizardQLayout", hint: "ui.presetWizardQLayoutHint" },
   rank: { q: "ui.presetWizardQRank", hint: "ui.presetWizardQRankHint" },
   extra: { q: "ui.presetWizardQExtra", hint: "ui.presetWizardQExtraHint" },
   genre: { q: "ui.presetWizardQGenre" },
@@ -119,30 +120,38 @@ export function PresetWizardBody({ mode, onFinished }: { mode: "setup" | "full";
   const [busy, setBusy] = useState(false)
   const [imgFailed, setImgFailed] = useState(false)
 
+  /** Titles the layout question is showing: with a rank, or the fallback. */
+  const [layoutTarget, setLayoutTarget] = useState<"ranked" | "others">("ranked")
+
   const base = useMemo(() => captureVisualPreset(ed), [ed])
   const values = useMemo(() => buildWizardValues(base, answers), [base, answers])
   // The demo title is not ranked/flagged: force the sample that shows the badge being asked about.
   const currentQ = phase === "ask" || phase === "style" ? flow[idx] : null
   const family = phase === "style" ? styleFamiliesFor(flow[idx], answers)[styleIdx] ?? null : null
   const previewFamily: DefaultsPreviewFamily | null =
-    currentQ === "rank" ? "rank"
+    currentQ === "rank" || family === "rank" ? "rank"
     : currentQ === "extra" ? "extra"
     : currentQ === "pre" ? "pre"
     : family === "rateCompact" ? "genre"
     : currentQ === "rate" || currentQ === "rateMode" || currentQ === "rateSources" ? (answers.rate === "separate" ? "ratings" : "genre")
     : currentQ === "qual" ? "quality"
     : null
+  // A title without a rank shows the fallback layout: needed while choosing it, and while styling
+  // badges when ranked titles use a layout that ignores the styles.
+  const showFallback = answers.rank && (currentQ === "layout" && phase === "ask" ? layoutTarget === "others"
+    : phase === "style" && (answers.posterLayout ?? "standard") !== "standard")
+  const previewValues = useMemo(() => (showFallback ? buildWizardValues(base, { ...answers, rank: false }) : values), [showFallback, base, answers, values])
   const previewUrl = useMemo(() => {
     if (phase === "key") return null
     try {
       const built = buildDefaultsPreviewUrlFromEditor(
-        { ...ed, ...values } as unknown as PosterEditorCtx,
+        { ...ed, ...previewValues } as unknown as PosterEditorCtx,
         { tmdbKey, userId, configToken: localConfigToken, lang, demoMedia, previewShape: "portrait", previewFamily, neutralSample: !demoMedia, presetOwned: true },
       ).url
       // The demo title has no chart position: give the ranking badge a sample so every style shows.
-      return values.defaultRankingBadges && previewFamily !== "pre" ? `${built}&rank=${PREVIEW_SAMPLE_RANK}` : built
+      return previewValues.defaultRankingBadges && previewFamily !== "pre" ? `${built}&rank=${PREVIEW_SAMPLE_RANK}` : built
     } catch { return null }
-  }, [phase, ed, values, tmdbKey, userId, localConfigToken, lang, previewFamily, demoMedia])
+  }, [phase, ed, previewValues, tmdbKey, userId, localConfigToken, lang, previewFamily, demoMedia])
   useEffect(() => { setImgFailed(false) }, [previewUrl])
 
   const q = flow[idx]
@@ -197,7 +206,7 @@ export function PresetWizardBody({ mode, onFinished }: { mode: "setup" | "full";
     else if (idx > 0) setIdx(idx - 1)
   }
   const canGoBack = phase === "style" || phase === "name" || (phase === "ask" && (fromReview || idx > 0))
-  const canProceed = answered.has(q) || q === "rateSources"
+  const canProceed = answered.has(q) || q === "rateSources" || q === "layout"
 
   const submitKey = () => {
     const v = keyInput.trim()
@@ -227,6 +236,7 @@ export function PresetWizardBody({ mode, onFinished }: { mode: "setup" | "full";
 
   const answerText = (key: WizardQuestionId): string => {
     switch (key) {
+      case "layout": return usedLayouts(answers).map((l) => t(layoutLabelKey(l))).join(" / ")
       case "atmo": return answers.atmo ? t(ATMO_KEYS[answers.atmo].label) : "—"
       case "net": return t(NET_KEYS[answers.net].label)
       case "rate": return t(answers.rate !== "none" ? "ui.presetWizardYes" : "ui.presetWizardNo")
@@ -247,7 +257,7 @@ export function PresetWizardBody({ mode, onFinished }: { mode: "setup" | "full";
     </div>
   )
 
-  const yesNo = (key: Exclude<WizardQuestionId, "rateMode" | "atmo" | "rateSources" | "net">) => (
+  const yesNo = (key: Exclude<WizardQuestionId, "rateMode" | "atmo" | "layout" | "rateSources" | "net">) => (
     <>
       {[true, false].map((v) => (
         <button
@@ -267,12 +277,7 @@ export function PresetWizardBody({ mode, onFinished }: { mode: "setup" | "full";
   const rankStyle = (answers.styles.rank ?? base.defaultRankingBadgeStyle) as RankingBadgeStyle
   const ribbonEnabled = answers.ribbonEnabled ?? base.defaultRibbonEnabled
   const ribbonSide = answers.ribbonSide ?? base.defaultRibbonSide
-  // Ranking presentation, same rules as the Badge tab (Fresh / Card / classic looks).
-  const layout = answers.posterLayout ?? "standard"
-  const [rememberedSkin, setRememberedSkin] = useState<CardSkin>("provider-glass")
   const appearance = resolveRankingAppearance({ rankingBadgeStyle: rankStyle, ribbonEnabled })
-  const presentation = layout === "fresh" ? "fresh" : isCardSkin(layout) ? "card" : appearance
-  const setLayout = (posterLayout: WizardAnswers["posterLayout"]) => setAnswers((a) => ({ ...a, posterLayout }))
   const setRank = (v: { rankingBadgeStyle: RankingBadgeStyle; ribbonEnabled: boolean }) =>
     setAnswers((a) => ({ ...a, styles: { ...a.styles, rank: v.rankingBadgeStyle }, ribbonEnabled: v.ribbonEnabled }))
   const extraRaw = answers.styles.extra ?? base.defaultExtraBadgeStyle
@@ -290,15 +295,6 @@ export function PresetWizardBody({ mode, onFinished }: { mode: "setup" | "full";
             onVariant={(v) => setRank(rankVariantValue(v))}
             onRibbonVariant={(v) => setRank(ribbonVariantValue(v))}
             onSide={(s) => setAnswers((a) => ({ ...a, ribbonSide: s }))}
-            presentation={presentation}
-            onPresentation={(p) => {
-              if (p === "fresh") { setLayout("fresh"); return }
-              if (p === "card") { setLayout(isCardSkin(layout) ? layout : rememberedSkin); return }
-              setLayout("standard")
-              setRank(rankingAppearanceValue(p))
-            }}
-            cardSkin={isCardSkin(layout) ? layout : rememberedSkin}
-            onCardSkin={(skin) => { setRememberedSkin(skin); setLayout(skin) }}
           />
         )
       case "extra":
@@ -371,6 +367,14 @@ export function PresetWizardBody({ mode, onFinished }: { mode: "setup" | "full";
                 desc: v === "compact" ? "ui.presetWizardRateCompactDesc" : "ui.presetWizardRateSeparateDesc",
               })),
               (v) => answer({ rate: v }),
+            ) : q === "layout" ? (
+              <div className="mt-4">
+                <PosterLayoutPicker
+                  layout={answers.posterLayout} others={answers.posterLayoutOthers} fallbackOnly={!answers.rank}
+                  target={layoutTarget} onTarget={setLayoutTarget}
+                  onChange={(v) => answer(answers.rank ? { posterLayout: v.layout, posterLayoutOthers: v.others } : { posterLayoutOthers: v.others })}
+                />
+              </div>
             ) : q === "atmo" ? cards(
               (["clean", "soft", "cinema"] as const).map((v) => ({ v, on: answers.atmo === v, ...ATMO_KEYS[v] })),
               (v) => answer({ atmo: v }),

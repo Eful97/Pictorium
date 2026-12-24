@@ -5,7 +5,7 @@ import { BADGE_FRAME_FAMILIES, BADGE_FRAME_REGISTRY, frameShapeApplies } from "@
 import { sanitizeEpisodeThumbnailStills } from "../episode-stills"
 import { defaultFadeForPoster, defaultHeightForPoster } from "../gradient-presets"
 import { autoLogoSelection, logoEffectiveAutoScale } from "../logo-selection"
-import { resolveOpenPosterFreshScope, resolveOpenPosterLayout } from "../poster-layout-resolve"
+import { resolveOpenPosterFreshScope, resolveOpenPosterLayoutOthers, resolveOpenPosterLayout } from "../poster-layout-resolve"
 import { TEXT_LOGO_DEFAULT_FONT, resolveAutoWordmark } from "../text-logo"
 import { isTvdbArtworkUrl } from "../tvdb-gallery-types"
 import { type Mapping, type PosterShape, type SearchResult, type TMDBImage, effectiveMappingForShape } from "../types"
@@ -31,6 +31,7 @@ export type ApplyLoadedSelectionImplEditor = Pick<PosterEditorCtx,
   | "defaultNetworkLogoPosition"
   | "defaultNetworkLogoStyle"
   | "defaultPosterFreshScope"
+  | "defaultPosterLayoutOthers"
   | "defaultPosterLayout"
   | "defaultPosterShape"
   | "defaultQualityAnchor"
@@ -91,6 +92,7 @@ export function applyLoadedSelectionImpl(ed: ApplyLoadedSelectionImplEditor, p: 
     defaultNetworkLogoPosition,
     defaultNetworkLogoStyle,
     defaultPosterFreshScope,
+    defaultPosterLayoutOthers,
     defaultPosterLayout,
     defaultPosterShape,
     defaultQualityAnchor,
@@ -140,6 +142,7 @@ export function applyLoadedSelectionImpl(ed: ApplyLoadedSelectionImplEditor, p: 
   // Scope aperto (mapping effettivo > default effettivo di formato):
   // guida l'auto EFFETTIVO col rank (mai 100 baked sui no-rank).
   const openScope = resolveOpenPosterFreshScope(existing ?? null, openShape, defaultPosterFreshScope, landscapeDefaults ?? null)
+  const openOthers = resolveOpenPosterLayoutOthers(existing ?? null, openShape, defaultPosterLayoutOthers, landscapeDefaults ?? null)
   // True quando il ramo auto-logo sotto ha già impostato la scala (con le
   // dimensioni del logo): il reconciler dopo non deve clobberarla con
   // l'auto senza dimensioni.
@@ -195,7 +198,7 @@ export function applyLoadedSelectionImpl(ed: ApplyLoadedSelectionImplEditor, p: 
         if (shapeDefault != null) setLogoScale(shapeDefault)
         else {
           setLogoScale(
-            logoEffectiveAutoScale(autoLogo, { posterLayout: openLayout, posterFreshScope: openScope, displayedRank: null }),
+            logoEffectiveAutoScale(autoLogo, { posterLayout: openLayout, posterFreshScope: openScope, posterLayoutOthers: openOthers, displayedRank: null }),
             { auto: true },
           )
         }
@@ -211,7 +214,7 @@ export function applyLoadedSelectionImpl(ed: ApplyLoadedSelectionImplEditor, p: 
     if (savedOrDefault != null) setLogoScale(savedOrDefault)
     else if (!scaledByAutoLogo) {
       setLogoScale(
-        logoEffectiveAutoScale(null, { posterLayout: openLayout, posterFreshScope: openScope, displayedRank: null }),
+        logoEffectiveAutoScale(null, { posterLayout: openLayout, posterFreshScope: openScope, posterLayoutOthers: openOthers, displayedRank: null }),
         { auto: true },
       )
     }
@@ -287,7 +290,7 @@ export function applyLoadedSelectionImpl(ed: ApplyLoadedSelectionImplEditor, p: 
         if (cleanDefault != null) setLogoScale(cleanDefault)
         else {
           setLogoScale(
-            logoEffectiveAutoScale(autoLogo, { posterLayout: openLayout, posterFreshScope: openScope, displayedRank: null }),
+            logoEffectiveAutoScale(autoLogo, { posterLayout: openLayout, posterFreshScope: openScope, posterLayoutOthers: openOthers, displayedRank: null }),
             { auto: true },
           )
         }
@@ -356,7 +359,7 @@ export function applyLoadedSelectionImpl(ed: ApplyLoadedSelectionImplEditor, p: 
         if (landDefault != null) setLogoScale(landDefault)
         else {
           setLogoScale(
-            logoEffectiveAutoScale(autoLogo, { posterLayout: openLayout, posterFreshScope: openScope, displayedRank: null }),
+            logoEffectiveAutoScale(autoLogo, { posterLayout: openLayout, posterFreshScope: openScope, posterLayoutOthers: openOthers, displayedRank: null }),
             { auto: true },
           )
         }

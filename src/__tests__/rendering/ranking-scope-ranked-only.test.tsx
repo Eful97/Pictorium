@@ -485,43 +485,36 @@ describe("ranked-only scope (SettingsPanel Rankings UI)", () => {
     // exclusive presentation group — no separate layout card anywhere.
     const rankings = activeBadgePanel()
     expect(within(rankings).queryByTestId("poster-layout-card")).toBeNull()
-    const group = within(rankings).getByTestId("ranking-presentation")
-    const primary = within(group).getByRole("radiogroup", { name: "ui.rankFamily" })
+    const primary = within(rankings).getByTestId("layout-grid")
     const options = within(primary).getAllByRole("radio")
-    expect(options).toHaveLength(5)
-    for (const name of ["ui.ribbon", "ui.number", "ui.badgeSection", "ui.posterLayoutGroupedFresh", "ui.posterLayoutGroupedCard"]) {
-      expect(within(primary).getByRole("radio", { name })).toBeInTheDocument()
-    }
-    expect(within(primary).getByRole("radio", { name: "ui.posterLayoutGroupedFresh" })).toHaveAttribute("aria-checked", "true")
+    expect(options).toHaveLength(9)
+    expect(screen.getByTestId("layout-option-fresh")).toHaveAttribute("aria-checked", "true")
     expect(options.filter((o) => o.getAttribute("aria-checked") === "true")).toHaveLength(1)
     // Card skins stay hidden until Card is selected…
-    expect(within(rankings).queryByTestId("poster-layout-skins")).toBeNull()
-    // …ranked-only hint instead of the scope dropdown…
-    expect(within(rankings).getByText("ui.posterFreshScopeHint")).toBeInTheDocument()
+    expect(within(rankings).queryByTestId("layout-card-skins")).toBeNull()
     // …and no all-posters choice anywhere.
     expectNoScopeChoice()
     // Card selection exposes the skin subgroup (Card hint, still no scope choice).
-    fireEvent.click(within(primary).getByRole("radio", { name: "ui.posterLayoutGroupedCard" }))
-    const skins = within(activeBadgePanel()).getByTestId("poster-layout-skins")
+    fireEvent.click(screen.getByTestId("layout-option-card"))
+    const skins = within(activeBadgePanel()).getByTestId("layout-card-skins")
     for (const name of ["ui.posterLayoutSkinProvider", "ui.posterLayoutSkinBlack", "ui.posterLayoutSkinViolet"]) {
       expect(within(skins).getByRole("radio", { name })).toBeInTheDocument()
     }
-    expect(within(activeBadgePanel()).getByText("ui.posterLayoutScopeHint")).toBeInTheDocument()
     expectNoScopeChoice()
     // Picking a skin keeps Card checked in the single primary group.
     fireEvent.click(within(skins).getByRole("radio", { name: "ui.posterLayoutSkinBlack" }))
     expect(
-      within(activeBadgePanel()).getByTestId("ranking-presentation"),
+      within(activeBadgePanel()).getByTestId("layout-picker"),
     ).toBeInTheDocument()
     expect(
-      within(within(activeBadgePanel()).getByTestId("ranking-presentation")).getByRole("radio", { name: "ui.posterLayoutGroupedCard" }),
+      screen.getByTestId("layout-option-card"),
     ).toHaveAttribute("aria-checked", "true")
     expect(within(skins).getByRole("radio", { name: "ui.posterLayoutSkinBlack" })).toHaveAttribute("aria-checked", "true")
     // Landscape edit target: same ranked-only rule, no layout card.
     setShape("landscape")
     const landscape = activeBadgePanel()
     expect(within(landscape).queryByTestId("poster-layout-card")).toBeNull()
-    expect(within(landscape).getByTestId("ranking-presentation")).toBeInTheDocument()
+    expect(within(landscape).getByTestId("layout-picker")).toBeInTheDocument()
     expectNoScopeChoice()
     // Opening + editing staged nothing durable before the global Save.
     expect(puts).toHaveLength(0)
@@ -545,9 +538,8 @@ describe("ranked-only scope (SettingsPanel Rankings UI)", () => {
     clickTab("ui.settingsTabInformation")
     fireEvent.click(screen.getByRole("switch", { name: "ui.rankingsToggle" }))
     clickTab("ui.settingsTabBadge")
-    const group = within(activeBadgePanel()).getByTestId("ranking-presentation")
     expect(
-      within(group).getByRole("radio", { name: "ui.posterLayoutGroupedFresh" }),
+      screen.getByTestId("layout-option-fresh"),
     ).toHaveAttribute("aria-checked", "true")
     // …but no all-posters bypass appears (without a real permitted rank the
     // renderer falls back to Standard by contract).

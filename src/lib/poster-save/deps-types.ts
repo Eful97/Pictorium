@@ -5,7 +5,7 @@ import type { SashBucket } from "../badge-priority"
 import type { EnrichedAnimeItem } from "../validation"
 import type { QualityMarkId } from "../quality-badge-pack"
 import type { SeparateRatingsStyle, ExtraBadgeStyle, ExtraBadgeFollowRank, AgeBadgeStyle, AwardBadgeMode, BadgeFont, QualityGroupLayout } from "../badge-styles"
-import type { PosterLayout, PosterFreshScope } from "../types"
+import type { PosterLayout, PosterFreshScope, PosterOtherLayout } from "../types"
 import type { LandscapeBlurState } from "../contexts/PosterEditorContext"
 import type { LandscapeServerDefaults } from "../server-defaults"
 import { type MappingShapeLandKey } from "../visual-presets"
@@ -287,6 +287,7 @@ export interface PosterSaveDeps {
   posterLayout: PosterLayout
   /** Fresh apply scope in editing (congelato per-titolo al save, per-shape). */
   posterFreshScope: PosterFreshScope
+  posterLayoutOthers: PosterOtherLayout
 }
 
 export interface SaveConfigOverrides {

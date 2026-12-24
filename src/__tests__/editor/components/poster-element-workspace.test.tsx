@@ -93,13 +93,12 @@ describe("five-tab homes", () => {
   it("badge tab: Classifica section with the rank badge selector only", () => {
     renderSettingsWithProbe()
     openTab("ui.settingsTabBadge")
-    // Unified presentation (Nastro/Numero/Badge/Fresh/Card): single exclusive
-    // group, no separate Layout-poster card (scoped to the visible panel:
+    // Rank look (Nastro/Numero/Badge) apart from the layout section, no legacy Layout-poster card (scoped to the visible panel:
     // hidden sibling tabpanels still mount theirs).
-    const panel = screen.getByTestId("ranking-presentation").closest('[role="tabpanel"]') as HTMLElement
+    const panel = screen.getByTestId("layout-picker").closest('[role="tabpanel"]') as HTMLElement
     expect(within(panel).getByText("ui.rankFamily")).toBeInTheDocument()
-    const primary = within(within(panel).getByTestId("ranking-presentation")).getByRole("radiogroup", { name: "ui.rankFamily" })
-    expect(within(primary).getAllByRole("radio")).toHaveLength(5)
+    const primary = within(within(panel).getByTestId("badge-classifica-card")).getByRole("radiogroup", { name: "ui.rankFamily" })
+    expect(within(primary).getAllByRole("radio")).toHaveLength(3)
     expect(within(panel).queryByTestId("poster-layout-card")).toBeNull()
     // Classifiche on top: the Classifica card is the FIRST card of the Badge
     // tab, before the macro-groups (including Stile & Preset).

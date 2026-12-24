@@ -5,7 +5,7 @@ import type { GenreSeparator, GenreStarTone } from "../badge-svg/genre-basic"
 
 import { type LogoAnchor } from "@/lib/logo-layout"
 import { type QualityAnchor, type SeparateAnchor, type BottomAnchor, type TopBadgeAnchor, type ExtraBadgeAnchor } from "@/lib/badge-anchor"
-import type { TMDBImage, NetworkLogoPosition, NetworkLogoStyle, PosterLayout, PosterFreshScope, PosterShape, ShapeDraft } from "@/lib/types"
+import type { TMDBImage, NetworkLogoPosition, NetworkLogoStyle, PosterLayout, PosterFreshScope, PosterOtherLayout, PosterShape, ShapeDraft } from "@/lib/types"
 import { type DefaultSyncStatus, type DefaultsState, type StagedSaveResult } from "@/lib/useDefaults"
 import type { LandscapeServerDefaults } from "@/lib/server-defaults"
 import { type BadgeFrameFamily, type FrameLayout } from "@/lib/badge-frame"
@@ -180,6 +180,8 @@ export interface PosterEditorCtx {
   /** Fresh apply scope del poster in editing ("ranked" = default: solo con rank). */
   posterFreshScope: PosterFreshScope
   setPosterFreshScope: (v: PosterFreshScope | ((prev: PosterFreshScope) => PosterFreshScope)) => void
+  posterLayoutOthers: PosterOtherLayout
+  setPosterLayoutOthers: (v: PosterOtherLayout | ((prev: PosterOtherLayout) => PosterOtherLayout)) => void
   /**
    * Cornice stagionale per-titolo in editing (flat unico, entrambe le
    * forme): null = Automatico (segue la lista di origine), "none" =
@@ -485,6 +487,8 @@ export interface PosterEditorCtx {
   /** Fresh apply scope di default ("ranked" = default: solo con rank; "all" = override esplicito). */
   defaultPosterFreshScope: PosterFreshScope
   setDefaultPosterFreshScope: (v: PosterFreshScope | ((prev: PosterFreshScope) => PosterFreshScope)) => void
+  defaultPosterLayoutOthers: PosterOtherLayout
+  setDefaultPosterLayoutOthers: (v: PosterOtherLayout | ((prev: PosterOtherLayout) => PosterOtherLayout)) => void
   /** Bucket sash abilitati (ordine canonico; vuota = tutto spento). */
   defaultSashOrder: SashBucket[]
   setDefaultSashOrder: (v: SashBucket[] | ((prev: SashBucket[]) => SashBucket[])) => void

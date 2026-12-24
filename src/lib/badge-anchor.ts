@@ -288,8 +288,8 @@ export function bottomAnchoredBodyLeft(
 /**
  * Le ancore (solo layout Standard) sono raggiungibili quando almeno una parte
  * dei poster esce in Standard: layout Standard, oppure Fresh/Card con ambito
- * "ranked" (i titoli senza classifica ricadono su Standard). Solo UI.
+ * "ranked" quando i titoli senza classifica (`others`) escono in Standard. Solo UI.
  */
-export function standardAnchorsReachable(layout: string | null | undefined, scope: string | null | undefined): boolean {
-  return (layout ?? "standard") === "standard" || (scope ?? "ranked") !== "all"
+export function standardAnchorsReachable(layout: string | null | undefined, scope: string | null | undefined, others?: string | null): boolean {
+  return (layout ?? "standard") === "standard" || ((scope ?? "ranked") !== "all" && (others ?? "standard") === "standard")
 }

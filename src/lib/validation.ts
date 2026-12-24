@@ -5,7 +5,7 @@ import { z } from "zod"
 import { frameFieldSchemas, landFrameFieldSchemas, variantFrameFieldSchemas } from "./badge-frame"
 import { BADGE_STYLES, RANKING_BADGE_STYLES, QUALITY_BADGE_STYLES, AGE_BADGE_STYLES, AWARD_BADGE_MODES, BADGE_FONTS, SEPARATE_RATINGS_STYLES, EXTRA_BADGE_STYLES, EXTRA_BADGE_FOLLOW_RANK } from "./badge-styles"
 import { TEXT_LOGO_MAX_LENGTH } from "./text-logo"
-import { POSTER_LAYOUTS, POSTER_FRESH_SCOPES, NETWORK_LOGO_POSITIONS, NETWORK_LOGO_STYLES, RETIRED_BADGE_FAMILY_IDS, type RetiredBadgeFamilyBindings, type RetiredBadgeFamilyFollows } from "./types"
+import { POSTER_LAYOUTS, POSTER_FRESH_SCOPES, POSTER_OTHER_LAYOUTS, NETWORK_LOGO_POSITIONS, NETWORK_LOGO_STYLES, RETIRED_BADGE_FAMILY_IDS, type RetiredBadgeFamilyBindings, type RetiredBadgeFamilyFollows } from "./types"
 import { QUALITY_GROUP_LAYOUTS } from "./badge-styles"
 import { MAX_EPISODE_STILL_OVERRIDES, sanitizeEpisodeThumbnailStills } from "./episode-stills"
 import { MAX_QUALITY_MARKS, canonicalQualityMarkSelection } from "./quality-badge-pack"
@@ -274,6 +274,7 @@ export const mappingSchema = z.object({
   posterLayout: z.enum(POSTER_LAYOUTS).nullable().optional(),
   /** Fresh apply scope per-titolo ("ranked" = default: solo con rank; "all" = override esplicito). */
   posterFreshScope: z.enum(POSTER_FRESH_SCOPES).nullable().optional(),
+  posterLayoutOthers: z.enum(POSTER_OTHER_LAYOUTS).nullable().optional(),
   /** Layout del gruppo qualità per-titolo ("stacked" = colonna storica, "row" = orizzontale). */
   qualityGroupLayout: z.enum(QUALITY_GROUP_LAYOUTS).nullable().optional(),
   // Seasonal frame per-titolo (flat unico condiviso tra i formati, nessun
@@ -299,6 +300,7 @@ export const mappingSchema = z.object({
     separateRatingsStyle: z.enum(SEPARATE_RATINGS_STYLES).nullable().optional(),
     posterLayout: z.enum(POSTER_LAYOUTS).nullable().optional(),
     posterFreshScope: z.enum(POSTER_FRESH_SCOPES).nullable().optional(),
+    posterLayoutOthers: z.enum(POSTER_OTHER_LAYOUTS).nullable().optional(),
     qualityGroupLayout: z.enum(QUALITY_GROUP_LAYOUTS).nullable().optional(),
     ...badgeGeometryShape(["networkLogo"], savedBadgeGeometry),
     networkLogoFollowTitle: z.boolean().nullable().optional(),

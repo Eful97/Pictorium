@@ -101,7 +101,7 @@ describe("CommunityView", () => {
     expect(screen.queryByTestId("community-rename-ready:portrait:fresh")).toBeNull()
     expect((screen.getByTestId("community-like-ready:portrait:fresh") as HTMLButtonElement).disabled).toBe(false)
     fireEvent.click(screen.getByTestId("community-apply-ready:portrait:fresh"))
-    expect(m.requestPresetApply).toHaveBeenCalledWith(expect.objectContaining({ id: "fresh", name: "ui.configPresetFresh", ready: { fresh: true } }))
+    expect(m.requestPresetApply).toHaveBeenCalledWith(expect.objectContaining({ id: "fresh", name: "ui.configPresetFresh", ready: { layout: "fresh" } }))
   })
 
   it("explains when the caller has no space on this instance", async () => {

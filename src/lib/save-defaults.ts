@@ -55,6 +55,7 @@ export async function saveDefaults(ed: PosterEditorCtx): Promise<boolean> {
     separateRatingsStyle: ed.defaultSeparateRatingsStyle,
     posterLayout: ed.defaultPosterLayout,
     posterFreshScope: ed.defaultPosterFreshScope,
+    posterLayoutOthers: ed.defaultPosterLayoutOthers,
     sashOrder: ed.defaultSashOrder,
     // Esclusioni automatiche space-wide (flat condivisi, nessun profilo):
     // persistite come gli altri default (PUT + localStorage via `d` sotto).

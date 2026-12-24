@@ -15,9 +15,9 @@ import type { QualityMarkId } from "@/lib/quality-badge-pack"
 import { parseMinQuality, type StreamQuality } from "@/lib/quality-tiers"
 import { normalizeSeasonalTheme } from "./seasonal-theme"
 import { parseSashOrder, isDefaultSashOrder, type SashBucket } from "@/lib/badge-priority"
-import type { PosterShape, PosterLayout, PosterFreshScope } from "@/lib/types"
+import type { PosterShape, PosterLayout, PosterFreshScope, PosterOtherLayout } from "@/lib/types"
 import type { QualityGroupLayout } from "@/lib/badge-styles"
-import { isPosterLayout } from "@/lib/types"
+import { isPosterLayout, isPosterOtherLayout } from "@/lib/types"
 import type { DateFormat } from "@/lib/release-badge"
 
 export interface StremioPosterParamsInput {
@@ -267,6 +267,7 @@ export interface StremioPosterParamsInput {
    * explicit in compact mode, never inside `dv`.
    */
   readonly posterFreshScope?: PosterFreshScope | null
+  readonly posterLayoutOthers?: PosterOtherLayout | null
   /** Quality group layout ("stacked" = historic column, "row" = horizontal). */
   readonly qualityGroupLayout?: QualityGroupLayout | null
   /**
@@ -614,6 +615,7 @@ export function buildStremioPosterSearchParams(input: StremioPosterParamsInput):
   } else if (input.posterFreshScope === "all") {
     params.set("freshScope", "all")
   }
+  if (isPosterOtherLayout(input.posterLayoutOthers)) params.set("layoutOthers", input.posterLayoutOthers)
   // Quality group layout: low-cardinality enum, emitted only when explicit
   // ("row"); absent = stacked keeps legacy URLs byte-identical.
   if (input.qualityGroupLayout === "row") params.set("qgl", "row")

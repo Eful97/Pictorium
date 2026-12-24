@@ -43,6 +43,7 @@ export type ApplyFreshLandscapeDefaultsImplEditor = Pick<PosterEditorCtx,
   | "defaultNetworkLogoStyle"
   | "defaultNetworkLogoScale"
   | "defaultPosterFreshScope"
+  | "defaultPosterLayoutOthers"
   | "defaultPosterLayout"
   | "defaultPreRelease"
   | "defaultQualityAnchor"
@@ -94,6 +95,7 @@ export type ApplyFreshLandscapeDefaultsImplEditor = Pick<PosterEditorCtx,
   | "setNetworkLogoStyle"
   | "setNetworkLogoScale"
   | "setPosterFreshScope"
+  | "setPosterLayoutOthers"
   | "setPosterLayout"
   | "setPreRelease"
   | "setQualityAnchor"
@@ -155,6 +157,7 @@ export function applyFreshLandscapeDefaultsImpl(ed: ApplyFreshLandscapeDefaultsI
     defaultNetworkLogoStyle,
     defaultNetworkLogoScale,
     defaultPosterFreshScope,
+    defaultPosterLayoutOthers,
     defaultPosterLayout,
     defaultPreRelease,
     defaultQualityAnchor,
@@ -206,6 +209,7 @@ export function applyFreshLandscapeDefaultsImpl(ed: ApplyFreshLandscapeDefaultsI
     setNetworkLogoStyle,
     setNetworkLogoScale,
     setPosterFreshScope,
+    setPosterLayoutOthers,
     setPosterLayout,
     setPreRelease,
     setQualityAnchor,
@@ -294,6 +298,7 @@ export function applyFreshLandscapeDefaultsImpl(ed: ApplyFreshLandscapeDefaultsI
   // Fresh apply scope from the landscape profile when present (override
   // respected), otherwise the shared flat default.
   setPosterFreshScope(land?.posterFreshScope ?? defaultPosterFreshScope)
+  setPosterLayoutOthers(land?.posterLayoutOthers ?? defaultPosterLayoutOthers)
   setQualityBadgeOffsetX(land?.qualityBadgeOffsetX ?? defaultQualityBadgeOffsetX)
   setQualityBadgeOffsetY(land?.qualityBadgeOffsetY ?? defaultQualityBadgeOffsetY)
   setNetworkLogoScale(land?.networkLogoScale ?? defaultNetworkLogoScale)

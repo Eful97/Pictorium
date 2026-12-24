@@ -212,10 +212,18 @@ One score per source instead of the ★ average: in a column on the right, or al
 
 ### Poster layouts
 
-Beyond the classic poster: **Fresh** puts the rank and the info on the side, the **Card** skins frame the artwork like a streaming app tile.
+Beyond the classic poster: six layouts redraw the whole artwork, from a music **Player** to a **Film** frame. They work for every title, ranked or not, in portrait and 16:9. **Fresh** puts the rank and the info on the side, the **Card** skins frame the artwork like a streaming app tile.
 
 <table align="center">
   <tr valign="top">
+    <td align="center"><img src="public/Screen/styles/layout-player.webp" alt="Player" width="180" /><br /><sub>Player</sub></td>
+    <td align="center"><img src="public/Screen/styles/layout-museo.webp" alt="Museum" width="180" /><br /><sub>Museum</sub></td>
+    <td align="center"><img src="public/Screen/styles/layout-trittico.webp" alt="Triptych" width="180" /><br /><sub>Triptych</sub></td>
+    <td align="center"><img src="public/Screen/styles/layout-arco.webp" alt="Arch" width="180" /><br /><sub>Arch</sub></td>
+    <td align="center"><img src="public/Screen/styles/layout-manifesto.webp" alt="Manifesto" width="180" /><br /><sub>Manifesto</sub></td>
+  </tr>
+  <tr valign="top">
+    <td align="center"><img src="public/Screen/styles/layout-pellicola.webp" alt="Film" width="180" /><br /><sub>Film</sub></td>
     <td align="center"><img src="public/Screen/styles/layout-fresh.webp" alt="Fresh" width="180" /><br /><sub>Fresh</sub></td>
     <td align="center"><img src="public/Screen/styles/card-provider-glass.webp" alt="Card · Provider Glass" width="180" /><br /><sub>Card · Provider Glass</sub></td>
     <td align="center"><img src="public/Screen/styles/card-nuvio.webp" alt="Card · Nuvio" width="180" /><br /><sub>Card · Nuvio</sub></td>
@@ -285,7 +293,7 @@ Anime episodes are tagged before you press play (manga canon, anime canon, fille
 
 <table align="center">
   <tr valign="top">
-    <td align="center"><img src="public/Screen/styles/coming-soon.webp" alt="Coming Soon: in theaters, not streaming yet" width="180" /><br /><sub>Coming Soon: in theaters, not streaming yet</sub></td>
+    <td align="center"><img src="public/Screen/styles/coming-soon.webp" alt="In Theaters: not streaming yet" width="180" /><br /><sub>In Theaters: not streaming yet</sub></td>
     <td align="center"><img src="public/Screen/styles/landscape.webp" alt="16:9 landscape with baked-in logo" width="400" /><br /><sub>16:9 landscape with baked-in logo</sub></td>
   </tr>
 </table>

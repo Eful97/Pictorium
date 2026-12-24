@@ -2299,6 +2299,23 @@ body:has([aria-modal="true"]) .poster-wall-col,
   width: clamp(210px, 22vw, 300px);
   margin-top: -0.2rem;
 }
+.hero-nav { display: flex; justify-content: center; gap: 0.6rem; }
+.hero-nav button {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 999px;
+  color: #fff;
+  background: rgba(13, 13, 16, 0.82);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  cursor: pointer;
+  transition: background 0.15s ease;
+}
+.hero-nav button:hover { background: rgba(60, 60, 68, 0.92); }
+/* Area di tocco più alta senza ingrandire il cerchio. */
+.hero-nav button::after { content: ""; position: absolute; inset: -4px; }
 .hero-legend span {
   padding: 3px 12px;
   border-radius: 999px;
@@ -2327,29 +2344,6 @@ body:has([aria-modal="true"]) .poster-wall-col,
 .hero-compare:has(.hero-range:focus-visible) {
   outline: 2px solid var(--color-accent-orange);
   outline-offset: 3px;
-}
-
-.hero-style-row {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 0.4rem;
-}
-.hero-style-chip {
-  padding: 0.3rem 0.8rem;
-  border-radius: 999px;
-  font-size: 12px;
-  font-weight: 600;
-  color: rgba(255, 255, 255, 0.78);
-  background: rgba(13, 13, 16, 0.82);
-  border: 1px solid rgba(255, 255, 255, 0.16);
-  transition: color 0.15s ease, background 0.15s ease, border-color 0.15s ease;
-}
-.hero-style-chip:hover { color: #fff; }
-.hero-style-chip[aria-pressed="true"] {
-  color: #111;
-  background: #fff;
-  border-color: #fff;
 }
 
 .podium-glow {
@@ -3203,20 +3197,12 @@ html.light button:has(> .badge-style-preview):not([class*="bg-accent-orange"]):h
     background: radial-gradient(ellipse 100% 55% at 50% 22%, rgb(9 8 12 / 0.92), rgb(9 8 12 / 0.55) 55%, transparent 90%);
   }
 }
+[data-theme="light"] .hero-nav button:hover { background: #e9e5df; }
+[data-theme="light"] .hero-nav button,
 [data-theme="light"] .hero-legend span {
   color: #252321;
   background: rgba(255, 255, 255, 0.92);
   border-color: rgba(37, 35, 33, 0.16);
-}
-[data-theme="light"] .hero-style-chip {
-  color: #252321;
-  background: rgba(255, 255, 255, 0.92);
-  border-color: rgba(37, 35, 33, 0.16);
-}
-[data-theme="light"] .hero-style-chip[aria-pressed="true"] {
-  color: #fff;
-  background: #252321;
-  border-color: #252321;
 }
 
 [data-theme="light"] .home-hero-sub { color: #544e47; }
@@ -3224,14 +3210,12 @@ html.light button:has(> .badge-style-preview):not([class*="bg-accent-orange"]):h
 /* Bersagli di tocco ≥44px su mobile senza cambiare l'aspetto: l'area
    cliccabile si estende con un pseudo-elemento invisibile. */
 @media (max-width: 767px) {
-  .hero-style-chip,
   .status-live-badge,
   .status-version,
   .status-pill,
   .status-credits-notice {
     position: relative;
   }
-  .hero-style-chip::after,
   .status-live-badge::after,
   .status-version::after,
   .status-pill::after,

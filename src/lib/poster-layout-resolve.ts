@@ -1,4 +1,6 @@
-import { effectiveMappingForShape, isPosterLayout, isPosterFreshScope, DEFAULT_POSTER_FRESH_SCOPE, type Mapping, type PosterLayout, type PosterFreshScope, type PosterShape } from "./types"
+import { effectiveMappingForShape, isPosterLayout, isPosterFreshScope, isPosterOtherLayout, isSceneLayout, DEFAULT_POSTER_FRESH_SCOPE, DEFAULT_POSTER_LAYOUT_OTHERS, type Mapping, type PosterLayout, type PosterFreshScope, type PosterOtherLayout, type PosterShape } from "./types"
+import { isCardRankDisplayable } from "./card-layout-geometry"
+import { isCardSkin } from "./card-layout-skins"
 import type { LandscapeServerDefaults } from "./server-defaults"
 import type { AgeBadgeStyle, AwardBadgeMode } from "./badge-styles"
 import { DEFAULT_AWARD_BADGE_MODE, isAwardBadgeMode } from "./badge-styles"
@@ -76,6 +78,50 @@ export function resolveOpenPosterFreshScope(
   return effectiveShapeDefaultFreshScope(defaultPosterFreshScope, landscape, shape)
 }
 
+/** Effective shape default for the layout of titles without a rank (`land ?? flat`). */
+export function effectiveShapeDefaultLayoutOthers(
+  defaultPosterLayoutOthers: PosterOtherLayout,
+  landscape: LandscapeServerDefaults | null | undefined,
+  shape: PosterShape,
+): PosterOtherLayout {
+  const land = shape === "landscape" ? landscape?.posterLayoutOthers : undefined
+  if (isPosterOtherLayout(land)) return land
+  return isPosterOtherLayout(defaultPosterLayoutOthers) ? defaultPosterLayoutOthers : DEFAULT_POSTER_LAYOUT_OTHERS
+}
+
+/** Open/load resolution for `posterLayoutOthers` (same chain as the layout). */
+export function resolveOpenPosterLayoutOthers(
+  mapping: Mapping | null,
+  shape: PosterShape,
+  defaultPosterLayoutOthers: PosterOtherLayout,
+  landscape: LandscapeServerDefaults | null | undefined,
+): PosterOtherLayout {
+  const eff = effectiveMappingForShape(mapping, shape)
+  if (isPosterOtherLayout(eff?.posterLayoutOthers)) return eff.posterLayoutOthers
+  return effectiveShapeDefaultLayoutOthers(defaultPosterLayoutOthers, landscape, shape)
+}
+
+/**
+ * Layout actually painted for ONE title (client-safe, shared with the
+ * renderer). `layout` serves titles with a displayable rank (1..100, Card
+ * 1..20); any other title gets `others`. Legacy scope "all" keeps `layout` on
+ * every title.
+ */
+export function effectivePosterLayout(
+  layout: string | null | undefined,
+  scope: string | null | undefined,
+  others: string | null | undefined,
+  displayedRank: number | null | undefined,
+): PosterLayout {
+  const main = isPosterLayout(layout) ? layout : "standard"
+  if (scope === "all" && main !== "standard") return main
+  const ranked = isCardSkin(main)
+    ? isCardRankDisplayable(displayedRank)
+    : typeof displayedRank === "number" && Number.isInteger(displayedRank) && displayedRank >= 1 && displayedRank <= 100
+  if (ranked) return main
+  return isPosterOtherLayout(others) ? others : DEFAULT_POSTER_LAYOUT_OTHERS
+}
+
 /**
  * Effective shape default for the age certification trio (`land ?? flat`).
  * Matches the server `effectiveDefaultsForShape` rule for `ageBadge` /
@@ -113,4 +159,17 @@ export function effectiveShapeDefaultAwardMode(
 ): AwardBadgeMode {
   const land = shape === "landscape" ? landscape?.awardBadgeStyle : undefined
   return isAwardBadgeMode(land) ? land : (isAwardBadgeMode(defaultAwardBadgeStyle) ? defaultAwardBadgeStyle : DEFAULT_AWARD_BADGE_MODE)
+}
+
+/** At least one kind of title is painted by a scene layout (UI hints). */
+export function isAnySceneLayout(layout: unknown, others: unknown): boolean {
+  return isSceneLayout(layout) || isSceneLayout(others)
+}
+
+/**
+ * Every title is painted by a scene layout: badge styles, positions and sizes
+ * have no effect anywhere, so their controls step aside.
+ */
+export function isOnlySceneLayouts(layout: unknown, others: unknown): boolean {
+  return isSceneLayout(layout) && isSceneLayout(others)
 }

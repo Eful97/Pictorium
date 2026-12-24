@@ -33,7 +33,7 @@
 import sharp from "sharp"
 import { createHash } from "node:crypto"
 import { beforeEach, describe, expect, it, vi } from "vitest"
-import { act, fireEvent, screen, within } from "@testing-library/react"
+import { act, fireEvent, screen } from "@testing-library/react"
 import { createElement } from "react"
 import { generatePosterBuffer, type GenerationInput } from "@/lib/poster-service"
 import {
@@ -398,15 +398,13 @@ describe("editor Fresh-100 wiring (shared resolver, no baked 75)", () => {
       createElement("div", null, createElement(BadgeControls), createElement(Probe)),
       { selected: { id: 11, media_type: "movie", title: "Probe", poster_path: "/p.jpg" } as never, metaInfo: { genres: [], voteAverage: 0 } as never },
     )
-    const layoutGroup = (): HTMLElement =>
-      within(screen.getByTestId("ranking-presentation")).getByRole("radiogroup", { name: "ui.rankFamily" })
     await act(async () => {
       ctx().setLogoScale(75)
     })
-    fireEvent.click(within(layoutGroup()).getByRole("radio", { name: "ui.posterLayoutGroupedFresh" }))
+    fireEvent.click(screen.getByTestId("layout-option-fresh"))
     expect(ctx().posterLayout).toBe("fresh")
     expect(ctx().logoScale).toBe(75)
-    fireEvent.click(within(layoutGroup()).getByRole("radio", { name: "ui.ribbon" }))
+    fireEvent.click(screen.getByTestId("layout-option-standard"))
     expect(ctx().posterLayout).toBe("standard")
     expect(ctx().logoScale).toBe(75)
   })
@@ -555,6 +553,7 @@ describe("editor Fresh-100 wiring (shared resolver, no baked 75)", () => {
         posterShape: "poster",
         posterLayout: "fresh",
         posterFreshScope: "ranked",
+        posterLayoutOthers: "standard",
         defaultSashOrder: null,
       })
       save = saveConfig

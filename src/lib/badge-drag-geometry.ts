@@ -72,6 +72,8 @@ export interface BadgeDragGeometry {
   readonly kind: BadgeDragKind | null
   /** Whole-poster layout actually displayed (null = legacy payload). */
   readonly layout: BadgeDragLayout | null
+  /** A layout other than Standard was painted: no handles, no frames. */
+  readonly locked?: true
   readonly boxes: Partial<Record<BadgeDragFamily, BadgeDragBox>>
   /** Cornice virtuale per famiglia (solo quando diversa dal box riportato). */
   readonly frameBoxes?: Partial<Record<BadgeDragFamily, BadgeDragBox>>
@@ -238,6 +240,7 @@ export function parseBadgeDragGeometry(json: unknown): BadgeDragGeometry | null 
   // Chiave presente solo con cornici distinte dal box riportato (payload invariati altrove).
   return {
     canvasW, canvasH, kind, layout, boxes,
+    ...(rec.locked === true ? { locked: true as const } : {}),
     ...(Object.keys(frameBoxes).length > 0 ? { frameBoxes } : {}),
     ...(framed ? { framed } : {}),
     fixedX, items,

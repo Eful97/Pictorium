@@ -11,7 +11,7 @@ import { type LogoAnchor } from "./logo-layout"
 import type { MdbListWhatsonFeatures } from "./content-tags"
 import type { DateFormat } from "./release-badge"
 import type { SashBucket } from "./badge-priority"
-import type { Mapping,NetworkLogoPosition, NetworkLogoStyle,PosterLayout,PosterFreshScope } from "./types"
+import type { Mapping,NetworkLogoPosition, NetworkLogoStyle,PosterLayout,PosterFreshScope, PosterOtherLayout } from "./types"
 import { type SeasonalTheme } from "./seasonal-theme"
 import type { ServerDefaults } from "./server-defaults"
 import type { WikidataResult } from "./awards"
@@ -438,6 +438,7 @@ export interface GenerationInput {
    * byte-identico. Opzionale: assente = "ranked" (default condiviso).
    */
   posterFreshScope?: PosterFreshScope | null
+  posterLayoutOthers?: PosterOtherLayout | null
   /**
    * Raw (pre-suppression) rating-component toggle for the fresh meta column.
    * The route resolves `badgeRating` raw from query/mapping/config/defaults

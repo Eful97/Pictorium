@@ -50,6 +50,7 @@ export function useEditorValueSetters(defaults: EditorDefaults) {
   // Fresh apply scope in editing: scelta esplicita indipendente dal layout —
   // selezionare Standard conserva la preferenza (tornando a Fresh si ritrova).
   const setPosterFreshScope = useDefaultsSetter(update, "posterFreshScope")
+  const setPosterLayoutOthers = useDefaultsSetter(update, "posterLayoutOthers")
   const setNetworkLogo = useDefaultsSetter(update, "networkLogo")
   const setNetworkLogoPosition = useDefaultsSetter(update, "networkLogoPosition")
   const setNetworkLogoStyle = useDefaultsSetter(update, "networkLogoStyle")
@@ -180,7 +181,7 @@ export function useEditorValueSetters(defaults: EditorDefaults) {
   return {
     setGlobalBadges, setRankingBadges, setBadgeGenre, setBadgeYear, setBadgeGenreShort, setBadgeSkipAnimationGenre, setBadgeSecondGenre, setBadgeRating,
     setBadgeQuality, setCustomRatings, setRatingSources, setSeparateRatings, setSeparateRatingsStyle,
-    setPosterLayout, setPosterFreshScope, setNetworkLogo, setNetworkLogoPosition, setNetworkLogoStyle, setLogoAnchor,
+    setPosterLayout, setPosterFreshScope, setPosterLayoutOthers, setNetworkLogo, setNetworkLogoPosition, setNetworkLogoStyle, setLogoAnchor,
     setQualityAnchor, setFrame, setDefaultFrame, setSeparateAnchor, setTopBadgeAnchor, setExtraBadgeAnchor,
     setBottomAnchor, setNetworkLogoFollowTitle, setPreRelease, setRibbonSide, setRibbonEnabled,
     setPosterShape, setGradientHeight, setTopBadgeScale, setTopBadgeOffsetX, setTopBadgeOffsetY,

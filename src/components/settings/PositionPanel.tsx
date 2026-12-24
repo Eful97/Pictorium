@@ -2,6 +2,8 @@
 
 import { useState } from "react"
 import { AnchorPositionSelector } from "@/components/AnchorPositionSelector"
+import { SceneLayoutNote } from "@/components/SceneLayoutNote"
+import { isOnlySceneLayouts } from "@/lib/poster-layout-resolve"
 import { standardAnchorsReachable } from "@/lib/badge-anchor"
 import { QualityAnchorSelector } from "@/components/QualityAnchorSelector"
 import { SeparateAnchorSelector } from "@/components/SeparateAnchorSelector"
@@ -84,7 +86,8 @@ export function PositionPanel({ active, previewShape, onPreviewShapeChange, onPr
   const badgesOn = flags.globalBadges !== false
   const overflowNow = (isLand ? land.badgeOverflow : undefined) ?? ed.defaultBadgeOverflow
   const layout = pick(land.posterLayout, ed.defaultPosterLayout)
-  const reach = standardAnchorsReachable(layout, pick(land.posterFreshScope, ed.defaultPosterFreshScope))
+  const layoutOthers = pick(land.posterLayoutOthers, ed.defaultPosterLayoutOthers)
+  const reach = standardAnchorsReachable(layout, pick(land.posterFreshScope, ed.defaultPosterFreshScope), layoutOthers)
   const gate = {
     // Portrait logo anchor was never layout-gated (historic); landscape follows the layout.
     logo: isLand ? reach : true,
@@ -198,6 +201,11 @@ export function PositionPanel({ active, previewShape, onPreviewShapeChange, onPr
     </>
   )
 
+  // Scene layouts are fixed compositions: nothing here would move anything.
+  if (isOnlySceneLayouts(layout, layoutOthers)) {
+    return <div role="tabpanel" aria-label={t("ui.position")} hidden={!active}><SceneLayoutNote layout={layout} others={layoutOthers} /></div>
+  }
+
   return (
     <div
       role="tabpanel"
@@ -222,6 +230,7 @@ export function PositionPanel({ active, previewShape, onPreviewShapeChange, onPr
           ))}
         </div>
       )}
+      <SceneLayoutNote layout={layout} others={layoutOthers} />
       {!anyAnchor && (
         <p data-testid="position-tab-inactive" className="text-[11px] text-zinc-400 italic px-1">{t("ui.positionTabInactive")}</p>
       )}

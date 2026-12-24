@@ -1375,6 +1375,27 @@ Opt-in grafico (`standard` = resa storica, default; `fresh` = numerale classific
 | Cache/URL | `layout` in allowlist; assente ≠ `standard` esplicito (l'assenza può ereditare fresh, lo standard esplicito lo sovrascrive — anche in `compactTuning`, mai dentro `dv`). Stremio: `standard` esplicito viaggia sempre quando impostato, l'assenza resta senza parametro (URL legacy invariati) |
 | Scope Fresh (`freshScope`: `all`/`ranked`) | `ranked` = default condiviso (correzione utente "metti di default solo rank"): Fresh solo per i titoli con rank VALIDO MOSTRATO (intero 1..100, già `rankingEnabled`-gated — non l'appartenenza al catalogo, non il testo custom, non i flag catalogo; la sola disponibilità dati non scavalca mai `rankingEnabled`); `all` = override esplicito (Fresh per tutti i titoli, anche senza rank). I mapping salvati espliciti restano intatti (`all` salvato = `all`, `ranked` salvato = `ranked`); solo l'assenza legacy segue il nuovo default `ranked` (scelta deliberata utente). Precedenza server (`resolvePosterFreshScope` in `poster-config.ts`): query `freshScope` > mapping effettivo per formato > config token > default effettivi per formato > `ranked` (query presente ma invalida/vuota = `ranked` esplicito fail-closed, mai eredita). Layout EFFETTIVO (`isEffectiveFreshLayout` in `fresh-layout.ts`, stesso helper `isFreshRank` del numerale — nessuna doppia derivazione): Fresh solo se layout fresh E (scope `all` esplicito O rank valido mostrato) — assente/invalido = `ranked`; deciso nel service DOPO la selezione del `topBadge` (rank da queryExtra > computato > Coming Soon; la soppressione network tocca solo l'extra, mai il rank) e PRIMA di ogni ramo soppresso — senza rank valido il percorso è Standard byte-identico (stesse impostazioni), con rank valido è Fresh identico alla modalità all. Né secondo fetch del rank (riusa `finalRank`/`animeRankResult` già risolti), né nuove cache/timeout. Campi: `posterFreshScope` in mapping (flat + `landscape`), default globali (flat + profilo Orizzontale), config token; query `all` esplicita scavalca sempre un ranked ereditato (stesso contratto di `layout=standard`), l'assenza resta assente (nessun campo nuovo negli URL legacy). Editor: tendina visibile SOLO con Fresh selezionato (`PosterFreshScopeSelector`, per-titolo in `BadgeControls` + default per formato in `BadgeDefaultsSection` via `useShapeDefaults`, stash per formato in `EditView`); la preferenza resta anche con Standard (tornando a Fresh si ritrova, mai mutati i rendering control salvati). Template: scope effettivo del formato di consegna (`land ?? flat`), stessa regola del layout — incluso il limite noto Nuvio (`shape={shape}` cuoce un solo scope: consegne divergenti per formato richiedono template fissi o Segui-spazio) |
 
+## Layout "scena" e layout dei titoli fuori classifica (`layoutOthers`)
+
+- `layout` vale per i titoli con rank mostrabile (1..100, Card 1..20); `layoutOthers`
+  (`posterLayoutOthers`, default `standard`) per tutti gli altri. Le Card non sono
+  ammesse in `layoutOthers`. Scope storico `freshScope=all`: `layout` su ogni titolo.
+  Regola unica client/server: `effectivePosterLayout` in `src/lib/poster-layout-resolve.ts`.
+- Valori comuni ai due parametri: `standard`, `fresh`, `player`, `museo`, `trittico`,
+  `arco`, `manifesto`, `pellicola`. Catena: query > mapping > default del formato > `standard`.
+- Le sei "scene" (`src/lib/scene-layout.ts`, adattatore `poster-scene-compose.ts`)
+  sono composizioni fisse: valgono solo gli interruttori di contenuto (genere, anno,
+  voti, qualità, età, network, logo, badge superiore) e l'accento manuale. Stili,
+  posizioni, scale, cornici e sfumature sono ignorati e la UI lo dichiara.
+- Fino a 5 voti: quando su una riga diventerebbero troppo piccoli vanno a capo. In Manifesto il numero grande è rank > primo voto nella sua scala > anno:
+  il rank è `#N` su fascia scura, il voto sta su fascia chiara con stella (media) o logo della fonte.
+- Tutte le scene disegnano risoluzione, tutti i formati selezionati ed età come loghi affiancati
+  (`SceneInput.logos`): nell'angolo in alto a destra dell'immagine, in Arco su una riga in fondo alla finestra.
+- UI: `PosterLayoutPicker` (Impostazioni > Badge > Layout: due bottoni "con classifica" /
+  "di fallback", ognuno scrive il proprio campo; Badge > Aspetto nell'editor del titolo).
+- Fuori da Standard il report geometria porta `locked: true`: l'editor non offre maniglie
+  né cornici. `prefx` con `g`+`l` ingrigisce tutta la scena.
+
 ## Layout copertina Card (`provider-glass`/`nuvio`/`stremio`, UI P6)
 
 Stessa catena di persistenza del Fresh (query `layout` > mapping effettivo per formato > config token > default effettivi per formato > `standard`; scope `posterFreshScope` condiviso sullo stesso valore salvato), ma gate di eleggibilità separato (`isEffectiveCardLayout`: rank mostrato 1..20, MAI esteso a 100 — il gate Fresh resta intoccato) e geometria fissa nel compositor condiviso (`card-layout.ts`).

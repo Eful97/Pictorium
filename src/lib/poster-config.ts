@@ -13,7 +13,7 @@ import type { AwardBadgeMode, SeparateBottomColor } from "./badge-styles"
 import { isGenreSeparator, isGenreStarTone, type GenreSeparator, type GenreStarTone } from "./badge-svg/genre-basic"
 import { isFullWidthGenreStyle, isSeparateBottomColor, normalizeSeparateBottomColor } from "./badge-styles"
 import { normalizeSeasonalTheme, resolveEffectiveSeasonalTheme, type SeasonalTheme } from "./seasonal-theme"
-import { effectiveMappingForShape, isNetworkLogoPosition, isNetworkLogoStyle, isPosterLayout, isPosterFreshScope, DEFAULT_POSTER_LAYOUT, DEFAULT_POSTER_FRESH_SCOPE, type Mapping, type NetworkLogoPosition, type NetworkLogoStyle, type PosterLayout, type PosterFreshScope, type PosterShape } from "./types"
+import { effectiveMappingForShape, isNetworkLogoPosition, isNetworkLogoStyle, isPosterLayout, isPosterFreshScope, isPosterOtherLayout, DEFAULT_POSTER_LAYOUT, DEFAULT_POSTER_FRESH_SCOPE, DEFAULT_POSTER_LAYOUT_OTHERS, type Mapping, type NetworkLogoPosition, type NetworkLogoStyle, type PosterLayout, type PosterFreshScope, type PosterOtherLayout, type PosterShape } from "./types"
 import type { FanartSections } from "./fanart"
 import { effectiveDefaultsForShape } from "./server-defaults-shape"
 import type { ServerDefaults } from "./server-defaults"
@@ -430,6 +430,29 @@ export function resolvePosterFreshScope(
 }
 
 /**
+ * Layout dei titoli fuori classifica — catena: query `layoutOthers` > mapping
+ * effettivo per formato > config token > defaults effettivi > "standard".
+ * Presente ma non valido (skin Card incluse) = "standard" esplicito, stessa
+ * distinzione dall'assenza di `layout`.
+ */
+export function resolvePosterLayoutOthers(
+  searchParams: URLSearchParams,
+  mapping: Mapping | null,
+  configOverride: PictoriumUserConfig | null,
+  sd: ServerDefaults,
+  shape: PosterShape,
+): PosterOtherLayout {
+  if (searchParams.has("layoutOthers")) {
+    const v = (searchParams.get("layoutOthers") || "").toLowerCase()
+    return isPosterOtherLayout(v) ? v : DEFAULT_POSTER_LAYOUT_OTHERS
+  }
+  const raw = effectiveMappingForShape(mapping, shape)?.posterLayoutOthers
+    || configOverride?.posterLayoutOthers
+    || effectiveDefaultsForShape(sd, shape).posterLayoutOthers
+  return isPosterOtherLayout(raw) ? raw : DEFAULT_POSTER_LAYOUT_OTHERS
+}
+
+/**
  * Quality group layout — catena: query `qgl` > mapping effettivo per formato
  * (profilo landscape sopra il flat) > config token > defaults effettivi per
  * formato > "stacked". Fail-closed con distinzione dall'assenza (stesso
@@ -791,6 +814,7 @@ export interface PosterRenderConfig {
    * rende Standard byte-identico.
    */
   posterFreshScope: PosterFreshScope
+  posterLayoutOthers: PosterOtherLayout
   /**
    * Layout del gruppo qualità (query `qgl` > mapping effettivo per formato >
    * config token > defaults effettivi per formato > "stacked"). `row` dispone
@@ -1323,6 +1347,7 @@ export function resolvePosterRenderConfig(input: PosterRenderConfigInput): Poste
 
   // Fresh apply scope — stessa catena (vedi resolvePosterFreshScope).
   const posterFreshScope = resolvePosterFreshScope(q, mapping, configOverride, sd, posterShape)
+  const posterLayoutOthers = resolvePosterLayoutOthers(q, mapping, configOverride, sd, posterShape)
 
   // Layout del gruppo qualità — stessa catena di freshScope (vedi
   // resolveQualityGroupLayoutConfig). Default "stacked" = colonna storica.
@@ -1773,6 +1798,7 @@ export function resolvePosterRenderConfig(input: PosterRenderConfigInput): Poste
     posterShape,
     posterLayout,
     posterFreshScope,
+    posterLayoutOthers,
     qualityGroupLayout,
     logoAlign,
     seasonalTheme,

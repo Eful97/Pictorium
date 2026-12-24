@@ -160,6 +160,7 @@ export function useEditorDefaultsSetters(defaults: EditorDefaults) {
     }, [defaultSeparateRatingsStyle, defaultSeparateBadgeScale, update])
   const setDefaultPosterLayout = useDefaultsSetter(update, "defaultPosterLayout")
   const setDefaultPosterFreshScope = useDefaultsSetter(update, "defaultPosterFreshScope")
+  const setDefaultPosterLayoutOthers = useDefaultsSetter(update, "defaultPosterLayoutOthers")
   const setDefaultSashOrder = useDefaultsSetter(update, "defaultSashOrder")
   const setDefaultDisabledContentTags = useDefaultsSetter(update, "defaultDisabledContentTags")
   const setDefaultDisabledNetworks = useDefaultsSetter(update, "defaultDisabledNetworks")
@@ -241,7 +242,7 @@ export function useEditorDefaultsSetters(defaults: EditorDefaults) {
     setDefaultAgeCountry, setDefaultAgeBadgeStyle, setDefaultAwardBadgeStyle, setDefaultCustomRatings,
     setDefaultCustomRatingEndpoint, setDefaultCustomRatingApiKeyHeader, setDefaultRatingSources,
     setDefaultSeparateRatings, setDefaultSeparateRatingsStyle, setDefaultPosterLayout,
-    setDefaultPosterFreshScope, setDefaultSashOrder, setDefaultDisabledContentTags,
+    setDefaultPosterFreshScope, setDefaultPosterLayoutOthers, setDefaultSashOrder, setDefaultDisabledContentTags,
     setDefaultDisabledNetworks, setDefaultWatchProviders, setDefaultWatchRegion, setDefaultPreRegion2,
     setDefaultWatchProvidersLandscape, setDefaultWatchProvidersMax, setDefaultRankTrend,
     setDefaultRankTrendLandscape, setDefaultTypeIcon, setDefaultTypeIconLandscape, setDefaultAutoRotateClean,
