@@ -304,10 +304,10 @@ export const QUALITY_TIER_ICON_TEXT_RATIO = 0.345
  *  `color`/`premium` A/V plates reuse them so every element of the stack
  *  shares one frame. */
 export const QUALITY_TIER_ICON_RADIUS_RATIO = 80.056 / 414.888
-export const QUALITY_TIER_ICON_BORDER_RATIO = 33.341 / 414.888
+export const QUALITY_TIER_ICON_BORDER_RATIO = 16 / 414.888
 
 /** Fills of the static `color` tier assets (frame, inner plate, letters). */
-export const QUALITY_TIER_ICON_FILLS = { frame: "#FFCB00", plate: "#262626", letters: "#FD5" } as const
+export const QUALITY_TIER_ICON_FILLS = { frame: "#FFCB00", plate: "#17181C", letters: "#FFFFFF" } as const
 
 /** Frame + glyph box of a `color`/`premium` A/V plate: the tier asset's
  *  frame, glyph inset clear of the border, capped at the asset `4K` text. */
@@ -318,7 +318,7 @@ export function tierAssetPlateGeometry(
   fs: number,
 ): { strokeW: number; r: number; glyph: AvPlateGlyphBox } {
   const strokeW = boxH * QUALITY_TIER_ICON_BORDER_RATIO
-  const insetFactor = Math.max(AV_PLATE_GLYPH_INSET_FACTOR, (strokeW + 1.5) / fs)
+  const insetFactor = Math.max(AV_PLATE_GLYPH_INSET_FACTOR, (strokeW + 3) / fs)
   return {
     strokeW,
     r: Math.round(boxH * QUALITY_TIER_ICON_RADIUS_RATIO),
@@ -497,13 +497,13 @@ export function avMarkCapHeight(fs: number): number {
 
 /**
  * Palette dei marchi A/V `color`, campionata dall'asset 4K color shipped
- * (public/quality-badges/color/4k-label-color-icon.svg): cornice oro, placca
- * interna scura, lettering oro. Nessun colore di brand inventato, nessun asset
+ * (public/quality-badges/color/4k-label-color-icon.svg): cornice oro sottile,
+ * placca scura, lettering bianco (l'oro è solo accento). Nessun colore di brand inventato, nessun asset
  * nuovo: il marchio A/V usa la stessa famiglia del tier 4K.
  */
-export const COLOR_MARK_PLATE_BG = "#262626"
+export const COLOR_MARK_PLATE_BG = "#17181C"
 export const COLOR_MARK_PLATE_STROKE = "#FFCB00"
-export const COLOR_MARK_GLYPH = "#FD5"
+export const COLOR_MARK_GLYPH = "#FFFFFF"
 
 // ---------------------------------------------------------------------------
 // Stile `gradient` (additivo, 100% SVG dinamico, nessun asset raster): glifi
@@ -524,7 +524,7 @@ export const GRADIENT_TIER_INK = "#ffffff"
  *  indipendente da `topLight` come le placche `premium`/`knockout`/`nova`: i
  *  glifi bianchi/gradiente restano leggibili su top chiaro e scuro. Il raggio
  *  è quello condiviso delle placche A/V (`AV_PLATE_RADIUS_FACTOR`). */
-export const GRADIENT_PLATE_BG = "rgba(0,0,0,0.50)"
+export const GRADIENT_PLATE_BG = "rgba(0,0,0,0.62)"
 /** Bordo hairline della placca `gradient` (stesso materiale delle placche
  *  A/V): traccia chiara discreta tenuta DENTRO il box, quindi footprint della
  *  placca invariato. Spessore = `AV_PLATE_STROKE_WIDTH` (1.5, come le altre
@@ -547,10 +547,10 @@ export const GRADIENT_MARK_STOPS: Readonly<Record<GradientMarkKey, readonly stri
   hdr: ["#FF2D2D", "#FF5A1F", "#FFB800"],
   hdr10plus: ["#22D3EE", "#A3E635", "#FACC15", "#FB923C"],
   hlg: ["#FF5C8A", "#FF2D55"],
-  dv: ["#3B82F6", "#22D3EE"],
-  atmos: ["#A78BFA", "#5B8DEF"],
+  dv: ["#7FB2FF", "#5CE1F2"],
+  atmos: ["#CBB8FF", "#8FB8FF"],
   imax: ["#4FD1E3", "#2BA8C4"],
-  combo: ["#B9A6FF", "#22D3EE"],
+  combo: ["#D3C6FF", "#7DE3F7"],
 }
 
 /** Stop del gradiente di un asset A/V registrato, o null (tier/asset non A/V). */

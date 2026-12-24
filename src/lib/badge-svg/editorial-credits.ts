@@ -2,7 +2,8 @@ import type { BadgeFont } from "../badge-styles"
 import { TYPE_ICON_PATHS, TYPE_ICON_INK_W } from "../type-icon-glyphs"
 import { escSvg, estimateTextWidth, fontFamilyFor } from "./core"
 import { GenreParts, GenreSeparator, normalizeParts, round2, starPath, starToneDefs } from "./genre-basic"
-import { TOP_SHADOW_PAD, badgeTextBox } from "./primitives"
+import { accessibleInkHex, usableAccent } from "./genre-styles"
+import { TOP_SHADOW_PAD, badgeTextBox, bareInkShadow } from "./primitives"
 
 /** Text-only parts: the material builders reused by top badges (rank/extra label). */
 export const TOP_TEXT_ONLY: GenreParts = { showGenre: true, showYear: false, showRating: false }
@@ -112,7 +113,8 @@ export function buildGenreCreditsSvg(genreName: string, voteStr: string, yearStr
   const fs = Math.max(CREDITS_MIN_FS, Math.round(fs0 * 0.62))
   const ls = round2(fs * CREDITS_TRACKING_EM)
   const ink = bottomLight ? "rgba(0,0,0,0.85)" : "rgba(255,255,255,0.92)"
-  const accent = accentColor && /^#[0-9a-f]{6}$/i.test(accentColor) && accentColor !== "#555555" ? accentColor : undefined
+  // Linea e separatori senza placca: accento schiarito/scurito quanto basta (come `ink`).
+  const accent = accessibleInkHex(usableAccent(accentColor), bottomLight).base
   const segs: { kind: "text" | "star" | "sep" | "icon"; text: string }[] = []
   const sepGlyph = lineSeparator(opts.separator, "/")
   const pushSep = () => { if (segs.length && sepGlyph) segs.push({ kind: "sep", text: sepGlyph }) }
@@ -173,7 +175,7 @@ export function buildCreditsLabelSvg(label: string, fs0: number, light: boolean,
   const fs = Math.max(CREDITS_MIN_FS, Math.round(fs0 * 0.62))
   const ls = round2(fs * CREDITS_TRACKING_EM)
   const ink = light ? "rgba(0,0,0,0.85)" : "rgba(255,255,255,0.92)"
-  const accent = accentColor && /^#[0-9a-f]{6}$/i.test(accentColor) && accentColor !== "#555555" ? accentColor : undefined
+  const accent = accessibleInkHex(usableAccent(accentColor), light).base
   const padX = 3
   const padTop = 2
   const textH = Math.round(fs * 1.1)
@@ -246,7 +248,7 @@ export function buildEditorialMarkSvg(label: string, fs: number, targetW?: numbe
   const ruleW = Math.round(Math.min(textW, efs * 1.6))
   const ruleY = Math.round(TOP_SHADOW_PAD + boxH / 2 + efs * 0.62)
   const ink = "rgba(255,255,255,0.95)"
-  const shadowDef = `<filter id="gem" x="-20%" y="-40%" width="140%" height="180%"><feDropShadow dx="0" dy="1" stdDeviation="2" flood-color="#000000" flood-opacity="0.75"/></filter>`
+  const shadowDef = bareInkShadow("gem")
   const body = `<text x="${round2(cx)}" y="${round2(ty)}" text-anchor="middle" dominant-baseline="central" font-family="${fontFamilyFor(text, "oswald")}" font-weight="600" font-size="${efs}" letter-spacing="${ls}" textLength="${Math.max(1, Math.round(textW))}" lengthAdjust="spacing">${escSvg(text)}</text>` +
     `<rect x="${round2(cx - ruleW / 2)}" y="${ruleY}" width="${ruleW}" height="1.5" fill-opacity="0.8"/>`
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${renderW}" height="${renderH}" viewBox="0 0 ${renderW} ${renderH}"><defs>${shadowDef}</defs><g fill="${ink}" filter="url(#gem)">${body}</g></svg>`

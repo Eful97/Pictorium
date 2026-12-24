@@ -540,13 +540,13 @@ export function buildTopTintSvg(label: string, fs: number, accentColor: string |
   const boxH = badgeBoxHeight(fs)
   const r = boxH / 2
   const a = usableAccent(accentColor) ?? "#ffffff"
-  const ink = topLight ? mixHex(a, -0.55) : mixHex(a, 0.62)
-  const veil = topLight ? "rgba(255,255,255,0.62)" : "rgba(0,0,0,0.38)"
+  const ink = topLight ? mixHex(a, -0.65) : mixHex(a, 0.78)
+  const veil = topLight ? "rgba(255,255,255,0.62)" : "rgba(0,0,0,0.50)"
   const renderW = totalW + TOP_SHADOW_PAD * 2
   const renderH = boxH + TOP_SHADOW_PAD
   const ox = TOP_SHADOW_PAD
   const bgEl = `<rect x="${ox}" y="0" width="${totalW}" height="${boxH}" rx="${r}" fill="${veil}" filter="url(#tds)"/>` +
-    `<rect x="${ox + 0.6}" y="0.6" width="${totalW - 1.2}" height="${boxH - 1.2}" rx="${r}" fill="${a}" fill-opacity="0.25" stroke="${a}" stroke-opacity="0.6" stroke-width="1.2"/>`
+    `<rect x="${ox + 0.6}" y="0.6" width="${totalW - 1.2}" height="${boxH - 1.2}" rx="${r}" fill="${a}" fill-opacity="0.32" stroke="${a}" stroke-opacity="0.6" stroke-width="1.2"/>`
   const textEl = `<text x="${ox + totalW / 2}" y="${boxH / 2}" text-anchor="middle" dominant-baseline="central" font-family="${fontFamilyFor(label, font)}" font-weight="700" font-size="${fs}" fill="${ink}"${textFitAttrs(textW)}>${escSvg(label)}</text>`
   return {
     svg: `<svg xmlns="http://www.w3.org/2000/svg" width="${renderW}" height="${renderH}" viewBox="0 0 ${renderW} ${renderH}"><defs>${TOP_SHADOW_FILTER}</defs>${bgEl}${textEl}</svg>`,

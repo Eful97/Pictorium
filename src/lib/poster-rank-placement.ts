@@ -2,7 +2,7 @@ import sharp from "sharp"
 import type { GenerationInput } from "./poster-generation-input"
 import { containScale } from "./badge-frame"
 import { anchorRect, isActiveTopBadgeAnchor } from "./badge-anchor"
-import { cornerAnchoredLeft, cornerRankTop, isCornerAnchoredStyle, numberSharesComingSoonCorner } from "./badge-layout"
+import { cornerAnchoredLeft, cornerRankTop, isCornerAnchoredStyle, numberSharesComingSoonCorner, topBadgeTopGap } from "./badge-layout"
 import { isRibbonRankingStyle, resolveNumberBadgeBaseOffsetX } from "./badge-styles"
 import { type BadgeRender, badgeBody, scaleBadgeBleed } from "./poster-render-helpers"
 import type { ComingSoonRibbonLayout } from "./svg-badge"
@@ -75,10 +75,9 @@ export function placeRankBadge(ed: PlaceRankBadgeEditor, p: PlaceRankBadgeInputs
     // Offset X/Y solo sui centrati: il nastro resta ancorato (per scelta
     // utente esplicita gli offset non lo toccano).
     const isCentered = !isNetflixRibbon
-    // The pill (centered or corner) sits 10px below the top edge (fixed
-    // editorial measure). Default is flush with the top. Pill/corner only,
-    // independent of the quality badge.
-    const pillTopGap = topBadgeStyle === "pill" || isCornerAnchoredStyle(topBadgeStyle) ? 10 : 0
+    // Closed shapes float below the top edge, independent of the quality
+    // badge; flat-top tabs (default/colored/netflix) and notches stay flush.
+    const pillTopGap = topBadgeTopGap(topBadgeStyle)
     const rankBody = badgeBody(safeRankBadgeResult)
     let left: number
     if (isNetflixRibbon && isRightRibbon) {

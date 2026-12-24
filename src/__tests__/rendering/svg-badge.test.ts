@@ -327,7 +327,7 @@ describe("buildGenreBadgeSVG", () => {
     expect(svg).not.toContain("<line ")
     const light = buildGenreBarSvg("Dramma", "8.5", "2023", 380, 28, "rgba(255,255,255,0.95)", true)
     expect(light.svg).toContain('stroke="rgba(0,0,0,0.12)"')
-    expect(light.svg).toContain('stop-color="rgba(0,0,0,0.88)"')
+    expect(light.svg).toContain('stop-color="rgba(20,22,28,0.90)"')
   })
 
   it("renders genre pill and quality badge with 3D shadow (satin and colored)", () => {
@@ -512,7 +512,7 @@ describe("buildRankingBadgeSVG", () => {
   it("uses dark satin ribbon + light text when top is light", () => {
     const { svg } = buildNetflixRankBadgeSVG(4, 1000, true)
     expect(svg).toContain('fill="url(#nrg)"')
-    expect(svg).toContain('stop-color="rgba(0,0,0,0.88)"')
+    expect(svg).toContain('stop-color="rgba(20,22,28,0.90)"')
     expect(svg).toContain('fill="rgba(255,255,255,0.80)"')
   })
 
@@ -803,12 +803,12 @@ describe("buildRankingDefaultSvg", () => {
     expect(dark.svg).toContain('fill="url(#qg)"')
     expect(dark.svg).toContain('stop-color="rgba(255,255,255,0.96)"')
     const light = buildQualityBadgeSvg("4K", 20, "", "", true)
-    expect(light.svg).toContain('stop-color="rgba(0,0,0,0.88)"')
+    expect(light.svg).toContain('stop-color="rgba(20,22,28,0.90)"')
   })
 
   it("keeps pill-polarity stops bright on dark tops (rank must pop)", () => {
     expect(satinPillStops(false)).toContain('stop-color="rgba(255,255,255,0.96)"')
-    expect(satinPillStops(true)).toContain('stop-color="rgba(0,0,0,0.88)"')
+    expect(satinPillStops(true)).toContain('stop-color="rgba(20,22,28,0.90)"')
   })
 })
 

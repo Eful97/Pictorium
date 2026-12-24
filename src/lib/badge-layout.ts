@@ -1,5 +1,6 @@
 import { isActiveTopBadgeAnchor } from "./badge-anchor"
 import { normalizeExtraBadgeStyleForRender, type BadgeStyle, type RankingBadgeStyle, type ExtraBadgeStyle, type ExtraBadgeFollowRank, isRibbonRankingStyle, notchMaterialOf } from "./badge-styles"
+import { TOP_SHADOW_PAD } from "./badge-svg/primitives"
 
 export type BadgeSampleAnchor = "center" | "left" | "right"
 
@@ -86,6 +87,17 @@ export interface CornerRankRect {
  */
 export function isCornerAnchoredStyle(v: string | null | undefined): boolean {
   return v === "corner" || v === "number" || v === "credits"
+}
+
+/**
+ * Distance (px) between the top edge and the bitmap of a top badge. The pill
+ * bitmap already carries `TOP_SHADOW_PAD` above its body, bordo/vetro/tinta/
+ * sfumato do not: they add it here, so every floating body sits at 24px.
+ */
+export function topBadgeTopGap(style: string | null | undefined): number {
+  if (style === "pill" || isCornerAnchoredStyle(style)) return 10
+  if (style === "bordo" || style === "vetro" || style === "tinta" || style === "sfumato") return 10 + TOP_SHADOW_PAD
+  return 0
 }
 
 /**
