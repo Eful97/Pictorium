@@ -67,19 +67,23 @@ export interface BadgePlacementArgs {
   readonly rankingBadgeAccent: boolean
   readonly awardLogoTopKey: string | null
   readonly awardLogoTopCaption: string | null
+  /** Award drawn as a laurel: same key/caption, plate-less placement. */
+  readonly awardLaurel: boolean
   readonly badgeItemTransforms: Readonly<Record<string, BadgeItemTransform>> | null | undefined
   readonly genreBadgeOffsetX: number
   readonly genreBadgeOffsetY: number
 }
 
 export function resolveBadgePlacement({
-  topBadge, animeRankResult, rankingBadgeStyle, extraBadgeStyle, extraBadgeScale, topBadgeScale, extraBadgeOffsetX, topBadgeOffsetX, extraBadgeOffsetY, topBadgeOffsetY, badgeQuality, quality, videoFormats, ageLabel, badgesEnabled, qualityBadgeStyle, ageBadgeStyle, rawQualityGroupLayout, topLight, qualityBadgeScale, ribbonSide, comingSoonLabel, isFresh, isCard, bottomAnchor, qualityAnchor, logoResult, networkLogoPosition, extraBadgeAnchor, topBadgeAnchor, showComingSoon, networkLogo, input, shape, badgeStyle, topBadgeLight, genreBadgeLight, typeIcon, mediaType, hasGenreBadge, genreName, genreName2, voteAverage, CW, year, badgeFont, genreStdAccent, badgeGenre, badgeYear, badgeRating, genreBadgeScale, rankStdAccent, rankingBadgeAccent, awardLogoTopKey, awardLogoTopCaption, badgeItemTransforms, genreBadgeOffsetX, genreBadgeOffsetY,
+  topBadge, animeRankResult, rankingBadgeStyle, extraBadgeStyle, extraBadgeScale, topBadgeScale, extraBadgeOffsetX, topBadgeOffsetX, extraBadgeOffsetY, topBadgeOffsetY, badgeQuality, quality, videoFormats, ageLabel, badgesEnabled, qualityBadgeStyle, ageBadgeStyle, rawQualityGroupLayout, topLight, qualityBadgeScale, ribbonSide, comingSoonLabel, isFresh, isCard, bottomAnchor, qualityAnchor, logoResult, networkLogoPosition, extraBadgeAnchor, topBadgeAnchor, showComingSoon, networkLogo, input, shape, badgeStyle, topBadgeLight, genreBadgeLight, typeIcon, mediaType, hasGenreBadge, genreName, genreName2, voteAverage, CW, year, badgeFont, genreStdAccent, badgeGenre, badgeYear, badgeRating, genreBadgeScale, rankStdAccent, rankingBadgeAccent, awardLogoTopKey, awardLogoTopCaption, awardLaurel, badgeItemTransforms, genreBadgeOffsetX, genreBadgeOffsetY,
 }: BadgePlacementArgs) {
   const isAnimeRank = topBadge?.type === "rank" && animeRankResult !== null && topBadge.rank === animeRankResult
   // Effective top-badge style (rank = `rs`, extra = `xbs ?? rs` legacy).
   // Number mirroring and corner anchoring follow this, never `rs` alone: an
   // explicit extra style detaches the extra badge from the ranking style.
-  const topBadgeStyle = resolveTopBadgeStyle({ topBadgeType: topBadge?.type, rankingBadgeStyle, extraBadgeStyle })
+  // The laurel ignores the extra style: it is bare ink, placed like `editoriale`
+  // (centred, no notch, no corner, no glass underlay).
+  const topBadgeStyle = awardLaurel ? "editoriale" : resolveTopBadgeStyle({ topBadgeType: topBadge?.type, rankingBadgeStyle, extraBadgeStyle })
 
   // Independent CLASSIFICA vs EXTRA tuning: the effective top-badge tuning
   // follows the KIND of the final topBadge (selected above, after network
@@ -257,7 +261,7 @@ export function resolveBadgePlacement({
   // never be served for a textual request (or vice versa). Non-award extras
   // keep the historic key (identical text render in both modes).
   const rankBadgeKey = !showComingSoon && topBadge
-    ? badgeCacheKey("rank", topBadge.type === "extra" ? topBadge.label : `${(topBadge as { rank: number }).rank}:${topBadge!.label}:${(topBadge as { ribbonLabel?: string }).ribbonLabel ?? ""}`, CW, topBadgeLight, topBadgeStyle, badgeFont, rankStdAccent, ribbonSide, isAnimeRank, effTopBadgeScale, isRankDetached ? "detached" : undefined, rankingBadgeAccent ? "accent" : undefined, awardLogoTopKey ? `awardlogo:${awardLogoTopKey}:${awardLogoTopCaption ?? ""}` : undefined)
+    ? badgeCacheKey("rank", topBadge.type === "extra" ? topBadge.label : `${(topBadge as { rank: number }).rank}:${topBadge!.label}:${(topBadge as { ribbonLabel?: string }).ribbonLabel ?? ""}`, CW, topBadgeLight, topBadgeStyle, badgeFont, rankStdAccent, ribbonSide, isAnimeRank, effTopBadgeScale, isRankDetached ? "detached" : undefined, rankingBadgeAccent ? "accent" : undefined, awardLogoTopKey ? `${awardLaurel ? "awardlaurel" : "awardlogo"}:${awardLogoTopKey}:${awardLogoTopCaption ?? ""}` : undefined)
     : null
   const formatsKey = (effectiveFormats && effectiveFormats.length > 0) ? effectiveFormats.join(",") : "none"
   // Per-item corrections, split by family so each group's cache key carries

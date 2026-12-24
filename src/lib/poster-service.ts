@@ -10,7 +10,7 @@ import { applyUppercase } from "./text-case"
 import { applyBlur } from "./blur"
 import { STD_W, STD_H, fitBadgeToCanvas, BadgeRender, PosterComposite, badgeBody, badgeCanvasForBody, scaleBadgeBleed } from "./poster-render-helpers"
 import { LAND_W, LAND_H } from "./image-utils"
-import { renderAwardLogoBadge } from "./award-logos"
+import { renderAwardLaurelBadge, renderAwardLogoBadge } from "./award-logos"
 import { awardShortName, type AwardBadgeKey } from "./badge-labels"
 import { renderGenreBadge, renderRankingBadge, renderExtraBadge, renderComingSoonRibbon } from "./svg-badge"
 import { buildLogoScrim, buildLogoShadow, logoContrast, logoInkLuminance, logoScrimStrength, posterLogoZoneLuminance } from "./logo-contrast"
@@ -605,19 +605,20 @@ export async function generatePosterBuffer(input: GenerationInput): Promise<Buff
     }
   }
 
-  // Award logo mode: the top badge is an award/nomination ONLY when the
+  // Award logo/laurel mode: the top badge is an award/nomination ONLY when the
   // displayed extra badge is exactly the one produced by the canonical award
   // lookup (no manual `extra`, no Coming Soon override, no network
   // suppression). The key comes from `computeTopBadge` (canonical award
   // identity), never from the localized label; non-award extras stay textual.
   const awardLogoTopKey: AwardBadgeKey | null =
-    awardBadgeStyle === "logo"
+    awardBadgeStyle !== "badge"
     && !gatedQueryExtra
     && topBadge?.type === "extra"
     && computed.badge?.type === "extra"
     && topBadge.label === computed.badge.label
       ? computed.awardBadgeKey
       : null
+  const awardLaurel = awardBadgeStyle === "laurel" && awardLogoTopKey !== null
   // Caption of the award logo pill: the SAME short localized name the textual
   // badge uses (never an English literal in the renderer). It is a render
   // input of the bitmap, so it enters the cache key below.
@@ -646,7 +647,7 @@ export async function generatePosterBuffer(input: GenerationInput): Promise<Buff
     showComingSoon, networkLogo, input, shape, badgeStyle, topBadgeLight,
     genreBadgeLight, typeIcon, mediaType, hasGenreBadge, genreName: genreLabel, genreName2: genreLabel2, voteAverage,
     CW, year, badgeFont, genreStdAccent, badgeGenre, badgeYear,
-    badgeRating, genreBadgeScale, rankStdAccent, rankingBadgeAccent, awardLogoTopKey, awardLogoTopCaption,
+    badgeRating, genreBadgeScale, rankStdAccent, rankingBadgeAccent, awardLogoTopKey, awardLogoTopCaption, awardLaurel,
     badgeItemTransforms, genreBadgeOffsetX, genreBadgeOffsetY,
   })
   // Fresh/Card disegnano il glifo nella propria riga genere: se l'overlay lo
@@ -680,7 +681,9 @@ export async function generatePosterBuffer(input: GenerationInput): Promise<Buff
                 // Award logo mode: canonical award icon on the shared
                 // anthracite pill. A missing/unreadable asset falls back to
                 // the historic textual badge (never a failed render).
-                const rendered = awardLogoTopKey
+                const rendered = awardLaurel
+                  ? renderAwardLaurelBadge(topBadge!.label, awardLogoTopCaption ?? "", topBadgePw, topBadgeLight)
+                  : awardLogoTopKey
                   ? renderAwardLogoBadge(awardLogoTopKey, topBadgePw, { caption: awardLogoTopCaption ?? undefined, font: badgeFont }).then((r) => r ?? renderText())
                   : renderText()
                 return rendered

@@ -19,7 +19,7 @@ import {
   AWARD_PILL_PAD_Y_FACTOR,
   renderAwardLogoBadge,
 } from "@/lib/award-logos"
-import { TOP_SHADOW_PAD, badgeBoxHeight } from "@/lib/badge-svg-shared"
+import { LAUREL_MAX_W_FACTOR, TOP_SHADOW_PAD, badgeBoxHeight, buildAwardLaurelSvg } from "@/lib/badge-svg-shared"
 import { computeTopBadge, type BadgeInput } from "@/lib/poster-badge"
 import { isAwardBadgeMode, normalizeAwardBadgeModeForTransport } from "@/lib/badge-styles"
 import { resolveAwardBadgeStyle } from "@/lib/poster-config"
@@ -229,6 +229,21 @@ describe("award logo renderer", () => {
   })
 })
 
+describe("award laurel builder", () => {
+  it("keeps the nominee/winner qualifier on its own line", () => {
+    const { svg } = buildAwardLaurelSvg("Candidato Oscar", "Oscar", 500)
+    expect(svg).toContain(">CANDIDATO</text>")
+    expect(svg).toContain(">OSCAR</text>")
+    expect(buildAwardLaurelSvg("Emmy", "Emmy", 500).svg.match(/<text/g)).toHaveLength(1)
+  })
+
+  it("stays inside the width cap with the longest label and flips ink on light bands", () => {
+    const dark = buildAwardLaurelSvg("Candidato Golden Globe", "Golden Globe", 500)
+    expect(dark.bleed.w).toBeLessThanOrEqual(Math.ceil(500 * LAUREL_MAX_W_FACTOR))
+    expect(buildAwardLaurelSvg("Oscar", "Oscar", 500, true).svg).not.toBe(buildAwardLaurelSvg("Oscar", "Oscar", 500).svg)
+  })
+})
+
 describe("awardstyle resolution chain", () => {
   const q = (v: string | null) => new URLSearchParams(v === null ? "" : `awardstyle=${v}`)
   const token = (v: unknown) => ({ awardBadgeStyle: v }) as unknown as PictoriumUserConfig
@@ -257,9 +272,10 @@ describe("awardstyle resolution chain", () => {
 })
 
 describe("awardstyle transport", () => {
-  it("accepts the two modes and fails closed onto badge", () => {
+  it("accepts the three modes and fails closed onto badge", () => {
     expect(isAwardBadgeMode("badge")).toBe(true)
     expect(isAwardBadgeMode("logo")).toBe(true)
+    expect(normalizeAwardBadgeModeForTransport("laurel")).toBe("laurel")
     expect(normalizeAwardBadgeModeForTransport("logo")).toBe("logo")
     expect(normalizeAwardBadgeModeForTransport(null)).toBe("badge")
     expect(normalizeAwardBadgeModeForTransport("oscar")).toBe("badge")

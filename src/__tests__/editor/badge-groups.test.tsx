@@ -155,7 +155,9 @@ describe("families stay on the child cards", () => {
     expect(fams("style")).not.toContain("auto")
     expect(fams("base")).toEqual(expect.arrayContaining(["info", "ratings"]))
     expect(fams("quality")).not.toContain("rank")
-    for (const f of fams("quality")) expect(f).toBe("quality")
+    // The Awards card reports its own family: the preview shows a sample award.
+    expect(screen.getByTestId("badge-award-style").getAttribute("data-preview-family")).toBe("award")
+    for (const f of fams("quality")) expect(["quality", "award"]).toContain(f)
   })
 })
 

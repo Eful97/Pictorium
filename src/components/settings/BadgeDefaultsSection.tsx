@@ -1892,7 +1892,7 @@ export function BadgeDefaultsSection({ active, shape, onPreviewFamilyChange, pre
       )}
 
       {(mode === undefined || mode === "appearance") && (
-      <div hidden={hideFor("info") || modeHide("appearance")} data-testid="badge-award-style" className="bg-surface/50 border border-surface2/60 rounded-xl p-3.5 space-y-1.5 shadow-sm">
+      <div hidden={hideFor("info") || modeHide("appearance")} {...famAttrs("award")} data-testid="badge-award-style" className="bg-surface/50 border border-surface2/60 rounded-xl p-3.5 space-y-1.5 shadow-sm">
         <div className="space-y-1.5">
           <CardTitle icon={Award} color="text-amber-300">{t("ui.awardBadgeStyle")}</CardTitle>
           <AwardBadgeModeSelector value={awardBadgeStyle} onChange={(v) => { setAwardBadgeStyle(v) }} t={t} />

@@ -20,7 +20,7 @@ import {
 import { type EffectiveAccentMeta } from "@/lib/effective-accent"
 import { resolveFinalRankWithListContext, sanitizePortraitBaseBackdropPath } from "@/lib/poster-params-hardening"
 import { PRE_SAMPLE_FLAG } from "@/lib/pre-effects"
-import { DEMO_SAMPLE_RANK, NEUTRAL_SAMPLE_FLAG, isNeutralSampleRequest } from "@/lib/demo-samples"
+import { AWARD_SAMPLE_FLAG, DEMO_SAMPLE_AWARD, DEMO_SAMPLE_RANK, NEUTRAL_SAMPLE_FLAG, isNeutralSampleRequest } from "@/lib/demo-samples"
 import {
   STD_H,
   hashKey,
@@ -564,7 +564,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<RouteP
     const {
       qQualityParam, rankingEnabledEarly, preJw, preDigital, effectiveCustomUrl,
       backdropCustomForFetch, originalBase, logoFetch, backdropFetch, rankingResult, animeRankResult,
-      rawLiveQuality, preReleaseDetected: preReleaseDetectedReal, preInTheaters, wikidataResult, tmdbKeywords, keywordsDegraded, imdbTop250, ageCert,
+      rawLiveQuality, preReleaseDetected: preReleaseDetectedReal, preInTheaters, wikidataResult: realWikidataResult, tmdbKeywords, keywordsDegraded, imdbTop250, ageCert,
       ...pendingRating
     } = await fetchRenderData({
       req, hardenedParams, mediaType, tmdbId, mapping, earlyEffMapping, sd, earlyEffSd, configOverride,
@@ -574,6 +574,10 @@ export async function GET(req: NextRequest, { params }: { params: Promise<RouteP
       preAnimeRank, renderAbort, neutralSample,
     }, artwork, titleMeta, { aggregatedRating, multiRatingOnly, ratingAbort })
     ;({ aggregatedRating, multiRatingOnly, ratingAbort } = pendingRating)
+    // Settings preview only: a sample award, so every award mode is visible on any demo title.
+    const wikidataResult = demoSamples && hardenedParams.get(AWARD_SAMPLE_FLAG) === "1"
+      ? { ...realWikidataResult, awards: [DEMO_SAMPLE_AWARD], nominations: [] }
+      : realWikidataResult
     // Serie: nessun rilevamento upstream, basta la prima messa in onda futura
     // (stesso criterio del badge "In uscita").
     const seriesUpcoming = !neutralSample && mediaType === "tv"

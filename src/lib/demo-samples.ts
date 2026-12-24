@@ -21,6 +21,12 @@ import { isQualityMarkId } from "./quality-badge-pack"
 /** Query flag enabling demo samples (Settings preview builder only). */
 export const DEMOSAMPLES_FLAG = "demosamples"
 
+/** Preview-only (needs `demosamples=1`): show a sample award on the demo title. */
+export const AWARD_SAMPLE_FLAG = "awardsample"
+
+/** Sample award: a canonical `AWARD_BADGE_KEYS` entry (every mode has a mark for it). */
+export const DEMO_SAMPLE_AWARD = "Oscar" as const
+
 /** Sample trend rank shown when the title is in no chart. */
 export const DEMO_SAMPLE_RANK = 11
 

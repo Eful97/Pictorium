@@ -1,14 +1,22 @@
 "use client"
 
+import { buildAwardLaurelSvg } from "@/lib/badge-svg-shared"
 import type { AwardBadgeMode } from "@/lib/badge-styles"
 
 /**
- * Two-button award mode selector (text badge vs bundled logo), same
+ * Award mode selector (text badge, bundled logo, laurel), same
  * button chrome as `BadgeStyleSelector`: preview on top, label below.
  * Previews are honest miniatures — the badge button shows the historic
  * light satin pill, the logo button the real bundled Oscar mark
- * (`public/awards/oscar.svg`) on the anthracite plate with its caption.
+ * (`public/awards/oscar.svg`) on the anthracite plate with its caption, the
+ * laurel button the same SVG builder as the poster.
  */
+const laurel = buildAwardLaurelSvg("Oscar", "Oscar", 380)
+// Cropped to the visible body: the shadow margins would shrink the thumbnail.
+const LAUREL_PREVIEW = laurel.svg.replace(/viewBox="[^"]*"/, `viewBox="${laurel.bleed.x} 8 ${laurel.bleed.w} ${laurel.bleed.h - 8}"`)
+  .replace('font-family="Oswald"', 'font-family="Oswald, Arial Narrow, sans-serif"')
+  .replace(/width="\d+" height="\d+"/, `width="${laurel.bleed.w}" height="${laurel.bleed.h - 8}"`)
+
 export function AwardBadgeModeSelector({
   value,
   onChange,
@@ -19,10 +27,11 @@ export function AwardBadgeModeSelector({
   t: (k: string) => string
 }) {
   return (
-    <div className="grid grid-cols-2 gap-1.5 w-full">
+    <div className="grid grid-cols-3 gap-1.5 w-full">
       {([
         { id: "badge", label: t("ui.awardModeBadge") },
         { id: "logo", label: t("ui.awardModeLogo") },
+        { id: "laurel", label: t("ui.awardModeLaurel") },
       ] as const).map((opt) => {
         const isActive = value === opt.id
         return (
@@ -49,6 +58,9 @@ export function AwardBadgeModeSelector({
               >
                 Oscar
               </span>
+            ) : opt.id === "laurel" ? (
+              // eslint-disable-next-line @next/next/no-img-element -- inline SVG from the poster builder
+              <img src={`data:image/svg+xml,${encodeURIComponent(LAUREL_PREVIEW)}`} alt="" className="h-5 -my-0.5 w-auto object-contain select-none" />
             ) : (
               <span
                 className="inline-flex items-center justify-center gap-0.5 h-4 px-1.5 rounded-full select-none"

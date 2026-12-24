@@ -66,6 +66,21 @@ describe("buildDefaultsPreviewUrl", () => {
     }
   })
 
+  it("award family always paints a sample award with the staged mode", () => {
+    for (const mode of ["badge", "logo", "laurel"] as const) {
+      const p = new URL(buildDefaultsPreviewUrl({
+        ...baseDefaults, defaultAwardBadgeStyle: mode, previewFamily: "award",
+        defaultRankingBadges: false, defaultSashOrder: ["rank"], defaultPosterLayout: "fresh",
+      }), "http://localhost").searchParams
+      expect(p.get("awardsample")).toBe("1")
+      expect(p.get("awardstyle")).toBe(mode)
+      expect(p.get("ranking")).toBe("1")
+      expect(p.get("sash")).toBe("award")
+      expect(p.get("layout") ?? "standard").toBe("standard")
+    }
+    expect(buildDefaultsPreviewUrl({ ...baseDefaults, previewFamily: "rank" })).not.toContain("awardsample")
+  })
+
   it("passes the configured TMDB key and user namespace to the render endpoint", () => {
     const url = buildDefaultsPreviewUrl({ ...baseDefaults, tmdbKey: "demo+key", userId: "demo-user" })
     const params = new URL(url, "http://localhost").searchParams

@@ -16,6 +16,7 @@ import {
   TOP_SHADOW_FILTER,
   TOP_SHADOW_PAD,
   badgeBoxHeight,
+  buildAwardLaurelSvg,
   escSvg,
   fontFamilyFor,
   normalizeBadgeFont,
@@ -103,6 +104,12 @@ async function loadAwardIconUncached(key: AwardBadgeKey, maxW: number, maxH: num
     log.warn("Award icon unavailable", { key, file: filename, error: String(e) })
     return null
   }
+}
+
+/** Laurel wreath around the award name (`awardstyle=laurel`). */
+export async function renderAwardLaurelBadge(label: string, name: string, pw: number, topLight: boolean) {
+  const { svg, w, h, bleed } = buildAwardLaurelSvg(label, name, pw, topLight)
+  return { png: await renderSVG(svg, w), w, h, bleed }
 }
 
 export interface AwardLogoBadgeOptions {

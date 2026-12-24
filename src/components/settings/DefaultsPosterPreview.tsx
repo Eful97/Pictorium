@@ -181,6 +181,7 @@ const PREVIEW_FAMILY_LABEL_KEY: Record<DefaultsPreviewFamily, string> = {
   info: "ui.titleInfoFamily",
   extra: "ui.titleInfoFamily",
   pre: "ui.preRelease",
+  award: "ui.awardBadgeStyle",
   genre: "ui.genreRatingBadge",
   ratings: "ui.ratingsFamily",
   quality: "ui.badgeQuality",
