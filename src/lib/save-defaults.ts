@@ -46,10 +46,14 @@ export async function reconcileUiLang(serverRaw: unknown): Promise<string | null
     safeSetItem(langSyncKey(), "ok")
     return null
   }
-  if (local && (!server || safeGetItem(langSyncKey()) === "pending")) {
+  const state = safeGetItem(langSyncKey())
+  if (local && (!server || state === "pending")) {
     await syncUiLangDefault(local)
     return null
   }
+  // Two languages and no trace of which came last: leave both as they are,
+  // the next pick on this browser settles it.
+  if (local && state !== "ok") return null
   return server
 }
 
