@@ -618,7 +618,6 @@ export async function generatePosterBuffer(input: GenerationInput): Promise<Buff
     && topBadge.label === computed.badge.label
       ? computed.awardBadgeKey
       : null
-  const awardLaurel = awardBadgeStyle === "laurel" && awardLogoTopKey !== null
   // Caption of the award logo pill: the SAME short localized name the textual
   // badge uses (never an English literal in the renderer). It is a render
   // input of the bitmap, so it enters the cache key below.
@@ -647,7 +646,7 @@ export async function generatePosterBuffer(input: GenerationInput): Promise<Buff
     showComingSoon, networkLogo, input, shape, badgeStyle, topBadgeLight,
     genreBadgeLight, typeIcon, mediaType, hasGenreBadge, genreName: genreLabel, genreName2: genreLabel2, voteAverage,
     CW, year, badgeFont, genreStdAccent, badgeGenre, badgeYear,
-    badgeRating, genreBadgeScale, rankStdAccent, rankingBadgeAccent, awardLogoTopKey, awardLogoTopCaption, awardLaurel,
+    badgeRating, genreBadgeScale, rankStdAccent, rankingBadgeAccent, awardLogoTopKey, awardLogoTopCaption, awardBadgeStyle,
     badgeItemTransforms, genreBadgeOffsetX, genreBadgeOffsetY,
   })
   // Fresh/Card disegnano il glifo nella propria riga genere: se l'overlay lo
@@ -678,13 +677,13 @@ export async function generatePosterBuffer(input: GenerationInput): Promise<Buff
                 // the legacy `rs` fallback (plus the no-ribbon accent rule).
                 // The follow-rank sentinel normalizes to null (own-rank).
                 const renderText = () => renderExtraBadge(topBadge!.label, topBadgePw, topBadgeLight, normalizeExtraBadgeStyleForRender(extraBadgeStyle) ?? (rankingBadgeAccent ? "colored" : rankingBadgeStyle), rankStdAccent, isRankDetached, badgeFont)
-                // Award logo mode: canonical award icon on the shared
-                // anthracite pill. A missing/unreadable asset falls back to
+                // Award logo mode: canonical award icon with its text, with or
+                // without the plate. A missing/unreadable asset falls back to
                 // the historic textual badge (never a failed render).
-                const rendered = awardLaurel
+                const rendered = awardBadgeStyle === "laurel" && awardLogoTopKey
                   ? renderAwardLaurelBadge(topBadge!.label, awardLogoTopCaption ?? "", topBadgePw, topBadgeLight)
                   : awardLogoTopKey
-                  ? renderAwardLogoBadge(awardLogoTopKey, topBadgePw, { caption: awardLogoTopCaption ?? undefined, font: badgeFont }).then((r) => r ?? renderText())
+                  ? renderAwardLogoBadge(awardLogoTopKey, topBadgePw, { label: topBadge!.label, caption: awardLogoTopCaption ?? undefined, font: badgeFont, bare: awardBadgeStyle === "logo-bare", topLight: topBadgeLight }).then((r) => r ?? renderText())
                   : renderText()
                 return rendered
                   .then((r) => { const v = { ...r, isRank: false }; cacheSet(rankBadgeKey, v, ["badge"], BADGE_CACHE_TTL); return v })

@@ -1,27 +1,27 @@
 /**
- * Award logo pill (`awardstyle=logo`): the bundled gold mark of a canonical
- * award above its short name, on the shared anthracite plate.
+ * Award logo badge: the bundled mark of a canonical award with its localized
+ * text, on a dark plate (`awardstyle=logo`) or straight on the poster
+ * (`awardstyle=logo-bare`).
  *
- * Server-only (fs/sharp). The icon is never recolored: the original SVG
- * artwork is rasterized on a transparent background and embedded as PNG,
- * exactly like the network marks. Missing/unreadable asset → `null`, so the
- * caller falls back to the historic textual extra badge (never a 500).
+ * Server-only (fs/sharp). The artwork is rasterized on a transparent
+ * background and embedded as PNG, like the network marks. Missing/unreadable
+ * asset → `null`, so the caller falls back to the textual extra badge (never
+ * a 500).
  */
 import fs from "fs"
 import path from "path"
 import { createLogger } from "@/lib/logger"
 import { AWARD_LOGO_FILES } from "./award-logo-files"
 import {
-  BADGE_BOX_PAD_X_FACTOR,
   TOP_SHADOW_FILTER,
   TOP_SHADOW_PAD,
-  badgeBoxHeight,
+  awardQualifier,
+  bareInkShadow,
   buildAwardLaurelSvg,
   escSvg,
+  estimateTextWidth,
   fontFamilyFor,
   normalizeBadgeFont,
-  pinnedBadgeTextWidth,
-  textFitAttrs,
 } from "./badge-svg-shared"
 import type { BadgeFont } from "./badge-styles"
 import type { AwardBadgeKey } from "./badge-labels"
@@ -31,60 +31,40 @@ const log = createLogger("award-logos")
 
 const AWARDS_DIR = path.join(process.cwd(), "public", "awards")
 
-/** Plate color: anthracite, polarity independent (spec, never themed). */
-const AWARD_PILL_BG = "rgba(24,24,27,0.69)"
-const AWARD_PILL_STROKE = "rgba(255,255,255,0.20)"
-const AWARD_PILL_STROKE_WIDTH = 1.5
-/**
- * Caption ink: the same high-contrast white as the `standard` quality pill on
- * a dark top. The plate is ALWAYS anthracite, so the ink never polarizes.
- */
-const AWARD_CAPTION_INK = "rgba(255,255,255,0.95)"
+/** Plate: flat dark, polarity independent, so its inks never change. */
+const AWARD_PLATE_BG = "rgba(20,21,25,0.90)"
+const AWARD_PLATE_STROKE = "rgba(255,255,255,0.16)"
+const AWARD_GOLD = "#D9B65C"
+/** Without a plate the mark follows the band: bright gold or dark bronze. */
+const AWARD_BARE_GOLD = "#E6C46A"
+const AWARD_BARE_GOLD_LIGHT_BAND = "#7A5A1E"
 
-/**
- * Base font size of the award pill on the 380 grid.
- *
- * 17px was the icon-only base (same band as the quality pill). The pill now
- * stacks icon + caption inside the same shared box, so the base grew to 25px:
- * `boxH = badgeBoxHeight(25) = 45` on the 380 grid (59px at pw=500, ~+47% vs
- * the icon-only pill) while the top-line still has room because the bitmap is
- * centered at the top edge and grows only downward — position/overlap math
- * downstream is dimension-driven (`fitBadgeToCanvas`, network/quality shrink).
- */
-export const AWARD_PILL_BASE_FS = 25
-/**
- * Floor of the base `fs` (small canvases): keeps the caption readable instead
- * of collapsing to a few pixels. Same proportional band as the old 10/17 floor.
- */
-export const AWARD_PILL_MIN_FS = 15
-/** Caption font size as a fraction of the pill base `fs`. */
-export const AWARD_CAPTION_FS_FACTOR = 0.40
-/** Icon → caption gap, in em of the caption font (spec: ~0.25em). */
-export const AWARD_CAPTION_GAP_FACTOR = 0.25
-/** Symmetric inner vertical padding, as a fraction of the base `fs`. */
-export const AWARD_PILL_PAD_Y_FACTOR = 0.16
-/** Max icon width relative to the icon max height (wide marks: Cannes 2:1). */
-export const AWARD_ICON_MAX_WIDTH_RATIO = 1.9
+/** Visible body height at pw = 500. */
+export const AWARD_PLATE_H = 60
+/** Widest body, so it stays clear of the corner logo and the quality column. */
+export const AWARD_LOGO_MAX_W_FACTOR = 0.58
+/** Floor of the scale (small canvases): keeps the text readable. */
+const AWARD_MIN_SCALE = 0.6
 
 const iconMemo = new Map<string, Promise<{ png: Buffer; w: number; h: number } | null>>()
 const ICON_MEMO_MAX = 64
 
 /**
- * Rasterized icon (transparent PNG, original gold fill) memoized per
- * (award, target pixel size). Assets are static: no TTL needed.
+ * Rasterized icon (transparent PNG, original gold or `tint`) memoized per
+ * (award, target pixel size, tint). Assets are static: no TTL needed.
  */
-function loadAwardIcon(key: AwardBadgeKey, maxW: number, maxH: number): Promise<{ png: Buffer; w: number; h: number } | null> {
-  const memoKey = `${key}:${maxW}:${maxH}`
+function loadAwardIcon(key: AwardBadgeKey, maxW: number, maxH: number, tint?: string): Promise<{ png: Buffer; w: number; h: number } | null> {
+  const memoKey = `${key}:${maxW}:${maxH}:${tint ?? ""}`
   const memo = iconMemo.get(memoKey)
   if (memo) return memo
-  const p = loadAwardIconUncached(key, maxW, maxH)
+  const p = loadAwardIconUncached(key, maxW, maxH, tint)
   p.catch(() => { if (iconMemo.get(memoKey) === p) iconMemo.delete(memoKey) })
   if (iconMemo.size >= ICON_MEMO_MAX) iconMemo.delete(iconMemo.keys().next().value!)
   iconMemo.set(memoKey, p)
   return p
 }
 
-async function loadAwardIconUncached(key: AwardBadgeKey, maxW: number, maxH: number): Promise<{ png: Buffer; w: number; h: number } | null> {
+async function loadAwardIconUncached(key: AwardBadgeKey, maxW: number, maxH: number, tint?: string): Promise<{ png: Buffer; w: number; h: number } | null> {
   const filename = AWARD_LOGO_FILES[key]
   if (!filename) return null
   const filePath = path.join(AWARDS_DIR, filename)
@@ -99,7 +79,12 @@ async function loadAwardIconUncached(key: AwardBadgeKey, maxW: number, maxH: num
       .resize(maxW, maxH, { fit: "inside" })
       .png()
       .toBuffer({ resolveWithObject: true })
-    return { png: data, w: info.width, h: info.height }
+    if (!tint) return { png: data, w: info.width, h: info.height }
+    const png = await sharp({ create: { width: info.width, height: info.height, channels: 4, background: tint } })
+      .composite([{ input: data, blend: "dest-in" }])
+      .png()
+      .toBuffer()
+    return { png, w: info.width, h: info.height }
   } catch (e) {
     log.warn("Award icon unavailable", { key, file: filename, error: String(e) })
     return null
@@ -114,80 +99,99 @@ export async function renderAwardLaurelBadge(label: string, name: string, pw: nu
 
 export interface AwardLogoBadgeOptions {
   /**
-   * Short LOCALIZED award name drawn under the icon ("Oscar", "Venezia", …).
-   * Always supplied by the call-site (same `awardShortName` the textual badge
-   * uses) — never an English literal here. Absent/empty falls back to the
-   * canonical key, so a direct caller still renders a caption.
+   * Localized badge text ("Candidato Oscar"): whatever surrounds `caption`
+   * tells a winner from a nominee. Absent = the award name alone.
+   */
+  readonly label?: string
+  /**
+   * Short LOCALIZED award name ("Oscar", "Venezia", …), same `awardShortName`
+   * the textual badge uses — never an English literal here. Absent/empty falls
+   * back to the canonical key.
    */
   readonly caption?: string
-  /** Effective top-badge font (default `inter`, the historic rendering). */
+  /** Effective top-badge font (default `inter`). The bare variant is always Oswald. */
   readonly font?: BadgeFont
+  /** `logo-bare`: no plate, mark above the text. */
+  readonly bare?: boolean
+  /** Light top band (bare variant only: the plate never polarizes). */
+  readonly topLight?: boolean
+}
+
+/** One pinned line, shrunk to `maxW`. */
+function awardLine(value: string, baseFs: number, font: BadgeFont, trackingEm: number, maxW: number) {
+  const natural = estimateTextWidth(value, baseFs, font) + baseFs * trackingEm * Math.max(0, [...value].length - 1)
+  const ratio = Math.min(1, maxW / Math.max(1, natural))
+  const fs = Math.round(baseFs * ratio * 100) / 100
+  const w = Math.max(1, Math.round(natural * ratio))
+  return {
+    fs,
+    w,
+    svg: (x: number, y: number, fill: string, weight: number) =>
+      `<text x="${x}" y="${y}" text-anchor="middle" dominant-baseline="central" font-family="${fontFamilyFor(value, font)}" font-weight="${weight}" font-size="${fs}" textLength="${w}" lengthAdjust="spacing" fill="${fill}">${escSvg(value)}</text>`,
+  }
 }
 
 /**
- * Renders the award logo pill at `pw` (same badge reference width as the
- * quality pill). Layout inside the shared box: icon on top, short award name
- * below, both centered, one symmetric vertical padding. Returns null when the
+ * Renders the award logo badge at `pw` (same reference width as the other
+ * top badges). Plate: mark on the left, qualifier above the award name on the
+ * right. Bare: larger mark with the whole text on one line below. The bitmap
+ * carries `TOP_SHADOW_PAD` on every side, like the pill. Returns null when the
  * asset is missing so the caller keeps the textual extra badge.
  *
- * The caption and the font are render inputs (the caller also folds them into
- * its bitmap cache key): two awards or two locales can never share a bitmap.
+ * Every option is a render input the caller folds into its bitmap cache key.
  */
 export async function renderAwardLogoBadge(
   key: AwardBadgeKey,
   pw: number,
   opts?: AwardLogoBadgeOptions,
 ): Promise<{ png: Buffer; w: number; h: number } | null> {
-  const fs = Math.round(Math.max((AWARD_PILL_BASE_FS * pw) / 380, AWARD_PILL_MIN_FS))
-  const font = normalizeBadgeFont(opts?.font)
-  // Canonical key as caption fallback: never an English literal, never empty.
-  const caption = (opts?.caption ?? "").trim() || key
-  // Same shared box as the quality pill (`badgeBoxHeight`), larger base: the
-  // anchor math downstream (scale/offset/cap) reads the bitmap, so a bigger
-  // base needs no other change.
-  const boxH = badgeBoxHeight(fs)
-  const padX = Math.round(fs * BADGE_BOX_PAD_X_FACTOR)
-  const capFs = Math.max(1, Math.round(fs * AWARD_CAPTION_FS_FACTOR))
-  const gap = Math.round(capFs * AWARD_CAPTION_GAP_FACTOR)
-  const padY = Math.round(fs * AWARD_PILL_PAD_Y_FACTOR)
-  // Icon box from the vertical budget of the shared box: padding, caption and
-  // gap are reserved FIRST and the icon takes the rest, so the stack can never
-  // overflow the pill (no manual height sum).
-  const iconMaxH = Math.max(1, boxH - padY * 2 - gap - capFs)
-  const iconMaxW = Math.max(1, Math.round(iconMaxH * AWARD_ICON_MAX_WIDTH_RATIO))
-  const icon = await loadAwardIcon(key, iconMaxW, iconMaxH)
-  if (!icon) return null
+  const k = Math.max(pw / 500, AWARD_MIN_SCALE)
+  const px = (n: number) => Math.round(n * k)
+  const o = TOP_SHADOW_PAD
+  const maxW = pw * AWARD_LOGO_MAX_W_FACTOR
+  const name = (opts?.caption ?? "").trim() || key
+  const label = (opts?.label ?? "").trim() || name
+  const image = (icon: { png: Buffer; w: number; h: number }, x: number, y: number) =>
+    `<image href="data:image/png;base64,${icon.png.toString("base64")}" x="${x}" y="${y}" width="${icon.w}" height="${icon.h}"/>`
+  const finish = async (bodyW: number, bodyH: number, defs: string, body: string) => {
+    const w = bodyW + o * 2
+    const h = bodyH + o * 2
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}"><defs>${defs}</defs>${body}</svg>`
+    return { png: await renderSVG(svg, w), w, h }
+  }
 
-  // Width = widest of (icon, caption) + symmetric padding; the caption is
-  // pinned with the shared tracking estimate (`textLength`/`lengthAdjust`),
-  // exactly like the quality pill glyphs.
-  const captionW = pinnedBadgeTextWidth(caption, capFs, font)
-  const pillW = Math.max(icon.w, captionW) + padX * 2
-  const pillH = boxH
-  const r = Math.round(pillH / 2)
-  const renderW = pillW + TOP_SHADOW_PAD * 2
-  const renderH = pillH + TOP_SHADOW_PAD * 2
-  const ox = TOP_SHADOW_PAD
-  const oy = TOP_SHADOW_PAD
-  // Icon + gap + caption as ONE stack, vertically centered: a wide mark
-  // clamped by width keeps symmetric padding above and below (icon below its
-  // max height leaves the spare room split evenly, never dumped at the bottom).
-  const contentH = icon.h + gap + capFs
-  const topPad = Math.max(0, Math.round((pillH - contentH) / 2))
-  const iconX = ox + Math.round((pillW - icon.w) / 2)
-  const iconY = oy + topPad
-  const captionY = iconY + icon.h + gap + Math.round(capFs / 2)
-  const captionEl =
-    `<text x="${ox + pillW / 2}" y="${captionY}" text-anchor="middle" dominant-baseline="central" ` +
-    `font-family="${fontFamilyFor(caption, font)}" font-weight="700" font-size="${capFs}" ` +
-    `letter-spacing="0.06em" fill="${AWARD_CAPTION_INK}"${textFitAttrs(captionW)}>${escSvg(caption)}</text>`
-  const svg =
-    `<svg xmlns="http://www.w3.org/2000/svg" width="${renderW}" height="${renderH}" viewBox="0 0 ${renderW} ${renderH}">` +
-    `<defs>${TOP_SHADOW_FILTER}</defs>` +
-    `<rect x="${ox}" y="${oy}" width="${pillW}" height="${pillH}" rx="${r}" fill="${AWARD_PILL_BG}" stroke="${AWARD_PILL_STROKE}" stroke-width="${AWARD_PILL_STROKE_WIDTH}" filter="url(#tds)"/>` +
-    `<image href="data:image/png;base64,${icon.png.toString("base64")}" x="${iconX}" y="${iconY}" width="${icon.w}" height="${icon.h}"/>` +
-    captionEl +
-    `</svg>`
-  const png = await renderSVG(svg, renderW)
-  return { png, w: renderW, h: renderH }
+  if (opts?.bare) {
+    const light = !!opts.topLight
+    const markH = px(64)
+    const icon = await loadAwardIcon(key, px(96), markH, light ? AWARD_BARE_GOLD_LIGHT_BAND : AWARD_BARE_GOLD)
+    if (!icon) return null
+    const line = awardLine(label.toLocaleUpperCase(), 17 * k, "oswald", 0.15, maxW)
+    const w = Math.max(icon.w, line.w)
+    const textY = o + markH + px(17)
+    const body = image(icon, o + Math.round((w - icon.w) / 2), o + Math.round((markH - icon.h) / 2)) +
+      line.svg(o + w / 2, textY, light ? "#1D1710" : "#FFFFFF", 600)
+    return finish(w, markH + px(28), bareInkShadow("alb"), light ? body : `<g filter="url(#alb)">${body}</g>`)
+  }
+
+  const font = normalizeBadgeFont(opts?.font)
+  const h = px(AWARD_PLATE_H)
+  const icon = await loadAwardIcon(key, px(62), px(44))
+  if (!icon) return null
+  const padL = px(18)
+  const gap = px(13)
+  const padR = px(22)
+  const textMaxW = maxW - padL - icon.w - gap - padR
+  const qualifier = awardQualifier(label, name)
+  const nameLine = awardLine(name, (qualifier ? 24 : 26) * k, font, 0, textMaxW)
+  const qualLine = qualifier ? awardLine(qualifier.toLocaleUpperCase(), 12.5 * k, font, 0.11, textMaxW) : null
+  const textW = Math.max(nameLine.w, qualLine?.w ?? 0)
+  const w = padL + icon.w + gap + textW + padR
+  // Left-aligned lines, drawn from their centre (pinned width, any script).
+  const textX = o + padL + icon.w + gap
+  const body =
+    `<rect x="${o}" y="${o}" width="${w}" height="${h}" rx="${px(18)}" fill="${AWARD_PLATE_BG}" stroke="${AWARD_PLATE_STROKE}" stroke-width="1.5" filter="url(#tds)"/>` +
+    image(icon, o + padL, o + Math.round((h - icon.h) / 2)) +
+    (qualLine ? qualLine.svg(textX + qualLine.w / 2, o + h * 0.3, AWARD_GOLD, 700) : "") +
+    nameLine.svg(textX + nameLine.w / 2, o + h * (qualLine ? 0.64 : 0.5), "#FFFFFF", 700)
+  return finish(w, h, TOP_SHADOW_FILTER, body)
 }
