@@ -74,6 +74,14 @@ interface HealthData {
     upcomingCount: number | null
     incompleteRegions?: string[]
   }
+  awards?: {
+    enabled: boolean
+    source: "remote" | "bundled"
+    refreshedAt: string | null
+    refreshHours: number
+    recordCount: number
+    snapshotDate: string | null
+  }
 }
 
 interface CacheTagEntry {
@@ -223,6 +231,11 @@ function TheatricalDbCard({ theatrical }: { theatrical?: HealthData["theatrical"
       )}
     </DbProvenanceCard>
   )
+}
+
+/** Awards and IMDb Top 250 database provenance: an old snapshot date only means that nothing changed. */
+function AwardsDbCard({ awards }: { awards?: HealthData["awards"] }) {
+  return <DbProvenanceCard db={awards} title={t("ui.statusAwardsTitle")} testId="status-awards-card" />
 }
 
 function DbProvenanceCard({ db: filler, title, testId, children }: {
@@ -493,7 +506,7 @@ export default function StatusPage() {
         {loading && <p className="text-zinc-400 mt-4">{t("ui.statusLoading")}</p>}
         {error && <p className="text-red-400 mt-4">{t("ui.statusError", { msg: error })}</p>}
         {/* Filler card stays visible on a failed health fetch (honest unavailable row). */}
-        {!loading && !data && <div className="mt-6 lg:columns-2 lg:gap-6 [&>*]:mb-6 [&>*]:break-inside-avoid"><AnimeFillerCard /><QualityDbCard /><TheatricalDbCard /></div>}
+        {!loading && !data && <div className="mt-6 lg:columns-2 lg:gap-6 [&>*]:mb-6 [&>*]:break-inside-avoid"><AnimeFillerCard /><QualityDbCard /><TheatricalDbCard /><AwardsDbCard /></div>}
         {data && (
           <div className="mt-6 lg:columns-2 lg:gap-6 [&>*]:mb-6 [&>*]:break-inside-avoid">
             <div className="surface-card border-white/10 rounded-2xl p-5 shadow-xl">
@@ -528,6 +541,7 @@ export default function StatusPage() {
             <QualityDbCard quality={data.quality} />
 
             <TheatricalDbCard theatrical={data.theatrical} />
+            <AwardsDbCard awards={data.awards} />
 
             {data.episodeRatings && <EpisodeRatingsCard info={data.episodeRatings} />}
 
