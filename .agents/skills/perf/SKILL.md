@@ -147,6 +147,18 @@ Rating wait is SHARED with the tmdb-details route (same knob).
   in response); catalog warm (`?catalogs=1`, the 8 `WARMUP_CATALOG_IDS`) is
   opt-in — it pays N+1 upstream per catalog.
 
+### 14. Scene and Card layouts
+- Scene layouts (`scene-layout.ts`) keep every intermediate as raw pixels up to
+  the final encode: full-canvas SVG layers use `renderSVGPixels` (premultiplied,
+  uncached), never `renderSVG`. A PNG round trip costs ~12ms per layer and
+  per-title layers would evict the shared graphics from the SVG cache.
+- `Stage` layers are pushed synchronously and prepared in parallel: do not
+  `await` between them. `poster-service.ts` skips tint, blur, backdrop and logo
+  resize for scenes (`!sceneLayout`), because none of it is painted.
+- The Card rank numeral is memoized by its full geometry (`placedNumerals`): its
+  distance transform is 30-50ms of blocked event loop. Any new input of the
+  placement must enter that key.
+
 ## Audit workflow
 
 1. Read `route.ts` (non-mapped branch, caps, race, format flow), `poster-service.ts`,

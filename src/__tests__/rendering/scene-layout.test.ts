@@ -1,10 +1,15 @@
 import sharp from "sharp"
 import { beforeAll, describe, expect, it } from "vitest"
-import { renderSceneLayout, type SceneInput } from "@/lib/scene-layout"
+import { renderSceneLayout as renderScenePixels, type SceneInput } from "@/lib/scene-layout"
 import { SCENE_LAYOUTS } from "@/lib/types"
 
 const solid = (width: number, height: number, background: string) =>
   sharp({ create: { width, height, channels: 3, background } }).png().toBuffer()
+
+const renderSceneLayout = async (scene: SceneInput) => {
+  const { data, info } = await renderScenePixels(scene)
+  return sharp(data, { raw: info }).png().toBuffer()
+}
 
 let portrait: Buffer
 let wide: Buffer
@@ -76,5 +81,16 @@ describe("scene details", () => {
     }))
     const [four, five] = await Promise.all([at(4), at(5)])
     expect((await raw(four)).equals(await raw(five))).toBe(false)
+  })
+
+  it("rejects instead of crashing when the artwork cannot be decoded", async () => {
+    for (const layout of SCENE_LAYOUTS) await expect(renderSceneLayout(input({ layout, artwork: Buffer.from("nope"), accent: "#336699" }))).rejects.toThrow()
+  })
+
+  it("reuses the trimmed title logo by source without changing the poster", async () => {
+    const scene = input({ layout: "museo", titleLogoSrc: "/scene-logo-reuse.png" })
+    const [first, second, plain] = [await renderSceneLayout(scene), await renderSceneLayout({ ...scene, titleLogo: Buffer.from("never decoded") }), await renderSceneLayout(input({ layout: "museo" }))]
+    expect((await raw(first)).equals(await raw(plain))).toBe(true)
+    expect((await raw(second)).equals(await raw(plain))).toBe(true)
   })
 })

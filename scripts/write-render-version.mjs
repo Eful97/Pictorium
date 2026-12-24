@@ -55,6 +55,7 @@ const RENDER_FILES = [
   "src/lib/badge-svg/age-emphasis.ts",
   "src/lib/scene-layout.ts",
   "src/lib/poster-scene-compose.ts",
+  "src/lib/promise-lru.ts",
   "src/lib/poster-layout-resolve.ts",
   "src/lib/badge-svg/award-laurel.ts",
   "src/lib/badge-svg/core.ts",

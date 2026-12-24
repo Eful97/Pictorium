@@ -1,5 +1,6 @@
 import { fitProviderIntoFrame, type ProviderFramePx } from "./frame-provider-fit"
 import sharp from "sharp"
+import { createPromiseLru } from "./promise-lru"
 import type { RatingItem } from "./custom-rating/types"
 import { formatRating } from "./custom-rating/formatter"
 import type { SeparateRating } from "./ratings"
@@ -995,8 +996,17 @@ export interface FreshNumeralMaskPrep {
  */
 export async function prepareFreshNumeralMask(box: FreshNumeralBox): Promise<FreshNumeralMaskPrep> {
   const mask = await renderFreshNumeralMask(box)
-  return { mask, ink: await measureNumeralInk(mask.png) }
+  // `renderSVG` riusa lo stesso Buffer per la stessa maschera: la scansione
+  // dell'inchiostro si fa una volta per buffer, non a ogni poster.
+  let ink = numeralInkMemo.get(mask.png)
+  if (!ink) {
+    ink = measureNumeralInk(mask.png)
+    numeralInkMemo.set(mask.png, ink)
+  }
+  return { mask, ink: await ink }
 }
+
+const numeralInkMemo = new WeakMap<Buffer, Promise<FreshNumeralInk | null>>()
 
 /**
  * Tight real glyph ink bounds of a rasterized numeral mask (alpha channel
@@ -1026,25 +1036,28 @@ export async function measureNumeralInk(
   return { minX, maxX, minY, maxY, w: info.width, h: info.height }
 }
 
-/**
- * Glass rank numeral: artwork-derived translucent fill (ROI-local blur of the
- * actual base, masked by the glyphs) + vertical light modeling (sheen top,
- * shade bottom, clipped to the glyphs) + beveled gradient rim derived from
- * the unioned glyph silhouette (seamless — no raw outline strokes) with drop
- * shadow. This is a simplified frosted-glass approximation, not true
- * refraction: there is no refractive displacement of the artwork (sharp
- * offers no bounded displacement primitive) — the fill is the blurred,
- * lifted artwork itself, so the glyphs always carry the local artwork hues.
- * All processing is bounded to the numeral ROI at canvas resolution —
- * no full-frame loops, no upscaling.
- */
-export async function renderFreshGlassNumeral(
-  base: Buffer,
+/** Artwork-independent parts of the glass numeral, already placed on its ROI. */
+interface FreshNumeralGlass {
+  readonly rx0: number
+  readonly ry0: number
+  readonly roiW: number
+  readonly roiH: number
+  readonly maskCanvas: Buffer
+  readonly modelMasked: Buffer
+  readonly rimPlaced: { png: Buffer; left: number; top: number } | null
+}
+
+// Glyph mask, light modeling and rim depend on the numeral box alone: drawn
+// once per box instead of once per poster. Kept as compressed PNGs (a few KB
+// each; decoding gives the same pixels).
+const numeralGlassMemo = createPromiseLru<FreshNumeralGlass | null>(128)
+
+async function buildFreshNumeralGlass(
   CW: number,
   CH: number,
   box: FreshNumeralBox,
   prep?: FreshNumeralMaskPrep,
-): Promise<{ png: Buffer; w: number; h: number; left: number; top: number } | null> {
+): Promise<FreshNumeralGlass | null> {
   const svg = numeralSvgBox(box)
   const { svgW, svgH, rim } = svg
   // Shared with the left-blur band when the caller composes both layers
@@ -1100,20 +1113,7 @@ export async function renderFreshGlassNumeral(
   const maskPlaced = await placeOverlayInRoi(maskPng, layerW, layerH, Math.round(dx), Math.round(dy), roiW, roiH)
   const maskCanvas = await sharp({ create: { width: roiW, height: roiH, channels: 4, background: transparent } })
     .composite(maskPlaced ? [{ input: maskPlaced.png, left: maskPlaced.left, top: maskPlaced.top }] : [])
-    .png(INTERMEDIATE_PNG)
-    .toBuffer()
-
-  // Artwork-derived frost fill (simplified frosted-glass approximation — no
-  // refractive displacement): ROI blur + lift, clipped by the glyphs.
-  const roiBlur = await sharp(base)
-    .extract({ left: rx0, top: ry0, width: roiW, height: roiH })
-    .blur(FRESH_GLASS_BLUR)
-    .modulate({ brightness: 1.12, saturation: 1.15 })
-    .png(INTERMEDIATE_PNG)
-    .toBuffer()
-  const fillPng = await sharp(roiBlur)
-    .composite([{ input: maskCanvas, blend: "dest-in" }])
-    .png(INTERMEDIATE_PNG)
+    .png()
     .toBuffer()
 
   // Light modeling clipped to the glyphs: sheen top, shade bottom.
@@ -1139,7 +1139,7 @@ export async function renderFreshGlassNumeral(
     .toBuffer()
   const modelMasked = await sharp(modelCanvas)
     .composite([{ input: maskCanvas, blend: "dest-in" }])
-    .png(INTERMEDIATE_PNG)
+    .png()
     .toBuffer()
 
   // Beveled rim (renderFreshNumeralRim): bright gradient ring derived from
@@ -1147,9 +1147,46 @@ export async function renderFreshGlassNumeral(
   // construction, same frosted aesthetic as the fill/model above. Same
   // measured crop: ring and shadow keep their glyph alignment.
   const rimFull = (await renderFreshNumeralRim(box)).png
-  const rimPng = await sharp(rimFull).extract(crop).png(INTERMEDIATE_PNG).toBuffer()
+  const rimPng = await sharp(rimFull).extract(crop).png().toBuffer()
 
   const rimPlaced = await placeOverlayInRoi(rimPng, layerW, layerH, Math.round(dx), Math.round(dy), roiW, roiH)
+  return { rx0, ry0, roiW, roiH, maskCanvas, modelMasked, rimPlaced }
+}
+
+/**
+ * Glass rank numeral: artwork-derived translucent fill (ROI-local blur of the
+ * actual base, masked by the glyphs) + vertical light modeling (sheen top,
+ * shade bottom, clipped to the glyphs) + beveled gradient rim derived from
+ * the unioned glyph silhouette (seamless — no raw outline strokes) with drop
+ * shadow. This is a simplified frosted-glass approximation, not true
+ * refraction: there is no refractive displacement of the artwork (sharp
+ * offers no bounded displacement primitive) — the fill is the blurred,
+ * lifted artwork itself, so the glyphs always carry the local artwork hues.
+ * All processing is bounded to the numeral ROI at canvas resolution —
+ * no full-frame loops, no upscaling.
+ */
+export async function renderFreshGlassNumeral(
+  base: Buffer,
+  CW: number,
+  CH: number,
+  box: FreshNumeralBox,
+  prep?: FreshNumeralMaskPrep,
+): Promise<{ png: Buffer; w: number; h: number; left: number; top: number } | null> {
+  const glass = await numeralGlassMemo(JSON.stringify([CW, CH, box]), () => buildFreshNumeralGlass(CW, CH, box, prep))
+  if (!glass) return null
+  const { rx0, ry0, roiW, roiH, maskCanvas, modelMasked, rimPlaced } = glass
+
+  // Artwork-derived frost fill (simplified frosted-glass approximation — no
+  // refractive displacement): ROI blur + lift, clipped by the glyphs.
+  const fillPng = await sharp(base)
+    .extract({ left: rx0, top: ry0, width: roiW, height: roiH })
+    .blur(FRESH_GLASS_BLUR)
+    .modulate({ brightness: 1.12, saturation: 1.15 })
+    .composite([{ input: maskCanvas, blend: "dest-in" }])
+    .png(INTERMEDIATE_PNG)
+    .toBuffer()
+
+  const transparent = { r: 0, g: 0, b: 0, alpha: 0 }
   const png = await sharp({ create: { width: roiW, height: roiH, channels: 4, background: transparent } })
     .composite([
       { input: fillPng, left: 0, top: 0 },
@@ -1305,6 +1342,8 @@ export async function renderFreshLeftBlurStrip(
     .raw()
     .toBuffer({ resolveWithObject: true })
   const overlay = Buffer.alloc(stripW * stripH * 4)
+  // L'alpha dipende solo dalla colonna: `Math.pow` una volta per x, non per pixel.
+  const columnAlpha = Uint8Array.from({ length: stripW }, (_, x) => freshLeftBlurAlpha(x, stripW))
   for (let y = 0; y < stripH; y++) {
     const bayerRow = (y & 3) << 2
     const rowBase = y * stripW
@@ -1315,7 +1354,7 @@ export async function renderFreshLeftBlurStrip(
       // convention as blur.ts): decorrelates the alpha-gradient quantization
       // without shifting the local mean — ETag/snapshot stable.
       const dither = (FRESH_LEFT_BLUR_BAYER[bayerRow | (x & 3)]! - 7.5) / 8
-      const alphaBase = freshLeftBlurAlpha(x, stripW)
+      const alphaBase = columnAlpha[x]!
       overlay[di] = Math.min(255, Math.max(0, Math.round((data[si] ?? 0) + dither)))
       overlay[di + 1] = Math.min(255, Math.max(0, Math.round((data[si + 1] ?? 0) + dither)))
       overlay[di + 2] = Math.min(255, Math.max(0, Math.round((data[si + 2] ?? 0) + dither)))

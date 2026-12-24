@@ -1,4 +1,4 @@
-import sharp from "sharp"
+import sharp, { type Raw } from "sharp"
 import { fitCompositeToCanvas, insertFrostedGlassUnderlays, type PosterComposite } from "./poster-render-helpers"
 import { renderTypeIcon } from "./type-icon-render"
 import { PRE_RELEASE_BLUR_SIGMA } from "./pre-release"
@@ -21,6 +21,8 @@ export interface FinalCompositeArgs {
   readonly isCard: boolean
   readonly cardPng: Buffer | null
   readonly freshBaseBuf: Buffer
+  /** Layout scena: `freshBaseBuf` è già il poster finito in pixel grezzi, effetti del velo compresi. */
+  readonly baseRaw?: Raw
   readonly freshBottomShadeLayer: PosterComposite | null
   readonly seasonalTheme: SeasonalTheme | null
   readonly seasonalFrameAfter: PosterComposite | null
@@ -147,7 +149,9 @@ export async function composeFinalPoster(args: FinalCompositeArgs): Promise<Buff
   // desatura prima dei composite, che non la toccano più.
   const baseInput = isCard && cardPng ? cardPng : freshBaseBuf
   const grayBase = showComingSoon && preEffects.gray && !preEffects.logo
-  let pipeline = sharp(grayBase ? await sharp(baseInput).greyscale().toColourspace("srgb").toBuffer() : baseInput)
+  let pipeline = args.baseRaw
+    ? sharp(freshBaseBuf, { raw: args.baseRaw })
+    : sharp(grayBase ? await sharp(baseInput).greyscale().toColourspace("srgb").toBuffer() : baseInput)
 
   if (showComingSoon && preEffects.blur) {
     pipeline = pipeline.blur(PRE_RELEASE_BLUR_SIGMA)

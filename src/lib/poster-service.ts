@@ -317,7 +317,7 @@ export async function generatePosterBuffer(input: GenerationInput): Promise<Buff
   // `posterBuf` per la route; in portrait non esiste un layer backdrop (la base
   // è il poster). Il gate qui rende impossibile una banda centrata anche se un
   // chiamante passasse un buffer stantio (difesa oltre al fix della route).
-  if (backdropFetch && isLandscape) {
+  if (backdropFetch && isLandscape && !sceneLayout) {
     const bMeta = await backdropMetaCached(backdropFetch, backdropSrc)
     const bw = bMeta.width
     const bh = bMeta.height
@@ -335,6 +335,8 @@ export async function generatePosterBuffer(input: GenerationInput): Promise<Buff
 
   // -----------------------------------------------------------------------
   // 2. Blur + badge colors + logo resize (parallel)
+  // I layout scena non dipingono nulla di tutto questo (uscita al passo 4):
+  // tinta, blur, backdrop e resize/contrasto del logo sarebbero lavoro buttato.
   // -----------------------------------------------------------------------
   const year = releaseDate?.slice(0, 4) || firstAirDate?.slice(0, 4) || undefined
   const genreAvailable = !!genreName
@@ -397,9 +399,10 @@ export async function generatePosterBuffer(input: GenerationInput): Promise<Buff
     genrePaintsAccent, cardGenrePaints, stepPaintsAccent, topPaintsAccent, sceneTintHex, topBand, bottomBand,
     accentColorGenre, genreStdAccent, rankStdAccent, blurTintHex,
   } = await resolveBadgeAccents({
-    hasGenreBadge, isFresh, isCard, badgeStyle, badgesEnabled, bottomVariant, rankingBadgeStyle, extraBadgeStyle,
-    rankingBadgeAccent, topBadge, showComingSoon, accentOverride, posterBuf, genreName, analysisKey, blurEnabled,
-    topShade, topShadeHeight, blurDarkness, CW, CH,
+    hasGenreBadge: hasGenreBadge && !sceneLayout, isFresh, isCard, badgeStyle, badgesEnabled,
+    bottomVariant: sceneLayout ? null : bottomVariant, rankingBadgeStyle, extraBadgeStyle,
+    rankingBadgeAccent, topBadge: sceneLayout ? null : topBadge, showComingSoon, accentOverride, posterBuf, genreName, analysisKey,
+    blurEnabled: blurEnabled && !sceneLayout, topShade, topShadeHeight, blurDarkness, CW, CH,
   })
 
   // Gradino dei rating separati (`notch-*`): genere/anno del gradino alto con i
@@ -460,7 +463,7 @@ export async function generatePosterBuffer(input: GenerationInput): Promise<Buff
   const [blurOverlay, logoResult] = await Promise.all([
     applyBlur({
       posterBuf: freshBaseBuf,
-      blurEnabled,
+      blurEnabled: blurEnabled && !sceneLayout,
       blurHeight,
       blurIntensity,
       blurFade,
@@ -470,7 +473,7 @@ export async function generatePosterBuffer(input: GenerationInput): Promise<Buff
       canvasH: CH,
       accentColor: blurTintHex,
     }),
-    logoFetch && !hideLogo
+    logoFetch && !hideLogo && !sceneLayout
       ? resolveLogoResult({
           logoFetch, logoFrame, isFresh, shape, CW, CH, logoScale, logoOffsetX, logoOffsetY, isLandscape,
           logoAnchorEff, logoTopAnchored, logoMidAnchored, logoHasBadges, notchStepLogoMarginPct: logoMarginPct, align, logoSrc,
