@@ -201,7 +201,7 @@
   "ui.tagNextEpisode": "Další díl",
   "ui.tagSubgenresAll": "Všechny podžánry",
   "ui.sourcesImdbOnly": "Pouze IMDb",
-  "ui.preReleaseHint": "Dark veil + “Coming soon” ribbon. Movies only, until a digital/streaming release is detected.",
+  "ui.preReleaseHint": "Dark veil + “Coming soon” ribbon. For movies, until a digital/streaming release is detected, and series that have not premiered yet.",
   "ui.preRegion2Label": "Second country (digital releases)",
   "ui.preRegion2None": "No second country",
   "ui.preRegion2Hint": "A movie counts as already digital if it is available in this country too (e.g. US digital release before yours). Release date and theatrical phase still follow the poster country.",

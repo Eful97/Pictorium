@@ -28,7 +28,7 @@ import {
 } from "@/lib/poster-render-helpers"
 import { LAND_H } from "@/lib/image-utils"
 import { generatePosterBuffer, type GenerationInput, type NetworkGeometry, type BadgeGeometryReport } from "@/lib/poster-service"
-import { parseDateFormat } from "@/lib/release-badge"
+import { getUpcomingReleaseLabel, parseDateFormat } from "@/lib/release-badge"
 import { isCustomPosterUrl } from "@/lib/utils"
 import { createLogger } from "@/lib/logger"
 import { resolveGenreSelectionFlags, resolvePosterRenderConfig, resolvePosterShape, resolveSeparateNativeScale, resolveSeparateRatingsEnabled, resolveWatchProvidersSelection } from "@/lib/poster-config"
@@ -574,8 +574,12 @@ export async function GET(req: NextRequest, { params }: { params: Promise<RouteP
       preAnimeRank, renderAbort, neutralSample,
     }, artwork, titleMeta, { aggregatedRating, multiRatingOnly, ratingAbort })
     ;({ aggregatedRating, multiRatingOnly, ratingAbort } = pendingRating)
+    // Serie: nessun rilevamento upstream, basta la prima messa in onda futura
+    // (stesso criterio del badge "In uscita").
+    const seriesUpcoming = !neutralSample && mediaType === "tv"
+      && getUpcomingReleaseLabel({ mediaType, firstAirDate: titleMeta.firstAirDate }) !== null
     // Settings/wizard preview only: paint the pre-digital effect on a sample movie (never real data, never cached).
-    const preReleaseDetected = preReleaseDetectedReal || (demoSamples && hardenedParams.get(PRE_SAMPLE_FLAG) === "1")
+    const preReleaseDetected = preReleaseDetectedReal || seriesUpcoming || (demoSamples && hardenedParams.get(PRE_SAMPLE_FLAG) === "1")
 
     // Base portrait: l'URL custom vince solo se scaricato e validato,
     // altrimenti vale il TMDB (fallback parallelo, mai seriale).
@@ -752,8 +756,9 @@ export async function GET(req: NextRequest, { params }: { params: Promise<RouteP
     // avviene alla scadenza del TTL (6h non-mappati, 24h mappati).
     const applyPreRelease = preRelease && preShown
     // Stesso rilevamento, `pre` spento: stesse etichette ma come badge beige
-    // normali (niente nastro rosso, niente velo).
-    const applyPreBeige = !preRelease && preShown
+    // normali (niente nastro rosso, niente velo). Solo film: per le serie il
+    // badge beige è già il bucket "In uscita", con priorità e tag dell'utente.
+    const applyPreBeige = !preRelease && preShown && mediaType === "movie"
 
     // Qualità + formati A/V (vedi quality.ts).
     const { finalQuality, finalVideoFormats } = resolveRenderQuality({

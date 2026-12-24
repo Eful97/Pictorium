@@ -253,6 +253,19 @@ describe("GET /api/poster pre-release detection (mocked production route)", () =
     expect(mockedGetReleaseDates).toHaveBeenCalled()
   })
 
+  it("series: applied only while the premiere is in the future", async () => {
+    const tvDebug = async (extra: string) => {
+      const url = movieUrl(extra).replace("/movie/44", "/tv/44")
+      const res = await GET(adminReq(url), { params: Promise.resolve({ type: "tv", id: "44" }) })
+      expect(res.status).toBe(200)
+      return (await res.json()).preRelease
+    }
+    expect(await tvDebug("&pre=1&fad=2099-01-01")).toMatchObject({ detected: true, applied: true })
+    expect(await tvDebug("&pre=0&fad=2099-01-01")).toMatchObject({ detected: true, applied: false })
+    expect(await tvDebug("&pre=1&fad=2020-01-01")).toMatchObject({ detected: false, applied: false })
+    expect(mockedGetReleaseDates).not.toHaveBeenCalled()
+  })
+
   it("old release_date but listed in the database: detection runs", async () => {
     theatricalEntry.current = { phase: "upcoming", theatrical: null, digital: "2099-01-01" }
     expect((await debugOf("&pre=1&rd=2001-05-01")).detected).toBe(true)

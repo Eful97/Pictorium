@@ -5,7 +5,8 @@ import type { TMDBReleaseDatesResponse } from "./tmdb"
  * ancora disponibile in digitale/streaming. Quando attivo e il flag `pre`
  * è abilitato, il poster viene scurito e mostra il badge "Coming Soon".
  *
- * Solo film: per le serie la first_air_date coincide con la disponibilità.
+ * Solo film: per le serie la first_air_date coincide con la disponibilità,
+ * quindi la route considera "in arrivo" quelle con data futura.
  */
 
 // TMDB release type 4 = Digital (3 = Theatrical, 5 = Physical, 6 = TV).

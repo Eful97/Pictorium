@@ -42,6 +42,13 @@ describe("pre-release label with a digital date", () => {
     expect(select(day(40), { releaseDate: day(10), tvStatus: null }).ribbonTextLabel).toBe(`Upcoming ${dmy(day(10))}`)
   })
 
+  it("upcoming series: dated ribbon wins over the rank, whatever the badge order", () => {
+    for (const sashOrder of [undefined, ["rank", "upcoming"]]) {
+      const sel = select(null, { mediaType: "tv", firstAirDate: day(5), tvStatus: null, finalRank: 1, sashOrder } as never)
+      expect(sel).toMatchObject({ showComingSoon: true, ribbonTextLabel: `Upcoming ${dmy(day(5))}` })
+    }
+  })
+
   it("in theaters stays in theaters, and pre OFF shows the date without ribbon", () => {
     expect(select(null, { preInTheaters: true }).ribbonTextLabel).toBe("badge.inTheaters")
     const beige = select(day(3), { preRelease: false, preBeige: true })
