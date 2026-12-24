@@ -264,11 +264,11 @@ describe("quality badge style `naked` — quality group integration (full group)
     }
 
     // Visible tops follow the approved enlarged naked pitch:
-    // 0 / 21 / 52 / 73 / 89, i.e. every pair of neighbours is separated by the
+    // 0 / 21 / 52 / 72 / 88, i.e. every pair of neighbours is separated by the
     // SAME scaled 6px optical gap after each mark's real ink band.
     const tops = naked!.items.map((item) => item.top)
-    expect(tops).toEqual([0, 21, 52, 73, 89])
-    expect(naked!.h).toBe(128)
+    expect(tops).toEqual([0, 21, 52, 72, 88])
+    expect(naked!.h).toBe(127)
     expect(standard!.h).toBe(203)
     expect(naked!.h).toBeLessThan(standard!.h)
     expect(naked!.png.equals(standard!.png)).toBe(false)

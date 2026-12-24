@@ -2,12 +2,12 @@ import sharp from "sharp"
 import { renderSVG, renderComposedSvg } from "./svg-badge"
 import fs from "fs"
 import path from "path"
-import { EDITORIAL_MARK_PAD_X_FACTOR, buildEditorialMarkSvg,buildQualityBadgeSvg, buildQualityKnockoutSvg, buildQualityNakedSvg, buildAgeKnockoutSvg, buildAgeEmphasisSvg, buildAgeArtworkSvg, buildGradientMarkSvg, buildStripBadgeSvg, buildQualityNotchGroupSvg, type QualityNotchRow, type StripSegmentGlyph, QUALITY_GROUP_ROW_MAX_ITEMS, badgeBoxHeight, TOP_SHADOW_PAD, TOP_SHADOW_FILTER, KNOCKOUT_SHADOW_FILTER, KNOCKOUT_INK_OPACITY, knockoutOuterShadow, AGE_KNOCKOUT_RADIUS_FACTOR, AGE_MONO_STROKE_FACTOR, AGE_MONO_STROKE_MIN, AGE_MONO_INK_DARK, AGE_MONO_INK_LIGHT, SATIN_PILL_INK_DARK, SATIN_PILL_INK_LIGHT, SATIN_PILL_STROKE_DARK, SATIN_PILL_STROKE_LIGHT, SATIN_PILL_STROKE_WIDTH, satinPillStops } from "./badge-svg-shared"
+import { EDITORIAL_MARK_PAD_X_FACTOR, buildEditorialMarkSvg,buildQualityBadgeSvg, buildQualityKnockoutSvg, buildQualityNakedSvg, buildAgeKnockoutSvg, buildAgeEmphasisSvg, buildAgeArtworkSvg, buildGradientMarkSvg, buildStripBadgeSvg, buildQualityNotchGroupSvg, type QualityNotchRow, type StripSegmentGlyph, QUALITY_GROUP_ROW_MAX_ITEMS, badgeBoxHeight, TOP_SHADOW_PAD, TOP_SHADOW_FILTER, AGE_KNOCKOUT_RADIUS_FACTOR, AGE_MONO_STROKE_FACTOR, AGE_MONO_STROKE_MIN, AGE_MONO_INK_DARK, AGE_MONO_INK_LIGHT, SATIN_PILL_INK_DARK, SATIN_PILL_INK_LIGHT, SATIN_PILL_STROKE_DARK, SATIN_PILL_STROKE_LIGHT, SATIN_PILL_STROKE_WIDTH, satinPillStops } from "./badge-svg-shared"
 import type { BadgeFont } from "./badge-styles"
 import { BADGE_FRAME_REGISTRY } from "./badge-frame"
 import { isAgeBadgeStyle, notchMaterialOf, resolveQualityGroupLayout, isMergedQualityStrip, DEFAULT_AGE_BADGE_STYLE, type AgeBadgeStyle, type QualityGroupLayout } from "./badge-styles"
 import { normalizeBadgeFont } from "./badge-svg-shared"
-import { ARTWORK_HEIGHT_FACTOR, artworkAssetSet, normalizeQualityTier, AV_KNOCKOUT_RADIUS_FACTOR, AV_KNOCKOUT_TAG_INSET_FACTOR, AV_PLATE_GLYPH_INSET_FACTOR, avMarkCapHeight, QUALITY_TIER_ICON_FILLS, tierAssetPlateGeometry, AV_COMBO_SHORT_LABEL, COLOR_MARK_GLYPH, COLOR_MARK_PLATE_BG, COLOR_MARK_PLATE_STROKE, GRADIENT_TIER_INK, avMarkGroupInkBox, avMarkInkBox, avPlateGlyphBox, gradientMarkStops, qualityBadgeIconPath, qualityIconReferenceWidth, qualityMarkAccent, type AvMarkInkBox, PREMIUM_COMBO_ACCENT, PREMIUM_PLATE_BG, PREMIUM_PLATE_STROKE, premiumAccentHex } from "./quality-badge-styles"
+import { ARTWORK_HEIGHT_FACTOR, artworkAssetSet, normalizeQualityTier, knockoutLogoWidth, AV_PLATE_GLYPH_INSET_FACTOR, avMarkCapHeight, QUALITY_TIER_ICON_FILLS, tierAssetPlateGeometry, AV_COMBO_SHORT_LABEL, COLOR_MARK_GLYPH, COLOR_MARK_PLATE_BG, COLOR_MARK_PLATE_STROKE, GRADIENT_TIER_INK, avMarkGroupInkBox, avMarkInkBox, avPlateGlyphBox, gradientMarkStops, qualityBadgeIconPath, qualityIconReferenceWidth, qualityMarkAccent, type AvMarkInkBox, PREMIUM_COMBO_ACCENT, PREMIUM_PLATE_BG, PREMIUM_PLATE_STROKE, premiumAccentHex } from "./quality-badge-styles"
 import { isVideoFormat } from "./av-specs"
 import type { QualityBadgeStyle } from "./badge-styles"
 import { MAX_QUALITY_MARKS, QUALITY_MARK_IDS, isQualityMarkId, qualityMarkAspect, qualityMarkIconPath, qualityMarkLabel, qualityMarkMode } from "./quality-badge-pack"
@@ -410,7 +410,7 @@ async function buildPlatedAvBadgeSvg(
 const AV_SATIN_GLYPH_MARGIN_FACTOR = 0.15
 
 /** Margine minimo tra glifo A/V e profilo della cornice mono (px). */
-const AV_MONO_GLYPH_MARGIN_PX = 1.5
+const AV_MONO_GLYPH_MARGIN_PX = 2.5
 
 function satinGlyphBox(ink: { readonly w: number; readonly h: number }, frameW: number, boxH: number, fs: number) {
   const base = avPlateGlyphBox(ink, frameW, boxH, fs)
@@ -559,59 +559,6 @@ export async function renderPremiumIconBadge(
   }
 }
 
-async function buildAvKnockoutBadgeSvg(
-  iconPath: string,
-  pw: number,
-  tagWidth: number,
-  inkWidth: number,
-): Promise<BadgeSvgSpec | null> {
-  try {
-    const src = await loadQualityIconSvg(iconPath)
-    if (!src) return null
-    const ink = avMarkInkBox(iconPath)
-    if (!ink) return null
-    const fs = Math.round(Math.max(17 * pw / 380, 10))
-    const boxH = badgeBoxHeight(fs)
-    const tagW = Math.max(1, Math.round(tagWidth))
-    const widthBoundW = Math.min(tagW, Math.max(1, Math.round(inkWidth)))
-    // Same optical cap as the plates: never taller than the `4K` text.
-    const glyphH = Math.min(Math.max(1, Math.round(widthBoundW * (ink.h / ink.w))), avMarkCapHeight(fs))
-    const glyphW = Math.min(widthBoundW, Math.max(1, Math.round(glyphH * (ink.w / ink.h))))
-    const r = Math.round(boxH * AV_KNOCKOUT_RADIUS_FACTOR)
-    const totalW = tagW + TOP_SHADOW_PAD * 2
-    const totalH = boxH + TOP_SHADOW_PAD * 2
-    const ox = TOP_SHADOW_PAD
-    const oy = TOP_SHADOW_PAD
-    const gx = ox + Math.round((tagW - glyphW) / 2)
-    const gy = oy + Math.round((boxH - glyphH) / 2)
-    const glyph = `<svg x="${gx}" y="${gy}" width="${glyphW}" height="${glyphH}" viewBox="${ink.x} ${ink.y} ${ink.w} ${ink.h}" fill="#000000" color="#000000">${svgInnerContent(src)}</svg>`
-    const mask = `<mask id="avkm"><rect x="${ox}" y="${oy}" width="${tagW}" height="${boxH}" rx="${r}" fill="#ffffff"/>` +
-      glyph +
-      `</mask>`
-    // Shadow ON the masked rect (same construction as
-    // `buildQualityKnockoutSvg`): filtering a wrapping <g> makes resvg keep
-    // the mask partial instead of cutting through, so the glyph would read
-    // as grey on white instead of a clean cut-out showing the artwork.
-    // The LIGHT outer ring comes from the shared `knockoutOuterShadow`
-    // (same layer as the tier tag): the masked 3D shadow above leaves no
-    // halo outside the tag, so the white mark needs its own soft ring.
-    const shadow = knockoutOuterShadow("avko", totalW, totalH, { x: ox, y: oy, w: tagW, h: boxH, r })
-    // The ink reuses the exact glyph geometry of the mask, drawn ABOVE the
-    // masked tag: group opacity composites it over the artwork inside the
-    // cut-out (never over the opaque white body, which would hide the poster).
-    const inkEl = `<g opacity="${KNOCKOUT_INK_OPACITY}">${glyph}</g>`
-    const compositeSvg = `<svg xmlns="http://www.w3.org/2000/svg" width="${totalW}" height="${totalH}" viewBox="0 0 ${totalW} ${totalH}">` +
-      `<defs>${mask}${shadow.defs}${TOP_SHADOW_FILTER}${KNOCKOUT_SHADOW_FILTER}</defs>` +
-      `${shadow.layer}` +
-      `<rect x="${ox}" y="${oy}" width="${tagW}" height="${boxH}" rx="${r}" fill="#ffffff" mask="url(#avkm)" filter="url(#tds)"/>` +
-      inkEl +
-      `</svg>`
-    return { svg: compositeSvg, w: totalW, h: totalH }
-  } catch {
-    return null
-  }
-}
-
 /** One painted element of the quality/AV stack (stable identity + final box). */
 export interface QualityBadgeItem {
   /** Stable identity (`badge-item-transforms`), never an array index. */
@@ -650,6 +597,9 @@ export interface QualityBadgeGroupResult {
   readonly homeGhosts: readonly QualityHomeGhost[]
 }
 
+/** Horizontal side of the poster a quality group is anchored to. */
+export type QualityGroupSide = "left" | "center" | "right"
+
 /** One empty quality home: stable home identity + its (box-only) placement. */
 export interface QualityHomeGhost {
   /** `quality:home:<kind>` (`badge-item-transforms`), never a position. */
@@ -667,9 +617,7 @@ export interface QualityHomeGhost {
  * Se non ci sono formati o falliscono, ritorna il singolo badge di risoluzione.
  * `ageLabel` (etichetta età già sanificata, es. "VM14"): pill testuale in
  * stile `ageStyle` ("standard" = stessa pill neutra della qualità, base 17px;
- * "knockout" = white tag with mask-cut glyphs (transparent cut-out,
- * dedicated age-only builder — never the shared quality-knockout builder,
- * which stays byte-identical); "mono"/"color"/"premium" = shared age
+ * "knockout" = same tag recipe as the quality tier (inked cut-out glyphs); "mono"/"color"/"premium" = shared age
  * emphasis recipe `buildAgeEmphasisSvg` on the same age family box; "nova" =
  * the SAME shared recipe with the Nova material (`AgeEmphasisStyle` "nova"),
  * also used by the quality tier and every A/V mark) between
@@ -687,7 +635,7 @@ export interface QualityHomeGhost {
  * stirare i glifi. Altezza/raggio/padding restano quelli della ricetta di
  * base, quindi la banda della colonna e il centro sono comuni. I marchi A/V
  * portano la cornice dello stile (pill satinata per `standard`, contorno mono
- * per `mono`, placca per `color`/`premium`, tag bianco per `knockout`) e il
+ * per `mono`, placca per `color`/`premium`, nessuna per `knockout`: logo nudo più largo) e il
  * glifo conserva l'aspect nativo DENTRO la cornice (mai stretch). Un solo
  * elemento resta il bitmap storico naturale (nessuna normalizzazione
  * inventata).
@@ -744,6 +692,11 @@ export async function renderQualityBadgeGroup(
    * cornice (1 = colonna, N = riga). Assente = layout `qgl` storico.
    */
   frameTarget?: { w: number; h: number } | null,
+  /**
+   * Poster side the group sits on (`knockout` only): the tier takes the outer
+   * end of a row and columns align to that edge. `center` = centred column.
+   */
+  groupSide: QualityGroupSide = "right",
 ): Promise<QualityBadgeGroupResult | null> {
   const ageText = typeof ageLabel === "string" ? ageLabel.trim() : ""
   const effAgeStyle: AgeBadgeStyle = isAgeBadgeStyle(ageStyle) ? ageStyle : DEFAULT_AGE_BADGE_STYLE
@@ -916,9 +869,12 @@ export async function renderQualityBadgeGroup(
     return t && !isNeutralBadgeItemTransform(t) ? t : null
   }
   /** Isolated reference box of a painted element (pinned column, group anchor). */
+  // `knockout` logos are wider than the column: the frame follows the tier to
+  // the group's outer edge (set once the canvas width is known).
+  let homeFrameLeft = 0
   const homeReference = (badge: { readonly w: number; readonly h: number }): { top: number; left: number; w: number; h: number } => ({
     top: Math.round((homeFrameH - badge.h) / 2),
-    left: Math.round((homeFrameW - badge.w) / 2),
+    left: homeFrameLeft + Math.round((homeFrameW - badge.w) / 2),
     w: badge.w,
     h: badge.h,
   })
@@ -939,17 +895,11 @@ export async function renderQualityBadgeGroup(
       if (painted.has(homeId)) continue
       const stored = badgeItemTransform(itemTransforms ?? null, homeId)
       const correction = stored && !isNeutralBadgeItemTransform(stored) ? stored : null
-      const box = applyBadgeItemTransform({ top: 0, left: 0, w: homeFrameW, h: homeFrameH }, correction)
+      const box = applyBadgeItemTransform({ top: 0, left: homeFrameLeft, w: homeFrameW, h: homeFrameH }, correction)
       out.push({ id: homeId, ...box })
     }
     return out
   }
-  // Tag knockout: il tag resta largo come il tag knockout 4K, il glifo
-  // ritagliato conserva l'inchiostro del badge 4K icona (margine per lato).
-  // Sui marchi nudi `markInkWidth` è la larghezza d'inchiostro del glifo.
-  const markInkWidth = isKnockout
-    ? Math.max(1, markRefWidth - Math.round(markFs * AV_KNOCKOUT_TAG_INSET_FACTOR) * 2)
-    : markRefWidth
   // Optical size of the BARE icon A/V marks of the senza-pill `naked` style
   // only (the sole style on the `buildQualityIconSvg` path; see
   // `avMarkGroupInkBox`): the cap is the tier TEXT cap height, so tall icon
@@ -1009,8 +959,8 @@ export async function renderQualityBadgeGroup(
    * Un marchio qualità, con la stessa larghezza visibile in ogni stile:
    * standard = glifo dentro la pill satinata del tier/età; mono = glifo dentro
    * la cornice mono dell'età (fill none); color/premium = glifo dentro una
-   * placca larga quanto il badge 4K; knockout = tag bianco con glifo
-   * ritagliato (trasparente); nova = stessa lastra dinamica del tier/età con
+   * placca larga quanto il badge 4K; knockout = logo nudo più largo del tag
+   * 4K (`knockoutLogoWidth`); nova = stessa lastra dinamica del tier/età con
    * l'etichetta breve del formato (nessun artwork per formato); gradient =
    * glifo nudo con il gradiente orizzontale del formato (stessa etichetta
    * breve, nessun artwork). I marchi `opaque` del pack saltano ogni materiale
@@ -1076,7 +1026,10 @@ export async function renderQualityBadgeGroup(
       return buildPlatedAvBadgeSvg(iconPath, pw, markRefWidth, COLOR_MARK_GLYPH, COLOR_MARK_PLATE_BG, COLOR_MARK_PLATE_STROKE)
     }
     if (isKnockout) {
-      return buildAvKnockoutBadgeSvg(iconPath, pw, markRefWidth, markInkWidth)
+      // Only the tier (and the age) own a tag: the logos are bare, larger and
+      // follow the background polarity.
+      const logoW = knockoutLogoWidth(iconPath, markRefWidth, badgeBoxHeight(markFs))
+      return logoW ? buildQualityIconSvg(iconPath, pw, topLightForMark, logoW) : null
     }
     if (isNaked) {
       // Naked full group: reuse the EXISTING bare A/V path
@@ -1163,7 +1116,7 @@ export async function renderQualityBadgeGroup(
   let comboIcon: BadgeSvgSpec | null = null
   if (useCombo) {
     // Premium/color: single Dolby accent/glyph on the uniform plate (one
-    // merged lockup). Knockout renders its own white tag (polarity moot).
+    // merged lockup). Knockout draws it bare, without a plate.
     const comboAccent = premiumAccentHex(PREMIUM_COMBO_ACCENT)
     comboIcon = await buildFormatMark(
       {
@@ -1209,9 +1162,7 @@ export async function renderQualityBadgeGroup(
   }
   // Pill età in stile `ageStyle`: standard = stessa pill testuale neutra
   // della qualità (base 17px, polarità topLight, font badge); knockout =
-  // white tag with mask-cut glyphs (transparent cut-out, builder
-  // dedicated age-only `renderAgeKnockoutBadge` builder: never the shared
-  // quality-knockout builder, which stays byte-identical); mono/color/premium/
+  // same tag recipe as the quality tier (`buildAgeKnockoutSvg`); mono/color/premium/
   // nova = shared emphasis recipe (`buildAgeEmphasisSvg`: mono = high-contrast
   // outline, the SAME material as the quality mono tier; color = tier palette
   // plate, premium = gold plate — those two stay age-only; nova = the dynamic
@@ -1433,8 +1384,10 @@ export async function renderQualityBadgeGroup(
   const gap = Math.round(5 * pw / 380)
   // Spacing of the naked group follows the same enlargement as its marks, so
   // the pitch stays ONE uniform optical gap at the larger size (5→6 at
-  // pw=380). Every other style reads `gap` (identical value → same bytes).
-  const groupGap = isNaked ? Math.max(gap, Math.round(gap * NAKED_GROUP_SCALE)) : gap
+  // pw=380). `knockout` has its own; the rest read `gap`.
+  // `knockout` logos have no plate: they need more air than stacked tags.
+  const groupGap = isNaked ? Math.max(gap, Math.round(gap * NAKED_GROUP_SCALE)) : isKnockout ? Math.round(gap * 1.6) : gap
+  const colGap = isKnockout ? gap * 2 : groupGap
   // Group layout, fixed paint order (quality tier, age certification, every
   // verified format — Dolby like any other format):
   // - `stacked` (default, historic): single vertical column, one badge per
@@ -1460,7 +1413,7 @@ export async function renderQualityBadgeGroup(
       let h = groupGap * (rows - 1)
       for (let r = 0; r < rows; r++) {
         const idxs = allBadges.map((_, i) => i).slice(r * cols, (r + 1) * cols)
-        w = Math.max(w, idxs.reduce((s, i) => s + visWidths[i], 0) + groupGap * (idxs.length - 1))
+        w = Math.max(w, idxs.reduce((s, i) => s + visWidths[i], 0) + colGap * (idxs.length - 1))
         h += Math.max(...idxs.map((i) => visHeights[i]))
       }
       // Scala effettiva con il tetto di ingrandimento (poche icone non vengono
@@ -1477,7 +1430,7 @@ export async function renderQualityBadgeGroup(
     rowIndexes.push(row)
   }
   const rowWidths = rowIndexes.map((row) =>
-    row.reduce((sum, idx) => sum + visWidths[idx], 0) + groupGap * (row.length - 1),
+    row.reduce((sum, idx) => sum + visWidths[idx], 0) + colGap * (row.length - 1),
   )
   const rowHeights = rowIndexes.map((row) => Math.max(...row.map((idx) => visHeights[idx])))
   // -------------------------------------------------------------------
@@ -1521,6 +1474,9 @@ export async function renderQualityBadgeGroup(
   }
   const maxVisW = Math.max(...rowWidths)
   const totalW = maxVisW + TOP_SHADOW_PAD * 2
+  // `knockout`: lines hug the poster edge the group sits on (right by default).
+  const alignFactor = !isKnockout || groupSide === "center" ? 0.5 : groupSide === "right" ? 1 : 0
+  if (isKnockout) homeFrameLeft = Math.round((totalW - homeFrameW) * alignFactor)
   const totalVisH = (nakedStack
     ? inkBands.reduce((sum, band) => sum + band.h, 0)
     : rowHeights.reduce((sum, h) => sum + h, 0)) + groupGap * (rowIndexes.length - 1)
@@ -1541,9 +1497,9 @@ export async function renderQualityBadgeGroup(
     const row = rowIndexes[r]
     const rowH = rowHeights[r]
     // Each line is centred inside the shared canvas: a shorter last line never
-    // hangs off one edge.
-    let curVisLeft = TOP_SHADOW_PAD + Math.round((maxVisW - rowWidths[r]) / 2)
-    for (const i of row) {
+    // hangs off one edge (`knockout` aligns to its own poster edge instead).
+    let curVisLeft = TOP_SHADOW_PAD + Math.round((maxVisW - rowWidths[r]) * alignFactor)
+    for (const i of isKnockout && groupSide === "right" ? [...row].reverse() : row) {
       const auto = {
         top: nakedStack
           ? nakedInkTops[i] - inkBands[i].offset
@@ -1554,9 +1510,9 @@ export async function renderQualityBadgeGroup(
       }
       const homeT = homeTransform(identified[i].id)
       boxes[i] = homeT ? applyBadgeItemTransform(homeReference(allBadges[i]), homeT) : auto
-      curVisLeft += visWidths[i] + groupGap
+      curVisLeft += visWidths[i] + colGap
     }
-    if (!nakedStack) curVisTop += rowH + gap
+    if (!nakedStack) curVisTop += rowH + (isKnockout ? groupGap : gap)
   }
   // A HOME box that leaves the automatic frame is DETACHED (own bitmap, like an
   // identity correction) instead of growing the canvas: the group anchor and the

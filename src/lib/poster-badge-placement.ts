@@ -8,6 +8,7 @@ import { effectiveBadgeItemTransforms, isQualityItemId, isRatingItemId, serializ
 import { genreFrameApplies, isCornerAnchoredStyle, resolveTopBadgeStyle, isTopBadgeNumberRightCorner, topFrameApplies } from "./badge-layout"
 import { badgeCacheKey } from "./poster-cache-infra"
 import { type BadgeFrame, frameShapeApplies } from "./badge-frame"
+import type { QualityGroupSide } from "./quality-badges"
 
 export interface BadgePlacementArgs {
   readonly topBadge: { type: "extra"; label: string } | { type: "rank"; rank: number; label: string; ribbonLabel?: string } | null
@@ -218,6 +219,13 @@ export function resolveBadgePlacement({
   const notchEdge: "right" | "left" = qualFrame && groupNotch
     ? (qualFrame.x + qualFrame.w / 2 < 500 ? "left" : "right")
     : notchEdgeAuto
+  // Lato del gruppo `knockout`: decide ordine della riga e allineamento della
+  // colonna, quindi entra nella chiave cache. Cornice centrale o ancora
+  // centrale = colonna centrata.
+  const qualFrameMid = qualFrame ? qualFrame.x + qualFrame.w / 2 : null
+  const qualityGroupSide: QualityGroupSide = qualFrameMid != null
+    ? (qualFrameMid < 400 ? "left" : qualFrameMid > 600 ? "right" : "center")
+    : isActiveQualityAnchor(qualityAnchorEff) && anchorCol(qualityAnchorEff) === "c" ? "center" : notchEdgeAuto
 
   // Placca staccata: solo gli stili centrati (il nastro resta ancorato)
   // con offset Y esplicito arrotondano tutti e 4 gli angoli. Calcolato qui
@@ -278,7 +286,7 @@ export function resolveBadgePlacement({
   // niente). La chiave usa l'EFFETTIVA (gated dal legacy toggle): con bq=0 il
   // tier nascosto non entra nella chiave (stesso bitmap dell'age-only senza tier).
   const qualityBadgeKey = hasQualityGroup
-    ? badgeCacheKey("quality", effectiveQuality ?? "noquality", CW, effQualityTopLight, badgeFont, qualityBadgeScale, effQualityBadgeStyle ?? "standard", qualityIconPath ?? "std", formatsKey, ageText !== "" ? `${ageText}:${effAgeBadgeStyle}` : "noage", qualityItemKey, effQualityGroupLayout === "row" ? "row" : undefined, groupNotch ? notchEdge : undefined, qualFrame && !groupNotch ? `fr${qualFrame.w}x${qualFrame.h}` : undefined)
+    ? badgeCacheKey("quality", effectiveQuality ?? "noquality", CW, effQualityTopLight, badgeFont, qualityBadgeScale, effQualityBadgeStyle ?? "standard", qualityIconPath ?? "std", formatsKey, ageText !== "" ? `${ageText}:${effAgeBadgeStyle}` : "noage", qualityItemKey, effQualityGroupLayout === "row" ? "row" : undefined, groupNotch ? notchEdge : undefined, qualFrame && !groupNotch ? `fr${qualFrame.w}x${qualFrame.h}` : undefined, effQualityBadgeStyle === "knockout" ? `side-${qualityGroupSide}` : undefined)
     : null
   const comingSoonKey = showComingSoon
     ? badgeCacheKey("comingsoon", effComingSoonLabel, CW, badgeFont, topLight, effComingSoonSide)
@@ -288,5 +296,5 @@ export function resolveBadgePlacement({
   const combinedTopOY = effTopBadgeOffsetY
   const combinedGenreOX = genreFrame ? 0 : genreBadgeOffsetX
   const combinedGenreOY = genreFrame ? 0 : genreBadgeOffsetY
-  return { netFrame, qualFrame, topFrame, genreFrame, sepFrame, genreBadgeKey, genreLight, genreTypeIcon, rankBadgeKey, isRankDetached, isAnimeRank, qualityBadgeKey, effectiveQuality, effQualityBadgeStyle, effectiveFormats, effQualityTopLight, hasAgeBadge, ageText, effAgeBadgeStyle, itemTransformsForQuality, effQualityGroupLayout, notchEdge, comingSoonKey, effComingSoonLabel, effComingSoonSide, effTopBadgeScale, effQualityGroupScale, netRel, qualityRel, bottomRel, topRel, bottomAnchorEff, combinedGenreOX, genreAtTop, combinedGenreOY, bottomManual, topBadgeStyle, combinedTopOX, topAnchorActive, topBadgeAnchorEff, combinedTopOY, topFixedActive, topRightAnchored, qualityAnchorEff, groupNotch, notchEdgeAuto, qualityManual, effectiveItemTransforms, separateItemKey, itemTransformsForSeparate, isExtraTopBadge, isRankNetflixRibbonStyle }
+  return { netFrame, qualFrame, topFrame, genreFrame, sepFrame, genreBadgeKey, genreLight, genreTypeIcon, rankBadgeKey, isRankDetached, isAnimeRank, qualityBadgeKey, effectiveQuality, effQualityBadgeStyle, effectiveFormats, effQualityTopLight, hasAgeBadge, ageText, effAgeBadgeStyle, itemTransformsForQuality, effQualityGroupLayout, notchEdge, qualityGroupSide, comingSoonKey, effComingSoonLabel, effComingSoonSide, effTopBadgeScale, effQualityGroupScale, netRel, qualityRel, bottomRel, topRel, bottomAnchorEff, combinedGenreOX, genreAtTop, combinedGenreOY, bottomManual, topBadgeStyle, combinedTopOX, topAnchorActive, topBadgeAnchorEff, combinedTopOY, topFixedActive, topRightAnchored, qualityAnchorEff, groupNotch, notchEdgeAuto, qualityManual, effectiveItemTransforms, separateItemKey, itemTransformsForSeparate, isExtraTopBadge, isRankNetflixRibbonStyle }
 }

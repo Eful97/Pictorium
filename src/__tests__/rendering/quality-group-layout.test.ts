@@ -90,13 +90,16 @@ describe("quality group layout — row (horizontal, max 2 per line)", () => {
       expect(tops[2], style).toBeGreaterThan(tops[0])
       expect(tops[4], style).toBeGreaterThan(tops[2])
       // Left-to-right inside a band.
-      expect(row!.items[1].left, style).toBeGreaterThan(row!.items[0].left)
-      expect(row!.items[3].left, style).toBeGreaterThan(row!.items[2].left)
+      // `knockout` mirrors the band: the first mark sits on the outer (right) side.
+      const dir = style === "knockout" ? -1 : 1
+      expect((row!.items[1].left - row!.items[0].left) * dir, style).toBeGreaterThan(0)
+      expect((row!.items[3].left - row!.items[2].left) * dir, style).toBeGreaterThan(0)
       // The odd last line is centred inside the same canvas.
       const solo = row!.items[4]
       const leftGap = solo.left - TOP_SHADOW_PAD
       const rightGap = row!.w - TOP_SHADOW_PAD - (solo.left + solo.w)
-      expect(Math.abs(leftGap - rightGap), style).toBeLessThanOrEqual(2)
+      if (style === "knockout") expect(rightGap, style).toBeLessThanOrEqual(2)
+      else expect(Math.abs(leftGap - rightGap), style).toBeLessThanOrEqual(2)
       // Everything stays attached: the row layout never detaches a mark.
       expect(row!.items.every((item) => item.png === undefined), style).toBe(true)
     }
