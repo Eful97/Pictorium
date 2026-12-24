@@ -562,21 +562,31 @@ export function gradientMarkStops(iconPath: string): readonly string[] | null {
   return packMarkGradientStops(iconPath)
 }
 
-/** Bare A/V logos of the `knockout` style: max width (x the 4K tag). */
-const KNOCKOUT_LOGO_WIDTH_FACTOR = 1.7
-/** Max height (x the tag height) of two-line logos (Dolby, tall pack marks). */
-const KNOCKOUT_LOGO_TALL_FACTOR = 0.75
-/** Max height (x the tag height) of one-line wordmarks (HDR, HDR10+, IMAX):
- *  the letters match the ones of the 4K tag. */
-const KNOCKOUT_LOGO_LINE_FACTOR = 0.4
+/** Glyph height (x the box height) of the Dolby logos on their wider plates:
+ *  two lines of text stay readable, unlike at the 4K tag width. */
+export const DOLBY_PLATE_GLYPH_FACTOR = 0.5
+/** Same, for the one-line wordmarks (HDR, HDR10+, IMAX) on a `knockout` tag. */
+const KNOCKOUT_LINE_GLYPH_FACTOR = 0.34
 
-/** Ink width of a bare `knockout` logo: contain-fit, native aspect. */
-export function knockoutLogoWidth(iconPath: string, tagW: number, boxH: number): number | null {
+/** Plate that grows with its glyph: never narrower than the 4K tag (`minW`). */
+export function widePlateGeometry(
+  ink: { readonly w: number; readonly h: number },
+  minW: number,
+  boxH: number,
+  padX: number,
+  glyphFactor: number,
+): { plateW: number; glyph: AvPlateGlyphBox } {
+  const h = Math.max(1, Math.round(boxH * glyphFactor))
+  const w = Math.max(1, Math.round(h * (ink.w / ink.h)))
+  const plateW = Math.max(Math.round(minW), w + Math.round(padX) * 2)
+  return { plateW, glyph: { x: Math.round((plateW - w) / 2), y: Math.round((boxH - h) / 2), w, h } }
+}
+
+/** `knockout` logo tag: two-line logos (Dolby, tall pack marks) or wordmarks. */
+export function knockoutLogoGeometry(iconPath: string, tagW: number, boxH: number, fs: number) {
   const ink = avMarkInkBox(iconPath)
   if (!ink) return null
-  const aspect = ink.w / ink.h
-  const tall = /\/dolby-[a-z-]+\.svg$/.test(iconPath) || aspect < 2.2
-  const maxH = boxH * (tall ? KNOCKOUT_LOGO_TALL_FACTOR : KNOCKOUT_LOGO_LINE_FACTOR)
-  return Math.max(1, Math.round(Math.min(tagW * KNOCKOUT_LOGO_WIDTH_FACTOR, maxH * aspect)))
+  const tall = /\/dolby-[a-z-]+\.svg$/.test(iconPath) || ink.w / ink.h < 2.2
+  return { ink, ...widePlateGeometry(ink, tagW, boxH, fs * 0.4, tall ? DOLBY_PLATE_GLYPH_FACTOR : KNOCKOUT_LINE_GLYPH_FACTOR) }
 }
 

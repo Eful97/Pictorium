@@ -129,7 +129,7 @@ export const DEFAULT_RANKING_BADGE_STYLE: RankingBadgeStyle = "default"
  * Streaming quality badge style: "standard" (satin text pill),
  * "mono" (monochrome icons from public/quality-badges/mono),
  * "color" (color icons from public/quality-badges/color),
- * "knockout" (warm-white tag with cut-out inked tier glyphs, bare A/V logos),
+ * "knockout" (warm-white tag with cut-out inked tier glyphs and A/V logos),
  * "premium" (colored premium A/V glyphs on a compact dark neutral plate;
  * the tier reuses the `color` asset), "nova" (100% dynamic SVG material:
  * near-black bluish plate with a metallic border gradient and bold white
