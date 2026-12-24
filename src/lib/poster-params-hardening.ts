@@ -203,6 +203,8 @@ export const POSTER_CACHE_ALLOWLIST: ReadonlySet<string> = new Set([
   // Pre-digital sample (`presample=1`, preview + demosamples): senza, la chiave
   // cache collide col render senza effetto e l'anteprima non cambia mai.
   "presample",
+  // Sample award (`awardsample=1`, preview + demosamples): same contract.
+  "awardsample",
   // Selezione generi (`gskip` salta Animation, `g2` secondo genere): cambiano il
   // badge, quindi devono entrare in chiave.
   "gskip", "g2",

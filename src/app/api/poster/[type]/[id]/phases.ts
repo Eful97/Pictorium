@@ -23,7 +23,7 @@ import {
   type PosterErrorStatus,
 } from "@/lib/poster-runtime-cache"
 import { PRE_SAMPLE_FLAG } from "@/lib/pre-effects"
-import { DEMOSAMPLES_FLAG, NEUTRAL_SAMPLE_FLAG, isDemoSamplesRequest, isNeutralSampleRequest } from "@/lib/demo-samples"
+import { AWARD_SAMPLE_FLAG, DEMOSAMPLES_FLAG, NEUTRAL_SAMPLE_FLAG, isDemoSamplesRequest, isNeutralSampleRequest } from "@/lib/demo-samples"
 import { hashUserFragment } from "@/lib/cache"
 import type { Mapping } from "@/lib/types"
 
@@ -141,6 +141,8 @@ export function buildPosterCacheParams(
   if (!isNeutralSampleRequest({ demoSamples, flag: hardenedParams.get(NEUTRAL_SAMPLE_FLAG) })) hardenedParams.delete(NEUTRAL_SAMPLE_FLAG)
   // Pre-digital sample: preview-only, on top of accepted demo samples; otherwise dropped (canonical key).
   if (!demoSamples) hardenedParams.delete(PRE_SAMPLE_FLAG)
+  // Sample award: same rule.
+  if (!demoSamples) hardenedParams.delete(AWARD_SAMPLE_FLAG)
   // Effective-accent display sync (`?accentmeta=1`, server-only Stage 1): a
   // read-only JSON branch served below from the SAME canonical key. The flag
   // is the ONLY param stripped here (mirror of the L479 preview-delete

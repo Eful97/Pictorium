@@ -108,7 +108,7 @@ All variables use the `PICTORIUM_*` prefix. The legacy `POSTERIUM_*` names are s
 | `PICTORIUM_RATING_SOURCES` / `PICTORIUM_SEPARATE_RATINGS` | *(built-in)* | Comma-separated rating sources; `SEPARATE_RATINGS=1` draws one badge per source. |
 | `PICTORIUM_BLUR_INTENSITY` / `_BLUR_FADE` / `_BLUR_DARKNESS` | *(built-in)* | Background blur tuning, same scale as the editor sliders. |
 | `PICTORIUM_TOP_BADGE_SCALE` / `_OFFSET_X` / `_OFFSET_Y` | *(built-in)* | Scale and position of the top badge. Same pattern for `GENRE_BADGE_*`, `QUALITY_BADGE_*` and `NETWORK_LOGO_*`; `SEPARATE_BADGE_SCALE` has scale only. |
-| `PICTORIUM_QUALITY_BADGE_STYLE` / `PICTORIUM_AWARD_BADGE_STYLE` / `PICTORIUM_BADGE_FONT` | *(built-in)* | Quality badge style; award presentation (`badge`, `logo`); badge font (`inter`, `barlow-condensed`, `oswald`). |
+| `PICTORIUM_QUALITY_BADGE_STYLE` / `PICTORIUM_AWARD_BADGE_STYLE` / `PICTORIUM_BADGE_FONT` | *(built-in)* | Quality badge style; award presentation (`badge`, `logo`, `laurel`); badge font (`inter`, `barlow-condensed`, `oswald`). |
 | `PICTORIUM_VIDEO_FORMATS` / `PICTORIUM_QUALITY_MIN` | *(built-in)* | Comma-separated format marks to show; minimum quality that earns a badge (`SD`, `HD`, `FHD`, `4K`). |
 | `PICTORIUM_SASH_ORDER` | *(built-in)* | Priority of the top badge: comma-separated `upcoming`, `rank`, `new`, `award`, `extra`. |
 | `PICTORIUM_POSTER_SHAPE` / `PICTORIUM_LOGO_ALIGN` | `poster` / *(built-in)* | Default shape (`poster`, `landscape`) and logo alignment (`left`, `center`). |

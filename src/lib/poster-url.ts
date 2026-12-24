@@ -1,5 +1,6 @@
 import type { LogoAnchor } from "@/lib/logo-layout"
 import { isGenreSeparator, isGenreStarTone, type GenreSeparator, type GenreStarTone } from "./badge-svg/genre-basic"
+import { AWARD_SAMPLE_FLAG } from "./demo-samples"
 import { PRE_EFFECTS_ALL, PRE_SAMPLE_FLAG, canonicalPreEffects } from "./pre-effects"
 import type { QualityAnchor, SeparateAnchor, BottomAnchor, TopBadgeAnchor, ExtraBadgeAnchor } from "@/lib/badge-anchor"
 import { getDomain } from "./utils"
@@ -1092,7 +1093,9 @@ export const DEFAULTS_PREVIEW_DEMO_MEDIA = {
  * `extra` behaves like `info` but originates from the standalone extra-badge
  * style control: the preview builder prioritizes the existing `extra`-bucket
  * sample when that bucket is allowed, so an `xbs` change is visible even when
- * `upcoming` would otherwise win. Never persisted, never sent to
+ * `upcoming` would otherwise win. `award` always paints a sample award (rank,
+ * other extras, exclusions and Fresh/Card set aside), whatever the title won.
+ * Never persisted, never sent to
  * Stremio/editor — the same render endpoint, only different query values.
  */
 export type DefaultsPreviewFamily =
@@ -1101,6 +1104,7 @@ export type DefaultsPreviewFamily =
   | "info"
   | "extra"
   | "pre"
+  | "award"
   | "genre"
   | "ratings"
   | "quality"
@@ -1164,7 +1168,8 @@ export function buildDefaultsPreviewUrl(bp: DefaultsPreviewParams): string {
   params.push(`oy=${pick(land.logoOffsetY, bp.defaultLogoOffsetY) ?? 0}`)
   params.push(`badges=${pick(land.globalBadges, bp.defaultGlobalBadges) !== false ? "1" : "0"}`)
   const effPreviewRanking = pick(land.rankingBadges, bp.defaultRankingBadges) !== false
-  params.push(`ranking=${effPreviewRanking ? "1" : "0"}`)
+  params.push(`ranking=${effPreviewRanking || bp.previewFamily === "award" ? "1" : "0"}`)
+  if (bp.previewFamily === "award") params.push(`${AWARD_SAMPLE_FLAG}=1`)
   // Effective top-badge priority for the previewed shape, ALWAYS explicit
   // (even when it matches the default): without it a saved non-default order
   // or an emptied sash (master OFF) would render the server fallback instead
@@ -1185,7 +1190,9 @@ export function buildDefaultsPreviewUrl(bp: DefaultsPreviewParams): string {
       ? (isDefaultsPreviewRankConfigured(bp) ? ["rank"] : withoutRankSash)
       : bp.previewFamily === "info" || bp.previewFamily === "extra" || bp.previewFamily === "pre" || bp.previewFamily === "position"
         ? withoutRankSash
-        : effPreviewSash
+        : bp.previewFamily === "award"
+          ? ["award"]
+          : effPreviewSash
   params.push(`sash=${previewSash.join(",")}`)
   // Esclusioni automatiche space-wide (flat condivisi, nessun profilo
   // landscape): SEMPRE esplicite in preview (`dct=`/`dnet=` vuoti quando lo
@@ -1193,7 +1200,7 @@ export function buildDefaultsPreviewUrl(bp: DefaultsPreviewParams): string {
   // non-vuoto scavalcerebbe lo staged. La query presente-ma-vuota risolve
   // [] e vince su mapping/config/defaults.
   if (bp.defaultDisabledContentTags != null) {
-    const ids = [...new Set(sanitizeDisabledContentTags(bp.defaultDisabledContentTags))].sort()
+    const ids = [...new Set(bp.previewFamily === "award" ? [] : sanitizeDisabledContentTags(bp.defaultDisabledContentTags))].sort()
     params.push(`dct=${encodeURIComponent(ids.join(","))}`)
   }
   if (bp.defaultDisabledNetworks != null) {
@@ -1398,7 +1405,7 @@ export function buildDefaultsPreviewUrl(bp: DefaultsPreviewParams): string {
   // hanno aspetto fisso e nascondono il badge genere per contratto renderer —
   // mai restyle) così `bs`/`bfont` restano visibili; staged/salvato intatti.
   const effPreviewLayoutRaw = (previewLandscape ? land.posterLayout : undefined) ?? bp.defaultPosterLayout
-  const effPreviewLayout = bp.previewFamily === "genre" ? "standard" : effPreviewLayoutRaw
+  const effPreviewLayout = bp.previewFamily === "genre" || bp.previewFamily === "award" ? "standard" : effPreviewLayoutRaw
   params.push(`layout=${isPosterLayout(effPreviewLayout) ? effPreviewLayout : "standard"}`)
   // Scope effettivo del formato in anteprima (`land ?? flat`, come UI e
   // server): SEMPRE esplicito in preview (come layout), così la preview dei

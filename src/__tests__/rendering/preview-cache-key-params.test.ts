@@ -16,6 +16,12 @@ describe("chiave cache poster: parametri preview", () => {
     expect(missing).toEqual([])
   })
 
+  it("awardsample separa la chiave solo con valore 1", () => {
+    const key = (v?: string) => normalizePosterCacheParams(new URLSearchParams({ preview: "1", demosamples: "1", ...(v ? { awardsample: v } : {}) })).toString()
+    expect(key("1")).not.toBe(key())
+    expect(key("yes")).toBe(key())
+  })
+
   it("presample/prefx/pre cambiano la chiave per tutte le combinazioni", () => {
     const keys = new Set<string>()
     let n = 0
