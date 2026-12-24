@@ -47,8 +47,8 @@ function getCatalogGenreOptions(type: "movie" | "series" | "all", catalogId: str
 }
 
 // Stremio docs: background must be a png/jpg at least 1024x786. The shipped
-// home screenshot (2559x1439) is the lightest asset that satisfies both.
-const MANIFEST_BACKGROUND_PATH = "/Screen/home.png"
+// home screenshot (2560x1888) is the lightest asset that satisfies both.
+const MANIFEST_BACKGROUND_PATH = "/Screen/home.jpg"
 
 const CONTACT_EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 

@@ -37,7 +37,7 @@
 </p>
 
 <p align="center">
-  <img src="public/Screen/home.png" alt="La home di Pictorium: ricerca, confronto prima e dopo e Top 10 di oggi" width="100%" />
+  <img src="public/Screen/home.jpg" alt="La home di Pictorium: ricerca, confronto prima e dopo e Top 10 di oggi" width="100%" />
   <br /><em>La home: cerca un titolo, confronta il risultato, sfoglia la Top 10 di oggi</em>
 </p>
 
@@ -50,7 +50,7 @@
 3. **Scegli un titolo, gioca con lo stile, clicca _Installa su Stremio_.** Quello che vedi nell'editor è esattamente quello che arriva su Stremio, Nuvio o AIOMetadata.
 
 <p align="center">
-  <img src="public/Screen/editor.png" alt="L'editor: muovi uno slider, il poster si aggiorna dal vivo" width="100%" />
+  <img src="public/Screen/editor.jpg" alt="L'editor: muovi uno slider, il poster si aggiorna dal vivo" width="100%" />
   <br /><em>L'editor: muovi uno slider, il poster si aggiorna dal vivo</em>
 </p>
 

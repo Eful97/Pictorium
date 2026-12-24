@@ -1,18 +1,18 @@
 "use client"
 
 import { useEffect, useState } from "react"
+import dynamic from "next/dynamic"
 import Link from "next/link"
 import { History, Users } from "lucide-react"
 import { useT } from "@/lib/contexts/TranslationContext"
 import { APP_VERSION } from "@/generated/app-version"
 import { currentPathUuid } from "@/lib/user-token"
-import {
-  CHANGELOG_SEEN_KEY,
-  hasUnseenChangelog,
-  seenValue,
-} from "@/data/changelog"
 import { RECENT_CHANGES } from "@/generated/recent-changes"
-import { ChangelogModal } from "@/components/ChangelogModal"
+
+// The changelog text is large and rarely read: both the dot logic and the modal
+// load it after the first paint, never in the initial bundle.
+const loadChangelog = () => import("@/data/changelog")
+const ChangelogModal = dynamic(() => import("@/components/ChangelogModal").then((m) => m.ChangelogModal), { ssr: false })
 
 const RECENT_SHAS: readonly string[] = RECENT_CHANGES.map((item) => item.sha)
 
@@ -32,22 +32,26 @@ export function HomeStatusStrip() {
   // /api/health: quello sonda TMDB dal vivo a ogni chiamata.
   const [serviceState, setServiceState] = useState<"checking" | "ok" | "down">("checking")
   const [changelogOpen, setChangelogOpen] = useState(false)
+  const [changelogMounted, setChangelogMounted] = useState(false)
   const [hasUnseen, setHasUnseen] = useState(false)
 
   const closeChangelog = () => {
     setChangelogOpen(false)
     setHasUnseen(false)
-    try {
-      localStorage.setItem(CHANGELOG_SEEN_KEY, seenValue(RECENT_SHAS))
-    } catch {}
+    loadChangelog()
+      .then((m) => localStorage.setItem(m.CHANGELOG_SEEN_KEY, m.seenValue(RECENT_SHAS)))
+      .catch(() => {})
   }
 
   useEffect(() => {
-    try {
-      setHasUnseen(hasUnseenChangelog(localStorage.getItem(CHANGELOG_SEEN_KEY), RECENT_SHAS))
-    } catch {
-      setHasUnseen(false)
-    }
+    let cancelled = false
+    loadChangelog()
+      .then((m) => {
+        const unseen = m.hasUnseenChangelog(localStorage.getItem(m.CHANGELOG_SEEN_KEY), RECENT_SHAS)
+        if (!cancelled) setHasUnseen(unseen)
+      })
+      .catch(() => {})
+    return () => { cancelled = true }
   }, [])
 
   useEffect(() => {
@@ -147,7 +151,7 @@ export function HomeStatusStrip() {
         )}
         <button
           type="button"
-          onClick={() => setChangelogOpen(true)}
+          onClick={() => { setChangelogMounted(true); setChangelogOpen(true) }}
           data-testid="changelog-open"
           aria-label={`${t("ui.changelogFeature")} v${APP_VERSION}`}
           title={t("ui.changelogTitle")}
@@ -161,7 +165,7 @@ export function HomeStatusStrip() {
           )}
         </button>
       </div>
-      <ChangelogModal isOpen={changelogOpen} onClose={closeChangelog} />
+      {changelogMounted && <ChangelogModal isOpen={changelogOpen} onClose={closeChangelog} />}
     </footer>
   )
 }

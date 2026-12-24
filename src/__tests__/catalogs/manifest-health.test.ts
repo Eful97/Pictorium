@@ -175,7 +175,7 @@ describe("manifest health (Stremio addon contract)", () => {
     vi.stubEnv("PICTORIUM_CONTACT_EMAIL", "ops@example.com")
     const { manifest } = await loadManifest()
 
-    expect(manifest.background).toBe("http://localhost:3000/Screen/home.png")
+    expect(manifest.background).toBe("http://localhost:3000/Screen/home.jpg")
     // Stremio docs: background must be a png/jpg at least 1024x786. The
     // shipped home screenshot is 2559x1439.
     expect(new URL(manifest.background!).protocol).toBe("http:")
