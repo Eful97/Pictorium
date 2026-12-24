@@ -60,12 +60,25 @@ const nextConfig: NextConfig = {
     "/u/**/*": ["data/imdb-ratings.bin"],
   },
   outputFileTracingExcludes: {
-    "/api/poster/**/*": ["next.config.ts"],
+    // The tracer sees DATA_DIR and process.cwd() reads: without this a local
+    // `standalone` build carries the runtime data (keys, users, PIN) and the
+    // dev artifacts of the machine it was built on.
+    "/**": [
+      "next.config.ts",
+      "data/*.json*", "data/*.log*", "data/*.tsv*", "data/*.gz", "data/*.tmp*",
+      "data/*/**",
+      "artifacts/**", "docs/**", "design-systems/**", "e2e/**", "graphify-out/**",
+      "test-results*/**", "playwright-report/**", "coverage/**", "src/__tests__/**",
+    ],
   },
   images: {
     remotePatterns: [
       { protocol: "https", hostname: "image.tmdb.org" },
     ],
+  },
+  async redirects() {
+    // Installed addons keep the old manifest, whose background was a PNG.
+    return [{ source: "/Screen/home.png", destination: "/Screen/home.jpg", statusCode: 301 }]
   },
   async headers() {
     const securityHeaders = [

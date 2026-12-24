@@ -65,7 +65,7 @@ verde e il budget va considerato quando si aggiungono campi al manifest.
   default sfora, il messaggio del test riporta la dimensione esatta e i
   cataloghi più pesanti: si riduce la sorgente (es. un extra inutile), **mai**
   troncare cataloghi utente.
-- **`background` assoluto**: `${origin}/Screen/home.png` (2559×1439, requisito
+- **`background` assoluto**: `${origin}/Screen/home.jpg` (2560×1888, requisito
   Stremio ≥1024×786; `public/pictorium.png` è 2402×400 e non basta).
 - **`contactEmail`**: da `PICTORIUM_CONTACT_EMAIL` (fallback legacy
   `POSTERIUM_CONTACT_EMAIL` via `envWithFallback`), incluso solo se è un

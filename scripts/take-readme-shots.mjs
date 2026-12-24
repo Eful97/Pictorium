@@ -13,7 +13,7 @@
 //         SHOTS accetta home,editor,myposters,demos,styles separati da virgola)
 //
 // Avvia: mock server (e2e/mock-server.mjs) + `next dev` con le base URL
-// puntate al mock (o a TMDB reale), poi cattura: home.png, editor.png,
+// puntate al mock (o a TMDB reale), poi cattura: home.jpg, editor.jpg,
 // myposters.png e i poster demo.
 
 import { spawn } from "node:child_process"
@@ -76,6 +76,14 @@ function initScript(key) {
       localStorage.setItem("tmdb_key", key || "mock-tmdb-key-0000000000")
     } catch {}
   }
+}
+
+/** PNG screenshots weigh megabytes: ship a JPEG, 4:4:4 to keep UI text sharp. */
+async function saveJpeg(page, file) {
+  const sharp = (await import("sharp")).default
+  await sharp(await page.screenshot())
+    .jpeg({ quality: 82, mozjpeg: true, chromaSubsampling: "4:4:4" })
+    .toFile(path.join(OUT_DIR, file))
 }
 
 async function newPage(browser) {
@@ -171,8 +179,8 @@ try {
       await page.waitForTimeout(500)
     }
     await page.waitForTimeout(2500)
-    await page.screenshot({ path: path.join(OUT_DIR, "home.png") })
-    console.log("[shots] home.png ok")
+    await saveJpeg(page, "home.jpg")
+    console.log("[shots] home.jpg ok")
     await page.close()
   }
 
@@ -202,8 +210,8 @@ try {
     await page.waitForTimeout(3000)
     // Strumento solo di sviluppo: fuori dallo screenshot.
     await page.evaluate(() => document.querySelectorAll("button").forEach((b) => { if (/debug fit/i.test(b.textContent || "")) b.style.visibility = "hidden" }))
-    await page.screenshot({ path: path.join(OUT_DIR, "editor.png") })
-    console.log("[shots] editor.png ok")
+    await saveJpeg(page, "editor.jpg")
+    console.log("[shots] editor.jpg ok")
     await page.close()
   }
 

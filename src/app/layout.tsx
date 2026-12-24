@@ -66,7 +66,6 @@ export default function RootLayout({
           }}
         />
         <link rel="preconnect" href="https://image.tmdb.org" />
-        <link rel="preconnect" href="https://api.themoviedb.org" />
       </head>
       <body className="min-h-full" suppressHydrationWarning>
         <ThemeProvider>

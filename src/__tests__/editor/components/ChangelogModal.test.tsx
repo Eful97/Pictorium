@@ -83,11 +83,11 @@ describe("HomeStatusStrip changelog dot", () => {
     await waitFor(() => expect(screen.getByTestId("changelog-open")).not.toBeNull())
 
     await user.click(screen.getByTestId("changelog-open"))
-    expect(screen.getByTestId("changelog-list")).not.toBeNull()
+    expect(await screen.findByTestId("changelog-list")).not.toBeNull()
 
     await user.click(screen.getByTestId("changelog-close"))
     await waitFor(() => expect(screen.queryByTestId("changelog-list")).toBeNull())
-    expect(localStorage.getItem(CHANGELOG_SEEN_KEY)).toBe(seenValue())
+    await waitFor(() => expect(localStorage.getItem(CHANGELOG_SEEN_KEY)).toBe(seenValue()))
     expect(screen.queryByTestId("changelog-dot")).toBeNull()
   })
 })
