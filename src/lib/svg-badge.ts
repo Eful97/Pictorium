@@ -91,9 +91,9 @@ function fontSubsetFor(svgStr: string): FontSubset {
 // (cache hit, 304, health) veniva servita. Stesso motore, stesse opzioni:
 // output byte-identico al render sincrono (SHA-256 dei poster completi
 // invariati, testo latino/ebraico/CJK e font Oswald/Barlow inclusi).
-async function rasterizeSVG(svgStr: string, w: number): Promise<Buffer> {
+async function renderResvg(svgStr: string, w: number) {
   const { renderAsync } = await loadResvg()
-  const rendered = await renderAsync(svgStr, {
+  return renderAsync(svgStr, {
     fitTo: { mode: "width", value: w },
     font: {
       // Fontdb per-istanza: solo i gruppi usabili da questo SVG (vedi
@@ -103,7 +103,28 @@ async function rasterizeSVG(svgStr: string, w: number): Promise<Buffer> {
       loadSystemFonts: false,
     },
   })
-  return Buffer.from(rendered.asPng())
+}
+
+async function rasterizeSVG(svgStr: string, w: number): Promise<Buffer> {
+  return Buffer.from((await renderResvg(svgStr, w)).asPng())
+}
+
+/** Pixel RGBA grezzi con alpha PREMOLTIPLICATO (formato nativo di resvg). */
+export interface PremultipliedRaster {
+  readonly data: Buffer
+  readonly width: number
+  readonly height: number
+}
+
+/**
+ * Pixel di un SVG senza passare dal PNG: su un layer a tutta tela la codifica
+ * (~12ms) più la decodifica in sharp costano più del disegno. Niente cache: è
+ * per i layer coi testi del singolo titolo, che in `renderSVG` occuperebbero il
+ * posto delle grafiche condivise. Da comporre con `premultiplied: true`.
+ */
+export async function renderSVGPixels(svgStr: string, w: number): Promise<PremultipliedRaster> {
+  const rendered = await renderResvg(svgStr, w)
+  return { data: Buffer.from(rendered.pixels), width: rendered.width, height: rendered.height }
 }
 
 // Ombre, sfumature e numeri del rank producono SVG identici per quasi tutti i

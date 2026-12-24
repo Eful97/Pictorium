@@ -6,7 +6,7 @@ import type { GenerationInput } from "./poster-generation-input"
 import { getPreReleaseDim } from "./poster-overlay-cache"
 import { PRE_EFFECTS_DEFAULT } from "./pre-effects"
 import { PRE_RELEASE_BLUR_SIGMA } from "./pre-release"
-import { renderSceneLayout } from "./scene-layout"
+import { renderSceneLayout, type RawImage } from "./scene-layout"
 import type { SceneLayout } from "./types"
 
 export interface SceneComposeArgs {
@@ -28,6 +28,11 @@ function firstScoreShare(input: GenerationInput, kind: string | undefined): numb
   const custom = kind === "custom" ? input.ratings?.find((r) => Number.isFinite(r.value)) : undefined
   if (!custom) return null
   return custom.value / (custom.format === "percent" || custom.value > 10 ? 100 : 10)
+}
+
+async function greyscaleRaw({ data, info }: RawImage): Promise<RawImage> {
+  const out = await sharp(data, { raw: info }).greyscale().toColourspace("srgb").raw().toBuffer({ resolveWithObject: true })
+  return { data: out.data, info: { width: out.info.width, height: out.info.height, channels: out.info.channels } }
 }
 
 /** Feeds a scene layout from the already resolved render input and encodes the poster. */
@@ -68,6 +73,7 @@ export async function composeScenePoster(input: GenerationInput, args: SceneComp
     height: CH,
     landscape,
     titleLogo: input.hideLogo ? null : input.logoFetch,
+    titleLogoSrc: input.logoSrc,
     network: args.network,
     rank: isRank
       ? {
@@ -86,11 +92,11 @@ export async function composeScenePoster(input: GenerationInput, args: SceneComp
     },
     accent: input.accentOverride?.genreColor ?? null,
   })
-  const scene = showComingSoon && fx.gray && fx.logo ? await sharp(rendered).greyscale().toColourspace("srgb").png({ compressionLevel: 1 }).toBuffer() : rendered
+  const scene = showComingSoon && fx.gray && fx.logo ? await greyscaleRaw(rendered) : rendered
   input.onNetworkGeometry?.(null)
 
   return composeFinalPoster({
-    composites: [], CW, CH, isLandscape: landscape, isCard: true, cardPng: scene, freshBaseBuf: scene, freshBottomShadeLayer: null,
+    composites: [], CW, CH, isLandscape: landscape, isCard: true, cardPng: null, freshBaseBuf: scene.data, baseRaw: scene.info, freshBottomShadeLayer: null,
     seasonalTheme: input.seasonalTheme ?? null, seasonalFrameAfter: null, blurOverlay: null,
     // Already applied to the artwork above, so the text stays sharp.
     showComingSoon: false, comingSoonRibbonLayer: null, preEffects: fx,

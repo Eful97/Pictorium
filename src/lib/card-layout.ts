@@ -136,6 +136,7 @@
 
 import { fitProviderIntoFrame, type ProviderFramePx } from "./frame-provider-fit"
 import sharp from "sharp"
+import { createPromiseLru } from "./promise-lru"
 import type { PosterShape } from "./types"
 import {
   cardLayoutGeometry,
@@ -1316,16 +1317,18 @@ async function roundedArtworkCard(
   cardH: number,
   radius: number,
 ): Promise<Buffer> {
-  const cover = await sharp(artwork)
-    .resize(cardW, cardH, { fit: "cover", position: "centre" })
-    .ensureAlpha()
-    .toBuffer()
   const r = Math.max(0, Math.min(radius, Math.floor(Math.min(cardW, cardH) / 2)))
   const maskSvg =
     `<svg xmlns="http://www.w3.org/2000/svg" width="${cardW}" height="${cardH}" viewBox="0 0 ${cardW} ${cardH}">` +
     `<rect width="${cardW}" height="${cardH}" rx="${r}" ry="${r}" fill="#ffffff"/></svg>`
   const mask = await renderSVG(maskSvg, cardW)
-  return sharp(cover).composite([{ input: mask, blend: "dest-in" }]).png(INTERMEDIATE_PNG).toBuffer()
+  // Un solo passaggio: sharp ridimensiona prima di comporre la maschera.
+  return sharp(artwork)
+    .resize(cardW, cardH, { fit: "cover", position: "centre" })
+    .ensureAlpha()
+    .composite([{ input: mask, blend: "dest-in" }])
+    .png(INTERMEDIATE_PNG)
+    .toBuffer()
 }
 
 async function cardShadowLayer(cardW: number, cardH: number, radius: number): Promise<{ png: Buffer; w: number; h: number; pad: number }> {
@@ -1760,6 +1763,11 @@ async function placeDoubleNumeralStep(
   return { png: clipped.png, left: clipped.left, top: clipped.top, w: clipped.w, h: clipped.h, condenseX: cx }
 }
 
+// Il numero piazzato dipende solo da (rank, geometria, skin, accento): senza
+// memo ogni poster rifaceva la trasformata di distanza a 2x in JS, 30-50ms di
+// event loop bloccato per ridisegnare le stesse poche decine di numeri.
+const placedNumerals = createPromiseLru<{ png: Buffer; left: number; top: number; w: number; h: number } | null>(256)
+
 /**
  * Shared Card compositor. Returns the complete poster PNG at
  * `width` x `height` (exact dimensions). Pure offline composition from
@@ -1844,59 +1852,29 @@ export async function renderCardPoster(input: CardLayoutInput): Promise<Buffer> 
   // core-shift placement proves two ordered digits with the first fully
   // before the card edge. Never shrunk, never clipped.
   if (rank !== null && geo.numeral) {
-    if (geo.numeral.digitCount === 1) {
-      // Ring glyph (P16 shared contour pipeline) at the reference gutter
-      // anchor: measured placement proves the core inside the canvas; the
-      // anchor is never shifted to force an overlap. The card is
-      // composited AFTER the numeral, so crossed ink hides behind the
-      // artwork (layer order, never a cropped viewport).
-      const numeralFs = Math.max(1, Math.round((geo.numeral.fontSize * numeralScale) / 100))
-      const numeralStroke = Math.max(1, Math.round((geo.numeral.strokeWidth * numeralScale) / 100))
-      const numeralTrack = Math.round((geo.numeral.letterSpacing * numeralScale) / 100)
-      const placed = await placeSingleNumeral(
-        rank,
-        geo.numeral.anchorX,
-        geo.numeral.baselineY,
-        numeralFs,
-        numeralTrack,
-        numeralStroke,
-        skin,
-        input.brandAccent,
-        geo.card.x,
-        CW,
-        CH,
-      )
-      if (placed) {
-        const moved = await shiftPlaced(placed, nox, noy)
-        if (moved) {
-          composites.push({ input: moved.png, left: moved.left, top: moved.top })
-          overlayGeo.numeral = { top: moved.top, left: moved.left, w: moved.w, h: moved.h }
-        }
-      }
-    } else {
-      const numeralFs = Math.max(1, Math.round((geo.numeral.fontSize * numeralScale) / 100))
-      const numeralStroke = Math.max(1, Math.round((geo.numeral.strokeWidth * numeralScale) / 100))
-      const numeralTrack = Math.round((geo.numeral.letterSpacing * numeralScale) / 100)
-      const placed = await placeDoubleNumeral(
-        rank,
-        geo.numeral.anchorX,
-        geo.numeral.baselineY,
-        numeralFs,
-        numeralTrack,
-        numeralStroke,
-        geo.numeral.condenseX,
-        skin,
-        input.brandAccent,
-        geo.card.x,
-        CW,
-        CH,
-      )
-      if (placed) {
-        const moved = await shiftPlaced(placed, nox, noy)
-        if (moved) {
-          composites.push({ input: moved.png, left: moved.left, top: moved.top })
-          overlayGeo.numeral = { top: moved.top, left: moved.left, w: moved.w, h: moved.h }
-        }
+    // Ring glyph (P16 shared contour pipeline) at the reference gutter
+    // anchor: measured placement proves the core inside the canvas; the
+    // anchor is never shifted to force an overlap. The card is composited
+    // AFTER the numeral, so crossed ink hides behind the artwork (layer
+    // order, never a cropped viewport).
+    const { anchorX, baselineY, digitCount, condenseX } = geo.numeral
+    const cardX = geo.card.x
+    const numeralFs = Math.max(1, Math.round((geo.numeral.fontSize * numeralScale) / 100))
+    const numeralStroke = Math.max(1, Math.round((geo.numeral.strokeWidth * numeralScale) / 100))
+    const numeralTrack = Math.round((geo.numeral.letterSpacing * numeralScale) / 100)
+    const accent = input.brandAccent
+    // Every argument of the placement is in the key (nuvio is the only skin
+    // that reads the accent, already reduced to its validated value).
+    const key = [rank, anchorX, baselineY, numeralFs, numeralTrack, numeralStroke, condenseX, skin, skin === "nuvio" ? resolveCardSkinAccent(accent) : "", cardX, CW, CH].join("|")
+    const placed = await placedNumerals(key, () =>
+      digitCount === 1
+        ? placeSingleNumeral(rank, anchorX, baselineY, numeralFs, numeralTrack, numeralStroke, skin, accent, cardX, CW, CH)
+        : placeDoubleNumeral(rank, anchorX, baselineY, numeralFs, numeralTrack, numeralStroke, condenseX, skin, accent, cardX, CW, CH))
+    if (placed) {
+      const moved = await shiftPlaced(placed, nox, noy)
+      if (moved) {
+        composites.push({ input: moved.png, left: moved.left, top: moved.top })
+        overlayGeo.numeral = { top: moved.top, left: moved.left, w: moved.w, h: moved.h }
       }
     }
   }

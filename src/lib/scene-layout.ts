@@ -1,10 +1,12 @@
-import sharp, { type Sharp } from "sharp"
+import sharp, { type OverlayOptions, type Raw, type Sharp } from "sharp"
 import { escSvg, estimateTextWidth, fontFamilyFor } from "./badge-svg/core"
 import type { FreshMetaRow } from "./fresh-layout"
 import { qualityMarkAspect, qualityMarkIconPath, qualityMarkLabel, qualityMarkMode } from "./quality-badge-pack"
 import { loadQualityAssetDataUri, loadQualityIconSvg } from "./quality-badges"
 import { loadSeparateRatingLogoForPlate } from "./separate-rating-renderer"
-import { renderSVG } from "./svg-badge"
+import { cacheGet, cacheSet } from "./cache"
+import { createPromiseLru } from "./promise-lru"
+import { renderSVG, renderSVGPixels } from "./svg-badge"
 import type { SceneLayout } from "./types"
 
 /**
@@ -23,6 +25,8 @@ export interface SceneInput {
   readonly height: number
   readonly landscape: boolean
   readonly titleLogo: Buffer | null
+  /** Immutable source of the title logo: lets the trimmed bitmap be reused across renders. */
+  readonly titleLogoSrc?: string | null
   readonly network: { readonly png: Buffer } | null
   readonly rank: { readonly value: number; readonly label: string; readonly trend?: "up" | "down" | null } | null
   /** Extra badge text (award, new, coming soon): only without a rank. */
@@ -43,7 +47,8 @@ const MAX_RATINGS = 5
 interface Palette { deep: string; dark: string; mid: string; light: string }
 interface TextOpts { w?: number; ls?: number; a?: "start" | "middle" | "end"; max?: number; op?: number }
 interface Rating { text: string; icon: { uri: string; w: number; h: number } | null; star: boolean }
-interface Layer { input: Buffer | Promise<Buffer>; left: number; top: number }
+/** Decoded pixels: intermediates never go through an encode/decode round trip. */
+export interface RawImage { readonly data: Buffer; readonly info: Raw }
 
 // ---------------------------------------------------------------- colour
 
@@ -320,8 +325,19 @@ interface SceneData {
   tag: string
 }
 
+/** Runs a pipeline down to raw pixels. */
+async function pixels(img: Sharp): Promise<RawImage> {
+  const { data, info } = await img.raw().toBuffer({ resolveWithObject: true })
+  return { data, info: { width: info.width, height: info.height, channels: info.channels } }
+}
+const fromRaw = (img: RawImage) => sharp(img.data, { raw: img.info })
+
+// Right edge of the big Manifesto number, in design units. It depends on the
+// characters only, and the possible numbers are few (ranks, scores, years).
+const inkRightMemo = createPromiseLru<number>(1024)
+
 class Stage {
-  readonly layers: Layer[] = []
+  private readonly layers: Promise<OverlayOptions>[] = []
   readonly k: number
   constructor(readonly input: SceneInput, readonly DW: number, readonly DH: number) {
     this.k = input.width / DW
@@ -331,31 +347,43 @@ class Stage {
     return Math.max(1, Math.round(n * this.k))
   }
 
+  /** Layers paint in call order but are prepared in parallel: nothing here needs an `await` in between. */
+  private push(layer: Promise<OverlayOptions>): void {
+    // A scene can fail before `flatten` reads this promise: never an unhandled rejection.
+    layer.catch(() => {})
+    this.layers.push(layer)
+  }
+
+  image(img: Sharp | Promise<Sharp>, left: number, top: number): void {
+    this.push(Promise.resolve(img).then(pixels).then(({ data, info }) => ({ input: data, raw: info, left, top })))
+  }
+
   /** Right edge of the painted ink: estimated text widths are too loose to put something beside a huge number. */
-  async inkRight(body: string): Promise<number> {
-    const png = await renderSVG(`<svg xmlns="http://www.w3.org/2000/svg" width="${this.DW}" height="${this.DH}" viewBox="0 0 ${this.DW} ${this.DH}">${body}</svg>`, this.DW)
-    const { info } = await sharp(png).trim().toBuffer({ resolveWithObject: true })
-    return info.width - (info.trimOffsetLeft ?? 0)
+  inkRight(key: string, body: string, height: number): Promise<number> {
+    return inkRightMemo(key, async () => {
+      const { data, width } = await renderSVGPixels(`<svg xmlns="http://www.w3.org/2000/svg" width="${this.DW}" height="${height}" viewBox="0 0 ${this.DW} ${height}">${body}</svg>`, this.DW)
+      let right = 0
+      for (let i = 3; i < data.length; i += 4) if (data[i] > 10) right = Math.max(right, ((i >> 2) % width) + 1)
+      return right
+    })
   }
 
   svg(body: string): void {
     const { width: w, height: h } = this.input
-    this.layers.push({
-      input: renderSVG(`<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${this.DW} ${this.DH}" preserveAspectRatio="none">${body}</svg>`, w),
-      left: 0,
-      top: 0,
-    })
+    this.push(renderSVGPixels(`<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${this.DW} ${this.DH}" preserveAspectRatio="none">${body}</svg>`, w)
+      .then((r) => ({ input: r.data, raw: { width: r.width, height: r.height, channels: 4 }, premultiplied: true, left: 0, top: 0 })))
   }
 
   /** Artwork cropped to a box, optionally clipped by a shape drawn in box units. */
-  async art(x: number, y: number, w: number, h: number, position: "top" | "centre" | "subject", clip?: string): Promise<void> {
+  art(x: number, y: number, w: number, h: number, position: "top" | "centre" | "subject", clip?: string): void {
     const [pw, ph] = [this.px(w), this.px(h)]
-    let img = position === "subject" ? await this.subjectCrop(pw, ph) : sharp(this.input.artwork).resize(pw, ph, { fit: "cover", position })
-    if (clip) {
+    const crop = async (): Promise<Sharp> => {
+      const img = position === "subject" ? await this.subjectCrop(pw, ph) : sharp(this.input.artwork).resize(pw, ph, { fit: "cover", position })
+      if (!clip) return img
       const mask = Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="${pw}" height="${ph}" viewBox="0 0 ${w} ${h}" preserveAspectRatio="none">${clip}</svg>`)
-      img = sharp(await img.png({ compressionLevel: 1 }).toBuffer()).ensureAlpha().composite([{ input: mask, blend: "dest-in" }])
+      return img.ensureAlpha().composite([{ input: mask, blend: "dest-in" }])
     }
-    this.layers.push({ input: await img.png({ compressionLevel: 1 }).toBuffer(), left: Math.round(x * this.k), top: Math.round(y * this.k) })
+    this.image(crop(), Math.round(x * this.k), Math.round(y * this.k))
   }
 
   /**
@@ -366,28 +394,45 @@ class Stage {
   private async subjectCrop(pw: number, ph: number): Promise<Sharp> {
     const scale = Math.max(pw / this.input.width, ph / this.input.height)
     const [fw, fh] = [Math.max(pw, Math.round(this.input.width * scale)), Math.max(ph, Math.round(this.input.height * scale))]
-    const full = await sharp(this.input.artwork).resize(fw, fh, { fit: "fill" }).png({ compressionLevel: 1 }).toBuffer()
-    const { info } = await sharp(full).resize(pw, ph, { fit: "cover", position: sharp.strategy.attention }).raw().toBuffer({ resolveWithObject: true })
+    const full = await pixels(sharp(this.input.artwork).resize(fw, fh, { fit: "fill" }))
+    const { info } = await fromRaw(full).resize(pw, ph, { fit: "cover", position: sharp.strategy.attention }).raw().toBuffer({ resolveWithObject: true })
     const mid = (max: number, offset: number | undefined) => Math.max(0, Math.min(max, Math.round((max / 2 + Math.abs(offset ?? max / 2)) / 2)))
-    return sharp(full).extract({ left: mid(fw - pw, info.cropOffsetLeft), top: mid(fh - ph, info.cropOffsetTop), width: pw, height: ph })
+    return fromRaw(full).extract({ left: mid(fw - pw, info.cropOffsetLeft), top: mid(fh - ph, info.cropOffsetTop), width: pw, height: ph })
   }
 
-  /** Contain-fit inside a box, aligned `ax`/`ay` (0 start, 0.5 centre, 1 end). Returns the used box top. */
-  async fit(png: Buffer | null, x: number, y: number, w: number, h: number, ax: number, ay: number): Promise<number> {
-    if (!png) return y + h
-    const out = await sharp(png).resize(this.px(w), this.px(h), { fit: "inside" }).png({ compressionLevel: 1 }).toBuffer({ resolveWithObject: true })
-    const left = Math.round(x * this.k + (this.px(w) - out.info.width) * ax)
-    const top = Math.round(y * this.k + (this.px(h) - out.info.height) * ay)
-    this.layers.push({ input: out.data, left, top })
-    return top / this.k
+  /** Contain-fit inside a box, aligned `ax`/`ay` (0 start, 0.5 centre, 1 end). Resolves to the used box top. */
+  fit(png: Buffer | null, x: number, y: number, w: number, h: number, ax: number, ay: number): Promise<number> {
+    if (!png) return Promise.resolve(y + h)
+    const layer = pixels(sharp(png).resize(this.px(w), this.px(h), { fit: "inside" })).then(({ data, info }) => ({
+      input: data,
+      raw: info,
+      left: Math.round(x * this.k + (this.px(w) - info.width) * ax),
+      top: Math.round(y * this.k + (this.px(h) - info.height) * ay),
+    }))
+    this.push(layer)
+    const usedTop = layer.then((l) => l.top / this.k)
+    // Most callers ignore it; the failure still surfaces from `flatten`.
+    usedTop.catch(() => {})
+    return usedTop
+  }
+
+  async flatten(): Promise<RawImage> {
+    const { width, height } = this.input
+    return pixels(sharp({ create: { width, height, channels: 3, background: "#000" } }).composite(await Promise.all(this.layers)).removeAlpha())
   }
 }
 
+const LOGO_CACHE_TTL = 24 * 60 * 60 * 1000
+
 /** Trimmed title logo; near-black ink turns white because every scene sets it on a dark ground. */
-async function prepareTitleLogo(png: Buffer | null): Promise<Buffer | null> {
+async function prepareTitleLogo(png: Buffer | null, src?: string | null): Promise<Buffer | null> {
   if (!png) return null
+  const key = src ? `scene-logo:${src}` : null
+  const cached = key ? cacheGet<Buffer>(key) : null
+  if (cached) return cached
   try {
-    const { data, info } = await sharp(png).trim().ensureAlpha().toColourspace("srgb").raw().toBuffer({ resolveWithObject: true })
+    // Decoded once here: `trim` on the encoded file would decode it twice.
+    const { data, info } = await fromRaw(await pixels(sharp(png).ensureAlpha().toColourspace("srgb"))).trim().raw().toBuffer({ resolveWithObject: true })
     let lum = 0
     let alpha = 0
     for (let i = 0; i < data.length; i += 4) {
@@ -397,7 +442,9 @@ async function prepareTitleLogo(png: Buffer | null): Promise<Buffer | null> {
     }
     if (alpha === 0) return null
     if (lum / alpha < 45) for (let i = 0; i < data.length; i += 4) data[i] = data[i + 1] = data[i + 2] = 255
-    return await sharp(data, { raw: { width: info.width, height: info.height, channels: 4 } }).png({ compressionLevel: 1 }).toBuffer()
+    const out = await sharp(data, { raw: { width: info.width, height: info.height, channels: 4 } }).png({ compressionLevel: 1 }).toBuffer()
+    if (key) cacheSet(key, out, ["poster-extract"], LOGO_CACHE_TTL)
+    return out
   } catch {
     return png
   }
@@ -429,7 +476,9 @@ type Scene = (s: Stage, d: SceneData, c: Palette, logo: Buffer | null) => Promis
 /** Rounded cover over its own blurred artwork, score on a progress bar. */
 const player: Scene = async (s, d, c, logo) => {
   const { landscape, artwork, width: W, height: H, network } = s.input
-  s.layers.push({ input: await sharp(artwork).resize(W, H, { fit: "cover" }).blur(Math.max(1, W / 20)).modulate({ brightness: 0.45 }).png({ compressionLevel: 1 }).toBuffer(), left: 0, top: 0 })
+  // A blur this wide leaves no fine detail: done at a quarter of the size it looks the same and costs a fraction.
+  const soft = pixels(sharp(artwork).resize(Math.round(W / 4), Math.round(H / 4), { fit: "cover" }).blur(Math.max(1, W / 80)))
+  s.image(soft.then((img) => fromRaw(img).resize(W, H, { fit: "fill" }).modulate({ brightness: 0.45 })), 0, 0)
   const [x, y, w, h] = landscape ? [56, 56, 620, 545] : [82, 72, 596, 690]
   const [ix, iw] = landscape ? [724, 388] : [82, 596]
   // Many scores: they take a line of their own under genre and year.
@@ -438,13 +487,13 @@ const player: Scene = async (s, d, c, logo) => {
   const wraps = words !== "" && units.w > iw * 0.7
   const bar = (landscape ? 520 : 1000) - (wraps ? 24 : 0)
   s.svg(`<defs><filter id="s" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="20"/></filter></defs><rect x="${x}" y="${y + 16}" width="${w}" height="${h}" rx="40" fill="#000" fill-opacity="0.6" filter="url(#s)"/>`)
-  await s.art(x, y, w, h, landscape ? "subject" : "top", `<rect width="${w}" height="${h}" rx="40" fill="#fff"/>`)
+  s.art(x, y, w, h, landscape ? "subject" : "top", `<rect width="${w}" height="${h}" rx="40" fill="#fff"/>`)
   if (network) {
     s.svg(`<defs>${vShade("t", "#000", 0.5, 0)}<clipPath id="c"><rect x="${x}" y="${y}" width="${w}" height="${h}" rx="40"/></clipPath></defs><rect x="${x}" y="${y}" width="${w}" height="150" fill="url(#t)" clip-path="url(#c)"/>`)
-    await s.fit(network.png, x + 28, y + 24, 170, 50, 0, 0.5)
+    s.fit(network.png, x + 28, y + 24, 170, 50, 0, 0.5)
   }
-  if (landscape) await s.fit(logo, ix, d.rank ? 200 : 130, iw, 190, 0, d.rank ? 0.5 : 1)
-  else await s.fit(logo, ix, 790, d.rank ? 410 : iw, d.tag ? 130 : 160, 0, 0.5)
+  if (landscape) s.fit(logo, ix, d.rank ? 200 : 130, iw, 190, 0, d.rank ? 0.5 : 1)
+  else s.fit(logo, ix, 790, d.rank ? 410 : iw, d.tag ? 130 : 160, 0, 0.5)
   const share = d.ratings.length > 0 && s.input.scoreShare != null ? Math.min(1, Math.max(0, s.input.scoreShare)) : null
   const uw = Math.min(units.w, wraps ? iw : iw * 0.55)
   const us = units.w > 0 ? uw / units.w : 1
@@ -467,10 +516,10 @@ const museo: Scene = async (s, d, _c, logo) => {
   const { landscape, network } = s.input
   const [x, y, w, h] = landscape ? [48, 48, 740, 561] : [74, 74, 612, 812]
   s.svg(`<defs><linearGradient id="p" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#F6F1E7"/><stop offset="1" stop-color="#E9E0CF"/></linearGradient></defs><rect width="100%" height="100%" fill="url(#p)"/><rect x="${x - 14}" y="${y - 14}" width="${w + 28}" height="${h + 28}" fill="#fff"/><path d="M${x - 14} ${y + h + 14}V${y - 14}H${x + w + 14}" fill="none" stroke="#000" stroke-opacity="0.28" stroke-width="3"/>`)
-  await s.art(x, y, w, h, landscape ? "subject" : "centre")
+  s.art(x, y, w, h, landscape ? "subject" : "centre")
   s.svg(`<defs>${vShade("v", "#000", 0, 0.8)}${vShade("t", "#000", 0.5, 0)}</defs><rect x="${x}" y="${y + h - 330}" width="${w}" height="330" fill="url(#v)"/>${network ? `<rect x="${x}" y="${y}" width="${w}" height="130" fill="url(#t)"/>` : ""}`)
-  if (network) await s.fit(network.png, x + 24, y + 22, 170, 50, 0, 0.5)
-  await s.fit(logo, x + (w - 460) / 2, y + h - 214, 460, 180, 0.5, 1)
+  if (network) s.fit(network.png, x + 24, y + 22, 170, 50, 0, 0.5)
+  s.fit(logo, x + (w - 460) / 2, y + h - 214, 460, 180, 0.5, 1)
   const cx = landscape ? 834 : x - 10
   const cw = landscape ? 286 : d.rank || d.tag ? 330 : w + 20
   const scores = ratingBlock(d.ratings, cw, 34, "#1d1812", "#B8862D")
@@ -498,7 +547,7 @@ const trittico: Scene = async (s, d, c, logo) => {
   const pw = (DW - g * 4) / 3
   const fullH = landscape ? DH : 960
   // Portrait art is anchored to the top so faces keep their headroom.
-  const full = await sharp(artwork).resize(s.px(DW), s.px(fullH), { fit: "cover", position: "top" }).png({ compressionLevel: 1 }).toBuffer()
+  const full = await pixels(sharp(artwork).resize(s.px(DW), s.px(fullH), { fit: "cover", position: "top" }))
   const spans = landscape ? [[44, 470], [16, 530], [72, 470]] : [[70, 840], [24, 900], [116, 840]]
   s.svg(`<defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${c.deep}"/><stop offset="1" stop-color="${c.dark}"/></linearGradient></defs><rect width="100%" height="100%" fill="url(#g)"/>`)
   for (let i = 0; i < 3; i++) {
@@ -506,16 +555,14 @@ const trittico: Scene = async (s, d, c, logo) => {
     const [y, h] = spans[i]
     const [w1, h1] = [s.px(pw), s.px(h)]
     const top = Math.min(Math.round((y - spans[1][0]) * s.k), s.px(fullH) - h1)
-    const piece = await sharp(full).extract({ left: Math.round(x * s.k), top, width: w1, height: h1 }).ensureAlpha()
-      .composite([{ input: Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="${w1}" height="${h1}"><rect width="${w1}" height="${h1}" rx="${s.px(18)}" fill="#fff"/></svg>`), blend: "dest-in" }])
-      .png({ compressionLevel: 1 }).toBuffer()
-    s.layers.push({ input: piece, left: Math.round(x * s.k), top: Math.round(y * s.k) })
+    const mask = Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="${w1}" height="${h1}"><rect width="${w1}" height="${h1}" rx="${s.px(18)}" fill="#fff"/></svg>`)
+    s.image(fromRaw(full).extract({ left: Math.round(x * s.k), top, width: w1, height: h1 }).ensureAlpha().composite([{ input: mask, blend: "dest-in" }]), Math.round(x * s.k), Math.round(y * s.k))
   }
   const fade = landscape ? 270 : 640
   s.svg(`<defs><linearGradient id="v" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${c.dark}" stop-opacity="0"/><stop offset="0.7" stop-color="${c.dark}"/></linearGradient>${vShade("t", "#000", 0.5, 0)}</defs><rect y="${fade}" width="100%" height="${DH - fade}" fill="url(#v)"/>` +
     (d.rank ? `<rect x="${g}" y="${spans[0][0]}" width="${pw}" height="170" rx="18" fill="url(#t)"/>` : "") +
     (network ? `<rect x="${g * 2 + pw}" y="${spans[1][0]}" width="${pw}" height="140" rx="18" fill="url(#t)"/>` : ""))
-  if (network) await s.fit(network.png, g * 2 + pw + (pw - 160) / 2, spans[1][0] + 20, 160, 48, 0.5, 0.5)
+  if (network) s.fit(network.png, g * 2 + pw + (pw - 160) / 2, spans[1][0] + 20, 160, 48, 0.5, 0.5)
   const base = landscape ? 566 : 1030
   const logoTop = await s.fit(logo, (DW - 600) / 2, base - 170, 600, metaWraps(d, 40, DW - 60) ? 122 : 170, 0.5, 1)
   s.svg(
@@ -533,22 +580,22 @@ const arco: Scene = async (s, d, c, logo) => {
   const r = w / 2
   const outline = (o: number) => `M${x - o} ${y + h + o}V${y + r}A${r + o} ${r + o} 0 0 1 ${x + w + o} ${y + r}V${y + h + o}Z`
   s.svg(`<defs><radialGradient id="g" cx="0.5" cy="0.4" r="0.8"><stop offset="0" stop-color="${c.mid}"/><stop offset="1" stop-color="${c.deep}"/></radialGradient></defs><rect width="100%" height="100%" fill="url(#g)"/><path d="${outline(18)}" fill="none" stroke="${c.light}" stroke-width="3"/><path d="${outline(32)}" fill="none" stroke="${c.light}" stroke-opacity="0.4" stroke-width="2"/>`)
-  await s.art(x, y, w, h, landscape ? "subject" : "top", `<path d="M0 ${h}V${r}A${r} ${r} 0 0 1 ${w} ${r}V${h}Z" fill="#fff"/>`)
+  s.art(x, y, w, h, landscape ? "subject" : "top", `<path d="M0 ${h}V${r}A${r} ${r} 0 0 1 ${w} ${r}V${h}Z" fill="#fff"/>`)
   const marks = markCount(s.input) > 0
   if (network || marks) {
     const sh = network && marks ? 230 : 170
     s.svg(`<defs>${vShade("v", "#000", 0, 0.75)}</defs><rect x="${x}" y="${y + h - sh}" width="${w}" height="${sh}" fill="url(#v)"/>${await logoLine(s.input, x + w / 2, y + h - 46, w - 48)}`)
   }
-  if (network) await s.fit(network.png, x + (w - 170) / 2, y + h - (marks ? 138 : 76), 170, 50, 0.5, 0.5)
+  if (network) s.fit(network.png, x + (w - 170) / 2, y + h - (marks ? 138 : 76), 170, 50, 0.5, 0.5)
   if (landscape) {
-    await s.fit(logo, 56, 200, 470, 210, 0, 0.5)
+    s.fit(logo, 56, 200, 470, 210, 0, 0.5)
     s.svg(
       metaLine(d, 56, metaWraps(d, 38, 470) ? 528 : 480, 38, "#fff", c.light, 470) +
       (d.rank ? text(54, 152, 116, c.light, d.rank.n, { w: 700 }) + rankLabel(d, 54 + width(d.rank.n, 116) + 18, 150, 28, "#fff", "start", 200) : text(56, 110, 30, c.light, d.tag, { ls: 2, max: 440 })),
     )
     return
   }
-  await s.fit(logo, (DW - 500) / 2, 884, 500, metaWraps(d, 38, DW - 80) ? 108 : 146, 0.5, 0.5)
+  s.fit(logo, (DW - 500) / 2, 884, 500, metaWraps(d, 38, DW - 80) ? 108 : 146, 0.5, 0.5)
   s.svg(
     metaLine(d, DW / 2, 1094, 38, "#fff", c.light, DW - 80, "middle") +
     (d.rank ? text(36, 132, 104, c.light, d.rank.n, { w: 700, max: 130 }) + rankLabel(d, 38, 166, 22, "#fff", "start", 110) : cornerTag(d.tag, 36, 62, c.light)),
@@ -582,10 +629,10 @@ const manifesto: Scene = async (s, d, c, logo) => {
   const [x, y] = landscape ? [400, 0] : [40, 300]
   const [w, h] = [DW - x, DH - y]
   s.svg(`<rect width="100%" height="100%" fill="${paper}"/>`)
-  await s.art(x, y, w, h, landscape ? "subject" : "top")
+  s.art(x, y, w, h, landscape ? "subject" : "top")
   s.svg(`<defs>${vShade("v", "#000", 0, 0.85)}${vShade("t", "#000", 0.5, 0)}</defs><rect x="${x}" y="${DH - 400}" width="${w}" height="400" fill="url(#v)"/>${network ? `<rect x="${x}" y="${y}" width="${w}" height="140" fill="url(#t)"/>` : ""}`)
-  if (network) await s.fit(network.png, x + 26, y + 24, 170, 50, 0, 0.5)
-  await s.fit(logo, x + (w - 520) / 2, DH - 248, 520, 200, 0.5, 1)
+  if (network) s.fit(network.png, x + 26, y + 24, 170, 50, 0, 0.5)
+  s.fit(logo, x + (w - 520) / 2, DH - 248, 520, 200, 0.5, 1)
   const lines: string[] = []
   const colX = landscape ? 40 : DW - 40
   const a = landscape ? "start" as const : "end" as const
@@ -601,7 +648,7 @@ const manifesto: Scene = async (s, d, c, logo) => {
   const tag = d.tag ? Math.min(width(d.tag, 28, 2), 420) : 0
   // Beside the number, on its baseline: tells a chart position from a score.
   const number = text(32, 268, 262, ink, big, { w: 700, ls: -6, max: landscape ? 330 : 390 })
-  const labelX = landscape ? 40 : (await s.inkRight(number)) + 16
+  const labelX = landscape ? 40 : (await s.inkRight(big, number, 340)) + 16
   const labelEnd = DW - 40 - (d.rank?.trend ? 44 : 0)
   s.svg(
     `<path d="M40 28H${landscape ? 360 : DW - 40}" stroke="${ink}" stroke-width="8"/>` +
@@ -624,10 +671,10 @@ const pellicola: Scene = async (s, d, _c, logo) => {
   else for (let y = 26; y < DH; y += 70) for (const x of [16, DW - 50]) holes += `<rect x="${x}" y="${y}" width="34" height="44" rx="8" fill="#f3ead8"/>`
   s.svg(`<rect width="100%" height="100%" fill="#14110d"/>${holes}`)
   const [x, y, w, h] = landscape ? [36, 64, 760, 529] : [66, 88, 628, 846]
-  await s.art(x, y, w, h, "centre", `<rect width="${w}" height="${h}" rx="14" fill="#fff"/>`)
+  s.art(x, y, w, h, "centre", `<rect width="${w}" height="${h}" rx="14" fill="#fff"/>`)
   s.svg(`<defs>${vShade("v", "#000", 0, 0.85)}${vShade("t", "#000", 0.5, 0)}<clipPath id="c"><rect x="${x}" y="${y}" width="${w}" height="${h}" rx="14"/></clipPath></defs><g clip-path="url(#c)"><rect x="${x}" y="${y + h - 360}" width="${w}" height="360" fill="url(#v)"/>${network ? `<rect x="${x}" y="${y}" width="${w}" height="140" fill="url(#t)"/>` : ""}</g>`)
-  if (network) await s.fit(network.png, x + 26, y + 24, 170, 50, 0, 0.5)
-  await s.fit(logo, x + (w - 480) / 2, y + h - 230, 480, 190, 0.5, 1)
+  if (network) s.fit(network.png, x + 26, y + 24, 170, 50, 0, 0.5)
+  s.fit(logo, x + (w - 480) / 2, y + h - 230, 480, 190, 0.5, 1)
   const units = ratingUnits(d.ratings, 0, 0, 38, amber, amber)
   const marks = await logoRow(s.input, { x, y, w, h, rx: 14 }, w - 226)
   if (landscape) {
@@ -656,19 +703,15 @@ const pellicola: Scene = async (s, d, _c, logo) => {
 
 const SCENES: Record<SceneLayout, Scene> = { player, museo, trittico, arco, manifesto, pellicola }
 
-/** Renders the finished scene as an opaque PNG at canvas size. */
-export async function renderSceneLayout(input: SceneInput): Promise<Buffer> {
+/** Renders the finished scene as opaque RGB pixels at canvas size. */
+export async function renderSceneLayout(input: SceneInput): Promise<RawImage> {
   const stage = input.landscape ? new Stage(input, 1168, 657) : new Stage(input, 760, 1140)
   const light = input.layout === "museo" || (input.layout === "manifesto" && !input.rank)
   const [data, palette, logo] = await Promise.all([
     sceneData(input, light),
     scenePalette(input.artwork, input.accent),
-    prepareTitleLogo(input.titleLogo),
+    prepareTitleLogo(input.titleLogo, input.titleLogoSrc),
   ])
   await SCENES[input.layout](stage, data, palette, logo)
-  return sharp({ create: { width: input.width, height: input.height, channels: 3, background: "#000" } })
-    .composite(await Promise.all(stage.layers.map(async (l) => ({ ...l, input: await l.input }))))
-    .removeAlpha()
-    .png({ compressionLevel: 1 })
-    .toBuffer()
+  return stage.flatten()
 }
