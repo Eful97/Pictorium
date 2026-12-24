@@ -31,7 +31,7 @@ export interface ChangelogRelease {
 export const CHANGELOG: ChangelogRelease[] = [
   {
     version: "2.0.7",
-    date: "2026-12-22",
+    date: "2026-12-24",
     title: "Release 2.0.7",
     items: [
       { type: "feature", text: "You can now add your own OMDb key in your space or in Settings to fill in missing IMDb, Rotten Tomatoes and Metacritic ratings" },
@@ -60,6 +60,7 @@ export const CHANGELOG: ChangelogRelease[] = [
       { type: "feature", text: "The pre-digital effect, with its red ribbon, now also covers series that have not premiered yet" },
       { type: "fix", text: "A temporary storage problem no longer lets a save replace your settings, API keys or posters with empty ones, and no longer makes the server look like it has no PIN" },
       { type: "fix", text: "The addresses of your custom lists are now sent only to people who can edit the server settings" },
+      { type: "fix", text: "An extremely long custom list address can no longer slow down the server" },
       { type: "fix", text: "The Brazilian Portuguese interface reads better and has fewer texts left in English, thanks to replicant026" },
     ],
   },

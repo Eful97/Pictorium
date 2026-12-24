@@ -11,12 +11,4 @@ export interface RecentChange {
 }
 
 export const RECENT_CHANGES: RecentChange[] = [
-  { type: "feature", text: "Show the awards and Top 250 database in the service status page", sha: "ab98f6d", date: "2026-12-24" },
-  { type: "feature", text: "Show award badges on many more titles, with new winners arriving on their own", sha: "7ce7429", date: "2026-12-24" },
-  { type: "perf", text: "Draw posters faster by reusing shadows, gradients and rank numbers", sha: "966817f", date: "2026-12-24" },
-  { type: "feature", text: "Add a pause button for the home page animations and make them lighter", sha: "15ba27f", date: "2026-12-24" },
-  { type: "fix", text: "Keep settings, API keys and posters safe when the storage cannot be read", sha: "9b71c91", date: "2026-12-24" },
-  { type: "perf", text: "Make the home page lighter with smaller screenshots and a changelog loaded on demand", sha: "e6eb253", date: "2026-12-24" },
-  { type: "feature", text: "Show Series Graph community ratings on episode thumbnails", sha: "85b3d93", date: "2026-12-23" },
-  { type: "fix", text: "Show the current Starz logo in white instead of the old one with the star", sha: "87ee6e0", date: "2026-12-23" },
 ]
