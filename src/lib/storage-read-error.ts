@@ -1,4 +1,6 @@
 import fsp from "node:fs/promises"
+import path from "node:path"
+import { DATA_DIR } from "@/lib/data-dir"
 import { createLogger } from "@/lib/logger"
 
 const log = createLogger("storage")
@@ -30,9 +32,13 @@ export function storageUnavailableResponse(): Response {
  */
 export async function setAsideCorruptFile(file: string, what: string, error: unknown): Promise<void> {
   if (!(error instanceof Error) || "code" in error) throw new StorageReadError(what, error)
-  const backup = `${file}.corrupt-${Date.now()}`
+  // Per-user paths carry a request id (already validated by the callers): never
+  // rename anything outside the data folder.
+  const source = path.resolve(file)
+  if (!source.startsWith(path.resolve(DATA_DIR) + path.sep)) throw new StorageReadError(what, error)
+  const backup = `${source}.corrupt-${Date.now()}`
   try {
-    await fsp.rename(file, backup)
+    await fsp.rename(source, backup)
   } catch (e) {
     throw new StorageReadError(what, e)
   }

@@ -206,6 +206,19 @@ describe("mappings file", () => {
   })
 })
 
+describe("setAsideCorruptFile", () => {
+  it("never renames a file outside the data folder", async () => {
+    useFiles()
+    const outside = `${dir}-outside.json`
+    await fsp.writeFile(outside, "{")
+    const { setAsideCorruptFile } = await import("@/lib/storage-read-error")
+    const target = path.join(dir, "..", path.basename(outside))
+    await expect(setAsideCorruptFile(target, "posters", new SyntaxError("bad"))).rejects.toThrow("nothing was changed")
+    expect(await fsp.readFile(outside, "utf8")).toBe("{")
+    await fsp.rm(outside)
+  })
+})
+
 describe("custom rating key", () => {
   it("goes to the operator endpoint also when it arrives through the defaults", async () => {
     useFiles()
