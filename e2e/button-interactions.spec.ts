@@ -290,9 +290,9 @@ test.describe("Button interactions and immediate updates", () => {
     await expect(badgeTab).toHaveAttribute("aria-selected", "true")
     await expect(page.getByText(/Stile badge/i).first()).toBeVisible()
 
-    // Inside Badge tab: unified rank presentation (Nastro/Numero/Badge +
-    // Fresh/Card, T5 RankingAppearanceSelector — no separate style grid, no
-    // per-title side). All five are exclusive radios with identical behavior.
+    // Inside Badge tab: rank look (Nastro/Numero/Badge,
+    // RankingAppearanceSelector — no separate style grid, no
+    // per-title side). All three are exclusive radios with identical behavior.
     const seen: string[] = []
     page.on("request", (req) => {
       const url = req.url()
@@ -301,8 +301,8 @@ test.describe("Button interactions and immediate updates", () => {
     await page.getByRole("tab", { name: "In alto", exact: true }).click() // per-title sub-tab (3a2be9c7): rank lives under "In alto"
     const rankGroup = page.getByRole("radiogroup", { name: "Classifica" })
     await expect(rankGroup).toBeVisible()
-    const presentationNames = ["Nastro", "Numero", "Badge", "Fresh", "Card"]
-    await expect(rankGroup.getByRole("radio")).toHaveCount(5)
+    const presentationNames = ["Nastro", "Numero", "Badge"]
+    await expect(rankGroup.getByRole("radio")).toHaveCount(presentationNames.length)
     for (const name of presentationNames) {
       await expect(rankGroup.getByRole("radio", { name, exact: true })).toBeVisible()
     }
@@ -312,7 +312,7 @@ test.describe("Button interactions and immediate updates", () => {
     // 45s TTL) serves the second Numero pick from memory with no new request,
     // so the rs=number render is the one fired by the first Numero pick below.
     const mark = seen.length
-    // Exclusivity over all five: each pick checks exactly itself.
+    // Exclusivity over all three: each pick checks exactly itself.
     for (const name of presentationNames) {
       await rankGroup.getByRole("radio", { name, exact: true }).click()
       const states = await rankGroup

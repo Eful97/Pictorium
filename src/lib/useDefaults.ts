@@ -15,8 +15,8 @@ import { isLogoAnchor, type LogoAnchor } from "@/lib/logo-layout"
 import { isQualityAnchor, isSeparateAnchor, type QualityAnchor, type SeparateAnchor, isBottomAnchor, type BottomAnchor, isTopBadgeAnchor, type TopBadgeAnchor, isExtraBadgeAnchor, type ExtraBadgeAnchor } from "@/lib/badge-anchor"
 import { useState, useEffect, useCallback, useRef } from "react"
 import type { BadgeStyle, RankingBadgeStyle, ExtraBadgeStyle, ExtraBadgeFollowRank } from "./badge-styles"
-import type { NetworkLogoPosition, NetworkLogoStyle, PosterLayout, PosterFreshScope, PosterShape } from "./types"
-import { isNetworkLogoPosition, isNetworkLogoStyle, isPosterLayout, isPosterFreshScope, isPosterShape } from "./types"
+import type { NetworkLogoPosition, NetworkLogoStyle, PosterLayout, PosterFreshScope, PosterOtherLayout, PosterShape } from "./types"
+import { isNetworkLogoPosition, isNetworkLogoStyle, isPosterLayout, isPosterFreshScope, isPosterOtherLayout, isPosterShape } from "./types"
 import type { LandscapeServerDefaults } from "./server-defaults"
 import { parseDateFormat, type DateFormat } from "./release-badge"
 import { DEFAULT_IMAGE_QUALITY, isImageQuality, type ImageQuality } from "./image-quality"
@@ -168,6 +168,7 @@ export interface DefaultsState extends DefaultLandFrameState, DefaultVariantFram
   defaultPosterLayout: PosterLayout
   /** Fresh apply scope di default ("ranked" = default: solo con rank; "all" = override esplicito). */
   defaultPosterFreshScope: PosterFreshScope
+  defaultPosterLayoutOthers: PosterOtherLayout
   /** Bucket sash abilitati (ordine canonico; vuota = tutto spento). */
   defaultSashOrder: SashBucket[]
   /**
@@ -322,6 +323,7 @@ export interface DefaultsState extends DefaultLandFrameState, DefaultVariantFram
   posterLayout: PosterLayout
   /** Fresh apply scope del poster in editing ("ranked" = default: solo con rank). */
   posterFreshScope: PosterFreshScope
+  posterLayoutOthers: PosterOtherLayout
   networkLogo: boolean
   /** Posizione del logo network del poster in editing. */
   networkLogoPosition: NetworkLogoPosition
@@ -485,6 +487,7 @@ const DEFAULT_FLAT_DEFAULTS: Omit<DefaultsState, "landscape"> = {
   defaultSeparateRatingsStyle: DEFAULT_SEPARATE_RATINGS_STYLE,
   defaultPosterLayout: "standard",
   defaultPosterFreshScope: "ranked",
+  defaultPosterLayoutOthers: "standard",
   defaultSashOrder: [...DEFAULT_SASH_ORDER],
   defaultDisabledContentTags: [],
   defaultDisabledNetworks: [],
@@ -575,6 +578,7 @@ const DEFAULT_FLAT_DEFAULTS: Omit<DefaultsState, "landscape"> = {
   separateRatingsStyle: DEFAULT_SEPARATE_RATINGS_STYLE,
   posterLayout: "standard",
   posterFreshScope: "ranked",
+  posterLayoutOthers: "standard",
   networkLogo: true,
   networkLogoPosition: "auto",
   networkLogoStyle: "logo",
@@ -785,6 +789,8 @@ interface StoredDefaults extends StoredLandFrameFields, StoredVariantFrameFields
   /** Fresh apply scope (grezzo dallo storage; validato in buildFromStored). */
   defaultPosterFreshScope?: PosterFreshScope
   posterFreshScope?: PosterFreshScope
+  defaultPosterLayoutOthers?: PosterOtherLayout
+  posterLayoutOthers?: PosterOtherLayout
   /** Bucket sash abilitati (grezzi; normalizzati in buildFromStored). */
   defaultSashOrder?: string[]
   /** Chiave server/local piatta (saveDefaults/defaultsToPayload): fallback di lettura. */
@@ -1293,6 +1299,9 @@ function buildFromStored(d: StoredDefaults | null): DefaultsState {
     defaultPosterFreshScope: isPosterFreshScope(d.defaultPosterFreshScope)
       ? d.defaultPosterFreshScope
       : (isPosterFreshScope(d.posterFreshScope) ? d.posterFreshScope : "ranked"),
+    defaultPosterLayoutOthers: isPosterOtherLayout(d.defaultPosterLayoutOthers)
+      ? d.defaultPosterLayoutOthers
+      : (isPosterOtherLayout(d.posterLayoutOthers) ? d.posterLayoutOthers : "standard"),
     defaultSashOrder: normalizeSashOrder(d.defaultSashOrder ?? d.sashOrder) ?? [...DEFAULT_SASH_ORDER],
     // Esclusioni automatiche space-wide (flat condivisi, nessun profilo
     // landscape): allowlist canonica, assente = storico. Mai guess.
@@ -1425,6 +1434,9 @@ function buildFromStored(d: StoredDefaults | null): DefaultsState {
     posterFreshScope: isPosterFreshScope(d.posterFreshScope)
       ? d.posterFreshScope
       : (isPosterFreshScope(d.defaultPosterFreshScope) ? d.defaultPosterFreshScope : "ranked"),
+    posterLayoutOthers: isPosterOtherLayout(d.posterLayoutOthers)
+      ? d.posterLayoutOthers
+      : (isPosterOtherLayout(d.defaultPosterLayoutOthers) ? d.defaultPosterLayoutOthers : "standard"),
     networkLogo: d.networkLogo ?? d.defaultNetworkLogo ?? true,
     networkLogoFollowTitle: d.networkLogoFollowTitle ?? d.defaultNetworkLogoFollowTitle ?? true,
     networkLogoPosition: isNetworkLogoPosition(d.networkLogoPosition)
@@ -1625,6 +1637,7 @@ export function defaultsToPayload(d: DefaultsState): Record<string, unknown> {
     separateRatingsStyle: d.defaultSeparateRatingsStyle,
     posterLayout: d.defaultPosterLayout,
     posterFreshScope: d.defaultPosterFreshScope,
+    posterLayoutOthers: d.defaultPosterLayoutOthers,
     sashOrder: d.defaultSashOrder,
     disabledContentTags: d.defaultDisabledContentTags,
     disabledNetworks: d.defaultDisabledNetworks,

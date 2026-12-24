@@ -198,17 +198,15 @@ describe("URL preview/default/Stremio extra tuning", () => {
     networkLogoScale: 100, networkLogoOffsetX: 0, networkLogoOffsetY: 0,
   }
 
-  it("preview: absent = no ex* params (byte-identical legacy URLs)", () => {
-    const url = buildPreviewUrl(ps as never, bp as never)
-    expect(url).not.toContain("exscale")
-    expect(url).not.toContain("exox")
-    expect(url).not.toContain("exoy")
+  it("preview: a followed extra sends the chart values, so a reset is never hidden by saved ones", () => {
+    expect(buildPreviewUrl(ps as never, { ...bp, topBadgeScale: 90, topBadgeOffsetX: 3, topBadgeOffsetY: 4 } as never))
+      .toContain("exscale=90&exox=3&exoy=4")
     expect(buildPreviewUrl(ps as never, { ...bp, extraBadgeScale: 150, extraBadgeOffsetX: 10, extraBadgeOffsetY: -5 } as never))
       .toContain("exscale=150&exox=10&exoy=-5")
   })
 
-  it("defaults preview: absent = no ex* params, landscape profile included", () => {
-    expect(buildDefaultsPreviewUrl({})).not.toContain("exscale")
+  it("defaults preview: a followed extra sends the chart values, landscape profile included", () => {
+    expect(buildDefaultsPreviewUrl({})).toContain("exscale=100&exox=0&exoy=0")
     expect(buildDefaultsPreviewUrl({ defaultExtraBadgeScale: 150 })).toContain("exscale=150")
     expect(buildDefaultsPreviewUrl({
       previewShape: "landscape",

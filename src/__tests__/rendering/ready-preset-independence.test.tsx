@@ -442,7 +442,7 @@ describe("Full user recipe: Nastro + minimal, both shapes", () => {
     expect(staged.get("bs")).toBe("minimal")
     // Unified Classifiche reads Nastro (own ranking mode, not Card/Numero).
     openRankingsTab()
-    const group = within(screen.getByTestId("ranking-presentation")).getByRole("radiogroup", {
+    const group = screen.getByRole("radiogroup", {
       name: "ui.rankFamily",
     })
     expect(within(group).getByRole("radio", { name: "ui.ribbon" })).toHaveAttribute("aria-checked", "true")

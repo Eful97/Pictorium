@@ -16,7 +16,7 @@
  * save drives the single PUT.
  */
 import { beforeEach, afterEach, describe, expect, it, vi } from "vitest"
-import { act, fireEvent, screen, within } from "@testing-library/react"
+import { act, fireEvent, screen } from "@testing-library/react"
 import { createElement, type ReactNode } from "react"
 import { BadgeDefaultsSection } from "@/components/settings/BadgeDefaultsSection"
 import {
@@ -92,11 +92,6 @@ function renderStagedRankings(seed: Record<string, unknown>, shape: "portrait" |
   return { session: () => holder.session as unknown as SettingsSessionResult }
 }
 
-function primaryGroup(): HTMLElement {
-  const group = screen.getByTestId("ranking-presentation")
-  return within(group).getByRole("radiogroup", { name: "ui.rankFamily" })
-}
-
 function stagedOf(session: SettingsSessionResult): PosterEditorCtx {
   return session.value as unknown as PosterEditorCtx
 }
@@ -141,7 +136,7 @@ describe("fresh-entry targeted reset (staged Classifiche)", () => {
     expect(staged0.defaultGenreBadgeOffsetY).toBe(-40)
     expect(staged0.defaultLogoOffsetY).toBe(-40)
     // Enter Fresh from Standard (actual transition).
-    fireEvent.click(within(primaryGroup()).getByRole("radio", { name: "ui.posterLayoutGroupedFresh" }))
+    fireEvent.click(screen.getByTestId("layout-option-fresh"))
     const staged = stagedOf(session())
     expect(staged.defaultPosterLayout).toBe("fresh")
     expect(staged.defaultGenreBadgeOffsetX).toBe(0)
@@ -187,7 +182,7 @@ describe("fresh-entry targeted reset (staged Classifiche)", () => {
     })
     expect(stagedOf(session()).defaultGenreBadgeOffsetX).toBe(25)
     // Re-clicking the already-selected Fresh preserves the deliberate edit.
-    fireEvent.click(within(primaryGroup()).getByRole("radio", { name: "ui.posterLayoutGroupedFresh" }))
+    fireEvent.click(screen.getByTestId("layout-option-fresh"))
     expect(stagedOf(session()).defaultGenreBadgeOffsetX).toBe(25)
     expect(stagedOf(session()).defaultGenreBadgeOffsetY).toBe(0)
     expect(stagedOf(session()).defaultLogoOffsetX).toBeNull()
@@ -251,8 +246,8 @@ describe("fresh-entry targeted reset (staged Classifiche)", () => {
     })
     expect(stremio.searchParams.get("layout")).toBe("fresh")
     expect(stremio.searchParams.get("freshScope")).toBe("ranked")
-    // Returning to Nastro does NOT restore old offsets (one-way, agreed).
-    fireEvent.click(within(primaryGroup()).getByRole("radio", { name: "ui.ribbon" }))
+    // Returning to Standard does NOT restore old offsets (one-way, agreed).
+    fireEvent.click(screen.getByTestId("layout-option-standard"))
     const back = stagedOf(session())
     expect(back.defaultPosterLayout).toBe("standard")
     expect(back.defaultGenreBadgeOffsetX).toBe(0)
@@ -283,7 +278,7 @@ describe("fresh-entry targeted reset (staged Classifiche)", () => {
     const { session } = renderStagedRankings(seed, "landscape")
     await settle()
     expect(stagedOf(session()).landscape.genreBadgeOffsetY).toBe(-40)
-    fireEvent.click(within(primaryGroup()).getByRole("radio", { name: "ui.posterLayoutGroupedFresh" }))
+    fireEvent.click(screen.getByTestId("layout-option-fresh"))
     const staged = stagedOf(session())
     expect(staged.landscape.posterLayout).toBe("fresh")
     expect(staged.landscape.genreBadgeOffsetX).toBe(0)
@@ -364,7 +359,7 @@ describe("fresh-entry targeted reset (staged Classifiche)", () => {
     }
     const { session } = renderStagedRankings(seed, "portrait")
     await settle()
-    fireEvent.click(within(primaryGroup()).getByRole("radio", { name: "ui.posterLayoutGroupedFresh" }))
+    fireEvent.click(screen.getByTestId("layout-option-fresh"))
     expect(stagedOf(session()).defaultPosterLayout).toBe("fresh")
     expect(stagedOf(session()).defaultGenreBadgeOffsetY).toBe(0)
     expect(stagedOf(session()).defaultLogoOffsetY).toBeNull()
@@ -375,7 +370,7 @@ describe("fresh-entry targeted reset (staged Classifiche)", () => {
     })
     expect((res as { ok: boolean }).ok).toBe(false)
     expect(puts).toHaveLength(1)
-    expect(within(primaryGroup()).getByRole("radio", { name: "ui.posterLayoutGroupedFresh" })).toHaveAttribute(
+    expect(screen.getByTestId("layout-option-fresh")).toHaveAttribute(
       "aria-checked",
       "true",
     )

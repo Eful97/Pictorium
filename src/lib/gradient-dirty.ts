@@ -1,4 +1,4 @@
-import { effectiveMappingForShape, DEFAULT_POSTER_FRESH_SCOPE, type Mapping, type PosterShape } from "./types"
+import { effectiveMappingForShape, DEFAULT_POSTER_FRESH_SCOPE, DEFAULT_POSTER_LAYOUT_OTHERS, type Mapping, type PosterShape } from "./types"
 import { isCustomPosterUrl } from "./utils"
 import { KNOWN_VIDEO_FORMATS } from "./av-specs"
 import type { QualityMarkId } from "./quality-badge-pack"
@@ -255,6 +255,7 @@ export interface FullMappingCheckState extends FrameFields, LandFrameFields {
   posterLayout?: string
   /** Fresh apply scope ("ranked" = default: solo con rank; "all" = override esplicito). */
   posterFreshScope?: string
+  posterLayoutOthers?: string
   networkLogo?: boolean
   ribbonEnabled?: boolean
   networkLogoPosition?: string
@@ -371,6 +372,7 @@ export function isMappingDirty(
   // standard su entrambi i lati (mapping storici invariati).
   if ((current.posterLayout ?? "standard") !== (eff.posterLayout ?? "standard")) return true
   if ((current.posterFreshScope ?? DEFAULT_POSTER_FRESH_SCOPE) !== (eff.posterFreshScope ?? DEFAULT_POSTER_FRESH_SCOPE)) return true
+  if ((current.posterLayoutOthers ?? DEFAULT_POSTER_LAYOUT_OTHERS) !== (eff.posterLayoutOthers ?? DEFAULT_POSTER_LAYOUT_OTHERS)) return true
   if ((current.separateBadgeScale ?? 130) !== (eff.separateBadgeScale ?? 130)) return true
   if ((current.separateBadgeOffsetX ?? 0) !== (eff.separateBadgeOffsetX ?? 0)) return true
   if ((current.separateBadgeOffsetY ?? 0) !== (eff.separateBadgeOffsetY ?? 0)) return true

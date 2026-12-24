@@ -1,5 +1,7 @@
 "use client"
 
+import { SceneLayoutNote } from "@/components/SceneLayoutNote"
+import { isOnlySceneLayouts } from "@/lib/poster-layout-resolve"
 import { useState, useRef } from "react"
 import { SeparateRatingsStylePicker } from "@/components/ui/SeparateRatingsStylePicker"
 import { useT } from "@/lib/contexts/TranslationContext"
@@ -556,6 +558,14 @@ export function TransformPanel({ active, previewShape, onPreviewShapeChange, onP
       },
     })
   }
+  const landProfile = trasformaShape === "landscape" ? ed.landscape : null
+  const shownLayout = landProfile?.posterLayout ?? ed.defaultPosterLayout
+  const shownOthers = landProfile?.posterLayoutOthers ?? ed.defaultPosterLayoutOthers
+  // Scene layouts are fixed compositions: nothing here would move anything.
+  if (isOnlySceneLayouts(shownLayout, shownOthers)) {
+    return <div role="tabpanel" aria-label={t("ui.transform")} hidden={!active}><SceneLayoutNote layout={shownLayout} others={shownOthers} /></div>
+  }
+
   return (
     <div
       role="tabpanel"
@@ -563,6 +573,7 @@ export function TransformPanel({ active, previewShape, onPreviewShapeChange, onP
       hidden={!active}
       className={`space-y-3.5 text-xs ${active ? "block animate-tab-fade-in" : "hidden"}`}
     >
+      <SceneLayoutNote layout={shownLayout} others={shownOthers} />
       {/* Inner switch for uncontrolled use only: SettingsPanel renders the
           single selector above the controls and drives this panel. */}
       {!controlled && (

@@ -19,6 +19,8 @@ import { resolveSeparateBadgeScaleFallback, separateBadgeScaleToUI, uiToSeparate
 import { getBadgeOffsetRange } from "@/lib/badge-offset-ranges"
 import { genreFrameApplies, topFrameApplies } from "@/lib/badge-layout"
 import { BADGE_FRAME_REGISTRY, defaultFrameKeyFor, frameAppliesFor, frameLayoutOfPosterLayout, resolveBadgeFrameChain } from "@/lib/badge-frame"
+import { SceneLayoutNote } from "@/components/SceneLayoutNote"
+import { isOnlySceneLayouts } from "@/lib/poster-layout-resolve"
 import { standardAnchorsReachable } from "@/lib/badge-anchor"
 import type { LandscapeBlurState } from "@/lib/contexts/PosterEditorContext"
 
@@ -48,6 +50,10 @@ export function TransformControls() {
   // tutti i consumer a ogni tasto). Come in BadgeControls/SettingsPanel.
   const [editingValue, setEditingValue] = useState<string | null>(null)
   const [editText, setEditText] = useState("")
+
+  // Reset target of the extra badge: the global value of this shape (null = follow the rank slot).
+  const extraDefault = (key: "extraBadgeScale" | "extraBadgeOffsetX" | "extraBadgeOffsetY", flat: number | null) =>
+    (isLandShape ? ed.landscape?.[key] : null) ?? flat
 
   const defaultLogoScale = () => {
     // Reset = torna AUTO (correzione c1): Fresh effettivo = 100, fallback
@@ -82,7 +88,7 @@ export function TransformControls() {
   // Con scope `ranked` il titolo può ricadere su Standard: blocca se una delle
   // due cornici possibili (Standard o del layout) è attiva.
   const networkVariantLayout = frameLayoutOfPosterLayout(ed.posterLayout)
-  const networkFramed = (standardAnchorsReachable(ed.posterLayout, ed.posterFreshScope)
+  const networkFramed = (standardAnchorsReachable(ed.posterLayout, ed.posterFreshScope, ed.posterLayoutOthers)
     && frameAppliesFor("network", ed.posterShape, "standard")
     && resolveBadgeFrameChain(ed.networkFrame, ed[defaultFrameKeyFor("network", ed.posterShape, "standard")]) !== null)
     || (networkVariantLayout !== "standard"
@@ -91,12 +97,12 @@ export function TransformControls() {
   // Cornice rating separati: solo Standard (mai varianti Fresh/Card). Il box
   // governa posizione e offset X/Y, quindi gli offset si bloccano; la scala resta.
   // Cornice logo titolo (solo Standard): il riquadro governa scala e posizione.
-  const logoFramed = !!selectedLogo && standardAnchorsReachable(ed.posterLayout, ed.posterFreshScope)
+  const logoFramed = !!selectedLogo && standardAnchorsReachable(ed.posterLayout, ed.posterFreshScope, ed.posterLayoutOthers)
     && frameAppliesFor("logo", ed.posterShape, "standard")
     && resolveBadgeFrameChain(ed.logoFrame, ed[defaultFrameKeyFor("logo", ed.posterShape, "standard")]) !== null
   // Cornici badge superiore (rank/extra) e genere: il riquadro governa scala e posizione.
   const frameChainOn = (family: "rank" | "extra" | "genre"): boolean =>
-    standardAnchorsReachable(ed.posterLayout, ed.posterFreshScope)
+    standardAnchorsReachable(ed.posterLayout, ed.posterFreshScope, ed.posterLayoutOthers)
     && frameAppliesFor(family, ed.posterShape, "standard")
     && resolveBadgeFrameChain(ed[BADGE_FRAME_REGISTRY[family].key], ed[defaultFrameKeyFor(family, ed.posterShape, "standard")]) !== null
   // Stessi gate del server: dove la cornice è ignorata (nastro, notch, bar, ...) i controlli restano attivi.
@@ -105,7 +111,7 @@ export function TransformControls() {
   const extraFramed = frameChainOn("extra")
     && topFrameApplies({ topBadgeType: "extra", rankingBadgeStyle: ed.rankingBadgeStyle, extraBadgeStyle: ed.extraBadgeStyle, showComingSoon: false, hasTopBadge: true })
   const genreFramed = frameChainOn("genre") && genreFrameApplies({ badgeStyle: ed.badgeStyle, posterLayout: "standard" })
-  const separateFramed = standardAnchorsReachable(ed.posterLayout, ed.posterFreshScope)
+  const separateFramed = standardAnchorsReachable(ed.posterLayout, ed.posterFreshScope, ed.posterLayoutOthers)
     && frameAppliesFor("separate", ed.posterShape, "standard")
     && resolveBadgeFrameChain(ed.separateFrame, ed[defaultFrameKeyFor("separate", ed.posterShape, "standard")]) !== null
 
@@ -272,8 +278,12 @@ export function TransformControls() {
     })
   }
 
+  // Scene layouts are fixed compositions: nothing here would move anything.
+  if (isOnlySceneLayouts(ed.posterLayout, ed.posterLayoutOthers)) return <SceneLayoutNote layout={ed.posterLayout} others={ed.posterLayoutOthers} />
+
   return (
     <div className="space-y-3.5 text-xs">
+      <SceneLayoutNote layout={ed.posterLayout} others={ed.posterLayoutOthers} />
       {selectedLogo && (
       <div className="bg-surface/50 border border-surface2/60 rounded-xl p-3 space-y-1.5 shadow-sm">
         <div className="flex items-center justify-between px-1">
@@ -390,7 +400,7 @@ export function TransformControls() {
             {t("ui.sash_extra")} · {isLandShape ? t("ui.posterShapeLandscape") : t("ui.posterShapePortrait")}
           </span>
           <button type="button" aria-label={t("ui.reset")}
-                  onClick={() => { ed.setExtraBadgeScale(null); ed.setExtraBadgeOffsetX(null); ed.setExtraBadgeOffsetY(null) }}
+                  onClick={() => { ed.setExtraBadgeScale(extraDefault("extraBadgeScale", ed.defaultExtraBadgeScale)); ed.setExtraBadgeOffsetX(extraDefault("extraBadgeOffsetX", ed.defaultExtraBadgeOffsetX)); ed.setExtraBadgeOffsetY(extraDefault("extraBadgeOffsetY", ed.defaultExtraBadgeOffsetY)) }}
                   className="text-xs text-muted hover:text-accent transition-colors px-2 py-0.5 rounded-md border border-border/50 hover:border-accent/30">
             {t("ui.reset")}
           </button>
@@ -405,7 +415,7 @@ export function TransformControls() {
           boundsMin={10}
           boundsMax={200}
             onChange={(v) => ed.setExtraBadgeScale(v)}
-            onDoubleClick={() => ed.setExtraBadgeScale(null)}
+            onDoubleClick={() => ed.setExtraBadgeScale(extraDefault("extraBadgeScale", ed.defaultExtraBadgeScale))}
           editingValue={editingValue}
           editText={editText}
           setEditingValue={setEditingValue}
@@ -423,7 +433,7 @@ export function TransformControls() {
           boundsMax={offRangeX.boundsMax}
           step={1}
             onChange={(v) => ed.setExtraBadgeOffsetX(v)}
-            onDoubleClick={() => ed.setExtraBadgeOffsetX(null)}
+            onDoubleClick={() => ed.setExtraBadgeOffsetX(extraDefault("extraBadgeOffsetX", ed.defaultExtraBadgeOffsetX))}
           editingValue={editingValue}
           editText={editText}
           setEditingValue={setEditingValue}
@@ -441,7 +451,7 @@ export function TransformControls() {
           boundsMax={offRangeY.boundsMax}
           step={1}
             onChange={(v) => ed.setExtraBadgeOffsetY(v)}
-            onDoubleClick={() => ed.setExtraBadgeOffsetY(null)}
+            onDoubleClick={() => ed.setExtraBadgeOffsetY(extraDefault("extraBadgeOffsetY", ed.defaultExtraBadgeOffsetY))}
           editingValue={editingValue}
           editText={editText}
           setEditingValue={setEditingValue}

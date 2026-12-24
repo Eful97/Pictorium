@@ -212,10 +212,18 @@ Un voto per fonte al posto della media ★: in colonna a destra oppure in basso.
 
 ### Layout del poster
 
-Oltre al poster classico: **Fresh** sposta classifica e info di lato, gli skin **Card** incorniciano l'artwork come la tessera di un'app di streaming.
+Oltre al poster classico: sei layout ridisegnano tutto il poster, dal **Player** musicale al fotogramma di **Pellicola**. Valgono per ogni titolo, in classifica o no, in verticale e in 16:9. **Fresh** sposta classifica e info di lato, gli skin **Card** incorniciano l'artwork come la tessera di un'app di streaming.
 
 <table align="center">
   <tr valign="top">
+    <td align="center"><img src="public/Screen/styles/layout-player.webp" alt="Player" width="180" /><br /><sub>Player</sub></td>
+    <td align="center"><img src="public/Screen/styles/layout-museo.webp" alt="Museo" width="180" /><br /><sub>Museo</sub></td>
+    <td align="center"><img src="public/Screen/styles/layout-trittico.webp" alt="Trittico" width="180" /><br /><sub>Trittico</sub></td>
+    <td align="center"><img src="public/Screen/styles/layout-arco.webp" alt="Arco" width="180" /><br /><sub>Arco</sub></td>
+    <td align="center"><img src="public/Screen/styles/layout-manifesto.webp" alt="Manifesto" width="180" /><br /><sub>Manifesto</sub></td>
+  </tr>
+  <tr valign="top">
+    <td align="center"><img src="public/Screen/styles/layout-pellicola.webp" alt="Pellicola" width="180" /><br /><sub>Pellicola</sub></td>
     <td align="center"><img src="public/Screen/styles/layout-fresh.webp" alt="Fresh" width="180" /><br /><sub>Fresh</sub></td>
     <td align="center"><img src="public/Screen/styles/card-provider-glass.webp" alt="Card · Provider Glass" width="180" /><br /><sub>Card · Provider Glass</sub></td>
     <td align="center"><img src="public/Screen/styles/card-nuvio.webp" alt="Card · Nuvio" width="180" /><br /><sub>Card · Nuvio</sub></td>
@@ -285,7 +293,7 @@ Gli episodi anime sono etichettati prima di premere play (manga canon, anime can
 
 <table align="center">
   <tr valign="top">
-    <td align="center"><img src="public/Screen/styles/coming-soon.webp" alt="Coming Soon: al cinema, non ancora in streaming" width="180" /><br /><sub>Coming Soon: al cinema, non ancora in streaming</sub></td>
+    <td align="center"><img src="public/Screen/styles/coming-soon.webp" alt="Al cinema: non ancora in streaming" width="180" /><br /><sub>Al cinema: non ancora in streaming</sub></td>
     <td align="center"><img src="public/Screen/styles/landscape.webp" alt="16:9 orizzontale con logo integrato" width="400" /><br /><sub>16:9 orizzontale con logo integrato</sub></td>
   </tr>
 </table>

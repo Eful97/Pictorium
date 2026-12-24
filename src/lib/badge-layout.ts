@@ -323,6 +323,8 @@ export interface BadgeGeometryReport {
    * Drives profile-aware reset (never inferred from ranking data).
    */
   readonly layout: BadgeGeometryLayout
+  /** A layout other than Standard was painted: the editor offers no handle or frame. */
+  readonly locked?: true
   /** Top slot actually painted (null = no top badge / Coming Soon ribbon). */
   readonly kind: "rank" | "extra" | null
   readonly families: Partial<Record<BadgeGeometryFamily, BadgeGeometryBox>>

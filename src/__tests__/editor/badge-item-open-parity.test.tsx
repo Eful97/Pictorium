@@ -340,14 +340,13 @@ function stremioGroupParams(mapping: Mapping | null, shape: "poster" | "landscap
   const eff = effectiveMappingForShape(mapping, shape)
   const sepStyle = eff?.separateRatingsStyle ?? sd.separateRatingsStyle
   const num = (v: number | null | undefined, fallback: number): string => String(v ?? fallback)
-  const optional = (v: number | null | undefined): string | null => (v == null ? null : String(v))
   return {
     tscale: num(eff?.topBadgeScale ?? sd.topBadgeScale, 100),
     tox: num(eff?.topBadgeOffsetX ?? sd.topBadgeOffsetX, 0),
     toy: num(eff?.topBadgeOffsetY ?? sd.topBadgeOffsetY, 0),
-    exscale: optional(eff?.extraBadgeScale ?? sd.extraBadgeScale),
-    exox: optional(eff?.extraBadgeOffsetX ?? sd.extraBadgeOffsetX),
-    exoy: optional(eff?.extraBadgeOffsetY ?? sd.extraBadgeOffsetY),
+    exscale: String(eff?.extraBadgeScale ?? sd.extraBadgeScale ?? eff?.topBadgeScale ?? sd.topBadgeScale),
+    exox: String(eff?.extraBadgeOffsetX ?? sd.extraBadgeOffsetX ?? eff?.topBadgeOffsetX ?? sd.topBadgeOffsetX),
+    exoy: String(eff?.extraBadgeOffsetY ?? sd.extraBadgeOffsetY ?? eff?.topBadgeOffsetY ?? sd.topBadgeOffsetY),
     gscale: num(eff?.genreBadgeScale ?? sd.genreBadgeScale, 100),
     gox: num(eff?.genreBadgeOffsetX ?? sd.genreBadgeOffsetX, 0),
     goy: num(eff?.genreBadgeOffsetY ?? sd.genreBadgeOffsetY, 0),

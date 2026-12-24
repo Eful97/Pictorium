@@ -7,7 +7,7 @@
 // statici: rigenerali quando cambia la resa (RENDER_VERSION) o la lista.
 //
 // Uso: avvia un server Pictorium con una chiave TMDB lato server, poi
-//   node scripts/generate-poster-wall.mjs [baseUrl]   (default http://localhost:3000)
+//   node scripts/generate-poster-wall.mjs [baseUrl] [scenes]   (default http://localhost:3000)
 import { mkdir, writeFile, rm } from "node:fs/promises"
 import { join } from "node:path"
 import sharp from "sharp"
@@ -55,6 +55,14 @@ const TITLES = [
   ["movie", 284054, "Black Panther"],
 ]
 
+// Titoli resi con un layout a tutto poster invece che con uno stile badge.
+// `scenes` come secondo argomento rigenera solo questi, senza toccare gli altri.
+const SCENES = {
+  693134: "manifesto", 299534: "player", 94997: "trittico", 119051: "museo", 414906: "arco", 545611: "pellicola",
+  361743: "arco", 346698: "museo", 126308: "manifesto", 324857: "player", 76341: "trittico", 70523: "pellicola",
+}
+const ONLY_SCENES = process.argv[3] === "scenes"
+
 // Varietà di stili mostrata nel wall: ogni stile badge (genere, ranking) e ogni
 // look qualità/età compare almeno una volta (ciclica sui titoli). Aggiungi qui i
 // nuovi stili quando nascono.
@@ -77,8 +85,12 @@ const slug = (s) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().rep
 async function render([type, id, title], i) {
   const landscape = i % 3 === 1
   let params = `${STYLES[i % STYLES.length]}&lang=en&logoFit=0&fmt=webp${process.env.TMDB_KEY ? `&api_key=${encodeURIComponent(process.env.TMDB_KEY)}` : ""}`
-  if (params.startsWith("ranking=")) params += `&rank=${(i % 10) + 1}`
-  if (landscape) params += "&shape=landscape"
+  const scene = SCENES[id]
+  if (scene) params = params.replace(/^.*?(?=&lang=)/, `layout=${scene}&layoutOthers=${scene}&ranking=${i % 2 ? 0 : 1}&bg=1&by=1&br=1&bq=1&age=0${i % 4 === 0 ? "&sep=1&rsrc=imdb,tmdb,tomatoes,metacritic" : ""}`)
+  else params = `layout=standard&layoutOthers=standard&${params}`
+  if ((!scene && params.includes("&ranking=&")) || (scene && i % 2 === 0)) params += `&rank=${(i % 10) + 1}`
+  // In orizzontale logo e badge stanno sulla stessa riga: senza anno il badge non copre il logo.
+  if (landscape) params += `&shape=landscape${scene ? "" : "&by=0"}`
   const url = `${BASE}/api/poster/${type}/${id}?${params}`
   const res = await fetch(url)
   if (!res.ok) throw new Error(`${title}: HTTP ${res.status} (${url})`)
@@ -89,7 +101,7 @@ async function render([type, id, title], i) {
   return { src: `/poster-wall/${file}`, landscape }
 }
 
-await rm(OUT_DIR, { recursive: true, force: true })
+if (!ONLY_SCENES) await rm(OUT_DIR, { recursive: true, force: true })
 await mkdir(OUT_DIR, { recursive: true })
 // Pochi alla volta: è un render completo per titolo.
 const entries = new Array(TITLES.length)
@@ -97,8 +109,9 @@ let next = 0
 await Promise.all(Array.from({ length: 3 }, async () => {
   while (next < TITLES.length) {
     const i = next++
+    if (ONLY_SCENES && !SCENES[TITLES[i][1]]) continue
     entries[i] = await render(TITLES[i], i)
   }
 }))
-await writeFile(MANIFEST, JSON.stringify(entries, null, 2) + "\n")
+if (!ONLY_SCENES) await writeFile(MANIFEST, JSON.stringify(entries, null, 2) + "\n")
 console.log(`\n${entries.length} poster → public/poster-wall/, manifest → src/data/poster-wall.json`)

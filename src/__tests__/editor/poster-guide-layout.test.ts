@@ -117,13 +117,9 @@ function openPresetTab() {
   fireEvent.click(screen.getByRole("tab", { name: "ui.settingsTabPreset" }))
 }
 
-function presentation(): HTMLElement {
-  return screen.getByTestId("ranking-presentation")
-}
-
-/** The 5-mode exclusive radiogroup (Nastro/Numero/Badge + Fresh/Card). */
+/** Every layout, one exclusive radiogroup. */
 function layoutGroup(): HTMLElement {
-  return within(presentation()).getByRole("radiogroup", { name: "ui.rankFamily" })
+  return screen.getByTestId("layout-grid")
 }
 
 function presentationRadio(name: string): HTMLElement {
@@ -131,7 +127,7 @@ function presentationRadio(name: string): HTMLElement {
 }
 
 function skinsGroup(): HTMLElement {
-  return screen.getByTestId("poster-layout-skins")
+  return screen.getByTestId("layout-card-skins")
 }
 
 function skinRadio(name: string): HTMLElement {
@@ -158,23 +154,17 @@ describe("rankings owns the single exclusive layout presentation", () => {
       expect(screen.getByTestId(`poster-style-${id}`)).toBeInTheDocument()
     }
     // Exactly one layout presentation control in the whole panel...
-    expect(screen.getAllByTestId("ranking-presentation")).toHaveLength(1)
+    expect(screen.getAllByTestId("layout-picker")).toHaveLength(1)
     // ...and the preset gallery never hosts a layout control.
-    expect(within(screen.getByTestId("presets-panel")).queryByTestId("ranking-presentation")).toBeNull()
+    expect(within(screen.getByTestId("presets-panel")).queryByTestId("layout-picker")).toBeNull()
     const group = await openRankings()
     expect(group).toBe(layoutGroup())
-    expect(within(layoutGroup()).getAllByRole("radio")).toHaveLength(5)
-    for (const name of [
-      "ui.ribbon",
-      "ui.number",
-      "ui.badgeSection",
-      "ui.posterLayoutGroupedFresh",
-      "ui.posterLayoutGroupedCard",
-    ]) {
+    expect(within(layoutGroup()).getAllByRole("radio")).toHaveLength(9)
+    for (const name of ["ui.posterLayoutStandard", "ui.posterLayoutPlayer", "ui.posterLayoutPellicola"]) {
       expect(presentationRadio(name)).toBeInTheDocument()
     }
     // Card primary reveals exactly the three existing skins.
-    fireEvent.click(presentationRadio("ui.posterLayoutGroupedCard"))
+    fireEvent.click(screen.getByTestId("layout-option-card"))
     expect(within(skinsGroup()).getAllByRole("radio")).toHaveLength(3)
     for (const name of [
       "ui.posterLayoutSkinProvider",
@@ -184,11 +174,10 @@ describe("rankings owns the single exclusive layout presentation", () => {
       expect(skinRadio(name)).toBeInTheDocument()
     }
     // A classic look hides the skins; Fresh shows the ranked-only scope hint.
-    fireEvent.click(presentationRadio("ui.badgeSection"))
-    expect(screen.queryByTestId("poster-layout-skins")).toBeNull()
-    fireEvent.click(presentationRadio("ui.posterLayoutGroupedFresh"))
-    expect(presentationRadio("ui.posterLayoutGroupedFresh")).toHaveAttribute("aria-checked", "true")
-    expect(screen.getByText("ui.posterFreshScopeHint")).toBeInTheDocument()
+    fireEvent.click(screen.getByTestId("layout-option-standard"))
+    expect(screen.queryByTestId("layout-card-skins")).toBeNull()
+    fireEvent.click(screen.getByTestId("layout-option-fresh"))
+    expect(screen.getByTestId("layout-option-fresh")).toHaveAttribute("aria-checked", "true")
     // No obsolete guide vocabulary anywhere.
     expect(screen.queryByTestId("poster-config-guide")).toBeNull()
   })
@@ -222,7 +211,7 @@ describe("rankings layout draft staging", () => {
     await screen.findByTestId("poster-style-apple")
     const storageBefore = storageSnapshot()
     await openRankings()
-    fireEvent.click(presentationRadio("ui.posterLayoutGroupedFresh"))
+    fireEvent.click(screen.getByTestId("layout-option-fresh"))
     // Draft-only: live outer untouched, no provider writes, no durable write.
     expect(outerApply).not.toHaveBeenCalled()
     expect(snapshot(ctx())).toBe(before)
@@ -250,7 +239,7 @@ describe("rankings layout draft staging", () => {
     const beforeSources = JSON.stringify(ctx().defaultRatingSources)
     const beforeFitP = ctx().defaultPortraitFitEnabled
     const beforeFitL = ctx().defaultLandscapeFitEnabled
-    fireEvent.click(presentationRadio("ui.posterLayoutGroupedFresh"))
+    fireEvent.click(screen.getByTestId("layout-option-fresh"))
     expect(puts).toHaveLength(0)
     await saveAndWait(1)
     const body = puts[0].body
@@ -294,7 +283,7 @@ describe("rankings layout draft staging", () => {
     // Switch the edit target to landscape (preview-only; delivery preserved).
     fireEvent.click(within(screen.getByTestId("format-target-selector")).getByText("ui.posterShapeLandscape"))
     await openRankings()
-    fireEvent.click(presentationRadio("ui.posterLayoutGroupedCard"))
+    fireEvent.click(screen.getByTestId("layout-option-card"))
     fireEvent.click(skinRadio("ui.posterLayoutSkinViolet"))
     const before = snapshot(ctx())
     expect(snapshot(ctx())).toBe(before)
@@ -316,18 +305,18 @@ describe("rankings layout draft staging", () => {
     const { ctx } = renderPanel()
     const before = snapshot(ctx())
     await openRankings()
-    fireEvent.click(presentationRadio("ui.posterLayoutGroupedFresh"))
+    fireEvent.click(screen.getByTestId("layout-option-fresh"))
     // Free navigation: switching tabs never discards, prompts nor writes.
     openPresetTab()
     fireEvent.click(screen.getByRole("tab", { name: "ui.settingsTabInformation" }))
     await openRankings()
-    expect(presentationRadio("ui.posterLayoutGroupedFresh")).toHaveAttribute("aria-checked", "true")
+    expect(screen.getByTestId("layout-option-fresh")).toHaveAttribute("aria-checked", "true")
     // The format target also survives the navigation.
     fireEvent.click(within(screen.getByTestId("format-target-selector")).getByText("ui.posterShapeLandscape"))
     openPresetTab()
     await openRankings()
     fireEvent.click(within(screen.getByTestId("format-target-selector")).getByText("ui.posterShapePortrait"))
-    expect(presentationRadio("ui.posterLayoutGroupedFresh")).toHaveAttribute("aria-checked", "true")
+    expect(screen.getByTestId("layout-option-fresh")).toHaveAttribute("aria-checked", "true")
     expect(puts).toHaveLength(0)
     expect(snapshot(ctx())).toBe(before)
     await saveAndWait(1)
@@ -337,7 +326,7 @@ describe("rankings layout draft staging", () => {
   it("an outer layout change conflicts with the dirty draft (zero writes); discard recovers", async () => {
     const { ctx } = renderPanel()
     await openRankings()
-    fireEvent.click(presentationRadio("ui.posterLayoutGroupedFresh"))
+    fireEvent.click(screen.getByTestId("layout-option-fresh"))
     // External live change underneath the dirty draft (legacy auto-persist path).
     await act(async () => {
       ctx().setDefaultPosterLayout("nuvio")
@@ -351,11 +340,11 @@ describe("rankings layout draft staging", () => {
     // Discard recovers onto the outer truth (Card + the stored nuvio skin).
     fireEvent.click(screen.getByTestId("settings-conflict-discard"))
     await settle()
-    expect(presentationRadio("ui.posterLayoutGroupedCard")).toHaveAttribute("aria-checked", "true")
+    expect(screen.getByTestId("layout-option-card")).toHaveAttribute("aria-checked", "true")
     expect(skinRadio("ui.posterLayoutSkinBlack")).toHaveAttribute("aria-checked", "true")
     // Re-select Fresh and Save: exactly one staged PUT.
     const putsAfterDiscard = puts.length
-    fireEvent.click(presentationRadio("ui.posterLayoutGroupedFresh"))
+    fireEvent.click(screen.getByTestId("layout-option-fresh"))
     await saveAndWait(putsAfterDiscard + 1)
     expect(puts[puts.length - 1].body.posterLayout).toBe("fresh")
   })
@@ -363,14 +352,14 @@ describe("rankings layout draft staging", () => {
   it("a ready look owns its canonical layout: Apple keeps Standard, Fresh owns Fresh/ranked", async () => {
     const { ctx } = renderPanel()
     await openRankings()
-    fireEvent.click(presentationRadio("ui.posterLayoutGroupedFresh"))
-    expect(presentationRadio("ui.posterLayoutGroupedFresh")).toHaveAttribute("aria-checked", "true")
+    fireEvent.click(screen.getByTestId("layout-option-fresh"))
+    expect(screen.getByTestId("layout-option-fresh")).toHaveAttribute("aria-checked", "true")
     // A Standard ready look (Apple) owns Standard, not the Fresh draft.
     openPresetTab()
     fireEvent.click(screen.getByTestId("poster-style-apple"))
     expect(screen.getByTestId("poster-style-apple")).toHaveAttribute("aria-pressed", "true")
     await openRankings()
-    expect(presentationRadio("ui.posterLayoutGroupedFresh")).toHaveAttribute("aria-checked", "false")
+    expect(screen.getByTestId("layout-option-fresh")).toHaveAttribute("aria-checked", "false")
     await saveAndWait(1)
     expect(puts[0].body.posterLayout).toBe("standard")
     expect(puts[0].body.rankingBadgeStyle).toBe("number")

@@ -288,6 +288,7 @@ export function usePictorium(): PictoriumCtx {
     separateRatingsStyle, 
     posterLayout, 
     posterFreshScope, 
+    posterLayoutOthers, 
     seasonalTheme, 
     badgeStyle, 
     rankingBadgeStyle, 
@@ -343,6 +344,7 @@ export function usePictorium(): PictoriumCtx {
     defaultSeparateRatingsStyle,
     defaultPosterLayout,
     defaultPosterFreshScope,
+    defaultPosterLayoutOthers,
     defaultSashOrder,
     defaultRibbonSide,
     defaultRibbonEnabled,
@@ -617,7 +619,7 @@ export function usePictorium(): PictoriumCtx {
   // per-titolo inclusi).
   const urlPatterns = useMemo(() => {
     return buildUrlPatterns(editorCtx, { currentUserId, instanceHasMdblistKey, instanceHasTmdbKey, landscapeDefaults, lang, localConfigToken, mdblistApiKey, previewId: navigation.previewId, serverKeyStatus, tmdbKey })
-    }, [defaultBadgeOverflow, defaultUppercaseBottom, defaultGenreSeparator, defaultGenreStarTone, defaultUppercaseTop, defaultSeparateNativeScale, defaultSepColor, globalBadges,rankingBadges, badgeGenre, badgeYear, badgeRating, badgeQuality, qualityBadgeStyle, qualityGroupLayout, awardBadgeStyle, defaultAwardBadgeStyle, customRatings, ratingSources, separateRatings, separateRatingsStyle, posterLayout, posterFreshScope, defaultPosterLayout, defaultPosterFreshScope, networkLogo, networkLogoPosition, networkLogoStyle, logoAnchor, qualityAnchor, separateAnchor, topBadgeAnchor, extraBadgeAnchor, bottomAnchor, networkLogoFollowTitle, preRelease, ribbonSide, ribbonEnabled, posterShape, logoAlign, gradientHeight, blurIntensity, blurFade, blurDarkness, blurEnabled, landscapeBlur, landscapeDefaults, tintStrength, topShade, topShadeHeight, badgeStyle, rankingBadgeStyle, extraBadgeStyle, badgeFont, topBadgeScale, topBadgeOffsetX, topBadgeOffsetY, extraBadgeScale, extraBadgeOffsetX, extraBadgeOffsetY, genreBadgeScale, qualityBadgeScale, networkLogoScale, separateBadgeScale, separateBadgeOffsetX, separateBadgeOffsetY, genreBadgeOffsetX, genreBadgeOffsetY, qualityBadgeOffsetX, qualityBadgeOffsetY, networkLogoOffsetX, networkLogoOffsetY, tmdbKey, lang, mdblistApiKey, currentUserId, localConfigToken, serverKeyStatus, instanceHasTmdbKey, instanceHasMdblistKey, navigation.previewId, defaultGlobalBadges, defaultRankingBadges, defaultBadgeStyle, defaultRankingBadgeStyle, defaultExtraBadgeStyle, defaultBadgeFont, defaultQualityBadgeStyle, defaultQualityGroupLayout, defaultBadgeGenre, defaultBadgeYear, defaultBadgeRating, defaultBadgeQuality, defaultAgeBadge, defaultAgeCountry, defaultAgeBadgeStyle, defaultCustomRatings, defaultRatingSources, defaultSeparateRatings, defaultSeparateRatingsStyle, defaultGradientHeight, defaultBlurIntensity, defaultBlurFade, defaultBlurDarkness, defaultBlurEnabled, defaultTintStrength, defaultTopShade, defaultTopShadeHeight, defaultNetworkLogo, defaultNetworkLogoPosition, defaultNetworkLogoStyle, defaultLogoAnchor, defaultQualityAnchor, defaultSeparateAnchor, defaultTopBadgeAnchor, defaultExtraBadgeAnchor, defaultBottomAnchor, defaultNetworkLogoFollowTitle, defaultPreRelease, defaultDateFormat, defaultGenreTopWhenFree, defaultRibbonSide, defaultRibbonEnabled, defaultPosterShape, defaultLogoAlign, defaultTopBadgeScale, defaultTopBadgeOffsetX, defaultTopBadgeOffsetY, defaultExtraBadgeScale, defaultExtraBadgeOffsetX, defaultExtraBadgeOffsetY, defaultGenreBadgeScale, defaultQualityBadgeScale, defaultNetworkLogoScale, defaultSeparateBadgeScale, defaultSeparateBadgeOffsetX, defaultSeparateBadgeOffsetY, defaultGenreBadgeOffsetX, defaultGenreBadgeOffsetY, defaultQualityBadgeOffsetX, defaultQualityBadgeOffsetY, defaultNetworkLogoOffsetX, defaultNetworkLogoOffsetY]) // eslint-disable-line react-hooks/exhaustive-deps -- customBadge intentionally excluded to avoid loop
+    }, [defaultBadgeOverflow, defaultUppercaseBottom, defaultGenreSeparator, defaultGenreStarTone, defaultUppercaseTop, defaultSeparateNativeScale, defaultSepColor, globalBadges,rankingBadges, badgeGenre, badgeYear, badgeRating, badgeQuality, qualityBadgeStyle, qualityGroupLayout, awardBadgeStyle, defaultAwardBadgeStyle, customRatings, ratingSources, separateRatings, separateRatingsStyle, posterLayout, posterFreshScope, posterLayoutOthers, defaultPosterLayout, defaultPosterFreshScope, defaultPosterLayoutOthers, networkLogo, networkLogoPosition, networkLogoStyle, logoAnchor, qualityAnchor, separateAnchor, topBadgeAnchor, extraBadgeAnchor, bottomAnchor, networkLogoFollowTitle, preRelease, ribbonSide, ribbonEnabled, posterShape, logoAlign, gradientHeight, blurIntensity, blurFade, blurDarkness, blurEnabled, landscapeBlur, landscapeDefaults, tintStrength, topShade, topShadeHeight, badgeStyle, rankingBadgeStyle, extraBadgeStyle, badgeFont, topBadgeScale, topBadgeOffsetX, topBadgeOffsetY, extraBadgeScale, extraBadgeOffsetX, extraBadgeOffsetY, genreBadgeScale, qualityBadgeScale, networkLogoScale, separateBadgeScale, separateBadgeOffsetX, separateBadgeOffsetY, genreBadgeOffsetX, genreBadgeOffsetY, qualityBadgeOffsetX, qualityBadgeOffsetY, networkLogoOffsetX, networkLogoOffsetY, tmdbKey, lang, mdblistApiKey, currentUserId, localConfigToken, serverKeyStatus, instanceHasTmdbKey, instanceHasMdblistKey, navigation.previewId, defaultGlobalBadges, defaultRankingBadges, defaultBadgeStyle, defaultRankingBadgeStyle, defaultExtraBadgeStyle, defaultBadgeFont, defaultQualityBadgeStyle, defaultQualityGroupLayout, defaultBadgeGenre, defaultBadgeYear, defaultBadgeRating, defaultBadgeQuality, defaultAgeBadge, defaultAgeCountry, defaultAgeBadgeStyle, defaultCustomRatings, defaultRatingSources, defaultSeparateRatings, defaultSeparateRatingsStyle, defaultGradientHeight, defaultBlurIntensity, defaultBlurFade, defaultBlurDarkness, defaultBlurEnabled, defaultTintStrength, defaultTopShade, defaultTopShadeHeight, defaultNetworkLogo, defaultNetworkLogoPosition, defaultNetworkLogoStyle, defaultLogoAnchor, defaultQualityAnchor, defaultSeparateAnchor, defaultTopBadgeAnchor, defaultExtraBadgeAnchor, defaultBottomAnchor, defaultNetworkLogoFollowTitle, defaultPreRelease, defaultDateFormat, defaultGenreTopWhenFree, defaultRibbonSide, defaultRibbonEnabled, defaultPosterShape, defaultLogoAlign, defaultTopBadgeScale, defaultTopBadgeOffsetX, defaultTopBadgeOffsetY, defaultExtraBadgeScale, defaultExtraBadgeOffsetX, defaultExtraBadgeOffsetY, defaultGenreBadgeScale, defaultQualityBadgeScale, defaultNetworkLogoScale, defaultSeparateBadgeScale, defaultSeparateBadgeOffsetX, defaultSeparateBadgeOffsetY, defaultGenreBadgeOffsetX, defaultGenreBadgeOffsetY, defaultQualityBadgeOffsetX, defaultQualityBadgeOffsetY, defaultNetworkLogoOffsetX, defaultNetworkLogoOffsetY]) // eslint-disable-line react-hooks/exhaustive-deps -- customBadge intentionally excluded to avoid loop
   const { urlPattern, urlPatternImdb, urlPatternAuto, urlPatternNuvio, urlPatternNuvioImdb, urlPatternNuvioAuto } = urlPatterns
 
   useLiveTitleDefaults(editorCtx, { landscapeDefaults, mappingsMap, previewId: navigation.previewId })
@@ -705,10 +707,10 @@ export function usePictorium(): PictoriumCtx {
     const displayed = resolveLogoDisplayedRank({ trendRank, animeRank, rankingEnabled: rankingBadges, hasCustomExtra, showComingSoon: preRelease && !hasCustomExtra })
     const next = logoEffectiveAutoScale(
       navigation.selectedLogo,
-      { posterLayout, posterFreshScope, displayedRank: displayed },
+      { posterLayout, posterFreshScope, posterLayoutOthers, displayedRank: displayed },
     )
     if (next !== logoScale) setLogoScale(next, { auto: true })
-  }, [navigation.selected, navigation.selectedLogo, logoScaleExplicit, logoScale, trendRank, trending.mdblistAnimeList, rankingBadges, posterLayout, posterFreshScope, customBadge, preRelease, setLogoScale])
+  }, [navigation.selected, navigation.selectedLogo, logoScaleExplicit, logoScale, trendRank, trending.mdblistAnimeList, rankingBadges, posterLayout, posterFreshScope, posterLayoutOthers, customBadge, preRelease, setLogoScale])
 
   usePosterLocaleRefresh(editorCtx, { applyLoadedSelection, lang, loadAbortRef, loadCurrentItemData, navigation, previewPosterRef, selectedLogoRef, serverHasTmdbKey, setLoadingImages, tmdbKey })
 
@@ -775,7 +777,7 @@ export function usePictorium(): PictoriumCtx {
     rotationBackdrops, autoRotateBackdrop, autoRotateBackdropOverride: autoRotateBackdropExplicit ? autoRotateBackdrop : null, defaultAutoRotateBackdrop, excludedBackdrops, backdrops,
     setLogoScale, setLogoOffsetX, setLogoOffsetY, networkLogo, networkLogoPosition, networkLogoStyle, networkLogoFollowTitle,
     ribbonEnabled, lang, episodeGroupId, episodeThumbnailStills, thumbnailRotationOverride, posterShape,
-    posterLayout, posterFreshScope,
+    posterLayout, posterFreshScope, posterLayoutOthers,
     logoAnchor,
     qualityAnchor,
     networkFrame,

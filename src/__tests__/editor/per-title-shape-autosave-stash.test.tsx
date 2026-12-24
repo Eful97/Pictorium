@@ -256,6 +256,20 @@ async function stageBothShapes(u: ReturnType<typeof userEvent.setup>, editor: ()
 }
 
 describe("shared per-title other-shape draft boundary (real handler + production hook)", () => {
+  it("an extra badge without its own tuning takes the global values on a shape switch", async () => {
+    const u = userEvent.setup()
+    const { editor } = renderAutosaveEditor(baseFirst())
+    await waitFor(() => expect(editor().posterShape).toBe("poster"))
+    await act(async () => {
+      editor().setDefaultExtraBadgeScale(80)
+      editor().setDefaultExtraBadgeOffsetX(12)
+      editor().setDefaultExtraBadgeOffsetY(100)
+    })
+    await u.click(screen.getByRole("button", { name: "ui.posterShapeLandscape" }))
+    await waitFor(() => expect(editor().posterShape).toBe("landscape"))
+    expect([editor().extraBadgeScale, editor().extraBadgeOffsetX, editor().extraBadgeOffsetY]).toEqual([80, 12, 100])
+  })
+
   it("landscape exclusion-save keeps the staged portrait look for a new title", async () => {
     const u = userEvent.setup()
     const { editor, save, shared } = renderAutosaveEditor(baseFirst())

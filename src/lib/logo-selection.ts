@@ -1,4 +1,5 @@
 import type { TMDBImage } from "./types"
+import { effectivePosterLayout } from "./poster-layout-resolve"
 
 /**
  * Selects the best logo from a list based on language preference.
@@ -201,6 +202,7 @@ export function resolveLogoDisplayedRank(input: {
 export interface LogoEffectiveFreshInput {
   posterLayout?: string | null
   posterFreshScope?: string | null
+  posterLayoutOthers?: string | null
   /** Rank GIÀ rankingEnabled-gated (usare resolveLogoDisplayedRank). */
   displayedRank?: number | null
 }
@@ -214,10 +216,7 @@ export interface LogoEffectiveFreshInput {
  * forzato che congelerebbe i titoli Standard).
  */
 export function isEffectiveFreshForLogo(input: LogoEffectiveFreshInput): boolean {
-  if (input.posterLayout !== "fresh") return false
-  if (input.posterFreshScope === "all") return true
-  const r = input.displayedRank
-  return typeof r === "number" && Number.isInteger(r) && r >= 1 && r <= 100
+  return effectivePosterLayout(input.posterLayout, input.posterFreshScope, input.posterLayoutOthers, input.displayedRank) === "fresh"
 }
 
 /**

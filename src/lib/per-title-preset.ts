@@ -99,6 +99,7 @@ export type PerTitleVisualBareKey =
   | "extraBadgeStyle"
   | "posterLayout"
   | "posterFreshScope"
+  | "posterLayoutOthers"
   | "badgeFont"
   | "qualityBadgeStyle"
   | "qualityGroupLayout"
@@ -320,6 +321,7 @@ export function projectPerTitleVisualPreset(
     }
     setBare("posterLayout", flat.defaultPosterLayout)
     setBare("posterFreshScope", flat.defaultPosterFreshScope)
+    setBare("posterLayoutOthers", flat.defaultPosterLayoutOthers)
     const logo = resolveLogoPatch(
       flat.defaultLogoScale as number | null | undefined,
       flat.defaultLogoOffsetX as number | null | undefined,
@@ -341,7 +343,7 @@ export function projectPerTitleVisualPreset(
     "badgeGenre", "badgeYear", "badgeRating", "badgeQuality",
     "customRatings", "separateRatings", "separateRatingsStyle",
     "badgeStyle", "rankingBadgeStyle",
-    "posterLayout", "posterFreshScope",
+    "posterLayout", "posterFreshScope", "posterLayoutOthers",
     "badgeFont", "qualityBadgeStyle", "qualityGroupLayout", "videoFormats",
     "networkLogo", "networkLogoPosition", "networkLogoStyle",
     "logoAnchor",

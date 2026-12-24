@@ -40,7 +40,7 @@ import {
   type PerTitleVisualBareKey,
 } from "@/lib/per-title-preset"
 import { usePosterEditor, type PosterEditorCtx } from "@/lib/contexts/PosterEditorContext"
-import { captureVisualPreset, type VisualPresetValues } from "@/lib/visual-presets"
+import { captureVisualPreset, isTargetLayoutFresh, type VisualPresetValues } from "@/lib/visual-presets"
 import { createWrapper } from "@/__tests__/test-utils"
 
 /** Bare keys the per-title mapping persists (flat or landscape profile). */
@@ -49,7 +49,7 @@ const MAPPING_SUPPORTED: ReadonlySet<string> = new Set<string>([
   "badgeGenre", "badgeYear", "badgeRating", "badgeQuality",
   "customRatings", "separateRatings", "separateRatingsStyle",
   "badgeStyle", "rankingBadgeStyle", "extraBadgeStyle",
-  "posterLayout", "posterFreshScope",
+  "posterLayout", "posterFreshScope", "posterLayoutOthers",
   "badgeFont", "qualityBadgeStyle", "videoFormats",
   "networkLogo", "networkLogoPosition", "networkLogoStyle", "networkLogoFollowTitle",
   "logoAnchor", "qualityAnchor", "separateAnchor", "topBadgeAnchor", "extraBadgeAnchor", "bottomAnchor",
@@ -126,10 +126,25 @@ function assertCleanPatch(
 }
 
 describe("shared ready-seven leaf (single truth)", () => {
-  it("exposes the sixteen canonical looks in gallery order", () => {
+  it("exposes the canonical looks in gallery order", () => {
     expect(READY_PRESET_ENTRIES.map((e) => e.id)).toEqual([
-      "apple", "better-poster", "essential", "ratings", "full", "notch", "editorial", "glass", "cinema", "mono", "fresh", "noir", "aurora", "credits", "rings", "lite",
+      "apple", "better-poster", "essential", "ratings", "full", "notch", "editorial", "glass", "cinema", "mono", "fresh", "noir", "aurora", "credits", "rings", "lite", "player", "museo", "trittico", "arco", "manifesto", "pellicola",
     ])
+  })
+
+  it("scene looks stay clean: no quality marks, no scores by source", () => {
+    for (const id of ["player", "museo", "trittico", "arco", "manifesto", "pellicola"]) {
+      const v = READY_PRESET_ENTRIES.find((e) => e.id === id)!.desired(true)
+      expect(v).toMatchObject({ defaultBadgeQuality: false, defaultSeparateRatings: false, defaultPosterLayoutOthers: id })
+    }
+  })
+
+  it("Fresh counts as applied only with the Standard fallback layout", () => {
+    const fresh = { defaultPosterLayout: "fresh", defaultPosterLayoutOthers: "standard", landscape: {} }
+    expect(isTargetLayoutFresh(fresh, "portrait")).toBe(true)
+    expect(isTargetLayoutFresh(fresh, "landscape")).toBe(true)
+    expect(isTargetLayoutFresh({ ...fresh, defaultPosterLayoutOthers: "museo" }, "portrait")).toBe(false)
+    expect(isTargetLayoutFresh({ ...fresh, landscape: { posterLayoutOthers: "museo" } }, "landscape")).toBe(false)
   })
 
   it("snapshot entries resolve the global consts by reference", () => {
@@ -139,9 +154,9 @@ describe("shared ready-seven leaf (single truth)", () => {
     expect(byId.glass.desired(true)).toBe(GLASS_VISUAL_DEFAULTS)
     expect(byId.fresh.desired(true)).toBe(FRESH_VISUAL_DEFAULTS)
     expect(byId.fresh.desired(false)).toBe(FRESH_VISUAL_DEFAULTS)
-    expect(byId.fresh.fresh).toBe(true)
+    expect(byId.fresh.layout).toBe("fresh")
     for (const e of READY_PRESET_ENTRIES) {
-      if (e.id !== "fresh") expect(e.fresh).toBe(false)
+      if (e.id !== "fresh") expect(e.desired(true).defaultPosterLayout ?? "standard").toBe(e.layout)
     }
   })
 
@@ -163,6 +178,8 @@ describe("per-title ready-seven projection matrix", () => {
     { id: "ratings", layout: "standard" as const },
     { id: "full", layout: "standard" as const },
     { id: "fresh", layout: "fresh" as const },
+    { id: "player", layout: "player" as const },
+    { id: "manifesto", layout: "manifesto" as const },
   ]
 
   it.each(cases)("$id portrait owns its recipe (layout/scope/extra, no live)", ({ id, layout }) => {

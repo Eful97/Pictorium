@@ -1,6 +1,6 @@
 import { DEFAULT_SASH_ORDER } from "./badge-priority"
 import { PRE_EFFECTS_ALL } from "./pre-effects"
-import { DEFAULT_POSTER_FRESH_SCOPE, DEFAULT_POSTER_LAYOUT, type PosterLayout } from "./types"
+import { DEFAULT_POSTER_FRESH_SCOPE, DEFAULT_POSTER_LAYOUT, isSceneLayout, type PosterLayout, type PosterOtherLayout } from "./types"
 import { visualPresetValuesSchema, type VisualPresetValues } from "./visual-presets"
 
 /**
@@ -12,7 +12,7 @@ import { visualPresetValuesSchema, type VisualPresetValues } from "./visual-pres
 
 /** `rate` is yes/no; `rateMode` (average vs per source) and `rateSources` follow only after a yes. */
 export type WizardQuestionId =
-  | "atmo" | "rank" | "extra" | "pre" | "genre" | "year" | "rate" | "rateMode" | "rateSources"
+  | "rank" | "layout" | "atmo" | "extra" | "pre" | "genre" | "year" | "rate" | "rateMode" | "rateSources"
   | "qual" | "age" | "net" | "type"
 export type WizardRate = "compact" | "separate" | "none"
 /** Network logo and watch providers share one poster slot (providers win): one choice, never both. */
@@ -50,8 +50,10 @@ export interface WizardAnswers {
   /** Ranking ribbon (Nastro) state, owned by the ranking style picker; absent = keep. */
   ribbonEnabled?: boolean
   ribbonSide?: "left" | "right"
-  /** Ranking presentation: standard (Nastro/Numero/Badge), Fresh or a Card skin; absent = standard. */
+  /** Layout of ranked titles; absent = standard. Only used with `rank`. */
   posterLayout?: PosterLayout
+  /** Layout of every other title (all of them without `rank`); absent = standard. */
+  posterLayoutOthers?: PosterOtherLayout
 }
 
 /** Everything off: the wizard starts from a bare poster and badges appear as they are answered. */
@@ -64,8 +66,7 @@ const WIZARD_BARE_BASE = {
   defaultGlobalBadges: false, defaultRankingBadges: false, defaultBadgeGenre: false, defaultBadgeYear: false,
   defaultBadgeRating: false, defaultBadgeQuality: false, defaultSeparateRatings: false, defaultAgeBadge: false,
   defaultPreRelease: false, defaultNetworkLogo: false, defaultTypeIcon: false, defaultWatchProviders: false,
-  // Ranking picker offers Nastro/Numero/Badge only: a Fresh/Card default layout would ignore those styles.
-  defaultPosterLayout: DEFAULT_POSTER_LAYOUT, defaultPosterFreshScope: DEFAULT_POSTER_FRESH_SCOPE,
+  defaultPosterLayout: DEFAULT_POSTER_LAYOUT, defaultPosterFreshScope: DEFAULT_POSTER_FRESH_SCOPE, defaultPosterLayoutOthers: "standard",
   defaultPreEffects: PRE_EFFECTS_ALL,
   // Title and bottom row always centered at the bottom.
   defaultLogoAnchor: "auto", defaultBottomAnchor: "auto",
@@ -73,22 +74,37 @@ const WIZARD_BARE_BASE = {
 
 /** Full flow (toolbar) and short flow (first setup: no style sub-steps). */
 export const WIZARD_FULL_QUESTIONS: readonly WizardQuestionId[] = [
-  "atmo", "rank", "extra", "genre", "year", "rate", "rateMode", "rateSources", "qual", "age", "net", "type", "pre",
+  "rank", "layout", "atmo", "extra", "genre", "year", "rate", "rateMode", "rateSources", "qual", "age", "net", "type", "pre",
 ]
-export const WIZARD_SHORT_QUESTIONS: readonly WizardQuestionId[] = ["atmo", "rank", "extra", "genre", "year", "rate", "rateMode", "qual", "pre"]
+export const WIZARD_SHORT_QUESTIONS: readonly WizardQuestionId[] = ["rank", "layout", "atmo", "extra", "genre", "year", "rate", "rateMode", "qual", "pre"]
 
-/** Questions actually asked with these answers: rating follow-ups only after a yes to ratings. */
+/** Layouts these answers put on posters: ranked titles count only with the ranking on. */
+export function usedLayouts(a: WizardAnswers): readonly PosterLayout[] {
+  const others = a.posterLayoutOthers ?? "standard"
+  return a.rank ? [a.posterLayout ?? "standard", others] : [others]
+}
+
+/**
+ * Questions actually asked with these answers: rating follow-ups only after a yes to ratings, blur and
+ * type icon only when some title keeps a layout that draws them (the scene layouts do not).
+ */
 export function activeQuestions(flow: readonly WizardQuestionId[], a: WizardAnswers): WizardQuestionId[] {
-  return flow.filter((q) => (q !== "rateMode" && q !== "rateSources") || a.rate !== "none")
+  const allScenes = usedLayouts(a).every(isSceneLayout)
+  return flow.filter((q) => {
+    if (q === "rateMode" || q === "rateSources") return a.rate !== "none"
+    return (q !== "atmo" && q !== "type") || !allScenes
+  })
 }
 
 /** Question -> style families asked, in order, after a positive answer.
  * Genre, year and compact rating share one badge: its style is asked once, when its content is final
- * (after the rating mode, or right after a no to ratings), so the preview shows the real badge. */
+ * (after the rating mode, or right after a no to ratings), so the preview shows the real badge.
+ * Only Standard can be styled: under any other layout there is nothing to choose. */
 export function styleFamiliesFor(q: WizardQuestionId, a: WizardAnswers): WizardStyleFamily[] {
+  if (!usedLayouts(a).includes("standard")) return []
   const shared: WizardStyleFamily[] = a.genre || a.year || a.rate === "compact" ? ["rateCompact"] : []
   switch (q) {
-    case "rank": return a.rank ? ["rank"] : []
+    case "layout": return a.rank && (a.posterLayout ?? "standard") === "standard" ? ["rank"] : []
     case "extra": return a.extra ? ["extra"] : []
     case "rate": return a.rate === "none" ? shared : []
     case "rateMode": return a.rate === "none" ? [] : a.rate === "separate" ? [...shared, "rateSeparate"] : shared
@@ -127,10 +143,12 @@ export function buildWizardValues(base: VisualPresetValues, a: WizardAnswers): V
     defaultSashOrder: DEFAULT_SASH_ORDER.filter((b) => (b === "rank" ? a.rank : a.extra)),
   }
   if (a.rank && st.rank) patch.defaultRankingBadgeStyle = st.rank
-  if (a.rank && a.posterLayout) {
-    patch.defaultPosterLayout = a.posterLayout
-    // Same one-way reset the Badge tab applies when switching to Fresh.
-    if (a.posterLayout === "fresh") Object.assign(patch, { defaultGenreBadgeOffsetX: 0, defaultGenreBadgeOffsetY: 0, defaultLogoOffsetX: null, defaultLogoOffsetY: null })
+  const others = a.posterLayoutOthers ?? "standard"
+  patch.defaultPosterLayoutOthers = others
+  patch.defaultPosterLayout = a.rank ? a.posterLayout ?? "standard" : others
+  // Same one-way reset the Badge tab applies when switching to Fresh.
+  if (usedLayouts(a).includes("fresh")) {
+    Object.assign(patch, { defaultGenreBadgeOffsetX: 0, defaultGenreBadgeOffsetY: 0, defaultLogoOffsetX: null, defaultLogoOffsetY: null })
   }
   if (a.rank && a.ribbonEnabled !== undefined) patch.defaultRibbonEnabled = a.ribbonEnabled
   if (a.rank && a.ribbonSide) patch.defaultRibbonSide = a.ribbonSide

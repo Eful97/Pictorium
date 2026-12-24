@@ -1,3 +1,4 @@
+import type { ReadyPresetLayout } from "./ready-visual-presets"
 import type { VisualPresetShape, VisualPresetValues } from "./visual-presets"
 
 /**
@@ -12,8 +13,8 @@ export interface PendingPresetApply {
   name: string
   shape: VisualPresetShape
   values: VisualPresetValues
-  /** Built-in ready look: applied through the ready path (Fresh owns its layout). */
-  ready?: { fresh: boolean }
+  /** Built-in ready look: applied through the ready path (it owns its layout). */
+  ready?: { layout: ReadyPresetLayout }
 }
 
 let pending: PendingPresetApply | null = null

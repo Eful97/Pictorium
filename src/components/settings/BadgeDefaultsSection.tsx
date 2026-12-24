@@ -1,9 +1,9 @@
 "use client"
 
-import { useEffect, useState, useId } from "react"
+import { useEffect, useRef, useState, useId } from "react"
 import { SeparateColorChips } from "@/components/ui/SeparateColorChips"
 import { SeparateRatingsStylePicker } from "@/components/ui/SeparateRatingsStylePicker"
-import { ArrowUpToLine, Award, ChevronDown, Layers, Menu, Palette, ShieldCheck, SlidersHorizontal, Sparkles, Star, Tag, Trophy, Tv } from "lucide-react"
+import { ArrowUpToLine, Award, ChevronDown, Layers, LayoutTemplate, Menu, Palette, ShieldCheck, SlidersHorizontal, Sparkles, Star, Tag, Trophy, Tv } from "lucide-react"
 import { useT } from "@/lib/contexts/TranslationContext"
 import { usePosterEditor } from "@/lib/contexts/PosterEditorContext"
 import { usePSelector } from "@/lib/context"
@@ -18,7 +18,6 @@ import {
   ribbonVariantValue,
   legacyExtraStyleForRank,
   type RankingAppearance,
-  type RankingPresentation,
   type RankBadgeVariant,
   type RankRibbonVariant,
 } from "@/components/RankingAppearanceSelector"
@@ -31,7 +30,8 @@ import { PosterStyleCard } from "@/components/settings/PosterStyleCard"
 import { VisualPresetsSection } from "@/components/settings/VisualPresetsSection"
 import { REGIONS } from "@/lib/regions"
 import { PosterLayoutSelector } from "@/components/PosterLayoutSelector"
-import { isCardSkin, type CardSkin } from "@/lib/card-layout-skins"
+import { PosterLayoutPicker, type LayoutPair } from "@/components/PosterLayoutPicker"
+import { isCardSkin } from "@/lib/card-layout-skins"
 import { BadgeStyleSelector, AwardBadgeModeSelector } from "@/components/ui"
 import { NetworkLogoStyleSelector } from "@/components/NetworkLogoStyleSelector"
 import { EXTRA_STYLE_GROUPS, QUALITY_STYLE_GROUPS } from "@/lib/badge-style-groups"
@@ -81,9 +81,11 @@ import { PreReleaseCard } from "@/components/settings/badge-defaults/PreReleaseC
  * the preview owner can show a pertinent sample — preview-only, never writes. */
 export type BadgeDefaultsMode = "information" | "appearance"
 
-export function BadgeDefaultsSection({ active, shape, onPreviewFamilyChange, presetsEnabled = true, unifiedView, element, onOpenAdvanced, mode, testStaged, testDirty }: {
+export function BadgeDefaultsSection({ active, shape, previewFamily, onPreviewFamilyChange: reportPreviewFamily, presetsEnabled = true, unifiedView, element, onOpenAdvanced, mode, testStaged, testDirty }: {
   active: boolean
   shape?: BadgeShapeTarget
+  /** Preview state, so the layout buttons follow its ranked/fallback switch. */
+  previewFamily?: DefaultsPreviewFamily
   onPreviewFamilyChange?: (f: DefaultsPreviewFamily) => void
   presetsEnabled?: boolean
   unifiedView?: "summary" | "family"
@@ -116,6 +118,21 @@ export function BadgeDefaultsSection({ active, shape, onPreviewFamilyChange, pre
   const targetShape = isLandscape ? "landscape" : "portrait"
   const [sourcesOpen, setSourcesOpen] = useState(false)
   const [sashDrag, setSashDrag] = useState<SashBucket | null>(null)
+  // Which titles the layout buttons (and the style cards below them) are about.
+  // Follows the preview's own ranked/fallback switch, never the cards here:
+  // focusing a card must not make it disappear.
+  const [layoutTarget, setLayoutTarget] = useState<"ranked" | "others">("ranked")
+  const ownFamily = useRef<DefaultsPreviewFamily | undefined>(undefined)
+  const onPreviewFamilyChange = (f: DefaultsPreviewFamily) => {
+    ownFamily.current = f
+    reportPreviewFamily?.(f)
+  }
+  useEffect(() => {
+    if (previewFamily === ownFamily.current) return
+    ownFamily.current = undefined
+    if (previewFamily === "rank") setLayoutTarget("ranked")
+    else if (previewFamily === "extra") setLayoutTarget("others")
+  }, [previewFamily])
   // Unified workspace (Phase 1): `summary` (style tab) shows presets + quick
   // toggles + a single link to the workspace, no duplicate details;
   // `family` (advanced tab) shows the existing detail cards filtered by the
@@ -176,7 +193,8 @@ export function BadgeDefaultsSection({ active, shape, onPreviewFamilyChange, pre
   // portrait writes the shared flat default, landscape the profile override
   // (reset below clears it back to following the flat).
   const [posterLayout, setPosterLayout] = scoped("posterLayout", ed.defaultPosterLayout, ed.setDefaultPosterLayout)
-  // Targeted Fresh-entry reset (Classifiche unified presentation only):
+  const [posterLayoutOthers, setPosterLayoutOthers] = scoped("posterLayoutOthers", ed.defaultPosterLayoutOthers, ed.setDefaultPosterLayoutOthers)
+  // Targeted Fresh-entry reset (Layout section only):
   // entering Fresh neutralizes ONLY the title-logo and genre/rating-group
   // positions in the edited shape (autozero contract: genre 0/0, logo
   // null/null) via the existing scoped setters — scales and every other
@@ -471,46 +489,19 @@ export function BadgeDefaultsSection({ active, shape, onPreviewFamilyChange, pre
     setRibbonEnabled(next.ribbonEnabled)
   }
 
-  // Unified ranking presentation (rendered in the Badge appearance tab now
-  // that the Classifiche tab is gone): one exclusive choice over the existing
-  // stored fields; standalone (mode undefined) keeps the legacy split.
-  const showUnifiedPresentation = mode === "appearance"
-  const presentation: RankingPresentation =
-    posterLayout === "fresh" ? "fresh" : isCardSkin(posterLayout) ? "card" : appearance
-  // Remembered Card skin (transient UI only, never persisted): survives
-  // classic/Fresh/Card switching, same rule as the standalone selector.
-  const [rememberedSkin, setRememberedSkin] = useState<CardSkin>(() =>
-    isCardSkin(posterLayout) ? posterLayout : "provider-glass",
-  )
-  useEffect(() => {
-    if (isCardSkin(posterLayout)) setRememberedSkin(posterLayout)
-  }, [posterLayout])
-  function handlePresentation(p: RankingPresentation) {
-    if (p === "fresh") {
-      // Actual transition only: re-clicking the already-selected Fresh
-      // preserves deliberate slider edits made while Fresh. One-way reset —
-      // returning to Nastro/Numero never restores the old offsets.
-      if (posterLayout !== "fresh") {
-        setGenreBadgeOffsetX(0)
-        setGenreBadgeOffsetY(0)
-        setLogoOffsetX(null)
-        setLogoOffsetY(null)
-        setPosterLayout("fresh")
-      }
-      return
+  function handleLayout(next: LayoutPair) {
+    // Actual entry only: re-picking Fresh keeps the slider edits made on it.
+    if (next.layout === "fresh" && posterLayout !== "fresh") {
+      setGenreBadgeOffsetX(0)
+      setGenreBadgeOffsetY(0)
+      setLogoOffsetX(null)
+      setLogoOffsetY(null)
     }
-    if (p === "card") {
-      const skin = isCardSkin(posterLayout) ? posterLayout : rememberedSkin
-      if (posterLayout !== skin) setPosterLayout(skin)
-      return
-    }
-    if (posterLayout !== "standard") setPosterLayout("standard")
-    handleAppearance(p)
+    if (next.layout !== posterLayout) setPosterLayout(next.layout)
+    if (next.others !== posterLayoutOthers) setPosterLayoutOthers(next.others)
   }
-  function handleCardSkin(skin: CardSkin) {
-    setRememberedSkin(skin)
-    if (posterLayout !== skin) setPosterLayout(skin)
-  }
+  // Only Standard can be styled: with any other layout the cards below it go away.
+  const stylesIdle = mode === "appearance" && (layoutTarget === "others" ? posterLayoutOthers : posterLayout) !== "standard"
 
   const [advancedOpen, setAdvancedOpen] = useState(false)
   // Advanced disclosure for the detailed controls below: closed by default
@@ -1241,6 +1232,21 @@ export function BadgeDefaultsSection({ active, shape, onPreviewFamilyChange, pre
         </div>
       </div>
 
+      {mode === "appearance" && (
+        <BadgeGroup id="layout" title={t("ui.layoutSection")} icon={LayoutTemplate} defaultOpen hidden={hideFor("rank", "genre")}>
+          <div className="bg-surface/50 border border-surface2/60 rounded-xl p-3.5 shadow-sm">
+            <PosterLayoutPicker
+              layout={posterLayout}
+              others={posterLayoutOthers}
+              onChange={handleLayout}
+              target={layoutTarget}
+              onTarget={(target) => { setLayoutTarget(target); onPreviewFamilyChange(target === "ranked" ? "rank" : "extra") }}
+            />
+          </div>
+        </BadgeGroup>
+      )}
+
+      <div hidden={stylesIdle || undefined} data-testid="badge-styles" className="space-y-3.5">
       {/* Generale: the badge font applies to every badge, so it opens the Badge tab. */}
       {mode === "appearance" && fontActive && (
       <div hidden={hideFor("genre")} data-testid="badge-common-font-wrap">
@@ -1251,7 +1257,7 @@ export function BadgeDefaultsSection({ active, shape, onPreviewFamilyChange, pre
       {/* CARD Classifica: ONLY the rank badge selector. Rendered FIRST in the
           Badge tab (hidden on Informazioni) so rankings stay on top in both
           tabs; the two on/off masters above own the visibility. */}
-      <div {...famAttrs("rank")} hidden={hideFor("rank") || modeHide("appearance")} data-testid="badge-classifica-card" className="bg-surface/50 border border-surface2/60 rounded-xl p-3.5 space-y-3 shadow-sm">
+      <div {...famAttrs("rank")} hidden={hideFor("rank") || modeHide("appearance") || (mode === "appearance" && layoutTarget === "others") || undefined} data-testid="badge-classifica-card" className="bg-surface/50 border border-surface2/60 rounded-xl p-3.5 space-y-3 shadow-sm">
         <span className="font-semibold text-zinc-200 flex items-center gap-1.5">
           <Trophy className="w-3.5 h-3.5 text-amber-500" />
           {t("ui.rankFamily")}
@@ -1268,20 +1274,7 @@ export function BadgeDefaultsSection({ active, shape, onPreviewFamilyChange, pre
             onVariant={handleVariant}
             onRibbonVariant={handleRibbonVariant}
             onSide={(s) => setRibbonSide(s)}
-            {...(showUnifiedPresentation
-              ? {
-                  presentation,
-                  onPresentation: handlePresentation,
-                  cardSkin: isCardSkin(posterLayout) ? posterLayout : rememberedSkin,
-                  onCardSkin: handleCardSkin,
-                }
-              : {})}
           />
-          {showUnifiedPresentation && (presentation === "fresh" || presentation === "card") && (
-            <p className="text-[10px] text-zinc-500 leading-relaxed select-none">
-              {t(presentation === "card" ? "ui.posterLayoutScopeHint" : "ui.posterFreshScopeHint")}
-            </p>
-          )}
         </div>
       </div>
 
@@ -1797,7 +1790,7 @@ export function BadgeDefaultsSection({ active, shape, onPreviewFamilyChange, pre
       </div>
 
       {(mode !== "appearance" || qualityStyleActive) && (
-      <div hidden={hideFor("quality") || modeHide("appearance")} data-testid="badge-quality-style-wrap">
+      <div hidden={hideFor("quality") || modeHide("appearance") || undefined} data-testid="badge-quality-style-wrap">
         {mode === "appearance" ? (
           qualityStyleActive ? (
           <AvailabilityGate active name={t("ui.qualityBadgeStyle")} hint="" testId="badge-quality-style">
@@ -1892,7 +1885,7 @@ export function BadgeDefaultsSection({ active, shape, onPreviewFamilyChange, pre
       )}
 
       {(mode === undefined || mode === "appearance") && (
-      <div hidden={hideFor("info") || modeHide("appearance")} {...famAttrs("award")} data-testid="badge-award-style" className="bg-surface/50 border border-surface2/60 rounded-xl p-3.5 space-y-1.5 shadow-sm">
+      <div hidden={hideFor("info") || modeHide("appearance") || undefined} {...famAttrs("award")} data-testid="badge-award-style" className="bg-surface/50 border border-surface2/60 rounded-xl p-3.5 space-y-1.5 shadow-sm">
         <div className="space-y-1.5">
           <CardTitle icon={Award} color="text-amber-300">{t("ui.awardBadgeStyle")}</CardTitle>
           <AwardBadgeModeSelector value={awardBadgeStyle} onChange={(v) => { setAwardBadgeStyle(v) }} t={t} />
@@ -1901,6 +1894,7 @@ export function BadgeDefaultsSection({ active, shape, onPreviewFamilyChange, pre
       </div>
       )}
       </BadgeGroup>
+      </div>
         </div>)}
       </section>
     </div>

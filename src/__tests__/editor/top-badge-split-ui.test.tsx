@@ -136,7 +136,7 @@ describe("TransformControls per-title split", () => {
     expect((within(extraCard()).getByRole("slider", { name: "X" }) as HTMLInputElement).value).toBe("0")
   })
 
-  it("resets are independent (rank reset keeps explicit extra, extra reset unlinks)", async () => {
+  it("resets are independent (rank reset keeps explicit extra, extra reset returns to the global value)", async () => {
     seedDefaults({ extraBadgeScale: 120, extraBadgeOffsetX: 5, extraBadgeOffsetY: -5 })
     const { ctx } = renderTitle()
     await act(async () => {})
@@ -146,12 +146,13 @@ describe("TransformControls per-title split", () => {
     expect(ctx().topBadgeScale).toBe(100)
     expect(ctx().extraBadgeScale).toBe(120)
     expect(ctx().extraBadgeOffsetX).toBe(5)
+    await act(async () => { ctx().setExtraBadgeScale(180) })
     await act(async () => {
       fireEvent.click(within(extraCard()).getByLabelText("ui.reset"))
     })
-    expect(ctx().extraBadgeScale).toBeNull()
-    expect(ctx().extraBadgeOffsetX).toBeNull()
-    expect(ctx().extraBadgeOffsetY).toBeNull()
+    expect(ctx().extraBadgeScale).toBe(120)
+    expect(ctx().extraBadgeOffsetX).toBe(5)
+    expect(ctx().extraBadgeOffsetY).toBe(-5)
     expect(ctx().topBadgeScale).toBe(100)
   })
 
@@ -879,7 +880,7 @@ describe("preview URL follows live extra state (defaults stay shadowed)", () => 
     await flush()
     expect(rootCtx!.loadingImages).toBe(false)
     await waitFor(() => expect(rootCtx!.previewUrl).not.toBe(""))
-    expect(rootCtx!.previewUrl).not.toContain("exscale")
+    expect(rootCtx!.previewUrl).toContain("exscale=100")
     // Live extra edit -> explicit ex* params on the same endpoint.
     await act(async () => {
       rootEd!.setExtraBadgeScale(150)
@@ -887,14 +888,14 @@ describe("preview URL follows live extra state (defaults stay shadowed)", () => 
     })
     await waitFor(() => expect(rootCtx!.previewUrl).toContain("exscale=150"))
     expect(rootCtx!.previewUrl).toContain("exox=10")
-    // Defaults extra never leaks into the per-title preview URL: the server
-    // resolves it from the shadow chain (query absent wins nothing here).
+    // Defaults extra never leaks into the per-title preview URL: a followed
+    // extra sends the chart values of the title being edited.
     await act(async () => {
       rootEd!.setExtraBadgeScale(null)
       rootEd!.setExtraBadgeOffsetX(null)
       rootEd!.setDefaultExtraBadgeScale(140)
     })
-    await waitFor(() => expect(rootCtx!.previewUrl).not.toContain("exscale"))
-    expect(rootCtx!.previewUrl).not.toContain("exox")
+    await waitFor(() => expect(rootCtx!.previewUrl).toContain("exscale=100"))
+    expect(rootCtx!.previewUrl).toContain("exox=0")
   })
 })

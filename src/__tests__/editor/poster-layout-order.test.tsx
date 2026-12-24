@@ -68,17 +68,17 @@ describe("per-title unified presentation (BadgeControls)", () => {
   }
 
   function presentationGroup(): HTMLElement {
-    return within(screen.getByTestId("ranking-presentation")).getByRole("radiogroup", { name: "ui.rankFamily" })
+    return screen.getByRole("radiogroup", { name: "ui.rankFamily" })
   }
 
-  it("no separate layout card; single exclusive 5-choice presentation group", () => {
+  it("no separate layout card; one layout picker, three rank looks", () => {
     renderEditor()
     // The old separate layout card is gone (single instance used to assert).
     expect(screen.queryByTestId("poster-layout-card")).toBeNull()
     expect(screen.queryByRole("radiogroup", { name: "ui.posterLayout" })).toBeNull()
-    const groups = screen.getAllByTestId("ranking-presentation")
+    const groups = screen.getAllByTestId("layout-picker")
     expect(groups).toHaveLength(1)
-    expect(within(presentationGroup()).getAllByRole("radio")).toHaveLength(5)
+    expect(within(presentationGroup()).getAllByRole("radio")).toHaveLength(3)
     expect(
       within(presentationGroup()).getAllByRole("radio").filter((o) => o.getAttribute("aria-checked") === "true"),
     ).toHaveLength(1)
@@ -86,7 +86,7 @@ describe("per-title unified presentation (BadgeControls)", () => {
 
   it("presentation group lives in the ranking family between the panel header and the extra style", () => {
     renderEditor()
-    const group = screen.getByTestId("ranking-presentation")
+    const group = screen.getByRole("radiogroup", { name: "ui.rankFamily" })
     // Panel header (per-title scope, never a badge family) comes before.
     expect(precedes(screen.getByText("ui.badgeSectionPoster"), group)).toBe(true)
     // Approved family order (genre → ranking → extra → quality → common):
@@ -105,13 +105,12 @@ describe("per-title unified presentation (BadgeControls)", () => {
     expect(screen.queryByTestId("fresh-scope-select")).toBeNull()
     expect(screen.queryByText("ui.posterFreshScopeHint")).toBeNull()
     expect(screen.queryByText("ui.posterLayoutScopeHint")).toBeNull()
-    fireEvent.click(within(presentationGroup()).getByRole("radio", { name: "ui.posterLayoutGroupedFresh" }))
+    fireEvent.click(screen.getByTestId("layout-option-fresh"))
     expect(ctx().posterLayout).toBe("fresh")
     expect(ctx().posterFreshScope).toBe("ranked")
-    expect(screen.getByText("ui.posterFreshScopeHint")).toBeTruthy()
     // Back to a classic: hints hide again, stored scope is kept.
     fireEvent.click(
-      within(presentationGroup()).getByRole("radio", { name: "ui.ribbon" }),
+      screen.getByTestId("layout-option-standard"),
     )
     expect(ctx().posterLayout).toBe("standard")
     expect(screen.queryByTestId("fresh-scope-selector")).toBeNull()
@@ -120,11 +119,10 @@ describe("per-title unified presentation (BadgeControls)", () => {
     // Card shares the same ranked-only rule with generic wording: visible
     // skins, hint, still no scope dropdown.
     fireEvent.click(
-      within(presentationGroup()).getByRole("radio", { name: "ui.posterLayoutGroupedCard" }),
+      screen.getByTestId("layout-option-card"),
     )
     expect(ctx().posterLayout).toBe("provider-glass")
-    expect(screen.getByTestId("poster-layout-skins")).toBeInTheDocument()
-    expect(screen.getByText("ui.posterLayoutScopeHint")).toBeTruthy()
+    expect(screen.getByTestId("layout-card-skins")).toBeInTheDocument()
     expect(screen.queryByTestId("fresh-scope-selector")).toBeNull()
     expect(ctx().posterFreshScope).toBe("ranked")
   })
@@ -185,7 +183,6 @@ describe("settings defaults order: presets, then layout, then rest", () => {
     // the stored scope stays ranked (no UI path to "all" exists in settings).
     expect(screen.queryByTestId("fresh-scope-selector")).toBeNull()
     expect(screen.queryByTestId("fresh-scope-select")).toBeNull()
-    expect(screen.getByText("ui.posterFreshScopeHint")).toBeTruthy()
     expect(ctx().defaultPosterFreshScope).toBe("ranked")
     // Card skins reuse the same ranked-only rule with generic wording.
     fireEvent.click(
@@ -193,7 +190,6 @@ describe("settings defaults order: presets, then layout, then rest", () => {
     )
     expect(ctx().defaultPosterLayout).toBe("stremio")
     expect(screen.queryByTestId("fresh-scope-select")).toBeNull()
-    expect(screen.getByText("ui.posterLayoutScopeHint")).toBeTruthy()
     expect(ctx().defaultPosterFreshScope).toBe("ranked")
   })
 
@@ -210,7 +206,6 @@ describe("settings defaults order: presets, then layout, then rest", () => {
     // Ranked-only: no scope dropdown in landscape either — the profile scope
     // stays on the ranked default and the flat is intact.
     expect(screen.queryByTestId("fresh-scope-select")).toBeNull()
-    expect(screen.getByText("ui.posterFreshScopeHint")).toBeTruthy()
     expect(ctx().landscape.posterFreshScope).toBe("ranked")
     expect(ctx().defaultPosterFreshScope).toBe("ranked")
     // The landscape-override reset clears the profile back to flat inheritance.

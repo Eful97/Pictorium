@@ -15,7 +15,7 @@ import {
 } from "@/lib/effective-accent"
 import { isBadgeStyle, isRankingBadgeStyle, isExtraBadgeStyle, isExtraFollowRank, isBadgeFont, isSeparateRatingsStyle, isAgeBadgeStyle, isAwardBadgeMode, isQualityGroupLayout, DEFAULT_QUALITY_GROUP_LAYOUT, isQualityBadgeStyle } from "@/lib/badge-styles"
 import { parseRegion } from "@/lib/regions"
-import { isPosterLayout, isPosterFreshScope, DEFAULT_POSTER_FRESH_SCOPE } from "@/lib/types"
+import { isPosterLayout, isPosterFreshScope, isPosterOtherLayout, DEFAULT_POSTER_FRESH_SCOPE } from "@/lib/types"
 import { POSTER_CACHE_ALLOWLIST, parseListRankParam, sanitizePortraitBaseBackdropPath } from "./poster-params-hardening"
 import { sanitizeDisabledContentTags } from "./content-tags"
 import { sanitizeDisabledNetworks } from "./network-keys"
@@ -325,6 +325,12 @@ export function normalizePosterCacheParams(
   if (freshScope !== null) {
     const v = freshScope.toLowerCase()
     params.set("freshScope", isPosterFreshScope(v) ? v : DEFAULT_POSTER_FRESH_SCOPE)
+  }
+  // layoutOthers: stessa distinzione presente/assente di layout.
+  const layoutOthers = params.get("layoutOthers")
+  if (layoutOthers !== null) {
+    const v = layoutOthers.toLowerCase()
+    params.set("layoutOthers", isPosterOtherLayout(v) ? v : "standard")
   }
   // qgl: stessa distinzione presente/assente (presente-ma-invalido = stacked
   // esplicito, l'assenza può ereditare row da mapping/default).

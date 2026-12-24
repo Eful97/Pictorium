@@ -435,29 +435,29 @@ test.describe("card layouts — settings selection (portrait + landscape)", () =
     if (await portraitBtn.count()) await portraitBtn.first().click()
   }
 
-  test("unified Classifica; Card reveals skins in portrait and landscape", async ({ page }) => {
+  test("Layout section; Card reveals skins in portrait and landscape", async ({ page }) => {
     const controls = await openRankingsTab(page)
-    // The unified Classifica radiogroup exposes all five presentations with
+    // The Layout section exposes every layout with
     // exactly one checked (portrait default; which one depends on the
     // inherited style, so only exclusivity is pinned here).
-    const group = controls.getByRole("radiogroup", { name: "Classifica" })
+    const group = controls.getByTestId("layout-grid")
     await expect(group).toBeVisible()
     await group.scrollIntoViewIfNeeded()
-    const presentations = ["Nastro", "Numero", "Badge", "Fresh", "Card"]
-    await expect(group.getByRole("radio")).toHaveCount(5)
-    for (const name of presentations) {
-      await expect(group.getByRole("radio", { name, exact: true })).toBeVisible()
+    const layouts = ["standard", "fresh", "card", "player", "museo", "trittico", "arco", "manifesto", "pellicola"]
+    await expect(group.getByRole("radio")).toHaveCount(layouts.length)
+    for (const id of layouts) {
+      await expect(group.getByTestId(`layout-option-${id}`)).toBeVisible()
     }
     const checked = await group
       .getByRole("radio")
       .evaluateAll((els) => els.map((el) => el.getAttribute("aria-checked")))
     expect(checked.filter((v) => v === "true")).toHaveLength(1)
     // Classic look: no Card skins subgroup (inert, stored value kept).
-    await expect(controls.getByTestId("poster-layout-skins")).toHaveCount(0)
+    await expect(controls.getByTestId("layout-card-skins")).toHaveCount(0)
 
     // Picking Card reveals the skin subgroup with the three skins.
-    await group.getByRole("radio", { name: "Card", exact: true }).click()
-    const skins = controls.getByTestId("poster-layout-skins")
+    await group.getByTestId("layout-option-card").click()
+    const skins = controls.getByTestId("layout-card-skins")
     await expect(skins).toBeVisible()
     for (const name of ["Colore provider", "Nero", "Viola vetro"]) {
       await expect(skins.getByRole("radio", { name, exact: true })).toBeVisible()
@@ -488,7 +488,7 @@ test.describe("card layouts — settings selection (portrait + landscape)", () =
     if (await landscapeBtn.count()) {
       await landscapeBtn.first().click()
       // Independence boundary: portrait Nuvio must NOT leak into landscape.
-      await expect(controls.getByTestId("poster-layout-skins")).toHaveCount(0)
+      await expect(controls.getByTestId("layout-card-skins")).toHaveCount(0)
       const landChecked = await group
         .getByRole("radio")
         .evaluateAll((els) => els.map((el) => el.getAttribute("aria-checked")))
@@ -506,8 +506,8 @@ test.describe("card layouts — settings selection (portrait + landscape)", () =
       expect(((iso.landscape ?? {}) as Record<string, unknown>).posterLayout).toBe("standard")
 
       // Explicit landscape Card pick: skins appear in landscape only.
-      await group.getByRole("radio", { name: "Card", exact: true }).click()
-      const landSkins = controls.getByTestId("poster-layout-skins")
+      await group.getByTestId("layout-option-card").click()
+      const landSkins = controls.getByTestId("layout-card-skins")
       await expect(landSkins).toBeVisible()
       await landSkins.getByRole("radio", { name: "Nero", exact: true }).click()
       await saveStaged(page)
@@ -519,7 +519,7 @@ test.describe("card layouts — settings selection (portrait + landscape)", () =
       const portraitBtn = formatTarget.getByRole("button", { name: /Verticale|Portrait/i })
       if (await portraitBtn.count()) {
         await portraitBtn.first().click()
-        await expect(controls.getByTestId("poster-layout-skins")).toBeVisible()
+        await expect(controls.getByTestId("layout-card-skins")).toBeVisible()
         await expect(skins.getByRole("radio", { name: "Nero", exact: true })).toHaveAttribute(
           "aria-checked",
           "true",
@@ -532,8 +532,8 @@ test.describe("card layouts — settings selection (portrait + landscape)", () =
 
     // Restore a classic look: the skins subgroup hides again (no residue).
     await portraitTarget(page, formatTarget)
-    await group.getByRole("radio", { name: "Nastro", exact: true }).click()
-    await expect(controls.getByTestId("poster-layout-skins")).toHaveCount(0)
+    await group.getByTestId("layout-option-standard").click()
+    await expect(controls.getByTestId("layout-card-skins")).toHaveCount(0)
     await saveStaged(page)
   })
 })

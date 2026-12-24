@@ -104,7 +104,7 @@ describe("preset tab (five-tab staged session)", () => {
       "aria-selected",
       "true",
     )
-    expect(screen.getByTestId("ranking-presentation")).toBeInTheDocument()
+    expect(screen.getByTestId("layout-picker")).toBeInTheDocument()
     expect(screen.getByTestId("settings-save")).not.toBeDisabled()
     // Tags tab joins the staged walk (fifth primary tab): same session, no
     // writes, draft retained.

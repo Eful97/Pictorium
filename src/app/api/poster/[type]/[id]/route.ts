@@ -696,7 +696,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<RouteP
       bottomAnchor,
       networkLogoFollowTitle, networkFixedX, networkFixedY, frames, framesFresh, framesCard,
       watchProviders, watchRegion, typeIcon,
-      preRelease, preEffects, posterShape, posterLayout, posterFreshScope, logoAlign, seasonalTheme, hideLogo,
+      preRelease, preEffects, posterShape, posterLayout, posterFreshScope, posterLayoutOthers, logoAlign, seasonalTheme, hideLogo,
     } = renderConfig
 
     // "Dove guardare": started before fetchRenderData (see above) so its
@@ -932,6 +932,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<RouteP
       shape: posterShape,
       posterLayout,
       posterFreshScope,
+      posterLayoutOthers,
       logoAlign,
       // Cornice stagionale (contesto effimero del catalogo di origine,
       // query-only via renderConfig — mai mapping/config/defaults).

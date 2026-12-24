@@ -29,7 +29,7 @@ import { CHART_REGIONS, SUPPORTED_UI_LANGS } from "./regions"
 import { parseRatingSources } from "./ratings"
 import { isSeparateRatingsStyle, isQualityGroupLayout, DEFAULT_QUALITY_GROUP_LAYOUT, isQualityBadgeStyle, isBadgeStyle, isRankingBadgeStyle } from "./badge-styles"
 import { parseRegion } from "./regions"
-import { isPosterLayout, isPosterFreshScope, isNetworkLogoPosition, isNetworkLogoStyle, DEFAULT_POSTER_FRESH_SCOPE } from "./types"
+import { isPosterLayout, isPosterFreshScope, isPosterOtherLayout, isNetworkLogoPosition, isNetworkLogoStyle, DEFAULT_POSTER_FRESH_SCOPE } from "./types"
 import { ANIME_RANK_MAX, parseSashOrder } from "./badge-priority"
 import { MAX_QUALITY_MARKS, isQualityMarkId } from "./quality-badge-pack"
 import { normalizeLogoFont, sanitizeLogoText } from "./text-logo"
@@ -161,7 +161,7 @@ export const POSTER_CACHE_ALLOWLIST: ReadonlySet<string> = new Set([
   // canonicalized + quantized below; dropped for anonymous keyless requests.
   "fbg",
   "bscale", "box", "boy", "gradHeight", "blur", "bf", "bd", "voteAverage",
-  "year", "rd", "fad", "mv", "fmt", "format", "shape", "layout", "freshScope", "qgl", "align", "ac", "act",
+  "year", "rd", "fad", "mv", "fmt", "format", "shape", "layout", "freshScope", "layoutOthers", "qgl", "align", "ac", "act",
   "tl", "bl", "bs", "rs", "xbs", "bfont", "ucaseb", "gsep", "gstar", "ucaset", "sepnat", "sepcolor", "sepstyle", "ts", "tsh", "dv",
   // Text-as-logo (titoli senza logo TMDB): `ltext` è testo libero ma con
   // bound stretto (60) e canonicalizzato sul valore del mapping in presets
@@ -773,6 +773,11 @@ export function hardenPosterSearchParams(
   if (params.has("freshScope")) {
     const v = (params.get("freshScope") || "").toLowerCase()
     params.set("freshScope", isPosterFreshScope(v) ? v : DEFAULT_POSTER_FRESH_SCOPE)
+  }
+  // layoutOthers: enum finita, stessa policy di layout (invalido = standard esplicito).
+  if (params.has("layoutOthers")) {
+    const v = (params.get("layoutOthers") || "").toLowerCase()
+    params.set("layoutOthers", isPosterOtherLayout(v) ? v : "standard")
   }
   // qgl: enum finita ("stacked"/"row") del layout del gruppo qualità, stessa
   // policy di freshScope: presente ma non valido → "stacked" esplicito

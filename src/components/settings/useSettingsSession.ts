@@ -761,6 +761,7 @@ export function useSettingsSession(): SettingsSessionResult {
       setDefaultSeparateRatingsStyle,
       setDefaultPosterLayout: makeSimpleSetter(updateSession, "defaultPosterLayout"),
       setDefaultPosterFreshScope: makeSimpleSetter(updateSession, "defaultPosterFreshScope"),
+      setDefaultPosterLayoutOthers: makeSimpleSetter(updateSession, "defaultPosterLayoutOthers"),
       setDefaultSashOrder: makeSimpleSetter(updateSession, "defaultSashOrder"),
       // Esclusioni automatiche space-wide (flat condivisi, nessun profilo
       // landscape, nessuna recipe preset): staged come gli altri default.

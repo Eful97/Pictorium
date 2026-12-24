@@ -12,7 +12,7 @@
 import sharp from "sharp"
 import { createHash } from "node:crypto"
 import { describe, expect, it, vi, beforeEach } from "vitest"
-import { act, fireEvent, screen, within } from "@testing-library/react"
+import { act, fireEvent, screen } from "@testing-library/react"
 import { createElement } from "react"
 import { generatePosterBuffer, type GenerationInput } from "@/lib/poster-service"
 import {
@@ -459,8 +459,13 @@ describe("c1 editor provenance + UI 150/200 + save/reload (actual provider)", ()
     expect(ctx().logoScaleExplicit).toBe(true)
     // Reset torna auto (mai esplicito).
     await act(async () => {
+      ctx().setPosterLayoutOthers("museo")
+    })
+    await act(async () => {
       ctx().resetPerTitleVisuals({ width: 220, height: 100 })
     })
+    // Il layout di fallback torna al globale come quello con classifica.
+    expect(ctx().posterLayoutOthers).toBe("standard")
     expect(ctx().logoScaleExplicit).toBe(false)
     // Preset con scala esplicita resta esplicito…
     await act(async () => {
@@ -506,16 +511,15 @@ describe("c1 editor provenance + UI 150/200 + save/reload (actual provider)", ()
       createElement("div", null, createElement(BadgeControls), createElement(Probe)),
       { selected: { id: 11, media_type: "movie", title: "Probe", poster_path: "/p.jpg" } as never, metaInfo: { genres: [], voteAverage: 0 } as never },
     )
-    const layoutGroup = (): HTMLElement => within(screen.getByTestId("ranking-presentation")).getByRole("radiogroup", { name: "ui.rankFamily" })
     await act(async () => {
       ctx().setLogoScale(75)
     })
     expect(ctx().logoScaleExplicit).toBe(true)
-    fireEvent.click(within(layoutGroup()).getByRole("radio", { name: "ui.posterLayoutGroupedFresh" }))
+    fireEvent.click(screen.getByTestId("layout-option-fresh"))
     expect(ctx().posterLayout).toBe("fresh")
     expect(ctx().logoScale).toBe(75)
     expect(ctx().logoScaleExplicit).toBe(true)
-    fireEvent.click(within(layoutGroup()).getByRole("radio", { name: "ui.ribbon" }))
+    fireEvent.click(screen.getByTestId("layout-option-standard"))
     expect(ctx().posterLayout).toBe("standard")
     expect(ctx().logoScale).toBe(75)
     expect(ctx().logoScaleExplicit).toBe(true)
@@ -529,7 +533,7 @@ describe("c1 editor provenance + UI 150/200 + save/reload (actual provider)", ()
     await act(async () => {
       ctx().setPosterLayout("fresh")
     })
-    fireEvent.click(within(layoutGroup()).getByRole("radio", { name: "ui.ribbon" }))
+    fireEvent.click(screen.getByTestId("layout-option-standard"))
     expect(ctx().posterLayout).toBe("standard")
     expect(ctx().logoScaleExplicit).toBe(false)
   })

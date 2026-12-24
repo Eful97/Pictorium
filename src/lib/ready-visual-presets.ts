@@ -25,12 +25,30 @@ import {
   MONO_VISUAL_DEFAULTS,
   NOTCH_PRESET_LABEL,
   NOTCH_VISUAL_DEFAULTS,
+  SCENE_VISUAL_DEFAULTS,
 } from "./default-visual-presets"
 import { quickLookDesired, type QuickLookId } from "./quick-visual-presets"
+import { SCENE_LAYOUTS, type SceneLayout } from "./types"
 import type { VisualPresetValues } from "./visual-presets"
 
+const SCENE_LABELS: Record<SceneLayout, string> = {
+  player: "Player", museo: "Museum", trittico: "Triptych", arco: "Arch", manifesto: "Manifesto", pellicola: "Film",
+}
+
+function sceneEntry(layout: SceneLayout): ReadyPresetEntry {
+  const name = layout[0].toUpperCase() + layout.slice(1)
+  return {
+    id: layout,
+    label: SCENE_LABELS[layout],
+    labelKey: `ui.posterLayout${name}`,
+    descKey: `ui.configPreset${name}Desc`,
+    layout,
+    desired: () => SCENE_VISUAL_DEFAULTS[layout],
+  }
+}
+
 /**
- * The sixteen canonical ready looks (single source for the global Preset-tab
+ * The canonical ready looks (single source for the global Preset-tab
  * gallery AND the per-title quick chooser — never duplicated JSON).
  *
  * - Apple / BetterPoster / Fresh: the shared snapshot constants (same
@@ -41,15 +59,18 @@ import type { VisualPresetValues } from "./visual-presets"
  *
  * `desired(portrait)` returns the snapshot to project for the edited shape;
  * callers apply it through their existing isolated path (global staged
- * session vs per-title staged draft). `fresh` is true only for the Fresh
- * look (owns `fresh` + `ranked`); the others own Standard.
+ * session vs per-title staged draft). `layout` is what the look forces:
+ * Standard, Fresh (+ `ranked`) or one of the scene layouts.
  */
+export type ReadyPresetLayout = "standard" | "fresh" | SceneLayout
+
 export interface ReadyPresetEntry {
   id: string
   label: string
   labelKey: string
   descKey: string
-  fresh: boolean
+  /** Layout the look owns: scene layouts cover titles with and without a rank. */
+  layout: ReadyPresetLayout
   desired: (portrait: boolean) => VisualPresetValues
 }
 
@@ -66,7 +87,7 @@ function quickEntry(id: QuickLookId): ReadyPresetEntry {
     label: meta.label,
     labelKey: meta.labelKey,
     descKey: meta.descKey,
-    fresh: false,
+    layout: "standard",
     desired: (portrait: boolean) => quickLookDesired(id, portrait),
   }
 }
@@ -77,7 +98,7 @@ export const READY_PRESET_ENTRIES: ReadonlyArray<ReadyPresetEntry> = [
     label: APPLE_PRESET_LABEL,
     labelKey: "ui.configPresetApple",
     descKey: "ui.configPresetAppleDesc",
-    fresh: false,
+    layout: "standard",
     desired: () => APPLE_VISUAL_DEFAULTS,
   },
   {
@@ -85,7 +106,7 @@ export const READY_PRESET_ENTRIES: ReadonlyArray<ReadyPresetEntry> = [
     label: BETTER_POSTER_PRESET_LABEL,
     labelKey: "ui.configPresetBetterPoster",
     descKey: "ui.configPresetBetterPosterDesc",
-    fresh: false,
+    layout: "standard",
     desired: () => BETTER_POSTER_VISUAL_DEFAULTS,
   },
   quickEntry("essential"),
@@ -96,7 +117,7 @@ export const READY_PRESET_ENTRIES: ReadonlyArray<ReadyPresetEntry> = [
     label: NOTCH_PRESET_LABEL,
     labelKey: "ui.configPresetNotch",
     descKey: "ui.configPresetNotchDesc",
-    fresh: false,
+    layout: "standard",
     desired: () => NOTCH_VISUAL_DEFAULTS,
   },
   {
@@ -104,7 +125,7 @@ export const READY_PRESET_ENTRIES: ReadonlyArray<ReadyPresetEntry> = [
     label: EDITORIAL_PRESET_LABEL,
     labelKey: "ui.configPresetEditorial",
     descKey: "ui.configPresetEditorialDesc",
-    fresh: false,
+    layout: "standard",
     desired: () => EDITORIAL_VISUAL_DEFAULTS,
   },
   {
@@ -112,7 +133,7 @@ export const READY_PRESET_ENTRIES: ReadonlyArray<ReadyPresetEntry> = [
     label: GLASS_PRESET_LABEL,
     labelKey: "ui.configPresetGlass",
     descKey: "ui.configPresetGlassDesc",
-    fresh: false,
+    layout: "standard",
     desired: () => GLASS_VISUAL_DEFAULTS,
   },
   {
@@ -120,7 +141,7 @@ export const READY_PRESET_ENTRIES: ReadonlyArray<ReadyPresetEntry> = [
     label: CINEMA_PRESET_LABEL,
     labelKey: "ui.configPresetCinema",
     descKey: "ui.configPresetCinemaDesc",
-    fresh: false,
+    layout: "standard",
     desired: () => CINEMA_VISUAL_DEFAULTS,
   },
   {
@@ -128,7 +149,7 @@ export const READY_PRESET_ENTRIES: ReadonlyArray<ReadyPresetEntry> = [
     label: MONO_PRESET_LABEL,
     labelKey: "ui.configPresetMono",
     descKey: "ui.configPresetMonoDesc",
-    fresh: false,
+    layout: "standard",
     desired: () => MONO_VISUAL_DEFAULTS,
   },
   {
@@ -136,7 +157,7 @@ export const READY_PRESET_ENTRIES: ReadonlyArray<ReadyPresetEntry> = [
     label: FRESH_PRESET_LABEL,
     labelKey: "ui.configPresetFresh",
     descKey: "ui.configPresetFreshDesc",
-    fresh: true,
+    layout: "fresh",
     desired: () => FRESH_VISUAL_DEFAULTS,
   },
   {
@@ -144,7 +165,7 @@ export const READY_PRESET_ENTRIES: ReadonlyArray<ReadyPresetEntry> = [
     label: NOIR_PRESET_LABEL,
     labelKey: "ui.configPresetNoir",
     descKey: "ui.configPresetNoirDesc",
-    fresh: false,
+    layout: "standard",
     desired: () => NOIR_VISUAL_DEFAULTS,
   },
   {
@@ -152,7 +173,7 @@ export const READY_PRESET_ENTRIES: ReadonlyArray<ReadyPresetEntry> = [
     label: AURORA_PRESET_LABEL,
     labelKey: "ui.configPresetAurora",
     descKey: "ui.configPresetAuroraDesc",
-    fresh: false,
+    layout: "standard",
     desired: () => AURORA_VISUAL_DEFAULTS,
   },
   {
@@ -160,7 +181,7 @@ export const READY_PRESET_ENTRIES: ReadonlyArray<ReadyPresetEntry> = [
     label: CREDITS_PRESET_LABEL,
     labelKey: "ui.configPresetCredits",
     descKey: "ui.configPresetCreditsDesc",
-    fresh: false,
+    layout: "standard",
     desired: () => CREDITS_VISUAL_DEFAULTS,
   },
   {
@@ -168,7 +189,7 @@ export const READY_PRESET_ENTRIES: ReadonlyArray<ReadyPresetEntry> = [
     label: RINGS_PRESET_LABEL,
     labelKey: "ui.configPresetRings",
     descKey: "ui.configPresetRingsDesc",
-    fresh: false,
+    layout: "standard",
     desired: () => RINGS_VISUAL_DEFAULTS,
   },
   {
@@ -176,7 +197,8 @@ export const READY_PRESET_ENTRIES: ReadonlyArray<ReadyPresetEntry> = [
     label: LITE_PRESET_LABEL,
     labelKey: "ui.configPresetLite",
     descKey: "ui.configPresetLiteDesc",
-    fresh: false,
+    layout: "standard",
     desired: () => LITE_VISUAL_DEFAULTS,
   },
+  ...SCENE_LAYOUTS.map(sceneEntry),
 ]

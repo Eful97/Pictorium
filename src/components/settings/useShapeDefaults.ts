@@ -130,6 +130,7 @@ export const BADGE_VISUAL_LAND_KEYS = [
   "logoAlign",
   "posterLayout",
   "posterFreshScope",
+  "posterLayoutOthers",
 ] as const satisfies readonly (keyof LandscapeServerDefaults)[]
 
 /** Flat/profile keys owned by each geometry family (reset scope). */

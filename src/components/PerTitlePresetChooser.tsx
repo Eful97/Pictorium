@@ -7,7 +7,7 @@ import { usePosterEditor } from "@/lib/contexts/PosterEditorContext"
 import { usePSelector } from "@/lib/context"
 import { requestSettingsTab } from "@/lib/settings-tab"
 import { http } from "@/lib/http"
-import { READY_PRESET_ENTRIES } from "@/lib/ready-visual-presets"
+import { READY_PRESET_ENTRIES, type ReadyPresetLayout } from "@/lib/ready-visual-presets"
 import { captureVisualPreset, type VisualPreset, type VisualPresetShape, type VisualPresetValues } from "@/lib/visual-presets"
 import { projectPreset, withTargetExtraCleanup, type ProjectionEditor } from "@/lib/preset-apply-projection"
 import { buildDefaultsPreviewUrlFromEditor } from "@/components/settings/DefaultsPosterPreview"
@@ -94,11 +94,11 @@ function PresetCarousel({ shape, saved, status, onRetry, onApply }: {
   const userId = usePSelector((v) => v.currentUserId)
   const localConfigToken = usePSelector((v) => v.localConfigToken)
 
-  const buildUrl = useCallback((desired: VisualPresetValues, ageOff = false, readyPin = false, freshPin = false): string | null => {
+  const buildUrl = useCallback((desired: VisualPresetValues, ageOff = false, readyPin = false, layout?: ReadyPresetLayout): string | null => {
     try {
       const live = { ...captureVisualPreset(ed), landscape: ed.landscape }
       const snapshot = withTargetExtraCleanup(
-        projectPreset(ed as unknown as ProjectionEditor, live, desired, shape, ageOff, readyPin, freshPin),
+        projectPreset(ed as unknown as ProjectionEditor, live, desired, shape, ageOff, readyPin, layout),
         shape,
       )
       return buildDefaultsPreviewUrlFromEditor(
@@ -134,7 +134,7 @@ function PresetCarousel({ shape, saved, status, onRetry, onApply }: {
             key={preset.id}
             label={t(preset.labelKey)}
             hint={t(preset.descKey)}
-            url={buildUrl(desired, true, true, preset.fresh)}
+            url={buildUrl(desired, true, true, preset.layout)}
             shape={shape}
             onApply={() => onApply(desired)}
           />

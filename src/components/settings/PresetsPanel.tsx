@@ -16,7 +16,7 @@ import { buildDefaultsPreviewUrlFromEditor } from "@/components/settings/Default
 import { PosterStyleCard } from "@/components/settings/PosterStyleCard"
 import { VisualPresetsSection } from "@/components/settings/VisualPresetsSection"
 import { usePresetStaging } from "@/lib/preset-staging"
-import { READY_PRESET_ENTRIES } from "@/lib/ready-visual-presets"
+import { READY_PRESET_ENTRIES, type ReadyPresetLayout } from "@/lib/ready-visual-presets"
 import {
   captureVisualPreset,
   isTargetLayoutFresh,
@@ -109,13 +109,6 @@ export function PresetsPanel({
   // Effective target age (same `ed` the thumbnails and the apply path read,
   // so staged and live mounts agree): gates the age-blind highlight below.
   const targetAgeOff = isTargetAgeOff(ed, shape)
-  // Ready canonical layout gate: a Fresh/Card draft with matching badge
-  // visuals must never claim a Standard tile (Fresh/Card are mutually
-  // exclusive ranking presentations, like Nastro/Numero/Badge).
-  const targetLayoutStandard = isTargetLayoutStandard(ed, shape)
-  // Fresh gate (seventh tile only): a Standard draft with matching badge
-  // visuals must never claim the Fresh tile.
-  const targetLayoutFresh = isTargetLayoutFresh(ed, shape)
   // Ready-only extra-style highlight gate: the portrait projection above is
   // extra-style-blind (the preset contract carries no extra-style key), so a
   // tuned extra style would otherwise falsely highlight a ready tile while
@@ -128,8 +121,8 @@ export function PresetsPanel({
 
   // Shared projection (personal + ready paths): the community page renders
   // thumbnails with the same function, so previews match what Apply stages.
-  const project = useCallback((desired: VisualPresetValues, ageOff = false, readyPin = false, freshPin = false): VisualPresetValues =>
-    projectPreset(ed as unknown as ProjectionEditor, live, desired, shape, ageOff, readyPin, freshPin), [live, ed, shape])
+  const project = useCallback((desired: VisualPresetValues, ageOff = false, readyPin = false, layout: ReadyPresetLayout = "standard"): VisualPresetValues =>
+    projectPreset(ed as unknown as ProjectionEditor, live, desired, shape, ageOff, readyPin, layout), [live, ed, shape])
 
   // COMPLETE expected post-apply snapshot: the same isolated projection
   // the click stages PLUS the exact shared target-extra cleanup the
@@ -137,11 +130,11 @@ export function PresetsPanel({
   // clears the target's missing/null extra axes to null). Highlight and
   // thumbnail share this snapshot so the preview matches the post-click
   // result; never a partial-vs-full compare.
-  const expectedAfterApply = useCallback((desired: VisualPresetValues, ageOff = false, readyPin = false, freshPin = false): VisualPresetValues =>
-    withTargetExtraCleanup(project(desired, ageOff, readyPin, freshPin), shape), [project, shape])
+  const expectedAfterApply = useCallback((desired: VisualPresetValues, ageOff = false, readyPin = false, layout: ReadyPresetLayout = "standard"): VisualPresetValues =>
+    withTargetExtraCleanup(project(desired, ageOff, readyPin, layout), shape), [project, shape])
 
-  const applyDesired = (desired: VisualPresetValues, ageOff = false, readyPin = false, freshPin = false, meta?: ActivePresetMeta) => {
-    const isolated = project(desired, ageOff, readyPin, freshPin)
+  const applyDesired = (desired: VisualPresetValues, ageOff = false, readyPin = false, layout: ReadyPresetLayout = "standard", meta?: ActivePresetMeta) => {
+    const isolated = project(desired, ageOff, readyPin, layout)
     if (shape === "landscape") {
       // Profile-only commit: flats stay byte-identical (portrait untouched).
       const profile = (isolated.landscape ?? (!ageOff && !readyPin ? personalLandscapeProfilePatch(desired) : landscapeProfilePatch(desired))) as VisualPresetValues["landscape"]
@@ -155,10 +148,10 @@ export function PresetsPanel({
     }
   }
 
-  const thumbUrl = useCallback((desired: VisualPresetValues, ageOff = false, readyPin = false, freshPin = false): string | null => {
+  const thumbUrl = useCallback((desired: VisualPresetValues, ageOff = false, readyPin = false, layout: ReadyPresetLayout = "standard"): string | null => {
     try {
       return buildDefaultsPreviewUrlFromEditor(
-        { ...ed, ...expectedAfterApply(desired, ageOff, readyPin, freshPin) } as unknown as PosterEditorCtx,
+        { ...ed, ...expectedAfterApply(desired, ageOff, readyPin, layout) } as unknown as PosterEditorCtx,
         { tmdbKey, userId, configToken: localConfigToken, lang, demoMedia: demoMedia ?? null, previewShape: shape, previewFamily: null, neutralSample: true, presetOwned: !readyPin },
       ).url
     } catch {
@@ -171,7 +164,7 @@ export function PresetsPanel({
     // Inactive panel: do not build poster URLs / fire renders.
     if (!active) return out
     for (const entry of READY_PRESET_ENTRIES) {
-      out[entry.id] = thumbUrl(entry.desired(shape === "portrait"), true, true, entry.fresh)
+      out[entry.id] = thumbUrl(entry.desired(shape === "portrait"), true, true, entry.layout)
     }
     return out
   }, [thumbUrl, shape, active])
@@ -182,7 +175,7 @@ export function PresetsPanel({
   // Thumbnails use the identical snapshot so the preview matches the
   // post-click result (rv ordering normalized inside normKey via
   // normalizePresetExtraTuning).
-  const expectedKey = (desired: VisualPresetValues, readyPin = false, freshPin = false): string => normKey(expectedAfterApply(desired, true, readyPin, freshPin), shape)
+  const expectedKey = (desired: VisualPresetValues, readyPin = false, layout: ReadyPresetLayout = "standard"): string => normKey(expectedAfterApply(desired, true, readyPin, layout), shape)
 
   // Community "Apply": consume a pending request once, only for this shape,
   // through the same personal apply path (staged draft, reviewed + saved).
@@ -192,8 +185,8 @@ export function PresetsPanel({
     if (!active) return
     const pending = consumePresetApply(shape)
     if (!pending) return
-    if (pending.ready) applyDesiredRef.current(pending.values, true, true, pending.ready.fresh, { id: pending.id, name: pending.name, kind: "ready" })
-    else applyDesiredRef.current(pending.values, false, false, false, { id: pending.id, name: pending.name, kind: "personal" })
+    if (pending.ready) applyDesiredRef.current(pending.values, true, true, pending.ready.layout, { id: pending.id, name: pending.name, kind: "ready" })
+    else applyDesiredRef.current(pending.values, false, false, undefined, { id: pending.id, name: pending.name, kind: "personal" })
   }, [active, shape])
 
   const router = usePSelector((v) => v.router)
@@ -285,15 +278,16 @@ export function PresetsPanel({
           collapsible
           defaultOpen
           active={active}
+          // The layout is part of the match: a draft with the same badges on another layout never claims a tile.
           options={READY_PRESET_ENTRIES.map((entry) => {
             const desired = entry.desired(shape === "portrait")
-            const freshTile = entry.fresh
+            const { layout } = entry
             return {
               id: entry.id,
               title: t(entry.labelKey),
               desc: t(entry.descKey),
-              active: expectedKey(desired, true, freshTile) === currentKey && targetReadyExtraCanonical && targetAgeOff && (freshTile ? targetLayoutFresh : targetLayoutStandard),
-              onApply: () => applyDesired(desired, true, true, freshTile, { id: entry.id, name: t(entry.labelKey), kind: "ready" }),
+              active: expectedKey(desired, true, layout) === currentKey && targetReadyExtraCanonical && targetAgeOff && (layout === "fresh" ? isTargetLayoutFresh(ed, shape) : isTargetLayoutStandard(ed, shape, layout)),
+              onApply: () => applyDesired(desired, true, true, layout, { id: entry.id, name: t(entry.labelKey), kind: "ready" }),
               thumbnailUrl: thumbnails[entry.id] ?? null,
             }
           })}
@@ -306,7 +300,7 @@ export function PresetsPanel({
         enabled={active}
         gallery
         thumbnailFor={(preset: VisualPreset) => thumbUrl(preset.values)}
-        onApplyPreset={(preset: VisualPreset) => applyDesired(preset.values, false, false, false, { id: preset.id, name: preset.name, kind: "personal" })}
+        onApplyPreset={(preset: VisualPreset) => applyDesired(preset.values, false, false, undefined, { id: preset.id, name: preset.name, kind: "personal" })}
         onPublishPreset={multiUser ? (preset: VisualPreset) => void publishPreset(preset) : undefined}
       />
       {active && multiUser && (
@@ -317,7 +311,7 @@ export function PresetsPanel({
           collapsible
           onSeeAll={openCommunity}
           thumbnailFor={(values) => thumbUrl(values)}
-          onApply={(preset) => { if (preset.values) applyDesired(preset.values, false, false, false, { id: preset.id, name: preset.name, kind: "personal" }) }}
+          onApply={(preset) => { if (preset.values) applyDesired(preset.values, false, false, undefined, { id: preset.id, name: preset.name, kind: "personal" }) }}
         />
       )}
     </div>

@@ -6,7 +6,7 @@ import { resolveShapeBadgeItemTransforms } from "../badge-item-transforms"
 import { type ExtraBadgeFollowRank, type ExtraBadgeStyle, isExtraBadgeStyle, isExtraFollowRank, isSeparateRatingsStyle, resolveSeparateBadgeScaleFallback, resolveUnmappedQualityBadgeOffsets } from "../badge-styles"
 import type { MetaInfo } from "../context-types"
 import { resolveNetworkEffectiveView } from "../network-follow"
-import { resolveOpenPosterFreshScope, resolveOpenPosterLayout } from "../poster-layout-resolve"
+import { resolveOpenPosterFreshScope, resolveOpenPosterLayoutOthers, resolveOpenPosterLayout } from "../poster-layout-resolve"
 import type { AggregatedRatings } from "../ratings"
 import { isSavedOriginalPoster } from "../rotation-language"
 import { normalizeSeasonalThemeChoice } from "../seasonal-theme"
@@ -61,6 +61,7 @@ export type OpenPosterBrowserImplEditor = Pick<PosterEditorCtx,
   | "defaultNetworkLogoStyle"
   | "defaultNetworkLogoScale"
   | "defaultPosterFreshScope"
+  | "defaultPosterLayoutOthers"
   | "defaultPosterLayout"
   | "defaultPosterShape"
   | "defaultQualityAnchor"
@@ -143,6 +144,7 @@ export type OpenPosterBrowserImplEditor = Pick<PosterEditorCtx,
   | "setNetworkLogoStyle"
   | "setNetworkLogoScale"
   | "setPosterFreshScope"
+  | "setPosterLayoutOthers"
   | "setPosterLayout"
   | "setPosterShape"
   | "setQualityAnchor"
@@ -243,6 +245,7 @@ export async function openPosterBrowserImpl(ed: OpenPosterBrowserImplEditor, p: 
     defaultNetworkLogoStyle,
     defaultNetworkLogoScale,
     defaultPosterFreshScope,
+    defaultPosterLayoutOthers,
     defaultPosterLayout,
     defaultPosterShape,
     defaultQualityAnchor,
@@ -325,6 +328,7 @@ export async function openPosterBrowserImpl(ed: OpenPosterBrowserImplEditor, p: 
     setNetworkLogoStyle,
     setNetworkLogoScale,
     setPosterFreshScope,
+    setPosterLayoutOthers,
     setPosterLayout,
     setPosterShape,
     setQualityAnchor,
@@ -526,6 +530,7 @@ export async function openPosterBrowserImpl(ed: OpenPosterBrowserImplEditor, p: 
     // Fresh apply scope dal mapping EFFETTIVO per formato (stessa regola
     // del layout sopra): la preferenza resta anche con Standard.
     setPosterFreshScope(resolveOpenPosterFreshScope(existing ?? null, (existing?.posterShape ?? defaultPosterShape) as PosterShape, defaultPosterFreshScope, landscapeDefaults ?? null))
+    setPosterLayoutOthers(resolveOpenPosterLayoutOthers(existing ?? null, (existing?.posterShape ?? defaultPosterShape) as PosterShape, defaultPosterLayoutOthers, landscapeDefaults ?? null))
     // Cornice stagionale dal mapping salvato (flat unico condiviso tra i
     // formati): esplicita segue il titolo, `none` sopprime la lista,
     // assente/invalida = Automatico (segue la lista di origine).
@@ -760,6 +765,7 @@ export async function openPosterBrowserImpl(ed: OpenPosterBrowserImplEditor, p: 
     } else {
       setPosterLayout(defaultPosterLayout)
       setPosterFreshScope(defaultPosterFreshScope)
+      setPosterLayoutOthers(defaultPosterLayoutOthers)
     }
     setPosterShape(openShape)
     // Task 3B2: landscape follows the profile override (applyFresh above

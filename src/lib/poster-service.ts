@@ -18,13 +18,15 @@ import { isNetworkFixedPosition } from "./network-follow"
 import { isLogoRelativePosition, type LogoRelativePosition, isActiveBottomAnchor, isActiveSeparateAnchor, anchorCol, bottomAnchoredBodyLeft, anchorRect, anchorRow, isAnchorPosition, type AnchorPosition } from "./badge-anchor"
 import { isActiveLogoAnchor, isTopLogoAnchor, type LogoAnchor, PORTRAIT_LOGO_TOP_OFFSET, SOFT_LOGO_BOTTOM_MARGIN_PCT, stackedLogoBottomMarginPct } from "./logo-layout"
 import { isNetworkStudio, shouldSuppressExtraTopBadgeForNetwork } from "./poster-badge"
-import { isPosterFreshScope, DEFAULT_POSTER_FRESH_SCOPE } from "./types"
+import { isPosterFreshScope, isSceneLayout, DEFAULT_POSTER_FRESH_SCOPE } from "./types"
+import { effectivePosterLayout } from "./poster-layout-resolve"
 import { isFullWidthGenreStyle, isRibbonRankingStyle, notchMaterialOf, isBottomSeparateRatingsStyle, columnNotchMaterialOf, isNotchSeparateRatingsStyle, isAgeBadgeStyle, isAwardBadgeMode, getSeparateRatingsStyleForShape, normalizeExtraBadgeStyleForRender, DEFAULT_AGE_BADGE_STYLE, DEFAULT_AWARD_BADGE_MODE, resolveSeparateBottomLight, isRingColumnStyle, isRingBottomStyle, ringVoteVariantOf, type SeparateBottomVariant, type AgeBadgeStyle, type AwardBadgeMode } from "./badge-styles"
 import { normalizeBadgeFont } from "./badge-svg-shared"
 import { type BadgeFrame, type BadgeFrames, frameAlignY, framedFlags, frameShapeApplies, frameShapeSpec, frameToPx, renderedFrameLayout } from "./badge-frame"
-import { isEffectiveFreshLayout, isFreshRank, prepareFreshReconstructedBackground, type FreshOverlayGeometry } from "./fresh-layout"
+import { isFreshRank, prepareFreshReconstructedBackground, type FreshOverlayGeometry } from "./fresh-layout"
 import { type CardOverlayGeometry } from "./card-layout"
-import { isEffectiveCardLayout } from "./card-layout-skins"
+import { isCardSkin } from "./card-layout-skins"
+import { composeScenePoster } from "./poster-scene-compose"
 import { type NetworkGeometry, type BadgeGeometryFamily, type BadgeGeometryBox, type BadgeGeometryItem } from "./badge-layout"
 import { type QualityBadgeGroupResult, renderQualityBadgeGroup } from "./quality-badges"
 export { isCornerAnchoredStyle, resolveTopBadgeStyle, genreBadgeConsumesAccent, topBadgeConsumesAccent, cornerRankTop, cornerAnchoredLeft, isNumberRightCorner, isTopBadgeNumberRightCorner, numberSharesComingSoonCorner, type NetworkGeometry, type BadgeGeometryReport, NETWORK_LOGO_SHIFT_Y, NETWORK_ABOVE_LOGO_LIFT, cornerNetworkAboveTitle, stackNetworkBelowCornerRank } from "./badge-layout"
@@ -210,11 +212,13 @@ export async function generatePosterBuffer(input: GenerationInput): Promise<Buff
   // rankingEnabled-gated sopra), mai l'appartenenza al catalogo.
   let freshOverlayGeo: FreshOverlayGeometry | null = null
   let cardOverlayGeo: CardOverlayGeometry | null = null
-  const isFresh = isEffectiveFreshLayout(
+  const paintedLayout = effectivePosterLayout(
     input.posterLayout,
     rawFreshScope,
+    input.posterLayoutOthers,
     topBadge?.type === "rank" ? topBadge.rank : null,
   )
+  const isFresh = paintedLayout === "fresh"
 
   // Card cover layouts ("provider-glass"/"nuvio"/"stremio", P5): same
   // decision point and same inputs as Fresh above — the shared
@@ -228,11 +232,8 @@ export async function generatePosterBuffer(input: GenerationInput): Promise<Buff
   // layout-specific branch — with the rankingEnabled-gated displayed rank
   // (no second rank derivation, no text-badge parsing, no extra fetch). The
   // Fresh 1..100 gate above is untouched.
-  const isCard = isEffectiveCardLayout(
-    input.posterLayout,
-    rawFreshScope,
-    topBadge?.type === "rank" ? topBadge.rank : null,
-  )
+  const isCard = isCardSkin(paintedLayout)
+  const sceneLayout = isSceneLayout(paintedLayout) ? paintedLayout : null
   // Whole-poster layout actually painted (ranked / fallback), decided ONCE
   // here: every family geometry below (genre, quality, separate, network,
   // logo) comes from the matching profile, so moving a badge in one layout
@@ -630,6 +631,16 @@ export async function generatePosterBuffer(input: GenerationInput): Promise<Buff
     topBadge = topBadge.type === "extra"
       ? { ...topBadge, label: upT(topBadge.label) }
       : { ...topBadge, label: upT(topBadge.label), ...(topBadge.ribbonLabel !== undefined ? { ribbonLabel: upT(topBadge.ribbonLabel) } : {}) }
+  }
+
+  // Layout "scena": composizione completa propria, nessun chrome standard.
+  if (sceneLayout) {
+    const kind = topBadge?.type ?? null
+    onBadgeGeometry?.({ canvasW: CW, canvasH: CH, layout: kind === "rank" ? "ranked" : "fallback", kind, locked: true, families: {}, fixedX: {}, items: [] })
+    return composeScenePoster(input, {
+      layout: sceneLayout, topBadge, showComingSoon, comingSoonLabel: upT(ribbonTextLabel), genreLabel, year,
+      network: rawLogoResult, CW, CH,
+    })
   }
 
   // -----------------------------------------------------------------------
@@ -1216,7 +1227,8 @@ export async function generatePosterBuffer(input: GenerationInput): Promise<Buff
     combinedTopOX, combinedTopOY, topRankLayer, famLayers, qualityDetachedInk, netGeo,
     relLogoTop, relLogoBottom, CH, onNetworkGeometry, topFixedActive, topAnchorActive,
     logoAnchorEff, logoFramed, topFramed: topFrameBox !== null && !!finalRankBadge, genreFramed: genreFrameBox !== null && !!genreBadgeRect, networkManual, qualityManual, separateManual, bottomManual, displaced, input,
-    composites, onBadgeGeometry,
+    composites,
+    onBadgeGeometry: onBadgeGeometry && (isFresh || isCard) ? (report) => onBadgeGeometry({ ...report, locked: true }) : onBadgeGeometry,
   }))
 
   // -----------------------------------------------------------------------

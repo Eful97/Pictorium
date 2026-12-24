@@ -1,6 +1,5 @@
 import { describe, it, expect, vi, afterEach } from "vitest"
 import { act, fireEvent, screen, waitFor } from "@testing-library/react"
-import userEvent from "@testing-library/user-event"
 import { HomeHero } from "@/components/HomeHero"
 import { HomeStatusStrip } from "@/components/HomeStatusStrip"
 import { renderWithCtx } from "@/__tests__/test-utils"
@@ -98,17 +97,6 @@ describe("HomeHero", () => {
     expect(screen.getByRole("slider")).toBeInTheDocument()
   })
 
-  it("style chips re-render the poster with the chosen badge style", async () => {
-    const fetchMock = stubPosterFetch()
-    const u = userEvent.setup()
-    renderWithCtx(<HomeHero />, { tmdbKey: "test-key" })
-    await waitFor(() => expect(posterFetchUrls(fetchMock)).toHaveLength(1))
-    expect(posterFetchUrls(fetchMock)[0]).toContain("layout=fresh")
-    await u.click(screen.getByRole("button", { name: /notch/i }))
-    await waitFor(() => expect(posterFetchUrls(fetchMock).some((s) => s.includes("layout=standard&rs=notch-crema&bs=notch-crema"))).toBe(true))
-    expect(screen.getByRole("button", { name: /notch/i })).toHaveAttribute("aria-pressed", "true")
-  })
-
   it("retired Badge Lab: no Lab link or route is exposed on the home hero", () => {
     stubPosterFetch()
     renderWithCtx(<HomeHero />)
@@ -117,17 +105,35 @@ describe("HomeHero", () => {
     expect(hrefs.some((h) => h.includes("/lab/badges") || h.includes("/presets"))).toBe(false)
   })
 
-  it("cycles the styles on its own and stops at the first interaction", async () => {
+  it("cycles every style on its own, without style buttons, even after the slider is used", async () => {
     vi.useFakeTimers()
     const fetchMock = stubPosterFetch()
     vi.stubGlobal("matchMedia", () => ({ matches: false, addEventListener: vi.fn(), removeEventListener: vi.fn() }))
+    renderWithCtx(<HomeHero />, {
+      tmdbKey: "test-key",
+      trending: [{ id: 100, media_type: "movie", title: "Movie A", name: "", poster_path: "/a.jpg", release_date: "2020-01-01", rank: 1 }],
+    })
+    // Solo pausa e le due frecce.
+    expect(screen.getAllByRole("button")).toHaveLength(3)
+    expect(screen.getByRole("button", { name: "ui.pauseAnimations" })).toBeInTheDocument()
+    fireEvent.pointerDown(screen.getByRole("slider"))
+    for (let i = 0; i < 7; i++) await act(async () => { await vi.advanceTimersByTimeAsync(3200) })
+    const urls = posterFetchUrls(fetchMock)
+    for (const layout of ["fresh", "player", "manifesto", "trittico", "museo"]) {
+      expect(urls.some((u) => u.includes(`layout=${layout}&layoutOthers=${layout}`))).toBe(true)
+    }
+    for (const rs of ["vetro", "notch-crema"]) expect(urls.some((u) => u.includes(`layout=standard&layoutOthers=standard&rs=${rs}`))).toBe(true)
+  })
+
+  it("arrows change the style both ways, also while paused", async () => {
+    const fetchMock = stubPosterFetch()
     renderWithCtx(<HomeHero />, { tmdbKey: "test-key" })
-    await act(async () => { await vi.advanceTimersByTimeAsync(3300) })
-    expect(posterFetchUrls(fetchMock).some((u) => u.includes("rs=vetro"))).toBe(true)
-    await act(async () => { fireEvent.click(screen.getByRole("button", { name: /notch/i })) })
-    const after = posterFetchUrls(fetchMock).length
-    await act(async () => { await vi.advanceTimersByTimeAsync(10000) })
-    expect(posterFetchUrls(fetchMock)).toHaveLength(after)
+    await waitFor(() => expect(posterFetchUrls(fetchMock)).toHaveLength(1))
+    fireEvent.click(screen.getByRole("button", { name: "ui.scrollPrev" }))
+    await waitFor(() => expect(posterFetchUrls(fetchMock).at(-1)).toContain("rs=notch-crema"))
+    fireEvent.click(screen.getByRole("button", { name: "ui.scrollNext" }))
+    fireEvent.click(screen.getByRole("button", { name: "ui.scrollNext" }))
+    await waitFor(() => expect(posterFetchUrls(fetchMock).at(-1)).toContain("layout=player"))
   })
 
   it("pause button stops the style rotation and is remembered", async () => {
@@ -141,7 +147,7 @@ describe("HomeHero", () => {
       await act(async () => { fireEvent.click(button()) })
       expect(button()).toHaveAttribute("aria-pressed", "true")
       await act(async () => { await vi.advanceTimersByTimeAsync(10000) })
-      expect(posterFetchUrls(fetchMock).some((u) => u.includes("rs=vetro"))).toBe(false)
+      expect(posterFetchUrls(fetchMock).some((u) => u.includes("layout=player"))).toBe(false)
 
       unmount()
       renderWithCtx(<HomeHero />, { tmdbKey: "test-key" })
@@ -202,7 +208,7 @@ describe("HomeHero", () => {
     expect(container.querySelector(".hero-before")?.getAttribute("src")).toContain("/w500/a.jpg")
   })
 
-  it("has no open-in-editor button: the hero only shows the comparison and style chips", () => {
+  it("has no open-in-editor button: the hero only shows the comparison", () => {
     stubPosterFetch()
     renderWithCtx(<HomeHero />)
     expect(screen.queryByRole("button", { name: "Apri nell'editor" })).toBeNull()

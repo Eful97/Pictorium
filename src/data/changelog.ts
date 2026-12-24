@@ -34,6 +34,10 @@ export const CHANGELOG: ChangelogRelease[] = [
     date: "2026-12-24",
     title: "Release 2.0.7",
     items: [
+      { type: "feature", text: "Six new poster layouts: Player, Museum, Triptych, Arch, Manifesto and Film. They work for every title, ranked or not, in portrait and landscape. They show up to five ratings and every quality logo you enabled" },
+      { type: "feature", text: "All layouts, including Fresh and Card, are now picked in one Layout section in Settings > Badge, with one layout for ranked titles and a fallback layout for all the others. Elements can be moved only in the Standard layout" },
+      { type: "feature", text: "The preset builder asks which layout you want, and the preset gallery has six new ready looks, one for each new layout" },
+      { type: "feature", text: "The home page poster now cycles through the new layouts too, with arrows to move between looks" },
       { type: "feature", text: "You can now add your own OMDb key in your space or in Settings to fill in missing IMDb, Rotten Tomatoes and Metacritic ratings" },
       { type: "feature", text: "You can now choose IMDb as the plot source for movies and series. It needs an OMDb key and plots are in English only" },
       { type: "feature", text: "The plot and thumbnail source pickers in Settings now show each service's logo" },

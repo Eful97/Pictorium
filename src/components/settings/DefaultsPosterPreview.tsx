@@ -150,6 +150,7 @@ interface DefaultsPosterPreviewProps {
     defaultPosterShape: import("@/lib/types").PosterShape
     defaultPosterLayout: import("@/lib/types").PosterLayout | null
     defaultPosterFreshScope: import("@/lib/types").PosterFreshScope | null
+    defaultPosterLayoutOthers: import("@/lib/types").PosterOtherLayout | null
     defaultLogoAlign: "left" | "center" | null
     defaultSashOrder: readonly import("@/lib/badge-priority").SashBucket[]
     landscape: import("@/lib/server-defaults").LandscapeServerDefaults | null
@@ -404,6 +405,7 @@ export function buildDefaultsPreviewUrlFromEditor(
       defaultPosterShape: ed.defaultPosterShape,
       defaultPosterLayout: ed.defaultPosterLayout,
       defaultPosterFreshScope: ed.defaultPosterFreshScope,
+      defaultPosterLayoutOthers: ed.defaultPosterLayoutOthers,
       defaultLogoAlign: ed.defaultLogoAlign,
       defaultDateFormat: ed.defaultDateFormat,
       defaultGenreTopWhenFree: ed.defaultGenreTopWhenFree,
@@ -456,6 +458,7 @@ export function DefaultsPosterPreview({ compact, floating, suspended, previewSha
   // Alignment grid (per viewer, browser-only): overlay + snapping while dragging.
   const [dragGrid, setDragGrid] = useState(false)
   const [modeSlot, setModeSlot] = useState<HTMLElement | null>(null)
+  const [layoutLocked, setLayoutLocked] = useState(false)
   useEffect(() => {
     setDragGrid(readDragGrid())
   }, [])
@@ -701,6 +704,7 @@ export function DefaultsPosterPreview({ compact, floating, suspended, previewSha
     ed.defaultPosterShape,
     ed.defaultPosterLayout,
     ed.defaultPosterFreshScope,
+    ed.defaultPosterLayoutOthers,
     ed.defaultLogoAlign,
     ed.defaultDateFormat,
     ed.defaultGenreTopWhenFree,
@@ -1005,7 +1009,7 @@ export function DefaultsPosterPreview({ compact, floating, suspended, previewSha
             <div className="flex items-center justify-center gap-2 flex-wrap w-full px-11">
               {/* GROUP vs ITEM level: the explicit target switch of the
                   editor (two labelled buttons, one active mode at a time). */}
-              <div
+              {!layoutLocked && <div
                 role="group"
                 aria-label={t("ui.badgeTargetLevel")}
                 data-testid="defaults-preview-target-level"
@@ -1025,16 +1029,16 @@ export function DefaultsPosterPreview({ compact, floating, suspended, previewSha
                     {t(level === "group" ? "ui.badgeTargetGroups" : "ui.badgeTargetItems")}
                   </button>
                 ))}
-              </div>
+              </div>}
               <div ref={setModeSlot} />
-              <DragGridToggle
+              {!layoutLocked && <DragGridToggle
                 enabled={dragGrid}
                 onToggle={() => {
                   const next = !dragGrid
                   setDragGrid(next)
                   writeDragGrid(next)
                 }}
-              />
+              />}
               {renderRankSwitch("zoom")}
             </div>
           )}
@@ -1055,12 +1059,14 @@ export function DefaultsPosterPreview({ compact, floating, suspended, previewSha
                   previewUrl={debouncedUrl}
                   shape={isLandscape ? "landscape" : "poster"}
                   enabled
-                  gridOn={dragGrid}
+                  gridOn={dragGrid && !layoutLocked}
                   modeSlot={modeSlot}
+                  onLocked={setLayoutLocked}
                   targetLevel={targetLevel}
                   adapter={isThumbnail ? thumbnailGeometryAdapter : undefined}
                 />
               </div>
+              {layoutLocked && <p className="text-xs text-zinc-400" data-testid="layout-locked-hint">{t("ui.layoutLocked")}</p>}
             </>
           ) : (
             <button
