@@ -420,7 +420,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<RouteP
   let ratingAbort: AbortController | null = null
   let showBadges = true
   let rankingBadges = true
-  const sessionLang = canonicalLang || mapping?.language || posterRegion.lang2
+  const sessionLang = canonicalLang || posterRegion.lang2
 
   const queryPoster = hardenedParams.get("poster")
   const queryLogo = hardenedParams.get("logo")
@@ -457,7 +457,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<RouteP
     configOverride?.ratingSources,
     sd.ratingSources,
   )
-  const t = createT(canonicalLang || mapping?.language || posterRegion.lang2)
+  const t = createT(canonicalLang || posterRegion.lang2)
 
   // 4b. Rami di risoluzione (resolve-sources.ts): query > mapping > automatico.
   const sourceCtx: SourceResolutionContext = {
@@ -668,7 +668,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<RouteP
       // over the saved mapping; a downgraded preview resolves as non-preview.
       isPreview,
       // Fix L32: lingua per la risoluzione delle label prefissate (__badge.*).
-      lang: canonicalLang || mapping?.language || posterRegion.lang2,
+      lang: canonicalLang || posterRegion.lang2,
     })
     const {
       badgeStyle, rankingBadgeStyle, qualityBadgeStyle, qualityGroupLayout, badgeFont, uppercaseBottom, genreSeparator, genreStarTone, uppercaseTop, sepColor,
@@ -739,7 +739,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<RouteP
 
     // TTL effimero per i render degradati (vedi freshness.ts).
     const ephemeral = resolveEphemeralPolicy({
-      mediaType, tmdbId, mapping, sd, hardenedParams, canonicalLang, posterRegion, t, demoSamples,
+      mediaType, tmdbId, sd, hardenedParams, canonicalLang, posterRegion, t, demoSamples,
       badgesEnabled, rankingEnabled, badgeQuality, ageBadge, preRelease, queryExtra, sashOrder,
       disabledContentTags, qQualityParam, liveQualityResult, ageCert, wikidataResult,
       effectiveCustomUrl, originalBase, preDigital, preJw, preReleaseDetected: preShown, finalRank, animeRankResult,
@@ -770,7 +770,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<RouteP
       minQuality, badgeQuality, demoSamples, neutralSample,
     }, titleMeta)
 
-    const locale = canonicalLang || mapping?.language || posterRegion.lang2
+    const locale = canonicalLang || posterRegion.lang2
     // Formato data badge "in uscita": query `df` > default utente > `locale`
     // (fail-closed: valori ignoti o assenti = comportamento storico).
     const dateFormat = parseDateFormat(hardenedParams.get("df") ?? sd.dateFormat ?? null) ?? "locale"

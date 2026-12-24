@@ -4,14 +4,16 @@ import { useEffect, useRef } from "react"
 import { setLang as setI18nLang, isDictionaryLoaded } from "../i18n"
 import { loadLanguage } from "../i18n-loader"
 import { isSupportedUiLang, defaultRegionForLang, uiLangFromBrowser } from "../regions"
-import { syncUiLangDefault } from "../save-defaults"
+import { reconcileUiLang, storeAdoptedUiLang, syncUiLangDefault } from "../save-defaults"
+import { SERVER_DEFAULTS_EVENT, type ServerDefaultsEventDetail } from "../useDefaults"
 import type { PosterEditorCtx } from "../contexts/PosterEditorContext"
 
 /**
  * UI language lifecycle: the one-time init from storage (dictionary loaded
- * before the commit) and the picker action, which also aligns the default
- * chart region unless the user changed it meanwhile. Only the latest
- * resolved request commits.
+ * before the commit), the alignment with the language saved in the space and
+ * the picker action. The first pick also sets the default chart region, unless
+ * the user changed it meanwhile; later picks never touch the country. Only the
+ * latest resolved request commits.
  */
 export function useUiLanguageActions({ safeGetItem, safeSetItem, setLang, setShowLangPicker, editorCtx }: {
   safeGetItem: (key: string) => string | null
@@ -95,9 +97,36 @@ export function useUiLanguageActions({ safeGetItem, safeSetItem, setLang, setSho
     }
   }, [safeGetItem, setLang, setShowLangPicker])
 
+  // Space defaults loaded: adopt the language saved there (new browser, or
+  // changed on another device), or send the one the server never received.
+  useEffect(() => {
+    const onServerDefaults = (event: Event) => {
+      const { lang: serverLang } = (event as CustomEvent<ServerDefaultsEventDetail>).detail
+      const pickAtStart = safeGetItem("preferred_lang")
+      void (async () => {
+        const code = await reconcileUiLang(serverLang)
+        const superseded = () => !langMountedRef.current || safeGetItem("preferred_lang") !== pickAtStart
+        if (!code || superseded()) return
+        const id = ++langRequestRef.current
+        if (!isDictionaryLoaded(code)) await loadLanguage(code)
+        if (superseded() || langRequestRef.current !== id) return
+        setLang(code)
+        setI18nLang(code)
+        storeAdoptedUiLang(code)
+        // First visit on this browser: the space is already set up.
+        if (!isSupportedUiLang(pickAtStart)) setShowLangPicker(false)
+      })().catch(() => { /* dictionary not loaded: keep the active language, retried at the next load */ })
+    }
+    window.addEventListener(SERVER_DEFAULTS_EVENT, onServerDefaults)
+    return () => window.removeEventListener(SERVER_DEFAULTS_EVENT, onServerDefaults)
+  }, [safeGetItem, setLang, setShowLangPicker])
+
   const pickLang = (l: string) => {
     if (!isSupportedUiLang(l)) return
     const code = l.toLowerCase()
+    // Only the very first pick suggests a country: afterwards it is the
+    // user's own choice and a language change must leave it alone.
+    const firstPick = !isSupportedUiLang(safeGetItem("preferred_lang"))
     // Snapshot the default region at request time: the wizard picks the chart
     // region right after the language while the dictionary is still loading.
     // A manual change in between must survive the delayed commit.
@@ -109,7 +138,7 @@ export function useUiLanguageActions({ safeGetItem, safeSetItem, setLang, setSho
       void syncUiLangDefault(code)
       // A manual region change since the request wins over the language
       // default: skip only the region write, lang/global/storage still commit.
-      if (defaultRegionLiveRef.current !== requestedRegion) return
+      if (!firstPick || defaultRegionLiveRef.current !== requestedRegion) return
       const matchingRegion = defaultRegionForLang(code, requestedRegion)
       if (matchingRegion) {
         editorCtx.setDefaultRegion(matchingRegion)

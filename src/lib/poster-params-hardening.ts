@@ -448,7 +448,7 @@ const POSTER_LANG_BY_LOWER: ReadonlyMap<string, string> = (() => {
 /**
  * `lang`: canonical language tag (exact spelling first, then a unique
  * case-insensitive match). An unknown tag collapses onto absent: the render
- * falls back to `mapping.language` > region language (the same fallback as no
+ * falls back to the saved UI language > region language (the same fallback as no
  * `lang=` at all), so a garbage tag can neither fragment the cache nor repaint
  * another request's entry.
  */

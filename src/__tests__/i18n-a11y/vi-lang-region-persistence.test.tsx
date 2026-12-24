@@ -110,13 +110,7 @@ describe("vi lang/region persistence (real PictoriumRoot)", () => {
     expect(editorRegion).toBe("US")
     expect(localStorage.getItem("preferred_lang")).toBeNull()
 
-    // A supported language still selects its national chart.
-    await act(async () => { ctx!.pickLang("fr") })
-    await vi.waitFor(() => expect(ctx!.lang).toBe("fr"))
-    await flush()
-    expect(editorRegion).toBe("FR")
-
-    // Vietnamese has no national chart: select and persist global rankings.
+    // First pick, no national chart for Vietnamese: select and persist global rankings.
     await act(async () => { ctx!.pickLang("vi") })
     await vi.waitFor(() => expect(ctx!.lang).toBe("vi"))
     await flush()

@@ -74,6 +74,11 @@ export const CHANGELOG: ChangelogRelease[] = [
       { type: "fix", text: "The addresses of your custom lists are now sent only to people who can edit the server settings" },
       { type: "fix", text: "An extremely long custom list address can no longer slow down the server" },
       { type: "fix", text: "The Brazilian Portuguese interface reads better and has fewer texts left in English, thanks to replicant026" },
+      { type: "feature", text: "The preset builder now has Enable all and IMDb only buttons when you choose the rating sources" },
+      { type: "feature", text: "Upcoming and New badges are now turned on and off only in Tags and Networks. Your previous choices are kept" },
+      { type: "fix", text: "The language and country you choose no longer change by themselves: posters keep your language even when the saved artwork is in another one, and changing the language later leaves your chart country alone" },
+      { type: "fix", text: "Settings and catalogs changed on one device now show up on your other devices, instead of being replaced by an older copy" },
+      { type: "fix", text: "A new browser now starts in the language saved in your space" },
     ],
   },
   {

@@ -74,7 +74,7 @@ export async function prepareRenderBase(
   const detailsRecovery = needsDetailsRecovery
     ? (async () => {
       const apiKey = effTmdbKey
-      const preferredLang = canonicalLang || mapping?.language || posterRegion.lang2
+      const preferredLang = canonicalLang || posterRegion.lang2
       // F6: anche il refetch dei dettagli TV riusa la session cache.
       // Un singolo retry sul fallimento transitorio (cold-start
       // upstream): senza dettagli saltano studio/network badge e il

@@ -131,7 +131,7 @@ describe("real toggles inside disclosures", () => {
 })
 
 describe("families stay on the child cards", () => {
-  it("Classifica card comes first; overlay keeps info+quality, style genre/extra, base info/ratings", async () => {
+  it("Classifica card comes first; overlay keeps pre+quality, style genre/extra, base info/ratings", async () => {
     renderBadge()
     await act(async () => {})
     const fams = (id: string) =>
@@ -144,7 +144,7 @@ describe("families stay on the child cards", () => {
     expect(classifica.getAttribute("data-preview-family")).toBe("rank")
     expect(fams("overlay")).not.toContain("rank")
     // Bodies stay mounted when collapsed, so families are queryable any time.
-    expect(fams("overlay")).toContain("info")
+    expect(fams("overlay")).toContain("pre")
     expect(fams("overlay")).toContain("quality")
     // Preset-first: the builtin preset card (auto family) sits above the
     // groups; the style group keeps its genre card plus the standalone extra

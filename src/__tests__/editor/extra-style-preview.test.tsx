@@ -243,7 +243,7 @@ describe("extra preview family prioritizes the extra-bucket sample", () => {
       JSON.stringify({
         defaultExtraBadgeStyle: "bordo",
         defaultSashOrder: [...DEFAULT_SASH_ORDER],
-        landscape: { sashOrder: ["award"] },
+        landscape: { sashOrder: ["award", "upcoming", "new"] },
       }),
     )
     renderPreview({ previewFamily: "extra", previewShape: "portrait" })

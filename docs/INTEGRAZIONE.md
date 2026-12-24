@@ -118,7 +118,7 @@ path `https://image.tmdb.org/t/p/...` (o `file_path` TMDB).
 | `ac` | colore hex | auto | Override colore accent (altrimenti campionato dall'artwork). |
 | `tl` | `1`/`0` | auto | Modalità testo top-light. Omettilo per farla calcolare al server dalla luminanza. |
 | `pre` | `1` | off | Effetto pre-digitale (velo scuro + nastro "Coming Soon"), per i film e per le serie non ancora uscite, default OFF. I film già usciti in sala mostrano solo il badge centrato "Al cinema" (niente velo, niente sfocatura). |
-| `lang` | es. `it`, `en` | `it` | Lingua di artwork/metadati. |
+| `lang` | es. `it`, `en` | lingua salvata, altrimenti quella del paese classifiche | Lingua di artwork/metadati/etichette. La lingua della locandina di un titolo salvato non la cambia mai. |
 | `region` | es. `IT`, `US` | default server | Regione classifiche JustWatch (ranking, qualità, pre-release). |
 | `title` | testo (≤ 200) | — | **Invialo.** Titolo usato per il match JustWatch (qualità + pre-release). Senza, il match ripiega su valori generici e degrada. |
 | `rd`/`fad` | `YYYY-MM-DD` | — | Data release / prima messa in onda complete. Meglio di `year` (il solo anno diventa 1º gennaio e può mancare la finestra theatrical del pre-release). |
