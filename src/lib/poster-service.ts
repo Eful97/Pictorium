@@ -637,7 +637,7 @@ export async function generatePosterBuffer(input: GenerationInput): Promise<Buff
   // -----------------------------------------------------------------------
   // Anime ranking: il badge anime mostra il numero grande con "anime" sotto.
   // Rilevato quando il topBadge è un rank derivato da animeRankResult.
-  const { netFrame, qualFrame, topFrame, genreFrame, sepFrame, genreBadgeKey, genreLight, genreTypeIcon, rankBadgeKey, isRankDetached, isAnimeRank, qualityBadgeKey, effectiveQuality, effQualityBadgeStyle, effectiveFormats, effQualityTopLight, hasAgeBadge, ageText, effAgeBadgeStyle, itemTransformsForQuality, effQualityGroupLayout, notchEdge, notchEdgeAuto, comingSoonKey, effComingSoonLabel, effComingSoonSide, effTopBadgeScale, effQualityGroupScale, netRel, qualityRel, bottomRel, topRel, bottomAnchorEff, combinedGenreOX, genreAtTop, combinedGenreOY, bottomManual, topBadgeStyle, combinedTopOX, topAnchorActive, topBadgeAnchorEff, combinedTopOY, topFixedActive, topRightAnchored, qualityAnchorEff, groupNotch, qualityManual, effectiveItemTransforms, separateItemKey, itemTransformsForSeparate, isExtraTopBadge, isRankNetflixRibbonStyle } = resolveBadgePlacement({
+  const { netFrame, qualFrame, topFrame, genreFrame, sepFrame, genreBadgeKey, genreLight, genreTypeIcon, rankBadgeKey, isRankDetached, isAnimeRank, qualityBadgeKey, effectiveQuality, effQualityBadgeStyle, effectiveFormats, effQualityTopLight, hasAgeBadge, ageText, effAgeBadgeStyle, itemTransformsForQuality, effQualityGroupLayout, notchEdge, qualityGroupSide, notchEdgeAuto, comingSoonKey, effComingSoonLabel, effComingSoonSide, effTopBadgeScale, effQualityGroupScale, netRel, qualityRel, bottomRel, topRel, bottomAnchorEff, combinedGenreOX, genreAtTop, combinedGenreOY, bottomManual, topBadgeStyle, combinedTopOX, topAnchorActive, topBadgeAnchorEff, combinedTopOY, topFixedActive, topRightAnchored, qualityAnchorEff, groupNotch, qualityManual, effectiveItemTransforms, separateItemKey, itemTransformsForSeparate, isExtraTopBadge, isRankNetflixRibbonStyle } = resolveBadgePlacement({
     topBadge, animeRankResult, rankingBadgeStyle, extraBadgeStyle, extraBadgeScale, topBadgeScale,
     extraBadgeOffsetX, topBadgeOffsetX, extraBadgeOffsetY, topBadgeOffsetY, badgeQuality, quality,
     videoFormats, ageLabel, badgesEnabled, qualityBadgeStyle, ageBadgeStyle, rawQualityGroupLayout,
@@ -698,7 +698,7 @@ export async function generatePosterBuffer(input: GenerationInput): Promise<Buff
           || coalesceBadgeRender(qualityBadgeKey, async () => {
               // Gruppo con qualità/formati/stile-età EFFETTIVI (legacy-gated):
               // con bq=0 l'age-only non resuscita il tech stack disabilitato.
-              const res = await renderQualityBadgeGroup(effectiveQuality ?? null, effQualityBadgeStyle, effectiveFormats, badgePw, effQualityTopLight, badgeFont, hasAgeBadge ? ageText : null, effAgeBadgeStyle, itemTransformsForQuality, effQualityGroupLayout, notchEdge, qualFrame && !groupNotch ? { w: (qualFrame.w * CW) / 1000, h: (qualFrame.h * CH) / 1000 } : null)
+              const res = await renderQualityBadgeGroup(effectiveQuality ?? null, effQualityBadgeStyle, effectiveFormats, badgePw, effQualityTopLight, badgeFont, hasAgeBadge ? ageText : null, effAgeBadgeStyle, itemTransformsForQuality, effQualityGroupLayout, notchEdge, qualFrame && !groupNotch ? { w: (qualFrame.w * CW) / 1000, h: (qualFrame.h * CH) / 1000 } : null, qualityGroupSide)
               if (res) cacheSet(qualityBadgeKey, res, ["badge"], BADGE_CACHE_TTL)
               return res
             }))

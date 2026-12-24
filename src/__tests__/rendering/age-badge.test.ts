@@ -583,10 +583,9 @@ describe("renderQualityBadgeGroup age style + order (quality, age, formats)", ()
     expect(std).not.toBeNull()
     expect(ko).not.toBeNull()
     expect(ko!.png.equals(std!.png)).toBe(false)
-    // Knockout tag body is opaque white: middle rows average near-white.
+    // Knockout tag body is opaque near-white: rows above the inked glyphs.
     const rows = await rowBrightness(ko!.png)
-    const mid = Math.floor(rows.length / 2)
-    expect(bandMean(rows, mid - 2, mid + 3)).toBeGreaterThan(180)
+    expect(bandMean(rows, TOP_SHADOW_PAD + 3, TOP_SHADOW_PAD + 6)).toBeGreaterThan(180)
   })
 
   it("defaults to standard when the style is absent or invalid", async () => {

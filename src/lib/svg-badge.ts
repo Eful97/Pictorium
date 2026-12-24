@@ -480,7 +480,7 @@ export async function renderQualityNakedBadge(
  * Renders the `knockout` quality tag: opaque white rounded tag with the
  * tier glyphs cut out (transparent). Same 17px base and box model as the
  * standard pill, so scale/offset/anchor math downstream is unchanged;
- * the mask glyphs render oversized (~1.35x) inside the unchanged box.
+ * the mask glyphs render oversized (1.28x) inside the unchanged box.
  * `targetW` pins the visible box to the group column (glyph font reduced to
  * fit long labels), never stretching the tag.
  */
@@ -499,14 +499,9 @@ export async function renderQualityKnockoutBadge(
 }
 
 /**
- * Renders the age `knockout` style (age ONLY): opaque white tag with the
- * label glyphs cut out (transparent, poster shows through — see
- * `buildAgeKnockoutSvg`). Same 17px base and box model as the quality
- * knockout, so scale/offset/anchor math downstream is unchanged; unlike
- * the shared quality knockout the mask glyphs render at the normal base
- * `fs` (no oversize) inside a roomier box. `targetW` pins the visible box to
- * the group column, reducing the glyph font for long labels. The shared
- * quality knockout (`renderQualityKnockoutBadge`) is untouched.
+ * Renders the age `knockout` style: same recipe as the quality tag with
+ * roomier padding (`buildAgeKnockoutSvg`). `targetW` pins the visible box to
+ * the group column, reducing the glyph font for long labels.
  */
 export async function renderAgeKnockoutBadge(
   label: string,

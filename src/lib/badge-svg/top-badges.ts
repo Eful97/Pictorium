@@ -15,13 +15,13 @@ export const KNOCKOUT_SHADOW_FILTER = `<filter id="kos" x="-20%" y="-20%" width=
 
 
 /**
- * Ink opacity of the `knockout` glyphs (quality tier and A/V marks): 70%
+ * Ink opacity of the `knockout` glyphs (quality tier):
  * black painted OVER the artwork that stays visible through the tag cut-out.
  * Painting it on the opaque white body instead would only blend with white,
  * losing every artwork contribution; this way the letters read as stable dark
- * ink while the poster still contributes 30% of the final color.
+ * ink while the poster still contributes the remaining 45% of the final color.
  */
-export const KNOCKOUT_INK_OPACITY = 0.70
+export const KNOCKOUT_INK_OPACITY = 0.55
 
 
 /** Box del tag `knockout` su cui disegnare l'alone esterno. */

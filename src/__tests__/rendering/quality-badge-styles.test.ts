@@ -14,6 +14,7 @@ import {
   avPlateGlyphBox,
   qualityIconReferenceWidth,
   AV_COMBO_ICON_PATH,
+  knockoutLogoWidth,
   AV_COMBO_SHORT_LABEL,
   videoFormatShortLabel,
   AV_PLATE_GLYPH_INSET_FACTOR,
@@ -29,7 +30,7 @@ import {
   gradientMarkStops,
   tierAssetPlateGeometry,
 } from "@/lib/quality-badge-styles"
-import { buildQualityKnockoutSvg, buildQualityBadgeSvg, buildAgeEmphasisSvg, buildGradientMarkSvg, badgeBoxHeight, TOP_SHADOW_PAD, AGE_NOVA_BODY_BOTTOM, AGE_NOVA_BODY_TOP, AGE_NOVA_BORDER_BOTTOM, AGE_NOVA_BORDER_TOP, AGE_NOVA_INK, AGE_NOVA_SKEW_X, GRADIENT_MARK_FONT_WEIGHT } from "@/lib/badge-svg-shared"
+import { buildQualityKnockoutSvg, KNOCKOUT_BG, KNOCKOUT_INK_OPACITY, KNOCKOUT_RADIUS_FACTOR, buildQualityBadgeSvg, buildAgeEmphasisSvg, buildGradientMarkSvg, badgeBoxHeight, TOP_SHADOW_PAD, AGE_NOVA_BODY_BOTTOM, AGE_NOVA_BODY_TOP, AGE_NOVA_BORDER_BOTTOM, AGE_NOVA_BORDER_TOP, AGE_NOVA_INK, AGE_NOVA_SKEW_X, GRADIENT_MARK_FONT_WEIGHT } from "@/lib/badge-svg-shared"
 import { KNOWN_VIDEO_FORMATS, FORMAT_ICON_PATHS, type VideoFormat } from "@/lib/av-specs"
 import { BADGE_ITEM_QUALITY_AGE, BADGE_ITEM_QUALITY_COMBO, BADGE_ITEM_QUALITY_TIER, homeIdForPainted, qualityFormatItemId } from "@/lib/badge-item-transforms"
 import { mappingSchema, mappingUpdateSchema } from "@/lib/validation"
@@ -266,44 +267,6 @@ async function diffBbox(a: Buffer, b: Buffer): Promise<{ w: number; h: number; x
     }
   }
   return x1 < 0 ? null : { w: x1 - x0 + 1, h: y1 - y0 + 1, x0, y0 }
-}
-
-/**
- * Statistiche del tag knockout `boxH × tagW` su una cella GIÀ ritagliata al
- * solo tag (senza shadow pad): pixel davvero trasparenti, semi-trasparenti e
- * corpo bianco opaco, misurati SOLO dentro il rettangolo arrotondato (angoli
- * esclusi: lì il trasparente è il box, non il ritaglio).
- */
-async function tagCutoutStats(png: Buffer, tagW: number, boxH: number) {
-  const { data, info } = await sharp(png).ensureAlpha().raw().toBuffer({ resolveWithObject: true })
-  const ox = 2
-  const oy = 2
-  const W = tagW - 4
-  const H = boxH - 4
-  const r = Math.round(boxH * 0.30)
-  const inside = (x: number, y: number): boolean => {
-    const cx = Math.min(Math.max(x, ox + r), ox + W - r)
-    const cy = Math.min(Math.max(y, oy + r), oy + H - r)
-    return (x - cx) ** 2 + (y - cy) ** 2 <= r * r
-  }
-  let clear = 0
-  let partial = 0
-  let ink = 0
-  let white = 0
-  for (let y = oy; y < oy + H; y++) {
-    for (let x = ox; x < ox + W; x++) {
-      if (!inside(x, y)) continue
-      const i = (y * info.width + x) * 4
-      const a = data[i + 3]
-      if (a === 0) clear++
-      if (a < 200) partial++
-      // Quality-knockout glyphs: 70% black ink over the artwork (alpha ~178,
-      // RGB ~0), never an opaque white body pixel.
-      if (Math.abs(a - 0.70 * 255) <= 4 && Math.max(data[i], data[i + 1], data[i + 2]) < 30) ink++
-      if (a > 200 && data[i] > 200 && data[i + 1] > 200 && data[i + 2] > 200) white++
-    }
-  }
-  return { clear, partial, ink, white }
 }
 
 /** Asset A/V shipped nell'ordine di formato + la lockup unita DV · Atmos. */
@@ -582,31 +545,34 @@ describe("quality A/V mark width normalization", () => {
     expect(premiumGroup!.png.equals(colorGroup!.png)).toBe(false)
   }, 60000)
 
-  it("knockout: white 4K-width tag with a 70% black ink glyph for every mark, polarity-independent", async () => {
+  it("knockout: bare logo at its own width for every mark, ink follows the polarity", async () => {
     const svc = await import("@/lib/poster-service")
     for (const pw of [380, 500]) {
       const fs = Math.round(Math.max(17 * pw / 380, 10))
-      const boxH = badgeBoxHeight(fs)
-      // Il tag resta quello del tier knockout (larghezza visibile 4K).
       const tagW = buildQualityKnockoutSvg("4K", fs, "inter").w - TOP_SHADOW_PAD * 2
       for (const mark of AV_MARKS) {
-        const dark = await svc.renderQualityBadgeGroup("4K", "knockout", mark.formats, pw, false)
-        const light = await svc.renderQualityBadgeGroup("4K", "knockout", mark.formats, pw, true)
-        expect(dark, `${mark.key}/${pw}`).not.toBeNull()
-        expect(light, `${mark.key}/${pw}`).not.toBeNull()
-        const cellDark = await groupCell(dark!, dark!.items.length - 1)
-        const cellLight = await groupCell(light!, light!.items.length - 1)
-        const item = dark!.items[dark!.items.length - 1]
-        expect(item.w - TOP_SHADOW_PAD * 2, `${mark.key}/${pw} tag width`).toBe(tagW)
-        expect(item.h - TOP_SHADOW_PAD * 2, `${mark.key}/${pw} tag height`).toBe(boxH)
-        // Cut-out filled with the 70% black quality ink (alpha ~178, RGB ~0):
-        // the glyph stays dark while the artwork below keeps its 30% share,
-        // and the tag body remains opaque white.
-        const cut = await tagCutoutStats(cellDark, tagW, boxH)
-        expect(cut.ink, `${mark.key}/${pw} ink glyph`).toBeGreaterThan(20)
-        expect(cut.white, `${mark.key}/${pw} white tag body`).toBeGreaterThan(500)
-        // Il tag bianco non dipende dalla polarità del fondo.
-        expect(cellDark.equals(cellLight), `${mark.key}/${pw} polarity`).toBe(true)
+        const ink = avMarkInkBox(mark.icon)!
+        const width = knockoutLogoWidth(mark.icon, tagW, badgeBoxHeight(fs))!
+        for (const topLight of [false, true]) {
+          const group = await svc.renderQualityBadgeGroup("4K", "knockout", mark.formats, pw, topLight)
+          const tag = `${mark.key}/${pw}/${topLight}`
+          expect(group, tag).not.toBeNull()
+          const item = group!.items[group!.items.length - 1]
+          expect(item.w - TOP_SHADOW_PAD * 2, `${tag} width`).toBe(width)
+          expect(item.h - TOP_SHADOW_PAD * 2, `${tag} aspect`).toBe(Math.round(width * (ink.h / ink.w)))
+          // No plate: most of the cell shows the poster.
+          const { data } = await sharp(await groupCell(group!, group!.items.length - 1)).ensureAlpha().raw().toBuffer({ resolveWithObject: true })
+          let white = 0
+          let black = 0
+          for (let k = 0; k < data.length; k += 4) {
+            if (data[k + 3] <= 240) continue
+            if (data[k] > 220) white++
+            else if (data[k] < 30) black++
+          }
+          expect(topLight ? black : white, `${tag} ink`).toBeGreaterThan(20)
+          expect(topLight ? white : black, `${tag} no opposite ink`).toBe(0)
+          expect((white + black) / (data.length / 4), `${tag} no plate`).toBeLessThan(0.7)
+        }
       }
     }
   }, 60000)
@@ -789,7 +755,7 @@ describe("quality knockout tag", () => {
   it("builds a masked white tag with no stroke or gradient", () => {
     expect(buildQualityKnockoutSvg("4K", 17).svg).toContain("<mask")
     const { svg, w, h } = buildQualityKnockoutSvg("4K", 17)
-    expect(svg).toContain('fill="#ffffff"')
+    expect(svg).toContain(`fill="${KNOCKOUT_BG}"`)
     expect(svg).toContain('fill="#000000"')
     expect(svg).toContain("4K")
     expect(svg).not.toContain("stroke")
@@ -800,10 +766,10 @@ describe("quality knockout tag", () => {
     const std = buildQualityBadgeSvg("4K", 17, "", "", false)
     expect(w).toBe(std.w)
     expect(h).toBe(std.h)
-    expect(svg).toContain('font-size="23"')
-    // Pinned textLength follows the oversized glyphs (30 > base 22), so
-    // the cutout fills the interior instead of the old small glyphs.
-    expect(svg).toContain('textLength="30"')
+    expect(svg).toContain('font-size="22"')
+    // Compact extra-bold run: no tracking on the pinned length.
+    expect(svg).toContain('font-weight="900"')
+    expect(svg).not.toContain("letter-spacing")
   })
 
   it("keeps the tag box for every tier while oversizing the mask glyphs", () => {
@@ -813,14 +779,14 @@ describe("quality knockout tag", () => {
         const std = buildQualityBadgeSvg(tier, 17, "", "", false, font)
         expect(ko.w).toBe(std.w)
         expect(ko.h).toBe(std.h)
-        // Mask glyphs render at ~1.35x the box font, never the box size.
-        expect(ko.svg).toContain('font-size="23"')
+        // Mask glyphs render at 1.28x the box font, never the box size.
+        expect(ko.svg).toContain('font-size="22"')
         expect(ko.svg).not.toContain('font-size="17"')
       }
     }
   })
 
-  it("rasterizes the 70% black ink glyphs over an opaque white tag (mask support)", async () => {
+  it("rasterizes the black ink glyphs over an opaque white tag (mask support)", async () => {
     const { renderQualityKnockoutBadge, renderQualityBadge } = await import("@/lib/svg-badge")
     const pw = 380
     const PAD = 14
@@ -848,9 +814,9 @@ describe("quality knockout tag", () => {
         for (let x = ox; x < ox + W; x++) {
           if (!inside(x, y)) continue
           const i = (y * w + x) * 4
-          // 70% black ink over the artwork (alpha ~178, RGB ~0): the quality
+          // Black ink over the artwork (KNOCKOUT_INK_OPACITY): the quality
           // knockout contract, never an empty hole nor an opaque glyph.
-          if (Math.abs(data[i + 3] - 0.70 * 255) <= 4 && Math.max(data[i], data[i + 1], data[i + 2]) < 30) {
+          if (Math.abs(data[i + 3] - KNOCKOUT_INK_OPACITY * 255) <= 4 && Math.max(data[i], data[i + 1], data[i + 2]) < 6) {
             ink++
             inkSpots.push([x, y])
             // Text band around the vertical center: ink must be the glyphs.
@@ -862,14 +828,14 @@ describe("quality knockout tag", () => {
       return { ink, bandInk, whiteOpaque, inkSpots }
     }
     // Glyph cut-outs are filled by the ink layer, clustered in the text band;
-    // the tag body stays opaque white. Oversized glyphs (~1.35x): hundreds of
+    // the tag body stays opaque white. Oversized glyphs (1.28x): hundreds of
     // ink pixels, far above the old small-glyph floor.
-    const koStats = await glyphStats(ko.png, ko.w, ko.h, Math.round((ko.h - PAD * 2) * 0.3))
+    const koStats = await glyphStats(ko.png, ko.w, ko.h, Math.round((ko.h - PAD * 2) * KNOCKOUT_RADIUS_FACTOR))
     expect(koStats.ink).toBeGreaterThan(100)
     expect(koStats.bandInk).toBeGreaterThan(100)
     expect(koStats.whiteOpaque).toBeGreaterThan(500)
     // Compositing proof: the ink blends with the background behind the
-    // cut-outs (30% backdrop contribution), so it stays artwork-aware instead
+    // cut-outs (45% backdrop contribution), so it stays artwork-aware instead
     // of becoming a flat grey painted on the white tag.
     const inkSpots = koStats.inkSpots.slice(0, 200)
     expect(inkSpots.length).toBeGreaterThan(20)
@@ -883,9 +849,9 @@ describe("quality knockout tag", () => {
       const { data } = await sharp(comp).ensureAlpha().raw().toBuffer({ resolveWithObject: true })
       for (const [x, y] of inkSpots) {
         const i = (y * ko.w + x) * 4
-        expect(Math.abs(data[i] - bg.r * 0.3)).toBeLessThanOrEqual(3)
-        expect(Math.abs(data[i + 1] - bg.g * 0.3)).toBeLessThanOrEqual(3)
-        expect(Math.abs(data[i + 2] - bg.b * 0.3)).toBeLessThanOrEqual(3)
+        expect(Math.abs(data[i] - bg.r * (1 - KNOCKOUT_INK_OPACITY))).toBeLessThanOrEqual(3)
+        expect(Math.abs(data[i + 1] - bg.g * (1 - KNOCKOUT_INK_OPACITY))).toBeLessThanOrEqual(3)
+        expect(Math.abs(data[i + 2] - bg.b * (1 - KNOCKOUT_INK_OPACITY))).toBeLessThanOrEqual(3)
       }
       // Tag body above the text stays opaque white on any background.
       const bi = ((PAD + 5) * ko.w + (PAD + Math.round((ko.h - PAD * 2) / 2))) * 4
@@ -907,7 +873,7 @@ describe("quality knockout tag", () => {
       for (const font of ["inter", "barlow-condensed", "oswald"] as const) {
         const ko = await renderQualityKnockoutBadge(tier, pw, font)
         const { data } = await sharp(ko.png).ensureAlpha().raw().toBuffer({ resolveWithObject: true })
-        const rx = Math.round((ko.h - PAD * 2) * 0.3)
+        const rx = Math.round((ko.h - PAD * 2) * KNOCKOUT_RADIUS_FACTOR)
         const ox = PAD + 2
         const oy = PAD + 2
         const W = ko.w - PAD * 2 - 4
@@ -923,11 +889,11 @@ describe("quality knockout tag", () => {
           for (let x = ox; x < ox + W; x++) {
             if (!inside(x, y)) continue
             const i = (y * ko.w + x) * 4
-            if (Math.abs(data[i + 3] - 0.70 * 255) <= 4 && Math.max(data[i], data[i + 1], data[i + 2]) < 30) ink++
+            if (Math.abs(data[i + 3] - KNOCKOUT_INK_OPACITY * 255) <= 4 && Math.max(data[i], data[i + 1], data[i + 2]) < 30) ink++
             if (data[i + 3] > 200 && data[i] > 200 && data[i + 1] > 200 && data[i + 2] > 200) whiteOpaque++
           }
         }
-        // Oversized 70% ink glyphs on every tier/font, tag body stays opaque white.
+        // Oversized ink glyphs on every tier/font, tag body stays opaque white.
         expect(ink).toBeGreaterThan(100)
         expect(whiteOpaque).toBeGreaterThan(500)
       }
@@ -957,16 +923,15 @@ describe("quality knockout vertical stack", () => {
     const { renderQualityKnockoutBadge } = await import("@/lib/svg-badge")
     const pw = 380
     const PAD = 14
-    const gap = Math.round(5 * pw / 380)
+    const gap = Math.round(Math.round(5 * pw / 380) * 1.6)
     const ko = await renderQualityKnockoutBadge("4K", pw)
     const group = await svc.renderQualityBadgeGroup("4K", "knockout", ["dv", "atmos"], pw, false)
     expect(group).not.toBeNull()
     // Order and identity: knockout tier, then the MERGED Dolby lockup.
     expect(group!.items.map((i) => i.id)).toEqual([BADGE_ITEM_QUALITY_TIER, BADGE_ITEM_QUALITY_COMBO])
     const combo = group!.items[1]
-    // The A/V cell is a white tag with the SAME outer box as the 4K knockout
-    // tag (invariant of the width normalization: every mark = tier width).
-    expect([combo.w - PAD * 2, combo.h - PAD * 2]).toEqual([ko.w - PAD * 2, ko.h - PAD * 2])
+    // The logo is bare and wider than the 4K tag.
+    expect(combo.w).toBeGreaterThan(ko.w)
     // Vertical column geometry (tier on top, Dolby below), like other styles.
     expect(group!.w).toBe(Math.max(ko.w, combo.w))
     expect(group!.h).toBe(ko.h - PAD * 2 + gap + (combo.h - PAD * 2) + PAD * 2)
@@ -976,7 +941,9 @@ describe("quality knockout vertical stack", () => {
     // byte-identity only holds past the overlap. The top guard skips the
     // bottom shadow tail.
     const GUARD = 8
-    const topLeft = Math.round((group!.w - ko.w) / 2)
+    // Default side is right: the tag hugs the outer edge of the column.
+    const topLeft = group!.w - ko.w
+    expect(group!.items[0].left).toBe(topLeft)
     const topSeg = await sharp(group!.png)
       .extract({ left: topLeft, top: 0, width: ko.w, height: ko.h - PAD - GUARD })
       .raw()
@@ -986,41 +953,24 @@ describe("quality knockout vertical stack", () => {
       .raw()
       .toBuffer()
     expectSamePixels(topSeg, topRef)
-    // Bottom cell: white tag body + the 70% black quality ink glyph (never a
-    // bare colour icon, never an empty transparent hole).
-    const cut = await tagCutoutStats(await groupCell(group!, 1), combo.w - PAD * 2, combo.h - PAD * 2)
-    expect(cut.ink).toBeGreaterThan(20)
-    expect(cut.white).toBeGreaterThan(500)
   }, 30000)
 
-  it("keeps the A/V tag white in knockout even on light tops", async () => {
+  it("puts the tier on the outer side: right, left and centred groups", async () => {
     const svc = await import("@/lib/poster-service")
-    const pw = 380
-    const PAD = 14
-    // Single Atmos (no combo without dv): same column geometry either way,
-    // and the A/V cell is pixel-identical (white tag) under both polarities.
-    const gLight = await svc.renderQualityBadgeGroup("4K", "knockout", ["atmos"], pw, true)
-    const gDark = await svc.renderQualityBadgeGroup("4K", "knockout", ["atmos"], pw, false)
-    expect(gLight).not.toBeNull()
-    expect(gDark).not.toBeNull()
-    expect([gLight!.w, gLight!.h]).toEqual([gDark!.w, gDark!.h])
-    const cellLight = await groupCell(gLight!, gLight!.items.length - 1)
-    const cellDark = await groupCell(gDark!, gDark!.items.length - 1)
-    // The white tag never follows the background polarity.
-    expect(cellDark.equals(cellLight)).toBe(true)
-    const item = gDark!.items[gDark!.items.length - 1]
-    const cut = await tagCutoutStats(cellDark, item.w - PAD * 2, item.h - PAD * 2)
-    expect(cut.white).toBeGreaterThan(500)
-    expect(cut.ink).toBeGreaterThan(20)
-    // Control: outside knockout the same icon follows polarity (black).
-    const black = await svc.renderQualityIconBadge("quality-badges/video/dolby-atmos.svg", pw, true)
-    expect(black).not.toBeNull()
-    const { data } = await sharp(black!.png).ensureAlpha().raw().toBuffer({ resolveWithObject: true })
-    let dark = 0
-    for (let i = 0; i < data.length; i += 4) {
-      if (data[i] < 80 && data[i + 1] < 80 && data[i + 2] < 80 && data[i + 3] > 200) dark++
-    }
-    expect(dark).toBeGreaterThan(30)
+    const render = (layout: "row" | "stacked", side: "left" | "center" | "right") =>
+      svc.renderQualityBadgeGroup("4K", "knockout", ["dv", "atmos"], 380, false, "inter", null, null, null, layout, "right", null, side)
+    const [tierR, logoR] = (await render("row", "right"))!.items
+    expect(tierR.left).toBeGreaterThan(logoR.left)
+    const [tierL, logoL] = (await render("row", "left"))!.items
+    expect(tierL.left).toBeLessThan(logoL.left)
+    const right = (await render("stacked", "right"))!
+    expect(right.items[0].left + right.items[0].w).toBe(right.w)
+    const left = (await render("stacked", "left"))!
+    expect(left.items[0].left).toBe(0)
+    const mid = (await render("stacked", "center"))!
+    expect(Math.abs(mid.items[0].left * 2 + mid.items[0].w - mid.w)).toBeLessThanOrEqual(1)
+    // The home frame follows the tier on every side.
+    for (const g of [right, left, mid]) expect(g.items[0].homeBase!.left).toBe(g.items[0].left)
   }, 30000)
 
   it("stacks non-Dolby formats below the tier and keeps the knockout tier without Dolby", async () => {
@@ -1029,7 +979,7 @@ describe("quality knockout vertical stack", () => {
     const pw = 380
     const PAD = 14
     const GUARD = 8
-    const gap = Math.round(5 * pw / 380)
+    const gap = Math.round(Math.round(5 * pw / 380) * 1.6)
     const ko = await renderQualityKnockoutBadge("4K", pw)
     // Knockout + IMAX (no Dolby): vertical stack, knockout tag on top.
     // Geometry from the ACTUAL painted slot (the A/V tag height no longer
@@ -1042,7 +992,7 @@ describe("quality knockout vertical stack", () => {
     expect(stacked!.h).toBe(ko.h - PAD * 2 + gap + (imax.h - PAD * 2) + PAD * 2)
     const koTop = 0
     const topSeg = await sharp(stacked!.png)
-      .extract({ left: Math.round((stacked!.w - ko.w) / 2), top: koTop, width: ko.w, height: ko.h - PAD - GUARD })
+      .extract({ left: stacked!.w - ko.w, top: koTop, width: ko.w, height: ko.h - PAD - GUARD })
       .raw()
       .toBuffer()
     const topRef = await sharp(ko.png)

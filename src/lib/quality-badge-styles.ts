@@ -355,7 +355,7 @@ const AV_MARK_INK_BOX: Readonly<Record<VideoFormat, AvMarkInkBox>> = {
 
 /** Lockup unito Dolby Vision · Atmos (un solo marchio, non un VideoFormat). */
 export const AV_COMBO_ICON_PATH = "quality-badges/video/dolby-vision-atmos.svg"
-const AV_COMBO_INK_BOX: AvMarkInkBox = { x: 23.2, y: 104.8, w: 913.6, h: 270.4 }
+const AV_COMBO_INK_BOX: AvMarkInkBox = { x: 100.8, y: 67, w: 1573.1, h: 425 }
 
 /** Etichetta breve di un marchio A/V (single source: le stesse label che
  *  elenca l'editor, `av-specs.ts`; nessuna seconda denominazione). Usata dagli
@@ -562,8 +562,21 @@ export function gradientMarkStops(iconPath: string): readonly string[] | null {
   return packMarkGradientStops(iconPath)
 }
 
-/** Raggio del tag bianco knockout A/V (come il tag knockout del tier). */
-export const AV_KNOCKOUT_RADIUS_FACTOR = 0.30
-/** Margine interno per lato del glifo ritagliato nel tag knockout (× `fs`). */
-export const AV_KNOCKOUT_TAG_INSET_FACTOR = 0.30
+/** Bare A/V logos of the `knockout` style: max width (x the 4K tag). */
+const KNOCKOUT_LOGO_WIDTH_FACTOR = 1.7
+/** Max height (x the tag height) of two-line logos (Dolby, tall pack marks). */
+const KNOCKOUT_LOGO_TALL_FACTOR = 0.75
+/** Max height (x the tag height) of one-line wordmarks (HDR, HDR10+, IMAX):
+ *  the letters match the ones of the 4K tag. */
+const KNOCKOUT_LOGO_LINE_FACTOR = 0.4
+
+/** Ink width of a bare `knockout` logo: contain-fit, native aspect. */
+export function knockoutLogoWidth(iconPath: string, tagW: number, boxH: number): number | null {
+  const ink = avMarkInkBox(iconPath)
+  if (!ink) return null
+  const aspect = ink.w / ink.h
+  const tall = /\/dolby-[a-z-]+\.svg$/.test(iconPath) || aspect < 2.2
+  const maxH = boxH * (tall ? KNOCKOUT_LOGO_TALL_FACTOR : KNOCKOUT_LOGO_LINE_FACTOR)
+  return Math.max(1, Math.round(Math.min(tagW * KNOCKOUT_LOGO_WIDTH_FACTOR, maxH * aspect)))
+}
 

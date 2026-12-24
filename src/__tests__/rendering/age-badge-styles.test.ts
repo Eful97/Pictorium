@@ -209,8 +209,8 @@ describe("age style renderer dispatch (one shared renderer)", () => {
     expect(ko.w).toBe(tag.w)
     expect(ko.h).toBe(tag.h)
     expect(tag.svg).toContain("<mask")
-    expect(tag.svg).toContain('mask="url(#akm)"')
-    expect(tag.svg).toContain(`font-size="${fs}"`)
+    expect(tag.svg).toContain('mask="url(#qkm)"')
+    expect(tag.svg).toContain(`font-size="${Math.round(fs * 1.28)}"`)
   }, 30000)
 
   it("dispatches mono/color/premium to the age emphasis recipe (never the quality tier)", async () => {
@@ -375,7 +375,8 @@ describe("common visible column geometry (tier / age / A/V)", () => {
       ])
       // Formats stay pinned to the canonical 4K column; tier/age keep their OWN
       // natural width (decoupled: siblings no longer resize them).
-      for (const item of group!.items.slice(2)) {
+      // (`knockout` logos are bare and wider: pinned in quality-badge-styles.)
+      for (const item of style === "knockout" ? [] : group!.items.slice(2)) {
         expect(item.w - PAD * 2, `${tag}/${item.id} visible width`).toBe(refW)
       }
       expect(group!.w, `${tag} column width`).toBeGreaterThan(0)
@@ -384,9 +385,10 @@ describe("common visible column geometry (tier / age / A/V)", () => {
         expect(item.h, `${tag}/${item.id} band height`).toBe(boxH + PAD * 2)
       }
       // EVERY A/V mark is framed to the common band: satin pill (`standard`),
-      // mono outline (`mono`), plate (`color`/`premium`), white tag (`knockout`).
+      // mono outline (`mono`), plate (`color`/`premium`).
       // The glyph inside keeps its native aspect (never stretched), which is
       // pinned by `avPlateGlyphBox` in the quality aesthetic suite.
+      if (style === "knockout") return
       for (const mark of [
         { id: "dv", ink: avMarkInkBox(FORMAT_ICON_PATHS.dv)! },
         { id: "imax", ink: avMarkInkBox(FORMAT_ICON_PATHS.imax)! },
@@ -510,8 +512,10 @@ describe("common visible column geometry (tier / age / A/V)", () => {
             expect(built.h, `${style}/${label}/${font}/${pw} height`).toBe(boxH + PAD * 2)
             const glyphFs = Number(built.svg.match(/font-size="(\d+)"/)?.[1])
             expect(glyphFs, `${style}/${label}/${font}/${pw} glyph`).toBeGreaterThan(0)
-            expect(glyphFs).toBeLessThanOrEqual(fs)
-            const pad = style === "standard" ? BADGE_BOX_PAD_X_FACTOR : AGE_KNOCKOUT_PAD_X_FACTOR
+            // `knockout` glyphs are oversized inside the unchanged box.
+            expect(glyphFs).toBeLessThanOrEqual(style === "knockout" ? Math.round(fs * 1.28) : fs)
+            // Oversized run: only the small margin inside the tag is guaranteed.
+            const pad = style === "knockout" ? 0.1 : style === "standard" ? BADGE_BOX_PAD_X_FACTOR : AGE_KNOCKOUT_PAD_X_FACTOR
             const textLen = Number(built.svg.match(/textLength="(\d+)"/)?.[1])
             // The pinned glyph run fits the box with the recipe padding: the
             // font shrinks instead of the label being squashed into the box.

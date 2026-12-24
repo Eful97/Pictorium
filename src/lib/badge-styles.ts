@@ -129,7 +129,7 @@ export const DEFAULT_RANKING_BADGE_STYLE: RankingBadgeStyle = "default"
  * Streaming quality badge style: "standard" (satin text pill),
  * "mono" (monochrome icons from public/quality-badges/mono),
  * "color" (color icons from public/quality-badges/color),
- * "knockout" (white tag with cut-out transparent tier glyphs),
+ * "knockout" (warm-white tag with cut-out inked tier glyphs, bare A/V logos),
  * "premium" (colored premium A/V glyphs on a compact dark neutral plate;
  * the tier reuses the `color` asset), "nova" (100% dynamic SVG material:
  * near-black bluish plate with a metallic border gradient and bold white
@@ -246,8 +246,8 @@ export function qualityGroupNotchMaterial(
  * bundled numeric asset): "standard" (neutral satin text pill, the historic
  * age look), "mono" (monochrome frame + glyph, high-contrast white/black, no
  * satin fill), "color" (yellow glyph on the dark tier plate with the yellow
- * tier border), "knockout" (white tag with cut-out transparent glyphs —
- * age-only builder `buildAgeKnockoutSvg`, never the shared quality knockout)
+ * tier border), "knockout" (warm-white tag with cut-out inked glyphs —
+ * same recipe as the quality tag, `buildAgeKnockoutSvg`)
  * or "premium" (gold glyph on the compact dark premium plate), "nova"
  * (near-black bluish plate with a metallic border gradient and bold white
  * italic glyphs — dynamic label, same age-family box as every other style)
