@@ -107,11 +107,17 @@ export function isTraktWatchlistUrl(input: string): boolean {
 }
 
 /**
+ * Longest accepted list URL, same cap as saved catalogs. The matching regexes
+ * are quadratic on crafted input, and the preview route takes it anonymously.
+ */
+export const MAX_CATALOG_URL_LENGTH = 500
+
+/**
  * Riconosce il provider e suggerisce nome e tipo in base all'URL inserito.
  */
 export function detectCatalogProvider(input: string): ProviderDetectionResult | null {
   const trimmed = input.trim()
-  if (!trimmed) return null
+  if (!trimmed || trimmed.length > MAX_CATALOG_URL_LENGTH) return null
 
   // 0. JustWatch dinamico (URL sintetico, vedi buildJWDynamicUrl)
   const jwSpec = parseJWDynamicUrl(trimmed)
