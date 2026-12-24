@@ -2,7 +2,7 @@ import sharp from "sharp"
 import { renderSVG, renderComposedSvg } from "./svg-badge"
 import fs from "fs"
 import path from "path"
-import { KNOCKOUT_BG, KNOCKOUT_INK_OPACITY, KNOCKOUT_RADIUS_FACTOR, KNOCKOUT_SHADOW_FILTER, knockoutOuterShadow, EDITORIAL_MARK_PAD_X_FACTOR, buildEditorialMarkSvg,buildQualityBadgeSvg, buildQualityKnockoutSvg, buildQualityNakedSvg, buildAgeKnockoutSvg, buildAgeEmphasisSvg, buildAgeArtworkSvg, buildGradientMarkSvg, buildStripBadgeSvg, buildQualityNotchGroupSvg, type QualityNotchRow, type StripSegmentGlyph, QUALITY_GROUP_ROW_MAX_ITEMS, badgeBoxHeight, TOP_SHADOW_PAD, TOP_SHADOW_FILTER, AGE_KNOCKOUT_RADIUS_FACTOR, AGE_MONO_STROKE_FACTOR, AGE_MONO_STROKE_MIN, AGE_MONO_INK_DARK, AGE_MONO_INK_LIGHT, SATIN_PILL_INK_DARK, SATIN_PILL_INK_LIGHT, SATIN_PILL_STROKE_DARK, SATIN_PILL_STROKE_LIGHT, SATIN_PILL_STROKE_WIDTH, satinPillStops } from "./badge-svg-shared"
+import { bareInkShadow, KNOCKOUT_BG, KNOCKOUT_INK_OPACITY, KNOCKOUT_RADIUS_FACTOR, KNOCKOUT_SHADOW_FILTER, knockoutOuterShadow, EDITORIAL_MARK_PAD_X_FACTOR, buildEditorialMarkSvg,buildQualityBadgeSvg, buildQualityKnockoutSvg, buildQualityNakedSvg, buildAgeKnockoutSvg, buildAgeEmphasisSvg, buildAgeArtworkSvg, buildGradientMarkSvg, buildStripBadgeSvg, buildQualityNotchGroupSvg, type QualityNotchRow, type StripSegmentGlyph, QUALITY_GROUP_ROW_MAX_ITEMS, badgeBoxHeight, TOP_SHADOW_PAD, TOP_SHADOW_FILTER, AGE_KNOCKOUT_RADIUS_FACTOR, AGE_MONO_STROKE_FACTOR, AGE_MONO_STROKE_MIN, AGE_MONO_INK_DARK, AGE_MONO_INK_LIGHT, SATIN_PILL_INK_DARK, SATIN_PILL_INK_LIGHT, SATIN_PILL_STROKE_DARK, SATIN_PILL_STROKE_LIGHT, SATIN_PILL_STROKE_WIDTH, satinPillStops } from "./badge-svg-shared"
 import type { BadgeFont } from "./badge-styles"
 import { BADGE_FRAME_REGISTRY } from "./badge-frame"
 import { isAgeBadgeStyle, notchMaterialOf, resolveQualityGroupLayout, isMergedQualityStrip, DEFAULT_AGE_BADGE_STYLE, type AgeBadgeStyle, type QualityGroupLayout } from "./badge-styles"
@@ -39,10 +39,11 @@ const qualityIconMemo = new Map<string, Promise<string | null>>()
 const QUALITY_ICON_MEMO_MAX = Math.max(20, QUALITY_MARK_IDS.length * 2)
 
 /** `premium` tier: the color tier asset with its frame/plate recolored to the
- *  premium A/V plate (letters stay gold), so the stack shares one material. */
+ *  premium A/V plate (letters in the premium gold), so the stack shares one material. */
 const PREMIUM_TIER_RECOLOR: Readonly<Record<string, string>> = {
   [QUALITY_TIER_ICON_FILLS.frame]: PREMIUM_PLATE_STROKE,
   [QUALITY_TIER_ICON_FILLS.plate]: PREMIUM_PLATE_BG,
+  [QUALITY_TIER_ICON_FILLS.letters]: premiumAccentHex("gold"),
 }
 
 function loadQualityIconSvg(iconPath: string): Promise<string | null> {
@@ -322,7 +323,7 @@ async function buildBareAvIconSvg(
   const totalW = w + TOP_SHADOW_PAD * 2
   const totalH = h + TOP_SHADOW_PAD * 2
   const compositeSvg = `<svg xmlns="http://www.w3.org/2000/svg" width="${totalW}" height="${totalH}" viewBox="0 0 ${totalW} ${totalH}">` +
-    `<defs>${TOP_SHADOW_FILTER}</defs>` +
+    `<defs>${bareInkShadow("tds")}</defs>` +
     `<g filter="url(#tds)">` +
     `<svg x="${TOP_SHADOW_PAD}" y="${TOP_SHADOW_PAD}" width="${w}" height="${h}" viewBox="${ink.x} ${ink.y} ${ink.w} ${ink.h}" fill="${fill}" color="${fill}">${svgInnerContent(src)}</svg>` +
     `</g></svg>`
@@ -812,7 +813,11 @@ export async function renderQualityBadgeGroup(
   // logo (stessa asset/icon-path del renderer normale), non la scritta.
   // Dedupe + cap deterministico + priorità HDR10+ (vale per ogni stile).
   const rawFormats = [...new Set((videoFormats ?? []).filter((f): f is string => isQualityMarkId(f)))].slice(0, MAX_QUALITY_MARKS)
-  const validFormats = rawFormats.includes("hdr10plus") ? rawFormats.filter((f) => f !== "hdr") : rawFormats
+  // Dolby sempre per primi e vicini, come la lockup unita: l'ordine dei dati
+  // del titolo non deve separare i due marchi (stili senza combo). Sort stabile.
+  const dolbyRank = (f: string) => (f === "dv" ? 0 : f === "atmos" ? 1 : 2)
+  const validFormats = (rawFormats.includes("hdr10plus") ? rawFormats.filter((f) => f !== "hdr") : rawFormats)
+    .toSorted((a, b) => dolbyRank(a) - dolbyRank(b))
   if (groupNotch) {
     const rows: QualityNotchRow[] = []
     const comboPath = "quality-badges/video/dolby-vision-atmos.svg"

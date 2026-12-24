@@ -268,7 +268,7 @@ export function mixHex(hex: string, w: number): string {
 
 /**
  * Stile `tinta` (genere/rating): pill tonale — velo neutro sotto (leggibilità
- * su artwork qualsiasi) + accent al 25% con bordo accent al 60%; testo e
+ * su artwork qualsiasi) + accent al 32% con bordo accent al 60%; testo e
  * stella nella versione chiara dell'accent (banda chiara: versione scura).
  * Accent assente → stessa ricetta in bianco neutro, mai un colore inventato.
  */
@@ -284,12 +284,12 @@ export function buildGenreTintSvg(genreName: string, voteStr: string, yearStr: s
   const oy = padTop
   const ox = TOP_SHADOW_PAD
   const a = usableAccent(accentColor) ?? "#ffffff"
-  const ink = bottomLight ? mixHex(a, -0.55) : mixHex(a, 0.62)
-  const veil = bottomLight ? "rgba(255,255,255,0.62)" : "rgba(0,0,0,0.38)"
+  const ink = bottomLight ? mixHex(a, -0.65) : mixHex(a, 0.78)
+  const veil = bottomLight ? "rgba(255,255,255,0.62)" : "rgba(0,0,0,0.50)"
   const textParts = buildGenreTextFlow({ genreName, voteStr, yearStr, fs, centerX: ox + boxW / 2, y: oy + boxH / 2, parts, starFill: ink, font })
   const r = boxH / 2
   const body = `<rect x="${ox}" y="${oy}" width="${boxW}" height="${boxH}" rx="${r}" fill="${veil}" filter="url(#tds)"/>` +
-    `<rect x="${ox + 0.6}" y="${oy + 0.6}" width="${boxW - 1.2}" height="${boxH - 1.2}" rx="${r}" fill="${a}" fill-opacity="0.25" stroke="${a}" stroke-opacity="${oy + 0.6}" stroke-width="1.2"/>`
+    `<rect x="${ox + 0.6}" y="${oy + 0.6}" width="${boxW - 1.2}" height="${boxH - 1.2}" rx="${r}" fill="${a}" fill-opacity="0.32" stroke="${a}" stroke-opacity="0.6" stroke-width="1.2"/>`
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${renderW}" height="${renderH}" viewBox="0 0 ${renderW} ${renderH}"><defs>${starToneDefs(parts)}${TOP_SHADOW_FILTER}</defs>${body}<g fill="${ink}">${textParts}</g></svg>`
   return { svg, w: renderW, h: renderH }
 }

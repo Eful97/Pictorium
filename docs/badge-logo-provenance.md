@@ -20,6 +20,9 @@ is licensed by it.
 > `public/networks/icons/ghibli.png` and `public/networks/Toei_Animation_logo.png`
 > (white wordmark and face) were added.
 >
+> `public/quality-badges/cinema/imax.png` and `public/quality-badges/color/*.svg` were
+> edited in place (2026-12-24).
+>
 > - `public/networks/20th_Century_Studios_(2020) [Recuperato].svg`
 > - `public/networks/DC_Studios_logo.svg`
 > - `public/networks/Disney+_logo.svg`

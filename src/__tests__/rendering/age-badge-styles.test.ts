@@ -53,6 +53,7 @@ import {
 } from "@/lib/badge-svg-shared"
 import {
   AV_PLATE_STROKE_WIDTH,
+  QUALITY_TIER_ICON_RADIUS_RATIO,
   COLOR_MARK_GLYPH,
   COLOR_MARK_PLATE_BG,
   COLOR_MARK_PLATE_STROKE,
@@ -265,7 +266,9 @@ describe("age style renderer dispatch (one shared renderer)", () => {
     for (const style of EMPHASIS_STYLES) {
       const { svg } = buildAgeEmphasisSvg("VM14", fs, style)
       const boxH = badgeBoxHeight(fs)
-      const r = Math.round(boxH * AGE_KNOCKOUT_RADIUS_FACTOR)
+      // Color/premium share the corner of their resolution icon.
+      const tierCorner = style === "color" || style === "premium"
+      const r = Math.round(boxH * (tierCorner ? QUALITY_TIER_ICON_RADIUS_RATIO : AGE_KNOCKOUT_RADIUS_FACTOR))
       expect(svg, `${style} radius`).toContain(`rx="${r}"`)
       if (style === "mono") {
         const stroke = Math.max(2, Math.round(fs * AGE_MONO_STROKE_FACTOR))
@@ -548,7 +551,7 @@ describe("common visible column geometry (tier / age / A/V)", () => {
     // An explicit age style keeps its own material in any quality group.
     const mixed = await renderQualityBadgeGroup("4K", "color", ["imax"], PW, false, "inter", "VM14", "mono", detachAge)
     const mixedPng = mixed!.items.find((i) => i.id === BADGE_ITEM_QUALITY_AGE)!.png!
-    expect((await tintStats(mixedPng, COLOR_MARK_GLYPH)).tint).toBe(0)
+    expect((await tintStats(mixedPng, COLOR_MARK_PLATE_STROKE)).tint).toBe(0)
     const colorAge = await renderQualityBadgeGroup("4K", "standard", ["imax"], PW, false, "inter", "VM14", "color", detachAge)
     const colorAgePng = colorAge!.items.find((i) => i.id === BADGE_ITEM_QUALITY_AGE)!.png!
     expect((await tintStats(colorAgePng, COLOR_MARK_PLATE_BG)).tint).toBeGreaterThan(200)

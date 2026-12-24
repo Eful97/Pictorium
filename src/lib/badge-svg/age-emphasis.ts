@@ -1,5 +1,5 @@
 import type { BadgeFont } from "../badge-styles"
-import { AV_PLATE_STROKE_WIDTH, COLOR_MARK_GLYPH, COLOR_MARK_PLATE_BG, COLOR_MARK_PLATE_STROKE, PREMIUM_PLATE_BG, PREMIUM_PLATE_STROKE, premiumAccentHex } from "../quality-badge-styles"
+import { AV_PLATE_STROKE_WIDTH, COLOR_MARK_GLYPH, COLOR_MARK_PLATE_BG, COLOR_MARK_PLATE_STROKE, PREMIUM_PLATE_BG, PREMIUM_PLATE_STROKE, QUALITY_TIER_ICON_RADIUS_RATIO, premiumAccentHex } from "../quality-badge-styles"
 import { escSvg, fontFamilyFor, textFitAttrs } from "./core"
 import { SATIN_PILL_INK_DARK, SATIN_PILL_INK_LIGHT, TOP_SHADOW_FILTER, TOP_SHADOW_PAD, badgeTextBox } from "./primitives"
 import { AGE_KNOCKOUT_PAD_X_FACTOR, AGE_KNOCKOUT_RADIUS_FACTOR } from "./quality-naked"
@@ -155,7 +155,7 @@ export const AGE_OUTLINE_SCRIM_DARK = "rgba(255,255,255,0.55)"
  *   top polarity, NO satin fill/plate. This is the SINGLE mono material: the
  *   quality `mono` tier renders its real label (4K/FHD/HD/SD) through the
  *   same builder, so tier and age can never diverge.
- * - `color`: yellow glyph (`COLOR_MARK_GLYPH`) on the dark tier plate with
+ * - `color`: white glyph (`COLOR_MARK_GLYPH`) on the dark tier plate with
  *   the yellow tier border (`COLOR_MARK_PLATE_*`, palette sampled from the
  *   shipped `quality-badges/color` tier asset).
  * - `premium`: gold design accent (`premiumAccentHex("gold")`) on the compact
@@ -295,7 +295,7 @@ export function buildAgeEmphasisSvg(
   const rectY = oy + strokeW / 2
   const shapeEl = style === "mono"
     ? `<rect x="${rectX}" y="${rectY}" width="${rectW}" height="${rectH}" rx="${r}" fill="none" stroke="${monoInk}" stroke-width="${strokeW}"/>`
-    : `<rect x="${rectX}" y="${rectY}" width="${rectW}" height="${rectH}" rx="${r}" fill="${plateBg}" stroke="${plateStroke}" stroke-width="${strokeW}"/>`
+    : `<rect x="${rectX}" y="${rectY}" width="${rectW}" height="${rectH}" rx="${Math.round(boxH * QUALITY_TIER_ICON_RADIUS_RATIO)}" fill="${plateBg}" stroke="${plateStroke}" stroke-width="${strokeW}"/>`
   // One shadow over the whole lockup (frame/plate + glyphs), like the plates.
   const bodyEl = `<g filter="url(#tds)">${shapeEl}${textEl}</g>`
   return { svg: `<svg xmlns="http://www.w3.org/2000/svg" width="${renderW}" height="${renderH}" viewBox="0 0 ${renderW} ${renderH}"><defs>${TOP_SHADOW_FILTER}</defs>${bodyEl}</svg>`, w: renderW, h: renderH }

@@ -30,6 +30,15 @@ export const TOP_SHADOW_FILTER = badgeDropShadow("tds")
 
 
 /**
+ * Ombra dell'inchiostro SENZA placca (qualità `naked`/`editoriale`): bordo
+ * stretto che stacca i glifi dalle zone chiare + alone morbido. Nessun contorno.
+ */
+export function bareInkShadow(id: string): string {
+  return `<filter id="${id}" x="-20%" y="-40%" width="140%" height="180%"><feDropShadow dx="0" dy="0.5" stdDeviation="0.9" flood-color="#000000" flood-opacity="0.7"/><feDropShadow dx="0" dy="1" stdDeviation="3" flood-color="#000000" flood-opacity="0.65"/></filter>`
+}
+
+
+/**
  * Padding per la coda dell'ombra 3D (dx=3, dy=3, blur 3.5 → ~14px): senza,
  * il viewport taglia di netto l'alone e gli angoli sembrano quadrati.
  * Solo lati e basso: in alto la placca resta a filo del bordo poster (l'ombra
@@ -61,7 +70,7 @@ export const TEXT_LOGO_HALO = "rgba(0,0,0,0.55)"
  */
 export function satinPillStops(topLight: boolean): string {
   return topLight
-    ? `<stop offset="0%" stop-color="rgba(52,64,86,0.85)"/><stop offset="35%" stop-color="rgba(23,32,48,0.83)"/><stop offset="70%" stop-color="rgba(12,18,30,0.84)"/><stop offset="100%" stop-color="rgba(0,0,0,0.88)"/>`
+    ? `<stop offset="0%" stop-color="rgba(30,33,40,0.92)"/><stop offset="100%" stop-color="rgba(20,22,28,0.90)"/>`
     : `<stop offset="0%" stop-color="rgba(255,255,255,0.96)"/><stop offset="100%" stop-color="rgba(255,255,255,0.86)"/>`
 }
 

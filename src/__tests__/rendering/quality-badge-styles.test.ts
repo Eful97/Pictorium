@@ -698,8 +698,9 @@ describe("quality icon badge on poster", () => {
     // Mono su top scuro = icona bianca; standard = pill chiara.
     expect(await brightTopRight(mono)).toBeGreaterThan(50)
     expect(await brightTopRight(std)).toBeGreaterThan(50)
-    // Color = badge giallo originale.
-    expect(await yellowTopRight(color)).toBeGreaterThan(50)
+    // Color = filo giallo sottile, l'accento dello stile (assente nello standard).
+    expect(await yellowTopRight(color)).toBeGreaterThan(15)
+    expect(await yellowTopRight(std)).toBe(0)
   }, 30000)
 
   it("anchors icons on the same visible box as the standard pill", async () => {

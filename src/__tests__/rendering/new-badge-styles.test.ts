@@ -3,7 +3,7 @@ import { describe, it, expect } from "vitest"
 import { BADGE_STYLES, RANKING_BADGE_STYLES, EXTRA_BADGE_STYLES, QUALITY_BADGE_STYLES, AGE_BADGE_STYLES, isBottomSeparateRatingsStyle, isSeparateRatingsStyle } from "@/lib/badge-styles"
 import { genreBadgeConsumesAccent, topBadgeConsumesAccent } from "@/lib/badge-layout"
 import { CREDITS_RULE_WIDTH_FACTOR, buildEditorialLabelSvg, buildEditorialMarkSvg, buildGenreCreditsSvg, buildGenreEditorialSvg, buildGenreGradientBorderSvg, buildGenreSplitSvg, buildGenreTintSvg, buildHouseRankingSvg, buildHouseExtraSvg, mixHex } from "@/lib/badge-svg-shared"
-import { buildGenreInkSvg } from "@/lib/badge-svg/genre-styles"
+import { accessibleInkHex, buildGenreInkSvg } from "@/lib/badge-svg/genre-styles"
 import { buildRankingNumberSvg } from "@/lib/badge-svg/top-badges"
 import { renderSVG } from "@/lib/svg-badge"
 import { renderSeparateRatingStack } from "@/lib/separate-rating-renderer"
@@ -36,9 +36,11 @@ describe("new badge styles: enums and accent gating", () => {
 describe("new genre builders", () => {
   it("tinta tints plate and ink from the accent, neutral without one", () => {
     const { svg } = buildGenreTintSvg("Crime", "8.0", "2006", 28, ACCENT, false)
-    expect(svg).toContain(`fill="${ACCENT}" fill-opacity="0.25"`)
-    expect(svg).toContain(`fill="${mixHex(ACCENT, 0.62)}"`)
-    expect(buildGenreTintSvg("Crime", "8.0", "2006", 28, "#555555", false).svg).toContain('fill="#ffffff" fill-opacity="0.25"')
+    expect(svg).toContain(`fill="${ACCENT}" fill-opacity="0.32"`)
+    expect(svg).toContain(`fill="${mixHex(ACCENT, 0.78)}"`)
+    // Bordo accent al 60% (mai oltre 1).
+    expect(svg).toContain(`stroke="${ACCENT}" stroke-opacity="0.6"`)
+    expect(buildGenreTintSvg("Crime", "8.0", "2006", 28, "#555555", false).svg).toContain('fill="#ffffff" fill-opacity="0.32"')
   })
 
   it("sfumato strokes the plate with an accent gradient", () => {
@@ -74,13 +76,14 @@ describe("new genre builders", () => {
     expect(BADGE_STYLES).toContain("credits")
     expect(genreBadgeConsumesAccent("credits")).toBe(true)
     expect(a.w).toBe(Math.round(500 * CREDITS_RULE_WIDTH_FACTOR))
-    expect(a.svg).toContain(`fill="${ACCENT}"`)
+    // Accent adjusted for contrast, same recipe as `ink`.
+    expect(a.svg).toContain(`fill="${accessibleInkHex(ACCENT, false).base}"`)
     expect(a.svg).toContain(">CRIME<")
     expect(a.svg).toContain(">2006<")
     expect(a.svg).toContain("letter-spacing=")
     // Without accent the rule falls back to the neutral ink, never an invented colour.
     const b = buildGenreCreditsSvg("Crime", "8.0", "2006", 37.6, false, undefined, 500, parts)
-    expect(b.svg).not.toContain(ACCENT)
+    expect(b.svg).not.toContain(accessibleInkHex(ACCENT, false).base)
     // Toggles: no genre, no vote -> only the year segment.
     const c = buildGenreCreditsSvg("Crime", "8.0", "2006", 37.6, false, ACCENT, 500, { showGenre: false, showYear: true, showRating: false })
     expect(c.svg).not.toContain(">CRIME<")
@@ -98,7 +101,7 @@ describe("new genre builders", () => {
 
 describe("top badges reuse the material builders", () => {
   it("rank and extra render tinta/sfumato plates", () => {
-    expect(buildHouseRankingSvg({ rank: 1, label: "Oggi", pw: 380, style: "tinta", accentColor: ACCENT }).svg).toContain('fill-opacity="0.25"')
+    expect(buildHouseRankingSvg({ rank: 1, label: "Oggi", pw: 380, style: "tinta", accentColor: ACCENT }).svg).toContain('fill-opacity="0.32"')
     expect(buildHouseExtraSvg({ label: "Oscar", pw: 380, style: "sfumato", accentColor: ACCENT }).svg).toContain('stroke="url(#gsf)"')
   })
 

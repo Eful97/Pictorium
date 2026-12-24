@@ -62,7 +62,7 @@ describe("quality badge style `naked` — builder geometry and material", () => 
     }
   })
 
-  it("removes the pill (rect/gradient/stroke) and keeps one ink pass with a light shadow", () => {
+  it("removes the pill (rect/gradient/stroke) and keeps one ink pass with one shadow group", () => {
     const { svg } = buildQualityNakedSvg("4K", FS, false, "inter")
     // No container paint: no plate rect, no satin gradient, no pill stroke.
     expect(svg).not.toContain("<rect")
@@ -72,10 +72,10 @@ describe("quality badge style `naked` — builder geometry and material", () => 
     expect(svg.match(/<text /g)).toHaveLength(1)
     expect(svg).not.toMatch(/<text[^>]*\sstroke=/)
     expect(svg).not.toContain('fill="none"')
-    // One LIGHT shadow behind the ink (never the heavy plate shadow).
+    // One shadow group behind the ink: tight edge + soft halo, never the plate shadow.
     expect(svg).toContain('<g filter="url(#qks)">')
     expect(svg).toContain(QUALITY_NAKED_SHADOW_FILTER)
-    expect(svg).toMatch(/<feDropShadow dx="0" dy="1" stdDeviation="2"[^>]*flood-opacity="0\.35"/)
+    expect(svg.match(/<feDropShadow /g)).toHaveLength(2)
     expect(svg).not.toContain('filter="url(#tds)"')
   })
 

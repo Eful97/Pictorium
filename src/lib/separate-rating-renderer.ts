@@ -1212,14 +1212,14 @@ export async function renderSeparateRatingsBottom(
 
 /** Altezza del gradino basso (rating) in em di `fs`: contenuto (logo/valore) + padding. */
 export const NOTCH_STEP_BOTTOM_H_FACTOR = 2.3
-/** Altezza del gradino alto (genere) in em di `fs`: basso e discreto, come il mockup (~0.6 del gradino basso). */
-export const NOTCH_STEP_TOP_H_FACTOR = 1.36
+/** Altezza del gradino alto (genere) in em di `fs`: basso e discreto, come il mockup (~0.65 del gradino basso). */
+export const NOTCH_STEP_TOP_H_FACTOR = 1.5
 /** Font dell'etichetta genere sul gradino alto, in frazione di `fs` (maiuscoletto spaziato). */
-export const NOTCH_STEP_LABEL_FS_FACTOR = 0.5
+export const NOTCH_STEP_LABEL_FS_FACTOR = 0.68
 /** Font dell'etichetta quando il gradino alto è da solo (0 rating): pillola singola leggibile. */
 export const NOTCH_STEP_SOLO_LABEL_FS_FACTOR = 0.7
 /** Spaziatura lettere dell'etichetta, in em del suo font. */
-export const NOTCH_STEP_LABEL_TRACKING = 0.24
+export const NOTCH_STEP_LABEL_TRACKING = 0.14
 /** Apertura del raccordo alla giuntura, in frazione dell'altezza del gradino alto (morbido, mai uno scalino netto). */
 export const NOTCH_STEP_JOINT_FILLET_FACTOR = 0.6
 /** Apertura del raccordo al bordo poster, in frazione dell'altezza del gradino basso (come la pillola). */
@@ -1252,7 +1252,7 @@ export function notchSeparateStepBodyHeight(
  * 0.5 dava 7px con tracking 0.24em: maiuscoletto spaziato a quella misura non
  * si legge. 9px è il minimo in cui resta riconoscibile sopra i rating.
  */
-const NOTCH_STEP_LABEL_MIN_FS = 9
+const NOTCH_STEP_LABEL_MIN_FS = 11
 
 /** Font dell'etichetta del gradino alto (più piccolo sopra i rating, più grande da solo). */
 function notchStepLabelFs(fs: number, withBottom: boolean): number {

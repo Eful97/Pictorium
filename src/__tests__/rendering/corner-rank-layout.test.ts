@@ -6,6 +6,8 @@ import {
   NETWORK_ABOVE_LOGO_LIFT,
   stackNetworkBelowCornerRank,
 } from "@/lib/poster-service"
+import { topBadgeTopGap } from "@/lib/badge-layout"
+import { TOP_SHADOW_PAD } from "@/lib/badge-svg-shared"
 
 // Geometry mirrors the e2e corner fixture (poster px, CW=380): top pill at
 // the top-left margin, network logo anchored at the same corner.
@@ -25,6 +27,15 @@ function stacked(top: number, left: number, w = NET_TOP_LEFT.netW, h = NET_TOP_L
     gap: GAP,
   })
 }
+
+describe("topBadgeTopGap", () => {
+  it("floats closed shapes at the pill's visible height, keeps tabs and notches flush", () => {
+    // The pill bitmap already includes the shadow pad above its body.
+    const pillBody = topBadgeTopGap("pill") + TOP_SHADOW_PAD
+    for (const s of ["bordo", "vetro", "tinta", "sfumato"]) expect(topBadgeTopGap(s), s).toBe(pillBody)
+    for (const s of ["default", "netflix", "netflix-color", "colored", "notch-crema", "notch-vetro"]) expect(topBadgeTopGap(s), s).toBe(0)
+  })
+})
 
 describe("cornerRankTop", () => {
   it("keeps the fixed top gap without a left Coming Soon ribbon", () => {

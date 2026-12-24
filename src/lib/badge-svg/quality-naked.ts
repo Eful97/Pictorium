@@ -1,6 +1,6 @@
 import type { BadgeFont } from "../badge-styles"
 import { BADGE_BOX_PAD_X_FACTOR, escSvg, estimateTextWidth, fontFamilyFor, textFitAttrs } from "./core"
-import { TOP_SHADOW_FILTER, TOP_SHADOW_PAD, badgeTextBox } from "./primitives"
+import { TOP_SHADOW_FILTER, TOP_SHADOW_PAD, badgeTextBox, bareInkShadow } from "./primitives"
 import { KNOCKOUT_INK_OPACITY, KNOCKOUT_SHADOW_FILTER, knockoutOuterShadow } from "./top-badges"
 
 /** Glyph ink of the `naked` tier on a LIGHT top (dark ink). */
@@ -11,15 +11,11 @@ export const QUALITY_NAKED_INK_DARK = "#ffffff"
 
 
 /**
- * Light drop shadow of the `naked` style (tier AND default age pill): the
- * glyphs have no plate and no halo, so the shadow must sit strictly BEHIND
- * the ink and stay subtle. `TOP_SHADOW_FILTER` (dx3/dy3/blur3.5/alpha0.65) is
- * the plate shadow and reads as a heavy box on bare text, so this dedicated
- * tight variant (same recipe as `KNOCKOUT_SHADOW_FILTER`) keeps the text
- * readable on busy artwork without drawing a border. One group filter = one
- * shadow, never a double pass.
+ * Shadow of the `naked` style (tier AND default age pill): the glyphs have
+ * no plate, so the shared bare-ink shadow (tight edge + soft halo, same as the
+ * bare A/V marks) keeps them readable on bright artwork without a border.
  */
-export const QUALITY_NAKED_SHADOW_FILTER = `<filter id="qks" x="-20%" y="-20%" width="140%" height="140%"><feDropShadow dx="0" dy="1" stdDeviation="2" flood-color="#000000" flood-opacity="0.35"/></filter>`
+export const QUALITY_NAKED_SHADOW_FILTER = bareInkShadow("qks")
 
 
 /** Contained radius (x box height) of the `knockout` tags, tier and age. */
