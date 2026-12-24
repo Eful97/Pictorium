@@ -91,7 +91,7 @@ function fontSubsetFor(svgStr: string): FontSubset {
 // (cache hit, 304, health) veniva servita. Stesso motore, stesse opzioni:
 // output byte-identico al render sincrono (SHA-256 dei poster completi
 // invariati, testo latino/ebraico/CJK e font Oswald/Barlow inclusi).
-export async function renderSVG(svgStr: string, w: number): Promise<Buffer> {
+async function rasterizeSVG(svgStr: string, w: number): Promise<Buffer> {
   const { renderAsync } = await loadResvg()
   const rendered = await renderAsync(svgStr, {
     fitTo: { mode: "width", value: w },
@@ -104,6 +104,64 @@ export async function renderSVG(svgStr: string, w: number): Promise<Buffer> {
     },
   })
   return Buffer.from(rendered.asPng())
+}
+
+// Ombre, sfumature e numeri del rank producono SVG identici per quasi tutti i
+// titoli: senza cache ogni poster li ridisegnava (fino a ~45ms l'uno). La resa
+// è pura rispetto a (svg, larghezza), quindi la chiave è il contenuto stesso.
+const SVG_CACHE_MAX_BYTES = 16 * 1024 * 1024
+const SVG_CACHE_MAX_ENTRIES = 256
+/** Un singolo raster grande non deve svuotare la cache. */
+const SVG_CACHE_MAX_ITEM_BYTES = 2 * 1024 * 1024
+const svgCache = new Map<string, { png: Promise<Buffer>; bytes: number }>()
+let svgCacheBytes = 0
+
+function dropSvgEntry(key: string): void {
+  const entry = svgCache.get(key)
+  if (!entry) return
+  svgCache.delete(key)
+  svgCacheBytes -= entry.bytes
+}
+
+/** Solo per i test. */
+export function __svgCacheStats(): { entries: number; bytes: number } {
+  return { entries: svgCache.size, bytes: svgCacheBytes }
+}
+
+/** Solo per i test. */
+export function __resetSvgCache(): void {
+  svgCache.clear()
+  svgCacheBytes = 0
+}
+
+/**
+ * PNG di un SVG, con LRU limitata in byte. Richieste identiche simultanee
+ * condividono un solo raster. Il Buffer è condiviso: mai modificarlo sul posto.
+ */
+export function renderSVG(svgStr: string, w: number): Promise<Buffer> {
+  const key = `${w}|${svgStr}`
+  const hit = svgCache.get(key)
+  if (hit) {
+    svgCache.delete(key)
+    svgCache.set(key, hit)
+    return hit.png
+  }
+  const entry = { png: rasterizeSVG(svgStr, w), bytes: 0 }
+  svgCache.set(key, entry)
+  entry.png.then(
+    (png) => {
+      if (svgCache.get(key) !== entry) return
+      entry.bytes = png.byteLength + key.length * 2
+      svgCacheBytes += entry.bytes
+      if (entry.bytes > SVG_CACHE_MAX_ITEM_BYTES) dropSvgEntry(key)
+      while (svgCacheBytes > SVG_CACHE_MAX_BYTES || svgCache.size > SVG_CACHE_MAX_ENTRIES) {
+        dropSvgEntry(svgCache.keys().next().value!)
+      }
+    },
+    // Un errore non resta in cache: il prossimo render riprova.
+    () => { if (svgCache.get(key) === entry) svgCache.delete(key) },
+  )
+  return entry.png
 }
 
 // --- Single-pass composition (Fase 2) ---
