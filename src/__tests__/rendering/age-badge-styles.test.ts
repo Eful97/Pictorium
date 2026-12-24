@@ -375,9 +375,11 @@ describe("common visible column geometry (tier / age / A/V)", () => {
       ])
       // Formats stay pinned to the canonical 4K column; tier/age keep their OWN
       // natural width (decoupled: siblings no longer resize them).
-      // (`knockout` logos are bare and wider: pinned in quality-badge-styles.)
-      for (const item of style === "knockout" ? [] : group!.items.slice(2)) {
-        expect(item.w - PAD * 2, `${tag}/${item.id} visible width`).toBe(refW)
+      // (Dolby plates and `knockout` logo tags are wider: quality-badge-styles.)
+      const wide = (id: string) => style === "knockout" || ((style === "color" || style === "premium") && id === qualityFormatItemId("dv"))
+      for (const item of group!.items.slice(2)) {
+        if (wide(item.id)) expect(item.w - PAD * 2, `${tag}/${item.id} wider`).toBeGreaterThanOrEqual(refW)
+        else expect(item.w - PAD * 2, `${tag}/${item.id} visible width`).toBe(refW)
       }
       expect(group!.w, `${tag} column width`).toBeGreaterThan(0)
       // Text containers share the common band height (the 4K box height).
@@ -388,7 +390,6 @@ describe("common visible column geometry (tier / age / A/V)", () => {
       // mono outline (`mono`), plate (`color`/`premium`).
       // The glyph inside keeps its native aspect (never stretched), which is
       // pinned by `avPlateGlyphBox` in the quality aesthetic suite.
-      if (style === "knockout") return
       for (const mark of [
         { id: "dv", ink: avMarkInkBox(FORMAT_ICON_PATHS.dv)! },
         { id: "imax", ink: avMarkInkBox(FORMAT_ICON_PATHS.imax)! },
@@ -528,7 +529,7 @@ describe("common visible column geometry (tier / age / A/V)", () => {
     }
   })
 
-  it("keeps the quality style and the age style independent", async () => {
+  it("default age follows the quality style, an explicit age style stays independent", async () => {
     const detachTier = { [BADGE_ITEM_QUALITY_TIER]: { scale: 101, offsetX: 0, offsetY: 0 } }
     const detachAge = { [BADGE_ITEM_QUALITY_AGE]: { scale: 101, offsetX: 0, offsetY: 0 } }
     // Changing the AGE style never rewrites the quality tier bitmap.
@@ -538,14 +539,16 @@ describe("common visible column geometry (tier / age / A/V)", () => {
       tiers.push(g!.items.find((i) => i.id === BADGE_ITEM_QUALITY_TIER)!.png!)
     }
     for (const png of tiers) expect(png.equals(tiers[0])).toBe(true)
-    // Changing the QUALITY style never copies its palette onto the age badge:
-    // standard age stays the satin pill, color age stays the tier plate.
-    const stdAge = await renderQualityBadgeGroup("4K", "color", ["imax"], PW, false, "inter", "VM14", "standard", detachAge)
-    const stdAgePng = stdAge!.items.find((i) => i.id === BADGE_ITEM_QUALITY_AGE)!.png!
-    expect((await tintStats(stdAgePng, COLOR_MARK_GLYPH)).tint).toBe(0)
-    // The satin pill has no dark tier PLATE: only incidental antialiased ink
-    // pixels may sit near the plate colour (far below a real plate body).
-    expect((await tintStats(stdAgePng, COLOR_MARK_PLATE_BG)).tint).toBeLessThan(250)
+    // Default age = the quality style's own age badge, in every shared style.
+    for (const style of AGE_BADGE_STYLES) {
+      const follow = await renderQualityBadgeGroup("4K", style, ["imax"], PW, false, "inter", "VM14", "standard")
+      const explicit = await renderQualityBadgeGroup("4K", style, ["imax"], PW, false, "inter", "VM14", style)
+      expect(follow!.png.equals(explicit!.png), style).toBe(true)
+    }
+    // An explicit age style keeps its own material in any quality group.
+    const mixed = await renderQualityBadgeGroup("4K", "color", ["imax"], PW, false, "inter", "VM14", "mono", detachAge)
+    const mixedPng = mixed!.items.find((i) => i.id === BADGE_ITEM_QUALITY_AGE)!.png!
+    expect((await tintStats(mixedPng, COLOR_MARK_GLYPH)).tint).toBe(0)
     const colorAge = await renderQualityBadgeGroup("4K", "standard", ["imax"], PW, false, "inter", "VM14", "color", detachAge)
     const colorAgePng = colorAge!.items.find((i) => i.id === BADGE_ITEM_QUALITY_AGE)!.png!
     expect((await tintStats(colorAgePng, COLOR_MARK_PLATE_BG)).tint).toBeGreaterThan(200)

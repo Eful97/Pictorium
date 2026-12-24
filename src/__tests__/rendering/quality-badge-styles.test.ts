@@ -14,7 +14,9 @@ import {
   avPlateGlyphBox,
   qualityIconReferenceWidth,
   AV_COMBO_ICON_PATH,
-  knockoutLogoWidth,
+  knockoutLogoGeometry,
+  widePlateGeometry,
+  DOLBY_PLATE_GLYPH_FACTOR,
   AV_COMBO_SHORT_LABEL,
   videoFormatShortLabel,
   AV_PLATE_GLYPH_INSET_FACTOR,
@@ -307,10 +309,19 @@ const AV_MARKS: ReadonlyArray<{ key: string; formats: VideoFormat[]; icon: strin
  * Copre geometria (placca di altezza `boxH`, larghezza uniforme), tinte per
  * formato, indipendenza dalla polarità e degradazione onesta su file mancante.
  */
+/** Expected `color`/`premium` plate: Dolby widens, the rest equals the tier. */
+function expectedPlate(icon: string, ref: number, boxH: number, fs: number) {
+  const ink = avMarkInkBox(icon)!
+  const frame = tierAssetPlateGeometry(ink, ref, boxH, fs)
+  return icon.includes("/dolby-")
+    ? widePlateGeometry(ink, ref, boxH, frame.strokeW + fs * 0.25, DOLBY_PLATE_GLYPH_FACTOR)
+    : { plateW: ref, glyph: frame.glyph }
+}
+
 describe("quality premium style (colored glyph on a compact dark plate)", () => {
   const PW = 380
 
-  it("keeps the plated footprint: plate as wide as the 4K tier icon, natural glyph height", async () => {
+  it("keeps the plated footprint: tier height, tier width except the wider Dolby plates", async () => {
     const svc = await import("@/lib/poster-service")
     // Ritratto (380) e landscape (500): stessa base font degli altri stili icona.
     for (const pw of [380, 500]) {
@@ -328,10 +339,11 @@ describe("quality premium style (colored glyph on a compact dark plate)", () => 
         const plated = await svc.renderPremiumIconBadge(mark.icon, pw, premiumAccentHex(accent))
         expect(plated, `${mark.key} ${pw}`).not.toBeNull()
         // Stessa altezza delle altre icone (anchor/stack invariati) e
-        // larghezza esterna = larghezza del tier 4K, identica per ogni marchio.
+        // larghezza esterna = tier 4K (le placche Dolby si allargano).
         expect(plated!.h, `${mark.key} ${pw}`).toBe(boxH + TOP_SHADOW_PAD * 2)
-        expect(plated!.w, `${mark.key} ${pw}`).toBe(ref + TOP_SHADOW_PAD * 2)
-        expect(plated!.w, `${mark.key} ${pw} = tier width`).toBe(tierIcon!.w)
+        const { plateW } = expectedPlate(mark.icon, ref, boxH, fs)
+        expect(plated!.w, `${mark.key} ${pw}`).toBe(plateW + TOP_SHADOW_PAD * 2)
+        if (mark.icon.includes("/dolby-")) expect(plateW, `${mark.key} ${pw} wider`).toBeGreaterThan(ref)
         expect(plated!.h, `${mark.key} ${pw} = tier height`).toBe(tierIcon!.h)
       }
       // Glifo nudo (default `renderQualityIconBadge`): stessa larghezza
@@ -484,7 +496,7 @@ describe("quality A/V mark width normalization", () => {
     }
   }, 30000)
 
-  it("gives color/premium marks one uniform plate equal to the 4K tier width, glyph inset and uncropped", async () => {
+  it("keeps color/premium glyphs inset and uncropped on tier-wide plates (wider for Dolby)", async () => {
     const svc = await import("@/lib/poster-service")
     const PW = 380
     const fs = Math.round(Math.max(17 * PW / 380, 10))
@@ -492,7 +504,6 @@ describe("quality A/V mark width normalization", () => {
     const ref = qualityIconReferenceWidth(boxH)
     // Il glifo vive DENTRO la placca: inset uniforme piccolo per lato.
     const inset = Math.max(1, Math.round(fs * AV_PLATE_GLYPH_INSET_FACTOR))
-    const glyphTarget = ref - inset * 2
     for (const mark of AV_MARKS) {
       // Il glifo premium è l'unica cosa che cambia con l'accento: il diff
       // misura l'inchiostro del glifo (larghezza + altezza naturali).
@@ -503,17 +514,16 @@ describe("quality A/V mark width normalization", () => {
       const glyph = await diffBbox(gold!.png, dolby!.png)
       expect(glyph, mark.key).not.toBeNull()
       // Width-bound up to the optical cap (the asset tier's own 4K text height).
-      const expected = tierAssetPlateGeometry(avMarkInkBox(mark.icon)!, ref, boxH, fs).glyph
+      const { plateW, glyph: expected } = expectedPlate(mark.icon, ref, boxH, fs)
       expect(Math.abs(glyph!.w - expected.w), `${mark.key} glyph width`).toBeLessThanOrEqual(2)
-      expect(glyph!.w, `${mark.key} inside plate`).toBeLessThanOrEqual(glyphTarget)
+      expect(glyph!.w, `${mark.key} inside plate`).toBeLessThanOrEqual(plateW - inset * 2)
       const box = avMarkInkBox(mark.icon)!
       expect(Math.abs(glyph!.h - Math.round(glyph!.w * (box.h / box.w))), `${mark.key} aspect`).toBeLessThanOrEqual(1)
       // NIENTE clipping/spill: il glifo sta dentro la placca, non sopra la
       // cornice (la placca occupa [TOP_SHADOW_PAD, +ref) nel bitmap).
       expect(glyph!.x0, `${mark.key} left inset`).toBeGreaterThanOrEqual(TOP_SHADOW_PAD + 1)
-      expect(glyph!.x0 + glyph!.w, `${mark.key} right inset`).toBeLessThanOrEqual(TOP_SHADOW_PAD + ref - 1)
-      // Placca identica per ogni marchio e LARGA QUANTO IL TIER 4K.
-      expect(gold!.w, `${mark.key} plate w`).toBe(ref + TOP_SHADOW_PAD * 2)
+      expect(glyph!.x0 + glyph!.w, `${mark.key} right inset`).toBeLessThanOrEqual(TOP_SHADOW_PAD + plateW - 1)
+      expect(gold!.w, `${mark.key} plate w`).toBe(plateW + TOP_SHADOW_PAD * 2)
       expect(gold!.h, `${mark.key} plate h`).toBe(boxH + TOP_SHADOW_PAD * 2)
       // `color` condivide la geometria della placca (stessa funzione).
       const color = await svc.renderColorIconBadge(mark.icon, PW)
@@ -545,34 +555,32 @@ describe("quality A/V mark width normalization", () => {
     expect(premiumGroup!.png.equals(colorGroup!.png)).toBe(false)
   }, 60000)
 
-  it("knockout: bare logo at its own width for every mark, ink follows the polarity", async () => {
+  it("knockout: every mark on its own warm-white tag with an inked cut-out, polarity-independent", async () => {
     const svc = await import("@/lib/poster-service")
     for (const pw of [380, 500]) {
       const fs = Math.round(Math.max(17 * pw / 380, 10))
+      const boxH = badgeBoxHeight(fs)
       const tagW = buildQualityKnockoutSvg("4K", fs, "inter").w - TOP_SHADOW_PAD * 2
       for (const mark of AV_MARKS) {
-        const ink = avMarkInkBox(mark.icon)!
-        const width = knockoutLogoWidth(mark.icon, tagW, badgeBoxHeight(fs))!
-        for (const topLight of [false, true]) {
-          const group = await svc.renderQualityBadgeGroup("4K", "knockout", mark.formats, pw, topLight)
-          const tag = `${mark.key}/${pw}/${topLight}`
-          expect(group, tag).not.toBeNull()
-          const item = group!.items[group!.items.length - 1]
-          expect(item.w - TOP_SHADOW_PAD * 2, `${tag} width`).toBe(width)
-          expect(item.h - TOP_SHADOW_PAD * 2, `${tag} aspect`).toBe(Math.round(width * (ink.h / ink.w)))
-          // No plate: most of the cell shows the poster.
-          const { data } = await sharp(await groupCell(group!, group!.items.length - 1)).ensureAlpha().raw().toBuffer({ resolveWithObject: true })
-          let white = 0
-          let black = 0
-          for (let k = 0; k < data.length; k += 4) {
-            if (data[k + 3] <= 240) continue
-            if (data[k] > 220) white++
-            else if (data[k] < 30) black++
-          }
-          expect(topLight ? black : white, `${tag} ink`).toBeGreaterThan(20)
-          expect(topLight ? white : black, `${tag} no opposite ink`).toBe(0)
-          expect((white + black) / (data.length / 4), `${tag} no plate`).toBeLessThan(0.7)
+        const tag = `${mark.key}/${pw}`
+        const dark = await svc.renderQualityBadgeGroup("4K", "knockout", mark.formats, pw, false)
+        const light = await svc.renderQualityBadgeGroup("4K", "knockout", mark.formats, pw, true)
+        expect(dark!.png.equals(light!.png), `${tag} polarity`).toBe(true)
+        const geo = knockoutLogoGeometry(mark.icon, tagW, boxH, fs)!
+        expect(geo.plateW, `${tag} never narrower than the 4K tag`).toBeGreaterThanOrEqual(tagW)
+        expect(geo.glyph.x, `${tag} side margin`).toBeGreaterThanOrEqual(Math.round(fs * 0.4))
+        const item = dark!.items[dark!.items.length - 1]
+        expect(item.w - TOP_SHADOW_PAD * 2, `${tag} width`).toBe(geo.plateW)
+        expect(item.h - TOP_SHADOW_PAD * 2, `${tag} height`).toBe(boxH)
+        const { data } = await sharp(await groupCell(dark!, dark!.items.length - 1)).ensureAlpha().raw().toBuffer({ resolveWithObject: true })
+        let ink = 0
+        let body = 0
+        for (let k = 0; k < data.length; k += 4) {
+          if (Math.abs(data[k + 3] - KNOCKOUT_INK_OPACITY * 255) <= 4 && data[k] < 30) ink++
+          if (data[k + 3] > 240 && data[k] > 220) body++
         }
+        expect(ink, `${tag} ink`).toBeGreaterThan(20)
+        expect(body, `${tag} body`).toBeGreaterThan(500)
       }
     }
   }, 60000)
@@ -923,14 +931,14 @@ describe("quality knockout vertical stack", () => {
     const { renderQualityKnockoutBadge } = await import("@/lib/svg-badge")
     const pw = 380
     const PAD = 14
-    const gap = Math.round(Math.round(5 * pw / 380) * 1.6)
+    const gap = Math.round(5 * pw / 380)
     const ko = await renderQualityKnockoutBadge("4K", pw)
     const group = await svc.renderQualityBadgeGroup("4K", "knockout", ["dv", "atmos"], pw, false)
     expect(group).not.toBeNull()
     // Order and identity: knockout tier, then the MERGED Dolby lockup.
     expect(group!.items.map((i) => i.id)).toEqual([BADGE_ITEM_QUALITY_TIER, BADGE_ITEM_QUALITY_COMBO])
     const combo = group!.items[1]
-    // The logo is bare and wider than the 4K tag.
+    // The logo tag is wider than the 4K one.
     expect(combo.w).toBeGreaterThan(ko.w)
     // Vertical column geometry (tier on top, Dolby below), like other styles.
     expect(group!.w).toBe(Math.max(ko.w, combo.w))
@@ -979,7 +987,7 @@ describe("quality knockout vertical stack", () => {
     const pw = 380
     const PAD = 14
     const GUARD = 8
-    const gap = Math.round(Math.round(5 * pw / 380) * 1.6)
+    const gap = Math.round(5 * pw / 380)
     const ko = await renderQualityKnockoutBadge("4K", pw)
     // Knockout + IMAX (no Dolby): vertical stack, knockout tag on top.
     // Geometry from the ACTUAL painted slot (the A/V tag height no longer

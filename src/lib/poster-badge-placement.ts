@@ -219,8 +219,8 @@ export function resolveBadgePlacement({
   const notchEdge: "right" | "left" = qualFrame && groupNotch
     ? (qualFrame.x + qualFrame.w / 2 < 500 ? "left" : "right")
     : notchEdgeAuto
-  // Lato del gruppo `knockout`: decide ordine della riga e allineamento della
-  // colonna, quindi entra nella chiave cache. Cornice centrale o ancora
+  // Lato del gruppo (`knockout`/`color`/`premium`): decide l'allineamento della
+  // colonna e l'ordine della riga knockout, quindi entra nella chiave cache. Cornice centrale o ancora
   // centrale = colonna centrata.
   const qualFrameMid = qualFrame ? qualFrame.x + qualFrame.w / 2 : null
   const qualityGroupSide: QualityGroupSide = qualFrameMid != null
@@ -286,7 +286,7 @@ export function resolveBadgePlacement({
   // niente). La chiave usa l'EFFETTIVA (gated dal legacy toggle): con bq=0 il
   // tier nascosto non entra nella chiave (stesso bitmap dell'age-only senza tier).
   const qualityBadgeKey = hasQualityGroup
-    ? badgeCacheKey("quality", effectiveQuality ?? "noquality", CW, effQualityTopLight, badgeFont, qualityBadgeScale, effQualityBadgeStyle ?? "standard", qualityIconPath ?? "std", formatsKey, ageText !== "" ? `${ageText}:${effAgeBadgeStyle}` : "noage", qualityItemKey, effQualityGroupLayout === "row" ? "row" : undefined, groupNotch ? notchEdge : undefined, qualFrame && !groupNotch ? `fr${qualFrame.w}x${qualFrame.h}` : undefined, effQualityBadgeStyle === "knockout" ? `side-${qualityGroupSide}` : undefined)
+    ? badgeCacheKey("quality", effectiveQuality ?? "noquality", CW, effQualityTopLight, badgeFont, qualityBadgeScale, effQualityBadgeStyle ?? "standard", qualityIconPath ?? "std", formatsKey, ageText !== "" ? `${ageText}:${effAgeBadgeStyle}` : "noage", qualityItemKey, effQualityGroupLayout === "row" ? "row" : undefined, groupNotch ? notchEdge : undefined, qualFrame && !groupNotch ? `fr${qualFrame.w}x${qualFrame.h}` : undefined, effQualityBadgeStyle === "knockout" || effQualityBadgeStyle === "color" || effQualityBadgeStyle === "premium" ? `side-${qualityGroupSide}` : undefined)
     : null
   const comingSoonKey = showComingSoon
     ? badgeCacheKey("comingsoon", effComingSoonLabel, CW, badgeFont, topLight, effComingSoonSide)
