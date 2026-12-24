@@ -130,6 +130,27 @@ describe("HomeHero", () => {
     expect(posterFetchUrls(fetchMock)).toHaveLength(after)
   })
 
+  it("pause button stops the style rotation and is remembered", async () => {
+    vi.useFakeTimers()
+    const fetchMock = stubPosterFetch()
+    vi.stubGlobal("matchMedia", () => ({ matches: false, addEventListener: vi.fn(), removeEventListener: vi.fn() }))
+    try {
+      const { unmount } = renderWithCtx(<HomeHero />, { tmdbKey: "test-key" })
+      const button = () => screen.getByRole("button", { name: "ui.pauseAnimations" })
+      expect(button()).toHaveAttribute("aria-pressed", "false")
+      await act(async () => { fireEvent.click(button()) })
+      expect(button()).toHaveAttribute("aria-pressed", "true")
+      await act(async () => { await vi.advanceTimersByTimeAsync(10000) })
+      expect(posterFetchUrls(fetchMock).some((u) => u.includes("rs=vetro"))).toBe(false)
+
+      unmount()
+      renderWithCtx(<HomeHero />, { tmdbKey: "test-key" })
+      expect(button()).toHaveAttribute("aria-pressed", "true")
+    } finally {
+      localStorage.removeItem("pictorium_home_motion_off")
+    }
+  })
+
   describe("default format landscape", () => {
     const trending = [
       { id: 100, media_type: "movie", title: "Movie A", name: "", poster_path: "/a.jpg", release_date: "2020-01-01", rank: 1 },

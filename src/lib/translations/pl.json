@@ -651,6 +651,7 @@
   "ui.homeTopToday": "Dziś w rankingu",
   "ui.scrollPrev": "Poprzednie",
   "ui.scrollNext": "Następne",
+  "ui.pauseAnimations": "Wstrzymaj animacje",
   "ui.heroSubtitle": "Wyszukaj film lub serial, dostosuj odznaki, logotypy i gradienty — a potem zapisz lub skopiuj URL plakatu.",
   "ui.heroCatalogsCta": "Przeglądaj katalogi",
   "ui.homeBtn": "Start",

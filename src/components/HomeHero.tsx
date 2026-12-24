@@ -7,7 +7,7 @@ import { useT } from "@/lib/contexts/TranslationContext"
 import { usePosterEditorOptional } from "@/lib/contexts/PosterEditorContext"
 import { toSearchResult, type SearchResult } from "@/lib/types"
 import { useSecurePosterUrl } from "@/lib/useSecurePosterUrl"
-import { ChevronLeft, ChevronRight } from "lucide-react"
+import { ChevronLeft, ChevronRight, Pause, Play } from "lucide-react"
 
 /** M21: `<img>` che recupera il poster con la chiave in header x-api-key
  *  (object URL) invece di incollare api_key nel query string del DOM.
@@ -58,6 +58,8 @@ function shuffle<T>(arr: T[]): T[] {
   return a
 }
 
+const MOTION_OFF_KEY = "pictorium_home_motion_off"
+
 export function HomeHero({ search }: { search?: ReactNode }) {
   const trending = usePSelector((v) => v.trending)
   const posterUrl = usePSelector((v) => v.posterUrl)
@@ -77,11 +79,23 @@ export function HomeHero({ search }: { search?: ReactNode }) {
   // generano render poster server continui anche a pagina ferma in
   // background. Riprendono da soli al rientro in vista.
   const sectionRef = useRef<HTMLElement | null>(null)
-  const [heroPaused, setHeroPaused] = useState(false)
+  const [offscreen, setOffscreen] = useState(false)
+  // Scelta dell'utente, ricordata. Il muro la legge via CSS da aria-pressed.
+  const [motionOff, setMotionOff] = useState(() => {
+    try { return localStorage.getItem(MOTION_OFF_KEY) === "1" } catch { return false }
+  })
+  const toggleMotion = () => {
+    const next = !motionOff
+    setMotionOff(next)
+    try { localStorage.setItem(MOTION_OFF_KEY, next ? "1" : "0") } catch { /* storage negato: vale per la visita */ }
+  }
+  const heroPaused = offscreen || motionOff
+  // L'oscillazione d'invito si vede una volta sola, non a ogni rientro.
+  const invitedRef = useRef(false)
   useEffect(() => {
     const el = sectionRef.current
     let visible = true
-    const sync = () => setHeroPaused(!(visible && !document.hidden))
+    const sync = () => setOffscreen(!(visible && !document.hidden))
     const onVis = () => sync()
     document.addEventListener("visibilitychange", onVis)
     let io: IntersectionObserver | null = null
@@ -163,12 +177,13 @@ export function HomeHero({ search }: { search?: ReactNode }) {
     }, 3200)
     let raf = 0
     const invite = setTimeout(() => {
-      if (!hasBefore) return
+      if (!hasBefore || invitedRef.current) return
       const t0 = performance.now()
       const step = (now: number) => {
         const k = Math.min((now - t0) / 1500, 1)
         setPos(Math.round(60 - 25 * Math.sin(Math.PI * k)))
         if (k < 1) raf = requestAnimationFrame(step)
+        else invitedRef.current = true
       }
       raf = requestAnimationFrame(step)
     }, 1200)
@@ -201,6 +216,16 @@ export function HomeHero({ search }: { search?: ReactNode }) {
 
       <div className="podium">
         <div className="podium-glow" aria-hidden="true" />
+        <button
+          type="button"
+          className="home-motion-toggle"
+          aria-pressed={motionOff}
+          aria-label={t("ui.pauseAnimations")}
+          title={t("ui.pauseAnimations")}
+          onClick={toggleMotion}
+        >
+          {motionOff ? <Play className="w-4 h-4" aria-hidden="true" /> : <Pause className="w-4 h-4" aria-hidden="true" />}
+        </button>
         <div className={landscape ? "hero-stage hero-stage-landscape" : "hero-stage"}>
           <div className="p-frame p-frame-main hero-compare" style={{ "--pos": `${pos}%` } as CSSProperties}>
             {/* M21: la chiave viaggia nell'header x-api-key, mai nel DOM */}

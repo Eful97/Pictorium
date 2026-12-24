@@ -1272,7 +1272,7 @@ export function SettingsPanel({ setSettingsOpen, exportData, importData, mobile 
         style={isMobileLayout ? undefined : originStyle}
         className={isMobileLayout
           ? "settings-panel flex flex-col h-full min-h-0 w-full max-w-lg mx-auto overflow-hidden"
-          : "settings-panel settings-dialog-panel relative outline-none w-full max-w-5xl lg:max-w-7xl 2xl:max-w-[88rem] h-[88dvh] max-h-[88dvh] flex flex-col rounded-2xl border border-white/10 bg-[#121216] shadow-2xl shadow-black/90 select-text animate-modal-panel-in overflow-hidden my-auto transition-[max-width,height,max-height,margin] duration-200"}
+          : "settings-panel settings-dialog-panel relative outline-none w-full max-w-5xl lg:max-w-7xl 2xl:max-w-[88rem] h-[88dvh] max-h-[88dvh] flex flex-col rounded-2xl border border-white/10 bg-[#121216] shadow-2xl shadow-black/90 select-text animate-modal-panel-in overflow-hidden my-auto"}
         onClick={isMobileLayout ? undefined : (e) => e.stopPropagation()}
       >
         {isMobileLayout ? (
