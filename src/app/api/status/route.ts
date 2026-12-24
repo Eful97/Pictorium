@@ -20,10 +20,9 @@ function resolveHostedBy(req: NextRequest): "elfhosted" | null {
   const raw = envWithFallback("HOSTED_BY")?.toLowerCase().trim()
   if (raw === "elfhosted") return "elfhosted"
   if (raw) return null
-  const host = req.headers.get("host")?.toLowerCase() ?? ""
-  const xfh = req.headers.get("x-forwarded-host")?.toLowerCase() ?? ""
-  if (host.includes("elfhosted.com") || xfh.includes("elfhosted.com")) return "elfhosted"
-  return null
+  // x-forwarded-host may list several hosts; the domain must match as a whole.
+  const hosts = `${req.headers.get("host") ?? ""},${req.headers.get("x-forwarded-host") ?? ""}`.toLowerCase().split(",")
+  return hosts.some((h) => /^(?:[^/@]+\.)?elfhosted\.com(?::\d+)?$/.test(h.trim())) ? "elfhosted" : null
 }
 
 // PICTORIUM_PUBLIC_STATS=0: aggregate counts (users, active users, bytes,
