@@ -71,7 +71,6 @@ import { extraOptions, EXTRA_STYLE_LABELS } from "@/components/settings/badge-de
 import { PRESET_TO_LAND } from "@/components/settings/badge-defaults/preset-to-land"
 import { highlightProjection, snapshotGlobalsMatch } from "@/components/settings/badge-defaults/snapshot-match"
 import { RatingSourcesCard } from "@/components/settings/badge-defaults/RatingSourcesCard"
-import { SashCategoriesCard } from "@/components/settings/badge-defaults/SashCategoriesCard"
 import { PreReleaseCard } from "@/components/settings/badge-defaults/PreReleaseCard"
 
 /** Badge defaults tab. `shape` selects the edit target (T1 single selector):
@@ -1691,15 +1690,10 @@ export function BadgeDefaultsSection({ active, shape, previewFamily, onPreviewFa
       <RatingSourcesCard hidden={hideFor("sources")} ed={ed} t={t} customRatings={customRatings} setCustomRatings={setCustomRatings} crTestBusy={crTestBusy} customTestBlocked={customTestBlocked} runCustomRatingTest={runCustomRatingTest} customRatingTestResult={customRatingTestResult} />
       )}
 
-      {/* Special overlays: sash, network, prerelease. The Classifica card is
+      {/* Special overlays: network, prerelease. The Classifica card is
           rendered FIRST, above the macro-groups, so the Badge tab opens on the
           ranking look (it stays hidden on the Informazioni tab). */}
       <BadgeGroup id="overlay" title={t("ui.badgeGroupOverlay")} icon={Trophy} defaultOpen={familyMode ? true : false} bare={modeBare} hidden={hideFor("rank", "info", "logo") || modeHide("information")}>
-
-      {/* Sash categories (info family kept for the preview sample). Award and
-          extra are owned by the "badge extra" master above (one unit); rank is
-          the "classifiche" master. Time-sensitive categories stay individual. */}
-      <SashCategoriesCard previewAttrs={famAttrs("info")} hidden={hideFor("rank", "info") || modeHide("information")} t={t} sashOrder={sashOrder} toggleBucket={toggleBucket} />
 
       {/* Coming Soon: release state only. The angular ribbon follows the
           shared legacy ribbon flag (no independent switch on purpose). */}

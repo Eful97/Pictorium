@@ -1,22 +1,62 @@
 import type { PosterEditorCtx } from "@/lib/contexts/PosterEditorContext"
 import { PRE_EFFECTS_ALL, canonicalPreEffects } from "./pre-effects"
 import { userFetch } from "@/lib/http"
-import { isProfilelessOnMultiUser, notifyProfilelessOnce } from "@/lib/guest-guard"
-import { defaultsStorageKey } from "@/lib/useDefaults"
+import { isProfilelessOnMultiUser, notifyProfilelessOnce, shouldSkipServerSync } from "@/lib/guest-guard"
+import { defaultsStorageKey, rememberSavedDefaults } from "@/lib/useDefaults"
+import { pickSavedUiLang, uiLangSyncKey } from "@/lib/regions"
+import { currentPathUuid } from "@/lib/user-token"
 import { BADGE_FRAME_FAMILIES, BADGE_FRAME_REGISTRY, FRAME_LAYOUT_VARIANTS, FRAME_VARIANT_FAMILIES, frameLayoutSpec, type FrameKey, type LandFrameKey, type VariantFrameKey } from "@/lib/badge-frame"
 
 function safeSetItem(key: string, val: string) {
   try { localStorage.setItem(key, val) } catch { /* localStorage non disponibile */ }
 }
 
+function safeGetItem(key: string): string | null {
+  try { return localStorage.getItem(key) } catch { return null }
+}
+
+const langSyncKey = () => uiLangSyncKey(currentPathUuid())
+
 /** Persists the chosen UI language as an instance/space default (PUT merges), so
  *  Stremio catalog posters/meta use it even when no chart region implies it
- *  (e.g. `vi`). Best-effort: failures are silent, the picker never blocks. */
+ *  (e.g. `vi`). The picker never blocks: a failed PUT stays "pending" and is
+ *  retried by `reconcileUiLang` at the next defaults load. */
 export async function syncUiLangDefault(lang: string): Promise<void> {
+  const key = langSyncKey()
+  safeSetItem(key, "pending")
   try {
-    if (await isProfilelessOnMultiUser()) return
-    await userFetch("/api/defaults", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ lang }) })
-  } catch { /* best-effort */ }
+    if (await shouldSkipServerSync()) return
+    const res = await userFetch("/api/defaults", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ lang }) })
+    // A newer pick may have replaced this one while the PUT was in flight.
+    if (res.ok && safeGetItem("preferred_lang") === lang) safeSetItem(key, "ok")
+  } catch { /* stays pending */ }
+}
+
+/**
+ * Aligns the UI language of this browser with the one saved in the space, once
+ * the space defaults are loaded. Returns the language to adopt from the server,
+ * or null. A pick the server never received (failed PUT, profile created after
+ * the pick) is sent instead.
+ */
+export async function reconcileUiLang(serverRaw: unknown): Promise<string | null> {
+  if (await shouldSkipServerSync().catch(() => true)) return null
+  const server = pickSavedUiLang(serverRaw)
+  const local = pickSavedUiLang(safeGetItem("preferred_lang"))
+  if (server && server === local) {
+    safeSetItem(langSyncKey(), "ok")
+    return null
+  }
+  if (local && (!server || safeGetItem(langSyncKey()) === "pending")) {
+    await syncUiLangDefault(local)
+    return null
+  }
+  return server
+}
+
+/** Stores a language taken from the space: already on the server, nothing to send. */
+export function storeAdoptedUiLang(lang: string): void {
+  safeSetItem("preferred_lang", lang)
+  safeSetItem(langSyncKey(), "ok")
 }
 
 /** Saves the defaults to localStorage and syncs them to the server.
@@ -197,9 +237,13 @@ export async function saveDefaults(ed: PosterEditorCtx): Promise<boolean> {
     return true
   }
   // userFetch: su path /u/<uuid> il PUT va nel namespace (token da storage).
+  const storageKey = defaultsStorageKey()
   const syncPromise = userFetch("/api/defaults", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(d) })
     .then((res) => {
-      if (res.ok) return true
+      if (res.ok) {
+        rememberSavedDefaults(storageKey, d)
+        return true
+      }
       // 401 (admin fail-closed) / 403 origin / 5xx: il localStorage è salvato ma
       // i default D'ISTANZA no — e su Stremio i poster dei cataloghi usano quelli.
       // Ritorna false così il chiamante può avvisare l'utente del desync.

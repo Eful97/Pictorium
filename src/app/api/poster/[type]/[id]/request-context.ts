@@ -63,22 +63,22 @@ export async function loadPosterRequestContext(
   // garbage value can neither mint a distinct entry nor repaint the canonical
   // one. Non-canonical = absent = the pre-existing fallback chain.
   const canonicalQuality = canonicalPosterQuality(req.nextUrl.searchParams.get("quality"))
-  // `?lang=` > mapping.language > saved UI language (token > defaults) > region
-  // language. Follow-space URLs (Nuvio) carry no `lang=`: without the saved
-  // language a UI language with no national chart (vi) fell back to en.
+  // `?lang=` > saved UI language (token > defaults) > region language.
+  // Follow-space URLs (Nuvio) carry no `lang=`: without the saved language a
+  // UI language with no national chart (vi) fell back to en.
+  // `mapping.language` is the language of the saved ARTWORK, never the user's:
+  // it must not decide labels, metadata or country.
   const explicitLang = canonicalPosterLang(req.nextUrl.searchParams.get("lang"))
-  const canonicalLang = explicitLang
-    || (mapping?.language ? null : pickSavedUiLang(configOverride?.lang, sd.lang))
+  const canonicalLang = explicitLang || pickSavedUiLang(configOverride?.lang, sd.lang)
   // The saved language never moves the chart region (that stays query > token >
-  // defaults); only an explicit/mapping language can.
-  const langParam = explicitLang || mapping?.language
-  const langRegion = langParam ? (parseRegion(langParam) ?? defaultRegionForLang(langParam)) : null
+  // defaults); only an explicit `?lang=` can.
+  const langRegion = explicitLang ? (parseRegion(explicitLang) ?? defaultRegionForLang(explicitLang)) : null
   const posterRegion = getRegionDef(qRegion ?? configRegion ?? langRegion ?? normalizeRegion(sd.region))
   // "My language" for the portrait 24h rotation: the SAME canonical chain the
-  // render/UI use (`?lang=` > saved mapping language > region language), never
+  // render/UI use (`?lang=` > saved UI language > region language), never
   // a new setting. Only filters the opted-in non-clean rotation posters; the
   // clean pool is language-independent.
-  const rotationSelectedLang = canonicalLang || mapping?.language || posterRegion.lang2
+  const rotationSelectedLang = canonicalLang || posterRegion.lang2
 
   // Formato canvas PRIMA della rotazione: in landscape ruota il backdrop
   // (cleanBackdrops), in portrait il poster (cleanPosters). Stessa catena

@@ -9,7 +9,6 @@ function baseCtx(overrides: Partial<EphemeralPolicyContext> = {}): EphemeralPoli
   return {
     mediaType: "movie",
     tmdbId: 550,
-    mapping: null,
     sd: {} as EphemeralPolicyContext["sd"],
     hardenedParams: new URLSearchParams(),
     canonicalLang: "en",

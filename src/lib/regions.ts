@@ -194,6 +194,11 @@ export function pickSavedUiLang(...candidates: unknown[]): string | null {
   return null
 }
 
+/** Storage key of the per-space UI language sync state: "pending" (not on the server yet) or "ok". */
+export function uiLangSyncKey(uuid: string | null): string {
+  return uuid ? `preferred_lang_sync:${uuid}` : "preferred_lang_sync"
+}
+
 /**
  * First-visit UI language from the browser preferences (`navigator.languages`,
  * in order), English when none is supported. Exact tags win (`pt-BR`); every

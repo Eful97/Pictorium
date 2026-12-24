@@ -51,7 +51,7 @@ function draggableRow(label: string): HTMLElement {
 
 describe("advanced badge priority lives in Informazioni", () => {
   it("renders next to the two on/off masters and drag reorders the saved sash", async () => {
-    localStorage.setItem("badgeDefaults", JSON.stringify({ defaultSashOrder: ["extra", "rank", "new", "award"] }))
+    localStorage.setItem("badgeDefaults", JSON.stringify({ defaultSashOrder: ["extra", "rank", "upcoming", "new", "award"] }))
     const { ctx } = renderBadge("information")
     await act(async () => {})
 
@@ -71,7 +71,7 @@ describe("advanced badge priority lives in Informazioni", () => {
     fireEvent.drop(draggableRow("ui.sash_extra"))
 
     // Same state the preview/Stremio URL resolve: rank moved to the top slot.
-    expect(ctx().defaultSashOrder).toEqual(["rank", "extra", "new", "award"])
+    expect(ctx().defaultSashOrder).toEqual(["rank", "extra", "upcoming", "new", "award"])
   })
 
   it("is not rendered by the Badge tab", async () => {
@@ -84,13 +84,13 @@ describe("advanced badge priority lives in Informazioni", () => {
   })
 
   it("legacy standalone keeps the in-list bucket toggles (unchanged behavior)", async () => {
-    localStorage.setItem("badgeDefaults", JSON.stringify({ defaultSashOrder: ["extra", "rank", "new", "award"] }))
+    localStorage.setItem("badgeDefaults", JSON.stringify({ defaultSashOrder: ["extra", "rank", "upcoming", "new", "award"] }))
     const { ctx } = renderBadge()
     await act(async () => {})
     fireEvent.click(screen.getByTestId("badge-advanced-toggle"))
     expect(priorityCard().hidden).toBe(false)
     openPriorityList()
     fireEvent.click(screen.getByRole("switch", { name: "ui.sash_rank" }))
-    expect(ctx().defaultSashOrder).toEqual(["extra", "new", "award"])
+    expect(ctx().defaultSashOrder).toEqual(["extra", "upcoming", "new", "award"])
   })
 })

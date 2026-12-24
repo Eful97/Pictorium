@@ -119,7 +119,8 @@ pubblicizza. È questa rimozione a tenere lo spazio default sotto gli 8 KB.
 `GLOBAL` è selezionabile prima dei paesi in impostazioni e onboarding. La
 query usa `streamingCharts(country: null)`; il paese `US` serve solo alla
 localizzazione dei metadati. Le lingue UI senza paese chart, come `vi`,
-selezionano automaticamente `GLOBAL` al cambio lingua. Una scelta globale
+selezionano automaticamente `GLOBAL` alla prima scelta della lingua. I cambi di
+lingua successivi non toccano mai il paese. Una scelta globale
 resta globale quando cambia la lingua e viene conservata al reload.
 Anche le piattaforme applicano i propri pacchetti al ranking globale: senza
 righe mondiali non vengono aggiunti titoli nazionali da popularTitles o

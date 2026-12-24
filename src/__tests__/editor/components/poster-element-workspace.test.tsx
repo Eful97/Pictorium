@@ -6,10 +6,10 @@
  *   secondary Prefs/Data/Space via the secondary nav, never equal tabs;
  * - every primary switch lives in exactly one tab: rank bucket + master +
  *   appearance + layout/scope + priority order in Rankings; visibility
- *   (genre/year/rating/quality/age/network, sash categories, preRelease,
+ *   (genre/year/rating/quality/age/network, preRelease,
  *   custom, sources) in Information; styles only in Badge; geometry only in
  *   Transform (style picker and position controls moved to their homes);
- * - priority order editing in Rankings never duplicates Information toggles;
+ * - upcoming/new are switched off in Tags/Networks only;
  * - tab/shape navigation is UI-only staged state: it never PUTs, never
  *   writes storage, never touches the delivery shape;
  * - requestSettingsTab compatibility: legacy "badge" remaps to Preset,
@@ -146,7 +146,7 @@ describe("five-tab homes", () => {
     // so a global query would false-positive on the hidden twin.
     const infoPanel = screen.getByRole("switch", { name: "ui.badgeGenre" }).closest('[role="tabpanel"]') as HTMLElement
     for (const name of ["ui.sash_upcoming", "ui.sash_new"]) {
-      expect(within(infoPanel).getByRole("switch", { name })).toBeInTheDocument()
+      expect(within(infoPanel).queryByRole("switch", { name })).toBeNull()
     }
     expect(screen.getByRole("switch", { name: "ui.preRelease" })).toBeInTheDocument()
     expect(screen.getByRole("switch", { name: "ui.customRatings" })).toBeInTheDocument()

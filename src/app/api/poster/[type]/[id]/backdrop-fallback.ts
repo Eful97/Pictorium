@@ -19,7 +19,7 @@ export async function resolveLandscapeBackdropFallback(ctx: Ctx, neutralSample: 
   if (isLandscape && !neutralSample && !queryBackdrop && !mapping?.backdropPath && !artwork.autoBackdropPath) {
     try {
       const fbApiKey = effTmdbKey
-      const fbLang = canonicalLang || mapping?.language || posterRegion.lang2
+      const fbLang = canonicalLang || posterRegion.lang2
       const cached = getTMDBSessionCache(mediaType, tmdbId, fbLang)
       let fbDetails = cached?.details
       if (!fbDetails) {

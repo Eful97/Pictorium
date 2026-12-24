@@ -461,7 +461,7 @@ describe("Fresh apply is independent of the previous look", () => {
         defaultRankingBadgeStyle: "netflix",
         defaultRibbonEnabled: true,
         defaultRibbonSide: "right",
-        defaultSashOrder: ["extra", "new"],
+        defaultSashOrder: ["extra", "new", "upcoming"],
         defaultBadgeStyle: "colored",
         defaultBadgeFont: "oswald",
         defaultQualityBadgeStyle: "color",

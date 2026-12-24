@@ -10,6 +10,7 @@ import { checkAdminToken, requireAdminToken, isSameOrigin, adminAuthResponse, or
 import { checkUserAuth, getScopedUserId, extractUserParam, invalidUserResponse, isMultiUserEnabled, userAuthResponse, scopedRateLimitKey } from "@/lib/user-auth"
 import { getWarmupCatalogs } from "@/lib/catalog-definitions"
 import { getServerDefaults } from "@/lib/server-defaults"
+import { getRegionDef, pickSavedUiLang } from "@/lib/regions"
 import { buildStremioPosterUrl } from "@/lib/stremio-poster-url"
 import { rotationLockKey, SAVE_LOCK_WAIT_MS, withRotationLock } from "@/lib/poster-rotation"
 import { resolveRouteApiKey } from "@/lib/tmdb"
@@ -175,13 +176,14 @@ export async function POST(req: NextRequest) {
     const internalOrigin = `http://127.0.0.1:${process.env.PORT || "3000"}`
     void (async () => {
       const savedMapping = await getById(parsed.data.mediaType, parsed.data.tmdbId)
+      const defaults = getServerDefaults()
       const warmUrl = buildStremioPosterUrl({
         origin: internalOrigin,
         type: parsed.data.mediaType === "tv" ? "series" : "movie",
         id: parsed.data.tmdbId,
-        defaults: getServerDefaults(),
+        defaults,
         mapping: savedMapping,
-        lang: parsed.data.language || "it",
+        lang: pickSavedUiLang(defaults.lang) ?? getRegionDef(defaults.region).lang2,
       })
       await fetch(warmUrl, { signal: AbortSignal.timeout(25000) })
     })().catch((error: unknown) => {

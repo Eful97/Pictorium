@@ -32,12 +32,21 @@ describe("poster: saved UI language without ?lang=", () => {
       }
     }
   })
-  it("precedence: ?lang= > mapping.language > token > defaults", async () => {
+  it("precedence: ?lang= > token > defaults", async () => {
     state.sd = { lang: "vi", region: "IT" }
     expect((await run("lang=fr")).canonicalLang).toBe("fr")
     expect((await run("", "de")).canonicalLang).toBe("de")
-    state.mapping = { language: "ja", posterPath: "/p.jpg" }
-    expect((await run("")).canonicalLang).toBeNull()
+  })
+  it("the language of a saved artwork never replaces the user's language or country", async () => {
+    for (const language of ["en", "it", "ja", null]) {
+      state.mapping = { language, posterPath: "/p.jpg" }
+      state.sd = { lang: "nl", region: "NL" }
+      let ctx = await run("")
+      expect([ctx.canonicalLang, ctx.posterRegion.code, ctx.rotationSelectedLang]).toEqual(["nl", "NL", "nl"])
+      state.sd = { region: "NL" }
+      ctx = await run("")
+      expect([ctx.canonicalLang, ctx.posterRegion.code, ctx.rotationSelectedLang]).toEqual([null, "NL", "nl"])
+    }
   })
   it("no saved lang: unchanged (null)", async () => {
     state.sd = { region: "IT" }

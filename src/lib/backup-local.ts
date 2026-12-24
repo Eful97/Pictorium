@@ -1,6 +1,7 @@
 "use client"
 
-import { isSupportedUiLang } from "./regions"
+import { CATALOGS_SYNC_KEY, syncBaseKey } from "./defaults-sync"
+import { isSupportedUiLang, uiLangSyncKey } from "./regions"
 import { sanitizeCustomPresets } from "./gradient-presets"
 import { sanitizeCatalogShapes } from "./catalog-shape"
 import {
@@ -208,6 +209,8 @@ export function applyLocalBackup(
   }
   if (typeof src.lang === "string" && isSupportedUiLang(src.lang.trim())) {
     write("lang", "preferred_lang", src.lang.trim().toLowerCase(), 8)
+    // Restored on purpose: send it to the space, never let the old one win.
+    try { storage.setItem(uiLangSyncKey(uuid), "pending") } catch { /* storage not available */ }
   } else if (src.lang !== undefined) skipped.push("lang")
   if (src.theme === "light" || src.theme === "dark") {
     write("theme", "pictorium_theme", src.theme, 8)
@@ -286,6 +289,10 @@ export function applyLocalBackup(
       else skipped.push(name)
     }
   } else if (src.rankingSources !== undefined) skipped.push("rankingSources")
+  // Restored on purpose: the next load must not put the server copy back.
+  const keepLocal = (key: string) => { try { storage.setItem(syncBaseKey(key), JSON.stringify("local")) } catch { /* storage not available */ } }
+  if (applied.includes("badgeDefaults")) keepLocal(badgeDefaultsKey(uuid))
+  if (applied.some((name) => name.startsWith("catalogs."))) keepLocal(CATALOGS_SYNC_KEY)
   return { applied, skipped }
 }
 

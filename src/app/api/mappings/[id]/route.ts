@@ -97,7 +97,7 @@ export async function PUT(req: NextRequest, { params }: { params: Promise<RouteP
       customBadge: hasField("customBadge") ? (parsed.data.customBadge ?? null) : existing.customBadge,
       badgeExtra: hasField("badgeExtra") ? (parsed.data.badgeExtra ?? null) : existing.badgeExtra,
       originalPosterPath: parsed.data.originalPosterPath ?? existing.originalPosterPath,
-      language: parsed.data.language ?? existing.language,
+      language: hasField("language") ? (parsed.data.language ?? null) : existing.language,
       genreName: parsed.data.genreName ?? existing.genreName,
       voteAverage: parsed.data.voteAverage ?? existing.voteAverage,
       trendRank: parsed.data.trendRank ?? existing.trendRank,

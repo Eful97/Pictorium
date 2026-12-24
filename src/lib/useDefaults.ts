@@ -30,6 +30,9 @@ import { USER_UNLOCK_EVENT, currentPathUuid } from "./user-token"
 import { t } from "./i18n"
 import { normalizeSashOrder, DEFAULT_SASH_ORDER, type SashBucket } from "./badge-priority"
 import { sanitizeDisabledContentTags } from "./content-tags"
+import { migrateRetiredSashSwitches } from "./sash-migration"
+import { FRAME_KEYS, LAND_FRAME_KEYS, VARIANT_FRAME_KEYS } from "./badge-frame"
+import { fieldsFromServer, isUnedited, readSyncBase, writeSyncBase, type SyncFields } from "./defaults-sync"
 import { sanitizeDisabledNetworks } from "./network-keys"
 import { DEFAULT_WATCH_MAX, sanitizeWatchMax, sanitizeWatchRegion } from "./regions"
 import { DEFAULT_QUALITY_BADGE_STYLE, THUMBNAIL_BADGE_STYLES, type QualityBadgeStyle } from "./badge-styles"
@@ -965,6 +968,12 @@ interface StoredDefaults extends StoredLandFrameFields, StoredVariantFrameFields
   landscape?: Record<string, unknown> | null
 }
 
+/** Fired after the space defaults are read from the server (see use-ui-language-actions). */
+export const SERVER_DEFAULTS_EVENT = "pictorium:server-defaults"
+export interface ServerDefaultsEventDetail {
+  readonly lang: unknown
+}
+
 function readStoredDefaults(): StoredDefaults | null {
   if (typeof window === "undefined" || !window.localStorage) return null
   try {
@@ -1218,6 +1227,12 @@ function buildFromStored(d: StoredDefaults | null): DefaultsState {
   const flatAgeCountry = d.defaultAgeCountry ?? d.ageCountry
   const flatAgeStyle = d.defaultAgeBadgeStyle ?? d.ageBadgeStyle
   const flatAwardStyle = d.defaultAwardBadgeStyle ?? d.awardBadgeStyle
+  // "Upcoming" and "New" are switched off in Tags & Networks only.
+  const sash = migrateRetiredSashSwitches(
+    normalizeSashOrder(d.defaultSashOrder ?? d.sashOrder) ?? [...DEFAULT_SASH_ORDER],
+    normalizeSashOrder((d.landscape as Record<string, unknown> | null | undefined)?.sashOrder),
+    sanitizeDisabledContentTags(d.defaultDisabledContentTags ?? d.disabledContentTags),
+  )
   return {
     defaultBadgeStyle: d.defaultBadgeStyle ?? d.badgeStyle ?? "shadow",
     defaultRankingBadgeStyle: d.defaultRankingBadgeStyle ?? d.rankingBadgeStyle ?? "default",
@@ -1302,10 +1317,10 @@ function buildFromStored(d: StoredDefaults | null): DefaultsState {
     defaultPosterLayoutOthers: isPosterOtherLayout(d.defaultPosterLayoutOthers)
       ? d.defaultPosterLayoutOthers
       : (isPosterOtherLayout(d.posterLayoutOthers) ? d.posterLayoutOthers : "standard"),
-    defaultSashOrder: normalizeSashOrder(d.defaultSashOrder ?? d.sashOrder) ?? [...DEFAULT_SASH_ORDER],
+    defaultSashOrder: sash.flat,
     // Esclusioni automatiche space-wide (flat condivisi, nessun profilo
     // landscape): allowlist canonica, assente = storico. Mai guess.
-    defaultDisabledContentTags: sanitizeDisabledContentTags(d.defaultDisabledContentTags ?? d.disabledContentTags),
+    defaultDisabledContentTags: sash.tags,
     defaultDisabledNetworks: sanitizeDisabledNetworks(d.defaultDisabledNetworks ?? d.disabledNetworks),
     defaultWatchProviders: d.defaultWatchProviders ?? d.watchProviders ?? false,
     defaultWatchRegion: sanitizeWatchRegion(d.defaultWatchRegion ?? d.watchRegion),
@@ -1559,6 +1574,7 @@ function buildFromStored(d: StoredDefaults | null): DefaultsState {
       // Family map del profilo: validata fail-closed (malformata = eredita il
       // flat, mai spazzatura id/rev nel live). Null/assente = segue il flat.
       ...hydrateLandscapeBadgePresets(d.landscape),
+      ...(sash.landscape ? { sashOrder: sash.landscape } : null),
     },
   }
 }
@@ -1743,6 +1759,66 @@ export function defaultsToPayload(d: DefaultsState): Record<string, unknown> {
   }
 }
 
+const LAND = "landscape."
+
+/** Saved settings as canonical flat fields; the landscape profile as `landscape.<key>`. */
+function syncFields(raw: StoredDefaults | null): SyncFields {
+  const { landscape, ...flat } = defaultsToPayload(buildFromStored(raw))
+  delete flat.landscapeReset // a one-time command, not a setting
+  for (const [key, value] of Object.entries((landscape ?? {}) as SyncFields)) flat[LAND + key] = value
+  return flat
+}
+
+/** Only the fields `raw` really carries, under any of their names. */
+function carriedFields(raw: StoredDefaults): SyncFields {
+  const src = raw as unknown as SyncFields
+  const land = isPatchLandscapeRecord(src.landscape) ? src.landscape as SyncFields : {}
+  const factory = syncFields(null)
+  return Object.fromEntries(Object.entries(syncFields(raw)).filter(([key, value]) =>
+    key.startsWith(LAND)
+      ? key.slice(LAND.length) in land
+      : key in src || `default${key[0].toUpperCase()}${key.slice(1)}` in src || !flatValuesEqual(value, factory[key])))
+}
+
+/** Remembers an accepted save as the values now on the server. */
+export function rememberSavedDefaults(storageKey: string, payload: object): void {
+  const base = readSyncBase(storageKey)
+  writeSyncBase(storageKey, { ...(base === "local" ? null : base), ...carriedFields(payload as StoredDefaults) })
+}
+
+/**
+ * Fields the server decides, see `defaults-sync`. A value removed from the
+ * server comes back empty: `undefined` for a landscape one (follow portrait
+ * again), `null` for a badge frame (the server drops the key of "no frame").
+ */
+function newerServerFields(serverData: StoredDefaults, server: SyncFields, storedAtStart: StoredDefaults | null, storageKey: string): SyncFields {
+  const base = readSyncBase(storageKey)
+  const local = syncFields(readStoredDefaults())
+  const out = fieldsFromServer(server, local, syncFields(storedAtStart), base)
+  if (base && base !== "local" && Object.keys(server).length > 0) {
+    const hasLandscape = isPatchLandscapeRecord((serverData as unknown as SyncFields).landscape)
+    const frames = new Set<string>([...FRAME_KEYS, ...LAND_FRAME_KEYS, ...VARIANT_FRAME_KEYS])
+    for (const key of Object.keys(base)) {
+      if (key in server || local[key] == null || !isUnedited(key, local[key], base)) continue
+      if (frames.has(key)) out[key] = null
+      else if (hasLandscape && key.startsWith(LAND)) out[key] = undefined
+    }
+  }
+  return out
+}
+
+/** `merged` with the server's fields on top, in canonical form (no alias left to win over them). */
+function withServerFields(merged: StoredDefaults, fields: SyncFields): StoredDefaults {
+  const out = defaultsToPayload(buildFromStored(merged))
+  const landscape = { ...(out.landscape as SyncFields | null) }
+  for (const [key, value] of Object.entries(fields)) {
+    if (!key.startsWith(LAND)) out[key] = value
+    else if (value === undefined) delete landscape[key.slice(LAND.length)]
+    else landscape[key.slice(LAND.length)] = value
+  }
+  return { ...out, landscape } as unknown as StoredDefaults
+}
+
 export interface StagedSaveResult {
   ok: boolean
   status: DefaultSyncStatus
@@ -1903,6 +1979,7 @@ export function useDefaults() {
     if (seq !== syncSeqRef.current || !mountedRef.current) return false
     if (owner && (currentPathUuid() !== owner.namespace || defaultsStorageKey() !== owner.storageKey)) return false
     if (res.ok) {
+      rememberSavedDefaults(defaultsStorageKey(), JSON.parse(payloadStr) as object)
       setSyncStatus("synced")
       return true
     }
@@ -1950,6 +2027,7 @@ export function useDefaults() {
     // refresh, an old 200 never applies obsolete data.
     refreshSeqRef.current += 1
     const gen = refreshSeqRef.current
+    const storedAtStart = readStoredDefaults()
     refreshAbortRef.current?.abort()
     const ctrl = new AbortController()
     refreshAbortRef.current = ctrl
@@ -1987,6 +2065,13 @@ export function useDefaults() {
             await settleIdle("unconfirmed")
             return
           }
+          // Settings changed on another device win over an unedited local
+          // copy. Visitors keep theirs: those defaults are not their own.
+          const serverFields = carriedFields(serverData)
+          const newerFields = () => newerServerFields(serverData, serverFields, storedAtStart, defaultsStorageKey())
+          const ownSpace = Object.keys(newerFields()).length === 0
+            || !(await shouldSkipServerSync().catch(() => true))
+          if (!isOwner()) return
           const currentStored = readStoredDefaults()
           const serverLand = isPatchLandscapeRecord(
             (serverData as Record<string, unknown> | null)?.landscape,
@@ -2054,13 +2139,21 @@ export function useDefaults() {
           if (!currentStored?.defaultVideoFormats && Array.isArray(serverData.videoFormats)) {
             merged.defaultVideoFormats = serverData.videoFormats
           }
-          const updated = buildFromStored(merged)
+          const newer = ownSpace ? newerFields() : {}
+          if (ownSpace) writeSyncBase(defaultsStorageKey(), serverFields)
+          window.dispatchEvent(new CustomEvent<ServerDefaultsEventDetail>(SERVER_DEFAULTS_EVENT, {
+            detail: { lang: (serverData as { lang?: unknown }).lang },
+          }))
+          const updated = buildFromStored(Object.keys(newer).length > 0 ? withServerFields(merged, newer) : merged)
           const mergedStr = JSON.stringify(defaultsToPayload(updated))
           // Server-only canonical payload: a GET ok confirms the merged one
           // only when both are equal (local precedence may differ).
           const serverStr = JSON.stringify(defaultsToPayload(buildFromStored(serverData)))
           const storedOk = safeSetItem(defaultsStorageKey(), mergedStr)
-          lastPersistRef.current = mergedStr
+          // An edit made during the request already queued (or sent) the old
+          // values with it: clearing the dedup ref sends the merged ones.
+          const resend = Object.keys(newer).length > 0 && JSON.stringify(currentStored) !== JSON.stringify(storedAtStart)
+          lastPersistRef.current = resend ? "" : mergedStr
           if (!isOwner()) return
           // Live drafts win over hydration: re-apply the current values of
           // keys written via update() since they carry title/UI scope with
@@ -2139,6 +2232,10 @@ export function useDefaults() {
       syncTimerRef.current = null
     }
     syncAbortRef.current?.abort()
+
+    // Edit made before the server was ever read (locked space, offline):
+    // remember the previous values, so a changed one counts as an edit.
+    if (!readSyncBase(defaultsStorageKey())) writeSyncBase(defaultsStorageKey(), syncFields(readStoredDefaults()))
 
     // Immediate synchronous local write; a failed write is a local failure
     // (explicit status + retry), never silently treated as saved.

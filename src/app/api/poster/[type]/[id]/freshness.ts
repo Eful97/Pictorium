@@ -4,7 +4,7 @@
 // consumati (rank, offers, data digitale, upcoming). Il cap restringe soltanto
 // la policy, mai la estende. Corpo spostato da route.ts invariato.
 
-import type { CustomCatalogConfig, Mapping } from "@/lib/types"
+import type { CustomCatalogConfig } from "@/lib/types"
 import type { RegionDef } from "@/lib/regions"
 import type { ServerDefaults } from "@/lib/server-defaults"
 import { type WikidataResult, directorBadgeLabel } from "@/lib/awards"
@@ -35,7 +35,6 @@ type RankingPreflight = Awaited<ReturnType<typeof runRankingPreflight>>
 export interface EphemeralPolicyContext {
   readonly mediaType: "movie" | "tv"
   readonly tmdbId: number
-  readonly mapping: Mapping | null
   readonly sd: ServerDefaults
   readonly hardenedParams: URLSearchParams
   readonly canonicalLang: string | null
@@ -84,7 +83,7 @@ export interface EphemeralPolicy {
 
 export function resolveEphemeralPolicy(ctx: EphemeralPolicyContext, titleMeta: PosterTitleMeta): EphemeralPolicy {
   const {
-    mediaType, tmdbId, mapping, sd, hardenedParams, canonicalLang, posterRegion, t, demoSamples,
+    mediaType, tmdbId, sd, hardenedParams, canonicalLang, posterRegion, t, demoSamples,
     badgesEnabled, rankingEnabled, badgeQuality, ageBadge, preRelease, queryExtra, sashOrder,
     disabledContentTags, qQualityParam, liveQualityResult, ageCert, wikidataResult,
     effectiveCustomUrl, originalBase, preDigital, preJw, preReleaseDetected, finalRank, animeRankResult,
@@ -132,7 +131,7 @@ export function resolveEphemeralPolicy(ctx: EphemeralPolicyContext, titleMeta: P
   // a manual override, a disabled `new` sash bucket, or Coming Soon keeps
   // the existing TTL untouched. An elapsed manual identity shows nothing
   // (no stale date, no cap). Shared selection, no divergent chain.
-  const ephemeralLocale = canonicalLang || mapping?.language || posterRegion.lang2
+  const ephemeralLocale = canonicalLang || posterRegion.lang2
   const ephemeralDateFormat = parseDateFormat(hardenedParams.get("df") ?? sd.dateFormat ?? null) ?? "locale"
   const nextEpisodeEphemeral = isNextEpisodeDisplayed({
     mediaType,

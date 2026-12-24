@@ -452,7 +452,7 @@ describe("no independent Coming Soon ribbon switch", () => {
 })
 
 describe("rank restore keeps the custom position (per target, master-independent)", () => {
-  const custom = ["extra", "rank", "new", "award"]
+  const custom = ["extra", "rank", "upcoming", "new"]
   it("custom off->on restores the exact order (both switches share the stash)", async () => {
     localStorage.setItem("badgeDefaults", JSON.stringify({ defaultSashOrder: custom }))
     const { ctx } = renderBadge("portrait")
@@ -461,7 +461,7 @@ describe("rank restore keeps the custom position (per target, master-independent
     // OFF via the advanced list, ON via the Informazioni "classifiche" master.
     fireEvent.click(screen.getByText("ui.advancedBadgePriority"))
     fireEvent.click(screen.getByRole("switch", { name: "ui.sash_rank" }))
-    expect(ctx().defaultSashOrder).toEqual(["extra", "new", "award"])
+    expect(ctx().defaultSashOrder).toEqual(["extra", "upcoming", "new"])
     expect(JSON.parse(localStorage.getItem("pictorium_rank_sash_stash") ?? "null")).toEqual(custom)
     fireEvent.click(badgeSwitch("ui.rankingsToggle"))
     expect(ctx().defaultSashOrder).toEqual(custom)
@@ -484,9 +484,9 @@ describe("rank restore keeps the custom position (per target, master-independent
     expect(ctx().defaultSashOrder).toContain("rank")
     expect(ctx().defaultSashOrder).toContain("extra")
     expect(ctx().defaultSashOrder).toContain("new")
-    expect(ctx().defaultSashOrder).toContain("award")
-    // "upcoming" was not in the custom list: never resurrected.
-    expect(ctx().defaultSashOrder).not.toContain("upcoming")
+    expect(ctx().defaultSashOrder).toContain("upcoming")
+    // "award" was not in the custom list: never resurrected.
+    expect(ctx().defaultSashOrder).not.toContain("award")
     expect(localStorage.getItem("pictorium_rank_sash_stash")).toBeNull()
   })
 
@@ -502,13 +502,13 @@ describe("rank restore keeps the custom position (per target, master-independent
     expect(ctx().defaultSashOrder).toEqual([])
     fireEvent.click(badgeSwitch("ui.rankingsToggle"))
     expect(ctx().defaultSashOrder).toEqual(["rank"])
-    // Extra ON restores the stashed non-rank categories (still no upcoming).
+    // Extra ON restores the stashed non-rank categories (still no award).
     fireEvent.click(badgeSwitch("ui.badgeExtraToggle"))
     expect(ctx().defaultSashOrder).toContain("rank")
     expect(ctx().defaultSashOrder).toContain("extra")
     expect(ctx().defaultSashOrder).toContain("new")
-    expect(ctx().defaultSashOrder).toContain("award")
-    expect(ctx().defaultSashOrder).not.toContain("upcoming")
+    expect(ctx().defaultSashOrder).toContain("upcoming")
+    expect(ctx().defaultSashOrder).not.toContain("award")
   })
 
   it("landscape rank cycle touches only the profile", async () => {
@@ -516,7 +516,7 @@ describe("rank restore keeps the custom position (per target, master-independent
     const { ctx } = renderBadge("landscape")
     await act(async () => {})
     fireEvent.click(badgeSwitch("ui.rankingsToggle"))
-    expect(ctx().landscape.sashOrder).toEqual(["extra", "new", "award"])
+    expect(ctx().landscape.sashOrder).toEqual(["extra", "upcoming", "new"])
     expect(ctx().defaultSashOrder).toEqual(custom)
     expect(localStorage.getItem("pictorium_rank_sash_stash:landscape")).not.toBeNull()
     expect(localStorage.getItem("pictorium_rank_sash_stash")).toBeNull()

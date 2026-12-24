@@ -188,7 +188,7 @@ paths (or TMDB `file_path`s) are accepted.
 | `ac` | hex color | auto | Accent color override (sampled from artwork when omitted). |
 | `tl` | `1`/`0` | auto | Top-light text mode. Omit to let the server compute it from the artwork luminance. |
 | `pre` | `1` | off | Pre-digital effect (dark veil + "Coming Soon" ribbon), for films and for series that have not premiered yet, default OFF. Movies already in theaters get only a centered "In theaters" badge (no veil, no blur). |
-| `lang` | e.g. `it`, `en` | `it` | Artwork/metadata language. |
+| `lang` | e.g. `it`, `en` | saved language, else the chart country's | Artwork/metadata/label language. The language of a saved title's artwork never changes it. |
 | `region` | e.g. `IT`, `US` | server default | JustWatch charts region (rankings, quality, pre-release detection). |
 | `title` | text (≤ 200) | — | **Send it.** Title used for the JustWatch match (quality + pre-release detection). Without it the match falls back to generic values and degrades. |
 | `rd`/`fad` | `YYYY-MM-DD` | — | Full release / first-air date. Prefer over `year` (year-only becomes Jan 1st and can miss the theatrical window used by pre-release detection). |

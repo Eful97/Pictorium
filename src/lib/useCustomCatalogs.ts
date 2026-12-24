@@ -12,6 +12,7 @@ import {
   type CatalogShapes,
 } from "./catalog-shape"
 import { isProfilelessOnMultiUser, notifyProfilelessOnce, shouldSkipServerSync } from "./guest-guard"
+import { CATALOGS_SYNC_KEY, isUnedited, readSyncBase, sameValue, writeSyncBase, type SyncFields } from "./defaults-sync"
 import { sanitizeSeasonalCustomKeywords } from "./seasonal-theme"
 import { userFetch } from "./http"
 import { USER_UNLOCK_EVENT } from "./user-token"
@@ -36,6 +37,30 @@ import { currentPathUuid } from "./user-token"
 export const HIDE_UNRELEASED_STORAGE_KEY = "pictorium_hide_unreleased_movies"
 export const SEASONAL_HALLOWEEN_KEYWORDS_STORAGE_KEY = "pictorium_seasonal_halloween_keywords"
 export const SEASONAL_CHRISTMAS_KEYWORDS_STORAGE_KEY = "pictorium_seasonal_christmas_keywords"
+
+/** Remembers the catalog fields now on the server; a custom list left out keeps its last known value. */
+function rememberCatalogs(fields: SyncFields): void {
+  const space = currentPathUuid() ?? ""
+  const last = readSyncBase(CATALOGS_SYNC_KEY)
+  const known = last !== null && last !== "local" && last.space === space && "customCatalogs" in last
+    ? { customCatalogs: last.customCatalogs } : null
+  writeSyncBase(CATALOGS_SYNC_KEY, { ...known, ...fields, space })
+}
+
+/** Saved catalog fields and where this browser keeps them. */
+const CATALOG_FIELD_KEYS = {
+  customCatalogs: "pictorium_custom_catalogs",
+  disabledCatalogIds: "pictorium_disabled_catalogs",
+  homeDisabledCatalogIds: "pictorium_home_disabled_catalogs",
+  catalogOrder: "pictorium_catalog_order",
+  catalogRenames: "pictorium_catalog_renames",
+  catalogShapes: CATALOG_SHAPES_STORAGE_KEY,
+  catalogShowEmojis: "pictorium_catalog_show_emojis",
+  hideUnreleasedMovies: HIDE_UNRELEASED_STORAGE_KEY,
+  seasonalHalloweenKeywords: SEASONAL_HALLOWEEN_KEYWORDS_STORAGE_KEY,
+  seasonalChristmasKeywords: SEASONAL_CHRISTMAS_KEYWORDS_STORAGE_KEY,
+  streamingSelections: STREAMING_SELECTIONS_STORAGE_KEY,
+} as const
 
 /**
  * Derived catalog ids owned by one custom/addon config (single source of
@@ -139,11 +164,30 @@ export function useCustomCatalogs(
     const savedSeasonalHalloween = hasSaved(SEASONAL_HALLOWEEN_KEYWORDS_STORAGE_KEY)
     const savedSeasonalChristmas = hasSaved(SEASONAL_CHRISTMAS_KEYWORDS_STORAGE_KEY)
     const savedStreaming = hasSaved(STREAMING_SELECTIONS_STORAGE_KEY)
+    const rawAtStart = Object.fromEntries(Object.values(CATALOG_FIELD_KEYS).map((key) => [key, safeGetItem(key)]))
     // Hydrate missing or server-configured defaults
     userFetch("/api/defaults")
       .then((r) => (r.ok ? r.json() : null))
-      .then((data) => {
+      .then(async (data) => {
         if (!data) return
+        // Fields changed on another device while the local copy was not edited
+        // (see `defaults-sync`). Visitors keep theirs.
+        const saved = readSyncBase(CATALOGS_SYNC_KEY)
+        const space = currentPathUuid() ?? ""
+        // The local copy is shared by every space of this browser: one left by
+        // another space is not an edit of this one.
+        const otherSpace = saved !== null && saved !== "local" && saved.space !== space
+        const base = otherSpace ? null : saved
+        const stale = (): Set<string> => new Set(Object.entries(CATALOG_FIELD_KEYS).filter(([field, key]) => {
+          const raw = safeGetItem(key)
+          if (raw === null || raw !== rawAtStart[key] || data[field] == null) return false
+          try {
+            const local: unknown = JSON.parse(raw)
+            return !sameValue(local, data[field]) && isUnedited(field, local, base)
+          } catch { return false }
+        }).map(([field]) => field))
+        const ownSpace = stale().size === 0 || !(await shouldSkipServerSync().catch(() => true))
+        const newer = ownSpace ? stale() : new Set<string>()
         // A late locked answer never downgrades an unlocked one.
         const customsHidden = data.customCatalogsHidden === true
         if (customsHidden && serverCustomsRef.current === "known") return
@@ -165,6 +209,33 @@ export function useCustomCatalogs(
           seasonalChristmasKeywords: sanitizeSeasonalCustomKeywords(data.seasonalChristmasKeywords),
           streamingSelections: serverStreaming ? toPersistedSelections(serverStreaming) : undefined,
         })
+        const serverFields = JSON.parse(lastSyncRef.current) as SyncFields
+        // Never seen in sync before: a local custom list may have never been
+        // saved, so it is joined to the server one instead of replaced.
+        if (newer.has("customCatalogs") && !otherSpace && !(base !== null && base !== "local" && "customCatalogs" in base)) {
+          mergeCustomsRef.current = true
+          newer.delete("customCatalogs")
+        }
+        const take = <T,>(field: keyof typeof CATALOG_FIELD_KEYS, set: (value: T) => void) => {
+          if (!newer.has(field)) return
+          set(serverFields[field] as T)
+          safeSetItem(CATALOG_FIELD_KEYS[field], JSON.stringify(serverFields[field]))
+        }
+        take("customCatalogs", setCustomCatalogsState)
+        take("disabledCatalogIds", setDisabledCatalogIdsState)
+        take("homeDisabledCatalogIds", setHomeDisabledCatalogIdsState)
+        take("catalogOrder", setCatalogOrderState)
+        take("catalogRenames", setCatalogRenamesState)
+        take("catalogShapes", setCatalogShapesState)
+        take("catalogShowEmojis", setCatalogShowEmojisState)
+        take("hideUnreleasedMovies", setHideUnreleasedMoviesState)
+        take("seasonalHalloweenKeywords", setSeasonalHalloweenKeywordsState)
+        take("seasonalChristmasKeywords", setSeasonalChristmasKeywordsState)
+        take("streamingSelections", setStreamingSelectionsState)
+        if (ownSpace) {
+          if (customsHidden) delete serverFields.customCatalogs
+          rememberCatalogs(serverFields)
+        }
         if (Array.isArray(data.customCatalogs) && mergeCustomsRef.current) {
           mergeCustomsRef.current = false
           const serverList: CustomCatalogConfig[] = data.customCatalogs
@@ -523,6 +594,7 @@ export function useCustomCatalogs(
           if (!res.ok) throw new Error("HTTP " + res.status)
           // An omitted list was not saved: only an empty one counts as in sync.
           lastSyncRef.current = omitCustoms ? JSON.stringify({ customCatalogs: [], ...payload }) : payloadStr
+          rememberCatalogs(payload)
           setCatalogsSyncNonce((n) => n + 1)
           if (pendingRef.current !== payloadStr) setSyncAttempt((n) => n + 1)
           else settleSyncWaiters(true)

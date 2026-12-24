@@ -343,20 +343,20 @@ describe("defaults preview context (real context, same endpoint)", () => {
     // Info buckets enabled in the saved priority, but the targeted rank
     // family cannot paint (rank bucket removed): the preview falls back to the
     // effective sash minus rank with the existing extra-family sample.
-    localStorage.setItem("badgeDefaults", JSON.stringify({ defaultSashOrder: ["extra", "new", "award"] }))
+    localStorage.setItem("badgeDefaults", JSON.stringify({ defaultSashOrder: ["extra", "upcoming", "new", "award"] }))
     renderPreview({ previewFamily: "rank", previewShape: "portrait" })
     await act(async () => {
       await vi.advanceTimersByTimeAsync(500)
     })
     const params = lastPreviewUrl()
-    expect(params.get("sash")).toBe("extra,new,award")
+    expect(params.get("sash")).toBe("extra,upcoming,new,award")
     expect(params.get("extra")).toBe("__badge.trending")
     // Auto restores the effective saved priority (info visible again).
     renderPreview({ previewShape: "portrait" })
     await act(async () => {
       await vi.advanceTimersByTimeAsync(500)
     })
-    expect(lastPreviewUrl().get("sash")).toBe("extra,new,award")
+    expect(lastPreviewUrl().get("sash")).toBe("extra,upcoming,new,award")
   })
 
   it("reset button returns to auto with saved priority and intact storage", async () => {
@@ -407,7 +407,7 @@ describe("defaults preview context (real context, same endpoint)", () => {
       "badgeDefaults",
       JSON.stringify({
         defaultSashOrder: [...DEFAULT_SASH_ORDER],
-        landscape: { sashOrder: ["award", "extra"] },
+        landscape: { sashOrder: ["award", "extra", "upcoming", "new"] },
       }),
     )
     const ui = renderWithCtx(
@@ -428,7 +428,7 @@ describe("defaults preview context (real context, same endpoint)", () => {
     const landscapeParams = lastPreviewUrl()
     // Same family retained; effective landscape order wins (first info bucket
     // is now `award`).
-    expect(landscapeParams.get("sash")).toBe("award,extra")
+    expect(landscapeParams.get("sash")).toBe("award,extra,upcoming,new")
     expect(landscapeParams.get("extra")).toBe("__badge.absoluteCinema")
     expect(screen.getByTestId("defaults-preview-editing").textContent).toContain("ui.posterShapeLandscape")
   })
@@ -604,7 +604,7 @@ describe("transform Extra family (portrait + landscape)", () => {
       "badgeDefaults",
       JSON.stringify({
         defaultSashOrder: [...DEFAULT_SASH_ORDER],
-        landscape: { sashOrder: ["award", "rank", "extra"] },
+        landscape: { sashOrder: ["award", "rank", "extra", "upcoming", "new"] },
       }),
     )
     const spy = vi.fn()
@@ -632,7 +632,7 @@ describe("transform Extra family (portrait + landscape)", () => {
     const params = lastPreviewUrl()
     // Effective landscape order wins: first info bucket is now `award`; the
     // without-ranking family drops `rank` and keeps the rest.
-    expect(params.get("sash")).toBe("award,extra")
+    expect(params.get("sash")).toBe("award,extra,upcoming,new")
     expect(params.get("extra")).toBe("__badge.absoluteCinema")
     // Rank controls keep selecting rank.
     const rank = slidersIn("ui.rankFamily")

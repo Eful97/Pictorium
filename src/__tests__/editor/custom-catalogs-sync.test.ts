@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { CATALOGS_SYNC_KEY, writeSyncBase } from "@/lib/defaults-sync"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 import { act, renderHook, waitFor } from "@testing-library/react"
 
@@ -42,6 +43,7 @@ function putBodies(): string[] {
 
 describe("useCustomCatalogs auto-sync", () => {
   beforeEach(() => {
+    localStorage.clear()
     vi.clearAllMocks()
     vi.useRealTimers()
     mockedSkip.mockResolvedValue(false)
@@ -220,7 +222,8 @@ describe("useCustomCatalogs auto-sync", () => {
       if (init?.method === "PUT") return okPut()
       return { ok: true, json: async () => ({ customCatalogs: [{ id: "server-old", name: "Vecchia", type: "movie", url: "https://mdblist.com/lists/u/vecchia" }] }) } as unknown as Response
     })
-    // localStorage con chiave presente ma array vuoto = svuotamento intenzionale
+    // Array vuoto con la lista del server già vista qui = svuotamento intenzionale
+    writeSyncBase(CATALOGS_SYNC_KEY, { space: "", customCatalogs: [{ id: "server-old", name: "Vecchia", type: "movie", url: "https://mdblist.com/lists/u/vecchia" }] })
     const store = memStore()
     store.set("pictorium_custom_catalogs", "[]")
     const { result } = renderHook(() => useCustomCatalogs(store.get, store.set))
@@ -229,6 +232,66 @@ describe("useCustomCatalogs auto-sync", () => {
       await new Promise((r) => setTimeout(r, 300))
     })
     expect(result.current.customCatalogs).toHaveLength(0)
+  })
+
+  describe("catalogs changed on another device", () => {
+    const cat = (id: string) => ({ id, name: id, type: "movie", url: `https://mdblist.com/lists/u/${id}` })
+    const serve = (body: Record<string, unknown>) => mockedPut.mockImplementation(async (_url: string, init?: RequestInit) =>
+      init?.method === "PUT" ? okPut() : { ok: true, json: async () => body } as unknown as Response)
+    const open = async (local: Record<string, unknown>) => {
+      const store = memStore()
+      for (const [key, value] of Object.entries(local)) store.set(key, JSON.stringify(value))
+      const { result } = renderHook(() => useCustomCatalogs(store.get, store.set))
+      await act(async () => { await new Promise((r) => setTimeout(r, 700)) })
+      return result
+    }
+    const old = { pictorium_custom_catalogs: [cat("a")], pictorium_catalog_order: ["a"], pictorium_catalog_show_emojis: true }
+    const server = { customCatalogs: [cat("b")], catalogOrder: ["b"], catalogShowEmojis: false }
+    const ids = (r: { current: { customCatalogs: { id: string }[] } }) => r.current.customCatalogs.map((c) => c.id)
+
+    it("an unedited old copy takes them", async () => {
+      writeSyncBase(CATALOGS_SYNC_KEY, { space: "", customCatalogs: [cat("a")], catalogOrder: ["a"], catalogShowEmojis: true })
+      serve(server)
+      const result = await open(old)
+      expect(ids(result)).toEqual(["b"])
+      expect(result.current.catalogOrder).toEqual(["b"])
+      expect(result.current.catalogShowEmojis).toBe(false)
+    })
+    it("an edit the server never received stays", async () => {
+      writeSyncBase(CATALOGS_SYNC_KEY, { space: "", customCatalogs: [], catalogOrder: ["a"], catalogShowEmojis: true })
+      serve(server)
+      const result = await open(old)
+      expect(ids(result)).toEqual(["a"])
+      expect(result.current.catalogOrder).toEqual(["b"])
+    })
+    it("a locked load does not bring back a catalog deleted elsewhere", async () => {
+      writeSyncBase(CATALOGS_SYNC_KEY, { space: "", customCatalogs: [cat("a"), cat("b")] })
+      serve({ customCatalogsHidden: true, catalogShowEmojis: true })
+      const result = await open({ pictorium_custom_catalogs: [cat("a"), cat("b")] })
+      serve({ customCatalogs: [cat("a")], catalogShowEmojis: true })
+      await act(async () => {
+        window.dispatchEvent(new CustomEvent("pictorium:pin-change", { detail: { unlocked: true } }))
+        await new Promise((r) => setTimeout(r, 700))
+      })
+      expect(ids(result)).toEqual(["a"])
+    })
+    it("first time: custom lists are joined, none is lost", async () => {
+      serve(server)
+      expect(ids(await open(old))).toEqual(["b", "a"])
+    })
+    it("a copy left by another space never mixes in", async () => {
+      writeSyncBase(CATALOGS_SYNC_KEY, { space: "other", customCatalogs: [cat("a")] })
+      serve(server)
+      expect(ids(await open(old))).toEqual(["b"])
+    })
+    it("a restored backup and a visitor keep the local copy", async () => {
+      writeSyncBase(CATALOGS_SYNC_KEY, "local")
+      serve(server)
+      expect(ids(await open(old))).toEqual(["a"])
+      localStorage.clear()
+      mockedSkip.mockResolvedValue(true)
+      expect(ids(await open(old))).toEqual(["a"])
+    })
   })
 
   it("toggle legacy senza campo enabled: il primo toggle disabilita", async () => {

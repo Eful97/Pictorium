@@ -68,7 +68,7 @@ function seedSparseLandscape() {
       videoFormats: null,
       extraBadgeStyle: "vetro",
       gradientHeight: 45,
-      sashOrder: ["award"],
+      sashOrder: ["award", "upcoming", "new"],
       minQuality: "4K",
     },
   }))
@@ -80,7 +80,7 @@ function seedLandscapeConcrete() {
     landscape: {
       extraBadgeStyle: "vetro",
       gradientHeight: 45,
-      sashOrder: ["award"],
+      sashOrder: ["award", "upcoming", "new"],
       minQuality: "4K",
     },
   }))
@@ -102,7 +102,7 @@ function expectFrozenInheritBoundary(c: PosterEditorCtx) {
 
 function expectConcreteOverridesPreserved(c: PosterEditorCtx) {
   expect(c.landscape.extraBadgeStyle).toBe("vetro")
-  expect(c.landscape.sashOrder).toEqual(["award"])
+  expect(c.landscape.sashOrder).toEqual(["award", "upcoming", "new"])
   // Extra raw fuori contratto (es. minQuality server): passa opaco, mai perso.
   expect((c.landscape as Record<string, unknown>).minQuality).toBe("4K")
 }
