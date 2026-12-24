@@ -1,11 +1,21 @@
 import { describe, it, expect, vi } from "vitest"
 import { parseMDBListTarget, fetchCustomMDBList } from "@/lib/mdblist"
+import { detectCatalogProvider } from "@/lib/catalog-provider-detect"
 import { buildManifestResponse } from "@/lib/build-manifest"
 import { encodeConfig } from "@/lib/config-token"
 import { NextRequest } from "next/server"
 
 describe("Custom Catalogs & MDBList Parsing", () => {
   describe("parseMDBListTarget", () => {
+    // Without the cap these inputs match: the regexes behind it are quadratic.
+    it("rejects URLs longer than a saved catalog can hold", () => {
+      const url = (length: number) => "https://mdblist.com/lists/user/".padEnd(length, "a")
+      for (const parse of [parseMDBListTarget, detectCatalogProvider]) {
+        expect(parse(url(500))).not.toBeNull()
+        expect(parse(url(501))).toBeNull()
+      }
+    })
+
     it("parses full URL with username and slug", () => {
       const res = parseMDBListTarget("https://mdblist.com/lists/snoak/sky-now-top10")
       expect(res).toEqual({ user: "snoak", slug: "sky-now-top10" })

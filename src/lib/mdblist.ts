@@ -3,7 +3,7 @@ import { cacheFetchedAt, cacheGet, cacheRemainingMs, cacheSet } from "./cache"
 import { combineAbortSignals, raceWithAbort } from "./abort-signal"
 import { timedFetch } from "./outbound-stats"
 import { isMdbKeyParked, noteMdbQuotaExhausted429, noteMdbQuotaSuccess } from "./mdblist-quota"
-import { buildMDBListListUrl } from "./catalog-provider-detect"
+import { buildMDBListListUrl, MAX_CATALOG_URL_LENGTH } from "./catalog-provider-detect"
 import type { CustomCatalogSortOrder } from "./types"
 
 export interface MDBListEntry {
@@ -277,7 +277,7 @@ export async function fetchMDBList(
 
 export function parseMDBListTarget(input: string): { user?: string; slug?: string; id?: string } | null {
   let trimmed = input.trim()
-  if (!trimmed) return null
+  if (!trimmed || trimmed.length > MAX_CATALOG_URL_LENGTH) return null
   // Rimuove eventuali /json, /items, query params e trailing slash
   trimmed = trimmed.replace(/\/json\/?$/i, "").replace(/\/items\/?$/i, "").replace(/\?.*$/, "").replace(/\/+$/, "")
 
