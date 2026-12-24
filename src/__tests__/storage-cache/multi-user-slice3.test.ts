@@ -377,6 +377,13 @@ describe("status hostedBy", () => {
     expect(await hostedBy(undefined, { "x-forwarded-host": "pictorium.elfhosted.com" })).toBe("elfhosted")
   })
 
+  it("host con porta o in lista → hostedBy, dominio simile → null", async () => {
+    expect(await hostedBy(undefined, { host: "elfhosted.com:443" })).toBe("elfhosted")
+    expect(await hostedBy(undefined, { "x-forwarded-host": "pictorium.elfhosted.com, proxy.local" })).toBe("elfhosted")
+    expect(await hostedBy(undefined, { host: "elfhosted.com.example.org" })).toBeNull()
+    expect(await hostedBy(undefined, { host: "notelfhosted.com" })).toBeNull()
+  })
+
   it("env elfhosted vince su host normale", async () => {
     expect(await hostedBy("elfhosted", { host: "pictorium.duckdns.org" })).toBe("elfhosted")
   })
