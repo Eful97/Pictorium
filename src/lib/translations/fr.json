@@ -658,6 +658,7 @@
   "ui.homeTopToday": "Au classement aujourd’hui",
   "ui.scrollPrev": "Précédent",
   "ui.scrollNext": "Suivant",
+  "ui.pauseAnimations": "Mettre les animations en pause",
   "ui.heroSubtitle": "Recherchez un film ou une série, personnalisez badges, logos et dégradés — puis enregistrez ou copiez l'URL de votre affiche.",
   "ui.heroCatalogsCta": "Parcourir les catalogues",
   "ui.homeBtn": "Accueil",

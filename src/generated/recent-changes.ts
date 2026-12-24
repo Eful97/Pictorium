@@ -11,11 +11,12 @@ export interface RecentChange {
 }
 
 export const RECENT_CHANGES: RecentChange[] = [
+  { type: "fix", text: "Keep settings, API keys and posters safe when the storage cannot be read", sha: "9b71c91", date: "2026-12-24" },
+  { type: "perf", text: "Make the home page lighter with smaller screenshots and a changelog loaded on demand", sha: "e6eb253", date: "2026-12-24" },
+  { type: "feature", text: "Show Series Graph community ratings on episode thumbnails", sha: "85b3d93", date: "2026-12-23" },
   { type: "fix", text: "Show the current Starz logo in white instead of the old one with the star", sha: "87ee6e0", date: "2026-12-23" },
   { type: "feature", text: "Add dedicated network icons and the Toei Animation logo, and keep dark logos readable", sha: "b43466e", date: "2026-12-23" },
   { type: "feature", text: "Ask badge styles after the rating questions while creating a preset", sha: "bae99ab", date: "2026-12-23" },
   { type: "feature", text: "Choose Logo or Icon for the network logo while creating a preset", sha: "c791e2f", date: "2026-12-23" },
   { type: "fix", text: "Leaving a page while charts load no longer empties the chart catalogs for a minute", sha: "4b2c8c1", date: "2026-12-23" },
-  { type: "feature", text: "Show network logos as an icon in the brand's color, with new artwork for several logos", sha: "f1f0ade", date: "2026-12-23" },
-  { type: "feature", text: "What's new shows the 10 latest versions with a link to earlier ones", sha: "e5951de", date: "2026-12-23" },
 ]

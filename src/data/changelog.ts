@@ -50,6 +50,8 @@ export const CHANGELOG: ChangelogRelease[] = [
       { type: "fix", text: "JustWatch charts now include titles that are not out yet, so the top spots match the source" },
       { type: "fix", text: "What's new no longer lists changes that were already part of the release" },
       { type: "fix", text: "API key fields now line up with each other whatever the size of the provider logo" },
+      { type: "feature", text: "A new pause button on the home page stops the moving posters and rotating styles, and your choice is remembered" },
+      { type: "perf", text: "The home page runs smoother on devices without graphics acceleration, especially while a window is open" },
       { type: "perf", text: "The home page downloads less, and servers that use Redis or Upstash read saved posters again only when something changes" },
       { type: "fix", text: "A temporary storage problem no longer lets a save replace your settings, API keys or posters with empty ones, and no longer makes the server look like it has no PIN" },
       { type: "fix", text: "The addresses of your custom lists are now sent only to people who can edit the server settings" },

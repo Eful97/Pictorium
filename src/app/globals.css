@@ -109,7 +109,6 @@ html.light {
 .surface-card,
 .poster-tile,
 .preview-frame,
-.floating-action,
 .floating-group,
 .search-shell,
 .simkl-list-card {
@@ -231,11 +230,6 @@ input[type="range"]::-moz-range-thumb:active {
   to { opacity: 1; }
 }
 
-@keyframes slide-up {
-  from { opacity: 0; transform: translateY(12px); }
-  to { opacity: 1; }
-}
-
 @keyframes pulse-ring {
   0% { opacity: 1; transform: scale(1); }
   70%, 100% { opacity: 0; transform: scale(1.18); }
@@ -250,16 +244,6 @@ input[type="range"]::-moz-range-thumb:active {
   0% { background-position: -200% 0; opacity: 0.4; }
   50% { opacity: 0.7; }
   100% { background-position: 200% 0; opacity: 0.4; }
-}
-
-@keyframes slide-out-right {
-  from { opacity: 1; transform: translateX(0); }
-  to { opacity: 0; transform: translateX(24px); }
-}
-
-@keyframes slide-down-out-toast {
-  from { opacity: 1; transform: translateY(0) scale(1); }
-  to { opacity: 0; transform: translateY(-8px) scale(0.96); }
 }
 
 /* ==========================================================================
@@ -616,26 +600,15 @@ input[type="range"]::-moz-range-thumb:active {
   to { opacity: 0; }
 }
 
-@keyframes slide-down-out {
-  from { opacity: 1; transform: translateY(0); }
-  to { opacity: 0; transform: translateY(8px); }
-}
-
 @keyframes stagger-in {
   from { opacity: 0; transform: translateY(8px) scale(0.97); }
   to { opacity: 1; transform: translateY(0) scale(1); }
 }
 
-.animate-overlay-in { animation: tab-fade-in var(--dur-base) ease-out both; }
 .animate-fade-scale-in { animation: fade-scale-in var(--dur-base) var(--ease-out-expo) both; }
 .animate-fade-scale-out { animation: fade-scale-out var(--dur-fast) ease-in both; }
 .animate-fade-in { animation: fade-in var(--dur-fast) ease-out both; }
 .animate-fade-out { animation: fade-out var(--dur-fast) ease-in both; }
-.animate-slide-up { animation: slide-up var(--dur-base) var(--ease-out-expo) both; }
-.animate-slide-in-right { animation: step-enter var(--dur-base) var(--ease-out-expo) both; }
-.animate-slide-down-out { animation: slide-down-out var(--dur-fast) ease-in both; }
-.animate-slide-out-right { animation: slide-out-right var(--dur-base) ease-in both; }
-.animate-slide-down-out-toast { animation: slide-down-out-toast var(--dur-base) ease-in both; }
 .animate-scale-in { animation: scale-in-subtle var(--dur-base) var(--ease-out-expo) both; }
 .animate-pulse-ring {
   position: relative;
@@ -654,7 +627,6 @@ input[type="range"]::-moz-range-thumb:active {
 /* Tile griglia My Posters: salta paint/layout fuori schermo (scroll fluido
    senza virtualizer). contain-intrinsic-size evita salti di scrollbar. */
 .tile-cv { content-visibility: auto; contain-intrinsic-size: auto 480px; }
-.animate-shimmer-subtle { animation: shimmer-subtle 2s ease-in-out infinite; }
 @keyframes shake {
   0%, 100% { transform: translateX(0); }
   20%, 60% { transform: translateX(-6px); }
@@ -1179,11 +1151,6 @@ html.light .header-logo-dark {
   transition: color var(--dur-fast) ease, background var(--dur-fast) ease, border-color var(--dur-fast) ease, box-shadow var(--dur-fast) ease;
 }
 
-/* will-change limitato esclusivamente ad azioni fluttuanti animate per preservare memoria GPU */
-.floating-action {
-  will-change: transform, opacity;
-}
-
 /* Workspace editor: 3 colonne su desktop, colonna singola fluida sotto 1024px */
 .editor-workspace {
   display: grid;
@@ -1317,7 +1284,7 @@ html.light .header-logo-dark {
     background: linear-gradient(105deg, transparent 40%, rgb(255 190 140 / 0.9) 50%, transparent 60%) 150% 0 / 300% 100% no-repeat;
     -webkit-mask: url("/pictorium.svg") center / contain no-repeat;
     mask: url("/pictorium.svg") center / contain no-repeat;
-    animation: brand-shine 5s ease-in-out 0.9s infinite;
+    animation: brand-shine 5s ease-in-out 0.9s;
   }
   .brand-mark + .header-tagline {
     --tag: rgba(161, 161, 170, 0.78);
@@ -1325,7 +1292,7 @@ html.light .header-logo-dark {
     -webkit-background-clip: text;
     background-clip: text;
     -webkit-text-fill-color: transparent;
-    animation: tagline-in 0.9s ease 0.25s both, tagline-shine 5s ease-in-out 1.3s infinite;
+    animation: tagline-in 0.9s ease 0.25s both, tagline-shine 5s ease-in-out 1.3s;
   }
   [data-theme="light"] .brand-mark + .header-tagline { --tag: var(--color-muted); }
 }
@@ -1437,25 +1404,12 @@ html.light .header-logo-dark {
   to { opacity: 1; transform: translateY(0); }
 }
 
-@keyframes fade-up-fast {
-  from { opacity: 0; transform: translateY(12px); }
-  to { opacity: 1; transform: translateY(0); }
-}
-
 @keyframes scale-in-subtle {
   from { opacity: 0; transform: scale(0.92); }
   to { opacity: 1; transform: scale(1); }
 }
 
-@keyframes slide-in-left-subtle {
-  from { opacity: 0; transform: translateX(-16px); }
-  to { opacity: 1; transform: translateX(0); }
-}
-
 .animate-fade-up { animation: fade-up 0.5s var(--ease-out-expo) both; }
-.animate-fade-up-fast { animation: fade-up-fast var(--dur-slow) var(--ease-out-expo) both; }
-.animate-scale-in-subtle { animation: scale-in-subtle var(--dur-slow) var(--ease-out-expo) both; }
-.animate-slide-in-left-subtle { animation: slide-in-left-subtle var(--dur-slow) var(--ease-out-expo) both; }
 
 .preview-meta-info {
   opacity: 0.65;
@@ -1495,19 +1449,6 @@ html.light .header-logo-dark {
 
 .color-swatch:hover {
   transform: scale(1.2);
-}
-
-.floating-action {
-  --glass-grad: linear-gradient(180deg, rgba(255,255,255,0.06), rgba(255,255,255,0.02));
-  --glass-tint: rgba(24,24,27,0.88);
-  --glass-border: rgba(255,255,255,0.06);
-  --glass-shadow: 0 12px 28px rgba(0,0,0,0.30), inset 0 1px 0 rgba(255,255,255,0.03);
-  backdrop-filter: blur(12px);
-}
-
-.floating-action:hover {
-  background: rgba(39,39,42,0.92);
-  border-color: rgba(255,255,255,0.12);
 }
 
 .btn-primary {
@@ -1700,7 +1641,6 @@ select:focus-visible {
 }
 
 .posters > * {
-  transition: translate var(--dur-slow) ease-out;
   will-change: translate;
   backface-visibility: hidden;
 }
@@ -1962,7 +1902,10 @@ select:focus-visible {
   animation: poster-wall-up 70s linear infinite;
 }
 .poster-wall-col:nth-child(even) { animation-name: poster-wall-down; }
-.home-stage-wall[data-paused="true"] .poster-wall-col { animation-play-state: paused; }
+/* Fermo anche dietro un dialog aperto o col pulsante di pausa della hero. */
+.home-stage-wall[data-paused="true"] .poster-wall-col,
+body:has([aria-modal="true"]) .poster-wall-col,
+.home-stage:has(.home-motion-toggle[aria-pressed="true"]) .poster-wall-col { animation-play-state: paused; }
 .poster-wall-col:nth-child(3n) { animation-duration: 85s; }
 @keyframes poster-wall-up { to { transform: translateY(-50%); } }
 @keyframes poster-wall-down { from { transform: translateY(-50%); } to { transform: translateY(0); } }
@@ -2115,6 +2058,9 @@ select:focus-visible {
   background: radial-gradient(ellipse 60% 70% at 28% 50%, rgb(9 8 12 / 0.9), transparent 80%);
 }
 
+/* Non ereditate: muovere il mouse non ricalcola lo stile dei ~300 discendenti. */
+@property --mx { syntax: "<length>"; inherits: false; initial-value: -999px; }
+@property --my { syntax: "<length>"; inherits: false; initial-value: -999px; }
 /* Riflettore: il muro resta in penombra e si accende vicino al cursore. */
 @media (min-width: 921px) and (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
   .home-stage-wall {
@@ -2123,6 +2069,27 @@ select:focus-visible {
     mask-image: radial-gradient(circle 190px at var(--mx, -999px) var(--my, -999px), #000, rgb(0 0 0 / 0.38));
   }
 }
+
+/* Pausa del moto della home (WCAG 2.2.2). Con moto ridotto non c'è nulla da fermare. */
+.home-motion-toggle {
+  position: absolute;
+  top: 0;
+  inset-inline-end: 0;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 9999px;
+  border: 1px solid var(--color-border);
+  background: var(--color-surface);
+  color: var(--color-muted);
+  cursor: pointer;
+  transition: color var(--dur-fast) ease;
+}
+.home-motion-toggle:hover { color: var(--color-foreground); }
+@media (prefers-reduced-motion: reduce) { .home-motion-toggle { display: none; } }
 
 /* Parola rotante: tutte le parole nella stessa cella, visibile solo la prima. */
 .hero-rotator { display: inline-grid; vertical-align: bottom; justify-items: start; }
@@ -3090,7 +3057,7 @@ button.status-version:hover {
 }
 
 /* Light surfaces must also override the local dark glass recipes. */
-[data-theme="light"] :is(.glass-panel, .editor-panel, .surface-card, .poster-tile, .preview-frame, .floating-action, .floating-group, .search-shell, .simkl-list-card) {
+[data-theme="light"] :is(.glass-panel, .editor-panel, .surface-card, .poster-tile, .preview-frame, .floating-group, .search-shell, .simkl-list-card) {
   --glass-grad: none;
   --glass-tint: var(--color-surface);
   --glass-border: var(--color-border-subtle);
@@ -3118,7 +3085,7 @@ button.status-version:hover {
   border-color: var(--color-border-subtle);
   box-shadow: 0 4px 16px rgba(37,35,33,0.06);
 }
-[data-theme="light"] :is(.btn-secondary:hover, .floating-action:hover, .segmented-option:hover, button.status-version:hover) {
+[data-theme="light"] :is(.btn-secondary:hover, .segmented-option:hover, button.status-version:hover) {
   background: var(--color-surface2);
   color: var(--color-foreground);
   border-color: var(--color-border-strong);
