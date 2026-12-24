@@ -201,7 +201,7 @@
   "ui.tagNextEpisode": "الحلقة القادمة",
   "ui.tagSubgenresAll": "كل الأنواع الفرعية",
   "ui.sourcesImdbOnly": "IMDb فقط",
-  "ui.preReleaseHint": "حجاب داكن + شريط «قريبا». للأفلام فقط، حتى اكتشاف إصدار رقمي/بث.",
+  "ui.preReleaseHint": "حجاب داكن + شريط «قريبا». للأفلام حتى اكتشاف إصدار رقمي/بث، وللمسلسلات التي لم تُعرض بعد.",
   "ui.preRegion2Label": "Second country (digital releases)",
   "ui.preRegion2None": "No second country",
   "ui.preRegion2Hint": "A movie counts as already digital if it is available in this country too (e.g. US digital release before yours). Release date and theatrical phase still follow the poster country.",

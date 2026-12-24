@@ -201,7 +201,7 @@
   "ui.tagNextEpisode": "Następny odcinek",
   "ui.tagSubgenresAll": "Wszystkie podgatunki",
   "ui.sourcesImdbOnly": "Tylko IMDb",
-  "ui.preReleaseHint": "Ciemna zasłona + wstążka „Wkrótce”. Tylko filmy, do czasu wykrycia premiery cyfrowej/streamingowej.",
+  "ui.preReleaseHint": "Ciemna zasłona + wstążka „Wkrótce”. Dla filmów, do czasu wykrycia premiery cyfrowej/streamingowej, oraz seriali przed premierą.",
   "ui.preRegion2Label": "Second country (digital releases)",
   "ui.preRegion2None": "No second country",
   "ui.preRegion2Hint": "A movie counts as already digital if it is available in this country too (e.g. US digital release before yours). Release date and theatrical phase still follow the poster country.",

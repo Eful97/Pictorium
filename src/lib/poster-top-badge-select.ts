@@ -137,10 +137,10 @@ export function selectTopBadge({
   // "Prossimamente" col nastro angolare rosso.
   const comingSoonLabel = t("badge.comingSoon")
   const inTheatersLabel = t("badge.inTheaters")
-  // Uscita digitale futura nota: "In uscita <data>" al posto del generico
+  // Uscita digitale futura nota (serie: prima messa in onda): "In uscita <data>" al posto del generico
   // "Prossimamente". Niente `status`: "Released" qui riguarda solo la sala.
   const digitalLabel = preInTheaters ? null : getUpcomingReleaseLabel({
-    mediaType, releaseDate: input.digitalReleaseDate, locale, dateFormat: input.dateFormat ?? "locale", t,
+    mediaType, releaseDate: input.digitalReleaseDate, firstAirDate, locale, dateFormat: input.dateFormat ?? "locale", t,
   })
   const preReleaseLabel = preInTheaters ? inTheatersLabel : digitalLabel ?? comingSoonLabel
   // `pre` ON: le tre etichette (data "In uscita", "Prossimamente", "Al cinema")

@@ -201,7 +201,7 @@
   "ui.tagNextEpisode": "Volgende aflevering",
   "ui.tagSubgenresAll": "Alle subgenres",
   "ui.sourcesImdbOnly": "Alleen IMDb",
-  "ui.preReleaseHint": "Donkere sluier + “Binnenkort”-lint. Alleen films, tot een digitale/streamrelease is gedetecteerd.",
+  "ui.preReleaseHint": "Donkere sluier + “Binnenkort”-lint. Voor films, tot een digitale/streamrelease is gedetecteerd, en series die nog niet in première zijn gegaan.",
   "ui.preRegion2Label": "Second country (digital releases)",
   "ui.preRegion2None": "No second country",
   "ui.preRegion2Hint": "A movie counts as already digital if it is available in this country too (e.g. US digital release before yours). Release date and theatrical phase still follow the poster country.",
