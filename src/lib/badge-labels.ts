@@ -45,22 +45,6 @@ export function matchTMDBStudios(names: string[]): string[] {
   return [...found]
 }
 
-export function matchStudios(labels: string[]): string[] {
-  const unique = [...new Set(labels.map((l) => l.trim()))].filter(Boolean)
-  const found = new Set<string>()
-  for (const label of unique) {
-    const lower = label.toLowerCase()
-    for (const net of NETWORKS) {
-      const nLower = net.toLowerCase()
-      if (lower === nLower || nameMatchesNetwork(lower, nLower)) {
-        found.add(net)
-        break
-      }
-    }
-  }
-  return [...found]
-}
-
 /**
  * Short display names for the three main-title organizations.
  *
