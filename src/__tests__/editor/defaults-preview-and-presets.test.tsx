@@ -67,7 +67,7 @@ describe("buildDefaultsPreviewUrl", () => {
   })
 
   it("award family always paints a sample award with the staged mode", () => {
-    for (const mode of ["badge", "logo", "laurel"] as const) {
+    for (const mode of ["badge", "logo", "logo-bare", "laurel"] as const) {
       const p = new URL(buildDefaultsPreviewUrl({
         ...baseDefaults, defaultAwardBadgeStyle: mode, previewFamily: "award",
         defaultRankingBadges: false, defaultSashOrder: ["rank"], defaultPosterLayout: "fresh",

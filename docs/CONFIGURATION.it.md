@@ -108,7 +108,7 @@ Tutte le variabili usano il prefisso `PICTORIUM_*`. I vecchi nomi `POSTERIUM_*` 
 | `PICTORIUM_RATING_SOURCES` / `PICTORIUM_SEPARATE_RATINGS` | *(built-in)* | Fonti voto separate da virgole; `SEPARATE_RATINGS=1` disegna un badge per fonte. |
 | `PICTORIUM_BLUR_INTENSITY` / `_BLUR_FADE` / `_BLUR_DARKNESS` | *(built-in)* | Regolazione della sfocatura, stessa scala degli slider dell'editor. |
 | `PICTORIUM_TOP_BADGE_SCALE` / `_OFFSET_X` / `_OFFSET_Y` | *(built-in)* | Scala e posizione del badge superiore. Stesso schema per `GENRE_BADGE_*`, `QUALITY_BADGE_*` e `NETWORK_LOGO_*`; `SEPARATE_BADGE_SCALE` ha solo la scala. |
-| `PICTORIUM_QUALITY_BADGE_STYLE` / `PICTORIUM_AWARD_BADGE_STYLE` / `PICTORIUM_BADGE_FONT` | *(built-in)* | Stile badge qualità; presentazione dei premi (`badge`, `logo`, `laurel`); font dei badge (`inter`, `barlow-condensed`, `oswald`). |
+| `PICTORIUM_QUALITY_BADGE_STYLE` / `PICTORIUM_AWARD_BADGE_STYLE` / `PICTORIUM_BADGE_FONT` | *(built-in)* | Stile badge qualità; presentazione dei premi (`badge`, `logo`, `logo-bare`, `laurel`); font dei badge (`inter`, `barlow-condensed`, `oswald`). |
 | `PICTORIUM_VIDEO_FORMATS` / `PICTORIUM_QUALITY_MIN` | *(built-in)* | Marchi formato da mostrare (separati da virgole); qualità minima che merita un badge (`SD`, `HD`, `FHD`, `4K`). |
 | `PICTORIUM_SASH_ORDER` | *(built-in)* | Priorità del badge superiore: `upcoming`, `rank`, `new`, `award`, `extra` separati da virgole. |
 | `PICTORIUM_POSTER_SHAPE` / `PICTORIUM_LOGO_ALIGN` | `poster` / *(built-in)* | Formato predefinito (`poster`, `landscape`) e allineamento del logo (`left`, `center`). |

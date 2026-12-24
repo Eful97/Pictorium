@@ -13,13 +13,11 @@ import sharp from "sharp"
 import { AWARD_BADGE_KEYS, getAwardBadgeKey, getAwardBadgeLabel, type AwardBadgeKey } from "@/lib/badge-labels"
 import { AWARD_LOGO_FILES } from "@/lib/award-logo-files"
 import {
-  AWARD_CAPTION_FS_FACTOR,
-  AWARD_PILL_BASE_FS,
-  AWARD_PILL_MIN_FS,
-  AWARD_PILL_PAD_Y_FACTOR,
+  AWARD_LOGO_MAX_W_FACTOR,
+  AWARD_PLATE_H,
   renderAwardLogoBadge,
 } from "@/lib/award-logos"
-import { LAUREL_MAX_W_FACTOR, TOP_SHADOW_PAD, badgeBoxHeight, buildAwardLaurelSvg } from "@/lib/badge-svg-shared"
+import { LAUREL_MAX_W_FACTOR, TOP_SHADOW_PAD, awardQualifier, buildAwardLaurelSvg } from "@/lib/badge-svg-shared"
 import { computeTopBadge, type BadgeInput } from "@/lib/poster-badge"
 import { isAwardBadgeMode, normalizeAwardBadgeModeForTransport } from "@/lib/badge-styles"
 import { resolveAwardBadgeStyle } from "@/lib/poster-config"
@@ -117,11 +115,6 @@ describe("computeTopBadge award key", () => {
 
 // Same badge reference width the poster passes for a portrait canvas.
 const PW = 500
-/** Pill base of the CURRENT geometry (25 @380). */
-const FS = Math.round(Math.max((AWARD_PILL_BASE_FS * PW) / 380, AWARD_PILL_MIN_FS))
-const BOX_H = badgeBoxHeight(FS)
-/** Pill base of the previous icon-only geometry (17 @380), for the size gate. */
-const OLD_BOX_H = badgeBoxHeight(Math.round(Math.max((17 * PW) / 380, 10)))
 /** Localized captions the call-site supplies (never an English literal here). */
 const CAPTIONS: Record<AwardBadgeKey, string> = {
   Oscar: "Oscar",
@@ -133,69 +126,58 @@ const CAPTIONS: Record<AwardBadgeKey, string> = {
   David: "David",
 }
 
-/** Gold ink of the bundled marks (#d2af57) vs the white caption ink. */
-function countInk(png: Buffer, top: number, height: number) {
-  return sharp(png)
-    .ensureAlpha()
-    .raw()
-    .toBuffer({ resolveWithObject: true })
-    .then(({ data, info }) => {
-      let gold = 0
-      let white = 0
-      const end = Math.min(top + height, info.height)
-      for (let y = Math.max(0, top); y < end; y++) {
-        for (let x = 0; x < info.width; x++) {
-          const i = (y * info.width + x) * 4
-          const r = data[i]
-          const g = data[i + 1]
-          const b = data[i + 2]
-          if (data[i + 3] < 128) continue
-          if (r > 170 && g > 130 && b < 120) gold++
-          if (r > 200 && g > 200 && b > 200) white++
-        }
-      }
-      return { gold, white }
-    })
+/** Gold and white ink inside a horizontal/vertical window of the bitmap. */
+async function countInk(png: Buffer, box: { x0?: number; x1?: number; y0?: number; y1?: number } = {}) {
+  const { data, info } = await sharp(png).ensureAlpha().raw().toBuffer({ resolveWithObject: true })
+  let gold = 0
+  let white = 0
+  for (let y = box.y0 ?? 0; y < (box.y1 ?? info.height); y++) {
+    for (let x = box.x0 ?? 0; x < (box.x1 ?? info.width); x++) {
+      const i = (y * info.width + x) * 4
+      if (data[i + 3] < 128) continue
+      if (data[i] > 170 && data[i + 1] > 130 && data[i + 2] < 125) gold++
+      if (data[i] > 200 && data[i + 1] > 200 && data[i + 2] > 200) white++
+    }
+  }
+  return { gold, white }
 }
 
 describe("award logo renderer", () => {
-  it("renders a pill bitmap for every canonical award (original gold, never missing)", async () => {
-    for (const key of AWARD_BADGE_KEYS) {
-      const r = await renderAwardLogoBadge(key, PW, { caption: CAPTIONS[key] })
+  it("renders both variants for every canonical award (never missing)", async () => {
+    for (const key of AWARD_BADGE_KEYS) for (const bare of [false, true]) {
+      const r = await renderAwardLogoBadge(key, PW, { caption: CAPTIONS[key], bare })
       expect(r, key).not.toBeNull()
       const meta = await sharp(r!.png).metadata()
-      expect(meta.width, key).toBe(r!.w)
-      expect(meta.height, key).toBe(r!.h)
-      expect(r!.w).toBeGreaterThan(0)
-      expect(r!.h).toBeGreaterThan(0)
+      expect([meta.width, meta.height], key).toEqual([r!.w, r!.h])
+      const ink = await countInk(r!.png)
+      expect(ink.gold, key).toBeGreaterThan(20)
+      expect(ink.white, key).toBeGreaterThan(20)
+      if (!bare) expect(r!.h, key).toBe(AWARD_PLATE_H + TOP_SHADOW_PAD * 2)
     }
   })
 
-  it("grows the pill (base 25 @380) and keeps the shared box height", async () => {
-    for (const key of AWARD_BADGE_KEYS) {
-      const r = await renderAwardLogoBadge(key, PW, { caption: CAPTIONS[key] })
-      // Same `badgeBoxHeight(fs)` recipe as the quality pill: no manual sum.
-      expect(r!.h, key).toBe(BOX_H + TOP_SHADOW_PAD * 2)
-      // Visibly bigger than the icon-only pill (17 @380).
-      expect(r!.h, key).toBeGreaterThan(OLD_BOX_H + TOP_SHADOW_PAD * 2)
+  it("tells a nominee from a winner in both variants", async () => {
+    for (const bare of [false, true]) {
+      const won = await renderAwardLogoBadge("Oscar", PW, { label: "Vincitore Oscar", caption: "Oscar", bare })
+      const nominated = await renderAwardLogoBadge("Oscar", PW, { label: "Candidato Oscar", caption: "Oscar", bare })
+      expect(won!.png.equals(nominated!.png)).toBe(false)
+    }
+    expect(awardQualifier("Oscar Winner", "Oscar")).toBe("Winner")
+    expect(awardQualifier("Cannes", "Cannes")).toBe("")
+  })
+
+  it("stays inside the width cap with a long label", async () => {
+    for (const bare of [false, true]) {
+      const r = await renderAwardLogoBadge("Cannes", PW, { label: "Genomineerd Festival di Cannes lunghissimo", caption: "Festival di Cannes lunghissimo", bare })
+      expect(r!.w - TOP_SHADOW_PAD * 2).toBeLessThanOrEqual(Math.ceil(PW * AWARD_LOGO_MAX_W_FACTOR) + 1)
     }
   })
 
-  it("stacks the white caption under the gold icon, both inside the pill", async () => {
-    const capFs = Math.round(FS * AWARD_CAPTION_FS_FACTOR)
-    const padY = Math.round(FS * AWARD_PILL_PAD_Y_FACTOR)
-    // Caption row band: the caption text + the symmetric bottom padding.
-    const captionTop = TOP_SHADOW_PAD + BOX_H - padY - capFs
-    for (const key of AWARD_BADGE_KEYS) {
-      const r = await renderAwardLogoBadge(key, PW, { caption: CAPTIONS[key] })
-      const icon = await countInk(r!.png, TOP_SHADOW_PAD, captionTop - TOP_SHADOW_PAD)
-      const caption = await countInk(r!.png, captionTop, capFs + padY)
-      // Gold mark above…
-      expect(icon.gold, key).toBeGreaterThan(20)
-      // …white caption below (no gold there: icon never reaches the band).
-      expect(caption.white, key).toBeGreaterThan(20)
-      expect(caption.gold, key).toBe(0)
-    }
+  it("only the bare variant follows the band polarity", async () => {
+    const draw = (bare: boolean, topLight: boolean) => renderAwardLogoBadge("Emmy", PW, { caption: "Emmy", bare, topLight })
+    expect((await draw(false, true))!.png.equals((await draw(false, false))!.png)).toBe(true)
+    expect((await countInk((await draw(true, true))!.png)).white).toBe(0)
+    expect((await countInk((await draw(true, false))!.png)).white).toBeGreaterThan(20)
   })
 
   it("falls back to the canonical key when the call-site supplies no caption", async () => {
@@ -272,11 +254,12 @@ describe("awardstyle resolution chain", () => {
 })
 
 describe("awardstyle transport", () => {
-  it("accepts the three modes and fails closed onto badge", () => {
+  it("accepts every mode and fails closed onto badge", () => {
     expect(isAwardBadgeMode("badge")).toBe(true)
     expect(isAwardBadgeMode("logo")).toBe(true)
     expect(normalizeAwardBadgeModeForTransport("laurel")).toBe("laurel")
     expect(normalizeAwardBadgeModeForTransport("logo")).toBe("logo")
+    expect(normalizeAwardBadgeModeForTransport("logo-bare")).toBe("logo-bare")
     expect(normalizeAwardBadgeModeForTransport(null)).toBe("badge")
     expect(normalizeAwardBadgeModeForTransport("oscar")).toBe("badge")
     expect(normalizeAwardBadgeModeForTransport("")).toBe("badge")

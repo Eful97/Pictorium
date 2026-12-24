@@ -30,6 +30,15 @@ function branch(side: 1 | -1, originX: number, cy: number, R: number): string {
 }
 
 /**
+ * What the localized badge text says besides the award name ("Winner",
+ * "Nominee"), or "" when the text is the name alone.
+ */
+export function awardQualifier(label: string, name: string): string {
+  const main = name.trim()
+  return main && label.includes(main) ? label.replace(main, "").replace(/\s+/g, " ").trim() : ""
+}
+
+/**
  * Award laurel (`awardstyle=laurel`): the award name between two laurel
  * branches, no plate. `label` is the localized badge text and `name` the
  * localized award name inside it: whatever is left ("Winner", "Nominee")
@@ -39,7 +48,7 @@ function branch(side: 1 | -1, originX: number, cy: number, R: number): string {
 export function buildAwardLaurelSvg(label: string, name: string, pw: number, topLight = false) {
   const main = name.trim().toLocaleUpperCase()
   const full = label.trim().toLocaleUpperCase()
-  const qualifier = full.includes(main) ? full.replace(main, "").replace(/\s+/g, " ").trim() : ""
+  const qualifier = awardQualifier(full, main)
   const lineW = (text: string, fs: number) =>
     estimateTextWidth(text, fs, "oswald") + fs * TRACKING_EM * Math.max(0, [...text].length - 1)
 

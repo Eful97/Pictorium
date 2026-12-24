@@ -276,12 +276,12 @@ export const DEFAULT_AGE_BADGE_STYLE: AgeBadgeStyle = "standard"
  * extra badge (byte-identical when absent), `logo` renders the bundled gold
  * award mark on the shared anthracite pill — ONLY when the effective top
  * badge is a canonical award/nomination. Non-award extras (true story, book,
- * miniseries, …) stay textual in every mode; `laurel` draws the award name
+ * miniseries, …) stay textual in every mode; `logo-bare` is the logo without its plate, `laurel` draws the award name
  * between two laurel branches with no plate; a missing asset falls back to
  * text. Chain like the other visuals: query `awardstyle` > per-title mapping
  * > config token > effective per-shape defaults > `badge`.
  */
-export const AWARD_BADGE_MODES = ["badge", "logo", "laurel"] as const
+export const AWARD_BADGE_MODES = ["badge", "logo", "logo-bare", "laurel"] as const
 export type AwardBadgeMode = (typeof AWARD_BADGE_MODES)[number]
 
 export const DEFAULT_AWARD_BADGE_MODE: AwardBadgeMode = "badge"

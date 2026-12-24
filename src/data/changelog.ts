@@ -47,6 +47,7 @@ export const CHANGELOG: ChangelogRelease[] = [
       { type: "feature", text: "Dolby Vision and Dolby Atmos together now show a new combined logo in most quality styles, on a wider badge in Color and Premium" },
       { type: "feature", text: "The Color quality style has a cleaner look, with white text and a thin gold border" },
       { type: "feature", text: "Top badges in the Border, Glass, Tint and Gradient edge styles now sit slightly below the top edge, like the Pill" },
+      { type: "feature", text: "The award logo badge has a new, larger design that tells winners from nominees. Choose it with a dark plate or without one, right on the poster" },
       { type: "feature", text: "Award badges have a new Laurel style: the award name between two laurel branches. Tap Text, Logo or Laurel in Settings to see each one on a sample award" },
       { type: "feature", text: "Several network and studio logos have new artwork, including Warner Bros., Marvel, 20th Century Studios, Tubi and Pluto TV" },
       { type: "fix", text: "Several badge styles are easier to read on bright or colorful posters, and the genre above the ratings in the Notch style is larger" },
