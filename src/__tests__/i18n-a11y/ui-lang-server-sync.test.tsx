@@ -64,12 +64,12 @@ describe("UI language saved in the space", () => {
     expect(ctx!.lang).toBe("nl")
   })
 
-  it("an old device never puts its old language back in the space", async () => {
+  it("an old device keeps its own language and never sends it to the space", async () => {
     localStorage.setItem("preferred_lang", "en")
     localStorage.setItem("badgeDefaults", JSON.stringify({ region: "NL" }))
     server = { lang: "nl", region: "NL" }
     await open()
-    await vi.waitFor(() => expect(ctx!.lang).toBe("nl"))
+    expect(ctx!.lang).toBe("en")
     expect(langPuts()).toEqual([])
   })
 
