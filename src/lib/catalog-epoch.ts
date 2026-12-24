@@ -35,6 +35,20 @@ const FILE = path.join(DATA_DIR, "catalog-epoch.json")
 
 // TTL lettura: speculare a store.ts (500ms, 0 nei test per determinismo).
 const READ_TTL_MS = process.env.NODE_ENV === "test" ? 0 : 500
+// Concurrent readers (a grid of posters) share one storage read. A bump drops
+// the entry: later readers must not join a read older than the write.
+const inflightReads = new Map<string, Promise<string>>()
+
+function sharedRead(key: string, read: () => Promise<string>): Promise<string> {
+  const pending = inflightReads.get(key)
+  if (pending) return pending
+  const run: Promise<string> = read().finally(() => {
+    if (inflightReads.get(key) === run) inflightReads.delete(key)
+  })
+  inflightReads.set(key, run)
+  return run
+}
+
 let memCache: string | null = null
 let memCacheAt = 0
 
@@ -77,10 +91,15 @@ export async function getCatalogEpoch(userId?: string | null): Promise<string> {
   }
   const now = Date.now()
   if (memCache !== null && now - memCacheAt < READ_TTL_MS) return memCache
-  const stored = isKvMode() ? await kvRead() : await readFromDisk()
-  memCache = stored ?? "0"
-  memCacheAt = Date.now()
-  return memCache
+  return sharedRead("", async () => {
+    const before = memCache
+    const stored = (isKvMode() ? await kvRead() : await readFromDisk()) ?? "0"
+    // Bumped meanwhile: the value just read is already old.
+    if (memCache !== null && memCache !== before) return memCache
+    memCache = stored
+    memCacheAt = Date.now()
+    return stored
+  })
 }
 
 /**
@@ -111,6 +130,7 @@ export async function bumpCatalogEpoch(userId?: string | null): Promise<string> 
   }
   memCache = next
   memCacheAt = Date.now()
+  inflightReads.delete("")
   return next
 }
 
@@ -136,6 +156,11 @@ async function getUserEpoch(userId: string): Promise<string> {
     userEpochCache.set(userId, hit)
     return hit.epoch
   }
+  return sharedRead(userId, () => readUserEpoch(userId))
+}
+
+async function readUserEpoch(userId: string): Promise<string> {
+  const before = userEpochCache.get(userId)?.epoch
   let stored: string | null = null
   if (isKvMode()) {
     try {
@@ -153,6 +178,9 @@ async function getUserEpoch(userId: string): Promise<string> {
       stored = null
     }
   }
+  // Bumped meanwhile: the value just read is already old.
+  const current = userEpochCache.get(userId)?.epoch
+  if (current !== undefined && current !== before) return current
   const epoch = stored ?? "0"
   if (userEpochCache.size >= USER_EPOCH_CAP) {
     const oldest = userEpochCache.keys().next().value
@@ -180,6 +208,7 @@ async function bumpUserEpoch(userId: string): Promise<string> {
     if (oldest !== undefined) userEpochCache.delete(oldest)
   }
   userEpochCache.set(userId, { epoch: next, at: Date.now() })
+  inflightReads.delete(userId)
   return next
 }
 

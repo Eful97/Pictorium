@@ -267,4 +267,71 @@ describe("useCustomCatalogs auto-sync", () => {
     })
     expect(result.current.catalogsSyncNonce).toBe(1)
   })
+
+  describe("server list this browser has not seen", () => {
+    const serverList = [{ id: "srv", name: "Server", type: "movie", url: "https://addon.example/x/manifest.json" }]
+    let getBody: unknown
+    let getOk = true
+    const parsedPuts = () => putBodies().map((b) => JSON.parse(b) as { customCatalogs?: { id: string }[]; disabledCatalogIds?: string[] })
+    const flush = () => act(async () => { await new Promise((r) => setTimeout(r, 700)) })
+
+    beforeEach(() => {
+      getOk = true
+      mockedPut.mockImplementation(async (_url: string, init?: RequestInit) => {
+        if (init?.method === "PUT") return okPut()
+        return { ok: getOk, status: getOk ? 200 : 503, json: async () => getBody } as unknown as Response
+      })
+    })
+
+    it("hidden: never saved back, and merged with local additions after the unlock", async () => {
+      getBody = { customCatalogsHidden: true, catalogShowEmojis: true }
+      const store = memStore()
+      const { result } = renderHook(() => useCustomCatalogs(store.get, store.set))
+      await flush()
+      expect(putBodies()).toHaveLength(0)
+
+      await act(async () => {
+        result.current.addCustomCatalog({ name: "Mine", type: "movie", url: "https://mdblist.com/lists/u/slug" })
+      })
+      await flush()
+      expect(parsedPuts().length).toBeGreaterThan(0)
+      expect(parsedPuts().every((b) => !("customCatalogs" in b))).toBe(true)
+
+      getBody = { customCatalogs: serverList, catalogShowEmojis: true }
+      await act(async () => {
+        window.dispatchEvent(new CustomEvent("pictorium:pin-change", { detail: { unlocked: true } }))
+      })
+      await flush()
+      expect(result.current.customCatalogs.map((c) => c.name)).toEqual(["Server", "Mine"])
+      expect(parsedPuts().at(-1)?.customCatalogs).toHaveLength(2)
+    })
+
+    it("local additions are saved when the unlocked server has no list", async () => {
+      getBody = { customCatalogsHidden: true, catalogShowEmojis: true }
+      const store = memStore()
+      const { result } = renderHook(() => useCustomCatalogs(store.get, store.set))
+      await flush()
+      await act(async () => {
+        result.current.addCustomCatalog({ name: "Mine", type: "movie", url: "https://mdblist.com/lists/u/slug" })
+      })
+      await flush()
+      getBody = { catalogShowEmojis: true }
+      await act(async () => {
+        window.dispatchEvent(new CustomEvent("pictorium:user-unlock", { detail: {} }))
+      })
+      await flush()
+      expect(parsedPuts().at(-1)?.customCatalogs).toHaveLength(1)
+    })
+
+    it("failed GET: another catalog change does not save an empty list", async () => {
+      getOk = false
+      const store = memStore()
+      const { result } = renderHook(() => useCustomCatalogs(store.get, store.set))
+      await flush()
+      await act(async () => { result.current.setCatalogShowEmojis(false) })
+      await flush()
+      expect(parsedPuts()).toHaveLength(1)
+      expect(parsedPuts()[0]).not.toHaveProperty("customCatalogs")
+    })
+  })
 })

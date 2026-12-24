@@ -2,6 +2,7 @@ import crypto from "node:crypto"
 import { createLogger } from "@/lib/logger"
 import { envWithFallback } from "@/lib/env-compat"
 import { extractSessionToken, hasPinConfigured, verifySessionFromRequest } from "@/lib/pin-auth"
+import { StorageReadError } from "@/lib/storage-read-error"
 
 const log = createLogger("auth")
 
@@ -83,6 +84,17 @@ export function hasValidAdminTokenHeader(request: Request): boolean {
   return (!!bearer && constantTimeEqual(bearer, token)) || (!!xtoken && constantTimeEqual(xtoken, token))
 }
 
+/** PIN session state; `denied` also covers a config that cannot be read (fail-closed). */
+async function pinSessionState(request: Request): Promise<"no-pin" | "valid" | "denied"> {
+  try {
+    if (!(await hasPinConfigured())) return "no-pin"
+    return (await verifySessionFromRequest(request)) ? "valid" : "denied"
+  } catch (e) {
+    if (e instanceof StorageReadError) return "denied"
+    throw e
+  }
+}
+
 export async function checkAdminToken(request: Request): Promise<boolean> {
   const token = resolveAdminToken()
   if (token) {
@@ -98,7 +110,8 @@ export async function checkAdminToken(request: Request): Promise<boolean> {
   // un PIN configurato deve continuare a oscurare il bypass loopback.
   const sessionToken = extractSessionToken(request)
   if (sessionToken || process.env.NODE_ENV === "development") {
-    if (await hasPinConfigured()) return verifySessionFromRequest(request)
+    const session = await pinSessionState(request)
+    if (session !== "no-pin") return session === "valid"
   }
 
   // Nessun token né PIN configurato → le route restano aperte solo in dev
@@ -132,11 +145,7 @@ export async function requireAdminToken(request: Request): Promise<boolean> {
 
   // Senza credenziale di sessione nessuna sessione PIN è possibile: salta la
   // lettura KV sull'hot path (poster) invece di interrogare la config a freddo.
-  if (extractSessionToken(request) && (await hasPinConfigured())) {
-    return verifySessionFromRequest(request)
-  }
-
-  return false
+  return !!extractSessionToken(request) && (await pinSessionState(request)) === "valid"
 }
 
 export function adminAuthResponse(): Response {

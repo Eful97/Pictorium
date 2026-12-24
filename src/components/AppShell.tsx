@@ -134,6 +134,8 @@ export function AppShell() {
 
   const handlePinUnlock = () => {
     setIsUnlocked(true)
+    // Hooks that loaded while locked fetch again (custom lists, admin state).
+    window.dispatchEvent(new CustomEvent("pictorium:pin-change", { detail: { unlocked: true } }))
   }
 
   // Walled PIN lock: same condition as the mount below. While it is

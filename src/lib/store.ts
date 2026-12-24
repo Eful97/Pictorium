@@ -1,8 +1,10 @@
 import fsp from "node:fs/promises"
 import path from "node:path"
 import type { Mapping } from "@/lib/types"
+import { getCatalogEpoch } from "@/lib/catalog-epoch"
 import { DATA_DIR } from "@/lib/data-dir"
 import { createLogger } from "@/lib/logger"
+import { setAsideCorruptFile } from "@/lib/storage-read-error"
 import { envWithFallback } from "@/lib/env-compat"
 import { getMaxMappingsPerUser } from "@/lib/user-auth"
 import { getKv, getStorageMode as getKvStorageMode, KvTimeoutError, withKvTimeout } from "@/lib/kv"
@@ -43,36 +45,76 @@ if (getKvStorageMode() === "file" && debugStore) {
 
 // ---- Vercel KV helpers ----
 
-// C5: cache di lettura per la modalità KV. Il poster hot path chiama getById a
-// ogni render: senza cache, in modalità KV è un round-trip di rete verso Vercel
-// KV per richiesta. TTL breve + inflight dedup: più render concorrenti condividono
-// UN solo hgetall per finestra (500ms) — coerente col file mode (staleness
-// bounded, multi-istanza). Le scritture aggiornano la cache in-place.
-const KV_READ_TTL_MS = process.env.NODE_ENV === "test" ? 0 : 500
-let kvCache: Record<string, Mapping> | null = null
-let kvCacheAt = 0
-let kvCacheInflight: Promise<Record<string, Mapping>> | null = null
+// The poster hot path reads a mapping on every render. The hash is downloaded
+// whole (one command for a whole catalog grid) and then kept while the catalog
+// epoch of the namespace is unchanged: every save bumps it, and the poster
+// request reads it anyway (server defaults), so an unchanged hash costs no
+// further transfer. The age cap covers what does not bump the epoch: automatic
+// poster rotation on another instance, or a failed bump.
+const KV_MAP_MAX_AGE_MS = process.env.NODE_ENV === "test" ? 0 : 30_000
+const EPOCH_WAIT_MS = 500
 
-async function kvReadAllCached(): Promise<Record<string, Mapping>> {
-  const now = Date.now()
-  if (kvCache && now - kvCacheAt < KV_READ_TTL_MS) return kvCache
-  if (kvCacheInflight) return kvCacheInflight
-  kvCacheInflight = (async () => {
-    let raw: Record<string, Mapping> | null
+interface KvMapCache<T> {
+  map: Record<string, T> | null
+  at: number
+  /** null = unknown when loaded: valid only until the epoch is readable again. */
+  epoch: string | null
+  /** Local writes so far: a load that overlapped one must not be kept. */
+  writes: number
+  inflight: Promise<Record<string, T>> | null
+  inflightEpoch: string | null
+  loadId: number
+}
+
+function emptyKvMapCache<T>(): KvMapCache<T> {
+  return { map: null, at: 0, epoch: null, writes: 0, inflight: null, inflightEpoch: null, loadId: 0 }
+}
+
+async function kvReadMap<T>(c: KvMapCache<T>, hash: string, userId: string | null): Promise<Record<string, T>> {
+  // Epoch BEFORE the hash: a save in between leaves new data under the old
+  // epoch (one extra reload), never old data under the new one.
+  // Short cap: with a stalled KV the hash read below has its own full timeout.
+  const epoch = await withKvTimeout(getCatalogEpoch(userId), EPOCH_WAIT_MS).catch(() => null)
+  if (c.map && (epoch === null || c.epoch === epoch) && Date.now() - c.at < KV_MAP_MAX_AGE_MS) return c.map
+  // Joining a load that started before the last save could return old data.
+  if (c.inflight && c.inflightEpoch === epoch) return c.inflight
+  const writes = c.writes
+  const loadId = ++c.loadId
+  const run = (async () => {
+    let raw: Record<string, T> | null
     try {
-      raw = await withKvTimeout(getKv().hgetall<Record<string, Mapping>>("mappings"))
+      raw = await withKvTimeout(getKv().hgetall<Record<string, T>>(hash))
     } catch (e) {
       // KV stallato: fail-open sulla mappa stantia (o vuota), mai hang. La
       // promise si chiude sempre così il finally libera l'inflight.
-      if (e instanceof KvTimeoutError) return kvCache ?? {}
+      if (e instanceof KvTimeoutError) return c.map ?? {}
       throw e
     }
     const map = raw ?? {}
-    kvCache = map
-    kvCacheAt = Date.now()
+    if (c.writes === writes && c.loadId === loadId) {
+      c.map = map
+      c.at = Date.now()
+      c.epoch = epoch
+    }
     return map
-  })().finally(() => { kvCacheInflight = null })
-  return kvCacheInflight
+  })().finally(() => { if (c.loadId === loadId) c.inflight = null })
+  c.inflight = run
+  c.inflightEpoch = epoch
+  return run
+}
+
+/** Mirror a local write in the cached map (the user opens the poster right after a save). */
+function patchKvMap<T>(c: KvMapCache<T> | undefined, patch: (map: Record<string, T>) => void): void {
+  if (!c) return
+  c.writes++
+  c.inflight = null // later reads must not join a load older than this write
+  if (c.map) patch(c.map)
+}
+
+const kvGlobalCache = emptyKvMapCache<Mapping>()
+
+function kvReadAllCached(): Promise<Record<string, Mapping>> {
+  return kvReadMap(kvGlobalCache, "mappings", null)
 }
 
 async function kvUpsert(mapping: Mapping, keepUpdatedAt = false) {
@@ -81,21 +123,18 @@ async function kvUpsert(mapping: Mapping, keepUpdatedAt = false) {
     ? { ...mapping }
     : { ...mapping, updatedAt: new Date().toISOString() }
   await getKv().hset("mappings", { [key]: next })
-  // Dopo un upsert l'utente apre subito il poster (getById): un refetch completo
-  // della mappa annullerebbe il beneficio della cache. Update in-place.
-  if (kvCache) kvCache[key] = next
+  patchKvMap(kvGlobalCache, (map) => { map[key] = next })
 }
 
 async function kvRemove(type: "movie" | "tv", id: number) {
   const key = `${type}:${id}`
   await getKv().hdel("mappings", key)
-  if (kvCache) delete kvCache[key]
+  patchKvMap(kvGlobalCache, (map) => { delete map[key] })
 }
 
 async function kvRemoveAll() {
   await getKv().del("mappings")
-  kvCache = {}
-  kvCacheAt = Date.now()
+  patchKvMap(kvGlobalCache, () => { kvGlobalCache.map = {} })
 }
 
 async function kvImportMappings(mappings: Mapping[]) {
@@ -110,27 +149,21 @@ async function kvImportMappings(mappings: Mapping[]) {
     entries[`${m.mediaType}:${m.tmdbId}`] = { ...m, updatedAt: now }
   }
   await getKv().hset("mappings", entries)
-  if (kvCache) Object.assign(kvCache, entries)
+  patchKvMap(kvGlobalCache, (map) => { Object.assign(map, entries) })
 }
 
 // ---- KV per-utente (multi-user) ----
 // Stesso pattern del globale ma su hash `mappings:<uuid>` con cache per-utente
 // (cap LRU: i namespace caldi restano in memoria senza OOM su istanze aperte).
 
-interface KvUserCache {
-  map: Record<string, Mapping> | null
-  at: number
-  inflight: Promise<Record<string, Mapping>> | null
-}
-
-const kvUserCaches = new Map<string, KvUserCache>()
+const kvUserCaches = new Map<string, KvMapCache<Mapping>>()
 const KV_USER_CACHE_CAP = 200
 
 function userKvKey(userId: string): string {
   return `mappings:${userId}`
 }
 
-function kvUserCacheFor(userId: string): KvUserCache {
+function kvUserCacheFor(userId: string): KvMapCache<Mapping> {
   let c = kvUserCaches.get(userId)
   if (c) {
     // Promote LRU.
@@ -138,7 +171,7 @@ function kvUserCacheFor(userId: string): KvUserCache {
     kvUserCaches.set(userId, c)
     return c
   }
-  c = { map: null, at: 0, inflight: null }
+  c = emptyKvMapCache<Mapping>()
   if (kvUserCaches.size >= KV_USER_CACHE_CAP) {
     const oldest = kvUserCaches.keys().next().value
     if (oldest !== undefined) kvUserCaches.delete(oldest)
@@ -147,28 +180,8 @@ function kvUserCacheFor(userId: string): KvUserCache {
   return c
 }
 
-async function kvReadAllCachedFor(userId: string): Promise<Record<string, Mapping>> {
-  const c = kvUserCacheFor(userId)
-  const now = Date.now()
-  if (c.map && now - c.at < KV_READ_TTL_MS) return c.map
-  if (c.inflight) return c.inflight
-  c.inflight = (async () => {
-    let raw: Record<string, Mapping> | null
-    try {
-      raw = await withKvTimeout(getKv().hgetall<Record<string, Mapping>>(userKvKey(userId)))
-    } catch (e) {
-      // KV stallato: fail-open sulla mappa stantia (o vuota), mai hang. La
-      // promise si chiude sempre così il finally libera l'inflight del
-      // namespace invece di avvelenarlo fino al restart.
-      if (e instanceof KvTimeoutError) return c.map ?? {}
-      throw e
-    }
-    const map = raw ?? {}
-    c.map = map
-    c.at = Date.now()
-    return map
-  })().finally(() => { c.inflight = null })
-  return c.inflight
+function kvReadAllCachedFor(userId: string): Promise<Record<string, Mapping>> {
+  return kvReadMap(kvUserCacheFor(userId), userKvKey(userId), userId)
 }
 
 /**
@@ -176,7 +189,7 @@ async function kvReadAllCachedFor(userId: string): Promise<Record<string, Mappin
  * /api/status. Se sale e non scende, una lettura KV è appesa.
  */
 export function getStoreInflightSize(): number {
-  let n = kvCacheInflight ? 1 : 0
+  let n = kvGlobalCache.inflight ? 1 : 0
   for (const c of kvUserCaches.values()) if (c.inflight) n++
   return n
 }
@@ -280,24 +293,19 @@ async function kvUpsertFor(userId: string, mapping: Mapping, keepUpdatedAt = fal
   const code = parseHashEvalCode(raw)
   if (code === 1) throw new QuotaExceededError(getMaxMappingsPerUser())
   if (code === 3) throw new Error("Mapping save failed: unexpected KV key type")
-  const c = kvUserCaches.get(userId)
-  if (c?.map) c.map[key] = next
+  patchKvMap(kvUserCaches.get(userId), (map) => { map[key] = next })
 }
 
 async function kvRemoveFor(userId: string, type: "movie" | "tv", id: number) {
   const key = `${type}:${id}`
   await getKv().hdel(userKvKey(userId), key)
-  const c = kvUserCaches.get(userId)
-  if (c?.map) delete c.map[key]
+  patchKvMap(kvUserCaches.get(userId), (map) => { delete map[key] })
 }
 
 async function kvRemoveAllFor(userId: string) {
   await getKv().del(userKvKey(userId))
   const c = kvUserCaches.get(userId)
-  if (c) {
-    c.map = {}
-    c.at = Date.now()
-  }
+  patchKvMap(c, () => { if (c) c.map = {} })
 }
 
 // ---- File-based helpers (HF / local) ----
@@ -367,9 +375,11 @@ async function ensureDataDir() {
 }
 
 /**
- * Read from disk, then update the in-memory mirror.
+ * Read from disk, then update the in-memory mirror. `forWrite` (here and in the
+ * loaders below): with an unreadable file and no last known copy, never start
+ * from `{}` over it — see setAsideCorruptFile.
  */
-async function loadFromDisk(): Promise<Record<string, Mapping>> {
+async function loadFromDisk(forWrite = false): Promise<Record<string, Mapping>> {
   try {
     const stat = await fsp.stat(DATA_FILE).catch(() => null)
     const raw = await fsp.readFile(DATA_FILE, "utf-8")
@@ -391,6 +401,7 @@ async function loadFromDisk(): Promise<Record<string, Mapping>> {
     }
     const message = error instanceof Error ? error.message : String(error)
     log.warn("Failed to load mappings", { error: message })
+    if (forWrite && !memCache) await setAsideCorruptFile(DATA_FILE, "posters", error)
     return memCache ?? {}
   }
 }
@@ -477,7 +488,7 @@ function userMirrorFor(userId: string): UserMirror {
   return m
 }
 
-async function loadUserFromDisk(userId: string): Promise<Record<string, Mapping>> {
+async function loadUserFromDisk(userId: string, forWrite = false): Promise<Record<string, Mapping>> {
   const file = userFile(userId)
   const mirror = userMirrorFor(userId)
   try {
@@ -496,6 +507,7 @@ async function loadUserFromDisk(userId: string): Promise<Record<string, Mapping>
     }
     const message = error instanceof Error ? error.message : String(error)
     log.warn("Failed to load user mappings", { error: message })
+    if (forWrite && !mirror.data) await setAsideCorruptFile(file, "posters", error)
     return mirror.data ?? {}
   }
 }
@@ -650,7 +662,7 @@ export async function upsert(mapping: Mapping, userId?: string | null, options?:
       return
     }
     return enqueueUserWrite(userId, async () => {
-      const data = await loadUserFromDisk(userId)
+      const data = await loadUserFromDisk(userId, true)
       const key = `${mapping.mediaType}:${mapping.tmdbId}`
       assertUserQuota(data, key)
       data[key] = { ...mapping, updatedAt: stamp() }
@@ -667,7 +679,7 @@ export async function upsert(mapping: Mapping, userId?: string | null, options?:
     // due istanze che scrivevano insieme si sovrascrivevano le entry (lost
     // update). La coda serializza le scritture di questo processo, ma il
     // merge deve partire dallo stato reale su disco, non dal mirror.
-    const data = await loadFromDisk()
+    const data = await loadFromDisk(true)
     const key = `${mapping.mediaType}:${mapping.tmdbId}`
     data[key] = { ...mapping, updatedAt: stamp() }
     await persist(data)
@@ -682,7 +694,7 @@ export async function remove(type: "movie" | "tv", id: number, userId?: string |
       return
     }
     return enqueueUserWrite(userId, async () => {
-      const data = await loadUserFromDisk(userId)
+      const data = await loadUserFromDisk(userId, true)
       const key = `${type}:${id}`
       delete data[key]
       await persistUser(userId, data)
@@ -693,7 +705,7 @@ export async function remove(type: "movie" | "tv", id: number, userId?: string |
     return
   }
   return enqueueWrite(async () => {
-    const data = await loadFromDisk()
+    const data = await loadFromDisk(true)
     const key = `${type}:${id}`
     delete data[key]
     await persist(data)
@@ -745,12 +757,11 @@ export async function importMappings(mappings: Mapping[], userId?: string | null
       const code = parseHashEvalCode(raw)
       if (code === 1) throw new QuotaExceededError(max)
       if (code === 3) throw new Error("Mapping import failed: unexpected KV key type")
-      const c = kvUserCaches.get(userId)
-      if (c?.map) Object.assign(c.map, entries)
+      patchKvMap(kvUserCaches.get(userId), (map) => { Object.assign(map, entries) })
       return
     }
     return enqueueUserWrite(userId, async () => {
-      const data = await loadUserFromDisk(userId) // Fix M13: merge sullo stato reale su disco
+      const data = await loadUserFromDisk(userId, true) // Fix M13: merge sullo stato reale su disco
       const max = getMaxMappingsPerUser()
       const fresh = mappings.filter((m) => !(`${m.mediaType}:${m.tmdbId}` in data))
       if (Object.keys(data).length + fresh.length > max) throw new QuotaExceededError(max)
@@ -768,7 +779,7 @@ export async function importMappings(mappings: Mapping[], userId?: string | null
     return
   }
   return enqueueWrite(async () => {
-    const data = await loadFromDisk() // Fix M13: merge sullo stato reale su disco
+    const data = await loadFromDisk(true) // Fix M13: merge sullo stato reale su disco
     const now = new Date().toISOString()
     for (const m of mappings) {
       const key = `${m.mediaType}:${m.tmdbId}`
@@ -813,46 +824,26 @@ function userAliasKvKey(userId: string): string {
   return `aliases:${userId}`
 }
 
-// ---- KV per-utente + globale (mirror del pattern mapping, cache 500ms) ----
+// ---- KV per-utente + globale (stessa cache dei mapping, vedi kvReadMap) ----
 
-interface KvAliasCache {
-  map: Record<string, ImdbAlias> | null
-  at: number
-  inflight: Promise<Record<string, ImdbAlias>> | null
-}
-
-let kvAliasGlobal: KvAliasCache = { map: null, at: 0, inflight: null }
-const kvAliasUserCaches = new Map<string, KvAliasCache>()
+let kvAliasGlobal = emptyKvMapCache<ImdbAlias>()
+const kvAliasUserCaches = new Map<string, KvMapCache<ImdbAlias>>()
 const KV_ALIAS_USER_CACHE_CAP = 200
 
-function kvAliasUserCacheFor(userId: string): KvAliasCache {
+function kvAliasUserCacheFor(userId: string): KvMapCache<ImdbAlias> {
   let c = kvAliasUserCaches.get(userId)
   if (c) {
     kvAliasUserCaches.delete(userId)
     kvAliasUserCaches.set(userId, c)
     return c
   }
-  c = { map: null, at: 0, inflight: null }
+  c = emptyKvMapCache<ImdbAlias>()
   if (kvAliasUserCaches.size >= KV_ALIAS_USER_CACHE_CAP) {
     const oldest = kvAliasUserCaches.keys().next().value
     if (oldest !== undefined) kvAliasUserCaches.delete(oldest)
   }
   kvAliasUserCaches.set(userId, c)
   return c
-}
-
-async function kvAliasRead(entry: KvAliasCache, hash: string): Promise<Record<string, ImdbAlias>> {
-  const now = Date.now()
-  if (entry.map && now - entry.at < KV_READ_TTL_MS) return entry.map
-  if (entry.inflight) return entry.inflight
-  entry.inflight = (async () => {
-    const raw = await getKv().hgetall<Record<string, ImdbAlias>>(hash)
-    const map = raw ?? {}
-    entry.map = map
-    entry.at = Date.now()
-    return map
-  })().finally(() => { entry.inflight = null })
-  return entry.inflight
 }
 
 // ---- File-based (mirror del pattern mapping) ----
@@ -890,7 +881,7 @@ function userAliasMirrorFor(userId: string): UserAliasMirror {
   return m
 }
 
-async function loadAliasesFromDisk(): Promise<Record<string, ImdbAlias>> {
+async function loadAliasesFromDisk(forWrite = false): Promise<Record<string, ImdbAlias>> {
   try {
     const stat = await fsp.stat(ALIAS_FILE).catch(() => null)
     const raw = await fsp.readFile(ALIAS_FILE, "utf-8")
@@ -907,6 +898,7 @@ async function loadAliasesFromDisk(): Promise<Record<string, ImdbAlias>> {
     }
     const message = error instanceof Error ? error.message : String(error)
     log.warn("Failed to load aliases", { error: message })
+    if (forWrite && !aliasMemCache) await setAsideCorruptFile(ALIAS_FILE, "aliases", error)
     return aliasMemCache ?? {}
   }
 }
@@ -949,7 +941,7 @@ async function persistAliases(data: Record<string, ImdbAlias>) {
   }
 }
 
-async function loadUserAliasesFromDisk(userId: string): Promise<Record<string, ImdbAlias>> {
+async function loadUserAliasesFromDisk(userId: string, forWrite = false): Promise<Record<string, ImdbAlias>> {
   const file = userAliasFile(userId)
   const mirror = userAliasMirrorFor(userId)
   try {
@@ -968,6 +960,7 @@ async function loadUserAliasesFromDisk(userId: string): Promise<Record<string, I
     }
     const message = error instanceof Error ? error.message : String(error)
     log.warn("Failed to load user aliases", { error: message })
+    if (forWrite && !mirror.data) await setAsideCorruptFile(file, "aliases", error)
     return mirror.data ?? {}
   }
 }
@@ -1021,10 +1014,10 @@ async function persistUserAliases(userId: string, data: Record<string, ImdbAlias
 async function readAliases(userId?: string | null): Promise<Record<string, ImdbAlias>> {
   if (userId) {
     assertValidUserId(userId)
-    if (isKvMode()) return kvAliasRead(kvAliasUserCacheFor(userId), userAliasKvKey(userId))
+    if (isKvMode()) return kvReadMap(kvAliasUserCacheFor(userId), userAliasKvKey(userId), userId)
     return readUserAliasesFromMem(userId)
   }
-  if (isKvMode()) return kvAliasRead(kvAliasGlobal, "aliases")
+  if (isKvMode()) return kvReadMap(kvAliasGlobal, "aliases", null)
   return readAliasesFromMem()
 }
 
@@ -1073,12 +1066,11 @@ export async function setImdbAlias(alias: ImdbAlias, userId?: string | null) {
       const code = parseHashEvalCode(raw)
       if (code === 1) throw new QuotaExceededError(max)
       if (code === 3) throw new Error("Alias save failed: unexpected KV key type")
-      const c = kvAliasUserCaches.get(userId)
-      if (c?.map) c.map[key] = next
+      patchKvMap(kvAliasUserCaches.get(userId), (map) => { map[key] = next })
       return
     }
     return enqueueUserWrite(userId, async () => {
-      const data = await loadUserAliasesFromDisk(userId)
+      const data = await loadUserAliasesFromDisk(userId, true)
       await assertAliasQuota(data, key, userId)
       data[key] = next
       await persistUserAliases(userId, data)
@@ -1096,11 +1088,11 @@ export async function setImdbAlias(alias: ImdbAlias, userId?: string | null) {
     const code = parseHashEvalCode(raw)
     if (code === 1) throw new QuotaExceededError(max)
     if (code === 3) throw new Error("Alias save failed: unexpected KV key type")
-    if (kvAliasGlobal.map) kvAliasGlobal.map[key] = next
+    patchKvMap(kvAliasGlobal, (map) => { map[key] = next })
     return
   }
   return enqueueWrite(async () => {
-    const data = await loadAliasesFromDisk()
+    const data = await loadAliasesFromDisk(true)
     await assertAliasQuota(data, key)
     data[key] = next
     await persistAliases(data)
@@ -1114,23 +1106,22 @@ export async function removeImdbAlias(imdbId: string, userId?: string | null) {
     assertValidUserId(userId)
     if (isKvMode()) {
       await getKv().hdel(userAliasKvKey(userId), key)
-      const c = kvAliasUserCaches.get(userId)
-      if (c?.map) delete c.map[key]
+      patchKvMap(kvAliasUserCaches.get(userId), (map) => { delete map[key] })
       return
     }
     return enqueueUserWrite(userId, async () => {
-      const data = await loadUserAliasesFromDisk(userId)
+      const data = await loadUserAliasesFromDisk(userId, true)
       delete data[key]
       await persistUserAliases(userId, data)
     })
   }
   if (isKvMode()) {
     await getKv().hdel("aliases", key)
-    if (kvAliasGlobal.map) delete kvAliasGlobal.map[key]
+    patchKvMap(kvAliasGlobal, (map) => { delete map[key] })
     return
   }
   return enqueueWrite(async () => {
-    const data = await loadAliasesFromDisk()
+    const data = await loadAliasesFromDisk(true)
     delete data[key]
     await persistAliases(data)
   })
@@ -1163,6 +1154,6 @@ export function __evictAliasCache(userId?: string | null): void {
     userAliasMirrors.delete(userId)
     return
   }
-  kvAliasGlobal = { map: null, at: 0, inflight: null }
+  kvAliasGlobal = emptyKvMapCache<ImdbAlias>()
   aliasMemCache = null
 }

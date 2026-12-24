@@ -4,6 +4,7 @@ import { createLogger } from "@/lib/logger"
 import { userDir } from "@/lib/user-auth"
 import { atomicWriteFile } from "@/lib/atomic-write"
 import { getKv, getStorageMode } from "@/lib/kv"
+import { setAsideCorruptFile, StorageReadError } from "@/lib/storage-read-error"
 import {
   decryptProfileSecret,
   encryptProfileSecret,
@@ -67,7 +68,8 @@ function keysKvKey(userId: string): string {
   return `user:${userId}:keys`
 }
 
-async function readKeysFile(userId: string): Promise<KeysFile | null> {
+/** `strict` (writers): a failed read throws instead of looking like "no keys saved". */
+async function readKeysFile(userId: string, strict = false): Promise<KeysFile | null> {
   if (isKvMode()) {
     try {
       const raw = await getKv().get<KeysFile>(keysKvKey(userId))
@@ -77,6 +79,7 @@ async function readKeysFile(userId: string): Promise<KeysFile | null> {
       return null
     } catch (e) {
       log.warn("user keys KV read failed", { error: e instanceof Error ? e.message : String(e) })
+      if (strict) throw new StorageReadError("API keys", e)
       return null
     }
   }
@@ -90,6 +93,7 @@ async function readKeysFile(userId: string): Promise<KeysFile | null> {
   } catch (e) {
     if (e instanceof Error && "code" in e && (e as NodeJS.ErrnoException).code === "ENOENT") return null
     log.warn("user keys read failed", { error: e instanceof Error ? e.message : String(e) })
+    if (strict) await setAsideCorruptFile(keysFile(userId), "API keys", e)
     return null
   }
 }
@@ -277,7 +281,7 @@ export async function setUserKeys(userId: string, input: Partial<Record<UserKeyK
     if (normalized === null) deletes.push(kind)
     else writes[kind] = normalized
   }
-  const current: KeysFile = (await readKeysFile(userId)) ?? { version: 1 as const, keys: {}, updatedAt: new Date().toISOString() }
+  const current: KeysFile = (await readKeysFile(userId, true)) ?? { version: 1 as const, keys: {}, updatedAt: new Date().toISOString() }
   for (const kind of deletes) delete current.keys[kind]
   if (Object.keys(writes).length > 0) {
     const key = profileEncryptionKey()

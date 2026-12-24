@@ -403,7 +403,8 @@ function assertPublicLiteralTarget(rawUrl: string): void {
     throw new SafeFetchDeniedError("private-target", "Invalid target URL")
   }
   const h = hostname.toLowerCase().replace(/\.$/, "")
-  if (isPrivateHost(h)) {
+  // isPrivateIp also decodes IPv6 literals that embed an IPv4 (NAT64, 6to4…).
+  if (isPrivateHost(h) || isPrivateIp(h)) {
     log.warn("Blocked private target", { target: redactUrlForLog(rawUrl) })
     throw new SafeFetchDeniedError("private-target", "Target is a private address")
   }

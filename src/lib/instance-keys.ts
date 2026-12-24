@@ -39,6 +39,7 @@ import { constants as fsConstants } from "node:fs"
 import path from "node:path"
 import { DATA_DIR } from "@/lib/data-dir"
 import { atomicWriteFile } from "@/lib/atomic-write"
+import { setAsideCorruptFile } from "@/lib/storage-read-error"
 import { getKv, getStorageMode } from "@/lib/kv"
 import { createLogger } from "@/lib/logger"
 import {
@@ -137,13 +138,15 @@ function presenceOf(record: InstanceKeysRecord | null): Record<UserKeyKind, bool
   }
 }
 
-async function readRecord(): Promise<InstanceKeysRecord | null> {
+/** `strict` (writers): a failed read refuses the save instead of looking like "nothing saved". */
+async function readRecord(strict = false): Promise<InstanceKeysRecord | null> {
   if (isKvMode()) {
     try {
       const raw = await getKv().get<InstanceKeysRecord>(KEYS_KV)
       return isValidRecord(raw) ? raw : null
     } catch (error) {
       log.warn("Instance keys KV read failed", { error: errMessage(error) })
+      if (strict) throw new InstanceKeysUnavailableError()
       return null
     }
   }
@@ -152,7 +155,12 @@ async function readRecord(): Promise<InstanceKeysRecord | null> {
     const parsed = JSON.parse(raw) as unknown
     return isValidRecord(parsed) ? parsed : null
   } catch (error) {
-    if (!isEnoent(error)) log.warn("Instance keys read failed", { error: errMessage(error) })
+    if (!isEnoent(error)) {
+      log.warn("Instance keys read failed", { error: errMessage(error) })
+      if (strict) {
+        await setAsideCorruptFile(keysFile(), "API keys", error).catch(() => { throw new InstanceKeysUnavailableError() })
+      }
+    }
     return null
   }
 }
@@ -167,8 +175,12 @@ function parseKeyHex(raw: unknown): Buffer | null {
   return Buffer.from(value, "hex")
 }
 
-/** Read-only lookup: never creates key material on a catalog/poster request. */
-async function readGeneratedKey(): Promise<Buffer | null> {
+/**
+ * Read-only lookup: never creates key material on a catalog/poster request.
+ * `strict` (writers): a failed read throws — generating a new key over an
+ * existing one would make every saved key undecryptable.
+ */
+async function readGeneratedKey(strict = false): Promise<Buffer | null> {
   if (generatedKeyCache) return generatedKeyCache
   if (isKvMode()) {
     try {
@@ -178,6 +190,7 @@ async function readGeneratedKey(): Promise<Buffer | null> {
       return key
     } catch (error) {
       log.warn("Instance encryption key KV read failed", { error: errMessage(error) })
+      if (strict) throw error
       return null
     }
   }
@@ -186,7 +199,10 @@ async function readGeneratedKey(): Promise<Buffer | null> {
     if (key) generatedKeyCache = key
     return key
   } catch (error) {
-    if (!isEnoent(error)) log.warn("Instance encryption key read failed", { error: errMessage(error) })
+    if (!isEnoent(error)) {
+      log.warn("Instance encryption key read failed", { error: errMessage(error) })
+      if (strict) throw error
+    }
     return null
   }
 }
@@ -196,7 +212,7 @@ async function readGeneratedKey(): Promise<Buffer | null> {
  * propagates so the caller can refuse the save (never plaintext).
  */
 async function ensureGeneratedKey(): Promise<Buffer> {
-  const existing = await readGeneratedKey()
+  const existing = await readGeneratedKey(true)
   if (existing) return existing
   const key = crypto.randomBytes(32)
   if (isKvMode()) {
@@ -364,7 +380,7 @@ async function applyPatch(input: Partial<Record<UserKeyKind, unknown>>): Promise
     else writes[kind] = normalized
   }
 
-  const current = (await readRecord()) ?? { version: 1 as const, keys: {}, revision: 0, updatedAt: "" }
+  const current = (await readRecord(true)) ?? { version: 1 as const, keys: {}, revision: 0, updatedAt: "" }
   const next: InstanceKeysRecord = {
     version: 1,
     keys: { ...current.keys },

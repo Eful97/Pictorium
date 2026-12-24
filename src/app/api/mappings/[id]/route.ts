@@ -85,7 +85,7 @@ export async function PUT(req: NextRequest, { params }: { params: Promise<RouteP
   // Read-modify-write sotto il lock della rotazione: né la rotazione né questo
   // update possono riscrivere un record letto prima della scrittura dell'altro.
   const found = await withRotationLock(rotationLockKey(type, tmdbId, scoped), async () => {
-    const existing = await getById(type as "movie" | "tv", tmdbId, scoped)
+    const existing = await getById(type as "movie" | "tv", tmdbId, scoped, { fresh: true })
     if (!existing) return false
     const hasField = <K extends keyof typeof parsed.data>(key: K) =>
       Object.prototype.hasOwnProperty.call(parsed.data, key)
@@ -253,7 +253,7 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<Rout
     rotation = value
   }
   const found = await withRotationLock(rotationLockKey(type, tmdbId, scoped), async () => {
-    const existing = await getById(type as "movie" | "tv", tmdbId, scoped)
+    const existing = await getById(type as "movie" | "tv", tmdbId, scoped, { fresh: true })
     if (!existing) return false
     const next: Mapping = { ...existing }
     if (hasStills) {

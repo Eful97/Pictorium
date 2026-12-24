@@ -3,7 +3,7 @@ import { importMappings, setImdbAlias, QuotaExceededError } from "@/lib/store"
 import type { Mapping } from "@/lib/types"
 import { aliasSchema, mappingSchema } from "@/lib/validation"
 import { sanitizeCustomPlot } from "@/lib/custom-plot"
-import { getServerDefaultsChecked, getStoredUserDefaults, setServerDefaults, setServerDefaultsForUser, type ServerDefaults } from "@/lib/server-defaults"
+import { getServerDefaultsForWrite, getStoredUserDefaults, setServerDefaults, setServerDefaultsForUser, type ServerDefaults } from "@/lib/server-defaults"
 import {
   MAX_BACKUP_ALIASES,
   MAX_BACKUP_BODY_BYTES,
@@ -233,7 +233,7 @@ async function importBackupV2(
           await setServerDefaultsForUser(scoped, { ...stored, ...stripped } as ServerDefaults)
         } else {
           // Merge come il PUT: un payload parziale non azzera gli altri default.
-          const current = await getServerDefaultsChecked()
+          const current = await getServerDefaultsForWrite()
           await setServerDefaults({ ...current, ...stripped } as ServerDefaults)
         }
         imported.defaults = keys.length

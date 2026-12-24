@@ -9,6 +9,7 @@ import {
   scopedRateLimitKey,
 } from "@/lib/user-auth"
 import { isSameOrigin, originMismatchResponse } from "@/lib/auth"
+import { StorageReadError, storageUnavailableResponse } from "@/lib/storage-read-error"
 import {
   getUserKeysDisabled,
   getUserKeysHealth,
@@ -92,6 +93,7 @@ export async function PUT(req: NextRequest, { params }: { params: Promise<RouteP
     if (e instanceof InvalidUserKeyError) {
       return Response.json({ error: e.message }, { status: 400 })
     }
+    if (e instanceof StorageReadError) return storageUnavailableResponse()
     if (e instanceof KeysEncryptionUnavailableError) {
       return Response.json({ error: e.message }, { status: 503 })
     }

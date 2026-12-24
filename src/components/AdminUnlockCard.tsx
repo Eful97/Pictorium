@@ -43,6 +43,7 @@ export function AdminUnlockCard({ t, description, className, onUnlocked, onLock 
       if (res.ok) {
         setInput("")
         setUnlocked(true)
+        window.dispatchEvent(new CustomEvent("pictorium:pin-change", { detail: { unlocked: true } }))
         toast.success(t("ui.adminTokenUnlocked"))
         onUnlocked?.()
       } else {

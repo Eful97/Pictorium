@@ -19,7 +19,9 @@ export function resolveCustomRatingConfig(
   const uiEndpoint = sd?.customRatingEndpoint?.trim()
   const uiHeader = sd?.customRatingApiKeyHeader?.trim()
   const envEndpoint = envWithFallback("CUSTOM_RATING_ENDPOINT") || ""
-  const useUiEndpoint = !!uiEndpoint
+  // Server defaults already include the env endpoint: the same URL is still the
+  // operator's own, so it keeps its key.
+  const useUiEndpoint = !!uiEndpoint && uiEndpoint !== envEndpoint.trim()
   return {
     enabled: enabled === "true" || enabled === "1",
     endpoint: uiEndpoint || envEndpoint,

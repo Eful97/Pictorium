@@ -61,6 +61,9 @@ describe("proxy target signature (audit M4)", () => {
     const res = await GET(new NextRequest(`http://localhost:3000/api/proxy/manifest?url=${encodeURIComponent(TARGET)}`), { params: Promise.resolve({ path: ["manifest"] }) })
     expect(res.status).toBe(403)
     expect(fetchSpy).not.toHaveBeenCalled()
+    // Not even a DNS lookup of the anonymous caller's host.
+    const { default: dns } = await import("node:dns")
+    expect(dns.promises.lookup).not.toHaveBeenCalled()
   })
 
   it("signing needs admin/PIN: anonymous callers get 401", async () => {
