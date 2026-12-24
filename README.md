@@ -14,7 +14,7 @@
 
 <p align="center">
   <a href="https://discord.gg/sYfWyXYVUp"><img src="https://img.shields.io/badge/Discord-Join%20Community-5865F2?style=flat-square&logo=discord&logoColor=white" alt="Discord Community" /></a>
-  <a href="https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2FEful97%2FPictorium"><img src="https://vercel.com/button" alt="Deploy with Vercel" /></a>
+  <a href="https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2FEful97%2FPictorium"><img src="https://img.shields.io/badge/Vercel-Deploy-000000?style=flat-square&logo=vercel&logoColor=white" alt="Deploy with Vercel" /></a>
   <a href="docs/DEPLOY.md#-docker--compose"><img src="https://img.shields.io/badge/Docker-Supported-2496ED?style=flat-square&logo=docker&logoColor=white" alt="Docker" /></a>
   <img src="https://img.shields.io/badge/Next.js-16-black?style=flat-square&logo=next.js&logoColor=white" alt="Next.js 16" />
   <img src="https://img.shields.io/badge/Node.js-%3E%3D22-green?style=flat-square&logo=node.js&logoColor=white" alt="Node.js" />
@@ -61,9 +61,10 @@
 | | |
 |---|---|
 | 🖼️ **Clean artwork** | Textless posters, HD logos placed without covering faces, cinematic blur. |
-| ⭐ **Ratings & badges** | IMDb, TMDB, Rotten Tomatoes, Letterboxd, MAL and 16+ sources, 4K/HDR/Dolby quality, Oscars & festivals. |
+| ⭐ **Ratings & badges** | IMDb, TMDB, Rotten Tomatoes, Letterboxd, MAL and 16+ sources, 4K/HDR/Dolby quality. |
+| 🏆 **Awards & directors** | Oscars, Golden Globes, BAFTA, Emmys, Cannes and the IMDb Top 250, plus a badge for famous directors. New winners arrive without an app update. |
 | 📺 **Smart seasons** | Split parts (*Money Heist*, *Lupin*) and real anime seasons (*Re:ZERO*, *Jujutsu Kaisen*). |
-| 📝 **Rich title pages** | Plots from TMDB or TheTVDB, or write your own, plus clickable cast, director and writer chips. |
+| 📝 **Rich title pages** | Plots from TMDB, TheTVDB or IMDb, or write your own, plus clickable cast, director and writer chips. |
 | 🌐 **Your catalogs** | Letterboxd, Trakt, TMDB, TheTVDB, MDBList and IMDb lists, plus live trending charts. |
 | 🌍 **19 languages** | The whole UI, switchable live. |
 | 🔒 **Private by default** | PIN or personal spaces with encrypted keys and backup you can export and import by section. |
@@ -80,29 +81,32 @@ Same title, different look. Every style is one click away in the editor and can 
 
 ### Genre & rating badges
 
-Genre, year and score at the bottom of the poster, in 17 looks: from plain text to glass, ink and Notch.
+Genre, year and score at the bottom of the poster, in 20 looks: from plain text to glass, ink and Notch.
 
 <table align="center">
   <tr valign="top">
     <td align="center"><img src="public/Screen/styles/badge-shadow.webp" alt="Shadow" width="180" /><br /><sub>Shadow</sub></td>
+    <td align="center"><img src="public/Screen/styles/badge-soft.webp" alt="Soft" width="180" /><br /><sub>Soft</sub></td>
+    <td align="center"><img src="public/Screen/styles/badge-corners.webp" alt="Corners" width="180" /><br /><sub>Corners</sub></td>
+    <td align="center"><img src="public/Screen/styles/badge-stacked.webp" alt="Rating below" width="180" /><br /><sub>Rating below</sub></td>
+    <td align="center"><img src="public/Screen/styles/badge-minimal.webp" alt="Minimal" width="180" /><br /><sub>Minimal</sub></td>
+  </tr>
+  <tr valign="top">
     <td align="center"><img src="public/Screen/styles/badge-pill.webp" alt="Pill" width="180" /><br /><sub>Pill</sub></td>
     <td align="center"><img src="public/Screen/styles/badge-bar.webp" alt="Bar" width="180" /><br /><sub>Bar</sub></td>
     <td align="center"><img src="public/Screen/styles/badge-colored.webp" alt="Color" width="180" /><br /><sub>Color</sub></td>
-  </tr>
-  <tr valign="top">
     <td align="center"><img src="public/Screen/styles/badge-bordo.webp" alt="Border" width="180" /><br /><sub>Border</sub></td>
     <td align="center"><img src="public/Screen/styles/badge-vetro.webp" alt="Glass" width="180" /><br /><sub>Glass</sub></td>
-    <td align="center"><img src="public/Screen/styles/badge-minimal.webp" alt="Minimal" width="180" /><br /><sub>Minimal</sub></td>
-    <td align="center"><img src="public/Screen/styles/badge-ink.webp" alt="Ink" width="180" /><br /><sub>Ink</sub></td>
   </tr>
   <tr valign="top">
+    <td align="center"><img src="public/Screen/styles/badge-ink.webp" alt="Ink" width="180" /><br /><sub>Ink</sub></td>
     <td align="center"><img src="public/Screen/styles/badge-tinta.webp" alt="Tinta" width="180" /><br /><sub>Tinta</sub></td>
     <td align="center"><img src="public/Screen/styles/badge-sfumato.webp" alt="Sfumato" width="180" /><br /><sub>Sfumato</sub></td>
     <td align="center"><img src="public/Screen/styles/badge-split.webp" alt="Split" width="180" /><br /><sub>Split</sub></td>
     <td align="center"><img src="public/Screen/styles/badge-editoriale.webp" alt="Editorial" width="180" /><br /><sub>Editorial</sub></td>
-    <td align="center"><img src="public/Screen/styles/badge-credits.webp" alt="Credits" width="180" /><br /><sub>Credits</sub></td>
   </tr>
   <tr valign="top">
+    <td align="center"><img src="public/Screen/styles/badge-credits.webp" alt="Credits" width="180" /><br /><sub>Credits</sub></td>
     <td align="center"><img src="public/Screen/styles/badge-notch-crema.webp" alt="Notch · Cream" width="180" /><br /><sub>Notch · Cream</sub></td>
     <td align="center"><img src="public/Screen/styles/badge-notch-vetro.webp" alt="Notch · Glass" width="180" /><br /><sub>Notch · Glass</sub></td>
     <td align="center"><img src="public/Screen/styles/badge-notch-inchiostro.webp" alt="Notch · Ink" width="180" /><br /><sub>Notch · Ink</sub></td>
@@ -132,7 +136,7 @@ Rank badges follow the real charts (Netflix, JustWatch, FlixPatrol) and update t
   </tr>
   <tr valign="top">
     <td align="center"><img src="public/Screen/styles/rank-notch-crema.webp" alt="Notch · Cream" width="140" /><br /><sub>Notch · Cream</sub></td>
-    <td align="center"><img src="public/Screen/styles/rank-notch-vetro.webp" alt="Notch" width="140" /><br /><sub>Notch</sub></td>
+    <td align="center"><img src="public/Screen/styles/rank-notch-vetro.webp" alt="Notch · Glass" width="140" /><br /><sub>Notch · Glass</sub></td>
     <td align="center"><img src="public/Screen/styles/rank-notch-inchiostro.webp" alt="Notch · Ink" width="140" /><br /><sub>Notch · Ink</sub></td>
     <td align="center"><img src="public/Screen/styles/rank-notch-sfumato.webp" alt="Notch · Sfumato" width="140" /><br /><sub>Notch · Sfumato</sub></td>
     <td align="center"><img src="public/Screen/styles/rank-credits.webp" alt="Credits" width="140" /><br /><sub>Credits</sub></td>
@@ -324,9 +328,9 @@ Setup guides: [index](docs/setup-guides.md) · [Stremio addon](docs/discord-stre
 * Forks and derivatives must preserve attribution per [NOTICE](NOTICE) (AGPL-3.0 §5a/§7b): keep the copyright notice, credit Pictorium by Eful97 with a link, and state prominently what you changed and when. On GitHub, please use the **Fork** button so provenance stays connected.
 * Inspired by the [erdb](https://github.com/realbestia1/erdb) project by realbestia1.
 * Logo inspiration: selected vector logos redrawn from scratch, inspired by the [Kometa](https://github.com/Kometa-Team/Kometa) project (MIT). All trademarks belong to their respective owners; no endorsement claimed.
-* Metadata and artwork: [TMDB](https://www.themoviedb.org/) (metadata/images), [TheTVDB](https://thetvdb.com/) (metadata/artwork — see [API information](https://thetvdb.com/api-information)), [Fanart](https://fanart.tv/) (artwork), and [Wikipedia](https://www.wikipedia.org/) and [Wikidata](https://www.wikidata.org/) (sources of the bundled award lists).
+* Metadata and artwork: [TMDB](https://www.themoviedb.org/) (metadata/images), [TheTVDB](https://thetvdb.com/) (metadata/artwork — see [API information](https://thetvdb.com/api-information)), [Fanart](https://fanart.tv/) (artwork), and [Wikipedia](https://www.wikipedia.org/) and [Wikidata](https://www.wikidata.org/) (sources of the award lists, refreshed weekly in [pictorium-awards-database](https://github.com/Eful97/pictorium-awards-database)).
 * This product uses the TMDB API but is not endorsed or certified by TMDB. See the [TMDB attribution requirements](https://developer.themoviedb.org/docs/faq).
-* Ratings and lists are aggregated: [MDBList](https://mdblist.com/) (aggregated ratings via the typed `api.mdblist.com` media API with per-source minimum-votes filtering — see `PICTORIUM_RATING_MIN_VOTES`; lists; downstream providers such as IMDb, Rotten Tomatoes, Metacritic and Letterboxd appear via aggregators — no direct permission claimed), [Trakt](https://trakt.tv/) (public lists and IMDb ratings, via the Trakt API), [SIMKL](https://simkl.com/) (ratings), [AniList](https://anilist.co/) and [Kitsu](https://kitsu.app/) (anime ratings), with an IMDb-rating fallback via [Cinemeta](https://v3-cinemeta.strem.io/). Letterboxd list imports run via StremThru.
+* Ratings and lists are aggregated: [MDBList](https://mdblist.com/) (aggregated ratings via the typed `api.mdblist.com` media API with per-source minimum-votes filtering — see `PICTORIUM_RATING_MIN_VOTES`; lists; downstream providers such as IMDb, Rotten Tomatoes, Metacritic and Letterboxd appear via aggregators — no direct permission claimed), [Trakt](https://trakt.tv/) (public lists and IMDb ratings, via the Trakt API), [SIMKL](https://simkl.com/) (ratings), [OMDb](https://www.omdbapi.com/) (missing ratings and IMDb plots, with an optional key), [Series Graph](https://seriesgraph.com/) (community episode ratings, with an optional key), [AniList](https://anilist.co/) and [Kitsu](https://kitsu.app/) (anime ratings), with an IMDb-rating fallback via [Cinemeta](https://v3-cinemeta.strem.io/). Letterboxd list imports run via StremThru.
 * Availability and charts: [JustWatch](https://www.justwatch.com/) (streaming availability/charts) and [FlixPatrol](https://flixpatrol.com/) (charts, via the [fp-crawler](https://github.com/0xConstant1/fp-crawler) catalogs).
 * Anime ID mapping: [Fribb/anime-lists](https://github.com/Fribb/anime-lists) (bundled compact ID/season snapshot, no artwork) merges [anime-offline-database](https://github.com/cedya77/anime-offline-database) (current license ODbL 1.0 / DbCL 1.0; continuation of [manami-project/anime-offline-database](https://github.com/manami-project/anime-offline-database)) and [Anime-Lists/anime-lists](https://github.com/Anime-Lists/anime-lists) (no license identified in reviewed sources — not a claim that no rights exist). Fribb's pinned tree states no license and the exact upstream input revisions are unknown, so upstream terms and share-alike applicability remain under review — see [docs/anime-id-mapping.md](docs/anime-id-mapping.md#source-attribution-and-license-review). Additional mapping support from [AniZip](https://api.ani.zip/).
 * IMDb ratings: each instance downloads [IMDb's non-commercial datasets](https://developer.imdb.com/non-commercial-datasets/) itself; nothing is redistributed by this project. Information courtesy of IMDb (https://www.imdb.com). Used with permission.
