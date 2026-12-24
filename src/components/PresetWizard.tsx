@@ -382,19 +382,26 @@ export function PresetWizardBody({ mode, onFinished }: { mode: "setup" | "full";
               (["none", "network", "watch"] as const).map((v) => ({ v, on: answered.has("net") && answers.net === v, ...NET_KEYS[v] })),
               (v) => answer({ net: v }),
             ) : q === "rateSources" ? (
-              <div className="mt-4 grid grid-cols-2 sm:grid-cols-3 gap-1.5" data-testid="preset-wizard-sources">
-                {UI_RATING_SOURCES.map((src) => {
-                  const on = sources.includes(src.id)
-                  return (
-                    <button
-                      key={src.id} type="button" aria-pressed={on} onClick={() => toggleSource(src.id)}
-                      className={`flex items-center gap-2 rounded-xl border px-3 py-2 text-xs transition active:scale-95 cursor-pointer ${on ? "border-amber-500/60 bg-amber-500/10 text-zinc-100" : "border-white/10 bg-white/[0.03] text-zinc-400 hover:bg-white/[0.07]"}`}
-                    >
-                      <RatingSourceIcon id={src.id} className="w-4 h-4 shrink-0" />
-                      <span className="truncate">{t(src.labelKey)}</span>
-                    </button>
-                  )
-                })}
+              <div className="mt-4">
+                <div className="flex items-center gap-2 text-xs">
+                  <button type="button" onClick={() => setAnswers({ ...answers, sources: UI_RATING_SOURCES.map((s) => s.id) })} className="py-1 font-semibold text-accent-orange hover:underline cursor-pointer">{t("ui.enableAll")}</button>
+                  <span aria-hidden="true" className="text-zinc-600">·</span>
+                  <button type="button" onClick={() => setAnswers({ ...answers, sources: ["imdb"] })} className="py-1 text-muted hover:text-zinc-200 cursor-pointer">{t("ui.sourcesImdbOnly")}</button>
+                </div>
+                <div className="mt-2 grid grid-cols-2 sm:grid-cols-3 gap-1.5" data-testid="preset-wizard-sources">
+                  {UI_RATING_SOURCES.map((src) => {
+                    const on = sources.includes(src.id)
+                    return (
+                      <button
+                        key={src.id} type="button" aria-pressed={on} onClick={() => toggleSource(src.id)}
+                        className={`flex items-center gap-2 rounded-xl border px-3 py-2 text-xs transition active:scale-95 cursor-pointer ${on ? "border-amber-500/60 bg-amber-500/10 text-zinc-100" : "border-white/10 bg-white/[0.03] text-zinc-400 hover:bg-white/[0.07]"}`}
+                      >
+                        <RatingSourceIcon id={src.id} className="w-4 h-4 shrink-0" />
+                        <span className="truncate">{t(src.labelKey)}</span>
+                      </button>
+                    )
+                  })}
+                </div>
               </div>
             ) : (
               <>
