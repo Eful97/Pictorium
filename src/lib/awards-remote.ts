@@ -1,6 +1,6 @@
 /**
  * Server-only remote snapshot of awards and IMDb Top 250 (repo
- * `pictorium-awards-database`, refreshed daily by a GitHub Action). Same
+ * `pictorium-awards-database`, refreshed weekly by a GitHub Action). Same
  * pattern as `av-specs-remote.ts`: fetched in the background (a lookup never
  * waits for the network), conditional (ETag), fail-closed (bad status, size,
  * JSON or schema, or a suspicious shrink keep the previous data).
