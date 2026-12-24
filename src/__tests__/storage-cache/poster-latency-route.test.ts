@@ -69,13 +69,12 @@ vi.mock("@/lib/justwatch", () => ({
 }))
 vi.mock("@/lib/stream-quality", () => ({ resolveStreamQuality: vi.fn(async () => null) }))
 vi.mock("@/lib/awards", () => ({
-  fetchAllWikidata: vi.fn(async () => ({ awards: [], nominations: [], studios: [], director: null })),
+  fetchTitleFacts: vi.fn(async () => ({ awards: [], nominations: [], studios: [], director: null })),
   getAwardBadgeLabel: vi.fn(),
   getNominationBadgeLabel: vi.fn(),
   matchTMDBStudios: vi.fn(() => []),
   matchDirectorName: vi.fn((n: string | null) => n),
   directorBadgeLabel: vi.fn((n: string | null) => n),
-  isValidWikidataQid: (v: unknown): v is string => typeof v === "string" && /^Q\d+$/.test(v),
   isBreakerOpen: vi.fn(() => false),
 }))
 vi.mock("@/lib/mdblist", () => ({

@@ -13,7 +13,6 @@ import { __resetTMDBSessionCache } from "@/lib/tmdb-session-cache"
 import { __resetPosterRenderLimiter } from "@/lib/poster-runtime-cache"
 import { __resetMdblistBreaker } from "@/lib/ratings"
 import { __resetJWRankingsCache } from "@/lib/justwatch"
-import { __resetCircuitBreaker } from "@/lib/awards"
 import { clearTvdbCache } from "@/lib/tvdb"
 
 vi.mock("@/lib/rate-limit", () => ({
@@ -141,7 +140,6 @@ describe("TVDB artwork is manual-only (no automatic rescue)", () => {
     __resetPosterRenderLimiter()
     __resetMdblistBreaker()
     __resetJWRankingsCache()
-    __resetCircuitBreaker()
     clearTvdbCache()
     requestedUrls.length = 0
     tvdbWithText = false

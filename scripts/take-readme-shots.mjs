@@ -4,7 +4,7 @@
 //  - SENZA TMDB_KEY: usa il mock server E2E completo (gradiente al posto
 //    dell'artwork) — deterministico, senza rete.
 //  - CON TMDB_KEY (env): TMDB reale per dati e poster (artwork vero), mock
-//    solo per JustWatch/Wikidata/IMDb/MDBList (classifiche deterministiche).
+//    solo per JustWatch/IMDb/MDBList (classifiche deterministiche).
 //
 // Uso: node scripts/take-readme-shots.mjs            (mock)
 //      TMDB_KEY=xxx node scripts/take-readme-shots.mjs  (poster reali)
@@ -124,8 +124,6 @@ const APP_ENV = {
   }),
   // Con TMDB reale anche la classifica è reale (10 titoli, non i 3 del mock).
   ...(REAL ? {} : { JUSTWATCH_API_URL: `${MOCK_URL}/graphql` }),
-  WIKIDATA_SPARQL_URL: `${MOCK_URL}/sparql`,
-  WIKIDATA_API_URL: `${MOCK_URL}/w/api.php`,
   IMDB_CHART_URL: `${MOCK_URL}/chart/top`,
   MDBLIST_API_URL: `${MOCK_URL}/mdblist/api`,
     TRAKT_API_URL: `${MOCK_URL}/trakt`,

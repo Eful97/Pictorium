@@ -54,6 +54,8 @@ export const CHANGELOG: ChangelogRelease[] = [
       { type: "perf", text: "The home page runs smoother on devices without graphics acceleration, especially while a window is open" },
       { type: "perf", text: "The home page downloads less, and servers that use Redis or Upstash read saved posters again only when something changes" },
       { type: "perf", text: "New posters are drawn faster, in some styles in about half the time" },
+      { type: "feature", text: "Award badges now cover many more titles, including older classics, BAFTA nominees and the David di Donatello, and new winners arrive without an app update" },
+      { type: "feature", text: "The director badge now also covers Denis Villeneuve, David Fincher, Wes Anderson, Hayao Miyazaki, Greta Gerwig, Paolo Sorrentino, the Coen brothers and others" },
       { type: "fix", text: "A temporary storage problem no longer lets a save replace your settings, API keys or posters with empty ones, and no longer makes the server look like it has no PIN" },
       { type: "fix", text: "The addresses of your custom lists are now sent only to people who can edit the server settings" },
       { type: "fix", text: "The Brazilian Portuguese interface reads better and has fewer texts left in English, thanks to replicant026" },

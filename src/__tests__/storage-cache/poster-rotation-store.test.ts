@@ -23,7 +23,6 @@ import { __resetTMDBSessionCache } from "@/lib/tmdb-session-cache"
 import { __resetPosterRenderLimiter } from "@/lib/poster-runtime-cache"
 import { __resetMdblistBreaker } from "@/lib/ratings"
 import { __resetJWRankingsCache } from "@/lib/justwatch"
-import { __resetCircuitBreaker } from "@/lib/awards"
 import { clearTvdbCache } from "@/lib/tvdb"
 import { __resetImageBytesForTest } from "@/lib/image-bytes-cache"
 import {
@@ -248,7 +247,6 @@ beforeEach(async () => {
   __resetPosterRenderLimiter()
   __resetMdblistBreaker()
   __resetJWRankingsCache()
-  __resetCircuitBreaker()
   clearTvdbCache()
   __resetImageBytesForTest()
   fetchedUrls.length = 0

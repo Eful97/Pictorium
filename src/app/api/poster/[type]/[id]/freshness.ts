@@ -54,7 +54,6 @@ export interface EphemeralPolicyContext {
   readonly liveQualityResult: StreamQualityResult
   readonly ageCert: { label: string | null; ok: boolean }
   readonly wikidataResult: WikidataResult
-  readonly wikidataRaceTimedOut: boolean
   readonly effectiveCustomUrl: string | null
   readonly originalBase: PosterBaseResult | null
   readonly preDigital: string | null
@@ -67,6 +66,8 @@ export interface EphemeralPolicyContext {
   readonly aggregated: AggregatedRatings | null
   /** Rating key supplied by the request (query/header) and no ratings came back: keep the render out of the long-lived shared cache (audit M5). */
   readonly ratingsDegraded?: boolean
+  /** Parole chiave TMDB non lette (errore, non assenza): badge sottogenere mancante, TTL breve. */
+  readonly keywordsDegraded?: boolean
   readonly dynamicTtlSec: number | undefined
   readonly immutablePoster: boolean
   /** "Dove guardare" attivo ma fetch provider fallito (timeout/401/rete): poster senza icone, TTL breve. */
@@ -85,9 +86,9 @@ export function resolveEphemeralPolicy(ctx: EphemeralPolicyContext, titleMeta: P
   const {
     mediaType, tmdbId, mapping, sd, hardenedParams, canonicalLang, posterRegion, t, demoSamples,
     badgesEnabled, rankingEnabled, badgeQuality, ageBadge, preRelease, queryExtra, sashOrder,
-    disabledContentTags, qQualityParam, liveQualityResult, ageCert, wikidataResult, wikidataRaceTimedOut,
+    disabledContentTags, qQualityParam, liveQualityResult, ageCert, wikidataResult,
     effectiveCustomUrl, originalBase, preDigital, preJw, preReleaseDetected, finalRank, animeRankResult,
-    tmdbKeywords, imdbTop250, aggregated, dynamicTtlSec, immutablePoster, watchProvidersDegraded, ratingsDegraded,
+    tmdbKeywords, imdbTop250, aggregated, dynamicTtlSec, immutablePoster, watchProvidersDegraded, ratingsDegraded, keywordsDegraded,
   } = ctx
   // Render degradato per timeout/errore upstream sulla qualità (solo se il
   // badge FINALE è attivo e senza override esplicito): TTL effimero 120s
@@ -114,12 +115,11 @@ export function resolveEphemeralPolicy(ctx: EphemeralPolicyContext, titleMeta: P
   // minuti invece di 6h/24h. Miss genuino (ok, paese assente) = stabile.
   // Master OFF = stabile (badge già nascosto, nessun degrado da ritentare).
   const ageEphemeral = !!ageBadge && badgesEnabled !== false && !ageCert.ok
-  // Stesso trattamento per Wikidata degradato (race persa, breaker, outage):
-  // il poster senza premi resta in cache 2 minuti invece di 6h/24h, così un
-  // miss transitorio (es. Emmy intermittente) guarisce al ricaricamento
-  // senza togli/metti manuale del mapping. `degraded` assente (mock storici,
+  // Stesso trattamento per il regista non letto (errore TMDB): il poster
+  // resta in cache 2 minuti invece di 6h/24h, così un miss transitorio
+  // guarisce al ricaricamento. `degraded` assente (mock storici,
   // ramo ranking OFF deterministico) = non effimero.
-  const wikidataEphemeral = wikidataResult.degraded === true || wikidataRaceTimedOut
+  const wikidataEphemeral = wikidataResult.degraded === true
   // Stesso trattamento per il fallback TMDB causato da custom fallito: il
   // poster senza base custom resta in cache 2 minuti invece di 6h/24h, così
   // un'origine tornata su guarisce al ricaricamento senza re-save manuale.
@@ -184,7 +184,7 @@ export function resolveEphemeralPolicy(ctx: EphemeralPolicyContext, titleMeta: P
     mediaType,
     jwAvailable: preJw,
   })
-  const ephemeralTtl = qualityEphemeral || wikidataEphemeral || customFallbackEphemeral || ageEphemeral || !!nextEpisodeEphemeral || preReleaseUndecidedEphemeral || watchProvidersDegraded === true || ratingsDegraded === true
+  const ephemeralTtl = qualityEphemeral || wikidataEphemeral || customFallbackEphemeral || ageEphemeral || !!nextEpisodeEphemeral || preReleaseUndecidedEphemeral || watchProvidersDegraded === true || ratingsDegraded === true || keywordsDegraded === true
   // Task D: riassegnato dal freshness cap (resolveFactCap: solo restrizione, mai estensione).
   const effectiveTtlSec: number | undefined = ephemeralTtl ? QUALITY_EPHEMERAL_TTL_SEC : dynamicTtlSec
   const effectiveImmutable = immutablePoster && !ephemeralTtl

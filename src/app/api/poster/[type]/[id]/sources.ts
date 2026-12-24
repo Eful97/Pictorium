@@ -120,17 +120,4 @@ export interface PosterTitleMeta {
    * the session cache is a small LRU and can be evicted mid-render.
    */
   autoTitle: string | null
-  /**
-   * QID Wikidata per il fast-path REST awards (wbgetentities, ~150ms) invece
-   * della lotteria SPARQL (4-13s contro race da 2.5s). Catena: query
-   * `wikidata_id` (la preview lo ha già dai details, zero RTT) > mapping
-   * salvato > session cache TMDB del processo > resolve server-side con memo
-   * 7gg (quarto anello, prima della race) > ramo else (details +
-   * external_ids in append). Senza QID ovunque: fallback SPARQL invariato.
-   * F2: the session cache is language-isolated — reads use the same
-   * query > mapping > region chain as the branches that populate it (it
-   * matches preferredLanguage when mapping is null, and fbLang of the
-   * landscape fallback).
-   */
-  wikidataId: string | null
 }

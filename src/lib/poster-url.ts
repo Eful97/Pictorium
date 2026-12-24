@@ -15,7 +15,6 @@ import { buildStremioPosterSearchParams } from "./stremio-poster-params"
 import { normalizeSeasonalTheme, resolveEffectiveSeasonalTheme } from "./seasonal-theme"
 import { isManualAccent } from "./accent-color"
 import { RENDER_VERSION } from "./render-version"
-import { isValidWikidataQid } from "./badge-labels"
 
 import { normalizeGenreName } from "./genre-normalize"
 import { pickDisplayGenres } from "./genre-select"
@@ -293,7 +292,6 @@ interface PosterState {
     type?: string
     status?: string
     imdb_id?: string | null
-    /** QID Wikidata dai details (fast-path REST awards in preview). */
     wikidata_id?: string | null
   }
   trendRank: number | null
@@ -581,11 +579,6 @@ export function buildPreviewUrl(ps: PosterState, bp: BadgeParams, configToken?: 
     if (/^\d{4}-\d{2}-\d{2}$/.test(fullFad || "")) params.push(`fad=${fullFad}`)
     const imdbId = ps.metaInfo.imdb_id || ps.selected.imdb_id
     if (imdbId) params.push(`imdbId=${encodeURIComponent(imdbId)}`)
-    // QID Wikidata per il fast-path REST awards: il client lo ha già dai
-    // details (zero RTT extra). Validato qui e di nuovo sul server: senza,
-    // la preview cade nella lotteria SPARQL (Dexter: Emmy a intermittenza).
-    const wikidataId = ps.metaInfo.wikidata_id
-    if (isValidWikidataQid(wikidataId)) params.push(`wikidata_id=${wikidataId}`)
     // Titolo per il match JustWatch (rilevamento pre-digitale + qualità):
     // senza, il server ripiega su genreName ("Avventura") e il match per
     // tmdbId fallisce sempre.

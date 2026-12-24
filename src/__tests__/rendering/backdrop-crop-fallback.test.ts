@@ -14,7 +14,6 @@ import { __resetTMDBSessionCache } from "@/lib/tmdb-session-cache"
 import { __resetPosterRenderLimiter } from "@/lib/poster-runtime-cache"
 import { __resetMdblistBreaker } from "@/lib/ratings"
 import { __resetJWRankingsCache } from "@/lib/justwatch"
-import { __resetCircuitBreaker } from "@/lib/awards"
 import { clearTvdbCache } from "@/lib/tvdb"
 import { getById } from "@/lib/store"
 import type { ServerDefaults } from "@/lib/server-defaults"
@@ -177,7 +176,6 @@ describe("B2 backdrop-crop fallback (404 → 200 con base 2:3)", () => {
     __resetPosterRenderLimiter()
     __resetMdblistBreaker()
     __resetJWRankingsCache()
-    __resetCircuitBreaker()
     clearTvdbCache()
     backdropPng = await sharp({
       create: { width: 1280, height: 720, channels: 3, background: "#28304a" },
@@ -240,7 +238,6 @@ describe("Portrait senza clean — base dal primo backdrop clean", () => {
     __resetPosterRenderLimiter()
     __resetMdblistBreaker()
     __resetJWRankingsCache()
-    __resetCircuitBreaker()
     clearTvdbCache()
     backdropPng = await sharp({
       create: { width: 1280, height: 720, channels: 3, background: "#28304a" },
@@ -345,7 +342,6 @@ describe("mapping con base portrait congelata (portraitBackdropPath)", () => {
     __resetPosterRenderLimiter()
     __resetMdblistBreaker()
     __resetJWRankingsCache()
-    __resetCircuitBreaker()
     clearTvdbCache()
     cleanBackdropPng = await sharp({
       create: { width: 1280, height: 720, channels: 3, background: "#c81e1e" },

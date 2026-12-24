@@ -497,7 +497,6 @@ export function useSaveConfig(deps: PosterSaveDeps) {
           voteAverage: metaInfo.voteAverage || null,
           // IMDb ID per provider custom rating: evita getExternalIds sui salvati.
           imdbId: metaInfo.imdb_id || null,
-          // QID Wikidata per il fast-path REST awards (stesso pattern imdbId).
           wikidataId: metaInfo.wikidata_id || null,
           trendRank: trendRank ?? undefined,
           trendPeriod: "day",

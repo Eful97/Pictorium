@@ -5,7 +5,6 @@ import { cacheStatus } from "@/lib/cache"
 import { getPosterStats, posterErrorStats } from "@/lib/poster-runtime-cache"
 import { getTMDBStats } from "@/lib/tmdb"
 import { rateLimit, rateLimitKey, rateLimitResponse } from "@/lib/rate-limit"
-import { isBreakerOpen as isAwardsBreakerOpen } from "@/lib/awards"
 import { isMdblistBreakerOpen } from "@/lib/ratings"
 import { getMdbQuotaSummary } from "@/lib/mdblist-quota"
 import { isJustwatchBreakerOpen } from "@/lib/justwatch"
@@ -51,7 +50,6 @@ export async function GET(req: NextRequest) {
     imageBytes: imageBytesStats(),
     system: systemStats,
     circuitBreakers: {
-      awards: isAwardsBreakerOpen(),
       mdblist: isMdblistBreakerOpen(),
       justwatch: isJustwatchBreakerOpen(),
       tvdb: isTvdbBreakerOpen(),

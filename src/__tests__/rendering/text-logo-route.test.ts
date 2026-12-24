@@ -18,7 +18,7 @@ import { cacheClear } from "@/lib/cache"
 import { __resetImageBytesForTest } from "@/lib/image-bytes-cache"
 import { __resetTMDBSessionCache } from "@/lib/tmdb-session-cache"
 import { fetchCustomRatings } from "@/lib/custom-rating"
-import { fetchAllWikidata } from "@/lib/awards"
+import { fetchTitleFacts } from "@/lib/awards"
 import { fetchAggregatedRating } from "@/lib/ratings"
 import { generatePosterBuffer, type GenerationInput } from "@/lib/poster-service"
 import { resolveStreamQuality } from "@/lib/stream-quality"
@@ -77,13 +77,12 @@ vi.mock("@/lib/justwatch", () => ({
 }))
 vi.mock("@/lib/stream-quality", () => ({ resolveStreamQuality: vi.fn(async () => null) }))
 vi.mock("@/lib/awards", () => ({
-  fetchAllWikidata: vi.fn(async () => ({ awards: [], nominations: [], studios: [], director: null })),
+  fetchTitleFacts: vi.fn(async () => ({ awards: [], nominations: [], studios: [], director: null })),
   getAwardBadgeLabel: vi.fn(),
   getNominationBadgeLabel: vi.fn(),
   matchTMDBStudios: vi.fn(() => []),
   matchDirectorName: vi.fn((name: string | null) => name),
   directorBadgeLabel: vi.fn((name: string | null) => name),
-  isValidWikidataQid: (v: unknown): v is string => typeof v === "string" && /^Q\d+$/.test(v),
 }))
 vi.mock("@/lib/mdblist", () => ({
   fetchMDBList: vi.fn(async () => []),
@@ -154,7 +153,7 @@ function armEmptyUpstream() {
   vi.mocked(fetchMDBList).mockResolvedValue([])
   vi.mocked(fetchAggregatedRating).mockResolvedValue(null)
   vi.mocked(resolveStreamQuality).mockResolvedValue(null as never)
-  vi.mocked(fetchAllWikidata).mockResolvedValue({ awards: [], nominations: [], studios: [], director: null })
+  vi.mocked(fetchTitleFacts).mockResolvedValue({ awards: [], nominations: [], studios: [], director: null })
 }
 
 /** Last GenerationInput the route handed to the compositor. */

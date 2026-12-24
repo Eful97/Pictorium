@@ -7,6 +7,7 @@
  * (preview) via the API route.
  */
 
+import { remoteTop250 } from "./awards-remote"
 import { cacheGet, cacheSet } from "./cache"
 import { IMDB_TOP_250_IDS, IMDB_TOP_250_ORDERED_IDS } from "./imdb-top250-data"
 import { combineAbortSignals } from "./abort-signal"
@@ -411,6 +412,11 @@ async function fetchTop250RankedIds(signal?: AbortSignal): Promise<string[]> {
  * No extra fetch per poster: badge and API share this single source.
  */
 async function getTop250OrderedIds(signal?: AbortSignal): Promise<readonly string[]> {
+  // 0. Daily verified snapshot: IMDb usually refuses server-side requests, so
+  //    the tiers below matter only until the snapshot is loaded (or with it off).
+  const remote = remoteTop250()
+  if (remote) return remote
+
   // 1. In-memory hot cache
   if (isMemFresh() && memOrdered) return memOrdered
 
@@ -468,6 +474,10 @@ async function getTop250OrderedIds(signal?: AbortSignal): Promise<readonly strin
  * shared with the legacy tier via the raw-HTML inflight).
  */
 async function getTop250RankedOrderedIds(signal?: AbortSignal): Promise<readonly string[]> {
+  // 0. Daily verified snapshot, in chart order (see getTop250OrderedIds).
+  const remote = remoteTop250()
+  if (remote) return remote
+
   // 1. In-memory hot cache (rank-verified only)
   if (isRankedMemFresh() && memRanked) return memRanked
 

@@ -28,7 +28,6 @@ function baseCtx(overrides: Partial<EphemeralPolicyContext> = {}): EphemeralPoli
     liveQualityResult: { status: "resolved" } as EphemeralPolicyContext["liveQualityResult"],
     ageCert: { label: null, ok: true },
     wikidataResult: { awards: [], nominations: [], studios: [], director: null } as unknown as EphemeralPolicyContext["wikidataResult"],
-    wikidataRaceTimedOut: false,
     effectiveCustomUrl: null,
     originalBase: null,
     preDigital: null,
@@ -53,6 +52,12 @@ describe("poster TTL when request-supplied rating keys return nothing (audit M5)
     expect(p.ephemeralTtl).toBe(false)
     expect(p.effectiveTtlSec).toBe(21600)
     expect(p.effectiveImmutable).toBe(true)
+  })
+
+  it("drops to the short ephemeral TTL when TMDB keywords could not be read", () => {
+    const p = resolveEphemeralPolicy(baseCtx({ keywordsDegraded: true }), titleMeta)
+    expect(p.effectiveTtlSec).toBe(QUALITY_EPHEMERAL_TTL_SEC)
+    expect(p.effectiveImmutable).toBe(false)
   })
 
   it("drops to the short ephemeral TTL and is never immutable when ratings are degraded", () => {

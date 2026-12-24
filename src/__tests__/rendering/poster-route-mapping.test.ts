@@ -6,7 +6,7 @@ import { getAll, getById, getImdbAlias } from "@/lib/store"
 import { resolveImdbToTmdb } from "@/lib/imdb-resolver"
 import { selectBestLogoFitPosterPath } from "@/lib/poster-auto-fit"
 import { getServerDefaults } from "@/lib/server-defaults"
-import { getDetails, getDetailsWithExternalIds, getImages, getExternalIds } from "@/lib/tmdb"
+import { getDetails, getDetailsWithExternalIds, getImages, getExternalIds, getKeywords } from "@/lib/tmdb"
 import { getJWRankings } from "@/lib/justwatch"
 import { fetchMDBList } from "@/lib/mdblist"
 import { cacheClear } from "@/lib/cache"
@@ -15,7 +15,7 @@ import { resolveStreamQuality } from "@/lib/stream-quality"
 import { __resetTMDBSessionCache, setTMDBSessionCache } from "@/lib/tmdb-session-cache"
 import type { Mapping } from "@/lib/types"
 import { fetchCustomRatings } from "@/lib/custom-rating"
-import { fetchAllWikidata } from "@/lib/awards"
+import { fetchTitleFacts } from "@/lib/awards"
 import { renderMultiRatings } from "@/lib/multi-rating-renderer"
 import { fetchAggregatedRating } from "@/lib/ratings"
 import { RENDER_VERSION } from "@/lib/render-version"
@@ -80,14 +80,12 @@ vi.mock("@/lib/stream-quality", () => ({
 }))
 
 vi.mock("@/lib/awards", () => ({
-  fetchAllWikidata: vi.fn(async () => ({ awards: [], nominations: [], studios: [], director: null })),
+  fetchTitleFacts: vi.fn(async () => ({ awards: [], nominations: [], studios: [], director: null })),
   getAwardBadgeLabel: vi.fn(),
   getNominationBadgeLabel: vi.fn(),
   matchTMDBStudios: vi.fn(() => []),
   matchDirectorName: vi.fn((name: string | null) => name),
   directorBadgeLabel: vi.fn((name: string | null) => name),
-  // La route lo importa davvero: senza, la chain wikidataId lancia TypeError.
-  isValidWikidataQid: (v: unknown): v is string => typeof v === "string" && /^Q\d+$/.test(v),
 }))
 
 vi.mock("@/lib/mdblist", () => ({
@@ -1099,15 +1097,11 @@ describe("GET /api/poster/[type]/[id] with saved mappings", () => {
     expect(mockedGetExternalIds.mock.calls.length).toBe(extAfterFirst)
   })
 
-  // Catena wikidataId (fast-path REST awards): query > mapping > session >
-  // ramo else. Senza, preview e mapping cadono nella lotteria SPARQL
-  // (Dexter: Emmy a intermittenza). ID unici: la poster cache runtime non
-  // viene resettata tra i test e la chiave include l'id.
   async function qidPoster() {
     return imageBuffer("#101010", 500, 750)
   }
 
-  it("passes query wikidata_id to fetchAllWikidata in the preview branch", async () => {
+  it("still accepts, and ignores, the wikidata_id of old saved URLs", async () => {
     const poster = await qidPoster()
     mockedGetById.mockResolvedValue(null)
     mockedGetDetails.mockResolvedValue({ id: 61001, title: "Qid Preview", genres: [], vote_average: 0, vote_count: 0 })
@@ -1121,86 +1115,12 @@ describe("GET /api/poster/[type]/[id] with saved mappings", () => {
     vi.spyOn(globalThis, "fetch").mockImplementation(async () => new Response(new Uint8Array(poster), {
       headers: { "content-type": "image/png" },
     }))
-    vi.mocked(fetchAllWikidata).mockClear()
+    vi.mocked(fetchTitleFacts).mockClear()
     const res = await GET(adminReq("http://localhost:3000/api/poster/movie/61001?poster=/qid.jpg&ranking=1&wikidata_id=Q23577&preview=1"), {
       params: Promise.resolve({ type: "movie", id: "61001" }),
     })
     expect(res.status).toBe(200)
-    expect(vi.mocked(fetchAllWikidata)).toHaveBeenCalledWith(61001, "movie", expect.anything(), { wikidataId: "Q23577" })
-  })
-
-  it("uses the saved mapping wikidataId without a query param", async () => {
-    const poster = await qidPoster()
-    mockedGetById.mockResolvedValue({
-      tmdbId: 61002, mediaType: "movie", title: "Qid Saved", posterPath: "/qid-saved.jpg",
-      logoPath: null, originalPosterPath: null, language: "it",
-      rankingBadges: true, wikidataId: "Q23577", updatedAt: "2026-09-20T00:00:00.000Z",
-    })
-    vi.spyOn(globalThis, "fetch").mockImplementation(async () => new Response(new Uint8Array(poster), {
-      headers: { "content-type": "image/png" },
-    }))
-    vi.mocked(fetchAllWikidata).mockClear()
-    const res = await GET(adminReq("http://localhost:3000/api/poster/movie/61002"), {
-      params: Promise.resolve({ type: "movie", id: "61002" }),
-    })
-    expect(res.status).toBe(200)
-    expect(vi.mocked(fetchAllWikidata)).toHaveBeenCalledWith(61002, "movie", expect.anything(), { wikidataId: "Q23577" })
-  })
-
-  it("falls back to null wikidataId for legacy mappings without a key (SPARQL preserved)", async () => {
-    const poster = await qidPoster()
-    mockedGetById.mockResolvedValue({
-      tmdbId: 61003, mediaType: "movie", title: "Qid Legacy", posterPath: "/qid-legacy.jpg",
-      logoPath: null, originalPosterPath: null, language: "it",
-      rankingBadges: true, updatedAt: "2026-09-20T00:00:00.000Z",
-    })
-    vi.spyOn(globalThis, "fetch").mockImplementation(async () => new Response(new Uint8Array(poster), {
-      headers: { "content-type": "image/png" },
-    }))
-    vi.mocked(fetchAllWikidata).mockClear()
-    const res = await GET(adminReq("http://localhost:3000/api/poster/movie/61003"), {
-      params: Promise.resolve({ type: "movie", id: "61003" }),
-    })
-    expect(res.status).toBe(200)
-    expect(vi.mocked(fetchAllWikidata)).toHaveBeenCalledWith(61003, "movie", expect.anything(), { wikidataId: null })
-  })
-
-  it("resolves the QID server-side for legacy mappings when api_key is present", async () => {
-    const poster = await qidPoster()
-    mockedGetById.mockResolvedValue({
-      tmdbId: 61004, mediaType: "movie", title: "Qid Legacy Resolved", posterPath: "/qid-legacy2.jpg",
-      logoPath: null, originalPosterPath: null, language: "it",
-      rankingBadges: true, updatedAt: "2026-09-20T00:00:00.000Z",
-    })
-    mockedGetExternalIds.mockResolvedValue({ imdb_id: null, wikidata_id: "Q23577" })
-    vi.spyOn(globalThis, "fetch").mockImplementation(async () => new Response(new Uint8Array(poster), {
-      headers: { "content-type": "image/png" },
-    }))
-    vi.mocked(fetchAllWikidata).mockClear()
-    const res = await GET(adminReq("http://localhost:3000/api/poster/movie/61004?api_key=testkey"), {
-      params: Promise.resolve({ type: "movie", id: "61004" }),
-    })
-    expect(res.status).toBe(200)
-    expect(vi.mocked(fetchAllWikidata)).toHaveBeenCalledWith(61004, "movie", expect.anything(), { wikidataId: "Q23577" })
-  })
-
-  it("discards a garbage TMDB wikidata_id (SPARQL preserved)", async () => {
-    const poster = await qidPoster()
-    mockedGetById.mockResolvedValue({
-      tmdbId: 61005, mediaType: "movie", title: "Qid Garbage", posterPath: "/qid-garbage.jpg",
-      logoPath: null, originalPosterPath: null, language: "it",
-      rankingBadges: true, updatedAt: "2026-09-20T00:00:00.000Z",
-    })
-    mockedGetExternalIds.mockResolvedValue({ imdb_id: null, wikidata_id: "nope" })
-    vi.spyOn(globalThis, "fetch").mockImplementation(async () => new Response(new Uint8Array(poster), {
-      headers: { "content-type": "image/png" },
-    }))
-    vi.mocked(fetchAllWikidata).mockClear()
-    const res = await GET(adminReq("http://localhost:3000/api/poster/movie/61005?api_key=testkey"), {
-      params: Promise.resolve({ type: "movie", id: "61005" }),
-    })
-    expect(res.status).toBe(200)
-    expect(vi.mocked(fetchAllWikidata)).toHaveBeenCalledWith(61005, "movie", expect.anything(), { wikidataId: null })
+    expect(vi.mocked(fetchTitleFacts)).toHaveBeenCalledWith(61001, "movie", undefined, expect.any(AbortSignal))
   })
 })
 
@@ -1245,24 +1165,6 @@ describe("GET /api/poster/[type]/[id] in presets mode (public instance)", () => 
     expect(res.status).toBe(200)
     expect(vi.mocked(resolveStreamQuality)).toHaveBeenCalled()
     expect(vi.mocked(resolveStreamQuality).mock.calls[0][3]).toBe("Real Title")
-  })
-
-  it("does not forward a query wikidata_id without an image override", async () => {
-    const poster = await imageBuffer("#101010", 500, 750)
-    mockedGetById.mockResolvedValue({
-      tmdbId: 62002, mediaType: "movie", title: "Presets Qid", posterPath: "/p62002.jpg",
-      logoPath: null, originalPosterPath: null, language: "it",
-      rankingBadges: true, updatedAt: "2026-09-20T00:00:00.000Z",
-    })
-    vi.spyOn(globalThis, "fetch").mockImplementation(async () => new Response(new Uint8Array(poster), {
-      headers: { "content-type": "image/png" },
-    }))
-    vi.mocked(fetchAllWikidata).mockClear()
-    const res = await GET(adminReq("http://localhost:3000/api/poster/movie/62002?wikidata_id=Q999"), {
-      params: Promise.resolve({ type: "movie", id: "62002" }),
-    })
-    expect(res.status).toBe(200)
-    expect(vi.mocked(fetchAllWikidata)).toHaveBeenCalledWith(62002, "movie", expect.anything(), { wikidataId: null })
   })
 })
 
@@ -2207,7 +2109,7 @@ describe("GET /api/poster/[type]/[id] error and edge cases", () => {
     expect(cc).not.toContain("max-age=31536000")
   })
 
-  it("serves ephemeral Cache-Control (120s, no immutable) when wikidata is degraded", async () => {
+  it("serves ephemeral Cache-Control (120s, no immutable) when the director lookup failed", async () => {
     const posterBuf = await imageBuffer("#101010", 500, 750)
     cacheClear()
     __resetTMDBSessionCache()
@@ -2231,9 +2133,9 @@ describe("GET /api/poster/[type]/[id] error and edge cases", () => {
       backdrops: [],
     })
     mockedGetExternalIds.mockResolvedValue({ imdb_id: "tt1234567" })
-    // Qualità resolved: isola l'effimero al solo Wikidata degradato.
+    // Qualità resolved: isola l'effimero al solo regista non letto.
     vi.mocked(resolveStreamQuality).mockResolvedValue({ quality: "HD", status: "resolved", source: "torrentio", rawTokens: [] })
-    vi.mocked(fetchAllWikidata).mockResolvedValue({ awards: [], nominations: [], studios: [], director: null, degraded: true })
+    vi.mocked(fetchTitleFacts).mockResolvedValue({ awards: [], nominations: [], studios: [], director: null, degraded: true })
     vi.spyOn(globalThis, "fetch").mockImplementation(async () =>
       new Response(new Uint8Array(posterBuf), {
         status: 200,
@@ -2250,7 +2152,7 @@ describe("GET /api/poster/[type]/[id] error and edge cases", () => {
     expect(cc).not.toContain("immutable")
     expect(cc).not.toContain("max-age=31536000")
 
-    // debug=1 espone lo stato Wikidata (degraded/timedOut).
+    // debug=1 espone lo stato del regista (degraded).
     cacheClear()
     __resetTMDBSessionCache()
     const reqDbg = adminReq("http://localhost:3000/api/poster/movie/42?debug=1")
@@ -2258,9 +2160,52 @@ describe("GET /api/poster/[type]/[id] error and edge cases", () => {
     expect(resDbg.status).toBe(200)
     const body = await resDbg.json()
     expect(body.wikidata.degraded).toBe(true)
-    expect(body.wikidata.timedOut).toBe(false)
 
-    vi.mocked(fetchAllWikidata).mockResolvedValue({ awards: [], nominations: [], studios: [], director: null })
+    vi.mocked(fetchTitleFacts).mockResolvedValue({ awards: [], nominations: [], studios: [], director: null })
+  })
+
+  it("serves ephemeral Cache-Control (120s, no immutable) when TMDB keywords could not be read", async () => {
+    const posterBuf = await imageBuffer("#101010", 500, 750)
+    cacheClear()
+    __resetTMDBSessionCache()
+    mockedGetById.mockResolvedValue(null)
+    mockedGetDetails.mockResolvedValue({
+      id: 42,
+      title: "Test Movie",
+      genres: [{ id: 18, name: "Drama" }],
+      vote_average: 7.5,
+      vote_count: 100,
+      original_language: "en",
+      release_date: "2024-01-15",
+      production_companies: [],
+    })
+    mockedGetImages.mockResolvedValue({
+      id: 42,
+      posters: [
+        { file_path: "/clean.jpg", iso_639_1: null, vote_average: 8.0, vote_count: 100, width: 500, height: 750, aspect_ratio: 0.667 },
+      ],
+      logos: [],
+      backdrops: [],
+    })
+    mockedGetExternalIds.mockResolvedValue({ imdb_id: "tt1234567" })
+    // Qualità resolved: isola l'effimero alle sole parole chiave non lette.
+    vi.mocked(resolveStreamQuality).mockResolvedValue({ quality: "HD", status: "resolved", source: "torrentio", rawTokens: [] })
+    vi.mocked(getKeywords).mockRejectedValueOnce(new Error("TMDB fetch failed: 503"))
+    vi.spyOn(globalThis, "fetch").mockImplementation(async () =>
+      new Response(new Uint8Array(posterBuf), {
+        status: 200,
+        headers: { "content-type": "image/png", "content-length": String(posterBuf.length) },
+      }),
+    )
+
+    const req = adminReq("http://localhost:3000/api/poster/movie/42?api_key=test-key")
+    const res = await GET(req, { params: Promise.resolve({ type: "movie", id: "42" }) })
+
+    expect(res.status).toBe(200)
+    const cc = res.headers.get("Cache-Control") ?? ""
+    expect(cc).toContain("max-age=120")
+    expect(cc).not.toContain("immutable")
+    expect(cc).not.toContain("max-age=31536000")
   })
 
   it("exposes quality status/source, logo selection and cache state in debug=1", async () => {

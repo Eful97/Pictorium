@@ -1233,14 +1233,11 @@ export interface TMDBKeywordsResponse {
   results?: { id: number; name: string }[]
 }
 
+/** Lancia in caso di errore: il chiamante distingue "nessuna parola chiave" da "non lette". */
 export async function getKeywords(mediaType: "movie" | "tv", id: number, apiKey?: string, signal?: AbortSignal, timeoutMs = 30000): Promise<string[]> {
-  try {
-    const data = parseTmdb<TMDBKeywordsResponse>("keywords", tmdbKeywordsResponseSchema, await tmdbFetch(`/${mediaType}/${id}/keywords`, apiKey, signal, timeoutMs))
-    const list = data.keywords || data.results || []
-    return list.map((k) => k.name)
-  } catch {
-    return []
-  }
+  const data = parseTmdb<TMDBKeywordsResponse>("keywords", tmdbKeywordsResponseSchema, await tmdbFetch(`/${mediaType}/${id}/keywords`, apiKey, signal, timeoutMs))
+  const list = data.keywords || data.results || []
+  return list.map((k) => k.name)
 }
 
 export interface TMDBDetails {
@@ -1302,6 +1299,16 @@ export async function getDetails(mediaType: "movie" | "tv", id: number, language
 export async function getDetailsWithExternalIds(mediaType: "movie" | "tv", id: number, language = "it-IT", apiKey?: string, signal?: AbortSignal, timeoutMs = 30000): Promise<TMDBDetails> {
   const data = await tmdbFetch(`/${mediaType}/${id}?language=${toProviderLanguage(language)}&append_to_response=external_ids`, apiKey, signal, timeoutMs)
   return parseTmdb<TMDBDetails>("details_with_external_ids", tmdbDetailsSchema, data)
+}
+
+const tmdbMovieCrewSchema = z.object({
+  crew: z.array(z.object({ name: z.string(), job: z.string().nullable().optional() })).default([]),
+})
+
+/** Nomi dei registi del film (crew con job "Director"). */
+export async function getMovieDirector(id: number, apiKey?: string, signal?: AbortSignal, timeoutMs = 30000): Promise<string[]> {
+  const data = parseTmdb<z.infer<typeof tmdbMovieCrewSchema>>("movie_credits", tmdbMovieCrewSchema, await tmdbFetch(`/movie/${id}/credits`, apiKey, signal, timeoutMs))
+  return data.crew.filter((c) => c.job === "Director").map((c) => c.name)
 }
 
 /** Raw `/watch/providers` payload (parsed by `watch-providers.ts`). */

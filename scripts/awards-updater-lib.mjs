@@ -10,9 +10,7 @@
  * its results always land in review-required reports — never in production
  * lists automatically.
  *
- * Approved main categories ONLY (selection gate mirrors the runtime strict
- * QID gate in `src/lib/awards.ts:strictMainCategoryOrgs`; a parity test in
- * `src/__tests__/awards-updater.test.ts` fails closed on drift):
+ * Approved main categories ONLY (docs/awards-top-category-provenance.md):
  *
  * - Oscar Best Picture — Q102427 (movie only)
  * - Emmy Outstanding Drama Series — Q989438 (tv only)

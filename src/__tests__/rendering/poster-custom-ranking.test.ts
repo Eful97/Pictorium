@@ -15,7 +15,6 @@ import { __resetTMDBSessionCache } from "@/lib/tmdb-session-cache"
 import { __resetPosterRenderLimiter } from "@/lib/poster-runtime-cache"
 import { __resetMdblistBreaker } from "@/lib/ratings"
 import { __resetJWRankingsCache } from "@/lib/justwatch"
-import { __resetCircuitBreaker } from "@/lib/awards"
 import { clearTvdbCache } from "@/lib/tvdb"
 import { __clearTMDBCache } from "@/lib/tmdb"
 import type { CustomCatalogConfig } from "@/lib/types"
@@ -174,7 +173,6 @@ describe("GET /api/poster with custom ranking source", () => {
     __resetPosterRenderLimiter()
     __resetMdblistBreaker()
     __resetJWRankingsCache()
-    __resetCircuitBreaker()
     clearTvdbCache()
     __clearTMDBCache()
     jwCalls = 0

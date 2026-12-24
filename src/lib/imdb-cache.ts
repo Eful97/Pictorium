@@ -1,5 +1,4 @@
 import { getExternalIds } from "@/lib/tmdb"
-import { isValidWikidataQid } from "@/lib/awards"
 
 interface ImdbCacheEntry {
   value: string | null
@@ -38,35 +37,4 @@ export async function resolveImdbId(mediaType: "movie" | "tv", tmdbId: number, a
 
 export function __clearImdbCache(): void {
   imdbIdCache.clear()
-  wikidataIdCache.clear()
-}
-
-const WIKIDATA_ID_CACHE_MAX = 2000
-const wikidataIdCache = new Map<string, ImdbCacheEntry>()
-
-// QID Wikidata (es. Q23577 per Dexter): immutabile per titolo, quindi memo
-// lunga come l'imdbId (7gg hit / 24h miss). Chiave solo memoria locale: i dati
-// sono pubblici e identici per ogni utente/namespace.
-const WIKIDATA_ID_HIT_TTL_MS = 7 * 24 * 60 * 60 * 1000
-const WIKIDATA_ID_MISS_TTL_MS = 24 * 60 * 60 * 1000
-
-/**
- * Risolve il QID Wikidata via TMDB external_ids con memo locale.
- * Quarto anello della catena QID della route poster (query > mapping >
- * session > qui): i mapping legacy senza wikidataId salvato usano il
- * fast-path REST invece della lotteria SPARQL. Mai throw (null = SPARQL).
- */
-export async function resolveWikidataId(mediaType: "movie" | "tv", tmdbId: number, apiKey?: string, timeoutMs = 30000): Promise<string | null> {
-  const cacheKey = `${mediaType}:${tmdbId}`
-  const cached = wikidataIdCache.get(cacheKey)
-  if (cached && Date.now() < cached.expiry) return cached.value
-  try {
-    const raw = await getExternalIds(mediaType, tmdbId, apiKey, undefined, timeoutMs).then((r) => r.wikidata_id ?? null)
-    const result = isValidWikidataQid(raw) ? raw : null
-    boundedSet(wikidataIdCache, WIKIDATA_ID_CACHE_MAX, cacheKey, result, result !== null ? WIKIDATA_ID_HIT_TTL_MS : WIKIDATA_ID_MISS_TTL_MS)
-    return result
-  } catch {
-    boundedSet(wikidataIdCache, WIKIDATA_ID_CACHE_MAX, cacheKey, null, 60_000)
-    return null
-  }
 }

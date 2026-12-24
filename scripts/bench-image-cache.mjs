@@ -420,8 +420,6 @@ async function run() {
         TMDB_IMG_URL: `${mockUrl}/t/p`,
         NEXT_PUBLIC_TMDB_IMG_URL: `${mockUrl}/t/p`,
         JUSTWATCH_API_URL: `${mockUrl}/graphql`,
-        WIKIDATA_SPARQL_URL: `${mockUrl}/sparql`,
-        WIKIDATA_API_URL: `${mockUrl}/w/api.php`,
         IMDB_CHART_URL: `${mockUrl}/chart/top`,
         MDBLIST_API_URL: `${mockUrl}/mdblist/api`,
         PICTORIUM_ADMIN_TOKEN: adminToken,
