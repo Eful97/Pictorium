@@ -55,7 +55,7 @@ export default defineConfig({
     },
   ],
   webServer: [
-    // Mock server: sostituisce le API esterne (TMDB, JustWatch, Wikidata, IMDb).
+    // Mock server: sostituisce le API esterne (TMDB, JustWatch, IMDb).
     {
       command: `node e2e/mock-server.mjs`,
       url: `${mockUrl}/healthz`,
@@ -79,6 +79,7 @@ export default defineConfig({
         PICTORIUM_IMDB_DATASETS_URL: "off",
         // Niente snapshot teatrale remoto: verdetti pre-digitali deterministici dal mock.
         PICTORIUM_THEATRICAL_URL: "off",
+        PICTORIUM_AWARDS_URL: "off",
         TMDB_BASE_URL: `${mockUrl}/3`,
         TMDB_IMG_URL: `${mockUrl}/t/p`,
         NEXT_PUBLIC_TMDB_IMG_URL: `${mockUrl}/t/p`,
@@ -121,8 +122,6 @@ export default defineConfig({
         PICTORIUM_MULTI_USER: "",
         POSTERIUM_MULTI_USER: "",
         JUSTWATCH_API_URL: `${mockUrl}/graphql`,
-        WIKIDATA_SPARQL_URL: `${mockUrl}/sparql`,
-        WIKIDATA_API_URL: `${mockUrl}/w/api.php`,
         IMDB_CHART_URL: `${mockUrl}/chart/top`,
         MDBLIST_API_URL: `${mockUrl}/mdblist/api`,
         TRAKT_API_URL: `${mockUrl}/trakt`,

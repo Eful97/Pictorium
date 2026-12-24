@@ -1,7 +1,7 @@
 // Fetch in parallelo del render (fase H della poster route): flag "early"
 // (ranking/qualità/pre-release/età/badge), base custom effettiva, poi i due
 // blocchi concorrenti: Block A (base, logo, backdrop, rank, qualità,
-// pre-digitale) e Block B (Wikidata, keyword, voto aggregato/Top100, età).
+// pre-digitale) e Block B (premi/regista, keyword, voto aggregato/Top100, età).
 // Corpo spostato da route.ts invariato.
 
 import type { NextRequest } from "next/server"
@@ -10,7 +10,7 @@ import type { RegionDef } from "@/lib/regions"
 import type { ServerDefaults } from "@/lib/server-defaults"
 import type { CustomRatingConfig } from "@/lib/custom-rating"
 import { AUTO_WORDMARK_TRACK_FACTOR } from "@/lib/text-logo"
-import { type WikidataResult, fetchAllWikidata } from "@/lib/awards"
+import { type WikidataResult, fetchTitleFacts } from "@/lib/awards"
 import { buildTextLogoBuffer } from "@/lib/svg-badge"
 import { combineAbortSignals } from "@/lib/abort-signal"
 import { cropBackdropToPortrait, landscapeBackdropUrl } from "@/lib/image-utils"
@@ -26,14 +26,9 @@ import { isRotatedNonCleanPoster } from "@/lib/poster-rotation"
 import { resolveAgeBadgeRequest, resolvePreRegion2 } from "@/lib/poster-config"
 import { resolveAgeCertification } from "@/lib/certification"
 import { resolveStreamQuality } from "@/lib/stream-quality"
-import { resolveWikidataId } from "@/lib/imdb-cache"
-import { createLogger } from "@/lib/logger"
 import type { PosterAdmission } from "./admission"
-import { POSTER_TMDB_TIMEOUT_MS, RATING_WAIT_MS, WIKIDATA_TIMEOUT } from "./constants"
+import { POSTER_TMDB_TIMEOUT_MS, RATING_WAIT_MS } from "./constants"
 import type { PosterArtwork, PosterTitleMeta } from "./sources"
-
-// Same logger name as the route: log lines keep their tag.
-const log = createLogger("poster")
 
 /** Valori della richiesta letti dal fetch (già risolti, mai riassegnati). */
 export interface RenderFetchContext {
@@ -142,20 +137,6 @@ export async function fetchRenderData(
   // Anime rank parsed pre-cache; only rankingEnabledEarly is needed here.
   // Ranking source also resolved pre-cache and reused, no recompute.
 
-  // Quarto anello QID (mapping legacy senza wikidataId salvato): una
-  // external_ids con memo 7gg invece della lotteria SPARQL — il REST diventa
-  // il default anche per Stremio. Solo con ranking ON e chiave TMDB (senza
-  // chiave o a fetch fallito il QID resta null e vale lo SPARQL invariato);
-  // tetto 1500ms per non tassare il render a freddo oltre la race da 2.5s.
-  // Avviato QUI come promise e atteso DENTRO Block B (unico consumer): la
-  // lookup QID non ritarda più l'avvio di Block A/B, si limita a
-  // sovrapporsi a loro. Semantica invariata: un reject arriva comunque al
-  // job catch attraverso l'await di Block B.
-  const wikidataIdPromise: Promise<string | null> =
-    !neutralSample && !titleMeta.wikidataId && rankingEnabledEarly && effTmdbKey
-      ? resolveWikidataId(mediaType, tmdbId, effTmdbKey, 1500)
-      : Promise.resolve(titleMeta.wikidataId)
-
   // Saved custom base: portrait from customPosterUrl, landscape from
   // customBackdropUrl (per-format independent). Downloaded IN PARALLEL with
   // TMDB plus automatic fallback — never serial (8.5s render deadline on
@@ -205,12 +186,10 @@ export async function fetchRenderData(
     artwork.textLogoAuto = false
   }
 
-  // 5. Fetch all data in parallel: images + rankings + quality + wikidata + keywords + imdbTop250
+  // Parole chiave non lette (errore TMDB): poster senza badge derivati, TTL breve.
+  let keywordsDegraded = false
+  // 5. Fetch all data in parallel: images + rankings + quality + awards + keywords + imdbTop250
   //    All dependencies are available before this point — no Block B depends on Block A
-  const emptyWikidata = { awards: [], nominations: [], studios: [], director: null }
-  // Esito temporale della race Wikidata, per debug=1 e TTL effimero: la
-  // degraded del risultato copre i fallimenti strutturali, questa il timeout.
-  let wikidataRaceTimedOut = false
   // Portrait custom for the poster base: in portrait the effective value
   // (query or saved, unchanged); in landscape ONLY the explicit query (a
   // portrait custom tile selected in preview — otherwise the pillarbox
@@ -413,45 +392,16 @@ export async function fetchRenderData(
     ]),
     // Block B: badge data (independent of Block A — runs concurrently)
     Promise.all([
-      // Fix L3: il timer della race Wikidata viene cancellato quando vince
-      // il fetch (prima restava attivo fino alla scadenza del timeout).
-      (async () => {
-        // QID resolve was started before Block A/B; awaited here so only the
-        // Wikidata sub-fetch depends on it (keywords/ratings still run in
-        // parallel). The 2500ms race timer starts after the QID, exactly as
-        // the previous serial await did (QID stays outside that timeout).
-        const resolvedWikidataId = await wikidataIdPromise
-        let wikidataTimer: ReturnType<typeof setTimeout> | undefined
-        let wikidataTimedOut = false
-        const wdStart = Date.now()
-        // Lo zombie SPARQL perso alla race viene abortito subito (stesso
-        // pattern di ratingAbort): senza, campava fino ai suoi 5s interni
-        // occupando uno slot del limiter awards (max 2).
-        const wdAbort = new AbortController()
-        const wikidataTimeout = new Promise<WikidataResult>((r) => {
-          wikidataTimer = setTimeout(() => { wikidataTimedOut = true; r({ ...emptyWikidata, degraded: true }) }, WIKIDATA_TIMEOUT)
-        })
-        const result: WikidataResult = await Promise.race([
-          rankingEnabledEarly && !neutralSample
-            ? fetchAllWikidata(tmdbId, mediaType, combineAbortSignals(renderAbort.signal, wdAbort.signal), { wikidataId: resolvedWikidataId }).catch((): WikidataResult => ({ ...emptyWikidata, degraded: true }))
-            : Promise.resolve({ ...emptyWikidata }),
-          wikidataTimeout,
-        ])
-        if (wikidataTimer) clearTimeout(wikidataTimer)
-        wdAbort.abort()
-        wikidataRaceTimedOut = wikidataTimedOut
-        // a. Osservabilità lotteria badge: esito + tempo + contenuto. Un
-        // timeout qui = poster senza premi (per le serie, senza rete: nessun
-        // badge) congelato in cache per ore — dal log si distingue subito un
-        // miss genuino (fetch veloce, zero premi) da una gara persa.
-        log.debug("Wikidata race outcome", {
-          mediaType, tmdbId, ms: Date.now() - wdStart, timedOut: wikidataTimedOut,
-          awards: result.awards?.length ?? 0, nominations: result.nominations?.length ?? 0,
-        })
-        return result
-      })(),
+      // Premi dalle liste offline, regista da TMDB (tetto proprio, mai throw).
       rankingEnabledEarly && !neutralSample
-        ? getKeywords(mediaType, tmdbId, effTmdbKey, renderAbort.signal, POSTER_TMDB_TIMEOUT_MS).catch(() => [])
+        ? fetchTitleFacts(tmdbId, mediaType, effTmdbKey, renderAbort.signal)
+        : Promise.resolve<WikidataResult>({ awards: [], nominations: [], studios: [], director: null }),
+      rankingEnabledEarly && !neutralSample
+        ? getKeywords(mediaType, tmdbId, effTmdbKey, renderAbort.signal, POSTER_TMDB_TIMEOUT_MS).catch(() => {
+          // Senza chiave l'assenza è stabile, non un errore da ritentare.
+          keywordsDegraded = !!effTmdbKey
+          return []
+        })
         : Promise.resolve([]),
       (async () => {
         // La colonna separati richiede gli stessi aggregated
@@ -539,8 +489,8 @@ export async function fetchRenderData(
   ])
   return {
     qQualityParam, rankingEnabledEarly, preJw, preDigital, effectiveCustomUrl,
-    wikidataRaceTimedOut, backdropCustomForFetch, originalBase, logoFetch, backdropFetch,
+    backdropCustomForFetch, originalBase, logoFetch, backdropFetch,
     rankingResult, animeRankResult, rawLiveQuality, preReleaseDetected, preInTheaters, wikidataResult,
-    tmdbKeywords, imdbTop250, ageCert, aggregatedRating, multiRatingOnly, ratingAbort,
+    tmdbKeywords, keywordsDegraded, imdbTop250, ageCert, aggregatedRating, multiRatingOnly, ratingAbort,
   }
 }

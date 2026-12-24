@@ -161,7 +161,7 @@ export async function finalizePosterRender(ctx: PosterFinalizeContext): Promise<
   // failures/deadlines never reach here, so uncompleted renders record
   // nothing. The PNG no-store gate below is unchanged.
   if (collectedAccentMeta) recordCompletedAccent(cacheKey, collectedAccentMeta)
-  // Qualità effimera (timeout/errore upstream) o Wikidata degradato: storage
+  // Qualità effimera (timeout/errore upstream) o regista non letto: storage
   // 120s + niente immutable, così il degradato non avvelena CDN per 6h/24h.
   // Resolved (anche null) → TTL pieno invariato.
   // Le preview editor (`preview=1`) si servono no-store e non vengono

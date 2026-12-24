@@ -374,7 +374,7 @@ export async function resolveAutoSources(
       dynamicRotationIncludeOriginal && !isLandscape && dynamicDayBucket !== null
     let details: Awaited<ReturnType<typeof getDetails>>
     let images: Awaited<ReturnType<typeof getImages>>
-    let extIds: { imdb_id: string | null; tvdb_id?: number | null; wikidata_id?: string | null }
+    let extIds: { imdb_id: string | null; tvdb_id?: number | null }
     const cachedOrigLang = normalizeRotationLanguage(sessionData?.details?.original_language)
     const cacheNeedsOriginalMissing =
       rotationNeedsOriginal
@@ -398,7 +398,6 @@ export async function resolveAutoSources(
       extIds = {
         imdb_id: det.external_ids?.imdb_id ?? null,
         tvdb_id: det.external_ids?.tvdb_id ?? null,
-        wikidata_id: det.external_ids?.wikidata_id ?? null,
       }
       const origLang = det.original_language
       // Con clean DISABILITATI (`disableCleanPosters` ON) il pool in lingua
@@ -424,9 +423,6 @@ export async function resolveAutoSources(
     titleMeta.autoTitle = details.title || details.name || null
     artwork.autoBackdropPath = details.backdrop_path || images.backdrops[0]?.file_path || null
     titleMeta.imdbId = extIds.imdb_id
-    // Non sovrascrivere un QID già risolto a monte (query > mapping >
-    // session): il fetch qui è l'ultima ruota, non la prima.
-    if (!titleMeta.wikidataId) titleMeta.wikidataId = extIds.wikidata_id ?? null
     // A1: fetch deferito — la media TMDB+IMDb parte subito ma non blocca.
     // Simkl solo se tra le fonti richieste: la colonna separati pesca da
     // reqRatingSources, quindi sep=1 senza simkl in rsrc non deve pagare i

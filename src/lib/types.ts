@@ -368,8 +368,7 @@ export interface Mapping extends BadgeGeometryFields<number | null>, FrameFields
   separateRatingsStyle?: SeparateRatingsStyle | null
   /** IMDb ID salvato al save: evita getExternalIds per i poster mappati. */
   imdbId?: string | null
-  /** QID Wikidata salvato al save: fast-path REST awards senza SPARQL né
-   * fetch TMDB. Assente nei mapping vecchi (restano SPARQL-fallback). */
+  /** Identificativo Wikidata del titolo: conservato, non usato dal render. */
   wikidataId?: string | null
   badgeStyle?: BadgeStyle | null
   rankingBadgeStyle?: RankingBadgeStyle | null

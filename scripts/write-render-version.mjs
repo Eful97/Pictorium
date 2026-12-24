@@ -136,6 +136,7 @@ const RENDER_FILES = [
   "src/lib/pre-release.ts",
   "src/lib/pre-digital-detect.ts",
   "src/lib/theatrical-remote.ts",
+  "src/lib/awards-remote.ts",
   "src/lib/pre-effects.ts",
   "src/lib/provider-brand-palette.ts",
   "src/lib/quality-badge-pack.ts",
@@ -158,7 +159,6 @@ const RENDER_FILES = [
   "src/lib/episode-ratings-provider.ts",
   "src/lib/types.ts",
   "src/lib/svg-badge.ts",
-  "src/lib/wikidata-cache.ts",
   // Neutral style sample (preset thumbnails): generated base + bundled logo.
   "src/lib/neutral-sample-assets.ts",
   "public/pictorium.svg",

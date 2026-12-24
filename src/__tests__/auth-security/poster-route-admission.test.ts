@@ -21,7 +21,7 @@ import { __resetImageBytesForTest } from "@/lib/image-bytes-cache"
 import { resolveStreamQuality } from "@/lib/stream-quality"
 import { __resetTMDBSessionCache } from "@/lib/tmdb-session-cache"
 import { fetchCustomRatings } from "@/lib/custom-rating"
-import { fetchAllWikidata } from "@/lib/awards"
+import { fetchTitleFacts } from "@/lib/awards"
 import { fetchAggregatedRating } from "@/lib/ratings"
 import { createUser } from "@/lib/user-auth"
 import { __resetChartGenerationForTest } from "@/lib/chart-generation"
@@ -82,13 +82,12 @@ vi.mock("@/lib/stream-quality", () => ({
   resolveStreamQuality: vi.fn(async () => null),
 }))
 vi.mock("@/lib/awards", () => ({
-  fetchAllWikidata: vi.fn(async () => ({ awards: [], nominations: [], studios: [], director: null })),
+  fetchTitleFacts: vi.fn(async () => ({ awards: [], nominations: [], studios: [], director: null })),
   getAwardBadgeLabel: vi.fn(),
   getNominationBadgeLabel: vi.fn(),
   matchTMDBStudios: vi.fn(() => []),
   matchDirectorName: vi.fn((name: string | null) => name),
   directorBadgeLabel: vi.fn((name: string | null) => name),
-  isValidWikidataQid: (v: unknown): v is string => typeof v === "string" && /^Q\d+$/.test(v),
 }))
 vi.mock("@/lib/mdblist", () => ({
   fetchMDBList: vi.fn(async () => []),
@@ -154,7 +153,7 @@ function armUpstream() {
   vi.mocked(fetchMDBList).mockResolvedValue([])
   vi.mocked(fetchAggregatedRating).mockResolvedValue(null)
   vi.mocked(resolveStreamQuality).mockResolvedValue(null as never)
-  vi.mocked(fetchAllWikidata).mockResolvedValue({ awards: [], nominations: [], studios: [], director: null })
+  vi.mocked(fetchTitleFacts).mockResolvedValue({ awards: [], nominations: [], studios: [], director: null })
 }
 
 const baseUrl = "http://pictorium.test/api/poster/movie/44?poster=%2Fp.jpg&logo=%2Flogo.png&api_key=test"

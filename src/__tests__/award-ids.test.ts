@@ -14,20 +14,20 @@ describe("lookupAwardIds", () => {
     expect(lookupAwardIds(872585, "movie")).toEqual({ wins: ["Oscar", "BAFTA", "Golden Globe"], noms: [] })
   })
 
-  it("Globe winner movie without Oscar (The Revenant: anche BAFTA, BAFTA prima)", () => {
-    expect(lookupAwardIds(281957, "movie")).toEqual({ wins: ["BAFTA", "Golden Globe"], noms: [] })
+  it("Globe winner movie, Oscar nominee only (The Revenant: anche BAFTA, BAFTA prima)", () => {
+    expect(lookupAwardIds(281957, "movie")).toEqual({ wins: ["BAFTA", "Golden Globe"], noms: ["Oscar"] })
   })
 
   it("Oscar nominee without win (Barbie)", () => {
-    expect(lookupAwardIds(346698, "movie")).toEqual({ wins: [], noms: ["Oscar"] })
+    expect(lookupAwardIds(346698, "movie")).toEqual({ wins: [], noms: ["Oscar", "Golden Globe"] })
   })
 
   it("Palma d'Oro winner (Parasite vince anche l'Oscar: Oscar primo)", () => {
-    expect(lookupAwardIds(496243, "movie")).toEqual({ wins: ["Oscar", "Cannes"], noms: [] })
+    expect(lookupAwardIds(496243, "movie")).toEqual({ wins: ["Oscar", "Cannes"], noms: ["BAFTA"] })
   })
 
   it("Leone d'Oro winner (Joker)", () => {
-    expect(lookupAwardIds(475557, "movie")).toEqual({ wins: ["Venezia"], noms: [] })
+    expect(lookupAwardIds(475557, "movie")).toEqual({ wins: ["Venezia"], noms: ["Oscar", "BAFTA", "Golden Globe"] })
   })
 
   it("BAFTA Best Film winner (Conclave 2024: BAFTA win + Oscar/Globe nom)", () => {
@@ -39,9 +39,9 @@ describe("lookupAwardIds", () => {
 
   it("BAFTA multi-win ordering follows badge-labels priority (Roma: Venezia + BAFTA; 1917: BAFTA + Globe)", () => {
     // Roma (426426): Venezia 2018 + BAFTA 2018 → Venezia prima (priority 2 < 3).
-    expect(lookupAwardIds(426426, "movie")).toEqual({ wins: ["Venezia", "BAFTA"], noms: [] })
+    expect(lookupAwardIds(426426, "movie")).toEqual({ wins: ["Venezia", "BAFTA"], noms: ["Oscar"] })
     // 1917 (530915): BAFTA 2019 + Globe 2019 → BAFTA prima (priority 3 < 5).
-    expect(lookupAwardIds(530915, "movie")).toEqual({ wins: ["BAFTA", "Golden Globe"], noms: [] })
+    expect(lookupAwardIds(530915, "movie")).toEqual({ wins: ["BAFTA", "Golden Globe"], noms: ["Oscar"] })
   })
 
   it("namespace isolation: BAFTA movie win never leaks into tv", () => {
@@ -50,7 +50,7 @@ describe("lookupAwardIds", () => {
   })
 
   it("TV: Emmy winner (Breaking Bad)", () => {
-    expect(lookupAwardIds(1396, "tv")).toEqual({ wins: ["Emmy"], noms: [] })
+    expect(lookupAwardIds(1396, "tv")).toEqual({ wins: ["Emmy", "Golden Globe"], noms: [] })
   })
 
   it("TV: Globe winner, Emmy nominee only (Abbott Elementary)", () => {
@@ -62,7 +62,8 @@ describe("lookupAwardIds", () => {
   it("namespace separati: film/105 non è tv/105", () => {
     // 105 film (Ritorno al futuro) non sta in nessuna lista: resta vuoto
     // anche se un giorno un tv/105 vincesse un Emmy.
-    expect(lookupAwardIds(105, "movie")).toEqual({ wins: [], noms: [] })
+    expect(lookupAwardIds(105, "movie")).toEqual({ wins: [], noms: ["BAFTA", "Golden Globe"] })
+    expect(lookupAwardIds(105, "tv")).toEqual({ wins: ["Emmy", "Golden Globe"], noms: [] })
     // Oppenheimer come serie TV: niente (ID da mondo film).
     expect(lookupAwardIds(872585, "tv")).toEqual({ wins: [], noms: [] })
     // Breaking Bad come film: niente (ID da mondo serie).
@@ -138,7 +139,7 @@ describe("withIdAwards / withIdNoms", () => {
   it("certi in testa, generici intatti, dedup", () => {
     expect(withIdAwards(872585, "movie", ["BAFTA"])).toEqual(["Oscar", "Golden Globe", "BAFTA"])
     expect(withIdAwards(872585, "movie", ["Oscar", "Golden Globe", "BAFTA"])).toEqual(["Oscar", "Golden Globe", "BAFTA"])
-    expect(withIdNoms(346698, "movie", ["BAFTA"])).toEqual(["Oscar", "BAFTA"])
+    expect(withIdNoms(346698, "movie", ["BAFTA"])).toEqual(["Oscar", "Golden Globe", "BAFTA"])
   })
 
   it("senza match restituisce copia uguale", () => {
@@ -269,6 +270,9 @@ describe("award-ids curated literal guards (raw source, AST)", () => {
     "CANNES_TOP_IDS",
     "VENICE_TOP_IDS",
     "BAFTA_WINNER_MOVIE_IDS",
+    "BAFTA_NOMINEE_MOVIE_IDS",
+    "DAVID_WINNER_MOVIE_IDS",
+    "DAVID_NOMINEE_MOVIE_IDS",
   ] as const
   type CuratedSetName = (typeof CURATED_SET_NAMES)[number]
 
@@ -282,6 +286,8 @@ describe("award-ids curated literal guards (raw source, AST)", () => {
     ["GLOBE_WINNER_MOVIE_IDS", "GLOBE_NOMINEE_MOVIE_IDS"],
     ["GLOBE_WINNER_TV_IDS", "GLOBE_NOMINEE_TV_IDS"],
     ["EMMY_WINNER_TV_IDS", "EMMY_NOMINEE_TV_IDS"],
+    ["BAFTA_WINNER_MOVIE_IDS", "BAFTA_NOMINEE_MOVIE_IDS"],
+    ["DAVID_WINNER_MOVIE_IDS", "DAVID_NOMINEE_MOVIE_IDS"],
   ]
 
   /** Raw entries of one curated set literal, before Set dedup hides anything. */

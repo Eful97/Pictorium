@@ -60,13 +60,12 @@ vi.mock("@/lib/stream-quality", () => ({
   resolveStreamQuality: vi.fn(async () => null),
 }))
 vi.mock("@/lib/awards", () => ({
-  fetchAllWikidata: vi.fn(async () => ({ awards: [], nominations: [], studios: [], director: null })),
+  fetchTitleFacts: vi.fn(async () => ({ awards: [], nominations: [], studios: [], director: null })),
   getAwardBadgeLabel: vi.fn(),
   getNominationBadgeLabel: vi.fn(),
   matchTMDBStudios: vi.fn(() => []),
   matchDirectorName: vi.fn((name: string | null) => name),
   directorBadgeLabel: vi.fn((name: string | null) => name),
-  isValidWikidataQid: (v: unknown): v is string => typeof v === "string" && /^Q\d+$/.test(v),
 }))
 vi.mock("@/lib/mdblist", () => ({
   fetchMDBList: vi.fn(async () => []),

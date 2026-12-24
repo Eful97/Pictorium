@@ -2,6 +2,7 @@ import { NextRequest } from "next/server"
 import { isGenreSeparator } from "@/lib/badge-svg/genre-basic"
 import { isGenreStarTone } from "@/lib/badge-svg/genre-basic"
 import { getJWRankings } from "@/lib/justwatch"
+import { refreshAwardsNow } from "@/lib/awards-remote"
 import { warmTop250 } from "@/lib/imdb-top250"
 
 // Vercel: il warmup itera decine di poster in batch → richiede il massimo
@@ -222,13 +223,17 @@ async function runWarmup(req: NextRequest) {
   try {
     // F4: precarica la chart IMDb Top 250 fuori dal critical path dei render
     // (primo accesso = download HTML 1-2MB). Non-fatale e idempotente.
-    void warmTop250()
+    // Dopo lo snapshot dei premi, che di norma contiene già la chart; i poster
+    // partono a snapshot caricato (max 5s), o resterebbero in cache senza novità.
+    const awardsReady = refreshAwardsNow()
+    void awardsReady.then(() => warmTop250())
     const [movies, tv, jwMovies, jwShows, mappings] = await Promise.allSettled([
       getTrending("movie", "day", apiKey, 1),
       getTrending("tv", "day", apiKey, 1),
       justWatchLimit > 0 ? getJWRankings("MOVIE", warmRegion, justWatchLimit) : Promise.resolve([]),
       justWatchLimit > 0 ? getJWRankings("SHOW", warmRegion, justWatchLimit) : Promise.resolve([]),
       getAll(),
+      awardsReady,
     ])
 
     const targets: WarmupTarget[] = []

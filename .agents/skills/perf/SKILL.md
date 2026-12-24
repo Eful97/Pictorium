@@ -4,7 +4,7 @@ description: >
   Render-pipeline performance invariants for Pictorium — the caps and patterns
   that keep cold poster renders fast without OOM: getImages parallel with
   getDetails, worst-case timeout caps (auto-fit scoring 1200 / fetch 5000 /
-  Wikidata 2500 / rating 1500 ms), AbortSignal.any in fetch layers, blur as raw
+  director 2500 / rating 1500 ms), AbortSignal.any in fetch layers, blur as raw
   RGBA overlay (no PNG roundtrip), buffer reuse from best-fit, slot limiter,
   RENDER_VERSION regeneration rule. Trigger: "performance", "slow poster",
   "ottimizzazione", "render lento", "latency", "timeout", "RENDER_VERSION",
@@ -30,7 +30,7 @@ or auditing it for speed, preserve them. They were established in the
 | Auto-fit **scoring** (CPU) | 1200 ms | `PICTORIUM_AUTO_FIT_TIMEOUT_MS` | 300–10000 |
 | Auto-fit **fetch** (logo + candidates, I/O) | 5000 ms | `PICTORIUM_AUTO_FIT_FETCH_TIMEOUT_MS` | 1000–15000 |
 | Auto-fit **candidate count** (clean posters ranked) | 8 | `PICTORIUM_AUTO_FIT_CANDIDATE_COUNT` | 1–32 |
-| Wikidata awards | 2500 ms | `WIKIDATA_TIMEOUT` | – |
+| Movie director (TMDB credits; awards are offline) | 2500 ms | – (`DIRECTOR_TIMEOUT_MS`, `awards.ts`) | – |
 | Rating wait (TMDB+IMDb upgrade) | 1500 ms | `PICTORIUM_RATING_WAIT_MS` | 300–10000 |
 | MDBList aggregated rating (internal fetch) | 1500 ms | `PICTORIUM_MDBLIST_TIMEOUT_MS` | 300–10000 |
 | JustWatch GraphQL (rankings/titles/quality/offers) | 2500 ms | `PICTORIUM_JUSTWATCH_TIMEOUT_MS` | 500–10000 |

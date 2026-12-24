@@ -66,7 +66,7 @@ export function matchStudios(labels: string[]): string[] {
  *
  * Category (Best Picture / Outstanding Series / Best Motion Picture /
  * Best Television Series) is SELECTION-ONLY: it gates which upstream QIDs
- * (see strictMainCategoryOrgs in awards.ts) and curated IDs (award-ids.ts)
+ * and curated IDs (award-ids.ts)
  * may produce a badge, and is NEVER rendered. What renders is the short
  * canonical org name (award.oscar / award.emmy / award.golden_globe),
  * with an explicit winner form for the three main-title orgs.
@@ -93,7 +93,7 @@ const TOP_WINNER_ORGS: ReadonlySet<string> = new Set(["Oscar", "Emmy", "Golden G
  * ONLY keys used for award assets (`award-logo-files.ts`) and logo-mode
  * rendering: a localized label is never a key. Union covers the curated ID
  * lists (`award-ids.ts`: Oscar/Cannes/Venezia/BAFTA/Emmy/Golden Globe) plus
- * the Wikidata-only "David" already present in the label priority list.
+ * David di Donatello (`award-ids.ts` too).
  */
 // Emmy prima di Golden Globe: per le serie l'Emmy è il premio apicale.
 export const AWARD_BADGE_KEYS = ["Oscar", "Cannes", "Venezia", "BAFTA", "Emmy", "Golden Globe", "David"] as const
@@ -132,7 +132,3 @@ export function getNominationBadgeLabel(nominations: string[], t?: (key: string,
   return t ? t("badge.nominee", { name }) : `Candidato ${name}`
 }
 
-/** QID valido per il fast-path REST (es. "Q25191"). Predicato puro. */
-export function isValidWikidataQid(value: string | null | undefined): value is string {
-  return typeof value === "string" && /^Q\d+$/.test(value)
-}

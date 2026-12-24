@@ -1,6 +1,6 @@
 // Mock server per i test E2E di Pictorium.
 //
-// Sostituisce le API esterne (TMDB, JustWatch, Wikidata, IMDb) con risposte
+// Sostituisce le API esterne (TMDB, JustWatch, IMDb) con risposte
 // statiche deterministiche, così i test girano senza TMDB_API_KEY e senza
 // dipendere dalla rete. L'app viene avviata da playwright.config.ts con
 // variabili d'ambiente che puntano i client HTTP a questo server.
@@ -271,6 +271,11 @@ const server = http.createServer(async (req, res) => {
         wikidata_id: "Q12345",
       })
     }
+    // Regista in allowlist DIRECTORS: esercita il badge regista in E2E.
+    const creditsMatch = pathname.match(/^\/3\/movie\/(\d+)\/credits$/)
+    if (creditsMatch) {
+      return json(res, 200, { id: Number(creditsMatch[1]), cast: [], crew: [{ id: 2, name: "Christopher Nolan", job: "Director" }] })
+    }
     const kwMatch = pathname.match(/^\/3\/(movie|tv)\/(\d+)\/keywords$/)
     if (kwMatch) {
       return json(res, 200, { id: Number(kwMatch[2]), keywords: [] })
@@ -477,41 +482,6 @@ const server = http.createServer(async (req, res) => {
       return json(res, 200, {
         data: { streamingCharts: { edges: objectType === "MOVIE" ? movieEdges : showEdges } },
       })
-    }
-
-    // Wikidata SPARQL: bindings vuoti → nessun award
-    if (pathname === "/sparql") {
-      return json(res, 200, { head: { vars: [] }, results: { bindings: [] } })
-    }
-
-    // Wikidata Action API (fast-path REST): payload deterministico per Q12345.
-    // claims → QID finti; labels → label inglesi che matchano le RULES
-    // (Academy Award → Oscar) così il fast-path produce badge in E2E.
-    if (pathname === "/w/api.php") {
-      const ids = (url.searchParams.get("ids") || "").split("|").filter(Boolean)
-      const props = url.searchParams.get("props") || ""
-      if (props.includes("claims")) {
-        const qid = ids[0] || "Q12345"
-        return json(res, 200, {
-          entities: {
-            [qid]: {
-              claims: {
-                P166: [{ mainsnak: { datavalue: { value: { id: "Q109487" } } } }],
-                P1411: [{ mainsnak: { datavalue: { value: { id: "Q109488" } } } }],
-                P57: [{ mainsnak: { datavalue: { value: { id: "Q25191" } } } }],
-              },
-            },
-          },
-        })
-      }
-      const entities = {}
-      for (const id of ids) {
-        // Label distinte per ramo: wins → Oscar, nominations → BAFTA,
-        // regista → allowlist DIRECTORS. Così i test distinguono i rami.
-        const label = id === "Q25191" ? "Christopher Nolan" : id === "Q109488" ? "British Academy Film Award" : "Academy Award"
-        entities[id] = { labels: { en: { value: label } } }
-      }
-      return json(res, 200, { entities })
     }
 
     // IMDb chart minimale: nessun tt-id → fallback al dataset statico

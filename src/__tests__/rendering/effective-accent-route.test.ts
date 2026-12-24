@@ -36,7 +36,7 @@ import { __resetImageBytesForTest } from "@/lib/image-bytes-cache"
 import { resolveStreamQuality } from "@/lib/stream-quality"
 import { __resetTMDBSessionCache } from "@/lib/tmdb-session-cache"
 import { fetchCustomRatings } from "@/lib/custom-rating"
-import { fetchAllWikidata } from "@/lib/awards"
+import { fetchTitleFacts } from "@/lib/awards"
 import { fetchAggregatedRating } from "@/lib/ratings"
 import { generatePosterBuffer } from "@/lib/poster-service"
 import { __resetCompletedAccentForTests } from "@/lib/poster-runtime-cache"
@@ -101,13 +101,12 @@ vi.mock("@/lib/stream-quality", () => ({
 }))
 
 vi.mock("@/lib/awards", () => ({
-  fetchAllWikidata: vi.fn(async () => ({ awards: [], nominations: [], studios: [], director: null })),
+  fetchTitleFacts: vi.fn(async () => ({ awards: [], nominations: [], studios: [], director: null })),
   getAwardBadgeLabel: vi.fn(),
   getNominationBadgeLabel: vi.fn(),
   matchTMDBStudios: vi.fn(() => []),
   matchDirectorName: vi.fn((name: string | null) => name),
   directorBadgeLabel: vi.fn((name: string | null) => name),
-  isValidWikidataQid: (v: unknown): v is string => typeof v === "string" && /^Q\d+$/.test(v),
 }))
 
 vi.mock("@/lib/mdblist", () => ({
@@ -175,7 +174,7 @@ void getJWRankings
 void fetchMDBList
 void resolveStreamQuality
 void fetchCustomRatings
-void fetchAllWikidata
+void fetchTitleFacts
 void fetchAggregatedRating
 
 /** Deterministic scene: The Boys-ish teal base, dark top / light bottom bands. */

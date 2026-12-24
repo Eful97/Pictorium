@@ -39,7 +39,6 @@ export interface PosterDebugInput {
   readonly rankingResult: number | null
   readonly animeRankResult: number | null
   readonly wikidataResult: WikidataResult
-  readonly wikidataRaceTimedOut: boolean
   readonly tmdbKeywords: string[]
   readonly imdbTop250: boolean
   readonly aggregated: AggregatedRatings | null
@@ -74,7 +73,7 @@ export function buildPosterDebugJson(input: PosterDebugInput): Record<string, un
   const {
     tmdbId, mediaType, mapping, posterRegion, locale, t, dateFormat, isLandscape,
     hardenedParams, artwork, titleMeta, rankingResult, animeRankResult, wikidataResult,
-    wikidataRaceTimedOut, tmdbKeywords, imdbTop250, aggregated, liveQualityResult, preJw,
+    tmdbKeywords, imdbTop250, aggregated, liveQualityResult, preJw,
     preDigital, preReleaseDetected, preInTheaters, finalRank, finalQuality, qLabel, ageLabel, ageEphemeral,
     applyPreRelease, accentOverride, topLight, bottomLight, bottomActive, useSeparate,
     effBlurHeight, effBlurFade, cacheHit, cacheStale, startTime, tFetchMs,
@@ -177,7 +176,6 @@ export function buildPosterDebugJson(input: PosterDebugInput): Record<string, un
       director: wikidataResult.director,
       directorLabel: directorBadgeLabel(wikidataResult.director, t),
       degraded: wikidataResult.degraded ?? false,
-      timedOut: wikidataRaceTimedOut,
     },
     keywords: [...tmdbKeywords],
     badge: {

@@ -23,7 +23,6 @@ import { __resetTMDBSessionCache } from "@/lib/tmdb-session-cache"
 import { __resetPosterRenderLimiter } from "@/lib/poster-runtime-cache"
 import { __resetMdblistBreaker } from "@/lib/ratings"
 import { __resetJWRankingsCache } from "@/lib/justwatch"
-import { __resetCircuitBreaker } from "@/lib/awards"
 import { clearTvdbCache } from "@/lib/tvdb"
 import { getById } from "@/lib/store"
 import { normalizePosterCacheParams } from "@/lib/poster-runtime-cache"
@@ -160,7 +159,6 @@ beforeEach(async () => {
   __resetPosterRenderLimiter()
   __resetMdblistBreaker()
   __resetJWRankingsCache()
-  __resetCircuitBreaker()
   clearTvdbCache()
   backdropPng = await sharp({ create: { width: 1280, height: 720, channels: 3, background: "#c81e1e" } }).png().toBuffer()
   posterPng = await sharp({ create: { width: 1000, height: 1500, channels: 3, background: "#1e1ec8" } }).png().toBuffer()

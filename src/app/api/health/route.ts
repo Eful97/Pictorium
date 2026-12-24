@@ -12,6 +12,7 @@ import { getTop10 } from "@/lib/flixpatrol"
 import { extractUserParam, getScopedUserId, checkUserAuth, userDir } from "@/lib/user-auth"
 import { ownFillerMapInfo, ownFillerRuntimeInfo } from "@/lib/anime-filler"
 import { avSpecsRuntimeInfo } from "@/lib/av-specs-remote"
+import { awardsRuntimeInfo } from "@/lib/awards-remote"
 import { theatricalRuntimeInfo } from "@/lib/theatrical-remote"
 import { resolveEpisodeRatingsProvider, voteFallbackCount } from "@/lib/episode-ratings-provider"
 import { traktRatingsRuntimeInfo } from "@/lib/trakt-imdb-ratings"
@@ -242,6 +243,7 @@ export async function GET(request: Request) {
     filler,
     quality,
     theatrical,
+    awards: awardsRuntimeInfo(),
     episodeRatings,
   }
 

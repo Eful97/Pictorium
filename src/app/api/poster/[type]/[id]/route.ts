@@ -5,10 +5,8 @@ import { NextRequest } from "next/server"
 import { initSharp } from "@/lib/sharp-config"
 import { pickVisualDefaults } from "@/lib/server-defaults"
 import { effectiveMappingForShape } from "@/lib/types"
-import { isValidWikidataQid } from "@/lib/awards"
 import { createT } from "@/lib/i18n-server"
 import { fetchAggregatedRating, resolveRatingSources } from "@/lib/ratings"
-import { getTMDBSessionCache } from "@/lib/tmdb-session-cache"
 import {
   acquirePosterFetchSlot,
   acquirePosterRenderSlot,
@@ -408,7 +406,6 @@ export async function GET(req: NextRequest, { params }: { params: Promise<RouteP
     productionCompaniesDetailed: [],
     imdbId: pathImdbId,
     autoTitle: null,
-    wikidataId: null,
   }
   // A1: promise del voto medio TMDB+IMDb (MDBList) lanciata nel ramo
   // non-mappato ma attesa SOLO dopo il blocco dati parallelo, con un tetto
@@ -424,14 +421,6 @@ export async function GET(req: NextRequest, { params }: { params: Promise<RouteP
   let showBadges = true
   let rankingBadges = true
   const sessionLang = canonicalLang || mapping?.language || posterRegion.lang2
-  {
-    const queryWikidataId = hardenedParams.get("wikidata_id")
-    const mappingWikidataId = mapping?.wikidataId ?? null
-    const sessionWikidataId = getTMDBSessionCache(mediaType, tmdbId, sessionLang)?.externalIds?.wikidata_id ?? null
-    if (isValidWikidataQid(queryWikidataId)) titleMeta.wikidataId = queryWikidataId
-    else if (isValidWikidataQid(mappingWikidataId)) titleMeta.wikidataId = mappingWikidataId
-    else if (isValidWikidataQid(sessionWikidataId)) titleMeta.wikidataId = sessionWikidataId
-  }
 
   const queryPoster = hardenedParams.get("poster")
   const queryLogo = hardenedParams.get("logo")
@@ -573,9 +562,9 @@ export async function GET(req: NextRequest, { params }: { params: Promise<RouteP
 
     // 5. Fetch in parallelo (fetch-render-data.ts): flag early, base custom, Block A + Block B.
     const {
-      qQualityParam, rankingEnabledEarly, preJw, preDigital, effectiveCustomUrl, wikidataRaceTimedOut,
+      qQualityParam, rankingEnabledEarly, preJw, preDigital, effectiveCustomUrl,
       backdropCustomForFetch, originalBase, logoFetch, backdropFetch, rankingResult, animeRankResult,
-      rawLiveQuality, preReleaseDetected: preReleaseDetectedReal, preInTheaters, wikidataResult, tmdbKeywords, imdbTop250, ageCert,
+      rawLiveQuality, preReleaseDetected: preReleaseDetectedReal, preInTheaters, wikidataResult, tmdbKeywords, keywordsDegraded, imdbTop250, ageCert,
       ...pendingRating
     } = await fetchRenderData({
       req, hardenedParams, mediaType, tmdbId, mapping, earlyEffMapping, sd, earlyEffSd, configOverride,
@@ -646,7 +635,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<RouteP
     const finalRank = resolveFinalRankWithListContext(qRank, hardenedParams.get("rk"), rankingRank)
 
     // Fase 6 (observability): fine della fase fetch (mapping/defaults + TMDB +
-    // JW + wikidata + immagini + selezione logo). Da qui in poi solo CPU locale.
+    // JW + premi + immagini + selezione logo). Da qui in poi solo CPU locale.
     const tFetchMs = Date.now() - startTime
 
     // 6. Details recovery + resize base + luminance (vedi render-base.ts)
@@ -744,11 +733,12 @@ export async function GET(req: NextRequest, { params }: { params: Promise<RouteP
     const ephemeral = resolveEphemeralPolicy({
       mediaType, tmdbId, mapping, sd, hardenedParams, canonicalLang, posterRegion, t, demoSamples,
       badgesEnabled, rankingEnabled, badgeQuality, ageBadge, preRelease, queryExtra, sashOrder,
-      disabledContentTags, qQualityParam, liveQualityResult, ageCert, wikidataResult, wikidataRaceTimedOut,
+      disabledContentTags, qQualityParam, liveQualityResult, ageCert, wikidataResult,
       effectiveCustomUrl, originalBase, preDigital, preJw, preReleaseDetected: preShown, finalRank, animeRankResult,
       tmdbKeywords, imdbTop250, aggregated, dynamicTtlSec, immutablePoster,
       watchProvidersDegraded: watchProvidersResolved.failed,
       ratingsDegraded,
+      keywordsDegraded,
     }, titleMeta)
     const { ageLabel, ageEphemeral, ephemeralTtl, effectiveImmutable } = ephemeral
     // Task D: riassegnato sotto dal freshness cap (solo restrizione, mai estensione).
@@ -825,7 +815,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<RouteP
       debugJson = buildPosterDebugJson({
         tmdbId, mediaType, mapping, posterRegion, locale, t, dateFormat, isLandscape, hardenedParams,
         artwork, titleMeta, renderConfig,
-        rankingResult, animeRankResult, wikidataResult, wikidataRaceTimedOut, tmdbKeywords, imdbTop250,
+        rankingResult, animeRankResult, wikidataResult, tmdbKeywords, imdbTop250,
         aggregated, liveQualityResult, preJw, preDigital, preReleaseDetected, preInTheaters,
         finalRank, finalQuality, qLabel, ageLabel, ageEphemeral, applyPreRelease, accentOverride,
         topLight, bottomLight, bottomActive, useSeparate, effBlurHeight, effBlurFade,

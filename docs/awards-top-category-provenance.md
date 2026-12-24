@@ -36,11 +36,9 @@ Emmy Awards (Q1044427), Golden Globes (Q1011547), and every craft category
 (e.g. Best Actor Q103916, verified live as the enwiki "Academy Award for
 Best Actor" item).
 
-Semantics (`src/lib/awards.ts:strictMainCategoryOrgs`, shared by the REST
-claims fast-path and the SPARQL fallback on the SAME query, no extra
-network): P166 wins and P1411 nominations stay distinct; filtering happens
-on QIDs BEFORE the lossy label merge, never after. Non-strict orgs
-(BAFTA/Cannes/Venezia/David) keep label matching.
+Since 2026-12-24 the app no longer queries Wikidata at runtime: badges come
+only from the curated ID lists (§2). These QIDs define which categories the
+lists and the updater (`scripts/awards-updater-lib.mjs`) may contain.
 
 ## 2. Curated ID lists (status 2026-10-22)
 

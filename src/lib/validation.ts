@@ -168,8 +168,7 @@ export const mappingSchema = z.object({
   badgeItemTransforms: z.string().max(4096).nullable().optional(),
   separateRatingsStyle: z.enum(SEPARATE_RATINGS_STYLES).nullable().optional(),
   imdbId: z.string().regex(/^tt\d{1,20}$/).nullable().optional(),
-  // QID Wikidata per il fast-path REST awards (stesso pattern imdbId).
-  // Opzionale: i mapping vecchi senza campo restano validi (SPARQL-fallback).
+  // Identificativo Wikidata: accettato e conservato, non usato dal render.
   wikidataId: z.string().regex(/^Q\d{1,20}$/).nullable().optional(),
   genreName: z.string().nullable().optional(),
   voteAverage: z.number().min(0).max(10).nullable().optional(),
@@ -452,7 +451,7 @@ export const posterQuerySchema = z.object({
   dct: boundedQueryString(2048),
   dnet: boundedQueryString(1200),
   imdbId: z.string().regex(/^tt\d{1,20}$/).optional(),
-  // QID Wikidata per il fast-path REST awards (validato anche al sito d'uso).
+  // Presente negli URL già salvati: accettato, ignorato dal render.
   wikidata_id: z.string().regex(/^Q\d{1,20}$/).optional(),
   rank: intQueryString(7),
   animerank: intQueryString(7),

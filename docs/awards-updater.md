@@ -186,9 +186,8 @@ ItemList parsing vs real captured pages, Oscar ceremony Best Picture parsing
 Globe awdb parsing (exact award/year guards, entity decode, title unsort,
 nominee-type routing, pagination truncation, 403/blocked sources),
 Emmy limited per-year slugs (2008 or-movie + 2024 miniseries fixtures),
-report diff, failure retention, Dexter lookup + eligible label, and no-drift
-parity between the updater category table and the runtime strict QID gate
-(`strictMainCategoryOrgs`).
+report diff, failure retention, Dexter lookup + eligible label, and the
+official source builders.
 
 ## 5. Regenerate RENDER_VERSION once (only after an actual production data change)
 
@@ -217,7 +216,11 @@ manual apply), never deploy/publish.
 Official sources: `oscars.org`, `televisionacademy.com`,
 `goldenglobes.com`; Wikidata supports collection (P4947/P4983 + P345
 where identity is verified) with the verification level recorded per row.
-No PostersPlus (or other upstream) dataset is copied or bulk-imported;
+The historical entries (`// Storico 2026-12-24` blocks) were filled once from
+Wikipedia list pages, with TMDB identity matched on title, year and director;
+doubtful matches were left out. They were cross-checked automatically, not
+reviewed entry by entry, so `AWARD_LISTS_LAST_VERIFIED` was not moved.
+No PostersPlus dataset is copied or imported;
 category QIDs are independently verified public facts
 (`docs/awards-top-category-provenance.md`). No new attribution obligations
 are introduced by this change (facts only, no adapted text).

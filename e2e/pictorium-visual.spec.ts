@@ -3,7 +3,7 @@ import { writeFile } from "node:fs/promises"
 import { withDefaultsRetry } from "./defaults-retry"
 
 // I test poster girano SENZA TMDB_API_KEY: le chiamate esterne (TMDB, immagini,
-// JustWatch, Wikidata, IMDb) vengono servite dal mock server locale
+// JustWatch, IMDb) vengono servite dal mock server locale
 // `e2e/mock-server.mjs`, avviato da playwright.config.ts. Per aggiungere nuovi
 // mock, aggiungi un handler in quel file (vedi header del mock server).
 //

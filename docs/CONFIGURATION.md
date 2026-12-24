@@ -20,6 +20,7 @@ All variables use the `PICTORIUM_*` prefix. The legacy `POSTERIUM_*` names are s
 | `PICTORIUM_IMAGE_FORMAT` | `webp` | Poster format for clients that declare no preference: `webp` (~25–30% lighter at equal quality) or `jpeg` (universal, for dated clients). `?fmt=` overrides per request both ways. Requires restart; switching invalidates the cache once. |
 | `PICTORIUM_AV_SPECS_URL` / `PICTORIUM_AV_SPECS_REFRESH_HOURS` | GitHub raw / `24` | Remote A/V specs snapshot (4K, HDR, Dolby Vision, Atmos, IMAX per IMDb id) refreshed in the background over the bundled seed; fail-closed. URL `off` disables it; hours `0` = once per process. |
 | `PICTORIUM_THEATRICAL_URL` / `PICTORIUM_THEATRICAL_REFRESH_HOURS` | GitHub raw / `6` | Remote daily snapshot of movies in theaters or upcoming but not yet digital, per region (feeds the "In theaters" / "Coming soon" badges and the hide-unreleased filter), refreshed in the background; fail-closed, ignored when older than 3 days (live TMDB/JustWatch detection takes over). URL `off` disables it; hours `0` = once per process. |
+| `PICTORIUM_AWARDS_URL` / `PICTORIUM_AWARDS_REFRESH_HOURS` | GitHub raw / `24` | Remote daily snapshot of award winners and nominees and of the IMDb Top 250, refreshed in the background over the bundled lists; it can only add awards; fail-closed. URL `off` disables it; hours `0` = once per process. |
 | `PICTORIUM_HOSTED_BY` | *(empty)* | Public hosting sponsor: `elfhosted` shows the ElfHosted banner (auto-detected from an `elfhosted.com` host). Empty = no banner. |
 | ~~`PICTORIUM_PUBLIC_INSTANCE`~~ | *(removed)* | Legacy switch, no longer read: if still set it is ignored and opens nothing. Admin routes are always fail-closed without a token or PIN session. |
 
@@ -140,7 +141,6 @@ All variables use the `PICTORIUM_*` prefix. The legacy `POSTERIUM_*` names are s
 | `PICTORIUM_AUTO_FIT_CANDIDATE_COUNT` | `8` | TMDB candidates scored by best-fit (1–32). |
 | `PICTORIUM_BEST_FIT_ENABLED` | *(auto)* | Unset = per-request and saved settings decide; `1` forces best-fit on, `0` forces it off. |
 | `PICTORIUM_RATING_WAIT_MS` | `1500` | How long a render waits for ratings (300–10000 ms). |
-| `WIKIDATA_TIMEOUT` | `2500` | Awards lookup budget (300–10000 ms, no prefix). |
 | `PICTORIUM_MDBLIST_TIMEOUT_MS` | `1500` | MDBList request timeout (300–10000 ms). |
 | `PICTORIUM_CINEMETA_TIMEOUT_MS` | `1500` | Cinemeta request timeout (300–10000 ms). |
 | `PICTORIUM_ANIME_RATINGS_TIMEOUT_MS` | `1200` | Anime rating providers timeout (300–10000 ms). |
@@ -186,7 +186,7 @@ All variables use the `PICTORIUM_*` prefix. The legacy `POSTERIUM_*` names are s
 | `NEXT_PUBLIC_SITE_URL` | *(placeholder)* | Public origin used by the sitemap. |
 | `NEXT_PUBLIC_POSTER_CDN_URL` / `POSTER_CDN_URL` | *(unset)* | CDN origin for public poster URLs. |
 | `NEXT_PUBLIC_PICTORIUM_FILLER_CORRECTION` | *(off)* | Build time: `1` enables the filler-correction prototype. |
-| `TMDB_BASE_URL` / `TMDB_IMG_URL` / `JUSTWATCH_API_URL` / `MDBLIST_API_URL` / `CINEMETA_API_URL` / `TVDB_API_URL` / `TVMAZE_API_URL` / `TRAKT_API_URL` / `SIMKL_API_URL` / `FANART_API_URL` / `KITSU_API_URL` / `ANILIST_API_URL` / `ANIZIP_API_URL` / `WIKIDATA_API_URL` / `WIKIDATA_SPARQL_URL` / `IMDB_CHART_URL` | *(official)* | Upstream base URL overrides, for tests and mirrors. Leave unset in normal use. |
+| `TMDB_BASE_URL` / `TMDB_IMG_URL` / `JUSTWATCH_API_URL` / `MDBLIST_API_URL` / `CINEMETA_API_URL` / `TVDB_API_URL` / `TVMAZE_API_URL` / `TRAKT_API_URL` / `SIMKL_API_URL` / `FANART_API_URL` / `KITSU_API_URL` / `ANILIST_API_URL` / `ANIZIP_API_URL` / `IMDB_CHART_URL` | *(official)* | Upstream base URL overrides, for tests and mirrors. Leave unset in normal use. |
 
 </details>
 
@@ -197,7 +197,7 @@ All variables use the `PICTORIUM_*` prefix. The legacy `POSTERIUM_*` names are s
 Deliberate architectural choices, not bugs:
 
 * **In-process poster JPEG cache** (RAM/disk, 32 MB default via `PICTORIUM_IMG_CACHE_MB`): never in Redis/KV, which holds only lightweight metadata and catalogs. Pushing JPEG binaries into KV would bloat RAM and saturate internal bandwidth.
-* **Wikidata awards persistence** (7d fresh / 30d stale, disk or KV): successful lookups — including genuine empties, explicitly non-degraded — are additionally stored per title (`DATA_DIR/wikidata`, soft file cap ~2000 enforced by a throttled prune between scans, or KV with 30-day expiry when a backend is configured), so restarts and upstream outages serve recent data instead of refetching. Fresh records (≤7 days) repopulate the shared cache with their remaining lifetime (never extended); records up to 30 days old are served degraded on upstream failure, then ignored. Failures are never persisted; durable reads are bounded (250ms additional budget after a shared miss, upstream refresh capped at min(1500ms, 2250ms total stale deadline from request start) under the 2500ms poster race) and fail open.
+* **Award lists**: winner and nominee badges come from the lists bundled with the app (`src/lib/award-ids.ts`) plus the daily snapshot (`PICTORIUM_AWARDS_URL`), with no lookup per title. The movie director comes from TMDB and is cached for 7 days.
 * **MDBList raw ratings persistence** (24h default / 7d old movies, disk or KV): successful raw provider responses — keyed by IMDb ID plus API-key hash, never plaintext — are additionally stored (`DATA_DIR/mdblist-raw`, one JSON per identity, ≤2000 entries / ≤16MiB enforced per process by a write-triggered background prune, or the existing shared KV L2 envelope when a Redis/KV backend is configured), so restarts serve recent ratings without refetching. Disk records repopulate the in-memory cache with their remaining lifetime (never extended); misses, errors and aborted requests are never persisted; writes are fire-and-forget off the hot path with bounded concurrency (excess writes drop fail-open), reads are single-file async probes owned by the shared fetch operation (a slow read with no remaining callers never starts an upstream fetch), and all I/O is fail-open. Retention converges per process; concurrent writers can transiently exceed the caps until each process's next prune. Disk persistence requires explicitly configured durable storage (`PICTORIUM_DATA_DIR` set — always true in Docker via the entrypoint default `/data`); with the bare `./data` default or in KV mode the disk is never read, written or scanned.
 * **JustWatch pagination**: the upstream GraphQL only pages via `$first` — the server overfetches (max 60) and slices locally. Deep `skip` may cost more than one upstream fetch.
 * **Chromium-only visual E2E suite**: deterministic snapshots on a single browser; Firefox/WebKit intentionally out of scope.

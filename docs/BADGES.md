@@ -33,12 +33,12 @@ The priority chain is defined in `src/lib/badge-priority.ts:computeBadge()`.
 - Rank anime (MDBList)
 - Rank trend (JustWatch)
 - Nuovo film / nuova serie (< 2 settimane)
-- Vincitore premio (Wikidata P166)
+- Vincitore premio (liste offline, `src/lib/award-ids.ts`)
 - IMDb Top 100 (Top 250 rank 1..100) — *Absolute Cinema* (film only; fallback snapshot 2026-12-18, refresh at least every 90 days via `node scripts/write-imdb-top250-snapshot.mjs`, freshness check `node scripts/check-imdb-top250-freshness.mjs`)
-- Nomination (Wikidata P1411)
+- Nomination (liste offline, `src/lib/award-ids.ts`)
 - Sub-genere
-- Regista (Wikidata P57)
-- Studio/Network (TMDB o Wikidata)
+- Regista (solo film, TMDB credits)
+- Studio/Network (TMDB)
 - Badge extra personalizzato (`extra`)
 
 > `Miniserie` e `Ritorna` (serie in corso) sono opzioni selezionabili ma non entrano nella catena di priorità. La franchise (Wikidata P179) è stata rimossa.

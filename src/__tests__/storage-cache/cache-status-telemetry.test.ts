@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it } from "vitest"
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { GET } from "@/app/api/cache/status/route"
 import {
   getPosterStats,
@@ -8,8 +8,7 @@ import {
   recordBackdropCropRescue,
   __resetPosterStatsForTest,
 } from "@/lib/poster-runtime-cache"
-import { isBreakerOpen, recordFailure as recordAwardsFailure, recordSuccess as recordAwardsSuccess } from "@/lib/awards"
-import { isMdblistBreakerOpen, __resetMdblistBreaker } from "@/lib/ratings"
+import { fetchAggregatedRating, isMdblistBreakerOpen, __resetMdblistBreaker } from "@/lib/ratings"
 import { isJustwatchBreakerOpen } from "@/lib/justwatch"
 import { isTvdbBreakerOpen, __resetTvdbBreaker } from "@/lib/tvdb"
 import { cacheClear } from "@/lib/cache"
@@ -19,7 +18,6 @@ describe("Cache Status & Telemetry", () => {
     __resetPosterStatsForTest()
     __resetMdblistBreaker()
     __resetTvdbBreaker()
-    recordAwardsSuccess()
     delete process.env.ADMIN_TOKEN
   })
 
@@ -28,7 +26,6 @@ describe("Cache Status & Telemetry", () => {
     __resetPosterStatsForTest()
     __resetMdblistBreaker()
     __resetTvdbBreaker()
-    recordAwardsSuccess()
     delete process.env.ADMIN_TOKEN
   })
 
@@ -74,36 +71,33 @@ describe("Cache Status & Telemetry", () => {
 
     const body = await res.json()
     expect(body.circuitBreakers).toEqual({
-      awards: false,
       mdblist: false,
       justwatch: false,
       tvdb: false,
     })
 
-    expect(isBreakerOpen()).toBe(false)
     expect(isMdblistBreakerOpen()).toBe(false)
     expect(isJustwatchBreakerOpen()).toBe(false)
     expect(isTvdbBreakerOpen()).toBe(false)
-    expect(typeof body.circuitBreakers.awards).toBe("boolean")
     expect(typeof body.circuitBreakers.mdblist).toBe("boolean")
     expect(typeof body.circuitBreakers.justwatch).toBe("boolean")
     expect(typeof body.circuitBreakers.tvdb).toBe("boolean")
   })
 
   it("reflects tripped circuit breaker in status response", async () => {
-    // 5 failures trip awards breaker
+    const fetchSpy = vi.spyOn(globalThis, "fetch").mockImplementation(async () => new Response(null, { status: 503 }))
     for (let i = 0; i < 5; i++) {
-      recordAwardsFailure()
+      await fetchAggregatedRating(`tt000010${i}`, "test-key")
     }
-    expect(isBreakerOpen()).toBe(true)
+    fetchSpy.mockRestore()
+    expect(isMdblistBreakerOpen()).toBe(true)
 
     const req = statusReq()
     const res = await GET(req as never)
     expect(res.status).toBe(200)
 
     const body = await res.json()
-    expect(body.circuitBreakers.awards).toBe(true)
-    expect(body.circuitBreakers.mdblist).toBe(false)
+    expect(body.circuitBreakers.mdblist).toBe(true)
     expect(body.circuitBreakers.justwatch).toBe(false)
     expect(body.circuitBreakers.tvdb).toBe(false)
   })
