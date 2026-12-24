@@ -4,13 +4,14 @@ import { BADGE_OVERFLOW_MODES } from "@/lib/badge-overflow"
 import { frameSlotSchema, FRAME_KEYS, LAND_FRAME_KEYS, VARIANT_FRAME_KEYS, frameFieldSchemas, landFrameFieldSchemas, variantFrameFieldSchemas } from "@/lib/badge-frame"
 import { QUALITY_ANCHORS, SEPARATE_ANCHORS, BOTTOM_ANCHORS, TOP_BADGE_ANCHORS, EXTRA_BADGE_ANCHORS } from "@/lib/badge-anchor"
 import { NextRequest } from "next/server"
-import { getServerDefaultsChecked, setServerDefaults, getServerDefaultsForUser, getStoredUserDefaults, setServerDefaultsForUser, getInstanceEnvDefaults, type ServerDefaults } from "@/lib/server-defaults"
+import { getServerDefaultsForWrite, setServerDefaults, getServerDefaultsForUser, getStoredUserDefaults, setServerDefaultsForUser, getInstanceEnvDefaults, type ServerDefaults } from "@/lib/server-defaults"
 import { cacheInvalidatePosterData } from "@/lib/cache"
 import { bumpCatalogEpoch } from "@/lib/catalog-epoch"
 import { checkAdminToken, requireAdminToken, isSameOrigin, adminAuthResponse, originMismatchResponse } from "@/lib/auth"
 import { checkUserAuth, getScopedUserId, extractUserParam, invalidUserResponse, isMultiUserEnabled, userAuthResponse, scopedRateLimitKey } from "@/lib/user-auth"
 import { rateLimit, rateLimitKey, rateLimitResponse } from "@/lib/rate-limit"
 import { getWarmupCatalogs } from "@/lib/catalog-definitions"
+import { StorageReadError, storageUnavailableResponse } from "@/lib/storage-read-error"
 import { createLogger } from "@/lib/logger"
 import { z } from "zod"
 const PRE_EFFECTS_SCHEMA = z.string().regex(/^(0|[bgl]{1,3})$/)
@@ -451,6 +452,16 @@ function applyLandscapeReset(data: Record<string, unknown>, reset: readonly stri
   data.landscape = land
 }
 
+/** null = storage unreadable: the editor must not take empty settings for the saved ones. */
+async function loadDefaultsForEditor(userId: string | null): Promise<ServerDefaults | null> {
+  try {
+    return await getServerDefaultsForUser(userId, { strict: true })
+  } catch (e) {
+    if (e instanceof StorageReadError) return null
+    throw e
+  }
+}
+
 export async function GET(req: NextRequest) {
   const rawUser = extractUserParam(req)
   const rawInvalid = !!rawUser && isMultiUserEnabled() && !getScopedUserId(rawUser)
@@ -463,14 +474,16 @@ export async function GET(req: NextRequest) {
   if (scoped) {
     if (!(await checkUserAuth(req, scoped))) return userAuthResponse()
     // Namespace: effettivo utente, mai serverKeys (slice 2 per le chiavi).
-    const d = await getServerDefaultsForUser(scoped)
+    const d = await loadDefaultsForEditor(scoped)
+    if (!d) return storageUnavailableResponse()
     // Interruttore d'istanza del best-fit: flag PUBBLICO (solo "on"/"off"/
     // "auto"), l'editor lo usa per mostrare lo stato effettivo invece del solo
     // toggle utente — con l'env a "on" il server forza il best-fit e il client
     // deve saperlo, altrimenti preview e poster divergono.
     return Response.json({ ...d, bestFitGlobal: BEST_FIT_GLOBAL })
   }
-  const d = await getServerDefaultsChecked()
+  const d = await loadDefaultsForEditor(null)
+  if (!d) return storageUnavailableResponse()
   // Flag pubblici (solo booleani): dicono al client se l'istanza ha chiavi
   // env OPPURE salvate nello store d'istanza (cifrato, configurato dalla UI),
   // così la welcome screen appare solo quando non c'è chiave da nessuna
@@ -497,7 +510,15 @@ export async function GET(req: NextRequest) {
     }
     return Response.json({ ...d, hasInstanceKeys, serverKeys, bestFitGlobal: BEST_FIT_GLOBAL })
   }
-  return Response.json({ ...d, hasInstanceKeys, bestFitGlobal: BEST_FIT_GLOBAL })
+  // Addon and list URLs often embed the owner's configuration or credentials:
+  // only who may save the settings reads them. The flag tells the editor the
+  // list exists, so it never saves an empty one over it.
+  const visible: ServerDefaults & { customCatalogsHidden?: true } = { ...d }
+  if (d.customCatalogs?.length && !(await checkAdminToken(req))) {
+    delete visible.customCatalogs
+    visible.customCatalogsHidden = true
+  }
+  return Response.json({ ...visible, hasInstanceKeys, bestFitGlobal: BEST_FIT_GLOBAL })
 }
 
 export async function PUT(req: NextRequest) {
@@ -557,7 +578,7 @@ export async function PUT(req: NextRequest) {
       await bumpCatalogEpoch(scoped)
       return Response.json({ ok: true })
     }
-    const current = await getServerDefaultsChecked()
+    const current = await getServerDefaultsForWrite()
     // Merge invece di replace: un payload parziale NON deve azzerare i default
     // già salvati (altrimenti salvare un solo campo cancellerebbe gli altri).
     // Snapshot landscape prima del merge (vedi backfill sopra); `current` è
@@ -582,6 +603,7 @@ export async function PUT(req: NextRequest) {
     // successiva può leggere ancora i vecchi default).
     await setServerDefaults(next as ServerDefaults)
   } catch (error) {
+    if (error instanceof StorageReadError) return storageUnavailableResponse()
     const message = error instanceof Error ? error.message : String(error)
     return Response.json({ error: `Failed to save: ${message}` }, { status: 500 })
   }

@@ -1,6 +1,7 @@
 import { NextRequest } from "next/server"
 import { rateLimit, rateLimitKey, rateLimitResponse } from "@/lib/rate-limit"
 import { isSameOrigin, originMismatchResponse } from "@/lib/auth"
+import { StorageReadError, storageUnavailableResponse } from "@/lib/storage-read-error"
 import {
   clearUserPassword,
   extractUserPassword,
@@ -70,6 +71,7 @@ export async function PUT(req: NextRequest, { params }: { params: Promise<RouteP
       await setUserPassword(userId, input.password)
     }
   } catch (e) {
+    if (e instanceof StorageReadError) return storageUnavailableResponse()
     if (e instanceof InvalidUserPasswordError) {
       return Response.json({ error: e.message }, { status: 400 })
     }

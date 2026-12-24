@@ -185,11 +185,6 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ path
     targetUrl = `https://${targetUrl}`
   }
 
-  if (await resolveAndCheckBlocked(targetUrl)) {
-    log.warn("Blocked SSRF attempt", { target: redactUrlForLog(targetUrl) })
-    return Response.json({ error: "Invalid target URL" }, { status: 400, headers: corsHeaders() })
-  }
-
   const sig = searchParams.get("sig")
   let parsedTarget: URL
   try {
@@ -202,6 +197,12 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ path
       { error: "Unsigned proxy target: create the proxy link again from Pictorium" },
       { status: 403, headers: corsHeaders() },
     )
+  }
+
+  // After the signature check: an unsigned request must not trigger DNS lookups.
+  if (await resolveAndCheckBlocked(targetUrl)) {
+    log.warn("Blocked SSRF attempt", { target: redactUrlForLog(targetUrl) })
+    return Response.json({ error: "Invalid target URL" }, { status: 400, headers: corsHeaders() })
   }
 
   const firstPath = path[0] || ""

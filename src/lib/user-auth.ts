@@ -4,6 +4,7 @@ import path from "node:path"
 import { DATA_DIR } from "@/lib/data-dir"
 import { envWithFallback } from "@/lib/env-compat"
 import { createLogger } from "@/lib/logger"
+import { StorageReadError } from "@/lib/storage-read-error"
 import { rateLimitKey } from "@/lib/rate-limit"
 import { atomicWriteFile } from "@/lib/atomic-write"
 import { getKv, getStorageMode } from "@/lib/kv"
@@ -118,7 +119,8 @@ interface UserAuthRecord {
   createdAt: string
 }
 
-async function readAuthRecord(userId: string): Promise<UserAuthRecord | null> {
+/** `strict` (writers): a failed read throws instead of looking like "no record". */
+async function readAuthRecord(userId: string, strict = false): Promise<UserAuthRecord | null> {
   if (isKvMode()) {
     try {
       const raw = await getKv().get<UserAuthRecord>(userAuthKvKey(userId))
@@ -128,6 +130,7 @@ async function readAuthRecord(userId: string): Promise<UserAuthRecord | null> {
       return null
     } catch (e) {
       log.warn("user auth KV read failed", { error: e instanceof Error ? e.message : String(e) })
+      if (strict) throw new StorageReadError("credentials", e)
       return null
     }
   }
@@ -138,7 +141,8 @@ async function readAuthRecord(userId: string): Promise<UserAuthRecord | null> {
       return parsed as UserAuthRecord
     }
     return null
-  } catch {
+  } catch (e) {
+    if (strict && (e as NodeJS.ErrnoException).code !== "ENOENT") throw new StorageReadError("credentials", e)
     return null
   }
 }
@@ -363,7 +367,7 @@ export async function getUserCreatedAt(userId: string): Promise<string | null> {
 /** Imposta/sostituisce la password (richiede esistenza utente). */
 export async function setUserPassword(userId: string, password: unknown): Promise<void> {
   const normalized = normalizeUserPassword(password)
-  const record = (await readAuthRecord(userId)) ?? { createdAt: new Date().toISOString() }
+  const record = (await readAuthRecord(userId, true)) ?? { createdAt: new Date().toISOString() }
   record.passwordHash = await hashUserPassword(normalized)
   await writeAuthRecord(userId, record)
   log.info("User password updated", { uuid: userId })
@@ -371,7 +375,7 @@ export async function setUserPassword(userId: string, password: unknown): Promis
 
 /** Rimuove la password (resta il secret). */
 export async function clearUserPassword(userId: string): Promise<void> {
-  const record = await readAuthRecord(userId)
+  const record = await readAuthRecord(userId, true)
   if (!record) return
   delete record.passwordHash
   await writeAuthRecord(userId, record)

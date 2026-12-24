@@ -5,6 +5,7 @@ import { existsSync, readFileSync } from "node:fs"
 import path from "node:path"
 import { DATA_DIR } from "@/lib/data-dir"
 import { createLogger } from "@/lib/logger"
+import { setAsideCorruptFile, StorageReadError } from "@/lib/storage-read-error"
 import type { BadgeStyle, RankingBadgeStyle, QualityBadgeStyle, BadgeFont, SeparateRatingsStyle, ExtraBadgeStyle, ExtraBadgeFollowRank, AgeBadgeStyle, AwardBadgeMode } from "@/lib/badge-styles"
 import type { StreamQuality } from "@/lib/quality-tiers"
 import type { SashBucket } from "@/lib/badge-priority"
@@ -790,17 +791,19 @@ function logDefaultsError(action: string, error: unknown): void {
   log.warn(action, { error: message })
 }
 
+// The loaders below throw StorageReadError when the saved value is unreadable.
+// Returning `{}` instead would be cached as "nothing saved" and the next
+// partial PUT would then overwrite every setting.
 async function loadFromDisk(): Promise<ServerDefaults> {
   try {
     const raw = await fs.readFile(FILE, "utf-8")
     return JSON.parse(raw) as ServerDefaults
   } catch (error: unknown) {
     if (error instanceof Error && "code" in error && (error as NodeJS.ErrnoException).code === "ENOENT") {
-      // File doesn't exist yet — fine
-    } else {
-      logDefaultsError("failed to load defaults", error)
+      return {} // File doesn't exist yet — fine
     }
-    return {}
+    logDefaultsError("failed to load defaults", error)
+    throw new StorageReadError("settings", error)
   }
 }
 
@@ -810,7 +813,7 @@ async function kvLoadDefaults(): Promise<ServerDefaults> {
     return raw ?? {}
   } catch (error) {
     logDefaultsError("failed to load defaults (KV)", error)
-    return {}
+    throw new StorageReadError("settings", error)
   }
 }
 
@@ -853,8 +856,21 @@ export function getServerDefaults(): ServerDefaults {
  * Doppia lettura epoch attorno al load: mai associare default vecchi a una
  * revisione nuova (bump durante il load → secondo load). Letture concorrenti
  * deduplicate; finestra residua = TTL lettura epoch (500ms, 0 nei test).
+ *
+ * Storage unreadable: serving callers get the last known defaults (nothing is
+ * cached, the next call retries); `strict` callers — whoever writes the result
+ * back or hands it to the editor — get the StorageReadError.
  */
-export async function getServerDefaultsChecked(): Promise<ServerDefaults> {
+export async function getServerDefaultsChecked(options?: { strict?: boolean }): Promise<ServerDefaults> {
+  try {
+    return await loadServerDefaultsChecked()
+  } catch (error) {
+    if (options?.strict || !(error instanceof StorageReadError)) throw error
+    return { ...ENV_DEFAULTS, ...cached }
+  }
+}
+
+async function loadServerDefaultsChecked(): Promise<ServerDefaults> {
   const e1 = await getCatalogEpoch(null)
   if (cached && cachedEpoch === e1) return { ...ENV_DEFAULTS, ...cached }
   if (globalReload) return globalReload
@@ -875,6 +891,25 @@ export async function getServerDefaultsChecked(): Promise<ServerDefaults> {
   })
   return globalReload
 }
+/**
+ * Global defaults (ENV + saved) as the base of a merge that is written back.
+ * Unreadable storage throws; a corrupt file is moved aside, so that saving
+ * keeps working without destroying what can still be recovered by hand.
+ */
+export async function getServerDefaultsForWrite(): Promise<ServerDefaults> {
+  return withCorruptFileRecovery(FILE, () => getServerDefaultsChecked({ strict: true }))
+}
+
+async function withCorruptFileRecovery<T>(file: string, load: () => Promise<T>): Promise<T> {
+  try {
+    return await load()
+  } catch (error) {
+    if (isKvMode() || !(error instanceof StorageReadError)) throw error
+    await setAsideCorruptFile(file, "settings", error.cause)
+    return load()
+  }
+}
+
 export async function setServerDefaults(d: ServerDefaults): Promise<void> {
   if (isKvMode()) {
     try {
@@ -991,17 +1026,16 @@ async function loadUserDefaults(userId: string): Promise<ServerDefaults> {
       return raw ?? {}
     } catch (error) {
       logDefaultsError("failed to load user defaults (KV)", error)
-      return {}
+      throw new StorageReadError("settings", error)
     }
   }
   try {
     const raw = await fs.readFile(userDefaultsFile(userId), "utf-8")
     return JSON.parse(raw) as ServerDefaults
   } catch (error: unknown) {
-    if (!(error instanceof Error && "code" in error && (error as NodeJS.ErrnoException).code === "ENOENT")) {
-      logDefaultsError("failed to load user defaults", error)
-    }
-    return {}
+    if (error instanceof Error && "code" in error && (error as NodeJS.ErrnoException).code === "ENOENT") return {}
+    logDefaultsError("failed to load user defaults", error)
+    throw new StorageReadError("settings", error)
   }
 }
 
@@ -1010,25 +1044,36 @@ async function loadUserDefaults(userId: string): Promise<ServerDefaults> {
  * fondere sul merge effettivo (ENV + salvato) cuocerebbe i valori env nel file
  * utente, e un successivo cambio env dell'operatore non avrebbe più effetto
  * per quell'utente (shadowing implicito mai scelto). Lettura effettiva resta
- * getServerDefaultsForUser (ENV + questi).
+ * getServerDefaultsForUser (ENV + questi). Throws StorageReadError when the
+ * saved settings cannot be read: a merge must never start from a guess.
  */
 export async function getStoredUserDefaults(userId: string | null | undefined): Promise<ServerDefaults> {
   if (!userId) return {}
   assertValidUserId(userId)
   // Revisionata via epoch: il merge di PUT non deve fondere su uno storato
   // stantio scritto da un'altra istanza. La cache resta raw (mai ENV).
-  return loadUserDefaultsChecked(userId)
+  return withCorruptFileRecovery(userDefaultsFile(userId), () => loadUserDefaultsChecked(userId))
 }
 
 /**
  * Defaults effettivi di un namespace: ENV d'istanza + salvato utente.
  * `userId` null = path globale (wrapper di getServerDefaults, per i caller).
+ * Same `strict` contract as getServerDefaultsChecked.
  */
-export async function getServerDefaultsForUser(userId: string | null | undefined): Promise<ServerDefaults> {
-  if (!userId) return getServerDefaultsChecked()
+export async function getServerDefaultsForUser(
+  userId: string | null | undefined,
+  options?: { strict?: boolean },
+): Promise<ServerDefaults> {
+  if (!userId) return getServerDefaultsChecked(options)
   assertValidUserId(userId)
-  const loaded = await loadUserDefaultsChecked(userId)
-  return { ...ENV_DEFAULTS, ...loaded }
+  // Taken before the load: an expired entry is dropped while reading.
+  const lastKnown = userDefaultsCache.get(userId)?.defaults
+  try {
+    return { ...ENV_DEFAULTS, ...(await loadUserDefaultsChecked(userId)) }
+  } catch (error) {
+    if (options?.strict || !(error instanceof StorageReadError)) throw error
+    return { ...ENV_DEFAULTS, ...lastKnown }
+  }
 }
 
 export async function setServerDefaultsForUser(userId: string, d: ServerDefaults): Promise<void> {

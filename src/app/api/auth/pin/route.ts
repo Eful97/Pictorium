@@ -15,6 +15,7 @@ import {
 } from "@/lib/pin-auth"
 import { isSameOrigin, originMismatchResponse, checkAdminToken, hasAdminTokenConfigured, hasValidAdminTokenHeader } from "@/lib/auth"
 import { isMultiUserEnabled } from "@/lib/user-auth"
+import { StorageReadError, storageUnavailableResponse } from "@/lib/storage-read-error"
 import { createLogger } from "@/lib/logger"
 import { rateLimit, rateLimitKey, rateLimitResponse } from "@/lib/rate-limit"
 import { readJsonBody, BodyTooLargeError, DEFAULT_MAX_BODY_BYTES } from "@/lib/read-body"
@@ -29,7 +30,7 @@ function pinLockedResponse(retryAfterSec: number): Response {
   )
 }
 
-export async function GET(req: NextRequest) {
+async function handleGet(req: NextRequest) {
   const hasPin = await hasPinConfigured()
   const authenticated = hasPin ? await verifySessionFromRequest(req) : true
   // Flag pubblico (solo booleano, come hasInstanceKeys in /api/defaults): dice
@@ -39,7 +40,7 @@ export async function GET(req: NextRequest) {
   return Response.json({ hasPin, authenticated, hasAdminToken: hasAdminTokenConfigured() })
 }
 
-export async function POST(req: NextRequest) {
+async function handlePost(req: NextRequest) {
   const rl = await rateLimit(rateLimitKey(req), "auth-pin")
   if (!rl.ok) return rateLimitResponse(rl.retAfter)
   if (!isSameOrigin(req)) return originMismatchResponse()
@@ -88,7 +89,7 @@ export async function POST(req: NextRequest) {
   })
 }
 
-export async function PUT(req: NextRequest) {
+async function handlePut(req: NextRequest) {
   const rl = await rateLimit(rateLimitKey(req), "auth-pin")
   if (!rl.ok) return rateLimitResponse(rl.retAfter)
   if (!isSameOrigin(req)) return originMismatchResponse()
@@ -186,7 +187,7 @@ export async function PUT(req: NextRequest) {
   })
 }
 
-export async function DELETE(req: NextRequest) {
+async function handleDelete(req: NextRequest) {
   const rl = await rateLimit(rateLimitKey(req), "auth-pin")
   if (!rl.ok) return rateLimitResponse(rl.retAfter)
   if (!isSameOrigin(req)) return originMismatchResponse()
@@ -225,3 +226,20 @@ export async function DELETE(req: NextRequest) {
     },
   })
 }
+
+/** Unreadable security config: 503, never "no PIN set" (see readSecurityConfig). */
+function guarded(handler: (req: NextRequest) => Promise<Response>) {
+  return async (req: NextRequest): Promise<Response> => {
+    try {
+      return await handler(req)
+    } catch (e) {
+      if (e instanceof StorageReadError) return storageUnavailableResponse()
+      throw e
+    }
+  }
+}
+
+export const GET = guarded(handleGet)
+export const POST = guarded(handlePost)
+export const PUT = guarded(handlePut)
+export const DELETE = guarded(handleDelete)

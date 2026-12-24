@@ -154,7 +154,7 @@ describe("PUT /api/defaults", () => {
     ]
     const putRes = await PUT(mockPutRequest({ customCatalogs: catalogs }) as unknown as NextRequest)
     expect(putRes.status).toBe(200)
-    const getRes = await GET(new Request("http://localhost:3000/api/defaults", { headers: { "x-real-ip": testClientIp } }) as unknown as NextRequest)
+    const getRes = await GET(new Request("http://localhost:3000/api/defaults", { headers: { "x-real-ip": testClientIp, "x-admin-token": TEST_ADMIN_TOKEN } }) as unknown as NextRequest)
     const data = await getRes.json()
     expect(data.customCatalogs?.[0]).toMatchObject({ datasetId: "ds_abc123" })
   })

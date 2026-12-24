@@ -6,6 +6,8 @@ import { DATA_DIR } from "@/lib/data-dir"
 import { createLogger } from "@/lib/logger"
 import { envWithFallback } from "@/lib/env-compat"
 import { getKv, getStorageMode } from "@/lib/kv"
+import { atomicWriteFile } from "@/lib/atomic-write"
+import { StorageReadError } from "@/lib/storage-read-error"
 import { hashSecretWithSalt, hexEqual, PasswordHashBusyError, scryptHex } from "@/lib/password-hash"
 
 const log = createLogger("pin-auth")
@@ -86,6 +88,16 @@ export function _resetPinCache(): void {
   cacheAt = 0
 }
 
+function assertSecurityConfig(value: unknown): SecurityConfig {
+  if (typeof value !== "object" || value === null || Array.isArray(value)) throw new Error("Invalid security config")
+  return value as SecurityConfig
+}
+
+/**
+ * Throws StorageReadError when the config cannot be read: "unreadable" must
+ * never look like "no PIN set", or anyone could claim the instance during a
+ * storage outage.
+ */
 export async function readSecurityConfig(): Promise<SecurityConfig> {
   const now = Date.now()
   if (cachedConfig && now - cacheAt < CACHE_TTL_MS) {
@@ -95,12 +107,12 @@ export async function readSecurityConfig(): Promise<SecurityConfig> {
   if (isKvMode()) {
     try {
       const data = await getKv().get<SecurityConfig>(KV_KEY)
-      cachedConfig = data ?? {}
+      cachedConfig = assertSecurityConfig(data ?? {})
       cacheAt = now
       return cachedConfig
     } catch (err) {
       log.error("Failed to read security config from KV", { err })
-      return {}
+      throw new StorageReadError("security settings", err)
     }
   }
 
@@ -112,12 +124,12 @@ export async function readSecurityConfig(): Promise<SecurityConfig> {
       return cachedConfig
     }
     const raw = await fs.readFile(file, "utf-8")
-    cachedConfig = JSON.parse(raw) as SecurityConfig
+    cachedConfig = assertSecurityConfig(JSON.parse(raw))
     cacheAt = now
     return cachedConfig
   } catch (err) {
     log.error("Failed to read security config from file", { err })
-    return {}
+    throw new StorageReadError("security settings", err)
   }
 }
 
@@ -135,7 +147,7 @@ export function readSecurityConfigSync(): SecurityConfig {
         return cachedConfig
       }
       const raw = readFileSync(file, "utf-8")
-      cachedConfig = JSON.parse(raw) as SecurityConfig
+      cachedConfig = assertSecurityConfig(JSON.parse(raw))
       cacheAt = now
       return cachedConfig
     } catch {
@@ -187,9 +199,8 @@ export async function writeSecurityConfig(config: SecurityConfig): Promise<void>
     const dataDir = getDataDir()
     const file = getSecurityFile()
     await fs.mkdir(dataDir, { recursive: true })
-    const tmp = `${file}.tmp.${Date.now()}`
-    await fs.writeFile(tmp, JSON.stringify(updated, null, 2), "utf-8")
-    await fs.rename(tmp, file)
+    // Holds the session secret: owner-only, like the other credential files.
+    await atomicWriteFile(file, JSON.stringify(updated, null, 2), { mode: 0o600 })
     cachedConfig = updated
     cacheAt = Date.now()
   } catch (err) {
@@ -304,9 +315,7 @@ async function writePinFails(state: PinFailState): Promise<void> {
       return
     }
     await fs.mkdir(getDataDir(), { recursive: true })
-    const tmp = `${pinFailsFile()}.tmp.${Date.now()}`
-    await fs.writeFile(tmp, JSON.stringify(state), "utf-8")
-    await fs.rename(tmp, pinFailsFile())
+    await atomicWriteFile(pinFailsFile(), JSON.stringify(state), { mode: 0o600 })
   } catch (err) {
     log.error("Failed to persist PIN failure counter", { err })
   }
@@ -417,7 +426,13 @@ export function extractSessionToken(request: Request): string | null {
   if (!cookieHeader) return null
 
   const match = cookieHeader.match(new RegExp(`(?:^|;\\s*)${PIN_COOKIE_NAME}=([^;]+)`))
-  return match ? decodeURIComponent(match[1]) : null
+  if (!match) return null
+  try {
+    return decodeURIComponent(match[1])
+  } catch {
+    // Malformed escape: hand back the raw value, its signature will not verify.
+    return match[1]
+  }
 }
 
 export async function verifySessionFromRequest(request: Request): Promise<boolean> {

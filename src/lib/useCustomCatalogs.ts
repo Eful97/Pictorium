@@ -76,6 +76,14 @@ export function useCustomCatalogs(
   const [catalogShowEmojis, setCatalogShowEmojisState] = useState(true)
   const [hideUnreleasedMovies, setHideUnreleasedMoviesState] = useState(false)
   const lastSyncRef = useRef<string>("")
+  // What this device knows about the server's custom list: "unknown" until a
+  // GET succeeds, "hidden" when the server withholds it from a locked browser
+  // (`customCatalogsHidden`). In both states the list must not be saved back
+  // as if it were complete — see the PUT below.
+  const serverCustomsRef = useRef<"unknown" | "hidden" | "known">("unknown")
+  // Hidden on a device with no list of its own: once unlocked, merge instead of
+  // letting entries added meanwhile replace the server list.
+  const mergeCustomsRef = useRef(false)
   const pendingRef = useRef("")
   const [syncAttempt, setSyncAttempt] = useState(0)
   // Bumped on every acknowledged catalog PUT so rank consumers (badge,
@@ -136,6 +144,13 @@ export function useCustomCatalogs(
       .then((r) => (r.ok ? r.json() : null))
       .then((data) => {
         if (!data) return
+        // A late locked answer never downgrades an unlocked one.
+        const customsHidden = data.customCatalogsHidden === true
+        if (customsHidden && serverCustomsRef.current === "known") return
+        if (customsHidden && serverCustomsRef.current === "unknown") mergeCustomsRef.current = !savedCustomCats
+        // Local additions held back while hidden still have to be saved.
+        if (!customsHidden && serverCustomsRef.current === "hidden") setSyncAttempt((n) => n + 1)
+        serverCustomsRef.current = customsHidden ? "hidden" : "known"
         const serverStreaming = sanitizeGenericStreamingSelections(data.streamingSelections)
         lastSyncRef.current = JSON.stringify({
           customCatalogs: data.customCatalogs ?? [],
@@ -150,7 +165,15 @@ export function useCustomCatalogs(
           seasonalChristmasKeywords: sanitizeSeasonalCustomKeywords(data.seasonalChristmasKeywords),
           streamingSelections: serverStreaming ? toPersistedSelections(serverStreaming) : undefined,
         })
-        if (Array.isArray(data.customCatalogs) && !savedCustomCats) {
+        if (Array.isArray(data.customCatalogs) && mergeCustomsRef.current) {
+          mergeCustomsRef.current = false
+          const serverList: CustomCatalogConfig[] = data.customCatalogs
+          setCustomCatalogsState((prev) => {
+            const next = [...serverList, ...prev.filter((c) => !serverList.some((s) => s.id === c.id))]
+            safeSetItem("pictorium_custom_catalogs", JSON.stringify(next))
+            return next
+          })
+        } else if (Array.isArray(data.customCatalogs) && !savedCustomCats) {
           setCustomCatalogsState((prev) => {
             if (prev.length === 0) {
               safeSetItem("pictorium_custom_catalogs", JSON.stringify(data.customCatalogs))
@@ -259,6 +282,7 @@ export function useCustomCatalogs(
           try {
             const serverCatalogEmpty =
               data.streamingSelections === undefined &&
+              !customsHidden &&
               (!Array.isArray(data.customCatalogs) || data.customCatalogs.length === 0) &&
               (!Array.isArray(data.disabledCatalogIds) || data.disabledCatalogIds.length === 0) &&
               (!Array.isArray(data.homeDisabledCatalogIds) || data.homeDisabledCatalogIds.length === 0) &&
@@ -441,8 +465,16 @@ export function useCustomCatalogs(
   // Post-unlock: ricarica i cataloghi del namespace senza refresh pagina.
   useEffect(() => {
     const onUnlock = () => { refreshCatalogsFromServer(); setSyncAttempt((n) => n + 1) }
+    // Instance unlock (PIN or admin token): the first GET may have been locked.
+    const onInstanceUnlock = (e: Event) => {
+      if ((e as CustomEvent<{ unlocked?: boolean }>).detail?.unlocked && serverCustomsRef.current !== "known") onUnlock()
+    }
     window.addEventListener(USER_UNLOCK_EVENT, onUnlock)
-    return () => window.removeEventListener(USER_UNLOCK_EVENT, onUnlock)
+    window.addEventListener("pictorium:pin-change", onInstanceUnlock)
+    return () => {
+      window.removeEventListener(USER_UNLOCK_EVENT, onUnlock)
+      window.removeEventListener("pictorium:pin-change", onInstanceUnlock)
+    }
   }, [refreshCatalogsFromServer])
 
   // Keep the latest desired payload separate from the last acknowledged PUT.
@@ -472,14 +504,25 @@ export function useCustomCatalogs(
             return
           }
           if (pendingRef.current !== payloadStr) return
+          // Never save a list this device has not seen in full: hidden, or a
+          // failed GET with nothing local (an explicitly emptied list is saved
+          // in localStorage and still goes through).
+          const payload = JSON.parse(payloadStr) as { customCatalogs?: unknown[] }
+          const omitCustoms = serverCustomsRef.current === "hidden" || (
+            serverCustomsRef.current === "unknown" &&
+            payload.customCatalogs?.length === 0 &&
+            safeGetItem("pictorium_custom_catalogs") === null
+          )
+          if (omitCustoms) delete payload.customCatalogs
           const res = await userFetch("/api/defaults", {
             method: "PUT",
             headers: { "Content-Type": "application/json" },
-            body: payloadStr,
+            body: omitCustoms ? JSON.stringify(payload) : payloadStr,
             signal: AbortSignal.timeout(15000),
           })
           if (!res.ok) throw new Error("HTTP " + res.status)
-          lastSyncRef.current = payloadStr
+          // An omitted list was not saved: only an empty one counts as in sync.
+          lastSyncRef.current = omitCustoms ? JSON.stringify({ customCatalogs: [], ...payload }) : payloadStr
           setCatalogsSyncNonce((n) => n + 1)
           if (pendingRef.current !== payloadStr) setSyncAttempt((n) => n + 1)
           else settleSyncWaiters(true)
@@ -495,7 +538,7 @@ export function useCustomCatalogs(
       })
     }, 400)
     return () => clearTimeout(timer)
-  }, [payloadStr, syncAttempt, hydrated, settleSyncWaiters])
+  }, [payloadStr, syncAttempt, hydrated, settleSyncWaiters, safeGetItem])
 
   const setCustomCatalogs = useCallback((catalogs: CustomCatalogConfig[]) => {
     setCustomCatalogsState(catalogs)

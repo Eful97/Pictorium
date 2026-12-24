@@ -120,7 +120,7 @@ export async function POST(req: NextRequest) {
       async () => {
         // Settings-only records and poster saves share one row: neither write
         // may drop what the other stored.
-        const prev = await getById(newMapping.mediaType, newMapping.tmdbId, scoped)
+        const prev = await getById(newMapping.mediaType, newMapping.tmdbId, scoped, { fresh: true })
         const settings = ["episodeThumbnailStills", "thumbnailRotation", "episodeGroupId", "customPlot"] as const
         let next: Mapping = newMapping
         if (prev && !isPosterMapping(newMapping) && isPosterMapping(prev)) {

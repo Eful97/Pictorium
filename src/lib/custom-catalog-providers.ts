@@ -4,7 +4,7 @@ import { cacheGet, cacheSet } from "@/lib/cache"
 import { combineAbortSignals } from "@/lib/abort-signal"
 import { fetchCustomMDBList, type MDBListEntry } from "@/lib/mdblist"
 import { createLogger } from "@/lib/logger"
-import { isPrivateHost } from "@/lib/safe-remote-fetch"
+import { isPrivateHost, isPrivateIp } from "@/lib/safe-remote-fetch"
 import { detectCatalogProvider, isTraktUserContentUrl } from "./catalog-provider-detect"
 import { parseJWDynamicUrl } from "./catalog-provider-detect"
 import { fetchJWDynamicList } from "./jw-dynamic"
@@ -59,7 +59,7 @@ export async function fetchPinnedProviderUrl(
     // the operator's own choice, so it stays allowed (self-hosted mirror, the
     // E2E mock). Redirect hops never get that trust: a provider-issued 302
     // toward 127.0.0.1/link-local is the actual SSRF vector and stays blocked.
-    if (hop > 0 && isPrivateHost(host)) {
+    if (hop > 0 && (isPrivateHost(host) || isPrivateIp(host))) {
       throw new Error("Blocked provider host")
     }
     const res = await fetch(current, { ...init, redirect: "manual" })
