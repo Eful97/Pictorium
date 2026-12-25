@@ -65,7 +65,7 @@ function miniBody(choice: Choice, skin: CardSkin): ReactNode {
     case "francobollo":
       return <><rect width="48" height="72" fill="#1d2430" /><rect x="2.5" y="2.5" width="43" height="67" fill="#f3ead8" stroke="#1d2430" strokeWidth="2.4" strokeLinecap="round" strokeDasharray="0 3.67" /><rect x="6.5" y="6.5" width="35" height="46" fill={ART} />{num(9, 20, 14)}{line(13, 56, 22, "#1d1712", 4)}{line(16, 63, 16, "#8a7f6c")}</>
     case "strappo":
-      return <><rect width="48" height="72" fill={ART} /><path d="M0 52L5 50L9 52L15 48L21 50L27 46L33 48L40 44L48 46V72H0Z" fill="#fff" /><path d="M0 54L5 52L9 54L15 50L21 52L27 48L33 50L40 46L48 48V72H0Z" fill="#1d2430" />{num(3, 69, 17)}{line(18, 58, 25, "#fff", 4)}{line(18, 65, 16, "#94a3b8")}</>
+      return <><rect width="48" height="72" fill={ART} /><path d="M0 52L5 50L9 52L15 48L21 50L27 46L33 48L40 44L48 46V72H0Z" fill="#fff" /><path d="M0 54L5 52L9 54L15 50L21 52L27 48L33 50L40 46L48 48V72H0Z" fill="#efe7d6" />{num(3, 69, 17, "#1d1712")}{line(18, 58, 25, "#1d1712", 4)}{line(18, 65, 16, "#b4532f")}</>
     case "vinile":
       return <><rect width="48" height="72" fill="#3a4a63" /><circle cx="24" cy="25" r="22" fill="#0c0b0d" /><circle cx="24" cy="25" r="19" fill="none" stroke="#fff" strokeOpacity=".3" strokeWidth=".6" /><circle cx="24" cy="25" r="15.5" fill={ART} /><circle cx="39" cy="42" r="6" fill="#f6d67a" />{line(9, 54, 30, "#fff", 5)}{line(14, 64, 20, "#94a3b8")}</>
   }
