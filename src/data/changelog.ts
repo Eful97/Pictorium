@@ -30,6 +30,16 @@ export interface ChangelogRelease {
  *  (which bumps on every commit and would leave the dot permanently on). */
 export const CHANGELOG: ChangelogRelease[] = [
   {
+    version: "2.0.8",
+    date: "2026-12-25",
+    title: "Release 2.0.8",
+    items: [
+      { type: "perf", text: "Posters in the Player, Museum, Triptych, Arch, Manifesto and Film layouts are now created much faster" },
+      { type: "perf", text: "Ranked posters in the Card and Fresh layouts are now created faster" },
+      { type: "fix", text: "Card posters now keep the original quality of the artwork, which was being compressed one extra time" },
+    ],
+  },
+  {
     version: "2.0.7",
     date: "2026-12-24",
     title: "Release 2.0.7",
