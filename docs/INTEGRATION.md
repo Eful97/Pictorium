@@ -87,7 +87,7 @@ GET {yourInstanceUrl}/api/thumbnail/tv/{tmdbId}/season/{season}/episode/{episode
 - Other query params: `w` (`160|320|480|640|768|1280`, default `320`),
   `badges=both|vote|custom` (default `both`), `blur=0|1|true|false` (default
   off), `source=tmdb|imdb` (default `imdb`). The Miniature settings saved in
-  Pictorium (`bstyle`, `anchor`, `ox`/`oy`, `bscale`, `blur`, `source`,
+  Pictorium (`tlayout`, `bstyle`, `anchor`, `ox`/`oy`, `bscale`, `blur`, `source`,
   `rotate`) apply to the `u=` namespace when the pattern omits them (explicit
   query params always win); a space with no saved values keeps the historical
   defaults byte-for-byte.

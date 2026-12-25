@@ -1768,5 +1768,10 @@
   "ui.presetWizardWhatQual": "les badges de qualité",
   "ui.presetWizardWhatAge": "le badge d'âge",
   "ui.presetWizardWhatNet": "le logo du réseau",
-  "ui.presetWizardSaveError": "Impossible d'enregistrer le préréglage. Vérifiez que votre espace est déverrouillé."
+  "ui.presetWizardSaveError": "Impossible d'enregistrer le préréglage. Vérifiez que votre espace est déverrouillé.",
+  "ui.thumbnailLayoutVoto": "Grande note",
+  "ui.thumbnailLayoutSegnalibro": "Marque-page",
+  "ui.thumbnailLayoutFilo": "Ligne",
+  "ui.thumbnailLayoutAngolo": "Coin",
+  "ui.thumbnailLayoutHint": "La note et l'étiquette filler sont en haut à gauche, loin des textes que Nuvio écrit sur l'image. Le style et la position des badges ne s'appliquent pas ici."
 }

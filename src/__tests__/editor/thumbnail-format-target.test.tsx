@@ -225,6 +225,24 @@ describe("settings format target: thumbnail", () => {
     expect(paramsOf(thumbnail!).get("still")).toBe(THUMBNAIL_PREVIEW_SAMPLE_STILL)
   })
 
+  it("a layout reaches the preview and hides the controls it ignores", async () => {
+    mountPanel()
+    await openBadgeTab()
+    fireEvent.click(screen.getByTestId("format-target-thumbnail"))
+    await settle()
+    await enableThumbnailBadges()
+    expect(paramsOf(lastThumbnailUrl()!).get("tlayout")).toBe("standard")
+    const ignored = ["badge-style", "filler-style", "position"].map((id) => screen.getByTestId(`thumbnail-control-${id}`))
+    for (const control of ignored) expect(control).toBeVisible()
+
+    fireEvent.click(screen.getByTestId("thumbnail-layout-filo"))
+    await settle()
+    expect(screen.getByTestId("thumbnail-layout-filo")).toHaveAttribute("aria-checked", "true")
+    expect(paramsOf(lastThumbnailUrl()!).get("tlayout")).toBe("filo")
+    for (const control of ignored) expect(control).not.toBeVisible()
+    for (const id of ["provider", "filler-badge", "blur"]) expect(screen.getByTestId(`thumbnail-control-${id}`)).toBeVisible()
+  })
+
   it("master OFF shows the raw still and hides every sub-option; ON restores badges", async () => {
     mountPanel()
     await openBadgeTab()
@@ -342,7 +360,7 @@ describe("settings format target: thumbnail", () => {
     expect(screen.getByTestId("thumbnail-position-hint")).toHaveTextContent(/Trascina/)
   })
 
-  it("shows only the seven thumbnail controls and restores poster panels", async () => {
+  it("shows only the eight thumbnail controls and restores poster panels", async () => {
     mountPanel()
     await openBadgeTab()
     fireEvent.click(screen.getByTestId("format-target-thumbnail"))
@@ -352,6 +370,7 @@ describe("settings format target: thumbnail", () => {
     const section = screen.getByTestId("thumbnail-settings")
     expect(section).toBeVisible()
     for (const id of [
+      "layout",
       "badge-style",
       "provider",
       "filler-badge",
@@ -362,7 +381,7 @@ describe("settings format target: thumbnail", () => {
     ]) {
       expect(screen.getByTestId(`thumbnail-control-${id}`)).toBeVisible()
     }
-    expect(within(section).getAllByTestId(/^thumbnail-control-/)).toHaveLength(7)
+    expect(within(section).getAllByTestId(/^thumbnail-control-/)).toHaveLength(8)
     // Scale is locked to the standard 100: no scale control for thumbnails.
     expect(THUMBNAIL_BADGE_SCALE).toBe(100)
     expect(within(section).queryByText("ui.scale")).toBeNull()

@@ -5,6 +5,7 @@ import { ExternalLink, Image as ImageIcon } from "lucide-react"
 import { useT } from "@/lib/contexts/TranslationContext"
 import { usePosterEditor } from "@/lib/contexts/PosterEditorContext"
 import { RatingSourceIcon } from "@/components/RatingSourceIcon"
+import { ThumbnailLayoutPicker } from "@/components/ThumbnailLayoutPicker"
 import { Toggle } from "@/components/Toggle"
 import { fetchServerStatus } from "@/lib/guest-guard"
 import {
@@ -83,7 +84,8 @@ const CHOICE_OFF = "bg-white/[0.03] border-white/10 text-zinc-300 hover:bg-white
  * ranking/extra, gradient, Fresh/Card layout, coming soon, ...) stay in the
  * poster panels and are hidden whenever this section is active.
  *
- * Applicable controls (<=6, one row each):
+ * Applicable controls (one row each):
+ * - layout                     → real: standard or a fixed composition (`tlayout`)
  * - vote badge style           → real: chip grid, poster styles + brand/naked/score/circle (`bstyle`)
  * - vote provider source       → real: IMDb|TMDB|both|Series Graph logo switch (`source`)
  * - spoiler blur               → real: maps to /api/thumbnail `blur`
@@ -127,6 +129,8 @@ export function ThumbnailSettingsSection({ active }: { active: boolean }) {
     return () => { live = false }
   }, [])
   const isSeriesGraph = seriesGraphAvailable === true && ed.thumbnailVoteSource === "seriesgraph"
+  // A fixed layout decides look and place: the controls it ignores disappear.
+  const freeBadges = ed.defaultThumbnailLayout === "standard"
   const positionHintId = "thumbnail-position-hint"
   // Cornice pila attiva: ancora/offset/scala sono definiti dalla cornice (il server li ignora).
   const stackFramed = ed.defaultThumbnailStackFrame !== null
@@ -165,6 +169,11 @@ export function ThumbnailSettingsSection({ active }: { active: boolean }) {
           hidden={!ed.defaultEpisodeThumbnails}
           className={ed.defaultEpisodeThumbnails ? "space-y-2.5" : "hidden"}
         >
+          <div data-testid="thumbnail-control-layout" className="space-y-2">
+            <span className={`${LABEL_CLASS} block`}>{t("ui.layoutSection")}</span>
+            <ThumbnailLayoutPicker value={ed.defaultThumbnailLayout} onChange={ed.setDefaultThumbnailLayout} />
+          </div>
+
           {/* 2. Vote badge style: ONE chip grid (no dropdown). Classic poster
               styles first, then a divider and the thumbnail-only ones that
               carry the brand mark or the score colour. */}
@@ -172,8 +181,9 @@ export function ThumbnailSettingsSection({ active }: { active: boolean }) {
               but cannot be picked. */}
           <fieldset
             data-testid="thumbnail-control-badge-style"
+            hidden={!freeBadges}
             disabled={isSeriesGraph}
-            className={`space-y-2 ${isSeriesGraph ? "opacity-40 [&_button]:cursor-not-allowed" : ""}`}
+            className={`${freeBadges ? "space-y-2" : "hidden"} ${isSeriesGraph ? "opacity-40 [&_button]:cursor-not-allowed" : ""}`}
           >
             <legend className={LABEL_CLASS}>{t("ui.styleGenreBadge")}</legend>
             <div
@@ -289,7 +299,7 @@ export function ThumbnailSettingsSection({ active }: { active: boolean }) {
           {/* 4b. Filler banner layout: explicit user choice (corner chip vs
               full-width strip). Persisted like every other Miniature default
               and carried by the preview + /meta compositor URL. */}
-          <div data-testid="thumbnail-control-filler-style" className={ROW_CLASS}>
+          <div data-testid="thumbnail-control-filler-style" hidden={!freeBadges} className={freeBadges ? ROW_CLASS : "hidden"}>
             <span className={LABEL_CLASS}>{t("ui.thumbnailFillerStyle")}</span>
             <select
               data-testid="thumbnail-filler-style-select"
@@ -324,9 +334,10 @@ export function ThumbnailSettingsSection({ active }: { active: boolean }) {
               handles (`bscale`), so no numeric scale control exists here. */}
           <fieldset
             data-testid="thumbnail-control-position"
+            hidden={!freeBadges}
             aria-describedby={positionHintId}
             disabled={stackFramed}
-            className="space-y-2 pt-2.5 border-t border-white/[0.06] disabled:opacity-50"
+            className={freeBadges ? "space-y-2 pt-2.5 border-t border-white/[0.06] disabled:opacity-50" : "hidden"}
           >
             <legend className="text-xs font-semibold text-zinc-200 px-0">
               {t("ui.badgePosition")}
@@ -359,7 +370,7 @@ export function ThumbnailSettingsSection({ active }: { active: boolean }) {
               {t("ui.thumbnailBadgePositionHint")}
             </p>
           </fieldset>
-          {stackFramed && (
+          {freeBadges && stackFramed && (
             <div data-testid="thumbnail-stack-frame-lock" className="flex items-center gap-2 px-0.5">
               <p className="text-[11px] text-muted italic leading-tight">{t("ui.badgeFrameLockedCaption")}</p>
               <button

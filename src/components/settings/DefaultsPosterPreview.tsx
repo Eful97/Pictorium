@@ -580,6 +580,7 @@ export function DefaultsPosterPreview({ compact, floating, suspended, previewSha
             sampleFiller: ed.defaultThumbnailFillerBadge,
             fillerStyle: ed.defaultThumbnailFillerStyle,
             stackFrame: ed.defaultThumbnailStackFrame,
+            layout: ed.defaultThumbnailLayout,
             fillerFrame: ed.defaultThumbnailFillerFrame,
             fillerLang: lang,
             // Same badge mode /meta emits (`both`): the thumbnail compositor is
@@ -719,6 +720,7 @@ export function DefaultsPosterPreview({ compact, floating, suspended, previewSha
     ed.defaultThumbnailFillerStyle,
     ed.defaultLogoShadow,
     ed.defaultThumbnailStackFrame,
+    ed.defaultThumbnailLayout,
     ed.defaultThumbnailFillerFrame,
     previewFamily,
     retryNonce,

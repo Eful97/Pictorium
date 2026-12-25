@@ -1765,5 +1765,10 @@
   "ui.presetWizardWhatQual": "lencana kualiti",
   "ui.presetWizardWhatAge": "lencana umur",
   "ui.presetWizardWhatNet": "logo rangkaian",
-  "ui.presetWizardSaveError": "Tidak dapat menyimpan pratetap. Semak sama ada ruang anda telah dibuka kunci."
+  "ui.presetWizardSaveError": "Tidak dapat menyimpan pratetap. Semak sama ada ruang anda telah dibuka kunci.",
+  "ui.thumbnailLayoutVoto": "Skor besar",
+  "ui.thumbnailLayoutSegnalibro": "Penanda buku",
+  "ui.thumbnailLayoutFilo": "Garisan",
+  "ui.thumbnailLayoutAngolo": "Penjuru",
+  "ui.thumbnailLayoutHint": "Skor dan label filler berada di kiri atas, jauh daripada teks yang ditulis Nuvio pada imej. Gaya dan kedudukan lencana tidak terpakai di sini."
 }

@@ -1768,5 +1768,10 @@
   "ui.presetWizardWhatQual": "شارات الجودة",
   "ui.presetWizardWhatAge": "شارة الفئة العمرية",
   "ui.presetWizardWhatNet": "شعار الشبكة",
-  "ui.presetWizardSaveError": "تعذّر حفظ الإعداد المسبق. تحقق من أن مساحتك مفتوحة."
+  "ui.presetWizardSaveError": "تعذّر حفظ الإعداد المسبق. تحقق من أن مساحتك مفتوحة.",
+  "ui.thumbnailLayoutVoto": "تقييم كبير",
+  "ui.thumbnailLayoutSegnalibro": "إشارة مرجعية",
+  "ui.thumbnailLayoutFilo": "خط",
+  "ui.thumbnailLayoutAngolo": "زاوية",
+  "ui.thumbnailLayoutHint": "يظهر التقييم وملصق الفيلر أعلى اليسار، بعيدًا عن النصوص التي يكتبها Nuvio على الصورة. لا يُطبَّق هنا نمط الشارات ولا موضعها."
 }

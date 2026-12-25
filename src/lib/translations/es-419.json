@@ -1768,5 +1768,10 @@
   "ui.presetWizardWhatQual": "las insignias de calidad",
   "ui.presetWizardWhatAge": "la insignia de edad",
   "ui.presetWizardWhatNet": "el logo de la red",
-  "ui.presetWizardSaveError": "No se pudo guardar el preajuste. Verifica que tu espacio esté desbloqueado."
+  "ui.presetWizardSaveError": "No se pudo guardar el preajuste. Verifica que tu espacio esté desbloqueado.",
+  "ui.thumbnailLayoutVoto": "Nota grande",
+  "ui.thumbnailLayoutSegnalibro": "Marcador",
+  "ui.thumbnailLayoutFilo": "Línea",
+  "ui.thumbnailLayoutAngolo": "Esquina",
+  "ui.thumbnailLayoutHint": "La nota y la etiqueta de relleno van arriba a la izquierda, lejos de los textos que Nuvio escribe sobre la imagen. El estilo y la posición de los badges no se aplican aquí."
 }

@@ -1768,5 +1768,10 @@
   "ui.presetWizardWhatQual": "kvalitetsmärkena",
   "ui.presetWizardWhatAge": "åldersmärket",
   "ui.presetWizardWhatNet": "nätverkslogotypen",
-  "ui.presetWizardSaveError": "Det gick inte att spara förinställningen. Kontrollera att ditt utrymme är upplåst."
+  "ui.presetWizardSaveError": "Det gick inte att spara förinställningen. Kontrollera att ditt utrymme är upplåst.",
+  "ui.thumbnailLayoutVoto": "Stort betyg",
+  "ui.thumbnailLayoutSegnalibro": "Bokmärke",
+  "ui.thumbnailLayoutFilo": "Linje",
+  "ui.thumbnailLayoutAngolo": "Hörn",
+  "ui.thumbnailLayoutHint": "Betyget och filleretiketten sitter uppe till vänster, borta från texten som Nuvio skriver på bilden. Märkenas stil och position gäller inte här."
 }

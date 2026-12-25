@@ -11,7 +11,7 @@ import type { StreamQuality } from "@/lib/quality-tiers"
 import type { SashBucket } from "@/lib/badge-priority"
 import type { QualityMarkId } from "@/lib/quality-badge-pack"
 import { isQualityMarkId } from "@/lib/quality-badge-pack"
-import { isBadgeStyle, isRankingBadgeStyle, isQualityBadgeStyle, isBadgeFont, isAwardBadgeMode, type QualityGroupLayout } from "@/lib/badge-styles"
+import { isBadgeStyle, isRankingBadgeStyle, isQualityBadgeStyle, isBadgeFont, isAwardBadgeMode, type QualityGroupLayout, type ThumbnailLayout } from "@/lib/badge-styles"
 import type { DateFormat } from "@/lib/release-badge"
 import type { ImageQuality } from "@/lib/image-quality"
 import type { RetiredBadgeFamilyBindings } from "@/lib/types"
@@ -396,6 +396,8 @@ export interface ServerDefaults extends BadgeGeometryFields<number, number | nul
    * Unknown values fail closed to `corner` at every read.
    */
   thumbnailFillerStyle?: "corner" | "strip" | "notch"
+  /** Whole-thumbnail layout (`tlayout`): absent or `standard` = free badges. */
+  thumbnailLayout?: ThumbnailLayout
   /** Cornici miniatura (`x,y,w,h` permille, "0" = nessuna): pila voto/custom e chip filler (corner). */
   thumbnailStackFrame?: string | null
   thumbnailFillerFrame?: string | null
@@ -563,6 +565,7 @@ const CATALOG_ONLY_DEFAULTS = [
   "thumbnailRotation",
   "thumbnailFillerBadge",
   "thumbnailFillerStyle",
+  "thumbnailLayout",
   "thumbnailStackFrame",
   "thumbnailFillerFrame",
   "seasonalHalloweenKeywords",

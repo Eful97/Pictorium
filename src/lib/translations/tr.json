@@ -1768,5 +1768,10 @@
   "ui.presetWizardWhatQual": "kalite rozetleri",
   "ui.presetWizardWhatAge": "yaş rozeti",
   "ui.presetWizardWhatNet": "ağ logosu",
-  "ui.presetWizardSaveError": "Ön ayar kaydedilemedi. Alanının kilidinin açık olduğunu kontrol et."
+  "ui.presetWizardSaveError": "Ön ayar kaydedilemedi. Alanının kilidinin açık olduğunu kontrol et.",
+  "ui.thumbnailLayoutVoto": "Büyük puan",
+  "ui.thumbnailLayoutSegnalibro": "Yer imi",
+  "ui.thumbnailLayoutFilo": "Çizgi",
+  "ui.thumbnailLayoutAngolo": "Köşe",
+  "ui.thumbnailLayoutHint": "Puan ve filler etiketi, Nuvio'nun görselin üzerine yazdığı metinlerden uzakta, sol üstte durur. Rozet stili ve konumu burada geçerli değildir."
 }

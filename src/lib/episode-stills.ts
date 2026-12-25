@@ -11,6 +11,7 @@ import { canonicalBadgeFrameParam } from "@/lib/badge-frame"
 // Type-only: erased at build time, so this leaf keeps its runtime freedom from
 // the server-only renderer (sharp) while reusing its canonical enums.
 import { RENDER_VERSION } from "@/lib/render-version"
+import type { ThumbnailLayout } from "@/lib/badge-styles"
 import type {
   ThumbnailBadgeAnchor,
   ThumbnailBadgeStyle,
@@ -177,6 +178,8 @@ export interface EpisodeThumbnailUrlInput {
   readonly fillerStyle?: EpisodeFillerStyle | null
   /** Cornici miniatura (`x,y,w,h` permille, "0"/assente = nessuna). `ffr` viaggia solo con `fill`. */
   readonly stackFrame?: string | null
+  /** Whole-thumbnail layout (`tlayout`); absent = the space default resolved by the route. */
+  readonly layout?: ThumbnailLayout
   readonly fillerFrame?: string | null
   /**
    * Banner label locale (`flang`), emitted only together with `filler`.
@@ -230,6 +233,7 @@ export function buildEpisodeThumbnailUrl(input: EpisodeThumbnailUrlInput): strin
   if (input.badgeScale !== undefined) params.set("bscale", String(Math.round(input.badgeScale)))
   if (input.voteSource !== undefined) params.set("source", input.voteSource)
   // OFF is the default: no blur param at all (byte-identical plain still).
+  if (input.layout !== undefined) params.set("tlayout", input.layout)
   if (input.blur) params.set("blur", "1")
   // Daily rotation: ON only, absence keeps the fixed-still URL unchanged.
   if (input.rotation) params.set("rotate", "1")

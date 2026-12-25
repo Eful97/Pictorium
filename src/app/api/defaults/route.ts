@@ -18,7 +18,7 @@ const PRE_EFFECTS_SCHEMA = z.string().regex(/^(0|[bgl]{1,3})$/)
 import { MAX_DISABLED_NETWORKS } from "@/lib/network-keys"
 import { BADGE_STYLES, RANKING_BADGE_STYLES, QUALITY_BADGE_STYLES, AGE_BADGE_STYLES, AWARD_BADGE_MODES, BADGE_FONTS, SEPARATE_RATINGS_STYLES, EXTRA_BADGE_STYLES, EXTRA_BADGE_FOLLOW_RANK } from "@/lib/badge-styles"
 import { POSTER_LAYOUTS, POSTER_FRESH_SCOPES, POSTER_OTHER_LAYOUTS, NETWORK_LOGO_POSITIONS, NETWORK_LOGO_STYLES } from "@/lib/types"
-import { QUALITY_GROUP_LAYOUTS, THUMBNAIL_BADGE_STYLES } from "@/lib/badge-styles"
+import { QUALITY_GROUP_LAYOUTS, THUMBNAIL_BADGE_STYLES, THUMBNAIL_LAYOUTS } from "@/lib/badge-styles"
 import { readJsonBody, BodyTooLargeError, DEFAULT_MAX_BODY_BYTES } from "@/lib/read-body"
 import { envWithFallback } from "@/lib/env-compat"
 import { SHAPE_FLAT_TO_LANDSCAPE, snapshotMissingLandscape } from "@/lib/visual-presets"
@@ -246,6 +246,8 @@ const defaultsSchema = z.object({
   // Banner layout for composed episode thumbnails: `corner` (default compact
   // chip, absent render) or `strip` (full-width top plate). Display-only, flat.
   thumbnailFillerStyle: z.enum(["corner", "strip", "notch"]).optional(),
+  // Whole-thumbnail layout (`tlayout`): `standard` = free badges.
+  thumbnailLayout: z.enum(THUMBNAIL_LAYOUTS).optional(),
   // Cornici miniature (permille `x,y,w,h` o "0"): pila voto/custom e chip filler.
   thumbnailStackFrame: frameSlotSchema,
   thumbnailFillerFrame: frameSlotSchema,

@@ -1768,5 +1768,10 @@
   "ui.presetWizardWhatQual": "画質のバッジ",
   "ui.presetWizardWhatAge": "年齢区分のバッジ",
   "ui.presetWizardWhatNet": "ネットワークロゴ",
-  "ui.presetWizardSaveError": "プリセットを保存できません。スペースがロックされていないか確認してください。"
+  "ui.presetWizardSaveError": "プリセットを保存できません。スペースがロックされていないか確認してください。",
+  "ui.thumbnailLayoutVoto": "大きなスコア",
+  "ui.thumbnailLayoutSegnalibro": "しおり",
+  "ui.thumbnailLayoutFilo": "ライン",
+  "ui.thumbnailLayoutAngolo": "コーナー",
+  "ui.thumbnailLayoutHint": "スコアとフィラー表示は左上に置かれ、Nuvio が画像に重ねる文字を避けます。バッジのスタイルと位置はここでは適用されません。"
 }

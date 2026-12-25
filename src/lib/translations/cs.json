@@ -1768,5 +1768,10 @@
   "ui.presetWizardWhatQual": "štítky kvality",
   "ui.presetWizardWhatAge": "štítek věkového hodnocení",
   "ui.presetWizardWhatNet": "logo sítě",
-  "ui.presetWizardSaveError": "Předvolbu nelze uložit. Zkontrolujte, zda je váš prostor odemčen."
+  "ui.presetWizardSaveError": "Předvolbu nelze uložit. Zkontrolujte, zda je váš prostor odemčen.",
+  "ui.thumbnailLayoutVoto": "Velké hodnocení",
+  "ui.thumbnailLayoutSegnalibro": "Záložka",
+  "ui.thumbnailLayoutFilo": "Linka",
+  "ui.thumbnailLayoutAngolo": "Roh",
+  "ui.thumbnailLayoutHint": "Hodnocení a štítek filleru jsou vlevo nahoře, mimo texty, které Nuvio píše přes obrázek. Styl a pozice odznaků zde neplatí."
 }

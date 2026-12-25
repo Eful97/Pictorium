@@ -1768,5 +1768,10 @@
   "ui.presetWizardWhatQual": "die Qualitäts-Abzeichen",
   "ui.presetWizardWhatAge": "das Altersabzeichen",
   "ui.presetWizardWhatNet": "das Netzwerk-Logo",
-  "ui.presetWizardSaveError": "Die Voreinstellung konnte nicht gespeichert werden. Prüfe, ob dein Bereich entsperrt ist."
+  "ui.presetWizardSaveError": "Die Voreinstellung konnte nicht gespeichert werden. Prüfe, ob dein Bereich entsperrt ist.",
+  "ui.thumbnailLayoutVoto": "Große Wertung",
+  "ui.thumbnailLayoutSegnalibro": "Lesezeichen",
+  "ui.thumbnailLayoutFilo": "Linie",
+  "ui.thumbnailLayoutAngolo": "Ecke",
+  "ui.thumbnailLayoutHint": "Wertung und Filler-Label sitzen oben links, abseits der Texte, die Nuvio auf das Bild schreibt. Badge-Stil und -Position gelten hier nicht."
 }

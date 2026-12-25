@@ -132,6 +132,17 @@ describe("PUT /api/defaults", () => {
     expect(offBody.thumbnailFillerBadge).toBe(false)
   })
 
+  it("persists the thumbnail layout through PUT and GET, unknown ids are rejected", async () => {
+    process.env.ADMIN_TOKEN = TEST_ADMIN_TOKEN
+    expect(defaultsToPayload({ defaultThumbnailLayout: "filo" } as DefaultsState).thumbnailLayout).toBe("filo")
+    for (const thumbnailLayout of ["angolo", "standard"]) {
+      expect((await PUT(mockPutRequest({ thumbnailLayout }) as unknown as NextRequest)).status).toBe(200)
+      const body = await (await GET(new Request("http://localhost:3000/api/defaults", { headers: { "x-real-ip": testClientIp } }) as unknown as NextRequest)).json()
+      expect(body.thumbnailLayout).toBe(thumbnailLayout)
+    }
+    expect((await PUT(mockPutRequest({ thumbnailLayout: "nope" }) as unknown as NextRequest)).status).toBe(400)
+  })
+
   it("persists the filler banner layout through PUT and GET", async () => {
     process.env.ADMIN_TOKEN = TEST_ADMIN_TOKEN
     expect(defaultsToPayload({ defaultThumbnailFillerStyle: "strip" } as DefaultsState).thumbnailFillerStyle).toBe("strip")
