@@ -1230,6 +1230,7 @@
   "ui.editoriale": "Editoriale",
 
   "ui.credits": "Titoli di coda",
+  "ui.costola": "Costola",
   "ui.sepRings": "Anelli",
   "ui.sepColor": "Colore barra / pill",
   "ui.sepColorAuto": "Automatico",
@@ -1409,6 +1410,7 @@
   "ui.configPresetAuroraDesc": "Badge sfumati su un gradiente tinto e vivace",
   "ui.configPresetCredits": "Credits",
   "ui.configPresetCreditsDesc": "Stile titoli di coda con filetti sottili e font condensato",
+  "ui.configPresetCostolaDesc": "Testi in verticale sul bordo sinistro, come il dorso di un libro",
   "ui.configPresetRings": "Rings",
   "ui.configPresetRingsDesc": "Anelli di punteggio in basso con marchi qualità mono",
   "ui.configPresetLite": "Lite",

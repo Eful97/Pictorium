@@ -1228,6 +1228,7 @@
   "ui.editoriale": "Biên tập",
 
   "ui.credits": "Credits",
+  "ui.costola": "Gáy sách",
   "ui.sepRings": "Vòng",
   "ui.sepColor": "Màu thanh / viên thuốc",
   "ui.sepColorAuto": "Tự động",
@@ -1407,6 +1408,7 @@
   "ui.configPresetAuroraDesc": "Huy hiệu mờ dần trên dải màu sống động",
   "ui.configPresetCredits": "Credits",
   "ui.configPresetCreditsDesc": "Phong cách tên phim cuối với đường kẻ mảnh và chữ hẹp",
+  "ui.configPresetCostolaDesc": "Chữ dọc theo mép trái, như gáy sách",
   "ui.configPresetRings": "Rings",
   "ui.configPresetRingsDesc": "Vòng điểm tròn ở dưới với nhãn chất lượng mono",
   "ui.configPresetLite": "Lite",

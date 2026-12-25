@@ -114,6 +114,8 @@ function BadgePreview({ style, accentColor, family = "quality" }: { style: strin
         return <BuilderStylePreview base={base} svg={buildEditorialMarkSvg(family === "quality" ? QUALITY_SWATCH_LABEL : AGE_SWATCH_LABEL, AGE_SWATCH_FS).svg} />
       }
       return <BuilderStylePreview base={base} svg={buildGenreEditorialSvg(AGE_SWATCH_LABEL, "", "", AGE_SWATCH_FS).svg} />
+    case "costola":
+      return <span className={`${base} bg-transparent text-white font-semibold justify-start gap-[3px] text-[8px]`}><span className="h-full w-[2px]" style={{ background: ac }} /><span className="-rotate-90">Aa</span></span>
     case "netflix":
       return <span className={`${base} text-white font-black`} style={{ background: "rgba(255,255,255,0.25)", borderRadius: "2px 2px 0 0" }}>TOP</span>
     case "corner":
@@ -260,7 +262,7 @@ function BadgePreview({ style, accentColor, family = "quality" }: { style: strin
 /** Label of one style (shared by the flat tiles and the variants row). */
 function styleLabel(s: string, t: (k: string) => string): string {
   if (NOTCH_VARIANT_LABELS[s]) return t(NOTCH_VARIANT_LABELS[s])
-  return s === "shadow" ? t("ui.shadow") : s === "pill" ? t("ui.pill") : s === "bar" ? t("ui.bar") : s === "default" ? t("ui.bsDefault") : s === "colored" ? t("ui.colored") : s === "soft" ? t("ui.bsSoft") : s === "bordo" ? t("ui.bordo") : s === "vetro" ? t("ui.vetro") : s === "minimal" ? t("ui.minimal") : s === "ink" ? t("ui.ink") : s === "tinta" ? t("ui.tinta") : s === "sfumato" ? t("ui.sfumato") : s === "split" ? t("ui.split") : s === "editoriale" ? t("ui.editoriale") : s === "credits" ? t("ui.credits") : s === "corners" ? t("ui.corners") : s === "stacked" ? t("ui.stacked") : s === "netflix" ? t("ui.netflix") : s === "corner" ? t("ui.corner") : s === "number" ? t("ui.number") : s === "standard" ? t("ui.qbsStandard") : s === "mono" ? t("ui.qbsMono") : s === "color" ? t("ui.qbsColor") : s === "knockout" ? t("ui.qbsKnockout") : s === "premium" ? t("ui.qbsPremium") : s === "nova" ? t("ui.qbsNova") : s === "cinema" ? t("ui.agebsCinema") : s === "gradient" ? t("ui.qbsGradient") : s === "outline" ? t("ui.qbsOutline") : s === "strip" ? t("ui.qbsStrip") : s === "naked" ? t("ui.qbsNaked") : s === "artwork" ? t("ui.qbsArtwork") : s
+  return s === "shadow" ? t("ui.shadow") : s === "pill" ? t("ui.pill") : s === "bar" ? t("ui.bar") : s === "default" ? t("ui.bsDefault") : s === "colored" ? t("ui.colored") : s === "soft" ? t("ui.bsSoft") : s === "bordo" ? t("ui.bordo") : s === "vetro" ? t("ui.vetro") : s === "minimal" ? t("ui.minimal") : s === "ink" ? t("ui.ink") : s === "tinta" ? t("ui.tinta") : s === "sfumato" ? t("ui.sfumato") : s === "split" ? t("ui.split") : s === "editoriale" ? t("ui.editoriale") : s === "credits" ? t("ui.credits") : s === "costola" ? t("ui.costola") : s === "corners" ? t("ui.corners") : s === "stacked" ? t("ui.stacked") : s === "netflix" ? t("ui.netflix") : s === "corner" ? t("ui.corner") : s === "number" ? t("ui.number") : s === "standard" ? t("ui.qbsStandard") : s === "mono" ? t("ui.qbsMono") : s === "color" ? t("ui.qbsColor") : s === "knockout" ? t("ui.qbsKnockout") : s === "premium" ? t("ui.qbsPremium") : s === "nova" ? t("ui.qbsNova") : s === "cinema" ? t("ui.agebsCinema") : s === "gradient" ? t("ui.qbsGradient") : s === "outline" ? t("ui.qbsOutline") : s === "strip" ? t("ui.qbsStrip") : s === "naked" ? t("ui.qbsNaked") : s === "artwork" ? t("ui.qbsArtwork") : s
 }
 
 export function tileClass(isDisabled: boolean, isActive: boolean): string {

@@ -72,10 +72,12 @@ export interface BadgePlacementArgs {
   readonly badgeItemTransforms: Readonly<Record<string, BadgeItemTransform>> | null | undefined
   readonly genreBadgeOffsetX: number
   readonly genreBadgeOffsetY: number
+  /** Solo `costola` portrait: altezza della colonna genere (entra nella chiave). */
+  readonly genreColumnH?: number
 }
 
 export function resolveBadgePlacement({
-  topBadge, animeRankResult, rankingBadgeStyle, extraBadgeStyle, extraBadgeScale, topBadgeScale, extraBadgeOffsetX, topBadgeOffsetX, extraBadgeOffsetY, topBadgeOffsetY, badgeQuality, quality, videoFormats, ageLabel, badgesEnabled, qualityBadgeStyle, ageBadgeStyle, rawQualityGroupLayout, topLight, qualityBadgeScale, ribbonSide, comingSoonLabel, isFresh, isCard, bottomAnchor, qualityAnchor, logoResult, networkLogoPosition, extraBadgeAnchor, topBadgeAnchor, showComingSoon, networkLogo, input, shape, badgeStyle, topBadgeLight, genreBadgeLight, typeIcon, mediaType, hasGenreBadge, genreName, genreName2, voteAverage, CW, year, badgeFont, genreStdAccent, badgeGenre, badgeYear, badgeRating, genreBadgeScale, rankStdAccent, rankingBadgeAccent, awardLogoTopKey, awardLogoTopCaption, awardBadgeStyle, badgeItemTransforms, genreBadgeOffsetX, genreBadgeOffsetY,
+  topBadge, animeRankResult, rankingBadgeStyle, extraBadgeStyle, extraBadgeScale, topBadgeScale, extraBadgeOffsetX, topBadgeOffsetX, extraBadgeOffsetY, topBadgeOffsetY, badgeQuality, quality, videoFormats, ageLabel, badgesEnabled, qualityBadgeStyle, ageBadgeStyle, rawQualityGroupLayout, topLight, qualityBadgeScale, ribbonSide, comingSoonLabel, isFresh, isCard, bottomAnchor, qualityAnchor, logoResult, networkLogoPosition, extraBadgeAnchor, topBadgeAnchor, showComingSoon, networkLogo, input, shape, badgeStyle, topBadgeLight, genreBadgeLight, typeIcon, mediaType, hasGenreBadge, genreName, genreName2, voteAverage, CW, year, badgeFont, genreStdAccent, badgeGenre, badgeYear, badgeRating, genreBadgeScale, rankStdAccent, rankingBadgeAccent, awardLogoTopKey, awardLogoTopCaption, awardBadgeStyle, badgeItemTransforms, genreBadgeOffsetX, genreBadgeOffsetY, genreColumnH,
 }: BadgePlacementArgs) {
   const isAnimeRank = topBadge?.type === "rank" && animeRankResult !== null && topBadge.rank === animeRankResult
   // Effective top-badge style (rank = `rs`, extra = `xbs ?? rs` legacy).
@@ -88,7 +90,7 @@ export function resolveBadgePlacement({
   const styleFromSettings = resolveTopBadgeStyle({ topBadgeType: topBadge?.type, rankingBadgeStyle, extraBadgeStyle })
   const topBadgeStyle = !awardLogoTopKey ? styleFromSettings
     : awardBadgeStyle === "laurel" ? "editoriale"
-    : isCornerAnchoredStyle(styleFromSettings) ? styleFromSettings : "pill"
+    : isCornerAnchoredStyle(styleFromSettings) && styleFromSettings !== "costola" ? styleFromSettings : "pill"
 
   // Independent CLASSIFICA vs EXTRA tuning: the effective top-badge tuning
   // follows the KIND of the final topBadge (selected above, after network
@@ -159,7 +161,9 @@ export function resolveBadgePlacement({
   // Con ancora attiva il lato è quello scelto e non dipende più dagli occupanti
   // dell'angolo destro; il bordo della linguetta lo segue (stessa chiave cache).
   // Ancora fascia inferiore: stessa regola (solo Standard).
-  const bottomAnchorEff: AnchorChoice = !isFresh && !isCard && isActiveBottomAnchor(bottomAnchor) ? bottomAnchor : "auto"
+  // Costola è una colonna (o la riga sotto il titolo): posizione propria, `banc` ignorato.
+  const isCostolaGenre = badgeStyle === "costola"
+  const bottomAnchorEff: AnchorChoice = !isCostolaGenre && !isFresh && !isCard && isActiveBottomAnchor(bottomAnchor) ? bottomAnchor : "auto"
   let qualityAnchorEff: AnchorChoice = !isFresh && !isCard && isActiveQualityAnchor(qualityAnchor) ? qualityAnchor : "auto"
   // Ancora MANUALE = posizione fissa (angolo + offset X/Y): nessuno scalino,
   // shrink o cambio lato per evitare altri elementi. I badge in auto continuano
@@ -190,7 +194,7 @@ export function resolveBadgePlacement({
   if (qualFrame) qualityAnchorEff = "auto"
   const netRel: LogoRelativePosition | null = netFrame ? null : logoRelOk && isLogoRelativePosition(networkLogoPosition) ? networkLogoPosition : null
   const qualityRel: LogoRelativePosition | null = qualFrame ? null : logoRelOk && isLogoRelativePosition(qualityAnchor) ? qualityAnchor : null
-  const bottomRel: LogoRelativePosition | null = logoRelOk && isLogoRelativePosition(bottomAnchor) ? bottomAnchor : null
+  const bottomRel: LogoRelativePosition | null = logoRelOk && !isCostolaGenre && isLogoRelativePosition(bottomAnchor) ? bottomAnchor : null
   const bottomManual = bottomAnchorEff !== "auto" || bottomRel !== null
   const qualityManual = qualityAnchorEff !== "auto" || qualityRel !== null || qualFrame !== null
   // Ancora del badge superiore centrato (rank/extra). Attiva solo se il corpo
@@ -251,7 +255,7 @@ export function resolveBadgePlacement({
   // Ancora manuale in fascia bassa: il genere resta nella fascia nell'angolo
   // scelto, mai spostato in alto (genreTopWhenFree ignorato).
   const genreAtTop = input.genreTopWhenFree === true && shape !== "landscape" && !isFresh && !isCard && !genreFrame
-    && !isFullWidthGenreStyle(badgeStyle) && !notchMaterialOf(badgeStyle) && !topBadge && !showComingSoon && !bottomManual
+    && !isCostolaGenre && !isFullWidthGenreStyle(badgeStyle) && !notchMaterialOf(badgeStyle) && !topBadge && !showComingSoon && !bottomManual
   // Con cornice il genere segue la banda della cornice (centro sopra 500‰ = alto).
   const genreLight = genreFrame
     ? (genreFrame.y + genreFrame.h / 2 < 500 ? topBadgeLight : genreBadgeLight)
@@ -260,7 +264,7 @@ export function resolveBadgePlacement({
   // non usano questo percorso: lì resta il fallback standalone).
   const genreTypeIcon: "movie" | "tv" | null = typeIcon && !isFresh && !isCard ? mediaType : null
   const genreBadgeKey = hasGenreBadge
-    ? badgeCacheKey("genre", genreName, voteAverage, CW, year, badgeStyle, badgeFont, genreStdAccent, genreLight, badgeGenre, badgeYear, badgeRating, genreFrame ? 100 : genreBadgeScale, genreTypeIcon, input.genreSeparator ?? "auto", input.genreStarTone ?? "auto", genreName2 ?? "")
+    ? badgeCacheKey("genre", genreName, voteAverage, CW, year, badgeStyle, badgeFont, genreStdAccent, genreLight, badgeGenre, badgeYear, badgeRating, genreFrame ? 100 : genreBadgeScale, genreTypeIcon, input.genreSeparator ?? "auto", input.genreStarTone ?? "auto", genreName2 ?? "", genreColumnH !== undefined ? `col${genreColumnH}` : undefined)
     : null
   // The award logo mode is part of the cache identity: the logo bitmap can
   // never be served for a textual request (or vice versa). Non-award extras

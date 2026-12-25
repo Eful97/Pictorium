@@ -1170,6 +1170,7 @@
   "ui.editoriale": "Editoryal",
 
   "ui.credits": "Credits",
+  "ui.costola": "Kitap sırtı",
   "ui.sepRings": "Halkalar",
   "ui.sepColor": "Çubuk / hap rengi",
   "ui.sepColorAuto": "Otomatik",
@@ -1393,6 +1394,7 @@
   "ui.configPresetAuroraDesc": "Canlı renkli bir geçiş üzerinde yumuşak solan rozetler",
   "ui.configPresetCredits": "Credits",
   "ui.configPresetCreditsDesc": "İnce çizgiler ve dar yazı tipiyle film jeneriği stili",
+  "ui.configPresetCostolaDesc": "Sol kenarda kitap sırtı gibi dikey yazılar",
   "ui.configPresetRings": "Rings",
   "ui.configPresetRingsDesc": "Altta yuvarlak puan halkaları ve mono kalite işaretleri",
   "ui.configPresetLite": "Lite",

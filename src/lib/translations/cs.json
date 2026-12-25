@@ -1170,6 +1170,7 @@
   "ui.editoriale": "Redakční",
 
   "ui.credits": "Credits",
+  "ui.costola": "Hřbet",
   "ui.sepRings": "Kroužky",
   "ui.sepColor": "Barva pruhu / pilulek",
   "ui.sepColorAuto": "Automaticky",
@@ -1393,6 +1394,7 @@
   "ui.configPresetAuroraDesc": "Měkce slábnoucí odznaky na sytě zabarveném přechodu",
   "ui.configPresetCredits": "Credits",
   "ui.configPresetCreditsDesc": "Styl titulků filmu s jemnými linkami a úzkým písmem",
+  "ui.configPresetCostolaDesc": "Texty svisle podél levého okraje jako na hřbetu knihy",
   "ui.configPresetRings": "Rings",
   "ui.configPresetRingsDesc": "Kulaté kroužky hodnocení dole s mono značkami kvality",
   "ui.configPresetLite": "Lite",

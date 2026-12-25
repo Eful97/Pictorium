@@ -1170,6 +1170,7 @@
   "ui.editoriale": "エディトリアル",
 
   "ui.credits": "Credits",
+  "ui.costola": "背表紙",
   "ui.sepRings": "リング",
   "ui.sepColor": "バー / ピルの色",
   "ui.sepColorAuto": "自動",
@@ -1393,6 +1394,7 @@
   "ui.configPresetAuroraDesc": "鮮やかな色付きグラデーションに溶け込むバッジ",
   "ui.configPresetCredits": "Credits",
   "ui.configPresetCreditsDesc": "細い罫線と細身フォントのエンドクレジット風",
+  "ui.configPresetCostolaDesc": "本の背表紙のように左端に縦向きの文字",
   "ui.configPresetRings": "Rings",
   "ui.configPresetRingsDesc": "下部に丸いスコアリングとモノ品質マーク",
   "ui.configPresetLite": "Lite",

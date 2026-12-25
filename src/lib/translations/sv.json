@@ -1170,6 +1170,7 @@
   "ui.editoriale": "Redaktionell",
 
   "ui.credits": "Credits",
+  "ui.costola": "Bokrygg",
   "ui.sepRings": "Ringar",
   "ui.sepColor": "Färg på stapel / piller",
   "ui.sepColorAuto": "Automatisk",
@@ -1393,6 +1394,7 @@
   "ui.configPresetAuroraDesc": "Mjukt toningade märken över en livfull färgad toning",
   "ui.configPresetCredits": "Credits",
   "ui.configPresetCreditsDesc": "Eftertexts-stil med fina linjer och smal stil",
+  "ui.configPresetCostolaDesc": "Text lodrätt längs vänsterkanten, som på en bokrygg",
   "ui.configPresetRings": "Rings",
   "ui.configPresetRingsDesc": "Runda betygsringar längst ned med mono-kvalitetsmärken",
   "ui.configPresetLite": "Lite",

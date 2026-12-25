@@ -2,6 +2,7 @@ import { notchMaterialOf, type BadgeStyle, type RankingBadgeStyle, type BadgeFon
 import { isWarmGoldAccent, textColorForBg } from "../accent-color"
 import { GENRE_PILL_PAD_X_FACTOR, applyFillOpacity, escSvg, estimateTextWidth, fontFamilyFor, genreBadgeSafePad, genrePillMaxW, inkStarInkFor, normalizeBadgeFont, starInkFor } from "./core"
 import { TOP_TEXT_ONLY, buildCreditsLabelSvg, buildEditorialLabelSvg, buildGenreCreditsSvg, buildGenreEditorialSvg } from "./editorial-credits"
+import { buildCostolaExtraSvg, buildCostolaGenreSvg, buildCostolaRankSvg } from "./costola"
 import { GenreParts, buildGenreBarSvg, buildGenreCornersSvg, buildGenreStackedSvg, buildGenrePillSvg, buildGenreTextSvg, genreBadgeSvgDims } from "./genre-basic"
 import { buildGenreBorderedSvg, buildGenreGlassSvg, buildGenreGradientBorderSvg, buildGenreInkSvg, buildGenreTintSvg } from "./genre-styles"
 import { buildGenreSplitSvg, buildNotchSvg } from "./notch"
@@ -38,12 +39,18 @@ export interface HouseGenreInput {
   readonly font?: BadgeFont
   /** Solo stili `notch-*`: bordo a cui si attacca la placca (default "bottom" = resa storica). */
   readonly notchEdge?: NotchEdge
+  /** Solo `costola`: altezza della colonna verticale; assente = riga orizzontale. */
+  readonly columnH?: number
 }
 
 
 export function buildHouseGenreSvg(input: HouseGenreInput): { svg: string; w: number; h: number; body?: { x: number; y: number; w: number; h: number } } {
   const { genreName, genreName2, voteStr, yearStr, pw, accentColor, parts } = input
   const s = input.style || "shadow"
+  if (s === "costola") {
+    const { bleed, ...r } = buildCostolaGenreSvg({ genreName, genreName2, voteStr, yearStr, pw, accentColor, parts, columnH: input.columnH })
+    return { ...r, body: bleed }
+  }
   const scale = input.scale ?? 100
   const bottomLight = input.bottomLight
   const font = normalizeBadgeFont(input.font)
@@ -405,6 +412,8 @@ export function buildHouseRankingSvg(input: HouseRankingInput): { svg: string; w
     return buildRankingNumberSvg(rank, pw, font)
   } else if (s === "editoriale") {
     return buildEditorialLabelSvg(fullText, fs)
+  } else if (s === "costola") {
+    return buildCostolaRankSvg(rank, periodText, pw, accentColor)
   } else if (s === "credits") {
     return buildCreditsLabelSvg(fullText, fs, !!topLight, accentColor, font)
   } else if (s === "tinta") {
@@ -463,6 +472,7 @@ export function buildHouseExtraSvg(input: HouseExtraInput): { svg: string; w: nu
   // so nothing is migrated and no extra-side style changes.
   const rawStyle = input.style || "default"
   const s = rawStyle === "split" ? "default" : rawStyle
+  if (s === "costola") return buildCostolaExtraSvg(input.label, input.pw, input.accentColor)
   const notch = notchMaterialOf(s)
   const f = normalizeBadgeFont(input.font)
   // Stessa base e stesso cap del ranking: si rimpiccioliscono solo le label

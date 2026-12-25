@@ -1170,6 +1170,7 @@
   "ui.editoriale": "Editorial",
 
   "ui.credits": "Credits",
+  "ui.costola": "Lomo",
   "ui.sepRings": "Anillos",
   "ui.sepColor": "Color de barra / píldoras",
   "ui.sepColorAuto": "Automático",
@@ -1393,6 +1394,7 @@
   "ui.configPresetAuroraDesc": "Insignias difuminadas sobre un degradado teñido y vivo",
   "ui.configPresetCredits": "Credits",
   "ui.configPresetCreditsDesc": "Estilo de créditos de cine con filetes finos y letra condensada",
+  "ui.configPresetCostolaDesc": "Textos en vertical en el borde izquierdo, como el lomo de un libro",
   "ui.configPresetRings": "Rings",
   "ui.configPresetRingsDesc": "Anillos de puntuación abajo con marcas de calidad mono",
   "ui.configPresetLite": "Lite",

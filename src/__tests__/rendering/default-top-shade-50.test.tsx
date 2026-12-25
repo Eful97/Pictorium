@@ -36,7 +36,7 @@ import { useDefaults } from "@/lib/useDefaults"
 import { resetGuestGuardForTests } from "@/lib/guest-guard"
 import type { Mapping } from "@/lib/types"
 
-const READY_IDS = ["apple", "better-poster", "essential", "ratings", "full", "notch", "editorial", "glass", "cinema", "mono", "fresh", "noir", "aurora", "credits", "rings", "lite", "player", "museo", "trittico", "arco", "manifesto", "pellicola"] as const
+const READY_IDS = ["apple", "better-poster", "essential", "ratings", "full", "notch", "editorial", "glass", "cinema", "mono", "fresh", "noir", "aurora", "credits", "costola", "rings", "lite", "player", "museo", "trittico", "arco", "manifesto", "pellicola"] as const
 
 function baseInput(overrides: Partial<PosterRenderConfigInput> = {}): PosterRenderConfigInput {
   return {

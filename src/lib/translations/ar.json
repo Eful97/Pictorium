@@ -1170,6 +1170,7 @@
   "ui.editoriale": "تحريري",
 
   "ui.credits": "Credits",
+  "ui.costola": "كعب الكتاب",
   "ui.sepRings": "حلقات",
   "ui.sepColor": "لون الشريط / الكبسولة",
   "ui.sepColorAuto": "تلقائي",
@@ -1393,6 +1394,7 @@
   "ui.configPresetAuroraDesc": "شارات متلاشية ناعمة فوق تدرج لوني نابض",
   "ui.configPresetCredits": "Credits",
   "ui.configPresetCreditsDesc": "نمط شارات الأفلام بخطوط رفيعة وخط ضيق",
+  "ui.configPresetCostolaDesc": "النصوص عموديًا على الحافة اليسرى مثل كعب الكتاب",
   "ui.configPresetRings": "Rings",
   "ui.configPresetRingsDesc": "حلقات تقييم دائرية بالأسفل مع علامات جودة أحادية",
   "ui.configPresetLite": "Lite",

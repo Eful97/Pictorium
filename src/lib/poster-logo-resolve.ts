@@ -24,13 +24,23 @@ type LogoResolveArgs = {
   notchStepLogoMarginPct: number | null
   align: "left" | "center"
   logoSrc: GenerationInput["logoSrc"]
+  /** Stile `costola`: riquadro del titolo di fianco/sopra al genere (solo ancora auto). */
+  titleArea?: LogoTitleArea | null
+}
+
+export interface LogoTitleArea {
+  left: number
+  w: number
+  bottom: number
+  maxH: number
+  align: "left" | "center"
 }
 
 // Estratto da poster-service.ts (corpo dell'IIFE di resize del logo, righe 638-711).
 // Restituisce un oggetto nuovo ogni volta (il chiamante ne muta .top).
 export async function resolveLogoResult({
   logoFetch, logoFrame, isFresh, shape, CW, CH, logoScale, logoOffsetX, logoOffsetY, isLandscape,
-  logoAnchorEff, logoTopAnchored, logoMidAnchored, logoHasBadges, notchStepLogoMarginPct, align, logoSrc,
+  logoAnchorEff, logoTopAnchored, logoMidAnchored, logoHasBadges, notchStepLogoMarginPct, align, logoSrc, titleArea,
 }: LogoResolveArgs) {
           const lMeta = await sharp(logoFetch).metadata()
           const lw = lMeta.width || 200
@@ -102,6 +112,20 @@ export async function resolveLogoResult({
                   })),
             align,
           })
+          if (titleArea && logoAnchorEff === "auto") {
+            // Solo riduzione: la larghezza non supera mai il riquadro (il genere sta
+            // a lato), l'altezza cresce con una scala esplicita oltre 100.
+            const maxH = titleArea.maxH * Math.max(1, uScale / 100)
+            const k = Math.min(1, titleArea.w / layout.width, maxH / layout.height)
+            const fit = await resizeLogoCached(logoFetch, Math.max(1, Math.round(layout.width * k)), Math.max(1, Math.round(layout.height * k)), logoSrc)
+            return {
+              input: fit.input,
+              top: Math.max(0, Math.round(titleArea.bottom - fit.h + uOy)),
+              left: Math.round(titleArea.left + (titleArea.align === "center" ? (titleArea.w - fit.w) / 2 : 0) + uOx),
+              w: fit.w,
+              h: fit.h,
+            } as const
+          }
           const resized = await resizeLogoCached(logoFetch, layout.width, layout.height, logoSrc)
           const aW = resized.w
           const aH = resized.h

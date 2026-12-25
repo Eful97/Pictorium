@@ -1170,6 +1170,7 @@
   "ui.editoriale": "Redactioneel",
 
   "ui.credits": "Credits",
+  "ui.costola": "Boekrug",
   "ui.sepRings": "Ringen",
   "ui.sepColor": "Kleur van balk / pillen",
   "ui.sepColorAuto": "Automatisch",
@@ -1393,6 +1394,7 @@
   "ui.configPresetAuroraDesc": "Zachte vervagende badges op een levendige getinte gradiënt",
   "ui.configPresetCredits": "Credits",
   "ui.configPresetCreditsDesc": "Aftiteling-stijl met fijne lijnen en smalle letter",
+  "ui.configPresetCostolaDesc": "Tekst verticaal langs de linkerrand, zoals op een boekrug",
   "ui.configPresetRings": "Rings",
   "ui.configPresetRingsDesc": "Ronde scoreringen onderaan met mono kwaliteitsmerken",
   "ui.configPresetLite": "Lite",

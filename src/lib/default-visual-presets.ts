@@ -25,6 +25,7 @@ export const APPLE_PRESET_LABEL = "Apple"
 export const NOIR_PRESET_LABEL = "Noir"
 export const AURORA_PRESET_LABEL = "Aurora"
 export const CREDITS_PRESET_LABEL = "Credits"
+export const COSTOLA_PRESET_LABEL = "Spine"
 export const RINGS_PRESET_LABEL = "Rings"
 export const LITE_PRESET_LABEL = "Lite"
 
@@ -291,6 +292,24 @@ export const CREDITS_VISUAL_DEFAULTS: VisualPresetValues = pictoriumLook({
   defaultTintStrength: 0,
   defaultGradientHeight: 30,
 }, { gradientHeight: 30, blurIntensity: 10, blurFade: 40, blurDarkness: 30, tintStrength: 0 })
+
+/** Costola: rank, extra and genre up the left edge, network and quality on the right. */
+export const COSTOLA_VISUAL_DEFAULTS: VisualPresetValues = pictoriumLook({
+  defaultBadgeStyle: "costola",
+  defaultRankingBadges: true,
+  defaultRankingBadgeStyle: "costola",
+  defaultExtraBadgeStyle: "costola",
+  defaultBadgeYear: true,
+  defaultQualityBadgeStyle: "standard",
+  defaultBadgeQuality: true,
+  defaultNetworkLogo: true,
+  defaultSashOrder: ["upcoming", "rank", "new", "award", "extra"],
+  defaultBlurIntensity: 10,
+  defaultBlurFade: 40,
+  defaultBlurDarkness: 30,
+  defaultTintStrength: 20,
+  defaultGradientHeight: 30,
+}, { gradientHeight: 40, blurIntensity: 10, blurFade: 40, blurDarkness: 30, tintStrength: 20 })
 
 /** Rings: round score rings at the bottom, mono quality marks. */
 export const RINGS_VISUAL_DEFAULTS: VisualPresetValues = pictoriumLook({

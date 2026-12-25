@@ -2,6 +2,7 @@ import { SOFT_ROW_LIFT_PX } from "./logo-layout"
 import type { GenerationInput } from "./poster-generation-input"
 import { type AnchorPosition, anchorRect, anchorRow, bottomAnchoredBodyLeft, isActiveBottomAnchor } from "./badge-anchor"
 import { landscapeRightAnchorLeft } from "./badge-layout"
+import { COSTOLA_MARGIN } from "./badge-svg/costola"
 import { isFullWidthGenreStyle, notchMaterialOf } from "./badge-styles"
 import { cacheGet, cacheSet } from "./cache"
 import { logoAlignPadX } from "./logo-layout"
@@ -88,6 +89,15 @@ export async function placeGenreBadge(ed: PlaceGenreBadgeEditor, p: PlaceGenreBa
       genreBadgeRect = { top: frameTop, left: frameLeft, w: frameBody.w, h: frameBody.h }
       const frameCanvas = badgeCanvasForBody(frameLeft, frameTop, safeGenreBadgeResult)
       pushFam("genre", { input: safeGenreBadgeResult.png, top: frameCanvas.top, left: frameCanvas.left })
+    } else if (badgeStyle === "costola") {
+      // Costola: colonna (portrait) o riga sotto il titolo (landscape), sempre
+      // dall'angolo in basso a sinistra. Il titolo le lascia già spazio.
+      const body = badgeBody(safeGenreBadgeResult)
+      const left = COSTOLA_MARGIN + combinedGenreOX
+      const top = CH - COSTOLA_MARGIN - body.h + combinedGenreOY
+      genreBadgeRect = { top, left, w: body.w, h: body.h }
+      const canvas = badgeCanvasForBody(left, top, safeGenreBadgeResult)
+      pushFam("genre", { input: safeGenreBadgeResult.png, top: canvas.top, left: canvas.left })
     } else if (notchMaterial) {
       // Notch: pillola a filo del bordo basso (come `bar`, Y tuning e shrink
       // anti-logo non si applicano). Portrait centrata, landscape a destra.

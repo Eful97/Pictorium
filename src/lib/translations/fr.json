@@ -1170,6 +1170,7 @@
   "ui.editoriale": "Éditorial",
 
   "ui.credits": "Credits",
+  "ui.costola": "Dos de livre",
   "ui.sepRings": "Anneaux",
   "ui.sepColor": "Couleur de la barre / des pilules",
   "ui.sepColorAuto": "Automatique",
@@ -1393,6 +1394,7 @@
   "ui.configPresetAuroraDesc": "Badges en dégradé doux sur un dégradé teinté vif",
   "ui.configPresetCredits": "Credits",
   "ui.configPresetCreditsDesc": "Style générique de film, filets fins et police condensée",
+  "ui.configPresetCostolaDesc": "Textes à la verticale sur le bord gauche, comme au dos d'un livre",
   "ui.configPresetRings": "Rings",
   "ui.configPresetRingsDesc": "Anneaux de notes en bas avec marques qualité mono",
   "ui.configPresetLite": "Lite",

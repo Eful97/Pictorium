@@ -336,13 +336,15 @@ export async function buildGenreBadgeSVG(
   notchEdge?: NotchEdge,
   /** Secondo genere mostrato (solo con `parts.showGenre2`): assente = storico. */
   genreName2?: string | null,
+  /** Solo `costola`: altezza della colonna verticale; assente = riga orizzontale. */
+  columnH?: number,
 ): Promise<{ png: Buffer; w: number; h: number; bleed?: BadgeBleed } | null> {
   // Ricetta unica in badge-svg-shared: qui solo resvg.
   const voteStr = voteAverage ? voteAverage.toFixed(1) : ""
   const yearStr = year || ""
-  const result = buildHouseGenreSvg({ genreName, genreName2, voteStr, yearStr, pw, style, accentColor, bottomLight, parts, scale, font, notchEdge })
+  const result = buildHouseGenreSvg({ genreName, genreName2, voteStr, yearStr, pw, style, accentColor, bottomLight, parts, scale, font, notchEdge, columnH })
   const png = await renderSVG(result.svg, result.w)
-  return { png, w: result.w, h: result.h, ...(notchEdge && result.body ? { bleed: result.body } : {}) }
+  return { png, w: result.w, h: result.h, ...((notchEdge || style === "costola") && result.body ? { bleed: result.body } : {}) }
 }
 
 export async function renderGenreBadge(
@@ -352,8 +354,9 @@ export async function renderGenreBadge(
   font: BadgeFont = "inter",
   notchEdge?: NotchEdge,
   genreName2?: string | null,
+  columnH?: number,
 ): Promise<{ png: Buffer; w: number; h: number; bleed?: BadgeBleed }> {
-  const r = await buildGenreBadgeSVG(genreName, voteAverage, pw, year, style, accentColor, bottomLight, parts, scale, font, notchEdge, genreName2)
+  const r = await buildGenreBadgeSVG(genreName, voteAverage, pw, year, style, accentColor, bottomLight, parts, scale, font, notchEdge, genreName2, columnH)
   if (r) return r
   throw new Error(`SVG genre badge failed: ${genreName}`)
 }

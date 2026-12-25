@@ -1170,6 +1170,7 @@
   "ui.editoriale": "Redaktionell",
 
   "ui.credits": "Credits",
+  "ui.costola": "Buchrücken",
   "ui.sepRings": "Ringe",
   "ui.sepColor": "Farbe von Leiste / Pillen",
   "ui.sepColorAuto": "Automatisch",
@@ -1393,6 +1394,7 @@
   "ui.configPresetAuroraDesc": "Weiche Verlaufs-Badges über lebendigem Farbverlauf",
   "ui.configPresetCredits": "Credits",
   "ui.configPresetCreditsDesc": "Abspann-Stil mit feinen Linien und schmaler Schrift",
+  "ui.configPresetCostolaDesc": "Texte senkrecht am linken Rand, wie auf einem Buchrücken",
   "ui.configPresetRings": "Rings",
   "ui.configPresetRingsDesc": "Runde Bewertungsringe unten mit Mono-Qualitätsmarken",
   "ui.configPresetLite": "Lite",
