@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useMemo, useState } from "react"
+import { useEffect, useMemo, useRef, useState } from "react"
 import { ArrowRight, ChevronLeft, Pencil, X } from "lucide-react"
 import { useT } from "@/lib/contexts/TranslationContext"
 import { usePosterEditor, type PosterEditorCtx } from "@/lib/contexts/PosterEditorContext"
@@ -12,7 +12,7 @@ import { usePreviewDemoMedia } from "@/lib/defaults-preview-media"
 import { getRegionDef } from "@/lib/regions"
 import { requestPresetApply } from "@/lib/community-preset-apply"
 import type { DefaultsPreviewFamily } from "@/lib/poster-url"
-import { captureVisualPreset, type VisualPreset } from "@/lib/visual-presets"
+import { MAX_VISUAL_PRESETS, captureVisualPreset, type VisualPreset } from "@/lib/visual-presets"
 import {
   DEFAULT_WIZARD_ANSWERS, WIZARD_FULL_QUESTIONS, WIZARD_SHORT_QUESTIONS,
   activeQuestions, buildWizardValues, styleFamiliesFor, usedLayouts,
@@ -93,7 +93,12 @@ const WHAT_KEYS: Record<WizardStyleFamily, string> = {
  * confirmed with Save (`onFinished(true)`). Skip moves past one question only;
  * leaving is the dialog X, or "Skip all" in setup (`onFinished(false)`).
  */
-export function PresetWizardBody({ mode, onFinished }: { mode: "setup" | "full"; onFinished: (created: boolean) => void }) {
+export function PresetWizardBody({ mode, onFinished, onDirtyChange }: {
+  mode: "setup" | "full"
+  onFinished: (created: boolean) => void
+  /** True once leaving would lose something (an answer or the name). */
+  onDirtyChange?: (dirty: boolean) => void
+}) {
   const { t, lang } = useT()
   const ed = usePosterEditor()
   const tmdbKey = usePSelector((v) => v.tmdbKey)
@@ -111,6 +116,8 @@ export function PresetWizardBody({ mode, onFinished }: { mode: "setup" | "full";
   const flow = activeQuestions(mode === "setup" ? WIZARD_SHORT_QUESTIONS : WIZARD_FULL_QUESTIONS, answers)
   // Highlight an option only once its question was answered (everything starts off).
   const [answered, setAnswered] = useState<ReadonlySet<WizardQuestionId>>(new Set())
+  /** Style steps already shown: the summary asks only the ones an edit made relevant. */
+  const [seenStyles, setSeenStyles] = useState<ReadonlySet<WizardStyleFamily>>(new Set())
   // Editing from the summary: after the change, jump straight back to it (asking only new follow-ups).
   const [fromReview, setFromReview] = useState(false)
   const [keyInput, setKeyInput] = useState("")
@@ -121,6 +128,9 @@ export function PresetWizardBody({ mode, onFinished }: { mode: "setup" | "full";
 
   /** Titles the layout question is showing: with a rank, or the fallback. */
   const [layoutTarget, setLayoutTarget] = useState<"ranked" | "others">("ranked")
+
+  const dirty = answers !== DEFAULT_WIZARD_ANSWERS || name.trim() !== ""
+  useEffect(() => { onDirtyChange?.(dirty) }, [dirty, onDirtyChange])
 
   const base = useMemo(() => captureVisualPreset(ed), [ed])
   const values = useMemo(() => buildWizardValues(base, answers), [base, answers])
@@ -148,47 +158,53 @@ export function PresetWizardBody({ mode, onFinished }: { mode: "setup" | "full";
         { tmdbKey, userId, configToken: localConfigToken, lang, demoMedia, previewShape: "portrait", previewFamily, neutralSample: !demoMedia, presetOwned: true },
       ).url
       // The demo title has no chart position: give the ranking badge a sample so every style shows.
-      return previewValues.defaultRankingBadges && previewFamily !== "pre" ? `${built}&rank=${PREVIEW_SAMPLE_RANK}` : built
+      return previewValues.defaultSashOrder.includes("rank") && previewFamily !== "pre" ? `${built}&rank=${PREVIEW_SAMPLE_RANK}` : built
     } catch { return null }
   }, [phase, ed, previewValues, tmdbKey, userId, localConfigToken, lang, previewFamily, demoMedia])
   useEffect(() => { setImgFailed(false) }, [previewUrl])
 
   const q = flow[idx]
   const sources = answers.sources ?? base.defaultRatingSources ?? DEFAULT_SOURCES
-  // `nextFlow`: the rate answer can add/remove the rating follow-ups right after it.
-  const advance = (nextFlow = flow, done = answered) => {
+  const showStyle = (i: number, question = q) => {
+    setSeenStyles(new Set(seenStyles).add(styleFamiliesFor(question, answers)[i]))
+    setStyleIdx(i)
+    setPhase("style")
+  }
+  const advance = (done = answered) => {
     setError(null)
-    const j = fromReview ? nextFlow.findIndex((x, i) => i > idx && !done.has(x)) : idx + 1 < nextFlow.length ? idx + 1 : -1
-    if (j < 0) { setPhase("name"); return }
-    setIdx(j)
-    setPhase("ask")
+    if (!fromReview) {
+      if (idx + 1 < flow.length) { setIdx(idx + 1); setPhase("ask") } else setPhase("name")
+      return
+    }
+    // Back to the summary, unless the edit opened a question or a style never asked before.
+    for (const [i, x] of flow.entries()) {
+      if (!done.has(x)) { setIdx(i); setPhase("ask"); return }
+      const unseen = mode === "full" ? styleFamiliesFor(x, answers).findIndex((f) => !seenStyles.has(f)) : -1
+      if (unseen >= 0) { setIdx(i); showStyle(unseen, x); return }
+    }
+    setPhase("name")
   }
   // A tap only selects (the preview updates, so every option can be tried); Next confirms.
   const answer = (patch: Partial<WizardAnswers>) => {
     setAnswers({ ...answers, ...patch })
-    setAnswered(new Set(answered).add(q))
+    const done = new Set(answered).add(q)
+    // Ranking turned on: the layout was asked only for titles without a rank, ask it again.
+    if (patch.rank && !answers.rank) done.delete("layout")
+    setAnswered(done)
   }
-  const showStyle = (i: number) => { setStyleIdx(i); setPhase("style") }
   const proceed = () => {
     const done = new Set(answered).add(q)
     setAnswered(done)
-    // Genre or year turned on from the summary: ask the shared badge style, owned by the rating steps.
-    if (fromReview && mode === "full" && (q === "genre" || q === "year") && answers[q] && !answers.styles.rateCompact) {
-      setIdx(flow.indexOf(answers.rate === "none" ? "rate" : "rateMode"))
-      showStyle(0)
-      return
-    }
     if (mode === "full" && styleFamiliesFor(q, answers).length) { showStyle(0); return }
-    advance(flow, done)
+    advance(done)
   }
   const nextStyle = () => (styleIdx + 1 < styleFamiliesFor(q, answers).length ? showStyle(styleIdx + 1) : advance())
-  // Skip leaves this question at its current value (off, or the current look) and moves on.
+  // Skip leaves this question at its current value (off, or the current look) and moves on. The style of
+  // badges already turned on (genre and year, owned by the rating step) is still asked.
   const skip = () => {
     setError(null)
-    if (phase === "key") { setPhase("ask"); return }
-    const done = new Set(answered).add(q)
-    setAnswered(done)
-    advance(flow, done)
+    if (phase === "key") setPhase("ask")
+    else proceed()
   }
   const edit = (target: WizardQuestionId) => { setError(null); setFromReview(true); setIdx(flow.indexOf(target)); setPhase("ask") }
   const toggleSource = (id: string) => {
@@ -225,17 +241,23 @@ export function PresetWizardBody({ mode, onFinished }: { mode: "setup" | "full";
         body: JSON.stringify({ name: candidate, shape: "portrait", mode: "create", values }), retries: 0,
       })
       const created = res.presets.find((p) => p.name === candidate)
+      // The Preset tab consumes the request only while editing its own shape.
+      ed.setEditTargetShape("portrait")
       requestPresetApply({ id: created?.id ?? candidate, name: candidate, shape: "portrait", values })
       onFinished(true)
     } catch (err) {
-      setError(t(err instanceof ApiError && err.status === 409 ? "ui.visualPresetNameExists" : "ui.presetWizardSaveError"))
+      if (!(err instanceof ApiError && err.status === 409)) { setError(t("ui.presetWizardSaveError")); return }
+      // 409 is either a taken name or a full gallery.
+      const full = await http<{ presets: VisualPreset[] }>(`${ENDPOINT}?shape=portrait`)
+        .then((res) => !res.presets.some((p) => p.name === candidate), () => false)
+      setError(t(full ? "ui.presetWizardLimit" : "ui.visualPresetNameExists", { n: MAX_VISUAL_PRESETS }))
     } finally { setBusy(false) }
   }
 
   const answerText = (key: WizardQuestionId): string => {
     switch (key) {
       case "layout": return usedLayouts(answers).map((l) => t(layoutLabelKey(l))).join(" / ")
-      case "atmo": return answers.atmo ? t(ATMO_KEYS[answers.atmo].label) : "—"
+      case "atmo": return answers.atmo ? t(ATMO_KEYS[answers.atmo].label) : t("ui.presetWizardKeepCurrent")
       case "net": return t(NET_KEYS[answers.net].label)
       case "rate": return t(answers.rate !== "none" ? "ui.presetWizardYes" : "ui.presetWizardNo")
       case "rateMode": return t(answers.rate === "separate" ? "ui.presetWizardRateSeparate" : "ui.presetWizardRateCompact")
@@ -501,19 +523,37 @@ export function PresetWizardBody({ mode, onFinished }: { mode: "setup" | "full";
 /** Toolbar entry: shared Modal (same entrance/exit, origin, focus trap as the other dialogs). */
 export function PresetWizardModal({ onClose, onCreated }: { onClose: () => void; onCreated: () => void }) {
   const { t } = useT()
+  const [dirty, setDirty] = useState(false)
+  const [confirming, setConfirming] = useState(false)
+  const closeRef = useRef<HTMLButtonElement>(null)
+  const resume = () => { setConfirming(false); closeRef.current?.focus() }
+  // Escape, backdrop and X: ask before losing the answers; while asking, they go back to the questions.
+  const requestClose = () => { if (confirming) resume(); else if (dirty) setConfirming(true); else onClose() }
   return (
     <Modal
-      isOpen onClose={onClose} labelledBy="preset-wizard-title" testId="preset-wizard-modal"
+      isOpen onClose={requestClose} labelledBy="preset-wizard-title" testId="preset-wizard-modal"
       // --glass-tint: the sticky nav bar matches the panel background (as in the setup glass card).
       className="!max-w-4xl !p-5 sm:!p-6 !rounded-3xl max-h-[94vh] overflow-y-auto [--glass-tint:color-mix(in_srgb,var(--color-surface)_95%,transparent)]"
     >
       <div>
-      <button type="button" onClick={onClose} aria-label={t("ui.cancel")} className="absolute right-4 top-4 rounded-lg p-1 text-zinc-400 hover:text-white hover:bg-white/5 transition cursor-pointer">
+      <button ref={closeRef} type="button" onClick={requestClose} aria-label={t("ui.cancel")} className="absolute right-4 top-4 rounded-lg p-1 text-zinc-400 hover:text-white hover:bg-white/5 transition cursor-pointer">
         <X className="w-4 h-4" />
       </button>
       <h2 id="preset-wizard-title" className="text-lg font-bold text-zinc-100 pr-8">{t("ui.presetWizardTitle")}</h2>
-      <p className="text-xs text-muted mt-0.5 mb-5">{t("ui.presetWizardIntro")}</p>
-      <PresetWizardBody mode="full" onFinished={(created) => { if (created) onCreated(); else onClose() }} />
+      {/* Kept mounted while asking: the answers must survive "continue". */}
+      <div hidden={confirming}>
+        <p className="text-xs text-muted mt-0.5 mb-5">{t("ui.presetWizardIntro")}</p>
+        <PresetWizardBody mode="full" onDirtyChange={setDirty} onFinished={(created) => { if (created) onCreated(); else onClose() }} />
+      </div>
+      {confirming && (
+        <div className="mt-3" data-testid="preset-wizard-exit">
+          <p role="alert" className="text-sm text-zinc-300">{t("ui.presetWizardExitConfirm")}</p>
+          <div className="mt-5 flex flex-wrap justify-end gap-2">
+            <button type="button" onClick={onClose} className={BTN_SECONDARY}>{t("ui.settingsExitWithoutSaving")}</button>
+            <button type="button" autoFocus onClick={resume} className={BTN_PRIMARY}>{t("ui.settingsContinueEditing")}</button>
+          </div>
+        </div>
+      )}
       </div>
     </Modal>
   )

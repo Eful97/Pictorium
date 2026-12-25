@@ -25,6 +25,12 @@ describe("preset wizard builder", () => {
     expect(buildWizardValues(base, answers({ extra: true })).defaultSashOrder).toEqual(["upcoming", "new", "award", "extra"])
   })
 
+  it("extras alone open the top slot without showing the ranking", () => {
+    const out = buildWizardValues(base, answers({ extra: true }))
+    expect(out.defaultRankingBadges).toBe(true)
+    expect(out.defaultSashOrder).not.toContain("rank")
+  })
+
   it("forces the standard layout so the ranking styles are visible", () => {
     const fresh = { ...base, defaultPosterLayout: "fresh" as const }
     expect(buildWizardValues(fresh, answers({ rank: true })).defaultPosterLayout).toBe("standard")

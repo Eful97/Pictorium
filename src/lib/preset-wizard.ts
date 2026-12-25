@@ -125,7 +125,8 @@ export function buildWizardValues(base: VisualPresetValues, a: WizardAnswers): V
   const patch: Record<string, unknown> = {
     ...WIZARD_BARE_BASE,
     defaultGlobalBadges: a.rank || a.extra || a.genre || a.year || a.rate !== "none" || a.qual || a.age,
-    defaultRankingBadges: a.rank,
+    // Master of the whole top slot: extras need it too (the rank itself follows the sash order below).
+    defaultRankingBadges: a.rank || a.extra,
     defaultPreRelease: a.pre,
     ...(a.pre && a.preEffects ? { defaultPreEffects: a.preEffects } : {}),
     defaultBadgeGenre: a.genre,
