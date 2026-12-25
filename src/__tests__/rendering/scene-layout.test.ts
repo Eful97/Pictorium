@@ -122,6 +122,16 @@ describe("scene details", () => {
     const [r, g, b] = await masthead(await shape("#e01020"))
     expect(r).toBeGreaterThan(200)
     expect(Math.max(g, b)).toBeLessThan(60)
+    // Light gold turns dark on bare paper, not inside a dark outline.
+    expect(Math.max(...await masthead(await shape("#e6c15a")))).toBeLessThan(40)
+    expect((await masthead(await shape("#241a10", "#e6c15a")))[0]).toBeGreaterThan(200)
+  })
+
+  it("draws the torn sheet as light paper whatever the poster colour", async () => {
+    for (const artwork of [portrait, await solid(500, 750, "#101010")]) {
+      const px = await sharp(await renderSceneLayout(input({ layout: "strappo", artwork, titleLogo: null }))).extract({ left: 494, top: 744, width: 1, height: 1 }).raw().toBuffer()
+      expect(Math.min(...px)).toBeGreaterThan(190)
+    }
   })
 
   it("rejects instead of crashing when the artwork cannot be decoded", async () => {

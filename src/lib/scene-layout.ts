@@ -461,50 +461,63 @@ class Stage {
 
 const LOGO_CACHE_TTL = 24 * 60 * 60 * 1000
 
+const ramp = (v: number, from: number, to: number) => Math.min(1, Math.max(0, (v - from) / (to - from)))
+
 /**
- * Light neutral ink of a logo turned dark for paper. Only shapes that touch the
- * transparent ground change: coloured parts, and white letters inside a coloured
- * box or a solid outline, already read as they are.
+ * Light ink of a logo turned dark for paper, in two passes: neutral shapes that
+ * touch the transparent ground, then light coloured ones (gold, yellow, pale
+ * blue) when that ground runs along most of their edges, taken together so one
+ * word never mixes two inks. White letters inside a box and colours held by a
+ * dark outline already read as they are.
  */
 function inkForPaper(data: Buffer, w: number, h: number): void {
+  inkShapes(data, w, h, false, (lum, chroma) => ramp(lum, 120, 160) * ramp(-chroma, -95, -55))
+  inkShapes(data, w, h, true, (lum, chroma) => (chroma < 20 ? 0 : ramp(lum, 105, 130)))
+}
+
+/** Darkens the connected shapes picked by `pick`: each one that touches the transparent ground, or with `together` all or none by their total edge. */
+function inkShapes(data: Buffer, w: number, h: number, together: boolean, pick: (lum: number, chroma: number) => number): void {
   const n = w * h
   const shade = new Float32Array(n)
   for (let p = 0, i = 0; p < n; p++, i += 4) {
     if (data[i + 3] === 0) continue
     const [r, g, b] = [data[i], data[i + 1], data[i + 2]]
-    const lum = 0.2126 * r + 0.7152 * g + 0.0722 * b
-    const chroma = Math.max(r, g, b) - Math.min(r, g, b)
-    shade[p] = Math.min(1, Math.max(0, (lum - 120) / 40)) * Math.min(1, Math.max(0, (95 - chroma) / 40))
+    shade[p] = pick(0.2126 * r + 0.7152 * g + 0.0722 * b, Math.max(r, g, b) - Math.min(r, g, b))
   }
   const seen = new Uint8Array(n)
   const shape = new Int32Array(n)
+  let edge = 0
   for (let start = 0; start < n; start++) {
     if (shade[start] === 0 || seen[start]) continue
     let size = 0
-    let open = false
+    let open = 0
     shape[size++] = start
     seen[start] = 1
     for (let q = 0; q < size; q++) {
       const p = shape[q]
       const x = p % w
-      if (x === 0 || x === w - 1 || p < w || p >= n - w) open = true
       for (const next of [x > 0 ? p - 1 : -1, x < w - 1 ? p + 1 : -1, p - w, p + w]) {
-        if (next < 0 || next >= n) continue
-        // A soft shadow is no outline: it does not hold white ink on paper.
-        if (data[next * 4 + 3] < 200) open = true
+        // The image border is open ground too.
+        if (next < 0 || next >= n) { open++; edge++; continue }
+        // A soft shadow is no outline: it does not hold light ink on paper.
+        if (data[next * 4 + 3] < 200) { open++; edge++ }
+        else if (shade[next] === 0) edge--
         if (shade[next] > 0 && !seen[next]) {
           seen[next] = 1
           shape[size++] = next
         }
       }
     }
-    if (!open) continue
-    for (let q = 0; q < size; q++) {
-      const [i, t] = [shape[q] * 4, shade[shape[q]]]
-      data[i] = Math.round(data[i] * (1 - t) + 21 * t)
-      data[i + 1] = Math.round(data[i + 1] * (1 - t) + 18 * t)
-      data[i + 2] = Math.round(data[i + 2] * (1 - t) + 14 * t)
-    }
+    // Together: the shape stays picked, the total decides below.
+    if (!together && open === 0) for (let q = 0; q < size; q++) shade[shape[q]] = 0
+  }
+  if (together && edge <= 0) return
+  for (let p = 0, i = 0; p < n; p++, i += 4) {
+    const t = shade[p]
+    if (t === 0) continue
+    data[i] = Math.round(data[i] * (1 - t) + 21 * t)
+    data[i + 1] = Math.round(data[i + 1] * (1 - t) + 18 * t)
+    data[i + 2] = Math.round(data[i + 2] * (1 - t) + 14 * t)
   }
 }
 
@@ -742,8 +755,8 @@ function tear(length: number, from: number, to: number, amp: number): { edge: [n
 const TEAR_PORTRAIT = tear(760, 280, 366, 70)
 const TEAR_LANDSCAPE = tear(657, 395, 470, 58)
 
-/** Artwork torn away over a dark sheet that carries number, title and data: most title logos are light. */
-const strappo: Scene = async (s, d, c, logo) => {
+/** Artwork torn away over a sheet of paper that carries number, title and data. */
+const strappo: Scene = async (s, d, _c, logo) => {
   const { landscape } = s.input
   const { DW, DH } = s
   const { big, score, rest } = headline(d)
@@ -755,26 +768,26 @@ const strappo: Scene = async (s, d, c, logo) => {
   s.art(x, y, w, h, landscape ? "subject" : "top")
   await artChrome(s, d, { x, y, w, h, rx: 0 }, landscape ? 510 : 30)
   s.fixedSvg(`<defs><filter id="ts" x="-10%" y="-10%" width="120%" height="120%"><feGaussianBlur stdDeviation="11"/></filter></defs><path d="${shape(rim)}" fill="#000" fill-opacity="0.6" filter="url(#ts)"/><path d="${shape(rim)}" fill="#fff"/>`)
-  s.svg(`<defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${c.dark}"/><stop offset="1" stop-color="${c.deep}"/></linearGradient></defs><path d="${shape(edge)}" fill="url(#g)"/>`)
+  s.svg(`${PAPER}<path d="${shape(edge)}" fill="url(#p)"/>`)
   if (landscape) {
     const [ix, iw] = [46, 330]
-    const scores = ratingBlock(rest.ratings, iw, 38, "#fff", GOLD)
+    const scores = ratingBlock(rest.ratings, iw, 38, PAPER_INK, RUST)
     const by = rest.ratings.length === 0 ? 600 : scores.lines > 1 ? 512 : 548
     s.fit(logo, ix, 322, iw, 140, 0, 0.5)
-    s.svg(text(ix - 4, 218, d.rank ? 214 : 176, "#fff", big, { w: 700, ls: -4, max: iw - 50 }) +
-      rankLabel(d, ix, 270, 34, "#fff", "start", 250) + (score ? sourceMark(score, ix, 290, GOLD) : "") +
-      metaLine({ ...rest, ratings: [] }, ix, by, 34, "#fff", c.light, iw) + scores.draw(ix, by + 56))
+    s.svg(text(ix - 4, 218, d.rank ? 214 : 176, PAPER_INK, big, { w: 700, ls: -4, max: iw - 50 }) +
+      rankLabel(d, ix, 270, 34, PAPER_INK, "start", 250) + (score ? sourceMark(score, ix, 290, RUST) : "") +
+      metaLine({ ...rest, ratings: [] }, ix, by, 34, PAPER_INK, PAPER_SOFT, iw) + scores.draw(ix, by + 56))
     return
   }
-  const number = text(36, 1068, d.rank ? 206 : 168, "#fff", big, { w: 700, ls: -4, max: 270 })
+  const number = text(36, 1068, d.rank ? 206 : 168, PAPER_INK, big, { w: 700, ls: -4, max: 270 })
   const caption = d.rank ? Math.min(150, width(d.rank.label, 30, 3)) + (d.rank.trend ? 34 : 0) : 0
   const ix = Math.max((await s.inkRight(`s${big}`, number, 1140)) + 34, 42 + caption + 30)
   const iw = DW - 40 - ix
-  const scores = ratingBlock(rest.ratings, iw, 38, "#fff", GOLD)
+  const scores = ratingBlock(rest.ratings, iw, 38, PAPER_INK, RUST)
   const by = rest.ratings.length === 0 ? 1100 : scores.lines > 1 ? 1018 : 1050
   s.fit(logo, ix, 872, iw, by - 48 - 872, 0, 0.5)
-  s.svg(number + rankLabel(d, 42, 1110, 30, "#fff", "start", 150) + (score ? sourceMark(score, 42, 1124, GOLD) : "") +
-    metaLine({ ...rest, ratings: [] }, ix, by, 36, "#fff", c.light, iw) + scores.draw(ix, by + 52))
+  s.svg(number + rankLabel(d, 42, 1110, 30, PAPER_INK, "start", 150) + (score ? sourceMark(score, 42, 1124, RUST) : "") +
+    metaLine({ ...rest, ratings: [] }, ix, by, 36, PAPER_INK, PAPER_SOFT, iw) + scores.draw(ix, by + 52))
 }
 
 /** Picture disc: the artwork is the label of a record, rank or score its price sticker. */
@@ -988,7 +1001,7 @@ const SCENES: Record<SceneLayout, Scene> = { player, museo, trittico, arco, mani
 /** Renders the finished scene as opaque RGB pixels at canvas size. */
 export async function renderSceneLayout(input: SceneInput): Promise<RawImage> {
   const stage = input.landscape ? new Stage(input, 1168, 657) : new Stage(input, 760, 1140)
-  const paper = input.layout === "museo" || input.layout === "francobollo"
+  const paper = input.layout === "museo" || input.layout === "francobollo" || input.layout === "strappo"
   const [data, palette, logo] = await Promise.all([
     sceneData(input, paper),
     scenePalette(input.artwork, input.accent),

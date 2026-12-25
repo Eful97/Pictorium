@@ -1395,12 +1395,13 @@ Opt-in grafico (`standard` = resa storica, default; `fresh` = numerale classific
   posizioni, scale, cornici e sfumature sono ignorati e la UI lo dichiara.
 - Fino a 5 voti: quando su una riga diventerebbero troppo piccoli vanno a capo. In Manifesto, Prima pagina, Francobollo, Strappo e Vinile il numero grande è rank > primo voto nella sua scala > anno (`headline`).
   In Manifesto il rank è `#N` su fascia nera, il voto su fascia scura nel colore del poster, con stella (media) o logo della fonte.
-  In Arco, Manifesto e Strappo il numero grande è bianco; il colore del poster resta su anno e cornici (Manifesto: solo sulla fascia).
+  In Arco e Manifesto il numero grande è bianco; il colore del poster resta su anno e cornici (Manifesto: solo sulla fascia).
 - Tutte le scene disegnano risoluzione, tutti i formati selezionati ed età come loghi affiancati
   (`SceneInput.logos`): nell'angolo in alto a destra dell'immagine, in Arco su una riga in fondo alla finestra, in Vinile su una riga sotto il logo.
-- Prima pagina e Francobollo mettono il logo titolo su carta chiara: `inkForPaper` scurisce solo le forme
-  chiare neutre a contatto col fondo trasparente (colori e lettere dentro un riquadro restano).
-  Strappo ha il foglio scuro perché la maggior parte dei loghi titolo è chiara.
+- Prima pagina, Francobollo e Strappo mettono il logo titolo su carta chiara: `inkForPaper` scurisce le forme
+  chiare neutre a contatto col fondo trasparente, poi i colori chiari (oro, giallo) se nell'insieme il loro bordo
+  è più sul fondo che su un contorno: decide il logo intero, così una parola non ha mai due inchiostri.
+  Restano com'erano i colori scuri o saturi e le lettere dentro un riquadro.
 - UI: `PosterLayoutPicker` (Impostazioni > Badge > Layout: due bottoni "con classifica" /
   "di fallback", ognuno scrive il proprio campo; Badge > Aspetto nell'editor del titolo).
 - Fuori da Standard il report geometria porta `locked: true`: l'editor non offre maniglie

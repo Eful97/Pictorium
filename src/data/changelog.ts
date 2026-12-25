@@ -36,6 +36,7 @@ export const CHANGELOG: ChangelogRelease[] = [
     items: [
       { type: "feature", text: "Five new layouts for episode thumbnails: Big score, Bookmark, Line, Corner and Bars, which fills ten bars in the green, yellow or red of the score. Pick one in the episode thumbnail settings. They keep the score and the filler label in the top left, away from the text Nuvio writes on the image" },
       { type: "feature", text: "Three new poster layouts: Stamp, Torn paper and Vinyl. They work for every title, ranked or not, in portrait and landscape" },
+      { type: "feature", text: "On the paper layouts (Front page, Stamp and Torn paper), white, gold and other light title logos turn dark so they stay easy to read" },
       { type: "feature", text: "The new Front page layout, a newspaper front page, replaces Museum. If you were using Museum, your posters switch to it on their own" },
       { type: "feature", text: "Rank and score are now white in the Arch and Manifesto layouts, so they stand out on every poster" },
       { type: "feature", text: "Three new looks for movies and series that are not out yet, next to the red ribbon: Glass ribbon, Red line and Lights up, where the poster goes from gray to color. Turn on the pre-digital effect to pick one, together with blur and grayscale" },
