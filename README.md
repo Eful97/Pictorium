@@ -81,7 +81,7 @@ Same title, different look. Every style is one click away in the editor and can 
 
 ### Genre & rating badges
 
-Genre, year and score at the bottom of the poster, in 20 looks: from plain text to glass, ink and Notch.
+Genre, year and score at the bottom of the poster, in 21 looks: from plain text to glass, ink and Notch.
 
 <table align="center">
   <tr valign="top">
@@ -112,6 +112,9 @@ Genre, year and score at the bottom of the poster, in 20 looks: from plain text 
     <td align="center"><img src="public/Screen/styles/badge-notch-inchiostro.webp" alt="Notch · Ink" width="180" /><br /><sub>Notch · Ink</sub></td>
     <td align="center"><img src="public/Screen/styles/badge-notch-sfumato.webp" alt="Notch · Sfumato" width="180" /><br /><sub>Notch · Sfumato</sub></td>
   </tr>
+  <tr valign="top">
+    <td align="center"><img src="public/Screen/styles/badge-costola.webp" alt="Spine" width="180" /><br /><sub>Spine</sub></td>
+  </tr>
 </table>
 
 ### Live Top 10 rankings
@@ -140,6 +143,7 @@ Rank badges follow the real charts (Netflix, JustWatch, FlixPatrol) and update t
     <td align="center"><img src="public/Screen/styles/rank-notch-inchiostro.webp" alt="Notch · Ink" width="140" /><br /><sub>Notch · Ink</sub></td>
     <td align="center"><img src="public/Screen/styles/rank-notch-sfumato.webp" alt="Notch · Sfumato" width="140" /><br /><sub>Notch · Sfumato</sub></td>
     <td align="center"><img src="public/Screen/styles/rank-credits.webp" alt="Credits" width="140" /><br /><sub>Credits</sub></td>
+    <td align="center"><img src="public/Screen/styles/rank-costola.webp" alt="Spine" width="140" /><br /><sub>Spine</sub></td>
   </tr>
 </table>
 
@@ -306,11 +310,23 @@ Anime episodes are tagged before you press play (manga canon, anime canon, fille
   </tr>
 </table>
 
+### Not streaming yet?
+
+Movies still in theaters get their own label, in four looks, with optional blur and grayscale.
+
+<table align="center">
+  <tr valign="top">
+    <td align="center"><img src="public/Screen/styles/coming-soon.webp" alt="Red ribbon" width="180" /><br /><sub>Red ribbon</sub></td>
+    <td align="center"><img src="public/Screen/styles/coming-soon-glass.webp" alt="Glass ribbon" width="180" /><br /><sub>Glass ribbon</sub></td>
+    <td align="center"><img src="public/Screen/styles/coming-soon-line.webp" alt="Red line" width="180" /><br /><sub>Red line</sub></td>
+    <td align="center"><img src="public/Screen/styles/coming-soon-fade.webp" alt="Lights up" width="180" /><br /><sub>Lights up</sub></td>
+  </tr>
+</table>
+
 ### …and more
 
 <table align="center">
   <tr valign="top">
-    <td align="center"><img src="public/Screen/styles/coming-soon.webp" alt="In Theaters: not streaming yet" width="180" /><br /><sub>In Theaters: not streaming yet</sub></td>
     <td align="center"><img src="public/Screen/styles/landscape.webp" alt="16:9 landscape with baked-in logo" width="400" /><br /><sub>16:9 landscape with baked-in logo</sub></td>
   </tr>
 </table>

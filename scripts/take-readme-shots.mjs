@@ -322,6 +322,8 @@ try {
       // digitale scegli un altro film con
       // `COMING_ID=<id> ONLY=coming-soon SHOTS=styles`.
       { file: "coming-soon", type: "movie", id: Number(process.env.COMING_ID) || 1170608, q: "pre=1&ranking=0" },
+      ...[["glass", "bglv"], ["line", "bglf"], ["fade", "bgla"]]
+        .map(([name, prefx]) => ({ file: `coming-soon-${name}`, type: "movie", id: Number(process.env.COMING_ID) || 1170608, q: `pre=1&prefx=${prefx}&ranking=0` })),
       { file: "landscape", type: "tv", id: 1396, q: "shape=landscape&ranking=0", width: 640 },
       // Badge qualità: colonna completa (4K + formati A/V) quando il titolo li ha.
       // `crop` = ritaglio della colonna in alto a destra (frazioni del poster).
@@ -398,8 +400,8 @@ try {
     ]
     // Ogni stile badge (genere, ranking), ogni look qualità e i rating separati
     // compaiono almeno una volta: aggiungi qui i nuovi stili quando nascono.
-    const genreStyles = ["notch-vetro", "tinta", "notch-crema", "sfumato", "split", "editoriale", "notch-inchiostro", "vetro", "notch-sfumato", "bordo", "pill", "colored", "ink", "credits", "shadow", "bar", "minimal"]
-    const rankStyles = ["netflix", "netflix-color", "colored", "vetro", "notch-inchiostro", "notch-sfumato", "notch-vetro", "tinta", "split", "sfumato", "credits", "number", "corner", "pill", "editoriale", "notch-crema", "bordo"]
+    const genreStyles = ["notch-vetro", "tinta", "notch-crema", "sfumato", "costola", "split", "editoriale", "notch-inchiostro", "vetro", "notch-sfumato", "bordo", "pill", "colored", "ink", "credits", "shadow", "bar", "minimal"]
+    const rankStyles = ["netflix", "netflix-color", "colored", "vetro", "costola", "notch-inchiostro", "notch-sfumato", "notch-vetro", "tinta", "split", "sfumato", "credits", "number", "corner", "pill", "editoriale", "notch-crema", "bordo"]
     const qualityStyles = ["standard", "artwork", "cinema", "mono", "color", "knockout", "premium", "nova", "gradient", "outline", "strip", "naked", "editoriale", "notch-crema", "notch-vetro", "notch-inchiostro", "notch-sfumato"]
     const sepStyles = ["bottom-rings", "bottom-pills", "rings", "bottom-mono", "ring-number", "bottom-color", "bottom-ring-label", "bottom-bar", "ring-capsule", "column", "bottom-ring-capsule", "ring-label", "bottom-ring-number"]
     const looks = Array.from({ length: 42 }, (_, k) => {

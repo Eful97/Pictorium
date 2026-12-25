@@ -59,15 +59,16 @@ const TITLES = [
 // `scenes` come secondo argomento rigenera solo questi, senza toccare gli altri.
 const SCENES = {
   693134: "manifesto", 299534: "player", 94997: "trittico", 119051: "museo", 414906: "arco", 545611: "pellicola",
-  361743: "arco", 346698: "museo", 126308: "manifesto", 324857: "player", 76341: "trittico", 70523: "pellicola",
+  361743: "francobollo", 346698: "vinile", 126308: "strappo", 324857: "player", 76341: "trittico", 70523: "pellicola",
+  76479: "strappo", 438631: "vinile",
 }
 const ONLY_SCENES = process.argv[3] === "scenes"
 
 // Varietà di stili mostrata nel wall: ogni stile badge (genere, ranking) e ogni
 // look qualità/età compare almeno una volta (ciclica sui titoli). Aggiungi qui i
 // nuovi stili quando nascono.
-const GENRE_STYLES = ["vetro", "bordo", "bar", "shadow", "colored", "pill", "notch-vetro", "tinta", "notch-crema", "sfumato", "editoriale", "notch-inchiostro", "split", "notch-sfumato", "credits", "minimal", "ink"]
-const RANK_STYLES = ["netflix", "netflix-color", "colored", "vetro", "notch-inchiostro", "notch-sfumato", "number", "corner", "pill", "split", "tinta", "sfumato", "editoriale", "notch-vetro", "notch-crema", "credits", "bordo"]
+const GENRE_STYLES = ["vetro", "bordo", "bar", "shadow", "costola", "colored", "pill", "notch-vetro", "tinta", "notch-crema", "sfumato", "editoriale", "notch-inchiostro", "split", "notch-sfumato", "credits", "minimal", "ink"]
+const RANK_STYLES = ["netflix", "netflix-color", "colored", "vetro", "notch-inchiostro", "costola", "notch-sfumato", "number", "corner", "pill", "split", "tinta", "sfumato", "editoriale", "notch-vetro", "notch-crema", "credits", "bordo"]
 const QUALITY_STYLES = ["standard", "mono", "color", "knockout", "premium", "nova", "gradient", "outline", "strip", "naked", "editoriale", "artwork", "cinema", "notch-crema", "notch-vetro", "notch-inchiostro", "notch-sfumato"]
 const ACCENTS = { bar: "&ac=%23f39c12", pill: "&ac=%23e74c3c" }
 const BASE_LOOK = "&gradHeight=25&blur=30&bf=50&bd=40"
