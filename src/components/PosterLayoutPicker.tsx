@@ -19,6 +19,9 @@ const LABELS: Record<Choice, string> = {
   arco: "ui.posterLayoutArco",
   manifesto: "ui.posterLayoutManifesto",
   pellicola: "ui.posterLayoutPellicola",
+  francobollo: "ui.posterLayoutFrancobollo",
+  strappo: "ui.posterLayoutStrappo",
+  vinile: "ui.posterLayoutVinile",
 }
 
 const CARD_SKINS = ["provider-glass", "nuvio", "stremio"] as const satisfies readonly CardSkin[]
@@ -50,15 +53,21 @@ function miniBody(choice: Choice, skin: CardSkin): ReactNode {
     case "player":
       return <><rect width="48" height="72" fill="#2f3a4d" /><rect x="6" y="5" width="36" height="42" rx="4" fill={ART} />{line(6, 52, 20, "#fff", 4)}{line(6, 61, 36, "#94a3b8", 2)}{line(6, 61, 24, "#fff", 2)}<circle cx="30" cy="62" r="2.4" fill="#fff" />{line(6, 66, 14)}</>
     case "museo":
-      return <><rect width="48" height="72" fill="#f1eadc" /><rect x="4" y="4" width="40" height="51" fill="#fff" /><rect x="6" y="6" width="36" height="47" fill={ART} />{line(6, 60, 18, "#1d1812")}{line(6, 65, 12, "#8a7f6c")}{num(37, 69, 12, "#1d1812")}</>
+      return <><rect width="48" height="72" fill="#efe7d6" />{line(9, 4, 30, "#1d1712", 5)}{line(3, 12, 42, "#1d1712", 1)}{line(3, 15, 42, "#1d1712", 1)}<rect x="3" y="18" width="42" height="37" fill={ART} />{num(3, 70, 14, "#1d1712")}<rect x="15" y="59" width="0.8" height="10" fill="#1d1712" />{line(19, 60, 20, "#1d1712")}{line(19, 66, 13, "#b4532f")}</>
     case "trittico":
       return <><rect width="48" height="72" fill="#1d2430" /><rect x="2" y="6" width="13.5" height="50" rx="2" fill={ART} /><rect x="17.2" y="2" width="13.5" height="54" rx="2" fill={ART} /><rect x="32.4" y="9" width="13.5" height="47" rx="2" fill={ART} />{line(11, 58, 26, "#fff", 5)}{line(14, 66, 20, "#94a3b8")}</>
     case "arco":
       return <><rect width="48" height="72" fill="#1d2430" /><path d="M5 54V24a19 19 0 0 1 38 0v30Z" fill="none" stroke="#c4cfdf" /><path d="M8 52V24a16 16 0 0 1 32 0v28Z" fill={ART} />{line(12, 58, 24, "#fff", 4)}{line(15, 66, 18, "#94a3b8")}</>
     case "manifesto":
-      return <><rect width="48" height="72" fill="#d9c49a" /><rect x="3" y="20" width="45" height="52" fill={ART} />{num(2, 17, 18, "#15120e", "8.2")}{line(35, 4, 10, "#15120e")}{line(38, 9, 7, "#15120e")}{line(12, 62, 26, "#fff", 5)}</>
+      return <><rect width="48" height="72" fill="#1d2430" /><rect x="3" y="20" width="45" height="52" fill={ART} />{num(2, 17, 18, "#fff", "8.2")}{line(35, 4, 10)}{line(38, 9, 7)}{line(12, 62, 26, "#fff", 5)}</>
     case "pellicola":
       return <><rect width="48" height="72" fill="#14110d" />{Array.from({ length: 9 }, (_, i) => <g key={i} fill="#f3ead8"><rect x="1.5" y={2 + i * 8} width="3" height="4.5" rx="1" /><rect x="43.5" y={2 + i * 8} width="3" height="4.5" rx="1" /></g>)}<rect x="7" y="7" width="34" height="50" rx="1.5" fill={ART} />{line(13, 48, 22, "#fff", 4)}{line(16, 61, 16)}{line(18, 66, 12, "#f2a33a")}</>
+    case "francobollo":
+      return <><rect width="48" height="72" fill="#1d2430" /><rect x="2.5" y="2.5" width="43" height="67" fill="#f3ead8" stroke="#1d2430" strokeWidth="2.4" strokeLinecap="round" strokeDasharray="0 3.67" /><rect x="6.5" y="6.5" width="35" height="46" fill={ART} />{num(9, 20, 14)}{line(13, 56, 22, "#1d1712", 4)}{line(16, 63, 16, "#8a7f6c")}</>
+    case "strappo":
+      return <><rect width="48" height="72" fill={ART} /><path d="M0 52L5 50L9 52L15 48L21 50L27 46L33 48L40 44L48 46V72H0Z" fill="#fff" /><path d="M0 54L5 52L9 54L15 50L21 52L27 48L33 50L40 46L48 48V72H0Z" fill="#1d2430" />{num(3, 69, 17)}{line(18, 58, 25, "#fff", 4)}{line(18, 65, 16, "#94a3b8")}</>
+    case "vinile":
+      return <><rect width="48" height="72" fill="#3a4a63" /><circle cx="24" cy="25" r="22" fill="#0c0b0d" /><circle cx="24" cy="25" r="19" fill="none" stroke="#fff" strokeOpacity=".3" strokeWidth=".6" /><circle cx="24" cy="25" r="15.5" fill={ART} /><circle cx="39" cy="42" r="6" fill="#f6d67a" />{line(9, 54, 30, "#fff", 5)}{line(14, 64, 20, "#94a3b8")}</>
   }
 }
 

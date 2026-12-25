@@ -1,6 +1,7 @@
 import sharp from "sharp"
 import { beforeAll, describe, expect, it } from "vitest"
 import { renderSceneLayout as renderScenePixels, type SceneInput } from "@/lib/scene-layout"
+import { PRE_STYLES } from "@/lib/pre-effects"
 import { SCENE_LAYOUTS } from "@/lib/types"
 
 const solid = (width: number, height: number, background: string) =>
@@ -41,6 +42,21 @@ describe.each(SCENE_LAYOUTS)("scene layout %s", (layout) => {
     expect((await raw(plain)).equals(await raw(ranked))).toBe(false)
   })
 
+  it.each(PRE_STYLES)("keeps the %s pre-digital label red over a grey scene", async (style) => {
+    for (const landscape of [false, true]) {
+      const size = landscape ? { artwork: wide, width: 768, height: 432, landscape } : {}
+      const { data } = await renderScenePixels(input({ layout, ...size, tag: "Coming soon", pre: { style, gray: true } }))
+      let red = 0
+      let tinted = 0
+      for (let i = 0; i < data.length; i += 3) {
+        if (data[i] - Math.max(data[i + 1], data[i + 2]) > 60) red++
+        else if (Math.max(data[i + 1], data[i + 2]) - data[i] > 8) tinted++
+      }
+      expect(red).toBeGreaterThan(40)
+      expect(tinted).toBe(0)
+    }
+  })
+
   it("survives missing data and hostile text", async () => {
     const bare = input({ layout, titleLogo: null, network: null, rows: [], scoreShare: null, logos: undefined })
     await expect(renderSceneLayout(bare)).resolves.toBeInstanceOf(Buffer)
@@ -52,11 +68,11 @@ describe("scene details", () => {
   const band = async (over: Partial<SceneInput>, box: { left: number; top: number; width: number; height: number }) =>
     sharp(await renderSceneLayout(input({ layout: "manifesto", ...over }))).extract(box).raw().toBuffer()
 
-  it("Manifesto puts a rank on a dark band and a score on a light one", async () => {
+  it("Manifesto keeps its band dark under the white number, ranked or not", async () => {
     const corner = { left: 2, top: 2, width: 4, height: 4 }
     const mean = (b: Buffer) => b.reduce((a, v) => a + v, 0) / b.length
     expect(mean(await band({ rank: { value: 7, label: "Today" } }, corner))).toBeLessThan(40)
-    expect(mean(await band({}, corner))).toBeGreaterThan(120)
+    expect(mean(await band({}, corner))).toBeLessThan(60)
   })
 
   it("Manifesto landscape keeps the score mark clear of the genre", async () => {
@@ -81,6 +97,31 @@ describe("scene details", () => {
     }))
     const [four, five] = await Promise.all([at(4), at(5)])
     expect((await raw(four)).equals(await raw(five))).toBe(false)
+  })
+
+  it("keeps the whole logo when a letter fills its top-left corner", async () => {
+    // A red block from the very first pixel, then blue: the red is ink, not ground.
+    const titleLogo = await sharp(Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" width="300" height="90"><rect width="100" height="90" fill="#f00"/><rect x="100" width="200" height="90" fill="#00f"/></svg>')).png().toBuffer()
+    const { data, info } = await renderSceneLayout(input({ layout: "museo", titleLogo })).then((b) => sharp(b).removeAlpha().raw().toBuffer({ resolveWithObject: true }))
+    let red = 0
+    for (let i = 60 * info.width * 3; i < 61 * info.width * 3; i += 3) if (data[i] > 200 && data[i + 1] < 40 && data[i + 2] < 40) red++
+    expect(red).toBeGreaterThan(40)
+  })
+
+  it("darkens a white title logo on paper and leaves a coloured one alone", async () => {
+    // Masthead of the front page: only the logo is painted there.
+    const masthead = async (titleLogo: Buffer) => {
+      const px = await sharp(await renderSceneLayout(input({ layout: "museo", titleLogo }))).extract({ left: 250, top: 60, width: 1, height: 1 }).raw().toBuffer()
+      return [...px]
+    }
+    // Transparent margin, like the real ones: a flat bitmap has nothing to trim.
+    const shape = (...fills: string[]) => sharp(Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="300" height="90">${fills.map((f, i) => `<rect x="${10 + i * 40}" y="${10 + i * 10}" width="${280 - i * 80}" height="${70 - i * 20}" fill="${f}"/>`).join("")}</svg>`)).png().toBuffer()
+    expect(Math.max(...await masthead(await shape("#fff")))).toBeLessThan(40)
+    // White enclosed by a colour stays white.
+    expect(Math.min(...await masthead(await shape("#0a5c36", "#fff")))).toBeGreaterThan(200)
+    const [r, g, b] = await masthead(await shape("#e01020"))
+    expect(r).toBeGreaterThan(200)
+    expect(Math.max(g, b)).toBeLessThan(60)
   })
 
   it("rejects instead of crashing when the artwork cannot be decoded", async () => {

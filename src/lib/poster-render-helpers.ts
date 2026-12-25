@@ -191,6 +191,29 @@ export async function fitCompositeToCanvas(
   return layer
 }
 
+/** `accende`: effetto pieno fino al 28% dell'altezza, assente dal 72%. */
+const PRE_FADE_FROM = 0.28
+const PRE_FADE_TO = 0.72
+
+/** Applica un effetto che sfuma dall'alto verso il basso, dove l'immagine resta intatta. */
+export async function fadeEffectDown(
+  image: Buffer,
+  effect: (img: ReturnType<typeof sharp>) => ReturnType<typeof sharp>,
+  CW: number,
+  CH: number,
+): Promise<Buffer> {
+  const mask = Buffer.alloc(CW * CH)
+  for (let y = 0; y < CH; y++) {
+    const t = Math.min(1, Math.max(0, (y / CH - PRE_FADE_FROM) / (PRE_FADE_TO - PRE_FADE_FROM)))
+    mask.fill(Math.round(255 * (1 - t)), y * CW, (y + 1) * CW)
+  }
+  const treated = await effect(sharp(image)).removeAlpha().raw().toBuffer({ resolveWithObject: true })
+  const top = await sharp(treated.data, { raw: treated.info })
+    .joinChannel(mask, { raw: { width: CW, height: CH, channels: 1 } })
+    .png({ compressionLevel: 0 }).toBuffer()
+  return sharp(image).composite([{ input: top, top: 0, left: 0 }]).png({ compressionLevel: 0 }).toBuffer()
+}
+
 /**
  * Vetro reale: per ogni placca `vetro` inserisce SOTTO di lei un ritaglio
  * sfocato di ciò che il poster mostra in quel punto (base + tutti i layer che

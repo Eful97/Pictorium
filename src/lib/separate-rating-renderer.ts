@@ -338,7 +338,7 @@ function ringMarkup(cx: number, cy: number, g: ReturnType<typeof ringGeometry>, 
   const frac = Math.min(1, Math.max(0, value / 10))
   // L'arco prende il colore primario del marchio (estratto dal suo logo); se il
   // logo non ha un colore utilizzabile, ripiega sul colore per punteggio.
-  const arc = brandArc ?? (value >= 7.5 ? "#22C55E" : value >= 6 ? "#EAB308" : "#EF4444")
+  const arc = ringArcColor(value, brandArc)
   const plate = light ? "rgba(255,255,255,0.82)" : "rgba(8,10,16,0.72)"
   const track = light ? "rgba(0,0,0,0.14)" : "rgba(255,255,255,0.18)"
   return (
@@ -347,6 +347,11 @@ function ringMarkup(cx: number, cy: number, g: ReturnType<typeof ringGeometry>, 
     `<circle cx="${cx}" cy="${cy}" r="${g.ringR}" fill="none" stroke="${arc}" stroke-width="${g.stroke}" stroke-linecap="round" stroke-dasharray="${(circ * frac).toFixed(1)} ${circ.toFixed(1)}" transform="rotate(-90 ${cx} ${cy})"/>` +
     `<image href="data:image/png;base64,${logo.png.toString("base64")}" x="${Math.round(cx - logo.w / 2)}" y="${Math.round(cy - logo.h / 2)}" width="${logo.w}" height="${logo.h}"/>`
   )
+}
+
+/** Green, yellow or red of a score on a 0-10 scale. */
+export function scoreTone(value: number): string {
+  return value >= 7.5 ? "#22C55E" : value >= 6 ? "#EAB308" : "#EF4444"
 }
 
 /**
@@ -361,7 +366,7 @@ function ringMarkup(cx: number, cy: number, g: ReturnType<typeof ringGeometry>, 
  * (colonna, griglia in cornice, riga bassa) non possono divergere.
  */
 function ringArcColor(value: number, brandArc: string | null): string {
-  return brandArc ?? (value >= 7.5 ? "#22C55E" : value >= 6 ? "#EAB308" : "#EF4444")
+  return brandArc ?? scoreTone(value)
 }
 
 function ringTrackMarkup(cx: number, cy: number, g: ReturnType<typeof ringGeometry>, value: number, light: boolean, brandArc: string | null, plated = true): string {

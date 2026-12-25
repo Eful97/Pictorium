@@ -10,6 +10,7 @@ const LABELS: Record<ThumbnailLayout, string> = {
   segnalibro: "ui.thumbnailLayoutSegnalibro",
   filo: "ui.thumbnailLayoutFilo",
   angolo: "ui.thumbnailLayoutAngolo",
+  tacche: "ui.thumbnailLayoutTacche",
 }
 
 const ART = "#7c8ba1"
@@ -24,6 +25,7 @@ const BODY: Record<ThumbnailLayout, ReactNode> = {
   voto: <>{num(6, 20, 20)}<circle cx="40" cy="8" r="2.8" fill={GOLD} /></>,
   segnalibro: <><path d="M8 0H26V22L17 18L8 22Z" fill={TONE} /><circle cx="17" cy="5" r="2.4" fill={GOLD} />{num(11, 15, 7.5)}</>,
   filo: <><circle cx="9" cy="10" r="2.6" fill={GOLD} />{num(14, 13.5, 10)}<rect x="33" y="9.5" width="32" height="1.2" fill="#fff" /></>,
+  tacche: <>{num(6, 14, 10)}{Array.from({ length: 10 }, (_, i) => <rect key={i} x={25 + i * 4} y="6" width="2.8" height="8" rx=".7" fill={i < 9 ? "#22c55e" : "#fff"} fillOpacity={i < 9 ? 1 : 0.35} />)}</>,
   angolo: <><circle r="29" fill={TONE} /><circle r="31.5" fill="none" stroke="#c4cfdf" />{num(5, 13, 9.5)}<circle cx="9" cy="19" r="2.4" fill={GOLD} /></>,
 }
 

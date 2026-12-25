@@ -4,9 +4,10 @@ import { isBottomSeparateRatingsStyle } from "./badge-styles"
 import { composeFinalPoster } from "./poster-final-composite"
 import type { GenerationInput } from "./poster-generation-input"
 import { getPreReleaseDim } from "./poster-overlay-cache"
+import { fadeEffectDown } from "./poster-render-helpers"
 import { PRE_EFFECTS_DEFAULT } from "./pre-effects"
 import { PRE_RELEASE_BLUR_SIGMA } from "./pre-release"
-import { renderSceneLayout, type RawImage } from "./scene-layout"
+import { renderSceneLayout } from "./scene-layout"
 import type { SceneLayout } from "./types"
 
 export interface SceneComposeArgs {
@@ -28,11 +29,6 @@ function firstScoreShare(input: GenerationInput, kind: string | undefined): numb
   const custom = kind === "custom" ? input.ratings?.find((r) => Number.isFinite(r.value)) : undefined
   if (!custom) return null
   return custom.value / (custom.format === "percent" || custom.value > 10 ? 100 : 10)
-}
-
-async function greyscaleRaw({ data, info }: RawImage): Promise<RawImage> {
-  const out = await sharp(data, { raw: info }).greyscale().toColourspace("srgb").raw().toBuffer({ resolveWithObject: true })
-  return { data: out.data, info: { width: out.info.width, height: out.info.height, channels: out.info.channels } }
 }
 
 /** Feeds a scene layout from the already resolved render input and encodes the poster. */
@@ -59,14 +55,18 @@ export async function composeScenePoster(input: GenerationInput, args: SceneComp
   const fx = input.preEffects ?? PRE_EFFECTS_DEFAULT
   let artwork = input.posterBuf
   if (input.preRelease) {
-    let img = sharp(artwork)
-    if (showComingSoon && fx.gray) img = img.greyscale().toColourspace("srgb")
-    if (showComingSoon && fx.blur) img = img.blur(PRE_RELEASE_BLUR_SIGMA)
+    const treat = (src: ReturnType<typeof sharp>) => {
+      const toned = fx.gray ? src.greyscale().toColourspace("srgb") : src
+      return fx.blur ? toned.blur(PRE_RELEASE_BLUR_SIGMA) : toned
+    }
+    const img = !showComingSoon || (!fx.gray && !fx.blur)
+      ? sharp(artwork)
+      : fx.style === "accende" ? sharp(await fadeEffectDown(artwork, treat, CW, CH)) : treat(sharp(artwork))
     artwork = await img.composite([{ input: await getPreReleaseDim(CW, CH), top: 0, left: 0 }]).png({ compressionLevel: 1 }).toBuffer()
   }
 
   const isRank = topBadge?.type === "rank"
-  const rendered = await renderSceneLayout({
+  const scene = await renderSceneLayout({
     layout,
     artwork,
     width: CW,
@@ -91,8 +91,8 @@ export async function composeScenePoster(input: GenerationInput, args: SceneComp
       age: badges ? input.ageLabel?.trim().toUpperCase() || null : null,
     },
     accent: input.accentOverride?.genreColor ?? null,
+    pre: showComingSoon ? { style: fx.style, gray: fx.gray && fx.logo && fx.style !== "accende" } : null,
   })
-  const scene = showComingSoon && fx.gray && fx.logo ? await greyscaleRaw(rendered) : rendered
   input.onNetworkGeometry?.(null)
 
   return composeFinalPoster({

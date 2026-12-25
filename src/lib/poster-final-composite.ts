@@ -1,5 +1,5 @@
 import sharp, { type Raw } from "sharp"
-import { fitCompositeToCanvas, insertFrostedGlassUnderlays, type PosterComposite } from "./poster-render-helpers"
+import { fadeEffectDown, fitCompositeToCanvas, insertFrostedGlassUnderlays, type PosterComposite } from "./poster-render-helpers"
 import { renderTypeIcon } from "./type-icon-render"
 import { PRE_RELEASE_BLUR_SIGMA } from "./pre-release"
 import type { PreEffects } from "./pre-effects"
@@ -149,12 +149,19 @@ export async function composeFinalPoster(args: FinalCompositeArgs): Promise<Buff
   // desatura prima dei composite, che non la toccano più.
   const baseInput = isCard && cardPng ? cardPng : freshBaseBuf
   const grayBase = showComingSoon && preEffects.gray && !preEffects.logo
-  let pipeline = args.baseRaw
-    ? sharp(freshBaseBuf, { raw: args.baseRaw })
-    : sharp(grayBase ? await sharp(baseInput).greyscale().toColourspace("srgb").toBuffer() : baseInput)
-
-  if (showComingSoon && preEffects.blur) {
-    pipeline = pipeline.blur(PRE_RELEASE_BLUR_SIGMA)
+  const fade = showComingSoon && preEffects.style === "accende"
+  const grey = (img: ReturnType<typeof sharp>) => img.greyscale().toColourspace("srgb")
+  let pipeline: ReturnType<typeof sharp>
+  if (fade && (grayBase || preEffects.blur)) {
+    pipeline = sharp(await fadeEffectDown(baseInput, (img) => {
+      const toned = grayBase ? grey(img) : img
+      return preEffects.blur ? toned.blur(PRE_RELEASE_BLUR_SIGMA) : toned
+    }, CW, CH))
+  } else {
+    pipeline = args.baseRaw
+      ? sharp(freshBaseBuf, { raw: args.baseRaw })
+      : sharp(grayBase ? await grey(sharp(baseInput)).toBuffer() : baseInput)
+    if (showComingSoon && preEffects.blur) pipeline = pipeline.blur(PRE_RELEASE_BLUR_SIGMA)
   }
 
   if (glassLayers.size > 0) await insertFrostedGlassUnderlays(pipeline, layers, glassLayers, CW, CH, glassBlurOverrides)
@@ -165,7 +172,10 @@ export async function composeFinalPoster(args: FinalCompositeArgs): Promise<Buff
     // Secondo passo: tutto (base sfocata, logo, badge) in scala di grigio,
     // poi il nastro rosso a colori. PNG a compressione minima: intermedio.
     const flat = await pipeline.png({ compressionLevel: 0 }).toBuffer()
-    pipeline = sharp(flat).greyscale().toColourspace("srgb").composite([ribbonOnTop])
+    const toned = fade ? sharp(await fadeEffectDown(flat, grey, CW, CH)) : grey(sharp(flat))
+    const top = [ribbonOnTop]
+    if (glassLayers.has(ribbonOnTop)) await insertFrostedGlassUnderlays(toned, top, glassLayers, CW, CH, glassBlurOverrides)
+    pipeline = toned.composite(top)
   }
 
   const q = POSTER_ENCODE_QUALITY[args.imageQuality ?? DEFAULT_IMAGE_QUALITY]

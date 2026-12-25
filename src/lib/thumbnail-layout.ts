@@ -2,11 +2,11 @@ import { escSvg, estimateTextWidth, fontFamilyFor } from "./badge-svg/core"
 import type { ThumbnailLayout } from "./badge-styles"
 import { formatSeparateValue } from "./ratings"
 import { scenePalette } from "./scene-layout"
-import { loadSeparateRatingLogo } from "./separate-rating-renderer"
+import { loadSeparateRatingLogo, scoreTone } from "./separate-rating-renderer"
 import { renderSVG } from "./svg-badge"
 
 /**
- * Whole-thumbnail layouts (`tlayout=voto|segnalibro|filo|angolo`): the episode
+ * Whole-thumbnail layouts (`tlayout=voto|segnalibro|filo|angolo|tacche`): the episode
  * vote and the filler label drawn as one fixed composition in the top-left.
  *
  * Why only there: Nuvio writes episode number, title, plot and date over the
@@ -35,7 +35,7 @@ export interface ThumbnailLayoutInput {
   readonly filler: { readonly label: string; readonly color: string } | null
 }
 
-interface Unit { text: string; logo: { uri: string; ratio: number; rounded: boolean } | null }
+interface Unit { value: number; text: string; logo: { uri: string; ratio: number; rounded: boolean } | null }
 interface Drawn { svg: string; /** First free x on the vote row. */ right: number; /** Lowest drawn y. */ bottom: number; chipY: number }
 
 const f1 = (n: number) => n.toFixed(1)
@@ -82,6 +82,7 @@ async function voteUnits(votes: readonly ThumbnailLayoutVote[]): Promise<Unit[]>
     const logo = branded ? await loadSeparateRatingLogo(v.source, 96) : null
     if (v.source === "seriesgraph" && !logo) return null
     return {
+      value: v.value,
       text: formatSeparateValue("imdb", v.value).replace(/^10\.0$/, "10"),
       logo: logo ? { uri: `data:image/png;base64,${logo.png.toString("base64")}`, ratio: logo.w / logo.h, rounded: v.source === "seriesgraph" } : null,
     }
@@ -147,6 +148,30 @@ function drawAngolo(units: readonly Unit[], dark: string, light: string): Drawn 
   return { svg: disc + svg, right: r + 24, bottom: r + 8, chipY: 22 }
 }
 
+/** Ten bars filled up to the score, in its green/yellow/red; a second vote gets its own row. */
+function drawTacche(units: readonly Unit[]): Drawn {
+  const fs = 42
+  const [barW, step, barH, rowH] = [13, 19, 33, 46]
+  // A lone neutral vote needs no mark: the bars already say it is a score.
+  const marks = units.map((u) => (u.logo ? logoSize(u, 56, 26) : { w: 0, h: 0 }))
+  const markW = Math.max(...marks.map((m) => m.w))
+  const textX = LEFT + (markW > 0 ? markW + 12 : 0)
+  const barX = textX + Math.max(...units.map((u) => measure(u.text, fs))) + 16
+  let svg = shade(170)
+  units.forEach((u, i) => {
+    const top = 32 + i * rowH
+    if (u.logo) svg += mark(u, LEFT + markW / 2, top + barH / 2, 56, 26)
+    svg += text(textX, top + barH / 2 + fs * 0.36, fs, "#fff", u.text)
+    for (let b = 0; b < 10; b++) {
+      const x = barX + b * step
+      const fill = Math.min(1, Math.max(0, u.value - b))
+      svg += `<rect x="${f1(x)}" y="${top}" width="${barW}" height="${barH}" rx="3" fill="#fff" fill-opacity=".28"/>`
+      if (fill > 0) svg += `<clipPath id="b${i}${b}"><rect x="${f1(x)}" y="${f1(top + barH * (1 - fill))}" width="${barW}" height="${f1(barH * fill)}"/></clipPath><rect x="${f1(x)}" y="${top}" width="${barW}" height="${barH}" rx="3" fill="${scoreTone(u.value)}" clip-path="url(#b${i}${b})"/>`
+    }
+  })
+  return { svg, right: barX + 9 * step + barW + 20, bottom: 32 + (units.length - 1) * rowH + barH, chipY: 32 }
+}
+
 const CHIP_H = 34
 /** Filler label: beside the votes, or on its own row when a long one would get unreadable. */
 function chip(filler: NonNullable<ThumbnailLayoutInput["filler"]>, d: Drawn): { svg: string; right: number; beside: boolean } {
@@ -173,6 +198,7 @@ export async function renderThumbnailLayout(input: ThumbnailLayoutInput): Promis
   if (units.length > 0) {
     if (input.layout === "voto") d = drawVoto(units)
     else if (input.layout === "filo") d = drawFilo(units)
+    else if (input.layout === "tacche") d = drawTacche(units)
     else {
       const { dark, light } = await scenePalette(input.artwork)
       d = input.layout === "segnalibro" ? drawSegnalibro(units, dark) : drawAngolo(units, dark, light)

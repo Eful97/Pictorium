@@ -52,7 +52,7 @@ export type ThumbnailBadgeStyle = (typeof THUMBNAIL_BADGE_STYLES)[number]
  * gli altri sono composizioni fisse in alto a sinistra (`thumbnail-layout.ts`)
  * che ignorano stile, posizione, scala, cornici e stile del banner filler.
  */
-export const THUMBNAIL_LAYOUTS = ["standard", "voto", "segnalibro", "filo", "angolo"] as const
+export const THUMBNAIL_LAYOUTS = ["standard", "voto", "segnalibro", "filo", "angolo", "tacche"] as const
 export type ThumbnailLayout = (typeof THUMBNAIL_LAYOUTS)[number]
 /** Canonical layout id, or null (absent/invalid). */
 export function parseThumbnailLayout(raw: unknown): ThumbnailLayout | null {

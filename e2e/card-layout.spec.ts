@@ -443,7 +443,7 @@ test.describe("card layouts — settings selection (portrait + landscape)", () =
     const group = controls.getByTestId("layout-grid")
     await expect(group).toBeVisible()
     await group.scrollIntoViewIfNeeded()
-    const layouts = ["standard", "fresh", "card", "player", "museo", "trittico", "arco", "manifesto", "pellicola"]
+    const layouts = ["standard", "fresh", "card", "player", "museo", "trittico", "arco", "manifesto", "pellicola", "francobollo", "strappo", "vinile"]
     await expect(group.getByRole("radio")).toHaveCount(layouts.length)
     for (const id of layouts) {
       await expect(group.getByTestId(`layout-option-${id}`)).toBeVisible()

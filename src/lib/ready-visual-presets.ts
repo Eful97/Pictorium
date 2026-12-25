@@ -34,7 +34,8 @@ import { SCENE_LAYOUTS, type SceneLayout } from "./types"
 import type { VisualPresetValues } from "./visual-presets"
 
 const SCENE_LABELS: Record<SceneLayout, string> = {
-  player: "Player", museo: "Museum", trittico: "Triptych", arco: "Arch", manifesto: "Manifesto", pellicola: "Film",
+  player: "Player", museo: "Front page", trittico: "Triptych", arco: "Arch", manifesto: "Manifesto", pellicola: "Film",
+  francobollo: "Stamp", strappo: "Torn paper", vinile: "Vinyl",
 }
 
 function sceneEntry(layout: SceneLayout): ReadyPresetEntry {

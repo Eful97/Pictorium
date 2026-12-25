@@ -107,6 +107,16 @@ describe("thumbnail layouts", () => {
     }
   })
 
+  it("tacche paints the bars in the green, yellow or red of the score", async () => {
+    const bar = async (voteAverage: number) => {
+      const { data } = await sharp((await run({ layout: "tacche", voteAverage }, 640)).png).ensureAlpha().raw().toBuffer({ resolveWithObject: true })
+      const seen = new Set<string>()
+      for (let i = 0; i < data.length; i += 4) seen.add([data[i], data[i + 1], data[i + 2]].map((n) => n.toString(16).padStart(2, "0")).join(""))
+      return ["22c55e", "eab308", "ef4444"].filter((c) => seen.has(c))
+    }
+    expect([await bar(7.5), await bar(7.4), await bar(5.9)]).toEqual([["22c55e"], ["eab308"], ["ef4444"]])
+  })
+
   it("badges=custom has no episode vote: the standard look stays", async () => {
     const customRatings = [{ id: "mal", name: "MAL", value: 7 }] as unknown as In["customRatings"]
     const [a, b] = await Promise.all([run({ badgeMode: "custom", customRatings }), run({ badgeMode: "custom", customRatings, layout: "voto" })])

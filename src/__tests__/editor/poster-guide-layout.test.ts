@@ -159,7 +159,7 @@ describe("rankings owns the single exclusive layout presentation", () => {
     expect(within(screen.getByTestId("presets-panel")).queryByTestId("layout-picker")).toBeNull()
     const group = await openRankings()
     expect(group).toBe(layoutGroup())
-    expect(within(layoutGroup()).getAllByRole("radio")).toHaveLength(9)
+    expect(within(layoutGroup()).getAllByRole("radio")).toHaveLength(12)
     for (const name of ["ui.posterLayoutStandard", "ui.posterLayoutPlayer", "ui.posterLayoutPellicola"]) {
       expect(presentationRadio(name)).toBeInTheDocument()
     }

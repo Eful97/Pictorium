@@ -455,20 +455,20 @@ describe("prefx: pre-release effect toggles", () => {
 
   it("blur off keeps the artwork edge sharp (veil + grey still apply)", async () => {
     const poster = await brightBoundaryPoster()
-    const { data, info } = await raw(await generatePosterBuffer(preReleaseInput(poster, { preEffects: { blur: false, gray: true, logo: true } })))
+    const { data, info } = await raw(await generatePosterBuffer(preReleaseInput(poster, { preEffects: { blur: false, gray: true, logo: true, style: "nastro" as const } })))
     const px = (x: number) => data[(400 * info.width + x) * 4]
     expect(px(247)).toBeGreaterThan(px(253) + 60)
     expect(px(250 - 6)).toBeGreaterThan(px(250 + 6) + 60)
   }, 60000)
 
   it("grey off keeps artwork colour", async () => {
-    const { data, info } = await raw(await generatePosterBuffer(preReleaseInput(await redPoster(), { preEffects: { blur: true, gray: false, logo: true } })))
+    const { data, info } = await raw(await generatePosterBuffer(preReleaseInput(await redPoster(), { preEffects: { blur: true, gray: false, logo: true, style: "nastro" as const } })))
     const i = (600 * info.width + 400) * 4
     expect(Math.abs(data[i] - data[i + 1])).toBeGreaterThan(30)
   }, 60000)
 
   it("grey without logo: artwork neutral, ribbon coloured, not a second pass", async () => {
-    const { data, info } = await raw(await generatePosterBuffer(preReleaseInput(await redPoster(), { preEffects: { blur: true, gray: true, logo: false } })))
+    const { data, info } = await raw(await generatePosterBuffer(preReleaseInput(await redPoster(), { preEffects: { blur: true, gray: true, logo: false, style: "nastro" as const } })))
     const sat = (x: number, y: number) => Math.abs(data[(y * info.width + x) * 4] - data[(y * info.width + x) * 4 + 1])
     expect(sat(400, 600)).toBeLessThan(4)
     let ribbon = 0
