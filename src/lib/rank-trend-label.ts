@@ -59,7 +59,7 @@ export type RankTrendMode = "inside" | "ribbon" | "beside"
  */
 export function rankTrendModeFor(style: string | null | undefined): RankTrendMode {
   if (style === "netflix" || style === "netflix-color" || style === "colored") return "ribbon"
-  if (style === "number" || style === "editoriale" || style === "credits") return "beside"
+  if (style === "number" || style === "editoriale" || style === "credits" || style === "costola") return "beside"
   return "inside"
 }
 

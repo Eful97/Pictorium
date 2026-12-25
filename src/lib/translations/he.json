@@ -1170,6 +1170,7 @@
   "ui.editoriale": "עריכתי",
 
   "ui.credits": "Credits",
+  "ui.costola": "שדרת ספר",
   "ui.sepRings": "טבעות",
   "ui.sepColor": "צבע הסרגל / הכדורים",
   "ui.sepColorAuto": "אוטומטי",
@@ -1393,6 +1394,7 @@
   "ui.configPresetAuroraDesc": "תגים דועכים על מעבר צבע חי",
   "ui.configPresetCredits": "Credits",
   "ui.configPresetCreditsDesc": "סגנון כתוביות סיום עם קווים דקים וגופן צר",
+  "ui.configPresetCostolaDesc": "טקסטים אנכיים לאורך השוליים השמאליים, כמו שדרת ספר",
   "ui.configPresetRings": "Rings",
   "ui.configPresetRingsDesc": "טבעות ציון עגולות בתחתית עם סימוני איכות מונו",
   "ui.configPresetLite": "Lite",

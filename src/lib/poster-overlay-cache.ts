@@ -2,6 +2,7 @@ import fs from "fs"
 import path from "path"
 import sharp from "sharp"
 import { cinematicVignetteSVG, cinematicCornerGradientSVG, topShadeSVG } from "./badges"
+import { buildCostolaScrimSvg } from "./badge-svg/costola"
 import { STD_W, STD_H } from "./poster-render-helpers"
 import { LAND_W, LAND_H } from "./image-utils"
 import { PRE_RELEASE_DIM_ALPHA } from "./pre-release"
@@ -56,6 +57,20 @@ export async function getLandscapeScrim(): Promise<Buffer> {
   }
   return _landscapeScrimPromise
 }
+/**
+ * Velatura dello stile `costola`: tinta scura presa dal bordo sinistro del
+ * poster (dipende dall'immagine: niente memo). Campione non leggibile = nero.
+ */
+export async function getCostolaScrim(posterBuf: Buffer, shape: "column" | "corner", canvasH: number): Promise<Buffer> {
+  let rgb: [number, number, number] = [12, 12, 14]
+  try {
+    const px = await sharp(posterBuf).extract({ left: 0, top: 0, width: 90, height: canvasH }).resize(1, 1, { fit: "fill" }).removeAlpha().toColourspace("srgb").raw().toBuffer()
+    const k = Math.min(1, 46 / Math.max(px[0], px[1], px[2], 1))
+    rgb = [Math.round(px[0] * k), Math.round(px[1] * k), Math.round(px[2] * k)]
+  } catch { /* tinta neutra */ }
+  return sharp(Buffer.from(buildCostolaScrimSvg(shape, rgb, canvasH).svg)).png().toBuffer()
+}
+
 // ---- Pre-release dim overlay (uno per dimensioni canvas) ----
 const _preReleaseDimCache = new Map<string, Promise<Buffer>>()
 export async function getPreReleaseDim(canvasW: number = STD_W, canvasH: number = STD_H): Promise<Buffer> {

@@ -4,6 +4,8 @@ import {
   AURORA_VISUAL_DEFAULTS,
   CREDITS_PRESET_LABEL,
   CREDITS_VISUAL_DEFAULTS,
+  COSTOLA_PRESET_LABEL,
+  COSTOLA_VISUAL_DEFAULTS,
   LITE_PRESET_LABEL,
   LITE_VISUAL_DEFAULTS,
   NOIR_PRESET_LABEL,
@@ -183,6 +185,14 @@ export const READY_PRESET_ENTRIES: ReadonlyArray<ReadyPresetEntry> = [
     descKey: "ui.configPresetCreditsDesc",
     layout: "standard",
     desired: () => CREDITS_VISUAL_DEFAULTS,
+  },
+  {
+    id: "costola",
+    label: COSTOLA_PRESET_LABEL,
+    labelKey: "ui.costola",
+    descKey: "ui.configPresetCostolaDesc",
+    layout: "standard",
+    desired: () => COSTOLA_VISUAL_DEFAULTS,
   },
   {
     id: "rings",

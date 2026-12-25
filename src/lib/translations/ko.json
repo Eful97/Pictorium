@@ -1170,6 +1170,7 @@
   "ui.editoriale": "에디토리얼",
 
   "ui.credits": "Credits",
+  "ui.costola": "책등",
   "ui.sepRings": "링",
   "ui.sepColor": "바 / 필 색상",
   "ui.sepColorAuto": "자동",
@@ -1393,6 +1394,7 @@
   "ui.configPresetAuroraDesc": "선명한 색조 그라데이션 위의 부드러운 배지",
   "ui.configPresetCredits": "Credits",
   "ui.configPresetCreditsDesc": "가는 선과 좁은 서체의 엔딩 크레딧 스타일",
+  "ui.configPresetCostolaDesc": "책등처럼 왼쪽 가장자리에 세로로 놓인 글자",
   "ui.configPresetRings": "Rings",
   "ui.configPresetRingsDesc": "하단의 둥근 점수 링과 모노 화질 마크",
   "ui.configPresetLite": "Lite",

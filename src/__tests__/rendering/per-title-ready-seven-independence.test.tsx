@@ -128,7 +128,7 @@ function assertCleanPatch(
 describe("shared ready-seven leaf (single truth)", () => {
   it("exposes the canonical looks in gallery order", () => {
     expect(READY_PRESET_ENTRIES.map((e) => e.id)).toEqual([
-      "apple", "better-poster", "essential", "ratings", "full", "notch", "editorial", "glass", "cinema", "mono", "fresh", "noir", "aurora", "credits", "rings", "lite", "player", "museo", "trittico", "arco", "manifesto", "pellicola",
+      "apple", "better-poster", "essential", "ratings", "full", "notch", "editorial", "glass", "cinema", "mono", "fresh", "noir", "aurora", "credits", "costola", "rings", "lite", "player", "museo", "trittico", "arco", "manifesto", "pellicola",
     ])
   })
 

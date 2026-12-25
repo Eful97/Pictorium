@@ -1170,6 +1170,7 @@
   "ui.editoriale": "Editorial",
 
   "ui.credits": "Credits",
+  "ui.costola": "Lombada",
   "ui.sepRings": "Anéis",
   "ui.sepColor": "Cor da barra / pílulas",
   "ui.sepColorAuto": "Automático",
@@ -1393,6 +1394,7 @@
   "ui.configPresetAuroraDesc": "Selos esmaecidos sobre um gradiente tingido e vivo",
   "ui.configPresetCredits": "Credits",
   "ui.configPresetCreditsDesc": "Estilo de créditos de filme com filetes finos e fonte condensada",
+  "ui.configPresetCostolaDesc": "Textos na vertical na margem esquerda, como a lombada de um livro",
   "ui.configPresetRings": "Rings",
   "ui.configPresetRingsDesc": "Anéis de nota na base com marcas de qualidade mono",
   "ui.configPresetLite": "Lite",

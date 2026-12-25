@@ -3,6 +3,7 @@ import type { GenerationInput } from "./poster-generation-input"
 import { containScale } from "./badge-frame"
 import { anchorRect, isActiveTopBadgeAnchor } from "./badge-anchor"
 import { cornerAnchoredLeft, cornerRankTop, isCornerAnchoredStyle, numberSharesComingSoonCorner, topBadgeTopGap } from "./badge-layout"
+import { COSTOLA_MARGIN } from "./badge-svg/costola"
 import { isRibbonRankingStyle, resolveNumberBadgeBaseOffsetX } from "./badge-styles"
 import { type BadgeRender, badgeBody, scaleBadgeBleed } from "./poster-render-helpers"
 import type { ComingSoonRibbonLayout } from "./svg-badge"
@@ -35,7 +36,7 @@ export interface PlaceRankBadgeInputs {
   topAnchorActive: boolean
   topBadge: { type: "extra"; label: string; } | { type: "rank"; rank: number; label: string; ribbonLabel?: string; } | null
   topBadgeAnchorEff: "auto" | "tl" | "tc" | "tr" | "ml" | "mc" | "mr" | "bl" | "bc" | "br"
-  topBadgeStyle: "number" | "pill" | "colored" | "bordo" | "vetro" | "tinta" | "sfumato" | "split" | "editoriale" | "notch-crema" | "notch-vetro" | "notch-inchiostro" | "notch-sfumato" | "credits" | "default" | "netflix" | "netflix-color" | "corner"
+  topBadgeStyle: "number" | "pill" | "colored" | "bordo" | "vetro" | "tinta" | "sfumato" | "split" | "editoriale" | "notch-crema" | "notch-vetro" | "notch-inchiostro" | "notch-sfumato" | "credits" | "default" | "netflix" | "netflix-color" | "corner" | "costola"
   topFixedActive: boolean
 }
 
@@ -166,6 +167,14 @@ export function placeRankBadge(ed: PlaceRankBadgeEditor, p: PlaceRankBadgeInputs
       })
       finalRankLeft = fixed.left + combinedTopOX
       finalRankTop = fixed.top + combinedTopOY
+    }
+
+    // Costola: la classifica parte dal margine della colonna, l'extra è a filo
+    // dell'angolo (la barra d'accento tocca i bordi; il testo ha già il margine).
+    if (topBadgeStyle === "costola" && !topFixedActive) {
+      const home = topBadge?.type === "extra" ? 0 : COSTOLA_MARGIN
+      finalRankLeft = home + combinedTopOX
+      finalRankTop = home + combinedTopOY
     }
 
     // Il badge centrale resta invariato — la gestione overlap vive nei blocchi

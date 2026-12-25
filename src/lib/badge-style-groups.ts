@@ -19,7 +19,7 @@ const NOTCH_GROUP: StyleGroup = { id: "notch", labelKey: "ui.notch", members: ["
 
 /** Genere/rating (`bs`). `bar` resta singolo. */
 export const GENRE_STYLE_GROUPS: readonly StyleGroup[] = [
-  { id: "text", labelKey: "ui.styleGroupText", members: ["shadow", "soft", "minimal", "ink", "editoriale", "credits", "corners", "stacked"] },
+  { id: "text", labelKey: "ui.styleGroupText", members: ["shadow", "soft", "minimal", "ink", "editoriale", "credits", "corners", "stacked", "costola"] },
   { id: "pill", labelKey: "ui.styleGroupPill", members: ["pill", "colored", "tinta", "split"] },
   { id: "frame", labelKey: "ui.styleGroupFrame", members: ["bordo", "vetro", "sfumato"] },
   NOTCH_GROUP,
@@ -30,7 +30,7 @@ export const EXTRA_STYLE_GROUPS: readonly StyleGroup[] = [
   { id: "plate", labelKey: "ui.styleGroupPlate", members: ["default", "colored"] },
   { id: "pill", labelKey: "ui.styleGroupPill", members: ["pill", "tinta"] },
   { id: "frame", labelKey: "ui.styleGroupFrame", members: ["bordo", "vetro", "sfumato"] },
-  { id: "text", labelKey: "ui.styleGroupText", members: ["editoriale", "credits"] },
+  { id: "text", labelKey: "ui.styleGroupText", members: ["editoriale", "credits", "costola"] },
   NOTCH_GROUP,
 ]
 
@@ -39,7 +39,7 @@ export const RANK_VARIANT_GROUPS: readonly StyleGroup[] = [
   { id: "plate", labelKey: "ui.styleGroupPlate", members: ["standard", "colored"] },
   { id: "pill", labelKey: "ui.styleGroupPill", members: ["pill", "tinta", "split"] },
   { id: "frame", labelKey: "ui.styleGroupFrame", members: ["bordo", "vetro", "sfumato"] },
-  { id: "text", labelKey: "ui.styleGroupText", members: ["editoriale", "credits"] },
+  { id: "text", labelKey: "ui.styleGroupText", members: ["editoriale", "credits", "costola"] },
   NOTCH_GROUP,
 ]
 

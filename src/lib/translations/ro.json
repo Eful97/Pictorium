@@ -1170,6 +1170,7 @@
   "ui.editoriale": "Editorial",
 
   "ui.credits": "Credits",
+  "ui.costola": "Cotor",
   "ui.sepRings": "Inele",
   "ui.sepColor": "Culoarea barei / pastilelor",
   "ui.sepColorAuto": "Automat",
@@ -1393,6 +1394,7 @@
   "ui.configPresetAuroraDesc": "Insigne cu estompare lină peste un gradient colorat și viu",
   "ui.configPresetCredits": "Credits",
   "ui.configPresetCreditsDesc": "Stil de generic de film, linii fine și font îngust",
+  "ui.configPresetCostolaDesc": "Texte pe verticală pe marginea stângă, ca pe cotorul unei cărți",
   "ui.configPresetRings": "Rings",
   "ui.configPresetRingsDesc": "Inele de scor jos, cu mărci de calitate mono",
   "ui.configPresetLite": "Lite",

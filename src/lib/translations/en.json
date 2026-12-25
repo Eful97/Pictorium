@@ -1230,6 +1230,7 @@
   "ui.editoriale": "Editorial",
 
   "ui.credits": "Credits",
+  "ui.costola": "Spine",
   "ui.sepRings": "Rings",
   "ui.sepColor": "Bar / pill color",
   "ui.sepColorAuto": "Automatic",
@@ -1409,6 +1410,7 @@
   "ui.configPresetAuroraDesc": "Soft fading badges over a vivid tinted gradient",
   "ui.configPresetCredits": "Credits",
   "ui.configPresetCreditsDesc": "Film-credits style with fine rules and condensed type",
+  "ui.configPresetCostolaDesc": "Text running up the left edge, like the spine of a book",
   "ui.configPresetRings": "Rings",
   "ui.configPresetRingsDesc": "Round score rings at the bottom with mono quality marks",
   "ui.configPresetLite": "Lite",

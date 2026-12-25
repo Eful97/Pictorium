@@ -59,6 +59,7 @@ const RENDER_FILES = [
   "src/lib/poster-layout-resolve.ts",
   "src/lib/badge-svg/award-laurel.ts",
   "src/lib/badge-svg/core.ts",
+  "src/lib/badge-svg/costola.ts",
   "src/lib/badge-svg/editorial-credits.ts",
   "src/lib/badge-svg/genre-basic.ts",
   "src/lib/badge-svg/genre-styles.ts",

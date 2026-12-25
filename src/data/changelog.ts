@@ -35,6 +35,7 @@ export const CHANGELOG: ChangelogRelease[] = [
     title: "Release 2.0.8",
     items: [
       { type: "feature", text: "Four new layouts for episode thumbnails: Big score, Bookmark, Line and Corner. Pick one in the episode thumbnail settings. They keep the score and the filler label in the top left, away from the text Nuvio writes on the image" },
+      { type: "feature", text: "New Spine badge style for ranking, extra badges and genre: text runs up the left edge like the spine of a book, and the title moves aside to make room. A ready preset applies it to both vertical and horizontal posters" },
       { type: "perf", text: "Posters in the Player, Museum, Triptych, Arch, Manifesto and Film layouts are now created much faster" },
       { type: "perf", text: "Ranked posters in the Card and Fresh layouts are now created faster" },
       { type: "fix", text: "Card posters now keep the original quality of the artwork, which was being compressed one extra time" },

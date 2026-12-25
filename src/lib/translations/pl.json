@@ -1170,6 +1170,7 @@
   "ui.editoriale": "Redakcyjny",
 
   "ui.credits": "Credits",
+  "ui.costola": "Grzbiet",
   "ui.sepRings": "Pierścienie",
   "ui.sepColor": "Kolor paska / pigułek",
   "ui.sepColorAuto": "Automatycznie",
@@ -1393,6 +1394,7 @@
   "ui.configPresetAuroraDesc": "Miękko zanikające odznaki na żywym zabarwionym gradiencie",
   "ui.configPresetCredits": "Credits",
   "ui.configPresetCreditsDesc": "Styl napisów końcowych z cienkimi liniami i wąską czcionką",
+  "ui.configPresetCostolaDesc": "Teksty pionowo wzdłuż lewej krawędzi, jak na grzbiecie książki",
   "ui.configPresetRings": "Rings",
   "ui.configPresetRingsDesc": "Okrągłe pierścienie ocen na dole i mono znaczki jakości",
   "ui.configPresetLite": "Lite",
