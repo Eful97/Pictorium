@@ -148,6 +148,17 @@ describe("preset wizard flow data", () => {
     expect(styleFamiliesFor("rateMode", answers({ rate: "separate" }))).toEqual(["rateSeparate"])
   })
 
+  it("asks the extra style only when the fallback layout draws it", () => {
+    const a = answers({ rank: true, extra: true, qual: true })
+    expect(styleFamiliesFor("extra", a)).toEqual(["extra"])
+    expect(styleFamiliesFor("extra", { ...a, posterLayout: "player" })).toEqual(["extra"])
+    const sceneFallback = { ...a, posterLayoutOthers: "museo" as const }
+    expect(styleFamiliesFor("extra", sceneFallback)).toEqual([])
+    // Ranked titles stay Standard: their styles are still asked.
+    expect(styleFamiliesFor("layout", sceneFallback)).toEqual(["rank"])
+    expect(styleFamiliesFor("qual", sceneFallback)).toEqual(["qual"])
+  })
+
   it("asks the pre-digital effect last", () => {
     expect(WIZARD_FULL_QUESTIONS.at(-1)).toBe("pre")
     expect(WIZARD_SHORT_QUESTIONS.at(-1)).toBe("pre")
