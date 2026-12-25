@@ -103,6 +103,7 @@ describe("fetchAddonRanking", () => {
       "https://pictorium.test",
       addonCatalogCacheNamespace("user-1", "cfg-token", "tmdb-key"),
       undefined,
+      undefined, // host filter: none without an allowlist
     )
   })
 
