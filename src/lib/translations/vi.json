@@ -1768,5 +1768,10 @@
   "ui.presetWizardWhatQual": "huy hiệu chất lượng",
   "ui.presetWizardWhatAge": "huy hiệu độ tuổi",
   "ui.presetWizardWhatNet": "logo nhà đài",
-  "ui.presetWizardSaveError": "Không thể lưu preset. Hãy kiểm tra xem không gian của bạn đã được mở khóa chưa."
+  "ui.presetWizardSaveError": "Không thể lưu preset. Hãy kiểm tra xem không gian của bạn đã được mở khóa chưa.",
+  "ui.thumbnailLayoutVoto": "Điểm lớn",
+  "ui.thumbnailLayoutSegnalibro": "Dấu trang",
+  "ui.thumbnailLayoutFilo": "Đường kẻ",
+  "ui.thumbnailLayoutAngolo": "Góc",
+  "ui.thumbnailLayoutHint": "Điểm và nhãn filler nằm ở góc trên bên trái, tránh phần chữ mà Nuvio hiển thị trên ảnh. Kiểu và vị trí huy hiệu không áp dụng ở đây."
 }

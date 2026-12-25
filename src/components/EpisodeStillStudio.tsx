@@ -932,6 +932,7 @@ export function EpisodeStillStudio({
           : null,
       fillerStyle: ed.defaultThumbnailFillerStyle,
       stackFrame: ed.defaultThumbnailStackFrame,
+      layout: ed.defaultThumbnailLayout,
       fillerFrame: ed.defaultThumbnailFillerFrame,
       fillerLang: lang,
       user: userId,

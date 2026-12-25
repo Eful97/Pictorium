@@ -189,6 +189,7 @@ export function useEpisodeStills({
         voteSource: sanitizeThumbnailVoteSource(ed.thumbnailVoteSource),
         blur: ed.thumbnailBlurEnabled === true,
         stackFrame: ed.defaultThumbnailStackFrame,
+        layout: ed.defaultThumbnailLayout,
         user: user ?? null,
       })
     : null

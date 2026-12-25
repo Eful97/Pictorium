@@ -208,6 +208,7 @@ export async function saveDefaults(ed: PosterEditorCtx): Promise<boolean> {
     thumbnailRotation: ed.defaultThumbnailRotation,
     thumbnailFillerBadge: ed.defaultThumbnailFillerBadge,
     thumbnailFillerStyle: ed.defaultThumbnailFillerStyle,
+    thumbnailLayout: ed.defaultThumbnailLayout,
     logoShadow: ed.defaultLogoShadow,
     thumbnailStackFrame: ed.defaultThumbnailStackFrame ?? "0",
     thumbnailFillerFrame: ed.defaultThumbnailFillerFrame ?? "0",

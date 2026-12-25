@@ -1768,5 +1768,10 @@
   "ui.presetWizardWhatQual": "the quality badges",
   "ui.presetWizardWhatAge": "the age badge",
   "ui.presetWizardWhatNet": "the network logo",
-  "ui.presetWizardSaveError": "Unable to save the preset. Check that your space is unlocked."
+  "ui.presetWizardSaveError": "Unable to save the preset. Check that your space is unlocked.",
+  "ui.thumbnailLayoutVoto": "Big score",
+  "ui.thumbnailLayoutSegnalibro": "Bookmark",
+  "ui.thumbnailLayoutFilo": "Line",
+  "ui.thumbnailLayoutAngolo": "Corner",
+  "ui.thumbnailLayoutHint": "The score and the filler label sit in the top left, away from the text Nuvio writes on the image. Badge style and position do not apply here."
 }

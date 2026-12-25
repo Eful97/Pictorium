@@ -1768,5 +1768,10 @@
   "ui.presetWizardWhatQual": "i badge qualità",
   "ui.presetWizardWhatAge": "il badge età",
   "ui.presetWizardWhatNet": "il logo network",
-  "ui.presetWizardSaveError": "Impossibile salvare il preset. Controlla che il tuo spazio sia sbloccato."
+  "ui.presetWizardSaveError": "Impossibile salvare il preset. Controlla che il tuo spazio sia sbloccato.",
+  "ui.thumbnailLayoutVoto": "Voto grande",
+  "ui.thumbnailLayoutSegnalibro": "Segnalibro",
+  "ui.thumbnailLayoutFilo": "Filo",
+  "ui.thumbnailLayoutAngolo": "Angolo",
+  "ui.thumbnailLayoutHint": "Voto ed etichetta filler stanno in alto a sinistra, lontano dai testi che Nuvio scrive sull'immagine. Stile e posizione dei badge qui non valgono."
 }

@@ -9,7 +9,8 @@ import { adaptiveAccentHexForBand, badgeBody, badgeCanvasForBody, extractSceneTi
 import type { PosterComposite } from "@/lib/poster-render-helpers"
 import { computeRegionStats } from "@/lib/image-utils"
 import { TOP_LIGHT_LUMINANCE } from "@/lib/constants"
-import { THUMBNAIL_BADGE_STYLES, THUMBNAIL_NEUTRAL_EXTRA_STYLES, notchMaterialOf, type ThumbnailBadgeStyle } from "@/lib/badge-styles"
+import { THUMBNAIL_BADGE_STYLES, THUMBNAIL_NEUTRAL_EXTRA_STYLES, notchMaterialOf, type ThumbnailBadgeStyle, type ThumbnailLayout } from "@/lib/badge-styles"
+import { renderThumbnailLayout } from "@/lib/thumbnail-layout"
 import type { BadgeStyle, NotchEdge } from "@/lib/badge-styles"
 import { genreBadgeConsumesAccent } from "@/lib/badge-layout"
 import { RENDER_VERSION } from "@/lib/render-version"
@@ -953,6 +954,8 @@ export interface ThumbnailCacheKeyInput {
   readonly stackFrame?: BadgeFrame | null
   /** Filler chip frame (`ffr`); only part of the key when a `corner` chip is drawn. */
   readonly fillerFrame?: BadgeFrame | null
+  /** Whole-thumbnail layout; absent or `standard` = historical key. */
+  readonly layout?: ThumbnailLayout
 }
 
 /**
@@ -1038,9 +1041,10 @@ export function thumbnailCacheKey(input: ThumbnailCacheKeyInput): string {
   const fillerFrameFragment = input.filler && (input.fillerStyle ?? "corner") === "corner" && input.fillerFrame
     ? `:ffr${serializeBadgeFrame(input.fillerFrame)}`
     : ""
+  const layoutFragment = input.layout && input.layout !== "standard" ? `:tl${input.layout}` : ""
   // RENDER_VERSION namespaces the entry like the poster key: a renderer change
   // can never be served from a pre-change PNG.
-  return `thumbnail:v${RENDER_VERSION}:episode:${input.seriesId}:${input.seasonNumber}:${input.episodeNumber}:${stillPathHash(input.still)}:${input.width}:${input.badges}:bs${badgeStyle}:a${anchor}:x${ox}:y${oy}:sc${scale}:mx${THUMBNAIL_BADGE_SAFE_MARGIN_X}:my${THUMBNAIL_BADGE_SAFE_MARGIN_Y}:pr${provider}:src${voteSource}:si${stills}:b${input.blur ? 1 : 0}:${input.languages}${rotationFragment}${epochFragment}${fillerFragment}${stackFrameFragment}${fillerFrameFragment}`
+  return `thumbnail:v${RENDER_VERSION}:episode:${input.seriesId}:${input.seasonNumber}:${input.episodeNumber}:${stillPathHash(input.still)}:${input.width}:${input.badges}:bs${badgeStyle}:a${anchor}:x${ox}:y${oy}:sc${scale}:mx${THUMBNAIL_BADGE_SAFE_MARGIN_X}:my${THUMBNAIL_BADGE_SAFE_MARGIN_Y}:pr${provider}:src${voteSource}:si${stills}:b${input.blur ? 1 : 0}:${input.languages}${rotationFragment}${epochFragment}${fillerFragment}${stackFrameFragment}${fillerFrameFragment}${layoutFragment}`
 }
 
 export class ThumbnailRenderError extends Error {
@@ -1261,6 +1265,13 @@ export interface RenderEpisodeThumbnailInput {
    * The chip is contained and centred in the frame; the auto stack avoids it.
    */
   readonly fillerFrame?: BadgeFrame | null
+  /**
+   * Whole-thumbnail layout (`?tlayout`). Anything but `standard` draws the
+   * episode votes and the filler label as one fixed composition: badge style,
+   * placement, scale, frames, banner style and title-level custom ratings do
+   * not apply. Ignored with `badgeMode: "custom"`, which has no episode vote.
+   */
+  readonly layout?: ThumbnailLayout
   readonly signal?: AbortSignal
 }
 
@@ -1286,6 +1297,8 @@ export interface RenderEpisodeThumbnailResult {
   /** True when an explicit frame placed the vote/custom stack / the corner chip. */
   readonly stackFramed?: boolean
   readonly fillerFramed?: boolean
+  /** True when a fixed layout was drawn: nothing on it can be moved. */
+  readonly locked?: true
 }
 
 /** `badges` diagnostics payload the shared enlarged-preview drag layer parses. */
@@ -1308,6 +1321,8 @@ export interface ThumbnailBadgeGeometryReport {
     readonly fixedX: Record<string, boolean>
     /** Every pill moves with the stack: no per-item or ghost targets. */
     readonly items: readonly never[]
+    /** Fixed layout: the drag layer offers no handles. */
+    readonly locked?: true
   }
 }
 
@@ -1323,7 +1338,7 @@ export interface ThumbnailBadgeGeometryReport {
  * per-item/ghost targets.
  */
 export function thumbnailBadgeGeometryReport(
-  result: Pick<RenderEpisodeThumbnailResult, "w" | "h" | "geometry" | "fillerGeometry" | "stackFramed" | "fillerFramed">,
+  result: Pick<RenderEpisodeThumbnailResult, "w" | "h" | "geometry" | "fillerGeometry" | "stackFramed" | "fillerFramed" | "locked">,
 ): ThumbnailBadgeGeometryReport {
   return {
     badges: {
@@ -1338,6 +1353,7 @@ export function thumbnailBadgeGeometryReport(
       },
       fixedX: {},
       items: [],
+      ...(result.locked ? { locked: true as const } : {}),
     },
   }
 }
@@ -1742,6 +1758,27 @@ export async function renderEpisodeThumbnail(input: RenderEpisodeThumbnailInput)
 
   const wantsVote = input.badgeMode !== "custom" && Number.isFinite(input.voteAverage) && input.voteAverage > 0
   const wantsCustom = input.badgeMode !== "vote" && input.customRatings.length > 0
+  if (input.layout && input.layout !== "standard" && input.badgeMode !== "custom") {
+    const overlay = await renderThumbnailLayout({
+      layout: input.layout,
+      artwork: base,
+      width,
+      votes: wantsVote ? [{ source: voteSource, value: input.voteAverage }, ...(input.secondVote ? [input.secondVote] : [])] : [],
+      filler: input.filler
+        ? { label: (input.fillerLabel ?? "").trim() || FILLER_BANNER_FALLBACK_LABELS[input.filler], color: FILLER_BANNER_ACCENTS[input.filler] }
+        : null,
+    })
+    return {
+      png: overlay ? await sharp(base).composite([{ input: overlay.png, left: 0, top: 0 }]).png().toBuffer() : base,
+      w: width,
+      h: height,
+      rendered: { vote: (overlay?.votes ?? 0) > 0, custom: false, ...(input.filler ? { filler: true as const } : {}) },
+      voteSource,
+      stillSource,
+      geometry: { left: 0, top: 0, w: 0, h: 0 },
+      locked: true,
+    }
+  }
   // Branded pill ONLY for a genuine per-episode score: a title-level rating
   // (series IMDb/Trakt fetched by series id) must never be presented as the
   // episode's IMDb value next to the still. `pickBrandedThumbnailRating`

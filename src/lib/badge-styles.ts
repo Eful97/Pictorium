@@ -47,6 +47,18 @@ export const THUMBNAIL_NEUTRAL_EXTRA_STYLES = ["shadow", "colored", "tinta", "sf
 export const THUMBNAIL_NOTCH_STYLES = ["notch-crema", "notch-vetro", "notch-inchiostro", "notch-sfumato"] as const
 export const THUMBNAIL_BADGE_STYLES = ["pill", "bordo", "vetro", ...THUMBNAIL_NEUTRAL_EXTRA_STYLES, ...THUMBNAIL_NOTCH_STYLES, "branded", "naked", "score", "circle", "rings", "ring-number", "ring-label", "ring-capsule"] as const
 export type ThumbnailBadgeStyle = (typeof THUMBNAIL_BADGE_STYLES)[number]
+/**
+ * Layout della miniatura (`tlayout`). `standard` = badge liberi (resa storica);
+ * gli altri sono composizioni fisse in alto a sinistra (`thumbnail-layout.ts`)
+ * che ignorano stile, posizione, scala, cornici e stile del banner filler.
+ */
+export const THUMBNAIL_LAYOUTS = ["standard", "voto", "segnalibro", "filo", "angolo"] as const
+export type ThumbnailLayout = (typeof THUMBNAIL_LAYOUTS)[number]
+/** Canonical layout id, or null (absent/invalid). */
+export function parseThumbnailLayout(raw: unknown): ThumbnailLayout | null {
+  const value = typeof raw === "string" ? raw.trim().toLowerCase() : raw
+  return (THUMBNAIL_LAYOUTS as readonly unknown[]).includes(value) ? (value as ThumbnailLayout) : null
+}
 export const THUMBNAIL_BADGE_STYLES_GROUPS = {
   classic: ["pill", "bordo", "vetro", "shadow", "colored", "tinta", "sfumato"],
   notch: THUMBNAIL_NOTCH_STYLES,

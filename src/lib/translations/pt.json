@@ -1768,5 +1768,10 @@
   "ui.presetWizardWhatQual": "os selos de qualidade",
   "ui.presetWizardWhatAge": "o selo de classificação etária",
   "ui.presetWizardWhatNet": "o logo da rede",
-  "ui.presetWizardSaveError": "Não foi possível salvar o predefinido. Verifique se o seu espaço está desbloqueado."
+  "ui.presetWizardSaveError": "Não foi possível salvar o predefinido. Verifique se o seu espaço está desbloqueado.",
+  "ui.thumbnailLayoutVoto": "Nota grande",
+  "ui.thumbnailLayoutSegnalibro": "Marcador",
+  "ui.thumbnailLayoutFilo": "Linha",
+  "ui.thumbnailLayoutAngolo": "Canto",
+  "ui.thumbnailLayoutHint": "A nota e a etiqueta de filler ficam no canto superior esquerdo, longe dos textos que o Nuvio escreve sobre a imagem. O estilo e a posição dos badges não se aplicam aqui."
 }

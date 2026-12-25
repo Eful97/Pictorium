@@ -1768,5 +1768,10 @@
   "ui.presetWizardWhatQual": "oznaczenia jakości",
   "ui.presetWizardWhatAge": "oznaczenie wieku",
   "ui.presetWizardWhatNet": "logo sieci",
-  "ui.presetWizardSaveError": "Nie można zapisać presetu. Sprawdź, czy twoja przestrzeń jest odblokowana."
+  "ui.presetWizardSaveError": "Nie można zapisać presetu. Sprawdź, czy twoja przestrzeń jest odblokowana.",
+  "ui.thumbnailLayoutVoto": "Duża ocena",
+  "ui.thumbnailLayoutSegnalibro": "Zakładka",
+  "ui.thumbnailLayoutFilo": "Linia",
+  "ui.thumbnailLayoutAngolo": "Narożnik",
+  "ui.thumbnailLayoutHint": "Ocena i etykieta fillera są w lewym górnym rogu, z dala od tekstów, które Nuvio wyświetla na obrazie. Styl i pozycja odznak tutaj nie działają."
 }

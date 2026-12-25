@@ -267,6 +267,17 @@ Ogni episodio ha la sua miniatura con il voto **di quell'episodio**, non la medi
   </tr>
 </table>
 
+Oppure scegli uno dei quattro layout: voto ed etichetta filler in un'unica composizione, lontana dai testi che Nuvio scrive sull'immagine.
+
+<table align="center">
+  <tr valign="top">
+    <td align="center"><img src="public/Screen/styles/thumb-layout-voto.webp" alt="Voto grande" width="200" /><br /><sub>Voto grande</sub></td>
+    <td align="center"><img src="public/Screen/styles/thumb-layout-segnalibro.webp" alt="Segnalibro" width="200" /><br /><sub>Segnalibro</sub></td>
+    <td align="center"><img src="public/Screen/styles/thumb-layout-filo.webp" alt="Filo" width="200" /><br /><sub>Filo</sub></td>
+    <td align="center"><img src="public/Screen/styles/thumb-layout-angolo.webp" alt="Angolo" width="200" /><br /><sub>Angolo</sub></td>
+  </tr>
+</table>
+
 ### Anime: canonico o filler?
 
 Gli episodi anime sono etichettati prima di premere play (manga canon, anime canon, filler, misto, recap, light novel o manhwa), con un'etichetta d'angolo o una striscia a tutta larghezza o un notch.

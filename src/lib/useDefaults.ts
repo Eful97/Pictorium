@@ -35,7 +35,7 @@ import { FRAME_KEYS, LAND_FRAME_KEYS, VARIANT_FRAME_KEYS } from "./badge-frame"
 import { fieldsFromServer, isUnedited, readSyncBase, writeSyncBase, type SyncFields } from "./defaults-sync"
 import { sanitizeDisabledNetworks } from "./network-keys"
 import { DEFAULT_WATCH_MAX, sanitizeWatchMax, sanitizeWatchRegion } from "./regions"
-import { DEFAULT_QUALITY_BADGE_STYLE, THUMBNAIL_BADGE_STYLES, type QualityBadgeStyle } from "./badge-styles"
+import { DEFAULT_QUALITY_BADGE_STYLE, THUMBNAIL_BADGE_STYLES, parseThumbnailLayout, type QualityBadgeStyle } from "./badge-styles"
 import { DEFAULT_QUALITY_GROUP_LAYOUT, isQualityGroupLayout, type QualityGroupLayout } from "./badge-styles"
 import { DEFAULT_AGE_BADGE_STYLE, DEFAULT_AWARD_BADGE_MODE, isAgeBadgeStyle, isAwardBadgeMode, type AgeBadgeStyle, type AwardBadgeMode } from "./badge-styles"
 import { DEFAULT_BADGE_FONT, isBadgeFont, type BadgeFont } from "./badge-styles"
@@ -53,6 +53,7 @@ import type {
   ThumbnailBadgeAnchor,
   ThumbnailBadgeStyle,
   ThumbnailFillerStyle,
+  ThumbnailLayout,
   ThumbnailVoteSource,
 } from "./contexts/PosterEditorContext"
 
@@ -287,6 +288,8 @@ export interface DefaultsState extends DefaultLandFrameState, DefaultVariantFram
   defaultThumbnailFillerBadge: boolean
   /** Layout of the filler banner (`fillStyle`; default `corner`). */
   defaultThumbnailFillerStyle: ThumbnailFillerStyle
+  /** Whole-thumbnail layout (`tlayout`; default `standard` = free badges). */
+  defaultThumbnailLayout: ThumbnailLayout
   /** Cornici miniatura (`x,y,w,h` permille); null = posizione storica (ancora/offset/scala). */
   defaultThumbnailStackFrame: string | null
   defaultThumbnailFillerFrame: string | null
@@ -556,6 +559,7 @@ const DEFAULT_FLAT_DEFAULTS: Omit<DefaultsState, "landscape"> = {
   defaultThumbnailRotation: false,
   defaultThumbnailFillerBadge: false,
   defaultThumbnailFillerStyle: "corner",
+  defaultThumbnailLayout: "standard",
   defaultThumbnailStackFrame: null,
   defaultThumbnailFillerFrame: null,
   defaultDateFormat: "locale",
@@ -934,6 +938,8 @@ interface StoredDefaults extends StoredLandFrameFields, StoredVariantFrameFields
   /** Filler banner layout (`fillStyle`; default `corner`). */
   defaultThumbnailFillerStyle?: ThumbnailFillerStyle
   thumbnailFillerStyle?: ThumbnailFillerStyle
+  defaultThumbnailLayout?: ThumbnailLayout
+  thumbnailLayout?: ThumbnailLayout
   defaultThumbnailStackFrame?: string | null
   thumbnailStackFrame?: string | null
   defaultThumbnailFillerFrame?: string | null
@@ -1417,6 +1423,7 @@ function buildFromStored(d: StoredDefaults | null): DefaultsState {
     // Banner layout: absent/invalid = `corner` (the historical chip).
     defaultThumbnailStackFrame: sanitizeStoredThumbnailFrame(d.defaultThumbnailStackFrame ?? d.thumbnailStackFrame),
     defaultThumbnailFillerFrame: sanitizeStoredThumbnailFrame(d.defaultThumbnailFillerFrame ?? d.thumbnailFillerFrame),
+    defaultThumbnailLayout: parseThumbnailLayout(d.defaultThumbnailLayout ?? d.thumbnailLayout) ?? "standard",
     defaultThumbnailFillerStyle: sanitizeStoredThumbnailFillerStyle(
       d.defaultThumbnailFillerStyle ?? d.thumbnailFillerStyle,
     ),
@@ -1738,6 +1745,7 @@ export function defaultsToPayload(d: DefaultsState): Record<string, unknown> {
     // Always explicit: a staged choice must round-trip even when it equals the
     // absent default (`corner`).
     thumbnailFillerStyle: d.defaultThumbnailFillerStyle,
+    thumbnailLayout: d.defaultThumbnailLayout,
     // Sempre esplicito (PUT fa merge): tornare OFF deve cancellare un true salvato.
     logoShadow: d.defaultLogoShadow,
     thumbnailStackFrame: d.defaultThumbnailStackFrame ?? "0",

@@ -51,6 +51,7 @@ import {
   thumbnailCacheKey,
   thumbnailRotationBucket,
 } from "@/lib/thumbnail-renderer"
+import { THUMBNAIL_LAYOUTS, parseThumbnailLayout, type ThumbnailLayout } from "@/lib/badge-styles"
 import { canonicalBadgeFrameParam, canonicalizeBadgeFrame, parseBadgeFrame, type BadgeFrame } from "@/lib/badge-frame"
 import type { ThumbnailBadgeAnchor, ThumbnailBadgeStyle, ThumbnailFillerStatus, ThumbnailFillerStyle, ThumbnailVoteProvider, ThumbnailVoteSource } from "@/lib/thumbnail-renderer"
 import { getServerDefaultsForUser } from "@/lib/server-defaults"
@@ -546,6 +547,12 @@ export async function GET(req: NextRequest, { params }: { params: Promise<RouteP
   if (queryFillStyle === null && rawFillStyle !== null && rawFillStyle.trim() !== "") {
     return jsonError("Invalid fillStyle: must be corner, strip or notch", 400, acceptEncoding)
   }
+  // Whole-thumbnail layout: absent = space default; explicit invalid = 400.
+  const rawLayout = sp.get("tlayout")
+  const queryLayout = parseThumbnailLayout(rawLayout)
+  if (queryLayout === null && rawLayout !== null) {
+    return jsonError(`Invalid tlayout: must be one of ${THUMBNAIL_LAYOUTS.join(", ")}`, 400, acceptEncoding)
+  }
   const fillerLanguage = queryFill
     ? resolveThumbnailFillerLanguage(sp.get("flang"), req.headers.get("accept-language"))
     : null
@@ -578,6 +585,10 @@ export async function GET(req: NextRequest, { params }: { params: Promise<RouteP
   // A namespace with no saved values resolves to the renderer defaults, so the
   // historical bytes/cache key stay identical.
   const spaceDefaults = await getServerDefaultsForUser(scopedUser)
+  // `badges=custom` has no episode vote, so there is nothing to lay out.
+  const layout: ThumbnailLayout = badgeMode === "custom"
+    ? "standard"
+    : queryLayout ?? parseThumbnailLayout(spaceDefaults.thumbnailLayout) ?? "standard"
   const badgeStyle = rawBadgeStyle === null
     ? storedThumbnailBadgeStyle(spaceDefaults.thumbnailBadgeStyle)
     : queryBadgeStyle
@@ -676,7 +687,10 @@ export async function GET(req: NextRequest, { params }: { params: Promise<RouteP
   // `both` draws IMDb first (TMDB joins it as a second vote below); the other
   // styles only ever see this primary provider.
   const primaryVoteSource: ThumbnailVoteProvider = voteSource === "both" ? DEFAULT_THUMBNAIL_VOTE_SOURCE : voteSource
-  const cacheKey = `${thumbnailCacheKey({ seriesId, seasonNumber, episodeNumber, still: effectiveStill, width, badges: badgeMode, badgeStyle, anchor: badgeAnchor, offsetX, offsetY, badgeScale, languages, blur, voteSource, provider: providerSelection.provider, stills: stillsSource, rotationBucket: rotation?.rotationBucket ?? undefined, epoch: thumbnailEpoch, filler: queryFill ?? undefined, fillerStyle: queryFill ? fillerStyle : undefined, fillerLang: fillerLanguage ?? undefined, stackFrame, fillerFrame })}:f${outputFormat}:q${imageQuality}`
+  // A fixed layout ignores style, placement and frames: out of the key, so equal bytes share one entry.
+  const fixedLayout = layout !== "standard"
+  const placement = fixedLayout ? {} : { badgeStyle, anchor: badgeAnchor, offsetX, offsetY, badgeScale, stackFrame, fillerFrame }
+  const cacheKey = `${thumbnailCacheKey({ seriesId, seasonNumber, episodeNumber, still: effectiveStill, width, badges: badgeMode, ...placement, languages, blur, voteSource, provider: providerSelection.provider, stills: stillsSource, rotationBucket: rotation?.rotationBucket ?? undefined, epoch: thumbnailEpoch, filler: queryFill ?? undefined, fillerStyle: queryFill ? (fixedLayout ? "corner" : fillerStyle) : undefined, fillerLang: fillerLanguage ?? undefined, layout })}:f${outputFormat}:q${imageQuality}`
   // An explicit `tmdb`/`off` provider makes TMDB the real source, not a fallback.
   const isVoteFallback = (effective: ThumbnailVoteProvider) =>
     (primaryVoteSource === "seriesgraph" && effective !== "seriesgraph") ||
@@ -814,7 +828,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<RouteP
   // the neutral ★ through `?source=imdb` above (`voteSource`), not the custom
   // pill, so the two never double-count the same score.
   let customRatings: RatingItem[] = []
-  if (badgeMode !== "vote") {
+  if (badgeMode !== "vote" && !fixedLayout) {
     const customConfig = resolveCustomRatingConfig()
     if (customConfig.enabled) {
       try {
@@ -861,6 +875,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<RouteP
       fillerStyle: queryFill ? fillerStyle : null,
       stackFrame,
       fillerFrame,
+      layout,
       fillerLabel: queryFill
         ? createT(fillerLanguage ?? "en")(THUMBNAIL_FILLER_LABEL_KEYS[queryFill])
         : null,

@@ -160,6 +160,7 @@ const RENDER_FILES = [
   "src/lib/text-case.ts",
   "src/lib/text-logo.ts",
   "src/lib/thumbnail-renderer.ts",
+  "src/lib/thumbnail-layout.ts",
   // The ★ value drawn on thumbnails (TMDB→IMDb episode mapping).
   "src/lib/episode-ratings-provider.ts",
   "src/lib/types.ts",

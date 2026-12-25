@@ -1768,5 +1768,10 @@
   "ui.presetWizardWhatQual": "תגי האיכות",
   "ui.presetWizardWhatAge": "תג הגיל",
   "ui.presetWizardWhatNet": "לוגו הרשת",
-  "ui.presetWizardSaveError": "לא ניתן לשמור את ההגדרה המוגדרת מראש. בדוק שהמרחב שלך נפתח."
+  "ui.presetWizardSaveError": "לא ניתן לשמור את ההגדרה המוגדרת מראש. בדוק שהמרחב שלך נפתח.",
+  "ui.thumbnailLayoutVoto": "ציון גדול",
+  "ui.thumbnailLayoutSegnalibro": "סימנייה",
+  "ui.thumbnailLayoutFilo": "קו",
+  "ui.thumbnailLayoutAngolo": "פינה",
+  "ui.thumbnailLayoutHint": "הציון ותווית הפילר נמצאים בפינה השמאלית העליונה, הרחק מהטקסט ש-Nuvio כותב על התמונה. סגנון התגים ומיקומם אינם חלים כאן."
 }

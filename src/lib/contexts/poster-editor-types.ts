@@ -56,6 +56,9 @@ export type ThumbnailVoteSource = "imdb" | "tmdb" | "both" | "seriesgraph"
 /** Filler banner layout (mirrors the renderer `fillStyle` contract; default corner). */
 export type ThumbnailFillerStyle = "corner" | "strip" | "notch"
 
+/** Whole-thumbnail layout (`tlayout`; default `standard`). */
+export type ThumbnailLayout = import("@/lib/badge-styles").ThumbnailLayout
+
 export interface LandscapeBlurState {
   gradientHeight: number
   blurEnabled: boolean
@@ -363,6 +366,8 @@ export interface PosterEditorCtx {
   setDefaultThumbnailFillerBadge: (v: boolean | ((prev: boolean) => boolean)) => void
   /** Layout of the filler banner (`fillStyle`; default `corner`). */
   defaultThumbnailFillerStyle: ThumbnailFillerStyle
+  defaultThumbnailLayout: ThumbnailLayout
+  setDefaultThumbnailLayout: (v: ThumbnailLayout | ((prev: ThumbnailLayout) => ThumbnailLayout)) => void
   defaultThumbnailStackFrame: string | null
   setDefaultThumbnailStackFrame: (v: string | null | ((prev: string | null) => string | null)) => void
   defaultThumbnailFillerFrame: string | null

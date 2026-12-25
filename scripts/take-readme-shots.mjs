@@ -354,6 +354,8 @@ try {
         .map((bstyle) => ({ file: `thumb-${bstyle}`, thumb: "1396/season/5/episode/14", q: `bstyle=${bstyle}&source=both`, width: 400 })),
       ...["crema", "vetro", "inchiostro", "sfumato"]
         .map((m) => ({ file: `thumb-notch-${m}`, thumb: "1396/season/5/episode/14", q: `bstyle=notch-${m}&anchor=tr&source=both`, width: 400 })),
+      ...["voto", "segnalibro", "filo", "angolo"]
+        .map((l) => ({ file: `thumb-layout-${l}`, thumb: "1396/season/5/episode/14", q: `tlayout=${l}`, width: 400 })),
       // Classificazione anime canon/filler (fill passato esplicito: la resa
       // non dipende dal dataset), Naruto Shippuden S1E1.
       ...["manga", "anime", "filler", "mixed", "recap", "lightnovel", "manhwa"]

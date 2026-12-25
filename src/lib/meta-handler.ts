@@ -47,6 +47,7 @@ import { sanitizeEpisodeStillPath } from "@/lib/episode-stills"
 import { fillerSnapshotEpoch, resolveFillerStatus } from "@/lib/anime-filler"
 import { fetchCinemetaRating } from "@/lib/cinemeta"
 import { seriesGraphLink } from "@/lib/seriesgraph-ratings"
+import { parseThumbnailLayout, type ThumbnailLayout } from "@/lib/badge-styles"
 import type {
   ThumbnailBadgeAnchor,
   ThumbnailBadgeStyle,
@@ -172,6 +173,8 @@ interface EpisodeThumbnailOptions {
    * byte-identical; `strip`/`notch` are emitted only when a classification is drawn.
    */
   fillerStyle: "corner" | "strip" | "notch"
+  /** Whole-thumbnail layout (`tlayout`); null = omit it (free badges, URLs unchanged). */
+  layout: ThumbnailLayout | null
   /** Cornice canonica della pila voto/custom (`vfr`); null = posizione storica (URL invariati). */
   stackFrame: string | null
   /** Cornice canonica del chip filler corner (`ffr`); emessa solo con la classificazione. */
@@ -306,6 +309,16 @@ async function resolveEpisodeThumbnailOptions(
   }
 
   // Cornici: query > token > default salvato; "0"/assente/invalida = nessuna (null).
+  const pickLayout = (): ThumbnailLayout | null => {
+    const layout = parseThumbnailLayout(searchParams.get("tlayout"))
+      ?? parseThumbnailLayout(config?.thumbnailLayout)
+      ?? parseThumbnailLayout(defaults.thumbnailLayout)
+      ?? "standard"
+    // An absent param means "space default" to the route, so an override back
+    // to `standard` must stay explicit when the space saved another layout.
+    return layout === "standard" && (parseThumbnailLayout(defaults.thumbnailLayout) ?? "standard") === "standard" ? null : layout
+  }
+
   const pickFrame = (queryName: string, configValue: unknown, storedValue: unknown): string | null => {
     const queryRaw = searchParams.get(queryName)
     const candidates: unknown[] = queryRaw !== null ? [queryRaw, configValue, storedValue] : [configValue, storedValue]
@@ -362,6 +375,7 @@ async function resolveEpisodeThumbnailOptions(
     width: thumbnailDeliveryWidth(defaults.imageQualityThumbnail),
     fillerBadge: pickFillerBadge(),
     fillerStyle: pickFillerStyle(),
+    layout: pickLayout(),
     stackFrame: pickFrame("vfr", config?.thumbnailStackFrame, defaults.thumbnailStackFrame),
     fillerFrame: pickFrame("ffr", config?.thumbnailFillerFrame, defaults.thumbnailFillerFrame),
     voteSource: pick(
@@ -402,9 +416,10 @@ function thumbnailOptionsCacheFragment(options: EpisodeThumbnailOptions): string
   // Cornici: ognuna è un'immagine diversa; assenti = frammento vuoto (chiavi storiche).
   const stackFrameFragment = options.stackFrame ? `:vf${options.stackFrame}` : ""
   const fillerFrameFragment = options.fillerBadge && options.fillerStyle === "corner" && options.fillerFrame ? `:ff${options.fillerFrame}` : ""
+  const layoutFragment = options.layout ? `:tl${options.layout}` : ""
   // Image quality width: only a non-historical width changes the URLs.
   const widthFragment = options.width === EPISODE_THUMBNAIL_WIDTH ? "" : `:tw${options.width}`
-  return `:tb${options.badgeStyle}:ta${options.anchor}:tx${options.offsetX}:ty${options.offsetY}:sc${options.badgeScale}:tv${options.voteSource}:tz${options.blur ? 1 : 0}${stillsFragment}${rotationFragment}${fillerFragment}${fillerStyleFragment}${stackFrameFragment}${fillerFrameFragment}${widthFragment}${THUMBNAIL_URL_SHAPE_FRAGMENT}`
+  return `:tb${options.badgeStyle}:ta${options.anchor}:tx${options.offsetX}:ty${options.offsetY}:sc${options.badgeScale}:tv${options.voteSource}:tz${options.blur ? 1 : 0}${stillsFragment}${rotationFragment}${fillerFragment}${fillerStyleFragment}${stackFrameFragment}${fillerFrameFragment}${layoutFragment}${widthFragment}${THUMBNAIL_URL_SHAPE_FRAGMENT}`
 }
 
 /**
@@ -524,6 +539,7 @@ async function applyEpisodeThumbnails(
     // Cornice pila: solo se impostata (permille, indipendente dalla larghezza). Emessa anche per
     // spazi solo-token (nessun namespace di fallback nella route).
     if (options.stackFrame) params.set("vfr", options.stackFrame)
+    if (options.layout) params.set("tlayout", options.layout)
     // Daily still rotation: opt-in only, absent keeps the historical URL.
     if (options.rotation) params.set("rotate", "1")
     // Anime filler banner: only when the snapshot classifies this absolute

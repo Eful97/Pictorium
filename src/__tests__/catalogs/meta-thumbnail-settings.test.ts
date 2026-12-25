@@ -356,6 +356,20 @@ describe("meta Miniature settings (persisted WYSIWYG)", () => {
     expect(queryParams.has("blur")).toBe(false)
   })
 
+  it("the layout reaches /meta, and an override back to standard stays explicit", async () => {
+    mockSeries()
+    const layoutOf = async (q = "") => paramsOf((await getMeta(q)).body.meta.videos![0].thumbnail!).get("tlayout")
+    defaultsCtl.value = { episodeThumbnails: true }
+    expect(await layoutOf()).toBeNull()
+    expect(await layoutOf("&tlayout=angolo")).toBe("angolo")
+    defaultsCtl.value = { episodeThumbnails: true, thumbnailLayout: "voto" }
+    expect(await layoutOf()).toBe("voto")
+    expect(await layoutOf("&tlayout=nope")).toBe("voto")
+    expect(await layoutOf("&tlayout=standard")).toBe("standard")
+    expect(paramsOf(buildThumbnailPreviewUrl({ layout: "voto" })).get("tlayout")).toBe("voto")
+    expect(paramsOf(buildThumbnailPreviewUrl()).get("tlayout")).toBe("standard")
+  })
+
   it("every persisted choice changes the meta cache key (no stale mix)", async () => {
     const base = {
       episodeThumbnails: true,
@@ -384,6 +398,7 @@ describe("meta Miniature settings (persisted WYSIWYG)", () => {
       { thumbnailBadgeScale: 150 },
       { thumbnailBlur: true },
       { thumbnailVoteSource: "tmdb" },
+      { thumbnailLayout: "filo" },
     ]
     const keys = new Set<string>([baseline])
     for (const patch of variants) {

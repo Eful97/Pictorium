@@ -376,7 +376,7 @@ describe("useEpisodeStills", () => {
     expect(result.current.editor.episodeThumbnailStills).toEqual({ "1:1": "/still-two.jpg" })
     expect(result.current.state.selected).toBe("/still-two.jpg")
     expect(result.current.state.previewUrl).toBe(
-      `/api/thumbnail/tv/${SERIES_ID}/season/1/episode/1?rv=${RENDER_VERSION}&still=%2Fstill-two.jpg&w=320&badges=both&bstyle=pill&anchor=tr&ox=0&oy=0&bscale=100&source=imdb`,
+      `/api/thumbnail/tv/${SERIES_ID}/season/1/episode/1?rv=${RENDER_VERSION}&still=%2Fstill-two.jpg&w=320&badges=both&bstyle=pill&anchor=tr&ox=0&oy=0&bscale=100&source=imdb&tlayout=standard`,
     )
   })
 
@@ -406,7 +406,7 @@ describe("useEpisodeStills", () => {
       expect(url).toContain("anchor=br")
     })
     expect(result.current.state.previewUrl).toBe(
-      `/api/thumbnail/tv/${SERIES_ID}/season/1/episode/1?rv=${RENDER_VERSION}&still=%2Fstill-one.jpg&w=320&badges=both&bstyle=branded&anchor=br&ox=0&oy=0&bscale=100&source=imdb`,
+      `/api/thumbnail/tv/${SERIES_ID}/season/1/episode/1?rv=${RENDER_VERSION}&still=%2Fstill-one.jpg&w=320&badges=both&bstyle=branded&anchor=br&ox=0&oy=0&bscale=100&source=imdb&tlayout=standard`,
     )
   })
 
@@ -503,7 +503,7 @@ describe("useEpisodeStills", () => {
     expect(result.current.editor.episodeThumbnailStills).toEqual({ "3:1": "/orig-b.jpg" })
     // The composed preview stays the visible episode's request (same as /meta).
     expect(result.current.state.previewUrl).toBe(
-      `/api/thumbnail/tv/${SERIES_ID}/season/3/episode/1?rv=${RENDER_VERSION}&still=%2Forig-b.jpg&w=320&badges=both&bstyle=pill&anchor=tr&ox=0&oy=0&bscale=100&source=imdb`,
+      `/api/thumbnail/tv/${SERIES_ID}/season/3/episode/1?rv=${RENDER_VERSION}&still=%2Forig-b.jpg&w=320&badges=both&bstyle=pill&anchor=tr&ox=0&oy=0&bscale=100&source=imdb&tlayout=standard`,
     )
   })
 })

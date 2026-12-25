@@ -1768,5 +1768,10 @@
   "ui.presetWizardWhatQual": "de kwaliteitsbadges",
   "ui.presetWizardWhatAge": "de leeftijdsbadge",
   "ui.presetWizardWhatNet": "het netwerklogo",
-  "ui.presetWizardSaveError": "De preset kan niet worden opgeslagen. Controleer of je ruimte is ontgrendeld."
+  "ui.presetWizardSaveError": "De preset kan niet worden opgeslagen. Controleer of je ruimte is ontgrendeld.",
+  "ui.thumbnailLayoutVoto": "Grote score",
+  "ui.thumbnailLayoutSegnalibro": "Bladwijzer",
+  "ui.thumbnailLayoutFilo": "Lijn",
+  "ui.thumbnailLayoutAngolo": "Hoek",
+  "ui.thumbnailLayoutHint": "De score en het fillerlabel staan linksboven, weg van de tekst die Nuvio op de afbeelding zet. Badgestijl en -positie gelden hier niet."
 }

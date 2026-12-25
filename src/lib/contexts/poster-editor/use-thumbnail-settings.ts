@@ -40,6 +40,7 @@ export function useThumbnailSettings(defaults: EditorDefaults) {
   const setDefaultThumbnailRotation = useDefaultsSetter(update, "defaultThumbnailRotation")
   const setDefaultThumbnailFillerBadge = useDefaultsSetter(update, "defaultThumbnailFillerBadge")
   const setDefaultThumbnailFillerStyle = useDefaultsSetter(update, "defaultThumbnailFillerStyle")
+  const setDefaultThumbnailLayout = useDefaultsSetter(update, "defaultThumbnailLayout")
   const setDefaultThumbnailStackFrame = useDefaultsSetter(update, "defaultThumbnailStackFrame")
   const setDefaultThumbnailFillerFrame = useDefaultsSetter(update, "defaultThumbnailFillerFrame")
   return {
@@ -47,7 +48,7 @@ export function useThumbnailSettings(defaults: EditorDefaults) {
     thumbnailBadgeScale, thumbnailBlurEnabled, thumbnailVoteSource, setThumbnailBadgeStyle,
     setThumbnailBadgeAnchor, setThumbnailBadgeOffsetX, setThumbnailBadgeOffsetY, setThumbnailBadgeScale,
     setThumbnailBlurEnabled, setThumbnailVoteSource, setDefaultThumbnailRotation,
-    setDefaultThumbnailFillerBadge, setDefaultThumbnailFillerStyle,
+    setDefaultThumbnailFillerBadge, setDefaultThumbnailFillerStyle, setDefaultThumbnailLayout,
     setDefaultThumbnailStackFrame, setDefaultThumbnailFillerFrame,
   }
 }

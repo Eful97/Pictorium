@@ -3,7 +3,7 @@
 import { createContext, useContext, useState, useMemo } from "react"
 import { useDefaults } from "@/lib/useDefaults"
 
-export type { EditTargetShape, ThumbnailBadgeStyle, ThumbnailBadgeAnchor, ThumbnailVoteSource, ThumbnailFillerStyle, LandscapeBlurState, PosterEditorCtx } from "./poster-editor-types"
+export type { EditTargetShape, ThumbnailBadgeStyle, ThumbnailBadgeAnchor, ThumbnailVoteSource, ThumbnailFillerStyle, ThumbnailLayout, LandscapeBlurState, PosterEditorCtx } from "./poster-editor-types"
 import type { EditTargetShape, PosterEditorCtx } from "./poster-editor-types"
 import { useEditorArtworkState } from "./poster-editor/use-artwork-state"
 import { useEditorRotationState } from "./poster-editor/use-rotation-state"
@@ -176,6 +176,7 @@ export function PosterEditorProvider({
     defaultThumbnailRotation,
     defaultThumbnailFillerBadge,
     defaultThumbnailFillerStyle,
+    defaultThumbnailLayout,
     defaultThumbnailStackFrame,
     defaultThumbnailFillerFrame,
     region, defaultRegion, defaultDateFormat, defaultImageQualityPortrait, defaultImageQualityLandscape, defaultImageQualityThumbnail, defaultGenreTopWhenFree, defaultBadgeOverflow,
@@ -196,7 +197,7 @@ export function PosterEditorProvider({
     thumbnailBadgeScale, thumbnailBlurEnabled, thumbnailVoteSource, setThumbnailBadgeStyle,
     setThumbnailBadgeAnchor, setThumbnailBadgeOffsetX, setThumbnailBadgeOffsetY, setThumbnailBadgeScale,
     setThumbnailBlurEnabled, setThumbnailVoteSource, setDefaultThumbnailRotation,
-    setDefaultThumbnailFillerBadge, setDefaultThumbnailFillerStyle,
+    setDefaultThumbnailFillerBadge, setDefaultThumbnailFillerStyle, setDefaultThumbnailLayout,
     setDefaultThumbnailStackFrame, setDefaultThumbnailFillerFrame,
   } = useThumbnailSettings(defaults)
 
@@ -433,6 +434,8 @@ export function PosterEditorProvider({
       setDefaultThumbnailFillerBadge,
       defaultThumbnailFillerStyle,
       setDefaultThumbnailFillerStyle,
+      defaultThumbnailLayout,
+      setDefaultThumbnailLayout,
       defaultThumbnailStackFrame,
       setDefaultThumbnailStackFrame,
       defaultThumbnailFillerFrame,
@@ -907,6 +910,7 @@ export function PosterEditorProvider({
       defaultThumbnailBlur, defaultThumbnailVoteSource, defaultThumbnailRotation, setDefaultThumbnailRotation,
       defaultThumbnailFillerBadge, setDefaultThumbnailFillerBadge,
       defaultThumbnailFillerStyle, setDefaultThumbnailFillerStyle,
+      defaultThumbnailLayout, setDefaultThumbnailLayout,
       defaultThumbnailStackFrame, setDefaultThumbnailStackFrame,
       defaultThumbnailFillerFrame, setDefaultThumbnailFillerFrame,
       defaultBlurEnabled, setDefaultBlurEnabled,

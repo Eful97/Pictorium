@@ -24,6 +24,7 @@ import { buildEpisodeThumbnailUrl, sanitizeEpisodeStillPath } from "@/lib/episod
 import { userFetch } from "@/lib/http"
 import type { DefaultsPreviewDemoMedia } from "@/lib/poster-url"
 import type { ThumbnailBadgeAnchor, ThumbnailBadgeStyle, ThumbnailFillerStyle } from "@/lib/contexts/PosterEditorContext"
+import { parseThumbnailLayout, type ThumbnailLayout } from "@/lib/badge-styles"
 import { getDomain } from "@/lib/utils"
 
 /** Stable public TV sample used as the fallback. */
@@ -154,6 +155,8 @@ export interface ThumbnailPreviewInput {
   fillerStyle?: ThumbnailFillerStyle | null
   /** Cornice pila voto/custom (`vfr`, permille); null/assente = ancora/offset/scala. */
   stackFrame?: string | null
+  /** Whole-thumbnail layout (`tlayout`; invalid/absent → standard). */
+  layout?: ThumbnailLayout | null
   /** Cornice chip filler (`ffr`; ignorata senza `sampleFiller`). */
   fillerFrame?: string | null
   /** Locale of the sample banner label (`flang`; ignored without `sampleFiller`). */
@@ -269,6 +272,8 @@ export function buildThumbnailPreviewUrl(input: ThumbnailPreviewInput = {}): str
   // Cornice pila sempre esplicita (`0` = nessuna): una bozza senza cornice deve battere il default
   // salvato che la route risolverebbe da `u` (WYSIWYG, come fillStyle).
   params.push(`vfr=${canonicalBadgeFrameParam(input.stackFrame ?? "0") ?? "0"}`)
+  // Same reason: a staged `standard` must beat a saved layout.
+  params.push(`tlayout=${parseThumbnailLayout(input.layout) ?? "standard"}`)
   // OFF is the default: no blur param at all (byte-identical plain still).
   if (input.blur) params.push("blur=1")
   // Preview-only sample banner: the settings editor shows the strip layout

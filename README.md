@@ -267,6 +267,17 @@ Every episode gets its own thumbnail with **that episode's** rating, not the ser
   </tr>
 </table>
 
+Or pick one of the four layouts: score and filler label in a single composition, away from the text Nuvio writes on the image.
+
+<table align="center">
+  <tr valign="top">
+    <td align="center"><img src="public/Screen/styles/thumb-layout-voto.webp" alt="Big score" width="200" /><br /><sub>Big score</sub></td>
+    <td align="center"><img src="public/Screen/styles/thumb-layout-segnalibro.webp" alt="Bookmark" width="200" /><br /><sub>Bookmark</sub></td>
+    <td align="center"><img src="public/Screen/styles/thumb-layout-filo.webp" alt="Line" width="200" /><br /><sub>Line</sub></td>
+    <td align="center"><img src="public/Screen/styles/thumb-layout-angolo.webp" alt="Corner" width="200" /><br /><sub>Corner</sub></td>
+  </tr>
+</table>
+
 ### Anime: canon or filler?
 
 Anime episodes are tagged before you press play (manga canon, anime canon, filler, mixed, recap, light novel or manhwa), as a corner label, a full-width strip or a notch.

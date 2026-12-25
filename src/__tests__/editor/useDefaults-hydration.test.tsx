@@ -168,6 +168,7 @@ const USER_SAVED = {
   thumbnailFillerBadge: false,
   // Filler banner layout: always explicit in the payload (default corner).
   thumbnailFillerStyle: "corner",
+  thumbnailLayout: "standard",
   // Cornici miniatura: sempre esplicite ("0" = nessuna) per poter cancellare un valore salvato.
   logoShadow: true,
   thumbnailStackFrame: "0",

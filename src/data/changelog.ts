@@ -34,6 +34,7 @@ export const CHANGELOG: ChangelogRelease[] = [
     date: "2026-12-25",
     title: "Release 2.0.8",
     items: [
+      { type: "feature", text: "Four new layouts for episode thumbnails: Big score, Bookmark, Line and Corner. Pick one in the episode thumbnail settings. They keep the score and the filler label in the top left, away from the text Nuvio writes on the image" },
       { type: "perf", text: "Posters in the Player, Museum, Triptych, Arch, Manifesto and Film layouts are now created much faster" },
       { type: "perf", text: "Ranked posters in the Card and Fresh layouts are now created faster" },
       { type: "fix", text: "Card posters now keep the original quality of the artwork, which was being compressed one extra time" },

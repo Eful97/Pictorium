@@ -1768,5 +1768,10 @@
   "ui.presetWizardWhatQual": "insignele de calitate",
   "ui.presetWizardWhatAge": "insigna de vârstă",
   "ui.presetWizardWhatNet": "logoul rețelei",
-  "ui.presetWizardSaveError": "Presetarea nu poate fi salvată. Verifică dacă spațiul tău este deblocat."
+  "ui.presetWizardSaveError": "Presetarea nu poate fi salvată. Verifică dacă spațiul tău este deblocat.",
+  "ui.thumbnailLayoutVoto": "Notă mare",
+  "ui.thumbnailLayoutSegnalibro": "Semn de carte",
+  "ui.thumbnailLayoutFilo": "Linie",
+  "ui.thumbnailLayoutAngolo": "Colț",
+  "ui.thumbnailLayoutHint": "Nota și eticheta filler stau în stânga sus, departe de textele pe care Nuvio le scrie pe imagine. Stilul și poziția insignelor nu se aplică aici."
 }
