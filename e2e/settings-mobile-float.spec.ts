@@ -75,6 +75,11 @@ test.describe("mobile collapse + groups + footer", () => {
       await expectFloatContained(panel, page)
       await expectNoOverflow(page, panel)
       await expect(panel.getByTestId("settings-save")).toBeVisible()
+      // Tap: large card, still contained even on short phones.
+      await panel.getByTestId("floating-preview-toggle").click()
+      await expect(float).toHaveAttribute("data-size", "large")
+      await expectFloatContained(panel, page)
+      await expectNoOverflow(page, panel)
       // Landscape zoom: the same overlay shows the true 16/9 image fully
       // contained, then closes without any PUT.
       await panel.getByTestId("defaults-preview-zoom-open").click()
@@ -107,6 +112,12 @@ test.describe("mobile collapse + groups + footer", () => {
       await expect(media).toBeVisible()
       await panel.getByTestId("format-target-portrait").click()
       await page.waitForTimeout(400)
+      await expectFloatContained(panel, page)
+      // Last control scrolls clear of the large card.
+      await controls.evaluate((el) => { el.scrollTop = el.scrollHeight })
+      const lastBottom = await controls.evaluate((el) =>
+        Math.max(...[...el.children].map((child) => child.getBoundingClientRect().bottom)))
+      expect(lastBottom).toBeLessThanOrEqual((await float.boundingBox())!.y + 1)
       // Pointer drag snaps to the nearest safe corner (bottom-left here),
       // staying contained and off the Save.
       const from = (await float.boundingBox())!
@@ -123,13 +134,11 @@ test.describe("mobile collapse + groups + footer", () => {
       const floatAfterScroll = await float.boundingBox()
       expect(Math.abs(floatAfterScroll!.x - floatBeforeScroll!.x)).toBeLessThanOrEqual(2)
       expect(Math.abs(floatAfterScroll!.y - floatBeforeScroll!.y)).toBeLessThanOrEqual(2)
-      // Keyboard corner cycle returns toward the top (bl -> tl).
-      const cornerBtn = panel.getByTestId("floating-preview-corner")
-      await cornerBtn.focus()
-      await page.keyboard.press("Enter")
+      // Arrow keys on the focused card move it (bl -> tl).
+      await panel.getByTestId("floating-preview-toggle").press("ArrowUp")
       await expect(float).toHaveAttribute("data-corner", "tl")
       await expectFloatContained(panel, page)
-      // Tap the thumbnail: the large preview fits the viewport with the
+      // Full screen button: the zoomed preview fits the viewport with the
       // full image ratio, then closes without any PUT.
       await panel.getByTestId("defaults-preview-zoom-open").click()
       const dialogs = page.getByRole("dialog")
@@ -165,11 +174,12 @@ test.describe("mobile collapse + groups + footer", () => {
       await page.keyboard.press("Escape")
       await expect(dialogs).toHaveCount(1)
       await expect(media).toBeVisible()
-      // Minimize then restore via pointer: same single owner throughout.
+      // Minimize to the live thumbnail, then tap back: same single owner.
       await panel.getByTestId("floating-preview-minimize").click()
-      await expect(media).toBeHidden()
-      await panel.getByTestId("floating-preview-restore").click()
+      await expect(float).toHaveAttribute("data-size", "mini")
       await expect(media).toBeVisible()
+      await panel.getByTestId("floating-preview-toggle").click()
+      await expect(float).toHaveAttribute("data-size", "small")
       await expect(media).toHaveCount(1)
       await page.screenshot({ path: `artifacts/settings-mobile-float-${width}x${height}-${theme}.png` })
       // Clean session: the header back button closes with no guard dialog.

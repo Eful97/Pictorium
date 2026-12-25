@@ -1,13 +1,8 @@
 "use client"
 
-import { useEffect, useRef, useState, type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent, type ReactNode } from "react"
-import { Maximize2, Minimize2, Move } from "lucide-react"
+import { useEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent, type ReactNode } from "react"
 import { useT } from "@/lib/contexts/TranslationContext"
-
-export type FloatingPreviewCorner = "tl" | "tr" | "bl" | "br"
-
-// Keyboard/cycle order around the content area (clockwise from top-left).
-const CORNER_ORDER: readonly FloatingPreviewCorner[] = ["tl", "tr", "br", "bl"]
+import type { FloatingPreviewCorner, FloatingPreviewSize } from "@/lib/floating-preview-pref"
 
 const CORNER_CLASS: Record<FloatingPreviewCorner, string> = {
   tl: "left-2 top-2",
@@ -17,16 +12,30 @@ const CORNER_CLASS: Record<FloatingPreviewCorner, string> = {
 }
 
 // Pointer must travel this far before a press becomes a drag: plain taps
-// (thumbnail zoom, minimize, corner cycle) never drag.
+// (resize, search, zoom, minimize) never drag.
 const DRAG_THRESHOLD_PX = 10
+
+// Card widths per size. Large is also bound by the body height (minus the
+// 44px toolbar and the margins), so short phones never push it off the body.
+const WIDTH_CLASS: Record<"portrait" | "landscape", Record<FloatingPreviewSize, string>> = {
+  portrait: {
+    mini: "w-[44px]",
+    small: "w-[104px]",
+    large: "w-[clamp(104px,calc((var(--float-body-h,999px)-72px)*2/3),180px)]",
+  },
+  landscape: {
+    mini: "w-[80px]",
+    small: "w-[148px]",
+    large: "w-[clamp(148px,calc((var(--float-body-h,999px)-72px)*16/9),260px)]",
+  },
+}
 
 interface FloatingPreviewProps {
   corner: FloatingPreviewCorner
   onCornerChange: (c: FloatingPreviewCorner) => void
-  minimized: boolean
-  onMinimizedChange: (v: boolean) => void
-  /** Width of the thumbnail card (portrait 2/3 vs landscape 16/9). */
-  widthClass: string
+  size: FloatingPreviewSize
+  /** 16/9 card instead of the portrait 2/3 one. */
+  landscape: boolean
   /**
    * Floating overlay (mobile) vs static column (desktop). The SAME mounted
    * instance flips between the two on resize (prop change only: no unmount,
@@ -44,21 +53,21 @@ interface FloatingPreviewProps {
  * controls height and can never cover Save/Back. It rests snapped in one
  * of four safe corners — never at arbitrary free coordinates.
  *
- * Interaction: press-and-move beyond a small threshold drags (pointer
- * capture, clamped to the container, snapped to the nearest corner on
- * release); a press without movement is a plain tap and reaches the
- * wrapped controls untouched (a post-drag click is swallowed). No
- * `touch-action: none` anywhere, so page/controls scrolling and the
- * search-results list keep working. Keyboard users get the same moves
- * through the explicit 44px corner-cycle button; minimize/restore keeps
- * the single wrapped preview mounted (no refetch, no duplicate owner).
+ * Interaction: press-and-move beyond a small threshold drags (clamped to
+ * the container, snapped to the nearest corner on release); a press without
+ * movement is a plain tap and reaches the wrapped controls untouched (a
+ * post-drag click is swallowed). Keyboard users move it with the arrow keys
+ * while the card (`data-float-handle`) has focus.
+ *
+ * The space it covers is published on the container as `--float-pad-top` /
+ * `--float-pad-bottom`: the controls scroller adds it as extra scroll room,
+ * so the first and last controls can always be scrolled clear of the card.
  */
 export function FloatingPreview({
   corner,
   onCornerChange,
-  minimized,
-  onMinimizedChange,
-  widthClass,
+  size,
+  landscape,
   dragEnabled,
   children,
 }: FloatingPreviewProps) {
@@ -87,6 +96,41 @@ export function FloatingPreview({
     [],
   )
 
+  // Publish the body height and the covered space (see the component doc).
+  // Top room pushes the controls down, so the scroller is moved by the same
+  // amount: resizing the card never makes the control in use jump.
+  useEffect(() => {
+    const wrap = wrapRef.current
+    const container = wrap?.parentElement
+    if (!dragEnabled || !wrap || !container) return
+    const scroller = container.querySelector<HTMLElement>('[data-scroll="settings-controls"]')
+    const isTop = corner[0] === "t"
+    const sync = () => {
+      container.style.setProperty("--float-body-h", `${container.clientHeight}px`)
+      const pad = wrap.offsetHeight + 8
+      const previousTop = parseFloat(container.style.getPropertyValue("--float-pad-top"))
+      const top = isTop ? pad : 0
+      container.style.setProperty("--float-pad-bottom", `${isTop ? 0 : pad}px`)
+      container.style.setProperty("--float-pad-top", `${top}px`)
+      if (scroller && Number.isFinite(previousTop) && previousTop !== top) scroller.scrollTop += top - previousTop
+    }
+    sync()
+    if (typeof ResizeObserver === "undefined") return
+    const observer = new ResizeObserver(sync)
+    observer.observe(wrap)
+    observer.observe(container)
+    return () => observer.disconnect()
+  }, [corner, dragEnabled])
+
+  // Desktop column: no overlay, no extra scroll room.
+  useEffect(() => {
+    const container = wrapRef.current?.parentElement
+    if (!dragEnabled || !container) return
+    return () => {
+      for (const name of ["--float-body-h", "--float-pad-top", "--float-pad-bottom"]) container.style.removeProperty(name)
+    }
+  }, [dragEnabled])
+
   // Clamp the transient drag offset so the card never leaves the body
   // container (even mid-gesture on 320px widths or large fonts).
   const clampDelta = (dx: number, dy: number) => {
@@ -104,11 +148,13 @@ export function FloatingPreview({
   // Drag tracking lives on WINDOW, not on the overlay: once the pointer
   // leaves the small card it travels over sibling content (the controls),
   // which would never bubble moves back up to the overlay. A press without
-  // movement stays a plain tap (no capture is taken, so thumbnail zoom and
+  // movement stays a plain tap (no capture is taken, so the card and
   // toolbar buttons keep working untouched).
   const handlePointerDown = (e: ReactPointerEvent<HTMLDivElement>) => {
     if (!dragEnabled) return
     if (e.pointerType === "mouse" && e.button !== 0) return
+    // Portalled dialogs (zoom, title search) bubble here through React.
+    if (!wrapRef.current?.contains(e.target as Node)) return
     const start = { x: e.clientX, y: e.clientY, pointerId: e.pointerId }
     dragStartRef.current = start
     draggingRef.current = false
@@ -166,8 +212,8 @@ export function FloatingPreview({
     window.addEventListener("pointercancel", onCancel)
   }
 
-  // A drag must never activate what was pressed (thumbnail zoom, minimize,
-  // corner cycle): swallow the compat click that immediately follows a drag
+  // A drag must never activate what was pressed (resize, search,
+  // zoom, minimize): swallow the compat click that immediately follows a drag
   // gesture (the flag self-clears after 350ms).
   const handleClickCapture = (e: ReactMouseEvent) => {
     if (justDraggedRef.current) {
@@ -181,13 +227,20 @@ export function FloatingPreview({
     }
   }
 
-  const cycleCorner = () => {
-    const next = CORNER_ORDER[(CORNER_ORDER.indexOf(corner) + 1) % CORNER_ORDER.length]
-    onCornerChange(next)
+  const handleKeyDown = (e: ReactKeyboardEvent) => {
+    if (!dragEnabled || !(e.target as HTMLElement).hasAttribute("data-float-handle")) return
+    const [vertical, horizontal] = corner
+    const next = {
+      ArrowUp: `t${horizontal}`,
+      ArrowDown: `b${horizontal}`,
+      ArrowLeft: `${vertical}l`,
+      ArrowRight: `${vertical}r`,
+    }[e.key]
+    if (!next) return
+    e.preventDefault()
+    e.stopPropagation()
+    if (next !== corner) onCornerChange(next as FloatingPreviewCorner)
   }
-
-  const toolButtonClass =
-    "min-w-[44px] min-h-[44px] px-2 flex items-center justify-center rounded-xl bg-black/60 border border-white/15 text-zinc-200 hover:text-white hover:bg-white/10 active:scale-90 transition cursor-pointer touch-manipulation"
 
   // Static desktop column keeps the panel's existing testids/geometry
   // (preview-column width assertions); the floating overlay reuses them so
@@ -207,60 +260,20 @@ export function FloatingPreview({
       data-testid="settings-preview"
       data-floating={floating ? "true" : "false"}
       data-corner={corner}
+      data-size={size}
       role="region"
       aria-label={t("ui.defaultsPreviewTitle")}
       onPointerDown={handlePointerDown}
       onClickCapture={handleClickCapture}
+      onKeyDown={handleKeyDown}
       className={
         floating
-          ? `absolute z-10 ${CORNER_CLASS[corner]} ${widthClass}`
+          ? `absolute z-10 ${CORNER_CLASS[corner]} ${WIDTH_CLASS[landscape ? "landscape" : "portrait"][size]}`
           : "min-h-0 w-full p-2 pl-2 sm:p-4 sm:pl-0 md:col-start-2 md:row-start-1 md:min-h-0 md:overflow-y-auto md:p-2 md:pl-0"
       }
       style={floating && dragDelta ? { transform: `translate(${dragDelta.x}px, ${dragDelta.y}px)` } : undefined}
     >
-      {/* Minimized: the single preview owner stays mounted under `hidden`
-        (live blob/state, zero refetch on restore); only the toolbar shows.
-        Native image drag is disabled on the thumbnail so a press-and-move
-        always reaches the pointer-tracked corner drag (never a browser
-        drag-and-drop that would swallow the gesture). */}
-      <div className={floating && minimized ? "hidden" : undefined}>{children}</div>
-      {floating && (
-      <div className="mt-1.5 [@media(max-height:699px)]:mt-0.5 flex items-center justify-center gap-1.5">
-        {minimized ? (
-          <button
-            type="button"
-            data-testid="floating-preview-restore"
-            onClick={() => onMinimizedChange(false)}
-            aria-label={t("ui.previewExpand")}
-            title={t("ui.previewExpand")}
-            className={toolButtonClass}
-          >
-            <Maximize2 className="w-4 h-4" />
-          </button>
-        ) : (
-          <button
-            type="button"
-            data-testid="floating-preview-minimize"
-            onClick={() => onMinimizedChange(true)}
-            aria-label={t("ui.previewCollapse")}
-            title={t("ui.previewCollapse")}
-            className={toolButtonClass}
-          >
-            <Minimize2 className="w-4 h-4" />
-          </button>
-        )}
-        <button
-          type="button"
-          data-testid="floating-preview-corner"
-          onClick={cycleCorner}
-          aria-label={t("ui.previewCornerCycle")}
-          title={t("ui.previewCornerCycle")}
-          className={toolButtonClass}
-        >
-          <Move className="w-4 h-4" />
-        </button>
-      </div>
-      )}
+      {children}
     </div>
   )
 }
