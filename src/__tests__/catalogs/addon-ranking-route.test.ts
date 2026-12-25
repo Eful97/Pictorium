@@ -100,6 +100,7 @@ describe("GET /api/trending/rank with an imported addon source", () => {
       expect.any(String),
       addonCatalogCacheNamespace(null, null, undefined),
       undefined,
+      undefined, // host filter: none without an allowlist
     )
   })
 
