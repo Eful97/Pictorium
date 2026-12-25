@@ -137,6 +137,24 @@ describe("preset builder flow", () => {
     expect(onClose).toHaveBeenCalledTimes(1)
   })
 
+  it("previews the layout each question changes when only ranked titles use a scene", () => {
+    setup()
+    const layouts: Record<string, string | null> = {}
+    for (let i = 0; i < 40 && heading() !== NAME; i++) {
+      const title = heading()!
+      if (["ui.presetWizardQRank", "ui.presetWizardQRate", "ui.presetWizardQType"].includes(title)) choose(true)
+      if (title === "ui.presetWizardQLayout") fireEvent.click(screen.getByTestId("layout-option-player"))
+      const src = screen.getByRole("img", { name: "ui.presetWizardPreviewAlt" }).getAttribute("src")!
+      layouts[title] = new URL(src, "http://localhost").searchParams.get("layout")
+      next()
+    }
+    // Blur and type icon exist only on the fallback; ratings are drawn by the scene too.
+    expect(layouts["ui.presetWizardQAtmo"]).toBe("standard")
+    expect(layouts["ui.presetWizardQType"]).toBe("standard")
+    expect(layouts["ui.presetWizardQLayout"]).toBe("player")
+    expect(layouts["ui.presetWizardQRate"]).toBe("player")
+  })
+
   it("names the skipped atmosphere instead of a dash", () => {
     setup(); toSummary()
     expect(screen.getByText("ui.presetWizardKeepCurrent")).toBeTruthy()

@@ -30,7 +30,7 @@ import {
 } from "@/components/RankingAppearanceSelector"
 import { PosterLayoutPicker, layoutLabelKey } from "@/components/PosterLayoutPicker"
 import { NetworkLogoStyleSelector } from "@/components/NetworkLogoStyleSelector"
-import type { NetworkLogoStyle } from "@/lib/types"
+import { isSceneLayout, type NetworkLogoStyle } from "@/lib/types"
 import { extraOptions } from "@/components/settings/badge-defaults/extra-style-options"
 import { EXTRA_STYLE_GROUPS, GENRE_STYLE_GROUPS, QUALITY_STYLE_GROUPS } from "@/lib/badge-style-groups"
 import { AGE_BADGE_STYLES, QUALITY_BADGE_STYLES, type AgeBadgeStyle, type ExtraBadgeStyle, type QualityBadgeStyle, type RankingBadgeStyle } from "@/lib/badge-styles"
@@ -142,12 +142,15 @@ export function PresetWizardBody({ mode, onFinished, onDirtyChange }: {
     : currentQ === "extra" ? "extra"
     : currentQ === "pre" ? "pre"
     : family === "rateCompact" ? "genre"
-    : currentQ === "rate" || currentQ === "rateMode" || currentQ === "rateSources" ? (answers.rate === "separate" ? "ratings" : "genre")
+    : currentQ === "rate" || currentQ === "rateMode" || currentQ === "rateSources" ? (answers.rate === "separate" ? "ratings"
+      // The genre sample always paints Standard: only when that is the layout on screen.
+      : usedLayouts(answers)[0] === "standard" ? "genre" : null)
     : currentQ === "qual" ? "quality"
     : null
-  // A title without a rank shows the fallback layout: needed while choosing it, and while styling
-  // badges when ranked titles use a layout that ignores the styles.
+  // A title without a rank shows the fallback layout: needed while choosing it, and for the choices
+  // the ranked layout ignores (blur and type icon in the scenes, styles in all but Standard).
   const showFallback = answers.rank && (currentQ === "layout" && phase === "ask" ? layoutTarget === "others"
+    : phase === "ask" && (currentQ === "atmo" || currentQ === "type") ? isSceneLayout(answers.posterLayout)
     : phase === "style" && (answers.posterLayout ?? "standard") !== "standard")
   const previewValues = useMemo(() => (showFallback ? buildWizardValues(base, { ...answers, rank: false }) : values), [showFallback, base, answers, values])
   const previewUrl = useMemo(() => {
@@ -478,8 +481,8 @@ export function PresetWizardBody({ mode, onFinished, onDirtyChange }: {
         </div>
 
         <div
-          className="sticky bottom-0 -mx-1 mt-6 flex items-center gap-2 border-t border-white/10 px-1 pt-4 pb-1"
-          style={{ background: "var(--glass-tint)" }}
+          // Opaque: content scrolls behind it. `after` covers the panel padding below the bar, where scrolled content would show through.
+          className="sticky bottom-0 z-10 -mx-1 mt-6 flex items-center gap-2 border-t border-white/10 px-1 pt-4 pb-1 bg-surface after:absolute after:inset-x-0 after:top-full after:-z-10 after:h-5 sm:after:h-6 after:bg-inherit"
           data-testid="preset-wizard-nav"
         >
           {canGoBack && (
@@ -532,8 +535,7 @@ export function PresetWizardModal({ onClose, onCreated }: { onClose: () => void;
   return (
     <Modal
       isOpen onClose={requestClose} labelledBy="preset-wizard-title" testId="preset-wizard-modal"
-      // --glass-tint: the sticky nav bar matches the panel background (as in the setup glass card).
-      className="!max-w-4xl !p-5 sm:!p-6 !rounded-3xl max-h-[94vh] overflow-y-auto [--glass-tint:color-mix(in_srgb,var(--color-surface)_95%,transparent)]"
+      className="!max-w-4xl !bg-surface !p-5 sm:!p-6 !rounded-3xl max-h-[94vh] overflow-y-auto"
     >
       <div>
       <button ref={closeRef} type="button" onClick={requestClose} aria-label={t("ui.cancel")} className="absolute right-4 top-4 rounded-lg p-1 text-zinc-400 hover:text-white hover:bg-white/5 transition cursor-pointer">
