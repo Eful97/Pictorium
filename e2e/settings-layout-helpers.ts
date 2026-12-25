@@ -1,4 +1,4 @@
-import { expect, type Locator, type Page } from "@playwright/test"
+import { expect, type Locator, type Page, type Request } from "@playwright/test"
 import { gotoPresetTab } from "./settings-tab"
 import { putDefaultsWithRetry } from "./defaults-retry"
 
@@ -96,6 +96,16 @@ export async function putFactory(page: Page) {
   // The PUT itself retries a legitimate 429 via the shared helper.
   await page.goto("/")
   await putDefaultsWithRetry(page, "setup defaults", FACTORY_SETUP)
+}
+
+/**
+ * A settings save sent by the panel. The home page also stores the UI language
+ * once on a fresh server (`{"lang":"it"}`, use-ui-language-actions.ts), before
+ * the settings open: that one is not a settings save.
+ */
+export function isSettingsPut(req: Request): boolean {
+  if (req.method() !== "PUT" || !req.url().includes("/api/defaults")) return false
+  return !/^\{"lang":"[^"]*"\}$/.test(req.postData() ?? "")
 }
 
 export async function getDefaults(page: Page): Promise<Record<string, unknown>> {

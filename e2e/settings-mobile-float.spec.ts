@@ -2,6 +2,7 @@ import { test, expect } from "@playwright/test"
 import {
   seed,
   putFactory,
+  isSettingsPut,
   waitPreview,
   openMobilePanel,
   expectNoOverflow,
@@ -34,7 +35,7 @@ test.describe("mobile collapse + groups + footer", () => {
       // Track PUTs for this viewport/theme: this contract never stages a save.
       const putUrls: string[] = []
       page.on("request", (req) => {
-        if (req.method() === "PUT" && req.url().includes("/api/defaults")) putUrls.push(req.url())
+        if (isSettingsPut(req)) putUrls.push(req.url())
       })
       await page.setViewportSize({ width, height })
       await seed(page, "it", theme)

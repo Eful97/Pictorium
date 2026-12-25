@@ -1,5 +1,6 @@
 import { test, expect, type Page, type Locator } from "@playwright/test"
 import { gotoPresetTab } from "./settings-tab"
+import { isSettingsPut } from "./settings-layout-helpers"
 
 // Mobile settings floating preview: title-search dialog (preview-only).
 // Transport-level only (mock TMDB via mock-server + page.route on
@@ -60,7 +61,7 @@ test("mobile 390px: floating search opens, selects tv preview-only, Escape resto
   })
   let puts = 0
   page.on("request", (req) => {
-    if (req.method() === "PUT" && req.url().includes("/api/defaults")) puts += 1
+    if (isSettingsPut(req)) puts += 1
   })
   await page.goto("/")
   const urlBefore = page.url()
@@ -142,7 +143,7 @@ test("mobile 320px landscape: floating search fits narrow viewport, preview-only
   })
   let puts = 0
   page.on("request", (req) => {
-    if (req.method() === "PUT" && req.url().includes("/api/defaults")) puts += 1
+    if (isSettingsPut(req)) puts += 1
   })
   await page.goto("/")
   const urlBefore = page.url()
