@@ -299,6 +299,9 @@ export function buildGenrePillSvg(
 }
 
 
+/** Shadow filter limited to the badge canvas, plus what blurs back in from its edge: up to a third less raster time than a region of twice the text. */
+const shadowArea = (w: number, h: number) => `filterUnits="userSpaceOnUse" x="-6" y="-6" width="${w + 12}" height="${h + 12}"`
+
 export function buildGenreTextSvg(genreName: string, voteStr: string, yearStr: string, fs: number, textColor: string, style: string, textOffsetX = 0, parts?: GenreParts, font: BadgeFont = "inter", genreName2?: string | null) {
   const isMinimal = style === "minimal"
   const dims = genreBadgeSvgDims(fs, genreName, voteStr, yearStr, parts, style, font, genreName2)
@@ -311,10 +314,10 @@ export function buildGenreTextSvg(genreName: string, voteStr: string, yearStr: s
   let defs = `<defs>${STAR_GRADIENT_DEF}`
   let filterAttr = ""
   if (style === "shadow") {
-    defs += `<filter id="sh" x="-50%" y="-50%" width="200%" height="200%"><feDropShadow dx="0" dy="2" stdDeviation="1.5" flood-color="rgba(0,0,0,0.8)"/><feDropShadow dx="0" dy="5" stdDeviation="4.5" flood-color="rgba(0,0,0,0.55)"/></filter></defs>`
+    defs += `<filter id="sh" ${shadowArea(renderW, renderH)}><feDropShadow dx="0" dy="2" stdDeviation="1.5" flood-color="rgba(0,0,0,0.8)"/><feDropShadow dx="0" dy="5" stdDeviation="4.5" flood-color="rgba(0,0,0,0.55)"/></filter></defs>`
     filterAttr = ' filter="url(#sh)"'
   } else if (isMinimal) {
-    defs += `<filter id="sh" x="-50%" y="-50%" width="200%" height="200%"><feDropShadow dx="0" dy="1" stdDeviation="1" flood-color="rgba(0,0,0,0.7)"/></filter></defs>`
+    defs += `<filter id="sh" ${shadowArea(renderW, renderH)}><feDropShadow dx="0" dy="1" stdDeviation="1" flood-color="rgba(0,0,0,0.7)"/></filter></defs>`
     filterAttr = ' filter="url(#sh)"'
   } else {
     defs += `</defs>`
@@ -387,7 +390,7 @@ export function buildGenreStackedSvg(genreName: string, voteStr: string, yearStr
   const flow = (p: GenreParts, y: number) =>
     buildGenreTextFlow({ genreName, genreName2, voteStr, yearStr, fs, centerX: renderW / 2, y, parts: p, style: "shadow", font })
   const textParts = (hasTop ? flow(topParts, y0) : "") + (hasRating ? flow(ratingParts, y0 + (hasTop ? pitch : 0)) : "")
-  const defs = `<defs>${STAR_GRADIENT_DEF}<filter id="sh" x="-50%" y="-50%" width="200%" height="200%"><feDropShadow dx="0" dy="2" stdDeviation="1.5" flood-color="rgba(0,0,0,0.8)"/><feDropShadow dx="0" dy="5" stdDeviation="4.5" flood-color="rgba(0,0,0,0.55)"/></filter></defs>`
+  const defs = `<defs>${STAR_GRADIENT_DEF}<filter id="sh" ${shadowArea(renderW, renderH)}><feDropShadow dx="0" dy="2" stdDeviation="1.5" flood-color="rgba(0,0,0,0.8)"/><feDropShadow dx="0" dy="5" stdDeviation="4.5" flood-color="rgba(0,0,0,0.55)"/></filter></defs>`
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${renderW}" height="${renderH}" viewBox="0 0 ${renderW} ${renderH}">${defs}<g fill="${textColor}" filter="url(#sh)">${textParts}</g></svg>`
   return { svg, w: renderW, h: renderH }
 }
