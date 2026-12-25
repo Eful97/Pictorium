@@ -566,7 +566,7 @@ Calcolato solo quando la geometria è richiesta; il render non cambia.
 
 **Stili voto ★ miniature** (`bstyle`, lista unica `THUMBNAIL_BADGE_STYLES` in `badge-styles.ts`, usata da renderer, client, zod token/defaults e storage): `pill` (default, invariato), `bordo`, `vetro`, gli stili genere del poster `shadow`/`colored`/`tinta`/`sfumato` (via `renderGenreBadge`, solo voto) e i propri `branded`/`naked`/`score`/`circle`/`rings`. `rings` = anelli del poster (`bottom-rings` di `renderSeparateRatingsBottom`): un anello col logo e l'arco del brand per sorgente, in UNA riga — il voto (`source` imdb|tmdb) più, se è davvero per-episodio (`customRatings` con scope `episode`), il secondo rating accanto; senza voto per-episodio resta un solo anello. Logo mancante → pill neutra. Esclusi `bar` (barra a tutta larghezza), `minimal`/`ink`/`split`/`editoriale` (scartati per scelta di design) e `credits` (filetto a tutta larghezza + testo minuscolo). `notch-crema|vetro|inchiostro|sfumato` (`THUMBNAIL_NOTCH_STYLES`): corpo a filo di UN bordo con raccordi concavi (`buildNotchSvg` con `notchEdge`, body rect restituito come `bleed` solo quando `notchEdge` è passato → il poster resta invariato), fuori dallo stack ad angolo. Il bordo è il PIÙ VICINO tra basso / destra / sinistra, giudicato sulla posizione che anchor + offset darebbero alla placca normale (parità: basso, poi destra): di default `bl/br` = basso, `tl/tr` = bordo sinistra/destra in alto; trascinando oltre si aggancia al bordo vicino. L'asse libero è clampato (punte dei raccordi dentro la tela); polarità chiaro/scuro misurata sotto il corpo; cornice stack ignorata per il notch; nessuna collisione col filler. Gli stili che consumano l'accento (`genreBadgeConsumesAccent`) lo ricavano dallo still (`extractSceneTint` + `adaptiveAccentHexForBand`, deterministico sui byte → nessun termine in più nella cache key); gli stili extra e `vetro` misurano la luminanza sotto la placca e rifanno il render chiaro solo se le dimensioni coincidono (`pill`/`bordo` restano a render singolo). `bstyle` non valido → 400 con elenco. Selettore UI: griglia di chip (classici + speciali), niente dropdown.
 
-**Layout miniature** (`tlayout`, lista `THUMBNAIL_LAYOUTS` in `badge-styles.ts`, renderer `thumbnail-layout.ts`): `standard` (default, byte e chiave storici), `voto`, `segnalibro`, `filo`, `angolo`. Composizioni fisse su griglia 640×360, solo voto episodio + etichetta filler, in alto a sinistra: mai numero o titolo (Stremio li scrive accanto, Nuvio sopra la parte bassa) e niente oltre x=536 (spunta "visto"). Con un layout attivo `bstyle`/`anchor`/`ox`/`oy`/`bscale`/`vfr`/`ffr`/`fillStyle` e i rating custom (livello titolo) non valgono e non entrano nella chiave (`:tl<id>`); restano `source` (1 voto = stella, `both` = loghi, `seriesgraph` = sempre icona), `blur`, `rotate`, `fill`. `badges=custom` ignora il layout. Geometria drag: `locked`. Default salvato `thumbnailLayout`; `/meta` omette `standard` salvo che lo spazio abbia salvato un altro layout; id non valido = 400.
+**Layout miniature** (`tlayout`, lista `THUMBNAIL_LAYOUTS` in `badge-styles.ts`, renderer `thumbnail-layout.ts`): `standard` (default, byte e chiave storici), `voto`, `segnalibro`, `filo`, `angolo`, `tacche` (dieci barre riempite fino al voto, verde ≥7.5, giallo ≥6, rosso sotto: `scoreTone`; due voti = due righe). Composizioni fisse su griglia 640×360, solo voto episodio + etichetta filler, in alto a sinistra: mai numero o titolo (Stremio li scrive accanto, Nuvio sopra la parte bassa) e niente oltre x=536 (spunta "visto"). Con un layout attivo `bstyle`/`anchor`/`ox`/`oy`/`bscale`/`vfr`/`ffr`/`fillStyle` e i rating custom (livello titolo) non valgono e non entrano nella chiave (`:tl<id>`); restano `source` (1 voto = stella, `both` = loghi, `seriesgraph` = sempre icona), `blur`, `rotate`, `fill`. `badges=custom` ignora il layout. Geometria drag: `locked`. Default salvato `thumbnailLayout`; `/meta` omette `standard` salvo che lo spazio abbia salvato un altro layout; id non valido = 400.
 
 **Fonte voto miniature** (`source`): `imdb` (default), `tmdb`, `both`, `seriesgraph` (voti community, `seriesgraph-ratings.ts`). `seriesgraph` ignora `bstyle`: badge fisso con icona + voto sul colore della fascia (solo icona per scelta di progetto: i termini API chiedono anche il nome, presente nella nota impostazioni), link in `/meta` `links`. Senza chiave/voti ricade su IMDb → TMDB con lo stile scelto; senza chiave il pulsante è disattivato (`/api/status` → `seriesGraph`). Dati 6 h + render 4 h + HTTP 2 h ≤ 12 h (limite cache dei termini).
 
@@ -1386,19 +1386,29 @@ Opt-in grafico (`standard` = resa storica, default; `fresh` = numerale classific
   ammesse in `layoutOthers`. Scope storico `freshScope=all`: `layout` su ogni titolo.
   Regola unica client/server: `effectivePosterLayout` in `src/lib/poster-layout-resolve.ts`.
 - Valori comuni ai due parametri: `standard`, `fresh`, `player`, `museo`, `trittico`,
-  `arco`, `manifesto`, `pellicola`. Catena: query > mapping > default del formato > `standard`.
-- Le sei "scene" (`src/lib/scene-layout.ts`, adattatore `poster-scene-compose.ts`)
+  `arco`, `manifesto`, `pellicola`, `francobollo`, `strappo`, `vinile`. Catena: query > mapping > default del formato > `standard`.
+- `museo` disegna la "Prima pagina" di giornale: ha tenuto l'id del layout Museo della 2.0.7
+  che ha sostituito, così impostazioni salvate e URL installati passano da soli. Non rinominarlo.
+- Le nove "scene" (`src/lib/scene-layout.ts`, adattatore `poster-scene-compose.ts`)
   sono composizioni fisse: valgono solo gli interruttori di contenuto (genere, anno,
   voti, qualità, età, network, logo, badge superiore) e l'accento manuale. Stili,
   posizioni, scale, cornici e sfumature sono ignorati e la UI lo dichiara.
-- Fino a 5 voti: quando su una riga diventerebbero troppo piccoli vanno a capo. In Manifesto il numero grande è rank > primo voto nella sua scala > anno:
-  il rank è `#N` su fascia scura, il voto sta su fascia chiara con stella (media) o logo della fonte.
+- Fino a 5 voti: quando su una riga diventerebbero troppo piccoli vanno a capo. In Manifesto, Prima pagina, Francobollo, Strappo e Vinile il numero grande è rank > primo voto nella sua scala > anno (`headline`).
+  In Manifesto il rank è `#N` su fascia nera, il voto su fascia scura nel colore del poster, con stella (media) o logo della fonte.
+  In Arco, Manifesto e Strappo il numero grande è bianco; il colore del poster resta su anno e cornici (Manifesto: solo sulla fascia).
 - Tutte le scene disegnano risoluzione, tutti i formati selezionati ed età come loghi affiancati
-  (`SceneInput.logos`): nell'angolo in alto a destra dell'immagine, in Arco su una riga in fondo alla finestra.
+  (`SceneInput.logos`): nell'angolo in alto a destra dell'immagine, in Arco su una riga in fondo alla finestra, in Vinile su una riga sotto il logo.
+- Prima pagina e Francobollo mettono il logo titolo su carta chiara: `inkForPaper` scurisce solo le forme
+  chiare neutre a contatto col fondo trasparente (colori e lettere dentro un riquadro restano).
+  Strappo ha il foglio scuro perché la maggior parte dei loghi titolo è chiara.
 - UI: `PosterLayoutPicker` (Impostazioni > Badge > Layout: due bottoni "con classifica" /
   "di fallback", ognuno scrive il proprio campo; Badge > Aspetto nell'editor del titolo).
 - Fuori da Standard il report geometria porta `locked: true`: l'editor non offre maniglie
   né cornici. `prefx` con `g`+`l` ingrigisce tutta la scena.
+- `prefx` = effetti (`bgl` o `0`) + lettera di stile facoltativa: `v` nastro di vetro, `f` filo rosso,
+  `a` "si accende" (blur e grigio sfumano verso il basso); nessuna lettera = nastro rosso pieno.
+  Nelle scene lo stile veste l'etichetta nel punto in cui il layout la mette già (`preLabel`),
+  sempre a colori sopra la scena; `a` sfuma l'immagine e non ingrigisce il resto.
 
 ## Layout copertina Card (`provider-glass`/`nuvio`/`stremio`, UI P6)
 

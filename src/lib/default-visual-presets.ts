@@ -355,6 +355,9 @@ export const SCENE_VISUAL_DEFAULTS: Record<SceneLayout, VisualPresetValues> = {
   arco: sceneLook("arco"),
   manifesto: sceneLook("manifesto"),
   pellicola: sceneLook("pellicola"),
+  francobollo: sceneLook("francobollo"),
+  strappo: sceneLook("strappo"),
+  vinile: sceneLook("vinile"),
 }
 
 /** Lite: the barest look, genre + rating only, no blur, short gradient. */

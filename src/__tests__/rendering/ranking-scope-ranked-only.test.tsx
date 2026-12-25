@@ -487,7 +487,7 @@ describe("ranked-only scope (SettingsPanel Rankings UI)", () => {
     expect(within(rankings).queryByTestId("poster-layout-card")).toBeNull()
     const primary = within(rankings).getByTestId("layout-grid")
     const options = within(primary).getAllByRole("radio")
-    expect(options).toHaveLength(9)
+    expect(options).toHaveLength(12)
     expect(screen.getByTestId("layout-option-fresh")).toHaveAttribute("aria-checked", "true")
     expect(options.filter((o) => o.getAttribute("aria-checked") === "true")).toHaveLength(1)
     // Card skins stay hidden until Card is selected…

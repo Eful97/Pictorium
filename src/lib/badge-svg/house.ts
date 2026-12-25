@@ -547,6 +547,8 @@ export function buildComingSoonRibbonSvg(
    *  380 grid, explicit text color/opacity, opt-out of the reference
    *  uppercase. All absent = historic look, byte-identical. */
   typo?: { fontSize?: number; textColor?: string; textOpacity?: number; uppercase?: boolean },
+  /** Vetro: banda traslucida (lo sfondo sfocato lo mette il compositore), senza ombra. */
+  glass = false,
 ): { svg: string; w: number; h: number } {
   const s = pw / 380
   const CS = Math.round(200 * s)
@@ -573,6 +575,17 @@ export function buildComingSoonRibbonSvg(
   }
   const labelSvg =
     `<text x="0" y="${Math.round(1 * s)}" text-anchor="middle" dominant-baseline="central" font-family="${fontFamilyFor(text, normalizeBadgeFont(font))}" font-weight="800" font-size="${fs}" fill="${inkFill}" letter-spacing="0.05em">${escSvg(text)}</text>`
+  if (glass) {
+    const y = Math.round(-bandH / 2)
+    const svg =
+      `<svg xmlns="http://www.w3.org/2000/svg" width="${CS}" height="${CS}" viewBox="0 0 ${CS} ${CS}">` +
+      `<g transform="translate(${cx},${c}) rotate(${rot})">` +
+      `<rect x="${-half}" y="${y}" width="${half * 2}" height="${bandH}" fill="#e50914" fill-opacity="0.5"/>` +
+      `<path d="M${-half} ${y + 0.5}H${half}M${-half} ${y + bandH - 0.5}H${half}" stroke="#ffffff" stroke-opacity="0.35" stroke-width="1"/>` +
+      labelSvg +
+      `</g></svg>`
+    return { svg, w: CS, h: CS }
+  }
   const svg =
     `<svg xmlns="http://www.w3.org/2000/svg" width="${CS}" height="${CS}" viewBox="0 0 ${CS} ${CS}">` +
     `<defs>` +
@@ -589,4 +602,43 @@ export function buildComingSoonRibbonSvg(
     labelSvg +
     `</g></svg>`
   return { svg, w: CS, h: CS }
+}
+
+/**
+ * Etichetta pre-digitale senza diagonale, larga quanto il canvas: `filo` = riga
+ * rossa sul bordo alto + testo, `accende` = barretta rossa + testo.
+ */
+export function buildPreLineSvg(
+  label: string,
+  pw: number,
+  canvasW: number,
+  side: "left" | "right",
+  font: BadgeFont,
+  style: "filo" | "accende",
+): { svg: string; w: number; h: number } {
+  const s = pw / 380
+  const h = Math.round(62 * s)
+  const text = label.toUpperCase()
+  const f = normalizeBadgeFont(font)
+  let fs = Math.round(18 * s)
+  // Il lato opposto resta libero per il logo network.
+  const maxW = Math.round(220 * s)
+  const textW = estimateTextWidth(text, fs, f) * 1.08
+  if (textW > maxW) fs = Math.max(11, Math.floor((fs * maxW) / textW))
+  const pad = Math.round(20 * s)
+  const y = Math.round(39 * s)
+  const right = side === "right"
+  const barW = Math.max(2, Math.round(4 * s))
+  const barH = Math.round(26 * s)
+  const inset = pad + (style === "accende" ? barW + Math.round(8 * s) : 0)
+  const mark = style === "filo"
+    ? `<rect width="${canvasW}" height="${Math.max(2, Math.round(5 * s))}" fill="#e50914"/>`
+    : `<rect x="${right ? canvasW - pad - barW : pad}" y="${y - Math.round(barH / 2)}" width="${barW}" height="${barH}" fill="#e50914"/>`
+  const svg =
+    `<svg xmlns="http://www.w3.org/2000/svg" width="${canvasW}" height="${h}" viewBox="0 0 ${canvasW} ${h}">` +
+    `<defs><filter id="plShadow" x="-20%" y="-60%" width="140%" height="220%"><feDropShadow dx="0" dy="${Math.max(1, Math.round(s))}" stdDeviation="${(3 * s).toFixed(2)}" flood-color="#000000" flood-opacity="0.75"/></filter></defs>` +
+    mark +
+    `<text x="${right ? canvasW - inset : inset}" y="${y}" text-anchor="${right ? "end" : "start"}" dominant-baseline="central" font-family="${fontFamilyFor(text, f)}" font-weight="800" font-size="${fs}" fill="#ffffff" letter-spacing="0.08em" filter="url(#plShadow)">${escSvg(text)}</text>` +
+    `</svg>`
+  return { svg, w: canvasW, h }
 }

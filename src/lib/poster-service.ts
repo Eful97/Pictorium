@@ -774,7 +774,7 @@ export async function generatePosterBuffer(input: GenerationInput): Promise<Buff
     comingSoonKey
       ? (cacheGet<{ png: Buffer; w: number; h: number }>(comingSoonKey)
           || coalesceBadgeRender(comingSoonKey, () =>
-              renderComingSoonRibbon(effComingSoonLabel, badgePw, effComingSoonSide, badgeFont)
+              renderComingSoonRibbon(effComingSoonLabel, badgePw, effComingSoonSide, badgeFont, preEffects.style, CW)
                 .then((r) => { if (r) cacheSet(comingSoonKey, r, ["badge"], BADGE_CACHE_TTL); return r })
             ))
       : Promise.resolve(null),
@@ -1105,6 +1105,7 @@ export async function generatePosterBuffer(input: GenerationInput): Promise<Buff
       left: Math.round(comingSoonBaseLeft),
     }
     composites.push(comingSoonRibbonLayer)
+    if (preEffects.style === "vetro") glassLayers.add(comingSoonRibbonLayer)
   }
   // Network: centrato sopra il logo film quando c'è un badge alto
   // (nastro Netflix, badge centrale rank/extra, o angolo Coming Soon);

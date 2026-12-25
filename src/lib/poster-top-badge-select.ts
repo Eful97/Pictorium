@@ -161,7 +161,7 @@ export function selectTopBadge({
   // `pre` OFF → niente nastro (al più il badge beige, vedi preBeige).
   // Testo effettivo del nastro (una delle tre etichette).
   const ribbonTextLabel = showComingSoon && topBadge?.type === "extra" ? topBadge.label : comingSoonLabel
-  const ribbonLayout = showComingSoon ? comingSoonRibbonLayout(badgePw) : null
+  const ribbonLayout = showComingSoon ? comingSoonRibbonLayout(badgePw, input.preEffects?.style) : null
 
   return { computed, studioBadge, isNetStudio, topBadge, gatedQueryExtra, comingSoonLabel, showComingSoon, ribbonTextLabel, ribbonLayout }
 }

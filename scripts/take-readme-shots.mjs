@@ -37,7 +37,7 @@ const RUN = (name) => SHOTS.includes(name)
 console.log(`[shots] modalità: ${REAL ? "TMDB REALE (poster veri)" : "MOCK (gradiente)"}`)
 
 /** Layout a tutto poster (galleria e wall). */
-const SCENES = ["player", "museo", "trittico", "arco", "manifesto", "pellicola"]
+const SCENES = ["player", "museo", "trittico", "arco", "manifesto", "pellicola", "francobollo", "strappo", "vinile"]
 
 const children = []
 function start(cmd, args, env) {
@@ -354,7 +354,7 @@ try {
         .map((bstyle) => ({ file: `thumb-${bstyle}`, thumb: "1396/season/5/episode/14", q: `bstyle=${bstyle}&source=both`, width: 400 })),
       ...["crema", "vetro", "inchiostro", "sfumato"]
         .map((m) => ({ file: `thumb-notch-${m}`, thumb: "1396/season/5/episode/14", q: `bstyle=notch-${m}&anchor=tr&source=both`, width: 400 })),
-      ...["voto", "segnalibro", "filo", "angolo"]
+      ...["voto", "segnalibro", "filo", "angolo", "tacche"]
         .map((l) => ({ file: `thumb-layout-${l}`, thumb: "1396/season/5/episode/14", q: `tlayout=${l}`, width: 400 })),
       // Classificazione anime canon/filler (fill passato esplicito: la resa
       // non dipende dal dataset), Naruto Shippuden S1E1.

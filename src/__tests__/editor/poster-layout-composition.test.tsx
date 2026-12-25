@@ -160,7 +160,7 @@ describe("settings layout hierarchy", () => {
     }
     // The single layout control lives in the rankings tab and is 5-way exclusive.
     const group = await openRankings()
-    expect(within(group).getAllByRole("radio")).toHaveLength(9)
+    expect(within(group).getAllByRole("radio")).toHaveLength(12)
     // No obsolete guide vocabulary anywhere.
     for (const stale of ["poster-config-guide", "guide-step-style", "guide-step-layout", "guide-quick-toggle", "guide-apply"]) {
       expect(screen.queryByTestId(stale)).toBeNull()

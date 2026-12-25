@@ -301,8 +301,9 @@ export function resolveBadgePlacement({
   const qualityBadgeKey = hasQualityGroup
     ? badgeCacheKey("quality", effectiveQuality ?? "noquality", CW, effQualityTopLight, badgeFont, qualityBadgeScale, effQualityBadgeStyle ?? "standard", qualityIconPath ?? "std", formatsKey, ageText !== "" ? `${ageText}:${effAgeBadgeStyle}` : "noage", qualityItemKey, effQualityGroupLayout === "row" ? "row" : undefined, groupNotch ? notchEdge : undefined, qualFrame && !groupNotch ? `fr${qualFrame.w}x${qualFrame.h}` : undefined, effQualityBadgeStyle === "knockout" || effQualityBadgeStyle === "color" || effQualityBadgeStyle === "premium" ? `side-${qualityGroupSide}` : undefined)
     : null
+  const preStyle = input.preEffects?.style ?? "nastro"
   const comingSoonKey = showComingSoon
-    ? badgeCacheKey("comingsoon", effComingSoonLabel, CW, badgeFont, topLight, effComingSoonSide)
+    ? badgeCacheKey("comingsoon", effComingSoonLabel, CW, badgeFont, topLight, effComingSoonSide, preStyle === "nastro" ? undefined : preStyle)
     : null
 
   const combinedTopOX = effTopBadgeOffsetX

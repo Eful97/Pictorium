@@ -128,12 +128,12 @@ function assertCleanPatch(
 describe("shared ready-seven leaf (single truth)", () => {
   it("exposes the canonical looks in gallery order", () => {
     expect(READY_PRESET_ENTRIES.map((e) => e.id)).toEqual([
-      "apple", "better-poster", "essential", "ratings", "full", "notch", "editorial", "glass", "cinema", "mono", "fresh", "noir", "aurora", "credits", "costola", "rings", "lite", "player", "museo", "trittico", "arco", "manifesto", "pellicola",
+      "apple", "better-poster", "essential", "ratings", "full", "notch", "editorial", "glass", "cinema", "mono", "fresh", "noir", "aurora", "credits", "costola", "rings", "lite", "player", "museo", "trittico", "arco", "manifesto", "pellicola", "francobollo", "strappo", "vinile",
     ])
   })
 
   it("scene looks stay clean: no quality marks, no scores by source", () => {
-    for (const id of ["player", "museo", "trittico", "arco", "manifesto", "pellicola"]) {
+    for (const id of ["player", "museo", "trittico", "arco", "manifesto", "pellicola", "francobollo", "strappo", "vinile"]) {
       const v = READY_PRESET_ENTRIES.find((e) => e.id === id)!.desired(true)
       expect(v).toMatchObject({ defaultBadgeQuality: false, defaultSeparateRatings: false, defaultPosterLayoutOthers: id })
     }

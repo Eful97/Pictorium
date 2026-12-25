@@ -24,7 +24,6 @@ import {
 import { type RankingBadgeStyle } from "@/lib/badge-styles"
 import type { LandscapeServerDefaults } from "@/lib/server-defaults"
 import type { VisualPresetValues } from "@/lib/visual-presets"
-import { parsePreEffects } from "@/lib/pre-effects"
 import { Toggle } from "@/components/Toggle"
 import { PosterStyleCard } from "@/components/settings/PosterStyleCard"
 import { VisualPresetsSection } from "@/components/settings/VisualPresetsSection"
@@ -172,7 +171,6 @@ export function BadgeDefaultsSection({ active, shape, previewFamily, onPreviewFa
   const [rankingBadges, setRankingBadges] = scoped("rankingBadges", ed.defaultRankingBadges, ed.setDefaultRankingBadges)
   const [sashOrder, setSashOrder] = scoped("sashOrder", ed.defaultSashOrder, ed.setDefaultSashOrder)
   const [preRelease, setPreRelease] = scoped("preRelease", ed.defaultPreRelease, ed.setDefaultPreRelease)
-  const preFx = parsePreEffects(ed.defaultPreEffects)
   const [ribbonEnabled, setRibbonEnabled] = scoped("ribbonEnabled", ed.defaultRibbonEnabled, ed.setDefaultRibbonEnabled)
   const [ribbonSide, setRibbonSide] = scoped("ribbonSide", ed.defaultRibbonSide, ed.setDefaultRibbonSide)
   const [badgeQuality, setBadgeQuality] = scoped("badgeQuality", ed.defaultBadgeQuality, ed.setDefaultBadgeQuality)
@@ -1697,7 +1695,7 @@ export function BadgeDefaultsSection({ active, shape, previewFamily, onPreviewFa
 
       {/* Coming Soon: release state only. The angular ribbon follows the
           shared legacy ribbon flag (no independent switch on purpose). */}
-      <PreReleaseCard previewAttrs={famAttrs("pre")} hidden={hideFor("info") || modeHide("information")} t={t} ed={ed} preRelease={preRelease} setPreRelease={setPreRelease} preFx={preFx} />
+      <PreReleaseCard previewAttrs={famAttrs("pre")} hidden={hideFor("info") || modeHide("information")} t={t} ed={ed} preRelease={preRelease} setPreRelease={setPreRelease} />
 
       {/* Network logo (quality family kept, overlay placement only) */}
       <div {...famAttrs("quality")} hidden={hideFor("logo") || modeHide("information")} className="bg-surface/50 border border-surface2/60 rounded-xl p-3.5 space-y-2 shadow-sm">

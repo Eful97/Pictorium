@@ -1,3 +1,4 @@
+import { PRE_EFFECTS_PATTERN } from "@/lib/pre-effects"
 import { LOGO_ANCHORS } from "@/lib/logo-layout"
 import { SEPARATE_BOTTOM_COLORS } from "@/lib/badge-styles"
 import { BADGE_OVERFLOW_MODES } from "@/lib/badge-overflow"
@@ -14,7 +15,7 @@ import { getWarmupCatalogs } from "@/lib/catalog-definitions"
 import { StorageReadError, storageUnavailableResponse } from "@/lib/storage-read-error"
 import { createLogger } from "@/lib/logger"
 import { z } from "zod"
-const PRE_EFFECTS_SCHEMA = z.string().regex(/^(0|[bgl]{1,3})$/)
+const PRE_EFFECTS_SCHEMA = z.string().regex(PRE_EFFECTS_PATTERN)
 import { MAX_DISABLED_NETWORKS } from "@/lib/network-keys"
 import { BADGE_STYLES, RANKING_BADGE_STYLES, QUALITY_BADGE_STYLES, AGE_BADGE_STYLES, AWARD_BADGE_MODES, BADGE_FONTS, SEPARATE_RATINGS_STYLES, EXTRA_BADGE_STYLES, EXTRA_BADGE_FOLLOW_RANK } from "@/lib/badge-styles"
 import { POSTER_LAYOUTS, POSTER_FRESH_SCOPES, POSTER_OTHER_LAYOUTS, NETWORK_LOGO_POSITIONS, NETWORK_LOGO_STYLES } from "@/lib/types"

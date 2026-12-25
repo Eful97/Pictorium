@@ -58,7 +58,7 @@ export function isPosterShape(value: unknown): value is PosterShape {
  * "fresh" via fresh-layout.ts (shade + glass numeral + meta column),
  * reusing the standard base/blur/chrome.
  */
-export const SCENE_LAYOUTS = ["player", "museo", "trittico", "arco", "manifesto", "pellicola"] as const
+export const SCENE_LAYOUTS = ["player", "museo", "trittico", "arco", "manifesto", "pellicola", "francobollo", "strappo", "vinile"] as const
 export type SceneLayout = (typeof SCENE_LAYOUTS)[number]
 
 export function isSceneLayout(value: unknown): value is SceneLayout {

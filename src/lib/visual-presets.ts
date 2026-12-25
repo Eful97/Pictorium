@@ -5,7 +5,7 @@ import { QUALITY_ANCHORS, SEPARATE_ANCHORS, isQualityAnchor, isSeparateAnchor, B
 import { z } from "zod"
 import { BADGE_STYLES, RANKING_BADGE_STYLES, EXTRA_BADGE_STYLES, EXTRA_BADGE_FOLLOW_RANK, QUALITY_BADGE_STYLES, AGE_BADGE_STYLES, BADGE_FONTS, SEPARATE_RATINGS_STYLES, DEFAULT_AGE_BADGE_STYLE, DEFAULT_AWARD_BADGE_MODE, DEFAULT_BADGE_FONT, DEFAULT_BADGE_STYLE, DEFAULT_QUALITY_BADGE_STYLE, DEFAULT_RANKING_BADGE_STYLE, isAgeBadgeStyle, isAwardBadgeMode, isBadgeFont, isBadgeStyle, isExtraBadgeStyle, isExtraFollowRank, isQualityBadgeStyle, isRankingBadgeStyle, DEFAULT_QUALITY_BADGE_OFFSET_X_LANDSCAPE, DEFAULT_QUALITY_BADGE_OFFSET_Y_LANDSCAPE, QUALITY_GROUP_LAYOUTS, DEFAULT_QUALITY_GROUP_LAYOUT, isQualityGroupLayout, AWARD_BADGE_MODES, SEPARATE_BOTTOM_COLORS } from "./badge-styles"
 import { BADGE_OVERFLOW_MODES } from "./badge-overflow"
-import { PRE_EFFECTS_ALL, canonicalPreEffects } from "./pre-effects"
+import { PRE_EFFECTS_ALL, PRE_EFFECTS_PATTERN, canonicalPreEffects } from "./pre-effects"
 import { DEFAULT_RATING_SOURCES, parseRatingSources } from "./rating-weights"
 import { KNOWN_VIDEO_FORMATS } from "./av-specs"
 import { isQualityMarkId } from "./quality-badge-pack"
@@ -81,7 +81,7 @@ const landscapeSchema = z.object({
   badgeSecondGenre: z.boolean().optional(),
   badgeOverflow: z.enum(BADGE_OVERFLOW_MODES).optional(),
   watchProvidersMax: z.number().int().min(1).max(6).optional(),
-  preEffects: z.string().regex(/^(0|[bgl]{1,3})$/).optional(),
+  preEffects: z.string().regex(PRE_EFFECTS_PATTERN).optional(),
 }).strict()
 
 /** Valori delle mappe flat->landscape: chiavi del profilo + chiavi cornice portrait (solo proiezione portrait, mai scritte nel profilo). */
@@ -160,7 +160,7 @@ export const visualPresetValuesSchema = z.object({
   defaultGenreTopWhenFree: z.boolean().optional(), defaultAutoWordmark: z.boolean().optional(),
   defaultSepColor: z.enum(SEPARATE_BOTTOM_COLORS).optional(),
   defaultBadgeOverflow: z.enum(BADGE_OVERFLOW_MODES).optional(),
-  defaultPreEffects: z.string().regex(/^(0|[bgl]{1,3})$/).optional(),
+  defaultPreEffects: z.string().regex(PRE_EFFECTS_PATTERN).optional(),
   defaultWatchProvidersMax: z.number().int().min(1).max(6).optional(),
   // Portrait = defaultRankTrend, landscape snapshot stores the landscape flat here (like defaultTypeIcon).
   defaultRankTrend: z.boolean().optional(),

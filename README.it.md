@@ -212,19 +212,24 @@ Un voto per fonte al posto della media ★: in colonna a destra oppure in basso.
 
 ### Layout del poster
 
-Oltre al poster classico: sei layout ridisegnano tutto il poster, dal **Player** musicale al fotogramma di **Pellicola**. Valgono per ogni titolo, in classifica o no, in verticale e in 16:9. **Fresh** sposta classifica e info di lato, gli skin **Card** incorniciano l'artwork come la tessera di un'app di streaming.
+Oltre al poster classico: nove layout ridisegnano tutto il poster, dal **Player** musicale al fotogramma di **Pellicola**. Valgono per ogni titolo, in classifica o no, in verticale e in 16:9. **Fresh** sposta classifica e info di lato, gli skin **Card** incorniciano l'artwork come la tessera di un'app di streaming.
 
 <table align="center">
   <tr valign="top">
     <td align="center"><img src="public/Screen/styles/layout-player.webp" alt="Player" width="180" /><br /><sub>Player</sub></td>
-    <td align="center"><img src="public/Screen/styles/layout-museo.webp" alt="Museo" width="180" /><br /><sub>Museo</sub></td>
+    <td align="center"><img src="public/Screen/styles/layout-museo.webp" alt="Prima pagina" width="180" /><br /><sub>Prima pagina</sub></td>
     <td align="center"><img src="public/Screen/styles/layout-trittico.webp" alt="Trittico" width="180" /><br /><sub>Trittico</sub></td>
     <td align="center"><img src="public/Screen/styles/layout-arco.webp" alt="Arco" width="180" /><br /><sub>Arco</sub></td>
     <td align="center"><img src="public/Screen/styles/layout-manifesto.webp" alt="Manifesto" width="180" /><br /><sub>Manifesto</sub></td>
   </tr>
   <tr valign="top">
     <td align="center"><img src="public/Screen/styles/layout-pellicola.webp" alt="Pellicola" width="180" /><br /><sub>Pellicola</sub></td>
+    <td align="center"><img src="public/Screen/styles/layout-francobollo.webp" alt="Francobollo" width="180" /><br /><sub>Francobollo</sub></td>
+    <td align="center"><img src="public/Screen/styles/layout-strappo.webp" alt="Strappo" width="180" /><br /><sub>Strappo</sub></td>
+    <td align="center"><img src="public/Screen/styles/layout-vinile.webp" alt="Vinile" width="180" /><br /><sub>Vinile</sub></td>
     <td align="center"><img src="public/Screen/styles/layout-fresh.webp" alt="Fresh" width="180" /><br /><sub>Fresh</sub></td>
+  </tr>
+  <tr valign="top">
     <td align="center"><img src="public/Screen/styles/card-provider-glass.webp" alt="Card · Provider Glass" width="180" /><br /><sub>Card · Provider Glass</sub></td>
     <td align="center"><img src="public/Screen/styles/card-nuvio.webp" alt="Card · Nuvio" width="180" /><br /><sub>Card · Nuvio</sub></td>
     <td align="center"><img src="public/Screen/styles/card-stremio.webp" alt="Card · Stremio" width="180" /><br /><sub>Card · Stremio</sub></td>
@@ -267,7 +272,7 @@ Ogni episodio ha la sua miniatura con il voto **di quell'episodio**, non la medi
   </tr>
 </table>
 
-Oppure scegli uno dei quattro layout: voto ed etichetta filler in un'unica composizione, lontana dai testi che Nuvio scrive sull'immagine.
+Oppure scegli uno dei cinque layout: voto ed etichetta filler in un'unica composizione, lontana dai testi che Nuvio scrive sull'immagine.
 
 <table align="center">
   <tr valign="top">
@@ -275,6 +280,7 @@ Oppure scegli uno dei quattro layout: voto ed etichetta filler in un'unica compo
     <td align="center"><img src="public/Screen/styles/thumb-layout-segnalibro.webp" alt="Segnalibro" width="200" /><br /><sub>Segnalibro</sub></td>
     <td align="center"><img src="public/Screen/styles/thumb-layout-filo.webp" alt="Filo" width="200" /><br /><sub>Filo</sub></td>
     <td align="center"><img src="public/Screen/styles/thumb-layout-angolo.webp" alt="Angolo" width="200" /><br /><sub>Angolo</sub></td>
+    <td align="center"><img src="public/Screen/styles/thumb-layout-tacche.webp" alt="Tacche" width="200" /><br /><sub>Tacche</sub></td>
   </tr>
 </table>
 

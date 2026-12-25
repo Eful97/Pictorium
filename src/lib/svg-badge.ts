@@ -1,6 +1,7 @@
 import { fontFilesFor } from "./fonts"
+import type { PreStyle } from "./pre-effects"
 import type { FontSubset } from "./fonts"
-import { buildQualityBadgeSvg, buildQualityKnockoutSvg, buildQualityNakedSvg, buildAgeKnockoutSvg, buildAgeEmphasisSvg, buildGradientMarkSvg, buildComingSoonRibbonSvg, buildHouseExtraSvg, buildHouseGenreSvg, buildHouseRankingSvg, buildTextLogoSvg } from "./badge-svg-shared"
+import { buildQualityBadgeSvg, buildQualityKnockoutSvg, buildQualityNakedSvg, buildAgeKnockoutSvg, buildAgeEmphasisSvg, buildGradientMarkSvg, buildComingSoonRibbonSvg, buildPreLineSvg, buildHouseExtraSvg, buildHouseGenreSvg, buildHouseRankingSvg, buildTextLogoSvg } from "./badge-svg-shared"
 import type { AgeEmphasisStyle, TextLogoStyle } from "./badge-svg-shared"
 export { buildNetflixRankBadgeSVG } from "./badge-svg-shared"
 import type { GenreParts } from "./badge-svg-shared"
@@ -433,8 +434,10 @@ export interface ComingSoonRibbonLayout {
   extent: number
 }
 
-export function comingSoonRibbonLayout(pw: number): ComingSoonRibbonLayout {
+export function comingSoonRibbonLayout(pw: number, style: PreStyle = "nastro"): ComingSoonRibbonLayout {
   const s = pw / 380
+  // Etichette senza diagonale: bitmap a filo canvas, occupano solo la riga alta.
+  if (style === "filo" || style === "accende") return { size: Math.round(62 * s), offset: 0, extent: Math.round(54 * s) }
   return {
     size: Math.round(200 * s),
     offset: Math.round(20 * s),
@@ -448,9 +451,13 @@ export async function renderComingSoonRibbon(
   side: "left" | "right" = "left",
   /** Font del testo (default "inter" = resa storica). */
   font: BadgeFont = "inter",
+  style: PreStyle = "nastro",
+  canvasW: number = pw,
 ): Promise<{ png: Buffer; w: number; h: number }> {
   // Unica ricetta in badge-svg-shared: qui solo resvg.
-  const result = buildComingSoonRibbonSvg(label, pw, side, normalizeBadgeFont(font))
+  const result = style === "filo" || style === "accende"
+    ? buildPreLineSvg(label, pw, canvasW, side, normalizeBadgeFont(font), style)
+    : buildComingSoonRibbonSvg(label, pw, side, normalizeBadgeFont(font), undefined, style === "vetro")
   const png = await renderSVG(result.svg, result.w)
   return { png, w: result.w, h: result.h }
 }
