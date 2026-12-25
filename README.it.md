@@ -81,7 +81,7 @@ Stesso titolo, look diverso. Ogni stile è a un clic nell'editor e può diventar
 
 ### Badge genere e voto
 
-Genere, anno e voto in basso sul poster, in 20 look: dal semplice testo al vetro, all'inchiostro e al Notch.
+Genere, anno e voto in basso sul poster, in 21 look: dal semplice testo al vetro, all'inchiostro e al Notch.
 
 <table align="center">
   <tr valign="top">
@@ -112,6 +112,9 @@ Genere, anno e voto in basso sul poster, in 20 look: dal semplice testo al vetro
     <td align="center"><img src="public/Screen/styles/badge-notch-inchiostro.webp" alt="Notch · Inchiostro" width="180" /><br /><sub>Notch · Inchiostro</sub></td>
     <td align="center"><img src="public/Screen/styles/badge-notch-sfumato.webp" alt="Notch · Sfumato" width="180" /><br /><sub>Notch · Sfumato</sub></td>
   </tr>
+  <tr valign="top">
+    <td align="center"><img src="public/Screen/styles/badge-costola.webp" alt="Costola" width="180" /><br /><sub>Costola</sub></td>
+  </tr>
 </table>
 
 ### Classifiche Top 10 dal vivo
@@ -140,6 +143,7 @@ I badge di classifica seguono le classifiche reali (Netflix, JustWatch, FlixPatr
     <td align="center"><img src="public/Screen/styles/rank-notch-inchiostro.webp" alt="Notch · Inchiostro" width="140" /><br /><sub>Notch · Inchiostro</sub></td>
     <td align="center"><img src="public/Screen/styles/rank-notch-sfumato.webp" alt="Notch · Sfumato" width="140" /><br /><sub>Notch · Sfumato</sub></td>
     <td align="center"><img src="public/Screen/styles/rank-credits.webp" alt="Credits" width="140" /><br /><sub>Credits</sub></td>
+    <td align="center"><img src="public/Screen/styles/rank-costola.webp" alt="Costola" width="140" /><br /><sub>Costola</sub></td>
   </tr>
 </table>
 
@@ -306,11 +310,23 @@ Gli episodi anime sono etichettati prima di premere play (manga canon, anime can
   </tr>
 </table>
 
+### Non ancora in streaming?
+
+I film ancora al cinema hanno la loro etichetta, in quattro look, con sfocatura e bianco e nero facoltativi.
+
+<table align="center">
+  <tr valign="top">
+    <td align="center"><img src="public/Screen/styles/coming-soon.webp" alt="Nastro rosso" width="180" /><br /><sub>Nastro rosso</sub></td>
+    <td align="center"><img src="public/Screen/styles/coming-soon-glass.webp" alt="Nastro di vetro" width="180" /><br /><sub>Nastro di vetro</sub></td>
+    <td align="center"><img src="public/Screen/styles/coming-soon-line.webp" alt="Filo rosso" width="180" /><br /><sub>Filo rosso</sub></td>
+    <td align="center"><img src="public/Screen/styles/coming-soon-fade.webp" alt="Si accende" width="180" /><br /><sub>Si accende</sub></td>
+  </tr>
+</table>
+
 ### …e altro
 
 <table align="center">
   <tr valign="top">
-    <td align="center"><img src="public/Screen/styles/coming-soon.webp" alt="Al cinema: non ancora in streaming" width="180" /><br /><sub>Al cinema: non ancora in streaming</sub></td>
     <td align="center"><img src="public/Screen/styles/landscape.webp" alt="16:9 orizzontale con logo integrato" width="400" /><br /><sub>16:9 orizzontale con logo integrato</sub></td>
   </tr>
 </table>
