@@ -108,6 +108,11 @@ function renderPanel() {
   return view
 }
 
+/** Tap on the floating card: small <-> large (mini -> small). */
+function tapCard() {
+  fireEvent.click(screen.getByTestId("floating-preview-toggle"))
+}
+
 function setMobileWidth(w: number) {
   Object.defineProperty(window, "innerWidth", { configurable: true, writable: true, value: w })
 }
@@ -142,13 +147,19 @@ describe("settings mobile floating preview (authorized overlay contract)", () =>
     // Portrait keeps the correct ratio/bounds (small real poster).
     const media = screen.getByTestId("defaults-preview-media")
     expect(media.className).toMatch(/aspect-\[2\/3\]/)
-    // Toolbar: minimize + corner cycle, labelled 44px targets (no tiny close).
+    // Small card: nothing drawn over the poster, no toolbar.
+    expect(preview).toHaveAttribute("data-size", "small")
+    expect(screen.queryByTestId("floating-preview-toolbar")).toBeNull()
+    // Large card: toolbar with labelled 44px targets, outside the poster.
+    tapCard()
+    expect(preview).toHaveAttribute("data-size", "large")
+    expect(screen.getByTestId("floating-preview-toggle")).toHaveAttribute("aria-expanded", "true")
     const minimize = screen.getByTestId("floating-preview-minimize")
-    const corner = screen.getByTestId("floating-preview-corner")
     expect(minimize).toHaveAttribute("aria-label", "ui.previewCollapse")
-    expect(corner).toHaveAttribute("aria-label", "ui.previewCornerCycle")
-    expect(minimize.className).toMatch(/min-h-\[44px\]/)
-    expect(corner.className).toMatch(/min-h-\[44px\]/)
+    expect(minimize.className).toMatch(/h-\[44px\]/)
+    expect(media.contains(minimize)).toBe(false)
+    tapCard()
+    expect(preview).toHaveAttribute("data-size", "small")
     // No legacy strip collapse toggle.
     expect(screen.queryByTestId("defaults-preview-collapse")).toBeNull()
     // Footer + save reachable (float lives above the footer, never over it).
@@ -171,58 +182,69 @@ describe("settings mobile floating preview (authorized overlay contract)", () =>
     expect(puts).toHaveLength(0)
   })
 
-  it("minimize/restore keeps the single owner mounted with no PUT, surviving tab switches", async () => {
-    renderPanel()
+  it("minimize keeps a live thumbnail with the single owner, surviving tab switches and reopening", async () => {
+    const view = renderPanel()
     await screen.findByTestId("presets-panel")
-    const media = () => screen.getByTestId("defaults-preview-media")
-    // Minimize: owner stays mounted under hidden (no refetch on restore).
+    const float = () => screen.getByTestId("settings-preview")
+    tapCard()
     fireEvent.click(screen.getByTestId("floating-preview-minimize"))
-    expect(media().closest("div.hidden")).not.toBeNull()
-    expect(screen.getByTestId("floating-preview-restore")).toHaveAttribute("aria-label", "ui.previewExpand")
-    expect(screen.queryByTestId("floating-preview-minimize")).toBeNull()
-    expect(puts).toHaveLength(0)
-    // A deliberate minimize survives tab switches (state lives in the panel):
-    // secondary tabs unmount the float, returning restores it minimized.
+    expect(float()).toHaveAttribute("data-size", "mini")
+    expect(screen.getAllByTestId("defaults-preview-media")).toHaveLength(1)
+    // The toolbar is gone: focus stays on the card, never lost to the body.
+    expect(screen.queryByTestId("floating-preview-toolbar")).toBeNull()
+    expect(document.activeElement).toBe(screen.getByTestId("floating-preview-toggle"))
+    // Secondary tabs unmount the float, returning restores it as it was.
     fireEvent.click(screen.getByTestId("settings-secondary-prefs"))
     expect(screen.queryByTestId("settings-preview")).toBeNull()
     fireEvent.click(screen.getByRole("tab", { name: "ui.settingsTabPreset" }))
-    expect(screen.getByTestId("floating-preview-restore")).toBeInTheDocument()
-    expect(media().closest("div.hidden")).not.toBeNull()
-    // Restore: same single owner, still no PUT.
-    fireEvent.click(screen.getByTestId("floating-preview-restore"))
-    expect(media().closest("div.hidden")).toBeNull()
-    expect(screen.getAllByTestId("defaults-preview-media")).toHaveLength(1)
+    expect(float()).toHaveAttribute("data-size", "mini")
+    // Closing and reopening the settings remembers size and corner.
+    fireEvent.keyDown(screen.getByTestId("floating-preview-toggle"), { key: "ArrowLeft" })
+    view.unmount()
+    renderPanel()
+    await screen.findByTestId("presets-panel")
+    expect(float()).toHaveAttribute("data-size", "mini")
+    expect(float()).toHaveAttribute("data-corner", "bl")
+    tapCard()
+    expect(float()).toHaveAttribute("data-size", "small")
     expect(puts).toHaveLength(0)
   })
 
-  it("corner cycle moves clockwise pointer + keyboard with corner state surviving resize", async () => {
+  it("an invalid stored preference falls back to the small bottom-right card", async () => {
+    localStorage.setItem("pictorium.floatingPreview", "xx:huge")
+    renderPanel()
+    await screen.findByTestId("presets-panel")
+    expect(screen.getByTestId("settings-preview")).toHaveAttribute("data-corner", "br")
+    expect(screen.getByTestId("settings-preview")).toHaveAttribute("data-size", "small")
+  })
+
+  it("arrow keys move the card and reserve scroll room on its side; corner survives resize", async () => {
     renderPanel()
     await screen.findByTestId("presets-panel")
     const preview = () => screen.getByTestId("settings-preview")
-    expect(preview()).toHaveAttribute("data-corner", "br")
-    // Pointer cycle: br -> bl -> tl.
-    fireEvent.click(screen.getByTestId("floating-preview-corner"))
+    const room = (side: string) => screen.getByTestId("settings-body").style.getPropertyValue(`--float-pad-${side}`)
+    expect(room("top")).toBe("0px")
+    expect(room("bottom")).toBe("8px") // jsdom: zero-height card + 8px margin
+    const card = screen.getByTestId("floating-preview-toggle")
+    fireEvent.keyDown(card, { key: "ArrowLeft" })
     expect(preview()).toHaveAttribute("data-corner", "bl")
-    fireEvent.click(screen.getByTestId("floating-preview-corner"))
+    fireEvent.keyDown(card, { key: "ArrowUp" })
     expect(preview()).toHaveAttribute("data-corner", "tl")
-    // Keyboard cycle: focus + Enter continues tl -> tr.
-    const cycle = screen.getByTestId("floating-preview-corner")
-    cycle.focus()
-    fireEvent.keyDown(cycle, { key: "Enter" })
-    fireEvent.click(cycle)
+    expect(room("top")).toBe("8px")
+    expect(room("bottom")).toBe("0px")
+    fireEvent.keyDown(card, { key: "ArrowRight" })
     expect(preview()).toHaveAttribute("data-corner", "tr")
-    expect(puts).toHaveLength(0)
-    // Resize to desktop: static column (no toolbar), corner remembered.
+    // Resize to desktop: static column, no toggle, no reserved room.
     setMobileWidth(1280)
     act(() => { window.dispatchEvent(new Event("resize")) })
-    expect(screen.getByTestId("settings-preview")).toHaveAttribute("data-floating", "false")
-    expect(screen.queryByTestId("floating-preview-corner")).toBeNull()
+    expect(preview()).toHaveAttribute("data-floating", "false")
+    expect(screen.queryByTestId("floating-preview-toggle")).toBeNull()
+    expect(room("top")).toBe("")
     expect(screen.getAllByTestId("defaults-preview-media")).toHaveLength(1)
     // Back to mobile: same corner, same single owner.
     setMobileWidth(390)
     act(() => { window.dispatchEvent(new Event("resize")) })
-    expect(screen.getByTestId("settings-preview")).toHaveAttribute("data-corner", "tr")
-    expect(screen.getByTestId("floating-preview-corner")).toBeInTheDocument()
+    expect(preview()).toHaveAttribute("data-corner", "tr")
     expect(puts).toHaveLength(0)
   })
 
@@ -263,13 +285,13 @@ describe("settings mobile floating drag vs tap (transport mocks, real blob path)
     stubFetch()
   })
 
-  it("tap on the thumbnail opens the large zoom; Escape closes without PUT", async () => {
+  it("the toolbar button on the large card opens the zoom; Escape closes without PUT", async () => {
     renderPanel()
     await screen.findByTestId("presets-panel")
+    tapCard()
     const zoomOpen = await screen.findByTestId("defaults-preview-zoom-open", undefined, { timeout: 5000 })
     expect(FakeXHR.urls.length).toBeGreaterThan(0)
     expect(FakeXHR.urls[0]).toContain("/api/poster/")
-    // Tap (press without movement) opens the shared zoom modal.
     fireEvent.click(zoomOpen)
     expect(screen.getAllByRole("dialog")).toHaveLength(2)
     // Full image in the enlarged view, correct ratio, uncropped fit.
@@ -285,6 +307,7 @@ describe("settings mobile floating drag vs tap (transport mocks, real blob path)
   it("drag snaps to the nearest corner and never activates the zoom", async () => {
     renderPanel()
     await screen.findByTestId("presets-panel")
+    tapCard()
     const zoomOpen = await screen.findByTestId("defaults-preview-zoom-open", undefined, { timeout: 5000 })
     const float = screen.getByTestId("settings-preview")
     expect(float).toHaveAttribute("data-corner", "br")
@@ -387,6 +410,7 @@ describe("settings mobile floating title search (preview-only dialog)", () => {
   })
 
   function openSearch() {
+    if (!screen.queryByTestId("floating-preview-search")) tapCard()
     const trigger = screen.getByTestId("floating-preview-search")
     // Explicit focus mirrors the real tap (fireEvent.click alone does not
     // move jsdom focus); the dialog restores to this trigger on close.
@@ -400,21 +424,20 @@ describe("settings mobile floating title search (preview-only dialog)", () => {
     return within(screen.getByTestId("floating-preview-search-dialog")).getByRole("textbox")
   }
 
-  it("exposes an overlaid 44x44 search trigger with dialog wiring, no mounted dialog, no PUT", async () => {
+  it("exposes a 44x44 search trigger on the large card with dialog wiring, no mounted dialog, no PUT", async () => {
     renderPanel()
     await screen.findByTestId("presets-panel")
+    expect(screen.queryByTestId("floating-preview-search")).toBeNull()
+    tapCard()
     const trigger = screen.getByTestId("floating-preview-search")
     expect(trigger).toHaveAttribute("aria-label", "ui.defaultsPreviewSearchLabel")
     expect(trigger).toHaveAttribute("aria-expanded", "false")
     const controlsId = trigger.getAttribute("aria-controls")
     expect(controlsId).toBeTruthy()
-    // Overlaid INSIDE the existing thumbnail (absolute, no added row): fixed
-    // 44px on both axes, mounted once beside the zoom target (never nested).
+    // Fixed 44px on both axes, in the toolbar: never over the poster.
     expect(trigger.className).toMatch(/h-\[44px\]/)
     expect(trigger.className).toMatch(/w-\[44px\]/)
-    expect(trigger.className).toMatch(/absolute/)
-    expect(trigger.closest('[data-testid="defaults-preview-media"]')).not.toBeNull()
-    expect(trigger.closest('button[data-testid="defaults-preview-zoom-open"]')).toBeNull()
+    expect(trigger.closest('[data-testid="defaults-preview-media"]')).toBeNull()
     // Dialog mounts only on open: no second search owner beside the preview.
     expect(screen.queryByTestId("floating-preview-search-dialog")).toBeNull()
     expect(screen.queryByTestId("defaults-preview-title-search")).toBeNull()
@@ -451,6 +474,7 @@ describe("settings mobile floating title search (preview-only dialog)", () => {
     const user = userEvent.setup()
     renderPanel()
     await screen.findByTestId("presets-panel")
+    tapCard()
     const trigger = screen.getByTestId("floating-preview-search")
     trigger.focus()
     await user.keyboard("{Enter}")
@@ -549,22 +573,6 @@ describe("settings mobile floating title search (preview-only dialog)", () => {
     fireEvent.pointerUp(box, { pointerId: 9, pointerType: "touch", clientX: 210, clientY: 430 })
     expect(float).toHaveAttribute("data-corner", "br")
     expect(screen.getByTestId("floating-preview-search-dialog")).toBeInTheDocument()
-    expect(puts).toHaveLength(0)
-  })
-
-  it("minimize hides the trigger with the preview; restore brings it back mounted once", async () => {
-    renderPanel()
-    await screen.findByTestId("presets-panel")
-    const trigger = screen.getByTestId("floating-preview-search")
-    fireEvent.click(screen.getByTestId("floating-preview-minimize"))
-    // Hidden with the single owner under `hidden` (same contract as the
-    // thumbnail: still mounted once, no refetch on restore).
-    expect(trigger.closest("div.hidden")).not.toBeNull()
-    expect(screen.queryByTestId("floating-preview-search-dialog")).toBeNull()
-    fireEvent.click(screen.getByTestId("floating-preview-restore"))
-    expect(trigger.closest("div.hidden")).toBeNull()
-    expect(screen.getByTestId("floating-preview-search")).toBeInTheDocument()
-    expect(screen.getAllByTestId("defaults-preview-media")).toHaveLength(1)
     expect(puts).toHaveLength(0)
   })
 })

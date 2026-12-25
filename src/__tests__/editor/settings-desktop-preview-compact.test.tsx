@@ -203,7 +203,7 @@ describe("desktop compact change leaves mobile branches untouched", () => {
   })
 
   it("floating keeps the pure thumbnail with no search chrome", async () => {
-    renderWithCtx(<DefaultsPosterPreview floating previewShape="portrait" />)
+    renderWithCtx(<DefaultsPosterPreview floating floatingSize="large" previewShape="portrait" />)
     const media = await screen.findByTestId("defaults-preview-media")
     expect(media.className).toContain("aspect-[2/3]")
     expect(screen.queryByTestId("defaults-preview-title-search")).toBeNull()

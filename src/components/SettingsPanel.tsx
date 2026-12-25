@@ -53,7 +53,8 @@ import {
   Frame,
 } from "lucide-react"
 import { DefaultsPosterPreview } from "@/components/settings/DefaultsPosterPreview"
-import { FloatingPreview, type FloatingPreviewCorner } from "@/components/settings/FloatingPreview"
+import { FloatingPreview } from "@/components/settings/FloatingPreview"
+import { readFloatingPreviewPref, writeFloatingPreviewPref, type FloatingPreviewPref } from "@/lib/floating-preview-pref"
 import { Modal } from "@/components/ui/Modal"
 import type { DefaultsPreviewFamily } from "@/lib/poster-url"
 import { usePSelector } from "@/lib/context"
@@ -297,11 +298,14 @@ export function SettingsPanel({ setSettingsOpen, exportData, importData, mobile 
   // guarded link to the catalog manager (single owner stays CataloghiView).
   const router = usePSelector((v) => v.router)
   const [previewDemoMedia, setPreviewDemoMedia] = usePreviewDemoMedia(currentUserId)
-  // Floating mini-preview state (mobile overlay only, in-memory): corner
-  // snap + minimize survive tab switches and resize (the single preview
-  // owner never unmounts across them).
-  const [previewCorner, setPreviewCorner] = useState<FloatingPreviewCorner>("br")
-  const [previewMinimized, setPreviewMinimized] = useState(false)
+  // Floating preview (mobile overlay only): corner + size, remembered on
+  // this device and kept across tab switches and resize.
+  const [floatingPref, setFloatingPref] = useState(readFloatingPreviewPref)
+  const updateFloatingPref = (patch: Partial<FloatingPreviewPref>) => {
+    const next = { ...floatingPref, ...patch }
+    setFloatingPref(next)
+    writeFloatingPreviewPref(next)
+  }
 
   // Free navigation: tab/shape moves never prompt and never discard.
   // The shared staged session preserves edits across tabs/formats.
@@ -1068,15 +1072,16 @@ export function SettingsPanel({ setSettingsOpen, exportData, importData, mobile 
       <div data-testid="settings-body" className={`relative flex-1 min-h-0 ${showPreview && mobileViewport !== true ? (previewIsLandscape ? "flex flex-col md:grid md:grid-cols-[minmax(0,1fr)_minmax(300px,40%)] md:grid-rows-[minmax(0,1fr)] lg:grid-cols-[minmax(0,1fr)_minmax(360px,44%)]" : "flex flex-col md:grid md:grid-cols-[minmax(0,1fr)_minmax(220px,32%)] md:grid-rows-[minmax(0,1fr)] lg:grid-cols-[minmax(0,1fr)_minmax(280px,38%)]") : "flex flex-col"}`}>
         {showPreview && (
           <FloatingPreview
-            corner={previewCorner}
-            onCornerChange={setPreviewCorner}
-            minimized={previewMinimized}
-            onMinimizedChange={setPreviewMinimized}
-            widthClass={previewIsLandscape ? "w-[148px]" : "w-[104px]"}
+            corner={floatingPref.corner}
+            onCornerChange={(corner) => updateFloatingPref({ corner })}
+            size={floatingPref.size}
+            landscape={previewIsLandscape}
             dragEnabled={mobileViewport === true}
           >
             <DefaultsPosterPreview
               floating={mobileViewport === true}
+              floatingSize={floatingPref.size}
+              onFloatingSizeChange={(size) => updateFloatingPref({ size })}
               suspended={pendingNav !== null}
               previewShape={editTargetShape}
               demoMedia={previewDemoMedia}
@@ -1086,7 +1091,7 @@ export function SettingsPanel({ setSettingsOpen, exportData, importData, mobile 
             />
           </FloatingPreview>
         )}
-        <div className="min-w-0 min-h-0 flex-1 overflow-y-auto p-3 sm:p-6 space-y-3 sm:space-y-4 md:col-start-1 md:row-start-1" data-testid="settings-controls" data-scroll="settings-controls">
+        <div className="min-w-0 min-h-0 flex-1 overflow-y-auto p-3 sm:p-6 space-y-3 sm:space-y-4 md:col-start-1 md:row-start-1 max-md:[overflow-anchor:none] before:block before:h-[var(--float-pad-top,0px)] after:block after:h-[var(--float-pad-bottom,0px)]" data-testid="settings-controls" data-scroll="settings-controls">
           <PresetsPanel shape={controlShape} demoMedia={previewDemoMedia} active={activeTab === "preset" && !thumbnailTarget} />
           <PosterBaseDefaults active={activeTab === "poster" && !thumbnailTarget} />
           <PosterTextDefaults active={activeTab === "poster" && !thumbnailTarget} />

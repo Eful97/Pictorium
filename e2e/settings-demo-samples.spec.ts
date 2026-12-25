@@ -427,14 +427,18 @@ test.describe("Settings demo samples: search, zoom, badges", () => {
     const overflowX = () => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)
     expect(await overflowX()).toBeLessThanOrEqual(1)
     // Floating minimize/restore keeps the single owner mounted.
+    const card = dialog.getByTestId("floating-preview-toggle")
+    await card.click()
     await dialog.getByTestId("floating-preview-minimize").click()
-    await expect(dialog.getByTestId("floating-preview-restore")).toBeVisible()
-    await dialog.getByTestId("floating-preview-restore").click()
-    await expect(dialog.getByTestId("floating-preview-minimize")).toBeVisible()
+    await expect(floating).toHaveAttribute("data-size", "mini")
+    await card.click()
+    await expect(floating).toHaveAttribute("data-size", "small")
+    await card.click()
+    await expect(floating).toHaveAttribute("data-size", "large")
     await expect(tvImage).toBeVisible()
-    // Corner-cycle moves the overlay (observable state, no sleep).
+    // An arrow key moves the overlay (observable state, no sleep).
     const cornerBefore = await floating.getAttribute("data-corner")
-    await dialog.getByTestId("floating-preview-corner").click()
+    await card.press("ArrowUp")
     await expect.poll(() => floating.getAttribute("data-corner")).not.toBe(cornerBefore)
     // Save/Back stay reachable: the overlay never covers the footer. On mobile
     // the dialog close is the header Back button ("Indietro", ui.back), not

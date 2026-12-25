@@ -66,9 +66,10 @@ test("mobile 390px: floating search opens, selects tv preview-only, Escape resto
   const urlBefore = page.url()
   const dialog = await openSettings(page)
 
-  // Floating overlay with the 44px search trigger (accessible name + state).
+  // Large floating card with the 44px search trigger (accessible name + state).
   const floating = dialog.locator('[data-testid="settings-preview"][data-floating="true"]')
   await expect(floating).toBeVisible()
+  await dialog.getByTestId("floating-preview-toggle").click()
   const trigger = dialog.getByTestId("floating-preview-search")
   await expect(trigger).toBeVisible()
   await expect(trigger).toHaveAttribute("aria-label", "Titolo anteprima")
@@ -153,9 +154,10 @@ test("mobile 320px landscape: floating search fits narrow viewport, preview-only
   await expect(dialog.getByTestId("defaults-preview-media")).toHaveClass(/aspect-video/)
   expect(puts).toBe(0)
 
-  // Floating overlay with the 44px search trigger, both inside the 320px viewport.
+  // Large floating card with the 44px search trigger, both inside the 320px viewport.
   const floating = dialog.locator('[data-testid="settings-preview"][data-floating="true"]')
   await expect(floating).toBeVisible()
+  await dialog.getByTestId("floating-preview-toggle").click()
   const trigger = dialog.getByTestId("floating-preview-search")
   await expect(trigger).toBeVisible()
   await expect(trigger).toHaveAttribute("aria-label", "Titolo anteprima")

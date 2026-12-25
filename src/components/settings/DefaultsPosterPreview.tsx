@@ -1,7 +1,7 @@
 "use client"
 
 import { useEffect, useRef, useState, useId } from "react"
-import { ChevronDown, ImageOff, Info, RefreshCw, Search, Sparkles, X } from "lucide-react"
+import { ChevronDown, ImageOff, Info, Maximize2, Minimize2, RefreshCw, Search, Sparkles, X } from "lucide-react"
 import { usePosterEditor, type EditTargetShape, type PosterEditorCtx } from "@/lib/contexts/PosterEditorContext"
 import { useT } from "@/lib/contexts/TranslationContext"
 import { buildDefaultsPreviewUrl, isDefaultsPreviewRankConfigured, type DefaultsPreviewDemoMedia, type DefaultsPreviewFamily } from "@/lib/poster-url"
@@ -21,6 +21,7 @@ import {
 } from "@/components/settings/thumbnail-preview"
 import { useThumbnailBadgeGeometry } from "@/components/settings/useThumbnailBadgeGeometry"
 import { DragGridToggle } from "@/components/settings/DragGridControls"
+import type { FloatingPreviewSize } from "@/lib/floating-preview-pref"
 import { readDragGrid, writeDragGrid } from "@/lib/drag-grid-pref"
 
 interface DefaultsPosterPreviewProps {
@@ -53,6 +54,9 @@ interface DefaultsPosterPreviewProps {
    *  only narrower chrome (no header/chip/inline search: a 44px trigger opens
    *  the shared title-search dialog, preview-only). */
   floating?: boolean
+  /** Floating card size: tap toggles small/large, the toolbar shows on large. */
+  floatingSize?: FloatingPreviewSize
+  onFloatingSizeChange?: (size: FloatingPreviewSize) => void
   /** Suspend overlays: while true (settings exit-confirm owns the focus) an
    *  open zoom is closed so two dialogs are never active at once. */
   suspended?: boolean
@@ -433,7 +437,7 @@ export function buildDefaultsPreviewUrlFromEditor(
   return { url, shape: previewIsLandscape ? "landscape" as const : "poster" as const }
 }
 
-export function DefaultsPosterPreview({ compact, floating, suspended, previewShape, demoMedia, onDemoMediaChange, previewFamily, onPreviewFamilyChange, collapsed = false, onCollapsedChange, draftDefaults, simpleChrome }: DefaultsPosterPreviewProps) {
+export function DefaultsPosterPreview({ compact, floating, floatingSize = "small", onFloatingSizeChange, suspended, previewShape, demoMedia, onDemoMediaChange, previewFamily, onPreviewFamilyChange, collapsed = false, onCollapsedChange, draftDefaults, simpleChrome }: DefaultsPosterPreviewProps) {
   const ed = usePosterEditor()
   const { t, lang } = useT()
   const bodyId = useId()
@@ -455,6 +459,7 @@ export function DefaultsPosterPreview({ compact, floating, suspended, previewSha
   const [imageError, setImageError] = useState(false)
   const [retryNonce, setRetryNonce] = useState(0)
   const [zoomed, setZoomed] = useState(false)
+  const floatHandleRef = useRef<HTMLButtonElement>(null)
   // Alignment grid (per viewer, browser-only): overlay + snapping while dragging.
   const [dragGrid, setDragGrid] = useState(false)
   const [modeSlot, setModeSlot] = useState<HTMLElement | null>(null)
@@ -1263,95 +1268,129 @@ export function DefaultsPosterPreview({ compact, floating, suspended, previewSha
     )
   }
 
-  // Floating overlay mode (mobile settings): a minimal LIVE thumbnail card —
-  // the same single owner, same blob URL/state/zoom modal as every other
-  // mode, only narrower chrome (no header, chip or inline search: a 44x44
-  // search icon overlaid top-right INSIDE the thumbnail opens the shared
-  // title-search dialog preview-only, so the outer footprint stays at the
-  // true ratio with no row below it; the owner wrapper provides minimize +
-  // corner controls). The frame keeps the true ratio (2/3 portrait, 16/9
-  // landscape) and the full image is always visible (no inner scroll).
+  // Floating mobile card: same single owner, same blob URL/state/zoom modal as
+  // every other mode. The card itself is one button (tap = small <-> large,
+  // drag/arrows = move, owned by the wrapper) with nothing drawn over the
+  // poster; search, full screen and minimize sit in a toolbar below it, shown
+  // on the large size only. The frame keeps the true ratio (2/3 or 16/9).
   if (floating) {
+    const mini = floatingSize === "mini"
+    const large = floatingSize === "large"
+    const toolClass =
+      "h-[44px] w-[44px] flex items-center justify-center rounded-xl bg-zinc-950 border border-white/15 text-zinc-200 hover:text-white hover:bg-zinc-800 active:scale-90 transition cursor-pointer touch-manipulation"
     return (
-      <div className="overflow-hidden rounded-2xl border border-white/15 bg-zinc-950/90 shadow-xl">
-        <div data-testid="defaults-preview-media" style={clientStyle} className={`relative w-full select-none bg-zinc-950/80 ${
-          isLandscape ? "aspect-video" : "aspect-[2/3]"
-        }`}>
-          {previewLoading && (
-            <div className="absolute top-0 inset-x-0 h-0.5 bg-accent-orange/30 z-30 overflow-hidden">
-              <div
-                className="h-full bg-accent-orange transition duration-200"
-                style={{ width: `${Math.max(loadProgress, 10)}%` }}
-              />
-            </div>
-          )}
+      <>
+        <div className={`overflow-hidden border border-white/15 bg-zinc-950/90 shadow-xl ${mini ? "rounded-lg" : "rounded-2xl"}`}>
+          <div data-testid="defaults-preview-media" style={clientStyle} className={`relative w-full select-none bg-zinc-950/80 ${
+            isLandscape ? "aspect-video" : "aspect-[2/3]"
+          }`}>
+            {previewLoading && (
+              <div className="absolute top-0 inset-x-0 h-0.5 bg-accent-orange/30 z-30 overflow-hidden pointer-events-none">
+                <div
+                  className="h-full bg-accent-orange transition duration-200"
+                  style={{ width: `${Math.max(loadProgress, 10)}%` }}
+                />
+              </div>
+            )}
 
-          {prevSrc && prevSrc !== imgSrc && (
-            /* eslint-disable-next-line @next/next/no-img-element */
-            <img
-              src={prevSrc}
-              alt=""
-              aria-hidden="true"
-              draggable={false}
-              className={`absolute inset-0 w-full h-full ${isLandscape ? "object-contain" : "object-cover"}`}
-            />
-          )}
-
-          {imgSrc ? (
-            <button
-              type="button"
-              data-testid="defaults-preview-zoom-open"
-              onClick={() => setZoomed(true)}
-              aria-label={t("ui.defaultsPreviewZoomOpen")}
-              aria-expanded={zoomed}
-              className="absolute inset-0 w-full h-full cursor-zoom-in"
-            >
-              {/* eslint-disable-next-line @next/next/no-img-element */}
+            {prevSrc && prevSrc !== imgSrc && (
+              /* eslint-disable-next-line @next/next/no-img-element */
               <img
-                src={imgSrc}
-                alt={demoTitle}
+                src={prevSrc}
+                alt=""
+                aria-hidden="true"
                 draggable={false}
-                onLoad={handleImgLoad}
-                className={`absolute inset-0 w-full h-full transition-opacity duration-150 ${isLandscape ? "object-contain" : "object-cover"}`}
+                className={`absolute inset-0 w-full h-full ${isLandscape ? "object-contain" : "object-cover"}`}
               />
-            </button>
-          ) : (
-            <div className="absolute inset-0 bg-surface2/40 animate-pulse" />
-          )}
+            )}
 
-          {imageError && (
-            <div className="absolute inset-0 flex flex-col items-center justify-center bg-black/85 text-center p-1 z-20">
-              <ImageOff className="w-4 h-4 text-zinc-500 mb-0.5" />
-              <button
-                type="button"
-                onClick={() => setRetryNonce((n) => n + 1)}
-                aria-label={t("ui.retry")}
-                title={t("ui.retry")}
-                className="mt-1 px-2 py-0.5 text-[10px] text-zinc-200 bg-white/10 hover:bg-white/20 rounded flex items-center gap-1 cursor-pointer min-w-[44px] min-h-[44px] justify-center"
-              >
-                <RefreshCw className="w-2.5 h-2.5" />
-              </button>
-            </div>
-          )}
-            {/* Overlaid 44x44 search trigger: absolute INSIDE the existing
-                thumbnail (sibling of the zoom target, never nested in it) so
-                the card footprint is unchanged. Above the zoom layer (z-30):
-                the tap reaches this button, never the zoom. Pointer-down is
-                stopped so the floating corner-drag never starts from here. */}
+            <button
+              ref={floatHandleRef}
+              type="button"
+              data-float-handle=""
+              data-testid="floating-preview-toggle"
+              onClick={() => onFloatingSizeChange?.(floatingSize === "small" ? "large" : "small")}
+              aria-label={t("ui.defaultsPreviewTitle")}
+              aria-expanded={large}
+              aria-keyshortcuts="ArrowUp ArrowDown ArrowLeft ArrowRight"
+              title={`${t("ui.previewCornerCycle")}: ← ↑ → ↓`}
+              className="absolute inset-0 w-full h-full cursor-pointer touch-none focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent-orange"
+            >
+              {imgSrc ? (
+                /* eslint-disable-next-line @next/next/no-img-element */
+                <img
+                  src={imgSrc}
+                  alt={demoTitle}
+                  draggable={false}
+                  onLoad={handleImgLoad}
+                  className={`absolute inset-0 w-full h-full transition-opacity duration-150 ${isLandscape ? "object-contain" : "object-cover"}`}
+                />
+              ) : (
+                <span className="absolute inset-0 bg-surface2/40 animate-pulse" />
+              )}
+            </button>
+
+            {imageError && (
+              <div className={`absolute inset-0 flex flex-col items-center justify-center bg-black/85 text-center p-1 z-20 ${mini ? "pointer-events-none" : ""}`}>
+                <ImageOff className="w-4 h-4 text-zinc-500 mb-0.5" />
+                {!mini && (
+                  <button
+                    type="button"
+                    onClick={() => setRetryNonce((n) => n + 1)}
+                    aria-label={t("ui.retry")}
+                    title={t("ui.retry")}
+                    className="mt-1 px-2 py-0.5 text-[10px] text-zinc-200 bg-white/10 hover:bg-white/20 rounded flex items-center gap-1 cursor-pointer min-w-[44px] min-h-[44px] justify-center"
+                  >
+                    <RefreshCw className="w-2.5 h-2.5" />
+                  </button>
+                )}
+              </div>
+            )}
+          </div>
+        </div>
+        {large && (
+          <div data-testid="floating-preview-toolbar" className="mt-1.5 flex items-center justify-center gap-1.5">
             <button
               type="button"
               data-testid="floating-preview-search"
-              onClick={(e) => { e.stopPropagation(); openMobileSearch(); }}
-              onPointerDown={(e) => { e.stopPropagation(); }}
+              onClick={openMobileSearch}
               aria-expanded={mobileSearchOpen}
               aria-controls={searchDialogBodyId}
               aria-label={t("ui.defaultsPreviewSearchLabel")}
               title={t("ui.defaultsPreviewSearchLabel")}
-              className="absolute right-1 top-1 z-30 flex h-[44px] w-[44px] items-center justify-center rounded-xl bg-black/60 border border-white/15 text-zinc-200 transition hover:bg-white/10 hover:text-white active:scale-90 cursor-pointer touch-manipulation"
+              className={toolClass}
             >
               <Search className="w-4 h-4 shrink-0 text-accent-orange" />
             </button>
+            {imgSrc && (
+              <button
+                type="button"
+                data-testid="defaults-preview-zoom-open"
+                onClick={() => setZoomed(true)}
+                aria-expanded={zoomed}
+                aria-label={t("ui.defaultsPreviewZoomOpen")}
+                title={t("ui.defaultsPreviewZoomOpen")}
+                className={toolClass}
+              >
+                <Maximize2 className="w-4 h-4" />
+              </button>
+            )}
+            <button
+              type="button"
+              data-testid="floating-preview-minimize"
+              onClick={() => {
+                // The toolbar unmounts with this click: keep the focus on the card.
+                floatHandleRef.current?.focus({ preventScroll: true })
+                onFloatingSizeChange?.("mini")
+              }}
+              aria-label={t("ui.previewCollapse")}
+              title={t("ui.previewCollapse")}
+              className={toolClass}
+            >
+              <Minimize2 className="w-4 h-4" />
+            </button>
           </div>
+        )}
         <Modal
           isOpen={mobileSearchOpen}
           onClose={() => setMobileSearchOpen(false)}
@@ -1387,8 +1426,8 @@ export function DefaultsPosterPreview({ compact, floating, suspended, previewSha
           </div>
         </Modal>
         {zoomModal}
-        {clientToggle}
-      </div>
+        {large && clientToggle}
+      </>
     )
   }
 

@@ -105,6 +105,7 @@ function renderPreview(props: {
   previewFamily?: DefaultsPreviewFamily
   previewShape?: "portrait" | "landscape"
   floating?: boolean
+  floatingSize?: "mini" | "small" | "large"
   onPreviewFamilyChange?: (f: DefaultsPreviewFamily) => void
 }) {
   const { onPreviewFamilyChange, ...rest } = props
@@ -310,7 +311,7 @@ describe("two-state switch UI", () => {
 
   it("floating mobile preview only shows the switch inside the enlarged editor", async () => {
     const spy = vi.fn()
-    renderPreview({ previewFamily: "rank", floating: true, onPreviewFamilyChange: spy })
+    renderPreview({ previewFamily: "rank", floating: true, floatingSize: "large", onPreviewFamilyChange: spy })
     // The floating thumbnail has no chrome row: no inline switch.
     expect(screen.queryByTestId("defaults-preview-rank-state")).toBeNull()
     await loadPreviewImage()

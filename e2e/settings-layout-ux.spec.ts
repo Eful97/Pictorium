@@ -169,11 +169,11 @@ test.describe("mobile collapse + groups + footer", () => {
     expect(before).toBeGreaterThanOrEqual(200)
     await expectFloatContained(panel, page)
     const float = panel.getByTestId("settings-preview")
+    const card = panel.getByTestId("floating-preview-toggle")
+    await card.click()
     const floatBefore = (await float.boundingBox())!
     const minimize = panel.getByTestId("floating-preview-minimize")
-    const cornerBtn = panel.getByTestId("floating-preview-corner")
     await expect(minimize).toBeVisible()
-    await expect(cornerBtn).toBeVisible()
 
     // No extra traffic from minimizing alone: snapshot request counts first.
     // Scope = the preview owner's own fetches. The preview media is an XHR
@@ -193,24 +193,24 @@ test.describe("mobile collapse + groups + footer", () => {
     })
     const putsBefore = putUrls.length
     await minimize.click()
-    await expect(panel.getByTestId("defaults-preview-media")).toBeHidden()
-    await expect(panel.getByTestId("floating-preview-restore")).toBeVisible()
+    await expect(float).toHaveAttribute("data-size", "mini")
+    await expect(panel.getByTestId("defaults-preview-media")).toBeVisible()
     const floatAfter = (await float.boundingBox())!
-    // Minimized footprint is toolbar-only (much smaller)…
+    // Minimized footprint is a tiny live thumbnail (much smaller)…
     expect(floatAfter.height).toBeLessThan(floatBefore.height - 40)
     const after = (await controls.boundingBox())!.height
     // …while the controls keep their full height (overlay never owned it).
     expect(Math.abs(after - before)).toBeLessThanOrEqual(4)
     // Minimize alone must not re-render the preview: measure BEFORE the
-    // keyboard focus probe below, because Tab from the corner button lands on
+    // keyboard focus probe below, because Tab from the card lands on
     // the first editing card and focusing a card intentionally switches the
     // preview family (U2 contextual preview) — that render belongs to the
     // probe, not to the collapse.
     await page.waitForTimeout(1800)
     expect(previewFetches.length).toBe(0)
     expect(putUrls.length).toBe(putsBefore)
-    // Hidden preview keeps no focus: Tab from the corner button leaves the float.
-    await cornerBtn.focus()
+    // The minimized card is the only stop: Tab from it leaves the float.
+    await card.focus()
     await page.keyboard.press("Tab")
     const outside = await page.evaluate(() => {
       const f = document.querySelector('[data-testid="settings-preview"]')
@@ -218,9 +218,9 @@ test.describe("mobile collapse + groups + footer", () => {
     })
     expect(outside).toBe(true)
     // Keyboard restore re-expands (Enter on the focused button), same owner.
-    const restore = panel.getByTestId("floating-preview-restore")
-    await restore.focus()
+    await card.focus()
     await page.keyboard.press("Enter")
+    await expect(float).toHaveAttribute("data-size", "small")
     await expect(panel.getByTestId("defaults-preview-media")).toBeVisible()
     await expect(panel.getByTestId("defaults-preview-media")).toHaveCount(1)
     await expectFloatContained(panel, page)
@@ -236,10 +236,11 @@ test.describe("mobile collapse + groups + footer", () => {
     await waitPreview(panel)
     await expectNoOverflow(page, panel)
     await expectFloatContained(panel, page)
+    await panel.getByTestId("floating-preview-toggle").click()
     await panel.getByTestId("floating-preview-minimize").click()
     await page.waitForTimeout(400)
     await expectNoOverflow(page, panel)
-    await expect(panel.getByTestId("floating-preview-restore")).toBeVisible()
+    await expect(panel.getByTestId("settings-preview")).toHaveAttribute("data-size", "mini")
     // Mobile footer contract (staged-session era: no Done button): the
     // global Save + sync status stay visible and reachable.
     await expect(panel.getByTestId("settings-save")).toBeVisible()
@@ -264,15 +265,16 @@ test.describe("mobile collapse + groups + footer", () => {
     await expect(panel.getByTestId("badge-group-overlay").filter({ visible: true })).toBeVisible()
     // The mobile float docks top-right over the controls: collapse it (the
     // same affordance the user has) so the rows below stay reachable. The
-    // switch itself is keyboard-activated (the minimized toolbar still sits
+    // switch itself is keyboard-activated (the minimized thumbnail still sits
     // on that corner). Layout/geometry of the controls is unaffected.
+    await panel.getByTestId("floating-preview-toggle").click()
     await panel.getByTestId("floating-preview-minimize").click()
     // Real portrait switch: rank bucket off stages the flat sash.
     // 500ms poll interval (canonical badge-format pattern): the condition
     // follows the explicit Save PUT, and tight polling trips the
     // shared defaults rate limiter (30 burst, 3/sec refill).
     // The mobile float overlays the top-right toggle, and its minimized
-    // toolbar still sits on that corner: keyboard activation is the
+    // thumbnail still sits on that corner: keyboard activation is the
     // occlusion-free path (the switch is a real focusable button).
     await panel.getByRole("switch", { name: "Classifiche" }).press("Space")
     // Staged, not saved: the server still carries the rank bucket.
@@ -282,7 +284,7 @@ test.describe("mobile collapse + groups + footer", () => {
       .poll(async () => (await getDefaults(page)).sashOrder, { timeout: 15_000, intervals: [500] })
       .not.toContain("rank")
     // The mobile float overlays the top-right toggle, and its minimized
-    // toolbar still sits on that corner: keyboard activation is the
+    // thumbnail still sits on that corner: keyboard activation is the
     // occlusion-free path (the switch is a real focusable button).
     await panel.getByRole("switch", { name: "Classifiche" }).press("Space")
     await panel.getByTestId("settings-save").click()
@@ -518,10 +520,11 @@ test.describe("mobile toast header pointer", () => {
     await panel.getByRole("tab", { name: "Informazioni", exact: true }).click()
     // The mobile float docks top-right over the controls: collapse it first
     // (same affordance the user has). The switch itself is keyboard-activated
-    // because the minimized toolbar still sits on that corner.
+    // because the minimized thumbnail still sits on that corner.
+    await panel.getByTestId("floating-preview-toggle").click()
     await panel.getByTestId("floating-preview-minimize").click()
     // The mobile float overlays the top-right toggle, and its minimized
-    // toolbar still sits on that corner: keyboard activation is the
+    // thumbnail still sits on that corner: keyboard activation is the
     // occlusion-free path (the switch is a real focusable button).
     await panel.getByRole("switch", { name: "Classifiche" }).press("Space")
     // session.save posts via userFetch (no 5xx retry): one armed 500
