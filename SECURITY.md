@@ -48,9 +48,10 @@ Out of scope:
 ## Hardening for public instances
 
 See [docs/FEATURES.md](docs/FEATURES.md) → Security and [docs/CONFIGURATION.md](docs/CONFIGURATION.md)
-(`ADMIN_TOKEN` — admin routes are fail-closed without it or a PIN session;
-`TRUST_PROXY` + pinned `CLIENT_IP_HEADER` behind Cloudflare, `PUBLIC_STATS=0`,
-`FRAME_ANCESTORS`, `PREVIEW_AUTH`, `PROXY_ALLOW_DOMAINS` — the addon proxy is
-default-deny on shared instances and `PROXY_ALLOW_ANY=1` reopens it as an open
+(`PICTORIUM_ADMIN_TOKEN` — admin routes are fail-closed without it or a PIN session;
+`PICTORIUM_TRUST_PROXY=1` + pinned `PICTORIUM_CLIENT_IP_HEADER` behind Cloudflare,
+`PICTORIUM_PUBLIC_STATS=0`, `PICTORIUM_FRAME_ANCESTORS`, `PICTORIUM_PREVIEW_AUTH`,
+`PICTORIUM_PROXY_ALLOW_DOMAINS` — the addon proxy is
+default-deny on shared instances and `PICTORIUM_PROXY_ALLOW_ANY=1` reopens it as an open
 relay). The legacy `PUBLIC_INSTANCE` switch was
 removed: it is no longer read and no longer opens admin routes.

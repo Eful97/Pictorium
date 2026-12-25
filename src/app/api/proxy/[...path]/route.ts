@@ -8,6 +8,7 @@ import { rateLimit, rateLimitKey, rateLimitResponse } from "@/lib/rate-limit"
 import { createLogger } from "@/lib/logger"
 import { envWithFallback } from "@/lib/env-compat"
 import { isPublicPosterInstance } from "@/lib/poster-params-hardening"
+import { explicitProxyDomains, hostInDomains } from "@/lib/proxy-allowlist"
 import { verifyProxyTarget } from "@/lib/proxy-target-signature"
 import {
   BodyTooLargeError,
@@ -79,12 +80,8 @@ let lastOpenRelayWarn = 0
  *   consapevole, commentato in `.env.example`).
  */
 export function isAllowedByAllowlist(url: URL): boolean {
-  const raw = envWithFallback("PROXY_ALLOW_DOMAINS")
-  const domains = (raw ?? "").split(",").map((d) => d.trim().toLowerCase()).filter(Boolean)
-  if (domains.length > 0) {
-    const host = url.hostname.toLowerCase()
-    return domains.some((d) => host === d || host.endsWith(`.${d}`))
-  }
+  const domains = explicitProxyDomains()
+  if (domains.length > 0) return hostInDomains(url, domains)
   if (!isPublicPosterInstance()) return true
   if (envWithFallback("PROXY_ALLOW_ANY") === "1") return true
   // Denial throttled: una richiesta anonima su istanza pubblica non deve
@@ -109,11 +106,26 @@ export function isAllowedByAllowlist(url: URL): boolean {
  */
 function unsignedTargetAllowed(url: URL): boolean {
   if (envWithFallback("PROXY_ALLOW_UNSIGNED") === "1") return true
-  const raw = envWithFallback("PROXY_ALLOW_DOMAINS")
-  const domains = (raw ?? "").split(",").map((d) => d.trim().toLowerCase()).filter(Boolean)
-  if (domains.length === 0) return false
-  const host = url.hostname.toLowerCase()
-  return domains.some((d) => host === d || host.endsWith(`.${d}`))
+  return hostInDomains(url, explicitProxyDomains())
+}
+
+/**
+ * True se il segmento, una volta nell'URL, non può risalire di cartella. Una
+ * `/` da sola è legittima (es. un genere con lo slash) e viene ricodificata.
+ */
+function isSafeProxySegment(segment: string): boolean {
+  let decoded = segment
+  try {
+    decoded = decodeURIComponent(segment)
+  } catch {
+    // Escape non valido: vale il testo com'è.
+  }
+  return [segment, decoded].every((s) => !s.split(/[/\\]/).some((part) => part === "." || part === ".."))
+}
+
+/** Ripristina i caratteri che cambierebbero la struttura dell'URL (percorso, query, frammento). */
+function encodeProxySegment(segment: string): string {
+  return segment.replace(/[/\\?#]/g, (c) => encodeURIComponent(c))
 }
 
 /** Converte un rifiuto di policy del fetch sicuro negli stessi status/body della route. */
@@ -251,9 +263,14 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ path
     log.warn("Blocked non-addon proxy path", { path: firstPath })
     return Response.json({ error: "Invalid proxy resource path" }, { status: 400, headers: corsHeaders() })
   }
+  // Next decodifica i segmenti (`%2f`, `%2e`): senza questo controllo uno solo
+  // poteva risalire oltre il percorso firmato (`..%2f..%2faltro.json`).
+  if (path.some((segment) => !isSafeProxySegment(segment))) {
+    return Response.json({ error: "Invalid proxy resource path" }, { status: 400, headers: corsHeaders() })
+  }
   let deadline: AbortSignal | null = null
   try {
-    const subPath = path.join("/")
+    const subPath = path.map(encodeProxySegment).join("/")
     const targetBase = targetUrl.replace(/\/manifest\.json$/, "").replace(/\/$/, "")
     // Inoltra i query param originali della richiesta (genre/skip/type/id/...):
     // senza, i cataloghi/meta proxati perdono filtro e paginazione (finding 3).

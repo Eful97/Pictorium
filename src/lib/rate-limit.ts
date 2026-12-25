@@ -232,7 +232,7 @@ function warnLockoutRiskOnce(): void {
   if (warnedLockout) return
   warnedLockout = true
   log.warn(
-    'multi-user without TRUST_PROXY=1 shares one "local" rate-limit bucket for all clients, so anyone knowing a user UUID can trigger the password fail limiter for that user; set TRUST_PROXY=1 (and CLIENT_IP_HEADER) behind a proxy',
+    'multi-user without PICTORIUM_TRUST_PROXY=1 shares one "local" rate-limit bucket for all clients, so anyone knowing a user UUID can trigger the password fail limiter for that user; set PICTORIUM_TRUST_PROXY=1 (and PICTORIUM_CLIENT_IP_HEADER) behind a proxy',
   )
 }
 
@@ -244,7 +244,7 @@ function warnSharedBucketOnce(): void {
   if (warnedShared) return
   warnedShared = true
   log.warn(
-    'no TRUST_PROXY=1: every client shares one "local" rate-limit bucket, so a single client can use up the poster and PIN limits for everyone; put the instance behind a reverse proxy and set TRUST_PROXY=1 (and CLIENT_IP_HEADER when it sets a dedicated header)',
+    'no PICTORIUM_TRUST_PROXY=1: every client shares one "local" rate-limit bucket, so a single client can use up the poster and PIN limits for everyone; put the instance behind a reverse proxy and set PICTORIUM_TRUST_PROXY=1 (and PICTORIUM_CLIENT_IP_HEADER when it sets a dedicated header)',
   )
 }
 
@@ -359,6 +359,29 @@ function clientIpFromForwarded(parts: string[], request: Request): string | null
   return null
 }
 
+const IPV6_NETWORK_SUFFIX = "::/64"
+
+/**
+ * Un IPv6 diventa la sua rete /64: chi ne ha una cambia indirizzo a ogni
+ * richiesta, e contare l'indirizzo intero azzerava ogni limite. IPv4 e valori
+ * non riconosciuti restano com'erano.
+ */
+function networkOf(raw: string): string {
+  const ip = normalizeHopIp(raw)
+  if (isIP(ip) !== 6) return raw
+  let canonical: string
+  try {
+    canonical = new URL(`http://[${ip.replace(/%.*$/, "")}]/`).hostname.slice(1, -1)
+  } catch {
+    return raw
+  }
+  const [head, tail] = canonical.split("::")
+  const left = head ? head.split(":") : []
+  const right = tail ? tail.split(":") : []
+  const zeros = tail === undefined ? 0 : 8 - left.length - right.length
+  return [...left, ...Array<string>(zeros).fill("0"), ...right].slice(0, 4).join(":") + IPV6_NETWORK_SUFFIX
+}
+
 export function rateLimitKey(request: Request): string {
   // Estrae l'IP client per il rate limit. Precedenza: header pinnato
   // (CLIENT_IP_HEADER + TRUST_PROXY=1) > x-forwarded-for contato da destra
@@ -377,7 +400,7 @@ export function rateLimitKey(request: Request): string {
   const pinnedHeader = trusted ? pinnedClientIpHeader() : ""
   if (pinnedHeader) {
     const raw = request.headers.get(pinnedHeader)?.trim() ?? ""
-    if (raw && !raw.includes(",")) return raw
+    if (raw && !raw.includes(",")) return networkOf(raw)
     warnPinnedHeaderOnce(raw ? "multi" : "missing", pinnedHeader)
     const uaPinned = request.headers.get("user-agent")
     return uaPinned ? `ua:${uaPinned.slice(0, 48)}` : "local"
@@ -398,11 +421,11 @@ export function rateLimitKey(request: Request): string {
       const parts = forwarded.split(",").map((p) => p.trim()).filter(Boolean)
       if (parts.length > 0) {
         const ip = clientIpFromForwarded(parts, request)
-        if (ip) return ip
+        if (ip) return networkOf(ip)
       }
     }
     const realIp = request.headers.get("x-real-ip")
-    if (realIp) return realIp.trim()
+    if (realIp) return networkOf(realIp.trim())
   }
   // Fallback SENZA proxy fidato: nessuna identità di rete è affidabile, e
   // nemmeno lo User-Agent lo è (è un header client arbitrario). Il vecchio
@@ -425,27 +448,14 @@ export function rateLimitKey(request: Request): string {
 }
 
 /**
- * Identità di rete per i blocchi per-client: IPv4 intero, IPv6 raggruppato a
- * /64 (chi ha una rete IPv6 può cambiare indirizzo a piacere). Undefined se
- * nessun IP affidabile è disponibile (nessun proxy fidato, fallback per
- * User-Agent): il chiamante deve trattare il client come condiviso.
+ * Identità di rete per i blocchi per-client (stessa granularità di
+ * `rateLimitKey`). Undefined se nessun IP affidabile è disponibile (nessun
+ * proxy fidato, fallback per User-Agent): il chiamante deve trattare il client
+ * come condiviso.
  */
 export function clientNetworkKey(request: Request): string | undefined {
-  const ip = normalizeHopIp(rateLimitKey(request))
-  const family = isIP(ip)
-  if (family === 4) return ip
-  if (family !== 6) return undefined
-  let canonical: string
-  try {
-    canonical = new URL(`http://[${ip}]/`).hostname.slice(1, -1)
-  } catch {
-    return undefined // zone id e simili
-  }
-  const [head, tail] = canonical.split("::")
-  const left = head ? head.split(":") : []
-  const right = tail ? tail.split(":") : []
-  const zeros = tail === undefined ? 0 : 8 - left.length - right.length
-  return [...left, ...Array<string>(zeros).fill("0"), ...right].slice(0, 4).join(":") + "::/64"
+  const key = rateLimitKey(request)
+  return isIP(key) || key.endsWith(IPV6_NETWORK_SUFFIX) ? key : undefined
 }
 
 export function rateLimitResponse(retryAfter: number): Response {

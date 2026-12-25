@@ -53,7 +53,15 @@ describe("rateLimitKey con POSTERIUM_TRUST_PROXY=1 (deploy dietro proxy fidato)"
     // Ingress that replaces XFF with the peer only (Traefik without trusted IPs).
     expect(rateLimitKey(new NextRequest("http://localhost:3000/", {
       headers: { "cf-connecting-ip": "2001:4860::1", "x-forwarded-for": "2606:4700:10::1" },
-    }))).toBe("2001:4860::1")
+    }))).toBe("2001:4860:0:0::/64")
+  })
+
+  it("groups IPv6 by /64 in every trusted branch, leaves IPv4 alone", () => {
+    const key = (headers: Record<string, string>) => rateLimitKey(new NextRequest("http://localhost:3000/", { headers }))
+    expect(key({ "x-forwarded-for": "2001:db8:1:1::1" })).toBe(key({ "x-forwarded-for": "2001:db8:1:1:ffff::9" }))
+    expect(key({ "x-forwarded-for": "2001:db8:1:2::1" })).not.toBe(key({ "x-forwarded-for": "2001:db8:1:1::1" }))
+    expect(key({ "x-real-ip": "2001:db8:1:1::7" })).toBe("2001:db8:1:1::/64")
+    expect(key({ "x-forwarded-for": "203.0.113.7" })).toBe("203.0.113.7")
   })
 
   it("Cloudflare edge without cf-connecting-ip: walks left to the entry Cloudflare appended", () => {

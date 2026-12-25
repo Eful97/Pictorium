@@ -4,6 +4,7 @@ import { buildNoticeMeta, noticeCatalogId, NOTICE_MISSING_TVDB_KEY, NOTICE_MISSI
 import { fetchUnifiedCatalogResult } from "@/lib/custom-catalog-providers"
 import { detectCatalogProvider } from "@/lib/catalog-provider-detect"
 import { addonCatalogCacheNamespace, fetchAddonCatalogPage } from "@/lib/stremio-addon-server"
+import { tokenAddonHostFilter } from "@/lib/proxy-allowlist"
 import { parseSupportedTmdbRef } from "@/lib/stremio-addon"
 import { getOriginFromRequest } from "@/lib/poster-public-url"
 import { concurrentMap } from "@/lib/episode-ordering"
@@ -73,6 +74,8 @@ export async function customCatalog(ctx: BranchContext): Promise<Response | Bran
       addonQuery,
       getOriginFromRequest(req),
       nsKey,
+      undefined,
+      tokenAddonHostFilter(configParam, addon.manifestUrl),
     ).catch(() => ({ items: [] as Array<Record<string, unknown>>, error: "unavailable" as const }))
     if (rankingSource.kind === "addon" && rankingSource.customId === customCat.id && "expiresAt" in page) {
       addonRankingExpiresAt = page.expiresAt ?? Date.now()

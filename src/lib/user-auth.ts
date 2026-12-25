@@ -342,6 +342,8 @@ async function dummyScrypt(): Promise<void> {
 
 const PW_FAIL_WINDOW_MS = 5 * 60 * 1000
 const PW_FAIL_MAX = 5
+/** Tetto per spazio, su tutti i client: frena chi dispone di molte reti. */
+const PW_FAIL_SPACE_MAX = 100
 const PW_FAIL_CAP = 2000
 const pwFails = new Map<string, number[]>()
 
@@ -463,18 +465,31 @@ export async function verifyUserPasswordLimited(
   password: string,
 ): Promise<boolean> {
   const failKey = `${rateLimitKey(req as Request)}|pw:${userId}`
-  if (pwFailPrune(failKey, Date.now()).length >= PW_FAIL_MAX) return false
-  if (await verifyUserPassword(userId, password)) {
+  const spaceKey = `space|pw:${userId}`
+  const exhausted = () => {
+    const now = Date.now()
+    return pwFailPrune(failKey, now).length >= PW_FAIL_MAX || pwFailPrune(spaceKey, now).length >= PW_FAIL_SPACE_MAX
+  }
+  if (exhausted()) return false
+  const valid = await verifyUserPassword(userId, password)
+  // Ricontrollo dopo lo scrypt: in una raffica parallela gli errori arrivati
+  // nel frattempo valgono anche per questo tentativo.
+  if (exhausted()) return false
+  if (valid) {
     pwFails.delete(failKey)
     return true
   }
   const now = Date.now()
-  const list = pwFailPrune(failKey, now)
-  list.push(now)
-  pwFails.set(failKey, list)
-  if (pwFails.size > PW_FAIL_CAP) {
+  for (const key of [failKey, spaceKey]) {
+    const list = pwFailPrune(key, now)
+    list.push(now)
+    pwFails.delete(key) // reinserita in coda: esce per ultima dal tetto sotto
+    pwFails.set(key, list)
+  }
+  while (pwFails.size > PW_FAIL_CAP) {
     const oldest = pwFails.keys().next().value
-    if (oldest !== undefined) pwFails.delete(oldest)
+    if (oldest === undefined) break
+    pwFails.delete(oldest)
   }
   return false
 }

@@ -36,6 +36,7 @@ import { createLogger } from "./logger"
 import type { RankingSlot } from "./ranking-source"
 import { addonCatalogCacheNamespace, fetchAddonCatalogPage, type AddonFetchError } from "./stremio-addon-server"
 import { normalizeManifestUrl, parseSupportedTmdbRef, type StremioAddonSource } from "./stremio-addon"
+import { tokenAddonHostFilter } from "./proxy-allowlist"
 import { tmdbFindByImdb, tmdbFindByTvdb } from "./tmdb"
 import type { CustomCatalogConfig } from "./types"
 
@@ -223,6 +224,7 @@ export async function fetchAddonRanking(input: FetchAddonRankingInput): Promise<
     input.requestOrigin,
     addonQueryNamespace(input),
     input.signal,
+    tokenAddonHostFilter(input.configParam, addon.manifestUrl),
   ), input.signal).catch((e: unknown) => {
     throwIfAborted(input.signal)
     log.warn("Addon ranking page failed", { error: e instanceof Error ? e.message : String(e) })
