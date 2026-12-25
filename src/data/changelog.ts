@@ -38,6 +38,7 @@ export const CHANGELOG: ChangelogRelease[] = [
       { type: "feature", text: "New Spine badge style for ranking, extra badges and genre: text runs up the left edge like the spine of a book, and the title moves aside to make room. A ready preset applies it to both vertical and horizontal posters" },
       { type: "perf", text: "Posters in the Player, Museum, Triptych, Arch, Manifesto and Film layouts are now created much faster" },
       { type: "perf", text: "Ranked posters in the Card and Fresh layouts are now created faster" },
+      { type: "fix", text: "The live preview in the poster editor is no longer empty when the window is exactly 1024 pixels wide" },
       { type: "fix", text: "Card posters now keep the original quality of the artwork, which was being compressed one extra time" },
     ],
   },
