@@ -19,11 +19,12 @@ function req(method: string, body: unknown, headers: Record<string, string> = {}
 }
 
 beforeEach(async () => {
-  for (const k of ["PICTORIUM_DATA_DIR", "PICTORIUM_ADMIN_TOKEN", "PICTORIUM_MULTI_USER"]) saved[k] = process.env[k]
+  for (const k of ["PICTORIUM_DATA_DIR", "PICTORIUM_ADMIN_TOKEN", "PICTORIUM_MULTI_USER", "PICTORIUM_TRUST_PROXY"]) saved[k] = process.env[k]
   tempDir = await fs.mkdtemp(path.join(os.tmpdir(), "pin-lockout-"))
   process.env.PICTORIUM_DATA_DIR = tempDir
   process.env.PICTORIUM_ADMIN_TOKEN = "admin-token-for-tests"
   delete process.env.PICTORIUM_MULTI_USER
+  delete process.env.PICTORIUM_TRUST_PROXY
   delete process.env.KV_REST_API_URL
   delete process.env.KV_REST_API_TOKEN
   vi.resetModules()
@@ -92,5 +93,45 @@ describe("PIN lockout (audit H2)", () => {
     expect(res.status).toBe(200)
     pin._resetPinCache()
     expect(await pin.hasPinConfigured()).toBe(false)
+  })
+
+  it("a parallel burst triggers one lock step, not one per request", async () => {
+    const pin = await import("@/lib/pin-auth")
+    await Promise.all(Array.from({ length: 20 }, (_, i) => pin.verifyPin(`4444${10 + i}`, "203.0.113.9")))
+    const state = await pin.getPinLockState("203.0.113.9")
+    expect(state.locked).toBe(true)
+    expect(state.retryAfterSec).toBeLessThanOrEqual(60)
+  })
+
+  it("a right PIN sent after a parallel burst of wrong ones is not evaluated", async () => {
+    const pin = await import("@/lib/pin-auth")
+    const tries = [...Array.from({ length: 10 }, (_, i) => `5555${10 + i}`), "482915"]
+    const results = await Promise.all(tries.map((p) => pin.verifyPin(p, "203.0.113.9")))
+    expect(results).not.toContain(true)
+  })
+
+  it("behind a trusted proxy a stranger never locks the operator out", async () => {
+    process.env.PICTORIUM_TRUST_PROXY = "1"
+    const { POST } = await import("@/app/api/auth/pin/route")
+    const from = (ip: string) => ({ "x-forwarded-for": ip })
+    await Promise.all(Array.from({ length: 20 }, (_, i) => POST(req("POST", { pin: `6666${10 + i}` }, from(`2001:db8:1:1::${i + 1}`)))))
+    // Same /64, new address: still locked. Operator elsewhere: gets in.
+    expect((await POST(req("POST", { pin: "482915" }, from("2001:db8:1:1::ffff")))).status).toBe(429)
+    expect((await POST(req("POST", { pin: "482915" }, from("198.51.100.2")))).status).toBe(200)
+    expect((await POST(req("POST", { pin: "482915" }, from("2001:db8:1:1::ffff")))).status).toBe(429)
+  })
+
+  it("a distributed attack still hits the instance lock, capped at 5 minutes", async () => {
+    const pin = await import("@/lib/pin-auth")
+    for (let i = 0; i < 31; i++) await pin.verifyPin("000000", `203.0.113.${i}`)
+    const state = await pin.getPinLockState("198.51.100.2")
+    expect(state.locked).toBe(true)
+    expect(state.retryAfterSec).toBeLessThanOrEqual(300)
+  })
+
+  it("shortens a 24 h lock written by an older version", async () => {
+    await fs.writeFile(path.join(tempDir, "pin-fails.json"), JSON.stringify({ fails: 17, lockedUntil: Date.now() + 86_400_000 }))
+    const pin = await import("@/lib/pin-auth")
+    expect((await pin.getPinLockState()).retryAfterSec).toBeLessThanOrEqual(300)
   })
 })

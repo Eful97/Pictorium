@@ -17,7 +17,7 @@ import { isSameOrigin, originMismatchResponse, checkAdminToken, hasAdminTokenCon
 import { isMultiUserEnabled } from "@/lib/user-auth"
 import { StorageReadError, storageUnavailableResponse } from "@/lib/storage-read-error"
 import { createLogger } from "@/lib/logger"
-import { rateLimit, rateLimitKey, rateLimitResponse } from "@/lib/rate-limit"
+import { clientNetworkKey, rateLimit, rateLimitKey, rateLimitResponse } from "@/lib/rate-limit"
 import { readJsonBody, BodyTooLargeError, DEFAULT_MAX_BODY_BYTES } from "@/lib/read-body"
 
 const log = createLogger("auth-pin")
@@ -63,10 +63,10 @@ async function handlePost(req: NextRequest) {
     return Response.json({ error: "Nessun PIN configurato", code: "pin_not_configured" }, { status: 400 })
   }
 
-  const lock = await getPinLockState()
+  const lock = await getPinLockState(clientNetworkKey(req))
   if (lock.locked) return pinLockedResponse(lock.retryAfterSec)
 
-  const isValid = await verifyPin(pin)
+  const isValid = await verifyPin(pin, clientNetworkKey(req))
   if (!isValid) {
     // Messaggio unico per credenziale errata: nessun oracolo su PIN vs password.
     return Response.json({ error: "PIN non corretto", code: "pin_wrong" }, { status: 401 })
@@ -122,10 +122,10 @@ async function handlePut(req: NextRequest) {
   const hasPin = await hasPinConfigured()
   const currentPin = typeof body?.currentPin === "string" ? body.currentPin.trim() : ""
   if (currentPin) {
-    const lock = await getPinLockState()
+    const lock = await getPinLockState(clientNetworkKey(req))
     if (lock.locked) return pinLockedResponse(lock.retryAfterSec)
   }
-  const isCurrentValid = currentPin ? await verifyPin(currentPin) : false
+  const isCurrentValid = currentPin ? await verifyPin(currentPin, clientNetworkKey(req)) : false
   const isAdmin = await checkAdminToken(req)
   if (hasPin) {
     if (!isCurrentValid && !isAdmin) {
@@ -202,10 +202,10 @@ async function handleDelete(req: NextRequest) {
 
   const currentPin = typeof body?.currentPin === "string" ? body.currentPin.trim() : ""
   if (currentPin) {
-    const lock = await getPinLockState()
+    const lock = await getPinLockState(clientNetworkKey(req))
     if (lock.locked) return pinLockedResponse(lock.retryAfterSec)
   }
-  const isCurrentValid = currentPin ? await verifyPin(currentPin) : false
+  const isCurrentValid = currentPin ? await verifyPin(currentPin, clientNetworkKey(req)) : false
   const isAdmin = await checkAdminToken(req)
 
   if (!isCurrentValid && !isAdmin) {

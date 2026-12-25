@@ -18,8 +18,25 @@ const SOURCE = Array.from({ length: 50 }, (_, i) => ({
 }))
 
 describe("GET /api/stremio-addon/items pagination", () => {
-  beforeEach(() => cacheClear())
-  afterEach(() => cacheClear())
+  beforeEach(() => {
+    cacheClear()
+    vi.stubEnv("PICTORIUM_ADMIN_TOKEN", "items-test-token")
+  })
+  afterEach(() => {
+    cacheClear()
+    vi.unstubAllEnvs()
+  })
+
+  it("rejects anonymous callers before any upstream fetch", async () => {
+    const srv = await import("@/lib/stremio-addon-server")
+    const mock = vi.mocked(srv.fetchAddonCatalogPage)
+    mock.mockClear()
+    const { GET } = await import("@/app/api/stremio-addon/items/route")
+    const params = new URLSearchParams({ url: MANIFEST, catalogId: "top", type: "movie" })
+    const res = await GET(new NextRequest(`http://localhost:3000/api/stremio-addon/items?${params}`))
+    expect(res.status).toBe(401)
+    expect(mock).not.toHaveBeenCalled()
+  })
 
   it("walks multiple pages without losing or repeating items", async () => {
     const srv = await import("@/lib/stremio-addon-server")
@@ -31,7 +48,9 @@ describe("GET /api/stremio-addon/items pagination", () => {
     const get = async (skip?: number) => {
       const params = new URLSearchParams({ url: MANIFEST, catalogId: "top", type: "movie", limit: "30" })
       if (skip !== undefined) params.set("skip", String(skip))
-      const res = await GET(new NextRequest(`http://localhost:3000/api/stremio-addon/items?${params}`))
+      const res = await GET(new NextRequest(`http://localhost:3000/api/stremio-addon/items?${params}`, {
+        headers: { "x-admin-token": "items-test-token" },
+      }))
       return res.json() as Promise<{ items: Array<{ id: string }>; nextOffset: number | null }>
     }
 
