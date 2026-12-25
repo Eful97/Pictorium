@@ -616,8 +616,12 @@ describe("poster card render (isolated shared compositor)", () => {
         "./badge-svg-shared",
         "./ratings",
         "./frame-provider-fit",
+        "./promise-lru",
       ]).toContain(mod)
     }
+    // Allowed only as an in-memory memo of the numeral: it must stay dependency-free.
+    const memo = readFileSync(join(__dirname, "../..", "lib", "promise-lru.ts"), "utf8")
+    expect(memo).not.toMatch(/\bfrom\s+["']|\bimport\b|\brequire\s*\(|fetch\s*\(/)
   })
 })
 
