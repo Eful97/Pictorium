@@ -1161,7 +1161,8 @@ html.light .header-logo-dark {
   width: 100%;
 }
 
-@media (max-width: 1024px) {
+/* Sotto `lg` (1024px): a 1024 esatti valgono già altezza fissa e tre colonne. */
+@media (max-width: 1023.5px) {
   .editor-workspace {
     display: block;
     width: 100%;
