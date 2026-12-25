@@ -113,12 +113,20 @@ const savedBadgeGeometry = {
   offset: z.number().int().nullable().optional(),
 }
 
+// Limiti dei testi salvati: finiscono nel disegno (un genere da 95.000
+// caratteri teneva occupato il renderer ~20 s) e in ogni lettura dello spazio.
+// Larghi: nessun titolo, percorso o etichetta reale li raggiunge.
+const SAVED_TITLE_MAX = 500
+const savedLabel = z.string().max(120)
+const savedPath = z.string().max(2048)
+const savedPathList = z.array(savedPath).max(2000)
+
 export const mappingSchema = z.object({
   tmdbId: z.number().int().positive(),
   mediaType: z.enum(["movie", "tv"]),
-  title: z.string().min(1),
+  title: z.string().min(1).max(SAVED_TITLE_MAX),
   // "" = settings-only record (see `isPosterMapping`).
-  posterPath: z.string(),
+  posterPath: savedPath,
   // Base image esterna (custom URL import): solo http/https, max 2000 char.
   // La sicurezza SSRF non dipende dallo schema ma dai check al render
   // (allowlist + DNS/IP + redirect manuali): qui si rifiuta solo il non-URL.
@@ -133,9 +141,9 @@ export const mappingSchema = z.object({
     (v) => v.startsWith("http://") || v.startsWith("https://"),
     { message: "Only HTTP/HTTPS URLs allowed" },
   ).nullable().optional(),
-  logoPath: z.string().nullable().optional(),
-  originalPosterPath: z.string().nullable().optional(),
-  language: z.string().nullable().optional(),
+  logoPath: savedPath.nullable().optional(),
+  originalPosterPath: savedPath.nullable().optional(),
+  language: savedLabel.nullable().optional(),
   logoScale: z.number().int().min(10).max(200).nullable().optional(),
   logoOffsetX: z.number().int().nullable().optional(),
   logoOffsetY: z.number().int().nullable().optional(),
@@ -170,20 +178,20 @@ export const mappingSchema = z.object({
   imdbId: z.string().regex(/^tt\d{1,20}$/).nullable().optional(),
   // Identificativo Wikidata: accettato e conservato, non usato dal render.
   wikidataId: z.string().regex(/^Q\d{1,20}$/).nullable().optional(),
-  genreName: z.string().nullable().optional(),
+  genreName: savedLabel.nullable().optional(),
   voteAverage: z.number().min(0).max(10).nullable().optional(),
   trendRank: z.number().int().min(0).nullable().optional(),
-  trendPeriod: z.string().nullable().optional(),
-  tvType: z.string().nullable().optional(),
-  tvStatus: z.string().nullable().optional(),
+  trendPeriod: savedLabel.nullable().optional(),
+  tvType: savedLabel.nullable().optional(),
+  tvStatus: savedLabel.nullable().optional(),
   // accentColor deve essere un colore hex valido (#rgb/#rrggbb) per non
   // far arrivare stringhe arbitrarie al rendering SVG dei badge. Allineata
   // a poster-render-helpers.isValidHex (#rgb / #rrggbb) — finding 6.
   accentColor: z.string().regex(/^#[0-9a-fA-F]{3}([0-9a-fA-F]{3})?$/).nullable().optional(),
   accentColorTop: z.string().regex(/^(auto|#[0-9a-fA-F]{3}([0-9a-fA-F]{3})?)$/).nullable().optional(),
-  badgeExtra: z.string().nullable().optional(),
+  badgeExtra: savedLabel.nullable().optional(),
   badgeRank: z.number().int().min(0).nullable().optional(),
-  badgeLabel: z.string().nullable().optional(),
+  badgeLabel: savedLabel.nullable().optional(),
   // Rank anime salvato al momento del salvataggio: permette al poster salvato
   // di mostrare il badge Anime anche senza chiave MDBList/profilo lato server.
   animeRank: z.number().int().min(1).nullable().optional(),
@@ -204,13 +212,13 @@ export const mappingSchema = z.object({
   // stored keys, never rendered. Same fail-closed write boundary as before
   // (only `true` persists per family).
   badgePresetFollows: retiredBadgeFamilyFollowsSchema,
-  releaseDate: z.string().nullable().optional(),
-  firstAirDate: z.string().nullable().optional(),
-  backdropPath: z.string().nullable().optional(),
+  releaseDate: savedLabel.nullable().optional(),
+  firstAirDate: savedLabel.nullable().optional(),
+  backdropPath: savedPath.nullable().optional(),
   // Base portrait congelata dal save in modalità auto (vedi Mapping in
   // types.ts): path TMDB del backdrop da cui si ricava il crop 2:3. Solo
   // portrait; assente/null = base storica dal poster in lingua.
-  portraitBackdropPath: z.string().nullable().optional(),
+  portraitBackdropPath: savedPath.nullable().optional(),
   // Stessi bound del ramo query della poster route (bscale): un valore 0 o
   // negativo arrivava a resizeBackdropCached (fit 'fill') → sharp lancia →
   // 500 + negative cache per un titolo permanentemente rotto (fix M5).
@@ -232,9 +240,9 @@ export const mappingSchema = z.object({
   badgeFont: z.enum(BADGE_FONTS).nullable().optional(),
   qualityBadgeStyle: z.enum(QUALITY_BADGE_STYLES).nullable().optional(),
   videoFormats: qualityMarkListSchema.nullable().optional(),
-  cleanPosters: z.array(z.string()).nullable().optional(),
+  cleanPosters: savedPathList.nullable().optional(),
   cleanPosterIndex: z.number().int().min(0).nullable().optional(),
-  cleanPosterUpdatedAt: z.string().nullable().optional(),
+  cleanPosterUpdatedAt: savedLabel.nullable().optional(),
   autoRotateClean: z.boolean().nullable().optional(),
   /** Opt-in: language posters in the portrait 24h rotation (absent = legacy). */
   rotationIncludeNonClean: z.boolean().nullable().optional(),
@@ -242,18 +250,18 @@ export const mappingSchema = z.object({
   rotationIncludeOriginal: z.boolean().nullable().optional(),
   rotationOriginalLanguage: z.string().min(1).max(8).nullable().optional(),
   /** Subset of cleanPosters that are non-clean TMDB posters (logo suppression). */
-  rotationNonCleanPosters: z.array(z.string()).nullable().optional(),
+  rotationNonCleanPosters: savedPathList.nullable().optional(),
   /**
    * Path -> ISO 639-1 language for the opted-in non-clean rotation posters
    * (portrait flat; absent/null = legacy clean-only).
    */
   rotationPosterLanguages: rotationPosterLanguagesSchema,
-  cleanBackdrops: z.array(z.string()).nullable().optional(),
+  cleanBackdrops: savedPathList.nullable().optional(),
   cleanBackdropIndex: z.number().int().min(0).nullable().optional(),
-  cleanBackdropUpdatedAt: z.string().nullable().optional(),
+  cleanBackdropUpdatedAt: savedLabel.nullable().optional(),
   autoRotateBackdrop: z.boolean().nullable().optional(),
-  excludedBackdrops: z.array(z.string()).nullable().optional(),
-  excludedPosters: z.array(z.string()).nullable().optional(),
+  excludedBackdrops: savedPathList.nullable().optional(),
+  excludedPosters: savedPathList.nullable().optional(),
   logoDisabled: z.boolean().nullable().optional(),
   networkLogo: z.boolean().nullable().optional(),
   networkLogoPosition: z.enum(NETWORK_LOGO_POSITIONS).nullable().optional(),
@@ -288,7 +296,7 @@ export const mappingSchema = z.object({
     // Per-shape logo identity (portrait flat is the fallback): a present key
     // (null included) wins for landscape, absent inherits the flat.
     logoDisabled: z.boolean().nullable().optional(),
-    logoPath: z.string().nullable().optional(),
+    logoPath: savedPath.nullable().optional(),
     logoText: z.string().max(TEXT_LOGO_MAX_LENGTH).nullable().optional(),
     logoFont: z.enum(BADGE_FONTS).nullable().optional(),
     logoScale: z.number().int().min(10).max(200).nullable().optional(),
@@ -363,8 +371,8 @@ export const mappingSchema = z.object({
     // Retired Badge Lab follow flags (profilo landscape): inert stored keys.
     badgePresetFollows: retiredBadgeFamilyFollowsSchema,
   }).nullable().optional(),
-  networkLogoPath: z.string().nullable().optional(),
-  networkLogoName: z.string().nullable().optional(),
+  networkLogoPath: savedPath.nullable().optional(),
+  networkLogoName: savedLabel.nullable().optional(),
   defaultBadgeStyle: z.enum(BADGE_STYLES).nullable().optional(),
   defaultRankingBadgeStyle: z.enum(RANKING_BADGE_STYLES).nullable().optional(),
   defaultExtraBadgeStyle: z.union([z.enum(EXTRA_BADGE_STYLES), z.literal(EXTRA_BADGE_FOLLOW_RANK)]).nullable().optional(),

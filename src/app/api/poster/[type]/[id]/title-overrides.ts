@@ -3,14 +3,17 @@ import { normalizeGenreName } from "@/lib/genre-normalize"
 import type { SourceResolutionContext } from "./resolve-sources"
 import type { PosterTitleMeta } from "./sources"
 
+const MAX_GENRE_LABEL = 120
+
 export function applyGenreAndDemoDates(titleMeta: PosterTitleMeta, locale: string, demoSamples: boolean, mediaType: SourceResolutionContext["mediaType"]): void {
   // Normalizza i generi composti TV grezzi ("Sci-Fi & Fantasy" mai localizzato
   // in it-IT) in etichette brevi da badge — stesso helper del client, così
   // preview e poster Stremio non divergono e i mapping storici grezzi si
   // sanano senza migrazione. Idempotente.
-  titleMeta.genreName = normalizeGenreName(titleMeta.genreName, locale) || null
+  // Tetto anche qui: i mapping salvati prima del limite di validazione restano su disco.
+  titleMeta.genreName = normalizeGenreName(titleMeta.genreName, locale).slice(0, MAX_GENRE_LABEL) || null
   // Secondo genere: stessa normalizzazione del client (poster-url), o i composti TV restano grezzi.
-  titleMeta.genreName2 = normalizeGenreName(titleMeta.genreName2, locale) || null
+  titleMeta.genreName2 = normalizeGenreName(titleMeta.genreName2, locale).slice(0, MAX_GENRE_LABEL) || null
   // Demo samples: genere/anno reali quando disponibili, fallback fissi
   // (passato deterministico: nessun badge upcoming/new) quando assenti.
   if (demoSamples) {

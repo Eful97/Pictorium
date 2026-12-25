@@ -116,4 +116,53 @@ describe("proxy signing key shared by several replicas", () => {
       nowSpy.mockRestore()
     }
   })
+
+  it("refuses segments that climb out of the signed path, keeps an encoded slash", async () => {
+    const { GET } = await import("@/app/api/proxy/[...path]/route")
+    const { sig } = await (await sign()).json() as { sig: string }
+    const get = (path: string[]) => GET(
+      new NextRequest(`http://localhost:3000/api/proxy/x?url=${encodeURIComponent(TARGET)}&sig=${sig}`),
+      { params: Promise.resolve({ path }) },
+    )
+    for (const evil of ["../../other.json", "..", "%2e%2e/other.json", "..\\other.json"]) {
+      expect((await get(["catalog", evil])).status).toBe(400)
+    }
+    expect(fetchSpy).not.toHaveBeenCalled()
+    expect((await get(["catalog", "movie", "top", "genre=Action/Drama.json"])).status).toBe(200)
+    expect(String(fetchSpy.mock.calls[0][0])).toBe("https://addon.example.com/catalog/movie/top/genre=Action%2FDrama.json")
+  })
+})
+
+describe("addon catalogs from config tokens", () => {
+  const page = async (manifestUrl: string, catalogs: string[]) => {
+    process.env.CONFIG_HMAC_SECRET = "synthetic-config-secret"
+    const { encodeConfig, configTokenSchema } = await import("@/lib/config-token")
+    const { tokenAddonHostFilter } = await import("@/lib/proxy-allowlist")
+    const { fetchAddonCatalogPage } = await import("@/lib/stremio-addon-server")
+    const token = encodeConfig(configTokenSchema.parse({
+      globalBadges: true, rankingBadges: true, badgeStyle: "shadow", rankingBadgeStyle: "default",
+      blurEnabled: false, blurIntensity: 10, blurFade: 10, blurDarkness: 0, gradientHeight: 50,
+      networkLogo: true, autoRotateClean: false, defaultAutoRotateBackdrop: false,
+      customCatalogs: catalogs.map((url, i) => ({
+        id: `c${i}`, name: "C", url, enabled: true, type: "movie",
+        addon: { manifestUrl: url, catalogId: "top", catalogType: "movie" },
+      })),
+    }))
+    return fetchAddonCatalogPage(manifestUrl, "movie", "top", {}, null, "t", undefined, tokenAddonHostFilter(token, manifestUrl))
+  }
+  afterEach(() => { delete process.env.CONFIG_HMAC_SECRET })
+
+  it("obey the explicit allowlist and never contact other hosts", async () => {
+    process.env.PICTORIUM_PROXY_ALLOW_DOMAINS = "allowed.example.com"
+    expect(await page(TARGET, [TARGET])).toMatchObject({ error: "domain_not_allowed" })
+    expect(fetchSpy).not.toHaveBeenCalled()
+    const ok = "https://allowed.example.com/manifest.json"
+    expect(await page(ok, [ok])).not.toHaveProperty("error")
+    // Saved by the space/instance owner, not carried by the token: not filtered.
+    expect(await page(TARGET, [ok])).not.toHaveProperty("error")
+  })
+
+  it("stay open when no list is set", async () => {
+    expect(await page(TARGET, [TARGET])).not.toHaveProperty("error")
+  })
 })

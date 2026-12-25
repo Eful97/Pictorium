@@ -128,6 +128,7 @@ describe("global Top 20 catalog driven by an imported addon list", () => {
       expect.any(String),
       addonCatalogCacheNamespace(null, null, "test-key"),
       undefined,
+      undefined, // no config token: no host filter
     )
     const calledUrls = fetchSpy.mock.calls.map((c) => String(c[0]))
     expect(calledUrls.some((u) => u.includes("justwatch"))).toBe(false)

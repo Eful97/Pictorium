@@ -72,6 +72,22 @@ describe("user password (stile AIO)", () => {
     expect(raw).not.toContain(created.secret)
   })
 
+  it("tetto errori: per rete /64, e per spazio su molte reti", async () => {
+    vi.stubEnv("PICTORIUM_TRUST_PROXY", "1")
+    vi.resetModules()
+    const auth = await import("@/lib/user-auth")
+    const { uuid } = await auth.createUser("mypassword123")
+    const attempt = (ip: string, pw: string) =>
+      auth.verifyUserPasswordLimited(nextReq("http://localhost:3000/", { headers: { "x-forwarded-for": ip } }), uuid, pw)
+    // Vuota: rifiutata senza scrypt, ma conta come errore.
+    for (let i = 1; i <= 5; i++) await attempt(`2001:db8:1:1::${i}`, "")
+    expect(await attempt("2001:db8:1:1::99", "mypassword123")).toBe(false)
+    expect(await attempt("2001:db8:1:2::1", "mypassword123")).toBe(true)
+    for (let i = 0; i < 95; i++) await attempt(`2001:db8:2:${i.toString(16)}::1`, "")
+    expect(await attempt("2001:db8:1:2::1", "mypassword123")).toBe(false)
+    vi.unstubAllEnvs()
+  })
+
   it("senza password: verify false, secret valido (retrocompat)", async () => {
     vi.resetModules()
     const auth = await import("@/lib/user-auth")

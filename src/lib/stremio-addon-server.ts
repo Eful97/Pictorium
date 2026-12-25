@@ -37,6 +37,7 @@ export type AddonFetchError =
   | "invalid_manifest"
   | "too_large"
   | "timeout"
+  | "domain_not_allowed"
 
 function hashFragment(value: string): string {
   return crypto.createHash("sha1").update(value).digest("hex").slice(0, 10)
@@ -131,6 +132,8 @@ export async function fetchAddonCatalogPage(
   requestOrigin: string | null,
   cacheNamespace: string,
   callerSignal?: AbortSignal,
+  /** Filtro host (redirect inclusi) per sorgenti non fidate: `tokenAddonHostFilter`. */
+  isAllowedUrl?: (url: URL) => boolean,
 ): Promise<{ items: Array<Record<string, unknown>>; expiresAt?: number; error?: undefined } | { items: []; error: AddonFetchError }> {
   const normalized = normalizeManifestUrl(manifestUrl)
   if (!normalized) return { items: [], error: "invalid_url" }
@@ -147,12 +150,13 @@ export async function fetchAddonCatalogPage(
 
   const url = buildRemoteCatalogUrl(normalized, remoteType, remoteId, query)
   if (!url) return { items: [], error: "invalid_url" }
+  if (isAllowedUrl && !isAllowedUrl(new URL(url))) return { items: [], error: "domain_not_allowed" }
   if (await resolveAndCheckBlocked(url)) return { items: [], error: "private_url" }
 
   const hop = hopSignal(ADDON_CATALOG_TIMEOUT_MS, ADDON_CATALOG_TIMEOUT_MS + 3000)
   const signal = combineAbortSignals(callerSignal, hop.signal)
   try {
-    const res = await safeFetchRemote(url, { signal })
+    const res = await safeFetchRemote(url, { signal, isAllowedUrl })
     if (!res.ok) return { items: [], error: "unavailable" }
     const json = await readJsonCapped(res, ADDON_CATALOG_MAX_BYTES)
     const items = validateCatalogShape(json, ADDON_CATALOG_MAX_ITEMS)
