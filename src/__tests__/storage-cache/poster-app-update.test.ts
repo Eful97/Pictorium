@@ -135,7 +135,8 @@ describe("poster served across an app update", () => {
   afterEach(() => {
     vi.restoreAllMocks()
     __setPosterDiskCacheDirForTest(null)
-    fs.rmSync(dir, { recursive: true, force: true })
+    // A late background disk write can land mid-delete: retry on ENOTEMPTY.
+    fs.rmSync(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 50 })
   })
 
   it.each([["image/webp", ""], ["image/jpeg", "&fmt=jpeg"]])("%s: old look once as stale, new look after the refresh", async (type, fmt) => {

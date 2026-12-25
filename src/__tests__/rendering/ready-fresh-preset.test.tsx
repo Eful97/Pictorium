@@ -516,7 +516,7 @@ describe("Fresh apply is independent of the previous look", () => {
     // from worker scheduling inflation with identical assertions (5
     // sequential full SettingsPanel mounts). Missing-element findBy*
     // still rejects at ~1s, so real failures keep failing fast.
-    { timeout: 10_000 },
+    { timeout: 30_000 },
     async () => {
       vi.useRealTimers()
       const thumbs: string[] = []
@@ -584,7 +584,7 @@ describe("Fresh apply is independent of the previous look", () => {
     // from worker scheduling inflation with identical assertions (5
     // sequential full SettingsPanel mounts). Missing-element findBy*
     // still rejects at ~1s, so real failures keep failing fast.
-    { timeout: 10_000 },
+    { timeout: 30_000 },
     async () => {
       vi.useRealTimers()
       const thumbs: string[] = []
