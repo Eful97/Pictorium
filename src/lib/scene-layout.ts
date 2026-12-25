@@ -358,6 +358,10 @@ async function greyRgb(img: RawImage): Promise<RawImage> {
 // characters only, and the possible numbers are few (ranks, scores, years).
 const inkRightMemo = createPromiseLru<number>(1024)
 
+// Wide blurred shadows are the slowest part of a scene and never depend on the
+// title. Few entries on purpose: each one is a full canvas of raw pixels.
+const fixedLayerMemo = createPromiseLru<OverlayOptions>(8)
+
 class Stage {
   private readonly layers: Promise<OverlayOptions>[] = []
   readonly k: number
@@ -393,9 +397,18 @@ class Stage {
   }
 
   svg(body: string): void {
+    this.push(this.raster(body))
+  }
+
+  /** Like `svg`, kept for the next posters: only for a body that is the same for every title. */
+  fixedSvg(body: string): void {
+    this.push(fixedLayerMemo(`${this.input.width}x${this.input.height}|${body}`, () => this.raster(body)))
+  }
+
+  private raster(body: string): Promise<OverlayOptions> {
     const { width: w, height: h } = this.input
-    this.push(renderSVGPixels(`<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${this.DW} ${this.DH}" preserveAspectRatio="none">${body}</svg>`, w)
-      .then((r) => ({ input: r.data, raw: { width: r.width, height: r.height, channels: 4 }, premultiplied: true, left: 0, top: 0 })))
+    return renderSVGPixels(`<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${this.DW} ${this.DH}" preserveAspectRatio="none">${body}</svg>`, w)
+      .then((r) => ({ input: r.data, raw: { width: r.width, height: r.height, channels: 4 }, premultiplied: true, left: 0, top: 0 }))
   }
 
   /** Artwork cropped to a box, optionally clipped by a shape drawn in box units. */
@@ -567,7 +580,7 @@ const player: Scene = async (s, d, c, logo) => {
   const units = ratingUnits(d.ratings, 0, 0, 36, "#fff", GOLD)
   const wraps = words !== "" && units.w > iw * 0.7
   const bar = (landscape ? 520 : 1000) - (wraps ? 24 : 0)
-  s.svg(`<defs><filter id="s" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="20"/></filter></defs><rect x="${x}" y="${y + 16}" width="${w}" height="${h}" rx="40" fill="#000" fill-opacity="0.6" filter="url(#s)"/>`)
+  s.fixedSvg(`<defs><filter id="s" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="20"/></filter></defs><rect x="${x}" y="${y + 16}" width="${w}" height="${h}" rx="40" fill="#000" fill-opacity="0.6" filter="url(#s)"/>`)
   s.art(x, y, w, h, landscape ? "subject" : "top", `<rect width="${w}" height="${h}" rx="40" fill="#fff"/>`)
   if (network) {
     s.svg(`<defs>${vShade("t", "#000", 0.5, 0)}<clipPath id="c"><rect x="${x}" y="${y}" width="${w}" height="${h}" rx="40"/></clipPath></defs><rect x="${x}" y="${y}" width="${w}" height="150" fill="url(#t)" clip-path="url(#c)"/>`)
@@ -741,7 +754,8 @@ const strappo: Scene = async (s, d, c, logo) => {
   const [x, y, w, h] = landscape ? [380, 0, DW - 380, DH] : [0, 0, DW, 900]
   s.art(x, y, w, h, landscape ? "subject" : "top")
   await artChrome(s, d, { x, y, w, h, rx: 0 }, landscape ? 510 : 30)
-  s.svg(`<defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${c.dark}"/><stop offset="1" stop-color="${c.deep}"/></linearGradient><filter id="ts" x="-10%" y="-10%" width="120%" height="120%"><feGaussianBlur stdDeviation="11"/></filter></defs><path d="${shape(rim)}" fill="#000" fill-opacity="0.6" filter="url(#ts)"/><path d="${shape(rim)}" fill="#fff"/><path d="${shape(edge)}" fill="url(#g)"/>`)
+  s.fixedSvg(`<defs><filter id="ts" x="-10%" y="-10%" width="120%" height="120%"><feGaussianBlur stdDeviation="11"/></filter></defs><path d="${shape(rim)}" fill="#000" fill-opacity="0.6" filter="url(#ts)"/><path d="${shape(rim)}" fill="#fff"/>`)
+  s.svg(`<defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${c.dark}"/><stop offset="1" stop-color="${c.deep}"/></linearGradient></defs><path d="${shape(edge)}" fill="url(#g)"/>`)
   if (landscape) {
     const [ix, iw] = [46, 330]
     const scores = ratingBlock(rest.ratings, iw, 38, "#fff", GOLD)
@@ -773,7 +787,8 @@ const vinile: Scene = async (s, d, c, logo) => {
   const grooves = Array.from({ length: 22 }, (_, i) => `<circle cx="${cx}" cy="${cy}" r="${(ar + 6 + i * step).toFixed(1)}" stroke-opacity="${i % 6 === 5 ? 0.32 : 0.12}"/>`).join("")
   const at = (deg: number) => `${(cx + r * Math.cos((deg * Math.PI) / 180)).toFixed(1)} ${(cy + r * Math.sin((deg * Math.PI) / 180)).toFixed(1)}`
   const shine = (a: number) => `<path d="M${cx} ${cy}L${at(a)}A${r} ${r} 0 0 1 ${at(a + 20)}Z" fill="#fff" fill-opacity="0.09"/>`
-  s.svg(`<defs><linearGradient id="g" x1="0" y1="0" x2="${landscape ? 1 : 0}" y2="1"><stop offset="0" stop-color="${c.rich}"/><stop offset="1" stop-color="${c.dark}"/></linearGradient><filter id="s" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="14"/></filter></defs><rect width="100%" height="100%" fill="url(#g)"/><circle cx="${cx}" cy="${cy + 8}" r="${r}" fill="#000" fill-opacity="0.5" filter="url(#s)"/><circle cx="${cx}" cy="${cy}" r="${r}" fill="#0c0b0d"/><g fill="none" stroke="#fff" stroke-width="1.5">${grooves}</g>${shine(231)}${shine(51)}`)
+  s.svg(`<defs><linearGradient id="g" x1="0" y1="0" x2="${landscape ? 1 : 0}" y2="1"><stop offset="0" stop-color="${c.rich}"/><stop offset="1" stop-color="${c.dark}"/></linearGradient></defs><rect width="100%" height="100%" fill="url(#g)"/>`)
+  s.fixedSvg(`<defs><filter id="s" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="14"/></filter></defs><circle cx="${cx}" cy="${cy + 8}" r="${r}" fill="#000" fill-opacity="0.5" filter="url(#s)"/><circle cx="${cx}" cy="${cy}" r="${r}" fill="#0c0b0d"/><g fill="none" stroke="#fff" stroke-width="1.5">${grooves}</g>${shine(231)}${shine(51)}`)
   s.art(cx - ar, cy - ar, ar * 2, ar * 2, landscape ? "subject" : "top", `<circle cx="${ar}" cy="${ar}" r="${ar}" fill="#fff"/>`)
   const [sx, sy, sr] = landscape ? [560, 540, 78] : [630, 672, 88]
   const mark = score ? await markOn(score, true) : null
