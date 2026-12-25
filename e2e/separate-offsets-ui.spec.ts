@@ -1,8 +1,9 @@
 import { expect, test, type Page } from "@playwright/test"
+import { putDefaultsWithRetry } from "./defaults-retry"
 
 // Separati in editor (browser reale): scala UI 100 = raw sepscale=130 in
-// preview, e lo slider X scrive sepox nella preview. Profilo stateless
-// dedicato (nessun effetto sulle impostazioni degli altri spec).
+// preview, e lo slider X scrive sepox nella preview. I default salvati
+// sul server vincono sul seed locale: ogni test scrive i propri e li ripristina.
 test.describe("Separate ratings editor scale + offsets", () => {
   test.beforeEach(async ({ page }) => {
     await page.addInitScript(() => {
@@ -27,6 +28,10 @@ test.describe("Separate ratings editor scale + offsets", () => {
     })
   })
 
+  test.afterEach(async ({ page }) => {
+    await putDefaultsWithRetry(page, "restore separate defaults", { separateRatings: false })
+  })
+
   async function openAvatarEditor(page: Page) {
     await page.goto("/")
     // Arrange deterministico via API reale (dopo il goto: il fetch relativo
@@ -38,6 +43,13 @@ test.describe("Separate ratings editor scale + offsets", () => {
       const r = await fetch("/api/mappings/movie:19995", { method: "DELETE" })
       if (!r.ok) throw new Error(`reset mapping: ${r.status} ${await r.text()}`)
     })
+    // Stessa ragione per i default server: un PUT di uno spec precedente azzera
+    // separateRatings all'hydration. Reload: l'hydration li legge al boot.
+    await putDefaultsWithRetry(page, "seed separate defaults", {
+      badgeRating: true, separateRatings: true, separateRatingsStyle: "column",
+      separateBadgeScale: 130, separateBadgeOffsetX: 0, separateBadgeOffsetY: 0,
+    })
+    await page.reload()
     const search = page.getByPlaceholder(/cerca/i)
     await search.fill("avatar")
     await search.press("Enter")
