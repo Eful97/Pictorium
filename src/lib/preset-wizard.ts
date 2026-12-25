@@ -105,7 +105,8 @@ export function styleFamiliesFor(q: WizardQuestionId, a: WizardAnswers): WizardS
   const shared: WizardStyleFamily[] = a.genre || a.year || a.rate === "compact" ? ["rateCompact"] : []
   switch (q) {
     case "layout": return a.rank && (a.posterLayout ?? "standard") === "standard" ? ["rank"] : []
-    case "extra": return a.extra ? ["extra"] : []
+    // An extra badge takes the place of the rank, so it is always painted by the fallback layout.
+    case "extra": return a.extra && (a.posterLayoutOthers ?? "standard") === "standard" ? ["extra"] : []
     case "rate": return a.rate === "none" ? shared : []
     case "rateMode": return a.rate === "none" ? [] : a.rate === "separate" ? [...shared, "rateSeparate"] : shared
     case "qual": return a.qual ? ["qual"] : []
