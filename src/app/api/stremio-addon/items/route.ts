@@ -1,5 +1,6 @@
 import { NextRequest } from "next/server"
 import { rateLimit, rateLimitKey, rateLimitResponse } from "@/lib/rate-limit"
+import { requireEditorAccess } from "@/lib/editor-access"
 import { fetchAddonCatalogPage } from "@/lib/stremio-addon-server"
 import { getOriginFromRequest } from "@/lib/poster-public-url"
 import { normalizeManifestUrl, parseSupportedTmdbRef } from "@/lib/stremio-addon"
@@ -24,6 +25,10 @@ async function mapLimit<T, R>(items: readonly T[], limit: number, fn: (item: T) 
 export async function GET(req: NextRequest) {
   const rl = await rateLimit(rateLimitKey(req), "tmdb")
   if (!rl.ok) return rateLimitResponse(rl.retAfter)
+  // Fetch di un URL scelto dal client + lookup TMDB con le chiavi dell'istanza:
+  // stesso gate di manifest e preview.
+  const denied = await requireEditorAccess(req)
+  if (denied) return denied
   const url = req.nextUrl.searchParams.get("url")?.trim() || ""
   const catalogId = req.nextUrl.searchParams.get("catalogId")?.trim() || ""
   const type = (req.nextUrl.searchParams.get("type")?.trim() || "").toLowerCase()

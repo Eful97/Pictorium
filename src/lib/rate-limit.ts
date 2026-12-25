@@ -424,6 +424,30 @@ export function rateLimitKey(request: Request): string {
   return "local"
 }
 
+/**
+ * Identità di rete per i blocchi per-client: IPv4 intero, IPv6 raggruppato a
+ * /64 (chi ha una rete IPv6 può cambiare indirizzo a piacere). Undefined se
+ * nessun IP affidabile è disponibile (nessun proxy fidato, fallback per
+ * User-Agent): il chiamante deve trattare il client come condiviso.
+ */
+export function clientNetworkKey(request: Request): string | undefined {
+  const ip = normalizeHopIp(rateLimitKey(request))
+  const family = isIP(ip)
+  if (family === 4) return ip
+  if (family !== 6) return undefined
+  let canonical: string
+  try {
+    canonical = new URL(`http://[${ip}]/`).hostname.slice(1, -1)
+  } catch {
+    return undefined // zone id e simili
+  }
+  const [head, tail] = canonical.split("::")
+  const left = head ? head.split(":") : []
+  const right = tail ? tail.split(":") : []
+  const zeros = tail === undefined ? 0 : 8 - left.length - right.length
+  return [...left, ...Array<string>(zeros).fill("0"), ...right].slice(0, 4).join(":") + "::/64"
+}
+
 export function rateLimitResponse(retryAfter: number): Response {
   return new Response(JSON.stringify({ error: "Troppe richieste. Attendi qualche secondo." }), {
     status: 429,
