@@ -78,6 +78,10 @@ describe("catalog rank cache-busting integration", () => {
 
     const poster1 = new URL(json.metas[1].poster)
     expect(poster1.searchParams.has("rk")).toBe(false)
+
+    // The URL still versions the painted rank (Stremio caches images by URL);
+    // `ax` = anime chart never published in this test.
+    expect([poster0, poster1].map((u) => u.searchParams.get("rc"))).toEqual(["1ax", "2ax"])
   })
 })
 

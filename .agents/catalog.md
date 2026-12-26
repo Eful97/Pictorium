@@ -566,6 +566,17 @@ nella cache key/ETag (`pr<provider>`); nessuna chiave/namespace nei log.
   episodi entro 14 giorni, vedi `src/lib/episode-freshness.ts`): dopo uno
   switch la finestra residua è del client, mai della cache server (la chiave
   è già ruotata); `/catalog` è `no-cache` e si rivalida sempre.
+- **Rank nell'URL (`rc=`, `src/lib/rank-url-token.ts`):** stesso limite per i
+  badge classifica: `/catalog` e `/meta` aggiungono ai poster propri un codice
+  del rank dipinto (`14`, `14u` con freccia, `0a3` anime, `0` = fuori
+  classifica, `x` = fonte ignota, `s<slot>` = classifica salvata dello slot
+  precedente, che sarà il poster a rinnovare; qui le famiglie si leggono e basta), così cambiano URL solo le copertine il cui
+  rank è cambiato. Letto dalle stesse fonti del preflight poster e applicato
+  DOPO la cache del body. Il renderer lo ignora (fuori da
+  `POSTER_CACHE_ALLOWLIST`, nessuna frammentazione della cache server): NON è
+  `rk=`, che impone il rank. Nessuna fonte disponibile, ranking OFF o rank
+  manuale = URL invariato. I template (custom URL) sono scritti da altri
+  add-on: lì vale solo la rivalidazione HTTP (`live=1`).
 
 ## Fonte ranking Top 20 (`rankingSourceMovie` / `rankingSourceSeries`)
 

@@ -27,6 +27,7 @@ import {
 } from "@/lib/tmdb"
 import { resolveImdbId } from "@/lib/imdb-cache"
 import { isValidImdbId } from "@/lib/imdb-csv"
+import { withRankUrlTokens } from "@/lib/rank-url-token"
 import { getCatalogEpoch } from "@/lib/catalog-epoch"
 import { buildNoticeDetail, NOTICE_ID_PREFIX } from "@/lib/notice-meta"
 import { resolveCatalogRegionWithDefaults, normalizeCatalogRating } from "@/lib/catalog-handler"
@@ -949,8 +950,13 @@ export async function pictoriumMeta(
   const fillerEpoch = fillerSnapshotEpoch()
   const fillerEpochFragment = fillerEpoch ? `:fi${fillerEpoch}` : ""
   const cacheKey = `stremio:meta:${stType}:${cleanId}:pv${POSTER_URL_VERSION}${scopedUser ? `:u${hashUserFragment(scopedUser)}` : ""}:ak${apiKey ? hashFragment(apiKey) : "none"}${configParam ? `:cfg${hashFragment(configParam)}` : ""}${mdblistKey ? `:mk${hashFragment(mdblistKey)}` : ""}${tvdbApiKey ? `:tk${hashFragment(tvdbApiKey)}` : ""}:es${episodeMetadataSource}:eg${hashFragment(egKey)}:r${region.code}:l${posterLang}${stType === "series" ? ":eo2" : ""}${metaThemeFragment}${metaShapeFragment}${episodeThumbnailCacheFragment}:mhv4${plotSource === "tmdb" ? "" : `:p${plotSource}`}:lk1${freshness}${fillerEpochFragment}`
+  // `rc=` (rank version in the poster URL) is added after the body cache: a
+  // 12h body must not serve the URL of a previous rank.
+  const rankedResponse = (body: { meta: StremioMetaDetail | null }) => withRankUrlTokens(metaResponse(body), {
+    req, region, defaults: effectiveDefaults, userConfig, configParam, scopedUser, apiKey, mdblistKey, tvdbKey: tvdbApiKey,
+  })
   const cached = await cacheGetShared<{ meta: StremioMetaDetail }>(cacheKey, ["stremio", "meta"])
-  if (cached) return metaResponse(cached)
+  if (cached) return rankedResponse(cached)
 
   try {
     const details = await getFullDetails(tmdbMediaType, tmdbId, tmdbLang, apiKey, requestSignal)
@@ -1280,7 +1286,7 @@ export async function pictoriumMeta(
     } else {
       cacheSet(cacheKey, body, ["stremio", "meta"], 60 * 1000)
     }
-    return metaResponse(body)
+    return await rankedResponse(body)
   } catch (e) {
     log.error("Meta retrieval error", { error: e instanceof Error ? e.message : String(e) })
     return metaResponse({ meta: null })
