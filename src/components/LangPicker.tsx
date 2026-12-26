@@ -1,6 +1,7 @@
 "use client"
 
 import { useState, useRef, useEffect, type ReactNode } from "react"
+import dynamic from "next/dynamic"
 import { UI_LANGUAGES } from "@/lib/utils"
 import { CHART_REGIONS, GLOBAL_REGION_CODE } from "@/lib/regions"
 import { useT } from "@/lib/contexts/TranslationContext"
@@ -8,7 +9,10 @@ import { ChevronLeft, Lock, ArrowRight, ShieldCheck } from "lucide-react"
 import { isMultiUserServer } from "@/lib/guest-guard"
 import { currentPathUuid } from "@/lib/user-token"
 import { OnboardingChecklistBody, type OnboardingChecklistBodyProps } from "@/components/OnboardingChecklistBody"
-import { PresetWizardBody } from "@/components/PresetWizard"
+
+// The wizard pulls in the whole poster preview: load it only at its own step,
+// or every visit pays for it in the first bundle.
+const PresetWizardBody = dynamic(() => import("@/components/PresetWizard").then((m) => m.PresetWizardBody), { ssr: false })
 
 /** Griglia scorrevole con sfumatura in basso finché c'è altro da scorrere:
  *  senza, l'ultima riga tagliata non dice che la lista continua. */

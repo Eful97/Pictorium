@@ -145,6 +145,9 @@ export function AppShell() {
 
 
   const [installOpen, setInstallOpen] = useState(false)
+  // Mounted at the first opening, then kept so its tab choice survives a close.
+  const [installMounted, setInstallMounted] = useState(false)
+  if (installOpen && !installMounted) setInstallMounted(true)
   const [presetWizardOpen, setPresetWizardOpen] = useState(false)
   useEffect(() => {
     const open = () => setPresetWizardOpen(true)
@@ -575,7 +578,7 @@ const tourStartStepped = wizardChecklistFor !== null && wizardChecklistFor.userI
 
         <ProxyModal isOpen={proxyOpen} onClose={() => setProxyOpen(false)} />
         {presetWizardOpen && <PresetWizardModal onClose={() => setPresetWizardOpen(false)} onCreated={() => { setPresetWizardOpen(false); openCreatedPreset() }} />}
-        <InstallModal isOpen={installOpen} onClose={() => setInstallOpen(false)} posterUrlPattern={urlPattern} posterUrlPatternImdb={urlPatternImdb} posterUrlPatternAuto={urlPatternAuto} posterUrlPatternNuvio={urlPatternNuvio} posterUrlPatternNuvioImdb={urlPatternNuvioImdb} posterUrlPatternNuvioAuto={urlPatternNuvioAuto} />
+        {installMounted && <InstallModal isOpen={installOpen} onClose={() => setInstallOpen(false)} posterUrlPattern={urlPattern} posterUrlPatternImdb={urlPatternImdb} posterUrlPatternAuto={urlPatternAuto} posterUrlPatternNuvio={urlPatternNuvio} posterUrlPatternNuvioImdb={urlPatternNuvioImdb} posterUrlPatternNuvioAuto={urlPatternNuvioAuto} />}
         <div key={view} className={view === "edit" ? "animate-view-enter" : "animate-view-enter inner-view"}>
           {view === "search" ? <SearchView /> : view === "myposters" ? <MyPostersView /> : view === "thumbnails" ? <ThumbnailsView /> : view === "orderings" ? <OrderingsView /> : view === "cataloghi" ? <CataloghiView /> : view === "community" ? <CommunityView /> : <EditView />}
         </div>
