@@ -145,7 +145,7 @@
   "ui.customRatingsHint": "Mostra la riga dei rating esterni (solo se il provider è configurato sul server).",
   "ui.customRatingEndpoint": "Endpoint provider",
   "ui.customRatingKeyHint": "La chiave API resta variabile d'ambiente sul server (mai nell'interfaccia).",
-  "ui.customRatingTest": "Test provider",
+  "ui.customRatingTest": "Prova provider",
   "ui.customRatingTesting": "Test in corso…",
   "ui.customRatingTestOk": "Provider raggiungibile ✓",
   "ui.customRatingTestErrDisabled": "Provider disabilitato (abilita PICTORIUM_CUSTOM_RATING_ENABLED)",
