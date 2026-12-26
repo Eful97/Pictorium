@@ -273,10 +273,9 @@ test.describe("Settings demo samples: search, zoom, badges", () => {
     const box = search.getByRole("textbox")
     await box.fill("casa")
     await box.press("Enter")
-    await search.getByRole("option", { name: /La casa di carta/ }).click()
     const after = await nextPreview(
       seen,
-      async () => {},
+      () => search.getByRole("option", { name: /La casa di carta/ }).click(),
       (u) => u.pathname.includes("/api/poster/tv/1399") && u.searchParams.get("demosamples") === "1",
     )
     expect(after.get("preview")).toBe("1")
