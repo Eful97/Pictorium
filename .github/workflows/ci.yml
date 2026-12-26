@@ -158,6 +158,10 @@ jobs:
         if: needs.changes.outputs.code == 'true'
       - run: npm run build
         if: needs.changes.outputs.code == 'true'
+      # The e2e suite runs `next dev`: only the built app restricts inline scripts.
+      - name: Every page must allow its own inline scripts
+        if: needs.changes.outputs.code == 'true'
+        run: node scripts/check-csp.mjs
 
   # Behavioural browser specs (settings, editor, catalogs, accessibility...):
   # everything in e2e/ except the four files with snapshots or their own job.

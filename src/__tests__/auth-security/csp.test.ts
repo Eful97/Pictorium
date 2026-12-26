@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest"
-import { buildCspHeader, cspExtraOrigins } from "@/lib/csp"
+import { createHash } from "node:crypto"
+import { buildCspHeader, cspExtraOrigins, inlineScriptHashes } from "@/lib/csp"
 
 describe("cspExtraOrigins", () => {
   it("vuoto senza env (policy invariata)", () => {
@@ -88,5 +89,23 @@ describe("buildCspHeader", () => {
     const header = buildCspHeader({ PICTORIUM_FRAME_ANCESTORS: "'self' https://embed.example", SPACE_ID: "a/b" })
     expect(header).toContain("frame-ancestors 'self' https://embed.example")
     expect(header).not.toContain("huggingface")
+  })
+})
+
+describe("inline scripts", () => {
+  const hash = (code: string) => `'sha256-${createHash("sha256").update(code).digest("base64")}'`
+
+  it("hashes each inline script once and skips external files", () => {
+    const html = `<script>a()</script><script src="/x.js" async=""></script><script id="_R_">b(\n)</script><script>a()</script>`
+    expect(inlineScriptHashes(html)).toEqual([hash("a()"), hash("b(\n)")])
+  })
+
+  it("lists the allowed scripts instead of 'unsafe-inline', for scripts only", () => {
+    const header = buildCspHeader({}, { inlineScripts: ["'nonce-abc'", hash("a()")] })
+    expect(header).toContain(`script-src 'self' 'nonce-abc' ${hash("a()")}; style-src 'self' 'unsafe-inline'`)
+  })
+
+  it("an empty list keeps the old policy: a page is never left blank", () => {
+    expect(buildCspHeader({}, { inlineScripts: [] })).toBe(buildCspHeader({}))
   })
 })

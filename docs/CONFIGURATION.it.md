@@ -69,6 +69,7 @@ Tutte le variabili usano il prefisso `PICTORIUM_*`. I vecchi nomi `POSTERIUM_*` 
 | `PICTORIUM_ALLOWED_HOSTS` | *(vuoto)* | Hostname pubblici comma-separated fidati come `X-Forwarded-Host` dal controllo same-origin (CSRF). Lascia vuoto salvo che un proxy inoltri un host diverso dall'`Host` della richiesta. |
 | `PICTORIUM_RATELIMIT_POSTER_MAX` | `200` | Budget burst del bucket rate-limit dei poster (accettati 10–10000; valori invalidi ricadono su `200`). |
 | `PICTORIUM_FRAME_ANCESTORS` | `'self'` (su HF Spaces: `'self' https://huggingface.co https://*.huggingface.co`) | Sovrascrive i `frame-ancestors` CSP. Di default solo l'istanza stessa può incorporare l'app; su HF Spaces (rilevato da `SPACE_ID`/`SPACE_HOST`) è ammessa anche la pagina dello Space su huggingface.co. Gli altri `*.hf.space` non sono mai ammessi di default. |
+| `PICTORIUM_CSP_ALLOW_INLINE` | *(vuoto)* | Con `1` torna ad ammettere qualsiasi script inline. Di default le pagine eseguono solo gli script con cui sono state compilate. Serve solo se un proxy davanti a Pictorium riscrive l'HTML e le pagine restano bianche. |
 
 ### Multi-utente
 
