@@ -41,6 +41,7 @@ export const CHANGELOG: ChangelogRelease[] = [
       { type: "perf", text: "The preset gallery loads faster after the first visit, because its thumbnails are no longer redrawn every time" },
       { type: "perf", text: "Horizontal posters and Card layouts are now created faster, with no change in how they look" },
       { type: "perf", text: "The site opens faster on the first visit, especially on slow phones, because the preset builder and the Install window now load only when you open them" },
+      { type: "perf", text: "The Docker image is about 70% smaller to download, and now runs on Node 24, which gets security updates for longer. Nothing to change in your setup" },
     ],
   },
   {
