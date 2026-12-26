@@ -30,6 +30,16 @@ export interface ChangelogRelease {
  *  (which bumps on every commit and would leave the dot permanently on). */
 export const CHANGELOG: ChangelogRelease[] = [
   {
+    version: "2.0.9",
+    date: "2026-12-26",
+    title: "Release 2.0.9",
+    items: [
+      { type: "fix", text: "In Stremio, posters from the Pictorium addon now show the new chart position as soon as the catalog reloads, without clearing the cache. Only the posters whose position changed are downloaded again" },
+      { type: "feature", text: "Preset thumbnails in Settings and on the community page now show the styles on a colorful sunset with the Pictorium logo, so presets are easier to compare" },
+      { type: "perf", text: "The preset gallery loads faster after the first visit, because its thumbnails are no longer redrawn every time" },
+    ],
+  },
+  {
     version: "2.0.8",
     date: "2026-12-26",
     title: "Release 2.0.8",
