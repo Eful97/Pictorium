@@ -518,8 +518,13 @@ test.describe("Settings demo samples: search, zoom, badges", () => {
     // "Configurazioni rapide" is collapsed by default in the Preset tab.
     const quickLooks = dialog.getByTestId("poster-style-cards-toggle")
     if ((await quickLooks.count()) > 0 && (await quickLooks.first().getAttribute("aria-expanded")) === "false") await quickLooks.first().click()
-    await dialog.getByRole("button", { name: /Essenziale/ }).click()
-    const p = await nextPreview(seen, async () => {}, (u) => u.searchParams.get("ranking") === "0")
+    // Click inside the action: the preview request leaves ~200ms later and must
+    // not slip in before the recorder position is read.
+    const p = await nextPreview(
+      seen,
+      () => dialog.getByRole("button", { name: /Essenziale/ }).click(),
+      (u) => u.searchParams.get("ranking") === "0",
+    )
     expect(p.get("ranking")).toBe("0")
     expect(seen.urls.length).toBeGreaterThan(n)
     // Server gate: no rank badge data with ranking off, samples or not.
