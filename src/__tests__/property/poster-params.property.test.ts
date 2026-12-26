@@ -9,7 +9,7 @@
  * 100 fast-check iterations per property.
  */
 import { describe, it } from "vitest"
-import fc from "fast-check"
+import * as fc from "fast-check"
 import {
   POSTER_CACHE_ALLOWLIST,
   RANK_MAX,

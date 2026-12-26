@@ -11,7 +11,11 @@ vi.mock("@/lib/upstash-kv-client", () => ({ kv: kvMock }))
 
 async function importCache() {
   vi.resetModules()
-  return await import("@/lib/cache")
+  const cache = await import("@/lib/cache")
+  // The cache loads the KV client on first use: have it ready, so the writes
+  // land within the microtasks the tests wait for.
+  await import("@/lib/upstash-kv-client")
+  return cache
 }
 
 const MIN = 60 * 1000

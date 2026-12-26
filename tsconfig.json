@@ -29,7 +29,7 @@
     },
     "types": [
       "node",
-      "@testing-library/jest-dom"
+      "@testing-library/jest-dom/vitest"
     ]
   },
   "include": [

@@ -9,7 +9,7 @@
  * 100 fast-check iterations per property.
  */
 import { describe, expect, it } from "vitest"
-import fc from "fast-check"
+import * as fc from "fast-check"
 import {
   GENERIC_CHART_COUNTRY_SLUGS,
   MAX_STREAMING_SELECTIONS,

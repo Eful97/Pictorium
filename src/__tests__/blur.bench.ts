@@ -6,7 +6,7 @@
  *
  * Budget: overhead p95 ≤ +10ms rispetto al baseline single-stage (~8-15ms).
  */
-import { bench, describe } from "vitest"
+import { describe, test } from "vitest"
 import sharp from "sharp"
 import { applyBlur } from "@/lib/blur"
 import { STD_W, STD_H, LAND_W, LAND_H } from "@/lib/image-utils"
@@ -31,27 +31,33 @@ const base = {
 }
 
 describe("applyBlur bench", () => {
-  bench("portrait 500x750", async () => {
-    await applyBlur({ ...base, posterBuf: portraitBuf, canvasW: STD_W, canvasH: STD_H })
+  test("portrait 500x750", async ({ bench }) => {
+    await bench("portrait 500x750", async () => {
+      await applyBlur({ ...base, posterBuf: portraitBuf, canvasW: STD_W, canvasH: STD_H })
+    }).run()
   })
 
-  bench("portrait 500x750 + accent tint", async () => {
-    await applyBlur({
-      ...base,
-      posterBuf: portraitBuf,
-      canvasW: STD_W,
-      canvasH: STD_H,
-      accentColor: "#E58E26",
-    })
+  test("portrait 500x750 + accent tint", async ({ bench }) => {
+    await bench("portrait 500x750 + accent tint", async () => {
+      await applyBlur({
+        ...base,
+        posterBuf: portraitBuf,
+        canvasW: STD_W,
+        canvasH: STD_H,
+        accentColor: "#E58E26",
+      })
+    }).run()
   })
 
-  bench("landscape 768x432", async () => {
-    await applyBlur({
-      ...base,
-      posterBuf: landscapeBuf,
-      canvasW: LAND_W,
-      canvasH: LAND_H,
-      blurHeight: 20,
-    })
+  test("landscape 768x432", async ({ bench }) => {
+    await bench("landscape 768x432", async () => {
+      await applyBlur({
+        ...base,
+        posterBuf: landscapeBuf,
+        canvasW: LAND_W,
+        canvasH: LAND_H,
+        blurHeight: 20,
+      })
+    }).run()
   })
 })

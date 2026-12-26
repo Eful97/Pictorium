@@ -11,7 +11,7 @@
  */
 import crypto from "node:crypto"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
-import fc from "fast-check"
+import * as fc from "fast-check"
 import { BADGE_STYLES, RANKING_BADGE_STYLES } from "@/lib/badge-styles"
 import { POSTER_LAYOUTS } from "@/lib/types"
 import type { PictoriumUserConfig } from "@/lib/config-token"
