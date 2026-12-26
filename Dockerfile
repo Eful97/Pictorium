@@ -22,6 +22,8 @@ COPY --from=source /src ./
 # generator non può contare i commit). Se assente, resta la base del package.json.
 ARG APP_VERSION
 RUN npm run build
+# npm also installs the Alpine (musl) build of sharp, which Debian cannot load.
+RUN rm -rf .next/standalone/node_modules/@img/*linuxmusl*
 
 # Slim base: about 70% less to download. The full image is only needed to build.
 FROM node:24-bookworm-slim AS runner
