@@ -62,7 +62,7 @@ jobs:
           ref: ${{ github.event.inputs.tag || github.ref }}
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
-          node-version: 22
+          node-version: 24
       # Backfilled tags older than the script skip the gate.
       - env:
           INPUT_TAG: ${{ github.event.inputs.tag || github.ref_name }}
@@ -88,7 +88,7 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           # Node 22: jsdom 30 (devDep) requires ^22.22.2 || ^24.15.0 || >=26.
-          node-version: 22
+          node-version: 24
           cache: npm
       - run: npm ci
       # Static gates on shard 1/3 only, mirroring ci.yml `fast` (one run, not
@@ -114,7 +114,7 @@ jobs:
           fetch-depth: 0
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
-          node-version: 22
+          node-version: 24
       - run: node scripts/check-commit-subjects.mjs
 
   visual:
@@ -128,7 +128,7 @@ jobs:
           fetch-depth: 0
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
-          node-version: 22
+          node-version: 24
           cache: npm
       - run: npm ci
       - run: npx playwright install --with-deps chromium
