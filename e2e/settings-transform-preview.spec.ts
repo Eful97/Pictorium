@@ -252,8 +252,13 @@ test.describe("Trasforma Verticale/Orizzontale preview-only", () => {
     const height = landSection.getByLabel("Altezza", { exact: true })
     await expect(height).toHaveValue("20")
     await height.focus()
-    for (let i = 0; i < 5; i++) await page.keyboard.press("ArrowRight")
-    p = await nextPreview(seen, async () => {}, (u) => u.searchParams.get("gradHeight") === "25")
+    p = await nextPreview(
+      seen,
+      async () => {
+        for (let i = 0; i < 5; i++) await page.keyboard.press("ArrowRight")
+      },
+      (u) => u.searchParams.get("gradHeight") === "25",
+    )
     expect(p.get("shape")).toBe("landscape")
     expect(p.get("gradHeight")).toBe("25")
 
@@ -262,8 +267,13 @@ test.describe("Trasforma Verticale/Orizzontale preview-only", () => {
     const scale = topCard.getByLabel("Scala", { exact: true })
     await expect(scale).toHaveValue("120")
     await scale.focus()
-    for (let i = 0; i < 5; i++) await page.keyboard.press("ArrowRight")
-    p = await nextPreview(seen, async () => {}, (u) => u.searchParams.get("tscale") === "125")
+    p = await nextPreview(
+      seen,
+      async () => {
+        for (let i = 0; i < 5; i++) await page.keyboard.press("ArrowRight")
+      },
+      (u) => u.searchParams.get("tscale") === "125",
+    )
     expect(p.get("tscale")).toBe("125")
 
     // Back to Portrait from the single selector: original flats, no mixing
@@ -336,8 +346,13 @@ test.describe("Trasforma Verticale/Orizzontale preview-only", () => {
     const height = landSection.getByLabel("Altezza", { exact: true })
     await expect(height).toHaveValue("20")
     await height.focus()
-    for (let i = 0; i < 5; i++) await page.keyboard.press("ArrowRight")
-    p = await nextPreview(seen, async () => {}, (u) => u.searchParams.get("gradHeight") === "25")
+    p = await nextPreview(
+      seen,
+      async () => {
+        for (let i = 0; i < 5; i++) await page.keyboard.press("ArrowRight")
+      },
+      (u) => u.searchParams.get("gradHeight") === "25",
+    )
     expect(p.get("shape")).toBe("landscape")
     expect(p.get("gradHeight")).toBe("25")
 

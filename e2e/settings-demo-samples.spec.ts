@@ -357,8 +357,11 @@ test.describe("Settings demo samples: search, zoom, badges", () => {
     const box = search.getByRole("textbox")
     await box.fill("casa")
     await box.press("Enter")
-    await search.getByRole("option", { name: /La casa di carta/ }).click()
-    await nextPreview(seen, async () => {}, (u) => u.pathname.includes("/api/poster/tv/1399"))
+    await nextPreview(
+      seen,
+      () => search.getByRole("option", { name: /La casa di carta/ }).click(),
+      (u) => u.pathname.includes("/api/poster/tv/1399"),
+    )
     await dialog.getByRole("tab", { name: "Trasforma", exact: true }).click()
     const panel = dialog.getByRole("tabpanel", { name: "Trasforma" })
     await expect(panel).toBeVisible()
