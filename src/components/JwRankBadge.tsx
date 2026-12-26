@@ -4,6 +4,7 @@ import { useEffect, useState } from "react"
 import { ArrowDown, ArrowUp, Minus, TrendingUp, Trophy } from "lucide-react"
 import { useT } from "@/lib/contexts/TranslationContext"
 import { usePSelector } from "@/lib/context"
+import { moveKeysToHeaders } from "@/lib/http"
 import { getRegionDef } from "@/lib/regions"
 import { resolveRankingSource, streamingRankingCatalogName } from "@/lib/ranking-source"
 
@@ -96,7 +97,9 @@ export function JwRankBadge({ tmdbId, type, regionCode = "IT", userId }: Props) 
     if (mdblistApiKey) keyParams.set("mdblist_key", mdblistApiKey)
     if (tvdbApiKey) keyParams.set("tvdb_key", tvdbApiKey)
     const credentials = keyParams.size ? `&${keyParams}` : ""
-    fetch(`/api/trending/rank?type=${type}&id=${tmdbId}&first=20&region=${encodeURIComponent(region.code)}${userParam}${configParam}${credentials}`, { cache: "no-store" })
+    // Keys travel as headers, never in the URL (access logs).
+    const sent = moveKeysToHeaders(`/api/trending/rank?type=${type}&id=${tmdbId}&first=20&region=${encodeURIComponent(region.code)}${userParam}${configParam}${credentials}`, undefined)
+    fetch(sent.path, { cache: "no-store", headers: sent.headers })
       .then((r) => r.json().then((data) => ({ ok: r.ok, data })))
       .then(({ ok, data }) => {
         if (!active) return

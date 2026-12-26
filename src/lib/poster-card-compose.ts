@@ -370,7 +370,7 @@ export async function composeCardLayer({
             left: 0,
           },
         ])
-        .png({ compressionLevel: 1 })
+        .png({ compressionLevel: 0 })
         .toBuffer()
     }
     cardPng = await renderCardPoster({

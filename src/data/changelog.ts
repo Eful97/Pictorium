@@ -30,6 +30,19 @@ export interface ChangelogRelease {
  *  (which bumps on every commit and would leave the dot permanently on). */
 export const CHANGELOG: ChangelogRelease[] = [
   {
+    version: "2.0.9",
+    date: "2026-12-26",
+    title: "Release 2.0.9",
+    items: [
+      { type: "fix", text: "In Stremio, posters from the Pictorium addon now show the new chart position as soon as the catalog reloads, without clearing the cache. Only the posters whose position changed are downloaded again" },
+      { type: "fix", text: "With Docker Compose, the settings listed in the configuration guide now work from the .env file. Many were ignored before, such as the Fanart.tv key, Trakt and the default badge styles. To get this, download the new docker-compose.yml too, and check your .env: settings that had no effect until now will start to apply" },
+      { type: "fix", text: "Your API keys no longer appear in web addresses when the app loads the chart position or the Stremio preview, and keys, tokens and passwords are now hidden in the addresses written to the server logs" },
+      { type: "feature", text: "Preset thumbnails in Settings and on the community page now show the styles on a colorful sunset with the Pictorium logo, so presets are easier to compare" },
+      { type: "perf", text: "The preset gallery loads faster after the first visit, because its thumbnails are no longer redrawn every time" },
+      { type: "perf", text: "Horizontal posters and Card layouts are now created faster, with no change in how they look" },
+    ],
+  },
+  {
     version: "2.0.8",
     date: "2026-12-26",
     title: "Release 2.0.8",

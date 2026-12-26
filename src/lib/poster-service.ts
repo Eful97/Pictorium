@@ -906,7 +906,7 @@ export async function generatePosterBuffer(input: GenerationInput): Promise<Buff
       if (cw <= 0 || ch <= 0) throw new Error("shadow outside canvas")
       layer.input = cx === 0 && cy === 0 && cw === w && ch === h
         ? png
-        : await sharp(png).extract({ left: cx, top: cy, width: cw, height: ch }).png().toBuffer()
+        : await sharp(png).extract({ left: cx, top: cy, width: cw, height: ch }).png({ compressionLevel: 0 }).toBuffer()
       layer.top = Math.max(0, y0)
       layer.left = Math.max(0, x0)
     } catch {

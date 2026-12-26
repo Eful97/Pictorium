@@ -136,7 +136,7 @@ export async function stackCardOverlayParts(
       { input: top.png, left: Math.round((w - top.w) / 2), top: 0 },
       { input: bottom.png, left: Math.round((w - bottom.w) / 2), top: top.h + gap },
     ])
-    .png()
+    .png({ compressionLevel: 0 })
     .toBuffer()
   return { png, w, h }
 }

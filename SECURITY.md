@@ -2,8 +2,8 @@
 
 ## Supported Versions
 
-Only the latest `main` branch is supported with security updates.
-Tagged releases receive fixes exclusively through an update to `main`
+Only the latest `master` branch is supported with security updates.
+Tagged releases receive fixes exclusively through an update to `master`
 — we do not backport patches to older tags.
 
 ## Reporting a Vulnerability
@@ -23,7 +23,7 @@ Please include:
 ## Response SLA (indicative)
 
 - Acknowledgement within **7 days**;
-- fix or mitigation on `main` within **30 days** for confirmed
+- fix or mitigation on `master` within **30 days** for confirmed
   high-severity issues, best-effort otherwise.
 
 No bug bounty is offered.

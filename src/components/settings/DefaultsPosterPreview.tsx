@@ -208,8 +208,8 @@ export interface DefaultsPreviewBuildOpts {
    * delivered URLs do. Absent/null in named spaces → byte-identical URL.
    */
   configToken?: string | null
-  /** Preset thumbnails: neutral style sample instead of the demo title. */
-  neutralSample?: boolean
+  /** Preset thumbnails: fixed badge values on the bundled neutral artwork (`true`) or on the `demoMedia` artwork (`"title"`). */
+  neutralSample?: boolean | "title"
   /** Personal/community preset thumbnail: keep the keys the preset owns (trend, genre short, award style, genre-top, overflow, watch max) instead of resetting them to factory. */
   presetOwned?: boolean
 }
@@ -242,7 +242,7 @@ export function buildDefaultsPreviewUrlFromEditor(
   // Everything else the user configured (trend arrow, genre short, award style,
   // date format, genre-top, overflow, content/network exclusions, watch max)
   // is reset to factory so it never leaks into every thumbnail.
-  if (opts.neutralSample === true) {
+  if (opts.neutralSample) {
     const owned = opts.presetOwned === true
     const landKeep: Record<string, unknown> = { ...(ed.landscape as unknown as Record<string, unknown>) }
     if (!owned) for (const k of ["badgeGenreShort", "badgeSkipAnimationGenre", "badgeSecondGenre", "awardBadgeStyle", "badgeOverflow", "watchProvidersMax"]) delete landKeep[k]
@@ -432,7 +432,7 @@ export function buildDefaultsPreviewUrlFromEditor(
       defaultRankTrend: previewIsLandscape ? ed.defaultRankTrendLandscape : ed.defaultRankTrend,
       previewFamily: opts.previewFamily ?? null,
       previewExtra,
-      neutralSample: opts.neutralSample === true,
+      neutralSample: opts.neutralSample,
     })
   return { url, shape: previewIsLandscape ? "landscape" as const : "poster" as const }
 }

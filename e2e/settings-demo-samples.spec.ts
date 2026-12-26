@@ -273,10 +273,9 @@ test.describe("Settings demo samples: search, zoom, badges", () => {
     const box = search.getByRole("textbox")
     await box.fill("casa")
     await box.press("Enter")
-    await search.getByRole("option", { name: /La casa di carta/ }).click()
     const after = await nextPreview(
       seen,
-      async () => {},
+      () => search.getByRole("option", { name: /La casa di carta/ }).click(),
       (u) => u.pathname.includes("/api/poster/tv/1399") && u.searchParams.get("demosamples") === "1",
     )
     expect(after.get("preview")).toBe("1")
@@ -357,8 +356,11 @@ test.describe("Settings demo samples: search, zoom, badges", () => {
     const box = search.getByRole("textbox")
     await box.fill("casa")
     await box.press("Enter")
-    await search.getByRole("option", { name: /La casa di carta/ }).click()
-    await nextPreview(seen, async () => {}, (u) => u.pathname.includes("/api/poster/tv/1399"))
+    await nextPreview(
+      seen,
+      () => search.getByRole("option", { name: /La casa di carta/ }).click(),
+      (u) => u.pathname.includes("/api/poster/tv/1399"),
+    )
     await dialog.getByRole("tab", { name: "Trasforma", exact: true }).click()
     const panel = dialog.getByRole("tabpanel", { name: "Trasforma" })
     await expect(panel).toBeVisible()
@@ -518,8 +520,13 @@ test.describe("Settings demo samples: search, zoom, badges", () => {
     // "Configurazioni rapide" is collapsed by default in the Preset tab.
     const quickLooks = dialog.getByTestId("poster-style-cards-toggle")
     if ((await quickLooks.count()) > 0 && (await quickLooks.first().getAttribute("aria-expanded")) === "false") await quickLooks.first().click()
-    await dialog.getByRole("button", { name: /Essenziale/ }).click()
-    const p = await nextPreview(seen, async () => {}, (u) => u.searchParams.get("ranking") === "0")
+    // Click inside the action: the preview request leaves ~200ms later and must
+    // not slip in before the recorder position is read.
+    const p = await nextPreview(
+      seen,
+      () => dialog.getByRole("button", { name: /Essenziale/ }).click(),
+      (u) => u.searchParams.get("ranking") === "0",
+    )
     expect(p.get("ranking")).toBe("0")
     expect(seen.urls.length).toBeGreaterThan(n)
     // Server gate: no rank badge data with ranking off, samples or not.
