@@ -31,7 +31,7 @@ export interface ChangelogRelease {
 export const CHANGELOG: ChangelogRelease[] = [
   {
     version: "2.0.8",
-    date: "2026-12-25",
+    date: "2026-12-26",
     title: "Release 2.0.8",
     items: [
       { type: "feature", text: "Five new layouts for episode thumbnails: Big score, Bookmark, Line, Corner and Bars, which fills ten bars in the green, yellow or red of the score. Pick one in the episode thumbnail settings. They keep the score and the filler label in the top left, away from the text Nuvio writes on the image" },
@@ -53,6 +53,7 @@ export const CHANGELOG: ChangelogRelease[] = [
       { type: "fix", text: "Changing an answer from the builder summary no longer opens an empty step or skips the layout and style questions" },
       { type: "fix", text: "The builder preview now shows the layout each choice changes, the bottom bar no longer lets content show through, and the extra badge style is asked only when a layout you picked uses it" },
       { type: "fix", text: "The builder now tells you when you have reached the limit of 20 presets, instead of saying the name is taken" },
+      { type: "fix", text: "If you limit addon hosts with PICTORIUM_PROXY_ALLOW_DOMAINS, the limit now also covers addon catalogs in configured links. Add any host you still need to the list" },
     ],
   },
   {
