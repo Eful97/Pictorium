@@ -8,13 +8,10 @@ import type { Mapping } from "@/lib/types"
 import { PosterCarousel } from "@/components/PosterCarousel"
 import { HomeHero } from "@/components/HomeHero"
 import { HomeRanking } from "@/components/HomeRanking"
-import { PerTitleBadgeEditor } from "@/components/PerTitleBadgeEditor"
 import { ConfirmDialog } from "@/components/ConfirmDialog"
 import { usePosterPreview } from "@/lib/usePosterPreview"
-import { AssetsPanel } from "@/components/edit-view/AssetsPanel"
-import { CustomizePanel } from "@/components/edit-view/CustomizePanel"
+import { AssetsPanel, CustomizePanel, PerTitleBadgeEditor, PreviewPanel, preloadEditorPanels } from "@/components/edit-view/lazy-panels"
 import { MobileHeader } from "@/components/edit-view/MobileHeader"
-import { PreviewPanel } from "@/components/edit-view/PreviewPanel"
 import { ProfileGate } from "@/components/edit-view/ProfileGate"
 import { StremioTestModal, useCopiedFlag } from "@/components/edit-view/StremioTestModal"
 import { WelcomePanel } from "@/components/edit-view/WelcomePanel"
@@ -113,6 +110,13 @@ export default function EditView() {
     setSelectedLogo(null)
     setPreviewId(null)
   }, [pendingRemove, removeMapping, setSelected, setPreviewPoster, setSelectedLogo, setPreviewId])
+
+  // Once the home page has settled, fetch the editor so the first title opens
+  // without a wait.
+  useEffect(() => {
+    const timer = setTimeout(preloadEditorPanels, 3000)
+    return () => clearTimeout(timer)
+  }, [])
 
   const searchBar = useRecentSearchBar()
   const { copied, copy } = useCopiedFlag()

@@ -372,3 +372,10 @@ vi.mock("@/lib/i18n", async (importOriginal) => {
     BADGE_KEY_PREFIX: "__",
   }
 })
+
+// The editor panels load lazily in the app; tests render them in place, so
+// they stay synchronous and never wait for a chunk.
+vi.mock("@/components/edit-view/lazy-panels", async () => ({
+  ...(await import("@/components/edit-view/editor-panels")),
+  preloadEditorPanels: () => {},
+}))
