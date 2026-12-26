@@ -1,7 +1,8 @@
 import type { NextRequest } from "next/server"
 import { fetchAddonRanking } from "@/lib/addon-ranking"
 import { ANIME_RANK_MAX, isAutomaticTrendRank } from "@/lib/badge-priority"
-import { familySlotKey, pinChartFamily, type ChartFamilyPin } from "@/lib/chart-generation"
+import { familySlotKey, isChartFamilyGated, pinChartFamily, type ChartFamilyInput, type ChartFamilyPin } from "@/lib/chart-generation"
+import { ensureFreshChartFamily } from "@/lib/chart-renewal"
 import type { PictoriumUserConfig } from "@/lib/config-token"
 import { fetchCustomRankingTop20, findRankingCustomCatalog } from "@/lib/custom-ranking"
 import { createLogger } from "@/lib/logger"
@@ -25,14 +26,19 @@ import { streamingRankingCoordinates, streamingRankingItemsFromPin } from "@/lib
  * /meta) still carries the current ranks. Fail-open: an unknown source leaves
  * the URL untouched.
  *
- * Chart families are only READ here (a request never refreshes families it
- * does not serve). When the saved chart predates the current slot, the poster
- * itself refreshes it and may paint a newer rank: the token then carries the
- * slot, so that image never sits under a URL reused by a later rank.
+ * A chart saved in a previous slot is refreshed here first, as the poster
+ * preflight would do moments later: otherwise every cover of the first catalog
+ * after a slot change gets a provisional URL and is downloaded twice. When the
+ * refresh fails or outlasts its budget the poster may still paint a newer rank:
+ * the token then carries the slot, so that image never sits under a URL reused
+ * by a later rank. A chart never published is left to the poster.
  */
 export const RANK_URL_PARAM = "rc"
 
 const BUDGET_MS = 1500
+/** Below BUDGET_MS, so a slow refresh still leaves the saved chart usable. */
+const REFRESH_BUDGET_MS = 1200
+const REFRESH_POLL_MS = 150
 const POSTER_PATH_RE = /^\/api\/poster\/(movie|tv|series)\/(\d+)$/
 const POSTER_FIELDS = ["poster", "landscapePoster", "banner"] as const
 
@@ -67,6 +73,29 @@ function staleSlot(pin: ChartFamilyPin, family: string): string | undefined {
   return pin.id < slot ? slot : undefined
 }
 
+/**
+ * Saved chart of a family, refreshed when it predates the current slot. Home
+ * screens open many catalogs at once and only one request owns the refresh:
+ * the others wait for its publication instead of emitting provisional URLs.
+ */
+async function currentPin(input: ChartFamilyInput): Promise<ChartFamilyPin> {
+  const saved = await pinChartFamily(input)
+  if (!saved.snapshot || !staleSlot(saved, input.family)) return saved
+  const signal = AbortSignal.timeout(REFRESH_BUDGET_MS)
+  const refresh = async (): Promise<ChartFamilyPin> => {
+    let pin = await ensureFreshChartFamily({ ...input, tmdbLang: input.regionLang, signal, prePin: saved })
+    while (staleSlot(pin, input.family) && !signal.aborted && !(await isChartFamilyGated(input))) {
+      await new Promise((resolve) => setTimeout(resolve, REFRESH_POLL_MS))
+      pin = await pinChartFamily(input)
+    }
+    return pin.snapshot ? pin : saved
+  }
+  const expired = new Promise<ChartFamilyPin>((resolve) => {
+    signal.addEventListener("abort", () => resolve(saved), { once: true })
+  })
+  return Promise.race([refresh().catch(() => saved), expired])
+}
+
 function topRanks(rows: Iterable<{ tmdbId?: number | null; rank: number }>): Map<number, number> {
   const out = new Map<number, number>()
   for (const { tmdbId, rank } of rows) {
@@ -87,7 +116,7 @@ async function trendRanks(ctx: RankUrlContext, slot: Slot, signal: AbortSignal):
   if (source.kind === "streaming") {
     const coords = streamingRankingCoordinates(source.catalogId)
     if (!coords) return {}
-    const pin = await pinChartFamily({ regionCode: coords.regionCode, regionLang: coords.regionLang, family: coords.family })
+    const pin = await currentPin({ regionCode: coords.regionCode, regionLang: coords.regionLang, family: coords.family })
     return pin.snapshot
       ? { trend: topRanks(streamingRankingItemsFromPin(pin, slot, coords).items), trendStale: staleSlot(pin, coords.family) }
       : {}
@@ -112,13 +141,13 @@ async function trendRanks(ctx: RankUrlContext, slot: Slot, signal: AbortSignal):
   // Unsupported pair: the poster paints no rank either.
   if (mode !== "charts" && ctx.region.code === GLOBAL_REGION_CODE) return { trend: new Map() }
   const family = `jw:${slot}:${mode}`
-  const pin = await pinChartFamily({ regionCode: ctx.region.code, regionLang: ctx.region.lang, family })
+  const pin = await currentPin({ regionCode: ctx.region.code, regionLang: ctx.region.lang, family })
   return pin.snapshot ? { trend: topRanks(pin.snapshot.rows), trendPin: pin, trendStale: staleSlot(pin, family) } : {}
 }
 
 async function animeRanks(ctx: RankUrlContext, slot: Slot): Promise<Pick<SlotRanks, "anime" | "animeStale">> {
   const family = `anime:${slot}`
-  const pin = await pinChartFamily({
+  const pin = await currentPin({
     regionCode: ctx.region.code, regionLang: ctx.region.lang, mdblistKey: ctx.mdblistKey || undefined, family,
   })
   // Anime rank = row position (same as the poster preflight).

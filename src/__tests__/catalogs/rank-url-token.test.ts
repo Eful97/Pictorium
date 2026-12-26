@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest"
 import { NextRequest } from "next/server"
-import { familySlotKey, pinChartFamily, type ChartFamilyPin } from "@/lib/chart-generation"
+import { familySlotKey, isChartFamilyGated, pinChartFamily, type ChartFamilyPin } from "@/lib/chart-generation"
+import { ensureFreshChartFamily } from "@/lib/chart-renewal"
 import { normalizePosterCacheParams } from "@/lib/poster-runtime-cache"
 import { withRankUrlTokens, type RankUrlContext } from "@/lib/rank-url-token"
 import { getRegionDef } from "@/lib/regions"
@@ -9,6 +10,11 @@ import { getServerDefaults } from "@/lib/server-defaults"
 vi.mock("@/lib/chart-generation", async (orig) => ({
   ...(await orig<typeof import("@/lib/chart-generation")>()),
   pinChartFamily: vi.fn(),
+  isChartFamilyGated: vi.fn(),
+}))
+vi.mock("@/lib/chart-renewal", async (orig) => ({
+  ...(await orig<typeof import("@/lib/chart-renewal")>()),
+  ensureFreshChartFamily: vi.fn(),
 }))
 
 const ORIGIN = "https://example.com"
@@ -37,7 +43,12 @@ async function run(posters: string[]): Promise<string[]> {
 const rc = (url: string) => new URL(url).searchParams.get("rc")
 
 describe("rank version in poster URLs (rc=)", () => {
-  beforeEach(() => { vi.mocked(pinChartFamily).mockReset() })
+  beforeEach(() => {
+    vi.mocked(pinChartFamily).mockReset()
+    vi.mocked(isChartFamilyGated).mockReset().mockResolvedValue(true)
+    // Default: the refresh fails and the saved chart is kept.
+    vi.mocked(ensureFreshChartFamily).mockReset().mockImplementation(async (i) => i.prePin!)
+  })
 
   it("changes only the URLs of the titles whose rank moved", async () => {
     const list = [1, 2, 3, 99].map((id) => poster(id))
@@ -75,6 +86,36 @@ describe("rank version in poster URLs (rc=)", () => {
     expect(await run([poster(1)])).toEqual([poster(1)])
     charts({ "jw:movie:charts": [{ tmdbId: 1, rank: 4 }] })
     expect((await run([poster(1)])).map(rc)).toEqual(["4ax"])
+  })
+
+  it("refreshes a chart from a previous slot before versioning the URLs", async () => {
+    charts({ "jw:movie:charts": [{ tmdbId: 1, rank: 14 }, { tmdbId: 2, rank: 3 }], "anime:movie": [] }, "20200101-00")
+    vi.mocked(ensureFreshChartFamily).mockImplementation(async ({ family }) =>
+      pin(family === "anime:movie" ? [] : [{ tmdbId: 1, rank: 15 }, { tmdbId: 2, rank: 3 }], familySlotKey(family)))
+    expect((await run([poster(1), poster(2)])).map(rc)).toEqual(["15", "3"])
+    expect(ensureFreshChartFamily).toHaveBeenCalledTimes(2)
+  })
+
+  it("waits for the chart another request is refreshing", async () => {
+    vi.mocked(isChartFamilyGated).mockResolvedValue(false)
+    let reads = 0
+    vi.mocked(pinChartFamily).mockImplementation(async ({ family }) => {
+      if (family === "anime:movie") return pin([], familySlotKey(family))
+      return ++reads === 1 ? pin([{ tmdbId: 1, rank: 14 }], "20200101-00") : pin([{ tmdbId: 1, rank: 15 }], familySlotKey(family))
+    })
+    expect((await run([poster(1)])).map(rc)).toEqual(["15"])
+  })
+
+  it("keeps the saved rank, marked, when the refresh outlasts its budget", async () => {
+    charts({ "jw:movie:charts": [{ tmdbId: 1, rank: 14 }], "anime:movie": [] }, "20200101-00")
+    vi.mocked(ensureFreshChartFamily).mockImplementation(() => new Promise(() => {}))
+    expect((await run([poster(1)])).map(rc)).toEqual([`14s${familySlotKey("jw:movie:charts")}`])
+  })
+
+  it("does not refresh current or never published charts", async () => {
+    charts({ "jw:movie:charts": [{ tmdbId: 1, rank: 14 }] })
+    await run([poster(1)])
+    expect(ensureFreshChartFamily).not.toHaveBeenCalled()
   })
 
   it("does not reuse a plain URL while the saved chart is from a previous slot", async () => {

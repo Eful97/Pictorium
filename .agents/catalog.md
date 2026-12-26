@@ -570,9 +570,12 @@ nella cache key/ETag (`pr<provider>`); nessuna chiave/namespace nei log.
   badge classifica: `/catalog` e `/meta` aggiungono ai poster propri un codice
   del rank dipinto (`14`, `14u` con freccia, `0a3` anime, `0` = fuori
   classifica, `x` = fonte ignota, `s<slot>` = classifica salvata dello slot
-  precedente, che sarà il poster a rinnovare; qui le famiglie si leggono e basta), così cambiano URL solo le copertine il cui
-  rank è cambiato. Letto dalle stesse fonti del preflight poster e applicato
-  DOPO la cache del body. Il renderer lo ignora (fuori da
+  precedente che non si è riusciti a rinnovare entro 1,2 s: la rinnoverà il
+  poster). Una classifica di uno slot vecchio viene rinnovata qui PRIMA di
+  scrivere gli URL (chi non ha il lease aspetta la pubblicazione), altrimenti
+  la prima apertura dopo il cambio slot riscarica tutte le copertine due volte.
+  Così cambiano URL solo le copertine il cui rank è cambiato. Letto dalle
+  stesse fonti del preflight poster e applicato DOPO la cache del body. Il renderer lo ignora (fuori da
   `POSTER_CACHE_ALLOWLIST`, nessuna frammentazione della cache server): NON è
   `rk=`, che impone il rank. Nessuna fonte disponibile, ranking OFF o rank
   manuale = URL invariato. I template (custom URL) sono scritti da altri
