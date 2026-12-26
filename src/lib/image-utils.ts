@@ -70,7 +70,7 @@ export async function pillarboxLandscapeBase(portraitBuf: Buffer): Promise<Buffe
   const fg = await sharp(portraitBuf).resize(fw, LAND_H, { fit: "fill" }).toBuffer()
   return sharp(bg)
     .composite([{ input: fg, left: Math.round((LAND_W - fw) / 2), top: 0 }])
-    .png({ compressionLevel: 1 })
+    .png({ compressionLevel: 0 })
     .toBuffer()
 }
 
@@ -123,7 +123,7 @@ export async function cropBackdropToPortrait(
  * Per le altre dimensioni la geometria resta identica (cover, focus
  * `centre`): cambia solo il codec dell'intermedio, lossless (PNG) invece del
  * JPEG q80, così non si aggiunge alcuna generazione lossy. Il livello di
- * compressione è basso apposta: l'intermedio è di passaggio, conta la
+ * compressione è zero apposta: l'intermedio si riapre subito, conta la
  * velocità, non la dimensione.
  */
 export async function fitPortraitBase(buf: Buffer): Promise<Buffer> {
@@ -131,7 +131,7 @@ export async function fitPortraitBase(buf: Buffer): Promise<Buffer> {
   if (meta.width === STD_W && meta.height === STD_H) return buf
   return sharp(buf)
     .resize(STD_W, STD_H, { fit: "cover", position: "centre" })
-    .png({ compressionLevel: 1 })
+    .png({ compressionLevel: 0 })
     .toBuffer()
 }
 
@@ -147,7 +147,7 @@ export async function fitLandscapeBase(buf: Buffer): Promise<Buffer> {
   if (meta.width === LAND_W && meta.height === LAND_H) return buf
   return sharp(buf)
     .resize(LAND_W, LAND_H, { fit: "cover", position: "centre" })
-    .png({ compressionLevel: 1 })
+    .png({ compressionLevel: 0 })
     .toBuffer()
 }
 

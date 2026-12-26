@@ -1466,12 +1466,12 @@ async function fitCardProviderContain(
     const outH = Math.max(1, Math.round(h * scale))
     if (outW === w && outH === h) {
       // No-op path: return the resolved bytes untouched (no re-encode).
-      const png = await sharp(buf).png().toBuffer()
+      const png = await sharp(buf).png(INTERMEDIATE_PNG).toBuffer()
       return { png, w: outW, h: outH }
     }
     const png = await sharp(buf)
       .resize(outW, outH)
-      .png()
+      .png(INTERMEDIATE_PNG)
       .toBuffer()
     return { png, w: outW, h: outH }
   } catch {
@@ -1503,7 +1503,7 @@ async function fitLogoContain(
     const outH = Math.max(1, Math.floor(h * scale))
     const png = await sharp(buf)
       .resize(outW, outH, { fit: "inside", withoutEnlargement: true })
-      .png()
+      .png(INTERMEDIATE_PNG)
       .toBuffer()
     return { png, w: outW, h: outH }
   } catch {
