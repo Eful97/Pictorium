@@ -37,6 +37,7 @@ export const CHANGELOG: ChangelogRelease[] = [
       { type: "fix", text: "In Stremio, posters from the Pictorium addon now show the new chart position as soon as the catalog reloads, without clearing the cache. Only the posters whose position changed are downloaded again" },
       { type: "feature", text: "Preset thumbnails in Settings and on the community page now show the styles on a colorful sunset with the Pictorium logo, so presets are easier to compare" },
       { type: "perf", text: "The preset gallery loads faster after the first visit, because its thumbnails are no longer redrawn every time" },
+      { type: "perf", text: "Horizontal posters and Card layouts are now created faster, with no change in how they look" },
     ],
   },
   {
