@@ -201,7 +201,8 @@ describe("builder: genre family forces a preview-only standard layout", () => {
   })
 })
 
-describe("SettingsPanel: Fresh genre-style interaction previews standard, stages nothing", () => {
+// Full panel renders: about 2s on a normal CI runner, past the 5s default on a slow one.
+describe("SettingsPanel: Fresh genre-style interaction previews standard, stages nothing", { timeout: 15_000 }, () => {
   it("pointer click on genre style previews layout=standard + chosen bs, no save, Save keeps fresh delivery", async () => {
     localStorage.setItem(
       "badgeDefaults",
