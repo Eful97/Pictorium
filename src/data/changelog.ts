@@ -42,6 +42,7 @@ export const CHANGELOG: ChangelogRelease[] = [
       { type: "perf", text: "Horizontal posters and Card layouts are now created faster, with no change in how they look" },
       { type: "perf", text: "The site opens faster, especially on slow phones, because the home page no longer waits for the editor, the preset builder and the Install window" },
       { type: "perf", text: "The Docker image is about 70% smaller to download, and now runs on Node 24, which gets security updates for longer. Nothing to change in your setup" },
+      { type: "fix", text: "About 60 interface texts that were still in English are now translated in the other languages, such as image quality, episode thumbnails and the setup guide" },
     ],
   },
   {
