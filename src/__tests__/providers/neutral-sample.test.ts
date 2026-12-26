@@ -12,6 +12,7 @@ import { neutralSampleBase, neutralSampleLogo } from "@/lib/neutral-sample-asset
 describe("neutral style sample", () => {
   it("is accepted only on top of accepted demo samples with the exact value", () => {
     expect(isNeutralSampleRequest({ demoSamples: true, flag: "neutral" })).toBe(true)
+    expect(isNeutralSampleRequest({ demoSamples: true, flag: "title" })).toBe(true)
     expect(isNeutralSampleRequest({ demoSamples: false, flag: "neutral" })).toBe(false)
     expect(isNeutralSampleRequest({ demoSamples: true, flag: "x" })).toBe(false)
     expect(isNeutralSampleRequest({ demoSamples: true, flag: null })).toBe(false)
@@ -31,10 +32,20 @@ describe("neutral style sample", () => {
     expect(buildDefaultsPreviewUrl(base)).not.toContain("sample=")
   })
 
+  it("the neutral URL ignores the demo title, the title sample keeps it", () => {
+    const base = { tmdbKey: "", userId: null, lang: "it" } as unknown as Parameters<typeof buildDefaultsPreviewUrl>[0]
+    const demoMedia = { mediaType: "tv" as const, id: 1399, title: "X" }
+    expect(buildDefaultsPreviewUrl({ ...base, demoMedia, neutralSample: true })).toBe(buildDefaultsPreviewUrl({ ...base, neutralSample: true }))
+    const title = buildDefaultsPreviewUrl({ ...base, demoMedia, neutralSample: "title" })
+    expect(title).toContain("/api/poster/tv/1399?")
+    expect(title).toContain("sample=title")
+  })
+
   it("garbage values never split the cache key", () => {
     const keep = normalizePosterCacheParams(new URLSearchParams("sample=neutral"))
     const drop = normalizePosterCacheParams(new URLSearchParams("sample=evil"))
     expect(keep.get("sample")).toBe("neutral")
+    expect(normalizePosterCacheParams(new URLSearchParams("sample=title")).get("sample")).toBe("title")
     expect(drop.has("sample")).toBe(false)
   })
 

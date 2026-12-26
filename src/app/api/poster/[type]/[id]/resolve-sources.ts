@@ -23,9 +23,12 @@ import { cachedImageBytes } from "@/lib/image-bytes-cache"
 import { timedFetch, readResponseBodyCapped } from "@/lib/outbound-stats"
 import { createLogger } from "@/lib/logger"
 import {
+  DEMO_SAMPLE_NETWORK,
+  NEUTRAL_SAMPLE_FLAG,
   NEUTRAL_SAMPLE_GENRE,
   NEUTRAL_SAMPLE_MOVIE_DATE,
   NEUTRAL_SAMPLE_RATING,
+  NEUTRAL_SAMPLE_TITLE_VALUE,
   NEUTRAL_SAMPLE_TV_DATE,
 } from "@/lib/demo-samples"
 import { NEUTRAL_SAMPLE_LOGO_PATH, NEUTRAL_SAMPLE_POSTER_PATH, neutralSampleBase, neutralSampleLogo } from "@/lib/neutral-sample-assets"
@@ -149,10 +152,11 @@ export function resolveQuerySources(
 
 /**
  * Ramo campione neutro (`sample=neutral`, solo preview con demo samples):
- * miniature degli stili. Solo poster/logo/sfondo vengono dal titolo di
- * riferimento (stesso ramo automatico dell'anteprima principale); genere, anno,
- * voto e gli altri badge sono fissi. Senza chiave o con TMDB giù: base neutra
- * generata e logo Pictorium dal bundle (mai 404/503).
+ * miniature degli stili. Genere, anno, voto e gli altri badge sono fissi; base
+ * neutra generata e logo Pictorium dal bundle, senza rete. Con `sample=title`
+ * poster/logo/sfondo vengono invece dal titolo richiesto (stesso ramo automatico
+ * dell'anteprima principale); senza chiave o con TMDB giù torna alla base neutra
+ * (mai 404/503).
  */
 export async function resolveNeutralSampleSources(
   ctx: SourceResolutionContext,
@@ -165,11 +169,14 @@ export async function resolveNeutralSampleSources(
   titleMeta.voteAverage = NEUTRAL_SAMPLE_RATING
   if (mediaType === "tv") titleMeta.firstAirDate = NEUTRAL_SAMPLE_TV_DATE
   else titleMeta.releaseDate = NEUTRAL_SAMPLE_MOVIE_DATE
+  // Già valorizzato qui: con i network vuoti la preparazione della base
+  // richiederebbe i dettagli del titolo a TMDB (vedi prepareRenderBase).
+  titleMeta.tmdbNetworks = [DEMO_SAMPLE_NETWORK.name]
   const result = {
     showBadges: req.nextUrl.searchParams.get("badges") !== "0",
     rankingBadges: req.nextUrl.searchParams.get("ranking") !== "0",
   }
-  if (ctx.effTmdbKey) {
+  if (ctx.effTmdbKey && ctx.hardenedParams.get(NEUTRAL_SAMPLE_FLAG) === NEUTRAL_SAMPLE_TITLE_VALUE) {
     // Copie usa-e-getta: i metadati reali del titolo non devono mai passare.
     const probe = { ...artwork }
     await resolveAutoSources({ ...ctx, mapping: null, queryLogo: null, queryBackdrop: null, queryPortraitBase: null, skipRating: true }, probe, { ...titleMeta })

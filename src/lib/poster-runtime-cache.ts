@@ -256,10 +256,10 @@ export function normalizePosterCacheParams(
   if (demosamples !== null && demosamples !== "1") {
     params.delete("demosamples")
   }
-  // sample: solo "neutral" (campione neutro delle miniature preset); garbage
+  // sample: solo "neutral" / "title" (miniature preset); garbage
   // collassa sull'assenza, che rende identico (niente avvelenamento chiave).
   const sample = params.get("sample")
-  if (sample !== null && sample !== "neutral") {
+  if (sample !== null && sample !== "neutral" && sample !== "title") {
     params.delete("sample")
   }
   // presample: stesso trattamento (solo "1"; preview + demosamples).

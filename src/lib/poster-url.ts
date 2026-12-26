@@ -1069,9 +1069,11 @@ export interface DefaultsPreviewParams {
    *  Informazioni family shows a pertinent sample even when the demo title has
    *  no real informational badge. Absent = genuine data path. */
   previewExtra?: string | null
-  /** Preset thumbnails only: style sample (`sample=neutral`: demo title
-   *  artwork, fixed badge values). Absent = the demo title's real data. */
-  neutralSample?: boolean
+  /** Preset thumbnails only: style sample with fixed badge values. `true` =
+   *  bundled neutral artwork (`sample=neutral`, demo title ignored so the URL
+   *  never changes with it); `"title"` = artwork of `demoMedia`
+   *  (`sample=title`). Absent = the demo title's real data. */
+  neutralSample?: boolean | "title"
 }
 
 export const DEFAULTS_PREVIEW_DEMO_MEDIA = {
@@ -1148,7 +1150,7 @@ export function buildDefaultsPreviewUrl(bp: DefaultsPreviewParams): string {
   // Demo samples (Settings preview only): la route applica campioni dimostrativi
   // ai soli dati assenti, mai a Stremio/editor (builder dedicati intatti).
   const params: string[] = [`rv=${RENDER_VERSION}`, "preview=1", "demosamples=1"]
-  if (bp.neutralSample) params.push("sample=neutral")
+  if (bp.neutralSample) params.push(bp.neutralSample === "title" ? "sample=title" : "sample=neutral")
   if (bp.tmdbKey) params.push(`api_key=${encodeURIComponent(bp.tmdbKey)}`)
   if (bp.userId) params.push(`u=${encodeURIComponent(bp.userId)}`)
   // Device config (profileless spaces): the ranking source selection and the
@@ -1446,7 +1448,7 @@ export function buildDefaultsPreviewUrl(bp: DefaultsPreviewParams): string {
   params.push(`bov=${bp.defaultBadgeOverflow === "hide" ? "hide" : "move"}`)
 
   const qs = "?" + params.join("&")
-  const demo = resolveDemoMedia(bp.demoMedia)
+  const demo = resolveDemoMedia(bp.neutralSample === true ? null : bp.demoMedia)
   return `${getDomain()}/api/poster/${demo.mediaType}/${demo.id}${qs}`
 }
 

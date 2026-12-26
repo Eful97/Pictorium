@@ -113,7 +113,7 @@ function PresetCarousel({ shape, saved, status, onRetry, onApply }: {
             : null,
           previewShape: shape,
           previewFamily: null,
-          neutralSample: true,
+          neutralSample: "title",
           presetOwned: !readyPin,
         },
       ).url

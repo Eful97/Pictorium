@@ -20,7 +20,7 @@ import {
 import { type EffectiveAccentMeta } from "@/lib/effective-accent"
 import { resolveFinalRankWithListContext, sanitizePortraitBaseBackdropPath } from "@/lib/poster-params-hardening"
 import { PRE_SAMPLE_FLAG } from "@/lib/pre-effects"
-import { AWARD_SAMPLE_FLAG, DEMO_SAMPLE_AWARD, DEMO_SAMPLE_RANK, NEUTRAL_SAMPLE_FLAG, isNeutralSampleRequest } from "@/lib/demo-samples"
+import { AWARD_SAMPLE_FLAG, DEMO_SAMPLE_AWARD, DEMO_SAMPLE_RANK, NEUTRAL_SAMPLE_FLAG, NEUTRAL_SAMPLE_VALUE, isNeutralSampleRequest } from "@/lib/demo-samples"
 import {
   STD_H,
   hashKey,
@@ -1000,6 +1000,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<RouteP
     // 10–11. ETag, cap alla scrittura, cache e risposta (finalize.ts).
     return await finalizePosterRender({
       mediaType, tmdbId, startTime, mapping, isPreview, isConditional, ifNoneMatch, isLive,
+      cacheablePreview: neutralSample && hardenedParams.get(NEUTRAL_SAMPLE_FLAG) === NEUTRAL_SAMPLE_VALUE,
       cacheKey, mappingTag, outputFormat, needsVariant, dynamicPoster, dynamicDayBucket, dynamicCutTtlMs, customRatingConfig,
       titleMeta, finalRank, imdbTop250, applyPreRelease, applyPreBeige, useSeparate, bottomActive, sepItems, ephemeralTtl,
       effectiveImmutable, effectiveTtlSec, cappedTtlMs, policyBaseMs, factExpiresAtMs, factCappedWrite, genInput, composited,
