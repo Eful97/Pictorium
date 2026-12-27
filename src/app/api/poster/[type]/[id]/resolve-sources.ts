@@ -394,9 +394,9 @@ export async function resolveAutoSources(
       && !sessionData?.includesOriginalLang
     const baseLangs = posterImageLanguages(preferredLanguage, titleLang)
     // The session cache is keyed by poster language: images fetched for another
-    // title language must not be reused (a missing or an extra language would
-    // change the artwork picked below).
-    const cacheTitleLangMatches = (sessionData?.imageLangs ?? posterImageLanguages(preferredLanguage, preferredLanguage)) === baseLangs
+    // title language must not be reused. Even with the same base languages, the
+    // original one is added depending on the title language.
+    const cacheTitleLangMatches = (sessionData?.titleLang ?? preferredLanguage) === titleLang
     if (sessionData?.details && sessionData.images && !cacheNeedsOriginalMissing && cacheTitleLangMatches) {
       details = sessionData.details
       images = sessionData.images
@@ -435,7 +435,7 @@ export async function resolveAutoSources(
           .then((withOrig) => { includesOriginalLang = true; return withOrig })
           .catch(() => imgs)
         : imgs
-      setTMDBSessionCache(mediaType, tmdbId, preferredLanguage, { details: det, images, externalIds: extIds, includesOriginalLang, imageLangs: baseLangs })
+      setTMDBSessionCache(mediaType, tmdbId, preferredLanguage, { details: det, images, externalIds: extIds, includesOriginalLang, titleLang })
     }
     // Candidato sfondo per il ramo landscape: backdrop principale TMDB,
     // poi il primo backdrops di /images (già 16:9 nativi).

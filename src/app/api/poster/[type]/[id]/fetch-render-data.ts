@@ -174,11 +174,14 @@ export async function fetchRenderData(
   // `mapVersion` (`:mu<updatedAt>`), and an explicit `?lang=` is already in
   // `cacheParams`; the same `posterPath` + rest therefore cannot serve
   // suppressed and unsuppressed bytes from one entry.
+  // With a separate title language, the current base can still be a printed
+  // poster from the previous choice until the next rotation: any recorded one counts.
+  const printedBaseLang = rotationSelectedLang === sessionLang ? rotationSelectedLang : null
   if (
     !isLandscape
     && !effectiveCustomUrl
     && artwork.mappingPortraitBackdropPath === null
-    && isRotatedNonCleanPoster(mapping, artwork.posterPath, rotationSelectedLang)
+    && isRotatedNonCleanPoster(mapping, artwork.posterPath, printedBaseLang)
   ) {
     artwork.logoPath = null
     artwork.logoPathBuffer = null
