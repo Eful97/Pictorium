@@ -374,9 +374,7 @@
   "ui.badgeFrameUseGlobal": "השתמש במסגרת הגלובלית",
   "ui.logoFrameAlignUp": "הזז את הלוגו למעלה",
   "ui.logoFrameAlignDown": "הזז את הלוגו למטה",
-
   "ui.badgeFrameAlignUp": "הזזה למעלה בתוך המסגרת",
-
   "ui.badgeFrameAlignDown": "הזזה למטה בתוך המסגרת",
   "ui.badgeFrameReset": "שחזור לאוטומטי",
   "ui.topBadgeAnchor": "מיקום תג הדירוג",
@@ -1120,7 +1118,6 @@
   "ui.notchInchiostro": "דיו",
   "ui.notchSfumato": "מעבר גרדיאנט",
   "ui.editoriale": "עריכתי",
-
   "ui.credits": "Credits",
   "ui.costola": "שדרת ספר",
   "ui.sepRings": "טבעות",
@@ -1177,13 +1174,9 @@
   "ui.keyDeactivated": "מפתח {provider} הושבת.",
   "ui.keyReactivated": "מפתח {provider} הופעל מחדש.",
   "ui.userKeysDisabled": "מושבת",
-  "ui.userUnlockTitle": "המפתח האישי שלך",
   "ui.userUnlockOpen": "כניסה",
-  "ui.userUnlockDesc": "זהו מרחב אישי של מישהו אחר. יש להדביק את המפתח האישי כדי לנהל אותו.",
   "ui.userSpaceUuidLabel": "UUID של המרחב",
   "ui.userUnlockPasswordLabel": "סיסמה",
-  "ui.userUnlockUseSecret": "שימוש במפתח שחזור במקום זאת",
-  "ui.userUnlockUsePassword": "שימוש בסיסמה במקום זאת",
   "ui.userSpaceTitle": "המרחב שלי",
   "ui.userSpaceNewPw": "סיסמה חדשה (8 תווים לפחות)",
   "ui.userSpaceCurrentPw": "הסיסמה הנוכחית או מפתח השחזור",
@@ -1199,9 +1192,6 @@
   "ui.userSpaceOr": "או",
   "ui.userSpaceSecretOnce": "יש לשמור את מפתח השחזור הזה עכשיו — הוא מוצג פעם אחת בלבד. החיבור בעמוד זה כבר פעיל.",
   "ui.userSpaceOpen": "פתיחת המרחב שלי",
-  "ui.profileGateKicker": "מרחב אישי",
-  "ui.profileGateTitle": "המרחב האישי שלך",
-  "ui.profileGateDesc": "כל פרופיל שומר פוסטרים, מפתחות והגדרות בנפרד. יש ליצור את המרחב שלך או לפתוח אותו כדי לאפשר חיפוש ועורך.",
   "ui.changelogTitle": "מה חדש",
   "ui.changelogFeature": "חדש",
   "ui.changelogPerf": "ביצועים",
@@ -1241,38 +1231,14 @@
   "ui.installOtherDevice": "התקנה במכשיר אחר",
   "ui.listsPartial": "הרשימות עודכנו באופן חלקי — חלק מהספקים נכשלו, והכותרות הקודמות נשמרו",
   "ui.catalogSyncFailed": "הקטלוגים נשמרו מקומית בלבד. הסנכרון עם השרת נכשל.",
-
   "ui.hideUnreleasedMovies": "הסתר כותרים שטרם יצאו בדיגיטל",
-
   "ui.hideUnreleasedMoviesHint": "מסיר מקטלוגי Pictorium סרטים שעדיין בבתי הקולנוע או שיגיעו בקרוב, עד שיהיו זמינים לסטרימינג, להשכרה או לרכישה באזור שלך. מסיר גם סדרות שטרם עלו לשידור.",
-
-
   "ui.networkLogoHint": "מציג על הפוסטר את לוגו האולפן או הרשת (למשל Netflix, HBO) עבור כותרים שיש להם כזה.",
-
-
-
-
   "ui.topShadeHint": "מכהה את הקצה העליון של הפוסטר כדי שהדירוג והתגים הנוספים יבלטו. הגדר 0 לכיבוי.",
-
-
-
-
   "ui.logoFitHint": "כשיש לכותר לוגו, בוחר את הפוסטר שמתאים לו ביותר כדי שהלוגו לא יתנגש עם התמונה.",
-
-
   "ui.autoRotateHint": "כל 24 שעות כל כותר עובר לפוסטר או לרקע נקי (ללא טקסט) אחר מבין הזמינים לו. כותרים שמורים נשארים קבועים אלא אם מפעילים את הרוטציה בכותר עצמו.",
-
-
-
-
   "ui.repeatSetupHint": "מפעיל שוב את סיור הפתיחה. ההגדרות, המפתחות והפוסטרים שלך לא משתנים.",
-
-
-
-
   "ui.priorityNamesHint": "סדר מחדש את הקטלוגים, שנה את שמותיהם ובחר אילו יופיעו במסך הבית של Stremio.",
-
-
   "ui.addonModeHint": "ייבא קטלוג מתוסף Stremio אחר והצג אותו עם הפוסטרים של Pictorium.",
   "ui.customPreviewOnly": "תצוגה מקדימה חלקית: לא ניתן היה לטעון את כל הכותרות. יש לפתוח את הרשימה מחדש כדי לנסות שוב.",
   "ui.customGridLimit": "מוצגות עד 500 כותרות מרשימה זו.",
@@ -1344,8 +1310,6 @@
   "ui.configPresetGlassDesc": "תגי זכוכית שקופים עם טשטוש חזק ושבבי דירוג בתחתית",
   "ui.configPresetCinema": "Cinema",
   "ui.configPresetCinemaDesc": "תגים בצבע דיו כהה, טקסט מודגש ומעבר שחור עמוק",
-
-
   "ui.configPresetMono": "Mono",
   "ui.configPresetMonoDesc": "מראה מונוכרומטי שקט עם דירוגים עגולים במונו",
   "ui.configPresetUnofficialNote": "תבניות לא רשמיות, ללא קשר למותגים שהוזכרו.",
@@ -1809,5 +1773,49 @@
   "ui.thumbnailLayoutFilo": "קו",
   "ui.thumbnailLayoutAngolo": "פינה",
   "ui.thumbnailLayoutTacche": "פסים",
-  "ui.thumbnailLayoutHint": "הציון ותווית הפילר נמצאים בפינה השמאלית העליונה, הרחק מהטקסט ש-Nuvio כותב על התמונה. סגנון התגים ומיקומם אינם חלים כאן."
+  "ui.thumbnailLayoutHint": "הציון ותווית הפילר נמצאים בפינה השמאלית העליונה, הרחק מהטקסט ש-Nuvio כותב על התמונה. סגנון התגים ומיקומם אינם חלים כאן.",
+  "ui.spaceEntryTitle": "הפוסטרים שלך, במרחב שלך.",
+  "ui.spaceEntrySub": "בחרו איך סרטים וסדרות נראים ב-Stremio. בחינם וללא אימייל.",
+  "ui.spaceEntryCreate": "צרו את המרחב שלכם",
+  "ui.spaceEntryHave": "כבר יש לי מרחב",
+  "ui.spaceEntryEnter": "כניסה",
+  "ui.spaceReadyTitle": "המרחב שלך מוכן.",
+  "ui.spaceReadySub": "כבר התחברת במכשיר הזה.",
+  "ui.spaceUseAnother": "השתמש במרחב אחר",
+  "ui.spaceNewTitle": "בחרו סיסמה",
+  "ui.spaceNewSub": "פוסטרים, מפתחות והגדרות נשארים במרחב שלך, בנפרד מאלה של אחרים.",
+  "ui.spaceNewPasswordLabel": "סיסמה",
+  "ui.spacePasswordHint": "לפחות 8 תווים.",
+  "ui.spaceShow": "הצג",
+  "ui.spaceHide": "הסתר",
+  "ui.spaceExpiryNote": "מרחב שלא נעשה בו שימוש עלול להיות מוסר כדי לפנות מקום.",
+  "ui.spaceCreateSpace": "צרו מרחב",
+  "ui.spaceKeepTitle": "שמרו את פרטי הגישה",
+  "ui.spaceKeepSub": "בלי אימייל אי אפשר לשלוח אותם שוב. מפתח השחזור מוצג רק עכשיו.",
+  "ui.spaceYourAddress": "הכתובת שלך",
+  "ui.spaceDownload": "הורדה",
+  "ui.spaceCopyAll": "העתקת הכול",
+  "ui.spaceSavedDownload": "הורד. שמרו את הקובץ במקום בטוח.",
+  "ui.spaceSavedCopy": "הועתק. הדביקו אותו במקום בטוח.",
+  "ui.spaceKeepHint": "תצטרכו אותם כדי להיכנס ממכשיר אחר.",
+  "ui.spaceEnterWithoutSaving": "כניסה בלי שמירה",
+  "ui.spaceEnterTitle": "היכנסו למרחב שלכם",
+  "ui.spaceEnterSub": "נדרשת סיסמה כדי לשנות פוסטרים והגדרות.",
+  "ui.spaceLinkLabel": "כתובת או קוד המרחב",
+  "ui.spaceLinkPlaceholder": "הדביקו כאן",
+  "ui.spaceLinkIncomplete": "הכתובת הזו נראית לא שלמה. העתיקו אותה שוב מהקובץ ששמרתם.",
+  "ui.spaceForeignHost": "הכתובת הזו שייכת למופע Pictorium אחר. פתחו אותה שם.",
+  "ui.spaceForgotPassword": "שכחתם את הסיסמה?",
+  "ui.spaceUsePassword": "השתמש בסיסמה",
+  "ui.spaceRecoveryTitle": "השתמשו במפתח השחזור",
+  "ui.spaceRecoverySub": "הוא בקובץ ששמרתם כשיצרתם את המרחב.",
+  "ui.spaceRecoveryInvalid": "המפתח הזה לא נראה נכון. העתיקו אותו שוב מהקובץ.",
+  "ui.spacePasswordWrong": "סיסמה שגויה. נסו שוב.",
+  "ui.spaceAuthRateLimited": "יותר מדי ניסיונות. המתינו מעט ונסו שוב.",
+  "ui.spaceResetTitle": "בחרו סיסמה חדשה",
+  "ui.spaceResetSub": "מפתח השחזור נכון. עם סיסמה חדשה לא תצטרכו לחפש אותו.",
+  "ui.spaceSaveAndEnter": "שמירה וכניסה",
+  "ui.spaceLater": "מאוחר יותר",
+  "ui.spaceBack": "חזרה",
+  "ui.spaceNotYours": "זה לא המרחב שלך?"
 }

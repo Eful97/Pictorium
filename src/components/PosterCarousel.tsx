@@ -26,7 +26,14 @@ function shuffle<T>(arr: readonly T[]): T[] {
  *  nessuna interazione. Le immagini sono poster Pictorium PREGENERATI
  *  (`scripts/generate-poster-wall.mjs` → public/poster-wall + manifest): zero
  *  render live, che a cache fredda rallentavano i poster Stremio. */
-export function PosterCarousel() {
+export function PosterCarousel({
+  still = false,
+  className,
+}: {
+  /** Parete ferma: niente moto (schermate con campi, animazioni ridotte). */
+  still?: boolean
+  className?: string
+} = {}) {
   const rootRef = useRef<HTMLDivElement>(null)
 
   // Le 10 colonne animano ~140 immagini all'infinito: in pausa quando il
@@ -37,7 +44,7 @@ export function PosterCarousel() {
     if (!el) return
     let visible = true
     const apply = () => {
-      el.dataset.paused = !visible || document.hidden ? "true" : "false"
+      el.dataset.paused = still || !visible || document.hidden ? "true" : "false"
     }
     const io =
       typeof IntersectionObserver === "function"
@@ -61,7 +68,7 @@ export function PosterCarousel() {
       io?.disconnect()
       document.removeEventListener("visibilitychange", apply)
     }
-  }, [])
+  }, [still])
 
   // Mescolati a ogni mount e distribuiti sulle colonne.
   const columns = useMemo(() => {
@@ -72,7 +79,7 @@ export function PosterCarousel() {
   }, [])
 
   return (
-    <div ref={rootRef} className="home-stage-wall" aria-hidden="true">
+    <div ref={rootRef} className={`home-stage-wall${className ? ` ${className}` : ""}`} data-still={still || undefined} aria-hidden="true">
       <div className="poster-wall" aria-hidden="true">
         <div className="poster-wall-tilt">
           {columns.map((tiles, c) => (

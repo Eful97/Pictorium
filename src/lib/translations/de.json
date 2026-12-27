@@ -374,9 +374,7 @@
   "ui.badgeFrameUseGlobal": "Globalen Rahmen verwenden",
   "ui.logoFrameAlignUp": "Logo nach oben",
   "ui.logoFrameAlignDown": "Logo nach unten",
-
   "ui.badgeFrameAlignUp": "Im Rahmen nach oben",
-
   "ui.badgeFrameAlignDown": "Im Rahmen nach unten",
   "ui.badgeFrameReset": "Auf Automatik zurücksetzen",
   "ui.topBadgeAnchor": "Position des Rang-Badges",
@@ -1120,7 +1118,6 @@
   "ui.notchInchiostro": "Tinte",
   "ui.notchSfumato": "Verlauf",
   "ui.editoriale": "Redaktionell",
-
   "ui.credits": "Credits",
   "ui.costola": "Buchrücken",
   "ui.sepRings": "Ringe",
@@ -1177,13 +1174,9 @@
   "ui.keyDeactivated": "{provider}-Schlüssel deaktiviert.",
   "ui.keyReactivated": "{provider}-Schlüssel reaktiviert.",
   "ui.userKeysDisabled": "deaktiviert",
-  "ui.userUnlockTitle": "Dein persönlicher Schlüssel",
   "ui.userUnlockOpen": "Anmelden",
-  "ui.userUnlockDesc": "Dies ist der persönliche Bereich einer Person. Füge den persönlichen Schlüssel ein, um ihn zu verwalten.",
   "ui.userSpaceUuidLabel": "Bereichs-UUID",
   "ui.userUnlockPasswordLabel": "Passwort",
-  "ui.userUnlockUseSecret": "Stattdessen Wiederherstellungsschlüssel verwenden",
-  "ui.userUnlockUsePassword": "Stattdessen Passwort verwenden",
   "ui.userSpaceTitle": "Mein Bereich",
   "ui.userSpaceNewPw": "Neues Passwort (min. 8)",
   "ui.userSpaceCurrentPw": "Aktuelles Passwort oder Wiederherstellungsschlüssel",
@@ -1199,9 +1192,6 @@
   "ui.userSpaceOr": "or",
   "ui.userSpaceSecretOnce": "Speichere diesen Wiederherstellungsschlüssel jetzt — er wird nur einmal angezeigt. Du bist auf dieser Seite bereits angemeldet.",
   "ui.userSpaceOpen": "Meinen Bereich öffnen",
-  "ui.profileGateKicker": "Persönlicher Bereich",
-  "ui.profileGateTitle": "Dein persönlicher Bereich",
-  "ui.profileGateDesc": "Jedes Profil hält Poster, Schlüssel und Einstellungen getrennt. Erstelle oder öffne deinen Bereich, um Suche und Editor freizuschalten.",
   "ui.changelogTitle": "Neuigkeiten",
   "ui.changelogFeature": "Neu",
   "ui.changelogPerf": "Leistung",
@@ -1241,38 +1231,14 @@
   "ui.installOtherDevice": "Auf einem anderen Gerät installieren",
   "ui.listsPartial": "Listen teilweise aktualisiert; bisherige Titel bei Anbieterfehlern behalten",
   "ui.catalogSyncFailed": "Kataloge nur lokal gespeichert. Serversynchronisierung fehlgeschlagen.",
-
   "ui.hideUnreleasedMovies": "Noch nicht digital erschienene Titel ausblenden",
-
   "ui.hideUnreleasedMoviesHint": "Entfernt Filme, die noch im Kino laufen oder bevorstehen, aus den Pictorium-Katalogen, bis sie in deiner Region per Stream, Leihe oder Kauf verfügbar sind. Entfernt auch Serien, die noch nicht gestartet sind.",
-
-
   "ui.networkLogoHint": "Zeigt für Titel mit Studio- oder Senderlogo (z. B. Netflix, HBO) dieses Logo auf dem Poster.",
-
-
-
-
   "ui.topShadeHint": "Dunkelt den oberen Posterrand ab, damit Ranking und Zusatz-Badges hervorstechen. Auf 0 stellen zum Ausschalten.",
-
-
-
-
   "ui.logoFitHint": "Wenn ein Titellogo vorhanden ist, wählt es das passendste Poster, damit das Logo nicht mit dem Bild kollidiert.",
-
-
   "ui.autoRotateHint": "Alle 24 Stunden wechselt jeder Titel zu einem anderen seiner verfügbaren sauberen (textfreien) Poster oder Hintergründe. Gespeicherte Titel bleiben unverändert, solange du die Rotation nicht beim Titel selbst aktivierst.",
-
-
-
-
   "ui.repeatSetupHint": "Startet die Willkommenstour erneut. Einstellungen, Schlüssel und Poster bleiben unverändert.",
-
-
-
-
   "ui.priorityNamesHint": "Sortiere deine Kataloge neu, benenne sie um und wähle, welche auf der Stremio-Startseite erscheinen.",
-
-
   "ui.addonModeHint": "Importiere einen Katalog aus einem anderen Stremio-Addon und zeige ihn mit Pictorium-Postern an.",
   "ui.customPreviewOnly": "Teilvorschau. Liste erneut öffnen, um alle Titel zu laden.",
   "ui.customGridLimit": "Bis zu 500 Titel dieser Liste.",
@@ -1344,8 +1310,6 @@
   "ui.configPresetGlassDesc": "Durchscheinende Glas-Badges, starke Unschärfe und Bewertungs-Pillen unten",
   "ui.configPresetCinema": "Cinema",
   "ui.configPresetCinemaDesc": "Dunkle Tinten-Badges, kräftige Schrift und tiefschwarzer Verlauf",
-
-
   "ui.configPresetMono": "Mono",
   "ui.configPresetMonoDesc": "Ruhiger monochromer Look mit runden Mono-Bewertungen",
   "ui.configPresetUnofficialNote": "Inoffizielle Presets, ohne Zugehörigkeit zu den genannten Marken.",
@@ -1809,5 +1773,49 @@
   "ui.thumbnailLayoutFilo": "Linie",
   "ui.thumbnailLayoutAngolo": "Ecke",
   "ui.thumbnailLayoutTacche": "Balken",
-  "ui.thumbnailLayoutHint": "Wertung und Filler-Label sitzen oben links, abseits der Texte, die Nuvio auf das Bild schreibt. Badge-Stil und -Position gelten hier nicht."
+  "ui.thumbnailLayoutHint": "Wertung und Filler-Label sitzen oben links, abseits der Texte, die Nuvio auf das Bild schreibt. Badge-Stil und -Position gelten hier nicht.",
+  "ui.spaceEntryTitle": "Deine Poster, in deinem Bereich.",
+  "ui.spaceEntrySub": "Wähle, wie Filme und Serien in Stremio aussehen. Kostenlos und ohne E-Mail.",
+  "ui.spaceEntryCreate": "Bereich erstellen",
+  "ui.spaceEntryHave": "Ich habe schon einen Bereich",
+  "ui.spaceEntryEnter": "Betreten",
+  "ui.spaceReadyTitle": "Dein Bereich ist bereit.",
+  "ui.spaceReadySub": "Du bist auf diesem Gerät bereits angemeldet.",
+  "ui.spaceUseAnother": "Anderen Bereich nutzen",
+  "ui.spaceNewTitle": "Wähle ein Passwort",
+  "ui.spaceNewSub": "Poster, Schlüssel und Einstellungen bleiben in deinem Bereich, getrennt von allen anderen.",
+  "ui.spaceNewPasswordLabel": "Passwort",
+  "ui.spacePasswordHint": "Mindestens 8 Zeichen.",
+  "ui.spaceShow": "Anzeigen",
+  "ui.spaceHide": "Verbergen",
+  "ui.spaceExpiryNote": "Ein ungenutzter Bereich kann entfernt werden, um Platz zu machen.",
+  "ui.spaceCreateSpace": "Bereich erstellen",
+  "ui.spaceKeepTitle": "Zugangsdaten aufbewahren",
+  "ui.spaceKeepSub": "Ohne E-Mail können wir sie nicht erneut senden. Der Wiederherstellungsschlüssel wird nur jetzt angezeigt.",
+  "ui.spaceYourAddress": "Deine Adresse",
+  "ui.spaceDownload": "Herunterladen",
+  "ui.spaceCopyAll": "Alles kopieren",
+  "ui.spaceSavedDownload": "Heruntergeladen. Bewahre die Datei an einem sicheren Ort auf.",
+  "ui.spaceSavedCopy": "Kopiert. Füge sie an einem sicheren Ort ein.",
+  "ui.spaceKeepHint": "Du brauchst sie, um von einem anderen Gerät hineinzukommen.",
+  "ui.spaceEnterWithoutSaving": "Ohne Speichern betreten",
+  "ui.spaceEnterTitle": "Betritt deinen Bereich",
+  "ui.spaceEnterSub": "Das Passwort wird zum Ändern von Postern und Einstellungen benötigt.",
+  "ui.spaceLinkLabel": "Bereichsadresse oder -code",
+  "ui.spaceLinkPlaceholder": "Hier einfügen",
+  "ui.spaceLinkIncomplete": "Diese Adresse scheint unvollständig. Kopiere sie erneut aus deiner gespeicherten Datei.",
+  "ui.spaceForeignHost": "Diese Adresse gehört zu einer anderen Pictorium-Instanz. Öffne sie dort.",
+  "ui.spaceForgotPassword": "Passwort vergessen?",
+  "ui.spaceUsePassword": "Passwort verwenden",
+  "ui.spaceRecoveryTitle": "Wiederherstellungsschlüssel verwenden",
+  "ui.spaceRecoverySub": "Er steht in der Datei, die du bei der Erstellung gespeichert hast.",
+  "ui.spaceRecoveryInvalid": "Dieser Schlüssel scheint falsch. Kopiere ihn erneut aus deiner Datei.",
+  "ui.spacePasswordWrong": "Falsches Passwort. Versuche es erneut.",
+  "ui.spaceAuthRateLimited": "Zu viele Versuche. Warte einen Moment und versuche es erneut.",
+  "ui.spaceResetTitle": "Wähle ein neues Passwort",
+  "ui.spaceResetSub": "Der Wiederherstellungsschlüssel stimmt. Mit einem neuen Passwort musst du ihn nicht mehr suchen.",
+  "ui.spaceSaveAndEnter": "Speichern und betreten",
+  "ui.spaceLater": "Später",
+  "ui.spaceBack": "Zurück",
+  "ui.spaceNotYours": "Nicht dein Bereich?"
 }

@@ -7,7 +7,7 @@ import { fetchServerStatus } from "@/lib/guest-guard"
 
 const MINIMIZED_KEY_PREFIX = "pictorium_elfhosted_minimized_"
 const TOGGLE_EVENT = "pictorium:elfhosted-toggle"
-const DEPLOY_URL =
+export const ELFHOSTED_URL =
   "https://store.elfhosted.com/product/pictorium/?utm_source=pictorium-public&utm_medium=landing&utm_campaign=upgrade"
 
 export type ElfHostedScope = "desktop" | "inner" | "mobile"
@@ -130,7 +130,7 @@ export function ElfHostedMenuPanel({ onMinimize }: { onMinimize: () => void }) {
       </div>
       <ul className="mt-1.5 space-y-0.5 border-t border-white/10 pt-1">
         {/* Private-instance row: ElfHosted's Pictorium product page. */}
-        <MenuLink href={DEPLOY_URL}>{t("ui.hostedByDeploy")}</MenuLink>
+        <MenuLink href={ELFHOSTED_URL}>{t("ui.hostedByDeploy")}</MenuLink>
         <MenuLink href="https://stremio-addons-guide.elfhosted.com/">
           {t("ui.hostedByGuideLine", { guide: t("ui.hostedByGuide") })}
         </MenuLink>

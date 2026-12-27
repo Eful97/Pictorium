@@ -5,7 +5,7 @@ import Link from "next/link"
 import { Check, ChevronLeft, KeyRound, RefreshCw, TriangleAlert } from "lucide-react"
 import { t, getLang, setLang, isDictionaryLoaded } from "@/lib/i18n"
 import { loadLanguage } from "@/lib/i18n-loader"
-import { uiLangFromBrowser } from "@/lib/regions"
+
 import { APP_COMMIT, APP_VERSION } from "@/generated/app-version"
 import { currentPathUuid } from "@/lib/user-token"
 import { fetchHealth } from "@/lib/health-request"
@@ -472,7 +472,7 @@ export default function StatusPage() {
   useEffect(() => {
     let cancelled = false
     try {
-      const saved = localStorage.getItem("preferred_lang") || uiLangFromBrowser(navigator.languages)
+      const saved = localStorage.getItem("preferred_lang") || "en"
       if (saved !== getLang()) {
         // The dict loads before the commit: no fallback labels.
         if (isDictionaryLoaded(saved)) {

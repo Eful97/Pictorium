@@ -374,9 +374,7 @@
   "ui.badgeFrameUseGlobal": "全体の枠を使用",
   "ui.logoFrameAlignUp": "ロゴを上へ",
   "ui.logoFrameAlignDown": "ロゴを下へ",
-
   "ui.badgeFrameAlignUp": "フレーム内で上に移動",
-
   "ui.badgeFrameAlignDown": "フレーム内で下に移動",
   "ui.badgeFrameReset": "自動に戻す",
   "ui.topBadgeAnchor": "ランキングバッジの位置",
@@ -1120,7 +1118,6 @@
   "ui.notchInchiostro": "インク",
   "ui.notchSfumato": "グラデーション",
   "ui.editoriale": "エディトリアル",
-
   "ui.credits": "Credits",
   "ui.costola": "背表紙",
   "ui.sepRings": "リング",
@@ -1177,13 +1174,9 @@
   "ui.keyDeactivated": "{provider}キーを無効化しました。",
   "ui.keyReactivated": "{provider}キーを再有効化しました。",
   "ui.userKeysDisabled": "無効",
-  "ui.userUnlockTitle": "あなたの個人キー",
   "ui.userUnlockOpen": "ログイン",
-  "ui.userUnlockDesc": "これは個人のスペースです。管理するには個人キーを貼り付けてください。",
   "ui.userSpaceUuidLabel": "スペースUUID",
   "ui.userUnlockPasswordLabel": "パスワード",
-  "ui.userUnlockUseSecret": "代わりにリカバリーキーを使用",
-  "ui.userUnlockUsePassword": "代わりにパスワードを使用",
   "ui.userSpaceTitle": "マイスペース",
   "ui.userSpaceNewPw": "新しいパスワード（8文字以上）",
   "ui.userSpaceCurrentPw": "現在のパスワードまたはリカバリーキー",
@@ -1199,9 +1192,6 @@
   "ui.userSpaceOr": "or",
   "ui.userSpaceSecretOnce": "今すぐこのリカバリーキーを保存してください — 一度だけ表示されます。このページではすでにログインしています。",
   "ui.userSpaceOpen": "マイスペースを開く",
-  "ui.profileGateKicker": "個人スペース",
-  "ui.profileGateTitle": "あなたの個人スペース",
-  "ui.profileGateDesc": "各プロフィールはポスター、キー、設定を分離して保持します。スペースを作成または開くと、検索とエディターが使えるようになります。",
   "ui.changelogTitle": "新着情報",
   "ui.changelogFeature": "新機能",
   "ui.changelogPerf": "パフォーマンス",
@@ -1241,38 +1231,14 @@
   "ui.installOtherDevice": "別のデバイスにインストール",
   "ui.listsPartial": "リストを一部更新しました。エラー時には以前の作品を保持します",
   "ui.catalogSyncFailed": "カタログはローカルに保存されました。サーバーとの同期に失敗しました。",
-
   "ui.hideUnreleasedMovies": "デジタル配信前の作品を非表示",
-
   "ui.hideUnreleasedMoviesHint": "劇場公開中または公開予定の映画を、お住まいの地域で配信・レンタル・購入できるようになるまで Pictorium のカタログから除外します。まだ放送・配信が始まっていないシリーズも除外します。",
-
-
   "ui.networkLogoHint": "スタジオやネットワークのロゴ(例: Netflix、HBO)がある作品のポスターに、そのロゴを表示します。",
-
-
-
-
   "ui.topShadeHint": "ランキングや追加バッジが目立つよう、ポスター上端を暗くします。オフにするには 0 に設定します。",
-
-
-
-
   "ui.logoFitHint": "タイトルロゴがある場合、ロゴが画像と衝突しないよう最も合うポスターを選びます。",
-
-
   "ui.autoRotateHint": "24時間ごとに、各作品が利用可能なクリーン(文字なし)のポスターまたは背景の別のものに切り替わります。保存した作品は、作品ごとにローテーションをオンにしない限り変わりません。",
-
-
-
-
   "ui.repeatSetupHint": "ウェルカムツアーをもう一度実行します。設定、キー、ポスターは変更されません。",
-
-
-
-
   "ui.priorityNamesHint": "カタログの並べ替えや名前の変更、Stremio ホームに表示するカタログの選択ができます。",
-
-
   "ui.addonModeHint": "別の Stremio アドオンのカタログをインポートし、Pictorium のポスターで表示します。",
   "ui.customPreviewOnly": "一部のみのプレビューです。全作品を読み込むにはリストを開き直してください。",
   "ui.customGridLimit": "最大500作品を表示します。",
@@ -1344,8 +1310,6 @@
   "ui.configPresetGlassDesc": "半透明のガラス風バッジ、強いぼかしと下部の評価ピル",
   "ui.configPresetCinema": "Cinema",
   "ui.configPresetCinemaDesc": "濃いインク色のバッジ、太字、深い黒のグラデーション",
-
-
   "ui.configPresetMono": "Mono",
   "ui.configPresetMonoDesc": "落ち着いたモノクロの外観、丸いモノ評価",
   "ui.configPresetUnofficialNote": "非公式プリセットであり、記載のブランドとは関係ありません。",
@@ -1809,5 +1773,49 @@
   "ui.thumbnailLayoutFilo": "ライン",
   "ui.thumbnailLayoutAngolo": "コーナー",
   "ui.thumbnailLayoutTacche": "バー",
-  "ui.thumbnailLayoutHint": "スコアとフィラー表示は左上に置かれ、Nuvio が画像に重ねる文字を避けます。バッジのスタイルと位置はここでは適用されません。"
+  "ui.thumbnailLayoutHint": "スコアとフィラー表示は左上に置かれ、Nuvio が画像に重ねる文字を避けます。バッジのスタイルと位置はここでは適用されません。",
+  "ui.spaceEntryTitle": "あなたのポスター、あなたのスペースで。",
+  "ui.spaceEntrySub": "映画やシリーズが Stremio でどう見えるか選びましょう。無料でメール不要です。",
+  "ui.spaceEntryCreate": "スペースを作成",
+  "ui.spaceEntryHave": "すでにスペースを持っています",
+  "ui.spaceEntryEnter": "入る",
+  "ui.spaceReadyTitle": "スペースの準備ができました。",
+  "ui.spaceReadySub": "このデバイスではすでにログインしています。",
+  "ui.spaceUseAnother": "別のスペースを使う",
+  "ui.spaceNewTitle": "パスワードを選ぶ",
+  "ui.spaceNewSub": "ポスター、キー、設定は他の人と分けられて、あなたのスペースに残ります。",
+  "ui.spaceNewPasswordLabel": "パスワード",
+  "ui.spacePasswordHint": "8文字以上。",
+  "ui.spaceShow": "表示",
+  "ui.spaceHide": "隠す",
+  "ui.spaceExpiryNote": "未使用のスペースは空きを作るために削除される場合があります。",
+  "ui.spaceCreateSpace": "スペースを作成",
+  "ui.spaceKeepTitle": "アクセス情報を保管",
+  "ui.spaceKeepSub": "メールがないと再送できません。復旧キーは今だけ表示されます。",
+  "ui.spaceYourAddress": "あなたのアドレス",
+  "ui.spaceDownload": "ダウンロード",
+  "ui.spaceCopyAll": "すべてコピー",
+  "ui.spaceSavedDownload": "ダウンロードしました。安全な場所にファイルを保管してください。",
+  "ui.spaceSavedCopy": "コピーしました。安全な場所に貼り付けてください。",
+  "ui.spaceKeepHint": "別のデバイスから入る時に必要になります。",
+  "ui.spaceEnterWithoutSaving": "保存せずに入る",
+  "ui.spaceEnterTitle": "スペースに入る",
+  "ui.spaceEnterSub": "ポスターや設定を変更するにはパスワードが必要です。",
+  "ui.spaceLinkLabel": "スペースのアドレスまたはコード",
+  "ui.spaceLinkPlaceholder": "ここに貼り付け",
+  "ui.spaceLinkIncomplete": "このアドレスは不完全なようです。保存したファイルからもう一度コピーしてください。",
+  "ui.spaceForeignHost": "このアドレスは別の Pictorium インスタンスのものです。そちらで開いてください。",
+  "ui.spaceForgotPassword": "パスワードをお忘れですか？",
+  "ui.spaceUsePassword": "パスワードを使う",
+  "ui.spaceRecoveryTitle": "復旧キーを使う",
+  "ui.spaceRecoverySub": "作成時に保存したファイルに入っています。",
+  "ui.spaceRecoveryInvalid": "そのキーは正しくないようです。ファイルからもう一度コピーしてください。",
+  "ui.spacePasswordWrong": "パスワードが違います。再試行してください。",
+  "ui.spaceAuthRateLimited": "試行回数が多すぎます。少し待ってから再試行してください。",
+  "ui.spaceResetTitle": "新しいパスワードを選ぶ",
+  "ui.spaceResetSub": "復旧キーは合っています。新しいパスワードがあれば、もう探す必要はありません。",
+  "ui.spaceSaveAndEnter": "保存して入る",
+  "ui.spaceLater": "後で",
+  "ui.spaceBack": "戻る",
+  "ui.spaceNotYours": "あなたのスペースではありませんか？"
 }

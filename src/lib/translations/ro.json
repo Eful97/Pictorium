@@ -374,9 +374,7 @@
   "ui.badgeFrameUseGlobal": "Folosește cadrul global",
   "ui.logoFrameAlignUp": "Mută logoul în sus",
   "ui.logoFrameAlignDown": "Mută logoul în jos",
-
   "ui.badgeFrameAlignUp": "Mută în sus în cadru",
-
   "ui.badgeFrameAlignDown": "Mută în jos în cadru",
   "ui.badgeFrameReset": "Revino la automat",
   "ui.topBadgeAnchor": "Poziția insignei de clasament",
@@ -1120,7 +1118,6 @@
   "ui.notchInchiostro": "Cerneală",
   "ui.notchSfumato": "Gradient",
   "ui.editoriale": "Editorial",
-
   "ui.credits": "Credits",
   "ui.costola": "Cotor",
   "ui.sepRings": "Inele",
@@ -1177,13 +1174,9 @@
   "ui.keyDeactivated": "Cheia {provider} a fost dezactivată.",
   "ui.keyReactivated": "Cheia {provider} a fost reactivată.",
   "ui.userKeysDisabled": "dezactivat",
-  "ui.userUnlockTitle": "Cheia ta personală",
   "ui.userUnlockOpen": "Conectare",
-  "ui.userUnlockDesc": "Acesta este spațiul personal al cuiva. Lipește cheia personală pentru a-l gestiona.",
   "ui.userSpaceUuidLabel": "UUID Spațiu",
   "ui.userUnlockPasswordLabel": "Parolă",
-  "ui.userUnlockUseSecret": "Folosește cheia de recuperare în schimb",
-  "ui.userUnlockUsePassword": "Folosește parola în schimb",
   "ui.userSpaceTitle": "Spațiul meu",
   "ui.userSpaceNewPw": "Parolă nouă (min. 8 caractere)",
   "ui.userSpaceCurrentPw": "Parola curentă sau cheia de recuperare",
@@ -1199,9 +1192,6 @@
   "ui.userSpaceOr": "sau",
   "ui.userSpaceSecretOnce": "Salvează această cheie de recuperare acum — este afișată o singură dată. Ești deja conectat pe această pagină.",
   "ui.userSpaceOpen": "Deschide spațiul meu",
-  "ui.profileGateKicker": "Spațiu personal",
-  "ui.profileGateTitle": "Spațiul tău personal",
-  "ui.profileGateDesc": "Fiecare profil păstrează posterele, cheile și setările izolate. Creează sau deschide spațiul tău pentru a debloca căutarea și editorul.",
   "ui.changelogTitle": "Noutăți",
   "ui.changelogFeature": "Nou",
   "ui.changelogPerf": "Performanță",
@@ -1241,38 +1231,14 @@
   "ui.installOtherDevice": "Instalează pe alt dispozitiv",
   "ui.listsPartial": "Liste actualizate parțial; titlurile anterioare sunt păstrate în caz de eroare",
   "ui.catalogSyncFailed": "Cataloage salvate local. Sincronizarea cu serverul a eșuat.",
-
   "ui.hideUnreleasedMovies": "Ascunde titlurile încă nelansate digital",
-
   "ui.hideUnreleasedMoviesHint": "Elimină din cataloagele Pictorium filmele aflate încă în cinema sau care urmează să apară, până când sunt disponibile prin streaming, închiriere sau cumpărare în regiunea ta. Elimină și serialele care nu au avut încă premiera.",
-
-
   "ui.networkLogoHint": "Afișează pe poster sigla studioului sau a rețelei (ex. Netflix, HBO) pentru titlurile care o au.",
-
-
-
-
   "ui.topShadeHint": "Întunecă marginea de sus a posterului pentru ca topul și insignele suplimentare să iasă în evidență. Setează 0 pentru dezactivare.",
-
-
-
-
   "ui.logoFitHint": "Când titlul are siglă, alege posterul care i se potrivește cel mai bine, ca sigla să nu se bată cu imaginea.",
-
-
   "ui.autoRotateHint": "La fiecare 24 de ore, fiecare titlu trece la alt poster sau fundal curat (fără text) dintre cele disponibile. Titlurile salvate rămân neschimbate dacă nu activați rotația pentru titlul respectiv.",
-
-
-
-
   "ui.repeatSetupHint": "Rulează din nou turul de bun venit. Setările, cheile și posterele tale nu se modifică.",
-
-
-
-
   "ui.priorityNamesHint": "Reordonează cataloagele, redenumește-le și alege-le pe cele care apar în Home-ul Stremio.",
-
-
   "ui.addonModeHint": "Importă un catalog dintr-un alt addon Stremio și afișează-l cu posterele Pictorium.",
   "ui.customPreviewOnly": "Previzualizare parțială. Redeschide lista pentru a încărca toate titlurile.",
   "ui.customGridLimit": "Sunt afișate cel mult 500 de titluri.",
@@ -1344,8 +1310,6 @@
   "ui.configPresetGlassDesc": "Insigne de sticlă translucide, cu estompare puternică și pastile de evaluare jos",
   "ui.configPresetCinema": "Cinema",
   "ui.configPresetCinemaDesc": "Insigne cu cerneală închisă, litere îngroșate și gradient negru profund",
-
-
   "ui.configPresetMono": "Mono",
   "ui.configPresetMonoDesc": "Aspect monocrom discret, cu evaluări mono rotunde",
   "ui.configPresetUnofficialNote": "Presetări neoficiale, fără afiliere la mărcile menționate.",
@@ -1809,5 +1773,49 @@
   "ui.thumbnailLayoutFilo": "Linie",
   "ui.thumbnailLayoutAngolo": "Colț",
   "ui.thumbnailLayoutTacche": "Bare",
-  "ui.thumbnailLayoutHint": "Nota și eticheta filler stau în stânga sus, departe de textele pe care Nuvio le scrie pe imagine. Stilul și poziția insignelor nu se aplică aici."
+  "ui.thumbnailLayoutHint": "Nota și eticheta filler stau în stânga sus, departe de textele pe care Nuvio le scrie pe imagine. Stilul și poziția insignelor nu se aplică aici.",
+  "ui.spaceEntryTitle": "Posterele tale, în spațiul tău.",
+  "ui.spaceEntrySub": "Alege cum apar filmele și serialele în Stremio. Gratuit și fără e-mail.",
+  "ui.spaceEntryCreate": "Creează-ți spațiul",
+  "ui.spaceEntryHave": "Am deja un spațiu",
+  "ui.spaceEntryEnter": "Intră",
+  "ui.spaceReadyTitle": "Spațiul tău este gata.",
+  "ui.spaceReadySub": "Ești deja conectat pe acest dispozitiv.",
+  "ui.spaceUseAnother": "Folosește alt spațiu",
+  "ui.spaceNewTitle": "Alege o parolă",
+  "ui.spaceNewSub": "Posterele, cheile și setările rămân în spațiul tău, separate de ale celorlalți.",
+  "ui.spaceNewPasswordLabel": "Parolă",
+  "ui.spacePasswordHint": "Cel puțin 8 caractere.",
+  "ui.spaceShow": "Afișează",
+  "ui.spaceHide": "Ascunde",
+  "ui.spaceExpiryNote": "Un spațiu nefolosit poate fi eliminat pentru a face loc.",
+  "ui.spaceCreateSpace": "Creează spațiul",
+  "ui.spaceKeepTitle": "Păstrează-ți datele de acces",
+  "ui.spaceKeepSub": "Fără e-mail nu le putem retrimit. Cheia de recuperare se vede doar acum.",
+  "ui.spaceYourAddress": "Adresa ta",
+  "ui.spaceDownload": "Descarcă",
+  "ui.spaceCopyAll": "Copiază tot",
+  "ui.spaceSavedDownload": "Descărcat. Păstrează fișierul într-un loc sigur.",
+  "ui.spaceSavedCopy": "Copiat. Lipește-l într-un loc sigur.",
+  "ui.spaceKeepHint": "Îți vor trebui pentru a intra de pe un alt dispozitiv.",
+  "ui.spaceEnterWithoutSaving": "Intră fără a salva",
+  "ui.spaceEnterTitle": "Intră în spațiul tău",
+  "ui.spaceEnterSub": "Parola este necesară pentru a schimba postere și setări.",
+  "ui.spaceLinkLabel": "Adresa sau codul spațiului",
+  "ui.spaceLinkPlaceholder": "Lipește aici",
+  "ui.spaceLinkIncomplete": "Această adresă pare incompletă. Copiaz-o din nou din fișierul salvat.",
+  "ui.spaceForeignHost": "Această adresă aparține altei instanțe Pictorium. Deschide-o acolo.",
+  "ui.spaceForgotPassword": "Ți-ai uitat parola?",
+  "ui.spaceUsePassword": "Folosește parola",
+  "ui.spaceRecoveryTitle": "Folosește cheia de recuperare",
+  "ui.spaceRecoverySub": "Este în fișierul salvat la crearea spațiului.",
+  "ui.spaceRecoveryInvalid": "Cheia aceasta nu pare corectă. Copiaz-o din nou din fișier.",
+  "ui.spacePasswordWrong": "Parolă greșită. Încearcă din nou.",
+  "ui.spaceAuthRateLimited": "Prea multe încercări. Așteaptă puțin și încearcă din nou.",
+  "ui.spaceResetTitle": "Alege o parolă nouă",
+  "ui.spaceResetSub": "Cheia de recuperare este corectă. Cu o parolă nouă nu va trebui s-o cauți.",
+  "ui.spaceSaveAndEnter": "Salvează și intră",
+  "ui.spaceLater": "Mai târziu",
+  "ui.spaceBack": "Înapoi",
+  "ui.spaceNotYours": "Nu este spațiul tău?"
 }

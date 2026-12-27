@@ -63,7 +63,7 @@ describe("AppShell PinLockModal bypass sui path /u/", () => {
     setUrl(`/u/${UUID}/configure`)
     renderWithCtx(<AppShell />)
     // Lo sblocco spazio si apre (dynamics caricate) ma il PIN no.
-    expect(await screen.findByText("ui.userUnlockTitle")).toBeInTheDocument()
+    expect(await screen.findByText("Entra nel tuo spazio")).toBeInTheDocument()
     expect(screen.queryByText("ui.pinLockTitle")).not.toBeInTheDocument()
   })
 

@@ -7,6 +7,7 @@ import { Check, Copy, Plus } from "lucide-react"
 import { useT } from "@/lib/contexts/TranslationContext"
 import { DANGER_LINK, Group, LINK_BUTTON, Notice, PRIMARY_BUTTON, Row, SOFT_BUTTON, SecretField, useSettingsRows } from "@/components/settings/SettingsRows"
 import { copyText } from "@/lib/clipboard"
+import { createSpace, loginSpace } from "@/lib/space-auth"
 import { isMultiUserServer } from "@/lib/guest-guard"
 import {
   currentPathUuid,
@@ -14,7 +15,6 @@ import {
   getStoredUserToken,
   isUserUnlocked,
   setStoredUserPassword,
-  setStoredUserToken,
   userAuthHeaders,
   USER_UNLOCK_EVENT,
 } from "@/lib/user-token"
@@ -297,62 +297,34 @@ export function UserSpacesList() {
   if (multiUser === null) return null
   if (!multiUser) return null
 
+  // Chiamate condivise con l'ingresso a tutta pagina (lib/space-auth):
+  // qui restano solo la presentazione delle impostazioni e i toast.
   const create = async () => {
-    const pw = password.trim()
-    if (busy || pw.length < 8) return
+    if (busy || password.trim().length < 8) return
     setBusy(true)
-    try {
-      const res = await fetch("/api/users", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ password: pw }),
-      })
-      if (!res.ok) {
-        const err = await res.json().catch(() => null)
-        toast.error((err as { error?: string } | null)?.error || t("ui.userKeysSaveError"))
-        return
-      }
-      const data = (await res.json()) as { uuid: string; secret: string }
-      // Login immediato in memoria + secret sul dispositivo (sempre copiabile
-      // dalla sezione UUID): all'apertura niente doppia password, e il secret
-      // non si perde se si volta pagina senza copiarlo. Da solo non sblocca
-      // mai (serve l'unlock di sessione a ogni refresh).
-      setStoredUserPassword(data.uuid, pw)
-      setStoredUserToken(data.uuid, data.secret)
-      window.dispatchEvent(new CustomEvent(USER_UNLOCK_EVENT, { detail: { uuid: data.uuid } }))
-      setCreated(data)
-      setPassword("")
-      toast.success(t("ui.userKeysSaved"))
-    } catch {
-      toast.error(t("ui.userKeysConnError"))
-    } finally {
-      setBusy(false)
+    const res = await createSpace(password)
+    setBusy(false)
+    if (!res.ok) {
+      toast.error(t(res.error === "conn" ? "ui.userKeysConnError" : res.error === "ratelimit" ? "ui.spaceAuthRateLimited" : "ui.userKeysSaveError"))
+      return
     }
+    setCreated(res.created)
+    setPassword("")
+    toast.success(t("ui.userKeysSaved"))
   }
 
   const login = async () => {
     const id = loginUuid.trim().toLowerCase()
     if (loginBusy || !id || !loginPassword) return
     setLoginBusy(true)
-    try {
-      const res = await fetch(`/api/users/${encodeURIComponent(id)}/verify`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ password: loginPassword }),
-      })
-      if (!res.ok) {
-        toast.error(t("ui.userKeysAuthError"))
-        return
-      }
-      setStoredUserPassword(id, loginPassword)
-      window.dispatchEvent(new CustomEvent(USER_UNLOCK_EVENT, { detail: { uuid: id } }))
-      setLoginPassword("")
-      router.push(`/u/${id}/configure`)
-    } catch {
-      toast.error(t("ui.userKeysConnError"))
-    } finally {
-      setLoginBusy(false)
+    const res = await loginSpace(id, loginPassword)
+    setLoginBusy(false)
+    if (!res.ok) {
+      toast.error(t(res.error === "conn" ? "ui.userKeysConnError" : res.error === "ratelimit" ? "ui.spaceAuthRateLimited" : "ui.userKeysAuthError"))
+      return
     }
+    setLoginPassword("")
+    router.push(`/u/${id}/configure`)
   }
 
   if (rows) {

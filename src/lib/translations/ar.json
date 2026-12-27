@@ -374,9 +374,7 @@
   "ui.badgeFrameUseGlobal": "استخدام الإطار العام",
   "ui.logoFrameAlignUp": "تحريك الشعار للأعلى",
   "ui.logoFrameAlignDown": "تحريك الشعار للأسفل",
-
   "ui.badgeFrameAlignUp": "تحريك لأعلى داخل الإطار",
-
   "ui.badgeFrameAlignDown": "تحريك لأسفل داخل الإطار",
   "ui.badgeFrameReset": "استعادة التلقائي",
   "ui.topBadgeAnchor": "موضع شارة الترتيب",
@@ -1120,7 +1118,6 @@
   "ui.notchInchiostro": "حبر",
   "ui.notchSfumato": "متدرج",
   "ui.editoriale": "تحريري",
-
   "ui.credits": "Credits",
   "ui.costola": "كعب الكتاب",
   "ui.sepRings": "حلقات",
@@ -1177,13 +1174,9 @@
   "ui.keyDeactivated": "تم تعطيل مفتاح {provider}.",
   "ui.keyReactivated": "تمت إعادة تفعيل مفتاح {provider}.",
   "ui.userKeysDisabled": "معطل",
-  "ui.userUnlockTitle": "مفتاحك الشخصي",
   "ui.userUnlockOpen": "تسجيل الدخول",
-  "ui.userUnlockDesc": "هذه مساحة شخصية لشخص ما. الصق المفتاح الشخصي لإدارتها.",
   "ui.userSpaceUuidLabel": "UUID المساحة",
   "ui.userUnlockPasswordLabel": "كلمة المرور",
-  "ui.userUnlockUseSecret": "استخدام مفتاح الاسترداد بدلا من ذلك",
-  "ui.userUnlockUsePassword": "استخدام كلمة المرور بدلا من ذلك",
   "ui.userSpaceTitle": "مساحتي",
   "ui.userSpaceNewPw": "كلمة مرور جديدة (8 على الأقل)",
   "ui.userSpaceCurrentPw": "كلمة المرور الحالية أو مفتاح الاسترداد",
@@ -1199,9 +1192,6 @@
   "ui.userSpaceOr": "أو",
   "ui.userSpaceSecretOnce": "احفظ مفتاح الاسترداد الآن — يظهر مرة واحدة فقط. أنت مسجل الدخول في هذه الصفحة.",
   "ui.userSpaceOpen": "فتح مساحتي",
-  "ui.profileGateKicker": "مساحة شخصية",
-  "ui.profileGateTitle": "مساحتك الشخصية",
-  "ui.profileGateDesc": "يحفظ كل ملف الملصقات والمفاتيح والإعدادات بمعزل. أنشئ مساحتك أو افتحها لفتح البحث والمحرر.",
   "ui.changelogTitle": "ما الجديد",
   "ui.changelogFeature": "جديد",
   "ui.changelogPerf": "أداء",
@@ -1241,38 +1231,14 @@
   "ui.installOtherDevice": "التثبيت على جهاز آخر",
   "ui.listsPartial": "تم تحديث القوائم جزئيًا؛ تم الاحتفاظ بالعناوين السابقة عند حدوث أخطاء",
   "ui.catalogSyncFailed": "حُفظت الكتالوجات محليًا. فشلت المزامنة مع الخادم.",
-
   "ui.hideUnreleasedMovies": "إخفاء العناوين التي لم تصدر رقميًا بعد",
-
   "ui.hideUnreleasedMoviesHint": "يزيل من كتالوجات Pictorium الأفلام التي ما زالت في دور السينما أو القادمة قريبًا، إلى أن تتوفر للبث أو الاستئجار أو الشراء في منطقتك. كما يزيل المسلسلات التي لم يبدأ عرضها بعد.",
-
-
   "ui.networkLogoHint": "يعرض شعار الاستوديو أو الشبكة (مثل Netflix وHBO) على الملصق للعناوين التي لديها شعار.",
-
-
-
-
   "ui.topShadeHint": "يُعتّم الحافة العلوية للملصق ليبرز الترتيب والشارات الإضافية. اضبطه على 0 لإيقافه.",
-
-
-
-
   "ui.logoFitHint": "عندما يكون للعنوان شعار، يختار الملصق الأنسب له كي لا يتعارض الشعار مع الصورة.",
-
-
   "ui.autoRotateHint": "كل 24 ساعة ينتقل كل عنوان إلى ملصق أو خلفية نظيفة (بلا نص) أخرى من المتاح له. العناوين المحفوظة تبقى ثابتة ما لم تُفعّل التدوير للعنوان نفسه.",
-
-
-
-
   "ui.repeatSetupHint": "يعيد تشغيل جولة الترحيب. لا تتغير إعداداتك ومفاتيحك وملصقاتك.",
-
-
-
-
   "ui.priorityNamesHint": "أعد ترتيب الكتالوجات وغيّر أسماءها واختر أيها يظهر في الصفحة الرئيسية لـ Stremio.",
-
-
   "ui.addonModeHint": "استورد كتالوجًا من إضافة Stremio أخرى واعرضه بملصقات Pictorium.",
   "ui.customPreviewOnly": "معاينة جزئية. أعد فتح القائمة لتحميل جميع العناوين.",
   "ui.customGridLimit": "يتم عرض ما يصل إلى 500 عنوان.",
@@ -1344,8 +1310,6 @@
   "ui.configPresetGlassDesc": "شارات زجاجية شفافة مع ضبابية قوية وشرائح تقييم في الأسفل",
   "ui.configPresetCinema": "Cinema",
   "ui.configPresetCinemaDesc": "شارات بلون حبري داكن وخط عريض وتدرج أسود عميق",
-
-
   "ui.configPresetMono": "Mono",
   "ui.configPresetMonoDesc": "مظهر أحادي اللون هادئ مع تقييمات دائرية أحادية اللون",
   "ui.configPresetUnofficialNote": "إعدادات مسبقة غير رسمية، دون أي انتماء إلى العلامات المذكورة.",
@@ -1809,5 +1773,49 @@
   "ui.thumbnailLayoutFilo": "خط",
   "ui.thumbnailLayoutAngolo": "زاوية",
   "ui.thumbnailLayoutTacche": "أشرطة",
-  "ui.thumbnailLayoutHint": "يظهر التقييم وملصق الفيلر أعلى اليسار، بعيدًا عن النصوص التي يكتبها Nuvio على الصورة. لا يُطبَّق هنا نمط الشارات ولا موضعها."
+  "ui.thumbnailLayoutHint": "يظهر التقييم وملصق الفيلر أعلى اليسار، بعيدًا عن النصوص التي يكتبها Nuvio على الصورة. لا يُطبَّق هنا نمط الشارات ولا موضعها.",
+  "ui.spaceEntryTitle": "ملصقاتك، في مساحتك.",
+  "ui.spaceEntrySub": "اختر كيف تظهر الأفلام والمسلسلات في Stremio. مجاني وبدون بريد إلكتروني.",
+  "ui.spaceEntryCreate": "أنشئ مساحتك",
+  "ui.spaceEntryHave": "لدي مساحة بالفعل",
+  "ui.spaceEntryEnter": "دخول",
+  "ui.spaceReadyTitle": "مساحتك جاهزة.",
+  "ui.spaceReadySub": "لقد سجلت الدخول بالفعل على هذا الجهاز.",
+  "ui.spaceUseAnother": "استخدم مساحة أخرى",
+  "ui.spaceNewTitle": "اختر كلمة مرور",
+  "ui.spaceNewSub": "تبقى الملصقات والمفاتيح والإعدادات في مساحتك، منفصلة عن مساحات الآخرين.",
+  "ui.spaceNewPasswordLabel": "كلمة المرور",
+  "ui.spacePasswordHint": "8 أحرف على الأقل.",
+  "ui.spaceShow": "إظهار",
+  "ui.spaceHide": "إخفاء",
+  "ui.spaceExpiryNote": "قد تتم إزالة مساحة غير مستخدمة لتوفير مكان.",
+  "ui.spaceCreateSpace": "إنشاء المساحة",
+  "ui.spaceKeepTitle": "احتفظ ببيانات الدخول",
+  "ui.spaceKeepSub": "بدون بريد إلكتروني لا يمكننا إرسالها مجددًا. مفتاح الاسترداد يظهر الآن فقط.",
+  "ui.spaceYourAddress": "عنوانك",
+  "ui.spaceDownload": "تنزيل",
+  "ui.spaceCopyAll": "نسخ الكل",
+  "ui.spaceSavedDownload": "تم التنزيل. احتفظ بالملف في مكان آمن.",
+  "ui.spaceSavedCopy": "تم النسخ. الصقه في مكان آمن.",
+  "ui.spaceKeepHint": "ستحتاجهما للدخول من جهاز آخر.",
+  "ui.spaceEnterWithoutSaving": "الدخول دون حفظ",
+  "ui.spaceEnterTitle": "ادخل إلى مساحتك",
+  "ui.spaceEnterSub": "كلمة المرور مطلوبة لتغيير الملصقات والإعدادات.",
+  "ui.spaceLinkLabel": "عنوان المساحة أو رمزها",
+  "ui.spaceLinkPlaceholder": "الصق هنا",
+  "ui.spaceLinkIncomplete": "يبدو هذا العنوان غير مكتمل. انسخه مجددًا من الملف الذي حفظته.",
+  "ui.spaceForeignHost": "ينتمي هذا العنوان إلى نسخة Pictorium أخرى. افتحه هناك.",
+  "ui.spaceForgotPassword": "هل نسيت كلمة المرور؟",
+  "ui.spaceUsePassword": "استخدم كلمة المرور",
+  "ui.spaceRecoveryTitle": "استخدم مفتاح الاسترداد",
+  "ui.spaceRecoverySub": "إنه في الملف الذي حفظته عند إنشاء المساحة.",
+  "ui.spaceRecoveryInvalid": "لا يبدو هذا المفتاح صحيحًا. انسخه مجددًا من ملفك.",
+  "ui.spacePasswordWrong": "كلمة مرور خاطئة. حاول مجددًا.",
+  "ui.spaceAuthRateLimited": "محاولات كثيرة جدًا. انتظر قليلًا وحاول مجددًا.",
+  "ui.spaceResetTitle": "اختر كلمة مرور جديدة",
+  "ui.spaceResetSub": "مفتاح الاسترداد صحيح. بكلمة مرور جديدة لن تحتاج إلى البحث عنه.",
+  "ui.spaceSaveAndEnter": "حفظ والدخول",
+  "ui.spaceLater": "لاحقًا",
+  "ui.spaceBack": "رجوع",
+  "ui.spaceNotYours": "ليست مساحتك؟"
 }

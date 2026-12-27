@@ -17,6 +17,10 @@ import {
   USER_UNLOCK_EVENT,
 } from "@/lib/user-token"
 
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({ push: vi.fn(), replace: vi.fn(), back: vi.fn() }),
+}))
+
 const UUID = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa"
 
 type TFn = (key: string, params?: Record<string, string | number>) => string
@@ -90,10 +94,10 @@ describe("UserUnlockModal hard gate (niente bypass)", () => {
     expect(screen.getByRole("dialog")).toBeInTheDocument()
   })
 
-  it("il click sul backdrop NON chiude (hard gate)", () => {
+  it("hard gate: la pagina resta finché non si sblocca (niente dismiss)", () => {
     renderModal()
     const dialog = screen.getByRole("dialog")
-    // Il backdrop è il parent diretto del dialog: mai dismiss da fuori.
+    // Il contenitore pagina è il parent diretto del dialog: mai dismiss.
     fireEvent.click(dialog.parentElement!)
     expect(screen.getByRole("dialog")).toBeInTheDocument()
   })
@@ -104,6 +108,24 @@ describe("UserUnlockModal hard gate (niente bypass)", () => {
     // Nessun pulsante di chiusura e nessuna pill "Accedi" da ospite.
     expect(screen.queryByLabelText("a:ui.close")).not.toBeInTheDocument()
     expect(screen.queryByRole("button", { name: "a:ui.userUnlockOpen" })).not.toBeInTheDocument()
+  })
+
+  it("l'app dietro è inert mentre la pagina di sblocco è aperta", () => {
+    const shell = document.createElement("div")
+    shell.className = "app-shell"
+    document.body.appendChild(shell)
+    renderModal()
+    expect(screen.getByRole("dialog")).toBeInTheDocument()
+    expect(shell.hasAttribute("inert")).toBe(true)
+  })
+
+  it("#key= consumata e rimossa dall'URL, sblocco immediato senza pagina", async () => {
+    setUrl(`/u/${UUID}/configure#key=good-secret`)
+    renderModal()
+    await waitFor(() => expect(isUserUnlocked(UUID)).toBe(true))
+    expect(getStoredUserToken(UUID)).toBe("good-secret")
+    expect(window.location.hash).toBe("")
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument()
   })
 
   it("il cambio lingua (t nuova) non smonta il gate", () => {
@@ -130,9 +152,9 @@ describe("UserUnlockModal hard gate (niente bypass)", () => {
     renderModal()
     const input = screen.getByPlaceholderText("••••••••") as HTMLInputElement
     expect(input.type).toBe("password")
-    fireEvent.click(screen.getByRole("button", { name: "a:ui.showKey" }))
+    fireEvent.click(screen.getByRole("button", { name: "a:ui.spaceShow" }))
     expect(input.type).toBe("text")
-    fireEvent.click(screen.getByRole("button", { name: "a:ui.hideKey" }))
+    fireEvent.click(screen.getByRole("button", { name: "a:ui.spaceHide" }))
     expect(input.type).toBe("password")
   })
 })
@@ -140,28 +162,69 @@ describe("UserUnlockModal hard gate (niente bypass)", () => {
 describe("UserUnlockModal login via secret", () => {
   async function loginSecret(value: string) {
     renderModal()
-    // Passa al tab secret.
-    fireEvent.click(screen.getByRole("button", { name: "a:ui.userUnlockUseSecret" }))
+    // Passa alla modalità chiave di recupero.
+    fireEvent.click(screen.getByRole("button", { name: "a:ui.spaceForgotPassword" }))
     const inputs = screen.getAllByPlaceholderText("••••••••")
     const secretInput = inputs[inputs.length - 1]
     fireEvent.change(secretInput, { target: { value } })
-    fireEvent.click(screen.getByRole("button", { name: "a:ui.save" }))
+    fireEvent.click(screen.getByRole("button", { name: "a:ui.spaceEntryEnter" }))
   }
 
-  it("secret invalido: il modal resta aperto, niente unlock", async () => {
+  it("secret invalido: la pagina resta, errore sotto il campo, niente unlock", async () => {
     mockKeys(401)
     await loginSecret("wrong-secret")
     await waitFor(() => expect(global.fetch).toHaveBeenCalled())
     expect(screen.getByRole("dialog")).toBeInTheDocument()
+    expect(screen.getByText("a:ui.spaceRecoveryInvalid")).toBeInTheDocument()
     expect(isUserUnlocked(UUID)).toBe(false)
     expect(getStoredUserToken(UUID)).toBeNull()
   })
 
-  it("secret valido: chiude, salva e sblocca", async () => {
+  it("429: messaggio distinto dai tentativi, sotto il campo", async () => {
+    mockKeys(429)
+    await loginSecret("wrong-secret")
+    await waitFor(() => expect(screen.getByText("a:ui.spaceAuthRateLimited")).toBeInTheDocument())
+    expect(screen.getByRole("dialog")).toBeInTheDocument()
+    expect(isUserUnlocked(UUID)).toBe(false)
+  })
+
+  it("secret valido: propone la nuova password; «Più tardi» sblocca", async () => {
     mockKeys(200)
     await loginSecret("good-secret")
-    await waitFor(() => expect(isUserUnlocked(UUID)).toBe(true))
+    // Reset proposto subito dopo la verifica della chiave.
+    expect(await screen.findByText("a:ui.spaceResetTitle")).toBeInTheDocument()
     expect(getStoredUserToken(UUID)).toBe("good-secret")
+    fireEvent.click(screen.getByRole("button", { name: "a:ui.spaceLater" }))
+    await waitFor(() => expect(isUserUnlocked(UUID)).toBe(true))
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument())
+  })
+
+  it("recupero + nuova password: PUT con la chiave, poi sblocca", async () => {
+    const calls: Array<{ url: string; init?: RequestInit }> = []
+    global.fetch = (async (url: unknown, init?: RequestInit) => {
+      calls.push({ url: String(url), init })
+      const u = String(url)
+      if (u.includes(`/api/users/${UUID}/keys`)) {
+        return { ok: true, status: 200, json: async () => ({ hasPassword: true }) }
+      }
+      if (u.includes(`/api/users/${UUID}/password`) && init?.method === "PUT") {
+        const headers = (init.headers ?? {}) as Record<string, string>
+        const okPut = headers["x-user-token"] === "good-secret"
+        return { ok: okPut, status: okPut ? 200 : 401, json: async () => ({}) }
+      }
+      return { ok: false, status: 404, json: async () => ({}) }
+    }) as unknown as typeof fetch
+    renderModal()
+    fireEvent.click(screen.getByRole("button", { name: "a:ui.spaceForgotPassword" }))
+    const inputs = screen.getAllByPlaceholderText("••••••••")
+    fireEvent.change(inputs[inputs.length - 1], { target: { value: "good-secret" } })
+    fireEvent.click(screen.getByRole("button", { name: "a:ui.spaceEntryEnter" }))
+    expect(await screen.findByText("a:ui.spaceResetTitle")).toBeInTheDocument()
+    const pwInputs = screen.getAllByPlaceholderText("••••••••")
+    fireEvent.change(pwInputs[pwInputs.length - 1], { target: { value: "brand-new-pw-1" } })
+    fireEvent.click(screen.getByRole("button", { name: "a:ui.spaceSaveAndEnter" }))
+    await waitFor(() => expect(isUserUnlocked(UUID)).toBe(true))
+    expect(calls.some((c) => c.url.includes(`/api/users/${UUID}/password`))).toBe(true)
     await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument())
   })
 })

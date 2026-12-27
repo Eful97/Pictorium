@@ -3,7 +3,8 @@
 import { useEffect, useRef } from "react"
 import { setLang as setI18nLang, isDictionaryLoaded } from "../i18n"
 import { loadLanguage } from "../i18n-loader"
-import { isSupportedUiLang, defaultRegionForLang, uiLangFromBrowser } from "../regions"
+import { isSupportedUiLang, defaultRegionForLang } from "../regions"
+import { FIRST_VISIT_LANG } from "../first-visit-lang"
 import { reconcileUiLang, storeAdoptedUiLang, syncUiLangDefault } from "../save-defaults"
 import { SERVER_DEFAULTS_EVENT, type ServerDefaultsEventDetail } from "../useDefaults"
 import type { PosterEditorCtx } from "../contexts/PosterEditorContext"
@@ -54,10 +55,10 @@ export function useUiLanguageActions({ safeGetItem, safeSetItem, setLang, setSho
     // Only supported UI languages (SUPPORTED_UI_LANGS, including chart-less
     // ones like `vi`); a legacy value (zh/ru from the old picker) re-shows
     // the picker.
-    // The picker itself speaks the browser language (never persisted: only an
-    // explicit pick is saved), in English while that dictionary loads.
+    // First visit is always English (never persisted: only an explicit pick
+    // is saved).
     const firstVisit = !saved || !isSupportedUiLang(saved)
-    const code = firstVisit ? uiLangFromBrowser(navigator.languages) : saved.toLowerCase()
+    const code = firstVisit ? FIRST_VISIT_LANG : saved.toLowerCase()
     if (firstVisit) {
       setShowLangPicker(true)
       if (!isDictionaryLoaded(code)) {

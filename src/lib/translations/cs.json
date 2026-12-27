@@ -374,9 +374,7 @@
   "ui.badgeFrameUseGlobal": "Použít globální rámeček",
   "ui.logoFrameAlignUp": "Posunout logo nahoru",
   "ui.logoFrameAlignDown": "Posunout logo dolů",
-
   "ui.badgeFrameAlignUp": "Posunout v rámu nahoru",
-
   "ui.badgeFrameAlignDown": "Posunout v rámu dolů",
   "ui.badgeFrameReset": "Obnovit automatické",
   "ui.topBadgeAnchor": "Pozice odznaku žebříčku",
@@ -1120,7 +1118,6 @@
   "ui.notchInchiostro": "Inkoust",
   "ui.notchSfumato": "Přechod",
   "ui.editoriale": "Redakční",
-
   "ui.credits": "Credits",
   "ui.costola": "Hřbet",
   "ui.sepRings": "Kroužky",
@@ -1177,13 +1174,9 @@
   "ui.keyDeactivated": "Klíč {provider} deaktivován.",
   "ui.keyReactivated": "Klíč {provider} znovu aktivován.",
   "ui.userKeysDisabled": "deaktivováno",
-  "ui.userUnlockTitle": "Tvůj osobní klíč",
   "ui.userUnlockOpen": "Přihlásit se",
-  "ui.userUnlockDesc": "Toto je něčí osobní prostor. Vlož osobní klíč pro jeho správu.",
   "ui.userSpaceUuidLabel": "UUID prostoru",
   "ui.userUnlockPasswordLabel": "Heslo",
-  "ui.userUnlockUseSecret": "Použít obnovovací klíč",
-  "ui.userUnlockUsePassword": "Použít heslo",
   "ui.userSpaceTitle": "Můj prostor",
   "ui.userSpaceNewPw": "Nové heslo (min. 8)",
   "ui.userSpaceCurrentPw": "Současné heslo nebo obnovovací klíč",
@@ -1199,9 +1192,6 @@
   "ui.userSpaceOr": "or",
   "ui.userSpaceSecretOnce": "Ulož tento obnovovací klíč hned — zobrazí se pouze jednou. Na této stránce jsi už přihlášen.",
   "ui.userSpaceOpen": "Otevřít můj prostor",
-  "ui.profileGateKicker": "Osobní prostor",
-  "ui.profileGateTitle": "Tvůj osobní prostor",
-  "ui.profileGateDesc": "Každý profil drží plakáty, klíče a nastavení odděleně. Vytvoř nebo otevři svůj prostor a odemkni hledání a editor.",
   "ui.changelogTitle": "Novinky",
   "ui.changelogFeature": "Nové",
   "ui.changelogPerf": "Výkon",
@@ -1241,38 +1231,14 @@
   "ui.installOtherDevice": "Nainstalovat na jiném zařízení",
   "ui.listsPartial": "Seznamy částečně aktualizovány; při chybě původní tituly zachovány",
   "ui.catalogSyncFailed": "Katalogy uloženy místně. Synchronizace se serverem selhala.",
-
   "ui.hideUnreleasedMovies": "Skrýt tituly, které ještě nevyšly digitálně",
-
   "ui.hideUnreleasedMoviesHint": "Odebere z katalogů Pictorium filmy, které jsou stále v kinech nebo teprve vyjdou, dokud nebudou ve vašem regionu dostupné ke streamování, půjčení nebo koupi. Odebere také seriály, které ještě neměly premiéru.",
-
-
   "ui.networkLogoHint": "Zobrazí na plakátu logo studia nebo sítě (např. Netflix, HBO) u titulů, které ho mají.",
-
-
-
-
   "ui.topShadeHint": "Ztmaví horní okraj plakátu, aby vynikl žebříček a další odznaky. Nastavte 0 pro vypnutí.",
-
-
-
-
   "ui.logoFitHint": "Pokud má titul logo, vybere plakát, který mu nejlépe sedí, aby logo nekolidovalo s obrázkem.",
-
-
   "ui.autoRotateHint": "Každých 24 hodin se každý titul přepne na jiný z dostupných čistých (bez textu) plakátů nebo pozadí. Uložené tituly se nemění, dokud u daného titulu rotaci nezapnete.",
-
-
-
-
   "ui.repeatSetupHint": "Znovu spustí uvítací prohlídku. Vaše nastavení, klíče a plakáty se nemění.",
-
-
-
-
   "ui.priorityNamesHint": "Změňte pořadí katalogů, přejmenujte je a vyberte, které se zobrazí na domovské obrazovce Stremia.",
-
-
   "ui.addonModeHint": "Importujte katalog z jiného doplňku Stremio a zobrazte ho s plakáty Pictorium.",
   "ui.customPreviewOnly": "Částečný náhled. Znovu otevřete seznam pro načtení všech titulů.",
   "ui.customGridLimit": "Zobrazeno nejvýše 500 titulů.",
@@ -1344,8 +1310,6 @@
   "ui.configPresetGlassDesc": "Průhledné skleněné odznaky se silným rozostřením a spodními pilulkami hodnocení",
   "ui.configPresetCinema": "Cinema",
   "ui.configPresetCinemaDesc": "Tmavé odznaky, tučné písmo a hluboký černý přechod",
-
-
   "ui.configPresetMono": "Mono",
   "ui.configPresetMonoDesc": "Tiché monochromatické provedení s kulatými mono hodnoceními",
   "ui.configPresetUnofficialNote": "Neoficiální předvolby, bez vazby na zmíněné značky.",
@@ -1809,5 +1773,49 @@
   "ui.thumbnailLayoutFilo": "Linka",
   "ui.thumbnailLayoutAngolo": "Roh",
   "ui.thumbnailLayoutTacche": "Sloupky",
-  "ui.thumbnailLayoutHint": "Hodnocení a štítek filleru jsou vlevo nahoře, mimo texty, které Nuvio píše přes obrázek. Styl a pozice odznaků zde neplatí."
+  "ui.thumbnailLayoutHint": "Hodnocení a štítek filleru jsou vlevo nahoře, mimo texty, které Nuvio píše přes obrázek. Styl a pozice odznaků zde neplatí.",
+  "ui.spaceEntryTitle": "Vaše plakáty, ve vašem prostoru.",
+  "ui.spaceEntrySub": "Vyberte, jak filmy a seriály vypadají ve Stremiu. Zdarma a bez e-mailu.",
+  "ui.spaceEntryCreate": "Vytvořit váš prostor",
+  "ui.spaceEntryHave": "Už mám prostor",
+  "ui.spaceEntryEnter": "Vstoupit",
+  "ui.spaceReadyTitle": "Váš prostor je připraven.",
+  "ui.spaceReadySub": "Na tomto zařízení jste již přihlášeni.",
+  "ui.spaceUseAnother": "Použít jiný prostor",
+  "ui.spaceNewTitle": "Zvolte heslo",
+  "ui.spaceNewSub": "Plakáty, klíče a nastavení zůstávají ve vašem prostoru, oddělené od ostatních.",
+  "ui.spaceNewPasswordLabel": "Heslo",
+  "ui.spacePasswordHint": "Alespoň 8 znaků.",
+  "ui.spaceShow": "Zobrazit",
+  "ui.spaceHide": "Skrýt",
+  "ui.spaceExpiryNote": "Nepoužívaný prostor může být odstraněn, aby se uvolnilo místo.",
+  "ui.spaceCreateSpace": "Vytvořit prostor",
+  "ui.spaceKeepTitle": "Uschovejte si přístupové údaje",
+  "ui.spaceKeepSub": "Bez e-mailu je nemůžeme znovu poslat. Klíč pro obnovení vidíte pouze nyní.",
+  "ui.spaceYourAddress": "Vaše adresa",
+  "ui.spaceDownload": "Stáhnout",
+  "ui.spaceCopyAll": "Kopírovat vše",
+  "ui.spaceSavedDownload": "Staženo. Uložte soubor na bezpečné místo.",
+  "ui.spaceSavedCopy": "Zkopírováno. Vložte na bezpečné místo.",
+  "ui.spaceKeepHint": "Budete je potřebovat pro vstup z jiného zařízení.",
+  "ui.spaceEnterWithoutSaving": "Vstoupit bez uložení",
+  "ui.spaceEnterTitle": "Vstupte do svého prostoru",
+  "ui.spaceEnterSub": "Heslo je potřeba ke změně plakátů a nastavení.",
+  "ui.spaceLinkLabel": "Adresa nebo kód prostoru",
+  "ui.spaceLinkPlaceholder": "Vložte sem",
+  "ui.spaceLinkIncomplete": "Tato adresa vypadá neúplně. Zkopírujte ji znovu z uloženého souboru.",
+  "ui.spaceForeignHost": "Tato adresa patří k jiné instanci Pictoria. Otevřete ji tam.",
+  "ui.spaceForgotPassword": "Zapomněli jste heslo?",
+  "ui.spaceUsePassword": "Použít heslo",
+  "ui.spaceRecoveryTitle": "Použijte klíč pro obnovení",
+  "ui.spaceRecoverySub": "Je v souboru, který jste si uložili při vytvoření prostoru.",
+  "ui.spaceRecoveryInvalid": "Tento klíč nevypadá správně. Zkopírujte ho znovu ze souboru.",
+  "ui.spacePasswordWrong": "Nesprávné heslo. Zkuste to znovu.",
+  "ui.spaceAuthRateLimited": "Příliš mnoho pokusů. Chvíli počkejte a zkuste to znovu.",
+  "ui.spaceResetTitle": "Zvolte nové heslo",
+  "ui.spaceResetSub": "Klíč pro obnovení je správný. S novým heslem ho už nebudete muset hledat.",
+  "ui.spaceSaveAndEnter": "Uložit a vstoupit",
+  "ui.spaceLater": "Později",
+  "ui.spaceBack": "Zpět",
+  "ui.spaceNotYours": "Není to váš prostor?"
 }

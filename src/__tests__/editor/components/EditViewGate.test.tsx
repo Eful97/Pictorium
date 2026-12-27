@@ -28,7 +28,7 @@ describe("EditView profile gate", () => {
   it("con multi-user e senza uuid mostra il gate e nasconde ricerca/welcome", async () => {
     mockStatus(true)
     renderWithCtx(<EditView />, { tmdbKey: "" })
-    expect(await screen.findByText("ui.profileGateTitle")).toBeInTheDocument()
+    expect(await screen.findByText("I tuoi poster, nel tuo spazio.")).toBeInTheDocument()
     expect(screen.queryByPlaceholderText("ui.searchPlaceholderLarge")).not.toBeInTheDocument()
     expect(screen.queryByText("ui.noKey")).not.toBeInTheDocument()
   })
@@ -53,7 +53,7 @@ describe("EditView profile gate", () => {
         release_date: "1999-10-15",
       },
     })
-    expect(await screen.findByText("ui.profileGateTitle")).toBeInTheDocument()
+    expect(await screen.findByText("I tuoi poster, nel tuo spazio.")).toBeInTheDocument()
     expect(screen.queryByText("ui.previewLive")).not.toBeInTheDocument()
     expect(screen.queryByPlaceholderText("ui.searchPlaceholderLarge")).not.toBeInTheDocument()
   })

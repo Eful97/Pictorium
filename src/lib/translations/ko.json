@@ -374,9 +374,7 @@
   "ui.badgeFrameUseGlobal": "전역 프레임 사용",
   "ui.logoFrameAlignUp": "로고 위로",
   "ui.logoFrameAlignDown": "로고 아래로",
-
   "ui.badgeFrameAlignUp": "프레임에서 위로 이동",
-
   "ui.badgeFrameAlignDown": "프레임에서 아래로 이동",
   "ui.badgeFrameReset": "자동으로 재설정",
   "ui.topBadgeAnchor": "순위 배지 위치",
@@ -1120,7 +1118,6 @@
   "ui.notchInchiostro": "잉크",
   "ui.notchSfumato": "그라데이션",
   "ui.editoriale": "에디토리얼",
-
   "ui.credits": "Credits",
   "ui.costola": "책등",
   "ui.sepRings": "링",
@@ -1177,13 +1174,9 @@
   "ui.keyDeactivated": "{provider} 키를 비활성화했습니다.",
   "ui.keyReactivated": "{provider} 키를 다시 활성화했습니다.",
   "ui.userKeysDisabled": "비활성화됨",
-  "ui.userUnlockTitle": "내 개인 키",
   "ui.userUnlockOpen": "로그인",
-  "ui.userUnlockDesc": "개인 공간입니다. 관리하려면 개인 키를 붙여넣으세요.",
   "ui.userSpaceUuidLabel": "공간 UUID",
   "ui.userUnlockPasswordLabel": "비밀번호",
-  "ui.userUnlockUseSecret": "대신 복구 키 사용",
-  "ui.userUnlockUsePassword": "대신 비밀번호 사용",
   "ui.userSpaceTitle": "내 공간",
   "ui.userSpaceNewPw": "새 비밀번호 (최소 8자)",
   "ui.userSpaceCurrentPw": "현재 비밀번호 또는 복구 키",
@@ -1199,9 +1192,6 @@
   "ui.userSpaceOr": "or",
   "ui.userSpaceSecretOnce": "지금 이 복구 키를 저장하세요 — 한 번만 표시됩니다. 이 페이지에서는 이미 로그인되어 있습니다.",
   "ui.userSpaceOpen": "내 공간 열기",
-  "ui.profileGateKicker": "개인 공간",
-  "ui.profileGateTitle": "내 개인 공간",
-  "ui.profileGateDesc": "각 프로필은 포스터, 키, 설정을 분리해 보관합니다. 공간을 만들거나 열어 검색과 편집기를 사용하세요.",
   "ui.changelogTitle": "새 소식",
   "ui.changelogFeature": "신규 기능",
   "ui.changelogPerf": "성능",
@@ -1241,38 +1231,14 @@
   "ui.installOtherDevice": "다른 기기에 설치",
   "ui.listsPartial": "목록이 일부 갱신되었습니다. 오류 시 이전 작품을 유지합니다",
   "ui.catalogSyncFailed": "카탈로그가 로컬에 저장되었습니다. 서버 동기화에 실패했습니다.",
-
   "ui.hideUnreleasedMovies": "아직 디지털로 출시되지 않은 작품 숨기기",
-
   "ui.hideUnreleasedMoviesHint": "극장 상영 중이거나 개봉 예정인 영화를 해당 지역에서 스트리밍, 대여 또는 구매할 수 있을 때까지 Pictorium 카탈로그에서 제외합니다. 아직 첫 방영되지 않은 시리즈도 제외합니다.",
-
-
   "ui.networkLogoHint": "스튜디오나 방송망 로고(예: Netflix, HBO)가 있는 작품의 포스터에 해당 로고를 표시합니다.",
-
-
-
-
   "ui.topShadeHint": "랭킹과 추가 배지가 돋보이도록 포스터 상단 가장자리를 어둡게 합니다. 끄려면 0으로 설정하세요.",
-
-
-
-
   "ui.logoFitHint": "제목 로고가 있으면 로고가 이미지와 어긋나지 않도록 가장 잘 맞는 포스터를 고릅니다.",
-
-
   "ui.autoRotateHint": "24시간마다 각 작품이 사용 가능한 깨끗한(텍스트 없는) 포스터나 배경 중 다른 것으로 바뀝니다. 저장한 작품은 해당 작품에서 순환을 켜지 않는 한 바뀌지 않습니다.",
-
-
-
-
   "ui.repeatSetupHint": "환영 투어를 다시 실행합니다. 설정, 키, 포스터는 변경되지 않습니다.",
-
-
-
-
   "ui.priorityNamesHint": "카탈로그 순서를 바꾸고 이름을 변경하며 Stremio 홈에 표시할 카탈로그를 선택합니다.",
-
-
   "ui.addonModeHint": "다른 Stremio 애드온의 카탈로그를 가져와 Pictorium 포스터로 표시합니다.",
   "ui.customPreviewOnly": "일부 미리보기입니다. 모든 작품을 불러오려면 목록을 다시 여세요.",
   "ui.customGridLimit": "최대 500개 작품을 표시합니다.",
@@ -1344,8 +1310,6 @@
   "ui.configPresetGlassDesc": "강한 블러와 하단 평점 알약을 적용한 반투명 유리 배지",
   "ui.configPresetCinema": "Cinema",
   "ui.configPresetCinemaDesc": "어두운 잉크 배지, 굵은 글꼴, 짙은 검정 그라데이션",
-
-
   "ui.configPresetMono": "Mono",
   "ui.configPresetMonoDesc": "둥근 모노 평점을 적용한 차분한 단색 디자인",
   "ui.configPresetUnofficialNote": "비공식 프리셋이며, 언급된 브랜드와 제휴 관계가 없습니다.",
@@ -1809,5 +1773,49 @@
   "ui.thumbnailLayoutFilo": "라인",
   "ui.thumbnailLayoutAngolo": "모서리",
   "ui.thumbnailLayoutTacche": "막대",
-  "ui.thumbnailLayoutHint": "평점과 필러 라벨은 왼쪽 위에 표시되어 Nuvio가 이미지 위에 쓰는 글자를 피합니다. 배지 스타일과 위치는 여기에 적용되지 않습니다."
+  "ui.thumbnailLayoutHint": "평점과 필러 라벨은 왼쪽 위에 표시되어 Nuvio가 이미지 위에 쓰는 글자를 피합니다. 배지 스타일과 위치는 여기에 적용되지 않습니다.",
+  "ui.spaceEntryTitle": "내 포스터, 내 공간에서.",
+  "ui.spaceEntrySub": "Stremio에서 영화와 시리즈가 어떻게 보이는지 선택하세요. 무료이며 이메일이 필요 없습니다.",
+  "ui.spaceEntryCreate": "내 공간 만들기",
+  "ui.spaceEntryHave": "이미 공간이 있어요",
+  "ui.spaceEntryEnter": "입장",
+  "ui.spaceReadyTitle": "내 공간이 준비됐어요.",
+  "ui.spaceReadySub": "이 기기에서 이미 로그인했어요.",
+  "ui.spaceUseAnother": "다른 공간 사용",
+  "ui.spaceNewTitle": "비밀번호 선택",
+  "ui.spaceNewSub": "포스터, 키, 설정은 다른 사람들과 분리되어 내 공간에 유지돼요.",
+  "ui.spaceNewPasswordLabel": "비밀번호",
+  "ui.spacePasswordHint": "8자 이상.",
+  "ui.spaceShow": "표시",
+  "ui.spaceHide": "숨기기",
+  "ui.spaceExpiryNote": "사용하지 않는 공간은 자리를 확보하기 위해 삭제될 수 있어요.",
+  "ui.spaceCreateSpace": "공간 만들기",
+  "ui.spaceKeepTitle": "접속 정보 보관",
+  "ui.spaceKeepSub": "이메일이 없으면 다시 보낼 수 없어요. 복구 키는 지금만 볼 수 있어요.",
+  "ui.spaceYourAddress": "내 주소",
+  "ui.spaceDownload": "다운로드",
+  "ui.spaceCopyAll": "모두 복사",
+  "ui.spaceSavedDownload": "다운로드됨. 안전한 곳에 파일을 보관하세요.",
+  "ui.spaceSavedCopy": "복사됨. 안전한 곳에 붙여넣으세요.",
+  "ui.spaceKeepHint": "다른 기기에서 들어갈 때 필요해요.",
+  "ui.spaceEnterWithoutSaving": "저장하지 않고 입장",
+  "ui.spaceEnterTitle": "내 공간에 입장",
+  "ui.spaceEnterSub": "포스터와 설정을 바꾸려면 비밀번호가 필요해요.",
+  "ui.spaceLinkLabel": "공간 주소 또는 코드",
+  "ui.spaceLinkPlaceholder": "여기에 붙여넣기",
+  "ui.spaceLinkIncomplete": "주소가 불완전해 보여요. 저장한 파일에서 다시 복사하세요.",
+  "ui.spaceForeignHost": "이 주소는 다른 Pictorium 인스턴스 소유예요. 그곳에서 여세요.",
+  "ui.spaceForgotPassword": "비밀번호를 잊으셨나요?",
+  "ui.spaceUsePassword": "비밀번호 사용",
+  "ui.spaceRecoveryTitle": "복구 키 사용",
+  "ui.spaceRecoverySub": "공간을 만들 때 저장한 파일에 있어요.",
+  "ui.spaceRecoveryInvalid": "키가 올바르지 않은 것 같아요. 파일에서 다시 복사하세요.",
+  "ui.spacePasswordWrong": "비밀번호가 틀렸어요. 다시 시도하세요.",
+  "ui.spaceAuthRateLimited": "시도가 너무 많아요. 잠시 후 다시 시도하세요.",
+  "ui.spaceResetTitle": "새 비밀번호 선택",
+  "ui.spaceResetSub": "복구 키가 맞아요. 새 비밀번호가 있으면 더 이상 찾을 필요가 없어요.",
+  "ui.spaceSaveAndEnter": "저장하고 입장",
+  "ui.spaceLater": "나중에",
+  "ui.spaceBack": "뒤로",
+  "ui.spaceNotYours": "내 공간이 아니신가요?"
 }

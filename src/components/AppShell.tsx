@@ -219,6 +219,12 @@ const tourStartStepped = wizardChecklistFor !== null && wizardChecklistFor.userI
   }, [])
   const toolbarLocked = multiUserOn && (!lockUuid || !isUserUnlocked(lockUuid))
 
+  // Il tutorial non si apre prima di avere uno spazio (piano space-home,
+  // tappa 4): con multi-user attivo e nessun unlock di sessione resta
+  // parcheggiato — il replay non si perde, parte dopo lo sblocco.
+  // Single-user invariato (multiUserOn false → mai parcheggiato).
+  const tourParked = toolbarLocked
+
   const handleInstallCatalog = () => {
     if (toolbarLocked) return
     setInstallOpen(true)
@@ -771,7 +777,7 @@ const tourStartStepped = wizardChecklistFor !== null && wizardChecklistFor.userI
         />
       )}
     </div>
-    {!showLangPicker && !pinLocked && <OnboardingTour onOpenInstall={() => setInstallOpen(true)} replayRequest={activeReplay} onReplayClosed={clearActiveReplay} startStepped={tourStartStepped} />}
+    {!showLangPicker && !pinLocked && !tourParked && <OnboardingTour onOpenInstall={() => setInstallOpen(true)} replayRequest={activeReplay} onReplayClosed={clearActiveReplay} startStepped={tourStartStepped} />}
     {hasPinConfigured && !isUnlocked && !showLangPicker && !isUserPath && (
       <PinLockModal onSuccess={handlePinUnlock} />
     )}

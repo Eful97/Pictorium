@@ -375,9 +375,7 @@
   "ui.badgeFrameUseGlobal": "Dùng khung chung",
   "ui.logoFrameAlignUp": "Dời logo lên",
   "ui.logoFrameAlignDown": "Dời logo xuống",
-
   "ui.badgeFrameAlignUp": "Di chuyển lên trong khung",
-
   "ui.badgeFrameAlignDown": "Di chuyển xuống trong khung",
   "ui.badgeFrameReset": "Đặt lại tự động",
   "ui.topBadgeAnchor": "Vị trí huy hiệu xếp hạng",
@@ -526,38 +524,14 @@
   "ui.listsRefreshed": "Đã cập nhật danh sách",
   "ui.listsPartial": "Danh sách cập nhật một phần — một số nhà cung cấp lỗi, giữ lại tiêu đề cũ",
   "ui.catalogSyncFailed": "Danh mục chỉ lưu cục bộ. Đồng bộ máy chủ thất bại.",
-
   "ui.hideUnreleasedMovies": "Ẩn các tựa phim chưa phát hành kỹ thuật số",
-
   "ui.hideUnreleasedMoviesHint": "Loại khỏi danh mục Pictorium những phim còn đang chiếu rạp hoặc sắp ra mắt, cho đến khi có thể xem trực tuyến, thuê hoặc mua tại khu vực của bạn. Cũng loại bỏ các loạt phim chưa bắt đầu phát sóng.",
-
-
   "ui.networkLogoHint": "Hiển thị logo hãng phim hoặc đài/mạng (vd. Netflix, HBO) trên poster cho các tựa phim có logo.",
-
-
-
-
   "ui.topShadeHint": "Làm tối viền trên của poster để bảng xếp hạng và huy hiệu bổ sung nổi bật. Đặt 0 để tắt.",
-
-
-
-
   "ui.logoFitHint": "Khi tựa phim có logo, chọn poster phù hợp nhất để logo không bị lệch tông với hình ảnh.",
-
-
   "ui.autoRotateHint": "Cứ 24 giờ, mỗi tựa phim chuyển sang một poster hoặc ảnh nền sạch (không chữ) khác trong số hiện có. Các tựa đã lưu giữ nguyên trừ khi bạn bật xoay vòng cho chính tựa đó.",
-
-
-
-
   "ui.repeatSetupHint": "Chạy lại phần hướng dẫn chào mừng. Thiết lập, khóa và poster của bạn không thay đổi.",
-
-
-
-
   "ui.priorityNamesHint": "Sắp xếp lại danh mục, đổi tên và chọn danh mục nào hiện trên Trang chủ Stremio.",
-
-
   "ui.addonModeHint": "Nhập một danh mục từ addon Stremio khác và hiển thị bằng poster của Pictorium.",
   "ui.customPreviewOnly": "Xem trước một phần: không tải được mọi tiêu đề. Mở lại danh sách để thử lại.",
   "ui.customGridLimit": "Hiển thị tối đa 500 tiêu đề từ danh sách này.",
@@ -1174,7 +1148,6 @@
   "ui.notchInchiostro": "Mực",
   "ui.notchSfumato": "Chuyển sắc",
   "ui.editoriale": "Biên tập",
-
   "ui.credits": "Credits",
   "ui.costola": "Gáy sách",
   "ui.sepRings": "Vòng",
@@ -1231,13 +1204,9 @@
   "ui.keyDeactivated": "Đã vô hiệu key {provider}.",
   "ui.keyReactivated": "Đã bật lại key {provider}.",
   "ui.userKeysDisabled": "đã tắt",
-  "ui.userUnlockTitle": "Key cá nhân của bạn",
   "ui.userUnlockOpen": "Đăng nhập",
-  "ui.userUnlockDesc": "Đây là không gian cá nhân. Dán key cá nhân để quản lý.",
   "ui.userSpaceUuidLabel": "UUID không gian",
   "ui.userUnlockPasswordLabel": "Mật khẩu",
-  "ui.userUnlockUseSecret": "Dùng key khôi phục",
-  "ui.userUnlockUsePassword": "Dùng mật khẩu",
   "ui.userSpaceTitle": "Không gian của tôi",
   "ui.userSpaceNewPw": "Mật khẩu mới (tối thiểu 8)",
   "ui.userSpaceCurrentPw": "Mật khẩu hiện tại hoặc key khôi phục",
@@ -1253,9 +1222,6 @@
   "ui.userSpaceOr": "hoặc",
   "ui.userSpaceSecretOnce": "Lưu key khôi phục này ngay — chỉ hiện một lần. Bạn đã đăng nhập sẵn trên trang này.",
   "ui.userSpaceOpen": "Mở không gian của tôi",
-  "ui.profileGateKicker": "Không gian cá nhân",
-  "ui.profileGateTitle": "Không gian cá nhân của bạn",
-  "ui.profileGateDesc": "Mỗi hồ sơ giữ poster, key và cài đặt riêng. Tạo hoặc mở không gian để mở tìm kiếm và trình chỉnh sửa.",
   "ui.changelogTitle": "Có gì mới",
   "ui.changelogFeature": "Mới",
   "ui.changelogPerf": "Hiệu năng",
@@ -1358,8 +1324,6 @@
   "ui.configPresetGlassDesc": "Huy hiệu kính trong mờ với độ nhòe mạnh và điểm số dạng viên ở dưới",
   "ui.configPresetCinema": "Cinema",
   "ui.configPresetCinemaDesc": "Huy hiệu màu mực tối, chữ đậm và lớp gradient đen sâu",
-
-
   "ui.configPresetMono": "Mono",
   "ui.configPresetMonoDesc": "Vẻ đơn sắc tinh tế với điểm số tròn đơn sắc",
   "ui.configPresetUnofficialNote": "Cài đặt sẵn không chính thức, không liên kết với các thương hiệu được nhắc đến.",
@@ -1809,5 +1773,49 @@
   "ui.thumbnailLayoutFilo": "Đường kẻ",
   "ui.thumbnailLayoutAngolo": "Góc",
   "ui.thumbnailLayoutTacche": "Vạch",
-  "ui.thumbnailLayoutHint": "Điểm và nhãn filler nằm ở góc trên bên trái, tránh phần chữ mà Nuvio hiển thị trên ảnh. Kiểu và vị trí huy hiệu không áp dụng ở đây."
+  "ui.thumbnailLayoutHint": "Điểm và nhãn filler nằm ở góc trên bên trái, tránh phần chữ mà Nuvio hiển thị trên ảnh. Kiểu và vị trí huy hiệu không áp dụng ở đây.",
+  "ui.spaceEntryTitle": "Poster của bạn, trong không gian của bạn.",
+  "ui.spaceEntrySub": "Chọn cách phim và series xuất hiện trên Stremio. Miễn phí và không cần email.",
+  "ui.spaceEntryCreate": "Tạo không gian của bạn",
+  "ui.spaceEntryHave": "Tôi đã có không gian",
+  "ui.spaceEntryEnter": "Vào",
+  "ui.spaceReadyTitle": "Không gian của bạn đã sẵn sàng.",
+  "ui.spaceReadySub": "Bạn đã đăng nhập trên thiết bị này.",
+  "ui.spaceUseAnother": "Dùng không gian khác",
+  "ui.spaceNewTitle": "Chọn mật khẩu",
+  "ui.spaceNewSub": "Poster, khóa và cài đặt ở trong không gian của bạn, tách biệt với người khác.",
+  "ui.spaceNewPasswordLabel": "Mật khẩu",
+  "ui.spacePasswordHint": "Ít nhất 8 ký tự.",
+  "ui.spaceShow": "Hiện",
+  "ui.spaceHide": "Ẩn",
+  "ui.spaceExpiryNote": "Không gian không sử dụng có thể bị xóa để giải phóng chỗ.",
+  "ui.spaceCreateSpace": "Tạo không gian",
+  "ui.spaceKeepTitle": "Lưu thông tin truy cập",
+  "ui.spaceKeepSub": "Không có email chúng tôi không gửi lại được. Khóa khôi phục chỉ hiển thị bây giờ.",
+  "ui.spaceYourAddress": "Địa chỉ của bạn",
+  "ui.spaceDownload": "Tải xuống",
+  "ui.spaceCopyAll": "Sao chép tất cả",
+  "ui.spaceSavedDownload": "Đã tải xuống. Hãy giữ tệp ở nơi an toàn.",
+  "ui.spaceSavedCopy": "Đã sao chép. Dán vào nơi an toàn.",
+  "ui.spaceKeepHint": "Bạn sẽ cần chúng để vào từ thiết bị khác.",
+  "ui.spaceEnterWithoutSaving": "Vào mà không lưu",
+  "ui.spaceEnterTitle": "Vào không gian của bạn",
+  "ui.spaceEnterSub": "Cần mật khẩu để thay đổi poster và cài đặt.",
+  "ui.spaceLinkLabel": "Địa chỉ hoặc mã không gian",
+  "ui.spaceLinkPlaceholder": "Dán vào đây",
+  "ui.spaceLinkIncomplete": "Địa chỉ này có vẻ chưa đầy đủ. Hãy sao chép lại từ tệp đã lưu.",
+  "ui.spaceForeignHost": "Địa chỉ này thuộc về một phiên bản Pictorium khác. Hãy mở nó ở đó.",
+  "ui.spaceForgotPassword": "Quên mật khẩu?",
+  "ui.spaceUsePassword": "Dùng mật khẩu",
+  "ui.spaceRecoveryTitle": "Dùng khóa khôi phục",
+  "ui.spaceRecoverySub": "Nó nằm trong tệp bạn đã lưu khi tạo không gian.",
+  "ui.spaceRecoveryInvalid": "Khóa này có vẻ chưa đúng. Hãy sao chép lại từ tệp.",
+  "ui.spacePasswordWrong": "Sai mật khẩu. Thử lại.",
+  "ui.spaceAuthRateLimited": "Quá nhiều lần thử. Hãy đợi một lát rồi thử lại.",
+  "ui.spaceResetTitle": "Chọn mật khẩu mới",
+  "ui.spaceResetSub": "Khóa khôi phục đúng. Với mật khẩu mới bạn sẽ không cần tìm nó nữa.",
+  "ui.spaceSaveAndEnter": "Lưu và vào",
+  "ui.spaceLater": "Để sau",
+  "ui.spaceBack": "Quay lại",
+  "ui.spaceNotYours": "Không phải không gian của bạn?"
 }

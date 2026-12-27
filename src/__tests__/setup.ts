@@ -292,6 +292,50 @@ const itDict: Record<string, string> = {
   "ui.setupPinStremioNotice": "Manifest e poster Stremio restano aperti",
   "ui.spacesUsedOf": "{used}/{max} spazi ({active} attivi)",
   "ui.spacesUsed": "{used} spazi ({active} attivi)",
+  "ui.spaceEntryTitle": "I tuoi poster, nel tuo spazio.",
+  "ui.spaceEntrySub": "Scegli come appaiono film e serie in Stremio.",
+  "ui.spaceEntryCreate": "Crea il tuo spazio",
+  "ui.spaceEntryHave": "Ho già uno spazio",
+  "ui.spaceEntryEnter": "Entra",
+  "ui.spaceReadyTitle": "Il tuo spazio è pronto.",
+  "ui.spaceReadySub": "Su questo dispositivo hai già effettuato l'accesso.",
+  "ui.spaceUseAnother": "Usa un altro spazio",
+  "ui.spaceNewTitle": "Scegli una password",
+  "ui.spaceNewSub": "Poster, chiavi e impostazioni restano nel tuo spazio.",
+  "ui.spaceNewPasswordLabel": "Password",
+  "ui.spacePasswordHint": "Almeno 8 caratteri.",
+  "ui.spaceShow": "Mostra",
+  "ui.spaceHide": "Nascondi",
+  "ui.spaceExpiryNote": "Uno spazio inutilizzato può essere rimosso.",
+  "ui.spaceCreateSpace": "Crea lo spazio",
+  "ui.spaceKeepTitle": "Conserva i dati di accesso",
+  "ui.spaceKeepSub": "Senza email non possiamo rimandarteli.",
+  "ui.spaceYourAddress": "Il tuo indirizzo",
+  "ui.spaceDownload": "Scarica",
+  "ui.spaceCopyAll": "Copia tutto",
+  "ui.spaceSavedDownload": "Scaricati.",
+  "ui.spaceSavedCopy": "Copiati.",
+  "ui.spaceKeepHint": "Ti serviranno per entrare da un altro dispositivo.",
+  "ui.spaceEnterWithoutSaving": "Entra senza salvare",
+  "ui.spaceEnterTitle": "Entra nel tuo spazio",
+  "ui.spaceEnterSub": "Serve la password per cambiare poster e impostazioni.",
+  "ui.spaceLinkLabel": "Indirizzo o codice dello spazio",
+  "ui.spaceLinkPlaceholder": "Incolla qui",
+  "ui.spaceLinkIncomplete": "Indirizzo incompleto.",
+  "ui.spaceForeignHost": "Altra istanza Pictorium.",
+  "ui.spaceForgotPassword": "Password dimenticata?",
+  "ui.spaceUsePassword": "Usa la password",
+  "ui.spaceRecoveryTitle": "Usa la chiave di recupero",
+  "ui.spaceRecoverySub": "È nel file che hai salvato quando hai creato lo spazio.",
+  "ui.spaceRecoveryInvalid": "Chiave non valida.",
+  "ui.spacePasswordWrong": "Password sbagliata.",
+  "ui.spaceAuthRateLimited": "Troppi tentativi.",
+  "ui.spaceResetTitle": "Scegli una nuova password",
+  "ui.spaceResetSub": "La chiave di recupero è giusta.",
+  "ui.spaceSaveAndEnter": "Salva ed entra",
+  "ui.spaceLater": "Più tardi",
+  "ui.spaceBack": "Indietro",
+  "ui.spaceNotYours": "Non è il tuo spazio?",
   "ui.changelogTitle": "Cosa c'è di nuovo",
   "ui.changelogFeature": "Novità",
   "ui.changelogPerf": "Performance",
@@ -346,11 +390,8 @@ function mockT(key: string, params?: Record<string, string | number>): string {
   return val
 }
 
-// The suite runs in Italian (see getLang below): match the browser language
-// too, or a first visit would follow jsdom's en-US.
-if (typeof window !== "undefined") {
-  Object.defineProperty(window.navigator, "languages", { configurable: true, get: () => ["it-IT"] })
-}
+// The suite runs in Italian (see getLang below): a first visit must too.
+vi.mock("@/lib/first-visit-lang", () => ({ FIRST_VISIT_LANG: "it" }))
 
 vi.mock("@/lib/i18n", async (importOriginal) => {
   // The real registry stays available to the loader (canonicalDictLang,

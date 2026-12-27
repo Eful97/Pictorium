@@ -374,9 +374,7 @@
   "ui.badgeFrameUseGlobal": "Usar el marco global",
   "ui.logoFrameAlignUp": "Subir el logo",
   "ui.logoFrameAlignDown": "Bajar el logo",
-
   "ui.badgeFrameAlignUp": "Subir dentro del marco",
-
   "ui.badgeFrameAlignDown": "Bajar dentro del marco",
   "ui.badgeFrameReset": "Restablecer automático",
   "ui.topBadgeAnchor": "Posición de la insignia de ranking",
@@ -1120,7 +1118,6 @@
   "ui.notchInchiostro": "Tinta",
   "ui.notchSfumato": "Degradado",
   "ui.editoriale": "Editorial",
-
   "ui.credits": "Credits",
   "ui.costola": "Lomo",
   "ui.sepRings": "Anillos",
@@ -1177,13 +1174,9 @@
   "ui.keyDeactivated": "Clave de {provider} desactivada.",
   "ui.keyReactivated": "Clave de {provider} reactivada.",
   "ui.userKeysDisabled": "desactivada",
-  "ui.userUnlockTitle": "Tu clave personal",
   "ui.userUnlockOpen": "Iniciar sesión",
-  "ui.userUnlockDesc": "Este es el espacio personal de alguien. Pega la clave personal para gestionarlo.",
   "ui.userSpaceUuidLabel": "UUID del espacio",
   "ui.userUnlockPasswordLabel": "Contraseña",
-  "ui.userUnlockUseSecret": "Usar clave de recuperación",
-  "ui.userUnlockUsePassword": "Usar contraseña",
   "ui.userSpaceTitle": "Mi espacio",
   "ui.userSpaceNewPw": "Nueva contraseña (mín. 8)",
   "ui.userSpaceCurrentPw": "Contraseña actual o clave de recuperación",
@@ -1199,9 +1192,6 @@
   "ui.userSpaceOr": "o",
   "ui.userSpaceSecretOnce": "Guarda esta clave de recuperación ahora — se muestra solo una vez. Ya iniciaste sesión en esta página.",
   "ui.userSpaceOpen": "Abrir mi espacio",
-  "ui.profileGateKicker": "Espacio personal",
-  "ui.profileGateTitle": "Tu espacio personal",
-  "ui.profileGateDesc": "Cada perfil mantiene pósters, claves y configuración aislados. Crea o abre tu espacio para desbloquear la búsqueda y el editor.",
   "ui.changelogTitle": "Novedades",
   "ui.changelogFeature": "Novedad",
   "ui.changelogPerf": "Rendimiento",
@@ -1241,38 +1231,14 @@
   "ui.installOtherDevice": "Instalar en otro dispositivo",
   "ui.listsPartial": "Listas parcialmente actualizadas; títulos anteriores conservados en caso de error",
   "ui.catalogSyncFailed": "Catálogos guardados localmente. Falló la sincronización con el servidor.",
-
   "ui.hideUnreleasedMovies": "Ocultar títulos aún no disponibles en digital",
-
   "ui.hideUnreleasedMoviesHint": "Quita de los catálogos de Pictorium las películas que siguen en cines o próximas, hasta que estén disponibles en streaming, alquiler o compra en tu región. También quita las series que aún no se estrenan.",
-
-
   "ui.networkLogoHint": "Muestra en el póster la marca del estudio o la cadena (p. ej. Netflix, HBO) en los títulos que la tengan.",
-
-
-
-
   "ui.topShadeHint": "Oscurece el borde superior del póster para que destaquen el ranking y las insignias extra. Pon 0 para desactivarlo.",
-
-
-
-
   "ui.logoFitHint": "Si el título tiene logo, elige el póster que mejor encaje para que el logo no choque con la imagen.",
-
-
   "ui.autoRotateHint": "Cada 24 horas cada título cambia a otro de sus pósters o fondos limpios (sin texto) disponibles. Los títulos guardados no cambian a menos que actives la rotación en ese título.",
-
-
-
-
   "ui.repeatSetupHint": "Vuelve a ejecutar el recorrido de bienvenida. Tus ajustes, claves y pósters no cambian.",
-
-
-
-
   "ui.priorityNamesHint": "Reordena tus catálogos, renómbralos y elige cuáles aparecen en el Inicio de Stremio.",
-
-
   "ui.addonModeHint": "Importa un catálogo de otro addon de Stremio y muéstralo con los pósters de Pictorium.",
   "ui.customPreviewOnly": "Vista previa parcial. Reabre la lista para cargar todos los títulos.",
   "ui.customGridLimit": "Se muestran hasta 500 títulos.",
@@ -1344,8 +1310,6 @@
   "ui.configPresetGlassDesc": "Badges de cristal translúcido con desenfoque fuerte y votos en píldoras abajo",
   "ui.configPresetCinema": "Cinema",
   "ui.configPresetCinemaDesc": "Badges de tinta oscura, tipografía marcada y degradado negro profundo",
-
-
   "ui.configPresetMono": "Mono",
   "ui.configPresetMonoDesc": "Estilo monocromo sobrio con votos redondos monocolor",
   "ui.configPresetUnofficialNote": "Preajustes no oficiales, sin afiliación con las marcas mencionadas.",
@@ -1809,5 +1773,49 @@
   "ui.thumbnailLayoutFilo": "Línea",
   "ui.thumbnailLayoutAngolo": "Esquina",
   "ui.thumbnailLayoutTacche": "Barras",
-  "ui.thumbnailLayoutHint": "La nota y la etiqueta de relleno van arriba a la izquierda, lejos de los textos que Nuvio escribe sobre la imagen. El estilo y la posición de los badges no se aplican aquí."
+  "ui.thumbnailLayoutHint": "La nota y la etiqueta de relleno van arriba a la izquierda, lejos de los textos que Nuvio escribe sobre la imagen. El estilo y la posición de los badges no se aplican aquí.",
+  "ui.spaceEntryTitle": "Tus pósters, en tu espacio.",
+  "ui.spaceEntrySub": "Elige cómo se ven películas y series en Stremio. Gratis y sin correo.",
+  "ui.spaceEntryCreate": "Crea tu espacio",
+  "ui.spaceEntryHave": "Ya tengo un espacio",
+  "ui.spaceEntryEnter": "Entrar",
+  "ui.spaceReadyTitle": "Tu espacio está listo.",
+  "ui.spaceReadySub": "Ya iniciaste sesión en este dispositivo.",
+  "ui.spaceUseAnother": "Usar otro espacio",
+  "ui.spaceNewTitle": "Elige una contraseña",
+  "ui.spaceNewSub": "Pósters, claves y ajustes permanecen en tu espacio, separados de los demás.",
+  "ui.spaceNewPasswordLabel": "Contraseña",
+  "ui.spacePasswordHint": "Al menos 8 caracteres.",
+  "ui.spaceShow": "Mostrar",
+  "ui.spaceHide": "Ocultar",
+  "ui.spaceExpiryNote": "Un espacio sin uso puede eliminarse para liberar sitio.",
+  "ui.spaceCreateSpace": "Crear espacio",
+  "ui.spaceKeepTitle": "Guarda tus datos de acceso",
+  "ui.spaceKeepSub": "Sin correo no podemos reenviártelos. La clave de recuperación solo se muestra ahora.",
+  "ui.spaceYourAddress": "Tu dirección",
+  "ui.spaceDownload": "Descargar",
+  "ui.spaceCopyAll": "Copiar todo",
+  "ui.spaceSavedDownload": "Descargado. Guarda el archivo en un lugar seguro.",
+  "ui.spaceSavedCopy": "Copiado. Pégalo en un lugar seguro.",
+  "ui.spaceKeepHint": "Los necesitarás para entrar desde otro dispositivo.",
+  "ui.spaceEnterWithoutSaving": "Entrar sin guardar",
+  "ui.spaceEnterTitle": "Entra en tu espacio",
+  "ui.spaceEnterSub": "Se necesita la contraseña para cambiar pósters y ajustes.",
+  "ui.spaceLinkLabel": "Dirección o código del espacio",
+  "ui.spaceLinkPlaceholder": "Pega aquí",
+  "ui.spaceLinkIncomplete": "Esta dirección parece incompleta. Cópiala de nuevo desde el archivo guardado.",
+  "ui.spaceForeignHost": "Esta dirección pertenece a otra instancia de Pictorium. Ábrela allí.",
+  "ui.spaceForgotPassword": "¿Olvidaste tu contraseña?",
+  "ui.spaceUsePassword": "Usar contraseña",
+  "ui.spaceRecoveryTitle": "Usa la clave de recuperación",
+  "ui.spaceRecoverySub": "Está en el archivo que guardaste al crear el espacio.",
+  "ui.spaceRecoveryInvalid": "Esa clave no parece correcta. Cópiala de nuevo desde tu archivo.",
+  "ui.spacePasswordWrong": "Contraseña incorrecta. Inténtalo de nuevo.",
+  "ui.spaceAuthRateLimited": "Demasiados intentos. Espera un poco e inténtalo de nuevo.",
+  "ui.spaceResetTitle": "Elige una contraseña nueva",
+  "ui.spaceResetSub": "La clave de recuperación es correcta. Con una contraseña nueva ya no tendrás que buscarla.",
+  "ui.spaceSaveAndEnter": "Guardar y entrar",
+  "ui.spaceLater": "Más tarde",
+  "ui.spaceBack": "Atrás",
+  "ui.spaceNotYours": "¿No es tu espacio?"
 }

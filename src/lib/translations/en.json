@@ -375,9 +375,7 @@
   "ui.badgeFrameUseGlobal": "Use the global frame",
   "ui.logoFrameAlignUp": "Move logo up",
   "ui.logoFrameAlignDown": "Move logo down",
-
   "ui.badgeFrameAlignUp": "Move up in the frame",
-
   "ui.badgeFrameAlignDown": "Move down in the frame",
   "ui.badgeFrameReset": "Reset to automatic",
   "ui.topBadgeAnchor": "Ranking badge position",
@@ -526,38 +524,14 @@
   "ui.listsRefreshed": "Lists updated",
   "ui.listsPartial": "Lists partially updated — some providers failed, previous titles kept",
   "ui.catalogSyncFailed": "Catalogs saved locally only. Server synchronization failed.",
-
   "ui.hideUnreleasedMovies": "Hide titles not yet released digitally",
-
   "ui.hideUnreleasedMoviesHint": "Removes movies still in theaters or upcoming from Pictorium catalogs until they are available to stream, rent or buy in your region. Also removes series that have not premiered yet.",
-
-
   "ui.networkLogoHint": "Shows the studio or network mark (e.g. Netflix, HBO) on the poster for titles that have one.",
-
-
-
-
   "ui.topShadeHint": "Darkens the top edge of the poster so ranking and extra badges stand out. Set to 0 to turn it off.",
-
-
-
-
   "ui.logoFitHint": "When a title logo exists, picks the poster that fits it best so the logo does not clash with the artwork.",
-
-
   "ui.autoRotateHint": "Every 24 hours each title switches to another of its available clean (text-free) posters or backdrops. Saved titles stay fixed unless you turn rotation on for that title.",
-
-
-
-
   "ui.repeatSetupHint": "Runs the welcome tour again. Your settings, keys and posters are not changed.",
-
-
-
-
   "ui.priorityNamesHint": "Reorder your catalogs, rename them and choose which ones appear on the Stremio Home.",
-
-
   "ui.addonModeHint": "Import a catalog from another Stremio addon and show it with Pictorium posters.",
   "ui.customPreviewOnly": "Partial preview: all titles could not be loaded. Reopen the list to retry.",
   "ui.customGridLimit": "Showing up to 500 titles from this list.",
@@ -1176,7 +1150,6 @@
   "ui.notchInchiostro": "Ink",
   "ui.notchSfumato": "Gradient",
   "ui.editoriale": "Editorial",
-
   "ui.credits": "Credits",
   "ui.costola": "Spine",
   "ui.sepRings": "Rings",
@@ -1233,13 +1206,9 @@
   "ui.keyDeactivated": "{provider} key deactivated.",
   "ui.keyReactivated": "{provider} key reactivated.",
   "ui.userKeysDisabled": "disabled",
-  "ui.userUnlockTitle": "Your personal key",
   "ui.userUnlockOpen": "Sign in",
-  "ui.userUnlockDesc": "This is someone's personal space. Paste the personal key to manage it.",
   "ui.userSpaceUuidLabel": "Space UUID",
   "ui.userUnlockPasswordLabel": "Password",
-  "ui.userUnlockUseSecret": "Use recovery key instead",
-  "ui.userUnlockUsePassword": "Use password instead",
   "ui.userSpaceTitle": "My space",
   "ui.userSpaceNewPw": "New password (min 8)",
   "ui.userSpaceCurrentPw": "Current password or recovery key",
@@ -1255,9 +1224,6 @@
   "ui.userSpaceOr": "or",
   "ui.userSpaceSecretOnce": "Save this recovery key now — it is shown only once. You are already signed in on this page.",
   "ui.userSpaceOpen": "Open my space",
-  "ui.profileGateKicker": "Personal space",
-  "ui.profileGateTitle": "Your personal space",
-  "ui.profileGateDesc": "Each profile keeps posters, keys and settings isolated. Create or open your space to unlock search and editor.",
   "ui.changelogTitle": "What's new",
   "ui.changelogFeature": "New",
   "ui.changelogPerf": "Performance",
@@ -1360,8 +1326,6 @@
   "ui.configPresetGlassDesc": "Translucent glass badges with strong blur and bottom rating pills",
   "ui.configPresetCinema": "Cinema",
   "ui.configPresetCinemaDesc": "Dark ink badges, bold type and a deep black gradient",
-
-
   "ui.configPresetMono": "Mono",
   "ui.configPresetMonoDesc": "Quiet monochrome look with round mono ratings",
   "ui.configPresetUnofficialNote": "Unofficial presets, not affiliated with the mentioned brands.",
@@ -1809,5 +1773,49 @@
   "ui.thumbnailLayoutFilo": "Line",
   "ui.thumbnailLayoutAngolo": "Corner",
   "ui.thumbnailLayoutTacche": "Bars",
-  "ui.thumbnailLayoutHint": "The score and the filler label sit in the top left, away from the text Nuvio writes on the image. Badge style and position do not apply here."
+  "ui.thumbnailLayoutHint": "The score and the filler label sit in the top left, away from the text Nuvio writes on the image. Badge style and position do not apply here.",
+  "ui.spaceEntryTitle": "Your posters, in your space.",
+  "ui.spaceEntrySub": "Choose how films and series look in Stremio. It's free and no email is needed.",
+  "ui.spaceEntryCreate": "Create your space",
+  "ui.spaceEntryHave": "I already have a space",
+  "ui.spaceEntryEnter": "Enter",
+  "ui.spaceReadyTitle": "Your space is ready.",
+  "ui.spaceReadySub": "You are already signed in on this device.",
+  "ui.spaceUseAnother": "Use another space",
+  "ui.spaceNewTitle": "Choose a password",
+  "ui.spaceNewSub": "Posters, keys and settings stay in your space, separate from everyone else's.",
+  "ui.spaceNewPasswordLabel": "Password",
+  "ui.spacePasswordHint": "At least 8 characters.",
+  "ui.spaceShow": "Show",
+  "ui.spaceHide": "Hide",
+  "ui.spaceExpiryNote": "An unused space may be removed to free up room.",
+  "ui.spaceCreateSpace": "Create space",
+  "ui.spaceKeepTitle": "Keep your access details",
+  "ui.spaceKeepSub": "Without an email we can't resend them. The recovery key is shown only now.",
+  "ui.spaceYourAddress": "Your address",
+  "ui.spaceDownload": "Download",
+  "ui.spaceCopyAll": "Copy everything",
+  "ui.spaceSavedDownload": "Downloaded. Keep the file somewhere safe.",
+  "ui.spaceSavedCopy": "Copied. Paste it somewhere safe.",
+  "ui.spaceKeepHint": "You will need them to get in from another device.",
+  "ui.spaceEnterWithoutSaving": "Enter without saving",
+  "ui.spaceEnterTitle": "Enter your space",
+  "ui.spaceEnterSub": "Your password is needed to change posters and settings.",
+  "ui.spaceLinkLabel": "Space address or code",
+  "ui.spaceLinkPlaceholder": "Paste here",
+  "ui.spaceLinkIncomplete": "This address looks incomplete. Copy it again from the file you saved.",
+  "ui.spaceForeignHost": "This address belongs to another Pictorium instance. Open it there instead.",
+  "ui.spaceForgotPassword": "Forgot your password?",
+  "ui.spaceUsePassword": "Use password",
+  "ui.spaceRecoveryTitle": "Use your recovery key",
+  "ui.spaceRecoverySub": "It's in the file you saved when you created your space.",
+  "ui.spaceRecoveryInvalid": "That key doesn't look right. Copy it again from your file.",
+  "ui.spacePasswordWrong": "Wrong password. Try again.",
+  "ui.spaceAuthRateLimited": "Too many attempts. Wait a bit and try again.",
+  "ui.spaceResetTitle": "Choose a new password",
+  "ui.spaceResetSub": "The recovery key is correct. With a new password you won't need to look for it.",
+  "ui.spaceSaveAndEnter": "Save and enter",
+  "ui.spaceLater": "Later",
+  "ui.spaceBack": "Back",
+  "ui.spaceNotYours": "Not your space?"
 }

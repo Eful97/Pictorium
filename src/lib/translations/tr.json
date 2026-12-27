@@ -374,9 +374,7 @@
   "ui.badgeFrameUseGlobal": "Genel çerçeveyi kullan",
   "ui.logoFrameAlignUp": "Logoyu yukarı taşı",
   "ui.logoFrameAlignDown": "Logoyu aşağı taşı",
-
   "ui.badgeFrameAlignUp": "Çerçevede yukarı taşı",
-
   "ui.badgeFrameAlignDown": "Çerçevede aşağı taşı",
   "ui.badgeFrameReset": "Otomatiğe sıfırla",
   "ui.topBadgeAnchor": "Sıralama rozetinin konumu",
@@ -1120,7 +1118,6 @@
   "ui.notchInchiostro": "Mürekkep",
   "ui.notchSfumato": "Geçiş",
   "ui.editoriale": "Editoryal",
-
   "ui.credits": "Credits",
   "ui.costola": "Kitap sırtı",
   "ui.sepRings": "Halkalar",
@@ -1177,13 +1174,9 @@
   "ui.keyDeactivated": "{provider} anahtarı devre dışı bırakıldı.",
   "ui.keyReactivated": "{provider} anahtarı yeniden etkinleştirildi.",
   "ui.userKeysDisabled": "devre dışı",
-  "ui.userUnlockTitle": "Kişisel anahtarınız",
   "ui.userUnlockOpen": "Giriş yap",
-  "ui.userUnlockDesc": "Bu birinin kişisel alanı. Yönetmek için kişisel anahtarı yapıştırın.",
   "ui.userSpaceUuidLabel": "Alan UUID'si",
   "ui.userUnlockPasswordLabel": "Parola",
-  "ui.userUnlockUseSecret": "Bunun yerine kurtarma anahtarı kullan",
-  "ui.userUnlockUsePassword": "Bunun yerine parola kullan",
   "ui.userSpaceTitle": "Alanım",
   "ui.userSpaceNewPw": "Yeni parola (en az 8)",
   "ui.userSpaceCurrentPw": "Mevcut parola veya kurtarma anahtarı",
@@ -1199,9 +1192,6 @@
   "ui.userSpaceOr": "veya",
   "ui.userSpaceSecretOnce": "Kurtarma anahtarını şimdi kaydedin — yalnızca bir kez gösterilir. Bu sayfada zaten giriş yaptınız.",
   "ui.userSpaceOpen": "Alanımı aç",
-  "ui.profileGateKicker": "Kişisel alan",
-  "ui.profileGateTitle": "Kişisel alanınız",
-  "ui.profileGateDesc": "Her profil posterleri, anahtarları ve ayarları yalıtılmış tutar. Arama ve düzenleyicinin kilidini açmak için alanınızı oluşturun veya açın.",
   "ui.changelogTitle": "Yenilikler",
   "ui.changelogFeature": "Yeni",
   "ui.changelogPerf": "Performans",
@@ -1241,38 +1231,14 @@
   "ui.installOtherDevice": "Başka bir cihaza kur",
   "ui.listsPartial": "Listeler kısmen güncellendi; hatalarda önceki içerikler korundu",
   "ui.catalogSyncFailed": "Kataloglar yerel olarak kaydedildi. Sunucu eşitlemesi başarısız.",
-
   "ui.hideUnreleasedMovies": "Henüz dijitalde çıkmamış yapımları gizle",
-
   "ui.hideUnreleasedMoviesHint": "Hâlâ sinemada olan veya yakında çıkacak filmleri, bölgenizde akış, kiralama veya satın alma ile erişilebilir olana kadar Pictorium kataloglarından çıkarır. Henüz yayınlanmaya başlamamış dizileri de çıkarır.",
-
-
   "ui.networkLogoHint": "Stüdyo veya ağ logosunu (ör. Netflix, HBO) bunlara sahip yapımlar için posterde gösterir.",
-
-
-
-
   "ui.topShadeHint": "Sıralama ve ek rozetler öne çıksın diye posterin üst kenarını karartır. Kapatmak için 0 yapın.",
-
-
-
-
   "ui.logoFitHint": "Başlığın logosu varsa, logo görselle çatışmasın diye ona en uygun posteri seçer.",
-
-
   "ui.autoRotateHint": "Her 24 saatte bir her yapım, mevcut temiz (yazısız) poster veya arka planlarından birine geçer. Kaydedilen yapımlar, o yapımda döndürmeyi açmadıkça sabit kalır.",
-
-
-
-
   "ui.repeatSetupHint": "Karşılama turunu yeniden başlatır. Ayarlarınız, anahtarlarınız ve posterleriniz değişmez.",
-
-
-
-
   "ui.priorityNamesHint": "Kataloglarınızı yeniden sıralayın, adlandırın ve Stremio Ana Sayfa'da hangilerinin görüneceğini seçin.",
-
-
   "ui.addonModeHint": "Başka bir Stremio eklentisinden katalog içe aktarın ve Pictorium posterleriyle gösterin.",
   "ui.customPreviewOnly": "Kısmi önizleme. Tüm içerikleri yüklemek için listeyi tekrar açın.",
   "ui.customGridLimit": "En fazla 500 içerik gösteriliyor.",
@@ -1344,8 +1310,6 @@
   "ui.configPresetGlassDesc": "Güçlü bulanıklıklı yarı saydam cam rozetler ve alttaki puan hapları",
   "ui.configPresetCinema": "Cinema",
   "ui.configPresetCinemaDesc": "Koyu mürekkep rozetler, kalın yazı tipi ve derin siyah gradyan",
-
-
   "ui.configPresetMono": "Mono",
   "ui.configPresetMonoDesc": "Yuvarlak mono puanlı sakin tek renkli görünüm",
   "ui.configPresetUnofficialNote": "Resmi olmayan hazır ayarlar, adı geçen markalarla ilişkisi yoktur.",
@@ -1809,5 +1773,49 @@
   "ui.thumbnailLayoutFilo": "Çizgi",
   "ui.thumbnailLayoutAngolo": "Köşe",
   "ui.thumbnailLayoutTacche": "Çubuklar",
-  "ui.thumbnailLayoutHint": "Puan ve filler etiketi, Nuvio'nun görselin üzerine yazdığı metinlerden uzakta, sol üstte durur. Rozet stili ve konumu burada geçerli değildir."
+  "ui.thumbnailLayoutHint": "Puan ve filler etiketi, Nuvio'nun görselin üzerine yazdığı metinlerden uzakta, sol üstte durur. Rozet stili ve konumu burada geçerli değildir.",
+  "ui.spaceEntryTitle": "Posterleriniz, alanınızda.",
+  "ui.spaceEntrySub": "Filmlerin ve dizilerin Stremio'da nasıl görüneceğini seçin. Ücretsizdir ve e-posta gerekmez.",
+  "ui.spaceEntryCreate": "Alanınızı oluşturun",
+  "ui.spaceEntryHave": "Zaten bir alanım var",
+  "ui.spaceEntryEnter": "Gir",
+  "ui.spaceReadyTitle": "Alanınız hazır.",
+  "ui.spaceReadySub": "Bu cihazda zaten oturum açtınız.",
+  "ui.spaceUseAnother": "Başka alan kullan",
+  "ui.spaceNewTitle": "Bir parola seçin",
+  "ui.spaceNewSub": "Posterler, anahtarlar ve ayarlar alanınızda kalır, diğerlerinden ayrıdır.",
+  "ui.spaceNewPasswordLabel": "Parola",
+  "ui.spacePasswordHint": "En az 8 karakter.",
+  "ui.spaceShow": "Göster",
+  "ui.spaceHide": "Gizle",
+  "ui.spaceExpiryNote": "Kullanılmayan bir alan yer açmak için kaldırılabilir.",
+  "ui.spaceCreateSpace": "Alanı oluştur",
+  "ui.spaceKeepTitle": "Erişim bilgilerinizi saklayın",
+  "ui.spaceKeepSub": "E-posta olmadan yeniden gönderemeyiz. Kurtarma anahtarını yalnızca şimdi görürsünüz.",
+  "ui.spaceYourAddress": "Adresiniz",
+  "ui.spaceDownload": "İndir",
+  "ui.spaceCopyAll": "Tümünü kopyala",
+  "ui.spaceSavedDownload": "İndirildi. Dosyayı güvenli bir yerde saklayın.",
+  "ui.spaceSavedCopy": "Kopyalandı. Güvenli bir yere yapıştırın.",
+  "ui.spaceKeepHint": "Başka bir cihazdan girmek için gerekli olacaklar.",
+  "ui.spaceEnterWithoutSaving": "Kaydetmeden gir",
+  "ui.spaceEnterTitle": "Alanıza girin",
+  "ui.spaceEnterSub": "Posterleri ve ayarları değiştirmek için parola gerekir.",
+  "ui.spaceLinkLabel": "Alan adresi veya kodu",
+  "ui.spaceLinkPlaceholder": "Buraya yapıştırın",
+  "ui.spaceLinkIncomplete": "Bu adres eksik görünüyor. Kayıtlı dosyadan yeniden kopyalayın.",
+  "ui.spaceForeignHost": "Bu adres başka bir Pictorium örneğine ait. Onu orada açın.",
+  "ui.spaceForgotPassword": "Parolanızı mı unuttunuz?",
+  "ui.spaceUsePassword": "Parolayı kullan",
+  "ui.spaceRecoveryTitle": "Kurtarma anahtarınızı kullanın",
+  "ui.spaceRecoverySub": "Alanı oluştururken kaydettiğiniz dosyada yer alır.",
+  "ui.spaceRecoveryInvalid": "Bu anahtar doğru görünmüyor. Dosyanızdan yeniden kopyalayın.",
+  "ui.spacePasswordWrong": "Yanlış parola. Tekrar deneyin.",
+  "ui.spaceAuthRateLimited": "Çok fazla deneme. Biraz bekleyip tekrar deneyin.",
+  "ui.spaceResetTitle": "Yeni bir parola seçin",
+  "ui.spaceResetSub": "Kurtarma anahtarı doğru. Yeni bir parolayla onu aramanıza gerek kalmaz.",
+  "ui.spaceSaveAndEnter": "Kaydet ve gir",
+  "ui.spaceLater": "Sonra",
+  "ui.spaceBack": "Geri",
+  "ui.spaceNotYours": "Alanınız değil mi?"
 }
