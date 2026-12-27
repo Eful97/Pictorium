@@ -2,7 +2,7 @@
  * Derivazione pura delle label per i badge (studio/network + premi).
  *
  * FOGLIA CLIENT-SAFE: zero import. Viene compilata anche nel bundle browser
- * (`context.tsx`, `BadgeControls.tsx`), quindi non deve mai importare moduli
+ * (`context.tsx`, `BadgesTool.tsx`), quindi non deve mai importare moduli
  * server (cache/KV/ioredis, fs, network): un solo import node-only qui dentro
  * rompe la build Turbopack con "Can't resolve 'net'/'tls'/'dns'".
  * La logica con I/O resta in `awards.ts`, che re-esporta queste funzioni per

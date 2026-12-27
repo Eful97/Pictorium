@@ -77,12 +77,10 @@ test("can open an editor from search", async ({ page }) => {
   await expect(page.getByText(/Avatar/i).first()).toBeVisible({ timeout: 20_000 })
   await page.getByText(/Avatar/i).first().click()
 
-  // Editor aperto: i tre pannelli. Selettori non ambigui: il pannello sinistro
-  // non ha heading visibile ("Poster" è solo nell'aria-label della sezione) e
-  // i testi d'aiuto contengono la parola "poster" (strict mode violation).
-  await expect(page.getByRole("heading", { name: "Anteprima" })).toBeVisible({ timeout: 10_000 })
-  await expect(page.getByRole("region", { name: /Poster selection/i })).toBeVisible()
-  await expect(page.getByRole("tab", { name: "Loghi" })).toBeVisible()
+  // Editor aperto: strumenti, pagina del layout e salvataggio.
+  await expect(page.getByTestId("editor-shell")).toBeVisible({ timeout: 10_000 })
+  await expect(page.getByTestId("layout-picker")).toBeVisible()
+  await expect(page.getByTestId("editor-save")).toBeVisible()
 })
 
 test("hero recent-searches dropdown overlays pills and CTA", async ({ page }) => {

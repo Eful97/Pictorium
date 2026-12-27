@@ -1027,7 +1027,7 @@ regionale JW > base; liste custom con split `— Film/Serie TV` per `mixed`):
   vince sul contesto lista e segue il titolo ovunque nei percorsi non-preview (cataloghi + meta +
   URL Stremio via `resolveEffectiveSeasonalTheme`); in preview effettiva autorizzata il `theme=` staged vince sul mapping salvato (mai resurrect); `none`
   esplicito sopprime un tema ereditato; assente = Automatica (segue la
-  lista). Editor: selettore in `BadgeControls` (+ `theme=` effettivo in
+  lista). Editor: selettore nella pagina Layout (`edit-view/LayoutTool.tsx`) (+ `theme=` effettivo in
   preview); copertina-only la azzera (contratto stili). Cache sicura:
   versione mapping (`mv`/`updatedAt`) distingue le scelte a parità di
   query; il banner pulito resta sempre senza tema.

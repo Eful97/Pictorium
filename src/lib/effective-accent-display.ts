@@ -5,7 +5,7 @@
  * validated metadata in the `X-Pictorium-Accent` header. `usePosterPreview`
  * (the existing XHR blob load — no new fetch, no second render) parses that
  * header on every successful load and publishes the record here, tied to the
- * EXACT preview URL + producer generation of the SAME image. `BadgeControls`
+ * EXACT preview URL + producer generation of the SAME image. The editor's Colors page
  * reads it via `useEffectiveAccent` (a pure `useSyncExternalStore`
  * selector — zero JSON-hook traffic in the normal flow).
  *

@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, afterEach } from "vitest"
+import { describe, it, expect, vi } from "vitest"
 import { screen, fireEvent, waitFor } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import EditView from "@/components/EditView"
@@ -15,19 +15,7 @@ const mockSelected: SearchResult = {
   release_date: "1999-10-15",
 }
 
-const mockTvSelected: SearchResult = {
-  id: 1399,
-  media_type: "tv",
-  name: "Game of Thrones",
-  title: "",
-  poster_path: "/got.jpg",
-  first_air_date: "2011-04-17",
-}
-
 describe("EditView", () => {
-  afterEach(() => {
-    vi.unstubAllGlobals()
-  })
   it("shows search bar when no item selected", () => {
     renderWithCtx(<EditView />)
     expect(screen.getByPlaceholderText("ui.searchPlaceholderLarge")).toBeInTheDocument()
@@ -51,102 +39,15 @@ describe("EditView", () => {
     expect(title.textContent).toContain("ui.heroTitleLead")
   })
 
-  it("shows preview section when item selected", () => {
-    renderWithCtx(<EditView />, { selected: mockSelected })
-    expect(screen.getByText("ui.previewLive")).toBeInTheDocument()
-  })
-
   it("shows title when item selected", () => {
     renderWithCtx(<EditView />, { selected: mockSelected })
     expect(screen.getAllByText("Fight Club")[0]).toBeInTheDocument()
-  })
-
-  it("shows save poster button when item selected with previewPoster", () => {
-    renderWithCtx(<EditView />, {
-      selected: mockSelected,
-      previewPoster: { file_path: "/clean.jpg", iso_639_1: null, vote_average: 0, width: 1000, height: 1500 },
-    })
-    expect(screen.getByText("ui.savePoster")).toBeInTheDocument()
-  })
-
-  it("switches right tab on click", async () => {
-    const u = userEvent.setup()
-    renderWithCtx(<EditView />, {
-      selected: mockSelected,
-      posters: [{ file_path: "/clean.jpg", iso_639_1: null, vote_average: 0, width: 1000, height: 1500 }],
-      previewPoster: { file_path: "/clean.jpg", iso_639_1: null, vote_average: 0, width: 1000, height: 1500 },
-      selectedLogo: { file_path: "/logo.png", iso_639_1: "en", vote_average: 0, width: 200, height: 100 },
-    })
-    const transformTab = screen.getByText("ui.transform")
-    await u.click(transformTab)
-    expect(transformTab.closest("button")).toHaveClass("tab-chip-active")
-  })
-
-  it("lands on the seasons tab when entered from the Miniature zone", () => {
-    vi.stubGlobal("fetch", vi.fn(async () => ({ ok: false, status: 404, json: async () => ({}) })))
-    renderWithCtx(<EditView />, {
-      selected: mockTvSelected,
-      tmdbKey: "test-key",
-      sourceView: "thumbnails",
-    })
-
-    const seasonsTab = screen.getByText("ui.seasons").closest("button")
-    expect(seasonsTab).toHaveClass("tab-chip-active")
   })
 
   it("shows home hero when no item selected and has tmdbKey", () => {
     renderWithCtx(<EditView />, { trending: [] })
     const title = screen.getByRole("heading", { level: 1 })
     expect(title.textContent).toContain("ui.heroTitleLead")
-  })
-
-  it("switches mobile section to preview when a logo is clicked on mobile", async () => {
-    const originalMatchMedia = window.matchMedia
-    window.matchMedia = vi.fn().mockImplementation((query: string) => ({
-      matches: query.includes("max-width: 1023.5px"),
-      media: query,
-      onchange: null,
-      addListener: vi.fn(),
-      removeListener: vi.fn(),
-      addEventListener: vi.fn(),
-      removeEventListener: vi.fn(),
-      dispatchEvent: vi.fn(),
-    }))
-
-    try {
-      const u = userEvent.setup()
-      const selectLogo = vi.fn().mockResolvedValue(undefined)
-      const { container } = renderWithCtx(<EditView />, {
-        selected: mockSelected,
-        posters: [{ file_path: "/clean.jpg", iso_639_1: null, vote_average: 0, width: 1000, height: 1500 }],
-        previewPoster: { file_path: "/clean.jpg", iso_639_1: null, vote_average: 0, width: 1000, height: 1500 },
-        logos: [{ file_path: "/logo.png", iso_639_1: "en", vote_average: 0, width: 200, height: 100 }],
-        selectLogo,
-      })
-
-      // Switch to customize section
-      const customizeButton = screen.getByRole("button", { name: "ui.customize" })
-      await u.click(customizeButton)
-      expect(customizeButton).toHaveClass("text-white")
-
-      // Find the logo button tile
-      const logoImg = container.querySelector('img[src*="/logo.png"]')
-      expect(logoImg).toBeInTheDocument()
-      const logoTile = logoImg!.closest("button")
-      expect(logoTile).toBeInTheDocument()
-
-      await u.click(logoTile!)
-
-      expect(selectLogo).toHaveBeenCalledWith(
-        expect.objectContaining({ file_path: "/logo.png" })
-      )
-
-      // Mobile section should have switched back to "preview"
-      const previewButton = screen.getByRole("button", { name: "ui.preview" })
-      expect(previewButton).toHaveClass("text-white")
-    } finally {
-      window.matchMedia = originalMatchMedia
-    }
   })
 
   it("applies global Orizzontale badge defaults when switching to landscape without a saved profile", async () => {
@@ -164,8 +65,9 @@ describe("EditView", () => {
           previewPoster: { file_path: "/p1.jpg", iso_639_1: null, vote_average: 0, width: 1000, height: 1500 },
         }
       )
-      await u.click(screen.getByRole("tab", { name: "ui.transform" }))
       await u.click(screen.getByRole("button", { name: "ui.posterShapeLandscape" }))
+      await u.click(screen.getByTestId("editor-tool-badges"))
+      await u.click(screen.getByTestId("editor-badge-ranking"))
       const scales = screen.getAllByRole("slider", { name: "ui.scale" })
       expect(scales.some((s) => s.getAttribute("aria-valuetext") === "150%")).toBe(true)
     } finally {
@@ -173,31 +75,6 @@ describe("EditView", () => {
     }
   })
 
-  it("displays backdrops label and count in mobile switcher when shape is landscape", async () => {
-    const u = userEvent.setup()
-    const { container } = renderWithCtx(
-      <EditView />,
-      {
-        selected: mockSelected,
-        posters: [{ file_path: "/p1.jpg", iso_639_1: null, vote_average: 0, width: 1000, height: 1500 }],
-        previewPoster: { file_path: "/p1.jpg", iso_639_1: null, vote_average: 0, width: 1000, height: 1500 },
-      }
-    )
-
-    // The sticky mobile header container must be present
-    const stickyHeader = container.querySelector(".sticky.top-0.z-30")
-    expect(stickyHeader).toBeInTheDocument()
-
-    // Initially in portrait, shows poster label
-    expect(screen.getByText("ui.poster")).toBeInTheDocument()
-
-    // Click landscape button
-    const landscapeBtn = screen.getByRole("button", { name: "ui.posterShapeLandscape" })
-    await u.click(landscapeBtn)
-
-    // The first mobile switcher button should now show backdrops
-    expect(screen.getByText("Sfondi")).toBeInTheDocument()
-  })
   it("shows saved state when mapping matches current state, and unsaved when modified", () => {
     const mapping = {
       tmdbId: 550,
@@ -238,22 +115,6 @@ describe("EditView", () => {
     }
   })
 
-  it("shows the cover-only save action next to the full save", () => {
-    renderWithCtx(<EditView />, {
-      selected: mockSelected,
-      previewPoster: { file_path: "/clean.jpg", iso_639_1: null, vote_average: 0, width: 1000, height: 1500 },
-    })
-    // Desktop/footer full-label button with translated accessible label + help.
-    const coverBtns = screen.getAllByRole("button", { name: "ui.saveCoverOnly" })
-    expect(coverBtns.length).toBeGreaterThanOrEqual(2)
-    const footerBtn = coverBtns.find((b) => b.textContent === "ui.saveCoverOnly")
-    expect(footerBtn).toBeInTheDocument()
-    expect(footerBtn).toHaveAttribute("title", "ui.saveCoverOnlyHint")
-    // Mobile top bar carries the same action (icon button, same label).
-    // Full save still present.
-    expect(screen.getByText("ui.savePoster")).toBeInTheDocument()
-  })
-
   it("invokes saveCoverOnly when the cover-only action is clicked", async () => {
     const u = userEvent.setup()
     const saveCoverOnly = vi.fn(async () => true)
@@ -280,10 +141,8 @@ describe("EditView", () => {
       saveCoverOnly,
       saveConfig,
     })
-    const coverBtns = screen.getAllByRole("button", { name: "ui.saveCoverOnly" })
-    const footerCover = coverBtns.find((b) => b.textContent === "ui.saveCoverOnly") ?? coverBtns[0]
-    const fullBtns = screen.getAllByRole("button", { name: "ui.savePoster" })
-    const footerFull = fullBtns.find((b) => b.textContent === "ui.savePoster") ?? fullBtns[0]
+    const footerCover = screen.getByRole("button", { name: "ui.saveCoverOnly" })
+    const footerFull = screen.getByTestId("editor-save")
     expect(footerCover).toBeEnabled()
     expect(footerFull).toBeEnabled()
     // Start the deferred cover-only save (do not await: stays in flight).

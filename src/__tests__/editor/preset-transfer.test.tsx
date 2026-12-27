@@ -14,7 +14,7 @@ import { usePresetTransfer } from "@/lib/usePresetTransfer"
 import type { VisualPreset } from "@/lib/visual-presets"
 import { createWrapper, renderWithCtx } from "@/__tests__/test-utils"
 import { VisualPresetsSection } from "@/components/settings/VisualPresetsSection"
-import { GradientPresetRow } from "@/components/GradientPresetRow"
+import { BandStyles } from "@/components/settings/BandStyles"
 
 vi.mock("@/lib/http", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/lib/http")>()
@@ -373,39 +373,20 @@ describe("preset transfer UI", () => {
     expect(screen.getByRole("button", { name: "ui.presetFileExportOne" })).toBeInTheDocument()
   })
 
-  it("GradientPresetRow shows single/all gradient transfer controls", () => {
-    renderWithCtx(
-      <GradientPresetRow
-        current={GRADIENT}
-        onApply={() => {}}
-        naturalLabel="Naturale"
-        colorLabel="Colore"
-        addTitle="Aggiungi"
-        namePlaceholder="Nome"
-        deleteLabel="Elimina"
-      />,
-    )
-    expect(screen.getByRole("button", { name: "ui.presetFileExportGradients" })).toBeInTheDocument()
-    expect(screen.getByRole("button", { name: "ui.presetFileImport" })).toBeInTheDocument()
-  })
-
-  it("GradientPresetRow applies the Nero built-in via its chip", () => {
+  it("BandStyles offers gradient import and applies the black built-in via its tile", () => {
     const onApply = vi.fn()
     renderWithCtx(
-      <GradientPresetRow
-        current={{ ...GRADIENT_PRESET_NERO }}
-        onApply={onApply}
-        naturalLabel="Naturale"
-        colorLabel="Colore"
-        neroLabel="Nero"
-        addTitle="Aggiungi"
-        namePlaceholder="Nome"
-        deleteLabel="Elimina"
+      <BandStyles
+        values={{ ...GRADIENT_PRESET_NERO, blurEnabled: true }}
+        apply={onApply}
+        setEnabled={() => {}}
+        columns="grid-cols-3"
       />,
     )
-    const nero = screen.getByRole("button", { name: "Nero" })
-    expect(nero).toHaveAttribute("aria-pressed", "true")
-    fireEvent.click(nero)
+    expect(screen.getByRole("button", { name: "ui.presetFileImport" })).toBeInTheDocument()
+    const black = screen.getByTestId("band-black")
+    expect(black).toHaveAttribute("aria-pressed", "true")
+    fireEvent.click(black)
     expect(onApply).toHaveBeenCalledTimes(1)
     expect(onApply).toHaveBeenCalledWith(GRADIENT_PRESET_NERO)
   })

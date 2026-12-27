@@ -28,7 +28,7 @@ import { TitleTool } from "./TitleTool"
 import { TitleDetails } from "./TitleDetails"
 import type { useArtworkTiles } from "./useArtworkTiles"
 import type { SaveState } from "./usePosterSaveActions"
-import type { useRightTabs } from "./useRightTabs"
+import type { useEditorLanding } from "./useEditorLanding"
 import type { useTvdbId } from "./useTvdbId"
 
 const ICONS: Record<EditorTool, LucideIcon> = {
@@ -58,13 +58,12 @@ function useDismiss(ref: RefObject<HTMLElement | null>, open: boolean, close: ()
 const glowSrc = (path: string) => (path.startsWith("/") ? `${IMG_BASE}/w92${path}` : path)
 
 export function EditorShell({
-  preview, artwork, tabs, tvdbId, cleanPoster, selectedMappingKey, selectedMapping, mappingDirty, activePosterTab, setActivePosterTab,
+  preview, artwork, landing, tvdbId, cleanPoster, selectedMappingKey, selectedMapping, mappingDirty, activePosterTab, setActivePosterTab,
   exitEditor, handleShapeChange, saveState, saveFlash, handleSave, handleSaveCoverOnly, setPendingRemove, startOver, openStremioTest,
-  leavePreview,
 }: {
   preview: ReturnType<typeof usePosterPreview>
   artwork: ReturnType<typeof useArtworkTiles>
-  tabs: ReturnType<typeof useRightTabs>
+  landing: ReturnType<typeof useEditorLanding>
   tvdbId: ReturnType<typeof useTvdbId>
   cleanPoster: boolean
   selectedMappingKey: string | null
@@ -81,7 +80,6 @@ export function EditorShell({
   setPendingRemove: (mapping: Mapping) => void
   startOver: () => void
   openStremioTest: () => void
-  leavePreview: () => void
 }) {
   const selected = usePSelector((v) => v.selected)
   const goHome = usePSelector((v) => v.goHome)
@@ -99,8 +97,7 @@ export function EditorShell({
   // Until a tool is picked, the panel follows the page the title was opened for
   // (plots, seasons, thumbnails), which can settle one render after the title.
   const [picked, setPicked] = useState<EditorTool | null>(null)
-  const landing: EditorTool = tabs.activeRightTab === "trama" ? "plot" : tabs.activeRightTab === "stagioni" ? "seasons" : "layout"
-  const wanted = picked ?? landing
+  const wanted = picked ?? landing.landing
   const tool: EditorTool = wanted === "seasons" && !isTv ? "layout" : wanted
   // Page opened inside the tool: the presets or one part of the badges.
   const [sub, setSub] = useState<"preset" | EditorBadgePart | null>(null)
@@ -168,16 +165,16 @@ export function EditorShell({
   let page: ReactNode
   if (tool === "layout") {
     page = sub === "preset"
-      ? <PerTitlePresetChooser key={selectedMappingKey} page shape={isLandscape ? "landscape" : "portrait"} />
+      ? <PerTitlePresetChooser key={selectedMappingKey} shape={isLandscape ? "landscape" : "portrait"} />
       : <LayoutTool focusPresets={cameFrom === "preset"} onPresets={() => openSub("preset")} />
   } else if (tool === "image") page = null
-  else if (tool === "title") page = <TitleTool artwork={artwork} cleanPoster={cleanPoster} />
+  else if (tool === "title") page = <TitleTool artwork={artwork} />
   else if (tool === "badges") {
     page = sub && sub !== "preset"
       ? <BadgePartPage part={sub} onLayout={() => openTool("layout")} />
       : <BadgeList onOpen={openSub} focus={cameFrom} />
-  } else if (tool === "plot") page = <PlotControls key={startedOver} page />
-  else page = <EpisodeGroupControls page autoOpenThumbnailStudio={tabs.autoOpenThumbnailStudio} onAutoOpenThumbnailStudio={() => tabs.setAutoOpenThumbnailStudio(false)} />
+  } else if (tool === "plot") page = <PlotControls key={startedOver} />
+  else page = <EpisodeGroupControls autoOpenThumbnailStudio={landing.autoOpenThumbnailStudio} onAutoOpenThumbnailStudio={() => landing.setAutoOpenThumbnailStudio(false)} />
 
   return createPortal(
     <div className={`ed-shell ${arranging ? "is-arranging" : ""}`} data-testid="editor-shell">
@@ -189,15 +186,13 @@ export function EditorShell({
           <button type="button" className="ed-ghost" aria-expanded={detailsOpen} title={t("ui.details")} onClick={() => setDetailsOpen((v) => !v)}>
             <span className="min-w-0 text-start">
               <span className="ed-name">{titleOf(selected)}</span>
-              <span className="ed-sub">{[isTv ? t("ui.tvSeries") : t("ui.movie"), yearOf(selected)].filter(Boolean).join(", ")}</span>
+              <span className="ed-sub"><span className={yearOf(selected) ? "ed-kind" : undefined}>{isTv ? t("ui.tvSeries") : t("ui.movie")}{yearOf(selected) && ", "}</span>{yearOf(selected)}</span>
             </span>
             <ChevronDown aria-hidden="true" className="opacity-70" />
           </button>
           {detailsOpen && (
             <div className="ed-pop ed-details" role="group" aria-label={t("ui.details")}>
-              <TitleDetails tvdbId={tvdbId} cleanPoster={cleanPoster} mappingDirty={mappingDirty} previewLoading={previewLoading} imgSrc={imgSrc} />
-              {/* Trial only, removed together with the switch. */}
-              <button type="button" className="text-xs text-zinc-400 underline underline-offset-2 cursor-pointer" onClick={leavePreview}>Torna all&apos;editor di prima</button>
+              <TitleDetails tvdbId={tvdbId} cleanPoster={cleanPoster} mappingDirty={mappingDirty} />
             </div>
           )}
         </div>
@@ -219,7 +214,8 @@ export function EditorShell({
           return (
             <button key={id} type="button" data-testid={`editor-tool-${id}`} aria-current={tool === id ? "page" : undefined} onClick={() => openTool(id)}>
               <Icon aria-hidden="true" />
-              <span>{t(labelKey)}</span>
+              <span className={id === "seasons" ? "ed-long" : undefined}>{t(labelKey)}</span>
+              {id === "seasons" && <span aria-hidden="true" className="ed-short">{t("ui.orderingsNavShort")}</span>}
               {id === "plot" && !!selectedMapping?.customPlot && <i aria-hidden="true" className="ed-dot" />}
             </button>
           )

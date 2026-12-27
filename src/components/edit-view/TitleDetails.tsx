@@ -1,22 +1,17 @@
 "use client"
 
-import { useRef, useEffect, type Dispatch, type SetStateAction } from "react"
-import { Check, ChevronLeft, ChevronDown } from "lucide-react"
+import { useRef, useEffect } from "react"
+import { Check, ChevronDown } from "lucide-react"
 import { usePSelector } from "@/lib/context"
 import { useT } from "@/lib/contexts/TranslationContext"
 import { usePosterEditor } from "@/lib/contexts/PosterEditorContext"
 import { JwRankBadge } from "@/components/JwRankBadge"
-import type { MobileSection } from "./useArtworkTiles"
 import { useTvdbId } from "./useTvdbId"
 
-export function TitleDetails({ tvdbId, cleanPoster, mappingDirty, previewLoading, imgSrc, setMobileSection }: {
+export function TitleDetails({ tvdbId, cleanPoster, mappingDirty }: {
   tvdbId: ReturnType<typeof useTvdbId>
   cleanPoster: boolean
   mappingDirty: boolean
-  previewLoading: boolean
-  imgSrc: string | null
-  /** Absent = the poster is always on screen: no small copy of it here. */
-  setMobileSection?: Dispatch<SetStateAction<MobileSection>>
 }) {
   const selected = usePSelector((v) => v.selected)
   const titleOf = usePSelector((v) => v.titleOf)
@@ -44,39 +39,6 @@ export function TitleDetails({ tvdbId, cleanPoster, mappingDirty, previewLoading
   if (!selected) return null
   return (
     <div className="mb-3 pb-3 border-b border-white/[0.08]">
-      {/* Mobile Live Preview Peek: ensures mobile users see their edits in real-time */}
-      {setMobileSection && <div className="lg:hidden mb-3 p-2 rounded-2xl bg-zinc-950/70 border border-white/[0.08] flex items-center gap-3 shadow-md shadow-black/25">
-        <div className="relative w-16 sm:w-20 shrink-0 aspect-[2/3] overflow-hidden rounded-xl bg-black/40 border border-white/10 shadow-inner">
-          {imgSrc ? (
-            /* eslint-disable-next-line @next/next/no-img-element */
-            <img
-              src={imgSrc}
-              alt=""
-              className={`w-full h-full ${ed.posterShape === "landscape" ? "object-contain" : "object-cover"}`}
-            />
-          ) : (
-            <div className="w-full h-full bg-zinc-800 animate-pulse" />
-          )}
-          {previewLoading && (
-            <div className="absolute inset-0 bg-black/50 backdrop-blur-[1px] flex items-center justify-center">
-              <span className="w-3.5 h-3.5 rounded-full border-2 border-accent-orange/40 border-t-accent-orange animate-spin" />
-            </div>
-          )}
-        </div>
-        <div className="flex-1 min-w-0">
-          <p className="text-xs font-bold text-zinc-100 truncate">{titleOf(selected)}</p>
-          <p className="text-[10px] text-zinc-400 font-mono mt-0.5">{yearOf(selected)} · {selected.media_type === "movie" ? t("ui.movie") : t("ui.tvSeries")}</p>
-          <button
-            type="button"
-            onClick={() => setMobileSection("preview")}
-            className="mt-1.5 text-[11px] font-semibold text-accent-orange hover:underline flex items-center gap-1 cursor-pointer"
-          >
-            <span>{t("ui.previewSection") || "Anteprima"}</span>
-            <ChevronLeft className="w-3 h-3 rotate-180" />
-          </button>
-        </div>
-      </div>}
-
       <h3 className="text-[10px] font-semibold text-muted uppercase tracking-wider mb-1.5">{t("ui.details")}</h3>
       <p className="text-sm font-bold tracking-tight text-zinc-50 truncate">{titleOf(selected)}</p>
       <div ref={animeIdsRowRef} className="text-[11px] font-mono text-zinc-400 mt-1">
@@ -107,7 +69,7 @@ export function TitleDetails({ tvdbId, cleanPoster, mappingDirty, previewLoading
 
       <div className="flex items-center gap-2 flex-wrap mt-2">
         {cleanPoster && (
-          <span className="text-[10px] font-semibold px-2 py-0.5 rounded-md bg-white/[0.06] border border-white/10 text-muted uppercase tracking-wide">{t("ui.clean")}</span>
+          <span className="text-[10px] font-semibold px-2 py-0.5 rounded-md bg-white/[0.06] border border-white/10 text-foreground uppercase tracking-wide">{t("ui.clean")}</span>
         )}
         {(() => {
           const key = `${selected.media_type}:${selected.id}`

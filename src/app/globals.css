@@ -105,7 +105,6 @@ html.light {
 /* Famiglia glass: la ricetta unica per tutte le superfici (i valori effettivi
    vengono dai --glass-* dell'elemento, con i default qui sopra). */
 .glass-panel,
-.editor-panel,
 .surface-card,
 .poster-tile,
 .preview-frame,
@@ -228,11 +227,6 @@ input[type="range"]::-moz-range-thumb:active {
 @keyframes fade-in {
   from { opacity: 0; }
   to { opacity: 1; }
-}
-
-@keyframes pulse-ring {
-  0% { opacity: 1; transform: scale(1); }
-  70%, 100% { opacity: 0; transform: scale(1.18); }
 }
 
 @keyframes shimmer {
@@ -603,18 +597,6 @@ input[type="range"]::-moz-range-thumb:active {
 .animate-fade-in { animation: fade-in var(--dur-fast) ease-out both; }
 .animate-fade-out { animation: fade-out var(--dur-fast) ease-in both; }
 .animate-scale-in { animation: scale-in-subtle var(--dur-base) var(--ease-out-expo) both; }
-.animate-pulse-ring {
-  position: relative;
-}
-.animate-pulse-ring::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  pointer-events: none;
-  box-shadow: 0 0 0 2px color-mix(in srgb, var(--color-accent) 35%, transparent);
-  animation: pulse-ring 2s infinite;
-}
 .animate-stagger-in { animation: stagger-in var(--dur-base) var(--ease-out-expo) both; }
 
 /* Tile griglia My Posters: salta paint/layout fuori schermo (scroll fluido
@@ -955,14 +937,6 @@ html.light .header-logo-dark {
   display: none !important;
 }
 
-/* Cornice scura rigorosamente preservata attorno al poster nell'editor */
-[data-theme="light"] .editor-stage,
-[data-theme="light"] .editor-stage-glow {
-  background-color: #0c0c0e !important;
-  border-color: rgba(255, 255, 255, 0.10) !important;
-  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.06) !important;
-}
-
 /* Adattamento superfici e controlli in light mode */
 [data-theme="light"] .border-white\/10 {
   border-color: rgba(112, 104, 95, 0.16) !important;
@@ -1132,119 +1106,6 @@ html.light .header-logo-dark {
   background: rgb(var(--accent-rgb) / 0.17);
   color: var(--color-accent-orange);
   filter: brightness(1.15);
-}
-
-.editor-panel {
-  --glass-tint: rgba(15, 15, 18, 0.94);
-  --glass-shadow: inset 0 1px 0 rgba(255,255,255,0.03);
-  position: relative;
-  min-height: 0;
-  height: 100%;
-  display: flex;
-  flex-direction: column;
-  overflow: hidden;
-  border-radius: 1.25rem;
-}
-
-/* Editor panel — hairline superiore neutra (niente accent: l'accento è
-   riservato agli stati attivi) */
-.editor-panel::before {
-  content: "";
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  height: 1px;
-  background: linear-gradient(90deg, transparent, rgba(255,255,255,0.10), transparent);
-  pointer-events: none;
-  z-index: 1;
-}
-
-.editor-panel-header {
-  flex-shrink: 0;
-  min-height: 3.5rem;
-  display: flex;
-  align-items: center;
-  padding: 0.75rem 1.125rem;
-  border-bottom: 1px solid rgba(255,255,255,0.08);
-  background: rgba(255,255,255,0.02);
-}
-
-.editor-panel-body {
-  flex: 1;
-  min-height: 0;
-  overflow-y: auto;
-  padding: 1.125rem;
-}
-
-/* Footer del pannello (azioni fisse, fuori dallo scroll del body):
-   stesso linguaggio dell'header, bordo superiore + fondo leggerissimo. */
-.editor-panel-footer {
-  flex-shrink: 0;
-  padding: 0.75rem 1.125rem;
-  border-top: 1px solid rgba(255,255,255,0.08);
-  background: rgba(255,255,255,0.02);
-}
-
-.tab-chip {
-  height: 2rem;
-  padding: 0 0.75rem;
-  border-radius: 0.75rem;
-  border: 1px solid rgba(255,255,255,0.08);
-  background: rgba(255,255,255,0.045);
-  color: rgb(212 212 216);
-  font-size: 12px;
-  font-weight: 700;
-  white-space: nowrap;
-  flex-shrink: 0;
-  transition: color var(--dur-fast) ease, background var(--dur-fast) ease, border-color var(--dur-fast) ease, box-shadow var(--dur-fast) ease;
-}
-
-/* Workspace editor: 3 colonne su desktop, colonna singola fluida sotto 1024px */
-.editor-workspace {
-  display: grid;
-  grid-template-columns: minmax(280px, 1fr) minmax(340px, 480px) minmax(280px, 1fr);
-  grid-template-rows: minmax(0, 1fr);
-  gap: 1.25rem;
-  align-items: stretch;
-  width: 100%;
-}
-
-/* Sotto `lg` (1024px): a 1024 esatti valgono già altezza fissa e tre colonne. */
-@media (max-width: 1023.5px) {
-  .editor-workspace {
-    display: block;
-    width: 100%;
-  }
-}
-
-.tab-chip-active {
-  color: var(--color-accent-orange);
-  background: rgb(var(--accent-rgb) / 0.14);
-  border-color: rgb(var(--accent-rgb) / 0.40);
-  box-shadow: inset 0 1px 0 rgba(255,255,255,0.05);
-  position: relative;
-}
-.ui-accent .tab-chip-active {
-  color: var(--color-accent, var(--color-accent-orange));
-  background: color-mix(in srgb, var(--color-accent, var(--color-accent-orange)) 14%, transparent);
-  border-color: color-mix(in srgb, var(--color-accent, var(--color-accent-orange)) 40%, transparent);
-  box-shadow: inset 0 1px 0 rgba(255,255,255,0.05);
-}
-
-.tab-chip-active::after {
-  content: '';
-  position: absolute;
-  bottom: -2px;
-  left: 50%;
-  transform: translateX(-50%);
-  width: 20px;
-  height: 2px;
-  background: var(--color-accent-orange);
-  border-radius: 1px;
-}
-.ui-accent .tab-chip-active::after {
-  background: var(--color-accent, var(--color-accent-orange));
 }
 
 .search-shell {
@@ -1434,19 +1295,7 @@ html.light .header-logo-dark {
   to { opacity: 1; transform: scale(1) translateY(0); }
 }
 
-@keyframes fade-scale-in-panel-left {
-  from { opacity: 0; transform: scale(0.95) translateX(-12px); }
-  to { opacity: 1; }
-}
-
-@keyframes fade-scale-in-panel-right {
-  from { opacity: 0; transform: scale(0.95) translateX(12px); }
-  to { opacity: 1; }
-}
-
 .animate-fade-scale-in-hero { animation: fade-scale-in-hero var(--dur-slow) var(--ease-out-expo) both; }
-.animate-fade-scale-in-panel-left { animation: fade-scale-in-panel-left var(--dur-slow) var(--ease-out-expo) both; }
-.animate-fade-scale-in-panel-right { animation: fade-scale-in-panel-right var(--dur-slow) var(--ease-out-expo) both; }
 
 /* Scroll-reveal animations */
 @keyframes fade-up {
@@ -2809,35 +2658,6 @@ button.status-version:hover {
 
 }
 
-/* ============================================================
-   Editor — Rifinitura Premium UI
-   ============================================================ */
-
-/* Preview podium — frosted ring around the live poster */
-.editor-stage {
-  position: relative;
-  border-radius: 1.35rem;
-  border: 1px solid rgba(255,255,255,0.08);
-  box-shadow:
-    0 24px 60px rgba(0,0,0,0.45),
-    inset 0 1px 0 rgba(255,255,255,0.06);
-}
-
-.editor-stage-glow {
-  border-color: rgb(var(--accent-rgb) / 0.30);
-  box-shadow:
-    0 0 0 1px rgb(var(--accent-rgb) / 0.22),
-    0 24px 60px rgba(0,0,0,0.45),
-    inset 0 1px 0 rgba(255,255,255,0.06);
-}
-.ui-accent .editor-stage-glow {
-  border-color: color-mix(in srgb, var(--color-accent, var(--color-accent-orange)) 30%, transparent);
-  box-shadow:
-    0 0 0 1px color-mix(in srgb, var(--color-accent, var(--color-accent-orange)) 22%, transparent),
-    0 24px 60px rgba(0,0,0,0.45),
-    inset 0 1px 0 rgba(255,255,255,0.06);
-}
-
 /* Feedback salvataggio: anello smeraldo + sweep luminoso per 600ms (classe
    transiente da EditView; nessun test fa screenshot durante il flash). */
 .editor-stage-save-flash {
@@ -2864,54 +2684,6 @@ button.status-version:hover {
 }
 @media (prefers-reduced-motion: reduce) {
   .editor-stage-save-flash::after { animation: none; display: none; }
-}
-
-/* Poster anteprima: si adatta all'altezza disponibile del pannello (niente
-   scroll), con cap massimo 360×540 come il vecchio max-w-[360px].
-   Sotto lg il workspace non ha altezza fissa: torniamo a sizing width-driven. */
-.editor-preview-fit {
-  width: 100%;
-  max-width: 360px;
-  height: auto;
-  aspect-ratio: 2 / 3;
-}
-
-@media (min-width: 1024px) {
-  .editor-preview-fit {
-    width: auto;
-    max-width: 360px;
-    height: 100%;
-    max-height: 540px;
-    aspect-ratio: 2 / 3;
-  }
-}
-
-/* Variante orizzontale 16:9 (vista landscape): a differenza del portrait
-   (alto e stretto, guidato dall'altezza), il 16:9 sta sempre in altezza —
-   quindi sizing guidato dalla larghezza della colonna, mai oltre il 100%.
-   Un max-width fisso (es. 640px) traboccherebbe dalla colonna centrale
-   tagliando l'immagine ai lati. */
-.editor-preview-fit-landscape {
-  width: 100%;
-  max-width: 100%;
-  height: auto;
-  aspect-ratio: 16 / 9;
-}
-
-@media (min-width: 1024px) {
-  .editor-preview-fit-landscape {
-    width: 100%;
-    max-width: 100%;
-    height: auto;
-    max-height: none;
-    aspect-ratio: 16 / 9;
-  }
-}
-
-/* Riempie la box di dimensionamento (override di position:relative di .editor-stage) */
-.editor-stage-fill {
-  position: absolute;
-  inset: 0;
 }
 
 /* Glass secondary button (Test URL, load-more) */
@@ -2957,20 +2729,6 @@ button.status-version:hover {
 }
 .btn-danger:active {
   transform: scale(0.97);
-}
-
-/* Control row — hover highlight for toggle/slider rows */
-.control-row {
-  border-radius: 0.625rem;
-  padding: 0.25rem 0.375rem;
-  margin: 0 -0.375rem;
-  transition: background var(--dur-fast) ease;
-}
-.control-row:hover {
-  background: rgba(255,255,255,0.035);
-}
-.ui-accent .control-row:hover {
-  background: color-mix(in srgb, var(--color-accent, var(--color-accent-orange)) 4%, transparent);
 }
 
 /* Shared control label typography */
@@ -3038,27 +2796,6 @@ button.status-version:hover {
   box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-accent, var(--color-accent-orange)) 14%, transparent);
 }
 
-/* Status pill ("Best fit selezionato", "Logo selezionato") */
-.editor-pill {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.375rem;
-  padding: 0.25rem 0.625rem;
-  border-radius: 9999px;
-  font-size: 11px;
-  font-weight: 600;
-  color: var(--color-accent-orange);
-  background: rgb(var(--accent-rgb) / 0.10);
-  border: 1px solid rgb(var(--accent-rgb) / 0.18);
-  backdrop-filter: blur(6px);
-  white-space: nowrap;
-}
-.ui-accent .editor-pill {
-  color: var(--color-accent, var(--color-accent-orange));
-  background: color-mix(in srgb, var(--color-accent, var(--color-accent-orange)) 10%, transparent);
-  border-color: color-mix(in srgb, var(--color-accent, var(--color-accent-orange)) 18%, transparent);
-}
-
 /* Corner best-fit badge on poster tiles */
 .fit-badge {
   position: absolute;
@@ -3101,7 +2838,7 @@ button.status-version:hover {
 }
 
 /* Light surfaces must also override the local dark glass recipes. */
-[data-theme="light"] :is(.glass-panel, .editor-panel, .surface-card, .poster-tile, .preview-frame, .floating-group, .search-shell, .simkl-list-card) {
+[data-theme="light"] :is(.glass-panel, .surface-card, .poster-tile, .preview-frame, .floating-group, .search-shell, .simkl-list-card) {
   --glass-grad: none;
   --glass-tint: var(--color-surface);
   --glass-border: var(--color-border-subtle);
@@ -3121,10 +2858,10 @@ button.status-version:hover {
 [data-theme="light"] :is(.header-tagline, .feature-card-desc, .status-meta, .status-credits-notice, .status-version) {
   color: var(--color-muted);
 }
-[data-theme="light"] :is(.hero-kicker, .stat-pill, .feature-card-title, .status-pill, .control-label, .tab-chip, .counter-badge, .btn-secondary, .segmented-option:hover, .top-action-button:not(.top-action-button-primary):not(.top-action-button-accent)) {
+[data-theme="light"] :is(.hero-kicker, .stat-pill, .feature-card-title, .status-pill, .control-label, .counter-badge, .btn-secondary, .segmented-option:hover, .top-action-button:not(.top-action-button-primary):not(.top-action-button-accent)) {
   color: var(--color-foreground);
 }
-[data-theme="light"] :is(.btn-secondary, .segmented-control, .stat-pill, .feature-card, .status-pill, .counter-badge, .tab-chip) {
+[data-theme="light"] :is(.btn-secondary, .segmented-control, .stat-pill, .feature-card, .status-pill, .counter-badge) {
   background: var(--color-surface);
   border-color: var(--color-border-subtle);
   box-shadow: 0 4px 16px rgba(37,35,33,0.06);
@@ -3515,6 +3252,10 @@ html.light .ed-shell { --ed-pan: #fbf7f5; --ed-up: #f0e8e5; --ed-up2: #e4d8d4; -
 :is(.ed-rows > button, .ed-fold > summary):focus-visible { outline: 2px solid var(--fg); outline-offset: -3px; }
 /* Actions on a picture: bigger here, and reachable without a mouse. */
 .ed-panel .poster-image-action { width: 30px; height: 30px; }
+@media (pointer: coarse) { .ed-panel .poster-image-action { width: 38px; height: 38px; } }
+.ed-shell :is([class*="text-[10px]"], [class*="text-[11px]"], .preview-loading-pill) { font-size: 12px; }
+.ed-panel .ed-fonts [role="radio"] { min-height: 52px; color: var(--fg); }
+.ed-panel .ed-fonts [role="radio"] > span + span { overflow: visible; font-size: 12px; text-align: center; white-space: normal; }
 .ed-panel .group:focus-within > :has(> .poster-image-action) { opacity: 1; }
 @media (hover: none) { .ed-panel :has(> .poster-image-action) { opacity: 1; } }
 .ed-tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px 10px; }
@@ -3548,9 +3289,9 @@ html.light .ed-shell { --ed-pan: #fbf7f5; --ed-up: #f0e8e5; --ed-up2: #e4d8d4; -
 .ed-tools { grid-area: 1 / 1; justify-self: center; z-index: 1; display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 4px; margin-top: 16px; margin-inline: 12px; padding: 4px; border-radius: 12px; background: rgb(19 13 24 / .94); }
 .ed-tools > [role="group"] { display: flex; gap: 2px; }
 .ed-tools > p { padding: 8px 10px; font-size: 14px; line-height: 1.35; max-width: 46ch; }
-.ed-shell .ed-tools button { display: flex; align-items: center; gap: 7px; min-height: 42px; padding-inline: 12px; border: 0; border-radius: 9px; background: none; color: #fff; font-size: 14px; font-weight: 550; white-space: nowrap; }
-.ed-shell .ed-tools button:hover { background: #33263a; }
-.ed-shell .ed-tools button[aria-pressed="true"] { background: #fff; color: #1a1210; }
+.ed-shell .ed-tools button { display: flex; align-items: center; gap: 7px; min-height: 44px; padding-inline: 12px; border: 0; border-radius: 9px; background: none !important; color: #fff !important; font-size: 14px; font-weight: 550; white-space: nowrap; }
+.ed-shell .ed-tools button:hover { background: #33263a !important; }
+.ed-shell .ed-tools button[aria-pressed="true"] { background: #fff !important; color: #1a1210 !important; }
 .ed-shell .ed-tools button:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
 .ed-tools svg { width: 18px; height: 18px; }
 .ed-original { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; border-radius: 1.2rem; }
@@ -3558,7 +3299,7 @@ html.light .ed-shell { --ed-pan: #fbf7f5; --ed-up: #f0e8e5; --ed-up2: #e4d8d4; -
 .ed-bar { position: relative; z-index: 1; display: flex; flex-direction: column; gap: 10px; padding-block: 24px; padding-inline: 8px 20px; }
 .ed-bar > .ed-bar-end { margin-top: auto; }
 .ed-bar > div { display: flex; flex-direction: column; padding: 4px; border-radius: 12px; background: rgb(19 13 24 / .94); }
-.ed-bar button { display: flex; align-items: center; height: 42px; padding-inline: 14px; border-radius: 9px; }
+.ed-bar button { display: flex; align-items: center; height: 44px; padding-inline: 14px; border-radius: 9px; }
 .ed-bar svg { width: 20px; height: 20px; }
 .ed-bar button:hover { background: #33263a; }
 .ed-bar .ed-remove { color: #ffa39e; }
@@ -3568,7 +3309,31 @@ html.light .ed-shell { --ed-pan: #fbf7f5; --ed-up: #f0e8e5; --ed-up2: #e4d8d4; -
   .ed-shell { grid-template-columns: 84px 320px minmax(0, 1fr); }
   .ed-cover { max-width: 104px; padding: 4px 10px; font-size: 13px; line-height: 1.2; white-space: normal; text-align: center; }
 }
-@media (max-width: 820px) {
+/* A phone on its side: beside the poster, everything lower. */
+@media (min-width: 560px) and (max-height: 520px) {
+  .ed-shell { grid-template-columns: 70px minmax(220px, 40%) minmax(0, 1fr); grid-template-rows: 48px minmax(0, 1fr); }
+  .ed-top { padding-inline: 6px 12px; }
+  .ed-ghost, .ed-shell .ed-save button { height: 40px; }
+  .ed-rail { padding: 2px 5px 5px; gap: 2px; }
+  .ed-rail button { gap: 2px; padding: 5px 0; font-size: 12px; }
+  .ed-panel { padding: 8px 14px 24px 8px; }
+  .ed-stage { border-start-start-radius: 14px; }
+  .ed-hold { margin: 10px 6px 10px 12px; }
+  .ed-hint { display: none; }
+  .ed-bar { gap: 4px; padding-block: 8px; padding-inline: 2px 8px; overflow-y: auto; scrollbar-width: none; }
+  .ed-bar > div { padding: 2px; }
+  .ed-bar button { height: 38px; padding-inline: 11px; }
+  .ed-shell.is-arranging { grid-template-columns: 70px 0 minmax(0, 1fr); }
+  .is-arranging .ed-panel { display: none; }
+  .is-arranging .ed-stage { grid-column: 2 / -1; }
+  .is-arranging .ed-hold { margin-top: 6px; }
+  .ed-shell .ed-tools button { min-height: 38px; }
+  .ed-shell .ed-tools > button:last-child { display: none; }
+  .ed-tools { margin-top: 6px; }
+  .ed-cover { max-width: 150px; }
+  .ed-details { max-height: calc(100dvh - 60px); overflow-y: auto; }
+}
+@media (max-width: 559px), (max-width: 820px) and (min-height: 521px) {
   .ed-shell { grid-template: 58px minmax(0, 47fr) minmax(0, 53fr) auto / minmax(0, 1fr); }
   .ed-top { padding-inline: 4px 10px; gap: 2px; }
   .ed-logo { display: none !important; }
@@ -3583,7 +3348,15 @@ html.light .ed-shell { --ed-pan: #fbf7f5; --ed-up: #f0e8e5; --ed-up2: #e4d8d4; -
   .ed-rail { grid-row: 4; flex-direction: row; gap: 2px; padding: 5px 6px max(9px, env(safe-area-inset-bottom)); border-top: 1px solid var(--ed-up2); overflow: visible; }
   .ed-rail button { flex: 1; min-width: 0; gap: 3px; padding: 7px 0 5px; font-size: 12px; }
   .ed-hold { margin: 14px 16px 4px; }
+  .ed-back { min-width: 40px; }
+  .ed-rail button span { overflow: visible; }
+  .ed-tiles button > span { white-space: normal; text-align: center; }
+  .ed-panel label:has(> input[type="checkbox"]) { min-height: 40px; }
   .ed-hint { display: none; }
+  /* The poster is too small here for the corners: the bar makes it large. */
+  .ed-shell:not(.is-arranging) [data-testid^="badge-resize-handle-"] { display: none; }
+  /* Under 16px iOS zooms the page when a field takes the focus. */
+  .ed-panel :is(input:not([type="checkbox"], [type="radio"], [type="range"], [type="color"]), textarea, select) { min-height: 40px; font-size: 16px; }
   /* The poster takes the room of the panel: it has to be large to be arranged. */
   .is-arranging { grid-template-rows: 58px minmax(0, 1fr) 0 auto; }
   .is-arranging .ed-panel { display: none; }
@@ -3596,7 +3369,30 @@ html.light .ed-shell { --ed-pan: #fbf7f5; --ed-up: #f0e8e5; --ed-up2: #e4d8d4; -
   .ed-bar > div { flex-direction: row; }
   .ed-bar button { padding-inline: 11px; }
   .ed-bar > .ed-bar-end { margin-top: 0; }
-  .ed-rail:has(> :nth-child(6)) button { align-content: start; font-size: 11px; line-height: 1.2; }
-  .ed-rail > :nth-child(6) { flex-grow: 1.25; }
 }
-@media (prefers-reduced-motion: reduce) { .ed-glow img { animation: none; } }
+/* The long name of the series tool needs a wide rail. */
+.ed-short { display: none; }
+@media (max-width: 559px), (min-width: 560px) and (max-height: 520px) {
+  .ed-rail .ed-long { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .ed-rail .ed-short { display: block; }
+  .ed-rail > :nth-child(6) { font-size: 12px; }
+}
+@media (max-width: 700px) { .ed-logo { display: none !important; } }
+@media (max-width: 430px) { .ed-kind { display: none; } }
+@media (max-width: 340px) {
+  .ed-title > .ed-ghost { padding-inline: 4px; gap: 4px; }
+  .ed-cover { max-width: 78px; padding-inline: 6px; }
+  .ed-save button { padding-inline: 11px; }
+  .ed-rail { padding-inline: 3px; gap: 0; }
+  .ed-rail button { font-size: 12px; letter-spacing: -.02em; }
+}
+/* Tablet upright: the panel is wide, so its tiles stay small. */
+@media (min-width: 560px) and (max-width: 820px) and (min-height: 521px) {
+  .ed-tiles, .ed-panel .grid-cols-3:has(.poster-image-action) { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+  .ed-panel .style-families { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  .ed-panel .style-variants { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ed-glow img { animation: none; }
+  .ed-shell *, .ed-shell *::after { transition-duration: .01ms !important; }
+}

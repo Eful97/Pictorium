@@ -1,6 +1,6 @@
 "use client"
 
-import { cloneElement, isValidElement, useEffect, useMemo, useRef, useState, type ReactNode } from "react"
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react"
 import { toast } from "sonner"
 import type { TMDBImage } from "@/lib/types"
 import { LANG_NAMES, groupBy, isCustomPosterUrl } from "@/lib/utils"
@@ -18,7 +18,7 @@ import { resolveLogoFitEnabled } from "@/lib/best-fit-policy"
 import { useFanartPosters } from "@/lib/useFanartPosters"
 import { useTvdbArtworks } from "@/lib/useTvdbArtworks"
 import { SourceBadge } from "@/components/SourceBadge"
-import { RotateCcw, Check, Clock, Sparkles, ArrowUpDown, EyeOff, ChevronDown, X, Loader2, Link2 } from "lucide-react"
+import { RotateCcw, Check, Clock, Sparkles, ArrowUpDown, EyeOff, ChevronDown, X, Loader2 } from "lucide-react"
 
 /** Primary BCP-47/ISO subtag ("pt-br" -> "pt") for TMDB `iso_639_1` matching. */
 function primaryLangCode(value: string | null | undefined): string {
@@ -33,7 +33,7 @@ interface Props {
   activeGroup?: string
   onActiveGroupChange?: (key: string) => void
   showTabs?: boolean
-  /** Slot sotto i tab (es. box URL poster personalizzato). */
+  /** Box to add a poster from a URL, in a row below the grid. */
   topSlot?: ReactNode
   /** Tile custom di sessione (URL esterni): primi in griglia, con tasto di
    *  rimozione, fuori da rotazione/esclusioni/best-fit (path TMDB only). */
@@ -43,11 +43,9 @@ interface Props {
   savedCustomPoster?: TMDBImage | null
   /** Rimozione di un tile di sessione (solo customPosters, mai il salvato). */
   onRemoveCustomPoster?: (filePath: string) => void
-  /** New title editor: the grid comes first, everything else in rows below it. */
-  page?: boolean
 }
 
-export function PosterOptions({ posters, posterActivePath, lang, selectPoster, activeGroup: controlledActiveGroup, onActiveGroupChange, showTabs = true, topSlot, customPosters = [], savedCustomPoster = null, onRemoveCustomPoster, page }: Props) {
+export function PosterOptions({ posters, posterActivePath, lang, selectPoster, activeGroup: controlledActiveGroup, onActiveGroupChange, showTabs = true, topSlot, customPosters = [], savedCustomPoster = null, onRemoveCustomPoster }: Props) {
   const selectedLogo = usePSelector((v) => v.selectedLogo)
   const selected = usePSelector((v) => v.selected)
   const mappingsMap = usePSelector((v) => v.mappingsMap)
@@ -270,19 +268,6 @@ export function PosterOptions({ posters, posterActivePath, lang, selectPoster, a
 
   const [excludedSaveState, setExcludedSaveState] = useState<"idle" | "saving" | "saved" | "error">("idle")
 
-  // Compact Clean header: at most one expandable panel open at a time. Purely
-  // presentational — the controls inside keep their existing state/handlers.
-  const [openHeaderPanel, setOpenHeaderPanel] = useState<null | "url" | "rotation">(null)
-  const customPanelOpen = openHeaderPanel === "url"
-  const rotationPanelOpen = openHeaderPanel === "rotation"
-  const toggleHeaderPanel = (panel: "url" | "rotation") => {
-    setOpenHeaderPanel((prev) => (prev === panel ? null : panel))
-  }
-  // A panel belongs to the visible clean header: switching tab/title closes it.
-  useEffect(() => {
-    setOpenHeaderPanel(null)
-  }, [activeGroup, selected?.id])
-
   const excludePoster = (filePath: string) => {
     // Fix L29: rollback su errore — prima l'exclude ottimistico restava in UI
     // anche se il salvataggio falliva (mostrava escluso, disco no).
@@ -324,7 +309,6 @@ export function PosterOptions({ posters, posterActivePath, lang, selectPoster, a
     return "text-danger"
   }
 
-  // Same controls in both editors: around the grid in the current one, in rows below it in the new one.
   const rotationControls = (
     <>
       <div className="flex items-center justify-between">
@@ -428,87 +412,8 @@ export function PosterOptions({ posters, posterActivePath, lang, selectPoster, a
   return (
     <div>
       {showTabs && (
-        <PosterTabs page={page} tabs={posterTabs} activeGroup={activeGroup} onSelect={setActiveGroup} />
+        <PosterTabs tabs={posterTabs} activeGroup={activeGroup} onSelect={setActiveGroup} />
       )}
-      {/* Non-clean tabs keep the custom URL slot inline (unchanged position);
-          on the Clean tab it lives inside the compact header's URL panel. */}
-      {!page && !(activeClean && hasClean) && topSlot}
-
-      {!page && activeClean && hasClean && (
-        <div className="mb-2 px-1">
-          <div
-            className="space-y-2"
-            onKeyDown={(e) => {
-              if (e.key === "Escape" && openHeaderPanel) {
-                e.stopPropagation()
-                setOpenHeaderPanel(null)
-              }
-            }}
-          >
-            {/* Compact header: one slim row, two icon toggles (custom URL, 24h rotation). */}
-            <div className="flex flex-wrap items-center gap-1.5">
-              {topSlot && (
-                <button
-                  type="button"
-                  onClick={() => toggleHeaderPanel("url")}
-                  aria-expanded={customPanelOpen}
-                  aria-controls="poster-custom-url-panel"
-                  aria-label={t("ui.customPosterTitle")}
-                  title={t("ui.customPosterTitle")}
-                  className={`relative inline-flex items-center justify-center w-9 h-9 rounded-lg border transition duration-150 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-orange focus-visible:ring-offset-2 focus-visible:ring-offset-zinc-950 ${customPanelOpen ? "bg-accent-orange/15 text-accent-orange border-accent-orange/40" : "bg-white/[0.03] text-zinc-400 border-white/10 hover:text-white hover:bg-white/[0.06]"}`}
-                >
-                  <Link2 className="w-4 h-4" aria-hidden="true" />
-                  {customCount > 0 && (
-                    <span className="absolute top-1 right-1 w-1.5 h-1.5 rounded-full bg-emerald-400" aria-hidden="true" />
-                  )}
-                </button>
-              )}
-              <button
-                type="button"
-                onClick={() => toggleHeaderPanel("rotation")}
-                aria-expanded={rotationPanelOpen}
-                aria-controls="poster-rotation-panel"
-                aria-label={t("ui.autoRotate")}
-                title={t("ui.autoRotate")}
-                className={`relative inline-flex items-center justify-center w-9 h-9 rounded-lg border transition duration-150 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-orange focus-visible:ring-offset-2 focus-visible:ring-offset-zinc-950 ${rotationPanelOpen ? "bg-accent-orange/15 text-accent-orange border-accent-orange/40" : "bg-white/[0.03] text-zinc-400 border-white/10 hover:text-white hover:bg-white/[0.06]"}`}
-              >
-                <Clock className="w-4 h-4" aria-hidden="true" />
-                {ed.autoRotateClean && (
-                  <span className="absolute top-1 right-1 w-1.5 h-1.5 rounded-full bg-emerald-400" aria-hidden="true" />
-                )}
-              </button>
-              {isBestSelected && (
-                <div className="editor-pill ml-auto">
-                  <Check className="w-3 h-3" />{t("ui.bestFitSelected")}
-                </div>
-              )}
-            </div>
-
-            {customPanelOpen && topSlot && (
-              <div id="poster-custom-url-panel" role="region" aria-label={t("ui.customPosterTitle")} className="animate-fade-in">
-                {/* Reuse the existing slot; open its own collapsible body so the
-                    input is reachable with the same tap. */}
-                {isValidElement<{ defaultOpen?: boolean }>(topSlot)
-                  ? cloneElement(topSlot, { defaultOpen: true })
-                  : topSlot}
-              </div>
-            )}
-
-            {rotationPanelOpen && (
-              <div id="poster-rotation-panel" role="region" aria-label={t("ui.autoRotate")} className="animate-fade-in bg-surface/50 border border-surface2/60 rounded-xl p-3 space-y-1.5 shadow-sm">
-                {rotationControls}
-              </div>
-            )}
-          </div>
-
-          <div className="space-y-2">
-            {orderControl}
-            {bestButton}
-            {fitStatus}
-          </div>
-        </div>
-      )}
-
       {activeClean && hasClean && (
         <>
           <div className="grid grid-cols-3 gap-2">
@@ -590,8 +495,6 @@ export function PosterOptions({ posters, posterActivePath, lang, selectPoster, a
           )}
         </>
       )}
-
-      {!page && activeClean && showFitDebug && hasFitData && debugPanel}
 
       {activeClean && !hasClean && (
         <p className="text-center py-12 text-muted text-xs">{t("ui.loading")}</p>
@@ -742,25 +645,19 @@ export function PosterOptions({ posters, posterActivePath, lang, selectPoster, a
         </div>
       )}
 
-      {!page && activeClean && ed.rotationPosters.length > 0 && (
-        <p className="text-[11px] text-zinc-500 mt-1.5 px-1">{ed.rotationPosters.length} {t("ui.selectedCount", { count: ed.rotationPosters.length })}</p>
-      )}
-      {!page && activeClean && excludedRow}
-      {page && (
-        <div className="ed-rows">
-          {activeClean && bestButton}
-          {activeClean && (hasFitData || fitLoading || fitError) && (
-            <Fold label={t("ui.posterOrder")} value={fitLoading ? t("ui.analyzing") : t(sortByFit ? "ui.bestFit" : "ui.tmdb")} testId="editor-poster-order">
-              {orderControl}
-              {fitStatus}
-              {showFitDebug && hasFitData && debugPanel}
-            </Fold>
-          )}
-          {topSlot && <Fold label={t("ui.customPosterTitle")} value={customCount || null} testId="editor-poster-url">{topSlot}</Fold>}
-          <Fold label={t("ui.autoRotate")} value={ed.autoRotateClean ? t("ui.selectedCount", { count: ed.rotationPosters.length }) : null} testId="editor-poster-rotation">{rotationControls}</Fold>
-          {excludedRow}
-        </div>
-      )}
+      <div className="ed-rows">
+        {activeClean && bestButton}
+        {activeClean && (hasFitData || fitLoading || fitError) && (
+          <Fold label={t("ui.posterOrder")} value={fitLoading ? t("ui.analyzing") : t(sortByFit ? "ui.bestFit" : "ui.tmdb")} testId="editor-poster-order">
+            {orderControl}
+            {fitStatus}
+            {showFitDebug && hasFitData && debugPanel}
+          </Fold>
+        )}
+        {topSlot && <Fold label={t("ui.customPosterTitle")} value={customCount || null} testId="editor-poster-url">{topSlot}</Fold>}
+        <Fold label={t("ui.autoRotate")} value={ed.autoRotateClean ? t("ui.selectedCount", { count: ed.rotationPosters.length }) : null} testId="editor-poster-rotation">{rotationControls}</Fold>
+        {excludedRow}
+      </div>
 
       {posters.length === 0 && <p className="text-center py-12 text-muted">{t("ui.loading")}</p>}
     </div>

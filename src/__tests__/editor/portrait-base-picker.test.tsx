@@ -15,7 +15,7 @@
  *   (`poster=`, base = poster salvato).
  */
 import { useEffect } from "react"
-import { render, act, waitFor, cleanup, screen, within } from "@testing-library/react"
+import { render, act, waitFor, cleanup, screen, within, fireEvent } from "@testing-library/react"
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest"
 import EditView from "@/components/EditView"
 import { MOCK_CTX } from "@/__tests__/test-utils"
@@ -95,6 +95,7 @@ describe("picker base portrait: tile e guardie", () => {
   it("offre solo i backdrop clean non esclusi e marca quello attivo", () => {
     const { editor } = renderEditor({ portraitBasePickable: true, portraitBaseBackdropPath: CLEAN_2.file_path })
     setBackdrops(editor, [CLEAN_1, CLEAN_2, LANG_BD], ["/bd-clean-1.jpg"])
+    fireEvent.click(screen.getByTestId("editor-tool-image"))
     const picker = screen.getByTestId("portrait-base-picker")
     const tiles = within(picker).getAllByRole("button")
     // Un tile + il badge "selected" del tile attivo.
@@ -108,6 +109,7 @@ describe("picker base portrait: tile e guardie", () => {
     const selectPortraitBaseBackdrop = vi.fn()
     const { editor } = renderEditor({ portraitBasePickable: true, selectPortraitBaseBackdrop })
     setBackdrops(editor, [CLEAN_1, CLEAN_2])
+    fireEvent.click(screen.getByTestId("editor-tool-image"))
     const picker = screen.getByTestId("portrait-base-picker")
     const tiles = within(picker).getAllByRole("button").filter((b) => b.className.includes("poster-tile"))
     expect(tiles).toHaveLength(2)

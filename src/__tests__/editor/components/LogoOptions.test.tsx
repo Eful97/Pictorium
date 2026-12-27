@@ -43,15 +43,14 @@ describe("LogoOptions", () => {
 
   it("shows selected state when a logo is selected", () => {
     renderWithCtx(<LogoOptions logos={mockLogos} selectedLogo={mockLogos[0]} lang="it" selectLogo={() => {}} removeLogo={() => {}} />)
-    expect(screen.getByText("ui.logoSelected")).toBeInTheDocument()
-    expect(screen.getByText("ui.removeLogo")).toBeInTheDocument()
+    expect(screen.getByTitle("ui.logoSelected")).toHaveClass("poster-tile-active")
   })
 
-  it("remove logo button calls removeLogo", async () => {
+  it("the without-title switch calls removeLogo", async () => {
     const u = userEvent.setup()
     const removeLogo = vi.fn()
     renderWithCtx(<LogoOptions logos={mockLogos} selectedLogo={mockLogos[0]} lang="it" selectLogo={() => {}} removeLogo={removeLogo} />)
-    await u.click(screen.getByText("ui.removeLogo"))
+    await u.click(screen.getByRole("switch", { name: "ui.withoutTitle" }))
     expect(removeLogo).toHaveBeenCalled()
   })
 
@@ -98,7 +97,7 @@ describe("LogoOptions", () => {
     renderWithCtx(
       <LogoOptions logos={mockLogos} selectedLogo={custom} lang="it" selectLogo={() => {}} removeLogo={() => {}} customLogos={[custom]} />,
     )
-    expect(screen.getByText("ui.logoSelected")).toBeInTheDocument()
+    expect(screen.getByTitle("ui.customLogoActive")).toHaveClass("poster-tile-active")
   })
 
   // Text-as-logo: a title without TMDB logos gets a typed wordmark rendered
@@ -126,28 +125,9 @@ describe("LogoOptions", () => {
     expect(screen.getByTestId("probe").textContent).toBe("Nightmare Alley|inter")
     // Font selector: only the bundled badge-font enum, no upload.
     expect(screen.getByText("ui.textLogoFont")).toBeInTheDocument()
-    const group = screen.getByRole("radiogroup", { name: "Badge font" })
+    const group = screen.getByRole("radiogroup", { name: /Badge font|badgeFont|Font dei badge/ })
     expect(group.querySelectorAll("button").length).toBe(3)
     await u.click(screen.getByText("Oswald"))
     expect(screen.getByTestId("probe").textContent).toBe("Nightmare Alley|oswald")
-  })
-
-  it("hides the text-logo controls when TMDB logos are available", () => {
-    const { container } = renderWithCtx(
-      <LogoOptions logos={mockLogos} selectedLogo={null} lang="it" selectLogo={() => {}} removeLogo={() => {}} />,
-      { selected: { id: 7, media_type: "movie", title: "T" } as never },
-    )
-    expect(container.querySelector('[data-testid="text-logo-controls"]')).toBeNull()
-  })
-
-  it("renders the import topSlot above the grid", () => {
-    const { container } = renderWithCtx(
-      <LogoOptions logos={mockLogos} selectedLogo={null} lang="it" selectLogo={() => {}} removeLogo={() => {}} topSlot={<div data-testid="logo-import-slot" />} />,
-    )
-    const slot = container.querySelector('[data-testid="logo-import-slot"]')
-    expect(slot).toBeTruthy()
-    const firstTile = container.querySelector("button.poster-tile")
-    expect(firstTile).toBeTruthy()
-    expect(slot!.compareDocumentPosition(firstTile!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
   })
 })

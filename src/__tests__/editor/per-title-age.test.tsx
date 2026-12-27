@@ -12,7 +12,7 @@
  */
 import { useEffect } from "react"
 import { beforeEach, describe, expect, it, vi } from "vitest"
-import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react"
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react"
 import { renderHook } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { resolveAgeBadgeRequest } from "@/lib/poster-config"
@@ -26,7 +26,7 @@ import {
 } from "@/lib/visual-presets"
 import { buildStremioPosterUrl } from "@/lib/stremio-poster-url"
 import { usePosterSave } from "@/lib/usePosterSave"
-import { BadgeControls } from "@/components/BadgeControls"
+import { BadgePartPage } from "@/components/edit-view/BadgesTool"
 import EditView from "@/components/EditView"
 import { MOCK_CTX, renderWithCtx } from "@/__tests__/test-utils"
 import { PictoriumProvider } from "@/lib/context"
@@ -406,7 +406,7 @@ const SELECTED = { id: 1, media_type: "movie" as const, title: "T", name: "T", p
 
 function renderEditor(seedObj: Record<string, unknown> = {}) {
   localStorage.setItem("badgeDefaults", JSON.stringify(seedObj))
-  renderWithCtx(<BadgeControls />, { selected: SELECTED as never })
+  renderWithCtx(<BadgePartPage part="quality" onLayout={() => {}} />, { selected: SELECTED as never })
 }
 
 describe("per-title age editor control", () => {
@@ -415,18 +415,16 @@ describe("per-title age editor control", () => {
     vi.stubGlobal("fetch", vi.fn(async () => ({ ok: false, json: async () => ({}) })))
   })
 
-  it("shows the per-title age toggle inside the quality family with country/style details", () => {
+  it("shows the per-title age toggle on the quality page with country/style details", () => {
     renderEditor()
-    const quality = screen.getByTestId("badge-family-quality")
-    const toggle = within(quality).getByRole("switch", { name: "ui.ageBadge" })
-    expect(toggle).toBeInTheDocument()
+    const toggle = screen.getByRole("switch", { name: "ui.ageBadge" })
     expect(toggle.getAttribute("aria-checked")).toBe("false")
     // Details hidden until enabled (same pattern as the global defaults card).
-    expect(within(quality).queryByLabelText("ui.ageBadgeCountry")).toBeNull()
+    expect(screen.queryByLabelText("ui.ageBadgeCountry")).toBeNull()
     fireEvent.click(toggle)
     expect(toggle.getAttribute("aria-checked")).toBe("true")
-    expect(within(quality).getByLabelText("ui.ageBadgeCountry")).toBeInTheDocument()
-    expect(within(quality).getByText("ui.ageBadgeStyle")).toBeInTheDocument()
+    expect(screen.getByLabelText("ui.ageBadgeCountry")).toBeInTheDocument()
+    expect(screen.getByText("ui.ageBadgeStyle")).toBeInTheDocument()
   })
 })
 

@@ -170,9 +170,9 @@ function GroupOrderingKnob() {
 }
 
 async function openStudio() {
-  await screen.findByTestId("episode-studio-entry")
+  const expand = await screen.findByTestId("episode-still-expand")
   act(() => {
-    fireEvent.click(within(screen.getByTestId("episode-studio-entry")).getByTestId("episode-still-expand"))
+    fireEvent.click(expand)
   })
   return screen.findByTestId("episode-browser-dialog")
 }

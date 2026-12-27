@@ -1,152 +1,115 @@
 import { beforeEach, describe, expect, it, vi } from "vitest"
-import { fireEvent, render, screen } from "@testing-library/react"
+import { act, fireEvent, screen } from "@testing-library/react"
+import { BadgePartPage } from "@/components/edit-view/BadgesTool"
+import { usePosterEditor, type PosterEditorCtx } from "@/lib/contexts/PosterEditorContext"
+import { renderWithCtx } from "@/__tests__/test-utils"
 
-const h = vi.hoisted(() => ({ ed: {} as Record<string, unknown> }))
-
-vi.mock("@/lib/contexts/TranslationContext", () => ({
-  useT: () => ({ t: (k: string) => k }),
-}))
-vi.mock("@/lib/contexts/PosterEditorContext", () => ({
-  usePosterEditor: () => h.ed,
-}))
-vi.mock("@/lib/context", () => ({
-  usePSelector: (sel: (v: { selectedLogo: unknown }) => unknown) => sel({ selectedLogo: null }),
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({ push: vi.fn(), replace: vi.fn(), back: vi.fn() }),
 }))
 
-import { PositionControls } from "@/components/PositionControls"
+const G = "60,600,880,80"
+const REMOVE = "ui.badgeFrameRemoveForTitle"
+const USE_GLOBAL = "ui.badgeFrameUseGlobal"
 
-function baseEd(over: Record<string, unknown> = {}) {
-  return {
-    posterLayout: "standard",
-    posterShape: "poster",
-    posterFreshScope: null,
-    globalBadges: true,
-    rankingBadges: false,
-    defaultSashOrder: [],
-    badgeGenre: false,
-    badgeYear: false,
-    badgeRating: false,
-    badgeQuality: true,
-    customRatings: false,
-    separateRatings: false,
-    separateRatingsStyle: "column",
-    preRelease: false,
-    networkLogo: true,
-    qualityBadgeStyle: "standard",
-    ageBadgeStyle: "standard",
-    networkLogoPosition: "auto",
-    setNetworkLogoPosition: vi.fn(),
-    setFrame: vi.fn(),
-    qualityAnchor: "auto",
-    setQualityAnchor: vi.fn(),
-    qualityFrame: null,
-    defaultQualityFrame: null,
-    badgeStyle: "shadow",
-    ...over,
-  }
+/** Seed keys are the global ones; `own` is the frame of the open title. */
+async function mount(part: "quality" | "network", seed: Record<string, unknown> = {}, own?: string) {
+  localStorage.setItem("badgeDefaults", JSON.stringify({ globalBadges: true, badgeQuality: true, networkLogo: true, ...seed }))
+  const ref = {} as { ed: PosterEditorCtx }
+  function Probe() { ref.ed = usePosterEditor(); return null }
+  renderWithCtx(<><BadgePartPage part={part} onLayout={() => {}} /><Probe /></>)
+  await act(async () => {})
+  if (own !== undefined) act(() => ref.ed.setFrame(part, own))
+  return ref
 }
 
-const qLocked = () => screen.getByTestId("quality-anchor-group").closest("[inert]") !== null
-const G = "60,600,880,80"
+/** A frame takes the position away: the anchor grid is not offered. */
+const locked = () => screen.queryByRole("group", { name: "ui.position" }) === null
+const button = (name: string) => screen.queryByRole("button", { name })
 
-describe("PositionControls quality frame lock (per-title)", () => {
-  beforeEach(() => {
-    h.ed = baseEd()
+beforeEach(() => {
+  localStorage.clear()
+  vi.stubGlobal("fetch", vi.fn(async () => ({ ok: true, json: async () => ({}) })))
+})
+
+describe("quality frame lock (per-title)", () => {
+  it("no frame resolves: not locked, no actions", async () => {
+    await mount("quality")
+    expect(locked()).toBe(false)
+    expect(button(REMOVE)).toBeNull()
   })
 
-  it("no frame resolves: not locked, no actions", () => {
-    render(<PositionControls />)
-    expect(qLocked()).toBe(false)
-    expect(screen.queryByTestId("badge-frame-quality-remove-title")).toBeNull()
+  it("inherited global frame locks; remove writes 0; no use-global", async () => {
+    const ref = await mount("quality", { qualityFrame: G })
+    expect(locked()).toBe(true)
+    expect(button(USE_GLOBAL)).toBeNull()
+    fireEvent.click(button(REMOVE)!)
+    expect(ref.ed.qualityFrame).toBe("0")
   })
 
-  it("inherited global frame locks; remove writes 0; no use-global", () => {
-    const setFrame = vi.fn()
-    h.ed = baseEd({ defaultQualityFrame: G, setFrame })
-    render(<PositionControls />)
-    expect(qLocked()).toBe(true)
-    expect(screen.queryByTestId("badge-frame-quality-use-global")).toBeNull()
-    fireEvent.click(screen.getByTestId("badge-frame-quality-remove-title"))
-    expect(setFrame).toHaveBeenCalledWith("quality", "0")
+  it("use-global clears the per-title override", async () => {
+    const ref = await mount("quality", { qualityFrame: G }, "100,100,200,80")
+    expect(ref.ed.qualityFrame).toBe("100,100,200,80")
+    fireEvent.click(button(USE_GLOBAL)!)
+    expect(ref.ed.qualityFrame).toBeNull()
   })
 
-  it("use-global clears the per-title override", () => {
-    const setFrame = vi.fn()
-    h.ed = baseEd({ qualityFrame: "100,100,200,80", defaultQualityFrame: G, setFrame })
-    render(<PositionControls />)
-    fireEvent.click(screen.getByTestId("badge-frame-quality-use-global"))
-    expect(setFrame).toHaveBeenCalledWith("quality", null)
+  it("explicit per-title 0 unlocks", async () => {
+    await mount("quality", { qualityFrame: G }, "0")
+    expect(locked()).toBe(false)
   })
 
-  it("explicit per-title 0 unlocks", () => {
-    h.ed = baseEd({ qualityFrame: "0", defaultQualityFrame: G })
-    render(<PositionControls />)
-    expect(qLocked()).toBe(false)
+  it("landscape ignores portrait frames", async () => {
+    await mount("quality", { posterShape: "landscape", qualityFrame: G })
+    expect(button(REMOVE)).toBeNull()
   })
 
-  it("landscape ignores frames", () => {
-    h.ed = baseEd({ posterShape: "landscape", defaultQualityFrame: G })
-    render(<PositionControls />)
-    expect(screen.queryByTestId("badge-frame-quality-remove-title")).toBeNull()
-  })
-
-  it("notch quality tab locks to the frame in Standard", () => {
-    h.ed = baseEd({ qualityBadgeStyle: "notch-vetro", ageBadgeStyle: "notch-crema", defaultQualityFrame: G })
-    render(<PositionControls />)
-    expect(qLocked()).toBe(true)
+  it("notch quality style locks to the frame in Standard", async () => {
+    await mount("quality", { qualityBadgeStyle: "notch-vetro", ageBadgeStyle: "notch-crema", qualityFrame: G })
+    expect(locked()).toBe(true)
   })
 })
 
-const netLocked = () => screen.getByTestId("badge-netpos-group").closest("[inert]") !== null
-
-describe("PositionControls network frame lock (nfr)", () => {
-  it("no frame resolves: network anchor not locked", () => {
-    h.ed = baseEd({ networkLogo: true, networkFrame: null, defaultNetworkFrame: null })
-    render(<PositionControls />)
-    expect(netLocked()).toBe(false)
-    expect(screen.queryByTestId("badge-frame-network-remove-title")).toBeNull()
+describe("network frame lock (nfr)", () => {
+  it("no frame resolves: network anchor not locked", async () => {
+    await mount("network")
+    expect(locked()).toBe(false)
+    expect(button(REMOVE)).toBeNull()
   })
 
-  it("inherited global frame locks; remove writes 0; use-global clears", () => {
-    const setFrame = vi.fn()
-    h.ed = baseEd({ networkLogo: true, networkFrame: null, defaultNetworkFrame: G, setFrame })
-    render(<PositionControls />)
-    expect(netLocked()).toBe(true)
-    fireEvent.click(screen.getByTestId("badge-frame-network-remove-title"))
-    expect(setFrame).toHaveBeenCalledWith("network", "0")
+  it("inherited global frame locks; remove writes 0", async () => {
+    const ref = await mount("network", { networkFrame: G })
+    expect(locked()).toBe(true)
+    fireEvent.click(button(REMOVE)!)
+    expect(ref.ed.networkFrame).toBe("0")
   })
 
-  it("explicit per-title 0 unlocks", () => {
-    h.ed = baseEd({ networkLogo: true, networkFrame: "0", defaultNetworkFrame: G })
-    render(<PositionControls />)
-    expect(netLocked()).toBe(false)
+  it("explicit per-title 0 unlocks", async () => {
+    await mount("network", { networkFrame: G }, "0")
+    expect(locked()).toBe(false)
   })
 
-  it("fresh scope all is a fixed section: no network frame lock", () => {
-    h.ed = baseEd({ networkLogo: true, posterLayout: "fresh", posterFreshScope: "all", defaultNetworkFrame: G })
-    render(<PositionControls />)
-    expect(screen.queryByTestId("badge-frame-network-remove-title")).toBeNull()
+  it("fresh scope all is a fixed section: no network frame actions", async () => {
+    await mount("network", { posterLayout: "fresh", posterFreshScope: "all", networkFrame: G })
+    expect(button(REMOVE)).toBeNull()
   })
 })
 
-describe("PositionControls landscape frames (from the landscape state only)", () => {
-  it("locks network and quality from default*FrameLandscape", () => {
-    h.ed = baseEd({ networkLogo: true, posterShape: "landscape", defaultNetworkFrameLandscape: G, defaultQualityFrameLandscape: G })
-    render(<PositionControls />)
-    expect(netLocked()).toBe(true)
-    expect(qLocked()).toBe(true)
+describe("landscape frames (from the landscape state only)", () => {
+  const BOTH = { posterShape: "landscape", networkFrameLandscape: G, qualityFrameLandscape: G }
+
+  it.each(["network", "quality"] as const)("locks %s from the landscape default frame", async (part) => {
+    await mount(part, BOTH)
+    expect(locked()).toBe(true)
   })
 
-  it("a portrait default never locks the landscape controls", () => {
-    h.ed = baseEd({ networkLogo: true, posterShape: "landscape", defaultNetworkFrame: G, defaultQualityFrame: G })
-    render(<PositionControls />)
-    expect(netLocked()).toBe(false)
-    expect(qLocked()).toBe(false)
+  it.each(["network", "quality"] as const)("a portrait default never locks the landscape %s", async (part) => {
+    await mount(part, { posterShape: "landscape", networkFrame: G, qualityFrame: G })
+    expect(locked()).toBe(false)
   })
 
-  it("an explicit per-title none unlocks the landscape network controls", () => {
-    h.ed = baseEd({ networkLogo: true, posterShape: "landscape", networkFrame: "0", defaultNetworkFrameLandscape: G })
-    render(<PositionControls />)
-    expect(netLocked()).toBe(false)
+  it("an explicit per-title none unlocks the landscape network", async () => {
+    await mount("network", { posterShape: "landscape", networkFrameLandscape: G }, "0")
+    expect(locked()).toBe(false)
   })
 })

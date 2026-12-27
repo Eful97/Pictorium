@@ -148,9 +148,17 @@ qualità delle immagini, priorità delle etichette, piattaforme. L'editor non pu
       (`ArrangeBar` in `PosterTouch.tsx`, stesso `PosterBadgeDragLayer`). Con la barra aperta il tocco sceglie la parte e non apre la pagina; su telefono il pannello si nasconde.
       `PerTitleBadgeEditor` resta solo per l'editor di prima: eliminarlo alla tappa 12.
       **Limite già presente:** senza logo né testo scritto, il titolo automatico si può trascinare ma non si sposta (`poster-url.ts` manda `oy` solo con un logo o un testo).
-- [ ] **11. Telefono, tablet e rifinitura.** 19 lingue, da destra a sinistra, testi lunghi, tema chiaro, lettori di schermo, contrasto, movimento ridotto.
-- [ ] **12. Passaggio.** Il nuovo editor diventa l'unico; aggiornare i test; togliere interruttore, codice e traduzioni orfane; aggiornare la guida iniziale,
+- [x] **11. Telefono, tablet e rifinitura.** 19 lingue, da destra a sinistra, testi lunghi, tema chiaro, lettori di schermo, contrasto, movimento ridotto.
+      Fatta il 2026-12-27. Disposizione a colonna sotto 560px, o sotto 820px se lo schermo è alto più di 520px; il telefono sdraiato ha il poster di fianco (`max-height: 520px`).
+      Tablet dritto: 5 riquadri per riga. Schermi stretti o bassi: «Ordinamento e miniature» diventa `ui.orderingsNavShort` (il nome intero resta ai lettori di schermo), sotto 430px in alto resta solo l'anno.
+      Su telefono gli angoli per ridimensionare compaiono solo con «Modifica poster»; campi a 16px (iOS non ingrandisce la pagina); testo mai sotto 12px, tranne la voce lunga (11,5px).
+      Provate tutte le pagine nelle 19 lingue a 360px, più 320, 768, 844x390 e 1440. Non provato su un telefono vero.
+- [x] **12. Passaggio.** Il nuovo editor diventa l'unico; aggiornare i test; togliere interruttore, codice e traduzioni orfane; aggiornare la guida iniziale,
       i contratti in `.agents/` e la documentazione. Batch finale completo: unit, visuale, parity, `/code-review`.
+      Fatta il 2026-12-27. Via interruttore, componenti di prima e testi non più usati; `useRightTabs` è diventato `useEditorLanding`.
+      `EditorShell` ha una `key` per titolo: aprendone un altro si riparte dalla prima pagina, e «Modifica poster» non resta acceso.
+      Persi di proposito: frecce della tastiera sulla griglia delle posizioni (un Tab per casella, come nelle impostazioni) ed «Esporta sfumature».
+      Il server accetta ancora `sample=title`, che nessuno chiede più. `public/Screen/editor.jpg` del README mostra ancora l’editor di prima.
 - [ ] **13. Commit e push.** Solo su ok.
 
 Dipendenze: 0 e 1 → 2 → il resto. 3, 4, 5 e 8 sono indipendenti fra loro. 7 dipende da 6. 9 dipende da 5 e 7. 12 per ultima.

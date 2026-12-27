@@ -11,8 +11,7 @@ test.describe("mobile toast header pointer", () => {
   test("per-title error then retry keeps mobile header Back/Save clickable while toast visible (390 + 768)", async ({
     page,
   }) => {
-    // Every viewport under lg (1024px) shows the same sticky mobile header
-    // (lg:hidden): the toast offset policy must clear it on phones and
+    // The bar of the editor sits on top at every width: the toast offset policy must clear it on phones and
     // tablets alike, while desktop >= 1024 keeps the 24px default.
     for (const vp of [
       { width: 390, height: 844 },
@@ -22,17 +21,17 @@ test.describe("mobile toast header pointer", () => {
       await seed(page, "it")
       await page.goto("/")
       await expect(page.getByPlaceholder(/cerca/i)).toBeVisible({ timeout: 30_000 })
-      // Per-title editor context (mobile header owns Back + Save): same
+      // Per-title editor context (its bar owns Back + Save): same
       // search→select pattern as the editor button-interactions spec.
       const search = page.getByPlaceholder(/cerca/i)
       await search.fill("avatar")
       await search.press("Enter")
       await expect(page.getByText(/Avatar/i).first()).toBeVisible({ timeout: 20_000 })
       await page.getByText(/Avatar/i).first().click()
-      await expect(page.getByRole("heading", { name: "Anteprima" })).toBeVisible({ timeout: 15_000 })
-      const header = page.locator(".sticky.top-0.z-30")
+      await expect(page.getByTestId("editor-shell")).toBeVisible({ timeout: 15_000 })
+      const header = page.locator(".ed-top")
       const back = header.getByRole("button", { name: "Indietro", exact: true })
-      const save = header.getByRole("button", { name: "Salva Poster", exact: true })
+      const save = header.getByTestId("editor-save")
       await expect(back).toBeVisible()
       await expect(save).toBeVisible()
       // Error case: the first per-title POST fails (500), the retry passes.
@@ -116,7 +115,7 @@ test.describe("mobile toast header pointer", () => {
         // Ordinary Back click while the success toast is still visible closes
         // the editor (the click executes, not just hit-tests).
         await back.click()
-        await expect(page.getByRole("heading", { name: "Anteprima" })).toBeHidden({ timeout: 15_000 })
+        await expect(page.getByTestId("editor-shell")).toBeHidden({ timeout: 15_000 })
         expect(postUrls.length).toBeGreaterThanOrEqual(2)
         for (const u of postUrls) expect(u).not.toContain("u=")
       } finally {
@@ -149,10 +148,8 @@ test.describe("desktop save toast position", () => {
     await search.press("Enter")
     await expect(page.getByText(/Avatar/i).first()).toBeVisible({ timeout: 20_000 })
     await page.getByText(/Avatar/i).first().click()
-    await expect(page.getByRole("heading", { name: "Anteprima" })).toBeVisible({ timeout: 15_000 })
-    // Desktop: the sticky mobile header is lg:hidden, so the preview-column
-    // Save owns the write (visible filter, no force).
-    const save = page.getByRole("button", { name: "Salva Poster", exact: true }).filter({ visible: true }).first()
+    await expect(page.getByTestId("editor-shell")).toBeVisible({ timeout: 15_000 })
+    const save = page.getByTestId("editor-save")
     await expect(save).toBeVisible()
     const postUrls: string[] = []
     await page.route("**/api/mappings", async (route) => {

@@ -11,15 +11,15 @@ import { useTitleGradient } from "@/components/useTitleGradient"
 import { usePosterEditor } from "@/lib/contexts/PosterEditorContext"
 import { useT } from "@/lib/contexts/TranslationContext"
 import { isOnlySceneLayouts } from "@/lib/poster-layout-resolve"
-import { AssetsContent } from "./AssetsPanel"
+import { ArtworkContent } from "./ArtworkContent"
 
 const PERCENT = { min: 0, max: 100, boundsMin: 0, boundsMax: 100, unit: "%" }
 
 /** Image page of the title editor: the pictures first, then what is done to them. */
-export function ImageTool(props: Omit<ComponentProps<typeof AssetsContent>, "page">) {
+export function ImageTool(props: ComponentProps<typeof ArtworkContent>) {
   return (
     <>
-      <AssetsContent {...props} page />
+      <ArtworkContent {...props} />
       <Band />
     </>
   )

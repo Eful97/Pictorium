@@ -19,9 +19,8 @@
 import { readFileSync } from "node:fs"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 import { createElement, type ReactNode } from "react"
-import { fireEvent, screen, within } from "@testing-library/react"
-import { TransformControls } from "@/components/TransformControls"
-import { SliderRow } from "@/components/SliderRow"
+import { fireEvent, screen } from "@testing-library/react"
+import { BadgePartPage } from "@/components/edit-view/BadgesTool"
 import { renderWithCtx } from "@/__tests__/test-utils"
 import { usePosterEditor, type PosterEditorCtx } from "@/lib/contexts/PosterEditorContext"
 import {
@@ -52,34 +51,29 @@ function renderWithProbe(ui: ReactNode) {
   return { view, ctx: () => ctx as PosterEditorCtx }
 }
 
-function cardByTitle(title: string): HTMLElement {
-  const el = screen.getByText(title, { exact: true })
-  const card = el.closest("div.rounded-xl")
-  expect(card).not.toBeNull()
-  return card as HTMLElement
-}
-
 const ALL_ON = {
-  defaultGlobalBadges: true,
-  defaultRankingBadges: true,
-  defaultBadgeRating: true,
-  defaultSeparateRatings: true,
-  defaultBadgeQuality: true,
-  defaultNetworkLogo: true,
+  globalBadges: true,
+  rankingBadges: true,
+  badgeRating: true,
+  separateRatings: true,
+  badgeQuality: true,
+  networkLogo: true,
   // Quality offsets carry portrait defaults (-10/+15): pin explicit zeros so
   // the mount assertion below proves read-only mapping, not default values.
-  defaultQualityBadgeOffsetX: 0,
-  defaultQualityBadgeOffsetY: 0,
+  qualityBadgeOffsetX: 0,
+  qualityBadgeOffsetY: 0,
 }
 
-const FAMILIES = [
-  "ui.rankFamily",
-  "ui.sash_extra",
-  "ui.genreRatingBadge",
-  "ui.badgeQuality",
-  "ui.separateRatings",
-  "ui.networkLogo",
-] as const
+const FAMILIES = ["ranking", "labels", "genre", "quality", "ratings", "network"] as const
+
+function renderPage(part: (typeof FAMILIES)[number]) {
+  const page = renderWithProbe(createElement(BadgePartPage, { part, onLayout: () => {} }))
+  fireEvent.click(screen.getByRole("button", { name: "ui.settingsPrecise" }))
+  return page
+}
+
+const slider = (name: string) => screen.getByRole("slider", { name }) as HTMLInputElement
+const bounds = (name: string) => [slider(name).min, slider(name).max, slider(name).getAttribute("step")]
 
 beforeEach(() => {
   localStorage.clear()
@@ -134,124 +128,50 @@ describe("getBadgeOffsetRange", () => {
   })
 })
 
-describe("SliderRow step prop", () => {
-  function rowProps(over: Record<string, unknown> = {}) {
-    return {
-      label: "X",
-      value: 0,
-      min: -500,
-      max: 500,
-      boundsMin: -2000,
-      boundsMax: 2000,
-      onChange: vi.fn(),
-      onDoubleClick: vi.fn(),
-      editingValue: null,
-      editText: "",
-      setEditingValue: vi.fn(),
-      setEditText: vi.fn(),
-      editingKey: "ox",
-      suffix: "px",
-      ...over,
-    }
-  }
-
-  it("defaults to range/100 (legacy behavior untouched)", () => {
-    renderWithCtx(createElement(SliderRow, rowProps()))
-    expect(screen.getByRole("slider", { name: "X" }).getAttribute("step")).toBe(
-      "10",
-    )
-  })
-
-  it("explicit step wins (offset sliders use pixel step)", () => {
-    renderWithCtx(createElement(SliderRow, rowProps({ step: 1 })))
-    expect(screen.getByRole("slider", { name: "X" }).getAttribute("step")).toBe(
-      "1",
-    )
-  })
-})
-
-describe("TransformControls portrait offset ranges", () => {
-  it("all 6 families drag a full canvas crossing with pixel step", () => {
+describe("badge pages: portrait offset ranges", () => {
+  it.each(FAMILIES)("%s drags a full canvas crossing with pixel step", (part) => {
     seedDefaults(ALL_ON)
-    const { ctx } = renderWithProbe(createElement(TransformControls))
-    for (const family of FAMILIES) {
-      const card = cardByTitle(`${family} · ui.posterShapePortrait`)
-      const x = within(card).getByRole("slider", { name: "X" })
-      const y = within(card).getByRole("slider", { name: "Y" })
-      expect(x.getAttribute("min")).toBe("-500")
-      expect(x.getAttribute("max")).toBe("500")
-      expect(x.getAttribute("step")).toBe("1")
-      expect(y.getAttribute("min")).toBe("-750")
-      expect(y.getAttribute("max")).toBe("750")
-      expect(y.getAttribute("step")).toBe("1")
-    }
+    const { ctx } = renderPage(part)
+    // No step attribute: native pixel step.
+    expect(bounds("ui.settingsMoveX")).toEqual(["-500", "500", null])
+    expect(bounds("ui.settingsMoveY")).toEqual(["-750", "750", null])
     // Mount is read-only: no stored offset is rewritten.
-    expect(ctx().topBadgeOffsetX).toBe(0)
-    expect(ctx().topBadgeOffsetY).toBe(0)
-    expect(ctx().genreBadgeOffsetX).toBe(0)
-    expect(ctx().genreBadgeOffsetY).toBe(0)
-    expect(ctx().qualityBadgeOffsetX).toBe(0)
-    expect(ctx().qualityBadgeOffsetY).toBe(0)
-    expect(ctx().separateBadgeOffsetX).toBe(0)
-    expect(ctx().separateBadgeOffsetY).toBe(0)
+    for (const key of ["topBadge", "genreBadge", "qualityBadge", "separateBadge"] as const) {
+      expect(ctx()[`${key}OffsetX`]).toBe(0)
+      expect(ctx()[`${key}OffsetY`]).toBe(0)
+    }
     expect(ctx().networkLogoOffsetX).toBe(0)
     expect(ctx().networkLogoOffsetY).toBe(0)
   })
-
-  it("film-logo sliders keep their dynamic bounds (untouched)", () => {
-    seedDefaults(ALL_ON)
-    renderWithCtx(createElement(TransformControls))
-    // No logo selected in test ctx: the film-logo card stays hidden and no
-    // logo offset state exists on the per-title editor path.
-    expect(screen.queryByText(/ui\.logoSection/)).toBeNull()
-  })
 })
 
-describe("TransformControls landscape offset ranges", () => {
-  it("all 5 families drag a full 16:9 canvas crossing", () => {
+describe("badge pages: landscape offset ranges", () => {
+  it.each(FAMILIES)("%s drags a full 16:9 canvas crossing", (part) => {
     seedDefaults({ ...ALL_ON, posterShape: "landscape" })
-    renderWithCtx(createElement(TransformControls))
-    for (const family of FAMILIES) {
-      const card = cardByTitle(`${family} · ui.posterShapeLandscape`)
-      const x = within(card).getByRole("slider", { name: "X" })
-      const y = within(card).getByRole("slider", { name: "Y" })
-      expect(x.getAttribute("min")).toBe("-768")
-      expect(x.getAttribute("max")).toBe("768")
-      expect(x.getAttribute("step")).toBe("1")
-      expect(y.getAttribute("min")).toBe("-432")
-      expect(y.getAttribute("max")).toBe("432")
-      expect(y.getAttribute("step")).toBe("1")
-    }
+    renderPage(part)
+    expect(bounds("ui.settingsMoveX")).toEqual(["-768", "768", null])
+    expect(bounds("ui.settingsMoveY")).toEqual(["-432", "432", null])
   })
 })
 
-describe("TransformControls top X with number baseline", () => {
-  function topPortraitCard(): HTMLElement {
-    return cardByTitle("ui.rankFamily · ui.posterShapePortrait")
-  }
-
+describe("ranking page: X with number baseline", () => {
   it("shows the effective value on the shifted range, edit stores the adjustment", () => {
-    seedDefaults({ ...ALL_ON, defaultRankingBadgeStyle: "number" })
-    const { ctx } = renderWithProbe(createElement(TransformControls))
-    const x = within(topPortraitCard()).getByRole("slider", { name: "X" })
-    expect(x.getAttribute("min")).toBe("-520")
-    expect(x.getAttribute("max")).toBe("480")
-    expect(x.getAttribute("step")).toBe("1")
-    expect((x as HTMLInputElement).value).toBe("-20")
+    seedDefaults({ ...ALL_ON, rankingBadgeStyle: "number" })
+    const { ctx } = renderPage("ranking")
+    expect(bounds("ui.settingsMoveX")).toEqual(["-520", "480", null])
+    expect(slider("ui.settingsMoveX").value).toBe("-20")
     expect(ctx().topBadgeOffsetX).toBe(0)
-    fireEvent.change(x, { target: { value: "-10" } })
+    fireEvent.change(slider("ui.settingsMoveX"), { target: { value: "-10" } })
     expect(ctx().topBadgeOffsetX).toBe(10)
   })
 
   it("numeric edit clamps to the shifted ±2000 contract (raw stays in contract)", () => {
-    seedDefaults({ ...ALL_ON, defaultRankingBadgeStyle: "number" })
-    const { ctx } = renderWithProbe(createElement(TransformControls))
-    const card = topPortraitCard()
-    fireEvent.click(within(card).getByRole("button", { name: "X: -20px" }))
-    const editor = card.querySelector("input.editor-input") as HTMLInputElement | null
-    expect(editor).not.toBeNull()
-    fireEvent.change(editor!, { target: { value: "5000" } })
-    fireEvent.blur(editor!)
+    seedDefaults({ ...ALL_ON, rankingBadgeStyle: "number" })
+    const { ctx } = renderPage("ranking")
+    const editor = screen.getByRole("textbox", { name: "ui.settingsMoveX" })
+    fireEvent.focus(editor)
+    fireEvent.change(editor, { target: { value: "5000" } })
+    fireEvent.blur(editor)
     // Displayed 1980 = raw 2000 (contract edge), never beyond.
     expect(ctx().topBadgeOffsetX).toBe(2000)
   })

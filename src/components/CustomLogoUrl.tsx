@@ -1,7 +1,7 @@
 "use client"
 
 import { useEffect, useRef, useState } from "react"
-import { Link2, Loader2, Check, X, Trash2, Plus } from "lucide-react"
+import { Loader2, X, Trash2, Plus } from "lucide-react"
 import { usePSelector } from "@/lib/context"
 import { useT } from "@/lib/contexts/TranslationContext"
 import { userFetch } from "@/lib/http"
@@ -21,12 +21,6 @@ interface Props {
   onAdd: (image: { url: string; width: number; height: number }) => void
   /** Called with the removed saved URL: the parent clears tiles and falls back. */
   onRemove: (removedUrl: string) => void
-  /** Enables collapsible mode with an open/close toggle (default false). */
-  collapsible?: boolean
-  /** Initial open state when collapsible=true (default false). */
-  defaultOpen?: boolean
-  /** No box and no title: it sits in a row that already has them. */
-  bare?: boolean
   /** Mirrors the logo grid disabled state so the import box never bypasses it. */
   disabled?: boolean
   /**
@@ -52,8 +46,7 @@ interface Props {
  * while a resolve is in flight invalidates that request, so a late response
  * can neither select the obsolete URL nor wipe the newer input.
  */
-export function CustomLogoUrl({ onAdd, onRemove, collapsible = false, defaultOpen = false, disabled = false, posterShape = "poster", bare }: Props) {
-  const [isOpen, setIsOpen] = useState(defaultOpen)
+export function CustomLogoUrl({ onAdd, onRemove, disabled = false, posterShape = "poster" }: Props) {
   const selected = usePSelector((v) => v.selected)
   const mappingsMap = usePSelector((v) => v.mappingsMap)
   const loadMappings = usePSelector((v) => v.loadMappings)
@@ -169,59 +162,8 @@ export function CustomLogoUrl({ onAdd, onRemove, collapsible = false, defaultOpe
     }
   }
 
-  if (collapsible && !isOpen) {
-    return (
-      <div className="mt-2 mb-3" data-testid="custom-logo-url">
-        <button
-          type="button"
-          onClick={() => setIsOpen(true)}
-          aria-label={tt("ui.customLogoTitle")}
-          className="w-full flex items-center justify-between px-3 py-2 rounded-xl border border-white/10 bg-white/[0.03] hover:bg-white/[0.06] text-xs font-medium text-zinc-300 hover:text-white transition cursor-pointer group"
-        >
-          <div className="flex items-center gap-2">
-            <Link2 className="w-3.5 h-3.5 text-accent-orange group-hover:scale-110 transition-transform" aria-hidden="true" />
-            <span className="text-[11px] font-semibold">{tt("ui.customLogoTitle")}</span>
-          </div>
-          <div className="flex items-center gap-1.5">
-            {savedUrl && (
-              <span className="flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 text-[10px] font-semibold">
-                <Check className="w-3 h-3" aria-hidden="true" />
-                {tt("ui.customLogoActive")}
-              </span>
-            )}
-            <Plus className="w-3.5 h-3.5 text-zinc-400 group-hover:text-zinc-200" aria-hidden="true" />
-          </div>
-        </button>
-      </div>
-    )
-  }
-
   return (
-    <div className={bare ? "" : "mt-2 mb-3 rounded-xl border border-white/10 bg-white/[0.03] p-2.5 animate-fade-in"} data-testid="custom-logo-url">
-      {!bare && <div className="flex items-center justify-between gap-1.5 mb-2">
-        <div className="flex items-center gap-1.5">
-          <Link2 className="w-3.5 h-3.5 text-accent-orange" aria-hidden="true" />
-          <span className="text-[11px] font-semibold text-zinc-200">{tt("ui.customLogoTitle")}</span>
-        </div>
-        <div className="flex items-center gap-2">
-          {savedUrl && (
-            <span className="flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 text-[10px] font-semibold">
-              <Check className="w-3 h-3" aria-hidden="true" />
-              {tt("ui.customLogoActive")}
-            </span>
-          )}
-          {collapsible && (
-            <button
-              type="button"
-              onClick={() => setIsOpen(false)}
-              aria-label={tt("ui.cancel") || "Chiudi"}
-              className="p-1 rounded-md text-zinc-400 hover:text-white hover:bg-white/10 transition-colors cursor-pointer"
-            >
-              <X className="w-3.5 h-3.5" aria-hidden="true" />
-            </button>
-          )}
-        </div>
-      </div>}
+    <div data-testid="custom-logo-url">
       <div className="flex gap-1.5">
         <input
           type="url"

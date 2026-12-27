@@ -86,7 +86,7 @@ async function pull(family: string, dx: number, dy: number) {
 
 describe("touching the poster of the title editor", () => {
   window.matchMedia ??= ((query: string) => ({ matches: false, media: query, addEventListener() {}, removeEventListener() {} })) as unknown as typeof window.matchMedia
-  beforeEach(() => { localStorage.clear(); localStorage.setItem("pictorium_editor_preview", "1") })
+  beforeEach(() => { localStorage.clear() })
   afterEach(() => { vi.unstubAllGlobals(); vi.restoreAllMocks() })
 
   it("asks for the positions only when somebody is on the poster, once per poster", async () => {
@@ -213,7 +213,6 @@ describe("touching the poster of the title editor", () => {
     const arrange = screen.getByTestId("editor-arrange")
     await userEvent.click(arrange)
     expect(arrange).toHaveAttribute("aria-pressed", "true")
-    expect(screen.queryByTestId("per-title-badge-editor")).toBeNull()
     const bar = within(screen.getByTestId("editor-arrange-bar"))
     await part("genre")
     // A touch selects, it does not leave for a page.

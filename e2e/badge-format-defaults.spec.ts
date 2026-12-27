@@ -1,5 +1,5 @@
 import { test, expect, type Locator, type Page, type Route } from "@playwright/test"
-import { gotoPage, openSettings } from "./settings-helpers"
+import { gotoPage, openEditorBadge, openSettings } from "./settings-helpers"
 import { putDefaultsWithRetry } from "./defaults-retry"
 
 // T6 badge-format-final: Badge tab per-format editing (Verticale/Orizzontale),
@@ -702,8 +702,8 @@ test.describe("Badge Verticale/Orizzontale: isolation + persistence", () => {
   })
 })
 
-test.describe("Per-title appearance + extra (no side, no ribbon duplicate)", () => {
-  test("desktop: Numero + Angolo preview rs/xbs, single ribbon param, no side control", async ({
+test.describe("Per-title appearance + extra (no ribbon duplicate)", () => {
+  test("desktop: Numero + Angolo preview rs/xbs, single ribbon param", async ({
     page,
   }) => {
     await seed(page, `${DEMO_PROFILE}-pertitle`, "mock-tmdb-key-0000000000")
@@ -723,29 +723,17 @@ test.describe("Per-title appearance + extra (no side, no ribbon duplicate)", () 
     await search.press("Enter")
     await expect(page.getByText(/Avatar/i).first()).toBeVisible({ timeout: 20_000 })
     await page.getByText(/Avatar/i).first().click()
-    await expect(page.getByRole("heading", { name: "Anteprima" })).toBeVisible({ timeout: 10_000 })
+    await expect(page.getByTestId("editor-shell")).toBeVisible({ timeout: 10_000 })
 
-    const badgeTab = page.getByRole("tab", { name: "Badge", exact: true })
-    await badgeTab.click()
-    await expect(badgeTab).toHaveAttribute("aria-selected", "true")
-
-    // Editor scope: everything below the Anteprima heading, outside any dialog.
-    const editor = page.locator("main").first()
-    await page.getByRole("tab", { name: "In alto", exact: true }).click() // per-title sub-tab (3a2be9c7): rank lives under "In alto"
-    const rankGroup = editor.getByRole("radiogroup", { name: "Classifica" })
-    await expect(rankGroup).toBeVisible()
-    await rankGroup.getByRole("radio", { name: "Numero" }).click()
+    const editor = await openEditorBadge(page, "ranking")
+    const number = editor.getByTestId("style-family-number")
+    await number.click()
     // The live draft must hold: fail fast if the click did not stick (G4
     // trace showed Nastro still checked at timeout with no rs=number URL
     // ever emitted, while Angolo applied onto rs=default).
-    await expect(rankGroup.getByRole("radio", { name: "Numero" })).toBeChecked()
+    await expect(number).toHaveAttribute("aria-pressed", "true")
 
-    // Side is defaults-only: no Posizione control per-title (not persistible).
-    await expect(editor.getByRole("radiogroup", { name: "Posizione" })).toHaveCount(0)
-
-    const extraCard = editor
-      .getByText("Stile badge extra", { exact: true })
-      .locator("xpath=..")
+    await openEditorBadge(page, "labels")
     // The Angolo click runs INSIDE nextPreview: n is captured before the
     // action, so the combined rs=number/xbs=corner emission cannot slip
     // through the observation window (G4 called nextPreview with an empty
@@ -753,13 +741,14 @@ test.describe("Per-title appearance + extra (no side, no ribbon duplicate)", () 
     const p = await nextPreview(
       seen,
       async () => {
-        await extraCard.getByRole("button", { name: "Angolo" }).click()
+        await editor.getByTestId("style-family-corner").click()
       },
       (u) => u.searchParams.get("rs") === "number" && u.searchParams.get("xbs") === "corner",
       (u) => u.searchParams.get("demosamples") !== "1",
     )
     // Draft must survive both clicks through the settled preview.
-    await expect(rankGroup.getByRole("radio", { name: "Numero" })).toBeChecked()
+    await openEditorBadge(page, "ranking")
+    await expect(number).toHaveAttribute("aria-pressed", "true")
     expect(p.get("rs")).toBe("number")
     expect(p.get("xbs")).toBe("corner")
     // Single ribbon switch, never duplicated (one param, numeral has no ribbon).
@@ -914,7 +903,7 @@ test.describe("Per-title late load preserves user drafts (deferred title data)",
    * but the XHRs may still be queued behind it.
    */
   async function awaitGate(page: Page, gate: { heldUrls: () => string[] }) {
-    await expect(page.getByRole("heading", { name: "Anteprima" })).toBeVisible({ timeout: 10_000 })
+    await expect(page.getByTestId("editor-shell")).toBeVisible({ timeout: 10_000 })
     await expect
       .poll(
         () => {
@@ -964,19 +953,12 @@ test.describe("Per-title late load preserves user drafts (deferred title data)",
       await page.getByText(/Avatar/i).first().click()
       await awaitGate(page, gate)
 
-      const badgeTab = page.getByRole("tab", { name: "Badge", exact: true })
-      await badgeTab.click()
-      await expect(badgeTab).toHaveAttribute("aria-selected", "true")
-      const editor = page.locator("main").first()
-      await page.getByRole("tab", { name: "In alto", exact: true }).click() // per-title sub-tab (3a2be9c7): rank lives under "In alto"
-      const rankGroup = editor.getByRole("radiogroup", { name: "Classifica" })
-      await expect(rankGroup).toBeVisible()
-      // Side stays defaults-only while loading too: no Posizione per-title.
-      await expect(editor.getByRole("radiogroup", { name: "Posizione" })).toHaveCount(0)
+      const editor = await openEditorBadge(page, "ranking")
+      const number = editor.getByTestId("style-family-number")
       // The user edits WHILE the load is still in flight: controls stay
       // enabled, input never waits for readiness.
-      await rankGroup.getByRole("radio", { name: "Numero" }).click()
-      await expect(rankGroup.getByRole("radio", { name: "Numero" })).toBeChecked()
+      await number.click()
+      await expect(number).toHaveAttribute("aria-pressed", "true")
 
       // Release AFTER the Numero click: the late continuation must preserve it.
       const from = seen.urls.length
@@ -984,13 +966,11 @@ test.describe("Per-title late load preserves user drafts (deferred title data)",
       const loaded = await awaitLoadedArtwork(seen, from)
       expect(loaded.get("poster")).toBe(POSTER_PATH)
 
-      const extraCard = editor
-        .getByText("Stile badge extra", { exact: true })
-        .locator("xpath=..")
+      await openEditorBadge(page, "labels")
       const p = await nextPreview(
         seen,
         async () => {
-          await extraCard.getByRole("button", { name: "Angolo" }).click()
+          await editor.getByTestId("style-family-corner").click()
         },
         (u) => u.searchParams.get("xbs") === "corner",
         (u) => u.searchParams.get("demosamples") !== "1",
@@ -1001,7 +981,8 @@ test.describe("Per-title late load preserves user drafts (deferred title data)",
       expect(p.get("rs")).toBe("number")
       expect(p.get("xbs")).toBe("corner")
       expect(p.getAll("ribbon")).toEqual(["1"])
-      await expect(rankGroup.getByRole("radio", { name: "Numero" })).toBeChecked()
+      await openEditorBadge(page, "ranking")
+      await expect(number).toHaveAttribute("aria-pressed", "true")
     } finally {
       await gate.release()
     }
@@ -1023,29 +1004,22 @@ test.describe("Per-title late load preserves user drafts (deferred title data)",
       const loaded = await awaitLoadedArtwork(seen, from)
       expect(loaded.get("poster")).toBe(POSTER_PATH)
 
-      const badgeTab = page.getByRole("tab", { name: "Badge", exact: true })
-      await badgeTab.click()
-      await expect(badgeTab).toHaveAttribute("aria-selected", "true")
-      const editor = page.locator("main").first()
-      await page.getByRole("tab", { name: "In alto", exact: true }).click() // per-title sub-tab (3a2be9c7): rank lives under "In alto"
-      const rankGroup = editor.getByRole("radiogroup", { name: "Classifica" })
-      await expect(rankGroup).toBeVisible()
-      await expect(editor.getByRole("radiogroup", { name: "Posizione" })).toHaveCount(0)
-      await rankGroup.getByRole("radio", { name: "Numero" }).click()
-      await expect(rankGroup.getByRole("radio", { name: "Numero" })).toBeChecked()
+      const editor = await openEditorBadge(page, "ranking")
+      const number = editor.getByTestId("style-family-number")
+      await number.click()
+      await expect(number).toHaveAttribute("aria-pressed", "true")
 
-      const extraCard = editor
-        .getByText("Stile badge extra", { exact: true })
-        .locator("xpath=..")
+      await openEditorBadge(page, "labels")
       const p = await nextPreview(
         seen,
         async () => {
-          await extraCard.getByRole("button", { name: "Angolo" }).click()
+          await editor.getByTestId("style-family-corner").click()
         },
         (u) => u.searchParams.get("rs") === "number" && u.searchParams.get("xbs") === "corner",
         (u) => u.searchParams.get("demosamples") !== "1",
       )
-      await expect(rankGroup.getByRole("radio", { name: "Numero" })).toBeChecked()
+      await openEditorBadge(page, "ranking")
+      await expect(number).toHaveAttribute("aria-pressed", "true")
       expect(p.get("rs")).toBe("number")
       expect(p.get("xbs")).toBe("corner")
       expect(p.getAll("ribbon")).toEqual(["1"])

@@ -12,7 +12,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest"
 import { act, fireEvent, render, renderHook, screen, waitFor, within } from "@testing-library/react"
 import { createElement, useEffect, type ReactNode } from "react"
-import { TransformControls } from "@/components/TransformControls"
+import { BadgePartPage } from "@/components/edit-view/BadgesTool"
 import { renderWithCtx, createWrapper } from "@/__tests__/test-utils"
 import { usePosterEditor, type PosterEditorCtx } from "@/lib/contexts/PosterEditorContext"
 import { PictoriumRoot, useP } from "@/lib/context"
@@ -52,18 +52,13 @@ function seedDefaults(obj: Record<string, unknown>) {
 const TITLE = { id: 1, media_type: "movie", title: "T", poster_path: "/p.jpg" }
 const PREVIEW_URL = "http://localhost:3000/api/poster/movie/1?rv=9&scale=60"
 
-function rankCard(): HTMLElement {
-  const title = screen.getByText("ui.rankFamily · ui.posterShapePortrait")
-  const card = title.closest("div.rounded-xl")
-  expect(card).not.toBeNull()
-  return card as HTMLElement
-}
+const rankCard = () => screen.getByTestId("rank-page")
+const extraCard = () => screen.getByTestId("extra-page")
 
-function extraCard(): HTMLElement {
-  const title = screen.getByText("ui.sash_extra · ui.posterShapePortrait")
-  const card = title.closest("div.rounded-xl")
-  expect(card).not.toBeNull()
-  return card as HTMLElement
+function openPrecise() {
+  for (const card of [rankCard(), extraCard()]) {
+    fireEvent.click(within(card).getByRole("button", { name: "ui.settingsPrecise" }))
+  }
 }
 
 beforeEach(() => {
@@ -71,9 +66,11 @@ beforeEach(() => {
   vi.stubGlobal("fetch", vi.fn(async () => ({ ok: true, status: 200, text: async () => "", json: async () => ({}) })))
 })
 
-describe("TransformControls per-title split", () => {
+describe("ranking and labels pages: per-title split", () => {
   function renderTitle() {
-    return renderWithProbe(createElement(TransformControls), {
+    const page = (testid: string, part: "ranking" | "labels") =>
+      createElement("div", { "data-testid": testid }, createElement(BadgePartPage, { part, onLayout: () => {} }))
+    return renderWithProbe(createElement("div", null, page("rank-page", "ranking"), page("extra-page", "labels")), {
       selected: TITLE,
       previewUrl: PREVIEW_URL,
     } as never)
@@ -83,15 +80,16 @@ describe("TransformControls per-title split", () => {
     seedDefaults({})
     const { ctx } = renderTitle()
     await act(async () => {})
+    openPrecise()
     fireEvent.change(within(rankCard()).getByRole("slider", { name: "ui.scale" }), { target: { value: "150" } })
     expect(ctx().topBadgeScale).toBe(150)
     expect(ctx().extraBadgeScale).toBe(100)
     expect(ctx().extraBadgeOffsetX).toBe(0)
     expect(ctx().extraBadgeOffsetY).toBe(0)
-    fireEvent.change(within(rankCard()).getByRole("slider", { name: "X" }), { target: { value: "40" } })
+    fireEvent.change(within(rankCard()).getByRole("slider", { name: "ui.settingsMoveX" }), { target: { value: "40" } })
     expect(ctx().topBadgeOffsetX).toBe(40)
     expect(ctx().extraBadgeScale).toBe(100)
-    fireEvent.change(within(rankCard()).getByRole("slider", { name: "Y" }), { target: { value: "-30" } })
+    fireEvent.change(within(rankCard()).getByRole("slider", { name: "ui.settingsMoveY" }), { target: { value: "-30" } })
     expect(ctx().topBadgeOffsetY).toBe(-30)
     expect(ctx().extraBadgeOffsetY).toBe(0)
   })
@@ -100,10 +98,11 @@ describe("TransformControls per-title split", () => {
     seedDefaults({})
     const { ctx } = renderTitle()
     await act(async () => {})
+    openPrecise()
     const card = extraCard()
     fireEvent.change(within(card).getByRole("slider", { name: "ui.scale" }), { target: { value: "150" } })
-    fireEvent.change(within(card).getByRole("slider", { name: "X" }), { target: { value: "40" } })
-    fireEvent.change(within(card).getByRole("slider", { name: "Y" }), { target: { value: "-30" } })
+    fireEvent.change(within(card).getByRole("slider", { name: "ui.settingsMoveX" }), { target: { value: "40" } })
+    fireEvent.change(within(card).getByRole("slider", { name: "ui.settingsMoveY" }), { target: { value: "-30" } })
     expect(ctx().extraBadgeScale).toBe(150)
     expect(ctx().extraBadgeOffsetX).toBe(40)
     expect(ctx().extraBadgeOffsetY).toBe(-30)
@@ -116,24 +115,26 @@ describe("TransformControls per-title split", () => {
     seedDefaults({ defaultTopBadgeScale: 140, defaultRankingBadgeStyle: "number" })
     renderTitle()
     await act(async () => {})
+    openPrecise()
     // Rank X shows stored + (-20) baseline; extra X shows the raw effective.
-    expect((within(rankCard()).getByRole("slider", { name: "X" }) as HTMLInputElement).value).toBe("-20")
-    expect((within(extraCard()).getByRole("slider", { name: "X" }) as HTMLInputElement).value).toBe("0")
+    expect((within(rankCard()).getByRole("slider", { name: "ui.settingsMoveX" }) as HTMLInputElement).value).toBe("-20")
+    expect((within(extraCard()).getByRole("slider", { name: "ui.settingsMoveX" }) as HTMLInputElement).value).toBe("0")
   })
 
   it("resets are independent (rank reset keeps explicit extra, extra reset returns to the global value)", async () => {
     seedDefaults({ extraBadgeScale: 120, extraBadgeOffsetX: 5, extraBadgeOffsetY: -5 })
     const { ctx } = renderTitle()
     await act(async () => {})
+    openPrecise()
     await act(async () => {
-      fireEvent.click(within(rankCard()).getByLabelText("ui.reset"))
+      fireEvent.click(within(rankCard()).getByRole("button", { name: "ui.settingsResetPlacement" }))
     })
     expect(ctx().topBadgeScale).toBe(100)
     expect(ctx().extraBadgeScale).toBe(120)
     expect(ctx().extraBadgeOffsetX).toBe(5)
     await act(async () => { ctx().setExtraBadgeScale(180) })
     await act(async () => {
-      fireEvent.click(within(extraCard()).getByLabelText("ui.reset"))
+      fireEvent.click(within(extraCard()).getByRole("button", { name: "ui.settingsResetPlacement" }))
     })
     expect(ctx().extraBadgeScale).toBe(120)
     expect(ctx().extraBadgeOffsetX).toBe(5)
@@ -145,6 +146,7 @@ describe("TransformControls per-title split", () => {
     seedDefaults({ topBadgeScale: 130, extraBadgeScale: 120, extraBadgeOffsetX: 5 })
     const { ctx } = renderTitle()
     await act(async () => {})
+    openPrecise()
     expect(ctx().topBadgeScale).toBe(130)
     expect(ctx().extraBadgeScale).toBe(120)
     expect(ctx().extraBadgeOffsetX).toBe(5)

@@ -4,7 +4,7 @@
  *
  * Unlike the hook-boundary suite (per-title-shape-accent-clear), nothing here
  * is hand-injected where it matters:
- * - the explicit-auto action goes through the REAL BadgeControls Reset button
+ * - the explicit-auto action goes through the REAL Auto button of the Colors page
  *   (same `setAccentColor(autoAccentColor ?? null)` statement as production);
  * - the portrait stash is produced by the REAL handleShapeChange click
  *   (`isManualAccent(...) ? accentColor : null` — never fabricated);
@@ -267,8 +267,9 @@ function renderAccentEditor(opts: {
   return view
 }
 
-async function openBadgeTab(u: ReturnType<typeof userEvent.setup>) {
-  await u.click(screen.getByRole("tab", { name: "ui.badgeSection" }))
+async function openColors(u: ReturnType<typeof userEvent.setup>) {
+  await u.click(screen.getByTestId("editor-tool-badges"))
+  await u.click(screen.getByTestId("editor-badge-colors"))
 }
 
 describe("mounted manual->auto clear survives switch + save + autosave", () => {
@@ -282,9 +283,9 @@ describe("mounted manual->auto clear survives switch + save + autosave", () => {
     // Live provenance is manual (as a real open of the saved manual produces).
     expect(capture.accent().accent).toBe(MANUAL)
 
-    // REAL explicit-auto control: BadgeControls Reset writes auto, never a fixture.
-    await openBadgeTab(u)
-    await u.click(screen.getByRole("button", { name: "Reset" }))
+    // REAL explicit-auto control: the Auto button writes auto, never a fixture.
+    await openColors(u)
+    await u.click(screen.getByRole("button", { name: "ui.accentBottom: ui.auto" }))
     await waitFor(() => expect(capture.accent().accent).toBe(AUTO))
 
     // REAL shape-switch handler: stashes the portrait look (explicit auto).
@@ -360,10 +361,10 @@ describe("mounted manual->auto clear survives switch + save + autosave", () => {
     // in landscape via the same real Reset control.
     await u.click(screen.getByRole("button", { name: "ui.posterShapeLandscape" }))
     await waitFor(() => expect(editor().posterShape).toBe("landscape"))
-    await openBadgeTab(u)
+    await openColors(u)
     // Landscape live shows the saved landscape manual (restored by the real switch).
     expect(capture.accent().accent).toBe("#d4e5f6")
-    await u.click(screen.getByRole("button", { name: "Reset" }))
+    await u.click(screen.getByRole("button", { name: "ui.accentBottom: ui.auto" }))
     await waitFor(() => expect(capture.accent().accent).toBe(AUTO))
 
     // Back to portrait: the landscape stash carries explicit auto.

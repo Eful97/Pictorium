@@ -1,5 +1,5 @@
 /**
- * Effective-accent picker (client, header transport): BadgeControls shows the
+ * Effective-accent picker (client, header transport): the colors page shows the
  * hex ACTUALLY painted (server `X-Pictorium-Accent` response header of the
  * exact rendered preview image, published by the existing XHR blob load — no
  * dedicated JSON fetch) — never the legacy base — while canonical identity
@@ -9,7 +9,7 @@
 import { beforeEach, describe, expect, it, vi, afterEach } from "vitest"
 import { act, fireEvent, render, screen, waitFor, renderHook } from "@testing-library/react"
 import { createElement, useState } from "react"
-import { BadgeControls } from "@/components/BadgeControls"
+import { BadgePartPage } from "@/components/edit-view/BadgesTool"
 import { PictoriumProvider } from "@/lib/context"
 import { PosterEditorProvider } from "@/lib/contexts/PosterEditorContext"
 import { ThemeProvider } from "@/lib/contexts/ThemeContext"
@@ -132,7 +132,7 @@ function HarnessView({ accent = null, auto = BASE, preview = PREVIEW_URL, onAcce
     <ThemeProvider>
       <PosterEditorProvider>
         <PictoriumProvider value={value}>
-          <BadgeControls />
+          <BadgePartPage part="colors" onLayout={() => {}} />
         </PictoriumProvider>
       </PosterEditorProvider>
     </ThemeProvider>
@@ -596,7 +596,7 @@ describe("manual path stays exact and always available", () => {
     expect(nativePicker(container).value).toBe("#ff0000")
     expect(nativePicker(container).disabled).toBe(false)
     // Reset restores canonical auto/null the existing way.
-    fireEvent.click(screen.getByRole("button", { name: "Reset" }))
+    fireEvent.click(screen.getByRole("button", { name: `${tEn("ui.accentBottom")}: ${tEn("ui.auto")}` }))
     // After reset the title returns to automatic (header record resumes).
   })
 

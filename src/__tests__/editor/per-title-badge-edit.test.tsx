@@ -1,24 +1,24 @@
 /**
- * Direct badge editing of an INDIVIDUAL TITLE (`PerTitleBadgeEditor`).
+ * Direct badge editing of an INDIVIDUAL TITLE (arrange mode of the title editor).
  *
  * Contract asserted here with the REAL provider, the REAL EditView and the REAL
  * overlay (no component mocks, no setter-only fakes):
  *
- * - the fullscreen entry of the per-title preview mounts the SAME overlay the
+ * - arrange mode mounts over the poster the SAME overlay the
  *   settings editor uses, with the per-title adapter: handles come from the
  *   boxes the shared renderer reported for the displayed preview URL;
  * - move/resize/reset/rejoin write the OPEN title's draft only: a global
  *   default, the other shape's profile, the applied-preset baseline and the
  *   saved mapping are never touched (no request, no mapping mutation);
- * - the numeric Transform controls and the gestures share one state, so they
+ * - the numeric controls of the badge pages and the gestures share one state, so they
  *   cannot desynchronize;
  * - "Testa URL Stremio" keeps showing the SAVED state while the draft diverges;
  * - the existing Save button is the ONLY persistence boundary: it writes this
  *   title and this shape (flat or landscape profile, `bit` included);
  * - without Save nothing leaks: opening the next title starts from ITS saved
  *   values and re-opening the edited one shows the saved truth again;
- * - a title change closes the surface, so no overlay state survives and no
- *   callback can land on the next title.
+ * - the overlay is keyed by title, so no overlay state survives a title change
+ *   and no callback can land on the next title.
  */
 import { StrictMode, useEffect, type ReactNode } from "react"
 import { render, act, waitFor, screen, fireEvent, within } from "@testing-library/react"
@@ -319,13 +319,12 @@ async function openItem(item: SearchResult) {
   await settlePreview()
 }
 
-/** Open the fullscreen per-title editor and give the overlay a real surface. */
+/** Turn on arrange mode and give the overlay a real surface. */
 async function openBadgeEditor() {
-  fireEvent.click(screen.getByTestId("per-title-badge-editor-open"))
-  await screen.findByTestId("per-title-badge-editor")
+  fireEvent.click(screen.getByTestId("editor-arrange"))
+  await screen.findByTestId("editor-arrange-bar")
   await settlePreview()
-  await screen.findByTestId("per-title-badge-editor-drag-area")
-  const layer = await screen.findByTestId("badge-drag-layer")
+  const layer = await screen.findByTestId("editor-parts")
   vi.spyOn(layer, "getBoundingClientRect").mockReturnValue({
     x: 0, y: 0, width: DISPLAY.width, height: DISPLAY.height,
     top: 0, left: 0, right: DISPLAY.width, bottom: DISPLAY.height,
@@ -415,9 +414,11 @@ describe("per-title direct editing — draft only", () => {
     expect(ed!.defaultQualityBadgeOffsetX).toBe(globalBefore)
     expect(savedBodies).toHaveLength(0)
     expect(mappingsPayload[0].qualityBadgeOffsetX).toBe(5)
-    // The numeric Transform control reads the SAME state (cannot desync).
+    // The numeric control of the quality page reads the SAME state (cannot desync).
     const user = userEvent.setup()
-    await user.click(screen.getByRole("tab", { name: "ui.transform" }))
+    await user.click(screen.getByTestId("editor-tool-badges"))
+    await user.click(screen.getByTestId("editor-badge-quality"))
+    await user.click(screen.getByRole("button", { name: "ui.settingsPrecise" }))
     await flush()
     const sliders = screen.getAllByRole("slider")
     expect(sliders.some((s) => s.getAttribute("aria-valuetext") === `${5 + CANVAS_DELTA}px`)).toBe(true)
@@ -429,7 +430,7 @@ describe("per-title direct editing — draft only", () => {
     await openItem(ITEM_A)
     await openBadgeEditor()
     const user = userEvent.setup()
-    await user.click(screen.getByTestId("per-title-badge-editor-target-level-item"))
+    await user.click(screen.getByTestId("editor-arrange-item"))
     const item = await screen.findByTestId("badge-item-handle-rating:imdb")
     dragHandle(item, 10)
 
@@ -473,11 +474,11 @@ describe("per-title direct editing — draft only", () => {
     await dragHandle(await screen.findByTestId("badge-drag-handle-quality"), 10)
     await waitFor(() => expect(ed!.qualityBadgeOffsetX).toBe(5 + CANVAS_DELTA))
     const user = userEvent.setup()
-    await user.click(screen.getByTestId("per-title-badge-editor-target-level-item"))
+    await user.click(screen.getByTestId("editor-arrange-item"))
     await dragHandle(await screen.findByTestId("badge-item-handle-rating:imdb"), 10)
     await waitFor(() => expect(parseBadgeItemTransforms(ed!.badgeItemTransforms)["rating:imdb"]).toBeTruthy())
 
-    await user.click(screen.getAllByRole("button", { name: "ui.savePoster" })[0])
+    await user.click(screen.getByTestId("editor-save"))
     await waitFor(() => expect(savedBodies).toHaveLength(1), { timeout: 3000 })
     const body = savedBodies[0]
     expect(body.tmdbId).toBe(ITEM_A.id)
@@ -502,11 +503,10 @@ describe("per-title direct editing — draft only", () => {
     await dragHandle(await screen.findByTestId("badge-drag-handle-quality"), 10)
     await waitFor(() => expect(ed!.qualityBadgeOffsetX).toBe(5 + CANVAS_DELTA))
 
-    // Next title, no Save: its OWN saved value, never title A's draft, and the
-    // fullscreen surface of the previous title is gone.
+    // Next title, no Save: its OWN saved value, never title A's draft.
     await openItem(ITEM_B)
+    expect(screen.queryByTestId("editor-arrange-bar")).toBeNull()
     expect(ed!.qualityBadgeOffsetX).toBe(7)
-    expect(screen.queryByTestId("per-title-badge-editor")).toBeNull()
 
     // Back to A: the draft was discarded by the existing open flow.
     await openItem(ITEM_A)
@@ -535,7 +535,7 @@ describe("per-title direct editing — draft only", () => {
     expect(savedBodies).toHaveLength(0)
 
     const user = userEvent.setup()
-    await user.click(screen.getAllByRole("button", { name: "ui.savePoster" })[0])
+    await user.click(screen.getByTestId("editor-save"))
     await waitFor(() => expect(savedBodies).toHaveLength(1), { timeout: 3000 })
     const body = savedBodies[0]
     const land = body.landscape as Record<string, unknown>
@@ -588,7 +588,7 @@ describe("per-title direct editing — draft only", () => {
 
     await openBadgeEditor()
     const user = userEvent.setup()
-    await user.click(screen.getByTestId("per-title-badge-editor-target-level-item"))
+    await user.click(screen.getByTestId("editor-arrange-item"))
     const tier = await screen.findByTestId("badge-item-handle-quality:tier")
     fireEvent.pointerDown(tier, { button: 0, clientX: 100, clientY: 100, pointerId: 91 })
     fireEvent.pointerUp(tier, { button: 0, clientX: 100, clientY: 100, pointerId: 91 })
@@ -625,7 +625,7 @@ describe("per-title direct editing — write guard", () => {
     // Direct per-ITEM writes go through the same guard: they must survive the
     // replay too (the reported failure mode is exactly a dropped write).
     const user = userEvent.setup()
-    await user.click(screen.getByTestId("per-title-badge-editor-target-level-item"))
+    await user.click(screen.getByTestId("editor-arrange-item"))
     dragHandle(await screen.findByTestId("badge-item-handle-rating:imdb"), 10)
     await waitFor(() => expect(parseBadgeItemTransforms(ed!.badgeItemTransforms)["rating:imdb"]).toBeTruthy())
     expect(parseBadgeItemTransforms(ed!.badgeItemTransforms)["rating:imdb"]).toMatchObject({ offsetX: CANVAS_DELTA })
@@ -706,7 +706,7 @@ describe("per-title direct editing — write guard", () => {
     expect(groupHandle.getAttribute("data-selected")).toBe("true")
 
     const user = userEvent.setup()
-    await user.click(screen.getByTestId("per-title-badge-editor-target-level-item"))
+    await user.click(screen.getByTestId("editor-arrange-item"))
     fireEvent.doubleClick(await screen.findByTestId("badge-item-handle-rating:imdb"))
 
     const after = parseBadgeItemTransforms(ed!.badgeItemTransforms)

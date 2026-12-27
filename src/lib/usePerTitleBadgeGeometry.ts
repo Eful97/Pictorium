@@ -34,7 +34,7 @@ import type { BadgeFrameFamily } from "@/lib/badge-frame"
  * - the numeric Transform controls cannot desynchronize: they read exactly the
  *   state these writes update (same setters the sliders call);
  * - the RESET reference is the same one the per-title Reset buttons of
- *   `TransformControls` use (the effective global default of the CURRENT
+ *   the editor pages use (the effective global default of the CURRENT
  *   shape, `land[key] ?? flat`), never an applied-preset baseline — a
  *   settings-only concept this surface neither reads nor writes;
  * - item reset/rejoin never invent geometry: they delete the stored
@@ -175,7 +175,7 @@ export function usePerTitleBadgeGeometry(identity: string): BadgeDragGeometryAda
 
   /**
    * Canonical reset of the SELECTED families: the exact reference of the
-   * per-title Reset buttons in `TransformControls` (effective global default of
+   * per-title Reset buttons in the editor (effective global default of
    * the current shape; the separate-ratings style fallback and the network
    * follow projection use the same helpers), plus the item corrections those
    * families own (they are deltas on top of the family layout). Only the live

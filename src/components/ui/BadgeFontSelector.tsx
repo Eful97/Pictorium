@@ -1,5 +1,6 @@
 "use client"
 
+import { useT } from "@/lib/contexts/TranslationContext"
 import { Barlow_Condensed, Oswald } from "next/font/google"
 import { BADGE_FONTS, type BadgeFont } from "@/lib/badge-styles"
 
@@ -25,8 +26,9 @@ export function BadgeFontSelector({
   value: BadgeFont
   onChange: (v: BadgeFont) => void
 }) {
+  const { t } = useT()
   return (
-    <div className="grid grid-cols-3 gap-1.5 w-full" role="radiogroup" aria-label="Badge font">
+    <div className="ed-fonts grid grid-cols-3 gap-1.5 w-full" role="radiogroup" aria-label={t("ui.badgeFont")}>
       {(BADGE_FONTS as readonly BadgeFont[]).map((f) => {
         const isActive = value === f
         return (

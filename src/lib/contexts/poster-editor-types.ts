@@ -26,7 +26,7 @@ import type { ActivePresetBaseline, ActivePresetMeta } from "@/lib/active-preset
  * posizionamento logo/backdrop, rotazione, esclusioni).
  * È il SINGLE SOURCE OF TRUTH per tutti i campi editor.
  *
- * I consumer che usano SOLO usePosterEditor() (es. BadgeControls, TransformControls)
+ * I consumer che usano SOLO usePosterEditor() (le pagine dell'editor)
  * NON ri-renderizzano quando cambia trending/search/navigation.
  */
 /**

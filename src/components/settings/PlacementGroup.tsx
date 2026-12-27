@@ -105,7 +105,7 @@ export function PlacementGroup({ anchorLabel, anchor, onAnchor, autoOnly, corner
                   title={t(c.labelKey)}
                   aria-pressed={anchor === c.id}
                   onClick={() => onAnchor(c.id)}
-                  className={`h-7 w-10 cursor-pointer rounded-md transition focus-visible:outline-2 focus-visible:outline-accent-orange md:h-4 md:w-5 md:rounded ${
+                  className={`h-9 w-11 cursor-pointer rounded-md transition focus-visible:outline-2 focus-visible:outline-accent-orange md:pointer-fine:h-5 md:pointer-fine:w-6 md:pointer-fine:rounded ${
                     anchor === c.id ? "bg-accent-orange-strong" : "bg-foreground/12 hover:bg-foreground/25"
                   }`}
                 />

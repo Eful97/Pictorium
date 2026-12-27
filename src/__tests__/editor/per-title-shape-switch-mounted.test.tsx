@@ -321,9 +321,7 @@ describe("mounted EditView badge shape-switch independence (real handler)", () =
       editor().setBadgeStyle("shadow")
     })
     // Real handleSave for B: must not forward A's portrait-pill stash.
-    const saveButtons = screen.getAllByRole("button", { name: "ui.savePoster" })
-    expect(saveButtons.length).toBeGreaterThan(0)
-    await u.click(saveButtons[0])
+    await u.click(screen.getByTestId("editor-save"))
     await waitFor(() => expect(saveConfig).toHaveBeenCalled())
     // B never visited the other shape: no otherShapeStash at all.
     expect(saveConfig).toHaveBeenCalledWith(undefined)

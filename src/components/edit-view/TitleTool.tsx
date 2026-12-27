@@ -10,14 +10,14 @@ import { usePSelector } from "@/lib/context"
 import { usePosterEditor } from "@/lib/contexts/PosterEditorContext"
 import { useT } from "@/lib/contexts/TranslationContext"
 import { isOnlySceneLayouts } from "@/lib/poster-layout-resolve"
-import { LogoContent } from "./CustomizePanel"
+import { LogoContent } from "./LogoContent"
 import { FrameActions } from "./FrameActions"
 
 /** Title page of the title editor: the logos first, then where the chosen one sits. */
-export function TitleTool(props: Omit<ComponentProps<typeof LogoContent>, "page">) {
+export function TitleTool(props: ComponentProps<typeof LogoContent>) {
   return (
     <>
-      <LogoContent {...props} page />
+      <LogoContent {...props} />
       <Placement />
     </>
   )

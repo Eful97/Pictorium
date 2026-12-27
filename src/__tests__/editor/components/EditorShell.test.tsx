@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
+import { describe, expect, it, vi } from "vitest"
 import { act, fireEvent, screen, waitFor, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import EditView from "@/components/EditView"
@@ -25,30 +25,10 @@ const open = (ctx?: Parameters<typeof renderWithCtx>[1]) => renderWithCtx(<EditV
 const crumb = () => document.querySelector<HTMLElement>(".ed-crumb")!
 const tool = (id: string) => screen.getByTestId(`editor-tool-${id}`)
 
-describe("new editor structure (trial switch)", () => {
+describe("title editor structure", () => {
   // Picking a logo asks the screen width, which jsdom does not answer.
   window.matchMedia ??= ((query: string) => ({ matches: false, media: query, addEventListener() {}, removeEventListener() {} })) as unknown as typeof window.matchMedia
-  beforeEach(() => localStorage.setItem("pictorium_editor_preview", "1"))
-  afterEach(() => localStorage.removeItem("pictorium_editor_preview"))
-
-  it("stays off by default", () => {
-    localStorage.removeItem("pictorium_editor_preview")
-    const { container } = open()
-    expect(screen.queryByTestId("editor-shell")).toBeNull()
-    expect(container.querySelector(".editor-workspace")).toBeInTheDocument()
-  })
-
-  it("replaces the current editor and can be left", async () => {
-    const { container } = open()
-    expect(screen.getByTestId("editor-shell")).toBeInTheDocument()
-    expect(container.querySelector(".editor-workspace")).toBeNull()
-    await userEvent.click(screen.getByTitle("ui.details"))
-    await userEvent.click(screen.getByText("Torna all'editor di prima"))
-    expect(container.querySelector(".editor-workspace")).toBeInTheDocument()
-    expect(localStorage.getItem("pictorium_editor_preview")).toBeNull()
-  })
-
-  it("keeps every control of today reachable", async () => {
+  it("keeps every control reachable", async () => {
     open()
     const shell = screen.getByTestId("editor-shell")
     // Layout: only the look of the badges, with no tabs around it.
@@ -56,7 +36,7 @@ describe("new editor structure (trial switch)", () => {
     expect(within(shell).getByTestId("layout-picker")).toBeVisible()
     expect(within(shell).queryByTestId("badge-sections")).toBeNull()
     await userEvent.click(tool("badges"))
-    // Every part opens a page of its own, none of them the old panels.
+    // Every part opens a page of its own, with no family panels.
     for (const part of ["ratings", "quality", "network", "colors"]) {
       await userEvent.click(screen.getByTestId(`editor-badge-${part}`))
       expect(within(shell).queryByTestId(/^badge-family-/)).toBeNull()
@@ -213,7 +193,6 @@ describe("new editor structure (trial switch)", () => {
     await userEvent.click(tool("image"))
     const band = screen.getByTestId("editor-band")
     expect(band).toBeVisible()
-    expect(screen.queryByRole("button", { name: t("ui.transform") })).toBeNull()
     for (const id of ["editor-poster-url", "editor-poster-rotation"]) expect(screen.getAllByTestId(id)).toHaveLength(1)
     const tile = document.querySelector(".ed-panel .poster-tile")!
     expect(tile.compareDocumentPosition(screen.getByTestId("editor-poster-url")) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
@@ -299,7 +278,7 @@ describe("new editor structure (trial switch)", () => {
     expect(ed.qualityGroupLayout).toBe("row")
   })
 
-  it("title page: no title takes the logo away with today's action", async () => {
+  it("title page: no title takes the logo away with removeLogo", async () => {
     const removeLogo = vi.fn().mockResolvedValue(undefined)
     open({ logos: [logo], selectedLogo: logo, removeLogo })
     await userEvent.click(tool("title"))
@@ -483,7 +462,7 @@ describe("new editor structure (trial switch)", () => {
     await userEvent.click(screen.getByRole("switch", { name: t("ui.networkLogo") }))
     if (!ref.ed.networkLogo) await userEvent.click(screen.getByRole("switch", { name: t("ui.networkLogo") }))
     expect(screen.queryByRole("switch", { name: t("ui.followTitleLogo") })).toBeNull()
-    // Fixed coordinates of the old editor must not come back as moves from the title.
+    // Fixed coordinates saved by the earlier editor must not come back as moves from the title.
     act(() => { ref.ed.setNetworkLogoFollowTitle(false); ref.ed.setNetworkLogoOffsetX(200); ref.ed.setNetworkLogoOffsetY(300) })
     await userEvent.click(screen.getByRole("button", { name: t("ui.anchorTL") }))
     expect([ref.ed.networkLogoFollowTitle, ref.ed.networkLogoPosition]).toEqual([true, "tl"])

@@ -9,7 +9,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest"
 import { act, fireEvent, screen } from "@testing-library/react"
 import { createElement } from "react"
-import { BadgeControls } from "@/components/BadgeControls"
+import { BadgePartPage } from "@/components/edit-view/BadgesTool"
 import { SettingsPanel } from "@/components/SettingsPanel"
 import { DefaultsPosterPreview } from "@/components/settings/DefaultsPosterPreview"
 import { DEFAULT_SASH_ORDER } from "@/lib/badge-priority"
@@ -234,19 +234,14 @@ describe("colored is always offered in both extra style selectors", () => {
   it("per-title extra selector offers colored with canonical behavior", async () => {
     localStorage.setItem("badgeDefaults", JSON.stringify({}))
     const p = probe()
-    renderWithCtx(createElement("div", null, createElement(BadgeControls), createElement(p.Probe)), {
+    renderWithCtx(createElement("div", null, createElement(BadgePartPage, { part: "labels", onLayout: () => {} }), createElement(p.Probe)), {
       selected: SELECTED as never,
     })
     await act(async () => {})
-    // `colored` lives in the plate family: open its dropdown first.
-    const root = screen.getByText("ui.extraBadgeStyle").closest("div")!
-    fireEvent.click(Array.from(root.querySelectorAll("button")).find((b) => (b.textContent ?? "").includes("ui.styleGroupPlate")) as HTMLElement)
-    const labels = root.querySelectorAll("button")
-    const texts = Array.from(labels).map((b) => b.textContent ?? "")
-    expect(texts.some((t) => t.includes("ui.colored"))).toBe(true)
+    // `colored` lives in the plate family: open it first.
+    fireEvent.click(screen.getByTestId("style-family-plate"))
     // Selecting it stores the canonical renderer-supported value.
-    const colored = Array.from(labels).find((b) => (b.textContent ?? "").includes("ui.colored")) as HTMLElement
-    fireEvent.click(colored)
+    fireEvent.click(screen.getByTestId("style-variant-colored"))
     expect(p.ctx().extraBadgeStyle).toBe("colored")
   })
 })

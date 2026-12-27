@@ -216,12 +216,6 @@ describe("LogoOptions TVDB tab", () => {
     { file_path: "/logo-tmdb.png", iso_639_1: null, vote_average: 0, width: 800, height: 310 },
   ]
 
-  it("shows source tabs only with a selected title (TMDB UI unchanged otherwise)", () => {
-    renderWithCtx(<LogoOptions logos={mockLogos} selectedLogo={null} lang="it" selectLogo={() => {}} removeLogo={() => {}} />)
-    expect(screen.queryByRole("button", { name: /^ui\.tvdbTitle\s*\d*$/ })).toBeNull()
-    expect(screen.queryByTestId("tvdb-logos-panel")).toBeNull()
-  })
-
   it("selects a TVDB logo as an absolute URL (thumbnail preview, same state rules)", async () => {
     const u = userEvent.setup()
     const onSelect = vi.fn()

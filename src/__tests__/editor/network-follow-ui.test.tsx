@@ -1,12 +1,12 @@
 /**
- * Network follow UI/state: per-title and global checkbox, freeze with guards,
+ * Network follow UI/state: per-title position and reset, global follow, freeze with guards,
  * ON-restore, save/preset roundtrip. No mocked geometry in renders: the
  * freeze goes through the real debug fetch (transport mock) and pure resolvers.
  */
 import { beforeEach, describe, expect, it, vi } from "vitest"
-import { act, fireEvent, render, renderHook, screen, waitFor, within } from "@testing-library/react"
+import { act, fireEvent, render, renderHook, screen, waitFor } from "@testing-library/react"
 import { createElement, type ReactNode } from "react"
-import { TransformControls } from "@/components/TransformControls"
+import { BadgePartPage } from "@/components/edit-view/BadgesTool"
 import { renderWithCtx, createWrapper } from "@/__tests__/test-utils"
 import { usePosterEditor, type PosterEditorCtx } from "@/lib/contexts/PosterEditorContext"
 import { useNetworkFreeze } from "@/lib/useNetworkFreeze"
@@ -35,19 +35,6 @@ function renderWithProbe(ui: ReactNode, overrides?: Partial<PictoriumCtx>) {
   return { view, ctx: () => ctx as PosterEditorCtx }
 }
 
-function followSwitch(): HTMLElement {
-  const candidates = screen.queryAllByRole("switch")
-  const found = candidates.find((el) => /followTitleLogo|Segui il logo|Follow the title/i.test(el.getAttribute("aria-label") ?? ""))
-  expect(found).toBeDefined()
-  return found as HTMLElement
-}
-
-// OFF stays disabled until the shared geometry prefetch proves the network
-// box is rendered, so tests wait for the gate instead of the first paint.
-async function waitForSwitchEnabled(): Promise<void> {
-  await waitFor(() => expect(followSwitch().hasAttribute("disabled")).toBe(false))
-}
-
 function seedDefaults(obj: Record<string, unknown>) {
   localStorage.setItem("badgeDefaults", JSON.stringify(obj))
 }
@@ -71,80 +58,26 @@ beforeEach(() => {
   vi.stubGlobal("fetch", stubFetchGeo())
 })
 
-describe("TransformControls follow checkbox (per-title)", () => {
-  it("default ON, enabled once title+preview+geometry are ready", async () => {
-    seedDefaults({})
-    renderWithProbe(createElement(TransformControls), {
-      selected: TITLE,
-      previewUrl: PREVIEW_URL,
-    } as never)
-    await waitForSwitchEnabled()
-    const sw = followSwitch()
-    expect(sw.getAttribute("aria-checked")).toBe("true")
-  })
+async function renderNetwork() {
+  const view = renderWithProbe(<BadgePartPage part="network" onLayout={() => {}} />, {
+    selected: TITLE,
+    previewUrl: PREVIEW_URL,
+  } as never)
+  await act(async () => {})
+  return view
+}
 
-  it("disabled without title/preview, keeps value", async () => {
-    seedDefaults({})
-    renderWithProbe(createElement(TransformControls))
-    await act(async () => {})
-    const sw = followSwitch()
-    expect(sw.hasAttribute("disabled")).toBe(true)
-    expect(sw.getAttribute("aria-checked")).toBe("true")
-  })
+const openPrecise = () => fireEvent.click(screen.getByRole("button", { name: "ui.settingsPrecise" }))
 
-  it("without network logo the network card (and its switch) is hidden", async () => {
-    seedDefaults({ networkLogo: false })
-    renderWithProbe(createElement(TransformControls), {
-      selected: TITLE,
-      previewUrl: PREVIEW_URL,
-    } as never)
-    await act(async () => {})
-    const candidates = screen.queryAllByRole("switch")
-    const found = candidates.find((el) => /followTitleLogo|Segui il logo|Follow the title/i.test(el.getAttribute("aria-label") ?? ""))
-    expect(found).toBeUndefined()
+async function resetPlacement() {
+  openPrecise()
+  await act(async () => {
+    fireEvent.click(screen.getByRole("button", { name: "ui.settingsResetPlacement" }))
   })
+}
 
-  it("stays disabled when the network is not rendered (null geometry)", async () => {
-    seedDefaults({})
-    vi.stubGlobal("fetch", vi.fn(async () => ({ ok: true, status: 200, json: async () => ({ network: null }) })))
-    renderWithProbe(createElement(TransformControls), {
-      selected: TITLE,
-      previewUrl: PREVIEW_URL,
-    } as never)
-    await act(async () => {
-      await new Promise((r) => setTimeout(r, 100))
-    })
-    const sw = followSwitch()
-    expect(sw.getAttribute("aria-checked")).toBe("true")
-    expect(sw.hasAttribute("disabled")).toBe(true)
-  })
-
-  it("OFF fetches the exact preview URL + netgeo and applies actuals", async () => {
-    seedDefaults({})
-    const fetchMock = stubFetchGeo()
-    vi.stubGlobal("fetch", fetchMock)
-    const { ctx } = renderWithProbe(createElement(TransformControls), {
-      selected: TITLE,
-      previewUrl: PREVIEW_URL,
-    } as never)
-    await waitForSwitchEnabled()
-    expect(ctx().networkLogoFollowTitle).toBe(true)
-    await act(async () => {
-      fireEvent.click(followSwitch())
-    })
-    const geoCalls = fetchMock.mock.calls.map((c) => String(c[0])).filter((u) => u.includes("netgeo=1"))
-    // Gate prefetch on mount + fresh safety fetch on click, both on the exact
-    // preview URL (never a recomputed/duplicated URL).
-    expect(geoCalls.length).toBeGreaterThanOrEqual(1)
-    for (const u of geoCalls) expect(u).toBe(`${PREVIEW_URL}&debug=1&netgeo=1`)
-    // Actual top/left + effective post-shrink scale (100 * 90/120 = 75).
-    expect(ctx().networkLogoFollowTitle).toBe(false)
-    expect(ctx().networkLogoOffsetX).toBe(24)
-    expect(ctx().networkLogoOffsetY).toBe(34)
-    expect(ctx().networkLogoScale).toBe(75)
-  })
-
-  it("reload OFF->ON restores 0,0, never stored fixed absolutes", async () => {
+describe("network page follow state (per-title)", () => {
+  it("choosing a position ties a fixed logo back at 0,0, never stored fixed absolutes", async () => {
     // Stored fixed box (absolute top-left) from a previous session: no stash
     // survives reload, so ON must fall back to neutral 0,0, not 200/500.
     seedDefaults({
@@ -152,16 +85,10 @@ describe("TransformControls follow checkbox (per-title)", () => {
       networkLogoOffsetX: 200,
       networkLogoOffsetY: 500,
     })
-    const { ctx } = renderWithProbe(createElement(TransformControls), {
-      selected: TITLE,
-      previewUrl: PREVIEW_URL,
-    } as never)
-    await act(async () => {})
+    const { ctx } = await renderNetwork()
     expect(ctx().networkLogoFollowTitle).toBe(false)
-    // Way back ON is always allowed (no geometry needed to re-follow).
-    expect(followSwitch().hasAttribute("disabled")).toBe(false)
     await act(async () => {
-      fireEvent.click(followSwitch())
+      fireEvent.click(screen.getByRole("button", { name: "ui.anchorTL" }))
     })
     expect(ctx().networkLogoFollowTitle).toBe(true)
     expect(ctx().networkLogoOffsetX).toBe(0)
@@ -174,17 +101,9 @@ describe("TransformControls follow checkbox (per-title)", () => {
       networkLogoFollowTitle: false,
       networkLogoOffsetX: 111,
     })
-    const { ctx } = renderWithProbe(createElement(TransformControls), {
-      selected: TITLE,
-      previewUrl: PREVIEW_URL,
-    } as never)
-    await act(async () => {})
+    const { ctx } = await renderNetwork()
     expect(ctx().networkLogoFollowTitle).toBe(false)
-    const card = followSwitch().closest("div.rounded-xl") as HTMLElement
-    const reset = within(card).getByLabelText("ui.reset")
-    await act(async () => {
-      fireEvent.click(reset)
-    })
+    await resetPlacement()
     // Shape default restored with coherent follow (ON + relative offsets).
     expect(ctx().networkLogoFollowTitle).toBe(true)
     expect(ctx().networkLogoOffsetX).toBe(111)
@@ -198,15 +117,8 @@ describe("TransformControls follow checkbox (per-title)", () => {
       defaultNetworkLogoOffsetX: 200,
       defaultNetworkLogoOffsetY: 500,
     })
-    const { ctx } = renderWithProbe(createElement(TransformControls), {
-      selected: TITLE,
-      previewUrl: PREVIEW_URL,
-    } as never)
-    await act(async () => {})
-    const card = followSwitch().closest("div.rounded-xl") as HTMLElement
-    await act(async () => {
-      fireEvent.click(within(card).getByLabelText("ui.reset"))
-    })
+    const { ctx } = await renderNetwork()
+    await resetPlacement()
     // Effective landscape view: ON with relative offsets, never the flat
     // absolutes reinterpreted as fixed.
     expect(ctx().networkLogoFollowTitle).toBe(true)
@@ -575,19 +487,23 @@ describe("usePosterSave network follow", () => {
   })
 })
 
-describe("TransformControls network frame lock (nfr)", () => {
-  it("a resolved network frame locks the follow switch and the X/Y offsets", async () => {
+describe("network page frame lock (nfr)", () => {
+  const offsets = () => [
+    screen.getByRole("slider", { name: "ui.settingsMoveX" }),
+    screen.getByRole("slider", { name: "ui.settingsMoveY" }),
+  ]
+
+  it("a resolved network frame locks the X/Y offsets", async () => {
     seedDefaults({ networkFrame: "100,200,300,120" })
-    renderWithProbe(createElement(TransformControls), { selected: TITLE, previewUrl: PREVIEW_URL } as never)
-    await act(async () => {})
-    expect(followSwitch().hasAttribute("disabled")).toBe(true)
-    expect(screen.getByTestId("network-offset-lock").getAttribute("aria-disabled")).toBe("true")
+    await renderNetwork()
+    openPrecise()
+    for (const slider of offsets()) expect(slider).toBeDisabled()
   })
 
-  it("control: no frame keeps the follow switch enabled once ready", async () => {
+  it("control: no frame keeps the X/Y offsets enabled", async () => {
     seedDefaults({})
-    renderWithProbe(createElement(TransformControls), { selected: TITLE, previewUrl: PREVIEW_URL } as never)
-    await waitForSwitchEnabled()
-    expect(followSwitch().hasAttribute("disabled")).toBe(false)
+    await renderNetwork()
+    openPrecise()
+    for (const slider of offsets()) expect(slider).not.toBeDisabled()
   })
 })

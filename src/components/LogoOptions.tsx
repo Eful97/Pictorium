@@ -13,7 +13,7 @@ import { RatingSourceIcon } from "@/components/RatingSourceIcon"
 import { Toggle } from "@/components/Toggle"
 import { BadgeFontSelector } from "@/components/ui/BadgeFontSelector"
 import { TEXT_LOGO_MAX_LENGTH } from "@/lib/text-logo"
-import { Check, Trash2, ChevronDown, Loader2, X } from "lucide-react"
+import { Check, ChevronDown, Loader2, X } from "lucide-react"
 
 interface Props {
   logos: TMDBImage[]
@@ -28,13 +28,11 @@ interface Props {
   savedCustomLogo?: TMDBImage | null
   /** Session tile removal (customLogos only, never the saved tile). */
   onRemoveCustomLogo?: (filePath: string) => void
-  /** Slot for the URL import box (below the tabs, above the grid). */
+  /** Box to add a logo from a URL, in a row below the grid. */
   topSlot?: React.ReactNode
-  /** New title editor: the grid comes first, everything else in rows below it. */
-  page?: boolean
 }
 
-export const LogoOptions = React.memo(function LogoOptions({ logos, selectedLogo, lang, selectLogo, removeLogo, disabled, customLogos = [], savedCustomLogo = null, onRemoveCustomLogo, topSlot, page }: Props) {
+export const LogoOptions = React.memo(function LogoOptions({ logos, selectedLogo, lang, selectLogo, removeLogo, disabled, customLogos = [], savedCustomLogo = null, onRemoveCustomLogo, topSlot }: Props) {
   const { t } = useT()
   const { logoDisabled, setLogoDisabled, logoText, setLogoText, logoFont, setLogoFont } = usePosterEditor()
   const selected = usePSelector((v) => v.selected)
@@ -49,11 +47,11 @@ export const LogoOptions = React.memo(function LogoOptions({ logos, selectedLogo
     setVisibleLogoCount(10)
   }, [logos, activeLogoGroup, lang, source])
 
-  // The new editor offers the written title next to the logos: text wins on the
+  // The written title sits next to the logos: text wins on the
   // poster, so it hides the chosen logo and picking a logo takes its place.
-  const shownLogo = page && logoText.trim() ? null : selectedLogo
+  const shownLogo = logoText.trim() ? null : selectedLogo
   const pickLogo = (img: TMDBImage) => {
-    if (page && logoText) setLogoText("")
+    if (logoText) setLogoText("")
     selectLogo(img)
   }
 
@@ -63,10 +61,8 @@ export const LogoOptions = React.memo(function LogoOptions({ logos, selectedLogo
   // vuoto = nessun logo (comportamento storico): nessun parametro emesso.
   // Una sola sorgente logo: con testo scritto vince sul logo immagine scelto.
   const textLogoControls = (
-    <div data-testid="text-logo-controls" className={page ? "space-y-2" : "rounded-xl border border-white/10 bg-white/[0.03] px-3 py-3 space-y-2"}>
-      {!page && <label htmlFor="text-logo-input" className="block text-[11px] text-muted font-medium">{t("ui.textLogo")}</label>}
+    <div data-testid="text-logo-controls" className="space-y-2">
       <input
-        id="text-logo-input"
         type="text"
         dir="auto"
         value={logoText}
@@ -113,7 +109,6 @@ export const LogoOptions = React.memo(function LogoOptions({ logos, selectedLogo
 
   return (
     <div>
-      {!page && topSlot}
       {(customLogos.length > 0 || savedCustomLogo) && (
         <div className="grid grid-cols-2 gap-2 mb-3">
           {/* Session custom tiles: first in the grid, with a remove button. */}
@@ -154,32 +149,10 @@ export const LogoOptions = React.memo(function LogoOptions({ logos, selectedLogo
           )}
         </div>
       )}
-      {page && (
-        <PosterTabs page activeGroup={source} onSelect={(k) => setSource(k as typeof source)} tabs={[
-          { key: "tmdb", label: t("ui.tmdb"), count: logos.length },
-          { key: "tvdb", label: t("ui.tvdbTitle"), count: tvdb.items.length },
-        ]} />
-      )}
-      {!page && selected && (
-        <div className="flex gap-1 mb-2 overflow-x-auto scrollbar-none">
-          <button type="button"
-            aria-label={logos.length > 0 ? `${t("ui.tmdb")} ${logos.length}` : t("ui.tmdb")}
-            onClick={() => setSource("tmdb")}
-            className={`tab-chip h-7 px-2.5 rounded-lg text-[11px] font-semibold border transition shrink-0 ${source === "tmdb" ? "tab-chip-active bg-accent-orange/15 text-accent-orange border-accent-orange/35" : "bg-white/5 text-muted border-white/10 hover:text-zinc-200 hover:bg-white/10"}`}
-          >
-            {t("ui.tmdb")}
-            {logos.length > 0 && <span className="text-[10px] opacity-60">{" "}{logos.length}</span>}
-          </button>
-          <button type="button"
-            aria-label={tvdb.items.length > 0 ? `${t("ui.tvdbTitle")} ${tvdb.items.length}` : t("ui.tvdbTitle")}
-            onClick={() => setSource("tvdb")}
-            className={`tab-chip h-7 px-2.5 rounded-lg text-[11px] font-semibold border transition shrink-0 ${source === "tvdb" ? "tab-chip-active bg-accent-orange/15 text-accent-orange border-accent-orange/35" : "bg-white/5 text-muted border-white/10 hover:text-zinc-200 hover:bg-white/10"}`}
-          >
-            {t("ui.tvdbTitle")}
-            {tvdb.items.length > 0 && <span className="text-[10px] opacity-60">{" "}{tvdb.items.length}</span>}
-          </button>
-        </div>
-      )}
+      <PosterTabs activeGroup={source} onSelect={(k) => setSource(k as typeof source)} tabs={[
+        { key: "tmdb", label: t("ui.tmdb"), count: logos.length },
+        { key: "tvdb", label: t("ui.tvdbTitle"), count: tvdb.items.length },
+      ]} />
       {source === "tvdb" && selected ? (
         <div data-testid="tvdb-logos-panel">
           {(tvdb.status === "idle" || tvdb.status === "loading") && (
@@ -229,27 +202,12 @@ export const LogoOptions = React.memo(function LogoOptions({ logos, selectedLogo
           )}
         </div>
       ) : logos.length === 0 ? (
-        <>
-          <div className="rounded-xl border border-white/10 bg-white/[0.03] px-3 py-4 text-center">
-            <p className="text-xs text-zinc-300 font-medium leading-relaxed">{t("ui.noLogosAvailable")}</p>
-          </div>
-          {!page && <div className="mt-3">{textLogoControls}</div>}
-        </>
+        <div className="rounded-xl border border-white/10 bg-white/[0.03] px-3 py-4 text-center">
+          <p className="text-xs text-zinc-300 font-medium leading-relaxed">{t("ui.noLogosAvailable")}</p>
+        </div>
       ) : (
         <>
-      {page && <PosterTabs page tabs={logoTabs} activeGroup={activeLogoGroup} onSelect={setActiveLogoGroup} />}
-      {!page && <div className="flex gap-1 mb-3 overflow-x-auto scrollbar-none">
-        {logoTabs.map((tab) => (
-          <button type="button"
-            key={tab.key}
-            onClick={() => setActiveLogoGroup(tab.key)}
-            className={`tab-chip h-7 px-2.5 rounded-lg text-[11px] font-semibold border transition shrink-0 ${activeLogoGroup === tab.key ? "tab-chip-active bg-accent-orange/15 text-accent-orange border-accent-orange/35" : "bg-white/5 text-muted border-white/10 hover:text-zinc-200 hover:bg-white/10"}`}
-          >
-            {tab.label}
-            <span className="ml-1 text-[10px] opacity-60">{tab.count}</span>
-          </button>
-        ))}
-      </div>}
+      <PosterTabs tabs={logoTabs} activeGroup={activeLogoGroup} onSelect={setActiveLogoGroup} />
       {visibleLogoGroups.length === 0 ? (
         <p className="py-8 text-center text-xs text-zinc-500">{t("ui.noLogoInLanguage")}</p>
       ) : (
@@ -298,32 +256,15 @@ export const LogoOptions = React.memo(function LogoOptions({ logos, selectedLogo
         </>
       )}
 
-      {page && (
-        <div className="ed-rows">
-          <Fold label={t("ui.textLogo")} value={logoText.trim() || null} testId="editor-title-text">{textLogoControls}</Fold>
-          {topSlot && <Fold label={t("ui.customLogoTitle")} value={customLogos.length + (savedCustomLogo ? 1 : 0) || null} testId="editor-title-url">{topSlot}</Fold>}
-          <div className="ed-line">
-            <span>{t("ui.withoutTitle")}</span>
-            {/* On a saved title, taking the logo away is stored at once: same as the button of the current editor. */}
-            <Toggle value={logoDisabled} label={t("ui.withoutTitle")} onChange={(off) => { if (off && selectedLogo) removeLogo(); else setLogoDisabled(off) }} />
-          </div>
+      <div className="ed-rows">
+        <Fold label={t("ui.textLogo")} value={logoText.trim() || null} testId="editor-title-text">{textLogoControls}</Fold>
+        {topSlot && <Fold label={t("ui.customLogoTitle")} value={customLogos.length + (savedCustomLogo ? 1 : 0) || null} testId="editor-title-url">{topSlot}</Fold>}
+        <div className="ed-line">
+          <span>{t("ui.withoutTitle")}</span>
+          {/* On a saved title, taking the logo away is stored at once. */}
+          <Toggle value={logoDisabled} label={t("ui.withoutTitle")} onChange={(off) => { if (off && selectedLogo) removeLogo(); else setLogoDisabled(off) }} />
         </div>
-      )}
-      {!page && selectedLogo && (
-        <div className="editor-pill mt-3">
-          <Check className="w-3 h-3" />{t("ui.logoSelected")}
-        </div>
-      )}
-      {!page && !selectedLogo && (
-        <button type="button" disabled={disabled} onClick={() => setLogoDisabled(!logoDisabled)} className={`mt-3 w-full h-9 rounded-lg border text-[11px] font-semibold transition ${disabled ? "bg-surface2/30 text-zinc-600 cursor-not-allowed border-surface2" : logoDisabled ? "border-amber-500/30 bg-amber-500/10 text-amber-400" : "border-surface2 bg-white/[0.03] text-muted hover:text-zinc-200 hover:border-zinc-600"}`}>
-          <span className="flex items-center justify-center gap-1.5">{logoDisabled ? t("ui.logosDisabled") : t("ui.disableLogos")}</span>
-        </button>
-      )}
-      {!page && selectedLogo && (
-        <button type="button" aria-label={t("ui.removeLogo")} disabled={disabled} onClick={removeLogo} className={`mt-2 w-full h-9 rounded-lg border text-[11px] font-semibold transition ${disabled ? "bg-surface2/30 text-zinc-600 cursor-not-allowed border-surface2" : "border-surface2 bg-white/[0.03] text-muted hover:text-red-300 hover:border-red-500/30"}`}>
-          <span className="flex items-center justify-center gap-1.5"><Trash2 className="w-3 h-3" />{t("ui.removeLogo")}</span>
-        </button>
-      )}
+      </div>
     </div>
   )
 })

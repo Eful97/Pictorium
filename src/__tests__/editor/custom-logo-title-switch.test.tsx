@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest"
-import { render, screen, waitFor } from "@testing-library/react"
+import { fireEvent, render, screen, waitFor } from "@testing-library/react"
 import EditView from "@/components/EditView"
 import { PictoriumProvider } from "@/lib/context"
 import { PosterEditorProvider } from "@/lib/contexts/PosterEditorContext"
@@ -42,9 +42,15 @@ function renderSwitchableTitle(first: Record<string, unknown>) {
     )
   }
   const view = render(<Host over={first} />)
+  // The logo grid is on the title page; each title opens on its first page.
+  const openTitlePage = () => fireEvent.click(screen.getByTestId("editor-tool-title"))
+  openTitlePage()
   return {
     ...view,
-    show: (over: Record<string, unknown>) => view.rerender(<Host over={over} />),
+    show: (over: Record<string, unknown>) => {
+      view.rerender(<Host over={over} />)
+      openTitlePage()
+    },
   }
 }
 

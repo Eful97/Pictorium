@@ -175,3 +175,11 @@ export async function expectNoOverflow(page: Page, dialog: Locator) {
   expect(box.x + box.width).toBeLessThanOrEqual(vp.width + 1)
   expect(box.y + box.height).toBeLessThanOrEqual(vp.height + 1)
 }
+
+/** Page of one badge in the title editor. */
+export async function openEditorBadge(page: Page, part: string): Promise<Locator> {
+  const editor = page.getByTestId("editor-shell")
+  await editor.getByTestId("editor-tool-badges").click()
+  await editor.getByTestId(`editor-badge-${part}`).click()
+  return editor
+}

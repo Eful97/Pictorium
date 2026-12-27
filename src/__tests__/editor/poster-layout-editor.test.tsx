@@ -1,13 +1,13 @@
 /**
  * Task3: posterLayout (standard|fresh) client wiring (+ T1 unified per-title
  * ranking presentation: ONE exclusive Nastro/Numero/Badge/Fresh/Card group in
- * BadgeControls replaces the old separate layout card; Fresh entry resets
+ * The Layout page owns the per-title layout; Fresh entry resets
  * only the genre/logo offsets of the edited shape, scales and every other
  * recipe stay intact).
  * - Preview/default-preview/template builders carry explicit layout, while
  *   absent stays absent on template/legacy paths (existing standard URLs
  *   unchanged outside preview).
- * - Per-title presentation (BadgeControls) owns Nastro/Numero/Badge/Fresh/Card
+ * - Per-title presentation (Layout page) owns Fresh/Card
  *   over the existing stored fields: classic stages standard + its canonical
  *   rank style, Fresh stages fresh+ranked with the enter-once offset reset,
  *   Card stages the remembered skin + ranked. Scales/badge/logo provenance
@@ -20,7 +20,7 @@
  * - New i18n keys exist in all dictionaries (same convention as t5a).
  */
 import { beforeEach, describe, expect, it, vi } from "vitest"
-import { act, fireEvent, screen, within } from "@testing-library/react"
+import { act, fireEvent, screen } from "@testing-library/react"
 import { createElement } from "react"
 import {
   buildPreviewUrl,
@@ -29,7 +29,7 @@ import {
 } from "@/lib/poster-url"
 import { buildDefaultsPreviewUrlFromEditor } from "@/components/settings/DefaultsPosterPreview"
 import { isMappingDirty } from "@/lib/gradient-dirty"
-import { BadgeControls } from "@/components/BadgeControls"
+import { LayoutTool } from "@/components/edit-view/LayoutTool"
 import { usePosterEditor, type PosterEditorCtx } from "@/lib/contexts/PosterEditorContext"
 import { usePosterSave } from "@/lib/usePosterSave"
 import { renderWithCtx } from "@/__tests__/test-utils"
@@ -337,44 +337,15 @@ describe("mapping dirty tracks the effective per-shape layout", () => {
   })
 })
 
-describe("per-title unified ranking presentation (BadgeControls)", () => {
+describe("per-title layout choice (Layout page)", () => {
   function renderEditor() {
     const { Probe, ctx } = probe()
     renderWithCtx(
-      createElement("div", null, createElement(BadgeControls), createElement(Probe)),
+      createElement("div", null, createElement(LayoutTool, { onPresets: () => {}, focusPresets: false }), createElement(Probe)),
       { selected: SELECTED as never, metaInfo: { genres: [], voteAverage: 0 } as never },
     )
     return { ctx }
   }
-
-  function presentationGroup(): HTMLElement {
-    // Single exclusive group (replaces the old separate ui.posterLayout card
-    // and the legacy 3-choice rank group): exactly one radio checked.
-    return screen.getByRole("radiogroup", { name: "ui.rankFamily" })
-  }
-
-  it("rank looks and layout are separate choices, no legacy layout card, no scope dropdown", () => {
-    renderEditor()
-    // The old separate layout card (and its scope dropdown) is gone.
-    expect(screen.queryByTestId("poster-layout-card")).toBeNull()
-    expect(screen.queryByRole("radiogroup", { name: "ui.posterLayout" })).toBeNull()
-    expect(screen.queryByTestId("fresh-scope-selector")).toBeNull()
-    expect(screen.queryByTestId("fresh-scope-select")).toBeNull()
-    const group = presentationGroup()
-    const options = within(group).getAllByRole("radio")
-    expect(options).toHaveLength(3)
-    for (const name of ["ui.ribbon", "ui.number", "ui.badgeSection"]) {
-      expect(within(group).getByRole("radio", { name })).toBeInTheDocument()
-    }
-    // Seeded Standard+Nastro: exactly one checked (Nastro).
-    expect(options.filter((o) => o.getAttribute("aria-checked") === "true")).toHaveLength(1)
-    expect(within(group).getByRole("radio", { name: "ui.ribbon" })).toHaveAttribute(
-      "aria-checked",
-      "true",
-    )
-    // Card skins stay hidden until Card is selected.
-    expect(screen.queryByTestId("layout-card-skins")).toBeNull()
-  })
 
   it("switching to Fresh stages fresh+ranked with the enter-once offset reset; scales intact, back is one-way", async () => {
     const { ctx } = renderEditor()

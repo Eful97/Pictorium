@@ -1,6 +1,6 @@
 "use client"
 
-import { useState, useRef, useEffect, useCallback, useMemo, type Dispatch, type SetStateAction } from "react"
+import { useState, useRef, useEffect, useCallback, useMemo } from "react"
 import { usePSelector } from "@/lib/context"
 import { usePosterEditor } from "@/lib/contexts/PosterEditorContext"
 import type { Mapping, TMDBImage } from "@/lib/types"
@@ -9,12 +9,9 @@ import { isCustomPosterUrl } from "@/lib/utils"
 import { isTvdbArtworkUrl } from "@/lib/tvdb-gallery-types"
 import { loadCustomTiles, storeCustomTiles, loadCustomLogoTiles, storeCustomLogoTiles, loadCustomBackdropTiles, storeCustomBackdropTiles } from "@/lib/custom-tiles-store"
 
-export type MobileSection = "poster" | "preview" | "customize"
-
 /** Tile custom di sessione (poster, sfondi, loghi) e selezione dalle griglie. */
-export function useArtworkTiles({ selectedMapping, setMobileSection }: {
+export function useArtworkTiles({ selectedMapping }: {
   selectedMapping: Mapping | undefined
-  setMobileSection: Dispatch<SetStateAction<MobileSection>>
 }) {
   const selected = usePSelector((v) => v.selected)
   const selectedLogo = usePSelector((v) => v.selectedLogo)
@@ -127,15 +124,9 @@ export function useArtworkTiles({ selectedMapping, setMobileSection }: {
     return { file_path: savedCustomLogoUrl, iso_639_1: null, vote_average: 0, width: 0, height: 0 } as TMDBImage
   }, [customLogoTiles, savedCustomLogoUrl])
 
-  // Mobile: dopo il tap su un poster salta ad "Anteprima" (nella tab Poster
-  // non si vedrebbe alcun feedback). Solo sotto lg, dove lo switcher esiste;
-  // su desktop resti dove sei per confrontare varianti.
   const handleSelectPoster = useCallback((img: TMDBImage) => {
     void selectPoster(img)
-    if (typeof window !== "undefined" && window.matchMedia("(max-width: 1023.5px)").matches) {
-      setMobileSection("preview")
-    }
-  }, [selectPoster, setMobileSection])
+  }, [selectPoster])
 
   // Box URL custom (sotto i tab): Aggiungi crea il tile in griglia e lo
   // seleziona subito (la preview live mostra la base custom via queryPoster).
@@ -178,13 +169,9 @@ export function useArtworkTiles({ selectedMapping, setMobileSection }: {
     }
   }, [customTiles, handleSelectPoster, posters, previewPoster, selectedMapping])
 
-  // Landscape: tap sullo sfondo salta all'anteprima (come i poster).
   const handleSelectBackdrop = useCallback((img: TMDBImage) => {
     void selectBackdrop(img)
-    if (typeof window !== "undefined" && window.matchMedia("(max-width: 1023.5px)").matches) {
-      setMobileSection("preview")
-    }
-  }, [selectBackdrop, setMobileSection])
+  }, [selectBackdrop])
 
   // Landscape custom-URL box (below the backdrops): Add creates the grid
   // tile and selects it at once (the live preview shows the custom base via
@@ -232,13 +219,9 @@ export function useArtworkTiles({ selectedMapping, setMobileSection }: {
     else removeBackdrop()
   }, [customBackdropTiles, handleSelectBackdrop, ed.selectedBackdrop, ed.backdrops, removeBackdrop])
 
-  // Mobile: tap su un logo salta all'anteprima (come poster e backdrop).
   const handleSelectLogo = useCallback((img: TMDBImage) => {
     void selectLogo(img)
-    if (typeof window !== "undefined" && window.matchMedia("(max-width: 1023.5px)").matches) {
-      setMobileSection("preview")
-    }
-  }, [selectLogo, setMobileSection])
+  }, [selectLogo])
 
   // Custom logo URL box: Add creates the grid tile and selects it at once
   // (the live preview shows the custom logo via query logo=).

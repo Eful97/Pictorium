@@ -69,7 +69,7 @@ export interface EffectiveAccentState {
  *   producer: it publishes `loading` when the new load starts, so a mounted
  *   consumer flips to loading with no extra deps and no URL comparison.
  * - `enabled` gates DISPLAY to when the automatic picker section is actually
- *   mounted/shown (BadgeControls badge tab) and the title is in automatic
+ *   mounted/shown (the editor's Colors page) and the title is in automatic
  *   mode. Disabled (manual titles, thumbnails) resolves to honest `unknown`
  *   and the consumer keeps showing `accentColor` verbatim — a late automatic
  *   record can never overwrite a manual selection because this hook only

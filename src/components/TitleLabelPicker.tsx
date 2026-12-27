@@ -111,26 +111,25 @@ export function useTitleLabelOptions(): { value: string; label: string }[] {
   return (savedMissing ? [...options, savedMissing] : options).map((value) => ({ value, label: displayFor(value) }))
 }
 
-/** Text of the label: automatic, one of the list, or written by hand. `page`: full width, for the new editor. */
-export function TitleLabelPicker({ page }: { page?: boolean }) {
+/** Text of the label: automatic, one of the list, or written by hand. */
+export function TitleLabelPicker() {
   const { t } = useT()
   const ed = usePosterEditor()
   const options = useTitleLabelOptions()
   const [writing, setWriting] = useState(false)
   const [text, setText] = useState("")
-  const size = page ? "w-full min-h-10 px-3 py-2 text-sm" : "w-44 max-w-[55%] text-right px-2 py-1"
   if (writing) {
     return (
       <input
         autoFocus
         value={text}
-        aria-label={page ? t("ui.customBadgePlaceholder") : undefined}
+        aria-label={t("ui.customBadgePlaceholder")}
         onChange={(e) => setText(e.target.value)}
         onFocus={(e) => e.target.select()}
         onBlur={() => { ed.setCustomBadge(text.trim() || null); setWriting(false) }}
         onKeyDown={(e) => { if (e.key === "Enter") (e.target as HTMLInputElement).blur() }}
         maxLength={40}
-        className={`editor-input ${size} min-w-0 font-medium`}
+        className="editor-input w-full min-h-10 px-3 py-2 text-sm min-w-0 font-medium"
         placeholder={t("ui.customBadgePlaceholder")}
       />
     )
@@ -138,13 +137,13 @@ export function TitleLabelPicker({ page }: { page?: boolean }) {
   return (
     <select
       value={ed.customBadge ?? "__auto__"}
-      aria-label={page ? t("ui.styleGroupText") : undefined}
+      aria-label={t("ui.styleGroupText")}
       onChange={(e) => {
         const v = e.target.value
         if (v === "__custom__") { setText(""); setWriting(true) }
         else ed.setCustomBadge(v === "__auto__" ? null : v)
       }}
-      className={`editor-input ${size} min-w-0 cursor-pointer truncate font-medium`}
+      className="editor-input w-full min-h-10 px-3 py-2 text-sm min-w-0 cursor-pointer truncate font-medium"
     >
       <option value="__auto__">{t("ui.auto")}</option>
       {options.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}

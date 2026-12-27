@@ -13,7 +13,7 @@
  *   ripristinano lo stored 0 (= baseline visiva -20) senza toccare altro.
  */
 import { beforeEach, describe, expect, it, vi } from "vitest"
-import { fireEvent, screen, within } from "@testing-library/react"
+import { fireEvent, screen } from "@testing-library/react"
 import { createElement, type ReactNode } from "react"
 import {
   NUMBER_BADGE_BASE_OFFSET_X,
@@ -23,7 +23,7 @@ import { buildRankingNumberSvg } from "@/lib/badge-svg-shared"
 import { cornerAnchoredLeft, resolveTopBadgeStyle } from "@/lib/poster-service"
 import { buildPreviewUrl, buildDefaultsPreviewUrl } from "@/lib/poster-url"
 import { buildStremioPosterSearchParams } from "@/lib/stremio-poster-params"
-import { TransformControls } from "@/components/TransformControls"
+import { BadgePartPage } from "@/components/edit-view/BadgesTool"
 import { renderWithCtx } from "@/__tests__/test-utils"
 import { usePosterEditor, type PosterEditorCtx } from "@/lib/contexts/PosterEditorContext"
 
@@ -216,17 +216,12 @@ function renderWithProbe(ui: ReactNode) {
   return { view, ctx: () => ctx as PosterEditorCtx }
 }
 
-function xSlider(card: HTMLElement): HTMLInputElement {
-  return within(card).getByLabelText("X") as HTMLInputElement
-}
-
 beforeEach(() => {
   localStorage.clear()
   vi.stubGlobal("fetch", vi.fn(async () => ({ ok: true, json: async () => ({}) })))
 })
 
-describe("LandscapeDefaultsSection top X slider (number baseline)", () => {
-
+describe("defaults preview URLs (number baseline)", () => {
   it("defaults preview URLs carry the raw per-shape tox (no baked baseline)", () => {
     const portrait = new URL(
       buildDefaultsPreviewUrl({
@@ -250,21 +245,16 @@ describe("LandscapeDefaultsSection top X slider (number baseline)", () => {
   })
 })
 
-describe("TransformControls per-title X slider (number baseline)", () => {
-  function topTitleCard(): HTMLElement {
-    const title = screen.getByText("ui.rankFamily · ui.posterShapePortrait")
-    const card = title.closest("div.rounded-xl")
-    expect(card).not.toBeNull()
-    return card as HTMLElement
-  }
-
+describe("ranking page X slider (number baseline)", () => {
   it("reads -20 with number selected, edit stores the relative adjustment", () => {
     seedDefaults({ ...RANK_NUMBER_DEFAULTS, defaultRankingBadges: true })
-    const { ctx } = renderWithProbe(createElement(TransformControls))
+    const { ctx } = renderWithProbe(createElement(BadgePartPage, { part: "ranking", onLayout: () => {} }))
     expect(ctx().rankingBadgeStyle).toBe("number")
-    expect(xSlider(topTitleCard()).value).toBe("-20")
+    fireEvent.click(screen.getByRole("button", { name: "ui.settingsPrecise" }))
+    const x = () => screen.getByRole("slider", { name: "ui.settingsMoveX" }) as HTMLInputElement
+    expect(x().value).toBe("-20")
     expect(ctx().topBadgeOffsetX).toBe(0)
-    fireEvent.change(xSlider(topTitleCard()), { target: { value: "-10" } })
+    fireEvent.change(x(), { target: { value: "-10" } })
     expect(ctx().topBadgeOffsetX).toBe(10)
   })
 })

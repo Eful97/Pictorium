@@ -1,6 +1,6 @@
 import { test, expect, type Page } from "@playwright/test"
 import { putDefaultsWithRetry, withDefaultsRetry } from "./defaults-retry"
-import { gotoPage, openSettings, saveSettings, typeValue } from "./settings-helpers"
+import { gotoPage, openEditorBadge, openSettings, saveSettings, typeValue } from "./settings-helpers"
 import sharp from "sharp"
 import { cornerAnchoredLeft } from "../src/lib/poster-service"
 import { NUMBER_BADGE_BASE_OFFSET_X } from "../src/lib/badge-styles"
@@ -399,7 +399,7 @@ test.describe("U4 U1 ribbon Standard/Colorato (defaults)", () => {
 })
 
 test.describe("U4 U1 ribbon Standard/Colorato (per-title)", () => {
-  test("desktop: per-title Nastro sends rs netflix/colored + single ribbon, no side control", async ({
+  test("desktop: per-title Nastro sends rs netflix/colored + single ribbon", async ({
     page,
   }) => {
     await seed(page, `${DEMO_PROFILE}-ribbon-pertitle`, "mock-tmdb-key-0000000000")
@@ -419,38 +419,16 @@ test.describe("U4 U1 ribbon Standard/Colorato (per-title)", () => {
     await search.press("Enter")
     await expect(page.getByText(/Avatar/i).first()).toBeVisible({ timeout: 20_000 })
     await page.getByText(/Avatar/i).first().click()
-    await expect(page.getByRole("heading", { name: "Anteprima" })).toBeVisible({ timeout: 10_000 })
+    await expect(page.getByTestId("editor-shell")).toBeVisible({ timeout: 10_000 })
 
-    const badgeTab = page.getByRole("tab", { name: "Badge", exact: true })
-    await badgeTab.click()
-    await expect(badgeTab).toHaveAttribute("aria-selected", "true")
-
-    const editor = page.locator("main").first()
-    await page.getByRole("tab", { name: "In alto", exact: true }).click() // per-title sub-tab (3a2be9c7): rank lives under "In alto"
-    const rankGroup = editor.getByRole("radiogroup", { name: "Classifica" })
-    await expect(rankGroup).toBeVisible()
-
-    // Per-title side is global-only: no Posizione control (not persistible).
-    await expect(editor.getByRole("radiogroup", { name: "Posizione" })).toHaveCount(0)
+    const editor = await openEditorBadge(page, "ranking")
 
     const editorMatch = (u: URL) => u.searchParams.get("demosamples") !== "1"
+    // The standard ribbon is on already: the coloured one goes first.
     let p = await nextPreview(
       seen,
       async () => {
-        await rankGroup.getByRole("radio", { name: "Nastro" }).click()
-      },
-      (u) => u.searchParams.get("rs") === "netflix",
-      editorMatch,
-    )
-    expect(p.get("rs")).toBe("netflix")
-    expect(p.get("ribbon")).toBe("1")
-    expect(p.getAll("ribbon")).toEqual(["1"])
-
-    const ribbonGroup = editor.getByRole("radiogroup", { name: "Nastro" })
-    p = await nextPreview(
-      seen,
-      async () => {
-        await ribbonGroup.getByRole("radio", { name: "Colore" }).click()
+        await editor.getByTestId("style-variant-ribbon-colored").click()
       },
       (u) => u.searchParams.get("rs") === "colored",
       editorMatch,
@@ -458,7 +436,18 @@ test.describe("U4 U1 ribbon Standard/Colorato (per-title)", () => {
     expect(p.get("rs")).toBe("colored")
     expect(p.get("ribbon")).toBe("1")
     expect(p.getAll("ribbon")).toEqual(["1"])
-    await expect(editor.getByRole("radiogroup", { name: "Posizione" })).toHaveCount(0)
+
+    p = await nextPreview(
+      seen,
+      async () => {
+        await editor.getByTestId("style-variant-ribbon-standard").click()
+      },
+      (u) => u.searchParams.get("rs") === "netflix",
+      editorMatch,
+    )
+    expect(p.get("rs")).toBe("netflix")
+    expect(p.get("ribbon")).toBe("1")
+    expect(p.getAll("ribbon")).toEqual(["1"])
   })
 })
 

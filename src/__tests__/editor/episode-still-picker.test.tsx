@@ -863,7 +863,6 @@ describe("EpisodePreview still studio", () => {
 
     const dialog = await screen.findByTestId("episode-browser-dialog")
     expect(within(dialog).getByTestId("episode-studio-numbering-note")).toBeInTheDocument()
-    expect(expand).toHaveAttribute("aria-expanded", "true")
   })
 
   it("uses the original TMDB S:E for Episode Group stills and hides the numbering note", async () => {
@@ -936,11 +935,10 @@ describe("EpisodePreview still studio", () => {
     })
 
     await screen.findByText(t("ui.noEpisodes"))
-    expect(screen.queryByTestId("episode-studio-entry")).toBeNull()
     expect(screen.queryByTestId("episode-still-expand")).toBeNull()
   })
 
-  it("has no inline episode list and opens the fullscreen studio from the single entry button", async () => {
+  it("lists no episode until a season is opened and opens the fullscreen studio from the single entry button", async () => {
     mockFetch()
     renderWithCtx(<EpisodePreview />, {
       selected: selectedSeries(),
@@ -950,22 +948,19 @@ describe("EpisodePreview still studio", () => {
     await screen.findByTestId("episode-studio-entry")
     const expand = entryButton()
 
-    // The old inline season/episode column is gone: outside the studio there is
-    // no season toggle, no episode row and no still grid — only one button.
-    expect(screen.queryByRole("button", { name: /Season 1/ })).toBeNull()
+    // Outside the studio, with every season closed: no episode row and no still
+    // grid, and a single studio button.
     expect(screen.queryByText("Episode 1")).toBeNull()
     expect(screen.queryByTestId("episode-browser-season")).toBeNull()
     expect(screen.queryByTestId("episode-browser-dialog")).toBeNull()
     expect(screen.queryAllByTestId("episode-still-tile")).toHaveLength(0)
     expect(screen.getAllByTestId("episode-still-expand")).toHaveLength(1)
-    expect(expand).toHaveAttribute("aria-expanded", "false")
 
     act(() => {
       fireEvent.click(expand)
     })
 
     const dialog = await screen.findByTestId("episode-browser-dialog")
-    expect(expand).toHaveAttribute("aria-expanded", "true")
     // Fullscreen studio: episodes, scene with the images to choose, batch bar.
     expect(within(dialog).getByTestId("episode-browser-seasons")).toBeInTheDocument()
     expect(within(dialog).getByTestId("episode-browser-preview")).toBeInTheDocument()

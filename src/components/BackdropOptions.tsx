@@ -38,10 +38,8 @@ interface BackdropOptionsProps {
   savedCustomBackdrop?: TMDBImage | null
   /** Session-tile removal (customBackdrops only, never the saved one). */
   onRemoveCustomBackdrop?: (filePath: string) => void
-  /** Import-box slot (CustomPosterUrl) above the grid, like the posters. */
+  /** Box to add a background from a URL, in a row below the grid. */
   topSlot?: React.ReactNode
-  /** New title editor: the grid comes first, everything else in rows below it. */
-  page?: boolean
 }
 
 /**
@@ -51,7 +49,7 @@ interface BackdropOptionsProps {
  * Include il best-fit orizzontale (shape landscape, 768×432, Cinematic Left):
  * ordinamento TMDB/Best Fit, badge sul vincente e selezione in 1 click.
  */
-export function BackdropOptions({ backdrops, backdropActivePath, selectBackdrop, clearBackdrop, loading, customBackdrops = [], savedCustomBackdrop = null, onRemoveCustomBackdrop, topSlot, page }: BackdropOptionsProps) {
+export function BackdropOptions({ backdrops, backdropActivePath, selectBackdrop, clearBackdrop, loading, customBackdrops = [], savedCustomBackdrop = null, onRemoveCustomBackdrop, topSlot }: BackdropOptionsProps) {
   const { t } = useT()
   const ed = usePosterEditor()
   const selectedLogo = usePSelector((v) => v.selectedLogo)
@@ -281,7 +279,6 @@ export function BackdropOptions({ backdrops, backdropActivePath, selectBackdrop,
     )
   }
 
-  // Same controls in both editors: around the grid in the current one, in rows below it in the new one.
   const customTiles = (customBackdrops.length > 0 || savedCustomBackdrop) && (
   <div className="grid grid-cols-2 gap-2 mb-2">
     {customBackdrops.map((img, ci) => (
@@ -384,43 +381,15 @@ export function BackdropOptions({ backdrops, backdropActivePath, selectBackdrop,
 
   return (
     <div>
-      {!page && topSlot}
-      {/* Session + saved custom tiles (vertical PosterOptions mirror):
-          first in the grid, with the remove button on session tiles only. */}
-      {!page && customTiles}
-      {page && selected && (
-        <PosterTabs page activeGroup={source} onSelect={(k) => setSource(k as typeof source)} tabs={[
+      {selected && (
+        <PosterTabs activeGroup={source} onSelect={(k) => setSource(k as typeof source)} tabs={[
           { key: "tmdb", label: t("ui.tmdb"), count: backdrops.length },
           { key: "tvdb", label: t("ui.tvdbTitle"), count: tvdb.items.length },
           { key: "fanart", label: t("ui.fanartTitle"), count: fanartBackdrops.length },
         ]} />
       )}
-      {!page && selected && (
-        <div className="flex gap-1 mb-3 overflow-x-auto scrollbar-none">
-          <button type="button"
-            onClick={() => setSource("tmdb")}
-            className={`tab-chip h-7 px-2.5 rounded-lg text-[11px] font-semibold border transition shrink-0 ${source === "tmdb" ? "tab-chip-active bg-accent-orange/15 text-accent-orange border-accent-orange/35" : "bg-white/5 text-muted border-white/10 hover:text-zinc-200 hover:bg-white/10"}`}
-          >
-            {t("ui.tmdb")}
-            <span className="ml-1 text-[10px] opacity-60">{backdrops.length}</span>
-          </button>
-          <button type="button"
-            onClick={() => setSource("tvdb")}
-            className={`tab-chip h-7 px-2.5 rounded-lg text-[11px] font-semibold border transition shrink-0 ${source === "tvdb" ? "tab-chip-active bg-accent-orange/15 text-accent-orange border-accent-orange/35" : "bg-white/5 text-muted border-white/10 hover:text-zinc-200 hover:bg-white/10"}`}
-          >
-            {t("ui.tvdbTitle")}
-            <span className="ml-1 text-[10px] opacity-60">{tvdb.items.length}</span>
-          </button>
-          <button type="button"
-            onClick={() => setSource("fanart")}
-            className={`tab-chip h-7 px-2.5 rounded-lg text-[11px] font-semibold border transition shrink-0 ${source === "fanart" ? "tab-chip-active bg-accent-orange/15 text-accent-orange border-accent-orange/35" : "bg-white/5 text-muted border-white/10 hover:text-zinc-200 hover:bg-white/10"}`}
-          >
-            {t("ui.fanartTitle")}
-            <span className="ml-1 text-[10px] opacity-60">{fanartBackdrops.length}</span>
-          </button>
-        </div>
-      )}
-      {page && customTiles}
+      {/* Session + saved custom tiles, first in the grid (remove button on session tiles only). */}
+      {customTiles}
       {source === "fanart" && selected ? (
         <div data-testid="fanart-backdrops-panel">
           {(fanart.status === "idle" || fanart.status === "loading") && (
@@ -530,28 +499,6 @@ export function BackdropOptions({ backdrops, backdropActivePath, selectBackdrop,
         </p>
       ) : (
         <>
-      {!page && <div className="space-y-2 mb-2 px-1">
-        {isBestSelected && (
-          <div className="editor-pill">
-            <Check className="w-3 h-3" />{t("ui.bestFitSelected")}
-          </div>
-        )}
-        {ed.rotationBackdrops.length > 1 && (
-          <div className="flex items-center justify-between">
-            <span className="text-[11px] text-muted flex items-center gap-1"><Clock className="w-3 h-3" />{t("ui.autoRotate")}</span>
-            <button type="button"
-              aria-label={ed.autoRotateBackdrop ? t("ui.removeFromRotation") : t("ui.autoRotate")}
-              onClick={toggleAutoRotateBackdrop}
-              className={`px-2 py-1 text-[11px] font-semibold rounded-lg border transition ${ed.autoRotateBackdrop ? "bg-accent-orange/20 text-accent-orange border-accent-orange/25 animate-pulse-ring" : "bg-white/5 text-muted border-white/10"}`}
-            >
-              {ed.autoRotateBackdrop ? <><Check className="w-3 h-3 inline mr-1" />ON</> : "OFF"}
-            </button>
-          </div>
-        )}
-        {orderControl}
-        {bestButton}
-        {fitStatus}
-      </div>}
       <div className="grid grid-cols-2 gap-2">
         {visibleBackdrops.map((img, i) => {
           const isBestFit = bestFitPath === img.file_path
@@ -612,32 +559,26 @@ export function BackdropOptions({ backdrops, backdropActivePath, selectBackdrop,
       {!backdropActivePath && (
         <p className="text-[11px] text-zinc-500 mt-1.5 px-1">{t("ui.backdropAuto")}</p>
       )}
-      {!page && ed.rotationBackdrops.length > 0 && (
-        <p className="text-[11px] text-zinc-500 mt-1.5 px-1">{ed.rotationBackdrops.length} {t("ui.selectedCount", { count: ed.rotationBackdrops.length })}</p>
-      )}
-      {!page && excludedRow}
         </>
       )}
-      {page && (
-        <div className="ed-rows">
-          {source === "tmdb" && bestButton}
-          {source === "tmdb" && (hasFitData || fitLoading || fitError) && (
-            <Fold label={t("ui.posterOrder")} value={fitLoading ? t("ui.analyzing") : t(sortByFit ? "ui.bestFit" : "ui.tmdb")} testId="editor-poster-order">
-              {orderControl}
-              {fitStatus}
-            </Fold>
-          )}
-          {topSlot && <Fold label={t("ui.customPosterTitle")} value={customBackdrops.length + (savedCustomBackdrop ? 1 : 0) || null} testId="editor-poster-url">{topSlot}</Fold>}
-          {ed.rotationBackdrops.length > 1 && (
-            <div className="ed-line">
-              <span>{t("ui.autoRotate")}</span>
-              {ed.autoRotateBackdrop && <em>{t("ui.selectedCount", { count: ed.rotationBackdrops.length })}</em>}
-              <Toggle value={ed.autoRotateBackdrop} onChange={toggleAutoRotateBackdrop} label={t("ui.autoRotate")} />
-            </div>
-          )}
-          {excludedRow}
-        </div>
-      )}
+      <div className="ed-rows">
+        {source === "tmdb" && bestButton}
+        {source === "tmdb" && (hasFitData || fitLoading || fitError) && (
+          <Fold label={t("ui.posterOrder")} value={fitLoading ? t("ui.analyzing") : t(sortByFit ? "ui.bestFit" : "ui.tmdb")} testId="editor-poster-order">
+            {orderControl}
+            {fitStatus}
+          </Fold>
+        )}
+        {topSlot && <Fold label={t("ui.customPosterTitle")} value={customBackdrops.length + (savedCustomBackdrop ? 1 : 0) || null} testId="editor-poster-url">{topSlot}</Fold>}
+        {ed.rotationBackdrops.length > 1 && (
+          <div className="ed-line">
+            <span>{t("ui.autoRotate")}</span>
+            {ed.autoRotateBackdrop && <em>{t("ui.selectedCount", { count: ed.rotationBackdrops.length })}</em>}
+            <Toggle value={ed.autoRotateBackdrop} onChange={toggleAutoRotateBackdrop} label={t("ui.autoRotate")} />
+          </div>
+        )}
+        {excludedRow}
+      </div>
     </div>
   )
 }

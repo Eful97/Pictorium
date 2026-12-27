@@ -163,7 +163,7 @@ function Labels({ onLayout }: { onLayout: () => void }) {
     <>
       <p className="ed-note">{t("ui.topBadgesTogether")}</p>
       {ed.rankingBadges
-        ? <Row label={t("ui.styleGroupText")} below={<TitleLabelPicker page />} />
+        ? <Row label={t("ui.styleGroupText")} below={<TitleLabelPicker />} />
         : <Notice role="note">{t("ui.settingsTurnOn")}</Notice>}
       {shown && (stylable ? (
         <LabelStyleGallery
