@@ -14,7 +14,7 @@ const PW = 380
 /**
  * Group layout (`qgl`): `stacked` is the historic single column and stays
  * byte-identical when the parameter is absent; `row` lays the SAME per-mark
- * bitmaps out horizontally, max 2 per line (2+1, 2+2, 2+2+1) with each shorter
+ * bitmaps out horizontally, max 3 per line (3+1, 3+2) with each shorter
  * line centred. The one exception is the `strip` style, which is a merged
  * single plate in `row` and per-mark plates in `stacked` (see
  * quality-strip-style.test.ts).
@@ -51,8 +51,8 @@ describe("quality group layout — stacked (historic default)", () => {
   }, 120000)
 })
 
-describe("quality group layout — row (horizontal, max 2 per line)", () => {
-  it("keeps every mark's own plate/frame, laid out two by two", async () => {
+describe("quality group layout — row (horizontal, max 3 per line)", () => {
+  it("keeps every mark's own plate/frame, laid out three by three", async () => {
     for (const style of QUALITY_BADGE_STYLES) {
       // The merged strip plate is its own contract (row keeps it merged).
       if (style === "strip") continue
@@ -63,41 +63,30 @@ describe("quality group layout — row (horizontal, max 2 per line)", () => {
       const row = await render(style, "row", ["dv", "imax", "hdr"])
       expect(stacked, style).not.toBeNull()
       expect(row, style).not.toBeNull()
-      // 5 painted marks (tier, age, dv, imax, hdr): 2+2+1 in both layouts, but
-      // the row layout has 3 bands instead of 5 and is wider than tall.
+      // 5 painted marks (tier, age, dv, imax, hdr): one per line or 3+2:
+      // the row layout has 2 bands instead of 5 and is wider than tall.
       expect(row!.items.map((item) => item.id), style).toEqual(stacked!.items.map((item) => item.id))
       expect(row!.h, style).toBeLessThan(stacked!.h)
       expect(row!.w, style).toBeGreaterThan(stacked!.w)
       // Same per-mark bitmap width in both layouts: the row never restyles or
       // stretches a mark (each keeps its own plate).
       expect(row!.items.map((item) => item.w), style).toEqual(stacked!.items.map((item) => item.w))
-      // Row-major bands: (0,1) then (2,3) then (4).
-      const tops = row!.items.map((item) => item.top)
-      // `artwork` stickers keep their own (taller) height next to the text age
-      // pill, so that band centres each mark independently like `naked` below.
-      if (stacked!.items[0].h === stacked!.items[1].h) expect(tops[0], style).toBe(tops[1])
-      // A band shares one top only when its marks share the box height, as
-      // every plated/framed style does. `naked` paints A/V marks bare at their
-      // asset aspect height (never stretched), so a mixed-height band centres
-      // each mark independently: still inside its own band, never a new row.
-      if (stacked!.items[2].h === stacked!.items[3].h) {
-        expect(tops[2], style).toBe(tops[3])
-      } else {
-        // Sign depends on which mark of the band is taller.
-        expect(Math.abs(tops[3] - tops[2]), style).toBeGreaterThan(0)
-        expect(Math.abs(tops[3] - tops[2]), style).toBeLessThan(tops[4] - tops[3])
-      }
-      expect(tops[2], style).toBeGreaterThan(tops[0])
-      expect(tops[4], style).toBeGreaterThan(tops[2])
+      // Row-major bands: three marks, then the fourth goes below.
+      // Marks of one band can differ in height (`naked`, `artwork`): compare centres.
+      const mid = row!.items.map((item) => item.top + item.h / 2)
+      for (const i of [1, 2]) expect(Math.abs(mid[i] - mid[0]), style).toBeLessThanOrEqual(1)
+      expect(Math.abs(mid[4] - mid[3]), style).toBeLessThanOrEqual(1)
+      expect(mid[3], style).toBeGreaterThan(mid[2] + 10)
       // Left-to-right inside a band.
       // `knockout` mirrors the band: the first mark sits on the outer (right) side.
       const dir = style === "knockout" ? -1 : 1
-      expect((row!.items[1].left - row!.items[0].left) * dir, style).toBeGreaterThan(0)
-      expect((row!.items[3].left - row!.items[2].left) * dir, style).toBeGreaterThan(0)
-      // The odd last line is centred inside the same canvas.
-      const solo = row!.items[4]
-      const leftGap = solo.left - TOP_SHADOW_PAD
-      const rightGap = row!.w - TOP_SHADOW_PAD - (solo.left + solo.w)
+      for (const [a, b] of [[0, 1], [1, 2], [3, 4]]) {
+        expect((row!.items[b].left - row!.items[a].left) * dir, style).toBeGreaterThan(0)
+      }
+      // The shorter last line is centred inside the same canvas.
+      const last = row!.items.slice(3)
+      const leftGap = Math.min(...last.map((item) => item.left)) - TOP_SHADOW_PAD
+      const rightGap = row!.w - TOP_SHADOW_PAD - Math.max(...last.map((item) => item.left + item.w))
       if (style === "knockout") expect(rightGap, style).toBeLessThanOrEqual(2)
       else expect(Math.abs(leftGap - rightGap), style).toBeLessThanOrEqual(2)
       // Everything stays attached: the row layout never detaches a mark.

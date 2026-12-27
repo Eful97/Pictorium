@@ -368,8 +368,8 @@ parametro nuovo sulle URL legacy), negli URL Stremio solo con `qgl=row`.
 - `stacked` (default, resa storica): una bitmap per marchio in una sola
   colonna verticale, nessun wrap. Byte-identico all'assenza del parametro.
 - `row`: le STESSE bitmap per-marchio disposte in orizzontale, riempite
-  row-major a max `QUALITY_GROUP_ROW_MAX_ITEMS` (2) per riga — 2+1, 2+2,
-  2+2+1 con l'ultima riga dispari centrata — gap identico allo stack. Ogni
+  row-major a max `QUALITY_GROUP_ROW_MAX_ITEMS` (3) per riga — 3+1,
+  3+2 con l'ultima riga dispari centrata — gap identico allo stack. Ogni
   marchio conserva la propria placca/cornice (nessun materiale nuovo: il
   layout non ridisegna nulla). Il numerale/qualità resta lo stesso bitmap
   (stessa larghezza, nessuno stretch).
@@ -380,7 +380,7 @@ Lo stile `strip` è l'UNICA eccezione, perché la sua placca è unita
 - `qbs=strip` + `qgl=row`: UNA sola lastra scura con tier, etichetta età e
   ogni marchio A/V come run separati da `QUALITY_STRIP_SEPARATOR` `·` a
   opacità `QUALITY_STRIP_SEPARATOR_OPACITY` 0.45 — un solo bitmap e un solo
-  filtro ombra; la placca wrappa 2 per riga da sola (stessa 2-rule). Una
+  filtro ombra; la placca wrappa 3 per riga da sola (stessa regola). Una
   lastra unita non può staccare una fetta: nessun bitmap per-item e nessun
   ghost delle case (il report pubblica solo il box di gruppo).
 - `qbs=strip` + `qgl=stacked` (default): UNA placca scura per marchio

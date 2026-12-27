@@ -200,7 +200,7 @@ export const DEFAULT_QUALITY_BADGE_STYLE: QualityBadgeStyle = "standard"
  * - `stacked` (default, historic): one bitmap per painted element in a single
  *   vertical column, no wrap — the exact legacy render.
  * - `row`: the same per-mark bitmaps laid out horizontally, filled row-major
- *   at most `QUALITY_GROUP_ROW_MAX_ITEMS` per line (2+1, 2+2, 2+2+1) with the
+ *   at most `QUALITY_GROUP_ROW_MAX_ITEMS` per line (3+1, 3+2) with the
  *   shorter last row centred. Every mark keeps its own plate/frame: no new
  *   material is introduced by the layout.
  *
