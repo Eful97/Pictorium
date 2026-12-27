@@ -11,13 +11,19 @@ import type { VisualPresetShape } from "@/lib/visual-presets"
  * downgraded the request and the demo badges disappeared). One hook per
  * rendered card: it cannot run inside the presets map.
  */
-export function PresetThumbnail({ url }: { url: string }) {
+export function PresetThumbnail({ url, className = "h-full w-full object-contain", glowClassName }: {
+  url: string
+  className?: string
+  /** When set, a second copy of the same image is drawn behind it (ambient glow). */
+  glowClassName?: string
+}) {
   const src = useAuthenticatedPreviewUrl(url)
   if (!src) return null
-  return (
+  const image = (classes: string) => (
     /* eslint-disable-next-line @next/next/no-img-element */
-    <img src={src} alt="" aria-hidden="true" loading="lazy" onError={(e) => e.currentTarget.classList.add("opacity-0")} className="h-full w-full object-contain" />
+    <img src={src} alt="" aria-hidden="true" loading="lazy" onError={(e) => e.currentTarget.classList.add("opacity-0")} className={classes} />
   )
+  return <>{glowClassName && image(glowClassName)}{image(className)}</>
 }
 
 /** Grid of preset tiles for one format. */

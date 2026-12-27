@@ -60,12 +60,20 @@ describe("CommunityView", () => {
       .mockResolvedValueOnce({ presets: [entry("top", { likeCount: 4, likedByMe: true }), entry("own", { mine: true, canRemove: true })] })
     render(<CommunityView />)
     await screen.findByTestId("community-preset-top")
-    expect(screen.getByTestId("community-preset-top").textContent).toContain("#1")
+    expect(screen.getByTestId("community-preset-top").textContent).toContain("1Look top")
     expect((screen.getByTestId("community-like-own") as HTMLButtonElement).disabled).toBe(true)
     expect(screen.queryByTestId("community-rename-top")).toBeNull()
     fireEvent.click(screen.getByTestId("community-like-top"))
     await waitFor(() => expect(screen.getByTestId("community-like-top").getAttribute("aria-pressed")).toBe("true"))
     expect(m.http).toHaveBeenLastCalledWith("/api/defaults/presets/shared", expect.objectContaining({ method: "PATCH", body: JSON.stringify({ id: "top", like: true }) }))
+  })
+
+  it("invites to publish a style from the preset page", async () => {
+    m.http.mockResolvedValueOnce({ presets: [entry("a")] })
+    render(<CommunityView />)
+    fireEvent.click(await screen.findByTestId("community-publish"))
+    expect(m.requestSettingsPage).toHaveBeenCalledWith("preset")
+    expect(m.setSettingsOpen).toHaveBeenCalledWith(true)
   })
 
   it("renames inline: Enter saves, Escape cancels", async () => {
