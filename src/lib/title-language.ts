@@ -20,7 +20,9 @@ export function resolveTitleLang(lang: string, ...choices: unknown[]): string {
   for (const choice of choices) {
     const code = parseTitleLang(choice)
     if (!code) continue
-    return code === TITLE_LANG_AUTO || code === lang.toLowerCase() ? lang : code
+    if (code === TITLE_LANG_AUTO || code === lang.toLowerCase()) return lang
+    // TMDB tags its images with the base language only: "pt" for pt-br, "es" for es-419.
+    return code.split("-")[0]
   }
   return lang
 }

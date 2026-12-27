@@ -389,6 +389,7 @@ export async function resolveAutoSources(
       rotationNeedsOriginal
       && cachedOrigLang !== null
       && cachedOrigLang !== normalizeRotationLanguage(preferredLanguage)
+      && cachedOrigLang !== normalizeRotationLanguage(titleLang)
       && cachedOrigLang !== "en"
       && !sessionData?.includesOriginalLang
     const baseLangs = posterImageLanguages(preferredLanguage, titleLang)
@@ -421,8 +422,13 @@ export async function resolveAutoSources(
       // preferita/en), fail-open come prima (il catch tiene `imgs`).
       // Con clean ABILITATI la condizione storica resta invariata.
       const cleanDisabled = sd.disableCleanPosters === true
+      // With a separate title language, artwork found only in the poster
+      // language ranks below the original one, so it does not count here.
+      const posterLangKey = normalizeRotationLanguage(preferredLanguage)
+      const hasArtwork = (list: TMDBImage[]) => list.some((image) =>
+        titleLang === preferredLanguage || image.iso_639_1 === titleLang || image.iso_639_1 !== posterLangKey)
       const needsOrigLang = origLang && origLang !== preferredLanguage && origLang !== titleLang && origLang !== "en"
-        && (imgs.posters.length === 0 || imgs.logos.length === 0 || cleanDisabled || rotationNeedsOriginal)
+        && (!hasArtwork(imgs.posters) || !hasArtwork(imgs.logos) || cleanDisabled || rotationNeedsOriginal)
       let includesOriginalLang = false
       images = needsOrigLang
         ? await getImages(mediaType, tmdbId, `${baseLangs},${origLang}`, apiKey, renderAbort.signal, POSTER_TMDB_TIMEOUT_MS)

@@ -486,6 +486,37 @@ describe("GET /api/poster title language (tlang)", () => {
     expect(mockedGetImages.mock.calls.map((c) => c[2])).toEqual(["it,en,fr,null", "it,en,null", "it,en,de,null"])
   })
 
+  it("a regional title language finds the printed posters of its base language", async () => {
+    mockedGetImages.mockImplementation(async (_type, id, languages = "en,null") =>
+      multiLangImages(languages.replace("pt-br", "pt").replace("es-419", "es"), id, false) as never)
+    expect((await getDebug(`${autoUrl(887, "it")}&tlang=pt-br`)).images.poster).toBe("/poster-pt.jpg")
+    expect((await getDebug(`${autoUrl(887, "it")}&tlang=es-419`)).images.poster).toBe("/poster-es.jpg")
+  })
+
+  describe("a Japanese title", () => {
+    beforeEach(() => {
+      mockedGetDetailsWithExternalIds.mockImplementation(async (_type, id, lang = "it") =>
+        ({ ...detailsFor(lang, id), original_language: "ja", external_ids: { imdb_id: null } }) as never)
+    })
+
+    it("without art in the title language or English, uses the original artwork before the poster language", async () => {
+      mockedGetImages.mockImplementation(async (_type, id, languages = "en,null") => {
+        const all = multiLangImages(languages, id)
+        return { ...all, logos: all.logos.filter((l) => ["it", "ja"].includes(l.iso_639_1)) } as never
+      })
+      expect((await getDebug(`${autoUrl(888, "it")}&tlang=fr`)).images.logo).toBe("/logo-ja.png")
+    })
+
+    it("reuses the images when the title language is the original one and rotation wants it", async () => {
+      vi.mocked(getServerDefaultsChecked).mockImplementation(async () => ({
+        ...getServerDefaults(), autoRotateClean: true, defaultRotationIncludeNonClean: true, defaultRotationIncludeOriginal: true,
+      }))
+      await getDebug(`${autoUrl(889, "it")}&tlang=ja`)
+      await getDebug(`${autoUrl(889, "it")}&tlang=ja`)
+      expect(mockedGetImages).toHaveBeenCalledTimes(1)
+    })
+  })
+
   it("an unknown value behaves like no parameter", async () => {
     expect((await getDebug(`${autoUrl(886, "it")}&tlang=zz`)).images.logo).toBe("/logo-it.png")
   })
