@@ -10,6 +10,7 @@ import { useAutoRootColors } from "../useAutoRootColors"
 import { buildPreviewUrl } from "../poster-url"
 import { pickDisplayGenres } from "../genre-select"
 import { selectBestLogo } from "../logo-selection"
+import { resolveTitleLang } from "../title-language"
 import type { useTrending } from "../useTrending"
 import type { useNavigation } from "../useNavigation"
 import { resolveAutoWordmark, sanitizeLogoText } from "../text-logo"
@@ -165,7 +166,7 @@ export function usePreviewUrl(editorCtx: PosterEditorCtx, {
   // condivisa del ramo automatico; silenziosa qui: è in render scope, il log
   // lo emette il server).
   const portraitBaseLogoPath = previewBaseAuto && !navigation.selectedLogo && !logoDisabled
-    ? (selectBestLogo(navigation.logos, lang, titleOrigLang)?.file_path ?? null)
+    ? (selectBestLogo(navigation.logos, resolveTitleLang(lang, editorCtx.defaultTitleLang), titleOrigLang)?.file_path ?? null)
     : null
   // Wordmark automatico della preview: nessun logo immagine, nessun testo
   // digitato, nessun logo disattivato e base senza titolo cotto (poster clean,
@@ -262,6 +263,7 @@ export function usePreviewUrl(editorCtx: PosterEditorCtx, {
         // stesso snapshot Stremio della riga cliccata (stesso `rk=`/`region=`).
         listRank: navigation.listRank ?? null,
         listRegion: navigation.listRegion ?? null,
+        titleLang: editorCtx.defaultTitleLang,
         dateFormat: editorCtx.defaultDateFormat,
         // Preview WYSIWYG nel namespace (altrimenti mostra il globale).
         userId: currentUserId,
@@ -274,7 +276,7 @@ export function usePreviewUrl(editorCtx: PosterEditorCtx, {
     previewBaseAuto, portraitBaseChoice, savedPortraitBase, logoText, logoFont, logoDisabled, autoWordmark,
     logoScale, logoScaleExplicit, logoOffsetX, logoOffsetY, backdropScale, backdropOffsetX, backdropOffsetY,
     metaInfo, trendRank, trending.mdblistAnimeList, topEdgeColor, bottomEdgeColor, accentColor, autoAccentColor, accentColorTop, lang, tmdbKey,
-    editorCtx.defaultRegion, editorCtx.defaultDateFormat, editorCtx.defaultGenreTopWhenFree, editorCtx.defaultBadgeOverflow, currentUserId, localConfigToken, localConfigTokenStatus,
+    editorCtx.defaultRegion, editorCtx.defaultTitleLang, editorCtx.defaultDateFormat, editorCtx.defaultGenreTopWhenFree, editorCtx.defaultBadgeOverflow, currentUserId, localConfigToken, localConfigTokenStatus,
     editorCtx.defaultLogoShadow, defaultUppercaseBottom, defaultGenreSeparator, defaultGenreStarTone, defaultUppercaseTop, defaultSeparateNativeScale, defaultSepColor, globalBadges, rankingBadges, badgeStyle, rankingBadgeStyle, extraBadgeStyle, badgeFont, qualityBadgeStyle, qualityGroupLayout, videoFormats, badgeGenre, badgeYear, badgeSkipAnimationGenre, badgeSecondGenre, badgeRating, badgeQuality, ageBadge, ageCountry, ageBadgeStyle, awardBadgeStyle, defaultAgeBadge, defaultAgeCountry, defaultAgeBadgeStyle, defaultAwardBadgeStyle, customRatings, ratingSources, separateRatings, separateRatingsStyle, posterLayout, posterFreshScope, posterLayoutOthers, customBadge, editorCtx.defaultDisabledContentTags, editorCtx.defaultDisabledNetworks, editorCtx.defaultWatchProviders, editorCtx.defaultWatchProvidersLandscape, editorCtx.defaultWatchProvidersMax, editorCtx.defaultWatchRegion, editorCtx.defaultTypeIcon, editorCtx.defaultTypeIconLandscape, editorCtx.defaultRankTrend, editorCtx.defaultRankTrendLandscape, gradientHeight, blurIntensity, blurFade, blurDarkness, blurEnabled, landscapeBlur, landscapeDefaults, tintStrength, topShade, topShadeHeight, networkLogo, networkLogoPosition, networkLogoStyle, logoAnchor, qualityAnchor, separateAnchor, topBadgeAnchor, extraBadgeAnchor, bottomAnchor, networkLogoFollowTitle, preRelease, ribbonSide, ribbonEnabled, posterShape, logoAlign, topBadgeScale, topBadgeOffsetX, topBadgeOffsetY, extraBadgeScale, extraBadgeOffsetX, extraBadgeOffsetY, genreBadgeScale, qualityBadgeScale, networkLogoScale, separateBadgeScale, separateBadgeOffsetX, separateBadgeOffsetY, badgeItemTransforms, fallbackGeometry, genreBadgeOffsetX, genreBadgeOffsetY, qualityBadgeOffsetX, qualityBadgeOffsetY, networkLogoOffsetX, networkLogoOffsetY])
 
   // H2: gate anti stale-color. All'apertura di un titolo la preview non si

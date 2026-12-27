@@ -9,6 +9,7 @@ import { PortraitBaseBackdropPicker } from "@/components/PortraitBaseBackdropPic
 import { CustomPosterUrl } from "@/components/CustomPosterUrl"
 import { EditorPanel } from "@/components/EditorPanel"
 import type { useArtworkTiles, MobileSection } from "./useArtworkTiles"
+import { resolveTitleLang } from "@/lib/title-language"
 
 /** Poster or background grid of the open title, with the import box. */
 export function AssetsContent({ artwork, activePosterTab, setActivePosterTab, page }: {
@@ -42,7 +43,7 @@ export function AssetsContent({ artwork, activePosterTab, setActivePosterTab, pa
         ) : (
             <>
               <PosterOptions page={page} posters={posters} posterActivePath={posterActivePath}
-                lang={lang} selectPoster={handleSelectPoster} activeGroup={activePosterTab} onActiveGroupChange={setActivePosterTab}
+                lang={resolveTitleLang(lang, ed.defaultTitleLang)} selectPoster={handleSelectPoster} activeGroup={activePosterTab} onActiveGroupChange={setActivePosterTab}
                 showTabs
                 customPosters={customTiles}
                 savedCustomPoster={savedCustomTile}

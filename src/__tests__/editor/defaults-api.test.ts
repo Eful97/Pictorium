@@ -106,6 +106,16 @@ describe("PUT /api/defaults", () => {
     expect(data.autoWordmark).toBe(false)
   })
 
+  it("persists the title language through PUT and GET, and auto clears it", async () => {
+    process.env.ADMIN_TOKEN = TEST_ADMIN_TOKEN
+    expect(defaultsToPayload({ defaultTitleLang: "en" } as DefaultsState).titleLang).toBe("en")
+    for (const titleLang of ["en", "auto"]) {
+      expect((await PUT(mockPutRequest({ titleLang }) as unknown as NextRequest)).status).toBe(200)
+      const body = await (await GET(new Request("http://localhost:3000/api/defaults", { headers: { "x-real-ip": testClientIp } }) as unknown as NextRequest)).json()
+      expect(body.titleLang).toBe(titleLang)
+    }
+  })
+
   it("persists the global rotation scope default through PUT and GET", async () => {
     process.env.ADMIN_TOKEN = TEST_ADMIN_TOKEN
     const putRes = await PUT(mockPutRequest({ defaultRotationIncludeNonClean: true }) as unknown as NextRequest)

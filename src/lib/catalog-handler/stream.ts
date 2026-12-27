@@ -11,7 +11,7 @@ import type { BranchContext, BranchResult } from "./branch"
 
 // Selezioni streaming generiche (`pictorium-stream2-*`).
 export async function genericStreamingCatalog(ctx: BranchContext, genericSel: NonNullable<ReturnType<typeof parseGenericStreamingCatalogId>>): Promise<Response | BranchResult> {
-  const { extra, apiKey, tmdbLang, posterCtx, chartPin } = ctx
+  const { extra, apiKey, tmdbLang, titleLang, posterCtx, chartPin } = ctx
   let metas: StremioMeta[] = []
   let servedCanonical = false
   // Generic opt-in selection (Task F: `pictorium-stream2-*`, any indexed
@@ -67,7 +67,7 @@ export async function genericStreamingCatalog(ctx: BranchContext, genericSel: No
       }
       if (!rowLogoSuppressed(posterAndShape.posterShape, posterAndShape.landscapePoster)) {
         try {
-          logo = await catalogLogo(itemType, row.tmdbId, apiKey, tmdbLang)
+          logo = await catalogLogo(itemType, row.tmdbId, apiKey, titleLang)
         } catch {
           logo = undefined
         }

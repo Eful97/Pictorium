@@ -616,6 +616,9 @@ export interface PosterEditorCtx {
   resetLandscape: () => void
   defaultRegion: string
   setDefaultRegion: (v: string | ((prev: string) => string)) => void
+  /** Language of the title artwork on posters (default `auto` = follows `lang`). */
+  defaultTitleLang: string
+  setDefaultTitleLang: (v: string | ((prev: string) => string)) => void
   /** Formato data badge "in uscita" (default `locale` = segue la lingua). */
   defaultDateFormat: DateFormat
   setDefaultDateFormat: (v: DateFormat | ((prev: DateFormat) => DateFormat)) => void

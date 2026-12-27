@@ -50,6 +50,7 @@ export const SETTINGS_SEARCH_INDEX: ReadonlyArray<{ key: string; page: SettingsP
   { key: "ui.badgeRating", page: "thumbVote" },
   { key: "ui.thumbnailFillerBadge", page: "thumbFiller" },
   { key: "ui.chooseLanguage", page: "language" },
+  { key: "ui.titleLang", page: "language" },
   { key: "ui.region", page: "language" },
   { key: "ui.preRegion2Label", page: "language" },
   { key: "ui.dateFormat", page: "language" },

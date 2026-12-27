@@ -165,6 +165,7 @@ const SESSION_PAGES = {
   defaultThumbnailFillerFrame: "thumbFiller",
 
   defaultRegion: "language",
+  defaultTitleLang: "language",
   defaultPreRegion2: "language",
   defaultDateFormat: "language",
   defaultEpisodeMetadataSource: "episodes",

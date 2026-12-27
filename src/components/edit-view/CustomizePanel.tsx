@@ -13,6 +13,7 @@ import { TransformControls } from "@/components/TransformControls"
 import { PositionControls } from "@/components/PositionControls"
 import { EpisodeGroupControls } from "@/components/EpisodeGroupControls"
 import { PlotControls } from "@/components/PlotControls"
+import { resolveTitleLang } from "@/lib/title-language"
 import { TitleDetails } from "./TitleDetails"
 import type { useArtworkTiles, MobileSection } from "./useArtworkTiles"
 import type { useRightTabs } from "./useRightTabs"
@@ -34,7 +35,7 @@ export function LogoContent({ artwork, cleanPoster, page }: { artwork: ReturnTyp
         page={page}
         logos={logos}
         selectedLogo={selectedLogo}
-        lang={lang}
+        lang={resolveTitleLang(lang, ed.defaultTitleLang)}
         selectLogo={handleSelectLogo}
         removeLogo={removeLogo}
         disabled={false}

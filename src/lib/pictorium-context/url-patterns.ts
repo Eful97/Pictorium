@@ -54,6 +54,7 @@ export type BuildUrlPatternsEditor = Pick<PosterEditorCtx,
   | "defaultBlurIntensity"
   | "defaultBottomAnchor"
   | "defaultCustomRatings"
+  | "defaultTitleLang"
   | "defaultDateFormat"
   | "defaultExtraBadgeAnchor"
   | "defaultExtraBadgeOffsetX"
@@ -222,6 +223,7 @@ export function buildUrlPatterns(ed: BuildUrlPatternsEditor, p: BuildUrlPatterns
     defaultBlurIntensity,
     defaultBottomAnchor,
     defaultCustomRatings,
+    defaultTitleLang,
     defaultDateFormat,
     defaultExtraBadgeAnchor,
     defaultExtraBadgeOffsetX,
@@ -479,6 +481,7 @@ export function buildUrlPatterns(ed: BuildUrlPatternsEditor, p: BuildUrlPatterns
     networkLogoOffsetX: noPreview ? defaultNetworkLogoOffsetX : networkLogoOffsetX,
     networkLogoOffsetY: noPreview ? defaultNetworkLogoOffsetY : networkLogoOffsetY,
     tmdbKey, lang, mdblistApiKey,
+    titleLang: defaultTitleLang,
     dateFormat: defaultDateFormat,
     genreTopWhenFree: defaultGenreTopWhenFree,
     badgeOverflow: (defaultPosterShape === "landscape" ? landscapeDefaults?.badgeOverflow : undefined) ?? defaultBadgeOverflow,

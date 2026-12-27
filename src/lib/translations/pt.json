@@ -1243,6 +1243,8 @@
   "ui.hostedByGuide": "guia de addons gratuitos",
   "ui.hostedByGuideLine": "Novo no Stremio? Confira o {guide}.",
   "ui.hostedByMinimize": "Minimizar para ícone",
+  "ui.titleLang": "Idioma do título nos pôsteres",
+  "ui.titleLangHint": "Idioma dos logotipos de título e dos pôsteres com o título impresso. Gêneros e selos continuam no seu idioma.",
   "ui.dateFormat": "Formato da data de lançamento",
   "ui.dateFormatHint": "Como a data aparece no selo de Em breve.",
   "ui.imageQuality": "Qualidade da imagem",

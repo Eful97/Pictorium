@@ -1243,6 +1243,8 @@
   "ui.hostedByGuide": "gratis tilläggsguide",
   "ui.hostedByGuideLine": "Ny på Stremio? Kolla {guide}.",
   "ui.hostedByMinimize": "Minimera till ikon",
+  "ui.titleLang": "Titelspråk på affischer",
+  "ui.titleLangHint": "Språk för titellogotyper och för affischer med tryckt titel. Genrer och märken behåller ditt språk.",
   "ui.dateFormat": "Format för utgivningsdatum",
   "ui.dateFormatHint": "Hur datumet visas i märket Kommande.",
   "ui.imageQuality": "Bildkvalitet",

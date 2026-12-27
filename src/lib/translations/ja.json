@@ -1243,6 +1243,8 @@
   "ui.hostedByGuide": "無料アドオンガイド",
   "ui.hostedByGuideLine": "Stremio初めてですか？{guide}をご覧ください。",
   "ui.hostedByMinimize": "アイコンに最小化",
+  "ui.titleLang": "ポスターのタイトルの言語",
+  "ui.titleLangHint": "タイトルロゴと、タイトル入りポスターの言語です。ジャンルとバッジは選択中の言語のままです。",
   "ui.dateFormat": "公開日の形式",
   "ui.dateFormatHint": "「近日公開」バッジでの日付の表示形式です。",
   "ui.imageQuality": "画質",

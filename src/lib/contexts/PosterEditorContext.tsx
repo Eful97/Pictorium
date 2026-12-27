@@ -179,7 +179,7 @@ export function PosterEditorProvider({
     defaultThumbnailLayout,
     defaultThumbnailStackFrame,
     defaultThumbnailFillerFrame,
-    region, defaultRegion, defaultDateFormat, defaultImageQualityPortrait, defaultImageQualityLandscape, defaultImageQualityThumbnail, defaultGenreTopWhenFree, defaultBadgeOverflow,
+    region, defaultRegion, defaultTitleLang, defaultDateFormat, defaultImageQualityPortrait, defaultImageQualityLandscape, defaultImageQualityThumbnail, defaultGenreTopWhenFree, defaultBadgeOverflow,
     loadDefaultsToState,
   } = defaults
   const { defaultSyncStatus, retryDefaultSync, saveStagedDefaults } = defaults
@@ -247,7 +247,7 @@ export function PosterEditorProvider({
     setDefaultExtraBadgeAnchor, setDefaultBottomAnchor, setDefaultNetworkLogoFollowTitle,
     setDefaultPreRelease, setDefaultPreEffects, setDefaultRibbonSide, setDefaultRibbonEnabled, setDefaultPosterShape,
     setDefaultLogoAlign, setDefaultEpisodeMetadataSource, setDefaultPlotSource, setDefaultEpisodeThumbnails, setDefaultRegion,
-    setDefaultDateFormat, setDefaultImageQualityPortrait, setDefaultImageQualityLandscape,
+    setDefaultTitleLang, setDefaultDateFormat, setDefaultImageQualityPortrait, setDefaultImageQualityLandscape,
     setDefaultImageQualityThumbnail, setDefaultGenreTopWhenFree, setDefaultBadgeOverflow,
   } = useEditorDefaultsSetters(defaults)
   const { setLandscape, resetLandscape } = useLandscapeProfileSetters(defaults)
@@ -631,6 +631,8 @@ export function PosterEditorProvider({
       setDefaultLogoAlign,
       defaultRegion,
       setDefaultRegion,
+      defaultTitleLang,
+      setDefaultTitleLang,
       defaultDateFormat,
       setDefaultDateFormat,
       defaultImageQualityPortrait,
@@ -886,6 +888,7 @@ export function PosterEditorProvider({
       episodeMetadataSource, setEpisodeMetadataSource,
       region, setRegion,
       defaultRegion, setDefaultRegion,
+      defaultTitleLang, setDefaultTitleLang,
       defaultDateFormat, setDefaultDateFormat,
       defaultImageQualityPortrait, setDefaultImageQualityPortrait,
       defaultImageQualityLandscape, setDefaultImageQualityLandscape,

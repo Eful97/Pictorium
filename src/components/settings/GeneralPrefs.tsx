@@ -6,6 +6,7 @@ import { usePosterEditor } from "@/lib/contexts/PosterEditorContext"
 import { useTheme, type ThemeSetting } from "@/lib/contexts/ThemeContext"
 import { Toggle } from "@/components/Toggle"
 import { CHART_REGIONS, GLOBAL_REGION_CODE, REGIONS } from "@/lib/regions"
+import { TITLE_LANG_AUTO } from "@/lib/title-language"
 import { UI_LANGUAGES } from "@/lib/utils"
 import { Choices, Group, Row, RowSelect } from "@/components/settings/SettingsRows"
 
@@ -59,6 +60,12 @@ export function LanguagePage() {
     <Group>
       <Row label={t("ui.settingsAppLanguage")} hint={t("ui.settingsAppliesNow")}>
         <RowSelect label={t("ui.chooseLanguage")} value={lang} onChange={pickLang}>
+          {UI_LANGUAGES.map((l) => <option key={l.code} value={l.code}>{l.name}</option>)}
+        </RowSelect>
+      </Row>
+      <Row label={t("ui.titleLang")} hint={t("ui.titleLangHint")}>
+        <RowSelect label={t("ui.titleLang")} value={ed.defaultTitleLang} onChange={ed.setDefaultTitleLang}>
+          <option value={TITLE_LANG_AUTO}>{t("ui.dateFormatLocale")}</option>
           {UI_LANGUAGES.map((l) => <option key={l.code} value={l.code}>{l.name}</option>)}
         </RowSelect>
       </Row>

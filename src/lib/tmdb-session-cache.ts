@@ -15,6 +15,8 @@ export interface TMDBSessionEntry {
   externalIds?: TMDBExternalIds
   /** `images` was requested with the original language too (even if TMDB had none). */
   includesOriginalLang?: boolean
+  /** Title language `images` was requested for; absent = the poster language. */
+  titleLang?: string
 }
 
 const SESSION_TTL_MS = 10 * 60 * 1000

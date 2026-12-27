@@ -23,6 +23,7 @@ import { sanitizeSeasonalCustomKeywords } from "@/lib/seasonal-theme"
 import { CHART_LIVE_PIN_ID, chartPinCacheFragment, familySlotEndMs, familySlotFloorMs, pinChartFamily, CHART_READY_TTL_MS, type ChartFamilyPin } from "@/lib/chart-generation"
 import { ensureFreshChartFamily } from "@/lib/chart-renewal"
 import { normalizeCatalogShapeKeys } from "@/lib/catalog-shape"
+import { resolveTitleLang } from "@/lib/title-language"
 import { customCatalogSortFragment, type CustomCatalogConfig } from "@/lib/types"
 import { PLATFORM_JW_PACKAGES, chartFamilyForCatalogRequest, resolveCatalogSeasonalTheme } from "./catalog-handler/chart"
 import { filterMetasByCatalogGenre, tmdbGenreNames, withMovieCatalogHints } from "./catalog-handler/meta"
@@ -216,6 +217,7 @@ async function pictoriumCatalogInner(
       : baseRegion
   post.rank = { req, region, defaults: effectiveDefaults, userConfig, configParam, scopedUser, apiKey, mdblistKey, tvdbKey }
   const tmdbLang = region.lang
+  const titleLang = resolveTitleLang(tmdbLang, userConfig?.titleLang, effectiveDefaults.titleLang)
   // Saved UI language (token > defaults) wins over the region language: regions
   // without a national chart (e.g. vi) would otherwise fall back to Global/en.
   const savedLang = pickSavedUiLang(userConfig?.lang, effectiveDefaults.lang)
@@ -580,7 +582,7 @@ async function pictoriumCatalogInner(
 
   const posterCtx = await ensurePosterCtx()
   try {
-    const ctx: BranchContext = { req, extra, stType, catalogId, scopedUser, configParam, apiKey, mdblistKey, tvdbKey, userConfig, region, tmdbLang, posterCtx, rankingSource, rankingCustom, chartPin, chartFloor, streamingRankingPin, streamingRankingCoords, streamingSel, traktUnfencedPrivate, regionFragment, themeFragment, freshness }
+    const ctx: BranchContext = { req, extra, stType, catalogId, scopedUser, configParam, apiKey, mdblistKey, tvdbKey, userConfig, region, tmdbLang, titleLang, posterCtx, rankingSource, rankingCustom, chartPin, chartFloor, streamingRankingPin, streamingRankingCoords, streamingSel, traktUnfencedPrivate, regionFragment, themeFragment, freshness }
     let branch: Response | BranchResult
     if (catalogId.startsWith("pictorium-custom-")) {
       branch = await customCatalog(ctx)
