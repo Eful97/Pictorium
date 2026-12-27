@@ -5,7 +5,7 @@ import { usePosterEditor } from "@/lib/contexts/PosterEditorContext"
 import { Toggle } from "@/components/Toggle"
 import { isOnlySceneLayouts } from "@/lib/poster-layout-resolve"
 import type { DefaultsPreviewFamily } from "@/lib/poster-url"
-import { REGIONS } from "@/lib/regions"
+import { REGIONS, regionName } from "@/lib/regions"
 import { NetworkStyleChoices } from "@/components/settings/BadgeGalleries"
 import { PlacementGroup } from "@/components/settings/PlacementGroup"
 import { Choices, Group, Notice, Row, RowSelect } from "@/components/settings/SettingsRows"
@@ -59,7 +59,7 @@ export function NetworkPage({ shape, demoMedia, previewFamily, onPreviewFamilyCh
   onPreviewFamilyChange?: (family: DefaultsPreviewFamily) => void
   painted?: PaintedPart
 }) {
-  const { t } = useT()
+  const { t, lang } = useT()
   const { ed, isLandscape, scoped, restore, logo, setLogo, style, setStyle, watch, setWatch } = useNetworkValues(shape)
   const geometry = useShapeBadgeGeometryDefaults(isLandscape ? "landscape" : "poster")
   const onStage = usePaintedPlacement("network", shape, painted)
@@ -101,7 +101,7 @@ export function NetworkPage({ shape, demoMedia, previewFamily, onPreviewFamilyCh
                 onChange={(v) => (isLandscape ? ed.setLandscape({ watchRegion: v }) : ed.setDefaultWatchRegion(v || null))}
               >
                 <option value="">{t("ui.watchRegionSame")}</option>
-                {REGIONS.map((r) => <option key={r.code} value={r.code}>{`${r.flag} ${r.label}`}</option>)}
+                {REGIONS.map((r) => <option key={r.code} value={r.code}>{`${r.flag} ${regionName(r, lang)}`}</option>)}
               </RowSelect>
             </Row>
             <Row label={t("ui.watchMaxLabel")}>

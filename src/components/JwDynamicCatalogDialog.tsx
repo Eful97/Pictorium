@@ -10,7 +10,7 @@ import {
   buildJWDynamicUrl,
   type JWDynamicKind,
 } from "@/lib/catalog-provider-detect"
-import { REGIONS } from "@/lib/regions"
+import { REGIONS, regionName } from "@/lib/regions"
 import type { CustomCatalogConfig } from "@/lib/types"
 
 interface JwDynamicCatalogDialogProps {
@@ -40,7 +40,7 @@ function toggle<T>(set: ReadonlySet<T>, value: T): Set<T> {
 }
 
 export function JwDynamicCatalogDialog({ isOpen, onClose, defaultCountry, existingUrls, onAdd }: JwDynamicCatalogDialogProps) {
-  const { t } = useT()
+  const { t, lang } = useT()
   const [kinds, setKinds] = useState<ReadonlySet<JWDynamicKind>>(new Set())
   const [types, setTypes] = useState<ReadonlySet<"movie" | "series">>(new Set(["movie", "series"]))
   const [country, setCountry] = useState(REGIONS.some((r) => r.code === defaultCountry) ? defaultCountry : "IT")
@@ -162,7 +162,7 @@ export function JwDynamicCatalogDialog({ isOpen, onClose, defaultCountry, existi
             className="w-full sm:w-64 px-3 py-2 rounded-xl bg-surface2/60 border border-white/10 text-xs text-zinc-200"
           >
             {REGIONS.map((r) => (
-              <option key={r.code} value={r.code}>{`${r.flag} ${r.label}`}</option>
+              <option key={r.code} value={r.code}>{`${r.flag} ${regionName(r, lang)}`}</option>
             ))}
           </select>
         </div>

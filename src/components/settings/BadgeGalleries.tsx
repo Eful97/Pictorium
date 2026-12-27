@@ -32,7 +32,7 @@ import {
 import { QUALITY_MARK_OPTIONS } from "@/lib/quality-badge-pack"
 import { GRADIENT_TIER_INK, PREMIUM_PLATE_BG, PREMIUM_PLATE_STROKE, premiumAccentHex, qualityBadgeIconPath } from "@/lib/quality-badge-styles"
 import { UI_RATING_SOURCES } from "@/lib/rating-weights"
-import { REGIONS } from "@/lib/regions"
+import { REGIONS, regionName } from "@/lib/regions"
 import type { NetworkLogoStyle } from "@/lib/types"
 import type { GenreSeparator, GenreStarTone } from "@/lib/badge-svg/genre-basic"
 import { buildHouseExtraSvg, buildHouseGenreSvg, buildHouseRankingSvg } from "@/lib/badge-svg/house"
@@ -291,7 +291,7 @@ function drawNotch(style: string): StyleDrawing {
 export function RatingSourceActions({ sources, onChange }: { sources: readonly string[]; onChange: (sources: string[]) => void }) {
   const { t } = useT()
   return (
-    <span className="flex gap-4">
+    <span className="flex flex-wrap justify-end gap-x-4">
       {sources.length !== UI_RATING_SOURCES.length && (
         <button type="button" className={LINK_BUTTON} onClick={() => onChange(UI_RATING_SOURCES.map((s) => s.id))}>{t("ui.enableAll")}</button>
       )}
@@ -508,10 +508,10 @@ export function QualityMarkChoices({ label, selected, onChange }: {
 }
 
 export function AgeCountrySelect({ value, onChange }: { value: string; onChange: (country: string) => void }) {
-  const { t } = useT()
+  const { t, lang } = useT()
   return (
     <RowSelect label={t("ui.ageBadgeCountry")} value={value} onChange={onChange}>
-      {REGIONS.map((r) => <option key={r.code} value={r.code}>{r.flag} {r.label} ({r.code})</option>)}
+      {REGIONS.map((r) => <option key={r.code} value={r.code}>{r.flag} {regionName(r, lang)} ({r.code})</option>)}
     </RowSelect>
   )
 }

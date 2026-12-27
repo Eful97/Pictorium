@@ -13,6 +13,7 @@ import {
   isSupportedUiLang,
   normalizeRegion,
   parseRegion,
+  regionName,
   regionToFlixSlug,
   uiLangFromBrowser,
 } from "@/lib/regions"
@@ -248,5 +249,19 @@ describe("pickSavedUiLang", () => {
     expect(pickSavedUiLang("PT-BR")).toBe("pt-br")
     expect(pickSavedUiLang(undefined, "xx", "vi")).toBe("vi")
     expect(pickSavedUiLang("xx", 5, null)).toBeNull()
+  })
+})
+
+describe("regionName", () => {
+  it("follows the UI language, and falls back to English for an unknown one", () => {
+    const de = getRegionDef("DE")
+    expect(regionName(de, "it")).toBe("Germania")
+    expect(regionName(de, "en")).toBe("Germany")
+    expect(regionName(de, "fr")).toBe("Allemagne")
+    expect(regionName(de, "xx")).toBe("Germany")
+  })
+
+  it("uses the caller's translation for the global chart", () => {
+    expect(regionName(getRegionDef("GLOBAL"), "en", "Worldwide")).toBe("Worldwide")
   })
 })

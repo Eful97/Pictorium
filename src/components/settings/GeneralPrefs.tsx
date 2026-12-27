@@ -5,7 +5,7 @@ import { useT } from "@/lib/contexts/TranslationContext"
 import { usePosterEditor } from "@/lib/contexts/PosterEditorContext"
 import { useTheme, type ThemeSetting } from "@/lib/contexts/ThemeContext"
 import { Toggle } from "@/components/Toggle"
-import { CHART_REGIONS, GLOBAL_REGION_CODE, REGIONS } from "@/lib/regions"
+import { CHART_REGIONS, REGIONS, regionName } from "@/lib/regions"
 import { TITLE_LANG_AUTO } from "@/lib/title-language"
 import { UI_LANGUAGES } from "@/lib/utils"
 import { Choices, Group, Row, RowSelect } from "@/components/settings/SettingsRows"
@@ -43,7 +43,7 @@ export function useGeneralPrefsSummary() {
   return {
     language: [
       UI_LANGUAGES.find((l) => l.code === lang)?.name,
-      region && (region.code === GLOBAL_REGION_CODE ? t("ui.regionGlobal") : region.label),
+      region && regionName(region, lang, t("ui.regionGlobal")),
     ].filter(Boolean).join(", "),
     episodes: `${SOURCE_NAMES[ed.defaultEpisodeMetadataSource ?? ed.episodeMetadataSource]}, ${t("ui.settingsSumPlot", { source: SOURCE_NAMES[plotSource] })}`,
     rotation: rotating.length > 0 ? rotating.join(", ") : t("ui.thumbnailRotationOff"),
@@ -72,14 +72,14 @@ export function LanguagePage() {
       <Row label={t("ui.region")} hint={t("ui.regionHint")}>
         <RowSelect label={t("ui.region")} value={ed.defaultRegion} onChange={ed.setDefaultRegion}>
           {CHART_REGIONS.map((r) => (
-            <option key={r.code} value={r.code}>{r.code === GLOBAL_REGION_CODE ? t("ui.regionGlobal") : r.label}</option>
+            <option key={r.code} value={r.code}>{regionName(r, lang, t("ui.regionGlobal"))}</option>
           ))}
         </RowSelect>
       </Row>
       <Row label={t("ui.preRegion2Label")} hint={t("ui.preRegion2Hint")}>
         <RowSelect label={t("ui.preRegion2Label")} value={ed.defaultPreRegion2 ?? ""} onChange={(v) => ed.setDefaultPreRegion2(v || null)}>
           <option value="">{t("ui.preRegion2None")}</option>
-          {REGIONS.map((r) => <option key={r.code} value={r.code}>{r.label}</option>)}
+          {REGIONS.map((r) => <option key={r.code} value={r.code}>{regionName(r, lang)}</option>)}
         </RowSelect>
       </Row>
       <Row label={t("ui.dateFormat")} hint={t("ui.dateFormatHint")}>

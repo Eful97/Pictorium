@@ -29,7 +29,7 @@ export interface RegionDef {
   readonly lang2: string
   /** Nome lingua in lingua nativa (per il selettore lingua). */
   readonly languageName: string
-  /** Nome italiano per manifest/UI. */
+  /** Nome italiano per il manifest. Nell'interfaccia si usa `regionName`. */
   readonly label: string
   readonly flag: string
 }
@@ -66,6 +66,16 @@ export const GLOBAL_REGION: RegionDef = {
   languageName: "English", label: "Mondiale", flag: "🌐",
 }
 export const CHART_REGIONS: readonly RegionDef[] = [GLOBAL_REGION, ...REGIONS]
+
+/** Country name in the UI language; `globalLabel` is the translated name of the global chart. */
+export function regionName(region: RegionDef, uiLang: string, globalLabel = region.label): string {
+  if (region.code === GLOBAL_REGION_CODE) return globalLabel
+  try {
+    return new Intl.DisplayNames([uiLang, "en"], { type: "region" }).of(region.code) ?? region.label
+  } catch {
+    return region.label
+  }
+}
 
 const BY_CODE = new Map(CHART_REGIONS.map((r) => [r.code, r]))
 const BY_FLIX_SLUG = new Map(REGIONS.map((r) => [r.flixSlug, r]))

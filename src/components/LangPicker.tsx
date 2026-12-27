@@ -3,7 +3,7 @@
 import { useState, useRef, useEffect, type ReactNode } from "react"
 import dynamic from "next/dynamic"
 import { UI_LANGUAGES } from "@/lib/utils"
-import { CHART_REGIONS, GLOBAL_REGION_CODE } from "@/lib/regions"
+import { CHART_REGIONS, regionName } from "@/lib/regions"
 import { useT } from "@/lib/contexts/TranslationContext"
 import { ChevronLeft, Lock, ArrowRight, ShieldCheck } from "lucide-react"
 import { isMultiUserServer } from "@/lib/guest-guard"
@@ -73,7 +73,7 @@ interface SetupWizardProps {
  * 4. (opzionale) guida di primo avvio con percorsi e checklist.
  */
 export function LangPicker({ onPickLang, onPickRegion, onDone, skipPin, checklist, onPresetCreated }: SetupWizardProps) {
-  const { t } = useT()
+  const { t, lang } = useT()
   const [step, setStep] = useState<"lang" | "region" | "pin" | "preset" | "start">("lang")
   const [pin, setPin] = useState("")
   const [pinError, setPinError] = useState<string | null>(null)
@@ -237,7 +237,7 @@ export function LangPicker({ onPickLang, onPickRegion, onDone, skipPin, checklis
               <button type="button" key={r.code} onClick={() => pickRegion(r.code)} className="surface-card flex items-center gap-2 px-4 py-3.5 rounded-2xl hover:-translate-y-0.5 active:scale-[0.97] transition duration-200 text-left group cursor-pointer">
                 <span className="text-2xl shrink-0">{r.flag}</span>
                 <div>
-                  <p className="text-sm font-medium text-zinc-200 group-hover:text-accent transition-colors">{r.code === GLOBAL_REGION_CODE ? t("ui.regionGlobal") : r.label}</p>
+                  <p className="text-sm font-medium text-zinc-200 group-hover:text-accent transition-colors">{regionName(r, lang, t("ui.regionGlobal"))}</p>
                   <p className="text-xs text-muted uppercase tracking-wider">{r.code}</p>
                 </div>
               </button>
