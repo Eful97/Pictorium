@@ -22,10 +22,9 @@ export const RATING_WAIT_MS = (() => {
 // level: un cambio env richiede restart, non hot-reload.
 export const RENDER_TIMEOUT_MS = (() => {
   const raw = envWithFallback("RENDER_TIMEOUT_MS")
-  // Vercel Hobby: 10s di limite funzione — con 30s di deadline la piattaforma
-  // chiuderebbe con 504 prima del nostro 503 degradato. Default hobby-safe
-  // SOLO se l'utente non ha impostato un valore esplicito (su Pro vale 30s).
-  const fallback = process.env.VERCEL && raw === undefined ? 8500 : 30000
+  // Stesso default ovunque, Vercel compreso: con Fluid compute (default attuale)
+  // Hobby arriva a 300s, quindi il limite effettivo è il maxDuration della route.
+  const fallback = 30000
   const n = raw ? parseInt(raw, 10) : fallback
   // Clamp superiore = maxDuration (40s): un timeout interno più lungo del
   // limite della funzione serverless non avrebbe mai tempo di scattare (finding 11).

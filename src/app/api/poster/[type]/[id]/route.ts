@@ -76,7 +76,7 @@ const WATCH_PROVIDERS_TIMEOUT_MS = 1500
 
 // Vercel: limite massimo di esecuzione della funzione. Il render poster ha un
 // deadline interno di 30s (PICTORIUM_RENDER_TIMEOUT_MS) → 40s copre il caso
-// peggiore. Su Hobby Vercel impone comunque 10s; su Pro vale questo valore.
+// peggiore. Vale anche su Hobby: con Fluid compute il massimo è 300s.
 export const maxDuration = 40
 
 const log = createLogger("poster")
