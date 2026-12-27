@@ -992,17 +992,13 @@ regionale JW > base; liste custom con split `— Film/Serie TV` per `mixed`):
 `resolveCatalogSeasonalTheme` in `catalog-handler.ts`, leaf condiviso
 `src/lib/seasonal-theme.ts`.
 
-- `halloween`/`christmas`, su entrambi i canvas col proprio asset utente
-  (`poster` → `public/seasonal-frames/<tema>.svg` 500×750,
-  `landscape` → `public/seasonal-frames/<tema> landscape.svg` 768×432,
-  mai stirati — mappa esplicita `seasonalFrameAssetPath` in
-  `seasonal-theme.ts`): il `poster` del catalogo porta `theme=<tema>`
-  (stesso renderer condiviso `/api/poster/{type}/{id}`, cornice come strato
-  sopra lo sfondo/trattamento ma SOTTO tutto il chrome — logo e badge
-  (rank/extra, Coming Soon, network, qualità, genere, separati, età) e gli
-  overlay Fresh/Card — in ogni layout (standard, Fresh e Card, portrait e
-  landscape senza esclusioni), per richiesta utente esplicita);
-  `banner` (pulito: `forceShape` + `hideLogo`, mai alcun `theme=`) resta
+- `halloween`/`christmas`, su entrambi i canvas: il `poster` del catalogo porta
+  `theme=<tema>` (stesso renderer condiviso `/api/poster/{type}/{id}`) e il
+  service dipinge la scena del tema AL POSTO del layout scelto — "Dolcetti" per
+  Halloween, "Pacco" per Natale. Sono due scene di `src/lib/scene-layout.ts` con
+  la parte fissa in `src/lib/seasonal-scene-art.ts`; non compaiono mai tra i
+  layout selezionabili (`SCENE_LAYOUTS`). Il cartellino porta la posizione,
+  altrimenti il primo voto con la sua fonte, altrimenti l'anno;  `banner` (pulito: `forceShape` + `hideLogo`, mai alcun `theme=`) resta
   senza tema (byte-identico).
   Stesso titolo in altra lista = invariato; nessun default globale; il
   `/meta` generico resta senza contesto (byte-identico): accetta un `theme=`

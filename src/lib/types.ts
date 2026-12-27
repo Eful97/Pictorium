@@ -497,7 +497,7 @@ export interface Mapping extends BadgeGeometryFields<number | null>, FrameFields
    */
   qualityGroupLayout?: QualityGroupLayout | null
   /**
-   * Seasonal frame choice per-titolo ("halloween"/"christmas" = cornice
+   * Seasonal theme choice per-titolo ("halloween"/"christmas" = scena
    * esplicita che segue il titolo ovunque; "none" = sopprime un tema
    * ereditato dalla lista; null/assente = Automatico, segue la lista di
    * origine). Condiviso tra i formati (flat unico, nessun profilo

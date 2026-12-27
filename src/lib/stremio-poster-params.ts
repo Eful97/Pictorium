@@ -237,7 +237,7 @@ export interface StremioPosterParamsInput {
    */
   readonly forcePosterShape?: boolean
   /**
-   * Seasonal frame theme: emitted as `theme=<canonical>` only when set
+   * Seasonal theme: emitted as `theme=<canonical>` only when set
    * (`halloween`/`christmas` — ephemeral originating-catalog context; each
    * shape renders its OWN asset, so themed portrait and landscape URLs each
    * carry it while the clean banner never receives it from the caller).
@@ -589,7 +589,7 @@ export function buildStremioPosterSearchParams(input: StremioPosterParamsInput):
     // `poster`. Il portrait naturale resta senza parametro (legacy/cache).
     params.set("shape", "poster")
   }
-  // Seasonal frame (per-shape, catalog-context): explicit opt-in, absent
+  // Seasonal theme (per-shape, catalog-context): explicit opt-in, absent
   // stays absent (legacy URLs byte-identical, no mass cache invalidation).
   // Any canonical theme travels (`halloween`, `christmas`); invalid
   // normalizes to absent (unframed) via the shared leaf.

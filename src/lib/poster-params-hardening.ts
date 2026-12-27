@@ -178,7 +178,7 @@ export const POSTER_CACHE_ALLOWLIST: ReadonlySet<string> = new Set([
   // sanitizePortraitBaseBackdropPath) e, come gli altri override immagine,
   // ignorato per gli anonimi sulle pubbliche in presets mode.
   "pbase",
-  // Seasonal frame (ephemeral catalog context, both canvases with their own
+  // Seasonal theme (ephemeral catalog context, both canvases with their own
   // asset): low cardinality enum like sepstyle/xbs — stays explicit in
   // compact mode, never inside `dv`. Valid value = own key; anything else
   // collapses onto absent (same unframed render, no poisoning — see

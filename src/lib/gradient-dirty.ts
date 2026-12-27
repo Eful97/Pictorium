@@ -291,7 +291,7 @@ export interface FullMappingCheckState extends FrameFields, LandFrameFields {
   videoFormats?: readonly QualityMarkId[] | null
   /** Fonti del voto medio ★ per-titolo (assente = default effettivo). */
   ratingSources?: readonly string[] | null
-  /** Cornice stagionale per-titolo (null = Automatico, segue la lista). */
+  /** Tema stagionale per-titolo (null = Automatico, segue la lista). */
   seasonalTheme?: string | null
   /** Accent live dell'editor (hex manuale o valore auto-rilevato). */
   accentColor?: string | null
@@ -423,7 +423,7 @@ export function isMappingDirty(
     current.ratingSources ?? sourceFallback,
     eff.ratingSources ?? sourceFallback,
   )) return true
-  // Cornice stagionale (flat unico; null = Automatico, segue la lista).
+  // Tema stagionale (flat unico; null = Automatico, segue la lista).
   if (normalizeSeasonalThemeChoice(current.seasonalTheme) !== normalizeSeasonalThemeChoice(eff.seasonalTheme)) return true
 
   // Accent manuale: solo una scelta esplicita è un'edit persistita (il save

@@ -4,7 +4,7 @@
  *
  * Scope: `detectSeasonalThemeFromCatalogName`, `sanitizeSeasonalCustomKeywords`,
  * `normalizeSeasonalTheme`/`normalizeSeasonalThemeChoice`,
- * `resolveEffectiveSeasonalTheme` and `seasonalFrameAssetPath`. Pure string
+ * `resolveEffectiveSeasonalTheme`. Pure string
  * parsing only: no renderer, no pixel contract.
  *
  * 100 fast-check iterations per property.
@@ -23,7 +23,6 @@ import {
   normalizeSeasonalThemeChoice,
   resolveEffectiveSeasonalTheme,
   sanitizeSeasonalCustomKeywords,
-  seasonalFrameAssetPath,
 } from "@/lib/seasonal-theme"
 
 const RUNS = 100
@@ -144,21 +143,6 @@ describe("seasonal theme (property-based)", () => {
       fc.property(fc.string({ maxLength: 50 }), (raw) => {
         const theme = normalizeSeasonalTheme(raw)
         return theme === null || (SEASONAL_THEMES as readonly string[]).includes(theme)
-      }),
-      { numRuns: RUNS },
-    )
-  })
-
-  it("seasonalFrameAssetPath is allowlisted (canonical theme+shape or null, no traversal)", () => {
-    fc.assert(
-      fc.property(fc.string({ maxLength: 30 }), fc.string({ maxLength: 30 }), (theme, shape) => {
-        const path = seasonalFrameAssetPath(theme, shape)
-        if (path === null) return true
-        return (
-          (theme === SEASONAL_THEME_HALLOWEEN || theme === SEASONAL_THEME_CHRISTMAS) &&
-          (shape === "poster" || shape === "landscape") &&
-          !path.includes("..")
-        )
       }),
       { numRuns: RUNS },
     )

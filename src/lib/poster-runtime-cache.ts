@@ -394,7 +394,7 @@ export function normalizePosterCacheParams(
   if (awardstyle !== null) {
     params.set("awardstyle", isAwardBadgeMode(awardstyle) ? awardstyle : "badge")
   }
-  // theme: cornice stagionale effimera (temi canonici `halloween` /
+  // theme: tema stagionale effimero (temi canonici `halloween` /
   // `christmas`, su entrambi i canvas col proprio asset). Presente-ma-invalido → delete: il
   // resolver lo ignora esattamente come l'assenza (stesso render unframed, un'unica chiave — niente
   // distinzione presente/assente qui perché non esiste ereditarietà da

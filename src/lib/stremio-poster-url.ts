@@ -58,7 +58,7 @@ export interface BuildStremioPosterUrlInput {
    */
   readonly hideLogo?: boolean
   /**
-   * Seasonal frame theme (ephemeral originating-catalog context). Emitted
+   * Seasonal theme (ephemeral originating-catalog context). Emitted
    * into the URL for poster AND landscapePoster (each canvas renders its OWN
    * 500×750 / 768×432 asset, never a stretch). The CLEAN banner
    * (forceShape landscape + hideLogo) NEVER carries it — see the hideLogo
@@ -307,7 +307,7 @@ export function buildStremioPosterUrl(input: BuildStremioPosterUrlInput): URL {
     // forza ESPLICITAMENTE il portrait (vedi forcePosterShape sopra, params).
     posterShape: effShape,
     forcePosterShape: input.forceShape === "poster" && input.forcePosterShape === true,
-    // Seasonal frame: each canvas renders its OWN asset (portrait 500×750,
+    // Seasonal theme: both canvases (portrait 500×750,
     // landscape 768×432 — never a stretch). Only the clean banner
     // (shape=landscape + hideLogo) stays byte-identical to legacy: it never
     // carries a theme even when the caller passes originating-list context.

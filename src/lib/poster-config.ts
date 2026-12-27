@@ -191,14 +191,12 @@ export function resolvePreRegion2(input: {
 }
 
 /**
- * Seasonal frame theme — query `theme` ONLY (ephemeral originating-list
+ * Seasonal theme — query `theme` ONLY (ephemeral originating-list
  * context from the catalog handler or the client editor). No mapping,
  * config-token, or defaults chain: there is deliberately no selector,
- * global default, or persisted per-title theme. Both canvases frame with
- * their OWN user-supplied asset (portrait `500×750`, landscape `768×432`
- * via `seasonalFrameAssetPath` — the portrait art is never stretched over
- * 16:9). Invalid values behave exactly as absent (unframed) — same render,
- * one cache key.
+ * global default, or persisted per-title theme. The renderer paints its own
+ * scene (`scene-layout.ts`) in place of the layout, on both canvases. Invalid
+ * values behave exactly as absent — same render, one cache key.
  */
 export function resolveSeasonalTheme(
   searchParams: URLSearchParams,
@@ -822,7 +820,7 @@ export interface PosterRenderConfig {
    */
   qualityGroupLayout: QualityGroupLayout
   /**
-   * Seasonal frame theme. Effective preview (`isPreview`): staged `theme=`
+   * Seasonal theme. Effective preview (`isPreview`): staged `theme=`
    * query wins, saved mapping ignored (WYSIWYG, no resurrect before save).
    * Otherwise the saved per-title choice wins over the ephemeral list
    * context (see `resolveSeasonalTheme`). Null = unframed (default,
@@ -1644,12 +1642,11 @@ export function resolvePosterRenderConfig(input: PosterRenderConfigInput): Poste
   const qHideLogo = q.get("hideLogo")
   const hideLogo = qHideLogo !== null ? qHideLogo !== "0" : false
 
-  // Cornice stagionale — nessuna catena config/defaults. Solo il banner
+  // Tema stagionale — nessuna catena config/defaults. Solo il banner
   // pulito (canvas landscape + `hideLogo`, senza logo per i client che lo
-  // sovrappongono da catalogo) resta sempre senza cornice anche con `theme=`
-  // esplicito: nessun asset viene stirato e i byte restano quelli storici. Un
-  // portrait con `hideLogo` conserva invece la cornice (`hideLogo` nasconde
-  // solo il logo, mai il frame).
+  // sovrappongono da catalogo) resta sempre senza tema anche con `theme=`
+  // esplicito: i byte restano quelli storici. Un portrait con `hideLogo`
+  // conserva invece il tema (`hideLogo` nasconde solo il titolo).
   // Precedenza effettiva (vedi resolveSeasonalTheme +
   // resolveEffectiveSeasonalTheme):
   // - preview effettiva autorizzata (`isPreview`, mai declassata): vince il

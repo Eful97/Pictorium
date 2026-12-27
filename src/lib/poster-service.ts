@@ -220,7 +220,8 @@ export async function generatePosterBuffer(input: GenerationInput): Promise<Buff
     input.posterLayoutOthers,
     topBadge?.type === "rank" ? topBadge.rank : null,
   )
-  const isFresh = paintedLayout === "fresh"
+  // Tema stagionale (Halloween, Natale): è una scena che prende il posto del layout scelto.
+  const isFresh = !seasonalTheme && paintedLayout === "fresh"
 
   // Card cover layouts ("provider-glass"/"nuvio"/"stremio", P5): same
   // decision point and same inputs as Fresh above — the shared
@@ -234,14 +235,14 @@ export async function generatePosterBuffer(input: GenerationInput): Promise<Buff
   // layout-specific branch — with the rankingEnabled-gated displayed rank
   // (no second rank derivation, no text-badge parsing, no extra fetch). The
   // Fresh 1..100 gate above is untouched.
-  const isCard = isCardSkin(paintedLayout)
+  const isCard = !seasonalTheme && isCardSkin(paintedLayout)
   // `costola` vive sul bordo sinistro libero del layout Standard: Fresh/Card
   // lì hanno il proprio numerale/titolo e ricadono sugli stili di base.
   const noCostola = isFresh || isCard
   const badgeStyle = noCostola && requestedBadgeStyle === "costola" ? "shadow" : requestedBadgeStyle
   const rankingBadgeStyle = noCostola && requestedRankingStyle === "costola" ? "default" : requestedRankingStyle
   const extraBadgeStyle = noCostola && requestedExtraStyle === "costola" ? "default" : requestedExtraStyle
-  const sceneLayout = isSceneLayout(paintedLayout) ? paintedLayout : null
+  const sceneLayout = seasonalTheme ?? (isSceneLayout(paintedLayout) ? paintedLayout : null)
   // Whole-poster layout actually painted (ranked / fallback), decided ONCE
   // here: every family geometry below (genre, quality, separate, network,
   // logo) comes from the matching profile, so moving a badge in one layout
@@ -527,16 +528,6 @@ export async function generatePosterBuffer(input: GenerationInput): Promise<Buff
   if (topShade > 0 && topShadeHeight > 0) {
     composites.push({ input: await getTopShade(CW, CH, topShade, topShadeHeight), top: 0, left: 0 })
   }
-  // Ancora d'ordine della cornice stagionale (contratto sotto-chrome): a
-  // questo punto `composites` contiene SOLO sfondo/trattamento immagine
-  // (backdrop, vignetta, scrim landscape, velo pre-release, ombra superiore)
-  // — l'ultimo elemento è l'ultimo trattamento prima di QUALSIASI chrome
-  // (logo, badge, overlay Fresh/Card, in entrambi i formati). La sezione 7
-  // inserisce la cornice subito dopo di esso: sopra il trattamento, sotto
-  // tutto il chrome, in ogni layout senza esclusioni. Senza trattamento
-  // l'ancora resta null e la cornice va in testa (comunque sotto il chrome).
-  let seasonalFrameAfter: PosterComposite | null = null
-  if (composites.length > 0) seasonalFrameAfter = composites[composites.length - 1]
   // Velatura `costola`: entra qui (sotto logo e badge) quando il badge superiore è definitivo.
   const costolaScrimAt = composites.length
   // Fresh: il logo titolo riusa il bitmap già ridimensionato ma ancorato in
@@ -1331,7 +1322,7 @@ export async function generatePosterBuffer(input: GenerationInput): Promise<Buff
   // -----------------------------------------------------------------------
   return composeFinalPoster({
     composites, CW, CH, isLandscape, isCard, cardPng, freshBaseBuf, freshBottomShadeLayer,
-    seasonalTheme, seasonalFrameAfter, blurOverlay, showComingSoon, comingSoonRibbonLayer, preEffects, glassLayers, glassBlurOverrides,
+    blurOverlay, showComingSoon, comingSoonRibbonLayer, preEffects, glassLayers, glassBlurOverrides,
     typeIcon, typeIconInlineAux, genreTypeIconInline: !!(genreTypeIcon && safeGenreBadgeResult),
     mediaType, badgePw, format: input.format, imageQuality: input.imageQuality,
   })

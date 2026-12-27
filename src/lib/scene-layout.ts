@@ -8,6 +8,8 @@ import { cacheGet, cacheSet } from "./cache"
 import { createPromiseLru } from "./promise-lru"
 import { renderSVG, renderSVGPixels } from "./svg-badge"
 import type { PreStyle } from "./pre-effects"
+import { PARCEL_PAPER, PARCEL_TAG, PARCEL_TWINE, SWEETS_BAG, SWEETS_TAG, type TagPlace } from "./seasonal-scene-art"
+import type { SeasonalTheme } from "./seasonal-theme"
 import type { SceneLayout } from "./types"
 
 /**
@@ -18,11 +20,14 @@ import type { SceneLayout } from "./types"
  * They replace the standard chrome entirely, so badge styles, positions and
  * the bottom blur do not apply; content toggles do.
  *
+ * The seasonal themes (`halloween`, `christmas`) are two more scenes, painted in
+ * place of whatever layout is set. They are never a layout choice.
+ *
  * Coordinates live on a design grid (760x1140 portrait, 1168x657 landscape)
  * scaled to the canvas in one place.
  */
 export interface SceneInput {
-  readonly layout: SceneLayout
+  readonly layout: SceneLayout | SeasonalTheme
   readonly artwork: Buffer
   readonly width: number
   readonly height: number
@@ -182,7 +187,7 @@ function ratingBlock(ratings: readonly Rating[], max: number, fs: number, fill: 
 /** True when genre, year and scores need two lines to stay readable inside `max`. */
 function metaWraps(d: SceneData, fs: number, max: number): boolean {
   const words = [d.genre, d.year].filter(Boolean).reduce((w, t) => w + width(t, fs, fs * 0.05) + fs * 0.6, 0)
-  return words > 0 && words + ratingUnits(d.ratings, 0, 0, fs, "", "").w > max * 1.25
+  return words > 0 && d.ratings.length > 0 && words + ratingUnits(d.ratings, 0, 0, fs, "", "").w > max * 1.25
 }
 
 /** `GENRE  YEAR  ★ 8.2` on one line, shrunk as a unit to `max`; the scores go on a line of their own when it would get too small. */
@@ -360,7 +365,7 @@ const inkRightMemo = createPromiseLru<number>(1024)
 
 // Wide blurred shadows are the slowest part of a scene and never depend on the
 // title. Few entries on purpose: each one is a full canvas of raw pixels.
-const fixedLayerMemo = createPromiseLru<OverlayOptions>(8)
+const fixedLayerMemo = createPromiseLru<OverlayOptions>(12)
 
 class Stage {
   private readonly layers: Promise<OverlayOptions>[] = []
@@ -521,10 +526,33 @@ function inkShapes(data: Buffer, w: number, h: number, together: boolean, pick: 
   }
 }
 
+/**
+ * Logo on the orange bag: when most of its ink melts into orange (red, orange,
+ * mid tones) it goes to greys stretched up to white, so inner shapes survive.
+ */
+function inkForOrange(data: Buffer): void {
+  const lums: number[] = []
+  let melts = 0
+  for (let i = 0; i < data.length; i += 4) {
+    if (data[i + 3] < 128) continue
+    const lum = 0.2126 * data[i] + 0.7152 * data[i + 1] + 0.0722 * data[i + 2]
+    lums.push(lum)
+    if (lum > 45 && lum < 185) melts++
+  }
+  if (melts <= lums.length / 2) return
+  const top = Math.max(1, lums.sort((a, b) => a - b)[Math.floor(lums.length / 2)])
+  for (let i = 0; i < data.length; i += 4) {
+    const lum = 0.2126 * data[i] + 0.7152 * data[i + 1] + 0.0722 * data[i + 2]
+    data[i] = data[i + 1] = data[i + 2] = Math.min(255, Math.round((lum * 255) / top))
+  }
+}
+
+type Ground = "dark" | "paper" | "orange"
+
 /** Trimmed title logo, readable on the ground of the scene: near-black ink turns white on dark, light ink turns dark on paper. */
-async function prepareTitleLogo(png: Buffer | null, src: string | null | undefined, paper: boolean): Promise<Buffer | null> {
+async function prepareTitleLogo(png: Buffer | null, src: string | null | undefined, ground: Ground): Promise<Buffer | null> {
   if (!png) return null
-  const key = src ? `scene-logo:${paper ? "paper:" : ""}${src}` : null
+  const key = src ? `scene-logo:${ground === "dark" ? "" : `${ground}:`}${src}` : null
   const cached = key ? cacheGet<Buffer>(key) : null
   if (cached) return cached
   try {
@@ -546,8 +574,9 @@ async function prepareTitleLogo(png: Buffer | null, src: string | null | undefin
       bottom = Math.floor(p / w)
     }
     if (right < 0) return null
-    if (paper) inkForPaper(data, w, h)
+    if (ground === "paper") inkForPaper(data, w, h)
     else if (lum / alpha < 45) for (let i = 0; i < data.length; i += 4) data[i] = data[i + 1] = data[i + 2] = 255
+    else if (ground === "orange") inkForOrange(data)
     const out = await sharp(data, { raw: { width: w, height: h, channels: 4 } }).extract({ left, top, width: right - left + 1, height: bottom - top + 1 }).png({ compressionLevel: 1 }).toBuffer()
     if (key) cacheSet(key, out, ["poster-extract"], LOGO_CACHE_TTL)
     return out
@@ -805,12 +834,11 @@ const vinile: Scene = async (s, d, c, logo) => {
   s.art(cx - ar, cy - ar, ar * 2, ar * 2, landscape ? "subject" : "top", `<circle cx="${ar}" cy="${ar}" r="${ar}" fill="#fff"/>`)
   const [sx, sy, sr] = landscape ? [560, 540, 78] : [630, 672, 88]
   const mark = score ? await markOn(score, true) : null
-  const markW = mark?.icon && !mark.star ? (Math.min(48, (110 * mark.icon.h) / mark.icon.w) * mark.icon.w) / mark.icon.h : 56
   const sticker = big
     ? `<g transform="rotate(-8 ${sx} ${sy})"><circle cx="${sx}" cy="${sy + 5}" r="${sr + 2}" fill="#000" fill-opacity="0.35"/><circle cx="${sx}" cy="${sy}" r="${sr}" fill="#F6D67A"/>` +
       text(sx, sy + sr * 0.24, sr * (d.rank ? 1.08 : 0.84), INK, big, { w: 700, a: "middle", max: sr * 1.55 }) +
       rankLabel({ ...d, rank: d.rank && { ...d.rank, trend: null } }, sx, sy + sr * 0.62, sr * 0.29, INK, "middle", sr * 1.35) +
-      (mark ? `<g transform="translate(${sx - markW * 0.3} ${sy + sr * 0.72}) scale(0.6)">${sourceMark(mark, 0, 0, INK)}</g>` : "") + `</g>`
+      (mark ? smallMark(mark, sx, sy + sr * 0.72) : "") + `</g>`
     : ""
   if (landscape) {
     const [ix, iw] = [700, 420]
@@ -915,6 +943,12 @@ function sourceMark(r: Rating, x: number, bottom: number, ink: string): string {
   return `<image x="${x}" y="${bottom - h}" width="${(h * r.icon.w) / r.icon.h}" height="${h}" href="${r.icon.uri}"/>`
 }
 
+/** The same mark at sticker size, centred on `cx`. */
+function smallMark(r: Rating, cx: number, bottom: number): string {
+  const w = r.icon && !r.star ? (Math.min(48, (110 * r.icon.h) / r.icon.w) * r.icon.w) / r.icon.h : 56
+  return `<g transform="translate(${cx - w * 0.3} ${bottom}) scale(0.6)">${sourceMark(r, 0, 0, INK)}</g>`
+}
+
 /** Swiss poster: one huge number, "#8" on a black band for a chart, the score with its source on a light one. */
 const manifesto: Scene = async (s, d, c, logo) => {
   const { landscape, network } = s.input
@@ -996,16 +1030,63 @@ const pellicola: Scene = async (s, d, _c, logo) => {
   )
 }
 
-const SCENES: Record<SceneLayout, Scene> = { player, museo, trittico, arco, manifesto, pellicola, francobollo, strappo, vinile }
+/** Rank (or score with its source) printed on a hanging price tag. */
+async function onTag(d: SceneData, t: TagPlace, fill: string): Promise<string> {
+  const { big, score } = headline(d)
+  const words = d.rank?.label.split(/\s+/) ?? []
+  const cut = Math.ceil(words.length / 2)
+  // "THIS WEEK" and longer would be unreadable on one line.
+  const label = d.rank && fitSize(d.rank.label, 24, 3, 88) < 16 && words.length > 1 ? [words.slice(0, cut).join(" "), words.slice(cut).join(" ")] : [d.rank?.label ?? ""]
+  return `<g transform="translate(${t.x} ${t.y}) rotate(${t.rotate}) scale(${t.scale})">` +
+    text(0, label.length > 1 ? 114 : 122, label.length > 1 ? 76 : 84, fill, big, { w: 700, a: "middle", max: 88 }) +
+    (label.length > 1 ? label.map((l, i) => text(0, 142 + i * 22, 20, INK, l, { a: "middle", ls: 1, max: 92 })).join("") : text(0, 156, 24, INK, label[0], { a: "middle", ls: 3, max: 88 })) +
+    (score ? smallMark(await markOn(score, true), 0, 160) : "") + `</g>`
+}
+
+/** Halloween: the artwork over an open bag of sweets. */
+const halloween: Scene = async (s, d, _c, logo) => {
+  const { landscape } = s.input
+  const side = landscape ? "landscape" : "portrait"
+  const { rest } = headline(d)
+  const [w, h] = landscape ? [740, 657] : [760, 885]
+  s.art(0, 0, w, h, landscape ? "subject" : "top")
+  await artChrome(s, d, { x: 0, y: 0, w: landscape ? 715 : w, h, rx: 0 })
+  s.fixedSvg(SWEETS_BAG[side])
+  const [x, max] = landscape ? [942, 340] : [44, 510]
+  const wraps = metaWraps(rest, 38, max)
+  if (landscape) s.fit(logo, 777, 52, 330, 190, 0.5, 0.5)
+  else s.fit(logo, 44, 910, 430, wraps ? 92 : 126, 0, 0.5)
+  s.svg(metaLine(rest, x, landscape ? (wraps ? 354 : 318) : 1100, 38, "#fff", "#ffe6b8", max, landscape ? "middle" : "start", "#fff2a8") + await onTag(d, SWEETS_TAG[side], "#e05a10"))
+}
+
+/** Christmas: the artwork wrapped as a parcel, kraft paper and twine. */
+const christmas: Scene = async (s, d, _c, logo) => {
+  const { landscape } = s.input
+  const side = landscape ? "landscape" : "portrait"
+  const { rest } = headline(d)
+  const [w, h] = landscape ? [700, 657] : [760, 850]
+  s.fixedSvg(PARCEL_PAPER[side])
+  s.art(0, 0, w, h, landscape ? "subject" : "top")
+  // Left of the vertical twine, which then covers the edge of the shade.
+  await artChrome(s, d, { x: 0, y: 0, w: landscape ? 690 : 610, h, rx: 0 })
+  s.fixedSvg(PARCEL_TWINE[side])
+  const [x, max] = landscape ? [945, 380] : [42, 500]
+  const wraps = metaWraps(rest, 38, max)
+  if (landscape) s.fit(logo, 770, 46, 350, 190, 0.5, 0.5)
+  else s.fit(logo, 40, 904, 480, wraps ? 98 : 132, 0, 0.5)
+  s.svg(metaLine(rest, x, landscape ? (wraps ? 346 : 306) : 1098, 38, "#2c1a0b", "#6d4520", max, landscape ? "middle" : "start", "#b01f2b") + await onTag(d, PARCEL_TAG[side], "#b01f2b"))
+}
+
+const SCENES: Record<SceneInput["layout"], Scene> = { player, museo, trittico, arco, manifesto, pellicola, francobollo, strappo, vinile, halloween, christmas }
 
 /** Renders the finished scene as opaque RGB pixels at canvas size. */
 export async function renderSceneLayout(input: SceneInput): Promise<RawImage> {
   const stage = input.landscape ? new Stage(input, 1168, 657) : new Stage(input, 760, 1140)
-  const paper = input.layout === "museo" || input.layout === "francobollo" || input.layout === "strappo"
+  const paper = input.layout === "museo" || input.layout === "francobollo" || input.layout === "strappo" || input.layout === "christmas"
   const [data, palette, logo] = await Promise.all([
     sceneData(input, paper),
     scenePalette(input.artwork, input.accent),
-    prepareTitleLogo(input.titleLogo, input.titleLogoSrc, paper),
+    prepareTitleLogo(input.titleLogo, input.titleLogoSrc, paper ? "paper" : input.layout === "halloween" ? "orange" : "dark"),
   ])
   await SCENES[input.layout](stage, data, palette, logo)
   const scene = await stage.flatten()

@@ -7,11 +7,10 @@ import { getPreReleaseDim } from "./poster-overlay-cache"
 import { fadeEffectDown } from "./poster-render-helpers"
 import { PRE_EFFECTS_DEFAULT } from "./pre-effects"
 import { PRE_RELEASE_BLUR_SIGMA } from "./pre-release"
-import { renderSceneLayout } from "./scene-layout"
-import type { SceneLayout } from "./types"
+import { renderSceneLayout, type SceneInput } from "./scene-layout"
 
 export interface SceneComposeArgs {
-  readonly layout: SceneLayout
+  readonly layout: SceneInput["layout"]
   readonly topBadge: { type: "extra"; label: string } | { type: "rank"; rank: number; label: string; ribbonLabel?: string } | null
   readonly showComingSoon: boolean
   readonly comingSoonLabel: string
@@ -97,7 +96,7 @@ export async function composeScenePoster(input: GenerationInput, args: SceneComp
 
   return composeFinalPoster({
     composites: [], CW, CH, isLandscape: landscape, isCard: true, cardPng: null, freshBaseBuf: scene.data, baseRaw: scene.info, freshBottomShadeLayer: null,
-    seasonalTheme: input.seasonalTheme ?? null, seasonalFrameAfter: null, blurOverlay: null,
+    blurOverlay: null,
     // Already applied to the artwork above, so the text stays sharp.
     showComingSoon: false, comingSoonRibbonLayer: null, preEffects: fx,
     glassLayers: new Set(), glassBlurOverrides: new Map(),

@@ -503,15 +503,10 @@ export interface GenerationInput {
    */
   hideLogo?: boolean
   /**
-   * Seasonal frame theme (ephemeral originating-catalog context, already
+   * Seasonal theme (ephemeral originating-catalog context, already
    * resolved query-only by the route via `resolveSeasonalTheme`). Any
-   * canonical theme (`halloween`, `christmas`) renders on BOTH canvases —
-   * each with its OWN user-supplied asset (portrait `500×750`, landscape
-   * `768×432` via `seasonalFrameAssetPath`, never a stretch) — in every
-   * layout (standard, Fresh and Card: the frame sits ABOVE the background /
-   * picture treatment but BELOW ALL chrome — logo, badges and the composed
-   * Fresh/Card overlays — by explicit user request).
-   * Null/absent = unframed.
+   * canonical theme (`halloween`, `christmas`) paints its own scene in place of
+   * `posterLayout`, on both canvases. Null/absent = the chosen layout.
    */
   seasonalTheme?: SeasonalTheme | null
 }

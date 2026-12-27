@@ -2,7 +2,11 @@ import sharp from "sharp"
 import { beforeAll, describe, expect, it } from "vitest"
 import { renderSceneLayout as renderScenePixels, type SceneInput } from "@/lib/scene-layout"
 import { PRE_STYLES } from "@/lib/pre-effects"
+import { SEASONAL_THEMES } from "@/lib/seasonal-theme"
 import { SCENE_LAYOUTS } from "@/lib/types"
+
+// The seasonal scenes keep every promise of the selectable ones.
+const SCENES = [...SCENE_LAYOUTS, ...SEASONAL_THEMES]
 
 const solid = (width: number, height: number, background: string) =>
   sharp({ create: { width, height, channels: 3, background } }).png().toBuffer()
@@ -32,7 +36,7 @@ const input = (over: Partial<SceneInput>): SceneInput => ({
 })
 const raw = (png: Buffer) => sharp(png).raw().toBuffer()
 
-describe.each(SCENE_LAYOUTS)("scene layout %s", (layout) => {
+describe.each(SCENES)("scene layout %s", (layout) => {
   it.each([false, true])("fills the canvas, landscape=%s, and tells ranked from unranked", async (landscape) => {
     const size = landscape ? { artwork: wide, width: 768, height: 432, landscape } : {}
     const plain = await renderSceneLayout(input({ layout, ...size }))
@@ -83,14 +87,14 @@ describe("scene details", () => {
     for (let i = 3; i < px.length; i++) expect(px[i]).toBe(px[i % 3])
   })
 
-  it.each(SCENE_LAYOUTS)("%s draws every selected quality mark, unknown ones as text", async (layout) => {
+  it.each(SCENES)("%s draws every selected quality mark, unknown ones as text", async (layout) => {
     const at = (formats: string[]) => renderSceneLayout(input({ layout, logos: { tier: "4K", formats, age: "14+" } }))
     const [few, more, unknown] = await Promise.all([at(["dv"]), at(["dv", "atmos", "imax"]), at(["dv", "nope"])])
     expect((await raw(few)).equals(await raw(more))).toBe(false)
     expect((await raw(few)).equals(await raw(unknown))).toBe(false)
   })
 
-  it.each(SCENE_LAYOUTS)("%s draws up to five scores", async (layout) => {
+  it.each(SCENES)("%s draws up to five scores", async (layout) => {
     const at = (n: number) => renderSceneLayout(input({
       layout,
       rows: [{ kind: "genre", text: "DRAMA", star: false }, ...["imdb", "tomatoes", "letterboxd", "metacritic", "tmdb"].slice(0, n).map((source) => ({ kind: "separate", text: "8.1", star: false, source }))] as unknown as SceneInput["rows"],
@@ -144,4 +148,9 @@ describe("scene details", () => {
     expect((await raw(first)).equals(await raw(plain))).toBe(true)
     expect((await raw(second)).equals(await raw(plain))).toBe(true)
   })
+})
+
+it("a genre too long for its line shrinks instead of recursing", async () => {
+  const rows = [{ kind: "genre", text: "ACTION, ADVENTURE, SCIENCE FICTION AND FANTASY", star: false }, { kind: "year", text: "2019", star: false }, { kind: "rating", text: "8.0", star: true }] as unknown as SceneInput["rows"]
+  for (const layout of SCENES) await expect(renderSceneLayout(input({ layout, rows }))).resolves.toBeInstanceOf(Buffer)
 })

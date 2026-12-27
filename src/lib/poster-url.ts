@@ -765,7 +765,7 @@ export function buildPreviewUrl(ps: PosterState, bp: BadgeParams, configToken?: 
   pushWatchProviderParams(params, bp.watchProviders, bp.watchRegion, bp.watchProvidersMax)
   if (bp.typeIcon != null) params.push(`ti=${bp.typeIcon ? "1" : "0"}`)
   if (bp.rankTrend === true) params.push("rt=1")
-  // Cornice stagionale (scelta per-titolo sopra il contesto lista di
+  // Tema stagionale (scelta per-titolo sopra il contesto lista di
   // origine, su entrambi i canvas col proprio asset — portrait 500×750,
   // landscape 768×432; senza contesto né scelta nessun parametro (URL
   // legacy invariati, niente leakage tra liste). Solo il banner pulito

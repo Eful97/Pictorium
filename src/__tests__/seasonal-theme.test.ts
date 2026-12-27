@@ -8,7 +8,6 @@ import {
   detectSeasonalThemeFromCatalogName,
   normalizeSeasonalTheme,
   resolveEffectiveCatalogDisplayName,
-  seasonalFrameAssetPath,
 } from "@/lib/seasonal-theme"
 import { resolveCatalogSeasonalTheme } from "@/lib/catalog-handler"
 import { resolvePosterRenderConfig, resolveSeasonalTheme } from "@/lib/poster-config"
@@ -329,27 +328,6 @@ describe("poster cache identity (no cross-catalog contamination)", () => {
     const christmasLandscape = normalizePosterCacheParams(new URLSearchParams("theme=christmas&shape=landscape")).toString()
     expect(christmasLandscape).not.toBe(landscape)
     expect(christmasLandscape).not.toBe(plainLandscape)
-  })
-})
-
-describe("seasonal frame asset mapping (explicit theme+shape, no traversal)", () => {
-  it("maps each canonical theme+shape to its own user-supplied file", () => {
-    expect(seasonalFrameAssetPath("halloween", "poster")).toBe("public/seasonal-frames/halloween.svg")
-    expect(seasonalFrameAssetPath("christmas", "poster")).toBe("public/seasonal-frames/christmas.svg")
-    expect(seasonalFrameAssetPath("halloween", "landscape")).toBe("public/seasonal-frames/halloween landscape.svg")
-    expect(seasonalFrameAssetPath("christmas", "landscape")).toBe("public/seasonal-frames/christmas landscape.svg")
-  })
-
-  it("returns null for anything non-canonical (fail-closed, never a raw path)", () => {
-    expect(seasonalFrameAssetPath("easter", "poster")).toBeNull()
-    expect(seasonalFrameAssetPath("halloween", "square")).toBeNull()
-    expect(seasonalFrameAssetPath("", "")).toBeNull()
-    expect(seasonalFrameAssetPath(null, "poster")).toBeNull()
-    expect(seasonalFrameAssetPath("halloween", null)).toBeNull()
-    // Traversal attempts never resolve to a path.
-    expect(seasonalFrameAssetPath("../../etc/passwd", "poster")).toBeNull()
-    expect(seasonalFrameAssetPath("halloween", "../../etc")).toBeNull()
-    expect(seasonalFrameAssetPath("HALLOWEEN", "poster")).toBeNull()
   })
 })
 
