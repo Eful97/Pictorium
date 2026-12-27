@@ -7,7 +7,7 @@ import type { BadgeFont } from "./badge-styles"
 import { BADGE_FRAME_REGISTRY } from "./badge-frame"
 import { isAgeBadgeStyle, notchMaterialOf, resolveQualityGroupLayout, isMergedQualityStrip, DEFAULT_AGE_BADGE_STYLE, type AgeBadgeStyle, type QualityGroupLayout } from "./badge-styles"
 import { normalizeBadgeFont } from "./badge-svg-shared"
-import { ARTWORK_HEIGHT_FACTOR, artworkAssetSet, normalizeQualityTier, knockoutLogoGeometry, widePlateGeometry, DOLBY_PLATE_GLYPH_FACTOR, AV_PLATE_GLYPH_INSET_FACTOR, avMarkCapHeight, QUALITY_TIER_ICON_FILLS, tierAssetPlateGeometry, AV_COMBO_SHORT_LABEL, COLOR_MARK_GLYPH, COLOR_MARK_PLATE_BG, COLOR_MARK_PLATE_STROKE, GRADIENT_TIER_INK, avMarkGroupInkBox, avMarkInkBox, avPlateGlyphBox, gradientMarkStops, qualityBadgeIconPath, qualityIconReferenceWidth, qualityMarkAccent, type AvMarkInkBox, PREMIUM_COMBO_ACCENT, PREMIUM_PLATE_BG, PREMIUM_PLATE_STROKE, premiumAccentHex } from "./quality-badge-styles"
+import { ARTWORK_HEIGHT_FACTOR, artworkAssetSet, normalizeQualityTier, knockoutLogoGeometry, tierAssetColumnWidth, widePlateGeometry, DOLBY_PLATE_GLYPH_FACTOR, AV_PLATE_GLYPH_INSET_FACTOR, avMarkCapHeight, QUALITY_TIER_ICON_FILLS, tierAssetPlateGeometry, AV_COMBO_SHORT_LABEL, COLOR_MARK_GLYPH, COLOR_MARK_PLATE_BG, COLOR_MARK_PLATE_STROKE, GRADIENT_TIER_INK, avMarkGroupInkBox, avMarkInkBox, avPlateGlyphBox, gradientMarkStops, qualityBadgeIconPath, qualityIconReferenceWidth, qualityMarkAccent, type AvMarkInkBox, PREMIUM_COMBO_ACCENT, PREMIUM_PLATE_BG, PREMIUM_PLATE_STROKE, premiumAccentHex } from "./quality-badge-styles"
 import { isVideoFormat } from "./av-specs"
 import type { QualityBadgeStyle } from "./badge-styles"
 import { MAX_QUALITY_MARKS, QUALITY_MARK_IDS, isQualityMarkId, qualityMarkAspect, qualityMarkIconPath, qualityMarkLabel, qualityMarkMode } from "./quality-badge-pack"
@@ -888,7 +888,7 @@ export async function renderQualityBadgeGroup(
     if (!isPremium && !isColor) {
       return Math.max(1, buildQualityBadgeSvg("4K", markFs, "", "", !!topLight, markFont).w - TOP_SHADOW_PAD * 2)
     }
-    return qualityIconReferenceWidth(badgeBoxHeight(markFs))
+    return tierAssetColumnWidth(badgeBoxHeight(markFs), markFs)
   })()
   // -------------------------------------------------------------------
   // ISOLATED home frame (single source of the home geometry).
@@ -1299,6 +1299,9 @@ export async function renderQualityBadgeGroup(
       const tierKey = normalizeQualityTier(qualityText)
       const art = artSet && tierKey ? artSet.tier[tierKey] : null
       if (art) resBadge = await buildOpaqueMarkSvg(art.path, markRefWidth, art.aspect, artH)
+    } else if ((isColor || isPremium) && tierTargetW) {
+      // In a stack the tier is a plate as wide as the others; alone it stays the icon.
+      resBadge = buildAgeEmphasisSvg(qualityText, markFs, isColor ? "color" : "premium", topLight, markFont, tierTargetW)
     } else if (qualityIconPath) {
       resBadge = await buildQualityIconSvg(qualityIconPath, pw, topLight, undefined, null, isPremium ? PREMIUM_TIER_RECOLOR : undefined)
     }

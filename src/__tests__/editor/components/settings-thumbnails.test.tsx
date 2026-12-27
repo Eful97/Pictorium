@@ -113,7 +113,7 @@ describe("settings: pages of the episode thumbnails", () => {
     })
     await waitFor(() => expect(screen.getByTestId("thumbnail-provider-seriesgraph")).toBeEnabled())
     fireEvent.click(screen.getByTestId("thumbnail-provider-seriesgraph"))
-    expect(screen.queryByTestId("style-family-pill")).toBeNull()
+    await waitFor(() => expect(screen.queryByTestId("style-family-pill")).toBeNull())
     expect(screen.getByTestId("thumbnail-seriesgraph-credit")).toHaveAttribute("href", "https://seriesgraph.com/")
   })
 

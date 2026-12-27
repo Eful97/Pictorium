@@ -11,13 +11,14 @@ import type { WikidataResult } from "@/lib/awards"
 import type { ServerDefaults } from "@/lib/server-defaults"
 import type { NetworkLogoPosition } from "@/lib/types"
 import type { QualityAnchor } from "@/lib/badge-anchor"
+import { parseFallbackGeometry } from "@/lib/fallback-geometry"
 import type { BadgeGeometryReport } from "@/lib/badge-layout"
 
 async function darkPoster(): Promise<Buffer> {
   return sharp({ create: { width: STD_W, height: STD_H, channels: 3, background: "#101010" } }).jpeg().toBuffer()
 }
 
-interface Opts { quality?: string | null; network?: boolean; netPos?: NetworkLogoPosition; qualityAnchor?: QualityAnchor }
+interface Opts { quality?: string | null; network?: boolean; netPos?: NetworkLogoPosition; qualityAnchor?: QualityAnchor; fallbackGeometry?: string }
 
 async function render(o: Opts, geoOut?: { geo: BadgeGeometryReport | null }): Promise<Buffer> {
   const network = o.network === true
@@ -50,6 +51,7 @@ async function render(o: Opts, geoOut?: { geo: BadgeGeometryReport | null }): Pr
     quality: o.quality ?? null,
     ...(o.netPos !== undefined ? { networkLogoPosition: o.netPos } : {}),
     ...(o.qualityAnchor !== undefined ? { qualityAnchor: o.qualityAnchor } : {}),
+    ...(o.fallbackGeometry !== undefined ? { fallbackGeometry: parseFallbackGeometry(o.fallbackGeometry) } : {}),
     onBadgeGeometry: (g: BadgeGeometryReport) => { if (geoOut) geoOut.geo = g },
   })
 }
@@ -133,5 +135,16 @@ describe("network position tl/tr (Standard render)", () => {
     // ...e il network non si sposta per la qualità.
     expect(geoRect(bothGeo.geo, "network")).toEqual(geoRect(netGeo.geo, "network"))
     expect(await diffMass(both, await render({ quality: null }), ...RIGHT)).toBeGreaterThan(300)
+  })
+
+  it("fuori classifica qualità e network vanno dove dice la geometria di quei titoli", async () => {
+    const at = async (fallbackGeometry: string) => {
+      const out: { geo: BadgeGeometryReport | null } = { geo: null }
+      await render({ quality: "4K", network: true, netPos: "tl", qualityAnchor: "tr", fallbackGeometry }, out)
+      return { q: geoRect(out.geo, "quality"), n: geoRect(out.geo, "network") }
+    }
+    const [base, moved] = [await at(""), await at("q:100,-40,60;n:100,30,20")]
+    expect([moved.q.left - base.q.left, moved.q.top - base.q.top]).toEqual([-40, 60])
+    expect([moved.n.left - base.n.left, moved.n.top - base.n.top]).toEqual([30, 20])
   })
 })

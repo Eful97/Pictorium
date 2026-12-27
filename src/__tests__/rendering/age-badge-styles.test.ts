@@ -66,6 +66,7 @@ import {
   premiumAccentHex,
   qualityBadgeIconPath,
   qualityIconReferenceWidth,
+  tierAssetColumnWidth,
 } from "@/lib/quality-badge-styles"
 import { FORMAT_ICON_PATHS } from "@/lib/av-specs"
 import { BADGE_ITEM_QUALITY_AGE, BADGE_ITEM_QUALITY_TIER, qualityFormatItemId } from "@/lib/badge-item-transforms"
@@ -94,7 +95,7 @@ function columnWidth(style: (typeof STACK_STYLES)[number], fs: number): number {
   if (style === "knockout") return buildQualityKnockoutSvg("4K", fs, "inter").w - PAD * 2
   if (style === "standard") return buildQualityBadgeSvg("4K", fs, "", "", false, "inter").w - PAD * 2
   if (style === "mono") return buildAgeEmphasisSvg("4K", fs, "mono", false, "inter").w - PAD * 2
-  return qualityIconReferenceWidth(badgeBoxHeight(fs))
+  return tierAssetColumnWidth(badgeBoxHeight(fs), fs)
 }
 
 /** Pixel stats for an opaque hex tint (and its absence). */
@@ -378,10 +379,9 @@ describe("common visible column geometry (tier / age / A/V)", () => {
       ])
       // Formats stay pinned to the canonical 4K column; tier/age keep their OWN
       // natural width (decoupled: siblings no longer resize them).
-      // (Dolby plates and `knockout` logo tags are wider: quality-badge-styles.)
-      const wide = (id: string) => style === "knockout" || ((style === "color" || style === "premium") && id === qualityFormatItemId("dv"))
-      for (const item of group!.items.slice(2)) {
-        if (wide(item.id)) expect(item.w - PAD * 2, `${tag}/${item.id} wider`).toBeGreaterThanOrEqual(refW)
+      // (`knockout` logo tags are wider: quality-badge-styles.)
+      for (const item of group!.items.slice(style === "color" || style === "premium" ? 0 : 2)) {
+        if (style === "knockout") expect(item.w - PAD * 2, `${tag}/${item.id} wider`).toBeGreaterThanOrEqual(refW)
         else expect(item.w - PAD * 2, `${tag}/${item.id} visible width`).toBe(refW)
       }
       expect(group!.w, `${tag} column width`).toBeGreaterThan(0)

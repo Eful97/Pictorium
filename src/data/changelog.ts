@@ -38,6 +38,8 @@ export const CHANGELOG: ChangelogRelease[] = [
       { type: "feature", text: "In Settings, badge styles, layouts, networks and rating sources are now chosen from pictures. Every size and position has a slider and a value you can type, and a double click brings it back to the default" },
       { type: "feature", text: "Settings search now also finds the single parts of the episode thumbnails" },
       { type: "feature", text: "New Install Hub: pick your app, see a live preview of what it will receive and copy the link in one place" },
+      { type: "fix", text: "The Color and Premium quality badges are now all as wide as the Dolby Vision and Atmos one" },
+      { type: "fix", text: "On titles outside the rankings, the quality badge and the network logo now stay where you move them" },
       { type: "fix", text: "In Stremio, posters from the Pictorium addon now show the new chart position as soon as the catalog reloads, without clearing the cache. Only the posters whose position changed are downloaded again" },
       { type: "fix", text: "With Docker Compose, the settings listed in the configuration guide now work from the .env file. Many were ignored before, such as the Fanart.tv key, Trakt and the default badge styles. To get this, download the new docker-compose.yml too, and check your .env: settings that had no effect until now will start to apply" },
       { type: "fix", text: "Your API keys no longer appear in web addresses when the app loads the chart position or the Stremio preview, and keys, tokens and passwords are now hidden in the addresses written to the server logs" },
