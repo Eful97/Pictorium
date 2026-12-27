@@ -1274,6 +1274,8 @@
   "ui.hostedByGuide": "przewodnik po darmowych dodatkach",
   "ui.hostedByGuideLine": "Nowy w Stremio? Sprawdź {guide}.",
   "ui.hostedByMinimize": "Minimalizuj do ikony",
+  "ui.titleLang": "Język tytułu na plakatach",
+  "ui.titleLangHint": "Język logotypów z tytułem i plakatów z nadrukowanym tytułem. Gatunki i odznaki pozostają w Twoim języku.",
   "ui.dateFormat": "Format daty premiery",
   "ui.dateFormatHint": "Sposób wyświetlania daty w odznace Upcoming.",
   "ui.imageQuality": "Image quality",

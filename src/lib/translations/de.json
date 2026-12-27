@@ -1274,6 +1274,8 @@
   "ui.hostedByGuide": "Anleitung zu kostenlosen Addons",
   "ui.hostedByGuideLine": "Neu bei Stremio? Schau dir die {guide} an.",
   "ui.hostedByMinimize": "Auf Symbol verkleinern",
+  "ui.titleLang": "Titelsprache auf Postern",
+  "ui.titleLangHint": "Sprache der Titellogos und der Poster mit aufgedrucktem Titel. Genres und Badges bleiben in deiner Sprache.",
   "ui.dateFormat": "Format des Erscheinungsdatums",
   "ui.dateFormatHint": "Wie das Datum im Badge „Demnächst“ angezeigt wird.",
   "ui.imageQuality": "Image quality",

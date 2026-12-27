@@ -148,6 +148,7 @@ export function buildStremioPosterUrl(input: BuildStremioPosterUrlInput): URL {
     user: input.user,
     region: input.region ?? sd.region,
     lang: input.lang || "it",
+    titleLang: sd.titleLang,
     // URL compatti senza token stateless: il tuning numerico si risolve
     // server-side (mapping > defaults dello spazio). Con `config` resta
     // esplicito (il token perderebbe contro query assente). I template

@@ -1274,6 +1274,8 @@
   "ui.hostedByGuide": "gratis addongids",
   "ui.hostedByGuideLine": "Nieuw bij Stremio? Bekijk de {guide}.",
   "ui.hostedByMinimize": "Minimaliseren naar pictogram",
+  "ui.titleLang": "Taal van de titel op posters",
+  "ui.titleLangHint": "Taal van de titellogo's en van posters met een gedrukte titel. Genres en badges blijven in je eigen taal.",
   "ui.dateFormat": "Opmaak releasedatum",
   "ui.dateFormatHint": "Hoe de datum in de badge Upcoming wordt getoond.",
   "ui.imageQuality": "Image quality",

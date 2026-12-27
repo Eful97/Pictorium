@@ -51,6 +51,7 @@ export const SETTINGS_SEARCH_INDEX: ReadonlyArray<{ key: string; tab: SettingsTa
   { key: "ui.chooseLanguage", tab: "prefs" },
   { key: "ui.region", tab: "prefs" },
   { key: "ui.preRegion2Label", tab: "prefs" },
+  { key: "ui.titleLang", tab: "prefs" },
   { key: "ui.dateFormat", tab: "prefs" },
   { key: "ui.episodeMetadataSource", tab: "prefs" },
   { key: "ui.episodeThumbnails", tab: "prefs" },

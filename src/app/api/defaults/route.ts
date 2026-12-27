@@ -255,6 +255,8 @@ const defaultsSchema = z.object({
   region: z.string().max(32).optional(),
   // UI language (sanitized at read via isSupportedUiLang, like `region`).
   lang: z.string().max(8).optional(),
+  // Title artwork language: UI code or `auto` (sanitized at read via parseTitleLang).
+  titleLang: z.string().max(8).optional(),
   dateFormat: z.enum(["locale", "dmy", "mdy", "iso"]).optional(),
   // Qualità immagini (Preferenze): salvata sempre, applicata solo se
   // PICTORIUM_IMAGE_QUALITY_OPTION=1 su istanza privata.

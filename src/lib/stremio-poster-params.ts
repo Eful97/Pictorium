@@ -19,6 +19,7 @@ import type { PosterShape, PosterLayout, PosterFreshScope, PosterOtherLayout } f
 import type { QualityGroupLayout } from "@/lib/badge-styles"
 import { isPosterLayout, isPosterOtherLayout } from "@/lib/types"
 import type { DateFormat } from "@/lib/release-badge"
+import { TITLE_LANG_AUTO, parseTitleLang } from "@/lib/title-language"
 
 export interface StremioPosterParamsInput {
   // NOTA SICUREZZA (M2): niente chiavi qui. Questo builder serve URL poster
@@ -35,6 +36,8 @@ export interface StremioPosterParamsInput {
    */
   readonly rankBuster?: number | string | null
   readonly lang?: string | null
+  /** Title artwork language; emitted only when chosen (`auto`/absent = same as `lang`). */
+  readonly titleLang?: string | null
   readonly globalBadges?: boolean
   readonly rankingBadges?: boolean
   /** Componenti del badge genere/rating: `false` disabilita quel componente. */
@@ -620,6 +623,8 @@ export function buildStremioPosterSearchParams(input: StremioPosterParamsInput):
   // ("row"); absent = stacked keeps legacy URLs byte-identical.
   if (input.qualityGroupLayout === "row") params.set("qgl", "row")
   params.set("lang", input.lang || "it")
+  const titleLang = parseTitleLang(input.titleLang)
+  if (titleLang && titleLang !== TITLE_LANG_AUTO) params.set("tlang", titleLang)
   if (!blurEnabled) params.set("be", "0")
   if (input.logoShadow) params.set("lsh", "1")
   // compactTuning: solo stile ad alta cardinalità omesso (vedi sopra) — il

@@ -617,6 +617,8 @@ export interface PosterEditorCtx {
   defaultRegion: string
   setDefaultRegion: (v: string | ((prev: string) => string)) => void
   /** Formato data badge "in uscita" (default `locale` = segue la lingua). */
+  defaultTitleLang: string
+  setDefaultTitleLang: (v: string | ((prev: string) => string)) => void
   defaultDateFormat: DateFormat
   setDefaultDateFormat: (v: DateFormat | ((prev: DateFormat) => DateFormat)) => void
   /** Qualità immagini per forma (solo istanze private con l'opzione abilitata). */

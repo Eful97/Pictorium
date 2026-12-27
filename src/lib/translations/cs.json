@@ -1274,6 +1274,8 @@
   "ui.hostedByGuide": "průvodce bezplatnými addony",
   "ui.hostedByGuideLine": "Nový ve Stremiu? Podívej se do {guide}.",
   "ui.hostedByMinimize": "Minimalizovat na ikonu",
+  "ui.titleLang": "Jazyk názvu na plakátech",
+  "ui.titleLangHint": "Jazyk log s názvem a plakátů s vytištěným názvem. Žánry a odznaky zůstanou ve tvém jazyce.",
   "ui.dateFormat": "Formát data vydání",
   "ui.dateFormatHint": "Jak se datum zobrazí v odznaku Připravované.",
   "ui.imageQuality": "Image quality",

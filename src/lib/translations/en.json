@@ -1334,6 +1334,8 @@
   "ui.hostedByGuide": "free addons guide",
   "ui.hostedByGuideLine": "New to Stremio? Check the {guide}.",
   "ui.hostedByMinimize": "Minimize to icon",
+  "ui.titleLang": "Title language on posters",
+  "ui.titleLangHint": "Language of the title logos and of posters with a printed title. Genres and badges stay in your language.",
   "ui.dateFormat": "Release date format",
   "ui.dateFormatHint": "How the date shows in the Upcoming badge.",
   "ui.imageQuality": "Image quality",

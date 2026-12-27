@@ -93,6 +93,7 @@ const RENDER_FILES = [
   "src/lib/logo-layout.ts",
   "src/lib/badge-anchor.ts",
   "src/lib/logo-selection.ts",
+  "src/lib/title-language.ts",
   "src/lib/multi-rating-renderer.ts",
   "src/lib/network-files.ts",
   "src/lib/network-icon.ts",

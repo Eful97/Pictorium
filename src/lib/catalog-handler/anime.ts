@@ -10,7 +10,7 @@ import type { BranchContext, BranchResult } from "./branch"
 
 // Cataloghi `pictorium-anime*`.
 export async function animeCatalog(ctx: BranchContext): Promise<Response | BranchResult> {
-  const { extra, stType, catalogId, apiKey, tmdbLang, posterCtx, chartPin } = ctx
+  const { extra, stType, catalogId, apiKey, tmdbLang, titleLang, posterCtx, chartPin } = ctx
   let metas: StremioMeta[] = []
   let servedCanonical = false
   // Legacy slot (Task F correction c2): anime ids are movie|series-only
@@ -83,7 +83,7 @@ export async function animeCatalog(ctx: BranchContext): Promise<Response | Branc
       item.imdb ? Promise.resolve(item.imdb) : (appendedImdb ?? resolveImdbId(mediaType, tmdbId, apiKey, CATALOG_TMDB_TIMEOUT_MS)),
       rowLogoSuppressed(posterAndShape.posterShape, posterAndShape.landscapePoster) || !apiKey
         ? Promise.resolve(undefined)
-        : catalogLogo(mediaType, tmdbId, apiKey, tmdbLang),
+        : catalogLogo(mediaType, tmdbId, apiKey, titleLang),
     ])
     const { poster, banner, landscapePoster, posterShape } = posterAndShape
     const background = catalogBackground(d?.backdrop_path ?? null)

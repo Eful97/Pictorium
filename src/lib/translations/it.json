@@ -1334,6 +1334,8 @@
   "ui.hostedByGuide": "guida gratuita agli addon",
   "ui.hostedByGuideLine": "Nuovo di Stremio? Dai un'occhiata alla {guide}.",
   "ui.hostedByMinimize": "Riduci a icona",
+  "ui.titleLang": "Lingua del titolo sulle locandine",
+  "ui.titleLangHint": "Lingua dei loghi del titolo e delle locandine con il titolo stampato. Generi e badge restano nella tua lingua.",
   "ui.dateFormat": "Formato data di uscita",
   "ui.dateFormatHint": "Come mostrare la data nel badge In uscita.",
   "ui.imageQuality": "Qualità immagini",

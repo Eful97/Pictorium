@@ -53,6 +53,7 @@ type FieldUpdater<T> = T | ((prev: T) => T)
 /** Keys that describe the user's locale/provider setup, not the poster look: kept by the global reset. */
 const FACTORY_RESET_KEEP: ReadonlySet<string> = new Set([
   "defaultRegion",
+  "defaultTitleLang",
   "defaultDateFormat",
   "defaultEpisodeMetadataSource",
   "defaultPlotSource",
@@ -814,6 +815,7 @@ export function useSettingsSession(): SettingsSessionResult {
       setDefaultPosterShape: makeSimpleSetter(updateSession, "defaultPosterShape"),
       setDefaultLogoAlign: makeSimpleSetter(updateSession, "defaultLogoAlign"),
       setDefaultRegion: makeSimpleSetter(updateSession, "defaultRegion"),
+      setDefaultTitleLang: makeSimpleSetter(updateSession, "defaultTitleLang"),
       setDefaultDateFormat: makeSimpleSetter(updateSession, "defaultDateFormat"),
       setDefaultImageQualityPortrait: makeSimpleSetter(updateSession, "defaultImageQualityPortrait"),
       setDefaultImageQualityLandscape: makeSimpleSetter(updateSession, "defaultImageQualityLandscape"),

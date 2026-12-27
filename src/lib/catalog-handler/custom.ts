@@ -20,7 +20,7 @@ const CATALOG_CUSTOM_BUDGET_MS = 10000
 
 // Liste custom: addon Stremio importati e liste provider (MDBList, Trakt, TVDB, ...).
 export async function customCatalog(ctx: BranchContext): Promise<Response | BranchResult> {
-  const { req, extra, stType, catalogId, scopedUser, configParam, apiKey, mdblistKey, tvdbKey, userConfig, tmdbLang, posterCtx, rankingSource, traktUnfencedPrivate } = ctx
+  const { req, extra, stType, catalogId, scopedUser, configParam, apiKey, mdblistKey, tvdbKey, userConfig, tmdbLang, titleLang, posterCtx, rankingSource, traktUnfencedPrivate } = ctx
   let metas: StremioMeta[] = []
   let isAddonCatalog = false
   let isCustomGenreFiltered = false
@@ -124,7 +124,7 @@ export async function customCatalog(ctx: BranchContext): Promise<Response | Bran
         const logo = rowLogoSuppressed(posterAndShape.posterShape, posterAndShape.landscapePoster)
           ? undefined
           : await (apiKey
-            ? catalogLogo(stType === "movie" ? "movie" : "tv", tmdbId, apiKey, tmdbLang).catch(() => undefined)
+            ? catalogLogo(stType === "movie" ? "movie" : "tv", tmdbId, apiKey, titleLang).catch(() => undefined)
             : Promise.resolve(undefined))
         return {
           ...base,
@@ -345,7 +345,7 @@ export async function customCatalog(ctx: BranchContext): Promise<Response | Bran
         r.imdb ? Promise.resolve(r.imdb) : (appendedImdb ?? resolveImdbId(stType === "movie" ? "movie" : "tv", r.tmdbId, apiKey, CATALOG_TMDB_TIMEOUT_MS, enrichSignal)),
         rowLogoSuppressed(posterAndShape.posterShape, posterAndShape.landscapePoster)
           ? Promise.resolve(undefined)
-          : (apiKey ? catalogLogo(stType === "movie" ? "movie" : "tv", r.tmdbId, apiKey, tmdbLang, customBudgetSignal) : Promise.resolve(undefined)),
+          : (apiKey ? catalogLogo(stType === "movie" ? "movie" : "tv", r.tmdbId, apiKey, titleLang, customBudgetSignal) : Promise.resolve(undefined)),
       ])
       const { poster, banner, landscapePoster, posterShape } = posterAndShape
       const background = catalogBackground(r.backdropPath)

@@ -111,7 +111,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<RouteP
   // (request-context.ts, nessuna rete oltre allo storage).
   const {
     mapping, sd, portraitBackdropFallback, autoWordmarkEnabled, canonicalQuality, canonicalLang,
-    posterRegion, rotationSelectedLang, earlyLandscape, earlyEffSd, isRotating,
+    canonicalTitleLang, titleLang, posterRegion, rotationSelectedLang, earlyLandscape, earlyEffSd, isRotating,
   } = await loadPosterRequestContext(req, admission)
 
   // 2. Cache key
@@ -166,6 +166,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<RouteP
     earlyLandscape,
     canonicalQuality,
     canonicalLang,
+    canonicalTitleLang,
     effMdblistKey,
     effSimklKey,
     effOmdbKey,
@@ -462,7 +463,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<RouteP
   // 4b. Rami di risoluzione (resolve-sources.ts): query > mapping > automatico.
   const sourceCtx: SourceResolutionContext = {
     req, hardenedParams, mediaType, tmdbId, mapping, earlyEffMapping, sd, configOverride, configToken,
-    posterRegion, canonicalLang, isLandscape, autoWordmarkEnabled, portraitBackdropFallback,
+    posterRegion, canonicalLang, titleLang, isLandscape, autoWordmarkEnabled, portraitBackdropFallback,
     dynamicDayBucket, dynamicRotationIncludeNonClean, dynamicRotationIncludeOriginal, effTmdbKey, effMdblistKey, effSimklKey, effOmdbKey,
     reqRatingSources, renderAbort, queryPoster, queryLogo, queryBackdrop,
     queryPortraitBase, queryGenre, queryVote,

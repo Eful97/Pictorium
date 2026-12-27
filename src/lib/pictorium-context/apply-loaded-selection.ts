@@ -67,7 +67,8 @@ export interface ApplyLoadedSelectionImplInputs {
   details: { original_language: string; title?: string | null; name?: string | null; }
   item: SearchResult
   landscapeDefaults: LandscapeServerDefaults
-  lang: string
+  /** Language of the title artwork (logos and printed-title posters). */
+  titleLang: string
   logoScaleDefaultFor: (shape: string) => number | null
   mappingOverride: Mapping | null | undefined
   mappingsMap: Map<string, Mapping>
@@ -121,7 +122,7 @@ export function applyLoadedSelectionImpl(ed: ApplyLoadedSelectionImplEditor, p: 
     setThumbnailRotationOverride,
     setTopBadgeAnchor,
   } = ed
-  const { applyFreshLandscapeDefaults, data, details, item, landscapeDefaults, lang, logoScaleDefaultFor, mappingOverride, mappingsMap, navigation, openShapeOverride, savedRecord, setTitleOrigLang, skipDefaultsSync } = p
+  const { applyFreshLandscapeDefaults, data, details, item, landscapeDefaults, titleLang, logoScaleDefaultFor, mappingOverride, mappingsMap, navigation, openShapeOverride, savedRecord, setTitleOrigLang, skipDefaultsSync } = p
   const itemType = item.media_type
   const itemId = item.id
   setTitleOrigLang(details.original_language ?? null)
@@ -185,7 +186,7 @@ export function applyLoadedSelectionImpl(ed: ApplyLoadedSelectionImplEditor, p: 
     // counts as non-clean: never auto-logo over baked-in text (legacy-
     // ambiguous null and generic custom URLs stay clean-eligible as before).
     } else if (!openShapeEff?.logoDisabled && (customFile ? (isTvdbArtworkUrl(customFile) ? previewLang === null : true) : ((foundPoster ? foundPoster.iso_639_1 === null : previewLang === null) || openShape === "landscape"))) {
-      const autoLogo = autoLogoSelection(data.logos || [], lang, details.original_language, `${itemType}/${itemId}`)
+      const autoLogo = autoLogoSelection(data.logos || [], titleLang, details.original_language, `${itemType}/${itemId}`)
       if (autoLogo) {
         navigation.setSelectedLogo({ file_path: autoLogo.file_path, iso_639_1: autoLogo.iso_639_1, vote_average: 0, width: autoLogo.width, height: autoLogo.height })
         setLogoAutoSelected(true)
@@ -266,7 +267,7 @@ export function applyLoadedSelectionImpl(ed: ApplyLoadedSelectionImplEditor, p: 
     setEpisodeThumbnailStills(sanitizeEpisodeThumbnailStills(savedRecord?.episodeThumbnailStills) ?? {})
     setThumbnailRotationOverride(savedRecord?.thumbnailRotation ?? null)
     const clean = data.posters?.find((p: TMDBImage) => p.iso_639_1 === null)
-    const langPoster = data.posters?.find((p: TMDBImage) => p.iso_639_1 === lang)
+    const langPoster = data.posters?.find((p: TMDBImage) => p.iso_639_1 === titleLang)
     const firstPoster = data.posters?.[0]
     // Con "disattiva clean" si salta il ramo clean+logo e si usa la catena
     // lingua -> en -> originale -> primo non-clean -> NIENTE (badge invariati,
@@ -278,7 +279,7 @@ export function applyLoadedSelectionImpl(ed: ApplyLoadedSelectionImplEditor, p: 
       : undefined
     let chosenPoster: TMDBImage | null = null
     if (clean && !defaultDisableCleanPosters) {
-      const autoLogo = autoLogoSelection(data.logos || [], lang, details.original_language, `${itemType}/${itemId}`)
+      const autoLogo = autoLogoSelection(data.logos || [], titleLang, details.original_language, `${itemType}/${itemId}`)
       if (autoLogo) {
         chosenPoster = clean
         navigation.setPreviewPoster({ file_path: clean.file_path, iso_639_1: null, vote_average: 0, width: 0, height: 0 })
@@ -324,9 +325,9 @@ export function applyLoadedSelectionImpl(ed: ApplyLoadedSelectionImplEditor, p: 
       // l'ultimo anello prima del vuoto; `firstPoster` non è mai usato perché
       // può essere un clean. Nessuna selezione = preview senza base (il
       // server risponde 404/percorso no-base, mai un clean).
-      const enPoster = lang !== "en" ? data.posters?.find((p: TMDBImage) => p.iso_639_1 === "en") : undefined
+      const enPoster = titleLang !== "en" ? data.posters?.find((p: TMDBImage) => p.iso_639_1 === "en") : undefined
       const origLang = details.original_language
-      const origPoster = origLang && origLang !== lang && origLang !== "en"
+      const origPoster = origLang && origLang !== titleLang && origLang !== "en"
         ? data.posters?.find((p: TMDBImage) => p.iso_639_1 === origLang)
         : undefined
       const fallbackPoster = langPoster || enPoster || origPoster || firstNonClean
@@ -336,7 +337,7 @@ export function applyLoadedSelectionImpl(ed: ApplyLoadedSelectionImplEditor, p: 
       }
     } else if (langPoster) {
       chosenPoster = langPoster
-      navigation.setPreviewPoster({ file_path: langPoster.file_path, iso_639_1: lang, vote_average: 0, width: 0, height: 0 })
+      navigation.setPreviewPoster({ file_path: langPoster.file_path, iso_639_1: titleLang, vote_average: 0, width: 0, height: 0 })
     } else {
       const origPoster = details.original_language ? data.posters?.find((p: TMDBImage) => p.iso_639_1 === details.original_language) : undefined
       const fallbackPoster = origPoster || firstNonClean || firstPoster
@@ -349,7 +350,7 @@ export function applyLoadedSelectionImpl(ed: ApplyLoadedSelectionImplEditor, p: 
     // si auto-seleziona comunque (la base è il backdrop, senza testo). In
     // portrait invariato: niente auto-logo senza clean.
     if ((!clean || defaultDisableCleanPosters) && openShape === "landscape" && (data.logos?.length ?? 0) > 0) {
-      const autoLogo = autoLogoSelection(data.logos || [], lang, details.original_language, `${itemType}/${itemId}`)
+      const autoLogo = autoLogoSelection(data.logos || [], titleLang, details.original_language, `${itemType}/${itemId}`)
       if (autoLogo) {
         navigation.setSelectedLogo({ file_path: autoLogo.file_path, iso_639_1: autoLogo.iso_639_1, vote_average: 0, width: autoLogo.width, height: autoLogo.height })
         setLogoAutoSelected(true)

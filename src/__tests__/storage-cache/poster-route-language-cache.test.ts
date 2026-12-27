@@ -7,6 +7,7 @@ import { getDetails, getDetailsWithExternalIds, getImages, getExternalIds } from
 import { fetchAggregatedRating } from "@/lib/ratings"
 import { cacheClear } from "@/lib/cache"
 import { __resetTMDBSessionCache } from "@/lib/tmdb-session-cache"
+import { getServerDefaults, getServerDefaultsChecked } from "@/lib/server-defaults"
 
 vi.mock("@/lib/custom-rating", async (importOriginal) => ({
   ...await importOriginal<typeof import("@/lib/custom-rating")>(),
@@ -405,5 +406,87 @@ describe("quality/lang canonical values: cache key and render never diverge", ()
     const it = await render("&lang=it")
     expect((await getDebug(`${BASE}&lang=it&debug=1`)).logoSelection.requestedLang).toBe("it")
     expect(it.headers.get("etag")).not.toBe(fr.headers.get("etag"))
+  })
+})
+
+/** Every requested language has its own logo; optionally only printed-title posters. */
+function multiLangImages(languages: string, id: number, clean = true) {
+  const langs = languages.split(",").filter((l) => l !== "null")
+  const image = { vote_average: 0, vote_count: 0, width: 400, height: 200, aspect_ratio: 2 }
+  return {
+    id,
+    posters: clean
+      ? [{ ...image, file_path: "/clean.jpg", iso_639_1: null, width: 500, height: 750 }]
+      : langs.map((l) => ({ ...image, file_path: `/poster-${l}.jpg`, iso_639_1: l, width: 500, height: 750 })),
+    logos: langs.map((l) => ({ ...image, file_path: `/logo-${l}.png`, iso_639_1: l })),
+    backdrops: [],
+  }
+}
+
+describe("GET /api/poster title language (tlang)", () => {
+  beforeEach(async () => {
+    mockedGetDetailsWithExternalIds.mockClear()
+    mockedGetImages.mockReset().mockImplementation(async (_type, id, languages = "en,null") => multiLangImages(languages, id) as never)
+    vi.mocked(fetchAggregatedRating).mockReset().mockResolvedValue(null)
+    vi.mocked(getAll).mockResolvedValue([])
+    vi.mocked(getById).mockResolvedValue(null)
+    vi.mocked(getImdbAlias).mockResolvedValue(null)
+    vi.mocked(getExternalIds).mockResolvedValue({ imdb_id: null })
+    cacheClear()
+    __resetTMDBSessionCache()
+    const poster = await imageBuffer()
+    vi.spyOn(globalThis, "fetch").mockImplementation(async () => new Response(new Uint8Array(poster), {
+      headers: { "content-type": "image/png" },
+    }))
+  })
+
+  afterEach(() => {
+    cacheClear()
+    __resetTMDBSessionCache()
+    vi.restoreAllMocks()
+    vi.mocked(getServerDefaultsChecked).mockImplementation(async () => getServerDefaults())
+  })
+
+  it("without a choice the title follows the poster language", async () => {
+    const body = await getDebug(autoUrl(880, "it"))
+    expect(body.images.logo).toBe("/logo-it.png")
+    expect(mockedGetImages.mock.calls[0]?.[2]).toBe("it,en,null")
+  })
+
+  it("the title uses its own language while labels keep the poster language", async () => {
+    const body = await getDebug(`${autoUrl(881, "it")}&tlang=fr`)
+    expect(body.images.logo).toBe("/logo-fr.png")
+    expect(body.logoSelection.requestedLang).toBe("fr")
+    expect(body.genre.name).toBe("Dramma")
+    expect(mockedGetImages.mock.calls[0]?.[2]).toBe("it,en,fr,null")
+  })
+
+  it("an English title needs no extra image language", async () => {
+    const body = await getDebug(`${autoUrl(882, "it")}&tlang=en`)
+    expect(body.images.logo).toBe("/logo-en.png")
+    expect(mockedGetImages.mock.calls[0]?.[2]).toBe("it,en,null")
+  })
+
+  it("a poster with a printed title follows the title language too", async () => {
+    mockedGetImages.mockImplementation(async (_type, id, languages = "en,null") => multiLangImages(languages, id, false) as never)
+    expect((await getDebug(`${autoUrl(883, "it")}&tlang=en`)).images.poster).toBe("/poster-en.jpg")
+    expect((await getDebug(autoUrl(883, "it"))).images.poster).toBe("/poster-it.jpg")
+  })
+
+  it("the saved choice applies without a parameter, and tlang=auto overrides it", async () => {
+    vi.mocked(getServerDefaultsChecked).mockImplementation(async () => ({ ...getServerDefaults(), titleLang: "en" }))
+    expect((await getDebug(autoUrl(884, "it"))).images.logo).toBe("/logo-en.png")
+    expect((await getDebug(`${autoUrl(884, "it")}&tlang=auto`)).images.logo).toBe("/logo-it.png")
+  })
+
+  it("never reuses images fetched for another title language", async () => {
+    expect((await getDebug(`${autoUrl(885, "it")}&tlang=fr`)).images.logo).toBe("/logo-fr.png")
+    expect((await getDebug(autoUrl(885, "it"))).images.logo).toBe("/logo-it.png")
+    expect((await getDebug(`${autoUrl(885, "it")}&tlang=de`)).images.logo).toBe("/logo-de.png")
+    expect(mockedGetImages.mock.calls.map((c) => c[2])).toEqual(["it,en,fr,null", "it,en,null", "it,en,de,null"])
+  })
+
+  it("an unknown value behaves like no parameter", async () => {
+    expect((await getDebug(`${autoUrl(886, "it")}&tlang=zz`)).images.logo).toBe("/logo-it.png")
   })
 })

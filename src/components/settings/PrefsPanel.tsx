@@ -8,6 +8,7 @@ import { Toggle } from "@/components/Toggle"
 import { RatingSourceIcon } from "@/components/RatingSourceIcon"
 import { ThemeToggle } from "@/components/ThemeToggle"
 import { CHART_REGIONS, GLOBAL_REGION_CODE, REGIONS } from "@/lib/regions"
+import { TITLE_LANG_AUTO } from "@/lib/title-language"
 import { UI_LANGUAGES } from "@/lib/utils"
 import { RequiresSaveBadge } from "@/components/settings/RequiresSaveBadge"
 import { ImmediateBadge } from "@/components/settings/ImmediateBadge"
@@ -90,6 +91,24 @@ export function PrefsPanel({ active }: { active: boolean }) {
             </select>
           </div>
           <div className="flex items-center justify-between gap-3">
+            <span className="text-zinc-200 text-xs sm:text-sm font-medium">{t("ui.titleLang")}<RequiresSaveBadge /></span>
+            <select
+              value={ed.defaultTitleLang}
+              onChange={(e) => {
+                ed.setDefaultTitleLang(e.target.value)
+              }}
+              aria-label={t("ui.titleLang")}
+              className="max-w-[210px] truncate px-3 py-2 min-h-[40px] rounded-xl text-xs sm:text-sm font-medium bg-white/5 text-zinc-100 border border-white/10 hover:bg-white/10 focus:outline-none focus:border-accent-orange/50 cursor-pointer touch-manipulation"
+            >
+              <option value={TITLE_LANG_AUTO} className="bg-zinc-900 text-zinc-100">{t("ui.dateFormatLocale")}</option>
+              {UI_LANGUAGES.map((l) => (
+                <option key={l.code} value={l.code} className="bg-zinc-900 text-zinc-100">
+                  {l.flag} {l.name}
+                </option>
+              ))}
+            </select>
+          </div>
+          <div className="flex items-center justify-between gap-3">
             <span className="text-zinc-200 text-xs sm:text-sm font-medium">{t("ui.region")}<RequiresSaveBadge /></span>
             <select
               value={ed.defaultRegion}
@@ -142,6 +161,7 @@ export function PrefsPanel({ active }: { active: boolean }) {
           </div>
         </div>
         <div className="space-y-1.5 pt-1 border-t border-white/[0.04]">
+          <p className="text-xs text-zinc-400 leading-relaxed">{t("ui.titleLangHint")}</p>
           <p className="text-xs text-zinc-400 leading-relaxed">{t("ui.regionHint")}</p>
           <p className="text-xs text-zinc-400 leading-relaxed">{t("ui.preRegion2Hint")}</p>
           <p className="text-xs text-zinc-400 leading-relaxed">{t("ui.dateFormatHint")}</p>

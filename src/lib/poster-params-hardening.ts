@@ -150,7 +150,7 @@ export function isPreviewDowngraded(input: PreviewDowngradeInput): boolean {
 export const POSTER_CACHE_ALLOWLIST: ReadonlySet<string> = new Set([
   // Schema query (bound R1).
   "extra", "label", "title", "genreName", "genreName2", "poster", "logo", "backdrop",
-  "quality", "formats", "qmin", "lang", "rsrc", "rw", "sash", "dct", "dnet", "imdbId", "wikidata_id",
+  "quality", "formats", "qmin", "lang", "tlang", "rsrc", "rw", "sash", "dct", "dnet", "imdbId", "wikidata_id",
   "rank", "animerank", "scale", "ox", "oy",
   ...Object.values(BADGE_GEOMETRY_QUERY),
   // Per-ITEM badge transforms (single rating pill / single quality-AV mark,

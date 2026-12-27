@@ -6,6 +6,7 @@ import { useT } from "@/lib/contexts/TranslationContext"
 import { usePosterEditor } from "@/lib/contexts/PosterEditorContext"
 import type { Mapping } from "@/lib/types"
 import { selectBestLogo } from "@/lib/logo-selection"
+import { resolveTitleLang } from "@/lib/title-language"
 import { isCustomPosterUrl } from "@/lib/utils"
 
 /** Selezioni automatiche al cambio formato: sfondo in orizzontale, logo su base pulita. */
@@ -140,10 +141,10 @@ export function useShapeAutoSelect({ selectedMapping, selectedMappingKey, hasMap
     if (ed.logoDisabled) return
     if (logos.length === 0) return
     if (ed.posterShape !== "landscape" && !cleanBase && !backdropBaseAuto) return
-    const autoLogo = selectBestLogo(logos, lang, titleOrigLang ?? undefined)
+    const autoLogo = selectBestLogo(logos, resolveTitleLang(lang, ed.defaultTitleLang), titleOrigLang ?? undefined)
     if (!autoLogo) return
     void selectLogo(autoLogo, { auto: true })
-  }, [ed.posterShape, ed.logoDisabled, ed.defaultDisableCleanPosters, ed.logoAutoSelected, cleanPoster, portraitBaseBackdropPath, selectedLogo, logos, lang, titleOrigLang, selectLogo, setSelectedLogo])
+  }, [ed.posterShape, ed.logoDisabled, ed.defaultDisableCleanPosters, ed.logoAutoSelected, cleanPoster, portraitBaseBackdropPath, selectedLogo, logos, lang, ed.defaultTitleLang, titleOrigLang, selectLogo, setSelectedLogo])
 
   return { cleanPoster }
 }

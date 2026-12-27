@@ -174,6 +174,7 @@ const USER_SAVED = {
   thumbnailStackFrame: "0",
   thumbnailFillerFrame: "0",
   region: "IT",
+  titleLang: "auto",
   dateFormat: "locale",
   imageQualityPortrait: "medium",
   imageQualityLandscape: "medium",

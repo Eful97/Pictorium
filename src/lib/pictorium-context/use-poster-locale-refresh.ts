@@ -17,11 +17,13 @@ import type { createItemDataLoader } from "./item-data-loader"
  * artwork choices whenever they still exist in the new data.
  */
 export function usePosterLocaleRefresh(editorCtx: PosterEditorCtx, {
-  applyLoadedSelection, lang, loadAbortRef, loadCurrentItemData, navigation, previewPosterRef,
+  applyLoadedSelection, lang, titleLang, loadAbortRef, loadCurrentItemData, navigation, previewPosterRef,
   selectedLogoRef, serverHasTmdbKey, setLoadingImages, tmdbKey,
 }: {
   applyLoadedSelection: (data: ImageLists, details: { original_language: string; title?: string | null | undefined; name?: string | null | undefined; }, item: SearchResult, skipDefaultsSync?: boolean, openShapeOverride?: PosterShape | undefined, mappingOverride?: Mapping | null | undefined) => void
   lang: string
+  /** Language of the title artwork (logos and printed-title posters). */
+  titleLang: string
   loadAbortRef: RefObject<AbortController | null>
   loadCurrentItemData: ReturnType<typeof createItemDataLoader>
   navigation: ReturnType<typeof useNavigation>
@@ -36,10 +38,10 @@ export function usePosterLocaleRefresh(editorCtx: PosterEditorCtx, {
     setGradientHeight, setLogoAutoSelected,
   } = editorCtx
   // --- Poster image refresh ---
-  const loadLocaleRef = useRef({ lang, region: editorCtx.defaultRegion })
+  const loadLocaleRef = useRef({ lang, titleLang, region: editorCtx.defaultRegion })
   useEffect(() => {
-    const localeChanged = loadLocaleRef.current.lang !== lang || loadLocaleRef.current.region !== editorCtx.defaultRegion
-    loadLocaleRef.current = { lang, region: editorCtx.defaultRegion }
+    const localeChanged = loadLocaleRef.current.lang !== lang || loadLocaleRef.current.titleLang !== titleLang || loadLocaleRef.current.region !== editorCtx.defaultRegion
+    loadLocaleRef.current = { lang, titleLang, region: editorCtx.defaultRegion }
     if (navigation.view !== "edit") {
       loadAbortRef.current?.abort()
       setLoadingImages(false)
@@ -81,7 +83,7 @@ export function usePosterLocaleRefresh(editorCtx: PosterEditorCtx, {
             }
           }
           const clean = data.posters?.find((p: TMDBImage) => p.iso_639_1 === null)
-          const langPoster = data.posters?.find((p: TMDBImage) => p.iso_639_1 === lang)
+          const langPoster = data.posters?.find((p: TMDBImage) => p.iso_639_1 === titleLang)
           const firstPoster = data.posters?.[0]
           // Con "disattiva clean" il clean non è mai preferito (né qui né sotto):
           // la catena resta lingua -> en -> originale -> primo non-clean ->
@@ -90,7 +92,7 @@ export function usePosterLocaleRefresh(editorCtx: PosterEditorCtx, {
             ? data.posters?.find((p: TMDBImage) => p.iso_639_1 !== null)
             : undefined
           if (clean && !defaultDisableCleanPosters) {
-            const autoLogo = selectBestLogo(data.logos || [], lang, details.original_language)
+            const autoLogo = selectBestLogo(data.logos || [], titleLang, details.original_language)
             if (autoLogo) {
               navigation.setPreviewPoster({ file_path: clean.file_path, iso_639_1: null, vote_average: 0, width: 0, height: 0 })
               applyFor(clean)
@@ -118,9 +120,9 @@ export function usePosterLocaleRefresh(editorCtx: PosterEditorCtx, {
             // primo non-clean -> NIENTE. Mai `firstPoster`/`currentPoster`:
             // possono essere clean (o il residuo dell'altra lingua). Nessuna
             // selezione = preview invariata (una scelta esplicita resta).
-            const enPoster = lang !== "en" ? data.posters?.find((p: TMDBImage) => p.iso_639_1 === "en") : undefined
+            const enPoster = titleLang !== "en" ? data.posters?.find((p: TMDBImage) => p.iso_639_1 === "en") : undefined
             const origLang = details.original_language
-            const origPoster = origLang && origLang !== lang && origLang !== "en"
+            const origPoster = origLang && origLang !== titleLang && origLang !== "en"
               ? data.posters?.find((p: TMDBImage) => p.iso_639_1 === origLang)
               : undefined
             const nextPoster = langPoster || enPoster || origPoster || firstNonClean
@@ -139,8 +141,9 @@ export function usePosterLocaleRefresh(editorCtx: PosterEditorCtx, {
       const liveLogo = selectedLogoRef.current
       if (livePoster?.iso_639_1 === null && liveLogo) {
         const match = (data.logos || []).find((l: TMDBImage) => l.file_path === liveLogo.file_path)
-        if (!match) {
-          const autoLogo = selectBestLogo(data.logos || [], lang, details.original_language)
+        const autoLogo = selectBestLogo(data.logos || [], titleLang, details.original_language)
+        // An automatic logo follows the title language; a manual pick stays.
+        if (!match || (editorCtx.logoAutoSelected && autoLogo && autoLogo.file_path !== liveLogo.file_path)) {
           navigation.setSelectedLogo(autoLogo || liveLogo)
           if (autoLogo) setLogoAutoSelected(true)
         }
@@ -158,6 +161,6 @@ export function usePosterLocaleRefresh(editorCtx: PosterEditorCtx, {
       if (navigation.fetchIdRef.current === fetchId && loadAbortRef.current?.signal.aborted !== true) setLoadingImages(false)
     })
   // eslint-disable-next-line react-hooks/exhaustive-deps -- refresh on locale change or return to editor; other state is set inside
-  }, [lang, editorCtx.defaultRegion, navigation.view])
+  }, [lang, titleLang, editorCtx.defaultRegion, navigation.view])
   return {  }
 }

@@ -10,6 +10,7 @@ import { POSTER_URL_VERSION } from "@/lib/render-version"
 import { getById } from "@/lib/store"
 import { decodeConfig, type PictoriumUserConfig } from "@/lib/config-token"
 import { selectBestLogo } from "@/lib/logo-selection"
+import { posterImageLanguages, resolveTitleLang } from "@/lib/title-language"
 import { buildPersonLinks } from "@/lib/meta-extras"
 import {
   getDetails,
@@ -813,6 +814,7 @@ export async function pictoriumMeta(
   const posterLang = isSupportedUiLang(requestedLang)
     ? requestedLang!
     : (pickSavedUiLang(userConfig?.lang, effectiveDefaults.lang) ?? region.lang2)
+  const titleLang = resolveTitleLang(posterLang, userConfig?.titleLang, effectiveDefaults.titleLang)
   const tmdbLang = contentLanguageForUiLang(posterLang, region.code)
   // Ephemeral originating-catalog seasonal context (explicit `theme=` only,
   // e.g. the editor "Testa URL Stremio" flow from a Halloween/Christmas
@@ -979,7 +981,7 @@ export async function pictoriumMeta(
     // and no serial round trip is added to the logo fetch.
     let logo: string | undefined
     const [images, cinemetaRating] = await Promise.all([
-      getImages(tmdbMediaType, tmdbId, `${posterLang},en,null`, apiKey, requestSignal, 5000).catch(() => null),
+      getImages(tmdbMediaType, tmdbId, posterImageLanguages(posterLang, titleLang), apiKey, requestSignal, 5000).catch(() => null),
       fetchCinemetaRating(imdbId, stType === "movie" ? "movie" : "series", requestSignal).catch(() => null),
     ])
     try {
@@ -988,7 +990,7 @@ export async function pictoriumMeta(
         // → primo): prima si prendeva il PRIMO logo disponibile appena mancava
         // quello locale, servendo a un utente ebraico un logo giapponese o
         // coreano al posto di quello inglese.
-        const langLogo = selectBestLogo(images.logos, posterLang, details.original_language)
+        const langLogo = selectBestLogo(images.logos, titleLang, details.original_language)
         if (langLogo?.file_path) {
           logo = posterUrlOriginal(langLogo.file_path)
         }
