@@ -1,3 +1,5 @@
+import { existsSync } from "node:fs"
+import { join } from "node:path"
 import { describe, expect, it, vi } from "vitest"
 import { fireEvent, screen, waitFor } from "@testing-library/react"
 import itDict from "@/lib/translations/it.json"
@@ -28,19 +30,19 @@ function renderModal() {
 }
 
 function openStremioTab() {
-  fireEvent.click(screen.getByRole("tab", { name: /stremio/i }))
+  fireEvent.click(screen.getByRole("radio", { name: /stremio/i }))
 }
 
 function openAioTab() {
-  fireEvent.click(screen.getByRole("tab", { name: /aio|^custom url$/i }))
+  fireEvent.click(screen.getByRole("radio", { name: /aio/i }))
 }
 
 function openNuvioTab() {
-  fireEvent.click(screen.getByRole("tab", { name: /nuvio/i }))
+  fireEvent.click(screen.getByRole("radio", { name: /nuvio/i }))
 }
 
 function templateInput(): HTMLInputElement {
-  const activePanel = document.querySelector('[role="tabpanel"]:not([hidden])')
+  const activePanel = document.querySelector('[id^="install-panel-"]:not([hidden])')
   return activePanel?.querySelector("input[type='text']") as HTMLInputElement
 }
 
@@ -58,63 +60,64 @@ describe("InstallModal", () => {
     expect(screen.queryByText("Lascia una stella su GitHub")).not.toBeInTheDocument()
   })
 
-  it("selects the Stremio tab initially", () => {
+  it("selects Stremio initially", () => {
     renderModal()
-    const stremioTab = screen.getByRole("tab", { name: /stremio/i })
-    const aioTab = screen.getByRole("tab", { name: /aio/i })
-    const nuvioTab = screen.getByRole("tab", { name: /nuvio/i })
-    expect(stremioTab).toHaveAttribute("aria-selected", "true")
-    expect(aioTab).toHaveAttribute("aria-selected", "false")
-    expect(nuvioTab).toHaveAttribute("aria-selected", "false")
+    const stremioTab = screen.getByRole("radio", { name: /stremio/i })
+    const aioTab = screen.getByRole("radio", { name: /aio/i })
+    const nuvioTab = screen.getByRole("radio", { name: /nuvio/i })
+    expect(stremioTab).toBeChecked()
+    expect(aioTab).not.toBeChecked()
+    expect(nuvioTab).not.toBeChecked()
     expect(document.getElementById("install-panel-stremio")).not.toHaveAttribute("hidden")
     expect(document.getElementById("install-panel-aio")).toHaveAttribute("hidden")
     expect(document.getElementById("install-panel-nuvio")).toHaveAttribute("hidden")
   })
 
-  it("hides the tabs when no poster templates are available", () => {
+  it("hides the destination choice when no poster templates are available", () => {
     renderWithCtx(
       <InstallModal isOpen={true} onClose={vi.fn()} manifestUrl="https://pictorium.test/manifest.json" />
     )
-    expect(screen.queryByRole("tablist")).not.toBeInTheDocument()
-    expect(screen.queryByRole("tabpanel")).not.toBeInTheDocument()
+    expect(screen.queryByRole("radio")).not.toBeInTheDocument()
     // Il percorso Stremio resta completo: deep link + web link.
     expect(document.querySelector('a[href^="stremio://"]')).toBeInTheDocument()
     expect(webStremioLink()).toBeInTheDocument()
   })
 
-  it("supports arrow-key navigation between tabs", () => {
+  it("turns the add-on parts into the matching mode and never allows an empty add-on", () => {
     renderModal()
-    const stremioTab = screen.getByRole("tab", { name: /stremio/i })
-    const aioTab = screen.getByRole("tab", { name: /aio/i })
-    const nuvioTab = screen.getByRole("tab", { name: /nuvio/i })
-    stremioTab.focus()
-    fireEvent.keyDown(stremioTab, { key: "ArrowRight" })
-    expect(aioTab).toHaveAttribute("aria-selected", "true")
-    expect(document.activeElement).toBe(aioTab)
-    expect(document.getElementById("install-panel-aio")).not.toHaveAttribute("hidden")
+    const search = screen.getByRole("switch", { name: /ui.modeSearch/ })
+    const catalogs = screen.getByRole("switch", { name: /ui.modeCatalogs/ })
+    expect(search).toBeChecked()
+    expect(catalogs).toBeChecked()
+    expect(webStremioLink().getAttribute("href")).not.toContain("mode%3D")
 
-    fireEvent.keyDown(aioTab, { key: "ArrowRight" })
-    expect(nuvioTab).toHaveAttribute("aria-selected", "true")
-    expect(document.activeElement).toBe(nuvioTab)
-    expect(document.getElementById("install-panel-nuvio")).not.toHaveAttribute("hidden")
+    fireEvent.click(catalogs)
+    expect(webStremioLink().getAttribute("href")).toContain("mode%3Dsearch")
+    expect(search).toBeDisabled()
+    expect(search).toBeChecked()
 
-    fireEvent.keyDown(nuvioTab, { key: "ArrowLeft" })
-    expect(aioTab).toHaveAttribute("aria-selected", "true")
-    expect(document.activeElement).toBe(aioTab)
+    fireEvent.click(catalogs)
+    expect(webStremioLink().getAttribute("href")).not.toContain("mode%3D")
 
-    fireEvent.keyDown(aioTab, { key: "Home" })
-    expect(stremioTab).toHaveAttribute("aria-selected", "true")
-    expect(document.activeElement).toBe(stremioTab)
+    fireEvent.click(search)
+    expect(webStremioLink().getAttribute("href")).toContain("mode%3Dcatalogs")
+    expect(catalogs).toBeDisabled()
+  })
 
-    fireEvent.keyDown(stremioTab, { key: "End" })
-    expect(nuvioTab).toHaveAttribute("aria-selected", "true")
-    expect(document.activeElement).toBe(nuvioTab)
+  it("previews only images that exist in public/", () => {
+    renderModal()
+    for (const open of [openStremioTab, openAioTab, openNuvioTab]) {
+      open()
+      const images = [...document.querySelectorAll('[role="dialog"] img')]
+      expect(images.length).toBeGreaterThan(0)
+      for (const img of images) expect(existsSync(join(process.cwd(), "public", img.getAttribute("src")!))).toBe(true)
+    }
   })
 
   it("preserves session selections when switching tabs", () => {
     renderModal()
-    // Scheda Stremio: modalità Cataloghi.
-    fireEvent.click(screen.getByRole("button", { name: /ui.modeCatalogs/ }))
+    // Stremio: solo cataloghi (ricerca spenta).
+    fireEvent.click(screen.getByRole("switch", { name: /ui.modeSearch/ }))
     // Scheda AIO: ID TMDB.
     openAioTab()
     const selectAio = document.getElementById("install-panel-aio")!.querySelector("select")!
@@ -140,7 +143,7 @@ describe("InstallModal", () => {
     renderWithCtx(
       <InstallModal isOpen={true} onClose={vi.fn()} manifestUrl="https://pictorium.test/manifest.json" />
     )
-    fireEvent.click(screen.getByRole("button", { name: /ui.modeCatalogs/ }))
+    fireEvent.click(screen.getByRole("switch", { name: /ui.modeSearch/ }))
     fireEvent.click(screen.getByRole("button", { name: /ui.copyManifest/ }))
     await waitFor(() => {
       expect(writeTextMock).toHaveBeenCalledWith("https://pictorium.test/manifest.json?mode=catalogs")
@@ -185,9 +188,9 @@ describe("InstallModal", () => {
         posterUrlPatternAuto={AUTO}
       />
     )
-    expect(screen.getByRole("tab", { name: /stremio/i })).toBeInTheDocument()
-    expect(screen.getByRole("tab", { name: /aio/i })).toBeInTheDocument()
-    expect(screen.queryByRole("tab", { name: /nuvio/i })).not.toBeInTheDocument()
+    expect(screen.getByRole("radio", { name: /stremio/i })).toBeInTheDocument()
+    expect(screen.getByRole("radio", { name: /aio/i })).toBeInTheDocument()
+    expect(screen.queryByRole("radio", { name: /nuvio/i })).not.toBeInTheDocument()
     expect(document.getElementById("install-panel-nuvio")).not.toBeInTheDocument()
   })
 
@@ -254,8 +257,8 @@ describe("InstallModal", () => {
     const thumbnailInput = screen.getByLabelText(itDict["ui.installThumbnailPatternTitle"]) as HTMLInputElement
     expect(posterInput.value).toContain("/api/poster/")
     expect(thumbnailInput.value).toContain("/api/thumbnail/tv/")
-    expect(aioPanel.textContent).toContain(itDict["ui.installAioPosterTitle"])
-    expect(aioPanel.textContent).toContain(itDict["ui.installThumbnailPatternTitle"])
+    expect(aioPanel.textContent).toContain(itDict["ui.poster"])
+    expect(aioPanel.textContent).toContain(itDict["ui.episodeThumbnails"])
     expect(
       posterInput.compareDocumentPosition(thumbnailInput) & Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy()

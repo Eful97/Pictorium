@@ -59,7 +59,7 @@ function renderHebrewModal() {
 }
 
 function activeTemplateInput(): HTMLInputElement {
-  const activePanel = document.querySelector('[role="tabpanel"]:not([hidden])')
+  const activePanel = document.querySelector('[id^="install-panel-"]:not([hidden])')
   return activePanel?.querySelector("input[type='text']") as HTMLInputElement
 }
 
@@ -204,7 +204,7 @@ describe("InstallModal Hebrew RTL semantics", () => {
   it("isolates mixed Latin/Hebrew AIO copy in bdi runs and keeps the URL template LTR", () => {
     setLang("he")
     renderHebrewModal()
-    fireEvent.click(screen.getByRole("tab", { name: /^custom url$/i }))
+    fireEvent.click(screen.getByRole("radio", { name: "AIOMetadata" }))
     const panel = document.getElementById("install-panel-aio")!
     const desc = panel.querySelector("p")!
     // The translation itself is untouched: bdi splitting is lossless.
@@ -225,7 +225,7 @@ describe("InstallModal Hebrew RTL semantics", () => {
   it("isolates the Nuvio Latin runs and keeps the URL template LTR with placeholders intact", () => {
     setLang("he")
     renderHebrewModal()
-    fireEvent.click(screen.getByRole("tab", { name: /custom url nuvio/i }))
+    fireEvent.click(screen.getByRole("radio", { name: "Nuvio" }))
     const panel = document.getElementById("install-panel-nuvio")!
     const desc = panel.querySelector("p")!
     expect(desc.textContent).toBe(he["ui.installNuvioDesc"])
@@ -259,7 +259,7 @@ describe("InstallModal Hebrew RTL semantics", () => {
     // dir="auto" resolves to LTR for Italian text; the attribute itself is
     // direction-neutral and stays put across switches.
     expect(heading.getAttribute("dir")).toBe("auto")
-    fireEvent.click(screen.getByRole("tab", { name: /^custom url$/i }))
+    fireEvent.click(screen.getByRole("radio", { name: "AIOMetadata" }))
     expect(activeTemplateInput().getAttribute("dir")).toBe("ltr")
   })
 })
