@@ -504,12 +504,13 @@ function curatedCard(page: Page, itemTitle: string, sectionLabel: string) {
     .filter({ has: page.getByText(sectionLabel, { exact: true }) })
 }
 
-// Manager row: same row-class combo for every inventory row; streaming rows
+// Manager row: every inventory row is a drag source (the attribute stays while
+// editing, as draggable="false"), nothing else in the window is; streaming rows
 // sharing a short name disambiguate via their section badge (present today).
-const MANAGER_ROW_CLASS = "div.flex.items-center.justify-between.gap-3.p-3.rounded-2xl"
+const MANAGER_ROW = "div[draggable]"
 
 function managerRow(manager: ReturnType<Page["getByTestId"]>, titleRe: RegExp, sectionLabel?: string) {
-  const row = manager.locator(MANAGER_ROW_CLASS, { hasText: titleRe })
+  const row = manager.locator(MANAGER_ROW, { hasText: titleRe })
   if (!sectionLabel) return row
   // NOTE: the inner locator MUST NOT be rooted at `manager` (manager-scoped
   // getByText bakes the modal testid into the selector, which can never match
@@ -1105,14 +1106,14 @@ test("general JustWatch rows disclose honestly and reset spares streaming", asyn
   await jwMoviesRow.getByTitle("Disattiva da Stremio").click()
   await expect(page.getByRole("img", { name: "JustWatch" })).toHaveCount(1)
   const beforeReset = JSON.stringify(await readSelections(page))
-  // Factory reset (manager toolbar, two-step confirm) recovers the disabled
+  // Factory reset (manager footer, two-step confirm) recovers the disabled
   // default row but MUST NOT touch added streaming selections.
-  const reset = manager.getByTitle("Ripristina liste predefinite")
+  const reset = manager.getByRole("button", { name: "Ripristina liste predefinite" })
   await expect(reset, "factory reset entry point").toBeVisible()
   await reset.click()
-  // Two-step confirm: arming swaps the button title; the second click must
-  // target the ARMED button (stale pre-arm title never resolves again).
-  const confirmReset = manager.getByTitle("Tocca di nuovo per confermare")
+  // Two-step confirm: arming swaps the button label; the second click must
+  // target the ARMED button (stale pre-arm label never resolves again).
+  const confirmReset = manager.getByRole("button", { name: "Tocca di nuovo per confermare" })
   await expect(confirmReset, "factory reset armed confirm").toBeVisible()
   await confirmReset.click()
   await expect(page.getByRole("img", { name: "JustWatch" })).toHaveCount(2, { timeout: 20_000 })
@@ -1473,9 +1474,9 @@ test("opt-in inventory has no ghosts; bulk move and delete stay per-list", async
   // No historical platform built-in row is listed (toggles persist, served
   // nowhere); the two factory JW rows and the anime rows always stay.
   for (const ghost of ["Netflix — Film", "Prime Video", "Disney+", "NOW", "Apple TV+", "HBO Max", "Paramount+", "Crunchyroll"]) {
-    await expect(manager.locator(MANAGER_ROW_CLASS, { hasText: ghost })).toHaveCount(0)
+    await expect(manager.locator(MANAGER_ROW, { hasText: ghost })).toHaveCount(0)
   }
-  const rows = manager.locator(MANAGER_ROW_CLASS)
+  const rows = manager.locator(MANAGER_ROW)
   await expect(rows).toHaveCount(6)
   // Anime rows stay structurally last (stable partition after user order).
   await expect(rows.nth(-2)).toContainText("Anime")
@@ -1485,7 +1486,7 @@ test("opt-in inventory has no ghosts; bulk move and delete stay per-list", async
   // Bulk move: select ONLY the hulu series row, move the group to top.
   const huluSeriesRow = managerRow(manager, /Hulu USA - Top 10/, "Serie TV")
   await huluSeriesRow.getByRole("button").first().click()
-  await expect(manager.getByText("Sposta gruppo:")).toBeVisible()
+  await expect(manager.getByRole("button", { name: "1 selezionati", exact: true })).toBeVisible()
   await manager.getByTitle("Sposta tutti i selezionati in cima").click()
   await expect(rows.first()).toContainText("Hulu USA - Top 10")
   await expect(rows.first().getByText("Serie TV", { exact: true })).toBeVisible()
