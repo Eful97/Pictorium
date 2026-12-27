@@ -718,7 +718,9 @@ export function usePictorium(): PictoriumCtx {
     if (next !== logoScale) setLogoScale(next, { auto: true })
   }, [navigation.selected, navigation.selectedLogo, logoScaleExplicit, logoScale, trendRank, trending.mdblistAnimeList, rankingBadges, posterLayout, posterFreshScope, posterLayoutOthers, customBadge, preRelease, setLogoScale])
 
-  usePosterLocaleRefresh(editorCtx, { applyLoadedSelection, lang, titleLang, loadAbortRef, loadCurrentItemData, navigation, previewPosterRef, selectedLogoRef, serverHasTmdbKey, setLoadingImages, tmdbKey })
+  const openTitleKey = navigation.selected ? `${navigation.selected.media_type}:${navigation.selected.id}` : null
+  const posterManual = openTitleKey !== null && (posterPickedKey === openTitleKey || mappingsMap.has(openTitleKey))
+  usePosterLocaleRefresh(editorCtx, { applyLoadedSelection, lang, titleLang, loadAbortRef, loadCurrentItemData, navigation, posterManual, previewPosterRef, selectedLogoRef, serverHasTmdbKey, setLoadingImages, tmdbKey })
 
   const openPosterBrowser = async (item: SearchResult, shapeOverride?: PosterShape, existingOverride?: Mapping | null): Promise<number> => {
     return openPosterBrowserImpl(editorCtx, { applyFreshLandscapeDefaults, applyLoadedSelection, existingOverride, getMappingsList, isMappingsHydrated, item, landscapeDefaults, loadAbortRef, loadCurrentItemData, logoOffsetDefault, navigation, openPosterBrowserRef, setAccentColor, setAccentColorTop, setLoadingImages, setMdblistMatch, setMetaInfo, setOpenSections, setPosterPickedKey, setTrendRank, shapeOverride, waitForMappingsHydrated })

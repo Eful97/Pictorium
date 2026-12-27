@@ -25,4 +25,9 @@ describe("title artwork language", () => {
   it("keeps the exact spelling of the poster language when both match", () => {
     expect(resolveTitleLang("pt-BR", "pt-br")).toBe("pt-BR")
   })
+
+  it("a chosen regional language uses the code TMDB gives its images", () => {
+    expect(resolveTitleLang("en", "pt-br")).toBe("pt")
+    expect(resolveTitleLang("en", "es-419")).toBe("es")
+  })
 })

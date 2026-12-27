@@ -17,7 +17,7 @@ import type { createItemDataLoader } from "./item-data-loader"
  * artwork choices whenever they still exist in the new data.
  */
 export function usePosterLocaleRefresh(editorCtx: PosterEditorCtx, {
-  applyLoadedSelection, lang, titleLang, loadAbortRef, loadCurrentItemData, navigation, previewPosterRef,
+  applyLoadedSelection, lang, titleLang, loadAbortRef, loadCurrentItemData, navigation, posterManual, previewPosterRef,
   selectedLogoRef, serverHasTmdbKey, setLoadingImages, tmdbKey,
 }: {
   applyLoadedSelection: (data: ImageLists, details: { original_language: string; title?: string | null | undefined; name?: string | null | undefined; }, item: SearchResult, skipDefaultsSync?: boolean, openShapeOverride?: PosterShape | undefined, mappingOverride?: Mapping | null | undefined) => void
@@ -27,6 +27,8 @@ export function usePosterLocaleRefresh(editorCtx: PosterEditorCtx, {
   loadAbortRef: RefObject<AbortController | null>
   loadCurrentItemData: ReturnType<typeof createItemDataLoader>
   navigation: ReturnType<typeof useNavigation>
+  /** The open title's poster was picked by hand or comes from a saved mapping. */
+  posterManual: boolean
   previewPosterRef: RefObject<TMDBImage | null>
   selectedLogoRef: RefObject<TMDBImage | null>
   serverHasTmdbKey: boolean
@@ -41,6 +43,7 @@ export function usePosterLocaleRefresh(editorCtx: PosterEditorCtx, {
   const loadLocaleRef = useRef({ lang, titleLang, region: editorCtx.defaultRegion })
   useEffect(() => {
     const localeChanged = loadLocaleRef.current.lang !== lang || loadLocaleRef.current.titleLang !== titleLang || loadLocaleRef.current.region !== editorCtx.defaultRegion
+    const titleLangChanged = loadLocaleRef.current.titleLang !== titleLang
     loadLocaleRef.current = { lang, titleLang, region: editorCtx.defaultRegion }
     if (navigation.view !== "edit") {
       loadAbortRef.current?.abort()
@@ -54,6 +57,10 @@ export function usePosterLocaleRefresh(editorCtx: PosterEditorCtx, {
     const item = navigation.selected
     const fetchId = navigation.incrementFetchId()
     setLoadingImages(true)
+    // Automatic artwork follows the title language. Anything picked by hand,
+    // even while this reload runs, differs from these and stays.
+    const autoPoster = titleLangChanged && !posterManual && previewPosterRef.current?.iso_639_1 ? previewPosterRef.current : null
+    const autoLogoBefore = editorCtx.logoAutoSelected ? selectedLogoRef.current : null
     // M16: riusa loadCurrentItemData così al cambio lingua si ricaricano anche
     // dettagli/genere/voto/badge, non solo le immagini.
     loadCurrentItemData(item, fetchId).then((loaded) => {
@@ -67,7 +74,7 @@ export function usePosterLocaleRefresh(editorCtx: PosterEditorCtx, {
       } else {
         const currentPoster = previewPosterRef.current
         const match = (data.posters || []).find((p: TMDBImage) => p.file_path === currentPoster.file_path)
-        if (!match) {
+        if (!match || currentPoster.file_path === autoPoster?.file_path) {
           const oldPoster = previewPosterRef.current
           // Stessa regola del cambio manuale: preset/tweak sopravvivono,
           // solo lo stato pristine si ricalibra sul nuovo tipo.
@@ -139,11 +146,11 @@ export function usePosterLocaleRefresh(editorCtx: PosterEditorCtx, {
       }
       const livePoster = previewPosterRef.current
       const liveLogo = selectedLogoRef.current
-      if (livePoster?.iso_639_1 === null && liveLogo) {
+      const isAutoLogo = liveLogo !== null && liveLogo.file_path === autoLogoBefore?.file_path
+      if (liveLogo && (isAutoLogo || livePoster?.iso_639_1 === null)) {
         const match = (data.logos || []).find((l: TMDBImage) => l.file_path === liveLogo.file_path)
         const autoLogo = selectBestLogo(data.logos || [], titleLang, details.original_language)
-        // An automatic logo follows the title language; a manual pick stays.
-        if (!match || (editorCtx.logoAutoSelected && autoLogo && autoLogo.file_path !== liveLogo.file_path)) {
+        if (!match || (isAutoLogo && autoLogo && autoLogo.file_path !== liveLogo.file_path)) {
           navigation.setSelectedLogo(autoLogo || liveLogo)
           if (autoLogo) setLogoAutoSelected(true)
         }
