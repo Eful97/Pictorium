@@ -336,6 +336,28 @@ describe("EpisodePreview real filler banner", () => {
     })
   })
 
+  it("keeps the anime note off a title known not to be animation", async () => {
+    const fetchMock = mockFetch()
+    renderWithCtx(
+      <>
+        <EpisodePreview />
+        <FillerToggle />
+      </>,
+      {
+        selected: selectedSeries(UNKNOWN_SERIES_ID + 1),
+        tmdbKey: "test-key",
+        metaInfo: { genres: [{ id: 18, name: "Drama" }] } as never,
+      },
+    )
+    const dialog = await openStudio()
+    act(() => {
+      fireEvent.click(screen.getByTestId("filler-toggle"))
+    })
+    await waitFor(() => expect(fillerCalls(fetchMock)).toHaveLength(1))
+    await act(async () => { await new Promise((resolve) => setTimeout(resolve, 20)) })
+    expect(within(dialog).queryByTestId("episode-filler-unavailable")).toBeNull()
+  })
+
   it("does not even ask when the toggle is OFF; OFF bytes stay banner-free", async () => {
     const fetchMock = mockFetch({ [`${OFF_SERIES_ID}:1:1`]: "manga" })
     renderWithCtx(<EpisodePreview />, {
