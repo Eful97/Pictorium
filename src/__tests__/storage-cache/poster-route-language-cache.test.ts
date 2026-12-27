@@ -507,6 +507,16 @@ describe("GET /api/poster title language (tlang)", () => {
       expect((await getDebug(`${autoUrl(888, "it")}&tlang=fr`)).images.logo).toBe("/logo-ja.png")
     })
 
+    it("picks the same logo whichever title language was asked for first", async () => {
+      mockedGetImages.mockImplementation(async (_type, id, languages = "en,null") => {
+        const all = multiLangImages(languages, id)
+        return { ...all, logos: all.logos.filter((l) => ["it", "ja"].includes(l.iso_639_1)) } as never
+      })
+      expect((await getDebug(autoUrl(891, "it"))).images.logo).toBe("/logo-it.png")
+      expect((await getDebug(`${autoUrl(891, "it")}&tlang=en`)).images.logo).toBe("/logo-ja.png")
+      expect((await getDebug(autoUrl(891, "it"))).images.logo).toBe("/logo-it.png")
+    })
+
     it("reuses the images when the title language is the original one and rotation wants it", async () => {
       vi.mocked(getServerDefaultsChecked).mockImplementation(async () => ({
         ...getServerDefaults(), autoRotateClean: true, defaultRotationIncludeNonClean: true, defaultRotationIncludeOriginal: true,
@@ -515,6 +525,21 @@ describe("GET /api/poster title language (tlang)", () => {
       await getDebug(`${autoUrl(889, "it")}&tlang=ja`)
       expect(mockedGetImages).toHaveBeenCalledTimes(1)
     })
+  })
+
+  it("a saved title resting on a printed poster gets no logo on top after the title language changes", async () => {
+    mockedGetImages.mockImplementation(async (_type, id, languages = "en,null") => multiLangImages(languages, id, false) as never)
+    vi.mocked(getById).mockResolvedValue({
+      mediaType: "movie", tmdbId: 890, posterPath: "/poster-it.jpg", logoPath: "/logo-it.png",
+      autoRotateClean: true, cleanPosters: ["/clean-a.jpg", "/clean-b.jpg", "/poster-it.jpg", "/poster-en.jpg"],
+      cleanPosterIndex: 2, cleanPosterUpdatedAt: new Date().toISOString(), updatedAt: new Date().toISOString(),
+      rotationIncludeNonClean: true, rotationNonCleanPosters: ["/poster-it.jpg", "/poster-en.jpg"],
+      rotationPosterLanguages: { "/poster-it.jpg": "it", "/poster-en.jpg": "en" },
+    } as never)
+    for (const tlang of ["", "&tlang=en", "&tlang=fr"]) {
+      const { images } = await getDebug(`${autoUrl(890, "it")}${tlang}`)
+      expect([tlang, images.poster, images.logo ?? null]).toEqual([tlang, "/poster-it.jpg", null])
+    }
   })
 
   it("an unknown value behaves like no parameter", async () => {
