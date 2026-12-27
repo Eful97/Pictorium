@@ -527,18 +527,18 @@ describe("GET /api/poster title language (tlang)", () => {
     })
   })
 
-  it("a saved title resting on a printed poster gets no logo on top after the title language changes", async () => {
+  it.each([["it", 2], ["en", 3]])("a saved title resting on a printed %s poster gets no logo on top after the title language changes", async (base, cleanPosterIndex) => {
     mockedGetImages.mockImplementation(async (_type, id, languages = "en,null") => multiLangImages(languages, id, false) as never)
     vi.mocked(getById).mockResolvedValue({
-      mediaType: "movie", tmdbId: 890, posterPath: "/poster-it.jpg", logoPath: "/logo-it.png",
+      mediaType: "movie", tmdbId: 890, posterPath: `/poster-${base}.jpg`, logoPath: "/logo-it.png",
       autoRotateClean: true, cleanPosters: ["/clean-a.jpg", "/clean-b.jpg", "/poster-it.jpg", "/poster-en.jpg"],
-      cleanPosterIndex: 2, cleanPosterUpdatedAt: new Date().toISOString(), updatedAt: new Date().toISOString(),
+      cleanPosterIndex, cleanPosterUpdatedAt: new Date().toISOString(), updatedAt: new Date().toISOString(),
       rotationIncludeNonClean: true, rotationNonCleanPosters: ["/poster-it.jpg", "/poster-en.jpg"],
       rotationPosterLanguages: { "/poster-it.jpg": "it", "/poster-en.jpg": "en" },
     } as never)
     for (const tlang of ["", "&tlang=en", "&tlang=fr"]) {
       const { images } = await getDebug(`${autoUrl(890, "it")}${tlang}`)
-      expect([tlang, images.poster, images.logo ?? null]).toEqual([tlang, "/poster-it.jpg", null])
+      expect([tlang, images.poster, images.logo ?? null]).toEqual([tlang, `/poster-${base}.jpg`, null])
     }
   })
 

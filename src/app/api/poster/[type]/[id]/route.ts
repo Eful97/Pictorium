@@ -111,7 +111,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<RouteP
   // (request-context.ts, nessuna rete oltre allo storage).
   const {
     mapping, sd, portraitBackdropFallback, autoWordmarkEnabled, canonicalQuality, canonicalLang,
-    canonicalTitleLang, titleLang, posterRegion, rotationSelectedLang, earlyLandscape, earlyEffSd, isRotating,
+    canonicalTitleLang, titleLang, posterRegion, earlyLandscape, earlyEffSd, isRotating,
   } = await loadPosterRequestContext(req, admission)
 
   // 2. Cache key
@@ -569,7 +569,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<RouteP
       ...pendingRating
     } = await fetchRenderData({
       req, hardenedParams, mediaType, tmdbId, mapping, earlyEffMapping, sd, earlyEffSd, configOverride,
-      configToken, posterRegion, sessionLang, rotationSelectedLang, canonicalQuality, isLandscape,
+      configToken, posterRegion, sessionLang, canonicalQuality, isLandscape,
       earlyLandscape, queryPoster, queryBackdrop, showBadges, rankingBadges, sepDisplay,
       customRatingConfig, reqRatingSources, effTmdbKey, effMdblistKey, effSimklKey, effOmdbKey, preTrendRank,
       preAnimeRank, renderAbort, neutralSample,

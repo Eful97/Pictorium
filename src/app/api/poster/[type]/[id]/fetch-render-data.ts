@@ -44,7 +44,6 @@ export interface RenderFetchContext {
   readonly configToken: string | null
   readonly posterRegion: RegionDef
   readonly sessionLang: string
-  readonly rotationSelectedLang: string
   readonly canonicalQuality: string | null
   readonly isLandscape: boolean
   readonly earlyLandscape: boolean
@@ -82,7 +81,7 @@ export async function fetchRenderData(
 ) {
   const {
     req, hardenedParams, mediaType, tmdbId, mapping, earlyEffMapping, sd, earlyEffSd,
-    configOverride, configToken, posterRegion, sessionLang, rotationSelectedLang,
+    configOverride, configToken, posterRegion, sessionLang,
     canonicalQuality, isLandscape, earlyLandscape, queryPoster, queryBackdrop, showBadges,
     rankingBadges, sepDisplay, customRatingConfig, reqRatingSources, effTmdbKey, effMdblistKey,
     effSimklKey, effOmdbKey, preTrendRank, preAnimeRank, renderAbort, neutralSample,
@@ -165,7 +164,7 @@ export async function fetchRenderData(
     isPreview: hardenedParams.get("preview") === "1",
   })
 
-  // Opt-in portrait rotation: a non-clean poster of the selected language
+  // Opt-in portrait rotation: a recorded non-clean poster
   // already has its title baked in. Suppress the logo image and the text /
   // automatic wordmark (never draw a second title). Clean bases, custom
   // bases and the `portraitBackdropPath` crop (textless backdrop) stay
@@ -174,14 +173,13 @@ export async function fetchRenderData(
   // `mapVersion` (`:mu<updatedAt>`), and an explicit `?lang=` is already in
   // `cacheParams`; the same `posterPath` + rest therefore cannot serve
   // suppressed and unsuppressed bytes from one entry.
-  // With a separate title language, the current base can still be a printed
-  // poster from the previous choice until the next rotation: any recorded one counts.
-  const printedBaseLang = rotationSelectedLang === sessionLang ? rotationSelectedLang : null
+  // The language is ignored on purpose: after a language change the base stays
+  // on the previous printed poster until the next rotation.
   if (
     !isLandscape
     && !effectiveCustomUrl
     && artwork.mappingPortraitBackdropPath === null
-    && isRotatedNonCleanPoster(mapping, artwork.posterPath, printedBaseLang)
+    && isRotatedNonCleanPoster(mapping, artwork.posterPath)
   ) {
     artwork.logoPath = null
     artwork.logoPathBuffer = null
