@@ -34,6 +34,7 @@ export const CHANGELOG: ChangelogRelease[] = [
     date: "2026-12-27",
     title: "Release 2.0.9",
     items: [
+      { type: "feature", text: "Episode thumbnails and season orders have new lists: see each series' chosen images at a glance and how an order splits its seasons" },
       { type: "feature", text: "The community page is now a showcase: a podium for the top three styles, larger posters, and a shortcut to publish your own" },
       { type: "feature", text: "Public instances get a new full-page entrance to create or open your space, with recovery-key password reset. On a first visit the app now opens in English" },
       { type: "feature", text: "New Settings: everything about the poster is grouped by part (title, ranking, ratings, quality, network and so on), with a large sample poster always in view. Tap a part of the poster to open its settings, drag it to move it, pull its corners to resize it" },
