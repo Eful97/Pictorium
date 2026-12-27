@@ -788,6 +788,7 @@ input[type="range"]::-moz-range-thumb:active {
   .settings-shell * { transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
 }
 .settings-panel,
+.catalog-manager,
 .preset-wizard {
   --color-accent: var(--color-accent-orange);
 }

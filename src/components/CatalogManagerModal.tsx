@@ -1,6 +1,6 @@
 "use client"
 
-import React, { useState, useMemo, useEffect } from "react"
+import React, { Fragment, useState, useMemo, useEffect } from "react"
 import {
   X,
   Home,
@@ -11,13 +11,10 @@ import {
   ChevronDown,
   Edit2,
   Check,
-  RotateCcw,
-  Power,
   Trash2,
-  SlidersHorizontal,
-  Film,
-  Tv,
   Menu,
+  RectangleHorizontal,
+  RectangleVertical,
   CheckSquare,
   Square,
 } from "lucide-react"
@@ -36,6 +33,12 @@ import { getRegionDef } from "@/lib/regions"
 import { EmojiPicker } from "@/components/ui"
 import { Modal } from "@/components/ui/Modal"
 import { SeasonalKeywordsSection } from "@/components/SeasonalKeywordsSection"
+import { Toggle } from "@/components/Toggle"
+import { PRIMARY_BUTTON } from "@/components/settings/SettingsRows"
+
+const FOCUS = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-orange"
+const ICON_BUTTON = `inline-flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-lg text-muted transition-colors hover:bg-surface2 hover:text-foreground disabled:cursor-not-allowed disabled:opacity-25 ${FOCUS}`
+const RESET_LINK = `min-h-9 cursor-pointer rounded font-medium text-accent-orange hover:underline disabled:opacity-60 ${FOCUS}`
 
 interface CatalogManagerModalProps {
   isOpen: boolean
@@ -601,6 +604,9 @@ export function CatalogManagerModal({ isOpen, onClose }: CatalogManagerModalProp
     setDragOverIndex(null)
   }
 
+  const dropsAfter = draggedIndex !== null && dragOverIndex !== null && dragOverIndex > draggedIndex
+  const bulkLabel = bulkArmed ? t("ui.bulkDeleteConfirm", { count: bulkCount }) : t("ui.bulkDelete", { count: bulkCount })
+
   return (
     <Modal
       isOpen={isOpen}
@@ -608,52 +614,49 @@ export function CatalogManagerModal({ isOpen, onClose }: CatalogManagerModalProp
       closeOnEscape={false}
       labelledBy="catalog-manager-title"
       testId="catalog-manager-modal"
-      className="!max-w-3xl max-h-[90dvh] flex flex-col overflow-hidden !p-0 !space-y-0"
+      className="catalog-manager !max-w-5xl max-h-[94dvh] flex flex-col overflow-hidden !p-0 !space-y-0"
     >
       {/* Header */}
-      <div className="flex items-center justify-between px-5 py-3.5 border-b border-white/10 bg-surface2/50 shrink-0">
-        <div className="flex items-center gap-2.5">
-          <SlidersHorizontal className="w-5 h-5 text-accent-orange" />
-          <div>
-            <h3 id="catalog-manager-title" className="text-sm font-bold text-foreground">{t("ui.catMgrTitle")}</h3>
-            <p className="text-[11px] text-muted">
-              {t("ui.catMgrSubtitle")}
-            </p>
-          </div>
+      <div className="flex items-start justify-between gap-4 px-5 pt-5 pb-3 sm:px-7 sm:pt-6 shrink-0">
+        <div className="min-w-0">
+          <h3 id="catalog-manager-title" className="text-xl font-semibold tracking-tight text-foreground">{t("ui.catMgrTitle")}</h3>
+          <p className="mt-1 text-[13px] leading-relaxed text-muted">{t("ui.catMgrSubtitle")}</p>
         </div>
         <button
           type="button"
-          onClick={onClose}
+          onClick={handleClose}
           aria-label={t("ui.close")}
-          className="p-1.5 rounded-xl text-muted hover:text-white hover:bg-white/5 transition-colors"
+          className={`${ICON_BUTTON} rounded-full bg-surface2 text-foreground`}
         >
           <X className="w-4 h-4" />
         </button>
       </div>
 
-      {/* Multi-Selection & Global Toolbar */}
-      <div className="flex flex-wrap items-center justify-between px-4 py-2.5 bg-surface2/30 border-b border-white/10 text-xs gap-2 shrink-0">
-        <div className="flex flex-wrap items-center gap-2 min-w-0 max-w-full">
-          <button
-            type="button"
-            onClick={toggleSelectAll}
-            className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-surface border border-white/10 text-zinc-300 hover:text-white hover:border-white/20 transition font-medium text-[11px]"
-          >
-            {allSelected ? <CheckSquare className="w-3.5 h-3.5 text-accent-orange" /> : <Square className="w-3.5 h-3.5" />}
-            <span>{selectedIds.size > 0 ? t("ui.selectedCount", { count: selectedIds.size }) : t("ui.selectAll")}</span>
-          </button>
+      {/* One bar: list options, replaced by the group actions while selecting */}
+      <div className={`mx-3 flex min-h-12 flex-wrap items-center rounded-xl px-2 text-[13px] sm:gap-x-1 sm:mx-5 shrink-0 ${selectedIds.size > 0 ? "bg-surface2" : ""}`}>
+        <button
+          type="button"
+          onClick={toggleSelectAll}
+          className={`flex min-h-10 cursor-pointer items-center gap-2.5 rounded-lg pr-2 font-medium text-foreground ${FOCUS}`}
+        >
+          {allSelected ? <CheckSquare className="w-4 h-4 text-accent-orange" /> : <Square className="w-4 h-4 text-muted" />}
+          <span>{selectedIds.size > 0 ? t("ui.selectedCount", { count: selectedIds.size }) : t("ui.selectAll")}</span>
+        </button>
 
-          {selectedIds.size > 0 && (
-            <div className="flex flex-wrap items-center gap-1 max-w-full bg-accent-orange/15 border border-accent-orange/30 px-2 py-0.5 rounded-lg text-accent-orange font-semibold text-[11px]">
-              <span>{t("ui.moveGroup")}</span>
-              <button
-                type="button"
-                onClick={moveSelectedToTop}
-                title={t("ui.moveTop")}
-                className="p-2 sm:p-1 hover:bg-accent-orange/20 rounded transition-colors"
-              >
-                <ChevronsUp className="w-3.5 h-3.5" />
-              </button>
+        {selectedIds.size > 0 ? (
+          <>
+            {/* Phones: count and deselect on the first line, actions below */}
+            <div className="order-1 flex basis-full items-center gap-x-1 sm:order-none sm:basis-auto">
+              {([
+                ["ui.moveTop", moveSelectedToTop, ChevronsUp],
+                ["ui.moveUp1", moveSelectedUp, ArrowUp],
+                ["ui.moveDown1", moveSelectedDown, ArrowDown],
+                ["ui.moveBottom", moveSelectedToBottom, ChevronsDown],
+              ] as const).map(([key, move, Icon]) => (
+                <button key={key} type="button" onClick={move} title={t(key)} aria-label={t(key)} className={`${ICON_BUTTON} text-foreground`}>
+                  <Icon className="w-4 h-4" />
+                </button>
+              ))}
               {/* Bulk delete (destructive batch, two-step confirm): removes
                   ONLY the deletable selection — per-section streaming lists
                   and whole custom providers — atomically. Factory JW and
@@ -662,87 +665,302 @@ export function CatalogManagerModal({ isOpen, onClose }: CatalogManagerModalProp
                 type="button"
                 onClick={handleBulkDelete}
                 disabled={bulkCount === 0}
-                title={bulkArmed ? t("ui.bulkDeleteConfirm", { count: bulkCount }) : t("ui.bulkDelete", { count: bulkCount })}
-                aria-label={bulkArmed ? t("ui.bulkDeleteConfirm", { count: bulkCount }) : t("ui.bulkDelete", { count: bulkCount })}
-                className={`flex items-center gap-1 px-1.5 py-1 rounded transition-colors disabled:opacity-40 ${
-                  bulkArmed
-                    ? "bg-red-500/25 border border-red-500/50 text-red-200 hover:bg-red-500/35 font-semibold"
-                    : "hover:bg-accent-orange/20"
-                }`}
+                title={bulkLabel}
+                aria-label={bulkLabel}
+                className={`flex min-h-9 cursor-pointer items-center gap-2 whitespace-nowrap rounded-lg px-1.5 font-medium text-danger sm:px-2.5 disabled:cursor-not-allowed disabled:opacity-40 ${FOCUS} ${bulkArmed ? "bg-danger/15" : ""}`}
               >
-                <Trash2 className="w-3.5 h-3.5" />
-                <span className={bulkArmed ? "" : "hidden sm:inline"}>{bulkArmed ? t("ui.bulkDeleteConfirm", { count: bulkCount }) : t("ui.bulkDelete", { count: bulkCount })}</span>
-              </button>
-              <button
-                type="button"
-                onClick={moveSelectedUp}
-                title={t("ui.moveUp1")}
-                className="p-2 sm:p-1 hover:bg-accent-orange/20 rounded transition-colors"
-              >
-                <ArrowUp className="w-3.5 h-3.5" />
-              </button>
-              <button
-                type="button"
-                onClick={moveSelectedDown}
-                title={t("ui.moveDown1")}
-                className="p-2 sm:p-1 hover:bg-accent-orange/20 rounded transition-colors"
-              >
-                <ArrowDown className="w-3.5 h-3.5" />
-              </button>
-              <button
-                type="button"
-                onClick={moveSelectedToBottom}
-                title={t("ui.moveBottom")}
-                className="p-2 sm:p-1 hover:bg-accent-orange/20 rounded transition-colors"
-              >
-                <ChevronsDown className="w-3.5 h-3.5" />
-              </button>
-              <button
-                type="button"
-                onClick={() => setSelectedIds(new Set())}
-                className="ml-1 text-[10px] underline hover:text-white"
-              >
-                {t("ui.deselect")}
+                <Trash2 className="w-4 h-4 shrink-0" />
+                <span>{bulkLabel}</span>
               </button>
             </div>
-          )}
-          {selectedIds.size > 0 && bulkCount === 0 && (
-            <p role="status" className="text-[11px] text-muted">
-              {t("ui.bulkDeleteProtected")}
-            </p>
-          )}
-        </div>
-
-        <div className="flex items-center gap-2">
-          {/* Visibilità emoji nei nomi (solo display, mai storage): nasconde
-              tutte le emoji dai nomi mostrati, i salvataggi restano intatti. */}
+            <button
+              type="button"
+              onClick={() => setSelectedIds(new Set())}
+              className={`ml-auto min-h-10 cursor-pointer rounded-lg px-2 font-medium text-muted hover:text-foreground ${FOCUS}`}
+            >
+              {t("ui.deselect")}
+            </button>
+            {bulkCount === 0 && (
+              <p role="status" className="order-2 basis-full pb-2.5 text-xs text-muted sm:order-none">{t("ui.bulkDeleteProtected")}</p>
+            )}
+          </>
+        ) : (
+          /* Visibilità emoji nei nomi (solo display, mai storage): nasconde
+             tutte le emoji dai nomi mostrati, i salvataggi restano intatti. */
           <button
             type="button"
             onClick={() => setCatalogShowEmojis(!catalogShowEmojis)}
             aria-pressed={catalogShowEmojis}
-            title={t("ui.catalogEmojis")}
-            className="flex items-center gap-1.5 px-2 py-1 rounded-lg border text-muted hover:text-zinc-200 hover:bg-white/5 transition-colors text-[11px] border-white/10"
+            className={`ml-auto flex min-h-10 cursor-pointer items-center gap-2 rounded-lg px-2 font-medium text-muted hover:text-foreground ${FOCUS}`}
           >
-            {catalogShowEmojis ? <CheckSquare className="w-3.5 h-3.5 text-accent-orange" /> : <Square className="w-3.5 h-3.5" />}
+            {catalogShowEmojis ? <CheckSquare className="w-4 h-4 text-accent-orange" /> : <Square className="w-4 h-4" />}
             <span>{t("ui.catalogEmojis")}</span>
           </button>
+        )}
+      </div>
+
+      {/* Catalog list */}
+      <div className="overflow-y-auto flex-1 min-h-0 scrollbar-thin px-3 pb-3 sm:px-5">
+        <div aria-hidden="true" className="sticky top-0 z-10 hidden items-center justify-end gap-2 border-b border-border bg-surface px-2 py-2 text-[11px] font-medium text-muted sm:flex">
+          <span className="w-28 truncate px-2">{t("ui.posterShape")}</span>
+          <span className="w-10 text-center">Home</span>
+          <span className="w-12 text-center">Stremio</span>
+        </div>
+        <div className="divide-y divide-border">
+          {allCatalogs.map((item, index) => {
+            const isEditing = editingId === item.id
+            const isSelected = selectedIds.has(item.id)
+            const isCustomRenamed = Boolean(catalogRenames[item.id] && catalogRenames[item.id] !== item.originalName)
+            const isDragTarget = dragOverIndex === index && draggedIndex !== null && draggedIndex !== index
+            const ownShape = catalogShapes?.[item.id]
+            const isLandscape = (ownShape ?? defaultPosterShape) === "landscape"
+            const ShapeIcon = isLandscape ? RectangleHorizontal : RectangleVertical
+            const shapeLabel = isLandscape ? t("ui.posterShapeLandscape") : t("ui.posterShapePortrait")
+            const homeLabel = item.showInHome ? t("ui.homeVisible") : t("ui.homeHidden")
+            const meta = [
+              item.type === "movie" ? t("ui.movie") : item.type === "all" ? t("ui.streamSectionMixed") : t("ui.tvSeries"),
+              item.isCustom && "Custom",
+              item.isStreaming && "Top 10",
+              item.isStreaming && item.streamingVariant && genericVariantLabel(item.streamingVariant),
+            ].filter(Boolean)
+
+            return (
+              <div
+                key={item.id}
+                draggable={!isEditing}
+                onDragStart={(e) => handleDragStart(e, index)}
+                onDragOver={(e) => handleDragOver(e, index)}
+                onDrop={(e) => handleDrop(e, index)}
+                onDragEnd={handleDragEnd}
+                className={`group relative flex flex-wrap items-center gap-x-2 px-2 py-2 transition-colors sm:flex-nowrap ${
+                  isSelected ? "bg-accent-orange/10" : "hover:bg-surface2/50"
+                } ${draggedIndex === index ? "opacity-30" : ""}`}
+              >
+                {/* Where the dragged row will land */}
+                {isDragTarget && (
+                  <span aria-hidden="true" className={`pointer-events-none absolute inset-x-0 h-0.5 rounded-full bg-accent-orange ${dropsAfter ? "-bottom-px" : "-top-px"}`} />
+                )}
+
+                <button
+                  type="button"
+                  onClick={() => toggleSelect(item.id)}
+                  aria-pressed={isSelected}
+                  aria-label={`${t("ui.select")}: ${item.name}`}
+                  className={`${ICON_BUTTON} -ml-2`}
+                >
+                  {isSelected ? <CheckSquare className="w-4 h-4 text-accent-orange" /> : <Square className="w-4 h-4 opacity-60" />}
+                </button>
+                {/* Solo mouse: su touch il drag HTML5 non esiste, restano le frecce */}
+                <span
+                  className="pointer-coarse:hidden cursor-grab py-2 text-muted active:cursor-grabbing"
+                  title={isSelected && selectedIds.size > 1 ? t("ui.dragMany", { count: selectedIds.size }) : t("ui.dragOne")}
+                >
+                  <Menu className="w-4 h-4" />
+                </span>
+                <span className="w-8 shrink-0 text-center text-[13px] tabular-nums text-muted">#{index + 1}</span>
+
+                <div className="min-w-0 flex-1">
+                  {isEditing ? (
+                    <div className="space-y-2 py-1">
+                      <EmojiPicker
+                        currentName={editName}
+                        onSelectEmoji={(em) => {
+                          const cleaned = editName.replace(/^(\p{Emoji_Presentation}|\p{Extended_Pictographic}|\p{Emoji})\s*/u, "")
+                          setEditName(`${em} ${cleaned}`)
+                        }}
+                      />
+                      <div className="flex items-center gap-2">
+                        <input
+                          type="text"
+                          value={editName}
+                          onChange={(e) => setEditName(e.target.value)}
+                          onKeyDown={(e) => {
+                            // Enter commits the rename. preventDefault is
+                            // REQUIRED: saveRename unmounts this input synchronously
+                            // and focus lands on the modal header; without it the
+                            // browser's Enter default action clicks the focused
+                            // element (the X close button) and the manager closes
+                            // right after saving.
+                            if (e.key === "Enter") { e.preventDefault(); saveRename(item.id) }
+                            if (e.key === "Escape") cancelRename()
+                          }}
+                          aria-label={t("ui.renameCatalog")}
+                          className={`min-h-10 min-w-0 flex-1 rounded-xl bg-surface2 px-3.5 text-sm text-foreground ${FOCUS}`}
+                          autoFocus
+                        />
+                        <button type="button" onClick={() => saveRename(item.id)} title={t("ui.saveName")} aria-label={t("ui.saveName")} className={`${ICON_BUTTON} bg-accent-orange-strong !text-white`}>
+                          <Check className="w-4 h-4" />
+                        </button>
+                        <button type="button" onClick={cancelRename} title={t("ui.cancel")} aria-label={t("ui.cancel")} className={ICON_BUTTON}>
+                          <X className="w-4 h-4" />
+                        </button>
+                      </div>
+                    </div>
+                  ) : (
+                    <>
+                      <button
+                        type="button"
+                        onClick={() => startRename(item)}
+                        title={t("ui.renameCatalog")}
+                        className={`flex max-w-full cursor-pointer items-center gap-2 rounded text-left ${FOCUS}`}
+                      >
+                        <span className={`truncate text-sm font-medium ${item.enabled ? "text-foreground" : "text-muted"}`}>{item.name}</span>
+                        <Edit2 className="w-3 h-3 shrink-0 text-muted" aria-hidden="true" />
+                      </button>
+                      <div className="mt-0.5 flex flex-wrap items-center gap-x-1.5 text-xs text-muted">
+                        {meta.map((label, i) => (
+                          <Fragment key={i}>
+                            {i > 0 && <span aria-hidden="true">·</span>}
+                            <span>{label}</span>
+                          </Fragment>
+                        ))}
+                        {isCustomRenamed && (
+                          <button
+                            type="button"
+                            onClick={() => renameCatalog(item.id, "")}
+                            title={t("ui.origName", { name: item.originalName })}
+                            className={`cursor-pointer rounded text-accent-orange hover:underline ${FOCUS}`}
+                          >
+                            {t("ui.restoreName")}
+                          </button>
+                        )}
+                      </div>
+                    </>
+                  )}
+                </div>
+
+                {!isEditing && (
+                  <>
+                    {/* On phones this group wraps under the name; the switch stays beside it */}
+                    <div className="order-1 flex basis-full items-center gap-2 pl-8 sm:order-none sm:basis-auto sm:pl-0">
+                      <div className="flex transition-opacity pointer-fine:opacity-0 group-hover:opacity-100 group-focus-within:opacity-100">
+                        <button
+                          type="button"
+                          disabled={index === 0}
+                          onClick={() => (isSelected ? moveSelectedUp() : moveCatalog(item.id, "up"))}
+                          title={t("ui.moveUp")}
+                          aria-label={`${t("ui.moveUp")}: ${item.name}`}
+                          className={`${ICON_BUTTON} pointer-fine:w-7`}
+                        >
+                          <ArrowUp className="w-4 h-4" />
+                        </button>
+                        <button
+                          type="button"
+                          disabled={index === allCatalogs.length - 1}
+                          onClick={() => (isSelected ? moveSelectedDown() : moveCatalog(item.id, "down"))}
+                          title={t("ui.moveDown")}
+                          aria-label={`${t("ui.moveDown")}: ${item.name}`}
+                          className={`${ICON_BUTTON} pointer-fine:w-7`}
+                        >
+                          <ArrowDown className="w-4 h-4" />
+                        </button>
+                      </div>
+                      {/* Custom rows delete their provider; streaming rows delete
+                          JUST this derived list (siblings stay). Factory and other
+                          built-in rows are toggle-only: no trash. */}
+                      {(item.isStreaming || (item.isCustom && item.customBaseId)) && (
+                        <button
+                          type="button"
+                          onClick={() => (item.isStreaming ? handleRemoveStreaming(item) : removeCustomCatalog(item.customBaseId!))}
+                          title={t("ui.deleteCatalog")}
+                          aria-label={`${t("ui.deleteCatalog")}: ${item.name}`}
+                          className={`${ICON_BUTTON} order-last ml-auto hover:!text-danger sm:order-none sm:ml-0`}
+                        >
+                          <Trash2 className="w-4 h-4" />
+                        </button>
+                      )}
+                      {/* Per-catalog card format: explicit portrait/landscape wins
+                          for this catalog only, "follow global" deletes the
+                          override. The native select sits invisible over a short
+                          label (muted = follows global). */}
+                      <div
+                        className={`relative flex h-9 w-28 shrink-0 items-center gap-1.5 rounded-lg px-2 text-[13px] hover:bg-surface2 has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-accent-orange ${ownShape ? "font-medium text-foreground" : "text-muted"}`}
+                        title={ownShape ? shapeLabel : `${t("ui.catalogShapeFollowGlobal")} (${shapeLabel})`}
+                      >
+                        <ShapeIcon className={`w-4 h-4 shrink-0 ${ownShape ? "text-accent-orange" : ""}`} aria-hidden="true" />
+                        <span aria-hidden="true" className="min-w-0 flex-1 truncate">{shapeLabel}</span>
+                        <ChevronDown className="w-3 h-3 shrink-0" aria-hidden="true" />
+                        <select
+                          value={ownShape ?? "global"}
+                          onChange={(e) => {
+                            const v = e.target.value
+                            setCatalogShape(item.id, v === "global" ? null : (v as "poster" | "landscape"))
+                          }}
+                          onPointerDown={(e) => e.stopPropagation()}
+                          aria-label={`${item.name} — ${t("ui.posterShape")}`}
+                          className="absolute inset-0 w-full cursor-pointer bg-surface text-foreground opacity-0"
+                        >
+                          <option value="global">
+                            {t("ui.catalogShapeFollowGlobal")} ({defaultPosterShape === "landscape" ? t("ui.posterShapeLandscape") : t("ui.posterShapePortrait")})
+                          </option>
+                          <option value="poster">{t("ui.posterShapePortrait")}</option>
+                          <option value="landscape">{t("ui.posterShapeLandscape")}</option>
+                        </select>
+                      </div>
+                      <div className="flex w-10 shrink-0 justify-center">
+                        <button
+                          type="button"
+                          onClick={() => toggleCatalogHome(item.id)}
+                          aria-pressed={item.showInHome}
+                          title={homeLabel}
+                          aria-label={`${homeLabel}: ${item.name}`}
+                          className={`${ICON_BUTTON} ${item.showInHome ? "!text-foreground" : "opacity-60"}`}
+                        >
+                          <span className="relative">
+                            <Home className="w-4 h-4" />
+                            {!item.showInHome && <span aria-hidden="true" className="absolute left-1/2 top-1/2 h-px w-5 -translate-x-1/2 -translate-y-1/2 rotate-45 bg-current" />}
+                          </span>
+                        </button>
+                      </div>
+                    </div>
+                    <Toggle
+                      value={item.enabled}
+                      onChange={() => handleToggle(item)}
+                      label={`${item.name} — Stremio`}
+                      title={item.enabled ? t("ui.disableStremio") : t("ui.enableStremio")}
+                    />
+                  </>
+                )}
+              </div>
+            )
+          })}
+        </div>
+        {/* Curated mode: the historical platform rows are not listed while
+            opt-in (they are not served to Stremio; stored toggles persist
+            untouched and reappear if the space ever leaves curated mode). */}
+        {isStreamingOptIn && (
+          <p role="status" className="px-2 pt-3 text-xs text-muted">{t("ui.streamOptInNote")}</p>
+        )}
+      </div>
+
+      {/* Seasonal keywords: collapsed by default. Native disclosure button;
+          the fields stay mounted under `hidden` (no remount, drafts
+          preserved) and hide accessibly. */}
+      <div className="border-t border-border shrink-0">
+        <button
+          type="button"
+          onClick={() => setSeasonalOpen((o) => !o)}
+          aria-expanded={seasonalOpen}
+          aria-controls="seasonal-keywords-panel"
+          className={`flex min-h-12 w-full cursor-pointer items-center justify-between gap-3 px-5 text-left text-sm font-medium text-foreground sm:px-7 focus-visible:-outline-offset-2 ${FOCUS}`}
+        >
+          <span>{t("ui.seasonalKeywordsTitle")}</span>
+          <ChevronDown className={`w-4 h-4 shrink-0 text-muted transition-transform ${seasonalOpen ? "rotate-180" : ""}`} aria-hidden="true" />
+        </button>
+        <div id="seasonal-keywords-panel" hidden={!seasonalOpen} className="max-h-[35dvh] overflow-y-auto sm:px-3">
+          <SeasonalKeywordsSection />
+        </div>
+      </div>
+
+      {/* Footer: count and restores on the left, Done on the right */}
+      <div className="flex items-center justify-between gap-4 border-t border-border px-5 py-3 sm:px-7 shrink-0">
+        <div className="flex min-w-0 flex-wrap items-center gap-x-4 text-[13px] text-muted">
+          <span>{t("ui.enabledCount", { count: allCatalogs.filter((c) => c.enabled).length })}</span>
           {catalogOrder.length > 0 && (
-            <button
-              type="button"
-              onClick={resetCatalogOrder}
-              className="flex items-center gap-1 px-2 py-1 rounded-lg text-muted hover:text-zinc-200 hover:bg-white/5 transition-colors text-[11px]"
-            >
-              <RotateCcw className="w-3 h-3" /> {t("ui.resetOrder")}
-            </button>
+            <button type="button" onClick={resetCatalogOrder} className={RESET_LINK}>{t("ui.resetOrder")}</button>
           )}
           {Object.keys(catalogRenames).length > 0 && (
-            <button
-              type="button"
-              onClick={resetCatalogNames}
-              className="flex items-center gap-1 px-2 py-1 rounded-lg text-muted hover:text-zinc-200 hover:bg-white/5 transition-colors text-[11px]"
-            >
-              <RotateCcw className="w-3 h-3" /> {t("ui.resetNames")}
-            </button>
+            <button type="button" onClick={resetCatalogNames} className={RESET_LINK}>{t("ui.resetNames")}</button>
           )}
           {/* Factory restore of the two general Top 20 lists only (never
               the added streaming/custom rows): two-step confirmation,
@@ -752,339 +970,13 @@ export function CatalogManagerModal({ isOpen, onClose }: CatalogManagerModalProp
               type="button"
               onClick={handleResetDefaults}
               disabled={resetSaving}
-              title={resetArmed ? t("ui.confirmRestoreDefaults") : t("ui.restoreDefaults")}
-              className={`flex items-center gap-1 px-2 py-1 rounded-lg transition-colors text-[11px] disabled:opacity-60 ${
-                resetArmed
-                  ? "bg-accent-orange/20 border border-accent-orange/50 text-accent-orange hover:bg-accent-orange/30 font-semibold"
-                  : "text-muted hover:text-zinc-200 hover:bg-white/5"
-              }`}
+              className={`${RESET_LINK} ${resetArmed ? "underline" : ""}`}
             >
-              <RotateCcw className="w-3 h-3" /> {resetArmed ? t("ui.confirmRestoreDefaults") : t("ui.restoreDefaults")}
+              {resetArmed ? t("ui.confirmRestoreDefaults") : t("ui.restoreDefaults")}
             </button>
           )}
         </div>
-      </div>
-
-      {/* Catalog List */}
-      {/* Seasonal keywords: collapsed by default (huge always-open area
-          otherwise). Native disclosure button (keyboard Enter/Space),
-          aria-expanded + aria-controls; the fields stay mounted under
-          `hidden` (no remount, drafts preserved) and hide accessibly. */}
-      <div className="px-4 py-2 border-b border-white/10 bg-surface2/20 shrink-0">
-        <button
-          type="button"
-          onClick={() => setSeasonalOpen((o) => !o)}
-          aria-expanded={seasonalOpen}
-          aria-controls="seasonal-keywords-panel"
-          className="flex w-full items-center gap-2 text-left rounded-lg px-1 py-1 text-zinc-200 hover:text-white transition-colors"
-        >
-          <ChevronDown
-            className={`w-3.5 h-3.5 shrink-0 transition-transform ${seasonalOpen ? "rotate-180" : ""}`}
-            aria-hidden="true"
-          />
-          <span className="text-xs font-semibold">{t("ui.seasonalKeywordsTitle")}</span>
-        </button>
-      </div>
-      <div id="seasonal-keywords-panel" hidden={!seasonalOpen}>
-        <SeasonalKeywordsSection />
-      </div>
-      {/* Curated mode: the historical platform rows are not listed while
-          opt-in (they are not served to Stremio; stored toggles persist
-          untouched and reappear if the space ever leaves curated mode). */}
-      {isStreamingOptIn && (
-        <p role="status" className="mx-4 mb-2 text-[11px] text-muted rounded-xl border border-white/5 bg-surface2/40 px-3 py-2">
-          {t("ui.streamOptInNote")}
-        </p>
-      )}
-      <div className="p-4 space-y-2 overflow-y-auto flex-1 min-h-0 scrollbar-thin">
-        {allCatalogs.map((item, index) => {
-          const isEditing = editingId === item.id
-          const isSelected = selectedIds.has(item.id)
-          const isCustomRenamed = Boolean(catalogRenames[item.id] && catalogRenames[item.id] !== item.originalName)
-          const isBeingDragged = draggedIndex === index
-          const isDragTarget = dragOverIndex === index
-
-          return (
-            <div
-              key={item.id}
-              draggable={!isEditing}
-              onDragStart={(e) => handleDragStart(e, index)}
-              onDragOver={(e) => handleDragOver(e, index)}
-              onDrop={(e) => handleDrop(e, index)}
-              onDragEnd={handleDragEnd}
-              className={`flex items-center justify-between gap-3 p-3 rounded-2xl border transition ${
-                isBeingDragged
-                  ? "opacity-25 border-dashed border-accent-orange/70 bg-accent-orange/5"
-                  : isDragTarget
-                  ? "border-accent-orange bg-accent-orange/15 scale-[1.01] shadow-lg"
-                  : isSelected
-                  ? "bg-accent-orange/10 border-accent-orange/40 shadow-sm"
-                  : item.enabled
-                  ? "bg-surface2/70 border-white/10 hover:border-white/20 shadow-sm"
-                  : "bg-surface2/30 border-white/5 opacity-50"
-              }`}
-            >
-              {/* Left: Checkbox + 3 lines Grip + Priority Index + Quick Arrows */}
-              <div className="flex items-center gap-2 shrink-0">
-                {/* Selection Checkbox */}
-                <button
-                  type="button"
-                  onClick={() => toggleSelect(item.id)}
-                  className="p-1 rounded-md text-muted hover:text-white transition-colors"
-                >
-                  {isSelected ? (
-                    <CheckSquare className="w-4 h-4 text-accent-orange" />
-                  ) : (
-                    <Square className="w-4 h-4 text-zinc-500" />
-                  )}
-                </button>
-
-                {/* 3 lines Drag Handle: solo mouse (su touch il drag HTML5 non
-                    esiste — restano le frecce qui sotto, sempre funzionanti) */}
-                <div
-                  className="pointer-coarse:hidden cursor-grab active:cursor-grabbing p-1.5 rounded-lg hover:bg-white/10 text-muted hover:text-white transition-colors"
-                  title={
-                    isSelected && selectedIds.size > 1
-                      ? t("ui.dragMany", { count: selectedIds.size })
-                      : t("ui.dragOne")
-                  }
-                >
-                  <Menu className="w-4 h-4 stroke-[2.5]" />
-                </div>
-
-                <div className="flex flex-col gap-0.5">
-                  <button
-                    type="button"
-                    disabled={index === 0}
-                    onClick={() => (isSelected ? moveSelectedUp() : moveCatalog(item.id, "up"))}
-                    title={t("ui.moveUp")}
-                    className="p-1 pointer-coarse:p-2 rounded hover:bg-white/10 text-muted hover:text-white disabled:opacity-15 transition-colors"
-                  >
-                    <ArrowUp className="w-3 h-3" />
-                  </button>
-                  <button
-                    type="button"
-                    disabled={index === allCatalogs.length - 1}
-                    onClick={() => (isSelected ? moveSelectedDown() : moveCatalog(item.id, "down"))}
-                    title={t("ui.moveDown")}
-                    className="p-1 pointer-coarse:p-2 rounded hover:bg-white/10 text-muted hover:text-white disabled:opacity-15 transition-colors"
-                  >
-                    <ArrowDown className="w-3 h-3" />
-                  </button>
-                </div>
-
-                <span className="w-6 text-center text-xs font-mono font-bold text-muted">
-                  #{index + 1}
-                </span>
-              </div>
-
-              {/* Center: Title & inline edit */}
-              <div className="flex-1 min-w-0">
-                {isEditing ? (
-                  <div className="space-y-1.5">
-                    <EmojiPicker
-                      currentName={editName}
-                      onSelectEmoji={(em) => {
-                        const cleaned = editName.replace(/^(\p{Emoji_Presentation}|\p{Extended_Pictographic}|\p{Emoji})\s*/u, "")
-                        setEditName(`${em} ${cleaned}`)
-                      }}
-                    />
-                    <div className="flex items-center gap-2">
-                      <input
-                        type="text"
-                        value={editName}
-                        onChange={(e) => setEditName(e.target.value)}
-                        onKeyDown={(e) => {
-                          // Enter commits the rename. preventDefault is
-                          // REQUIRED: saveRename unmounts this input synchronously
-                          // and focus lands on the modal header; without it the
-                          // browser's Enter default action clicks the focused
-                          // element (the X close button) and the manager closes
-                          // right after saving.
-                          if (e.key === "Enter") { e.preventDefault(); saveRename(item.id) }
-                          if (e.key === "Escape") cancelRename()
-                        }}
-                        className="flex-1 px-3 py-1.5 bg-surface border border-accent-orange/50 rounded-xl text-xs text-foreground focus:outline-none focus:border-accent-orange"
-                        autoFocus
-                      />
-                      <button
-                        type="button"
-                        onClick={() => saveRename(item.id)}
-                        className="p-2 rounded-xl bg-green-500/20 border border-green-500/40 text-green-300 hover:bg-green-500/30 transition-colors"
-                        title={t("ui.saveName")}
-                      >
-                        <Check className="w-3.5 h-3.5" />
-                      </button>
-                      <button
-                        type="button"
-                        onClick={cancelRename}
-                        className="p-2 rounded-xl bg-white/5 hover:bg-white/10 text-muted hover:text-white transition-colors"
-                        title={t("ui.cancel")}
-                      >
-                        <X className="w-3.5 h-3.5" />
-                      </button>
-                    </div>
-                  </div>
-                ) : (
-                  <div className="flex items-center gap-2">
-                    <span className="text-xs font-semibold text-foreground truncate">{item.name}</span>
-                    <button
-                      type="button"
-                      onClick={() => startRename(item)}
-                      className="p-1 rounded text-muted hover:text-white hover:bg-white/5 transition-colors shrink-0"
-                      title={t("ui.renameCatalog")}
-                    >
-                      <Edit2 className="w-3 h-3" />
-                    </button>
-                    {isCustomRenamed && (
-                      <button
-                        type="button"
-                        onClick={() => renameCatalog(item.id, "")}
-                        className="text-[10px] text-foreground hover:underline shrink-0"
-                        title={t("ui.origName", { name: item.originalName })}
-                      >
-                        {t("ui.restoreName")}
-                      </button>
-                    )}
-                  </div>
-                )}
-
-                {!isEditing && (
-                  <div className="flex items-center gap-2 mt-1">
-                    <span
-                      className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-semibold uppercase tracking-wider ${
-                        item.type === "movie"
-                          ? "bg-blue-500/15 text-blue-400 border border-blue-500/20"
-                          : item.type === "all"
-                            ? "bg-teal-500/15 text-teal-300 border border-teal-500/20"
-                            : "bg-purple-500/15 text-purple-400 border border-purple-500/20"
-                      }`}
-                    >
-                      {item.type === "movie" ? <Film className="w-3 h-3" /> : <Tv className="w-3 h-3" />}
-                      {item.type === "movie" ? t("ui.movie") : item.type === "all" ? t("ui.streamSectionMixed") : t("ui.tvSeries")}
-                    </span>
-                {item.isCustom && (
-                      <span className="px-2 py-0.5 rounded-md text-[10px] font-semibold bg-amber-500/15 text-amber-400 border border-amber-500/20">
-                        Custom
-                      </span>
-                    )}
-                    {item.isStreaming && (
-                      <span className="px-2 py-0.5 rounded-md text-[10px] font-semibold bg-sky-500/15 text-sky-400 border border-sky-500/20">
-                        Top 10
-                      </span>
-                    )}
-                    {item.isStreaming && item.streamingVariant && (
-                      <span className="px-2 py-0.5 rounded-md text-[10px] font-semibold bg-white/5 text-zinc-300 border border-white/10">
-                        {genericVariantLabel(item.streamingVariant)}
-                      </span>
-                    )}
-                  </div>
-                )}
-
-                {/* Per-catalog card format: explicit portrait/landscape wins for
-                    this catalog only, "follow global" deletes the override so
-                    the catalog re-inherits the global setting. Independent of
-                    visibility toggles; stopPropagation keeps the select out of
-                    drag/select handling, keyboard works natively. */}
-                {!isEditing && (
-                  <div className="mt-1.5" onClick={(e) => e.stopPropagation()}>
-                    <select
-                      value={catalogShapes?.[item.id] ?? "global"}
-                      onChange={(e) => {
-                        const v = e.target.value
-                        setCatalogShape(item.id, v === "global" ? null : (v as "poster" | "landscape"))
-                      }}
-                      onClick={(e) => e.stopPropagation()}
-                      onPointerDown={(e) => e.stopPropagation()}
-                      aria-label={`${item.name} — ${t("ui.posterShape")}`}
-                      className="max-w-full px-2 py-1 bg-surface border border-white/10 rounded-lg text-[11px] text-zinc-300 hover:text-white hover:border-white/20 focus:outline-none focus:border-accent-orange transition-colors"
-                    >
-                      <option value="global">
-                        {t("ui.catalogShapeFollowGlobal")} ({defaultPosterShape === "landscape" ? t("ui.posterShapeLandscape") : t("ui.posterShapePortrait")})
-                      </option>
-                      <option value="poster">{t("ui.posterShapePortrait")}</option>
-                      <option value="landscape">{t("ui.posterShapeLandscape")}</option>
-                    </select>
-                  </div>
-                )}
-              </div>
-
-              {/* Right: Actions */}
-              <div className="flex items-center gap-1.5 shrink-0">
-                <button
-                  type="button"
-                  onClick={() => toggleCatalogHome(item.id)}
-                  title={
-                    item.showInHome
-                      ? t("ui.homeVisible")
-                      : t("ui.homeHidden")
-                  }
-                  className={`p-1.5 rounded-xl border transition-colors ${
-                    item.showInHome
-                      ? "bg-emerald-500/15 border-emerald-500/30 text-emerald-400 hover:bg-emerald-500/25"
-                      : "bg-white/5 border-white/5 text-muted hover:text-white"
-                  }`}
-                >
-                  <Home className="w-3.5 h-3.5" />
-                </button>
-                <button
-                  type="button"
-                  onClick={() => handleToggle(item)}
-                  title={item.enabled ? t("ui.disableStremio") : t("ui.enableStremio")}
-                  className={`p-1.5 rounded-xl border transition-colors ${
-                    item.enabled
-                      ? "bg-accent-orange/15 border-accent-orange/30 text-accent-orange hover:bg-accent-orange/25"
-                      : "bg-white/5 border-white/5 text-muted hover:text-white"
-                  }`}
-                >
-                  <Power className="w-3.5 h-3.5" />
-                </button>
-                {item.isCustom && item.customBaseId && (
-                  <button
-                    type="button"
-                    onClick={() => removeCustomCatalog(item.customBaseId!)}
-                    title={t("ui.deleteCatalog")}
-                    className="p-1.5 rounded-xl border border-white/5 text-muted hover:text-red-400 hover:bg-red-500/10 hover:border-red-500/20 transition-colors"
-                  >
-                    <Trash2 className="w-3.5 h-3.5" />
-                  </button>
-                )}
-                {/* Factory JW rows are toggle-only (Power): no per-list trash
-                    (rankings can be disabled but never deleted), and bulk
-                    delete skips them. The factory reset above restores. */}
-                {/* Remove deletes JUST this derived streaming list (sibling
-                    sections stay); the entry narrows, or disappears with its
-                    last section. Derived ids are cleaned from the shared
-                    records, nothing else is touched. Hide (Power) keeps the
-                    config. */}
-                {item.isStreaming && (
-                  <button
-                    type="button"
-                    onClick={() => handleRemoveStreaming(item)}
-                    title={t("ui.deleteCatalog")}
-                    className="p-1.5 rounded-xl border border-white/5 text-muted hover:text-red-400 hover:bg-red-500/10 hover:border-red-500/20 transition-colors"
-                  >
-                    <Trash2 className="w-3.5 h-3.5" />
-                  </button>
-                )}
-              </div>
-            </div>
-          )
-        })}
-      </div>
-
-      {/* Footer */}
-      <div className="flex items-center justify-between px-5 py-3 border-t border-white/10 bg-surface2/40 shrink-0">
-        <span className="text-xs text-muted font-medium">
-          {t("ui.enabledCount", { count: allCatalogs.filter((c) => c.enabled).length })}
-        </span>
-        <button
-          type="button"
-          onClick={handleClose}
-          className="px-4 py-2 rounded-xl bg-accent-orange text-white text-xs font-semibold hover:bg-accent-orange/90 active:scale-95 transition shadow-md"
-        >
-          {t("ui.done")}
-        </button>
+        <button type="button" onClick={handleClose} className={PRIMARY_BUTTON}>{t("ui.done")}</button>
       </div>
     </Modal>
   )

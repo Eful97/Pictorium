@@ -57,7 +57,7 @@ function KeywordField({
 
   return (
     <div className="space-y-1">
-      <label htmlFor={id} className="text-[11px] font-medium text-zinc-300">
+      <label htmlFor={id} className="text-sm font-medium text-foreground">
         {label}
       </label>
       <input
@@ -82,10 +82,10 @@ function KeywordField({
             ;(e.target as HTMLInputElement).blur()
           }
         }}
-        className="editor-input w-full px-2 py-1.5 text-xs"
+        className="min-h-10 w-full rounded-xl bg-surface2 px-3.5 text-sm text-foreground placeholder:text-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-orange"
         aria-describedby={`${id}-hint`}
       />
-      <p id={`${id}-hint`} className="text-[10px] text-muted italic leading-tight">
+      <p id={`${id}-hint`} className="text-xs text-muted">
         {t("ui.seasonalKeywordsFieldHint", {
           count: value.length,
           max: SEASONAL_CUSTOM_KEYWORDS_MAX_COUNT,
@@ -262,22 +262,21 @@ export function SeasonalKeywordsSection({ staged = false, onStagedChange }: Seas
   }
 
   return (
-    <section aria-labelledby={titleId} className="px-4 py-3 border-b border-white/10 bg-surface2/20 space-y-2.5 shrink-0">
-      <div className="flex items-center justify-between gap-2">
-        <h4 id={titleId} className="text-xs font-semibold text-zinc-200">
-          {t("ui.seasonalKeywordsTitle")}
-        </h4>
+    <section aria-labelledby={titleId} className="px-5 pb-4 sm:px-4 space-y-3 shrink-0">
+      {/* The manager's disclosure button already shows this title */}
+      <h4 id={titleId} className="sr-only">{t("ui.seasonalKeywordsTitle")}</h4>
+      <div className="flex items-start justify-between gap-4">
+        <p className="text-[13px] leading-relaxed text-muted">{t("ui.seasonalKeywordsHint")}</p>
         {(halloween.length > 0 || christmas.length > 0) && (
           <button
             type="button"
             onClick={reset}
-            className="text-[11px] text-muted hover:text-zinc-200 underline transition-colors"
+            className={LINK_BUTTON}
           >
             {t("ui.seasonalKeywordsReset")}
           </button>
         )}
       </div>
-      <p className="text-[10px] text-muted italic leading-tight">{t("ui.seasonalKeywordsHint")}</p>
       <KeywordField
         id={halloweenId}
         label={t("ui.seasonalHalloweenKeywords")}

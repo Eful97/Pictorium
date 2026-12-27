@@ -70,8 +70,8 @@ describe("CatalogManagerModal central dialog", () => {
     expect(dialog).toHaveAttribute("aria-labelledby", "catalog-manager-title")
     expect(screen.getByRole("heading", { name: "ui.catMgrTitle" })).toHaveAttribute("id", "catalog-manager-title")
     const panel = screen.getByTestId("catalog-manager-modal")
-    expect(panel.className).toContain("!max-w-3xl")
-    expect(panel.className).toContain("max-h-[90dvh]")
+    expect(panel.className).toContain("!max-w-5xl")
+    expect(panel.className).toContain("max-h-[94dvh]")
     // Header close + footer Done reachable, list body scrolls independently.
     expect(screen.getByRole("button", { name: "ui.close" })).toBeInTheDocument()
     expect(screen.getByRole("button", { name: "ui.done" })).toBeInTheDocument()
