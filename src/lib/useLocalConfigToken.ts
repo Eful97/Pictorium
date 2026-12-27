@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react"
 import { isProfilelessOnMultiUser } from "./guest-guard"
 import { mintConfigToken } from "./mint-config-token"
+import { TITLE_LANG_AUTO } from "./title-language"
 import type { CustomCatalogConfig } from "./types"
 
 export interface LocalConfigTokenInput {
@@ -35,6 +36,8 @@ export interface LocalConfigTokenInput {
   readonly preRegion2?: string | null
   /** UI language: profileless multi-user can't persist it as a server default, so it travels in the token. */
   readonly lang?: string
+  /** Title artwork language: carried only when chosen (`auto` keeps the token unchanged). */
+  readonly titleLang?: string
 }
 
 /**
@@ -128,6 +131,7 @@ export function useLocalConfigToken(input: LocalConfigTokenInput): LocalConfigTo
           : {}),
         ...(input.preRegion2 ? { preRegion2: input.preRegion2 } : {}),
         ...(input.lang ? { lang: input.lang } : {}),
+        ...(input.titleLang && input.titleLang !== TITLE_LANG_AUTO ? { titleLang: input.titleLang } : {}),
       })
       if (cancelled) return
       if (minted) {
@@ -150,7 +154,7 @@ export function useLocalConfigToken(input: LocalConfigTokenInput): LocalConfigTo
     return () => {
       cancelled = true
     }
-  }, [input.streamingSelections, input.customCatalogs, input.rankingSourceMovie, input.rankingSourceSeries, input.catalogShapes, input.catalogShowEmojis, input.hideUnreleasedMovies, input.seasonalHalloweenKeywords, input.seasonalChristmasKeywords, input.disabledContentTags, input.disabledNetworks, input.watchProviders, input.watchRegion, input.preRegion2, input.lang])
+  }, [input.streamingSelections, input.customCatalogs, input.rankingSourceMovie, input.rankingSourceSeries, input.catalogShapes, input.catalogShowEmojis, input.hideUnreleasedMovies, input.seasonalHalloweenKeywords, input.seasonalChristmasKeywords, input.disabledContentTags, input.disabledNetworks, input.watchProviders, input.watchRegion, input.preRegion2, input.lang, input.titleLang])
 
   return { token, status }
 }

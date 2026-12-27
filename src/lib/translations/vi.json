@@ -1287,6 +1287,8 @@
   "ui.hostedByGuide": "hướng dẫn addon miễn phí",
   "ui.hostedByGuideLine": "Mới dùng Stremio? Xem {guide}.",
   "ui.hostedByMinimize": "Thu nhỏ thành biểu tượng",
+  "ui.titleLang": "Ngôn ngữ tên phim trên poster",
+  "ui.titleLangHint": "Ngôn ngữ của logo tên phim và của poster có in sẵn tên. Thể loại và huy hiệu vẫn theo ngôn ngữ của bạn.",
   "ui.dateFormat": "Định dạng ngày phát hành",
   "ui.dateFormatHint": "Cách hiện ngày trong huy hiệu Sắp ra mắt.",
   "ui.imageQuality": "Chất lượng hình ảnh",

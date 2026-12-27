@@ -1233,6 +1233,8 @@
   "ui.hostedByGuide": "guide des addons gratuits",
   "ui.hostedByGuideLine": "Nouveau sur Stremio ? Consultez le {guide}.",
   "ui.hostedByMinimize": "Réduire en icône",
+  "ui.titleLang": "Langue du titre sur les affiches",
+  "ui.titleLangHint": "Langue des logos de titre et des affiches où le titre est imprimé. Les genres et les badges restent dans votre langue.",
   "ui.dateFormat": "Format de date de sortie",
   "ui.dateFormatHint": "Affichage de la date dans le badge À venir.",
   "ui.imageQuality": "Qualité d'image",

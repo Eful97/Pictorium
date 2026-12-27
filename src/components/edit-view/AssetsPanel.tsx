@@ -9,6 +9,7 @@ import { PortraitBaseBackdropPicker } from "@/components/PortraitBaseBackdropPic
 import { CustomPosterUrl } from "@/components/CustomPosterUrl"
 import { EditorPanel } from "@/components/EditorPanel"
 import type { useArtworkTiles, MobileSection } from "./useArtworkTiles"
+import { resolveTitleLang } from "@/lib/title-language"
 
 export function AssetsPanel({ artwork, mobileSection, activePosterTab, setActivePosterTab }: {
   artwork: ReturnType<typeof useArtworkTiles>
@@ -42,7 +43,7 @@ export function AssetsPanel({ artwork, mobileSection, activePosterTab, setActive
         ) : (
             <>
               <PosterOptions posters={posters} posterActivePath={posterActivePath}
-                lang={lang} selectPoster={handleSelectPoster} activeGroup={activePosterTab} onActiveGroupChange={setActivePosterTab}
+                lang={resolveTitleLang(lang, ed.defaultTitleLang)} selectPoster={handleSelectPoster} activeGroup={activePosterTab} onActiveGroupChange={setActivePosterTab}
                 showTabs
                 customPosters={customTiles}
                 savedCustomPoster={savedCustomTile}

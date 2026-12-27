@@ -1233,6 +1233,8 @@
   "ui.hostedByGuide": "guía gratuita de addons",
   "ui.hostedByGuideLine": "¿Nuevo en Stremio? Consulta la {guide}.",
   "ui.hostedByMinimize": "Minimizar a icono",
+  "ui.titleLang": "Idioma del título en los pósteres",
+  "ui.titleLangHint": "Idioma de los logos de título y de los pósteres con el título impreso. Los géneros y las insignias siguen en tu idioma.",
   "ui.dateFormat": "Formato de fecha de estreno",
   "ui.dateFormatHint": "Cómo se muestra la fecha en la insignia de próximo estreno.",
   "ui.imageQuality": "Calidad de imagen",

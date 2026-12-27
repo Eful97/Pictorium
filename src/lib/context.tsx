@@ -9,6 +9,7 @@ import type { EnrichedAnimeItem } from "./validation"
 import { copyText } from "./clipboard"
 import { useRatingSourcesRefresh } from "./useRatingSourcesRefresh"
 import { logoEffectiveAutoScale, resolveLogoDisplayedRank } from "./logo-selection"
+import { resolveTitleLang } from "./title-language"
 import { useTrending } from "./useTrending"
 import { useSearch } from "./useSearch"
 import { useNavigation } from "./useNavigation"
@@ -242,12 +243,16 @@ export function usePictorium(): PictoriumCtx {
     rankSourceNonce,
   } = useRankingSources(safeGetItem, safeSetItem)
 
+  // Language of the title artwork (logos, printed titles), shared with the renderer.
+  const savedTitleLang = editorCtx.defaultTitleLang
+  const titleLang = useMemo(() => resolveTitleLang(lang, savedTitleLang), [lang, savedTitleLang])
+
   // Signed device config for namespace-less spaces (null otherwise).
   // Opt-in streaming selections travel when defined — even explicit `[]` —
   // so a cleared device wins over the namespace fill (same absent-vs-explicit
   // boundary as the space-wide exclusions below).
   const { token: localConfigToken, status: localConfigTokenStatus } =
-    useLocalConfigToken({ customCatalogs, rankingSourceMovie, rankingSourceSeries, catalogShapes, catalogShowEmojis, hideUnreleasedMovies, seasonalHalloweenKeywords, seasonalChristmasKeywords, disabledContentTags: editorCtx.defaultDisabledContentTags, disabledNetworks: editorCtx.defaultDisabledNetworks, watchProviders: editorCtx.defaultWatchProviders, watchRegion: editorCtx.defaultWatchRegion, preRegion2: editorCtx.defaultPreRegion2, lang, ...(streamingSelections !== undefined ? { streamingSelections } : {}) })
+    useLocalConfigToken({ customCatalogs, rankingSourceMovie, rankingSourceSeries, catalogShapes, catalogShowEmojis, hideUnreleasedMovies, seasonalHalloweenKeywords, seasonalChristmasKeywords, disabledContentTags: editorCtx.defaultDisabledContentTags, disabledNetworks: editorCtx.defaultDisabledNetworks, watchProviders: editorCtx.defaultWatchProviders, watchRegion: editorCtx.defaultWatchRegion, preRegion2: editorCtx.defaultPreRegion2, lang, titleLang: editorCtx.defaultTitleLang, ...(streamingSelections !== undefined ? { streamingSelections } : {}) })
 
   const trending = useTrending(tmdbKey, mdblistApiKey, editorCtx.defaultRegion, serverHasTmdbKey, {
     movieSource: rankingSourceMovie,
@@ -391,6 +396,7 @@ export function usePictorium(): PictoriumCtx {
     defaultBottomAnchor,
     defaultNetworkLogoFollowTitle,
     defaultPreRelease,
+    defaultTitleLang,
     defaultDateFormat,
     defaultGenreTopWhenFree,
     defaultBadgeOverflow,
@@ -619,7 +625,7 @@ export function usePictorium(): PictoriumCtx {
   // per-titolo inclusi).
   const urlPatterns = useMemo(() => {
     return buildUrlPatterns(editorCtx, { currentUserId, instanceHasMdblistKey, instanceHasTmdbKey, landscapeDefaults, lang, localConfigToken, mdblistApiKey, previewId: navigation.previewId, serverKeyStatus, tmdbKey })
-    }, [defaultBadgeOverflow, defaultUppercaseBottom, defaultGenreSeparator, defaultGenreStarTone, defaultUppercaseTop, defaultSeparateNativeScale, defaultSepColor, globalBadges,rankingBadges, badgeGenre, badgeYear, badgeRating, badgeQuality, qualityBadgeStyle, qualityGroupLayout, awardBadgeStyle, defaultAwardBadgeStyle, customRatings, ratingSources, separateRatings, separateRatingsStyle, posterLayout, posterFreshScope, posterLayoutOthers, defaultPosterLayout, defaultPosterFreshScope, defaultPosterLayoutOthers, networkLogo, networkLogoPosition, networkLogoStyle, logoAnchor, qualityAnchor, separateAnchor, topBadgeAnchor, extraBadgeAnchor, bottomAnchor, networkLogoFollowTitle, preRelease, ribbonSide, ribbonEnabled, posterShape, logoAlign, gradientHeight, blurIntensity, blurFade, blurDarkness, blurEnabled, landscapeBlur, landscapeDefaults, tintStrength, topShade, topShadeHeight, badgeStyle, rankingBadgeStyle, extraBadgeStyle, badgeFont, topBadgeScale, topBadgeOffsetX, topBadgeOffsetY, extraBadgeScale, extraBadgeOffsetX, extraBadgeOffsetY, genreBadgeScale, qualityBadgeScale, networkLogoScale, separateBadgeScale, separateBadgeOffsetX, separateBadgeOffsetY, genreBadgeOffsetX, genreBadgeOffsetY, qualityBadgeOffsetX, qualityBadgeOffsetY, networkLogoOffsetX, networkLogoOffsetY, tmdbKey, lang, mdblistApiKey, currentUserId, localConfigToken, serverKeyStatus, instanceHasTmdbKey, instanceHasMdblistKey, navigation.previewId, defaultGlobalBadges, defaultRankingBadges, defaultBadgeStyle, defaultRankingBadgeStyle, defaultExtraBadgeStyle, defaultBadgeFont, defaultQualityBadgeStyle, defaultQualityGroupLayout, defaultBadgeGenre, defaultBadgeYear, defaultBadgeRating, defaultBadgeQuality, defaultAgeBadge, defaultAgeCountry, defaultAgeBadgeStyle, defaultCustomRatings, defaultRatingSources, defaultSeparateRatings, defaultSeparateRatingsStyle, defaultGradientHeight, defaultBlurIntensity, defaultBlurFade, defaultBlurDarkness, defaultBlurEnabled, defaultTintStrength, defaultTopShade, defaultTopShadeHeight, defaultNetworkLogo, defaultNetworkLogoPosition, defaultNetworkLogoStyle, defaultLogoAnchor, defaultQualityAnchor, defaultSeparateAnchor, defaultTopBadgeAnchor, defaultExtraBadgeAnchor, defaultBottomAnchor, defaultNetworkLogoFollowTitle, defaultPreRelease, defaultDateFormat, defaultGenreTopWhenFree, defaultRibbonSide, defaultRibbonEnabled, defaultPosterShape, defaultLogoAlign, defaultTopBadgeScale, defaultTopBadgeOffsetX, defaultTopBadgeOffsetY, defaultExtraBadgeScale, defaultExtraBadgeOffsetX, defaultExtraBadgeOffsetY, defaultGenreBadgeScale, defaultQualityBadgeScale, defaultNetworkLogoScale, defaultSeparateBadgeScale, defaultSeparateBadgeOffsetX, defaultSeparateBadgeOffsetY, defaultGenreBadgeOffsetX, defaultGenreBadgeOffsetY, defaultQualityBadgeOffsetX, defaultQualityBadgeOffsetY, defaultNetworkLogoOffsetX, defaultNetworkLogoOffsetY]) // eslint-disable-line react-hooks/exhaustive-deps -- customBadge intentionally excluded to avoid loop
+    }, [defaultTitleLang, defaultBadgeOverflow, defaultUppercaseBottom, defaultGenreSeparator, defaultGenreStarTone, defaultUppercaseTop, defaultSeparateNativeScale, defaultSepColor, globalBadges,rankingBadges, badgeGenre, badgeYear, badgeRating, badgeQuality, qualityBadgeStyle, qualityGroupLayout, awardBadgeStyle, defaultAwardBadgeStyle, customRatings, ratingSources, separateRatings, separateRatingsStyle, posterLayout, posterFreshScope, posterLayoutOthers, defaultPosterLayout, defaultPosterFreshScope, defaultPosterLayoutOthers, networkLogo, networkLogoPosition, networkLogoStyle, logoAnchor, qualityAnchor, separateAnchor, topBadgeAnchor, extraBadgeAnchor, bottomAnchor, networkLogoFollowTitle, preRelease, ribbonSide, ribbonEnabled, posterShape, logoAlign, gradientHeight, blurIntensity, blurFade, blurDarkness, blurEnabled, landscapeBlur, landscapeDefaults, tintStrength, topShade, topShadeHeight, badgeStyle, rankingBadgeStyle, extraBadgeStyle, badgeFont, topBadgeScale, topBadgeOffsetX, topBadgeOffsetY, extraBadgeScale, extraBadgeOffsetX, extraBadgeOffsetY, genreBadgeScale, qualityBadgeScale, networkLogoScale, separateBadgeScale, separateBadgeOffsetX, separateBadgeOffsetY, genreBadgeOffsetX, genreBadgeOffsetY, qualityBadgeOffsetX, qualityBadgeOffsetY, networkLogoOffsetX, networkLogoOffsetY, tmdbKey, lang, mdblistApiKey, currentUserId, localConfigToken, serverKeyStatus, instanceHasTmdbKey, instanceHasMdblistKey, navigation.previewId, defaultGlobalBadges, defaultRankingBadges, defaultBadgeStyle, defaultRankingBadgeStyle, defaultExtraBadgeStyle, defaultBadgeFont, defaultQualityBadgeStyle, defaultQualityGroupLayout, defaultBadgeGenre, defaultBadgeYear, defaultBadgeRating, defaultBadgeQuality, defaultAgeBadge, defaultAgeCountry, defaultAgeBadgeStyle, defaultCustomRatings, defaultRatingSources, defaultSeparateRatings, defaultSeparateRatingsStyle, defaultGradientHeight, defaultBlurIntensity, defaultBlurFade, defaultBlurDarkness, defaultBlurEnabled, defaultTintStrength, defaultTopShade, defaultTopShadeHeight, defaultNetworkLogo, defaultNetworkLogoPosition, defaultNetworkLogoStyle, defaultLogoAnchor, defaultQualityAnchor, defaultSeparateAnchor, defaultTopBadgeAnchor, defaultExtraBadgeAnchor, defaultBottomAnchor, defaultNetworkLogoFollowTitle, defaultPreRelease, defaultDateFormat, defaultGenreTopWhenFree, defaultRibbonSide, defaultRibbonEnabled, defaultPosterShape, defaultLogoAlign, defaultTopBadgeScale, defaultTopBadgeOffsetX, defaultTopBadgeOffsetY, defaultExtraBadgeScale, defaultExtraBadgeOffsetX, defaultExtraBadgeOffsetY, defaultGenreBadgeScale, defaultQualityBadgeScale, defaultNetworkLogoScale, defaultSeparateBadgeScale, defaultSeparateBadgeOffsetX, defaultSeparateBadgeOffsetY, defaultGenreBadgeOffsetX, defaultGenreBadgeOffsetY, defaultQualityBadgeOffsetX, defaultQualityBadgeOffsetY, defaultNetworkLogoOffsetX, defaultNetworkLogoOffsetY]) // eslint-disable-line react-hooks/exhaustive-deps -- customBadge intentionally excluded to avoid loop
   const { urlPattern, urlPatternImdb, urlPatternAuto, urlPatternNuvio, urlPatternNuvioImdb, urlPatternNuvioAuto } = urlPatterns
 
   useLiveTitleDefaults(editorCtx, { landscapeDefaults, mappingsMap, previewId: navigation.previewId })
@@ -685,7 +691,7 @@ export function usePictorium(): PictoriumCtx {
   // wipe in-memory tweaks (open already synced styles beforehand, the refresh
   // must also not revert a just-changed region).
   const applyLoadedSelection = (data: ImageLists, details: { original_language: string; title?: string | null; name?: string | null }, item: SearchResult, skipDefaultsSync = false, openShapeOverride?: PosterShape, mappingOverride?: Mapping | null) => {
-    return applyLoadedSelectionImpl(editorCtx, { applyFreshLandscapeDefaults, data, details, item, landscapeDefaults, lang, logoScaleDefaultFor, mappingOverride, mappingsMap, navigation, openShapeOverride, savedRecord: getMappingsList().find((m) => m.mediaType === item.media_type && m.tmdbId === item.id) ?? null, setTitleOrigLang, skipDefaultsSync })
+    return applyLoadedSelectionImpl(editorCtx, { applyFreshLandscapeDefaults, data, details, item, landscapeDefaults, titleLang, logoScaleDefaultFor, mappingOverride, mappingsMap, navigation, openShapeOverride, savedRecord: getMappingsList().find((m) => m.mediaType === item.media_type && m.tmdbId === item.id) ?? null, setTitleOrigLang, skipDefaultsSync })
   }
 
   // --- Rank-effect scala titolo (correzione c1) ---
@@ -712,7 +718,7 @@ export function usePictorium(): PictoriumCtx {
     if (next !== logoScale) setLogoScale(next, { auto: true })
   }, [navigation.selected, navigation.selectedLogo, logoScaleExplicit, logoScale, trendRank, trending.mdblistAnimeList, rankingBadges, posterLayout, posterFreshScope, posterLayoutOthers, customBadge, preRelease, setLogoScale])
 
-  usePosterLocaleRefresh(editorCtx, { applyLoadedSelection, lang, loadAbortRef, loadCurrentItemData, navigation, previewPosterRef, selectedLogoRef, serverHasTmdbKey, setLoadingImages, tmdbKey })
+  usePosterLocaleRefresh(editorCtx, { applyLoadedSelection, lang, titleLang, loadAbortRef, loadCurrentItemData, navigation, previewPosterRef, selectedLogoRef, serverHasTmdbKey, setLoadingImages, tmdbKey })
 
   const openPosterBrowser = async (item: SearchResult, shapeOverride?: PosterShape, existingOverride?: Mapping | null): Promise<number> => {
     return openPosterBrowserImpl(editorCtx, { applyFreshLandscapeDefaults, applyLoadedSelection, existingOverride, getMappingsList, isMappingsHydrated, item, landscapeDefaults, loadAbortRef, loadCurrentItemData, logoOffsetDefault, navigation, openPosterBrowserRef, setAccentColor, setAccentColorTop, setLoadingImages, setMdblistMatch, setMetaInfo, setOpenSections, setPosterPickedKey, setTrendRank, shapeOverride, waitForMappingsHydrated })
@@ -857,7 +863,7 @@ export function usePictorium(): PictoriumCtx {
 
   // Prefetch hover sui risultati di ricerca — implementazione in
   // usePrefetchTitle.ts (stesse deps, stessa identità del callback).
-  const prefetchTitle = usePrefetchTitle({ tmdbKey, serverHasTmdbKey, lang, defaultRegion: editorCtx.defaultRegion })
+  const prefetchTitle = usePrefetchTitle({ tmdbKey, serverHasTmdbKey, lang, titleLang, defaultRegion: editorCtx.defaultRegion })
 
   // Leaving the editor cancels the in-flight title load and invalidates it, so
   // late responses cannot repopulate the cleared state. The navigation methods

@@ -405,6 +405,8 @@ export interface ServerDefaults extends BadgeGeometryFields<number, number | nul
   region?: string
   /** Lingua UI scelta (codice UI, es. "vi"): lingua dei poster/meta nei cataloghi Stremio quando nessuna regione la implica. Sanitizzata in lettura. */
   lang?: string
+  /** Language of the title artwork (UI code); absent or `auto` = same as the poster language. Sanitized at read. */
+  titleLang?: string
   /** Formato data badge "in uscita" (default `locale` = segue la lingua). */
   dateFormat?: DateFormat
   /**

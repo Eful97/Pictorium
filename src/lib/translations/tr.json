@@ -1233,6 +1233,8 @@
   "ui.hostedByGuide": "ücretsiz eklenti kılavuzu",
   "ui.hostedByGuideLine": "Stremio'da yeni misiniz? {guide} konusuna bakın.",
   "ui.hostedByMinimize": "Simgeye küçült",
+  "ui.titleLang": "Afişlerdeki başlık dili",
+  "ui.titleLangHint": "Başlık logolarının ve başlığı basılı afişlerin dili. Türler ve rozetler kendi dilinizde kalır.",
   "ui.dateFormat": "Yayın tarihi biçimi",
   "ui.dateFormatHint": "Tarihin Upcoming rozetinde nasıl görüneceği.",
   "ui.imageQuality": "Görüntü kalitesi",

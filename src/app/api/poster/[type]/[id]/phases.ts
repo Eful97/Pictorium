@@ -98,12 +98,13 @@ export function buildPosterCacheParams(
     earlyLandscape: boolean
     canonicalQuality: string | null
     canonicalLang: string | null
+    canonicalTitleLang: string | null
     effMdblistKey: string | null | undefined
     effSimklKey: string | null | undefined
     effOmdbKey: string | null | undefined
   },
 ): { hardenedParams: URLSearchParams; cacheParams: URLSearchParams; demoSamples: boolean; wantAccentMeta: boolean } {
-  const { isPreview, rawPreview, previewUnlocked, scopedUser, mapping, earlyEffMapping, earlyLandscape, canonicalQuality, canonicalLang, effMdblistKey, effSimklKey, effOmdbKey } = input
+  const { isPreview, rawPreview, previewUnlocked, scopedUser, mapping, earlyEffMapping, earlyLandscape, canonicalQuality, canonicalLang, canonicalTitleLang, effMdblistKey, effSimklKey, effOmdbKey } = input
   // Hardening anti cache-busting (v1.23.0): con presets attivi le richieste
   // non-preview collassano su un set finito di render (quantize numerici +
   // palette ac + extra canonico dal mapping + strip override keyless su
@@ -159,6 +160,8 @@ export function buildPosterCacheParams(
   else hardenedParams.delete("quality")
   if (canonicalLang) hardenedParams.set("lang", canonicalLang)
   else hardenedParams.delete("lang")
+  if (canonicalTitleLang) hardenedParams.set("tlang", canonicalTitleLang)
+  else hardenedParams.delete("tlang")
   const cacheParams = normalizePosterCacheParams(hardenedParams, { landscape: earlyLandscape })
   cacheParams.delete("config")
   cacheParams.delete("c")

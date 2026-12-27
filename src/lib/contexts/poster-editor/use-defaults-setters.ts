@@ -213,6 +213,7 @@ export function useEditorDefaultsSetters(defaults: EditorDefaults) {
   const setDefaultPlotSource = useDefaultsSetter(update, "defaultPlotSource")
   const setDefaultEpisodeThumbnails = useDefaultsSetter(update, "defaultEpisodeThumbnails")
   const setDefaultRegion = useDefaultsSetter(update, "defaultRegion")
+  const setDefaultTitleLang = useDefaultsSetter(update, "defaultTitleLang")
   const setDefaultDateFormat = useDefaultsSetter(update, "defaultDateFormat")
   const setDefaultImageQualityPortrait = useCallback(
     (v: ImageQuality) => update({ defaultImageQualityPortrait: v }), [update])
@@ -254,7 +255,7 @@ export function useEditorDefaultsSetters(defaults: EditorDefaults) {
     setDefaultExtraBadgeAnchor, setDefaultBottomAnchor, setDefaultNetworkLogoFollowTitle,
     setDefaultPreRelease, setDefaultPreEffects, setDefaultRibbonSide, setDefaultRibbonEnabled, setDefaultPosterShape,
     setDefaultLogoAlign, setDefaultEpisodeMetadataSource, setDefaultPlotSource, setDefaultEpisodeThumbnails, setDefaultRegion,
-    setDefaultDateFormat, setDefaultImageQualityPortrait, setDefaultImageQualityLandscape,
+    setDefaultTitleLang, setDefaultDateFormat, setDefaultImageQualityPortrait, setDefaultImageQualityLandscape,
     setDefaultImageQualityThumbnail, setDefaultGenreTopWhenFree, setDefaultBadgeOverflow,
   }
 }

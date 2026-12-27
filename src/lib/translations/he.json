@@ -1233,6 +1233,8 @@
   "ui.hostedByGuide": "מדריך התוספים החינמיים",
   "ui.hostedByGuideLine": "מתחילים עם Stremio? כדאי לעיין ב{guide}.",
   "ui.hostedByMinimize": "מזעור לסמל",
+  "ui.titleLang": "שפת הכותרת בפוסטרים",
+  "ui.titleLangHint": "השפה של לוגואי הכותרת ושל פוסטרים שהכותרת מודפסת עליהם. הז׳אנרים והתגים נשארים בשפה שלך.",
   "ui.dateFormat": "פורמט תאריך היציאה",
   "ui.dateFormatHint": "האופן שבו התאריך מוצג בתג \"בקרוב\".",
   "ui.imageQuality": "איכות תמונה",

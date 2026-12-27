@@ -300,6 +300,7 @@ export const configTokenSchema = z.object({
   region: z.string().max(32).optional(),
   // UI language for catalog poster/meta (sanitized at read via isSupportedUiLang).
   lang: z.string().max(8).optional(),
+  titleLang: z.string().max(8).optional(),
 })
 
 export type PictoriumUserConfig = z.infer<typeof configTokenSchema>
@@ -352,6 +353,7 @@ export const partialCatalogTokenSchema = z.object({
   }),
   region: z.string().max(32).optional(),
   lang: z.string().max(8).optional(),
+  titleLang: z.string().max(8).optional(),
 }).strict()
 
 export type PartialCatalogUserConfig = z.infer<typeof partialCatalogTokenSchema>

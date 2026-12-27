@@ -52,6 +52,7 @@ import { isOnlySceneLayouts } from "./poster-layout-resolve"
 import { isPosterOtherLayout, isPosterLayout, isNetworkLogoPosition, isNetworkLogoStyle } from "./types"
 import { BADGE_FRAME_FAMILIES, type BadgeFrame, type BadgeFrameParamValues, frameParamEntries, resolvePreviewFrameParam, variantFrameEntriesForShape, variantFrameValues } from "./badge-frame"
 import type { DateFormat } from "./release-badge"
+import { TITLE_LANG_AUTO, parseTitleLang } from "./title-language"
 
 interface BadgeParams {
   globalBadges: boolean
@@ -106,6 +107,8 @@ interface BadgeParams {
    */
   separateRatingsStyle?: SeparateRatingsStyle | null
   customBadge: string | null
+  /** Title artwork language (`auto`/absent = same as the poster language). */
+  titleLang?: string | null
   /** Formato data badge "in uscita" (default `locale` = segue la lingua). */
   dateFormat?: DateFormat | null
   /** Genere/voto nello slot alto libero (portrait, default globale). */
@@ -307,6 +310,8 @@ interface PosterState {
   /** Upper badge accent: hex = manual, "auto" = explicit automatic. */
   accentColorTop?: string | null
   lang: string
+  /** Title artwork language (`auto` = same as `lang`); always explicit in preview, WYSIWYG. */
+  titleLang?: string | null
   region?: string
   /** Formato data badge "in uscita" (preview sempre esplicita, WYSIWYG). */
   dateFormat?: DateFormat | null
@@ -413,6 +418,7 @@ export function buildUrlPattern(bp: BadgeParams & {
   }
   const params = buildStremioPosterSearchParams({
     lang: bp.lang,
+    titleLang: bp.titleLang,
     user: bp.userId ?? undefined,
     config: bp.configToken ?? undefined,
     globalBadges: bp.globalBadges,
@@ -629,6 +635,8 @@ export function buildPreviewUrl(ps: PosterState, bp: BadgeParams, configToken?: 
   // Assente = base automatica/salvata (URL storici invariati).
   if (ps.portraitBasePath) params.push(`pbase=${encodeURIComponent(ps.portraitBasePath)}`)
   if (ps.lang) params.push(`lang=${ps.lang}`)
+  // Always explicit like `df`: a different saved default would override the editor choice.
+  params.push(`tlang=${parseTitleLang(ps.titleLang) ?? TITLE_LANG_AUTO}`)
   // Region di selezione (paese chart della lista di origine) vince sul
   // default globale editor: la preview risolve lo stesso snapshot Stremio.
   // Rank di lista effimero (decisione A): 0..100 int come `rk=` solo a badge
@@ -1034,6 +1042,7 @@ export interface DefaultsPreviewParams {
    *  persistito senza modificarlo. Assente/null = segui il default. */
   previewShape?: "portrait" | "landscape" | null
   defaultDateFormat?: DateFormat | null
+  defaultTitleLang?: string | null
   defaultGenreTopWhenFree?: boolean | null
   defaultBadgeOverflow?: "move" | "hide" | null
   defaultRegion?: string
@@ -1442,6 +1451,7 @@ export function buildDefaultsPreviewUrl(bp: DefaultsPreviewParams): string {
     if (effPreviewAlign) params.push(`align=${effPreviewAlign === "left" ? "left" : "center"}`)
   }
   if (bp.lang) params.push(`lang=${encodeURIComponent(bp.lang)}`)
+  params.push(`tlang=${parseTitleLang(bp.defaultTitleLang) ?? TITLE_LANG_AUTO}`)
   if (bp.defaultRegion) params.push(`region=${encodeURIComponent(bp.defaultRegion)}`)
   if (bp.defaultDateFormat) params.push(`df=${bp.defaultDateFormat}`)
   params.push(`gtop=${bp.defaultGenreTopWhenFree ? "1" : "0"}`)

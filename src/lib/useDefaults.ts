@@ -19,6 +19,7 @@ import type { NetworkLogoPosition, NetworkLogoStyle, PosterLayout, PosterFreshSc
 import { isNetworkLogoPosition, isNetworkLogoStyle, isPosterLayout, isPosterFreshScope, isPosterOtherLayout, isPosterShape } from "./types"
 import type { LandscapeServerDefaults } from "./server-defaults"
 import { parseDateFormat, type DateFormat } from "./release-badge"
+import { TITLE_LANG_AUTO, parseTitleLang } from "./title-language"
 import { DEFAULT_IMAGE_QUALITY, isImageQuality, type ImageQuality } from "./image-quality"
 
 const pickImageQuality = (v: unknown): ImageQuality => (isImageQuality(v) ? v : DEFAULT_IMAGE_QUALITY)
@@ -295,6 +296,8 @@ export interface DefaultsState extends DefaultLandFrameState, DefaultVariantFram
   defaultThumbnailFillerFrame: string | null
   /** Regione classifiche (codice JW canonico, es. "IT"). */
   defaultRegion: string
+  /** Title artwork language (UI code; default `auto` = same as the interface language). */
+  defaultTitleLang: string
   /** Formato data badge "in uscita" (default `locale` = segue la lingua). */
   defaultDateFormat: DateFormat
   /** Qualità immagini per forma (solo istanze private con l'opzione abilitata). */
@@ -562,6 +565,7 @@ const DEFAULT_FLAT_DEFAULTS: Omit<DefaultsState, "landscape"> = {
   defaultThumbnailLayout: "standard",
   defaultThumbnailStackFrame: null,
   defaultThumbnailFillerFrame: null,
+  defaultTitleLang: TITLE_LANG_AUTO,
   defaultDateFormat: "locale",
   defaultImageQualityPortrait: DEFAULT_IMAGE_QUALITY,
   defaultImageQualityLandscape: DEFAULT_IMAGE_QUALITY,
@@ -944,6 +948,8 @@ interface StoredDefaults extends StoredLandFrameFields, StoredVariantFrameFields
   thumbnailStackFrame?: string | null
   defaultThumbnailFillerFrame?: string | null
   thumbnailFillerFrame?: string | null
+  defaultTitleLang?: string
+  titleLang?: string
   defaultDateFormat?: DateFormat
   /** Chiave server/local piatta (saveDefaults/defaultsToPayload): fallback di lettura. */
   dateFormat?: DateFormat
@@ -1427,6 +1433,7 @@ function buildFromStored(d: StoredDefaults | null): DefaultsState {
     defaultThumbnailFillerStyle: sanitizeStoredThumbnailFillerStyle(
       d.defaultThumbnailFillerStyle ?? d.thumbnailFillerStyle,
     ),
+    defaultTitleLang: parseTitleLang(d.defaultTitleLang ?? d.titleLang) ?? TITLE_LANG_AUTO,
     defaultDateFormat: parseDateFormat(d.defaultDateFormat ?? d.dateFormat) ?? "locale",
     defaultImageQualityPortrait: pickImageQuality(d.defaultImageQualityPortrait ?? d.imageQualityPortrait),
     defaultImageQualityLandscape: pickImageQuality(d.defaultImageQualityLandscape ?? d.imageQualityLandscape),
@@ -1751,6 +1758,8 @@ export function defaultsToPayload(d: DefaultsState): Record<string, unknown> {
     thumbnailStackFrame: d.defaultThumbnailStackFrame ?? "0",
     thumbnailFillerFrame: d.defaultThumbnailFillerFrame ?? "0",
     region: d.defaultRegion,
+    // Always explicit (PUT merges): back to `auto` must clear a stored language.
+    titleLang: d.defaultTitleLang,
     dateFormat: d.defaultDateFormat,
     imageQualityPortrait: d.defaultImageQualityPortrait,
     imageQualityLandscape: d.defaultImageQualityLandscape,

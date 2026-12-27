@@ -1288,6 +1288,8 @@
   "ui.hostedByGuide": "panduan addon percuma",
   "ui.hostedByGuideLine": "Baru dengan Stremio? Lihat {guide}.",
   "ui.hostedByMinimize": "Kecilkan ke ikon",
+  "ui.titleLang": "Bahasa tajuk pada poster",
+  "ui.titleLangHint": "Bahasa logo tajuk dan poster yang mempunyai tajuk bercetak. Genre dan lencana kekal dalam bahasa anda.",
   "ui.dateFormat": "Format tarikh tayangan",
   "ui.dateFormatHint": "Cara tarikh dipaparkan dalam lencana Akan datang.",
   "ui.imageQuality": "Kualiti imej",

@@ -1233,6 +1233,8 @@
   "ui.hostedByGuide": "ghidul gratuit de add-on-uri",
   "ui.hostedByGuideLine": "Nou pe Stremio? Consultă {guide}.",
   "ui.hostedByMinimize": "Minimizează la pictogramă",
+  "ui.titleLang": "Limba titlului pe postere",
+  "ui.titleLangHint": "Limba logo-urilor de titlu și a posterelor cu titlul tipărit. Genurile și insignele rămân în limba ta.",
   "ui.dateFormat": "Format dată de lansare",
   "ui.dateFormatHint": "Modul în care apare data în insigna Upcoming.",
   "ui.imageQuality": "Calitatea imaginii",

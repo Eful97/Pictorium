@@ -1233,6 +1233,8 @@
   "ui.hostedByGuide": "무료 애드온 가이드",
   "ui.hostedByGuideLine": "Stremio가 처음이신가요? {guide}을(를) 확인해 보세요.",
   "ui.hostedByMinimize": "아이콘으로 최소화",
+  "ui.titleLang": "포스터 제목 언어",
+  "ui.titleLangHint": "제목 로고와 제목이 인쇄된 포스터의 언어입니다. 장르와 배지는 선택한 언어로 유지됩니다.",
   "ui.dateFormat": "개봉일 형식",
   "ui.dateFormatHint": "Upcoming 배지에 날짜가 표시되는 형식입니다.",
   "ui.imageQuality": "이미지 품질",

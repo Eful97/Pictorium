@@ -12,6 +12,7 @@ import type { MetaInfo } from "../context-types"
 import type { Dispatch, SetStateAction, RefObject } from "react"
 import type { PosterEditorCtx } from "../contexts/PosterEditorContext"
 import type { LocalConfigTokenStatus } from "../useLocalConfigToken"
+import { posterImageLanguages, resolveTitleLang } from "../title-language"
 
 /**
  * Builds the loader of the open title's data, shared by the title open and
@@ -68,7 +69,8 @@ export function createItemDataLoader(editorCtx: PosterEditorCtx, {
     // originale serve solo ad allargare la query quando è fuori da lang/en.
     // Niente retry qui: i dati si ricaricano al tick dopo, e un retry
     // triplicherebbe la coda peggiore (30s × 3) proprio sul path critico.
-    const defaultImageLangs = `${lang},en,null`
+    const titleLang = resolveTitleLang(lang, editorCtx.defaultTitleLang)
+    const defaultImageLangs = posterImageLanguages(lang, titleLang)
     const imagesUrl = (langs: string) => `/api/tmdb/${itemId}/images?type=${itemType}&languages=${langs}&api_key=${tmdbKey}`
     const emptyLists: ImageLists = { posters: [], logos: [], backdrops: [] }
     type AwardPayload = { awards: string[]; nominations: string[]; studios: string[]; director: string | null; keywords: string[] }
@@ -159,7 +161,7 @@ export function createItemDataLoader(editorCtx: PosterEditorCtx, {
     const [details, initialData] = await Promise.all([detailsPromise, imagesPromise])
     if (!details || !initialData || !isCurrent()) return null
     const origLang = details.original_language
-    const imageLangs = origLang && origLang !== lang && origLang !== "en" ? `${defaultImageLangs},${origLang}` : defaultImageLangs
+    const imageLangs = origLang && origLang !== lang && origLang !== titleLang && origLang !== "en" ? `${defaultImageLangs},${origLang}` : defaultImageLangs
     let data = initialData
     if (imageLangs !== defaultImageLangs) {
       // Solo quando la lingua originale aggiunge copertura: refetch e merge.

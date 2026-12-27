@@ -27,6 +27,8 @@ export interface BranchContext {
   readonly userConfig: Partial<PictoriumUserConfig>
   readonly region: ReturnType<typeof getRegionDef>
   readonly tmdbLang: string
+  /** Language of the title logo: the chosen title language, else `tmdbLang`. */
+  readonly titleLang: string
   readonly posterCtx: Awaited<ReturnType<typeof buildPosterRowContext>>
   readonly rankingSource: ReturnType<typeof resolveRankingSource>
   readonly rankingCustom: ReturnType<typeof findRankingCustomCatalog>
