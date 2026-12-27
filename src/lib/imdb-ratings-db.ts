@@ -126,6 +126,10 @@ export function imdbDatasetRating(imdbId: string | null | undefined): number | n
   return imdbId ? (current()?.rating(imdbId) ?? null) : null
 }
 
+export function imdbDatasetVotes(imdbId: string | null | undefined): number | null {
+  return imdbId ? (current()?.votes(imdbId) ?? null) : null
+}
+
 /** Rated episodes of a series keyed `"<season>:<episode>"`; empty when unknown. */
 export function imdbDatasetEpisodes(imdbId: string | null | undefined): Map<string, number> {
   return (imdbId ? current()?.episodes(imdbId) : null) ?? new Map()

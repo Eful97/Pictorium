@@ -138,6 +138,8 @@
   "ui.separateRatingsStyle": "Disposition des notes séparées",
   "ui.separateNativeScale": "Échelle native des notes",
   "ui.separateNativeScaleHint": "Affiche l'échelle propre à chaque fournisseur (ex. 3.9 pour Letterboxd, 86 pour Metacritic) au lieu de /10.",
+  "ui.showVoteCounts": "Nombre de votants",
+  "ui.showVoteCountsHint": "Affiche à côté de chaque note le nombre de votants, quand la source le fournit.",
   "ui.separateRatingsColumn": "Colonne",
   "ui.separateRatingsBottomBar": "Barre en bas",
   "ui.separateRatingsBottomPills": "Pilules en bas",

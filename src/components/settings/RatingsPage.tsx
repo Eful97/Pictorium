@@ -186,6 +186,9 @@ export function RatingsPage({ shape, demoMedia, previewFamily, onPreviewFamilyCh
               <Toggle value={ed.defaultSeparateNativeScale} onChange={ed.setDefaultSeparateNativeScale} label={t("ui.separateNativeScale")} />
             </Row>
           )}
+          <Row label={t("ui.showVoteCounts")} hint={t("ui.showVoteCountsHint")}>
+            <Toggle value={ed.defaultShowVoteCounts} onChange={ed.setDefaultShowVoteCounts} label={t("ui.showVoteCounts")} />
+          </Row>
           <CustomRatings shape={shape} dirty={dirty} />
         </Group>
       </div>

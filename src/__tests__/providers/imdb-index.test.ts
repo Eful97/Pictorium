@@ -39,9 +39,18 @@ describe("IMDb dataset index", () => {
     expect(index.rating("tt1000001")).toBe(8.2)
     expect(index.rating("tt0000001")).toBeNull()
     expect(index.rating("tmdb:12")).toBeNull()
+    expect(index.votes("tt0903747")).toBe(2000000)
+    expect(index.votes("tt10000000")).toBe(10)
+    expect(index.votes("tt0000001")).toBeNull()
     expect([...index.episodes("tt0903747")].sort()).toEqual([["1:1", 9], ["1:2", 8.6]])
     expect([...index.episodes("tt0000005")]).toEqual([["2:3", 8.2]])
     expect(index.episodes("tt1234567").size).toBe(0)
+  })
+
+  it("rejects a file of the previous format", async () => {
+    const buffer = await buildImdbIndex(chunks(RATINGS), chunks(EPISODES))
+    buffer.writeUInt32LE(1, 4)
+    expect(() => loadImdbIndex(buffer)).toThrow("Invalid IMDb index")
   })
 
   it("rejects a truncated file", async () => {

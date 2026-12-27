@@ -299,6 +299,7 @@ export interface ServerDefaults extends BadgeGeometryFields<number, number | nul
    */
   uppercaseTop?: boolean
   separateNativeScale?: boolean
+  showVoteCounts?: boolean
   defaultLogoFitEnabled?: boolean
   /** Fit logo per-shape (toggle UI Impostazioni): vince sul legacy qui sopra.
    *  Già accettati dallo schema PUT e persistiti — mancava solo il tipo. */

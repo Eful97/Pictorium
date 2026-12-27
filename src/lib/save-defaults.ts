@@ -164,6 +164,7 @@ export async function saveDefaults(ed: PosterEditorCtx): Promise<boolean> {
     genreStarTone: ed.defaultGenreStarTone,
     uppercaseTop: ed.defaultUppercaseTop,
     separateNativeScale: ed.defaultSeparateNativeScale,
+    showVoteCounts: ed.defaultShowVoteCounts,
     sepColor: ed.defaultSepColor,
     defaultPortraitFitEnabled: ed.defaultPortraitFitEnabled,
     defaultLandscapeFitEnabled: ed.defaultLandscapeFitEnabled,

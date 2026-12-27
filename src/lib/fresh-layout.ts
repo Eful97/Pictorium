@@ -1,3 +1,4 @@
+import { formatVoteCount } from "./rating-weights"
 import { fitProviderIntoFrame, type ProviderFramePx } from "./frame-provider-fit"
 import sharp from "sharp"
 import { createPromiseLru } from "./promise-lru"
@@ -630,6 +631,8 @@ export interface FreshMetaInput {
   readonly genreName: string | null
   readonly year: string | undefined
   readonly voteAverage: number | null
+  /** Votanti del voto ★ (opzione `votes`). */
+  readonly voteCount?: number | null
   readonly separateRatings: readonly SeparateRating[] | undefined
   readonly customRatings: readonly RatingItem[] | undefined
   /** Icona tipo film/serie: glifo + puntino davanti al genere (o riga solo-glifo se manca il genere). */
@@ -649,11 +652,18 @@ export interface FreshMetaRow {
    */
   readonly text: string
   readonly star: boolean
+  /** Votanti del voto della riga (opzione `votes`). */
+  readonly count?: string
   /**
    * Built-in rating source id for `separate` rows (e.g. "imdb",
    * "metacriticuser"). Absent for every other kind.
    */
   readonly source?: string
+}
+
+/** Conteggio formattato della riga voto; assente = riga senza campo (forma storica). */
+function voters(votes: number | null | undefined): { count?: string } {
+  return votes ? { count: formatVoteCount(votes) } : {}
 }
 
 /**
@@ -702,10 +712,10 @@ export function freshMetaRows(input: FreshMetaInput): FreshMetaRow[] {
   }
   if (showSeparate) {
     for (const s of separates) {
-      rows.push({ kind: "separate", text: formatSeparateValue(s.id, s.value, s.native), source: s.id, star: false })
+      rows.push({ kind: "separate", text: formatSeparateValue(s.id, s.value, s.native), ...voters(s.votes), source: s.id, star: false })
     }
   } else if (display.effectiveBadgeRating && input.voteAverage !== null && input.voteAverage > 0) {
-    rows.push({ kind: "rating", text: input.voteAverage.toFixed(1), star: true })
+    rows.push({ kind: "rating", text: input.voteAverage.toFixed(1), ...voters(input.voteCount), star: true })
   }
   if (input.badgeYear && input.year) {
     rows.push({ kind: "year", text: input.year, star: false })
@@ -1632,7 +1642,8 @@ export async function renderFreshMetaColumn(
     const dotR = Math.max(1.5, size * 0.06)
     return { s, inkW: TYPE_ICON_INK_W * s, gap, dotR, extra: Math.round(TYPE_ICON_INK_W * s + gap * 2 + dotR * 2) }
   }
-  const specs: Spec[] = rows.map((row) => {
+  // In Fresh ogni riga è un solo testo adattato in larghezza: il conteggio segue il voto.
+  const specs: Spec[] = rows.map((r) => (r.count ? { ...r, text: `${r.text} · ${r.count}` } : r)).map((row) => {
     if (row.kind === "type") {
       return { text: "", base: geo.smallSize, spacingBase: 0, weight: 700, fill: "#ffffff", opacity: 0.92, star: false, size: geo.smallSize, separate: false, source: null, glyph: row.glyph ?? null }
     }

@@ -168,6 +168,7 @@ const INTERMEDIATE_PNG = { compressionLevel: 0 } as const
 export interface CardRatingValue {
   readonly id: string
   readonly value: number
+  readonly votes?: number
   /**
    * Scale hint from the provider contract (`RatingItem.format`):
    * `"percent"` = 0-100 scale (normalized to /10 here);

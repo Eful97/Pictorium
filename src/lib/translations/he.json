@@ -138,6 +138,8 @@
   "ui.separateRatingsStyle": "פריסת דירוגים נפרדים",
   "ui.separateNativeScale": "סולם דירוג מקורי",
   "ui.separateNativeScaleHint": "מציג את הסולם של כל ספק (למשל 3.9 ב-Letterboxd, 86 ב-Metacritic) במקום /10.",
+  "ui.showVoteCounts": "מספר המדרגים",
+  "ui.showVoteCountsHint": "מציג ליד כל דירוג כמה אנשים הצביעו, כשהמקור מספק זאת.",
   "ui.separateRatingsColumn": "עמודה",
   "ui.separateRatingsBottomBar": "סרגל תחתון",
   "ui.separateRatingsBottomPills": "כמוסות תחתונות",

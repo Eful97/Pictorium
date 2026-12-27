@@ -134,6 +134,8 @@ export interface MdbRawPersisted {
    * badge", never a negative certification.
    */
   whatsonFeatures?: MdbListWhatsonFeatures
+  /** Voters per source (optional in v2; absent on older rows). */
+  votes?: Record<string, number>
   /** Remaining lifetime (ms) of the absolute expiry: repopulate L1 with
    *  exactly this, never with a fresh TTL (no sliding expiration). */
   remainingTtlMs: number
@@ -149,6 +151,8 @@ interface MdbRawEnvelope {
   d: Record<string, number>
   /** Normalized `whatson_features` (v2 only; never present on legacy rows). */
   f?: MdbListWhatsonFeatures
+  /** Voters per source. */
+  n?: Record<string, number>
   /** Generation (ms epoch): absolute age is `now - t`, never renewed. */
   t: number
   /** Explicit TTL chosen at write time (24h default, 7d old movies). */
@@ -491,6 +495,7 @@ export async function getPersistedMdbRaw(
   }
   return {
     sources: { ...parsed.d },
+    ...(isValidSources(parsed.n) ? { votes: { ...parsed.n } } : {}),
     // Legacy v1 rows and invalid/missing v2 `f` are read fail-closed: sources
     // still served, features omitted (never a negative certification).
     ...(parsed.v === 2 ? (() => {
@@ -527,6 +532,7 @@ export async function setPersistedMdbRaw(
   sources: Record<string, number>,
   ttlMs: number,
   whatsonFeatures?: MdbListWhatsonFeatures | null,
+  votes?: Record<string, number>,
 ): Promise<boolean> {
   if (!isValidRawKey(rawKey) || !isValidSources(sources) || !isValidTtl(ttlMs)) return false
   if (!isDiskPersistEnabled()) return false
@@ -559,6 +565,7 @@ export async function setPersistedMdbRaw(
     key: rawKey,
     d: { ...sources },
     ...(features ? { f: features } : {}),
+    ...(isValidSources(votes) ? { n: { ...votes } } : {}),
     t: Date.now(),
     ttl: Math.floor(ttlMs),
   }

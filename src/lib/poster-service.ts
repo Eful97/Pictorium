@@ -91,7 +91,7 @@ export async function generatePosterBuffer(input: GenerationInput): Promise<Buff
     topShade = 50,
     // Altezza ombra superiore (% canvas): default 25 = look storico.
     topShadeHeight = 25,
-    badgesEnabled, rankingEnabled, genreName, voteAverage, badgeStyle: requestedBadgeStyle,
+    badgesEnabled, rankingEnabled, genreName, voteAverage, voteCount = null, badgeStyle: requestedBadgeStyle,
     rankingBadgeStyle: requestedRankingStyle, extraBadgeStyle: requestedExtraStyle, badgeGenre, badgeYear, badgeRating, badgeQuality, quality,
     qualityBadgeStyle, videoFormats,
     // Layout del gruppo qualità (assente = "stacked" = colonna storica).
@@ -701,7 +701,7 @@ export async function generatePosterBuffer(input: GenerationInput): Promise<Buff
     topLight, qualityBadgeScale, ribbonSide, comingSoonLabel: ribbonTextLabel, isFresh, isCard,
     bottomAnchor, qualityAnchor, logoResult, networkLogoPosition, extraBadgeAnchor, topBadgeAnchor,
     showComingSoon, networkLogo, input, shape, badgeStyle, topBadgeLight,
-    genreBadgeLight, typeIcon, mediaType, hasGenreBadge, genreName: genreLabel, genreName2: genreLabel2, voteAverage,
+    genreBadgeLight, typeIcon, mediaType, hasGenreBadge, genreName: genreLabel, genreName2: genreLabel2, voteAverage, voteCount,
     CW, year, badgeFont, genreStdAccent, badgeGenre, badgeYear,
     badgeRating, genreBadgeScale, rankStdAccent, rankingBadgeAccent, awardLogoTopKey, awardLogoTopCaption, awardBadgeStyle,
     badgeItemTransforms, genreBadgeOffsetX, genreBadgeOffsetY, genreColumnH,
@@ -721,7 +721,7 @@ export async function generatePosterBuffer(input: GenerationInput): Promise<Buff
     genreBadgeKey && !genreTopOnlyHidden
       ? (cacheGet<BadgeRender>(genreBadgeKey)
           || coalesceBadgeRender(genreBadgeKey, () =>
-                renderGenreBadge(genreLabel ?? "", voteAverage ?? 0, badgePw, year, badgeStyle, genreStdAccent, genreLight, { showGenre: badgeGenre, showGenre2: genreLabel2 != null, showYear: badgeYear, showRating: badgeRating, typeIcon: genreTypeIcon, separator: input.genreSeparator, starTone: input.genreStarTone }, isFullWidthGenreStyle(badgeStyle) ? genreBadgeScale : 100, badgeFont, undefined, genreLabel2, genreColumnH)
+                renderGenreBadge(genreLabel ?? "", voteAverage ?? 0, badgePw, year, badgeStyle, genreStdAccent, genreLight, { showGenre: badgeGenre, showGenre2: genreLabel2 != null, showYear: badgeYear, showRating: badgeRating, typeIcon: genreTypeIcon, separator: input.genreSeparator, starTone: input.genreStarTone, voteCount }, isFullWidthGenreStyle(badgeStyle) ? genreBadgeScale : 100, badgeFont, undefined, genreLabel2, genreColumnH)
                 .then((r) => { if (r) cacheSet(genreBadgeKey, r, ["badge"], BADGE_CACHE_TTL); return r })
             ))
       : Promise.resolve(null)

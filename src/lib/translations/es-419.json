@@ -138,6 +138,8 @@
   "ui.separateRatingsStyle": "Diseño de calificaciones separadas",
   "ui.separateNativeScale": "Escala nativa de calificaciones",
   "ui.separateNativeScaleHint": "Muestra la escala de cada proveedor (p. ej. 3.9 en Letterboxd, 86 en Metacritic) en lugar de /10.",
+  "ui.showVoteCounts": "Número de votos",
+  "ui.showVoteCountsHint": "Muestra junto a cada calificación cuántas personas votaron, cuando la fuente lo indica.",
   "ui.separateRatingsColumn": "Columna",
   "ui.separateRatingsBottomBar": "Barra inferior",
   "ui.separateRatingsBottomPills": "Píldoras inferiores",

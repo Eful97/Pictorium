@@ -106,6 +106,7 @@ const SESSION_PAGES = {
   defaultSeparateRatings: "ratings",
   defaultSeparateRatingsStyle: "ratings",
   defaultSeparateNativeScale: "ratings",
+  defaultShowVoteCounts: "ratings",
   defaultSepColor: "ratings",
   defaultRatingSources: "ratings",
   defaultCustomRatings: "ratings",

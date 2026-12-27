@@ -138,6 +138,8 @@
   "ui.separateRatingsStyle": "Layout för separata betyg",
   "ui.separateNativeScale": "Betygens ursprungliga skala",
   "ui.separateNativeScaleHint": "Visar varje leverantörs egen skala (t.ex. 3,9/5 för Letterboxd, 86 för Metacritic) istället för /10.",
+  "ui.showVoteCounts": "Antal röster",
+  "ui.showVoteCountsHint": "Visar hur många som röstat bredvid varje betyg, när källan anger det.",
   "ui.separateRatingsColumn": "Kolumn",
   "ui.separateRatingsBottomBar": "Stapel nederst",
   "ui.separateRatingsBottomPills": "Piller nederst",

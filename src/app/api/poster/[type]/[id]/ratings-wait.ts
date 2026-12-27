@@ -1,6 +1,6 @@
 import type { resolveCustomRatingConfig, RatingItem } from "@/lib/custom-rating"
 import { mergeDemoSampleRatings, neutralSampleRatings } from "@/lib/demo-samples"
-import { fetchAggregatedRating, pickSeparateRatings, type resolveRatingSources, type SeparateRating } from "@/lib/ratings"
+import { displayedVoteCount, fetchAggregatedRating, pickSeparateRatings, type resolveRatingSources, type SeparateRating } from "@/lib/ratings"
 import { computeVote } from "@/lib/rating-weights"
 import type { resolveSeparateNativeScale } from "@/lib/poster-config"
 import { RATING_WAIT_MS } from "./constants"
@@ -17,13 +17,16 @@ interface RatingsWaitInput {
   reqRatingSources: ReturnType<typeof resolveRatingSources>
   customRatingConfig: ReturnType<typeof resolveCustomRatingConfig>
   separateNativeScale: ReturnType<typeof resolveSeparateNativeScale>
+  showVoteCounts: boolean
 }
+
+const SAMPLE_VOTE_COUNT = 12_500
 
 /** Attende (con tetto) i rating aggregati; muta `ratings` e `titleMeta.voteAverage`. */
 export async function awaitRatings(input: RatingsWaitInput, ratings: RatingItem[], titleMeta: PosterTitleMeta) {
   const {
     aggregatedRating, ratingAbort, multiRatingOnly, ratingKeyFromRequest, neutralSample, demoSamples,
-    sepDisplay, reqRatingSources, customRatingConfig, separateNativeScale,
+    sepDisplay, reqRatingSources, customRatingConfig, separateNativeScale, showVoteCounts,
   } = input
   // Colonna rating separati: popolata dai sources aggregati dopo la race.
   let sepItems: SeparateRating[] = []
@@ -58,6 +61,12 @@ export async function awaitRatings(input: RatingsWaitInput, ratings: RatingItem[
   const effectiveAggregated = neutralSample
     ? neutralSampleRatings(reqRatingSources)
     : demoSamples ? mergeDemoSampleRatings(aggregated, reqRatingSources) : aggregated
+  // Anteprime con campioni demo/neutri: sempre il conteggio d'esempio, su ogni fonte.
+  const sampleCounts = showVoteCounts && (neutralSample || demoSamples)
+  if (sampleCounts && effectiveAggregated) {
+    effectiveAggregated.votes = Object.fromEntries(Object.keys(effectiveAggregated.sources).map((s) => [s, SAMPLE_VOTE_COUNT]))
+  }
+  let voteCount: number | null = null
   if (effectiveAggregated) {
     const imdbRating = effectiveAggregated?.sources.imdb
     if (customRatingConfig.enabled && typeof imdbRating === "number" && Number.isFinite(imdbRating) && imdbRating > 0 && imdbRating <= 10) {
@@ -70,8 +79,16 @@ export async function awaitRatings(input: RatingsWaitInput, ratings: RatingItem[
     // Colonna separati: dai sources aggregati (anche con media skippata via
     // multiRatingOnly — i sources servono comunque). Vuoto → fallback media.
     // Vale per entrambi i canvas (la colonna segue il badge qualità).
-    if (sepDisplay) sepItems = pickSeparateRatings(effectiveAggregated, reqRatingSources, undefined, separateNativeScale)
+    if (sepDisplay) sepItems = pickSeparateRatings(effectiveAggregated, reqRatingSources, undefined, separateNativeScale, showVoteCounts)
+    if (showVoteCounts) {
+      // Fonte unica: voto e conteggio attuali, anche sopra il voto fissato di
+      // un titolo salvato (che non ha un conteggio da affiancare).
+      const only = reqRatingSources.length === 1 ? effectiveAggregated.sources[reqRatingSources[0]] : undefined
+      if (typeof only === "number" && only > 0) titleMeta.voteAverage = only
+      voteCount = sampleCounts ? SAMPLE_VOTE_COUNT : displayedVoteCount(effectiveAggregated, reqRatingSources, titleMeta.voteAverage)
+    }
     ratingAbort?.abort()
   }
-  return { aggregated, ratingsDegraded, sepItems }
+  if (sampleCounts) voteCount = SAMPLE_VOTE_COUNT
+  return { aggregated, ratingsDegraded, sepItems, voteCount }
 }

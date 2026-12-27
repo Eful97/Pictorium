@@ -265,7 +265,7 @@ export function resolveGenreStarTone(
 
 export function resolveUppercaseFlag(
   searchParams: URLSearchParams,
-  key: "ucaseb" | "ucaset" | "sepnat",
+  key: "ucaseb" | "ucaset" | "sepnat" | "votes",
   token: boolean | undefined,
   serverDefault: boolean | undefined,
 ): boolean {
@@ -273,6 +273,15 @@ export function resolveUppercaseFlag(
   if (q === "1") return true
   if (q === "0") return false
   return token ?? serverDefault ?? false
+}
+
+/** Numero di votanti accanto ai voti (`votes`): stessa catena di `sepnat`. Solo globale. */
+export function resolveShowVoteCounts(
+  searchParams: URLSearchParams,
+  token: boolean | undefined,
+  serverDefault: boolean | undefined,
+): boolean {
+  return resolveUppercaseFlag(searchParams, "votes", token, serverDefault)
 }
 
 /**
@@ -600,6 +609,7 @@ export interface PosterRenderConfig {
   /** Maiuscolo badge sopra (extra, ranking/nastro, caption premi) (default false = resa storica). */
   uppercaseTop: boolean
   separateNativeScale: boolean
+  showVoteCounts: boolean
   /** Colore forzato barra/pill rating separati (auto = resa storica). */
   sepColor: SeparateBottomColor
   /** Stile icone del badge qualità (standard = pill testuale). */
@@ -1418,6 +1428,7 @@ export function resolvePosterRenderConfig(input: PosterRenderConfigInput): Poste
   const genreStarTone = resolveGenreStarTone(q, configOverride?.genreStarTone, sd.genreStarTone)
   const uppercaseTop = resolveUppercaseFlag(q, "ucaset", configOverride?.uppercaseTop, sd.uppercaseTop)
   const separateNativeScale = resolveSeparateNativeScale(q, configOverride?.separateNativeScale, sd.separateNativeScale)
+  const showVoteCounts = resolveShowVoteCounts(q, configOverride?.showVoteCounts, sd.showVoteCounts)
   const sepColor = resolveSepColor(q, configOverride?.sepColor, sd.sepColor)
 
   // Badge superiore — stessa catena di blur/gradient (query > mapping > config
@@ -1711,6 +1722,7 @@ export function resolvePosterRenderConfig(input: PosterRenderConfigInput): Poste
     genreStarTone,
     uppercaseTop,
     separateNativeScale,
+    showVoteCounts,
     sepColor,
     qualityBadgeStyle,
     blurEnabled,

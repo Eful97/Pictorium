@@ -13,7 +13,7 @@ import { TWO_WEEKS_MS } from "./constants"
 import { fetchAnimeRatings, normalizeAnimeSide } from "./anime-ratings"
 import { fetchTvmazeRating } from "./tvmaze"
 import { fetchCinemetaRating } from "./cinemeta"
-import { imdbDatasetRating, isImdbDatasetReady } from "./imdb-ratings-db"
+import { imdbDatasetRating, imdbDatasetVotes, isImdbDatasetReady } from "./imdb-ratings-db"
 import { getJWImdbScore } from "./justwatch"
 import type { MdbListWhatsonFeatures } from "./content-tags"
 
@@ -155,6 +155,8 @@ export interface AggregatedRatings {
   sources: Record<string, number>
   average: number
   count: number
+  /** Numero di votanti per fonte, dalla stessa fonte del voto. Assente = ignoto. */
+  votes?: Record<string, number>
   /**
    * Normalized MDBList/WhatsOn feature flags when they arrived with the SAME
    * successful MDBList response (zero extra fetch). Optional: cache entries
@@ -316,6 +318,21 @@ export function calculateAverageRating(
   return avg(values)
 }
 
+/**
+ * Votanti da mettere accanto al voto ★: solo quando il voto mostrato è quello
+ * di UNA fonte (le medie non hanno un conteggio) e coincide con il suo.
+ */
+export function displayedVoteCount(
+  ratings: Pick<AggregatedRatings, "sources" | "votes"> | null,
+  requestedSources: readonly string[],
+  shownVote: number | null,
+): number | null {
+  if (!ratings || shownVote === null) return null
+  const present = requestedSources.filter((s) => (ratings.sources[s] ?? 0) > 0)
+  if (present.length !== 1 || ratings.sources[present[0]].toFixed(1) !== shownVote.toFixed(1)) return null
+  return ratings.votes?.[present[0]] ?? null
+}
+
 /** Cap display colonna rating separati: oltre, la colonna destra mangia il poster. */
 export const MAX_SEPARATE_RATINGS = 5
 
@@ -333,11 +350,13 @@ export interface SeparateRating {
   readonly value: number
   /** Scala nativa del provider (interruttore `sepnat`); assente/false = decimale /10 storico. */
   readonly native?: boolean
+  /** Votanti da mostrare accanto al voto; assente = solo voto. */
+  readonly votes?: number
 }
 
 /** Firma cache degli item separati: `native` aggiunge un suffisso solo quando attivo (chiavi storiche invariate). */
-export function separateItemsKey(items: ReadonlyArray<{ id: string; value: number; native?: boolean }>): string {
-  return items.map((i) => `${i.id}${i.value}${i.native ? "n" : ""}`).join(",")
+export function separateItemsKey(items: ReadonlyArray<{ id: string; value: number; native?: boolean; votes?: number }>): string {
+  return items.map((i) => `${i.id}${i.value}${i.native ? "n" : ""}${i.votes ? `v${i.votes}` : ""}`).join(",")
 }
 
 /**
@@ -351,6 +370,8 @@ export function pickSeparateRatings(
   requestedSources?: string[],
   max: number = MAX_SEPARATE_RATINGS,
   native = false,
+  /** Allega i votanti (opzione `votes`). */
+  withVoteCounts = false,
 ): SeparateRating[] {
   if (!ratings || !ratings.sources) return []
   const wanted = requestedSources && requestedSources.length > 0
@@ -360,7 +381,9 @@ export function pickSeparateRatings(
   for (const src of wanted) {
     if (out.length >= max) break
     const v = ratings.sources[src]
-    if (typeof v === "number" && Number.isFinite(v) && v > 0) out.push(native ? { id: src, value: v, native: true } : { id: src, value: v })
+    if (typeof v !== "number" || !Number.isFinite(v) || v <= 0) continue
+    const voters = withVoteCounts ? ratings.votes?.[src] : undefined
+    out.push({ id: src, value: v, ...(native ? { native: true } : {}), ...(voters ? { votes: voters } : {}) })
   }
   return out
 }
@@ -425,10 +448,13 @@ export interface FetchAggregatedOptions {
    * mai medie congelate da mapping/query.
    */
   tmdbFallbackVote?: number | null
+  /** `details.vote_count` che accompagna `tmdbFallbackVote`. */
+  tmdbFallbackVoteCount?: number | null
 }
 
 interface MdbListFetchResult {
   sources: Record<string, number> | null
+  votes?: Record<string, number>
   isGenuineMiss: boolean
   /**
    * TTL scelto per la cache grezza da questa risposta (24h default, 7d solo
@@ -630,15 +656,37 @@ function averageFor(sources: Record<string, number>): number {
  * condiviso: ritorna la base invariata quando non c'è niente da applicare,
  * una copia altrimenti.
  */
-function withDirectTmdbOverlay(base: AggregatedRatings, vote: number | null): AggregatedRatings {
-  if (vote === null || base.sources.tmdb === roundVote(vote)) return base
+function withDirectTmdbOverlay(base: AggregatedRatings, vote: number | null, voters?: number | null): AggregatedRatings {
+  if (vote === null) return base
+  if (base.sources.tmdb === roundVote(vote) && (!voters || base.votes?.tmdb === voters)) return base
   const sources = { ...base.sources, tmdb: roundVote(vote) }
   const next: AggregatedRatings = { sources, average: averageFor(sources), count: Object.keys(sources).length }
   // Feature flags are request-independent payload data: the direct TMDB
   // overlay only touches the numeric rating and must never drop them.
   if (base.whatsonFeatures) next.whatsonFeatures = base.whatsonFeatures
   if (base.partial) next.partial = true
-  return next
+  const votes = { ...base.votes }
+  setVoters(votes, "tmdb", voters)
+  return withVotes(next, votes)
+}
+
+/** Conteggio valido oppure niente: mai il conteggio di un altro voto. */
+function setVoters(votes: Record<string, number>, source: string, n: unknown): void {
+  if (typeof n === "number" && Number.isInteger(n) && n > 0) votes[source] = n
+  else delete votes[source]
+}
+
+function withVotes(result: AggregatedRatings, votes: Record<string, number>): AggregatedRatings {
+  if (Object.keys(votes).length > 0) result.votes = { ...votes }
+  return result
+}
+
+/** Risultato con il solo voto TMDB diretto. */
+function directTmdbResult(vote: number, voters?: number | null): AggregatedRatings {
+  const rounded = roundVote(vote)
+  const votes: Record<string, number> = {}
+  setVoters(votes, "tmdb", voters)
+  return withVotes({ sources: { tmdb: rounded }, average: rounded, count: 1 }, votes)
 }
 
 /**
@@ -792,6 +840,7 @@ async function fetchMdbListSourcesUpstream(
 
     const ratings = data?.ratings
     const sources: Record<string, number> = {}
+    const votes: Record<string, number> = {}
     const minVotes = resolveRatingMinVotes()
 
     // Root mdblist score: 0-100 on the new API (either `score` or its
@@ -846,6 +895,7 @@ async function fetchMdbListSourcesUpstream(
 
         if (normalized !== null && !isNaN(normalized) && normalized > 0 && !sources[src]) {
           sources[src] = Math.round(normalized * 10) / 10
+          setVoters(votes, src, (item as { votes?: unknown }).votes)
         }
       }
     }
@@ -855,6 +905,7 @@ async function fetchMdbListSourcesUpstream(
     const whatsonFeatures = parseMdbWhatsOnFeatures(data?.whatson_features)
     return {
       sources: hasSources ? sources : null,
+      votes,
       isGenuineMiss: !hasSources,
       rawTtlMs: mdbRawTtlForData(data),
       observedImdb: observed.imdb,
@@ -1064,10 +1115,13 @@ function transientMdbResult(): MdbListFetchResult {
 interface MdbRawCacheValue {
   s: Record<string, number>
   f?: MdbListWhatsonFeatures
+  n?: Record<string, number>
 }
 
-function writeRawCacheValue(sources: Record<string, number>, features?: MdbListWhatsonFeatures | null): MdbRawCacheValue {
-  return features ? { s: { ...sources }, f: features } : { s: { ...sources } }
+function writeRawCacheValue(sources: Record<string, number>, features?: MdbListWhatsonFeatures | null, votes?: Record<string, number>): MdbRawCacheValue {
+  const value: MdbRawCacheValue = features ? { s: { ...sources }, f: features } : { s: { ...sources } }
+  if (votes && Object.keys(votes).length > 0) value.n = { ...votes }
+  return value
 }
 
 function isNumericSources(raw: unknown): raw is Record<string, number> {
@@ -1080,14 +1134,15 @@ function isNumericSources(raw: unknown): raw is Record<string, number> {
   return true
 }
 
-function readRawCacheValue(raw: unknown): { sources: Record<string, number>; whatsonFeatures?: MdbListWhatsonFeatures } | null {
+function readRawCacheValue(raw: unknown): { sources: Record<string, number>; votes?: Record<string, number>; whatsonFeatures?: MdbListWhatsonFeatures } | null {
   if (typeof raw !== "object" || raw === null || Array.isArray(raw)) return null
   const rec = raw as Record<string, unknown>
   if (rec.s !== undefined) {
     if (!isNumericSources(rec.s)) return null
+    const votes = isNumericSources(rec.n) ? { votes: { ...rec.n } } : {}
     const rawFeatures = rec.f
     if (typeof rawFeatures !== "object" || rawFeatures === null || Array.isArray(rawFeatures)) {
-      return { sources: { ...rec.s } }
+      return { sources: { ...rec.s }, ...votes }
     }
     const f = rawFeatures as Record<string, unknown>
     const rank = typeof f.imdbTopRanking === "number" && Number.isInteger(f.imdbTopRanking)
@@ -1105,8 +1160,8 @@ function readRawCacheValue(raw: unknown): { sources: Record<string, number>; wha
       || features.rottenTomatoesCriticsCertified
       || features.rottenTomatoesUsersCertified
     return any
-      ? { sources: { ...rec.s }, whatsonFeatures: features }
-      : { sources: { ...rec.s } }
+      ? { sources: { ...rec.s }, ...votes, whatsonFeatures: features }
+      : { sources: { ...rec.s }, ...votes }
   }
   // Legacy shape: bare numeric source map.
   if (isNumericSources(raw)) return { sources: { ...raw } }
@@ -1189,7 +1244,7 @@ async function fetchMdbListSources(
   if (!key && !process.env.MDBLIST_API_URL) return transientMdbResult()
   const hitRaw = cacheGet<unknown>(rawKey)
   const hit = hitRaw ? readRawCacheValue(hitRaw) : null
-  if (hit) return { sources: { ...hit.sources }, isGenuineMiss: false, rawTtlMs: MDB_RAW_TTL_MS, hydrated: true, whatsonFeatures: hit.whatsonFeatures ?? null }
+  if (hit) return { sources: { ...hit.sources }, votes: hit.votes, isGenuineMiss: false, rawTtlMs: MDB_RAW_TTL_MS, hydrated: true, whatsonFeatures: hit.whatsonFeatures ?? null }
   if (signal?.aborted) return transientMdbResult()
 
   // Controparte caller-known (coppia IMDb+TMDB GIÀ nota al caller, nessuna
@@ -1215,7 +1270,7 @@ async function fetchMdbListSources(
     const counterpartRaw = cacheGet<unknown>(counterpartKey)
     const counterpartHit = counterpartRaw ? readRawCacheValue(counterpartRaw) : null
     if (counterpartHit) {
-      return { sources: { ...counterpartHit.sources }, isGenuineMiss: false, rawTtlMs: MDB_RAW_TTL_MS, hydrated: true, whatsonFeatures: counterpartHit.whatsonFeatures ?? null }
+      return { sources: { ...counterpartHit.sources }, votes: counterpartHit.votes, isGenuineMiss: false, rawTtlMs: MDB_RAW_TTL_MS, hydrated: true, whatsonFeatures: counterpartHit.whatsonFeatures ?? null }
     }
   }
 
@@ -1275,8 +1330,8 @@ async function fetchMdbListSources(
             (obsTmdb !== null && lookup.tmdbId !== null && obsTmdb !== lookup.tmdbId) ||
             (obsImdb !== null && lookup.imdbId !== null && obsImdb !== lookup.imdbId)
           if (!conflicts && shared.sources && lookup.imdbId !== null && !shared.hydrated) {
-            cacheSet(rawKey, writeRawCacheValue(shared.sources, shared.whatsonFeatures), ["mdb"], shared.rawTtlMs)
-            void setPersistedMdbRaw(rawKey, shared.sources, shared.rawTtlMs, shared.whatsonFeatures).catch(() => {})
+            cacheSet(rawKey, writeRawCacheValue(shared.sources, shared.whatsonFeatures, shared.votes), ["mdb"], shared.rawTtlMs)
+            void setPersistedMdbRaw(rawKey, shared.sources, shared.rawTtlMs, shared.whatsonFeatures, shared.votes).catch(() => {})
           }
         }
         if (!conflicts) return shared
@@ -1310,7 +1365,7 @@ async function fetchMdbListSources(
       const innerHit = innerRaw ? readRawCacheValue(innerRaw) : null
       if (innerHit) {
         entry.settled = true
-        resolveShared({ sources: { ...innerHit.sources }, isGenuineMiss: false, rawTtlMs: MDB_RAW_TTL_MS, hydrated: true, whatsonFeatures: innerHit.whatsonFeatures ?? null })
+        resolveShared({ sources: { ...innerHit.sources }, votes: innerHit.votes, isGenuineMiss: false, rawTtlMs: MDB_RAW_TTL_MS, hydrated: true, whatsonFeatures: innerHit.whatsonFeatures ?? null })
         return
       }
       // Idratazione L2 POSSEDUTA dall'operazione condivisa (mai prima della
@@ -1331,13 +1386,13 @@ async function fetchMdbListSources(
       // transient senza toccare l'upstream.
       if (controller.signal.aborted || entry.subscribers <= 0) {
         entry.settled = true
-        if (l2) resolveShared({ sources: { ...l2.sources }, isGenuineMiss: false, rawTtlMs: MDB_RAW_TTL_MS, hydrated: true, whatsonFeatures: l2.whatsonFeatures ?? null })
+        if (l2) resolveShared({ sources: { ...l2.sources }, votes: l2.votes, isGenuineMiss: false, rawTtlMs: MDB_RAW_TTL_MS, hydrated: true, whatsonFeatures: l2.whatsonFeatures ?? null })
         else resolveShared(transientMdbResult())
         return
       }
       if (l2) {
         entry.settled = true
-        resolveShared({ sources: { ...l2.sources }, isGenuineMiss: false, rawTtlMs: MDB_RAW_TTL_MS, hydrated: true, whatsonFeatures: l2.whatsonFeatures ?? null })
+        resolveShared({ sources: { ...l2.sources }, votes: l2.votes, isGenuineMiss: false, rawTtlMs: MDB_RAW_TTL_MS, hydrated: true, whatsonFeatures: l2.whatsonFeatures ?? null })
         return
       }
       // Recheck L1 post-idratazione: la read KV ripopola la L1 su hit (caso
@@ -1347,7 +1402,7 @@ async function fetchMdbListSources(
       const afterHydration = afterRaw ? readRawCacheValue(afterRaw) : null
       if (afterHydration) {
         entry.settled = true
-        resolveShared({ sources: { ...afterHydration.sources }, isGenuineMiss: false, rawTtlMs: MDB_RAW_TTL_MS, hydrated: true, whatsonFeatures: afterHydration.whatsonFeatures ?? null })
+        resolveShared({ sources: { ...afterHydration.sources }, votes: afterHydration.votes, isGenuineMiss: false, rawTtlMs: MDB_RAW_TTL_MS, hydrated: true, whatsonFeatures: afterHydration.whatsonFeatures ?? null })
         return
       }
       // Persistenza locale L2 (solo file-mode: in KV è un no-op immediato,
@@ -1367,17 +1422,17 @@ async function fetchMdbListSources(
         // convergenza — non poison. Il poison (risultati upstream orfani) non
         // scrive mai: vedi guardia sotto.
         if (persisted) {
-          cacheSet(rawKey, writeRawCacheValue(persisted.sources, persisted.whatsonFeatures), ["mdb"], persisted.remainingTtlMs)
-          resolveShared({ sources: { ...persisted.sources }, isGenuineMiss: false, rawTtlMs: MDB_RAW_TTL_MS, hydrated: true, whatsonFeatures: persisted.whatsonFeatures ?? null })
+          cacheSet(rawKey, writeRawCacheValue(persisted.sources, persisted.whatsonFeatures, persisted.votes), ["mdb"], persisted.remainingTtlMs)
+          resolveShared({ sources: { ...persisted.sources }, votes: persisted.votes, isGenuineMiss: false, rawTtlMs: MDB_RAW_TTL_MS, hydrated: true, whatsonFeatures: persisted.whatsonFeatures ?? null })
         } else {
           resolveShared(transientMdbResult())
         }
         return
       }
       if (persisted) {
-        cacheSet(rawKey, writeRawCacheValue(persisted.sources, persisted.whatsonFeatures), ["mdb"], persisted.remainingTtlMs)
+        cacheSet(rawKey, writeRawCacheValue(persisted.sources, persisted.whatsonFeatures, persisted.votes), ["mdb"], persisted.remainingTtlMs)
         entry.settled = true
-        resolveShared({ sources: { ...persisted.sources }, isGenuineMiss: false, rawTtlMs: MDB_RAW_TTL_MS, hydrated: true, whatsonFeatures: persisted.whatsonFeatures ?? null })
+        resolveShared({ sources: { ...persisted.sources }, votes: persisted.votes, isGenuineMiss: false, rawTtlMs: MDB_RAW_TTL_MS, hydrated: true, whatsonFeatures: persisted.whatsonFeatures ?? null })
         return
       }
       // Genuine-miss negative cache (2h): a title MDBList already answered
@@ -1403,18 +1458,18 @@ async function fetchMdbListSources(
       // risultato orfano si risolve solo sulla vecchia promise (nessun nuovo
       // waiter lo riceve: il retry usa già una entry fresca) senza scrivere.
       if (result.sources && !controller.signal.aborted && entry.subscribers > 0) {
-        cacheSet(rawKey, writeRawCacheValue(result.sources, result.whatsonFeatures), ["mdb"], result.rawTtlMs)
+        cacheSet(rawKey, writeRawCacheValue(result.sources, result.whatsonFeatures, result.votes), ["mdb"], result.rawTtlMs)
         // L2 locale fire-and-forget (solo file-mode, no-op in KV): mai attesa
         // sul path caldo; i risultati abbandonati non arrivano mai qui (zero
         // subscriber = niente scrittura), solo successi con TTL assoluto.
-        void setPersistedMdbRaw(rawKey, result.sources, result.rawTtlMs, result.whatsonFeatures).catch(() => {})
+        void setPersistedMdbRaw(rawKey, result.sources, result.rawTtlMs, result.whatsonFeatures, result.votes).catch(() => {})
         // Alias-dedup (task C): solo successi, stessa key/policy/TTL, nessuna
         // fetch extra. Evidenza unanime: il caller conosceva già la coppia
         // (imdbId + tmdbId con tipo esplicito) e/o il corpo risposta osserva la
         // controparte; in caso di conflitto le entry restano separate.
         for (const aliasKey of mdbAliasRawKeys(useImdb ? "imdb" : "tmdb", lookup, mdbSeg, tmdbSeg, minVotes, key, result, rawKey)) {
-          cacheSet(aliasKey, writeRawCacheValue(result.sources, result.whatsonFeatures), ["mdb"], result.rawTtlMs)
-          void setPersistedMdbRaw(aliasKey, result.sources, result.rawTtlMs, result.whatsonFeatures).catch(() => {})
+          cacheSet(aliasKey, writeRawCacheValue(result.sources, result.whatsonFeatures, result.votes), ["mdb"], result.rawTtlMs)
+          void setPersistedMdbRaw(aliasKey, result.sources, result.rawTtlMs, result.whatsonFeatures, result.votes).catch(() => {})
         }
       }
       entry.settled = true
@@ -1488,6 +1543,7 @@ export async function fetchAggregatedRating(
   const directVote = isGenuineDirectVote(opts?.tmdbFallbackVote) ? (opts?.tmdbFallbackVote as number) : null
   const allowDirectOverlay = !selSet || selSet.has("tmdb")
   const effectiveDirectVote = allowDirectOverlay ? directVote : null
+  const directVoters = opts?.tmdbFallbackVoteCount ?? null
 
   // Senza identità MDBList, senza tmdbId e senza voto diretto: null senza
   // alcun upstream. Con tmdbId ma tipo ambiguo per MDBList (o senza voto
@@ -1537,7 +1593,7 @@ export async function fetchAggregatedRating(
 
   // Cache hit: overlay diretto su COPIA (mai mutare l'oggetto condiviso).
   const cached = cacheGet<AggregatedRatings>(cacheKey)
-  if (cached) return effectiveDirectVote !== null ? withDirectTmdbOverlay(cached, effectiveDirectVote) : cached
+  if (cached) return effectiveDirectVote !== null ? withDirectTmdbOverlay(cached, effectiveDirectVote, directVoters) : cached
 
   const nulledAt = ratingsNullAt.get(cacheKey)
   if (nulledAt !== undefined) {
@@ -1545,8 +1601,7 @@ export async function fetchAggregatedRating(
       // Negativa sul provider base: il voto nativo valido resta un risultato
       // da solo, senza refetch provider e senza avvelenare la cache.
       if (effectiveDirectVote !== null) {
-        const rounded = roundVote(effectiveDirectVote)
-        return { sources: { tmdb: rounded }, average: rounded, count: 1 }
+        return directTmdbResult(effectiveDirectVote, directVoters)
       }
       return null
     }
@@ -1557,8 +1612,7 @@ export async function fetchAggregatedRating(
   // né Cinemeta né TMDB: il voto è già in mano al caller). Mai in cache
   // success: congelarlo maschererebbe il recovery del provider.
   if (selSet && selection!.length === 1 && selection![0] === "tmdb" && effectiveDirectVote !== null) {
-    const rounded = roundVote(effectiveDirectVote)
-    return { sources: { tmdb: rounded }, average: rounded, count: 1 }
+    return directTmdbResult(effectiveDirectVote, directVoters)
   }
 
   // Budget complessivo: abortisce l'upstream residuo alla scadenza; timer e
@@ -1602,7 +1656,7 @@ export async function fetchAggregatedRating(
   // Fallback IMDb keyless via JustWatch (dopo Cinemeta, prima di MDBList).
   // Share limitata del residuo (50%, 1200ms senza budget) così il fallback
   // MDBList resta utilizzabile; richiede titolo + tipo noti, altrimenti salta.
-  const jwImdbFallback = async (): Promise<number | null> => {
+  const jwImdbFallback = async (): Promise<{ score: number; votes: number | null } | null> => {
     const mt = opts?.mediaType
     const title = opts?.jwTitle?.trim()
     if (!title || !mt || (cleanImdb === null && tmdbNum === null)) return null
@@ -1619,7 +1673,7 @@ export async function fetchAggregatedRating(
       })
       if (!jw) return null
       if (minVotesPolicy > 0 && jw.votes !== null && jw.votes < minVotesPolicy) return null
-      return jw.score
+      return jw
     } catch {
       return null
     } finally {
@@ -1634,7 +1688,7 @@ export async function fetchAggregatedRating(
     omdbKey ? OMDB_SOURCES.filter((s) => wantsOmdb(s) && target[s] === undefined) : []
   const startOmdb = () => (omdbP ??= fetchOmdbRatings(cleanImdb!, omdbKey!, upstream))
   /** Ritorna true se OMDb serviva ma ha fallito in modo temporaneo. */
-  const fillFromOmdb = async (target: Record<string, number>): Promise<boolean> => {
+  const fillFromOmdb = async (target: Record<string, number>, votes: Record<string, number>): Promise<boolean> => {
     const missing = missingOmdb(target)
     if (missing.length === 0) return false
     const { ratings, failed } = await joinSide(startOmdb(), remainingMs(), { ratings: null, failed: true })
@@ -1643,6 +1697,7 @@ export async function fetchAggregatedRating(
       if (value === undefined) continue
       if (s === "imdb" && minVotesPolicy > 0 && ratings!.imdbVotes !== null && ratings!.imdbVotes < minVotesPolicy) continue
       target[s] = value
+      setVoters(votes, s, s === "imdb" ? ratings!.imdbVotes : null)
     }
     return failed
   }
@@ -1656,6 +1711,7 @@ export async function fetchAggregatedRating(
     // SOLO la base provider (mai il voto diretto request-specific).
     if (familyDirectOnly) {
       const base: Record<string, number> = {}
+      const votes: Record<string, number> = {}
       const simklP = effWantSimkl
         ? fetchSimklRating(cleanImdb, opts!.simklKey!, { tmdbId: tmdbNum, mediaType: opts?.mediaType, signal: upstream }).catch(() => null)
         : null
@@ -1669,7 +1725,11 @@ export async function fetchAggregatedRating(
         const ph = phaseSignal(upstream, primaryShareMs())
         try {
           const cinemetaRating = await fetchCinemetaRating(cleanImdb, opts?.mediaType, ph.signal).catch(() => null)
-          if (typeof cinemetaRating === "number") base.imdb = cinemetaRating
+          if (typeof cinemetaRating === "number") {
+            base.imdb = cinemetaRating
+            // Il dataset è la prima fonte di fetchCinemetaRating: se ha il titolo, il voto è suo.
+            setVoters(votes, "imdb", imdbDatasetVotes(cleanImdb))
+          }
         } finally {
           ph.cleanup()
         }
@@ -1677,7 +1737,10 @@ export async function fetchAggregatedRating(
       // Cinemeta senza voto (titoli recenti): JustWatch, keyless, prima di MDBList.
       if (selSet!.has("imdb") && effWantImdb && base.imdb === undefined) {
         const jw = await jwImdbFallback()
-        if (jw !== null) base.imdb = jw
+        if (jw !== null) {
+          base.imdb = jw.score
+          setVoters(votes, "imdb", jw.votes)
+        }
       }
       let mdbGenuineMiss = false
       let mdbFeatures: MdbListWhatsonFeatures | null = null
@@ -1697,6 +1760,7 @@ export async function fetchAggregatedRating(
                 if (DIRECT_ONLY_SOURCES.has(s)) continue
                 if (base[s] === undefined && typeof mdbResult.sources[s] === "number") {
                   base[s] = mdbResult.sources[s]
+                  setVoters(votes, s, mdbResult.votes?.[s])
                 }
               }
             } else {
@@ -1707,7 +1771,7 @@ export async function fetchAggregatedRating(
           }
         }
       }
-      const omdbFailed = await fillFromOmdb(base)
+      const omdbFailed = await fillFromOmdb(base, votes)
       {
         const rem = remainingMs()
         const [simklRating, animeRatings, tvmazeRating] = await Promise.all([
@@ -1732,19 +1796,20 @@ export async function fetchAggregatedRating(
           const uncached: AggregatedRatings = { sources: { ...base }, average: averageFor(base), count: Object.keys(base).length }
           if (mdbFeatures) uncached.whatsonFeatures = mdbFeatures
           if (omdbFailed) uncached.partial = true
-          return withDirectTmdbOverlay(uncached, effectiveDirectVote)
+          withVotes(uncached, votes)
+          return withDirectTmdbOverlay(uncached, effectiveDirectVote, directVoters)
         }
         const cachedBase: AggregatedRatings = { sources: { ...base }, average: averageFor(base), count: Object.keys(base).length }
         if (mdbFeatures) cachedBase.whatsonFeatures = mdbFeatures
         if (omdbFailed) cachedBase.partial = true
+        withVotes(cachedBase, votes)
         cacheSet(cacheKey, cachedBase, ["mdb", "simkl", "anime"], omdbFailed ? RATINGS_PARTIAL_TTL_MS : RATINGS_SUCCESS_TTL_MS)
-        return effectiveDirectVote !== null ? withDirectTmdbOverlay(cachedBase, effectiveDirectVote) : cachedBase
+        return effectiveDirectVote !== null ? withDirectTmdbOverlay(cachedBase, effectiveDirectVote, directVoters) : cachedBase
       }
       // Solo voto diretto, nessuna base provider: risultato nativo senza
       // cache success (non deve mascherare il recovery del provider).
       if (effectiveDirectVote !== null && (selSet!.has("tmdb"))) {
-        const rounded = roundVote(effectiveDirectVote)
-        return { sources: { tmdb: rounded }, average: rounded, count: 1 }
+        return directTmdbResult(effectiveDirectVote, directVoters)
       }
       if (mdbGenuineMiss && !omdbFailed) ratingsNullSet(cacheKey)
       return null
@@ -1812,7 +1877,11 @@ export async function fetchAggregatedRating(
     const sources: Record<string, number> = mdbResult.sources ? { ...mdbResult.sources } : {}
     // Il dataset IMDb vince anche sul voto `imdb` di MDBList.
     const datasetImdb = effWantImdb ? imdbDatasetRating(cleanImdb) : null
-    if (datasetImdb !== null) sources.imdb = datasetImdb
+    const votes: Record<string, number> = { ...mdbResult.votes }
+    if (datasetImdb !== null) {
+      sources.imdb = datasetImdb
+      setVoters(votes, "imdb", imdbDatasetVotes(cleanImdb))
+    }
     // RT/Metacritic mancanti: OMDb parte subito, in parallelo ai fallback IMDb.
     // Se manca solo imdb resta l'ultima risorsa (quota giornaliera limitata).
     if (missingOmdb(sources).some((s) => s !== "imdb")) void startOmdb()
@@ -1828,6 +1897,7 @@ export async function fetchAggregatedRating(
           const cinemetaRating = await fetchCinemetaRating(cleanImdb, opts?.mediaType, ph.signal).catch(() => null)
           if (typeof cinemetaRating === "number") {
             sources.imdb = cinemetaRating
+            setVoters(votes, "imdb", imdbDatasetVotes(cleanImdb))
           }
         } finally {
           ph.cleanup()
@@ -1836,9 +1906,12 @@ export async function fetchAggregatedRating(
     }
     if (sources.imdb === undefined && effWantImdb) {
       const jw = await jwImdbFallback()
-      if (jw !== null) sources.imdb = jw
+      if (jw !== null) {
+        sources.imdb = jw.score
+        setVoters(votes, "imdb", jw.votes)
+      }
     }
-    const omdbFailed = await fillFromOmdb(sources)
+    const omdbFailed = await fillFromOmdb(sources, votes)
     {
       const rem = remainingMs()
       const [simklRating, animeRatings, tvmazeRating] = await Promise.all([
@@ -1872,15 +1945,15 @@ export async function fetchAggregatedRating(
       // aggregate so the 6h TTL serves them; raw-cache hits may lack them.
       if (mdbResult.whatsonFeatures) result.whatsonFeatures = mdbResult.whatsonFeatures
       if (omdbFailed) result.partial = true
+      withVotes(result, votes)
       cacheSet(cacheKey, result, effWantAnime ? ["mdb", "simkl", "anime"] : ["mdb", "simkl"], omdbFailed ? RATINGS_PARTIAL_TTL_MS : RATINGS_SUCCESS_TTL_MS)
-      return effectiveDirectVote !== null ? withDirectTmdbOverlay(result, effectiveDirectVote) : result
+      return effectiveDirectVote !== null ? withDirectTmdbOverlay(result, effectiveDirectVote, directVoters) : result
     }
     // Outage totale ma voto diretto genuino: il tmdb diretto resta un
     // risultato valido da solo (legacy gap-fill, mai null che nasconde il
     // voto). Mai in cache success: congelarlo maschererebbe il recovery.
     if (effectiveDirectVote !== null) {
-      const rounded = roundVote(effectiveDirectVote)
-      return { sources: { tmdb: rounded }, average: rounded, count: 1 }
+      return directTmdbResult(effectiveDirectVote, directVoters)
     }
 
     if (mdbResult.isGenuineMiss && !omdbFailed) {

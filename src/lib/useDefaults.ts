@@ -228,6 +228,7 @@ export interface DefaultsState extends DefaultLandFrameState, DefaultVariantFram
   /** MAIUSCOLO badge sopra (extra, ranking/nastro, caption premi) (default OFF, globale). */
   defaultUppercaseTop: boolean
   defaultSeparateNativeScale: boolean
+  defaultShowVoteCounts: boolean
   /** Colore forzato barra/pill rating separati (default auto, globale). */
   defaultSepColor: SeparateBottomColor
   /** Best-fit automatico per formato (sdoppiato da defaultLogoFitEnabled). */
@@ -521,6 +522,7 @@ const DEFAULT_FLAT_DEFAULTS: Omit<DefaultsState, "landscape"> = {
   defaultGenreStarTone: "auto",
   defaultUppercaseTop: false,
   defaultSeparateNativeScale: false,
+  defaultShowVoteCounts: false,
   defaultSepColor: "auto",
   defaultPortraitFitEnabled: true,
   defaultLandscapeFitEnabled: true,
@@ -860,9 +862,11 @@ interface StoredDefaults extends StoredLandFrameFields, StoredVariantFrameFields
   /** Maiuscolo badge sopra (extra, ranking/nastro, caption premi) (default OFF): chiave local/server. */
   defaultUppercaseTop?: boolean
   defaultSeparateNativeScale?: boolean
+  defaultShowVoteCounts?: boolean
   /** Chiave flat server (ServerDefaults.uppercaseTop): assente = OFF. */
   uppercaseTop?: boolean
   separateNativeScale?: boolean
+  showVoteCounts?: boolean
   /** Chiave flat server (ServerDefaults.portraitBackdropFallback): assente = ON. */
   portraitBackdropFallback?: boolean
   /** Chiave flat server (ServerDefaults.autoWordmark): assente = ON. */
@@ -1357,6 +1361,7 @@ function buildFromStored(d: StoredDefaults | null): DefaultsState {
     defaultGenreStarTone: isGenreStarTone(d.defaultGenreStarTone) ? d.defaultGenreStarTone : isGenreStarTone(d.genreStarTone) ? d.genreStarTone : "auto",
     defaultUppercaseTop: d.defaultUppercaseTop ?? d.uppercaseTop ?? false,
     defaultSeparateNativeScale: d.defaultSeparateNativeScale ?? d.separateNativeScale ?? false,
+    defaultShowVoteCounts: d.defaultShowVoteCounts ?? d.showVoteCounts ?? false,
     defaultSepColor: normalizeSeparateBottomColor(d.defaultSepColor ?? d.sepColor),
     // Migrazione: il vecchio flag unico alimenta entrambi i formati.
     defaultPortraitFitEnabled: d.defaultPortraitFitEnabled ?? d.defaultLogoFitEnabled ?? true,
@@ -1698,6 +1703,7 @@ export function defaultsToPayload(d: DefaultsState): Record<string, unknown> {
     genreStarTone: d.defaultGenreStarTone,
     uppercaseTop: d.defaultUppercaseTop,
     separateNativeScale: d.defaultSeparateNativeScale,
+    showVoteCounts: d.defaultShowVoteCounts,
     sepColor: d.defaultSepColor,
     defaultPortraitFitEnabled: d.defaultPortraitFitEnabled,
     defaultLandscapeFitEnabled: d.defaultLandscapeFitEnabled,

@@ -132,6 +132,7 @@ function buildPosterUrl(input: BuildPosterUrlInput): URL {
     genreStarTone: isGenreStarTone(defaults.genreStarTone) && defaults.genreStarTone !== "auto" ? defaults.genreStarTone : undefined,
     uppercaseTop: defaults.uppercaseTop === true ? true : undefined,
     separateNativeScale: defaults.separateNativeScale === true ? true : undefined,
+    showVoteCounts: defaults.showVoteCounts === true ? true : undefined,
     sepColor: defaults.sepColor === "white" || defaults.sepColor === "black" ? defaults.sepColor : undefined,
   })
   params.forEach((value, key) => url.searchParams.set(key, value))

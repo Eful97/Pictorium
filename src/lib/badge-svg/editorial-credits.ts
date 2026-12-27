@@ -1,3 +1,4 @@
+import { formatVoteCount } from "../rating-weights"
 import type { BadgeFont } from "../badge-styles"
 import { TYPE_ICON_PATHS, TYPE_ICON_INK_W } from "../type-icon-glyphs"
 import { escSvg, estimateTextWidth, fontFamilyFor } from "./core"
@@ -26,6 +27,20 @@ export const EDITORIAL_MARK_PAD_X_FACTOR = 0.35
 export const EDITORIAL_TRACKING_EM = 0.18
 
 
+/** Votanti dopo il voto ★: più piccoli e attenuati. Senza dato non occupa spazio. */
+function voterSuffix(votes: number | null | undefined, fs: number, font: BadgeFont | undefined) {
+  const text = votes ? formatVoteCount(votes) : ""
+  const size = Math.round(fs * 0.72)
+  const w = text ? Math.round(estimateTextWidth(text, size, font)) : 0
+  return {
+    w,
+    extra: text ? w + Math.round(fs * 0.35) : 0,
+    el: (x: number, y: number) => text
+      ? `<text x="${round2(x)}" y="${round2(y)}" dominant-baseline="central" font-family="${fontFamilyFor(text, font)}" font-weight="600" font-size="${size}" fill-opacity="0.65" textLength="${w}" lengthAdjust="spacingAndGlyphs">${text}</text>`
+      : "",
+  }
+}
+
 /**
  * Stile `editoriale` (genere/rating): tipografia maiuscola Oswald SemiBold
  * con tracking largo, separatori "·", stella + voto, e una lineetta sottile
@@ -50,7 +65,8 @@ export function buildGenreEditorialSvg(genreName: string, voteStr: string, yearS
   const starGap = Math.round(fs * 0.25)
   const textW = (text: string) => estimateTextWidth(text, fs, "oswald") + ls * Math.max(0, [...text].length - 1)
   const iconW = Math.round(fs * 0.8)
-  const widths = segs.map((sg) => sg.kind === "icon" ? iconW : (sg.kind === "star" ? starW + starGap : 0) + textW(sg.text))
+  const count = voterSuffix(opts.voteCount, fs, "oswald")
+  const widths = segs.map((sg) => sg.kind === "icon" ? iconW : (sg.kind === "star" ? starW + starGap + count.extra : 0) + textW(sg.text))
   const contentW = widths.reduce((acc, w) => acc + w, 0) + gap * Math.max(0, segs.length - 1)
   const pad = Math.round(fs * 0.6)
   const ruleGap = Math.round(fs * 0.4)
@@ -71,7 +87,8 @@ export function buildGenreEditorialSvg(genreName: string, voteStr: string, yearS
     } else if (sg.kind === "star") {
       const r = starW / 2
       out += `<g transform="translate(${round2(x + r)},${round2(ty + r * 0.0955)})"${opts.starTone === "gold" ? ' fill="url(#starg)"' : ""}><path d="${starPath(r)}"/></g>`
-      out += textEl(sg.text, x + starW + starGap, widths[i] - starW - starGap)
+      out += textEl(sg.text, x + starW + starGap, widths[i] - starW - starGap - count.extra)
+      out += count.el(x + widths[i] - count.w, ty)
     } else {
       out += textEl(sg.text, x, widths[i], sg.kind === "sep" ? ` fill-opacity="0.7"` : "")
     }
@@ -127,7 +144,8 @@ export function buildGenreCreditsSvg(genreName: string, voteStr: string, yearStr
   const starGap = Math.round(fs * 0.3)
   const textW = (text: string) => estimateTextWidth(text, fs, font) + ls * Math.max(0, [...text].length - 1)
   const iconW = Math.round(fs * 0.9)
-  const widths = segs.map((sg) => sg.kind === "icon" ? iconW : sg.kind === "sep" ? Math.round(fs * 0.4) : (sg.kind === "star" ? starW + starGap : 0) + textW(sg.text))
+  const count = voterSuffix(opts.voteCount, fs, font)
+  const widths = segs.map((sg) => sg.kind === "icon" ? iconW : sg.kind === "sep" ? Math.round(fs * 0.4) : (sg.kind === "star" ? starW + starGap + count.extra : 0) + textW(sg.text))
   const contentW = widths.reduce((acc, w) => acc + w, 0) + gap * Math.max(0, segs.length - 1)
   const padX = 3
   const ruleH = Math.max(2, Math.round(fs * 0.14))
@@ -149,7 +167,8 @@ export function buildGenreCreditsSvg(genreName: string, voteStr: string, yearStr
     } else if (sg.kind === "star") {
       const r = starW / 2
       out += `<g transform="translate(${round2(x + r)},${round2(ty + r * 0.0955)})"${opts.starTone === "gold" ? ' fill="url(#starg)"' : ""}><path d="${starPath(r)}"/></g>`
-      out += textEl(sg.text, x + starW + starGap, widths[i] - starW - starGap)
+      out += textEl(sg.text, x + starW + starGap, widths[i] - starW - starGap - count.extra)
+      out += count.el(x + widths[i] - count.w, ty)
     } else if (sg.kind === "sep") {
       out += textEl(sg.text, x, widths[i], accent ?? ink)
     } else {

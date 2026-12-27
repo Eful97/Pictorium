@@ -82,6 +82,7 @@ export const DEMO_SAMPLE_RATING_SOURCES: Readonly<Record<string, number>> = {
 export const DEMO_SAMPLE_RATING_DEFAULT = 7.5
 
 export interface DemoSampledRatings {
+  votes?: Record<string, number>
   sources: Record<string, number>
   average: number
   count: number
@@ -95,7 +96,7 @@ export interface DemoSampledRatings {
  * when nothing is missing, null when nothing is renderable.
  */
 export function mergeDemoSampleRatings(
-  aggregated: { sources: Record<string, number>; average: number; count: number } | null | undefined,
+  aggregated: { sources: Record<string, number>; average: number; count: number; votes?: Record<string, number> } | null | undefined,
   requestedSources: readonly string[],
 ): DemoSampledRatings | null {
   const sources: Record<string, number> = { ...(aggregated?.sources ?? {}) }
@@ -116,7 +117,7 @@ export function mergeDemoSampleRatings(
   const reference = [sources.imdb, sources.tmdb].filter((v): v is number => typeof v === "number")
   const pool = reference.length > 0 ? reference : values
   const average = pool.reduce((a, b) => a + b, 0) / pool.length
-  return { sources, average, count: values.length }
+  return { sources, average, count: values.length, ...(aggregated?.votes ? { votes: { ...aggregated.votes } } : {}) }
 }
 
 /**

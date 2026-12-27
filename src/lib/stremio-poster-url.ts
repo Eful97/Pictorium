@@ -209,6 +209,7 @@ export function buildStremioPosterUrl(input: BuildStremioPosterUrlInput): URL {
     genreStarTone: isGenreStarTone(sd.genreStarTone) && sd.genreStarTone !== "auto" ? sd.genreStarTone : undefined,
     uppercaseTop: sd.uppercaseTop === true ? true : undefined,
     separateNativeScale: sd.separateNativeScale === true ? true : undefined,
+    showVoteCounts: sd.showVoteCounts === true ? true : undefined,
     sepColor: sd.sepColor === "white" || sd.sepColor === "black" ? sd.sepColor : undefined,
     qualityBadgeStyle: eff?.qualityBadgeStyle ?? sd.qualityBadgeStyle,
     videoFormats: eff?.videoFormats ?? sd.videoFormats ?? input.defaults.videoFormats,

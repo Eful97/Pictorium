@@ -10,7 +10,7 @@ import { Readable, pipeline } from "node:stream"
 import { createGunzip } from "node:zlib"
 
 const MAGIC = 0x44424d49 // "IMBD"
-const VERSION = 1
+const VERSION = 2
 const HEADER_BYTES = 16
 const TAB = 9
 const NEWLINE = 10
@@ -119,24 +119,36 @@ function lowerBound(sorted, id) {
 }
 
 async function parseRatings(chunks) {
-  // id * 256 + tenths fits a double exactly, so the native numeric sort orders
+  // id * ROWS + row fits a double exactly, so the native numeric sort orders
   // by id (the file is sorted as text, not by number).
+  const ROWS = 2 ** 24
   const packed = column(Float64Array)
+  const tenthsColumn = column(Uint8Array)
+  const votesColumn = column(Uint32Array)
+  let row = 0
   await eachLine(chunks, (buf, start, end) => {
     setLine(buf, start, end)
     const id = readTconst()
     if (id < 0) return
     const tenths = readRatingTenths()
-    if (tenths > 0 && tenths <= 100) packed.push(id * 256 + tenths)
+    if (!(tenths > 0 && tenths <= 100)) return
+    packed.push(id * ROWS + row++)
+    tenthsColumn.push(tenths)
+    votesColumn.push(Math.max(0, readInt())) // 0 = unknown
   })
+  if (row > ROWS) throw new Error("Too many title rows")
   const sorted = packed.values().sort()
   const ids = new Uint32Array(sorted.length)
   const ratings = new Uint8Array(sorted.length)
+  const votes = new Uint32Array(sorted.length)
+  const tenthsValues = tenthsColumn.values()
+  const voteValues = votesColumn.values()
   for (let i = 0; i < sorted.length; i++) {
-    ids[i] = Math.floor(sorted[i] / 256)
-    ratings[i] = sorted[i] % 256
+    ids[i] = Math.floor(sorted[i] / ROWS)
+    ratings[i] = tenthsValues[sorted[i] % ROWS]
+    votes[i] = voteValues[sorted[i] % ROWS]
   }
-  return { ids, ratings }
+  return { ids, ratings, votes }
 }
 
 async function parseEpisodes(chunks, titles) {
@@ -192,7 +204,7 @@ export async function buildImdbIndex(ratingsChunks, episodeChunks) {
   const titles = await parseRatings(ratingsChunks)
   const eps = await parseEpisodes(episodeChunks, titles)
   const header = new Uint32Array([MAGIC, VERSION, titles.ids.length, eps.parents.length])
-  const parts = [header, titles.ids, eps.parents, eps.seasons, eps.episodes, titles.ratings, eps.ratings]
+  const parts = [header, titles.ids, titles.votes, eps.parents, eps.seasons, eps.episodes, titles.ratings, eps.ratings]
   return Buffer.concat(parts.map((a) => Buffer.from(a.buffer, a.byteOffset, a.byteLength)))
 }
 
@@ -203,7 +215,7 @@ function imdbNumber(imdbId) {
 export function loadImdbIndex(buffer) {
   const bytes = new Uint8Array(buffer).buffer // aligned copy
   const [magic, version, nTitles, nEpisodes] = new Uint32Array(bytes, 0, 4)
-  if (magic !== MAGIC || version !== VERSION || bytes.byteLength !== HEADER_BYTES + nTitles * 5 + nEpisodes * 9) {
+  if (magic !== MAGIC || version !== VERSION || bytes.byteLength !== HEADER_BYTES + nTitles * 9 + nEpisodes * 9) {
     throw new Error("Invalid IMDb index")
   }
   let offset = HEADER_BYTES
@@ -213,6 +225,7 @@ export function loadImdbIndex(buffer) {
     return view
   }
   const titleIds = take(Uint32Array, nTitles)
+  const titleVotes = take(Uint32Array, nTitles)
   const parents = take(Uint32Array, nEpisodes)
   const seasons = take(Uint16Array, nEpisodes)
   const episodes = take(Uint16Array, nEpisodes)
@@ -226,6 +239,12 @@ export function loadImdbIndex(buffer) {
       const id = imdbNumber(imdbId)
       const at = lowerBound(titleIds, id)
       return id >= 0 && titleIds[at] === id ? titleRatings[at] / 10 : null
+    },
+    /** Number of IMDb voters of a title, or null. */
+    votes(imdbId) {
+      const id = imdbNumber(imdbId)
+      const at = lowerBound(titleIds, id)
+      return id >= 0 && titleIds[at] === id && titleVotes[at] > 0 ? titleVotes[at] : null
     },
     /** Rated episodes of a series, keyed `"<season>:<episode>"`. */
     episodes(imdbId) {

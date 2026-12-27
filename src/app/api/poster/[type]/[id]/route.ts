@@ -31,7 +31,7 @@ import { generatePosterBuffer, type GenerationInput, type NetworkGeometry, type 
 import { getUpcomingReleaseLabel, parseDateFormat } from "@/lib/release-badge"
 import { isCustomPosterUrl } from "@/lib/utils"
 import { createLogger } from "@/lib/logger"
-import { resolveGenreSelectionFlags, resolvePosterRenderConfig, resolvePosterShape, resolveSeparateNativeScale, resolveSeparateRatingsEnabled, resolveWatchProvidersSelection } from "@/lib/poster-config"
+import { resolveGenreSelectionFlags, resolvePosterRenderConfig, resolvePosterShape, resolveSeparateNativeScale, resolveShowVoteCounts, resolveSeparateRatingsEnabled, resolveWatchProvidersSelection } from "@/lib/poster-config"
 import { effectiveDefaultsForShape } from "@/lib/server-defaults-shape"
 import { isNotchSeparateRatingsStyle } from "@/lib/badge-styles"
 import { resolveAutoWordmark, resolveTextLogo } from "@/lib/text-logo"
@@ -136,6 +136,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<RouteP
   // server defaults > false, stessa di `cr` sopra). Unico punto di verità
   // con resolvePosterRenderConfig: mai catene duplicate che divergono.
   const separateNativeScale = resolveSeparateNativeScale(req.nextUrl.searchParams, configOverride?.separateNativeScale, sd.separateNativeScale)
+  const showVoteCounts = resolveShowVoteCounts(req.nextUrl.searchParams, configOverride?.showVoteCounts, sd.showVoteCounts)
   const sepDisplay = resolveSeparateRatingsEnabled(
     req.nextUrl.searchParams,
     mapping,
@@ -570,7 +571,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<RouteP
     } = await fetchRenderData({
       req, hardenedParams, mediaType, tmdbId, mapping, earlyEffMapping, sd, earlyEffSd, configOverride,
       configToken, posterRegion, sessionLang, canonicalQuality, isLandscape,
-      earlyLandscape, queryPoster, queryBackdrop, showBadges, rankingBadges, sepDisplay,
+      earlyLandscape, queryPoster, queryBackdrop, showBadges, rankingBadges, sepDisplay, showVoteCounts,
       customRatingConfig, reqRatingSources, effTmdbKey, effMdblistKey, effSimklKey, effOmdbKey, preTrendRank,
       preAnimeRank, renderAbort, neutralSample,
     }, artwork, titleMeta, { aggregatedRating, multiRatingOnly, ratingAbort })
@@ -598,9 +599,9 @@ export async function GET(req: NextRequest, { params }: { params: Promise<RouteP
     const liveQualityResult = normalizeQualityResult(rawLiveQuality as StreamQualityResult | StreamQuality | string | null)
     const liveQuality = liveQualityResult.quality
 
-    const { aggregated, ratingsDegraded, sepItems } = await awaitRatings({
+    const { aggregated, ratingsDegraded, sepItems, voteCount } = await awaitRatings({
       aggregatedRating, ratingAbort, multiRatingOnly, ratingKeyFromRequest, neutralSample, demoSamples,
-      sepDisplay, reqRatingSources, customRatingConfig, separateNativeScale,
+      sepDisplay, reqRatingSources, customRatingConfig, separateNativeScale, showVoteCounts,
     }, ratings, titleMeta)
 
     // Base effettiva: portrait = poster; landscape = sfondo TMDB o, in sua
@@ -864,7 +865,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<RouteP
       posterBuf, logoFetch, backdropFetch: null,
       backdropScale: artwork.backdropScale, backdropOffsetX: artwork.backdropOffsetX, backdropOffsetY: artwork.backdropOffsetY,
       blurEnabled, logoShadow, blurHeight: effBlurHeight, blurIntensity, blurFade: effBlurFade, blurDarkness, tintStrength, topShade, topShadeHeight,
-      badgesEnabled, rankingEnabled, genreName: titleMeta.genreName, voteAverage: titleMeta.voteAverage, badgeStyle,
+      badgesEnabled, rankingEnabled, genreName: titleMeta.genreName, voteAverage: titleMeta.voteAverage, voteCount, badgeStyle,
       rankingBadgeStyle, extraBadgeStyle, badgeFont, uppercaseBottom, genreSeparator, genreStarTone, uppercaseTop, sepColor, badgeGenre: effectiveBadgeGenre, badgeYear: effectiveBadgeYear, badgeRating: effectiveBadgeRating, badgeQuality, genreShort, genreName2: secondGenre ? (titleMeta.genreName2 ?? null) : null,
       qualityBadgeStyle,
       qualityGroupLayout,

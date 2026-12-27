@@ -790,6 +790,7 @@ export function useSettingsSession(): SettingsSessionResult {
       setDefaultGenreStarTone: makeSimpleSetter(updateSession, "defaultGenreStarTone"),
       setDefaultUppercaseTop: makeSimpleSetter(updateSession, "defaultUppercaseTop"),
       setDefaultSeparateNativeScale: makeSimpleSetter(updateSession, "defaultSeparateNativeScale"),
+      setDefaultShowVoteCounts: makeSimpleSetter(updateSession, "defaultShowVoteCounts"),
       setDefaultSepColor: makeSimpleSetter(updateSession, "defaultSepColor"),
       setDefaultAutoRotateBackdrop: makeSimpleSetter(updateSession, "defaultAutoRotateBackdrop"),
       setDefaultPortraitFitEnabled: makeSimpleSetter(updateSession, "defaultPortraitFitEnabled"),

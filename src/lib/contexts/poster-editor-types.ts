@@ -559,8 +559,10 @@ export interface PosterEditorCtx {
   /** Maiuscolo badge sopra (extra, ranking/nastro, caption premi) (default OFF). */
   defaultUppercaseTop: boolean
   defaultSeparateNativeScale: boolean
+  defaultShowVoteCounts: boolean
   setDefaultUppercaseTop: (v: boolean | ((prev: boolean) => boolean)) => void
   setDefaultSeparateNativeScale: (v: boolean | ((prev: boolean) => boolean)) => void
+  setDefaultShowVoteCounts: (v: boolean | ((prev: boolean) => boolean)) => void
   /** Colore forzato barra/pill rating separati (default auto, globale). */
   defaultSepColor: SeparateBottomColor
   setDefaultSepColor: (v: SeparateBottomColor) => void

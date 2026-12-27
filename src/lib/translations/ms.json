@@ -139,6 +139,8 @@
   "ui.separateRatingsStyle": "Susun atur penilaian berasingan",
   "ui.separateNativeScale": "Skala penilaian asal",
   "ui.separateNativeScaleHint": "Papar skala setiap penyedia (cth. 3.9 untuk Letterboxd, 86 untuk Metacritic) dan bukannya /10.",
+  "ui.showVoteCounts": "Bilangan undian",
+  "ui.showVoteCountsHint": "Tunjukkan bilangan pengundi di sebelah setiap penilaian, jika sumber menyediakannya.",
   "ui.separateRatingsColumn": "Lajur",
   "ui.separateRatingsBottomBar": "Bar bawah",
   "ui.separateRatingsBottomPills": "Pil bawah",

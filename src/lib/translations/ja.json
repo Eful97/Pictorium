@@ -138,6 +138,8 @@
   "ui.separateRatingsStyle": "個別評価のレイアウト",
   "ui.separateNativeScale": "ネイティブ評価スケール",
   "ui.separateNativeScaleHint": "/10の代わりに各プロバイダー固有のスケールを表示（例: Letterboxdは3.9、Metacriticは86）。",
+  "ui.showVoteCounts": "投票数",
+  "ui.showVoteCountsHint": "情報元が提供する場合、各評価の横に投票者数を表示します。",
   "ui.separateRatingsColumn": "縦列",
   "ui.separateRatingsBottomBar": "下部バー",
   "ui.separateRatingsBottomPills": "下部ピル",

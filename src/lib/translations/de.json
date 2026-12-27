@@ -138,6 +138,8 @@
   "ui.separateRatingsStyle": "Layout getrennte Bewertungen",
   "ui.separateNativeScale": "Native Bewertungsskala",
   "ui.separateNativeScaleHint": "Zeigt die eigene Skala jedes Anbieters (z. B. 3,9/5 bei Letterboxd, 86 bei Metacritic) statt /10.",
+  "ui.showVoteCounts": "Anzahl der Stimmen",
+  "ui.showVoteCountsHint": "Zeigt neben jeder Bewertung, wie viele abgestimmt haben, sofern die Quelle es angibt.",
   "ui.separateRatingsColumn": "Spalte",
   "ui.separateRatingsBottomBar": "Leiste unten",
   "ui.separateRatingsBottomPills": "Pillen unten",

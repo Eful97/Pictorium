@@ -138,6 +138,8 @@
   "ui.separateRatingsStyle": "Indeling losse beoordelingen",
   "ui.separateNativeScale": "Native beoordelingsschaal",
   "ui.separateNativeScaleHint": "Toont de eigen schaal van elke provider (bijv. 3,9/5 voor Letterboxd, 86 voor Metacritic) in plaats van /10.",
+  "ui.showVoteCounts": "Aantal stemmen",
+  "ui.showVoteCountsHint": "Toont naast elke score hoeveel mensen stemden, als de bron dit geeft.",
   "ui.separateRatingsColumn": "Kolom",
   "ui.separateRatingsBottomBar": "Balk onderaan",
   "ui.separateRatingsBottomPills": "Pillen onderaan",

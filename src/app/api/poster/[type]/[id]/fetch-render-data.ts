@@ -52,6 +52,7 @@ export interface RenderFetchContext {
   readonly showBadges: boolean
   readonly rankingBadges: boolean
   readonly sepDisplay: boolean
+  readonly showVoteCounts: boolean
   readonly customRatingConfig: CustomRatingConfig
   readonly reqRatingSources: string[]
   readonly effTmdbKey: string | undefined
@@ -83,7 +84,7 @@ export async function fetchRenderData(
     req, hardenedParams, mediaType, tmdbId, mapping, earlyEffMapping, sd, earlyEffSd,
     configOverride, configToken, posterRegion, sessionLang,
     canonicalQuality, isLandscape, earlyLandscape, queryPoster, queryBackdrop, showBadges,
-    rankingBadges, sepDisplay, customRatingConfig, reqRatingSources, effTmdbKey, effMdblistKey,
+    rankingBadges, sepDisplay, showVoteCounts, customRatingConfig, reqRatingSources, effTmdbKey, effMdblistKey,
     effSimklKey, effOmdbKey, preTrendRank, preAnimeRank, renderAbort, neutralSample,
   } = ctx
   let { aggregatedRating, multiRatingOnly, ratingAbort } = pending
@@ -408,7 +409,8 @@ export async function fetchRenderData(
         // La colonna separati richiede gli stessi aggregated
         // dei custom rating: senza, preview e poster mappati non avrebbero
         // mai i sources (desync WYSIWYG).
-        const sepFetch = sepDisplay
+        // Il conteggio sul badge ★ serve i sources anche senza colonna.
+        const sepFetch = sepDisplay || showVoteCounts
         if (neutralSample) return false
         if (!rankingEnabledEarly && !customRatingConfig.enabled && !sepFetch) return false
         if (!titleMeta.imdbId) {
@@ -456,6 +458,7 @@ export async function fetchRenderData(
               requestedSources: reqRatingSources,
               ratingWaitMs: RATING_WAIT_MS,
               tmdbFallbackVote: genuineTmdbVote,
+              tmdbFallbackVoteCount: getTMDBSessionCache(mediaType, tmdbId, sessionLang)?.details?.vote_count,
             },
           ).catch(() => null)
         }

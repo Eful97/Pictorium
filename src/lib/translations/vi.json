@@ -139,6 +139,8 @@
   "ui.separateRatingsStyle": "Bố cục điểm đánh giá riêng",
   "ui.separateNativeScale": "Thang điểm gốc",
   "ui.separateNativeScaleHint": "Hiển thị thang điểm riêng của từng nhà cung cấp (ví dụ 3.9 với Letterboxd, 86 với Metacritic) thay vì /10.",
+  "ui.showVoteCounts": "Số lượt bình chọn",
+  "ui.showVoteCountsHint": "Hiển thị số người bình chọn cạnh mỗi điểm, khi nguồn cung cấp.",
   "ui.separateRatingsColumn": "Cột",
   "ui.separateRatingsBottomBar": "Thanh phía dưới",
   "ui.separateRatingsBottomPills": "Viên thuốc phía dưới",

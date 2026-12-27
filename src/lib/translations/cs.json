@@ -138,6 +138,8 @@
   "ui.separateRatingsStyle": "Rozvržení samostatných hodnocení",
   "ui.separateNativeScale": "Nativní hodnoticí škála",
   "ui.separateNativeScaleHint": "Zobrazí vlastní škálu každého poskytovatele (např. 3.9 pro Letterboxd, 86 pro Metacritic) místo /10.",
+  "ui.showVoteCounts": "Počet hlasů",
+  "ui.showVoteCountsHint": "U každého hodnocení ukáže počet hlasujících, pokud ho zdroj uvádí.",
   "ui.separateRatingsColumn": "Sloupec",
   "ui.separateRatingsBottomBar": "Pruh dole",
   "ui.separateRatingsBottomPills": "Pilulky dole",

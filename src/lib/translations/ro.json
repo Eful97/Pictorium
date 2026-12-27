@@ -138,6 +138,8 @@
   "ui.separateRatingsStyle": "Aspect note separate",
   "ui.separateNativeScale": "Scară nativă a notelor",
   "ui.separateNativeScaleHint": "Afișează scara fiecărui furnizor (ex. 3.9 pentru Letterboxd, 86 pentru Metacritic) în loc de /10.",
+  "ui.showVoteCounts": "Număr de voturi",
+  "ui.showVoteCountsHint": "Afișează lângă fiecare notă câți au votat, când sursa oferă informația.",
   "ui.separateRatingsColumn": "Coloană",
   "ui.separateRatingsBottomBar": "Bară jos",
   "ui.separateRatingsBottomPills": "Pilule jos",

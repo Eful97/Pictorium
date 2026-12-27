@@ -470,6 +470,7 @@ export async function resolveAutoSources(
           ratingWaitMs: RATING_WAIT_MS,
           // Voto TMDB diretto come backfill di sources.tmdb (MDBList down).
           tmdbFallbackVote: details.vote_average ?? undefined,
+          tmdbFallbackVoteCount: details.vote_count,
         }).catch(() => null)
       : Promise.resolve(null)
     const autoSel = pickDisplayGenres(details.genres, { skipAnimation: ctx.skipAnimationGenre, secondGenre: ctx.secondGenre })

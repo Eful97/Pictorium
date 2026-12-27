@@ -47,6 +47,7 @@ export async function composeScenePoster(input: GenerationInput, args: SceneComp
     genreName: args.genreLabel,
     year: args.year,
     voteAverage: input.voteAverage,
+    voteCount: input.voteCount,
     separateRatings: input.separateRatings,
     customRatings: input.ratings,
   })

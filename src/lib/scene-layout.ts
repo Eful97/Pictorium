@@ -56,7 +56,7 @@ const MAX_RATINGS = 5
 
 interface Palette { deep: string; dark: string; mid: string; rich: string; light: string }
 interface TextOpts { w?: number; ls?: number; a?: "start" | "middle" | "end"; max?: number; op?: number }
-interface Rating { text: string; icon: { uri: string; w: number; h: number } | null; star: boolean; source?: string }
+interface Rating { text: string; icon: { uri: string; w: number; h: number } | null; star: boolean; source?: string; votes?: string }
 /** Decoded pixels: intermediates never go through an encode/decode round trip. */
 export interface RawImage { readonly data: Buffer; readonly info: Raw }
 
@@ -167,6 +167,11 @@ function ratingUnits(ratings: readonly Rating[], x: number, y: number, fs: numbe
     }
     svg += text(cx, y, fs, fill, r.text)
     cx += width(r.text, fs)
+    if (r.votes) {
+      cx += fs * 0.22
+      svg += text(cx, y, fs * 0.66, fill, r.votes, { op: 0.65 })
+      cx += width(r.votes, fs * 0.66)
+    }
   })
   return { svg, w: cx - x }
 }
@@ -592,6 +597,7 @@ async function sceneData(input: SceneInput, plateLight: boolean): Promise<SceneD
     return {
       text: r.source && !logo ? `${r.text} ${r.source.toUpperCase()}` : r.text,
       star: r.star,
+      votes: r.count,
       source: r.source,
       icon: logo ? { uri: `data:image/png;base64,${logo.png.toString("base64")}`, w: logo.w, h: logo.h } : null,
     }
@@ -937,10 +943,13 @@ function cornerTag(s: Stage, tag: string, x: number, y: number, fill: string): s
 
 /** Star or source logo that turns the big Manifesto number into a score, standing on `bottom`. */
 function sourceMark(r: Rating, x: number, bottom: number, ink: string): string {
-  if (r.star) return star(x + 28, bottom - 25, 30, ink)
-  if (!r.icon) return ""
+  // Sotto il numero grande il conteggio sta accanto al marchio della fonte.
+  const votes = (markW: number) => (r.votes ? text(x + markW + 12, bottom - 10, 34, ink, r.votes, { op: 0.7 }) : "")
+  if (r.star) return star(x + 28, bottom - 25, 30, ink) + votes(58)
+  if (!r.icon) return votes(-12)
   const h = Math.min(48, (110 * r.icon.h) / r.icon.w)
-  return `<image x="${x}" y="${bottom - h}" width="${(h * r.icon.w) / r.icon.h}" height="${h}" href="${r.icon.uri}"/>`
+  const w = (h * r.icon.w) / r.icon.h
+  return `<image x="${x}" y="${bottom - h}" width="${w}" height="${h}" href="${r.icon.uri}"/>` + votes(w)
 }
 
 /** The same mark at sticker size, centred on `cx`. */

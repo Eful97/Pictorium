@@ -138,6 +138,8 @@
   "ui.separateRatingsStyle": "تخطيط التقييمات المنفصلة",
   "ui.separateNativeScale": "مقياس التقييم الأصلي",
   "ui.separateNativeScaleHint": "عرض مقياس كل مزود (مثل 3.9 لـ Letterboxd و86 لـ Metacritic) بدلا من /10.",
+  "ui.showVoteCounts": "عدد المصوتين",
+  "ui.showVoteCountsHint": "يعرض بجانب كل تقييم عدد المصوتين عندما يوفره المصدر.",
   "ui.separateRatingsColumn": "عمود",
   "ui.separateRatingsBottomBar": "شريط سفلي",
   "ui.separateRatingsBottomPills": "حبات سفلية",
