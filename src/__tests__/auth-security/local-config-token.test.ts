@@ -66,6 +66,18 @@ describe("useLocalConfigToken", () => {
     expect(mockedFetch).not.toHaveBeenCalled()
   })
 
+  it("carries an automatic title language, so it wins over the instance default", async () => {
+    mockedProfileless.mockResolvedValue(true)
+    mockedFetch.mockResolvedValue({ ok: true, json: async () => ({ token: "tok-auto" }) } as unknown as Response)
+
+    const { result } = renderHook(() =>
+      useLocalConfigToken({ customCatalogs: CUSTOMS, rankingSourceMovie: "", rankingSourceSeries: "", titleLang: "auto" }),
+    )
+
+    await waitFor(() => expect(result.current.status).toBe("ready"))
+    expect(JSON.parse(String(mockedFetch.mock.calls[0][1]?.body))).toMatchObject({ config: { titleLang: "auto" } })
+  })
+
   it("mints the device selection in profileless spaces and remints on change", async () => {
     mockedProfileless.mockResolvedValue(true)
     mockedFetch.mockImplementation(async (_url: string, init?: RequestInit) => {
