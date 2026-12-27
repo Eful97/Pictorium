@@ -173,6 +173,10 @@ export interface PosterStage {
   readonly thumbnail?: boolean
   /** Told which layout the poster shows and which frame holds the part of the open page. */
   readonly onPainted?: (painted: PaintedPart) => void
+  /** A part held by a frame stays still: a touch only opens its page. */
+  readonly framesFixed?: boolean
+  /** Told once, when the layer first has boxes to show. */
+  readonly onReady?: () => void
 }
 /** Below this many screen px a press is a touch, never a move (a finger is never still). */
 const STAGE_SLOP_PX = 5
@@ -199,6 +203,7 @@ export function PosterBadgeDragLayer({
   adapter,
   modeSlot,
   onLocked,
+  onPainted: onPaintedHere,
   stage,
   "data-testid": testId,
 }: {
@@ -233,6 +238,8 @@ export function PosterBadgeDragLayer({
   modeSlot?: HTMLElement | null
   /** Told when the painted layout cannot be edited, so the host hides its tools. */
   onLocked?: (locked: boolean) => void
+  /** What the server painted, for a surface without a `stage`. */
+  onPainted?: PosterStage["onPainted"]
   stage?: PosterStage
   "data-testid"?: string
 }) {
@@ -300,6 +307,14 @@ export function PosterBadgeDragLayer({
   )
   const locked = shown?.locked === true
   useEffect(() => { onLocked?.(locked) }, [locked, onLocked])
+  const onReady = stage?.onReady
+  const hasBoxes = enabled && shown !== null
+  const readyToldRef = useRef(false)
+  useEffect(() => {
+    if (!hasBoxes || readyToldRef.current) return
+    readyToldRef.current = true
+    onReady?.()
+  }, [hasBoxes, onReady])
   /**
    * FROZEN network (follow OFF + absolute coords): the renderer composes the
    * absolute box verbatim in Standard and Fresh and applies NO relative offset
@@ -310,9 +325,6 @@ export function PosterBadgeDragLayer({
    * handle at all and can never be written by a gesture.
    */
   const networkHandleLocked = shown?.fixedX.network === true
-  /** Stage only: the part can be touched to open its page, but nothing would move it. */
-  const touchOnly = (family: BadgeDragFamily): boolean =>
-    stage !== undefined && (locked || (stage.thumbnail === true && family !== "genre") || (family === "network" && networkHandleLocked) || (family === "rank" && ribbonOnly))
   const stageFamily = stage?.family ?? null
   // On the stage the open page decides the selection.
   const stageSelected = useMemo<readonly DragTarget[]>(
@@ -372,7 +384,7 @@ export function PosterBadgeDragLayer({
     if (hasFrame) setModeChoice(null)
   }
   const framesAdvanced = modeSlot === undefined || (modeChoice ?? (hasFrame ? "advanced" : "simple")) === "advanced"
-  const frameSurface = frameCapable && (thumbSurface || framesAdvanced)
+  const frameSurface = frameCapable && (thumbSurface || framesAdvanced) && !stage?.framesFixed
   const [confirmSimple, setConfirmSimple] = useState(false)
   const toggleFrameMode = () => {
     if (!framesAdvanced) {
@@ -514,7 +526,10 @@ export function PosterBadgeDragLayer({
     // eslint-disable-next-line react-hooks/exhaustive-deps -- framedFlags è ricreato a ogni render: dipende dai suoi valori
     [framedNetwork, framedQuality, framedSeparate, framedLogo, framedFlags.rank, framedFlags.extra, framedFlags.genre],
   )
-  const onPainted = stage?.onPainted
+  /** Stage only: the part can be touched to open its page, but nothing would move it. */
+  const touchOnly = (family: BadgeDragFamily): boolean =>
+    stage !== undefined && (locked || (stage.thumbnail === true && family !== "genre") || (family === "network" && networkHandleLocked) || (family === "rank" && ribbonOnly) || (stage.framesFixed === true && isFramedFamily(family)))
+  const onPainted = stage?.onPainted ?? onPaintedHere
   const paintedFrame = stageFamily && !stage?.thumbnail && isFramedFamily(stageFamily) ? frameLayout : null
   useEffect(() => { onPainted?.({ layout: paintedLayout, frame: paintedFrame }) }, [onPainted, paintedLayout, paintedFrame])
   const scaleLayout: BadgeScaleLayout =
@@ -1040,6 +1055,7 @@ export function PosterBadgeDragLayer({
   }
 
   const stageOn = stage !== undefined
+  const framesFixed = stage?.framesFixed === true
   const handles = useMemo(() => {
     if (!shown) return []
     const out: { family: BadgeDragFamily; box: BadgeDragBox; xLocked: boolean }[] = []
@@ -1047,14 +1063,14 @@ export function PosterBadgeDragLayer({
       const box = shown.boxes[family]
       if (!box) continue
       // A framed family is moved by its frame rect, never by its own handle.
-      if (isFramedFamily(family) && !(stageOn && locked)) continue
+      if (isFramedFamily(family) && !(stageOn && (locked || framesFixed))) continue
       // Frozen network: the server locks BOTH axes for this family; offering a
       // handle would promise a movement the renderer ignores.
       if (family === "network" && networkHandleLocked && !stageOn) continue
       out.push({ family, box, xLocked: shown.fixedX[family] === true })
     }
     return out
-  }, [shown, networkHandleLocked, isFramedFamily, locked, stageOn])
+  }, [shown, networkHandleLocked, isFramedFamily, locked, stageOn, framesFixed])
 
   // Selection sanitising: a target that disappears from the render
   // (layout/style switch, missing data, merged Dolby combo) cannot stay

@@ -10,6 +10,7 @@ import { http } from "@/lib/http"
 import { READY_PRESET_ENTRIES, type ReadyPresetLayout } from "@/lib/ready-visual-presets"
 import { captureVisualPreset, type VisualPreset, type VisualPresetShape, type VisualPresetValues } from "@/lib/visual-presets"
 import { projectPreset, withTargetExtraCleanup, type ProjectionEditor } from "@/lib/preset-apply-projection"
+import { SOFT_BUTTON } from "@/components/settings/SettingsRows"
 import { buildDefaultsPreviewUrlFromEditor } from "@/components/settings/DefaultsPosterPreview"
 import { useAuthenticatedPreviewUrl } from "@/lib/useAuthenticatedPreview"
 import type { PosterEditorCtx } from "@/lib/contexts/PosterEditorContext"
@@ -17,11 +18,13 @@ import type { PosterEditorCtx } from "@/lib/contexts/PosterEditorContext"
 const endpoint = "/api/defaults/presets"
 
 /** Una miniatura del carosello: il poster del titolo con il look del preset. */
-function PresetThumb({ label, hint, url, shape, onApply }: {
+function PresetThumb({ label, hint, url, shape, tile, onApply }: {
   label: string
   hint?: string
   url: string | null
   shape: VisualPresetShape
+  /** Fills a grid column instead of a fixed place in the carousel. */
+  tile?: boolean
   onApply: () => void
 }) {
   const frameRef = useRef<HTMLSpanElement>(null)
@@ -47,12 +50,12 @@ function PresetThumb({ label, hint, url, shape, onApply }: {
       type="button"
       title={hint}
       onClick={onApply}
-      className={`group shrink-0 snap-start flex flex-col items-center gap-1.5 rounded-xl border border-transparent p-1 cursor-pointer touch-manipulation transition hover:border-white/10 hover:bg-white/[0.06] ${landscape ? "w-[132px]" : "w-[78px]"}`}
+      className={tile ? "ed-tile" : `group shrink-0 snap-start flex flex-col items-center gap-1.5 rounded-xl border border-transparent p-1 cursor-pointer touch-manipulation transition hover:border-white/10 hover:bg-white/[0.06] ${landscape ? "w-[132px]" : "w-[78px]"}`}
     >
       <span
         ref={frameRef}
         aria-hidden="true"
-        className={`relative block w-full overflow-hidden rounded-lg border border-white/10 bg-white/[0.04] group-hover:border-accent-orange/50 ${landscape ? "aspect-video" : "aspect-[2/3]"}`}
+        className={`relative block w-full overflow-hidden rounded-lg ${tile ? "" : "border border-white/10 group-hover:border-accent-orange/50"} bg-white/[0.04] ${landscape ? "aspect-video" : "aspect-[2/3]"}`}
       >
         {src ? (
           /* eslint-disable-next-line @next/next/no-img-element */
@@ -67,7 +70,7 @@ function PresetThumb({ label, hint, url, shape, onApply }: {
           <span className="absolute inset-0 animate-pulse bg-white/[0.03]" />
         )}
       </span>
-      <span className="w-full truncate text-center text-[10.5px] font-medium text-zinc-300 group-hover:text-white">{label}</span>
+      <span className={tile ? "" : "w-full truncate text-center text-[10.5px] font-medium text-zinc-300 group-hover:text-white"}>{label}</span>
     </button>
   )
 }
@@ -80,10 +83,11 @@ type CarouselStatus = "loading" | "error" | "empty" | "ready"
  * finto), ma sul titolo in editing. Monta solo da aperto: da chiuso non
  * costruisce URL né lancia render.
  */
-function PresetCarousel({ shape, saved, status, onRetry, onApply }: {
+function PresetCarousel({ shape, saved, status, page, onRetry, onApply }: {
   shape: VisualPresetShape
   saved: VisualPreset[]
   status: CarouselStatus
+  page?: boolean
   onRetry: () => void
   onApply: (values: VisualPresetValues) => void
 }) {
@@ -108,60 +112,77 @@ function PresetCarousel({ shape, saved, status, onRetry, onApply }: {
           userId,
           configToken: localConfigToken,
           lang,
-          demoMedia: selected
+          demoMedia: selected && !page
             ? { mediaType: selected.media_type === "tv" ? "tv" : "movie", id: selected.id, title: selected.title || selected.name || null }
             : null,
           previewShape: shape,
           previewFamily: null,
-          neutralSample: "title",
+          // The page shows the same sample picture (and URLs) as the settings.
+          neutralSample: page ? true : "title",
           presetOwned: !readyPin,
         },
       ).url
     } catch {
       return null
     }
-  }, [ed, shape, tmdbKey, userId, localConfigToken, lang, selected])
+  }, [ed, shape, tmdbKey, userId, localConfigToken, lang, selected, page])
 
+  const ready = READY_PRESET_ENTRIES.map((preset) => {
+    const desired = preset.desired(shape === "portrait")
+    return (
+      <PresetThumb
+        key={preset.id}
+        label={t(preset.labelKey)}
+        hint={t(preset.descKey)}
+        url={buildUrl(desired, true, true, preset.layout)}
+        shape={shape}
+        tile={page}
+        onApply={() => onApply(desired)}
+      />
+    )
+  })
+  const mine = status === "loading" ? (
+    <p role="status" className="shrink-0 self-center px-2 text-[11px] text-muted">{t("ui.loading")}</p>
+  ) : status === "error" ? (
+    <div className="shrink-0 self-center flex items-center gap-2 px-2 text-[11px]">
+      <p role="alert" className="text-muted">{t("ui.visualPresetsError")}</p>
+      <button type="button" onClick={onRetry} className="text-accent-orange cursor-pointer">{t("ui.retry")}</button>
+    </div>
+  ) : status === "empty" ? (
+    <p className={page ? "text-sm text-muted" : "shrink-0 self-center max-w-[170px] px-2 text-[11px] text-muted"}>{t("ui.perTitlePresetsEmpty")}</p>
+  ) : (
+    saved.map((preset) => (
+      <PresetThumb
+        key={preset.id}
+        label={preset.name}
+        hint={preset.name}
+        url={buildUrl(preset.values)}
+        shape={shape}
+        tile={page}
+        onApply={() => onApply(preset.values)}
+      />
+    ))
+  )
+
+  if (page) {
+    const grid = `ed-tiles ${shape === "landscape" ? "is-landscape" : ""}`
+    return (
+      <div data-testid="per-title-preset-carousel">
+        <h3>{t("ui.configPresetTitle")}</h3>
+        <div className={grid}>{ready}</div>
+        <h3>{t("ui.visualPresetsTitle")}</h3>
+        {status === "ready" ? <div className={grid}>{mine}</div> : mine}
+      </div>
+    )
+  }
   return (
     <div
       data-testid="per-title-preset-carousel"
       className="-mx-1 flex snap-x items-start gap-1.5 overflow-x-auto px-1 pb-2 [scrollbar-width:thin]"
     >
-      {READY_PRESET_ENTRIES.map((preset) => {
-        const desired = preset.desired(shape === "portrait")
-        return (
-          <PresetThumb
-            key={preset.id}
-            label={t(preset.labelKey)}
-            hint={t(preset.descKey)}
-            url={buildUrl(desired, true, true, preset.layout)}
-            shape={shape}
-            onApply={() => onApply(desired)}
-          />
-        )
-      })}
+      {ready}
       <span aria-hidden="true" className="shrink-0 self-stretch w-px bg-white/10 mx-1" />
-      {status === "loading" ? (
-        <p role="status" className="shrink-0 self-center px-2 text-[11px] text-muted">{t("ui.loading")}</p>
-      ) : status === "error" ? (
-        <div className="shrink-0 self-center flex items-center gap-2 px-2 text-[11px]">
-          <p role="alert" className="text-muted">{t("ui.visualPresetsError")}</p>
-          <button type="button" onClick={onRetry} className="text-accent-orange cursor-pointer">{t("ui.retry")}</button>
-        </div>
-      ) : status === "empty" ? (
-        <p className="shrink-0 self-center max-w-[170px] px-2 text-[11px] text-muted">{t("ui.perTitlePresetsEmpty")}</p>
-      ) : (
-        saved.map((preset) => (
-          <PresetThumb
-            key={preset.id}
-            label={preset.name}
-            hint={preset.name}
-            url={buildUrl(preset.values)}
-            shape={shape}
-            onApply={() => onApply(preset.values)}
-          />
-        ))
-      )}
+      {mine}
     </div>
   )
 }
@@ -184,13 +205,16 @@ function PresetCarousel({ shape, saved, status, onRetry, onApply }: {
  * comparison here) and no preset management (save/import/export live in the
  * global Defaults panels).
  *
+ * `page`: always open and laid out as a grid, for the Preset page of the new
+ * title editor, which has its own heading.
+ *
  * Saved list loads lazily on open via GET /api/defaults/presets?shape=
  * (scoped auth via http). Stale-response guards cover orientation AND user
  * switches, including the paint before effects: entries render (and are
  * clickable) only when they belong to the live shape+user. Built-ins stay
  * usable when the saved list fails to load.
  */
-export function PerTitlePresetChooser({ shape = "portrait" }: { shape?: VisualPresetShape }) {
+export function PerTitlePresetChooser({ shape = "portrait", page }: { shape?: VisualPresetShape; page?: boolean }) {
   const { t } = useT()
   const ed = usePosterEditor()
   const selectedLogo = usePSelector((v) => v.selectedLogo)
@@ -202,7 +226,7 @@ export function PerTitlePresetChooser({ shape = "portrait" }: { shape?: VisualPr
   // Collapsible disclosure, closed by default. Body unmounts while closed;
   // the saved list still loads lazily on first open only, with all
   // orientation/user guards intact.
-  const [isOpen, setIsOpen] = useState(false)
+  const [isOpen, setIsOpen] = useState(!!page)
   const bodyId = useId()
   // Live targets for async guards: closures capture shape+user at call time,
   // the refs tell whether they are still current at resolve time.
@@ -295,6 +319,7 @@ export function PerTitlePresetChooser({ shape = "portrait" }: { shape?: VisualPr
     void load(controller.signal)
   }, [load])
 
+  const openGlobalPresets = () => { requestSettingsPage("preset"); setSettingsOpen(true) }
   const applyPreset = (values: VisualPresetValues) => {
     // Per-title only (current poster, current orientation) — never the
     // global-defaults applyVisualPreset. selectedLogo resolves the preset's
@@ -304,7 +329,7 @@ export function PerTitlePresetChooser({ shape = "portrait" }: { shape?: VisualPr
 
   return (
     <section aria-label={t("ui.perTitlePresetsTitle")} data-testid="per-title-preset-chooser" className="mb-4 space-y-3 text-xs">
-      <button
+      {!page && <button
         type="button"
         onClick={() => setIsOpen((prev) => !prev)}
         aria-expanded={isOpen}
@@ -319,9 +344,10 @@ export function PerTitlePresetChooser({ shape = "portrait" }: { shape?: VisualPr
           aria-hidden="true"
           className={`w-4 h-4 text-zinc-400 transition-transform duration-200 ${isOpen ? "rotate-180" : ""}`}
         />
-      </button>
+      </button>}
       {isOpen && (
       <div id={bodyId} className="space-y-3">
+        {page ? <p className="ed-note">{t("ui.perTitlePresetsHint")} {t("ui.perTitleAgeGlobalNote")}</p> : <>
         <p className="text-[11px] text-muted">{t("ui.perTitlePresetsHint")}</p>
         {/* Honest scope: this title only, nothing global; save to persist. */}
         <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
@@ -329,7 +355,7 @@ export function PerTitlePresetChooser({ shape = "portrait" }: { shape?: VisualPr
           <button
             type="button"
             data-testid="per-title-go-global"
-            onClick={() => { requestSettingsPage("preset"); setSettingsOpen(true) }}
+            onClick={openGlobalPresets}
             className="text-[11px] font-semibold text-accent-orange hover:underline cursor-pointer"
           >
             {t("ui.perTitleGoGlobal")}
@@ -339,13 +365,18 @@ export function PerTitlePresetChooser({ shape = "portrait" }: { shape?: VisualPr
           <p className="text-[11px] font-semibold text-zinc-300">{t("ui.configPresetTitle")}</p>
           <p data-testid="per-title-age-note" className="text-[11px] text-muted italic">{t("ui.perTitleAgeGlobalNote")}</p>
         </div>
+        </>}
         <PresetCarousel
           shape={shape}
           saved={visiblePresets}
           status={loading || !fresh ? "loading" : error ? "error" : visiblePresets.length === 0 ? "empty" : "ready"}
+          page={page}
           onRetry={retry}
           onApply={applyPreset}
         />
+        {page && (
+          <button type="button" data-testid="per-title-go-global" className={SOFT_BUTTON} onClick={openGlobalPresets}>{t("ui.perTitleGoGlobal")}</button>
+        )}
       </div>
       )}
     </section>

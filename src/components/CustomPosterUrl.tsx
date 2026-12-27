@@ -24,6 +24,8 @@ interface Props {
   collapsible?: boolean
   /** Stato aperto iniziale quando collapsible=true (default false). */
   defaultOpen?: boolean
+  /** No box and no title: it sits in a row that already has them. */
+  bare?: boolean
 }
 
 /**
@@ -40,7 +42,7 @@ interface Props {
  * custom in the mapping); removal deletes the saved custom of ONLY the
  * editing shape (the other shape stays intact).
  */
-export function CustomPosterUrl({ onAdd, onRemove, collapsible = false, defaultOpen = false }: Props) {
+export function CustomPosterUrl({ onAdd, onRemove, collapsible = false, defaultOpen = false, bare }: Props) {
   const [isOpen, setIsOpen] = useState(defaultOpen)
   const selected = usePSelector((v) => v.selected)
   const mappingsMap = usePSelector((v) => v.mappingsMap)
@@ -147,8 +149,8 @@ export function CustomPosterUrl({ onAdd, onRemove, collapsible = false, defaultO
   }
 
   return (
-    <div className="mt-2 mb-3 rounded-xl border border-white/10 bg-white/[0.03] p-2.5 animate-fade-in" data-testid="custom-poster-url">
-      <div className="flex items-center justify-between gap-1.5 mb-2">
+    <div className={bare ? "" : "mt-2 mb-3 rounded-xl border border-white/10 bg-white/[0.03] p-2.5 animate-fade-in"} data-testid="custom-poster-url">
+      {!bare && <div className="flex items-center justify-between gap-1.5 mb-2">
         <div className="flex items-center gap-1.5">
           <Link2 className="w-3.5 h-3.5 text-accent-orange" aria-hidden="true" />
           <span className="text-[11px] font-semibold text-zinc-200">{t("ui.customPosterTitle")}</span>
@@ -171,7 +173,7 @@ export function CustomPosterUrl({ onAdd, onRemove, collapsible = false, defaultO
             </button>
           )}
         </div>
-      </div>
+      </div>}
       <div className="flex gap-1.5">
         <input
           type="url"

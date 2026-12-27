@@ -3,7 +3,10 @@
 import { useEffect, useMemo, useRef, useState } from "react"
 import { toast } from "sonner"
 import type { TMDBImage } from "@/lib/types"
+import { Fold } from "@/components/Fold"
 import { PosterBtn } from "@/components/PosterBtn"
+import { PosterTabs } from "@/components/PosterTabs"
+import { Toggle } from "@/components/Toggle"
 import { usePSelector } from "@/lib/context"
 import { usePosterEditor } from "@/lib/contexts/PosterEditorContext"
 import { useT } from "@/lib/contexts/TranslationContext"
@@ -37,6 +40,8 @@ interface BackdropOptionsProps {
   onRemoveCustomBackdrop?: (filePath: string) => void
   /** Import-box slot (CustomPosterUrl) above the grid, like the posters. */
   topSlot?: React.ReactNode
+  /** New title editor: the grid comes first, everything else in rows below it. */
+  page?: boolean
 }
 
 /**
@@ -46,7 +51,7 @@ interface BackdropOptionsProps {
  * Include il best-fit orizzontale (shape landscape, 768×432, Cinematic Left):
  * ordinamento TMDB/Best Fit, badge sul vincente e selezione in 1 click.
  */
-export function BackdropOptions({ backdrops, backdropActivePath, selectBackdrop, clearBackdrop, loading, customBackdrops = [], savedCustomBackdrop = null, onRemoveCustomBackdrop, topSlot }: BackdropOptionsProps) {
+export function BackdropOptions({ backdrops, backdropActivePath, selectBackdrop, clearBackdrop, loading, customBackdrops = [], savedCustomBackdrop = null, onRemoveCustomBackdrop, topSlot, page }: BackdropOptionsProps) {
   const { t } = useT()
   const ed = usePosterEditor()
   const selectedLogo = usePSelector((v) => v.selectedLogo)
@@ -276,54 +281,121 @@ export function BackdropOptions({ backdrops, backdropActivePath, selectBackdrop,
     )
   }
 
-  return (
-    <div>
-      {topSlot}
-      {/* Session + saved custom tiles (vertical PosterOptions mirror):
-          first in the grid, with the remove button on session tiles only. */}
-      {(customBackdrops.length > 0 || savedCustomBackdrop) && (
-        <div className="grid grid-cols-2 gap-2 mb-2">
-          {customBackdrops.map((img, ci) => (
-            <div key={`custom:${img.file_path}`} className="relative group rounded-xl overflow-hidden">
-              <PosterBtn
-                staggerIndex={ci}
-                img={img}
-                landscape
-                imgSize="w300"
-                active={backdropActivePath === img.file_path}
-                onSelect={handleSelect}
-                title={t("ui.customPosterActive")}
-              />
-              {onRemoveCustomBackdrop && (
-                <div className="absolute top-1.5 right-1.5 z-20 opacity-100 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity">
-                  <button type="button"
-                    aria-label={t("ui.remove")}
-                    title={t("ui.remove")}
-                    onClick={(e) => { e.stopPropagation(); onRemoveCustomBackdrop(img.file_path) }}
-                    className="poster-image-action w-6 h-6 rounded-lg flex items-center justify-center backdrop-blur-md border transition duration-150 bg-black/55 border-white/10 text-zinc-300 hover:bg-red-500/90 hover:text-white hover:border-red-400/60"
-                  >
-                    <X className="w-3.5 h-3.5" />
-                  </button>
-                </div>
-              )}
-            </div>
-          ))}
-          {savedCustomBackdrop && (
-            <div key={`custom-saved:${savedCustomBackdrop.file_path}`}>
-              <PosterBtn
-                staggerIndex={customBackdrops.length}
-                img={savedCustomBackdrop}
-                landscape
-                imgSize="w300"
-                active={backdropActivePath === savedCustomBackdrop.file_path}
-                onSelect={handleSelect}
-                title={t("ui.customPosterActive")}
-              />
-            </div>
-          )}
+  // Same controls in both editors: around the grid in the current one, in rows below it in the new one.
+  const customTiles = (customBackdrops.length > 0 || savedCustomBackdrop) && (
+  <div className="grid grid-cols-2 gap-2 mb-2">
+    {customBackdrops.map((img, ci) => (
+      <div key={`custom:${img.file_path}`} className="relative group rounded-xl overflow-hidden">
+        <PosterBtn
+          staggerIndex={ci}
+          img={img}
+          landscape
+          imgSize="w300"
+          active={backdropActivePath === img.file_path}
+          onSelect={handleSelect}
+          title={t("ui.customPosterActive")}
+        />
+        {onRemoveCustomBackdrop && (
+          <div className="absolute top-1.5 right-1.5 z-20 opacity-100 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity">
+            <button type="button"
+              aria-label={t("ui.remove")}
+              title={t("ui.remove")}
+              onClick={(e) => { e.stopPropagation(); onRemoveCustomBackdrop(img.file_path) }}
+              className="poster-image-action w-6 h-6 rounded-lg flex items-center justify-center backdrop-blur-md border transition duration-150 bg-black/55 border-white/10 text-zinc-300 hover:bg-red-500/90 hover:text-white hover:border-red-400/60"
+            >
+              <X className="w-3.5 h-3.5" />
+            </button>
+          </div>
+        )}
+      </div>
+    ))}
+    {savedCustomBackdrop && (
+      <div key={`custom-saved:${savedCustomBackdrop.file_path}`}>
+        <PosterBtn
+          staggerIndex={customBackdrops.length}
+          img={savedCustomBackdrop}
+          landscape
+          imgSize="w300"
+          active={backdropActivePath === savedCustomBackdrop.file_path}
+          onSelect={handleSelect}
+          title={t("ui.customPosterActive")}
+        />
+      </div>
+    )}
+  </div>
+)
+  const orderControl = hasFitData && (
+    <div className="flex items-center justify-between">
+      <span className="control-label flex items-center gap-1"><ArrowUpDown className="w-3 h-3" />{t("ui.posterOrder")}</span>
+      <div className="segmented-control">
+        <button type="button"
+          aria-label={t("ui.sortByTmdb")}
+          onClick={() => setSortByFit(false)}
+          className={`segmented-option ${!sortByFit ? "segmented-option-active" : ""}`}
+        >
+          {t("ui.tmdb")}
+        </button>
+        <button type="button"
+          aria-label={t("ui.sortByBestFit")}
+          onClick={() => setSortByFit(true)}
+          className={`segmented-option ${sortByFit ? "segmented-option-active" : ""}`}
+        >
+          {t("ui.bestFit")}
+        </button>
+      </div>
+    </div>
+  )
+  const bestButton = (bestBackdrop && !isBestSelected && !fitLoading) && (
+    <button type="button"
+      aria-label={t("ui.chooseBestBackdropAria")}
+      onClick={() => { markUserPicked(); selectBackdrop(bestBackdrop) }}
+      className="w-full flex items-center justify-center gap-1.5 px-3 py-1.5 text-[11px] font-semibold rounded-lg transition duration-150 bg-accent-orange/15 text-accent-orange hover:bg-accent-orange/25 active:scale-[0.98]"
+    >
+      <Sparkles className="w-3 h-3" />{t("ui.chooseBestBackdrop")}
+    </button>
+  )
+  const fitStatus = (
+    <>
+      {fitLoading && (
+        <div className="flex items-center justify-center gap-1.5 px-3 py-1.5 text-[11px] text-zinc-500">
+          <Clock className="w-3 h-3 animate-spin" />{t("ui.analyzing")}
         </div>
       )}
-      {selected && (
+      {fitError && !fitLoading && (
+        <div className="px-3 py-1.5 text-[10px] text-amber-400/90 leading-relaxed">
+          {fitError}
+        </div>
+      )}
+    </>
+  )
+  const excludedRow = ed.excludedBackdrops.length > 0 && (
+    <div className="mt-2 flex items-center justify-between rounded-lg border border-surface2/70 bg-white/5 px-2.5 py-2">
+      <span className="text-[11px] text-muted flex items-center gap-1.5">
+        <span>{ed.excludedBackdrops.length} {ed.excludedBackdrops.length === 1 ? t("ui.excludedBackdropCountOne") : t("ui.excludedBackdropCountMany")}</span>
+        {excludedSaveState === "saving" && <span className="text-[10px] text-zinc-500 animate-pulse">{t("ui.saveStateSaving")}</span>}
+        {excludedSaveState === "saved" && <span className="text-[10px] text-green-500">{t("ui.saveStateSaved")}</span>}
+        {excludedSaveState === "error" && <span className="text-[10px] text-danger">{t("ui.saveStateError")}</span>}
+      </span>
+      <button type="button" onClick={() => { ed.setExcludedBackdrops([]); setExcludedSaveState("saving"); autoSaveExcludedBackdrops([], ed.rotationBackdrops).then(() => { setExcludedSaveState("saved"); toast.success(t("ui.cancel")) }).catch(() => { setExcludedSaveState("error"); toast.error(t("ui.saveError")) }) }} className="text-[11px] text-accent-orange hover:text-orange-300">
+        {t("ui.restore")}
+      </button>
+    </div>
+  )
+
+  return (
+    <div>
+      {!page && topSlot}
+      {/* Session + saved custom tiles (vertical PosterOptions mirror):
+          first in the grid, with the remove button on session tiles only. */}
+      {!page && customTiles}
+      {page && selected && (
+        <PosterTabs page activeGroup={source} onSelect={(k) => setSource(k as typeof source)} tabs={[
+          { key: "tmdb", label: t("ui.tmdb"), count: backdrops.length },
+          { key: "tvdb", label: t("ui.tvdbTitle"), count: tvdb.items.length },
+          { key: "fanart", label: t("ui.fanartTitle"), count: fanartBackdrops.length },
+        ]} />
+      )}
+      {!page && selected && (
         <div className="flex gap-1 mb-3 overflow-x-auto scrollbar-none">
           <button type="button"
             onClick={() => setSource("tmdb")}
@@ -348,6 +420,7 @@ export function BackdropOptions({ backdrops, backdropActivePath, selectBackdrop,
           </button>
         </div>
       )}
+      {page && customTiles}
       {source === "fanart" && selected ? (
         <div data-testid="fanart-backdrops-panel">
           {(fanart.status === "idle" || fanart.status === "loading") && (
@@ -457,7 +530,7 @@ export function BackdropOptions({ backdrops, backdropActivePath, selectBackdrop,
         </p>
       ) : (
         <>
-      <div className="space-y-2 mb-2 px-1">
+      {!page && <div className="space-y-2 mb-2 px-1">
         {isBestSelected && (
           <div className="editor-pill">
             <Check className="w-3 h-3" />{t("ui.bestFitSelected")}
@@ -475,47 +548,10 @@ export function BackdropOptions({ backdrops, backdropActivePath, selectBackdrop,
             </button>
           </div>
         )}
-        {hasFitData && (
-          <div className="flex items-center justify-between">
-            <span className="control-label flex items-center gap-1"><ArrowUpDown className="w-3 h-3" />{t("ui.posterOrder")}</span>
-            <div className="segmented-control">
-              <button type="button"
-                aria-label={t("ui.sortByTmdb")}
-                onClick={() => setSortByFit(false)}
-                className={`segmented-option ${!sortByFit ? "segmented-option-active" : ""}`}
-              >
-                {t("ui.tmdb")}
-              </button>
-              <button type="button"
-                aria-label={t("ui.sortByBestFit")}
-                onClick={() => setSortByFit(true)}
-                className={`segmented-option ${sortByFit ? "segmented-option-active" : ""}`}
-              >
-                {t("ui.bestFit")}
-              </button>
-            </div>
-          </div>
-        )}
-        {(bestBackdrop && !isBestSelected && !fitLoading) && (
-          <button type="button"
-            aria-label={t("ui.chooseBestBackdropAria")}
-            onClick={() => { markUserPicked(); selectBackdrop(bestBackdrop) }}
-            className="w-full flex items-center justify-center gap-1.5 px-3 py-1.5 text-[11px] font-semibold rounded-lg transition duration-150 bg-accent-orange/15 text-accent-orange hover:bg-accent-orange/25 active:scale-[0.98]"
-          >
-            <Sparkles className="w-3 h-3" />{t("ui.chooseBestBackdrop")}
-          </button>
-        )}
-        {fitLoading && (
-          <div className="flex items-center justify-center gap-1.5 px-3 py-1.5 text-[11px] text-zinc-500">
-            <Clock className="w-3 h-3 animate-spin" />{t("ui.analyzing")}
-          </div>
-        )}
-        {fitError && !fitLoading && (
-          <div className="px-3 py-1.5 text-[10px] text-amber-400/90 leading-relaxed">
-            {fitError}
-          </div>
-        )}
-      </div>
+        {orderControl}
+        {bestButton}
+        {fitStatus}
+      </div>}
       <div className="grid grid-cols-2 gap-2">
         {visibleBackdrops.map((img, i) => {
           const isBestFit = bestFitPath === img.file_path
@@ -576,23 +612,31 @@ export function BackdropOptions({ backdrops, backdropActivePath, selectBackdrop,
       {!backdropActivePath && (
         <p className="text-[11px] text-zinc-500 mt-1.5 px-1">{t("ui.backdropAuto")}</p>
       )}
-      {ed.rotationBackdrops.length > 0 && (
+      {!page && ed.rotationBackdrops.length > 0 && (
         <p className="text-[11px] text-zinc-500 mt-1.5 px-1">{ed.rotationBackdrops.length} {t("ui.selectedCount", { count: ed.rotationBackdrops.length })}</p>
       )}
-      {ed.excludedBackdrops.length > 0 && (
-        <div className="mt-2 flex items-center justify-between rounded-lg border border-surface2/70 bg-white/5 px-2.5 py-2">
-          <span className="text-[11px] text-muted flex items-center gap-1.5">
-            <span>{ed.excludedBackdrops.length} {ed.excludedBackdrops.length === 1 ? t("ui.excludedBackdropCountOne") : t("ui.excludedBackdropCountMany")}</span>
-            {excludedSaveState === "saving" && <span className="text-[10px] text-zinc-500 animate-pulse">{t("ui.saveStateSaving")}</span>}
-            {excludedSaveState === "saved" && <span className="text-[10px] text-green-500">{t("ui.saveStateSaved")}</span>}
-            {excludedSaveState === "error" && <span className="text-[10px] text-danger">{t("ui.saveStateError")}</span>}
-          </span>
-          <button type="button" onClick={() => { ed.setExcludedBackdrops([]); setExcludedSaveState("saving"); autoSaveExcludedBackdrops([], ed.rotationBackdrops).then(() => { setExcludedSaveState("saved"); toast.success(t("ui.cancel")) }).catch(() => { setExcludedSaveState("error"); toast.error(t("ui.saveError")) }) }} className="text-[11px] text-accent-orange hover:text-orange-300">
-            {t("ui.restore")}
-          </button>
-        </div>
-      )}
+      {!page && excludedRow}
         </>
+      )}
+      {page && (
+        <div className="ed-rows">
+          {source === "tmdb" && bestButton}
+          {source === "tmdb" && (hasFitData || fitLoading || fitError) && (
+            <Fold label={t("ui.posterOrder")} value={fitLoading ? t("ui.analyzing") : t(sortByFit ? "ui.bestFit" : "ui.tmdb")} testId="editor-poster-order">
+              {orderControl}
+              {fitStatus}
+            </Fold>
+          )}
+          {topSlot && <Fold label={t("ui.customPosterTitle")} value={customBackdrops.length + (savedCustomBackdrop ? 1 : 0) || null} testId="editor-poster-url">{topSlot}</Fold>}
+          {ed.rotationBackdrops.length > 1 && (
+            <div className="ed-line">
+              <span>{t("ui.autoRotate")}</span>
+              {ed.autoRotateBackdrop && <em>{t("ui.selectedCount", { count: ed.rotationBackdrops.length })}</em>}
+              <Toggle value={ed.autoRotateBackdrop} onChange={toggleAutoRotateBackdrop} label={t("ui.autoRotate")} />
+            </div>
+          )}
+          {excludedRow}
+        </div>
       )}
     </div>
   )

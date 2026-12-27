@@ -16,6 +16,8 @@ const SAMPLE_CLASS: Record<BadgeFont, string> = {
   oswald: oswaldSample.className,
 }
 
+export const BADGE_FONT_NAMES: Record<BadgeFont, string> = { inter: "Inter", "barlow-condensed": "Barlow Condensed", oswald: "Oswald" }
+
 export function BadgeFontSelector({
   value,
   onChange,
@@ -44,7 +46,7 @@ export function BadgeFontSelector({
               Aa
             </span>
             <span className="text-[10px] font-semibold leading-tight truncate max-w-full">
-              {f === "inter" ? "Inter" : f === "barlow-condensed" ? "Barlow Condensed" : "Oswald"}
+              {BADGE_FONT_NAMES[f]}
             </span>
           </button>
         )

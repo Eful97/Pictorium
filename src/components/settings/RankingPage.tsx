@@ -2,34 +2,17 @@
 
 import { useT } from "@/lib/contexts/TranslationContext"
 import { usePosterEditor } from "@/lib/contexts/PosterEditorContext"
-import {
-  RANK_BADGE_VARIANTS,
-  RANK_RIBBON_VARIANTS,
-  rankSwatch,
-  type RankBadgeVariant,
-  type RankRibbonVariant,
-} from "@/components/RankingAppearanceSelector"
 import { Toggle } from "@/components/Toggle"
 import type { TopBadgeAnchor } from "@/lib/badge-anchor"
 import { getBadgeOffsetRange } from "@/lib/badge-offset-ranges"
-import { RANK_VARIANT_GROUPS, type StyleGroup } from "@/lib/badge-style-groups"
-import { NUMBER_BADGE_BASE_OFFSET_X, notchMaterialOf, type BadgeFont } from "@/lib/badge-styles"
-import { buildHouseRankingSvg } from "@/lib/badge-svg/house"
+import { NUMBER_BADGE_BASE_OFFSET_X } from "@/lib/badge-styles"
 import { isSceneLayout } from "@/lib/types"
 import type { DefaultsPreviewFamily } from "@/lib/poster-url"
-import { BadgePreview, styleLabel } from "@/components/ui/BadgeStyleSelector"
 import { useTopBadges } from "@/components/settings/badge-defaults/useTopBadges"
+import { rankLook, RankLookGallery, rankLookSummary } from "@/components/settings/BadgeGalleries"
 import { PlacementGroup } from "@/components/settings/PlacementGroup"
 import { Choices, Notice, Row } from "@/components/settings/SettingsRows"
-import {
-  FixedStyleNote,
-  previewAttrs,
-  SAMPLE_ACCENT,
-  STRIP,
-  StyleGallery,
-  styleSummary,
-  type StyleDrawing,
-} from "@/components/settings/StyleGallery"
+import { FixedStyleNote, previewAttrs } from "@/components/settings/StyleGallery"
 import { usePaintedPlacement, type PaintedPart } from "@/components/settings/usePaintedPlacement"
 import {
   useShapeBadgeDefaults,
@@ -37,40 +20,9 @@ import {
   type BadgeShapeTarget,
 } from "@/components/settings/useShapeDefaults"
 
-// One list of looks for ribbon, plain number and badge, which are three saved values today.
-type RankLook = `ribbon-${RankRibbonVariant}` | "number" | RankBadgeVariant
-const RIBBON_LOOKS = RANK_RIBBON_VARIANTS.map((v): RankLook => `ribbon-${v}`)
-export const RANK_LOOKS: readonly RankLook[] = [...RIBBON_LOOKS, "number", ...RANK_BADGE_VARIANTS]
-const GROUPS: readonly StyleGroup[] = [
-  { id: "ribbon", labelKey: "ui.ribbon", members: RIBBON_LOOKS },
-  ...RANK_VARIANT_GROUPS,
-]
-const lookLabel = (look: string, t: (key: string) => string) => styleLabel(look.replace("ribbon-", ""), t)
-
-/** Renderer input of one look: the same pairs the old selector previews. */
-function lookSwatch(look: string) {
-  if (look === "number") return { style: "number" as const, ribbon: true }
-  return look.startsWith("ribbon-")
-    ? rankSwatch("ribbon", look.slice("ribbon-".length) as RankRibbonVariant)
-    : rankSwatch("badge", look as RankBadgeVariant)
-}
-
-/** Sample number in one look, from the builder of the real poster. */
-export function drawRankLook(look: string, period: string, font: BadgeFont, side: "left" | "right" = "left"): StyleDrawing {
-  const { style, ribbon } = lookSwatch(look)
-  return buildHouseRankingSvg({ rank: 3, label: period, pw: STRIP, style, ribbon, accentColor: SAMPLE_ACCENT, font, side })
-}
-
 function useRankLook(shape: BadgeShapeTarget) {
   const top = useTopBadges(shape, true)
-  const look: RankLook =
-    top.appearance === "nastro" ? `ribbon-${top.ribbonVariant}` : top.appearance === "numero" ? "number" : top.variant
-  const setLook = (next: string) => {
-    if (next === "number") top.handleAppearance("numero")
-    else if (next.startsWith("ribbon-")) top.handleRibbonVariant(next.slice("ribbon-".length) as RankRibbonVariant)
-    else top.handleVariant(next as RankBadgeVariant)
-  }
-  return { top, look, setLook }
+  return { top, ...rankLook(top) }
 }
 
 /** Value shown under the name of the part. */
@@ -81,7 +33,7 @@ export function useRankingSummary(shape: BadgeShapeTarget): string {
   const { top, look } = useRankLook(shape)
   const [layout] = scoped("posterLayout", ed.defaultPosterLayout, ed.setDefaultPosterLayout)
   if (!top.rankMasterVisible) return t("ui.settingsOff")
-  return layout === "standard" ? styleSummary(look, GROUPS, t, lookLabel) : t("ui.settingsFromLayout")
+  return layout === "standard" ? rankLookSummary(look, t) : t("ui.settingsFromLayout")
 }
 
 /** Switch of the whole part, next to the title of the page. */
@@ -129,17 +81,7 @@ export function RankingPage({ shape, onPreviewFamilyChange, onOpenLayout, painte
       </Row>
       {standard ? (
         <>
-          <StyleGallery
-            title={t("ui.preStyle")}
-            value={look}
-            options={RANK_LOOKS}
-            groups={GROUPS}
-            label={lookLabel}
-            icon={(l) => <BadgePreview style={l.startsWith("ribbon-") ? "netflix" : l === "standard" ? "default" : l} family="genre" />}
-            draw={(l) => drawRankLook(l, t("badge.today"), font, side)}
-            dock={(l) => (l === "standard" || l === "colored" || l.startsWith("ribbon-") || notchMaterialOf(l) !== null ? "top" : null)}
-            onChange={setLook}
-          />
+          <RankLookGallery value={look} onChange={setLook} font={font} side={side} />
           {top.appearance !== "badge" && (
             <div className="mt-3 max-w-[660px]">
               <Row label={t("ui.settingsSide")}>

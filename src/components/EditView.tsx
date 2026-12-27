@@ -10,12 +10,13 @@ import { HomeHero } from "@/components/HomeHero"
 import { HomeRanking } from "@/components/HomeRanking"
 import { ConfirmDialog } from "@/components/ConfirmDialog"
 import { usePosterPreview } from "@/lib/usePosterPreview"
-import { AssetsPanel, CustomizePanel, PerTitleBadgeEditor, PreviewPanel, preloadEditorPanels } from "@/components/edit-view/lazy-panels"
+import { AssetsPanel, CustomizePanel, EditorShell, PerTitleBadgeEditor, PreviewPanel, preloadEditorPanels } from "@/components/edit-view/lazy-panels"
 import { MobileHeader } from "@/components/edit-view/MobileHeader"
 import { ProfileGate } from "@/components/edit-view/ProfileGate"
 import { StremioTestModal, useCopiedFlag } from "@/components/edit-view/StremioTestModal"
 import { WelcomePanel } from "@/components/edit-view/WelcomePanel"
 import { useArtworkTiles, type MobileSection } from "@/components/edit-view/useArtworkTiles"
+import { useEditorPreview } from "@/components/edit-view/useEditorPreview"
 import { useMappingDirty } from "@/components/edit-view/useMappingDirty"
 import { usePosterSaveActions } from "@/components/edit-view/usePosterSaveActions"
 import { useProfileGate } from "@/components/edit-view/useProfileGate"
@@ -31,6 +32,7 @@ export default function EditView() {
   const goHome = usePSelector((v) => v.goHome)
   const mappingsMap = usePSelector((v) => v.mappingsMap)
   const removeMapping = usePSelector((v) => v.removeMapping)
+  const reopenTitle = usePSelector((v) => v.reopenTitle)
   const selected = usePSelector((v) => v.selected)
   const setPreviewId = usePSelector((v) => v.setPreviewId)
   const setPreviewPoster = usePSelector((v) => v.setPreviewPoster)
@@ -93,9 +95,9 @@ export default function EditView() {
     setPreviewId(null)
   }, [setSelected, setPreviewPoster, setSelectedLogo, setPreviewId])
 
-  const { selectedStashKey, getShapeStash, handleShapeChange } = useShapeSwitch({ selectedMapping, setPendingRemove })
+  const { selectedStashKey, getShapeStash, handleShapeChange, resetShapeStash } = useShapeSwitch({ selectedMapping, setPendingRemove })
   const artwork = useArtworkTiles({ selectedMapping, setMobileSection })
-  const { cleanPoster } = useShapeAutoSelect({ selectedMapping, selectedMappingKey, hasMapping })
+  const { cleanPoster, resetBackdropInit } = useShapeAutoSelect({ selectedMapping, selectedMappingKey, hasMapping })
   const { saveState, saveFlash, handleSave, handleSaveCoverOnly } = usePosterSaveActions(getShapeStash)
 
   // Destructive remove: explicit confirm only. Cancel keeps the open title and
@@ -111,6 +113,13 @@ export default function EditView() {
     setPreviewId(null)
   }, [pendingRemove, removeMapping, setSelected, setPreviewPoster, setSelectedLogo, setPreviewId])
 
+  // Start over: back to the last save, for both shapes.
+  const startOver = useCallback(() => {
+    resetShapeStash()
+    resetBackdropInit()
+    reopenTitle()
+  }, [resetShapeStash, resetBackdropInit, reopenTitle])
+
   // Once the home page has settled, fetch the editor so the first title opens
   // without a wait.
   useEffect(() => {
@@ -122,11 +131,40 @@ export default function EditView() {
   const { copied, copy } = useCopiedFlag()
   const tvdbId = useTvdbId()
   const tabs = useRightTabs()
+  const [newEditor, setNewEditor] = useEditorPreview()
 
   return (
     <>
     <div>
-      {selected && !profileGate && (
+      {selected && !profileGate && newEditor && (
+        <EditorShell
+          preview={preview}
+          artwork={artwork}
+          tabs={tabs}
+          tvdbId={tvdbId}
+          cleanPoster={cleanPoster}
+          selectedMappingKey={selectedMappingKey}
+          selectedMapping={selectedMapping}
+          mappingDirty={mappingDirty}
+          activePosterTab={activePosterTab}
+          setActivePosterTab={setActivePosterTab}
+          exitEditor={exitEditor}
+          handleShapeChange={handleShapeChange}
+          saveState={saveState}
+          saveFlash={saveFlash}
+          handleSave={handleSave}
+          handleSaveCoverOnly={handleSaveCoverOnly}
+          setPendingRemove={setPendingRemove}
+          startOver={startOver}
+          openStremioTest={() => { setStremioPreview(true); setStremioModalOpen(true) }}
+          leavePreview={() => setNewEditor(false)}
+        />
+      )}
+      {/* Way into the trial: development only, so a release never shows it. */}
+      {process.env.NODE_ENV === "development" && selected && !profileGate && !newEditor && (
+        <button type="button" onClick={() => setNewEditor(true)} className="block mx-auto mb-3 btn-primary rounded-xl px-4 py-2.5 text-sm font-semibold text-white shadow-lg cursor-pointer">Prova il nuovo editor</button>
+      )}
+      {selected && !profileGate && !newEditor && (
         <div className="flex flex-col items-center w-full">
           {/* Desktop Header con logo grande e centrato */}
           <header className="hidden lg:flex w-full px-4 md:px-6 -mt-1 md:-mt-4 mb-2 flex-col items-center">
@@ -213,7 +251,7 @@ export default function EditView() {
         </div>
       )}
 
-      {selected && badgeEditorFor === selectedStashKey && (
+      {selected && !newEditor && badgeEditorFor === selectedStashKey && (
         <PerTitleBadgeEditor
           // Title + shape identity: a change remounts the surface, so the
           // reported boxes, the selection and any optimistic overlay of the

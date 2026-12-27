@@ -2,4 +2,5 @@
 export { PerTitleBadgeEditor } from "@/components/PerTitleBadgeEditor"
 export { AssetsPanel } from "./AssetsPanel"
 export { CustomizePanel } from "./CustomizePanel"
+export { EditorShell } from "./EditorShell"
 export { PreviewPanel } from "./PreviewPanel"

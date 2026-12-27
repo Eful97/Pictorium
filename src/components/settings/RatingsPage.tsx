@@ -2,118 +2,32 @@
 
 import { useT } from "@/lib/contexts/TranslationContext"
 import { usePosterEditor } from "@/lib/contexts/PosterEditorContext"
-import { RatingSourceIcon } from "@/components/RatingSourceIcon"
 import { Toggle } from "@/components/Toggle"
-import { SepSwatch, separateStyleLabel } from "@/components/ui/SeparateRatingsStylePicker"
 import { standardAnchorsReachable } from "@/lib/badge-anchor"
-import { SEPARATE_STYLE_GROUPS, type StyleGroup } from "@/lib/badge-style-groups"
 import {
   SEPARATE_BADGE_SCALE_UI_MAX,
   SEPARATE_BADGE_SCALE_UI_MIN,
   SEPARATE_BOTTOM_COLORS,
-  columnNotchMaterialOf,
   getSeparateBadgeDefaultScale,
   getSeparateRatingsStyleForShape,
-  isBottomSeparateRatingsStyle,
-  isRingBottomStyle,
-  isRingColumnStyle,
-  notchMaterialOf,
-  ringVoteVariantOf,
   separateBadgeScaleToUI,
   uiToSeparateBadgeScale,
-  type SeparateRatingsStyle,
 } from "@/lib/badge-styles"
-import { buildNotchSvg } from "@/lib/badge-svg-shared"
 import { formatRating } from "@/lib/custom-rating/formatter"
 import { isOnlySceneLayouts } from "@/lib/poster-layout-resolve"
 import type { DefaultsPreviewFamily } from "@/lib/poster-url"
 import { UI_RATING_SOURCES } from "@/lib/rating-weights"
-import { LogoTiles } from "@/components/settings/LogoTiles"
+import { RatingSourceActions, RatingSourceTiles, SeparateSideRow, SeparateStyleGallery, sideOf } from "@/components/settings/BadgeGalleries"
 import { PlacementGroup } from "@/components/settings/PlacementGroup"
-import { Choices, Group, LINK_BUTTON, Row, SecretField, SOFT_BUTTON } from "@/components/settings/SettingsRows"
+import { Choices, Group, Row, SecretField, SOFT_BUTTON } from "@/components/settings/SettingsRows"
 import { SingleBadges } from "@/components/settings/SingleBadges"
-import { FixedStyleNote, StyleGallery, previewAttrs, type StyleDrawing } from "@/components/settings/StyleGallery"
+import { FixedStyleNote, previewAttrs } from "@/components/settings/StyleGallery"
 import { useCustomRatingTest } from "@/components/settings/useCustomRatingTest"
 import type { PreviewTarget } from "@/components/settings/useNetworkFollow"
 import { usePaintedPlacement, type PaintedPart } from "@/components/settings/usePaintedPlacement"
 import { useShapeBadgeDefaults, useShapeBadgeGeometryDefaults, type BadgeShapeTarget } from "@/components/settings/useShapeDefaults"
 
-type Side = "column" | "bottom"
-const sideOf = (style: string): Side => (isBottomSeparateRatingsStyle(style) ? "bottom" : "column")
-const isRing = (s: string) => isRingColumnStyle(s) || isRingBottomStyle(s)
-const isNotch = (s: string) => notchMaterialOf(s) !== null || columnNotchMaterialOf(s) !== null
-
-/** Same look in the other place; plain ones become the plain look of that place. */
-function moveStyle(style: string, to: Side): SeparateRatingsStyle {
-  if (sideOf(style) === to) return style as SeparateRatingsStyle
-  if (to === "bottom") {
-    if (isNotch(style)) return style.slice("column-".length) as SeparateRatingsStyle
-    return (isRing(style) ? `bottom-${style}` : "bottom-pills") as SeparateRatingsStyle
-  }
-  if (isNotch(style)) return `column-${style}` as SeparateRatingsStyle
-  return (isRing(style) ? style.slice("bottom-".length) : "column") as SeparateRatingsStyle
-}
-
 const COLOR_KEYS = { auto: "ui.sepColorAuto", white: "ui.sepColorWhite", black: "ui.sepColorBlack" } as const
-
-const membersOf = (side: Side) => SEPARATE_STYLE_GROUPS.find((g) => g.id === side)?.members ?? []
-const groupsOf = (side: Side): readonly StyleGroup[] => [
-  { id: "rings", labelKey: "ui.sepRings", members: membersOf(side).filter(isRing) },
-  { id: "notch", labelKey: "ui.notch", members: membersOf(side).filter(isNotch) },
-]
-
-const SAMPLES = [
-  { logo: "/rating/imdb.svg", plate: "#f6c700", arc: "#f6c700", vote: 8.4, inset: 0.14 },
-  { logo: "/rating/tmdb.svg", plate: "#032541", arc: "#3cbec9", vote: 8.1, inset: 0.14 },
-  { logo: "/rating/tomatoes.svg", plate: "none", arc: "#f93208", vote: 9.2, inset: 0 },
-] as const
-
-/**
- * Three votes in one ring look. The poster draws them on the server around
- * bitmap logos: same proportions here (`ringVoteMarkup`), with the logo files.
- */
-export function drawRings(style: string): StyleDrawing {
-  const variant = ringVoteVariantOf(style)
-  const [R, stroke, D] = [25, 6, 64]
-  const cell = variant === "capsule" ? 112 : D
-  const [W, H] = [cell * 3 + 24, D + (variant === "label" ? 12 : 0) + 4]
-  const text = (x: number, y: number, size: number, fill: string, vote: number) =>
-    `<text x="${x}" y="${y}" text-anchor="middle" dominant-baseline="central" font-family="Inter" font-weight="800" font-size="${size}" fill="${fill}">${vote.toFixed(1)}</text>`
-  const cells = SAMPLES.map((s, i) => {
-    const left = 4 + i * (cell + 8)
-    const [cx, cy] = [left + D / 2, 2 + D / 2]
-    const turn = 2 * Math.PI * R
-    const mark = (x: number, y: number, d: number) => {
-      const size = d * (1 - 2 * s.inset)
-      return `<circle cx="${x}" cy="${y}" r="${d / 2}" fill="${s.plate}"/><image href="${s.logo}" x="${x - size / 2}" y="${y - size / 2}" width="${size}" height="${size}"/>`
-    }
-    const ring = `<circle cx="${cx}" cy="${cy}" r="${R}" fill="none" stroke="rgba(255,255,255,0.18)" stroke-width="${stroke}"/>` +
-      `<circle cx="${cx}" cy="${cy}" r="${R}" fill="none" stroke="${s.arc}" stroke-width="${stroke}" stroke-linecap="round" stroke-dasharray="${(turn * s.vote) / 10} ${turn}" transform="rotate(-90 ${cx} ${cy})"/>`
-    const disc = `<circle cx="${cx}" cy="${cy}" r="${R + stroke}" fill="rgba(8,10,16,0.72)" stroke="rgba(255,255,255,0.3)"/>`
-    if (variant === "number") {
-      const b = R * 0.76
-      return disc + ring + text(cx, cy, 18, "#fff", s.vote) + `<circle cx="${cx + b}" cy="${cy + b}" r="13" fill="rgba(8,10,16,0.78)"/>` + mark(cx + b, cy + b, 23)
-    }
-    if (variant === "capsule") {
-      return `<rect x="${left}" y="2" width="${cell}" height="${D}" rx="${D / 2}" fill="rgba(8,10,16,0.78)" stroke="rgba(255,255,255,0.3)"/>` +
-        ring + mark(cx, cy, 37) + text(left + D + 20, cy, 21, "#fff", s.vote)
-    }
-    if (variant === "label") {
-      return disc + ring + mark(cx, cy, 37) + `<rect x="${cx - 17}" y="${D - 8}" width="34" height="20" rx="10" fill="#f8f8fa"/>` + text(cx, D + 2, 14, "#000", s.vote)
-    }
-    return disc + ring + mark(cx, cy, 37)
-  })
-  return { svg: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}">${cells.join("")}</svg>`, w: variant === "capsule" ? 330 : 250 }
-}
-
-/** Slab of one material, from the builder of the real poster: bottom step or tab on the right edge. */
-function drawNotch(style: string): StyleDrawing {
-  const side = columnNotchMaterialOf(style)
-  const { svg, w } = buildNotchSvg("8.4", "", "", side ? 17 : 24, null, false, side ?? notchMaterialOf(style) ?? "crema", side ? "right" : "bottom")
-  return side
-    ? { svg: svg.replace("<svg ", '<svg preserveAspectRatio="xMaxYMid meet" '), w: w * 2.2 }
-    : { svg, w: w * 1.3 }
-}
 
 function useRatingsValues(shape: BadgeShapeTarget) {
   const ed = usePosterEditor()
@@ -225,76 +139,29 @@ export function RatingsPage({ shape, demoMedia, previewFamily, onPreviewFamilyCh
   const [y, setY] = scoped("separateBadgeOffsetY", ed.defaultSeparateBadgeOffsetY, ed.setDefaultSeparateBadgeOffsetY)
   const side = sideOf(style)
   const styled = !isOnlySceneLayouts(layout, layoutOthers)
-  const all = sources.length === UI_RATING_SOURCES.length
 
   return (
     <div data-testid="ratings-page" {...previewAttrs("ratings", onPreviewFamilyChange)}>
       <Group
         title={t("ui.ratingSources")}
         note={t(on ? "ui.settingsSourcesSeparate" : "ui.ratingSourcesHint")}
-        action={(
-          <span className="flex gap-4">
-            {!all && (
-              <button type="button" className={LINK_BUTTON} onClick={() => ed.setDefaultRatingSources(UI_RATING_SOURCES.map((s) => s.id))}>{t("ui.enableAll")}</button>
-            )}
-            <button type="button" className={LINK_BUTTON} disabled={sources.length === 1 && sources[0] === "imdb"} onClick={() => ed.setDefaultRatingSources(["imdb"])}>{t("ui.sourcesImdbOnly")}</button>
-          </span>
-        )}
+        action={<RatingSourceActions sources={sources} onChange={ed.setDefaultRatingSources} />}
       >
-        <LogoTiles
-          label={t("ui.ratingSources")}
-          className="grid-cols-3 sm:grid-cols-5"
-          tiles={UI_RATING_SOURCES.map((s) => {
-            const picked = sources.includes(s.id)
-            return {
-              id: s.id,
-              name: t(s.labelKey),
-              on: picked,
-              logo: <RatingSourceIcon id={s.id} className="h-7 w-12" />,
-              onPick: () => {
-                // At least one always stays on.
-                if (picked && sources.length === 1) return
-                ed.setDefaultRatingSources(picked ? sources.filter((id) => id !== s.id) : [...sources, s.id])
-              },
-            }
-          })}
-        />
+        <RatingSourceTiles sources={sources} onChange={ed.setDefaultRatingSources} className="grid-cols-3 sm:grid-cols-5" />
       </Group>
 
       <Group>
         <Row label={t("ui.separateRatings")} hint={t("ui.settingsRatingSplitHint")}>
           <Toggle value={on} onChange={turn} label={t("ui.separateRatings")} />
         </Row>
-        {on && styled && (
-          <Row
-            label={t("ui.settingsWhere")}
-            hint={side === "bottom" ? t(isNotch(style) ? "ui.separateRatingsNotchHint" : "ui.separateRatingsBottomHint") : undefined}
-          >
-            <Choices
-              label={t("ui.settingsWhere")}
-              options={(["column", "bottom"] as const).map((s) => ({
-                id: s,
-                name: t(s === "column" ? "ui.sepGroupColumn" : "ui.sepGroupBottom"),
-                active: side === s,
-                onPick: () => { if (side !== s) setStyle(moveStyle(style, s)) },
-              }))}
-            />
-          </Row>
-        )}
+        {on && styled && <SeparateSideRow style={style} onChange={setStyle} />}
       </Group>
       {on && !styled && <FixedStyleNote onOpenLayout={onOpenLayout} />}
       {on && styled && (
-        <StyleGallery
-          key={side}
-          title={t("ui.preStyle")}
-          value={style}
-          options={membersOf(side).filter((s) => !(isLandscape && s === "bottom-bar"))}
-          groups={groupsOf(side)}
-          label={separateStyleLabel}
-          icon={(s) => <span className="inline-flex"><span className="scale-125"><SepSwatch style={s} onDark /></span></span>}
-          draw={(s) => (isNotch(s) ? drawNotch(s) : drawRings(s))}
-          dock={(s) => (!isNotch(s) ? null : side === "bottom" ? "bottom" : "end")}
-          onChange={(s) => setStyle(s as SeparateRatingsStyle)}
+        <SeparateStyleGallery
+          style={style}
+          isLandscape={isLandscape}
+          onChange={setStyle}
           note={isLandscape && side === "bottom" ? t("ui.separateRatingsBarLandscapeHint") : undefined}
         />
       )}

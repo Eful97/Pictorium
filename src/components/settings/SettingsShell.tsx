@@ -200,7 +200,8 @@ export function SettingsShell({
             <div
               role="navigation"
               aria-label={t("ui.settingsGeneral")}
-              className={`min-h-0 flex-1 overflow-y-auto ${listOpen ? "" : "max-md:hidden"}`}
+              // Scrollbar in the outer gutter, on the side opposite the arrows: reversed direction here, restored on the rows.
+              className={`-mx-[18px] min-h-0 flex-1 overflow-y-auto px-[18px] [direction:rtl] rtl:[direction:ltr] *:[direction:ltr] rtl:*:[direction:rtl] lg:-mx-7 lg:px-7 ${listOpen ? "" : "max-md:hidden"}`}
             >
               {pages.map((p) => (
                 <button

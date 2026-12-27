@@ -6,7 +6,8 @@ import { useT } from "@/lib/contexts/TranslationContext"
 import { usePosterEditor } from "@/lib/contexts/PosterEditorContext"
 import { CARD_SKINS, LAYOUT_CHOICES, LayoutMini, SKIN_BG, SKIN_LABELS, layoutChoiceOf, layoutLabelKey } from "@/components/PosterLayoutPicker"
 import { Toggle } from "@/components/Toggle"
-import { BADGE_FONTS, type BadgeFont } from "@/lib/badge-styles"
+import { BADGE_FONT_NAMES } from "@/components/ui/BadgeFontSelector"
+import { BADGE_FONTS } from "@/lib/badge-styles"
 import { isCardSkin, type CardSkin } from "@/lib/card-layout-skins"
 import { isAnySceneLayout, isOnlySceneLayouts } from "@/lib/poster-layout-resolve"
 import type { DefaultsPreviewFamily } from "@/lib/poster-url"
@@ -14,8 +15,6 @@ import { useLayoutChoice } from "@/components/settings/badge-defaults/useLayoutC
 import { Choices, Group, LINK_BUTTON, Row } from "@/components/settings/SettingsRows"
 import { TILE, TILE_FACE, tileRing, tileText } from "@/components/settings/StyleGallery"
 import { useShapeBadgeDefaults, useShapeBadgeGeometryDefaults, type BadgeShapeTarget } from "@/components/settings/useShapeDefaults"
-
-const FONT_NAMES: Record<BadgeFont, string> = { inter: "Inter", "barlow-condensed": "Barlow Condensed", oswald: "Oswald" }
 
 /** Kinds of sample the poster shows without a rank. */
 const UNRANKED: readonly string[] = ["extra", "info", "pre", "position"]
@@ -120,7 +119,7 @@ export function LayoutPage({ shape, previewFamily, onPreviewFamilyChange }: {
               label={t("ui.badgeFont")}
               options={BADGE_FONTS.map((f) => ({
                 id: f,
-                name: <span style={{ fontFamily: `'Poster ${FONT_NAMES[f]}', sans-serif` }}>{FONT_NAMES[f]}</span>,
+                name: <span style={{ fontFamily: `'Poster ${BADGE_FONT_NAMES[f]}', sans-serif` }}>{BADGE_FONT_NAMES[f]}</span>,
                 active: font === f,
                 onPick: () => setFont(f),
               }))}

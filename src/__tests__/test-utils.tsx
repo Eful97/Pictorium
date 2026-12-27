@@ -58,6 +58,7 @@ export const MOCK_CTX: PictoriumCtx = {
   removeMapping: asyncStubFn,
   mappingsMap: new Map(),
   goHome: stubFn,
+  reopenTitle: () => {},
   navigateToPoster: stubFn,
   refreshLists: asyncStubFn,
   tmdbKey: "test-key",

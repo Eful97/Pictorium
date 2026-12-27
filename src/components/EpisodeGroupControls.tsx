@@ -1,21 +1,25 @@
 "use client"
 
 import { useState, useEffect } from "react"
-import { ListOrdered, Check, Save } from "lucide-react"
+import { ListOrdered, Check, Save, Loader2 } from "lucide-react"
 import { usePSelector } from "@/lib/context"
 import { useT } from "@/lib/contexts/TranslationContext"
 import { usePosterEditor } from "@/lib/contexts/PosterEditorContext"
 import { http, userFetch } from "@/lib/http"
-import { EpisodePreview } from "@/components/EpisodePreview"
+import { EpisodePreview, plainName } from "@/components/EpisodePreview"
+import { PRIMARY_BUTTON } from "@/components/settings/SettingsRows"
 
 export function EpisodeGroupControls({
   autoOpenThumbnailStudio = false,
   onAutoOpenThumbnailStudio,
+  page,
 }: {
   /** Miniature-zone entry: open the episode thumbnail studio on first load. */
   autoOpenThumbnailStudio?: boolean
   /** Called once the studio has opened, so a remount never re-opens it. */
   onAutoOpenThumbnailStudio?: () => void
+  /** New title editor: same orders, requests and save, the look of its pages. */
+  page?: boolean
 } = {}) {
   const { t } = useT()
   const selected = usePSelector((v) => v.selected)
@@ -182,6 +186,72 @@ export function EpisodeGroupControls({
     }
   }
 
+  type SeasonType = (typeof tvdbSeasonTypes)[number]
+  // "tvdb" and the default/official pair name the same order.
+  const isSeasonTypeSelected = (st: SeasonType) =>
+    ed.episodeGroupId === `tvdb:${st.type}` ||
+    (ed.episodeGroupId === "tvdb" && (st.type === "default" || st.type === "official")) ||
+    (ed.episodeGroupId === "tvdb:default" && st.type === "official") ||
+    (ed.episodeGroupId === "tvdb:official" && st.type === "default")
+  const seasonTypeLabel = (st: SeasonType) => st.alternateName
+    ? `${st.name} (${st.alternateName})`
+    : (st.name.toLowerCase() === st.type.toLowerCase() ? st.name : `${st.name} (${st.type})`)
+
+  if (page) {
+    // A radio group holds one answer: the exact type wins over its equivalent.
+    const checkedType = tvdbSeasonTypes.find((st) => ed.episodeGroupId === `tvdb:${st.type}`) ?? tvdbSeasonTypes.find(isSeasonTypeSelected)
+    const order = (value: string | null, name: string, description: string, checked = ed.episodeGroupId === value) => (
+      <label key={value ?? "auto"} className="ed-radio">
+        <span>
+          <b><bdi>{name}</bdi></b>
+          <small>{description}</small>
+        </span>
+        <input type="radio" name="ed-episode-order" checked={checked} onChange={() => ed.setEpisodeGroupId(value)} />
+      </label>
+    )
+    const tvdbOff = (description: string, busy?: boolean) => (
+      <label className="ed-radio">
+        <span>
+          <b>TheTVDB</b>
+          <small>{description}</small>
+        </span>
+        {busy && <Loader2 aria-hidden="true" className="h-4 w-4 shrink-0 animate-spin" />}
+        <input type="radio" name="ed-episode-order" disabled />
+      </label>
+    )
+    return (
+      <>
+        <p className="ed-note">{t("ui.epOrderIntro")}</p>
+        <div role="radiogroup" aria-label={t("ui.epOrderTitle")} className="ed-rows">
+          {order(null, plainName(t("ui.epAuto")), t("ui.epAutoDesc"), !ed.episodeGroupId)}
+          {order("standard", plainName(t("ui.epStandard")), t("ui.epStandardDesc"))}
+          {!hasTvdbKey ? tvdbOff(t("ui.tvdbKeyRequired"))
+            : tvdbLoading ? tvdbOff(t("ui.tvdbLoading"), true)
+            : tvdbSeasonTypes.length === 0 ? (
+              <p className="ed-radio is-text">
+                <span>
+                  <b>{plainName(t("ui.tvdbNoTypes"))}</b>
+                  <small>{tvdbError ? t("ui.statusError", { msg: tvdbError }) : t("ui.tvdbNoTypesDesc")}</small>
+                </span>
+              </p>
+            ) : tvdbSeasonTypes.map((st) => order(`tvdb:${st.type}`, `TheTVDB — ${seasonTypeLabel(st)}`, t("ui.tvdbOrder", { type: st.type }), st === checkedType))}
+          {order("anizip", plainName(t("ui.anizip")), t("ui.anizipDesc"))}
+          {epGroups.map((g) => order(g.id, g.name, `${t("ui.partsCount", { count: g.group_count })} · ${t("ui.episodesCount", { count: g.episode_count })}`))}
+        </div>
+        {epGroups.length === 0 && <p className="ed-count">{t("ui.epNoGroups")}</p>}
+        <button type="button" onClick={handleSaveEpisodeGroup} disabled={saving} className={`${PRIMARY_BUTTON} ${saved ? "ed-done" : ""}`}>
+          {saved ? <Check aria-hidden="true" className="h-4 w-4" /> : saving ? <Loader2 aria-hidden="true" className="h-4 w-4 animate-spin" /> : null}
+          <span role="status">{saved ? t("ui.saved") : saving ? t("ui.saving") : t("ui.epSaveOrder")}</span>
+        </button>
+        <EpisodePreview
+          page
+          autoOpenThumbnailStudio={autoOpenThumbnailStudio}
+          onAutoOpenThumbnailStudio={onAutoOpenThumbnailStudio}
+        />
+      </>
+    )
+  }
+
   return (
     <div className="space-y-3.5 text-xs">
       <div className="bg-surface/50 border border-surface2/60 rounded-xl p-3 space-y-2.5 shadow-sm">
@@ -268,14 +338,8 @@ export function EpisodeGroupControls({
           ) : (
             tvdbSeasonTypes.map((st) => {
               const sentinel = `tvdb:${st.type}`
-              const isSelected =
-                ed.episodeGroupId === sentinel ||
-                (ed.episodeGroupId === "tvdb" && (st.type === "default" || st.type === "official")) ||
-                (ed.episodeGroupId === "tvdb:default" && st.type === "official") ||
-                (ed.episodeGroupId === "tvdb:official" && st.type === "default")
-              const label = st.alternateName
-                ? `${st.name} (${st.alternateName})`
-                : (st.name.toLowerCase() === st.type.toLowerCase() ? st.name : `${st.name} (${st.type})`)
+              const isSelected = isSeasonTypeSelected(st)
+              const label = seasonTypeLabel(st)
               return (
                 <button
                   type="button"

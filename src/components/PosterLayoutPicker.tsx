@@ -73,13 +73,13 @@ function miniBody(choice: Choice, skin: CardSkin): ReactNode {
 
 export function LayoutMini({ choice, skin, className = "h-[72px] w-12" }: { choice: Choice; skin: CardSkin; className?: string }) {
   return (
-    <svg aria-hidden="true" viewBox="0 0 48 72" className={`block mx-auto rounded-md overflow-hidden ${className}`}>
+    <svg aria-hidden="true" viewBox="0 0 48 72" style={{ direction: "ltr" }} className={`block mx-auto rounded-md overflow-hidden ${className}`}>
       {miniBody(choice, skin)}
     </svg>
   )
 }
 
-const optionClass = (checked: boolean) =>
+const optionClass = (checked: boolean, large?: boolean) => large ? `ed-tile ${checked ? "is-on" : ""}` :
   `flex flex-col items-center gap-1 p-1.5 rounded-lg transition duration-150 cursor-pointer min-w-0 ${
     checked ? "bg-white/20 text-white shadow-sm ring-1 ring-white/30" : "bg-white/5 text-muted hover:bg-white/10 hover:text-zinc-200"
   }`
@@ -91,8 +91,9 @@ export interface LayoutPair { layout: PosterLayout; others: PosterOtherLayout }
  * chart position, or all the others (fallback). Card only exists for ranked
  * titles, so the fallback list does not offer it.
  * `perTitle`: no buttons, the pick covers the title with and without a rank.
+ * `large`: the drawings fill the columns, as in the new title editor.
  */
-export function PosterLayoutPicker({ layout: rawLayout, others: rawOthers, onChange, target: shownTarget, onTarget, perTitle, fallbackOnly }: {
+export function PosterLayoutPicker({ layout: rawLayout, others: rawOthers, onChange, target: shownTarget, onTarget, perTitle, fallbackOnly, large }: {
   layout: string | null | undefined
   others: string | null | undefined
   onChange: (next: LayoutPair) => void
@@ -103,6 +104,7 @@ export function PosterLayoutPicker({ layout: rawLayout, others: rawOthers, onCha
   perTitle?: boolean
   /** No title shows a rank: only the fallback layout matters, so no buttons either. */
   fallbackOnly?: boolean
+  large?: boolean
 }) {
   const { t } = useT()
   const layout: PosterLayout = isPosterLayout(rawLayout) ? rawLayout : "standard"
@@ -150,10 +152,10 @@ export function PosterLayoutPicker({ layout: rawLayout, others: rawOthers, onCha
           })}
         </div>
       )}
-      <div className="grid grid-cols-3 gap-1.5" role="radiogroup" aria-label={t("ui.layoutSection")} data-testid="layout-grid">
+      <div className={large ? "ed-tiles" : "grid grid-cols-3 gap-1.5"} role="radiogroup" aria-label={t("ui.layoutSection")} data-testid="layout-grid">
         {(target === "others" ? LAYOUT_CHOICES.filter((c) => c !== "card") : LAYOUT_CHOICES).map((c) => (
-          <button key={c} type="button" role="radio" aria-checked={value === c} data-testid={`layout-option-${c}`} onClick={() => pick(c)} className={optionClass(value === c)}>
-            <LayoutMini choice={c} skin={skin} />
+          <button key={c} type="button" role="radio" aria-checked={value === c} data-testid={`layout-option-${c}`} onClick={() => pick(c)} className={optionClass(value === c, large)}>
+            <LayoutMini choice={c} skin={skin} className={large ? "w-full h-auto" : undefined} />
             <span className="text-[11px] font-semibold leading-tight truncate max-w-full">{t(LABELS[c])}</span>
             {c === "card" && <span className="text-[10px] leading-tight text-center text-zinc-400">{t("ui.layoutRankedOnly")}</span>}
           </button>

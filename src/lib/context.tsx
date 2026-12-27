@@ -896,7 +896,7 @@ export function usePictorium(): PictoriumCtx {
     metaInfo,
     previewId: navigation.previewId, setPreviewId: navigation.setPreviewId,
     saveConfig, saveCoverOnly, saveThumbnailSettings, removeMapping, mappingsMap,
-    goHome: goHomeAbort, sourceView: navigation.sourceView, navigateToPoster: (item: SearchResult, source?: string, originatingListName?: string | null, seasonalKeywords?: { halloween?: readonly string[]; christmas?: readonly string[] } | null) => { navigation.navigateToPoster(item, source, originatingListName, seasonalKeywords); openPosterBrowserRef.current(item) },
+    goHome: goHomeAbort, sourceView: navigation.sourceView, reopenTitle: () => { if (navigation.selected) void openPosterBrowserRef.current(navigation.selected) }, navigateToPoster: (item: SearchResult, source?: string, originatingListName?: string | null, seasonalKeywords?: { halloween?: readonly string[]; christmas?: readonly string[] } | null) => { navigation.navigateToPoster(item, source, originatingListName, seasonalKeywords); openPosterBrowserRef.current(item) },
     refreshLists: trending.refreshLists, loadPlatform: trending.loadPlatform,
     tmdbKey, setQuery: search.setQuery, doSearch: search.doSearch, loadMore: search.loadMore, loadMoreFiltered: search.loadMoreFiltered, retryFailed: search.retryFailed, failedPage: search.failedPage, hasSearched: search.hasSearched,
     titleOf, yearOf, posterUrl,

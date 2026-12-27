@@ -25,7 +25,7 @@ const RELATIVE = [
 ] as const
 
 /** Where a badge sits and how big it is; the fine moves open on request. */
-export function PlacementGroup({ anchorLabel, anchor, onAnchor, autoOnly, corners, sized, scale, scaleRange = [10, 200], scaleTrack = [50, 150], scaleNote, onScale, x, y, onX, onY, lockedX, shape, onResetOne, onReset, onFrameReset, children }: {
+export function PlacementGroup({ anchorLabel, anchor, onAnchor, autoOnly, corners, sized, scale, scaleRange = [10, 200], scaleTrack = [50, 150], scaleNote, onScale, x, y, onX, onY, lockedX, lockedY, shape, onResetOne, onReset, onFrameReset, frameActions, rangeX: ownRangeX, rangeY: ownRangeY, noDrag, children }: {
   anchorLabel: string
   /** Absent = the layout decides the position. */
   anchor?: string
@@ -48,24 +48,33 @@ export function PlacementGroup({ anchorLabel, anchor, onAnchor, autoOnly, corner
   onY: (v: number) => void
   /** Why it cannot move sideways. */
   lockedX?: string
+  /** Why it cannot move up and down. */
+  lockedY?: string
   shape: "portrait" | "landscape"
   /** Back to the default for one value only. */
   onResetOne: (value: "scale" | "x" | "y") => void
   onReset: () => void
   /** Present = a saved frame holds the badge: nothing else here would move it. */
   onFrameReset?: () => void
+  /** Same as `onFrameReset`, with buttons of its own. */
+  frameActions?: ReactNode
+  /** Travel of the moves, where it depends on the picture. */
+  rangeX?: ReturnType<typeof getBadgeOffsetRange>
+  rangeY?: ReturnType<typeof getBadgeOffsetRange>
+  /** The poster beside it cannot be dragged. */
+  noDrag?: boolean
   /** Rows below the common ones. */
   children?: ReactNode
 }) {
   const { t } = useT()
   const [exact, setExact] = useState(false)
-  const rangeX = getBadgeOffsetRange(shape, "x")
-  const rangeY = getBadgeOffsetRange(shape, "y")
-  if (onFrameReset) {
+  const rangeX = ownRangeX ?? getBadgeOffsetRange(shape, "x")
+  const rangeY = ownRangeY ?? getBadgeOffsetRange(shape, "y")
+  if (onFrameReset || frameActions) {
     return (
       <Group title={t("ui.settingsPlacement")}>
         <Row label={t("ui.badgeFrameLockedCaption")}>
-          <button type="button" data-testid="placement-frame-reset" className={LINK_BUTTON} onClick={onFrameReset}>{t("ui.badgeFrameReset")}</button>
+          {frameActions ?? <button type="button" data-testid="placement-frame-reset" className={LINK_BUTTON} onClick={onFrameReset}>{t("ui.badgeFrameReset")}</button>}
         </Row>
         {children}
       </Group>
@@ -115,8 +124,9 @@ export function PlacementGroup({ anchorLabel, anchor, onAnchor, autoOnly, corner
         <div className="py-1">
           <SliderField label={t("ui.settingsMoveX")} value={x} {...rangeX} unit="px" disabled={!!lockedX} onChange={onX} onReset={() => onResetOne("x")} />
           {lockedX && <p className="pb-2 text-[13px] leading-snug text-muted">{lockedX}</p>}
-          <SliderField label={t("ui.settingsMoveY")} value={y} {...rangeY} unit="px" onChange={onY} onReset={() => onResetOne("y")} />
-          <p className="hidden pb-2 text-[13px] leading-snug text-muted pointer-fine:block">{t("ui.settingsDragHint")}</p>
+          <SliderField label={t("ui.settingsMoveY")} value={y} {...rangeY} unit="px" disabled={!!lockedY} onChange={onY} onReset={() => onResetOne("y")} />
+          {lockedY && lockedY !== lockedX && <p className="pb-2 text-[13px] leading-snug text-muted">{lockedY}</p>}
+          {!noDrag && <p className="hidden pb-2 text-[13px] leading-snug text-muted pointer-fine:block">{t("ui.settingsDragHint")}</p>}
           <button type="button" className={LINK_BUTTON} onClick={onReset}>{t("ui.settingsResetPlacement")}</button>
         </div>
       )}

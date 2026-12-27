@@ -6,6 +6,7 @@ import { Toggle } from "@/components/Toggle"
 import { isOnlySceneLayouts } from "@/lib/poster-layout-resolve"
 import type { DefaultsPreviewFamily } from "@/lib/poster-url"
 import { REGIONS } from "@/lib/regions"
+import { NetworkStyleChoices } from "@/components/settings/BadgeGalleries"
 import { PlacementGroup } from "@/components/settings/PlacementGroup"
 import { Choices, Group, Notice, Row, RowSelect } from "@/components/settings/SettingsRows"
 import { previewAttrs } from "@/components/settings/StyleGallery"
@@ -121,13 +122,7 @@ export function NetworkPage({ shape, demoMedia, previewFamily, onPreviewFamilyCh
         )}
         {logo && (
           <Row label={t("ui.settingsLook")}>
-            <Choices
-              label={t("ui.networkLogo")}
-              options={[
-                { id: "logo", name: t("ui.awardModeLogo"), active: style === "logo", onPick: () => setStyle("logo") },
-                { id: "icon", name: t("ui.networkStyleIcon"), active: style === "icon", onPick: () => setStyle("icon") },
-              ]}
-            />
+            <NetworkStyleChoices value={style} onChange={setStyle} />
           </Row>
         )}
       </Group>

@@ -25,6 +25,8 @@ interface Props {
   collapsible?: boolean
   /** Initial open state when collapsible=true (default false). */
   defaultOpen?: boolean
+  /** No box and no title: it sits in a row that already has them. */
+  bare?: boolean
   /** Mirrors the logo grid disabled state so the import box never bypasses it. */
   disabled?: boolean
   /**
@@ -50,7 +52,7 @@ interface Props {
  * while a resolve is in flight invalidates that request, so a late response
  * can neither select the obsolete URL nor wipe the newer input.
  */
-export function CustomLogoUrl({ onAdd, onRemove, collapsible = false, defaultOpen = false, disabled = false, posterShape = "poster" }: Props) {
+export function CustomLogoUrl({ onAdd, onRemove, collapsible = false, defaultOpen = false, disabled = false, posterShape = "poster", bare }: Props) {
   const [isOpen, setIsOpen] = useState(defaultOpen)
   const selected = usePSelector((v) => v.selected)
   const mappingsMap = usePSelector((v) => v.mappingsMap)
@@ -195,8 +197,8 @@ export function CustomLogoUrl({ onAdd, onRemove, collapsible = false, defaultOpe
   }
 
   return (
-    <div className="mt-2 mb-3 rounded-xl border border-white/10 bg-white/[0.03] p-2.5 animate-fade-in" data-testid="custom-logo-url">
-      <div className="flex items-center justify-between gap-1.5 mb-2">
+    <div className={bare ? "" : "mt-2 mb-3 rounded-xl border border-white/10 bg-white/[0.03] p-2.5 animate-fade-in"} data-testid="custom-logo-url">
+      {!bare && <div className="flex items-center justify-between gap-1.5 mb-2">
         <div className="flex items-center gap-1.5">
           <Link2 className="w-3.5 h-3.5 text-accent-orange" aria-hidden="true" />
           <span className="text-[11px] font-semibold text-zinc-200">{tt("ui.customLogoTitle")}</span>
@@ -219,7 +221,7 @@ export function CustomLogoUrl({ onAdd, onRemove, collapsible = false, defaultOpe
             </button>
           )}
         </div>
-      </div>
+      </div>}
       <div className="flex gap-1.5">
         <input
           type="url"

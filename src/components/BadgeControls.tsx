@@ -1,43 +1,24 @@
 "use client"
 
-import { useEffect, useId, useState } from "react"
+import { useId, useState } from "react"
 import { SeparateRatingsStylePicker } from "@/components/ui/SeparateRatingsStylePicker"
 import { ChevronDown, Star, Trophy, Tv, Sparkles, Palette, Layers, LayoutTemplate, Cloud, Circle, RotateCcw } from "lucide-react"
 import { usePSelector } from "@/lib/context"
 import { useT } from "@/lib/contexts/TranslationContext"
 import { usePosterEditor } from "@/lib/contexts/PosterEditorContext"
 import { Toggle } from "@/components/Toggle"
-import { PosterLayoutPicker, type LayoutPair } from "@/components/PosterLayoutPicker"
+import { PosterLayoutPicker } from "@/components/PosterLayoutPicker"
 import { BadgeStyleSelector, BadgeFontSelector, AwardBadgeModeSelector, VideoFormatSelector } from "@/components/ui"
 import { NetworkLogoStyleSelector } from "@/components/NetworkLogoStyleSelector"
 import { GENRE_STYLE_GROUPS, EXTRA_STYLE_GROUPS, QUALITY_STYLE_GROUPS } from "@/lib/badge-style-groups"
-import {
-  RankingAppearanceSelector,
-  resolveRankingAppearance,
-  resolveRankVariant,
-  resolveRibbonVariant,
-  rankingAppearanceValue,
-  rankVariantValue,
-  ribbonVariantValue,
-  legacyExtraStyleForRank,
-  type RankingAppearance,
-  type RankBadgeVariant,
-  type RankRibbonVariant,
-} from "@/components/RankingAppearanceSelector"
-import { type ExtraBadgeStyle, type RankingBadgeStyle } from "@/lib/badge-styles"
+import { RankingAppearanceSelector, legacyExtraStyleForRank } from "@/components/RankingAppearanceSelector"
+import { type ExtraBadgeStyle } from "@/lib/badge-styles"
 import type { SeasonalThemeChoice } from "@/lib/seasonal-theme"
 import { PACK_MARK_IDS, QUALITY_MARK_IDS, isPackMark, qualityMarkLabel } from "@/lib/quality-badge-pack"
-import { getAwardBadgeLabel, getNominationBadgeLabel } from "@/lib/badge-labels"
-import { getBasedOnBookLabel, getFewEpisodesLabel, getNewSeasonLabel, getNextEpisodeLabel, getReturningSeasonLabel, getSeriesEndedLabel, getTrueStoryLabel, isAnimeDemographicEligible, isAnimeDemographicKey, isKDramaBadgeEligible } from "@/lib/poster-badge"
-import { withIdAwards, withIdNoms } from "@/lib/award-ids"
-import { getAllSubGenreMatches, getSubGenreLabel } from "@/lib/subgenres"
-import { getUpcomingReleaseLabel } from "@/lib/release-badge"
-import { isPrefixedKey, badgeKey } from "@/lib/i18n"
-import { getAllBadgeOptions, isMiniseriesType, isReturningStatus, NEXT_EPISODE_BADGE_KEY } from "@/lib/badge-priority"
-import { resolveLogoDisplayedRank } from "@/lib/logo-selection"
-import { effectivePosterLayout } from "@/lib/poster-layout-resolve"
-import { isManualAccent } from "@/lib/accent-color"
-import { resolveAccentPickerDisplay, useEffectiveAccent } from "@/lib/useEffectiveAccent"
+import { TitleLabelPicker } from "@/components/TitleLabelPicker"
+import { useTitleRankStyle } from "@/components/useTitleRankStyle"
+import { usePerTitleLayout } from "@/components/usePerTitleLayout"
+import { useAccentControls } from "@/components/useAccentControls"
 import { isBottomSeparateRatingsStyle, isNotchSeparateRatingsStyle, QUALITY_BADGE_STYLES, AGE_BADGE_STYLES } from "@/lib/badge-styles"
 import { REGIONS } from "@/lib/regions"
 import { UI_RATING_SOURCES } from "@/lib/rating-weights"
@@ -54,54 +35,24 @@ const BADGE_SECTIONS: { id: BadgeSection; labelKey: string }[] = [
 export function BadgeControls() {
   const selected = usePSelector((v) => v.selected)
   const metaInfo = usePSelector((v) => v.metaInfo)
-  const accentColor = usePSelector((v) => v.accentColor)
-  const accentColorTop = usePSelector((v) => v.accentColorTop)
-  const setAccentColorTop = usePSelector((v) => v.setAccentColorTop)
-  const autoAccentColor = usePSelector((v) => v.autoAccentColor)
-  const mdblistAnimeList = usePSelector((v) => v.mdblistAnimeList)
-  const trendRank = usePSelector((v) => v.trendRank)
-  const imdbTop250 = usePSelector((v) => v.imdbTop250)
-  const setAccentColor = usePSelector((v) => v.setAccentColor)
-  const previewUrl = usePSelector((v) => v.previewUrl)
-  const { t, lang } = useT()
+  const { setLayouts, stylable } = usePerTitleLayout()
+  const { t } = useT()
   const ed = usePosterEditor()
-  const [now] = useState(() => Date.now())
+  const { appearance, variant, ribbonVariant, handleAppearance, handleVariant, handleRibbonVariant } = useTitleRankStyle()
   const [sourcesOpen, setSourcesOpen] = useState(false)
   // Sub-tab of the badge panel (transient UI). Inactive panes stay mounted and
   // hide via CSS: no state loss.
   const [section, setSection] = useState<BadgeSection>("ratings")
-  const [editingValue, setEditingValue] = useState<string | null>(null)
-  const [editText, setEditText] = useState("")
   // Accessible names for the label-less controls below (accent picker row,
   // rating-sources disclosure): stable IDs, no visual or handler change.
   const accentLabelId = useId()
   const accentTopLabelId = useId()
   const sourcesPanelId = useId()
-  // Effective-accent display sync (display/canonical split, normative): the
-  // server reports the hex ACTUALLY painted per band for the exact preview
-  // URL rendered by <PosterPreview>. Transport is the `X-Pictorium-Accent`
-  // response header of the image itself, parsed by the existing XHR blob load
-  // (`usePosterPreview`, same bytes, zero extra requests) — this hook only
-  // selects that display record (no JSON fetch in the normal flow). Display
-  // state below NEVER feeds isManualAccent/ac=/mapping/globals — canonical
-  // identity stays the legacy base (accentColor/autoAccentColor). The hook
-  // resolves to loading while the current preview (re)loads and to unknown
-  // for legacy/striped responses; the producer keeps the last successful
-  // record while its preview URL is displayed, so the native picker works
-  // even when this badge tab is opened minutes after the load. A late auto
-  // record can never overwrite a manual selection — the picker keeps showing
-  // accentColor verbatim while isManualAccent holds.
-  // NOTE: hooks stay above the early return (rules-of-hooks).
-  const isCustomColorEarly = isManualAccent(accentColor, autoAccentColor)
-  const manualTop = accentColorTop && accentColorTop !== "auto" ? accentColorTop : null
-  const effective = useEffectiveAccent(previewUrl, !isCustomColorEarly || !manualTop)
-  // Transient manual chooser (never persisted, never written to canonical
-  // until the USER picks): keeps the manual path available while automatic
-  // detection is loading/unknown. Resets on poster identity change.
-  const [manualChooser, setManualChooser] = useState(false)
-  useEffect(() => {
-    setManualChooser(false)
-  }, [previewUrl])
+  const {
+    accentColor, manualTop, isCustomColor, effective, display,
+    nativeEnabled, nativeValue, hexFieldValue, hexFieldFallback, autoReady, readouts,
+    pickTop, resetTop, pickBottom, resetBottom, chooseManual,
+  } = useAccentControls()
 
   const localSpec = metaInfo?.avSpecs ?? null
   // Selection chain: per-title selection wins; null = inherit the space
@@ -117,48 +68,6 @@ export function BadgeControls() {
   if (!selected) return null
 
 
-  const effectiveColor = accentColor || autoAccentColor || "#555555"
-  const isCustomColor = isManualAccent(accentColor, autoAccentColor)
-  const display = resolveAccentPickerDisplay(isCustomColor ? null : effective.meta)
-  const autoPickerHex = display.pickerHex
-  const autoReady = effective.status === "ready" && autoPickerHex != null
-  const autoLoading = effective.status === "loading"
-  // Bottom zone label: the picker lives in the genre card, so the bottom
-  // (genre) shade is the named readout when it paints; the bottom-zone
-  // gradient tint is named only when no badge paints (its own line); the top
-  // shade is never shown as text — the picker simply carries its hex when it
-  // is the sole painter.
-  const bottomManual = effective.meta?.provGenre === "manual" && display.bottomHex != null
-  // Confirmed-vs-unknown empty state (display-only): "paints nothing" holds
-  // only when every side positively reports non-painting. A legacy/stripped
-  // record carries an unknown gradient (fields absent, or a malformed paint
-  // claim the sanitizer coerced) — usage is UNKNOWN there, never unused.
-  const readyMeta = isCustomColor ? null : effective.meta
-  const noPaintClaim = !display.bottomHex && !display.topHex && !display.gradientHex
-  const allConfirmedOff =
-    readyMeta != null &&
-    readyMeta.genrePaints === false && readyMeta.provGenre === "not-painted" &&
-    readyMeta.topPaints === false && readyMeta.provRank === "not-painted" &&
-    readyMeta.gradientPaints === false && readyMeta.provGradient === "not-painted"
-  const confirmedNone = !isCustomColor && effective.status === "ready" && noPaintClaim && allConfirmedOff
-  const unknownNone = !isCustomColor && effective.status === "ready" && noPaintClaim && !allConfirmedOff
-  // Native picker state: manual shows the exact manual hex; automatic shows
-  // the effective painted shade (bottom, else gradient, else top);
-  // loading/unknown shows an explicit
-  // placeholder (never the base as actual). The chooser opens the native
-  // control on the current placeholder as a clearly-labeled starting point
-  // (opened only by the explicit manual action below) without writing
-  // canonical until the user picks.
-  const nativeEnabled = isCustomColor || manualChooser || autoReady
-  const nativeValue = isCustomColor && accentColor
-    ? accentColor
-    : autoPickerHex ?? (manualChooser ? effectiveColor : "#555555")
-  const hexFieldValue = isCustomColor
-    ? (accentColor ?? "")
-    : (autoPickerHex ?? (manualChooser ? (autoAccentColor ?? "") : ""))
-  const hexFieldFallback = isCustomColor
-    ? (accentColor ?? autoAccentColor ?? "")
-    : (autoPickerHex ?? autoAccentColor ?? "")
   // Bottom attivo: genere+anno soppressi a render (voto incluso) — i toggle
   // restano visibili ma disabilitati e i valori salvati intatti (tornando a
   // Colonna si ripristinano, mai distrutti). Eccezione gradino (`notch-*`):
@@ -167,53 +76,6 @@ export function BadgeControls() {
   const bottomActive = ed.globalBadges && ed.badgeRating && ed.separateRatings && isBottomSeparateRatingsStyle(ed.separateRatingsStyle)
   const notchStepActive = bottomActive && isNotchSeparateRatingsStyle(ed.separateRatingsStyle)
   const bottomMetaLocked = bottomActive && !notchStepActive
-
-  // Single rank appearance (effective rendering, same contract as the
-  // defaults panel): legacy default+ribbon reads Nastro, legacy default
-  // without ribbon reads Badge (standard variant). Pure read — never writes.
-  const appearance = resolveRankingAppearance({ rankingBadgeStyle: ed.rankingBadgeStyle, ribbonEnabled: ed.ribbonEnabled })
-  const variant: RankBadgeVariant = resolveRankVariant(ed.rankingBadgeStyle)
-  const ribbonVariant: RankRibbonVariant = resolveRibbonVariant(ed.rankingBadgeStyle)
-  // Freeze the legacy extra look before a rank style change moves it
-  // (explicit user choice only, never on mount): the extra badge keeps pixels.
-  function writeRankingStyle(rs: RankingBadgeStyle) {
-    if (ed.extraBadgeStyle == null) ed.setExtraBadgeStyle(legacyExtraStyleForRank(ed.rankingBadgeStyle))
-    ed.setRankingBadgeStyle(rs)
-  }
-  function handleAppearance(a: RankingAppearance) {
-    const v = rankingAppearanceValue(a)
-    if (v.rankingBadgeStyle === ed.rankingBadgeStyle && v.ribbonEnabled === ed.ribbonEnabled) return
-    writeRankingStyle(v.rankingBadgeStyle)
-    ed.setRibbonEnabled(v.ribbonEnabled)
-  }
-  function handleVariant(v: RankBadgeVariant) {
-    const next = rankVariantValue(v)
-    if (next.rankingBadgeStyle === ed.rankingBadgeStyle && next.ribbonEnabled === ed.ribbonEnabled) return
-    writeRankingStyle(next.rankingBadgeStyle)
-    ed.setRibbonEnabled(next.ribbonEnabled)
-  }
-  function handleRibbonVariant(v: RankRibbonVariant) {
-    const next = ribbonVariantValue(v)
-    if (next.rankingBadgeStyle === ed.rankingBadgeStyle && next.ribbonEnabled === ed.ribbonEnabled) return
-    writeRankingStyle(next.rankingBadgeStyle)
-    ed.setRibbonEnabled(next.ribbonEnabled)
-  }
-
-  function handleLayout(next: LayoutPair) {
-    // Actual entry only: re-picking Fresh keeps the slider edits made on it.
-    // Per-title offsets are plain numbers (0 = neutral), unlike the defaults.
-    if (next.layout === "fresh" && ed.posterLayout !== "fresh") {
-      ed.setGenreBadgeOffsetX(0)
-      ed.setGenreBadgeOffsetY(0)
-      ed.setLogoOffsetX(0)
-      ed.setLogoOffsetY(0)
-    }
-    if (next.layout !== ed.posterLayout) {
-      ed.setPosterLayout(next.layout)
-      if (ed.posterFreshScope !== "ranked") ed.setPosterFreshScope("ranked")
-    }
-    if (next.others !== ed.posterLayoutOthers) ed.setPosterLayoutOthers(next.others)
-  }
 
   // Extra style options: the full renderer-supported subset (same order as
   // the defaults panel — colored always offered, never gated on the current
@@ -237,18 +99,6 @@ export function BadgeControls() {
     "notch-sfumato": "ui.notchSfumato",
   }
 
-  // Only Standard can be styled: under any other layout the style pickers go
-  // away. Follows the layout this title really gets, with or without a rank.
-  const customExtra = typeof ed.customBadge === "string" && ed.customBadge.trim().length > 0
-  const displayedRank = resolveLogoDisplayedRank({
-    trendRank,
-    animeRank: selected ? (mdblistAnimeList?.find((a) => a.id === selected.id)?.rank ?? null) : null,
-    rankingEnabled: ed.rankingBadges,
-    hasCustomExtra: customExtra,
-    showComingSoon: ed.preRelease && !customExtra,
-  })
-  const paintedLayout = effectivePosterLayout(ed.posterLayout, ed.posterFreshScope, ed.posterLayoutOthers, displayedRank)
-  const stylable = paintedLayout === "standard"
   const pane = (s: BadgeSection) => (section === s ? "" : " hidden")
   const blurOn = ed.posterShape === "landscape" ? ed.landscapeBlur.blurEnabled : ed.blurEnabled
   // Ombra superiore: `topShade` 0 = nessun composite (render invariato). Il
@@ -276,7 +126,7 @@ export function BadgeControls() {
         <p className="text-[10px] text-zinc-500 italic mt-0.5">{t("ui.badgePosterHint")}</p>
       </div>
 
-      <div role="tablist" aria-label={t("ui.badgeSectionPoster")} data-testid="badge-sections" className="grid grid-cols-4 gap-1 p-1 rounded-xl bg-surface/50 border border-surface2/60">
+      <div role="tablist" aria-label={t("ui.badgeSectionPoster")} data-testid="badge-sections" className={`grid grid-cols-4 gap-1 p-1 rounded-xl bg-surface/50 border border-surface2/60`}>
         {BADGE_SECTIONS.map(({ id, labelKey }) => (
           <button
             key={id}
@@ -522,130 +372,7 @@ export function BadgeControls() {
             <Sparkles className="w-3.5 h-3.5 text-amber-400" />
             {t("ui.customBadge")}
           </span>
-          {editingValue === "customBadge" ? (
-            <input
-              autoFocus
-              value={editText}
-              onChange={(e) => setEditText(e.target.value)}
-              onFocus={(e) => e.target.select()}
-              onBlur={() => { const v = editText.trim(); ed.setCustomBadge(v || null); setEditingValue(null) }}
-              onKeyDown={(e) => { if (e.key === "Enter") { (e.target as HTMLInputElement).blur() } }}
-              maxLength={40}
-              className="editor-input w-44 max-w-[55%] min-w-0 text-right px-2 py-1 font-medium"
-              placeholder={t("ui.customBadgePlaceholder")}
-            />
-          ) : (
-            <select
-              value={ed.customBadge ?? "__auto__"}
-              onChange={(e) => {
-                const v = e.target.value
-                if (v === "__custom__") { setEditText(""); setEditingValue("customBadge") }
-                else if (v === "__auto__") ed.setCustomBadge(null)
-                else ed.setCustomBadge(v)
-              }}
-              className="editor-input w-44 max-w-[55%] min-w-0 text-right px-2 py-1 cursor-pointer truncate font-medium"
-            >
-              <option value="__auto__">{t("ui.auto")}</option>
-              {(() => {
-                if (!selected) return null
-                const twoWeeks = 14 * 24 * 60 * 60 * 1000
-                // Stesse guard del server (computeTopBadge): le date future non
-                // sono mai "novità" (bug date-future: now - futuro < twoWeeks).
-                const relTime = metaInfo.release_date ? new Date(metaInfo.release_date).getTime() : NaN
-                const isNewMovie = selected.media_type === "movie" && Number.isFinite(relTime) ? relTime <= now && (now - relTime) < twoWeeks : false
-                const firstTime = metaInfo.first_air_date ? new Date(metaInfo.first_air_date).getTime() : NaN
-                const isNewSeries = selected.media_type === "tv" && Number.isFinite(firstTime) ? firstTime <= now && (now - firstTime) < twoWeeks : false
-                const seriesEnded = selected.media_type === "tv" ? getSeriesEndedLabel({
-                  tvStatus: metaInfo.status,
-                  lastAirDate: metaInfo.last_air_date,
-                  t,
-                }) : null
-                const idMedia = selected.media_type === "tv" ? "tv" as const : "movie" as const
-                const mergedAwards = withIdAwards(selected.id, idMedia, metaInfo.awards ?? [])
-                const mergedNoms = withIdNoms(selected.id, idMedia, metaInfo.nominations ?? [])
-                const award = mergedAwards.length ? getAwardBadgeLabel(mergedAwards, t) : null
-                const nomination = !award && mergedNoms.length ? getNominationBadgeLabel(mergedNoms, t) : null
-                const animeRankData = mdblistAnimeList?.find((a) => a.id === selected.id)
-                const animeRank = animeRankData ? animeRankData.rank : null
-                const studio = metaInfo.studios?.length ? metaInfo.studios[0] : null
-                const tvType = selected.media_type === "tv" ? metaInfo.type : null
-                const tvStatus = selected.media_type === "tv" ? metaInfo.status : null
-                const extra = selected.media_type === "tv" ? (isMiniseriesType(tvType) ? t("badge.miniseries") : isReturningStatus(tvStatus) ? (getReturningSeasonLabel({ tvStatus, airDate: metaInfo.next_episode_to_air?.air_date ?? null, season: metaInfo.next_episode_to_air?.season_number ?? null, episode: metaInfo.next_episode_to_air?.episode_number ?? null, locale: lang, dateFormat: ed.defaultDateFormat, t }) ?? t("badge.returning")) : null) : null
-                const upcomingRelease = getUpcomingReleaseLabel({
-                  mediaType: selected.media_type === "tv" ? "tv" : "movie",
-                  releaseDate: metaInfo.release_date,
-                  firstAirDate: metaInfo.first_air_date,
-                  locale: lang,
-                  dateFormat: ed.defaultDateFormat,
-                  status: metaInfo.status,
-                  t,
-                })
-                const demographicEligible = isAnimeDemographicEligible(selected.media_type, (metaInfo.genres || []).map((g) => g.id))
-                const subGenre = demographicEligible
-                  ? (getAllSubGenreMatches(metaInfo.keywords || [], lang).find((m) => isAnimeDemographicKey(m.key))?.label
-                    ?? getSubGenreLabel(metaInfo.keywords || [], lang))
-                  : (getAllSubGenreMatches(metaInfo.keywords || [], lang).find((m) => !isAnimeDemographicKey(m.key))?.label ?? null)
-                // Come nel motore: serie appena finita ≠ nuova stagione.
-                const newSeason = selected.media_type === "tv" && !seriesEnded ? getNewSeasonLabel({
-                  lastAirDate: metaInfo.last_air_date,
-                  firstAirDate: metaInfo.first_air_date,
-                  seasonCount: metaInfo.number_of_seasons,
-                  t,
-                }) : null
-                // Same formulas as the server (computeTopBadge): future episode
-                // 1..14d (never movies), exact keywords, miniseries 1..8.
-                const nextEpisode = selected.media_type === "tv" ? getNextEpisodeLabel({
-                  mediaType: "tv",
-                  airDate: metaInfo.next_episode_to_air?.air_date ?? null,
-                  locale: lang,
-                  dateFormat: ed.defaultDateFormat,
-                  t,
-                }) : null
-                const trueStory = getTrueStoryLabel(metaInfo.keywords || [], t)
-                const basedOnBook = getBasedOnBookLabel(metaInfo.keywords || [], t)
-                const fewEpisodes = selected.media_type === "tv" ? getFewEpisodesLabel({
-                  tvType: metaInfo.type,
-                  episodeCount: metaInfo.number_of_episodes ?? null,
-                  t,
-                }) : null
-                const isKDrama = selected.media_type === "tv" && isKDramaBadgeEligible([
-                  ...(metaInfo.networksDetailed ?? []),
-                  ...(metaInfo.productionCompaniesDetailed ?? []),
-                ].map((c) => c.origin_country).filter((c): c is string => !!c),
-                  Array.isArray(metaInfo.genres) ? metaInfo.genres.map((g) => g.id).filter((id): id is number => Number.isFinite(id)) : null)
-                const options = getAllBadgeOptions({
-                  upcomingRelease, isNewMovie, isNewSeries, newSeason, nextEpisode, animeRank, trendRank: trendRank,
-                  // justAdded needs server-side digital data (pre-release):
-                  // the dropdown cannot compute it, auto stays server-side.
-                  justAdded: null,
-                  award, awardWins: mergedAwards, nomination, studio,
-                  director: metaInfo.director || null, subGenre, trueStory, basedOnBook, fewEpisodes, isKDrama, extra,
-                  seriesEnded,
-                  mediaType: selected.media_type === "tv" ? "tv" : "movie",
-                  voteAverage: metaInfo.voteAverage, tvType, tvStatus,
-                  imdbTop250: !!imdbTop250,
-                })
-                const savedMissing = ed.customBadge && !options.includes(ed.customBadge) ? ed.customBadge : null
-                // The canonical next-episode token is stored, but the menu
-                // shows the current dated label for readability.
-                const displayFor = (o: string): string => {
-                  if (o === NEXT_EPISODE_BADGE_KEY) return nextEpisode ?? t("badge.nextEpisode", { date: "" }).trim()
-                  return isPrefixedKey(o) ? t(badgeKey(o)) : o
-                }
-                return (
-                  <>
-                    {options.map((o) => {
-                      return <option key={o} value={o}>{displayFor(o)}</option>
-                    })}
-                    {savedMissing && (
-                      <option value={savedMissing}>{displayFor(savedMissing)}</option>
-                    )}
-                  </>
-                )
-              })()}
-              <option value="__custom__">{t("ui.customOption")}</option>
-            </select>
-          )}
+          <TitleLabelPicker />
         </div>
 
         {/* Informazioni sul titolo: own extra look, never a fallback.
@@ -806,7 +533,7 @@ export function BadgeControls() {
           <LayoutTemplate className="w-3.5 h-3.5 text-accent-orange" />
           {t("ui.layoutSection")}
         </span>
-        <PosterLayoutPicker perTitle layout={ed.posterLayout} others={ed.posterLayoutOthers} onChange={handleLayout} />
+        <PosterLayoutPicker perTitle layout={ed.posterLayout} others={ed.posterLayoutOthers} onChange={setLayouts} />
       </div>
 
       <div data-testid="badge-family-common" className={`bg-surface/50 border border-surface2/60 rounded-xl p-3 space-y-3 shadow-sm${pane("look")}`}>
@@ -829,7 +556,7 @@ export function BadgeControls() {
             <input
               type="color"
               value={manualTop ?? effective.meta?.rankHex ?? "#555555"}
-              onChange={(e) => setAccentColorTop(e.target.value)}
+              onChange={(e) => pickTop(e.target.value)}
               aria-labelledby={accentTopLabelId}
               title={t("ui.chooseManualColor")}
               className="w-6 h-6 rounded cursor-pointer border-0 bg-transparent [&::-webkit-color-swatch-wrapper]:p-0 [&::-webkit-color-swatch]:rounded shadow-sm shrink-0"
@@ -837,7 +564,7 @@ export function BadgeControls() {
             <input
               type="text"
               value={manualTop ?? effective.meta?.rankHex ?? ""}
-              onChange={(e) => { if (/^#[0-9a-fA-F]{6}$/.test(e.target.value)) setAccentColorTop(e.target.value) }}
+              onChange={(e) => { if (/^#[0-9a-fA-F]{6}$/.test(e.target.value)) pickTop(e.target.value) }}
               aria-labelledby={accentTopLabelId}
               className="editor-input w-24 text-center px-2 py-1 font-mono text-[11px] shrink-0"
               placeholder="Auto"
@@ -846,7 +573,7 @@ export function BadgeControls() {
           {manualTop && (
             <button
               type="button"
-              onClick={() => setAccentColorTop("auto")}
+              onClick={resetTop}
               aria-label={`${t("ui.accentTop")}: Reset`}
               className="text-[11px] text-zinc-400 hover:text-zinc-200 transition-colors px-1.5 py-0.5 rounded bg-surface2/50 border border-surface2 hover:bg-surface2 flex items-center gap-1"
               title={t("ui.resetAutoColor")}
@@ -861,7 +588,7 @@ export function BadgeControls() {
             <input
               type="color"
               value={nativeValue.startsWith("#") && nativeValue.length === 7 ? nativeValue : "#555555"}
-              onChange={(e) => { setManualChooser(false); setAccentColor(e.target.value) }}
+              onChange={(e) => pickBottom(e.target.value)}
               disabled={!nativeEnabled}
               aria-labelledby={accentLabelId}
               title={isCustomColor ? t("ui.resetAutoColor") : t("ui.chooseManualColor")}
@@ -870,7 +597,7 @@ export function BadgeControls() {
             <input
               type="text"
               value={hexFieldValue}
-              onChange={(e) => { const v = e.target.value; if (/^#[0-9a-fA-F]{6}$/.test(v)) { setManualChooser(false); setAccentColor(v) } }}
+              onChange={(e) => { const v = e.target.value; if (/^#[0-9a-fA-F]{6}$/.test(v)) pickBottom(v) }}
               onBlur={(e) => { if (!/^#[0-9a-fA-F]{6}$/.test(e.target.value)) e.target.value = hexFieldFallback }}
               aria-labelledby={accentLabelId}
               className="editor-input w-24 text-center px-2 py-1 font-mono text-[11px] shrink-0"
@@ -881,11 +608,7 @@ export function BadgeControls() {
             {isCustomColor ? (
               <button
                 type="button"
-                onClick={() => {
-                  setManualChooser(false)
-                  if (autoAccentColor) setAccentColor(autoAccentColor)
-                  else setAccentColor(null)
-                }}
+                onClick={resetBottom}
                 className="text-[11px] text-zinc-400 hover:text-zinc-200 transition-colors px-1.5 py-0.5 rounded bg-surface2/50 border border-surface2 hover:bg-surface2 flex items-center gap-1"
                 title={t("ui.resetAutoColor")}
               >
@@ -894,7 +617,7 @@ export function BadgeControls() {
             ) : !autoReady ? (
               <button
                 type="button"
-                onClick={() => setManualChooser(true)}
+                onClick={chooseManual}
                 className="text-[11px] text-zinc-300 hover:text-white transition-colors px-1.5 py-0.5 rounded bg-surface2/50 border border-surface2 hover:bg-surface2 flex items-center gap-1"
                 title={t("ui.chooseManualColor")}
               >
@@ -903,65 +626,9 @@ export function BadgeControls() {
             ) : null}
           </div>
         </div>
-        {/* Effective-accent zone readout (display-only, localized): the picker
-            above shows the bottom/genre shade by locality, then the
-            bottom-zone gradient tint, then the top shade when it is the sole
-            painter (no text for the top-only case — the picker carries its
-            hex). Only painted zones are named here, each with its own actual
-            hex: the gradient counts as a painted zone, so an automatic color
-            used by the gradient alone is never reported as unused. Manual
-            provenance is labeled honestly and never written back to canonical
-            state. */}
-        {!isCustomColor && effective.status === "ready" && display.bottomHex && (
-          <p className="text-[10px] text-zinc-500 leading-snug font-mono">
-            {bottomManual
-              ? t("ui.accentManualPainted", { hex: display.bottomHex })
-              : t("ui.accentAutoBottom", { hex: display.bottomHex })}
-          </p>
-        )}
-        {/* Gradient zone: named whenever it paints a hex the badge readout
-            above does not already show — gradient-only (no badge paints) or a
-            genuinely different gradient tint next to a painted badge. When the
-            gradient shares the badge hex, the single line above already names
-            it (one concise readout, never a contradictory stack). */}
-        {!isCustomColor && effective.status === "ready" && display.gradientHex && display.gradientHex !== display.bottomHex && (
-          <p className="text-[10px] text-zinc-500 leading-snug font-mono">
-            {effective.meta?.provGradient === "manual"
-              ? t("ui.accentManualPainted", { hex: display.gradientHex })
-              : t("ui.accentAutoGradient", { hex: display.gradientHex })}
-          </p>
-        )}
-        {/* Confirmed empty state (display-only, localized): ONE concise
-            readout. Painting nothing is claimed only when every side
-            positively reports non-painting (see above). With a detected base
-            the single detected-but-unused line says it; without a base the
-            honest none line stays. Never a contradictory stack. */}
-        {confirmedNone && (
-          <p className={`text-[10px] text-zinc-500 leading-snug${autoAccentColor ? " font-mono" : ""}`}>
-            {autoAccentColor
-              ? t("ui.accentAutoDetectedUnused", { hex: autoAccentColor })
-              : t("ui.accentAutoNone")}
-          </p>
-        )}
-        {/* Unknown gradient (display-only, localized): a legacy/stripped
-            record carries no gradient entry (or a malformed paint claim), so
-            non-painting is NOT established — honest unavailable text instead
-            of "unused", never a guessed color, never a write. */}
-        {unknownNone && (
-          <p className="text-[10px] text-zinc-500 leading-snug">
-            {t("ui.accentAutoUnavailable")}
-          </p>
-        )}
-        {!isCustomColor && autoLoading && (
-          <p className="text-[10px] text-zinc-500 leading-snug">
-            {t("ui.accentAutoDetecting")}
-          </p>
-        )}
-        {!isCustomColor && effective.status === "unknown" && (
-          <p className="text-[10px] text-zinc-500 leading-snug">
-            {autoAccentColor ? t("ui.accentAutoUnavailable") : t("ui.noDominantColor")}
-          </p>
-        )}
+        {readouts.map((r) => (
+          <p key={r.id} className={`text-[10px] text-zinc-500 leading-snug${r.mono ? " font-mono" : ""}`}>{r.text}</p>
+        ))}
 
         <div className="pt-2 border-t border-surface2/50 space-y-2">
           <div className="flex items-center justify-between">

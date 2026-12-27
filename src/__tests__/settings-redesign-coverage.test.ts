@@ -181,7 +181,7 @@ const SESSION_PAGES = {
   defaultFallbackGeometry: "stage",
 
   defaultBadgePresets: "noControl",
-  defaultQualityGroupLayout: "noControl",
+  defaultQualityGroupLayout: "quality",
   defaultCustomRatingApiKeyHeader: "noControl",
   defaultLogoAlign: "noControl",
 } satisfies Record<keyof SettingsSessionValue, Page>
@@ -232,7 +232,6 @@ describe("settings redesign: nothing gets lost", () => {
       "defaultCustomRatingApiKeyHeader",
       "defaultLogoAlign",
       "defaultLogoFitEnabled",
-      "defaultQualityGroupLayout",
       "minQuality",
     ])
   })

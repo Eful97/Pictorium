@@ -7,28 +7,18 @@ import { usePosterEditor } from "@/lib/contexts/PosterEditorContext"
 import { PreEffectsOptions } from "@/components/PreEffectsOptions"
 import { legacyExtraStyleForRank } from "@/components/RankingAppearanceSelector"
 import { Toggle } from "@/components/Toggle"
-import { BadgePreview } from "@/components/ui/BadgeStyleSelector"
 import { standardAnchorsReachable, type ExtraBadgeAnchor } from "@/lib/badge-anchor"
 import { moveSashItem, SASH_BUCKETS, type SashBucket } from "@/lib/badge-priority"
-import { EXTRA_STYLE_GROUPS } from "@/lib/badge-style-groups"
-import { notchMaterialOf, type AwardBadgeMode, type BadgeFont, type ExtraBadgeStyle } from "@/lib/badge-styles"
-import { buildHouseExtraSvg } from "@/lib/badge-svg/house"
+import { type AwardBadgeMode, type ExtraBadgeStyle } from "@/lib/badge-styles"
 import { effectivePosterLayout } from "@/lib/poster-layout-resolve"
 import { isSceneLayout } from "@/lib/types"
 import type { DefaultsPreviewFamily } from "@/lib/poster-url"
-import { extraOptions } from "@/components/settings/badge-defaults/extra-style-options"
 import { useTopBadges } from "@/components/settings/badge-defaults/useTopBadges"
 import { isExtraStyleActive } from "@/components/settings/SettingsElementAvailability"
+import { AwardChoices, LabelStyleGallery } from "@/components/settings/BadgeGalleries"
 import { PlacementGroup } from "@/components/settings/PlacementGroup"
 import { Choices, Group, IconButton, LINK_BUTTON, Notice, Row, SOFT_BUTTON } from "@/components/settings/SettingsRows"
-import {
-  FixedStyleNote,
-  previewAttrs,
-  SAMPLE_ACCENT,
-  STRIP,
-  StyleGallery,
-  type StyleDrawing,
-} from "@/components/settings/StyleGallery"
+import { FixedStyleNote, previewAttrs } from "@/components/settings/StyleGallery"
 import { TagsNetworksSection } from "@/components/settings/TagsNetworksSection"
 import { usePaintedPlacement, type PaintedPart } from "@/components/settings/usePaintedPlacement"
 import {
@@ -36,11 +26,6 @@ import {
   useShapeBadgeGeometryDefaults,
   type BadgeShapeTarget,
 } from "@/components/settings/useShapeDefaults"
-
-/** Sample label in one style, from the builder of the real poster. */
-export function drawExtraStyle(style: string, label: string, font: BadgeFont): StyleDrawing {
-  return buildHouseExtraSvg({ label, pw: STRIP, style: style as ExtraBadgeStyle, accentColor: SAMPLE_ACCENT, font })
-}
 
 /** Value shown under the name of the part: the kinds in use, in order. */
 export function useLabelsSummary(shape: BadgeShapeTarget): string {
@@ -170,12 +155,6 @@ export function LabelsPage({ shape, onPreviewFamilyChange, onOpenLayout, painted
   const style = follows ? legacyExtraStyleForRank(rankingBadgeStyle) : extraBadgeStyle
   const inherits = ed.landscape.extraBadgeStyle == null
   const off = (ed.defaultDisabledContentTags ?? []).length
-  const awards: ReadonlyArray<{ id: AwardBadgeMode; name: string }> = [
-    { id: "badge", name: t("ui.awardModeBadge") },
-    { id: "logo", name: t("ui.awardModeLogo") },
-    { id: "logo-bare", name: `${t("ui.awardModeLogo")}, ${t("ui.awardLogoBare").toLocaleLowerCase()}` },
-    { id: "laurel", name: t("ui.awardModeLaurel") },
-  ]
   return (
     <div data-testid="labels-page">
       {extraMasterVisible ? (
@@ -201,16 +180,7 @@ export function LabelsPage({ shape, onPreviewFamilyChange, onOpenLayout, painted
       {shown && (
         <div {...previewAttrs("extra", onPreviewFamilyChange)}>
           {!styled ? <FixedStyleNote onOpenLayout={onOpenLayout} /> : (
-            <StyleGallery
-              title={t("ui.preStyle")}
-              value={style}
-              options={extraOptions}
-              groups={EXTRA_STYLE_GROUPS}
-              icon={(s) => <BadgePreview style={s} family="genre" />}
-              draw={(s) => drawExtraStyle(s, t("badge.newMovie"), font)}
-              dock={(s) => (s === "default" || s === "colored" || notchMaterialOf(s) !== null ? "top" : null)}
-              onChange={(s) => setExtraBadgeStyle(s as ExtraBadgeStyle)}
-            />
+            <LabelStyleGallery value={style} onChange={setExtraBadgeStyle} font={font} sample={t("badge.newMovie")} />
           )}
           {styled && isLandscape && (
             <div className="mt-3 max-w-[660px]">
@@ -259,7 +229,7 @@ export function LabelsPage({ shape, onPreviewFamilyChange, onOpenLayout, painted
           <Group title={t("ui.awardBadgeStyle")}>
             {isSceneLayout(paintedLayout) ? <FixedStyleNote onOpenLayout={onOpenLayout} /> : (
               <Row label={t("ui.settingsAwardAs")} below={
-                <Choices label={t("ui.settingsAwardAs")} options={awards.map((a) => ({ ...a, active: award === a.id, onPick: () => setAward(a.id) }))} />
+                <AwardChoices value={award} onChange={setAward} />
               } />
             )}
           </Group>

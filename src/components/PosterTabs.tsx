@@ -14,12 +14,22 @@ export function PosterTabs({
   tabs,
   activeGroup,
   onSelect,
+  page,
 }: {
   tabs: PosterTab[]
   activeGroup: string
   onSelect: (key: string) => void
+  /** Chips of the new title editor. */
+  page?: boolean
 }) {
   if (tabs.length <= 1) return null
+  if (page) return (
+    <div className="ed-chips" role="group">
+      {tabs.map((tab) => (
+        <button key={tab.key} type="button" aria-pressed={activeGroup === tab.key} onClick={() => onSelect(tab.key)}>{tab.label} <small>{tab.count}</small></button>
+      ))}
+    </div>
+  )
   return (
     <div className="flex gap-1 mb-3 overflow-x-auto scrollbar-none lg:flex-wrap lg:overflow-visible">
       {tabs.map((tab) => (

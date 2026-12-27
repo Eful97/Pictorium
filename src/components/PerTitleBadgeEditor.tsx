@@ -61,9 +61,10 @@ export function PerTitleBadgeEditor({
 
   return (
     <Modal isOpen={isOpen} onClose={onClose} testId="per-title-badge-editor" className="w-full max-w-3xl">
-      <div className="flex items-center justify-between gap-2 mb-3">
-        <h3 className="text-sm font-bold text-zinc-50">{t("ui.badgeEditOpen")}</h3>
-        <div className="flex items-center gap-2">
+      <div className="flex flex-wrap items-center gap-2 mb-3">
+        <h3 className="flex-1 min-w-0 text-sm font-bold text-zinc-50">{t("ui.badgeEditOpen")}</h3>
+        {/* On a phone the controls take a row of their own, under title and close. */}
+        <div className="order-last flex w-full flex-wrap items-center gap-2 sm:order-none sm:w-auto">
           {/* GROUP vs ITEM level: the explicit target switch of the editor
               (one hit-testable level at a time, so overlapping boxes can never
               make a group unreachable). */}
@@ -82,7 +83,7 @@ export function PerTitleBadgeEditor({
                 aria-label={t(level === "group" ? "ui.badgeTargetGroups" : "ui.badgeTargetItems")}
                 title={t(level === "group" ? "ui.badgeTargetGroupsHint" : "ui.badgeTargetItemsHint")}
                 onClick={() => setTargetLevel(level)}
-                className={`min-h-[36px] px-3 text-xs font-semibold transition cursor-pointer active:scale-95 ${
+                className={`min-h-[36px] whitespace-nowrap px-3 text-xs font-semibold transition cursor-pointer active:scale-95 ${
                   targetLevel === level
                     ? "bg-accent-orange/20 text-accent-orange"
                     : "bg-white/5 text-zinc-100 hover:bg-white/15"
@@ -102,16 +103,16 @@ export function PerTitleBadgeEditor({
               writeDragGrid(next)
             }}
           />}
-          <button
-            type="button"
-            data-testid="per-title-badge-editor-close"
-            onClick={onClose}
-            aria-label={t("ui.defaultsPreviewZoomClose")}
-            className="min-h-[36px] w-9 flex items-center justify-center rounded-lg border border-white/20 bg-white/10 hover:bg-white/20 text-zinc-100 cursor-pointer transition active:scale-95"
-          >
-            <X className="w-4 h-4" />
-          </button>
         </div>
+        <button
+          type="button"
+          data-testid="per-title-badge-editor-close"
+          onClick={onClose}
+          aria-label={t("ui.defaultsPreviewZoomClose")}
+          className="min-h-[36px] w-9 flex items-center justify-center rounded-lg border border-white/20 bg-white/10 hover:bg-white/20 text-zinc-100 cursor-pointer transition active:scale-95"
+        >
+          <X className="w-4 h-4" />
+        </button>
       </div>
       {imgSrc ? (
         <>

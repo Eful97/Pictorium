@@ -7,7 +7,10 @@ import { useT } from "@/lib/contexts/TranslationContext"
 import { usePSelector } from "@/lib/context"
 import { usePosterEditor } from "@/lib/contexts/PosterEditorContext"
 import { useTvdbArtworks } from "@/lib/useTvdbArtworks"
+import { Fold } from "@/components/Fold"
+import { PosterTabs } from "@/components/PosterTabs"
 import { RatingSourceIcon } from "@/components/RatingSourceIcon"
+import { Toggle } from "@/components/Toggle"
 import { BadgeFontSelector } from "@/components/ui/BadgeFontSelector"
 import { TEXT_LOGO_MAX_LENGTH } from "@/lib/text-logo"
 import { Check, Trash2, ChevronDown, Loader2, X } from "lucide-react"
@@ -27,9 +30,11 @@ interface Props {
   onRemoveCustomLogo?: (filePath: string) => void
   /** Slot for the URL import box (below the tabs, above the grid). */
   topSlot?: React.ReactNode
+  /** New title editor: the grid comes first, everything else in rows below it. */
+  page?: boolean
 }
 
-export const LogoOptions = React.memo(function LogoOptions({ logos, selectedLogo, lang, selectLogo, removeLogo, disabled, customLogos = [], savedCustomLogo = null, onRemoveCustomLogo, topSlot }: Props) {
+export const LogoOptions = React.memo(function LogoOptions({ logos, selectedLogo, lang, selectLogo, removeLogo, disabled, customLogos = [], savedCustomLogo = null, onRemoveCustomLogo, topSlot, page }: Props) {
   const { t } = useT()
   const { logoDisabled, setLogoDisabled, logoText, setLogoText, logoFont, setLogoFont } = usePosterEditor()
   const selected = usePSelector((v) => v.selected)
@@ -44,14 +49,22 @@ export const LogoOptions = React.memo(function LogoOptions({ logos, selectedLogo
     setVisibleLogoCount(10)
   }, [logos, activeLogoGroup, lang, source])
 
+  // The new editor offers the written title next to the logos: text wins on the
+  // poster, so it hides the chosen logo and picking a logo takes its place.
+  const shownLogo = page && logoText.trim() ? null : selectedLogo
+  const pickLogo = (img: TMDBImage) => {
+    if (page && logoText) setLogoText("")
+    selectLogo(img)
+  }
+
   // Text-as-logo: wordmark digitato per i titoli SENZA logo TMDB. Il server lo
   // rende con uno dei font del bundle (stesso enum dei badge) e lo compone
   // come un logo qualsiasi, quindi preview e Stremio restano identici. Campo
   // vuoto = nessun logo (comportamento storico): nessun parametro emesso.
   // Una sola sorgente logo: con testo scritto vince sul logo immagine scelto.
   const textLogoControls = (
-    <div data-testid="text-logo-controls" className="rounded-xl border border-white/10 bg-white/[0.03] px-3 py-3 space-y-2">
-      <label htmlFor="text-logo-input" className="block text-[11px] text-muted font-medium">{t("ui.textLogo")}</label>
+    <div data-testid="text-logo-controls" className={page ? "space-y-2" : "rounded-xl border border-white/10 bg-white/[0.03] px-3 py-3 space-y-2"}>
+      {!page && <label htmlFor="text-logo-input" className="block text-[11px] text-muted font-medium">{t("ui.textLogo")}</label>}
       <input
         id="text-logo-input"
         type="text"
@@ -100,15 +113,15 @@ export const LogoOptions = React.memo(function LogoOptions({ logos, selectedLogo
 
   return (
     <div>
-      {topSlot}
+      {!page && topSlot}
       {(customLogos.length > 0 || savedCustomLogo) && (
         <div className="grid grid-cols-2 gap-2 mb-3">
           {/* Session custom tiles: first in the grid, with a remove button. */}
           {customLogos.map((img) => {
-            const isActive = selectedLogo?.file_path === img.file_path
+            const isActive = shownLogo?.file_path === img.file_path
             return (
               <div key={`custom:${img.file_path}`} className="relative group">
-                <button type="button" disabled={disabled} onClick={() => selectLogo(img)} className={`poster-tile group relative p-2 rounded-xl transition duration-200 ease-out flex items-center justify-center h-20 w-full ${disabled ? "opacity-40 cursor-not-allowed" : ""} ${isActive ? "poster-tile-active bg-accent-orange/10" : ""}`} title={t("ui.customLogoActive")}>
+                <button type="button" disabled={disabled} onClick={() => pickLogo(img)} className={`poster-tile group relative p-2 rounded-xl transition duration-200 ease-out flex items-center justify-center h-20 w-full ${disabled ? "opacity-40 cursor-not-allowed" : ""} ${isActive ? "poster-tile-active bg-accent-orange/10" : ""}`} title={t("ui.customLogoActive")}>
                   {/* eslint-disable-next-line @next/next/no-img-element -- custom absolute URL */}
                   <img src={posterUrl(img.file_path, "w154")} alt="" loading="lazy" decoding="async" className="max-h-14 max-w-full object-contain transition-transform duration-200 group-hover:scale-110" />
                   {isActive && <div className="absolute top-1 right-1 rounded-md bg-accent-orange text-white p-0.5 shadow-sm shadow-accent-orange/40"><Check className="w-3 h-3" /></div>}
@@ -132,16 +145,22 @@ export const LogoOptions = React.memo(function LogoOptions({ logos, selectedLogo
           {/* Saved custom tile: in the grid without removal (via the box). */}
           {savedCustomLogo && (
             <div key={`custom-saved:${savedCustomLogo.file_path}`} className="relative group">
-              <button type="button" disabled={disabled} onClick={() => selectLogo(savedCustomLogo)} className={`poster-tile group relative p-2 rounded-xl transition duration-200 ease-out flex items-center justify-center h-20 w-full ${disabled ? "opacity-40 cursor-not-allowed" : ""} ${selectedLogo?.file_path === savedCustomLogo.file_path ? "poster-tile-active bg-accent-orange/10" : ""}`} title={t("ui.customLogoActive")}>
+              <button type="button" disabled={disabled} onClick={() => pickLogo(savedCustomLogo)} className={`poster-tile group relative p-2 rounded-xl transition duration-200 ease-out flex items-center justify-center h-20 w-full ${disabled ? "opacity-40 cursor-not-allowed" : ""} ${shownLogo?.file_path === savedCustomLogo.file_path ? "poster-tile-active bg-accent-orange/10" : ""}`} title={t("ui.customLogoActive")}>
                 {/* eslint-disable-next-line @next/next/no-img-element -- custom absolute URL */}
                 <img src={posterUrl(savedCustomLogo.file_path, "w154")} alt="" loading="lazy" decoding="async" className="max-h-14 max-w-full object-contain transition-transform duration-200 group-hover:scale-110" />
-                {selectedLogo?.file_path === savedCustomLogo.file_path && <div className="absolute top-1 right-1 rounded-md bg-accent-orange text-white p-0.5 shadow-sm shadow-accent-orange/40"><Check className="w-3 h-3" /></div>}
+                {shownLogo?.file_path === savedCustomLogo.file_path && <div className="absolute top-1 right-1 rounded-md bg-accent-orange text-white p-0.5 shadow-sm shadow-accent-orange/40"><Check className="w-3 h-3" /></div>}
               </button>
             </div>
           )}
         </div>
       )}
-      {selected && (
+      {page && (
+        <PosterTabs page activeGroup={source} onSelect={(k) => setSource(k as typeof source)} tabs={[
+          { key: "tmdb", label: t("ui.tmdb"), count: logos.length },
+          { key: "tvdb", label: t("ui.tvdbTitle"), count: tvdb.items.length },
+        ]} />
+      )}
+      {!page && selected && (
         <div className="flex gap-1 mb-2 overflow-x-auto scrollbar-none">
           <button type="button"
             aria-label={logos.length > 0 ? `${t("ui.tmdb")} ${logos.length}` : t("ui.tmdb")}
@@ -193,9 +212,9 @@ export const LogoOptions = React.memo(function LogoOptions({ logos, selectedLogo
                 const m = tvdb.meta[idx]
                 const lang = m?.language ?? null
                 const langLabel = !lang ? t("ui.fanartLangUnknown") : lang.toUpperCase()
-                const isActive = selectedLogo?.file_path === img.file_path
+                const isActive = shownLogo?.file_path === img.file_path
                 return (
-                  <button type="button" key={img.file_path} disabled={disabled} onClick={() => selectLogo(img)} className={`poster-tile group relative p-2 rounded-xl transition duration-200 ease-out flex items-center justify-center h-20 ${disabled ? "opacity-40 cursor-not-allowed" : ""} ${isActive ? "poster-tile-active bg-accent-orange/10" : ""}`} title={`${t("ui.tvdbTitle")} · ${langLabel}`}>
+                  <button type="button" key={img.file_path} disabled={disabled} onClick={() => pickLogo(img)} className={`poster-tile group relative p-2 rounded-xl transition duration-200 ease-out flex items-center justify-center h-20 ${disabled ? "opacity-40 cursor-not-allowed" : ""} ${isActive ? "poster-tile-active bg-accent-orange/10" : ""}`} title={`${t("ui.tvdbTitle")} · ${langLabel}`}>
                     {/* eslint-disable-next-line @next/next/no-img-element -- TVDB absolute URL */}
                     <img src={m?.thumbnail ?? img.file_path} alt="" loading="lazy" decoding="async" className="max-h-14 max-w-full object-contain transition-transform duration-200 group-hover:scale-110" />
                     <span className="absolute top-1 left-1 z-20 flex items-center gap-1 rounded-md bg-black/60 px-1.5 py-0.5 text-[10px] font-semibold text-zinc-200 backdrop-blur-md border border-white/10 pointer-events-none">
@@ -214,11 +233,12 @@ export const LogoOptions = React.memo(function LogoOptions({ logos, selectedLogo
           <div className="rounded-xl border border-white/10 bg-white/[0.03] px-3 py-4 text-center">
             <p className="text-xs text-zinc-300 font-medium leading-relaxed">{t("ui.noLogosAvailable")}</p>
           </div>
-          <div className="mt-3">{textLogoControls}</div>
+          {!page && <div className="mt-3">{textLogoControls}</div>}
         </>
       ) : (
         <>
-      <div className="flex gap-1 mb-3 overflow-x-auto scrollbar-none">
+      {page && <PosterTabs page tabs={logoTabs} activeGroup={activeLogoGroup} onSelect={setActiveLogoGroup} />}
+      {!page && <div className="flex gap-1 mb-3 overflow-x-auto scrollbar-none">
         {logoTabs.map((tab) => (
           <button type="button"
             key={tab.key}
@@ -229,7 +249,7 @@ export const LogoOptions = React.memo(function LogoOptions({ logos, selectedLogo
             <span className="ml-1 text-[10px] opacity-60">{tab.count}</span>
           </button>
         ))}
-      </div>
+      </div>}
       {visibleLogoGroups.length === 0 ? (
         <p className="py-8 text-center text-xs text-zinc-500">{t("ui.noLogoInLanguage")}</p>
       ) : (
@@ -241,16 +261,16 @@ export const LogoOptions = React.memo(function LogoOptions({ logos, selectedLogo
           renderedLogosCount += best.length
           return (
             <div key={language} className="mb-4">
-              <div className="flex items-center gap-2 mb-2">
+              <div className="ed-group flex items-center gap-2 mb-2">
                 <div className="h-px flex-1 bg-zinc-700/40" />
                 <h4 className="text-xs font-semibold text-zinc-300 uppercase tracking-wider shrink-0">{LANG_NAMES[language] || language} {best.length < imgs.length ? `• ${best.length}` : ""}</h4>
                 <div className="h-px flex-1 bg-zinc-700/40" />
               </div>
               <div className="grid grid-cols-2 gap-2">
                 {best.map((img) => {
-                  const isActive = selectedLogo?.file_path === img.file_path
+                  const isActive = shownLogo?.file_path === img.file_path
                   return (
-                    <button type="button" key={img.file_path} disabled={disabled} onClick={() => selectLogo(img)} className={`poster-tile group relative p-2 rounded-xl transition duration-200 ease-out flex items-center justify-center h-20 ${disabled ? "opacity-40 cursor-not-allowed" : ""} ${isActive ? "poster-tile-active bg-accent-orange/10" : ""}`} title={isActive ? t("ui.logoSelected") : undefined}>
+                    <button type="button" key={img.file_path} disabled={disabled} onClick={() => pickLogo(img)} className={`poster-tile group relative p-2 rounded-xl transition duration-200 ease-out flex items-center justify-center h-20 ${disabled ? "opacity-40 cursor-not-allowed" : ""} ${isActive ? "poster-tile-active bg-accent-orange/10" : ""}`} title={isActive ? t("ui.logoSelected") : undefined}>
                       {/* eslint-disable-next-line @next/next/no-img-element -- TMDB dynamic URL */}
                       <img src={posterUrl(img.file_path, "w154")} alt="" loading="lazy" decoding="async" className="max-h-14 max-w-full object-contain transition-transform duration-200 group-hover:scale-110" />
                       {isActive && <div className="absolute top-1 right-1 rounded-md bg-accent-orange text-white p-0.5 shadow-sm shadow-accent-orange/40"><Check className="w-3 h-3" /></div>}
@@ -278,17 +298,28 @@ export const LogoOptions = React.memo(function LogoOptions({ logos, selectedLogo
         </>
       )}
 
-      {selectedLogo && (
+      {page && (
+        <div className="ed-rows">
+          <Fold label={t("ui.textLogo")} value={logoText.trim() || null} testId="editor-title-text">{textLogoControls}</Fold>
+          {topSlot && <Fold label={t("ui.customLogoTitle")} value={customLogos.length + (savedCustomLogo ? 1 : 0) || null} testId="editor-title-url">{topSlot}</Fold>}
+          <div className="ed-line">
+            <span>{t("ui.withoutTitle")}</span>
+            {/* On a saved title, taking the logo away is stored at once: same as the button of the current editor. */}
+            <Toggle value={logoDisabled} label={t("ui.withoutTitle")} onChange={(off) => { if (off && selectedLogo) removeLogo(); else setLogoDisabled(off) }} />
+          </div>
+        </div>
+      )}
+      {!page && selectedLogo && (
         <div className="editor-pill mt-3">
           <Check className="w-3 h-3" />{t("ui.logoSelected")}
         </div>
       )}
-      {!selectedLogo && (
+      {!page && !selectedLogo && (
         <button type="button" disabled={disabled} onClick={() => setLogoDisabled(!logoDisabled)} className={`mt-3 w-full h-9 rounded-lg border text-[11px] font-semibold transition ${disabled ? "bg-surface2/30 text-zinc-600 cursor-not-allowed border-surface2" : logoDisabled ? "border-amber-500/30 bg-amber-500/10 text-amber-400" : "border-surface2 bg-white/[0.03] text-muted hover:text-zinc-200 hover:border-zinc-600"}`}>
           <span className="flex items-center justify-center gap-1.5">{logoDisabled ? t("ui.logosDisabled") : t("ui.disableLogos")}</span>
         </button>
       )}
-      {selectedLogo && (
+      {!page && selectedLogo && (
         <button type="button" aria-label={t("ui.removeLogo")} disabled={disabled} onClick={removeLogo} className={`mt-2 w-full h-9 rounded-lg border text-[11px] font-semibold transition ${disabled ? "bg-surface2/30 text-zinc-600 cursor-not-allowed border-surface2" : "border-surface2 bg-white/[0.03] text-muted hover:text-red-300 hover:border-red-500/30"}`}>
           <span className="flex items-center justify-center gap-1.5"><Trash2 className="w-3 h-3" />{t("ui.removeLogo")}</span>
         </button>

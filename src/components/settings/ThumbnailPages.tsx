@@ -1,6 +1,7 @@
 "use client"
 
 import type { ThumbnailBadgeStyle, ThumbnailVoteSource } from "@/lib/contexts/PosterEditorContext"
+import { drawGenreStyle } from "@/components/settings/BadgeGalleries"
 import { useEffect, useState } from "react"
 import { ExternalLink } from "lucide-react"
 import { useT } from "@/lib/contexts/TranslationContext"
@@ -8,17 +9,14 @@ import { usePosterEditor } from "@/lib/contexts/PosterEditorContext"
 import { RatingSourceIcon } from "@/components/RatingSourceIcon"
 import { THUMBNAIL_LAYOUT_LABELS, ThumbnailLayoutMini } from "@/components/ThumbnailLayoutPicker"
 import { Toggle } from "@/components/Toggle"
-import { BadgePreview } from "@/components/ui/BadgeStyleSelector"
-import { SepSwatch } from "@/components/ui/SeparateRatingsStylePicker"
 import { buildNotchSvg } from "@/lib/badge-svg/notch"
 import type { StyleGroup } from "@/lib/badge-style-groups"
 import { THUMBNAIL_BADGE_STYLES, THUMBNAIL_LAYOUTS, notchMaterialOf } from "@/lib/badge-styles"
 import { fetchServerStatus } from "@/lib/guest-guard"
 import type { ThumbnailPage } from "@/lib/settings-pages"
-import { drawGenreStyle } from "@/components/settings/GenrePage"
 import { ImageQualitySelector } from "@/components/settings/ImageQualitySelector"
 import { PlacementGroup } from "@/components/settings/PlacementGroup"
-import { drawRings } from "@/components/settings/RatingsPage"
+import { drawRings } from "@/components/settings/BadgeGalleries"
 import { Choices, Group, LINK_BUTTON, Row } from "@/components/settings/SettingsRows"
 import { FixedStyleNote, StyleGallery, TILE, TILE_FACE, tileRing, tileText, type StyleDrawing } from "@/components/settings/StyleGallery"
 import {
@@ -92,15 +90,6 @@ export function drawThumbnailStyle(style: string): StyleDrawing {
     return { svg, w: w * 1.3 }
   }
   return drawGenreStyle(style, { genre: "", year: "", vote: "8.4", font: "inter", separator: "auto", starTone: "auto" })
-}
-
-function StyleIcon({ style }: { style: string }) {
-  if (style === "branded" || style === "naked") return <RatingSourceIcon id="imdb" className="h-3.5 w-auto" />
-  if (style === "score" || style === "circle") {
-    return <span className={`inline-flex h-5 items-center justify-center text-[10px] font-black text-white ${style === "circle" ? "w-5 rounded-full" : "w-7 rounded"}`} style={{ background: SCORE_COLOR }}>8.4</span>
-  }
-  if (style === "rings" || style.startsWith("ring-")) return <SepSwatch style={style as "rings"} onDark />
-  return <BadgePreview style={style} family="genre" />
 }
 
 const FILLER_KEYS = { corner: "ui.thumbnailFillerStyleCorner", strip: "ui.thumbnailFillerStyleStrip", notch: "ui.notch" } as const
@@ -201,8 +190,8 @@ function VotePage({ onOpenLayout }: { onOpenLayout: () => void }) {
           options={THUMBNAIL_BADGE_STYLES}
           groups={STYLE_GROUPS}
           label={styleName}
-          icon={(s) => <StyleIcon style={s} />}
           draw={drawThumbnailStyle}
+          mark={(s) => (s === "rings" || s.startsWith("ring-") ? drawRings(s, 1) : drawThumbnailStyle(s))}
           dock={(s) => (notchMaterialOf(s) !== null ? "bottom" : null)}
           onChange={(s) => ed.setThumbnailBadgeStyle(sanitizeThumbnailBadgeStyle(s))}
         />

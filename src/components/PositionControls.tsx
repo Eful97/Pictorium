@@ -11,11 +11,11 @@ import { QualityAnchorSelector } from "@/components/QualityAnchorSelector"
 import { SeparateAnchorSelector } from "@/components/SeparateAnchorSelector"
 import { TopBadgeAnchorSelector } from "@/components/TopBadgeAnchorSelector"
 import { BottomAnchorSelector } from "@/components/BottomAnchorSelector"
+import { titleBadgeFlags } from "@/components/title-badge-flags"
 import { usePSelector } from "@/lib/context"
 import { BADGE_FRAME_REGISTRY, frameShapeApplies, resolveBadgeFrameChain, type BadgeFrameFamily } from "@/lib/badge-frame"
 import { qualityGroupNotchMaterial } from "@/lib/badge-styles"
 import {
-  type EffectiveBadgeFlags,
   isBottomActive,
   isCustomRatingsActive,
   isExtraStyleActive,
@@ -31,20 +31,7 @@ export function PositionControls() {
   const selectedLogo = usePSelector((v) => v.selectedLogo)
   const anchorsReachable = standardAnchorsReachable(ed.posterLayout, ed.posterFreshScope, ed.posterLayoutOthers)
   // Solo ciò che il poster disegna davvero: un elemento spento non ha posizione.
-  const flags: EffectiveBadgeFlags = {
-    globalBadges: ed.globalBadges,
-    badgeGenre: ed.badgeGenre,
-    badgeYear: ed.badgeYear,
-    badgeRating: ed.badgeRating,
-    separateRatings: ed.separateRatings,
-    separateRatingsStyle: ed.separateRatingsStyle,
-    rankingBadges: ed.rankingBadges,
-    sashOrder: ed.defaultSashOrder,
-    badgeQuality: ed.badgeQuality,
-    customRatings: ed.customRatings,
-    networkLogo: ed.networkLogo,
-    preRelease: ed.preRelease,
-  }
+  const flags = titleBadgeFlags(ed)
   const badgesOn = ed.globalBadges !== false
   const show = {
     logo: anchorsReachable && !!selectedLogo,

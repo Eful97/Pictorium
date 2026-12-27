@@ -7,7 +7,7 @@ import type { Mapping, TMDBImage } from "@/lib/types"
 import { effectiveMappingForShape, isPosterLayout, isPosterFreshScope, isPosterOtherLayout, DEFAULT_POSTER_FRESH_SCOPE, type LandscapeSettings, type ShapeDraft } from "@/lib/types"
 import { perTitleDraftKey } from "@/lib/shape-draft"
 import { MAPPING_SHAPE_FACTORY, mappingShapeChainEffective, type MappingShapeLandKey } from "@/lib/visual-presets"
-import { isSeparateRatingsStyle, type BadgeFont } from "@/lib/badge-styles"
+import { isSeparateRatingsStyle, resolveSeparateBadgeScaleFallback, type BadgeFont, type SeparateRatingsStyle } from "@/lib/badge-styles"
 import { BADGE_FRAME_FAMILIES, BADGE_FRAME_REGISTRY, frameShapeApplies, type BadgeFrameFamily } from "@/lib/badge-frame"
 import { isManualAccent } from "@/lib/accent-color"
 import { TEXT_LOGO_DEFAULT_FONT } from "@/lib/text-logo"
@@ -90,19 +90,23 @@ export function useShapeSwitch({ selectedMapping, setPendingRemove }: {
   // editor tick).
   const sharedDraftsRef = useRef({ stash: ed.stashShapeDraft, reset: ed.resetShapeDraftsForTitle })
   sharedDraftsRef.current = { stash: ed.stashShapeDraft, reset: ed.resetShapeDraftsForTitle }
-  useEffect(() => {
+  /** Drops the unsaved edits of both shapes. */
+  const resetShapeStash = useCallback(() => {
     shapeStashRef.current.clear()
     shapeLogoExplicitRef.current.clear()
     shapeLogoIdentityRef.current.clear()
     backdropStashRef.current = { key: null, backdrop: null }
     setShapeStashKey(selectedStashKey)
-    // A pending destructive confirm belongs to the title it was opened on:
-    // a title switch never leaves a stale delete prompt behind.
-    setPendingRemove(null)
     // Claim shared ownership for the new title (drops the previous title's
     // entry): a new title identity can never consume the old title's draft.
     sharedDraftsRef.current.reset(selectedStashKey)
-  }, [selectedStashKey, setPendingRemove])
+  }, [selectedStashKey])
+  useEffect(() => {
+    resetShapeStash()
+    // A pending destructive confirm belongs to the title it was opened on:
+    // a title switch never leaves a stale delete prompt behind.
+    setPendingRemove(null)
+  }, [resetShapeStash, setPendingRemove])
 
   const getShapeStash = useCallback((otherShape: "poster" | "landscape", saveKey: string) => (
     shapeStashKey === saveKey
@@ -267,9 +271,9 @@ export function useShapeSwitch({ selectedMapping, setPendingRemove }: {
         ed.setLogoAutoSelected(false)
       }
     }
-    // Fallback a tre livelli: stash non salvato > profilo salvato > default
-    // globali Orizzontale (solo in landscape: senza, il primo ingresso in
-    // landscape mostrerebbe i valori portrait invece dei default Orizzontale).
+    // Stash non salvato > profilo salvato > default globali del formato
+    // (Orizzontale, poi flat), come all'apertura del titolo: MAI i valori live
+    // del formato che si lascia.
     // La calibrazione +10/-10 vive nel renderer (invisibile, slider a 0).
     // La sfumatura è esclusa (profili dedicati flat/landscapeBlur).
     const landFallback: Partial<LandscapeSettings> | null = next === "landscape" ? (ed.landscape ?? null) : null
@@ -279,44 +283,63 @@ export function useShapeSwitch({ selectedMapping, setPendingRemove }: {
     const src = stashForRead?.get(next)
       ?? (selectedMapping ? effectiveMappingForShape(selectedMapping, next) : null)
       ?? landFallback
-    if (src) {
+      ?? {}
+    {
       // Provenance ripristinata dallo stash (correzione c1): un auto resta
       // auto (preview sentinel, rank-effect lo riallinea), un esplicito resta
       // esplicito. Senza stash di provenance, l'assenza nel profilo salvato
       // (null) resta auto, il valore salvato resta esplicito. La provenance
       // segue lo stesso riallineamento dello stash (stesso titolo).
       const stashedExplicit = stashForRead ? shapeLogoExplicitRef.current.get(next) : undefined
-      const srcHasExplicit = src.logoScale != null
       if (stashedExplicit !== undefined) {
         // Stash di formato: valore + provenance dello stesso formato.
         // src.logoScale assente ma stash presente = il formato non aveva scala
         // propria: si tiene il live corrente marcando la provenance stashed.
         ed.setLogoScale(src.logoScale ?? ed.logoScale, stashedExplicit ? undefined : { auto: true })
-      } else if (srcHasExplicit) {
-        // Profilo salvato/default senza stash: valore esplicito salvato.
-        ed.setLogoScale(src.logoScale as number)
+      } else {
+        const scale = src.logoScale ?? landFallback?.logoScale ?? ed.defaultLogoScale
+        if (scale != null) ed.setLogoScale(scale)
+        // Nessun valore proprio: automatico (il rank-effect riallinea il numero).
+        else if (ed.logoScaleExplicit) ed.setLogoScale(ed.logoScale, { auto: true })
       }
-      // Altrimenti (nessuno stash, nessun valore nel profilo): live e
-      // provenance intatti — mai promuovere/demotivare in silenzio.
-      ed.setLogoOffsetX(src.logoOffsetX ?? landFallback?.logoOffsetX ?? ed.logoOffsetX)
-      ed.setLogoOffsetY(src.logoOffsetY ?? landFallback?.logoOffsetY ?? ed.logoOffsetY)
-      ed.setTopBadgeScale(src.topBadgeScale ?? landFallback?.topBadgeScale ?? ed.topBadgeScale, { materialize: false })
-      ed.setTopBadgeOffsetX(src.topBadgeOffsetX ?? landFallback?.topBadgeOffsetX ?? ed.topBadgeOffsetX, { materialize: false })
-      ed.setTopBadgeOffsetY(src.topBadgeOffsetY ?? landFallback?.topBadgeOffsetY ?? ed.topBadgeOffsetY, { materialize: false })
+      ed.setLogoOffsetX(src.logoOffsetX ?? landFallback?.logoOffsetX ?? ed.defaultLogoOffsetX ?? 0)
+      ed.setLogoOffsetY(src.logoOffsetY ?? landFallback?.logoOffsetY ?? ed.defaultLogoOffsetY ?? 0)
+      ed.setTopBadgeScale(src.topBadgeScale ?? landFallback?.topBadgeScale ?? ed.defaultTopBadgeScale, { materialize: false })
+      ed.setTopBadgeOffsetX(src.topBadgeOffsetX ?? landFallback?.topBadgeOffsetX ?? ed.defaultTopBadgeOffsetX, { materialize: false })
+      ed.setTopBadgeOffsetY(src.topBadgeOffsetY ?? landFallback?.topBadgeOffsetY ?? ed.defaultTopBadgeOffsetY, { materialize: false })
       // Independent extra: stash, then saved profile, then the global value (never live
       // values from the other shape nor classifica defaults; null = follow the rank slot).
       ed.setExtraBadgeScale(src.extraBadgeScale ?? landFallback?.extraBadgeScale ?? ed.defaultExtraBadgeScale)
       ed.setExtraBadgeOffsetX(src.extraBadgeOffsetX ?? landFallback?.extraBadgeOffsetX ?? ed.defaultExtraBadgeOffsetX)
       ed.setExtraBadgeOffsetY(src.extraBadgeOffsetY ?? landFallback?.extraBadgeOffsetY ?? ed.defaultExtraBadgeOffsetY)
-      ed.setGenreBadgeScale(src.genreBadgeScale ?? landFallback?.genreBadgeScale ?? ed.genreBadgeScale)
-      ed.setGenreBadgeOffsetX(src.genreBadgeOffsetX ?? landFallback?.genreBadgeOffsetX ?? ed.genreBadgeOffsetX)
-      ed.setGenreBadgeOffsetY(src.genreBadgeOffsetY ?? landFallback?.genreBadgeOffsetY ?? ed.genreBadgeOffsetY)
-      ed.setQualityBadgeScale(src.qualityBadgeScale ?? landFallback?.qualityBadgeScale ?? ed.qualityBadgeScale)
-      ed.setQualityBadgeOffsetX(src.qualityBadgeOffsetX ?? landFallback?.qualityBadgeOffsetX ?? ed.qualityBadgeOffsetX)
-      ed.setQualityBadgeOffsetY(src.qualityBadgeOffsetY ?? landFallback?.qualityBadgeOffsetY ?? ed.qualityBadgeOffsetY)
-      ed.setSeparateBadgeScale(src.separateBadgeScale ?? landFallback?.separateBadgeScale ?? ed.separateBadgeScale)
-      ed.setSeparateBadgeOffsetX(src.separateBadgeOffsetX ?? landFallback?.separateBadgeOffsetX ?? ed.separateBadgeOffsetX)
-      ed.setSeparateBadgeOffsetY(src.separateBadgeOffsetY ?? landFallback?.separateBadgeOffsetY ?? ed.separateBadgeOffsetY)
+      ed.setGenreBadgeScale(src.genreBadgeScale ?? landFallback?.genreBadgeScale ?? ed.defaultGenreBadgeScale)
+      ed.setGenreBadgeOffsetX(src.genreBadgeOffsetX ?? landFallback?.genreBadgeOffsetX ?? ed.defaultGenreBadgeOffsetX)
+      ed.setGenreBadgeOffsetY(src.genreBadgeOffsetY ?? landFallback?.genreBadgeOffsetY ?? ed.defaultGenreBadgeOffsetY)
+      ed.setQualityBadgeScale(src.qualityBadgeScale ?? landFallback?.qualityBadgeScale ?? ed.defaultQualityBadgeScale)
+      ed.setQualityBadgeOffsetX(src.qualityBadgeOffsetX ?? landFallback?.qualityBadgeOffsetX ?? ed.defaultQualityBadgeOffsetX)
+      ed.setQualityBadgeOffsetY(src.qualityBadgeOffsetY ?? landFallback?.qualityBadgeOffsetY ?? ed.defaultQualityBadgeOffsetY)
+      // Stile separati dal profilo del formato (stash > salvato > default di
+      // forma, mai il live dell'altro formato): portrait = default flat,
+      // landscape = profilo Orizzontale ?? flat.
+      // Prima della scala: cambiare stile riporta la scala al default dello stile.
+      let arrivingSeparateStyle: SeparateRatingsStyle
+      {
+        const styleSrc = src.separateRatingsStyle ?? landFallback?.separateRatingsStyle ?? (next === "landscape" ? undefined : ed.defaultSeparateRatingsStyle)
+        const landRec = ed.landscape as unknown as Record<string, unknown>
+        const shapeDefault: string | null | undefined = next === "landscape"
+          ? ((landRec.separateRatingsStyle as string | null | undefined) ?? ed.defaultSeparateRatingsStyle)
+          : ed.defaultSeparateRatingsStyle
+        arrivingSeparateStyle = isSeparateRatingsStyle(styleSrc) ? styleSrc : (isSeparateRatingsStyle(shapeDefault) ? shapeDefault : "column")
+        ed.setSeparateRatingsStyle(arrivingSeparateStyle)
+      }
+      ed.setSeparateBadgeScale(resolveSeparateBadgeScaleFallback({
+        explicit: src.separateBadgeScale,
+        defaultScale: landFallback?.separateBadgeScale ?? ed.defaultSeparateBadgeScale,
+        defaultStyle: ed.defaultSeparateRatingsStyle,
+        style: arrivingSeparateStyle,
+      }))
+      ed.setSeparateBadgeOffsetX(src.separateBadgeOffsetX ?? landFallback?.separateBadgeOffsetX ?? ed.defaultSeparateBadgeOffsetX)
+      ed.setSeparateBadgeOffsetY(src.separateBadgeOffsetY ?? landFallback?.separateBadgeOffsetY ?? ed.defaultSeparateBadgeOffsetY)
       // Per-item corrections: shape draft wins, then the shape's saved
       // profile, then the flat default (never the other shape's live values).
       // The stash is read verbatim (an explicit `null` draft = automatic
@@ -329,18 +352,6 @@ export function useShapeSwitch({ selectedMapping, setPendingRemove }: {
             ? stashedBit
             : (src.badgeItemTransforms ?? resolveShapeBadgeItemTransforms(landFallback, ed.defaultBadgeItemTransforms)),
         )
-      }
-      // Stile separati dal profilo del formato (stash > salvato > default di
-      // forma, mai il live dell'altro formato): portrait = default flat,
-      // landscape = profilo Orizzontale ?? flat.
-      {
-        const styleSrc = src.separateRatingsStyle ?? landFallback?.separateRatingsStyle ?? (next === "landscape" ? undefined : ed.defaultSeparateRatingsStyle)
-        const landRec = ed.landscape as unknown as Record<string, unknown>
-        const shapeDefault: string | null | undefined = next === "landscape"
-          ? ((landRec.separateRatingsStyle as string | null | undefined) ?? ed.defaultSeparateRatingsStyle)
-          : ed.defaultSeparateRatingsStyle
-        const resolved = isSeparateRatingsStyle(styleSrc) ? styleSrc : (isSeparateRatingsStyle(shapeDefault) ? shapeDefault : "column")
-        ed.setSeparateRatingsStyle(resolved)
       }
       // Layout grafico dal profilo del formato (stash > salvato > default
       // Orizzontale > default flat): ogni formato ricorda la propria scelta
@@ -371,7 +382,7 @@ export function useShapeSwitch({ selectedMapping, setPendingRemove }: {
         const resolved = src.posterLayoutOthers ?? landFallback?.posterLayoutOthers ?? shapeDefault
         ed.setPosterLayoutOthers(isPosterOtherLayout(resolved) ? resolved : "standard")
       }
-      ed.setNetworkLogoScale(src.networkLogoScale ?? landFallback?.networkLogoScale ?? ed.networkLogoScale)
+      ed.setNetworkLogoScale(src.networkLogoScale ?? landFallback?.networkLogoScale ?? ed.defaultNetworkLogoScale)
       // Effective network view composing the saved mapping with the global
       // defaults (server semantics): with no stash/mapping network keys, a
       // portrait-fixed flat never leaks its absolutes into landscape — and a
@@ -534,5 +545,5 @@ export function useShapeSwitch({ selectedMapping, setPendingRemove }: {
     }
   }, [ed, removeBackdrop, selectedMapping, selected, currentUserId, shapeStashKey, setShapeStashKey, accentColor, autoAccentColor, setAccentColor, accentColorTop, setAccentColorTop, selectedLogo, setSelectedLogo, logos])
 
-  return { selectedStashKey, getShapeStash, handleShapeChange }
+  return { selectedStashKey, getShapeStash, handleShapeChange, resetShapeStash }
 }

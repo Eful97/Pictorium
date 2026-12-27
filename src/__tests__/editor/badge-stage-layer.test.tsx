@@ -23,7 +23,7 @@ const FAMILIES = {
   network: { top: 380, left: 220, w: 60, h: 40 },
 }
 
-function open(badges: Record<string, unknown> = {}, family: PosterStage["family"] = null, url = URL_) {
+function open(badges: Record<string, unknown> = {}, family: PosterStage["family"] = null, url = URL_, extra: Partial<PosterStage> = {}) {
   vi.stubGlobal("fetch", vi.fn(async () => ({
     ok: true,
     status: 200,
@@ -36,10 +36,16 @@ function open(badges: Record<string, unknown> = {}, family: PosterStage["family"
   }
   const onPick = vi.fn()
   renderWithCtx(createElement("div", null,
-    createElement(PosterBadgeDragLayer, { previewUrl: url, shape: "poster", enabled: true, modeSlot: null, stage: { family, onPick } }),
+    createElement(PosterBadgeDragLayer, { previewUrl: url, shape: "poster", enabled: true, modeSlot: null, stage: { family, onPick, ...extra } }),
     createElement(Probe),
   ))
   return { onPick, ctx: () => ctx as unknown as PosterEditorCtx }
+}
+
+/** The stage of the title editor: framed parts stay still. */
+function openFixed(badges: Record<string, unknown>, family: PosterStage["family"]) {
+  const onReady = vi.fn()
+  return { ...open(badges, family, URL_, { framesFixed: true, onReady }), onReady }
 }
 
 const part = async (family: string) => {
@@ -138,5 +144,16 @@ describe("parts of the poster on the settings stage", () => {
     drag(frame, 1, 1)
     expect(onPick).toHaveBeenCalledWith("logo")
     expect(frame.getAttribute("data-gesture")).toBeNull()
+  })
+
+  it("on a fixed stage a framed part keeps its box, opens its page and never moves", async () => {
+    const { onPick, onReady } = openFixed({ framed: { network: false, quality: false, logo: true } }, "logo")
+    const logo = await part("logo")
+    expect(screen.queryByTestId("badge-frame-logo")).toBeNull()
+    expect(screen.queryAllByTestId(/^badge-resize-handle-/)).toHaveLength(0)
+    drag(logo, 40, 40)
+    fireEvent.keyDown(logo, { key: "Enter" })
+    expect(onPick).toHaveBeenCalledWith("logo")
+    expect(onReady).toHaveBeenCalledTimes(1)
   })
 })

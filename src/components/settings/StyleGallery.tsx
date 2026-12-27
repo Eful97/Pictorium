@@ -1,6 +1,6 @@
 "use client"
 
-import { useId, useState, type ReactNode } from "react"
+import { useId, useLayoutEffect, useRef, useState, type ReactNode } from "react"
 import { useT } from "@/lib/contexts/TranslationContext"
 import { groupOf, groupStyleOptions, type StyleGroup } from "@/lib/badge-style-groups"
 import { styleLabel } from "@/components/ui/BadgeStyleSelector"
@@ -41,21 +41,62 @@ function inlineSvg(svg: string, scope: string): string {
     .replace(/font-family="(Inter|Barlow Condensed|Oswald)"/g, `font-family="'Poster $1', sans-serif"`)
 }
 
-/** One family, with its small icon. */
-function FamilyTile({ id, label, active, variants, children, onPick }: {
+/** Where the mark of a family sits, by the edge its style hangs from. */
+const MARK_BOX: Record<Exclude<Dock, null> | "center", { tile: string; box: string; fit: string }> = {
+  center: { tile: "items-center", box: "h-[30px] w-[60px]", fit: "xMidYMid meet" },
+  top: { tile: "items-start", box: "h-[34px] w-[72px] max-w-full", fit: "xMidYMin meet" },
+  bottom: { tile: "items-end", box: "h-[34px] w-[72px] max-w-full", fit: "xMidYMax meet" },
+  end: { tile: "items-center !justify-end", box: "h-[48px] w-[60px]", fit: "xMaxYMid meet" },
+}
+
+/**
+ * The drawing of a style cut to what it shows, so that every family fills the
+ * same box whatever room its builder leaves around the badge.
+ */
+function FamilyMark({ drawing, dock }: { drawing: StyleDrawing; dock: Dock }) {
+  const scope = useId().replace(/[^a-zA-Z0-9]/g, "")
+  const ref = useRef<HTMLSpanElement>(null)
+  const { box, fit } = MARK_BOX[dock ?? "center"]
+  useLayoutEffect(() => {
+    const crop = () => {
+      const svg = ref.current?.querySelector("svg")
+      const shown = svg?.getBBox?.()
+      if (!svg || !shown?.width || !shown.height) return
+      // A badge as wide as the poster would shrink to a line: show its middle.
+      const width = shown.width > shown.height * 5 ? shown.height * 2.6 : shown.width
+      svg.setAttribute("viewBox", `${shown.x + (shown.width - width) / 2} ${shown.y} ${width} ${shown.height}`)
+      svg.setAttribute("preserveAspectRatio", fit)
+    }
+    crop()
+    // The poster fonts change the width of the text once loaded.
+    void document.fonts?.ready.then(crop)
+  })
+  return (
+    <span
+      ref={ref}
+      className={`block shrink-0 [&>svg]:block [&>svg]:h-full [&>svg]:w-full ${box}`}
+      // Built here from our own templates: no outside text.
+      dangerouslySetInnerHTML={{ __html: inlineSvg(drawing.svg, scope) }}
+    />
+  )
+}
+
+/** One family, with the mark of its chosen style. */
+function FamilyTile({ id, label, active, variants, drawing, dock, onPick }: {
   id: string
   label: string
   active: boolean
   /** Has variants: they open below when it is chosen. */
   variants: boolean
-  children: ReactNode
+  drawing: StyleDrawing
+  dock: Dock
   onPick: () => void
 }) {
   return (
     <button type="button" data-testid={`style-family-${id}`} aria-pressed={active} aria-expanded={variants ? active : undefined} onClick={onPick} className={`${TILE} ${tileText(active)}`}>
-      <span aria-hidden="true" dir="ltr" className={`${TILE_FACE} relative h-[54px] items-center bg-[#2a2622] [&>span]:scale-125 ${tileRing(active)}`}>
-        {children}
-        {variants && <ChevronDown strokeWidth={2.5} className={`absolute bottom-1 end-1 h-4 w-4 rounded-full p-px transition-transform ${active ? "rotate-180 bg-accent-orange-strong text-white" : "bg-white/15 text-white"}`} />}
+      <span aria-hidden="true" dir="ltr" className={`${TILE_FACE} relative h-[54px] ${MARK_BOX[dock ?? "center"].tile} bg-[#2a2622] ${tileRing(active)}`}>
+        <FamilyMark drawing={drawing} dock={dock} />
+        {variants && <ChevronDown strokeWidth={2.5} className={`absolute ${dock === "bottom" ? "top-1 end-1" : dock === "end" ? "bottom-1 start-1" : "bottom-1 end-1"} h-4 w-4 rounded-full p-px transition-transform ${active ? "rotate-180 bg-accent-orange-strong text-white" : "bg-white/15 text-white"}`} />}
       </span>
       <span className="line-clamp-2 leading-snug wrap-anywhere">{label}</span>
     </button>
@@ -88,15 +129,15 @@ function VariantTile({ style, label, active, drawing, dock, onPick }: {
 }
 
 /** Style picker of one badge: first the family, below it the variants of the chosen one. */
-export function StyleGallery({ title, value, options, groups, label = styleLabel, icon, draw, dock, onChange, note }: {
+export function StyleGallery({ title, value, options, groups, label = styleLabel, draw, mark = draw, dock, onChange, note }: {
   title: string
   value: string
   options: readonly string[]
   groups: readonly StyleGroup[]
   label?: (style: string, t: (key: string) => string) => string
-  /** Small icon of a family, given its chosen style. */
-  icon: (style: string) => ReactNode
   draw: (style: string) => StyleDrawing
+  /** Shorter drawing for the family tile, when the one of the variants is too wide. */
+  mark?: (style: string) => StyleDrawing
   dock?: (style: string) => Dock
   onChange: (style: string) => void
   note?: ReactNode
@@ -115,7 +156,7 @@ export function StyleGallery({ title, value, options, groups, label = styleLabel
     <section className="mt-7 max-w-[660px]" aria-label={title}>
       <h4 className="text-[15px] font-semibold text-foreground">{title}</h4>
       {note && <p className="mt-0.5 text-[13px] leading-snug text-muted">{note}</p>}
-      <div role="group" aria-label={title} className={`mt-3 grid grid-cols-[repeat(auto-fill,minmax(92px,1fr))] gap-3 ${entries.length === 6 ? "md:grid-cols-6" : entries.length > 6 ? "md:grid-cols-4" : "md:grid-cols-5"}`}>
+      <div role="group" aria-label={title} className={`style-families mt-3 grid grid-cols-[repeat(auto-fill,minmax(92px,1fr))] gap-3 ${entries.length === 6 ? "md:grid-cols-6" : entries.length > 6 ? "md:grid-cols-4" : "md:grid-cols-5"}`}>
         {entries.map((entry) => {
           const style = entry.kind === "single" ? entry.value : familyMember(entry.group, value, memory)
           return (
@@ -125,17 +166,17 @@ export function StyleGallery({ title, value, options, groups, label = styleLabel
               label={entry.kind === "single" ? label(entry.value, t) : t(entry.group.labelKey)}
               active={style === value}
               variants={entry.kind === "group"}
+              drawing={mark(style)}
+              dock={dock?.(style) ?? null}
               onPick={() => pick(style)}
-            >
-              {icon(style)}
-            </FamilyTile>
+            />
           )
         })}
       </div>
       {open?.kind === "group" && (
         <>
           <h5 className="mb-2 mt-5 text-[13px] font-semibold text-foreground">{t("ui.settingsVariantsOf", { name: t(open.group.labelKey) })}</h5>
-          <div role="group" aria-label={t("ui.styleVariants")} className="grid grid-cols-[repeat(auto-fill,minmax(140px,1fr))] gap-3 md:grid-cols-3">
+          <div role="group" aria-label={t("ui.styleVariants")} className="style-variants grid grid-cols-[repeat(auto-fill,minmax(140px,1fr))] gap-3 md:grid-cols-3">
             {open.members.map((style) => (
               <VariantTile
                 key={style}

@@ -2,7 +2,7 @@ import { act, fireEvent, screen, waitFor, within } from "@testing-library/react"
 import { createElement, useState } from "react"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 import { SettingsPanel } from "@/components/SettingsPanel"
-import { drawAgeStyle, drawQualityStyle } from "@/components/settings/QualityPage"
+import { drawAgeStyle, drawQualityStyle } from "@/components/settings/BadgeGalleries"
 import { usePosterEditor, type PosterEditorCtx } from "@/lib/contexts/PosterEditorContext"
 import { AGE_BADGE_STYLES, QUALITY_BADGE_STYLES } from "@/lib/badge-styles"
 import { resetGuestGuardForTests } from "@/lib/guest-guard"
@@ -113,6 +113,16 @@ describe("redesigned page: quality and age", () => {
   it("draws every style", () => {
     for (const s of QUALITY_BADGE_STYLES) expect(drawQualityStyle(s).svg, s).toContain("<svg")
     for (const s of AGE_BADGE_STYLES) expect(drawAgeStyle(s).svg, s).toContain("<svg")
+  })
+
+  it("the marks go side by side, for every title", async () => {
+    openPage("quality", (ctx) => {
+      standard(ctx)
+      ctx.setDefaultBadgeQuality(true)
+    })
+    expect(screen.getByRole("button", { name: "ui.qualityGroupLayoutStacked" })).toHaveAttribute("aria-pressed", "true")
+    press("ui.qualityGroupLayoutRow")
+    expect(await save()).toMatchObject({ qualityGroupLayout: "row" })
   })
 
   it("the age can take a style of its own and follow the quality again", async () => {

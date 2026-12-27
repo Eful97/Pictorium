@@ -3,7 +3,6 @@
 import { useT } from "@/lib/contexts/TranslationContext"
 import { usePosterEditor } from "@/lib/contexts/PosterEditorContext"
 import { Toggle } from "@/components/Toggle"
-import { BadgePreview } from "@/components/ui/BadgeStyleSelector"
 import { standardAnchorsReachable, type BottomAnchor } from "@/lib/badge-anchor"
 import {
   GENRE_SEPARATORS,
@@ -12,9 +11,8 @@ import {
   type GenreSeparator,
   type GenreStarTone,
 } from "@/lib/badge-svg/genre-basic"
-import { buildHouseGenreSvg } from "@/lib/badge-svg/house"
 import { GENRE_STYLE_GROUPS } from "@/lib/badge-style-groups"
-import { BADGE_STYLES, notchMaterialOf, type BadgeFont, type BadgeStyle } from "@/lib/badge-styles"
+import { notchMaterialOf } from "@/lib/badge-styles"
 import { isOnlySceneLayouts } from "@/lib/poster-layout-resolve"
 import type { DefaultsPreviewFamily } from "@/lib/poster-url"
 import {
@@ -23,9 +21,10 @@ import {
   isGenreStyleActive,
   type EffectiveBadgeFlags,
 } from "@/components/settings/SettingsElementAvailability"
+import { GenreStyleGallery } from "@/components/settings/BadgeGalleries"
 import { PlacementGroup } from "@/components/settings/PlacementGroup"
 import { Choices, Group, Notice, Row } from "@/components/settings/SettingsRows"
-import { FixedStyleNote, previewAttrs, SAMPLE_ACCENT, STRIP, StyleGallery, styleSummary, type StyleDrawing } from "@/components/settings/StyleGallery"
+import { FixedStyleNote, previewAttrs, styleSummary } from "@/components/settings/StyleGallery"
 import { usePaintedPlacement, type PaintedPart } from "@/components/settings/usePaintedPlacement"
 import {
   useShapeBadgeDefaults,
@@ -35,27 +34,6 @@ import {
 
 const SEPARATOR_KEYS: Partial<Record<GenreSeparator, string>> = { auto: "ui.auto", none: "ui.genreSeparatorNone" }
 const STAR_KEYS: Record<GenreStarTone, string> = { auto: "ui.auto", mono: "ui.genreStarMono", gold: "ui.genreStarGold" }
-
-/** Sample row in one style, from the builder of the real poster. */
-export function drawGenreStyle(style: string, look: {
-  genre: string
-  year?: string
-  vote?: string
-  font: BadgeFont
-  separator: GenreSeparator
-  starTone: GenreStarTone
-}): StyleDrawing {
-  return buildHouseGenreSvg({
-    genreName: look.genre,
-    voteStr: look.vote ?? "8.6",
-    yearStr: look.year ?? "2024",
-    pw: STRIP,
-    style: style as BadgeStyle,
-    accentColor: SAMPLE_ACCENT,
-    font: look.font,
-    parts: { separator: look.separator, starTone: look.starTone },
-  })
-}
 
 /** Every value of the page, for the format being edited. */
 function useGenreValues(shape: BadgeShapeTarget) {
@@ -153,17 +131,7 @@ export function GenrePage({ shape, onPreviewFamilyChange, onOpenLayout, painted 
       <div {...previewAttrs("genre", onPreviewFamilyChange)}>
         {standardTitles === 0 && <FixedStyleNote onOpenLayout={onOpenLayout} />}
         {styled && (
-          <StyleGallery
-            title={t("ui.preStyle")}
-            value={style}
-            options={BADGE_STYLES}
-            groups={GENRE_STYLE_GROUPS}
-            icon={(s) => <BadgePreview style={s} family="genre" />}
-            draw={(s) => drawGenreStyle(s, look)}
-            dock={(s) => (notchMaterialOf(s) !== null ? "bottom" : null)}
-            onChange={(s) => setStyle(s as BadgeStyle)}
-            note={standardTitles === 1 ? t("ui.settingsStyleStandardOnly") : undefined}
-          />
+          <GenreStyleGallery value={style} onChange={setStyle} look={look} note={standardTitles === 1 ? t("ui.settingsStyleStandardOnly") : undefined} />
         )}
         {placeable && !isOnlySceneLayouts(layout, layoutOthers) && (
           <PlacementGroup

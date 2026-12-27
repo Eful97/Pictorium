@@ -1,6 +1,6 @@
 "use client"
 
-import { useRef, useEffect } from "react"
+import { useCallback, useRef, useEffect } from "react"
 import { usePSelector } from "@/lib/context"
 import { useT } from "@/lib/contexts/TranslationContext"
 import { usePosterEditor } from "@/lib/contexts/PosterEditorContext"
@@ -145,5 +145,8 @@ export function useShapeAutoSelect({ selectedMapping, selectedMappingKey, hasMap
     void selectLogo(autoLogo, { auto: true })
   }, [ed.posterShape, ed.logoDisabled, ed.defaultDisableCleanPosters, ed.logoAutoSelected, cleanPoster, portraitBaseBackdropPath, selectedLogo, logos, lang, titleOrigLang, selectLogo, setSelectedLogo])
 
-  return { cleanPoster }
+  /** The title is opened again: its landscape image is chosen anew. */
+  const resetBackdropInit = useCallback(() => { backdropInitKeyRef.current = null }, [])
+
+  return { cleanPoster, resetBackdropInit }
 }

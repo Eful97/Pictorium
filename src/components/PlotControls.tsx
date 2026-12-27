@@ -6,6 +6,7 @@ import { usePSelector } from "@/lib/context"
 import { useT } from "@/lib/contexts/TranslationContext"
 import { http } from "@/lib/http"
 import { CUSTOM_PLOT_MAX } from "@/lib/custom-plot"
+import { PRIMARY_BUTTON, SOFT_BUTTON } from "@/components/settings/SettingsRows"
 
 /**
  * Tab "Trama": trama scritta a mano per il titolo (film e serie). Salvata nel
@@ -13,7 +14,10 @@ import { CUSTOM_PLOT_MAX } from "@/lib/custom-plot"
  * Scrittura via PATCH (non tocca poster né `updatedAt`); senza record si crea
  * un record "solo impostazioni" (`posterPath: ""`), come per l'ordinamento.
  */
-export function PlotControls() {
+export function PlotControls({ page }: {
+  /** New title editor: same field and requests, the look of its pages. */
+  page?: boolean
+} = {}) {
   const { t } = useT()
   const selected = usePSelector((v) => v.selected)
   const allMappings = usePSelector((v) => v.allMappings)
@@ -65,6 +69,27 @@ export function PlotControls() {
       setBusy(false)
     }
   }
+
+  if (page) return (
+    <>
+      <p className="ed-note">{t("ui.customPlotHint")}</p>
+      <textarea
+        value={text}
+        dir={text ? "auto" : undefined}
+        onChange={(e) => setText(e.target.value)}
+        maxLength={CUSTOM_PLOT_MAX}
+        rows={10}
+        placeholder={t("ui.customPlotPlaceholder")}
+        aria-label={t("ui.plotTab")}
+        className="ed-text"
+      />
+      <p className="ed-count"><bdi dir="ltr">{text.length}/{CUSTOM_PLOT_MAX}</bdi></p>
+      <div className="flex flex-wrap items-center gap-2">
+        <button type="button" disabled={busy || !dirty} onClick={() => void write(text.trim() || null)} className={PRIMARY_BUTTON}>{t("ui.save")}</button>
+        <button type="button" disabled={busy || !stored} onClick={() => void write(null)} className={SOFT_BUTTON}>{t("ui.customPlotReset")}</button>
+      </div>
+    </>
+  )
 
   return (
     <div className="space-y-3.5 text-xs">

@@ -36,7 +36,7 @@ export function SliderField({ label, ariaLabel = label, value, min, max, boundsM
     if (clamp(n) !== value) onChange(clamp(n))
   }
   return (
-    <div className={`flex min-h-12 items-center gap-3 ${disabled ? "opacity-40" : ""}`}>
+    <div className={`slider-field flex min-h-12 items-center gap-3 ${disabled ? "opacity-40" : ""}`}>
       <span className="w-20 shrink-0 break-words text-[13px] font-medium leading-tight text-foreground sm:w-24">{label}</span>
       <input
         type="range"

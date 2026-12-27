@@ -77,8 +77,8 @@ Verticale e Orizzontale mantengono valori separati, come oggi.
       Controllo "nessuna voce persa" in `src/__tests__/settings-redesign-coverage.test.ts`: ogni valore salvato e ogni voce
       della ricerca ha una pagina assegnata. I valori salvati li controlla `npm run typecheck`, la ricerca il test.
       Verifica l'assegnazione, non che il comando sia sullo schermo: quello si aggiunge pagina per pagina dalla tappa 2.
-      Sei valori non hanno un comando nemmeno oggi e restano come sono: `badgePresets`, `customRatingApiKeyHeader`, `logoAlign`,
-      `defaultLogoFitEnabled`, `qualityGroupLayout`, `minQuality`.
+      Cinque valori non hanno un comando nemmeno oggi e restano come sono: `badgePresets`, `customRatingApiKeyHeader`, `logoAlign`,
+      `defaultLogoFitEnabled`, `minQuality`. (`qualityGroupLayout` era il sesto: comando aggiunto alla pagina Qualità il 27/12/2026.)
 - [x] **1. Render mancanti.** Preset, Immagine, Titolo, Etichette e premi, Voti separati, Qualità ed età, Network;
       pagine Generali non disegnate; barra di salvataggio, uscita, conflitto, errore; tablet. *Ok dell'utente prima del codice.*
       Disegnati il 27/12/2026 (`p*` poster, `g*` generali, `s*` stati, `t*` tablet, `m*` telefono): **approvati**.
