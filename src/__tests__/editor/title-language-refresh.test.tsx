@@ -22,7 +22,7 @@ interface Options {
   posterShape?: PosterShape
 }
 
-function setup({ logoAutoSelected = true, poster = CLEAN, posters = [CLEAN], logo = LOGO_IT, posterManual = false, posterShape = "portrait" }: Options = {}) {
+function setup({ logoAutoSelected = true, poster = CLEAN, posters = [CLEAN], logo = LOGO_IT, posterManual = false, posterShape = "poster" }: Options = {}) {
   const setSelectedLogo = vi.fn()
   const setPreviewPoster = vi.fn()
   const data = { posters, logos: [LOGO_IT, LOGO_EN, LOGO_MINE], backdrops: [] }
