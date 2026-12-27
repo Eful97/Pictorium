@@ -7,19 +7,19 @@
  * style selectors.
  */
 import { beforeEach, describe, expect, it, vi } from "vitest"
-import { act, fireEvent, screen, within } from "@testing-library/react"
-import { createElement, useState } from "react"
+import { act, fireEvent, screen } from "@testing-library/react"
+import { createElement } from "react"
 import { BadgeControls } from "@/components/BadgeControls"
 import { SettingsPanel } from "@/components/SettingsPanel"
-import { BadgeDefaultsSection } from "@/components/settings/BadgeDefaultsSection"
 import { DefaultsPosterPreview } from "@/components/settings/DefaultsPosterPreview"
-import { EXTRA_BADGE_STYLES } from "@/lib/badge-styles"
 import { DEFAULT_SASH_ORDER } from "@/lib/badge-priority"
 import type { DefaultsPreviewFamily } from "@/lib/poster-url"
 import { usePosterEditor, type PosterEditorCtx } from "@/lib/contexts/PosterEditorContext"
 import { renderWithCtx } from "@/__tests__/test-utils"
 import { resetGuestGuardForTests } from "@/lib/guest-guard"
 import { __resetAdminTokenForTests } from "@/lib/admin-token"
+import { EXTRA_STYLE_GROUPS } from "@/lib/badge-style-groups"
+import { openSettingsPage, setFormatTarget, styleTile } from "@/__tests__/helpers/settings-pages"
 
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: vi.fn(), replace: vi.fn(), back: vi.fn() }),
@@ -113,39 +113,6 @@ function renderPreview(props: {
   previewShape?: "portrait" | "landscape"
 }) {
   renderWithCtx(createElement(DefaultsPosterPreview, { previewShape: "portrait", ...props }))
-}
-
-function openBadgeGroup(...ids: Array<"style" | "base" | "overlay" | "quality">) {
-  const adv = screen.getByTestId("badge-advanced-toggle")
-  if (adv.getAttribute("aria-expanded") !== "true") fireEvent.click(adv)
-  for (const id of ids) {
-    const t = screen.getByTestId(`badge-group-${id}-toggle`)
-    if (t.getAttribute("aria-expanded") !== "true") fireEvent.click(t)
-  }
-}
-
-/** Style option buttons inside an extra-style card, keyed by i18n label. */
-function extraOptionButtons(wrap: HTMLElement): HTMLElement[] {
-  // Family tiles are buttons, the variants row chips are radios.
-  return [...within(wrap).getAllByRole("button"), ...within(wrap).queryAllByRole("radio")]
-}
-
-/** Two-level extra picker: a member lives in its family's variants row, so pick the family tile first when needed. */
-const EXTRA_FAMILY: Record<string, string> = {
-  "ui.bsDefault": "ui.styleGroupPlate", "ui.colored": "ui.styleGroupPlate",
-  "ui.pill": "ui.styleGroupPill", "ui.tinta": "ui.styleGroupPill",
-  "ui.bordo": "ui.styleGroupFrame", "ui.vetro": "ui.styleGroupFrame", "ui.sfumato": "ui.styleGroupFrame",
-}
-function extraOption(wrap: HTMLElement, labelKey: string): HTMLElement {
-  const find = () => extraOptionButtons(wrap).find((b) => b.textContent?.includes(labelKey))
-  let hit = find()
-  if (!hit && EXTRA_FAMILY[labelKey]) {
-    const tile = extraOptionButtons(wrap).find((b) => b.textContent?.includes(EXTRA_FAMILY[labelKey]))
-    if (tile) fireEvent.click(tile)
-    hit = find()
-  }
-  expect(hit, `extra option ${labelKey}`).toBeTruthy()
-  return hit!
 }
 
 describe("extra preview family prioritizes the extra-bucket sample", () => {
@@ -262,115 +229,7 @@ describe("extra preview family prioritizes the extra-bucket sample", () => {
   })
 })
 
-describe("extra style card reports the extra family (pointer + keyboard)", () => {
-  function renderSection(spy?: (f: DefaultsPreviewFamily) => void) {
-    const p = probe()
-    function Harness() {
-      const [family, setFamily] = useState<DefaultsPreviewFamily>("auto")
-      return createElement(
-        "div",
-        null,
-        createElement(BadgeDefaultsSection, {
-          active: true,
-          shape: "portrait",
-          onPreviewFamilyChange: (f: DefaultsPreviewFamily) => {
-            spy?.(f)
-            setFamily((prev) => (prev === f ? prev : f))
-          },
-        }),
-        createElement("div", { "data-testid": "family" }, family),
-        createElement(p.Probe),
-      )
-    }
-    const ui = renderWithCtx(createElement(Harness))
-    openBadgeGroup("style")
-    return { ui, ctx: p.ctx }
-  }
-
-  it("keyboard focus on the extra control reports extra without writes", async () => {
-    const spy = vi.fn()
-    renderSection(spy)
-    await act(async () => {})
-    const storedBefore = localStorage.getItem("badgeDefaults")
-    const wrap = screen.getByTestId("badge-extra-style-wrap")
-    // Focus only (no click): the Cornice family tile, never a write.
-    const btn = extraOptionButtons(wrap).find((b) => b.textContent?.includes("ui.styleGroupFrame"))!
-    expect(btn).toBeTruthy()
-    btn.focus()
-    fireEvent.focus(btn)
-    expect(spy).toHaveBeenCalledWith("extra")
-    expect(screen.getByTestId("family").textContent).toBe("extra")
-    expect(document.activeElement).toBe(btn)
-    expect(localStorage.getItem("badgeDefaults")).toBe(storedBefore)
-  })
-
-  it("pointer press on the extra control reports extra", async () => {
-    const spy = vi.fn()
-    renderSection(spy)
-    await act(async () => {})
-    const wrap = screen.getByTestId("badge-extra-style-wrap")
-    fireEvent.pointerDown(extraOption(wrap, "ui.pill"))
-    expect(spy).toHaveBeenCalledWith("extra")
-    expect(screen.getByTestId("family").textContent).toBe("extra")
-  })
-
-  it("repeated style changes stage new xbs values while the family persists", async () => {
-    const spy = vi.fn()
-    const { ctx } = renderSection(spy)
-    await act(async () => {})
-    const wrap = screen.getByTestId("badge-extra-style-wrap")
-    fireEvent.pointerDown(extraOption(wrap, "ui.vetro"))
-    fireEvent.click(extraOption(wrap, "ui.vetro"))
-    expect(ctx().defaultExtraBadgeStyle).toBe("vetro")
-    // Second change needs no extra family click: the family report persists.
-    fireEvent.click(extraOption(wrap, "ui.pill"))
-    expect(ctx().defaultExtraBadgeStyle).toBe("pill")
-    expect(spy.mock.calls.flat().every((f) => f === "extra")).toBe(true)
-    expect(screen.getByTestId("family").textContent).toBe("extra")
-  })
-})
-
 describe("colored is always offered in both extra style selectors", () => {
-  it("defaults extra selector offers the full renderer-supported subset", async () => {
-    localStorage.setItem("badgeDefaults", JSON.stringify({}))
-    const p = probe()
-    renderWithCtx(
-      createElement("div", null, createElement(BadgeDefaultsSection, { active: true, shape: "portrait" }), createElement(p.Probe)),
-    )
-    openBadgeGroup("style")
-    await act(async () => {})
-    const wrap = screen.getByTestId("badge-extra-style-wrap")
-    // Two-level picker: top tiles are families or singles; open every family
-    // and collect its variants. The offered set must be exactly the
-    // renderer-supported subset, every entry canonical.
-    const LABEL_TO_STYLE: Record<string, string> = {
-      "ui.bsDefault": "default", "ui.pill": "pill", "ui.corner": "corner", "ui.vetro": "vetro",
-      "ui.bordo": "bordo", "ui.colored": "colored", "ui.tinta": "tinta", "ui.sfumato": "sfumato",
-      "ui.editoriale": "editoriale", "ui.credits": "credits", "ui.costola": "costola", "ui.notchCrema": "notch-crema", "ui.notchVetro": "notch-vetro",
-      "ui.notchInchiostro": "notch-inchiostro", "ui.notchSfumato": "notch-sfumato",
-    }
-    const offered = new Set<string>()
-    for (const tile of within(wrap).getAllByRole("button")) {
-      const key = (tile.textContent ?? "").replace(/^Aa/, "")
-      if (LABEL_TO_STYLE[key]) { offered.add(LABEL_TO_STYLE[key]); continue }
-      fireEvent.click(tile)
-      for (const chip of within(wrap).getAllByRole("radio")) {
-        const style = LABEL_TO_STYLE[chip.getAttribute("aria-label") ?? ""]
-        expect(style, chip.getAttribute("aria-label") ?? "").toBeTruthy()
-        offered.add(style)
-      }
-    }
-    expect(offered.has("colored")).toBe(true)
-    expect([...offered].sort()).toEqual([...EXTRA_BADGE_STYLES].sort())
-  })
-
-  it("defaults appearance tab (five-tab) also offers colored", async () => {
-    localStorage.setItem("badgeDefaults", JSON.stringify({}))
-    renderWithCtx(createElement(BadgeDefaultsSection, { active: true, shape: "portrait", mode: "appearance" }))
-    await act(async () => {})
-    const wrap = screen.getByTestId("badge-extra-style")
-    expect(extraOption(wrap, "ui.colored")).toBeInTheDocument()
-  })
 
   it("per-title extra selector offers colored with canonical behavior", async () => {
     localStorage.setItem("badgeDefaults", JSON.stringify({}))
@@ -392,13 +251,6 @@ describe("colored is always offered in both extra style selectors", () => {
   })
 })
 
-/** Under Fresh the style cards show only for the kind of title left on Standard. */
-function pickFallbackLayout() {
-  const button = screen.getAllByTestId("layout-target-others").find((b) => b.closest("[hidden]") === null)
-  expect(button, "visible fallback layout button").toBeTruthy()
-  fireEvent.click(button!)
-}
-
 describe("SettingsPanel: Fresh stays staged while the extra sample previews xbs", () => {
   function renderPanel() {
     const p = probe()
@@ -415,13 +267,6 @@ describe("SettingsPanel: Fresh stays staged while the extra sample previews xbs"
     return { ...rendered, ctx: p.ctx }
   }
 
-  function visibleExtraWrap(): HTMLElement {
-    const wraps = screen.getAllByTestId("badge-extra-style-wrap")
-    const hit = wraps.find((w) => !w.hasAttribute("hidden"))
-    expect(hit, "visible extra style card").toBeTruthy()
-    return hit!
-  }
-
   it("Fresh + extra focus/click previews trending + chosen xbs with layout=fresh, no save yet", async () => {
     localStorage.setItem(
       "badgeDefaults",
@@ -433,11 +278,9 @@ describe("SettingsPanel: Fresh stays staged while the extra sample previews xbs"
     })
     const storedAfterMount = storageSnapshot()
     const putsAfterMount = puts.length
-    // Appearance tab owns the standalone extra style card.
-    fireEvent.click(screen.getByRole("tab", { name: "ui.settingsTabBadge" }))
-    pickFallbackLayout()
-    const wrap = visibleExtraWrap()
-    const vetro = extraOption(wrap, "ui.vetro")
+    // The labels page owns the extra style.
+    openSettingsPage("labels")
+    const vetro = styleTile("vetro", EXTRA_STYLE_GROUPS)
     fireEvent.pointerDown(vetro)
     fireEvent.focus(vetro)
     fireEvent.click(vetro)
@@ -452,14 +295,12 @@ describe("SettingsPanel: Fresh stays staged while the extra sample previews xbs"
     expect(params.get("xbs")).toBe("vetro")
     expect(params.get("layout")).toBe("fresh")
     expect(params.get("sash")).toBe([...DEFAULT_SASH_ORDER].filter((b) => b !== "rank").join(","))
-    const chip = screen.getByTestId("defaults-preview-editing")
-    expect(chip.textContent).toContain("ui.titleInfoFamily")
     // Staged session: no PUT and no storage write before the single Save.
     expect(puts.length).toBe(putsAfterMount)
     expect(storageSnapshot()).toBe(storedAfterMount)
     expect(screen.getByTestId("settings-save")).not.toBeDisabled()
     // Repeated change needs no extra click: new xbs, same extra sample.
-    const pill = extraOption(visibleExtraWrap(), "ui.pill")
+    const pill = styleTile("pill", EXTRA_STYLE_GROUPS)
     fireEvent.click(pill)
     await act(async () => {
       await vi.advanceTimersByTimeAsync(600)
@@ -481,18 +322,12 @@ describe("SettingsPanel: Fresh stays staged while the extra sample previews xbs"
     await act(async () => {
       await vi.advanceTimersByTimeAsync(600)
     })
-    fireEvent.click(screen.getByRole("tab", { name: "ui.settingsTabBadge" }))
-    pickFallbackLayout()
-    const wrap = visibleExtraWrap()
-    const bordo = extraOption(wrap, "ui.bordo")
+    openSettingsPage("labels")
+    const bordo = styleTile("bordo", EXTRA_STYLE_GROUPS)
     fireEvent.pointerDown(bordo)
     fireEvent.click(bordo)
     // Switch the preview/edit target to landscape (free navigation, no save).
-    fireEvent.click(
-      within(screen.getByTestId("format-target-selector")).getByRole("button", {
-        name: "ui.posterShapeLandscape",
-      }),
-    )
+    setFormatTarget("landscape")
     await act(async () => {
       await vi.advanceTimersByTimeAsync(600)
     })

@@ -38,6 +38,7 @@ import {
 import { renderWithCtx } from "@/__tests__/test-utils"
 import { resetGuestGuardForTests } from "@/lib/guest-guard"
 import { homeIdForPainted, parseBadgeItemTransforms, ratingSlotItemId } from "@/lib/badge-item-transforms"
+import { openPresetPage } from "@/__tests__/helpers/settings-pages"
 
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: vi.fn(), replace: vi.fn(), back: vi.fn() }),
@@ -169,7 +170,7 @@ function renderPanel() {
   )
   // Fresh open lands on Preferenze (secondary): the staged badge controls and
   // preview live on primary tabs.
-  fireEvent.click(screen.getByRole("tab", { name: "ui.settingsTabPreset" }))
+  openPresetPage()
   return { ctx: () => ctx as unknown as PosterEditorCtx, unmount: rendered.unmount }
 }
 
@@ -200,14 +201,14 @@ async function deliverPreviewImage() {
       for (const xhr of pending) xhr.finish()
     })
     await settle()
-    if (screen.queryByLabelText("ui.defaultsPreviewZoomOpen")) return
+    if (screen.queryAllByLabelText("ui.defaultsPreviewZoomOpen").length > 0) return
   }
-  await screen.findByLabelText("ui.defaultsPreviewZoomOpen")
+  await screen.findAllByLabelText("ui.defaultsPreviewZoomOpen")
 }
 
 async function mountPanel() {
   const panel = renderPanel()
-  await screen.findByTestId("poster-style-apple")
+  await screen.findByTestId("ready-preset-apple")
   // The outer defaults hydrate asynchronously (deterministic factory state
   // first, storage/server second): the draft session must open on the settled
   // truth, otherwise a first click can race the clean rebase.
@@ -219,13 +220,13 @@ async function mountPanel() {
 
 /** Stage a visibly different edit so the draft session is DIRTY. */
 async function stageDirtyDraft() {
-  fireEvent.click(screen.getByTestId("poster-style-apple"))
+  fireEvent.click(screen.getByTestId("ready-preset-apple"))
   await waitFor(() => expect(screen.getByTestId("settings-save")).not.toBeDisabled())
 }
 
 /** Open the enlarged preview editor and switch it to the ITEM target level. */
 async function openItemEditor(itemId: string) {
-  fireEvent.click(await screen.findByLabelText("ui.defaultsPreviewZoomOpen"))
+  fireEvent.click((await screen.findAllByRole("button", { name: "ui.defaultsPreviewZoomOpen" }))[0])
   await screen.findByTestId("defaults-preview-zoom-drag-area")
   fireEvent.click(screen.getByTestId("defaults-preview-target-level-item"))
   return await screen.findByTestId(`badge-item-handle-${itemId}`)

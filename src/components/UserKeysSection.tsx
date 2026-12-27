@@ -2,8 +2,7 @@
 
 import { useCallback, useEffect, useId, useRef, useState } from "react"
 import { toast } from "sonner"
-import { Check, Copy, Eye, EyeOff, KeyRound, Loader2, Power, PowerOff, ShieldCheck } from "lucide-react"
-import { RatingSourceIcon } from "@/components/RatingSourceIcon"
+import { Check, Copy, Eye, EyeOff, Power, PowerOff, ShieldCheck } from "lucide-react"
 import { useT } from "@/lib/contexts/TranslationContext"
 import { copyText } from "@/lib/clipboard"
 import {
@@ -15,6 +14,8 @@ import {
   USER_UNLOCK_EVENT,
 } from "@/lib/user-token"
 import type { UserKeyKind } from "@/lib/user-keys"
+import { KeyLine } from "@/components/settings/KeyLine"
+import { Group, IconButton, Notice } from "@/components/settings/SettingsRows"
 import { DEVICE_KEY_NAMES, clearDeviceKey, writePersonalDeviceKey } from "@/lib/device-keys"
 
 const KINDS: readonly UserKeyKind[] = ["tmdb", "mdblist", "tvdb", "simkl", "fanart", "omdb"]
@@ -32,158 +33,6 @@ function safeGetItem(key: string): string {
   }
 }
 
-/**
- * Riga chiave singola (label + input + occhio + copia): UNICO layout per
- * recovery e kind, così è impossibile che una riga wrappi e l'altra no.
- */
-function KeyRow({
-  label,
-  inputId,
-  logo,
-  badge,
-  value,
-  placeholder,
-  readOnly,
-  onChange,
-  onFocus,
-  show,
-  onToggleShow,
-  showTitle,
-  hideTitle,
-  canCopy,
-  onCopy,
-  copied,
-  copyTitle,
-  canVerify,
-  onVerify,
-  verifying,
-  verified,
-  verifyTitle,
-  canDeactivate,
-  onDeactivate,
-  deactivating,
-  deactivateTitle,
-  isDisabled,
-  activateTitle,
-  disabled,
-}: {
-  label: React.ReactNode
-  /** Input id for the label htmlFor link (accessibility). */
-  inputId?: string
-  /** Non-interactive brand logo rendered left of the input on the same row. */
-  logo?: React.ReactNode
-  badge?: React.ReactNode
-  value: string
-  placeholder?: string
-  readOnly?: boolean
-  onChange?: (v: string) => void
-  onFocus?: (e: React.FocusEvent<HTMLInputElement>) => void
-  show: boolean
-  onToggleShow: () => void
-  showTitle: string
-  hideTitle: string
-  canCopy: boolean
-  onCopy: () => void
-  copied: boolean
-  copyTitle: string
-  canVerify: boolean
-  onVerify: () => void
-  verifying: boolean
-  verified: boolean
-  verifyTitle: string
-  canDeactivate: boolean
-  onDeactivate: () => void
-  deactivating: boolean
-  deactivateTitle: string
-  /** La riga è disattivata: il pulsante diventa Riattiva. */
-  isDisabled: boolean
-  activateTitle: string
-  disabled?: boolean
-}) {
-  return (
-    <div>
-      <div className="flex items-center justify-between mb-1">
-        <label htmlFor={inputId} className="text-[10px] text-muted uppercase tracking-wide">{label}</label>
-        {badge}
-      </div>
-      <div className="flex flex-nowrap gap-2">
-        {logo}
-        <input
-          id={inputId}
-          type={show ? "text" : "password"}
-          readOnly={readOnly}
-          autoComplete="off"
-          value={value}
-          onChange={onChange ? (e) => onChange(e.target.value) : undefined}
-          onFocus={onFocus}
-          placeholder={placeholder}
-          // Server API key (tmdb/mdblist/tvdb/simkl/fanart/omdb): Latin machine
-          // string, LTR in both modes (the eye toggle flips type, never dir).
-          dir="ltr"
-          className="flex-1 min-w-0 w-0 font-mono text-xs py-1.5 px-3 rounded-lg bg-black/40 border border-white/10 text-white placeholder-zinc-600 focus:outline-none focus:border-accent-orange/50"
-        />
-        <button
-          type="button"
-          disabled={!canVerify}
-          onClick={onVerify}
-          title={verifyTitle}
-          aria-label={verifyTitle}
-          className="w-9 h-9 shrink-0 grow-0 basis-auto flex items-center justify-center rounded-lg bg-surface2 hover:bg-zinc-700 text-zinc-400 hover:text-emerald-300 transition disabled:opacity-30 disabled:pointer-events-none cursor-pointer"
-        >
-          {verifying
-            ? <Loader2 className="w-4 h-4 animate-spin" />
-            : verified
-              ? <Check className="w-4 h-4 text-emerald-400" />
-              : <ShieldCheck className="w-4 h-4" />}
-        </button>
-        <button
-          type="button"
-          disabled={disabled}
-          onClick={onToggleShow}
-          title={show ? hideTitle : showTitle}
-          aria-label={show ? hideTitle : showTitle}
-          className="w-9 h-9 shrink-0 grow-0 basis-auto flex items-center justify-center rounded-lg bg-surface2 hover:bg-zinc-700 text-zinc-400 hover:text-zinc-200 transition disabled:opacity-50 cursor-pointer"
-        >
-          {show ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-        </button>
-        <button
-          type="button"
-          disabled={!canCopy}
-          onClick={onCopy}
-          title={copyTitle}
-          aria-label={copyTitle}
-          className="w-9 h-9 shrink-0 grow-0 basis-auto flex items-center justify-center rounded-lg bg-surface2 hover:bg-zinc-700 text-zinc-300 transition disabled:opacity-30 disabled:pointer-events-none cursor-pointer"
-        >
-          {copied ? <Check className="w-4 h-4 text-emerald-400" /> : <Copy className="w-4 h-4" />}
-        </button>
-        <button
-          type="button"
-          disabled={!canDeactivate}
-          onClick={onDeactivate}
-          title={isDisabled ? activateTitle : deactivateTitle}
-          aria-label={isDisabled ? activateTitle : deactivateTitle}
-          className="w-9 h-9 shrink-0 grow-0 basis-auto flex items-center justify-center rounded-lg bg-surface2 hover:bg-zinc-700 text-zinc-400 hover:text-red-300 transition disabled:opacity-30 disabled:pointer-events-none cursor-pointer"
-        >
-          {deactivating
-            ? <Loader2 className="w-4 h-4 animate-spin" />
-            : isDisabled
-              ? <Power className="w-4 h-4" />
-              : <PowerOff className="w-4 h-4" />}
-        </button>
-      </div>
-    </div>
-  )
-}
-
-const SAVED_KEY_MASKS: Record<UserKeyKind, string> = {
-  tmdb: "••••••••••••••••••••••••••••••••", // 32 caratteri (hex TMDB)
-  mdblist: "••••••••••••••••••••••••••••", // 28 caratteri (MDBList)
-  tvdb: "••••••••••••••••••••••••••••••••", // 32 caratteri (TVDB)
-  simkl: "••••••••••••••••••••••••••••••••", // Simkl Client ID
-  fanart: "••••••••••••••••••••••••••••••••", // Fanart.tv Project Key
-  omdb: "••••••••", // 8 caratteri (OMDb)
-}
-
 const KIND_LABELS: Record<UserKeyKind, string> = {
   tmdb: "TMDB",
   mdblist: "MDBList",
@@ -191,26 +40,6 @@ const KIND_LABELS: Record<UserKeyKind, string> = {
   simkl: "Simkl Client ID",
   fanart: "Fanart.tv Project Key",
   omdb: "OMDb",
-}
-
-/**
- * Provider brand logo left of the key input (same row, non-interactive):
- * actual brand SVG asset (same files as RatingSourceIcon), 20px high,
- * centered in a fixed 32px slot so every input starts at the same x (contain). No CSS filter
- * recolor: user art stays untouched. The visible text label above the input
- * keeps the full brand + credential type wording, so no instruction is
- * erased (one field per provider: Project vs Key wording kept); the logo
- * carries the brand tooltip (title) and alt for redundancy.
- */
-function ProviderLogo({ kind, label }: { kind: UserKeyKind; label: string }) {
-  return (
-    <span title={label} className="inline-flex w-8 items-center justify-center self-center shrink-0">
-      <RatingSourceIcon
-        id={kind}
-        className="h-5 w-auto max-w-full object-contain inline-block shrink-0"
-      />
-    </span>
-  )
 }
 
 /**
@@ -225,6 +54,8 @@ function ProviderLogo({ kind, label }: { kind: UserKeyKind; label: string }) {
  */
 export function UserKeysSection() {
   const { t } = useT()
+  // The row whose field is open.
+  const [editing, setEditing] = useState<UserKeyKind | null>(null)
   const idBase = useId()
   const [uuid, setUuid] = useState<string | null>(null)
   const [token, setToken] = useState("")
@@ -564,94 +395,99 @@ export function UserKeysSection() {
   // (unlock modal). Il secret si incolla solo nel modal, mai qui.
   const hasCredential = !!token.trim() || (!!uuid && !!getStoredUserPassword(uuid))
 
+  const saveRow = KINDS.filter((kind) => dirty[kind]).at(-1) ?? editing
   return (
-    <div className="bg-surface/50 border border-surface2/60 rounded-xl p-3.5 space-y-2.5 shadow-sm">
-      <span className="font-semibold text-zinc-200 flex items-center gap-1.5">
-        <KeyRound className="w-3.5 h-3.5 text-accent-orange" />
-        {t("ui.userKeysTitle")}
-      </span>
-      <p className="text-[11px] text-muted leading-relaxed">{t("ui.userKeysDesc")}</p>
-      {(unauthorized || !hasCredential) && (
-        <p className="text-[10px] text-amber-300/90">{t("ui.userKeysTokenHint")}</p>
-      )}
+    <Group title={t("ui.userKeysTitle")} note={t("ui.userKeysDesc")}>
+      {(unauthorized || !hasCredential) && <Notice>{t("ui.userKeysTokenHint")}</Notice>}
       {KINDS.map((kind) => {
-        const isMasked = !!status?.[kind] && !dirty[kind] && !values[kind]
-        const displayValue = isMasked ? (show[kind] ? "" : SAVED_KEY_MASKS[kind]) : values[kind]
-        // Tre stati onesti: verde solo se decifrabile (usabile), ambra se il
-        // bundle esiste ma la cifratura corrente non lo apre (da ridigitare),
-        // grigio se assente. Senza health dal server (vecchie risposte) vale
-        // la presenza storica. La riga disattivata (soft-disable) mostra
-        // "disattivata" anche se il materiale è sano e presente.
-        const ok = healthy ? healthy[kind] : status?.[kind]
-        const broken = !!status?.[kind] && healthy !== null && !healthy[kind]
-        const isDisabledRow = !broken && !!status?.[kind] && !!disabledKeys?.[kind]
+        const label = KIND_LABELS[kind]
+        const saved = !!status?.[kind]
+        const broken = saved && healthy !== null && !healthy[kind]
+        const off = saved && !broken && !!disabledKeys?.[kind]
+        const has = saved || !!values[kind]
+        const open = editing === kind || dirty[kind] || (show[kind] && !!values[kind])
         const rowBusy = verifyingKind === kind || deactivatingKind === kind || revealingKind === kind
         return (
-          <KeyRow
+          <KeyLine
             key={kind}
-            label={KIND_LABELS[kind] || kind}
-            logo={<ProviderLogo kind={kind} label={KIND_LABELS[kind] || kind} />}
+            kind={kind}
+            label={label}
             inputId={`${idBase}-${kind}-key`}
-            badge={
-              status ? (
-                <span className={`text-[10px] font-medium ${ok && !isDisabledRow ? "text-emerald-400" : broken ? "text-amber-400" : isDisabledRow ? "text-zinc-400" : "text-zinc-500"}`}>
-                  {ok && !isDisabledRow ? t("ui.userKeysSet") : broken ? t("ui.userKeysNeedsReset") : isDisabledRow ? t("ui.userKeysDisabled") : t("ui.userKeysUnset")}
-                </span>
-              ) : undefined
-            }
-            value={displayValue}
-            placeholder=""
-            onFocus={(e) => {
-              if (isMasked) {
-                e.currentTarget.select()
-              }
+            saved={saved}
+            state={broken ? t("ui.userKeysNeedsReset") : off ? t("ui.userKeysDisabled") : undefined}
+            open={open}
+            onOpen={() => setEditing(kind)}
+            onCancel={() => {
+              setEditing(null)
+              setShow((prev) => ({ ...prev, [kind]: false }))
+              if (!dirty[kind]) return
+              setValues((prev) => ({ ...prev, [kind]: "" }))
+              setDirty((prev) => ({ ...prev, [kind]: false }))
             }}
+            actions={has && (
+              <>
+                <IconButton
+                  label={`${t(show[kind] ? "ui.hideKey" : "ui.showKey")} ${label}`}
+                  busy={revealingKind === kind}
+                  disabled={revealingKind === kind}
+                  onClick={() => {
+                    if (values[kind] || !saved) toggleShow(kind)
+                    else void ensureValue(kind)
+                  }}
+                >
+                  {show[kind] ? <EyeOff /> : <Eye />}
+                </IconButton>
+                <IconButton
+                  label={`${t("ui.settingsCopy")} ${label}`}
+                  disabled={revealingKind === kind}
+                  onClick={() => {
+                    void (async () => {
+                      const v = values[kind] || (await ensureValue(kind))
+                      if (v) void copyValue(kind, v)
+                    })()
+                  }}
+                >
+                  {copiedKind === kind ? <Check /> : <Copy />}
+                </IconButton>
+                <IconButton
+                  label={`${t("ui.verifyKey")} ${label}`}
+                  busy={verifyingKind === kind}
+                  disabled={rowBusy}
+                  onClick={() => void verifyKey(kind)}
+                >
+                  {verifiedKind === kind ? <Check /> : <ShieldCheck />}
+                </IconButton>
+                <IconButton
+                  label={`${t(off ? "ui.activateKey" : "ui.deactivateKey")} ${label}`}
+                  busy={deactivatingKind === kind}
+                  disabled={rowBusy || !hasCredential}
+                  onClick={() => void toggleKeyEnabled(kind)}
+                >
+                  {off ? <Power /> : <PowerOff />}
+                </IconButton>
+              </>
+            )}
+            value={values[kind]}
+            shown={show[kind]}
+            // An emptied field deletes the saved key on Save: say so while it is empty.
+            placeholder={t(saved && dirty[kind] ? "ui.userKeysUnset" : "ui.instanceKeysPlaceholder")}
             onChange={(v) => {
-              const nextVal = isMasked ? v.replaceAll("•", "") : v
-              setValues((prev) => ({ ...prev, [kind]: nextVal }))
+              setEditing(kind)
+              setValues((prev) => ({ ...prev, [kind]: v }))
               setDirty((prev) => ({ ...prev, [kind]: true }))
             }}
-            show={show[kind]}
-            onToggleShow={() => {
-              // Valore presente: toggle locale. Salvata ma vuota (post
-              // refresh): reveal dal server e mostrala.
-              if (values[kind] || !status?.[kind]) toggleShow(kind)
-              else void ensureValue(kind)
-            }}
-            showTitle={t("ui.showKey")}
-            hideTitle={t("ui.hideKey")}
-            canCopy={(!!values[kind] || !!status?.[kind]) && revealingKind !== kind}
-            onCopy={() => {
-              void (async () => {
-                const v = values[kind] || (await ensureValue(kind))
-                if (v) void copyValue(kind, v)
-              })()
-            }}
-            copied={copiedKind === kind}
-            copyTitle={t("ui.copyUuid")}
-            canVerify={(!!values[kind] || !!status?.[kind]) && !rowBusy}
             onVerify={() => void verifyKey(kind)}
             verifying={verifyingKind === kind}
             verified={verifiedKind === kind}
-            verifyTitle={t("ui.verifyKey")}
-            canDeactivate={(!!status?.[kind] || !!values[kind].trim()) && !rowBusy && hasCredential}
-            onDeactivate={() => void toggleKeyEnabled(kind)}
-            deactivating={deactivatingKind === kind}
-            deactivateTitle={t("ui.deactivateKey")}
-            isDisabled={isDisabledRow}
-            activateTitle={t("ui.activateKey")}
-            disabled={revealingKind === kind}
+            onErase={saved && !(dirty[kind] && !values[kind]) ? () => {
+              setEditing(kind)
+              setValues((prev) => ({ ...prev, [kind]: "" }))
+              setDirty((prev) => ({ ...prev, [kind]: true }))
+            } : undefined}
+            save={saveRow === kind ? { busy, disabled: !hasDirty || busy || !hasCredential, onSave: () => void save().then(() => setEditing(null)) } : undefined}
           />
         )
       })}
-      <button
-        type="button"
-        disabled={!hasDirty || busy || !hasCredential}
-        onClick={() => void save()}
-        className="w-full py-1.5 rounded-lg text-[11px] font-semibold bg-amber-500 text-black hover:bg-amber-400 disabled:opacity-30 disabled:pointer-events-none cursor-pointer"
-      >
-        {busy ? t("ui.saving") : t("ui.save")}
-      </button>
-    </div>
+    </Group>
   )
 }

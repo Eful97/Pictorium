@@ -43,7 +43,7 @@ export type BadgeShapeTarget = "portrait" | "landscape"
 export type { BadgeGeometryFamily, BadgeFamilyMove, BadgeItemMove } from "@/lib/badge-drag-adapter";
 
 /**
- * Scoped badge-default bindings for the Badge tab edit target.
+ * Scoped badge-default bindings for the edit target of the badge pages.
  * Portrait reads/writes the shared flats; landscape reads
  * `land[key] ?? flat` and writes the landscape profile. Absent keys follow
  * the portrait EFFECTIVE value at rest (legacy appearance preserved), but a
@@ -89,49 +89,13 @@ export function useShapeBadgeDefaults(shape: BadgeShapeTarget | undefined) {
     }
     return [value, set] as const
   }
-  return { isLandscape, scoped }
+  /** One value back to its default: the horizontal poster forgets its own and follows. */
+  const restore = <T,>(landKey: keyof LandscapeServerDefaults, setFlat: (v: T) => void, neutral: T) => {
+    if (isLandscape) ed.setLandscape({ [landKey]: undefined } as Partial<LandscapeServerDefaults>)
+    else setFlat(neutral)
+  }
+  return { isLandscape, scoped, restore }
 }
-
-/** Landscape visual keys owned by the Badge tab (reset scope, presets stay out of numerics). */
-export const BADGE_VISUAL_LAND_KEYS = [
-  "globalBadges",
-  "rankingBadges",
-  "badgeGenre",
-  "badgeYear",
-  "badgeGenreShort",
-  "badgeSkipAnimationGenre",
-  "badgeSecondGenre",
-  "badgeRating",
-  "badgeQuality",
-  "customRatings",
-  "separateRatings",
-  "separateRatingsStyle",
-  "badgeStyle",
-  "rankingBadgeStyle",
-  "extraBadgeStyle",
-  "badgeFont",
-  "qualityBadgeStyle",
-  "qualityGroupLayout",
-  "videoFormats",
-  "sashOrder",
-  "networkLogo",
-  "networkLogoPosition",
-  "networkLogoStyle",
-  "logoAnchor",
-  "qualityAnchor",
-  "separateAnchor",
-  "topBadgeAnchor",
-  "extraBadgeAnchor",
-  "bottomAnchor",
-  "networkLogoFollowTitle",
-  "preRelease",
-  "ribbonSide",
-  "ribbonEnabled",
-  "logoAlign",
-  "posterLayout",
-  "posterFreshScope",
-  "posterLayoutOthers",
-] as const satisfies readonly (keyof LandscapeServerDefaults)[]
 
 /** Flat/profile keys owned by each geometry family (reset scope). */
 const FAMILY_TRANSFORM_KEYS: Record<BadgeGeometryFamily, { flat: readonly string[]; land: readonly (keyof LandscapeServerDefaults)[] }> = {

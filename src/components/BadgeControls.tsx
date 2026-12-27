@@ -68,7 +68,7 @@ export function BadgeControls() {
   const [now] = useState(() => Date.now())
   const [sourcesOpen, setSourcesOpen] = useState(false)
   // Sub-tab of the badge panel (transient UI). Inactive panes stay mounted and
-  // hide via CSS (same pattern as BadgeDefaultsSection): no state loss.
+  // hide via CSS: no state loss.
   const [section, setSection] = useState<BadgeSection>("ratings")
   const [editingValue, setEditingValue] = useState<string | null>(null)
   const [editText, setEditText] = useState("")

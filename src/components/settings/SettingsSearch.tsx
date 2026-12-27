@@ -4,12 +4,12 @@ import { useId, useMemo, useRef, useState } from "react"
 import { Search } from "lucide-react"
 import { useT } from "@/lib/contexts/TranslationContext"
 import { SETTINGS_SEARCH_INDEX } from "@/lib/settings-search-index"
-import type { SettingsTabId } from "@/lib/settings-tab"
+import { pageLabel, type SettingsPage } from "@/lib/settings-pages"
 
 const MAX_RESULTS = 8
 
 /**
- * Cerca un controllo per nome e salta alla sua tab.
+ * Cerca un controllo per nome e salta alla sua pagina.
  *
  * Combobox pattern (una sola casella attiva): l'input possiede
  * `aria-activedescendant`, le frecce muovono la voce evidenziata e Enter la
@@ -17,13 +17,11 @@ const MAX_RESULTS = 8
  */
 export function SettingsSearch({
   onPick,
-  tabLabel,
-  isTabAvailable,
+  isPageAvailable,
 }: {
   /** `label` = testo visibile del controllo, per portarlo in vista. */
-  onPick: (tab: SettingsTabId, label: string) => void
-  tabLabel: (tab: SettingsTabId) => string
-  isTabAvailable?: (tab: SettingsTabId) => boolean
+  onPick: (page: SettingsPage, label: string) => void
+  isPageAvailable?: (page: SettingsPage) => boolean
 }) {
   const { t } = useT()
   const listId = useId()
@@ -35,7 +33,7 @@ export function SettingsSearch({
   const results = useMemo(() => {
     if (!q) return []
     const matches = SETTINGS_SEARCH_INDEX
-      .filter((e) => !isTabAvailable || isTabAvailable(e.tab))
+      .filter((e) => !isPageAvailable || isPageAvailable(e.page))
       .map((e) => ({ ...e, label: t(e.key) }))
       .filter((e) => e.label.toLowerCase().includes(q))
     // Prefix matches first (typing "pos" should surface "Posizione" before a
@@ -47,12 +45,12 @@ export function SettingsSearch({
     })
     scored.sort((a, b) => a.rank - b.rank || a.index - b.index)
     return scored.slice(0, MAX_RESULTS)
-  }, [q, t, isTabAvailable])
+  }, [q, t, isPageAvailable])
 
-  const pick = (tab: SettingsTabId, label: string) => {
+  const pick = ({ page, label }: { page: SettingsPage; label: string }) => {
     setQuery("")
     setActiveIndex(0)
-    onPick(tab, label)
+    onPick(page, label)
   }
 
   const showList = q.length > 0
@@ -61,7 +59,7 @@ export function SettingsSearch({
   const activeOptionId = results.length > 0 ? optionId(Math.min(activeIndex, results.length - 1)) : undefined
 
   return (
-    <div className="relative px-3 sm:px-6 lg:px-2 py-1.5 md:[@media(max-height:900px)]:py-0.5 border-b border-white/5" data-testid="settings-search">
+    <div className="relative" data-testid="settings-search">
       <div className="relative">
         <Search className="w-3.5 h-3.5 text-zinc-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" aria-hidden />
         <input
@@ -97,7 +95,7 @@ export function SettingsSearch({
             if (e.key === "Enter") {
               e.preventDefault()
               const target = results[Math.min(activeIndex, results.length - 1)]
-              if (target) pick(target.tab, target.label)
+              if (target) pick(target)
             }
           }}
           placeholder={t("ui.settingsSearchPlaceholder")}
@@ -110,26 +108,26 @@ export function SettingsSearch({
           id={listId}
           role="listbox"
           aria-label={t("ui.settingsSearchPlaceholder")}
-          className="absolute z-20 left-3 right-3 sm:left-6 sm:right-6 lg:left-2 lg:right-2 mt-1 rounded-xl border border-white/10 bg-zinc-900 shadow-xl overflow-hidden"
+          className="absolute z-20 inset-x-0 max-h-[60dvh] overflow-y-auto mt-1 rounded-xl border border-white/10 bg-zinc-900 shadow-xl"
         >
           {results.length === 0 ? (
             <li role="presentation" className="px-3 py-2 text-xs text-zinc-400">{t("ui.settingsSearchEmpty")}</li>
           ) : (
             results.map((r, index) => (
-              <li key={r.key} role="presentation" id={optionId(index)}>
+              <li key={`${r.key}-${r.page}`} role="presentation" id={optionId(index)}>
                 <button
                   type="button"
                   role="option"
                   aria-selected={index === Math.min(activeIndex, results.length - 1)}
                   tabIndex={-1}
                   onMouseEnter={() => setActiveIndex(index)}
-                  onClick={() => pick(r.tab, r.label)}
-                  className={`w-full flex items-center justify-between gap-3 px-3 py-2 text-left text-xs cursor-pointer ${
+                  onClick={() => pick(r)}
+                  className={`w-full flex flex-col gap-0.5 px-3 py-2 text-start text-xs cursor-pointer ${
                     index === Math.min(activeIndex, results.length - 1) ? "bg-white/10" : "hover:bg-white/10"
                   }`}
                 >
                   <span className="text-zinc-100 font-medium truncate">{r.label}</span>
-                  <span className="text-zinc-400 shrink-0">{tabLabel(r.tab)}</span>
+                  <span className="text-zinc-400 shrink-0">{pageLabel(r.page, t)}</span>
                 </button>
               </li>
             ))

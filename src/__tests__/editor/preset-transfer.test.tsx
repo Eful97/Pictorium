@@ -1,6 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest"
 import { act, fireEvent, renderHook, screen } from "@testing-library/react"
-import userEvent from "@testing-library/user-event"
 import { BETTER_POSTER_VISUAL_DEFAULTS } from "@/lib/default-visual-presets"
 import {
   GRADIENT_PRESET_NERO,
@@ -364,69 +363,14 @@ describe("usePresetTransfer", () => {
 })
 
 describe("preset transfer UI", () => {
-  async function openDisclosure() {
-    const toggle = await screen.findByRole("button", { name: /ui\.visualPresetsTitle/ })
-    fireEvent.click(toggle)
-    return toggle
-  }
-
-  it("VisualPresetsSection is closed by default with mounted header count", async () => {
-    mockHttpList([visualEntry("Look")])
-    renderWithCtx(<VisualPresetsSection />)
-    // Load runs at mount so the header count becomes accurate while closed.
-    await screen.findByText("1/20")
-    const toggle = await screen.findByRole("button", { name: /ui\.visualPresetsTitle/ })
-    expect(toggle).toHaveAttribute("aria-expanded", "false")
-    expect(toggle).toHaveAttribute("aria-controls")
-    expect(toggle.className).toContain("min-h-[44px]")
-    // Header count stays mounted while the body is unmounted.
-    expect(toggle.textContent).toContain("1/20")
-    expect(screen.queryByRole("button", { name: "ui.presetFileExportAll" })).not.toBeInTheDocument()
-    expect(screen.queryByRole("button", { name: "ui.presetFileImport" })).not.toBeInTheDocument()
-    expect(screen.queryByText("ui.visualPresetsHint")).not.toBeInTheDocument()
-  })
-
-  it("toggle reopens the body with aria states and all transfer controls", async () => {
-    mockHttpList([visualEntry("Look")])
-    renderWithCtx(<VisualPresetsSection />)
-    const toggle = await screen.findByRole("button", { name: /ui\.visualPresetsTitle/ })
-    const bodyId = toggle.getAttribute("aria-controls")
-    expect(bodyId).toBeTruthy()
-    fireEvent.click(toggle)
-    expect(toggle).toHaveAttribute("aria-expanded", "true")
-    expect(await screen.findByRole("button", { name: "ui.presetFileExportAll" })).toBeInTheDocument()
-    expect(screen.getByRole("button", { name: "ui.presetFileImport" })).toBeInTheDocument()
-    expect(screen.getByRole("button", { name: "ui.presetFileExportOne Look" })).toBeInTheDocument()
-    expect(screen.getByText("ui.visualPresetsHint")).toBeInTheDocument()
-    // aria-controls points at the mounted body.
-    expect(document.getElementById(bodyId!)).not.toBeNull()
-    fireEvent.click(toggle)
-    expect(toggle).toHaveAttribute("aria-expanded", "false")
-    expect(screen.queryByRole("button", { name: "ui.presetFileExportAll" })).not.toBeInTheDocument()
-  })
-
-  it("disclosure toggles via keyboard on the native button", async () => {
-    mockHttpList([visualEntry("Look")])
-    renderWithCtx(<VisualPresetsSection />)
-    const toggle = await screen.findByRole("button", { name: /ui\.visualPresetsTitle/ })
-    expect(toggle.tagName).toBe("BUTTON")
-    toggle.focus()
-    expect(document.activeElement).toBe(toggle)
-    await userEvent.keyboard("{Enter}")
-    expect(toggle).toHaveAttribute("aria-expanded", "true")
-    expect(await screen.findByRole("button", { name: "ui.presetFileExportAll" })).toBeInTheDocument()
-    await userEvent.keyboard(" ")
-    expect(toggle).toHaveAttribute("aria-expanded", "false")
-    expect(screen.queryByRole("button", { name: "ui.presetFileExportAll" })).not.toBeInTheDocument()
-  })
 
   it("VisualPresetsSection shows combined export/import and per-preset download", async () => {
     mockHttpList([visualEntry("Look")])
     renderWithCtx(<VisualPresetsSection />)
-    await openDisclosure()
     expect(await screen.findByRole("button", { name: "ui.presetFileExportAll" })).toBeInTheDocument()
     expect(screen.getByRole("button", { name: "ui.presetFileImport" })).toBeInTheDocument()
-    expect(screen.getByRole("button", { name: "ui.presetFileExportOne Look" })).toBeInTheDocument()
+    fireEvent.click(await screen.findByRole("button", { name: /ui.settingsActionsFor/ }))
+    expect(screen.getByRole("button", { name: "ui.presetFileExportOne" })).toBeInTheDocument()
   })
 
   it("GradientPresetRow shows single/all gradient transfer controls", () => {

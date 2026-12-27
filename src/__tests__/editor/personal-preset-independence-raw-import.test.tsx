@@ -29,6 +29,7 @@ import { buildDefaultsPreviewUrl } from "@/lib/poster-url"
 import { resetGuestGuardForTests } from "@/lib/guest-guard"
 import { __resetAdminTokenForTests } from "@/lib/admin-token"
 import { renderWithCtx } from "@/__tests__/test-utils"
+import { openPresetPage, savedLook } from "@/__tests__/helpers/settings-pages"
 
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: vi.fn(), replace: vi.fn(), back: vi.fn() }),
@@ -273,7 +274,7 @@ function renderPanel() {
   )
   // Fresh open lands on Preferenze (secondary): the gallery + format target
   // used below live on primary tabs.
-  fireEvent.click(screen.getByRole("tab", { name: "ui.settingsTabPreset" }))
+  openPresetPage()
   return { ctx: () => ctx as unknown as PosterEditorCtx, unmount: rendered.unmount }
 }
 
@@ -312,28 +313,25 @@ describe("SettingsPanel imported personal landscape apply (no persist before Sav
       seedStorage({ defaultBadgeStyle: "shadow", defaultAgeBadge: false, landscape: profile })
       const { unmount } = renderPanel()
       fireEvent.click(within(screen.getByTestId("format-target-selector")).getByText("ui.posterShapeLandscape"))
-      fireEvent.click(screen.getByRole("tab", { name: "ui.settingsTabPreset" }))
-      fireEvent.click(within(screen.getByTestId("presets-panel")).getByTestId("visual-presets-toggle"))
-      await screen.findByTitle("ImportedWide")
-      const tile = screen.getByTitle("ImportedWide").closest("button") as HTMLElement
+      openPresetPage()
+      await screen.findByText("ImportedWide")
+      const tile = savedLook("ImportedWide")
       // Snapshot defaults-related storage BEFORE any staged apply.
       const storedBefore = localStorage.getItem("badgeDefaults")
       expect(storedBefore, `seed storage present (${name})`).not.toBeNull()
       // Thumbnail already renders the stored imported look (post-apply identity).
-      const img = tile.querySelector("img")
-      expect(img, `real thumbnail (${name})`).not.toBeNull()
-      const thumbBefore = img?.getAttribute("src") ?? ""
+      const thumbBefore = tile.thumbnail()
       expect(thumbBefore).toContain("/api/poster/")
-      fireEvent.click(tile)
-      expect(tile).toHaveAttribute("aria-pressed", "true")
-      const thumbAfter = (tile.querySelector("img")?.getAttribute("src") ?? "").split("&rv=")[0]
+      tile.apply()
+      expect(tile.inUse()).toBe(true)
+      const thumbAfter = tile.thumbnail().split("&rv=")[0]
       const thumbKey = (src: string) => {
         const p = new URL(src, "http://localhost").searchParams
         p.delete("rv")
         p.delete("rsrc")
         return p.toString()
       }
-      thumbs.push(thumbKey(tile.querySelector("img")?.getAttribute("src") ?? ""))
+      thumbs.push(thumbKey(tile.thumbnail()))
       // No persist before the explicit Save: neither PUT nor localStorage moves.
       expect(puts, `no writes before Save (${name})`).toHaveLength(0)
       expect(localStorage.getItem("badgeDefaults"), `localStorage frozen before Save (${name})`).toBe(storedBefore)

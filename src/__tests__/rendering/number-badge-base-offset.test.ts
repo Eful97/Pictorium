@@ -13,7 +13,7 @@
  *   ripristinano lo stored 0 (= baseline visiva -20) senza toccare altro.
  */
 import { beforeEach, describe, expect, it, vi } from "vitest"
-import { act, fireEvent, screen, within } from "@testing-library/react"
+import { fireEvent, screen, within } from "@testing-library/react"
 import { createElement, type ReactNode } from "react"
 import {
   NUMBER_BADGE_BASE_OFFSET_X,
@@ -23,7 +23,6 @@ import { buildRankingNumberSvg } from "@/lib/badge-svg-shared"
 import { cornerAnchoredLeft, resolveTopBadgeStyle } from "@/lib/poster-service"
 import { buildPreviewUrl, buildDefaultsPreviewUrl } from "@/lib/poster-url"
 import { buildStremioPosterSearchParams } from "@/lib/stremio-poster-params"
-import { TransformPanel } from "@/components/settings/TransformPanel"
 import { TransformControls } from "@/components/TransformControls"
 import { renderWithCtx } from "@/__tests__/test-utils"
 import { usePosterEditor, type PosterEditorCtx } from "@/lib/contexts/PosterEditorContext"
@@ -217,22 +216,6 @@ function renderWithProbe(ui: ReactNode) {
   return { view, ctx: () => ctx as PosterEditorCtx }
 }
 
-function topCard(): HTMLElement {
-  const title = screen.getByText("ui.rankFamily")
-  const card = title.closest("div.rounded-xl")
-  expect(card).not.toBeNull()
-  return card as HTMLElement
-}
-
-/** Landscape profile: all scaleGroups share one outer card — scope to the
- *  title's own group (flex head row -> group div). */
-function topGroup(): HTMLElement {
-  const title = screen.getByText("ui.rankFamily")
-  const headRow = title.closest("div.flex")
-  expect(headRow?.parentElement).not.toBeNull()
-  return headRow!.parentElement as HTMLElement
-}
-
 function xSlider(card: HTMLElement): HTMLInputElement {
   return within(card).getByLabelText("X") as HTMLInputElement
 }
@@ -242,158 +225,7 @@ beforeEach(() => {
   vi.stubGlobal("fetch", vi.fn(async () => ({ ok: true, json: async () => ({}) })))
 })
 
-describe("TransformPanel default X slider (number baseline)", () => {
-  it("reads -20 with no write when number is selected at stored 0", () => {
-    seedDefaults(RANK_NUMBER_DEFAULTS)
-    const { ctx } = renderWithProbe(createElement(TransformPanel, { active: true }))
-    expect(xSlider(topCard()).value).toBe("-20")
-    // Read-only mapping: the stored raw is untouched.
-    expect(ctx().defaultTopBadgeOffsetX).toBe(0)
-  })
-
-  it("shows the raw value for other styles", () => {
-    seedDefaults({ ...RANK_NUMBER_DEFAULTS, defaultRankingBadgeStyle: "corner" })
-    const { ctx } = renderWithProbe(createElement(TransformPanel, { active: true }))
-    expect(xSlider(topCard()).value).toBe("0")
-    expect(ctx().defaultTopBadgeOffsetX).toBe(0)
-  })
-
-  it("slider edit -10 stores adjustment +10 (relative to baseline)", () => {
-    seedDefaults(RANK_NUMBER_DEFAULTS)
-    const { ctx } = renderWithProbe(createElement(TransformPanel, { active: true }))
-    fireEvent.change(xSlider(topCard()), { target: { value: "-10" } })
-    expect(ctx().defaultTopBadgeOffsetX).toBe(10)
-    expect(xSlider(topCard()).value).toBe("-10")
-  })
-
-  it("typed edit -10 stores adjustment +10 via the text field", () => {
-    seedDefaults(RANK_NUMBER_DEFAULTS)
-    const { ctx } = renderWithProbe(createElement(TransformPanel, { active: true }))
-    const card = topCard()
-    fireEvent.click(within(card).getByRole("button", { name: "X: -20px" }))
-    // The open text editor (range inputs also carry the display value, so
-    // scope to the editor field, not getByDisplayValue).
-    const editor = card.querySelector("input.editor-input") as HTMLInputElement | null
-    expect(editor).not.toBeNull()
-    fireEvent.change(editor!, { target: { value: "-10" } })
-    fireEvent.blur(editor!)
-    expect(ctx().defaultTopBadgeOffsetX).toBe(10)
-  })
-
-  it("double-click reset stores 0 (visual baseline -20), other settings intact", () => {
-    seedDefaults({ ...RANK_NUMBER_DEFAULTS, defaultTopBadgeOffsetX: 10, defaultTopBadgeScale: 120 })
-    const { ctx } = renderWithProbe(createElement(TransformPanel, { active: true }))
-    expect(xSlider(topCard()).value).toBe("-10")
-    fireEvent.doubleClick(xSlider(topCard()))
-    expect(ctx().defaultTopBadgeOffsetX).toBe(0)
-    expect(xSlider(topCard()).value).toBe("-20")
-    // Only the X adjustment resets — scale and Y are preserved.
-    expect(ctx().defaultTopBadgeScale).toBe(120)
-    expect(ctx().defaultTopBadgeOffsetY).toBe(0)
-  })
-
-  it("switching styles never rewrites the stored raw adjustment", () => {
-    seedDefaults(RANK_NUMBER_DEFAULTS)
-    const { ctx } = renderWithProbe(createElement(TransformPanel, { active: true }))
-    fireEvent.change(xSlider(topCard()), { target: { value: "-10" } })
-    expect(ctx().defaultTopBadgeOffsetX).toBe(10)
-    act(() => { ctx().setDefaultRankingBadgeStyle("corner") })
-    expect(ctx().defaultTopBadgeOffsetX).toBe(10)
-    expect(xSlider(topCard()).value).toBe("10")
-    act(() => { ctx().setDefaultRankingBadgeStyle("number") })
-    expect(ctx().defaultTopBadgeOffsetX).toBe(10)
-    expect(xSlider(topCard()).value).toBe("-10")
-  })
-})
-
 describe("LandscapeDefaultsSection top X slider (number baseline)", () => {
-  function renderLandscape() {
-    return renderWithProbe(
-      createElement(TransformPanel, {
-        active: true,
-        previewShape: "landscape",
-        onPreviewShapeChange: () => {},
-      }),
-    )
-  }
-
-  it("reads -20 from the flat at empty override, edit writes the override adjustment", () => {
-    seedDefaults({ ...RANK_NUMBER_DEFAULTS, landscape: {} })
-    const { ctx } = renderWithProbe(
-      createElement(TransformPanel, {
-        active: true,
-        previewShape: "landscape",
-        onPreviewShapeChange: () => {},
-      }),
-    )
-    expect(xSlider(topGroup()).value).toBe("-20")
-    expect(ctx().landscape.topBadgeOffsetX).toBeUndefined()
-    fireEvent.change(xSlider(topGroup()), { target: { value: "-10" } })
-    expect(ctx().landscape.topBadgeOffsetX).toBe(10)
-    // The flat is never touched by the landscape edit.
-    expect(ctx().defaultTopBadgeOffsetX).toBe(0)
-  })
-
-  it("double-click clears the override (follows the flat), other overrides intact", () => {
-    seedDefaults({
-      ...RANK_NUMBER_DEFAULTS,
-      landscape: { topBadgeOffsetX: 10, topBadgeScale: 130 },
-    })
-    const { ctx } = renderLandscape()
-    expect(xSlider(topGroup()).value).toBe("-10")
-    fireEvent.doubleClick(xSlider(topGroup()))
-    expect(ctx().landscape.topBadgeOffsetX).toBeUndefined()
-    expect(xSlider(topGroup()).value).toBe("-20")
-    expect(ctx().landscape.topBadgeScale).toBe(130)
-    expect(ctx().defaultTopBadgeOffsetX).toBe(0)
-  })
-
-  it("flat ribbon + land number: baseline follows the ACTIVE (landscape) style", () => {
-    seedDefaults({
-      ...RANK_NUMBER_DEFAULTS,
-      defaultRankingBadgeStyle: "netflix",
-      landscape: { rankingBadgeStyle: "number" },
-    })
-    const { ctx } = renderLandscape()
-    // Land style is number -> effective -20, even though the flat is a ribbon.
-    expect(xSlider(topGroup()).value).toBe("-20")
-    expect(ctx().landscape.topBadgeOffsetX).toBeUndefined()
-    fireEvent.change(xSlider(topGroup()), { target: { value: "-10" } })
-    // Stored as the land-only adjustment; flat style and flat X untouched.
-    expect(ctx().landscape.topBadgeOffsetX).toBe(10)
-    expect(ctx().defaultTopBadgeOffsetX).toBe(0)
-    expect(ctx().defaultRankingBadgeStyle).toBe("netflix")
-  })
-
-  it("flat number + land pill: no baseline on the landscape target", () => {
-    seedDefaults({
-      ...RANK_NUMBER_DEFAULTS,
-      landscape: { rankingBadgeStyle: "pill" },
-    })
-    const { ctx } = renderLandscape()
-    // Land style is pill -> raw stored value, no baseline.
-    expect(xSlider(topGroup()).value).toBe("0")
-    fireEvent.change(xSlider(topGroup()), { target: { value: "10" } })
-    expect(ctx().landscape.topBadgeOffsetX).toBe(10)
-    expect(xSlider(topGroup()).value).toBe("10")
-    expect(ctx().defaultTopBadgeOffsetX).toBe(0)
-  })
-
-  it("cleared override follows the inherited flat (style and adjustment)", () => {
-    seedDefaults({
-      ...RANK_NUMBER_DEFAULTS,
-      defaultTopBadgeOffsetX: 5,
-      landscape: { topBadgeOffsetX: 10 },
-    })
-    const { ctx } = renderLandscape()
-    // Land override active (flat style number is inherited -> 10 - 20).
-    expect(xSlider(topGroup()).value).toBe("-10")
-    fireEvent.doubleClick(xSlider(topGroup()))
-    // Override cleared: landscape inherits flat number + stored 5 -> -15.
-    expect(ctx().landscape.topBadgeOffsetX).toBeUndefined()
-    expect(xSlider(topGroup()).value).toBe("-15")
-    expect(ctx().defaultTopBadgeOffsetX).toBe(5)
-  })
 
   it("defaults preview URLs carry the raw per-shape tox (no baked baseline)", () => {
     const portrait = new URL(

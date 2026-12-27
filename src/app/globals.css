@@ -282,21 +282,14 @@ input[type="range"]::-moz-range-thumb:active {
   margin-inline: auto;
 }
 
-/* Da lg in su, SOLO mentre il dialog settings desktop è aperto, il toast
-   bottom-right scavalca il footer del dialog (Save/Sincronizzato) anche
-   durante la corsa d'ingresso: il pannello desktop è h-[88dvh] centrato →
-   margine inferiore 6dvh; il centro del Save sta a ~78px dal fondo pannello
-   (py-3 + h-11), la pillola standard è alta 44px e l'ingresso sonner viaggia
-   di un'altezza toast da sotto. 6dvh + 86px tiene il volo d'ingresso sopra il
-   centro del Save e la sosta 28px sopra il footer a ogni altezza viewport.
-   Lo scope `body:has(.settings-dialog-panel)` (il pannello esiste nel DOM
-   solo a settings aperte, solo nel layout desktop) riporta il toast ordinario
-   a settings chiuse al default sonner vicino al bordo (--offset-bottom, 24px:
-   ingresso dal bordo, non a mezz'aria). !important vince sulla var inline di
-   sonner. Sotto lg il toaster è top-center: regola inerte su mobile. */
+/* Da lg in su, SOLO mentre le impostazioni sono aperte, il toast bottom-right
+   sta sopra la barra Salva. La finestra è alta min(860px, 94dvh) e centrata:
+   il margine sotto è metà del resto, la barra occupa circa 49px. A impostazioni
+   chiuse vale il default di sonner; sotto lg il toaster è in alto.
+   !important vince sulla var inline di sonner. */
 @media (min-width: 1024px) {
-  body:has(.settings-dialog-panel) [data-sonner-toaster][data-y-position="bottom"] {
-    --offset-bottom: calc(6dvh + 86px) !important;
+  body:has(.settings-shell) [data-sonner-toaster][data-y-position="bottom"] {
+    --offset-bottom: calc((100dvh - min(860px, 94dvh)) / 2 + 61px) !important;
   }
 }
 
@@ -738,7 +731,62 @@ input[type="range"]::-moz-range-thumb:active {
   box-shadow: inset 0 1px 0 rgba(255,255,255,0.15);
 }
 
+/* Palco delle nuove impostazioni: scuro in tutti e due i temi, quindi i
+   colori del tema chiaro qui tornano quelli scuri. */
+.settings-stage {
+  color-scheme: dark;
+  --fg: #f4efe8;
+  --surface: #221f1b;
+  --surface2: #2e2a25;
+  --border: #3a352f;
+  --muted: #b5aca1;
+  --accent-orange: #f0774a;
+  --color-zinc-100: #f4efe8;
+  --color-zinc-200: #e8e2d9;
+  --color-zinc-300: #d5cdc2;
+  --color-zinc-400: #b5aca1;
+  --color-zinc-500: #9a9187;
+  --color-zinc-900: #221f1b;
+  --color-red-300: #fca5a5;
+}
+.settings-stage .search-shell {
+  background: #141210 !important;
+  border-color: #3a352f !important;
+  box-shadow: none !important;
+}
+.settings-stage [class*="text-amber"],
+.settings-stage [class*="text-yellow"] { color: #fbbf24 !important; }
+.settings-stage input {
+  background: transparent !important;
+  border-color: #3a352f !important;
+  color: #f4efe8 !important;
+}
+/* Tablet: comandi a sinistra e poster a destra, per tutta l'altezza. */
+@media (min-width: 768px) and (max-width: 1023.98px) {
+  .settings-stage[data-with-poster] {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 290px;
+    grid-template-rows: auto auto auto auto 1fr;
+    align-items: start;
+    column-gap: 24px;
+  }
+  .settings-stage[data-with-poster="wide"] { grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr); }
+  .settings-stage[data-with-poster] > * { grid-column: 1; }
+  .settings-stage[data-with-poster] > :first-child { grid-column: 1 / -1; }
+  .settings-stage[data-with-poster] > [data-stage-poster] { grid-column: 2; grid-row: 2 / -1; align-self: stretch; }
+}
 /* Impostazioni globali e "Crea il tuo preset": sempre arancione, mai tinta dinamica del poster. */
+/* Testo arancione e secondario su fondo beige o grigio: tinta più marcata, contrasto almeno 4,5:1. */
+.settings-shell .bg-surface2.text-accent-orange,
+.settings-shell .bg-surface2 .text-accent-orange { color: #f0774a; }
+[data-theme="light"] .settings-shell .bg-surface2.text-accent-orange,
+[data-theme="light"] .settings-shell .bg-surface2 .text-accent-orange { color: #a03914; }
+[data-theme="light"] .settings-shell label.bg-surface2.text-muted,
+[data-theme="light"] .settings-shell .bg-surface2 .text-muted { color: #645c53; }
+@media (prefers-reduced-motion: reduce) {
+  .settings-shell,
+  .settings-shell * { transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
+}
 .settings-panel,
 .preset-wizard {
   --color-accent: var(--color-accent-orange);
@@ -3106,7 +3154,7 @@ button.status-version:hover {
   color: var(--color-foreground) !important;
   text-shadow: none !important;
 }
-[data-theme="light"] :is(.settings-dialog-panel, .settings-dialog-header, .settings-dialog-footer, .status-strip) {
+[data-theme="light"] .status-strip {
   background: var(--color-surface);
   border-color: var(--color-border-subtle);
   box-shadow: 0 8px 24px rgba(37,35,33,0.08);
@@ -3276,3 +3324,16 @@ html.light button:has(> .badge-style-preview):not([class*="bg-accent-orange"]):h
 @media (prefers-reduced-motion: reduce) {
   .nav-pill-animate { transition: opacity 180ms ease; }
 }
+
+/* Poster fonts for the badge drawings in the settings: the files the server
+   renders with. Own names, so no other text of the app changes; the browser
+   downloads a file only when a drawing uses it. */
+@font-face { font-family: "Poster Inter"; font-weight: 400; font-display: swap; src: url("../assets/fonts/Inter-Regular.ttf") format("truetype"); }
+@font-face { font-family: "Poster Inter"; font-weight: 700; font-display: swap; src: url("../assets/fonts/Inter-Bold.ttf") format("truetype"); }
+@font-face { font-family: "Poster Inter"; font-weight: 900; font-display: swap; src: url("../assets/fonts/Inter-Black.ttf") format("truetype"); }
+@font-face { font-family: "Poster Barlow Condensed"; font-weight: 400; font-display: swap; src: url("../assets/fonts/BarlowCondensed-Regular.ttf") format("truetype"); }
+@font-face { font-family: "Poster Barlow Condensed"; font-weight: 700; font-display: swap; src: url("../assets/fonts/BarlowCondensed-Bold.ttf") format("truetype"); }
+@font-face { font-family: "Poster Barlow Condensed"; font-weight: 900; font-display: swap; src: url("../assets/fonts/BarlowCondensed-Black.ttf") format("truetype"); }
+@font-face { font-family: "Poster Oswald"; font-weight: 400; font-display: swap; src: url("../assets/fonts/Oswald-Regular.ttf") format("truetype"); }
+@font-face { font-family: "Poster Oswald"; font-weight: 600; font-display: swap; src: url("../assets/fonts/Oswald-SemiBold.ttf") format("truetype"); }
+@font-face { font-family: "Poster Oswald"; font-weight: 700; font-display: swap; src: url("../assets/fonts/Oswald-Bold.ttf") format("truetype"); }

@@ -67,7 +67,7 @@ export function clampThumbnailBadgeScale(raw: number): number {
  * `circle` = round variant of `score`: same bucket colour + score, no logo).
  */
 import { THUMBNAIL_BADGE_STYLES } from "@/lib/badge-styles"
-export { THUMBNAIL_BADGE_STYLES, THUMBNAIL_BADGE_STYLES_GROUPS } from "@/lib/badge-styles"
+export { THUMBNAIL_BADGE_STYLES } from "@/lib/badge-styles"
 export const DEFAULT_THUMBNAIL_BADGE_STYLE: ThumbnailBadgeStyle = "pill"
 
 export function sanitizeThumbnailBadgeStyle(raw: unknown): ThumbnailBadgeStyle {

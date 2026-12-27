@@ -3,14 +3,14 @@
  * Fresh/Card have a fixed appearance and hide the genre badge by renderer
  * contract, so they must never be restyled. Interacting with the
  * genre/rating badge-style selector (pointer or keyboard) shows a
- * standard-layout preview sample where `bs`/`bfont` changes are visible,
+ * title outside the rankings, whose Standard layout is where `bs`/`bfont` changes are visible,
  * without changing the configured/saved Fresh layout. Rank/auto return to
  * the configured Fresh layout. Delivery stays Fresh after Save.
  * URLs via the real builders only (`buildDefaultsPreviewUrl`,
  * `buildStremioPosterUrl`); no renderer changes; no new public params.
  */
 import { beforeEach, describe, expect, it, vi } from "vitest"
-import { act, fireEvent, screen, within } from "@testing-library/react"
+import { act, fireEvent, screen } from "@testing-library/react"
 import { createElement } from "react"
 import { SettingsPanel } from "@/components/SettingsPanel"
 import { buildDefaultsPreviewUrl } from "@/lib/poster-url"
@@ -19,6 +19,8 @@ import { DEFAULT_SASH_ORDER } from "@/lib/badge-priority"
 import { renderWithCtx } from "@/__tests__/test-utils"
 import { resetGuestGuardForTests } from "@/lib/guest-guard"
 import { __resetAdminTokenForTests } from "@/lib/admin-token"
+import { openPresetPage, openSettingsPage, setFormatTarget, styleTile } from "@/__tests__/helpers/settings-pages"
+import { GENRE_STYLE_GROUPS } from "@/lib/badge-style-groups"
 
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: vi.fn(), replace: vi.fn(), back: vi.fn() }),
@@ -101,48 +103,8 @@ function renderPanel() {
   )
   // Fresh open lands on Preferenze (secondary): open Preset so the primary
   // controls (format target, preview, badge defaults) are available.
-  fireEvent.click(screen.getByRole("tab", { name: "ui.settingsTabPreset" }))
+  openPresetPage()
   return view
-}
-
-/** Under Fresh the style cards show only for the kind of title left on Standard. */
-function pickFallbackLayout() {
-  const button = screen.getAllByTestId("layout-target-others").find((b) => b.closest("[hidden]") === null)
-  expect(button, "visible fallback layout button").toBeTruthy()
-  fireEvent.click(button!)
-}
-
-function openBadgeTab() {
-  fireEvent.click(screen.getByRole("tab", { name: "ui.settingsTabBadge" }))
-  pickFallbackLayout()
-}
-
-/** Visible genre-style card (the three five-tab instances stay mounted; the
- *  active tabpanel has no `hidden` ancestor). */
-function visibleGenreWrap(): HTMLElement {
-  const wraps = screen.getAllByTestId("badge-genre-style-wrap")
-  const hit = wraps.find((w) => !w.hasAttribute("hidden") && w.closest("[hidden]") === null)
-  expect(hit, "visible genre style card").toBeTruthy()
-  return hit!
-}
-
-/** Two-level genre picker: a member lives in its family's variants row, so pick the family tile first when needed. */
-const GENRE_FAMILY: Record<string, string> = {
-  "ui.shadow": "ui.styleGroupText", "ui.minimal": "ui.styleGroupText", "ui.ink": "ui.styleGroupText", "ui.editoriale": "ui.styleGroupText",
-  "ui.pill": "ui.styleGroupPill", "ui.colored": "ui.styleGroupPill", "ui.tinta": "ui.styleGroupPill", "ui.split": "ui.styleGroupPill",
-  "ui.bordo": "ui.styleGroupFrame", "ui.vetro": "ui.styleGroupFrame", "ui.sfumato": "ui.styleGroupFrame",
-}
-function genreOption(wrap: HTMLElement, labelKey: string): HTMLElement {
-  // Family tiles are buttons, the variants row chips are radios.
-  const find = () => [...within(wrap).getAllByRole("button"), ...within(wrap).queryAllByRole("radio")].find((b) => b.textContent?.includes(labelKey))
-  let hit = find()
-  if (!hit && GENRE_FAMILY[labelKey]) {
-    const tile = within(wrap).getAllByRole("button").find((b) => b.textContent?.includes(GENRE_FAMILY[labelKey]))
-    if (tile) fireEvent.click(tile)
-    hit = find()
-  }
-  expect(hit, `genre option ${labelKey}`).toBeTruthy()
-  return hit!
 }
 
 async function settle() {
@@ -202,6 +164,12 @@ describe("builder: genre family forces a preview-only standard layout", () => {
 })
 
 // Full panel renders: about 2s on a normal CI runner, past the 5s default on a slow one.
+/** A title outside the rankings, painted by the Standard layout configured for those. */
+function expectStandardSample(params: URLSearchParams) {
+  expect(params.get("sash")?.split(",")).not.toContain("rank")
+  expect(params.get("layoutOthers")).toBe("standard")
+}
+
 describe("SettingsPanel: Fresh genre-style interaction previews standard, stages nothing", { timeout: 15_000 }, () => {
   it("pointer click on genre style previews layout=standard + chosen bs, no save, Save keeps fresh delivery", async () => {
     localStorage.setItem(
@@ -219,21 +187,20 @@ describe("SettingsPanel: Fresh genre-style interaction previews standard, stages
     const storedAfterMount = storageSnapshot()
     const putsAfterMount = puts.length
 
-    openBadgeTab()
-    // Free tab navigation: moving between tabs never saves.
-    fireEvent.click(screen.getByRole("tab", { name: "ui.settingsTabInformation" }))
-    fireEvent.click(screen.getByRole("tab", { name: "ui.settingsTabBadge" }))
+    openSettingsPage("genre")
+    // Free navigation: moving between pages never saves.
+    openSettingsPage("title")
+    openSettingsPage("genre")
     expect(puts.length).toBe(putsAfterMount)
     expect(storageSnapshot()).toBe(storedAfterMount)
 
-    const wrap = visibleGenreWrap()
-    const pill = genreOption(wrap, "ui.pill")
+    const pill = styleTile("pill", GENRE_STYLE_GROUPS)
     fireEvent.pointerDown(pill)
     fireEvent.click(pill)
     await settle()
 
     const params = lastPreviewUrl()
-    expect(params.get("layout")).toBe("standard")
+    expectStandardSample(params)
     expect(params.get("bs")).toBe("pill")
     // No PUT and no storage write before the single Save.
     expect(puts.length).toBe(putsAfterMount)
@@ -241,32 +208,27 @@ describe("SettingsPanel: Fresh genre-style interaction previews standard, stages
     expect(screen.getByTestId("settings-save")).not.toBeDisabled()
 
     // Repeated clicks work: new bs, same preview-only standard sample.
-    const bar = genreOption(visibleGenreWrap(), "ui.bar")
+    const bar = styleTile("bar", GENRE_STYLE_GROUPS)
     fireEvent.pointerDown(bar)
     fireEvent.click(bar)
     await settle()
     const again = lastPreviewUrl()
-    expect(again.get("layout")).toBe("standard")
+    expectStandardSample(again)
     expect(again.get("bs")).toBe("bar")
     expect(puts.length).toBe(putsAfterMount)
     expect(storageSnapshot()).toBe(storedAfterMount)
 
-    // Rank/auto return shows the configured Fresh layout again (draft intact).
-    const rankCard = document.querySelector('[data-preview-family="rank"]')
-    expect(rankCard, "rank family card").toBeTruthy()
-    fireEvent.pointerDown(rankCard!)
-    await settle()
-    expect(lastPreviewUrl().get("layout")).toBe("fresh")
-    const reset = screen.getByTestId("defaults-preview-reset-family")
-    fireEvent.click(reset)
+    // The ranking page shows the configured Fresh layout again (draft intact).
+    openSettingsPage("ranking")
+    fireEvent.click(screen.getByTestId("defaults-preview-rank-state-with"))
     await settle()
     expect(lastPreviewUrl().get("layout")).toBe("fresh")
     expect(puts.length).toBe(putsAfterMount)
 
-    pickFallbackLayout()
+    openSettingsPage("genre")
     // Re-select bar so the explicit Save carries a changed style.
-    fireEvent.pointerDown(genreOption(visibleGenreWrap(), "ui.bar"))
-    fireEvent.click(genreOption(visibleGenreWrap(), "ui.bar"))
+    fireEvent.pointerDown(styleTile("bar", GENRE_STYLE_GROUPS))
+    fireEvent.click(styleTile("bar", GENRE_STYLE_GROUPS))
     await settle()
     expect(lastPreviewUrl().get("bs")).toBe("bar")
     fireEvent.click(screen.getByTestId("settings-save"))
@@ -306,14 +268,13 @@ describe("SettingsPanel: Fresh genre-style interaction previews standard, stages
     expect(lastPreviewUrl().get("layout")).toBe("fresh")
     const storedAfterMount = storageSnapshot()
 
-    openBadgeTab()
-    const wrap = visibleGenreWrap()
-    const vetro = genreOption(wrap, "ui.vetro")
+    openSettingsPage("genre")
+    const vetro = styleTile("vetro", GENRE_STYLE_GROUPS)
     vetro.focus()
     fireEvent.focus(vetro)
     // Focus alone only switches the preview family (staged value untouched).
     await settle()
-    expect(lastPreviewUrl().get("layout")).toBe("standard")
+    expectStandardSample(lastPreviewUrl())
     expect(document.activeElement).toBe(vetro)
     expect(localStorage.getItem("badgeDefaults") !== null).toBe(true)
     expect(storageSnapshot()).toBe(storedAfterMount)
@@ -321,7 +282,7 @@ describe("SettingsPanel: Fresh genre-style interaction previews standard, stages
     fireEvent.click(vetro)
     await settle()
     const params = lastPreviewUrl()
-    expect(params.get("layout")).toBe("standard")
+    expectStandardSample(params)
     expect(params.get("bs")).toBe("vetro")
     expect(puts.length).toBe(0)
     expect(storageSnapshot()).toBe(storedAfterMount)
@@ -338,25 +299,21 @@ describe("SettingsPanel: Fresh genre-style interaction previews standard, stages
     )
     renderPanel()
     await settle()
-    openBadgeTab()
-    fireEvent.click(
-      within(screen.getByTestId("format-target-selector")).getByRole("button", {
-        name: "ui.posterShapeLandscape",
-      }),
-    )
+    openSettingsPage("genre")
+    setFormatTarget("landscape")
     await settle()
-    const wrap = visibleGenreWrap()
-    const pill = genreOption(wrap, "ui.pill")
+    const pill = styleTile("pill", GENRE_STYLE_GROUPS)
     fireEvent.pointerDown(pill)
     fireEvent.click(pill)
     await settle()
     const params = lastPreviewUrl()
     expect(params.get("shape")).toBe("landscape")
-    expect(params.get("layout")).toBe("standard")
+    expectStandardSample(params)
     expect(params.get("bs")).toBe("pill")
     expect(puts.length).toBe(0)
-    // Back to auto: the landscape preview returns to the configured fresh.
-    fireEvent.click(screen.getByTestId("defaults-preview-reset-family"))
+    // Back on the ranking page the landscape preview shows the configured fresh.
+    openSettingsPage("ranking")
+    fireEvent.click(screen.getByTestId("defaults-preview-rank-state-with"))
     await settle()
     expect(lastPreviewUrl().get("layout")).toBe("fresh")
     expect(puts.length).toBe(0)
@@ -374,13 +331,12 @@ describe("SettingsPanel: Fresh genre-style interaction previews standard, stages
     renderPanel()
     await settle()
     expect(lastPreviewUrl().get("layout")).toBe("nuvio")
-    openBadgeTab()
-    const wrap = visibleGenreWrap()
-    fireEvent.pointerDown(genreOption(wrap, "ui.pill"))
-    fireEvent.click(genreOption(wrap, "ui.pill"))
+    openSettingsPage("genre")
+    fireEvent.pointerDown(styleTile("pill", GENRE_STYLE_GROUPS))
+    fireEvent.click(styleTile("pill", GENRE_STYLE_GROUPS))
     await settle()
     const params = lastPreviewUrl()
-    expect(params.get("layout")).toBe("standard")
+    expectStandardSample(params)
     expect(params.get("bs")).toBe("pill")
     expect(puts.length).toBe(0)
     fireEvent.click(screen.getByTestId("settings-save"))

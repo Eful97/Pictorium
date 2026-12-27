@@ -18,19 +18,19 @@
  *   presets, Essential/Ratings and Apple/BetterPoster/Glass are unaffected.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
-import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react"
+import { cleanup, fireEvent, screen, within } from "@testing-library/react"
 import { createElement } from "react"
 import { SettingsPanel } from "@/components/SettingsPanel"
-import { BadgeDefaultsSection } from "@/components/settings/BadgeDefaultsSection"
 import { usePosterEditor, type PosterEditorCtx } from "@/lib/contexts/PosterEditorContext"
 import { DEFAULT_SASH_ORDER } from "@/lib/badge-priority"
 import { DEFAULT_BADGE_FONT, DEFAULT_QUALITY_BADGE_STYLE, DEFAULT_SEPARATE_RATINGS_STYLE } from "@/lib/badge-styles"
 import { KNOWN_VIDEO_FORMATS } from "@/lib/av-specs"
-import { QUICK_BADGE_PATCHES, isFullQuickLook, quickLookDesired, withReadyPresetExtraStyleReset } from "@/lib/quick-visual-presets"
+import { QUICK_BADGE_PATCHES, isFullQuickLook, withReadyPresetExtraStyleReset } from "@/lib/quick-visual-presets"
 import { resetGuestGuardForTests } from "@/lib/guest-guard"
 import { __resetAdminTokenForTests } from "@/lib/admin-token"
 import { renderWithCtx } from "@/__tests__/test-utils"
 import { openQuickLooks } from "@/__tests__/helpers/open-quick-looks"
+import { openPresetPage } from "@/__tests__/helpers/settings-pages"
 
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: vi.fn(), replace: vi.fn(), back: vi.fn() }),
@@ -266,12 +266,12 @@ function renderPanel() {
   )
   // Fresh open lands on Preferenze (secondary): the gallery + format target
   // used below live on primary tabs.
-  fireEvent.click(screen.getByRole("tab", { name: "ui.settingsTabPreset" }))
+  openPresetPage()
   return { ctx: () => ctx as unknown as PosterEditorCtx, unmount: rendered.unmount }
 }
 
 function fullThumb(): string {
-  const btn = screen.getByTestId("poster-style-full")
+  const btn = screen.getByTestId("ready-preset-full")
   openQuickLooks()
   const img = btn.querySelector("img")
   expect(img, "real Full thumbnail").not.toBeNull()
@@ -299,7 +299,7 @@ function snapshotIdentity(record: Record<string, unknown>): string {
 }
 
 function openPresetTab() {
-  fireEvent.click(screen.getByRole("tab", { name: "ui.settingsTabPreset" }))
+  openPresetPage()
 }
 
 function switchEditTargetToLandscape() {
@@ -389,17 +389,17 @@ describe("portrait: every seed stages the identical Full look", () => {
     vi.useRealTimers()
     PORTRAIT_SEEDS.find((s) => s.name === name)!.seed()
     renderPanel()
-    await screen.findByTestId("poster-style-full")
+    await screen.findByTestId("ready-preset-full")
     const thumbBefore = thumbIdentity(fullThumb())
     // A tuned seed never claims Full before the click (subset is not enough).
-    expect(screen.getByTestId("poster-style-full")).toHaveAttribute("aria-pressed", "false")
-    fireEvent.click(screen.getByTestId("poster-style-full"))
-    expect(screen.getByTestId("poster-style-full")).toHaveAttribute("aria-pressed", "true")
+    expect(screen.getByTestId("ready-preset-full")).toHaveAttribute("aria-pressed", "false")
+    fireEvent.click(screen.getByTestId("ready-preset-full"))
+    expect(screen.getByTestId("ready-preset-full")).toHaveAttribute("aria-pressed", "true")
     // The Full thumb is the canonical look itself: the click cannot move it.
     expect(thumbIdentity(fullThumb())).toBe(thumbBefore)
     // Repeated clicks are idempotent: still staged, still no writes.
-    fireEvent.click(screen.getByTestId("poster-style-full"))
-    expect(screen.getByTestId("poster-style-full")).toHaveAttribute("aria-pressed", "true")
+    fireEvent.click(screen.getByTestId("ready-preset-full"))
+    expect(screen.getByTestId("ready-preset-full")).toHaveAttribute("aria-pressed", "true")
     expect(thumbIdentity(fullThumb())).toBe(thumbBefore)
     expect(puts).toHaveLength(0)
     openPresetTab()
@@ -458,9 +458,9 @@ describe("portrait: every seed stages the identical Full look", () => {
       puts = []
       seed()
       const { unmount } = renderPanel()
-      await screen.findByTestId("poster-style-full")
+      await screen.findByTestId("ready-preset-full")
       thumbs.push(thumbIdentity(fullThumb()))
-      fireEvent.click(screen.getByTestId("poster-style-full"))
+      fireEvent.click(screen.getByTestId("ready-preset-full"))
       openPresetTab()
       fireEvent.click(screen.getByTestId("settings-save"))
       await screen.findByText("ui.synced")
@@ -536,16 +536,16 @@ describe("landscape: every seed stages the identical Full profile", () => {
       puts = []
       seedLandscape(profile, flats)
       const { unmount } = renderPanel()
-      await screen.findByTestId("poster-style-full")
+      await screen.findByTestId("ready-preset-full")
       switchEditTargetToLandscape()
-      await screen.findByTestId("poster-style-full")
+      await screen.findByTestId("ready-preset-full")
       if (thumbs.length === 0) {
         // A tuned profile never claims Full before the click.
-        expect(screen.getByTestId("poster-style-full")).toHaveAttribute("aria-pressed", "false")
+        expect(screen.getByTestId("ready-preset-full")).toHaveAttribute("aria-pressed", "false")
       }
       thumbs.push(thumbIdentity(fullThumb()))
-      fireEvent.click(screen.getByTestId("poster-style-full"))
-      expect(screen.getByTestId("poster-style-full")).toHaveAttribute("aria-pressed", "true")
+      fireEvent.click(screen.getByTestId("ready-preset-full"))
+      expect(screen.getByTestId("ready-preset-full")).toHaveAttribute("aria-pressed", "true")
       expect(thumbIdentity(fullThumb()), "Full thumb stable across the click").toBe(thumbs[thumbs.length - 1])
       expect(puts).toHaveLength(0)
       openPresetTab()
@@ -574,71 +574,5 @@ describe("landscape: every seed stages the identical Full profile", () => {
     }
     expect(new Set(thumbs).size).toBe(1)
     expect(snapshotIdentity(profiles["apple-profile"])).toBe(snapshotIdentity(profiles["card-profile"]))
-  })
-})
-
-describe("legacy standalone path stages the same canonical Full", () => {
-  function renderBadge() {
-    let ctx: PosterEditorCtx | null = null
-    function Probe() {
-      ctx = usePosterEditor()
-      return null
-    }
-    renderWithCtx(
-      createElement("div", null, createElement(BadgeDefaultsSection, { active: true, shape: "portrait" }), createElement(Probe)),
-    )
-    return { ctx: () => ctx as unknown as PosterEditorCtx }
-  }
-
-  it("tuned seed -> Full pins the canonical recipe, Essential stays partial", async () => {
-    vi.useRealTimers()
-    seedCardTuned()
-    const { ctx } = renderBadge()
-    await screen.findByTestId("poster-style-full")
-    await waitFor(() => expect(ctx().defaultBadgeStyle).toBe("colored"))
-    expect(screen.getByTestId("poster-style-full")).toHaveAttribute("aria-pressed", "false")
-    fireEvent.click(screen.getByTestId("poster-style-full"))
-    expect(screen.getByTestId("poster-style-full")).toHaveAttribute("aria-pressed", "true")
-    expect(ctx().defaultBadgeStyle).toBe("minimal")
-    expect(ctx().defaultBadgeFont).toBe("inter")
-    expect(ctx().defaultRankingBadgeStyle).toBe("netflix")
-    expect(ctx().defaultRibbonEnabled).toBe(true)
-    expect(ctx().defaultRibbonSide).toBe("left")
-    expect(ctx().defaultSashOrder).toEqual(FULL_SASH)
-    expect(ctx().defaultCustomRatings).toBe(true)
-    expect(ctx().defaultSeparateRatings).toBe(false)
-    expect(ctx().defaultSeparateRatingsStyle).toBe("column")
-    expect(ctx().defaultQualityBadgeStyle).toBe("standard")
-    expect(ctx().defaultVideoFormats).toEqual(FULL_VIDEO)
-    expect(ctx().defaultNetworkLogoPosition).toBe("auto")
-    expect(ctx().defaultNetworkLogoFollowTitle).toBe(true)
-    expect(ctx().defaultPreRelease).toBe(false)
-    expect(ctx().defaultExtraBadgeStyle).toBeNull()
-    expect(ctx().defaultRatingSources).toEqual(["imdb", "tmdb"])
-    // Essential keeps its legacy partial contract (never widened by this task).
-    fireEvent.click(screen.getByTestId("poster-style-essential"))
-    expect(ctx().defaultBadgeStyle).toBe("minimal")
-    expect(ctx().defaultBadgeFont).toBe("inter")
-  })
-
-  it("ribbon-off divergence never claims Full (true canonical render only)", async () => {
-    vi.useRealTimers()
-    localStorage.setItem(
-      "badgeDefaults",
-      JSON.stringify({
-        ...SHARED_PREFS,
-        ...QUICK_BADGE_PATCHES.full,
-        ...quickLookDesired("full", true),
-        defaultRankingBadgeStyle: "default",
-        defaultRibbonEnabled: false,
-      }),
-    )
-    renderBadge()
-    await screen.findByTestId("poster-style-full")
-    // Every Full pixel matches except the rank look: still not Full (the
-    // stored plate + ribbon OFF renders the centered Badge, not the Nastro).
-    expect(screen.getByTestId("poster-style-full")).toHaveAttribute("aria-pressed", "false")
-    fireEvent.click(screen.getByTestId("poster-style-full"))
-    expect(screen.getByTestId("poster-style-full")).toHaveAttribute("aria-pressed", "true")
   })
 })

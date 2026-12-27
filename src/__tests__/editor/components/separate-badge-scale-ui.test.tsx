@@ -14,7 +14,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest"
 import { fireEvent, screen, within } from "@testing-library/react"
 import { TransformControls } from "@/components/TransformControls"
-import { TransformPanel } from "@/components/settings/TransformPanel"
 import { renderWithCtx } from "@/__tests__/test-utils"
 
 vi.mock("next/navigation", () => ({
@@ -45,13 +44,6 @@ beforeEach(() => {
  *   `ui.separateRatingsStyle` + bottoni `…Column/BottomBar/BottomPills`). */
 function sepCardControls() {
   const title = screen.getByText("ui.separateRatings · ui.posterShapePortrait", { exact: true })
-  const card = title.closest("div.rounded-xl")
-  expect(card).not.toBeNull()
-  return card as HTMLElement
-}
-
-function sepCardPanel() {
-  const title = screen.getByText("ui.separateRatings", { exact: true })
   const card = title.closest("div.rounded-xl")
   expect(card).not.toBeNull()
   return card as HTMLElement
@@ -111,39 +103,5 @@ describe("TransformControls separate scale", () => {
     expect(slider.getAttribute("aria-valuetext")).toBe("140%")
     fireEvent.doubleClick(slider)
     expect(slider.getAttribute("aria-valuetext")).toBe("77%")
-  })
-})
-
-describe("TransformPanel separate default scale", () => {
-  it("nascosta di default, visibile con valore quando i separati sono attivi", () => {
-    renderWithCtx(<TransformPanel active />)
-    expect(screen.queryByText("ui.separateRatings", { exact: true })).not.toBeInTheDocument()
-  })
-
-  it("default UI 100 (raw 130) senza valore salvato", () => {
-    seedDefaults({
-      defaultGlobalBadges: true,
-      defaultBadgeRating: true,
-      defaultSeparateRatings: true,
-    })
-    renderWithCtx(<TransformPanel active />)
-    const slider = within(sepCardPanel()).getByRole("slider", { name: "ui.scale" })
-    expect(slider.getAttribute("aria-valuetext")).toBe("100%")
-  })
-
-  it("slider default: interazione e reset a UI 100 (raw 130 di fabbrica)", () => {
-    seedDefaults({
-      defaultGlobalBadges: true,
-      defaultBadgeRating: true,
-      defaultSeparateRatings: true,
-      defaultSeparateBadgeScale: 120,
-    })
-    renderWithCtx(<TransformPanel active />)
-    const slider = within(sepCardPanel()).getByRole("slider", { name: "ui.scale" })
-    expect(slider.getAttribute("aria-valuetext")).toBe("92%")
-    fireEvent.change(slider, { target: { value: "150" } })
-    expect(slider.getAttribute("aria-valuetext")).toBe("150%")
-    fireEvent.click(within(sepCardPanel()).getByRole("button", { name: "ui.reset" }))
-    expect(slider.getAttribute("aria-valuetext")).toBe("100%")
   })
 })

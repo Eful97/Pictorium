@@ -41,6 +41,7 @@ import { ACTIVE_PRESET_BASELINE_REV } from "@/lib/active-preset-baseline"
 import { parseBadgeItemTransforms } from "@/lib/badge-item-transforms"
 import { createWrapper } from "@/__tests__/test-utils"
 import { resetGuestGuardForTests } from "@/lib/guest-guard"
+import { showAllPresets } from "@/__tests__/helpers/settings-pages"
 
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: vi.fn(), replace: vi.fn(), back: vi.fn() }),
@@ -169,7 +170,8 @@ async function applyReady(shape: Shape, entryId: string, polluted?: Record<strin
   if (polluted) localStorage.setItem(baselineKey(shape), JSON.stringify(polluted))
   const mounted = mount(shape)
   await settle()
-  fireEvent.click(screen.getByTestId(`poster-style-${entryId}`))
+  showAllPresets()
+  fireEvent.click(screen.getByTestId(`ready-preset-${entryId}`))
   await settle()
   const result = { quality: qualityView(mounted.current(), shape), full: mounted.current() }
   return { ...result, ...mounted }

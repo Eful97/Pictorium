@@ -27,6 +27,7 @@ import { resetGuestGuardForTests } from "@/lib/guest-guard"
 import { __resetAdminTokenForTests } from "@/lib/admin-token"
 import { renderWithCtx } from "@/__tests__/test-utils"
 import { openQuickLooks } from "@/__tests__/helpers/open-quick-looks"
+import { openPresetPage } from "@/__tests__/helpers/settings-pages"
 
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: vi.fn(), replace: vi.fn(), back: vi.fn() }),
@@ -109,12 +110,12 @@ function renderPanel() {
   )
   // Fresh open lands on Preferenze (secondary): the gallery + format target
   // used below live on primary tabs.
-  fireEvent.click(screen.getByRole("tab", { name: "ui.settingsTabPreset" }))
+  openPresetPage()
   return { ctx: () => ctx as unknown as PosterEditorCtx, unmount: rendered.unmount }
 }
 
 function thumbParams(id: string): URLSearchParams {
-  const btn = screen.getByTestId(`poster-style-${id}`)
+  const btn = screen.getByTestId(`ready-preset-${id}`)
   openQuickLooks()
   const img = btn.querySelector("img")
   expect(img, `real thumbnail for ${id}`).not.toBeNull()
@@ -124,7 +125,7 @@ function thumbParams(id: string): URLSearchParams {
 }
 
 function openPresetTab() {
-  fireEvent.click(screen.getByRole("tab", { name: "ui.settingsTabPreset" }))
+  openPresetPage()
 }
 
 function switchEditTargetToLandscape() {
@@ -212,10 +213,10 @@ describe("Fresh gallery tile (actual SettingsPanel)", () => {
       }),
     )
     const { ctx } = renderPanel()
-    await screen.findByTestId("poster-style-fresh")
+    await screen.findByTestId("ready-preset-fresh")
     // Tile exists alongside the ten Standard looks.
     for (const id of ["apple", "better-poster", "essential", "ratings", "full", "notch", "editorial", "glass", "cinema", "mono"]) {
-      await screen.findByTestId(`poster-style-${id}`)
+      await screen.findByTestId(`ready-preset-${id}`)
       expect(thumbParams(id).get("layout")).toBe("standard")
     }
     const fresh = thumbParams("fresh")
@@ -226,20 +227,20 @@ describe("Fresh gallery tile (actual SettingsPanel)", () => {
     expect(fresh.get("age")).toBe("0")
     expect(ctx().defaultPosterLayout).toBe("standard")
     // No false highlight before apply.
-    expect(screen.getByTestId("poster-style-fresh")).toHaveAttribute("aria-pressed", "false")
+    expect(screen.getByTestId("ready-preset-fresh")).toHaveAttribute("aria-pressed", "false")
     // Pointer apply (button is natively keyboard-focusable too).
-    const btn = screen.getByTestId("poster-style-fresh")
+    const btn = screen.getByTestId("ready-preset-fresh")
     btn.focus()
     expect(document.activeElement).toBe(btn)
     fireEvent.click(btn)
-    expect(screen.getByTestId("poster-style-fresh")).toHaveAttribute("aria-pressed", "true")
+    expect(screen.getByTestId("ready-preset-fresh")).toHaveAttribute("aria-pressed", "true")
     // Standard tiles no longer claim the Fresh draft (and vice versa).
-    expect(screen.getByTestId("poster-style-apple")).toHaveAttribute("aria-pressed", "false")
-    expect(screen.getByTestId("poster-style-full")).toHaveAttribute("aria-pressed", "false")
+    expect(screen.getByTestId("ready-preset-apple")).toHaveAttribute("aria-pressed", "false")
+    expect(screen.getByTestId("ready-preset-full")).toHaveAttribute("aria-pressed", "false")
     expect(puts).toHaveLength(0)
     // Idempotent reclick keeps the same thumb.
     const before = thumbParams("fresh").toString()
-    fireEvent.click(screen.getByTestId("poster-style-fresh"))
+    fireEvent.click(screen.getByTestId("ready-preset-fresh"))
     expect(thumbParams("fresh").toString()).toBe(before)
     expect(puts).toHaveLength(0)
     openPresetTab()
@@ -281,14 +282,14 @@ describe("Fresh gallery tile (actual SettingsPanel)", () => {
       }),
     )
     renderPanel()
-    await screen.findByTestId("poster-style-fresh")
+    await screen.findByTestId("ready-preset-fresh")
     switchEditTargetToLandscape()
-    await screen.findByTestId("poster-style-fresh")
+    await screen.findByTestId("ready-preset-fresh")
     const fresh = thumbParams("fresh")
     expect(fresh.get("layout")).toBe("fresh")
     expect(fresh.get("freshScope")).toBe("ranked")
-    fireEvent.click(screen.getByTestId("poster-style-fresh"))
-    expect(screen.getByTestId("poster-style-fresh")).toHaveAttribute("aria-pressed", "true")
+    fireEvent.click(screen.getByTestId("ready-preset-fresh"))
+    expect(screen.getByTestId("ready-preset-fresh")).toHaveAttribute("aria-pressed", "true")
     expect(puts).toHaveLength(0)
     openPresetTab()
     fireEvent.click(screen.getByTestId("settings-save"))
@@ -317,14 +318,14 @@ describe("Fresh gallery tile (actual SettingsPanel)", () => {
       JSON.stringify({ defaultPosterShape: "poster", defaultPosterLayout: "standard", landscape: {} }),
     )
     renderPanel()
-    await screen.findByTestId("poster-style-fresh")
-    fireEvent.click(screen.getByTestId("poster-style-fresh"))
-    expect(screen.getByTestId("poster-style-fresh")).toHaveAttribute("aria-pressed", "true")
+    await screen.findByTestId("ready-preset-fresh")
+    fireEvent.click(screen.getByTestId("ready-preset-fresh"))
+    expect(screen.getByTestId("ready-preset-fresh")).toHaveAttribute("aria-pressed", "true")
     putOk = false
     openPresetTab()
     fireEvent.click(screen.getByTestId("settings-save"))
     await waitFor(() => expect(puts).toHaveLength(1))
-    expect(screen.getByTestId("poster-style-fresh")).toHaveAttribute("aria-pressed", "true")
+    expect(screen.getByTestId("ready-preset-fresh")).toHaveAttribute("aria-pressed", "true")
     expect(puts).toHaveLength(1)
   })
 
@@ -343,15 +344,14 @@ describe("Fresh gallery tile (actual SettingsPanel)", () => {
       },
     ]
     renderPanel()
-    await screen.findByTestId("poster-style-fresh")
-    fireEvent.click(screen.getByTestId("visual-presets-toggle"))
+    await screen.findByTestId("ready-preset-fresh")
     const mine = await screen.findByTestId("visual-preset-00000000-0000-0000-0000-000000000007")
     openQuickLooks()
-    const mineThumb = mine.querySelector("img")?.getAttribute("src") ?? ""
+    const mineThumb = mine.closest(".py-3")?.querySelector("img")?.getAttribute("src") ?? ""
     expect(new URL(mineThumb, "http://localhost").searchParams.get("layout")).toBe("fresh")
     fireEvent.click(mine)
-    expect(mine).toHaveAttribute("aria-pressed", "true")
-    expect(screen.getByTestId("poster-style-fresh")).toHaveAttribute("aria-pressed", "true")
+    expect(screen.getByText("ui.settingsInUse")).toBeInTheDocument()
+    expect(screen.getByTestId("ready-preset-fresh")).toHaveAttribute("aria-pressed", "true")
     expect(puts).toHaveLength(0)
   })
 })
@@ -528,17 +528,17 @@ describe("Fresh apply is independent of the previous look", () => {
         const beforeStorage = localStorage.getItem("badgeDefaults")
         const seedRaw = JSON.parse(beforeStorage ?? "{}") as Record<string, unknown>
         const { unmount } = renderPanel()
-        await screen.findByTestId("poster-style-fresh")
+        await screen.findByTestId("ready-preset-fresh")
         // Mount normalizes the stored payload into canonical shape; the apply
         // itself must not persist anything further before the global Save.
         const stagedStorage = localStorage.getItem("badgeDefaults")
         thumbs.push(thumbIdentity(thumbParams("fresh").toString()))
-        expect(screen.getByTestId("poster-style-fresh"), `no false highlight from ${name}`).toHaveAttribute(
+        expect(screen.getByTestId("ready-preset-fresh"), `no false highlight from ${name}`).toHaveAttribute(
           "aria-pressed",
           "false",
         )
-        fireEvent.click(screen.getByTestId("poster-style-fresh"))
-        expect(screen.getByTestId("poster-style-fresh")).toHaveAttribute("aria-pressed", "true")
+        fireEvent.click(screen.getByTestId("ready-preset-fresh"))
+        expect(screen.getByTestId("ready-preset-fresh")).toHaveAttribute("aria-pressed", "true")
         expect(thumbIdentity(thumbParams("fresh").toString()), `thumb stable after ${name}`).toBe(
           thumbs[thumbs.length - 1],
         )
@@ -596,15 +596,15 @@ describe("Fresh apply is independent of the previous look", () => {
         const beforeStorage = localStorage.getItem("badgeDefaults")
         const seedRaw = JSON.parse(beforeStorage ?? "{}") as Record<string, unknown>
         const { unmount } = renderPanel()
-        await screen.findByTestId("poster-style-fresh")
+        await screen.findByTestId("ready-preset-fresh")
         switchEditTargetToLandscape()
-        await screen.findByTestId("poster-style-fresh")
+        await screen.findByTestId("ready-preset-fresh")
         // Mount normalizes the stored payload into canonical shape; the apply
         // itself must not persist anything further before the global Save.
         const stagedStorage = localStorage.getItem("badgeDefaults")
         thumbs.push(thumbIdentity(thumbParams("fresh").toString()))
-        fireEvent.click(screen.getByTestId("poster-style-fresh"))
-        expect(screen.getByTestId("poster-style-fresh")).toHaveAttribute("aria-pressed", "true")
+        fireEvent.click(screen.getByTestId("ready-preset-fresh"))
+        expect(screen.getByTestId("ready-preset-fresh")).toHaveAttribute("aria-pressed", "true")
         expect(thumbIdentity(thumbParams("fresh").toString()), `thumb stable after ${name}`).toBe(
           thumbs[thumbs.length - 1],
         )

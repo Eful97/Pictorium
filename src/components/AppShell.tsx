@@ -8,7 +8,7 @@ import { useEditorRegionActions } from "@/lib/contexts/PosterEditorContext"
 import { LangPicker } from "@/components/LangPicker"
 import { HomeStatusStrip } from "@/components/HomeStatusStrip"
 import { currentPathUuid, isUserUnlocked, requestUserUnlock, USER_UNLOCK_EVENT } from "@/lib/user-token"
-import { requestSettingsTab } from "@/lib/settings-tab"
+import { requestSettingsPage } from "@/lib/settings-request"
 import { ONBOARDING_INSTALL_OPENED_EVENT } from "@/lib/onboarding-progress"
 import { useOnboardingReplayIntent } from "@/lib/use-onboarding-replay"
 import { isMultiUserServer } from "@/lib/guest-guard"
@@ -154,9 +154,9 @@ export function AppShell() {
     window.addEventListener("pictorium:preset-wizard-open", open)
     return () => window.removeEventListener("pictorium:preset-wizard-open", open)
   }, [])
-  // Preset created by the guided builder: review it on the Preset tab (staged, confirmed with Save).
+  // Preset created by the guided builder: review it on the preset page (staged, confirmed with Save).
   const openCreatedPreset = useCallback(() => {
-    requestSettingsTab("preset")
+    requestSettingsPage("preset")
     setSettingsOpen(true)
   }, [setSettingsOpen])
 
@@ -251,7 +251,7 @@ const tourStartStepped = wizardChecklistFor !== null && wizardChecklistFor.userI
       return
     }
     // Tab richiesta impostata PRIMA di aprire (consumata al mount in modo deterministico).
-    requestSettingsTab("spazio")
+    requestSettingsPage("space")
     setSettingsOpen(true)
     let tries = 0
     clearTimeout(uuidScrollTimer.current)

@@ -65,13 +65,11 @@ Global defaults apply to new and never-saved titles; titles you customize
 later keep their own overrides.
 
 1. In your space, open **Settings**.
-2. Find the global styling controls (the defaults screen shows a **Global
-   preview** sample poster, with **Quick setups** such as Essential, Ratings
-   and Full plus style presets — pick the closest base).
-3. Adjust badge style, rating sources, ranking style, network logo, gradient
-   and blur to taste.
-4. Press **Save as defaults** (and **Save** where the screen offers it) and
-   wait for the saved confirmation.
+2. Open **Preset** and pick the closest base.
+3. Open the part of the poster you want to change: tap it on the sample
+   poster, or pick it from the list (title, ranking, ratings, quality, and so
+   on). The sample poster updates as you go.
+4. Press **Save** at the bottom. Until then nothing changes in Stremio.
 
 That is your house style. Everything you do not override per title follows
 these defaults.
@@ -86,14 +84,12 @@ baked-in logo, for titles and views you have checked on your own devices).
 To change the **global default** shape for new titles:
 
 1. In your space, open **Settings**.
-2. Open the **Preferences** tab.
-3. Find the **Poster Style** section and its **Poster shape** row.
-4. Tap **Landscape** (or **Portrait** to go back).
-5. Save / confirm if the screen offers it, and wait for the saved state
-   before leaving.
+2. In the **Poster** part, open **Layout** and find the **Poster shape** row.
+3. Tap **Landscape** (or **Portrait** to go back).
+4. Press **Save** at the bottom.
 
-One caution, stated plainly: in the Settings screens there is a **Format to
-edit** switch (Portrait / Landscape). That switch alone only changes which
+One caution, stated plainly: at the top of Settings you also choose which format
+to edit (Portrait / Landscape / Thumbnails). That choice only changes which
 format you are previewing and tuning — it does not by itself re-deliver
 already-saved titles. To actually change what Stremio receives for a title,
 set the shape on that title in its editor and press **Save Poster** (see

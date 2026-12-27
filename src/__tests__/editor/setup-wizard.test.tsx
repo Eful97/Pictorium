@@ -2,7 +2,6 @@ import { describe, it, expect, vi } from "vitest"
 import { screen } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { LangPicker } from "@/components/LangPicker"
-import { PrefsPanel } from "@/components/settings/PrefsPanel"
 import { renderWithCtx } from "@/__tests__/test-utils"
 import { UI_LANG_META } from "@/lib/regions"
 
@@ -17,15 +16,6 @@ function renderWizard() {
 }
 
 describe("SetupWizard", () => {
-  it("puts selectable global rankings first in the preferences dropdown", async () => {
-    const user = userEvent.setup()
-    renderWithCtx(<PrefsPanel active />)
-    const select = screen.getByRole("combobox", { name: "ui.region" }) as HTMLSelectElement
-    expect(select.options[0].value).toBe("GLOBAL")
-    expect(select.options[0].textContent).toContain("ui.regionGlobal")
-    await user.selectOptions(select, "GLOBAL")
-    expect(select.value).toBe("GLOBAL")
-  })
 
   it("mostra le lingue UI al passo lingua", () => {
     renderWizard()

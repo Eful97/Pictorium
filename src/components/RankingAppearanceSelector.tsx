@@ -193,6 +193,13 @@ const RIBBON_VARIANT_SWATCH: Record<RankRibbonVariant, { style: RankingBadgeStyl
   colored: { style: "colored", ribbon: true },
 }
 
+export function rankSwatch(kind: "ribbon", variant: RankRibbonVariant): { style: RankingBadgeStyle; ribbon: boolean }
+export function rankSwatch(kind: "badge", variant: RankBadgeVariant): { style: RankingBadgeStyle; ribbon: boolean }
+/** Renderer input of one variant, for the drawings of the settings. */
+export function rankSwatch(kind: "ribbon" | "badge", variant: RankRibbonVariant | RankBadgeVariant) {
+  return kind === "ribbon" ? RIBBON_VARIANT_SWATCH[variant as RankRibbonVariant] : BADGE_VARIANT_SWATCH[variant as RankBadgeVariant]
+}
+
 function svgDataUri(svg: string): string {
   return `data:image/svg+xml,${encodeURIComponent(svg)}`
 }

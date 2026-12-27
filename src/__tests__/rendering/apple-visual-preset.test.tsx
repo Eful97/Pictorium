@@ -21,7 +21,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { act, cleanup, fireEvent, screen, within } from "@testing-library/react"
 import { createElement } from "react"
 import { SettingsPanel } from "@/components/SettingsPanel"
-import { BadgeDefaultsSection } from "@/components/settings/BadgeDefaultsSection"
 import { usePosterEditor, type PosterEditorCtx } from "@/lib/contexts/PosterEditorContext"
 import {
   APPLE_PRESET_LABEL,
@@ -41,6 +40,7 @@ import { buildDefaultsPreviewUrl } from "@/lib/poster-url"
 import { resetGuestGuardForTests } from "@/lib/guest-guard"
 import { __resetAdminTokenForTests } from "@/lib/admin-token"
 import { renderWithCtx } from "@/__tests__/test-utils"
+import { openPresetPage } from "@/__tests__/helpers/settings-pages"
 
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: vi.fn(), replace: vi.fn(), back: vi.fn() }),
@@ -85,16 +85,6 @@ afterEach(() => {
   vi.useRealTimers()
 })
 
-function renderBadge(shape: "portrait" | "landscape") {
-  let ctx: PosterEditorCtx | null = null
-  function Probe() {
-    ctx = usePosterEditor()
-    return null
-  }
-  renderWithCtx(createElement("div", null, createElement(BadgeDefaultsSection, { active: true, shape }), createElement(Probe)))
-  return { ctx: () => ctx as PosterEditorCtx }
-}
-
 function renderSettings() {
   let ctx: PosterEditorCtx | null = null
   function Probe() {
@@ -111,18 +101,16 @@ function renderSettings() {
   )
   // Fresh open lands on Preferenze (secondary): the gallery + format target
   // driven by these tests live on primary tabs.
-  fireEvent.click(screen.getByRole("tab", { name: "ui.settingsTabPreset" }))
+  openPresetPage()
   return { ctx: () => ctx as PosterEditorCtx }
 }
 
 function appleButton(): HTMLElement {
-  const btn = screen.getByText("Stile Apple").closest("button")
-  if (!btn) throw new Error("Apple preset button not found")
-  return btn
+  return screen.getByTestId("ready-preset-apple")
 }
 
 function isHighlighted(btn: HTMLElement): boolean {
-  return btn.className.includes("ring-accent-orange/30")
+  return btn.getAttribute("aria-pressed") === "true"
 }
 
 /** Preview URL per forma dal ctx live (profilo RAW, come VisualPresetsSection). */
@@ -243,50 +231,6 @@ describe("Apple via helper isolati (unità, senza UI)", () => {
 })
 
 describe("Apple builtin UI (isolamento per target)", () => {
-  it("portrait: scrive i flat Apple, URL landscape effective byte-identico", async () => {
-    localStorage.setItem("badgeDefaults", JSON.stringify({
-      defaultPosterShape: "landscape",
-      defaultBadgeStyle: "shadow",
-      defaultRankingBadgeStyle: "default",
-      defaultGenreBadgeOffsetY: 10,
-      defaultLogoOffsetY: 5,
-      defaultBlurFade: 20,
-      defaultQualityBadgeStyle: "standard",
-      defaultSashOrder: ["extra"],
-      defaultRatingSources: ["imdb", "tmdb", "trakt"],
-      landscape: {
-        badgeStyle: "pill",
-        qualityBadgeStyle: null,
-        videoFormats: null,
-        extraBadgeStyle: "vetro",
-        gradientHeight: 45,
-        sashOrder: ["award"],
-      },
-    }))
-    const { ctx } = renderBadge("portrait")
-    await act(async () => {
-      await vi.advanceTimersByTimeAsync(100)
-    })
-    expect(isHighlighted(appleButton())).toBe(false)
-    const landBefore = previewUrl(ctx(), "landscape")
-    const portBefore = previewUrl(ctx(), "portrait")
-    expect(landBefore).not.toBe(portBefore)
-    fireEvent.click(appleButton())
-    // Flat Apple applicati.
-    expect(ctx().defaultGenreBadgeOffsetY).toBe(-40)
-    expect(ctx().defaultLogoOffsetY).toBe(-40)
-    expect(ctx().defaultBlurFade).toBe(50)
-    expect(ctx().defaultQualityBadgeStyle).toBe("knockout")
-    expect(ctx().defaultRankingBadgeStyle).toBe("number")
-    expect(ctx().defaultSashOrder).toEqual(["upcoming", "rank", "new", "award", "extra"])
-    // Globali e delivery immutati (fonti voti fuori proiezione).
-    expect(ctx().defaultRatingSources).toEqual(["imdb", "tmdb", "trakt"])
-    expect(ctx().defaultPosterShape).toBe("landscape")
-    // Effettivo landscape invariato: eredità congelata, non output mosso.
-    expect(previewUrl(ctx(), "landscape")).toBe(landBefore)
-    // Highlight proiezione portrait intera.
-    expect(isHighlighted(appleButton())).toBe(true)
-  })
 
   it("landscape: Apple staged on the draft only, canonical preview, Save persists the profile", async () => {
     localStorage.setItem("badgeDefaults", JSON.stringify({

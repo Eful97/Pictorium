@@ -13,6 +13,8 @@ export interface BadgeFrameRectProps {
   readonly notchTone: boolean
   readonly frameSel: FrameFamily | null
   readonly frameHover: FrameFamily | null
+  /** Small poster of the settings window: plain white outline, no buttons around it. */
+  readonly stage?: boolean
   readonly setFrameHover: Dispatch<SetStateAction<FrameFamily | null>>
   readonly t: (key: string, params?: Record<string, string | number>) => string
   readonly onFramePointerDown: (family: FrameFamily, mode: "move" | "resize", corner: FrameCorner | null) => (e: React.PointerEvent<HTMLDivElement>) => void
@@ -33,6 +35,7 @@ export function BadgeFrameRect({
   notchTone,
   frameSel,
   frameHover,
+  stage = false,
   setFrameHover,
   t,
   onFramePointerDown,
@@ -44,6 +47,7 @@ export function BadgeFrameRect({
   clearFrame,
 }: BadgeFrameRectProps) {
   const frameTone = (state: "rest" | "hover" | "selected", isExplicit: boolean): string => {
+    if (stage) return state === "rest" ? "border-transparent" : state === "hover" ? "border-white/70" : "border-white"
     if (state === "rest") return notchTone ? "border-white/40 bg-transparent" : "border-white/30 bg-transparent"
     if (notchTone) {
       if (isExplicit) return state === "selected" ? "border-accent-orange bg-accent-orange/15" : "border-accent-orange/80 bg-accent-orange/10"
@@ -84,7 +88,7 @@ export function BadgeFrameRect({
         height: `${live.h / 10}%`,
       }}
     >
-      {explicit && frameSel === family && (
+      {!stage && explicit && frameSel === family && (
         <button
           type="button"
           data-testid={`badge-frame-${family}-reset`}
@@ -98,7 +102,7 @@ export function BadgeFrameRect({
           {t("ui.badgeFrameReset")}
         </button>
       )}
-      {frameSupportsAlignY(family) && explicit && frameSel === family && (() => {
+      {!stage && frameSupportsAlignY(family) && explicit && frameSel === family && (() => {
         // Allineamento verticale nella cornice (logo, rank, extra): 0 basso, 1 centro, 2 alto.
         const STEPS: readonly FrameAlignY[] = ["bottom", "middle", "top"]
         const step = STEPS.indexOf(frameAlignY(family, live))
@@ -141,7 +145,7 @@ export function BadgeFrameRect({
           onPointerMove={onFramePointerMove}
           onPointerUp={onFramePointerUp}
           onPointerCancel={onFrameCancel}
-          className="absolute h-3 w-3 touch-none rounded-sm border border-fuchsia-100 bg-fuchsia-500"
+          className={`absolute touch-none ${stage ? "h-2.5 w-2.5 rounded-[2px] bg-white shadow-[0_0_0_1px_rgba(0,0,0,0.45)]" : "h-3 w-3 rounded-sm border border-fuchsia-100 bg-fuchsia-500"}`}
           style={{
             left: corner.endsWith("w") ? 0 : "100%",
             top: corner.startsWith("n") ? 0 : "100%",

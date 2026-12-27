@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test"
-import { openSettings } from "./settings-layout-helpers"
+import { openSettings } from "./settings-helpers"
 import { putDefaultsWithRetry } from "./defaults-retry"
 
 // Scelta Logo/Icona del network: dal bottone in Impostazioni all'URL di preview.
@@ -14,10 +14,8 @@ test("network icon style reaches the settings preview", async ({ page }) => {
   await page.goto("/")
   await putDefaultsWithRetry(page, "reset network style", { networkLogo: true, networkLogoStyle: "logo" })
   await page.goto("/")
-  const dialog = await openSettings(page, /Configura tutti i poster/i)
-  await dialog.getByRole("tab", { name: "Informazioni", exact: true }).click()
-  const group = dialog.getByTestId("network-logo-style").filter({ visible: true })
-  await group.scrollIntoViewIfNeeded()
+  const dialog = await openSettings(page, "network")
+  const group = dialog.getByRole("group", { name: "Logo Network", exact: true })
   await expect(group.getByRole("button", { name: "Logo", exact: true })).toHaveAttribute("aria-pressed", "true")
   const preview = page.waitForRequest((r) => r.url().includes("/api/poster/") && r.url().includes("netStyle=icon"))
   await group.getByRole("button", { name: "Icona", exact: true }).click()

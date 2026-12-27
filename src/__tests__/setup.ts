@@ -184,7 +184,6 @@ const itDict: Record<string, string> = {
   "badge.upcomingRelease": "In uscita {date}",
   "ui.deleteFailed": "Errore nella cancellazione di {count} poster",
   // Miniature position hint: asserted by text in the settings target spec.
-  "ui.thumbnailBadgePositionHint": "Trascina il badge nell'anteprima ingrandita per rifinire; ridimensiona dagli angoli; un preset d'angolo azzera la posizione.",
   // Filler banner labels: the route renders them on the episode thumbnail.
   "ui.thumbnailFillerStatusManga": "Manga Canon",
   "ui.thumbnailFillerStatusAnime": "Anime Canon",
@@ -321,7 +320,6 @@ const itDict: Record<string, string> = {
   "ui.tagExclusionsHint": "Disattiva singoli badge automatici. Un badge disattivato cede il posto al successivo abilitato; i badge custom manuali vincono sempre.",
   "ui.networkExclusionsTitle": "Marchi network",
   "ui.networkExclusionsHint": "Disattiva singoli marchi network e studio. I marchi disattivati vengono saltati ovunque, incluso il fallback TMDB.",
-  "ui.exclusionsSharedNote": "Preferenze dello spazio, condivise tra verticale e orizzontale. Gli interruttori classifica restano nella loro scheda.",
   "ui.tagAward": "Premi vinti",
   "ui.tagNomination": "Nomination",
   "ui.tagStudio": "Studio in evidenza",

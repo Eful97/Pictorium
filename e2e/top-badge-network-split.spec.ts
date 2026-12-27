@@ -1,15 +1,15 @@
 import { test, expect, type APIRequestContext, type Page } from "@playwright/test"
 import { putDefaultsWithRetry } from "./defaults-retry"
+import { gotoPage, openSettings, typeValue } from "./settings-helpers"
 
 // CLASSIFICA vs EXTRA + network-follow split: contract (poster API) and the
-// Trasforma UI that drives it. Deterministic mock server, no credentials.
+// settings pages that drive it. Deterministic mock server, no credentials.
 // - rank tuning (tscale/tox/toy) never moves/resizes extra badges and
 //   vice versa (bytes isolate the tuning, same content both sides);
 // - netFollow=0 freezes the actually rendered box (debug netgeo roundtrip);
 // - legacy URLs without ex* stay canonical;
 // - saved mappings reload per-shape tuning (portrait + landscape);
-// - Settings > Trasforma: follow checkbox freezes without jumping, and a
-//   later title-logo move leaves the frozen network box untouched.
+// - in the settings, ranking and labels are two pages with a size of their own.
 
 const RANK_ID = 603 // Matrix: absent from the mock JW chart, query rank applies cleanly
 const EXTRA_ID = 19995 // Avatar: queryExtra wins over any computed badge
@@ -164,7 +164,7 @@ test.describe("saved mapping reloads per-shape tuning (portrait + landscape)", (
 })
 
 // ---------------------------------------------------------------------------
-// Settings > Trasforma UI (global defaults). Same harness idiom as
+// Settings (global defaults). Same harness idiom as
 // settings-transform-preview.spec.ts: deterministic server defaults,
 // intercepted preview URLs, no snapshots here (params only).
 // ---------------------------------------------------------------------------
@@ -265,17 +265,7 @@ const FACTORY_RESTORE = {
   logoOffsetY: null,
 }
 
-async function openTrasforma(page: Page) {
-  await page.getByRole("button", { name: /Impostazioni/i }).click()
-  const dialog = page.getByRole("dialog")
-  await expect(dialog).toBeVisible()
-  await dialog.getByRole("tab", { name: "Trasforma", exact: true }).click()
-  const panel = dialog.getByRole("tabpanel", { name: "Trasforma" })
-  await expect(panel).toBeVisible()
-  return { dialog, panel }
-}
-
-test.describe("Settings Trasforma: network follow + rank/extra cards", () => {
+test.describe("settings: ranking and labels keep separate sizes", () => {
   test.afterEach(async ({ page }) => {
     // Race-proof restore: the open editor autosaves debounced (500ms), so a
     // bare PUT loses to the stale page re-pushing pre-restore state (proven
@@ -307,68 +297,7 @@ test.describe("Settings Trasforma: network follow + rank/extra cards", () => {
       .toBe(true)
   })
 
-  test("follow checkbox freezes without jumping; title move leaves it untouched", async ({ page }) => {
-    await seed(page)
-    await page.setViewportSize({ width: 1280, height: 900 })
-    await page.goto("/")
-    await putDefaultsWithRetry(page, "reset defaults", {
-      networkLogo: true,
-      networkLogoFollowTitle: true,
-      topBadgeScale: 100,
-      topBadgeOffsetX: 0,
-      topBadgeOffsetY: 0,
-    })
-    await page.goto("/")
-    const seen: Seen = { urls: [] }
-    collectPreviewRequests(page, seen)
-    const { dialog, panel } = await openTrasforma(page)
-    await waitPreview(seen)
-
-    const follow = panel.getByRole("switch", { name: "Segui il logo del titolo" })
-    await expect(follow).toHaveAttribute("aria-checked", "true")
-    // Geometry must be really rendered (demo brand) before OFF unlocks.
-    await expect(follow).toBeEnabled({ timeout: 30_000 })
-
-    // Read the actually rendered box from the live preview URL.
-    const live = await waitPreview(seen)
-    const liveUrl = seen.urls.map((u) => tryDemoUrl(u)).filter(Boolean).pop()!.toString()
-    expect(live.get("netFollow")).not.toBe("0")
-    const geoRes = await page.request.get(`${liveUrl}&debug=1&netgeo=1`)
-    expect(geoRes.ok()).toBeTruthy()
-    const geo = (await geoRes.json()).network
-    expect(geo).not.toBeNull()
-
-    // OFF freezes top/left exactly where the box is (no jump).
-    const frozen = await nextPreview(
-      seen,
-      async () => {
-        await follow.click()
-      },
-      (u) => u.searchParams.get("netFollow") === "0",
-    )
-    expect(frozen.get("nox")).toBe(String(Math.round(geo.left)))
-    expect(frozen.get("noy")).toBe(String(Math.round(geo.top)))
-    await expect(follow).toHaveAttribute("aria-checked", "false")
-
-    // Moving the title logo must not move the frozen network box.
-    // The title-logo card header carries a "· Auto" suffix span, so an exact
-    // text match never resolves: scope by card (established hasText idiom).
-    const logoCard = panel.locator("div.rounded-xl", { hasText: "Loghi" }).first()
-    const logoX = logoCard.getByRole("slider", { name: "X", exact: true })
-    const moved = await nextPreview(
-      seen,
-      async () => {
-        await logoX.fill("60")
-      },
-      (u) => u.searchParams.get("ox") === "60",
-    )
-    expect(moved.get("netFollow")).toBe("0")
-    expect(moved.get("nox")).toBe(String(Math.round(geo.left)))
-    expect(moved.get("noy")).toBe(String(Math.round(geo.top)))
-    await dialog.getByRole("button", { name: /Chiudi|Close|Fatto|Done/i }).click().catch(() => null)
-  })
-
-  test("rank card edits tscale only, extra card adds exscale only", async ({ page }) => {
+  test("ranking page edits tscale only, labels page adds exscale only", async ({ page }) => {
     await seed(page)
     await page.setViewportSize({ width: 1280, height: 900 })
     await page.goto("/")
@@ -384,15 +313,13 @@ test.describe("Settings Trasforma: network follow + rank/extra cards", () => {
     await page.goto("/")
     const seen: Seen = { urls: [] }
     collectPreviewRequests(page, seen)
-    const { panel } = await openTrasforma(page)
+    const dialog = await openSettings(page, "ranking")
     await waitPreview(seen)
 
-    const rankCard = panel.locator("div.rounded-xl", { hasText: "Classifica" }).first()
-    const rankScale = rankCard.getByRole("slider", { name: "Scala", exact: true })
     const p1 = await nextPreview(
       seen,
       async () => {
-        await rankScale.fill("150")
+        await typeValue(dialog, "Scala", "150")
       },
       (u) => u.searchParams.get("tscale") === "150",
     )
@@ -403,12 +330,11 @@ test.describe("Settings Trasforma: network follow + rank/extra cards", () => {
     // API tests above).
     expect(p1.get("exscale")).toBe("100")
 
-    const extraCard = panel.locator("div.rounded-xl", { hasText: "Extra" }).first()
-    const extraScale = extraCard.getByRole("slider", { name: "Scala", exact: true })
+    await gotoPage(dialog, "labels")
     const p2 = await nextPreview(
       seen,
       async () => {
-        await extraScale.fill("150")
+        await typeValue(dialog, "Scala", "150")
       },
       (u) => u.searchParams.get("exscale") === "150",
     )

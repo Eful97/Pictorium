@@ -25,6 +25,7 @@ import { buildCoverOnlyPayload } from "@/lib/cover-only-save"
 import { mappingSchema } from "@/lib/validation"
 import { renderWithCtx } from "@/__tests__/test-utils"
 import type { Mapping } from "@/lib/types"
+import { openSettingsPage } from "@/__tests__/helpers/settings-pages"
 
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: vi.fn(), replace: vi.fn(), back: vi.fn() }),
@@ -382,16 +383,14 @@ describe("keyword input Escape (cancel never commits the stale draft)", () => {
 })
 
 describe("settings catalogs entry (Settings -> Catalogs)", () => {
-  // Agreed placement: Settings hosts a Catalogs tab exposing the same
+  // Agreed placement: Settings hosts a catalogs page exposing the same
   // SeasonalKeywordsSection plus a link to the catalog manager (whose single
   // owner stays CataloghiView — no duplicate modal owners/ids).
-  it("reaches seasonal frames from the Catalogs tab", () => {
+  it("reaches seasonal frames from the catalogs page", () => {
     renderWithCtx(
       createElement(SettingsPanel, { setSettingsOpen: () => {}, exportData: () => {}, importData: () => {} }),
     )
-    // Secondary tabs render as buttons (primary tabs are role=tab).
-    const tab = screen.getByRole("button", { name: "ui.catalogsTitle" })
-    fireEvent.click(tab)
+    openSettingsPage("catalogs")
     expect(screen.getByText("ui.seasonalKeywordsTitle")).toBeTruthy()
     expect(screen.getByTestId("settings-open-catalog-manager")).toBeTruthy()
   })

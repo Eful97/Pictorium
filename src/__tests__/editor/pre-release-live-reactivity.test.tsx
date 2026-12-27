@@ -18,16 +18,12 @@
  *   DefaultsPosterPreview XHR URL flips with no save and no PUT.
  */
 import { useEffect } from "react"
-import { render, act, fireEvent, screen } from "@testing-library/react"
+import { render, act } from "@testing-library/react"
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest"
 import { PictoriumRoot, useP } from "@/lib/context"
 import type { PictoriumCtx } from "@/lib/context"
-import { usePosterEditor, PosterEditorValueOverride } from "@/lib/contexts/PosterEditorContext"
+import { usePosterEditor } from "@/lib/contexts/PosterEditorContext"
 import type { PosterEditorCtx } from "@/lib/contexts/PosterEditorContext"
-import { useSettingsSession } from "@/components/settings/useSettingsSession"
-import { BadgeDefaultsSection } from "@/components/settings/BadgeDefaultsSection"
-import { DefaultsPosterPreview } from "@/components/settings/DefaultsPosterPreview"
-import { renderWithCtx } from "@/__tests__/test-utils"
 import type { SearchResult, TMDBImage } from "@/lib/types"
 
 vi.mock("next/navigation", () => ({
@@ -229,37 +225,6 @@ class FakeXHR {
   setRequestHeader() {}
 }
 
-function lastStagedPreviewParams(): URLSearchParams {
-  expect(FakeXHR.opened.length, "staged preview requested a poster").toBeGreaterThan(0)
-  return new URL(FakeXHR.opened[FakeXHR.opened.length - 1], "http://localhost").searchParams
-}
-
-function StagedHarness({ shape }: { shape: "portrait" | "landscape" }) {
-  const session = useSettingsSession()
-  return (
-    <PosterEditorValueOverride value={session.value}>
-      <BadgeDefaultsSection
-        active
-        shape={shape}
-        mode="information"
-        presetsEnabled={false}
-      />
-      <DefaultsPosterPreview previewShape={shape} />
-    </PosterEditorValueOverride>
-  )
-}
-
-async function renderStaged(shape: "portrait" | "landscape") {
-  renderWithCtx(<StagedHarness shape={shape} />)
-  await act(async () => {
-    await vi.advanceTimersByTimeAsync(500)
-  })
-}
-
-function preReleaseSwitch(): HTMLElement {
-  return screen.getByRole("switch", { name: "ui.preRelease" })
-}
-
 beforeEach(() => {
   calls.length = 0
   queues.clear()
@@ -363,49 +328,5 @@ describe("pre-digital live reactivity (provider default→live)", () => {
     await settlePreview()
     expect(ed!.preRelease).toBe(false)
     expect(lastPreviewParams().get("pre")).toBe("0")
-  })
-})
-
-describe("pre-digital staged reactivity (settings draft, no save)", () => {
-  it("portrait staged toggle flips the draft preview with no PUT", async () => {
-    localStorage.setItem("badgeDefaults", JSON.stringify({ defaultPreRelease: true }))
-    await renderStaged("portrait")
-    expect(lastStagedPreviewParams().get("pre")).toBe("1")
-
-    // Dirty preview only: clear transports, then toggle — no save involved.
-    FakeXHR.opened = []
-    ;(fetch as unknown as ReturnType<typeof vi.fn>).mockClear()
-    fireEvent.click(preReleaseSwitch())
-    await act(async () => {
-      await vi.advanceTimersByTimeAsync(500)
-    })
-    expect(lastStagedPreviewParams().get("pre")).toBe("0")
-    const puts = (fetch as unknown as ReturnType<typeof vi.fn>).mock.calls.filter(
-      ([url, init]) =>
-        String(url).includes("/api/defaults") &&
-        (init as { method?: string } | undefined)?.method === "PUT",
-    )
-    expect(puts).toHaveLength(0)
-
-    fireEvent.click(preReleaseSwitch())
-    await act(async () => {
-      await vi.advanceTimersByTimeAsync(500)
-    })
-    expect(lastStagedPreviewParams().get("pre")).toBe("1")
-  })
-
-  it("landscape staged toggle follows the profile override", async () => {
-    localStorage.setItem(
-      "badgeDefaults",
-      JSON.stringify({ defaultPreRelease: false, landscape: { preRelease: true } }),
-    )
-    await renderStaged("landscape")
-    expect(lastStagedPreviewParams().get("pre")).toBe("1")
-
-    fireEvent.click(preReleaseSwitch())
-    await act(async () => {
-      await vi.advanceTimersByTimeAsync(500)
-    })
-    expect(lastStagedPreviewParams().get("pre")).toBe("0")
   })
 })

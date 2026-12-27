@@ -23,7 +23,7 @@
  *   overlays/projections); ready suites must stay green.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
-import { cleanup, fireEvent, screen, within } from "@testing-library/react"
+import { act, cleanup, fireEvent, screen, within } from "@testing-library/react"
 import { createElement } from "react"
 import { SettingsPanel } from "@/components/SettingsPanel"
 import { usePosterEditor, type PosterEditorCtx } from "@/lib/contexts/PosterEditorContext"
@@ -49,6 +49,7 @@ import { buildDefaultsPreviewUrl } from "@/lib/poster-url"
 import { resetGuestGuardForTests } from "@/lib/guest-guard"
 import { __resetAdminTokenForTests } from "@/lib/admin-token"
 import { renderWithCtx } from "@/__tests__/test-utils"
+import { openPresetPage, savedLook } from "@/__tests__/helpers/settings-pages"
 
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: vi.fn(), replace: vi.fn(), back: vi.fn() }),
@@ -645,32 +646,16 @@ function renderPanel() {
   )
   // Fresh open lands on Preferenze (secondary): the gallery + format target
   // used below live on primary tabs.
-  fireEvent.click(screen.getByRole("tab", { name: "ui.settingsTabPreset" }))
+  openPresetPage()
   return { ctx: () => ctx as unknown as PosterEditorCtx, unmount: rendered.unmount }
 }
 
 function openPresetTab() {
-  fireEvent.click(screen.getByRole("tab", { name: "ui.settingsTabPreset" }))
-}
-
-async function openPersonalManage() {
-  const panel = screen.getByTestId("presets-panel")
-  fireEvent.click(within(panel).getByTestId("visual-presets-toggle"))
-  // The gallery body mounts after the async preset list loads.
-  // Manage disclosure is open by default (never click: that would close it).
-  await within(panel).findByTestId("visual-presets-manage-toggle")
-}
-
-function personalTile(name: string): HTMLElement {
-  const btn = screen.getByTitle(name).closest("button")
-  if (!btn) throw new Error(`personal tile not found: ${name}`)
-  return btn as HTMLElement
+  openPresetPage()
 }
 
 function tileThumb(name: string): string {
-  const img = personalTile(name).querySelector("img")
-  expect(img, `real thumbnail for personal preset ${name}`).not.toBeNull()
-  const src = img?.getAttribute("src") ?? ""
+  const src = savedLook(name).thumbnail()
   expect(src).toContain("/api/poster/")
   return src
 }
@@ -716,11 +701,9 @@ describe("SettingsPanel personal portrait independence", () => {
     const first = renderPanel()
     void first
     openPresetTab()
-    await openPersonalManage()
-    const manage = screen.getByTestId("visual-presets-manage")
-    fireEvent.change(within(manage).getByPlaceholderText("ui.visualPresetName"), { target: { value: "Mine" } })
-    fireEvent.click(within(manage).getByText("ui.visualPresetSave"))
-    await screen.findByTitle("Mine")
+    fireEvent.change(screen.getByPlaceholderText("ui.visualPresetName"), { target: { value: "Mine" } })
+    fireEvent.click(screen.getByText("ui.visualPresetSave"))
+    await screen.findAllByText("Mine")
     const savedThumb = thumbIdentity(tileThumb("Mine"))
     const savedParams = new URL(tileThumb("Mine"), "http://localhost").searchParams
     expect(savedParams.get("layout")).toBe("fresh")
@@ -802,17 +785,16 @@ describe("SettingsPanel personal portrait independence", () => {
       const { unmount } = renderPanel()
       openPresetTab()
       // Gallery body is closed by default: open it to reach the tile.
-      fireEvent.click(within(screen.getByTestId("presets-panel")).getByTestId("visual-presets-toggle"))
-      await screen.findByTitle("Mine")
-      expect(personalTile("Mine"), `no false highlight from ${name}`).toHaveAttribute("aria-pressed", "false")
+      await screen.findAllByText("Mine")
+      expect(savedLook("Mine").inUse(), `no false highlight from ${name}`).toBe(false)
       // The edited shape owns Fresh even from a nuvio/standard seed: no
       // ready tile may claim the draft.
-      fireEvent.click(personalTile("Mine"))
-      expect(personalTile("Mine")).toHaveAttribute("aria-pressed", "true")
+      savedLook("Mine").apply()
+      expect(savedLook("Mine").inUse()).toBe(true)
       thumbs.push(thumbIdentity(tileThumb("Mine")))
       expect(thumbs[thumbs.length - 1], `thumb matches saved look (${name})`).toBe(savedThumb)
       // Idempotent: a second click stages the identical look.
-      fireEvent.click(personalTile("Mine"))
+      savedLook("Mine").apply()
       expect(thumbIdentity(tileThumb("Mine")), `thumb idempotent (${name})`).toBe(savedThumb)
       expect(puts, `no writes before Save (${name})`).toHaveLength(0)
       openPresetTab()
@@ -874,11 +856,10 @@ describe("SettingsPanel personal landscape independence", () => {
     void first
     switchEditTargetToLandscape()
     openPresetTab()
-    await openPersonalManage()
-    const manage = screen.getByTestId("visual-presets-manage")
-    fireEvent.change(within(manage).getByPlaceholderText("ui.visualPresetName"), { target: { value: "MineWide" } })
-    fireEvent.click(within(manage).getByText("ui.visualPresetSave"))
-    await screen.findByTitle("MineWide")
+    await act(async () => {})
+    fireEvent.change(screen.getByPlaceholderText("ui.visualPresetName"), { target: { value: "MineWide" } })
+    fireEvent.click(screen.getByText("ui.visualPresetSave"))
+    await screen.findAllByText("MineWide")
     const savedParams = new URL(tileThumb("MineWide"), "http://localhost").searchParams
     expect(savedParams.get("shape")).toBe("landscape")
     expect(savedParams.get("layout")).toBe("nuvio")
@@ -911,10 +892,9 @@ describe("SettingsPanel personal landscape independence", () => {
       const { unmount } = renderPanel()
       switchEditTargetToLandscape()
       openPresetTab()
-      fireEvent.click(within(screen.getByTestId("presets-panel")).getByTestId("visual-presets-toggle"))
-      await screen.findByTitle("MineWide")
-      fireEvent.click(personalTile("MineWide"))
-      expect(personalTile("MineWide")).toHaveAttribute("aria-pressed", "true")
+      await screen.findAllByText("MineWide")
+      savedLook("MineWide").apply()
+      expect(savedLook("MineWide").inUse()).toBe(true)
       thumbs.push(thumbIdentity(tileThumb("MineWide")))
       expect(thumbs[thumbs.length - 1], `thumb matches saved look (${name})`).toBe(savedThumb)
       expect(puts, `no writes before Save (${name})`).toHaveLength(0)

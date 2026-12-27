@@ -19,10 +19,9 @@
  * never string matching. No renderer/output behavior is touched.
  */
 import { beforeEach, describe, expect, it, vi } from "vitest"
-import { act, fireEvent, screen, within } from "@testing-library/react"
+import { fireEvent, screen, within } from "@testing-library/react"
 import { createElement } from "react"
 import { BadgeControls } from "@/components/BadgeControls"
-import { BadgeDefaultsSection } from "@/components/settings/BadgeDefaultsSection"
 import { usePosterEditor, type PosterEditorCtx } from "@/lib/contexts/PosterEditorContext"
 import { renderWithCtx } from "@/__tests__/test-utils"
 
@@ -125,98 +124,5 @@ describe("per-title unified presentation (BadgeControls)", () => {
     expect(screen.getByTestId("layout-card-skins")).toBeInTheDocument()
     expect(screen.queryByTestId("fresh-scope-selector")).toBeNull()
     expect(ctx().posterFreshScope).toBe("ranked")
-  })
-})
-
-describe("settings defaults order: presets, then layout, then rest", () => {
-  function renderBadge(shape: "portrait" | "landscape") {
-    const { Probe, ctx } = probe()
-    renderWithCtx(
-      createElement(
-        "div",
-        null,
-        createElement(BadgeDefaultsSection, { active: true, shape }),
-        createElement(Probe),
-      ),
-    )
-    return { ctx }
-  }
-
-  function layoutGroup(): HTMLElement {
-    const adv = screen.getByTestId("badge-advanced-toggle")
-    if (adv.getAttribute("aria-expanded") !== "true") fireEvent.click(adv)
-    const g = screen.getByTestId("badge-group-style-toggle")
-    if (g.getAttribute("aria-expanded") !== "true") fireEvent.click(g)
-    return screen.getByRole("radiogroup", { name: "ui.posterLayout" })
-  }
-
-  it.each(["portrait", "landscape"] as const)(
-    "preset block, then single layout card, then genre style (%s)",
-    (shape) => {
-      renderBadge(shape)
-      const presetTitle = screen.getByText("ui.configPresetTitle")
-      const cards = screen.getAllByTestId("poster-layout-card")
-      expect(cards).toHaveLength(1)
-      const card = cards[0]
-      // Layout card lives in the style group, right after the presets.
-      expect(screen.getByTestId("badge-group-style")).toContainElement(card)
-      expect(precedes(presetTitle, card)).toBe(true)
-      // Remaining style controls (genre style, extra style) come after.
-      expect(precedes(card, screen.getByText("ui.styleGenreBadge"))).toBe(true)
-      expect(precedes(card, screen.getByText("ui.extraBadgeStyle"))).toBe(true)
-    },
-  )
-
-  it("portrait writes the flat default; no scope selector, ranked-only hint for Fresh/Card", async () => {
-    const { ctx } = renderBadge("portrait")
-    await act(async () => {})
-    const freshRadio = within(layoutGroup()).getByRole("radio", {
-      name: "ui.posterLayoutFresh",
-    })
-    expect(freshRadio).toBeEnabled()
-    expect(screen.queryByTestId("fresh-scope-selector")).toBeNull()
-    fireEvent.click(freshRadio)
-    expect(ctx().defaultPosterLayout).toBe("fresh")
-    // 3B1: the inherited key freezes the pre-edit flat instead of following it.
-    expect(ctx().landscape.posterLayout).toBe("standard")
-    // Ranked-only: no scope dropdown for Fresh — the hint states the rule and
-    // the stored scope stays ranked (no UI path to "all" exists in settings).
-    expect(screen.queryByTestId("fresh-scope-selector")).toBeNull()
-    expect(screen.queryByTestId("fresh-scope-select")).toBeNull()
-    expect(ctx().defaultPosterFreshScope).toBe("ranked")
-    // Card skins reuse the same ranked-only rule with generic wording.
-    fireEvent.click(
-      within(layoutGroup()).getByRole("radio", { name: "ui.posterLayoutStremio" }),
-    )
-    expect(ctx().defaultPosterLayout).toBe("stremio")
-    expect(screen.queryByTestId("fresh-scope-select")).toBeNull()
-    expect(ctx().defaultPosterFreshScope).toBe("ranked")
-  })
-
-  it("landscape writes only the profile override; reset restores independent shape defaults", async () => {
-    const { ctx } = renderBadge("landscape")
-    await act(async () => {})
-    const presetTitle = screen.getByText("ui.configPresetTitle")
-    expect(precedes(presetTitle, screen.getByTestId("poster-layout-card"))).toBe(true)
-    fireEvent.click(
-      within(layoutGroup()).getByRole("radio", { name: "ui.posterLayoutFresh" }),
-    )
-    expect(ctx().landscape.posterLayout).toBe("fresh")
-    expect(ctx().defaultPosterLayout).toBe("standard")
-    // Ranked-only: no scope dropdown in landscape either — the profile scope
-    // stays on the ranked default and the flat is intact.
-    expect(screen.queryByTestId("fresh-scope-select")).toBeNull()
-    expect(ctx().landscape.posterFreshScope).toBe("ranked")
-    expect(ctx().defaultPosterFreshScope).toBe("ranked")
-    // The landscape-override reset clears the profile back to flat inheritance.
-    const reset = screen.getByRole("button", {
-      name: "ui.reset · ui.posterShapeLandscape",
-    })
-    fireEvent.click(reset)
-    // 3B1: reset materializes the current portrait effective (independent),
-    // never clear-to-follow.
-    expect(ctx().landscape.posterLayout).toBe("standard")
-    expect(ctx().landscape.posterFreshScope).toBe("ranked")
-    expect(ctx().defaultPosterLayout).toBe("standard")
   })
 })

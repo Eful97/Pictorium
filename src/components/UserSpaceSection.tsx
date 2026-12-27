@@ -3,8 +3,9 @@
 import { useCallback, useEffect, useRef, useState } from "react"
 import { useRouter } from "next/navigation"
 import { toast } from "sonner"
-import { Check, Copy, Fingerprint, Plus } from "lucide-react"
+import { Check, Copy, Plus } from "lucide-react"
 import { useT } from "@/lib/contexts/TranslationContext"
+import { DANGER_LINK, Group, LINK_BUTTON, Notice, PRIMARY_BUTTON, Row, SOFT_BUTTON, SecretField, useSettingsRows } from "@/components/settings/SettingsRows"
 import { copyText } from "@/lib/clipboard"
 import { isMultiUserServer } from "@/lib/guest-guard"
 import {
@@ -75,6 +76,7 @@ function UuidRow({ uuid }: { uuid: string }) {
 /** Identity card: UUID + gestione password del namespace. */
 function UserIdentityCard({ uuid }: { uuid: string }) {
   const { t } = useT()
+  const { copied: copiedUuid, copy: copyUuid } = useCopyUuid()
   const [hasPassword, setHasPassword] = useState<boolean | null>(null)
   const [current, setCurrent] = useState("")
   const [next, setNext] = useState("")
@@ -170,109 +172,56 @@ function UserIdentityCard({ uuid }: { uuid: string }) {
   }
 
   return (
-    <div
-      id="pictorium-uuid-section"
-      className="bg-surface/50 border border-surface2/60 rounded-xl p-3.5 space-y-2.5 shadow-sm scroll-mt-4"
-    >
-      <span className="font-semibold text-zinc-200 flex items-center gap-1.5">
-        <Fingerprint className="w-3.5 h-3.5 text-accent-orange" />
-        {t("ui.userSpaceTitle")}
-      </span>
-      <div>
-        <span className="text-[10px] text-muted block mb-1">{t("ui.userSpaceUuidLabel")}</span>
-        <UuidRow uuid={uuid} />
-      </div>
-      {unlocked && (
-        <div>
-          <span className="text-[10px] text-muted uppercase tracking-wide block mb-1">
-            {t("ui.userRecoveryKey")}
-          </span>
-          <div className="flex flex-nowrap gap-2">
-            <div className="flex-1 min-w-0 font-mono text-[11px] py-1.5 px-3 rounded-lg bg-black/40 border border-white/10 text-zinc-200 break-all">
-              {token || t("ui.userKeysUnset")}
-            </div>
-            <button
-              type="button"
-              disabled={!token}
-              onClick={copyRecovery}
-              title={t("ui.copyUuid")}
-              aria-label={t("ui.userRecoveryKey")}
-              className="w-9 h-9 shrink-0 grow-0 basis-auto flex items-center justify-center rounded-lg bg-surface2 hover:bg-zinc-700 text-zinc-300 transition disabled:opacity-30 disabled:pointer-events-none cursor-pointer"
-            >
-              {copiedRecovery ? <Check className="w-4 h-4 text-emerald-400" /> : <Copy className="w-4 h-4" />}
-            </button>
-          </div>
-          <p className="text-[10px] text-muted leading-tight mt-1">{t("ui.userRecoveryHint")}</p>
-        </div>
-      )}
-      {unlocked && ready && (
-        <button
-          type="button"
-          onClick={() => setShowPw((v) => !v)}
-          aria-expanded={showPw}
-          className="w-full py-1.5 rounded-lg text-[11px] font-semibold bg-white/[0.06] hover:bg-white/[0.1] text-zinc-200 transition cursor-pointer"
-        >
-          {t("ui.userSpaceChangePw")}
-        </button>
-      )}
-      {showPw && unlocked && ready && (
-        <>
-          <div className="flex items-center justify-between">
-            <span className="text-[10px] text-muted uppercase tracking-wide">password</span>
-            <span className={`text-[10px] font-medium ${hasPassword ? "text-emerald-400" : "text-zinc-500"}`}>
-              {hasPassword ? t("ui.userKeysSet") : t("ui.userKeysUnset")}
-            </span>
-          </div>
-          <div>
-            <label className="text-[10px] text-muted block mb-1">{t("ui.userSpaceNewPw")}</label>
-            <input
-              type="password"
-              autoComplete="new-password"
-              value={next}
-              onChange={(e) => setNext(e.target.value)}
-              placeholder="••••••••"
-              // Space password: Latin machine string, LTR under RTL document.
-              dir="ltr"
-              className="w-full font-mono text-xs py-1.5 px-3 rounded-lg bg-black/40 border border-white/10 text-white placeholder-zinc-600 focus:outline-none focus:border-accent-orange/50"
-            />
-          </div>
-          {hasPassword && (
-            <div>
-              <label className="text-[10px] text-muted block mb-1">{t("ui.userSpaceCurrentPw")}</label>
-              <input
-                type="password"
-                autoComplete="current-password"
-                value={current}
-                onChange={(e) => setCurrent(e.target.value)}
-                placeholder="••••••••"
-                // Current password / recovery key: LTR under RTL document.
-                dir="ltr"
-                className="w-full font-mono text-xs py-1.5 px-3 rounded-lg bg-black/40 border border-white/10 text-white placeholder-zinc-600 focus:outline-none focus:border-accent-orange/50"
-              />
-            </div>
-          )}
-          <div className="flex gap-2">
-            <button
-              type="button"
-              disabled={next.trim().length < 8 || busy}
-              onClick={() => void save(false)}
-              className="flex-1 py-1.5 rounded-lg text-[11px] font-semibold bg-amber-500 text-black hover:bg-amber-400 disabled:opacity-30 disabled:pointer-events-none cursor-pointer"
-            >
-              {busy ? t("ui.saving") : t("ui.save")}
-            </button>
-            {hasPassword && (
-              <button
-                type="button"
-                disabled={busy}
-                onClick={() => void save(true)}
-                className="px-3 py-1.5 rounded-lg text-[11px] font-medium bg-rose-500/10 text-rose-300 hover:bg-rose-500/20 border border-rose-500/20 disabled:opacity-30 cursor-pointer"
-              >
-                {t("ui.userSpaceRemovePw")}
-              </button>
+    <div id="pictorium-uuid-section">
+      <Group>
+        <Row label={t("ui.userSpaceUuidLabel")} hint={<span dir="ltr" className="break-all font-mono text-xs">{uuid}</span>}>
+          <button type="button" className={SOFT_BUTTON} aria-label={t("ui.copyUuid")} onClick={() => copyUuid(uuid)}>
+            {copiedUuid ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
+          </button>
+        </Row>
+        {unlocked && ready && (
+          <Row
+            label={t("ui.userUnlockPasswordLabel")}
+            hint={t(hasPassword ? "ui.userKeysSet" : "ui.userKeysUnset")}
+            below={showPw && (
+              <div className="space-y-3">
+                <label className="block text-[13px] text-muted">
+                  <span className="mb-1.5 block">{t("ui.userSpaceNewPw")}</span>
+                  <SecretField type="password" autoComplete="new-password" className="w-full max-w-xs" value={next} onChange={(e) => setNext(e.target.value)} />
+                </label>
+                {hasPassword && (
+                  <label className="block text-[13px] text-muted">
+                    <span className="mb-1.5 block">{t("ui.userSpaceCurrentPw")}</span>
+                    <SecretField type="password" autoComplete="current-password" className="w-full max-w-xs" value={current} onChange={(e) => setCurrent(e.target.value)} />
+                  </label>
+                )}
+                <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+                  <button type="button" className={PRIMARY_BUTTON} disabled={next.trim().length < 8 || busy} onClick={() => void save(false)}>
+                    {t(busy ? "ui.saving" : "ui.save")}
+                  </button>
+                  {hasPassword && (
+                    <button type="button" className={DANGER_LINK} disabled={busy} onClick={() => void save(true)}>{t("ui.userSpaceRemovePw")}</button>
+                  )}
+                </div>
+              </div>
             )}
-          </div>
-        </>
-      )}
+          >
+            <button type="button" className={LINK_BUTTON} aria-expanded={showPw} onClick={() => setShowPw((v) => !v)}>
+              {t(showPw ? "ui.cancel" : "ui.userSpaceChangePw")}
+            </button>
+          </Row>
+        )}
+        {unlocked && (
+          <Row
+            label={t("ui.userRecoveryKey")}
+            hint={<>{t("ui.userRecoveryHint")}<span dir="ltr" className="mt-1 block break-all font-mono text-xs">{token || t("ui.userKeysUnset")}</span></>}
+          >
+            <button type="button" className={SOFT_BUTTON} disabled={!token} aria-label={t("ui.userRecoveryKey")} onClick={copyRecovery}>
+              {copiedRecovery ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
+            </button>
+          </Row>
+        )}
+      </Group>
     </div>
   )
 }
@@ -285,6 +234,7 @@ function UserIdentityCard({ uuid }: { uuid: string }) {
  */
 export function UserSpacesList() {
   const { t } = useT()
+  const rows = useSettingsRows()
   const router = useRouter()
   const [multiUser, setMultiUser] = useState<boolean | null>(null)
   // Creazione: password obbligatoria (min 8, enforcement anche server-side).
@@ -403,6 +353,62 @@ export function UserSpacesList() {
     } finally {
       setLoginBusy(false)
     }
+  }
+
+  if (rows) {
+    if (created) {
+      return (
+        <Group>
+          <Notice>{t("ui.userSpaceSecretOnce")}</Notice>
+          <Row label={t("ui.userSpaceUuidLabel")} hint={<span dir="ltr" className="break-all font-mono text-xs">{created.uuid}</span>} />
+          <Row label={t("ui.userRecoveryKey")} hint={<span dir="ltr" className="break-all font-mono text-xs">{created.secret}</span>}>
+            <button type="button" className={SOFT_BUTTON} aria-label={t("ui.userRecoveryKey")} onClick={() => copy(created.secret)}>
+              {copied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
+            </button>
+          </Row>
+          <div className="pt-4">
+            <button type="button" className={PRIMARY_BUTTON} onClick={() => router.push(`/u/${created.uuid}/configure`)}>{t("ui.userSpaceOpen")}</button>
+          </div>
+        </Group>
+      )
+    }
+    return (
+      <>
+        {sessionSpace && (
+          <Group>
+            <Row label={t("ui.userSpaceTitle")} hint={<span dir="ltr" className="break-all font-mono text-xs">{sessionSpace}</span>}>
+              <button type="button" className={PRIMARY_BUTTON} onClick={() => router.push(`/u/${sessionSpace}/configure`)}>{t("ui.userSpaceOpen")}</button>
+            </Row>
+          </Group>
+        )}
+        <Group title={t("ui.userUnlockOpen")}>
+          <form className="space-y-3 pt-1" onSubmit={(e) => { e.preventDefault(); void login() }}>
+            <label className="block text-[13px] text-muted">
+              <span className="mb-1.5 block">{t("ui.userSpaceUuidLabel")}</span>
+              <SecretField className="w-full max-w-md" maxLength={36} placeholder="xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx" value={loginUuid} onChange={(e) => setLoginUuid(e.target.value)} />
+            </label>
+            <label className="block text-[13px] text-muted">
+              <span className="mb-1.5 block">{t("ui.userUnlockPasswordLabel")}</span>
+              <SecretField className="w-full max-w-md" type="password" autoComplete="current-password" maxLength={128} value={loginPassword} onChange={(e) => setLoginPassword(e.target.value)} />
+            </label>
+            <button type="submit" className={PRIMARY_BUTTON} disabled={loginBusy || !loginUuid.trim() || !loginPassword}>
+              {t(loginBusy ? "ui.saving" : "ui.userUnlockOpen")}
+            </button>
+          </form>
+        </Group>
+        <Group title={t("ui.userSpaceCreate")}>
+          <form className="space-y-3 pt-1" onSubmit={(e) => { e.preventDefault(); void create() }}>
+            <label className="block text-[13px] text-muted">
+              <span className="mb-1.5 block">{t("ui.userSpaceNewPw")}</span>
+              <SecretField className="w-full max-w-md" type="password" autoComplete="new-password" maxLength={128} value={password} onChange={(e) => setPassword(e.target.value)} />
+            </label>
+            <button type="submit" className={SOFT_BUTTON} disabled={busy || password.trim().length < 8}>
+              {t(busy ? "ui.saving" : "ui.userSpaceCreate")}
+            </button>
+          </form>
+        </Group>
+      </>
+    )
   }
 
   return (

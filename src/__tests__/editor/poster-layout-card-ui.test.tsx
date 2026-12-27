@@ -20,8 +20,6 @@ import { act, fireEvent, screen, within } from "@testing-library/react"
 import { createElement } from "react"
 import { BadgeControls } from "@/components/BadgeControls"
 import { TransformControls } from "@/components/TransformControls"
-import { BadgeDefaultsSection } from "@/components/settings/BadgeDefaultsSection"
-import { PosterLayoutSelector } from "@/components/PosterLayoutSelector"
 import { buildPreviewUrl } from "@/lib/poster-url"
 import { usePosterEditor, type PosterEditorCtx } from "@/lib/contexts/PosterEditorContext"
 import { renderWithCtx } from "@/__tests__/test-utils"
@@ -62,57 +60,6 @@ beforeEach(() => {
   localStorage.clear()
   vi.stubGlobal("fetch", vi.fn(async () => ({ ok: true, json: async () => ({}) })))
   vi.useFakeTimers()
-})
-
-describe("five-choice layout selector", () => {
-  it("renders 5 radios with labels, thumbnails and a wrapping grid", () => {
-    const onChange = vi.fn()
-    renderWithCtx(
-      createElement(PosterLayoutSelector, { value: "nuvio", onChange }),
-    )
-    const group = screen.getByRole("radiogroup", { name: "ui.posterLayout" })
-    // Responsive: wrapping grid, never one fixed 5-label row.
-    expect(group.className).toContain("poster-layout-grid")
-    expect(group.className).toContain("grid-cols-2")
-    const radios = within(group).getAllByRole("radio")
-    expect(radios).toHaveLength(5)
-    for (const name of [
-      "ui.posterLayoutStandard",
-      "ui.posterLayoutFresh",
-      "ui.posterLayoutProviderGlass",
-      "ui.posterLayoutNuvio",
-      "ui.posterLayoutStremio",
-    ]) {
-      expect(within(group).getByRole("radio", { name })).toBeTruthy()
-    }
-    // Saved Card value passes through (aria-checked on nuvio, not standard).
-    expect(
-      within(group).getByRole("radio", { name: "ui.posterLayoutNuvio" }),
-    ).toHaveAttribute("aria-checked", "true")
-    // Illustrative thumbnails: present but aria-hidden (names stay clean).
-    const thumbs = group.querySelectorAll('[aria-hidden="true"]')
-    expect(thumbs.length).toBeGreaterThanOrEqual(5)
-    // Clicking reports the layout ID.
-    fireEvent.click(
-      within(group).getByRole("radio", { name: "ui.posterLayoutStremio" }),
-    )
-    expect(onChange).toHaveBeenCalledWith("stremio")
-  })
-
-  it("shows the Card fixed-positions hint on Card, Standard/Fresh hints otherwise", () => {
-    const noop = vi.fn()
-    const { unmount } = renderWithCtx(
-      createElement(PosterLayoutSelector, { value: "provider-glass", onChange: noop }),
-    )
-    expect(screen.getByText("ui.posterLayoutCardHint")).toBeTruthy()
-    expect(screen.queryByText("ui.posterLayoutHint")).toBeNull()
-    unmount()
-    renderWithCtx(
-      createElement(PosterLayoutSelector, { value: "fresh", onChange: noop }),
-    )
-    expect(screen.getByText("ui.posterLayoutHint")).toBeTruthy()
-    expect(screen.queryByText("ui.posterLayoutCardHint")).toBeNull()
-  })
 })
 
 describe("ranked-only scope per title (no scope dropdown, stored all preserved)", () => {
@@ -274,56 +221,6 @@ describe("per-title Card round-trip (portrait provider-glass, landscape stremio)
     expect(
       screen.getByTestId("layout-option-card"),
     ).toHaveAttribute("aria-checked", "true")
-  })
-})
-
-describe("defaults per shape: portrait provider-glass, landscape stremio", () => {
-  function renderBadge(shape: "portrait" | "landscape") {
-    const { Probe, ctx } = probe()
-    renderWithCtx(
-      createElement(
-        "div",
-        null,
-        createElement(BadgeDefaultsSection, { active: true, shape }),
-        createElement(Probe),
-      ),
-    )
-    const t = screen.getByTestId("badge-advanced-toggle")
-    if (t.getAttribute("aria-expanded") !== "true") fireEvent.click(t)
-    const g = screen.getByTestId("badge-group-style-toggle")
-    if (g.getAttribute("aria-expanded") !== "true") fireEvent.click(g)
-    return { ctx }
-  }
-
-  function layoutGroup(): HTMLElement {
-    return screen.getByRole("radiogroup", { name: "ui.posterLayout" })
-  }
-
-  it("portrait writes the flat, landscape the profile override, independently", async () => {
-    const portrait = renderBadge("portrait")
-    await act(async () => {})
-    fireEvent.click(
-      within(layoutGroup()).getByRole("radio", { name: "ui.posterLayoutProviderGlass" }),
-    )
-    expect(portrait.ctx().defaultPosterLayout).toBe("provider-glass")
-    // 3B1: the inherited key freezes the pre-edit flat instead of following it.
-    expect(portrait.ctx().landscape.posterLayout).toBe("standard")
-    await act(async () => {
-      await vi.advanceTimersByTimeAsync(600)
-    })
-    expect(JSON.parse(localStorage.getItem("badgeDefaults") ?? "{}").posterLayout).toBe(
-      "provider-glass",
-    )
-  })
-
-  it("landscape writes only the profile; flat stays standard", async () => {
-    const { ctx } = renderBadge("landscape")
-    await act(async () => {})
-    fireEvent.click(
-      within(layoutGroup()).getByRole("radio", { name: "ui.posterLayoutStremio" }),
-    )
-    expect(ctx().landscape.posterLayout).toBe("stremio")
-    expect(ctx().defaultPosterLayout).toBe("standard")
   })
 })
 

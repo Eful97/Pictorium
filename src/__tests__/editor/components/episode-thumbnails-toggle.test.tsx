@@ -10,12 +10,9 @@
  * - hydration accepts the flat server key and stays OFF when absent.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
-import { act, fireEvent, renderHook, screen } from "@testing-library/react"
-import { PrefsPanel } from "@/components/settings/PrefsPanel"
+import { act, renderHook } from "@testing-library/react"
 import { useDefaults } from "@/lib/useDefaults"
 import { shouldSkipServerSync } from "@/lib/guest-guard"
-import { t } from "@/lib/i18n"
-import { renderWithCtx } from "@/__tests__/test-utils"
 
 vi.mock("@/lib/guest-guard", async (importOriginal) => {
   const mod = await importOriginal<typeof import("@/lib/guest-guard")>()
@@ -76,40 +73,6 @@ describe("episode thumbnails toggle", () => {
       await vi.advanceTimersByTimeAsync(1200)
     })
   }
-
-  function storedPayload(): Record<string, unknown> {
-    return JSON.parse(storage.getItem("badgeDefaults") ?? "{}") as Record<string, unknown>
-  }
-
-  it("renders near the episode metadata source, defaults OFF and persists both states", async () => {
-    renderWithCtx(<PrefsPanel active />)
-    await settle()
-
-    const toggle = screen.getByRole("switch", { name: t("ui.episodeThumbnails") })
-    // No stored flag: the feature stays OFF and the hint is visible.
-    expect(toggle).toHaveAttribute("aria-checked", "false")
-    expect(screen.getByText(t("ui.episodeThumbnailsHint"))).toBeInTheDocument()
-    expect(storedPayload().episodeThumbnails).toBe(false)
-
-    // ON: immediate local write + debounced PUT carry the explicit true.
-    act(() => {
-      fireEvent.click(toggle)
-    })
-    expect(toggle).toHaveAttribute("aria-checked", "true")
-    expect(storedPayload().episodeThumbnails).toBe(true)
-    await settle()
-    expect(putBodies.some((b) => b.episodeThumbnails === true)).toBe(true)
-
-    // Back OFF: the explicit false must travel too (PUT merges, omitting the
-    // key would leave the stored true active after reload).
-    act(() => {
-      fireEvent.click(toggle)
-    })
-    expect(toggle).toHaveAttribute("aria-checked", "false")
-    expect(storedPayload().episodeThumbnails).toBe(false)
-    await settle()
-    expect(putBodies.some((b) => b.episodeThumbnails === false)).toBe(true)
-  })
 
   it("hydrates the flat server key and keeps OFF when the flag is absent", async () => {
     const { result: absent } = renderHook(() => useDefaults())

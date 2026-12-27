@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
-import { screen, waitFor } from "@testing-library/react"
+import { fireEvent, screen } from "@testing-library/react"
 import { UserKeysSection } from "@/components/UserKeysSection"
 import { RatingSourceIcon } from "@/components/RatingSourceIcon"
 import { renderWithCtx } from "@/__tests__/test-utils"
@@ -70,98 +70,39 @@ afterEach(() => {
   vi.restoreAllMocks()
 })
 
+const LOGOS = ["tmdb", "mdblist", "tvdb", "simkl", "art", "omdb"]
+const addButtons = () => screen.findAllByRole("button", { name: /^ui\.customPosterAdd / })
+
 describe("Space provider logos", () => {
-  it("keeps visible plaintext labels above inputs and logos left of inputs on the same row", async () => {
+  it("each key has one row with its brand logo, and no Trakt row", async () => {
     renderWithCtx(<UserKeysSection />)
-
-    await waitFor(() => {
-      expect(document.querySelectorAll("input")).toHaveLength(6)
-    })
-
-    // Plaintext provider labels (with genuine credential type) stay visible.
-    const labels = ["TMDB", "MDBList", "TVDB", "Simkl Client ID", "Fanart.tv Project Key"]
-    for (const text of labels) {
-      const el = screen.getByText(text)
-      expect(el.tagName).toBe("LABEL")
-      // No duplicate: exactly one visible occurrence (no header logo duplicate).
+    expect(await addButtons()).toHaveLength(6)
+    for (const text of ["TMDB", "MDBList", "TVDB", "Simkl Client ID", "Fanart.tv Project Key"]) {
       expect(screen.getAllByText(text)).toHaveLength(1)
     }
-
-    // Brand SVG assets left of the input, same flex row, bounded geometry.
-    const expectedSrc: Record<string, string> = {
-      tmdb: "/rating/tmdb.svg",
-      mdblist: "/rating/mdblist.svg",
-      tvdb: "/rating/tvdb.svg",
-      simkl: "/rating/simkl.svg",
-      fanart: "/rating/art.svg",
-      omdb: "/rating/omdb.svg",
-    }
-    for (const [kind, src] of Object.entries(expectedSrc)) {
-      const img = document.querySelector(`img[src="${src}"]`)
-      expect(img, `logo img for ${kind}`).not.toBeNull()
-      expect(img!.className).toMatch(/h-5/)
-      expect(img!.className).toMatch(/object-contain/)
-      expect(img!.className).toMatch(/max-w-full/)
-      expect(img!.className).not.toMatch(/filter|grayscale|hue-rotate|invert/)
-      // Tooltip with the full brand name.
-      expect(img!.closest("span[title]")?.getAttribute("title")).toBeTruthy()
-      // Logo sits in the same row container as the input (left of it).
-      const row = img!.closest("div.flex.flex-nowrap")
-      expect(row, `logo+input row for ${kind}`).not.toBeNull()
-      expect(row!.querySelector("input")).not.toBeNull()
-      // Logo precedes the input in DOM order (left of input in LTR).
-      const children = Array.from(row!.children)
-      const logoIdx = children.findIndex((c) => c.contains(img))
-      const inputIdx = children.findIndex((c) => c.tagName === "INPUT")
-      expect(logoIdx).toBeGreaterThanOrEqual(0)
-      expect(inputIdx).toBeGreaterThan(logoIdx)
-    }
-  })
-
-  it("has no Trakt row in Space (asset ready, no invented integration)", async () => {
-    renderWithCtx(<UserKeysSection />)
-
-    await waitFor(() => {
-      expect(document.querySelectorAll("input")).toHaveLength(6)
-    })
-
+    for (const logo of LOGOS) expect(document.querySelectorAll(`img[src="/rating/${logo}.svg"]`), logo).toHaveLength(1)
     expect(document.querySelector('img[src="/rating/trakt.svg"]')).toBeNull()
-    expect(screen.queryByText("Trakt")).toBeNull()
-    // Recovery key / UUID labels are not providers: they keep text, untouched.
-    expect(document.querySelectorAll("input")).toHaveLength(6)
   })
 
-  it("associates every key input with its text label (htmlFor) and keeps LTR/auth behavior", async () => {
+  it("the field of each key is labelled, left to right, never filled by the browser", async () => {
     renderWithCtx(<UserKeysSection />)
-
-    await waitFor(() => {
-      expect(document.querySelectorAll("input")).toHaveLength(6)
-    })
-
-    const labels = Array.from(document.querySelectorAll("label"))
-    expect(labels).toHaveLength(6)
-    for (const label of labels) {
-      const forId = label.getAttribute("for")
-      expect(forId, "label htmlFor").toBeTruthy()
-      const input = forId ? document.getElementById(forId) : null
-      expect(input?.tagName).toBe("INPUT")
-      // Latin machine string stays LTR in both modes.
-      expect(input?.getAttribute("dir")).toBe("ltr")
+    const count = (await addButtons()).length
+    for (let i = 0; i < count; i++) {
+      // The field takes the place of its button; opening another one closes it.
+      fireEvent.click((await addButtons())[i > 0 ? i - 1 : 0])
+      const inputs = document.querySelectorAll("input")
+      expect(inputs).toHaveLength(1)
+      expect(inputs[0]).toHaveAccessibleName()
+      expect(inputs[0]).toHaveAttribute("dir", "ltr")
+      expect(inputs[0]).toHaveAttribute("autocomplete", "off")
     }
-    // Action buttons per row + save: verify/show/copy/deactivate unchanged.
-    expect(screen.getAllByRole("button", { name: "ui.verifyKey" })).toHaveLength(6)
-    expect(screen.getAllByRole("button", { name: "ui.showKey" })).toHaveLength(6)
-    expect(screen.getByRole("button", { name: "ui.save" })).toBeInTheDocument()
   })
 
   it("RatingSourceIcon maps tvdb/fanart assets and keeps trakt intact", () => {
-    const { unmount: u1 } = renderWithCtx(<RatingSourceIcon id="tvdb" />)
-    expect(document.querySelector('img[src="/rating/tvdb.svg"]')).not.toBeNull()
-    u1()
-    const { unmount: u2 } = renderWithCtx(<RatingSourceIcon id="fanart" />)
-    expect(document.querySelector('img[src="/rating/art.svg"]')).not.toBeNull()
-    u2()
-    renderWithCtx(<RatingSourceIcon id="trakt" />)
-    expect(document.querySelector('img[src="/rating/trakt.svg"]')).not.toBeNull()
+    for (const [id, file] of [["tvdb", "tvdb"], ["fanart", "art"], ["trakt", "trakt"]] as const) {
+      const { unmount } = renderWithCtx(<RatingSourceIcon id={id} />)
+      expect(document.querySelector(`img[src="/rating/${file}.svg"]`)).not.toBeNull()
+      unmount()
+    }
   })
 })

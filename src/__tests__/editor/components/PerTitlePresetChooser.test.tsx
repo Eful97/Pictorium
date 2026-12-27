@@ -19,7 +19,7 @@ import { PosterEditorProvider, usePosterEditor, type PosterEditorCtx } from "@/l
 import { ThemeProvider } from "@/lib/contexts/ThemeContext"
 import { http } from "@/lib/http"
 import { t as suiteT } from "@/lib/i18n"
-import { consumeSettingsTab } from "@/lib/settings-tab"
+import { consumeSettingsPage } from "@/lib/settings-request"
 import { MOCK_CTX, renderWithCtx } from "@/__tests__/test-utils"
 import itDictionary from "@/lib/translations/it.json"
 import {
@@ -695,7 +695,7 @@ describe("PerTitlePresetChooser scope honesty", () => {
     expect(setSettingsOpen).toHaveBeenCalledWith(true)
     // Existing request mechanism: the legacy badge preset-link destination
     // is deliberately remapped to the new preset tab (compat).
-    expect(consumeSettingsTab()).toBe("preset")
+    expect(consumeSettingsPage()).toBe("preset")
     expect(defaultsSnapshot(hub.ed!)).toEqual(before)
   })
 })

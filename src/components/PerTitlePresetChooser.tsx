@@ -5,7 +5,7 @@ import { ChevronDown, Sparkles } from "lucide-react"
 import { useT } from "@/lib/contexts/TranslationContext"
 import { usePosterEditor } from "@/lib/contexts/PosterEditorContext"
 import { usePSelector } from "@/lib/context"
-import { requestSettingsTab } from "@/lib/settings-tab"
+import { requestSettingsPage } from "@/lib/settings-request"
 import { http } from "@/lib/http"
 import { READY_PRESET_ENTRIES, type ReadyPresetLayout } from "@/lib/ready-visual-presets"
 import { captureVisualPreset, type VisualPreset, type VisualPresetShape, type VisualPresetValues } from "@/lib/visual-presets"
@@ -329,7 +329,7 @@ export function PerTitlePresetChooser({ shape = "portrait" }: { shape?: VisualPr
           <button
             type="button"
             data-testid="per-title-go-global"
-            onClick={() => { requestSettingsTab("badge"); setSettingsOpen(true) }}
+            onClick={() => { requestSettingsPage("preset"); setSettingsOpen(true) }}
             className="text-[11px] font-semibold text-accent-orange hover:underline cursor-pointer"
           >
             {t("ui.perTitleGoGlobal")}

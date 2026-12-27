@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test"
 import { putDefaultsWithRetry } from "./defaults-retry"
+import { gotoPage, openSettings, saveSettings } from "./settings-helpers"
 import { DEFAULT_BADGE_STYLE, DEFAULT_RANKING_BADGE_STYLE } from "../src/lib/badge-styles"
 import { DEFAULT_RATING_SOURCES } from "../src/lib/rating-weights"
 
@@ -144,116 +145,66 @@ test.describe("Button interactions and immediate updates", () => {
     await page.goto("/")
     await expect(page.getByPlaceholder(/cerca/i)).toBeVisible({ timeout: 30_000 })
 
-    // Open settings panel (default Preset tab): Badge content lives on the
-    // Badge tab, so navigate there before asserting it.
-    const settingsBtn = page.getByRole("button", { name: /Impostazioni/i }).first()
-    await settingsBtn.click()
-    await page.getByRole("tab", { name: "Badge", exact: true }).click()
-    // Scope to the visible tabpanel: the inactive sections stay mounted +
-    // hidden with their own copies of this heading earlier in DOM order.
-    const badgePanel = page.getByRole("tabpanel", { name: "Badge", exact: true })
-    await expect(badgePanel).toBeVisible()
-    await expect(badgePanel.getByText("Stile badge genere / rating / anno", { exact: true })).toBeVisible()
+    const dialog = await openSettings(page, "genre")
 
-    // Genre style grid: one tile per family, the variants open as radios from
-    // the family tile (BadgeStyleSelector).
-    const genreWrap = badgePanel.getByTestId("badge-genre-style-wrap")
-    const pillBtn = genreWrap.getByRole("button", { name: /Pillola/ })
-    const bordoBtn = genreWrap.getByRole("button", { name: /Cornice/ })
+    // One family at a time, its variants open below.
+    const pill = dialog.getByTestId("style-family-pill")
+    const frame = dialog.getByTestId("style-family-frame")
+    await pill.click()
+    await expect(pill).toHaveAttribute("aria-pressed", "true")
+    await frame.click()
+    await expect(frame).toHaveAttribute("aria-pressed", "true")
+    await expect(pill).toHaveAttribute("aria-pressed", "false")
 
-    await pillBtn.click()
-    await expect(pillBtn).toHaveClass(/bg-accent-orange\/15/)
+    const genre = dialog.getByRole("group", { name: "Mostra", exact: true }).getByRole("button", { name: "Genere", exact: true })
+    const before = await genre.getAttribute("aria-pressed")
+    await genre.click()
+    await expect(genre).not.toHaveAttribute("aria-pressed", before!)
+    await genre.click()
+    await expect(genre).toHaveAttribute("aria-pressed", before!)
 
-    await bordoBtn.click()
-    await expect(bordoBtn).toHaveClass(/bg-accent-orange\/15/)
-    await expect(pillBtn).not.toHaveClass(/bg-accent-orange\/15/)
+    await gotoPage(dialog, "ratings")
+    const enableAll = dialog.getByRole("button", { name: "Abilita tutti", exact: true })
+    const onlyImdb = dialog.getByRole("button", { name: "Solo IMDb", exact: true })
+    const rotten = dialog.getByRole("button", { name: "Rotten Tomatoes", exact: true })
+    await enableAll.click()
+    await expect(enableAll).toHaveCount(0)
+    await expect(rotten).toHaveAttribute("aria-pressed", "true")
+    await onlyImdb.click()
+    await expect(onlyImdb).toBeDisabled()
+    await expect(rotten).toHaveAttribute("aria-pressed", "false")
 
-    // Test Toggles (switch): the genre toggle lives on the Informazioni tab.
-    await page.getByRole("tab", { name: "Informazioni", exact: true }).click()
-    const genreToggle = page.getByRole("switch", { name: "Genere" }).first()
-    const initialGenreChecked = await genreToggle.getAttribute("aria-checked")
-    await genreToggle.click()
-    const newGenreChecked = await genreToggle.getAttribute("aria-checked")
-    expect(newGenreChecked).not.toBe(initialGenreChecked)
-    // Toggle back
-    await genreToggle.click()
-    expect(await genreToggle.getAttribute("aria-checked")).toBe(initialGenreChecked)
+    await gotoPage(dialog, "ranking")
+    await dialog.getByTestId("style-family-number").click()
+    const side = dialog.getByRole("group", { name: "Lato", exact: true })
+    for (const [pick, other] of [["Destra", "Sinistra"], ["Sinistra", "Destra"]]) {
+      await side.getByRole("button", { name: pick, exact: true }).click()
+      await expect(side.getByRole("button", { name: pick, exact: true })).toHaveAttribute("aria-pressed", "true")
+      await expect(side.getByRole("button", { name: other, exact: true })).toHaveAttribute("aria-pressed", "false")
+    }
 
-    // Test Rating Sources Accordion
-    const sourcesAccordion = page.getByRole("button", { name: /Provider del voto/i })
-    await sourcesAccordion.click()
-    await expect(page.getByRole("button", { name: "Abilita tutti", exact: true })).toBeVisible()
+    await gotoPage(dialog, "episodes")
+    const source = dialog.getByRole("group", { name: "Fonte Metadati Episodi", exact: true })
+    await source.getByRole("button", { name: /TVDB/ }).click()
+    await expect(source.getByRole("button", { name: /TVDB/ })).toHaveAttribute("aria-pressed", "true")
+    await source.getByRole("button", { name: "TMDB", exact: true }).click()
+    await expect(source.getByRole("button", { name: "TMDB", exact: true })).toHaveAttribute("aria-pressed", "true")
+    await expect(source.getByRole("button", { name: /TVDB/ })).toHaveAttribute("aria-pressed", "false")
 
-    // Click "Abilita tutti"
-    const enableAllBtn = page.getByRole("button", { name: "Abilita tutti", exact: true })
-    await enableAllBtn.click()
-    await expect(page.getByText(/17\/17/).first()).toBeVisible()
+    await gotoPage(dialog, "image")
+    const natural = dialog.getByTestId("band-natural")
+    const color = dialog.getByTestId("band-color")
+    await color.click()
+    await expect(color).toHaveAttribute("aria-pressed", "true")
+    await expect(natural).toHaveAttribute("aria-pressed", "false")
+    await natural.click()
+    await expect(natural).toHaveAttribute("aria-pressed", "true")
+    await expect(color).toHaveAttribute("aria-pressed", "false")
 
-    // Click "Solo IMDb" (reset a 1 provider: il vecchio "Disabilita tutti"
-    // non esiste più — rimozione intenzionale, vedi SettingsPanel.test.tsx)
-    const imdbOnlyBtn = page.getByRole("button", { name: "Solo IMDb", exact: true })
-    await imdbOnlyBtn.click()
-    await expect(page.getByText(/1\/17/).first()).toBeVisible()
-
-    // Test rank side control: position radios Sinistra/Destra (defaults-only —
-    // shared by the ribbon AND the Numero numeral, T5 RankingAppearanceSelector).
-    // The rank appearance lives on the Classifiche tab (macro-groups are
-    // always open in settings: no disclosure toggle).
-    await page.getByRole("tab", { name: "Badge", exact: true }).click()
-    // Select Numero first so the Posizione row is reachable, then flip sides.
-    const rankGroup = page.getByRole("radiogroup", { name: "Classifica" })
-    await rankGroup.getByRole("radio", { name: "Numero" }).click()
-    const sideGroup = page.getByRole("radiogroup", { name: "Posizione" })
-    await expect(sideGroup).toBeVisible()
-    const leftSide = sideGroup.getByRole("radio", { name: "Sinistra" })
-    const rightSide = sideGroup.getByRole("radio", { name: "Destra" })
-    await rightSide.click()
-    await expect(rightSide).toHaveAttribute("aria-checked", "true")
-    await expect(leftSide).toHaveAttribute("aria-checked", "false")
-    await leftSide.click()
-    await expect(leftSide).toHaveAttribute("aria-checked", "true")
-    await expect(rightSide).toHaveAttribute("aria-checked", "false")
-
-    // Switch to Preferences (secondary nav: compact button, never a tab).
-    await page.getByRole("button", { name: "Preferenze", exact: true }).click()
-
-    // Test Episode metadata source buttons
-    const episodeSourceSection = page
-      .getByRole("region", { name: /Fonte metadati episodi/i })
-      .locator(".flex.gap-2")
-      .filter({ has: page.getByRole("button", { name: "TMDB" }) })
-      .first()
-    const tvdbBtn = episodeSourceSection.getByRole("button", { name: "TVDB" })
-    const tmdbBtn = episodeSourceSection.getByRole("button", { name: "TMDB" })
-    await tvdbBtn.click()
-    await expect(tvdbBtn).toHaveClass(/bg-white\/20/)
-    await tmdbBtn.click()
-    await expect(tmdbBtn).toHaveClass(/bg-white\/20/)
-    await expect(tvdbBtn).not.toHaveClass(/bg-white\/20/)
-
-    // The blur master switch is gone: gradient/blur looks are independent
-    // presets (Naturale / Colore / Nero) in the Trasforma tab (480138e7).
-    await page.getByRole("tab", { name: "Trasforma", exact: true }).click()
-    const naturale = page.getByRole("button", { name: "Naturale", exact: true }).first()
-    const colore = page.getByRole("button", { name: "Colore", exact: true }).first()
-    await colore.click()
-    await expect(colore).toHaveAttribute("aria-pressed", "true")
-    await expect(naturale).toHaveAttribute("aria-pressed", "false")
-    await naturale.click()
-    await expect(naturale).toHaveAttribute("aria-pressed", "true")
-    await expect(colore).toHaveAttribute("aria-pressed", "false")
-
-    // Switch back to Badge tab (il tab "Stile" non esiste più: rinominato Badge)
-    await page.getByRole("tab", { name: "Badge", exact: true }).click()
-
-    // T4 footer (staged-session era: no Fine button, no autosave). The
-    // toggles above only staged the draft: the status names it, the single
-    // global Save persists it, and Chiudi closes the clean dialog. Scoped to
-    // the visible panel: desktop dialog and mobile panel share the footer.
-    await expect(page.locator(".settings-panel:visible").first().getByTestId("settings-save-status")).toContainText(/Modifiche non salvate/i)
-    await page.getByTestId("settings-save").click()
-    await expect(page.locator(".settings-panel:visible").first().getByTestId("settings-save-status")).toContainText(/Sincronizzato/i)
-    await page.getByRole("button", { name: "Chiudi" }).first().click()
+    // Nothing was written so far: one Save for everything, then the X just closes.
+    await expect(dialog.getByTestId("settings-save-status")).toContainText(/Modifiche non salvate/i)
+    await saveSettings(dialog)
+    await dialog.getByRole("button", { name: "Chiudi" }).filter({ visible: true }).click()
     await expect(page.getByRole("dialog")).toHaveCount(0)
   })
 

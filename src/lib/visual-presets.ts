@@ -411,6 +411,13 @@ export function normalizePresetExtraTuning<T extends ExtraNormalizableSnapshot>(
  * those keys would make every such preset impossible to highlight.
  * Per-field (no whole-object JSON: nested key order is not canonical).
  */
+/** What a preset looks like in one format, with old presets filled in: the form to compare. */
+export function presetLook(values: VisualPresetValues, shape: VisualPresetShape): Record<string, unknown> {
+  return normalizePresetExtraTuning(shape === "landscape"
+    ? resolveEffectiveLandscape(normalizePersonalPreset(values))
+    : personalPortraitPatch(values) as unknown as VisualPresetValues) as unknown as Record<string, unknown>
+}
+
 export function presetProjectionMatches(
   live: Record<string, unknown>,
   preset: Record<string, unknown>,

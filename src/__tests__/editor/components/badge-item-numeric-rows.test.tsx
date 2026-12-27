@@ -52,6 +52,7 @@ import {
   parseBadgeItemTransforms,
   withBadgeItemTransform,
 } from "@/lib/badge-item-transforms"
+import { badgeItem } from "@/__tests__/helpers/settings-pages"
 
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: vi.fn(), replace: vi.fn(), back: vi.fn() }),
@@ -168,12 +169,7 @@ async function pastDebounce() {
 }
 
 /** Numeric cell of one row (stable testid = the row survived a refresh). */
-function field(itemId: string, name: "scale" | "offsetX" | "offsetY"): HTMLInputElement {
-  const row = screen.getByTestId(`badge-item-control-${itemId}`)
-  const input = row.querySelector(`input[data-field="${name}"]`)
-  if (!(input instanceof HTMLInputElement)) throw new Error(`missing ${name} of ${itemId}`)
-  return input
-}
+const field = badgeItem.field
 
 type HarnessSession = ReturnType<typeof useSettingsSession>
 
@@ -287,10 +283,6 @@ describe("per-item numeric rows", () => {
     const mounted = await mountSettled()
     await deliver([IMDB, TMDB])
     await waitFor(() => expect(screen.getByTestId("badge-item-control-rating:slot:1")).toBeInTheDocument(), { timeout: 3000 })
-    // The relative semantics of the numbers are stated in the UI, so the
-    // automatic 100/0/0 cannot be read as an absolute (wrong) size.
-    expect(screen.getByText("ui.badgeItemNumericHint")).toBeInTheDocument()
-
     const input = field("rating:slot:1", "scale")
     act(() => input.focus())
     expect(document.activeElement).toBe(input)
@@ -324,8 +316,8 @@ describe("per-item numeric rows", () => {
     await deliver([IMDB, TMDB])
     expect(field("rating:slot:1", "scale")).toBe(input)
     expect(input.value).toBe("120")
-    expect(screen.getByTestId("badge-item-control-rating:slot:1").getAttribute("data-custom")).toBe("true")
-    expect(screen.getByTestId("badge-item-control-rating:slot:2").getAttribute("data-custom")).toBeNull()
+    expect(badgeItem.rejoin("rating:slot:1")).not.toBeNull()
+    expect(badgeItem.rejoin("rating:slot:2")).toBeNull()
   })
 
   it("accepts a typed negative offset, cancels with Escape and never persists a partial value", async () => {
@@ -398,16 +390,16 @@ describe("per-item numeric rows", () => {
     expect(field("rating:slot:1", "scale").value).toBe("130")
     expect(field("rating:slot:1", "offsetX").value).toBe("5")
     expect(field("rating:slot:1", "offsetY").value).toBe("-4")
-    expect(screen.getByTestId("badge-item-control-rating:slot:1").getAttribute("data-custom")).toBe("true")
+    expect(badgeItem.rejoin("rating:slot:1")).not.toBeNull()
     expect(mounted.session().value.defaultSeparateBadgeScale).toBe(145)
 
     // Reset removes ONLY the slot correction: the neutral relative layout is
     // 100/0/0 and the group transforms are untouched.
-    fireEvent.click(screen.getByTestId("badge-item-reset-rating:slot:1"))
+    fireEvent.click(badgeItem.reset("rating:slot:1"))
     expect(field("rating:slot:1", "scale").value).toBe("100")
     expect(field("rating:slot:1", "offsetX").value).toBe("0")
     expect(field("rating:slot:1", "offsetY").value).toBe("0")
-    expect(screen.getByTestId("badge-item-control-rating:slot:1").getAttribute("data-custom")).toBeNull()
+    expect(badgeItem.rejoin("rating:slot:1")).toBeNull()
     expect(mounted.session().value.defaultSeparateBadgeScale).toBe(145)
     expect(mounted.session().value.defaultSeparateBadgeOffsetX).toBe(0)
     expect(parseBadgeItemTransforms(mounted.session().value.defaultBadgeItemTransforms)).toEqual({})
@@ -468,7 +460,7 @@ describe("per-item numeric rows", () => {
     await failDelivery()
     expect(field("rating:slot:1", "offsetX")).toBe(input)
     expect(input.value).toBe("7")
-    expect(screen.getByTestId("badge-item-control-rating:slot:1").getAttribute("data-custom")).toBe("true")
+    expect(badgeItem.rejoin("rating:slot:1")).not.toBeNull()
   })
 })
 
@@ -585,7 +577,6 @@ describe("quality home rows", () => {
     for (const id of ["quality:home:age", "quality:home:dolby", "quality:home:imax"]) {
       const row = screen.getByTestId(`badge-item-control-${id}`)
       expect(row.getAttribute("data-absent")).toBe("true")
-      expect(row.className).toContain("opacity-60")
     }
 
     // Labels reuse the EXISTING sources of the group behind the historical
@@ -603,9 +594,9 @@ describe("quality home rows", () => {
     fireEvent.change(input, { target: { value: "12" } })
     fireEvent.blur(input)
     expect(mounted.session().value.defaultBadgeItemTransforms).toBe("quality:home:imax=100,0,12")
-    expect(screen.getByTestId("badge-item-control-quality:home:imax").getAttribute("data-custom")).toBe("true")
+    expect(badgeItem.rejoin("quality:home:imax")).not.toBeNull()
     // The other homes are untouched by a home edit (and no identity row exists).
-    expect(screen.getByTestId("badge-item-control-quality:home:tier").getAttribute("data-custom")).toBeNull()
+    expect(badgeItem.rejoin("quality:home:tier")).toBeNull()
     expect(screen.queryByTestId("badge-item-control-quality:tier")).toBeNull()
   })
 
@@ -623,17 +614,16 @@ describe("quality home rows", () => {
     expect(field("quality:home:dolby", "offsetX").value).toBe("5")
     expect(field("quality:home:dolby", "offsetY").value).toBe("-4")
     const row = screen.getByTestId("badge-item-control-quality:home:dolby")
-    expect(row.getAttribute("data-custom")).toBe("true")
     // The stored home is arranged even though this title paints no Dolby mark.
     expect(row.getAttribute("data-absent")).toBe("true")
 
     // Rejoin deletes exactly this home correction (no other home, no identity).
-    fireEvent.click(screen.getByTestId("badge-item-rejoin-quality:home:dolby"))
+    fireEvent.click(badgeItem.rejoin("quality:home:dolby")!)
     expect(
       parseBadgeItemTransforms(mounted.session().value.defaultBadgeItemTransforms)["quality:home:dolby"],
     ).toBeUndefined()
     expect(field("quality:home:dolby", "scale").value).toBe("100")
-    expect(screen.queryByTestId("badge-item-rejoin-quality:home:dolby")).toBeNull()
+    expect(badgeItem.rejoin("quality:home:dolby")).toBeNull()
 
     // Reset restores the automatic layout of the home.
     const input = field("quality:home:hdr", "offsetX")
@@ -641,7 +631,7 @@ describe("quality home rows", () => {
     fireEvent.change(input, { target: { value: "7" } })
     fireEvent.keyDown(input, { key: "Enter" })
     expect(mounted.session().value.defaultBadgeItemTransforms).toBe("quality:home:hdr=100,7,0")
-    fireEvent.click(screen.getByTestId("badge-item-reset-quality:home:hdr"))
+    fireEvent.click(badgeItem.reset("quality:home:hdr"))
     expect(field("quality:home:hdr", "offsetX").value).toBe("0")
     expect(parseBadgeItemTransforms(mounted.session().value.defaultBadgeItemTransforms)).toEqual({})
   })
@@ -661,7 +651,6 @@ describe("quality home rows", () => {
     // A ghost is not a painted badge: its home stays dimmed and marked absent.
     const imaxHome = screen.getByTestId("badge-item-control-quality:home:imax")
     expect(imaxHome.getAttribute("data-absent")).toBe("true")
-    expect(imaxHome.className).toContain("opacity-60")
     // The painted tier home is present, as usual.
     expect(screen.getByTestId("badge-item-control-quality:home:tier").getAttribute("data-absent")).toBeNull()
   })
@@ -705,7 +694,6 @@ describe("rating slot rows", () => {
     for (const id of ["rating:slot:3", "rating:slot:4", "rating:slot:5"]) {
       const row = screen.getByTestId(`badge-item-control-${id}`)
       expect(row.getAttribute("data-absent")).toBe("true")
-      expect(row.className).toContain("opacity-60")
     }
     // Code-literal labels: no new i18n key exists (or is added) for slots.
     expect(screen.getByTestId("badge-item-control-rating:slot:1").textContent).toContain("Slot Rating 1")
@@ -717,7 +705,7 @@ describe("rating slot rows", () => {
     fireEvent.change(input, { target: { value: "-8" } })
     fireEvent.blur(input)
     expect(mounted.session().value.defaultBadgeItemTransforms).toBe("rating:slot:4=100,0,-8")
-    expect(screen.getByTestId("badge-item-control-rating:slot:4").getAttribute("data-custom")).toBe("true")
+    expect(badgeItem.rejoin("rating:slot:4")).not.toBeNull()
   })
 
   it("offers reset and rejoin on a stored slot", async () => {
@@ -734,14 +722,13 @@ describe("rating slot rows", () => {
     expect(field("rating:slot:2", "offsetX").value).toBe("6")
     expect(field("rating:slot:2", "offsetY").value).toBe("3")
     const row = screen.getByTestId("badge-item-control-rating:slot:2")
-    expect(row.getAttribute("data-custom")).toBe("true")
     expect(row.getAttribute("data-absent")).toBeNull()
 
     // Rejoin deletes exactly this slot correction.
-    fireEvent.click(screen.getByTestId("badge-item-rejoin-rating:slot:2"))
+    fireEvent.click(badgeItem.rejoin("rating:slot:2")!)
     expect(parseBadgeItemTransforms(mounted.session().value.defaultBadgeItemTransforms)).toEqual({})
     expect(field("rating:slot:2", "scale").value).toBe("100")
-    expect(screen.queryByTestId("badge-item-rejoin-rating:slot:2")).toBeNull()
+    expect(badgeItem.rejoin("rating:slot:2")).toBeNull()
 
     // Reset restores the automatic layout of another slot too.
     const input = field("rating:slot:1", "offsetX")
@@ -749,7 +736,7 @@ describe("rating slot rows", () => {
     fireEvent.change(input, { target: { value: "14" } })
     fireEvent.keyDown(input, { key: "Enter" })
     expect(mounted.session().value.defaultBadgeItemTransforms).toBe("rating:slot:1=100,14,0")
-    fireEvent.click(screen.getByTestId("badge-item-reset-rating:slot:1"))
+    fireEvent.click(badgeItem.reset("rating:slot:1"))
     expect(field("rating:slot:1", "offsetX").value).toBe("0")
     expect(parseBadgeItemTransforms(mounted.session().value.defaultBadgeItemTransforms)).toEqual({})
   })

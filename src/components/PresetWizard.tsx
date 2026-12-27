@@ -35,7 +35,7 @@ import { extraOptions } from "@/components/settings/badge-defaults/extra-style-o
 import { EXTRA_STYLE_GROUPS, GENRE_STYLE_GROUPS, QUALITY_STYLE_GROUPS } from "@/lib/badge-style-groups"
 import { AGE_BADGE_STYLES, QUALITY_BADGE_STYLES, type AgeBadgeStyle, type ExtraBadgeStyle, type QualityBadgeStyle, type RankingBadgeStyle } from "@/lib/badge-styles"
 
-/** Same option list the Badge tab offers for the compact rating/genre style. */
+/** Same option list the settings offer for the compact rating/genre style. */
 const COMPACT_RATING_OPTIONS = ["shadow", "pill", "bar", "colored", "bordo", "vetro", "soft", "minimal", "ink", "tinta", "sfumato", "split", "editoriale", "credits", "corners", "stacked", "costola", "notch-crema", "notch-vetro", "notch-inchiostro", "notch-sfumato"] as const
 type CompactRatingStyle = (typeof COMPACT_RATING_OPTIONS)[number]
 
@@ -89,7 +89,7 @@ const WHAT_KEYS: Record<WizardStyleFamily, string> = {
  * Guided preset builder. `setup` = short first-run flow (no style sub-steps),
  * `full` = every question with a per-badge style choice. A missing TMDB key is
  * asked first, inline (the live preview needs it). Creating stores a personal
- * portrait preset and queues it for the Preset tab, where it is reviewed and
+ * portrait preset and queues it for the preset page, where it is reviewed and
  * confirmed with Save (`onFinished(true)`). Skip moves past one question only;
  * leaving is the dialog X, or "Skip all" in setup (`onFinished(false)`).
  */
@@ -244,7 +244,7 @@ export function PresetWizardBody({ mode, onFinished, onDirtyChange }: {
         body: JSON.stringify({ name: candidate, shape: "portrait", mode: "create", values }), retries: 0,
       })
       const created = res.presets.find((p) => p.name === candidate)
-      // The Preset tab consumes the request only while editing its own shape.
+      // The preset page consumes the request only while editing its own shape.
       ed.setEditTargetShape("portrait")
       requestPresetApply({ id: created?.id ?? candidate, name: candidate, shape: "portrait", values })
       onFinished(true)

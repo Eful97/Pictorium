@@ -14,16 +14,16 @@ function searchInput(): HTMLInputElement {
 
 // `t(key)` returns the key, so queries match keys.
 describe("SettingsSearch", () => {
-  it("jumps to the tab that owns the matched control", () => {
+  it("opens the page of the matched control", () => {
     const onPick = vi.fn()
-    render(<SettingsSearch onPick={onPick} tabLabel={(tab) => `tab:${tab}`} />)
+    render(<SettingsSearch onPick={onPick} />)
     fireEvent.change(searchInput(), { target: { value: "uppercaseTop" } })
     fireEvent.click(screen.getByRole("option", { name: /ui\.uppercaseTop/ }))
-    expect(onPick).toHaveBeenCalledWith("poster", "ui.uppercaseTop")
+    expect(onPick).toHaveBeenCalledWith("layout", "ui.uppercaseTop")
   })
 
   it("shows an empty state and nothing for a blank query", () => {
-    render(<SettingsSearch onPick={vi.fn()} tabLabel={() => ""} />)
+    render(<SettingsSearch onPick={vi.fn()} />)
     expect(screen.queryByRole("listbox")).toBeNull()
     fireEvent.change(searchInput(), { target: { value: "zzzz" } })
     expect(screen.getByText("ui.settingsSearchEmpty")).toBeInTheDocument()
@@ -31,7 +31,7 @@ describe("SettingsSearch", () => {
 
   it("Enter opens the highlighted option and the arrows move it", () => {
     const onPick = vi.fn()
-    render(<SettingsSearch onPick={onPick} tabLabel={() => ""} />)
+    render(<SettingsSearch onPick={onPick} />)
     const input = searchInput()
     // Two entries in the index start with "ui.badge": the arrows must switch
     // the active option without leaving the input (combobox pattern).
@@ -47,7 +47,7 @@ describe("SettingsSearch", () => {
   })
 
   it("prefers prefix matches over substring matches", () => {
-    render(<SettingsSearch onPick={vi.fn()} tabLabel={() => ""} />)
+    render(<SettingsSearch onPick={vi.fn()} />)
     // "ui.region" starts with the query; a longer label only contains it.
     fireEvent.change(searchInput(), { target: { value: "ui.region" } })
     const options = screen.getAllByRole("option")

@@ -2,7 +2,7 @@
  * Layout UX hierarchy + thumbnail quick configs (five-tab settings).
  *
  * - The ready gallery (ten Standard looks + the canonical Fresh tile) precedes
- *   the single exclusive 5-mode ranking presentation (Nastro/Numero/Badge +
+ *   the single exclusive ranking presentation (Nastro/Numero/Badge +
  *   Fresh/Card with the three Card skins) in the real DOM.
  * - Saved layout values hydrate into that real control with zero writes; each
  *   skin selection stages correctly and the remembered skin survives
@@ -18,15 +18,14 @@
  *   offsets/scales), values survive toggles and no fixed-layout hint is shown.
  */
 import { beforeEach, describe, expect, it, vi } from "vitest"
-import { act, cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react"
+import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react"
 import { createElement } from "react"
 import { SettingsPanel } from "@/components/SettingsPanel"
-import { TransformPanel } from "@/components/settings/TransformPanel"
-import { PosterLayoutSelector } from "@/components/PosterLayoutSelector"
 import { usePosterEditor, type PosterEditorCtx } from "@/lib/contexts/PosterEditorContext"
 import { renderWithCtx } from "@/__tests__/test-utils"
 import { captureVisualPreset } from "@/lib/visual-presets"
 import { openQuickLooks } from "@/__tests__/helpers/open-quick-looks"
+import { closeSettings, openPresetPage, openSettingsPage, showAllPresets } from "@/__tests__/helpers/settings-pages"
 
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: vi.fn(), replace: vi.fn(), back: vi.fn() }),
@@ -104,13 +103,13 @@ function storageSnapshot(): string {
 }
 
 async function openRankings(): Promise<HTMLElement> {
-  await screen.findByTestId("poster-style-apple")
-  fireEvent.click(screen.getByRole("tab", { name: "ui.settingsTabBadge" }))
+  openSettingsPage("layout")
+  await screen.findByTestId("layout-grid")
   return layoutGroup()
 }
 
 function openPresetTab() {
-  fireEvent.click(screen.getByRole("tab", { name: "ui.settingsTabPreset" }))
+  openPresetPage()
 }
 
 /** Every layout, one exclusive radiogroup. */
@@ -119,15 +118,15 @@ function layoutGroup(): HTMLElement {
 }
 
 function skinsGroup(): HTMLElement {
-  return screen.getByTestId("layout-card-skins")
+  return screen.getByRole("group", { name: "ui.settingsCardColor" })
 }
 
 function skinRadio(name: string): HTMLElement {
-  return within(skinsGroup()).getByRole("radio", { name })
+  return within(skinsGroup()).getByRole("button", { name })
 }
 
 function thumbSrc(id: string): string {
-  const btn = screen.getByTestId(`poster-style-${id}`)
+  const btn = screen.getByTestId(`ready-preset-${id}`)
   openQuickLooks()
   const img = btn.querySelector("img")
   expect(img, `real thumbnail for ${id}`).not.toBeNull()
@@ -148,19 +147,16 @@ beforeEach(() => {
 })
 
 describe("settings layout hierarchy", () => {
-  it("ready gallery precedes the single rankings layout presentation; both expose real controls", async () => {
+  it("the ready gallery and the single layout choice both expose real controls", async () => {
     renderPanel()
-    await screen.findByTestId("poster-style-apple")
-    const gallery = screen.getByTestId("poster-style-cards")
-    const layout = screen.getByTestId("layout-picker")
-    // The gallery (looks) comes first, the layout presentation second.
-    expect((gallery.compareDocumentPosition(layout) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0).toBe(true)
+    await screen.findByTestId("ready-preset-apple")
+    showAllPresets()
     for (const id of ["apple", "better-poster", "essential", "ratings", "full", "notch", "editorial", "glass", "cinema", "mono", "fresh"]) {
-      expect(screen.getByTestId(`poster-style-${id}`)).toBeInTheDocument()
+      expect(screen.getByTestId(`ready-preset-${id}`)).toBeInTheDocument()
     }
     // The single layout control lives in the rankings tab and is 5-way exclusive.
     const group = await openRankings()
-    expect(within(group).getAllByRole("radio")).toHaveLength(12)
+    expect(within(group).getAllByRole("button")).toHaveLength(12)
     // No obsolete guide vocabulary anywhere.
     for (const stale of ["poster-config-guide", "guide-step-style", "guide-step-layout", "guide-quick-toggle", "guide-apply"]) {
       expect(screen.queryByTestId(stale)).toBeNull()
@@ -182,7 +178,7 @@ describe("settings layout hierarchy", () => {
       localStorage.setItem("badgeDefaults", JSON.stringify({ defaultPosterLayout: saved }))
       const { ctx, unmount } = renderPanel()
       const before = snapshot(ctx())
-      await screen.findByTestId("poster-style-apple")
+      await screen.findByTestId("ready-preset-apple")
       const storageBefore = storageSnapshot()
       await openRankings()
       expect(puts).toHaveLength(0)
@@ -190,12 +186,12 @@ describe("settings layout hierarchy", () => {
       expect(storageSnapshot()).toBe(storageBefore)
       if (saved === "standard") {
         // Standard never claims Fresh/Card.
-        expect(screen.getByTestId("layout-option-fresh")).toHaveAttribute("aria-checked", "false")
-        expect(screen.queryByTestId("layout-card-skins")).toBeNull()
+        expect(screen.getByTestId("layout-option-fresh")).toHaveAttribute("aria-pressed", "false")
+        expect(screen.queryByRole("group", { name: "ui.settingsCardColor" })).toBeNull()
       } else {
-        expect(within(layoutGroup()).getByRole("radio", { name: new RegExp(`^${radio}`) })).toHaveAttribute("aria-checked", "true")
-        if (skin) expect(skinRadio(skin)).toHaveAttribute("aria-checked", "true")
-        else expect(screen.queryByTestId("layout-card-skins")).toBeNull()
+        expect(within(layoutGroup()).getByRole("button", { name: new RegExp(`^${radio}`) })).toHaveAttribute("aria-pressed", "true")
+        if (skin) expect(skinRadio(skin)).toHaveAttribute("aria-pressed", "true")
+        else expect(screen.queryByRole("group", { name: "ui.settingsCardColor" })).toBeNull()
       }
       unmount()
       cleanup()
@@ -207,12 +203,12 @@ describe("settings layout hierarchy", () => {
     await openRankings()
     fireEvent.click(screen.getByTestId("layout-option-card"))
     // Default skin on explicit Card selection only.
-    expect(skinRadio("ui.posterLayoutSkinProvider")).toHaveAttribute("aria-checked", "true")
+    expect(skinRadio("ui.posterLayoutSkinProvider")).toHaveAttribute("aria-pressed", "true")
     fireEvent.click(skinRadio("ui.posterLayoutSkinBlack"))
     fireEvent.click(screen.getByTestId("layout-option-fresh"))
-    expect(screen.queryByTestId("layout-card-skins")).toBeNull()
+    expect(screen.queryByRole("group", { name: "ui.settingsCardColor" })).toBeNull()
     fireEvent.click(screen.getByTestId("layout-option-card"))
-    expect(skinRadio("ui.posterLayoutSkinBlack")).toHaveAttribute("aria-checked", "true")
+    expect(skinRadio("ui.posterLayoutSkinBlack")).toHaveAttribute("aria-pressed", "true")
     await saveAndWait(1)
     expect(puts[0].body.posterLayout).toBe("nuvio")
     expect(ctx()).toBeTruthy()
@@ -245,7 +241,7 @@ describe("ready gallery thumbnails are real projected posters", () => {
       JSON.stringify({ defaultRatingSources: ["imdb", "tmdb"], defaultRegion: "US" }),
     )
     renderPanel()
-    await screen.findByTestId("poster-style-apple")
+    await screen.findByTestId("ready-preset-apple")
     openPresetTab()
     const params = (id: string) => new URL(thumbSrc(id), "http://localhost").searchParams
     for (const id of ["apple", "better-poster", "essential", "ratings", "full", "notch", "editorial", "glass", "cinema", "mono"]) {
@@ -272,20 +268,20 @@ describe("ready gallery thumbnails are real projected posters", () => {
     const { ctx } = renderPanel(closeSpy)
     const outerApply = vi.spyOn(ctx(), "applyVisualPreset")
     const before = snapshot(ctx())
-    await screen.findByTestId("poster-style-essential")
+    await screen.findByTestId("ready-preset-essential")
     openPresetTab()
     const storageBefore = storageSnapshot()
     // The thumbnail already carries the exact per-click projection: stable.
     const want = thumbSrc("essential")
-    fireEvent.click(screen.getByTestId("poster-style-essential"))
+    fireEvent.click(screen.getByTestId("ready-preset-essential"))
     expect(outerApply).not.toHaveBeenCalled()
     expect(snapshot(ctx())).toBe(before)
     expect(thumbSrc("essential")).toBe(want)
-    expect(screen.getByTestId("poster-style-essential")).toHaveAttribute("aria-pressed", "true")
+    expect(screen.getByTestId("ready-preset-essential")).toHaveAttribute("aria-pressed", "true")
     expect(puts).toHaveLength(0)
     expect(storageSnapshot()).toBe(storageBefore)
     // Discard through the real close path: still zero.
-    fireEvent.click(screen.getByRole("button", { name: "Chiudi" }))
+    closeSettings()
     fireEvent.click(await screen.findByTestId("settings-dirty-discard"))
     expect(outerApply).not.toHaveBeenCalled()
     expect(snapshot(ctx())).toBe(before)
@@ -295,34 +291,35 @@ describe("ready gallery thumbnails are real projected posters", () => {
 
   it("altering the ranking presentation clears the ready highlight (full-field match)", async () => {
     const { ctx } = renderPanel()
-    await screen.findByTestId("poster-style-essential")
-    fireEvent.click(screen.getByTestId("poster-style-essential"))
-    expect(screen.getByTestId("poster-style-essential")).toHaveAttribute("aria-pressed", "true")
+    await screen.findByTestId("ready-preset-essential")
+    fireEvent.click(screen.getByTestId("ready-preset-essential"))
+    expect(screen.getByTestId("ready-preset-essential")).toHaveAttribute("aria-pressed", "true")
     await openRankings()
     // Same-shape presentation change moves off the canonical Essential look.
     fireEvent.click(screen.getByTestId("layout-option-fresh"))
-    expect(screen.getByTestId("poster-style-essential")).toHaveAttribute("aria-pressed", "false")
+    openPresetTab()
+    expect(screen.getByTestId("ready-preset-essential")).toHaveAttribute("aria-pressed", "false")
     expect(ctx()).toBeTruthy()
   })
 
   it("a real Transformation slider geometry edit clears the ready highlight; re-applying restores it", async () => {
     const { ctx } = renderPanel()
-    await screen.findByTestId("poster-style-essential")
-    fireEvent.click(screen.getByTestId("poster-style-essential"))
-    expect(screen.getByTestId("poster-style-essential")).toHaveAttribute("aria-pressed", "true")
+    await screen.findByTestId("ready-preset-essential")
+    fireEvent.click(screen.getByTestId("ready-preset-essential"))
+    expect(screen.getByTestId("ready-preset-essential")).toHaveAttribute("aria-pressed", "true")
     const before = snapshot(ctx())
     const storageBefore = storageSnapshot()
-    // The real five-tab panel: open the Transformation tab and drive the
-    // actual editable geometry slider (logo offset X) of the edited shape.
-    fireEvent.click(screen.getByRole("tab", { name: "ui.settingsTabTransform" }))
-    // Tab navigation alone never moves off the look.
-    expect(screen.getByTestId("poster-style-essential")).toHaveAttribute("aria-pressed", "true")
-    const logoGroup = screen.getByTestId("transform-geo-logo")
-    const logoX = within(logoGroup).getByRole("slider", { name: "X" })
-    fireEvent.change(logoX, { target: { value: "40" } })
+    // Page navigation alone never moves off the look; the logo X slider does.
+    openSettingsPage("title")
+    openPresetTab()
+    expect(screen.getByTestId("ready-preset-essential")).toHaveAttribute("aria-pressed", "true")
+    openSettingsPage("title")
+    fireEvent.click(screen.getByRole("button", { name: "ui.settingsPrecise" }))
+    fireEvent.change(screen.getByRole("slider", { name: "ui.settingsMoveX" }), { target: { value: "40" } })
+    openPresetTab()
     // An altered geometry moves off the canonical Essential look: the
     // full-field highlight clears even though the presentation is unchanged.
-    expect(screen.getByTestId("poster-style-essential")).toHaveAttribute("aria-pressed", "false")
+    expect(screen.getByTestId("ready-preset-essential")).toHaveAttribute("aria-pressed", "false")
     // Staged only: no PUT, no localStorage, no live outer mutation before Save.
     expect(puts).toHaveLength(0)
     expect(storageSnapshot()).toBe(storageBefore)
@@ -330,8 +327,8 @@ describe("ready gallery thumbnails are real projected posters", () => {
     // Re-applying the same ready look restores the highlight AND its full
     // canonical geometry (the highlight is a full-field match).
     openPresetTab()
-    fireEvent.click(screen.getByTestId("poster-style-essential"))
-    expect(screen.getByTestId("poster-style-essential")).toHaveAttribute("aria-pressed", "true")
+    fireEvent.click(screen.getByTestId("ready-preset-essential"))
+    expect(screen.getByTestId("ready-preset-essential")).toHaveAttribute("aria-pressed", "true")
     expect(puts).toHaveLength(0)
     expect(storageSnapshot()).toBe(storageBefore)
     expect(snapshot(ctx())).toBe(before)
@@ -347,11 +344,11 @@ describe("ready gallery thumbnails are real projected posters", () => {
     fireEvent.click(screen.getByTestId("layout-option-card"))
     // The Apple ready look owns Standard, overriding the Card draft.
     openPresetTab()
-    fireEvent.click(screen.getByTestId("poster-style-apple"))
-    expect(screen.getByTestId("poster-style-apple")).toHaveAttribute("aria-pressed", "true")
+    fireEvent.click(screen.getByTestId("ready-preset-apple"))
+    expect(screen.getByTestId("ready-preset-apple")).toHaveAttribute("aria-pressed", "true")
     await openRankings()
-    expect(screen.getByTestId("layout-option-fresh")).toHaveAttribute("aria-checked", "false")
-    expect(screen.queryByTestId("layout-card-skins")).toBeNull()
+    expect(screen.getByTestId("layout-option-fresh")).toHaveAttribute("aria-pressed", "false")
+    expect(screen.queryByRole("group", { name: "ui.settingsCardColor" })).toBeNull()
     const beforeShape = ctx().defaultPosterShape
     await saveAndWait(1)
     const body = puts[0].body
@@ -360,192 +357,5 @@ describe("ready gallery thumbnails are real projected posters", () => {
     expect(body.posterShape).toBe(beforeShape)
     // Unknown landscape extras survive; the delivery shape is preserved.
     expect((body.landscape as Record<string, unknown>).minQuality).toBe("1080p")
-  })
-})
-
-describe("legacy selector unchanged", () => {
-  it("standalone selector still exposes 5 choices", () => {
-    const onChange = vi.fn()
-    renderWithCtx(createElement(PosterLayoutSelector, { value: "standard", onChange }))
-    const group = screen.getByRole("radiogroup", { name: "ui.posterLayout" })
-    expect(within(group).getAllByRole("radio")).toHaveLength(5)
-  })
-})
-
-describe("card advanced geometry stays live", () => {
-  function renderTransform(shape?: "portrait" | "landscape") {
-    let ctx: PosterEditorCtx | null = null
-    function Probe() {
-      ctx = usePosterEditor()
-      return null
-    }
-    const ui = createElement(
-      "div",
-      null,
-      createElement(TransformPanel, {
-        active: true,
-        ...(shape ? { previewShape: shape } : {}),
-      }),
-      createElement(Probe),
-    )
-    const out = renderWithCtx(ui)
-    return { ...out, ctx: () => ctx as unknown as PosterEditorCtx }
-  }
-
-  function disabledRanges(container: HTMLElement): HTMLInputElement[] {
-    return Array.from(container.querySelectorAll('fieldset[disabled] input[type="range"]')) as HTMLInputElement[]
-  }
-
-  it("portrait Card all: every Transform slider stays live and stored values are preserved", async () => {
-    const { ctx, container } = renderTransform()
-    await act(async () => {
-      ctx().setDefaultTopBadgeOffsetX(12)
-      ctx().setDefaultGenreBadgeOffsetX(9)
-      ctx().setDefaultNetworkLogoOffsetX(7)
-      ctx().setDefaultPosterLayout("nuvio")
-      ctx().setDefaultPosterFreshScope("all")
-    })
-    await act(async () => {})
-    // Stored numbers preserved.
-    expect(ctx().defaultTopBadgeOffsetX).toBe(12)
-    expect(ctx().defaultGenreBadgeOffsetX).toBe(9)
-    expect(ctx().defaultNetworkLogoOffsetX).toBe(7)
-    // User transforms are live on every layout (authorized contract): the
-    // shared Card compositor applies the same offsets/scales, so no group is
-    // disabled and no fixed-layout hint is rendered.
-    expect(disabledRanges(container as unknown as HTMLElement).length).toBe(0)
-    const allRanges = Array.from(
-      (container as unknown as HTMLElement).querySelectorAll('input[type="range"]'),
-    ) as HTMLInputElement[]
-    expect(allRanges.length).toBeGreaterThan(0)
-    for (const r of allRanges) expect(r).not.toBeDisabled()
-    const note = (container as unknown as HTMLElement).textContent ?? ""
-    expect(note).not.toContain("ui.posterLayoutCardControlsNote")
-    expect(note).not.toContain("ui.posterLayoutCardFallbackNote")
-    // Switching to Fresh keeps every control live with the same values.
-    await act(async () => {
-      ctx().setDefaultPosterLayout("fresh")
-    })
-    await act(async () => {})
-    expect(disabledRanges(container as unknown as HTMLElement).length).toBe(0)
-    expect(ctx().defaultTopBadgeOffsetX).toBe(12)
-    expect(ctx().defaultGenreBadgeOffsetX).toBe(9)
-    expect(ctx().defaultNetworkLogoOffsetX).toBe(7)
-  })
-
-  it("landscape effective Card (inherited flat + explicit override) keeps the same groups live", async () => {
-    // Inherited flat Card all (seeded pre-mount so no freeze writes an
-    // explicit landscape value) applies to the landscape target too.
-    localStorage.clear()
-    document.body.innerHTML = ""
-    localStorage.setItem(
-      "badgeDefaults",
-      JSON.stringify({ defaultPosterLayout: "nuvio", defaultPosterFreshScope: "all" }),
-    )
-    const { ctx, container } = renderTransform("landscape")
-    await act(async () => {})
-    expect(ctx().defaultPosterLayout).toBe("nuvio")
-    expect(disabledRanges(container as unknown as HTMLElement).length).toBe(0)
-    await act(async () => {
-      ctx().setDefaultTopBadgeOffsetX(5)
-    })
-    await act(async () => {})
-    // An explicit landscape override back to Standard never rewrites stored
-    // numbers and stays live.
-    await act(async () => {
-      ctx().setLandscape({ posterLayout: "standard" } as never)
-    })
-    await act(async () => {})
-    expect(disabledRanges(container as unknown as HTMLElement).length).toBe(0)
-    expect(ctx().defaultTopBadgeOffsetX).toBe(5)
-    // Explicit landscape Card stays live too, without touching stored numbers.
-    await act(async () => {
-      ctx().setLandscape({ posterLayout: "stremio" } as never)
-    })
-    await act(async () => {})
-    expect(disabledRanges(container as unknown as HTMLElement).length).toBe(0)
-    expect(ctx().defaultTopBadgeOffsetX).toBe(5)
-  })
-
-  it("portrait Card ranked: positioning stays live with no fixed-layout hint", async () => {
-    const { ctx, container } = renderTransform()
-    await act(async () => {
-      ctx().setDefaultTopBadgeOffsetX(12)
-      ctx().setDefaultPosterLayout("nuvio")
-      ctx().setDefaultPosterFreshScope("ranked")
-    })
-    await act(async () => {})
-    expect(disabledRanges(container as unknown as HTMLElement).length).toBe(0)
-    const note = (container as unknown as HTMLElement).textContent ?? ""
-    expect(note).not.toContain("ui.posterLayoutCardFallbackNote")
-    expect(note).not.toContain("ui.posterLayoutCardControlsNote")
-    // Absent/invalid scope is equally live: no layout locks the controls.
-    await act(async () => {
-      ctx().setDefaultPosterFreshScope("all")
-    })
-    await act(async () => {})
-    expect(disabledRanges(container as unknown as HTMLElement).length).toBe(0)
-    expect(ctx().defaultTopBadgeOffsetX).toBe(12)
-  })
-
-  it("landscape Card ranked scope precedence: no layout locks the controls", async () => {
-    localStorage.clear()
-    document.body.innerHTML = ""
-    localStorage.setItem(
-      "badgeDefaults",
-      JSON.stringify({ defaultPosterLayout: "nuvio", defaultPosterFreshScope: "ranked" }),
-    )
-    const { ctx, container } = renderTransform("landscape")
-    await act(async () => {})
-    // Inherited flat ranked: live, no fixed locks, no fixed-layout hint.
-    expect(disabledRanges(container as unknown as HTMLElement).length).toBe(0)
-    expect((container as unknown as HTMLElement).textContent ?? "").not.toContain(
-      "ui.posterLayoutCardFallbackNote",
-    )
-    // Explicit landscape scope all overrides the ranked flat: still live.
-    await act(async () => {
-      ctx().setLandscape({ posterFreshScope: "all" } as never)
-    })
-    await act(async () => {})
-    expect(disabledRanges(container as unknown as HTMLElement).length).toBe(0)
-    // Explicit landscape scope ranked wins over flat all: still live.
-    await act(async () => {
-      ctx().setDefaultPosterFreshScope("all")
-      ctx().setLandscape({ posterFreshScope: "ranked" } as never)
-    })
-    await act(async () => {})
-    expect(disabledRanges(container as unknown as HTMLElement).length).toBe(0)
-  })
-
-  it("Card all: rank and extra stay live, layout switch preserves values (no materialize)", async () => {
-    const { ctx, container } = renderTransform()
-    await act(async () => {
-      ctx().setDefaultPosterLayout("nuvio")
-      ctx().setDefaultPosterFreshScope("all")
-      ctx().setDefaultTopBadgeOffsetX(12)
-      ctx().setDefaultExtraBadgeOffsetX(null)
-    })
-    await act(async () => {})
-    // Rank X stays editable on Card too: the shared compositor applies it.
-    const el = container as unknown as HTMLElement
-    const rankX = el.querySelector('input[type="range"]') as HTMLInputElement | null
-    expect(rankX).toBeTruthy()
-    expect(rankX).not.toBeDisabled()
-    expect(disabledRanges(el).length).toBe(0)
-    // Live extra edit never touches the classifica.
-    await act(async () => {
-      ctx().setDefaultExtraBadgeOffsetX(9)
-    })
-    await act(async () => {})
-    expect(ctx().defaultExtraBadgeOffsetX).toBe(9)
-    expect(ctx().defaultTopBadgeOffsetX).toBe(12)
-    // Layout switch preserves every stored number (no writes on switch).
-    await act(async () => {
-      ctx().setDefaultPosterLayout("standard")
-    })
-    await act(async () => {})
-    expect(ctx().defaultTopBadgeOffsetX).toBe(12)
-    expect(ctx().defaultExtraBadgeOffsetX).toBe(9)
-    expect(disabledRanges(el).length).toBe(0)
   })
 })

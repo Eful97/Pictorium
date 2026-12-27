@@ -10,6 +10,7 @@ import {
   writePreviewDemoMedia,
 } from "@/lib/defaults-preview-media"
 import type { DefaultsPreviewDemoMedia } from "@/lib/poster-url"
+import { openPresetPage } from "@/__tests__/helpers/settings-pages"
 
 // SettingsPanel mounts UserSpaceSection which needs the Next app router
 // (same mock as SettingsPanel.test.tsx).
@@ -227,7 +228,7 @@ describe("SettingsPanel persisted preview title", () => {
   // Fresh open lands on Preferenze (secondary): the projected preview is a
   // primary-tab surface, so open Preset before querying it.
   function openPresetTab() {
-    fireEvent.click(screen.getByRole("tab", { name: "ui.settingsTabPreset" }))
+    openPresetPage()
   }
 
   it("shows the persisted tv title after reopen without crashing", async () => {

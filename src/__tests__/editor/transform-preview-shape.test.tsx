@@ -7,14 +7,14 @@
  * - Portrait: URL byte-identici al comportamento precedente.
  */
 import { describe, expect, it, vi, beforeEach, afterEach } from "vitest"
-import { fireEvent, screen, within, act } from "@testing-library/react"
-import { createElement, type ReactNode } from "react"
+import { fireEvent, screen, act } from "@testing-library/react"
+import { createElement } from "react"
 import { buildDefaultsPreviewUrl, type DefaultsPreviewParams } from "@/lib/poster-url"
-import { TransformPanel } from "@/components/settings/TransformPanel"
 import { SettingsPanel } from "@/components/SettingsPanel"
 import { DefaultsPosterPreview } from "@/components/settings/DefaultsPosterPreview"
 import { usePosterEditor, type PosterEditorCtx } from "@/lib/contexts/PosterEditorContext"
 import { renderWithCtx } from "@/__tests__/test-utils"
+import { openSettingsPage, setFormatTarget } from "@/__tests__/helpers/settings-pages"
 
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: vi.fn(), replace: vi.fn(), back: vi.fn() }),
@@ -193,62 +193,6 @@ describe("buildDefaultsPreviewUrl preview-only shape", () => {
   })
 })
 
-describe("TransformPanel controlled preview shape (integrazione reale, niente mock builder)", () => {
-  beforeEach(() => {
-    localStorage.clear()
-    vi.stubGlobal("fetch", vi.fn(async () => ({ ok: true, json: async () => ({}) })))
-  })
-  afterEach(() => {
-    vi.unstubAllGlobals()
-  })
-
-  function renderWithProbe(ui: ReactNode) {
-    let ctx: PosterEditorCtx | null = null
-    function Probe() {
-      ctx = usePosterEditor()
-      return null
-    }
-    const view = renderWithCtx(createElement("div", null, ui, createElement(Probe)))
-    return { view, ctx: () => ctx as PosterEditorCtx }
-  }
-
-  it("non controllato: il tab commuta la sezione senza persistere lo shape", () => {
-    const { ctx } = renderWithProbe(createElement(TransformPanel, { active: true }))
-    expect(ctx().defaultPosterShape).toBe("poster")
-    expect(screen.queryByText("ui.landscapeDefaultsHint")).toBeNull()
-    fireEvent.click(screen.getByText("ui.posterShapeLandscape"))
-    expect(screen.getByText("ui.landscapeDefaultsHint")).not.toBeNull()
-    // Nessuna persistenza: il default globale resta portrait.
-    expect(ctx().defaultPosterShape).toBe("poster")
-    fireEvent.click(screen.getByText("ui.posterShapePortrait"))
-    expect(screen.queryByText("ui.landscapeDefaultsHint")).toBeNull()
-    expect(ctx().defaultPosterShape).toBe("poster")
-  })
-
-  it("controlled: no inner switch (the single selector lives in the parent)", () => {
-    const onChange = vi.fn()
-    const { view, ctx } = renderWithProbe(
-      createElement(TransformPanel, { active: true, previewShape: "portrait", onPreviewShapeChange: onChange }),
-    )
-    expect(screen.queryByText("ui.landscapeDefaultsHint")).toBeNull()
-    // Controlled mode hides the inner switch — the only selector lives in
-    // SettingsPanel above the controls. The parent drives this section by prop.
-    expect(screen.queryByText("ui.posterShapeLandscape")).toBeNull()
-    expect(screen.queryByText("ui.posterShapePortrait")).toBeNull()
-    expect(onChange).not.toHaveBeenCalled()
-    expect(ctx().defaultPosterShape).toBe("poster")
-    view.rerender(
-      createElement(
-        "div",
-        null,
-        createElement(TransformPanel, { active: true, previewShape: "landscape", onPreviewShapeChange: onChange }),
-      ),
-    )
-    expect(screen.getByText("ui.landscapeDefaultsHint")).not.toBeNull()
-    expect(ctx().defaultPosterShape).toBe("poster")
-  })
-})
-
 describe("DefaultsPosterPreview shape override (URL reale intercettato sul trasporto)", () => {
   const opened: string[] = []
   beforeEach(() => {
@@ -400,34 +344,26 @@ describe("SettingsPanel reale: tab Trasforma → Orizzontale → slider live →
       ),
     )
     const lastParams = () => paramsOf(opened[opened.length - 1])
-    // Fresh open lands on Preferenze (secondary): open the Badge primary tab
-    // so the preview and the format target are rendered.
-    fireEvent.click(screen.getByRole("tab", { name: "ui.settingsTabBadge" }))
+    // Start from a poster page with the format target.
+    openSettingsPage("ranking")
     await act(async () => {
       await vi.advanceTimersByTimeAsync(600)
     })
 
-    // Tab Badge iniziale: preview segue il default persistito (portrait).
+    // Pagina iniziale: preview segue il default persistito (portrait).
     expect(opened.length).toBeGreaterThan(0)
     expect(lastParams().get("shape")).toBe("poster")
 
-    // Passo a Trasforma: ancora portrait.
-    fireEvent.click(screen.getByRole("tab", { name: "ui.settingsTabTransform" }))
-    expect(screen.queryByText("ui.landscapeDefaultsHint")).toBeNull()
+    // Passo a Immagine: ancora portrait.
+    openSettingsPage("image")
     await act(async () => {
       await vi.advanceTimersByTimeAsync(600)
     })
     expect(lastParams().get("shape")).toBe("poster")
     expect(lastParams().get("gradHeight")).toBe("30")
 
-    // Landscape via the single top selector: landscape section + profiled request.
-    const trasformaPanelEl = screen.getByRole("tabpanel", { name: "ui.transform" })
-    const formatTarget = screen.getByTestId("format-target-selector")
-    // The single selector precedes the controls in the DOM.
-    const controls = screen.getByTestId("settings-controls")
-    expect(formatTarget.compareDocumentPosition(controls) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
-    fireEvent.click(within(formatTarget).getByText("ui.posterShapeLandscape"))
-    const landRoot = within(trasformaPanelEl).getByText("ui.landscapeDefaultsHint").parentElement as HTMLElement
+    // Landscape via the single top selector: profiled values and request.
+    setFormatTarget("landscape")
     await act(async () => {
       await vi.advanceTimersByTimeAsync(600)
     })
@@ -436,10 +372,10 @@ describe("SettingsPanel reale: tab Trasforma → Orizzontale → slider live →
     expect(lastParams().get("tscale")).toBe("120")
     expect(lastParams().get("qox")).toBe("7")
     // Aspect della preview conforme all'URL, immediato.
-    expect(screen.getByTestId("settings-preview").querySelector(".aspect-video")).not.toBeNull()
+    expect(screen.getByTestId("defaults-preview-media").className).toContain("aspect-video")
 
     // Slider live reali: altezza sfumatura Orizzontale 20 → 45 …
-    const heightSlider = within(landRoot).getByLabelText("ui.height") as HTMLInputElement
+    const heightSlider = screen.getByRole<HTMLInputElement>("slider", { name: "ui.height" })
     expect(heightSlider.value).toBe("20")
     fireEvent.change(heightSlider, { target: { value: "45" } })
     await act(async () => {
@@ -449,18 +385,17 @@ describe("SettingsPanel reale: tab Trasforma → Orizzontale → slider live →
     expect(lastParams().get("gradHeight")).toBe("45")
 
     // … e scala badge superiore Orizzontale 120 → 130.
-    const scaleSliders = within(landRoot).getAllByLabelText("ui.scale") as HTMLInputElement[]
-    const topScale = scaleSliders.find((el) => el.value === "120")
-    expect(topScale).toBeDefined()
-    fireEvent.change(topScale as HTMLInputElement, { target: { value: "130" } })
+    openSettingsPage("ranking")
+    const topScale = screen.getByRole("slider", { name: "ui.scale" })
+    expect(topScale).toHaveValue("120")
+    fireEvent.change(topScale, { target: { value: "130" } })
     await act(async () => {
       await vi.advanceTimersByTimeAsync(600)
     })
     expect(lastParams().get("tscale")).toBe("130")
 
     // Back to Portrait from the single selector: original flats, no profile mixing.
-    fireEvent.click(within(formatTarget).getByText("ui.posterShapePortrait"))
-    expect(screen.queryByText("ui.landscapeDefaultsHint")).toBeNull()
+    setFormatTarget("portrait")
     await act(async () => {
       await vi.advanceTimersByTimeAsync(600)
     })
@@ -470,7 +405,7 @@ describe("SettingsPanel reale: tab Trasforma → Orizzontale → slider live →
     expect(backParams.get("tscale")).toBe("100")
     expect(backParams.get("qox")).toBe("-10")
     expect(backParams.get("qoy")).toBe("15")
-    expect(screen.getByTestId("settings-preview").querySelector(".aspect-video")).toBeNull()
+    expect(screen.getByTestId("defaults-preview-media").className).not.toContain("aspect-video")
 
     // Persistenza: default shape mai toccato, override Orizzontale intatti.
     // Staged session: the explicit Save installs the draft into outer truth.
@@ -480,19 +415,19 @@ describe("SettingsPanel reale: tab Trasforma → Orizzontale → slider live →
     expect(ed.landscape.gradientHeight).toBe(45)
     expect(ed.landscape.topBadgeScale).toBe(130)
 
-    // Badge tab with a Portrait target: poster (the persisted target is portrait here).
-    fireEvent.click(screen.getByRole("tab", { name: "ui.settingsTabBadge" }))
+    // Ranking page with a Portrait target: poster (the persisted target is portrait here).
+    openSettingsPage("ranking")
     await act(async () => {
       await vi.advanceTimersByTimeAsync(600)
     })
     expect(lastParams().get("shape")).toBe("poster")
     expect(ed.defaultPosterShape).toBe("poster")
-    // The single selector stays visible on the Badge tab, before the controls.
+    // The single selector stays visible.
     expect(screen.getByTestId("format-target-selector")).not.toBeNull()
 
-    // The target survives tab switches — Landscape from the Badge tab keeps
+    // The target survives page switches — Landscape keeps
     // a landscape preview without touching the persisted default.
-    fireEvent.click(within(screen.getByTestId("format-target-selector")).getByText("ui.posterShapeLandscape"))
+    setFormatTarget("landscape")
     await act(async () => {
       await vi.advanceTimersByTimeAsync(600)
     })

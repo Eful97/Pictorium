@@ -1,5 +1,5 @@
-import { test, expect, type Page } from "@playwright/test"
-import { gotoPresetTab } from "./settings-tab"
+import { test, expect, type Locator, type Page } from "@playwright/test"
+import { gotoPage, openSettings } from "./settings-helpers"
 import { putDefaultsWithRetry } from "./defaults-retry"
 
 // Settings defaults preview: title search (Avatar -> TV), click-to-zoom and
@@ -203,16 +203,18 @@ async function seedPersist(page: Page) {
   })
 }
 
-async function openSettings(page: Page) {
-  await page.getByRole("button", { name: /Impostazioni/i }).click()
-  const dialog = page.getByRole("dialog").first()
-  await expect(dialog).toBeVisible()
-  await gotoPresetTab(dialog)
-  return dialog
+/** The title search is a button until it is needed. */
+async function openTitleSearch(dialog: Locator): Promise<Locator> {
+  const search = dialog.getByTestId("defaults-preview-title-search")
+  const phone = dialog.getByRole("button", { name: "Cambia titolo di prova", exact: true })
+  if (!(await search.isVisible())) await phone.click()
+  if ((await search.getByRole("textbox").count()) === 0) await search.getByTestId("defaults-preview-search-toggle").click()
+  await expect(search.getByRole("textbox")).toBeVisible()
+  return search
 }
 
 test.describe("Settings demo samples: search, zoom, badges", () => {
-  test("initial Avatar preview carries demosamples=1 and shows the notice", async ({ page }) => {
+  test("initial Avatar preview carries demosamples=1", async ({ page }) => {
     await seed(page)
     await page.setViewportSize({ width: 1280, height: 900 })
     await resetBadgeToggles(page)
@@ -226,7 +228,6 @@ test.describe("Settings demo samples: search, zoom, badges", () => {
     const image = dialog.getByAltText("Avatar")
     await expect(image).toBeVisible({ timeout: 45_000 })
     await expect.poll(() => image.evaluate((el: HTMLImageElement) => el.naturalWidth)).toBeGreaterThan(0)
-    await expect(dialog.getByText(/dati dimostrativi/)).toBeVisible()
   })
 
   test("delayed stale search never selects the wrong title", async ({ page }) => {
@@ -234,7 +235,7 @@ test.describe("Settings demo samples: search, zoom, badges", () => {
     await page.setViewportSize({ width: 1280, height: 900 })
     await resetBadgeToggles(page)
     const dialog = await openSettings(page)
-    const search = dialog.locator('[data-testid="defaults-preview-title-search"]')
+    const search = await openTitleSearch(dialog)
     await expect(search.getByRole("textbox")).toBeVisible()
     let calls = 0
     await page.route("**/api/tmdb/search**", async (route) => {
@@ -268,8 +269,8 @@ test.describe("Settings demo samples: search, zoom, badges", () => {
     })
     const dialog = await openSettings(page)
     const before = await waitPreview(seen, (u) => u.pathname.includes("/movie/19995"))
-    const previewBox = page.getByTestId("settings-preview")
-    const search = dialog.locator('[data-testid="defaults-preview-title-search"]')
+    const previewBox = page.getByTestId("settings-shell")
+    const search = await openTitleSearch(dialog)
     const box = search.getByRole("textbox")
     await box.fill("casa")
     await box.press("Enter")
@@ -294,11 +295,10 @@ test.describe("Settings demo samples: search, zoom, badges", () => {
     await page.setViewportSize({ width: 1280, height: 900 })
     await resetBadgeToggles(page)
     const dialog = await openSettings(page)
-    const previewBox = page.getByTestId("settings-preview")
-    const image = previewBox.getByAltText("Avatar")
+    const image = dialog.getByAltText("Avatar")
     await expect(image).toBeVisible({ timeout: 45_000 })
     await expect.poll(() => image.evaluate((el: HTMLImageElement) => el.naturalWidth)).toBeGreaterThan(0)
-    const opener = previewBox.getByLabel(/Ingrandisci/)
+    const opener = dialog.getByRole("button", { name: "Ingrandisci anteprima" }).filter({ visible: true })
     const dialogs = page.getByRole("dialog")
 
     // Open: a second dialog with the enlarged image.
@@ -352,7 +352,7 @@ test.describe("Settings demo samples: search, zoom, badges", () => {
     })
     const dialog = await openSettings(page)
     await waitPreview(seen, (u) => u.pathname.includes("/movie/19995"))
-    const search = dialog.locator('[data-testid="defaults-preview-title-search"]')
+    const search = await openTitleSearch(dialog)
     const box = search.getByRole("textbox")
     await box.fill("casa")
     await box.press("Enter")
@@ -361,36 +361,19 @@ test.describe("Settings demo samples: search, zoom, badges", () => {
       () => search.getByRole("option", { name: /La casa di carta/ }).click(),
       (u) => u.pathname.includes("/api/poster/tv/1399"),
     )
-    await dialog.getByRole("tab", { name: "Trasforma", exact: true }).click()
-    const panel = dialog.getByRole("tabpanel", { name: "Trasforma" })
-    await expect(panel).toBeVisible()
+    await gotoPage(dialog, "image")
     const p = await nextPreview(
       seen,
-      async () => {
-        // Single external edit-target selector (T1): the Trasforma panel no
-        // longer owns an inner Orizzontale switch.
-        await dialog.getByTestId("format-target-selector").getByText("Orizzontale", { exact: true }).click()
-      },
+      () => dialog.getByTestId("format-target-landscape").click(),
       (u) => u.pathname.includes("/api/poster/tv/1399") && u.searchParams.get("shape") === "landscape",
     )
     expect(p.get("demosamples")).toBe("1")
-    await expect(page.getByTestId("settings-preview").locator(".aspect-video")).toBeVisible()
+    await expect(dialog.getByTestId("defaults-preview-media")).toHaveClass(/aspect-video/)
   })
 
-  // Mobile 390px: the preview is the user-authorized floating overlay, which
-  // by design has NO search (SettingsPanel mobile branch mounts
-  // DefaultsPosterPreview floating: same XHR owner/state/zoom, narrower
-  // chrome without header, chip or search). The old compact-toggle
-  // assertion addressed a mode that is never mounted at <768px, so it is
-  // re-scoped here to the real mobile contract: search UI absent, floating
-  // minimize/restore + corner-cycle usable, Save/Close never obstructed
-  // (the overlay is corner-snapped inside the dialog body, above the
-  // footer), zoom still fits, and the TV demo switch done at desktop width
-  // keeps its visual params across the flip. Desktop search coverage stays
-  // in the tests above (>=768px textbox + option selection proofs).
-  test("mobile 390px: floating preview without search, usable overlay, TV params preserved", async ({ page }) => {
+  test("phone: the title search takes the place of the poster, then gives it back", async ({ page }) => {
     await seed(page)
-    await page.setViewportSize({ width: 1280, height: 900 })
+    await page.setViewportSize({ width: 390, height: 844 })
     await resetBadgeToggles(page)
     const seen: Seen = { urls: [] }
     collectPreviewRequests(page, seen)
@@ -399,79 +382,32 @@ test.describe("Settings demo samples: search, zoom, badges", () => {
     })
     const dialog = await openSettings(page)
     await waitPreview(seen, (u) => u.pathname.includes("/movie/19995"))
-    // Desktop width: switch to the TV demo via the search below the poster.
-    const search = dialog.locator('[data-testid="defaults-preview-title-search"]')
-    const box = search.getByRole("textbox")
-    await box.fill("casa")
-    await box.press("Enter")
+    const search = await openTitleSearch(dialog)
+    await expect(search.getByRole("textbox")).toBeFocused()
+    await expect(dialog.getByTestId("defaults-preview-media")).toBeHidden()
+    await search.getByRole("textbox").fill("casa")
     await nextPreview(
       seen,
-      // Click DENTRO l'azione: la preview TV è emessa dalla selezione, e un
-      // poll from-now con noop dopo il click perderebbe il burst già partito
-      // (stesso flaw baseline provato su u4: niente refetch senza edit).
-      async () => {
-        await search.getByRole("option", { name: /La casa di carta/ }).click()
-      },
+      () => search.getByRole("option", { name: /La casa di carta/ }).click(),
       (u) => u.pathname.includes("/api/poster/tv/1399") && u.searchParams.get("demosamples") === "1",
     )
-    // Flip to mobile: the same mounted preview becomes the floating overlay
-    // (prop flip, no unmount, no refetch) and the search UI unmounts.
-    await page.setViewportSize({ width: 390, height: 844 })
-    const floating = dialog.locator('[data-testid="settings-preview"][data-floating="true"]')
-    await expect(floating).toBeVisible()
-    await expect(dialog.locator('[data-testid="defaults-preview-title-search"]')).toHaveCount(0)
-    // The TV switch params survive the flip (last dialog XHR still tv).
-    const lastTv = seen.urls.filter((u) => u.includes("/api/poster/tv/1399")).pop()
-    expect(lastTv).toBeTruthy()
-    const tvImage = dialog.getByAltText("La casa di carta")
-    await expect(tvImage).toBeVisible()
-    await expect.poll(() => tvImage.evaluate((el: HTMLImageElement) => el.naturalWidth)).toBeGreaterThan(0)
-    const overflowX = () => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)
-    expect(await overflowX()).toBeLessThanOrEqual(1)
-    // Floating minimize/restore keeps the single owner mounted.
-    const card = dialog.getByTestId("floating-preview-toggle")
-    await card.click()
-    await dialog.getByTestId("floating-preview-minimize").click()
-    await expect(floating).toHaveAttribute("data-size", "mini")
-    await card.click()
-    await expect(floating).toHaveAttribute("data-size", "small")
-    await card.click()
-    await expect(floating).toHaveAttribute("data-size", "large")
-    await expect(tvImage).toBeVisible()
-    // An arrow key moves the overlay (observable state, no sleep).
-    const cornerBefore = await floating.getAttribute("data-corner")
-    await card.press("ArrowUp")
-    await expect.poll(() => floating.getAttribute("data-corner")).not.toBe(cornerBefore)
-    // Save/Back stay reachable: the overlay never covers the footer. On mobile
-    // the dialog close is the header Back button ("Indietro", ui.back), not
-    // the desktop X ("Chiudi") — the footer holds Save (+Install) only. Save is
-    // correctly DISABLED here (staged session, "Nessuna modifica": the TV
-    // demo switch is preview-only and must not dirty the draft), so the
-    // contract is visibility, not enabledness — the staged-save enable path
-    // is covered by specs that actually edit settings.
-    await expect(page.getByTestId("settings-save")).toBeVisible()
-    await expect(page.getByTestId("settings-save")).toBeDisabled()
-    await expect(dialog.getByRole("button", { name: "Indietro" })).toBeVisible()
-    // Zoom still fits without overflow or shifts.
-    const opener = dialog.getByLabel(/Ingrandisci/)
-    await opener.click()
+    const poster = dialog.getByAltText("La casa di carta")
+    await expect(poster).toBeVisible({ timeout: 45_000 })
+    await expect.poll(() => poster.evaluate((el: HTMLImageElement) => el.naturalWidth)).toBeGreaterThan(0)
+    // Another title to look at is not a change to save.
+    await expect(dialog.getByTestId("settings-save")).toBeDisabled()
+
+    await dialog.getByRole("button", { name: "Ingrandisci anteprima" }).filter({ visible: true }).click()
     const dialogs = page.getByRole("dialog")
     await expect(dialogs).toHaveCount(2)
     const zoomed = dialogs.nth(1).getByAltText("La casa di carta")
     await expect(zoomed).toBeVisible()
-    await expect.poll(() => zoomed.evaluate((el: HTMLImageElement) => el.naturalWidth)).toBeGreaterThan(0)
-    const zb = (await zoomed.boundingBox())!
-    expect(zb.x).toBeGreaterThanOrEqual(0)
-    expect(zb.x + zb.width).toBeLessThanOrEqual(391)
-    await page.screenshot({ path: "artifacts/settings-demo-mobile-zoom.png" })
-    // Editor contract: a poster click never closes the enlarged view (it only
-    // clears the badge selection); the explicit Close control does. Escape and
-    // backdrop are covered by the desktop zoom test above.
-    await page.mouse.click(zb.x + zb.width / 2, zb.y + zb.height / 2)
-    await expect(dialogs).toHaveCount(2)
+    const box = (await zoomed.boundingBox())!
+    expect(box.x).toBeGreaterThanOrEqual(0)
+    expect(box.x + box.width).toBeLessThanOrEqual(391)
     await dialogs.nth(1).getByTestId("defaults-preview-badge-edit-close").click()
     await expect(dialogs).toHaveCount(1)
-    expect(await overflowX()).toBeLessThanOrEqual(1)
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(1)
   })
 
   test("server samples rank/quality for a title without genuine data, real wins otherwise", async ({ page }) => {
@@ -517,14 +453,11 @@ test.describe("Settings demo samples: search, zoom, badges", () => {
     const dialog = await openSettings(page)
     await waitPreview(seen, (u) => u.pathname.includes("/movie/19995"))
     const n = seen.urls.length
-    // "Configurazioni rapide" is collapsed by default in the Preset tab.
-    const quickLooks = dialog.getByTestId("poster-style-cards-toggle")
-    if ((await quickLooks.count()) > 0 && (await quickLooks.first().getAttribute("aria-expanded")) === "false") await quickLooks.first().click()
     // Click inside the action: the preview request leaves ~200ms later and must
     // not slip in before the recorder position is read.
     const p = await nextPreview(
       seen,
-      () => dialog.getByRole("button", { name: /Essenziale/ }).click(),
+      () => dialog.getByTestId("ready-preset-essential").click(),
       (u) => u.searchParams.get("ranking") === "0",
     )
     expect(p.get("ranking")).toBe("0")
@@ -546,7 +479,7 @@ test.describe("Settings demo samples: search, zoom, badges", () => {
     })
     const dialog = await openSettings(page)
     const dlgBox = (await dialog.boundingBox())!
-    const search = dialog.locator('[data-testid="defaults-preview-title-search"]')
+    const search = await openTitleSearch(dialog)
     const box = search.getByRole("textbox")
     await expect(box).toBeVisible()
     const bb = (await box.boundingBox())!
@@ -555,21 +488,11 @@ test.describe("Settings demo samples: search, zoom, badges", () => {
     await box.fill("casa")
     await box.press("Enter")
     const option = search.getByRole("option", { name: /La casa di carta/ })
-    // The preview column scrolls internally: reach the result, no footer trap.
-    const previewCol = page.getByTestId("settings-preview")
-    await previewCol.evaluate((el) => {
-      el.scrollTop = el.scrollHeight
-    })
     await expect(option).toBeVisible({ timeout: 15_000 })
     const ob = (await option.boundingBox())!
     // Result reachable inside the dialog (scrolls instead of clipping).
     expect(ob.y).toBeGreaterThanOrEqual(dlgBox.y)
     expect(ob.y + ob.height).toBeLessThanOrEqual(dlgBox.y + dlgBox.height + 1)
-    const previewBox = page.getByTestId("settings-preview")
-    await expect(previewBox).toBeVisible()
-    const pb = (await previewBox.boundingBox())!
-    expect(pb.y).toBeGreaterThanOrEqual(dlgBox.y)
-    expect(pb.y + pb.height).toBeLessThanOrEqual(dlgBox.y + dlgBox.height + 1)
   })
 
   test("selected title persists across close, reopen and reload; reset restores Avatar", async ({ page }) => {
@@ -607,7 +530,7 @@ test.describe("Settings demo samples: search, zoom, badges", () => {
 
     // Select the tv title: records the exact preview URL.
     let dialog = await openSettings(page)
-    let search = dialog.locator('[data-testid="defaults-preview-title-search"]')
+    let search = await openTitleSearch(dialog)
     let box = search.getByRole("textbox")
     await box.fill("casa")
     await box.press("Enter")
@@ -621,7 +544,7 @@ test.describe("Settings demo samples: search, zoom, badges", () => {
     dialog = await openSettings(page)
     const second = await tvUrl(mark2)
     expect(second).toBe(first)
-    await expect(dialog.getByText("La casa di carta", { exact: true }).first()).toBeVisible()
+    await expect(dialog.getByAltText("La casa di carta")).toBeVisible({ timeout: 45_000 })
 
     // Reload: the persisted title is still selected.
     const mark3 = seen.urls.length
@@ -629,10 +552,10 @@ test.describe("Settings demo samples: search, zoom, badges", () => {
     dialog = await openSettings(page)
     const third = await tvUrl(mark3)
     expect(third).toBe(first)
-    await expect(dialog.getByText("La casa di carta", { exact: true }).first()).toBeVisible()
+    await expect(dialog.getByAltText("La casa di carta")).toBeVisible({ timeout: 45_000 })
 
     // Reset to Avatar: the preference slot is removed.
-    search = dialog.locator('[data-testid="defaults-preview-title-search"]')
+    search = await openTitleSearch(dialog)
     box = search.getByRole("textbox")
     await expect(box).toBeVisible()
     await dialog.getByLabel(/Torna ad Avatar/).click()
@@ -651,13 +574,13 @@ test.describe("Settings demo samples: search, zoom, badges", () => {
     await page.keyboard.press("Escape")
     await expect(dialog).toHaveCount(0)
     dialog = await openSettings(page)
-    await expect(dialog.getByText("La casa di carta", { exact: true })).toHaveCount(0)
-    await expect(dialog.getByText(/Campione dimostrativo/)).toBeVisible()
+    await expect(dialog.getByAltText("La casa di carta")).toHaveCount(0)
+    await expect(dialog.getByAltText("Avatar")).toBeVisible({ timeout: 45_000 })
 
     // Reload after reset: still Avatar, no stale title.
     await page.reload()
     dialog = await openSettings(page)
-    await expect(dialog.getByText(/Campione dimostrativo/)).toBeVisible({ timeout: 30_000 })
-    await expect(dialog.getByText("La casa di carta", { exact: true })).toHaveCount(0)
+    await expect(dialog.getByAltText("Avatar")).toBeVisible({ timeout: 45_000 })
+    await expect(dialog.getByAltText("La casa di carta")).toHaveCount(0)
   })
 })

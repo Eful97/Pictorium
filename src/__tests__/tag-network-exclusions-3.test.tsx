@@ -8,7 +8,7 @@
  */
 import type { ReactNode } from "react"
 import { describe, expect, it, vi, beforeEach, afterEach } from "vitest"
-import { act, render, screen, fireEvent, renderHook } from "@testing-library/react"
+import { act, render, screen, within, fireEvent, renderHook } from "@testing-library/react"
 import { PosterEditorProvider } from "@/lib/contexts/PosterEditorContext"
 import { TranslationProvider } from "@/lib/contexts/TranslationContext"
 import { useSettingsSession, type SettingsSessionResult } from "@/components/settings/useSettingsSession"
@@ -120,52 +120,35 @@ describe("exclusions staged session", () => {
   })
 })
 
-describe("TagsNetworksSection tab", () => {
-  it("renders canonical tag and network rows with enable-all/disable-all", () => {
-    render(<TagsNetworksSection active />, { wrapper: uiWrapper })
-    expect(screen.getByTestId("settings-tags-networks")).toBeInTheDocument()
-    // Tag groups (ranking switches stay in the existing tab: no rank rows).
-    for (const g of ["upcoming", "new", "award", "extra"]) {
+describe("TagsNetworksSection", () => {
+  const isOn = (el: HTMLElement) => el.getAttribute("aria-pressed") === "true"
+
+  it("lists every kind of label, never the ranking", () => {
+    render(<TagsNetworksSection part="tags" />, { wrapper: uiWrapper })
+    for (const g of ["upcoming", "new", "award", "subgenres", "extra"]) {
       expect(screen.getByTestId(`tag-group-${g}`)).toBeInTheDocument()
-      expect(screen.getByTestId(`tag-group-${g}-enable-all`)).toBeInTheDocument()
-      expect(screen.getByTestId(`tag-group-${g}-disable-all`)).toBeInTheDocument()
     }
+    expect(screen.queryByTestId("tag-group-rank")).toBeNull()
     expect(screen.queryByText("Anime")).not.toBeInTheDocument()
-    // Individual canonical rows (test-harness i18n mock resolves Italian).
-    expect(screen.getByText("Tratto da una storia vera")).toBeInTheDocument()
-    expect(screen.getByText("Cyberpunk")).toBeInTheDocument()
-    expect(screen.getByText("Netflix")).toBeInTheDocument()
-    expect(screen.getByText("Discovery+")).toBeInTheDocument()
-    // Non-featured marks (incl. Amazon MGM Studios) have no individual rows.
-    expect(screen.queryByText("Amazon MGM Studios")).toBeNull()
-    expect(screen.queryByText("AMC")).toBeNull()
-    expect(screen.getByTestId("network-group-disable-all")).toBeInTheDocument()
+    expect(screen.getByRole("button", { name: "Tratto da una storia vera" })).toBeInTheDocument()
+    expect(screen.getByRole("button", { name: "Cyberpunk" })).toBeInTheDocument()
   })
 
-  it("toggling a tag flips its switch and stages the exclusion", () => {
-    render(<TagsNetworksSection active />, { wrapper: uiWrapper })
-    const cyberpunk = screen.getByText("Cyberpunk")
-    const row = cyberpunk.closest("div")!
-    const sw = row.querySelector('[role="switch"]')!
-    expect(sw.getAttribute("aria-checked")).toBe("true")
-    fireEvent.click(sw)
-    expect(sw.getAttribute("aria-checked")).toBe("false")
+  it("one label off leaves the others on", () => {
+    render(<TagsNetworksSection part="tags" />, { wrapper: uiWrapper })
+    const cyberpunk = screen.getByRole("button", { name: "Cyberpunk" })
+    expect(isOn(cyberpunk)).toBe(true)
+    fireEvent.click(cyberpunk)
+    expect(isOn(cyberpunk)).toBe(false)
+    expect(isOn(screen.getByRole("button", { name: "Tratto da una storia vera" }))).toBe(true)
   })
 
-  it("disable-all on a group switches every toggle off", () => {
-    render(<TagsNetworksSection active />, { wrapper: uiWrapper })
-    const group = screen.getByTestId("tag-group-award")
-    const switches = group.querySelectorAll('[role="switch"]')
-    expect(switches.length).toBeGreaterThan(0)
-    fireEvent.click(screen.getByTestId("tag-group-award-disable-all"))
-    for (const sw of Array.from(switches)) {
-      expect(sw.getAttribute("aria-checked")).toBe("false")
-    }
-  })
-
-  it("hidden when inactive (tab contract like the other sections)", () => {
-    const { container } = render(<TagsNetworksSection active={false} />, { wrapper: uiWrapper })
-    expect(screen.getByTestId("settings-tags-networks").className).toMatch(/hidden/)
-    expect(container.querySelectorAll('[role="switch"]').length).toBeGreaterThan(0)
+  it("a whole group goes off with one button", () => {
+    render(<TagsNetworksSection part="tags" />, { wrapper: uiWrapper })
+    const group = within(screen.getByTestId("tag-group-award"))
+    fireEvent.click(group.getByRole("button", { name: /: ui\.disableAll$/ }))
+    const labels = group.getAllByRole("button").filter((b) => b.hasAttribute("aria-pressed"))
+    expect(labels.length).toBeGreaterThan(0)
+    expect(labels.some(isOn)).toBe(false)
   })
 })

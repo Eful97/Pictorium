@@ -12,18 +12,19 @@
  * - upcoming/new are switched off in Tags/Networks only;
  * - tab/shape navigation is UI-only staged state: it never PUTs, never
  *   writes storage, never touches the delivery shape;
- * - requestSettingsTab compatibility: legacy "badge" remaps to Preset,
+ * - requestSettingsPage compatibility: legacy "badge" remaps to Preset,
  *   "trasforma"/"prefs"/"data"/"spazio" preserved;
  * - all dictionaries share parity (keys, placeholders, no empties).
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
-import { act, fireEvent, screen, within } from "@testing-library/react"
+import { act, fireEvent, screen } from "@testing-library/react"
 import { createElement } from "react"
 import { SettingsPanel } from "@/components/SettingsPanel"
 import { usePosterEditor, type PosterEditorCtx } from "@/lib/contexts/PosterEditorContext"
 import { renderWithCtx } from "@/__tests__/test-utils"
-import { requestSettingsTab } from "@/lib/settings-tab"
+import { requestSettingsPage } from "@/lib/settings-request"
 import { DICTIONARIES, DICTIONARY_LANGS } from "../../helpers/dictionaries"
+import { openPresetPage, openSettingsPage, setFormatTarget } from "@/__tests__/helpers/settings-pages"
 
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: vi.fn(), replace: vi.fn(), back: vi.fn() }),
@@ -52,7 +53,7 @@ function renderSettingsWithProbe(options: { openPreset?: boolean } = {}) {
   // external tab request (deep link) must win over this default, so callers
   // exercising it pass `openPreset: false`.
   if (options.openPreset !== false) {
-    fireEvent.click(screen.getByRole("tab", { name: "ui.settingsTabPreset" }))
+    openPresetPage()
   }
   return { ctx: () => ctx as unknown as PosterEditorCtx }
 }
@@ -66,11 +67,6 @@ function snapshotDefaults(ctx: PosterEditorCtx): string {
   return JSON.stringify({ rest, landscape })
 }
 
-function openTab(name: string) {
-  const tab = screen.getByRole("tab", { name })
-  if (tab.getAttribute("aria-selected") !== "true") fireEvent.click(tab)
-}
-
 beforeEach(() => {
   localStorage.clear()
   vi.stubGlobal("fetch", vi.fn(async () => ({ ok: false, json: async () => ({}) })))
@@ -79,131 +75,9 @@ afterEach(() => {
   vi.unstubAllGlobals()
 })
 
-describe("five-tab homes", () => {
-  it("preset tab: gallery only, no detailed switches, no element navigation", () => {
-    renderSettingsWithProbe()
-    expect(screen.getByTestId("presets-panel")).toBeInTheDocument()
-    for (const id of ["apple", "better-poster", "essential", "ratings", "full", "notch", "editorial", "glass", "cinema", "mono"]) {
-      expect(screen.getByTestId(`poster-style-${id}`)).toBeInTheDocument()
-    }
-    expect(screen.queryByRole("switch", { name: "ui.rankingsToggle" })).toBeNull()
-    expect(screen.queryByTestId("poster-element-nav")).toBeNull()
-  })
+describe("settings pages", () => {
 
-  it("badge tab: Classifica section with the rank badge selector only", () => {
-    renderSettingsWithProbe()
-    openTab("ui.settingsTabBadge")
-    // Rank look (Nastro/Numero/Badge) apart from the layout section, no legacy Layout-poster card (scoped to the visible panel:
-    // hidden sibling tabpanels still mount theirs).
-    const panel = screen.getByTestId("layout-picker").closest('[role="tabpanel"]') as HTMLElement
-    expect(within(panel).getByText("ui.rankFamily")).toBeInTheDocument()
-    const primary = within(within(panel).getByTestId("badge-classifica-card")).getByRole("radiogroup", { name: "ui.rankFamily" })
-    expect(within(primary).getAllByRole("radio")).toHaveLength(3)
-    expect(within(panel).queryByTestId("poster-layout-card")).toBeNull()
-    // Classifiche on top: the Classifica card is the FIRST card of the Badge
-    // tab, before the macro-groups (including Stile & Preset).
-    const classificaCard = within(panel).getByTestId("badge-classifica-card")
-    const styleGroup = within(panel).getByTestId("badge-group-style")
-    expect(
-      classificaCard.compareDocumentPosition(styleGroup) & Node.DOCUMENT_POSITION_FOLLOWING,
-    ).toBeTruthy()
-    // The two on/off selectors live in Information, never duplicated here.
-    expect(screen.queryByRole("switch", { name: "ui.rankingsToggle" })).toBeNull()
-    expect(screen.queryByRole("switch", { name: "ui.badgeExtraToggle" })).toBeNull()
-    // Priority editing shows order only — no duplicate category toggles in
-    // the VISIBLE badge panel (scoped: the mounted-but-hidden Tags panel
-    // reuses the same sash names for its exclusion groups, and JSDOM loads
-    // no Tailwind CSS so a global query would false-positive on it).
-    expect(screen.getByText("ui.badgePriorityOrderHint")).toBeInTheDocument()
-    expect(within(panel).queryByRole("switch", { name: "ui.sash_upcoming" })).toBeNull()
-    expect(within(panel).queryByRole("switch", { name: "ui.sash_new" })).toBeNull()
-    // Evidence for the scoping above: the Tags twin exists but stays hidden.
-    const tagsPanel = screen.getByTestId("settings-tags-networks")
-    expect(tagsPanel.className).toContain("hidden")
-    expect(tagsPanel.className).not.toContain("block")
-    expect(within(tagsPanel).getByRole("switch", { name: "ui.sash_upcoming" })).toBeInTheDocument()
-  })
-
-  it("information tab: the two on/off masters + visibility only", () => {
-    renderSettingsWithProbe()
-    openTab("ui.settingsTabInformation")
-    // Two DISTINCT masters: award-type extras vs classification (never merged).
-    expect(screen.getByRole("switch", { name: "ui.badgeExtraToggle" })).toBeInTheDocument()
-    expect(screen.getByRole("switch", { name: "ui.rankingsToggle" })).toBeInTheDocument()
-    // Classifiche on top in Informazioni too: the Rankings row comes before the
-    // extras master inside the same first card.
-    const rankSwitch = screen.getByRole("switch", { name: "ui.rankingsToggle" })
-    const extraSwitch = screen.getByRole("switch", { name: "ui.badgeExtraToggle" })
-    expect(
-      rankSwitch.compareDocumentPosition(extraSwitch) & Node.DOCUMENT_POSITION_FOLLOWING,
-    ).toBeTruthy()
-    for (const name of ["ui.badgeGenre", "ui.badgeYear", "ui.badgeRating", "ui.badgeQuality", "ui.ageBadge", "ui.networkLogo"]) {
-      expect(screen.getByRole("switch", { name })).toBeInTheDocument()
-    }
-    // Scoped to the VISIBLE information panel: the mounted-but-hidden Tags
-    // panel reuses the same sash names for its exclusion groups, and JSDOM
-    // loads no Tailwind CSS (the `hidden` class applies no display:none),
-    // so a global query would false-positive on the hidden twin.
-    const infoPanel = screen.getByRole("switch", { name: "ui.badgeGenre" }).closest('[role="tabpanel"]') as HTMLElement
-    for (const name of ["ui.sash_upcoming", "ui.sash_new"]) {
-      expect(within(infoPanel).queryByRole("switch", { name })).toBeNull()
-    }
-    expect(screen.getByRole("switch", { name: "ui.preRelease" })).toBeInTheDocument()
-    expect(screen.getByRole("switch", { name: "ui.customRatings" })).toBeInTheDocument()
-    // Evidence for the scoping above: the Tags twin exists but stays hidden.
-    const tagsPanel = screen.getByTestId("settings-tags-networks")
-    expect(tagsPanel.className).toContain("hidden")
-    expect(tagsPanel.className).not.toContain("block")
-    expect(within(tagsPanel).getByRole("switch", { name: "ui.sash_upcoming" })).toBeInTheDocument()
-    // No appearance or priority controls on the visibility tab (scoped to
-    // its panel: hidden sibling tabpanels still mount theirs).
-    // STALE-query migration evidence below (unchanged): the appearance card
-    // stays mounted inside this same tabpanel with the `hidden` attribute.
-    // STALE-query migration — source evidence BadgeDefaultsSection.tsx: the
-    // appearance card stays mounted inside this same tabpanel with the
-    // `hidden` attribute (state-preserving mount, like the details bodies —
-    // styles still live in Badge only, visibility only here). queryByText
-    // ignores `hidden`, so assert present-but-hidden plus no visible leak.
-    const extraWrap = within(infoPanel).getByTestId("badge-extra-style-wrap")
-    expect(extraWrap).toHaveAttribute("hidden")
-    for (const el of within(infoPanel).queryAllByText("ui.extraBadgeStyle")) {
-      expect(el.closest("[hidden]")).not.toBeNull()
-    }
-    expect(within(infoPanel).queryByText("ui.badgePriorityOrderHint")).toBeNull()
-    // The Classifica selector and the rank look stay in Badge, never here.
-    expect(within(infoPanel).queryByTestId("ranking-presentation")).toBeNull()
-  })
-
-  it("badge tab: styles only, inactive features collapse with a short hint", () => {
-    renderSettingsWithProbe()
-    openTab("ui.settingsTabBadge")
-    // Scoped via the unique appearance gates (several Badge tabpanels mount
-    // simultaneously with siblings hidden; global text queries false-positive
-    // on hidden instances and on gate+label duplicates).
-    expect(within(screen.getByTestId("badge-genre-style")).getAllByText("ui.styleGenreBadge").length).toBeGreaterThanOrEqual(1)
-    expect(within(screen.getByTestId("badge-extra-style")).getAllByText("ui.extraBadgeStyle").length).toBeGreaterThanOrEqual(1)
-    expect(screen.queryByRole("switch", { name: "ui.badgeGenre" })).toBeNull()
-    expect(screen.queryByRole("switch", { name: "ui.badgeRating" })).toBeNull()
-    expect(screen.queryByRole("switch", { name: "ui.badgeQuality" })).toBeNull()
-  })
-
-  it("transform tab: geometry only, position controls moved to Posizione", () => {
-    renderSettingsWithProbe()
-    openTab("ui.settingsTabTransform")
-    const panel = screen.getByRole("tabpanel", { name: "ui.transform" })
-    // The network-position override lives INSIDE the network card (no separate
-    // "Position" card); logo alignment is Auto-only: no selector anywhere.
-    expect(within(panel).queryByText("ui.position")).toBeNull()
-    expect(within(panel).queryByTestId("transform-netpos-group")).toBeNull()
-    openTab("ui.position")
-    expect(within(screen.getByRole("tabpanel", { name: "ui.position" })).getByTestId("transform-netpos-group")).toBeInTheDocument()
-    expect(within(panel).queryByText("ui.logoAlign")).toBeNull()
-    // Scoped to the visible transform panel: hidden Badge instances still
-    // mount the separate picker, so a global query would false-positive.
-    expect(within(panel).queryByText("ui.separateRatingsStyle")).toBeNull()
-  })
-
-  it("switching tabs never writes defaults, delivery shape, or storage", () => {
+  it("switching pages never writes defaults, delivery shape, or storage", () => {
     localStorage.setItem(
       "badgeDefaults",
       JSON.stringify({ defaultBadgeGenre: true, defaultPosterShape: "poster", landscape: { badgeGenre: false } }),
@@ -211,9 +85,7 @@ describe("five-tab homes", () => {
     const { ctx } = renderSettingsWithProbe()
     const before = snapshotDefaults(ctx())
     const storedBefore = localStorage.getItem("badgeDefaults")
-    for (const name of ["ui.settingsTabInformation", "ui.settingsTabBadge", "Tag e Network", "ui.settingsTabTransform", "ui.settingsTabPreset"]) {
-      openTab(name)
-    }
+    for (const page of ["genre", "ranking", "labels", "network", "title", "image", "layout", "preset"] as const) openSettingsPage(page)
     expect(snapshotDefaults(ctx())).toBe(before)
     expect(ctx().defaultPosterShape).toBe("poster")
     expect(localStorage.getItem("badgeDefaults")).toBe(storedBefore)
@@ -226,26 +98,22 @@ describe("five-tab homes", () => {
     )
     const { ctx } = renderSettingsWithProbe()
     const before = snapshotDefaults(ctx())
-    const target = screen.getByTestId("format-target-selector")
-    fireEvent.click(within(target).getByText("ui.posterShapeLandscape"))
-    fireEvent.click(within(target).getByText("ui.posterShapePortrait"))
-    fireEvent.click(within(target).getByText("ui.posterShapeLandscape"))
+    setFormatTarget("landscape")
+    setFormatTarget("portrait")
+    setFormatTarget("landscape")
     expect(snapshotDefaults(ctx())).toBe(before)
     expect(ctx().defaultPosterShape).toBe("poster")
     expect(ctx().defaultGradientHeight).toBe(30)
     expect(ctx().landscape.gradientHeight).toBe(20)
   })
 
-  it("requestSettingsTab compatibility: badge remaps to preset, others preserved", () => {
-    requestSettingsTab("trasforma")
+  it("requestSettingsPage opens on that page", () => {
+    requestSettingsPage("title")
     renderSettingsWithProbe({ openPreset: false })
-    expect(screen.getByRole("tab", { name: "ui.settingsTabTransform" })).toHaveAttribute(
-      "aria-selected",
-      "true",
-    )
+    expect(screen.getByTestId("settings-page-title")).toHaveAttribute("aria-current", "page")
   })
 
-  it("sources controls render success and failure feedback on Information", async () => {
+  it("sources controls render success and failure feedback", async () => {
     vi.stubGlobal("fetch", vi.fn(async (url: unknown) => {
       const u = String(url)
       if (u.includes("/api/custom-rating/test")) {
@@ -254,7 +122,7 @@ describe("five-tab homes", () => {
       return { ok: true, status: 200, headers: { get: (): null => null }, text: async () => JSON.stringify({}), json: async () => ({}) }
     }))
     renderSettingsWithProbe()
-    openTab("ui.settingsTabInformation")
+    openSettingsPage("ratings")
     const customSwitch = screen.getByRole("switch", { name: "ui.customRatings" })
     // STALE-setup fix — source evidence useDefaults.ts (customRatings and
     // defaultCustomRatings both default to true): enabling an already-on
@@ -263,25 +131,18 @@ describe("five-tab homes", () => {
     // value guarantees dirty; original semantics kept: a dirty session
     // disables testing with a Save-first hint (no bypass).
     if (customSwitch.getAttribute("aria-checked") !== "true") fireEvent.click(customSwitch)
-    fireEvent.click(screen.getByRole("switch", { name: "ui.badgeGenre" }))
+    fireEvent.click(screen.getByRole("switch", { name: "ui.separateRatings" }))
     // Dirty session disables testing with a Save-first hint (no bypass).
-    // Scoped to the visible Information tabpanel (same pattern as the tab
-    // tests above): the whole SettingsPanel mounts every tab hidden, and a
-    // document-wide accessible-name scan here costs ~0.5s locally (pure
-    // query cost, no render storm) — fatal under CI load. Same assertions,
-    // narrower scope.
-    const infoPanel = customSwitch.closest('[role="tabpanel"]') as HTMLElement
-    expect(within(infoPanel).getByRole("button", { name: "ui.customRatingTest" })).toBeDisabled()
+    expect(screen.getByRole("button", { name: "ui.customRatingTest" })).toBeDisabled()
     expect(screen.getByText("ui.customRatingSaveFirstHint")).toBeInTheDocument()
     await act(async () => {
       fireEvent.click(screen.getByTestId("settings-save"))
     })
-    const testBtn = await within(infoPanel).findByRole("button", { name: "ui.customRatingTest" })
+    const testBtn = await screen.findByRole("button", { name: "ui.customRatingTest" })
     expect(testBtn).not.toBeDisabled()
     await act(async () => { fireEvent.click(testBtn) })
-    expect(await within(infoPanel).findByText(/ui\.customRatingTestOk/)).toBeInTheDocument()
-    expect(screen.getByText(/200 OK/)).toBeInTheDocument()
-    expect(screen.getByText(/12 ms/)).toBeInTheDocument()
+    expect(await screen.findByText(/ui\.customRatingTestOk/)).toBeInTheDocument()
+    expect(screen.getByText(/\(200, 12 ms\)/)).toBeInTheDocument()
     expect(screen.getByText("MySrc")).toBeInTheDocument()
   })
 
@@ -297,15 +158,12 @@ describe("five-tab homes", () => {
       return { ok: true, status: 200, headers: { get: (): null => null }, text: async () => JSON.stringify({}), json: async () => ({}) }
     }))
     renderSettingsWithProbe()
-    openTab("ui.settingsTabInformation")
+    openSettingsPage("ratings")
     // Clean session (customRatings defaults to true — see above): testing is
     // available with no Save-first hint.
     const customSwitch = screen.getByRole("switch", { name: "ui.customRatings" })
     if (customSwitch.getAttribute("aria-checked") !== "true") fireEvent.click(customSwitch)
-    // Same tabpanel scoping as the success test above: document-wide
-    // accessible-name scans are the measured slow query under load.
-    const infoPanel249 = customSwitch.closest('[role="tabpanel"]') as HTMLElement
-    const testBtn = await within(infoPanel249).findByRole("button", { name: "ui.customRatingTest" })
+    const testBtn = await screen.findByRole("button", { name: "ui.customRatingTest" })
     expect(testBtn).not.toBeDisabled()
     fireEvent.click(testBtn)
     expect(testBtn).toBeDisabled()
@@ -332,12 +190,6 @@ describe("translations parity (all dictionaries)", () => {
     for (const l of langs) {
       expect(Object.keys(dicts[l]).filter((k) => !allKeys.has(k))).toEqual([])
       expect([...allKeys].filter((k) => !(k in dicts[l])), `${l} missing keys`).toEqual([])
-    }
-    // Primary-tab keys (plus the two new on/off master labels) exist everywhere.
-    for (const l of langs) {
-      for (const k of ["ui.settingsTabPreset", "ui.settingsTabInformation", "ui.settingsTabBadge", "ui.settingsTabTagsNetworks", "ui.settingsTabTransform", "ui.badgeExtraToggle", "ui.badgeExtraToggleHint", "ui.rankingsToggle", "ui.rankingsToggleHint", "ui.settingsSaveChanges", "ui.settingsUnsavedTitle", "ui.settingsContinueEditing", "ui.settingsDiscardAndClose", "ui.presetGalleryHint", "ui.activateInInformationHint", "ui.activateInTabHint"]) {
-        expect(dicts[l][k], `${l}:${k}`).toBeTruthy()
-      }
     }
     const placeholders = (s: string): string => {
       const m = s.match(/\{[a-zA-Z]+\}/g) || []

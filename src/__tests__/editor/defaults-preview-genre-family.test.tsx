@@ -10,18 +10,13 @@
  *   (`defaultSeparateBadgeOffsetX/Y` in the URL memo deps); landscape
  *   overrides keep winning per shape without touching the other shape.
  */
-import { QUALITY_STYLE_GROUPS, groupStyleOptions } from "@/lib/badge-style-groups"
 import { beforeEach, describe, expect, it, vi } from "vitest"
-import { act, fireEvent, screen } from "@testing-library/react"
+import { act } from "@testing-library/react"
 import { createElement } from "react"
-import { GenreStyleSection, QualityStyleSection } from "@/components/settings/BadgeStyleSection"
-import { TransformPanel } from "@/components/settings/TransformPanel"
-import { LandscapeDefaultsSection } from "@/components/LandscapeDefaultsSection"
 import { DefaultsPosterPreview } from "@/components/settings/DefaultsPosterPreview"
 import { buildDefaultsPreviewUrl } from "@/lib/poster-url"
 import { DEFAULT_SASH_ORDER } from "@/lib/badge-priority"
 import { usePosterEditor, type PosterEditorCtx } from "@/lib/contexts/PosterEditorContext"
-import { QUALITY_BADGE_STYLES } from "@/lib/badge-styles"
 import { renderWithCtx } from "@/__tests__/test-utils"
 
 vi.mock("next/navigation", () => ({
@@ -83,96 +78,6 @@ describe("genre preview family (builder)", () => {
     expect(
       paramsOf(buildDefaultsPreviewUrl({ previewFamily: "genre" })).get("sash"),
     ).toBe([...DEFAULT_SASH_ORDER].join(","))
-  })
-})
-
-describe("genre family wiring (press reports, no writes)", () => {
-  it("BadgeStyleSection: genre style + font report genre, quality keeps quality", async () => {
-    const spy = vi.fn()
-    const seen: string[] = []
-    renderWithCtx(
-      createElement("div", null,
-        createElement(GenreStyleSection, {
-          shape: "portrait",
-          onPreviewFamilyChange: (f) => {
-            seen.push(f)
-            spy(f)
-          },
-        }),
-        createElement(QualityStyleSection, {
-          shape: "portrait",
-          qualityEnabled: true,
-          onPreviewFamilyChange: (f) => {
-            seen.push(f)
-            spy(f)
-          },
-        }),
-      ),
-    )
-    await act(async () => {})
-    const storedBefore = localStorage.getItem("badgeDefaults")
-    fireEvent.pointerDown(screen.getByText("ui.styleGenreBadge"))
-    fireEvent.pointerDown(screen.getByText("ui.badgeFont"))
-    fireEvent.pointerDown(screen.getByText("ui.qualityBadgeStyle"))
-    expect(seen).toEqual(["genre", "genre", "quality"])
-    expect(localStorage.getItem("badgeDefaults")).toBe(storedBefore)
-  })
-
-  it("settings quality style selector offers premium (derived enum) and writes it", async () => {
-    const { Probe, ctx } = probe()
-    renderWithCtx(
-      createElement("div", null,
-        createElement(Probe),
-        createElement(QualityStyleSection, { shape: "portrait", qualityEnabled: true }),
-      ),
-    )
-    await act(async () => {})
-    // Griglia per famiglie (derivata dall'enum + QUALITY_STYLE_GROUPS): premium
-    // vive nella riga varianti della famiglia Icone.
-    const icons = screen.getByRole("button", { name: /ui\.styleGroupIcons/ })
-    expect(icons.closest("div.grid")!.querySelectorAll(":scope > button").length).toBe(
-      groupStyleOptions(QUALITY_BADGE_STYLES, QUALITY_STYLE_GROUPS).length,
-    )
-    fireEvent.click(icons)
-    const premium = screen.getByRole("radio", { name: /ui\.qbsPremium/ })
-    fireEvent.click(premium)
-    expect(ctx().defaultQualityBadgeStyle).toBe("premium")
-  })
-
-  it("TransformPanel portrait genre card reports genre", async () => {
-    const seen: string[] = []
-    renderWithCtx(
-      createElement(TransformPanel, {
-        active: true,
-        onPreviewFamilyChange: (f) => seen.push(f),
-      }),
-    )
-    await act(async () => {})
-    fireEvent.pointerDown(screen.getAllByText("ui.genreRatingBadge")[0])
-    expect(seen).toContain("genre")
-  })
-
-  it("LandscapeDefaultsSection genre group reports genre (rank control intact)", async () => {
-    localStorage.setItem("badgeDefaults", JSON.stringify({ separateRatings: false }))
-    const seen: string[] = []
-    renderWithCtx(
-      createElement(LandscapeDefaultsSection, {
-        editVal: null,
-        editTxt: "",
-        setEditVal: () => {},
-        setEditTxt: () => {},
-        onPreviewFamilyChange: (f) => seen.push(f),
-      }),
-    )
-    await act(async () => {})
-    // X sliders without the separate group: logo, top, extra, genre,
-    // quality, network (the extra group reports the info preview family).
-    const sliders = screen.getAllByRole("slider", { name: "X" })
-    expect(sliders.length).toBe(6)
-    fireEvent.pointerDown(sliders[1])
-    fireEvent.pointerDown(sliders[3])
-    expect(seen).toContain("rank")
-    expect(seen).toContain("genre")
   })
 })
 

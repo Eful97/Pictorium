@@ -34,6 +34,10 @@ export const CHANGELOG: ChangelogRelease[] = [
     date: "2026-12-27",
     title: "Release 2.0.9",
     items: [
+      { type: "feature", text: "New Settings: everything about the poster is grouped by part (title, ranking, ratings, quality, network and so on), with a large sample poster always in view. Tap a part of the poster to open its settings, drag it to move it, pull its corners to resize it" },
+      { type: "feature", text: "In Settings, badge styles, layouts, networks and rating sources are now chosen from pictures. Every size and position has a slider and a value you can type, and a double click brings it back to the default" },
+      { type: "feature", text: "Settings search now also finds the single parts of the episode thumbnails" },
+      { type: "feature", text: "New Install Hub: pick your app, see a live preview of what it will receive and copy the link in one place" },
       { type: "fix", text: "In Stremio, posters from the Pictorium addon now show the new chart position as soon as the catalog reloads, without clearing the cache. Only the posters whose position changed are downloaded again" },
       { type: "fix", text: "With Docker Compose, the settings listed in the configuration guide now work from the .env file. Many were ignored before, such as the Fanart.tv key, Trakt and the default badge styles. To get this, download the new docker-compose.yml too, and check your .env: settings that had no effect until now will start to apply" },
       { type: "fix", text: "Your API keys no longer appear in web addresses when the app loads the chart position or the Stremio preview, and keys, tokens and passwords are now hidden in the addresses written to the server logs" },

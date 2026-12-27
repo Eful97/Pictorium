@@ -56,7 +56,7 @@ afterEach(() => {
 })
 
 describe("UserKeysSection", () => {
-  it("renderizza pallini solidi mascherati (non vuoti) per le chiavi salvate su server", async () => {
+  it("mostra come salvate solo le chiavi presenti su server, senza valori nella pagina", async () => {
     global.fetch = (async (url: unknown) => {
       const u = String(url)
       if (u.includes(`/api/users/${UUID}/keys`) && !u.includes("/reveal")) {
@@ -73,16 +73,9 @@ describe("UserKeysSection", () => {
 
     // Attendi il caricamento dello stato chiavi
     await waitFor(() => {
-      expect(screen.getAllByText("ui.userKeysSet")).toHaveLength(3)
+      expect(screen.getAllByRole("button", { name: /^ui\.orderingEdit / })).toHaveLength(3)
     })
-
-    const passwordInputs = screen.getAllByDisplayValue(/••••/)
-    expect(passwordInputs).toHaveLength(3)
-    for (const input of passwordInputs) {
-      expect(input).toHaveAttribute("type", "password")
-      // Non deve essere vuoto
-      expect((input as HTMLInputElement).value.length).toBeGreaterThanOrEqual(28)
-    }
+    expect(document.querySelectorAll("input")).toHaveLength(0)
   })
 
   it("click su reveal svela la chiave reale e converte type a text", async () => {
@@ -109,11 +102,11 @@ describe("UserKeysSection", () => {
     renderWithCtx(<UserKeysSection />)
 
     await waitFor(() => {
-      expect(screen.getByText("ui.userKeysSet")).toBeInTheDocument()
+      expect(screen.getAllByRole("button", { name: /^ui\.orderingEdit / })).toHaveLength(1)
     })
 
     // Trova il pulsante mostra per TMDB
-    const showBtns = screen.getAllByRole("button", { name: "ui.showKey" })
+    const showBtns = screen.getAllByRole("button", { name: "ui.showKey TMDB" })
     fireEvent.click(showBtns[0])
 
     await waitFor(() => {
@@ -124,7 +117,7 @@ describe("UserKeysSection", () => {
     expect(revealedInput).toHaveAttribute("type", "text")
   })
 
-  it("modificando un campo mascherato rimuove i bullet e abilita il tasto Salva", async () => {
+  it("modificando una chiave salvata il campo parte vuoto e si abilita Salva", async () => {
     global.fetch = (async (url: unknown) => {
       const u = String(url)
       if (u.includes(`/api/users/${UUID}/keys`)) {
@@ -140,10 +133,12 @@ describe("UserKeysSection", () => {
     renderWithCtx(<UserKeysSection />)
 
     await waitFor(() => {
-      expect(screen.getByText("ui.userKeysSet")).toBeInTheDocument()
+      expect(screen.getAllByRole("button", { name: /^ui\.orderingEdit / })).toHaveLength(1)
     })
 
-    const tmdbInput = screen.getByDisplayValue(/••••/)
+    fireEvent.click(screen.getByRole("button", { name: "ui.orderingEdit TMDB" }))
+    const tmdbInput = screen.getByLabelText("TMDB")
+    expect(tmdbInput).toHaveValue("")
     const saveBtn = screen.getByRole("button", { name: "ui.save" })
     expect(saveBtn).toBeDisabled()
 
@@ -185,10 +180,10 @@ describe("UserKeysSection", () => {
     renderWithCtx(<UserKeysSection />)
 
     await waitFor(() => {
-      expect(screen.getByText("ui.userKeysSet")).toBeInTheDocument()
+      expect(screen.getAllByRole("button", { name: /^ui\.orderingEdit / })).toHaveLength(1)
     })
 
-    const copyBtns = screen.getAllByRole("button", { name: /Copia UUID|ui\.copyUuid/i })
+    const copyBtns = screen.getAllByRole("button", { name: "ui.settingsCopy TMDB" })
     fireEvent.click(copyBtns[0])
 
     await waitFor(() => {
@@ -216,23 +211,13 @@ describe("UserKeysSection", () => {
 
     renderWithCtx(<UserKeysSection />)
 
-    await waitFor(() => {
-      expect(screen.getAllByRole("button", { name: "ui.verifyKey" })).toHaveLength(6)
-    })
-
-    // Nessuna chiave: i pulsanti verifica sono disabilitati
-    const verifyBtns = screen.getAllByRole("button", { name: "ui.verifyKey" })
-    for (const b of verifyBtns) expect(b).toBeDisabled()
-
-    // Digita una chiave TMDB e verifica (gli input password non hanno role
-    // textbox in questa versione di testing-library: query dal DOM)
-    const inputs = document.querySelectorAll("input")
-    expect(inputs).toHaveLength(6)
-    fireEvent.change(inputs[0], { target: { value: "my-tmdb-key-123" } })
-    await waitFor(() => {
-      expect(verifyBtns[0]).not.toBeDisabled()
-    })
-    fireEvent.click(verifyBtns[0])
+    fireEvent.click(await screen.findByRole("button", { name: "ui.customPosterAdd TMDB" }))
+    const verify = () => screen.getAllByRole("button", { name: "ui.verifyKey TMDB" }).at(-1)!
+    // Campo vuoto: niente da verificare.
+    expect(verify()).toBeDisabled()
+    fireEvent.change(screen.getByLabelText("TMDB"), { target: { value: "my-tmdb-key-123" } })
+    expect(verify()).toBeEnabled()
+    fireEvent.click(verify())
 
     await waitFor(() => {
       expect(calls).toHaveLength(1)
@@ -269,10 +254,10 @@ describe("UserKeysSection", () => {
     renderWithCtx(<UserKeysSection />)
 
     await waitFor(() => {
-      expect(screen.getByText("ui.userKeysSet")).toBeInTheDocument()
+      expect(screen.getAllByRole("button", { name: /^ui\.orderingEdit / })).toHaveLength(1)
     })
 
-    fireEvent.click(screen.getAllByRole("button", { name: "ui.verifyKey" })[0])
+    fireEvent.click(screen.getAllByRole("button", { name: "ui.verifyKey TMDB" })[0])
 
     await waitFor(() => {
       expect(calls).toHaveLength(1)
@@ -304,11 +289,11 @@ describe("UserKeysSection", () => {
     renderWithCtx(<UserKeysSection />)
 
     await waitFor(() => {
-      expect(screen.getByText("ui.userKeysSet")).toBeInTheDocument()
+      expect(screen.getAllByRole("button", { name: /^ui\.orderingEdit / })).toHaveLength(1)
     })
 
     // Il pulsante mostra PowerOff con titolo Disattiva
-    const toggleBtn = screen.getAllByRole("button", { name: "ui.deactivateKey" })[0]
+    const toggleBtn = screen.getAllByRole("button", { name: "ui.deactivateKey TMDB" })[0]
     expect(toggleBtn).not.toBeDisabled()
     fireEvent.click(toggleBtn)
 
@@ -323,7 +308,7 @@ describe("UserKeysSection", () => {
     await waitFor(() => {
       expect(screen.getByText("ui.userKeysDisabled")).toBeInTheDocument()
     })
-    expect(screen.getAllByDisplayValue(/••••/)).toHaveLength(1)
+    expect(screen.getAllByRole("button", { name: /^ui\.orderingEdit / })).toHaveLength(1)
   })
 
   it("click su riattiva fa PUT flag, refill valore e chiave dispositivo", async () => {
@@ -356,7 +341,7 @@ describe("UserKeysSection", () => {
     })
 
     // Riga disattivata: il pulsante diventa Riattiva
-    const toggleBtn = screen.getAllByRole("button", { name: "ui.activateKey" })[0]
+    const toggleBtn = screen.getAllByRole("button", { name: "ui.activateKey TMDB" })[0]
     expect(toggleBtn).not.toBeDisabled()
     fireEvent.click(toggleBtn)
 
@@ -370,7 +355,7 @@ describe("UserKeysSection", () => {
       expect(screen.getByDisplayValue("real-secret-tmdb")).toBeInTheDocument()
     })
     expect(window.localStorage.getItem("tmdb_key")).toBe("real-secret-tmdb")
-    expect(screen.getByText("ui.userKeysSet")).toBeInTheDocument()
+    expect(screen.queryByText("ui.userKeysDisabled")).toBeNull()
   })
 
   it("save riuscito fissa il marker personale anche per valore identico legacy", async () => {
@@ -397,9 +382,8 @@ describe("UserKeysSection", () => {
 
     renderWithCtx(<UserKeysSection />)
 
-    await waitFor(() => {
-      expect(screen.getByDisplayValue("legacy-same-key-12345")).toBeInTheDocument()
-    })
+    fireEvent.click(await screen.findByRole("button", { name: "ui.customPosterAdd TMDB" }))
+    await waitFor(() => expect(screen.getByLabelText("TMDB")).toHaveValue("legacy-same-key-12345"))
     // Automatic prefill is not consent: still unmarked before the save.
     expect(window.localStorage.getItem("tmdb_key:origin")).toBeNull()
 
@@ -440,9 +424,8 @@ describe("UserKeysSection", () => {
 
     renderWithCtx(<UserKeysSection />)
 
-    await waitFor(() => {
-      expect(screen.getByDisplayValue("unsaved-key-999")).toBeInTheDocument()
-    })
+    fireEvent.click(await screen.findByRole("button", { name: "ui.customPosterAdd TMDB" }))
+    await waitFor(() => expect(screen.getByLabelText("TMDB")).toHaveValue("unsaved-key-999"))
 
     const inputs = document.querySelectorAll("input")
     fireEvent.change(inputs[0], { target: { value: "temporary-other-key" } })

@@ -82,7 +82,7 @@ describe("StatusPage poster latency section", () => {
     render(<StatusPage />)
 
     expect(await screen.findByText("ui.statusPosterLatencyTitle")).toBeInTheDocument()
-    const card = screen.getByText("ui.statusPosterLatencyTitle").closest("div.surface-card") as HTMLElement
+    const card = screen.getByTestId("status-latency")
     expect(within(card).getByText("ui.statusPosterLatencyCached")).toBeInTheDocument()
     expect(within(card).getByText("ui.statusPosterLatencyFresh")).toBeInTheDocument()
     // Raw-key i18n in tests: the value key renders as-is on both rows.
@@ -109,7 +109,7 @@ describe("StatusPage poster latency section", () => {
     render(<StatusPage />)
 
     expect(await screen.findByText("ui.statusPosterLatencyTitle")).toBeInTheDocument()
-    const card = screen.getByText("ui.statusPosterLatencyTitle").closest("div.surface-card") as HTMLElement
+    const card = screen.getByTestId("status-latency")
     expect(within(card).getAllByText("ui.statusPosterLatencyNoData")).toHaveLength(2)
     expect(within(card).queryByText("ui.statusPosterLatencyValue")).not.toBeInTheDocument()
   })
@@ -124,7 +124,7 @@ describe("StatusPage poster latency section", () => {
     render(<StatusPage />)
 
     expect(await screen.findByText("ui.statusPosterLatencyTitle")).toBeInTheDocument()
-    const card = screen.getByText("ui.statusPosterLatencyTitle").closest("div.surface-card") as HTMLElement
+    const card = screen.getByTestId("status-latency")
     expect(within(card).getAllByText("ui.statusPosterLatencyNoData")).toHaveLength(2)
   })
 })

@@ -5,7 +5,7 @@ import { X, Plus, ListPlus, Film, Tv, Shuffle, Check, AlertCircle } from "lucide
 import { usePSelector } from "@/lib/context"
 import { useT } from "@/lib/contexts/TranslationContext"
 import { detectCatalogProvider, catalogStatusErrorKey, buildMDBListListUrl } from "@/lib/catalog-provider-detect"
-import { requestSettingsTab } from "@/lib/settings-tab"
+import { requestSettingsPage } from "@/lib/settings-request"
 import { parseImdbCsv, IMDB_CSV_MAX_BYTES } from "@/lib/imdb-csv"
 import { userFetch } from "@/lib/http"
 import { EmojiPicker } from "@/components/ui"
@@ -345,7 +345,7 @@ export function CustomCatalogModal({ isOpen, onClose }: CustomCatalogModalProps)
   const showTraktConnect = previewProvider === "trakt" && previewStatus === "connection_required"
   const handleTraktConnect = () => {
     onClose()
-    requestSettingsTab("spazio")
+    requestSettingsPage("space")
     setSettingsOpen(true)
   }
 

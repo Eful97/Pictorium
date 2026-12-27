@@ -9,8 +9,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { act, fireEvent, screen, within } from "@testing-library/react"
 import { createElement, type ReactNode } from "react"
 import { TransformControls } from "@/components/TransformControls"
-import { TransformPanel } from "@/components/settings/TransformPanel"
-import { LandscapeDefaultsSection } from "@/components/LandscapeDefaultsSection"
 import { usePosterEditor, type PosterEditorCtx } from "@/lib/contexts/PosterEditorContext"
 import { renderWithCtx } from "@/__tests__/test-utils"
 
@@ -86,40 +84,5 @@ describe("upper shade is ungated from the blur master", () => {
     expect(ctx().blurEnabled).toBe(false)
     // …while the gradient recipe returns to its natural (non-clean) defaults.
     expect(ctx().gradientHeight).toBe(20)
-  })
-
-  it("portrait defaults: upper shade editable with blur OFF, blur-only sliders gated", async () => {
-    localStorage.setItem("badgeDefaults", JSON.stringify({ defaultBlurEnabled: false }))
-    const { ctx } = renderWithProbe(createElement(TransformPanel, { active: true }))
-    await act(async () => {})
-    expect(ctx().defaultBlurEnabled).toBe(false)
-
-    expect(screen.getByLabelText("ui.topShade")).not.toBeNull()
-    expect(screen.getByLabelText("ui.topShadeHeight")).not.toBeNull()
-    expect(screen.getByText("ui.blurDisabled")).not.toBeNull()
-    expect(screen.queryByLabelText("ui.height")).toBeNull()
-    expect(screen.queryByLabelText("ui.intensity")).toBeNull()
-  })
-
-  it("landscape defaults: upper shade editable with the profile blur OFF", async () => {
-    localStorage.setItem(
-      "badgeDefaults",
-      JSON.stringify({ landscape: { blurEnabled: false } }),
-    )
-    renderWithProbe(
-      createElement(LandscapeDefaultsSection, {
-        editVal: null,
-        editTxt: "",
-        setEditVal: () => {},
-        setEditTxt: () => {},
-      }),
-    )
-    await act(async () => {})
-
-    expect(screen.getByLabelText("ui.topShade")).not.toBeNull()
-    expect(screen.getByLabelText("ui.topShadeHeight")).not.toBeNull()
-    expect(screen.getByText("ui.blurDisabled")).not.toBeNull()
-    expect(screen.queryByLabelText("ui.intensity")).toBeNull()
-    expect(screen.queryByLabelText("ui.tintStrength")).toBeNull()
   })
 })

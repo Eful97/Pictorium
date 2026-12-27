@@ -7,7 +7,7 @@ const m = vi.hoisted(() => ({
   setEditTargetShape: vi.fn(),
   setSettingsOpen: vi.fn(),
   requestPresetApply: vi.fn(),
-  requestSettingsTab: vi.fn(),
+  requestSettingsPage: vi.fn(),
 }))
 vi.mock("@/lib/http", async (importOriginal) => ({
   ...await importOriginal<typeof import("@/lib/http")>(),
@@ -27,7 +27,7 @@ vi.mock("@/lib/context", () => ({
 }))
 vi.mock("@/lib/defaults-preview-media", () => ({ usePreviewDemoMedia: () => [null, () => {}] }))
 vi.mock("@/components/settings/DefaultsPosterPreview", () => ({ buildDefaultsPreviewUrlFromEditor: () => ({ url: "/thumb.png" }) }))
-vi.mock("@/components/settings/VisualPresetsSection", () => ({ PresetThumbnail: () => null }))
+vi.mock("@/components/settings/PresetTile", () => ({ PresetThumbnail: () => null }))
 vi.mock("@/lib/visual-presets", async (importOriginal) => ({
   ...await importOriginal<typeof import("@/lib/visual-presets")>(),
   captureVisualPreset: () => ({}),
@@ -37,7 +37,7 @@ vi.mock("@/lib/preset-apply-projection", () => ({
   withTargetExtraCleanup: (values: unknown) => values,
 }))
 vi.mock("@/lib/community-preset-apply", () => ({ requestPresetApply: m.requestPresetApply }))
-vi.mock("@/lib/settings-tab", () => ({ requestSettingsTab: m.requestSettingsTab }))
+vi.mock("@/lib/settings-request", () => ({ requestSettingsPage: m.requestSettingsPage }))
 
 import { ApiError } from "@/lib/http"
 import { CommunityView } from "@/components/CommunityView"
@@ -51,7 +51,7 @@ const entry = (id: string, extra: Partial<SharedPreset> = {}): SharedPreset => (
 beforeEach(() => {
   m.http.mockReset()
   m.httpImpl = null
-  for (const fn of [m.setEditTargetShape, m.setSettingsOpen, m.requestPresetApply, m.requestSettingsTab]) fn.mockReset()
+  for (const fn of [m.setEditTargetShape, m.setSettingsOpen, m.requestPresetApply, m.requestSettingsPage]) fn.mockReset()
 })
 
 describe("CommunityView", () => {
@@ -89,7 +89,7 @@ describe("CommunityView", () => {
     fireEvent.click(await screen.findByTestId("community-apply-a"))
     expect(m.setEditTargetShape).toHaveBeenCalledWith("portrait")
     expect(m.requestPresetApply).toHaveBeenCalledWith(expect.objectContaining({ id: "a", shape: "portrait" }))
-    expect(m.requestSettingsTab).toHaveBeenCalledWith("preset")
+    expect(m.requestSettingsPage).toHaveBeenCalledWith("preset")
     expect(m.setSettingsOpen).toHaveBeenCalledWith(true)
   })
 

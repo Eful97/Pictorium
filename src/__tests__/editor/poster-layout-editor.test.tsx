@@ -30,12 +30,9 @@ import {
 import { buildDefaultsPreviewUrlFromEditor } from "@/components/settings/DefaultsPosterPreview"
 import { isMappingDirty } from "@/lib/gradient-dirty"
 import { BadgeControls } from "@/components/BadgeControls"
-import { BadgeDefaultsSection } from "@/components/settings/BadgeDefaultsSection"
-import { PosterLayoutSelector } from "@/components/PosterLayoutSelector"
 import { usePosterEditor, type PosterEditorCtx } from "@/lib/contexts/PosterEditorContext"
 import { usePosterSave } from "@/lib/usePosterSave"
 import { renderWithCtx } from "@/__tests__/test-utils"
-import { DICTIONARIES, DICTIONARY_LANGS } from "../helpers/dictionaries"
 
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: vi.fn(), replace: vi.fn(), back: vi.fn() }),
@@ -425,121 +422,6 @@ describe("per-title unified ranking presentation (BadgeControls)", () => {
     expect(ctx().logoOffsetY).toBe(0)
     expect(ctx().topBadgeScale).toBe(before.top)
   })
-
-  it("PosterLayoutSelector is a controlled radiogroup with a hint", () => {
-    const onChange = vi.fn()
-    renderWithCtx(
-      createElement(PosterLayoutSelector, { value: "standard", onChange }),
-    )
-    fireEvent.click(screen.getByRole("radio", { name: "ui.posterLayoutFresh" }))
-    expect(onChange).toHaveBeenCalledWith("fresh")
-    expect(screen.getByText("ui.posterLayoutHint")).toBeTruthy()
-  })
-
-  // Intentional exposure change (P6): all five cover layouts are now
-  // selectable in the UI (historic Standard, full-bleed Fresh, and the three
-  // integrated Card skins). The previous 2-button assertion had to go because
-  // the contract/storage chain already carries the three cover IDs intact and
-  // the selector is the only missing surface — not test-gaming, the product
-  // requirement changed and the old expectation contradicts it.
-  it("exposes all five layouts: Standard, Fresh, Provider Glass, Nuvio, Stremio", () => {
-    const onChange = vi.fn()
-    renderWithCtx(
-      createElement(PosterLayoutSelector, { value: "standard", onChange }),
-    )
-    const group = screen.getByRole("radiogroup", { name: "ui.posterLayout" })
-    const radios = within(group).getAllByRole("radio")
-    expect(radios).toHaveLength(5)
-    const names = [
-      "ui.posterLayoutStandard",
-      "ui.posterLayoutFresh",
-      "ui.posterLayoutProviderGlass",
-      "ui.posterLayoutNuvio",
-      "ui.posterLayoutStremio",
-    ]
-    // Each choice is reachable by its accessible label (thumbnails are
-    // aria-hidden illustrative CSS, never part of the name).
-    for (const name of names) {
-      expect(within(group).getByRole("radio", { name })).toBeTruthy()
-    }
-    // Every choice is clickable and reports its own ID (controlled).
-    const ids = ["fresh", "provider-glass", "nuvio", "stremio"] as const
-    ids.forEach((id, i) => {
-      fireEvent.click(within(group).getByRole("radio", { name: names[i + 1] }))
-      expect(onChange).toHaveBeenCalledWith(id)
-    })
-  })
-
-  it("fails closed to Standard on garbage, keeping the control usable", () => {
-    const onChange = vi.fn()
-    renderWithCtx(
-      createElement(PosterLayoutSelector, { value: "bogus", onChange }),
-    )
-    const group = screen.getByRole("radiogroup", { name: "ui.posterLayout" })
-    expect(
-      within(group).getByRole("radio", { name: "ui.posterLayoutStandard" }),
-    ).toHaveAttribute("aria-checked", "true")
-    expect(within(group).getAllByRole("radio")).toHaveLength(5)
-  })
-})
-
-describe("global layout defaults scoped per edit target", () => {
-  function renderBadge(shape: "portrait" | "landscape") {
-    const { Probe, ctx } = probe()
-    renderWithCtx(
-      createElement(
-        "div",
-        null,
-        createElement(BadgeDefaultsSection, { active: true, shape }),
-        createElement(Probe),
-      ),
-    )
-    // The layout card lives in the style group inside Advanced (both open).
-    const adv = screen.getByTestId("badge-advanced-toggle")
-    if (adv.getAttribute("aria-expanded") !== "true") fireEvent.click(adv)
-    const t = screen.getByTestId("badge-group-style-toggle")
-    if (t.getAttribute("aria-expanded") !== "true") fireEvent.click(t)
-    return { ctx }
-  }
-
-  function layoutGroup(): HTMLElement {
-    return screen.getByRole("radiogroup", { name: "ui.posterLayout" })
-  }
-
-  it("portrait writes the flat default; profile snapshots the pre-edit (no leak)", async () => {
-    const { ctx } = renderBadge("portrait")
-    await act(async () => {})
-    fireEvent.click(within(layoutGroup()).getByRole("radio", { name: "ui.posterLayoutFresh" }))
-    expect(ctx().defaultPosterLayout).toBe("fresh")
-    // 3B1: the inherited key freezes the pre-edit flat instead of following it.
-    expect(ctx().landscape.posterLayout).toBe("standard")
-    await act(async () => {
-      await vi.advanceTimersByTimeAsync(600)
-    })
-    // The persisted payload captures the selection (server + local).
-    expect(JSON.parse(localStorage.getItem("badgeDefaults") ?? "{}").posterLayout).toBe(
-      "fresh",
-    )
-  })
-
-  it("landscape writes only the profile override; flat stays standard", async () => {
-    const { ctx } = renderBadge("landscape")
-    await act(async () => {})
-    fireEvent.click(within(layoutGroup()).getByRole("radio", { name: "ui.posterLayoutFresh" }))
-    expect(ctx().landscape.posterLayout).toBe("fresh")
-    expect(ctx().defaultPosterLayout).toBe("standard")
-  })
-
-  it("unmapped open titles follow the default live; saved titles do not", async () => {
-    const { ctx } = renderBadge("portrait")
-    await act(async () => {})
-    // Live draft guard: an explicit per-title choice survives hydration.
-    await act(async () => {
-      ctx().setPosterLayout("fresh")
-    })
-    expect(ctx().posterLayout).toBe("fresh")
-    expect(ctx().defaultPosterLayout).toBe("standard")
-  })
 })
 
 describe("useDefaults hydrates the layout from storage", () => {
@@ -750,19 +632,5 @@ describe("save freezes the layout per shape", () => {
     // live value into it. A staged portrait edit (both-shape edits before
     // first save) travels as `otherShapeStash` and freezes as the flat.
     expect("posterLayout" in landscapeBody).toBe(false)
-  })
-})
-
-describe("layout i18n (tutte le lingue)", () => {
-  it("every dictionary defines the new keys with non-empty values", async () => {
-    const langs = DICTIONARY_LANGS
-    const mods = langs.map((l) => DICTIONARIES[l])
-    const keys = ["ui.posterLayout","ui.posterLayoutStandard","ui.posterLayoutFresh","ui.posterLayoutHint","ui.posterLayoutProviderGlass","ui.posterLayoutNuvio","ui.posterLayoutStremio","ui.posterLayoutScope","ui.posterLayoutScopeHint","ui.posterLayoutCardHint"] as const
-    mods.forEach((mod, i) => {
-      const dict = mod
-      for (const key of keys) {
-        expect(dict[key]?.trim(), `${langs[i]}:${key}`).toBeTruthy()
-      }
-    })
   })
 })

@@ -15,6 +15,7 @@ function renderDataPanel(overrides: {
   renderWithCtx(
     <DataPanel
       active
+      part="backup"
       exportData={exportData}
       importData={importData}
       setSettingsOpen={setSettingsOpen}
@@ -24,11 +25,14 @@ function renderDataPanel(overrides: {
 }
 
 function checkboxes() {
-  const includeExport = screen.getByRole("checkbox", { name: t("ui.backupIncludePersonalKeys") })
-  const importBox = screen.getByRole("checkbox", { name: t("ui.backupImportPersonalKeys") })
-  const overwriteBox = screen.getByRole("checkbox", { name: t("ui.backupOverwritePersonalKeys") })
-  return { includeExport, importBox, overwriteBox }
+  return {
+    includeExport: screen.getByRole("checkbox", { name: /^ui\.backupIncludePersonalKeys/ }),
+    importBox: screen.getByRole("switch", { name: "ui.backupImportPersonalKeys" }),
+    overwriteBox: screen.getByRole("switch", { name: "ui.backupOverwritePersonalKeys" }),
+  }
 }
+
+const section = (key: string) => screen.getByRole("checkbox", { name: new RegExp(`^${key.replace(".", "\.")}`) })
 
 describe("DataPanel personal keys opt-ins", () => {
   it("all OFF by default, overwrite disabled", () => {
@@ -63,8 +67,8 @@ describe("DataPanel personal keys opt-ins", () => {
       includePersonalKeys: false,
       sections: { settings: true, catalogs: true, posters: true, thumbnails: true, orderings: true, plots: true },
     })
-    fireEvent.click(screen.getByRole("checkbox", { name: t("ui.myPosters") }))
-    fireEvent.click(screen.getByRole("checkbox", { name: t("ui.orderingsNav") }))
+    fireEvent.click(section("ui.myPosters"))
+    fireEvent.click(section("ui.orderingsNav"))
     fireEvent.click(screen.getByText(t("ui.exportJson")))
     expect(exportData).toHaveBeenLastCalledWith({
       includePersonalKeys: false,
@@ -76,7 +80,7 @@ describe("DataPanel personal keys opt-ins", () => {
     const exportData = vi.fn()
     renderDataPanel({ exportData })
     for (const key of ["ui.settingsGlobal", "ui.catalogs", "ui.myPosters", "ui.thumbnailsNav", "ui.orderingsNav", "ui.plotsMode"]) {
-      fireEvent.click(screen.getByRole("checkbox", { name: t(key) }))
+      fireEvent.click(section(key))
     }
     const btn = screen.getByText(t("ui.exportJson")).closest("button") as HTMLButtonElement
     expect(btn).toBeDisabled()
@@ -89,11 +93,11 @@ describe("DataPanel personal keys opt-ins", () => {
     const importData = vi.fn()
     const setSettingsOpen = vi.fn()
     renderDataPanel({ importData, setSettingsOpen })
-    fireEvent.click(screen.getByText(t("ui.importJson")))
+    fireEvent.click(screen.getByRole("button", { name: "ui.settingsChooseFile" }))
     expect(importData).toHaveBeenCalledWith({ importPersonalKeys: false, overwritePersonalKeys: false })
     fireEvent.click(checkboxes().importBox)
     fireEvent.click(checkboxes().overwriteBox)
-    fireEvent.click(screen.getByText(t("ui.importJson")))
+    fireEvent.click(screen.getByRole("button", { name: "ui.settingsChooseFile" }))
     expect(importData).toHaveBeenLastCalledWith({ importPersonalKeys: true, overwritePersonalKeys: true })
     expect(setSettingsOpen).toHaveBeenCalledWith(false)
   })
@@ -103,12 +107,12 @@ describe("DataPanel personal keys opt-ins", () => {
     const { importBox, overwriteBox } = checkboxes()
     expect(overwriteBox).toBeDisabled()
     fireEvent.click(importBox)
-    expect(screen.getByRole("checkbox", { name: t("ui.backupOverwritePersonalKeys") })).not.toBeDisabled()
-    fireEvent.click(screen.getByRole("checkbox", { name: t("ui.backupOverwritePersonalKeys") }))
-    expect(screen.getByRole("checkbox", { name: t("ui.backupOverwritePersonalKeys") })).toBeChecked()
+    expect(checkboxes().overwriteBox).not.toBeDisabled()
+    fireEvent.click(checkboxes().overwriteBox)
+    expect(checkboxes().overwriteBox).toBeChecked()
     // Unchecking import resets overwrite to false and disables it.
     fireEvent.click(importBox)
-    const reset = screen.getByRole("checkbox", { name: t("ui.backupOverwritePersonalKeys") })
+    const reset = checkboxes().overwriteBox
     expect(reset).not.toBeChecked()
     expect(reset).toBeDisabled()
   })

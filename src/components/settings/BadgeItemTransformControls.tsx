@@ -2,7 +2,11 @@
 
 import { useEffect, useState } from "react"
 import { VIDEO_FORMAT_OPTIONS } from "@/lib/av-specs"
+import { RotateCcw } from "lucide-react"
 import { useT } from "@/lib/contexts/TranslationContext"
+import { getBadgeOffsetRange } from "@/lib/badge-offset-ranges"
+import { IconButton, LINK_BUTTON } from "@/components/settings/SettingsRows"
+import { SliderField } from "@/components/settings/SliderField"
 import { useShapeBadgeGeometryDefaults } from "@/components/settings/useShapeDefaults"
 import { badgeGeometrySourceKey, useBadgeDragGeometry } from "@/lib/useBadgeDragGeometry"
 import {
@@ -10,10 +14,10 @@ import {
   BADGE_ITEM_QUALITY_COMBO,
   BADGE_ITEM_QUALITY_HOMES,
   BADGE_ITEM_RATING_SLOTS,
+  BADGE_ITEM_SCALE_MAX,
+  BADGE_ITEM_SCALE_MIN,
   badgeItemLabelKind,
   badgeItemTransform,
-  clampBadgeItemOffset,
-  clampBadgeItemScale,
   homeIdForPainted,
   isNeutralBadgeItemTransform,
   isQualityHomeItemId,
@@ -55,95 +59,12 @@ const RATING_SLOT_ROWS: readonly BadgeItemRow[] = BADGE_ITEM_RATING_SLOTS.map((i
   family: "separate" as const,
 }))
 
-type NumberField = "scale" | "offsetX" | "offsetY"
-
 /**
- * One numeric cell.
- *
- * The text the user types is LOCAL until it is committed (blur, Enter, arrow
- * key): a keystroke never writes a half-typed number, so "1" → "12" → "120"
- * cannot be clamped to the minimum in between and the value displayed is
- * exactly what was typed. Empty or invalid text cancels on commit (the stored
- * value is shown again) instead of persisting a 0; Escape cancels; Up/Down step
- * like the poster handles (1, Shift 10).
- *
- * Committing re-renders the parent, but this component keeps its own draft and
- * its DOM node: the debounced preview refresh never recreates the field, so
- * focus and caret stay put.
- */
-function BadgeItemNumberField({
-  label,
-  field,
-  value,
-  suffix,
-  onCommit,
-}: {
-  label: string
-  field: NumberField
-  value: number
-  suffix: string
-  onCommit: (next: number) => void
-}) {
-  const [draft, setDraft] = useState<string | null>(null)
-  const commit = (raw: string) => {
-    setDraft(null)
-    const text = raw.trim()
-    if (text === "") return
-    const parsed = Number(text)
-    if (!Number.isFinite(parsed)) return
-    onCommit(parsed)
-  }
-  const nudge = (delta: number) => {
-    const text = draft?.trim() ?? ""
-    const base = text !== "" && Number.isFinite(Number(text)) ? Number(text) : value
-    setDraft(null)
-    onCommit(base + delta)
-  }
-  return (
-    <label className="flex items-center gap-0.5" title={`${label} · ${field}`}>
-      <input
-        type="text"
-        inputMode="decimal"
-        autoComplete="off"
-        spellCheck={false}
-        aria-label={`${label} ${field}`}
-        data-field={field}
-        value={draft ?? String(value)}
-        onFocus={(e) => e.currentTarget.select()}
-        onChange={(e) => setDraft(e.target.value)}
-        onBlur={() => {
-          if (draft !== null) commit(draft)
-        }}
-        onKeyDown={(e) => {
-          if (e.key === "Enter") {
-            e.preventDefault()
-            commit(draft ?? String(value))
-          } else if (e.key === "Escape") {
-            if (draft !== null) {
-              e.preventDefault()
-              setDraft(null)
-            }
-          } else if (e.key === "ArrowUp") {
-            e.preventDefault()
-            nudge(e.shiftKey ? 10 : 1)
-          } else if (e.key === "ArrowDown") {
-            e.preventDefault()
-            nudge(e.shiftKey ? -10 : -1)
-          }
-        }}
-        className="w-12 rounded-md border border-border/60 bg-black/30 px-1 py-0.5 text-right text-[10px] tabular-nums text-zinc-200 focus:border-accent-orange/60 focus:outline-none"
-      />
-      <span className="text-[9px] text-muted">{suffix}</span>
-    </label>
-  )
-}
-
-/**
- * Numeric Transform controls of the tunable PLACES of one badge family (the
+ * Numeric position and size controls of the tunable PLACES of one badge family (the
  * same values the item handles on the poster drag/resize write).
  *
- * This control is mounted only on the GLOBAL DEFAULTS surfaces (portrait
- * `TransformPanel`, landscape `LandscapeDefaultsSection`), and it lists the
+ * This control is mounted only in the settings (vertical and horizontal
+ * defaults), and it lists the
  * content-bound / positional places of the family, never the per-item identity
  * rows: one row per quality HOME (`quality:home:<kind>`) and one row per
  * SEPARATE-rating SLOT (`rating:slot:<n>`, 1-based painted position). Identity
@@ -277,79 +198,47 @@ export function BadgeItemTransformControls({
     const current = badgeItemTransform(defaults.itemTransforms, id) ?? BADGE_ITEM_NEUTRAL
     defaults.setItemTransform(id, { ...current, ...patch })
   }
+  const isAbsent = (id: string) => (isQualityHomeItemId(id) ? !paintedHomes.has(id) : (ratingSlotIndex(id) ?? 0) > paintedSeparate)
   return (
-    <div className={className} data-testid={`badge-item-controls-${family}`}>
-      <p className="px-1 pb-1 text-[10px] font-medium text-muted">{t("ui.badgeItemsTitle")}</p>
-      <p className="px-1 pb-1 text-[9px] italic leading-tight text-muted">{t("ui.badgeItemNumericHint")}</p>
-      <div className="space-y-1">
-        {items.map((item) => {
-          const stored = badgeItemTransform(defaults.itemTransforms, item.id)
-          const current = stored ?? BADGE_ITEM_NEUTRAL
-          const absent = isQualityHomeItemId(item.id)
-            ? !paintedHomes.has(item.id)
-            : (ratingSlotIndex(item.id) ?? 0) > paintedSeparate
-          return (
-            <div
-              key={item.id}
-              data-testid={`badge-item-control-${item.id}`}
-              data-custom={isNeutralBadgeItemTransform(stored) ? undefined : "true"}
-              data-absent={absent ? "true" : undefined}
-              className={`flex items-center gap-1 px-1${absent ? " opacity-60" : ""}`}
-            >
-              <span className="flex-1 truncate text-[10px] text-zinc-300" title={label(item.id)}>
-                {label(item.id)}
+    <div className={`space-y-3 ${className ?? ""}`} data-testid={`badge-item-controls-${family}`}>
+      {items.map((item) => {
+        const stored = badgeItemTransform(defaults.itemTransforms, item.id)
+        const current = stored ?? BADGE_ITEM_NEUTRAL
+        const name = label(item.id)
+        const field = (key: "scale" | "offsetX" | "offsetY", text: string) => (
+          <SliderField
+            label={text}
+            ariaLabel={`${name}, ${text}`}
+            value={current[key]}
+            {...(key === "scale"
+              ? { min: 50, max: 150, boundsMin: BADGE_ITEM_SCALE_MIN, boundsMax: BADGE_ITEM_SCALE_MAX }
+              : getBadgeOffsetRange(shape === "landscape" ? "landscape" : "poster", key === "offsetX" ? "x" : "y"))}
+            unit={key === "scale" ? "%" : "px"}
+            onChange={(v) => update(item.id, { [key]: v })}
+            onReset={() => update(item.id, { [key]: BADGE_ITEM_NEUTRAL[key] })}
+          />
+        )
+        return (
+          <div key={item.id} data-testid={`badge-item-control-${item.id}`} data-absent={isAbsent(item.id) ? "true" : undefined}>
+            <div className="flex min-h-10 items-center justify-between gap-3">
+              <span className={`text-[13px] font-medium ${isAbsent(item.id) ? "text-muted" : "text-foreground"}`}>{name}</span>
+              <span className="flex items-center gap-2">
+                {!isNeutralBadgeItemTransform(stored) && (
+                  <button type="button" className={LINK_BUTTON} title={t("ui.badgeRejoinHint")} aria-label={`${t("ui.badgeItemRejoin")}: ${name}`} onClick={() => defaults.rejoin({ items: [item.id] })}>
+                    {t("ui.badgeItemRejoin")}
+                  </button>
+                )}
+                <IconButton label={`${t("ui.reset")}: ${name}`} onClick={() => defaults.resetItem(item.id)}><RotateCcw /></IconButton>
               </span>
-              <BadgeItemNumberField
-                label={label(item.id)}
-                field="scale"
-                value={current.scale}
-                suffix="%"
-                onCommit={(next) => update(item.id, { scale: clampBadgeItemScale(next) })}
-              />
-              <BadgeItemNumberField
-                label={label(item.id)}
-                field="offsetX"
-                value={current.offsetX}
-                suffix="x"
-                onCommit={(next) => update(item.id, { offsetX: clampBadgeItemOffset(next) })}
-              />
-              <BadgeItemNumberField
-                label={label(item.id)}
-                field="offsetY"
-                value={current.offsetY}
-                suffix="y"
-                onCommit={(next) => update(item.id, { offsetY: clampBadgeItemOffset(next) })}
-              />
-              <button
-                type="button"
-                aria-label={t("ui.reset")}
-                title={t("ui.reset")}
-                data-testid={`badge-item-reset-${item.id}`}
-                onClick={() => defaults.resetItem(item.id)}
-                className="rounded-md border border-border/50 px-1 py-0.5 text-[9px] text-muted transition-colors hover:border-accent/30 hover:text-accent"
-              >
-                {t("ui.reset")}
-              </button>
-              {/* Explicit RECOVERY (not a reset): returns THIS badge to the
-                  group by deleting its own correction, whatever the applied
-                  preset snapshot happens to contain. Only offered while a
-                  correction is stored, so it never looks like a second Reset. */}
-              {!isNeutralBadgeItemTransform(stored) && (
-                <button
-                  type="button"
-                  aria-label={`${t("ui.badgeItemRejoin")} · ${label(item.id)}`}
-                  title={t("ui.badgeRejoinHint")}
-                  data-testid={`badge-item-rejoin-${item.id}`}
-                  onClick={() => defaults.rejoin({ items: [item.id] })}
-                  className="rounded-md border border-sky-300/50 px-1 py-0.5 text-[9px] text-sky-200 transition-colors hover:border-sky-300 hover:text-white"
-                >
-                  {t("ui.badgeItemRejoin")}
-                </button>
-              )}
             </div>
-          )
-        })}
-      </div>
+            <div>
+              {field("offsetX", t("ui.settingsMoveX"))}
+              {field("offsetY", t("ui.settingsMoveY"))}
+              {field("scale", t("ui.scale"))}
+            </div>
+          </div>
+        )
+      })}
     </div>
   )
 }

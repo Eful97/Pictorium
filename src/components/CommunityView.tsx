@@ -9,13 +9,13 @@ import { usePSelector } from "@/lib/context"
 import { ApiError, http } from "@/lib/http"
 import { usePreviewDemoMedia } from "@/lib/defaults-preview-media"
 import { buildDefaultsPreviewUrlFromEditor } from "@/components/settings/DefaultsPosterPreview"
-import { PresetThumbnail } from "@/components/settings/VisualPresetsSection"
+import { PresetThumbnail } from "@/components/settings/PresetTile"
 import { sharedPresetsEndpoint, type SharedPreset } from "@/components/settings/SharedPresetsSection"
 import { captureVisualPreset, type VisualPresetShape, type VisualPresetValues } from "@/lib/visual-presets"
 import { projectPreset, withTargetExtraCleanup, type ProjectionEditor } from "@/lib/preset-apply-projection"
 import { READY_PRESET_ENTRIES, type ReadyPresetLayout } from "@/lib/ready-visual-presets"
 import { requestPresetApply } from "@/lib/community-preset-apply"
-import { requestSettingsTab } from "@/lib/settings-tab"
+import { requestSettingsPage } from "@/lib/settings-request"
 
 /** Empty / error / unavailable: centred icon, message and optional action. */
 function Notice({ icon: Icon, text, action, onAction, testId, alert }: {
@@ -44,8 +44,8 @@ const RANK_BADGE = [
 /**
  * Community page (MULTI_USER instances): the instance's published presets
  * ranked by likes. Anyone may like others' styles; authors rename or remove
- * their own; "Apply" opens settings on the Preset tab with the style staged
- * as a reviewable draft (same personal apply path as the Preset tab).
+ * their own; "Apply" opens settings on the preset page with the style staged
+ * as a reviewable draft (same personal apply path as the preset page).
  */
 export function CommunityView() {
   const { t, lang } = useT()
@@ -132,7 +132,7 @@ export function CommunityView() {
       id: preset.builtin ?? preset.id, name: resolved.name, shape: preset.shape, values: resolved.values,
       ...(resolved.ready ? { ready: resolved.ready } : null),
     })
-    requestSettingsTab("preset")
+    requestSettingsPage("preset")
     setSettingsOpen(true)
   }
 
@@ -177,7 +177,7 @@ export function CommunityView() {
           </div>
         ) : presets.length === 0 ? (
           <Notice icon={Users} text={t("ui.communityEmpty")} action={t("ui.settingsTabPreset")} testId="community-empty"
-            onAction={() => { requestSettingsTab("preset"); setSettingsOpen(true) }} />
+            onAction={() => { requestSettingsPage("preset"); setSettingsOpen(true) }} />
         ) : (
           <ol className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-3" data-testid="community-ranking">
             {presets.map((preset, index) => {

@@ -35,6 +35,9 @@ function notchSwatchUri(style: string): string | null {
   return `data:image/svg+xml,${encodeURIComponent(svg)}`
 }
 
+/** Name of one style inside its position. */
+export const separateStyleLabel = (style: string, t: (k: string) => string) => t(SEPARATE_VARIANT_LABELS[style] ?? MEMBER_LABELS[style])
+
 const SATIN = "linear-gradient(180deg, rgba(255,255,255,0.95), rgba(255,255,255,0.8))"
 
 /**
@@ -42,7 +45,11 @@ const SATIN = "linear-gradient(180deg, rgba(255,255,255,0.95), rgba(255,255,255,
  * scores asynchronously (raster brand logos), so the non-notch swatches are a
  * tiny CSS diagram of the layout, not a second renderer.
  */
-function SepSwatch({ style }: { style: string }) {
+export function SepSwatch({ style, onDark }: {
+  style: string
+  /** Always on a dark tile: keeps its own colors in the light theme too. */
+  onDark?: boolean
+}) {
   const uri = notchSwatchUri(style)
   const box = "relative inline-flex w-8 h-5 shrink-0 items-center justify-center"
   if (uri) {
@@ -60,15 +67,15 @@ function SepSwatch({ style }: { style: string }) {
     case "column":
       return <span className={`${box} flex-col gap-[2px]`}>{[0, 1, 2].map((k) => pill(k, "w-3 h-[4px]"))}</span>
     case "rings":
-      return <span className={`${box} flex-col gap-[2px]`}>{[0, 1].map((k) => <span key={k} className="block w-[7px] h-[7px] rounded-full border-[1.5px] border-emerald-400" />)}</span>
+      return <span className={`${box} flex-col gap-[2px]`}>{[0, 1].map((k) => <span key={k} className="block w-[7px] h-[7px] rounded-full border-[1.5px] border-emerald-400" style={onDark ? { borderColor: "#34d399" } : undefined} />)}</span>
     case "bottom-rings":
-      return <span className={`${box} items-end gap-[2px]`}>{["border-emerald-400", "border-yellow-400", "border-emerald-400"].map((c, k) => <span key={k} className={`block w-[7px] h-[7px] rounded-full border-[1.5px] ${c}`} />)}</span>
+      return <span className={`${box} items-end gap-[2px]`}>{["border-emerald-400", "border-yellow-400", "border-emerald-400"].map((c, k) => <span key={k} className={`block w-[7px] h-[7px] rounded-full border-[1.5px] ${c}`} style={onDark ? { borderColor: k === 1 ? "#facc15" : "#34d399" } : undefined} />)}</span>
     case "bottom-bar":
       return <span className={`${box} items-end`}>{pill(0, "w-8 h-[5px] rounded-[1px]")}</span>
     case "bottom-pills":
       return <span className={`${box} items-end gap-[2px]`}>{[0, 1, 2].map((k) => pill(k, "w-2 h-[5px]"))}</span>
     case "bottom-mono":
-      return <span className={`${box} items-end gap-[3px]`}>{[0, 1, 2].map((k) => <span key={k} className="block w-[6px] h-[6px] rounded-full bg-zinc-300" />)}</span>
+      return <span className={`${box} items-end gap-[3px]`}>{[0, 1, 2].map((k) => <span key={k} className="block w-[6px] h-[6px] rounded-full bg-zinc-300" style={onDark ? { background: "#d4d4d8" } : undefined} />)}</span>
     case "bottom-color":
       return <span className={`${box} items-end gap-[3px]`}>{["#F5C518", "#01B4E4", "#FA320A"].map((c) => <span key={c} className="block w-[6px] h-[6px] rounded-full" style={{ background: c }} />)}</span>
     default:

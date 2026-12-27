@@ -3,13 +3,10 @@
  * "Sotto il logo" (solo con il prop); (2) toggle globale "Se non c'è spazio"
  * (Sposta / Nascondi) nel tab Badge delle impostazioni predefinite.
  */
-import { beforeEach, describe, expect, it, vi } from "vitest"
+import { describe, expect, it, vi } from "vitest"
 import { createElement } from "react"
 import { fireEvent, render, screen } from "@testing-library/react"
 import { AnchorPositionSelector } from "@/components/AnchorPositionSelector"
-import { PositionPanel } from "@/components/settings/PositionPanel"
-import { usePosterEditor, type PosterEditorCtx } from "@/lib/contexts/PosterEditorContext"
-import { renderWithCtx } from "@/__tests__/test-utils"
 
 vi.mock("@/lib/contexts/TranslationContext", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/contexts/TranslationContext")>()),
@@ -38,26 +35,5 @@ describe("AnchorPositionSelector: posizioni relative al logo", () => {
     expect(onChange).toHaveBeenLastCalledWith("above")
     fireEvent.click(screen.getByTestId("n-br"))
     expect(onChange).toHaveBeenLastCalledWith("br")
-  })
-})
-
-describe("Impostazioni · Badge: toggle globale Se non c'è spazio (bov)", () => {
-  beforeEach(() => {
-    localStorage.clear()
-    vi.stubGlobal("fetch", vi.fn(async () => ({ ok: true, json: async () => ({}) })))
-  })
-
-  it("Sposta/Nascondi: il click imposta defaultBadgeOverflow, default move", () => {
-    let ctx: PosterEditorCtx | null = null
-    function Probe() {
-      ctx = usePosterEditor()
-      return null
-    }
-    renderWithCtx(createElement("div", null, createElement(PositionPanel, { active: true, previewShape: "portrait" }), createElement(Probe)))
-    expect(screen.getByTestId("badge-overflow-group")).toBeInTheDocument()
-    expect(screen.getByTestId("badge-overflow-move")).toHaveAttribute("aria-checked", "true")
-    fireEvent.click(screen.getByTestId("badge-overflow-hide"))
-    expect((ctx as unknown as PosterEditorCtx).defaultBadgeOverflow).toBe("hide")
-    expect(screen.getByTestId("badge-overflow-hide")).toHaveAttribute("aria-checked", "true")
   })
 })

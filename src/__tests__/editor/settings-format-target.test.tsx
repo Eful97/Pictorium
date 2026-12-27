@@ -9,11 +9,12 @@
  *   Badge toggles/styles stay shared.
  */
 import { describe, expect, it, vi, beforeEach, afterEach } from "vitest"
-import { fireEvent, screen, within, act } from "@testing-library/react"
+import { screen, act } from "@testing-library/react"
 import { createElement } from "react"
 import { SettingsPanel } from "@/components/SettingsPanel"
 import { usePosterEditor, type PosterEditorCtx } from "@/lib/contexts/PosterEditorContext"
 import { renderWithCtx } from "@/__tests__/test-utils"
+import { openSettingsPage, setFormatTarget } from "@/__tests__/helpers/settings-pages"
 
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: vi.fn(), replace: vi.fn(), back: vi.fn() }),
@@ -85,19 +86,16 @@ describe("format target selector", () => {
     const lastParams = () => paramsOf(opened[opened.length - 1])
     // Fresh open lands on Preferenze (secondary): open the Badge primary tab
     // so the format target and controls are rendered.
-    fireEvent.click(screen.getByRole("tab", { name: "ui.settingsTabBadge" }))
+    openSettingsPage("ranking")
     await act(async () => {
       await vi.advanceTimersByTimeAsync(600)
     })
 
-    // Single selector visible on the initial Badge tab, before the controls.
-    const formatTarget = screen.getByTestId("format-target-selector")
-    const controls = screen.getByTestId("settings-controls")
-    expect(formatTarget.compareDocumentPosition(controls) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(screen.getByTestId("format-target-selector")).not.toBeNull()
     expect(lastParams().get("shape")).toBe("poster")
 
     // Landscape: target + preview only, no default touched.
-    fireEvent.click(within(formatTarget).getByText("ui.posterShapeLandscape"))
+    setFormatTarget("landscape")
     await act(async () => {
       await vi.advanceTimersByTimeAsync(600)
     })
@@ -111,19 +109,19 @@ describe("format target selector", () => {
     expect(ed.defaultTopBadgeScale).toBe(100)
     expect(ed.landscape.gradientHeight).toBe(20)
 
-    // The target survives tab switches: moving to Transform keeps landscape.
-    fireEvent.click(screen.getByRole("tab", { name: "ui.settingsTabTransform" }))
+    // The target survives page switches: moving to the image page keeps landscape.
+    openSettingsPage("image")
     await act(async () => {
       await vi.advanceTimersByTimeAsync(600)
     })
     expect(screen.getByTestId("format-target-selector")).not.toBeNull()
     expect(lastParams().get("shape")).toBe("landscape")
-    // Transform numerics follow the target (landscape profile).
-    expect(screen.getByText("ui.landscapeDefaultsHint")).not.toBeNull()
+    // The image page shows the landscape value.
+    expect(screen.getByRole("slider", { name: "ui.height" })).toHaveValue("20")
     expect(ed.defaultPosterShape).toBe("poster")
 
-    // Back on the Badge tab: still landscape (persisted target, not the default).
-    fireEvent.click(screen.getByRole("tab", { name: "ui.settingsTabBadge" }))
+    // Back on the ranking page: still landscape (persisted target, not the default).
+    openSettingsPage("ranking")
     await act(async () => {
       await vi.advanceTimersByTimeAsync(600)
     })

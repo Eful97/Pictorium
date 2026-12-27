@@ -13,7 +13,7 @@ export const RANK_SASH_STASH_KEY_LANDSCAPE = "pictorium_rank_sash_stash:landscap
 export const EXTRA_SASH_STASH_KEY = "pictorium_extra_sash_stash"
 export const EXTRA_SASH_STASH_KEY_LANDSCAPE = "pictorium_extra_sash_stash:landscape"
 
-// Staged-mode stash (five-tab settings): in-memory per edit target, never
+// Staged-mode stash (settings): in-memory per edit target, never
 // localStorage and never a durable config write before the global Save.
 // Standalone (mode undefined) keeps the legacy localStorage stash.
 const stagedStash = new Map<string, SashBucket[]>()

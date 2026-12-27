@@ -1,5 +1,5 @@
 import { test, expect, type Page } from "@playwright/test"
-import { gotoPresetTab } from "./settings-tab"
+import { gotoPage, openSettings, typeValue } from "./settings-helpers"
 import { putDefaultsWithRetry } from "./defaults-retry"
 
 // Settings > Trasforma preview-only (Verticale/Orizzontale).
@@ -155,8 +155,8 @@ async function resetServerDefaults(page: Page) {
   await page.goto("/")
 }
 
-test.describe("Trasforma Verticale/Orizzontale preview-only", () => {
-  test("desktop: tab Orizzontale → landscape live, slider → nuovi params, Verticale → flat", async ({ page }) => {
+test.describe("vertical and horizontal values reach the sample poster", () => {
+  test("desktop: horizontal keeps its own values, sliders move the poster, vertical is untouched", async ({ page }) => {
     await seed(page)
     await page.setViewportSize({ width: 1280, height: 900 })
     await resetServerDefaults(page)
@@ -167,15 +167,11 @@ test.describe("Trasforma Verticale/Orizzontale preview-only", () => {
     // Mark delle image pre-apertura: la regressione sotto prova le image
     // gallery emesse dall'apertura stessa.
     const galleryMark = seen.imageUrls.length
-    await page.getByRole("button", { name: /Impostazioni/i }).click()
-    const dialog = page.getByRole("dialog")
-    await expect(dialog).toBeVisible()
-    await gotoPresetTab(dialog)
+    const dialog = await openSettings(page)
     let p = await waitPreview(seen)
     expect(p.get("shape")).toBe("poster")
     expect(p.get("gradHeight")).toBe("30")
-    // The ready-made gallery ("Configurazioni rapide") is open by default
-    // (defaultOpen), so no click: a click would collapse it.
+    // The ready presets are pictures of their own.
     const gallery = dialog.locator('img[src*="/api/poster/"]')
     await expect.poll(() => gallery.count(), { timeout: 30_000 }).toBeGreaterThan(0)
     await expect
@@ -186,24 +182,14 @@ test.describe("Trasforma Verticale/Orizzontale preview-only", () => {
       )
       .toBeGreaterThan(0)
 
-    // Passo a Trasforma (sotto-tab Verticale): stesso URL → nessun refetch
-    // immagine. Il freeze geometria (debug=1&netgeo=1, JSON) parte invece
-    // subito: va nel bucket geometria, mai in quello preview.
+    // Another page of the same poster: the picture is not asked again. The place of
+    // the parts is (debug=1&netgeo=1, JSON), on a request of its own.
     const before = seen.urls.length
-    const geoBefore = seen.geometryUrls.length
-    await dialog.getByRole("tab", { name: "Trasforma", exact: true }).click()
-    const panel = dialog.getByRole("tabpanel", { name: "Trasforma" })
-    await expect(panel).toBeVisible()
-    // The geometry fetch is gated on hydrated editor state (network follow):
-    // under full-suite load the shared `defaults` bucket 429s delay hydration
-    // past any fixed sleep, so poll for the fetch like every preview
-    // assertion in this file. The no-image-refetch check below keeps (and its
-    // window only grows while polling).
-    await expect.poll(() => seen.geometryUrls.length, { timeout: 30_000 }).toBeGreaterThan(geoBefore)
+    await gotoPage(dialog, "image")
+    await expect.poll(() => seen.geometryUrls.length, { timeout: 30_000 }).toBeGreaterThan(0)
     expect(seen.urls.length).toBe(before)
     // Regressione: la geometria network è metadata JSON sulla stessa preview
     // (stessi params + debug/netgeo), distinta dal render immagine.
-    expect(seen.geometryUrls.length).toBeGreaterThan(geoBefore)
     const geo = new URL(seen.geometryUrls[seen.geometryUrls.length - 1])
     expect(geo.searchParams.get("preview")).toBe("1")
     expect(geo.searchParams.get("debug")).toBe("1")
@@ -229,12 +215,10 @@ test.describe("Trasforma Verticale/Orizzontale preview-only", () => {
     // (shape=landscape): a pending pre-click portrait XHR settling late must
     // never win as "first new" (stale settle is rejected by the production
     // guards; only the landscape row proves the render followed the edit).
-    const formatTarget = dialog.getByTestId("format-target-selector")
-    await expect(formatTarget).toBeVisible()
-    p = await nextPreview(
+        p = await nextPreview(
       seen,
       async () => {
-        await formatTarget.getByTestId("format-target-landscape").click()
+        await dialog.getByTestId("format-target-landscape").click()
       },
       (u) => u.searchParams.get("shape") === "landscape",
     )
@@ -244,12 +228,11 @@ test.describe("Trasforma Verticale/Orizzontale preview-only", () => {
     expect(p.get("qox")).toBe("7")
     expect(p.get("qoy")).toBe("-7")
     // Aspect conforme all'URL.
-    const previewBox = page.getByTestId("settings-preview")
-    await expect(previewBox.locator(".aspect-video")).toBeVisible()
+    const media = dialog.getByTestId("defaults-preview-media")
+    await expect(media).toHaveClass(/aspect-video/)
 
-    // Slider live reali (tastiera): Altezza Orizzontale 20 → 25.
-    const landSection = panel.getByText("Override sfumatura Orizzontale").locator("..")
-    const height = landSection.getByLabel("Altezza", { exact: true })
+    // Real keys on the slider: 20 → 25.
+    const height = dialog.getByRole("slider", { name: "Altezza", exact: true })
     await expect(height).toHaveValue("20")
     await height.focus()
     p = await nextPreview(
@@ -260,28 +243,19 @@ test.describe("Trasforma Verticale/Orizzontale preview-only", () => {
       (u) => u.searchParams.get("gradHeight") === "25",
     )
     expect(p.get("shape")).toBe("landscape")
-    expect(p.get("gradHeight")).toBe("25")
 
-    // Scala badge superiore Orizzontale 120 → 125.
-    const topCard = landSection.getByText("Classifica", { exact: true }).locator("xpath=../..")
-    const scale = topCard.getByLabel("Scala", { exact: true })
-    await expect(scale).toHaveValue("120")
-    await scale.focus()
-    p = await nextPreview(
-      seen,
-      async () => {
-        for (let i = 0; i < 5; i++) await page.keyboard.press("ArrowRight")
-      },
-      (u) => u.searchParams.get("tscale") === "125",
-    )
-    expect(p.get("tscale")).toBe("125")
+    // The exact value of another part: 120 → 125.
+    await gotoPage(dialog, "ranking")
+    await expect(dialog.getByRole("slider", { name: "Scala", exact: true })).toHaveValue("120")
+    p = await nextPreview(seen, () => typeValue(dialog, "Scala", "125"), (u) => u.searchParams.get("tscale") === "125")
+    expect(p.get("gradHeight")).toBe("25")
 
     // Back to Portrait from the single selector: original flats, no mixing
     // (same generation rule: only a poster-shape XHR row counts).
     p = await nextPreview(
       seen,
       async () => {
-        await formatTarget.getByTestId("format-target-portrait").click()
+        await dialog.getByTestId("format-target-portrait").click()
       },
       (u) => u.searchParams.get("shape") === "poster",
     )
@@ -292,15 +266,7 @@ test.describe("Trasforma Verticale/Orizzontale preview-only", () => {
     // factory -4: the preview must follow the saved default chain, exactly
     // like the Stremio URL does (query > mapping > config > saved defaults).
     expect(p.get("qox")).toBe("-10")
-    await expect(previewBox.locator(".aspect-video")).toHaveCount(0)
-
-    // Tab Badge: default esistente (portrait), nessun refetch spurio.
-    const n = seen.urls.length
-    await dialog.getByRole("tab", { name: "Badge", exact: true }).click()
-    await page.waitForTimeout(1500)
-    expect(seen.urls.length).toBe(n)
-    p = await waitPreview(seen)
-    expect(p.get("shape")).toBe("poster")
+    await expect(media).not.toHaveClass(/aspect-video/)
   })
 
   test("mobile: Orizzontale → landscape live + aspect, Verticale → flat", async ({ page }) => {
@@ -310,18 +276,11 @@ test.describe("Trasforma Verticale/Orizzontale preview-only", () => {
     const seen: Seen = { urls: [], kinds: [], imageUrls: [], geometryUrls: [] }
     collectPreviewRequests(page, seen)
 
-    await page.getByRole("button", { name: /Impostazioni/i }).click()
-    // Su mobile la nav tab è un select visibile.
-    const category = page.locator("select:visible").first()
-    await expect(category).toBeVisible()
-    await category.selectOption("preset")
+    const dialog = await openSettings(page)
     let p = await waitPreview(seen)
     expect(p.get("shape")).toBe("poster")
 
-    await category.selectOption("transform")
-    const panel = page.getByRole("tabpanel", { name: "Trasforma" }).filter({ visible: true }).first()
-    await expect(panel).toBeVisible()
-
+    await gotoPage(dialog, "image")
     // After the switch the test requires the ACTUAL dialog XHR of the new
     // generation (shape=landscape): open→click routinely completes inside
     // the 200ms dialog debounce, so a first-any match would latch the
@@ -331,19 +290,15 @@ test.describe("Trasforma Verticale/Orizzontale preview-only", () => {
     p = await nextPreview(
       seen,
       async () => {
-        await page.locator(".settings-panel:visible").getByTestId("format-target-selector").getByTestId("format-target-landscape").click()
+        await dialog.getByTestId("format-target-landscape").click()
       },
       (u) => u.searchParams.get("shape") === "landscape",
     )
     expect(p.get("shape")).toBe("landscape")
     expect(p.get("gradHeight")).toBe("20")
     expect(p.get("qox")).toBe("7")
-    // Preview compatta sopra i controlli, conforme all'URL.
-    const compact = page.locator(".settings-panel:visible").first()
-    await expect(compact.locator(".aspect-video").first()).toBeVisible()
-
-    const landSection = panel.getByText("Override sfumatura Orizzontale").locator("..")
-    const height = landSection.getByLabel("Altezza", { exact: true })
+    await expect(dialog.getByTestId("defaults-preview-media")).toHaveClass(/aspect-video/)
+    const height = dialog.getByRole("slider", { name: "Altezza", exact: true })
     await expect(height).toHaveValue("20")
     await height.focus()
     p = await nextPreview(
@@ -359,7 +314,7 @@ test.describe("Trasforma Verticale/Orizzontale preview-only", () => {
     p = await nextPreview(
       seen,
       async () => {
-        await page.locator(".settings-panel:visible").getByTestId("format-target-selector").getByTestId("format-target-portrait").click()
+        await dialog.getByTestId("format-target-portrait").click()
       },
       (u) => u.searchParams.get("shape") === "poster",
     )

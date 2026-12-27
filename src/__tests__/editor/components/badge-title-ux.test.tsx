@@ -98,7 +98,6 @@ describe("master top badge + rank/title-info split", () => {
     for (const sash of ["ui.sash_rank", "ui.sash_upcoming", "ui.sash_new", "ui.sash_award", "ui.sash_extra"]) {
       expect(screen.queryByRole("switch", { name: sash })).toBeNull()
     }
-    expect(screen.queryByText("ui.advancedBadgePriority")).toBeNull()
     // Toggling the master preserves styles (single winner gate, not a reset).
     const beforeRs = ctx().rankingBadgeStyle
     fireEvent.click(badgeSwitch("ui.topBadge"))

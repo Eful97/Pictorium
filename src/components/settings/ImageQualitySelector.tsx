@@ -1,10 +1,10 @@
 "use client"
 
 import { useEffect, useState } from "react"
-import { Gauge } from "lucide-react"
 import { useT } from "@/lib/contexts/TranslationContext"
 import { usePosterEditor } from "@/lib/contexts/PosterEditorContext"
 import { fetchServerStatus } from "@/lib/guest-guard"
+import { Choices, Row } from "@/components/settings/SettingsRows"
 import { IMAGE_QUALITIES, type ImageQuality } from "@/lib/image-quality"
 
 export type ImageQualityTarget = "portrait" | "landscape" | "thumbnail"
@@ -46,29 +46,9 @@ export function ImageQualitySelector({ target }: { target: ImageQualityTarget })
   const label = `${t("ui.imageQuality")} · ${t(TARGET_LABEL[target])}`
 
   return (
-    <div data-testid="image-quality-selector" className="w-full mt-1.5 space-y-1.5 rounded-xl border border-white/10 bg-white/[0.03] px-2 py-1.5">
-      <span className="flex items-center gap-1.5 min-w-0 text-[11px] font-semibold text-zinc-200">
-        <Gauge className="w-3.5 h-3.5 text-accent-orange shrink-0" />
-        <span className="truncate">{label}</span>
-      </span>
-      <div role="radiogroup" aria-label={label} className="flex w-full rounded-lg border border-white/10 overflow-hidden">
-        {IMAGE_QUALITIES.map((q) => (
-          <button
-            key={q}
-            type="button"
-            role="radio"
-            aria-checked={value === q}
-            data-testid={`image-quality-${q}`}
-            onClick={() => set(q)}
-            className={`flex-1 px-2 min-h-[36px] text-[11px] font-semibold transition cursor-pointer touch-manipulation ${
-              value === q ? "bg-accent-orange/20 text-accent-orange" : "text-zinc-300 hover:bg-white/10"
-            }`}
-          >
-            {t(LABEL[q])}
-          </button>
-        ))}
-      </div>
-    </div>
+    <Row label={t("ui.imageQuality")}>
+      <Choices label={label} options={IMAGE_QUALITIES.map((q) => ({ id: q, name: t(LABEL[q]), active: value === q, onPick: () => set(q) }))} />
+    </Row>
   )
 }
 

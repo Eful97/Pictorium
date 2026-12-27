@@ -26,7 +26,6 @@ const HAND_WRITTEN = [
   "src/components/edit-view/useMappingDirty.ts",
   "src/components/edit-view/useShapeSwitch.ts",
   "src/components/TransformControls.tsx",
-  "src/components/LandscapeDefaultsSection.tsx",
   "src/app/api/warmup/route.ts",
 ]
 

@@ -20,7 +20,7 @@ import { enabledFamilyMember, familyMember } from "@/components/ui/style-family"
  */
 export type BadgeSwatchFamily = "quality" | "age"
 /** Swatch family resolved by the selector: the genre list is the one offering `shadow`. */
-type SwatchFamily = BadgeSwatchFamily | "genre"
+export type SwatchFamily = BadgeSwatchFamily | "genre"
 
 const AGE_SWATCH_LABEL = "Aa"
 const AGE_SWATCH_FS = 12
@@ -59,7 +59,7 @@ function AgeStylePreview({ style, base }: { style: AgeEmphasisStyle | "knockout"
   return <BuilderStylePreview base={base} svg={built.svg} />
 }
 
-function BadgePreview({ style, accentColor, family = "quality" }: { style: string; accentColor?: string | null; family?: SwatchFamily }) {
+export function BadgePreview({ style, accentColor, family = "quality" }: { style: string; accentColor?: string | null; family?: SwatchFamily }) {
   const maskId = useId().replace(/:/g, "")
   const base = "inline-flex items-center justify-center text-[10px] font-black leading-none w-7 h-4 rounded select-none"
   const ac = accentColor || "#fb923c"
@@ -260,7 +260,7 @@ function BadgePreview({ style, accentColor, family = "quality" }: { style: strin
 }
 
 /** Label of one style (shared by the flat tiles and the variants row). */
-function styleLabel(s: string, t: (k: string) => string): string {
+export function styleLabel(s: string, t: (k: string) => string): string {
   if (NOTCH_VARIANT_LABELS[s]) return t(NOTCH_VARIANT_LABELS[s])
   return s === "shadow" ? t("ui.shadow") : s === "pill" ? t("ui.pill") : s === "bar" ? t("ui.bar") : s === "default" ? t("ui.bsDefault") : s === "colored" ? t("ui.colored") : s === "soft" ? t("ui.bsSoft") : s === "bordo" ? t("ui.bordo") : s === "vetro" ? t("ui.vetro") : s === "minimal" ? t("ui.minimal") : s === "ink" ? t("ui.ink") : s === "tinta" ? t("ui.tinta") : s === "sfumato" ? t("ui.sfumato") : s === "split" ? t("ui.split") : s === "editoriale" ? t("ui.editoriale") : s === "credits" ? t("ui.credits") : s === "costola" ? t("ui.costola") : s === "corners" ? t("ui.corners") : s === "stacked" ? t("ui.stacked") : s === "netflix" ? t("ui.netflix") : s === "corner" ? t("ui.corner") : s === "number" ? t("ui.number") : s === "standard" ? t("ui.qbsStandard") : s === "mono" ? t("ui.qbsMono") : s === "color" ? t("ui.qbsColor") : s === "knockout" ? t("ui.qbsKnockout") : s === "premium" ? t("ui.qbsPremium") : s === "nova" ? t("ui.qbsNova") : s === "cinema" ? t("ui.agebsCinema") : s === "gradient" ? t("ui.qbsGradient") : s === "outline" ? t("ui.qbsOutline") : s === "strip" ? t("ui.qbsStrip") : s === "naked" ? t("ui.qbsNaked") : s === "artwork" ? t("ui.qbsArtwork") : s
 }

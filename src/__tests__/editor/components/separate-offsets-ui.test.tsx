@@ -15,7 +15,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest"
 import { fireEvent, screen, within, renderHook, act } from "@testing-library/react"
 import { TransformControls } from "@/components/TransformControls"
-import { TransformPanel } from "@/components/settings/TransformPanel"
 import { renderWithCtx } from "@/__tests__/test-utils"
 import { usePosterEditor, type PosterEditorCtx } from "@/lib/contexts/PosterEditorContext"
 import { useDefaults } from "@/lib/useDefaults"
@@ -43,12 +42,6 @@ const SEP_ON = {
   globalBadges: true,
   badgeRating: true,
   separateRatings: true,
-}
-
-const DEF_SEP_ON = {
-  defaultGlobalBadges: true,
-  defaultBadgeRating: true,
-  defaultSeparateRatings: true,
 }
 
 beforeEach(() => {
@@ -220,68 +213,6 @@ describe("TransformControls scala relativa + offset", () => {
     const xSlider = within(card).getByRole("slider", { name: "X" })
     expect(xSlider.closest("fieldset")).not.toHaveAttribute("disabled")
     expect(within(card).queryByText("ui.separateRatingsBarXDisabledHint")).not.toBeInTheDocument()
-  })
-})
-
-describe("TransformPanel default scala relativa + offset", () => {
-  function sepCardPanel() {
-    const title = screen.getByText("ui.separateRatings", { exact: true })
-    const card = title.closest("div.rounded-xl")
-    expect(card).not.toBeNull()
-    return card as HTMLElement
-  }
-
-  it("default UI 100, X/Y a 0, reset completo", () => {
-    seedDefaults({
-      ...DEF_SEP_ON,
-      defaultSeparateBadgeScale: 150, defaultSeparateBadgeOffsetX: 40, defaultSeparateBadgeOffsetY: -30,
-    })
-    renderWithCtx(<TransformPanel active />)
-    const card = sepCardPanel()
-    expect(within(card).getByRole("slider", { name: "ui.scale" }).getAttribute("aria-valuetext")).toBe("115%")
-    fireEvent.click(within(card).getByRole("button", { name: "ui.reset" }))
-    expect(within(card).getByRole("slider", { name: "ui.scale" }).getAttribute("aria-valuetext")).toBe("100%")
-    expect(within(card).getByRole("slider", { name: "X" }).getAttribute("aria-valuetext")).toBe("0px")
-    expect(within(card).getByRole("slider", { name: "Y" }).getAttribute("aria-valuetext")).toBe("0px")
-  })
-
-  it("barra portrait nei default: X disabilitata con tooltip", () => {
-    seedDefaults({ ...DEF_SEP_ON, defaultSeparateRatingsStyle: "bottom-bar" })
-    renderWithCtx(<TransformPanel active />)
-    const card = sepCardPanel()
-    expect(within(card).getByRole("slider", { name: "X" }).closest("fieldset")).toHaveAttribute("disabled")
-    expect(within(card).queryByText("ui.separateRatingsBarXDisabledHint")).not.toBeInTheDocument()
-    expect(within(card).getByTitle("ui.separateRatingsBarXDisabledHint")).toBeInTheDocument()
-  })
-})
-
-describe("LandscapeDefaultsSection scala relativa + offset", () => {
-  function openLandscape() {
-    fireEvent.click(screen.getByText("ui.posterShapeLandscape"))
-  }
-
-  function sepCardLandscape() {
-    // Il blocco separati Orizzontale vive nel container condiviso: lo scope
-    // è il blocco space-y-1.5 più vicino (non il rounded-xl esterno).
-    const title = screen.getByText("ui.separateRatings", { exact: true })
-    const card = title.closest("div.space-y-1\\.5")
-    expect(card).not.toBeNull()
-    return card as HTMLElement
-  }
-
-  it("override scala UI + X/Y, reset segue i flat", () => {
-    seedDefaults({
-      ...DEF_SEP_ON,
-      landscape: { separateBadgeScale: 150, separateBadgeOffsetX: 20, separateBadgeOffsetY: -10 },
-    })
-    renderWithCtx(<TransformPanel active />)
-    openLandscape()
-    const card = sepCardLandscape()
-    expect(within(card).getByRole("slider", { name: "ui.scale" }).getAttribute("aria-valuetext")).toBe("115%")
-    expect(within(card).getByRole("slider", { name: "X" }).getAttribute("aria-valuetext")).toBe("20px")
-    expect(within(card).getByRole("slider", { name: "Y" }).getAttribute("aria-valuetext")).toBe("-10px")
-    fireEvent.change(within(card).getByRole("slider", { name: "X" }), { target: { value: "35" } })
-    expect(within(card).getByRole("slider", { name: "X" }).getAttribute("aria-valuetext")).toBe("35px")
   })
 })
 

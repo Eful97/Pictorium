@@ -12,10 +12,9 @@
  *   bounds: thumb e fill allineati alla posizione nativa del range.
  */
 import { beforeEach, describe, expect, it, vi } from "vitest"
-import { fireEvent, screen, within } from "@testing-library/react"
+import { screen, within } from "@testing-library/react"
 import { SliderRow } from "@/components/SliderRow"
 import { TransformControls } from "@/components/TransformControls"
-import { TransformPanel } from "@/components/settings/TransformPanel"
 import { renderWithCtx } from "@/__tests__/test-utils"
 import { usePosterEditor, type PosterEditorCtx } from "@/lib/contexts/PosterEditorContext"
 import type { ReactNode } from "react"
@@ -32,12 +31,6 @@ const SEP_ON = {
   globalBadges: true,
   badgeRating: true,
   separateRatings: true,
-}
-
-const DEF_SEP_ON = {
-  defaultGlobalBadges: true,
-  defaultBadgeRating: true,
-  defaultSeparateRatings: true,
 }
 
 beforeEach(() => {
@@ -145,30 +138,6 @@ describe("T1 caption rimosse, a11y tenuta", () => {
     const card = sepCardControls()
     expect(within(card).queryByText("ui.separateRatingsBarXDisabledHint")).not.toBeInTheDocument()
     expect(within(card).getByTitle("ui.separateRatingsBarXDisabledHint")).toBeInTheDocument()
-  })
-
-  it("TransformPanel default: niente caption, slider 50..150", () => {
-    seedDefaults({ ...DEF_SEP_ON })
-    renderWithCtx(<TransformPanel active />)
-    expect(screen.queryByText("ui.separateRatingsScaleHint")).not.toBeInTheDocument()
-    expect(screen.queryByText("ui.separateRatingsBarXDisabledHint")).not.toBeInTheDocument()
-    const title = screen.getByText("ui.separateRatings", { exact: true })
-    const card = title.closest("div.rounded-xl") as HTMLElement
-    const slider = within(card).getByRole("slider", { name: "ui.scale" })
-    expect(slider.getAttribute("min")).toBe("50")
-    expect(slider.getAttribute("max")).toBe("150")
-  })
-
-  it("Orizzontale: niente caption, slider 50..150", () => {
-    seedDefaults({ ...DEF_SEP_ON })
-    renderWithCtx(<TransformPanel active />)
-    fireEvent.click(screen.getByText("ui.posterShapeLandscape"))
-    expect(screen.queryByText("ui.separateRatingsScaleHint")).not.toBeInTheDocument()
-    const title = screen.getByText("ui.separateRatings", { exact: true })
-    const card = title.closest("div.space-y-1\\.5") as HTMLElement
-    const slider = within(card).getByRole("slider", { name: "ui.scale" })
-    expect(slider.getAttribute("min")).toBe("50")
-    expect(slider.getAttribute("max")).toBe("150")
   })
 })
 
