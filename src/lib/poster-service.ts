@@ -650,8 +650,6 @@ export async function generatePosterBuffer(input: GenerationInput): Promise<Buff
 
   // Layout "scena": composizione completa propria, nessun chrome standard.
   if (sceneLayout) {
-    const kind = topBadge?.type ?? null
-    onBadgeGeometry?.({ canvasW: CW, canvasH: CH, layout: kind === "rank" ? "ranked" : "fallback", kind, locked: true, families: {}, fixedX: {}, items: [] })
     return composeScenePoster(input, {
       layout: sceneLayout, topBadge, showComingSoon, comingSoonLabel: upT(ribbonTextLabel), genreLabel, year,
       network: rawLogoResult, CW, CH,

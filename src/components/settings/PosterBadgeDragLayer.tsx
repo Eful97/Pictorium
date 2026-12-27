@@ -173,21 +173,15 @@ export interface PosterStage {
   readonly thumbnail?: boolean
   /** Told which layout the poster shows and which frame holds the part of the open page. */
   readonly onPainted?: (painted: PaintedPart) => void
-  /** A part held by a frame stays still: a touch only opens its page. */
-  readonly framesFixed?: boolean
   /** Told once, when the layer first has boxes to show. */
   readonly onReady?: () => void
 }
-/** Below this many screen px a press is a touch, never a move (a finger is never still). */
-const STAGE_SLOP_PX = 5
 /** The ranking ribbon is glued to a corner and the renderer reports no box for it: its size, in poster px. */
 const RIBBON_TOUCH = { w: 105, h: 173 }
 /** Invisible until pointed at; the part of the open page keeps a white outline. Fingers get a wider target. */
-function stageBoxClass(moving: boolean, selected: boolean, fixed: boolean): string {
-  return `absolute pointer-events-auto select-none rounded-[3px] border-2 before:absolute before:content-[''] pointer-coarse:before:-inset-1.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-orange ${
-    fixed ? "cursor-pointer" : moving ? "touch-none cursor-grabbing" : "touch-none cursor-grab"
-  } ${
-    moving || selected
+function stageBoxClass(selected: boolean): string {
+  return `absolute pointer-events-auto cursor-pointer select-none rounded-[3px] border-2 before:absolute before:content-[''] pointer-coarse:before:-inset-1.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-orange ${
+    selected
       ? "z-10 border-white shadow-[0_0_0_1px_rgba(0,0,0,0.35)]"
       : "border-transparent hover:border-white/70"
   }`
@@ -384,7 +378,7 @@ export function PosterBadgeDragLayer({
     if (hasFrame) setModeChoice(null)
   }
   const framesAdvanced = modeSlot === undefined || (modeChoice ?? (hasFrame ? "advanced" : "simple")) === "advanced"
-  const frameSurface = frameCapable && (thumbSurface || framesAdvanced) && !stage?.framesFixed
+  const frameSurface = frameCapable && (thumbSurface || framesAdvanced) && !stage
   const [confirmSimple, setConfirmSimple] = useState(false)
   const toggleFrameMode = () => {
     if (!framesAdvanced) {
@@ -526,9 +520,8 @@ export function PosterBadgeDragLayer({
     // eslint-disable-next-line react-hooks/exhaustive-deps -- framedFlags è ricreato a ogni render: dipende dai suoi valori
     [framedNetwork, framedQuality, framedSeparate, framedLogo, framedFlags.rank, framedFlags.extra, framedFlags.genre],
   )
-  /** Stage only: the part can be touched to open its page, but nothing would move it. */
-  const touchOnly = (family: BadgeDragFamily): boolean =>
-    stage !== undefined && (locked || (stage.thumbnail === true && family !== "genre") || (family === "network" && networkHandleLocked) || (family === "rank" && ribbonOnly) || (stage.framesFixed === true && isFramedFamily(family)))
+  /** On the small poster a part only opens its page: moving is for the enlarged editor. */
+  const touchOnly = stage !== undefined
   const onPainted = stage?.onPainted ?? onPaintedHere
   const paintedFrame = stageFamily && !stage?.thumbnail && isFramedFamily(stageFamily) ? frameLayout : null
   useEffect(() => { onPainted?.({ layout: paintedLayout, frame: paintedFrame }) }, [onPainted, paintedLayout, paintedFrame])
@@ -1018,10 +1011,6 @@ export function PosterBadgeDragLayer({
     const gesture = frameGesture
     if (!gesture || gesture.pointerId !== e.pointerId) return
     setFrameGesture(null)
-    if (stage) {
-      stage.onPick(gesture.family)
-      if (Math.hypot(e.clientX - gesture.startX, e.clientY - gesture.startY) < STAGE_SLOP_PX) return
-    }
     if (!sameBadgeFrame(gesture.live, gesture.base)) writeFrame(gesture.family, gesture.live)
   }
   const onFrameCancel = (e: React.PointerEvent<HTMLDivElement>) => {
@@ -1055,7 +1044,6 @@ export function PosterBadgeDragLayer({
   }
 
   const stageOn = stage !== undefined
-  const framesFixed = stage?.framesFixed === true
   const handles = useMemo(() => {
     if (!shown) return []
     const out: { family: BadgeDragFamily; box: BadgeDragBox; xLocked: boolean }[] = []
@@ -1063,14 +1051,14 @@ export function PosterBadgeDragLayer({
       const box = shown.boxes[family]
       if (!box) continue
       // A framed family is moved by its frame rect, never by its own handle.
-      if (isFramedFamily(family) && !(stageOn && (locked || framesFixed))) continue
+      if (isFramedFamily(family) && !stageOn) continue
       // Frozen network: the server locks BOTH axes for this family; offering a
       // handle would promise a movement the renderer ignores.
       if (family === "network" && networkHandleLocked && !stageOn) continue
       out.push({ family, box, xLocked: shown.fixedX[family] === true })
     }
     return out
-  }, [shown, networkHandleLocked, isFramedFamily, locked, stageOn, framesFixed])
+  }, [shown, networkHandleLocked, isFramedFamily, stageOn])
 
   // Selection sanitising: a target that disappears from the render
   // (layout/style switch, missing data, merged Dolby combo) cannot stay
@@ -1161,7 +1149,7 @@ export function PosterBadgeDragLayer({
     e.preventDefault()
     e.stopPropagation()
     pressRef.current = true
-    const additive = !stage && (e.metaKey || e.ctrlKey)
+    const additive = e.metaKey || e.ctrlKey
     // Windows-like selection: Ctrl/Cmd toggles, a plain press on a member of a
     // multi-selection keeps the whole set (so it can be dragged together), a
     // plain press elsewhere selects only that target.
@@ -1205,13 +1193,9 @@ export function PosterBadgeDragLayer({
   const onPointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
     if (!drag || e.pointerId !== drag.pointerId) return
     e.stopPropagation()
-    let dx = e.clientX - drag.startX
-    let dy = e.clientY - drag.startY
-    // Shift on the stage: straight along the longer side, with no magnet to bend it.
-    const straight = stage !== undefined && e.shiftKey
-    if (straight && Math.abs(dx) >= Math.abs(dy)) dy = 0
-    else if (straight) dx = 0
-    setDrag({ ...drag, dx, dy, alt: e.altKey || straight })
+    const dx = e.clientX - drag.startX
+    const dy = e.clientY - drag.startY
+    setDrag({ ...drag, dx, dy, alt: e.altKey })
   }
 
   const onPointerUp = (e: React.PointerEvent<HTMLDivElement>) => {
@@ -1225,11 +1209,6 @@ export function PosterBadgeDragLayer({
     // and release of the pair is a reset gesture, not a movement.
     const moved = Math.hypot(done.dx, done.dy)
     if (done.maybeDouble && moved < 4) return
-    if (stage) {
-      // A touch opens the page through the click that follows it.
-      if (moved < STAGE_SLOP_PX) return
-      stage.onPick(done.target.family)
-    }
     // Click without a move on a member of a multi-selection collapses the
     // selection onto that member (never on Ctrl/Cmd, which is a toggle). A
     // single-target press keeps the historic behaviour: the commit itself drops
@@ -1257,7 +1236,7 @@ export function PosterBadgeDragLayer({
       stage.onPick(target.family)
       return
     }
-    if (touchOnly(target.family)) return
+    if (touchOnly) return
     const step = e.shiftKey ? 10 : 1
     const delta = { x: 0, y: 0 }
     if (e.key === "ArrowLeft" && !xLocked) delta.x = -step
@@ -1764,8 +1743,6 @@ export function PosterBadgeDragLayer({
       {frameSurface && BADGE_FRAME_FAMILIES.map((family) => {
         const base = frameDisplayOf(family)
         if (!base) return null
-        // The stage draws only the frames that exist: every other part has its own box.
-        if (stage && (locked || !isFramedFamily(family))) return null
         const gesturing = frameGesture?.family === family ? frameGesture : null
         const live = gesturing ? gesturing.live : base
         const label = t(family === "quality" ? "ui.badgeQuality" : BADGE_FRAME_REGISTRY[family].labelKey)
@@ -1784,8 +1761,7 @@ export function PosterBadgeDragLayer({
             label={label}
             explicit={explicit}
             notchTone={notchTone}
-            frameSel={stage ? (frameSel ?? (stageFamily as FrameFamily | null)) : frameSel}
-            stage={stage !== undefined}
+            frameSel={frameSel}
             frameHover={frameHover}
             setFrameHover={setFrameHover}
             t={t}
@@ -1806,7 +1782,6 @@ export function PosterBadgeDragLayer({
         const draw = drawnBox(target)
         if (!draw) return null
         const isSelected = isSelectedTarget(target)
-        const fixed = touchOnly(family)
         const isTopSlot = family === "rank" || family === "extra"
         const label =
           stage?.thumbnail && family === "extra"
@@ -1826,15 +1801,15 @@ export function PosterBadgeDragLayer({
             data-kind={isTopSlot ? (layout ?? "") : ""}
             data-x-locked={xLocked ? "true" : undefined}
             data-selected={isSelected ? "true" : undefined}
-            onPointerDown={fixed ? undefined : onPointerDown(target)}
+            onPointerDown={touchOnly ? undefined : onPointerDown(target)}
             onPointerMove={onPointerMove}
             onPointerUp={onPointerUp}
             onPointerCancel={onPointerUp}
             onClick={stage ? () => stage.onPick(family) : undefined}
-            onDoubleClick={fixed ? undefined : onDoubleClick(target)}
+            onDoubleClick={touchOnly ? undefined : onDoubleClick(target)}
             onKeyDown={onKeyDown(target, xLocked)}
             onFocus={stage ? undefined : () => focusTarget(target)}
-            className={stage ? stageBoxClass(dragging || resizing, isSelected, fixed) : `absolute ${frameOverlays(family) ? "pointer-events-none" : "pointer-events-auto"} touch-none select-none rounded-md border focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-orange/80 ${
+            className={stage ? stageBoxClass(isSelected) : `absolute ${frameOverlays(family) ? "pointer-events-none" : "pointer-events-auto"} touch-none select-none rounded-md border focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-orange/80 ${
               dragging || resizing
                 ? "border-accent-orange bg-accent-orange/20 cursor-grabbing"
                 : isSelected
@@ -1909,7 +1884,7 @@ export function PosterBadgeDragLayer({
           multi-selection is a move gesture): explicit affordances (they work
           with drag mode off too), aspect-preserving and clamped to the family
           limits + the frame. */}
-      {selected.length === 1 && !(stageFamily && (touchOnly(stageFamily) || isFramedFamily(stageFamily))) && resizeCorners(selected[0])}
+      {selected.length === 1 && !touchOnly && resizeCorners(selected[0])}
     </div>
     </>
   )

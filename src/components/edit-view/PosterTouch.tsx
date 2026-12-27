@@ -101,7 +101,7 @@ export function ArrangeBar({ value, onChange, onClose }: {
   )
 }
 
-/** The poster of the title editor: touching a part opens its page, dragging it moves it. */
+/** The poster of the title editor: touching a part opens its page; moving is for arranging. */
 export function PosterTouch({ family, onPick, arranging, onLocked }: {
   /** Part of the open page. */
   family: PosterStage["family"]
@@ -206,7 +206,7 @@ export function PosterTouch({ family, onPick, arranging, onLocked }: {
         shape={ed.posterShape}
         enabled={enabled}
         modeSlot={null}
-        stage={{ family, onPick: pick, onPainted, onReady, framesFixed: true }}
+        stage={{ family, onPick: pick, onPainted, onReady }}
         adapter={adapter}
         data-testid="editor-parts"
       />

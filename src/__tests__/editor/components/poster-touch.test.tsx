@@ -66,6 +66,8 @@ async function part(family: string) {
   vi.spyOn(screen.getByTestId("editor-parts"), "getBoundingClientRect").mockReturnValue(RECT)
   return handle
 }
+/** Moving is for arranging: the touch poster only opens pages. */
+const arrange = async () => { if (screen.getByTestId("editor-arrange").getAttribute("aria-pressed") !== "true") await userEvent.click(screen.getByTestId("editor-arrange")) }
 /** Alt: no magnet, the move is exactly the pointer's. */
 async function drag(el: HTMLElement, dx: number, dy: number) {
   fireEvent.pointerDown(el, { button: 0, clientX: 100, clientY: 100, pointerId: 1, altKey: true })
@@ -143,7 +145,7 @@ describe("touching the poster of the title editor", () => {
   it("dragging and resizing write on the title, one shape at a time", async () => {
     geometry()
     const ref = open()
-    point()
+    await arrange()
     await settle()
     const before = [ref.ed.defaultGenreBadgeOffsetX, ref.ed.defaultGenreBadgeOffsetY, ref.ed.defaultGenreBadgeScale]
     await drag(await part("genre"), 30, -40)
@@ -155,12 +157,12 @@ describe("touching the poster of the title editor", () => {
     const scale = ref.ed.genreBadgeScale
 
     await userEvent.click(screen.getByRole("button", { name: t("ui.posterShapeLandscape") }))
-    point()
+    await arrange()
     await drag(await part("genre"), 20, -20)
     expect(ref.ed.genreBadgeOffsetY).toBe(-40)
     await userEvent.click(screen.getByRole("button", { name: t("ui.posterShapePortrait") }))
     expect([ref.ed.genreBadgeOffsetX, ref.ed.genreBadgeOffsetY, ref.ed.genreBadgeScale]).toEqual([...portrait, scale])
-    point()
+    await arrange()
     await drag(await part("genre"), 0, -10)
     await userEvent.click(screen.getByRole("button", { name: t("ui.posterShapeLandscape") }))
     expect(ref.ed.genreBadgeOffsetY).toBe(-40)
@@ -172,7 +174,8 @@ describe("touching the poster of the title editor", () => {
     await userEvent.click(tool("badges"))
     await userEvent.click(screen.getByTestId("editor-badge-ratings"))
     act(() => { ref.ed.setBadgeRating(true); ref.ed.setSeparateRatings(true); ref.ed.setSeparateRatingsStyle("column") })
-    await part("separate")
+    await arrange()
+    await drag(await part("separate"), 0, 0)
     const before = ref.ed.separateBadgeScale
     await pull("separate", -20, -6)
     expect(ref.ed.separateBadgeScale).toBeLessThan(before)
@@ -199,7 +202,7 @@ describe("touching the poster of the title editor", () => {
   it("a full-width bar moves only up and down", async () => {
     geometry({ fixedX: { separate: true } })
     const ref = open()
-    point()
+    await arrange()
     const before = ref.ed.separateBadgeOffsetX
     const y = ref.ed.separateBadgeOffsetY
     await drag(await part("separate"), 30, -40)
@@ -258,7 +261,7 @@ describe("touching the poster of the title editor", () => {
   it("a title painted with the fallback profile moves from there and keeps all of it", async () => {
     geometry({ kind: "extra", layout: "fallback" })
     const ref = open(`${URL_}&fbg=${encodeURIComponent("g:120,10,20")}`)
-    point()
+    await arrange()
     const genre = await part("genre")
     await settle()
     await drag(genre, 30, -40)

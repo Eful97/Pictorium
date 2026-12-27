@@ -1,7 +1,7 @@
 /**
  * The drag layer on the small poster of the redesigned settings: touching a
- * part opens its page, the open page decides what is selected, and moving or
- * resizing still writes through the same engine.
+ * part opens its page and the open page decides what is selected. Nothing moves
+ * or resizes there: that is for the enlarged editor.
  */
 import { createElement } from "react"
 import { beforeEach, describe, expect, it, vi } from "vitest"
@@ -42,12 +42,6 @@ function open(badges: Record<string, unknown> = {}, family: PosterStage["family"
   return { onPick, ctx: () => ctx as unknown as PosterEditorCtx }
 }
 
-/** The stage of the title editor: framed parts stay still. */
-function openFixed(badges: Record<string, unknown>, family: PosterStage["family"]) {
-  const onReady = vi.fn()
-  return { ...open(badges, family, URL_, { framesFixed: true, onReady }), onReady }
-}
-
 const part = async (family: string) => {
   const handle = await screen.findByTestId(`badge-drag-handle-${family}`)
   vi.spyOn(screen.getByTestId("badge-drag-layer"), "getBoundingClientRect").mockReturnValue(RECT)
@@ -73,32 +67,25 @@ describe("parts of the poster on the settings stage", () => {
     expect(ctx().defaultGenreBadgeOffsetY).toBe(before)
   })
 
-  it("dragging moves the part and opens its page; Shift keeps it straight", async () => {
-    const { onPick, ctx } = open()
-    drag(await part("logo"), 6, -40, { shiftKey: true })
-    expect(onPick).toHaveBeenCalledWith("logo")
-    await waitFor(() => expect(ctx().defaultLogoOffsetY).toBe(-80))
-    expect(ctx().defaultLogoOffsetX).toBe(0)
-  })
-
-  it("only the part of the open page has corners, and they resize it", async () => {
-    open({}, "logo")
-    await part("logo")
-    expect(screen.getByTestId("badge-drag-handle-logo").getAttribute("aria-pressed")).toBe("true")
-    expect(screen.getAllByTestId(/^badge-resize-handle-/)).toHaveLength(4)
-    expect(screen.queryByTestId("badge-resize-handle-genre-se")).toBeNull()
+  it("dragging never moves the part and there are no corners", async () => {
+    const { ctx } = open({}, "logo")
+    const logo = await part("logo")
+    drag(logo, 6, -40)
+    fireEvent.keyDown(logo, { key: "ArrowUp" })
+    fireEvent.doubleClick(logo)
+    expect(ctx().defaultLogoOffsetY).toBeNull()
+    expect(logo.getAttribute("aria-pressed")).toBe("true")
+    expect(screen.queryAllByTestId(/^badge-resize-handle-/)).toHaveLength(0)
     expect(screen.queryByTestId("badge-drag-rejoin-bar")).toBeNull()
   })
 
-  it("keyboard: Tab does not change page, Enter opens it, arrows move", async () => {
-    const { onPick, ctx } = open()
+  it("keyboard: Tab does not change page, Enter opens it", async () => {
+    const { onPick } = open()
     const logo = await part("logo")
     fireEvent.focus(logo)
     expect(onPick).not.toHaveBeenCalled()
     fireEvent.keyDown(logo, { key: "Enter" })
     expect(onPick).toHaveBeenCalledWith("logo")
-    fireEvent.keyDown(logo, { key: "ArrowUp" })
-    await waitFor(() => expect(ctx().defaultLogoOffsetY).toBe(-1))
   })
 
   it("the empty picture opens the image page", async () => {
@@ -134,25 +121,13 @@ describe("parts of the poster on the settings stage", () => {
     expect(screen.queryAllByTestId(/^badge-resize-handle-/)).toHaveLength(0)
   })
 
-  it("a part held by a frame moves with its frame; the others keep their own box", async () => {
+  it("a framed part keeps its own box, with no frame to move", async () => {
     localStorage.setItem("badgeDefaults", JSON.stringify({ logoFrame: "200,600,600,107" }))
-    const { onPick } = open({ framed: { logo: true } })
-    await part("genre")
-    expect(screen.queryByTestId("badge-drag-handle-logo")).toBeNull()
-    expect(screen.queryByTestId("badge-frame-genre")).toBeNull()
-    const frame = screen.getByTestId("badge-frame-logo")
-    drag(frame, 1, 1)
-    expect(onPick).toHaveBeenCalledWith("logo")
-    expect(frame.getAttribute("data-gesture")).toBeNull()
-  })
-
-  it("on a fixed stage a framed part keeps its box, opens its page and never moves", async () => {
-    const { onPick, onReady } = openFixed({ framed: { network: false, quality: false, logo: true } }, "logo")
+    const onReady = vi.fn()
+    const { onPick } = open({ framed: { network: false, quality: false, logo: true } }, "logo", URL_, { onReady })
     const logo = await part("logo")
     expect(screen.queryByTestId("badge-frame-logo")).toBeNull()
-    expect(screen.queryAllByTestId(/^badge-resize-handle-/)).toHaveLength(0)
-    drag(logo, 40, 40)
-    fireEvent.keyDown(logo, { key: "Enter" })
+    fireEvent.click(logo)
     expect(onPick).toHaveBeenCalledWith("logo")
     expect(onReady).toHaveBeenCalledTimes(1)
   })

@@ -94,6 +94,8 @@ export async function composeScenePoster(input: GenerationInput, args: SceneComp
     pre: showComingSoon ? { style: fx.style, gray: fx.gray && fx.logo && fx.style !== "accende" } : null,
   })
   input.onNetworkGeometry?.(null)
+  // Locked: the small poster lets these be touched, nothing can be moved.
+  input.onBadgeGeometry?.({ canvasW: CW, canvasH: CH, layout: isRank ? "ranked" : "fallback", kind: topBadge?.type ?? null, locked: true, families: scene.parts, fixedX: {}, items: [] })
 
   return composeFinalPoster({
     composites: [], CW, CH, isLandscape: landscape, isCard: true, cardPng: null, freshBaseBuf: scene.data, baseRaw: scene.info, freshBottomShadeLayer: null,

@@ -154,3 +154,17 @@ it("a genre too long for its line shrinks instead of recursing", async () => {
   const rows = [{ kind: "genre", text: "ACTION, ADVENTURE, SCIENCE FICTION AND FANTASY", star: false }, { kind: "year", text: "2019", star: false }, { kind: "rating", text: "8.0", star: true }] as unknown as SceneInput["rows"]
   for (const layout of SCENES) await expect(renderSceneLayout(input({ layout, rows }))).resolves.toBeInstanceOf(Buffer)
 })
+
+describe("scene layout touch boxes", () => {
+  it("every layout reports where the title and the rank were drawn, inside the canvas", async () => {
+    for (const layout of SCENE_LAYOUTS) {
+      const titleLogo = await sharp({ create: { width: 300, height: 90, channels: 4, background: "#fc0" } }).png().toBuffer()
+      const { parts, info } = await renderScenePixels(input({ layout, titleLogo, rank: { value: 7, label: "Today" } }))
+      for (const box of [parts.logo, parts.rank]) {
+        expect(box, layout).toBeDefined()
+        expect(box!.left + box!.w / 2, layout).toBeLessThan(info.width)
+        expect(box!.top + box!.h / 2, layout).toBeLessThan(info.height)
+      }
+    }
+  })
+})
