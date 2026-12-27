@@ -27,7 +27,7 @@ const DEFAULT_REMOTE_URL = "https://raw.githubusercontent.com/Eful97/pictorium-q
 const configuredUrl = (process.env.PICTORIUM_AV_SPECS_URL ?? "").trim()
 const REMOTE_URL = configuredUrl === "" ? DEFAULT_REMOTE_URL : configuredUrl
 const REMOTE_DISABLED = REMOTE_URL.toLowerCase() === "off"
-const configuredHours = Number(process.env.PICTORIUM_AV_SPECS_REFRESH_HOURS ?? "24")
+const configuredHours = Number(process.env.PICTORIUM_AV_SPECS_REFRESH_HOURS?.trim() || "24")
 const REFRESH_HOURS = Number.isFinite(configuredHours) && configuredHours >= 0 ? configuredHours : 24
 const REFRESH_MS = REFRESH_HOURS === 0 ? Number.POSITIVE_INFINITY : REFRESH_HOURS * 60 * 60 * 1000
 const RETRY_MS = 5 * 60 * 1000

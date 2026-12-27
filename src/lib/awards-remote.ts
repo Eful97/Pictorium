@@ -17,7 +17,7 @@ import { BUNDLED_AWARD_COUNT, lookupAwardIds, sortAwards, type AwardCanonicalNam
 const DEFAULT_REMOTE_URL = "https://raw.githubusercontent.com/Eful97/pictorium-awards-database/main/awards.json"
 const REMOTE_URL = (process.env.PICTORIUM_AWARDS_URL ?? "").trim() || DEFAULT_REMOTE_URL
 const REMOTE_DISABLED = REMOTE_URL.toLowerCase() === "off"
-const configuredHours = Number(process.env.PICTORIUM_AWARDS_REFRESH_HOURS ?? "24")
+const configuredHours = Number(process.env.PICTORIUM_AWARDS_REFRESH_HOURS?.trim() || "24")
 const REFRESH_HOURS = Number.isFinite(configuredHours) && configuredHours >= 0 ? configuredHours : 24
 const REFRESH_MS = REFRESH_HOURS === 0 ? Number.POSITIVE_INFINITY : REFRESH_HOURS * 60 * 60 * 1000
 const RETRY_MS = 5 * 60 * 1000
