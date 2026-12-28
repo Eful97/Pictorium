@@ -36,6 +36,7 @@ export const CHANGELOG: ChangelogRelease[] = [
     items: [
       { type: "feature", text: "On a phone, settings and the title editor have a button that shrinks the preview and gives the options more room. Your choice is remembered" },
       { type: "fix", text: "Preset thumbnails no longer flash the sample title or go blank while they load" },
+      { type: "fix", text: "App icons no longer show black corners, and the Pictorium name has rounder corners and the same colors on dark and light backgrounds" },
     ],
   },
   {
