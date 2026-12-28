@@ -59,12 +59,6 @@ export function parseThumbnailLayout(raw: unknown): ThumbnailLayout | null {
   const value = typeof raw === "string" ? raw.trim().toLowerCase() : raw
   return (THUMBNAIL_LAYOUTS as readonly unknown[]).includes(value) ? (value as ThumbnailLayout) : null
 }
-export const THUMBNAIL_BADGE_STYLES_GROUPS = {
-  classic: ["pill", "bordo", "vetro", "shadow", "colored", "tinta", "sfumato"],
-  notch: THUMBNAIL_NOTCH_STYLES,
-  special: ["branded", "naked", "score", "circle", "rings", "ring-number", "ring-label", "ring-capsule"],
-} as const satisfies Record<string, readonly ThumbnailBadgeStyle[]>
-
 /**
  * Pillola a notch (genere, classifica, extra): un solo stile visivo — corpo a
  * fondo tondo che si raccorda al bordo del poster con due curve concave — in
