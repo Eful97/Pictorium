@@ -8,8 +8,8 @@ describe("SeparateRatingsStylePicker", () => {
   it("groups by position; Notch is one tile that opens its materials", () => {
     const onChange = vi.fn()
     const { container } = render(<SeparateRatingsStylePicker value="column" landscape={false} onChange={onChange} t={t} />)
-    // Colonna: pill, anelli (radio) + una sola tile Notch; nessuna riga materiali finché non si sceglie.
-    expect(screen.getAllByRole("radio")).toHaveLength(2)
+    // Colonna: pill, numeri nudi, tacche, anelli (radio) + una sola tile Notch; nessuna riga materiali finché non si sceglie.
+    expect(screen.getAllByRole("radio")).toHaveLength(4)
     expect(screen.queryByTestId("sep-style-variants")).toBeNull()
     fireEvent.click(screen.getByText("ui.notch"))
     expect(onChange).toHaveBeenLastCalledWith("column-notch-crema")
@@ -25,7 +25,7 @@ describe("SeparateRatingsStylePicker", () => {
     const variants = screen.getByTestId("sep-style-variants")
     const checked = variants.querySelector('[aria-checked="true"]')
     expect(checked?.textContent).toBe("ui.notchVetro")
-    // In basso: barra, pill, monocolore, icone colorate, anelli + 4 materiali.
-    expect(screen.getAllByRole("radio")).toHaveLength(9)
+    // In basso: barra, pill, monocolore, icone colorate, verdetto, tacche, anelli + 4 materiali.
+    expect(screen.getAllByRole("radio")).toHaveLength(11)
   })
 })

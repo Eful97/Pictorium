@@ -91,8 +91,8 @@ describe("separateRatingsStyle enum", () => {
   it("default column, additive styles, guards", () => {
     expect(DEFAULT_SEPARATE_RATINGS_STYLE).toBe("column")
     expect([...SEPARATE_RATINGS_STYLES].sort()).toEqual([
-      "bottom-bar", "bottom-color", "bottom-mono", "bottom-pills", "bottom-ring-capsule", "bottom-ring-label", "bottom-ring-number", "bottom-rings", "column",
-      "column-notch-crema", "column-notch-inchiostro", "column-notch-sfumato", "column-notch-vetro",
+      "bottom-bar", "bottom-color", "bottom-mono", "bottom-pills", "bottom-ring-capsule", "bottom-ring-label", "bottom-ring-number", "bottom-rings", "bottom-ticks", "bottom-verdict", "column", "column-bare",
+      "column-notch-crema", "column-notch-inchiostro", "column-notch-sfumato", "column-notch-vetro", "column-ticks",
       "notch-crema", "notch-inchiostro", "notch-sfumato", "notch-vetro", "ring-capsule", "ring-label", "ring-number", "rings",
     ])
     // Linguetta laterale: variante COLONNA, mai bottom né gradino.

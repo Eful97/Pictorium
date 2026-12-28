@@ -19,6 +19,7 @@ const MEMBER_LABELS: Readonly<Record<string, string>> = {
   rings: "ui.sepRings",
   "bottom-rings": "ui.sepRings",
 }
+// Gli stili editoriali hanno l'etichetta in `SEPARATE_VARIANT_LABELS`.
 
 /** Notch swatch: the SAME shared builder as the poster (gradino = bottom edge, linguetta = right edge). */
 function notchSwatchUri(style: string): string | null {
@@ -78,6 +79,13 @@ export function SepSwatch({ style, onDark }: {
       return <span className={`${box} items-end gap-[3px]`}>{[0, 1, 2].map((k) => <span key={k} className="block w-[6px] h-[6px] rounded-full bg-zinc-300" style={onDark ? { background: "#d4d4d8" } : undefined} />)}</span>
     case "bottom-color":
       return <span className={`${box} items-end gap-[3px]`}>{["#F5C518", "#01B4E4", "#FA320A"].map((c) => <span key={c} className="block w-[6px] h-[6px] rounded-full" style={{ background: c }} />)}</span>
+    case "column-bare":
+      return <span className={`${box} flex-col gap-[2px]`}>{[0, 1].map((k) => <span key={k} className="block w-[10px] h-[6px] rounded-[1px] bg-zinc-300" style={onDark ? { background: "#d4d4d8" } : undefined} />)}</span>
+    case "column-ticks":
+    case "bottom-ticks":
+      return <span className={`${box} ${kind === "bottom-ticks" ? "items-end" : ""} gap-[1.5px]`}>{[0, 1, 2, 3, 4].map((k) => <span key={k} className="block w-[3px] h-[8px] rounded-[1px] bg-emerald-400" style={{ opacity: k === 4 ? 0.35 : 1, ...(onDark ? { background: "#34d399" } : {}) }} />)}</span>
+    case "bottom-verdict":
+      return <span className={`${box} flex-col justify-end gap-[2px]`}><span className="block w-[14px] h-[8px] rounded-[2px] bg-zinc-200" style={onDark ? { background: "#e4e4e7" } : undefined} /><span className="block w-6 h-[3px] rounded-[1px] bg-zinc-400" /></span>
     default:
       return null
   }

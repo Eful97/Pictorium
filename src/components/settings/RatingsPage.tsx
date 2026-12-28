@@ -208,7 +208,7 @@ export function RatingsPage({ shape, demoMedia, previewFamily, onPreviewFamilyCh
             y={y}
             onX={setX}
             onY={setY}
-            lockedX={!isLandscape && style === "bottom-bar" ? t("ui.separateRatingsBarXDisabledHint") : undefined}
+            lockedX={!isLandscape && (style === "bottom-bar" || style === "bottom-verdict") ? t("ui.separateRatingsBarXDisabledHint") : undefined}
             shape={isLandscape ? "landscape" : "portrait"}
             onResetOne={(k) => {
               if (k === "scale") restore("separateBadgeScale", ed.setDefaultSeparateBadgeScale, getSeparateBadgeDefaultScale(ed.defaultSeparateRatingsStyle))

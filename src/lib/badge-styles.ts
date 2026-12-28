@@ -397,7 +397,7 @@ export function isBadgeFont(v: string | null | undefined): v is BadgeFont {
  * query `sepstyle` > mapping per-titolo > config token > server defaults >
  * "column". Assente o non valido → column (URL e mapping esistenti invariati).
  */
-export const SEPARATE_RATINGS_STYLES = ["column", "bottom-bar", "bottom-pills", "bottom-mono", "bottom-color", "bottom-rings", "rings", "ring-number", "ring-label", "ring-capsule", "bottom-ring-number", "bottom-ring-label", "bottom-ring-capsule", "notch-crema", "notch-vetro", "notch-inchiostro", "notch-sfumato", "column-notch-crema", "column-notch-vetro", "column-notch-inchiostro", "column-notch-sfumato"] as const
+export const SEPARATE_RATINGS_STYLES = ["column", "bottom-bar", "bottom-pills", "bottom-mono", "bottom-color", "bottom-rings", "rings", "ring-number", "ring-label", "ring-capsule", "bottom-ring-number", "bottom-ring-label", "bottom-ring-capsule", "notch-crema", "notch-vetro", "notch-inchiostro", "notch-sfumato", "column-notch-crema", "column-notch-vetro", "column-notch-inchiostro", "column-notch-sfumato", "bottom-verdict", "column-bare", "column-ticks", "bottom-ticks"] as const
 export type SeparateRatingsStyle = (typeof SEPARATE_RATINGS_STYLES)[number]
 
 /**
@@ -414,6 +414,11 @@ export function ringVoteVariantOf(style: string | null | undefined): RingVoteVar
   if (!style) return null
   const m = /^(?:bottom-)?ring-(number|label|capsule)$/.exec(style)
   return m ? (m[1] as RingVoteVariant) : null
+}
+
+/** `column-bare` (numeri nudi) / `column-ticks` (lastra a tacche), altrimenti null. */
+export function editorialColumnOf(style: string | null | undefined): "bare" | "ticks" | null {
+  return style === "column-bare" ? "bare" : style === "column-ticks" ? "ticks" : null
 }
 
 /** True per uno stile colonna-anelli (storico o variante B/C/D). */
@@ -508,7 +513,7 @@ export function columnNotchMaterialOf(v: string | null | undefined): NotchMateri
 
 /** Varianti colonna (a destra, sotto la qualità): pill, anelli, linguetta. */
 export function isColumnSeparateRatingsStyle(v: string | null | undefined): boolean {
-  return v === "column" || isRingColumnStyle(v) || columnNotchMaterialOf(v) !== null
+  return v === "column" || isRingColumnStyle(v) || columnNotchMaterialOf(v) !== null || editorialColumnOf(v) !== null
 }
 
 /** True per le modalità bottom (esclude ogni variante colonna). */
@@ -562,7 +567,7 @@ export function resolveSeparateBottomLight(variant: string | null | undefined, c
 }
 
 /** Variante bottom per il renderer riga: colonna esclusa per tipo. */
-export type SeparateBottomVariant = Exclude<SeparateRatingsStyle, "column" | "rings" | `column-notch-${NotchMaterial}` | `ring-${RingVoteVariant}`>
+export type SeparateBottomVariant = Exclude<SeparateRatingsStyle, "column" | "rings" | "column-bare" | "column-ticks" | `column-notch-${NotchMaterial}` | `ring-${RingVoteVariant}`>
 export function isRibbonRankingStyle(v: string | null | undefined): boolean {
   return v === "netflix" || v === "netflix-color" || v === "colored"
 }

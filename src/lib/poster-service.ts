@@ -3,7 +3,7 @@ import { cardLayoutGeometry, isCardRankDisplayable } from "./card-layout-geometr
 import { applyLayoutGeometry, resolvePosterGeometryLayout } from "./fallback-geometry"
 import { attachRankTrendArrow, buildRankTrendArrowSvg, placeRankTrendArrow, rankTrendModeFor } from "./rank-trend-label"
 import { renderMultiRatings } from "./multi-rating-renderer"
-import { bottomRingsRowHeight, notchSeparateStepBodyHeight, notchSeparateStepText } from "./separate-rating-renderer"
+import { bottomRingsRowHeight, editorialBottomReserve, notchSeparateStepBodyHeight, notchSeparateStepText } from "./separate-rating-renderer"
 import { cacheGet, cacheSet } from "./cache"
 import { abbreviateGenreName } from "./genre-abbrev"
 import { applyUppercase } from "./text-case"
@@ -20,7 +20,7 @@ import { isActiveLogoAnchor, isTopLogoAnchor, type LogoAnchor, PORTRAIT_LOGO_TOP
 import { isNetworkStudio, shouldSuppressExtraTopBadgeForNetwork } from "./poster-badge"
 import { isPosterFreshScope, isSceneLayout, DEFAULT_POSTER_FRESH_SCOPE } from "./types"
 import { effectivePosterLayout } from "./poster-layout-resolve"
-import { isFullWidthGenreStyle, isRibbonRankingStyle, notchMaterialOf, isBottomSeparateRatingsStyle, columnNotchMaterialOf, isNotchSeparateRatingsStyle, isAgeBadgeStyle, isAwardBadgeMode, getSeparateRatingsStyleForShape, normalizeExtraBadgeStyleForRender, DEFAULT_AGE_BADGE_STYLE, DEFAULT_AWARD_BADGE_MODE, resolveSeparateBottomLight, isRingColumnStyle, isRingBottomStyle, ringVoteVariantOf, type SeparateBottomVariant, type AgeBadgeStyle, type AwardBadgeMode } from "./badge-styles"
+import { isFullWidthGenreStyle, isRibbonRankingStyle, notchMaterialOf, isBottomSeparateRatingsStyle, columnNotchMaterialOf, isNotchSeparateRatingsStyle, isAgeBadgeStyle, isAwardBadgeMode, getSeparateRatingsStyleForShape, normalizeExtraBadgeStyleForRender, DEFAULT_AGE_BADGE_STYLE, DEFAULT_AWARD_BADGE_MODE, resolveSeparateBottomLight, isRingColumnStyle, isRingBottomStyle, ringVoteVariantOf, editorialColumnOf, type SeparateBottomVariant, type AgeBadgeStyle, type AwardBadgeMode } from "./badge-styles"
 import { normalizeBadgeFont } from "./badge-svg-shared"
 import { type BadgeFrame, type BadgeFrames, frameAlignY, framedFlags, frameShapeApplies, frameShapeSpec, frameToPx, renderedFrameLayout } from "./badge-frame"
 import { isFreshRank, prepareFreshReconstructedBackground, type FreshOverlayGeometry } from "./fresh-layout"
@@ -386,7 +386,7 @@ export async function generatePosterBuffer(input: GenerationInput): Promise<Buff
   const isBottomStyle = isBottomSeparateRatingsStyle(effBottomStyle)
   // Colore forzato (solo barra/pill): sostituisce la polarità automatica del materiale.
   const effSepBottomLight = resolveSeparateBottomLight(effBottomStyle, input.sepColor, bottomLight)
-  const sepColumnVariant = isRingColumnStyle(effBottomStyle) ? "rings" as const : "pill" as const
+  const sepColumnVariant = isRingColumnStyle(effBottomStyle) ? "rings" as const : editorialColumnOf(effBottomStyle) ?? "pill" as const
   // Variante B/C/D degli anelli (colonna o riga): null = anello storico.
   const sepRingVoteVariant = ringVoteVariantOf(effBottomStyle)
   // Linguetta laterale (`column-notch-*`): la colonna diventa UNA linguetta.
@@ -444,7 +444,9 @@ export async function generatePosterBuffer(input: GenerationInput): Promise<Buff
         bottom: (input.separateRatings?.length ?? 0) > 0,
         top: notchStepLabel.length > 0,
       })
-    : isRingBottomStyle(effBottomStyle) && bottomItemCount > 0
+    : bottomItemCount > 0 && editorialBottomReserve(badgePw, separateBadgeScale, effBottomStyle, !!input.separateRatings?.some((r) => r.votes)) > 0
+      ? editorialBottomReserve(badgePw, separateBadgeScale, effBottomStyle, !!input.separateRatings?.some((r) => r.votes))
+      : isRingBottomStyle(effBottomStyle) && bottomItemCount > 0
       // Row height + its bottom margin + a breathing gap, so the title logo sits clear of the rings.
       ? bottomRingsRowHeight(badgePw, separateBadgeScale, sepRingVoteVariant) + Math.round(20 * CH / 570) + 12
       : 0
@@ -1236,7 +1238,7 @@ export async function generatePosterBuffer(input: GenerationInput): Promise<Buff
     badgeFont, genreBadgeScale, cardMainBadgeRendered, typeIconInlineAux, genreBadgeLight, isLandscape,
     separateBadgeScaleEff, effSepBottomLight, CH, qualityStackAnchor, rankingBadgeStyle, ribbonSide,
     finalRankBadge, showComingSoon, effComingSoonSide, ribbonLayout, topRightAnchored, extraBadgeStyle,
-    effSepTopLight, sepColumnVariant: sepRingVoteVariant ? "pill" : sepColumnVariant, sepOY, logoFetch, hideLogo, sepOX,
+    effSepTopLight, sepColumnVariant: sepRingVoteVariant || sepColumnVariant !== "rings" ? "pill" : "rings", sepOY, logoFetch, hideLogo, sepOX,
     displaced, composites, badgeGeo, networkLogoResult, rawLogoResult, accentOverride,
     networkLogoForLayout, posterBuf, blurOverlay, cardPng, logoScale, networkLogoScale,
     topBadgeScale, topBadgeOffsetX, topBadgeOffsetY, logoOffsetX, logoOffsetY, networkLogoOffsetX,
