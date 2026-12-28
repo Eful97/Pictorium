@@ -349,10 +349,10 @@ describe("buildGenreBadgeSVG", () => {
   })
 
   it("pill satinata: stella in inchiostro testo sul contenitore chiaro, oro sul grafite", () => {
-    // Banda scura → pill bianca satinata (contenitore chiaro): come la barra,
-    // la stella prende lo stesso inchiostro del testo (l'oro annegherebbe).
+    // Banda scura → pill bianco caldo (contenitore chiaro): stella ambra,
+    // l'oro annegherebbe.
     const light = buildHouseGenreSvg({ genreName: "Dramma", voteStr: "8.5", yearStr: "2023", pw: 380, style: "pill", bottomLight: false }).svg
-    expect(light).toContain('fill="rgba(0,0,0,0.88)"><path d="M')
+    expect(light).toContain('fill="#8a5a00"><path d="M')
     expect(light).not.toContain('fill="url(#starg)"')
     // Banda chiara → pill grafite (contenitore scuro): oro storico invariato.
     const dark = buildHouseGenreSvg({ genreName: "Dramma", voteStr: "8.5", yearStr: "2023", pw: 380, style: "pill", bottomLight: true }).svg

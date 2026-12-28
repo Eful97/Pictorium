@@ -1166,6 +1166,8 @@
   "ui.editoriale": "Editorial",
   "ui.credits": "Credits",
   "ui.costola": "Spine",
+  "ui.gigante": "Giant",
+  "ui.misura": "Gauge",
   "ui.sepRings": "Rings",
   "ui.sepColor": "Bar / pill color",
   "ui.sepColorAuto": "Automatic",

@@ -125,7 +125,7 @@ export function resolveTopBadgeStyle(params: {
  * paint the accent; notch vetro is neutral glass and does not.
  */
 export function genreBadgeConsumesAccent(style: BadgeStyle | string | null | undefined): boolean {
-  return style === "colored" || style === "ink" || style === "tinta" || style === "sfumato" || style === "split" || style === "credits" || style === "costola"
+  return style === "colored" || style === "ink" || style === "tinta" || style === "sfumato" || style === "split" || style === "credits" || style === "costola" || style === "gigante" || style === "misura"
     || style === "notch-crema" || style === "notch-inchiostro" || style === "notch-sfumato"
 }
 
@@ -155,7 +155,7 @@ export function topBadgeConsumesAccent(params: {
   const eff: string = topBadgeType === "extra"
     ? (normalizeExtraBadgeStyleForRender(params.extraBadgeStyle) ?? (rankingBadgeAccent ? "colored" : rankingBadgeStyle))
     : rankingBadgeStyle
-  if (eff === "colored" || eff === "corner" || eff === "tinta" || eff === "sfumato" || eff === "credits" || eff === "costola") return true
+  if (eff === "colored" || eff === "corner" || eff === "tinta" || eff === "sfumato" || eff === "credits" || eff === "costola" || eff === "gigante" || eff === "misura") return true
   if (eff === "notch-crema" || eff === "notch-inchiostro" || eff === "notch-sfumato") return true
   if (eff === "split") return topBadgeType === "rank"
   if (eff === "number") return topBadgeType === "extra"

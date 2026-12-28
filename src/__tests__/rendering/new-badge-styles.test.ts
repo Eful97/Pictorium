@@ -189,12 +189,12 @@ describe("ink accent readability", () => {
     // #032541 (TMDB navy) misurato 1.59:1 su una banda scura prima del lift.
     const lifted = buildGenreInkSvg("Action", "7.8", "2024", 28.6, "#032541", "rgba(229,231,235,1)", 0, undefined, "inter", undefined, false)
     expect(lifted.svg).not.toContain('stop-color="#032541"')
-    // #22C55E è già a 9.5:1: nessun byte cambia.
+    // #22C55E è già a 9.5:1: nessun lift, solo lo schiarimento di stile.
     const intact = buildGenreInkSvg("Action", "7.8", "2024", 28.6, "#22C55E", "rgba(229,231,235,1)", 0, undefined, "inter", undefined, false)
-    expect(intact.svg).toContain('stop-color="#22C55E"')
+    expect(intact.svg).toContain(`stop-color="${mixHex("#22C55E", 0.55)}"`)
     // Senza banda dichiarata (chiamanti storici) resta il gradiente storico.
     const legacy = buildGenreInkSvg("Action", "7.8", "2024", 28.6, "#032541", "rgba(229,231,235,1)", 0)
-    expect(legacy.svg).toContain('stop-color="#032541"')
+    expect(legacy.svg).toContain(`stop-color="${mixHex("#032541", 0.55)}"`)
   })
 })
 

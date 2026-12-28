@@ -56,6 +56,8 @@ describe("split style enum", () => {
       "notch-sfumato",
       "credits",
       "costola",
+      "gigante",
+      "misura",
     ])
   })
 })

@@ -3,10 +3,11 @@ import { isWarmGoldAccent, textColorForBg } from "../accent-color"
 import { GENRE_PILL_PAD_X_FACTOR, applyFillOpacity, escSvg, estimateTextWidth, fontFamilyFor, genreBadgeSafePad, genrePillMaxW, inkStarInkFor, normalizeBadgeFont, starInkFor } from "./core"
 import { TOP_TEXT_ONLY, buildCreditsLabelSvg, buildEditorialLabelSvg, buildGenreCreditsSvg, buildGenreEditorialSvg } from "./editorial-credits"
 import { buildCostolaExtraSvg, buildCostolaGenreSvg, buildCostolaRankSvg } from "./costola"
+import { buildGiganteExtraSvg, buildGiganteGenreSvg, buildGiganteRankSvg, buildMisuraGenreSvg, buildMisuraTopSvg } from "./gigante-misura"
 import { GenreParts, buildGenreBarSvg, buildGenreCornersSvg, buildGenreStackedSvg, buildGenrePillSvg, buildGenreTextSvg, genreBadgeSvgDims } from "./genre-basic"
 import { buildGenreBorderedSvg, buildGenreGlassSvg, buildGenreGradientBorderSvg, buildGenreInkSvg, buildGenreTintSvg } from "./genre-styles"
 import { buildGenreSplitSvg, buildNotchSvg } from "./notch"
-import { badgeDropShadow, satinPillStops } from "./primitives"
+import { badgeDropShadow, satinPillStops, PILL_STAR_INK, PILL_TEXT_INK } from "./primitives"
 import { buildExtraBorderedSvg, buildExtraDefaultSvg, buildExtraGlassSvg, buildExtraPillSvg, buildRankingBorderedSvg, buildRankingCornerSvg, buildRankingDefaultSvg, buildRankingGlassSvg, buildRankingNumberSvg, buildRankingPillSvg, buildSplitChipSvg, buildTopGradientBorderSvg, buildTopTintSvg } from "./top-badges"
 
 /**
@@ -50,6 +51,18 @@ export function buildHouseGenreSvg(input: HouseGenreInput): { svg: string; w: nu
   if (s === "costola") {
     const { bleed, ...r } = buildCostolaGenreSvg({ genreName, genreName2, voteStr, yearStr, pw, accentColor, parts, columnH: input.columnH })
     return { ...r, body: bleed }
+  }
+  if (s === "gigante") {
+    return buildGiganteGenreSvg({ genreName, genreName2, voteStr, yearStr, pw, accentColor, parts, scale: input.fontSize === undefined ? 1 : input.fontSize / 28.6, textColor: input.textColor, textOpacity: input.textOpacity })
+  }
+  if (s === "misura") {
+    const f = normalizeBadgeFont(input.font)
+    let size = (input.fontSize ?? 28.6) * pw / 380
+    const rowW = genreBadgeSvgDims(size, genreName, voteStr, yearStr, parts, "shadow", f, genreName2).totalW
+    if (rowW > pw * 0.8) size = Math.max((pw * 0.8 / rowW) * size, 10)
+    const raw = input.textColor ?? "#ffffff"
+    const ink = input.textOpacity === undefined ? raw : applyFillOpacity(raw, input.textOpacity)
+    return buildMisuraGenreSvg(genreName, voteStr, yearStr, pw, Math.round(size), ink, accentColor, parts, f, genreName2)
   }
   const scale = input.scale ?? 100
   const bottomLight = input.bottomLight
@@ -120,7 +133,7 @@ export function buildHouseGenreSvg(input: HouseGenreInput): { svg: string; w: nu
       : (isPill
         // Pill satinata: stesso alto contrasto di bar/quality/ranking-default
         // (su fondo chiaro la pill diventa grafite → testo chiaro).
-        ? (bottomLight ? "rgba(255,255,255,0.95)" : "rgba(0,0,0,0.88)")
+        ? (bottomLight ? "rgba(255,255,255,0.95)" : (s === "pill" ? PILL_TEXT_INK : "rgba(0,0,0,0.88)"))
         : TRANSLUCENT_BADGE_TEXT)
   const textColorRaw = input.textColor ?? recipeText
   const textColor = input.textOpacity !== undefined ? applyFillOpacity(textColorRaw, input.textOpacity) : textColorRaw
@@ -166,7 +179,7 @@ export function buildHouseGenreSvg(input: HouseGenreInput): { svg: string; w: nu
     // (oro/ambra) la stella oro annega, fallback in colore testo.
     const useSatin = s !== "colored"
     const starFill = s === "pill"
-      ? starInkFor(bottomLight, "bar", textColor)
+      ? (bottomLight || input.textColor ? starInkFor(bottomLight, "bar", textColor) : PILL_STAR_INK)
       : (s === "colored" && accentColor && isWarmGoldAccent(accentColor) ? textColor : undefined)
     result = buildGenrePillSvg(genreName, voteStr, yearStr, fs, bgColor, textColor, 0, parts, !!bottomLight, useSatin, starFill, font, genreName2)
   } else {
@@ -373,7 +386,7 @@ export function buildHouseRankingSvg(input: HouseRankingInput): { svg: string; w
     ? textColorForBg(accentColor || "")
     : (s === "vetro" || s === "bordo")
       ? (topLight ? "rgba(0,0,0,0.80)" : TRANSLUCENT_BADGE_TEXT)
-      : (topLight ? "rgba(255,255,255,0.95)" : "rgba(0,0,0,0.88)")
+      : (topLight ? "rgba(255,255,255,0.95)" : s === "pill" ? PILL_TEXT_INK : "rgba(0,0,0,0.88)")
   const rawFg = input.textColor ?? recipeFg
   const fg = input.textOpacity !== undefined ? applyFillOpacity(rawFg, input.textOpacity) : rawFg
 
@@ -414,6 +427,10 @@ export function buildHouseRankingSvg(input: HouseRankingInput): { svg: string; w
     return buildEditorialLabelSvg(fullText, fs)
   } else if (s === "costola") {
     return buildCostolaRankSvg(rank, periodText, pw, accentColor)
+  } else if (s === "gigante") {
+    return buildGiganteRankSvg(rank, periodText, pw, accentColor, (input.fontSize ?? TOP_BADGE_BASE_FS) / TOP_BADGE_BASE_FS)
+  } else if (s === "misura") {
+    return buildMisuraTopSvg(fullText, rank, pw, fs, accentColor, font, input.textColor === undefined && input.textOpacity === undefined ? undefined : fg)
   } else if (s === "credits") {
     return buildCreditsLabelSvg(fullText, fs, !!topLight, accentColor, font)
   } else if (s === "tinta") {
@@ -473,6 +490,7 @@ export function buildHouseExtraSvg(input: HouseExtraInput): { svg: string; w: nu
   const rawStyle = input.style || "default"
   const s = rawStyle === "split" ? "default" : rawStyle
   if (s === "costola") return buildCostolaExtraSvg(input.label, input.pw, input.accentColor)
+  if (s === "gigante") return buildGiganteExtraSvg(input.label, input.pw, input.accentColor, (input.fontSize ?? TOP_BADGE_BASE_FS) / TOP_BADGE_BASE_FS)
   const notch = notchMaterialOf(s)
   const f = normalizeBadgeFont(input.font)
   // Stessa base e stesso cap del ranking: si rimpiccioliscono solo le label
@@ -493,12 +511,14 @@ export function buildHouseExtraSvg(input: HouseExtraInput): { svg: string; w: nu
     ? textColorForBg(input.accentColor || "")
     : (isGlass || s === "bordo")
       ? (input.topLight ? "rgba(0,0,0,0.80)" : TRANSLUCENT_BADGE_TEXT)
-      : (input.topLight ? "rgba(255,255,255,0.95)" : "rgba(0,0,0,0.88)")
+      : (input.topLight ? "rgba(255,255,255,0.95)" : s === "pill" ? PILL_TEXT_INK : "rgba(0,0,0,0.88)")
   const rawFg = input.textColor ?? recipeFg
   const fg = input.textOpacity !== undefined ? applyFillOpacity(rawFg, input.textOpacity) : rawFg
 
   let result: { svg: string; w: number; h: number }
-  if (s === "pill") {
+  if (s === "misura") {
+    result = buildMisuraTopSvg(input.label, null, input.pw, fs, input.accentColor, f, input.textColor === undefined && input.textOpacity === undefined ? undefined : fg)
+  } else if (s === "pill") {
     result = buildExtraPillSvg(input.label, fs, fg, bg, !!input.topLight, true, f)
   } else if (s === "corner") {
     // Corner style for every top badge (rank or extra): same flat accent

@@ -1,5 +1,5 @@
 import type { BadgeFont } from "../badge-styles"
-import { BADGE_BOX_PAD_X_FACTOR, GENRE_INK_STAR_INK, GENRE_PILL_PAD_X_FACTOR, STAR_GRADIENT_DEF, genreBadgeSafePad, genrePillHeight } from "./core"
+import { escSvg, BADGE_BOX_PAD_X_FACTOR, GENRE_INK_STAR_INK, GENRE_PILL_PAD_X_FACTOR, STAR_GRADIENT_DEF, genreBadgeSafePad, genrePillHeight } from "./core"
 import { GenreParts, buildGenreTextFlow, genreBadgeSvgDims, starToneDefs } from "./genre-basic"
 import { TEXT_LOGO_HALO, TOP_SHADOW_FILTER, TOP_SHADOW_PAD, glassStops } from "./primitives"
 
@@ -161,6 +161,8 @@ export function accessibleInkHex(
  * (`GENRE_INK_STAR_INK`, adattato sul fondo chiaro da `inkStarInkFor`), mai il
  * gradiente oro degli altri stili, anche sopra l'alone.
  */
+const GENRE_INK_PALE = 0.55
+
 export function buildGenreInkSvg(
   genreName: string,
   voteStr: string,
@@ -203,9 +205,11 @@ export function buildGenreInkSvg(
   const lifted = accessibleInkHex(accentColor, bandLight)
   const baseHex = bandLight !== undefined ? lifted.base : accentColor
   const lightHex = bandLight !== undefined ? lifted.light : accentInkLightHex(accentColor)
+  // Su banda scura l'accento va schiarito verso il bianco: da pieno si leggeva poco.
+  const pale = (hex: string | null | undefined) => (hex && !bandLight ? mixHex(hex, GENRE_INK_PALE) : hex)
   const inkFill = baseHex && lightHex ? "url(#gik)" : fallbackInk
   const gradDef = inkFill === "url(#gik)"
-    ? `<linearGradient id="gik" x1="0" y1="0" x2="1" y2="0"><stop offset="0%" stop-color="${baseHex}"/><stop offset="100%" stop-color="${lightHex}"/></linearGradient>`
+    ? `<linearGradient id="gik" x1="0" y1="0" x2="1" y2="0"><stop offset="0%" stop-color="${pale(baseHex)}"/><stop offset="100%" stop-color="${pale(lightHex)}"/></linearGradient>`
     : ""
   const defs = `<defs>${gradDef}${starToneDefs(parts)}${TOP_SHADOW_FILTER}</defs>`
   // Due passate: alone scuro (solo stroke, `fill="none"`) sotto, inchiostro
@@ -214,7 +218,11 @@ export function buildGenreInkSvg(
   // fill (off-white minimale) anche nel layer d'alone. Nessun gradiente oro
   // (`starg`) nel ink: la stella non e mai dorata in questa modalita.
   const haloEl = `<g fill="none" stroke="${TEXT_LOGO_HALO}" stroke-width="${GENRE_INK_HALO_WIDTH * 2}" stroke-linejoin="round">${textParts}</g>`
-  const inkEl = `<g fill="${inkFill}">${textParts}</g>`
+  // Voto in bianco (solo nel layer d'inchiostro: nell'alone resta `fill="none"`).
+  const inkParts = !bandLight && inkFill === "url(#gik)" && voteStr
+    ? textParts.replace(new RegExp(`<text ([^>]*>${escSvg(voteStr).replace(".", "\\.")}</text>)`), `<text fill="#ffffff" $1`)
+    : textParts
+  const inkEl = `<g fill="${inkFill}">${inkParts}</g>`
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${renderW}" height="${renderH}" viewBox="0 0 ${renderW} ${renderH}">${defs}<g filter="url(#tds)">${haloEl}${inkEl}</g></svg>`
   return { svg, w: renderW, h: renderH }
 }

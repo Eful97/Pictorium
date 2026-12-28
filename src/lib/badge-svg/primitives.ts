@@ -161,3 +161,10 @@ export function badgeTextBox(
   const textW = Math.min(pinnedBadgeTextWidth(text, glyphFs, font), Math.max(1, boxW - px * 2))
   return { glyphFs, textW, totalW: boxW, boxH }
 }
+
+/** Stile `pill` (genere, classifica, extra): bianco caldo spento; su banda chiara resta la grafite di `satinPillStops`. */
+export const PILL_TEXT_INK = "#17222a"
+export const PILL_STAR_INK = "#8a5a00"
+export function pillStops(light: boolean): string {
+  return light ? satinPillStops(true) : `<stop offset="0%" stop-color="#e6e3da" stop-opacity="0.92"/><stop offset="100%" stop-color="#d6d2c8" stop-opacity="0.92"/>`
+}

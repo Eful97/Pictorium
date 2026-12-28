@@ -64,6 +64,7 @@ const RENDER_FILES = [
   "src/lib/badge-svg/editorial-credits.ts",
   "src/lib/badge-svg/genre-basic.ts",
   "src/lib/badge-svg/genre-styles.ts",
+  "src/lib/badge-svg/gigante-misura.ts",
   "src/lib/badge-svg/gradient-mark.ts",
   "src/lib/badge-svg/house.ts",
   "src/lib/badge-svg/notch.ts",
