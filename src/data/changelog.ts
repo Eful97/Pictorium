@@ -31,7 +31,7 @@ export interface ChangelogRelease {
 export const CHANGELOG: ChangelogRelease[] = [
   {
     version: "2.0.9",
-    date: "2026-12-27",
+    date: "2026-12-28",
     title: "Release 2.0.9",
     items: [
       { type: "feature", text: "New title editor: five tools (Layout, Image, Title, Badges and Plot) around a large poster. Tap a part of the poster to open its page, then arrange or enlarge the poster to move and resize things" },

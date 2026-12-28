@@ -11,7 +11,4 @@ export interface RecentChange {
 }
 
 export const RECENT_CHANGES: RecentChange[] = [
-  { type: "feature", text: "New episode thumbnail, season order and plot lists", sha: "be44f4a", date: "2026-12-28" },
-  { type: "feature", text: "Show styles in a podium with larger previews and a publish shortcut", sha: "7e73959", date: "2026-12-28" },
-  { type: "feature", text: "A new full-page entrance to create or open your personal space", sha: "35aa0b5", date: "2026-12-28" },
 ]
