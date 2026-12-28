@@ -431,6 +431,14 @@ cambia; validazione/hardening/cache derivano dagli enum di `badge-styles.ts`).
   altri marchi → colonna/home/anchor invariati; tier, età e marchi A/V con
   l'etichetta breve; un'età `standard` dentro un gruppo qualità editoriale
   diventa editoriale come nel `naked`). Nessun accent.
+- **`gerarchia` / `filetto`** (solo qualità, `qbs`): testo Oswald senza placca
+  (`badge-svg/quality-list.ts`), inchiostro scuro su top chiaro e bianco (con
+  ombra) su top scuro, allineati al lato del gruppo (`side-` in cache key).
+  `gerarchia`: tier grande sottolineato, poi età + formati (max 3 per riga), poi
+  Dolby (lockup `DOLBY VISION · ATMOS`). `filetto`: colonna con asta sottile sul
+  lato del poster, Dolby Vision e Atmos su righe separate. Dolby scritto, non
+  logo. `qgl` e le colonne di `qfr` non cambiano la griglia; un `agebs`
+  esplicito mantiene il proprio materiale. Nessun accent.
 - **Anti-collisione logo titolo (genere, non-bar)**: `shrinkAwayFromRect` in
   `poster-service.ts` misura l'INCHIOSTRO del badge (alpha > 40) e del logo; se
   distano meno di `LOGO_BADGE_GAP` = 6px il badge si riduce (passo 0.05, floor

@@ -5,6 +5,7 @@ import path from "path"
 import { bareInkShadow, KNOCKOUT_BG, KNOCKOUT_INK_OPACITY, KNOCKOUT_RADIUS_FACTOR, KNOCKOUT_SHADOW_FILTER, knockoutOuterShadow, EDITORIAL_MARK_PAD_X_FACTOR, buildEditorialMarkSvg,buildQualityBadgeSvg, buildQualityKnockoutSvg, buildQualityNakedSvg, buildAgeKnockoutSvg, buildAgeEmphasisSvg, buildAgeArtworkSvg, buildGradientMarkSvg, buildStripBadgeSvg, buildQualityNotchGroupSvg, type QualityNotchRow, type StripSegmentGlyph, QUALITY_GROUP_ROW_MAX_ITEMS, badgeBoxHeight, TOP_SHADOW_PAD, TOP_SHADOW_FILTER, AGE_KNOCKOUT_RADIUS_FACTOR, AGE_MONO_STROKE_FACTOR, AGE_MONO_STROKE_MIN, AGE_MONO_INK_DARK, AGE_MONO_INK_LIGHT, SATIN_PILL_INK_DARK, SATIN_PILL_INK_LIGHT, SATIN_PILL_STROKE_DARK, SATIN_PILL_STROKE_LIGHT, SATIN_PILL_STROKE_WIDTH, satinPillStops } from "./badge-svg-shared"
 import type { BadgeFont } from "./badge-styles"
 import { BADGE_FRAME_REGISTRY } from "./badge-frame"
+import { QUALITY_LIST_DOLBY_LABELS, buildQualityListSvg, isQualityListStyle } from "./badge-svg/quality-list"
 import { isAgeBadgeStyle, notchMaterialOf, resolveQualityGroupLayout, isMergedQualityStrip, DEFAULT_AGE_BADGE_STYLE, type AgeBadgeStyle, type QualityGroupLayout } from "./badge-styles"
 import { normalizeBadgeFont } from "./badge-svg-shared"
 import { ARTWORK_HEIGHT_FACTOR, artworkAssetSet, normalizeQualityTier, knockoutColumnWidth, knockoutLogoGeometry, tierAssetColumnWidth, widePlateGeometry, DOLBY_PLATE_GLYPH_FACTOR, AV_PLATE_GLYPH_INSET_FACTOR, avMarkCapHeight, QUALITY_TIER_ICON_FILLS, tierAssetPlateGeometry, AV_COMBO_SHORT_LABEL, COLOR_MARK_GLYPH, COLOR_MARK_PLATE_BG, COLOR_MARK_PLATE_STROKE, GRADIENT_TIER_INK, avMarkGroupInkBox, avMarkInkBox, avPlateGlyphBox, gradientMarkStops, qualityBadgeIconPath, qualityIconReferenceWidth, qualityMarkAccent, type AvMarkInkBox, PREMIUM_COMBO_ACCENT, PREMIUM_PLATE_BG, PREMIUM_PLATE_STROKE, premiumAccentHex } from "./quality-badge-styles"
@@ -788,6 +789,12 @@ export async function renderQualityBadgeGroup(
   const isStripStyle = qualityBadgeStyle === "strip"
   const isStrip = isMergedQualityStrip(qualityBadgeStyle, groupLayout)
   const isRowLayout = groupLayout === "row"
+  // Gerarchia/Filetto: solo testo, disposizione propria (`qgl` e `qfr` non
+  // cambiano la griglia).
+  const listStyle = isQualityListStyle(qualityBadgeStyle) ? qualityBadgeStyle : null
+  const listSide = groupSide === "left" ? "left" : "right"
+  const buildListMark = (label: string, isTier = false): BadgeSvgSpec =>
+    buildQualityListSvg(label, markFs, listStyle!, isTier, !!topLight, listSide)
   // Larghezza UNICA dei marchi A/V, derivata dal badge 4K dello stile attivo
   // (mai dall'aspect del singolo logo). Include il font perché i tag testuali
   // (standard/knockout/mono) cambiano larghezza con la font. Per `color`/
@@ -869,6 +876,9 @@ export async function renderQualityBadgeGroup(
     // ricetta condivisa di tier/età/marchi A/V).
     if (isOutline) {
       return Math.max(1, buildAgeEmphasisSvg("4K", markFs, "outline", !!topLight, markFont).w - TOP_SHADOW_PAD * 2)
+    }
+    if (listStyle) {
+      return Math.max(1, buildListMark("4K", true).w - TOP_SHADOW_PAD * 2)
     }
     if (isEditorial) {
       return Math.max(1, buildEditorialMarkSvg("4K", markFs).w - TOP_SHADOW_PAD * 2)
@@ -1035,6 +1045,7 @@ export async function renderQualityBadgeGroup(
     // Text styles: Dolby marks show the Dolby logo in the style's own frame/ink.
     const dolby = (spec: BadgeSvgSpec): Promise<BadgeSvgSpec> =>
       isDolbyIconPath(iconPath) ? withDolbyLogo(spec, iconPath, isEditorial ? DOLBY_LOGO_UNFRAMED_W : markRefWidth, markFs) : Promise.resolve(spec)
+    if (listStyle) return buildListMark(QUALITY_LIST_DOLBY_LABELS[mark.id] ?? novaLabel)
     if (isStripStyle) {
       // Placca scura singola condivisa: un marchio A/V per placca (nessun
       // artwork per formato, l'etichetta breve è il glifo).
@@ -1090,7 +1101,7 @@ export async function renderQualityBadgeGroup(
   // mono asset — the renderer must never mix the two materials.
   // Knockout has no icon asset (qualityBadgeIconPath stays null by design):
   // it renders its own tag below and never falls back to the standard pill.
-  const qualityIconPath = !hasQuality || isKnockout || isMono || isNova || isOutline || isStripStyle || isEditorial ? null : qualityBadgeIconPath(qualityBadgeStyle, qualityText)
+  const qualityIconPath = !hasQuality || isKnockout || isMono || isNova || isOutline || isStripStyle || isEditorial || listStyle ? null : qualityBadgeIconPath(qualityBadgeStyle, qualityText)
   // Nothing painted at all (no quality, no age): legacy path, no format work.
   // (With a quality, the tier ALWAYS renders: icon or text pill.)
   if (!hasQuality && ageText === "") return null
@@ -1153,7 +1164,7 @@ export async function renderQualityBadgeGroup(
 
   const hasDV = validFormats.includes("dv")
   const hasAtmos = validFormats.includes("atmos")
-  let useCombo = hasDV && hasAtmos && !isArtwork
+  let useCombo = hasDV && hasAtmos && !isArtwork && listStyle !== "filetto"
   let comboIcon: BadgeSvgSpec | null = null
   if (useCombo) {
     // Premium/color: single Dolby accent/glyph on the uniform plate (one
@@ -1239,6 +1250,7 @@ export async function renderQualityBadgeGroup(
     if (effAgeStyle === "mono" || effAgeStyle === "color" || effAgeStyle === "premium" || effAgeStyle === "nova" || effAgeStyle === "outline") {
       return buildAgeEmphasisSvg(ageText, markFs, effAgeStyle, !!topLight, markFont, columnW)
     }
+    if (listStyle) return buildListMark(ageText)
     if (isNaked) {
       // Naked full group: the default age pill loses its satin plate too,
       // reusing the SAME naked builder as the tier (identical box/geometry,
@@ -1276,7 +1288,9 @@ export async function renderQualityBadgeGroup(
 
   let resBadge: BadgeSvgSpec | null = null
   if (hasQuality) {
-    if (isStripStyle) {
+    if (listStyle) {
+      resBadge = buildListMark(qualityText, true)
+    } else if (isStripStyle) {
       // Placca scura singola (stesso materiale della strip merged): l'etichetta
       // reale del tier, un marchio per placca.
       resBadge = buildStripMark(qualityText, tierTargetW)
@@ -1426,7 +1440,10 @@ export async function renderQualityBadgeGroup(
   // Spacing of the naked group follows the same enlargement as its marks, so
   // the pitch stays ONE uniform optical gap at the larger size (5→6 at
   // pw=380). Every other style reads `gap`.
-  const groupGap = isNaked ? Math.max(gap, Math.round(gap * NAKED_GROUP_SCALE)) : gap
+  const groupGap = isNaked ? Math.max(gap, Math.round(gap * NAKED_GROUP_SCALE)) : listStyle === "filetto" ? 0 : gap
+  const rowGap = listStyle === "filetto" ? 0 : gap
+  // Spazio fra marchi sulla stessa riga (solo `gerarchia` ne affianca).
+  const itemGap = listStyle === "gerarchia" ? Math.round(9 * pw / 380) : groupGap
   // Group layout, fixed paint order (quality tier, age certification, every
   // verified format — Dolby like any other format):
   // - `stacked` (default, historic): single vertical column, one badge per
@@ -1442,7 +1459,7 @@ export async function renderQualityBadgeGroup(
   const visWidths = allBadges.map((b) => Math.max(1, b.w - TOP_SHADOW_PAD * 2))
   const visHeights = allBadges.map((b) => Math.max(1, b.h - TOP_SHADOW_PAD * 2))
   let perRow = isRowLayout ? QUALITY_GROUP_ROW_MAX_ITEMS : 1
-  if (frameTarget && frameTarget.w > 0 && frameTarget.h > 0) {
+  if (!listStyle && frameTarget && frameTarget.w > 0 && frameTarget.h > 0) {
     // Colonne scelte dalla cornice: vince la griglia che, riempiendo la
     // cornice, rende i marchi più grandi (parità → meno colonne).
     let bestScale = 0
@@ -1463,13 +1480,25 @@ export async function renderQualityBadgeGroup(
     }
   }
   const rowIndexes: number[][] = []
-  for (let i = 0; i < allBadges.length; i += perRow) {
+  if (listStyle === "gerarchia") {
+    // Righe fisse: tier, poi età e formati (max 3), poi Dolby.
+    const isDolby = (id: string) => id === BADGE_ITEM_QUALITY_COMBO || id === qualityFormatItemId("dv") || id === qualityFormatItemId("atmos")
+    const all = identified.map((_, i) => i)
+    const tier = all.filter((i) => identified[i].id === BADGE_ITEM_QUALITY_TIER)
+    const dolbyRow = all.filter((i) => isDolby(identified[i].id))
+    const rest = all.filter((i) => !tier.includes(i) && !dolbyRow.includes(i))
+    if (tier.length) rowIndexes.push(tier)
+    for (let i = 0; i < rest.length; i += 3) rowIndexes.push(rest.slice(i, i + 3))
+    if (dolbyRow.length) rowIndexes.push(dolbyRow)
+  } else if (listStyle === "filetto") {
+    for (let i = 0; i < allBadges.length; i++) rowIndexes.push([i])
+  } else for (let i = 0; i < allBadges.length; i += perRow) {
     const row: number[] = []
     for (let j = i; j < Math.min(i + perRow, allBadges.length); j++) row.push(j)
     rowIndexes.push(row)
   }
   const rowWidths = rowIndexes.map((row) =>
-    row.reduce((sum, idx) => sum + visWidths[idx], 0) + groupGap * (row.length - 1),
+    row.reduce((sum, idx) => sum + visWidths[idx], 0) + itemGap * (row.length - 1),
   )
   const rowHeights = rowIndexes.map((row) => Math.max(...row.map((idx) => visHeights[idx])))
   // -------------------------------------------------------------------
@@ -1515,7 +1544,7 @@ export async function renderQualityBadgeGroup(
   const totalW = maxVisW + TOP_SHADOW_PAD * 2
   // Wider logo plates: lines hug the poster edge the group sits on (right by
   // default). `color`/`premium` only as a column, their rows stay centred.
-  const edgeAligned = isKnockout || ((isColor || isPremium) && perRow === 1)
+  const edgeAligned = listStyle != null || isKnockout || ((isColor || isPremium) && perRow === 1)
   const alignFactor = !edgeAligned || groupSide === "center" ? 0.5 : groupSide === "right" ? 1 : 0
   if (edgeAligned) homeFrameLeft = Math.round((totalW - homeFrameW) * alignFactor)
   const totalVisH = (nakedStack
@@ -1551,9 +1580,9 @@ export async function renderQualityBadgeGroup(
       }
       const homeT = homeTransform(identified[i].id)
       boxes[i] = homeT ? applyBadgeItemTransform(homeReference(allBadges[i]), homeT) : auto
-      curVisLeft += visWidths[i] + groupGap
+      curVisLeft += visWidths[i] + itemGap
     }
-    if (!nakedStack) curVisTop += rowH + gap
+    if (!nakedStack) curVisTop += rowH + rowGap
   }
   // A HOME box that leaves the automatic frame is DETACHED (own bitmap, like an
   // identity correction) instead of growing the canvas: the group anchor and the

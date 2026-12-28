@@ -576,6 +576,8 @@
   "ui.qbsStrip": "ストリップ",
   "ui.qbsArtwork": "Artwork",
   "ui.qbsNaked": "ピルなし",
+  "ui.qbsGerarchia": "階層",
+  "ui.qbsFiletto": "罫線",
   "ui.selectedCount": "{count}件を選択",
   "ui.bsDefault": "デフォルト",
   "ui.cleanSelected": "クリーンを選択",

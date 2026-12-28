@@ -576,6 +576,8 @@
   "ui.qbsStrip": "Pasek",
   "ui.qbsArtwork": "Artwork",
   "ui.qbsNaked": "Bez pigułki",
+  "ui.qbsGerarchia": "Hierarchia",
+  "ui.qbsFiletto": "Linia",
   "ui.selectedCount": "wybrano: {count}",
   "ui.bsDefault": "Domyślny",
   "ui.cleanSelected": "Wyczyść wybrane",

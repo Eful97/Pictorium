@@ -590,6 +590,8 @@
   "ui.qbsStrip": "Jalur",
   "ui.qbsArtwork": "Karya seni",
   "ui.qbsNaked": "Tanpa pil",
+  "ui.qbsGerarchia": "Hierarki",
+  "ui.qbsFiletto": "Garisan",
   "ui.selectedCount": "{count} dipilih",
   "ui.bsDefault": "Lalai",
   "ui.cleanSelected": "Bersihkan yang dipilih",

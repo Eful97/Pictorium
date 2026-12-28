@@ -160,6 +160,11 @@ export const DEFAULT_RANKING_BADGE_STYLE: RankingBadgeStyle = "default"
  * existing icon path (polarity ink, no frame/plate). An explicit non-standard
  * `agebs` still wins and keeps its own material; `naked` is NOT an
  * `AGE_BADGE_STYLES` value, so no `agebs=naked` exists).
+ * `gerarchia` (big tier with rule under it, small text lines) and `filetto`
+ * (text column with a thin rule on the poster side) are plate-less text styles
+ * (`badge-svg/quality-list.ts`) with their own fixed rows: `qgl`/`qfr` do not
+ * change their grid.
+ *
  * Additive: never replaces an existing style, no format/asset of its own.
  * Chain like the other styles: `qbs` query > per-title mapping >
  * config token > server defaults.
@@ -182,7 +187,7 @@ export const DEFAULT_RANKING_BADGE_STYLE: RankingBadgeStyle = "default"
  * It reuses the shared notch skin/materials of genre/rank/extra. `qgl=row` and
  * `strip` degrade to a column for rendering only; saved values are untouched.
  */
-export const QUALITY_BADGE_STYLES = ["standard", "mono", "color", "knockout", "premium", "nova", "gradient", "outline", "strip", "naked", "editoriale", "artwork", "cinema", "notch-crema", "notch-vetro", "notch-inchiostro", "notch-sfumato"] as const
+export const QUALITY_BADGE_STYLES = ["standard", "mono", "color", "knockout", "premium", "nova", "gradient", "outline", "strip", "naked", "editoriale", "gerarchia", "filetto", "artwork", "cinema", "notch-crema", "notch-vetro", "notch-inchiostro", "notch-sfumato"] as const
 export type QualityBadgeStyle = (typeof QUALITY_BADGE_STYLES)[number]
 
 export const DEFAULT_QUALITY_BADGE_STYLE: QualityBadgeStyle = "standard"

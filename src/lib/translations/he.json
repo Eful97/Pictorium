@@ -576,6 +576,8 @@
   "ui.qbsStrip": "רצועה",
   "ui.qbsArtwork": "Artwork",
   "ui.qbsNaked": "ללא כמוסה",
+  "ui.qbsGerarchia": "היררכיה",
+  "ui.qbsFiletto": "קו",
   "ui.selectedCount": "{count} נבחרו",
   "ui.bsDefault": "ברירת מחדל",
   "ui.cleanSelected": "ניקוי הנבחרים",

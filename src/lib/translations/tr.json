@@ -576,6 +576,8 @@
   "ui.qbsStrip": "Şerit",
   "ui.qbsArtwork": "Artwork",
   "ui.qbsNaked": "Hapsız",
+  "ui.qbsGerarchia": "Hiyerarşi",
+  "ui.qbsFiletto": "Çizgi",
   "ui.selectedCount": "{count} seçildi",
   "ui.bsDefault": "Varsayılan",
   "ui.cleanSelected": "Seçilileri temizle",

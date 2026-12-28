@@ -576,6 +576,8 @@
   "ui.qbsStrip": "Strip",
   "ui.qbsArtwork": "Artwork",
   "ui.qbsNaked": "Geen pil",
+  "ui.qbsGerarchia": "Hiërarchie",
+  "ui.qbsFiletto": "Lijn",
   "ui.selectedCount": "{count} geselecteerd",
   "ui.bsDefault": "Standaard",
   "ui.cleanSelected": "Geselecteerde opschonen",
