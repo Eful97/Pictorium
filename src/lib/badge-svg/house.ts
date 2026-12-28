@@ -233,39 +233,39 @@ export function buildNetflixRankBadgeSVG(rank: number, pw: number, topLight: boo
   const hasSub = subLabel.length > 0
   // An explicit empty label hides the subtitle while preserving the full ribbon.
   const h = Math.round(w * (hasSub || label === "" ? 1.65 : 1.35))
-  const slant = Math.round(w * 0.12)
-  const topFs = Math.round(w * 0.25)
+  const slant = Math.round(w * 0.066)
   const isDoubleDigit = rank >= 10
-  const rankFs = Math.round(w * (isDoubleDigit ? 0.48 : 0.54))
-  const rankLetterSpacing = isDoubleDigit ? "-1" : "0"
+  const rankFs = Math.round(w * (isDoubleDigit ? 0.585 : 0.68))
+  const topFs = Math.round(w * 0.16)
   const padRight = Math.round(fs * 0.4)
   const padBottom = Math.round(fs * 0.4)
   const totalW = w + padRight
   const totalH = h + padBottom
 
   const ribbonMidX = w / 2
-  const ribbonVNotchY = Math.round(h * 0.90)
+  const ribbonVNotchY = Math.round(h * 0.91)
 
-  // Sottotitolo sotto il numero: calcolato sulla larghezza reale del trapezio alla base
-  // (w - slant) con margine di sicurezza interno (0.82) per evitare qualsiasi sbordatura.
-  let subFs = Math.round(w * 0.19)
-  if (hasSub) {
-    const maxSubW = Math.round((w - slant) * 0.82)
-    const subW = estimateTextWidth(subLabel, subFs, opts?.font)
-    if (subW > maxSubW) {
-      subFs = Math.max(Math.round(subFs * maxSubW / subW), 8)
-    }
-  }
+  // Periodo in maiuscoletto spaziato. Gli script non latini (arabo, ebraico, CJK)
+  // restano senza tracking: spezzerebbe la legatura dei glifi.
+  const caption = subLabel.toUpperCase()
+  const tracked = /^[\u0000-\u024F]*$/.test(caption)
+  const spacingFor = (size: number) => (tracked ? Math.max(Math.round(size * 0.16), 1) : 0)
+  // Larghezza reale del trapezio alla base (w - slant) con margine di sicurezza.
+  // La stima è tarata su testo misto: il maiuscolo è più largo di circa il 24%.
+  const baseSubFs = Math.round(w * 0.15)
+  const maxSubW = Math.round((w - slant) * 0.74)
+  const widthOf = (line: string) => estimateTextWidth(line, baseSubFs, opts?.font) * 1.24 + spacingFor(baseSubFs) * line.length
+  // Etichette lunghe ("Questa settimana"): due righe invece di un corpo illeggibile.
+  const cut = caption.lastIndexOf(" ")
+  const captionLines = cut > 0 && widthOf(caption) > maxSubW * 1.2
+    ? [caption.slice(0, cut), caption.slice(cut + 1)]
+    : [caption]
+  const widest = Math.max(...captionLines.map(widthOf))
+  const subFs = widest > maxSubW ? Math.max(Math.floor(baseSubFs * maxSubW / widest), 8) : baseSubFs
 
-  // TOP, numero e sottotitolo impilati
-  const topY = Math.round(h * (hasSub ? 0.20 : label === "" ? 0.30 : 0.26))
-  const textGap = hasSub ? Math.round(Math.min(topFs, subFs) * 0.25) : 0
-  const rankY = hasSub
-    ? topY + Math.round(topFs / 2) + textGap + Math.round(rankFs / 2)
-    : Math.round(h * 0.60)
-  const subY = hasSub
-    ? Math.round((rankY + Math.round(rankFs / 2) + ribbonVNotchY) / 2)
-    : 0
+  const topY = Math.round(h * (hasSub ? 0.145 : label === "" ? 0.19 : 0.175))
+  const rankY = Math.round(h * (hasSub ? 0.42 : label === "" ? 0.50 : 0.54))
+  const subY = Math.round(h * 0.74)
 
   const isColored = !!(accentColor && accentColor !== "#555555")
   const fill = isColored ? accentColor : "url(#nrg)"
@@ -273,10 +273,6 @@ export function buildNetflixRankBadgeSVG(rank: number, pw: number, topLight: boo
     ? textColorForBg(accentColor)
     : (topLight ? "rgba(255,255,255,0.80)" : "rgba(0,0,0,0.80)")
   const textColor = opts?.textColor ?? recipeText
-  const ribbonStroke = isColored
-    ? (textColor === "#ffffff" ? "rgba(255,255,255,0.25)" : "rgba(0,0,0,0.18)")
-    : (topLight ? "rgba(0,0,0,0.12)" : "rgba(255,255,255,0.22)")
-  const textFilter = isColored && textColor !== "#ffffff" ? "" : 'filter="url(#textShadow)"'
 
   // Nastro top-left (side="left", default): ancorato al bordo sinistro del poster,
   // lato sinistro dritto e destro inclinato. Modalità Stremio (side="right"): nastro
@@ -286,30 +282,38 @@ export function buildNetflixRankBadgeSVG(rank: number, pw: number, topLight: boo
   const pathD = isRight
     ? `M ${totalW} 0 L ${padRight} 0 L ${padRight + slant} ${h} L ${totalW - ribbonMidX} ${ribbonVNotchY} L ${totalW} ${h} Z`
     : `M 0 0 L ${w} 0 L ${w - slant} ${h} L ${ribbonMidX} ${ribbonVNotchY} L 0 ${h} Z`
-  const highlightX1 = isRight ? padRight : 0
-  const highlightX2 = isRight ? totalW : w
+  // Filo interno: segue la sagoma a distanza costante, aperto verso l'alto.
+  const inset = Math.round(w * 0.057)
+  const x0 = isRight ? padRight : 0
+  const leftTop = x0 + inset
+  const rightTop = x0 + w - inset
+  const leftBottom = leftTop + (isRight ? slant : 0)
+  const rightBottom = rightTop - (isRight ? 0 : slant)
+  const innerBottom = h - Math.round(w * 0.1)
+  const innerD = `M ${leftTop} -2 L ${leftBottom} ${innerBottom} L ${x0 + ribbonMidX} ${ribbonVNotchY - inset} L ${rightBottom} ${innerBottom} L ${rightTop} -2`
   const textX = isRight ? totalW - ribbonMidX : ribbonMidX
   const shadowDx = isRight ? -1 : 1
 
-  const subEl = hasSub
-    ? `<text x="${textX}" y="${subY}" fill="${textColor}" font-family="${fontFamilyFor(subLabel, opts?.font)}" font-weight="700" font-size="${subFs}" text-anchor="middle" dominant-baseline="central"${textFilter ? ` ${textFilter}` : ""}>${escSvg(subLabel)}</text>`
-    : ""
+  // Il letter-spacing aggiunge spazio anche dopo l'ultimo glifo: mezzo passo
+  // a destra ricentra la scritta.
+  const textEl = (value: string, y: number, size: number, weight: number, spacing: number, opacity = 1) =>
+    `<text x="${textX + spacing / 2}" y="${y}" fill="${textColor}"${opacity < 1 ? ` fill-opacity="${opacity}"` : ""} font-family="${fontFamilyFor(value, opts?.font)}" font-weight="${weight}" font-size="${size}" text-anchor="middle" dominant-baseline="central"${spacing ? ` letter-spacing="${spacing}"` : ""}>${escSvg(value)}</text>`
 
-  const gradDef = isColored ? "" : `<linearGradient id="nrg" x1="0" y1="0" x2="0" y2="1">${satinPillStops(topLight)}</linearGradient>`
+  const gradDef = isColored
+    ? `<linearGradient id="nrd" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#ffffff" stop-opacity="0.10"/><stop offset="100%" stop-color="#000000" stop-opacity="0.18"/></linearGradient>`
+    : `<linearGradient id="nrg" x1="0" y1="0" x2="0" y2="1">${satinPillStops(topLight)}</linearGradient>`
 
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${totalW}" height="${totalH}" viewBox="0 0 ${totalW} ${totalH}">
     <defs>
       ${gradDef}
-      ${badgeDropShadow("shadow3D", shadowDx)}
-      <filter id="textShadow" x="-30%" y="-30%" width="160%" height="160%">
-        <feDropShadow dx="${shadowDx > 0 ? 0 : -1.5}" dy="1.5" stdDeviation="1" flood-color="#000000" flood-opacity="0.65"/>
-      </filter>
+      <filter id="shadow3D" x="-30%" y="-20%" width="170%" height="150%"><feDropShadow dx="${shadowDx}" dy="2" stdDeviation="4" flood-color="#000000" flood-opacity="0.4"/></filter>
     </defs>
-    <path d="${pathD}" fill="${fill}" stroke="${ribbonStroke}" stroke-width="1" filter="url(#shadow3D)"/>
-    <line x1="${highlightX1}" y1="1" x2="${highlightX2}" y2="1" stroke="rgba(255,255,255,0.4)" stroke-width="1.2"/>
-    <text x="${textX}" y="${topY}" fill="${textColor}" font-family="${fontFamilyFor("TOP", opts?.font)}" font-weight="800" font-size="${topFs}" text-anchor="middle" dominant-baseline="central" letter-spacing="1"${textFilter ? ` ${textFilter}` : ""}>TOP</text>
-    <text x="${textX}" y="${rankY}" fill="${textColor}" font-family="${fontFamilyFor(String(rank), opts?.font)}" font-weight="900" font-size="${rankFs}" text-anchor="middle" dominant-baseline="central" letter-spacing="${rankLetterSpacing}"${textFilter ? ` ${textFilter}` : ""}>${rank}</text>
-    ${subEl}
+    <path d="${pathD}" fill="${fill}" filter="url(#shadow3D)"/>
+    ${isColored ? `<path d="${pathD}" fill="url(#nrd)"/>` : ""}
+    <path d="${innerD}" fill="none" stroke="${textColor}" stroke-opacity="${isColored ? 0.35 : 0.18}" stroke-width="${Math.max(Math.round(w * 0.011), 1)}"/>
+    ${textEl("TOP", topY, topFs, 800, spacingFor(topFs) + 1)}
+    ${textEl(String(rank), rankY, rankFs, 900, -Math.round(w * 0.02))}
+    ${hasSub ? captionLines.map((line, i) => textEl(line, subY + Math.round((i - (captionLines.length - 1) / 2) * subFs * 1.2), subFs, 700, spacingFor(subFs), isColored ? 1 : 0.85)).join("") : ""}
   </svg>`
   return { svg, w: totalW, h: totalH }
 }

@@ -84,7 +84,7 @@ describe("ranking ribbon labels", () => {
         // Contenuto verificato sul builder sincrono (stessa ricetta).
         const { svg } = buildHouseRankingSvg({ rank: 3, label: "Oggi", pw: 380, style })
         expect(svg).toContain(">TOP<")
-        expect(svg).toContain(">Oggi<")
+        expect(svg).toContain(">OGGI<")
         expect(svg).not.toContain(">Film<")
       }
     }
@@ -97,7 +97,7 @@ describe("ranking ribbon labels", () => {
     expect(badge!.png).not.toEqual(plain!.png)
     const { svg } = buildHouseRankingSvg({ rank: 1, label: "Oggi", pw: 380, style: "netflix", isAnime: true })
     expect(svg).toContain(">TOP<")
-    expect(svg).toContain(">Oggi<")
+    expect(svg).toContain(">OGGI<")
     expect(svg).not.toContain(">Anime<")
   })
 
@@ -537,7 +537,7 @@ describe("buildRankingBadgeSVG", () => {
     const { svg, h } = buildNetflixRankBadgeSVG(4, 1000, false, "left", false, "Oggi")
     expect(svg).toContain(">TOP</text>")
     expect(svg).toContain(">4</text>")
-    expect(svg).toContain(">Oggi</text>")
+    expect(svg).toContain(">OGGI</text>")
     // Nastro esteso (h × 1.65): il testo ha bisogno di spazio
     const fs = Math.round(Math.max(24 * 1.15 * 1.10 * 1000 / 380, 16))
     const w = Math.round(fs * 2.65)
@@ -547,7 +547,7 @@ describe("buildRankingBadgeSVG", () => {
 
   it("stays compact without label and not anime", () => {
     const { svg, h } = buildNetflixRankBadgeSVG(4, 1000, false)
-    expect(svg).not.toContain(">anime</text>")
+    expect(svg).not.toContain(">ANIME</text>")
     const fs = Math.round(Math.max(24 * 1.15 * 1.10 * 1000 / 380, 16))
     const w = Math.round(fs * 2.65)
     expect(h).toBe(Math.round(w * 1.35) + Math.round(fs * 0.4))
@@ -555,21 +555,21 @@ describe("buildRankingBadgeSVG", () => {
 
   it("keeps the anime sub-label 'anime' (legacy behavior)", () => {
     const { svg } = buildNetflixRankBadgeSVG(4, 1000, false, "left", true)
-    expect(svg).toContain(">anime</text>")
+    expect(svg).toContain(">ANIME</text>")
     expect(svg).toContain(">TOP</text>")
     expect(svg).toContain(">4</text>")
   })
 
   it("auto-fits a long label under the number", () => {
     const { svg } = buildNetflixRankBadgeSVG(4, 1000, false, "left", false, "Supercalifragilistichespiralidoso")
-    expect(svg).toContain(">Supercalifragilistichespiralidoso</text>")
+    expect(svg).toContain(">SUPERCALIFRAGILISTICHESPIRALIDOSO</text>")
   })
 
   it("constrains sub-labels across languages to prevent ribbon overflow", () => {
     const labels = ["Película", "Serie", "Film", "Series", "Série", "Serie de TV", "Série de TV", "TV series", "סרט", "סדרה"]
     for (const label of labels) {
       const { svg, w } = buildNetflixRankBadgeSVG(1, 500, false, "left", false, label)
-      expect(svg).toContain(`>${label}</text>`)
+      for (const word of label.toUpperCase().split(" ")) expect(svg).toContain(word)
       expect(w).toBeGreaterThan(95)
     }
   })
