@@ -309,8 +309,8 @@ const tourStartStepped = wizardChecklistFor !== null && wizardChecklistFor.userI
       {!(view === "edit" && selected) && <DesktopCommunityLinks inner={view !== "edit"} />}
 
       {/* Desktop page navigation — centered island (labels from lg) */}
-      <nav aria-label={t("ui.mainNav")} className="hidden md:flex absolute top-4 left-1/2 -translate-x-1/2 z-20" data-testid="desktop-page-nav">
-        <div ref={desktopPill.ref} className="relative flex items-center gap-0.5 xl:gap-4">
+      <nav aria-label={t("ui.mainNav")} className="hidden md:flex w-max absolute top-4 left-1/2 -translate-x-1/2 z-20" data-testid="desktop-page-nav">
+        <div ref={desktopPill.ref} className="relative flex items-center gap-0.5 xl:gap-2">
               {desktopPill.pill}
               {/* Cataloghi Button */}
               <button
