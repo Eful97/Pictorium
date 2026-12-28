@@ -1,12 +1,12 @@
 "use client"
 
 import React, { useRef, useState } from "react"
-import { X, Plus, Check, AlertCircle, Film, Tv } from "lucide-react"
+import { Plus, AlertCircle, Film, Tv } from "lucide-react"
 import { usePSelector } from "@/lib/context"
 import { useT } from "@/lib/contexts/TranslationContext"
 import { normalizeManifestUrl } from "@/lib/stremio-addon"
 import { userFetch } from "@/lib/http"
-import { useOutsideDismiss } from "@/lib/useOutsideDismiss"
+import { PanelFooter, PanelHeader, studioField, studioLabel, studioSubmit } from "@/components/studio-ui"
 
 interface AddonManifestCatalog {
   id: string
@@ -35,23 +35,6 @@ export function AddonCatalogModal({ isOpen, onClose }: { isOpen: boolean; onClos
   const urlRef = useRef("")
   const loadSeqRef = useRef(0)
   const abortRef = useRef<AbortController | null>(null)
-  const popoverRef = useRef<HTMLDivElement>(null)
-
-  React.useEffect(() => {
-    if (!isOpen) return
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose()
-    }
-    window.addEventListener("keydown", handleKeyDown)
-    return () => window.removeEventListener("keydown", handleKeyDown)
-  }, [isOpen, onClose])
-
-  useOutsideDismiss({
-    active: isOpen,
-    ref: popoverRef,
-    onDismiss: onClose,
-    delayMs: 50,
-  })
 
   if (!isOpen) return null
 
@@ -224,21 +207,11 @@ export function AddonCatalogModal({ isOpen, onClose }: { isOpen: boolean; onClos
   }
 
   return (
-    <div
-      ref={popoverRef}
-      className="fixed inset-x-3 top-[8dvh] max-h-[84dvh] overflow-y-auto sm:absolute sm:inset-x-auto sm:right-0 sm:top-full sm:mt-2 sm:max-h-none sm:overflow-hidden sm:w-[420px] sm:max-w-[calc(100vw-2rem)] z-50 bg-surface/95 backdrop-blur-xl border border-white/10 rounded-2xl shadow-2xl animate-scale-in"
-      onClick={(e) => e.stopPropagation()}
-    >
-      <div className="flex items-center justify-between px-4 py-3 border-b border-white/10 bg-surface2/40">
-        <h3 className="text-xs font-bold text-foreground">{t("ui.addonMode")}</h3>
-        <button type="button" onClick={onClose} aria-label={t("ui.close")} className="p-1 rounded-lg text-muted hover:text-white hover:bg-white/5 transition-colors">
-          <X className="w-3.5 h-3.5" />
-        </button>
-      </div>
-      <form onSubmit={loadManifest} className="p-4 space-y-3">
-        <p className="text-[10px] text-zinc-400 leading-relaxed">{t("ui.addonLimit")}</p>
+    <div>
+      <PanelHeader title={t("ui.addonMode")} sub={t("ui.addonLimit")} />
+      <form onSubmit={loadManifest} className="space-y-4">
         <div>
-          <label className="block text-[11px] font-semibold text-zinc-300 mb-1">{t("ui.addonUrlLabel")}</label>
+          <label className={studioLabel}>{t("ui.addonUrlLabel")}</label>
           <div className="flex gap-2">
             <input
               type="text"
@@ -247,81 +220,72 @@ export function AddonCatalogModal({ isOpen, onClose }: { isOpen: boolean; onClos
               onChange={(e) => handleUrlChange(e.target.value)}
               // Machine-readable manifest URL: always LTR even under RTL document.
               dir="ltr"
-              className="flex-1 px-3 py-2 bg-surface2 border border-white/10 rounded-xl text-xs text-foreground placeholder-zinc-500 focus:outline-none focus:border-accent-orange transition-colors"
+              className={`${studioField} flex-1 min-w-0 py-3.5`}
               required
               autoFocus
             />
             <button
               type="submit"
               disabled={loading}
-              className="shrink-0 px-3 py-2 rounded-xl bg-surface2 border border-white/10 text-xs font-semibold text-zinc-200 hover:text-white disabled:opacity-50"
+              className="shrink-0 px-5 rounded-xl bg-surface2 border border-white/10 text-sm font-semibold text-zinc-200 hover:text-white disabled:opacity-50"
             >
               {loading ? t("ui.addonLoading") : t("ui.addonLoad")}
             </button>
           </div>
         </div>
         {error && (
-          <div className="flex items-center gap-2 p-2 rounded-xl bg-red-500/10 border border-red-500/20 text-red-400 text-[11px]">
+          <div className="flex items-center gap-2 p-2 rounded-xl bg-red-500/10 border border-red-500/20 text-red-400 text-xs">
             <AlertCircle className="w-3.5 h-3.5 shrink-0" />
             <span>{error}</span>
           </div>
         )}
         {catalogs.length > 0 && (
           <div className="space-y-2">
-            <p className="text-[11px] font-semibold text-zinc-300">{t("ui.addonSelect")}</p>
-            <p className="text-[10px] text-zinc-400 leading-relaxed">{t("ui.addonSourceNote")}</p>
-            <div className="max-h-56 overflow-y-auto space-y-1.5">
+            <p className="text-xs font-semibold text-zinc-300">{t("ui.addonSelect")}</p>
+            <p className="text-[11px] text-zinc-400 leading-relaxed">{t("ui.addonSourceNote")}</p>
+            <div className="rounded-2xl border border-white/10 divide-y divide-white/10 overflow-hidden">
               {catalogs.map((c) => {
                 const key = `${c.type}:${c.id}`
                 const checked = selected.has(key)
                 return (
                   <label
                     key={key}
-                    className={`flex items-start gap-2 p-2 rounded-xl border text-left ${c.incompatible ? "opacity-60 bg-white/[0.02] border-white/5" : checked ? "bg-accent-orange/10 border-accent-orange/30" : "bg-surface2/60 border-white/10"}`}
+                    className={`flex items-start gap-3 px-3 py-2.5 text-start ${c.incompatible ? "opacity-60" : checked ? "bg-accent-orange/10 cursor-pointer" : "cursor-pointer hover:bg-white/5"}`}
                   >
                     <input
                       type="checkbox"
                       checked={checked}
                       disabled={!!c.incompatible}
                       onChange={() => toggle(key)}
-                      className="mt-0.5"
+                      className="mt-0.5 w-4 h-4 accent-orange-500 shrink-0"
                     />
                     <span className="flex-1 min-w-0">
-                      <span className="flex items-center gap-1.5 text-xs font-semibold text-foreground">
+                      <span className="flex items-center gap-1.5 text-sm font-semibold text-foreground">
                         {c.type === "series" ? <Tv className="w-3 h-3" /> : <Film className="w-3 h-3" />}
                         <span className="truncate">{c.name}</span>
                       </span>
-                      <span className="block text-[10px] text-zinc-400 truncate">
+                      <span className="block text-[11px] text-zinc-400 truncate">
                         {c.type} · {c.id} · {(c.extra || []).map((e) => e.name + (e.isRequired ? "*" : "")).join(", ") || "—"}
                       </span>
                       {previews[key] && previews[key].length > 0 && (
-                        <span className="block text-[10px] text-zinc-500 truncate">
+                        <span className="block text-[11px] text-zinc-500 truncate">
                           {previews[key].join(", ")}
                         </span>
                       )}
-                      {c.incompatible && <span className="block text-[10px] text-red-400">{t("ui.addonErrIncompatible")}</span>}
+                      {c.incompatible && <span className="block text-[11px] text-red-400">{t("ui.addonErrIncompatible")}</span>}
                     </span>
-                    {checked && !c.incompatible && <Check className="w-3.5 h-3.5 text-accent-orange shrink-0 mt-0.5" />}
                   </label>
                 )
               })}
             </div>
-            <p className="text-[10px] text-zinc-500">{t("ui.addonProprietaryNote")}</p>
+            <p className="text-[11px] text-zinc-500">{t("ui.addonProprietaryNote")}</p>
           </div>
         )}
-        <div className="flex items-center justify-end gap-2 pt-2 border-t border-white/10">
-          <button type="button" onClick={onClose} className="px-3 py-1.5 rounded-xl text-[11px] font-medium text-muted hover:text-white transition-colors">
-            {t("ui.cancel")}
+        <PanelFooter>
+          <button type="button" onClick={save} disabled={saving || selected.size === 0} className={studioSubmit}>
+            <Plus className="w-4 h-4" /> {t("ui.addCatalogBtn")}
           </button>
-          <button
-            type="button"
-            onClick={save}
-            disabled={saving || selected.size === 0}
-            className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-accent-orange text-white text-[11px] font-semibold hover:bg-accent-orange/90 active:scale-95 transition shadow-md disabled:opacity-50"
-          >
-            <Plus className="w-3 h-3" /> {t("ui.addCatalogBtn")}
-          </button>
-        </div>
+        </PanelFooter>
       </form>
     </div>
   )

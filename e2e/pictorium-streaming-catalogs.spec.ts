@@ -487,7 +487,17 @@ function providerGroup(dialog: ReturnType<Page["getByTestId"]>, serviceName: str
 }
 
 function providerToggle(group: ReturnType<ReturnType<Page["getByTestId"]>["getByRole"]>, serviceName: string) {
-  return group.getByRole("checkbox", { name: new RegExp(`^${escRegExp(serviceName)} · `) })
+  return group.getByRole("button", { name: new RegExp(`^${escRegExp(serviceName)}`) })
+}
+
+// Country and source are native menus.
+async function pickCountry(dialog: ReturnType<Page["getByTestId"]>, name: RegExp) {
+  const value = await dialog.getByRole("option", { name }).getAttribute("value")
+  await dialog.getByRole("combobox", { name: "Paese" }).selectOption(value!)
+}
+
+async function pickSource(dialog: ReturnType<Page["getByTestId"]>, label: string) {
+  await dialog.getByRole("combobox", { name: "Fonte" }).selectOption({ label })
 }
 
 function choiceBox(group: ReturnType<ReturnType<Page["getByTestId"]>["getByRole"]>, nameRe: RegExp) {
@@ -620,23 +630,19 @@ test("add flow offers Global first and batch-adds film+series lists", async ({ p
   await openAddDialog(page)
   const dialog = page.getByTestId("streaming-catalog-dialog")
   // Source policy first step (accessible group from ui.streamPickSource).
-  await expect(
-    dialog.getByRole("group", { name: "Fonte" }).getByRole("button", { name: "Automatica" }),
-  ).toBeVisible()
-  // Country step: Global ("Classifica globale" via ui.regionGlobal) first,
+  await expect(dialog.getByRole("combobox", { name: "Fonte" })).toHaveValue("auto")
+  // Country menu: Global ("Classifica globale" via ui.regionGlobal) first,
   // then localized alphabetical.
-  const countryGroup = dialog.getByRole("group", { name: "Paese" })
-  const countryButtons = countryGroup.getByRole("button")
-  await expect(countryButtons.first()).toBeVisible()
-  await expect(countryButtons.first()).toHaveText(/Classifica globale/)
-  // H2: the USA provider row is an accessible group; its toggle checks both
-  // visible choices (Film + Serie TV).
-  await countryButtons.filter({ hasText: /Stati Uniti/ }).click()
+  const countrySelect = dialog.getByRole("combobox", { name: "Paese" })
+  await expect(countrySelect.locator("option:not([disabled])").first()).toHaveText(/Classifica globale/)
+  // H2: the USA provider row is an accessible group; its name toggles both
+  // lists (Film + Serie TV).
+  await pickCountry(dialog, /Stati Uniti/)
   const huluGroup = providerGroup(dialog, "Hulu")
   await expect(huluGroup, "H2 provider group Hulu").toBeVisible()
   await expect(choiceBox(huluGroup, /^Top 10 · FlixPatrol — Film$/)).toBeVisible()
   await expect(choiceBox(huluGroup, /^Top 10 · FlixPatrol — Serie TV$/)).toBeVisible()
-  await providerToggle(huluGroup, "Hulu").check()
+  await providerToggle(huluGroup, "Hulu").click()
   await agreeLegacyConsent(dialog)
   const addButton = dialog.getByRole("button", { name: /Aggiungi \(\d+\)/ })
   await expect(addButton).toHaveText(/Aggiungi \(2\)/)
@@ -716,14 +722,11 @@ test("strict source modes never leak the other policy", async ({ page }) => {
   await openAddDialog(page)
   const dialog = page.getByTestId("streaming-catalog-dialog")
   // Strict FP: hulu is offered, the Rai variant keeps its exact variant id.
-  await dialog.getByRole("button", { name: "Solo FlixPatrol" }).click()
-  await expect(
-    dialog.getByRole("group", { name: "Paese" }).getByRole("button", { name: /Stati Uniti/ }),
-  ).toBeVisible()
-  await dialog.getByRole("group", { name: "Paese" }).getByRole("button", { name: /Stati Uniti/ }).click()
+  await pickSource(dialog, "Solo FlixPatrol")
+  await pickCountry(dialog, /Stati Uniti/)
   const huluGroup = providerGroup(dialog, "Hulu")
   await expect(huluGroup).toBeVisible()
-  await providerToggle(huluGroup, "Hulu").check()
+  await providerToggle(huluGroup, "Hulu").click()
   await agreeLegacyConsent(dialog)
   await dialog.getByRole("button", { name: /Aggiungi \(\d+\)/ }).click()
   await expect(curatedCard(page, "Hulu Series One", "Serie TV")).toBeVisible({ timeout: 20_000 })
@@ -733,15 +736,12 @@ test("strict source modes never leak the other policy", async ({ page }) => {
   // Strict JW: only verified own-brand pairs, never an FP id; Hulu (outside
   // the JW matrix) has NO group at all.
   await openAddDialog(page)
-  await dialog.getByRole("button", { name: "Solo JustWatch" }).click()
-  await expect(
-    dialog.getByRole("group", { name: "Paese" }).getByRole("button", { name: /Italia/ }),
-  ).toBeVisible()
-  await dialog.getByRole("group", { name: "Paese" }).getByRole("button", { name: /Italia/ }).click()
+  await pickSource(dialog, "Solo JustWatch")
+  await pickCountry(dialog, /Italia/)
   await expect(providerGroup(dialog, "Hulu")).toHaveCount(0)
   const netflixGroup = providerGroup(dialog, "Netflix")
   await expect(netflixGroup).toBeVisible()
-  await providerToggle(netflixGroup, "Netflix").check()
+  await providerToggle(netflixGroup, "Netflix").click()
   await dialog.getByRole("button", { name: /Aggiungi \(\d+\)/ }).click()
   // New cards fetch their pinned browse lazily on intersection (never
   // preload): scroll the fresh lists into view before asserting their
@@ -784,8 +784,8 @@ test("provider matrix keeps exact identities and never splits overall-only", asy
   const dialog = page.getByTestId("streaming-catalog-dialog")
   // Hulu USA: exact generic identities, US chart slug + region (never Italy).
   await openAddDialog(page)
-  await dialog.getByRole("group", { name: "Paese" }).getByRole("button", { name: /Stati Uniti/ }).click()
-  await providerToggle(providerGroup(dialog, "Hulu"), "Hulu").check()
+  await pickCountry(dialog, /Stati Uniti/)
+  await providerToggle(providerGroup(dialog, "Hulu"), "Hulu").click()
   await agreeLegacyConsent(dialog)
   await dialog.getByRole("button", { name: /Aggiungi \(\d+\)/ }).click()
   await expect(curatedCard(page, "Hulu Film One", "Film")).toBeVisible({ timeout: 20_000 })
@@ -798,7 +798,7 @@ test("provider matrix keeps exact identities and never splits overall-only", asy
   // Rai Italy series is variant-only: the emitted id is the exact variant,
   // never a fictitious base; the choice badge names the real "it" feed.
   await openAddDialog(page)
-  await dialog.getByRole("group", { name: "Paese" }).getByRole("button", { name: /Italia/ }).click()
+  await pickCountry(dialog, /Italia/)
   const raiGroup = providerGroup(dialog, "Rai")
   await expect(raiGroup).toBeVisible()
   await expect(choiceBox(raiGroup, /Serie TV.*Italian/)).toBeVisible()
@@ -814,7 +814,7 @@ test("provider matrix keeps exact identities and never splits overall-only", asy
   // Crunchyroll: split sides honestly fall back to JW while the real FP
   // overall chart serves `all` — three choices, each with its own badge.
   await openAddDialog(page)
-  await dialog.getByRole("group", { name: "Paese" }).getByRole("button", { name: /Italia/ }).click()
+  await pickCountry(dialog, /Italia/)
   const crunchyGroup = providerGroup(dialog, "Crunchyroll")
   await expect(choiceBox(crunchyGroup, /^Top 10 · JustWatch — Film$/)).toBeVisible()
   await expect(choiceBox(crunchyGroup, /^Top 10 · JustWatch — Serie TV$/)).toBeVisible()
@@ -833,10 +833,7 @@ test("provider matrix keeps exact identities and never splits overall-only", asy
   expect(record.catalogs.some((c) => c.includes("crunchyroll--italy--series"))).toBe(false)
   // WOW Germany present under Germania (localized alphabetical slot).
   await openAddDialog(page)
-  await expect(
-    dialog.getByRole("group", { name: "Paese" }).getByRole("button", { name: /Germania/ }),
-  ).toBeVisible()
-  await dialog.getByRole("group", { name: "Paese" }).getByRole("button", { name: /Germania/ }).click()
+  await pickCountry(dialog, /Germania/)
   await choiceBox(providerGroup(dialog, "WOW"), /^Top 10 · FlixPatrol — Film$/).check()
   await dialog.getByRole("button", { name: /Aggiungi \(\d+\)/ }).click()
   await scrollNewCardIntoView(page)
@@ -851,10 +848,10 @@ test("provider matrix keeps exact identities and never splits overall-only", asy
   // Legacy-identical Prime IT carries the verified JW split (no FP chart):
   // offered with the JW label, derived id stays legacy byte-identical.
   await openAddDialog(page)
-  await dialog.getByRole("group", { name: "Paese" }).getByRole("button", { name: /Italia/ }).click()
+  await pickCountry(dialog, /Italia/)
   const primeGroup = providerGroup(dialog, "Prime Video")
   await expect(choiceBox(primeGroup, /^Top 10 · JustWatch — Film$/)).toBeVisible()
-  await providerToggle(primeGroup, "Prime Video").check()
+  await providerToggle(primeGroup, "Prime Video").click()
   await dialog.getByRole("button", { name: /Aggiungi \(\d+\)/ }).click()
   await scrollNewCardIntoView(page)
   await expect
@@ -869,8 +866,8 @@ test("provider matrix keeps exact identities and never splits overall-only", asy
   expect(record.catalogs.some((c) => c.includes("prime--italy"))).toBe(false)
   // Legacy-identical Netflix IT keeps byte-identical legacy ids (no --auto).
   await openAddDialog(page)
-  await dialog.getByRole("group", { name: "Paese" }).getByRole("button", { name: /Italia/ }).click()
-  await providerToggle(providerGroup(dialog, "Netflix"), "Netflix").check()
+  await pickCountry(dialog, /Italia/)
+  await providerToggle(providerGroup(dialog, "Netflix"), "Netflix").click()
   await dialog.getByRole("button", { name: /Aggiungi \(\d+\)/ }).click()
   await scrollNewCardIntoView(page)
   await expect
@@ -950,8 +947,8 @@ async function awaitAddHulu(page: Page) {
   await openCatalogs(page)
   await openAddDialog(page)
   const dialog = page.getByTestId("streaming-catalog-dialog")
-  await dialog.getByRole("group", { name: "Paese" }).getByRole("button", { name: /Stati Uniti/ }).click()
-  await providerToggle(providerGroup(dialog, "Hulu"), "Hulu").check()
+  await pickCountry(dialog, /Stati Uniti/)
+  await providerToggle(providerGroup(dialog, "Hulu"), "Hulu").click()
   await agreeLegacyConsent(dialog)
   await dialog.getByRole("button", { name: /Aggiungi \(\d+\)/ }).click()
 }
@@ -990,7 +987,7 @@ test("paired lists sit side by side, trash is per-list, mixed keeps type", async
   // Mixed `all` list for the type check (Crunchyroll IT overall-only).
   await openAddDialog(page)
   const dialog = page.getByTestId("streaming-catalog-dialog")
-  await dialog.getByRole("group", { name: "Paese" }).getByRole("button", { name: /Italia/ }).click()
+  await pickCountry(dialog, /Italia/)
   await choiceBox(providerGroup(dialog, "Crunchyroll"), /^Top 10 · FlixPatrol — Film & Serie TV$/).check()
   await dialog.getByRole("button", { name: /Aggiungi \(\d+\)/ }).click()
   await scrollNewCardIntoView(page)
@@ -1091,8 +1088,8 @@ test("general JustWatch rows disclose honestly and reset spares streaming", asyn
   // Add one streaming list for the reset-spares-streaming check below.
   await openAddDialog(page)
   const dialog = page.getByTestId("streaming-catalog-dialog")
-  await dialog.getByRole("group", { name: "Paese" }).getByRole("button", { name: /Stati Uniti/ }).click()
-  await providerToggle(providerGroup(dialog, "Hulu"), "Hulu").check()
+  await pickCountry(dialog, /Stati Uniti/)
+  await providerToggle(providerGroup(dialog, "Hulu"), "Hulu").click()
   await agreeLegacyConsent(dialog)
   await dialog.getByRole("button", { name: /Aggiungi \(\d+\)/ }).click()
   await expect(curatedCard(page, "Hulu Series One", "Serie TV")).toBeVisible({ timeout: 20_000 })
@@ -1141,8 +1138,8 @@ test("legacy untouched without consent; hide is not remove; manifest stable", as
   // checkbox must exist, never conditionally skipped).
   await openAddDialog(page)
   const dialog = page.getByTestId("streaming-catalog-dialog")
-  await dialog.getByRole("group", { name: "Paese" }).getByRole("button", { name: /Stati Uniti/ }).click()
-  await providerToggle(providerGroup(dialog, "Hulu"), "Hulu").check()
+  await pickCountry(dialog, /Stati Uniti/)
+  await providerToggle(providerGroup(dialog, "Hulu"), "Hulu").click()
   const consent = dialog.getByRole("checkbox", { name: /Ho capito/ })
   await expect(consent, "legacy-to-curated consent gate").toBeVisible()
   await consent.check()
@@ -1150,7 +1147,7 @@ test("legacy untouched without consent; hide is not remove; manifest stable", as
   // Second pair (Rai IT variant) to prove sibling/country/source/variant
   // preservation through the manager operations below.
   await openAddDialog(page)
-  await dialog.getByRole("group", { name: "Paese" }).getByRole("button", { name: /Italia/ }).click()
+  await pickCountry(dialog, /Italia/)
   await choiceBox(providerGroup(dialog, "Rai"), /Serie TV.*Italian/).check()
   await dialog.getByRole("button", { name: /Aggiungi \(\d+\)/ }).click()
   let selections = entriesOf(await readSelections(page))
@@ -1288,7 +1285,7 @@ test("mixed provider-specific sections batch-add exactly", async ({ page }) => {
   await openCatalogs(page)
   await openAddDialog(page)
   const dialog = page.getByTestId("streaming-catalog-dialog")
-  await dialog.getByRole("group", { name: "Paese" }).getByRole("button", { name: /Italia/ }).click()
+  await pickCountry(dialog, /Italia/)
   // H2: per-provider independent sections — Paramount Mista only.
   const paramount = providerGroup(dialog, "Paramount+")
   await expect(paramount, "H2 provider group Paramount+").toBeVisible()
@@ -1405,9 +1402,9 @@ test("rai base film and variant serie pair visually with distinct data", async (
   await openCatalogs(page)
   await openAddDialog(page)
   const dialog = page.getByTestId("streaming-catalog-dialog")
-  await dialog.getByRole("group", { name: "Paese" }).getByRole("button", { name: /Italia/ }).click()
+  await pickCountry(dialog, /Italia/)
   // One provider toggle checks BOTH the base Film and the variant Serie.
-  await providerToggle(providerGroup(dialog, "Rai"), "Rai").check()
+  await providerToggle(providerGroup(dialog, "Rai"), "Rai").click()
   await agreeLegacyConsent(dialog)
   await expect(dialog.getByRole("button", { name: /Aggiungi \(\d+\)/ })).toHaveText(/Aggiungi \(2\)/)
   await dialog.getByRole("button", { name: /Aggiungi \(\d+\)/ }).click()

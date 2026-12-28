@@ -104,6 +104,12 @@ describe("CatalogSourceBadge", () => {
   })
 })
 
+/** Country menu: picks the option whose visible label matches. */
+async function pickCountry(name: RegExp) {
+  const option = (await screen.findByRole("option", { name })) as HTMLOptionElement
+  fireEvent.change(option.closest("select")!, { target: { value: option.value } })
+}
+
 describe("StreamingCatalogDialog", () => {
   function openDialog(props: Partial<React.ComponentProps<typeof StreamingCatalogDialog>> = {}) {
     const onAddBatch = vi.fn((_entries: GenericAddEntry[]): BatchAddResult => ({ status: "added", added: 1, merged: 0, duplicates: 0, selections: [] }))
@@ -125,9 +131,9 @@ describe("StreamingCatalogDialog", () => {
     fetchMock.mockResolvedValueOnce(new Response(JSON.stringify(availabilityBody)))
     const { onAddBatch, onClose } = openDialog()
     // Source step (automatic by default): pick the country covered by the index.
-    fireEvent.click(await screen.findByRole("button", { name: /Italia/ }))
+    await pickCountry(/Italia/)
     // Providers for Italy: Netflix + NOW offered; the variant-only Rai row too.
-    fireEvent.click(await screen.findByRole("checkbox", { name: /Netflix/ }))
+    fireEvent.click(await screen.findByRole("button", { name: /^Netflix/ }))
     // Add carries one grouped entry (movies+series sections merged, auto source).
     fireEvent.click(screen.getByRole("button", { name: /ui\.streamAddCount/ }))
     await waitFor(() => expect(onAddBatch).toHaveBeenCalledTimes(1))
@@ -137,49 +143,35 @@ describe("StreamingCatalogDialog", () => {
     expect(onClose).toHaveBeenCalled()
   })
 
-  it("selects all / deselects all and counts what the batch actually adds", async () => {
-    fetchMock.mockResolvedValueOnce(new Response(JSON.stringify(availabilityBody)))
-    openDialog()
-    fireEvent.click(await screen.findByRole("button", { name: /Italia/ }))
-    fireEvent.click(screen.getByRole("button", { name: "ui.selectAll" }))
-    // 3 offered rows for Italy (Netflix, NOW, Rai) × their sections.
-    expect(await screen.findByText("ui.streamSelectedCount")).toBeTruthy()
-    fireEvent.click(screen.getByRole("button", { name: "ui.deselect" }))
-    const add = screen.getByRole("button", { name: /ui\.streamAddCount/ })
-    expect(add).toBeDisabled()
-  })
-
   it("never offers unavailable pairs and surfaces overall-only as Mista", async () => {
     fetchMock.mockResolvedValueOnce(new Response(JSON.stringify(availabilityBody)))
     openDialog()
-    fireEvent.click(await screen.findByRole("button", { name: /Stati Uniti/ }))
+    await pickCountry(/Stati Uniti/)
     // NOW+US is unavailable in every section: NOW is not offered for the USA.
-    expect(screen.queryByRole("checkbox", { name: /NOW/ })).toBeNull()
+    expect(screen.queryByRole("group", { name: /NOW/ })).toBeNull()
     // Hulu USA series is offered with the honest FP label.
-    expect(await screen.findByText("Top 10 · FlixPatrol — Serie TV")).toBeTruthy()
+    expect(await screen.findByRole("checkbox", { name: "Top 10 · FlixPatrol — Serie TV" })).toBeTruthy()
   })
 
   it("overall-only pairs stay selectable as Mista with an honest capability note", async () => {
     fetchMock.mockResolvedValueOnce(new Response(JSON.stringify(availabilityBody)))
     openDialog()
-    fireEvent.click(await screen.findByRole("button", { name: /Canada/ }))
-    // Mixed list offered (never a movies/series split)…
-    expect(await screen.findByRole("checkbox", { name: /Crave/ })).toBeTruthy()
-    // …and the Mista section filter keeps it eligible.
-    fireEvent.click(screen.getByLabelText("ui.streamSectionMixed"))
-    fireEvent.click(screen.getByLabelText("ui.streamSectionMixed"))
-    expect(screen.getByRole("checkbox", { name: /Crave/ })).toBeTruthy()
+    await pickCountry(/Canada/)
+    // Mixed list offered (never a movies/series split).
+    expect((await screen.findAllByRole("checkbox")).length).toBeGreaterThan(0)
+    expect(within(screen.getByRole("group", { name: /Crave/ })).getAllByRole("checkbox")).toHaveLength(1)
   })
 
   it("strict JustWatch source carries only JW-eligible IDS (no FP auto promises)", async () => {
     fetchMock.mockImplementation(async () => new Response(JSON.stringify(availabilityBody)))
     openDialog()
-    fireEvent.click(await screen.findByRole("button", { name: "ui.streamSourceOnlyJw" }))
+    const jwOption = await screen.findByRole("option", { name: "ui.streamSourceOnlyJw" })
+    fireEvent.change(jwOption.closest("select")!, { target: { value: "justwatch" } })
     await waitFor(() => expect(fetchMock).toHaveBeenCalledWith(expect.stringContaining("source=justwatch"), expect.anything()))
-    fireEvent.click(await screen.findByRole("button", { name: /Stati Uniti/ }))
+    await pickCountry(/Stati Uniti/)
     // Prime USA rows are JW-eligible; the FP-only Hulu row keeps its FP label
     // (strict modes never substitute silently).
-    expect(await screen.findByText("Top 10 · JustWatch — Film")).toBeTruthy()
+    expect(await screen.findByRole("checkbox", { name: "Top 10 · JustWatch — Film" })).toBeTruthy()
   })
 
   it("legacy spaces require explicit curated-mode consent before Add", async () => {
@@ -189,8 +181,8 @@ describe("StreamingCatalogDialog", () => {
     renderWithCtx(
       <StreamingCatalogDialog isOpen onClose={onClose} existing={[]} isLegacy onAddBatch={onAddBatch} />,
     )
-    fireEvent.click(await screen.findByRole("button", { name: /Italia/ }))
-    fireEvent.click(await screen.findByRole("checkbox", { name: /Netflix/ }))
+    await pickCountry(/Italia/)
+    fireEvent.click(await screen.findByRole("button", { name: /^Netflix/ }))
     const add = screen.getByRole("button", { name: /ui\.streamAddCount/ })
     expect(add).toBeDisabled()
     expect(screen.getByText("ui.streamLegacyTitle")).toBeTruthy()
@@ -208,8 +200,8 @@ describe("StreamingCatalogDialog", () => {
     renderWithCtx(
       <StreamingCatalogDialog isOpen onClose={onClose} existing={[]} isLegacy={false} onAddBatch={onAddBatch} />,
     )
-    fireEvent.click(await screen.findByRole("button", { name: /Italia/ }))
-    fireEvent.click(await screen.findByRole("checkbox", { name: /Netflix/ }))
+    await pickCountry(/Italia/)
+    fireEvent.click(await screen.findByRole("button", { name: /^Netflix/ }))
     fireEvent.click(screen.getByRole("button", { name: /ui\.streamAddCount/ }))
     await waitFor(() => expect(onAddBatch).toHaveBeenCalled())
     expect(await screen.findByRole("alert")).toBeTruthy()
@@ -223,7 +215,7 @@ describe("StreamingCatalogDialog", () => {
     expect(screen.getByText("ui.streamCoverageError")).toBeTruthy()
     fetchMock.mockResolvedValueOnce(new Response(JSON.stringify(availabilityBody)))
     fireEvent.click(screen.getByRole("button", { name: "ui.retry" }))
-    expect(await screen.findByRole("button", { name: "ui.streamSourceAuto" })).toBeTruthy()
+    expect(await screen.findByRole("option", { name: "ui.streamSourceAuto" })).toBeTruthy()
   })
 
   describe("per-provider independent section choice", () => {
@@ -251,7 +243,7 @@ describe("StreamingCatalogDialog", () => {
       renderWithCtx(
         <StreamingCatalogDialog isOpen onClose={onClose} existing={[]} isLegacy={false} onAddBatch={onAddBatch} />,
       )
-      fireEvent.click(await screen.findByRole("button", { name: /Italia/ }))
+      await pickCountry(/Italia/)
       return { onAddBatch, onClose }
     }
 
@@ -304,15 +296,15 @@ describe("StreamingCatalogDialog", () => {
           onAddBatch={onAddBatch}
         />,
       )
-      fireEvent.click(await screen.findByRole("button", { name: /Italia/ }))
+      await pickCountry(/Italia/)
       // Provider toggle checks both Netflix sections, nothing else.
-      fireEvent.click(screen.getByRole("checkbox", { name: /Netflix/ }))
+      fireEvent.click(screen.getByRole("button", { name: /^Netflix/ }))
       const netflix = screen.getByRole("group", { name: "Netflix" })
       expect(within(netflix).getByRole("checkbox", { name: /Film/ })).toBeChecked()
       expect(within(netflix).getByRole("checkbox", { name: /Serie/ })).toBeChecked()
       expect(within(screen.getByRole("group", { name: "Paramount+" })).getByRole("checkbox", { name: /Film|Serie|Mista/ })).not.toBeChecked()
       // Selecting ONLY the already-imported Paramount mixed disables Add.
-      fireEvent.click(screen.getByRole("checkbox", { name: /Netflix/ }))
+      fireEvent.click(screen.getByRole("button", { name: /^Netflix/ }))
       fireEvent.click(within(screen.getByRole("group", { name: "Paramount+" })).getByRole("checkbox", { name: /Film|Serie|Mista/ }))
       expect(screen.getByRole("button", { name: /ui\.streamAddCount/ })).toBeDisabled()
     })
@@ -699,10 +691,10 @@ describe("StreamingCatalogDialog country picker (localized, global first)", () =
     renderWithCtx(
       <StreamingCatalogDialog isOpen onClose={vi.fn()} existing={[]} isLegacy={false} onAddBatch={vi.fn()} />,
     )
-    const group = await screen.findByRole("group", { name: "ui.streamPickCountry" })
-    const buttons = Array.from(group.querySelectorAll("button"))
-    expect(buttons.length).toBeGreaterThanOrEqual(4)
-    const names = buttons.map((b) => b.textContent ?? "")
+    await screen.findByRole("option", { name: /Italia/ })
+    const select = screen.getByRole("combobox", { name: "ui.streamPickCountry" })
+    const names = Array.from(select.querySelectorAll("option:not([disabled])"), (o) => o.textContent ?? "")
+    expect(names.length).toBeGreaterThanOrEqual(4)
     // 🌐 Global first (translated caller label), then Italian alphabetical.
     expect(names[0]).toContain("🌐")
     expect(names.slice(1)).toEqual([...names.slice(1)].sort((a, b) => a.localeCompare(b, "it")))

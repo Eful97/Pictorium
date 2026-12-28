@@ -1,8 +1,7 @@
 "use client"
 
 import { useState } from "react"
-import { X, Plus } from "lucide-react"
-import { Modal } from "@/components/ui/Modal"
+import { Plus } from "lucide-react"
 import { useT } from "@/lib/contexts/TranslationContext"
 import {
   JW_DYNAMIC_GENRES,
@@ -11,6 +10,7 @@ import {
   type JWDynamicKind,
 } from "@/lib/catalog-provider-detect"
 import { REGIONS, regionName } from "@/lib/regions"
+import { PanelFooter, PanelHeader, studioField, studioLabel, studioPill, studioSubmit } from "@/components/studio-ui"
 import type { CustomCatalogConfig } from "@/lib/types"
 
 interface JwDynamicCatalogDialogProps {
@@ -25,13 +25,6 @@ interface JwDynamicCatalogDialogProps {
 
 interface Planned { kind: JWDynamicKind; type: "movie" | "series"; genre?: string }
 
-const chip = (on: boolean) =>
-  `px-3 py-2 rounded-xl border text-xs font-semibold transition active:scale-95 ${
-    on
-      ? "bg-accent-orange/15 border-accent-orange/40 text-foreground"
-      : "bg-surface2/60 border-white/10 text-zinc-300 hover:border-white/20"
-  }`
-
 function toggle<T>(set: ReadonlySet<T>, value: T): Set<T> {
   const next = new Set(set)
   if (next.has(value)) next.delete(value)
@@ -45,6 +38,8 @@ export function JwDynamicCatalogDialog({ isOpen, onClose, defaultCountry, existi
   const [types, setTypes] = useState<ReadonlySet<"movie" | "series">>(new Set(["movie", "series"]))
   const [country, setCountry] = useState(REGIONS.some((r) => r.code === defaultCountry) ? defaultCountry : "IT")
   const [genres, setGenres] = useState<ReadonlySet<string>>(new Set())
+
+  if (!isOpen) return null
 
   const region = REGIONS.find((r) => r.code === country)
   const genreNeeded = kinds.has("genre")
@@ -78,115 +73,63 @@ export function JwDynamicCatalogDialog({ isOpen, onClose, defaultCountry, existi
   }
 
   return (
-    <Modal
-      isOpen={isOpen}
-      onClose={onClose}
-      labelledBy="jwdyn-dialog-title"
-      describedBy="jwdyn-dialog-desc"
-      testId="jw-dynamic-dialog"
-      className="!max-w-xl max-h-[90dvh] flex flex-col overflow-hidden"
-    >
-      <div className="flex items-center justify-between mb-1">
-        <h3 id="jwdyn-dialog-title" className="text-sm font-bold text-foreground">{t("ui.jwDynAdd")}</h3>
-        <button
-          type="button"
-          onClick={onClose}
-          aria-label={t("ui.close")}
-          className="p-1.5 rounded-xl text-muted hover:text-white hover:bg-white/5 transition-colors"
-        >
-          <X className="w-4 h-4" />
-        </button>
-      </div>
-      <p id="jwdyn-dialog-desc" className="text-[11px] text-muted mb-4">{t("ui.jwDynDesc")}</p>
+    <div data-testid="jw-dynamic-dialog">
+      <PanelHeader title={t("ui.jwDynAdd")} sub={t("ui.jwDynDesc")} />
 
-      <div className="space-y-4 min-h-0 flex-1 overflow-y-auto scrollbar-thin pr-0.5">
-        <div role="group" aria-label={t("ui.jwDynKindsLabel")}>
-          <p className="text-xs font-semibold text-zinc-300 mb-2">{t("ui.jwDynKindsLabel")}</p>
-          <div className="flex flex-wrap gap-1.5">
-            {JW_DYNAMIC_KINDS.map((kind) => (
-              <button
-                key={kind}
-                type="button"
-                aria-pressed={kinds.has(kind)}
-                onClick={() => setKinds((prev) => toggle(prev, kind))}
-                className={chip(kinds.has(kind))}
-              >
-                {t(`ui.jwDynKind_${kind}`)}
-              </button>
-            ))}
-          </div>
-        </div>
-
-        {genreNeeded && (
-          <div role="group" aria-label={t("ui.jwDynGenresLabel")}>
-            <p className="text-xs font-semibold text-zinc-300 mb-2">{t("ui.jwDynGenresLabel")}</p>
-            <div className="flex flex-wrap gap-1.5">
-              {JW_DYNAMIC_GENRES.map((genre) => (
-                <button
-                  key={genre}
-                  type="button"
-                  aria-pressed={genres.has(genre)}
-                  onClick={() => setGenres((prev) => toggle(prev, genre))}
-                  className={chip(genres.has(genre))}
-                >
-                  {t(`ui.jwGenre_${genre}`)}
-                </button>
-              ))}
-            </div>
-          </div>
-        )}
-
-        <div role="group" aria-label={t("ui.jwDynTypeLabel")}>
-          <p className="text-xs font-semibold text-zinc-300 mb-2">{t("ui.jwDynTypeLabel")}</p>
-          <div className="flex gap-1.5">
-            {(["movie", "series"] as const).map((type) => (
-              <button
-                key={type}
-                type="button"
-                aria-pressed={types.has(type)}
-                onClick={() => setTypes((prev) => toggle(prev, type))}
-                className={chip(types.has(type))}
-              >
-                {t(type === "movie" ? "ui.jwDynMovieName" : "ui.jwDynSeriesName")}
-              </button>
-            ))}
-          </div>
-        </div>
-
+      <div className="space-y-4">
         <div>
-          <label htmlFor="jwdyn-country" className="block text-xs font-semibold text-zinc-300 mb-2">{t("ui.jwDynCountry")}</label>
-          <select
-            id="jwdyn-country"
-            value={country}
-            onChange={(e) => setCountry(e.target.value)}
-            className="w-full sm:w-64 px-3 py-2 rounded-xl bg-surface2/60 border border-white/10 text-xs text-zinc-200"
-          >
+          <label htmlFor="jwdyn-country" className={studioLabel}>{t("ui.jwDynCountry")}</label>
+          <select id="jwdyn-country" value={country} onChange={(e) => setCountry(e.target.value)} className={`${studioField} sm:max-w-sm`}>
             {REGIONS.map((r) => (
               <option key={r.code} value={r.code}>{`${r.flag} ${regionName(r, lang)}`}</option>
             ))}
           </select>
         </div>
 
-        <div className="flex items-center justify-end gap-2 pt-1">
-          <button
-            type="button"
-            onClick={onClose}
-            className="px-4 py-2 rounded-xl bg-white/5 border border-white/10 text-zinc-300 text-xs font-semibold hover:bg-white/10 hover:text-white transition"
-          >
-            {t("ui.cancel")}
-          </button>
-          <button
-            type="button"
-            onClick={handleAdd}
-            disabled={!canAdd}
-            title={canAdd ? undefined : t("ui.jwDynNeedPick")}
-            className="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-accent-orange text-white text-xs font-semibold hover:bg-accent-orange/90 active:scale-95 transition shadow-md disabled:opacity-40 disabled:active:scale-100"
-          >
-            <Plus className="w-3.5 h-3.5" />
+        <div className="rounded-2xl border border-white/10 divide-y divide-white/10">
+          <div role="group" aria-label={t("ui.jwDynTypeLabel")} className="p-3">
+            <p className={studioLabel}>{t("ui.jwDynTypeLabel")}</p>
+            <div className="flex flex-wrap gap-1.5">
+              {(["movie", "series"] as const).map((type) => (
+                <button key={type} type="button" aria-pressed={types.has(type)} onClick={() => setTypes((prev) => toggle(prev, type))} className={studioPill(types.has(type))}>
+                  {t(type === "movie" ? "ui.jwDynMovieName" : "ui.jwDynSeriesName")}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div role="group" aria-label={t("ui.jwDynKindsLabel")} className="p-3">
+            <p className={studioLabel}>{t("ui.jwDynKindsLabel")}</p>
+            <div className="flex flex-wrap gap-1.5">
+              {JW_DYNAMIC_KINDS.map((kind) => (
+                <button key={kind} type="button" aria-pressed={kinds.has(kind)} onClick={() => setKinds((prev) => toggle(prev, kind))} className={studioPill(kinds.has(kind))}>
+                  {t(`ui.jwDynKind_${kind}`)}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {genreNeeded && (
+            <div role="group" aria-label={t("ui.jwDynGenresLabel")} className="p-3">
+              <p className={studioLabel}>{t("ui.jwDynGenresLabel")}</p>
+              <div className="flex flex-wrap gap-1.5">
+                {JW_DYNAMIC_GENRES.map((genre) => (
+                  <button key={genre} type="button" aria-pressed={genres.has(genre)} onClick={() => setGenres((prev) => toggle(prev, genre))} className={studioPill(genres.has(genre))}>
+                    {t(`ui.jwGenre_${genre}`)}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+        </div>
+
+        <PanelFooter info={canAdd ? null : <span className="text-muted font-normal">{t("ui.jwDynNeedPick")}</span>}>
+          <button type="button" onClick={handleAdd} disabled={!canAdd} className={studioSubmit}>
+            <Plus className="w-4 h-4" />
             {t("ui.streamAddCount", { count: fresh.length })}
           </button>
-        </div>
+        </PanelFooter>
       </div>
-    </Modal>
+    </div>
   )
 }
