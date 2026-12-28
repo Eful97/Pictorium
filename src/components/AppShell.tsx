@@ -327,7 +327,7 @@ const tourStartStepped = wizardChecklistFor !== null && wizardChecklistFor.userI
                     : "text-zinc-300 hover:text-foreground"
                 }`}
               >
-                <Library className="w-3.5 h-3.5 text-accent-orange xl:hidden" />
+                <Library className="w-3.5 h-3.5 text-foreground" aria-hidden="true" />
                 <span className="hidden xl:inline">{t("ui.catalogs") || "Cataloghi"}</span>
               </button>
 
@@ -346,7 +346,7 @@ const tourStartStepped = wizardChecklistFor !== null && wizardChecklistFor.userI
                     : "text-zinc-300 hover:text-foreground"
                 }`}
               >
-                <Images className="w-3.5 h-3.5 text-accent-orange xl:hidden" />
+                <Images className="w-3.5 h-3.5 text-foreground" aria-hidden="true" />
                 <span className="hidden xl:inline">{t("ui.myPostersBtn") || "I Miei Poster"}</span>
                 {" "}
                 <span className="text-[9px] font-mono px-1 py-0.5 rounded-md bg-white/[0.08] text-zinc-300 border border-white/10">{mappings.length}</span>
@@ -368,7 +368,7 @@ const tourStartStepped = wizardChecklistFor !== null && wizardChecklistFor.userI
                 }`}
                 data-testid="thumbnails-nav-desktop"
               >
-                <Clapperboard className="w-3.5 h-3.5 text-accent-orange xl:hidden" />
+                <Clapperboard className="w-3.5 h-3.5 text-foreground" aria-hidden="true" />
                 <span className="hidden xl:inline">{t("ui.thumbnailsNav")}</span>
                 {" "}
                 <span className="text-[9px] font-mono px-1 py-0.5 rounded-md bg-white/[0.08] text-zinc-300 border border-white/10">
@@ -392,7 +392,7 @@ const tourStartStepped = wizardChecklistFor !== null && wizardChecklistFor.userI
                 }`}
                 data-testid="orderings-nav-desktop"
               >
-                <ListOrdered className="w-3.5 h-3.5 text-accent-orange xl:hidden" />
+                <ListOrdered className="w-3.5 h-3.5 text-foreground" aria-hidden="true" />
                 <span className="hidden xl:inline">{t("ui.orderingsNavFull")}</span>
                 {" "}
                 <span className="text-[9px] font-mono px-1 py-0.5 rounded-md bg-white/[0.08] text-zinc-300 border border-white/10">
@@ -417,7 +417,7 @@ const tourStartStepped = wizardChecklistFor !== null && wizardChecklistFor.userI
                   }`}
                   data-testid="community-nav-desktop"
                 >
-                  <Users className="w-3.5 h-3.5 text-accent-orange xl:hidden" />
+                  <Users className="w-3.5 h-3.5 text-foreground" aria-hidden="true" />
                   <span className="hidden xl:inline">{t("ui.communityNav")}</span>
                 </button>
               )}
