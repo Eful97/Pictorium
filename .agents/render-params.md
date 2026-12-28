@@ -229,6 +229,12 @@ stroke-width disegnato `2`) della ricetta wordmark; sola ombra 3D condivisa
 (`fallbackInk`), mai un colore inventato. L'accento entra dal canale per-banda
 già esistente (`adaptiveAccentHexForBand`, stesso input di `colored`).
 
+Su banda scura i due estremi del gradiente sono schiariti verso il bianco
+(`GENRE_INK_PALE` 0.55) e il voto è scritto in bianco.
+
+`pill` (genere, classifica, extra): su banda scura bianco caldo (`pillStops`),
+testo `PILL_TEXT_INK`, stella `PILL_STAR_INK`; su banda chiara grafite storica.
+
 **Regole stella** (l'unico punto in cui l'`ink` si distingue dagli altri):
 in `ink` la stella NON usa il gradiente oro — su banda scura è l'off-white
 minimale `GENRE_INK_STAR_INK` (`rgba(243,244,246,0.92)`), su banda chiara
@@ -416,6 +422,7 @@ cambia; validazione/hardening/cache derivano dagli enum di `badge-styles.ts`).
 | `stacked` (genere) | solo genere, solo portrait (`bs=stacked`) | `buildGenreStackedSvg`: testo nudo con ombra di `shadow`, canvas a larghezza contenuto (cornice, scala e offset come `shadow`), due righe centrate (genere/anno sopra, ★ voto sotto, passo 1.35 × fs); una sola riga se manca un gruppo; landscape degrada a `shadow` | no |
 | `credits` | genere (`bs=credits`), classifica (`rs=credits`), extra (`xbs=credits`); appeso in coda agli enum | `buildGenreCreditsSvg`: linea piena a tutta larghezza (`CREDITS_RULE_WIDTH_FACTOR` = 0.82 × `pw`, spessore `max(2, 0.14 × fs)`) sopra una riga maiuscola spaziata a sinistra (fs = 0.46 × base, tracking `CREDITS_TRACKING_EM` = 0.24em, font badge utente, peso 500) `ANNO / GENERE / ★ voto` secondo i toggle `bg`/`by`/`br`; testo neutro di polarita (bianco 0.92 / nero 0.85 su banda chiara), ombra `feDropShadow` solo su banda scura; nessuna placca. Pensato con `logoAnchor=bl` + `bottomAnchor=bl` (titoli di coda sotto il logo a sinistra). In alto (rank/extra) `buildCreditsLabelSvg`: stessa riga maiuscola spaziata (fs × 0.62, tracking 0.24em) con la linea accent larga come il testo SOTTO; ancorato come `corner` (`isCornerAnchoredStyle`: alto-sinistra, stesso gap/collisioni). | linea e separatori `/` = accent portato a contrasto leggibile (`accessibleInkHex`, come `ink`; `genreBadgeConsumesAccent`); senza accent valido (assente/`#555555`) inchiostro neutro, mai un colore inventato |
 | `costola` | genere (`bs=costola`), classifica (`rs=costola`), extra (`xbs=costola`); in coda agli enum | `badge-svg/costola.ts`: testi in verticale sul bordo sinistro, senza placca, sempre Oswald (Rubik per ebraico/arabo), inchiostro accent schiarito. Classifica: numero + periodo ruotato, corpo a 24px. Extra: etichetta ruotata + barra accent a filo dell'angolo. Genere portrait: colonna (genere/anno ruotati sopra il voto diritto), altezza dallo spazio sotto il badge superiore (`genreColumnH`, in chiave cache); se manca spazio cade l'anno, poi il secondo genere. Genere landscape: riga sotto il titolo. Col genere `costola` il titolo Auto sta nel riquadro `titleArea` (a destra della colonna o sopra la riga); `banc`, `gsep` e `gstar` sono ignorati. Network Auto va a destra e la qualità Auto scende sotto di lui (non conta come collisione per `bov=hide`). Velatura laterale `getCostolaScrim`. Fresh/Card: `shadow` (genere) e `default` (classifica/extra) | sì |
+| `gigante` / `misura` | genere (`bs`), classifica (`rs`), extra (`xbs`); in coda agli enum | `badge-svg/gigante-misura.ts`: nudi, inchiostro bianco, accent schiarito. `gigante` (Barlow Condensed, `bfont` ignorato): numero grande + filetto + due righe (genere/anno, `TOP 10`/periodo); extra con numero iniziale → stesso blocco, altrimenti parola con trattino. `misura`: riga di testo + barra del voto su 10 (genere), dieci tacche dalla posizione (rank 1–10) o trattino (extra, rank > 10) |
 
 - **`editoriale` esteso**: classifica (`rs`) ed extra (`xbs`) via
   `buildEditorialLabelSvg` (maiuscolo Oswald 600 a fs × 0.72, tracking 0.18em,

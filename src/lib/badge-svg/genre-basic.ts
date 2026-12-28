@@ -2,7 +2,7 @@ import type { BadgeFont } from "../badge-styles"
 import { formatVoteCount } from "../rating-weights"
 import { TYPE_ICON_PATHS, TYPE_ICON_INK_W, type TypeIconKind } from "../type-icon-glyphs"
 import { GENRE_FONT_WEIGHT, GENRE_PILL_PAD_X_FACTOR, GENRE_PILL_PAD_Y_FACTOR, STAR_GRADIENT_DEF, badgeBoxHeight, escSvg, estimateTextWidth, fontFamilyFor, genreBadgeSafePad, textFitAttrs } from "./core"
-import { TOP_SHADOW_FILTER, TOP_SHADOW_PAD, satinPillStops } from "./primitives"
+import { TOP_SHADOW_FILTER, TOP_SHADOW_PAD, pillStops, satinPillStops } from "./primitives"
 
 type GenreBadgeText = {
   readonly genreName: string
@@ -303,7 +303,7 @@ export function buildGenrePillSvg(
   const ox = TOP_SHADOW_PAD
   const oy = TOP_SHADOW_PAD
   const textParts = buildGenreTextFlow({ genreName, genreName2, voteStr, yearStr, fs, centerX: ox + pillW / 2 + textOffsetX, y: oy + pillH / 2, parts, starFill, font })
-  const gradDef = useSatin ? `<linearGradient id="gpg" x1="0" y1="0" x2="0" y2="1">${satinPillStops(topLight)}</linearGradient>` : ""
+  const gradDef = useSatin ? `<linearGradient id="gpg" x1="0" y1="0" x2="0" y2="1">${pillStops(topLight)}</linearGradient>` : ""
   const fill = useSatin ? "url(#gpg)" : bgColor
   const stroke = topLight ? "rgba(0,0,0,0.12)" : "rgba(255,255,255,0.22)"
   const defs = `<defs>${STAR_GRADIENT_DEF}${gradDef}${TOP_SHADOW_FILTER}</defs>`

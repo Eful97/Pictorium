@@ -4,4 +4,4 @@ import type { ExtraBadgeStyle } from "@/lib/badge-styles"
 // EXTRA_BADGE_STYLES order preserved: colored always offered, never gated
 // on the current value — the renderer already handles every entry).
 // Hoisted above the shared cards (same values, same callbacks).
-export const extraOptions: ExtraBadgeStyle[] = ["default", "pill", "corner", "vetro", "bordo", "colored", "tinta", "sfumato", "editoriale", "credits", "costola", "notch-crema", "notch-vetro", "notch-inchiostro", "notch-sfumato"]
+export const extraOptions: ExtraBadgeStyle[] = ["default", "pill", "corner", "vetro", "bordo", "colored", "tinta", "sfumato", "editoriale", "credits", "costola", "gigante", "misura", "notch-crema", "notch-vetro", "notch-inchiostro", "notch-sfumato"]

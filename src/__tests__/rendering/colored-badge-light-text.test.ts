@@ -122,7 +122,7 @@ describe("near-white safeguard and unrelated styles", () => {
       accentColor: "#E67E22",
       bottomLight: false,
     })
-    expect(pill.svg).toContain('fill="rgba(0,0,0,0.88)"')
+    expect(pill.svg).toContain('fill="#17222a"')
     // Ranking default: polar text from topLight.
     const rank = buildHouseRankingSvg({ rank: 3, label: "Oggi", pw: 380, style: "default", accentColor: "#E67E22" })
     expect(rank.svg).toContain('fill="rgba(0,0,0,0.88)"')

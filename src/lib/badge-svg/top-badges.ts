@@ -2,7 +2,7 @@ import type { BadgeFont } from "../badge-styles"
 import { textColorForBg } from "../accent-color"
 import { BADGE_BOX_PAD_X_FACTOR, RANKING_FONT_WEIGHT, badgeBoxHeight, escSvg, estimateTextWidth, fontFamilyFor, normalizeBadgeFont, textFitAttrs } from "./core"
 import { mixHex, usableAccent } from "./genre-styles"
-import { TOP_SHADOW_FILTER, TOP_SHADOW_PAD, glassStops, satinPillStops } from "./primitives"
+import { pillStops, TOP_SHADOW_FILTER, TOP_SHADOW_PAD, glassStops, satinPillStops } from "./primitives"
 
 /**
  * Leggera ombra esterna dei tag `knockout` (tier qualità e marchi A/V):
@@ -280,7 +280,7 @@ export function buildRankingPillSvg(fullText: string, fs: number, textColor: str
   const renderH = boxH + TOP_SHADOW_PAD * 2
   const ox = TOP_SHADOW_PAD
   const oy = TOP_SHADOW_PAD
-  const gradDef = useSatin ? `<linearGradient id="rpg" x1="0" y1="0" x2="0" y2="1">${satinPillStops(topLight)}</linearGradient>` : ""
+  const gradDef = useSatin ? `<linearGradient id="rpg" x1="0" y1="0" x2="0" y2="1">${pillStops(topLight)}</linearGradient>` : ""
   const fill = useSatin ? "url(#rpg)" : bg
   const stroke = topLight ? "rgba(0,0,0,0.12)" : "rgba(255,255,255,0.22)"
   const defs = gradDef ? `<defs>${gradDef}${TOP_SHADOW_FILTER}</defs>` : ""
@@ -449,7 +449,7 @@ export function buildExtraPillSvg(label: string, fs: number, textColor: string, 
   const renderH = boxH + TOP_SHADOW_PAD * 2
   const ox = TOP_SHADOW_PAD
   const oy = TOP_SHADOW_PAD
-  const gradDef = useSatin ? `<linearGradient id="epg" x1="0" y1="0" x2="0" y2="1">${satinPillStops(topLight)}</linearGradient>` : ""
+  const gradDef = useSatin ? `<linearGradient id="epg" x1="0" y1="0" x2="0" y2="1">${pillStops(topLight)}</linearGradient>` : ""
   const fill = useSatin ? "url(#epg)" : bg
   const stroke = topLight ? "rgba(0,0,0,0.12)" : "rgba(255,255,255,0.22)"
   const defs = gradDef ? `<defs>${gradDef}${TOP_SHADOW_FILTER}</defs>` : ""
