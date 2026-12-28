@@ -344,6 +344,8 @@ const itDict: Record<string, string> = {
   "ui.hostedByToggle": "Info sponsor: ElfHosted",
   "ui.hostedByTitle": "Ospitato da {name} ❤️",
   "ui.hostedByShared": "Condividi gli slot di rendering e la cache con tutti gli altri.",
+  "ui.hostedByTicket": "Biglietto d’ingresso",
+  "ui.installStar": "Ti piace Pictorium? Lascia una stella su GitHub",
   "ui.hostedByElfhosted": "ElfHosted",
   "ui.hostedByDeploy": "Crea la tua istanza privata su ElfHosted",
   "ui.hostedByGuide": "guida gratuita agli addon",

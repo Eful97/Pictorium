@@ -74,7 +74,7 @@ export function AppShell() {
   const [proxyOpen, setProxyOpen] = useState(false)
   // Pillola mobile/desktop: segue solo le viste (le voci che aprono modali no).
   const activeNavKey = view === "cataloghi" || view === "myposters" || view === "thumbnails" || view === "orderings" || view === "community" ? view : null
-  const desktopPill = useNavPill(activeNavKey, "rounded-xl nav-pill-glass")
+  const desktopPill = useNavPill(activeNavKey, "border-b-2 border-accent-orange")
   const mobilePill = useNavPill(activeNavKey, "rounded-2xl nav-pill-glass")
   useEffect(() => initModalOrigin(), [])
   // Tastiera aperta: la barra fluttuante si nasconde (su iOS resterebbe dietro).
@@ -310,7 +310,7 @@ const tourStartStepped = wizardChecklistFor !== null && wizardChecklistFor.userI
 
       {/* Desktop page navigation — centered island (labels from lg) */}
       <nav aria-label={t("ui.mainNav")} className="hidden md:flex absolute top-4 left-1/2 -translate-x-1/2 z-20" data-testid="desktop-page-nav">
-        <div ref={desktopPill.ref} className="relative flex items-center gap-0.5 p-1 rounded-2xl bg-black/60 backdrop-blur-xl border border-white/10 shadow-2xl shadow-black/50">
+        <div ref={desktopPill.ref} className="relative flex items-center gap-0.5 xl:gap-4">
               {desktopPill.pill}
               {/* Cataloghi Button */}
               <button
@@ -321,13 +321,13 @@ const tourStartStepped = wizardChecklistFor !== null && wizardChecklistFor.userI
                 aria-disabled={toolbarLocked || undefined}
                 aria-label={t("ui.catalogs")}
                 title={t("ui.catalogs")}
-                className={`relative z-10 flex items-center gap-1.5 px-2.5 h-8 rounded-xl text-xs font-medium transition duration-150 active:scale-[0.95] cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed ${
+                className={`relative z-10 flex items-center gap-1.5 px-2.5 h-8 text-xs font-medium transition duration-150 active:scale-[0.95] cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed ${
                   view === "cataloghi"
-                    ? "text-white font-semibold"
-                    : "text-zinc-300 hover:text-white hover:bg-white/[0.08]"
+                    ? "text-foreground font-semibold"
+                    : "text-zinc-300 hover:text-foreground"
                 }`}
               >
-                <Library className="w-3.5 h-3.5 text-accent-orange" />
+                <Library className="w-3.5 h-3.5 text-accent-orange xl:hidden" />
                 <span className="hidden xl:inline">{t("ui.catalogs") || "Cataloghi"}</span>
               </button>
 
@@ -340,13 +340,13 @@ const tourStartStepped = wizardChecklistFor !== null && wizardChecklistFor.userI
                 onClick={() => { if (toolbarLocked) return; if (view === "myposters") { router.push("edit") } else { router.push("myposters") } }}
                 disabled={toolbarLocked}
                 aria-disabled={toolbarLocked || undefined}
-                className={`relative z-10 flex items-center gap-1.5 px-2.5 h-8 rounded-xl text-xs font-medium transition duration-150 active:scale-[0.95] cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed ${
+                className={`relative z-10 flex items-center gap-1.5 px-2.5 h-8 text-xs font-medium transition duration-150 active:scale-[0.95] cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed ${
                   view === "myposters"
-                    ? "text-white font-semibold"
-                    : "text-zinc-300 hover:text-white hover:bg-white/[0.08]"
+                    ? "text-foreground font-semibold"
+                    : "text-zinc-300 hover:text-foreground"
                 }`}
               >
-                <Images className="w-3.5 h-3.5 text-accent-orange" />
+                <Images className="w-3.5 h-3.5 text-accent-orange xl:hidden" />
                 <span className="hidden xl:inline">{t("ui.myPostersBtn") || "I Miei Poster"}</span>
                 {" "}
                 <span className="text-[9px] font-mono px-1 py-0.5 rounded-md bg-white/[0.08] text-zinc-300 border border-white/10">{mappings.length}</span>
@@ -361,14 +361,14 @@ const tourStartStepped = wizardChecklistFor !== null && wizardChecklistFor.userI
                 onClick={() => { if (toolbarLocked) return; if (view === "thumbnails") { router.push("edit") } else { router.push("thumbnails") } }}
                 disabled={toolbarLocked}
                 aria-disabled={toolbarLocked || undefined}
-                className={`relative z-10 flex items-center gap-1.5 px-2.5 h-8 rounded-xl text-xs font-medium transition duration-150 active:scale-[0.95] cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed ${
+                className={`relative z-10 flex items-center gap-1.5 px-2.5 h-8 text-xs font-medium transition duration-150 active:scale-[0.95] cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed ${
                   view === "thumbnails"
-                    ? "text-white font-semibold"
-                    : "text-zinc-300 hover:text-white hover:bg-white/[0.08]"
+                    ? "text-foreground font-semibold"
+                    : "text-zinc-300 hover:text-foreground"
                 }`}
                 data-testid="thumbnails-nav-desktop"
               >
-                <Clapperboard className="w-3.5 h-3.5 text-accent-orange" />
+                <Clapperboard className="w-3.5 h-3.5 text-accent-orange xl:hidden" />
                 <span className="hidden xl:inline">{t("ui.thumbnailsNav")}</span>
                 {" "}
                 <span className="text-[9px] font-mono px-1 py-0.5 rounded-md bg-white/[0.08] text-zinc-300 border border-white/10">
@@ -385,14 +385,14 @@ const tourStartStepped = wizardChecklistFor !== null && wizardChecklistFor.userI
                 onClick={() => { if (toolbarLocked) return; if (view === "orderings") { router.push("edit") } else { router.push("orderings") } }}
                 disabled={toolbarLocked}
                 aria-disabled={toolbarLocked || undefined}
-                className={`relative z-10 flex items-center gap-1.5 px-2.5 h-8 rounded-xl text-xs font-medium transition duration-150 active:scale-[0.95] cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed ${
+                className={`relative z-10 flex items-center gap-1.5 px-2.5 h-8 text-xs font-medium transition duration-150 active:scale-[0.95] cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed ${
                   view === "orderings"
-                    ? "text-white font-semibold"
-                    : "text-zinc-300 hover:text-white hover:bg-white/[0.08]"
+                    ? "text-foreground font-semibold"
+                    : "text-zinc-300 hover:text-foreground"
                 }`}
                 data-testid="orderings-nav-desktop"
               >
-                <ListOrdered className="w-3.5 h-3.5 text-accent-orange" />
+                <ListOrdered className="w-3.5 h-3.5 text-accent-orange xl:hidden" />
                 <span className="hidden xl:inline">{t("ui.orderingsNavFull")}</span>
                 {" "}
                 <span className="text-[9px] font-mono px-1 py-0.5 rounded-md bg-white/[0.08] text-zinc-300 border border-white/10">
@@ -410,14 +410,14 @@ const tourStartStepped = wizardChecklistFor !== null && wizardChecklistFor.userI
                 onClick={() => { if (toolbarLocked) return; if (view === "community") { router.push("edit") } else { router.push("community") } }}
                   disabled={toolbarLocked}
                   aria-disabled={toolbarLocked || undefined}
-                  className={`relative z-10 flex items-center gap-1.5 px-2.5 h-8 rounded-xl text-xs font-medium transition duration-150 active:scale-[0.95] cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed ${
+                  className={`relative z-10 flex items-center gap-1.5 px-2.5 h-8 text-xs font-medium transition duration-150 active:scale-[0.95] cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed ${
                     view === "community"
-                      ? "text-white font-semibold"
-                      : "text-zinc-300 hover:text-white hover:bg-white/[0.08]"
+                      ? "text-foreground font-semibold"
+                      : "text-zinc-300 hover:text-foreground"
                   }`}
                   data-testid="community-nav-desktop"
                 >
-                  <Users className="w-3.5 h-3.5 text-accent-orange" />
+                  <Users className="w-3.5 h-3.5 text-accent-orange xl:hidden" />
                   <span className="hidden xl:inline">{t("ui.communityNav")}</span>
                 </button>
               )}
@@ -426,22 +426,7 @@ const tourStartStepped = wizardChecklistFor !== null && wizardChecklistFor.userI
 
       {/* Desktop Toolbar — Floating Island */}
       <div className="hidden md:flex absolute top-4 right-4 z-20">
-        <div className="flex items-center gap-0.5 p-1 rounded-2xl bg-black/60 backdrop-blur-xl border border-white/10 shadow-2xl shadow-black/50 relative z-50">
-          {/* Installa Pictorium Hub Pill Button */}
-          <button
-            type="button"
-            data-modal-origin
-            onClick={handleInstallCatalog}
-            disabled={toolbarLocked}
-            aria-disabled={toolbarLocked || undefined}
-            aria-label={t("ui.installHub")}
-            title={t("ui.installHub")}
-            className={`top-action-button-primary ${installOpen ? "ring-2 ring-accent-orange/50 ring-offset-1 ring-offset-black" : ""} flex items-center gap-2 px-3 h-8 rounded-xl font-semibold text-xs shadow-md shadow-accent-orange/20 hover:scale-[1.02] active:scale-[0.97] transition duration-150 border cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:scale-100`}
-          >
-            <QrCode className="w-3.5 h-3.5 text-white" />
-            <span>{t("ui.installHub")}</span>
-          </button>
-
+        <div className="flex items-center gap-0.5 p-1 rounded-2xl relative z-50">
           {/* Guided preset builder: icon-only, right of Install Hub */}
           <button
             type="button"
@@ -501,11 +486,26 @@ const tourStartStepped = wizardChecklistFor !== null && wizardChecklistFor.userI
             onClick={(e) => { e.stopPropagation(); if (toolbarLocked) return; if (settingsOpen) requestSettingsClose(); else setSettingsOpen(true) }}
             disabled={toolbarLocked}
             aria-disabled={toolbarLocked || undefined}
-            className={`h-8 w-8 flex items-center justify-center rounded-xl hover:text-white hover:bg-white/[0.08] active:scale-90 transition duration-150 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed ${
+            className={`h-8 w-8 flex items-center justify-center rounded-xl hover:text-foreground hover:bg-white/[0.08] active:scale-90 transition duration-150 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed ${
               settingsOpen ? "bg-white/10 text-foreground" : "text-zinc-400"
             }`}
           >
             <Settings className="w-4 h-4" />
+          </button>
+
+          {/* Installa Pictorium Hub Pill Button */}
+          <button
+            type="button"
+            data-modal-origin
+            onClick={handleInstallCatalog}
+            disabled={toolbarLocked}
+            aria-disabled={toolbarLocked || undefined}
+            aria-label={t("ui.installHub")}
+            title={t("ui.installHub")}
+            className={`${installOpen ? "bg-accent-orange/15" : "hover:bg-accent-orange/10"} ml-2 flex items-center gap-2 px-3.5 h-8 rounded-full border-[1.5px] border-accent-orange text-accent-orange font-semibold text-xs active:scale-[0.97] transition duration-150 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed`}
+          >
+            <QrCode className="w-3.5 h-3.5" />
+            <span>{t("ui.installHub")}</span>
           </button>
         </div>
       </div>

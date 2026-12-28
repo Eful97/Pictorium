@@ -14,7 +14,7 @@ export function DesktopCommunityLinks({ inner = false }: { inner?: boolean }) {
   return (
     <div className="hidden md:flex absolute top-4 left-4 z-20">
       <div className="flex w-max flex-col items-start">
-      <div className="flex w-max items-center gap-0.5 p-1 rounded-2xl bg-black/60 backdrop-blur-xl border border-white/10 shadow-2xl shadow-black/50 relative z-50">
+      <div className="flex w-max items-center gap-0.5 p-1 relative z-50">
         {/* GitHub Button */}
         <a
           href="https://github.com/Eful97/Pictorium"
@@ -22,7 +22,7 @@ export function DesktopCommunityLinks({ inner = false }: { inner?: boolean }) {
           rel="noopener noreferrer"
           aria-label="GitHub Repository"
           title="GitHub Repository"
-          className="h-8 w-8 rounded-xl text-zinc-400 active:scale-90 transition duration-150 flex items-center justify-center cursor-pointer hover:text-white hover:bg-white/[0.08]"
+          className="h-8 w-8 rounded-xl text-zinc-400 active:scale-90 transition duration-150 flex items-center justify-center cursor-pointer hover:text-foreground hover:bg-white/[0.08]"
         >
           <GithubIcon className="w-4 h-4" />
         </a>

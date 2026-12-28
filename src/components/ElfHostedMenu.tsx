@@ -78,63 +78,76 @@ export function useElfHostedMenu(scope: ElfHostedScope): ElfHostedMenu {
   return { visible: hostedBy === "elfhosted", open, toggle }
 }
 
-/** Riga link con freccia (deploy / guida). */
-function MenuLink({ href, children }: { href: string; children: ReactNode }) {
+/** Link del biglietto: `primary` è il tasto pieno, l'altro una riga sottolineata. */
+function MenuLink({ href, primary = false, children }: { href: string; primary?: boolean; children: ReactNode }) {
   return (
     <li>
       <a
         href={href}
         target="_blank"
         rel="noopener noreferrer"
-        className="group flex min-h-8 items-center justify-between gap-2.5 rounded-xl px-2.5 py-1.5 text-xs text-zinc-300 transition duration-150 hover:bg-white/[0.08] hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400/70 active:scale-[0.98]"
+        className={`flex min-h-8 items-center justify-center gap-1.5 rounded-lg px-2 py-1 text-center text-[11px] transition duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1c1712] active:scale-[0.98] ${
+          primary ? "bg-[#c2491d] font-bold text-[#fff] hover:bg-[#a93d16]" : "text-[#1c1712] underline underline-offset-2 hover:text-[#c2410c]"
+        }`}
       >
-        <span className="min-w-0 flex-1 leading-snug">{children}</span>
-        <ArrowUpRight className="h-3.5 w-3.5 shrink-0 self-center text-zinc-500 transition-colors group-hover:text-amber-300" aria-hidden="true" />
+        <span className="min-w-0 leading-snug">{children}</span>
+        <ArrowUpRight className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
       </a>
     </li>
   )
 }
 
+/* Le due tacche sullo strappo: maschera, così il fondo si vede davvero nei due temi. */
+const notches = (y: "0" | "100%") => {
+  const half = (x: "0" | "100%") => `radial-gradient(circle 9px at ${x} ${y}, #0000 98%, #000) ${x === "0" ? "left" : "right"} / 51% 100% no-repeat`
+  const mask = `${half("0")}, ${half("100%")}`
+  return { mask, WebkitMask: mask }
+}
+
 /**
- * Tendina sponsor: header con logo + titolo, riga descrittiva, link deploy e
- * guida. Stesso contenuto su desktop (absolute) e mobile (in-flow).
+ * Tendina sponsor a forma di biglietto del cinema: matrice con logo + titolo,
+ * strappo, link deploy e guida. Stesso contenuto su desktop (absolute) e mobile
+ * (in-flow).
  */
 export function ElfHostedMenuPanel({ onMinimize }: { onMinimize: () => void }) {
   const { t } = useT()
   const name = t("ui.hostedByElfhosted")
   return (
-    <div className="w-full rounded-2xl border border-amber-500/20 bg-black/60 p-2.5 shadow-2xl shadow-black/50 backdrop-blur-xl">
-      <div className="flex items-start gap-2">
+    <div className="mx-auto w-[17rem] -rotate-1 drop-shadow-[0_14px_24px_rgba(0,0,0,0.45)]">
+      <div className="flex items-center gap-2 rounded-t-xl bg-[#f4eee4] px-2.5 py-2" style={notches("100%")}>
         {/* eslint-disable-next-line @next/next/no-img-element -- local SVG asset */}
         <img src="/elfhosted.svg" alt="" aria-hidden="true" className="h-8 w-8 shrink-0" />
         <div className="min-w-0 flex-1">
+          <span className="block text-[8px] font-extrabold uppercase tracking-[0.16em] text-[#b5441d]">{t("ui.hostedByTicket")}</span>
           <a
             href="https://elfhosted.com"
             target="_blank"
             rel="noopener noreferrer"
-            className="block break-words rounded text-xs font-semibold leading-snug text-zinc-100 transition-colors hover:text-amber-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400/70"
+            title={t("ui.hostedByShared")}
+            className="block break-words rounded text-xs font-extrabold leading-snug text-[#1c1712] hover:text-[#b5441d] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1c1712]"
           >
             {t("ui.hostedByTitle", { name })}
           </a>
-          <p className="mt-1 text-[11px] leading-snug text-zinc-400">{t("ui.hostedByShared")}</p>
         </div>
         <button
           type="button"
           onClick={onMinimize}
           aria-label={t("ui.hostedByMinimize")}
           title={t("ui.hostedByMinimize")}
-          className="-mr-1 -mt-1 flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-lg text-zinc-500 transition hover:bg-white/[0.08] hover:text-zinc-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400/70 active:scale-90"
+          className="-mr-1 flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-lg text-[#5c5349] transition hover:bg-black/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1c1712] active:scale-90"
         >
           <Minus className="h-4 w-4" aria-hidden="true" />
         </button>
       </div>
-      <ul className="mt-1.5 space-y-0.5 border-t border-white/10 pt-1">
-        {/* Private-instance row: ElfHosted's Pictorium product page. */}
-        <MenuLink href={ELFHOSTED_URL}>{t("ui.hostedByDeploy")}</MenuLink>
-        <MenuLink href="https://stremio-addons-guide.elfhosted.com/">
-          {t("ui.hostedByGuideLine", { guide: t("ui.hostedByGuide") })}
-        </MenuLink>
-      </ul>
+      <div className="rounded-b-xl bg-[#f4eee4] px-2.5 pb-1.5" style={notches("0")}>
+        <ul className="space-y-0.5 border-t-2 border-dashed border-[#b9ac99] pt-2">
+          {/* Private-instance row: ElfHosted's Pictorium product page. */}
+          <MenuLink href={ELFHOSTED_URL} primary>{t("ui.hostedByDeploy")}</MenuLink>
+          <MenuLink href="https://stremio-addons-guide.elfhosted.com/">
+            <span className="inline-block first-letter:uppercase">{t("ui.hostedByGuide")}</span>
+          </MenuLink>
+        </ul>
+      </div>
     </div>
   )
 }

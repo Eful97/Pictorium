@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect, useRef, useMemo } from "react"
 import { usePSelector } from "@/lib/context"
-import { X, Check, ChevronDown, Copy, Download, ExternalLink } from "lucide-react"
+import { X, Check, ChevronDown, Copy, Download, ExternalLink, Star } from "lucide-react"
 import QRCode from "qrcode"
 import { useT } from "@/lib/contexts/TranslationContext"
 import { copyText } from "@/lib/clipboard"
@@ -489,8 +489,20 @@ export function InstallModal({
           </fieldset>
 
           {/* Controllo live del link scelto: non blocca mai. */}
-          <div hidden={activeTab !== "stremio"} className="mt-auto">
-            <InstallCheckSection manifestUrl={resolvedManifestUrl} />
+          <div className="mt-auto">
+            <div hidden={activeTab !== "stremio"}>
+              <InstallCheckSection manifestUrl={resolvedManifestUrl} />
+            </div>
+            <a
+              href="https://github.com/Eful97/Pictorium"
+              target="_blank"
+              rel="noopener noreferrer"
+              className={`group mx-[18px] flex items-center gap-2.5 border-t border-border py-3.5 text-[13px] text-zinc-400 transition-colors hover:text-foreground lg:mx-7 ${FOCUS_RING}`}
+            >
+              <Star className="h-4 w-4 shrink-0 text-accent-orange group-hover:fill-current" aria-hidden="true" />
+              <span dir="auto" className="min-w-0 flex-1">{t("ui.installStar")}</span>
+              <ExternalLink className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+            </a>
           </div>
         </div>
       </div>

@@ -424,6 +424,7 @@ export function UserKeysSection() {
               setValues((prev) => ({ ...prev, [kind]: "" }))
               setDirty((prev) => ({ ...prev, [kind]: false }))
             }}
+            hasVerify={has}
             actions={has && (
               <>
                 <IconButton

@@ -1029,7 +1029,7 @@ html.light .header-logo-dark {
 /* Floating islands e nav adattate a card morbide */
 [data-theme="light"] .desktop-toolbar,
 [data-theme="light"] .community-island,
-[data-theme="light"] nav[aria-label] {
+[data-theme="light"] nav[aria-label]:not([data-testid="desktop-page-nav"]) {
   background-color: rgba(250, 247, 242, 0.94) !important;
   border-color: rgba(112, 104, 95, 0.18) !important;
   box-shadow: 0 8px 30px -4px rgba(37, 35, 33, 0.08) !important;
@@ -1945,7 +1945,7 @@ body:has([aria-modal="true"]) .poster-wall-col,
   inset: 0;
   z-index: -1;
   pointer-events: none;
-  opacity: 0.3;
+  opacity: 0.24;
 }
 .home-stage-wall .poster-wall {
   height: 100%;
@@ -1964,7 +1964,7 @@ body:has([aria-modal="true"]) .poster-wall-col,
 /* Riflettore: il muro resta in penombra e si accende vicino al cursore. */
 @media (min-width: 921px) and (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
   .home-stage-wall {
-    opacity: 0.55;
+    opacity: 0.45;
     -webkit-mask-image: radial-gradient(circle 190px at var(--mx, -999px) var(--my, -999px), #000, rgb(0 0 0 / 0.38));
     mask-image: radial-gradient(circle 190px at var(--mx, -999px) var(--my, -999px), #000, rgb(0 0 0 / 0.38));
   }
