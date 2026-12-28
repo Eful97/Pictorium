@@ -30,6 +30,15 @@ export interface ChangelogRelease {
  *  (which bumps on every commit and would leave the dot permanently on). */
 export const CHANGELOG: ChangelogRelease[] = [
   {
+    version: "2.1.0",
+    date: "2026-12-28",
+    title: "Release 2.1.0",
+    items: [
+      { type: "feature", text: "On a phone, settings and the title editor have a button that shrinks the preview and gives the options more room. Your choice is remembered" },
+      { type: "fix", text: "Preset thumbnails no longer flash the sample title or go blank while they load" },
+    ],
+  },
+  {
     version: "2.0.9",
     date: "2026-12-28",
     title: "Release 2.0.9",
