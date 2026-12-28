@@ -518,6 +518,11 @@ export function SettingsPanel({ setSettingsOpen, exportData, importData }: Props
     if (multiUserOn === null || showSpaceTab) return
     if (page === "space") setPage("keys")
   }, [multiUserOn, showSpaceTab, page])
+  // Multi-user: the keys belong to each space, so the instance keys page is gone.
+  const showKeysPage = multiUserOn !== true
+  useEffect(() => {
+    if (!showKeysPage && page === "keys") setPage("space")
+  }, [showKeysPage, page])
 
   useEffect(() => {
     isMultiUserServer().then(
@@ -737,6 +742,7 @@ export function SettingsPanel({ setSettingsOpen, exportData, importData }: Props
         shape={editTargetShape}
         onShape={openShape}
         showSpace={showSpaceTab}
+        showKeys={showKeysPage}
         summary={{
           catalogs: t("ui.settingsSumCatalogs"),
           space: `${t("ui.userUnlockPasswordLabel")}, Trakt`,
@@ -758,7 +764,7 @@ export function SettingsPanel({ setSettingsOpen, exportData, importData }: Props
               openPage(target)
               setRevealLabel(label)
             }}
-            isPageAvailable={(target) => target !== "space" || showSpaceTab}
+            isPageAvailable={(target) => (target !== "space" || showSpaceTab) && (target !== "keys" || showKeysPage)}
           />
         }
         stage={
