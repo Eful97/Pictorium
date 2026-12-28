@@ -111,6 +111,9 @@ describe("settings: pages of the episode thumbnails", () => {
       ctx.setDefaultEpisodeThumbnails(true)
       ctx.setDefaultThumbnailLayout("standard")
     })
+    // Let the server defaults land first: the settings draft rebases on them, and
+    // a click in the same instant is overwritten.
+    await act(() => new Promise((r) => setTimeout(r, 0)))
     await waitFor(() => expect(screen.getByTestId("thumbnail-provider-seriesgraph")).toBeEnabled())
     fireEvent.click(screen.getByTestId("thumbnail-provider-seriesgraph"))
     await waitFor(() => expect(screen.queryByTestId("style-family-pill")).toBeNull())
