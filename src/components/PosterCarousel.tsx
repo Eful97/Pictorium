@@ -13,7 +13,7 @@ const PER_COL = 7
 const ROW_STEP = 11
 
 /** Fisher–Yates: copia mescolata deterministica solo per test (Math.random stub). */
-function shuffle<T>(arr: readonly T[]): T[] {
+export function shuffle<T>(arr: readonly T[]): T[] {
   const a = [...arr]
   for (let i = a.length - 1; i > 0; i--) {
     const j = Math.floor(Math.random() * (i + 1))

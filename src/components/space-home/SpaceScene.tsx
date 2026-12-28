@@ -2,7 +2,7 @@
 
 import { useEffect, useState, type ReactNode } from "react"
 import { createPortal } from "react-dom"
-import { PosterCarousel } from "@/components/PosterCarousel"
+import { PosterCarousel, shuffle } from "@/components/PosterCarousel"
 import wall from "@/data/poster-wall.json"
 
 /**
@@ -18,24 +18,26 @@ const ROTATE_MS = 4000
 /** Solo i verticali: gli orizzontali ingranditi si vedono male. */
 const POSTERS = wall.filter((p) => !p.landscape)
 
-/** Poster grande: a turno tutti i verticali della parete. */
+/** Poster grande: a turno tutti i verticali della parete, in ordine casuale a
+ *  ogni apertura (la scena si monta solo sul client: niente mismatch SSR). */
 function RotatingPoster() {
+  const [posters] = useState(() => shuffle(POSTERS))
   const [index, setIndex] = useState(0)
 
   useEffect(() => {
     if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return
     const id = window.setInterval(() => {
-      if (!document.hidden) setIndex((i) => (i + 1) % POSTERS.length)
+      if (!document.hidden) setIndex((i) => (i + 1) % posters.length)
     }, ROTATE_MS)
     return () => window.clearInterval(id)
-  }, [])
+  }, [posters.length])
 
   // Il prossimo è già in cache quando tocca a lui: niente lampo nel cambio.
   useEffect(() => {
-    new Image().src = POSTERS[(index + 1) % POSTERS.length].src
-  }, [index])
+    new Image().src = posters[(index + 1) % posters.length].src
+  }, [index, posters])
 
-  const { src } = POSTERS[index]
+  const { src } = posters[index]
   return (
     <div className="space-home-poster">
       {/* eslint-disable-next-line @next/next/no-img-element -- poster statico decorativo */}
