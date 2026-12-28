@@ -45,6 +45,7 @@ export const CHANGELOG: ChangelogRelease[] = [
     title: "Release 2.0.9",
     items: [
       { type: "feature", text: "Adding a catalog now happens in one large window with four sections: Top 10, your own lists, JustWatch and Stremio addons. Picking a Top 10 is simpler: choose the country, then tap Film or Series next to each service" },
+      { type: "feature", text: "The Manifesto layout now comes in Dark or Light. Light prints on ivory for ranked titles and on a pale tint of the poster colour for the others" },
       { type: "feature", text: "New title editor: five tools (Layout, Image, Title, Badges and Plot) around a large poster. Tap a part of the poster to open its page, then arrange or enlarge the poster to move and resize things" },
       { type: "feature", text: "Show how many people voted next to each rating. It is off by default: turn it on in Settings" },
       { type: "feature", text: "Title logos and posters with a printed title can now use a different language from genres and badges. It is off by default" },

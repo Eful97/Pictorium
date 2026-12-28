@@ -1388,7 +1388,7 @@ Opt-in grafico (`standard` = resa storica, default; `fresh` = numerale classific
   ammesse in `layoutOthers`. Scope storico `freshScope=all`: `layout` su ogni titolo.
   Regola unica client/server: `effectivePosterLayout` in `src/lib/poster-layout-resolve.ts`.
 - Valori comuni ai due parametri: `standard`, `fresh`, `player`, `museo`, `trittico`,
-  `arco`, `manifesto`, `pellicola`, `francobollo`, `strappo`, `vinile`. Catena: query > mapping > default del formato > `standard`.
+  `arco`, `manifesto`, `manifesto-light`, `pellicola`, `francobollo`, `strappo`, `vinile`. Catena: query > mapping > default del formato > `standard`.
 - `museo` disegna la "Prima pagina" di giornale: ha tenuto l'id del layout Museo della 2.0.7
   che ha sostituito, così impostazioni salvate e URL installati passano da soli. Non rinominarlo.
 - Le nove "scene" (`src/lib/scene-layout.ts`, adattatore `poster-scene-compose.ts`)

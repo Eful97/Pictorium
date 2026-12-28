@@ -4,7 +4,7 @@ import { useState } from "react"
 import { ChevronRight } from "lucide-react"
 import { useT } from "@/lib/contexts/TranslationContext"
 import { usePosterEditor } from "@/lib/contexts/PosterEditorContext"
-import { CARD_SKINS, LAYOUT_CHOICES, LayoutMini, SKIN_BG, SKIN_LABELS, layoutChoiceOf, layoutLabelKey } from "@/components/PosterLayoutPicker"
+import { CARD_SKINS, LAYOUT_CHOICES, MANIFESTO_TONES, LayoutMini, SKIN_BG, SKIN_LABELS, layoutChoiceOf, layoutLabelKey } from "@/components/PosterLayoutPicker"
 import { Toggle } from "@/components/Toggle"
 import { BADGE_FONT_NAMES } from "@/components/ui/BadgeFontSelector"
 import { BADGE_FONTS } from "@/lib/badge-styles"
@@ -45,6 +45,9 @@ export function LayoutPage({ shape, previewFamily, onPreviewFamilyChange }: {
   // One grid for two choices: it follows the switch under the poster.
   const ranked = !UNRANKED.includes(previewFamily ?? "")
   const current = layoutChoiceOf(ranked ? layout : others)
+  const shown = ranked ? layout : others
+  const light = shown === "manifesto-light"
+  const apply = (next: typeof others) => setLayouts(ranked ? { layout: next, others } : { layout, others: next })
   const show = (next: "ranked" | "others") => onPreviewFamilyChange(next === "ranked" ? "rank" : "extra")
   const pickSkin = (s: CardSkin) => {
     setLastSkin(s)
@@ -52,7 +55,7 @@ export function LayoutPage({ shape, previewFamily, onPreviewFamilyChange }: {
   }
   const pick = (choice: (typeof LAYOUT_CHOICES)[number]) => {
     if (choice === "card") pickSkin(skin)
-    else setLayouts(ranked ? { layout: choice, others } : { layout, others: choice })
+    else apply(choice === "manifesto" && light ? "manifesto-light" : choice)
   }
   const onlyScenes = isOnlySceneLayouts(layout, others)
   const heading = t(ranked ? "ui.settingsRanked" : "ui.settingsUnranked")
@@ -64,7 +67,7 @@ export function LayoutPage({ shape, previewFamily, onPreviewFamilyChange }: {
           {LAYOUT_CHOICES.filter((c) => ranked || c !== "card").map((c) => (
             <button key={c} type="button" data-testid={`layout-option-${c}`} aria-pressed={current === c} onClick={() => pick(c)} className={`${TILE} ${tileText(current === c)} !text-center`}>
               <span aria-hidden="true" dir="ltr" className={`${TILE_FACE} items-center bg-surface2 py-2.5 ${tileRing(current === c)}`}>
-                <LayoutMini choice={c} skin={skin} className="h-[84px] w-14" />
+                <LayoutMini choice={c} skin={skin} light={light} className="h-[84px] w-14" />
               </span>
               <span className="line-clamp-2 leading-snug wrap-anywhere">{t(layoutLabelKey(c === "card" ? skin : c))}</span>
             </button>
@@ -84,6 +87,24 @@ export function LayoutPage({ shape, previewFamily, onPreviewFamilyChange }: {
                 ),
                 active: skin === s,
                 onPick: () => pickSkin(s),
+              }))}
+            />
+          </Row>
+        )}
+        {current === "manifesto" && (
+          <Row label={t(layoutLabelKey("manifesto"))}>
+            <Choices
+              label={t(layoutLabelKey("manifesto"))}
+              options={MANIFESTO_TONES.map((tone) => ({
+                id: tone.id,
+                name: (
+                  <span className="inline-flex items-center gap-2">
+                    <span aria-hidden="true" className="h-3.5 w-3.5 rounded border border-current/30" style={{ background: tone.bg }} />
+                    {t(tone.labelKey)}
+                  </span>
+                ),
+                active: shown === tone.id,
+                onPick: () => apply(tone.id),
               }))}
             />
           </Row>

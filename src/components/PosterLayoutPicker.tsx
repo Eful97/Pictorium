@@ -6,8 +6,14 @@ import { isCardSkin, type CardSkin } from "@/lib/card-layout-skins"
 import { SCENE_LAYOUTS, isPosterLayout, isPosterOtherLayout, type PosterLayout, type PosterOtherLayout } from "@/lib/types"
 import { SceneLayoutNote } from "@/components/SceneLayoutNote"
 
-type Choice = "standard" | "fresh" | "card" | (typeof SCENE_LAYOUTS)[number]
-export const LAYOUT_CHOICES: readonly Choice[] = ["standard", "fresh", "card", ...SCENE_LAYOUTS]
+type Choice = "standard" | "fresh" | "card" | Exclude<(typeof SCENE_LAYOUTS)[number], "manifesto-light">
+export const LAYOUT_CHOICES: readonly Choice[] = ["standard", "fresh", "card", ...SCENE_LAYOUTS.filter((l) => l !== "manifesto-light")]
+
+/** Manifesto is one choice with two papers, like Card with its skins. */
+export const MANIFESTO_TONES = [
+  { id: "manifesto", labelKey: "ui.themeDark", bg: "#15120e" },
+  { id: "manifesto-light", labelKey: "ui.themeLight", bg: "#F5EEDF" },
+] as const
 
 const LABELS: Record<Choice, string> = {
   standard: "ui.posterLayoutStandard",
@@ -32,7 +38,7 @@ export const SKIN_LABELS: Record<CardSkin, string> = {
 }
 export const SKIN_BG: Record<CardSkin, string> = { "provider-glass": "#4b7fa8", nuvio: "#050505", stremio: "#4c3a9e" }
 
-export const layoutChoiceOf = (l: PosterLayout): Choice => (isCardSkin(l) ? "card" : l)
+export const layoutChoiceOf = (l: PosterLayout): Choice => (isCardSkin(l) ? "card" : l === "manifesto-light" ? "manifesto" : l)
 /** Translation key of a layout name (the Card skins share one). */
 export const layoutLabelKey = (l: PosterLayout): string => LABELS[layoutChoiceOf(l)]
 
@@ -42,7 +48,7 @@ const num = (x: number, y: number, size: number, fill = "#fff", s = "1") => (
 )
 const line = (x: number, y: number, w: number, fill = "#fff", h = 2.5) => <rect x={x} y={y} width={w} height={h} rx={h / 2} fill={fill} />
 
-function miniBody(choice: Choice, skin: CardSkin): ReactNode {
+function miniBody(choice: Choice, skin: CardSkin, light?: boolean): ReactNode {
   switch (choice) {
     case "standard":
       return <><rect width="48" height="72" fill={ART} />{line(14, 4, 20, "#fff", 5)}{line(10, 50, 28, "#fff", 6)}{line(13, 62, 22, "#fcd34d", 4)}</>
@@ -59,7 +65,7 @@ function miniBody(choice: Choice, skin: CardSkin): ReactNode {
     case "arco":
       return <><rect width="48" height="72" fill="#1d2430" /><path d="M5 54V24a19 19 0 0 1 38 0v30Z" fill="none" stroke="#c4cfdf" /><path d="M8 52V24a16 16 0 0 1 32 0v28Z" fill={ART} />{line(12, 58, 24, "#fff", 4)}{line(15, 66, 18, "#94a3b8")}</>
     case "manifesto":
-      return <><rect width="48" height="72" fill="#1d2430" /><rect x="3" y="20" width="45" height="52" fill={ART} />{num(2, 17, 18, "#fff", "8.2")}{line(35, 4, 10)}{line(38, 9, 7)}{line(12, 62, 26, "#fff", 5)}</>
+      return <><rect width="48" height="72" fill={light ? "#efe7d6" : "#1d2430"} /><rect x="3" y="20" width="45" height="52" fill={ART} />{num(2, 17, 18, light ? "#1d1712" : "#fff", "8.2")}{line(35, 4, 10, light ? "#1d1712" : "#fff")}{line(38, 9, 7, light ? "#1d1712" : "#fff")}{line(12, 62, 26, "#fff", 5)}</>
     case "pellicola":
       return <><rect width="48" height="72" fill="#14110d" />{Array.from({ length: 9 }, (_, i) => <g key={i} fill="#f3ead8"><rect x="1.5" y={2 + i * 8} width="3" height="4.5" rx="1" /><rect x="43.5" y={2 + i * 8} width="3" height="4.5" rx="1" /></g>)}<rect x="7" y="7" width="34" height="50" rx="1.5" fill={ART} />{line(13, 48, 22, "#fff", 4)}{line(16, 61, 16)}{line(18, 66, 12, "#f2a33a")}</>
     case "francobollo":
@@ -71,10 +77,10 @@ function miniBody(choice: Choice, skin: CardSkin): ReactNode {
   }
 }
 
-export function LayoutMini({ choice, skin, className = "h-[72px] w-12" }: { choice: Choice; skin: CardSkin; className?: string }) {
+export function LayoutMini({ choice, skin, light, className = "h-[72px] w-12" }: { choice: Choice; skin: CardSkin; light?: boolean; className?: string }) {
   return (
     <svg aria-hidden="true" viewBox="0 0 48 72" style={{ direction: "ltr" }} className={`block mx-auto rounded-md overflow-hidden ${className}`}>
-      {miniBody(choice, skin)}
+      {miniBody(choice, skin, light)}
     </svg>
   )
 }
@@ -113,7 +119,9 @@ export function PosterLayoutPicker({ layout: rawLayout, others: rawOthers, onCha
   const [lastSkin, setLastSkin] = useState<CardSkin>("provider-glass")
   const skin = isCardSkin(layout) ? layout : lastSkin
   const target = fallbackOnly ? "others" : shownTarget ?? tab
-  const value: Choice = layoutChoiceOf(target === "others" ? others : layout)
+  const shown = target === "others" ? others : layout
+  const value: Choice = layoutChoiceOf(shown)
+  const light = shown === "manifesto-light"
 
   const goTo = (next: "ranked" | "others") => { setTab(next); onTarget?.(next) }
   const pickSkin = (s: CardSkin) => {
@@ -121,8 +129,11 @@ export function PosterLayoutPicker({ layout: rawLayout, others: rawOthers, onCha
     goTo("ranked")
     onChange({ layout: s, others: perTitle ? "standard" : others })
   }
-  const pick = (c: Choice) => {
-    if (c === "card") return pickSkin(skin)
+  const pick = (choice: Choice) => {
+    if (choice === "card") return pickSkin(skin)
+    apply(choice === "manifesto" && light ? "manifesto-light" : choice)
+  }
+  const apply = (c: PosterOtherLayout) => {
     if (perTitle) return onChange({ layout: c, others: c })
     goTo(target)
     onChange(target === "others" ? { layout, others: c } : { layout: c, others })
@@ -155,7 +166,7 @@ export function PosterLayoutPicker({ layout: rawLayout, others: rawOthers, onCha
       <div className={large ? "ed-tiles" : "grid grid-cols-3 gap-1.5"} role="radiogroup" aria-label={t("ui.layoutSection")} data-testid="layout-grid">
         {(target === "others" ? LAYOUT_CHOICES.filter((c) => c !== "card") : LAYOUT_CHOICES).map((c) => (
           <button key={c} type="button" role="radio" aria-checked={value === c} data-testid={`layout-option-${c}`} onClick={() => pick(c)} className={optionClass(value === c, large)}>
-            <LayoutMini choice={c} skin={skin} className={large ? "w-full h-auto" : undefined} />
+            <LayoutMini choice={c} skin={skin} light={light} className={large ? "w-full h-auto" : undefined} />
             <span className="text-[11px] font-semibold leading-tight truncate max-w-full">{t(LABELS[c])}</span>
             {c === "card" && <span className="text-[10px] leading-tight text-center text-zinc-400">{t("ui.layoutRankedOnly")}</span>}
           </button>
@@ -171,9 +182,19 @@ export function PosterLayoutPicker({ layout: rawLayout, others: rawOthers, onCha
           ))}
         </div>
       )}
+      {value === "manifesto" && (
+        <div className="grid grid-cols-2 gap-1.5" role="radiogroup" aria-label={t(LABELS.manifesto)} data-testid="layout-manifesto-tones">
+          {MANIFESTO_TONES.map((tone) => (
+            <button key={tone.id} type="button" role="radio" aria-checked={shown === tone.id} data-testid={`layout-tone-${tone.id}`} onClick={() => apply(tone.id)} className={optionClass(shown === tone.id)}>
+              <span aria-hidden="true" className="block h-4 w-full rounded border border-white/20" style={{ background: tone.bg }} />
+              <span className="text-[11px] font-semibold leading-tight text-center">{t(tone.labelKey)}</span>
+            </button>
+          ))}
+        </div>
+      )}
       {perTitle && layout !== others && (
         <p className="text-[11px] text-zinc-400 leading-snug" data-testid="layout-others-now">
-          {t("ui.badgeDragFallback")}: {t(LABELS[others])}
+          {t("ui.badgeDragFallback")}: {t(layoutLabelKey(others))}
         </p>
       )}
       <SceneLayoutNote layout={target === "others" ? others : layout} others={target === "others" ? others : layout} />

@@ -45,6 +45,18 @@ describe("PosterLayoutPicker", () => {
     expect(option("arco")).toHaveAttribute("aria-checked", "true")
   })
 
+  it("Manifesto switches paper and keeps it when picked again", () => {
+    const { last } = setup({ layout: "arco", others: "arco" })
+    fireEvent.click(option("manifesto"))
+    fireEvent.click(screen.getByTestId("layout-tone-manifesto-light"))
+    expect(last()).toEqual({ layout: "manifesto-light", others: "arco" })
+    fireEvent.click(option("manifesto"))
+    expect(last()).toEqual({ layout: "manifesto-light", others: "arco" })
+    expect(option("manifesto")).toHaveAttribute("aria-checked", "true")
+    fireEvent.click(screen.getByTestId("layout-tone-manifesto"))
+    expect(last()).toEqual({ layout: "manifesto", others: "arco" })
+  })
+
   it("mounting never writes and follows the preview state", () => {
     const onChange = vi.fn()
     renderWithCtx(<PosterLayoutPicker layout="fresh" others="museo" target="others" onChange={onChange} />)

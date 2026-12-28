@@ -33,12 +33,14 @@ import { quickLookDesired, type QuickLookId } from "./quick-visual-presets"
 import { SCENE_LAYOUTS, type SceneLayout } from "./types"
 import type { VisualPresetValues } from "./visual-presets"
 
-const SCENE_LABELS: Record<SceneLayout, string> = {
+// A colour variant of a layout is picked in the layout choice, not as a preset.
+type PresetScene = Exclude<SceneLayout, "manifesto-light">
+const SCENE_LABELS: Record<PresetScene, string> = {
   player: "Player", museo: "Front page", trittico: "Triptych", arco: "Arch", manifesto: "Manifesto", pellicola: "Film",
   francobollo: "Stamp", strappo: "Torn paper", vinile: "Vinyl",
 }
 
-function sceneEntry(layout: SceneLayout): ReadyPresetEntry {
+function sceneEntry(layout: PresetScene): ReadyPresetEntry {
   const name = layout[0].toUpperCase() + layout.slice(1)
   return {
     id: layout,
@@ -211,5 +213,5 @@ export const READY_PRESET_ENTRIES: ReadonlyArray<ReadyPresetEntry> = [
     layout: "standard",
     desired: () => LITE_VISUAL_DEFAULTS,
   },
-  ...SCENE_LAYOUTS.map(sceneEntry),
+  ...SCENE_LAYOUTS.filter((l): l is PresetScene => l !== "manifesto-light").map(sceneEntry),
 ]

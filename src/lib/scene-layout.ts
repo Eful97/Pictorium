@@ -55,7 +55,7 @@ const INK = "#15120e"
 const GOLD = "#FCD34D"
 const MAX_RATINGS = 5
 
-interface Palette { deep: string; dark: string; mid: string; rich: string; light: string }
+interface Palette { deep: string; dark: string; mid: string; rich: string; light: string; pale: string }
 interface TextOpts { w?: number; ls?: number; a?: "start" | "middle" | "end"; max?: number; op?: number }
 interface Rating { text: string; icon: { uri: string; w: number; h: number } | null; star: boolean; source?: string; votes?: string }
 /** Decoded pixels: intermediates never go through an encode/decode round trip. */
@@ -90,6 +90,7 @@ function paletteOf(h: number, s: number): Palette {
     mid: fromHsl(h, s, 0.24),
     rich: fromHsl(h, s, 0.34),
     light: fromHsl(h, Math.min(0.8, s + 0.15), 0.74),
+    pale: fromHsl(h, s, 0.9),
   }
 }
 
@@ -1080,16 +1081,22 @@ function smallMark(r: Rating, cx: number, bottom: number): string {
   return `<g transform="translate(${cx - w * 0.3} ${bottom}) scale(0.6)">${sourceMark(r, 0, 0, INK)}</g>`
 }
 
-/** Swiss poster: one huge number, "#8" on a black band for a chart, the score with its source on a light one. */
+/**
+ * Swiss poster: one huge number, "#8" on a black band for a chart, the score with its source on a
+ * dark one. `manifesto-light` prints a chart on the ivory sheet of the other paper layouts and a
+ * score on a pale tint of the poster colour.
+ */
 const manifesto: Scene = async (s, d, c, logo) => {
   const { landscape, network } = s.input
   const { DW, DH } = s
   const { score, rest, ...head } = headline(d)
   const big = d.rank ? `#${d.rank.n}` : head.big
-  const [ink, paper] = ["#fff", d.rank ? INK : c.dark]
+  const light = s.input.layout === "manifesto-light"
+  const [ink, paper] = light ? [PAPER_INK, d.rank ? "#F5EEDF" : c.pale] : ["#fff", d.rank ? INK : c.dark]
+  const starInk = light ? RUST : ink
   const [x, y] = landscape ? [400, 0] : [40, 300]
   const [w, h] = [DW - x, DH - y]
-  s.svg(`<rect width="100%" height="100%" fill="${paper}"/>`)
+  s.svg(light && d.rank ? `${PAPER}<rect width="100%" height="100%" fill="url(#p)"/>` : `<rect width="100%" height="100%" fill="${paper}"/>`)
   s.art(x, y, w, h, landscape ? "subject" : "top")
   s.svg(`<defs>${vShade("v", "#000", 0, 0.85)}${vShade("t", "#000", 0.5, 0)}</defs><rect x="${x}" y="${DH - 400}" width="${w}" height="400" fill="url(#v)"/>${network ? `<rect x="${x}" y="${y}" width="${w}" height="140" fill="url(#t)"/>` : ""}`)
   if (network) s.fit(network.png, x + 26, y + 24, 170, 50, 0, 0.5, "network")
@@ -1098,7 +1105,7 @@ const manifesto: Scene = async (s, d, c, logo) => {
   const colX = landscape ? 40 : DW - 40
   const a = landscape ? "start" as const : "end" as const
   const max = landscape ? 320 : 300
-  const scores = ratingBlock(s, rest.ratings, max, 38, ink, ink)
+  const scores = ratingBlock(s, rest.ratings, max, 38, ink, starInk)
   // Two lines of scores sit tighter, so the column still ends above the caption.
   const tight = !landscape && scores.lines > 1
   let ly = landscape ? (d.rank || score ? 404 : 370) : tight ? 80 : 92
@@ -1117,7 +1124,7 @@ const manifesto: Scene = async (s, d, c, logo) => {
     `<path d="M40 28H${landscape ? 360 : DW - 40}" stroke="${ink}" stroke-width="8"/>` +
     number +
     (landscape ? rankLabel(s, d, 40, 322, 40, ink, "start", 260) : rankLabel(s, d, labelX, 268, 40, ink, "start", Math.max(60, labelEnd - labelX))) +
-    (score ? sourceMark(score, labelX, landscape ? 334 : 268, ink) : "") +
+    (score ? sourceMark(score, labelX, landscape ? 334 : 268, starInk) : "") +
     lines.join("") +
     await logoRow(s, { x, y, w, h, rx: 0 }, w - 226, d.tag ? 66 : 0) +
     tagPlate(s, d.tag, DW - 24, y + 24, ink, paper),
@@ -1219,7 +1226,7 @@ const christmas: Scene = async (s, d, _c, logo) => {
   s.svg(metaLine(s, rest, x, landscape ? (wraps ? 346 : 306) : 1098, 38, "#2c1a0b", "#6d4520", max, landscape ? "middle" : "start", "#b01f2b") + await onTag(s, d, PARCEL_TAG[side], "#b01f2b"))
 }
 
-const SCENES: Record<SceneInput["layout"], Scene> = { player, museo, trittico, arco, manifesto, pellicola, francobollo, strappo, vinile, halloween, christmas }
+const SCENES: Record<SceneInput["layout"], Scene> = { player, museo, trittico, arco, manifesto, "manifesto-light": manifesto, pellicola, francobollo, strappo, vinile, halloween, christmas }
 
 /** Renders the finished scene as opaque RGB pixels at canvas size. */
 export async function renderSceneLayout(input: SceneInput): Promise<RawImage & { readonly parts: Partial<Record<BadgeGeometryFamily, BadgeGeometryBox>> }> {

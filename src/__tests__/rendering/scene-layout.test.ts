@@ -171,3 +171,11 @@ describe("scene layout touch boxes", () => {
     }
   })
 })
+
+it("Manifesto light: ivory under a rank, a pale poster tint without", async () => {
+  const corner = async (rank: SceneInput["rank"]) => [...await sharp(await renderSceneLayout(input({ layout: "manifesto-light", rank }))).extract({ left: 2, top: 2, width: 1, height: 1 }).raw().toBuffer()]
+  const [ivory, tint] = [await corner({ value: 7, label: "Today" }), await corner(null)]
+  expect(Math.min(...ivory, ...tint)).toBeGreaterThan(200)
+  expect(ivory[0]).toBeGreaterThan(ivory[2])
+  expect(tint[2]).toBeGreaterThan(tint[0])
+})
