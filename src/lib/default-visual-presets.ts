@@ -354,6 +354,7 @@ export const SCENE_VISUAL_DEFAULTS: Record<SceneLayout, VisualPresetValues> = {
   trittico: sceneLook("trittico"),
   arco: sceneLook("arco"),
   manifesto: sceneLook("manifesto"),
+  "manifesto-light": sceneLook("manifesto-light"),
   pellicola: sceneLook("pellicola"),
   francobollo: sceneLook("francobollo"),
   strappo: sceneLook("strappo"),
