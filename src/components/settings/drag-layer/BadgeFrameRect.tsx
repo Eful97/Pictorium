@@ -141,7 +141,7 @@ export function BadgeFrameRect({
           onPointerMove={onFramePointerMove}
           onPointerUp={onFramePointerUp}
           onPointerCancel={onFrameCancel}
-          className="absolute h-3 w-3 touch-none rounded-sm border border-fuchsia-100 bg-fuchsia-500"
+          className={`absolute touch-none h-3 w-3 rounded-sm border border-fuchsia-100 bg-fuchsia-500`}
           style={{
             left: corner.endsWith("w") ? 0 : "100%",
             top: corner.startsWith("n") ? 0 : "100%",

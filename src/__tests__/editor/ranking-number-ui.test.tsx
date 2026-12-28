@@ -7,7 +7,6 @@ import { describe, expect, it, vi, afterEach, beforeEach } from "vitest"
 import { screen } from "@testing-library/react"
 import { BadgeStyleSelector } from "@/components/ui/BadgeStyleSelector"
 import { renderWithCtx } from "@/__tests__/test-utils"
-import { isSideControlVisible } from "@/components/settings/BadgeDefaultsSection"
 import { buildPreviewUrl } from "@/lib/poster-url"
 import { buildStremioPosterSearchParams } from "@/lib/stremio-poster-params"
 import { resolvePosterRenderConfig, type PosterRenderConfigInput } from "@/lib/poster-config"
@@ -113,43 +112,6 @@ describe("number style selector", () => {
     for (const name of [/ui\.bsDefault/i, /ui\.pill/i, /ui\.colored/i, /ui\.bordo/i, /ui\.vetro/i, /ui\.corner/i, /ui\.number/i]) {
       expect(screen.getByRole("button", { name })).toBeInTheDocument()
     }
-  })
-})
-
-describe("ui.number translations", () => {
-  it("is Number in English and Numero in Italian, present in every dictionary", async () => {
-    // NOTE: setup.ts mocks @/lib/i18n globally — use the real module like
-    // tr-nl-sv.test.ts does, plus direct JSON imports (untouched by the mock).
-    const { createT: realCreateT } = await vi.importActual<typeof import("@/lib/i18n")>("@/lib/i18n")
-    expect(realCreateT("en")("ui.number")).toBe("Number")
-    expect(realCreateT("it")("ui.number")).toBe("Numero")
-    // Same lookup the poster UI uses: unknown languages fall back to English.
-    expect(realCreateT("xx")("ui.number")).toBe("Number")
-    const dicts = import.meta.glob("@/lib/translations/*.json", { eager: true }) as Record<
-      string,
-      { default: Record<string, string> }
-    >
-    expect(Object.keys(dicts).length).toBeGreaterThan(10)
-    for (const [path, mod] of Object.entries(dicts)) {
-      expect(mod.default["ui.number"], `${path}:ui.number`).toBeDefined()
-      expect(mod.default["ui.number"]!.trim().length, `${path}:ui.number`).toBeGreaterThan(0)
-    }
-  })
-})
-
-describe("side control reachability for number", () => {
-  it("shows the side switch with ribbon on (historic rule, every style)", () => {
-    for (const style of ["default", "pill", "corner", "number", "netflix"]) {
-      expect(isSideControlVisible({ ribbonEnabled: true, rankingBadgeStyle: style })).toBe(true)
-    }
-  })
-
-  it("shows the side switch with ribbon off only for number", () => {
-    expect(isSideControlVisible({ ribbonEnabled: false, rankingBadgeStyle: "number" })).toBe(true)
-    for (const style of ["default", "pill", "colored", "bordo", "vetro", "corner", "netflix", null, undefined]) {
-      expect(isSideControlVisible({ ribbonEnabled: false, rankingBadgeStyle: style })).toBe(false)
-    }
-    expect(isSideControlVisible({ ribbonEnabled: undefined, rankingBadgeStyle: "number" })).toBe(true)
   })
 })
 

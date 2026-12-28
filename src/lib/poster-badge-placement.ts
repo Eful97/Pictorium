@@ -55,6 +55,7 @@ export interface BadgePlacementArgs {
   /** Secondo genere mostrato (label già risolta): solo chiave cache qui. */
   readonly genreName2?: string | null
   readonly voteAverage: number | null
+  readonly voteCount: number | null
   readonly CW: number
   readonly year: string | undefined
   readonly badgeFont: BadgeFont
@@ -77,7 +78,7 @@ export interface BadgePlacementArgs {
 }
 
 export function resolveBadgePlacement({
-  topBadge, animeRankResult, rankingBadgeStyle, extraBadgeStyle, extraBadgeScale, topBadgeScale, extraBadgeOffsetX, topBadgeOffsetX, extraBadgeOffsetY, topBadgeOffsetY, badgeQuality, quality, videoFormats, ageLabel, badgesEnabled, qualityBadgeStyle, ageBadgeStyle, rawQualityGroupLayout, topLight, qualityBadgeScale, ribbonSide, comingSoonLabel, isFresh, isCard, bottomAnchor, qualityAnchor, logoResult, networkLogoPosition, extraBadgeAnchor, topBadgeAnchor, showComingSoon, networkLogo, input, shape, badgeStyle, topBadgeLight, genreBadgeLight, typeIcon, mediaType, hasGenreBadge, genreName, genreName2, voteAverage, CW, year, badgeFont, genreStdAccent, badgeGenre, badgeYear, badgeRating, genreBadgeScale, rankStdAccent, rankingBadgeAccent, awardLogoTopKey, awardLogoTopCaption, awardBadgeStyle, badgeItemTransforms, genreBadgeOffsetX, genreBadgeOffsetY, genreColumnH,
+  topBadge, animeRankResult, rankingBadgeStyle, extraBadgeStyle, extraBadgeScale, topBadgeScale, extraBadgeOffsetX, topBadgeOffsetX, extraBadgeOffsetY, topBadgeOffsetY, badgeQuality, quality, videoFormats, ageLabel, badgesEnabled, qualityBadgeStyle, ageBadgeStyle, rawQualityGroupLayout, topLight, qualityBadgeScale, ribbonSide, comingSoonLabel, isFresh, isCard, bottomAnchor, qualityAnchor, logoResult, networkLogoPosition, extraBadgeAnchor, topBadgeAnchor, showComingSoon, networkLogo, input, shape, badgeStyle, topBadgeLight, genreBadgeLight, typeIcon, mediaType, hasGenreBadge, genreName, genreName2, voteAverage, voteCount, CW, year, badgeFont, genreStdAccent, badgeGenre, badgeYear, badgeRating, genreBadgeScale, rankStdAccent, rankingBadgeAccent, awardLogoTopKey, awardLogoTopCaption, awardBadgeStyle, badgeItemTransforms, genreBadgeOffsetX, genreBadgeOffsetY, genreColumnH,
 }: BadgePlacementArgs) {
   const isAnimeRank = topBadge?.type === "rank" && animeRankResult !== null && topBadge.rank === animeRankResult
   // Effective top-badge style (rank = `rs`, extra = `xbs ?? rs` legacy).
@@ -264,7 +265,7 @@ export function resolveBadgePlacement({
   // non usano questo percorso: lì resta il fallback standalone).
   const genreTypeIcon: "movie" | "tv" | null = typeIcon && !isFresh && !isCard ? mediaType : null
   const genreBadgeKey = hasGenreBadge
-    ? badgeCacheKey("genre", genreName, voteAverage, CW, year, badgeStyle, badgeFont, genreStdAccent, genreLight, badgeGenre, badgeYear, badgeRating, genreFrame ? 100 : genreBadgeScale, genreTypeIcon, input.genreSeparator ?? "auto", input.genreStarTone ?? "auto", genreName2 ?? "", genreColumnH !== undefined ? `col${genreColumnH}` : undefined)
+    ? badgeCacheKey("genre", genreName, voteAverage, CW, year, badgeStyle, badgeFont, genreStdAccent, genreLight, badgeGenre, badgeYear, badgeRating, genreFrame ? 100 : genreBadgeScale, genreTypeIcon, input.genreSeparator ?? "auto", input.genreStarTone ?? "auto", genreName2 ?? "", genreColumnH !== undefined ? `col${genreColumnH}` : undefined, voteCount ?? undefined)
     : null
   // The award logo mode is part of the cache identity: the logo bitmap can
   // never be served for a textual request (or vice versa). Non-award extras

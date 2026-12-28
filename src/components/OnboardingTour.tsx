@@ -4,7 +4,7 @@ import React, { useCallback, useEffect, useRef, useState } from "react"
 import { X } from "lucide-react"
 import { useT } from "@/lib/contexts/TranslationContext"
 import { usePSelector } from "@/lib/context"
-import { requestSettingsTab } from "@/lib/settings-tab"
+import { requestSettingsPage } from "@/lib/settings-request"
 import { Modal } from "@/components/ui/Modal"
 import { OnboardingChecklistBody } from "@/components/OnboardingChecklistBody"
 import {
@@ -205,7 +205,7 @@ export function OnboardingTour({ onOpenInstall, replayRequest, onReplayClosed, s
   // configured key (local or server-held) does.
   const openKeySettings = useCallback(() => {
     setShow(false)
-    requestSettingsTab("spazio")
+    requestSettingsPage("space")
     setSettingsOpen(true)
   }, [setSettingsOpen])
 

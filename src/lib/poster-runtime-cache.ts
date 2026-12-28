@@ -256,10 +256,10 @@ export function normalizePosterCacheParams(
   if (demosamples !== null && demosamples !== "1") {
     params.delete("demosamples")
   }
-  // sample: solo "neutral" (campione neutro delle miniature preset); garbage
+  // sample: solo "neutral" / "title" (miniature preset); garbage
   // collassa sull'assenza, che rende identico (niente avvelenamento chiave).
   const sample = params.get("sample")
-  if (sample !== null && sample !== "neutral") {
+  if (sample !== null && sample !== "neutral" && sample !== "title") {
     params.delete("sample")
   }
   // presample: stesso trattamento (solo "1"; preview + demosamples).
@@ -351,7 +351,7 @@ export function normalizePosterCacheParams(
   // "1"/"0" restano in chiave. Qualsiasi altro valore è trattato dal resolver
   // come ASSENTE (eredita config/defaults), quindi collassa su assente: stesso
   // render, un'unica chiave (nessun avvelenamento né frammentazione).
-  for (const key of ["ucaseb", "ucaset", "sepnat"] as const) {
+  for (const key of ["ucaseb", "ucaset", "sepnat", "votes"] as const) {
     const v = params.get(key)
     if (v !== null && v !== "1" && v !== "0") params.delete(key)
   }
@@ -394,7 +394,7 @@ export function normalizePosterCacheParams(
   if (awardstyle !== null) {
     params.set("awardstyle", isAwardBadgeMode(awardstyle) ? awardstyle : "badge")
   }
-  // theme: cornice stagionale effimera (temi canonici `halloween` /
+  // theme: tema stagionale effimero (temi canonici `halloween` /
   // `christmas`, su entrambi i canvas col proprio asset). Presente-ma-invalido → delete: il
   // resolver lo ignora esattamente come l'assenza (stesso render unframed, un'unica chiave — niente
   // distinzione presente/assente qui perché non esiste ereditarietà da

@@ -1,5 +1,5 @@
 import { test, expect, type Locator, type Page, type Route } from "@playwright/test"
-import { gotoPresetTab } from "./settings-tab"
+import { gotoPage, openEditorBadge, openSettings } from "./settings-helpers"
 import { putDefaultsWithRetry } from "./defaults-retry"
 
 // T6 badge-format-final: Badge tab per-format editing (Verticale/Orizzontale),
@@ -8,13 +8,8 @@ import { putDefaultsWithRetry } from "./defaults-retry"
 // defaults JSON + poster bytes): no snapshots here — pixel baselines live in
 // pictorium-visual.spec.ts. External APIs come from the mock server.
 //
-// Actual five-tab settings (staged, explicit Save only): the dialog opens on
-// the Preset tab (never Badge); rank lives in Classifiche (unified
-// Nastro/Numero/Badge presentation, same rs field contract),
-// extra styles in Badge, the quality visibility switch in Informazioni, and
-// geometry in Trasforma. The format selector is the single shared top edit
-// target across tabs; draft edits move the preview URL only and the backend
-// stays at baseline until the footer Save (testid settings-save) PUTs.
+// Settings are staged: changes move the preview URL only and the server stays
+// as it was until the one Save.
 
 const DEMO_PROFILE = "e2e-badge-format"
 
@@ -293,12 +288,6 @@ async function waitDefaults(page: Page, pred: (d: Record<string, unknown>) => bo
     .toBe("ok")
 }
 
-/** Desktop primary-tab navigation (five equal tabs). Mobile uses the
- *  #mobile-settings-category select instead (see mobile test). */
-async function gotoTab(dialog: Locator, name: string) {
-  await dialog.getByRole("tab", { name, exact: true }).click()
-}
-
 /**
  * Explicit staged Save: the single footer PUT. Draft edits never persist on
  * their own (no autosave), so every persistence assertion below first clicks
@@ -362,14 +351,11 @@ test.describe("Badge Verticale/Orizzontale: isolation + persistence", () => {
     // possono perdersi (prima si perdeva la prima request su boot veloci e
     // il poll scadeva a 30s). Il pred include rs==pill: aspetta lo stato
     // assestato post-idratazione, non un transient di factory.
-    // (I locator sono lazy: dichiarati prima dell'action per evitare TDZ.)
-    const dialog = page.getByRole("dialog")
+    let dialog!: Locator
     let p = await nextPreview(
       seen,
       async () => {
-        await page.getByRole("button", { name: /Impostazioni/i }).click()
-        await expect(dialog).toBeVisible()
-        await gotoPresetTab(dialog)
+        dialog = await openSettings(page, "ranking")
       },
       (u) => u.searchParams.get("shape") === "poster" && u.searchParams.get("rs") === "pill" && u.searchParams.get("bq") === "1",
     )
@@ -396,27 +382,7 @@ test.describe("Badge Verticale/Orizzontale: isolation + persistence", () => {
     const beforeRs = beforeDebug.badge.settings.rankingBadgeStyle
     const beforeBadge = JSON.stringify(beforeDebug.badge.computed.badge)
 
-    await expect(dialog).toBeVisible()
-
-    // Fresh open lands on Preferenze; the opener moved to Preset (never Badge).
-    await expect(dialog.getByRole("tab", { name: "Preset", exact: true })).toHaveAttribute(
-      "aria-selected",
-      "true",
-    )
-
-    // Single shared format selector sits ABOVE the controls (one edit target
-    // for every primary tab): geometry proof, not just visibility.
-    const formatTarget = dialog.getByTestId("format-target-selector")
-    await expect(formatTarget).toBeVisible()
-    await expect(formatTarget.getByTestId("format-target-portrait")).toHaveAttribute(
-      "aria-pressed",
-      "true",
-    )
-    const selBox = await formatTarget.boundingBox()
-    const controlsBox = await dialog.getByTestId("settings-controls").boundingBox()
-    expect(selBox).not.toBeNull()
-    expect(controlsBox).not.toBeNull()
-    expect(selBox!.y + selBox!.height).toBeLessThanOrEqual(controlsBox!.y + 8)
+    await expect(dialog.getByTestId("format-target-portrait")).toHaveAttribute("aria-pressed", "true")
 
     // Staged backend baseline BEFORE any draft edit: portrait flats plus a
     // landscape profile identical to the flats. Every draft step below must
@@ -432,13 +398,6 @@ test.describe("Badge Verticale/Orizzontale: isolation + persistence", () => {
       badgeQuality: true,
     })
 
-    // Rank lives in Classifiche (unified Nastro/Numero/Badge over
-    // the same rs contract — never renamed to fit this spec). Five-tab Badge
-    // renders bare: no macro-group disclosures to expand, controls are direct.
-    await gotoTab(dialog, "Badge")
-    const presentation = dialog.getByTestId("badge-classifica-card").filter({ visible: true })
-    await expect(presentation).toBeVisible()
-
     // Orizzontale: same values (profile inherits flats), landscape shape.
     // Settled-state pred (rs==pill && bq==1): the staged session opens on the
     // pre-hydration outer and rebases asynchronously, so the first landscape
@@ -448,7 +407,7 @@ test.describe("Badge Verticale/Orizzontale: isolation + persistence", () => {
     p = await nextPreview(
       seen,
       async () => {
-        await formatTarget.getByTestId("format-target-landscape").click()
+        await dialog.getByTestId("format-target-landscape").click()
       },
       (u) =>
         u.searchParams.get("shape") === "landscape" &&
@@ -471,7 +430,7 @@ test.describe("Badge Verticale/Orizzontale: isolation + persistence", () => {
     // Landscape edit 1 (Classifiche home): rank Numero -> rs=number.
     // bq==1 pins the settled staged tuple (pre-hydration bq=0 transients
     // with rs=number exist and must not match).
-    const numero = presentation.getByRole("radio", { name: "Numero" })
+    const numero = dialog.getByTestId("style-family-number")
     p = await nextPreview(
       seen,
       async () => {
@@ -484,13 +443,10 @@ test.describe("Badge Verticale/Orizzontale: isolation + persistence", () => {
     )
     expect(p.get("shape")).toBe("landscape")
     expect(p.get("rs")).toBe("number")
-    await expect(numero).toHaveAttribute("aria-checked", "true")
+    await expect(numero).toHaveAttribute("aria-pressed", "true")
 
-    // Side row (Sinistra/Destra) home is Classifiche with Numero active
-    // (never the Badge tab, never Trasforma geometry).
-    await expect(
-      dialog.getByRole("radiogroup", { name: "Posizione" }).filter({ visible: true }),
-    ).toBeVisible()
+    // The plain number is the look that can change side.
+    await expect(dialog.getByRole("group", { name: "Lato", exact: true })).toBeVisible()
 
     // Draft truth: preview moved to the landscape target only, backend still
     // the pre-edit baseline (staged — no autosave).
@@ -507,10 +463,8 @@ test.describe("Badge Verticale/Orizzontale: isolation + persistence", () => {
     })
 
     // Landscape edit 2 (Badge home): extra Angolo -> xbs=corner.
-    await gotoTab(dialog, "Badge")
-    const extraWrap = dialog.getByTestId("badge-extra-style-wrap").filter({ visible: true })
-    const angolo = extraWrap.getByRole("button", { name: "Angolo" })
-    await expect(angolo).toBeVisible()
+    await gotoPage(dialog, "labels")
+    const angolo = dialog.getByTestId("style-family-corner")
     p = await nextPreview(
       seen,
       async () => {
@@ -530,11 +484,8 @@ test.describe("Badge Verticale/Orizzontale: isolation + persistence", () => {
     })
 
     // Landscape edit 3 (Informazioni home): quality toggle off -> bq=0.
-    await gotoTab(dialog, "Informazioni")
-    const qualitySwitch = dialog
-      .getByRole("switch", { name: "Qualità streaming" })
-      .filter({ visible: true })
-    await expect(qualitySwitch).toBeVisible()
+    await gotoPage(dialog, "quality")
+    const qualitySwitch = dialog.getByRole("switch", { name: "Qualità streaming" })
     p = await nextPreview(
       seen,
       async () => {
@@ -573,63 +524,21 @@ test.describe("Badge Verticale/Orizzontale: isolation + persistence", () => {
     expect(d.extraBadgeStyle).toBeNull()
     expect(d.badgeQuality).toBe(true)
 
-    // Tab switch keeps the edit target: the shared preview is already loaded
-    // for this exact landscape URL, so no refetch is expected — the kept
-    // target (pressed state) plus the last preview transport prove it.
-    await dialog.getByRole("tab", { name: "Trasforma", exact: true }).click()
-    await expect(dialog.getByRole("tabpanel", { name: "Trasforma" })).toBeVisible()
-    await expect(formatTarget.getByTestId("format-target-landscape")).toHaveAttribute(
-      "aria-pressed",
-      "true",
-    )
-    const lastTrasforma = findLastParams(seen.urls, 0, isDefaultsPreviewUrl, (u) => u.searchParams.get("shape") === "landscape")
-    expect(lastTrasforma).not.toBeNull()
-    expect(lastTrasforma!.get("rs")).toBe("number")
-    expect(lastTrasforma!.get("xbs")).toBe("corner")
-
-    // Back to Classifiche: same landscape URL is already loaded, so no
-    // refetch is expected — assert the retained target + values in UI and
-    // the last preview transport instead of waiting for a new request.
-    await gotoTab(dialog, "Badge")
-    await expect(dialog.getByTestId("badge-classifica-card").filter({ visible: true })).toBeVisible()
-    await expect(formatTarget.getByTestId("format-target-landscape")).toHaveAttribute(
-      "aria-pressed",
-      "true",
-    )
-    await expect(
-      dialog.getByTestId("badge-classifica-card").filter({ visible: true }).getByRole("radio", {
-        name: "Numero",
-      }),
-    ).toHaveAttribute("aria-checked", "true")
-    const lastLand = findLastParams(seen.urls, 0, isDefaultsPreviewUrl, (u) => u.searchParams.get("shape") === "landscape")
-    expect(lastLand).not.toBeNull()
-    expect(lastLand!.get("rs")).toBe("number")
-    expect(lastLand!.get("xbs")).toBe("corner")
-    expect(lastLand!.get("bq")).toBe("0")
-
-    // Badge home still shows the saved extra choice; Informazioni still shows
-    // quality off — same shared target, no refetch, no extra edit.
-    await gotoTab(dialog, "Badge")
-    await expect(
-      dialog.getByTestId("badge-extra-style-wrap").filter({ visible: true }),
-    ).toBeVisible()
-    await expect(formatTarget.getByTestId("format-target-landscape")).toHaveAttribute(
-      "aria-pressed",
-      "true",
-    )
-    await gotoTab(dialog, "Informazioni")
-    await expect(
-      dialog
-        .getByRole("switch", { name: "Qualità streaming" })
-        .filter({ visible: true }),
-    ).toHaveAttribute("aria-checked", "false")
+    // Going round the pages keeps the format and every value.
+    await gotoPage(dialog, "ranking")
+    await expect(dialog.getByTestId("format-target-landscape")).toHaveAttribute("aria-pressed", "true")
+    await expect(numero).toHaveAttribute("aria-pressed", "true")
+    await gotoPage(dialog, "labels")
+    await expect(angolo).toHaveAttribute("aria-pressed", "true")
+    await gotoPage(dialog, "quality")
+    await expect(qualitySwitch).toHaveAttribute("aria-checked", "false")
 
     // Back to portrait: original values, no landscape leak. Settled-state
     // pred (rs==pill && bq==1) skips the pre-hydration factory transients.
     p = await nextPreview(
       seen,
       async () => {
-        await formatTarget.getByTestId("format-target-portrait").click()
+        await dialog.getByTestId("format-target-portrait").click()
       },
       (u) =>
         u.searchParams.get("shape") === "poster" &&
@@ -654,7 +563,13 @@ test.describe("Badge Verticale/Orizzontale: isolation + persistence", () => {
     // landscape Angolo/corner profile never leaks into the portrait render;
     // the legacy NULL still omits xbs with no boundary, and a concrete pill
     // flat still inherits unchanged).
-    const afterUrl = findLastUrl(seen.urls, 0, isDefaultsPreviewUrl, (u) => u.searchParams.get("shape") === "poster" && u.searchParams.get("xbs") === null)
+    const afterUrl = findLastUrl(
+      seen.urls,
+      0,
+      isDefaultsPreviewUrl,
+      // The ranking example, not the label one of the other pages.
+      (u) => u.searchParams.get("shape") === "poster" && u.searchParams.get("xbs") === null && u.searchParams.get("extra") === null,
+    )
     expect(afterUrl).not.toBeNull()
     const afterDebugUrl = new URL(afterUrl!.toString())
     afterDebugUrl.searchParams.set("debug", "1")
@@ -666,32 +581,22 @@ test.describe("Badge Verticale/Orizzontale: isolation + persistence", () => {
     expect(afterDebug.badge.settings.rankingBadgeStyle).toBe(beforeRs)
     expect(JSON.stringify(afterDebug.badge.computed.badge)).toBe(beforeBadge)
 
-    // Reload: backend profile persists. Reopen moves to Preset first; the
-    // shared target then replays the saved landscape profile, and each home
-    // tab shows its saved local style.
+    // Reload: the saved profile comes back.
     await page.reload()
     const seen2: Seen = { urls: [] }
     collectRequests(page, seen2)
-    await page.getByRole("button", { name: /Impostazioni/i }).click()
-    const dialog2 = page.getByRole("dialog")
-    await expect(dialog2).toBeVisible()
-    await gotoPresetTab(dialog2)
-    await expect(dialog2.getByRole("tab", { name: "Preset", exact: true })).toHaveAttribute(
-      "aria-selected",
-      "true",
-    )
+    const dialog2 = await openSettings(page, "ranking")
     d = await getDefaults(page)
     expect(d.posterShape).toBe("poster")
     const land = (d.landscape ?? {}) as Record<string, unknown>
     expect(land.rankingBadgeStyle).toBe("number")
     expect(land.extraBadgeStyle).toBe("corner")
     expect(land.badgeQuality).toBe(false)
-    const formatTarget2 = dialog2.getByTestId("format-target-selector")
     // Full saved-tuple pred: only the persisted profile replays all four.
     p = await nextPreview(
       seen2,
       async () => {
-        await formatTarget2.getByTestId("format-target-landscape").click()
+        await dialog2.getByTestId("format-target-landscape").click()
       },
       (u) =>
         u.searchParams.get("shape") === "landscape" &&
@@ -702,20 +607,11 @@ test.describe("Badge Verticale/Orizzontale: isolation + persistence", () => {
     expect(p.get("rs")).toBe("number")
     expect(p.get("xbs")).toBe("corner")
     expect(p.get("bq")).toBe("0")
-    await gotoTab(dialog2, "Badge")
-    await expect(
-      dialog2.getByTestId("badge-classifica-card").filter({ visible: true }).getByRole("radio", { name: "Numero" }),
-    ).toHaveAttribute("aria-checked", "true")
-    await gotoTab(dialog2, "Badge")
-    await expect(
-      dialog2.getByTestId("badge-extra-style-wrap").filter({ visible: true }).getByRole("button", { name: "Angolo" }),
-    ).toBeVisible()
-    await gotoTab(dialog2, "Informazioni")
-    await expect(
-      dialog2
-        .getByRole("switch", { name: "Qualità streaming" })
-        .filter({ visible: true }),
-    ).toHaveAttribute("aria-checked", "false")
+    await expect(dialog2.getByTestId("style-family-number")).toHaveAttribute("aria-pressed", "true")
+    await gotoPage(dialog2, "labels")
+    await expect(dialog2.getByTestId("style-family-corner")).toHaveAttribute("aria-pressed", "true")
+    await gotoPage(dialog2, "quality")
+    await expect(dialog2.getByRole("switch", { name: "Qualità streaming" })).toHaveAttribute("aria-checked", "false")
   })
 
   test("mobile: Orizzontale Numero keeps portrait, Verticale restores flats", async ({ page }) => {
@@ -727,44 +623,27 @@ test.describe("Badge Verticale/Orizzontale: isolation + persistence", () => {
 
     // Stessa race del test desktop (vedi sopra): capture-window prima
     // dell'apertura + pred sullo stato assestato (rs==pill).
-    // (Locator lazy dichiarato prima dell'action per evitare TDZ.)
-    const panel = page.locator(".settings-panel:visible").first()
+    let panel!: Locator
     let p = await nextPreview(
       seen,
       async () => {
-        await page.getByRole("button", { name: /Impostazioni/i }).click()
-        await expect(panel).toBeVisible()
-        await gotoPresetTab(panel)
+        panel = await openSettings(page, "ranking")
       },
       (u) => u.searchParams.get("shape") === "poster" && u.searchParams.get("rs") === "pill" && u.searchParams.get("bq") === "1",
     )
     expect(p.get("rs")).toBe("pill")
     expect(p.get("xbs")).toBeNull()
 
-    await expect(panel).toBeVisible()
-    // Mobile nav is the responsive select (five primary options plus the
-    // secondary optgroup); the opener moved from Preferenze to Preset.
-    const category = panel.locator("#mobile-settings-category")
-    await expect(category).toBeVisible()
-    expect(await category.inputValue()).toBe("preset")
-    // Rank home is the Badge tab (the former Classifiche tab was folded;
-    // the ranking appearance lives in Badge).
-    await category.selectOption("badge")
-    const presentation = panel.getByTestId("badge-classifica-card").filter({ visible: true })
-    await expect(presentation).toBeVisible()
-
     // Staged baseline: nothing persists until the footer Save.
     const baseline = await getDefaults(page)
     expect(baseline.posterShape).toBe("poster")
     expect(baseline.rankingBadgeStyle).toBe("pill")
 
-    const formatTarget = panel.getByTestId("format-target-selector")
-    await expect(formatTarget).toBeVisible()
     // Settled-state pred (same staged-hydration race as desktop).
     p = await nextPreview(
       seen,
       async () => {
-        await formatTarget.getByTestId("format-target-landscape").click()
+        await panel.getByTestId("format-target-landscape").click()
       },
       (u) =>
         u.searchParams.get("shape") === "landscape" &&
@@ -778,7 +657,7 @@ test.describe("Badge Verticale/Orizzontale: isolation + persistence", () => {
     expect(mNow).toMatchObject({ posterShape: "poster", rankingBadgeStyle: "pill" })
 
     // Numero in Classifiche (Nastro/Numero/Badge over rs).
-    const numero = presentation.getByRole("radio", { name: "Numero" })
+    const numero = panel.getByTestId("style-family-number")
     p = await nextPreview(
       seen,
       async () => {
@@ -790,7 +669,7 @@ test.describe("Badge Verticale/Orizzontale: isolation + persistence", () => {
         u.searchParams.get("bq") === "1",
     )
     expect(p.get("shape")).toBe("landscape")
-    await expect(numero).toHaveAttribute("aria-checked", "true")
+    await expect(numero).toHaveAttribute("aria-pressed", "true")
 
     // Draft truth: preview moved, backend still baseline until Save.
     mNow = await getDefaults(page)
@@ -806,7 +685,7 @@ test.describe("Badge Verticale/Orizzontale: isolation + persistence", () => {
     p = await nextPreview(
       seen,
       async () => {
-        await formatTarget.getByTestId("format-target-portrait").click()
+        await panel.getByTestId("format-target-portrait").click()
       },
       (u) =>
         u.searchParams.get("shape") === "poster" &&
@@ -823,8 +702,8 @@ test.describe("Badge Verticale/Orizzontale: isolation + persistence", () => {
   })
 })
 
-test.describe("Per-title appearance + extra (no side, no ribbon duplicate)", () => {
-  test("desktop: Numero + Angolo preview rs/xbs, single ribbon param, no side control", async ({
+test.describe("Per-title appearance + extra (no ribbon duplicate)", () => {
+  test("desktop: Numero + Angolo preview rs/xbs, single ribbon param", async ({
     page,
   }) => {
     await seed(page, `${DEMO_PROFILE}-pertitle`, "mock-tmdb-key-0000000000")
@@ -844,29 +723,17 @@ test.describe("Per-title appearance + extra (no side, no ribbon duplicate)", () 
     await search.press("Enter")
     await expect(page.getByText(/Avatar/i).first()).toBeVisible({ timeout: 20_000 })
     await page.getByText(/Avatar/i).first().click()
-    await expect(page.getByRole("heading", { name: "Anteprima" })).toBeVisible({ timeout: 10_000 })
+    await expect(page.getByTestId("editor-shell")).toBeVisible({ timeout: 10_000 })
 
-    const badgeTab = page.getByRole("tab", { name: "Badge", exact: true })
-    await badgeTab.click()
-    await expect(badgeTab).toHaveAttribute("aria-selected", "true")
-
-    // Editor scope: everything below the Anteprima heading, outside any dialog.
-    const editor = page.locator("main").first()
-    await page.getByRole("tab", { name: "In alto", exact: true }).click() // per-title sub-tab (3a2be9c7): rank lives under "In alto"
-    const rankGroup = editor.getByRole("radiogroup", { name: "Classifica" })
-    await expect(rankGroup).toBeVisible()
-    await rankGroup.getByRole("radio", { name: "Numero" }).click()
+    const editor = await openEditorBadge(page, "ranking")
+    const number = editor.getByTestId("style-family-number")
+    await number.click()
     // The live draft must hold: fail fast if the click did not stick (G4
     // trace showed Nastro still checked at timeout with no rs=number URL
     // ever emitted, while Angolo applied onto rs=default).
-    await expect(rankGroup.getByRole("radio", { name: "Numero" })).toBeChecked()
+    await expect(number).toHaveAttribute("aria-pressed", "true")
 
-    // Side is defaults-only: no Posizione control per-title (not persistible).
-    await expect(editor.getByRole("radiogroup", { name: "Posizione" })).toHaveCount(0)
-
-    const extraCard = editor
-      .getByText("Stile badge extra", { exact: true })
-      .locator("xpath=..")
+    await openEditorBadge(page, "labels")
     // The Angolo click runs INSIDE nextPreview: n is captured before the
     // action, so the combined rs=number/xbs=corner emission cannot slip
     // through the observation window (G4 called nextPreview with an empty
@@ -874,13 +741,14 @@ test.describe("Per-title appearance + extra (no side, no ribbon duplicate)", () 
     const p = await nextPreview(
       seen,
       async () => {
-        await extraCard.getByRole("button", { name: "Angolo" }).click()
+        await editor.getByTestId("style-family-corner").click()
       },
       (u) => u.searchParams.get("rs") === "number" && u.searchParams.get("xbs") === "corner",
       (u) => u.searchParams.get("demosamples") !== "1",
     )
     // Draft must survive both clicks through the settled preview.
-    await expect(rankGroup.getByRole("radio", { name: "Numero" })).toBeChecked()
+    await openEditorBadge(page, "ranking")
+    await expect(number).toHaveAttribute("aria-pressed", "true")
     expect(p.get("rs")).toBe("number")
     expect(p.get("xbs")).toBe("corner")
     // Single ribbon switch, never duplicated (one param, numeral has no ribbon).
@@ -1035,7 +903,7 @@ test.describe("Per-title late load preserves user drafts (deferred title data)",
    * but the XHRs may still be queued behind it.
    */
   async function awaitGate(page: Page, gate: { heldUrls: () => string[] }) {
-    await expect(page.getByRole("heading", { name: "Anteprima" })).toBeVisible({ timeout: 10_000 })
+    await expect(page.getByTestId("editor-shell")).toBeVisible({ timeout: 10_000 })
     await expect
       .poll(
         () => {
@@ -1085,19 +953,12 @@ test.describe("Per-title late load preserves user drafts (deferred title data)",
       await page.getByText(/Avatar/i).first().click()
       await awaitGate(page, gate)
 
-      const badgeTab = page.getByRole("tab", { name: "Badge", exact: true })
-      await badgeTab.click()
-      await expect(badgeTab).toHaveAttribute("aria-selected", "true")
-      const editor = page.locator("main").first()
-      await page.getByRole("tab", { name: "In alto", exact: true }).click() // per-title sub-tab (3a2be9c7): rank lives under "In alto"
-      const rankGroup = editor.getByRole("radiogroup", { name: "Classifica" })
-      await expect(rankGroup).toBeVisible()
-      // Side stays defaults-only while loading too: no Posizione per-title.
-      await expect(editor.getByRole("radiogroup", { name: "Posizione" })).toHaveCount(0)
+      const editor = await openEditorBadge(page, "ranking")
+      const number = editor.getByTestId("style-family-number")
       // The user edits WHILE the load is still in flight: controls stay
       // enabled, input never waits for readiness.
-      await rankGroup.getByRole("radio", { name: "Numero" }).click()
-      await expect(rankGroup.getByRole("radio", { name: "Numero" })).toBeChecked()
+      await number.click()
+      await expect(number).toHaveAttribute("aria-pressed", "true")
 
       // Release AFTER the Numero click: the late continuation must preserve it.
       const from = seen.urls.length
@@ -1105,13 +966,11 @@ test.describe("Per-title late load preserves user drafts (deferred title data)",
       const loaded = await awaitLoadedArtwork(seen, from)
       expect(loaded.get("poster")).toBe(POSTER_PATH)
 
-      const extraCard = editor
-        .getByText("Stile badge extra", { exact: true })
-        .locator("xpath=..")
+      await openEditorBadge(page, "labels")
       const p = await nextPreview(
         seen,
         async () => {
-          await extraCard.getByRole("button", { name: "Angolo" }).click()
+          await editor.getByTestId("style-family-corner").click()
         },
         (u) => u.searchParams.get("xbs") === "corner",
         (u) => u.searchParams.get("demosamples") !== "1",
@@ -1122,7 +981,8 @@ test.describe("Per-title late load preserves user drafts (deferred title data)",
       expect(p.get("rs")).toBe("number")
       expect(p.get("xbs")).toBe("corner")
       expect(p.getAll("ribbon")).toEqual(["1"])
-      await expect(rankGroup.getByRole("radio", { name: "Numero" })).toBeChecked()
+      await openEditorBadge(page, "ranking")
+      await expect(number).toHaveAttribute("aria-pressed", "true")
     } finally {
       await gate.release()
     }
@@ -1144,29 +1004,22 @@ test.describe("Per-title late load preserves user drafts (deferred title data)",
       const loaded = await awaitLoadedArtwork(seen, from)
       expect(loaded.get("poster")).toBe(POSTER_PATH)
 
-      const badgeTab = page.getByRole("tab", { name: "Badge", exact: true })
-      await badgeTab.click()
-      await expect(badgeTab).toHaveAttribute("aria-selected", "true")
-      const editor = page.locator("main").first()
-      await page.getByRole("tab", { name: "In alto", exact: true }).click() // per-title sub-tab (3a2be9c7): rank lives under "In alto"
-      const rankGroup = editor.getByRole("radiogroup", { name: "Classifica" })
-      await expect(rankGroup).toBeVisible()
-      await expect(editor.getByRole("radiogroup", { name: "Posizione" })).toHaveCount(0)
-      await rankGroup.getByRole("radio", { name: "Numero" }).click()
-      await expect(rankGroup.getByRole("radio", { name: "Numero" })).toBeChecked()
+      const editor = await openEditorBadge(page, "ranking")
+      const number = editor.getByTestId("style-family-number")
+      await number.click()
+      await expect(number).toHaveAttribute("aria-pressed", "true")
 
-      const extraCard = editor
-        .getByText("Stile badge extra", { exact: true })
-        .locator("xpath=..")
+      await openEditorBadge(page, "labels")
       const p = await nextPreview(
         seen,
         async () => {
-          await extraCard.getByRole("button", { name: "Angolo" }).click()
+          await editor.getByTestId("style-family-corner").click()
         },
         (u) => u.searchParams.get("rs") === "number" && u.searchParams.get("xbs") === "corner",
         (u) => u.searchParams.get("demosamples") !== "1",
       )
-      await expect(rankGroup.getByRole("radio", { name: "Numero" })).toBeChecked()
+      await openEditorBadge(page, "ranking")
+      await expect(number).toHaveAttribute("aria-pressed", "true")
       expect(p.get("rs")).toBe("number")
       expect(p.get("xbs")).toBe("corner")
       expect(p.getAll("ribbon")).toEqual(["1"])

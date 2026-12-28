@@ -44,7 +44,7 @@ import {
 import { LAND_W, LAND_H, STD_W, STD_H } from "@/lib/image-utils"
 import type { WikidataResult } from "@/lib/awards"
 import type { ServerDefaults } from "@/lib/server-defaults"
-import { BadgeControls } from "@/components/BadgeControls"
+import { LayoutTool } from "@/components/edit-view/LayoutTool"
 import { usePosterEditor, type PosterEditorCtx } from "@/lib/contexts/PosterEditorContext"
 import { usePosterSave } from "@/lib/usePosterSave"
 import { renderWithCtx } from "@/__tests__/test-utils"
@@ -395,7 +395,7 @@ describe("editor Fresh-100 wiring (shared resolver, no baked 75)", () => {
   it("switching Fresh↔Standard never rewrites an explicit scale (75 included)", async () => {
     const { Probe, ctx } = probe()
     renderWithCtx(
-      createElement("div", null, createElement(BadgeControls), createElement(Probe)),
+      createElement("div", null, createElement(LayoutTool, { onPresets: () => {}, focusPresets: false }), createElement(Probe)),
       { selected: { id: 11, media_type: "movie", title: "Probe", poster_path: "/p.jpg" } as never, metaInfo: { genres: [], voteAverage: 0 } as never },
     )
     await act(async () => {

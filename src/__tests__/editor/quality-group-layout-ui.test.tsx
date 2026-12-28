@@ -9,17 +9,16 @@
  * - Every dictionary defines the labels.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
-import { act, fireEvent, render, screen } from "@testing-library/react"
+import { act, render } from "@testing-library/react"
 import { createElement } from "react"
 import { renderHook } from "@testing-library/react"
 import { useDefaults } from "@/lib/useDefaults"
 import { shouldSkipServerSync } from "@/lib/guest-guard"
 import { saveDefaults } from "@/lib/save-defaults"
 import { usePosterEditor, type PosterEditorCtx } from "@/lib/contexts/PosterEditorContext"
-import { BadgeDefaultsSection } from "@/components/settings/BadgeDefaultsSection"
 import { buildDefaultsPreviewUrl } from "@/lib/poster-url"
 import { buildStremioPosterSearchParams } from "@/lib/stremio-poster-params"
-import { createWrapper, renderWithCtx } from "@/__tests__/test-utils"
+import { createWrapper } from "@/__tests__/test-utils"
 import { DICTIONARIES, DICTIONARY_LANGS } from "../helpers/dictionaries"
 
 vi.mock("@/lib/guest-guard", async (importOriginal) => {
@@ -157,28 +156,6 @@ describe("saveDefaults carries the quality group layout (manual save)", () => {
     const puts = posted.filter((p) => String(p.url).includes("/api/defaults"))
     expect(puts.length).toBeGreaterThan(0)
     expect(puts[puts.length - 1].body.qualityGroupLayout).toBe("row")
-  })
-})
-
-describe("BadgeDefaultsSection no longer exposes a quality group layout selector", () => {
-  beforeEach(() => {
-    localStorage.clear()
-    vi.stubGlobal("fetch", vi.fn(async () => ({ ok: true, json: async () => ({}) })))
-    vi.mocked(shouldSkipServerSync).mockResolvedValue(false)
-  })
-
-  afterEach(() => {
-    vi.unstubAllGlobals()
-  })
-
-  it("the stacked/row control is gone from the quality style section", () => {
-    renderWithCtx(createElement("div", null, createElement(BadgeDefaultsSection, { active: true, shape: "portrait" })))
-    const adv = screen.getByTestId("badge-advanced-toggle")
-    if (adv.getAttribute("aria-expanded") !== "true") fireEvent.click(adv)
-    const group = screen.getByTestId("badge-group-quality-toggle")
-    if (group.getAttribute("aria-expanded") !== "true") fireEvent.click(group)
-    expect(screen.queryByTestId("quality-group-layout-select")).toBeNull()
-    expect(screen.queryByTestId("quality-group-layout-selector")).toBeNull()
   })
 })
 

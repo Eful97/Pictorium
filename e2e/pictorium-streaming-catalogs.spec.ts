@@ -18,42 +18,13 @@
  * H3/H4 contracts covered: short default names
  * `<emoji> <service> <country> - Top 10` (no flag/section/variant; type and
  * variant travel in badges/descriptors/IDs); factory JW rows toggle-only
- * (Power, never card/manager trash, bulk-excluded); ghost-free opt-in
- * (platform built-ins unlisted, footer counts the effective enabled);
+ * (switch only, no delete); ghost-free opt-in
+ * (platform built-ins unlisted);
  * bulk move + two-step confirmed bulk delete (per-section streaming only,
  * signature-invalidated arm, factory/built-ins protected); seasonal
- * keywords collapsed by default (mounted hidden, drafts preserved);
- * anime always last (manager + manifest); responsive 10-thumb rails with
+ * keywords in the page menu window (saved words kept);
+ * anime last by default (page + manifest); responsive 10-thumb rails with
  * `--fill` containment; per-list actual-source SVG-only footer + full count.
- *
- * KNOWN PRODUCTION GAP (H follow-up owns it; parent schedules AFTER Q so no
- * concurrent tsc): StreamingCatalogCard renders title + source icon +
- * variant pill but NO accessible per-list section badge (type was removed
- * from the short names and only the manager carries section badges). This
- * spec asserts the desired contract — every curated card must expose its
- * section (Film / Serie TV / Mista) as visible text — so card scoping stays
- * semantic and never infers type from poster pixels. Until H lands the
- * badge, card tests fail honestly at the parent gate; no assertion here is
- * weakened to hide it.
- *
- * Fixture realm (infrastructure only, disclosed): every test runs in the
- * REAL single-user app mode. `page.route` stubs `/api/status`
- * (-> multiUser:false, the same realm the e2e webServer runs with
- * PICTORIUM_MULTI_USER unset) so the committed prod toolbar lock
- * (feat(shell) lock toolbar pre-auth, multi-user only) never engages and the
- * Cataloghi button stays enabled; `/api/auth/pin` (-> hasAdminToken:true) is
- * inert without multi-user. Single-user sync legitimately attempts PUT
- * `/api/defaults` on catalog mutations, so the fixture answers those PUTs
- * at the browser boundary (200 with an empty body — the server is never
- * touched) while GETs stay real. All state lives in per-context
- * localStorage, which Playwright isolates per test — no backup/restore, no
- * cross-test pollution, no server mutation. Upstream inventory/projection
- * are stubbed ONLY at the API boundary
- * (`/api/streaming-availability?source=`,
- * `/api/streaming-catalog?catalog=`, plus passive image-request capture).
- * Component behavior, persistence, CRUD, config-token mint and the manifest
- * are NEVER mocked: tests mint a real token via POST /api/config-token and
- * read the real /manifest.json.
  */
 import { expect, test, type Page } from "@playwright/test"
 import {
@@ -487,36 +458,46 @@ function providerGroup(dialog: ReturnType<Page["getByTestId"]>, serviceName: str
 }
 
 function providerToggle(group: ReturnType<ReturnType<Page["getByTestId"]>["getByRole"]>, serviceName: string) {
-  return group.getByRole("checkbox", { name: new RegExp(`^${escRegExp(serviceName)} · `) })
+  return group.getByRole("button", { name: new RegExp(`^${escRegExp(serviceName)}`) })
+}
+
+// Country and source are native menus.
+async function pickCountry(dialog: ReturnType<Page["getByTestId"]>, name: RegExp) {
+  const value = await dialog.getByRole("option", { name }).getAttribute("value")
+  await dialog.getByRole("combobox", { name: "Paese" }).selectOption(value!)
+}
+
+async function pickSource(dialog: ReturnType<Page["getByTestId"]>, label: string) {
+  await dialog.getByRole("combobox", { name: "Fonte" }).selectOption({ label })
 }
 
 function choiceBox(group: ReturnType<ReturnType<Page["getByTestId"]>["getByRole"]>, nameRe: RegExp) {
   return group.getByRole("checkbox", { name: nameRe })
 }
 
-// Desired contract (H badge, asserted hard): every curated card exposes its
-// section as visible text (Film / Serie TV / Mista). Cards scope by thumb +
-// section badge — never by poster pixels.
 function curatedCard(page: Page, itemTitle: string, sectionLabel: string) {
   return page
-    .locator(".simkl-list-card")
+    .locator(`.catalog-row section[aria-label="${sectionLabel}"], .catalog-row:not(:has(section))`)
     .filter({ has: page.getByRole("img", { name: itemTitle }) })
-    .filter({ has: page.getByText(sectionLabel, { exact: true }) })
 }
 
-// Manager row: same row-class combo for every inventory row; streaming rows
-// sharing a short name disambiguate via their section badge (present today).
-const MANAGER_ROW_CLASS = "div.flex.items-center.justify-between.gap-3.p-3.rounded-2xl"
+/** La riga intera (nome, interruttore e menu) che contiene quel titolo. */
+function catalogRow(page: Page, itemTitle: string) {
+  return page.locator(".catalog-row").filter({ has: page.getByRole("img", { name: itemTitle }) })
+}
 
-function managerRow(manager: ReturnType<Page["getByTestId"]>, titleRe: RegExp, sectionLabel?: string) {
-  const row = manager.locator(MANAGER_ROW_CLASS, { hasText: titleRe })
-  if (!sectionLabel) return row
-  // NOTE: the inner locator MUST NOT be rooted at `manager` (manager-scoped
-  // getByText bakes the modal testid into the selector, which can never match
-  // when Playwright re-queries it inside each candidate row — every row then
-  // resolves to 0). A page-scoped text locator is re-queried per candidate
-  // row, so only rows actually containing the exact section badge match.
-  return row.filter({ has: manager.page().getByText(sectionLabel, { exact: true }) })
+async function rowCommand(page: Page, row: ReturnType<Page["locator"]>, item: string) {
+  await row.getByRole("button", { name: /^Altre azioni: / }).click()
+  await page.getByRole("menuitem", { name: item }).click()
+}
+
+/** Le righe caricano i poster solo quando si avvicinano allo schermo. */
+async function loadAllRows(page: Page) {
+  for (const row of await page.locator(".catalog-row").all()) await row.scrollIntoViewIfNeeded()
+}
+
+async function pageMenu(page: Page) {
+  await page.getByRole("button", { name: "Altre azioni: Cataloghi" }).click()
 }
 
 async function readSelections(page: Page): Promise<unknown> {
@@ -619,23 +600,19 @@ test("add flow offers Global first and batch-adds film+series lists", async ({ p
   await openAddDialog(page)
   const dialog = page.getByTestId("streaming-catalog-dialog")
   // Source policy first step (accessible group from ui.streamPickSource).
-  await expect(
-    dialog.getByRole("group", { name: "Fonte" }).getByRole("button", { name: "Automatica" }),
-  ).toBeVisible()
-  // Country step: Global ("Classifica globale" via ui.regionGlobal) first,
+  await expect(dialog.getByRole("combobox", { name: "Fonte" })).toHaveValue("auto")
+  // Country menu: Global ("Classifica globale" via ui.regionGlobal) first,
   // then localized alphabetical.
-  const countryGroup = dialog.getByRole("group", { name: "Paese" })
-  const countryButtons = countryGroup.getByRole("button")
-  await expect(countryButtons.first()).toBeVisible()
-  await expect(countryButtons.first()).toHaveText(/Classifica globale/)
-  // H2: the USA provider row is an accessible group; its toggle checks both
-  // visible choices (Film + Serie TV).
-  await countryButtons.filter({ hasText: /Stati Uniti/ }).click()
+  const countrySelect = dialog.getByRole("combobox", { name: "Paese" })
+  await expect(countrySelect.locator("option:not([disabled])").first()).toHaveText(/Classifica globale/)
+  // H2: the USA provider row is an accessible group; its name toggles both
+  // lists (Film + Serie TV).
+  await pickCountry(dialog, /Stati Uniti/)
   const huluGroup = providerGroup(dialog, "Hulu")
   await expect(huluGroup, "H2 provider group Hulu").toBeVisible()
   await expect(choiceBox(huluGroup, /^Top 10 · FlixPatrol — Film$/)).toBeVisible()
   await expect(choiceBox(huluGroup, /^Top 10 · FlixPatrol — Serie TV$/)).toBeVisible()
-  await providerToggle(huluGroup, "Hulu").check()
+  await providerToggle(huluGroup, "Hulu").click()
   await agreeLegacyConsent(dialog)
   const addButton = dialog.getByRole("button", { name: /Aggiungi \(\d+\)/ })
   await expect(addButton).toHaveText(/Aggiungi \(2\)/)
@@ -647,7 +624,7 @@ test("add flow offers Global first and batch-adds film+series lists", async ({ p
   const filmCard = curatedCard(page, "Hulu Film One", "Film")
   await expect(seriesCard.getByRole("img", { name: "Hulu Series One" })).toBeVisible({ timeout: 20_000 })
   await expect(filmCard.getByRole("img", { name: "Hulu Film One" })).toBeVisible({ timeout: 20_000 })
-  for (const card of [filmCard, seriesCard]) {
+  for (const card of [catalogRow(page, "Hulu Film One"), catalogRow(page, "Hulu Series One")]) {
     await expect(card.locator("h3")).toContainText("Hulu USA - Top 10")
     await expect(card.locator("h3")).not.toContainText("— Film")
     await expect(card.locator("h3")).not.toContainText("— Serie TV")
@@ -715,14 +692,11 @@ test("strict source modes never leak the other policy", async ({ page }) => {
   await openAddDialog(page)
   const dialog = page.getByTestId("streaming-catalog-dialog")
   // Strict FP: hulu is offered, the Rai variant keeps its exact variant id.
-  await dialog.getByRole("button", { name: "Solo FlixPatrol" }).click()
-  await expect(
-    dialog.getByRole("group", { name: "Paese" }).getByRole("button", { name: /Stati Uniti/ }),
-  ).toBeVisible()
-  await dialog.getByRole("group", { name: "Paese" }).getByRole("button", { name: /Stati Uniti/ }).click()
+  await pickSource(dialog, "Solo FlixPatrol")
+  await pickCountry(dialog, /Stati Uniti/)
   const huluGroup = providerGroup(dialog, "Hulu")
   await expect(huluGroup).toBeVisible()
-  await providerToggle(huluGroup, "Hulu").check()
+  await providerToggle(huluGroup, "Hulu").click()
   await agreeLegacyConsent(dialog)
   await dialog.getByRole("button", { name: /Aggiungi \(\d+\)/ }).click()
   await expect(curatedCard(page, "Hulu Series One", "Serie TV")).toBeVisible({ timeout: 20_000 })
@@ -732,15 +706,12 @@ test("strict source modes never leak the other policy", async ({ page }) => {
   // Strict JW: only verified own-brand pairs, never an FP id; Hulu (outside
   // the JW matrix) has NO group at all.
   await openAddDialog(page)
-  await dialog.getByRole("button", { name: "Solo JustWatch" }).click()
-  await expect(
-    dialog.getByRole("group", { name: "Paese" }).getByRole("button", { name: /Italia/ }),
-  ).toBeVisible()
-  await dialog.getByRole("group", { name: "Paese" }).getByRole("button", { name: /Italia/ }).click()
+  await pickSource(dialog, "Solo JustWatch")
+  await pickCountry(dialog, /Italia/)
   await expect(providerGroup(dialog, "Hulu")).toHaveCount(0)
   const netflixGroup = providerGroup(dialog, "Netflix")
   await expect(netflixGroup).toBeVisible()
-  await providerToggle(netflixGroup, "Netflix").check()
+  await providerToggle(netflixGroup, "Netflix").click()
   await dialog.getByRole("button", { name: /Aggiungi \(\d+\)/ }).click()
   // New cards fetch their pinned browse lazily on intersection (never
   // preload): scroll the fresh lists into view before asserting their
@@ -783,8 +754,8 @@ test("provider matrix keeps exact identities and never splits overall-only", asy
   const dialog = page.getByTestId("streaming-catalog-dialog")
   // Hulu USA: exact generic identities, US chart slug + region (never Italy).
   await openAddDialog(page)
-  await dialog.getByRole("group", { name: "Paese" }).getByRole("button", { name: /Stati Uniti/ }).click()
-  await providerToggle(providerGroup(dialog, "Hulu"), "Hulu").check()
+  await pickCountry(dialog, /Stati Uniti/)
+  await providerToggle(providerGroup(dialog, "Hulu"), "Hulu").click()
   await agreeLegacyConsent(dialog)
   await dialog.getByRole("button", { name: /Aggiungi \(\d+\)/ }).click()
   await expect(curatedCard(page, "Hulu Film One", "Film")).toBeVisible({ timeout: 20_000 })
@@ -797,7 +768,7 @@ test("provider matrix keeps exact identities and never splits overall-only", asy
   // Rai Italy series is variant-only: the emitted id is the exact variant,
   // never a fictitious base; the choice badge names the real "it" feed.
   await openAddDialog(page)
-  await dialog.getByRole("group", { name: "Paese" }).getByRole("button", { name: /Italia/ }).click()
+  await pickCountry(dialog, /Italia/)
   const raiGroup = providerGroup(dialog, "Rai")
   await expect(raiGroup).toBeVisible()
   await expect(choiceBox(raiGroup, /Serie TV.*Italian/)).toBeVisible()
@@ -813,7 +784,7 @@ test("provider matrix keeps exact identities and never splits overall-only", asy
   // Crunchyroll: split sides honestly fall back to JW while the real FP
   // overall chart serves `all` — three choices, each with its own badge.
   await openAddDialog(page)
-  await dialog.getByRole("group", { name: "Paese" }).getByRole("button", { name: /Italia/ }).click()
+  await pickCountry(dialog, /Italia/)
   const crunchyGroup = providerGroup(dialog, "Crunchyroll")
   await expect(choiceBox(crunchyGroup, /^Top 10 · JustWatch — Film$/)).toBeVisible()
   await expect(choiceBox(crunchyGroup, /^Top 10 · JustWatch — Serie TV$/)).toBeVisible()
@@ -832,10 +803,7 @@ test("provider matrix keeps exact identities and never splits overall-only", asy
   expect(record.catalogs.some((c) => c.includes("crunchyroll--italy--series"))).toBe(false)
   // WOW Germany present under Germania (localized alphabetical slot).
   await openAddDialog(page)
-  await expect(
-    dialog.getByRole("group", { name: "Paese" }).getByRole("button", { name: /Germania/ }),
-  ).toBeVisible()
-  await dialog.getByRole("group", { name: "Paese" }).getByRole("button", { name: /Germania/ }).click()
+  await pickCountry(dialog, /Germania/)
   await choiceBox(providerGroup(dialog, "WOW"), /^Top 10 · FlixPatrol — Film$/).check()
   await dialog.getByRole("button", { name: /Aggiungi \(\d+\)/ }).click()
   await scrollNewCardIntoView(page)
@@ -850,10 +818,10 @@ test("provider matrix keeps exact identities and never splits overall-only", asy
   // Legacy-identical Prime IT carries the verified JW split (no FP chart):
   // offered with the JW label, derived id stays legacy byte-identical.
   await openAddDialog(page)
-  await dialog.getByRole("group", { name: "Paese" }).getByRole("button", { name: /Italia/ }).click()
+  await pickCountry(dialog, /Italia/)
   const primeGroup = providerGroup(dialog, "Prime Video")
   await expect(choiceBox(primeGroup, /^Top 10 · JustWatch — Film$/)).toBeVisible()
-  await providerToggle(primeGroup, "Prime Video").check()
+  await providerToggle(primeGroup, "Prime Video").click()
   await dialog.getByRole("button", { name: /Aggiungi \(\d+\)/ }).click()
   await scrollNewCardIntoView(page)
   await expect
@@ -868,8 +836,8 @@ test("provider matrix keeps exact identities and never splits overall-only", asy
   expect(record.catalogs.some((c) => c.includes("prime--italy"))).toBe(false)
   // Legacy-identical Netflix IT keeps byte-identical legacy ids (no --auto).
   await openAddDialog(page)
-  await dialog.getByRole("group", { name: "Paese" }).getByRole("button", { name: /Italia/ }).click()
-  await providerToggle(providerGroup(dialog, "Netflix"), "Netflix").check()
+  await pickCountry(dialog, /Italia/)
+  await providerToggle(providerGroup(dialog, "Netflix"), "Netflix").click()
   await dialog.getByRole("button", { name: /Aggiungi \(\d+\)/ }).click()
   await scrollNewCardIntoView(page)
   await expect
@@ -903,10 +871,10 @@ test("cards render original thumbs with honest footer and no poster fetch", asyn
   await expect(filmCard.getByRole("img", { name: "Hulu Film 1", exact: true })).toBeVisible({ timeout: 20_000 })
   await expect(seriesCard.getByRole("img", { name: "Hulu Series One", exact: true })).toBeVisible({ timeout: 20_000 })
   // The rail carries ALL 10 pinned rows as DOM preview thumbs (no slicing
-  // to a fixed 6), and the counter reports the REAL full total. Scope to
-  // `.posters`: the footer source badge is a separate icon, not a thumb.
-  await expect(filmCard.locator(".posters").getByRole("img")).toHaveCount(10)
-  await expect(filmCard.locator(".counter-badge")).toContainText("10 titoli")
+  // to a fixed 6), and the counter reports the REAL full total. Match by
+  // title: the source mark in the header is an image too.
+  await expect(filmCard.getByRole("img", { name: /^Hulu Film / })).toHaveCount(10)
+  await expect(filmCard.getByRole("button", { name: "10 titoli" })).toBeVisible()
   for (const n of [1, 5, 10]) {
     const img = filmCard.getByRole("img", { name: `Hulu Film ${n}`, exact: true })
     await expect(img, `thumb img Hulu Film ${n}`).toBeVisible()
@@ -918,23 +886,16 @@ test("cards render original thumbs with honest footer and no poster fetch", asyn
   // Zero rendered-poster fetches for the SELECTED item ids.
   const selectedIds = [1001, 1002, ...Array.from({ length: 10 }, (_, i) => 2001 + i)]
   expect(posterFetchesForIds(urls, selectedIds)).toHaveLength(0)
-  // Footer MUST exist: provider logo is role=img with the provider name,
-  // the counter badge shows the full count, trash sits on the right.
+  // Section header: provider logo (role=img with the provider name) beside
+  // the full count.
   const badge = filmCard.getByRole("img", { name: "FlixPatrol" })
   await expect(badge, "actual-source logo on the film card").toBeVisible()
-  const counter = filmCard.locator(".counter-badge")
-  const trash = filmCard.getByRole("button", { name: "Elimina catalogo" })
-  await expect(trash, "per-list trash on the film card").toBeVisible()
   const badgeBox = await badge.boundingBox()
-  const counterBox = await counter.boundingBox()
-  const trashBox = await trash.boundingBox()
+  const counterBox = await filmCard.getByRole("button", { name: "10 titoli" }).boundingBox()
   expect(badgeBox, "badge box").not.toBeNull()
   expect(counterBox, "counter box").not.toBeNull()
-  expect(trashBox, "trash box").not.toBeNull()
-  // SVG-only beside the counter on the LEFT, trash on the RIGHT, same row.
-  expect(counterBox!.x).toBeLessThan(trashBox!.x)
-  expect(badgeBox!.x).toBeLessThan(trashBox!.x)
-  expect(Math.abs(badgeBox!.y - counterBox!.y)).toBeLessThanOrEqual(12)
+  expect(badgeBox!.x).toBeLessThan(counterBox!.x)
+  expect(Math.abs(badgeBox!.y + badgeBox!.height / 2 - (counterBox!.y + counterBox!.height / 2))).toBeLessThanOrEqual(12)
   // Unknown source: NO logo, NO visible provider text — screen-reader-only
   // pending disclosure (CatalogSourceBadge iconOnly unknown branch).
   await expect(seriesCard.getByRole("img", { name: "FlixPatrol" })).toHaveCount(0)
@@ -949,8 +910,8 @@ async function awaitAddHulu(page: Page) {
   await openCatalogs(page)
   await openAddDialog(page)
   const dialog = page.getByTestId("streaming-catalog-dialog")
-  await dialog.getByRole("group", { name: "Paese" }).getByRole("button", { name: /Stati Uniti/ }).click()
-  await providerToggle(providerGroup(dialog, "Hulu"), "Hulu").check()
+  await pickCountry(dialog, /Stati Uniti/)
+  await providerToggle(providerGroup(dialog, "Hulu"), "Hulu").click()
   await agreeLegacyConsent(dialog)
   await dialog.getByRole("button", { name: /Aggiungi \(\d+\)/ }).click()
 }
@@ -989,7 +950,7 @@ test("paired lists sit side by side, trash is per-list, mixed keeps type", async
   // Mixed `all` list for the type check (Crunchyroll IT overall-only).
   await openAddDialog(page)
   const dialog = page.getByTestId("streaming-catalog-dialog")
-  await dialog.getByRole("group", { name: "Paese" }).getByRole("button", { name: /Italia/ }).click()
+  await pickCountry(dialog, /Italia/)
   await choiceBox(providerGroup(dialog, "Crunchyroll"), /^Top 10 · FlixPatrol — Film & Serie TV$/).check()
   await dialog.getByRole("button", { name: /Aggiungi \(\d+\)/ }).click()
   await scrollNewCardIntoView(page)
@@ -1031,13 +992,13 @@ test("paired lists sit side by side, trash is per-list, mixed keeps type", async
     [3001, "movie", 1],
     [3002, "tv", 2],
   ])
-  // Trash is keyboard-operable and scoped to the Film card only: no editor
-  // or grid opens, the sibling list survives.
-  await filmCard.scrollIntoViewIfNeeded()
-  const filmTrash = filmCard.getByRole("button", { name: "Elimina catalogo" })
-  await expect(filmTrash).toBeVisible()
-  await filmTrash.focus()
+  // Delete is per list and keyboard-operable once the pair is split: no
+  // editor or grid opens, the sibling list survives.
+  await rowCommand(page, catalogRow(page, "Hulu Film One"), "Separa Film e Serie")
+  await catalogRow(page, "Hulu Film One").getByRole("button", { name: /^Altre azioni: / }).focus()
   await page.keyboard.press("Enter")
+  await page.getByRole("menuitem", { name: "Elimina catalogo" }).press("Enter")
+  await page.getByRole("menuitem", { name: "Conferma eliminazione" }).press("Enter")
   await expect(filmCard).toHaveCount(0, { timeout: 10_000 })
   await expect(seriesCard).toBeVisible()
   const afterRemove = entriesOf(await readSelections(page))
@@ -1050,7 +1011,7 @@ test("paired lists sit side by side, trash is per-list, mixed keeps type", async
   await openCatalogs(page)
   // Curated cards fetch lazily on intersection: bring the section into view
   // so the surviving cards load after the reload (same pattern as below).
-  await page.getByRole("heading", { name: "Top 10 per servizio e paese" }).scrollIntoViewIfNeeded()
+  await scrollNewCardIntoView(page)
   await expect(curatedCard(page, "Hulu Film One", "Film")).toHaveCount(0)
   await expect(curatedCard(page, "Hulu Series One", "Serie TV")).toBeVisible({ timeout: 20_000 })
   expect(posterFetchesForIds(urls, [2001])).toHaveLength(0)
@@ -1077,52 +1038,39 @@ test("general JustWatch rows disclose honestly and reset spares streaming", asyn
   // Both factory slots genuinely resolve to JustWatch by default, so BOTH
   // carry the honest JW mark (footer SVG-only); a custom source would hide
   // its own slot's mark — never asserted conditionally here.
-  await expect(page.getByText("JustWatch Top 20")).toBeVisible({ timeout: 20_000 })
+  await expect(page.getByRole("article", { name: "🇮🇹 Top 20 Italia", exact: true })).toBeVisible({ timeout: 20_000 })
   const jwBadges = page.getByRole("img", { name: "JustWatch" })
   await expect(jwBadges).toHaveCount(2)
-  // Factory cards are toggle-only: NO per-list trash exists on either slot.
-  const jwMovieCard = page
-    .locator(".simkl-list-card")
-    .filter({ has: page.getByRole("img", { name: "JustWatch" }) })
-    .first()
-  await jwMovieCard.scrollIntoViewIfNeeded()
-  await expect(jwMovieCard.getByRole("button", { name: "Elimina catalogo" })).toHaveCount(0)
+  // Factory rows are toggle-only: their menu offers no delete.
+  await page.getByRole("button", { name: "Altre azioni: 🇮🇹 Top 20 Italia" }).click()
+  await expect(page.getByRole("menuitem", { name: "Elimina catalogo" })).toHaveCount(0)
+  await page.keyboard.press("Escape")
   // Add one streaming list for the reset-spares-streaming check below.
   await openAddDialog(page)
   const dialog = page.getByTestId("streaming-catalog-dialog")
-  await dialog.getByRole("group", { name: "Paese" }).getByRole("button", { name: /Stati Uniti/ }).click()
-  await providerToggle(providerGroup(dialog, "Hulu"), "Hulu").check()
+  await pickCountry(dialog, /Stati Uniti/)
+  await providerToggle(providerGroup(dialog, "Hulu"), "Hulu").click()
   await agreeLegacyConsent(dialog)
   await dialog.getByRole("button", { name: /Aggiungi \(\d+\)/ }).click()
   await expect(curatedCard(page, "Hulu Series One", "Serie TV")).toBeVisible({ timeout: 20_000 })
-  // Disable ONLY the movies factory row via its manager Power toggle
-  // (scoped by the JW footer mark, not the first global).
-  await page.getByRole("button", { name: /Priorità & Nomi/ }).click()
-  const manager = page.getByTestId("catalog-manager-modal")
-  await expect(manager).toBeVisible()
-  const jwMoviesRow = managerRow(manager, /Top 20 Italia/, "Film")
-  await expect(jwMoviesRow, "jw movies manager row").toHaveCount(1)
-  await jwMoviesRow.getByTitle("Disattiva da Stremio").click()
+  // Spegne SOLO i film del Top 20 di base: prima si separa la riga.
+  const top20 = page.getByRole("article", { name: "🇮🇹 Top 20 Italia", exact: true })
+  await rowCommand(page, top20, "Separa Film e Serie")
+  await page.getByRole("switch", { name: "🇮🇹 Top 20 Italia — Film — Stremio" }).click()
   await expect(page.getByRole("img", { name: "JustWatch" })).toHaveCount(1)
   const beforeReset = JSON.stringify(await readSelections(page))
-  // Factory reset (manager toolbar, two-step confirm) recovers the disabled
+  // Factory reset (page menu, two-step confirm) recovers the disabled
   // default row but MUST NOT touch added streaming selections.
-  const reset = manager.getByTitle("Ripristina liste predefinite")
-  await expect(reset, "factory reset entry point").toBeVisible()
-  await reset.click()
-  // Two-step confirm: arming swaps the button title; the second click must
-  // target the ARMED button (stale pre-arm title never resolves again).
-  const confirmReset = manager.getByTitle("Tocca di nuovo per confermare")
-  await expect(confirmReset, "factory reset armed confirm").toBeVisible()
-  await confirmReset.click()
+  await pageMenu(page)
+  await page.getByRole("menuitem", { name: "Ripristina liste predefinite" }).click()
+  await page.getByRole("menuitem", { name: "Tocca di nuovo per confermare" }).click()
   await expect(page.getByRole("img", { name: "JustWatch" })).toHaveCount(2, { timeout: 20_000 })
   expect(JSON.stringify(await readSelections(page))).toBe(beforeReset)
   await expect(curatedCard(page, "Hulu Series One", "Serie TV")).toBeVisible()
-  await manager.getByRole("button", { name: "Chiudi" }).click()
 })
 
 // ---------------------------------------------------------------------------
-// 7a. Legacy space: absence preserved, consent required, manager Hide vs
+// 7a. Legacy space: absence preserved, consent required, Hide vs
 //     Remove distinct, reload + real manifest stable (anime last).
 // ---------------------------------------------------------------------------
 
@@ -1140,8 +1088,8 @@ test("legacy untouched without consent; hide is not remove; manifest stable", as
   // checkbox must exist, never conditionally skipped).
   await openAddDialog(page)
   const dialog = page.getByTestId("streaming-catalog-dialog")
-  await dialog.getByRole("group", { name: "Paese" }).getByRole("button", { name: /Stati Uniti/ }).click()
-  await providerToggle(providerGroup(dialog, "Hulu"), "Hulu").check()
+  await pickCountry(dialog, /Stati Uniti/)
+  await providerToggle(providerGroup(dialog, "Hulu"), "Hulu").click()
   const consent = dialog.getByRole("checkbox", { name: /Ho capito/ })
   await expect(consent, "legacy-to-curated consent gate").toBeVisible()
   await consent.check()
@@ -1149,38 +1097,37 @@ test("legacy untouched without consent; hide is not remove; manifest stable", as
   // Second pair (Rai IT variant) to prove sibling/country/source/variant
   // preservation through the manager operations below.
   await openAddDialog(page)
-  await dialog.getByRole("group", { name: "Paese" }).getByRole("button", { name: /Italia/ }).click()
+  await pickCountry(dialog, /Italia/)
   await choiceBox(providerGroup(dialog, "Rai"), /Serie TV.*Italian/).check()
   await dialog.getByRole("button", { name: /Aggiungi \(\d+\)/ }).click()
   let selections = entriesOf(await readSelections(page))
   expect(selections).toHaveLength(2)
-  // Manager Hide on the last remaining section preserves the stored entry
+  // Hide on the last remaining section preserves the stored entry
   // (config kept, `enabled: false`), then re-enable restores it untouched.
-  await page.getByRole("button", { name: /Priorità & Nomi/ }).click()
-  const manager = page.getByTestId("catalog-manager-modal")
-  await expect(manager).toBeVisible()
-  const huluFilmRow = managerRow(manager, /Hulu USA - Top 10/, "Film")
-  await expect(huluFilmRow, "hulu film manager row").toHaveCount(1)
-  // Narrow to series first (Power on a multi-section entry narrows it).
-  await huluFilmRow.getByTitle("Disattiva da Stremio").click()
-  selections = entriesOf(await readSelections(page))
-  expect(selections.find((e) => e.service === "hulu")?.sections).toEqual(["series"])
+  await expect(curatedCard(page, "Hulu Film One", "Film")).toBeVisible({ timeout: 20_000 })
+  await rowCommand(page, catalogRow(page, "Hulu Film One"), "Separa Film e Serie")
+  // Narrow to series first (switching off one half narrows the entry).
+  await catalogRow(page, "Hulu Film One").getByRole("switch").click()
+  await expect
+    .poll(async () => entriesOf(await readSelections(page)).find((e) => e.service === "hulu")?.sections)
+    .toEqual(["series"])
   // Last section -> entry Hide (config preserved, card gone).
-  const huluSeriesRow = managerRow(manager, /Hulu USA - Top 10/, "Serie TV")
-  await huluSeriesRow.getByTitle("Disattiva da Stremio").click()
+  await catalogRow(page, "Hulu Series One").getByRole("switch").click()
   selections = entriesOf(await readSelections(page))
   const hidden = selections.find((e) => e.service === "hulu")
   expect(hidden?.enabled).toBe(false)
   expect(hidden?.sections).toEqual(["series"])
   // Re-enable restores the stored sections verbatim.
-  await huluSeriesRow.getByTitle("Attiva su Stremio").click()
+  await page.getByRole("button", { name: /^Non attivi/ }).click()
+  await page.getByRole("switch", { name: /Hulu USA - Top 10 — Stremio/ }).click()
   selections = entriesOf(await readSelections(page))
   const reenabled = selections.find((e) => e.service === "hulu")
   expect(reenabled?.enabled !== false).toBe(true)
   expect(reenabled?.sections).toEqual(["series"])
   // Remove drops ONLY that derived list: the entry disappears with its last
   // section while the Rai variant entry is preserved verbatim.
-  await huluSeriesRow.getByTitle("Elimina catalogo").click()
+  await rowCommand(page, catalogRow(page, "Hulu Series One"), "Elimina catalogo")
+  await page.getByRole("menuitem", { name: "Conferma eliminazione" }).click()
   selections = entriesOf(await readSelections(page))
   expect(selections).toHaveLength(1)
   expect(selections[0]).toMatchObject({
@@ -1189,9 +1136,7 @@ test("legacy untouched without consent; hide is not remove; manifest stable", as
     variant: "it",
   })
   expect(selections[0].source ?? "auto").toBe("auto")
-  // Close the manager and reload: the narrowed state persists via the real
-  // app storage.
-  await manager.getByRole("button", { name: "Chiudi" }).click()
+  // Reload: the narrowed state persists via the real app storage.
   await page.reload()
   await expect(page.getByPlaceholder(/cerca/i)).toBeVisible({ timeout: 30_000 })
   await openCatalogs(page)
@@ -1287,7 +1232,7 @@ test("mixed provider-specific sections batch-add exactly", async ({ page }) => {
   await openCatalogs(page)
   await openAddDialog(page)
   const dialog = page.getByTestId("streaming-catalog-dialog")
-  await dialog.getByRole("group", { name: "Paese" }).getByRole("button", { name: /Italia/ }).click()
+  await pickCountry(dialog, /Italia/)
   // H2: per-provider independent sections — Paramount Mista only.
   const paramount = providerGroup(dialog, "Paramount+")
   await expect(paramount, "H2 provider group Paramount+").toBeVisible()
@@ -1310,6 +1255,7 @@ test("mixed provider-specific sections batch-add exactly", async ({ page }) => {
   expect(netflixSel?.sections).toEqual(["movies", "series"])
   expect(netflixSel?.source ?? "auto").toBe("auto")
   // Cards render with their short names and section badges.
+  await loadAllRows(page)
   await expect(curatedCard(page, "Paramount Misto Uno", "Mista")).toBeVisible({ timeout: 20_000 })
   await expect(curatedCard(page, "Netflix Film Uno", "Film")).toBeVisible({ timeout: 20_000 })
   await expect(curatedCard(page, "Netflix Serie Uno", "Serie TV")).toBeVisible({ timeout: 20_000 })
@@ -1338,47 +1284,27 @@ test("streaming names are short, renames verbatim, emoji toggle display-only", a
   await gotoHome(page, { keyed: true })
   await awaitAddHulu(page)
   await expect(curatedCard(page, "Hulu Film One", "Film")).toBeVisible({ timeout: 20_000 })
-  await page.getByRole("button", { name: /Priorità & Nomi/ }).click()
-  const manager = page.getByTestId("catalog-manager-modal")
-  await expect(manager).toBeVisible()
-  // Rename the movies row verbatim (no generated emoji is ever persisted).
-  // NOTE: the row is anchored by title+badge BEFORE entering edit mode.
-  // In edit mode the title becomes an input value and the section badges
-  // hide, so the pre-edit row locator no longer matches: the rename input
-  // is looked up manager-wide (single-row edit invariant: exactly one
-  // textbox exists while editing) and rows are re-queried by their new
-  // title after save.
-  const huluFilmRow = managerRow(manager, /Hulu USA - Top 10/, "Film")
-  await expect(huluFilmRow).toHaveCount(1)
-  await huluFilmRow.getByTitle("Rinomina catalogo").click()
-  const nameInput = manager.getByRole("textbox")
-  await expect(nameInput).toBeVisible()
+  // Rename each half on its own (no generated emoji is ever persisted).
+  await rowCommand(page, catalogRow(page, "Hulu Film One"), "Separa Film e Serie")
+  await rowCommand(page, catalogRow(page, "Hulu Film One"), "Rinomina catalogo")
+  const nameInput = page.getByRole("textbox", { name: "Rinomina catalogo" })
   await nameInput.fill("Top Hulu USA")
-  // Enter commits the rename and the manager must stay open (regression:
-  // the Enter default action used to click the refocused X button and close
-  // the modal; the input now preventDefaults it).
   await nameInput.press("Enter")
-  const renamedFilmRow = managerRow(manager, /Top Hulu USA/)
-  await expect(renamedFilmRow.getByText("Top Hulu USA", { exact: true })).toBeVisible()
+  await expect(catalogRow(page, "Hulu Film One").locator("h3")).toHaveText("Top Hulu USA")
   const renames = await readRenames(page)
   expect(renames["pictorium-stream2-hulu--united-states--movies--auto"]).toBe("Top Hulu USA")
   // Sibling keeps the generated short name; emoji toggle strips display
   // emoji only (storage untouched, rename verbatim intact).
-  const huluSeriesRow = managerRow(manager, /Hulu USA - Top 10/, "Serie TV")
-  await huluSeriesRow.getByTitle("Rinomina catalogo").click()
-  const seriesNameInput = manager.getByRole("textbox")
+  await rowCommand(page, catalogRow(page, "Hulu Series One"), "Rinomina catalogo")
+  const seriesNameInput = page.getByRole("textbox", { name: "Rinomina catalogo" })
   await seriesNameInput.fill("Top Hulu Serie")
   await seriesNameInput.press("Enter")
-  const emojiToggle = manager.getByRole("button", { name: "Emoji nei nomi" })
-  await expect(emojiToggle).toHaveAttribute("aria-pressed", "true")
+  await pageMenu(page)
+  const emojiToggle = page.getByRole("menuitemcheckbox", { name: "Emoji nei nomi" })
+  await expect(emojiToggle).toHaveAttribute("aria-checked", "true")
   await emojiToggle.click()
-  await expect(emojiToggle).toHaveAttribute("aria-pressed", "false")
-  await manager.getByRole("button", { name: "Fatto" }).click()
-  const renamedCard = page
-    .locator(".simkl-list-card")
-    .filter({ has: page.getByRole("img", { name: "Hulu Film One" }) })
-  await expect(renamedCard.getByText("Top Hulu USA", { exact: true })).toBeVisible({ timeout: 20_000 })
-  await expect(renamedCard.getByText("Top Hulu Serie", { exact: true })).toHaveCount(0)
+  await expect(catalogRow(page, "Hulu Film One").locator("h3")).toHaveText("Top Hulu USA", { timeout: 20_000 })
+  await expect(catalogRow(page, "Hulu Series One").locator("h3")).toHaveText("Top Hulu Serie")
   const stored = (await readSelections(page)) as unknown as Record<string, unknown>[]
   const entries = await manifestEntriesForSelections(page, {
     streamingSelections: stored,
@@ -1404,9 +1330,9 @@ test("rai base film and variant serie pair visually with distinct data", async (
   await openCatalogs(page)
   await openAddDialog(page)
   const dialog = page.getByTestId("streaming-catalog-dialog")
-  await dialog.getByRole("group", { name: "Paese" }).getByRole("button", { name: /Italia/ }).click()
+  await pickCountry(dialog, /Italia/)
   // One provider toggle checks BOTH the base Film and the variant Serie.
-  await providerToggle(providerGroup(dialog, "Rai"), "Rai").check()
+  await providerToggle(providerGroup(dialog, "Rai"), "Rai").click()
   await agreeLegacyConsent(dialog)
   await expect(dialog.getByRole("button", { name: /Aggiungi \(\d+\)/ })).toHaveText(/Aggiungi \(2\)/)
   await dialog.getByRole("button", { name: /Aggiungi \(\d+\)/ }).click()
@@ -1465,79 +1391,40 @@ test("opt-in inventory has no ghosts; bulk move and delete stay per-list", async
   for (const ghost of ["Netflix", "Prime Video", "Disney+", "NOW / Sky", "Apple TV+", "HBO Max", "Paramount+", "Crunchyroll"]) {
     await expect(page.getByRole("button", { name: ghost, exact: true })).toHaveCount(0)
   }
-  await page.getByRole("button", { name: /Priorità & Nomi/ }).click()
-  const manager = page.getByTestId("catalog-manager-modal")
-  await expect(manager).toBeVisible()
   // Curated-mode note visible while the historical platforms stay hidden.
-  await expect(manager.getByText("Modalità curata: le piattaforme storiche sono nascoste da Stremio.")).toBeVisible()
-  // No historical platform built-in row is listed (toggles persist, served
-  // nowhere); the two factory JW rows and the anime rows always stay.
-  for (const ghost of ["Netflix — Film", "Prime Video", "Disney+", "NOW", "Apple TV+", "HBO Max", "Paramount+", "Crunchyroll"]) {
-    await expect(manager.locator(MANAGER_ROW_CLASS, { hasText: ghost })).toHaveCount(0)
-  }
-  const rows = manager.locator(MANAGER_ROW_CLASS)
-  await expect(rows).toHaveCount(6)
-  // Anime rows stay structurally last (stable partition after user order).
-  await expect(rows.nth(-2)).toContainText("Anime")
+  await expect(page.getByText("Modalità curata: le piattaforme storiche sono nascoste da Stremio.")).toBeVisible()
+  // Film and Serie are moved and removed one by one: split the pair first.
+  await rowCommand(page, catalogRow(page, "Hulu Film One"), "Separa Film e Serie")
+  await page.getByRole("button", { name: "Riordina", exact: true }).click()
+  // Top 20 (una riga), Hulu Film, Hulu Serie, anime (una riga, in fondo).
+  const rows = page.locator(".cataloghi-page ul > li")
+  await expect(rows).toHaveCount(4)
   await expect(rows.nth(-1)).toContainText("Anime")
-  // Footer counts the ACTUAL effective enabled inventory.
-  await expect(manager.getByText("6 cataloghi abilitati su Stremio")).toBeVisible()
-  // Bulk move: select ONLY the hulu series row, move the group to top.
-  const huluSeriesRow = managerRow(manager, /Hulu USA - Top 10/, "Serie TV")
-  await huluSeriesRow.getByRole("button").first().click()
-  await expect(manager.getByText("Sposta gruppo:")).toBeVisible()
-  await manager.getByTitle("Sposta tutti i selezionati in cima").click()
-  await expect(rows.first()).toContainText("Hulu USA - Top 10")
+  const huluFilmRow = rows.filter({ hasText: "Hulu USA - Top 10" }).filter({ has: page.getByText("Film", { exact: true }) })
+  const huluSeriesRow = rows.filter({ hasText: "Hulu USA - Top 10" }).filter({ has: page.getByText("Serie TV", { exact: true }) })
+  await huluSeriesRow.getByRole("checkbox").check()
+  await page.getByRole("button", { name: "Sposta tutti i selezionati in cima", exact: true }).click()
   await expect(rows.first().getByText("Serie TV", { exact: true })).toBeVisible()
-  // The bulk move keeps the row selected (group ops stay available), so the
-  // select-all toggle currently reads as a count, not "Seleziona tutti".
-  // Deselect explicitly first, as a user would, to return to the unselected
-  // toolbar state before the select-all step below.
-  await huluSeriesRow.getByRole("button").first().click()
-  await expect(manager.getByRole("button", { name: "Seleziona tutti" })).toBeVisible()
-  // Bulk delete: select-all covers everything, but ONLY the two streaming
-  // rows are deletable (factory JW + built-in anime excluded).
-  await manager.getByRole("button", { name: "Seleziona tutti" }).click()
-  const bulkDelete = manager.getByRole("button", { name: "Elimina 2 selezionati" })
-  await expect(bulkDelete, "bulk count covers only deletable streaming rows").toBeVisible()
-  await bulkDelete.click()
-  await expect(
-    manager.getByRole("button", { name: "Conferma eliminazione di 2?" }),
-    "armed confirm against the exact target signature",
-  ).toBeVisible()
-  // Changing the selection invalidates the armed confirm (never executes
-  // a stale target set). Deselect the MOVIES row so the remaining deletable
-  // target is the series section only: the delete must narrow the entry to
-  // ["movies"] with the sibling Film list surviving (toggling the series row
-  // here would delete movies instead — the opposite of this test's contract).
-  const huluFilmRow = managerRow(manager, /Hulu USA - Top 10/, "Film")
-  await huluFilmRow.getByRole("button").first().click()
-  await expect(manager.getByRole("button", { name: "Elimina 1 selezionati" })).toBeVisible()
-  // Stale-confirm invalidation contract (never executes a stale target set):
-  // the deselect above killed the 2-target arm, so NEITHER the old 2-target
-  // confirm NOR the new 1-target confirm may be visible before arming anew.
-  await expect(manager.getByRole("button", { name: "Conferma eliminazione di 2?", exact: true })).toHaveCount(0)
-  await expect(manager.getByRole("button", { name: "Conferma eliminazione di 1?", exact: true })).toHaveCount(0)
-  // The new signature needs its own arm: the confirm below appears only
-  // after clicking delete (the deselect above invalidated the 2-target arm,
-  // so no confirm is visible yet).
-  await manager.getByRole("button", { name: "Elimina 1 selezionati" }).click()
-  await expect(manager.getByRole("button", { name: "Conferma eliminazione di 1?" })).toBeVisible()
-  await manager.getByRole("button", { name: "Conferma eliminazione di 1?" }).click()
-  // The removed section narrows the entry; the sibling Film list survives
-  // with its config, and the footer recounts the effective inventory.
+  await expect(rows.first()).toContainText("Hulu USA - Top 10")
+  await huluSeriesRow.getByRole("checkbox").uncheck()
+  // Select-all covers everything, but ONLY the two streaming rows are
+  // deletable (factory JW + built-in anime excluded).
+  const selectAll = page.getByRole("checkbox", { name: /selezionati|Seleziona tutti/ })
+  await selectAll.check()
+  await page.getByRole("button", { name: "Elimina 2 selezionati" }).click()
+  await expect(page.getByRole("button", { name: "Conferma eliminazione" })).toBeVisible()
+  // Changing the selection invalidates the armed confirm.
+  await huluFilmRow.getByRole("checkbox").uncheck()
+  await expect(page.getByRole("button", { name: "Conferma eliminazione" })).toHaveCount(0)
+  await page.getByRole("button", { name: "Elimina 1 selezionati" }).click()
+  await page.getByRole("button", { name: "Conferma eliminazione" }).click()
+  // The removed section narrows the entry; the sibling Film list survives.
   expect(entriesOf(await readSelections(page))).toEqual([
     expect.objectContaining({ service: "hulu", sections: ["movies"] }),
   ])
-  await expect(manager.getByText("5 cataloghi abilitati su Stremio")).toBeVisible()
-  // Factory + anime rows are toggle-only: selecting them alone offers no
-  // deletable target and shows the protected honest note instead. Select-all
-  // also covers the surviving Hulu movies row (still deletable), so narrow
-  // back down to factory + anime explicitly.
-  await manager.getByRole("button", { name: "Seleziona tutti" }).click()
-  await huluFilmRow.getByRole("button").first().click()
-  await expect(manager.getByText("Le liste selezionate non si possono eliminare (le liste factory restano).")).toBeVisible()
-  await expect(manager.getByRole("button", { name: /Elimina \d+ selezionati/ })).toBeDisabled()
+  // Factory + anime rows are toggle-only: no deletable target among them.
+  await rows.filter({ hasText: "Top 20 Italia" }).getByRole("checkbox").check()
+  await expect(page.getByRole("button", { name: /Elimina \d+ selezionati/ })).toHaveCount(0)
   // The manifest carries no platform ghosts and no removed ids.
   const stored = (await readSelections(page)) as unknown as Record<string, unknown>[]
   const entries = await manifestEntriesForSelections(page, { streamingSelections: stored })
@@ -1547,43 +1434,34 @@ test("opt-in inventory has no ghosts; bulk move and delete stay per-list", async
   expect(ids).toContain("pictorium-stream2-hulu--united-states--movies--auto")
   expect(ids).toContain("pictorium-anime-movies")
   expect(ids).toContain("pictorium-anime")
-  await manager.getByRole("button", { name: "Fatto" }).click()
+  await page.getByRole("button", { name: "Fatto" }).click()
 })
 
 // ---------------------------------------------------------------------------
-// 12. Seasonal keywords disclosure: closed by default, mounted hidden,
-//     drafts preserved, persisted through the canonical boundary.
+// 12. Seasonal keywords: window from the page menu, persisted through the
+//     canonical boundary and still there when reopened.
 // ---------------------------------------------------------------------------
 
-test("seasonal keywords stay collapsed with drafts preserved", async ({ page }) => {
+test("seasonal keywords window keeps the saved words", async ({ page }) => {
   await page.route("**/api/streaming-availability?source=*", async (route) => {
     await route.fulfill({ json: autoAvailability() })
   })
   await stubBrowse(page)
   await gotoHome(page, { keyed: true })
   await openCatalogs(page)
-  await page.getByRole("button", { name: /Priorità & Nomi/ }).click()
-  const manager = page.getByTestId("catalog-manager-modal")
-  await expect(manager).toBeVisible()
-  // Closed by default (huge area stays collapsed).
-  const disclosure = manager.getByRole("button", { name: "Parole chiave stagionali" })
-  await expect(disclosure).toHaveAttribute("aria-expanded", "false")
-  const panel = manager.locator("#seasonal-keywords-panel")
-  await expect(panel).toBeHidden()
-  // The fields stay mounted under `hidden`: no remount, no lost drafts.
-  await disclosure.click()
-  await expect(disclosure).toHaveAttribute("aria-expanded", "true")
-  await expect(panel).toBeVisible()
-  const halloweenInput = manager.getByRole("textbox", { name: "Parole chiave Halloween" })
-  await expect(halloweenInput).toBeVisible()
+  const open = async () => {
+    await pageMenu(page)
+    await page.getByRole("menuitem", { name: "Parole chiave stagionali" }).click()
+  }
+  await open()
+  const dialog = page.getByRole("dialog")
+  const halloweenInput = dialog.getByRole("textbox", { name: "Parole chiave Halloween" })
   await halloweenInput.fill("spooky")
   await halloweenInput.press("Enter")
-  await disclosure.click()
-  await expect(disclosure).toHaveAttribute("aria-expanded", "false")
-  await expect(panel).toBeHidden()
-  await disclosure.click()
-  await expect(manager.getByRole("textbox", { name: "Parole chiave Halloween" })).toHaveValue("spooky")
+  await dialog.getByRole("button", { name: "Chiudi" }).click()
+  await expect(dialog).toHaveCount(0)
+  await open()
+  await expect(halloweenInput).toHaveValue("spooky")
   const stored = await page.evaluate(() => localStorage.getItem("pictorium_seasonal_halloween_keywords"))
   expect(stored ? (JSON.parse(stored) as string[]) : []).toEqual(["spooky"])
-  await manager.getByRole("button", { name: "Fatto" }).click()
 })

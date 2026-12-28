@@ -194,33 +194,4 @@ describe("AddonCatalogModal manifest binding", () => {
     expect(screen.queryByText("A one")).toBeNull()
     expect(screen.getByText("B one")).toBeInTheDocument()
   })
-
-  it("closes when pressing the Escape key", () => {
-    const onClose = vi.fn()
-    renderWithCtx(<AddonCatalogModal isOpen onClose={onClose} />, { customCatalogs: [] })
-    fireEvent.keyDown(window, { key: "Escape" })
-    expect(onClose).toHaveBeenCalled()
-  })
-
-  it("closes when clicking outside of the popover", async () => {
-    vi.useFakeTimers()
-    try {
-      const onClose = vi.fn()
-      renderWithCtx(
-        <div>
-          <button type="button" data-testid="outside">Outside</button>
-          <AddonCatalogModal isOpen onClose={onClose} />
-        </div>,
-        { customCatalogs: [] }
-      )
-      // Advance past delayMs (50ms)
-      act(() => {
-        vi.advanceTimersByTime(60)
-      })
-      fireEvent.click(screen.getByTestId("outside"))
-      expect(onClose).toHaveBeenCalled()
-    } finally {
-      vi.useRealTimers()
-    }
-  })
 })

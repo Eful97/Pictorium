@@ -302,25 +302,11 @@ describe("two-state switch UI", () => {
     localStorage.setItem("badgeDefaults", JSON.stringify({ defaultRankingBadges: false }))
     const spy = vi.fn()
     renderPreview({ previewFamily: "rank", onPreviewFamilyChange: spy })
-    expect(screen.getByTestId("defaults-preview-rank-state-with").getAttribute("aria-disabled")).toBe("true")
+    expect(screen.getByTestId("defaults-preview-rank-state-with")).toBeDisabled()
     expect(pressed("defaults-preview-rank-state-without")).toBe("true")
     fireEvent.click(screen.getByTestId("defaults-preview-rank-state-with"))
     // No dead/lying action and no family write.
     expect(spy).not.toHaveBeenCalled()
-  })
-
-  it("floating mobile preview only shows the switch inside the enlarged editor", async () => {
-    const spy = vi.fn()
-    renderPreview({ previewFamily: "rank", floating: true, floatingSize: "large", onPreviewFamilyChange: spy })
-    // The floating thumbnail has no chrome row: no inline switch.
-    expect(screen.queryByTestId("defaults-preview-rank-state")).toBeNull()
-    await loadPreviewImage()
-    fireEvent.click(screen.getByTestId("defaults-preview-zoom-open"))
-    await screen.findByTestId("defaults-preview-zoom-drag-area")
-    const group = await screen.findByTestId("defaults-preview-rank-state-zoom")
-    expect(within(group).getAllByRole("button")).toHaveLength(2)
-    fireEvent.click(within(group).getByTestId("defaults-preview-rank-state-zoom-without"))
-    expect(spy).toHaveBeenCalledWith("extra")
   })
 
   it("only-rank sash: the explicit without click requests a rank-free image", async () => {
@@ -363,7 +349,7 @@ describe("two-state switch UI", () => {
       expect(pressed("defaults-preview-rank-state-with"), family).toBe("false")
       expect(pressed("defaults-preview-rank-state-without"), family).toBe("false")
       // Both choices stay real actions (no dead state).
-      expect(screen.getByTestId("defaults-preview-rank-state-with").getAttribute("aria-disabled"), family).toBeNull()
+      expect(screen.getByTestId("defaults-preview-rank-state-with"), family).toBeEnabled()
       ui.unmount()
     }
   })
@@ -374,15 +360,7 @@ describe("two-state switch UI", () => {
     const group = screen.getByTestId("defaults-preview-rank-state")
     expect(group.getAttribute("data-rank-state")).toBe("without")
     expect(pressed("defaults-preview-rank-state-without")).toBe("true")
-    expect(screen.getByTestId("defaults-preview-rank-state-with").getAttribute("aria-disabled")).toBe("true")
-  })
-
-  it("keeps a direct editing chip reset control with a matching accessible name", () => {
-    renderPreview({ previewFamily: "info", onPreviewFamilyChange: vi.fn() })
-    // Visible text is "× Full preview": the accessible name must match it.
-    expect(screen.getByTestId("defaults-preview-reset-family").getAttribute("aria-label")).toBe(
-      "ui.previewEditingAuto",
-    )
+    expect(screen.getByTestId("defaults-preview-rank-state-with")).toBeDisabled()
   })
 
   it("keeps the rank-state switch and drops the old drag-mode toggle", async () => {

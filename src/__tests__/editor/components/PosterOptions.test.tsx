@@ -40,7 +40,7 @@ describe("PosterOptions", () => {
     renderWithCtx(<PosterOptions posters={mockPosters} posterActivePath={null} lang="it" selectPoster={() => {}} />)
     const itTab = screen.getByText(/Italiano/)
     await u.click(itTab)
-    expect(itTab.closest("button")).toHaveClass("tab-chip-active")
+    expect(itTab.closest("button")).toHaveAttribute("aria-pressed", "true")
   })
 
   it("showTabs=false hides tabs", () => {

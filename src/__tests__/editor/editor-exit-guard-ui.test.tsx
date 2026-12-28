@@ -191,7 +191,7 @@ describe("per-title editor exits immediately", () => {
     await act(async () => { ed!.setQualityBadgeScale(160) })
     await flush(2)
 
-    await user.click(screen.getAllByAltText("Pictorium")[0])
+    await user.click(screen.getByRole("button", { name: t("ui.homeBtn") }))
     await flush(2)
 
     expect(screen.queryByTestId("editor-dirty-dialog")).toBeNull()

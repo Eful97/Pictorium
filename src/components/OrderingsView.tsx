@@ -1,16 +1,16 @@
 "use client"
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react"
-import { CheckSquare, Database, ListOrdered, Pencil, RotateCcw, Search, Square, Tv } from "lucide-react"
+import { ListOrdered, RotateCcw, Search } from "lucide-react"
 import { usePSelector } from "@/lib/context"
 import { useT } from "@/lib/contexts/TranslationContext"
 import { http, userFetch } from "@/lib/http"
-import { posterUrl } from "@/lib/utils"
 import { toSearchResult } from "@/lib/types"
 import type { Mapping } from "@/lib/types"
 import { ConfirmDialog } from "@/components/ConfirmDialog"
 import { ListSearch, SelectModeButton, SelectionBar } from "@/components/ListToolbar"
 import { PlotRow } from "@/components/PlotRow"
+import { ZoneRow } from "@/components/ZoneRow"
 import { loadFallbackPoster } from "@/lib/fallback-poster"
 import { requestPlotTab } from "@/lib/plot-intent"
 
@@ -54,6 +54,8 @@ function loadGroups(tmdbId: number, tmdbKey: string | null | undefined): Promise
 interface OrderCounts {
   seasons: number
   episodes: number
+  /** Episode count of each regular season, in order: drives the season bar. */
+  perSeason: number[]
 }
 
 // Same endpoint and ordering logic as the editor's season preview, so the
@@ -81,9 +83,10 @@ function loadCounts(
       const regular: { episodes?: unknown[] }[] = Array.isArray(data?.seasons)
         ? data.seasons.filter((s: { season?: number }) => (s.season ?? 0) > 0)
         : []
-      const episodes = regular.reduce((sum, s) => sum + (Array.isArray(s.episodes) ? s.episodes.length : 0), 0)
+      const perSeason = regular.map((s) => (Array.isArray(s.episodes) ? s.episodes.length : 0))
+      const episodes = perSeason.reduce((sum, n) => sum + n, 0)
       if (regular.length === 0 || episodes === 0) { countsCache.delete(cacheKey); return null }
-      return { seasons: regular.length, episodes }
+      return { seasons: regular.length, episodes, perSeason }
     })
     .catch(() => {
       countsCache.delete(cacheKey)
@@ -185,106 +188,41 @@ const OrderingRow = React.memo(function OrderingRow({ mapping, idx, tmdbKey, tvd
     label = t("ui.orderingUnknownGroup")
   }
 
-  const SourceIcon = kind === "tvdb" ? Database : Tv
   const source = kind === "tvdb" ? "TVDB" : "TMDB"
-  const actionCls = "h-9 inline-flex items-center justify-center gap-1.5 rounded-xl border px-2.5 text-xs font-medium transition duration-150 active:scale-95 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-orange/60"
 
   return (
-    <li
-      ref={rowRef}
-      data-testid="ordering-row"
-      className={`group min-w-0 ${idx < 12 ? "animate-stagger-in" : ""}`}
-      style={idx < 12 ? { animationDelay: `${Math.min(idx * 30, 300)}ms` } : undefined}
-    >
-      <div
-        onClick={selectMode ? () => onToggle(keyOf(mapping)) : undefined}
-        onKeyDown={selectMode ? (event) => {
-          if (event.key === " " || event.key === "Enter") { event.preventDefault(); onToggle(keyOf(mapping)) }
-        } : undefined}
-        role={selectMode ? "checkbox" : undefined}
-        aria-checked={selectMode ? selected : undefined}
-        aria-label={selectMode ? mapping.title : undefined}
-        tabIndex={selectMode ? 0 : undefined}
-        className={`surface-card flex items-center gap-3 rounded-2xl border p-2.5 ${selectMode ? "cursor-pointer" : ""} ${selected ? "border-blue-400/60 bg-blue-500/[0.08]" : "border-white/10"} shadow-lg transition duration-300 ease-out hover:border-white/20 hover:shadow-[0_18px_40px_rgba(0,0,0,0.45),0_0_22px_rgb(var(--accent-rgb)/0.12)]`}
-      >
-        {selectMode && (
-          <span className="shrink-0 text-blue-400" aria-hidden="true">
-            {selected ? <CheckSquare className="w-5 h-5" /> : <Square className="w-5 h-5 text-zinc-500" />}
-          </span>
-        )}
-        <button
-          type="button"
-          onClick={selectMode ? undefined : () => onOpen(mapping)}
-          tabIndex={selectMode ? -1 : undefined}
-          aria-label={`${t("ui.orderingEdit")}: ${mapping.title}`}
-          className="shrink-0 w-14 aspect-[2/3] rounded-lg overflow-hidden bg-black/40 border border-white/10 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-orange/60"
-        >
-          {mapping.posterPath || fallbackPoster ? (
-            // eslint-disable-next-line @next/next/no-img-element -- TMDB dynamic URL
-            <img
-              src={posterUrl(mapping.posterPath || fallbackPoster || "", "w185")}
-              alt=""
-              loading="lazy"
-              decoding="async"
-              draggable={false}
-              className="w-full h-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.06]"
-            />
+    <ZoneRow rowRef={rowRef} testId="ordering-row" editTestId="ordering-edit" resetTestId="ordering-reset" idx={idx} mapping={mapping}
+      poster={mapping.posterPath || fallbackPoster} placeholder={<ListOrdered className="w-5 h-5" />}
+      busy={busy} selectMode={selectMode} selected={selected} onOpen={onOpen} onReset={onReset} onToggle={onToggle}>
+      <div className="mt-0.5 flex flex-wrap items-center gap-x-1.5 text-[13px] text-muted min-w-0">
+        <div className="flex min-w-0 items-center gap-1.5" data-testid="ordering-label">
+          {label ? (
+            <span className="truncate">{label}</span>
           ) : (
-            <span className="w-full h-full flex items-center justify-center text-zinc-600" aria-hidden="true">
-              <ListOrdered className="w-5 h-5" />
-            </span>
+            <span className="h-3 w-28 rounded bg-white/[0.08] animate-pulse" aria-hidden="true" />
           )}
-        </button>
-
-        <div className="flex-1 min-w-0">
-          <p className="text-[13px] font-semibold text-foreground truncate">{mapping.title}</p>
-          <div className="mt-1 flex items-center gap-1.5 min-w-0" data-testid="ordering-label">
-            <span className="shrink-0 inline-flex items-center gap-1 rounded-full border border-accent-orange/30 bg-accent-orange/10 px-1.5 py-0.5 text-[10px] font-mono text-zinc-200">
-              <SourceIcon className="w-2.5 h-2.5 text-accent-orange" aria-hidden="true" />
-              {source}
-            </span>
-            {label ? (
-              <span className="text-xs text-zinc-300 truncate">{label}</span>
-            ) : (
-              <span className="h-3 w-28 rounded bg-white/[0.08] animate-pulse" aria-hidden="true" />
-            )}
-          </div>
-          {counts === undefined ? (
-            <span className="mt-1 block h-2.5 w-36 rounded bg-white/[0.06] animate-pulse" aria-hidden="true" />
-          ) : counts ? (
-            <p className="mt-0.5 text-[11px] text-muted tabular-nums truncate" data-testid="ordering-counts">
-              {t("ui.orderingCounts", { seasons: counts.seasons, episodes: counts.episodes })}
-            </p>
-          ) : null}
+          <span aria-hidden="true">·</span>
+          <span>{source}</span>
         </div>
-
-        {!selectMode && (
-        <div className="shrink-0 flex items-center gap-1.5">
-          <button
-            type="button"
-            onClick={() => onOpen(mapping)}
-            aria-label={`${t("ui.orderingEdit")}: ${mapping.title}`}
-            data-testid="ordering-edit"
-            className={`${actionCls} border-white/10 bg-white/[0.06] text-zinc-100 hover:bg-white/[0.12] w-9 sm:w-auto`}
-          >
-            <Pencil className="w-3.5 h-3.5" aria-hidden="true" />
-            <span className="hidden sm:inline">{t("ui.orderingEdit")}</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => onReset(mapping)}
-            disabled={busy}
-            aria-label={`${t("ui.orderingReset")}: ${mapping.title}`}
-            title={t("ui.orderingReset")}
-            data-testid="ordering-reset"
-            className={`${actionCls} w-9 border-white/10 bg-transparent text-zinc-400 hover:text-red-300 hover:bg-red-500/10 hover:border-red-400/30`}
-          >
-            <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
-          </button>
-        </div>
-        )}
+        {counts ? (
+          <>
+            <span aria-hidden="true">·</span>
+            <span className="tabular-nums" data-testid="ordering-counts">{t("ui.orderingCounts", { seasons: counts.seasons, episodes: counts.episodes })}</span>
+          </>
+        ) : null}
       </div>
-    </li>
+      {counts === undefined ? (
+        <span className="mt-3 block h-7 w-full rounded-md bg-white/[0.06] animate-pulse" aria-hidden="true" />
+      ) : counts ? (
+        <div className="mt-3 flex flex-wrap gap-1" aria-hidden="true" data-testid="ordering-bar">
+          {counts.perSeason.map((episodes, index) => (
+            <span key={index} style={{ flexGrow: episodes }} className="flex h-7 min-w-7 basis-0 items-center justify-center rounded-md bg-accent-orange/20 text-xs font-bold text-foreground tabular-nums">
+              {episodes}
+            </span>
+          ))}
+        </div>
+      ) : null}
+    </ZoneRow>
   )
 })
 
@@ -440,48 +378,40 @@ export function OrderingsView() {
 
   return (
     <div className="pt-4 animate-fade-scale-in">
-      <section className="max-w-7xl mx-auto px-4 mb-6" aria-labelledby="orderings-title">
-        <div className="text-center md:text-left">
-          <span className="hero-kicker mb-3">
-            <span className="dot" aria-hidden="true" />
-            {t("ui.orderingsNavFull")}
-          </span>
-          <h1
-            id="orderings-title"
-            className="text-2xl md:text-3xl font-bold tracking-tight text-zinc-50 flex items-center justify-center md:justify-start gap-3"
-          >
-            {plots ? t("ui.plotsTitle") : t("ui.orderingsTitle")}
-            <span className="text-xs font-mono px-2 py-0.5 rounded-full bg-white/[0.06] border border-white/10 text-muted tabular-nums">
-              {rows.length}
-            </span>
-          </h1>
-          <p className="text-sm text-muted mt-1">{plots ? t("ui.plotsSubtitle") : t("ui.orderingsSubtitle")}</p>
+      <section className="max-w-6xl mx-auto px-5 mb-6" aria-labelledby="orderings-title">
+        <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
+          <div>
+            <h1 id="orderings-title" className="text-3xl md:text-4xl font-bold tracking-tight text-foreground">
+              {plots ? t("ui.plotsTitle") : t("ui.orderingsTitle")}
+            </h1>
+            <p className="text-sm text-muted mt-2">{plots ? t("ui.plotsSubtitle") : t("ui.orderingsSubtitle")}</p>
+          </div>
+          <div role="tablist" aria-label={t("ui.orderingsNavFull")} className="flex shrink-0 self-start md:self-auto rounded-full border border-white/10 p-1" data-testid="orderings-mode">
+            {([["orderings", t("ui.orderingsNav"), orderingRows.length], ["plots", t("ui.plotsMode"), plotRows.length]] as const).map(([key, label, count]) => (
+              <button
+                key={key}
+                type="button"
+                role="tab"
+                aria-selected={mode === key}
+                data-testid={`orderings-mode-${key}`}
+                onClick={() => switchMode(key)}
+                className={`min-h-[40px] px-4 rounded-full text-xs font-semibold cursor-pointer transition-colors inline-flex items-center gap-2 touch-manipulation ${mode === key ? "bg-foreground text-background" : "text-muted hover:text-foreground"}`}
+              >
+                {label}
+                <span className="tabular-nums opacity-70">{count}</span>
+              </button>
+            ))}
+          </div>
         </div>
       </section>
 
-      <section className="max-w-7xl mx-auto px-4">
-        <div role="tablist" aria-label={t("ui.orderingsNavFull")} className="flex gap-2 mb-4" data-testid="orderings-mode">
-          {([["orderings", t("ui.orderingsNav"), orderingRows.length], ["plots", t("ui.plotsMode"), plotRows.length]] as const).map(([key, label, count]) => (
-            <button
-              key={key}
-              type="button"
-              role="tab"
-              aria-selected={mode === key}
-              data-testid={`orderings-mode-${key}`}
-              onClick={() => switchMode(key)}
-              className={`px-4 py-2 min-h-[40px] rounded-xl text-xs sm:text-sm font-semibold transition duration-150 cursor-pointer touch-manipulation inline-flex items-center gap-2 ${
-                mode === key ? "bg-white/20 text-white shadow-sm" : "bg-white/5 text-muted hover:bg-white/10 hover:text-zinc-200"
-              }`}
-            >
-              {label}
-              <span className="text-[10px] font-mono tabular-nums opacity-70">{count}</span>
-            </button>
-          ))}
-        </div>
+      <section className="max-w-6xl mx-auto px-5 pb-28 md:pb-10">
         {rows.length > 0 && (
-          <div className="flex flex-col sm:flex-row sm:items-center gap-2 mb-4">
-            <ListSearch value={filter} onChange={setFilter} />
-            <div className="sm:ml-auto">
+          <div className="flex items-center gap-2 mb-4">
+            <div className="min-w-0 flex-1 sm:flex-none">
+              <ListSearch value={filter} onChange={setFilter} />
+            </div>
+            <div className="shrink-0 sm:ml-auto">
               <SelectModeButton active={selectMode} onToggle={toggleSelectMode} testId="orderings-select-toggle" />
             </div>
           </div>
@@ -533,7 +463,7 @@ export function OrderingsView() {
             {t("ui.noResultsForQuery")}
           </p>
         ) : (
-          <ul className="grid gap-3 grid-cols-1 lg:grid-cols-2 xl:grid-cols-3">
+          <ul className="flex flex-col gap-3.5">
             {visible.map((mapping, idx) => plots ? (
               <PlotRow
                 key={keyOf(mapping)}

@@ -1,10 +1,9 @@
 "use client"
 
 import type { ReactNode } from "react"
-import { useT } from "@/lib/contexts/TranslationContext"
-import { THUMBNAIL_LAYOUTS, type ThumbnailLayout } from "@/lib/badge-styles"
+import { type ThumbnailLayout } from "@/lib/badge-styles"
 
-const LABELS: Record<ThumbnailLayout, string> = {
+export const THUMBNAIL_LAYOUT_LABELS: Record<ThumbnailLayout, string> = {
   standard: "ui.posterLayoutStandard",
   voto: "ui.thumbnailLayoutVoto",
   segnalibro: "ui.thumbnailLayoutSegnalibro",
@@ -29,35 +28,12 @@ const BODY: Record<ThumbnailLayout, ReactNode> = {
   angolo: <><circle r="29" fill={TONE} /><circle r="31.5" fill="none" stroke="#c4cfdf" />{num(5, 13, 9.5)}<circle cx="9" cy="19" r="2.4" fill={GOLD} /></>,
 }
 
-/** Whole-thumbnail layout choice (`tlayout`), same tiles as the poster layouts. */
-export function ThumbnailLayoutPicker({ value, onChange }: { value: ThumbnailLayout; onChange: (next: ThumbnailLayout) => void }) {
-  const { t } = useT()
+/** Small drawing of one layout. */
+export function ThumbnailLayoutMini({ layout, className }: { layout: ThumbnailLayout; className: string }) {
   return (
-    <div className="space-y-2" data-testid="thumbnail-layout-picker">
-      <div className="grid grid-cols-2 sm:grid-cols-3 gap-1.5" role="radiogroup" aria-label={t("ui.layoutSection")}>
-        {THUMBNAIL_LAYOUTS.map((layout) => (
-          <button
-            key={layout}
-            type="button"
-            role="radio"
-            aria-checked={value === layout}
-            data-testid={`thumbnail-layout-${layout}`}
-            onClick={() => onChange(layout)}
-            className={`flex flex-col items-center gap-1 p-1.5 rounded-lg transition duration-150 cursor-pointer min-w-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-orange/60 ${
-              value === layout ? "bg-white/20 text-white shadow-sm ring-1 ring-white/30" : "bg-white/5 text-muted hover:bg-white/10 hover:text-zinc-200"
-            }`}
-          >
-            <svg aria-hidden="true" viewBox="0 0 80 45" className="block h-[45px] w-20 rounded-md overflow-hidden">
-              <rect width="80" height="45" fill={ART} />
-              {BODY[layout]}
-            </svg>
-            <span className="text-[11px] font-semibold leading-tight truncate max-w-full">{t(LABELS[layout])}</span>
-          </button>
-        ))}
-      </div>
-      {value !== "standard" && (
-        <p className="px-0.5 text-[11px] text-muted leading-relaxed" data-testid="thumbnail-layout-hint">{t("ui.thumbnailLayoutHint")}</p>
-      )}
-    </div>
+    <svg aria-hidden="true" viewBox="0 0 80 45" className={className}>
+      <rect width="80" height="45" fill={ART} />
+      {BODY[layout]}
+    </svg>
   )
 }

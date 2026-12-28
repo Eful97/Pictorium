@@ -36,6 +36,7 @@ import { isEffectiveFreshLayout, isFreshRank } from "@/lib/fresh-layout"
 import { isEffectiveCardLayout } from "@/lib/card-layout-skins"
 import { isCardRankDisplayable } from "@/lib/card-layout-geometry"
 import type { VisualPresetValues } from "@/lib/visual-presets"
+import { openSettingsPage, setFormatTarget } from "@/__tests__/helpers/settings-pages"
 
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: vi.fn(), replace: vi.fn(), back: vi.fn() }),
@@ -451,70 +452,43 @@ describe("ranked-only scope (SettingsPanel Rankings UI)", () => {
     return { ctx: () => ctx as unknown as PosterEditorCtx }
   }
 
-  function clickTab(name: string) {
-    fireEvent.click(screen.getByRole("tab", { name }))
-  }
-
-  function setShape(shape: "portrait" | "landscape") {
-    const label = shape === "portrait" ? "ui.posterShapePortrait" : "ui.posterShapeLandscape"
-    fireEvent.click(within(screen.getByTestId("format-target-selector")).getByText(label))
-  }
-
-  /** The visible badge tabpanel (the three five-tab instances stay mounted). */
-  function activeBadgePanel() {
-    const panels = screen.getAllByRole("tabpanel", { name: "ui.badgeSection" })
-    const active = panels.find((p) => p.getAttribute("hidden") === null)
-    expect(active).toBeDefined()
-    return active!
-  }
+  const skin = (name: string) =>
+    within(screen.getByRole("group", { name: "ui.settingsCardColor" })).getByRole("button", { name })
 
   function expectNoScopeChoice() {
     // No all-posters choice reachable anywhere: the selector, its select,
-    // and the "All titles" option are gone from every mounted tabpanel.
+    // and the "All titles" option are gone from the panel.
     expect(screen.queryByTestId("fresh-scope-selector")).toBeNull()
     expect(screen.queryByTestId("fresh-scope-select")).toBeNull()
     expect(screen.queryByText("ui.posterFreshScopeAll")).toBeNull()
   }
 
-  it("Badge owns the unified presentation with no all-posters choice, both shapes; Save persists ranked", async () => {
+  it("the layout page owns the unified presentation with no all-posters choice, both shapes; Save persists ranked", async () => {
     const storedBefore = localStorage.getItem("badgeDefaults")
     renderPanel()
     await screen.findByTestId("presets-panel")
-    clickTab("ui.settingsTabBadge")
+    openSettingsPage("layout")
     // Seeded Fresh stays selected (stored design preserved) in the single
-    // exclusive presentation group — no separate layout card anywhere.
-    const rankings = activeBadgePanel()
-    expect(within(rankings).queryByTestId("poster-layout-card")).toBeNull()
-    const primary = within(rankings).getByTestId("layout-grid")
-    const options = within(primary).getAllByRole("radio")
+    // exclusive presentation group.
+    const options = within(screen.getByTestId("layout-grid")).getAllByRole("button")
     expect(options).toHaveLength(12)
-    expect(screen.getByTestId("layout-option-fresh")).toHaveAttribute("aria-checked", "true")
-    expect(options.filter((o) => o.getAttribute("aria-checked") === "true")).toHaveLength(1)
-    // Card skins stay hidden until Card is selected…
-    expect(within(rankings).queryByTestId("layout-card-skins")).toBeNull()
-    // …and no all-posters choice anywhere.
+    expect(screen.getByTestId("layout-option-fresh")).toHaveAttribute("aria-pressed", "true")
+    expect(options.filter((o) => o.getAttribute("aria-pressed") === "true")).toHaveLength(1)
+    // Card skins stay hidden until Card is selected, and no all-posters choice.
+    expect(screen.queryByRole("group", { name: "ui.settingsCardColor" })).toBeNull()
     expectNoScopeChoice()
-    // Card selection exposes the skin subgroup (Card hint, still no scope choice).
     fireEvent.click(screen.getByTestId("layout-option-card"))
-    const skins = within(activeBadgePanel()).getByTestId("layout-card-skins")
     for (const name of ["ui.posterLayoutSkinProvider", "ui.posterLayoutSkinBlack", "ui.posterLayoutSkinViolet"]) {
-      expect(within(skins).getByRole("radio", { name })).toBeInTheDocument()
+      expect(skin(name)).toBeInTheDocument()
     }
     expectNoScopeChoice()
-    // Picking a skin keeps Card checked in the single primary group.
-    fireEvent.click(within(skins).getByRole("radio", { name: "ui.posterLayoutSkinBlack" }))
-    expect(
-      within(activeBadgePanel()).getByTestId("layout-picker"),
-    ).toBeInTheDocument()
-    expect(
-      screen.getByTestId("layout-option-card"),
-    ).toHaveAttribute("aria-checked", "true")
-    expect(within(skins).getByRole("radio", { name: "ui.posterLayoutSkinBlack" })).toHaveAttribute("aria-checked", "true")
-    // Landscape edit target: same ranked-only rule, no layout card.
-    setShape("landscape")
-    const landscape = activeBadgePanel()
-    expect(within(landscape).queryByTestId("poster-layout-card")).toBeNull()
-    expect(within(landscape).getByTestId("layout-picker")).toBeInTheDocument()
+    // Picking a skin keeps Card selected in the single primary group.
+    fireEvent.click(skin("ui.posterLayoutSkinBlack"))
+    expect(screen.getByTestId("layout-option-card")).toHaveAttribute("aria-pressed", "true")
+    expect(skin("ui.posterLayoutSkinBlack")).toHaveAttribute("aria-pressed", "true")
+    // Landscape edit target: same ranked-only rule.
+    setFormatTarget("landscape")
+    expect(screen.getByTestId("layout-grid")).toBeInTheDocument()
     expectNoScopeChoice()
     // Opening + editing staged nothing durable before the global Save.
     expect(puts).toHaveLength(0)
@@ -533,14 +507,12 @@ describe("ranked-only scope (SettingsPanel Rankings UI)", () => {
   it("rankings OFF keeps the stored design with no scope bypass", async () => {
     renderPanel()
     await screen.findByTestId("presets-panel")
-    // The on/off masters live in Information now; the presentation look stays
-    // in Badge.
-    clickTab("ui.settingsTabInformation")
+    openSettingsPage("ranking")
     fireEvent.click(screen.getByRole("switch", { name: "ui.rankingsToggle" }))
-    clickTab("ui.settingsTabBadge")
+    openSettingsPage("layout")
     expect(
       screen.getByTestId("layout-option-fresh"),
-    ).toHaveAttribute("aria-checked", "true")
+    ).toHaveAttribute("aria-pressed", "true")
     // …but no all-posters bypass appears (without a real permitted rank the
     // renderer falls back to Standard by contract).
     expectNoScopeChoice()

@@ -170,9 +170,9 @@ function GroupOrderingKnob() {
 }
 
 async function openStudio() {
-  await screen.findByTestId("episode-studio-entry")
+  const expand = await screen.findByTestId("episode-still-expand")
   act(() => {
-    fireEvent.click(within(screen.getByTestId("episode-studio-entry")).getByTestId("episode-still-expand"))
+    fireEvent.click(expand)
   })
   return screen.findByTestId("episode-browser-dialog")
 }
@@ -334,6 +334,28 @@ describe("EpisodePreview real filler banner", () => {
     await waitFor(() => {
       expect(within(dialog).getByTestId("episode-filler-unavailable")).toBeInTheDocument()
     })
+  })
+
+  it("keeps the anime note off a title known not to be animation", async () => {
+    const fetchMock = mockFetch()
+    renderWithCtx(
+      <>
+        <EpisodePreview />
+        <FillerToggle />
+      </>,
+      {
+        selected: selectedSeries(UNKNOWN_SERIES_ID + 1),
+        tmdbKey: "test-key",
+        metaInfo: { genres: [{ id: 18, name: "Drama" }] } as never,
+      },
+    )
+    const dialog = await openStudio()
+    act(() => {
+      fireEvent.click(screen.getByTestId("filler-toggle"))
+    })
+    await waitFor(() => expect(fillerCalls(fetchMock)).toHaveLength(1))
+    await act(async () => { await new Promise((resolve) => setTimeout(resolve, 20)) })
+    expect(within(dialog).queryByTestId("episode-filler-unavailable")).toBeNull()
   })
 
   it("does not even ask when the toggle is OFF; OFF bytes stay banner-free", async () => {

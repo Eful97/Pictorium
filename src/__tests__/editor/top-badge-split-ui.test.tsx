@@ -12,8 +12,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest"
 import { act, fireEvent, render, renderHook, screen, waitFor, within } from "@testing-library/react"
 import { createElement, useEffect, type ReactNode } from "react"
-import { TransformControls } from "@/components/TransformControls"
-import { TransformPanel } from "@/components/settings/TransformPanel"
+import { BadgePartPage } from "@/components/edit-view/BadgesTool"
 import { renderWithCtx, createWrapper } from "@/__tests__/test-utils"
 import { usePosterEditor, type PosterEditorCtx } from "@/lib/contexts/PosterEditorContext"
 import { PictoriumRoot, useP } from "@/lib/context"
@@ -53,32 +52,13 @@ function seedDefaults(obj: Record<string, unknown>) {
 const TITLE = { id: 1, media_type: "movie", title: "T", poster_path: "/p.jpg" }
 const PREVIEW_URL = "http://localhost:3000/api/poster/movie/1?rv=9&scale=60"
 
-function rankCard(): HTMLElement {
-  const title = screen.getByText("ui.rankFamily · ui.posterShapePortrait")
-  const card = title.closest("div.rounded-xl")
-  expect(card).not.toBeNull()
-  return card as HTMLElement
-}
+const rankCard = () => screen.getByTestId("rank-page")
+const extraCard = () => screen.getByTestId("extra-page")
 
-function extraCard(): HTMLElement {
-  const title = screen.getByText("ui.sash_extra · ui.posterShapePortrait")
-  const card = title.closest("div.rounded-xl")
-  expect(card).not.toBeNull()
-  return card as HTMLElement
-}
-
-function defCard(title: string): HTMLElement {
-  const el = screen.getByText(title, { exact: true })
-  const card = el.closest("div.rounded-xl")
-  expect(card).not.toBeNull()
-  return card as HTMLElement
-}
-
-function landGroup(title: string): HTMLElement {
-  const el = screen.getByText(title, { exact: true })
-  const headRow = el.closest("div.flex")
-  expect(headRow?.parentElement).not.toBeNull()
-  return headRow!.parentElement as HTMLElement
+function openPrecise() {
+  for (const card of [rankCard(), extraCard()]) {
+    fireEvent.click(within(card).getByRole("button", { name: "ui.settingsPrecise" }))
+  }
 }
 
 beforeEach(() => {
@@ -86,9 +66,11 @@ beforeEach(() => {
   vi.stubGlobal("fetch", vi.fn(async () => ({ ok: true, status: 200, text: async () => "", json: async () => ({}) })))
 })
 
-describe("TransformControls per-title split", () => {
+describe("ranking and labels pages: per-title split", () => {
   function renderTitle() {
-    return renderWithProbe(createElement(TransformControls), {
+    const page = (testid: string, part: "ranking" | "labels") =>
+      createElement("div", { "data-testid": testid }, createElement(BadgePartPage, { part, onLayout: () => {} }))
+    return renderWithProbe(createElement("div", null, page("rank-page", "ranking"), page("extra-page", "labels")), {
       selected: TITLE,
       previewUrl: PREVIEW_URL,
     } as never)
@@ -98,15 +80,16 @@ describe("TransformControls per-title split", () => {
     seedDefaults({})
     const { ctx } = renderTitle()
     await act(async () => {})
+    openPrecise()
     fireEvent.change(within(rankCard()).getByRole("slider", { name: "ui.scale" }), { target: { value: "150" } })
     expect(ctx().topBadgeScale).toBe(150)
     expect(ctx().extraBadgeScale).toBe(100)
     expect(ctx().extraBadgeOffsetX).toBe(0)
     expect(ctx().extraBadgeOffsetY).toBe(0)
-    fireEvent.change(within(rankCard()).getByRole("slider", { name: "X" }), { target: { value: "40" } })
+    fireEvent.change(within(rankCard()).getByRole("slider", { name: "ui.settingsMoveX" }), { target: { value: "40" } })
     expect(ctx().topBadgeOffsetX).toBe(40)
     expect(ctx().extraBadgeScale).toBe(100)
-    fireEvent.change(within(rankCard()).getByRole("slider", { name: "Y" }), { target: { value: "-30" } })
+    fireEvent.change(within(rankCard()).getByRole("slider", { name: "ui.settingsMoveY" }), { target: { value: "-30" } })
     expect(ctx().topBadgeOffsetY).toBe(-30)
     expect(ctx().extraBadgeOffsetY).toBe(0)
   })
@@ -115,10 +98,11 @@ describe("TransformControls per-title split", () => {
     seedDefaults({})
     const { ctx } = renderTitle()
     await act(async () => {})
+    openPrecise()
     const card = extraCard()
     fireEvent.change(within(card).getByRole("slider", { name: "ui.scale" }), { target: { value: "150" } })
-    fireEvent.change(within(card).getByRole("slider", { name: "X" }), { target: { value: "40" } })
-    fireEvent.change(within(card).getByRole("slider", { name: "Y" }), { target: { value: "-30" } })
+    fireEvent.change(within(card).getByRole("slider", { name: "ui.settingsMoveX" }), { target: { value: "40" } })
+    fireEvent.change(within(card).getByRole("slider", { name: "ui.settingsMoveY" }), { target: { value: "-30" } })
     expect(ctx().extraBadgeScale).toBe(150)
     expect(ctx().extraBadgeOffsetX).toBe(40)
     expect(ctx().extraBadgeOffsetY).toBe(-30)
@@ -131,24 +115,26 @@ describe("TransformControls per-title split", () => {
     seedDefaults({ defaultTopBadgeScale: 140, defaultRankingBadgeStyle: "number" })
     renderTitle()
     await act(async () => {})
+    openPrecise()
     // Rank X shows stored + (-20) baseline; extra X shows the raw effective.
-    expect((within(rankCard()).getByRole("slider", { name: "X" }) as HTMLInputElement).value).toBe("-20")
-    expect((within(extraCard()).getByRole("slider", { name: "X" }) as HTMLInputElement).value).toBe("0")
+    expect((within(rankCard()).getByRole("slider", { name: "ui.settingsMoveX" }) as HTMLInputElement).value).toBe("-20")
+    expect((within(extraCard()).getByRole("slider", { name: "ui.settingsMoveX" }) as HTMLInputElement).value).toBe("0")
   })
 
   it("resets are independent (rank reset keeps explicit extra, extra reset returns to the global value)", async () => {
     seedDefaults({ extraBadgeScale: 120, extraBadgeOffsetX: 5, extraBadgeOffsetY: -5 })
     const { ctx } = renderTitle()
     await act(async () => {})
+    openPrecise()
     await act(async () => {
-      fireEvent.click(within(rankCard()).getByLabelText("ui.reset"))
+      fireEvent.click(within(rankCard()).getByRole("button", { name: "ui.settingsResetPlacement" }))
     })
     expect(ctx().topBadgeScale).toBe(100)
     expect(ctx().extraBadgeScale).toBe(120)
     expect(ctx().extraBadgeOffsetX).toBe(5)
     await act(async () => { ctx().setExtraBadgeScale(180) })
     await act(async () => {
-      fireEvent.click(within(extraCard()).getByLabelText("ui.reset"))
+      fireEvent.click(within(extraCard()).getByRole("button", { name: "ui.settingsResetPlacement" }))
     })
     expect(ctx().extraBadgeScale).toBe(120)
     expect(ctx().extraBadgeOffsetX).toBe(5)
@@ -160,185 +146,11 @@ describe("TransformControls per-title split", () => {
     seedDefaults({ topBadgeScale: 130, extraBadgeScale: 120, extraBadgeOffsetX: 5 })
     const { ctx } = renderTitle()
     await act(async () => {})
+    openPrecise()
     expect(ctx().topBadgeScale).toBe(130)
     expect(ctx().extraBadgeScale).toBe(120)
     expect(ctx().extraBadgeOffsetX).toBe(5)
     expect(ctx().extraBadgeOffsetY).toBeNull()
-  })
-})
-
-describe("TransformPanel defaults split (portrait)", () => {
-  function renderDefaults() {
-    return renderWithProbe(createElement(TransformPanel, { active: true, previewShape: "portrait" }))
-  }
-
-  it("rank-first freezes defaults extra, extra-first leaves rank alone", async () => {
-    seedDefaults({})
-    const { ctx } = renderDefaults()
-    await act(async () => {})
-    const rank = defCard("ui.rankFamily")
-    fireEvent.change(within(rank).getByRole("slider", { name: "ui.scale" }), { target: { value: "150" } })
-    expect(ctx().defaultTopBadgeScale).toBe(150)
-    expect(ctx().defaultExtraBadgeScale).toBe(100)
-    expect(ctx().defaultExtraBadgeOffsetX).toBe(0)
-    expect(ctx().defaultExtraBadgeOffsetY).toBe(0)
-    const extra = defCard("ui.sash_extra")
-    fireEvent.change(within(extra).getByRole("slider", { name: "X" }), { target: { value: "40" } })
-    expect(ctx().defaultExtraBadgeOffsetX).toBe(40)
-    expect(ctx().defaultTopBadgeScale).toBe(150)
-    expect(ctx().defaultTopBadgeOffsetX).toBe(0)
-  })
-
-  it("resets are independent, full reset unlinks extra", async () => {
-    seedDefaults({ defaultExtraBadgeScale: 120 })
-    const { ctx } = renderDefaults()
-    await act(async () => {})
-    await act(async () => {
-      fireEvent.click(within(defCard("ui.rankFamily")).getByLabelText("ui.reset"))
-    })
-    expect(ctx().defaultTopBadgeScale).toBe(100)
-    expect(ctx().defaultExtraBadgeScale).toBe(120)
-    await act(async () => {
-      fireEvent.click(within(defCard("ui.sash_extra")).getByLabelText("ui.reset"))
-    })
-    expect(ctx().defaultExtraBadgeScale).toBeNull()
-    expect(ctx().defaultTopBadgeScale).toBe(100)
-  })
-
-  it("rank card reset on unmigrated extra freezes the previous tuning", async () => {
-    seedDefaults({ defaultTopBadgeScale: 150, defaultTopBadgeOffsetX: 5 })
-    const { ctx } = renderDefaults()
-    await act(async () => {})
-    expect(ctx().defaultExtraBadgeScale).toBeNull()
-    await act(async () => {
-      fireEvent.click(within(defCard("ui.rankFamily")).getByLabelText("ui.reset"))
-    })
-    expect(ctx().defaultTopBadgeScale).toBe(100)
-    expect(ctx().defaultTopBadgeOffsetX).toBe(0)
-    expect(ctx().defaultExtraBadgeScale).toBe(150)
-    expect(ctx().defaultExtraBadgeOffsetX).toBe(5)
-    expect(ctx().defaultExtraBadgeOffsetY).toBe(0)
-  })
-
-  it("reload hydrates both defaults tunings", async () => {
-    seedDefaults({ defaultTopBadgeScale: 130, defaultExtraBadgeScale: 120, defaultExtraBadgeOffsetY: -5 })
-    const { ctx } = renderDefaults()
-    await act(async () => {})
-    expect(ctx().defaultTopBadgeScale).toBe(130)
-    expect(ctx().defaultExtraBadgeScale).toBe(120)
-    expect(ctx().defaultExtraBadgeOffsetY).toBe(-5)
-    expect(ctx().defaultExtraBadgeOffsetX).toBeNull()
-  })
-})
-
-describe("TransformPanel landscape split (profile isolated from flats)", () => {
-  function renderLandscape() {
-    return renderWithProbe(createElement(TransformPanel, { active: true, previewShape: "landscape" }))
-  }
-
-  it("profile rank edit materializes profile extra, flats untouched", async () => {
-    seedDefaults({})
-    const { ctx } = renderLandscape()
-    await act(async () => {})
-    const group = landGroup("ui.rankFamily")
-    fireEvent.change(within(group).getByRole("slider", { name: "X" }), { target: { value: "40" } })
-    expect(ctx().landscape.topBadgeOffsetX).toBe(40)
-    expect(ctx().landscape.extraBadgeScale).toBe(100)
-    expect(ctx().landscape.extraBadgeOffsetX).toBe(0)
-    expect(ctx().landscape.extraBadgeOffsetY).toBe(0)
-    // Portrait flats never written by landscape edits.
-    expect(ctx().defaultTopBadgeOffsetX).toBe(0)
-    expect(ctx().defaultExtraBadgeScale).toBeNull()
-  })
-
-  it("profile extra edit leaves profile rank alone, group resets independent", async () => {
-    seedDefaults({ landscape: { extraBadgeScale: 120 } })
-    const { ctx } = renderLandscape()
-    await act(async () => {})
-    const group = landGroup("ui.sash_extra")
-    fireEvent.change(within(group).getByRole("slider", { name: "X" }), { target: { value: "40" } })
-    expect(ctx().landscape.extraBadgeOffsetX).toBe(40)
-    expect(ctx().landscape.topBadgeOffsetX).toBeUndefined()
-    expect(ctx().landscape.topBadgeScale).toBeUndefined()
-    await act(async () => {
-      fireEvent.click(within(group).getByLabelText("ui.reset"))
-    })
-    expect(ctx().landscape.extraBadgeScale).toBeUndefined()
-    expect(ctx().landscape.extraBadgeOffsetX).toBeUndefined()
-  })
-
-  it("reload hydrates the profile extra tuning", async () => {
-    seedDefaults({ landscape: { extraBadgeScale: 130, extraBadgeOffsetY: -5 } })
-    const { ctx } = renderLandscape()
-    await act(async () => {})
-    expect(ctx().landscape.extraBadgeScale).toBe(130)
-    expect(ctx().landscape.extraBadgeOffsetY).toBe(-5)
-    expect(ctx().landscape.extraBadgeOffsetX).toBeUndefined()
-  })
-
-  it("legacy landscape rank shows through the extra group, survives rank reset", async () => {
-    // No extra anywhere: the rendered extra follows the landscape rank
-    // (150/30/40): the UI must show the effective tuning, not flat 100/0/0.
-    seedDefaults({
-      landscape: { topBadgeScale: 150, topBadgeOffsetX: 30, topBadgeOffsetY: 40 },
-    })
-    const { ctx } = renderLandscape()
-    await act(async () => {})
-    const extraGroup = landGroup("ui.sash_extra")
-    expect((within(extraGroup).getByRole("slider", { name: "ui.scale" }) as HTMLInputElement).value).toBe("150")
-    expect((within(extraGroup).getByRole("slider", { name: "X" }) as HTMLInputElement).value).toBe("30")
-    expect((within(extraGroup).getByRole("slider", { name: "Y" }) as HTMLInputElement).value).toBe("40")
-    // Rank group reset clears the profile rank (undefined keys): the extra
-    // must freeze the previous actuals instead of dragging with the rank.
-    const rankGroup = landGroup("ui.rankFamily")
-    await act(async () => {
-      fireEvent.click(within(rankGroup).getByLabelText("ui.reset"))
-    })
-    expect(ctx().landscape.topBadgeScale).toBeUndefined()
-    expect(ctx().landscape.extraBadgeScale).toBe(150)
-    expect(ctx().landscape.extraBadgeOffsetX).toBe(30)
-    expect(ctx().landscape.extraBadgeOffsetY).toBe(40)
-    expect((within(extraGroup).getByRole("slider", { name: "X" }) as HTMLInputElement).value).toBe("30")
-  })
-
-  it("single-axis rank dblclick freezes the extra actuals", async () => {
-    seedDefaults({
-      landscape: { topBadgeScale: 150, topBadgeOffsetX: 30, topBadgeOffsetY: 40 },
-    })
-    const { ctx } = renderLandscape()
-    await act(async () => {})
-    const rankGroup = landGroup("ui.rankFamily")
-    await act(async () => {
-      fireEvent.doubleClick(within(rankGroup).getByRole("slider", { name: "X" }))
-    })
-    expect(ctx().landscape.topBadgeOffsetX).toBeUndefined()
-    expect(ctx().landscape.extraBadgeScale).toBe(150)
-    expect(ctx().landscape.extraBadgeOffsetX).toBe(30)
-    expect(ctx().landscape.extraBadgeOffsetY).toBe(40)
-  })
-
-  it("extra group reset never touches the rank tuning", async () => {
-    seedDefaults({
-      landscape: { topBadgeScale: 150, topBadgeOffsetX: 30, topBadgeOffsetY: 40 },
-    })
-    const { ctx } = renderLandscape()
-    await act(async () => {})
-    // Migrate first via a rank edit so there is explicit extra to clear.
-    const rankGroup = landGroup("ui.rankFamily")
-    await act(async () => {
-      fireEvent.click(within(rankGroup).getByLabelText("ui.reset"))
-    })
-    expect(ctx().landscape.extraBadgeScale).toBe(150)
-    const extraGroup = landGroup("ui.sash_extra")
-    await act(async () => {
-      fireEvent.click(within(extraGroup).getByLabelText("ui.reset"))
-    })
-    expect(ctx().landscape.extraBadgeScale).toBeUndefined()
-    expect(ctx().landscape.extraBadgeOffsetX).toBeUndefined()
-    expect(ctx().landscape.extraBadgeOffsetY).toBeUndefined()
-    expect(ctx().landscape.topBadgeScale).toBeUndefined()
-    expect(ctx().landscape.topBadgeOffsetX).toBeUndefined()
-    expect(ctx().landscape.topBadgeOffsetY).toBeUndefined()
   })
 })
 

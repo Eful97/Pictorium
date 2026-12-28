@@ -102,6 +102,46 @@ describe("mounted EditView badge shape-switch independence (real handler)", () =
     expect(editor().badgeStyle).toBe("vetro")
   })
 
+  it("unsaved title: sizes and positions never cross to the other shape, either way", async () => {
+    const u = userEvent.setup()
+    const { editor } = renderSwitchableEditor({
+      selected: ITEM_A, posters: [img("/a.jpg", null)], previewPoster: img("/a.jpg", null),
+      logos: [], selectedLogo: null, mappingsMap: new Map<string, Mapping>(),
+    })
+    await waitFor(() => expect(editor().posterShape).toBe("poster"))
+    const read = () => {
+      const e = editor()
+      return [
+        e.logoOffsetX, e.logoOffsetY, e.topBadgeScale, e.topBadgeOffsetX, e.topBadgeOffsetY,
+        e.genreBadgeScale, e.genreBadgeOffsetX, e.genreBadgeOffsetY,
+        e.qualityBadgeScale, e.qualityBadgeOffsetX, e.qualityBadgeOffsetY,
+        e.separateBadgeScale, e.separateBadgeOffsetX, e.separateBadgeOffsetY, e.networkLogoScale,
+      ]
+    }
+    const edit = (n: number) => act(async () => {
+      const e = editor()
+      e.setLogoScale(n); e.setLogoOffsetX(n); e.setLogoOffsetY(n)
+      e.setTopBadgeScale(n); e.setTopBadgeOffsetX(n); e.setTopBadgeOffsetY(n)
+      e.setGenreBadgeScale(n); e.setGenreBadgeOffsetX(n); e.setGenreBadgeOffsetY(n)
+      e.setQualityBadgeScale(n); e.setQualityBadgeOffsetX(n); e.setQualityBadgeOffsetY(n)
+      e.setSeparateBadgeScale(n); e.setSeparateBadgeOffsetX(n); e.setSeparateBadgeOffsetY(n); e.setNetworkLogoScale(n)
+    })
+    // The landscape profile wins over the general value.
+    await act(async () => { editor().setLandscape({ genreBadgeOffsetX: 3 }) })
+    const untouched = (() => { const v = read(); v[6] = 3; return v })()
+    await edit(41)
+    await u.click(screen.getByRole("button", { name: "ui.posterShapeLandscape" }))
+    await waitFor(() => expect(editor().posterShape).toBe("landscape"))
+    expect(read()).toEqual(untouched)
+    expect(editor().logoScaleExplicit).toBe(false)
+    await edit(57)
+    await u.click(screen.getByRole("button", { name: "ui.posterShapePortrait" }))
+    await waitFor(() => expect(editor().posterShape).toBe("poster"))
+    expect(read()).toEqual(Array(15).fill(41))
+    await u.click(screen.getByRole("button", { name: "ui.posterShapeLandscape" }))
+    await waitFor(() => expect(read()).toEqual(Array(15).fill(57)))
+  })
+
   it("both directions: landscape edits do not leak back into portrait stash", async () => {
     const u = userEvent.setup()
     const first = {
@@ -281,9 +321,7 @@ describe("mounted EditView badge shape-switch independence (real handler)", () =
       editor().setBadgeStyle("shadow")
     })
     // Real handleSave for B: must not forward A's portrait-pill stash.
-    const saveButtons = screen.getAllByRole("button", { name: "ui.savePoster" })
-    expect(saveButtons.length).toBeGreaterThan(0)
-    await u.click(saveButtons[0])
+    await u.click(screen.getByTestId("editor-save"))
     await waitFor(() => expect(saveConfig).toHaveBeenCalled())
     // B never visited the other shape: no otherShapeStash at all.
     expect(saveConfig).toHaveBeenCalledWith(undefined)

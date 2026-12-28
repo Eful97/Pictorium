@@ -40,25 +40,25 @@ describe("EditView profile gate segue la navigazione senza remount", () => {
     setUrl("/")
     renderWithCtx(<EditView />, { tmdbKey: "" })
     // Gate profili visibile sulla home.
-    expect(await screen.findByText("ui.profileGateTitle")).toBeInTheDocument()
+    expect(await screen.findByText("I tuoi poster, nel tuo spazio.")).toBeInTheDocument()
 
     // Navigazione senza remount verso lo spazio + login: senza re-sync del
     // pathUuid il gate resterebbe murato fino al refresh.
     setUrl(`/u/${UUID}/configure`)
     window.dispatchEvent(new CustomEvent(USER_UNLOCK_EVENT, { detail: { uuid: UUID } }))
 
-    await waitFor(() => expect(screen.queryByText("ui.profileGateTitle")).not.toBeInTheDocument())
+    await waitFor(() => expect(screen.queryByText("I tuoi poster, nel tuo spazio.")).not.toBeInTheDocument())
   })
 
   it("tornando indietro con popstate il gate si richiude", async () => {
     setUrl(`/u/${UUID}/configure`)
     renderWithCtx(<EditView />, { tmdbKey: "" })
     // Su /u/ niente gate (search o welcome secondo chiave).
-    await waitFor(() => expect(screen.queryByText("ui.profileGateTitle")).not.toBeInTheDocument())
+    await waitFor(() => expect(screen.queryByText("I tuoi poster, nel tuo spazio.")).not.toBeInTheDocument())
 
     // Back verso la home senza remount: il gate deve ricomparire.
     setUrl("/")
     window.dispatchEvent(new PopStateEvent("popstate"))
-    expect(await screen.findByText("ui.profileGateTitle")).toBeInTheDocument()
+    expect(await screen.findByText("I tuoi poster, nel tuo spazio.")).toBeInTheDocument()
   })
 })

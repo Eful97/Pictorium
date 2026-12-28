@@ -513,4 +513,13 @@ describe("buildPreviewUrl", () => {
     const patternExplicit = buildUrlPattern({ ...baseBadgeParams, tmdbKey: "k", lang: "it", dateFormat: "iso" })
     expect(patternExplicit).toContain("df=iso")
   })
+
+  it("always emits tlang in preview, only a chosen language in pattern", () => {
+    expect(buildPreviewUrl(basePosterState, baseBadgeParams)).toContain("tlang=auto")
+    expect(buildPreviewUrl({ ...basePosterState, titleLang: "en" }, baseBadgeParams)).toContain("tlang=en")
+    const pattern = (titleLang?: string) => buildUrlPattern({ ...baseBadgeParams, tmdbKey: "k", lang: "it", titleLang })
+    expect(pattern()).not.toContain("tlang=")
+    expect(pattern("auto")).not.toContain("tlang=")
+    expect(pattern("en")).toContain("tlang=en")
+  })
 })

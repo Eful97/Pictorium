@@ -59,12 +59,6 @@ export function parseThumbnailLayout(raw: unknown): ThumbnailLayout | null {
   const value = typeof raw === "string" ? raw.trim().toLowerCase() : raw
   return (THUMBNAIL_LAYOUTS as readonly unknown[]).includes(value) ? (value as ThumbnailLayout) : null
 }
-export const THUMBNAIL_BADGE_STYLES_GROUPS = {
-  classic: ["pill", "bordo", "vetro", "shadow", "colored", "tinta", "sfumato"],
-  notch: THUMBNAIL_NOTCH_STYLES,
-  special: ["branded", "naked", "score", "circle", "rings", "ring-number", "ring-label", "ring-capsule"],
-} as const satisfies Record<string, readonly ThumbnailBadgeStyle[]>
-
 /**
  * Pillola a notch (genere, classifica, extra): un solo stile visivo — corpo a
  * fondo tondo che si raccorda al bordo del poster con due curve concave — in
@@ -200,7 +194,7 @@ export const DEFAULT_QUALITY_BADGE_STYLE: QualityBadgeStyle = "standard"
  * - `stacked` (default, historic): one bitmap per painted element in a single
  *   vertical column, no wrap — the exact legacy render.
  * - `row`: the same per-mark bitmaps laid out horizontally, filled row-major
- *   at most `QUALITY_GROUP_ROW_MAX_ITEMS` per line (2+1, 2+2, 2+2+1) with the
+ *   at most `QUALITY_GROUP_ROW_MAX_ITEMS` per line (3+1, 3+2) with the
  *   shorter last row centred. Every mark keeps its own plate/frame: no new
  *   material is introduced by the layout.
  *

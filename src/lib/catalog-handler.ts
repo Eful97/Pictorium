@@ -14,6 +14,7 @@ import { findRankingCustomCatalog } from "@/lib/custom-ranking"
 import { detectCatalogProvider, isTraktUserContentUrl } from "@/lib/catalog-provider-detect"
 import { resolveJWGenreCode } from "@/lib/justwatch"
 import { getRegionDef, pickSavedUiLang, sanitizeWatchRegion } from "@/lib/regions"
+import { withRankUrlTokens, type RankUrlContext } from "@/lib/rank-url-token"
 import { getCatalogEpoch } from "@/lib/catalog-epoch"
 import { filterUnreleasedMovies, isUnreleasedFilterCatalog, type UnreleasedFilterCtx } from "./catalog-handler/unreleased-filter"
 import { normalizeCatalogId, normalizeCatalogIdKeys, normalizeCatalogIdList } from "@/lib/catalog-definitions"
@@ -22,6 +23,7 @@ import { sanitizeSeasonalCustomKeywords } from "@/lib/seasonal-theme"
 import { CHART_LIVE_PIN_ID, chartPinCacheFragment, familySlotEndMs, familySlotFloorMs, pinChartFamily, CHART_READY_TTL_MS, type ChartFamilyPin } from "@/lib/chart-generation"
 import { ensureFreshChartFamily } from "@/lib/chart-renewal"
 import { normalizeCatalogShapeKeys } from "@/lib/catalog-shape"
+import { resolveTitleLang } from "@/lib/title-language"
 import { customCatalogSortFragment, type CustomCatalogConfig } from "@/lib/types"
 import { PLATFORM_JW_PACKAGES, chartFamilyForCatalogRequest, resolveCatalogSeasonalTheme } from "./catalog-handler/chart"
 import { filterMetasByCatalogGenre, tmdbGenreNames, withMovieCatalogHints } from "./catalog-handler/meta"
@@ -61,10 +63,13 @@ export async function pictoriumCatalog(
   configParam: string | null,
   extraSegments?: string[] | string | null,
 ): Promise<Response> {
-  const unreleased: { ctx?: UnreleasedFilterCtx } = {}
-  const res = await pictoriumCatalogInner(req, mediaType, rawId, userParam, configParam, extraSegments, unreleased)
+  const post: { ctx?: UnreleasedFilterCtx; rank?: RankUrlContext } = {}
+  const res = await pictoriumCatalogInner(req, mediaType, rawId, userParam, configParam, extraSegments, post)
   // Opt-in `hideUnreleasedMovies`: filtro sulla risposta, dopo la cache del body.
-  return unreleased.ctx ? filterUnreleasedMovies(res, unreleased.ctx) : res
+  const visible = post.ctx ? await filterUnreleasedMovies(res, post.ctx) : res
+  // `rc=` (rank version in the poster URL): also after the body cache, so a
+  // cached body never serves the URL of a previous rank.
+  return post.rank ? withRankUrlTokens(visible, post.rank) : visible
 }
 
 async function pictoriumCatalogInner(
@@ -74,7 +79,7 @@ async function pictoriumCatalogInner(
   userParam: string | null,
   configParam: string | null,
   extraSegments: string[] | string | null | undefined,
-  unreleased: { ctx?: UnreleasedFilterCtx },
+  post: { ctx?: UnreleasedFilterCtx; rank?: RankUrlContext },
 ): Promise<Response> {
   // Namespace per il rate-limit (multi-user): risolto PRIMA del bucket così
   // il flood su `?u=vittima` non brucia la quota del proprietario.
@@ -210,7 +215,9 @@ async function pictoriumCatalogInner(
     : genericSel
       ? genericSelectionRegionDef(genericSel)
       : baseRegion
+  post.rank = { req, region, defaults: effectiveDefaults, userConfig, configParam, scopedUser, apiKey, mdblistKey, tvdbKey }
   const tmdbLang = region.lang
+  const titleLang = resolveTitleLang(tmdbLang, userConfig?.titleLang, effectiveDefaults.titleLang)
   // Saved UI language (token > defaults) wins over the region language: regions
   // without a national chart (e.g. vi) would otherwise fall back to Global/en.
   const savedLang = pickSavedUiLang(userConfig?.lang, effectiveDefaults.lang)
@@ -220,7 +227,7 @@ async function pictoriumCatalogInner(
   // Liste JW dinamiche "upcoming" escluse: sono per definizione solo titoli non ancora usciti.
   const isUpcomingList = userConfig.customCatalogs?.some((c) => c.id === catalogId && /^justwatch:upcoming\b/.test(c.url ?? "")) === true
   if (userConfig.hideUnreleasedMovies === true && apiKey && !isUpcomingList && isUnreleasedFilterCatalog(catalogId)) {
-    unreleased.ctx = { regionCode: region.code, extraRegionCode: sanitizeWatchRegion(userConfig.preRegion2 ?? effectiveDefaults.preRegion2), lang: tmdbLang, apiKey }
+    post.ctx = { regionCode: region.code, extraRegionCode: sanitizeWatchRegion(userConfig.preRegion2 ?? effectiveDefaults.preRegion2), lang: tmdbLang, apiKey }
   }
 
   // Global Top 20 ranking source for this slot (movie/series). Platform,
@@ -575,7 +582,7 @@ async function pictoriumCatalogInner(
 
   const posterCtx = await ensurePosterCtx()
   try {
-    const ctx: BranchContext = { req, extra, stType, catalogId, scopedUser, configParam, apiKey, mdblistKey, tvdbKey, userConfig, region, tmdbLang, posterCtx, rankingSource, rankingCustom, chartPin, chartFloor, streamingRankingPin, streamingRankingCoords, streamingSel, traktUnfencedPrivate, regionFragment, themeFragment, freshness }
+    const ctx: BranchContext = { req, extra, stType, catalogId, scopedUser, configParam, apiKey, mdblistKey, tvdbKey, userConfig, region, tmdbLang, titleLang, posterCtx, rankingSource, rankingCustom, chartPin, chartFloor, streamingRankingPin, streamingRankingCoords, streamingSel, traktUnfencedPrivate, regionFragment, themeFragment, freshness }
     let branch: Response | BranchResult
     if (catalogId.startsWith("pictorium-custom-")) {
       branch = await customCatalog(ctx)

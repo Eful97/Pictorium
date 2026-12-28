@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi, afterEach } from "vitest"
-import { fireEvent, render, screen } from "@testing-library/react"
+import { fireEvent, render, screen, waitFor } from "@testing-library/react"
 import { AdminUnlockCard } from "@/components/AdminUnlockCard"
 import { clearAdminToken, getAdminToken, setAdminToken } from "@/lib/admin-token"
 
@@ -30,7 +30,8 @@ describe("AdminUnlockCard", () => {
 
     fireEvent.change(screen.getByPlaceholderText("ui.adminTokenPlaceholder"), { target: { value: "wrong" } })
     fireEvent.click(screen.getByRole("button", { name: "ui.adminTokenUnlock" }))
-    await screen.findByText("ui.adminTokenNotSet")
+    await waitFor(() => expect(fetchMock).toHaveBeenCalled())
+    await waitFor(() => expect(getAdminToken()).toBeNull())
 
     expect(fetchMock).toHaveBeenCalledTimes(1)
     const [url, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit?]
@@ -47,7 +48,7 @@ describe("AdminUnlockCard", () => {
 
     fireEvent.change(screen.getByPlaceholderText("ui.adminTokenPlaceholder"), { target: { value: "s3cr3t" } })
     fireEvent.click(screen.getByRole("button", { name: "ui.adminTokenUnlock" }))
-    await screen.findByText("ui.adminTokenActive")
+    await screen.findByRole("button", { name: "ui.adminTokenLock" })
 
     expect(getAdminToken()).toBe("s3cr3t")
     expect(onUnlocked).toHaveBeenCalledTimes(1)
@@ -58,9 +59,9 @@ describe("AdminUnlockCard", () => {
     setAdminToken("s3cr3t")
     render(<AdminUnlockCard t={t} onLock={onLock} />)
 
-    expect(await screen.findByText("ui.adminTokenActive")).toBeInTheDocument()
+    expect(screen.queryByPlaceholderText("ui.adminTokenPlaceholder")).toBeNull()
     fireEvent.click(screen.getByRole("button", { name: "ui.adminTokenLock" }))
-    expect(await screen.findByText("ui.adminTokenNotSet")).toBeInTheDocument()
+    expect(await screen.findByPlaceholderText("ui.adminTokenPlaceholder")).toBeInTheDocument()
     expect(getAdminToken()).toBeNull()
     expect(onLock).toHaveBeenCalledTimes(1)
   })

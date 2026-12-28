@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
-import { fireEvent, screen, within } from "@testing-library/react"
+import { fireEvent, screen } from "@testing-library/react"
 import { UserSpaceSection } from "@/components/UserSpaceSection"
 import { renderWithCtx } from "@/__tests__/test-utils"
 import {
@@ -58,15 +58,13 @@ function unlock() {
 }
 
 describe("UserSpaceSection card unificata", () => {
-  it("un solo titolo, UUID + recupero sempre visibili, form password dietro pulsante", async () => {
+  it("UUID + recupero sempre visibili, form password dietro pulsante", async () => {
     setStoredUserToken(UUID, SECRET)
     setStoredUserPassword(UUID, "pw-1")
     unlock()
     renderWithCtx(<UserSpaceSection />)
 
-    // UN solo header "Il mio spazio": niente più doppia sezione.
-    expect(await screen.findAllByText("ui.userSpaceTitle")).toHaveLength(1)
-    expect(screen.getByText(UUID)).toBeInTheDocument()
+    expect(await screen.findByText(UUID)).toBeInTheDocument()
     expect(screen.getByText(SECRET)).toBeInTheDocument()
 
     // Form password nascosto finché non lo chiedi.
@@ -75,7 +73,7 @@ describe("UserSpaceSection card unificata", () => {
     expect(await screen.findByText("ui.userSpaceNewPw")).toBeInTheDocument()
     expect(screen.getByRole("button", { name: "ui.save" })).toBeInTheDocument()
     // Richiudi.
-    fireEvent.click(screen.getByRole("button", { name: "ui.userSpaceChangePw" }))
+    fireEvent.click(screen.getByRole("button", { name: "ui.cancel" }))
     expect(screen.queryByText("ui.userSpaceNewPw")).not.toBeInTheDocument()
   })
 
@@ -94,11 +92,8 @@ describe("UserSpaceSection card unificata", () => {
     renderWithCtx(<UserSpaceSection />)
 
     expect(await screen.findByText(UUID)).toBeInTheDocument()
-    const card = screen.getByText("ui.userRecoveryKey").closest("div")!
-    const section = card.parentElement!
-    const buttons = within(section).getAllByRole("button")
-    // UUID copy + recovery copy (disabilitata) + pulsante cambia password.
-    expect(buttons).toHaveLength(3)
-    expect(buttons[1]).toBeDisabled()
+    expect(screen.getByRole("button", { name: /ui\.userSpaceChangePw/ })).toBeEnabled()
+    const copies = screen.getAllByRole("button").filter((b) => (b as HTMLButtonElement).disabled)
+    expect(copies).toHaveLength(1)
   })
 })

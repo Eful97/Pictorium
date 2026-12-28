@@ -1,9 +1,9 @@
-FROM node:22-bookworm AS source
+FROM node:24-bookworm AS source
 WORKDIR /src
 ARG SOURCE_REPO=https://github.com/Eful97/Pictorium.git
 ARG SOURCE_REF=master
 COPY . .
-# node:22-bookworm already ships git: install it only if a base swap drops it.
+# node:24-bookworm already ships git: install it only if a base swap drops it.
 # Never disable apt's Release expiry check (it guards against stale-mirror replay).
 RUN if [ ! -f package.json ]; then \
       if ! command -v git >/dev/null 2>&1; then \
@@ -13,7 +13,7 @@ RUN if [ ! -f package.json ]; then \
       cp -a /tmp/pictorium/. .; \
     fi && test -f package.json
 
-FROM node:22-bookworm AS builder
+FROM node:24-bookworm AS builder
 WORKDIR /app
 COPY --from=source /src/package.json /src/package-lock.json ./
 RUN npm ci --no-audit --no-fund
@@ -22,8 +22,11 @@ COPY --from=source /src ./
 # generator non può contare i commit). Se assente, resta la base del package.json.
 ARG APP_VERSION
 RUN npm run build
+# npm also installs the Alpine (musl) build of sharp, which Debian cannot load.
+RUN rm -rf .next/standalone/node_modules/@img/*linuxmusl*
 
-FROM node:22-bookworm AS runner
+# Slim base: about 70% less to download. The full image is only needed to build.
+FROM node:24-bookworm-slim AS runner
 WORKDIR /app
 LABEL org.opencontainers.image.title="Pictorium"
 LABEL org.opencontainers.image.description="Dynamic cinematic poster generator for Stremio and media centers"
@@ -48,7 +51,7 @@ ENV UV_THREADPOOL_SIZE=8
 ENV SHARP_CACHE_MEMORY_MB=64
 ENV PICTORIUM_DATA_DIR=/data
 
-# In node:22-bookworm l'utente 'node' ha già uid 1000 / gid 1000,
+# In node:24-bookworm-slim l'utente 'node' ha già uid 1000 / gid 1000,
 # che coincide esattamente con l'owner dello storage HF Spaces (persistenza distribuita).
 # Testo completo AGPL-3.0 a bordo immagine (anche senza .git nel context).
 COPY --from=source /src/LICENSE ./LICENSE
@@ -58,7 +61,8 @@ COPY --from=builder /app/public ./public
 COPY --from=builder --chown=node:node /app/.next/standalone ./
 COPY --from=builder --chown=node:node /app/.next/static ./.next/static
 COPY --from=builder /app/entrypoint.sh /entrypoint.sh
-RUN apt-get update && apt-get install -y --no-install-recommends tini && rm -rf /var/lib/apt/lists/* \
+# curl: entrypoint.sh uses it for the self-warmup and the slim base lacks it.
+RUN apt-get update && apt-get install -y --no-install-recommends tini curl && rm -rf /var/lib/apt/lists/* \
     && chmod +x /entrypoint.sh && mkdir -p /data && chown -R node:node /data
 
 # Esegui il server come utente non-root (principio del minimo privilegio).

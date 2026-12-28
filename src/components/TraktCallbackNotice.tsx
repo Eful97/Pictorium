@@ -4,7 +4,7 @@ import { useEffect } from "react"
 import { toast } from "sonner"
 import { useT } from "@/lib/contexts/TranslationContext"
 import { usePSelector } from "@/lib/context"
-import { requestSettingsTab } from "@/lib/settings-tab"
+import { requestSettingsPage } from "@/lib/settings-request"
 
 type TraktResult = "connected" | "denied" | "failed"
 
@@ -49,7 +49,7 @@ export function TraktCallbackNotice() {
       /* query cleanup is best-effort: the toast already fired */
     }
     try {
-      requestSettingsTab("spazio")
+      requestSettingsPage("space")
       setSettingsOpen(true)
     } catch {
       /* panel open is best-effort: the toast already fired */

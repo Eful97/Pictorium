@@ -8,7 +8,7 @@ import {
   setStoredUserPassword,
   USER_UNLOCK_EVENT,
 } from "@/lib/user-token"
-import { consumeSettingsTab } from "@/lib/settings-tab"
+import { consumeSettingsPage } from "@/lib/settings-request"
 
 const UUID = "cccccccc-cccc-4ccc-8ccc-cccccccccccc"
 const TRAKT_WATCHLIST = "https://trakt.tv/users/someone/watchlist"
@@ -54,7 +54,7 @@ beforeEach(() => {
   __resetUnlockedUsersForTests()
   __resetUserCredentialsForTests()
   vi.clearAllMocks()
-  consumeSettingsTab()
+  consumeSettingsPage()
   setUrl(`/u/${UUID}/configure`)
   setStoredUserPassword(UUID, "space-password-3")
   window.dispatchEvent(new CustomEvent(USER_UNLOCK_EVENT, { detail: { uuid: UUID } }))
@@ -93,7 +93,7 @@ describe("CustomCatalogModal Trakt owner-private preview", () => {
     const connect = screen.getByRole("button", { name: "ui.customTraktConnect" })
     fireEvent.click(connect)
     expect(onClose).toHaveBeenCalledTimes(1)
-    expect(consumeSettingsTab()).toBe("spazio")
+    expect(consumeSettingsPage()).toBe("space")
     expect(setSettingsOpen).toHaveBeenCalledWith(true)
   })
 

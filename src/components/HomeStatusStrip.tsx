@@ -84,7 +84,7 @@ export function HomeStatusStrip() {
   return (
     <footer className="status-strip max-w-5xl mx-auto mt-10" data-testid="home-status">
       <div className="status-left">
-        <Link href={statusHref} className="status-live-badge" data-state={serviceState} suppressHydrationWarning>
+        <Link href={statusHref} prefetch={false} className="status-live-badge" data-state={serviceState} suppressHydrationWarning>
           <span className="pulse-dot" aria-hidden="true" />
           <span>{t("ui.statusTitle")}</span>
         </Link>

@@ -43,7 +43,7 @@ updates:
       interval: "weekly"
     commit-message:
       prefix: "build(deps)"
-    # The image tracks Node 22 (package.json engines); move to another major
+    # The image and CI run Node 24 (package.json engines still allows 22); move to another major
     # deliberately, not via a bot PR.
     ignore:
       - dependency-name: "node"

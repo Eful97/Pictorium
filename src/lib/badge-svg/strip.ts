@@ -23,15 +23,15 @@ export const QUALITY_STRIP_PAD_X_FACTOR = 1.05
  * the SAME plate (`tier · age` / `mark`). Rows are filled row-major two by
  * two, so a wrapped strip reads 2+1, 2+2, 2+2+1, …
  */
-export const QUALITY_STRIP_MAX_SEGMENTS_PER_ROW = 2
+export const QUALITY_STRIP_MAX_SEGMENTS_PER_ROW = 3
 
 /** Vertical gap between the two lines of a wrapped strip (fraction of `fs`). */
 export const QUALITY_STRIP_ROW_GAP_FACTOR = 0.12
 
 
 /**
- * Max badges per line in the `row` quality-group layout. Same 2-rule as the
- * merged strip (single source): row-major 2+1, 2+2, 2+2+1 with the shorter
+ * Max badges per line in the `row` quality-group layout. Same rule as the
+ * merged strip (single source): row-major 3, 3+1, 3+2 with the shorter
  * last line centred. The `stacked` layout never wraps (one per line).
  *
  * @alias
@@ -61,8 +61,8 @@ export interface StripBadgeSvgResult {
  * Merged `strip` plate: one dark plate, one glyph run per segment and a `·`
  * at `QUALITY_STRIP_SEPARATOR_OPACITY` between them. Up to
  * `QUALITY_STRIP_MAX_SEGMENTS_PER_ROW` segments share one line; a longer set
- * fills the next, centered line of the SAME plate two by two (row-major: 3 →
- * 2+1, 4 → 2+2, 5 → 2+2+1), so the old single overlong run never happens and
+ * fills the next, centered line of the SAME plate (row-major: 4 →
+ * 3+1, 5 → 3+2), so the old single overlong run never happens and
  * the odd last row is centered under the full one (one rect, one shadow
  * filter). `maxW` (optional visible width cap) shrinks the glyph size through
  * `fitBadgeGlyphFs` — never stretch, never clip — while every line keeps the
@@ -90,7 +90,7 @@ export function buildStripBadgeSvg(
   const limit = maxW != null && maxW > 0 ? Math.round(maxW) : undefined
   /**
    * Segment split: `QUALITY_STRIP_MAX_SEGMENTS_PER_ROW` segments per line,
-   * filled row-major (3 → 2+1, 4 → 2+2, 5 → 2+2+1). Identities are never
+   * filled row-major (4 → 3+1, 5 → 3+2). Identities are never
    * reordered and each row is centered inside the shared plate below.
    */
   const lines = (all: readonly string[]): string[][] => {

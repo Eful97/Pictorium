@@ -6,8 +6,6 @@ import {
   isAnimeBuiltinCatalogId,
   partitionAnimeCatalogsLast,
 } from "@/lib/catalog-definitions"
-import { CatalogManagerModal } from "@/components/CatalogManagerModal"
-import { renderWithCtx } from "@/__tests__/test-utils"
 
 vi.mock("@/lib/contexts/TranslationContext", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/contexts/TranslationContext")>()),
@@ -106,25 +104,5 @@ describe("manifest emits anime last (catalogOrder superseded for anime only)", (
     expect(ids[ids.length - 1]).toBe("pictorium-anime")
     expect(ids).not.toContain("pictorium-anime-movies")
     expect(new Set(ids).size).toBe(ids.length)
-  })
-})
-
-describe("manager lists anime last (display projection, stored order untouched)", () => {
-  function Harness() {
-    return <CatalogManagerModal isOpen onClose={() => {}} />
-  }
-
-  it("catalogOrder anime-first renders anime rows last", () => {
-    renderWithCtx(<Harness />, {
-      catalogOrder: ["pictorium-anime-movies", "pictorium-anime", "pictorium-jw-movies"],
-    })
-    const rows = Array.from(document.querySelectorAll('[draggable="true"]'))
-    // User order is preserved within the anime tail (movies before series).
-    const lastTwo = rows.slice(-2).map((r) => r.textContent ?? "")
-    expect(lastTwo[0]).toContain("Top 20 Film Anime")
-    expect(lastTwo[1]).toContain("Top 20 Serie Anime")
-    // ...and every non-anime chart stays ahead of both.
-    const first = rows[0].textContent ?? ""
-    expect(first).toContain("Top 20 Italia")
   })
 })

@@ -21,14 +21,11 @@
  * URL builders, real BadgeDefaultsSection wiring — never hand-built params).
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
-import { act, cleanup, fireEvent, screen, within } from "@testing-library/react"
-import { createElement } from "react"
+import { act } from "@testing-library/react"
 import type { NextRequest } from "next/server"
 import { renderHook } from "@testing-library/react"
 import { useDefaults } from "@/lib/useDefaults"
 import { shouldSkipServerSync } from "@/lib/guest-guard"
-import { usePosterEditor, type PosterEditorCtx } from "@/lib/contexts/PosterEditorContext"
-import { BadgeDefaultsSection } from "@/components/settings/BadgeDefaultsSection"
 import {
   SHAPE_FLAT_TO_LANDSCAPE,
   SHAPE_BARE_TO_LANDSCAPE,
@@ -41,7 +38,6 @@ import { buildDefaultsPreviewUrl } from "@/lib/poster-url"
 import { buildStremioPosterUrl } from "@/lib/stremio-poster-url"
 import { effectiveDefaultsForShape, type ServerDefaults } from "@/lib/server-defaults"
 import type { Mapping } from "@/lib/types"
-import { renderWithCtx } from "@/__tests__/test-utils"
 
 vi.mock("@/lib/guest-guard", async (importOriginal) => {
   const mod = await importOriginal<typeof import("@/lib/guest-guard")>()
@@ -533,104 +529,6 @@ describe("PUT /api/defaults backfill for the 3B2 keys", () => {
     ).json()) as Record<string, unknown>
     expect((stored.landscape as Record<string, unknown>).logoAlign).toBe("center")
     expect((stored.landscape as Record<string, unknown>).extraBadgeStyle).toBe("corner")
-  })
-})
-
-describe("Badge tab scoped UI (real wiring)", () => {
-  let storage: StorageStub
-
-  beforeEach(() => {
-    storage = createStorageStub()
-    vi.stubGlobal("localStorage", storage)
-    vi.stubGlobal(
-      "fetch",
-      vi.fn(async () => ({ ok: true, status: 200, json: async () => ({}) })),
-    )
-    vi.useFakeTimers()
-    vi.mocked(shouldSkipServerSync).mockResolvedValue(false)
-  })
-
-  afterEach(() => {
-    vi.unstubAllGlobals()
-    vi.useRealTimers()
-  })
-
-  function renderBadge(shape: "portrait" | "landscape") {
-    let ctx: PosterEditorCtx | null = null
-    function Probe() {
-      ctx = usePosterEditor()
-      return null
-    }
-    renderWithCtx(
-      createElement("div", null, createElement(BadgeDefaultsSection, { active: true, shape }), createElement(Probe)),
-    )
-    return { ctx: () => ctx as PosterEditorCtx }
-  }
-
-  it("landscape follow-rank shows the own-rank inherited look, not the portrait flat; legacy null follows the flat", async () => {
-    storage.setItem(
-      "badgeDefaults",
-      JSON.stringify({
-        defaultExtraBadgeStyle: "pill",
-        defaultRankingBadgeStyle: "pill",
-        landscape: { rankingBadgeStyle: "number", extraBadgeStyle: "follow-rank" },
-      }),
-    )
-    renderBadge("landscape")
-    await act(async () => {})
-    // Owned follow-rank sentinel: the inherited hint reads the LANDSCAPE rank
-    // (number -> corner pill), never the portrait "pill" flat.
-    expect(screen.getByText(`ui.inherited: ui.corner`)).toBeInTheDocument()
-  })
-
-  it("landscape legacy null inherits the portrait flat (byte-identical)", async () => {
-    storage.setItem(
-      "badgeDefaults",
-      JSON.stringify({
-        defaultExtraBadgeStyle: "pill",
-        defaultRankingBadgeStyle: "pill",
-        landscape: { rankingBadgeStyle: "number", extraBadgeStyle: null },
-      }),
-    )
-    const { ctx } = renderBadge("landscape")
-    await act(async () => {})
-    expect(ctx().landscape.extraBadgeStyle).toBeNull()
-  })
-
-  it("logoAlign has no selector in either shape (Auto-only); style controls remain", async () => {
-    for (const shape of ["portrait", "landscape"] as const) {
-      storage.setItem("badgeDefaults", JSON.stringify({ landscape: {} }))
-      renderBadge(shape)
-      await act(async () => {})
-      const adv = screen.getByTestId("badge-advanced-toggle")
-      if (adv.getAttribute("aria-expanded") !== "true") fireEvent.click(adv)
-      const g = screen.getByTestId("badge-group-style-toggle")
-      if (g.getAttribute("aria-expanded") !== "true") fireEvent.click(g)
-      // Auto-only: no alignment group and no alignment label anywhere.
-      expect(screen.queryByRole("group", { name: "ui.logoAlign" })).toBeNull()
-      expect(screen.queryByText("ui.logoAlign")).toBeNull()
-      // The style group itself stays reachable.
-      expect(screen.getByTestId("badge-group-style")).toBeInTheDocument()
-      cleanup()
-    }
-  })
-
-  it("Badge tab reset materializes independent logoAlign (portrait copy, never clear-to-follow)", async () => {
-    storage.setItem(
-      "badgeDefaults",
-      JSON.stringify({ defaultLogoAlign: "center", landscape: { logoAlign: "left" } }),
-    )
-    const { ctx } = renderBadge("landscape")
-    await act(async () => {})
-    const adv = screen.getByTestId("badge-advanced-toggle")
-    if (adv.getAttribute("aria-expanded") !== "true") fireEvent.click(adv)
-    const badgePanel = screen.getByRole("tabpanel", { name: "ui.badgeSection" })
-    const reset = within(badgePanel).getByRole("button", {
-      name: "ui.reset · ui.posterShapeLandscape",
-    })
-    fireEvent.click(reset)
-    expect(ctx().landscape.logoAlign).toBe("center")
-    expect(ctx().defaultLogoAlign).toBe("center")
   })
 })
 

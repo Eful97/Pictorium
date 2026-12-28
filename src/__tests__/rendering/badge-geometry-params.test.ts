@@ -25,8 +25,13 @@ const HAND_WRITTEN = [
   "src/lib/contexts/poster-editor-types.ts",
   "src/components/edit-view/useMappingDirty.ts",
   "src/components/edit-view/useShapeSwitch.ts",
-  "src/components/TransformControls.tsx",
-  "src/components/LandscapeDefaultsSection.tsx",
+  // The per-title controls, one page of the title editor each: checked together.
+  [
+    "src/components/edit-view/BadgesTool.tsx",
+    "src/components/edit-view/RatingQualityPages.tsx",
+    "src/components/edit-view/NetworkColorsPages.tsx",
+    "src/components/edit-view/TitleTool.tsx",
+  ],
   "src/app/api/warmup/route.ts",
 ]
 
@@ -51,8 +56,8 @@ describe("badge geometry registry", () => {
     expect(compact(input)).not.toBe(compact(base))
   })
 
-  it.each(HAND_WRITTEN)("%s handles every parameter", (file) => {
-    const text = fs.readFileSync(file, "utf8")
+  it.each(HAND_WRITTEN.map((files) => [String(files), [files].flat()] as const))("%s handles every parameter", (file, files) => {
+    const text = files.map((f) => fs.readFileSync(f, "utf8")).join("\n")
     const missing = BADGE_GEOMETRY_KEYS.filter((key) => !new RegExp(`(?<![A-Za-z])(?:default|set|setDefault)?${key}\\b`, "i").test(text))
     expect(missing).toEqual(KNOWN_GAPS[file] ?? [])
   })

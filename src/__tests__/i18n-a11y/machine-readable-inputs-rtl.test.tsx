@@ -12,21 +12,13 @@ import { describe, it, expect, vi, beforeEach, afterEach } from "vitest"
 // document side effects, which the mock replaces with vi.fn().
 vi.unmock("@/lib/i18n")
 
-import { useState } from "react"
 import { fireEvent, render, screen } from "@testing-library/react"
-import { SecretInput } from "@/components/ui/SecretInput"
 import { AdminUnlockCard } from "@/components/AdminUnlockCard"
 import { CustomCatalogModal } from "@/components/CustomCatalogModal"
 import { renderWithCtx } from "@/__tests__/test-utils"
 import { setLang } from "@/lib/i18n"
 
-const API_KEY = "tmdb_ABC123xyz7890KEY"
 const LIST_URL = "https://letterboxd.com/user/list/my-list-123/"
-
-function SecretHarness({ initial = API_KEY }: { initial?: string }) {
-  const [value, setValue] = useState(initial)
-  return <SecretInput label="TMDB" icon={<span />} value={value} onChange={setValue} />
-}
 
 describe("machine-readable inputs stay LTR under Hebrew RTL", () => {
   beforeEach(() => {
@@ -36,24 +28,6 @@ describe("machine-readable inputs stay LTR under Hebrew RTL", () => {
 
   afterEach(() => {
     setLang("it")
-  })
-
-  it("shared SecretInput keeps an API key LTR in password and revealed-text modes", () => {
-    render(<SecretHarness />)
-    const input = screen.getByDisplayValue(API_KEY) as HTMLInputElement
-    expect(input.getAttribute("dir")).toBe("ltr")
-    expect(input.type).toBe("password")
-
-    // Reveal (type flips to text): direction pin and exact value survive.
-    fireEvent.click(screen.getByRole("button", { name: "Show password" }))
-    expect(input.type).toBe("text")
-    expect(input.getAttribute("dir")).toBe("ltr")
-    expect(input.value).toBe(API_KEY)
-
-    // Typing more key material preserves the exact value under RTL document.
-    fireEvent.change(input, { target: { value: `${API_KEY}9` } })
-    expect(input.value).toBe(`${API_KEY}9`)
-    expect(input.getAttribute("dir")).toBe("ltr")
   })
 
   it("admin token input keeps the typed token LTR under Hebrew RTL", () => {

@@ -333,9 +333,10 @@ describe("correction 1/3: real-provider open / recompute / save / reopen", () =>
     await openItemA()
     expect(ctx!.accentColor).toBe(MANUAL)
 
-    // Explicit auto through the real Reset control.
-    await u.click(screen.getByRole("tab", { name: "ui.badgeSection" }))
-    await u.click(screen.getByRole("button", { name: "Reset" }))
+    // Explicit auto through the real Auto control.
+    await u.click(screen.getByTestId("editor-tool-badges"))
+    await u.click(screen.getByTestId("editor-badge-colors"))
+    await u.click(screen.getByRole("button", { name: "ui.accentBottom: ui.auto" }))
     await waitFor(() => expect(ctx!.accentColor).toBe(ctx!.autoAccentColor))
 
     // Real shape-switch handler (stages the portrait explicit-auto).

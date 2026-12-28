@@ -132,3 +132,8 @@ skills-lock.json
 
 # reviewed release-notes input (applied into src/data/changelog.ts, the only source)
 /notes-*.json
+
+# Piani, vecchi report e note di manutenzione: restano solo in locale.
+/docs/superpowers/
+/docs/archive/
+/docs/maintenance-*.md

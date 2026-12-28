@@ -127,11 +127,12 @@ describe("custom logo removal (real EditView, after loadMappings)", () => {
       initialMap: new Map([["movie:550", mappingWithLogo(REMOVED)]]),
     })
 
+    await user.click(screen.getByTestId("editor-tool-title"))
     await waitFor(() => expectGridTile(REMOVED, true))
     expectGridTile(OTHER, true)
 
-    // The import box renders collapsed in the real editor: open it first.
-    await user.click(screen.getByRole("button", { name: "ui.customLogoTitle" }))
+    // The import box renders folded in the real editor: open it first.
+    await user.click(screen.getByTestId("editor-title-url").querySelector("summary")!)
     await user.click(screen.getByRole("button", { name: /customLogoRemove/ }))
 
     // Server-side clear happened first.

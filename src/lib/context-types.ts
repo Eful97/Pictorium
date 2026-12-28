@@ -140,6 +140,8 @@ export interface PictoriumCtx {
    * della lista/catalogo di origine (contesto effimero per il `theme=`
    * della preview): omesso = contesto azzerato (niente leakage).
    */
+  /** Opens the current title again from its last save, dropping every unsaved edit. */
+  reopenTitle: () => void
   navigateToPoster: (item: SearchResult, source?: string, originatingListName?: string | null, seasonalKeywords?: { halloween?: readonly string[]; christmas?: readonly string[] } | null) => void
   refreshLists: (refreshCustom?: () => Promise<number>) => Promise<void>
   tmdbKey: string

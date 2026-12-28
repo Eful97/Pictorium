@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test"
-import { gotoPresetTab } from "./settings-tab"
+import { gotoPage, openSettings } from "./settings-helpers"
 
 // Global preview error contract: a TRUE 503 on the dialog preview stream.
 // The dialog preview (DefaultsPosterPreview) fetches the poster via XHR
@@ -43,14 +43,7 @@ for (const width of [900, 1280, 390]) {
       (req) => isDialogXhr(req.url(), req.resourceType()),
       { timeout: 30_000 },
     )
-    const dialog = page.getByRole("dialog").filter({ visible: true })
-    await expect(async () => {
-      if (!await dialog.count()) {
-        await page.getByRole("button", { name: /Configura tutti i poster|Tutti i poster|Impostazioni/i }).filter({ visible: true }).click()
-      }
-      await expect(dialog).toBeVisible({ timeout: 1000 })
-    }).toPass()
-    await gotoPresetTab(dialog)
+    const dialog = await openSettings(page)
     // The fault landed on the real preview: the dialog error overlay (with
     // Riprova) is the hold gate — the 503 is not lifted before this.
     await initialRequest
@@ -72,31 +65,24 @@ for (const width of [900, 1280, 390]) {
     await expect(image).toBeVisible({ timeout: 45000 })
     await expect.poll(() => image.evaluate((el: HTMLImageElement) => el.naturalWidth)).toBeGreaterThan(0)
     const before = await image.boundingBox()
-    const controls = dialog.getByTestId("settings-controls")
+    const controls = dialog.getByTestId("settings-body")
     await controls.evaluate((el) => { el.scrollTop = el.scrollHeight })
     const after = await image.boundingBox()
     expect(after!.y).toBeCloseTo(before!.y, 0)
-    if (width >= 768) {
+    if (width >= 1024) {
       const box = await controls.boundingBox()
-      expect(after!.x).toBeGreaterThan(box!.x + box!.width)
+      expect(after!.x + after!.width).toBeLessThanOrEqual(box!.x)
     }
     await controls.evaluate((el) => { el.scrollTop = 0 })
     const previousSrc = await image.getAttribute("src")
     // Pick a different setup even when a previous test persisted its defaults.
     const minimal = initialStyle !== "minimal"
     const request = page.waitForRequest((req) => isDialogXhr(req.url(), req.resourceType()) && new URL(req.url()).searchParams.get("bs") === (minimal ? "minimal" : "pill"))
-    // "Configurazioni rapide" is collapsed by default in the Preset tab.
-    const quickLooks = dialog.getByTestId("poster-style-cards-toggle")
-    if ((await quickLooks.count()) > 0 && (await quickLooks.first().getAttribute("aria-expanded")) === "false") await quickLooks.first().click()
-    await dialog.getByRole("button", { name: minimal ? /Essenziale/ : /^Voti/ }).click()
+    await dialog.getByTestId(minimal ? "ready-preset-essential" : "ready-preset-ratings").click()
     await request
     await expect.poll(() => image.getAttribute("src")).not.toBe(previousSrc)
     await expect.poll(() => image.evaluate((el: HTMLImageElement) => el.naturalWidth)).toBeGreaterThan(0)
-    if (width < 768) {
-      await dialog.locator("#mobile-settings-category").selectOption("transform")
-    } else {
-      await dialog.getByRole("tab", { name: "Trasforma", exact: true }).click()
-    }
+    await gotoPage(dialog, "title")
     const logoScale = controls.locator('input[type="range"]').first()
     const targetScale = await logoScale.inputValue() === "40" ? "65" : "40"
     const scaleRequest = page.waitForRequest((req) => isDialogXhr(req.url(), req.resourceType()) && new URL(req.url()).searchParams.get("scale") === targetScale)

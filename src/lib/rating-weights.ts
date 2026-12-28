@@ -32,6 +32,14 @@
 
 import type { AggregatedRatings } from "./ratings"
 
+/** Numero di votanti in forma breve: `487`, `2.3K`, `18K`, `1.2M` (punto decimale, come il voto). */
+export function formatVoteCount(n: number): string {
+  const short = (v: number) => String(v < 10 ? Math.round(v * 10) / 10 : Math.round(v))
+  if (n < 1000) return String(Math.round(n))
+  if (n < 999_500) return `${short(n / 1000)}K`
+  return `${short(n / 1_000_000)}M`
+}
+
 export const SUPPORTED_RATING_SOURCES = [
   "imdb",
   "tmdb",

@@ -22,7 +22,7 @@ jobs:
         with:
           # Allineato a ci.yml/load-smoke.yml (engines richiede >=22): questo job
           # non carica jsdom, ma la matrice dei workflow deve restare coerente.
-          node-version: 22
+          node-version: 24
           cache: npm
       - run: npm ci
       - name: Fail on high/critical production vulnerabilities

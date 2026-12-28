@@ -501,12 +501,13 @@ incluso, base + variant chart, `all`/mixed per le overall). Additiva: le entry l
 per le serie (cache sorgente 12 ore, 60 s sui vuoti). Funziona sia con chiave MDBList sia con endpoint pubblico JSON di fallback.
 Risolve i dettagli TMDB e deduplica per `tmdbId`.
 
-**Anime sempre alla fine** (`partitionAnimeCatalogsLast` in `catalog-definitions.ts`,
-applicata DOPO filtri e ordinamento in manifest e manager; la pagina Cataloghi
-le rende strutturalmente ultime): SOLO i due id built-in canonici (+ alias
-legacy `posterium-*` normalizzati) — mai provider/servizi/nomi custom. I
-disabilitati restano esclusi (nessun resurrect), l'ordine relativo utente è
-preservato dentro e fuori il gruppo anime, nessun duplicato.
+**Anime in fondo, salvo spostamento dell'utente** (`partitionAnimeCatalogsLast(list, catalogOrder)`
+in `catalog-definitions.ts`, applicata DOPO filtri e ordinamento in manifest e pagina): SOLO i due id
+built-in canonici (+ alias legacy `posterium-*` normalizzati) — mai provider/servizi/nomi custom.
+Se l'utente sposta gli anime in Riordina, `catalogOrder` contiene `ANIME_FREE_ORDER_MARKER`
+(`pictorium-anime-free`, non è un id di catalogo) e valgono le posizioni salvate; riportati in coda, il
+marcatore sparisce. Chi salva l'ordine senza toccare gli anime lo conserva (`keepAnimeMarker`).
+I disabilitati restano esclusi, l'ordine relativo utente è preservato, nessun duplicato.
 
 ### Rating per-episodio delle thumbnail (`episode-ratings-provider.ts`)
 
@@ -566,6 +567,20 @@ nella cache key/ETag (`pr<provider>`); nessuna chiave/namespace nei log.
   episodi entro 14 giorni, vedi `src/lib/episode-freshness.ts`): dopo uno
   switch la finestra residua è del client, mai della cache server (la chiave
   è già ruotata); `/catalog` è `no-cache` e si rivalida sempre.
+- **Rank nell'URL (`rc=`, `src/lib/rank-url-token.ts`):** stesso limite per i
+  badge classifica: `/catalog` e `/meta` aggiungono ai poster propri un codice
+  del rank dipinto (`14`, `14u` con freccia, `0a3` anime, `0` = fuori
+  classifica, `x` = fonte ignota, `s<slot>` = classifica salvata dello slot
+  precedente che non si è riusciti a rinnovare entro 1,2 s: la rinnoverà il
+  poster). Una classifica di uno slot vecchio viene rinnovata qui PRIMA di
+  scrivere gli URL (chi non ha il lease aspetta la pubblicazione), altrimenti
+  la prima apertura dopo il cambio slot riscarica tutte le copertine due volte.
+  Così cambiano URL solo le copertine il cui rank è cambiato. Letto dalle
+  stesse fonti del preflight poster e applicato DOPO la cache del body. Il renderer lo ignora (fuori da
+  `POSTER_CACHE_ALLOWLIST`, nessuna frammentazione della cache server): NON è
+  `rk=`, che impone il rank. Nessuna fonte disponibile, ranking OFF o rank
+  manuale = URL invariato. I template (custom URL) sono scritti da altri
+  add-on: lì vale solo la rivalidazione HTTP (`live=1`).
 
 ## Fonte ranking Top 20 (`rankingSourceMovie` / `rankingSourceSeries`)
 
@@ -978,17 +993,13 @@ regionale JW > base; liste custom con split `— Film/Serie TV` per `mixed`):
 `resolveCatalogSeasonalTheme` in `catalog-handler.ts`, leaf condiviso
 `src/lib/seasonal-theme.ts`.
 
-- `halloween`/`christmas`, su entrambi i canvas col proprio asset utente
-  (`poster` → `public/seasonal-frames/<tema>.svg` 500×750,
-  `landscape` → `public/seasonal-frames/<tema> landscape.svg` 768×432,
-  mai stirati — mappa esplicita `seasonalFrameAssetPath` in
-  `seasonal-theme.ts`): il `poster` del catalogo porta `theme=<tema>`
-  (stesso renderer condiviso `/api/poster/{type}/{id}`, cornice come strato
-  sopra lo sfondo/trattamento ma SOTTO tutto il chrome — logo e badge
-  (rank/extra, Coming Soon, network, qualità, genere, separati, età) e gli
-  overlay Fresh/Card — in ogni layout (standard, Fresh e Card, portrait e
-  landscape senza esclusioni), per richiesta utente esplicita);
-  `banner` (pulito: `forceShape` + `hideLogo`, mai alcun `theme=`) resta
+- `halloween`/`christmas`, su entrambi i canvas: il `poster` del catalogo porta
+  `theme=<tema>` (stesso renderer condiviso `/api/poster/{type}/{id}`) e il
+  service dipinge la scena del tema AL POSTO del layout scelto — "Dolcetti" per
+  Halloween, "Pacco" per Natale. Sono due scene di `src/lib/scene-layout.ts` con
+  la parte fissa in `src/lib/seasonal-scene-art.ts`; non compaiono mai tra i
+  layout selezionabili (`SCENE_LAYOUTS`). Il cartellino porta la posizione,
+  altrimenti il primo voto con la sua fonte, altrimenti l'anno;  `banner` (pulito: `forceShape` + `hideLogo`, mai alcun `theme=`) resta
   senza tema (byte-identico).
   Stesso titolo in altra lista = invariato; nessun default globale; il
   `/meta` generico resta senza contesto (byte-identico): accetta un `theme=`
@@ -1017,7 +1028,7 @@ regionale JW > base; liste custom con split `— Film/Serie TV` per `mixed`):
   vince sul contesto lista e segue il titolo ovunque nei percorsi non-preview (cataloghi + meta +
   URL Stremio via `resolveEffectiveSeasonalTheme`); in preview effettiva autorizzata il `theme=` staged vince sul mapping salvato (mai resurrect); `none`
   esplicito sopprime un tema ereditato; assente = Automatica (segue la
-  lista). Editor: selettore in `BadgeControls` (+ `theme=` effettivo in
+  lista). Editor: selettore nella pagina Layout (`edit-view/LayoutTool.tsx`) (+ `theme=` effettivo in
   preview); copertina-only la azzera (contratto stili). Cache sicura:
   versione mapping (`mv`/`updatedAt`) distingue le scelte a parità di
   query; il banner pulito resta sempre senza tema.

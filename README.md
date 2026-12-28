@@ -50,8 +50,8 @@
 3. **Pick a title, play with the style, click _Install to Stremio_.** What you see in the editor is exactly what lands on Stremio, Nuvio or AIOMetadata.
 
 <p align="center">
-  <img src="public/Screen/editor.jpg" alt="The editor: move a slider, the poster updates live" width="100%" />
-  <br /><em>The editor: move a slider, the poster updates live</em>
+  <img src="public/Screen/editor.jpg" alt="The editor: pick a layout, image, title or badge and the poster updates live" width="100%" />
+  <br /><em>The editor: pick a layout, image, title or badge and the poster updates live</em>
 </p>
 
 ---

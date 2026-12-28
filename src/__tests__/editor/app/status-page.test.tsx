@@ -174,7 +174,7 @@ describe("StatusPage MDBList quota card", () => {
     expect(await screen.findByText("ui.statusMdblistQuotaTitle")).toBeInTheDocument()
     expect(screen.getByText("ui.statusMdblistParkedKeys")).toBeInTheDocument()
     // Count scoped to the quota card (the Cache card also renders numbers).
-    const someCard = screen.getByText("ui.statusMdblistQuotaTitle").closest("div.surface-card") as HTMLElement
+    const someCard = screen.getByTestId("status-mdblist")
     expect(within(someCard).getByText("2")).toBeInTheDocument()
     expect(screen.getByText("ui.statusMdblistNextReset")).toBeInTheDocument()
     // Reset instant known: the none-label must NOT appear, and the rendered
@@ -182,7 +182,7 @@ describe("StatusPage MDBList quota card", () => {
     // cannot distinguish today/tomorrow). getLang() is mocked to "it".
     expect(screen.queryByText("ui.statusMdblistNoReset")).not.toBeInTheDocument()
     expect(
-      within(someCard).getByText(new Date("2026-10-15T13:00:00.000Z").toLocaleString("it")),
+      within(someCard).getByText(new Date("2026-10-15T13:00:00.000Z").toLocaleString("it", { dateStyle: "medium", timeStyle: "short" })),
     ).toBeInTheDocument()
     // Explicit local/process scope, never a global remaining total.
     expect(screen.getByText("ui.statusMdblistScopeNote")).toBeInTheDocument()
@@ -208,7 +208,7 @@ describe("StatusPage MDBList quota card", () => {
 
     expect(await screen.findByText("ui.statusMdblistQuotaTitle")).toBeInTheDocument()
     // Zero count scoped to the quota card (the Cache card also shows 0s).
-    const zeroCard = screen.getByText("ui.statusMdblistQuotaTitle").closest("div.surface-card") as HTMLElement
+    const zeroCard = screen.getByTestId("status-mdblist")
     expect(within(zeroCard).getByText("0")).toBeInTheDocument()
     expect(screen.getByText("ui.statusMdblistNoReset")).toBeInTheDocument()
     expect(screen.getByText("ui.statusMdblistScopeNote")).toBeInTheDocument()

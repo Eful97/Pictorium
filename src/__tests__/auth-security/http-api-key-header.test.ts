@@ -24,6 +24,11 @@ describe("moveKeysToHeaders", () => {
   it("explicit x-api-key wins", () => {
     expect(key(moveKeysToHeaders("/api/x?api_key=K", { "x-api-key": "H" }).headers)).toBe("H")
   })
+  it("covers the /meta preview call", () => {
+    const r = moveKeysToHeaders("/meta/movie/tmdb:1?u=x&api_key=K&lang=it", undefined)
+    expect(r.path).toBe("/meta/movie/tmdb:1?u=x&lang=it")
+    expect(key(r.headers)).toBe("K")
+  })
   it("ignores non-/api paths, other params and non header-safe values", () => {
     expect(moveKeysToHeaders("https://x.test/a?api_key=K", undefined).path).toBe("https://x.test/a?api_key=K")
     expect(moveKeysToHeaders("/api/x?mdblist_api_key=K", undefined).path).toBe("/api/x?mdblist_api_key=K")

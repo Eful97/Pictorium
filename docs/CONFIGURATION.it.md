@@ -10,7 +10,7 @@ Tutte le variabili usano il prefisso `PICTORIUM_*`. I vecchi nomi `POSTERIUM_*` 
 
 | Variabile | Default | Descrizione |
 |---|:---:|---|
-| `PICTORIUM_ADMIN_TOKEN` | *(opzionale)* | Segreto per istanze private: incollalo in Impostazioni → Token admin (solo sessione, muore col tab) per abilitare warmup, svuotamento cache e salvataggi dalla UI. Senza (e senza sessione PIN) le route admin rispondono 401. |
+| `PICTORIUM_ADMIN_TOKEN` | *(opzionale)* | Segreto per istanze private: incollalo in Impostazioni → Generali → Sicurezza (solo sessione, muore col tab) per abilitare warmup, svuotamento cache e salvataggi dalla UI. Senza (e senza sessione PIN) le route admin rispondono 401. |
 | `PICTORIUM_TMDB_KEY` | *(opzionale)* | Chiave TMDB v3 d'istanza per poster e cataloghi. In alternativa salva le chiavi dall'app: finiscono in uno store cifrato (AES-256-GCM, `0600`) che le richieste Stremio anonime risolvono senza env. |
 | `PICTORIUM_REGION` | `IT` | Nazione predefinita per classifiche e disponibilità streaming (`IT`, `US`, `GB`, `FR`, `DE`, `ES`, …). |
 | `PICTORIUM_DATA_DIR` | `./data` | Cartella per configurazioni, poster salvati e cache locali. In Docker deve puntare al volume persistente (`/data`, scrivibile da uid 1000). Il file nasce al primo save, quindi "not found" con 0 poster a installazione fresca è normale. |
@@ -69,6 +69,7 @@ Tutte le variabili usano il prefisso `PICTORIUM_*`. I vecchi nomi `POSTERIUM_*` 
 | `PICTORIUM_ALLOWED_HOSTS` | *(vuoto)* | Hostname pubblici comma-separated fidati come `X-Forwarded-Host` dal controllo same-origin (CSRF). Lascia vuoto salvo che un proxy inoltri un host diverso dall'`Host` della richiesta. |
 | `PICTORIUM_RATELIMIT_POSTER_MAX` | `200` | Budget burst del bucket rate-limit dei poster (accettati 10–10000; valori invalidi ricadono su `200`). |
 | `PICTORIUM_FRAME_ANCESTORS` | `'self'` (su HF Spaces: `'self' https://huggingface.co https://*.huggingface.co`) | Sovrascrive i `frame-ancestors` CSP. Di default solo l'istanza stessa può incorporare l'app; su HF Spaces (rilevato da `SPACE_ID`/`SPACE_HOST`) è ammessa anche la pagina dello Space su huggingface.co. Gli altri `*.hf.space` non sono mai ammessi di default. |
+| `PICTORIUM_CSP_ALLOW_INLINE` | *(vuoto)* | Con `1` torna ad ammettere qualsiasi script inline. Di default le pagine eseguono solo gli script con cui sono state compilate. Serve solo se un proxy davanti a Pictorium riscrive l'HTML e le pagine restano bianche. |
 
 ### Multi-utente
 
@@ -164,7 +165,7 @@ Tutte le variabili usano il prefisso `PICTORIUM_*`. I vecchi nomi `POSTERIUM_*` 
 | Variabile | Default | Descrizione |
 |---|:---:|---|
 | `PICTORIUM_SELF_WARMUP` | `1` | Preriscaldamento dei cataloghi core all'avvio (entrypoint Docker). |
-| `PICTORIUM_TANISH` | *(non impostata)* | Impostata a `1`: l'impostazione "genere in alto se libero" (Impostazioni → Informazioni) diventa "solo in alto": se attiva, il badge genere/rating sparisce (invece di cadere in basso) quando lo slot alto è occupato; se disattiva, comportamento invariato. Solo portrait Standard. |
+| `PICTORIUM_TANISH` | *(non impostata)* | Impostata a `1`: l'impostazione "genere in alto se libero" (Impostazioni → Poster → Genere, voto e anno) diventa "solo in alto": se attiva, il badge genere/rating sparisce (invece di cadere in basso) quando lo slot alto è occupato; se disattiva, comportamento invariato. Solo portrait Standard. |
 | `PICTORIUM_WARMUP_TOKEN` | *(non impostata)* | Secondo fattore opzionale per `POST /api/warmup`: se impostata, è accettato un header `x-warmup-token` corrispondente in alternativa a un token admin valido. |
 | `PICTORIUM_WARMUP_ORIGIN` | *(derivata)* | Origin usata dal self-fetch del warmup. Default: `VERCEL_URL` se presente, altrimenti `http://127.0.0.1:<PORT>`. |
 | `CRON_SECRET` | *(non impostata)* | Segreto che Vercel Cron allega come `Authorization: Bearer …` chiamando `GET /api/warmup`; senza, quella chiamata è fail-closed. |

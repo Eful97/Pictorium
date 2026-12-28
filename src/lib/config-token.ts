@@ -205,6 +205,7 @@ export const configTokenSchema = z.object({
   // Maiuscolo badge sopra (extra, ranking/nastro, caption premi) (default OFF: assente = resa storica).
   uppercaseTop: z.boolean().optional(),
   separateNativeScale: z.boolean().optional(),
+  showVoteCounts: z.boolean().optional(),
   // Colore forzato barra/pill rating separati (default auto: assente = resa storica).
   sepColor: z.enum(SEPARATE_BOTTOM_COLORS).optional(),
   // customBadge con limite di lunghezza (finding 8): un valore illimitato
@@ -300,6 +301,7 @@ export const configTokenSchema = z.object({
   region: z.string().max(32).optional(),
   // UI language for catalog poster/meta (sanitized at read via isSupportedUiLang).
   lang: z.string().max(8).optional(),
+  titleLang: z.string().max(8).optional(),
 })
 
 export type PictoriumUserConfig = z.infer<typeof configTokenSchema>
@@ -352,6 +354,7 @@ export const partialCatalogTokenSchema = z.object({
   }),
   region: z.string().max(32).optional(),
   lang: z.string().max(8).optional(),
+  titleLang: z.string().max(8).optional(),
 }).strict()
 
 export type PartialCatalogUserConfig = z.infer<typeof partialCatalogTokenSchema>

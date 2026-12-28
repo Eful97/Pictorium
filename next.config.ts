@@ -27,6 +27,8 @@ const nextConfig: NextConfig = {
   // (.nft.json) e il build fallisce con
   // "ENOENT .next/next-server.js.nft.json" — lì si usa l'output default.
   output: process.env.VERCEL ? undefined : "standalone",
+  // No `X-Powered-By: Next.js`: visitors do not need to know the framework.
+  poweredByHeader: false,
   // React Compiler: ottimizza automaticamente il re-rendering dei componenti,
   // riducendo la necessita' di useMemo/useCallback manuali.
   reactCompiler: true,

@@ -16,10 +16,10 @@ import { fireEvent, screen } from "@testing-library/react"
 import { createElement } from "react"
 import { SettingsPanel } from "@/components/SettingsPanel"
 import { PresetsPanel } from "@/components/settings/PresetsPanel"
-import { PosterConfigurationGuide } from "@/components/settings/PosterConfigurationGuide"
 import { usePosterEditor, type PosterEditorCtx } from "@/lib/contexts/PosterEditorContext"
 import { renderWithCtx } from "@/__tests__/test-utils"
 import { openQuickLooks } from "@/__tests__/helpers/open-quick-looks"
+import { showAllPresets } from "@/__tests__/helpers/settings-pages"
 
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: vi.fn(), replace: vi.fn(), back: vi.fn() }),
@@ -101,8 +101,9 @@ beforeEach(() => {
 describe("PresetsPanel gallery", () => {
   it("shows the ten existing looks with real poster thumbnails and no guide vocabulary", async () => {
     renderGallery()
+    showAllPresets()
     for (const id of ["apple", "better-poster", "essential", "ratings", "full", "notch", "editorial", "glass", "cinema", "mono"]) {
-      expect(screen.getByTestId(`poster-style-${id}`)).toBeInTheDocument()
+      expect(screen.getByTestId(`ready-preset-${id}`)).toBeInTheDocument()
     }
     // Real thumbnails: actual poster URLs, never a fake render.
     openQuickLooks()
@@ -123,12 +124,12 @@ describe("PresetsPanel gallery", () => {
     localStorage.setItem("badgeDefaults", JSON.stringify({ defaultPosterShape: "landscape" }))
     try {
       const { ctx } = renderGallery("portrait")
-      fireEvent.click(screen.getByTestId("poster-style-essential"))
+      fireEvent.click(screen.getByTestId("ready-preset-essential"))
       expect(ctx().defaultBadgeStyle).toBe("minimal")
       expect(ctx().defaultBadgeGenre).toBe(true)
       expect(ctx().defaultBadgeRating).toBe(false)
       expect(ctx().defaultPosterShape).toBe("landscape")
-      expect(screen.getByTestId("poster-style-essential")).toHaveAttribute("aria-pressed", "true")
+      expect(screen.getByTestId("ready-preset-essential")).toHaveAttribute("aria-pressed", "true")
     } finally {
       localStorage.removeItem("badgeDefaults")
     }
@@ -137,7 +138,7 @@ describe("PresetsPanel gallery", () => {
   it("landscape apply is profile-only: portrait flats stay intact", async () => {
     const { ctx } = renderGallery("landscape")
     const flatBefore = ctx().defaultBadgeStyle
-    fireEvent.click(screen.getByTestId("poster-style-ratings"))
+    fireEvent.click(screen.getByTestId("ready-preset-ratings"))
     expect(ctx().defaultBadgeStyle).toBe(flatBefore)
     expect(ctx().landscape.badgeStyle ?? ctx().defaultBadgeStyle).toBe("pill")
     expect(ctx().defaultPosterShape).toBe(ctx().defaultPosterShape)
@@ -147,13 +148,14 @@ describe("PresetsPanel gallery", () => {
     for (const shape of ["portrait", "landscape"] as const) {
       localStorage.clear()
       const { unmount } = renderGallery(shape)
+    showAllPresets()
       for (const id of ["apple", "better-poster", "essential", "ratings", "full", "notch", "editorial", "glass", "cinema", "mono"]) {
-        const btn = screen.getByTestId(`poster-style-${id}`)
+        const btn = screen.getByTestId(`ready-preset-${id}`)
         fireEvent.click(btn)
-        expect(screen.getByTestId(`poster-style-${id}`)).toHaveAttribute("aria-pressed", "true")
+        expect(screen.getByTestId(`ready-preset-${id}`)).toHaveAttribute("aria-pressed", "true")
       }
       // Exactly one selected at a time: the last click wins.
-      expect(screen.getByTestId("poster-style-mono")).toHaveAttribute("aria-pressed", "true")
+      expect(screen.getByTestId("ready-preset-mono")).toHaveAttribute("aria-pressed", "true")
       // Thumbnails are real poster URLs for every look.
       openQuickLooks()
       const imgs = screen.getByTestId("presets-panel").querySelectorAll("img")
@@ -167,8 +169,8 @@ describe("PresetsPanel gallery", () => {
 
   it("thumbnail and staged preview share the effective params (no fake render)", async () => {
     const { ctx } = renderGallery("portrait")
-    fireEvent.click(screen.getByTestId("poster-style-full"))
-    expect(screen.getByTestId("poster-style-full")).toHaveAttribute("aria-pressed", "true")
+    fireEvent.click(screen.getByTestId("ready-preset-full"))
+    expect(screen.getByTestId("ready-preset-full")).toHaveAttribute("aria-pressed", "true")
     // Full look stages the complete effective set on the live editor.
     expect(ctx().defaultBadgeStyle).toBe("minimal")
     expect(ctx().defaultBadgeGenre).toBe(true)
@@ -178,35 +180,19 @@ describe("PresetsPanel gallery", () => {
     // The gallery thumbnail for the pressed look equals a preview built
     // from the same staged editor (same demo title + actual URL builder).
     openQuickLooks()
-    const thumb = screen.getByTestId("poster-style-full").querySelector("img")?.getAttribute("src") ?? ""
+    const thumb = screen.getByTestId("ready-preset-full").querySelector("img")?.getAttribute("src") ?? ""
     expect(thumb).toContain("/api/poster/")
     expect(thumb).toContain("shape=poster")
   })
-
-  it("personal presets render as a separate gallery grid with manage disclosure", async () => {
-    renderGallery()
-    const toggle = screen.getByTestId("visual-presets-toggle")
-    expect(toggle).toHaveAttribute("aria-expanded", "false")
-    fireEvent.click(toggle)
-    // Await the presets fetch before asserting the empty library copy
-    // (never assert sync: loading resolves first).
-    expect(await screen.findByText("ui.perTitlePresetsEmpty", undefined, { timeout: 3000 })).toBeInTheDocument()
-    // Secondary manage disclosure owns save/import/export/delete: open by default.
-    const manage = screen.getByTestId("visual-presets-manage-toggle")
-    expect(manage).toHaveAttribute("aria-expanded", "true")
-    expect(screen.getByPlaceholderText("ui.visualPresetName")).toBeInTheDocument()
-    expect(screen.getByText("ui.presetFileExportAll")).toBeInTheDocument()
-    expect(screen.getByText("ui.presetFileImport")).toBeInTheDocument()
-  })
 })
 
-describe("Preset tab staging (no PUT before Save)", () => {
+describe("Preset page staging (no PUT before Save)", () => {
   it("gallery clicks stage without PUT or storage writes; Save commits once", async () => {
     const { ctx } = renderPanel()
-    await screen.findByTestId("poster-style-apple")
+    await screen.findByTestId("ready-preset-apple")
     const keysBefore = JSON.stringify(Object.keys(localStorage))
     const defaultsBefore = localStorage.getItem("badgeDefaults")
-    fireEvent.click(screen.getByTestId("poster-style-apple"))
+    fireEvent.click(screen.getByTestId("ready-preset-apple"))
     expect(puts).toHaveLength(0)
     // The applied-preset reset reference is persisted (approved lifecycle
     // fix); the defaults themselves are still untouched until Save.
@@ -217,16 +203,5 @@ describe("Preset tab staging (no PUT before Save)", () => {
     fireEvent.click(screen.getByTestId("settings-save"))
     await screen.findByText("ui.synced")
     expect(puts).toHaveLength(1)
-  })
-
-  it("compatibility alias renders the gallery, never the guide", async () => {
-    renderWithCtx(
-      createElement(PosterConfigurationGuide, { shape: "portrait", demoMedia: null }),
-    )
-    expect(await screen.findByTestId("presets-panel")).toBeInTheDocument()
-    for (const id of ["apple", "better-poster", "essential", "ratings", "full", "notch", "editorial", "glass", "cinema", "mono"]) {
-      expect(screen.getByTestId(`poster-style-${id}`)).toBeInTheDocument()
-    }
-    expect(screen.queryByTestId("poster-config-guide")).toBeNull()
   })
 })

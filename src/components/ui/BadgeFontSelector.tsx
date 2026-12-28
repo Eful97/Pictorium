@@ -1,5 +1,6 @@
 "use client"
 
+import { useT } from "@/lib/contexts/TranslationContext"
 import { Barlow_Condensed, Oswald } from "next/font/google"
 import { BADGE_FONTS, type BadgeFont } from "@/lib/badge-styles"
 
@@ -16,6 +17,8 @@ const SAMPLE_CLASS: Record<BadgeFont, string> = {
   oswald: oswaldSample.className,
 }
 
+export const BADGE_FONT_NAMES: Record<BadgeFont, string> = { inter: "Inter", "barlow-condensed": "Barlow Condensed", oswald: "Oswald" }
+
 export function BadgeFontSelector({
   value,
   onChange,
@@ -23,8 +26,9 @@ export function BadgeFontSelector({
   value: BadgeFont
   onChange: (v: BadgeFont) => void
 }) {
+  const { t } = useT()
   return (
-    <div className="grid grid-cols-3 gap-1.5 w-full" role="radiogroup" aria-label="Badge font">
+    <div className="ed-fonts grid grid-cols-3 gap-1.5 w-full" role="radiogroup" aria-label={t("ui.badgeFont")}>
       {(BADGE_FONTS as readonly BadgeFont[]).map((f) => {
         const isActive = value === f
         return (
@@ -44,7 +48,7 @@ export function BadgeFontSelector({
               Aa
             </span>
             <span className="text-[10px] font-semibold leading-tight truncate max-w-full">
-              {f === "inter" ? "Inter" : f === "barlow-condensed" ? "Barlow Condensed" : "Oswald"}
+              {BADGE_FONT_NAMES[f]}
             </span>
           </button>
         )

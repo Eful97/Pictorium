@@ -1,6 +1,5 @@
 "use client"
 
-import { useState, type ReactNode } from "react"
 import {
   isBottomSeparateActive,
   resolveSeparateDisplayState,
@@ -94,23 +93,6 @@ export function isGenreStyleActive(flags: EffectiveBadgeFlags): boolean {
   return !!flags.badgeGenre || !!flags.badgeYear || ratingCounts
 }
 
-/** Badge font: common text style shared by every badge text renderer (genre,
- *  rank, extra, separate stacks, quality, custom rows, coming-soon ribbon).
- *  Active when at least one supported font consumer is effectively active;
- *  fully inactive (no consumer) hides the whole common font group — never an
- *  orphan disclosure/hint. Pure over EFFECTIVE flags, no duplicated logic. */
-export function isBadgeFontActive(flags: EffectiveBadgeFlags): boolean {
-  return (
-    isGenreStyleActive(flags) ||
-    isRankStyleActive(flags) ||
-    isExtraStyleActive(flags) ||
-    isSeparateStyleActive(flags) ||
-    isQualityStyleActive(flags) ||
-    isCustomRatingsActive(flags) ||
-    isAgeStyleActive(flags)
-  )
-}
-
 /** Rank appearance: master + rank sash bucket. */
 export function isRankStyleActive(flags: EffectiveBadgeFlags): boolean {
   return !!flags.rankingBadges && sashHas(flags.sashOrder, "rank")
@@ -151,11 +133,6 @@ export function isSeparateColumnActive(flags: EffectiveBadgeFlags): boolean {
   return isSeparateStyleActive(flags) && !isBottomActive(flags)
 }
 
-/** Age style (renderer exact: `ageBadge && badgesEnabled !== false`). */
-export function isAgeStyleActive(flags: EffectiveBadgeFlags): boolean {
-  return on(flags.globalBadges) && !!flags.ageBadge
-}
-
 /** Quality style: renderer-independent (quality badge ignores the master). */
 export function isQualityStyleActive(flags: EffectiveBadgeFlags): boolean {
   return !!flags.badgeQuality
@@ -185,57 +162,4 @@ export function isCardAllDefaults(layout: unknown, scope: unknown): boolean {
 /** Geometry locked by a Card "all" skin (offsets disabled, values kept). */
 export function isGeometryLocked(layout: unknown, scope: unknown): boolean {
   return isCardAllDefaults(layout, scope)
-}
-
-/** Stable active-first DOM order (never CSS `order` alone: focus follows DOM). */
-export function orderActiveFirst<T>(items: ReadonlyArray<{ active: boolean; value: T }>): T[] {
-  return [...items]
-    .map((it, index) => ({ ...it, index }))
-    .sort((a, b) => Number(b.active) - Number(a.active) || a.index - b.index)
-    .map(({ value }) => value)
-}
-
-/**
- * Compact inactive disclosure: readable hint + the REAL controls retained
- * inside a disabled fieldset (no whole-container opacity, no unmount).
- * Active renders children directly. Appearance only — never adds toggles.
- */
-export function AvailabilityGate({
-  active,
-  name,
-  hint,
-  children,
-  testId,
-}: {
-  active: boolean
-  name: string
-  hint: string
-  children: ReactNode
-  testId: string
-}) {
-  const [open, setOpen] = useState(false)
-  if (active) {
-    return <div data-testid={testId}>{children}</div>
-  }
-  return (
-    <details data-testid={`${testId}-inactive`} open={open} className="bg-surface/50 border border-surface2/60 rounded-xl px-3.5 py-2.5 space-y-1.5 shadow-sm">
-      <summary
-        onClick={(e) => {
-          e.preventDefault()
-          setOpen((v) => !v)
-        }}
-        className="cursor-pointer list-none flex items-center justify-between gap-2 min-h-[32px]"
-        aria-expanded={open}
-      >
-        <span className="text-[11px] text-muted font-medium">{name}</span>
-        <span className="text-[10px] text-zinc-500">{open ? "\u2212" : "+"}</span>
-      </summary>
-      <p className="text-[11px] text-zinc-400 italic leading-snug">{hint}</p>
-      <div hidden={!open}>
-        <fieldset disabled className="contents">
-          {children}
-        </fieldset>
-      </div>
-    </details>
-  )
 }

@@ -1,4 +1,5 @@
 import type { BadgeFont } from "../badge-styles"
+import { formatVoteCount } from "../rating-weights"
 import { TYPE_ICON_PATHS, TYPE_ICON_INK_W, type TypeIconKind } from "../type-icon-glyphs"
 import { GENRE_FONT_WEIGHT, GENRE_PILL_PAD_X_FACTOR, GENRE_PILL_PAD_Y_FACTOR, STAR_GRADIENT_DEF, badgeBoxHeight, escSvg, estimateTextWidth, fontFamilyFor, genreBadgeSafePad, textFitAttrs } from "./core"
 import { TOP_SHADOW_FILTER, TOP_SHADOW_PAD, satinPillStops } from "./primitives"
@@ -65,6 +66,8 @@ export interface GenreParts {
   readonly separator?: GenreSeparator
   /** Colore stella: `auto` = per stile (storico), `mono` = come il testo, `gold` = oro. */
   readonly starTone?: GenreStarTone
+  /** Votanti del voto ★, scritti in piccolo dopo il voto. Assente = storico. */
+  readonly voteCount?: number | null
 }
 
 
@@ -77,6 +80,7 @@ export function normalizeParts(parts?: GenreParts): Required<GenreParts> {
     typeIcon: parts?.typeIcon ?? null,
     separator: parts?.separator ?? "auto",
     starTone: parts?.starTone ?? "auto",
+    voteCount: parts?.voteCount ?? null,
   }
 }
 
@@ -102,7 +106,12 @@ export function genreBadgeSvgDims(fs: number, genreName: string, voteStr: string
   const starW = Math.round(fs * 0.92)
   const genreW = (opts.showGenre && genreName) ? estimateTextWidth(genreName, fs, font) : 0
   const genre2W = (opts.showGenre && opts.showGenre2 && genreName2) ? estimateTextWidth(genreName2, fs, font) : 0
-  const voteW = (opts.showRating && voteStr) ? estimateTextWidth(voteStr, fs, font) : 0
+  const scoreW = (opts.showRating && voteStr) ? estimateTextWidth(voteStr, fs, font) : 0
+  const countText = scoreW > 0 && opts.voteCount ? formatVoteCount(opts.voteCount) : ""
+  const countFs = Math.round(fs * 0.7)
+  const countW = countText ? estimateTextWidth(countText, countFs, font) : 0
+  const countGap = countText ? Math.round(fs * 0.3) : 0
+  const voteW = scoreW + countGap + countW
   const yearW = (opts.showYear && yearStr) ? estimateTextWidth(yearStr, fs, font) : 0
   const buf = Math.round(fs * 0.25)
   // Segmenti condizionali separati da gap+bullet+gap. Con tutti ON questo
@@ -123,7 +132,7 @@ export function genreBadgeSvgDims(fs: number, genreName: string, voteStr: string
     : 0) + iconW + iconGap
   const totalW = textContentW + buf
   const svgH = badgeBoxHeight(fs)
-  return { starW, gap, gapStar, totalW, svgH, genreW, genre2W, voteW, yearW, bulletW, textContentW, iconW, iconGap }
+  return { starW, gap, gapStar, totalW, svgH, genreW, genre2W, voteW, scoreW, countText, countFs, countW, countGap, yearW, bulletW, textContentW, iconW, iconGap }
 }
 
 
@@ -205,7 +214,11 @@ export function buildGenreTextFlow({ genreName, genreName2, voteStr, yearStr, fs
   if (hasRating) {
     starCx = cursor + dims.starW / 2
     cursor += dims.starW + dims.gapStar
-    segText(voteStr, cursor + dims.voteW / 2, dims.voteW)
+    segText(voteStr, cursor + dims.scoreW / 2, dims.scoreW)
+    if (dims.countText) {
+      const cx = cursor + dims.scoreW + dims.countGap + dims.countW / 2
+      texts.push(`<text x="${round2(cx)}" y="${y}" text-anchor="middle" dominant-baseline="central" font-family="${flowFamily}" font-weight="${GENRE_FONT_WEIGHT}" font-size="${dims.countFs}"${textFitAttrs(dims.countW)} fill-opacity="0.65">${dims.countText}</text>`)
+    }
     cursor += dims.voteW
     if (hasYear) {
       cursor += dims.gap

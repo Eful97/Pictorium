@@ -13,27 +13,10 @@ import {
   isSupportedUiLang,
   normalizeRegion,
   parseRegion,
+  regionName,
   regionToFlixSlug,
-  uiLangFromBrowser,
 } from "@/lib/regions"
 import { PICKER_LANGS, UI_LANGUAGES } from "@/lib/utils"
-
-describe("uiLangFromBrowser", () => {
-  it.each([
-    [["en-US"], "en"],
-    [["it-IT", "en"], "it"],
-    [["pt-BR"], "pt-br"],
-    [["pt-PT"], "pt"],
-    [["es-ES"], "es"],
-    [["es"], "es"],
-    [["es-MX"], "es-419"],
-    [["zh-CN", "fr-CA"], "fr"],
-    [["zh-CN"], "en"],
-    [[], "en"],
-  ])("%j -> %s", (languages, expected) => {
-    expect(uiLangFromBrowser(languages)).toBe(expected)
-  })
-})
 
 describe("regions", () => {
   it("puts global charts first and preserves their selection across UI languages", () => {
@@ -248,5 +231,19 @@ describe("pickSavedUiLang", () => {
     expect(pickSavedUiLang("PT-BR")).toBe("pt-br")
     expect(pickSavedUiLang(undefined, "xx", "vi")).toBe("vi")
     expect(pickSavedUiLang("xx", 5, null)).toBeNull()
+  })
+})
+
+describe("regionName", () => {
+  it("follows the UI language, and falls back to English for an unknown one", () => {
+    const de = getRegionDef("DE")
+    expect(regionName(de, "it")).toBe("Germania")
+    expect(regionName(de, "en")).toBe("Germany")
+    expect(regionName(de, "fr")).toBe("Allemagne")
+    expect(regionName(de, "xx")).toBe("Germany")
+  })
+
+  it("uses the caller's translation for the global chart", () => {
+    expect(regionName(getRegionDef("GLOBAL"), "en", "Worldwide")).toBe("Worldwide")
   })
 })

@@ -4,6 +4,7 @@ import sharp from "sharp"
 import { escSvg, estimateTextWidth, fontFamilyFor, normalizeBadgeFont, satinPillStops, badgeDropShadow, genrePillHeight, notchMaterialSkin, notchPathD, notchStepPathD, TOP_SHADOW_FILTER, TOP_SHADOW_PAD, applyFillOpacity } from "./badge-svg-shared"
 import { renderSVG } from "./svg-badge"
 import { formatSeparateValue, MAX_SEPARATE_RATINGS } from "./ratings"
+import { formatVoteCount } from "./rating-weights"
 import type { BadgeFont, NotchMaterial, SeparateBottomVariant } from "./badge-styles"
 import { notchMaterialOf, isRingBottomStyle, ringVoteVariantOf, type RingVoteVariant } from "./badge-styles"
 import { BADGE_FRAME_REGISTRY } from "./badge-frame"
@@ -382,6 +383,33 @@ function ringTrackMarkup(cx: number, cy: number, g: ReturnType<typeof ringGeomet
 }
 
 /** Metriche testo/etichetta delle varianti con voto. */
+/** Votanti già formattati e misurati a corpo ridotto; vuoto senza dato. */
+function voterText(votes: number | undefined, fs: number, f: BadgeFont): { count: string; countW: number; countFs: number } {
+  const countFs = Math.max(6, Math.round(fs * 0.7))
+  const count = votes ? formatVoteCount(votes) : ""
+  return { count, countFs, countW: count ? Math.round(estimateTextWidth(count, countFs, f)) : 0 }
+}
+
+/** Conteggio in linea dopo il voto, attenuato; `x` = bordo sinistro. */
+function countSvgAt(x: number, y: number, v: { count?: string; countW?: number; countFs?: number }, fill: string, f: BadgeFont): string {
+  return v.count
+    ? `<text x="${Math.round(x)}" y="${Math.round(y)}" text-anchor="start" dominant-baseline="central" font-family="${fontFamilyFor(v.count, f)}" font-weight="600" font-size="${v.countFs}" fill="${fill}" fill-opacity="0.65" textLength="${v.countW}" lengthAdjust="spacingAndGlyphs">${v.count}</text>`
+    : ""
+}
+
+/** Targhetta del conteggio sotto un anello (che non ha posto in linea). */
+function ringChipHeight(countFs: number): number {
+  return Math.round(countFs * 1.4)
+}
+
+function ringChipMarkup(cx: number, top: number, v: { count: string; countW: number; countFs: number }, light: boolean, f: BadgeFont): string {
+  if (!v.count) return ""
+  const h = ringChipHeight(v.countFs)
+  const w = v.countW + Math.round(v.countFs * 0.8)
+  return `<rect x="${Math.round(cx - w / 2)}" y="${Math.round(top)}" width="${w}" height="${h}" rx="${h / 2}" fill="${light ? "rgba(255,255,255,0.88)" : "rgba(8,10,16,0.78)"}" filter="url(#seps)"/>` +
+    countSvgAt(cx - v.countW / 2, top + h / 2, v, light ? "#000000" : "#ffffff", f)
+}
+
 function ringVoteMetrics(variant: RingVoteVariant, fs: number, display: string, f: BadgeFont, ringD?: number) {
   let textFs = Math.round(fs * (variant === "label" ? 0.72 : variant === "number" ? 0.9 : 1.05))
   let textW = Math.max(1, Math.round(estimateTextWidth(display, textFs, f)))
@@ -395,8 +423,11 @@ function ringVoteMetrics(variant: RingVoteVariant, fs: number, display: string, 
 }
 
 /** Box visibile di una cella con voto (senza riserva ombra). */
-function ringCellSize(variant: RingVoteVariant, fs: number, g: ReturnType<typeof ringGeometry>, display: string, f: BadgeFont): { w: number; h: number } {
-  const { textFs, textW } = ringVoteMetrics(variant, fs, display, f, g.ringD)
+function ringCellSize(variant: RingVoteVariant, fs: number, g: ReturnType<typeof ringGeometry>, display: string, f: BadgeFont, votes?: number): { w: number; h: number } {
+  const { textFs, textW: scoreW } = ringVoteMetrics(variant, fs, display, f, g.ringD)
+  const v = voterText(votes, textFs, f)
+  if (variant === "number") return { w: Math.max(g.ringD, v.count ? v.countW + Math.round(v.countFs * 0.8) : 0), h: g.ringD + (v.count ? ringChipHeight(v.countFs) : 0) }
+  const textW = scoreW + (v.count ? Math.round(textFs * 0.3) + v.countW : 0)
   if (variant === "capsule") return { w: g.ringD + Math.round(fs * 0.3) + textW + Math.round(fs * 0.6), h: g.ringD }
   if (variant === "label") {
     const labelH = Math.round(textFs * 1.45)
@@ -419,8 +450,12 @@ function ringVoteMarkup(
   brandArc: string | null,
   fs: number,
   f: BadgeFont,
+  votes?: number,
 ): string {
   const { textFs, textW } = ringVoteMetrics(variant, fs, display, f, g.ringD)
+  const v = voterText(votes, textFs, f)
+  const countGap = v.count ? Math.round(textFs * 0.3) : 0
+  const fullW = textW + countGap + v.countW
   // Stessa polarità della piastra dell'anello: `light` = piastra chiara.
   const plate = light ? "rgba(255,255,255,0.88)" : "rgba(8,10,16,0.78)"
   const ink = light ? "rgba(0,0,0,0.90)" : "rgba(255,255,255,0.96)"
@@ -439,25 +474,28 @@ function ringVoteMarkup(
       ringTrackMarkup(cx, cy, g, value, light, brandArc) +
       text(cx, cy, ink) +
       `<circle cx="${Math.round(bx)}" cy="${Math.round(by)}" r="${badgeD / 2}" fill="${plate}" filter="url(#seps)"/>` +
-      img(bx - logoIn / 2, by - logoIn / 2, logoIn, logoIn)
+      img(bx - logoIn / 2, by - logoIn / 2, logoIn, logoIn) +
+      ringChipMarkup(cx, top + g.ringD, v, light, f)
     )
   }
   if (variant === "label") {
     const labelH = Math.round(textFs * 1.45)
-    const labelW = textW + Math.round(fs * 0.6)
+    const labelW = fullW + Math.round(fs * 0.6)
     const ly = top + g.ringD - Math.floor(labelH / 2)
     return (
       ringTrackMarkup(cx, cy, g, value, light, brandArc) +
       img(cx - logo.w / 2, cy - logo.h / 2, logo.w, logo.h) +
       `<rect x="${Math.round(cx - labelW / 2)}" y="${ly}" width="${labelW}" height="${labelH}" rx="${Math.round(labelH / 2)}" fill="${light ? "rgba(12,14,20,0.94)" : "rgba(248,248,250,0.97)"}" filter="url(#seps)"/>` +
-      text(cx, ly + labelH / 2, light ? "rgba(255,255,255,0.96)" : "rgba(0,0,0,0.90)")
+      text(cx - (countGap + v.countW) / 2, ly + labelH / 2, light ? "rgba(255,255,255,0.96)" : "rgba(0,0,0,0.90)") +
+      countSvgAt(cx - fullW / 2 + textW + countGap, ly + labelH / 2, v, light ? "#ffffff" : "#000000", f)
     )
   }
   return (
     `<rect x="${Math.round(left)}" y="${Math.round(top)}" width="${Math.round(w)}" height="${g.ringD}" rx="${g.ringD / 2}" fill="${plate}" stroke="rgba(255,255,255,0.3)" stroke-width="1" filter="url(#seps)"/>` +
     ringTrackMarkup(cx, cy, g, value, light, brandArc, false) +
     img(cx - logo.w / 2, cy - logo.h / 2, logo.w, logo.h) +
-    text(left + g.ringD + Math.round(fs * 0.3) + textW / 2, cy, ink)
+    text(left + g.ringD + Math.round(fs * 0.3) + textW / 2, cy, ink) +
+    countSvgAt(left + g.ringD + Math.round(fs * 0.3) + textW + countGap, cy, v, ink, f)
   )
 }
 
@@ -587,7 +625,7 @@ export interface SeparateRatingItem {
  * Fonti senza asset logo skippate; se nessuna resta → null.
  */
 export async function renderSeparateRatingStack(
-  items: readonly { id: string; value: number; native?: boolean }[],
+  items: readonly { id: string; value: number; native?: boolean; votes?: number }[],
   pw: number,
   topLight = true,
   /** Font dei punteggi (default "inter" = resa storica; i loghi provider restano invariati). */
@@ -631,22 +669,28 @@ export async function renderSeparateRatingStack(
   const fg = topLight ? "rgba(255,255,255,0.95)" : "rgba(0,0,0,0.88)"
   const stroke = topLight ? "rgba(0,0,0,0.12)" : "rgba(255,255,255,0.22)"
 
-  const rows: { id: string | null; logo: { png: Buffer; w: number; h: number }; display: string; textW: number; pillH: number; value: number; arc: string | null }[] = []
+  const rows: { id: string | null; logo: { png: Buffer; w: number; h: number }; display: string; textW: number; pillH: number; value: number; arc: string | null; count: string; countW: number; votes?: number; chip: ReturnType<typeof voterText> }[] = []
+  // Conteggio sotto il voto (pill) o in targhetta sotto l'anello.
+  const countFs = Math.round(fs * 0.66)
+  const countH = Math.round(fs * 0.75)
   for (const item of capped) {
     const logo = isRings ? await loadRoundRatingLogo(item.id, rg.logoD, false, topLight) : await loadSeparateRatingLogoForPlate(item.id, logoHeightFor(item.id, logoH), !topLight)
     if (!logo) continue
     const rawDisplay = formatSeparateValue(item.id, item.value, item.native)
     const textW = Math.max(estimateTextWidth(rawDisplay, fs, f), 1)
-    rows.push({ id: ratingItemId(item.id), logo, display: rawDisplay, textW, pillH: isRings ? (ringVoteVariant ? ringCellSize(ringVoteVariant, fs, rg, rawDisplay, f).h : ringD) : pt + logo.h + gap + fs + pt, value: item.value, arc: isRings ? await brandPrimaryColor(item.id) : null })
+    const chip = voterText(item.votes, fs, f)
+    const count = !isRings && item.votes ? formatVoteCount(item.votes) : ""
+    const countW = count ? estimateTextWidth(count, countFs, f) : 0
+    rows.push({ id: ratingItemId(item.id), logo, display: rawDisplay, textW, count, countW, votes: item.votes, chip, pillH: isRings ? (ringVoteVariant ? ringCellSize(ringVoteVariant, fs, rg, rawDisplay, f, item.votes).h : ringD + (chip.count ? ringChipHeight(chip.countFs) : 0)) : pt + logo.h + gap + fs + (count ? countH : 0) + pt, value: item.value, arc: isRings ? await brandPrimaryColor(item.id) : null })
   }
   if (rows.length === 0) return null
 
   // Larghezza UNIFORME: max dei contenuti + padding — la colonna è dritta.
   const colW = isRings
     ? (ringVoteVariant
-        ? Math.max(...rows.map((r) => ringCellSize(ringVoteVariant, fs, rg, r.display, f).w))
-        : Math.max(ringD, ...rows.map((r) => r.logo.w)) + 2)
-    : Math.max(...rows.map((r) => Math.max(r.logo.w, r.textW))) + px * 2
+        ? Math.max(...rows.map((r) => ringCellSize(ringVoteVariant, fs, rg, r.display, f, r.votes).w))
+        : Math.max(ringD, ...rows.map((r) => r.logo.w), ...rows.map((r) => r.chip.count ? r.chip.countW + Math.round(r.chip.countFs * 0.8) : 0)) + 2)
+    : Math.max(...rows.map((r) => Math.max(r.logo.w, r.textW, r.countW))) + px * 2
   const r = Math.round(Math.max(...rows.map((row) => row.pillH)) * 0.32)
   const totalH = rows.reduce((acc, row) => acc + row.pillH, 0) + SEPARATE_STACK_GAP * (rows.length - 1)
   // Canvas = inchiostro + riserva ombra ORIZZONTALE (vedi SEPARATE_SHADOW_PAD):
@@ -657,8 +701,12 @@ export async function renderSeparateRatingStack(
   const defs = `<defs><linearGradient id="sepg" x1="0" y1="0" x2="0" y2="1">${satinPillStops(topLight)}</linearGradient>${SEPARATE_SHADOW_FILTER}</defs>`
   const ringSvg = (row: (typeof rows)[number], y: number, x = 0): string =>
     ringVoteVariant
-      ? ringVoteMarkup(ringVoteVariant, x, y, colW, rg, row.value, row.display, topLight, row.logo, row.arc, fs, f)
-      : ringMarkup(x + colW / 2, y + ringD / 2, rg, row.value, topLight, row.logo, row.arc)
+      ? ringVoteMarkup(ringVoteVariant, x, y, colW, rg, row.value, row.display, topLight, row.logo, row.arc, fs, f, row.votes)
+      : ringMarkup(x + colW / 2, y + ringD / 2, rg, row.value, topLight, row.logo, row.arc) + ringChipMarkup(x + colW / 2, y + ringD, row.chip, topLight, f)
+  const countSvg = (row: (typeof rows)[number], cx: number, y: number): string =>
+    row.count
+      ? `<text x="${cx}" y="${y + row.pillH - pt - Math.round(countFs * 0.45)}" text-anchor="middle" dominant-baseline="central" font-family="${fontFamilyFor(row.count, f)}" font-weight="600" font-size="${countFs}" fill="${fg}" fill-opacity="0.66" textLength="${row.countW}" lengthAdjust="spacingAndGlyphs">${row.count}</text>`
+      : ""
   const pillSvg = (row: (typeof rows)[number], y: number): string => {
     if (isRings) return ringSvg(row, y)
     const logoX = Math.round((colW - row.logo.w) / 2)
@@ -666,7 +714,8 @@ export async function renderSeparateRatingStack(
     return (
       `<rect y="${y}" width="${colW}" height="${row.pillH}" rx="${r}" fill="url(#sepg)" stroke="${stroke}" stroke-width="1.5" filter="url(#seps)"/>` +
       `<image href="data:image/png;base64,${row.logo.png.toString("base64")}" x="${logoX}" y="${y + pt}" width="${row.logo.w}" height="${row.logo.h}"/>` +
-      `<text x="${colW / 2}" y="${textY}" text-anchor="middle" dominant-baseline="central" font-family="${fontFamilyFor(row.display, f)}" font-weight="700" font-size="${fs}" fill="${fg}" textLength="${row.textW}" lengthAdjust="spacingAndGlyphs">${escSvg(row.display)}</text>`
+      `<text x="${colW / 2}" y="${textY}" text-anchor="middle" dominant-baseline="central" font-family="${fontFamilyFor(row.display, f)}" font-weight="700" font-size="${fs}" fill="${fg}" textLength="${row.textW}" lengthAdjust="spacingAndGlyphs">${escSvg(row.display)}</text>` +
+      countSvg(row, colW / 2, y)
     )
   }
   // SLOT (order-based, 1-based painted position) → IDENTITY (applied by the
@@ -704,7 +753,8 @@ export async function renderSeparateRatingStack(
       return (
         `<rect x="${x}" y="${y}" width="${colW}" height="${cellH}" rx="${r}" fill="url(#sepg)" stroke="${stroke}" stroke-width="1.5" filter="url(#seps)"/>` +
         `<image href="data:image/png;base64,${row.logo.png.toString("base64")}" x="${logoX}" y="${y + pt}" width="${row.logo.w}" height="${row.logo.h}"/>` +
-        `<text x="${x + colW / 2}" y="${textY}" text-anchor="middle" dominant-baseline="central" font-family="${fontFamilyFor(row.display, f)}" font-weight="700" font-size="${fs}" fill="${fg}" textLength="${row.textW}" lengthAdjust="spacingAndGlyphs">${escSvg(row.display)}</text>`
+        `<text x="${x + colW / 2}" y="${textY}" text-anchor="middle" dominant-baseline="central" font-family="${fontFamilyFor(row.display, f)}" font-weight="700" font-size="${fs}" fill="${fg}" textLength="${row.textW}" lengthAdjust="spacingAndGlyphs">${escSvg(row.display)}</text>` +
+        countSvg(row, x + colW / 2, y)
       )
     }
     const parts: string[] = []
@@ -817,7 +867,7 @@ export const SEPARATE_SIDE_NOTCH_SCALE = 0.75
  * per-item (come il gruppo qualità notch): `items`/`slotGhosts` vuoti.
  */
 export async function renderSeparateRatingsSideNotch(
-  items: readonly { id: string; value: number; native?: boolean }[],
+  items: readonly { id: string; value: number; native?: boolean; votes?: number }[],
   pw: number,
   light: boolean,
   material: NotchMaterial,
@@ -829,14 +879,14 @@ export async function renderSeparateRatingsSideNotch(
   const scale = Number.isFinite(scalePct) ? Math.min(Math.max(Math.round(scalePct), 10), 200) : 130
   const fs = Math.max(8, Math.round(Math.max(14 * pw / 380, 11) * scale / 100 * SEPARATE_SIDE_NOTCH_SCALE))
   const logoH = Math.round(fs * 0.95)
-  const rows: { logo: { png: Buffer; w: number; h: number }; display: string; textW: number }[] = []
+  const rows: { logo: { png: Buffer; w: number; h: number }; display: string; textW: number; count: string; countW: number; countFs: number }[] = []
   // Inchiostro chiaro = lastra scura: i loghi con nero intrinseco vanno schiariti.
   const darkNotchPlate = /^(#fff|rgba\(255,255,255)/i.test(notchMaterialSkin({ material, light: light, yEdge: 0, yInner: 1 }).ink)
   for (const item of items.slice(0, MAX_SEPARATE_RATINGS)) {
     const logo = await loadSeparateRatingLogoForPlate(item.id, logoH, !darkNotchPlate)
     if (!logo) continue
     const display = formatSeparateValue(item.id, item.value, item.native)
-    rows.push({ logo, display, textW: Math.max(1, Math.round(estimateTextWidth(display, fs, f))) })
+    rows.push({ logo, display, textW: Math.max(1, Math.round(estimateTextWidth(display, fs, f))), ...voterText(item.votes, fs, f) })
   }
   if (rows.length === 0) return null
   const pad = Math.round(fs * 0.8)
@@ -845,7 +895,10 @@ export async function renderSeparateRatingsSideNotch(
   const padY = Math.round(fs * 0.2)
   const logoW = Math.max(...rows.map((r) => r.logo.w))
   const textW = Math.max(...rows.map((r) => r.textW))
-  const boxW = pad * 2 + logoW + gap + textW
+  const countGap = Math.round(fs * 0.3)
+  const maxCountW = Math.max(...rows.map((r) => r.countW))
+  const countCol = maxCountW ? countGap + maxCountW : 0
+  const boxW = pad * 2 + logoW + gap + textW + countCol
   const boxH = rows.length * rowH + padY * 2
   const R = rows.length > 1 ? Math.round(fs * 0.9) : boxH / 2
   const fr = Math.round(Math.min(boxH, R * 2) * 0.8)
@@ -867,9 +920,11 @@ export async function renderSeparateRatingsSideNotch(
       : bodyX + boxW - pad - logoW
     const lx = logoSlot + (logoW - row.logo.w) / 2
     const textAnchor = edge === "right" ? "end" : "start"
-    const tx = edge === "right" ? bodyX + boxW - pad : bodyX + pad
+    const tx = edge === "right" ? bodyX + boxW - pad - countCol : bodyX + pad
+    const countX = edge === "right" ? tx + countGap : bodyX + pad + textW + countGap
     return `<image href="data:image/png;base64,${row.logo.png.toString("base64")}" x="${Math.round(lx)}" y="${Math.round(cy - row.logo.h / 2)}" width="${row.logo.w}" height="${row.logo.h}"/>`
       + `<text x="${tx}" y="${Math.round(cy)}" text-anchor="${textAnchor}" dominant-baseline="central" font-family="${fontFamilyFor(row.display, f)}" font-weight="700" font-size="${fs}" fill="${skin.ink}" textLength="${row.textW}" lengthAdjust="spacingAndGlyphs">${escSvg(row.display)}</text>`
+      + countSvgAt(countX, cy, row, skin.ink, f)
   })
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${renderW}" height="${renderH}" viewBox="0 0 ${renderW} ${renderH}"><defs>${skin.defs}${TOP_SHADOW_FILTER}</defs><path d="${d}" fill="${skin.fill}"${skin.stroke}${skin.filter}/>${parts.join("")}</svg>`
   const png = await renderSVG(svg, renderW)
@@ -901,7 +956,7 @@ export async function renderSeparateRatingsSideNotch(
  * mai clipping, mai numeri minuscoli a scala 100.
  */
 export async function renderSeparateRatingsBottom(
-  items: readonly { id: string; value: number; native?: boolean }[],
+  items: readonly { id: string; value: number; native?: boolean; votes?: number }[],
   pw: number,
   variant: SeparateBottomVariant,
   /** Font dei valori (default "inter"; i loghi provider restano invariati). */
@@ -945,7 +1000,7 @@ export async function renderSeparateRatingsBottom(
   // celle, mai numeri minuscoli a scala 100 (il loop non scatta mai al default
   // su larghezze normali). Ultima rete: shrink proporzionale del bitmap.
   const floorFs = Math.max(8, Math.round(baseFs * 0.55))
-  interface BottomRow { value: number; arc: string | null; id: string | null; logo: { png: Buffer; w: number; h: number }; display: string; textW: number; contentW: number; contentH: number }
+  interface BottomRow { value: number; arc: string | null; id: string | null; logo: { png: Buffer; w: number; h: number }; display: string; textW: number; contentW: number; contentH: number; count?: string; countW?: number; countFs?: number; votes?: number }
   const rowW = (rows: BottomRow[], fs: number): number => {
     if (isRings) return rows.reduce((acc, row) => acc + row.contentW, 0) + Math.max(2, Math.round(fs * 0.15)) * (rows.length - 1)
     const px = isBare ? 0 : Math.round(fs * 0.7)
@@ -968,15 +1023,24 @@ export async function renderSeparateRatingsBottom(
       if (!logo) continue
       const display = formatSeparateValue(item.id, item.value, item.native)
       const textW = Math.max(estimateTextWidth(display, size, f), 1)
-      const cell = ringVoteVariant ? ringCellSize(ringVoteVariant, size, ringG, display, f) : { w: ringG.ringD, h: ringG.ringD }
+      const chip = voterText(item.votes, size, f)
+      const cell = ringVoteVariant
+        ? ringCellSize(ringVoteVariant, size, ringG, display, f, item.votes)
+        : { w: Math.max(ringG.ringD, chip.count ? chip.countW + Math.round(chip.countFs * 0.8) : 0), h: ringG.ringD + (chip.count ? ringChipHeight(chip.countFs) : 0) }
       out.push(isRings
         ? {
-          value: item.value, arc: await brandPrimaryColor(item.id), id: ratingItemId(item.id), logo, display, textW,
+          value: item.value, arc: await brandPrimaryColor(item.id), id: ratingItemId(item.id), logo, display, textW, votes: item.votes,
           // La larghezza entra nel fit: con 4-5 capsule il font scende invece di sforare.
           contentW: cell.w + SEPARATE_SHADOW_PAD * 2,
           contentH: cell.h + SEPARATE_SHADOW_PAD * 2,
         }
           : { value: item.value, arc: null, id: ratingItemId(item.id), logo, display, textW, contentW: logo.w + gap + textW, contentH: Math.max(logo.h, size) })
+      // Conteggio in linea (negli anelli è già dentro la cella).
+      if (!isRings && item.votes) {
+        const row = out[out.length - 1]
+        Object.assign(row, voterText(item.votes, size, f))
+        row.contentW += gap + (row.countW ?? 0)
+      }
     }
     return out
   }
@@ -1059,7 +1123,8 @@ export async function renderSeparateRatingsBottom(
       const markup = (x: number) => {
         const dx = x - startX
         return `<image href="data:image/png;base64,${row.logo.png.toString("base64")}" x="${startX + dx}" y="${logoY}" width="${row.logo.w}" height="${row.logo.h}"/>` +
-          `<text x="${valueX(i, row, startX) + dx}" y="${textY}" text-anchor="${valueAnchor}" dominant-baseline="central" font-family="${fontFamilyFor(row.display, f)}" font-weight="700" font-size="${fs}" fill="${fg}" textLength="${row.textW}" lengthAdjust="spacingAndGlyphs">${escSvg(row.display)}</text>`
+          `<text x="${valueX(i, row, startX) + dx}" y="${textY}" text-anchor="${valueAnchor}" dominant-baseline="central" font-family="${fontFamilyFor(row.display, f)}" font-weight="700" font-size="${fs}" fill="${fg}" textLength="${row.textW}" lengthAdjust="spacingAndGlyphs">${escSvg(row.display)}</text>` +
+          countSvgAt(startX + dx + row.logo.w + inlineGap + row.textW + inlineGap, textY, row, fg, f)
       }
       if (row.id) {
         const boxSpec = cellBox(startX, row)
@@ -1077,7 +1142,8 @@ export async function renderSeparateRatingsBottom(
         const logoY = Math.round((natH - row.logo.h) / 2)
         const textY = Math.round(natH / 2)
         return `<image href="data:image/png;base64,${row.logo.png.toString("base64")}" x="${startX}" y="${logoY}" width="${row.logo.w}" height="${row.logo.h}"/>` +
-          `<text x="${valueX(i, row, startX)}" y="${textY}" text-anchor="${valueAnchor}" dominant-baseline="central" font-family="${fontFamilyFor(row.display, f)}" font-weight="700" font-size="${fs}" fill="${fg}" textLength="${row.textW}" lengthAdjust="spacingAndGlyphs">${escSvg(row.display)}</text>`
+          `<text x="${valueX(i, row, startX)}" y="${textY}" text-anchor="${valueAnchor}" dominant-baseline="central" font-family="${fontFamilyFor(row.display, f)}" font-weight="700" font-size="${fs}" fill="${fg}" textLength="${row.textW}" lengthAdjust="spacingAndGlyphs">${escSvg(row.display)}</text>` +
+          countSvgAt(startX + row.logo.w + inlineGap + row.textW + inlineGap, textY, row, fg, f)
       }).join("") +
       `</svg>`
   } else if (isRings) {
@@ -1088,13 +1154,16 @@ export async function renderSeparateRatingsBottom(
     slotGap = cellGap
     natH = Math.max(...rows.map((row) => row.contentH))
     natW = rowW(rows, fs)
+    // Con una targhetta gli anelli restano allineati in alto, non centrati.
+    const ringCy = rows.some((row) => row.votes) ? SEPARATE_SHADOW_PAD + g.ringD / 2 : natH / 2
     let x = 0
     const parts: string[] = []
     for (let i = 0; i < rows.length; i++) {
       const row = rows[i]
       const markup = (cx: number) => ringVoteVariant
-        ? ringVoteMarkup(ringVoteVariant, cx + SEPARATE_SHADOW_PAD, SEPARATE_SHADOW_PAD, row.contentW - SEPARATE_SHADOW_PAD * 2, g, row.value, row.display, bottomLight, row.logo, row.arc, fs, f)
-        : ringMarkup(cx + row.contentW / 2, natH / 2, g, row.value, bottomLight, row.logo, row.arc)
+        ? ringVoteMarkup(ringVoteVariant, cx + SEPARATE_SHADOW_PAD, SEPARATE_SHADOW_PAD, row.contentW - SEPARATE_SHADOW_PAD * 2, g, row.value, row.display, bottomLight, row.logo, row.arc, fs, f, row.votes)
+        : ringMarkup(cx + row.contentW / 2, ringCy, g, row.value, bottomLight, row.logo, row.arc) +
+          ringChipMarkup(cx + row.contentW / 2, ringCy + g.ringD / 2, voterText(row.votes, fs, f), bottomLight, f)
       if (row.id) {
         const box = applyBadgeItemTransform({ top: 0, left: x, w: row.contentW, h: natH }, corrections.slots[i])
         cellsInfo.push({ id: row.id, left: box.left, top: box.top, w: box.w, h: box.h, markup, boxW: row.contentW, boxH: natH, slot: i + 1, detached: corrections.detached[i] })
@@ -1117,7 +1186,8 @@ export async function renderSeparateRatingsBottom(
       const row = rows[i]
       const markup = (cx: number) =>
         `<image href="data:image/png;base64,${row.logo.png.toString("base64")}" x="${cx}" y="${Math.round((natH - row.logo.h) / 2)}" width="${row.logo.w}" height="${row.logo.h}"/>` +
-        `<text x="${cx + row.logo.w + inlineGap + row.textW / 2}" y="${Math.round(natH / 2)}" text-anchor="middle" dominant-baseline="central" font-family="${fontFamilyFor(row.display, f)}" font-weight="700" font-size="${fs}" fill="${fg}" textLength="${row.textW}" lengthAdjust="spacingAndGlyphs">${escSvg(row.display)}</text>`
+        `<text x="${cx + row.logo.w + inlineGap + row.textW / 2}" y="${Math.round(natH / 2)}" text-anchor="middle" dominant-baseline="central" font-family="${fontFamilyFor(row.display, f)}" font-weight="700" font-size="${fs}" fill="${fg}" textLength="${row.textW}" lengthAdjust="spacingAndGlyphs">${escSvg(row.display)}</text>` +
+        countSvgAt(cx + row.logo.w + inlineGap + row.textW + inlineGap, natH / 2, row, fg, f)
       if (row.id) {
         const box = applyBadgeItemTransform({ top: 0, left: x, w: row.contentW, h: natH }, corrections.slots[i])
         cellsInfo.push({ id: row.id, left: box.left, top: box.top, w: box.w, h: box.h, markup, boxW: row.contentW, boxH: natH, slot: i + 1, detached: corrections.detached[i] })
@@ -1145,7 +1215,8 @@ export async function renderSeparateRatingsBottom(
       const markup = (cx: number) =>
         `<rect x="${cx}" width="${pillW}" height="${pillH}" rx="${r}" fill="url(#sepg)" stroke="${stroke}" stroke-width="1.5" filter="url(#seps)"/>` +
         `<image href="data:image/png;base64,${row.logo.png.toString("base64")}" x="${cx + px}" y="${logoY}" width="${row.logo.w}" height="${row.logo.h}"/>` +
-        `<text x="${cx + px + row.logo.w + inlineGap + row.textW / 2}" y="${textY}" text-anchor="middle" dominant-baseline="central" font-family="${fontFamilyFor(row.display, f)}" font-weight="700" font-size="${fs}" fill="${fg}" textLength="${row.textW}" lengthAdjust="spacingAndGlyphs">${escSvg(row.display)}</text>`
+        `<text x="${cx + px + row.logo.w + inlineGap + row.textW / 2}" y="${textY}" text-anchor="middle" dominant-baseline="central" font-family="${fontFamilyFor(row.display, f)}" font-weight="700" font-size="${fs}" fill="${fg}" textLength="${row.textW}" lengthAdjust="spacingAndGlyphs">${escSvg(row.display)}</text>` +
+        countSvgAt(cx + px + row.logo.w + inlineGap + row.textW + inlineGap, textY, row, fg, f)
       if (row.id) {
         const box = applyBadgeItemTransform({ top: 0, left: x, w: pillW, h: pillH }, corrections.slots[i])
         cellsInfo.push({ id: row.id, left: box.left, top: box.top, w: box.w, h: box.h, markup, boxW: pillW, boxH: pillH, slot: i + 1, detached: corrections.detached[i] })
@@ -1302,7 +1373,7 @@ export function notchSeparateStepText(label: NotchSeparateStepLabel | null | und
  * dichiarato): il bitmap non riporta `items`/`slotGhosts`.
  */
 export async function renderSeparateRatingsNotch(
-  items: readonly { id: string; value: number; native?: boolean }[],
+  items: readonly { id: string; value: number; native?: boolean; votes?: number }[],
   pw: number,
   variant: SeparateBottomVariant,
   /** Font dei valori (default "inter"; i loghi provider restano invariati). */
@@ -1332,7 +1403,7 @@ export async function renderSeparateRatingsNotch(
   const baseFs = Math.round(Math.max(15 * Math.max(1, pw) / 380, 11))
   const floorFs = Math.max(8, Math.round(baseFs * 0.55))
 
-  interface Row { logo: { png: Buffer; w: number; h: number }; display: string; textW: number; contentW: number; contentH: number; value: string }
+  interface Row { logo: { png: Buffer; w: number; h: number }; display: string; textW: number; contentW: number; contentH: number; value: string; count?: string; countW?: number; countFs?: number }
   const buildRows = async (fs: number): Promise<Row[]> => {
     const logoH = Math.round(fs * 1.05)
     const gap = Math.max(3, Math.round(fs * 0.35))
@@ -1342,7 +1413,8 @@ export async function renderSeparateRatingsNotch(
       if (!logo) continue
       const display = formatSeparateValue(item.id, item.value, item.native)
       const textW = Math.max(estimateTextWidth(display, fs, f), 1)
-      out.push({ logo, display, textW, contentW: logo.w + gap + textW, contentH: Math.max(logo.h, fs), value: escSvg(display) })
+      const v = voterText(item.votes, fs, f)
+      out.push({ logo, display, textW, ...v, contentW: logo.w + gap + textW + (v.count ? gap + v.countW : 0), contentH: Math.max(logo.h, fs), value: escSvg(display) })
     }
     return out
   }
@@ -1440,7 +1512,8 @@ export async function renderSeparateRatingsNotch(
   rows.forEach((row, index) => {
     cellParts.push(
       `<image href="data:image/png;base64,${row.logo.png.toString("base64")}" x="${cursor}" y="${Math.round(midY - row.logo.h / 2)}" width="${row.logo.w}" height="${row.logo.h}"/>` +
-      `<text x="${cursor + row.logo.w + Math.max(3, Math.round(fs * 0.35)) + row.textW / 2}" y="${midY}" text-anchor="middle" dominant-baseline="central" font-family="${fontFamilyFor(row.display, f)}" font-weight="700" font-size="${fs}" fill="${skin.ink}" textLength="${row.textW}" lengthAdjust="spacingAndGlyphs">${row.value}</text>`,
+      `<text x="${cursor + row.logo.w + Math.max(3, Math.round(fs * 0.35)) + row.textW / 2}" y="${midY}" text-anchor="middle" dominant-baseline="central" font-family="${fontFamilyFor(row.display, f)}" font-weight="700" font-size="${fs}" fill="${skin.ink}" textLength="${row.textW}" lengthAdjust="spacingAndGlyphs">${row.value}</text>` +
+      countSvgAt(cursor + row.logo.w + Math.max(3, Math.round(fs * 0.35)) * 2 + row.textW, midY, row, skin.ink, f),
     )
     cursor += row.contentW
     if (index < rows.length - 1) {

@@ -99,6 +99,7 @@ export async function renderCardMainBadge(args: {
   /** Separatore badge (assente = `auto`). */
   readonly separator?: GenreSeparator
   readonly starTone?: GenreStarTone
+  readonly voteCount?: number | null
   readonly badgePw: number
   readonly CW: number
   readonly badgeStyle: BadgeStyle
@@ -108,11 +109,11 @@ export async function renderCardMainBadge(args: {
   readonly nativeScale: number
 }): Promise<{ png: Buffer; w: number; h: number } | null> {
   const vote = args.aggregate ?? 0
-  const key = badgeCacheKey("card-genre", args.genreName, vote, args.CW, args.year, args.badgeStyle, args.badgeFont, args.accentColor, args.bottomLight, args.showGenre, args.showYear, args.showRating, args.nativeScale, args.typeIcon ?? null, args.separator ?? "auto", args.starTone ?? "auto", args.genreName2 ?? "")
+  const key = badgeCacheKey("card-genre", args.genreName, vote, args.CW, args.year, args.badgeStyle, args.badgeFont, args.accentColor, args.bottomLight, args.showGenre, args.showYear, args.showRating, args.nativeScale, args.typeIcon ?? null, args.separator ?? "auto", args.starTone ?? "auto", args.genreName2 ?? "", args.voteCount ?? undefined)
   const cached = cacheGet<{ png: Buffer; w: number; h: number }>(key)
   if (cached) return cached
   return coalesceBadgeRender(key, () =>
-    renderGenreBadge(args.genreName ?? "", vote, args.badgePw, args.year, args.badgeStyle, args.accentColor, args.bottomLight, { showGenre: args.showGenre, showGenre2: args.genreName2 != null, showYear: args.showYear, showRating: args.showRating, typeIcon: args.typeIcon ?? null, separator: args.separator, starTone: args.starTone }, args.nativeScale, args.badgeFont, undefined, args.genreName2 ?? null)
+    renderGenreBadge(args.genreName ?? "", vote, args.badgePw, args.year, args.badgeStyle, args.accentColor, args.bottomLight, { showGenre: args.showGenre, showGenre2: args.genreName2 != null, showYear: args.showYear, showRating: args.showRating, typeIcon: args.typeIcon ?? null, separator: args.separator, starTone: args.starTone, voteCount: args.voteCount }, args.nativeScale, args.badgeFont, undefined, args.genreName2 ?? null)
       .then((r) => { if (r) cacheSet(key, r, ["badge"], BADGE_CACHE_TTL); return r }),
   )
 }
@@ -136,7 +137,7 @@ export async function stackCardOverlayParts(
       { input: top.png, left: Math.round((w - top.w) / 2), top: 0 },
       { input: bottom.png, left: Math.round((w - bottom.w) / 2), top: top.h + gap },
     ])
-    .png()
+    .png({ compressionLevel: 0 })
     .toBuffer()
   return { png, w, h }
 }

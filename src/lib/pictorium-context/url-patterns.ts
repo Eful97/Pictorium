@@ -54,6 +54,7 @@ export type BuildUrlPatternsEditor = Pick<PosterEditorCtx,
   | "defaultBlurIntensity"
   | "defaultBottomAnchor"
   | "defaultCustomRatings"
+  | "defaultTitleLang"
   | "defaultDateFormat"
   | "defaultExtraBadgeAnchor"
   | "defaultExtraBadgeOffsetX"
@@ -111,6 +112,7 @@ export type BuildUrlPatternsEditor = Pick<PosterEditorCtx,
   | "defaultGenreStarTone"
   | "defaultUppercaseTop"
   | "defaultSeparateNativeScale"
+  | "defaultShowVoteCounts"
   | "defaultVideoFormats"
   | "extraBadgeAnchor"
   | "extraBadgeOffsetX"
@@ -222,6 +224,7 @@ export function buildUrlPatterns(ed: BuildUrlPatternsEditor, p: BuildUrlPatterns
     defaultBlurIntensity,
     defaultBottomAnchor,
     defaultCustomRatings,
+    defaultTitleLang,
     defaultDateFormat,
     defaultExtraBadgeAnchor,
     defaultExtraBadgeOffsetX,
@@ -279,6 +282,7 @@ export function buildUrlPatterns(ed: BuildUrlPatternsEditor, p: BuildUrlPatterns
     defaultGenreStarTone,
     defaultUppercaseTop,
     defaultSeparateNativeScale,
+    defaultShowVoteCounts,
     defaultVideoFormats,
     extraBadgeAnchor,
     extraBadgeOffsetX,
@@ -385,6 +389,7 @@ export function buildUrlPatterns(ed: BuildUrlPatternsEditor, p: BuildUrlPatterns
     genreStarTone: defaultGenreStarTone,
     uppercaseTop: defaultUppercaseTop,
     separateNativeScale: defaultSeparateNativeScale,
+    showVoteCounts: defaultShowVoteCounts,
     sepColor: defaultSepColor,
     qualityBadgeStyle: noPreview ? defaultQualityBadgeStyle : qualityBadgeStyle,
     qualityGroupLayout: noPreview ? tmplQgl : qualityGroupLayout,
@@ -479,6 +484,7 @@ export function buildUrlPatterns(ed: BuildUrlPatternsEditor, p: BuildUrlPatterns
     networkLogoOffsetX: noPreview ? defaultNetworkLogoOffsetX : networkLogoOffsetX,
     networkLogoOffsetY: noPreview ? defaultNetworkLogoOffsetY : networkLogoOffsetY,
     tmdbKey, lang, mdblistApiKey,
+    titleLang: defaultTitleLang,
     dateFormat: defaultDateFormat,
     genreTopWhenFree: defaultGenreTopWhenFree,
     badgeOverflow: (defaultPosterShape === "landscape" ? landscapeDefaults?.badgeOverflow : undefined) ?? defaultBadgeOverflow,

@@ -12,7 +12,7 @@
 import sharp from "sharp"
 import { createHash } from "node:crypto"
 import { describe, expect, it, vi, beforeEach } from "vitest"
-import { act, fireEvent, screen } from "@testing-library/react"
+import { act, fireEvent, screen, within } from "@testing-library/react"
 import { createElement } from "react"
 import { generatePosterBuffer, type GenerationInput } from "@/lib/poster-service"
 import {
@@ -38,8 +38,8 @@ import { mappingSchema } from "@/lib/validation"
 import { usePosterEditor, type PosterEditorCtx } from "@/lib/contexts/PosterEditorContext"
 import { PictoriumRoot } from "@/lib/context"
 import { usePosterSave } from "@/lib/usePosterSave"
-import { TransformControls } from "@/components/TransformControls"
-import { BadgeControls } from "@/components/BadgeControls"
+import EditView from "@/components/EditView"
+import { LayoutTool } from "@/components/edit-view/LayoutTool"
 import { renderWithCtx } from "@/__tests__/test-utils"
 import { render } from "@testing-library/react"
 
@@ -508,7 +508,7 @@ describe("c1 editor provenance + UI 150/200 + save/reload (actual provider)", ()
   it("switch Fresh↔Standard non riscrive né promuove: esplicito 75 resta, auto resta auto", async () => {
     const { Probe, ctx } = probe()
     renderWithCtx(
-      createElement("div", null, createElement(BadgeControls), createElement(Probe)),
+      createElement("div", null, createElement(LayoutTool, { onPresets: () => {}, focusPresets: false }), createElement(Probe)),
       { selected: { id: 11, media_type: "movie", title: "Probe", poster_path: "/p.jpg" } as never, metaInfo: { genres: [], voteAverage: 0 } as never },
     )
     await act(async () => {
@@ -538,47 +538,48 @@ describe("c1 editor provenance + UI 150/200 + save/reload (actual provider)", ()
     expect(ctx().logoScaleExplicit).toBe(false)
   })
 
-  it("TransformControls: Fresh slider max 200 (slider + digitato), Standard max 200", async () => {
+  it("title page: scale slider max 200 (slider + typed) under Fresh and Standard", async () => {
     const { Probe, ctx } = probe()
     const logo = { file_path: "/l.png", iso_639_1: "en", vote_average: 0, width: 220, height: 100 }
     const sel = { id: 11, media_type: "movie", title: "Probe", poster_path: "/p.jpg" }
-    const { container } = renderWithCtx(
-      createElement("div", null, createElement(TransformControls), createElement(Probe)),
-      { selected: sel as never, selectedLogo: logo as never, metaInfo: { genres: [], voteAverage: 0 } as never },
+    renderWithCtx(
+      createElement("div", null, createElement(EditView), createElement(Probe)),
+      {
+        selected: sel as never, selectedLogo: logo as never, logos: [logo] as never,
+        previewPoster: { file_path: "/p.jpg", iso_639_1: null, vote_average: 0, width: 500, height: 750 } as never,
+        metaInfo: { genres: [], voteAverage: 0 } as never,
+      },
     )
-    const ranges = (): HTMLInputElement[] => Array.from(container.querySelectorAll('input[type="range"]'))
+    fireEvent.click(screen.getByTestId("editor-tool-title"))
+    const place = within(screen.getByTestId("editor-title-placement"))
+    const slider = () => place.getByRole("slider", { name: "ui.scale" })
+    const type = (value: string) => {
+      const edit = place.getByRole("textbox", { name: "ui.scale" })
+      fireEvent.focus(edit)
+      fireEvent.change(edit, { target: { value } })
+      fireEvent.blur(edit)
+    }
     // Standard: anche lo slider titolo arriva a 200 (>100 solo su scelta esplicita).
-    expect(ranges().some((r) => r.getAttribute("max") === "200")).toBe(true)
+    expect(slider()).toHaveAttribute("max", "200")
     await act(async () => {
       ctx().setPosterLayout("fresh")
     })
     // Fresh selezionato: lo slider titolo arriva a 200 (anche in fallback Standard:
     // controllo disponibile come preferenza, lo Standard auto non si muove).
-    const fresh200 = ranges().filter((r) => r.getAttribute("max") === "200")
-    expect(fresh200.length).toBe(1)
+    expect(slider()).toHaveAttribute("max", "200")
     // Interazione reale 150 via slider → esplicito.
-    fireEvent.change(fresh200[0], { target: { value: "150" } })
+    fireEvent.change(slider(), { target: { value: "150" } })
     expect(ctx().logoScale).toBe(150)
     expect(ctx().logoScaleExplicit).toBe(true)
     // Digitato 200 → esplicito 200.
-    const valBtn = screen.getByRole("button", { name: "ui.scale: 150%" })
-    fireEvent.click(valBtn)
-    const edit = container.querySelector(".editor-input") as HTMLInputElement
-    expect(edit).not.toBeNull()
-    fireEvent.change(edit, { target: { value: "200" } })
-    fireEvent.blur(edit)
+    type("200")
     expect(ctx().logoScale).toBe(200)
     expect(ctx().logoScaleExplicit).toBe(true)
     // Standard: il digitato 200 è accettato (stesso massimo di Fresh).
     await act(async () => {
       ctx().setPosterLayout("standard")
     })
-    const stdBtn = screen.getByRole("button", { name: "ui.scale: 200%" })
-    fireEvent.click(stdBtn)
-    const stdEdit = container.querySelector(".editor-input") as HTMLInputElement
-    expect(stdEdit).not.toBeNull()
-    fireEvent.change(stdEdit, { target: { value: "200" } })
-    fireEvent.blur(stdEdit)
+    type("999")
     expect(ctx().logoScale).toBe(200)
   })
 

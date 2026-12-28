@@ -1,12 +1,14 @@
 "use client"
 
-import { useId } from "react"
+import { useState } from "react"
 import { useT } from "@/lib/contexts/TranslationContext"
 import { usePosterEditor } from "@/lib/contexts/PosterEditorContext"
+import { LogoTiles } from "@/components/settings/LogoTiles"
+import { Choices, Group, LINK_BUTTON, Row } from "@/components/settings/SettingsRows"
 import { Toggle } from "@/components/Toggle"
 import { SUBGENRE_TAG_KEYS, SUBGENRE_TAG_PREFIX, sanitizeDisabledContentTags } from "@/lib/content-tags"
 import { FEATURED_NETWORK_IDS, NETWORK_DISPLAY_NAMES, TMDB_FALLBACK_SENTINEL, sanitizeDisabledNetworks } from "@/lib/network-keys"
-import { networkAssetUrl, TMDB_LOGO_ASSET_URL } from "@/lib/network-assets"
+import { networkAssetUrl } from "@/lib/network-assets"
 import { WHITE_WHEN_BARE } from "@/lib/network-files"
 import { getSubGenreLabelByKey } from "@/lib/subgenres"
 
@@ -44,10 +46,10 @@ interface TagRow {
  * lazy-loaded on tab visibility, decorative empty alt beside the text
  * label) from the explicit client-safe asset map; tag rows show no icons.
  */
-export function TagsNetworksSection({ active }: { active: boolean }) {
+export function TagsNetworksSection({ part }: { part: "tags" | "networks" }) {
   const { t, lang } = useT()
   const ed = usePosterEditor()
-  const baseId = useId()
+  const [query, setQuery] = useState("")
 
   const disabledTags = ed.defaultDisabledContentTags ?? []
   const disabledNetworks = ed.defaultDisabledNetworks ?? []
@@ -137,57 +139,63 @@ export function TagsNetworksSection({ active }: { active: boolean }) {
     { id: "seriesEnded", label: t("badge.seriesEnded") },
   ]
 
-  const renderTagGroup = (groupId: string, title: string, rows: TagRow[]) => {
-    const ids = rows.map((r) => r.id)
-    const enabledCount = rows.filter((r) => !disabledTags.includes(r.id)).length
+  if (part === "tags") {
+    const isSubgenre = (id: string) => id === "subgenre" || id.startsWith(SUBGENRE_TAG_PREFIX)
+    const noSubgenres = disabledTags.includes("subgenre")
+    const groups = [
+      { id: "upcoming", title: t("ui.sash_upcoming"), rows: upcomingRows },
+      { id: "new", title: t("ui.sash_new"), rows: newRows },
+      { id: "award", title: t("ui.sash_award"), rows: awardRows },
+      { id: "subgenres", title: t("ui.settingsSubgenres"), rows: extraRows.filter((r) => isSubgenre(r.id)) },
+      { id: "extra", title: t("ui.sash_extra"), rows: extraRows.filter((r) => !isSubgenre(r.id)) },
+    ]
+    const q = query.trim().toLocaleLowerCase()
+    const found = groups
+      .map((g) => ({ ...g, shown: g.rows.filter((r) => r.label.toLocaleLowerCase().includes(q)) }))
+      .filter((g) => g.shown.length > 0)
     return (
-      <fieldset
-        key={groupId}
-        data-testid={`tag-group-${groupId}`}
-        className="rounded-xl border border-white/10 bg-white/[0.02] p-3 space-y-2"
-      >
-        <legend className="float-left text-xs font-semibold text-zinc-200 px-0">{title}</legend>
-        <div className="flex items-center justify-end gap-1.5">
-          <button
-            type="button"
-            data-testid={`tag-group-${groupId}-enable-all`}
-            onClick={() => setAllTags(ids, true)}
-            disabled={enabledCount === rows.length}
-            className="px-2 py-1 rounded-lg text-[11px] font-semibold text-zinc-300 hover:bg-white/10 disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed"
-          >
-            {t("ui.enableAll")}
-          </button>
-          <button
-            type="button"
-            data-testid={`tag-group-${groupId}-disable-all`}
-            onClick={() => setAllTags(ids, false)}
-            disabled={enabledCount === 0}
-            className="px-2 py-1 rounded-lg text-[11px] font-semibold text-zinc-300 hover:bg-white/10 disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed"
-          >
-            {t("ui.disableAll")}
-          </button>
-        </div>
-        <div className="clear-both grid grid-cols-1 sm:grid-cols-2 gap-x-4">
-          {rows.map((row) => {
-            const enabled = !disabledTags.includes(row.id)
-            return (
-              <div key={row.id} className="flex items-center justify-between gap-2 py-1">
-                <span
-                  onClick={() => setTagEnabled(row.id, !enabled)}
-                  className="text-xs text-zinc-300 cursor-pointer min-w-0 flex-1"
-                >
-                  {row.label}
-                </span>
-                <Toggle
-                  value={enabled}
-                  onChange={(v) => setTagEnabled(row.id, v)}
-                  label={row.label}
-                />
+      <div data-testid="settings-tags-networks" className="max-w-[660px]">
+        <h4 className="text-[15px] font-semibold text-foreground">{t("ui.tagExclusionsTitle")}</h4>
+        <p className="mt-0.5 text-[13px] leading-relaxed text-muted">{t("ui.tagExclusionsHint")} {t("ui.settingsBothFormats")}</p>
+        <input
+          type="search"
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+          placeholder={t("ui.settingsFindLabel")}
+          aria-label={t("ui.settingsFindLabel")}
+          className="settings-row-field mt-3 min-h-11 w-full rounded-xl bg-surface2 px-3.5 text-sm text-foreground placeholder:text-muted focus-visible:outline-2 focus-visible:outline-accent-orange"
+        />
+        {found.length === 0 && <p role="status" className="py-4 text-[13px] text-muted">{t("ui.settingsSearchEmpty")}</p>}
+        {found.map((g) => {
+          const ids = g.rows.map((r) => r.id)
+          const on = ids.filter((id) => !disabledTags.includes(id)).length
+          return (
+            <section key={g.id} data-testid={`tag-group-${g.id}`} className="mt-5">
+              <div className="flex min-h-10 items-center justify-between gap-4">
+                <h5 className="text-sm font-semibold text-foreground">
+                  {g.title} <span className="ms-1 text-[13px] font-normal text-muted">{on} / {ids.length}</span>
+                </h5>
+                <button type="button" className={LINK_BUTTON} aria-label={`${g.title}: ${t(on === ids.length ? "ui.disableAll" : "ui.enableAll")}`} onClick={() => setAllTags(ids, on < ids.length)}>
+                  {t(on === ids.length ? "ui.disableAll" : "ui.enableAll")}
+                </button>
               </div>
-            )
-          })}
-        </div>
-      </fieldset>
+              <Choices
+                label={g.title}
+                options={g.shown.map((r) => {
+                  const enabled = !disabledTags.includes(r.id)
+                  return {
+                    id: r.id,
+                    name: r.label,
+                    active: enabled,
+                    disabled: noSubgenres && r.id.startsWith(SUBGENRE_TAG_PREFIX),
+                    onPick: () => setTagEnabled(r.id, !enabled),
+                  }
+                })}
+              />
+            </section>
+          )
+        })}
+      </div>
     )
   }
 
@@ -200,129 +208,39 @@ export function TagsNetworksSection({ active }: { active: boolean }) {
   const hiddenDisabledCount = disabledNetworks.filter(isHiddenNetworkId).length
   const otherNetworksMixed = otherNetworksEnabled && hiddenDisabledCount > 0
 
+  const allOn = networkEnabledCount === FEATURED_NETWORK_IDS.length
   return (
-    <div
-      role="tabpanel"
-      aria-label={t("ui.settingsTabTagsNetworks")}
-      data-testid="settings-tags-networks"
-      className={`space-y-3.5 text-xs ${active ? "block animate-tab-fade-in" : "hidden"}`}
-    >
-      <p className="text-[11px] text-zinc-400 leading-relaxed">{t("ui.exclusionsSharedNote")}</p>
-
-      <section aria-labelledby={`${baseId}-tags-title`} className="space-y-2.5">
-        <div>
-          <h3 id={`${baseId}-tags-title`} className="text-xs font-bold text-zinc-100">
-            {t("ui.tagExclusionsTitle")}
-          </h3>
-          <p className="text-[11px] text-zinc-400 leading-relaxed mt-0.5">
-            {t("ui.tagExclusionsHint")}
-          </p>
-        </div>
-        {renderTagGroup("upcoming", t("ui.sash_upcoming"), upcomingRows)}
-        {renderTagGroup("new", t("ui.sash_new"), newRows)}
-        {renderTagGroup("award", t("ui.sash_award"), awardRows)}
-        {renderTagGroup("extra", t("ui.sash_extra"), extraRows)}
-      </section>
-
-      <section aria-labelledby={`${baseId}-networks-title`} className="space-y-2.5">
-        <div>
-          <h3 id={`${baseId}-networks-title`} className="text-xs font-bold text-zinc-100">
-            {t("ui.networkExclusionsTitle")}
-          </h3>
-          <p className="text-[11px] text-zinc-400 leading-relaxed mt-0.5">
-            {t("ui.networkExclusionsHint")}
-          </p>
-        </div>
-        <fieldset
-          data-testid="network-group"
-          className="rounded-xl border border-white/10 bg-white/[0.02] p-3 space-y-2"
-        >
-          <legend className="float-left text-xs font-semibold text-zinc-200 px-0">
-            {t("ui.networkExclusionsTitle")}
-          </legend>
-          <div className="flex items-center justify-end gap-1.5">
-            <button
-              type="button"
-              data-testid="network-group-enable-all"
-              onClick={() => setAllNetworks(FEATURED_NETWORK_IDS, true)}
-              disabled={networkEnabledCount === FEATURED_NETWORK_IDS.length}
-              className="px-2 py-1 rounded-lg text-[11px] font-semibold text-zinc-300 hover:bg-white/10 disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed"
-            >
-              {t("ui.enableAll")}
-            </button>
-            <button
-              type="button"
-              data-testid="network-group-disable-all"
-              onClick={() => setAllNetworks(FEATURED_NETWORK_IDS, false)}
-              disabled={networkEnabledCount === 0}
-              className="px-2 py-1 rounded-lg text-[11px] font-semibold text-zinc-300 hover:bg-white/10 disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed"
-            >
-              {t("ui.disableAll")}
-            </button>
-          </div>
-          <div className="clear-both grid grid-cols-1 sm:grid-cols-2 gap-x-4">
-            {FEATURED_NETWORK_IDS.map((id) => {
-              const enabled = !disabledNetworks.includes(id)
-              const label = NETWORK_DISPLAY_NAMES[id] ?? id
-              const asset = networkAssetUrl(id)
-              return (
-                <div key={id} className="flex items-center justify-between gap-2 py-1">
-                  <span
-                    onClick={() => setNetworkEnabled(id, !enabled)}
-                    className="flex items-center gap-2 min-w-0 flex-1 cursor-pointer"
-                  >
-                    {asset ? (
-                      // eslint-disable-next-line @next/next/no-img-element -- local SVG asset
-                      <img
-                        src={asset}
-                        alt=""
-                        loading="lazy"
-                        className={`h-4 w-8 shrink-0 object-contain ${WHITE_WHEN_BARE.has(id) ? "brightness-0 invert" : ""}`}
-                      />
-                    ) : null}
-                    <span className="text-xs text-zinc-300 truncate">{label}</span>
-                  </span>
-                  <Toggle
-                    value={enabled}
-                    onChange={(v) => setNetworkEnabled(id, v)}
-                    label={label}
-                  />
-                </div>
-              )
-            })}
-          </div>
-          <div
-            data-testid="tmdb-fallback-toggle"
-            className="flex items-center justify-between gap-2 py-1 border-t border-white/10 mt-1 pt-2"
-          >
-            <span
-              onClick={() => setOtherNetworksEnabled(!otherNetworksEnabled)}
-              className="flex items-center gap-2 min-w-0 flex-1 cursor-pointer"
-            >
-              {/* eslint-disable-next-line @next/next/no-img-element -- local SVG asset */}
-              <img
-                src={TMDB_LOGO_ASSET_URL}
-                alt=""
-                loading="lazy"
-                className="h-4 w-8 shrink-0 object-contain"
-              />
-              <span className="text-xs text-zinc-300 truncate">{tmdbFallbackLabel}</span>
-            </span>
-            <Toggle
-              value={otherNetworksEnabled}
-              onChange={setOtherNetworksEnabled}
-              label={tmdbFallbackLabel}
-            />
-          </div>
-          {otherNetworksMixed ? (
-            <p className="text-[11px] text-amber-300/90 leading-relaxed">
-              {t("ui.otherNetworksMixedHint")}
-            </p>
-          ) : null}
-        </fieldset>
-        <p className="text-[11px] text-zinc-400 leading-relaxed">{t("ui.tmdbFallbackHint")}</p>
-      </section>
-
+    <div data-testid="settings-tags-networks" className="mt-7">
+      <Group
+        title={t("ui.networkExclusionsTitle")}
+        note={<>{t("ui.networkExclusionsHint")} {t("ui.settingsBothFormats")}</>}
+        data-testid="network-group"
+        action={(
+          <button type="button" className={LINK_BUTTON} onClick={() => setAllNetworks(FEATURED_NETWORK_IDS, !allOn)}>
+            {t(allOn ? "ui.disableAll" : "ui.enableAll")}
+          </button>
+        )}
+      >
+        <LogoTiles
+          label={t("ui.networkExclusionsTitle")}
+          className="grid-cols-3 sm:grid-cols-4 md:grid-cols-6"
+          tiles={FEATURED_NETWORK_IDS.map((id) => {
+            const enabled = !disabledNetworks.includes(id)
+            const asset = networkAssetUrl(id)
+            return {
+              id,
+              name: NETWORK_DISPLAY_NAMES[id] ?? id,
+              on: enabled,
+              // eslint-disable-next-line @next/next/no-img-element -- local SVG asset
+              logo: asset && <img src={asset} alt="" loading="lazy" className={`h-8 w-16 object-contain ${WHITE_WHEN_BARE.has(id) ? "brightness-0 invert" : ""}`} />,
+              onPick: () => setNetworkEnabled(id, !enabled),
+            }
+          })}
+        />
+        <Row label={tmdbFallbackLabel} hint={t(otherNetworksMixed ? "ui.otherNetworksMixedHint" : "ui.tmdbFallbackHint")}>
+          <Toggle value={otherNetworksEnabled} onChange={setOtherNetworksEnabled} label={tmdbFallbackLabel} />
+        </Row>
+      </Group>
     </div>
   )
 }

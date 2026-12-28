@@ -2,11 +2,12 @@
 
 import { useCallback, useEffect, useId, useRef, useState } from "react"
 import { toast } from "sonner"
-import { Check, Eye, EyeOff, KeyRound, Loader2, ShieldCheck, Trash2 } from "lucide-react"
-import { RatingSourceIcon } from "@/components/RatingSourceIcon"
+import { Eye, EyeOff, Loader2, Trash2 } from "lucide-react"
 import { useT } from "@/lib/contexts/TranslationContext"
 import { usePSelector } from "@/lib/context"
 import { adminAuthHeaders } from "@/lib/admin-token"
+import { KeyLine } from "@/components/settings/KeyLine"
+import { Group, IconButton, LINK_BUTTON, Notice } from "@/components/settings/SettingsRows"
 import {
   DEVICE_KEY_KINDS,
   isPersonalDeviceKey,
@@ -46,24 +47,6 @@ function emptyValues(): Record<InstanceKeyKind, string> {
   return { tmdb: "", mdblist: "", tvdb: "", simkl: "", fanart: "", omdb: "" }
 }
 
-/**
- * Provider brand logo left of the key input (same row, non-interactive):
- * the brand SVG asset already shipped for ratings/space keys (local file,
- * 20px high, centered in a fixed 32px slot so every input lines up). `RatingSourceIcon` falls back
- * to a generic icon when an asset is missing, so no row can ever render a
- * broken image or an external fetch.
- */
-function ProviderLogo({ kind, label }: { kind: InstanceKeyKind; label: string }) {
-  return (
-    <span title={label} className="inline-flex w-8 items-center justify-center self-center shrink-0">
-      <RatingSourceIcon
-        id={kind}
-        className="h-5 w-auto max-w-full object-contain inline-block shrink-0"
-      />
-    </span>
-  )
-}
-
 function statusFrom(data: unknown): InstanceStatus | null {
   if (!data || typeof data !== "object") return null
   const d = data as Record<string, unknown>
@@ -97,8 +80,13 @@ function statusFrom(data: unknown): InstanceStatus | null {
  * `checkAdminToken`, fail-closed); 401 and the 503 storage failure each get
  * their own explicit state instead of a generic error.
  */
-export function ApiKeysSection({ multiUser }: { multiUser: boolean | null }) {
+export function ApiKeysSection({ multiUser, onSavedCount }: {
+  multiUser: boolean | null
+  onSavedCount?: (n: number) => void
+}) {
   const { t } = useT()
+  // The row whose field is open.
+  const [editing, setEditing] = useState<InstanceKeyKind | null>(null)
   const idBase = useId()
   const refreshInstanceKeyPresence = usePSelector((v) => v.refreshInstanceKeyPresence)
   const [status, setStatus] = useState<InstanceStatus | null>(null)
@@ -145,6 +133,10 @@ export function ApiKeysSection({ multiUser }: { multiUser: boolean | null }) {
     readBrowserProvenance()
     void loadStatus()
   }, [multiUser, readBrowserProvenance, loadStatus])
+
+  useEffect(() => {
+    if (status) onSavedCount?.(DEVICE_KEY_KINDS.filter((kind) => status[kind]).length)
+  }, [status, onSavedCount])
 
   const applyStatus = useCallback((data: unknown) => {
     const next = statusFrom(data)
@@ -201,6 +193,7 @@ export function ApiKeysSection({ multiUser }: { multiUser: boolean | null }) {
     setValues(emptyValues())
     setDirty(emptyBooleans())
     setShow(emptyBooleans())
+    setEditing(null)
     toast.success(t("ui.userKeysSaved"))
     void refreshInstanceKeyPresence()
     setBusy(false)
@@ -333,18 +326,7 @@ export function ApiKeysSection({ multiUser }: { multiUser: boolean | null }) {
   }
 
   if (multiUser === true) {
-    return (
-      <div
-        data-testid="instance-keys-multiuser-off"
-        className="bg-surface/50 border border-surface2/60 rounded-xl p-3.5 space-y-2 shadow-sm"
-      >
-        <span className="font-semibold text-zinc-200 flex items-center gap-1.5">
-          <KeyRound className="w-3.5 h-3.5 text-accent-orange" />
-          {t("ui.configureKeys")}
-        </span>
-        <p className="text-[11px] text-muted leading-relaxed">{t("ui.instanceKeysMultiUserOff")}</p>
-      </div>
-    )
+    return <Notice data-testid="instance-keys-multiuser-off">{t("ui.instanceKeysMultiUserOff")}</Notice>
   }
   if (multiUser === null) {
     return (
@@ -367,180 +349,90 @@ export function ApiKeysSection({ multiUser }: { multiUser: boolean | null }) {
         : t("ui.instanceKeysStorageUnavailable")
     : null
 
+  const saveRow = savableKinds.at(-1) ?? editing
   return (
-    <section
-      data-testid="instance-keys-section"
-      aria-label={t("ui.configureKeys")}
-      className="bg-surface/50 border border-surface2/60 rounded-xl p-3.5 space-y-2.5 shadow-sm"
-    >
-      <span className="font-semibold text-zinc-200 flex items-center gap-1.5">
-        <KeyRound className="w-3.5 h-3.5 text-accent-orange" />
-        {t("ui.configureKeys")}
-      </span>
-      <p className="text-[11px] text-muted leading-relaxed">{t("ui.instanceKeysDesc")}</p>
-      {storageLabel && (
-        <p data-testid="instance-keys-storage" className="text-[10px] text-zinc-400">
-          {storageLabel}
-        </p>
-      )}
-      {status && !status.writable && !saveBlocked && (
-        <p data-testid="instance-keys-storage-hint" className="text-[10px] text-amber-300/90 leading-relaxed">
+    <div role="group" data-testid="instance-keys-section" aria-label={t("ui.configureKeys")}>
+      {status && !status.writable && (
+        <Notice role={saveBlocked ? "alert" : undefined} data-testid={saveBlocked ? "instance-keys-save-error" : "instance-keys-storage-hint"}>
           {t("ui.instanceKeysNotWritableHint")}
-        </p>
+        </Notice>
       )}
-      {status && !status.decryptable && (
-        <p data-testid="instance-keys-decrypt-error" className="text-[10px] text-amber-300/90 leading-relaxed">
-          {t("ui.instanceKeysDecryptError")}
-        </p>
-      )}
-      {unauthorized && (
-        <p data-testid="instance-keys-unauthorized" role="alert" className="text-[10px] text-amber-300/90 leading-relaxed">
-          {t("ui.instanceKeysAuthHint")}
-        </p>
-      )}
-      {saveBlocked && (
-        <p data-testid="instance-keys-save-error" role="alert" className="text-[10px] text-red-300 leading-relaxed">
-          {t("ui.instanceKeysNotWritableHint")}
-        </p>
-      )}
-
-      {DEVICE_KEY_KINDS.map((kind) => {
-        const serverHas = status?.[kind] === true
-        const browserHas = browserKeys[kind]
-        const source = serverHas
-          ? t("ui.instanceKeysSourceServer")
-          : browserHas
-            ? t("ui.instanceKeysSourceBrowser")
-            : t("ui.instanceKeysSourceNone")
-        const rowBusy = busy || clearingKind === kind || verifyingKind === kind || revealingKind === kind
-        // Honest masked state: a stored key with an empty draft. No value is
-        // read (or present in the DOM) until the explicit reveal.
-        const masked = serverHas && !values[kind].trim() && !dirty[kind]
-        // Reveal requires admin/PIN (unknown until the request), a readable
-        // store and a decryptable bundle: otherwise the button stays disabled
-        // instead of promising a value the server cannot return.
-        const canReveal = masked
-          && status?.writable === true
-          && status?.decryptable !== false
-          && !unauthorized
-          && revealingKind === null
-        const showTitle = masked
-          ? t("ui.instanceKeysReveal")
-          : show[kind]
-            ? t("ui.hideKey")
-            : t("ui.showKey")
-        return (
-          <div key={kind}>
-            <div className="flex items-center justify-between mb-1">
-              <label htmlFor={`${idBase}-${kind}-key`} className="text-[10px] text-muted uppercase tracking-wide">
-                {KIND_LABELS[kind]}
-              </label>
-              <span
-                data-testid={`instance-key-source-${kind}`}
-                data-source={serverHas ? "server" : browserHas ? "browser" : "none"}
-                className={`text-[10px] font-medium ${serverHas ? "text-emerald-400" : browserHas ? "text-zinc-300" : "text-zinc-500"}`}
-              >
-                {source}
-              </span>
-            </div>
-            <div className="flex flex-nowrap gap-2">
-              <ProviderLogo kind={kind} label={KIND_LABELS[kind]} />
-              <input
-                id={`${idBase}-${kind}-key`}
-                type={show[kind] && !masked ? "text" : "password"}
-                autoComplete="off"
-                value={values[kind]}
-                onChange={(e) => {
-                  const v = e.target.value
-                  setValues((prev) => ({ ...prev, [kind]: v }))
-                  setDirty((prev) => ({ ...prev, [kind]: true }))
-                }}
-                placeholder={masked ? t("ui.instanceKeysMasked") : t("ui.instanceKeysPlaceholder")}
-                dir="ltr"
-                className="flex-1 min-w-0 w-0 font-mono text-xs py-1.5 px-3 rounded-lg bg-black/40 border border-white/10 text-white placeholder-zinc-600 focus:outline-none focus:border-accent-orange/50"
-              />
-              <button
-                type="button"
-                disabled={!values[kind].trim() || verifyingKind !== null}
-                onClick={() => void testKey(kind)}
-                title={t("ui.verifyKey")}
-                aria-label={`${t("ui.verifyKey")} ${KIND_LABELS[kind]}`}
-                className="w-9 h-9 shrink-0 flex items-center justify-center rounded-lg bg-surface2 hover:bg-zinc-700 text-zinc-400 hover:text-emerald-300 transition disabled:opacity-30 disabled:pointer-events-none cursor-pointer"
-              >
-                {verifyingKind === kind
-                  ? <Loader2 className="w-4 h-4 animate-spin" />
-                  : verifiedKind === kind
-                    ? <Check className="w-4 h-4 text-emerald-400" />
-                    : <ShieldCheck className="w-4 h-4" />}
-              </button>
-              <button
-                type="button"
-                disabled={rowBusy || (masked && !canReveal)}
-                onClick={() => {
-                  if (masked) {
-                    if (canReveal) void revealKey(kind)
-                    return
-                  }
-                  setShow((prev) => ({ ...prev, [kind]: !prev[kind] }))
-                }}
-                title={showTitle}
-                aria-label={showTitle}
-                className="w-9 h-9 shrink-0 flex items-center justify-center rounded-lg bg-surface2 hover:bg-zinc-700 text-zinc-400 hover:text-zinc-200 transition disabled:opacity-30 disabled:pointer-events-none cursor-pointer"
-              >
-                {revealingKind === kind
-                  ? <Loader2 className="w-4 h-4 animate-spin" />
-                  : show[kind] && !masked
-                    ? <EyeOff className="w-4 h-4" />
-                    : <Eye className="w-4 h-4" />}
-              </button>
-              <button
-                type="button"
-                disabled={!serverHas || rowBusy}
-                onClick={() => void clearKey(kind)}
-                title={t("ui.remove")}
-                aria-label={`${t("ui.remove")} ${KIND_LABELS[kind]}`}
-                className="w-9 h-9 shrink-0 flex items-center justify-center rounded-lg bg-surface2 hover:bg-zinc-700 text-zinc-400 hover:text-red-300 transition disabled:opacity-30 disabled:pointer-events-none cursor-pointer"
-              >
-                {clearingKind === kind ? <Loader2 className="w-4 h-4 animate-spin" /> : <Trash2 className="w-4 h-4" />}
-              </button>
-            </div>
-          </div>
-        )
-      })}
-
-      {/* Scope of the local Save: these keys are saved by the button below,
-          independently from the global settings Save in the dialog footer. */}
-      <div
-        data-testid="instance-keys-save-scope"
-        className="pt-2 border-t border-white/[0.06] space-y-1"
-      >
-        <p className="text-[10px] font-semibold uppercase tracking-wide text-zinc-300">
-          {t("ui.configureKeys")}
-        </p>
-        <p className="text-[10px] text-zinc-500 leading-relaxed">{t("ui.rankingSourceKeysNote")}</p>
-      </div>
-      <div className="flex flex-col sm:flex-row gap-2 pt-1">
-        {anyBrowser && (
-          <button
-            type="button"
-            data-testid="instance-keys-import-browser"
-            disabled={busy}
-            onClick={importFromBrowser}
-            className="min-h-[36px] px-3 rounded-lg text-[11px] font-semibold bg-white/10 hover:bg-white/20 text-zinc-100 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer touch-manipulation"
-          >
-            {t("ui.instanceKeysImportBrowser")}
-          </button>
-        )}
-        <button
-          type="button"
-          data-testid="instance-keys-save"
-          disabled={busy || savableKinds.length === 0}
-          onClick={() => void save()}
-          className="flex-1 min-h-[36px] px-3 rounded-lg text-[11px] font-semibold bg-amber-500 text-black hover:bg-amber-400 disabled:opacity-30 disabled:pointer-events-none cursor-pointer"
-        >
-          {busy ? t("ui.saving") : t("ui.save")}
+      {status?.writable && saveBlocked && <Notice role="alert" data-testid="instance-keys-save-error">{t("ui.instanceKeysNotWritableHint")}</Notice>}
+      {status && !status.decryptable && <Notice data-testid="instance-keys-decrypt-error">{t("ui.instanceKeysDecryptError")}</Notice>}
+      {unauthorized && <Notice role="alert" data-testid="instance-keys-unauthorized">{t("ui.instanceKeysAuthHint")}</Notice>}
+      <Group note={<>{t("ui.settingsKeysHint")}{storageLabel && <span data-testid="instance-keys-storage" className="block">{storageLabel}</span>}</>}>
+        {DEVICE_KEY_KINDS.map((kind) => {
+          const saved = status?.[kind] === true
+          const masked = saved && !values[kind].trim() && !dirty[kind]
+          const open = editing === kind || dirty[kind]
+          const rowBusy = busy || verifyingKind === kind || revealingKind === kind
+          return (
+            <KeyLine
+              key={kind}
+              kind={kind}
+              label={KIND_LABELS[kind]}
+              inputId={`${idBase}-${kind}-key`}
+              saved={saved}
+              state={!saved && browserKeys[kind] ? t("ui.instanceKeysSourceBrowser") : undefined}
+              open={open}
+              onOpen={() => setEditing(kind)}
+              onCancel={() => {
+                setEditing(null)
+                setValues((prev) => ({ ...prev, [kind]: "" }))
+                setDirty((prev) => ({ ...prev, [kind]: false }))
+                setShow((prev) => ({ ...prev, [kind]: false }))
+              }}
+              actions={
+                <>
+                  {(saved || open) && (
+                    <IconButton
+                      label={`${t(masked ? "ui.instanceKeysReveal" : show[kind] ? "ui.hideKey" : "ui.showKey")} ${KIND_LABELS[kind]}`}
+                      busy={revealingKind === kind}
+                      // Never offer a value the server cannot return.
+                      disabled={rowBusy || (masked && (status?.writable !== true || !status.decryptable || unauthorized || revealingKind !== null))}
+                      onClick={() => {
+                        if (masked) void revealKey(kind)
+                        else setShow((prev) => ({ ...prev, [kind]: !prev[kind] }))
+                      }}
+                    >
+                      {show[kind] && !masked ? <EyeOff /> : <Eye />}
+                    </IconButton>
+                  )}
+                  {saved && (
+                    <IconButton
+                      label={`${t("ui.remove")} ${KIND_LABELS[kind]}`}
+                      busy={clearingKind === kind}
+                      disabled={rowBusy}
+                      onClick={() => void clearKey(kind)}
+                    >
+                      <Trash2 />
+                    </IconButton>
+                  )}
+                </>
+              }
+              value={values[kind]}
+              shown={show[kind]}
+              placeholder={t("ui.instanceKeysPlaceholder")}
+              onChange={(v) => {
+                setEditing(kind)
+                setValues((prev) => ({ ...prev, [kind]: v }))
+                setDirty((prev) => ({ ...prev, [kind]: v.trim().length > 0 }))
+              }}
+              onVerify={() => void testKey(kind)}
+              verifying={verifyingKind === kind}
+              verified={verifiedKind === kind}
+              save={saveRow === kind
+                ? { busy, disabled: busy || savableKinds.length === 0, onSave: () => void save(), testId: "instance-keys-save" }
+                : undefined}
+            />
+          )
+        })}
+      </Group>
+      {anyBrowser && (
+        <button type="button" data-testid="instance-keys-import-browser" className={LINK_BUTTON} disabled={busy} onClick={importFromBrowser}>
+          {t("ui.instanceKeysImportBrowser")}
         </button>
-      </div>
-    </section>
+      )}
+    </div>
   )
 }

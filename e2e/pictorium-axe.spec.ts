@@ -180,7 +180,7 @@ test("Editor — no serious or critical axe violations", async ({ page }, testIn
   await expect(page.getByText(/Avatar/i).first()).toBeVisible({ timeout: 20_000 })
   await page.getByText(/Avatar/i).first().click()
 
-  await expect(page.getByRole("heading", { name: "Anteprima" })).toBeVisible({ timeout: 20_000 })
+  await expect(page.getByTestId("editor-shell")).toBeVisible({ timeout: 20_000 })
   await settle(page)
 
   const results = await runAxe(page, testInfo, "editor")

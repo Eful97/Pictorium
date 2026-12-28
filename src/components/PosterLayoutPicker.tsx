@@ -7,7 +7,7 @@ import { SCENE_LAYOUTS, isPosterLayout, isPosterOtherLayout, type PosterLayout, 
 import { SceneLayoutNote } from "@/components/SceneLayoutNote"
 
 type Choice = "standard" | "fresh" | "card" | (typeof SCENE_LAYOUTS)[number]
-const CHOICES: readonly Choice[] = ["standard", "fresh", "card", ...SCENE_LAYOUTS]
+export const LAYOUT_CHOICES: readonly Choice[] = ["standard", "fresh", "card", ...SCENE_LAYOUTS]
 
 const LABELS: Record<Choice, string> = {
   standard: "ui.posterLayoutStandard",
@@ -24,17 +24,17 @@ const LABELS: Record<Choice, string> = {
   vinile: "ui.posterLayoutVinile",
 }
 
-const CARD_SKINS = ["provider-glass", "nuvio", "stremio"] as const satisfies readonly CardSkin[]
-const SKIN_LABELS: Record<CardSkin, string> = {
+export const CARD_SKINS = ["provider-glass", "nuvio", "stremio"] as const satisfies readonly CardSkin[]
+export const SKIN_LABELS: Record<CardSkin, string> = {
   "provider-glass": "ui.posterLayoutSkinProvider",
   nuvio: "ui.posterLayoutSkinBlack",
   stremio: "ui.posterLayoutSkinViolet",
 }
-const SKIN_BG: Record<CardSkin, string> = { "provider-glass": "#4b7fa8", nuvio: "#050505", stremio: "#4c3a9e" }
+export const SKIN_BG: Record<CardSkin, string> = { "provider-glass": "#4b7fa8", nuvio: "#050505", stremio: "#4c3a9e" }
 
-const choiceOf = (l: PosterLayout): Choice => (isCardSkin(l) ? "card" : l)
+export const layoutChoiceOf = (l: PosterLayout): Choice => (isCardSkin(l) ? "card" : l)
 /** Translation key of a layout name (the Card skins share one). */
-export const layoutLabelKey = (l: PosterLayout): string => LABELS[choiceOf(l)]
+export const layoutLabelKey = (l: PosterLayout): string => LABELS[layoutChoiceOf(l)]
 
 const ART = "#7c8ba1"
 const num = (x: number, y: number, size: number, fill = "#fff", s = "1") => (
@@ -71,15 +71,15 @@ function miniBody(choice: Choice, skin: CardSkin): ReactNode {
   }
 }
 
-function LayoutMini({ choice, skin }: { choice: Choice; skin: CardSkin }) {
+export function LayoutMini({ choice, skin, className = "h-[72px] w-12" }: { choice: Choice; skin: CardSkin; className?: string }) {
   return (
-    <svg aria-hidden="true" viewBox="0 0 48 72" className="block h-[72px] w-12 mx-auto rounded-md overflow-hidden">
+    <svg aria-hidden="true" viewBox="0 0 48 72" style={{ direction: "ltr" }} className={`block mx-auto rounded-md overflow-hidden ${className}`}>
       {miniBody(choice, skin)}
     </svg>
   )
 }
 
-const optionClass = (checked: boolean) =>
+const optionClass = (checked: boolean, large?: boolean) => large ? `ed-tile ${checked ? "is-on" : ""}` :
   `flex flex-col items-center gap-1 p-1.5 rounded-lg transition duration-150 cursor-pointer min-w-0 ${
     checked ? "bg-white/20 text-white shadow-sm ring-1 ring-white/30" : "bg-white/5 text-muted hover:bg-white/10 hover:text-zinc-200"
   }`
@@ -91,8 +91,9 @@ export interface LayoutPair { layout: PosterLayout; others: PosterOtherLayout }
  * chart position, or all the others (fallback). Card only exists for ranked
  * titles, so the fallback list does not offer it.
  * `perTitle`: no buttons, the pick covers the title with and without a rank.
+ * `large`: the drawings fill the columns, as in the new title editor.
  */
-export function PosterLayoutPicker({ layout: rawLayout, others: rawOthers, onChange, target: shownTarget, onTarget, perTitle, fallbackOnly }: {
+export function PosterLayoutPicker({ layout: rawLayout, others: rawOthers, onChange, target: shownTarget, onTarget, perTitle, fallbackOnly, large }: {
   layout: string | null | undefined
   others: string | null | undefined
   onChange: (next: LayoutPair) => void
@@ -103,6 +104,7 @@ export function PosterLayoutPicker({ layout: rawLayout, others: rawOthers, onCha
   perTitle?: boolean
   /** No title shows a rank: only the fallback layout matters, so no buttons either. */
   fallbackOnly?: boolean
+  large?: boolean
 }) {
   const { t } = useT()
   const layout: PosterLayout = isPosterLayout(rawLayout) ? rawLayout : "standard"
@@ -111,7 +113,7 @@ export function PosterLayoutPicker({ layout: rawLayout, others: rawOthers, onCha
   const [lastSkin, setLastSkin] = useState<CardSkin>("provider-glass")
   const skin = isCardSkin(layout) ? layout : lastSkin
   const target = fallbackOnly ? "others" : shownTarget ?? tab
-  const value: Choice = choiceOf(target === "others" ? others : layout)
+  const value: Choice = layoutChoiceOf(target === "others" ? others : layout)
 
   const goTo = (next: "ranked" | "others") => { setTab(next); onTarget?.(next) }
   const pickSkin = (s: CardSkin) => {
@@ -131,7 +133,7 @@ export function PosterLayoutPicker({ layout: rawLayout, others: rawOthers, onCha
       {!perTitle && !fallbackOnly && (
         <div className="grid grid-cols-2 gap-2" role="group" aria-label={t("ui.layoutSection")}>
           {(["ranked", "others"] as const).map((k) => {
-            const current = choiceOf(k === "ranked" ? layout : others)
+            const current = layoutChoiceOf(k === "ranked" ? layout : others)
             return (
               <button
                 key={k}
@@ -150,10 +152,10 @@ export function PosterLayoutPicker({ layout: rawLayout, others: rawOthers, onCha
           })}
         </div>
       )}
-      <div className="grid grid-cols-3 gap-1.5" role="radiogroup" aria-label={t("ui.layoutSection")} data-testid="layout-grid">
-        {(target === "others" ? CHOICES.filter((c) => c !== "card") : CHOICES).map((c) => (
-          <button key={c} type="button" role="radio" aria-checked={value === c} data-testid={`layout-option-${c}`} onClick={() => pick(c)} className={optionClass(value === c)}>
-            <LayoutMini choice={c} skin={skin} />
+      <div className={large ? "ed-tiles" : "grid grid-cols-3 gap-1.5"} role="radiogroup" aria-label={t("ui.layoutSection")} data-testid="layout-grid">
+        {(target === "others" ? LAYOUT_CHOICES.filter((c) => c !== "card") : LAYOUT_CHOICES).map((c) => (
+          <button key={c} type="button" role="radio" aria-checked={value === c} data-testid={`layout-option-${c}`} onClick={() => pick(c)} className={optionClass(value === c, large)}>
+            <LayoutMini choice={c} skin={skin} className={large ? "w-full h-auto" : undefined} />
             <span className="text-[11px] font-semibold leading-tight truncate max-w-full">{t(LABELS[c])}</span>
             {c === "card" && <span className="text-[10px] leading-tight text-center text-zinc-400">{t("ui.layoutRankedOnly")}</span>}
           </button>

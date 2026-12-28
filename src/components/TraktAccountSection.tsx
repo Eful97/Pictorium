@@ -2,9 +2,9 @@
 
 import { useCallback, useEffect, useRef, useState } from "react"
 import { toast } from "sonner"
-import { Loader2 } from "lucide-react"
 import { RatingSourceIcon } from "@/components/RatingSourceIcon"
 import { useT } from "@/lib/contexts/TranslationContext"
+import { DANGER_LINK, Group, Notice, PRIMARY_BUTTON, Row, SOFT_BUTTON } from "@/components/settings/SettingsRows"
 import {
   currentPathUuid,
   fetchWithUserAuthRetry,
@@ -295,87 +295,33 @@ export function TraktAccountSection({ active = true, onRequestExternalAction }: 
   const showUnavailable = status === "unavailable" && !loading
 
   return (
-    <div className="bg-surface/50 border border-surface2/60 rounded-xl p-3.5 space-y-2.5 shadow-sm">
-      <span className="font-semibold text-zinc-200 flex items-center gap-1.5">
-        {t("ui.traktTitle")}
-      </span>
-      <p className="text-[11px] text-muted leading-relaxed">{t("ui.traktDesc")}</p>
-      <p className="text-[10px] text-muted leading-relaxed">{t("ui.traktPrivacyHint")}</p>
-      {(unauthorized || !hasCredential) && (
-        <p className="text-[10px] text-amber-300/90">{t("ui.traktLockedHint")}</p>
-      )}
-      {loading && status === null && !fetchFailed ? (
-        <p role="status" className="text-[11px] text-zinc-400 flex items-center gap-1.5">
-          <Loader2 className="w-3.5 h-3.5 animate-spin" />
-          {t("ui.loading")}
-        </p>
-      ) : null}
-      {status ? (
-        <p role="status" className="text-[11px] flex items-center gap-1.5">
-          <span
-            className={`font-medium ${
-              status === "connected"
-                ? "text-emerald-400"
-                : status === "unavailable"
-                  ? "text-amber-400"
-                  : "text-zinc-500"
-            }`}
-          >
-            {status === "connected"
-              ? t("ui.traktConnected")
-              : status === "unavailable"
-                ? t("ui.traktUnavailable")
-                : t("ui.traktDisconnected")}
+    <Group title={t("ui.traktTitle")}>
+      {(unauthorized || !hasCredential) && <Notice>{t("ui.traktLockedHint")}</Notice>}
+      {(showRetry || showUnavailable) && <Notice role="alert">{t("ui.traktUnavailable")}</Notice>}
+      {configured === false && <Notice role="note">{t("ui.traktNotConfigured")}</Notice>}
+      <Row
+        media={<RatingSourceIcon id="trakt" className="h-7 w-auto max-w-10 shrink-0 object-contain" />}
+        label={
+          <span role="status">
+            {status === "connected" ? t("ui.traktConnected") : status === "disconnected" ? t("ui.traktDisconnected") : loading ? t("ui.loading") : t("ui.traktTitle")}
           </span>
-        </p>
-      ) : null}
-      {(showRetry || showUnavailable) && (
-        <div className="space-y-2">
-          <p role="alert" className="text-[11px] text-amber-300/90 leading-relaxed">
-            {t("ui.traktUnavailable")}
-          </p>
-          <button
-            type="button"
-            disabled={loading || busy}
-            onClick={() => void refresh(uuid)}
-            className="w-full py-1.5 rounded-lg text-[11px] font-semibold bg-white/[0.06] hover:bg-white/[0.1] disabled:opacity-40 text-zinc-200 transition cursor-pointer disabled:cursor-not-allowed"
-          >
-            {loading ? t("ui.loading") : t("ui.retry")}
+        }
+        hint={<>{t("ui.traktDesc")}<span className="mt-1.5 block">{t("ui.traktPrivacyHint")}</span></>}
+      >
+        {(showRetry || showUnavailable) && (
+          <button type="button" className={SOFT_BUTTON} disabled={loading || busy} onClick={() => void refresh(uuid)}>{t("ui.retry")}</button>
+        )}
+        {status === "connected" && (
+          <button type="button" className={DANGER_LINK} disabled={busy || !hasCredential} onClick={() => void disconnect()}>
+            {t(busy ? "ui.saving" : "ui.traktDisconnect")}
           </button>
-        </div>
-      )}
-      {configured === false && (
-        <p role="note" className="text-[10px] text-zinc-400 leading-relaxed">
-          {t("ui.traktNotConfigured")}
-        </p>
-      )}
-      {status === "connected" ? (
-        <button
-          type="button"
-          disabled={busy || !hasCredential}
-          onClick={() => void disconnect()}
-          aria-label={t("ui.traktDisconnect")}
-          className="w-full py-1.5 rounded-lg text-[11px] font-semibold bg-white/[0.06] hover:bg-white/[0.1] disabled:opacity-40 text-zinc-200 transition cursor-pointer disabled:cursor-not-allowed flex items-center justify-center gap-1.5"
-        >
-          {busy && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
-          {busy ? t("ui.saving") : t("ui.traktDisconnect")}
-        </button>
-      ) : status === "disconnected" ? (
-        <button
-          type="button"
-          disabled={busy || configured === false || !hasCredential}
-          onClick={() => void connect()}
-          aria-label={t("ui.traktConnect")}
-          className="w-full py-1.5 rounded-lg text-[11px] font-semibold bg-amber-500 text-black hover:bg-amber-400 disabled:opacity-30 disabled:pointer-events-none cursor-pointer flex items-center justify-center gap-1.5"
-        >
-          {busy ? (
-            <Loader2 className="w-3.5 h-3.5 animate-spin" />
-          ) : (
-            <RatingSourceIcon id="trakt" className="h-4 w-auto max-w-8 object-contain inline-block shrink-0" />
-          )}
-          {busy ? t("ui.saving") : t("ui.traktConnect")}
-        </button>
-      ) : null}
-    </div>
+        )}
+        {status === "disconnected" && (
+          <button type="button" className={PRIMARY_BUTTON} disabled={busy || configured === false || !hasCredential} onClick={() => void connect()}>
+            {t(busy ? "ui.saving" : "ui.traktConnect")}
+          </button>
+        )}
+      </Row>
+    </Group>
   )
 }

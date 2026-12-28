@@ -2,7 +2,8 @@ import { describe, it, expect, vi } from "vitest"
 import { render, screen } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { Modal } from "@/components/ui/Modal"
-import { SliderRow } from "@/components/SliderRow"
+import { SliderField } from "@/components/settings/SliderField"
+import { renderWithCtx } from "@/__tests__/test-utils"
 
 describe("Modal", () => {
   it("focuses the first focusable element and traps Tab", async () => {
@@ -48,30 +49,14 @@ describe("Modal", () => {
   })
 })
 
-describe("SliderRow reset button", () => {
-  it("calls onDoubleClick via the accessible reset button", async () => {
+describe("SliderField reset button", () => {
+  it("calls onReset via the accessible reset button", async () => {
     const user = userEvent.setup()
-    const onDoubleClick = vi.fn()
-    render(
-      <SliderRow
-        icon={<span>⚙</span>}
-        label="Scale"
-        value={50}
-        min={0}
-        max={100}
-        boundsMin={0}
-        boundsMax={100}
-        onChange={() => {}}
-        onDoubleClick={onDoubleClick}
-        editingValue={null}
-        editText=""
-        setEditingValue={() => {}}
-        setEditText={() => {}}
-        editingKey="scale"
-        suffix="%"
-      />,
+    const onReset = vi.fn()
+    renderWithCtx(
+      <SliderField label="Scale" value={50} min={0} max={100} boundsMin={0} boundsMax={100} unit="%" onChange={() => {}} onReset={onReset} />,
     )
-    await user.click(screen.getByRole("button", { name: "Reset Scale" }))
-    expect(onDoubleClick).toHaveBeenCalledTimes(1)
+    await user.click(screen.getByRole("button", { name: "ui.reset: Scale" }))
+    expect(onReset).toHaveBeenCalledTimes(1)
   })
 })

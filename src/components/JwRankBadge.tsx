@@ -4,7 +4,8 @@ import { useEffect, useState } from "react"
 import { ArrowDown, ArrowUp, Minus, TrendingUp, Trophy } from "lucide-react"
 import { useT } from "@/lib/contexts/TranslationContext"
 import { usePSelector } from "@/lib/context"
-import { getRegionDef } from "@/lib/regions"
+import { moveKeysToHeaders } from "@/lib/http"
+import { getRegionDef, regionName } from "@/lib/regions"
 import { resolveRankingSource, streamingRankingCatalogName } from "@/lib/ranking-source"
 
 interface Props {
@@ -41,7 +42,7 @@ function TrendMark({ info }: { info: RankTrend | null }) {
 }
 
 export function JwRankBadge({ tmdbId, type, regionCode = "IT", userId }: Props) {
-  const { t } = useT()
+  const { t, lang } = useT()
   const [rank, setRank] = useState<number | null | undefined>(undefined)
   const [unavailable, setUnavailable] = useState(false)
   const [top, setTop] = useState(20)
@@ -96,7 +97,9 @@ export function JwRankBadge({ tmdbId, type, regionCode = "IT", userId }: Props) 
     if (mdblistApiKey) keyParams.set("mdblist_key", mdblistApiKey)
     if (tvdbApiKey) keyParams.set("tvdb_key", tvdbApiKey)
     const credentials = keyParams.size ? `&${keyParams}` : ""
-    fetch(`/api/trending/rank?type=${type}&id=${tmdbId}&first=20&region=${encodeURIComponent(region.code)}${userParam}${configParam}${credentials}`, { cache: "no-store" })
+    // Keys travel as headers, never in the URL (access logs).
+    const sent = moveKeysToHeaders(`/api/trending/rank?type=${type}&id=${tmdbId}&first=20&region=${encodeURIComponent(region.code)}${userParam}${configParam}${credentials}`, undefined)
+    fetch(sent.path, { cache: "no-store", headers: sent.headers })
       .then((r) => r.json().then((data) => ({ ok: r.ok, data })))
       .then(({ ok, data }) => {
         if (!active) return
@@ -160,7 +163,7 @@ export function JwRankBadge({ tmdbId, type, regionCode = "IT", userId }: Props) 
         isTop3 ? "bg-amber-500/15 text-amber-300 border-amber-500/30" : "bg-white/[0.06] text-zinc-200 border-white/10"
       }`}
       title={
-        t("ui.rankTitle", { rank, country: region.label }) +
+        t("ui.rankTitle", { rank, country: regionName(region, lang, t("ui.regionGlobal")) }) +
         (trend?.daysInTop10 !== undefined && trend.topRank !== undefined
           ? ` — ${t("ui.rankTrendDetail", { days: trend.daysInTop10, peak: trend.topRank })}`
           : "")

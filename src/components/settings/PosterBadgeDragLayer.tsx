@@ -59,6 +59,7 @@ import { handleTestId, normalizeTargets, sameTarget, targetKey, type BadgeDragTa
 export type { BadgeDragTargetLevel } from "@/components/settings/drag-layer/targets"
 import { badgeTargetLabel } from "@/components/settings/drag-layer/labels"
 import { BadgeFrameRect } from "@/components/settings/drag-layer/BadgeFrameRect"
+import type { PaintedPart } from "@/components/settings/usePaintedPlacement"
 import { FrameModeToggle } from "@/components/settings/drag-layer/FrameModeToggle"
 import { ConfirmDialog } from "@/components/ConfirmDialog"
 
@@ -162,6 +163,30 @@ import { ConfirmDialog } from "@/components/ConfirmDialog"
  * handles work in Standard, Fresh and Card.
  */
 
+/** The layer on the small poster of the settings window: one part at a time, the one whose page is open. */
+export interface PosterStage {
+  /** Part of the open page (null = the page is about something else). */
+  readonly family: BadgeDragFamily | null
+  /** A part was touched; "image" = the picture, "layout" = a layout that reports no parts. */
+  readonly onPick: (part: BadgeDragFamily | "image" | "layout") => void
+  /** Episode thumbnail: the votes are the only part that moves, the filler banner opens its page. */
+  readonly thumbnail?: boolean
+  /** Told which layout the poster shows and which frame holds the part of the open page. */
+  readonly onPainted?: (painted: PaintedPart) => void
+  /** Told once, when the layer first has boxes to show. */
+  readonly onReady?: () => void
+}
+/** The ranking ribbon is glued to a corner and the renderer reports no box for it: its size, in poster px. */
+const RIBBON_TOUCH = { w: 105, h: 173 }
+/** Invisible until pointed at; the part of the open page keeps a white outline. Fingers get a wider target. */
+function stageBoxClass(selected: boolean): string {
+  return `absolute pointer-events-auto cursor-pointer select-none rounded-[3px] border-2 before:absolute before:content-[''] pointer-coarse:before:-inset-1.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-orange ${
+    selected
+      ? "z-10 border-white shadow-[0_0_0_1px_rgba(0,0,0,0.35)]"
+      : "border-transparent hover:border-white/70"
+  }`
+}
+
 export function PosterBadgeDragLayer({
   previewUrl,
   shape,
@@ -172,6 +197,8 @@ export function PosterBadgeDragLayer({
   adapter,
   modeSlot,
   onLocked,
+  onPainted: onPaintedHere,
+  stage,
   "data-testid": testId,
 }: {
   /** Exact URL of the poster currently displayed (already debounced). */
@@ -205,6 +232,9 @@ export function PosterBadgeDragLayer({
   modeSlot?: HTMLElement | null
   /** Told when the painted layout cannot be edited, so the host hides its tools. */
   onLocked?: (locked: boolean) => void
+  /** What the server painted, for a surface without a `stage`. */
+  onPainted?: PosterStage["onPainted"]
+  stage?: PosterStage
   "data-testid"?: string
 }) {
   const { t } = useT()
@@ -229,7 +259,7 @@ export function PosterBadgeDragLayer({
   const pressRef = useRef(false)
   const [drag, setDrag] = useState<DragState | null>(null)
   const [resize, setResize] = useState<ResizeState | null>(null)
-  const [selected, setSelected] = useState<readonly DragTarget[]>([])
+  const [selectedHere, setSelected] = useState<readonly DragTarget[]>([])
   // Cornice selezionata (una sola): a riposo quasi trasparente; hover la colora;
   // clic/tocco la seleziona e solo allora compaiono angoli e reset.
   const [frameSel, setFrameSel] = useState<FrameFamily | null>(null)
@@ -260,9 +290,25 @@ export function PosterBadgeDragLayer({
   if (geometry) lastGeometryRef.current = geometry
   // While the next render lands, the previous boxes are still the last
   // authority we have: they only draw handles, they never drive values.
-  const shown = geometry ?? lastGeometryRef.current
+  const reported = geometry ?? lastGeometryRef.current
+  const ribbonOnly = stage !== undefined && reported?.kind === "rank" && reported.locked !== true && !reported.boxes.rank && reported.framed?.rank !== true
+  const ribbonRight = /[?&]side=right(?:&|$)/.test(previewUrl)
+  const shown = useMemo(
+    () => (ribbonOnly && reported
+      ? { ...reported, boxes: { ...reported.boxes, rank: { left: ribbonRight ? reported.canvasW - RIBBON_TOUCH.w : 0, top: 0, ...RIBBON_TOUCH } } }
+      : reported),
+    [reported, ribbonOnly, ribbonRight],
+  )
   const locked = shown?.locked === true
   useEffect(() => { onLocked?.(locked) }, [locked, onLocked])
+  const onReady = stage?.onReady
+  const hasBoxes = enabled && shown !== null
+  const readyToldRef = useRef(false)
+  useEffect(() => {
+    if (!hasBoxes || readyToldRef.current) return
+    readyToldRef.current = true
+    onReady?.()
+  }, [hasBoxes, onReady])
   /**
    * FROZEN network (follow OFF + absolute coords): the renderer composes the
    * absolute box verbatim in Standard and Fresh and applies NO relative offset
@@ -273,6 +319,13 @@ export function PosterBadgeDragLayer({
    * handle at all and can never be written by a gesture.
    */
   const networkHandleLocked = shown?.fixedX.network === true
+  const stageFamily = stage?.family ?? null
+  // On the stage the open page decides the selection.
+  const stageSelected = useMemo<readonly DragTarget[]>(
+    () => (stageFamily ? [{ kind: "family", family: stageFamily }] : []),
+    [stageFamily],
+  )
+  const selected = stage ? stageSelected : selectedHere
 
   // Title-logo UI cap and scale basis of the ACTIVE layout: Standard keeps the
   // historic 100 (canvas basis), Fresh and Card open 200 (their renderer
@@ -325,7 +378,7 @@ export function PosterBadgeDragLayer({
     if (hasFrame) setModeChoice(null)
   }
   const framesAdvanced = modeSlot === undefined || (modeChoice ?? (hasFrame ? "advanced" : "simple")) === "advanced"
-  const frameSurface = frameCapable && (thumbSurface || framesAdvanced)
+  const frameSurface = frameCapable && (thumbSurface || framesAdvanced) && !stage
   const [confirmSimple, setConfirmSimple] = useState(false)
   const toggleFrameMode = () => {
     if (!framesAdvanced) {
@@ -467,6 +520,11 @@ export function PosterBadgeDragLayer({
     // eslint-disable-next-line react-hooks/exhaustive-deps -- framedFlags è ricreato a ogni render: dipende dai suoi valori
     [framedNetwork, framedQuality, framedSeparate, framedLogo, framedFlags.rank, framedFlags.extra, framedFlags.genre],
   )
+  /** On the small poster a part only opens its page: moving is for the enlarged editor. */
+  const touchOnly = stage !== undefined
+  const onPainted = stage?.onPainted ?? onPaintedHere
+  const paintedFrame = stageFamily && !stage?.thumbnail && isFramedFamily(stageFamily) ? frameLayout : null
+  useEffect(() => { onPainted?.({ layout: paintedLayout, frame: paintedFrame }) }, [onPainted, paintedLayout, paintedFrame])
   const scaleLayout: BadgeScaleLayout =
     defaults.posterLayout === "fresh" ? "fresh" : cardLayoutActive ? "card" : "standard"
   const titleMax =
@@ -870,7 +928,7 @@ export function PosterBadgeDragLayer({
   const frameDisplayOf = (family: FrameFamily): BadgeFrame | null => (family === "network" ? frameNetwork : family === "quality" ? frameQuality : family === "separate" ? frameSeparate : family === "logo" ? frameLogo : family === "rank" ? frameRank : family === "extra" ? frameExtra : family === "genre" ? frameGenre : null)
   // Cornice (virtuale o esplicita) disegnata sopra l'handle: l'handle non riceve puntatore.
   const frameOverlays = (family: BadgeDragFamily): boolean =>
-    frameSurface && (BADGE_FRAME_FAMILIES as readonly string[]).includes(family) && frameDisplayOf(family as FrameFamily) !== null
+    !stage && frameSurface && (BADGE_FRAME_FAMILIES as readonly string[]).includes(family) && frameDisplayOf(family as FrameFamily) !== null
 
   /** Scrive una cornice in una sola update (valore canonico `x,y,w,h`). */
   const writeFrame = (family: FrameFamily, frame: BadgeFrame) => {
@@ -985,6 +1043,7 @@ export function PosterBadgeDragLayer({
     if (!sameBadgeFrame(next, base)) writeFrame(family, next)
   }
 
+  const stageOn = stage !== undefined
   const handles = useMemo(() => {
     if (!shown) return []
     const out: { family: BadgeDragFamily; box: BadgeDragBox; xLocked: boolean }[] = []
@@ -992,14 +1051,14 @@ export function PosterBadgeDragLayer({
       const box = shown.boxes[family]
       if (!box) continue
       // A framed family is moved by its frame rect, never by its own handle.
-      if (isFramedFamily(family)) continue
+      if (isFramedFamily(family) && !stageOn) continue
       // Frozen network: the server locks BOTH axes for this family; offering a
       // handle would promise a movement the renderer ignores.
-      if (family === "network" && networkHandleLocked) continue
+      if (family === "network" && networkHandleLocked && !stageOn) continue
       out.push({ family, box, xLocked: shown.fixedX[family] === true })
     }
     return out
-  }, [shown, networkHandleLocked, isFramedFamily])
+  }, [shown, networkHandleLocked, isFramedFamily, stageOn])
 
   // Selection sanitising: a target that disappears from the render
   // (layout/style switch, missing data, merged Dolby combo) cannot stay
@@ -1134,7 +1193,9 @@ export function PosterBadgeDragLayer({
   const onPointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
     if (!drag || e.pointerId !== drag.pointerId) return
     e.stopPropagation()
-    setDrag({ ...drag, dx: e.clientX - drag.startX, dy: e.clientY - drag.startY, alt: e.altKey })
+    const dx = e.clientX - drag.startX
+    const dy = e.clientY - drag.startY
+    setDrag({ ...drag, dx, dy, alt: e.altKey })
   }
 
   const onPointerUp = (e: React.PointerEvent<HTMLDivElement>) => {
@@ -1170,6 +1231,12 @@ export function PosterBadgeDragLayer({
 
   const onKeyDown = (target: DragTarget, xLocked: boolean) => (e: React.KeyboardEvent<HTMLDivElement>) => {
     if (!shown) return
+    if (stage && (e.key === "Enter" || e.key === " ")) {
+      e.preventDefault()
+      stage.onPick(target.family)
+      return
+    }
+    if (touchOnly) return
     const step = e.shiftKey ? 10 : 1
     const delta = { x: 0, y: 0 }
     if (e.key === "ArrowLeft" && !xLocked) delta.x = -step
@@ -1404,7 +1471,7 @@ export function PosterBadgeDragLayer({
     setSelected(normalizeTargets(done.additive ? [...done.base, ...hits] : hits))
   }
 
-  if (!enabled || !shown || locked) return null
+  if (!enabled || !shown || (locked && !stage)) return null
 
   const layout = topBadgeLayout(shown.layout, shown.kind)
   const marqueeRect = marquee
@@ -1532,7 +1599,7 @@ export function PosterBadgeDragLayer({
           onPointerUp={onResizeUp}
           onPointerCancel={(e) => onResizeUp(e, true)}
           onKeyDown={onResizeKeyDown(target)}
-          className={`absolute pointer-events-auto touch-none select-none rounded-sm border border-white bg-accent-orange shadow-md ${
+          className={`absolute pointer-events-auto touch-none select-none ${stage ? "z-20 grid place-items-center" : "rounded-sm border border-white bg-accent-orange shadow-md"} ${
             corner === "nw" || corner === "se" ? "cursor-nwse-resize" : "cursor-nesw-resize"
           } focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white`}
           style={{
@@ -1540,9 +1607,20 @@ export function PosterBadgeDragLayer({
             top: `calc(${yPct}% + ${draw.dy}px)`,
             width: RESIZE_HANDLE_PX,
             height: RESIZE_HANDLE_PX,
-            transform: "translate(-50%, -50%)",
+            // Stage: mostly outside the box, or four corners would cover a small badge.
+            transform: stage
+              ? `translate(${corner.endsWith("w") ? -72 : -28}%, ${corner.startsWith("n") ? -72 : -28}%)`
+              : "translate(-50%, -50%)",
           }}
-        />
+        >
+          {stage && (
+            <span
+              aria-hidden="true"
+              className="h-2 w-2 rounded-[2px] bg-white shadow-[0_0_0_1px_rgba(0,0,0,0.45)]"
+              style={{ transform: `translate(${corner.endsWith("w") ? 4 : -4}px, ${corner.startsWith("n") ? 4 : -4}px)` }}
+            />
+          )}
+        </div>
       )
     })
   }
@@ -1575,16 +1653,20 @@ export function PosterBadgeDragLayer({
       <div
         data-testid="badge-drag-backdrop"
         aria-hidden="true"
-        className="absolute inset-0 pointer-events-auto"
-        onPointerDown={onBackdropPointerDown}
-        onPointerMove={onBackdropPointerMove}
-        onPointerUp={onBackdropPointerUp}
-        onPointerCancel={(e) => onBackdropPointerUp(e, true)}
+        className={`absolute inset-0 pointer-events-auto ${stage ? "cursor-pointer" : ""}`}
+        {...(stage
+          ? { onClick: () => stage.onPick(locked && handles.length === 0 ? "layout" : "image") }
+          : {
+              onPointerDown: onBackdropPointerDown,
+              onPointerMove: onBackdropPointerMove,
+              onPointerUp: onBackdropPointerUp,
+              onPointerCancel: (e: React.PointerEvent<HTMLDivElement>) => onBackdropPointerUp(e, true),
+            })}
       />
       {/* Editor-only recovery toolbar of the current selection: a real button
           (keyboard reachable, labelled) because the transform panel is not
           available here. It only DELETES the selected badges' own corrections. */}
-      {rejoinable.length > 0 && (
+      {!stage && rejoinable.length > 0 && (
         <div
           data-testid="badge-drag-rejoin-bar"
           className="absolute left-2 top-2 z-20 flex items-center gap-1 pointer-events-auto"
@@ -1702,9 +1784,11 @@ export function PosterBadgeDragLayer({
         const isSelected = isSelectedTarget(target)
         const isTopSlot = family === "rank" || family === "extra"
         const label =
-          isTopSlot && layout
+          stage?.thumbnail && family === "extra"
+            ? t("ui.thumbnailFillerBadge")
+            : isTopSlot && layout
             ? `${t(FAMILY_LABEL_KEY[family])} · ${t(layout === "ranked" ? "ui.badgeDragRanked" : "ui.badgeDragFallback")}`
-            : t(FAMILY_LABEL_KEY[family])
+            : t(stage?.thumbnail && family === "genre" ? "ui.badgeRating" : FAMILY_LABEL_KEY[family])
         return (
           <div
             key={`family-${family}`}
@@ -1712,19 +1796,20 @@ export function PosterBadgeDragLayer({
             tabIndex={0}
             aria-label={label}
             aria-pressed={isSelected}
-            title={`${label} — ${t("ui.badgeDragHint")} — ${t("ui.badgeResizeHint")}`}
+            title={stage ? label : `${label} — ${t("ui.badgeDragHint")} — ${t("ui.badgeResizeHint")}`}
             data-testid={`badge-drag-handle-${family}`}
             data-kind={isTopSlot ? (layout ?? "") : ""}
             data-x-locked={xLocked ? "true" : undefined}
             data-selected={isSelected ? "true" : undefined}
-            onPointerDown={onPointerDown(target)}
+            onPointerDown={touchOnly ? undefined : onPointerDown(target)}
             onPointerMove={onPointerMove}
             onPointerUp={onPointerUp}
             onPointerCancel={onPointerUp}
-            onDoubleClick={onDoubleClick(target)}
+            onClick={stage ? () => stage.onPick(family) : undefined}
+            onDoubleClick={touchOnly ? undefined : onDoubleClick(target)}
             onKeyDown={onKeyDown(target, xLocked)}
-            onFocus={() => focusTarget(target)}
-            className={`absolute ${frameOverlays(family) ? "pointer-events-none" : "pointer-events-auto"} touch-none select-none rounded-md border focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-orange/80 ${
+            onFocus={stage ? undefined : () => focusTarget(target)}
+            className={stage ? stageBoxClass(isSelected) : `absolute ${frameOverlays(family) ? "pointer-events-none" : "pointer-events-auto"} touch-none select-none rounded-md border focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-orange/80 ${
               dragging || resizing
                 ? "border-accent-orange bg-accent-orange/20 cursor-grabbing"
                 : isSelected
@@ -1799,7 +1884,7 @@ export function PosterBadgeDragLayer({
           multi-selection is a move gesture): explicit affordances (they work
           with drag mode off too), aspect-preserving and clamped to the family
           limits + the frame. */}
-      {selected.length === 1 && resizeCorners(selected[0])}
+      {selected.length === 1 && !touchOnly && resizeCorners(selected[0])}
     </div>
     </>
   )

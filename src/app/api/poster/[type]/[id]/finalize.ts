@@ -39,6 +39,8 @@ export interface PosterFinalizeContext {
   readonly startTime: number
   readonly mapping: Mapping | null
   readonly isPreview: boolean
+  /** Miniatura `sample=neutral`: contenuto fisso, unica preview salvata in cache. */
+  readonly cacheablePreview: boolean
   readonly isConditional: boolean
   readonly ifNoneMatch: string | null
   readonly isLive: boolean
@@ -76,7 +78,7 @@ export interface PosterFinalizeContext {
 
 export async function finalizePosterRender(ctx: PosterFinalizeContext): Promise<Response> {
   const {
-    mediaType, tmdbId, startTime, mapping, isPreview, isConditional, ifNoneMatch, isLive,
+    mediaType, tmdbId, startTime, mapping, isPreview, cacheablePreview, isConditional, ifNoneMatch, isLive,
     cacheKey, mappingTag, outputFormat, needsVariant, dynamicPoster, dynamicDayBucket, dynamicCutTtlMs, customRatingConfig,
     titleMeta, finalRank, imdbTop250, applyPreRelease, applyPreBeige, useSeparate, bottomActive, sepItems, ephemeralTtl,
     effectiveImmutable, cappedTtlMs, policyBaseMs, factExpiresAtMs, factCappedWrite, genInput, composited,
@@ -165,8 +167,10 @@ export async function finalizePosterRender(ctx: PosterFinalizeContext): Promise<
   // 120s + niente immutable, così il degradato non avvelena CDN per 6h/24h.
   // Resolved (anche null) → TTL pieno invariato.
   // Le preview editor (`preview=1`) si servono no-store e non vengono
-  // scritte in cache: ogni movimento di slider genererebbe una entry.
-  if (!isPreview && !factExpiredAtWrite) {
+  // scritte in cache: ogni movimento di slider genererebbe una entry. Eccezione:
+  // le miniature preset neutre, un set piccolo e senza dati del titolo, che
+  // altrimenti si ridisegnerebbero tutte a ogni apertura della galleria.
+  if ((!isPreview || cacheablePreview) && !factExpiredAtWrite) {
     writeCachedPoster(cacheKey, payload, mappingTag, finalTtlMs !== undefined
       ? { ttlMs: finalTtlMs, immutable: effectiveImmutable, ...(finalFactCapped ? { factCapped: true as const } : {}) }
       : { immutable: effectiveImmutable })

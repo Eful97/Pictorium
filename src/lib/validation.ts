@@ -285,7 +285,7 @@ export const mappingSchema = z.object({
   posterLayoutOthers: z.enum(POSTER_OTHER_LAYOUTS).nullable().optional(),
   /** Layout del gruppo qualità per-titolo ("stacked" = colonna storica, "row" = orizzontale). */
   qualityGroupLayout: z.enum(QUALITY_GROUP_LAYOUTS).nullable().optional(),
-  // Seasonal frame per-titolo (flat unico condiviso tra i formati, nessun
+  // Seasonal theme per-titolo (flat unico condiviso tra i formati, nessun
   // profilo landscape): "halloween"/"christmas" = scelta esplicita che segue
   // il titolo; "none" = sopprime un tema ereditato dalla lista;
   // null/assente = Automatico (segue la lista, mapping vecchi invariati).
@@ -491,7 +491,7 @@ export const posterQuerySchema = z.object({
   layout: boundedQueryString(16),
   /** Fresh apply scope (`ranked` = default: solo con rank; `all` = override esplicito). */
   freshScope: boundedQueryString(16),
-  /** Seasonal frame theme (ephemeral catalog context, canonical themes only). */
+  /** Seasonal theme (ephemeral catalog context, canonical themes only). */
   theme: boundedQueryString(16),
   ac: boundedQueryString(10),
   act: boundedQueryString(10),
@@ -507,6 +507,7 @@ export const posterQuerySchema = z.object({
   gstar: boundedQueryString(8),
   ucaset: boundedQueryString(4),
   sepnat: boundedQueryString(4),
+  votes: boundedQueryString(4),
   sepcolor: boundedQueryString(8),
   // Text-as-logo: testo libero con bound stretto (oltre = 400, come
   // extra/label) e font allowlisted all'enum dei badge (enum finita:

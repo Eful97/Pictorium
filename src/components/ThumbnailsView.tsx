@@ -4,7 +4,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { Check, ChevronDown, ImageIcon, MoreHorizontal, Pencil, Search, Trash2 } from "lucide-react"
 import { usePSelector } from "@/lib/context"
 import { useT } from "@/lib/contexts/TranslationContext"
-import { http } from "@/lib/http"
+import { http, userFetch } from "@/lib/http"
 import { posterUrl } from "@/lib/utils"
 import { RENDER_VERSION } from "@/lib/render-version"
 import { usePosterEditor } from "@/lib/contexts/PosterEditorContext"
@@ -19,21 +19,21 @@ import { toSearchResult } from "@/lib/types"
 import type { Mapping } from "@/lib/types"
 import { ThumbnailRotationSelector } from "@/components/settings/ThumbnailRotationSelector"
 import { ConfirmDialog } from "@/components/ConfirmDialog"
-import { PosterDepthEdge } from "@/components/PosterDepthGlow"
 import { ListSearch, SelectModeButton, SelectionBar } from "@/components/ListToolbar"
 
 /**
  * Top-level Miniature zone ("Miniature episodi").
  *
  * Lists ONLY TV titles that own a thumbnail customization
- * (`episodeThumbnailStills` or a per-title `thumbnailRotation` override) as a
- * grid of 16:9 cards (same language as the "I miei poster" grid): the composed
- * preview is always visible, clicking the card opens the existing still studio,
- * "Details" reveals the rotation tri-state and every customized episode. There
- * is deliberately NO poster editing here: every write is the thumbnail-only
- * PATCH, which never touches poster fields, `mv` or poster caches. Deleting
- * strips the two thumbnail keys only (the mapping is removed only when it never
- * had any poster data — see the PATCH route).
+ * (`episodeThumbnailStills` or a per-title `thumbnailRotation` override) as an
+ * accordion: every series starts as a closed row showing the chosen stills; one
+ * at a time can be opened (composed preview of the selected episode, rotation
+ * tri-state, chosen episodes by season). Only the open series asks for a
+ * composed preview.
+ * There is deliberately NO poster editing here: every write is the
+ * thumbnail-only PATCH, which never touches poster fields, `mv` or poster
+ * caches. Deleting strips the two thumbnail keys only (the mapping is removed
+ * only when it never had any poster data — see the PATCH route).
  */
 
 interface StillEntry {
@@ -60,41 +60,56 @@ function hasThumbnailCustomization(mapping: Mapping): boolean {
 }
 
 const keyOf = (mapping: Mapping) => `${mapping.mediaType}:${mapping.tmdbId}`
-const chipCls = "inline-flex items-center gap-1 rounded-full border border-white/10 bg-white/[0.04] px-1.5 py-0.5 text-[10px] text-zinc-300"
+
+// Episode titles: one request per series and order for the whole session.
+const namesCache = new Map<string, Promise<Record<string, string>>>()
+
+function loadEpisodeNames(mapping: Mapping, lang: string | null | undefined, tmdbKey: string | null | undefined): Promise<Record<string, string>> {
+  const params = new URLSearchParams({ tmdbId: String(mapping.tmdbId), lang: lang || "it-IT" })
+  if (mapping.episodeGroupId) params.set("episodeGroupId", mapping.episodeGroupId)
+  const cacheKey = params.toString()
+  const hit = namesCache.get(cacheKey)
+  if (hit) return hit
+  const request = userFetch(`/api/preview/episodes?${cacheKey}`, { headers: tmdbKey ? { "x-api-key": tmdbKey } : undefined })
+    .then((res) => res.json())
+    .then((data): Record<string, string> => {
+      const names: Record<string, string> = {}
+      for (const video of Array.isArray(data?.videos) ? data.videos : []) names[`${video.season}:${video.episode}`] = video.name
+      return names
+    })
+    .catch(() => {
+      namesCache.delete(cacheKey)
+      return {}
+    })
+  namesCache.set(cacheKey, request)
+  return request
+}
 
 interface CardProps {
   mapping: Mapping
   idx: number
   currentUserId: string | null | undefined
+  tmdbKey: string | null | undefined
+  lang: string | null | undefined
   /** Editor Miniature choices (bstyle/anchor/ox/oy/bscale/source/blur) as a query string. */
   visualQuery: string
+  open: boolean
   selectMode: boolean
   isSelected: boolean
-  deleting: boolean
+  onToggleOpen: (key: string) => void
   onToggleSelect: (key: string) => void
   onOpen: (mapping: Mapping) => void
   onDelete: (mapping: Mapping) => void
   onRotation: (mapping: Mapping, value: boolean | null) => void
+  onReset: (mapping: Mapping, stillKey: string) => void
 }
 
-const ThumbnailCard = React.memo(function ThumbnailCard({
-  mapping,
-  idx,
-  currentUserId,
-  visualQuery,
-  selectMode,
-  isSelected,
-  deleting,
-  onToggleSelect,
-  onOpen,
-  onDelete,
-  onRotation,
-}: CardProps) {
+/** The open series: preview of the selected episode and the chosen episodes. */
+function SeriesPanel({ mapping, currentUserId, tmdbKey, lang, visualQuery, onToggleOpen, onOpen, onDelete, onRotation, onReset }: CardProps) {
   const { t } = useT()
-  const key = keyOf(mapping)
   const [menuOpen, setMenuOpen] = useState(false)
-  const [confirming, setConfirming] = useState(false)
-  const [expanded, setExpanded] = useState(false)
+  const [picked, setPicked] = useState<string | null>(null)
+  const [names, setNames] = useState<Record<string, string>>({})
   const menuRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
@@ -106,181 +121,178 @@ const ThumbnailCard = React.memo(function ThumbnailCard({
     return () => { document.removeEventListener("mousedown", down); document.removeEventListener("keydown", esc) }
   }, [menuOpen])
 
+  useEffect(() => {
+    let active = true
+    void loadEpisodeNames(mapping, lang, tmdbKey).then((value) => { if (active) setNames(value) })
+    return () => { active = false }
+  }, [mapping, lang, tmdbKey])
+
   const entries = stillEntries(mapping.episodeThumbnailStills)
-  const first = entries[0]
+  const current = entries.find((entry) => `${entry.season}:${entry.episode}` === picked) ?? entries[0]
+  const currentKey = current ? `${current.season}:${current.episode}` : null
   const params = new URLSearchParams({ rv: RENDER_VERSION, w: "480", badges: "vote" })
-  if (first) params.set("still", first.still)
+  if (current) params.set("still", current.still)
   if (currentUserId) params.set("u", currentUserId)
   // Explicit visual params (WYSIWYG with the editor/settings preview): absent
   // ones would fall back to the server-saved space defaults, which can lag the
   // editor's local choice (e.g. `vetro` selected but rendered as `pill`).
-  const previewUrl = `/api/thumbnail/tv/${mapping.tmdbId}/season/${first?.season ?? 1}/episode/${first?.episode ?? 1}?${params.toString()}&${visualQuery}`
+  const previewUrl = `/api/thumbnail/tv/${mapping.tmdbId}/season/${current?.season ?? 1}/episode/${current?.episode ?? 1}?${params.toString()}&${visualQuery}`
   const rotation = typeof mapping.thumbnailRotation === "boolean" ? mapping.thumbnailRotation : null
-  const activate = () => { if (selectMode) onToggleSelect(key); else onOpen(mapping) }
+  const seasons = [...new Set(entries.map((entry) => entry.season))]
   const itemCls = "w-full flex items-center gap-2.5 px-2.5 py-1.5 rounded-lg text-xs text-left text-zinc-200 hover:bg-white/[0.07] transition-colors cursor-pointer"
+
+  return (
+    <div className="flex flex-col gap-4 p-3.5 sm:p-6 lg:flex-row lg:gap-7" data-testid="thumbnail-zone-details">
+      <div className="contents lg:flex lg:w-[52%] lg:shrink-0 lg:flex-col lg:gap-4">
+        <div className="order-2 lg:order-none">
+          <div className="aspect-video overflow-hidden rounded-xl bg-black/40">
+            {/* eslint-disable-next-line @next/next/no-img-element -- composed dynamic PNG endpoint, not a static optimizable asset */}
+            <img key={previewUrl} src={previewUrl} alt="" decoding="async" draggable={false}
+              onError={(e) => { (e.target as HTMLImageElement).style.visibility = "hidden" }}
+              className="h-full w-full object-cover" />
+          </div>
+          <div className="mt-3.5 flex flex-wrap items-center justify-between gap-3">
+            <div className="min-w-0">
+              {current && (
+                <>
+                  <p className="truncate text-base font-bold text-foreground">{names[currentKey!] || t("ui.thumbListEpisode", { season: current.season, episode: current.episode })}</p>
+                  {names[currentKey!] && <p className="text-[13px] text-muted">{t("ui.thumbListEpisode", { season: current.season, episode: current.episode })}</p>}
+                </>
+              )}
+            </div>
+            <div className="flex w-full gap-2 sm:w-auto">
+              {currentKey && (
+                <button type="button" onClick={() => onReset(mapping, currentKey)} data-testid="thumbnail-zone-reset"
+                  className="h-10 flex-1 sm:flex-none whitespace-nowrap rounded-xl border border-white/15 px-2 sm:px-3.5 text-xs sm:text-[13px] font-semibold text-foreground hover:bg-white/[0.07] cursor-pointer">
+                  {t("ui.thumbListReset")}
+                </button>
+              )}
+              <button type="button" onClick={() => onOpen(mapping)} data-testid="thumbnail-zone-change"
+                className="h-10 flex-1 sm:flex-none whitespace-nowrap rounded-xl bg-accent-orange-strong px-2 sm:px-3.5 text-xs sm:text-[13px] font-semibold text-white hover:bg-accent-orange-strong/90 cursor-pointer">
+                {t("ui.thumbListChange")}
+              </button>
+            </div>
+          </div>
+        </div>
+        <div className="order-4 lg:order-none">
+          <ThumbnailRotationSelector value={rotation} onChange={(value) => onRotation(mapping, value)} />
+        </div>
+      </div>
+
+      <div className="contents lg:flex lg:min-w-0 lg:flex-1 lg:flex-col lg:gap-4">
+        <div className="order-1 flex items-start justify-between gap-3 lg:order-none">
+          <div className="min-w-0">
+            <h2 className="truncate text-xl sm:text-2xl font-bold tracking-tight text-foreground">{mapping.title}</h2>
+            <p className="text-sm text-muted">{t("ui.thumbListCount", { count: entries.length })}</p>
+          </div>
+          <div className="flex shrink-0 gap-2">
+          <button type="button" onClick={() => onToggleOpen(keyOf(mapping))} aria-expanded aria-label={`${t("ui.details")}: ${mapping.title}`}
+            className="flex h-10 w-10 items-center justify-center rounded-full border border-white/15 text-foreground hover:bg-white/[0.07] cursor-pointer">
+            <ChevronDown className="w-4 h-4 rotate-180" aria-hidden="true" />
+          </button>
+          <div ref={menuRef} className="relative">
+            <button type="button" aria-label={`${t("ui.moreActions")}: ${mapping.title}`} aria-haspopup="menu" aria-expanded={menuOpen}
+              onClick={() => setMenuOpen((o) => !o)}
+              className="flex h-10 w-10 items-center justify-center rounded-full border border-white/15 text-foreground hover:bg-white/[0.07] cursor-pointer">
+              <MoreHorizontal className="w-4 h-4" />
+            </button>
+            {menuOpen && (
+              <div role="menu" className="absolute right-0 top-full z-30 mt-1.5 w-48 rounded-xl p-1 bg-zinc-900/95 backdrop-blur-xl border border-white/10 shadow-xl shadow-black/60 animate-fade-scale-in origin-top-right">
+                <button type="button" role="menuitem" className={itemCls} data-testid="thumbnail-zone-edit" onClick={() => { setMenuOpen(false); onOpen(mapping) }}>
+                  <Pencil className="w-3.5 h-3.5 text-zinc-400" />{t("ui.thumbnailsZoneEdit")}
+                </button>
+                <div className="h-px bg-white/[0.07] my-1" />
+                <button type="button" role="menuitem" className={`${itemCls} !text-red-300 hover:!bg-red-500/15`} data-testid="thumbnail-zone-delete-row"
+                  onClick={() => { setMenuOpen(false); onDelete(mapping) }}>
+                  <Trash2 className="w-3.5 h-3.5" />{t("ui.delete")}
+                </button>
+              </div>
+            )}
+          </div>
+          </div>
+        </div>
+
+        {entries.length > 0 && (
+          <div className="order-3 flex flex-col gap-3.5 lg:order-none" data-testid="thumbnail-zone-episodes">
+            {seasons.map((season) => {
+              const chosen = entries.filter((entry) => entry.season === season)
+              return (
+                <div key={season}>
+                  <div className="mb-2 flex justify-between gap-3 text-[13px]">
+                    <p className="font-bold text-foreground">{t("ui.thumbListSeason", { season })}</p>
+                    <p className="text-muted">{t("ui.episodesCount", { count: chosen.length })}</p>
+                  </div>
+                  <div className="grid grid-cols-4 sm:grid-cols-5 gap-2">
+                    {chosen.map((entry) => {
+                      const id = `${entry.season}:${entry.episode}`
+                      return (
+                        <button key={id} type="button" aria-pressed={id === currentKey} onClick={() => setPicked(id)}
+                          aria-label={t("ui.thumbListEpisode", { season: entry.season, episode: entry.episode })}
+                          className={`relative aspect-video overflow-hidden rounded-lg bg-black/40 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-orange ${id === currentKey ? "ring-2 ring-accent-orange" : ""}`}>
+                          {/* eslint-disable-next-line @next/next/no-img-element -- TMDB dynamic URL */}
+                          <img src={posterUrl(entry.still, "w300")} alt="" loading="lazy" decoding="async" className="h-full w-full object-cover" />
+                          <span className="absolute bottom-1 left-1.5 text-[11px] font-bold text-white [text-shadow:0_1px_3px_rgb(0_0_0/0.9)]">{entry.episode}</span>
+                        </button>
+                      )
+                    })}
+                  </div>
+                </div>
+              )
+            })}
+          </div>
+        )}
+      </div>
+    </div>
+  )
+}
+
+const ThumbnailCard = React.memo(function ThumbnailCard(props: CardProps) {
+  const { mapping, idx, open, selectMode, isSelected, onToggleOpen, onToggleSelect } = props
+  const { t } = useT()
+  const key = keyOf(mapping)
+  const entries = stillEntries(mapping.episodeThumbnailStills)
+  const rotation = typeof mapping.thumbnailRotation === "boolean" ? mapping.thumbnailRotation : null
+  const summary = [
+    t("ui.thumbListCount", { count: entries.length }),
+    ...(rotation === null ? [] : [t(rotation ? "ui.thumbListRotationOn" : "ui.thumbListRotationOff")]),
+  ].join(" · ")
 
   return (
     <li
       data-testid="thumbnail-zone-row"
-      className={`group relative min-w-0 ${idx < 12 ? "animate-stagger-in" : ""}`}
+      className={`surface-card min-w-0 rounded-2xl border ${selectMode && isSelected ? "border-accent-orange/70 ring-2 ring-accent-orange/60" : "border-white/10"} ${idx < 12 ? "animate-stagger-in" : ""}`}
       style={idx < 12 ? { animationDelay: `${Math.min(idx * 30, 300)}ms` } : undefined}
     >
-      <div
-        role="button"
-        tabIndex={0}
-        onClick={activate}
-        onKeyDown={(e) => {
-          if (e.key === "Escape" && confirming) { e.stopPropagation(); setConfirming(false); return }
-          if (e.key === "Enter" || e.key === " ") { e.preventDefault(); activate() }
-        }}
-        aria-label={selectMode ? `${t("ui.selectAll")}: ${mapping.title}` : `${t("ui.thumbnailsZoneEdit")}: ${mapping.title}`}
-        aria-pressed={selectMode ? isSelected : undefined}
-        className={`surface-card relative z-10 rounded-xl overflow-hidden transition duration-300 ease-out w-full border border-white/10 shadow-lg group-hover:-translate-y-1 group-hover:shadow-[0_22px_48px_rgba(0,0,0,0.5),0_0_26px_rgb(var(--accent-rgb)/0.14)] group-hover:border-white/20 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-orange/60 ${
-          selectMode && isSelected ? "ring-2 ring-accent-orange/60 border-accent-orange/70" : ""
-        }`}
-      >
-        <PosterDepthEdge edgeStrength={40} edgeCoverage={10} />
-        <div className="relative z-[1] aspect-video bg-black/40 overflow-hidden">
-          {/* eslint-disable-next-line @next/next/no-img-element -- composed dynamic PNG endpoint, not a static optimizable asset */}
-          <img
-            src={previewUrl}
-            alt=""
-            loading="lazy"
-            decoding="async"
-            draggable={false}
-            onError={(e) => { (e.target as HTMLImageElement).style.visibility = "hidden" }}
-            className="w-full h-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.04]"
-          />
-
-          {confirming && !selectMode && (
-            <div
-              role="alertdialog"
-              aria-label={t("ui.confirmDelete")}
-              onClick={(e) => { e.stopPropagation(); setConfirming(false) }}
-              className="absolute inset-0 z-20 flex flex-col items-center justify-center gap-2 bg-black/85 p-3 text-center animate-fade-scale-in"
-            >
-              <p className="text-xs font-semibold text-zinc-100">{t("ui.confirmDelete")}</p>
-              <div className="flex items-center gap-2" onClick={(e) => e.stopPropagation()}>
-                <button
-                  type="button"
-                  autoFocus
-                  disabled={deleting}
-                  onClick={() => { setConfirming(false); onDelete(mapping) }}
-                  data-testid="thumbnail-zone-confirm-delete"
-                  className="min-h-[36px] px-3.5 rounded-lg text-xs font-semibold bg-red-600 text-white hover:bg-red-500 active:scale-95 transition cursor-pointer disabled:opacity-50"
-                >
-                  {t("ui.delete")}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setConfirming(false)}
-                  className="min-h-[36px] px-3.5 rounded-lg text-xs font-medium bg-white/10 text-zinc-200 hover:bg-white/15 active:scale-95 transition cursor-pointer"
-                >
-                  {t("ui.cancelAction")}
-                </button>
-              </div>
-            </div>
-          )}
-
+      {open && !selectMode ? (
+        <SeriesPanel {...props} />
+      ) : (
+        <button
+          type="button"
+          onClick={() => (selectMode ? onToggleSelect(key) : onToggleOpen(key))}
+          aria-label={selectMode ? `${t("ui.selectAll")}: ${mapping.title}` : `${t("ui.details")}: ${mapping.title}`}
+          aria-pressed={selectMode ? isSelected : undefined}
+          aria-expanded={selectMode ? undefined : false}
+          className="flex w-full items-center gap-3 rounded-2xl p-3.5 sm:px-5 text-left cursor-pointer hover:bg-white/[0.03] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-orange/60"
+        >
           {selectMode && (
-            <div
-              className={`absolute top-2 right-2 w-6 h-6 rounded-full border-2 flex items-center justify-center transition duration-200 ${
-                isSelected ? "bg-accent-orange border-accent-orange scale-110" : "border-white/50 bg-black/40"
-              }`}
-            >
+            <span aria-hidden="true" className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full border-2 ${isSelected ? "border-accent-orange bg-accent-orange" : "border-white/40"}`}>
               {isSelected && <Check className="w-3.5 h-3.5 text-white" />}
-            </div>
+            </span>
           )}
-        </div>
-      </div>
-
-      {/* Menu ⋯ fuori dalla card (overflow-hidden). */}
-      {!selectMode && !confirming && (
-        <div ref={menuRef} className="absolute top-2 right-2 z-30">
-          <button
-            type="button"
-            aria-label={`${t("ui.moreActions")}: ${mapping.title}`}
-            aria-haspopup="menu"
-            aria-expanded={menuOpen}
-            onClick={() => setMenuOpen((o) => !o)}
-            className={`w-9 h-9 rounded-full bg-black/60 backdrop-blur-md border border-white/15 flex items-center justify-center text-white/90 hover:bg-black/80 active:scale-90 transition duration-200 cursor-pointer touch-manipulation group-hover:-translate-y-1 ${
-              menuOpen ? "opacity-100" : "opacity-100 md:opacity-0 md:group-hover:opacity-100 focus-visible:opacity-100"
-            }`}
-          >
-            <MoreHorizontal className="w-4 h-4" />
-          </button>
-          {menuOpen && (
-            <div role="menu" className="absolute right-0 top-full mt-1.5 w-48 rounded-xl p-1 bg-zinc-900/95 backdrop-blur-xl border border-white/10 shadow-xl shadow-black/60 animate-fade-scale-in origin-top-right">
-              <button type="button" role="menuitem" className={itemCls} data-testid="thumbnail-zone-edit" onClick={() => { setMenuOpen(false); onOpen(mapping) }}>
-                <Pencil className="w-3.5 h-3.5 text-zinc-400" />{t("ui.thumbnailsZoneEdit")}
-              </button>
-              <div className="h-px bg-white/[0.07] my-1" />
-              <button
-                type="button"
-                role="menuitem"
-                className={`${itemCls} !text-red-300 hover:!bg-red-500/15`}
-                data-testid="thumbnail-zone-delete-row"
-                onClick={() => { setMenuOpen(false); setConfirming(true) }}
-              >
-                <Trash2 className="w-3.5 h-3.5" />{t("ui.delete")}
-              </button>
-            </div>
-          )}
-        </div>
+          <span className="min-w-0 flex-1">
+            <span className="line-clamp-2 sm:line-clamp-1 text-base font-bold leading-snug text-foreground">{mapping.title}</span>
+            <span className="block text-[13px] text-muted">{summary}</span>
+          </span>
+          <span className="flex shrink-0 gap-1.5" aria-hidden="true">
+            {entries.slice(0, 6).map((entry, index) => (
+              // eslint-disable-next-line @next/next/no-img-element -- TMDB dynamic URL
+              <img key={`${entry.season}:${entry.episode}`} src={posterUrl(entry.still, "w185")} alt="" loading="lazy" decoding="async"
+                className={`h-[45px] w-20 sm:h-[54px] sm:w-24 rounded-md bg-black/40 object-cover ${index === 0 ? "" : index < 3 ? "hidden md:block" : "hidden xl:block"}`} />
+            ))}
+          </span>
+          {!selectMode && <ChevronDown className="w-4 h-4 shrink-0 text-muted" aria-hidden="true" />}
+        </button>
       )}
-
-      {/* Didascalia + dettagli (rotazione, episodi personalizzati). */}
-      <div className="mt-2 px-0.5 min-w-0">
-        <div className="flex items-center gap-2 min-w-0">
-          <p className="flex-1 text-[13px] font-medium text-foreground truncate">{mapping.title}</p>
-          <button
-            type="button"
-            onClick={() => setExpanded((v) => !v)}
-            aria-expanded={expanded}
-            aria-label={`${t("ui.details")}: ${mapping.title}`}
-            className="shrink-0 rounded-md p-1 text-zinc-500 hover:text-zinc-200 hover:bg-white/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-orange/60"
-          >
-            <ChevronDown className={`w-3.5 h-3.5 transition-transform ${expanded ? "rotate-180" : ""}`} aria-hidden="true" />
-          </button>
-        </div>
-        <div className="flex items-center gap-1 mt-0.5">
-          {entries.length > 0 && (
-            <span className={chipCls}><ImageIcon className="w-2.5 h-2.5" aria-hidden="true" />{entries.length}</span>
-          )}
-          {rotation !== null && (
-            <span className={chipCls}>{rotation ? t("ui.thumbnailRotationOn") : t("ui.thumbnailRotationOff")}</span>
-          )}
-        </div>
-        {expanded && (
-          <div className="mt-2 flex flex-col gap-2 animate-fade-scale-in" data-testid="thumbnail-zone-details">
-            <ThumbnailRotationSelector value={rotation} onChange={(value) => onRotation(mapping, value)} />
-            {entries.length > 0 && (
-              <div className="flex gap-2 overflow-x-auto pb-1 -mx-0.5 px-0.5" data-testid="thumbnail-zone-episodes">
-                {entries.map((entry) => (
-                  <button
-                    key={`${entry.season}:${entry.episode}`}
-                    type="button"
-                    onClick={() => onOpen(mapping)}
-                    className="shrink-0 w-28 text-left group/ep"
-                  >
-                    {/* eslint-disable-next-line @next/next/no-img-element -- TMDB dynamic URL */}
-                    <img
-                      src={posterUrl(entry.still, "w300")}
-                      alt=""
-                      loading="lazy"
-                      decoding="async"
-                      className="w-28 aspect-video rounded-md object-cover bg-black/40 border border-white/10 group-hover/ep:border-accent-orange/40 transition-colors"
-                    />
-                    <span className="block mt-0.5 text-[10px] font-mono text-muted tabular-nums">
-                      S{String(entry.season).padStart(2, "0")}E{String(entry.episode).padStart(2, "0")}
-                    </span>
-                  </button>
-                ))}
-              </div>
-            )}
-          </div>
-        )}
-      </div>
     </li>
   )
 })
@@ -291,6 +303,7 @@ export function ThumbnailsView() {
   const loadMappings = usePSelector((v) => v.loadMappings)
   const navigateToPoster = usePSelector((v) => v.navigateToPoster)
   const lang = usePSelector((v) => v.lang)
+  const tmdbKey = usePSelector((v) => v.tmdbKey)
   const router = usePSelector((v) => v.router)
   const ed = usePosterEditor()
   const visualQuery = useMemo(() => {
@@ -315,6 +328,9 @@ export function ThumbnailsView() {
   // always the real selection size (never "visible selected").
   const [selected, setSelected] = useState<Set<string>>(new Set())
   const [confirmOpen, setConfirmOpen] = useState(false)
+  const [pendingDelete, setPendingDelete] = useState<Mapping | null>(null)
+  // Every series starts closed; at most one is open.
+  const [openKey, setOpenKey] = useState<string | null>(null)
   const [deleting, setDeleting] = useState(false)
 
   const rows = useMemo(
@@ -345,6 +361,8 @@ export function ThumbnailsView() {
       return next
     })
   }, [])
+
+  const toggleOpen = useCallback((key: string) => setOpenKey((prev) => (prev === key ? null : key)), [])
 
   const toggleSelectAllVisible = () => {
     setSelected((prev) => {
@@ -429,43 +447,56 @@ export function ThumbnailsView() {
     [stripThumbnails, t],
   )
 
-  const deleteOne = useCallback((mapping: Mapping) => { void runDelete([mapping]) }, [runDelete])
   const onRotation = useCallback((mapping: Mapping, value: boolean | null) => { void setRotation(mapping, value) }, [setRotation])
+
+  // "Back to default" = drop that one episode from the saved map.
+  const resetStill = useCallback(
+    async (mapping: Mapping, stillKey: string) => {
+      const next = { ...(mapping.episodeThumbnailStills ?? {}) }
+      delete next[stillKey]
+      try {
+        await http(`/api/mappings/${keyOf(mapping)}`, {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ episodeThumbnailStills: Object.keys(next).length > 0 ? next : null }),
+        })
+        await loadMappings()
+      } catch {
+        import("sonner").then(({ toast }) => toast.error(t("ui.saveError")))
+      }
+    },
+    [loadMappings, t],
+  )
+
+  const chosenCount = rows.reduce((sum, mapping) => sum + stillEntries(mapping.episodeThumbnailStills).length, 0)
 
   return (
     <div className="pt-4 animate-fade-scale-in">
-      <section className="max-w-7xl mx-auto px-4 mb-6" aria-labelledby="thumbnails-title">
-        <div className="text-center md:text-left">
-          <span className="hero-kicker mb-3">
-            <span className="dot" aria-hidden="true" />
-            {t("ui.thumbnailsNav")}
-          </span>
-          <h1
-            id="thumbnails-title"
-            className="text-2xl md:text-3xl font-bold tracking-tight text-zinc-50 flex items-center justify-center md:justify-start gap-3"
-          >
-            {t("ui.episodeThumbnails")}
-            <span className="text-xs font-mono px-2 py-0.5 rounded-full bg-white/[0.06] border border-white/10 text-muted tabular-nums">
-              {rows.length}
-            </span>
-          </h1>
-          <p className="text-sm text-muted mt-1">{t("ui.thumbnailsZoneSubtitle")}</p>
-        </div>
-      </section>
-
-      <section className="max-w-7xl mx-auto px-4">
-        <div className="flex flex-col sm:flex-row sm:items-center gap-2 mb-4">
-          <ListSearch value={filter} onChange={setFilter} />
-          <div className="sm:ml-auto">
-            <SelectModeButton
+      <section className="max-w-6xl mx-auto px-5 mb-6" aria-labelledby="thumbnails-title">
+        <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
+          <div>
+            <h1 id="thumbnails-title" className="text-3xl md:text-4xl font-bold tracking-tight text-foreground">{t("ui.episodeThumbnails")}</h1>
+            <p className="text-sm text-muted mt-2">
+              {rows.length > 0 ? t("ui.thumbListSummary", { images: chosenCount, series: rows.length }) : t("ui.thumbnailsZoneSubtitle")}
+            </p>
+          </div>
+          <div className="flex items-center gap-2">
+            <div className="min-w-0 flex-1 md:flex-none">
+              <ListSearch value={filter} onChange={setFilter} />
+            </div>
+            <div className="shrink-0">
+              <SelectModeButton
               active={selectMode}
               onToggle={() => { setSelectMode((v) => !v); setSelected(new Set()) }}
               disabled={rows.length === 0}
               testId="thumbnails-select-mode"
             />
+            </div>
           </div>
         </div>
+      </section>
 
+      <section className="max-w-6xl mx-auto px-5 pb-28 md:pb-10">
         {selectMode && rows.length > 0 && (
           <SelectionBar
             count={selected.size}
@@ -512,7 +543,7 @@ export function ThumbnailsView() {
             {t("ui.noResultsForQuery")}
           </p>
         ) : (
-          <ul className="grid gap-x-3 gap-y-6 md:gap-x-5 md:gap-y-8 grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+          <ul className="flex flex-col gap-2.5">
             {visible.map((mapping, idx) => {
               const key = keyOf(mapping)
               return (
@@ -521,14 +552,18 @@ export function ThumbnailsView() {
                   mapping={mapping}
                   idx={idx}
                   currentUserId={currentUserId}
+                  tmdbKey={tmdbKey}
+                  lang={lang}
                   visualQuery={visualQuery}
+                  open={openKey === key}
                   selectMode={selectMode}
                   isSelected={selected.has(key)}
-                  deleting={deleting}
+                  onToggleOpen={toggleOpen}
                   onToggleSelect={toggleSelected}
                   onOpen={openStudio}
-                  onDelete={deleteOne}
+                  onDelete={setPendingDelete}
                   onRotation={onRotation}
+                  onReset={resetStill}
                 />
               )
             })}
@@ -546,6 +581,18 @@ export function ThumbnailsView() {
           void runDelete(mappings.filter((mapping) => selected.has(keyOf(mapping))))
         }}
         onCancel={() => setConfirmOpen(false)}
+      />
+      <ConfirmDialog
+        open={pendingDelete !== null}
+        title={t("ui.thumbnailsZoneDeleteTitle")}
+        message={pendingDelete?.title ?? ""}
+        confirmLabel={t("ui.delete")}
+        onConfirm={() => {
+          const target = pendingDelete
+          setPendingDelete(null)
+          if (target) void runDelete([target])
+        }}
+        onCancel={() => setPendingDelete(null)}
       />
     </div>
   )

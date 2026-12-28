@@ -63,7 +63,7 @@ describe("AppShell PinLockModal bypass sui path /u/", () => {
     setUrl(`/u/${UUID}/configure`)
     renderWithCtx(<AppShell />)
     // Lo sblocco spazio si apre (dynamics caricate) ma il PIN no.
-    expect(await screen.findByText("ui.userUnlockTitle")).toBeInTheDocument()
+    expect(await screen.findByText("Entra nel tuo spazio")).toBeInTheDocument()
     expect(screen.queryByText("ui.pinLockTitle")).not.toBeInTheDocument()
   })
 
@@ -88,28 +88,10 @@ describe("AppShell PinLockModal bypass sui path /u/", () => {
     const icons = await screen.findAllByLabelText("ui.userSpaceTitle")
     expect(icons.length).toBeGreaterThan(0)
     fireEvent.click(icons[0])
-    // Dialog impostazioni sul tab Spazio (sezione UUID presente).
-    const dialogs = await screen.findAllByRole("dialog", { name: "ui.settingsGlobalTitle" }, { timeout: 4000 })
+    // Impostazioni aperte sulla pagina Spazio (sezione UUID presente).
+    const dialogs = await screen.findAllByRole("dialog", { name: "ui.settingsTitle" }, { timeout: 4000 })
     expect(dialogs.length).toBeGreaterThan(0)
     expect(await screen.findAllByText("ui.userSpaceUuidLabel", {}, { timeout: 4000 })).not.toHaveLength(0)
-    // Space is a secondary button (aria-pressed), never a primary tab.
-    // Use the stable hook to avoid a repeated full-tree role/name scan;
-    // assert the accessible name on the located button instead.
-    const spaceBtns = screen.getAllByTestId("settings-secondary-spazio")
-    expect(spaceBtns.length).toBeGreaterThan(0)
-    for (const b of spaceBtns) {
-      expect(b.tagName).toBe("BUTTON")
-      expect(b).toHaveAccessibleName("ui.settingsTabSpace")
-      expect(b.textContent).toContain("ui.settingsTabSpace")
-    }
-    const activeSpace = spaceBtns.filter((b) => b.getAttribute("aria-pressed") === "true")
-    expect(activeSpace.length).toBeGreaterThan(0)
-    // Five equal primary tabs only — Space is not among them.
-    expect(screen.getAllByRole("tab")).toHaveLength(7)
-    expect(screen.queryByRole("tab", { name: "ui.settingsTabSpace" })).toBeNull()
-    // The Space tabpanel is the visible panel.
-    const spacePanel = screen.getByRole("tabpanel", { name: "ui.settingsTabSpace" })
-    expect(spacePanel.className).toContain("block")
-    expect(spacePanel.className).not.toContain("hidden")
+    expect(screen.getByTestId("settings-page-space")).toHaveAttribute("aria-current", "page")
   })
 })

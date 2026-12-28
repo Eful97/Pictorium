@@ -3,7 +3,7 @@
 import type { ReactNode } from "react"
 import { usePSelector } from "@/lib/context"
 import { useT } from "@/lib/contexts/TranslationContext"
-import { requestSettingsTab } from "@/lib/settings-tab"
+import { requestSettingsPage } from "@/lib/settings-request"
 
 export function WelcomePanel({ searchBar, multiUserOn }: { searchBar: ReactNode, multiUserOn: boolean }) {
   const setSettingsOpen = usePSelector((v) => v.setSettingsOpen)
@@ -23,7 +23,7 @@ export function WelcomePanel({ searchBar, multiUserOn }: { searchBar: ReactNode,
         </div>
         <h2 className="text-lg font-bold text-zinc-100 mb-2">{t("ui.welcomePanelTitle")}</h2>
         <p className="text-sm text-muted mb-6 leading-relaxed">{t("ui.noKey")}</p>
-        <button type="button" onClick={() => { requestSettingsTab(multiUserOn ? "spazio" : "data"); setSettingsOpen(true) }} className="btn-primary px-5 py-2.5 text-sm">
+        <button type="button" onClick={() => { requestSettingsPage(multiUserOn ? "space" : "keys"); setSettingsOpen(true) }} className="btn-primary px-5 py-2.5 text-sm">
           {t("ui.configureKeys")}
         </button>
         <div className="grid grid-cols-3 gap-3 mt-8 w-full">

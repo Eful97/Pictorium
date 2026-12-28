@@ -1,3 +1,4 @@
+import { formatVoteCount } from "../rating-weights"
 import { TYPE_ICON_PATHS, TYPE_ICON_INK_W } from "../type-icon-glyphs"
 import { escSvg, estimateTextWidth, fontFamilyFor } from "./core"
 import { type GenreParts, normalizeParts, round2 } from "./genre-basic"
@@ -159,6 +160,7 @@ export function buildCostolaGenreSvg(input: CostolaGenreInput): CostolaSvg {
     ...(year ? [{ text: year, weight: 400 }] : []),
   ]
   const accent = accentInk(input.accentColor)
+  const count = vote && opts.voteCount ? formatVoteCount(opts.voteCount) : ""
   const column = input.columnH !== undefined
   const lineLen = (fs: number, ls: number) =>
     pieces.reduce((n, p) => n + spacedWidth(p.text, fs, trackingFor(p.text, ls)), 0) + fs * 0.6 * Math.max(0, pieces.length - 1)
@@ -186,13 +188,20 @@ export function buildCostolaGenreSvg(input: CostolaGenreInput): CostolaSvg {
     const iconW = opts.typeIcon ? 20 * s : 0
     const voteW = vote ? numeralWidth(vote, voteFs) : 0
     const maxW = 440 * s
-    const fixed = (iconW ? iconW + gap : 0) + (voteW ? voteW + gap : 0)
+    const countFs = 19 * s
+    const countW = count ? spacedWidth(count, countFs, 0) : 0
+    const countGap = count ? 7 * s : 0
+    const fixed = (iconW ? iconW + gap : 0) + (voteW ? voteW + countGap + countW + gap : 0)
     while (fixed + lineLen(fs, fs * 0.08) > maxW && fs > 12 * s) fs -= 0.5
     const h = voteFs * CAP_EM
     let x = 0
     let inner = ""
     if (iconW) { inner += icon(iconW, x, h / 2); x += iconW + gap }
-    if (voteW) { inner += textEl(vote, x, h / 2, voteFs, { fill: accent, w: voteW }); x += voteW + gap }
+    if (voteW) {
+      inner += textEl(vote, x, h / 2, voteFs, { fill: accent, w: voteW })
+      if (count) inner += textEl(count, x + voteW + countGap, h / 2, countFs, { weight: 400, w: countW })
+      x += voteW + countGap + countW + gap
+    }
     const len = lineLen(fs, fs * 0.08)
     inner += line(fs, fs * 0.08, x, h / 2)
     return wrap(inner, Math.max(1, pieces.length ? x + len : x - gap), h)
@@ -202,7 +211,11 @@ export function buildCostolaGenreSvg(input: CostolaGenreInput): CostolaSvg {
   const voteFs = 43 * s
   const voteW = vote ? numeralWidth(vote, voteFs) : 0
   const iconW = opts.typeIcon ? 28 * s : 0
-  const below = (vote ? voteFs * CAP_EM : 0) + (iconW ? iconW + (vote ? 16 * s : 0) : 0)
+  // In colonna il conteggio sta sotto il voto.
+  const countFs = 22 * s
+  const countW = count ? spacedWidth(count, countFs, 0) : 0
+  const countH = count ? countFs * CAP_EM + 8 * s : 0
+  const below = (vote ? voteFs * CAP_EM + countH : 0) + (iconW ? iconW + (vote ? 16 * s : 0) : 0)
   const gap = below > 0 && pieces.length > 0 ? 20 * s : 0
   const avail = Math.max(60 * s, (input.columnH as number) - below - gap)
   let fs = 30 * s
@@ -222,8 +235,9 @@ export function buildCostolaGenreSvg(input: CostolaGenreInput): CostolaSvg {
   const axis = (COSTOLA_AXIS - COSTOLA_MARGIN) * s
   let inner = pieces.length ? upward(line(fs, fs * 0.1, 0, 0), axis, len) : ""
   if (iconW) inner += icon(iconW, axis - iconW / 2, len + gap + iconW / 2)
-  if (vote) inner += textEl(vote, 0, h - (voteFs * CAP_EM) / 2, voteFs, { fill: accent, w: voteW })
-  return wrap(inner, Math.max(voteW, axis + 15 * s), Math.max(1, h))
+  if (vote) inner += textEl(vote, 0, h - countH - (voteFs * CAP_EM) / 2, voteFs, { fill: accent, w: voteW })
+  if (count) inner += textEl(count, 0, h - (countFs * CAP_EM) / 2, countFs, { weight: 400, w: countW })
+  return wrap(inner, Math.max(voteW, countW, axis + 15 * s), Math.max(1, h))
 }
 
 /** Velatura: fascia laterale (portrait) o alone nell'angolo (landscape), tinta `rgb`. */

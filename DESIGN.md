@@ -54,10 +54,7 @@ Defined in `src/app/globals.css` and preferred over repeating long Tailwind clas
 | `.app-shell` | Main app background with radial ambient light and subtle grid |
 | `.glass-panel` | Dropdowns and elevated overlays |
 | `.top-action-button` | Header action buttons |
-| `.editor-panel` | Main three-column editor cards |
-| `.editor-panel-header` | Panel header/tabs area |
-| `.editor-panel-body` | Scrollable panel content |
-| `.tab-chip` / `.tab-chip-active` | Compact segmented/tab controls |
+| `.ed-*` | Title editor (`edit-view/EditorShell.tsx`): bar, tools, page, preview, arrange bar |
 | `.search-shell` / `.search-shell-active` | Search input shell |
 | `.surface-card` | Search and saved-poster cards |
 | `.poster-tile` / `.poster-tile-active` | Poster and logo selectable tiles |

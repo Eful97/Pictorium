@@ -156,7 +156,7 @@ export const visualPresetValuesSchema = z.object({
   defaultBadgeSkipAnimationGenre: z.boolean().optional(), defaultBadgeSecondGenre: z.boolean().optional(),
   defaultGenreSeparator: z.enum(["auto", "dot", "bar", "slash", "none"]).optional(),
   defaultGenreStarTone: z.enum(["auto", "mono", "gold"]).optional(),
-  defaultUppercaseTop: z.boolean().optional(), defaultSeparateNativeScale: z.boolean().optional(), defaultUppercaseBottom: z.boolean().optional(),
+  defaultUppercaseTop: z.boolean().optional(), defaultSeparateNativeScale: z.boolean().optional(), defaultShowVoteCounts: z.boolean().optional(), defaultUppercaseBottom: z.boolean().optional(),
   defaultGenreTopWhenFree: z.boolean().optional(), defaultAutoWordmark: z.boolean().optional(),
   defaultSepColor: z.enum(SEPARATE_BOTTOM_COLORS).optional(),
   defaultBadgeOverflow: z.enum(BADGE_OVERFLOW_MODES).optional(),
@@ -411,6 +411,13 @@ export function normalizePresetExtraTuning<T extends ExtraNormalizableSnapshot>(
  * those keys would make every such preset impossible to highlight.
  * Per-field (no whole-object JSON: nested key order is not canonical).
  */
+/** What a preset looks like in one format, with old presets filled in: the form to compare. */
+export function presetLook(values: VisualPresetValues, shape: VisualPresetShape): Record<string, unknown> {
+  return normalizePresetExtraTuning(shape === "landscape"
+    ? resolveEffectiveLandscape(normalizePersonalPreset(values))
+    : personalPortraitPatch(values) as unknown as VisualPresetValues) as unknown as Record<string, unknown>
+}
+
 export function presetProjectionMatches(
   live: Record<string, unknown>,
   preset: Record<string, unknown>,
@@ -551,6 +558,7 @@ export const PERSONAL_FLAT_TO_LANDSCAPE: Record<string, LandscapeMapKey> = {
  */
 const PERSONAL_GLOBAL_FACTORY = {
   defaultSeparateNativeScale: false,
+  defaultShowVoteCounts: false,
   defaultGenreTopWhenFree: false,
   defaultSepColor: "auto",
   defaultRankTrend: false,

@@ -8,6 +8,7 @@ import { isPosterMapping, type Mapping } from "@/lib/types"
 import { getById } from "@/lib/store"
 import { getServerDefaultsForUser, getServerDefaultsChecked, effectiveDefaultsForShape, type ServerDefaults } from "@/lib/server-defaults"
 import { getRegionDef, normalizeRegion, parseRegion, defaultRegionForLang, pickSavedUiLang, type RegionDef } from "@/lib/regions"
+import { parseTitleLang, resolveTitleLang } from "@/lib/title-language"
 import { getEffectiveRotationState, tryRotatePoster, getEffectiveBackdropRotationState, tryRotateBackdrop } from "@/lib/poster-rotation"
 import { canonicalPosterLang, canonicalPosterQuality } from "@/lib/poster-params-hardening"
 import { resolvePosterShape } from "@/lib/poster-config"
@@ -27,6 +28,10 @@ export interface PosterRequestContext {
   autoWordmarkEnabled: boolean
   canonicalQuality: string | null
   canonicalLang: string | null
+  /** Explicit `?tlang=` (canonical); null = the saved choice applies. */
+  canonicalTitleLang: string | null
+  /** Language of the title artwork: `?tlang=` > token > defaults > poster language. */
+  titleLang: string
   posterRegion: RegionDef
   rotationSelectedLang: string
   earlyLandscape: boolean
@@ -74,11 +79,13 @@ export async function loadPosterRequestContext(
   // defaults); only an explicit `?lang=` can.
   const langRegion = explicitLang ? (parseRegion(explicitLang) ?? defaultRegionForLang(explicitLang)) : null
   const posterRegion = getRegionDef(qRegion ?? configRegion ?? langRegion ?? normalizeRegion(sd.region))
-  // "My language" for the portrait 24h rotation: the SAME canonical chain the
-  // render/UI use (`?lang=` > saved UI language > region language), never
-  // a new setting. Only filters the opted-in non-clean rotation posters; the
-  // clean pool is language-independent.
-  const rotationSelectedLang = canonicalLang || posterRegion.lang2
+  const canonicalTitleLang = parseTitleLang(req.nextUrl.searchParams.get("tlang"))
+  const titleLang = resolveTitleLang(canonicalLang || posterRegion.lang2, canonicalTitleLang, configOverride?.titleLang, sd.titleLang)
+  // "My language" for the portrait 24h rotation: the title language, i.e. the
+  // SAME canonical chain the render/UI use (`?lang=` > saved UI language >
+  // region language) unless a title language is chosen. Only filters the
+  // opted-in non-clean rotation posters; the clean pool is language-independent.
+  const rotationSelectedLang = titleLang
 
   // Formato canvas PRIMA della rotazione: in landscape ruota il backdrop
   // (cleanBackdrops), in portrait il poster (cleanPosters). Stessa catena
@@ -117,6 +124,6 @@ export async function loadPosterRequestContext(
 
   return {
     mapping, sd, portraitBackdropFallback, autoWordmarkEnabled, canonicalQuality, canonicalLang,
-    posterRegion, rotationSelectedLang, earlyLandscape, earlyEffSd, isRotating,
+    canonicalTitleLang, titleLang, posterRegion, rotationSelectedLang, earlyLandscape, earlyEffSd, isRotating,
   }
 }

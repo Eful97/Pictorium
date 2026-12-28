@@ -136,7 +136,6 @@ describe("preset baseline vs global defaults (staged settings)", () => {
     localStorage.setItem("badgeDefaults", SEED)
     const session = mount()
     await settle()
-    fireEvent.click(screen.getByTestId("visual-presets-toggle"))
     await settle()
     const tile = screen.getByTestId(`visual-preset-${PRESET_ID}`)
 
@@ -168,8 +167,8 @@ describe("preset baseline vs global defaults (staged settings)", () => {
     expect((presetStore[0] as typeof PRESET).values.defaultTopBadgeOffsetX).toBe(42)
     expect(PRESET.values.defaultTopBadgeOffsetX).toBe(42)
 
-    // Re-applying the tile restores the PRESET baseline, not the tuned default.
-    fireEvent.click(tile)
+    // Re-applying the look restores the PRESET baseline, not the tuned default.
+    fireEvent.click(screen.getByTestId(`visual-preset-${PRESET_ID}`))
     await settle()
     expect(session().value.defaultTopBadgeOffsetX).toBe(42)
     expect(session().value.defaultTopBadgeOffsetY).toBe(-15)
@@ -180,7 +179,6 @@ describe("preset baseline vs global defaults (staged settings)", () => {
     localStorage.setItem("badgeDefaults", SEED)
     const session = mount()
     await settle()
-    fireEvent.click(screen.getByTestId("visual-presets-toggle"))
     await settle()
     fireEvent.click(screen.getByTestId(`visual-preset-${PRESET_ID}`))
     await settle()
@@ -191,8 +189,6 @@ describe("preset baseline vs global defaults (staged settings)", () => {
 
     // Applying prefilled the name and exposed the explicit update action:
     // submitting the form is a CREATE, never a silent overwrite.
-    // (Manage disclosure is open by default.)
-    expect(screen.getByTestId("visual-presets-manage-toggle")).toHaveAttribute("aria-expanded", "true")
     const nameInput = screen.getByLabelText("ui.visualPresetName") as HTMLInputElement
     expect(nameInput.value).toBe("Mine")
     await act(async () => {
@@ -223,7 +219,6 @@ describe("preset baseline vs global defaults (staged settings)", () => {
     localStorage.setItem("badgeDefaults", SEED)
     const session = mount()
     await settle()
-    fireEvent.click(screen.getByTestId("visual-presets-toggle"))
     await settle()
     fireEvent.click(screen.getByTestId(`visual-preset-${PRESET_ID}`))
     await settle()
@@ -255,7 +250,7 @@ describe("preset baseline vs global defaults (staged settings)", () => {
     await settle()
     const before = JSON.stringify(APPLE_VISUAL_DEFAULTS)
 
-    fireEvent.click(screen.getByTestId("poster-style-apple"))
+    fireEvent.click(screen.getByTestId("ready-preset-apple"))
     await settle()
     act(() => {
       session().value.setDefaultTopBadgeOffsetX(180)
@@ -268,7 +263,7 @@ describe("preset baseline vs global defaults (staged settings)", () => {
     await settle()
 
     // Re-applying the ready look brings back its own geometry.
-    fireEvent.click(screen.getByTestId("poster-style-apple"))
+    fireEvent.click(screen.getByTestId("ready-preset-apple"))
     await settle()
     expect(session().value.defaultTopBadgeOffsetX).toBe(APPLE_VISUAL_DEFAULTS.defaultTopBadgeOffsetX)
     expect(session().value.defaultGenreBadgeOffsetY).toBe(APPLE_VISUAL_DEFAULTS.defaultGenreBadgeOffsetY)

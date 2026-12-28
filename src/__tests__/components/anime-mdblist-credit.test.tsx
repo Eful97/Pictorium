@@ -27,7 +27,7 @@ describe("anime MDBList snoak credit link", () => {
         { id: 6, media_type: "tv", title: "Anime Show", poster_path: "/b.jpg", rank: 1 },
       ],
     })
-    await screen.findByText(/ui\.trendingAnime/)
+    await screen.findByRole("article", { name: "⛩️ ui.trendingAnime" })
 
     const moviesLink = screen.getByRole("link", { name: /trending-anime-movies/i })
     expect(moviesLink.getAttribute("href")).toBe("https://mdblist.com/lists/snoak/trending-anime-movies")
@@ -61,9 +61,10 @@ describe("anime MDBList snoak credit link", () => {
       rankingSourceMovie: "",
       rankingSourceSeries: "",
     })
-    await screen.findByText(/ui\.trendingAnime/)
-    await screen.findByText(/ui\.justwatchTop20/)
-    // Exactly the two anime credit icons (movies + series); JW/platform cards stay untouched.
-    expect(document.querySelectorAll('img[src="/rating/mdblist.svg"]')).toHaveLength(2)
+    const row = await screen.findByRole("article", { name: "⛩️ ui.trendingAnime" })
+    // Due icone (Film e Serie), entrambe sulla riga anime.
+    const icons = document.querySelectorAll('img[src="/rating/mdblist.svg"]')
+    expect(icons).toHaveLength(2)
+    for (const icon of icons) expect(row.contains(icon)).toBe(true)
   })
 })

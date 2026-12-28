@@ -46,11 +46,10 @@ wrong space or the key never saved — re-paste, save, and re-test one poster.
 
 ## 4. Set your style, then save one poster as a test
 
-Style in two passes. First, global defaults: in your space open **Settings**
-(Tabs **Poster Style** and **Preferences**), pick the closest base (**Quick
-setups** / presets, previewed in the **Global preview** sample poster), tune
-badges, ratings, ranking, logo, gradient and blur, then press **Save as
-defaults** and wait for the saved confirmation.
+Style in two passes. First, global defaults: in your space open **Settings**,
+pick the closest base in **Preset**, then open the part of the poster you want
+to change (tap it on the sample poster, or pick it from the list), and press
+**Save** at the bottom.
 
 Optional but useful test: save one real title. Search it from your space
 home, check the live WYSIWYG preview (what you see is what Nuvio receives),
@@ -133,7 +132,7 @@ thumbnail preference, not the series poster shape.
 ## 9. Who decides the shape: space default, title, or Nuvio view
 
 Three independent layers, in plain order. (1) Your Pictorium global
-**Poster shape** default (Settings → **Preferences** → **Poster Style**)
+**Poster shape** default (Settings → **Poster** → **Layout**)
 covers new and never-saved titles. (2) A title you edited and **Save
 Poster**-ed keeps its own saved shape. (3) Nuvio's per-view `{shape}`
 request overrides the stored space default and per-title shape: Pictorium

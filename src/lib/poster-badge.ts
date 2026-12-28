@@ -177,7 +177,7 @@ export function shouldSuppressExtraTopBadgeForNetwork(input: {
  * "Nuova S2"). Il numero sta DENTRO la stringa tradotta e non
  * concatenato dopo: in ebraico un " S2" attaccato a un testo RTL produce una
  * stringa a direzione mista, mentre così ogni lingua decide dove metterlo.
- * Formula condivisa con BadgeControls (mai forkare): entrambi importano da qui.
+ * Formula condivisa con l'editor (mai forkare): entrambi importano da qui.
  */
 export function getNewSeasonLabel(input: {
   lastAirDate?: string | null
@@ -496,7 +496,7 @@ export function isAnimeDemographicKey(key: string | null | undefined): boolean {
  * Un film o una serie live-action con keyword `shounen` non la riceve mai;
  * generi mancanti = non eleggibile (a differenza del K-Drama, qui il gate
  * è costitutivo: senza Animation dichiarato non è un anime certo).
- * Formula unica, mai forkata (computeTopBadge + BadgeControls).
+ * Formula unica, mai forkata (computeTopBadge + editor).
  */
 export function isAnimeDemographicEligible(
   mediaType: "movie" | "tv" | string | undefined | null,

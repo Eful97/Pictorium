@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest"
 import { screen, waitFor } from "@testing-library/react"
 import { TraktCallbackNotice } from "@/components/TraktCallbackNotice"
 import { renderWithCtx } from "@/__tests__/test-utils"
-import { consumeSettingsTab } from "@/lib/settings-tab"
+import { consumeSettingsPage } from "@/lib/settings-request"
 
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn(), info: vi.fn(), warning: vi.fn() } }))
 
@@ -16,7 +16,7 @@ beforeEach(() => {
   vi.clearAllMocks()
   setLocation("/")
   // Drain any pending tab request from a previous test.
-  consumeSettingsTab()
+  consumeSettingsPage()
 })
 
 describe("TraktCallbackNotice", () => {
@@ -27,7 +27,7 @@ describe("TraktCallbackNotice", () => {
     await waitFor(() => expect(toast.success).toHaveBeenCalledWith("ui.traktCallbackConnected"))
     expect(window.location.search).toBe("?foo=bar")
     expect(window.location.hash).toBe("#hash")
-    expect(consumeSettingsTab()).toBe("spazio")
+    expect(consumeSettingsPage()).toBe("space")
     expect(setSettingsOpen).toHaveBeenCalledWith(true)
   })
 
@@ -39,7 +39,7 @@ describe("TraktCallbackNotice", () => {
     expect(window.location.search).toBe("")
     // Never navigates away from the owning profile path.
     expect(window.location.pathname).toBe("/u/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa/configure")
-    expect(consumeSettingsTab()).toBe("spazio")
+    expect(consumeSettingsPage()).toBe("space")
     expect(setSettingsOpen).toHaveBeenCalledWith(true)
   })
 
@@ -62,7 +62,7 @@ describe("TraktCallbackNotice", () => {
     // The correct profile remains accessible: no navigation away, profile
     // path intact, Space panel opened for the connection state.
     expect(window.location.pathname).toBe(`/u/${uuid}/configure`)
-    expect(consumeSettingsTab()).toBe("spazio")
+    expect(consumeSettingsPage()).toBe("space")
     expect(setSettingsOpen).toHaveBeenCalledWith(true)
   })
 
@@ -85,7 +85,7 @@ describe("TraktCallbackNotice", () => {
     expect(toast.success).not.toHaveBeenCalled()
     expect(toast.error).not.toHaveBeenCalled()
     expect(window.location.search).toBe("?trakt=evil")
-    expect(consumeSettingsTab()).toBeNull()
+    expect(consumeSettingsPage()).toBeNull()
     expect(setSettingsOpen).not.toHaveBeenCalled()
     expect(screen.queryByText(/.+/)).toBeNull()
   })

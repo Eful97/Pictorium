@@ -52,6 +52,7 @@ import { isOnlySceneLayouts } from "./poster-layout-resolve"
 import { isPosterOtherLayout, isPosterLayout, isNetworkLogoPosition, isNetworkLogoStyle } from "./types"
 import { BADGE_FRAME_FAMILIES, type BadgeFrame, type BadgeFrameParamValues, frameParamEntries, resolvePreviewFrameParam, variantFrameEntriesForShape, variantFrameValues } from "./badge-frame"
 import type { DateFormat } from "./release-badge"
+import { TITLE_LANG_AUTO, parseTitleLang } from "./title-language"
 
 interface BadgeParams {
   globalBadges: boolean
@@ -69,6 +70,7 @@ interface BadgeParams {
   /** Maiuscolo badge sopra (extra, ranking/nastro, caption premi) (default globale; assente/false = resa storica). */
   uppercaseTop?: boolean
   separateNativeScale?: boolean
+  showVoteCounts?: boolean
   /** Colore forzato barra/pill rating separati (default globale; assente/auto = automatico). */
   sepColor?: SeparateBottomColor | null
   /** Stile icone del badge qualità (default "standard"). */
@@ -106,6 +108,8 @@ interface BadgeParams {
    */
   separateRatingsStyle?: SeparateRatingsStyle | null
   customBadge: string | null
+  /** Title artwork language (`auto`/absent = same as the poster language). */
+  titleLang?: string | null
   /** Formato data badge "in uscita" (default `locale` = segue la lingua). */
   dateFormat?: DateFormat | null
   /** Genere/voto nello slot alto libero (portrait, default globale). */
@@ -307,6 +311,8 @@ interface PosterState {
   /** Upper badge accent: hex = manual, "auto" = explicit automatic. */
   accentColorTop?: string | null
   lang: string
+  /** Title artwork language (`auto` = same as `lang`); always explicit in preview, WYSIWYG. */
+  titleLang?: string | null
   region?: string
   /** Formato data badge "in uscita" (preview sempre esplicita, WYSIWYG). */
   dateFormat?: DateFormat | null
@@ -413,6 +419,7 @@ export function buildUrlPattern(bp: BadgeParams & {
   }
   const params = buildStremioPosterSearchParams({
     lang: bp.lang,
+    titleLang: bp.titleLang,
     user: bp.userId ?? undefined,
     config: bp.configToken ?? undefined,
     globalBadges: bp.globalBadges,
@@ -629,6 +636,8 @@ export function buildPreviewUrl(ps: PosterState, bp: BadgeParams, configToken?: 
   // Assente = base automatica/salvata (URL storici invariati).
   if (ps.portraitBasePath) params.push(`pbase=${encodeURIComponent(ps.portraitBasePath)}`)
   if (ps.lang) params.push(`lang=${ps.lang}`)
+  // Always explicit like `df`: a different saved default would override the editor choice.
+  params.push(`tlang=${parseTitleLang(ps.titleLang) ?? TITLE_LANG_AUTO}`)
   // Region di selezione (paese chart della lista di origine) vince sul
   // default globale editor: la preview risolve lo stesso snapshot Stremio.
   // Rank di lista effimero (decisione A): 0..100 int come `rk=` solo a badge
@@ -672,6 +681,7 @@ export function buildPreviewUrl(ps: PosterState, bp: BadgeParams, configToken?: 
   params.push(`gstar=${isGenreStarTone(bp.genreStarTone) ? bp.genreStarTone : "auto"}`)
   params.push(`ucaset=${bp.uppercaseTop ? "1" : "0"}`)
   params.push(`sepnat=${bp.separateNativeScale ? "1" : "0"}`)
+  params.push(`votes=${bp.showVoteCounts ? "1" : "0"}`)
   // Colore barra/pill SEMPRE esplicito in preview (auto/white/black): WYSIWYG con un default server diverso.
   params.push(`sepcolor=${bp.sepColor ?? "auto"}`)
   // Quality style ALWAYS explicit in preview (like bs/rs): without it, a
@@ -765,7 +775,7 @@ export function buildPreviewUrl(ps: PosterState, bp: BadgeParams, configToken?: 
   pushWatchProviderParams(params, bp.watchProviders, bp.watchRegion, bp.watchProvidersMax)
   if (bp.typeIcon != null) params.push(`ti=${bp.typeIcon ? "1" : "0"}`)
   if (bp.rankTrend === true) params.push("rt=1")
-  // Cornice stagionale (scelta per-titolo sopra il contesto lista di
+  // Tema stagionale (scelta per-titolo sopra il contesto lista di
   // origine, su entrambi i canvas col proprio asset — portrait 500×750,
   // landscape 768×432; senza contesto né scelta nessun parametro (URL
   // legacy invariati, niente leakage tra liste). Solo il banner pulito
@@ -925,6 +935,7 @@ export interface DefaultsPreviewParams {
   /** Maiuscolo badge sopra (extra, ranking/nastro, caption premi) (default OFF). */
   defaultUppercaseTop?: boolean
   defaultSeparateNativeScale?: boolean
+  defaultShowVoteCounts?: boolean
   /** Colore forzato barra/pill rating separati (default auto). */
   defaultSepColor?: SeparateBottomColor | null
   defaultQualityBadgeStyle?: QualityBadgeStyle | null
@@ -1034,6 +1045,7 @@ export interface DefaultsPreviewParams {
    *  persistito senza modificarlo. Assente/null = segui il default. */
   previewShape?: "portrait" | "landscape" | null
   defaultDateFormat?: DateFormat | null
+  defaultTitleLang?: string | null
   defaultGenreTopWhenFree?: boolean | null
   defaultBadgeOverflow?: "move" | "hide" | null
   defaultRegion?: string
@@ -1069,9 +1081,11 @@ export interface DefaultsPreviewParams {
    *  Informazioni family shows a pertinent sample even when the demo title has
    *  no real informational badge. Absent = genuine data path. */
   previewExtra?: string | null
-  /** Preset thumbnails only: style sample (`sample=neutral`: demo title
-   *  artwork, fixed badge values). Absent = the demo title's real data. */
-  neutralSample?: boolean
+  /** Preset thumbnails only: style sample with fixed badge values. `true` =
+   *  bundled neutral artwork (`sample=neutral`, demo title ignored so the URL
+   *  never changes with it); `"title"` = artwork of `demoMedia`
+   *  (`sample=title`). Absent = the demo title's real data. */
+  neutralSample?: boolean | "title"
 }
 
 export const DEFAULTS_PREVIEW_DEMO_MEDIA = {
@@ -1148,7 +1162,7 @@ export function buildDefaultsPreviewUrl(bp: DefaultsPreviewParams): string {
   // Demo samples (Settings preview only): la route applica campioni dimostrativi
   // ai soli dati assenti, mai a Stremio/editor (builder dedicati intatti).
   const params: string[] = [`rv=${RENDER_VERSION}`, "preview=1", "demosamples=1"]
-  if (bp.neutralSample) params.push("sample=neutral")
+  if (bp.neutralSample) params.push(bp.neutralSample === "title" ? "sample=title" : "sample=neutral")
   if (bp.tmdbKey) params.push(`api_key=${encodeURIComponent(bp.tmdbKey)}`)
   if (bp.userId) params.push(`u=${encodeURIComponent(bp.userId)}`)
   // Device config (profileless spaces): the ranking source selection and the
@@ -1280,6 +1294,7 @@ export function buildDefaultsPreviewUrl(bp: DefaultsPreviewParams): string {
   params.push(`gstar=${isGenreStarTone(bp.defaultGenreStarTone) ? bp.defaultGenreStarTone : "auto"}`)
   params.push(`ucaset=${bp.defaultUppercaseTop ? "1" : "0"}`)
   params.push(`sepnat=${bp.defaultSeparateNativeScale ? "1" : "0"}`)
+  params.push(`votes=${bp.defaultShowVoteCounts ? "1" : "0"}`)
   params.push(`sepcolor=${bp.defaultSepColor ?? "auto"}`)
   const effPreviewQbs = pick(land.qualityBadgeStyle ?? undefined, bp.defaultQualityBadgeStyle)
   params.push(`qbs=${normalizeQualityBadgeStyleForTransport(effPreviewQbs)}`)
@@ -1440,13 +1455,14 @@ export function buildDefaultsPreviewUrl(bp: DefaultsPreviewParams): string {
     if (effPreviewAlign) params.push(`align=${effPreviewAlign === "left" ? "left" : "center"}`)
   }
   if (bp.lang) params.push(`lang=${encodeURIComponent(bp.lang)}`)
+  params.push(`tlang=${parseTitleLang(bp.defaultTitleLang) ?? TITLE_LANG_AUTO}`)
   if (bp.defaultRegion) params.push(`region=${encodeURIComponent(bp.defaultRegion)}`)
   if (bp.defaultDateFormat) params.push(`df=${bp.defaultDateFormat}`)
   params.push(`gtop=${bp.defaultGenreTopWhenFree ? "1" : "0"}`)
   params.push(`bov=${bp.defaultBadgeOverflow === "hide" ? "hide" : "move"}`)
 
   const qs = "?" + params.join("&")
-  const demo = resolveDemoMedia(bp.demoMedia)
+  const demo = resolveDemoMedia(bp.neutralSample === true ? null : bp.demoMedia)
   return `${getDomain()}/api/poster/${demo.mediaType}/${demo.id}${qs}`
 }
 

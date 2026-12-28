@@ -5,7 +5,7 @@ import { ChevronLeft, ChevronRight } from "lucide-react"
 import { usePSelector } from "@/lib/context"
 import { usePosterEditorOptional } from "@/lib/contexts/PosterEditorContext"
 import { useT } from "@/lib/contexts/TranslationContext"
-import { getRegionDef } from "@/lib/regions"
+import { getRegionDef, regionName } from "@/lib/regions"
 
 const MAX = 10
 const ROWS = [
@@ -28,7 +28,7 @@ export function HomeRanking() {
   const titleOf = usePSelector((v) => v.titleOf)
   const navigateToPoster = usePSelector((v) => v.navigateToPoster)
   const region = getRegionDef(usePosterEditorOptional()?.defaultRegion)
-  const { t } = useT()
+  const { t, lang } = useT()
 
   const rows = ROWS.map((row) => ({
     ...row,
@@ -43,7 +43,7 @@ export function HomeRanking() {
           <div className="home-ranking-head">
             <h2 id={`home-ranking-${row.type}`}>
               {t("ui.homeTopToday")} · {t(row.label)}{" "}
-              <span role="img" aria-label={region.label}>{region.flag}</span>
+              <span role="img" aria-label={regionName(region, lang, t("ui.regionGlobal"))}>{region.flag}</span>
             </h2>
             <button type="button" className="home-ranking-arrow" aria-label={t("ui.scrollPrev")} onClick={(e) => scrollRow(e, -1)}>
               <ChevronLeft className="w-4 h-4" aria-hidden="true" />

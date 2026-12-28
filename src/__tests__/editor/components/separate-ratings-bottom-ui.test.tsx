@@ -1,13 +1,11 @@
 /**
- * UI bottom rating separati in BadgeControls (componente reale, nessuna production):
- * con stile bottom attivo i toggle genere/anno sono visibili ma disabilitati
- * (visivo + aria, callback inattiva) e i valori salvati restano intatti —
- * tornando a colonna si ripristinano, mai distrutti.
+ * UI bottom rating separati: con stile bottom attivo le scelte genere/anno
+ * della pagina Genre sono visibili ma disabilitate e i valori salvati restano
+ * intatti — tornando a colonna si ripristinano, mai distrutti.
  */
 import { beforeEach, describe, expect, it, vi } from "vitest"
 import { fireEvent, screen } from "@testing-library/react"
-import { BadgeControls } from "@/components/BadgeControls"
-import { BadgeDefaultsSection } from "@/components/settings/BadgeDefaultsSection"
+import { BadgePartPage } from "@/components/edit-view/BadgesTool"
 import { renderWithCtx } from "@/__tests__/test-utils"
 
 vi.mock("next/navigation", () => ({
@@ -38,62 +36,56 @@ beforeEach(() => {
   vi.stubGlobal("fetch", vi.fn(async () => ({ ok: false, json: async () => ({}) })))
 })
 
-function genreSwitch() {
-  return screen.getByRole("switch", { name: "ui.badgeGenre" })
+function renderPages() {
+  renderWithCtx(
+    <>
+      <BadgePartPage part="ratings" onLayout={() => {}} />
+      <BadgePartPage part="genre" onLayout={() => {}} />
+    </>,
+    { selected: SELECTED as never },
+  )
 }
 
-function yearSwitch() {
-  return screen.getByRole("switch", { name: "ui.badgeYear" })
-}
+const genreChoice = () => screen.getByRole("button", { name: "ui.badgeGenre" })
+const yearChoice = () => screen.getByRole("button", { name: "ui.badgeYear" })
+const side = (to: "Column" | "Bottom") => screen.getByRole("button", { name: `ui.sepGroup${to}` })
+const look = (style: string) => screen.getByTestId(`style-family-${style}`)
 
-// Two-level separate-ratings picker: family tile (Column / Bottom), then the member chip in the variants row.
-const SEP_TILE_TOP: Record<string, [string, string | null]> = {
-  "ui.separateRatingsColumn": ["ui.sepGroupColumn", null],
-  "ui.separateRatingsBottomBar": ["ui.sepGroupBottom", "ui.sepVariantBar"],
-  "ui.separateRatingsBottomPills": ["ui.sepGroupBottom", "ui.sepVariantPills"],
-}
-function sepButton(key: string) {
-  const [family, member] = SEP_TILE_TOP[key]
-  if (member === null) return screen.getByRole("button", { name: family })
-  if (!screen.queryByRole("radio", { name: member })) fireEvent.click(screen.getByRole("button", { name: family }))
-  return screen.getByRole("radio", { name: member })
-}
-
-describe("BadgeControls bottom: toggle genere/anno disabilitati, valori salvi", () => {
+describe("bottom: scelte genere/anno disabilitate, valori salvi", () => {
   it("in bottom-bar genere/anno disabilitati coi valori salvati intatti", () => {
     seedDefaults({ ...SEP_BOTTOM, badgeGenre: false, badgeYear: true })
-    renderWithCtx(<BadgeControls />, { selected: SELECTED as never })
-    const genre = genreSwitch()
-    const year = yearSwitch()
+    renderPages()
+    const genre = genreChoice()
+    const year = yearChoice()
     expect(genre).toBeDisabled()
     expect(year).toBeDisabled()
-    expect(genre).toHaveAttribute("aria-checked", "false")
-    expect(year).toHaveAttribute("aria-checked", "true")
+    expect(genre).toHaveAttribute("aria-pressed", "false")
+    expect(year).toHaveAttribute("aria-pressed", "true")
     // Callback inattiva: il click sul disabilitato non cambia il valore.
     fireEvent.click(genre)
-    expect(genre).toHaveAttribute("aria-checked", "false")
+    expect(genre).toHaveAttribute("aria-pressed", "false")
     fireEvent.click(year)
-    expect(year).toHaveAttribute("aria-checked", "true")
+    expect(year).toHaveAttribute("aria-pressed", "true")
   })
 
-  it("tornando a colonna gli switch si riabilitano coi valori salvati", () => {
+  it("tornando a colonna le scelte si riabilitano coi valori salvati", () => {
     seedDefaults({ ...SEP_BOTTOM, badgeGenre: false, badgeYear: true })
-    renderWithCtx(<BadgeControls />, { selected: SELECTED as never })
-    expect(genreSwitch()).toBeDisabled()
-    fireEvent.click(screen.getByRole("button", { name: "ui.sepGroupColumn" }))
-    const genre = genreSwitch()
-    const year = yearSwitch()
+    renderPages()
+    expect(genreChoice()).toBeDisabled()
+    fireEvent.click(side("Column"))
+    const genre = genreChoice()
+    const year = yearChoice()
     expect(genre).not.toBeDisabled()
     expect(year).not.toBeDisabled()
     // Valori preservati attraverso il roundtrip di stile (mai mutati).
-    expect(genre).toHaveAttribute("aria-checked", "false")
-    expect(year).toHaveAttribute("aria-checked", "true")
+    expect(genre).toHaveAttribute("aria-pressed", "false")
+    expect(year).toHaveAttribute("aria-pressed", "true")
     // ...e restano modificabili in colonna.
     fireEvent.click(genre)
-    expect(genre).toHaveAttribute("aria-checked", "true")
+    expect(genre).toHaveAttribute("aria-pressed", "true")
   })
 
-  it("in colonna gli switch sono abilitati (nessuna soppressione)", () => {
+  it("in colonna le scelte sono abilitate (nessuna soppressione)", () => {
     seedDefaults({
       globalBadges: true,
       badgeRating: true,
@@ -102,13 +94,13 @@ describe("BadgeControls bottom: toggle genere/anno disabilitati, valori salvi", 
       badgeGenre: true,
       badgeYear: true,
     })
-    renderWithCtx(<BadgeControls />, { selected: SELECTED as never })
-    expect(genreSwitch()).not.toBeDisabled()
-    expect(yearSwitch()).not.toBeDisabled()
+    renderPages()
+    expect(genreChoice()).not.toBeDisabled()
+    expect(yearChoice()).not.toBeDisabled()
   })
 })
 
-describe("BadgeControls landscape: barra disabilitata, pills attiva, raw intatto", () => {
+describe("landscape: barra non offerta, pills attiva, raw intatto", () => {
   const LANDSCAPE_BAR = {
     ...SEP_BOTTOM,
     posterShape: "landscape",
@@ -116,121 +108,44 @@ describe("BadgeControls landscape: barra disabilitata, pills attiva, raw intatto
     badgeYear: true,
   }
 
-  // Two-level picker: family tile (Column / Bottom) then the member chip in the variants row.
-  const SEP_TILE: Record<string, [string, string | null]> = {
-    "ui.separateRatingsColumn": ["ui.sepGroupColumn", null],
-    "ui.separateRatingsBottomBar": ["ui.sepGroupBottom", "ui.sepVariantBar"],
-    "ui.separateRatingsBottomPills": ["ui.sepGroupBottom", "ui.sepVariantPills"],
-  }
-  function styleButton(key: string) {
-    const [family, member] = SEP_TILE[key]
-    if (member === null) return screen.getByRole("button", { name: family })
-    if (!screen.queryByRole("radio", { name: member })) fireEvent.click(screen.getByRole("button", { name: family }))
-    return screen.getByRole("radio", { name: member })
-  }
-
-  it("con barra salvata in landscape: barra disabilitata mai selezionata, pills attiva", () => {
+  it("con barra salvata in landscape: barra mai selezionabile, pills attiva", () => {
     seedDefaults(LANDSCAPE_BAR)
-    renderWithCtx(<BadgeControls />, { selected: SELECTED as never })
-    const bar = styleButton("ui.separateRatingsBottomBar")
-    const pills = styleButton("ui.separateRatingsBottomPills")
-    const column = styleButton("ui.separateRatingsColumn")
-    // Barra visibile ma disabilitata (mai nascosta, mai selezionata).
-    expect(bar).toBeDisabled()
-    expect(bar).toHaveAttribute("aria-checked", "false")
+    renderPages()
+    expect(screen.queryByTestId("style-family-bottom-bar")).toBeNull()
     // Selezione sullo stile normalizzato: pills attiva.
-    expect(pills).toHaveAttribute("aria-checked", "true")
-    expect(column).toHaveAttribute("aria-pressed", "false")
-    expect(column).not.toBeDisabled()
-    expect(pills).not.toBeDisabled()
-    // Hint localizzato della disabilitazione.
+    expect(look("bottom-pills")).toHaveAttribute("aria-pressed", "true")
+    expect(side("Column")).toHaveAttribute("aria-pressed", "false")
+    expect(side("Column")).not.toBeDisabled()
+    expect(look("bottom-pills")).not.toBeDisabled()
+    // Hint localizzato dell'assenza della barra.
     expect(screen.getByText("ui.separateRatingsBarLandscapeHint")).toBeInTheDocument()
     // Bottom resta attivo via pills: genere/anno sempre soppressi.
-    expect(genreSwitch()).toBeDisabled()
-    expect(yearSwitch()).toBeDisabled()
+    expect(genreChoice()).toBeDisabled()
+    expect(yearChoice()).toBeDisabled()
   })
 
-  it("click sulla barra disabilitata è no-op (raw mai mutato senza scelta esplicita)", () => {
+  it("scelta esplicita pills in landscape: resta bottom, scelte soppresse", () => {
     seedDefaults(LANDSCAPE_BAR)
-    renderWithCtx(<BadgeControls />, { selected: SELECTED as never })
-    fireEvent.click(styleButton("ui.separateRatingsBottomBar"))
-    // Nulla cambia: pills resta l'attiva normalizzata.
-    expect(styleButton("ui.separateRatingsBottomPills")).toHaveAttribute("aria-checked", "true")
-    expect(styleButton("ui.separateRatingsBottomBar")).toHaveAttribute("aria-checked", "false")
-    expect(genreSwitch()).toBeDisabled()
+    renderPages()
+    fireEvent.click(look("bottom-pills"))
+    expect(look("bottom-pills")).toHaveAttribute("aria-pressed", "true")
+    expect(genreChoice()).toBeDisabled()
+    expect(yearChoice()).toBeDisabled()
   })
 
-  it("scelta esplicita pills in landscape: resta bottom, switch soppressi", () => {
-    seedDefaults(LANDSCAPE_BAR)
-    renderWithCtx(<BadgeControls />, { selected: SELECTED as never })
-    fireEvent.click(styleButton("ui.separateRatingsBottomPills"))
-    expect(styleButton("ui.separateRatingsBottomPills")).toHaveAttribute("aria-checked", "true")
-    expect(genreSwitch()).toBeDisabled()
-    expect(yearSwitch()).toBeDisabled()
-  })
-
-  it("in portrait la barra salvata torna abilitata e selezionata (restore)", () => {
+  it("in portrait la barra salvata torna offerta e selezionata (restore)", () => {
     seedDefaults({ ...SEP_BOTTOM, badgeGenre: false, badgeYear: true })
-    renderWithCtx(<BadgeControls />, { selected: SELECTED as never })
-    const bar = styleButton("ui.separateRatingsBottomBar")
-    expect(bar).not.toBeDisabled()
-    expect(bar).toHaveAttribute("aria-checked", "true")
+    renderPages()
+    expect(look("bottom-bar")).toHaveAttribute("aria-pressed", "true")
     expect(screen.queryByText("ui.separateRatingsBarLandscapeHint")).not.toBeInTheDocument()
     // Roundtrip colonna → barra: valori genere/anno preservati.
-    fireEvent.click(styleButton("ui.separateRatingsColumn"))
-    expect(genreSwitch()).not.toBeDisabled()
-    fireEvent.click(styleButton("ui.separateRatingsBottomBar"))
-    expect(styleButton("ui.separateRatingsBottomBar")).toHaveAttribute("aria-checked", "true")
-    expect(genreSwitch()).toBeDisabled()
-    expect(genreSwitch()).toHaveAttribute("aria-checked", "false")
-    expect(yearSwitch()).toHaveAttribute("aria-checked", "true")
-  })
-})
-
-describe("BadgeDefaultsSection Orizzontale: barra disabilitata (edit target)", () => {
-  const DEFAULTS_LANDSCAPE_BAR = {
-    defaultGlobalBadges: true,
-    defaultBadgeRating: true,
-    defaultSeparateRatings: true,
-    defaultSeparateRatingsStyle: "bottom-bar",
-    defaultPosterShape: "landscape",
-  }
-
-  function openRatings() {
-    const adv = screen.getByTestId("badge-advanced-toggle")
-    if (adv.getAttribute("aria-expanded") !== "true") fireEvent.click(adv)
-    const t = screen.getByTestId("badge-group-base-toggle")
-    if (t.getAttribute("aria-expanded") !== "true") fireEvent.click(t)
-  }
-
-  it("con target Orizzontale + barra: barra disabilitata, pills attiva", () => {
-    seedDefaults(DEFAULTS_LANDSCAPE_BAR)
-    renderWithCtx(<BadgeDefaultsSection active shape="landscape" />)
-    openRatings()
-    const bar = sepButton("ui.separateRatingsBottomBar")
-    const pills = sepButton("ui.separateRatingsBottomPills")
-    expect(bar).toBeDisabled()
-    expect(bar).toHaveAttribute("aria-checked", "false")
-    expect(pills).toHaveAttribute("aria-checked", "true")
-    expect(screen.getByText("ui.separateRatingsBarLandscapeHint")).toBeInTheDocument()
-  })
-
-  it("con target Verticale la barra resta abilitata e selezionata", () => {
-    seedDefaults({ ...DEFAULTS_LANDSCAPE_BAR, defaultPosterShape: "poster" })
-    renderWithCtx(<BadgeDefaultsSection active shape="portrait" />)
-    openRatings()
-    const bar = sepButton("ui.separateRatingsBottomBar")
-    expect(bar).not.toBeDisabled()
-    expect(bar).toHaveAttribute("aria-checked", "true")
-    expect(screen.queryByText("ui.separateRatingsBarLandscapeHint")).not.toBeInTheDocument()
-  })
-
-  it("senza shape il target default è portrait (retrocompatibilità)", () => {
-    seedDefaults(DEFAULTS_LANDSCAPE_BAR)
-    renderWithCtx(<BadgeDefaultsSection active />)
-    openRatings()
-    const bar = sepButton("ui.separateRatingsBottomBar")
-    expect(bar).not.toBeDisabled()
-    expect(bar).toHaveAttribute("aria-checked", "true")
+    fireEvent.click(side("Column"))
+    expect(genreChoice()).not.toBeDisabled()
+    fireEvent.click(side("Bottom"))
+    fireEvent.click(look("bottom-bar"))
+    expect(look("bottom-bar")).toHaveAttribute("aria-pressed", "true")
+    expect(genreChoice()).toBeDisabled()
+    expect(genreChoice()).toHaveAttribute("aria-pressed", "false")
+    expect(yearChoice()).toHaveAttribute("aria-pressed", "true")
   })
 })

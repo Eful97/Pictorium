@@ -112,7 +112,7 @@ Never edit `src/lib/render-version.ts` by hand.
 
 ## Selecting marks
 
-- Global defaults: Settings → Badge → Qualità → marchi qualità.
+- Global defaults: Settings → Poster → Quality and age.
 - Per title: the quality family in the editor.
 - URL: `formats=<id>,<id>` (`formats=none` = no marks).
 - Mapping/defaults store the same ids; unknown ids are dropped.

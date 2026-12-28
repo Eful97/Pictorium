@@ -259,7 +259,7 @@ export async function insertFrostedGlassUnderlays<L extends { input: Buffer; top
       const frosted = await sharp(pre.data, { raw: { width: pre.info.width, height: pre.info.height, channels: pre.info.channels } })
         .extract({ left, top, width: w, height: h }).blur(sigma).raw().toBuffer()
       const patch = await sharp(frosted, { raw: { width: w, height: h, channels: pre.info.channels } })
-        .joinChannel(mask, { raw: { width: w, height: h, channels: 1 } }).png().toBuffer()
+        .joinChannel(mask, { raw: { width: w, height: h, channels: 1 } }).png({ compressionLevel: 0 }).toBuffer()
       layers.splice(layers.indexOf(layer), 0, { input: patch, top, left } as L)
     } catch {
       // vetro storico

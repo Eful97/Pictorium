@@ -7,7 +7,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest"
 import { act, fireEvent, screen, within } from "@testing-library/react"
 import { createElement } from "react"
-import { BadgeControls } from "@/components/BadgeControls"
+import { BadgePartPage, BadgePartSwitch } from "@/components/edit-view/BadgesTool"
 import {
   legacyExtraStyleForRank,
   rankVariantValue,
@@ -49,19 +49,26 @@ function renderTitle(seedObj: Record<string, unknown> = {}) {
     ctx = usePosterEditor()
     return null
   }
+  const page = (testid: string, part: "ranking" | "labels") =>
+    createElement("div", { "data-testid": testid }, createElement(BadgePartPage, { part, onLayout: () => {} }))
   renderWithCtx(
-    createElement("div", null, createElement(BadgeControls), createElement(Probe)),
+    createElement("div", null,
+      createElement(BadgePartSwitch, { part: "ranking" }),
+      page("rank-page", "ranking"),
+      page("extra-page", "labels"),
+      createElement(Probe)),
     { selected: SELECTED as never },
   )
   return { ctx: () => ctx as PosterEditorCtx }
 }
 
-function appearanceGroup(): HTMLElement {
-  return screen.getByRole("radiogroup", { name: "ui.rankFamily" })
-}
+const rankPage = () => within(screen.getByTestId("rank-page"))
+const extraPage = () => within(screen.getByTestId("extra-page"))
 
-function clickRadio(group: HTMLElement, name: string) {
-  fireEvent.click(within(group).getByRole("radio", { name }))
+/** Gallery of the styles: a family tile, then one of its variants. */
+function pick(page: ReturnType<typeof rankPage>, family: string, variant?: string) {
+  fireEvent.click(page.getByTestId(`style-family-${family}`))
+  if (variant) fireEvent.click(page.getByTestId(`style-variant-${variant}`))
 }
 
 function badgeSwitch(name: string): HTMLElement {
@@ -73,33 +80,10 @@ beforeEach(() => {
   vi.stubGlobal("fetch", vi.fn(async () => ({ ok: true, json: async () => ({}) })))
 })
 
-/** Two-level badge styles: pick a family tile, then its member in the variants row (when not already shown). */
-function pickStyle(scope: HTMLElement, family: string, member: string) {
-  if (!within(scope).queryByRole("radio", { name: member })) {
-    fireEvent.click(within(scope).getAllByText(family)[0].closest("button") as HTMLElement)
-  }
-  fireEvent.click(within(scope).getByRole("radio", { name: member }))
-}
-
-/** Badge rank selector scope: the family row and its variants row share this parent. */
-function rankScope(): HTMLElement {
-  return screen.getByRole("radiogroup", { name: "ui.styleRankingDefault" }).parentElement as HTMLElement
-}
-
 describe("master top badge + rank/title-info split", () => {
-  it("master is Badge superiore (single topBadge): no sash, no classifica-only framing", async () => {
+  it("master is the top badge: turning it off and on preserves the style", async () => {
     const { ctx } = renderTitle({})
     await act(async () => {})
-    // Master renamed: Top badge, not Trend.
-    expect(badgeSwitch("ui.topBadge")).toBeInTheDocument()
-    expect(screen.queryByRole("switch", { name: "ui.trendBadge" })).toBeNull()
-    expect(screen.getByText("ui.singleBadgeHint")).toBeInTheDocument()
-    // No per-title sash categories (stay global in Settings).
-    for (const sash of ["ui.sash_rank", "ui.sash_upcoming", "ui.sash_new", "ui.sash_award", "ui.sash_extra"]) {
-      expect(screen.queryByRole("switch", { name: sash })).toBeNull()
-    }
-    expect(screen.queryByText("ui.advancedBadgePriority")).toBeNull()
-    // Toggling the master preserves styles (single winner gate, not a reset).
     const beforeRs = ctx().rankingBadgeStyle
     fireEvent.click(badgeSwitch("ui.topBadge"))
     expect(ctx().rankingBadges).toBe(false)
@@ -108,47 +92,19 @@ describe("master top badge + rank/title-info split", () => {
     expect(ctx().rankingBadges).toBe(true)
   })
 
-  it("old ribbon toggle + ranking/extra style selector are gone; unified presentation owns the rank", async () => {
-    renderTitle({})
-    await act(async () => {})
-    expect(screen.queryByRole("switch", { name: "ui.ribbon" })).toBeNull()
-    expect(screen.queryByText("ui.styleRankingExtra")).toBeNull()
-    // Rank look only (the layout has its own section, no layout
-    // card), variant rows follow the presentation, no side row here.
-    expect(screen.queryByTestId("poster-layout-card")).toBeNull()
-    const group = appearanceGroup()
-    expect(within(group).getAllByRole("radio")).toHaveLength(3)
-    for (const name of ["ui.ribbon", "ui.number", "ui.badgeSection"]) {
-      expect(within(group).getByRole("radio", { name })).toBeInTheDocument()
-    }
-    expect(within(group).getAllByRole("radio").filter((o) => o.getAttribute("aria-checked") === "true")).toHaveLength(1)
-    expect(screen.queryByTestId("layout-card-skins")).toBeNull()
-    expect(screen.queryByRole("radiogroup", { name: "ui.position" })).toBeNull()
-    expect(screen.getByText("ui.rankFamily")).toBeInTheDocument()
-    expect(screen.getByText("ui.titleInfoFamily")).toBeInTheDocument()
-    expect(screen.getByText("ui.extraBadgeStyle")).toBeInTheDocument()
-  })
-
-  it("appearance clicks write canonical rs+ribbon; colored/standard switch ribbon off, numero keeps it on", async () => {
+  it("each rank look writes the renderer pair of style and ribbon", async () => {
     const { ctx } = renderTitle({})
     await act(async () => {})
-    const group = appearanceGroup()
-    clickRadio(group, "ui.number")
-    expect(ctx().rankingBadgeStyle).toBe("number")
-    expect(ctx().ribbonEnabled).toBe(true)
-    clickRadio(group, "ui.ribbon")
-    expect(ctx().rankingBadgeStyle).toBe("netflix")
-    expect(ctx().ribbonEnabled).toBe(true)
-    clickRadio(group, "ui.badgeSection")
+    pick(rankPage(), "number")
+    expect([ctx().rankingBadgeStyle, ctx().ribbonEnabled]).toEqual(["number", true])
+    pick(rankPage(), "pill", "pill")
     expect(ctx().rankingBadgeStyle).toBe("pill")
-    expect(ctx().ribbonEnabled).toBe(true)
     // Variants: renderer truth (colored/standard switch ribbon off).
-    const variants = rankScope()
-    pickStyle(variants, "ui.styleGroupPlate", "ui.colored")
+    pick(rankPage(), "plate", "colored")
     expect(ctx().rankingBadgeStyle).toBe("colored")
     expect(ctx().ribbonEnabled).toBe(false)
     expect(resolveRankingAppearance({ rankingBadgeStyle: "colored", ribbonEnabled: false })).toBe("badge")
-    pickStyle(variants, "ui.styleGroupPlate", "ui.qbsStandard")
+    pick(rankPage(), "plate", "standard")
     expect(ctx().rankingBadgeStyle).toBe("default")
     expect(ctx().ribbonEnabled).toBe(false)
     // Pure helpers (actual branches): standard = default+ribbon false, numero true.
@@ -173,14 +129,13 @@ describe("extra independence + legacy freeze on click only", () => {
     const { ctx } = renderTitle({})
     await act(async () => {})
     expect(ctx().extraBadgeStyle).toBeNull()
-    clickRadio(appearanceGroup(), "ui.badgeSection")
+    pick(rankPage(), "pill", "pill")
     expect(ctx().rankingBadgeStyle).toBe("pill")
     expect(ctx().extraBadgeStyle).toBe(legacyExtraStyleForRank("default"))
     // Explicit extra choice sticks independently from later rs changes.
-    const extraBlock = screen.getByText("ui.extraBadgeStyle").closest("div") as HTMLElement
-    pickStyle(extraBlock, "ui.styleGroupFrame", "ui.vetro")
+    pick(extraPage(), "frame", "vetro")
     expect(ctx().extraBadgeStyle).toBe("vetro")
-    clickRadio(appearanceGroup(), "ui.number")
+    pick(rankPage(), "number")
     expect(ctx().rankingBadgeStyle).toBe("number")
     expect(ctx().extraBadgeStyle).toBe("vetro")
   })
@@ -214,13 +169,10 @@ describe("side is global-only (no per-title side control)", () => {
     await act(async () => {})
     // Current side mirrors the default (loaded on open); no switch to change it.
     expect(ctx().ribbonSide).toBe("left")
-    expect(screen.queryByRole("radiogroup", { name: "ui.position" })).toBeNull()
-    const group = appearanceGroup()
-    clickRadio(group, "ui.number")
-    clickRadio(group, "ui.ribbon")
-    clickRadio(group, "ui.badgeSection")
-    const variants = rankScope()
-    pickStyle(variants, "ui.styleGroupPlate", "ui.colored")
+    expect(screen.queryByRole("button", { name: /ui\.side(Left|Right)/ })).toBeNull()
+    pick(rankPage(), "number")
+    pick(rankPage(), "ribbon")
+    pick(rankPage(), "plate", "colored")
     expect(ctx().ribbonSide).toBe("left")
     expect(ctx().defaultRibbonSide).toBe("left")
   })
@@ -229,10 +181,9 @@ describe("side is global-only (no per-title side control)", () => {
     renderTitle({})
     await act(async () => {})
     // Nastro selected by default: note visible instead of the side switch.
-    expect(screen.getByText("ui.ribbonPosition", { exact: false })).toBeInTheDocument()
-    expect(screen.queryByRole("radiogroup", { name: "ui.position" })).toBeNull()
-    clickRadio(appearanceGroup(), "ui.badgeSection")
-    expect(screen.queryByText("ui.ribbonPosition", { exact: false })).toBeNull()
+    expect(rankPage().getByText("ui.ribbonPosition", { exact: false })).toBeInTheDocument()
+    pick(rankPage(), "pill", "pill")
+    expect(rankPage().queryByText("ui.ribbonPosition", { exact: false })).toBeNull()
   })
 
   it("preview and Stremio agree on the effective default side; save promises no override", async () => {
@@ -440,44 +391,35 @@ describe("side is global-only (no per-title side control)", () => {
 })
 
 describe("extras reachable with genre/rating off", () => {
-  it("globalBadges OFF hides genre/year only; rank appearance + extra stay", async () => {
+  it("globalBadges OFF keeps the rank look and the label look", async () => {
     renderTitle({ globalBadges: false })
     await act(async () => {})
-    expect(screen.queryByText("ui.badgeGenre")).toBeNull()
-    expect(screen.getByText("ui.extraBadgeStyle")).toBeInTheDocument()
-    expect(appearanceGroup()).toBeInTheDocument()
+    expect(rankPage().getByTestId("style-family-number")).toBeInTheDocument()
+    expect(extraPage().getByTestId("style-family-frame")).toBeInTheDocument()
     expect(badgeSwitch("ui.topBadge")).toBeInTheDocument()
   })
 })
 
 describe("nastro standard/colorato per-title (U1)", () => {
-  function ribbonGroup(): HTMLElement {
-    return screen.getByRole("radiogroup", { name: "ui.ribbon" })
-  }
+  const ribbonVariant = (v: "standard" | "colored") => rankPage().getByTestId(`style-variant-ribbon-${v}`)
 
-  function ribbonRadio(group: HTMLElement, name: string): HTMLElement {
-    return within(group).getByRole("radio", { name })
-  }
-
-  it("ribbon row shows Standard checked by default; no side switch per-title", async () => {
+  it("ribbon variants show Standard pressed by default; no side switch per-title", async () => {
     renderTitle({})
     await act(async () => {})
-    // Nastro selected by default: sub-row visible, Standard checked.
-    const ribbon = ribbonGroup()
-    expect(within(ribbon).getAllByRole("radio")).toHaveLength(2)
-    expect(ribbonRadio(ribbon, "ui.qbsStandard")).toHaveAttribute("aria-checked", "true")
-    expect(screen.queryByRole("radiogroup", { name: "ui.position" })).toBeNull()
+    // Nastro selected by default: sub-row visible, Standard pressed.
+    expect(ribbonVariant("standard")).toHaveAttribute("aria-pressed", "true")
+    expect(ribbonVariant("colored")).toHaveAttribute("aria-pressed", "false")
+    expect(screen.queryByRole("button", { name: /ui\.side(Left|Right)/ })).toBeNull()
   })
 
   it("ribbon clicks write per-title canonical pairs; side and defaults untouched", async () => {
     const { ctx } = renderTitle({ defaultRankingBadgeStyle: "default", defaultRibbonSide: "left", ribbonSide: "left" })
     await act(async () => {})
-    const ribbon = ribbonGroup()
-    fireEvent.click(ribbonRadio(ribbon, "ui.colored"))
+    fireEvent.click(ribbonVariant("colored"))
     expect(ctx().rankingBadgeStyle).toBe("colored")
     expect(ctx().ribbonEnabled).toBe(true)
-    expect(ribbonRadio(ribbon, "ui.colored")).toHaveAttribute("aria-checked", "true")
-    fireEvent.click(ribbonRadio(ribbon, "ui.qbsStandard"))
+    expect(ribbonVariant("colored")).toHaveAttribute("aria-pressed", "true")
+    fireEvent.click(ribbonVariant("standard"))
     expect(ctx().rankingBadgeStyle).toBe("netflix")
     expect(ctx().ribbonEnabled).toBe(true)
     // Per-title edits never touch the side or the global defaults.
@@ -490,8 +432,8 @@ describe("nastro standard/colorato per-title (U1)", () => {
   it("seeded colored reads Nastro/Colorato; legacy netflix-color reads Nastro/Standard; no migration", async () => {
     const seeded = renderTitle({ rankingBadgeStyle: "colored", ribbonEnabled: true })
     await act(async () => {})
-    expect(within(appearanceGroup()).getByRole("radio", { name: "ui.ribbon" })).toHaveAttribute("aria-checked", "true")
-    expect(ribbonRadio(ribbonGroup(), "ui.colored")).toHaveAttribute("aria-checked", "true")
+    expect(rankPage().getByTestId("style-family-ribbon")).toHaveAttribute("aria-pressed", "true")
+    expect(ribbonVariant("colored")).toHaveAttribute("aria-pressed", "true")
     expect(seeded.ctx().rankingBadgeStyle).toBe("colored")
     expect(seeded.ctx().extraBadgeStyle).toBeNull()
   })
@@ -501,8 +443,8 @@ describe("nastro standard/colorato per-title (U1)", () => {
     async (rs) => {
       const seeded = renderTitle({ rankingBadgeStyle: rs, ribbonEnabled: true })
       await act(async () => {})
-      expect(within(appearanceGroup()).getByRole("radio", { name: "ui.ribbon" })).toHaveAttribute("aria-checked", "true")
-      expect(ribbonRadio(ribbonGroup(), "ui.qbsStandard")).toHaveAttribute("aria-checked", "true")
+      expect(rankPage().getByTestId("style-family-ribbon")).toHaveAttribute("aria-pressed", "true")
+      expect(ribbonVariant("standard")).toHaveAttribute("aria-pressed", "true")
       expect(seeded.ctx().rankingBadgeStyle).toBe(rs)
       expect(seeded.ctx().extraBadgeStyle).toBeNull()
     },
@@ -540,13 +482,12 @@ describe("nastro standard/colorato per-title (U1)", () => {
     const { ctx } = renderTitle({})
     await act(async () => {})
     expect(ctx().extraBadgeStyle).toBeNull()
-    fireEvent.click(ribbonRadio(ribbonGroup(), "ui.colored"))
+    fireEvent.click(ribbonVariant("colored"))
     expect(ctx().rankingBadgeStyle).toBe("colored")
     expect(ctx().extraBadgeStyle).toBe(legacyExtraStyleForRank("default"))
-    const extraBlock = screen.getByText("ui.extraBadgeStyle").closest("div") as HTMLElement
-    pickStyle(extraBlock, "ui.styleGroupFrame", "ui.vetro")
+    pick(extraPage(), "frame", "vetro")
     expect(ctx().extraBadgeStyle).toBe("vetro")
-    fireEvent.click(ribbonRadio(ribbonGroup(), "ui.qbsStandard"))
+    fireEvent.click(ribbonVariant("standard"))
     expect(ctx().rankingBadgeStyle).toBe("netflix")
     expect(ctx().extraBadgeStyle).toBe("vetro")
   })

@@ -17,22 +17,19 @@
  * - PUT /api/defaults schema regression: knockout/null accepted, garbage 400.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
-import { act, fireEvent, render, screen, within } from "@testing-library/react"
+import { act, render } from "@testing-library/react"
 import { createElement } from "react"
 import type { NextRequest } from "next/server"
 import { renderHook } from "@testing-library/react"
 import { useDefaults } from "@/lib/useDefaults"
-import { groupStyleOptions, QUALITY_STYLE_GROUPS } from "@/lib/badge-style-groups"
 import { shouldSkipServerSync } from "@/lib/guest-guard"
 import { saveDefaults } from "@/lib/save-defaults"
 import { usePosterEditor, type PosterEditorCtx } from "@/lib/contexts/PosterEditorContext"
-import { BadgeDefaultsSection } from "@/components/settings/BadgeDefaultsSection"
 import { buildDefaultsPreviewUrl, buildPreviewUrl } from "@/lib/poster-url"
 import { buildStremioPosterSearchParams } from "@/lib/stremio-poster-params"
-import { AGE_BADGE_STYLES } from "@/lib/badge-styles"
 import { buildStremioPosterUrl } from "@/lib/stremio-poster-url"
 import { resolveAgeBadgeRequest } from "@/lib/poster-config"
-import { createWrapper, renderWithCtx } from "@/__tests__/test-utils"
+import { createWrapper } from "@/__tests__/test-utils"
 import { DICTIONARIES, DICTIONARY_LANGS } from "../helpers/dictionaries"
 
 vi.mock("@/lib/guest-guard", async (importOriginal) => {
@@ -67,14 +64,6 @@ function createStorageStub() {
 }
 
 type StorageStub = ReturnType<typeof createStorageStub>
-
-/** Two-level age picker: family tile, then the member chip in the variants row (when not already shown). */
-function pickFam(scope: HTMLElement, family: string, member: string) {
-  if (!within(scope).queryByRole("radio", { name: member })) {
-    fireEvent.click(within(scope).getByText(family).closest("button") as HTMLElement)
-  }
-  return within(scope).getByRole("radio", { name: member })
-}
 
 describe("useDefaults age style persistence", () => {
   let putBodies: Record<string, unknown>[]
@@ -230,113 +219,6 @@ describe("saveDefaults carries the age style (manual save)", () => {
     const puts = posted.filter((p) => String(p.url).includes("/api/defaults"))
     expect(puts.length).toBeGreaterThan(0)
     expect(puts[puts.length - 1].body.ageBadgeStyle).toBe("knockout")
-  })
-})
-
-describe("BadgeDefaultsSection age style selector", () => {
-  beforeEach(() => {
-    localStorage.clear()
-    vi.stubGlobal("fetch", vi.fn(async () => ({ ok: true, json: async () => ({}) })))
-    vi.useFakeTimers()
-  })
-
-  afterEach(() => {
-    vi.unstubAllGlobals()
-    vi.useRealTimers()
-  })
-
-  function renderBadge(shape: "portrait" | "landscape") {
-    let ctx: PosterEditorCtx | null = null
-    function Probe() {
-      ctx = usePosterEditor()
-      return null
-    }
-    renderWithCtx(createElement("div", null, createElement(BadgeDefaultsSection, { active: true, shape }), createElement(Probe)))
-    const adv = screen.getByTestId("badge-advanced-toggle")
-    if (adv.getAttribute("aria-expanded") !== "true") fireEvent.click(adv)
-    const t = screen.getByTestId("badge-group-quality-toggle")
-    if (t.getAttribute("aria-expanded") !== "true") fireEvent.click(t)
-    return { ctx: () => ctx as PosterEditorCtx }
-  }
-
-  function ageStyleBlock(): HTMLElement {
-    const label = screen.getByText("ui.ageBadgeStyle")
-    return label.parentElement!
-  }
-
-  it("selector is hidden with the badge OFF, shown with it ON", async () => {
-    renderBadge("portrait")
-    await act(async () => {})
-    expect(screen.queryByText("ui.ageBadgeStyle")).toBeNull()
-
-    fireEvent.click(screen.getByRole("switch", { name: "ui.ageBadge" }))
-    expect(screen.getByText("ui.ageBadgeStyle")).toBeInTheDocument()
-  })
-
-  it("choosing knockout writes the global default and persists it", async () => {
-    const { ctx } = renderBadge("portrait")
-    await act(async () => {})
-    fireEvent.click(screen.getByRole("switch", { name: "ui.ageBadge" }))
-    expect(ctx().defaultAgeBadgeStyle).toBe("standard")
-
-    const block = ageStyleBlock()
-    // Same quality vocabulary as the quality selector (independent control):
-    // one button per style (derived enum, no hardcoded count).
-    expect(within(block).getAllByRole("button")).toHaveLength(groupStyleOptions(AGE_BADGE_STYLES, QUALITY_STYLE_GROUPS).length)
-    fireEvent.click(pickFam(block, "ui.styleGroupPlates", "ui.qbsKnockout"))
-    expect(ctx().defaultAgeBadgeStyle).toBe("knockout")
-    expect(JSON.parse(localStorage.getItem("badgeDefaults") ?? "{}").ageBadgeStyle).toBe("knockout")
-    // The "standard" swatch is the shared neutral pill (image, empty alt), so
-    // the accessible name is just the label.
-    fireEvent.click(pickFam(block, "ui.styleGroupTextPill", "ui.qbsStandard"))
-    expect(ctx().defaultAgeBadgeStyle).toBe("standard")
-  })
-
-  it("age selector swatches come from the shared age builders (no static 4K asset)", async () => {
-    renderBadge("portrait")
-    await act(async () => {})
-    fireEvent.click(screen.getByRole("switch", { name: "ui.ageBadge" }))
-    const block = ageStyleBlock()
-    const AGE_FAMILY: Record<string, string> = { standard: "ui.styleGroupTextPill", outline: "ui.styleGroupTextPill", mono: "ui.styleGroupIcons", color: "ui.styleGroupIcons", premium: "ui.styleGroupIcons", knockout: "ui.styleGroupPlates", nova: "ui.styleGroupPlates", gradient: "ui.styleGroupPlates" }
-    const labelOf = (style: string) => style === "mono" ? "Mono" : style === "color" ? "Color" : style === "knockout" ? "Knockout" : style === "standard" ? "Standard" : "Premium"
-    for (const style of ["standard", "mono", "color", "premium", "knockout"] as const) {
-      const btn = pickFam(block, AGE_FAMILY[style], `ui.qbs${labelOf(style)}`)
-      // The age swatch is the shared builder output as a data URI: the dynamic
-      // label is a render parameter, so no quality `4K` numeric asset leaks in.
-      const img = btn.querySelector("img")
-      expect(img, style).not.toBeNull()
-      const src = decodeURIComponent(img!.getAttribute("src")!)
-      expect(src, style).toMatch(/^data:image\/svg\+xml,/)
-      expect(src, style).not.toContain("4K")
-      expect(btn.textContent, style).not.toContain("4K")
-      // Standard = the neutral satin pill (same recipe as the tier).
-      if (style === "standard") {
-        expect(src).toContain('fill="url(#qg)"')
-        expect(src).toMatch(/rx="\d+"/)
-      }
-    }
-  })
-
-  it("choosing a new age style persists per shape (mono landscape, flat untouched)", async () => {
-    const { ctx } = renderBadge("landscape")
-    await act(async () => {})
-    fireEvent.click(screen.getByRole("switch", { name: "ui.ageBadge" }))
-    fireEvent.click(pickFam(ageStyleBlock(), "ui.styleGroupIcons", "ui.qbsMono"))
-    expect((ctx().landscape as Record<string, unknown>).ageBadgeStyle).toBe("mono")
-    expect(ctx().defaultAgeBadgeStyle).toBe("standard")
-    expect(JSON.parse(localStorage.getItem("badgeDefaults") ?? "{}").landscape.ageBadgeStyle).toBe("mono")
-  })
-
-  it("age style is per-shape: landscape writes the profile, portrait stays flat", async () => {
-    const { ctx } = renderBadge("landscape")
-    await act(async () => {})
-    fireEvent.click(screen.getByRole("switch", { name: "ui.ageBadge" }))
-    fireEvent.click(pickFam(ageStyleBlock(), "ui.styleGroupPlates", "ui.qbsKnockout"))
-    // Landscape target: profile override set, portrait flat untouched.
-    expect((ctx().landscape as Record<string, unknown>).ageBadge).toBe(true)
-    expect((ctx().landscape as Record<string, unknown>).ageBadgeStyle).toBe("knockout")
-    expect(ctx().defaultAgeBadge).toBe(false)
-    expect(ctx().defaultAgeBadgeStyle).toBe("standard")
   })
 })
 

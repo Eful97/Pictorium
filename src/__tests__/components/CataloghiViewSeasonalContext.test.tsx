@@ -32,30 +32,11 @@ function listNames(navigateToPoster: ReturnType<typeof vi.fn>): string[] {
   return navigateToPoster.mock.calls.map((call) => call[2] as string)
 }
 
-/**
- * Expand-card lookup: the RankingSourceSection dropdowns are native
- * <button>s whose accessible names also contain "— Top 20/10"; the
- * SimklCard expand control is a DIV with role=button, so filter by tag.
- */
-async function findExpandCard(name: RegExp): Promise<HTMLElement> {
-  const all = await screen.findAllByRole("button", { name })
-  const card = all.find((el) => el.tagName === "DIV")
-  if (!card) throw new Error(`expand card not found: ${name}`)
-  return card as HTMLElement
-}
-
-/**
- * JW row card when a custom list shares the source name: custom/platform/
- * anime rows always carry a " — <slot>" suffix, the JW row reads the bare
- * ranking-source name, so the match without an em-dash is the JW card.
- */
-async function findBareRowCard(name: RegExp): Promise<HTMLElement> {
-  const all = await screen.findAllByRole("button", { name })
-  const card = all
-    .filter((el) => el.tagName === "DIV")
-    .find((el) => !el.getAttribute("aria-label")?.includes("—") && !el.textContent?.includes("—"))
-  if (!card) throw new Error(`bare row card not found: ${name}`)
-  return card as HTMLElement
+/** Apre la griglia dalla prima riga con quel nome (i Top 20 precedono i personali). */
+async function openRowGrid(name: string) {
+  const [row] = await screen.findAllByRole("article", { name })
+  // Riga con Film e Serie affiancati: la griglia si apre dal titolo di colonna.
+  fireEvent.click(within(row).queryByRole("button", { name }) ?? within(row).getByRole("button", { name: "ui.movie" }))
 }
 
 beforeEach(() => {
@@ -81,8 +62,8 @@ describe("seasonal context parity: custom mixed series rename (client wiring)", 
     expect(detectSeasonalThemeFromCatalogName(listNames(navigateToPoster)[0])).toBe("halloween")
 
     // Expanded TV grid click resolves the same effective name at click time.
-    fireEvent.click(await findExpandCard(/Cozy Autumn — ui.tvSeries/))
-    const dialog = await screen.findByRole("dialog", { name: "Cozy Autumn — ui.tvSeries" })
+    await openRowGrid("Halloween Nights")
+    const dialog = await screen.findByRole("dialog", { name: "Halloween Nights" })
     fireEvent.click(within(dialog).getByRole("button", { name: "Compact Show" }))
     expect(listNames(navigateToPoster)).toEqual(["Halloween Nights", "Halloween Nights"])
     expect(detectSeasonalThemeFromCatalogName(listNames(navigateToPoster)[1])).toBe("halloween")
@@ -101,8 +82,8 @@ describe("seasonal context parity: custom mixed series rename (client wiring)", 
     expect(listNames(navigateToPoster)).toEqual(["Cozy Autumn"])
     expect(detectSeasonalThemeFromCatalogName(listNames(navigateToPoster)[0])).toBeNull()
 
-    fireEvent.click(await findExpandCard(/Halloween Nights — ui.tvSeries/))
-    const dialog = await screen.findByRole("dialog", { name: "Halloween Nights — ui.tvSeries" })
+    await openRowGrid("Cozy Autumn")
+    const dialog = await screen.findByRole("dialog", { name: "Cozy Autumn" })
     fireEvent.click(within(dialog).getByRole("button", { name: "Compact Show" }))
     expect(listNames(navigateToPoster)).toEqual(["Cozy Autumn", "Cozy Autumn"])
     expect(detectSeasonalThemeFromCatalogName(listNames(navigateToPoster)[1])).toBeNull()
@@ -125,7 +106,7 @@ describe("seasonal context parity: built-in expanded grid matches compact tile",
     // Integrated titles stay rename-aware (master): the renamed series row
     // and its grid dialog both read "Halloween Nights", not the static
     // "JustWatch — …" fallback from the feature branch.
-    fireEvent.click(await findExpandCard(/Halloween Nights/))
+    await openRowGrid("Halloween Nights")
     const dialog = await screen.findByRole("dialog", { name: "Halloween Nights" })
     // No leaked section-as-notice: the old wiring passed "tv" as the notice.
     expect(within(dialog).queryByText("tv")).toBeNull()
@@ -149,13 +130,13 @@ describe("seasonal context parity: built-in expanded grid matches compact tile",
     })
     // The mixed custom section row reads "Halloween invariants — ui.movie",
     // so match the JW row card (bare source name, no em-dash) explicitly.
-    const jwMovieCard = await findBareRowCard(/Halloween invariants/)
+    const [jwMovieCard] = await screen.findAllByRole("article", { name: "Halloween invariants" })
     fireEvent.click(within(jwMovieCard).getByAltText("Compact Movie"))
     expect(listNames(navigateToPoster)[0]).toBe("Halloween invariants")
 
     // Integrated grid title follows the ranking-source override (master),
     // so the dialog reads the source name on both paths.
-    fireEvent.click(await findBareRowCard(/Halloween invariants/))
+    await openRowGrid("Halloween invariants")
     const dialog = await screen.findByRole("dialog", { name: "Halloween invariants" })
     fireEvent.click(within(dialog).getByRole("button", { name: "Compact Movie" }))
     const names = listNames(navigateToPoster)
@@ -177,8 +158,8 @@ describe("seasonal context parity: built-in expanded grid matches compact tile",
     fireEvent.click(await screen.findByAltText("Compact Show"))
     expect(listNames(navigateToPoster)).toEqual(["Halloween Nights"])
 
-    fireEvent.click(await findExpandCard(/ui.tvSeries — Top 10/))
-    const dialog = await screen.findByRole("dialog", { name: "Netflix — ui.tvSeries" })
+    await openRowGrid("Halloween Nights")
+    const dialog = await screen.findByRole("dialog", { name: "Halloween Nights" })
     fireEvent.click(within(dialog).getByRole("button", { name: "Compact Show" }))
     expect(listNames(navigateToPoster)).toEqual(["Halloween Nights", "Halloween Nights"])
     expect(detectSeasonalThemeFromCatalogName(listNames(navigateToPoster)[1])).toBe("halloween")
@@ -198,8 +179,8 @@ describe("seasonal context parity: built-in expanded grid matches compact tile",
     fireEvent.click(await screen.findByAltText("Compact Movie"))
     expect(listNames(navigateToPoster)).toEqual(["Halloween Nights"])
 
-    fireEvent.click(await findExpandCard(/ui.movie — Top 20/))
-    const dialog = await screen.findByRole("dialog", { name: "Anime — ui.movie" })
+    await openRowGrid("Halloween Nights")
+    const dialog = await screen.findByRole("dialog", { name: "Halloween Nights" })
     fireEvent.click(within(dialog).getByRole("button", { name: "Compact Movie" }))
     expect(listNames(navigateToPoster)).toEqual(["Halloween Nights", "Halloween Nights"])
     expect(detectSeasonalThemeFromCatalogName(listNames(navigateToPoster)[1])).toBe("halloween")

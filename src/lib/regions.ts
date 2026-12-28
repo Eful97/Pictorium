@@ -29,7 +29,7 @@ export interface RegionDef {
   readonly lang2: string
   /** Nome lingua in lingua nativa (per il selettore lingua). */
   readonly languageName: string
-  /** Nome italiano per manifest/UI. */
+  /** Nome italiano per il manifest. Nell'interfaccia si usa `regionName`. */
   readonly label: string
   readonly flag: string
 }
@@ -66,6 +66,16 @@ export const GLOBAL_REGION: RegionDef = {
   languageName: "English", label: "Mondiale", flag: "🌐",
 }
 export const CHART_REGIONS: readonly RegionDef[] = [GLOBAL_REGION, ...REGIONS]
+
+/** Country name in the UI language; `globalLabel` is the translated name of the global chart. */
+export function regionName(region: RegionDef, uiLang: string, globalLabel = region.label): string {
+  if (region.code === GLOBAL_REGION_CODE) return globalLabel
+  try {
+    return new Intl.DisplayNames([uiLang, "en"], { type: "region" }).of(region.code) ?? region.label
+  } catch {
+    return region.label
+  }
+}
 
 const BY_CODE = new Map(CHART_REGIONS.map((r) => [r.code, r]))
 const BY_FLIX_SLUG = new Map(REGIONS.map((r) => [r.flixSlug, r]))
@@ -197,22 +207,6 @@ export function pickSavedUiLang(...candidates: unknown[]): string | null {
 /** Storage key of the per-space UI language sync state: "pending" (not on the server yet) or "ok". */
 export function uiLangSyncKey(uuid: string | null): string {
   return uuid ? `preferred_lang_sync:${uuid}` : "preferred_lang_sync"
-}
-
-/**
- * First-visit UI language from the browser preferences (`navigator.languages`,
- * in order), English when none is supported. Exact tags win (`pt-BR`); every
- * regional Spanish except Spain's maps to `es-419`.
- */
-export function uiLangFromBrowser(languages: readonly string[]): string {
-  for (const tag of languages) {
-    const code = tag.toLowerCase()
-    if (isSupportedUiLang(code)) return code
-    const base = code.split("-")[0]
-    if (base === "es") return code === "es-es" ? "es" : "es-419"
-    if (isSupportedUiLang(base)) return base
-  }
-  return "en"
 }
 
 /** Localize poster metadata independently of chart country, preserving matching regional locales. */

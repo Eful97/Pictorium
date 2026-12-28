@@ -18,7 +18,7 @@
  *   semantics preserved); their capture/schema gaps are reported, not fixed.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
-import { cleanup, fireEvent, screen, within } from "@testing-library/react"
+import { cleanup, fireEvent, screen } from "@testing-library/react"
 import { createElement } from "react"
 import { SettingsPanel } from "@/components/SettingsPanel"
 import { usePosterEditor, type PosterEditorCtx } from "@/lib/contexts/PosterEditorContext"
@@ -43,6 +43,7 @@ import { resetGuestGuardForTests } from "@/lib/guest-guard"
 import { __resetAdminTokenForTests } from "@/lib/admin-token"
 import { renderWithCtx } from "@/__tests__/test-utils"
 import { openQuickLooks } from "@/__tests__/helpers/open-quick-looks"
+import { openPresetPage, openSettingsPage, setFormatTarget } from "@/__tests__/helpers/settings-pages"
 
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: vi.fn(), replace: vi.fn(), back: vi.fn() }),
@@ -255,13 +256,13 @@ function renderPanel() {
   )
   // Fresh open lands on Preferenze (secondary): the gallery + format target
   // used below live on primary tabs.
-  fireEvent.click(screen.getByRole("tab", { name: "ui.settingsTabPreset" }))
+  openPresetPage()
   return { ctx: () => ctx as unknown as PosterEditorCtx, unmount: rendered.unmount }
 }
 
 function readyThumb(id: ReadyId): string {
   openQuickLooks()
-  const img = screen.getByTestId(`poster-style-${id}`).querySelector("img")
+  const img = screen.getByTestId(`ready-preset-${id}`).querySelector("img")
   expect(img, `real thumbnail for ready preset ${id}`).not.toBeNull()
   const src = img?.getAttribute("src") ?? ""
   expect(src).toContain("/api/poster/")
@@ -311,17 +312,15 @@ function seedOwnedPrefs(): { sources: unknown; portraitFit: unknown; landscapeFi
 }
 
 function openPresetTab() {
-  fireEvent.click(screen.getByRole("tab", { name: "ui.settingsTabPreset" }))
+  openPresetPage()
 }
 
 function openRankingsTab() {
-  fireEvent.click(screen.getByRole("tab", { name: "ui.settingsTabBadge" }))
+  openSettingsPage("ranking")
 }
 
 function switchEditTargetToLandscape() {
-  fireEvent.click(
-    within(screen.getByTestId("format-target-selector")).getByText("ui.posterShapeLandscape"),
-  )
+  setFormatTarget("landscape")
 }
 
 /** Signature pins proving each look staged its OWN recipe (not a rotation). */
@@ -389,17 +388,17 @@ describe.each(READY_IDS.map((id) => [id] as [ReadyId]))(
         seed()
         const owned = seedOwnedPrefs()
         const { unmount } = renderPanel()
-        await screen.findByTestId(`poster-style-${id}`)
+        await screen.findByTestId(`ready-preset-${id}`)
         thumbs.push(thumbIdentity(readyThumb(id)))
-        expect(screen.getByTestId(`poster-style-${id}`), `no false highlight from ${name}`).toHaveAttribute(
+        expect(screen.getByTestId(`ready-preset-${id}`), `no false highlight from ${name}`).toHaveAttribute(
           "aria-pressed",
           "false",
         )
-        fireEvent.click(screen.getByTestId(`poster-style-${id}`))
-        expect(screen.getByTestId(`poster-style-${id}`)).toHaveAttribute("aria-pressed", "true")
+        fireEvent.click(screen.getByTestId(`ready-preset-${id}`))
+        expect(screen.getByTestId(`ready-preset-${id}`)).toHaveAttribute("aria-pressed", "true")
         // The canonical thumb is the look itself: stable across clicks.
         expect(thumbIdentity(readyThumb(id)), `thumb stable after ${name}`).toBe(thumbs[thumbs.length - 1])
-        fireEvent.click(screen.getByTestId(`poster-style-${id}`))
+        fireEvent.click(screen.getByTestId(`ready-preset-${id}`))
         expect(thumbIdentity(readyThumb(id)), `thumb idempotent after ${name}`).toBe(thumbs[thumbs.length - 1])
         expect(puts, `no writes before Save (${name})`).toHaveLength(0)
         openPresetTab()
@@ -430,22 +429,19 @@ describe("Full user recipe: Nastro + minimal, both shapes", () => {
     vi.useRealTimers()
     seedCardTunedFallback()
     renderPanel()
-    await screen.findByTestId("poster-style-full")
+    await screen.findByTestId("ready-preset-full")
     const params = new URL(readyThumb("full"), "http://localhost").searchParams
     expect(params.get("rs")).toBe("netflix")
     expect(params.get("bs")).toBe("minimal")
     expect(params.get("layout")).toBe("standard")
-    fireEvent.click(screen.getByTestId("poster-style-full"))
+    fireEvent.click(screen.getByTestId("ready-preset-full"))
     // Staged preview keeps the canonical pair (never the Card look).
     const staged = new URL(readyThumb("full"), "http://localhost").searchParams
     expect(staged.get("rs")).toBe("netflix")
     expect(staged.get("bs")).toBe("minimal")
     // Unified Classifiche reads Nastro (own ranking mode, not Card/Numero).
     openRankingsTab()
-    const group = screen.getByRole("radiogroup", {
-      name: "ui.rankFamily",
-    })
-    expect(within(group).getByRole("radio", { name: "ui.ribbon" })).toHaveAttribute("aria-checked", "true")
+    expect(screen.getByTestId("style-family-ribbon")).toHaveAttribute("aria-pressed", "true")
     openPresetTab()
     fireEvent.click(screen.getByTestId("settings-save"))
     await screen.findByText("ui.synced")
@@ -489,12 +485,12 @@ describe("Full user recipe: Nastro + minimal, both shapes", () => {
       puts = []
       seedStorage({ ...flats, landscape: profile })
       const { unmount } = renderPanel()
-      await screen.findByTestId("poster-style-full")
+      await screen.findByTestId("ready-preset-full")
       switchEditTargetToLandscape()
-      await screen.findByTestId("poster-style-full")
+      await screen.findByTestId("ready-preset-full")
       thumbs.push(thumbIdentity(readyThumb("full")))
-      fireEvent.click(screen.getByTestId("poster-style-full"))
-      expect(screen.getByTestId("poster-style-full")).toHaveAttribute("aria-pressed", "true")
+      fireEvent.click(screen.getByTestId("ready-preset-full"))
+      expect(screen.getByTestId("ready-preset-full")).toHaveAttribute("aria-pressed", "true")
       expect(thumbIdentity(readyThumb("full"))).toBe(thumbs[thumbs.length - 1])
       expect(puts).toHaveLength(0)
       openPresetTab()

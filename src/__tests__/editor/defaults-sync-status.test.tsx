@@ -9,11 +9,12 @@
  * - Footer: Fine primary always, secondary Riprova only on failure.
  */
 import { beforeEach, describe, expect, it, vi, afterEach } from "vitest"
-import { act, fireEvent, renderHook, screen, within } from "@testing-library/react"
+import { act, fireEvent, renderHook, screen } from "@testing-library/react"
 import { useDefaults } from "@/lib/useDefaults"
 import { shouldSkipServerSync } from "@/lib/guest-guard"
 import { SettingsPanel } from "@/components/SettingsPanel"
 import { renderWithCtx } from "@/__tests__/test-utils"
+import { openSettingsPage } from "@/__tests__/helpers/settings-pages"
 
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: vi.fn(), replace: vi.fn(), back: vi.fn() }),
@@ -538,16 +539,9 @@ describe("footer explicit save (staged session)", () => {
     return screen.getByTestId("settings-save")
   }
 
-  // Five-tab homes: visibility switches live on Information (never Advanced).
-  function openInformation() {
-    const tab = screen.getByRole("tab", { name: "ui.settingsTabInformation" })
-    if (tab.getAttribute("aria-selected") !== "true") {
-      act(() => { fireEvent.click(tab) })
-    }
-  }
-
-  function informationPanel(): HTMLElement {
-    return screen.getByRole("tabpanel", { name: "ui.settingsTabInformation" })
+  function toggleRating() {
+    act(() => { openSettingsPage("genre") })
+    act(() => { fireEvent.click(screen.getByRole("button", { name: "ui.badgeRating" })) })
   }
 
   // Mount barrier for this fake-timer suite. The panel (and its
@@ -576,12 +570,9 @@ describe("footer explicit save (staged session)", () => {
     expect(putBodies).toEqual([])
   })
 
-  it("edit stages dirty with no PUT; single Save commits once and stays on the tab", async () => {
+  it("edit stages dirty with no PUT; single Save commits once and stays on the page", async () => {
     await mountSettingsPanel()
-    openInformation()
-    const panel = informationPanel()
-    const ratingSwitch = within(panel).getByRole("switch", { name: "ui.badgeRating" })
-    act(() => { fireEvent.click(ratingSwitch) })
+    toggleRating()
     // Staged only: dirty status, Save enabled, zero PUTs/storage writes.
     expect(status().textContent).toBe("ui.unsavedChanges")
     expect(saveButton()).not.toBeDisabled()
@@ -590,17 +581,15 @@ describe("footer explicit save (staged session)", () => {
     expect(putBodies).toHaveLength(1)
     expect(status().textContent).toBe("ui.synced")
     expect(saveButton()).toBeDisabled()
-    // Same tab, still on the page (no close, no navigation).
-    expect(screen.getByRole("tab", { name: "ui.settingsTabInformation" })).toHaveAttribute("aria-selected", "true")
+    // Same page, still on the page (no close, no navigation).
+    expect(screen.getByTestId("settings-page-genre")).toHaveAttribute("aria-current", "page")
     expect(screen.queryByTestId("settings-retry")).toBeNull()
   })
 
   it("failed save keeps the editable draft with error status; the single Save retries", async () => {
     putOk = false
     await mountSettingsPanel()
-    openInformation()
-    const panel = informationPanel()
-    act(() => { fireEvent.click(within(panel).getByRole("switch", { name: "ui.badgeRating" })) })
+    toggleRating()
     await act(async () => { fireEvent.click(saveButton()) })
     expect(putBodies).toHaveLength(1)
     expect(status().textContent).toBe("ui.saveError")
@@ -615,16 +604,13 @@ describe("footer explicit save (staged session)", () => {
     expect(screen.queryByTestId("settings-retry")).toBeNull()
   })
 
-  it("tab and shape navigation never PUTs and never touches delivery", async () => {
+  it("page navigation never PUTs and never touches delivery", async () => {
     await mountSettingsPanel()
-    openInformation()
-    const panel = informationPanel()
-    act(() => { fireEvent.click(within(panel).getByRole("switch", { name: "ui.badgeRating" })) })
+    toggleRating()
     expect(putBodies).toEqual([])
-    // Free navigation across tabs and shapes: no PUT, draft retained.
-    for (const name of ["ui.settingsTabInformation", "ui.settingsTabBadge", "ui.settingsTabTransform", "ui.settingsTabPreset"]) {
-      const tab = screen.getByRole("tab", { name })
-      act(() => { fireEvent.click(tab) })
+    // Free navigation across pages: no PUT, draft retained.
+    for (const page of ["genre", "ranking", "title", "image", "preset"] as const) {
+      act(() => { openSettingsPage(page) })
     }
     expect(putBodies).toEqual([])
     expect(status().textContent).toBe("ui.unsavedChanges")

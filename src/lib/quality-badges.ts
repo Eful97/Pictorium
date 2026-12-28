@@ -7,7 +7,7 @@ import type { BadgeFont } from "./badge-styles"
 import { BADGE_FRAME_REGISTRY } from "./badge-frame"
 import { isAgeBadgeStyle, notchMaterialOf, resolveQualityGroupLayout, isMergedQualityStrip, DEFAULT_AGE_BADGE_STYLE, type AgeBadgeStyle, type QualityGroupLayout } from "./badge-styles"
 import { normalizeBadgeFont } from "./badge-svg-shared"
-import { ARTWORK_HEIGHT_FACTOR, artworkAssetSet, normalizeQualityTier, knockoutLogoGeometry, widePlateGeometry, DOLBY_PLATE_GLYPH_FACTOR, AV_PLATE_GLYPH_INSET_FACTOR, avMarkCapHeight, QUALITY_TIER_ICON_FILLS, tierAssetPlateGeometry, AV_COMBO_SHORT_LABEL, COLOR_MARK_GLYPH, COLOR_MARK_PLATE_BG, COLOR_MARK_PLATE_STROKE, GRADIENT_TIER_INK, avMarkGroupInkBox, avMarkInkBox, avPlateGlyphBox, gradientMarkStops, qualityBadgeIconPath, qualityIconReferenceWidth, qualityMarkAccent, type AvMarkInkBox, PREMIUM_COMBO_ACCENT, PREMIUM_PLATE_BG, PREMIUM_PLATE_STROKE, premiumAccentHex } from "./quality-badge-styles"
+import { ARTWORK_HEIGHT_FACTOR, artworkAssetSet, normalizeQualityTier, knockoutColumnWidth, knockoutLogoGeometry, tierAssetColumnWidth, widePlateGeometry, DOLBY_PLATE_GLYPH_FACTOR, AV_PLATE_GLYPH_INSET_FACTOR, avMarkCapHeight, QUALITY_TIER_ICON_FILLS, tierAssetPlateGeometry, AV_COMBO_SHORT_LABEL, COLOR_MARK_GLYPH, COLOR_MARK_PLATE_BG, COLOR_MARK_PLATE_STROKE, GRADIENT_TIER_INK, avMarkGroupInkBox, avMarkInkBox, avPlateGlyphBox, gradientMarkStops, qualityBadgeIconPath, qualityIconReferenceWidth, qualityMarkAccent, type AvMarkInkBox, PREMIUM_COMBO_ACCENT, PREMIUM_PLATE_BG, PREMIUM_PLATE_STROKE, premiumAccentHex } from "./quality-badge-styles"
 import { isVideoFormat } from "./av-specs"
 import type { QualityBadgeStyle } from "./badge-styles"
 import { MAX_QUALITY_MARKS, QUALITY_MARK_IDS, isQualityMarkId, qualityMarkAspect, qualityMarkIconPath, qualityMarkLabel, qualityMarkMode } from "./quality-badge-pack"
@@ -570,7 +570,7 @@ export async function renderPremiumIconBadge(
 
 /**
  * A/V logo on the `knockout` tag: same body, radius, ink and outer shadow as
- * the 4K tag, wide enough for the logo (`knockoutLogoGeometry`). The filter
+ * the 4K tag, as wide as the shared column (`knockoutColumnWidth`). The filter
  * sits on the rect, not on a wrapping <g>: resvg would grey the cut-outs.
  */
 async function buildAvKnockoutBadgeSvg(iconPath: string, fs: number, tagW: number): Promise<BadgeSvgSpec | null> {
@@ -847,7 +847,7 @@ export async function renderQualityBadgeGroup(
     // Artwork: la colonna è la larghezza dell'adesivo 4K alla sua altezza.
     if (artSet) return Math.max(1, Math.round(artH * artSet.tier["4K"].aspect))
     if (isKnockout) {
-      return Math.max(1, buildQualityKnockoutSvg("4K", markFs, markFont).w - TOP_SHADOW_PAD * 2)
+      return knockoutColumnWidth(buildQualityKnockoutSvg("4K", markFs, markFont).w - TOP_SHADOW_PAD * 2, badgeBoxHeight(markFs), markFs)
     }
     // Stile mono: il tier è la STESSA cornice dinamica dell'età mono, quindi
     // la colonna è la larghezza visibile del frame 4K (non più l'asset icona
@@ -888,7 +888,7 @@ export async function renderQualityBadgeGroup(
     if (!isPremium && !isColor) {
       return Math.max(1, buildQualityBadgeSvg("4K", markFs, "", "", !!topLight, markFont).w - TOP_SHADOW_PAD * 2)
     }
-    return qualityIconReferenceWidth(badgeBoxHeight(markFs))
+    return tierAssetColumnWidth(badgeBoxHeight(markFs), markFs)
   })()
   // -------------------------------------------------------------------
   // ISOLATED home frame (single source of the home geometry).
@@ -1004,7 +1004,7 @@ export async function renderQualityBadgeGroup(
    * standard = glifo dentro la pill satinata del tier/età; mono = glifo dentro
    * la cornice mono dell'età (fill none); color/premium = glifo dentro una
    * placca larga quanto il badge 4K; knockout = stesso tag del 4K, largo
-   * quanto serve al logo (`knockoutLogoGeometry`); nova = stessa lastra dinamica del tier/età con
+   * quanto la colonna comune (`knockoutColumnWidth`); nova = stessa lastra dinamica del tier/età con
    * l'etichetta breve del formato (nessun artwork per formato); gradient =
    * glifo nudo con il gradiente orizzontale del formato (stessa etichetta
    * breve, nessun artwork). I marchi `opaque` del pack saltano ogni materiale
@@ -1157,7 +1157,7 @@ export async function renderQualityBadgeGroup(
   let comboIcon: BadgeSvgSpec | null = null
   if (useCombo) {
     // Premium/color: single Dolby accent/glyph on the uniform plate (one
-    // merged lockup). Knockout draws it on its own wider tag.
+    // merged lockup).
     const comboAccent = premiumAccentHex(PREMIUM_COMBO_ACCENT)
     comboIcon = await buildFormatMark(
       {
@@ -1299,6 +1299,9 @@ export async function renderQualityBadgeGroup(
       const tierKey = normalizeQualityTier(qualityText)
       const art = artSet && tierKey ? artSet.tier[tierKey] : null
       if (art) resBadge = await buildOpaqueMarkSvg(art.path, markRefWidth, art.aspect, artH)
+    } else if ((isColor || isPremium) && tierTargetW) {
+      // In a stack the tier is a plate as wide as the others; alone it stays the icon.
+      resBadge = buildAgeEmphasisSvg(qualityText, markFs, isColor ? "color" : "premium", topLight, markFont, tierTargetW)
     } else if (qualityIconPath) {
       resBadge = await buildQualityIconSvg(qualityIconPath, pw, topLight, undefined, null, isPremium ? PREMIUM_TIER_RECOLOR : undefined)
     }
@@ -1429,7 +1432,7 @@ export async function renderQualityBadgeGroup(
   // - `stacked` (default, historic): single vertical column, one badge per
   //   line. Byte-identical to the legacy render (same gap, same rounding).
   // - `row`: the SAME per-mark bitmaps laid out horizontally, filled row-major
-  //   at most `QUALITY_GROUP_ROW_MAX_ITEMS` per line (2+1, 2+2, 2+2+1) with each
+  //   at most `QUALITY_GROUP_ROW_MAX_ITEMS` per line (3+1, 3+2) with each
   //   line centred. Every mark keeps its own plate/frame — the layout never
   //   invents a material.
   // A single painted element stays the original bitmap (historic path).

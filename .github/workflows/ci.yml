@@ -36,7 +36,7 @@ jobs:
           # Node 22: jsdom 30 (devDep) richiede ^22.22.2 || ^24.15.0 || >=26 —
           # su Node 20 i worker vitest crashano (undici 8: markAsUncloneable).
           # Il runtime di produzione non usa jsdom (devDependency only).
-          node-version: 22
+          node-version: 24
           cache: npm
       - run: npm ci
       - run: npx tsc --noEmit
@@ -126,7 +126,7 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         if: needs.changes.outputs.code == 'true'
         with:
-          node-version: 22
+          node-version: 24
           cache: npm
       - run: npm ci
         if: needs.changes.outputs.code == 'true'
@@ -152,12 +152,16 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         if: needs.changes.outputs.code == 'true'
         with:
-          node-version: 22
+          node-version: 24
           cache: npm
       - run: npm ci
         if: needs.changes.outputs.code == 'true'
       - run: npm run build
         if: needs.changes.outputs.code == 'true'
+      # The e2e suite runs `next dev`: only the built app restricts inline scripts.
+      - name: Every page must allow its own inline scripts
+        if: needs.changes.outputs.code == 'true'
+        run: node scripts/check-csp.mjs
 
   # Behavioural browser specs (settings, editor, catalogs, accessibility...):
   # everything in e2e/ except the four files with snapshots or their own job.
@@ -188,7 +192,7 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         if: needs.changes.outputs.code == 'true'
         with:
-          node-version: 22
+          node-version: 24
           cache: npm
       - run: npm ci
         if: needs.changes.outputs.code == 'true'
@@ -236,7 +240,7 @@ jobs:
           fetch-depth: 0
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
-          node-version: 22
+          node-version: 24
       - run: node scripts/check-commit-subjects.mjs
       - run: node scripts/check-release-ready.mjs
 
@@ -254,7 +258,7 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         if: needs.changes.outputs.code == 'true'
         with:
-          node-version: 22
+          node-version: 24
           cache: npm
       - run: npm ci
         if: needs.changes.outputs.code == 'true'

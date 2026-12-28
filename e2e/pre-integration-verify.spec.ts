@@ -3,7 +3,7 @@
  * exercises the five implemented contracts against the mock-backed app —
  * TMDB age certifications (movie release_dates / tv content_ratings),
  * Trakt anticipated discovery, Hebrew RTL document + InstallModal bidi,
- * EditView footer 2x2 grid, Fresh/Card age + bottom tint.
+ * editor bar on a phone, Fresh/Card age + bottom tint.
  *
  * No live credentials: TMDB via e2e/mock-server.mjs fixtures, Trakt via the
  * same mock (TRAKT_CLIENT_ID dummy required only so the server attempts the
@@ -183,7 +183,7 @@ test.describe("pre-integration: Hebrew RTL document + InstallModal bidi", () => 
     await expect(dialog.locator("#install-mode-heading")).toHaveAttribute("dir", "auto")
     await expect(dialog.locator("#install-hub-title")).toHaveAttribute("dir", "auto")
 
-    await dialog.getByRole("tab", { name: /^custom url$/i }).click()
+    await dialog.getByRole("radio", { name: "AIOMetadata" }).click()
     const panel = dialog.locator("#install-panel-aio")
     const desc = panel.locator("p").first()
     await expect(desc).toHaveText("יש להדביק את הקישור הזה ב-AIOMetadata תחת Art Providers ← Poster URL Pattern.")
@@ -214,7 +214,7 @@ test.describe("pre-integration: Hebrew RTL document + InstallModal bidi", () => 
     expect(await page.evaluate(() => document.documentElement.lang)).toBe("it")
   })
 
-  test("Hebrew editor footer: no clipping at mobile width", async ({ page }) => {
+  test("Hebrew editor: no clipping at mobile width", async ({ page }) => {
     await page.addInitScript(() => {
       try {
         localStorage.clear()
@@ -236,21 +236,21 @@ test.describe("pre-integration: Hebrew RTL document + InstallModal bidi", () => 
     const result = page.getByRole("button", { name: /^Avatar \(/ }) // card risultato: "Titolo (anno)"
     await expect(result).toBeVisible({ timeout: 20_000 })
     await result.click()
-    const grid = page.locator(".editor-panel-footer .grid")
-    await expect(grid).toBeVisible({ timeout: 15_000 })
+    const bar = page.locator(".ed-bar")
+    await expect(bar).toBeVisible({ timeout: 15_000 })
     const overflow = await page.evaluate(() => ({
       scrollW: document.documentElement.scrollWidth,
       innerW: window.innerWidth,
     }))
     expect(overflow.scrollW).toBeLessThanOrEqual(overflow.innerW + 1)
-    await grid.screenshot({ path: "test-results/preint-he-footer.png" })
+    await bar.screenshot({ path: "test-results/preint-he-footer.png" })
   })
 })
 
-test.describe("pre-integration: EditView footer 2x2 equal rows", () => {
+test.describe("pre-integration: editor bar on a phone", () => {
   test.use({ viewport: { width: 500, height: 900 } })
 
-  test("two-column grid, stretched equal heights, no clipping", async ({ page }) => {
+  test("every button is big enough to touch and stays on screen", async ({ page }) => {
     await page.addInitScript(() => {
       try {
         localStorage.clear()
@@ -271,49 +271,23 @@ test.describe("pre-integration: EditView footer 2x2 equal rows", () => {
     const result = page.getByRole("button", { name: /^Avatar \(/ }) // card risultato: "Titolo (anno)"
     await expect(result).toBeVisible({ timeout: 20_000 })
     await result.click()
-    const grid = page.locator(".editor-panel-footer .grid")
-    await expect(grid).toBeVisible({ timeout: 15_000 })
-    const geo = await grid.evaluate((el) => {
-      const cs = getComputedStyle(el)
-      const buttons = [...el.querySelectorAll(":scope > button")].map((b) => {
-        const r = (b as HTMLElement).getBoundingClientRect()
-        // Contract is the 44px minimum touch target (min-h-[44px]); the
-        // measured rect can round subpixel (43.98) depending on DPR/zoom, so
-        // assert the computed style, not the rasterized box.
-        return { h: r.height, top: r.top, w: r.width, minH: getComputedStyle(b as HTMLElement).minHeight }
-      })
-      const gridRect = el.getBoundingClientRect()
-      return {
-        columns: cs.gridTemplateColumns.split(" ").filter(Boolean).length,
-        align: cs.alignItems,
-        autoRows: cs.gridAutoRows,
-        buttons,
-        gridBottom: gridRect.bottom,
-        overflowX: document.documentElement.scrollWidth - window.innerWidth,
-      }
-    })
-    // 500px > 420px breakpoint → 2 columns; items-stretch + auto-rows-fr.
-    expect(geo.columns).toBe(2)
-    expect(geo.align).toBe("stretch")
-    // Tailwind auto-rows-fr compiles to minmax(0, 1fr): assert the 1fr track.
-    expect(geo.autoRows).toContain("1fr")
-    expect(geo.buttons.length).toBeGreaterThanOrEqual(3)
-    // Row mates share the same height (equal-height rows).
-    const rows = new Map<number, number[]>()
-    for (const b of geo.buttons) {
-      const key = Math.round(b.top)
-      rows.set(key, [...(rows.get(key) ?? []), b.h])
-    }
-    for (const heights of rows.values()) {
-      if (heights.length > 1) {
-        expect(Math.max(...heights) - Math.min(...heights)).toBeLessThanOrEqual(1)
-      }
-    }
-    for (const b of geo.buttons) {
-      expect(b.minH).toBe("44px")
-      expect(b.h).toBeGreaterThan(0)
-    }
+    const bar = page.locator(".ed-bar")
+    await expect(bar).toBeVisible({ timeout: 15_000 })
+    const geo = await page.locator(".ed-bar button, .ed-top button").evaluateAll((els) => ({
+      overflowX: document.documentElement.scrollWidth - window.innerWidth,
+      width: window.innerWidth,
+      buttons: els.filter((el) => el.getClientRects().length).map((el) => {
+        const r = el.getBoundingClientRect()
+        return { left: r.left, right: r.right, minH: parseFloat(getComputedStyle(el).minHeight), h: r.height }
+      }),
+    }))
     expect(geo.overflowX).toBeLessThanOrEqual(1)
-    await grid.screenshot({ path: "test-results/preint-footer-2x2.png" })
+    expect(geo.buttons.length).toBeGreaterThanOrEqual(6)
+    for (const b of geo.buttons) {
+      expect(Math.max(b.h + 0.5, b.minH || 0)).toBeGreaterThanOrEqual(44)
+      expect(b.left).toBeGreaterThanOrEqual(-1)
+      expect(b.right).toBeLessThanOrEqual(geo.width + 1)
+    }
+    await bar.screenshot({ path: "test-results/preint-footer-grid.png" })
   })
 })

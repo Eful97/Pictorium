@@ -4,7 +4,7 @@
 // senza nome viene annunciato come "switch" senza contesto dagli screen reader.
 // `disabled`: interruttore non azionabile (es. genere/anno soppressi dal bottom) —
 // mai distruggere il valore, solo bloccare il cambio con resa visiva attenuata.
-export function Toggle({ value, onChange, label, disabled }: { value: boolean; onChange: (v: boolean) => void; label?: string; disabled?: boolean }) {
+export function Toggle({ value, onChange, label, title, disabled }: { value: boolean; onChange: (v: boolean) => void; label?: string; title?: string; disabled?: boolean }) {
   const isDisabled = disabled === true
   return (
     <button
@@ -12,6 +12,7 @@ export function Toggle({ value, onChange, label, disabled }: { value: boolean; o
       role="switch"
       aria-checked={value}
       aria-label={label}
+      title={title}
       aria-disabled={isDisabled || undefined}
       disabled={isDisabled}
       onClick={() => { if (!isDisabled) onChange(!value) }}

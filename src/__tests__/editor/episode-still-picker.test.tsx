@@ -19,6 +19,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { act, fireEvent, renderHook, screen, waitFor, within } from "@testing-library/react"
 import { EpisodePreview } from "@/components/EpisodePreview"
+import { EpisodeStillStudio } from "@/components/EpisodeStillStudio"
 import { usePosterEditor } from "@/lib/contexts/PosterEditorContext"
 import { useEpisodeStills } from "@/lib/useEpisodeStills"
 import {
@@ -29,8 +30,6 @@ import {
 import { buildThumbnailPreviewUrl } from "@/components/settings/thumbnail-preview"
 import { t } from "@/lib/i18n"
 import { RENDER_VERSION } from "@/lib/render-version"
-import itDict from "@/lib/translations/it.json"
-import enDict from "@/lib/translations/en.json"
 import { mappingSchema } from "@/lib/validation"
 import { defaultsStorageKey } from "@/lib/useDefaults"
 import { createWrapper, renderWithCtx } from "@/__tests__/test-utils"
@@ -654,11 +653,11 @@ describe("EpisodePreview still studio", () => {
     expect(screen.queryByTestId("episode-browser-dialog")).toBeNull()
   })
 
-  it("opens the studio for TVDB content and lists the single TVDB cover in the TVDB tab", async () => {
+  it("opens the studio for TVDB content and lists the single TVDB cover next to the TMDB stills", async () => {
     // TVDB publishes ONE image per episode (no variant gallery). The studio is
-    // shared by both providers: the right pane exposes TMDB | TVDB, and the
-    // TVDB tab lists that single cover (never a fabricated list), staging the
-    // provider so /meta (`?stills=tvdb`) serves the TVDB base.
+    // shared by both providers: one grid lists the TMDB stills and that single
+    // cover (never a fabricated list), staging the provider so /meta
+    // (`?stills=tvdb`) serves the TVDB base.
     const saveConfig = vi.fn(async () => true)
     const fetchMock = mockFetch(undefined, PREVIEW_PAYLOAD, TVDB_PREVIEW_PAYLOAD)
     renderWithCtx(
@@ -682,20 +681,10 @@ describe("EpisodePreview still studio", () => {
     })
     const dialog = await screen.findByTestId("episode-browser-dialog")
 
-    // Tabs exist and TMDB stays the default.
-    expect(within(dialog).getByTestId("episode-still-source-tmdb")).toHaveAttribute("aria-selected", "true")
-    expect(within(dialog).getByTestId("episode-still-source-tvdb")).toHaveAttribute("aria-selected", "false")
-
-    act(() => {
-      fireEvent.click(within(dialog).getByTestId("episode-still-source-tvdb"))
-    })
-    expect(within(dialog).getByTestId("episode-still-source-tvdb")).toHaveAttribute("aria-selected", "true")
-    // TMDB variants are not rendered under the TVDB tab; the TVDB provider
-    // needs no TMDB-still editor to appear.
-    expect(within(dialog).queryAllByTestId("episode-still-tile")).toHaveLength(0)
     const tvdbTile = within(dialog).getByTestId("episode-tvdb-still-tile")
     expect(tvdbTile.getAttribute("data-provider")).toBe("tvdb")
     expect(tvdbTile.querySelector("img")?.getAttribute("src")).toBe(TVDB_COVER)
+    expect(tvdbTile).toBeEnabled()
     // The space itself is TVDB: no "TMDB source" hint is shown.
     expect(within(dialog).queryByTestId("episode-tvdb-still-source-hint")).toBeNull()
 
@@ -709,7 +698,7 @@ describe("EpisodePreview still studio", () => {
         "stills=tvdb",
       )
     })
-    expect(within(dialog).getByTestId("episode-studio-staged-count").textContent).toBe("1")
+    expect(within(dialog).getByTestId("episode-studio-staged-count")).toHaveAttribute("data-count", "1")
     // Nothing written before Save.
     expect(screen.getByTestId("still-overrides").textContent).toBe("{}")
 
@@ -722,47 +711,74 @@ describe("EpisodePreview still studio", () => {
     expect(screen.getByTestId("still-overrides").textContent).toBe("{}")
   })
 
-  it("shows TMDB | TVDB tabs, defaults to TMDB, and keeps an honest empty TVDB state without a cover", async () => {
-    // TMDB source payload: no TVDB cover is known, so the TVDB tab must say so
-    // instead of inventing variants or re-listing TMDB stills.
+  it("lists only the TMDB stills when no TVDB cover is known", async () => {
     mockFetch()
-    renderWithCtx(<EpisodePreview />, {
-      selected: selectedSeries(),
-      tmdbKey: "test-key",
-    })
+    renderWithCtx(<EpisodePreview />, { selected: selectedSeries(), tmdbKey: "test-key" })
 
     const dialog = await openEpisodeBrowser()
-    const tmdbTab = within(dialog).getByTestId("episode-still-source-tmdb")
-    const tvdbTab = within(dialog).getByTestId("episode-still-source-tvdb")
-    expect(within(dialog).getByTestId("episode-still-source-tabs")).toBeInTheDocument()
-    expect(tmdbTab).toHaveAttribute("aria-selected", "true")
-    expect(tvdbTab).toHaveAttribute("aria-selected", "false")
     await waitFor(() => {
       expect(within(dialog).getAllByTestId("episode-still-tile")).toHaveLength(2)
     })
-
-    act(() => {
-      fireEvent.click(tvdbTab)
-    })
-    expect(tvdbTab).toHaveAttribute("aria-selected", "true")
-    expect(tmdbTab).toHaveAttribute("aria-selected", "false")
-    expect(within(dialog).queryAllByTestId("episode-still-tile")).toHaveLength(0)
     expect(within(dialog).queryByTestId("episode-tvdb-still-tile")).toBeNull()
-    expect(within(dialog).getByTestId("episode-tvdb-still-empty")).toHaveTextContent(
-      t("ui.episodeStillPickerEmpty"),
-    )
-    // The space is TMDB: the honest note explains when /meta serves TVDB.
-    expect(within(dialog).getByTestId("episode-tvdb-still-source-hint")).toBeInTheDocument()
+    expect(within(dialog).queryByTestId("episode-tvdb-still-source-hint")).toBeNull()
+  })
 
-    act(() => {
-      fireEvent.click(tmdbTab)
-    })
-    await waitFor(() => {
-      expect(within(dialog).getAllByTestId("episode-still-tile")).toHaveLength(2)
+  it("does not offer the TVDB cover as a choice when /meta would not serve it", () => {
+    mockFetch()
+    renderWithCtx(
+      <EpisodeStillStudio
+        seriesId={SERIES_ID}
+        season={1}
+        episode={1}
+        title="Serie"
+        seasons={[{ season: 1, name: "Season 1", episodes: [{ id: "e1", name: "Episode 1", season: 1, episode: 1, thumbnail: TVDB_COVER }] }]}
+        standardNumbering
+        stills="tmdb"
+        onClose={() => {}}
+      />,
+      { tmdbKey: "test-key" },
+    )
+    return waitFor(() => {
+      expect(screen.getByTestId("episode-tvdb-still-tile")).toBeDisabled()
+      expect(screen.getByTestId("episode-tvdb-still-source-hint")).toBeInTheDocument()
     })
   })
 
-  it("TVDB tab staging removes a saved TMDB override on save and the preview carries stills=tvdb", async () => {
+  it("puts ONE episode back to its default image and saves the removal", async () => {
+    const saveConfig = vi.fn(async () => true)
+    mockFetch()
+    renderWithCtx(
+      <>
+        <EpisodePreview />
+        <ThumbnailKnobs />
+        <StillOverrideProbe />
+      </>,
+      { selected: selectedSeries(), tmdbKey: "test-key", saveConfig },
+    )
+    await screen.findByTestId("episode-studio-entry")
+    act(() => {
+      fireEvent.click(screen.getByTestId("knob-saved-override"))
+    })
+    const dialog = await openEpisodeBrowser()
+    const src = () => within(dialog).getByTestId("episode-still-preview").getAttribute("src")
+    await waitFor(() => expect(src()).toContain("still=%2Fstill-two.jpg"))
+
+    act(() => {
+      fireEvent.click(within(dialog).getByTestId("episode-studio-reset-one"))
+    })
+    await waitFor(() => expect(src()).toContain("still=%2Fstill-one.jpg"))
+    // A draft like any other: nothing written before Save, nothing left to reset.
+    expect(screen.getByTestId("still-overrides").textContent).toBe('{"1:1":"/still-two.jpg"}')
+    expect(within(dialog).queryByTestId("episode-studio-reset-one")).toBeNull()
+
+    act(() => {
+      fireEvent.click(within(dialog).getByTestId("episode-studio-save"))
+    })
+    await waitFor(() => expect(saveConfig).toHaveBeenCalledTimes(1))
+    await waitFor(() => expect(screen.getByTestId("still-overrides").textContent).toBe("{}"))
+  })
+
+  it("TVDB staging removes a saved TMDB override on save and the preview carries stills=tvdb", async () => {
     // Switching an episode back to the TVDB cover records the provider by
     // dropping its explicit TMDB override: /meta then composes the space TVDB
     // base (`?stills=tvdb`) instead of the stale TMDB still.
@@ -798,9 +814,6 @@ describe("EpisodePreview still studio", () => {
     )
 
     act(() => {
-      fireEvent.click(within(dialog).getByTestId("episode-still-source-tvdb"))
-    })
-    act(() => {
       fireEvent.click(within(dialog).getByTestId("episode-tvdb-still-tile"))
     })
     await waitFor(() => {
@@ -809,7 +822,7 @@ describe("EpisodePreview still studio", () => {
       // TVDB choice ignores the saved TMDB override as its fallback.
       expect(src).toContain("still=%2Fstill-one.jpg")
     })
-    expect(within(dialog).getByTestId("episode-studio-staged-count").textContent).toBe("1")
+    expect(within(dialog).getByTestId("episode-studio-staged-count")).toHaveAttribute("data-count", "1")
     // Still nothing written before Save.
     expect(screen.getByTestId("still-overrides").textContent).toBe('{"1:1":"/still-two.jpg"}')
 
@@ -820,7 +833,7 @@ describe("EpisodePreview still studio", () => {
     await waitFor(() => {
       expect(screen.getByTestId("still-overrides").textContent).toBe("{}")
     })
-    expect(within(dialog).getByTestId("episode-studio-staged-count").textContent).toBe("0")
+    expect(within(dialog).getByTestId("episode-studio-staged-count")).toHaveAttribute("data-count", "0")
   })
 
   it("still opens the studio for non-standard episode ordering, with an honest numbering note", async () => {
@@ -850,7 +863,6 @@ describe("EpisodePreview still studio", () => {
 
     const dialog = await screen.findByTestId("episode-browser-dialog")
     expect(within(dialog).getByTestId("episode-studio-numbering-note")).toBeInTheDocument()
-    expect(expand).toHaveAttribute("aria-expanded", "true")
   })
 
   it("uses the original TMDB S:E for Episode Group stills and hides the numbering note", async () => {
@@ -923,11 +935,10 @@ describe("EpisodePreview still studio", () => {
     })
 
     await screen.findByText(t("ui.noEpisodes"))
-    expect(screen.queryByTestId("episode-studio-entry")).toBeNull()
     expect(screen.queryByTestId("episode-still-expand")).toBeNull()
   })
 
-  it("has no inline episode list and opens the fullscreen studio from the single entry button", async () => {
+  it("lists no episode until a season is opened and opens the fullscreen studio from the single entry button", async () => {
     mockFetch()
     renderWithCtx(<EpisodePreview />, {
       selected: selectedSeries(),
@@ -937,34 +948,28 @@ describe("EpisodePreview still studio", () => {
     await screen.findByTestId("episode-studio-entry")
     const expand = entryButton()
 
-    // The old inline season/episode column is gone: outside the studio there is
-    // no season toggle, no episode row and no still grid — only one button.
-    expect(screen.queryByRole("button", { name: /Season 1/ })).toBeNull()
+    // Outside the studio, with every season closed: no episode row and no still
+    // grid, and a single studio button.
     expect(screen.queryByText("Episode 1")).toBeNull()
     expect(screen.queryByTestId("episode-browser-season")).toBeNull()
     expect(screen.queryByTestId("episode-browser-dialog")).toBeNull()
     expect(screen.queryAllByTestId("episode-still-tile")).toHaveLength(0)
     expect(screen.getAllByTestId("episode-still-expand")).toHaveLength(1)
-    expect(expand).toHaveAttribute("aria-expanded", "false")
 
     act(() => {
       fireEvent.click(expand)
     })
 
     const dialog = await screen.findByTestId("episode-browser-dialog")
-    expect(expand).toHaveAttribute("aria-expanded", "true")
-    // Fullscreen studio: near-full viewport panel, three panes and a batch bar.
-    expect(dialog.className).toContain("w-[min(98vw")
-    expect(dialog.className).toContain("h-[min(94vh")
+    // Fullscreen studio: episodes, scene with the images to choose, batch bar.
     expect(within(dialog).getByTestId("episode-browser-seasons")).toBeInTheDocument()
     expect(within(dialog).getByTestId("episode-browser-preview")).toBeInTheDocument()
     expect(within(dialog).getByTestId("episode-browser-stills")).toBeInTheDocument()
-    expect(within(dialog).getByTestId("episode-browser-panes").className).toContain("minmax(640px")
     expect(within(dialog).getByTestId("episode-studio-save")).toBeDisabled()
     expect(within(dialog).getByTestId("episode-studio-cancel")).toBeInTheDocument()
 
     // The opening episode's season is open by default.
-    expect(within(dialog).getByTestId("episode-browser-season")).toHaveAttribute("aria-expanded", "true")
+    expect(within(dialog).getByTestId("episode-browser-season")).toHaveAttribute("aria-pressed", "true")
 
     await waitFor(() => {
       expect(within(dialog).getAllByTestId("episode-still-tile")).toHaveLength(2)
@@ -973,7 +978,7 @@ describe("EpisodePreview still studio", () => {
     expect(preview.getAttribute("src")).toContain("still=%2Fstill-one.jpg")
   })
 
-  it("labels the two bottom-bar actions distinctly (draft vs saved)", async () => {
+  it("labels the draft and the reset-all actions distinctly", async () => {
     // Cancel discards only the staged draft; Reset-all also clears the saved
     // S:E overrides. The old generic labels hid that difference.
     mockFetch()
@@ -984,51 +989,55 @@ describe("EpisodePreview still studio", () => {
 
     const dialog = await openEpisodeBrowser()
     const cancel = within(dialog).getByTestId("episode-studio-cancel")
+    fireEvent.click(within(dialog).getByTestId("episode-studio-menu"))
     const reset = within(dialog).getByTestId("episode-studio-reset-all")
 
     // The labels resolve through the NEW keys: a stale `ui.cancel` would show
     // the mocked Italian "Annulla" (different from the requested key value).
     expect(cancel.textContent).toBe(t("ui.episodeStillsCancelDraft"))
-    expect(reset.textContent).toBe(t("ui.episodeStillsResetSaved"))
+    expect(reset.textContent).toBe(t("ui.episodeStillResetAll"))
     expect(cancel.textContent).not.toBe(t("ui.cancel"))
-    expect(reset.textContent).not.toBe(t("ui.episodeStillResetAll"))
     expect(cancel.textContent).not.toBe(reset.textContent)
-
-    // Shipped, user-approved labels: IT translated, every other locale English.
-    expect(itDict["ui.episodeStillsCancelDraft"]).toBe("Annulla bozza")
-    expect(itDict["ui.episodeStillsResetSaved"]).toBe("Ripristina salvate")
-    expect(enDict["ui.episodeStillsCancelDraft"]).toBe("Discard draft")
-    expect(enDict["ui.episodeStillsResetSaved"]).toBe("Restore saved")
-    // Distinct from the labels they replace.
-    expect(itDict["ui.episodeStillsCancelDraft"]).not.toBe(itDict["ui.cancel"])
-    expect(itDict["ui.episodeStillsResetSaved"]).not.toBe(itDict["ui.episodeStillResetAll"])
   })
 
-  it("collapses and expands a season in the left pane", async () => {
-    mockFetch({ "1:1": STILLS, "1:2": TWO_STILLS }, TWO_EPISODE_PAYLOAD)
-    renderWithCtx(<EpisodePreview />, {
-      selected: selectedSeries(),
-      tmdbKey: "test-key",
+  it("lists one season at a time and follows previous/next across seasons", async () => {
+    mockFetch({ "1:2": STILLS })
+    const ep = (season: number, episode: number) => ({
+      id: `${season}:${episode}`, name: `S${season} E${episode}`, season, episode,
+      thumbnail: "https://image.tmdb.org/t/p/w300/still-one.jpg",
     })
+    renderWithCtx(
+      <EpisodeStillStudio
+        seriesId={SERIES_ID}
+        season={1}
+        episode={2}
+        title="Serie"
+        seasons={[
+          { season: 1, name: "Season 1", episodes: [ep(1, 1), ep(1, 2)] },
+          { season: 2, name: "Season 2", episodes: [ep(2, 1)] },
+        ]}
+        standardNumbering
+        onClose={() => {}}
+      />,
+      { tmdbKey: "test-key" },
+    )
+    const tabs = screen.getAllByTestId("episode-browser-season")
+    expect(tabs[0]).toHaveAttribute("aria-pressed", "true")
+    expect(screen.getAllByTestId("episode-browser-episode")).toHaveLength(2)
 
-    const dialog = await openEpisodeBrowser()
-    const header = within(dialog).getByTestId("episode-browser-season")
-    expect(header).toHaveAttribute("aria-expanded", "true")
-    expect(within(dialog).getAllByTestId("episode-browser-episode")).toHaveLength(2)
+    // Browsing another season keeps the open episode.
+    fireEvent.click(tabs[1])
+    expect(screen.getAllByTestId("episode-browser-episode")).toHaveLength(1)
+    expect(screen.getByRole("heading", { level: 4 })).toHaveTextContent("S1 E2")
+    fireEvent.click(tabs[0])
 
-    act(() => {
-      fireEvent.click(header)
-    })
-    expect(header).toHaveAttribute("aria-expanded", "false")
-    expect(within(dialog).queryAllByTestId("episode-browser-episode")).toHaveLength(0)
-    // The selected episode (and its still variants) stays in the other panes.
-    expect(within(dialog).getByTestId("episode-browser-stills")).toBeInTheDocument()
-
-    act(() => {
-      fireEvent.click(header)
-    })
-    expect(header).toHaveAttribute("aria-expanded", "true")
-    expect(within(dialog).getAllByTestId("episode-browser-episode")).toHaveLength(2)
+    fireEvent.click(screen.getByTestId("episode-studio-next"))
+    expect(screen.getByRole("heading", { level: 4 })).toHaveTextContent("S2 E1")
+    expect(tabs[1]).toHaveAttribute("aria-pressed", "true")
+    expect(screen.getByTestId("episode-studio-next")).toBeDisabled()
+    fireEvent.click(screen.getByTestId("episode-studio-prev"))
+    expect(screen.getByRole("heading", { level: 4 })).toHaveTextContent("S1 E2")
+    await waitFor(() => expect(screen.getAllByTestId("episode-still-tile").length).toBeGreaterThan(0))
   })
 
   it("stages stills without persisting and saves every staged episode in one save", async () => {
@@ -1058,7 +1067,7 @@ describe("EpisodePreview still studio", () => {
     })
     expect(screen.getByTestId("still-overrides").textContent).toBe("{}")
     expect(within(dialog).getByTestId("episode-studio-save")).toBeEnabled()
-    expect(within(dialog).getByTestId("episode-studio-staged-count").textContent).toBe("1")
+    expect(within(dialog).getByTestId("episode-studio-staged-count")).toHaveAttribute("data-count", "1")
     // Staging keeps the left-row indicators working: the dot appears on that
     // S:E and the cell shows the staged still as a RAW image (no recompose).
     const stagedRow = within(dialog).getAllByTestId("episode-browser-episode")[0]
@@ -1085,7 +1094,7 @@ describe("EpisodePreview still studio", () => {
     })
     // Both drafts staged, still nothing written to the mapping.
     expect(screen.getByTestId("still-overrides").textContent).toBe("{}")
-    expect(within(dialog).getByTestId("episode-studio-staged-count").textContent).toBe("2")
+    expect(within(dialog).getByTestId("episode-studio-staged-count")).toHaveAttribute("data-count", "2")
 
     // ONE save persists both S:E overrides.
     act(() => {
@@ -1098,7 +1107,7 @@ describe("EpisodePreview still studio", () => {
     })
     await waitFor(() => expect(saveConfig).toHaveBeenCalledTimes(1))
     await waitFor(() => {
-      expect(within(dialog).getByTestId("episode-studio-staged-count").textContent).toBe("0")
+      expect(within(dialog).getByTestId("episode-studio-staged-count")).toHaveAttribute("data-count", "0")
     })
     expect(within(dialog).getByTestId("episode-studio-save")).toBeDisabled()
   })
@@ -1126,12 +1135,12 @@ describe("EpisodePreview still studio", () => {
         "still=%2Fstill-two.jpg",
       )
     })
-    expect(within(dialog).getByTestId("episode-studio-staged-count").textContent).toBe("1")
+    expect(within(dialog).getByTestId("episode-studio-staged-count")).toHaveAttribute("data-count", "1")
 
     act(() => {
       fireEvent.click(within(dialog).getByTestId("episode-studio-cancel"))
     })
-    expect(within(dialog).getByTestId("episode-studio-staged-count").textContent).toBe("0")
+    expect(within(dialog).getByTestId("episode-studio-staged-count")).toHaveAttribute("data-count", "0")
     expect(within(dialog).getByTestId("episode-studio-save")).toBeDisabled()
     expect(screen.getByTestId("still-overrides").textContent).toBe("{}")
     await waitFor(() => {
@@ -1163,7 +1172,7 @@ describe("EpisodePreview still studio", () => {
         "still=%2Fstill-two.jpg",
       )
     })
-    expect(within(dialog).getByTestId("episode-studio-staged-count").textContent).toBe("1")
+    expect(within(dialog).getByTestId("episode-studio-staged-count")).toHaveAttribute("data-count", "1")
 
     act(() => {
       fireEvent.click(within(dialog).getByRole("button", { name: t("ui.close") }))
@@ -1178,7 +1187,7 @@ describe("EpisodePreview still studio", () => {
     await waitFor(() => {
       expect(within(reopened).getAllByTestId("episode-still-tile")).toHaveLength(2)
     })
-    expect(within(reopened).getByTestId("episode-studio-staged-count").textContent).toBe("0")
+    expect(within(reopened).getByTestId("episode-studio-staged-count")).toHaveAttribute("data-count", "0")
     expect(within(reopened).getByTestId("episode-still-preview").getAttribute("src")).toContain(
       "still=%2Fstill-one.jpg",
     )
@@ -1294,8 +1303,11 @@ describe("EpisodePreview still studio", () => {
     act(() => {
       fireEvent.click(within(dialog).getAllByTestId("episode-still-tile")[1])
     })
-    expect(within(dialog).getByTestId("episode-studio-staged-count").textContent).toBe("1")
+    expect(within(dialog).getByTestId("episode-studio-staged-count")).toHaveAttribute("data-count", "1")
 
+    act(() => {
+      fireEvent.click(within(dialog).getByTestId("episode-studio-menu"))
+    })
     act(() => {
       fireEvent.click(within(dialog).getByTestId("episode-studio-reset-all"))
     })
@@ -1303,7 +1315,7 @@ describe("EpisodePreview still studio", () => {
     expect(confirm).toHaveBeenCalledTimes(1)
     await waitFor(() => expect(saveConfig).toHaveBeenCalledTimes(1))
     expect(screen.getByTestId("still-overrides").textContent).toBe("{}")
-    expect(within(dialog).getByTestId("episode-studio-staged-count").textContent).toBe("0")
+    expect(within(dialog).getByTestId("episode-studio-staged-count")).toHaveAttribute("data-count", "0")
     // Reset-all restores the EPISODE IMAGES only: the space Miniature visual
     // choices are never part of the reset and stay exactly as configured.
     expect(JSON.parse(screen.getByTestId("thumbnail-defaults").textContent ?? "{}")).toEqual({
@@ -1352,8 +1364,11 @@ describe("EpisodePreview still studio", () => {
     act(() => {
       fireEvent.click(within(dialog).getAllByTestId("episode-still-tile")[1])
     })
-    expect(within(dialog).getByTestId("episode-studio-staged-count").textContent).toBe("1")
+    expect(within(dialog).getByTestId("episode-studio-staged-count")).toHaveAttribute("data-count", "1")
 
+    act(() => {
+      fireEvent.click(within(dialog).getByTestId("episode-studio-menu"))
+    })
     act(() => {
       fireEvent.click(within(dialog).getByTestId("episode-studio-reset-all"))
     })
@@ -1361,7 +1376,7 @@ describe("EpisodePreview still studio", () => {
     expect(confirm).toHaveBeenCalledTimes(1)
     expect(saveConfig).not.toHaveBeenCalled()
     expect(screen.getByTestId("still-overrides").textContent).toBe('{"1:1":"/still-two.jpg"}')
-    expect(within(dialog).getByTestId("episode-studio-staged-count").textContent).toBe("1")
+    expect(within(dialog).getByTestId("episode-studio-staged-count")).toHaveAttribute("data-count", "1")
     expect(JSON.parse(screen.getByTestId("thumbnail-defaults").textContent ?? "{}")).toEqual({
       style: "branded",
       anchor: "br",

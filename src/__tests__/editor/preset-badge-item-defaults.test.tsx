@@ -133,7 +133,7 @@ describe("preset apply clears the edited shape's item corrections (server parity
       posterLayout: session().value.defaultPosterLayout,
       itemTransforms: session().value.defaultBadgeItemTransforms,
     }
-    fireEvent.click(screen.getByTestId("poster-style-apple"))
+    fireEvent.click(screen.getByTestId("ready-preset-apple"))
     await settle()
 
     const staged = session().value

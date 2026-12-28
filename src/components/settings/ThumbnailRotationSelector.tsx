@@ -8,10 +8,10 @@ import { useT } from "@/lib/contexts/TranslationContext"
  *
  * Controlled and presentation-only: the caller owns the draft (and persists it
  * with the same save as the still overrides), so the same widget can never
- * disagree with the editor state. Labels reuse the existing `ui.inherited`
- * key plus the Miniature on/off keys.
+ * disagree with the editor state. The visible caption is the one of the
+ * settings page (`ui.settingsPageRotation`).
  */
-const CARD_CLASS = "inline-flex items-center gap-1 rounded-lg border border-white/10 bg-white/[0.03] p-0.5"
+const CARD_CLASS = "flex flex-wrap items-center gap-x-3 gap-y-1.5"
 const FOCUS_RING =
   "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-orange/60 focus-visible:ring-offset-2 focus-visible:ring-offset-zinc-950"
 
@@ -24,15 +24,14 @@ export interface ThumbnailRotationSelectorProps {
 export function ThumbnailRotationSelector({ value, onChange }: ThumbnailRotationSelectorProps) {
   const { t } = useT()
   const options = [
-    { id: "inherit", value: null as boolean | null, labelKey: "ui.inherited" },
+    { id: "inherit", value: null as boolean | null, labelKey: "ui.thumbnailRotationInherit" },
     { id: "on", value: true as boolean | null, labelKey: "ui.thumbnailRotationOn" },
     { id: "off", value: false as boolean | null, labelKey: "ui.thumbnailRotationOff" },
   ]
   return (
     <div role="group" aria-label={t("ui.thumbnailRotation")} className={CARD_CLASS}>
-      <span className="px-1.5 text-[10px] uppercase tracking-wide text-zinc-500">
-        {t("ui.thumbnailRotation")}
-      </span>
+      <span className="text-[13px] text-zinc-300">{t("ui.settingsPageRotation")}</span>
+      <span className="inline-flex gap-0.5 rounded-xl bg-[var(--border-subtle)] p-[3px]">
       {options.map((option) => {
         const selected = value === option.value
         return (
@@ -42,16 +41,17 @@ export function ThumbnailRotationSelector({ value, onChange }: ThumbnailRotation
             data-testid={`episode-rotation-${option.id}`}
             aria-pressed={selected}
             onClick={() => onChange(option.value)}
-            className={`min-h-[28px] px-2 rounded-md text-[11px] font-semibold transition cursor-pointer active:scale-95 ${FOCUS_RING} ${
+            className={`min-h-[32px] px-3 rounded-lg text-[13px] font-semibold transition cursor-pointer active:scale-95 ${FOCUS_RING} ${
               selected
-                ? "bg-accent-orange/20 border border-accent-orange/50 text-accent-orange"
-                : "border border-transparent text-zinc-300 hover:bg-white/10"
+                ? "bg-[var(--panel-strong)] text-zinc-50 shadow-md"
+                : "text-zinc-300 hover:text-zinc-100"
             }`}
           >
             {t(option.labelKey)}
           </button>
         )
       })}
+      </span>
     </div>
   )
 }

@@ -18,13 +18,11 @@ import { createElement, useEffect, useState } from "react"
 import { BadgeItemTransformControls } from "@/components/settings/BadgeItemTransformControls"
 import { PosterBadgeDragLayer } from "@/components/settings/PosterBadgeDragLayer"
 import { useSettingsSession, type SettingsSessionResult } from "@/components/settings/useSettingsSession"
-import { TransformPanel } from "@/components/settings/TransformPanel"
-import { usePosterEditor, type PosterEditorCtx } from "@/lib/contexts/PosterEditorContext"
-import { renderWithCtx } from "@/__tests__/test-utils"
 import { PosterEditorValueOverride } from "@/lib/contexts/PosterEditorContext"
 import { parseBadgeItemTransforms } from "@/lib/badge-item-transforms"
 import { createWrapper } from "@/__tests__/test-utils"
 import { resetGuestGuardForTests } from "@/lib/guest-guard"
+import { badgeItem } from "@/__tests__/helpers/settings-pages"
 
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: vi.fn(), replace: vi.fn(), back: vi.fn() }),
@@ -104,16 +102,14 @@ describe("Transform tab rows", () => {
 
     // …and the HOME corrections still own the recovery control. Only the tier
     // home is corrected in the draft, so only it offers Rejoin.
-    const tierRejoin = screen.getByTestId("badge-item-rejoin-quality:home:tier")
+    const tierRejoin = badgeItem.rejoin("quality:home:tier")!
     expect(tierRejoin.getAttribute("aria-label")).toContain("ui.badgeItemRejoin")
     // Distinct from the preset-aware Reset, which stays available next to it.
-    expect(screen.getByTestId("badge-item-reset-quality:home:tier")).toBeInTheDocument()
-    expect(screen.queryByTestId("badge-item-rejoin-quality:home:age")).toBeNull()
+    expect(badgeItem.reset("quality:home:tier")).toBeInTheDocument()
+    expect(badgeItem.rejoin("quality:home:age")).toBeNull()
 
     // Give the age home a correction too (an EMPTY place is arrangeable).
-    const ageOffset = screen.getByTestId("badge-item-control-quality:home:age")
-      .querySelector('input[data-field="offsetX"]')
-    if (!(ageOffset instanceof HTMLInputElement)) throw new Error("missing age home offset field")
+    const ageOffset = badgeItem.field("quality:home:age", "offsetX")
     fireEvent.change(ageOffset, { target: { value: "4" } })
     fireEvent.blur(ageOffset)
     await waitFor(() => expect(
@@ -137,8 +133,8 @@ describe("Transform tab rows", () => {
     expect(current().value.defaultQualityBadgeOffsetX).toBe(9)
     expect(current().value.defaultQualityBadgeOffsetY).toBe(-7)
     // The control disappears once the home is back on the automatic layout.
-    await waitFor(() => expect(screen.queryByTestId("badge-item-rejoin-quality:home:tier")).toBeNull())
-    expect(screen.getByTestId("badge-item-rejoin-quality:home:age")).toBeInTheDocument()
+    await waitFor(() => expect(badgeItem.rejoin("quality:home:tier")).toBeNull())
+    expect(badgeItem.rejoin("quality:home:age")!).toBeInTheDocument()
   })
 })
 
@@ -232,37 +228,5 @@ describe("rejoin drops the optimistic overlay of a just-committed drag", () => {
     await waitFor(() => expect(
       screen.getByTestId("badge-item-handle-quality:tier").getAttribute("style"),
     ).toBe(slot))
-  })
-})
-
-describe("Transform tab quality card", () => {
-  it("exposes Rejoin group beside Reset and clears the whole quality family", async () => {
-    let outer: PosterEditorCtx | null = null
-    function Probe() {
-      outer = usePosterEditor()
-      return null
-    }
-    renderWithCtx(
-      <div>
-        <TransformPanel active />
-        <Probe />
-      </div>,
-    )
-    const button = await screen.findByTestId("badge-group-rejoin-quality")
-    // Unambiguous label, distinct from the Reset control next to it.
-    expect(button.textContent).toBe("ui.badgeGroupRejoin")
-    expect(button.getAttribute("title")).toBe("ui.badgeRejoinHint")
-    expect(button.getAttribute("aria-label")).toBe("ui.badgeGroupRejoin")
-    const reset = button.parentElement?.querySelector('button[aria-label="ui.reset"]')
-    expect(reset).not.toBeNull()
-
-    fireEvent.click(button)
-    const ctx = outer as unknown as PosterEditorCtx
-    const after = parseBadgeItemTransforms(ctx.defaultBadgeItemTransforms)
-    expect(Object.keys(after).filter((id) => id.startsWith("quality:"))).toEqual([])
-    expect(after["rating:imdb"]).toEqual({ scale: 80, offsetX: 8, offsetY: 3 })
-    expect(ctx.defaultQualityBadgeScale).toBe(120)
-    expect(ctx.defaultQualityBadgeOffsetX).toBe(9)
-    expect(ctx.defaultQualityBadgeOffsetY).toBe(-7)
   })
 })

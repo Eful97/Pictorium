@@ -91,7 +91,7 @@ export async function generatePosterBuffer(input: GenerationInput): Promise<Buff
     topShade = 50,
     // Altezza ombra superiore (% canvas): default 25 = look storico.
     topShadeHeight = 25,
-    badgesEnabled, rankingEnabled, genreName, voteAverage, badgeStyle: requestedBadgeStyle,
+    badgesEnabled, rankingEnabled, genreName, voteAverage, voteCount = null, badgeStyle: requestedBadgeStyle,
     rankingBadgeStyle: requestedRankingStyle, extraBadgeStyle: requestedExtraStyle, badgeGenre, badgeYear, badgeRating, badgeQuality, quality,
     qualityBadgeStyle, videoFormats,
     // Layout del gruppo qualità (assente = "stacked" = colonna storica).
@@ -220,7 +220,8 @@ export async function generatePosterBuffer(input: GenerationInput): Promise<Buff
     input.posterLayoutOthers,
     topBadge?.type === "rank" ? topBadge.rank : null,
   )
-  const isFresh = paintedLayout === "fresh"
+  // Tema stagionale (Halloween, Natale): è una scena che prende il posto del layout scelto.
+  const isFresh = !seasonalTheme && paintedLayout === "fresh"
 
   // Card cover layouts ("provider-glass"/"nuvio"/"stremio", P5): same
   // decision point and same inputs as Fresh above — the shared
@@ -234,14 +235,14 @@ export async function generatePosterBuffer(input: GenerationInput): Promise<Buff
   // layout-specific branch — with the rankingEnabled-gated displayed rank
   // (no second rank derivation, no text-badge parsing, no extra fetch). The
   // Fresh 1..100 gate above is untouched.
-  const isCard = isCardSkin(paintedLayout)
+  const isCard = !seasonalTheme && isCardSkin(paintedLayout)
   // `costola` vive sul bordo sinistro libero del layout Standard: Fresh/Card
   // lì hanno il proprio numerale/titolo e ricadono sugli stili di base.
   const noCostola = isFresh || isCard
   const badgeStyle = noCostola && requestedBadgeStyle === "costola" ? "shadow" : requestedBadgeStyle
   const rankingBadgeStyle = noCostola && requestedRankingStyle === "costola" ? "default" : requestedRankingStyle
   const extraBadgeStyle = noCostola && requestedExtraStyle === "costola" ? "default" : requestedExtraStyle
-  const sceneLayout = isSceneLayout(paintedLayout) ? paintedLayout : null
+  const sceneLayout = seasonalTheme ?? (isSceneLayout(paintedLayout) ? paintedLayout : null)
   // Whole-poster layout actually painted (ranked / fallback), decided ONCE
   // here: every family geometry below (genre, quality, separate, network,
   // logo) comes from the matching profile, so moving a badge in one layout
@@ -527,16 +528,6 @@ export async function generatePosterBuffer(input: GenerationInput): Promise<Buff
   if (topShade > 0 && topShadeHeight > 0) {
     composites.push({ input: await getTopShade(CW, CH, topShade, topShadeHeight), top: 0, left: 0 })
   }
-  // Ancora d'ordine della cornice stagionale (contratto sotto-chrome): a
-  // questo punto `composites` contiene SOLO sfondo/trattamento immagine
-  // (backdrop, vignetta, scrim landscape, velo pre-release, ombra superiore)
-  // — l'ultimo elemento è l'ultimo trattamento prima di QUALSIASI chrome
-  // (logo, badge, overlay Fresh/Card, in entrambi i formati). La sezione 7
-  // inserisce la cornice subito dopo di esso: sopra il trattamento, sotto
-  // tutto il chrome, in ogni layout senza esclusioni. Senza trattamento
-  // l'ancora resta null e la cornice va in testa (comunque sotto il chrome).
-  let seasonalFrameAfter: PosterComposite | null = null
-  if (composites.length > 0) seasonalFrameAfter = composites[composites.length - 1]
   // Velatura `costola`: entra qui (sotto logo e badge) quando il badge superiore è definitivo.
   const costolaScrimAt = composites.length
   // Fresh: il logo titolo riusa il bitmap già ridimensionato ma ancorato in
@@ -659,8 +650,6 @@ export async function generatePosterBuffer(input: GenerationInput): Promise<Buff
 
   // Layout "scena": composizione completa propria, nessun chrome standard.
   if (sceneLayout) {
-    const kind = topBadge?.type ?? null
-    onBadgeGeometry?.({ canvasW: CW, canvasH: CH, layout: kind === "rank" ? "ranked" : "fallback", kind, locked: true, families: {}, fixedX: {}, items: [] })
     return composeScenePoster(input, {
       layout: sceneLayout, topBadge, showComingSoon, comingSoonLabel: upT(ribbonTextLabel), genreLabel, year,
       network: rawLogoResult, CW, CH,
@@ -710,7 +699,7 @@ export async function generatePosterBuffer(input: GenerationInput): Promise<Buff
     topLight, qualityBadgeScale, ribbonSide, comingSoonLabel: ribbonTextLabel, isFresh, isCard,
     bottomAnchor, qualityAnchor, logoResult, networkLogoPosition, extraBadgeAnchor, topBadgeAnchor,
     showComingSoon, networkLogo, input, shape, badgeStyle, topBadgeLight,
-    genreBadgeLight, typeIcon, mediaType, hasGenreBadge, genreName: genreLabel, genreName2: genreLabel2, voteAverage,
+    genreBadgeLight, typeIcon, mediaType, hasGenreBadge, genreName: genreLabel, genreName2: genreLabel2, voteAverage, voteCount,
     CW, year, badgeFont, genreStdAccent, badgeGenre, badgeYear,
     badgeRating, genreBadgeScale, rankStdAccent, rankingBadgeAccent, awardLogoTopKey, awardLogoTopCaption, awardBadgeStyle,
     badgeItemTransforms, genreBadgeOffsetX, genreBadgeOffsetY, genreColumnH,
@@ -730,7 +719,7 @@ export async function generatePosterBuffer(input: GenerationInput): Promise<Buff
     genreBadgeKey && !genreTopOnlyHidden
       ? (cacheGet<BadgeRender>(genreBadgeKey)
           || coalesceBadgeRender(genreBadgeKey, () =>
-                renderGenreBadge(genreLabel ?? "", voteAverage ?? 0, badgePw, year, badgeStyle, genreStdAccent, genreLight, { showGenre: badgeGenre, showGenre2: genreLabel2 != null, showYear: badgeYear, showRating: badgeRating, typeIcon: genreTypeIcon, separator: input.genreSeparator, starTone: input.genreStarTone }, isFullWidthGenreStyle(badgeStyle) ? genreBadgeScale : 100, badgeFont, undefined, genreLabel2, genreColumnH)
+                renderGenreBadge(genreLabel ?? "", voteAverage ?? 0, badgePw, year, badgeStyle, genreStdAccent, genreLight, { showGenre: badgeGenre, showGenre2: genreLabel2 != null, showYear: badgeYear, showRating: badgeRating, typeIcon: genreTypeIcon, separator: input.genreSeparator, starTone: input.genreStarTone, voteCount }, isFullWidthGenreStyle(badgeStyle) ? genreBadgeScale : 100, badgeFont, undefined, genreLabel2, genreColumnH)
                 .then((r) => { if (r) cacheSet(genreBadgeKey, r, ["badge"], BADGE_CACHE_TTL); return r })
             ))
       : Promise.resolve(null)
@@ -906,7 +895,7 @@ export async function generatePosterBuffer(input: GenerationInput): Promise<Buff
       if (cw <= 0 || ch <= 0) throw new Error("shadow outside canvas")
       layer.input = cx === 0 && cy === 0 && cw === w && ch === h
         ? png
-        : await sharp(png).extract({ left: cx, top: cy, width: cw, height: ch }).png().toBuffer()
+        : await sharp(png).extract({ left: cx, top: cy, width: cw, height: ch }).png({ compressionLevel: 0 }).toBuffer()
       layer.top = Math.max(0, y0)
       layer.left = Math.max(0, x0)
     } catch {
@@ -1155,7 +1144,7 @@ export async function generatePosterBuffer(input: GenerationInput): Promise<Buff
   const landscapeSharedTopLine =
     isLandscape && !!networkLogoForLayout && !isFixedNetwork && !!safeQualityBadgeResult && !isFresh && !isCard
   // Fresh/Card: il mark provider riusa il bitmap raw nella colonna meta / sotto il rank (sotto).
-  ;({ netAnchoredRight, netGeo, netTopLeftBottom } = await placeNetworkLogo(input, { networkFrame: netFrame, CH, CW, displaced, effComingSoonSide, finalRankBadge, finalRankLeft, finalRankTop, genreOnTop, isCard, isFixedNetwork, isFresh, isLandscape, isLandscapeLeft, landscapeSharedTopLine, logoResult, logoTopAnchored, netAnchoredRight, netForceTop, netGeo, netShadowPad, netTopLeftBottom, networkLogoForLayout, networkLogoPosition, networkManual, pushFam, ribbonLayout, safeComingSoonResult, showComingSoon, topAnchorRankRect, topBadge, topBadgeStyle, topCenterRect }))
+  ;({ netAnchoredRight, netGeo, netTopLeftBottom } = await placeNetworkLogo({ ...input, networkLogoOffsetX, networkLogoOffsetY }, { networkFrame: netFrame, CH, CW, displaced, effComingSoonSide, finalRankBadge, finalRankLeft, finalRankTop, genreOnTop, isCard, isFixedNetwork, isFresh, isLandscape, isLandscapeLeft, landscapeSharedTopLine, logoResult, logoTopAnchored, netAnchoredRight, netForceTop, netGeo, netShadowPad, netTopLeftBottom, networkLogoForLayout, networkLogoPosition, networkManual, pushFam, ribbonLayout, safeComingSoonResult, showComingSoon, topAnchorRankRect, topBadge, topBadgeStyle, topCenterRect }))
   onNetworkGeometry?.(netGeo)
   if (netGeo) {
     badgeGeo.network = { top: netGeo.top, left: netGeo.left, w: netGeo.w, h: netGeo.h }
@@ -1171,7 +1160,7 @@ export async function generatePosterBuffer(input: GenerationInput): Promise<Buff
   // È il posto previsto dallo stile, non una collisione: `bov=hide` non la nasconde.
   const qualityBlocker = costolaMovedNetwork && netGeo ? { left: netGeo.left, top: netGeo.top, w: netGeo.w, h: netGeo.h } : topAnchorRankRect
   let qualityStackAnchor: { top: number; centerX: number; leftCorner: boolean; boxTop: number; bottomRow: boolean } | null = null
-  ;({ qualityInkSource, qualityStackAnchor } = await placeQualityStack(input, { qualityFrame: qualFrame, CH, CW, badgeGeo, badgeGeoItems, displaced: costolaMovedNetwork ? new Set() : displaced, effComingSoonSide, effQualityBadgeStyle, effQualityGroupLayout, effectiveItemTransforms, finalRankBadge, glassLayers, groupNotch, landscapeSharedTopLine, logoResult, logoTopAnchored, netAnchoredRight: netAnchoredRight && !costolaMovedNetwork, netTopLeftBottom, networkLogoForLayout, notchEdge, notchEdgeAuto, pushFam, qualityAnchorEff, qualityBadgeResult, qualityDetachedInk, qualityInkSource, qualityManual, qualityStackAnchor, ribbonLayout, safeQualityBadgeResult, scaledBody, showComingSoon, topAnchorRankRect: qualityBlocker, topBadge, topCenterRect, topRightAnchored }))
+  ;({ qualityInkSource, qualityStackAnchor } = await placeQualityStack({ ...input, qualityBadgeOffsetX, qualityBadgeOffsetY }, { qualityFrame: qualFrame, CH, CW, badgeGeo, badgeGeoItems, displaced: costolaMovedNetwork ? new Set() : displaced, effComingSoonSide, effQualityBadgeStyle, effQualityGroupLayout, effectiveItemTransforms, finalRankBadge, glassLayers, groupNotch, landscapeSharedTopLine, logoResult, logoTopAnchored, netAnchoredRight: netAnchoredRight && !costolaMovedNetwork, netTopLeftBottom, networkLogoForLayout, notchEdge, notchEdgeAuto, pushFam, qualityAnchorEff, qualityBadgeResult, qualityDetachedInk, qualityInkSource, qualityManual, qualityStackAnchor, ribbonLayout, safeQualityBadgeResult, scaledBody, showComingSoon, topAnchorRankRect: qualityBlocker, topBadge, topCenterRect, topRightAnchored }))
 
   // `sepanc` (colonna rating separati): manuale = posizione fissa, solo modalità
   // colonna (bottom e Fresh/Card restano sul percorso storico). Il lato notch
@@ -1331,7 +1320,7 @@ export async function generatePosterBuffer(input: GenerationInput): Promise<Buff
   // -----------------------------------------------------------------------
   return composeFinalPoster({
     composites, CW, CH, isLandscape, isCard, cardPng, freshBaseBuf, freshBottomShadeLayer,
-    seasonalTheme, seasonalFrameAfter, blurOverlay, showComingSoon, comingSoonRibbonLayer, preEffects, glassLayers, glassBlurOverrides,
+    blurOverlay, showComingSoon, comingSoonRibbonLayer, preEffects, glassLayers, glassBlurOverrides,
     typeIcon, typeIconInlineAux, genreTypeIconInline: !!(genreTypeIcon && safeGenreBadgeResult),
     mediaType, badgePw, format: input.format, imageQuality: input.imageQuality,
   })

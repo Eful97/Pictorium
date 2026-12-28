@@ -56,7 +56,7 @@ const KEY_PARAM_HEADERS: ReadonlyArray<readonly [string, string]> = [
 
 /**
  * Sposta le chiavi (`api_key`, `tvdb_key`, `mdblist_key`) dalla query agli
- * header sulle chiamate `/api/*` (il server accetta entrambi): le chiavi non
+ * header sulle chiamate `/api/*` e `/meta/*` (il server accetta entrambi): le chiavi non
  * finiscono nei log di accesso di proxy/CDN, nella history né nei messaggi
  * d'errore. Un header esplicito del chiamante vince; una query vuota viene
  * solo tolta; un valore non header-safe resta in query.
@@ -65,7 +65,7 @@ export function moveKeysToHeaders(
   path: string,
   headers: HeadersInit | undefined,
 ): { path: string; headers: HeadersInit | undefined } {
-  if (!path.startsWith("/api/")) return { path, headers }
+  if (!path.startsWith("/api/") && !path.startsWith("/meta/")) return { path, headers }
   let outPath = path
   let h: Headers | undefined
   for (const [param, header] of KEY_PARAM_HEADERS) {

@@ -1,5 +1,5 @@
 /**
- * Seasonal poster frames — automatic catalog-name recognition (leaf).
+ * Seasonal poster themes — automatic catalog-name recognition (leaf).
  *
  * CLIENT-SAFE LEAF: zero imports, pure functions only. Imported by the
  * server renderer (`poster-config`, `catalog-handler`, `poster-service`),
@@ -34,45 +34,12 @@
  *   Halloween keywords included).
  */
 
-/** A supported seasonal theme (portrait AND landscape canvases, each with
- *  its own user-supplied asset — the portrait art is never stretched over
- *  16:9). */
+/** A supported seasonal theme: a whole-poster scene (`scene-layout.ts`) painted in
+ *  place of the chosen layout, on both canvases. Never a layout choice. */
 export const SEASONAL_THEME_HALLOWEEN = "halloween" as const
 export const SEASONAL_THEME_CHRISTMAS = "christmas" as const
 
 export type SeasonalTheme = typeof SEASONAL_THEME_HALLOWEEN | typeof SEASONAL_THEME_CHRISTMAS
-
-/** Canvas shape for seasonal frame asset selection. */
-export type SeasonalFrameShape = "poster" | "landscape"
-
-/**
- * Canonical theme+shape → asset filename mapping (single source of truth for
- * the renderer and RENDER_FILES). Explicit allowlist, never built from raw
- * user input: only the two canonical themes and the two canvas shapes
- * resolve, everything else returns null (unframed). The filenames contain
- * intentional spaces and are used as-is — no duplicate copies.
- */
-const SEASONAL_FRAME_FILES: Readonly<Record<SeasonalTheme, Readonly<Record<SeasonalFrameShape, string>>>> = {
-  [SEASONAL_THEME_HALLOWEEN]: {
-    poster: "halloween.svg",
-    landscape: "halloween landscape.svg",
-  },
-  [SEASONAL_THEME_CHRISTMAS]: {
-    poster: "christmas.svg",
-    landscape: "christmas landscape.svg",
-  },
-}
-
-/**
- * Resolve the canonical public asset path for a theme+shape pair, or null
- * when either side is not canonical (fail-closed: unframed, never a
- * traversal — no path segment ever comes from raw input).
- */
-export function seasonalFrameAssetPath(theme: unknown, shape: unknown): string | null {
-  if (theme !== SEASONAL_THEME_HALLOWEEN && theme !== SEASONAL_THEME_CHRISTMAS) return null
-  if (shape !== "poster" && shape !== "landscape") return null
-  return `public/seasonal-frames/${SEASONAL_FRAME_FILES[theme][shape]}`
-}
 
 /** Canonical theme allowlist (renderer guard, cache normalizer, docs). */
 export const SEASONAL_THEMES: readonly SeasonalTheme[] = [

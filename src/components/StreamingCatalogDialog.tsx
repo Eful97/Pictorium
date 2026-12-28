@@ -1,12 +1,12 @@
 "use client"
 
 import { useCallback, useEffect, useState } from "react"
-import { X, Plus, RotateCw, Film, Tv, Layers, AlertCircle } from "lucide-react"
-import { Modal } from "@/components/ui/Modal"
+import { Plus, AlertCircle } from "lucide-react"
 import { useT } from "@/lib/contexts/TranslationContext"
 import {
   choiceSlug,
   countAddableLists,
+  countryToChartSlug,
   fetchStreamingAvailability,
   genericSelectionKey,
   groupChoicesIntoEntries,
@@ -20,6 +20,7 @@ import {
   type StreamingSourceFilter,
 } from "@/lib/streaming-catalog-client"
 import { type SanitizedGenericStreamingSelection } from "@/lib/streaming-catalogs"
+import { PanelFooter, PanelHeader, studioField, studioSubmit } from "@/components/studio-ui"
 import { CatalogSourceBadge } from "@/components/CatalogSourceBadge"
 import { displayCountryForSlug, sortCountryDisplays } from "@/lib/streaming-country-display"
 
@@ -32,6 +33,8 @@ interface StreamingCatalogDialogProps {
   existing: readonly SanitizedGenericStreamingSelection[]
   /** True when the space is still legacy-absent: first Add needs consent. */
   isLegacy: boolean
+  /** Region code preselected in the country menu, when the index covers it. */
+  defaultCountry?: string
   /** Batch add (multiselect): merges section sets per identity, bounds to 200. */
   onAddBatch: (entries: GenericAddEntry[]) => BatchAddResult
 }
@@ -39,19 +42,18 @@ interface StreamingCatalogDialogProps {
 const SOURCE_OPTIONS: StreamingSourceFilter[] = ["auto", "flixpatrol", "justwatch"]
 
 /**
- * "Aggiungi Top 10" dialog: source policy (Automatica / Solo FlixPatrol /
- * Solo JustWatch) → country (real coverage only for that source) →
- * multiselect providers for that country (Film/Serie/Mista + variant
- * labels, Select all/Deselect, honest addable count) → Add selected batch.
- * Only selected lists are ever loaded (nothing is prefetched); unavailable
- * pairs are never offered; overall-only pairs surface only as Mista (never
- * a split movies/series invention).
+ * "Aggiungi Top 10" panel: country and source menus (the space region is
+ * preselected) → one row per provider with a toggle per offered list
+ * (Film / Serie / Mista + variant) → Add batch. Clicking the provider name
+ * toggles all its lists. Only selected lists are ever loaded; unavailable
+ * pairs are never offered; overall-only pairs surface only as Mista.
  */
-export function StreamingCatalogDialog({ isOpen, onClose, existing, isLegacy, onAddBatch }: StreamingCatalogDialogProps) {
+export function StreamingCatalogDialog({ isOpen, onClose, existing, isLegacy, defaultCountry, onAddBatch }: StreamingCatalogDialogProps) {
   const { t, lang } = useT()
   const [source, setSource] = useState<StreamingSourceFilter>("auto")
   const [availability, setAvailability] = useState<AvailabilityLoadState>({ kind: "idle" })
-  const [country, setCountry] = useState<string | null>(null)
+  const homeSlug = defaultCountry ? countryToChartSlug(defaultCountry) : null
+  const [country, setCountry] = useState<string | null>(homeSlug)
   /**
    * Draft selection: ONE entry per actual offered choice (catalog id), never
    * per provider. The same provider's Film/Serie/Mista (and variants) toggle
@@ -60,9 +62,6 @@ export function StreamingCatalogDialog({ isOpen, onClose, existing, isLegacy, on
    * ids encode that identity); section filters only hide, never reset.
    */
   const [selected, setSelected] = useState<Set<string>>(new Set())
-  const [filterMovies, setFilterMovies] = useState(true)
-  const [filterSeries, setFilterSeries] = useState(true)
-  const [filterAll, setFilterAll] = useState(true)
   const [consent, setConsent] = useState(false)
   const [message, setMessage] = useState<string | null>(null)
 
@@ -75,21 +74,17 @@ export function StreamingCatalogDialog({ isOpen, onClose, existing, isLegacy, on
   useEffect(() => {
     if (!isOpen) return
     setSource("auto")
-    setCountry(null)
+    setCountry(homeSlug)
     setSelected(new Set())
-    setFilterMovies(true)
-    setFilterSeries(true)
-    setFilterAll(true)
     setConsent(false)
     setMessage(null)
     const ctrl = new AbortController()
     void load("auto", ctrl.signal)
     return () => ctrl.abort()
-  }, [isOpen, load])
+  }, [isOpen, load, homeSlug])
 
   const pickSource = (src: StreamingSourceFilter) => {
     setSource(src)
-    setCountry(null)
     setSelected(new Set())
     setMessage(null)
     void load(src)
@@ -109,27 +104,17 @@ export function StreamingCatalogDialog({ isOpen, onClose, existing, isLegacy, on
     ),
     lang,
   )
-  const services = country ? selectableServicesForCountry(choices, country) : []
+  // A preselected (or previously picked) country the source does not cover
+  // shows the placeholder again, never an empty list.
+  const activeCountry = country && countries.some((c) => c.slug === country) ? country : ""
+  const services = activeCountry ? selectableServicesForCountry(choices, activeCountry) : []
 
-  const sectionAllowed = (section: string): boolean =>
-    (section === "movies" && filterMovies) ||
-    (section === "series" && filterSeries) ||
-    (section === "all" && filterAll)
-
-  // Visible (offered + section-filtered) choices for the picked country.
-  // Only checked VISIBLE choices submit: the section filters stay a display
-  // convenience (the draft set itself is never reset by them — unchecking a
-  // filter hides but keeps the choice, and never touches other providers).
-  const visibleChoices = services.flatMap((row) =>
-    row.choices.filter((c) => isChoiceOffered(c) && sectionAllowed(c.section)),
-  )
+  const visibleChoices = services.flatMap((row) => row.choices.filter((c) => isChoiceOffered(c)))
   const pickedChoices = visibleChoices.filter((c) => selected.has(c.catalogId))
   const entries: GenericAddEntry[] = groupChoicesIntoEntries(pickedChoices)
   const { addable, total } = countAddableLists(existing, entries)
   const canAdd =
     pickedChoices.length > 0 && addable > 0 && (!isLegacy || consent)
-  const selectableCount = services.length
-  const allSelected = visibleChoices.length > 0 && visibleChoices.every((c) => selected.has(c.catalogId))
 
   const handleAdd = () => {
     setMessage(null)
@@ -152,12 +137,9 @@ export function StreamingCatalogDialog({ isOpen, onClose, existing, isLegacy, on
     setMessage(null)
   }
 
-  /** Provider on/off: checks (or clears) ONLY this provider's visible choices. */
+  /** Provider name: checks (or clears) all of this provider's lists. */
   const toggleProvider = (row: { choices: readonly StreamingChoice[] }) => {
-    const ids = row.choices
-      .filter((c) => isChoiceOffered(c) && sectionAllowed(c.section))
-      .map((c) => c.catalogId)
-    if (ids.length === 0) return
+    const ids = row.choices.filter((c) => isChoiceOffered(c)).map((c) => c.catalogId)
     setSelected((prev) => {
       const next = new Set(prev)
       if (ids.every((id) => next.has(id))) {
@@ -170,20 +152,6 @@ export function StreamingCatalogDialog({ isOpen, onClose, existing, isLegacy, on
     setMessage(null)
   }
 
-  const selectAll = () => {
-    setSelected((prev) => {
-      const next = new Set(prev)
-      for (const c of visibleChoices) next.add(c.catalogId)
-      return next
-    })
-    setMessage(null)
-  }
-
-  const deselectAll = () => {
-    setSelected(new Set())
-    setMessage(null)
-  }
-
   const pickCountry = (slug: string) => {
     setCountry(slug)
     setSelected(new Set())
@@ -191,30 +159,8 @@ export function StreamingCatalogDialog({ isOpen, onClose, existing, isLegacy, on
   }
 
   return (
-    <Modal
-      isOpen={isOpen}
-      onClose={onClose}
-      labelledBy="stream-dialog-title"
-      describedBy="stream-dialog-desc"
-      testId="streaming-catalog-dialog"
-      className="!max-w-2xl max-h-[90dvh] flex flex-col overflow-hidden"
-    >
-      <div className="flex items-center justify-between mb-1">
-        <h3 id="stream-dialog-title" className="text-sm font-bold text-foreground">
-          {t("ui.streamDialogTitle")}
-        </h3>
-        <button
-          type="button"
-          onClick={onClose}
-          aria-label={t("ui.close")}
-          className="p-1.5 rounded-xl text-muted hover:text-white hover:bg-white/5 transition-colors"
-        >
-          <X className="w-4 h-4" />
-        </button>
-      </div>
-      <p id="stream-dialog-desc" className="text-[11px] text-muted mb-4">
-        {t("ui.streamDialogSub")}
-      </p>
+    <div data-testid="streaming-catalog-dialog">
+      <PanelHeader title={t("ui.streamDialogTitle")} sub={t("ui.streamDialogSub")} />
 
       {availability.kind === "loading" || availability.kind === "idle" ? (
         <p role="status" className="flex items-center gap-2 text-xs text-muted py-8 justify-center">
@@ -236,196 +182,81 @@ export function StreamingCatalogDialog({ isOpen, onClose, existing, isLegacy, on
           </button>
         </div>
       ) : (
-        // Bounded scroll region: with many providers (or the consent box) the
-        // content exceeds short viewports; the footer (Annulla/Aggiungi) must
-        // stay reachable by inner scrolling since body scroll is locked.
-        <div className="space-y-4 min-h-0 flex-1 overflow-y-auto scrollbar-thin pr-0.5">
+        <div className="space-y-4">
           {availability.availability.indexStatus === "stale" && (
-            <p role="status" className="text-[11px] text-amber-300/90 bg-amber-500/10 border border-amber-500/20 rounded-xl px-3 py-2">
+            <p role="status" className="text-xs text-amber-300/90 bg-amber-500/10 border border-amber-500/20 rounded-xl px-3 py-2">
               {t("ui.streamCoverageStale")}
             </p>
           )}
 
-          {/* Step 1: source policy */}
-          <div role="group" aria-label={t("ui.streamPickSource")}>
-            <p className="text-xs font-semibold text-zinc-300 mb-2">{t("ui.streamPickSource")}</p>
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-1.5">
-              {SOURCE_OPTIONS.map((opt) => (
-                <button
-                  key={opt}
-                  type="button"
-                  onClick={() => pickSource(opt)}
-                  aria-pressed={source === opt}
-                  className={`px-2.5 py-2 rounded-xl border text-xs font-semibold transition active:scale-95 ${
-                    source === opt
-                      ? "bg-accent-orange/15 border-accent-orange/40 text-foreground"
-                      : "bg-surface2/60 border-white/10 text-zinc-300 hover:border-white/20 hover:text-white"
-                  }`}
-                >
-                  {t(sourceLabelKey(opt))}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          {/* Step 2: country (real coverage only for this source) */}
-          <div role="group" aria-label={t("ui.streamPickCountry")}>
-            <p className="text-xs font-semibold text-zinc-300 mb-2">{t("ui.streamPickCountry")}</p>
-            {countries.length === 0 ? (
-              <p role="status" className="text-xs text-muted">{t("ui.streamCoverageError")}</p>
-            ) : (
-              <div className="grid grid-cols-2 sm:grid-cols-3 gap-1.5 max-h-56 overflow-y-auto scrollbar-thin pr-0.5">
+          <div className="grid gap-3 sm:grid-cols-2">
+            <label className="block text-xs font-semibold text-zinc-300">
+              {t("ui.streamPickCountry")}
+              <select
+                value={activeCountry}
+                onChange={(e) => pickCountry(e.target.value)}
+                className={`${studioField} mt-1.5`}
+              >
+                <option value="" disabled>—</option>
                 {countries.map((c) => (
-                  <button
-                    key={c.slug}
-                    type="button"
-                    onClick={() => pickCountry(c.slug)}
-                    aria-pressed={country === c.slug}
-                    className={`flex items-center gap-2 px-2.5 py-2 rounded-xl border text-xs transition active:scale-95 ${
-                      country === c.slug
-                        ? "bg-accent-orange/15 border-accent-orange/40 text-foreground font-semibold"
-                        : "bg-surface2/60 border-white/10 text-zinc-300 hover:border-white/20 hover:text-white"
-                    }`}
-                  >
-                    <span aria-hidden="true">{c.flag}</span>
-                    <span className="truncate">{c.label}</span>
-                  </button>
+                  <option key={c.slug} value={c.slug}>{`${c.flag} ${c.label}`}</option>
                 ))}
-              </div>
-            )}
+              </select>
+            </label>
+            <label className="block text-xs font-semibold text-zinc-300">
+              {t("ui.streamPickSource")}
+              <select
+                value={source}
+                onChange={(e) => pickSource(e.target.value as StreamingSourceFilter)}
+                className={`${studioField} mt-1.5`}
+              >
+                {SOURCE_OPTIONS.map((opt) => (
+                  <option key={opt} value={opt}>{t(sourceLabelKey(opt))}</option>
+                ))}
+              </select>
+            </label>
           </div>
 
-          {/* Step 3: multiselect providers for the country + section filters */}
-          {country && (
-            <div>
-              <div className="flex items-center justify-between gap-2 mb-2">
-                <p className="text-xs font-semibold text-zinc-300">{t("ui.streamPickProviders")}</p>
-                <div className="flex items-center gap-1.5">
-                  <button
-                    type="button"
-                    onClick={selectAll}
-                    disabled={allSelected || selectableCount === 0}
-                    className="px-2 py-1 rounded-lg text-[11px] font-semibold bg-white/5 border border-white/10 text-zinc-300 hover:text-white hover:bg-white/10 transition-colors disabled:opacity-40"
-                  >
-                    {t("ui.selectAll")}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={deselectAll}
-                    disabled={selected.size === 0}
-                    className="px-2 py-1 rounded-lg text-[11px] font-semibold bg-white/5 border border-white/10 text-zinc-300 hover:text-white hover:bg-white/10 transition-colors disabled:opacity-40"
-                  >
-                    {t("ui.deselect")}
-                  </button>
-                </div>
-              </div>
-              <div role="group" aria-label={t("ui.streamPickSections")} className="flex flex-wrap items-center gap-1.5 mb-2">
-                <SectionFilter
-                  id="stream-filter-movies"
-                  checked={filterMovies}
-                  onChange={setFilterMovies}
-                  icon={<Film className="w-3 h-3" />}
-                  label={t("ui.movie")}
-                />
-                <SectionFilter
-                  id="stream-filter-series"
-                  checked={filterSeries}
-                  onChange={setFilterSeries}
-                  icon={<Tv className="w-3 h-3" />}
-                  label={t("ui.tvSeries")}
-                />
-                <SectionFilter
-                  id="stream-filter-all"
-                  checked={filterAll}
-                  onChange={setFilterAll}
-                  icon={<Layers className="w-3 h-3" />}
-                  label={t("ui.streamSectionMixed")}
-                />
-              </div>
-              {services.length === 0 ? (
-                <p role="status" className="text-xs text-muted">{t("ui.streamCoverageError")}</p>
-              ) : (
-                <div className="space-y-1.5 max-h-64 overflow-y-auto scrollbar-thin pr-0.5">
-                  {services.map((row) => {
-                    const offered = row.choices.filter((c) => isChoiceOffered(c))
-                    const visible = offered.filter((c) => sectionAllowed(c.section))
-                    const providerOn = visible.length > 0 && visible.every((c) => selected.has(c.catalogId))
-                    const firstChoice = row.choices[0]
-                    const already = firstChoice
-                      ? rowAlreadyStored(existing, row.service, choiceSlug(firstChoice), source)
-                      : false
-                    // One accessible group per provider (never nested labels,
-                    // no button wrapping buttons): a provider on/off toggle
-                    // plus ONE checkbox per actual offered choice (Film/Serie/
-                    // Mista with variant + source disclosure). Only checked
-                    // choices submit — never the whole provider, never a
-                    // fictitious split of overall-only pairs.
-                    return (
-                      <div
-                        key={row.service}
-                        role="group"
-                        aria-label={row.serviceName}
-                        className={`p-3 rounded-xl border transition-colors ${
-                          visible.length === 0
-                            ? "bg-surface2/30 border-white/5 opacity-70"
-                            : providerOn
-                              ? "bg-accent-orange/10 border-accent-orange/40"
-                              : "bg-surface2/60 border-white/10"
-                        }`}
+          {countries.length === 0 && (
+            <p role="status" className="text-xs text-muted">{t("ui.streamCoverageError")}</p>
+          )}
+
+          {activeCountry && (
+            <div className="rounded-2xl border border-white/10 divide-y divide-white/10">
+              {services.map((row) => {
+                const offered = row.choices.filter((c) => isChoiceOffered(c))
+                const firstChoice = row.choices[0]
+                const already = firstChoice
+                  ? rowAlreadyStored(existing, row.service, choiceSlug(firstChoice), source)
+                  : false
+                const note = offered.find((c) => c.note)?.note
+                return (
+                  <div key={row.service} role="group" aria-label={row.serviceName} className="px-3 py-2.5">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <button
+                        type="button"
+                        onClick={() => toggleProvider(row)}
+                        className="text-sm font-semibold text-foreground text-start hover:text-accent-orange transition-colors"
                       >
-                        <label className="flex items-center gap-x-3 gap-y-1.5 cursor-pointer">
-                          <input
-                            type="checkbox"
-                            checked={providerOn}
-                            disabled={visible.length === 0}
-                            onChange={() => toggleProvider(row)}
-                            className="w-4 h-4 accent-orange-500 shrink-0"
+                        {row.serviceName}
+                        {already && <span aria-hidden="true" className="ms-1.5 text-emerald-400">✓</span>}
+                      </button>
+                      <div className="flex flex-wrap gap-1.5">
+                        {offered.map((c) => (
+                          <ListToggle
+                            key={c.catalogId}
+                            choice={c}
+                            sectionLabel={t(c.section === "movies" ? "ui.movie" : c.section === "series" ? "ui.tvSeries" : "ui.streamSectionMixed")}
+                            checked={selected.has(c.catalogId)}
+                            onChange={() => toggleChoice(c.catalogId)}
                           />
-                          <span className="text-xs font-semibold text-foreground">
-                            {row.serviceName} · {t(providerOn ? "ui.deselect" : "ui.selectAll")}
-                          </span>
-                          {already && (
-                            <span aria-hidden="true" className="text-emerald-400 font-bold text-xs">✓</span>
-                          )}
-                        </label>
-                        {visible.length === 0 ? (
-                          <span className="mt-1.5 inline-flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wider text-muted">
-                            <RotateCw className="w-3 h-3" aria-hidden="true" />
-                            {t("ui.streamUnavailable")}
-                          </span>
-                        ) : (
-                          <div className="mt-1.5 space-y-1.5">
-                            {visible.map((c) => (
-                              <label
-                                key={c.catalogId}
-                                className="flex flex-wrap items-center gap-x-2 gap-y-1 p-2 rounded-lg border border-white/5 bg-black/20 cursor-pointer hover:border-white/15 transition-colors"
-                              >
-                                <input
-                                  type="checkbox"
-                                  checked={selected.has(c.catalogId)}
-                                  onChange={() => toggleChoice(c.catalogId)}
-                                  className="w-4 h-4 accent-orange-500 shrink-0"
-                                />
-                                <SectionBadge choice={c} />
-                              </label>
-                            ))}
-                          </div>
-                        )}
-                        {(() => {
-                          const note = offered.find((c) => c.note)?.note
-                          return note ? (
-                            <span className="block mt-1.5 text-[11px] leading-relaxed text-muted">{note}</span>
-                          ) : null
-                        })()}
+                        ))}
                       </div>
-                    )
-                  })}
-                </div>
-              )}
-              <p className="text-[11px] text-muted mt-2">
-                {t("ui.streamSelectedCount", { count: pickedChoices.length, lists: total })}
-              </p>
-              <p className="text-[11px] text-muted mt-1">{t("ui.streamExpectedNote")}</p>
+                    </div>
+                    {note && <p className="mt-1 text-[11px] leading-relaxed text-muted">{note}</p>}
+                  </div>
+                )
+              })}
             </div>
           )}
 
@@ -452,27 +283,17 @@ export function StreamingCatalogDialog({ isOpen, onClose, existing, isLegacy, on
             </p>
           )}
 
-          <div className="flex items-center justify-end gap-2 pt-1">
-            <button
-              type="button"
-              onClick={onClose}
-              className="px-4 py-2 rounded-xl bg-white/5 border border-white/10 text-zinc-300 text-xs font-semibold hover:bg-white/10 hover:text-white transition"
-            >
-              {t("ui.cancel")}
-            </button>
-            <button
-              type="button"
-              onClick={handleAdd}
-              disabled={!canAdd}
-              className="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-accent-orange text-white text-xs font-semibold hover:bg-accent-orange/90 active:scale-95 transition shadow-md disabled:opacity-40 disabled:active:scale-100"
-            >
-              <Plus className="w-3.5 h-3.5" />
+          <p className="text-[11px] text-muted">{t("ui.streamExpectedNote")}</p>
+
+          <PanelFooter info={<p role="status">{t("ui.streamSelectedCount", { count: pickedChoices.length, lists: total })}</p>}>
+            <button type="button" onClick={handleAdd} disabled={!canAdd} className={studioSubmit}>
+              <Plus className="w-4 h-4" />
               {t("ui.streamAddCount", { count: addable })}
             </button>
-          </div>
+          </PanelFooter>
         </div>
       )}
-    </Modal>
+    </div>
   )
 }
 
@@ -493,40 +314,34 @@ function rowAlreadyStored(
   return existing.some((s) => genericSelectionKey(s) === want)
 }
 
-function SectionFilter({
-  id,
+/** One selectable list of a provider; the accessible name keeps the source. */
+function ListToggle({
+  choice,
+  sectionLabel,
   checked,
   onChange,
-  icon,
-  label,
 }: {
-  id: string
+  choice: StreamingChoice
+  sectionLabel: string
   checked: boolean
-  onChange: (v: boolean) => void
-  icon: React.ReactNode
-  label: string
+  onChange: () => void
 }) {
+  const full = choice.potential === "flixpatrol" ? choice.displayFp : choice.displayJw
+  const variant = typeof choice.variant === "string" && choice.variant ? choice.variant : null
+  const label = variant ? `${full} · ${variant}` : full
   return (
-    <label htmlFor={id} className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border text-[11px] font-semibold cursor-pointer bg-surface2/60 border-white/10 text-zinc-300 hover:border-white/20 hover:text-white transition-colors">
-      <input
-        id={id}
-        type="checkbox"
-        checked={checked}
-        onChange={(e) => onChange(e.target.checked)}
-        className="w-3.5 h-3.5 accent-orange-500"
-      />
-      <span className="text-muted" aria-hidden="true">{icon}</span>
-      {label}
+    <label
+      title={label}
+      className={`relative inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border text-xs font-semibold cursor-pointer transition-colors has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-accent ${
+        checked
+          ? "bg-accent-orange/20 border-accent-orange/60 text-foreground"
+          : "bg-surface2/60 border-white/10 text-zinc-300 hover:border-white/25"
+      }`}
+    >
+      {/* Transparent, covering the pill: clickable and focusable as a real checkbox. */}
+      <input type="checkbox" checked={checked} onChange={onChange} aria-label={label} className="absolute inset-0 w-full h-full m-0 opacity-0 cursor-pointer" />
+      <CatalogSourceBadge actual={choice.potential === "flixpatrol" ? "flixpatrol" : "justwatch"} iconOnly />
+      {variant ? `${sectionLabel} · ${variant}` : sectionLabel}
     </label>
-  )
-}
-
-function SectionBadge({ choice }: { choice: StreamingChoice }) {
-  const variantSuffix = typeof choice.variant === "string" && choice.variant ? ` · ${choice.variant}` : ""
-  return (
-    <CatalogSourceBadge
-      actual={choice.potential === "flixpatrol" ? "flixpatrol" : "justwatch"}
-      label={`${choice.potential === "flixpatrol" ? choice.displayFp : choice.displayJw}${variantSuffix}`}
-    />
   )
 }

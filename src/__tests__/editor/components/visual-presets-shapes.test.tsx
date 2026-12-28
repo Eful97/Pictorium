@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest"
-import { act, fireEvent, screen, waitFor } from "@testing-library/react"
+import { act, fireEvent, screen, waitFor, within } from "@testing-library/react"
 import { useEffect } from "react"
 import { BETTER_POSTER_VISUAL_DEFAULTS } from "@/lib/default-visual-presets"
 import { http } from "@/lib/http"
@@ -55,9 +55,12 @@ function mockShapedHttp() {
   })
 }
 
-async function openDisclosure() {
-  const toggle = await screen.findByRole("button", { name: /ui\.visualPresetsTitle/ })
-  fireEvent.click(toggle)
+/** Applies a saved look; the one in use shows that instead of the button. */
+const look = (name: string) => ({ name: `ui.communityApply: ${name}` })
+function remove(name: string) {
+  const row = screen.getByText(name).closest(".py-3") as HTMLElement
+  fireEvent.click(within(row).getByRole("button", { name: /^ui\.settingsActionsFor/ }))
+  fireEvent.click(within(row).getByRole("button", { name: "ui.delete" }))
 }
 
 beforeEach(() => {
@@ -73,7 +76,6 @@ beforeEach(() => {
 describe("VisualPresetsSection orientation lists", () => {
   it("portrait save/apply/delete are shape-scoped and portrait apply preserves effective landscape", async () => {
     renderWithCtx(<><Probe /><VisualPresetsSection shape="portrait" /></>)
-    await openDisclosure()
     expect(seen.some((r) => r.path.includes("/api/defaults/presets?shape=portrait"))).toBe(true)
 
     // Sparse landscape profile: only an explicit scale override.
@@ -82,7 +84,7 @@ describe("VisualPresetsSection orientation lists", () => {
 
     fireEvent.change(screen.getByPlaceholderText("ui.visualPresetName"), { target: { value: "Same" } })
     fireEvent.click(screen.getByRole("button", { name: "ui.visualPresetSave" }))
-    await screen.findByRole("button", { name: "Same" })
+    await screen.findByText("Same")
     expect(seen.find((r) => r.method === "POST")?.body).toMatchObject({ name: "Same", shape: "portrait" })
 
     // Drift flats AND globals away from the saved look, then re-apply.
@@ -98,7 +100,7 @@ describe("VisualPresetsSection orientation lists", () => {
     })
     const effectiveBeforeApply = resolveEffectiveLandscape(captureVisualPreset(editor()))
 
-    fireEvent.click(screen.getByRole("button", { name: "Same" }))
+    fireEvent.click(screen.getByRole("button", look("Same")))
     const after = captureVisualPreset(editor())
     // Mapped portrait flats restored…
     expect(after.defaultBadgeStyle).toBe(saved.defaultBadgeStyle)
@@ -112,11 +114,11 @@ describe("VisualPresetsSection orientation lists", () => {
     expect(editor().landscape.topBadgeScale).toBe(150)
     expect(resolveEffectiveLandscape(after)).toEqual(effectiveBeforeApply)
     // Highlight follows the isolated projection.
-    expect(screen.getByRole("button", { name: "Same" })).toHaveAttribute("aria-pressed", "true")
+    expect(screen.getByText("ui.settingsInUse")).toBeInTheDocument()
 
     // Delete sends shape membership and empties only the portrait list.
-    fireEvent.click(screen.getByRole("button", { name: "ui.delete Same" }))
-    await screen.findByText("0/20")
+    remove("Same")
+    await screen.findByText("ui.perTitlePresetsEmpty")
     expect(seen.find((r) => r.method === "DELETE")?.body).toMatchObject({ shape: "portrait" })
   })
 
@@ -131,12 +133,11 @@ describe("VisualPresetsSection orientation lists", () => {
       entry("landscape", "Wide", { ...BETTER_POSTER_VISUAL_DEFAULTS }, "id-w"),
     ]
     const { rerender } = renderWithCtx(<><Probe /><VisualPresetsSection shape="portrait" /></>)
-    await openDisclosure()
-    await screen.findByRole("button", { name: "Same" })
+    await screen.findByRole("button", look("Same"))
 
     rerender(<><Probe /><VisualPresetsSection shape="landscape" /></>)
     // Landscape-only marker proves the landscape list (not the portrait one) loaded.
-    await screen.findByRole("button", { name: "Wide" })
+    await screen.findByRole("button", look("Wide"))
     expect(seen.some((r) => r.path.includes("shape=landscape") && !r.method)).toBe(true)
     const before = captureVisualPreset(editor())
     act(() => { editor().setLandscape({ badgeStyle: "shadow" }) })
@@ -144,13 +145,13 @@ describe("VisualPresetsSection orientation lists", () => {
     // Landscape save stores the effective resolution in the profile.
     fireEvent.change(screen.getByPlaceholderText("ui.visualPresetName"), { target: { value: "WideNew" } })
     fireEvent.click(screen.getByRole("button", { name: "ui.visualPresetSave" }))
-    await screen.findByRole("button", { name: "WideNew" })
+    await screen.findByText("WideNew")
     const saveCall = seen.find((r) => r.method === "POST" && (r.body as { name?: string })?.name === "WideNew")
     expect(saveCall?.body).toMatchObject({ name: "WideNew", shape: "landscape" })
     expect((saveCall?.body as { values: { landscape: Record<string, unknown> } }).values.landscape.badgeStyle).toBeDefined()
 
     // Landscape apply: flats untouched, profile updated.
-    fireEvent.click(screen.getByRole("button", { name: "Same" }))
+    fireEvent.click(screen.getByRole("button", look("Same")))
     const after = captureVisualPreset(editor())
     expect(after.defaultBadgeStyle).toBe(before.defaultBadgeStyle)
     expect(after.defaultTopBadgeScale).toBe(before.defaultTopBadgeScale)
@@ -159,8 +160,8 @@ describe("VisualPresetsSection orientation lists", () => {
     expect(editor().landscape.badgeStyle).toBe("vetro")
 
     // Delete removes only the landscape twin; the portrait twin survives.
-    fireEvent.click(screen.getByRole("button", { name: "ui.delete Same" }))
-    await waitFor(() => expect(screen.queryByRole("button", { name: "Same" })).toBeNull())
+    remove("Same")
+    await waitFor(() => expect(screen.queryByText("Same")).toBeNull())
     expect(seen.find((r) => r.method === "DELETE")?.body).toMatchObject({ id: "id-l", shape: "landscape" })
     expect(store.portrait).toHaveLength(1)
     expect(store.landscape.map((p) => p.name).sort()).toEqual(["Wide", "WideNew"])
@@ -177,19 +178,17 @@ describe("VisualPresetsSection orientation lists", () => {
       return { presets: [landscapeEntry] }
     })
     const { rerender } = renderWithCtx(<><Probe /><VisualPresetsSection shape="portrait" /></>)
-    await openDisclosure()
     // Portrait load still pending: status shown, nothing stale clickable.
     expect(screen.getByRole("status")).toBeInTheDocument()
-    expect(screen.queryByRole("button", { name: "Stale" })).toBeNull()
+    expect(screen.queryByRole("button", look("Stale"))).toBeNull()
 
     rerender(<><Probe /><VisualPresetsSection shape="landscape" /></>)
-    await screen.findByRole("button", { name: "Wide" })
+    await screen.findByRole("button", look("Wide"))
 
     // The abandoned portrait response resolves late: dropped, landscape intact.
     await act(async () => { releasePortrait({ presets: [staleEntry] }) })
-    expect(screen.queryByRole("button", { name: "Stale" })).toBeNull()
-    expect(screen.getByRole("button", { name: "Wide" })).toBeInTheDocument()
-    expect(screen.getByText("1/20")).toBeInTheDocument()
+    expect(screen.queryByRole("button", look("Stale"))).toBeNull()
+    expect(screen.getByRole("button", look("Wide"))).toBeInTheDocument()
   })
 
   it("late mutation responses after a shape switch are dropped", async () => {
@@ -204,49 +203,18 @@ describe("VisualPresetsSection orientation lists", () => {
       return { presets: [String(path).includes("shape=landscape") ? landscapeEntry : portraitEntry] }
     })
     const { rerender } = renderWithCtx(<><Probe /><VisualPresetsSection shape="portrait" /></>)
-    await openDisclosure()
-    await screen.findByRole("button", { name: "Keep" })
+    await screen.findByRole("button", look("Keep"))
 
     fireEvent.change(screen.getByPlaceholderText("ui.visualPresetName"), { target: { value: "New" } })
     fireEvent.click(screen.getByRole("button", { name: "ui.visualPresetSave" }))
     rerender(<><Probe /><VisualPresetsSection shape="landscape" /></>)
-    await screen.findByRole("button", { name: "Wide" })
+    await screen.findByRole("button", look("Wide"))
 
     // The portrait POST resolves late: dropped, landscape intact.
     const savedEntry = entry("portrait", "New", { ...BETTER_POSTER_VISUAL_DEFAULTS }, "id-new")
     await act(async () => { releasePost({ presets: [portraitEntry, savedEntry] }) })
-    expect(screen.queryByRole("button", { name: "New" })).toBeNull()
-    expect(screen.queryByRole("button", { name: "Keep" })).toBeNull()
-    expect(screen.getByRole("button", { name: "Wide" })).toBeInTheDocument()
-  })
-})
-
-describe("VisualPresetsSection borderless styling", () => {
-  it("outer section has no card chrome and the header matches the BadgeGroup pattern", async () => {
-    store.portrait = [entry("portrait", "Mine", { ...BETTER_POSTER_VISUAL_DEFAULTS }, "id-mine")]
-    renderWithCtx(<><Probe /><VisualPresetsSection shape="portrait" /></>)
-    const section = await screen.findByTestId("visual-presets-section")
-    const outer = section.getAttribute("class") ?? ""
-    // Borderless like the Style/Base/Overlays/Quality groups: no
-    // background/border/rounded/padded card (chips keep their own borders).
-    expect(outer).not.toContain("bg-surface")
-    expect(outer).not.toContain("border")
-    expect(outer).not.toContain("rounded-xl")
-    expect(outer).not.toContain("p-3.5")
-
-    // Header aligns with BadgeDefaultsSection BadgeGroup
-    // (px-1 py-1 min-h-44, bold zinc-100 label, 44px target).
-    const header = screen.getByTestId("visual-presets-toggle")
-    const headerCls = header.getAttribute("class") ?? ""
-    for (const token of ["px-1", "py-1", "min-h-[44px]"]) expect(headerCls).toContain(token)
-    const label = header.querySelector("span")
-    expect(label?.getAttribute("class") ?? "").toContain("font-bold")
-    expect(label?.getAttribute("class") ?? "").toContain("text-zinc-100")
-
-    // Expanded: body preset chips keep their bordered chip styling.
-    await openDisclosure()
-    await screen.findByRole("button", { name: "Mine" })
-    expect(screen.getByRole("button", { name: "Mine" }).getAttribute("class") ?? "").toContain("border")
-    expect(section.getAttribute("class") ?? "").not.toContain("border")
+    expect(screen.queryByRole("button", look("New"))).toBeNull()
+    expect(screen.queryByRole("button", look("Keep"))).toBeNull()
+    expect(screen.getByRole("button", look("Wide"))).toBeInTheDocument()
   })
 })

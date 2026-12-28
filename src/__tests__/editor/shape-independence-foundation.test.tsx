@@ -21,7 +21,7 @@
  * Orizzontale profile freeze) — verified, not built.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
-import { act, render, screen, fireEvent, within } from "@testing-library/react"
+import { act, render } from "@testing-library/react"
 import { createElement } from "react"
 import type { NextRequest } from "next/server"
 import { renderHook } from "@testing-library/react"
@@ -29,7 +29,6 @@ import { useDefaults, defaultsStorageKey } from "@/lib/useDefaults"
 import { shouldSkipServerSync } from "@/lib/guest-guard"
 import { USER_UNLOCK_EVENT } from "@/lib/user-token"
 import { usePosterEditor, type PosterEditorCtx } from "@/lib/contexts/PosterEditorContext"
-import { BadgeDefaultsSection } from "@/components/settings/BadgeDefaultsSection"
 import { saveDefaults } from "@/lib/save-defaults"
 import { effectiveDefaultsForShape } from "@/lib/server-defaults"
 import {
@@ -41,7 +40,7 @@ import {
   snapshotMissingLandscape,
   independentLandscapeDefaults,
 } from "@/lib/visual-presets"
-import { createWrapper, renderWithCtx } from "@/__tests__/test-utils"
+import { createWrapper } from "@/__tests__/test-utils"
 
 vi.mock("@/lib/guest-guard", async (importOriginal) => {
   const mod = await importOriginal<typeof import("@/lib/guest-guard")>()
@@ -662,41 +661,6 @@ describe("editor setters + Badge tab reset", () => {
     expect(box.ed!.landscape.ageBadgeStyle).toBe("standard")
     expect(box.ed!.defaultBadgeStyle).toBe("pill")
     expect(box.ed!.defaultGradientHeight).toBe(45)
-  })
-
-  it("Badge tab reset restores portrait effective + age trio, keeps Transform numerics", async () => {
-    storage.setItem(
-      "badgeDefaults",
-      JSON.stringify({ landscape: { topBadgeScale: 130, badgeStyle: "minimal" } }),
-    )
-    let ctx: PosterEditorCtx | null = null
-    function Probe() {
-      ctx = usePosterEditor()
-      return null
-    }
-    renderWithCtx(
-      createElement(
-        "div",
-        null,
-        createElement(BadgeDefaultsSection, { active: true, shape: "landscape" }),
-        createElement(Probe),
-      ),
-    )
-    await act(async () => {})
-    const adv = screen.getByTestId("badge-advanced-toggle")
-    if (adv.getAttribute("aria-expanded") !== "true") fireEvent.click(adv)
-    const badgePanel = screen.getByRole("tabpanel", { name: "ui.badgeSection" })
-    const reset = within(badgePanel).getByRole("button", {
-      name: "ui.reset · ui.posterShapeLandscape",
-    })
-    fireEvent.click(reset)
-    expect(ctx!.landscape.badgeStyle).toBe("shadow")
-    expect(ctx!.landscape.ageBadge).toBe(false)
-    expect(ctx!.landscape.ageCountry).toBe("IT")
-    expect(ctx!.landscape.ageBadgeStyle).toBe("standard")
-    // Transform-owned numerics stay intact.
-    expect(ctx!.landscape.topBadgeScale).toBe(130)
-    expect(ctx!.defaultBadgeStyle).toBe("shadow")
   })
 })
 

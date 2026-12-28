@@ -1,6 +1,6 @@
 // Conservative SVGO config for Pictorium static SVG assets (one-shot hygiene).
 //
-// Scope: public/networks, public/seasonal-frames, public/awards,
+// Scope: public/networks, public/awards,
 // public/quality-badges, public/rating and the root public/*.svg logos.
 // Runtime-generated SVG strings (badge/scrim/gradient builders feeding
 // sharp/resvg) are NOT processed by this config.

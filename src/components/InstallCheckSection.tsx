@@ -1,7 +1,7 @@
 "use client"
 
 import { useCallback, useEffect, useRef, useState } from "react"
-import { Check, Circle, Loader2, ShieldCheck, X } from "lucide-react"
+import { Check, Circle, Loader2, X } from "lucide-react"
 import { useT } from "@/lib/contexts/TranslationContext"
 import { userAuthHeaders, USER_UNLOCK_EVENT } from "@/lib/user-token"
 import { RENDER_VERSION } from "@/lib/render-version"
@@ -15,9 +15,8 @@ interface InstallCheckContext {
 }
 
 const STEPS: readonly StepId[] = ["key", "manifest", "poster"]
-const STEP_LABEL_KEYS: Record<StepId, string> = {
+const STEP_LABEL_KEYS: Record<Exclude<StepId, "manifest">, string> = {
   key: "ui.installCheckStepKey",
-  manifest: "ui.installCheckStepManifest",
   poster: "ui.installCheckStepPoster",
 }
 
@@ -618,77 +617,65 @@ export function InstallCheckSection({ manifestUrl }: { manifestUrl: string }) {
   return (
     <section
       data-testid="install-check-section"
-      aria-labelledby="install-check-title"
-      className="border border-white/10 bg-white/[0.02] rounded-xl overflow-hidden"
+      aria-label={t("ui.installCheckTitle")}
+      className="flex min-h-14 flex-wrap items-center justify-between gap-x-4 gap-y-1 border-t border-border px-[18px] py-3 text-[13px] lg:min-h-16 lg:px-7"
     >
-      <div className="px-3.5 py-3 space-y-2.5">
-        <h3 id="install-check-title" dir="auto" className="text-xs sm:text-sm font-semibold text-zinc-200">
-          {t("ui.installCheckTitle")}
-        </h3>
-        <p dir="auto" className="text-xs sm:text-sm text-zinc-400 leading-relaxed">
-          {t("ui.installCheckDesc")}
-        </p>
-        <button
-          type="button"
-          data-testid="install-check-run"
-          onClick={run}
-          disabled={running}
-          className="w-full py-2 px-3 rounded-xl border border-white/10 bg-white/[0.04] hover:bg-white/[0.08] disabled:opacity-50 text-xs sm:text-sm font-medium text-zinc-200 hover:text-white flex items-center justify-center gap-1.5 transition active:scale-[0.98] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-orange focus-visible:ring-offset-2 focus-visible:ring-offset-zinc-950"
-        >
-          {running && <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />}
-          <ShieldCheck className="w-3.5 h-3.5 text-accent-orange" aria-hidden="true" />
-          <span>{t(running ? "ui.installCheckRunning" : completed ? "ui.installCheckRetry" : "ui.installCheckRun")}</span>
-        </button>
-        <div role="status" aria-live="polite">
-          <ol className="space-y-1.5">
-            {STEPS.map((id) => {
-              const state = states[id]
-              return (
-                <li
-                  key={id}
-                  data-testid={`install-check-step-${id}`}
-                  data-state={state}
-                  className="flex items-start gap-2 text-xs sm:text-sm"
-                >
-                  <span aria-hidden="true" className="mt-0.5 shrink-0">
-                    {state === "running" && <Loader2 className="w-4 h-4 animate-spin text-zinc-400" />}
-                    {state === "pass" && <Check className="w-4 h-4 text-emerald-400" />}
-                    {state === "fail" && <X className="w-4 h-4 text-red-400" />}
-                    {state === "idle" && <Circle className="w-4 h-4 text-zinc-600" />}
+      <div role="status" aria-live="polite" className="min-w-0">
+        <ol className="flex flex-wrap gap-x-4 gap-y-1">
+          {STEPS.map((id) => {
+            const state = states[id]
+            return (
+              <li
+                key={id}
+                data-testid={`install-check-step-${id}`}
+                data-state={state}
+                className={`flex flex-wrap items-center gap-x-1.5 font-medium ${
+                  state === "pass" ? "text-emerald-300" : state === "fail" ? "basis-full text-red-300" : "text-zinc-400"
+                }`}
+              >
+                <span aria-hidden="true" className="shrink-0">
+                  {state === "running" && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
+                  {state === "pass" && <Check className="h-3.5 w-3.5" />}
+                  {state === "fail" && <X className="h-3.5 w-3.5" />}
+                  {state === "idle" && <Circle className="h-3.5 w-3.5" />}
+                </span>
+                {/* "Manifest" è un termine tecnico: uguale in ogni lingua. */}
+                <span dir="auto">{id === "manifest" ? "Manifest" : t(STEP_LABEL_KEYS[id])}</span>
+                <span className="sr-only">
+                  {t(
+                    state === "running"
+                      ? "ui.installCheckRunning"
+                      : state === "pass"
+                        ? "ui.installCheckPassed"
+                        : state === "fail"
+                          ? "ui.installCheckFailed"
+                          : "ui.installCheckNotChecked",
+                  )}
+                </span>
+                {state === "fail" && guides[id] && (
+                  <span dir="auto" className="basis-full font-normal leading-relaxed text-zinc-400">
+                    {t(guides[id] as string)}
                   </span>
-                  <span className="min-w-0">
-                    <span dir="auto" className="text-zinc-200 font-medium">
-                      {t(STEP_LABEL_KEYS[id])}
-                      {": "}
-                    </span>
-                    <span className={state === "pass" ? "text-emerald-300" : state === "fail" ? "text-red-300" : "text-zinc-400"}>
-                      {t(
-                        state === "running"
-                          ? "ui.installCheckRunning"
-                          : state === "pass"
-                            ? "ui.installCheckPassed"
-                            : state === "fail"
-                              ? "ui.installCheckFailed"
-                              : "ui.installCheckNotChecked",
-                      )}
-                    </span>
-                    {state === "fail" && guides[id] && (
-                      <span dir="auto" className="block text-zinc-400 leading-relaxed">
-                        {t(guides[id] as string)}
-                      </span>
-                    )}
-                  </span>
-                </li>
-              )
-            })}
-          </ol>
-          {allPass && (
-            <p data-testid="install-check-all-passed" dir="auto" className="mt-2 text-xs sm:text-sm text-emerald-300">
-              {t("ui.installCheckAllPassed")}
-            </p>
-          )}
-        </div>
+                )}
+              </li>
+            )
+          })}
+        </ol>
+        {allPass && (
+          <p data-testid="install-check-all-passed" dir="auto" className="sr-only">
+            {t("ui.installCheckAllPassed")}
+          </p>
+        )}
       </div>
+      <button
+        type="button"
+        data-testid="install-check-run"
+        onClick={run}
+        disabled={running}
+        className="min-h-9 cursor-pointer rounded-md font-semibold text-accent-orange hover:underline disabled:cursor-default disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-orange"
+      >
+        {t(running ? "ui.installCheckRunning" : completed ? "ui.installCheckRetry" : "ui.installCheckShort")}
+      </button>
     </section>
   )
 }

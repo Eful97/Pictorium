@@ -1,123 +1,84 @@
 import { beforeEach, describe, expect, it, vi } from "vitest"
-import { fireEvent, render, screen } from "@testing-library/react"
+import { act, fireEvent, screen, within } from "@testing-library/react"
+import EditView from "@/components/EditView"
+import { BadgePartPage } from "@/components/edit-view/BadgesTool"
+import { usePosterEditor, type PosterEditorCtx } from "@/lib/contexts/PosterEditorContext"
+import type { EditorBadgePart } from "@/lib/editor-pages"
+import { renderWithCtx } from "@/__tests__/test-utils"
 
-const h = vi.hoisted(() => ({ ed: {} as Record<string, unknown>, logo: { path: "/l.png" } as unknown }))
-
-vi.mock("@/lib/contexts/TranslationContext", () => ({
-  useT: () => ({ t: (k: string) => k }),
-}))
-vi.mock("@/lib/contexts/PosterEditorContext", () => ({
-  usePosterEditor: () => h.ed,
-}))
-vi.mock("@/lib/context", () => ({
-  usePSelector: (sel: (v: { selectedLogo: unknown }) => unknown) => sel({ selectedLogo: h.logo }),
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({ push: vi.fn(), replace: vi.fn(), back: vi.fn() }),
 }))
 
-import { PositionControls } from "@/components/PositionControls"
+const SELECTED = { id: 1, media_type: "movie", title: "T", poster_path: "/p.jpg" }
+const PREVIEW = { file_path: "/p.jpg", iso_639_1: null, vote_average: 0, width: 500, height: 750 }
+const LOGO = { file_path: "/l.png", iso_639_1: "en", vote_average: 0, width: 800, height: 300 }
+const ON = { globalBadges: true, rankingBadges: true, badgeGenre: true, badgeYear: false, badgeRating: false, customRatings: false, badgeQuality: true, networkLogo: false }
 
-function baseEd(over: Record<string, unknown> = {}) {
-  return {
-    posterLayout: "standard",
-    posterFreshScope: null,
-    globalBadges: true,
-    rankingBadges: true,
-    defaultSashOrder: ["rank", "extra"],
-    badgeGenre: true,
-    badgeYear: false,
-    badgeRating: false,
-    badgeQuality: true,
-    customRatings: false,
-    separateRatings: false,
-    separateRatingsStyle: "column",
-    preRelease: false,
-    logoAnchor: "auto",
-    setLogoAnchor: vi.fn(),
-    setLogoOffsetX: vi.fn(),
-    setLogoOffsetY: vi.fn(),
-    topBadgeAnchor: "auto",
-    setTopBadgeAnchor: vi.fn(),
-    setTopBadgeOffsetX: vi.fn(),
-    setTopBadgeOffsetY: vi.fn(),
-    extraBadgeAnchor: "auto",
-    setExtraBadgeAnchor: vi.fn(),
-    setExtraBadgeOffsetX: vi.fn(),
-    setExtraBadgeOffsetY: vi.fn(),
-    networkLogo: false,
-    networkLogoPosition: "auto",
-    setNetworkLogoPosition: vi.fn(),
-    qualityAnchor: "auto",
-    setQualityAnchor: vi.fn(),
-    bottomAnchor: "auto",
-    setBottomAnchor: vi.fn(),
-    ...over,
-  }
+async function mount(part: EditorBadgePart, seed: Record<string, unknown> = {}) {
+  localStorage.setItem("badgeDefaults", JSON.stringify({ ...ON, ...seed }))
+  const ref = {} as { ed: PosterEditorCtx }
+  function Probe() { ref.ed = usePosterEditor(); return null }
+  const view = renderWithCtx(<><BadgePartPage part={part} onLayout={() => {}} /><Probe /></>, { selected: SELECTED as never })
+  await act(async () => {})
+  return { ref, ...view }
 }
 
-describe("PositionControls (Posizione tab)", () => {
-  beforeEach(() => {
-    h.ed = baseEd()
-    h.logo = { path: "/l.png" }
+const positionGrid = () => screen.queryByRole("group", { name: "ui.position" })
+const click = (name: string) => fireEvent.click(screen.getByRole("button", { name }))
+
+beforeEach(() => {
+  localStorage.clear()
+  vi.stubGlobal("fetch", vi.fn(async () => ({ ok: true, json: async () => ({}) })))
+})
+
+describe("per-title positions", () => {
+  it.each([
+    ["quality", { badgeQuality: false }],
+    ["ranking", { rankingBadges: false }],
+    ["labels", { rankingBadges: false }],
+    ["genre", { badgeGenre: false }],
+    ["network", {}],
+  ] as const)("%s: no position for an element that is switched off", async (part, seed) => {
+    await mount(part, seed)
+    expect(positionGrid()).toBeNull()
   })
 
-  it("hides the cards of elements that are switched off", () => {
-    h.ed = baseEd({ badgeQuality: false, rankingBadges: false, badgeGenre: false })
-    h.logo = null
-    render(<PositionControls />)
-    expect(screen.queryByTestId("quality-anchor-group")).toBeNull()
-    expect(screen.queryByTestId("badge-top-badge-anchor-group")).toBeNull()
-    expect(screen.queryByTestId("badge-extra-badge-anchor-group")).toBeNull()
-    expect(screen.queryByTestId("bottom-anchor-group")).toBeNull()
-    expect(screen.queryByTestId("logo-anchor-group")).toBeNull()
-    expect(screen.getByText("ui.positionTabInactive")).toBeInTheDocument()
+  it.each(["quality", "genre", "ranking", "labels"] as const)("%s: position offered in standard layout", async (part) => {
+    await mount(part)
+    expect(positionGrid()).toBeInTheDocument()
   })
 
-  it("shows quality and genre cards when those badges are on", () => {
-    render(<PositionControls />)
-    expect(screen.getByTestId("quality-anchor-group")).toBeInTheDocument()
-    expect(screen.getByTestId("bottom-anchor-group")).toBeInTheDocument()
+  it("network position only when the network logo is enabled", async () => {
+    await mount("network", { networkLogo: true })
+    expect(positionGrid()).toBeInTheDocument()
   })
 
-  it("renders the per-title selectors in standard layout", () => {
-    render(<PositionControls />)
-    expect(screen.getByTestId("logo-anchor-group")).toBeInTheDocument()
-    expect(screen.getByTestId("badge-top-badge-anchor-group")).toBeInTheDocument()
-    expect(screen.getByTestId("badge-extra-badge-anchor-group")).toBeInTheDocument()
-    expect(screen.queryByTestId("badge-netpos-group")).toBeNull()
+  it("no title position without a logo", async () => {
+    renderWithCtx(<EditView />, { selected: SELECTED as never, previewPoster: PREVIEW as never })
+    fireEvent.click(screen.getByTestId("editor-tool-title"))
+    expect(screen.queryByTestId("editor-title-placement")).toBeNull()
   })
 
-  it("renders the network selector only when the network logo is enabled", () => {
-    h.ed = baseEd({ networkLogo: true })
-    render(<PositionControls />)
-    expect(screen.getByTestId("badge-netpos-group")).toBeInTheDocument()
+  it("picking a logo position resets logo offsets", async () => {
+    const ref = {} as { ed: PosterEditorCtx }
+    function Probe() { ref.ed = usePosterEditor(); return null }
+    renderWithCtx(<><EditView /><Probe /></>, { selected: SELECTED as never, previewPoster: PREVIEW as never, logos: [LOGO] as never, selectedLogo: LOGO as never })
+    fireEvent.click(screen.getByTestId("editor-tool-title"))
+    act(() => { ref.ed.setLogoOffsetX(12); ref.ed.setLogoOffsetY(-7) })
+    fireEvent.click(within(await screen.findByTestId("editor-title-placement")).getByRole("button", { name: "ui.anchorTL" }))
+    expect([ref.ed.logoAnchor, ref.ed.logoOffsetX, ref.ed.logoOffsetY]).toEqual(["tl", 0, 0])
   })
 
-  it("logo onChange resets logo offsets as before", () => {
-    const setLogoAnchor = vi.fn()
-    const setLogoOffsetX = vi.fn()
-    const setLogoOffsetY = vi.fn()
-    h.ed = baseEd({ setLogoAnchor, setLogoOffsetX, setLogoOffsetY })
-    render(<PositionControls />)
-    fireEvent.click(screen.getByTestId("logo-anchor-tl"))
-    expect(setLogoAnchor).toHaveBeenCalledWith("tl")
-    expect(setLogoOffsetX).toHaveBeenCalledWith(0)
-    expect(setLogoOffsetY).toHaveBeenCalledWith(0)
+  it("picking a label position resets its offsets", async () => {
+    const { ref } = await mount("labels")
+    act(() => { ref.ed.setExtraBadgeOffsetX(12); ref.ed.setExtraBadgeOffsetY(-7) })
+    click("ui.anchorBR")
+    expect([ref.ed.extraBadgeAnchor, ref.ed.extraBadgeOffsetX, ref.ed.extraBadgeOffsetY]).toEqual(["br", 0, 0])
   })
 
-  it("extra badge onChange resets extra offsets", () => {
-    const setExtraBadgeAnchor = vi.fn()
-    const setExtraBadgeOffsetX = vi.fn()
-    const setExtraBadgeOffsetY = vi.fn()
-    h.ed = baseEd({ setExtraBadgeAnchor, setExtraBadgeOffsetX, setExtraBadgeOffsetY })
-    render(<PositionControls />)
-    fireEvent.click(screen.getByTestId("extra-badge-anchor-br"))
-    expect(setExtraBadgeAnchor).toHaveBeenCalledWith("br")
-    expect(setExtraBadgeOffsetX).toHaveBeenCalledWith(0)
-    expect(setExtraBadgeOffsetY).toHaveBeenCalledWith(0)
-  })
-
-  it("rank selector is hidden outside standard layout", () => {
-    h.ed = baseEd({ posterLayout: "card" })
-    render(<PositionControls />)
-    expect(screen.queryByTestId("badge-top-badge-anchor-group")).toBeNull()
+  it("ranking position is hidden outside standard layout", async () => {
+    await mount("ranking", { posterLayout: "provider-glass" })
+    expect(positionGrid()).toBeNull()
   })
 })

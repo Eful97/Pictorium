@@ -290,7 +290,7 @@ export function stripArabicDiacritics(s: string): string {
  * restituisce il generico "مسلسلات" (indistinguibile da una serie normale),
  * quindi niente match arabo — degrada a null, mai un falso positivo.
  * Formula unica: mai forkare (usata da computeTopBadge, getAllBadgeOptions
- * e dal dropdown BadgeControls).
+ * e dal menu Etichette dell'editor).
  */
 export function isMiniseriesType(tvType: string | null | undefined): boolean {
   const v = (tvType || "").toLowerCase().trim()

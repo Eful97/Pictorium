@@ -60,7 +60,6 @@ describe("CustomPosterUrl", () => {
     renderWithCtx(<CustomPosterUrl onAdd={() => {}} onRemove={() => {}} />, { selected })
     expect(screen.getByTestId("custom-poster-url")).toBeTruthy()
     expect(screen.getByRole("button", { name: /customPosterAdd/ })).toBeTruthy()
-    expect(screen.queryByText(/customPosterActive/)).toBeNull()
   })
 
   it("mostra stato attivo e bottone rimozione con custom salvato", () => {
@@ -129,15 +128,6 @@ describe("CustomPosterUrl", () => {
     expect(put).toBeTruthy()
     expect(JSON.parse(String(put!.init!.body))).toEqual({ customPosterUrl: null })
   })
-  it("supporta modalità collassabile con pulsante apri/chiudi", async () => {
-    const user = userEvent.setup()
-    renderWithCtx(<CustomPosterUrl onAdd={() => {}} onRemove={() => {}} collapsible />, { selected })
-    expect(screen.queryByRole("button", { name: /customPosterAdd/ })).toBeNull()
-    await user.click(screen.getByRole("button", { name: /customPosterTitle/ }))
-    expect(screen.getByRole("button", { name: /customPosterAdd/ })).toBeTruthy()
-    await user.click(screen.getByRole("button", { name: /cancel/ }))
-    expect(screen.queryByRole("button", { name: /customPosterAdd/ })).toBeNull()
-  })
 });
 
 describe("CustomPosterUrl in landscape", () => {
@@ -146,9 +136,9 @@ describe("CustomPosterUrl in landscape", () => {
   })
 
   it("visible in landscape too (per-format independent base)", () => {
-    renderWithCtx(<CustomPosterUrl onAdd={() => {}} onRemove={() => {}} collapsible />, { selected })
+    renderWithCtx(<CustomPosterUrl onAdd={() => {}} onRemove={() => {}} />, { selected })
     expect(screen.getByTestId("custom-poster-url")).toBeTruthy()
-    expect(screen.getByRole("button", { name: /customPosterTitle/ })).toBeTruthy()
+    expect(screen.getByLabelText(/customPosterTitle/)).toBeTruthy()
   })
 
   it("shows the active state from customBackdropUrl (portrait does not interfere)", () => {
@@ -156,13 +146,11 @@ describe("CustomPosterUrl in landscape", () => {
     ;(mappingsMap.get("movie:550") as Mapping).customBackdropUrl = "https://i.imgur.com/land.jpg"
     renderWithCtx(<CustomPosterUrl onAdd={() => {}} onRemove={() => {}} />, { selected, mappingsMap })
     expect(screen.getByRole("button", { name: /customPosterRemove/ })).toBeTruthy()
-    expect(screen.queryByText(/customPosterActive/)).not.toBeNull()
   })
 
-  it("no landscape custom: no active badge even with a saved portrait custom", () => {
+  it("no landscape custom: nothing to remove even with a saved portrait custom", () => {
     const mappingsMap = new Map([["movie:550", mappingWithCustom("https://i.imgur.com/x.jpg")]])
     renderWithCtx(<CustomPosterUrl onAdd={() => {}} onRemove={() => {}} />, { selected, mappingsMap })
-    expect(screen.queryByText(/customPosterActive/)).toBeNull()
     expect(screen.queryByRole("button", { name: /customPosterRemove/ })).toBeNull()
   })
 
@@ -181,7 +169,6 @@ describe("CustomPosterUrl in landscape", () => {
     await user.click(screen.getByRole("button", { name: /customPosterAdd/ }))
 
     await waitFor(() => expect(onAdd).toHaveBeenCalledWith({ url: "https://i.imgur.com/land.jpg", width: 1920, height: 1080 }))
-    expect(screen.queryByText(/customPosterActive/)).toBeNull()
   })
 
   it("Remove in landscape clears ONLY customBackdropUrl (portrait stays)", async () => {

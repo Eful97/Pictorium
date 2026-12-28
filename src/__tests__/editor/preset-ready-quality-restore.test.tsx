@@ -30,7 +30,6 @@ import { useSettingsSession, type SettingsSessionResult } from "@/components/set
 import { useShapeBadgeGeometryDefaults } from "@/components/settings/useShapeDefaults"
 import { buildDefaultsPreviewUrlFromEditor } from "@/components/settings/DefaultsPosterPreview"
 import { PresetsPanel } from "@/components/settings/PresetsPanel"
-import { BadgeDefaultsSection } from "@/components/settings/BadgeDefaultsSection"
 import { READY_PRESET_ENTRIES } from "@/lib/ready-visual-presets"
 import { parseBadgeItemTransforms } from "@/lib/badge-item-transforms"
 import { resolvePosterRenderConfig } from "@/lib/poster-config"
@@ -38,9 +37,9 @@ import { generatePosterBuffer, type GenerationInput } from "@/lib/poster-service
 import { STD_H, STD_W } from "@/lib/poster-render-helpers"
 import type { ServerDefaults } from "@/lib/server-defaults"
 import type { WikidataResult } from "@/lib/awards"
-import { usePosterEditor, type PosterEditorCtx } from "@/lib/contexts/PosterEditorContext"
-import { createWrapper, renderWithCtx } from "@/__tests__/test-utils"
+import { createWrapper } from "@/__tests__/test-utils"
 import { resetGuestGuardForTests } from "@/lib/guest-guard"
+import { showAllPresets } from "@/__tests__/helpers/settings-pages"
 
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: vi.fn(), replace: vi.fn(), back: vi.fn() }),
@@ -136,7 +135,8 @@ async function applyReady(shape: Shape, seed: string, tileId: string) {
   localStorage.setItem("badgeDefaults", seed)
   const mounted = mount(shape)
   await settle()
-  fireEvent.click(screen.getByTestId(`poster-style-${tileId}`))
+  showAllPresets()
+  fireEvent.click(screen.getByTestId(`ready-preset-${tileId}`))
   await settle()
   const snapshot = qualitySnapshot(mounted.current(), shape)
   mounted.view.unmount()
@@ -219,7 +219,7 @@ describe("ready preset apply restores the built-in quality look", () => {
 
     // Applying a ready look (same 0/0 flats, nothing to freeze) stages no
     // pending clear: the profile still inherits the portrait offsets.
-    fireEvent.click(screen.getByTestId("poster-style-apple"))
+    fireEvent.click(screen.getByTestId("ready-preset-apple"))
     await settle()
     const staged = mounted.current().value as unknown as Record<string, unknown>
     expect(staged.landscapeReset).toBeUndefined()
@@ -231,7 +231,7 @@ describe("ready preset apply restores the built-in quality look", () => {
     localStorage.setItem("badgeDefaults", SEED.portrait)
     const mounted = mount("portrait")
     await settle()
-    fireEvent.click(screen.getByTestId("poster-style-essential"))
+    fireEvent.click(screen.getByTestId("ready-preset-essential"))
     await settle()
 
     const current = mounted.current()
@@ -247,43 +247,6 @@ describe("ready preset apply restores the built-in quality look", () => {
     expect(current.value.defaultQualityBadgeScale).toBe(100)
     expect(current.value.defaultQualityBadgeOffsetX).toBe(-4)
     expect(current.value.defaultQualityBadgeOffsetY).toBe(6)
-  })
-
-  it("legacy Badge-tab landscape snapshot apply clears the previous item corrections", async () => {
-    // Same defect class in the standalone (legacy) Badge tab: its landscape
-    // apply builds the profile from a hand-written flat→profile map, which
-    // must carry the new field too. Without it the profile ends up WITHOUT
-    // the key (not owned-null), so it inherits the portrait flat — seeded here
-    // with the same nudges, i.e. the landscape poster kept the moved marks.
-    localStorage.setItem("badgeDefaults", JSON.stringify({
-      defaultBadgeItemTransforms: MOVED_ITEMS,
-      landscape: JSON.parse(SEED.landscape).landscape,
-    }))
-    let ctx: PosterEditorCtx | null = null
-    function LegacyProbe() {
-      const editor = usePosterEditor()
-      useEffect(() => { ctx = editor }, [editor])
-      return null
-    }
-    renderWithCtx(
-      <div>
-        <BadgeDefaultsSection active shape="landscape" />
-        <LegacyProbe />
-      </div>,
-    )
-    await settle()
-    expect(parseBadgeItemTransforms((ctx as unknown as PosterEditorCtx).landscape.badgeItemTransforms as string))
-      .toEqual(parseBadgeItemTransforms(MOVED_ITEMS))
-    fireEvent.click(screen.getByTestId("poster-style-better-poster"))
-    await settle()
-    const applied = ctx as unknown as PosterEditorCtx
-    // The preset owns the automatic layout explicitly (never "absent", which
-    // would inherit the portrait flat and resurrect the moved marks).
-    expect(applied.landscape.badgeItemTransforms).toBeNull()
-    const effective = applied.landscape.badgeItemTransforms !== undefined
-      ? applied.landscape.badgeItemTransforms
-      : applied.defaultBadgeItemTransforms
-    expect(effective).toBeNull()
   })
 
   it("renderer: the emitted preset URL renders the automatic marks, the stale wire does not", async () => {

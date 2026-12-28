@@ -15,9 +15,8 @@ interface DefaultsPreviewTitleSearchProps {
   language: string
   demoMedia: DefaultsPreviewDemoMedia | null
   onDemoMediaChange: (m: DefaultsPreviewDemoMedia | null) => void
-  /** Mobile compact: closed by default behind a 44px icon toggle.
-   *  Desktop (`false`) keeps the always-open search unchanged. */
-  compact?: boolean
+  /** Starts open. */
+  defaultOpen?: boolean
 }
 
 interface SearchPayload {
@@ -47,7 +46,7 @@ export function DefaultsPreviewTitleSearch({
   language,
   demoMedia,
   onDemoMediaChange,
-  compact = false,
+  defaultOpen = false,
 }: DefaultsPreviewTitleSearchProps) {
   const { t } = useT()
   const [text, setText] = useState("")
@@ -58,9 +57,9 @@ export function DefaultsPreviewTitleSearch({
   const revRef = useRef(0)
   const abortRef = useRef<AbortController | null>(null)
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null)
-  // Compact (mobile) collapsed state: closed by default, body stays mounted
+  // Collapsed state: closed by default, body stays mounted
   // under `hidden` so no state is lost. Desktop never collapses.
-  const [open, setOpen] = useState(false)
+  const [open, setOpen] = useState(defaultOpen)
   const rootRef = useRef<HTMLDivElement>(null)
   const toggleRef = useRef<HTMLButtonElement>(null)
   const bodyId = useId()
@@ -192,11 +191,10 @@ export function DefaultsPreviewTitleSearch({
   // Compact open: move focus into the input. Compact close: return focus to
   // the toggle (Escape also closes from inside the body).
   useEffect(() => {
-    if (!compact) return
-    if (open) {
+        if (open) {
       rootRef.current?.querySelector<HTMLInputElement>('input[type="text"], input:not([type])')?.focus()
     }
-  }, [compact, open])
+  }, [open])
 
   const closeCompactSearch = useCallback(() => {
     setOpen(false)
@@ -207,8 +205,7 @@ export function DefaultsPreviewTitleSearch({
 
   return (
     <div ref={rootRef} className="w-full mt-2 sm:mt-3" data-testid="defaults-preview-title-search">
-      {compact ? (
-        <div className="flex items-center gap-2 px-1">
+      <div className="flex items-center gap-2 px-1">
           <p className="min-w-0 flex-1 truncate text-[11px] font-semibold text-zinc-400">
             {demoMedia?.title ? demoMedia.title : t("ui.defaultsPreviewSearchLabel")}
           </p>
@@ -229,22 +226,17 @@ export function DefaultsPreviewTitleSearch({
             {open ? <X className="w-4 h-4" /> : <Search className="w-4 h-4" />}
           </button>
         </div>
-      ) : (
-        <p className="block text-[11px] font-semibold text-zinc-400 mb-1.5 px-1">
-          {t("ui.defaultsPreviewSearchLabel")}
-        </p>
-      )}
       <div
-        id={compact ? bodyId : undefined}
-        className={compact && !open ? "hidden" : undefined}
-        onKeyDown={compact ? (e) => {
+        id={bodyId}
+        className={!open ? "hidden" : undefined}
+        onKeyDown={(e) => {
           if (e.key === "Escape") {
             e.stopPropagation()
             closeCompactSearch()
           }
-        } : undefined}
+        }}
       >
-      <div className={compact ? "mt-1" : undefined}>
+      <div className="mt-1">
       <SearchBar
         tmdbKey={tmdbKey}
         hasServerKey={hasServerKey}

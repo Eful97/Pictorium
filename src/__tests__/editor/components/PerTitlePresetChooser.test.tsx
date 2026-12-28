@@ -1,7 +1,6 @@
 /**
  * PerTitlePresetChooser (task 2, UI):
- * collapsed quick-preset disclosure in single-poster customization. Closed by
- * default and keyboard operable; expanding shows the eleven canonical ready
+ * preset page of the title editor. It shows the eleven canonical ready
  * looks (same source as the global Preset-tab gallery) plus the saved
  * GET /api/defaults/presets?shape=). Every apply goes through the per-title
  * action only — never the global-defaults applier, never autosave. Stale
@@ -19,7 +18,7 @@ import { PosterEditorProvider, usePosterEditor, type PosterEditorCtx } from "@/l
 import { ThemeProvider } from "@/lib/contexts/ThemeContext"
 import { http } from "@/lib/http"
 import { t as suiteT } from "@/lib/i18n"
-import { consumeSettingsTab } from "@/lib/settings-tab"
+import { consumeSettingsPage } from "@/lib/settings-request"
 import { MOCK_CTX, renderWithCtx } from "@/__tests__/test-utils"
 import itDictionary from "@/lib/translations/it.json"
 import {
@@ -29,7 +28,7 @@ import {
 } from "@/lib/default-visual-presets"
 import { quickLookDesired } from "@/lib/quick-visual-presets"
 import type { VisualPreset } from "@/lib/visual-presets"
-import type { SearchResult, TMDBImage } from "@/lib/types"
+import type { TMDBImage } from "@/lib/types"
 
 vi.mock("@/lib/http", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/lib/http")>()
@@ -181,17 +180,6 @@ beforeEach(() => {
   })
 })
 
-function toggle() {
-  // Test i18n (setup.ts) echoes the key: "ui.perTitlePresetsTitle · ui.posterShapePortrait".
-  return screen.getByRole("button", { name: /ui\.perTitlePresetsTitle/ })
-}
-
-async function openChooser(u: ReturnType<typeof userEvent.setup>) {
-  // Closed by default: every suite opens explicitly through the real toggle.
-  await u.click(toggle())
-  expect(toggle()).toHaveAttribute("aria-expanded", "true")
-}
-
 async function resolvePending(index: number, presets: VisualPreset[]) {
   await act(async () => { pending[index].resolve(presets) })
 }
@@ -216,79 +204,33 @@ const LOGO: TMDBImage = {
   height: 100,
 }
 
-describe("PerTitlePresetChooser disclosure", () => {
-  it("starts closed with no fetch, and opens via click/Enter/Space with all eleven looks", async () => {
-    const u = userEvent.setup()
+describe("PerTitlePresetChooser page", () => {
+  it("loads the saved list once and shows all eleven looks", () => {
     render(<Harness />)
-    // Closed by default: the heading stays visible and operable, the body is
-    // unmounted, and the saved list never fetches while closed.
-    expect(toggle()).toHaveAttribute("aria-expanded", "false")
-    expect(screen.queryByText("Stile BetterPoster")).not.toBeInTheDocument()
-    expect(screen.queryByText("Stile Apple")).not.toBeInTheDocument()
-    expect(screen.queryByText("Essenziale")).not.toBeInTheDocument()
-    expect(calls.filter((c) => c.includes("/api/defaults/presets"))).toHaveLength(0)
-
-    // Click open: all eleven canonical ready looks (same source as the global
-    // gallery, same Italian dictionary names via t(labelKey)).
-    await u.click(toggle())
-    expect(toggle()).toHaveAttribute("aria-expanded", "true")
-    const controls = toggle().getAttribute("aria-controls")
-    expect(controls).toBeTruthy()
-    expect(document.getElementById(controls!)).not.toBeNull()
     for (const name of ["Stile Apple", "Stile BetterPoster", "Essenziale", "Voti", "Completo", "Notch", "Editorial", "Glass", "Cinema", "Mono", "Fresh"]) {
       expect(screen.getByText(name)).toBeInTheDocument()
     }
     // Honest scope: title-only plus the global-owned age note.
-    expect(screen.getByTestId("per-title-age-note")).toHaveTextContent("ui.perTitleAgeGlobalNote")
+    expect(screen.getByText(/ui\.perTitleAgeGlobalNote/)).toBeInTheDocument()
     expect(calls.filter((c) => c.includes("/api/defaults/presets?shape=portrait"))).toHaveLength(1)
-
-    // Collapse via click unmounts the body (lazy list torn down).
-    await u.click(toggle())
-    expect(toggle()).toHaveAttribute("aria-expanded", "false")
-    expect(screen.queryByText("Stile BetterPoster")).not.toBeInTheDocument()
-
-    // Keyboard reopen: focus + Enter activates the native disclosure button.
-    toggle().focus()
-    await u.keyboard("[Enter]")
-    expect(toggle()).toHaveAttribute("aria-expanded", "true")
-    expect(screen.getByText("Stile BetterPoster")).toBeInTheDocument()
-
-    // Collapse again, then Space opens too (native button behavior).
-    await u.click(toggle())
-    expect(toggle()).toHaveAttribute("aria-expanded", "false")
-    toggle().focus()
-    await u.keyboard(" ")
-    expect(toggle()).toHaveAttribute("aria-expanded", "true")
-    expect(screen.getByText("Stile Apple")).toBeInTheDocument()
   })
 
-  it("close/reopen keeps data with read-only semantics (lazy GETs only, no PUT, no stored flag)", async () => {
-    const u = userEvent.setup()
-    render(<Harness />)
-    await openChooser(u)
+  it("leaving and coming back keeps read-only semantics (GETs only, no PUT)", async () => {
+    const first = render(<Harness />)
     await resolvePending(0, [entry("Mine", "33333333-3333-4333-8333-333333333333")])
     expect(await screen.findByRole("button", { name: "Mine" })).toBeInTheDocument()
 
-    // Collapse unmounts the body, reopen lazily refetches for the same target.
-    await u.click(toggle())
-    expect(toggle()).toHaveAttribute("aria-expanded", "false")
-    await openChooser(u)
+    // Leaving the page unmounts it; coming back refetches the same target.
+    first.unmount()
+    render(<Harness />)
     expect(pending).toHaveLength(2)
     await resolvePending(1, [entry("Mine", "33333333-3333-4333-8333-333333333333")])
     expect(await screen.findByRole("button", { name: "Mine" })).toBeInTheDocument()
 
-    // Read-only disclosure: every request is a lazy saved-list GET, never a
-    // PUT; the open state is never persisted (no disclosure storage key).
     expect(calls.every((c) => c.startsWith("/api/defaults/presets?shape="))).toBe(true)
     for (const [, options] of httpMock.mock.calls) {
       expect((options as { method?: string } | undefined)?.method ?? "GET").not.toBe("PUT")
     }
-    const storedKeys: string[] = []
-    for (let i = 0; i < window.localStorage.length; i += 1) {
-      const key = window.localStorage.key(i)
-      if (key) storedKeys.push(key)
-    }
-    expect(storedKeys.filter((k) => /disclosure|per-title-preset-open/i.test(k))).toHaveLength(0)
   })
 })
 
@@ -297,7 +239,6 @@ describe("PerTitlePresetChooser apply", () => {
     const u = userEvent.setup()
     const saveConfig = vi.fn()
     render(<Harness ctxOverrides={{ selectedLogo: LOGO, saveConfig }} />)
-    await openChooser(u)
     await resolvePending(0, [])
 
     const before = defaultsSnapshot(hub.ed!)
@@ -318,7 +259,6 @@ describe("PerTitlePresetChooser apply", () => {
   it("applies a saved preset in landscape with the selected logo (landscape-only gradient, portrait/defaults intact)", async () => {
     const u = userEvent.setup()
     render(<Harness shape="landscape" ctxOverrides={{ selectedLogo: LOGO }} />)
-    await openChooser(u)
     expect(calls.some((c) => c.includes("/api/defaults/presets?shape=landscape"))).toBe(true)
     await resolvePending(0, [entry("Wide look", "22222222-2222-4222-8222-222222222222", true)])
 
@@ -347,7 +287,6 @@ describe("PerTitlePresetChooser apply", () => {
   it("applies quick looks and Fresh through the per-title action (canonical recipes)", async () => {
     const u = userEvent.setup()
     render(<Harness ctxOverrides={{ selectedLogo: LOGO }} />)
-    await openChooser(u)
     await resolvePending(0, [])
 
     const applySpy = vi.spyOn(hub.ed!, "applyPerTitleVisualPreset")
@@ -371,7 +310,6 @@ describe("PerTitlePresetChooser apply", () => {
   it("shows no active-preset highlight (no sticky selection state)", async () => {
     const u = userEvent.setup()
     render(<Harness />)
-    await openChooser(u)
     await resolvePending(0, [entry("Mine", "33333333-3333-4333-8333-333333333333")])
     await u.click(screen.getByRole("button", { name: "Stile BetterPoster" }))
     for (const name of ["Stile BetterPoster", "Stile Apple", "Essenziale", "Voti", "Completo", "Notch", "Editorial", "Glass", "Cinema", "Mono", "Fresh", "Mine"]) {
@@ -386,7 +324,6 @@ describe("PerTitlePresetChooser stale guards", () => {
   it("drops a stale portrait response after switching to landscape", async () => {
     const u = userEvent.setup()
     render(<Harness shape="portrait" />)
-    await openChooser(u)
     expect(pending).toHaveLength(1)
 
     act(() => { hub.setShape!("landscape") })
@@ -408,9 +345,7 @@ describe("PerTitlePresetChooser stale guards", () => {
   })
 
   it("clears shown entries immediately on orientation switch, before the reload lands", async () => {
-    const u = userEvent.setup()
     render(<Harness shape="portrait" />)
-    await openChooser(u)
     await resolvePending(0, [entry("Mine", "66666666-6666-4666-8666-666666666666")])
     expect(await screen.findByRole("button", { name: "Mine" })).toBeInTheDocument()
 
@@ -421,9 +356,7 @@ describe("PerTitlePresetChooser stale guards", () => {
   })
 
   it("drops a stale response after the user switches", async () => {
-    const u = userEvent.setup()
     render(<Harness userId="user-1" />)
-    await openChooser(u)
     expect(pending).toHaveLength(1)
 
     act(() => { hub.setUserId!("user-2") })
@@ -442,7 +375,6 @@ describe("PerTitlePresetChooser saved-list states", () => {
   it("keeps built-ins usable on load failure and recovers via retry", async () => {
     const u = userEvent.setup()
     render(<Harness ctxOverrides={{ selectedLogo: LOGO }} />)
-    await openChooser(u)
     await rejectPending(0)
 
     expect(await screen.findByRole("alert")).toBeInTheDocument()
@@ -458,19 +390,17 @@ describe("PerTitlePresetChooser saved-list states", () => {
     expect(screen.queryByRole("alert")).not.toBeInTheDocument()
   })
 
-  it("ignores a stale retry that resolves after close/reopen (same shape+user)", async () => {
+  it("ignores a stale retry that resolves after leaving and coming back (same shape+user)", async () => {
     const u = userEvent.setup()
-    render(<Harness />)
-    await openChooser(u)
+    const first = render(<Harness />)
     await rejectPending(0)
     expect(await screen.findByRole("alert")).toBeInTheDocument()
 
-    // Retry A stays pending; collapse (unmounts the body) then reopen (B).
+    // Retry A stays pending; leave the page (unmount) then come back (B).
     await u.click(screen.getByRole("button", { name: /Riprova/ }))
     expect(pending).toHaveLength(2)
-    await u.click(toggle())
-    expect(toggle()).toHaveAttribute("aria-expanded", "false")
-    await openChooser(u)
+    first.unmount()
+    render(<Harness />)
     expect(pending).toHaveLength(3)
 
     // Fresh reopen resolves first, then the stale retry lands late.
@@ -486,7 +416,6 @@ describe("PerTitlePresetChooser saved-list states", () => {
   it("ignores a stale retry across a user roundtrip back to the same user", async () => {
     const u = userEvent.setup()
     render(<Harness userId="user-1" />)
-    await openChooser(u)
     await rejectPending(0)
     expect(await screen.findByRole("alert")).toBeInTheDocument()
 
@@ -510,7 +439,6 @@ describe("PerTitlePresetChooser saved-list states", () => {
   it("ignores a stale retry across an orientation roundtrip back to portrait", async () => {
     const u = userEvent.setup()
     render(<Harness shape="portrait" />)
-    await openChooser(u)
     await rejectPending(0)
     expect(await screen.findByRole("alert")).toBeInTheDocument()
 
@@ -532,9 +460,7 @@ describe("PerTitlePresetChooser saved-list states", () => {
   })
 
   it("shows the empty state when no saved presets exist for the orientation", async () => {
-    const u = userEvent.setup()
     render(<Harness />)
-    await openChooser(u)
     await resolvePending(0, [])
     expect(await screen.findByText("ui.perTitlePresetsEmpty")).toBeInTheDocument()
     // Built-ins remain available alongside the empty saved list.
@@ -542,75 +468,10 @@ describe("PerTitlePresetChooser saved-list states", () => {
   })
 })
 
-const MOVIE: SearchResult = {
-  id: 550,
-  media_type: "movie",
-  title: "Fight Club",
-  name: "",
-  poster_path: "/fc.jpg",
-  release_date: "1999-10-15",
-}
-
-const SERIES: SearchResult = {
-  id: 1399,
-  media_type: "tv",
-  title: "Breaking Bad",
-  name: "",
-  poster_path: "/bb.jpg",
-  release_date: "2008-01-20",
-}
-
-function chooserToggle() {
-  return screen.queryByRole("button", { name: /ui\.perTitlePresetsTitle/ })
-}
-
 describe("PerTitlePresetChooser EditView mount", () => {
-  it("is present in single-poster customization and absent on home", () => {
-    renderWithCtx(<EditView />, {
-      selected: MOVIE,
-      posters: [{ file_path: "/clean.jpg", iso_639_1: null, vote_average: 0, width: 1000, height: 1500 }],
-      previewPoster: { file_path: "/clean.jpg", iso_639_1: null, vote_average: 0, width: 1000, height: 1500 },
-    })
-    expect(chooserToggle()).not.toBeNull()
-  })
-
   it("is absent on home (no title selected)", () => {
     renderWithCtx(<EditView />)
-    expect(chooserToggle()).toBeNull()
-  })
-
-  it("resets to closed when switching titles", async () => {
-    const u = userEvent.setup()
-    let switchTo: ((s: SearchResult) => void) | undefined
-    function SwitchHarness() {
-      const [selected, setSelected] = useState<SearchResult | null>(MOVIE)
-      useEffect(() => { switchTo = setSelected }, [])
-      const ctx: PictoriumCtx = {
-        ...MOCK_CTX,
-        selected,
-        posters: [{ file_path: "/clean.jpg", iso_639_1: null, vote_average: 0, width: 1000, height: 1500 }],
-        previewPoster: { file_path: "/clean.jpg", iso_639_1: null, vote_average: 0, width: 1000, height: 1500 },
-      }
-      return (
-        <ThemeProvider>
-          <PosterEditorProvider>
-            <PictoriumProvider value={ctx}>
-              <EditView />
-            </PictoriumProvider>
-          </PosterEditorProvider>
-        </ThemeProvider>
-      )
-    }
-    render(<SwitchHarness />)
-    expect(chooserToggle()).not.toBeNull()
-    // Closed by default on a fresh mount: open, then switch title — the
-    // title-keyed remount resets to closed (no auto-open on mount/title).
-    expect(chooserToggle()).toHaveAttribute("aria-expanded", "false")
-    await u.click(chooserToggle()!)
-    expect(chooserToggle()).toHaveAttribute("aria-expanded", "true")
-
-    await act(async () => { switchTo!(SERIES) })
-    await waitFor(() => expect(chooserToggle()).toHaveAttribute("aria-expanded", "false"))
+    expect(screen.queryByTestId("per-title-preset-chooser")).toBeNull()
   })
 })
 
@@ -619,65 +480,16 @@ describe("PerTitlePresetChooser StrictMode", () => {
     // Regression: mountedRef started true and the mount effect only cleared
     // it on cleanup, so the StrictMode remount replay left it false forever
     // and every saved-preset response was ignored (permanent Loading).
-    const u = userEvent.setup()
     render(
       <StrictMode>
         <Harness />
       </StrictMode>,
     )
-    // Closed by default: nothing fetches until the first explicit open, so
-    // the StrictMode setup->cleanup->setup replay runs while closed and the
-    // open issues a single guarded load.
-    expect(pending).toHaveLength(0)
-    await openChooser(u)
-    expect(pending).toHaveLength(1)
-    await resolvePending(0, [entry("Strict mine", "aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee")])
+    // The replay issues the load twice: only the second one may write.
+    expect(pending).toHaveLength(2)
+    await resolvePending(1, [entry("Strict mine", "aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee")])
     expect(await screen.findByRole("button", { name: "Strict mine" })).toBeInTheDocument()
     expect(screen.queryByRole("status")).not.toBeInTheDocument()
-  })
-})
-
-describe("PerTitlePresetChooser borderless styling", () => {
-  it("outer section has no card chrome and the header matches the BadgeGroup pattern", async () => {
-    const u = userEvent.setup()
-    render(<Harness />)
-    const section = screen.getByTestId("per-title-preset-chooser")
-    const outer = section.getAttribute("class") ?? ""
-    // Borderless: no background/border/rounded/padded card (BadgeGroup has
-    // no card; only the body chips keep their own borders).
-    expect(outer).not.toContain("bg-surface")
-    expect(outer).not.toContain("border")
-    expect(outer).not.toContain("rounded-xl")
-    expect(outer).not.toContain("p-3.5")
-    // Modest bottom separation from the following tab controls/language
-    // filters, in the closed state…
-    expect(outer.split(/\s+/)).toContain("mb-4")
-
-    // …and the header aligns with BadgeDefaultsSection BadgeGroup
-    // (px-1 py-1 min-h-44, bold zinc-100 label, 44px target).
-    const header = screen.getByTestId("per-title-preset-toggle")
-    const headerCls = header.getAttribute("class") ?? ""
-    for (const token of ["px-1", "py-1", "min-h-[44px]"]) expect(headerCls).toContain(token)
-    const label = header.querySelector("span")
-    expect(label?.getAttribute("class") ?? "").toContain("font-bold")
-    expect(label?.getAttribute("class") ?? "").toContain("text-zinc-100")
-
-    // …and the separation persists expanded while body chips keep borders.
-    await openChooser(u)
-    expect(section.getAttribute("class")?.split(/\s+/) ?? []).toContain("mb-4")
-    await resolvePending(0, [])
-    const chip = screen.getByRole("button", { name: "Stile BetterPoster" })
-    expect(chip.getAttribute("class") ?? "").toContain("border")
-  })
-
-  it("keeps the bottom separation in the EditView production layout", () => {
-    renderWithCtx(<EditView />, {
-      selected: MOVIE,
-      posters: [{ file_path: "/clean.jpg", iso_639_1: null, vote_average: 0, width: 1000, height: 1500 }],
-      previewPoster: { file_path: "/clean.jpg", iso_639_1: null, vote_average: 0, width: 1000, height: 1500 },
-    })
-    const section = screen.getByTestId("per-title-preset-chooser")
-    expect(section.getAttribute("class")?.split(/\s+/) ?? []).toContain("mb-4")
   })
 })
 
@@ -686,25 +498,22 @@ describe("PerTitlePresetChooser scope honesty", () => {
     const u = userEvent.setup()
     const setSettingsOpen = vi.fn()
     render(<Harness ctxOverrides={{ selectedLogo: LOGO, setSettingsOpen }} />)
-    await openChooser(u)
     await resolvePending(0, [])
     // Honest scope: this title only, save to apply — never an inheritance claim.
-    expect(screen.getByTestId("per-title-scope-note")).toHaveTextContent("ui.perTitleScopeNote")
+    expect(screen.getByText(/ui\.perTitlePresetsHint/)).toBeInTheDocument()
     const before = defaultsSnapshot(hub.ed!)
     await u.click(screen.getByTestId("per-title-go-global"))
     expect(setSettingsOpen).toHaveBeenCalledWith(true)
     // Existing request mechanism: the legacy badge preset-link destination
     // is deliberately remapped to the new preset tab (compat).
-    expect(consumeSettingsTab()).toBe("preset")
+    expect(consumeSettingsPage()).toBe("preset")
     expect(defaultsSnapshot(hub.ed!)).toEqual(before)
   })
 })
 
 describe("PerTitlePresetChooser ready localization", () => {
   it("renders the eleven ready looks with the Italian dictionary names (same keys as the global gallery)", async () => {
-    const u = userEvent.setup()
     render(<Harness />)
-    await openChooser(u)
     await resolvePending(0, [])
     // Same eleven global label keys as the Preset-tab gallery (t(labelKey)),
     // resolved through the real Italian dictionary (read, not assumed).

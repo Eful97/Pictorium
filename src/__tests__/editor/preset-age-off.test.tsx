@@ -11,10 +11,9 @@
  * - Information can still enable the badge manually afterwards.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
-import { act, cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react"
+import { cleanup, fireEvent, screen, waitFor } from "@testing-library/react"
 import { createElement } from "react"
 import { SettingsPanel } from "@/components/SettingsPanel"
-import { BadgeDefaultsSection } from "@/components/settings/BadgeDefaultsSection"
 import { usePosterEditor, type PosterEditorCtx } from "@/lib/contexts/PosterEditorContext"
 import { resetGuestGuardForTests } from "@/lib/guest-guard"
 import { __resetAdminTokenForTests } from "@/lib/admin-token"
@@ -33,6 +32,7 @@ import {
 import { buildDefaultsPreviewUrl } from "@/lib/poster-url"
 import { renderWithCtx } from "@/__tests__/test-utils"
 import { openQuickLooks } from "@/__tests__/helpers/open-quick-looks"
+import { openPresetPage, openSettingsPage, setFormatTarget } from "@/__tests__/helpers/settings-pages"
 
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: vi.fn(), replace: vi.fn(), back: vi.fn() }),
@@ -99,8 +99,6 @@ const BUILT_INS: ReadonlyArray<{ id: string; values: VisualPresetValues }> = [
   { id: "glass", values: GLASS_VISUAL_DEFAULTS },
 ]
 const QUICK_IDS: QuickLookId[] = ["essential", "ratings", "full"]
-// Badge-tab legacy cards (BadgeDefaultsSection) expose only these; the five Pictorium looks live in the Preset gallery.
-const BADGE_TAB_IDS = ["apple", "better-poster", "essential", "ratings", "full"]
 const ALL_IDS = ["apple", "better-poster", "essential", "ratings", "full", "notch", "editorial", "glass", "cinema", "mono"]
 
 function desiredFor(id: string, portrait: boolean): VisualPresetValues {
@@ -219,16 +217,6 @@ describe("real preview URLs (thumbnail path): edited shape age=0", () => {
   })
 })
 
-function renderBadge(shape: "portrait" | "landscape") {
-  let ctx: PosterEditorCtx | null = null
-  function Probe() {
-    ctx = usePosterEditor()
-    return null
-  }
-  renderWithCtx(createElement("div", null, createElement(BadgeDefaultsSection, { active: true, shape }), createElement(Probe)))
-  return { ctx: () => ctx as PosterEditorCtx }
-}
-
 function seedAgeOn() {
   localStorage.setItem("badgeDefaults", JSON.stringify({
     defaultPosterShape: "poster",
@@ -236,49 +224,6 @@ function seedAgeOn() {
     landscape: { ageBadge: true },
   }))
 }
-
-describe("Badge tab UI: legacy ready presets disable age in the edited shape", () => {
-  it.each(BADGE_TAB_IDS)("portrait %s: flat OFF, landscape effective preserved, delivery kept", async (id) => {
-    seedAgeOn()
-    const { ctx } = renderBadge("portrait")
-    await act(async () => {
-      await vi.advanceTimersByTimeAsync(100)
-    })
-    expect(ctx().defaultAgeBadge).toBe(true)
-    fireEvent.click(screen.getByTestId(`poster-style-${id}`))
-    expect(ctx().defaultAgeBadge).toBe(false)
-    expect((ctx().landscape as Record<string, unknown>).ageBadge).toBe(true)
-    expect(ctx().defaultPosterShape).toBe("poster")
-  })
-
-  it.each(BADGE_TAB_IDS)("landscape %s: profile OFF, portrait flat preserved, delivery kept", async (id) => {
-    seedAgeOn()
-    const { ctx } = renderBadge("landscape")
-    await act(async () => {
-      await vi.advanceTimersByTimeAsync(100)
-    })
-    fireEvent.click(screen.getByTestId(`poster-style-${id}`))
-    expect((ctx().landscape as Record<string, unknown>).ageBadge).toBe(false)
-    expect(ctx().defaultAgeBadge).toBe(true)
-    expect(ctx().defaultPosterShape).toBe("poster")
-  })
-
-  it("age can still be enabled manually after a preset (Information toggle)", async () => {
-    seedAgeOn()
-    const { ctx } = renderBadge("portrait")
-    await act(async () => {
-      await vi.advanceTimersByTimeAsync(100)
-    })
-    fireEvent.click(screen.getByTestId("poster-style-apple"))
-    expect(ctx().defaultAgeBadge).toBe(false)
-    const adv = screen.getByTestId("badge-advanced-toggle")
-    if (adv.getAttribute("aria-expanded") !== "true") fireEvent.click(adv)
-    const quality = screen.getByTestId("badge-group-quality-toggle")
-    if (quality.getAttribute("aria-expanded") !== "true") fireEvent.click(quality)
-    fireEvent.click(screen.getByRole("switch", { name: "ui.ageBadge" }))
-    expect(ctx().defaultAgeBadge).toBe(true)
-  })
-})
 
 /**
  * Direct tests of the ACTUAL Preset gallery (PresetsPanel inside the real
@@ -320,13 +265,13 @@ function renderPanel() {
   )
   // Fresh open lands on Preferenze (secondary): the gallery + format target
   // used below live on primary tabs.
-  fireEvent.click(screen.getByRole("tab", { name: "ui.settingsTabPreset" }))
+  openPresetPage()
   return { ctx: () => ctx as unknown as PosterEditorCtx, unmount: rendered.unmount }
 }
 
 /** Real rendered gallery thumbnail age param for a ready tile (never a fake render). */
 function galleryThumbAge(id: string): string | null {
-  const btn = screen.getByTestId(`poster-style-${id}`)
+  const btn = screen.getByTestId(`ready-preset-${id}`)
   openQuickLooks()
   const img = btn.querySelector("img")
   expect(img, `real thumbnail for ready preset ${id}`).not.toBeNull()
@@ -336,17 +281,15 @@ function galleryThumbAge(id: string): string | null {
 }
 
 function switchEditTargetToLandscape() {
-  fireEvent.click(
-    within(screen.getByTestId("format-target-selector")).getByText("ui.posterShapeLandscape"),
-  )
+  setFormatTarget("landscape")
 }
 
 function openPresetTab() {
-  fireEvent.click(screen.getByRole("tab", { name: "ui.settingsTabPreset" }))
+  openPresetPage()
 }
 
 function openInformationTab() {
-  fireEvent.click(screen.getByRole("tab", { name: "ui.settingsTabInformation" }))
+  openSettingsPage("quality")
 }
 
 describe("actual Preset gallery staging (SettingsPanel, portrait)", () => {
@@ -354,22 +297,22 @@ describe("actual Preset gallery staging (SettingsPanel, portrait)", () => {
     vi.useRealTimers()
     seedAgeOn()
     const { ctx } = renderPanel()
-    for (const id of ALL_IDS) await screen.findByTestId(`poster-style-${id}`)
+    for (const id of ALL_IDS) await screen.findByTestId(`ready-preset-${id}`)
     await waitFor(() => expect(ctx().defaultAgeBadge).toBe(true))
     expect((ctx().landscape as unknown as Record<string, unknown>).ageBadge).toBe(true)
     const before = storageSnapshot()
     // Thumbnails already render the age-off look while live age is still ON.
     for (const id of ALL_IDS) expect(galleryThumbAge(id)).toBe("0")
     for (const id of ALL_IDS) {
-      fireEvent.click(screen.getByTestId(`poster-style-${id}`))
-      expect(screen.getByTestId(`poster-style-${id}`)).toHaveAttribute("aria-pressed", "true")
+      fireEvent.click(screen.getByTestId(`ready-preset-${id}`))
+      expect(screen.getByTestId(`ready-preset-${id}`)).toHaveAttribute("aria-pressed", "true")
       expect(galleryThumbAge(id)).toBe("0")
       expect(puts).toHaveLength(0)
     }
     expect(storageSnapshot()).toBe(before)
     // Outer live truth untouched before the global Save.
     expect(ctx().defaultAgeBadge).toBe(true)
-    // The staged portrait flat reads OFF on the Information tab.
+    // The staged portrait flat reads OFF on the quality page.
     openInformationTab()
     expect(screen.getByRole("switch", { name: "ui.ageBadge" })).toHaveAttribute(
       "aria-checked",
@@ -393,21 +336,21 @@ describe("actual Preset gallery staging (SettingsPanel, landscape)", () => {
     vi.useRealTimers()
     seedAgeOn()
     const { ctx } = renderPanel()
-    await screen.findByTestId("poster-style-apple")
+    await screen.findByTestId("ready-preset-apple")
     await waitFor(() => expect(ctx().defaultAgeBadge).toBe(true))
     switchEditTargetToLandscape()
     expect(puts).toHaveLength(0)
     const before = storageSnapshot()
     for (const id of ALL_IDS) expect(galleryThumbAge(id)).toBe("0")
     for (const id of ALL_IDS) {
-      fireEvent.click(screen.getByTestId(`poster-style-${id}`))
-      expect(screen.getByTestId(`poster-style-${id}`)).toHaveAttribute("aria-pressed", "true")
+      fireEvent.click(screen.getByTestId(`ready-preset-${id}`))
+      expect(screen.getByTestId(`ready-preset-${id}`)).toHaveAttribute("aria-pressed", "true")
       expect(galleryThumbAge(id)).toBe("0")
       expect(puts).toHaveLength(0)
     }
     expect(storageSnapshot()).toBe(before)
     expect(ctx().defaultAgeBadge).toBe(true)
-    // The staged landscape profile reads OFF on the Information tab.
+    // The staged landscape profile reads OFF on the quality page.
     openInformationTab()
     expect(screen.getByRole("switch", { name: "ui.ageBadge" })).toHaveAttribute(
       "aria-checked",
@@ -430,12 +373,12 @@ describe("actual Preset gallery selection consistency (SettingsPanel)", () => {
     vi.useRealTimers()
     seedAgeOn()
     renderPanel()
-    await screen.findByTestId("poster-style-apple")
-    fireEvent.click(screen.getByTestId("poster-style-apple"))
+    await screen.findByTestId("ready-preset-apple")
+    fireEvent.click(screen.getByTestId("ready-preset-apple"))
     // Staged age-off matches the age-off thumbnail: exact match claimed.
-    expect(screen.getByTestId("poster-style-apple")).toHaveAttribute("aria-pressed", "true")
+    expect(screen.getByTestId("ready-preset-apple")).toHaveAttribute("aria-pressed", "true")
     expect(galleryThumbAge("apple")).toBe("0")
-    // Manual Information enable (staged only, never auto-saved).
+    // Manual enable (staged only, never auto-saved).
     openInformationTab()
     const ageSwitch = screen.getByRole("switch", { name: "ui.ageBadge" })
     expect(ageSwitch).toHaveAttribute("aria-checked", "false")
@@ -444,7 +387,7 @@ describe("actual Preset gallery selection consistency (SettingsPanel)", () => {
     expect(puts).toHaveLength(0)
     openPresetTab()
     // The live look no longer equals the age-off thumbnail: no exact match.
-    expect(screen.getByTestId("poster-style-apple")).toHaveAttribute("aria-pressed", "false")
+    expect(screen.getByTestId("ready-preset-apple")).toHaveAttribute("aria-pressed", "false")
     expect(galleryThumbAge("apple")).toBe("0")
     // The manual enable persists through the single global Save (still no auto-save before it).
     expect(puts).toHaveLength(0)
@@ -458,10 +401,10 @@ describe("actual Preset gallery selection consistency (SettingsPanel)", () => {
     vi.useRealTimers()
     seedAgeOn()
     renderPanel()
-    await screen.findByTestId("poster-style-apple")
+    await screen.findByTestId("ready-preset-apple")
     switchEditTargetToLandscape()
-    fireEvent.click(screen.getByTestId("poster-style-apple"))
-    expect(screen.getByTestId("poster-style-apple")).toHaveAttribute("aria-pressed", "true")
+    fireEvent.click(screen.getByTestId("ready-preset-apple"))
+    expect(screen.getByTestId("ready-preset-apple")).toHaveAttribute("aria-pressed", "true")
     expect(galleryThumbAge("apple")).toBe("0")
     openInformationTab()
     const ageSwitch = screen.getByRole("switch", { name: "ui.ageBadge" })
@@ -470,7 +413,7 @@ describe("actual Preset gallery selection consistency (SettingsPanel)", () => {
     expect(ageSwitch).toHaveAttribute("aria-checked", "true")
     expect(puts).toHaveLength(0)
     openPresetTab()
-    expect(screen.getByTestId("poster-style-apple")).toHaveAttribute("aria-pressed", "false")
+    expect(screen.getByTestId("ready-preset-apple")).toHaveAttribute("aria-pressed", "false")
     expect(galleryThumbAge("apple")).toBe("0")
   })
 })
@@ -488,20 +431,19 @@ describe("actual Preset gallery personal path (SettingsPanel)", () => {
       },
     ]
     const { ctx } = renderPanel()
-    await screen.findByTestId("poster-style-apple")
+    await screen.findByTestId("ready-preset-apple")
     await waitFor(() => expect(ctx().defaultAgeBadge).toBe(true))
-    fireEvent.click(screen.getByTestId("visual-presets-toggle"))
     const mine = await screen.findByTestId(
       "visual-preset-00000000-0000-0000-0000-000000000001",
     )
     fireEvent.click(mine)
     // Personal highlight: the staged draft equals the stored look exactly.
-    expect(mine).toHaveAttribute("aria-pressed", "true")
+    expect(screen.getByText("ui.settingsInUse")).toBeInTheDocument()
     // Convergence (not a false highlight): the stored Apple-values recipe is
     // now pixel-identical to the ready Apple look (Standard/off/own-rank), so
     // the ready tile truthfully claims it too — unlike the old inherit
     // semantics, where a live age-ON leaked into the personal look.
-    expect(screen.getByTestId("poster-style-apple")).toHaveAttribute("aria-pressed", "true")
+    expect(screen.getByTestId("ready-preset-apple")).toHaveAttribute("aria-pressed", "true")
     expect(puts).toHaveLength(0)
     // The personal apply staged the stored age OFF (owned, never inherited).
     openInformationTab()

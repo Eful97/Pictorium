@@ -89,8 +89,8 @@ describe("quality strip style — merged single-plate lockup", () => {
       .toBeLessThanOrEqual(built.w - TOP_SHADOW_PAD - padX)
   })
 
-  it("wraps three segments as 2+1 with the single segment centered under the plate", () => {
-    const labels = ["4K", "VM14", "IMAX"]
+  it("wraps four segments as 3+1 with the single segment centered under the plate", () => {
+    const labels = ["4K", "VM14", "IMAX", "HDR"]
     expect(labels.length).toBeGreaterThan(QUALITY_STRIP_MAX_SEGMENTS_PER_ROW)
     const built = buildStripBadgeSvg(labels, 22)
     const boxH = badgeBoxHeight(22)
@@ -101,22 +101,22 @@ describe("quality strip style — merged single-plate lockup", () => {
     // Two bands plus the row gap, no other geometry change.
     expect(built.h).toBe(2 * boxH + gap + TOP_SHADOW_PAD * 2)
     expect(built.segments).toHaveLength(labels.length)
-    // Row-major: the first two identities on line 1, the third alone on line 2.
-    for (const segment of built.segments.slice(0, 2)) expect(segment.top).toBe(TOP_SHADOW_PAD)
-    expect(built.segments[2].top).toBe(TOP_SHADOW_PAD + boxH + gap)
+    // Row-major: the first three identities on line 1, the fourth alone on line 2.
+    for (const segment of built.segments.slice(0, 3)) expect(segment.top).toBe(TOP_SHADOW_PAD)
+    expect(built.segments[3].top).toBe(TOP_SHADOW_PAD + boxH + gap)
     for (const segment of built.segments) expect(segment.h).toBe(boxH)
     // Line 1 still reads left to right.
     expect(built.segments[1].left).toBeGreaterThanOrEqual(built.segments[0].left + built.segments[0].w)
     // Separators only inside each line (never across the wrap).
-    expect((built.svg.match(new RegExp(`>${QUALITY_STRIP_SEPARATOR}</text>`, "g")) ?? []).length).toBe(1)
+    expect((built.svg.match(new RegExp(`>${QUALITY_STRIP_SEPARATOR}</text>`, "g")) ?? []).length).toBe(2)
     // The single second-row run is CENTERED inside the same plate.
-    const solo = built.segments[2]
+    const solo = built.segments[3]
     const soloLeftGap = solo.left - TOP_SHADOW_PAD
     const soloRightGap = built.w - TOP_SHADOW_PAD - (solo.left + solo.w)
     expect(Math.abs(soloLeftGap - soloRightGap)).toBeLessThanOrEqual(1)
   })
 
-  it("fills rows two by two (4 → 2+2, 5 → 2+2+1) inside the same plate", () => {
+  it("fills rows three by three (4 → 3+1, 5 → 3+2) inside the same plate", () => {
     const boxH = badgeBoxHeight(22)
     const gap = rowGapFor(22)
     const centeredGaps = (built: ReturnType<typeof buildStripBadgeSvg>, row: typeof built.segments) => {
@@ -129,23 +129,22 @@ describe("quality strip style — merged single-plate lockup", () => {
     expect((four.svg.match(/filter="url\(#tds\)"/g) ?? []).length).toBe(1)
     expect(four.segments).toHaveLength(4)
     expect(four.h).toBe(2 * boxH + gap + TOP_SHADOW_PAD * 2)
-    for (const segment of four.segments.slice(0, 2)) expect(segment.top).toBe(TOP_SHADOW_PAD)
-    for (const segment of four.segments.slice(2)) expect(segment.top).toBe(TOP_SHADOW_PAD + boxH + gap)
-    // One separator per row (both rows hold two segments).
+    for (const segment of four.segments.slice(0, 3)) expect(segment.top).toBe(TOP_SHADOW_PAD)
+    for (const segment of four.segments.slice(3)) expect(segment.top).toBe(TOP_SHADOW_PAD + boxH + gap)
+    // One separator per row pair (two on the full row, none on the last).
     expect((four.svg.match(new RegExp(`>${QUALITY_STRIP_SEPARATOR}</text>`, "g")) ?? []).length).toBe(2)
     // Both lines are centered inside the plate.
-    expect(centeredGaps(four, four.segments.slice(0, 2))).toBeLessThanOrEqual(1)
-    expect(centeredGaps(four, four.segments.slice(2))).toBeLessThanOrEqual(1)
+    expect(centeredGaps(four, four.segments.slice(0, 3))).toBeLessThanOrEqual(1)
+    expect(centeredGaps(four, four.segments.slice(3))).toBeLessThanOrEqual(1)
 
     const five = buildStripBadgeSvg(["4K", "VM14", "DV+ATMOS", "IMAX", "HDR"], 22)
     expect(five.segments).toHaveLength(5)
-    expect(five.h).toBe(3 * boxH + 2 * gap + TOP_SHADOW_PAD * 2)
-    for (const segment of five.segments.slice(0, 2)) expect(segment.top).toBe(TOP_SHADOW_PAD)
-    for (const segment of five.segments.slice(2, 4)) expect(segment.top).toBe(TOP_SHADOW_PAD + boxH + gap)
-    expect(five.segments[4].top).toBe(TOP_SHADOW_PAD + 2 * (boxH + gap))
-    // Separators only within a row: 1 + 1 + 0 on the odd last row.
-    expect((five.svg.match(new RegExp(`>${QUALITY_STRIP_SEPARATOR}</text>`, "g")) ?? []).length).toBe(2)
-    expect(centeredGaps(five, [five.segments[4]])).toBeLessThanOrEqual(1)
+    expect(five.h).toBe(2 * boxH + gap + TOP_SHADOW_PAD * 2)
+    for (const segment of five.segments.slice(0, 3)) expect(segment.top).toBe(TOP_SHADOW_PAD)
+    for (const segment of five.segments.slice(3)) expect(segment.top).toBe(TOP_SHADOW_PAD + boxH + gap)
+    // Separators only within a row: 2 + 1.
+    expect((five.svg.match(new RegExp(`>${QUALITY_STRIP_SEPARATOR}</text>`, "g")) ?? []).length).toBe(3)
+    expect(centeredGaps(five, five.segments.slice(3))).toBeLessThanOrEqual(1)
   })
 
   it("shrinks the glyph size instead of overflowing the visible width cap", () => {
@@ -190,17 +189,17 @@ describe("quality strip style — merged single-plate lockup", () => {
       BADGE_ITEM_QUALITY_COMBO,
       qualityFormatItemId("imax"),
     ])
-    // Merged plate: four identities fill two lines two by two (no vertical
+    // Merged plate: four identities fill two lines (3+1) (no vertical
     // stack, no per-item bitmaps, no empty-home ghosts).
     const boxH = badgeBoxHeight(17)
     const gap = rowGapFor(17)
     expect(group!.h).toBe(2 * boxH + gap + TOP_SHADOW_PAD * 2)
     expect(group!.items.every((item) => item.png === undefined)).toBe(true)
     expect(group!.homeGhosts).toEqual([])
-    // Same band height for every reported segment; 2+2 row-major tops.
+    // Same band height for every reported segment; 3+1 row-major tops.
     for (const item of group!.items) expect(item.h).toBe(boxH)
-    for (const item of group!.items.slice(0, 2)) expect(item.top).toBe(TOP_SHADOW_PAD)
-    for (const item of group!.items.slice(2)) expect(item.top).toBe(TOP_SHADOW_PAD + boxH + gap)
+    for (const item of group!.items.slice(0, 3)) expect(item.top).toBe(TOP_SHADOW_PAD)
+    for (const item of group!.items.slice(3)) expect(item.top).toBe(TOP_SHADOW_PAD + boxH + gap)
   })
 
   it("strip + stacked renders one dark plate per mark (per-item stack, homes reported)", async () => {

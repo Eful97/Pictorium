@@ -89,6 +89,7 @@ export async function composeFreshLayer({
         genreName,
         year,
         voteAverage,
+        voteCount: input.voteCount,
         separateRatings: input.separateRatings,
         customRatings: input.ratings,
         typeIcon: typeIcon ? mediaType : null,

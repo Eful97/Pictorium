@@ -21,18 +21,9 @@ export function PosterTabs({
 }) {
   if (tabs.length <= 1) return null
   return (
-    <div className="flex gap-1 mb-3 overflow-x-auto scrollbar-none lg:flex-wrap lg:overflow-visible">
+    <div className="ed-chips" role="group">
       {tabs.map((tab) => (
-        <button
-          type="button"
-          key={tab.key}
-          onClick={() => onSelect(tab.key)}
-          className={`tab-chip h-7 px-2.5 rounded-lg text-[11px] font-semibold border transition shrink-0 ${activeGroup === tab.key ? "tab-chip-active bg-accent-orange/15 text-accent-orange border-accent-orange/35" : "bg-white/5 text-muted border-white/10 hover:text-zinc-200 hover:bg-white/10"}`}
-        >
-          {tab.label}
-          <span className="ml-1 text-[10px] opacity-60">{tab.count}</span>
-        </button>
+        <button key={tab.key} type="button" aria-pressed={activeGroup === tab.key} onClick={() => onSelect(tab.key)}>{tab.label} <small>{tab.count}</small></button>
       ))}
     </div>
-  )
-}
+  )}

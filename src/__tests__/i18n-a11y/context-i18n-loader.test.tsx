@@ -64,10 +64,11 @@ describe("context i18n loader integration (real dictionaries)", () => {
     vi.restoreAllMocks()
   })
 
-  it.each([
-    ["en-US", "en"],
-    ["de-DE", "de"],
-  ])("first visit follows the browser language %s without saving it", async (tag, expected) => {
+  it.each(["en-US", "de-DE"])("first visit ignores the browser language %s and saves nothing", async (tag) => {
+    // English in the app; the suite setup swaps the default for Italian.
+    const real = await vi.importActual<typeof import("@/lib/first-visit-lang")>("@/lib/first-visit-lang")
+    expect(real.FIRST_VISIT_LANG).toBe("en")
+    const expected = "it"
     vi.spyOn(navigator, "languages", "get").mockReturnValue([tag])
     render(
       <PictoriumRoot>

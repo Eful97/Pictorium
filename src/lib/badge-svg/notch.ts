@@ -254,7 +254,7 @@ export function buildGenreSplitSvg(genreName: string, voteStr: string, yearStr: 
   const showLeft = opts.showRating && !!voteStr
   const rightParts: GenreParts = { showGenre: opts.showGenre, showYear: opts.showYear, showRating: false, separator: opts.separator, starTone: opts.starTone }
   const showRight = (opts.showGenre && !!genreName) || (opts.showYear && !!yearStr)
-  const leftParts: GenreParts = { showGenre: false, showYear: false, showRating: true, starTone: opts.starTone }
+  const leftParts: GenreParts = { showGenre: false, showYear: false, showRating: true, starTone: opts.starTone, voteCount: opts.voteCount }
   const padX = Math.round(fs * GENRE_PILL_PAD_X_FACTOR * 0.9)
   const boxH = genrePillHeight(fs)
   const ld = showLeft ? genreBadgeSvgDims(fs, genreName, voteStr, yearStr, leftParts, undefined, font) : null

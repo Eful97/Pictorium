@@ -18,7 +18,7 @@
  *   applying verbatim (still inherit Fresh — never rewritten).
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
-import { act, cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react"
+import { act, cleanup, fireEvent, screen, waitFor } from "@testing-library/react"
 import { createElement } from "react"
 import { SettingsPanel } from "@/components/SettingsPanel"
 import { usePosterEditor, type PosterEditorCtx } from "@/lib/contexts/PosterEditorContext"
@@ -27,6 +27,7 @@ import { resetGuestGuardForTests } from "@/lib/guest-guard"
 import { __resetAdminTokenForTests } from "@/lib/admin-token"
 import { renderWithCtx } from "@/__tests__/test-utils"
 import { openQuickLooks } from "@/__tests__/helpers/open-quick-looks"
+import { openPresetPage, openSettingsPage, setFormatTarget } from "@/__tests__/helpers/settings-pages"
 
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: vi.fn(), replace: vi.fn(), back: vi.fn() }),
@@ -155,12 +156,12 @@ function renderPanel() {
   )
   // Fresh open lands on Preferenze (secondary): the gallery + format target
   // used below live on primary tabs.
-  fireEvent.click(screen.getByRole("tab", { name: "ui.settingsTabPreset" }))
+  openPresetPage()
   return { ctx: () => ctx as unknown as PosterEditorCtx, unmount: rendered.unmount }
 }
 
 function galleryThumbParams(id: string): URLSearchParams {
-  const btn = screen.getByTestId(`poster-style-${id}`)
+  const btn = screen.getByTestId(`ready-preset-${id}`)
   openQuickLooks()
   const img = btn.querySelector("img")
   expect(img, `real thumbnail for ready preset ${id}`).not.toBeNull()
@@ -179,43 +180,25 @@ function storageSnapshot(): string {
 }
 
 function openPresetTab() {
-  fireEvent.click(screen.getByRole("tab", { name: "ui.settingsTabPreset" }))
+  openPresetPage()
 }
 
 function openRankingsTab() {
-  fireEvent.click(screen.getByRole("tab", { name: "ui.settingsTabBadge" }))
+  openSettingsPage("ranking")
 }
 
 function switchEditTargetToLandscape() {
-  fireEvent.click(
-    within(screen.getByTestId("format-target-selector")).getByText("ui.posterShapeLandscape"),
-  )
+  setFormatTarget("landscape")
 }
 
-function activeBadgePanel(): HTMLElement {
-  const panels = screen.getAllByRole("tabpanel", { name: "ui.badgeSection" })
-  const active = panels.find((p) => p.getAttribute("hidden") === null)
-  expect(active).toBeDefined()
-  return active!
-}
-
-function rankingsPrimary(): HTMLElement {
-  return within(activeBadgePanel()).getByRole("radiogroup", { name: "ui.rankFamily" })
-}
-
-function checkedPresentation(): string[] {
-  return within(rankingsPrimary())
-    .getAllByRole("radio")
-    .filter((o) => o.getAttribute("aria-checked") === "true")
-    .map((o) => o.textContent ?? "")
-}
+const lookTile = (family: string) => screen.getByTestId(`style-family-${family}`)
 
 describe("ready thumbs stay canonical Standard under Fresh/Card (read-only)", () => {
   it("portrait Fresh seed: ten thumbs layout=standard, no highlight, no writes", async () => {
     vi.useRealTimers()
     seedFreshPortrait()
     const { ctx } = renderPanel()
-    for (const id of ALL_IDS) await screen.findByTestId(`poster-style-${id}`)
+    for (const id of ALL_IDS) await screen.findByTestId(`ready-preset-${id}`)
     await waitFor(() => expect(ctx().defaultPosterLayout).toBe("fresh"))
     const before = storageSnapshot()
     for (const id of ALL_IDS) {
@@ -226,7 +209,7 @@ describe("ready thumbs stay canonical Standard under Fresh/Card (read-only)", ()
     // Real rank style rides along (Apple owns Numero), never the Fresh look.
     expect(galleryThumbParams("apple").get("rs")).toBe("number")
     // Layout-blind false highlight is gone: the Fresh draft never claims Apple.
-    expect(screen.getByTestId("poster-style-apple")).toHaveAttribute("aria-pressed", "false")
+    expect(screen.getByTestId("ready-preset-apple")).toHaveAttribute("aria-pressed", "false")
     expect(puts).toHaveLength(0)
     expect(storageSnapshot()).toBe(before)
     expect(ctx().defaultPosterLayout).toBe("fresh")
@@ -236,13 +219,13 @@ describe("ready thumbs stay canonical Standard under Fresh/Card (read-only)", ()
     vi.useRealTimers()
     seedCardPortrait()
     const { ctx } = renderPanel()
-    for (const id of ALL_IDS) await screen.findByTestId(`poster-style-${id}`)
+    for (const id of ALL_IDS) await screen.findByTestId(`ready-preset-${id}`)
     await waitFor(() => expect(ctx().defaultPosterLayout).toBe("nuvio"))
     const before = storageSnapshot()
     for (const id of ALL_IDS) {
       expect(galleryThumbParams(id).get("layout")).toBe("standard")
     }
-    expect(screen.getByTestId("poster-style-apple")).toHaveAttribute("aria-pressed", "false")
+    expect(screen.getByTestId("ready-preset-apple")).toHaveAttribute("aria-pressed", "false")
     expect(puts).toHaveLength(0)
     expect(storageSnapshot()).toBe(before)
     expect(ctx().defaultPosterLayout).toBe("nuvio")
@@ -252,7 +235,7 @@ describe("ready thumbs stay canonical Standard under Fresh/Card (read-only)", ()
     vi.useRealTimers()
     seedFreshLandscape()
     const { ctx } = renderPanel()
-    await screen.findByTestId("poster-style-apple")
+    await screen.findByTestId("ready-preset-apple")
     switchEditTargetToLandscape()
     await waitFor(() =>
       expect(
@@ -263,7 +246,7 @@ describe("ready thumbs stay canonical Standard under Fresh/Card (read-only)", ()
     for (const id of ALL_IDS) {
       expect(galleryThumbParams(id).get("layout")).toBe("standard")
     }
-    expect(screen.getByTestId("poster-style-apple")).toHaveAttribute("aria-pressed", "false")
+    expect(screen.getByTestId("ready-preset-apple")).toHaveAttribute("aria-pressed", "false")
     expect(puts).toHaveLength(0)
     expect(storageSnapshot()).toBe(before)
   })
@@ -274,17 +257,16 @@ describe("ready apply stages Standard with canonical rank (edited shape only)", 
     vi.useRealTimers()
     seedFreshPortrait()
     renderPanel()
-    for (const id of ALL_IDS) await screen.findByTestId(`poster-style-${id}`)
-    fireEvent.click(screen.getByTestId("poster-style-apple"))
-    expect(screen.getByTestId("poster-style-apple")).toHaveAttribute("aria-pressed", "true")
+    for (const id of ALL_IDS) await screen.findByTestId(`ready-preset-${id}`)
+    fireEvent.click(screen.getByTestId("ready-preset-apple"))
+    expect(screen.getByTestId("ready-preset-apple")).toHaveAttribute("aria-pressed", "true")
     expect(galleryThumbParams("apple").get("layout")).toBe("standard")
     expect(puts).toHaveLength(0)
     // Unified Classifiche reads the preset Numero (own ranking mode, not Fresh).
     openRankingsTab()
-    expect(checkedPresentation()).toHaveLength(1)
     expect(
-      within(rankingsPrimary()).getByRole("radio", { name: "ui.number" }),
-    ).toHaveAttribute("aria-checked", "true")
+      lookTile("number"),
+    ).toHaveAttribute("aria-pressed", "true")
     // Single Save: edited portrait owns Standard + canonical rank; the other
     // shape keeps its pre-edit Fresh effective (frozen, not flipped).
     openPresetTab()
@@ -305,12 +287,12 @@ describe("ready apply stages Standard with canonical rank (edited shape only)", 
     vi.useRealTimers()
     seedFreshPortrait()
     renderPanel()
-    for (const id of ALL_IDS) await screen.findByTestId(`poster-style-${id}`)
-    fireEvent.click(screen.getByTestId("poster-style-better-poster"))
-    expect(screen.getByTestId("poster-style-better-poster")).toHaveAttribute("aria-pressed", "true")
+    for (const id of ALL_IDS) await screen.findByTestId(`ready-preset-${id}`)
+    fireEvent.click(screen.getByTestId("ready-preset-better-poster"))
+    expect(screen.getByTestId("ready-preset-better-poster")).toHaveAttribute("aria-pressed", "true")
     expect(puts).toHaveLength(0)
-    fireEvent.click(screen.getByTestId("poster-style-full"))
-    expect(screen.getByTestId("poster-style-full")).toHaveAttribute("aria-pressed", "true")
+    fireEvent.click(screen.getByTestId("ready-preset-full"))
+    expect(screen.getByTestId("ready-preset-full")).toHaveAttribute("aria-pressed", "true")
     expect(galleryThumbParams("full").get("layout")).toBe("standard")
     expect(puts).toHaveLength(0)
     openPresetTab()
@@ -325,10 +307,10 @@ describe("ready apply stages Standard with canonical rank (edited shape only)", 
     vi.useRealTimers()
     seedFreshLandscape()
     renderPanel()
-    await screen.findByTestId("poster-style-apple")
+    await screen.findByTestId("ready-preset-apple")
     switchEditTargetToLandscape()
-    fireEvent.click(screen.getByTestId("poster-style-apple"))
-    expect(screen.getByTestId("poster-style-apple")).toHaveAttribute("aria-pressed", "true")
+    fireEvent.click(screen.getByTestId("ready-preset-apple"))
+    expect(screen.getByTestId("ready-preset-apple")).toHaveAttribute("aria-pressed", "true")
     expect(galleryThumbParams("apple").get("layout")).toBe("standard")
     expect(puts).toHaveLength(0)
     openPresetTab()
@@ -356,19 +338,18 @@ describe("personal presets own their stored look (never inherit the live look)",
       },
     ]
     renderPanel()
-    await screen.findByTestId("poster-style-apple")
-    fireEvent.click(screen.getByTestId("visual-presets-toggle"))
+    await screen.findByTestId("ready-preset-apple")
     const mine = await screen.findByTestId("visual-preset-00000000-0000-0000-0000-000000000001")
     openQuickLooks()
-    const beforeThumb = mine.querySelector("img")?.getAttribute("src") ?? ""
+    const beforeThumb = mine.closest(".py-3")?.querySelector("img")?.getAttribute("src") ?? ""
     // The personal thumbnail renders the preset's OWNED Standard layout
     // (stored explicitly, never the live Fresh it was saved under).
     expect(new URL(beforeThumb, "http://localhost").searchParams.get("layout")).toBe("standard")
     fireEvent.click(mine)
-    expect(mine).toHaveAttribute("aria-pressed", "true")
+    expect(screen.getByText("ui.settingsInUse")).toBeInTheDocument()
     // Convergence: the staged recipe is pixel-identical to the ready Apple
     // look, so the ready tile truthfully claims it too.
-    expect(screen.getByTestId("poster-style-apple")).toHaveAttribute("aria-pressed", "true")
+    expect(screen.getByTestId("ready-preset-apple")).toHaveAttribute("aria-pressed", "true")
     expect(puts).toHaveLength(0)
     openPresetTab()
     fireEvent.click(screen.getByTestId("settings-save"))
@@ -394,14 +375,14 @@ describe("null-profile inheritance freezes the other shape (no fresh->standard l
       }),
     )
     const { ctx } = renderPanel()
-    for (const id of ALL_IDS) await screen.findByTestId(`poster-style-${id}`)
+    for (const id of ALL_IDS) await screen.findByTestId(`ready-preset-${id}`)
     await waitFor(() => expect(ctx().defaultPosterLayout).toBe("fresh"))
     // Explicit null inherits the flat through every `land ?? flat` chain.
     expect(
       (ctx().landscape as unknown as Record<string, unknown>).posterLayout ?? ctx().defaultPosterLayout,
     ).toBe("fresh")
-    fireEvent.click(screen.getByTestId("poster-style-apple"))
-    expect(screen.getByTestId("poster-style-apple")).toHaveAttribute("aria-pressed", "true")
+    fireEvent.click(screen.getByTestId("ready-preset-apple"))
+    expect(screen.getByTestId("ready-preset-apple")).toHaveAttribute("aria-pressed", "true")
     expect(galleryThumbParams("apple").get("layout")).toBe("standard")
     expect(puts).toHaveLength(0)
     openPresetTab()
@@ -428,13 +409,13 @@ describe("null-profile inheritance freezes the other shape (no fresh->standard l
       }),
     )
     const { ctx } = renderPanel()
-    for (const id of ALL_IDS) await screen.findByTestId(`poster-style-${id}`)
+    for (const id of ALL_IDS) await screen.findByTestId(`ready-preset-${id}`)
     await waitFor(() => expect(ctx().defaultPosterLayout).toBe("nuvio"))
     expect(
       (ctx().landscape as unknown as Record<string, unknown>).posterLayout ?? ctx().defaultPosterLayout,
     ).toBe("nuvio")
-    fireEvent.click(screen.getByTestId("poster-style-apple"))
-    expect(screen.getByTestId("poster-style-apple")).toHaveAttribute("aria-pressed", "true")
+    fireEvent.click(screen.getByTestId("ready-preset-apple"))
+    expect(screen.getByTestId("ready-preset-apple")).toHaveAttribute("aria-pressed", "true")
     expect(galleryThumbParams("apple").get("layout")).toBe("standard")
     expect(puts).toHaveLength(0)
     openPresetTab()
@@ -465,29 +446,30 @@ describe("unified Fresh <-> ready transitions keep reset/reclick rules", () => {
       }),
     )
     renderPanel()
-    for (const id of ALL_IDS) await screen.findByTestId(`poster-style-${id}`)
-    openRankingsTab()
+    for (const id of ALL_IDS) await screen.findByTestId(`ready-preset-${id}`)
+    openSettingsPage("layout")
     await act(async () => {})
     // Enter Fresh from Standard: neutral entry reset (existing contract).
     fireEvent.click(
       screen.getByTestId("layout-option-fresh"),
     )
-    expect(screen.getByTestId("layout-option-fresh")).toHaveAttribute("aria-checked", "true")
+    expect(screen.getByTestId("layout-option-fresh")).toHaveAttribute("aria-pressed", "true")
     // Ready detour owns Standard again with its canonical Numero.
     openPresetTab()
-    fireEvent.click(screen.getByTestId("poster-style-apple"))
-    expect(screen.getByTestId("poster-style-apple")).toHaveAttribute("aria-pressed", "true")
+    fireEvent.click(screen.getByTestId("ready-preset-apple"))
+    expect(screen.getByTestId("ready-preset-apple")).toHaveAttribute("aria-pressed", "true")
     openRankingsTab()
     expect(
-      within(rankingsPrimary()).getByRole("radio", { name: "ui.number" }),
-    ).toHaveAttribute("aria-checked", "true")
+      lookTile("number"),
+    ).toHaveAttribute("aria-pressed", "true")
+    openSettingsPage("layout")
     // Back to Fresh re-enters neutral (one-way: leaving Fresh never restores).
     fireEvent.click(
       screen.getByTestId("layout-option-fresh"),
     )
     expect(
       screen.getByTestId("layout-option-fresh"),
-    ).toHaveAttribute("aria-checked", "true")
+    ).toHaveAttribute("aria-pressed", "true")
     expect(puts).toHaveLength(0)
   })
 })

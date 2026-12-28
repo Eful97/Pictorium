@@ -150,7 +150,7 @@ export function isPreviewDowngraded(input: PreviewDowngradeInput): boolean {
 export const POSTER_CACHE_ALLOWLIST: ReadonlySet<string> = new Set([
   // Schema query (bound R1).
   "extra", "label", "title", "genreName", "genreName2", "poster", "logo", "backdrop",
-  "quality", "formats", "qmin", "lang", "rsrc", "rw", "sash", "dct", "dnet", "imdbId", "wikidata_id",
+  "quality", "formats", "qmin", "lang", "tlang", "rsrc", "rw", "sash", "dct", "dnet", "imdbId", "wikidata_id",
   "rank", "animerank", "scale", "ox", "oy",
   ...Object.values(BADGE_GEOMETRY_QUERY),
   // Per-ITEM badge transforms (single rating pill / single quality-AV mark,
@@ -162,7 +162,7 @@ export const POSTER_CACHE_ALLOWLIST: ReadonlySet<string> = new Set([
   "fbg",
   "bscale", "box", "boy", "gradHeight", "blur", "bf", "bd", "voteAverage",
   "year", "rd", "fad", "mv", "fmt", "format", "shape", "layout", "freshScope", "layoutOthers", "qgl", "align", "ac", "act",
-  "tl", "bl", "bs", "rs", "xbs", "bfont", "ucaseb", "gsep", "gstar", "ucaset", "sepnat", "sepcolor", "sepstyle", "ts", "tsh", "dv",
+  "tl", "bl", "bs", "rs", "xbs", "bfont", "ucaseb", "gsep", "gstar", "ucaset", "sepnat", "votes", "sepcolor", "sepstyle", "ts", "tsh", "dv",
   // Text-as-logo (titoli senza logo TMDB): `ltext` è testo libero ma con
   // bound stretto (60) e canonicalizzato sul valore del mapping in presets
   // mode (come `extra`), così un ?ltext=$RANDOM non frammenta la cache;
@@ -178,7 +178,7 @@ export const POSTER_CACHE_ALLOWLIST: ReadonlySet<string> = new Set([
   // sanitizePortraitBaseBackdropPath) e, come gli altri override immagine,
   // ignorato per gli anonimi sulle pubbliche in presets mode.
   "pbase",
-  // Seasonal frame (ephemeral catalog context, both canvases with their own
+  // Seasonal theme (ephemeral catalog context, both canvases with their own
   // asset): low cardinality enum like sepstyle/xbs — stays explicit in
   // compact mode, never inside `dv`. Valid value = own key; anything else
   // collapses onto absent (same unframed render, no poisoning — see

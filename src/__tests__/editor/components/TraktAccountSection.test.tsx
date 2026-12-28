@@ -60,7 +60,7 @@ afterEach(() => {
 })
 
 describe("TraktAccountSection", () => {
-  it("disconnected profile shows a connect button with the Trakt logo and label", async () => {
+  it("disconnected profile shows the Trakt logo and a connect button", async () => {
     mockFetch(async (url) => {
       if (String(url).includes(`/api/users/${UUID_A}/trakt/status`)) return statusRes(true, "disconnected")
       throw new Error(`unexpected fetch ${String(url)}`)
@@ -68,9 +68,8 @@ describe("TraktAccountSection", () => {
     renderWithCtx(<TraktAccountSection />)
     const connect = await screen.findByRole("button", { name: "ui.traktConnect" })
     expect(connect).not.toBeDisabled()
-    const logo = connect.querySelector('img[alt="trakt"]')
+    const logo = document.querySelector('img[src="/rating/trakt.svg"]')
     expect(logo).not.toBeNull()
-    expect(logo?.getAttribute("src")).toBe("/rating/trakt.svg")
     expect(screen.getByText("ui.traktDisconnected")).toBeInTheDocument()
   })
 

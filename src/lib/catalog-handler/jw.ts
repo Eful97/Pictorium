@@ -28,7 +28,7 @@ export function getKeyMissingStats(): { catalogs: number; keyMissing: number } {
 
 // Classifiche globali `pictorium-jw*` (Top 20, popular, trending).
 export async function jwCatalog(ctx: BranchContext): Promise<Response | BranchResult> {
-  const { req, extra, stType, catalogId, scopedUser, configParam, apiKey, mdblistKey, tvdbKey, userConfig, region, tmdbLang, posterCtx, rankingSource, rankingCustom, chartPin, chartFloor, streamingRankingPin, streamingRankingCoords } = ctx
+  const { req, extra, stType, catalogId, scopedUser, configParam, apiKey, mdblistKey, tvdbKey, userConfig, region, tmdbLang, titleLang, posterCtx, rankingSource, rankingCustom, chartPin, chartFloor, streamingRankingPin, streamingRankingCoords } = ctx
   let metas: StremioMeta[] = []
   let servedCanonical = false
   let isJwGenrePreFiltered = false
@@ -238,7 +238,7 @@ export async function jwCatalog(ctx: BranchContext): Promise<Response | BranchRe
     const posterAndShape = await buildPosterRowUrls(posterCtx, stType, row.tmdbId)
     const logo = rowLogoSuppressed(posterAndShape.posterShape, posterAndShape.landscapePoster) || !apiKey
       ? undefined
-      : await catalogLogo(rowMedia, row.tmdbId, apiKey, tmdbLang)
+      : await catalogLogo(rowMedia, row.tmdbId, apiKey, titleLang)
     const imdbId = row.imdbId || d?.external_ids?.imdb_id || null
     const { poster, banner, landscapePoster, posterShape } = posterAndShape
     const background = catalogBackground(d?.backdrop_path ?? null)

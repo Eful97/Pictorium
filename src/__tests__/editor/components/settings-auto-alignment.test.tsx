@@ -15,7 +15,7 @@
  */
 import type { ReactNode } from "react"
 import { beforeEach, afterEach, describe, expect, it, vi } from "vitest"
-import { act, fireEvent, render, renderHook, screen, within } from "@testing-library/react"
+import { act, fireEvent, render, renderHook, screen } from "@testing-library/react"
 import { createElement } from "react"
 import { SettingsPanel } from "@/components/SettingsPanel"
 import { PosterEditorProvider, usePosterEditor, type PosterEditorCtx } from "@/lib/contexts/PosterEditorContext"
@@ -26,6 +26,8 @@ import { buildDefaultsPreviewUrl, type DefaultsPreviewParams } from "@/lib/poste
 import { buildDefaultsPreviewUrlFromEditor } from "@/components/settings/DefaultsPosterPreview"
 import { buildStremioPosterUrl } from "@/lib/stremio-poster-url"
 import type { VisualPresetValues } from "@/lib/visual-presets"
+import { openPresetPage, openSettingsPage, setFormatTarget } from "@/__tests__/helpers/settings-pages"
+import { POSTER_PAGES } from "@/lib/settings-pages"
 
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: vi.fn(), replace: vi.fn(), back: vi.fn() }),
@@ -84,51 +86,22 @@ describe("settings Auto alignment (UI)", () => {
     )
     // Fresh open lands on Preferenze (secondary): the format target and the
     // badge controls under test live on primary tabs.
-    fireEvent.click(screen.getByRole("tab", { name: "ui.settingsTabPreset" }))
+    openPresetPage()
     return { ctx: () => ctx as unknown as PosterEditorCtx }
   }
 
-  function clickTab(name: string) {
-    fireEvent.click(screen.getByRole("tab", { name }))
-  }
-
-  function setShape(shape: "portrait" | "landscape") {
-    const label = shape === "portrait" ? "ui.posterShapePortrait" : "ui.posterShapeLandscape"
-    fireEvent.click(within(screen.getByTestId("format-target-selector")).getByText(label))
-  }
-
-  it("no logo-alignment selector in any primary tab, both shapes; logo/background/network stay", async () => {
+  it("no page offers a logo alignment, in either shape", async () => {
     localStorage.setItem("badgeDefaults", CENTER_SEED)
     renderPanel()
     await screen.findByTestId("presets-panel")
-    for (const tab of [
-      "ui.settingsTabPreset",
-      "ui.settingsTabInformation",
-      "ui.settingsTabBadge",
-      "ui.settingsTabTransform",
-    ]) {
-      clickTab(tab)
-      // Hidden sibling tabpanels stay mounted: a global query proves no
-      // alignment subgroup survives anywhere, staged or legacy.
-      expect(screen.queryByText("ui.logoAlign")).toBeNull()
-      expect(screen.queryByRole("group", { name: "ui.logoAlign" })).toBeNull()
+    for (const shape of ["portrait", "landscape"] as const) {
+      setFormatTarget(shape)
+      for (const { id: page } of POSTER_PAGES) {
+        openSettingsPage(page)
+        expect(screen.queryByText("ui.logoAlign"), `${shape} ${page}`).toBeNull()
+        expect(screen.queryByRole("group", { name: "ui.logoAlign" })).toBeNull()
+      }
     }
-    // Portrait Transform: title logo + background tuning remain, the
-    // network-position override stays while the network is enabled.
-    clickTab("ui.settingsTabTransform")
-    const portrait = screen.getByRole("tabpanel", { name: "ui.transform" })
-    expect(within(portrait).getByTestId("transform-geo-logo")).toBeInTheDocument()
-    expect(within(portrait).getByTestId("transform-geo-gradient")).toBeInTheDocument()
-    expect(within(portrait).queryByTestId("transform-geo-position")).toBeNull()
-    clickTab("ui.position")
-    expect(within(screen.getByRole("tabpanel", { name: "ui.position" })).getByTestId("transform-netpos-group")).toBeInTheDocument()
-    clickTab("ui.settingsTabTransform")
-    // Landscape Transform: same Auto-only rule, landscape override group.
-    setShape("landscape")
-    expect(screen.queryByText("ui.logoAlign")).toBeNull()
-    expect(screen.queryByRole("group", { name: "ui.logoAlign" })).toBeNull()
-    clickTab("ui.position")
-    expect(within(screen.getByRole("tabpanel", { name: "ui.position" })).getByTestId("landscape-netpos-group")).toBeInTheDocument()
     expect(puts).toHaveLength(0)
   })
 
@@ -155,33 +128,15 @@ describe("settings Auto alignment (UI)", () => {
     expect(screen.getByTestId("settings-save")).toBeDisabled()
   })
 
-  it("network off renders no empty Position card in either shape", async () => {
+  it("network off hides its position in the edited shape only", async () => {
     renderPanel()
     await screen.findByTestId("presets-panel")
-    const offNetwork = () => {
-      clickTab("ui.settingsTabInformation")
-      const netSwitch = screen.getByRole("switch", { name: "ui.networkLogo" })
-      if (netSwitch.getAttribute("aria-checked") !== "false") fireEvent.click(netSwitch)
-      clickTab("ui.position")
-    }
-    // Landscape off through the profile override: no Position card at all.
-    setShape("landscape")
-    offNetwork()
-    const landscape = screen.getByRole("tabpanel", { name: "ui.position" })
-    expect(within(landscape).queryByTestId("landscape-netpos-group")).toBeNull()
-    expect(screen.queryByText("ui.logoAlign")).toBeNull()
-    // Portrait flat untouched by the override: its Position card stays.
-    setShape("portrait")
-    const portraitOn = screen.getByRole("tabpanel", { name: "ui.position" })
-    expect(within(portraitOn).getByTestId("transform-geo-position")).toBeInTheDocument()
-    // Portrait off through the flat: no empty Position card either, while
-    // title logo + background tuning remain reachable.
-    offNetwork()
-    const portrait = screen.getByRole("tabpanel", { name: "ui.position" })
-    expect(within(portrait).queryByTestId("transform-geo-position")).toBeNull()
-    expect(within(portrait).queryByTestId("transform-netpos-group")).toBeNull()
-    expect(screen.getByTestId("transform-geo-logo")).toBeInTheDocument()
-    expect(screen.getByTestId("transform-geo-gradient")).toBeInTheDocument()
+    setFormatTarget("landscape")
+    openSettingsPage("network")
+    fireEvent.click(screen.getByRole("switch", { name: "ui.settingsPartNetwork" }))
+    expect(screen.queryByTestId("network-page")).toBeNull()
+    setFormatTarget("portrait")
+    expect(screen.getByTestId("network-page")).toBeInTheDocument()
     expect(puts).toHaveLength(0)
   })
 })

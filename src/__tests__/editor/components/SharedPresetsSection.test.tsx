@@ -11,11 +11,6 @@ vi.mock("@/lib/contexts/TranslationContext", async (importOriginal) => ({
   ...await importOriginal<typeof import("@/lib/contexts/TranslationContext")>(),
   useT: () => ({ t: (key: string) => key }),
 }))
-vi.mock("@/components/settings/VisualPresetsSection", () => ({
-  // eslint-disable-next-line @next/next/no-img-element
-  PresetThumbnail: ({ url }: { url: string }) => <img data-testid="thumb" src={url} alt="" />,
-}))
-
 import { ApiError } from "@/lib/http"
 import { SharedPresetsSection, type SharedPreset } from "@/components/settings/SharedPresetsSection"
 
@@ -62,24 +57,11 @@ describe("SharedPresetsSection", () => {
     await screen.findByTestId("shared-preset-new")
   })
 
-  it("leaves built-in ready looks out (the tab already shows them)", async () => {
+  it("leaves built-in ready looks out (the page already shows them)", async () => {
     httpMock.mockResolvedValue({ presets: [entry("ready:portrait:apple", false), entry("u", false)].map((p, i) => i === 0 ? { ...p, builtin: "apple", values: null } : p) })
     renderSection()
     await screen.findByTestId("shared-preset-u")
     expect(screen.queryByTestId("shared-preset-ready:portrait:apple")).toBeNull()
-  })
-
-  it("collapsible: closed by default, no thumbnails until opened", async () => {
-    httpMock.mockResolvedValue({ presets: [{ ...entry("a", false), values: {} as SharedPreset["values"] }] })
-    const thumbnailFor = vi.fn(() => "/thumb.png")
-    render(<SharedPresetsSection shape="portrait" refreshKey={0} collapsible thumbnailFor={thumbnailFor} onApply={() => {}} />)
-    await screen.findByTestId("shared-preset-a")
-    const toggle = screen.getByTestId("shared-presets-toggle")
-    expect(toggle).toHaveAttribute("aria-expanded", "false")
-    expect(thumbnailFor).not.toHaveBeenCalled()
-    fireEvent.click(toggle)
-    expect(toggle).toHaveAttribute("aria-expanded", "true")
-    expect(thumbnailFor).toHaveBeenCalled()
   })
 
   it("shows only the top N and links to the community page", async () => {

@@ -1,4 +1,5 @@
 import sharp, { type OverlayOptions, type Raw, type Sharp } from "sharp"
+import type { BadgeGeometryBox, BadgeGeometryFamily } from "./badge-layout"
 import { escSvg, estimateTextWidth, fontFamilyFor } from "./badge-svg/core"
 import type { FreshMetaRow } from "./fresh-layout"
 import { qualityMarkAspect, qualityMarkIconPath, qualityMarkLabel, qualityMarkMode } from "./quality-badge-pack"
@@ -8,6 +9,8 @@ import { cacheGet, cacheSet } from "./cache"
 import { createPromiseLru } from "./promise-lru"
 import { renderSVG, renderSVGPixels } from "./svg-badge"
 import type { PreStyle } from "./pre-effects"
+import { PARCEL_PAPER, PARCEL_TAG, PARCEL_TWINE, SWEETS_BAG, SWEETS_TAG, type TagPlace } from "./seasonal-scene-art"
+import type { SeasonalTheme } from "./seasonal-theme"
 import type { SceneLayout } from "./types"
 
 /**
@@ -18,11 +21,14 @@ import type { SceneLayout } from "./types"
  * They replace the standard chrome entirely, so badge styles, positions and
  * the bottom blur do not apply; content toggles do.
  *
+ * The seasonal themes (`halloween`, `christmas`) are two more scenes, painted in
+ * place of whatever layout is set. They are never a layout choice.
+ *
  * Coordinates live on a design grid (760x1140 portrait, 1168x657 landscape)
  * scaled to the canvas in one place.
  */
 export interface SceneInput {
-  readonly layout: SceneLayout
+  readonly layout: SceneLayout | SeasonalTheme
   readonly artwork: Buffer
   readonly width: number
   readonly height: number
@@ -51,7 +57,7 @@ const MAX_RATINGS = 5
 
 interface Palette { deep: string; dark: string; mid: string; rich: string; light: string }
 interface TextOpts { w?: number; ls?: number; a?: "start" | "middle" | "end"; max?: number; op?: number }
-interface Rating { text: string; icon: { uri: string; w: number; h: number } | null; star: boolean; source?: string }
+interface Rating { text: string; icon: { uri: string; w: number; h: number } | null; star: boolean; source?: string; votes?: string }
 /** Decoded pixels: intermediates never go through an encode/decode round trip. */
 export interface RawImage { readonly data: Buffer; readonly info: Raw }
 
@@ -162,33 +168,41 @@ function ratingUnits(ratings: readonly Rating[], x: number, y: number, fs: numbe
     }
     svg += text(cx, y, fs, fill, r.text)
     cx += width(r.text, fs)
+    if (r.votes) {
+      cx += fs * 0.22
+      svg += text(cx, y, fs * 0.66, fill, r.votes, { op: 0.65 })
+      cx += width(r.votes, fs * 0.66)
+    }
   })
   return { svg, w: cx - x }
 }
 
 /** Ratings inside `max`: one line, or two when four or more would get too small. */
-function ratingBlock(ratings: readonly Rating[], max: number, fs: number, fill: string, starFill: string) {
+function ratingBlock(s: Stage, ratings: readonly Rating[], max: number, fs: number, fill: string, starFill: string) {
   const line = (r: readonly Rating[]) => ratingUnits(r, 0, 0, fs, fill, starFill)
   const half = Math.ceil(ratings.length / 2)
   const lines = ratings.length > 3 && line(ratings).w > max * 1.25 ? [line(ratings.slice(0, half)), line(ratings.slice(half))] : [line(ratings)]
   const k = Math.min(1, max / Math.max(1, ...lines.map((l) => l.w)))
   return {
     lines: lines.length,
-    draw: (x: number, y: number, a: "start" | "end" = "start") =>
-      lines.map((l, i) => `<g transform="translate(${a === "end" ? x - l.w * k : x} ${y + i * fs * 1.2}) scale(${k})">${l.svg}</g>`).join(""),
+    draw: (x: number, y: number, a: "start" | "end" = "start") => {
+      const w = Math.max(...lines.map((l) => l.w)) * k
+      if (w > 0) s.part("separate", a === "end" ? x - w : x, y - fs * 0.85, w, fs * (1.2 * lines.length - 0.1))
+      return lines.map((l, i) => `<g transform="translate(${a === "end" ? x - l.w * k : x} ${y + i * fs * 1.2}) scale(${k})">${l.svg}</g>`).join("")
+    },
   }
 }
 
 /** True when genre, year and scores need two lines to stay readable inside `max`. */
 function metaWraps(d: SceneData, fs: number, max: number): boolean {
   const words = [d.genre, d.year].filter(Boolean).reduce((w, t) => w + width(t, fs, fs * 0.05) + fs * 0.6, 0)
-  return words > 0 && words + ratingUnits(d.ratings, 0, 0, fs, "", "").w > max * 1.25
+  return words > 0 && d.ratings.length > 0 && words + ratingUnits(d.ratings, 0, 0, fs, "", "").w > max * 1.25
 }
 
 /** `GENRE  YEAR  ★ 8.2` on one line, shrunk as a unit to `max`; the scores go on a line of their own when it would get too small. */
-function metaLine(d: SceneData, x: number, y: number, fs: number, c1: string, c2: string, max: number, align: "start" | "middle" | "end" = "start", starFill = GOLD): string {
+function metaLine(s: Stage, d: SceneData, x: number, y: number, fs: number, c1: string, c2: string, max: number, align: "start" | "middle" | "end" = "start", starFill = GOLD): string {
   if (metaWraps(d, fs, max)) {
-    return metaLine({ ...d, ratings: [] }, x, y - fs * 1.25, fs, c1, c2, max, align, starFill) + metaLine({ ...d, genre: "", year: "" }, x, y, fs, c1, c2, max, align, starFill)
+    return metaLine(s, { ...d, ratings: [] }, x, y - fs * 1.25, fs, c1, c2, max, align, starFill) + metaLine(s, { ...d, genre: "", year: "" }, x, y, fs, c1, c2, max, align, starFill)
   }
   const build = (size: number, x0: number) => {
     let cx = x0
@@ -202,17 +216,25 @@ function metaLine(d: SceneData, x: number, y: number, fs: number, c1: string, c2
     }
     put(d.genre, c1, 600)
     put(d.year, c2, 400)
+    const words = cx - x0
     if (d.ratings.length > 0) {
       if (cx > x0) cx += gap
       const u = ratingUnits(d.ratings, cx, y, size, c1, starFill)
       svg += u.svg
       cx += u.w
     }
-    return { svg, w: cx - x0 }
+    return { svg, w: cx - x0, words }
   }
   const natural = build(fs, 0).w
   const size = natural > max ? (fs * max) / natural : fs
-  return build(size, align === "start" ? x : x - Math.min(natural, max) / (align === "middle" ? 2 : 1)).svg
+  const left = align === "start" ? x : x - Math.min(natural, max) / (align === "middle" ? 2 : 1)
+  const line = build(size, left)
+  if (line.words > 0) s.part("genre", left, y - size * 0.85, line.words, size)
+  if (d.ratings.length > 0) {
+    const from = line.words > 0 ? line.words + size * 0.6 : 0
+    s.part(s.ratingFamily, left + from, y - size * 0.85, line.w - from, size)
+  }
+  return line.svg
 }
 
 interface MarkArt { uri: string; ratio: number }
@@ -267,26 +289,29 @@ async function markItems(input: SceneInput, h: number, cap: number): Promise<Mar
 }
 
 /** Quality logos on one line, shrunk to `max`; with `wrap`, on two when one would get too small. */
-async function logoLine(input: SceneInput, x0: number, y: number, max: number, align: "start" | "middle" = "middle", wrap = false): Promise<string> {
+async function logoLine(s: Stage, x0: number, y: number, max: number, align: "start" | "middle" = "middle", wrap = false): Promise<string> {
+  const { input } = s
   const items = await markItems(input, 40, 92)
   if (wrap && items.reduce((w, i) => w + i.w + 20, 0) > max * 1.25) {
     const half = Math.ceil(items.length / 2)
-    return markLine(items.slice(0, half), x0, y - 26, max, align) + markLine(items.slice(half), x0, y + 26, max, align)
+    return markLine(s, items.slice(0, half), x0, y - 26, max, align) + markLine(s, items.slice(half), x0, y + 26, max, align)
   }
-  return markLine(items, x0, y, max, align)
+  return markLine(s, items, x0, y, max, align)
 }
 
-function markLine(items: readonly MarkItem[], x0: number, y: number, max: number, align: "start" | "middle"): string {
+function markLine(s: Stage, items: readonly MarkItem[], x0: number, y: number, max: number, align: "start" | "middle"): string {
   const gap = 20
   const total = items.reduce((w, i) => w + i.w, gap * (items.length - 1))
   const k = Math.min(1, max / Math.max(1, total))
+  if (items.length > 0) s.part("quality", align === "start" ? x0 : x0 - (total * k) / 2, y - 20 * k, total * k, 40 * k)
   let x = 0
   const svg = items.map((i) => { const part = i.draw(x, -20); x += i.w + gap; return part }).join("")
   return `<g transform="translate(${align === "start" ? x0 : x0 - (total * k) / 2} ${y}) scale(${k})">${svg}</g>`
 }
 
 /** Quality logos in the top right corner of `box`: one line, wrapping inside `max`. `drop` leaves room for a tag above. */
-async function logoRow(input: SceneInput, box: Box, max: number, drop = 0): Promise<string> {
+async function logoRow(s: Stage, box: Box, max: number, drop = 0): Promise<string> {
+  const { input } = s
   const count = markCount(input)
   if (count === 0) return ""
   const [h, cap, gap] = count <= 3 ? [46, 104, 20] : [38, 88, 18]
@@ -303,6 +328,7 @@ async function logoRow(input: SceneInput, box: Box, max: number, drop = 0): Prom
   const step = h + 14
   const [sw, sh] = [Math.max(...lines.map((l) => l.w)) + inset, lines.length * step + inset + drop]
   const right = box.x + box.w - inset
+  s.part("quality", right - (sw - inset), box.y + inset + drop, sw - inset, lines.length * step - 14)
   let svg = `<defs><filter id="lb" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="30"/></filter><clipPath id="lc"><rect x="${box.x}" y="${box.y}" width="${box.w}" height="${box.h}" rx="${box.rx}"/></clipPath></defs>` +
     `<g clip-path="url(#lc)"><rect x="${box.x + box.w - sw - 10}" y="${box.y - 40}" width="${sw + 60}" height="${sh + 40}" fill="#000" fill-opacity="0.72" filter="url(#lb)"/></g>`
   lines.forEach((line, i) => {
@@ -316,9 +342,10 @@ async function logoRow(input: SceneInput, box: Box, max: number, drop = 0): Prom
 }
 
 /** Small caption of the rank ("TODAY") with the optional trend arrow. */
-function rankLabel(d: SceneData, x: number, y: number, fs: number, fill: string, a: "start" | "middle" | "end", max: number): string {
+function rankLabel(s: Stage, d: SceneData, x: number, y: number, fs: number, fill: string, a: "start" | "middle" | "end", max: number): string {
   if (!d.rank) return ""
   const size = fitSize(d.rank.label, fs, 3, max)
+  s.ink("rank", d.rank.label, x, y, fs, { a, ls: 3, max })
   const svg = text(x, y, fs, fill, d.rank.label, { a, ls: 3, max })
   if (!d.rank.trend) return svg
   const w = width(d.rank.label, size, 3)
@@ -360,15 +387,41 @@ const inkRightMemo = createPromiseLru<number>(1024)
 
 // Wide blurred shadows are the slowest part of a scene and never depend on the
 // title. Few entries on purpose: each one is a full canvas of raw pixels.
-const fixedLayerMemo = createPromiseLru<OverlayOptions>(8)
+const fixedLayerMemo = createPromiseLru<OverlayOptions>(12)
 
 class Stage {
   private readonly layers: Promise<OverlayOptions>[] = []
   readonly k: number
   /** Painted last, over the finished (maybe grey) scene. */
   preTag = ""
+  /** Where each part was drawn, in design units: the editor's touch boxes. */
+  readonly parts: Partial<Record<BadgeGeometryFamily, BadgeGeometryBox>> = {}
   constructor(readonly input: SceneInput, readonly DW: number, readonly DH: number) {
     this.k = input.width / DW
+  }
+
+  /** Grows the box of `family` around one more thing drawn for it. */
+  part(family: BadgeGeometryFamily, x: number, y: number, w: number, h: number): void {
+    const old = this.parts[family]
+    const [left, top] = [Math.min(x, old?.left ?? x), Math.min(y, old?.top ?? y)]
+    this.parts[family] = { left, top, w: Math.max(x + w, old ? old.left + old.w : 0) - left, h: Math.max(y + h, old ? old.top + old.h : 0) - top }
+  }
+
+  /** `part` for a string placed like `text`. */
+  ink(family: BadgeGeometryFamily, str: string, x: number, y: number, fs: number, o: TextOpts = {}): void {
+    if (!str) return
+    const size = fitSize(str, fs, o.ls ?? 0, o.max)
+    const w = width(str, size, ((o.ls ?? 0) * size) / fs)
+    this.part(family, o.a === "end" ? x - w : o.a === "middle" ? x - w / 2 : x, y - size * 0.85, w, size)
+  }
+
+  get ratingFamily(): "separate" | "genre" {
+    return this.input.rows.some((r) => r.kind === "separate") ? "separate" : "genre"
+  }
+
+  /** The family of the one huge number: rank, else score, else year. A score set apart from the genre line gets its own box. */
+  bigFamily(d: SceneData): BadgeGeometryFamily {
+    return d.rank ? "rank" : d.ratings.length > 0 ? "separate" : "genre"
   }
 
   px(n: number): number {
@@ -438,7 +491,7 @@ class Stage {
   }
 
   /** Contain-fit inside a box, aligned `ax`/`ay` (0 start, 0.5 centre, 1 end). Resolves to the used box top. */
-  fit(png: Buffer | null, x: number, y: number, w: number, h: number, ax: number, ay: number): Promise<number> {
+  fit(png: Buffer | null, x: number, y: number, w: number, h: number, ax: number, ay: number, family?: BadgeGeometryFamily): Promise<number> {
     if (!png) return Promise.resolve(y + h)
     const layer = pixels(sharp(png).resize(this.px(w), this.px(h), { fit: "inside" })).then(({ data, info }) => ({
       input: data,
@@ -447,6 +500,8 @@ class Stage {
       top: Math.round(y * this.k + (this.px(h) - info.height) * ay),
     }))
     this.push(layer)
+    // The painted size, not the slot: known once the bitmap is resized, before `flatten` returns.
+    if (family) layer.then((l) => this.part(family, l.left / this.k, l.top / this.k, l.raw.width / this.k, l.raw.height / this.k), () => {})
     const usedTop = layer.then((l) => l.top / this.k)
     // Most callers ignore it; the failure still surfaces from `flatten`.
     usedTop.catch(() => {})
@@ -468,11 +523,67 @@ const ramp = (v: number, from: number, to: number) => Math.min(1, Math.max(0, (v
  * touch the transparent ground, then light coloured ones (gold, yellow, pale
  * blue) when that ground runs along most of their edges, taken together so one
  * word never mixes two inks. White letters inside a box and colours held by a
- * dark outline already read as they are.
+ * dark outline already read as they are, and so does a light plate (disc, box,
+ * rim) that carries its own lettering.
  */
 function inkForPaper(data: Buffer, w: number, h: number): void {
   inkShapes(data, w, h, false, (lum, chroma) => ramp(lum, 120, 160) * ramp(-chroma, -95, -55))
   inkShapes(data, w, h, true, (lum, chroma) => (chroma < 20 ? 0 : ramp(lum, 105, 130)))
+}
+
+/** Pixels within `radius` of transparency, where the ink found is an outline or a shadow. */
+function nearGround(data: Buffer, w: number, h: number, radius: number): Uint8Array {
+  const across = new Uint8Array(w * h)
+  const near = new Uint8Array(w * h)
+  // Two passes per axis: spread each marked pixel forwards, then backwards.
+  const spread = (out: Uint8Array, marked: (p: number) => boolean, lines: number, length: number, at: (line: number, i: number) => number) => {
+    for (let line = 0; line < lines; line++) {
+      for (let i = 0, last = -Infinity; i < length; i++) {
+        const p = at(line, i)
+        if (marked(p)) last = i
+        if (i - last <= radius) out[p] = 1
+      }
+      for (let i = length - 1, last = Infinity; i >= 0; i--) {
+        const p = at(line, i)
+        if (marked(p)) last = i
+        if (last - i <= radius) out[p] = 1
+      }
+    }
+  }
+  spread(across, (p) => data[p * 4 + 3] < 200, h, w, (y, x) => y * w + x)
+  spread(near, (p) => across[p] === 1, w, h, (x, y) => y * w + x)
+  return near
+}
+
+/**
+ * True when a light shape is the ground of other ink: solid pixels of another
+ * tone lie within both its row and its column extents, away from transparency,
+ * and amount to a fifth of the shape.
+ */
+function carriesInk(shape: Int32Array, size: number, shade: Float32Array, data: Buffer, near: Uint8Array, w: number): boolean {
+  const rows = new Map<number, [number, number]>()
+  const cols = new Map<number, [number, number]>()
+  const span = (map: Map<number, [number, number]>, key: number, value: number) => {
+    const s = map.get(key)
+    if (!s) map.set(key, [value, value])
+    else if (value < s[0]) s[0] = value
+    else if (value > s[1]) s[1] = value
+  }
+  for (let q = 0; q < size; q++) {
+    const x = shape[q] % w
+    const y = (shape[q] - x) / w
+    span(rows, y, x)
+    span(cols, x, y)
+  }
+  let carried = 0
+  for (const [y, [x0, x1]] of rows) {
+    for (let x = x0; x <= x1; x++) {
+      const p = y * w + x
+      const col = cols.get(x)
+      if (col && y >= col[0] && y <= col[1] && shade[p] === 0 && data[p * 4 + 3] >= 200 && !near[p]) carried++
+    }
+  }
+  return carried > 0.2 * size
 }
 
 /** Darkens the connected shapes picked by `pick`: each one that touches the transparent ground, or with `together` all or none by their total edge. */
@@ -487,6 +598,7 @@ function inkShapes(data: Buffer, w: number, h: number, together: boolean, pick: 
   const seen = new Uint8Array(n)
   const shape = new Int32Array(n)
   let edge = 0
+  let near: Uint8Array | null = null
   for (let start = 0; start < n; start++) {
     if (shade[start] === 0 || seen[start]) continue
     let size = 0
@@ -509,7 +621,10 @@ function inkShapes(data: Buffer, w: number, h: number, together: boolean, pick: 
       }
     }
     // Together: the shape stays picked, the total decides below.
-    if (!together && open === 0) for (let q = 0; q < size; q++) shade[shape[q]] = 0
+    if (together) continue
+    if (open === 0 || carriesInk(shape, size, shade, data, near ??= nearGround(data, w, h, Math.round(h * 0.03)), w)) {
+      for (let q = 0; q < size; q++) shade[shape[q]] = 0
+    }
   }
   if (together && edge <= 0) return
   for (let p = 0, i = 0; p < n; p++, i += 4) {
@@ -521,10 +636,33 @@ function inkShapes(data: Buffer, w: number, h: number, together: boolean, pick: 
   }
 }
 
+/**
+ * Logo on the orange bag: when most of its ink melts into orange (red, orange,
+ * mid tones) it goes to greys stretched up to white, so inner shapes survive.
+ */
+function inkForOrange(data: Buffer): void {
+  const lums: number[] = []
+  let melts = 0
+  for (let i = 0; i < data.length; i += 4) {
+    if (data[i + 3] < 128) continue
+    const lum = 0.2126 * data[i] + 0.7152 * data[i + 1] + 0.0722 * data[i + 2]
+    lums.push(lum)
+    if (lum > 45 && lum < 185) melts++
+  }
+  if (melts <= lums.length / 2) return
+  const top = Math.max(1, lums.sort((a, b) => a - b)[Math.floor(lums.length / 2)])
+  for (let i = 0; i < data.length; i += 4) {
+    const lum = 0.2126 * data[i] + 0.7152 * data[i + 1] + 0.0722 * data[i + 2]
+    data[i] = data[i + 1] = data[i + 2] = Math.min(255, Math.round((lum * 255) / top))
+  }
+}
+
+type Ground = "dark" | "paper" | "orange"
+
 /** Trimmed title logo, readable on the ground of the scene: near-black ink turns white on dark, light ink turns dark on paper. */
-async function prepareTitleLogo(png: Buffer | null, src: string | null | undefined, paper: boolean): Promise<Buffer | null> {
+async function prepareTitleLogo(png: Buffer | null, src: string | null | undefined, ground: Ground): Promise<Buffer | null> {
   if (!png) return null
-  const key = src ? `scene-logo:${paper ? "paper:" : ""}${src}` : null
+  const key = src ? `scene-logo:${ground === "dark" ? "" : `${ground}:`}${src}` : null
   const cached = key ? cacheGet<Buffer>(key) : null
   if (cached) return cached
   try {
@@ -546,8 +684,9 @@ async function prepareTitleLogo(png: Buffer | null, src: string | null | undefin
       bottom = Math.floor(p / w)
     }
     if (right < 0) return null
-    if (paper) inkForPaper(data, w, h)
+    if (ground === "paper") inkForPaper(data, w, h)
     else if (lum / alpha < 45) for (let i = 0; i < data.length; i += 4) data[i] = data[i + 1] = data[i + 2] = 255
+    else if (ground === "orange") inkForOrange(data)
     const out = await sharp(data, { raw: { width: w, height: h, channels: 4 } }).extract({ left, top, width: right - left + 1, height: bottom - top + 1 }).png({ compressionLevel: 1 }).toBuffer()
     if (key) cacheSet(key, out, ["poster-extract"], LOGO_CACHE_TTL)
     return out
@@ -563,6 +702,7 @@ async function sceneData(input: SceneInput, plateLight: boolean): Promise<SceneD
     return {
       text: r.source && !logo ? `${r.text} ${r.source.toUpperCase()}` : r.text,
       star: r.star,
+      votes: r.count,
       source: r.source,
       icon: logo ? { uri: `data:image/png;base64,${logo.png.toString("base64")}`, w: logo.w, h: logo.h } : null,
     }
@@ -597,13 +737,16 @@ const player: Scene = async (s, d, c, logo) => {
   s.art(x, y, w, h, landscape ? "subject" : "top", `<rect width="${w}" height="${h}" rx="40" fill="#fff"/>`)
   if (network) {
     s.svg(`<defs>${vShade("t", "#000", 0.5, 0)}<clipPath id="c"><rect x="${x}" y="${y}" width="${w}" height="${h}" rx="40"/></clipPath></defs><rect x="${x}" y="${y}" width="${w}" height="150" fill="url(#t)" clip-path="url(#c)"/>`)
-    s.fit(network.png, x + 28, y + 24, 170, 50, 0, 0.5)
+    s.fit(network.png, x + 28, y + 24, 170, 50, 0, 0.5, "network")
   }
-  if (landscape) s.fit(logo, ix, d.rank ? 200 : 130, iw, 190, 0, d.rank ? 0.5 : 1)
-  else s.fit(logo, ix, 790, d.rank ? 410 : iw, d.tag ? 130 : 160, 0, 0.5)
+  if (landscape) s.fit(logo, ix, d.rank ? 200 : 130, iw, 190, 0, d.rank ? 0.5 : 1, "logo")
+  else s.fit(logo, ix, 790, d.rank ? 410 : iw, d.tag ? 130 : 160, 0, 0.5, "logo")
   const share = d.ratings.length > 0 && s.input.scoreShare != null ? Math.min(1, Math.max(0, s.input.scoreShare)) : null
   const uw = Math.min(units.w, wraps ? iw : iw * 0.55)
   const us = units.w > 0 ? uw / units.w : 1
+  s.ink("genre", words, ix, bar + 66, 36, { ls: 2, max: wraps ? iw : iw - uw - 24 })
+  if (uw > 0) s.part(s.ratingFamily, wraps ? ix : ix + iw - uw, bar + (wraps ? 116 : 66) - 36 * us, uw, 36 * us * 1.2)
+  if (d.rank) s.ink("rank", `#${d.rank.n}`, landscape ? ix : ix + iw, landscape ? 160 : 890, 116, landscape ? {} : { a: "end", max: 170 })
   s.svg(
     (share === null ? "" :
       `<rect x="${ix}" y="${bar}" width="${iw}" height="10" rx="5" fill="#fff" fill-opacity="0.28"/><rect x="${ix}" y="${bar}" width="${iw * share}" height="10" rx="5" fill="${c.light}"/><circle cx="${ix + iw * share}" cy="${bar + 5}" r="15" fill="#fff"/>`) +
@@ -611,10 +754,10 @@ const player: Scene = async (s, d, c, logo) => {
     `<g transform="translate(${wraps ? ix : ix + iw - uw} ${bar + (wraps ? 116 : 66)}) scale(${us})">${units.svg}</g>` +
     (d.rank
       ? (landscape
-        ? text(ix, 160, 116, "#fff", `#${d.rank.n}`, { w: 700 }) + rankLabel(d, ix + width(`#${d.rank.n}`, 116) + 18, 158, 30, c.light, "start", 160)
-        : text(ix + iw, 890, 116, "#fff", `#${d.rank.n}`, { w: 700, a: "end", max: 170 }) + rankLabel(d, ix + iw, 934, 24, c.light, "end", 150))
+        ? text(ix, 160, 116, "#fff", `#${d.rank.n}`, { w: 700 }) + rankLabel(s, d, ix + width(`#${d.rank.n}`, 116) + 18, 158, 30, c.light, "start", 160)
+        : text(ix + iw, 890, 116, "#fff", `#${d.rank.n}`, { w: 700, a: "end", max: 170 }) + rankLabel(s, d, ix + iw, 934, 24, c.light, "end", 150))
       : tagText(s, d.tag, ix, (landscape ? 400 : bar - 26) - (s.input.pre ? 6 : 0), 30, c.light, { ls: 2, max: iw })) +
-    await logoRow(s.input, { x, y, w, h, rx: 40 }, w - 226),
+    await logoRow(s, { x, y, w, h, rx: 40 }, w - 226),
   )
 }
 
@@ -627,6 +770,7 @@ function headline(d: SceneData): { big: string; score: Rating | undefined; rest:
 
 /** The tag as text on baseline `y`; for a title not out yet, the red label of the chosen style in the same spot. */
 function tagText(s: Stage, tag: string, x: number, y: number, fs: number, fill: string, o: TextOpts): string {
+  s.ink("extra", tag, x, y, fs, o)
   if (!s.input.pre || !tag) return text(x, y, fs, fill, tag, o)
   s.preTag += preLabel(s.input.pre.style, [tag], x, y, o.a ?? "start", o.max ?? 420, s.DW)
   return ""
@@ -654,6 +798,7 @@ function tagPlate(s: Stage, tag: string, right: number, y: number, fill: string,
   if (!tag) return ""
   if (s.input.pre) return tagText(s, tag, right, y + 35, 28, ink, { a: "end", max: 460 })
   const w = Math.min(width(tag, 28, 2), 420)
+  s.part("extra", right - w - 40, y, w + 40, 50)
   return `<rect x="${right - w - 40}" y="${y}" width="${w + 40}" height="50" fill="${fill}"/>${text(right - 20, y + 35, 28, ink, tag, { a: "end", ls: 2, max: 420 })}`
 }
 
@@ -667,8 +812,8 @@ async function artChrome(s: Stage, d: SceneData, box: Box, networkX = box.x + 26
   const { network } = s.input
   const { x, y, w } = box
   s.svg((network ? `<defs>${vShade("t", "#000", 0.5, 0)}</defs><rect x="${x}" y="${y}" width="${w}" height="140" fill="url(#t)"/>` : "") +
-    await logoRow(s.input, box, w - (networkX - x) - 200, d.tag ? 66 : 0) + tagPlate(s, d.tag, x + w - 24, y + 24, PAPER_INK, "#F5EEDF"))
-  if (network) s.fit(network.png, networkX, y + 24, 170, 50, 0, 0.5)
+    await logoRow(s, box, w - (networkX - x) - 200, d.tag ? 66 : 0) + tagPlate(s, d.tag, x + w - 24, y + 24, PAPER_INK, "#F5EEDF"))
+  if (network) s.fit(network.png, networkX, y + 24, 170, 50, 0, 0.5, "network")
 }
 
 /** Newspaper front page: the title as masthead, photo and headline number below. */
@@ -681,26 +826,30 @@ const museo: Scene = async (s, d, _c, logo) => {
   const [r1, r2] = landscape ? [132, 184] : [180, 242]
   s.svg(`${PAPER}<rect width="100%" height="100%" fill="url(#p)"/>${rule(r1)}${rule(r1 + 7)}${rule(r2)}` +
     text(L + 2, r2 - 14, 32, PAPER_INK, rest.genre, { ls: 1.5, max: (R - L) * 0.7 }) + text(R - 2, r2 - 14, 32, PAPER_INK, rest.year, { w: 400, a: "end" }))
-  if (landscape) s.fit(logo, 220, 20, 728, 98, 0.5, 0.5)
-  else s.fit(logo, 60, 28, 640, 134, 0.5, 0.5)
+  s.ink("genre", rest.genre, L + 2, r2 - 14, 32, { ls: 1.5, max: (R - L) * 0.7 })
+  s.ink("genre", rest.year, R - 2, r2 - 14, 32, { a: "end" })
+  if (landscape) s.fit(logo, 220, 20, 728, 98, 0.5, 0.5, "logo")
+  else s.fit(logo, 60, 28, 640, 134, 0.5, 0.5, "logo")
   s.art(x, y, w, h, landscape ? "subject" : "top")
   await artChrome(s, d, { x, y, w, h, rx: 0 })
   if (landscape) {
     const [ix, iw] = [846, 282]
-    const scores = ratingBlock(rest.ratings, iw, 38, PAPER_INK, RUST)
+    const scores = ratingBlock(s, rest.ratings, iw, 38, PAPER_INK, RUST)
+    s.ink(s.bigFamily(d), big, ix - 4, 384, d.rank ? 220 : 180, { ls: -3, max: iw - 34 })
     s.svg(`<path d="M824 ${y}V${y + h}" stroke="${PAPER_INK}" stroke-width="2"/>` +
       text(ix - 4, 384, d.rank ? 220 : 180, PAPER_INK, big, { w: 700, ls: -3, max: iw - 34 }) + rule(416, ix) +
-      rankLabel(d, ix, 474, 40, PAPER_INK, "start", iw - 50) + (score ? sourceMark(score, ix, 486, RUST) : "") +
+      rankLabel(s, d, ix, 474, 40, PAPER_INK, "start", iw - 50) + (score ? sourceMark(score, ix, 486, RUST) : "") +
       scores.draw(ix, scores.lines > 1 ? 556 : 580))
     return
   }
+  s.ink(s.bigFamily(d), big, L - 4, 1100, 182, { ls: -3, max: 330 })
   const number = text(L - 4, 1100, 182, PAPER_INK, big, { w: 700, ls: -3, max: 330 })
   const ix = (await s.inkRight(`p${big}`, number, 1140)) + 54
-  const scores = ratingBlock(rest.ratings, R - ix, 40, PAPER_INK, RUST)
+  const scores = ratingBlock(s, rest.ratings, R - ix, 40, PAPER_INK, RUST)
   const side = !!d.rank || rest.ratings.length > 0 || !!score
   s.svg(rule(938) + number +
     (side ? `<path d="M${ix - 28} 962V1106" stroke="${PAPER_INK}" stroke-width="2"/>` : "") +
-    rankLabel(d, ix, 1000, 40, PAPER_INK, "start", R - ix - 50) + (score ? sourceMark(score, ix, rest.ratings.length > 0 ? 1010 : 1058, RUST) : "") +
+    rankLabel(s, d, ix, 1000, 40, PAPER_INK, "start", R - ix - 50) + (score ? sourceMark(score, ix, rest.ratings.length > 0 ? 1010 : 1058, RUST) : "") +
     scores.draw(ix, scores.lines > 1 ? 1054 : 1078))
 }
 
@@ -729,15 +878,16 @@ const francobollo: Scene = async (s, d, c, logo) => {
   s.svg(`<defs><radialGradient id="n" cx="0" cy="0" r="1"><stop offset="0" stop-color="#000" stop-opacity="0.8"/><stop offset="0.5" stop-color="#000" stop-opacity="0.55"/><stop offset="1" stop-color="#000" stop-opacity="0"/></radialGradient>${vShade("v", "#000", 0, 0.65)}</defs><rect x="${x}" y="${y}" width="440" height="350" fill="url(#n)"/>` +
     (network ? `<rect x="${x}" y="${y + h - 130}" width="${w}" height="130" fill="url(#v)"/>` : "") +
     `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="none" stroke="${c.rich}" stroke-width="3"/>`)
-  if (network) s.fit(network.png, x + 24, y + h - 70, 170, 50, 0, 0.5)
+  if (network) s.fit(network.png, x + 24, y + h - 70, 170, 50, 0, 0.5, "network")
   const wraps = metaWraps(rest, 34, landscape ? 540 : w)
-  if (landscape) s.fit(logo, x + 2, 510, 470, 88, 0, 0.5)
-  else s.fit(logo, 120, 884, 520, wraps ? 88 : 112, 0.5, 0.5)
+  if (landscape) s.fit(logo, x + 2, 510, 470, 88, 0, 0.5, "logo")
+  else s.fit(logo, 120, 884, 520, wraps ? 88 : 112, 0.5, 0.5, "logo")
+  s.ink(s.bigFamily(d), big, x + 24, nyb, nf, { ls: -2, max: 220 })
   s.svg(
-    (landscape ? metaLine(rest, x + w, wraps ? 592 : 568, 34, PAPER_INK, PAPER_SOFT, 540, "end", RUST) : metaLine(rest, DW / 2, wraps ? 1070 : 1058, 34, PAPER_INK, PAPER_SOFT, w, "middle", RUST)) +
-    await logoRow(s.input, { x, y, w, h, rx: 0 }, w - 310, d.tag ? 66 : 0) +
+    (landscape ? metaLine(s, rest, x + w, wraps ? 592 : 568, 34, PAPER_INK, PAPER_SOFT, 540, "end", RUST) : metaLine(s, rest, DW / 2, wraps ? 1070 : 1058, 34, PAPER_INK, PAPER_SOFT, w, "middle", RUST)) +
+    await logoRow(s, { x, y, w, h, rx: 0 }, w - 310, d.tag ? 66 : 0) +
     text(x + 24, nyb, nf, "#fff", big, { w: 700, ls: -2, max: 220 }) +
-    rankLabel(d, x + 28, nyb + 44, 30, "#fff", "start", 170) + (score ? sourceMark(await markOn(score, false), x + 26, nyb + 66, GOLD) : "") +
+    rankLabel(s, d, x + 28, nyb + 44, 30, "#fff", "start", 170) + (score ? sourceMark(await markOn(score, false), x + 26, nyb + 66, GOLD) : "") +
     tagPlate(s, d.tag, x + w - 24, y + 24, PAPER_INK, "#F5EEDF"),
   )
 }
@@ -771,23 +921,25 @@ const strappo: Scene = async (s, d, _c, logo) => {
   s.svg(`${PAPER}<path d="${shape(edge)}" fill="url(#p)"/>`)
   if (landscape) {
     const [ix, iw] = [46, 330]
-    const scores = ratingBlock(rest.ratings, iw, 38, PAPER_INK, RUST)
+    const scores = ratingBlock(s, rest.ratings, iw, 38, PAPER_INK, RUST)
     const by = rest.ratings.length === 0 ? 600 : scores.lines > 1 ? 512 : 548
-    s.fit(logo, ix, 322, iw, 140, 0, 0.5)
+    s.fit(logo, ix, 322, iw, 140, 0, 0.5, "logo")
+    s.ink(s.bigFamily(d), big, ix - 4, 218, d.rank ? 214 : 176, { ls: -4, max: iw - 50 })
     s.svg(text(ix - 4, 218, d.rank ? 214 : 176, PAPER_INK, big, { w: 700, ls: -4, max: iw - 50 }) +
-      rankLabel(d, ix, 270, 34, PAPER_INK, "start", 250) + (score ? sourceMark(score, ix, 290, RUST) : "") +
-      metaLine({ ...rest, ratings: [] }, ix, by, 34, PAPER_INK, PAPER_SOFT, iw) + scores.draw(ix, by + 56))
+      rankLabel(s, d, ix, 270, 34, PAPER_INK, "start", 250) + (score ? sourceMark(score, ix, 290, RUST) : "") +
+      metaLine(s, { ...rest, ratings: [] }, ix, by, 34, PAPER_INK, PAPER_SOFT, iw) + scores.draw(ix, by + 56))
     return
   }
+  s.ink(s.bigFamily(d), big, 36, 1068, d.rank ? 206 : 168, { ls: -4, max: 270 })
   const number = text(36, 1068, d.rank ? 206 : 168, PAPER_INK, big, { w: 700, ls: -4, max: 270 })
   const caption = d.rank ? Math.min(150, width(d.rank.label, 30, 3)) + (d.rank.trend ? 34 : 0) : 0
   const ix = Math.max((await s.inkRight(`s${big}`, number, 1140)) + 34, 42 + caption + 30)
   const iw = DW - 40 - ix
-  const scores = ratingBlock(rest.ratings, iw, 38, PAPER_INK, RUST)
+  const scores = ratingBlock(s, rest.ratings, iw, 38, PAPER_INK, RUST)
   const by = rest.ratings.length === 0 ? 1100 : scores.lines > 1 ? 1018 : 1050
-  s.fit(logo, ix, 872, iw, by - 48 - 872, 0, 0.5)
-  s.svg(number + rankLabel(d, 42, 1110, 30, PAPER_INK, "start", 150) + (score ? sourceMark(score, 42, 1124, RUST) : "") +
-    metaLine({ ...rest, ratings: [] }, ix, by, 36, PAPER_INK, PAPER_SOFT, iw) + scores.draw(ix, by + 52))
+  s.fit(logo, ix, 872, iw, by - 48 - 872, 0, 0.5, "logo")
+  s.svg(number + rankLabel(s, d, 42, 1110, 30, PAPER_INK, "start", 150) + (score ? sourceMark(score, 42, 1124, RUST) : "") +
+    metaLine(s, { ...rest, ratings: [] }, ix, by, 36, PAPER_INK, PAPER_SOFT, iw) + scores.draw(ix, by + 52))
 }
 
 /** Picture disc: the artwork is the label of a record, rank or score its price sticker. */
@@ -805,32 +957,32 @@ const vinile: Scene = async (s, d, c, logo) => {
   s.art(cx - ar, cy - ar, ar * 2, ar * 2, landscape ? "subject" : "top", `<circle cx="${ar}" cy="${ar}" r="${ar}" fill="#fff"/>`)
   const [sx, sy, sr] = landscape ? [560, 540, 78] : [630, 672, 88]
   const mark = score ? await markOn(score, true) : null
-  const markW = mark?.icon && !mark.star ? (Math.min(48, (110 * mark.icon.h) / mark.icon.w) * mark.icon.w) / mark.icon.h : 56
+  if (big) s.part(s.bigFamily(d), sx - sr, sy - sr, sr * 2, sr * 2)
   const sticker = big
     ? `<g transform="rotate(-8 ${sx} ${sy})"><circle cx="${sx}" cy="${sy + 5}" r="${sr + 2}" fill="#000" fill-opacity="0.35"/><circle cx="${sx}" cy="${sy}" r="${sr}" fill="#F6D67A"/>` +
       text(sx, sy + sr * 0.24, sr * (d.rank ? 1.08 : 0.84), INK, big, { w: 700, a: "middle", max: sr * 1.55 }) +
-      rankLabel({ ...d, rank: d.rank && { ...d.rank, trend: null } }, sx, sy + sr * 0.62, sr * 0.29, INK, "middle", sr * 1.35) +
-      (mark ? `<g transform="translate(${sx - markW * 0.3} ${sy + sr * 0.72}) scale(0.6)">${sourceMark(mark, 0, 0, INK)}</g>` : "") + `</g>`
+      rankLabel(s, { ...d, rank: d.rank && { ...d.rank, trend: null } }, sx, sy + sr * 0.62, sr * 0.29, INK, "middle", sr * 1.35) +
+      (mark ? smallMark(mark, sx, sy + sr * 0.72) : "") + `</g>`
     : ""
   if (landscape) {
     const [ix, iw] = [700, 420]
-    const scores = ratingBlock(rest.ratings, iw, 42, "#fff", GOLD)
-    if (network) s.fit(network.png, ix, 48, 190, 56, 0, 0.5)
-    s.fit(logo, ix, 150, iw, 200, 0, 0.5)
+    const scores = ratingBlock(s, rest.ratings, iw, 42, "#fff", GOLD)
+    if (network) s.fit(network.png, ix, 48, 190, 56, 0, 0.5, "network")
+    s.fit(logo, ix, 150, iw, 200, 0, 0.5, "logo")
     const by = rest.ratings.length === 0 ? 540 : 500
     s.svg(sticker + tagText(s, d.tag, ix, s.input.pre ? 150 : 134, 30, c.light, { ls: 2, max: iw }) +
-      (markCount(s.input) > 0 ? await logoLine(s.input, ix, 408, iw, "start", true) : "") +
-      metaLine({ ...rest, ratings: [] }, ix, by, 38, "#fff", c.light, iw) + scores.draw(ix, by + 62))
+      (markCount(s.input) > 0 ? await logoLine(s, ix, 408, iw, "start", true) : "") +
+      metaLine(s, { ...rest, ratings: [] }, ix, by, 38, "#fff", c.light, iw) + scores.draw(ix, by + 62))
     return
   }
   const marks = markCount(s.input) > 0
   // Up to seven logos always hold on one line; more take two and need the room.
   const marksY = markCount(s.input) > 7 ? 948 : 984
-  if (network) s.fit(network.png, 26, 24, 136, 44, 0, 0)
-  s.fit(logo, 70, d.tag ? 830 : 790, DW - 140, (marks ? (marksY < 984 ? 886 : 926) : 985) - (d.tag ? 830 : 790), 0.5, 0.5)
+  if (network) s.fit(network.png, 26, 24, 136, 44, 0, 0, "network")
+  s.fit(logo, 70, d.tag ? 830 : 790, DW - 140, (marks ? (marksY < 984 ? 886 : 926) : 985) - (d.tag ? 830 : 790), 0.5, 0.5, "logo")
   s.svg(sticker + tagText(s, d.tag, DW / 2, 806, 30, c.light, { a: "middle", ls: 2, max: 460 }) +
-    (marks ? await logoLine(s.input, DW / 2, marksY, DW - 120, "middle", true) : "") +
-    metaLine(rest, DW / 2, metaWraps(rest, 38, DW - 100) ? 1100 : 1080, 38, "#fff", c.light, DW - 100, "middle"))
+    (marks ? await logoLine(s, DW / 2, marksY, DW - 120, "middle", true) : "") +
+    metaLine(s, rest, DW / 2, metaWraps(rest, 38, DW - 100) ? 1100 : 1080, 38, "#fff", c.light, DW - 100, "middle"))
 }
 
 /** One artwork split over three staggered panels. */
@@ -856,13 +1008,14 @@ const trittico: Scene = async (s, d, c, logo) => {
   s.svg(`<defs><linearGradient id="v" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${c.dark}" stop-opacity="0"/><stop offset="0.7" stop-color="${c.dark}"/></linearGradient>${vShade("t", "#000", 0.5, 0)}</defs><rect y="${fade}" width="100%" height="${DH - fade}" fill="url(#v)"/>` +
     (d.rank ? `<rect x="${g}" y="${spans[0][0]}" width="${pw}" height="170" rx="18" fill="url(#t)"/>` : "") +
     (network ? `<rect x="${g * 2 + pw}" y="${spans[1][0]}" width="${pw}" height="140" rx="18" fill="url(#t)"/>` : ""))
-  if (network) s.fit(network.png, g * 2 + pw + (pw - 160) / 2, spans[1][0] + 20, 160, 48, 0.5, 0.5)
+  if (network) s.fit(network.png, g * 2 + pw + (pw - 160) / 2, spans[1][0] + 20, 160, 48, 0.5, 0.5, "network")
   const base = landscape ? 566 : 1030
-  const logoTop = await s.fit(logo, (DW - 600) / 2, base - 170, 600, metaWraps(d, 40, DW - 60) ? 122 : 170, 0.5, 1)
+  const logoTop = await s.fit(logo, (DW - 600) / 2, base - 170, 600, metaWraps(d, 40, DW - 60) ? 122 : 170, 0.5, 1, "logo")
+  if (d.rank) s.ink("rank", d.rank.n, g + 22, spans[0][0] + 118, 110, { max: pw - 44 })
   s.svg(
-    (d.rank ? text(g + 22, spans[0][0] + 118, 110, "#fff", d.rank.n, { w: 700, max: pw - 44 }) + rankLabel(d, g + 24, spans[0][0] + 156, 24, "#fff", "start", pw - 70) : tagText(s, d.tag, DW / 2, logoTop - 20, 30, c.light, { a: "middle", ls: 2, max: DW - 120 })) +
-    metaLine(d, DW / 2, landscape ? 622 : 1098, 40, "#fff", c.light, DW - 60, "middle") +
-    await logoRow(s.input, { x: g + 2 * (pw + g), y: spans[2][0], w: pw, h: spans[2][1], rx: 18 }, pw - 36),
+    (d.rank ? text(g + 22, spans[0][0] + 118, 110, "#fff", d.rank.n, { w: 700, max: pw - 44 }) + rankLabel(s, d, g + 24, spans[0][0] + 156, 24, "#fff", "start", pw - 70) : tagText(s, d.tag, DW / 2, logoTop - 20, 30, c.light, { a: "middle", ls: 2, max: DW - 120 })) +
+    metaLine(s, d, DW / 2, landscape ? 622 : 1098, 40, "#fff", c.light, DW - 60, "middle") +
+    await logoRow(s, { x: g + 2 * (pw + g), y: spans[2][0], w: pw, h: spans[2][1], rx: 18 }, pw - 36),
   )
 }
 
@@ -878,21 +1031,23 @@ const arco: Scene = async (s, d, c, logo) => {
   const marks = markCount(s.input) > 0
   if (network || marks) {
     const sh = network && marks ? 230 : 170
-    s.svg(`<defs>${vShade("v", "#000", 0, 0.75)}</defs><rect x="${x}" y="${y + h - sh}" width="${w}" height="${sh}" fill="url(#v)"/>${await logoLine(s.input, x + w / 2, y + h - 46, w - 48)}`)
+    s.svg(`<defs>${vShade("v", "#000", 0, 0.75)}</defs><rect x="${x}" y="${y + h - sh}" width="${w}" height="${sh}" fill="url(#v)"/>${await logoLine(s, x + w / 2, y + h - 46, w - 48)}`)
   }
-  if (network) s.fit(network.png, x + (w - 170) / 2, y + h - (marks ? 138 : 76), 170, 50, 0.5, 0.5)
+  if (network) s.fit(network.png, x + (w - 170) / 2, y + h - (marks ? 138 : 76), 170, 50, 0.5, 0.5, "network")
   if (landscape) {
-    s.fit(logo, 56, 200, 470, 210, 0, 0.5)
+    s.fit(logo, 56, 200, 470, 210, 0, 0.5, "logo")
+    if (d.rank) s.ink("rank", d.rank.n, 54, 152, 116)
     s.svg(
-      metaLine(d, 56, metaWraps(d, 38, 470) ? 528 : 480, 38, "#fff", c.light, 470) +
-      (d.rank ? text(54, 152, 116, "#fff", d.rank.n, { w: 700 }) + rankLabel(d, 54 + width(d.rank.n, 116) + 18, 150, 28, "#fff", "start", 200) : tagText(s, d.tag, 56, 110, 30, "#fff", { ls: 2, max: 440 })),
+      metaLine(s, d, 56, metaWraps(d, 38, 470) ? 528 : 480, 38, "#fff", c.light, 470) +
+      (d.rank ? text(54, 152, 116, "#fff", d.rank.n, { w: 700 }) + rankLabel(s, d, 54 + width(d.rank.n, 116) + 18, 150, 28, "#fff", "start", 200) : tagText(s, d.tag, 56, 110, 30, "#fff", { ls: 2, max: 440 })),
     )
     return
   }
-  s.fit(logo, (DW - 500) / 2, 884, 500, metaWraps(d, 38, DW - 80) ? 108 : 146, 0.5, 0.5)
+  s.fit(logo, (DW - 500) / 2, 884, 500, metaWraps(d, 38, DW - 80) ? 108 : 146, 0.5, 0.5, "logo")
+  if (d.rank) s.ink("rank", d.rank.n, 36, 132, 104, { max: 130 })
   s.svg(
-    metaLine(d, DW / 2, 1094, 38, "#fff", c.light, DW - 80, "middle") +
-    (d.rank ? text(36, 132, 104, "#fff", d.rank.n, { w: 700, max: 130 }) + rankLabel(d, 38, 166, 22, "#fff", "start", 110) : cornerTag(s, d.tag, 36, 62, "#fff")),
+    metaLine(s, d, DW / 2, 1094, 38, "#fff", c.light, DW - 80, "middle") +
+    (d.rank ? text(36, 132, 104, "#fff", d.rank.n, { w: 700, max: 130 }) + rankLabel(s, d, 38, 166, 22, "#fff", "start", 110) : cornerTag(s, d.tag, 36, 62, "#fff")),
   )
 }
 
@@ -900,6 +1055,7 @@ const arco: Scene = async (s, d, c, logo) => {
 function cornerTag(s: Stage, tag: string, x: number, y: number, fill: string): string {
   const words = tag.split(/\s+/).filter(Boolean)
   const lines = words.length <= 3 ? words : [words.slice(0, 2).join(" "), words.slice(2).join(" ")]
+  lines.forEach((l, i) => s.ink("extra", l, x, y + i * 32, 26, { ls: 1.5, max: 175 - i * 28 }))
   if (s.input.pre && tag) {
     s.preTag += preLabel(s.input.pre.style, lines, x - 12, y, "start", 190, s.DW)
     return ""
@@ -909,10 +1065,19 @@ function cornerTag(s: Stage, tag: string, x: number, y: number, fill: string): s
 
 /** Star or source logo that turns the big Manifesto number into a score, standing on `bottom`. */
 function sourceMark(r: Rating, x: number, bottom: number, ink: string): string {
-  if (r.star) return star(x + 28, bottom - 25, 30, ink)
-  if (!r.icon) return ""
+  // Sotto il numero grande il conteggio sta accanto al marchio della fonte.
+  const votes = (markW: number) => (r.votes ? text(x + markW + 12, bottom - 10, 34, ink, r.votes, { op: 0.7 }) : "")
+  if (r.star) return star(x + 28, bottom - 25, 30, ink) + votes(58)
+  if (!r.icon) return votes(-12)
   const h = Math.min(48, (110 * r.icon.h) / r.icon.w)
-  return `<image x="${x}" y="${bottom - h}" width="${(h * r.icon.w) / r.icon.h}" height="${h}" href="${r.icon.uri}"/>`
+  const w = (h * r.icon.w) / r.icon.h
+  return `<image x="${x}" y="${bottom - h}" width="${w}" height="${h}" href="${r.icon.uri}"/>` + votes(w)
+}
+
+/** The same mark at sticker size, centred on `cx`. */
+function smallMark(r: Rating, cx: number, bottom: number): string {
+  const w = r.icon && !r.star ? (Math.min(48, (110 * r.icon.h) / r.icon.w) * r.icon.w) / r.icon.h : 56
+  return `<g transform="translate(${cx - w * 0.3} ${bottom}) scale(0.6)">${sourceMark(r, 0, 0, INK)}</g>`
 }
 
 /** Swiss poster: one huge number, "#8" on a black band for a chart, the score with its source on a light one. */
@@ -927,31 +1092,34 @@ const manifesto: Scene = async (s, d, c, logo) => {
   s.svg(`<rect width="100%" height="100%" fill="${paper}"/>`)
   s.art(x, y, w, h, landscape ? "subject" : "top")
   s.svg(`<defs>${vShade("v", "#000", 0, 0.85)}${vShade("t", "#000", 0.5, 0)}</defs><rect x="${x}" y="${DH - 400}" width="${w}" height="400" fill="url(#v)"/>${network ? `<rect x="${x}" y="${y}" width="${w}" height="140" fill="url(#t)"/>` : ""}`)
-  if (network) s.fit(network.png, x + 26, y + 24, 170, 50, 0, 0.5)
-  s.fit(logo, x + (w - 520) / 2, DH - 248, 520, 200, 0.5, 1)
+  if (network) s.fit(network.png, x + 26, y + 24, 170, 50, 0, 0.5, "network")
+  s.fit(logo, x + (w - 520) / 2, DH - 248, 520, 200, 0.5, 1, "logo")
   const lines: string[] = []
   const colX = landscape ? 40 : DW - 40
   const a = landscape ? "start" as const : "end" as const
   const max = landscape ? 320 : 300
-  const scores = ratingBlock(rest.ratings, max, 38, ink, ink)
+  const scores = ratingBlock(s, rest.ratings, max, 38, ink, ink)
   // Two lines of scores sit tighter, so the column still ends above the caption.
   const tight = !landscape && scores.lines > 1
   let ly = landscape ? (d.rank || score ? 404 : 370) : tight ? 80 : 92
   const push = (svg: string, step: number) => { lines.push(svg); ly += step }
+  s.ink("genre", rest.genre, colX, ly, 44, { a, ls: 1, max })
   if (rest.genre) push(text(colX, ly, 44, ink, rest.genre, { a, w: 700, ls: 1, max }), tight ? 44 : 48)
+  s.ink("genre", rest.year, colX, ly, 40, { a, ls: 1, max })
   if (rest.year) push(text(colX, ly, 40, ink, rest.year, { a, w: 400, ls: 1, max }), tight ? 45 : 50)
   if (rest.ratings.length > 0) push(scores.draw(colX, ly, a), 0)
   // Beside the number, on its baseline: tells a chart position from a score.
   const number = text(32, 268, 262, ink, big, { w: 700, ls: -6, max: landscape ? 330 : 390 })
   const labelX = landscape ? 40 : (await s.inkRight(big, number, 340)) + 16
+  s.ink(s.bigFamily(d), big, 32, 268, 262, { ls: -6, max: landscape ? 330 : 390 })
   const labelEnd = DW - 40 - (d.rank?.trend ? 44 : 0)
   s.svg(
     `<path d="M40 28H${landscape ? 360 : DW - 40}" stroke="${ink}" stroke-width="8"/>` +
     number +
-    (landscape ? rankLabel(d, 40, 322, 40, ink, "start", 260) : rankLabel(d, labelX, 268, 40, ink, "start", Math.max(60, labelEnd - labelX))) +
+    (landscape ? rankLabel(s, d, 40, 322, 40, ink, "start", 260) : rankLabel(s, d, labelX, 268, 40, ink, "start", Math.max(60, labelEnd - labelX))) +
     (score ? sourceMark(score, labelX, landscape ? 334 : 268, ink) : "") +
     lines.join("") +
-    await logoRow(s.input, { x, y, w, h, rx: 0 }, w - 226, d.tag ? 66 : 0) +
+    await logoRow(s, { x, y, w, h, rx: 0 }, w - 226, d.tag ? 66 : 0) +
     tagPlate(s, d.tag, DW - 24, y + 24, ink, paper),
   )
 }
@@ -968,15 +1136,18 @@ const pellicola: Scene = async (s, d, _c, logo) => {
   const [x, y, w, h] = landscape ? [36, 64, 760, 529] : [66, 88, 628, 846]
   s.art(x, y, w, h, "centre", `<rect width="${w}" height="${h}" rx="14" fill="#fff"/>`)
   s.svg(`<defs>${vShade("v", "#000", 0, 0.85)}${vShade("t", "#000", 0.5, 0)}<clipPath id="c"><rect x="${x}" y="${y}" width="${w}" height="${h}" rx="14"/></clipPath></defs><g clip-path="url(#c)"><rect x="${x}" y="${y + h - 360}" width="${w}" height="360" fill="url(#v)"/>${network ? `<rect x="${x}" y="${y}" width="${w}" height="140" fill="url(#t)"/>` : ""}</g>`)
-  if (network) s.fit(network.png, x + 26, y + 24, 170, 50, 0, 0.5)
-  s.fit(logo, x + (w - 480) / 2, y + h - 230, 480, 190, 0.5, 1)
+  if (network) s.fit(network.png, x + 26, y + 24, 170, 50, 0, 0.5, "network")
+  s.fit(logo, x + (w - 480) / 2, y + h - 230, 480, 190, 0.5, 1, "logo")
   const units = ratingUnits(d.ratings, 0, 0, 38, amber, amber)
-  const marks = await logoRow(s.input, { x, y, w, h, rx: 14 }, w - 226)
+  const marks = await logoRow(s, { x, y, w, h, rx: 14 }, w - 226)
   if (landscape) {
     const [ix, iw] = [836, 296]
-    const scores = ratingBlock(d.ratings, iw, 38, amber, amber)
+    const scores = ratingBlock(s, d.ratings, iw, 38, amber, amber)
+    if (d.rank) s.ink("rank", d.rank.n, ix, 220, 150, { max: iw })
+    s.ink("genre", d.genre, ix, 400, 46, { ls: 4, max: iw })
+    s.ink("genre", d.year, ix, 454, 36, { ls: 2 })
     s.svg(
-      (d.rank ? text(ix, 220, 150, "#fff", d.rank.n, { w: 700, max: iw }) + rankLabel(d, ix, 264, 30, amber, "start", iw - 40) : tagText(s, d.tag, ix, 130, 32, amber, { ls: 2, max: iw })) +
+      (d.rank ? text(ix, 220, 150, "#fff", d.rank.n, { w: 700, max: iw }) + rankLabel(s, d, ix, 264, 30, amber, "start", iw - 40) : tagText(s, d.tag, ix, 130, 32, amber, { ls: 2, max: iw })) +
       text(ix, 400, 46, "#fff", d.genre, { ls: 4, max: iw }) +
       text(ix, 454, 36, amber, d.year, { w: 400, ls: 2 }) +
       scores.draw(ix, 512) +
@@ -988,31 +1159,85 @@ const pellicola: Scene = async (s, d, _c, logo) => {
   const yearW = d.year ? width(d.year, 38) + 28 : 0
   const total = units.w + yearW
   const k = Math.min(1, (w - 20) / Math.max(1, total))
+  if (d.rank) s.ink("rank", head, x + 4, 62, 38, { ls: 2 })
+  s.ink("genre", d.genre, DW / 2, 1018, 54, { a: "middle", ls: 6, max: w })
+  if (units.w > 0) s.part(s.ratingFamily, DW / 2 - (total * k) / 2, 1090 - 38 * k, units.w * k, 38 * k * 1.2)
+  if (d.year) s.ink("genre", d.year, DW / 2 - (total * k) / 2 + (units.w > 0 ? units.w + 28 : 0) * k, 1090, 38 * k)
   s.svg(
-    (d.rank ? text(x + 4, 62, 38, amber, head, { ls: 2 }) + rankLabel(d, x + 4 + width(head, 38, 2) + 16, 62, 26, amber, "start", 220) : tagText(s, d.tag, x + 4, 62, 32, amber, { ls: 2, max: 400 })) +
+    (d.rank ? text(x + 4, 62, 38, amber, head, { ls: 2 }) + rankLabel(s, d, x + 4 + width(head, 38, 2) + 16, 62, 26, amber, "start", 220) : tagText(s, d.tag, x + 4, 62, 32, amber, { ls: 2, max: 400 })) +
     marks +
     text(DW / 2, 1018, 54, "#fff", d.genre, { a: "middle", ls: 6, max: w }) +
     `<g transform="translate(${DW / 2 - (total * k) / 2} 1090) scale(${k})">${units.svg}${d.year ? text(units.w > 0 ? units.w + 28 : 0, 0, 38, amber, d.year, { w: 400 }) : ""}</g>`,
   )
 }
 
-const SCENES: Record<SceneLayout, Scene> = { player, museo, trittico, arco, manifesto, pellicola, francobollo, strappo, vinile }
+/** Rank (or score with its source) printed on a hanging price tag. */
+async function onTag(s: Stage, d: SceneData, t: TagPlace, fill: string): Promise<string> {
+  const { big, score } = headline(d)
+  if (big) s.part(s.bigFamily(d), t.x - 50 * t.scale, t.y + 40 * t.scale, 100 * t.scale, 130 * t.scale)
+  const words = d.rank?.label.split(/\s+/) ?? []
+  const cut = Math.ceil(words.length / 2)
+  // "THIS WEEK" and longer would be unreadable on one line.
+  const label = d.rank && fitSize(d.rank.label, 24, 3, 88) < 16 && words.length > 1 ? [words.slice(0, cut).join(" "), words.slice(cut).join(" ")] : [d.rank?.label ?? ""]
+  return `<g transform="translate(${t.x} ${t.y}) rotate(${t.rotate}) scale(${t.scale})">` +
+    text(0, label.length > 1 ? 114 : 122, label.length > 1 ? 76 : 84, fill, big, { w: 700, a: "middle", max: 88 }) +
+    (label.length > 1 ? label.map((l, i) => text(0, 142 + i * 22, 20, INK, l, { a: "middle", ls: 1, max: 92 })).join("") : text(0, 156, 24, INK, label[0], { a: "middle", ls: 3, max: 88 })) +
+    (score ? smallMark(await markOn(score, true), 0, 160) : "") + `</g>`
+}
+
+/** Halloween: the artwork over an open bag of sweets. */
+const halloween: Scene = async (s, d, _c, logo) => {
+  const { landscape } = s.input
+  const side = landscape ? "landscape" : "portrait"
+  const { rest } = headline(d)
+  const [w, h] = landscape ? [740, 657] : [760, 885]
+  s.art(0, 0, w, h, landscape ? "subject" : "top")
+  await artChrome(s, d, { x: 0, y: 0, w: landscape ? 715 : w, h, rx: 0 })
+  s.fixedSvg(SWEETS_BAG[side])
+  const [x, max] = landscape ? [942, 340] : [44, 510]
+  const wraps = metaWraps(rest, 38, max)
+  if (landscape) s.fit(logo, 777, 52, 330, 190, 0.5, 0.5, "logo")
+  else s.fit(logo, 44, 910, 430, wraps ? 92 : 126, 0, 0.5, "logo")
+  s.svg(metaLine(s, rest, x, landscape ? (wraps ? 354 : 318) : 1100, 38, "#fff", "#ffe6b8", max, landscape ? "middle" : "start", "#fff2a8") + await onTag(s, d, SWEETS_TAG[side], "#e05a10"))
+}
+
+/** Christmas: the artwork wrapped as a parcel, kraft paper and twine. */
+const christmas: Scene = async (s, d, _c, logo) => {
+  const { landscape } = s.input
+  const side = landscape ? "landscape" : "portrait"
+  const { rest } = headline(d)
+  const [w, h] = landscape ? [700, 657] : [760, 850]
+  s.fixedSvg(PARCEL_PAPER[side])
+  s.art(0, 0, w, h, landscape ? "subject" : "top")
+  // Left of the vertical twine, which then covers the edge of the shade.
+  await artChrome(s, d, { x: 0, y: 0, w: landscape ? 690 : 610, h, rx: 0 })
+  s.fixedSvg(PARCEL_TWINE[side])
+  const [x, max] = landscape ? [945, 380] : [42, 500]
+  const wraps = metaWraps(rest, 38, max)
+  if (landscape) s.fit(logo, 770, 46, 350, 190, 0.5, 0.5, "logo")
+  else s.fit(logo, 40, 904, 480, wraps ? 98 : 132, 0, 0.5, "logo")
+  s.svg(metaLine(s, rest, x, landscape ? (wraps ? 346 : 306) : 1098, 38, "#2c1a0b", "#6d4520", max, landscape ? "middle" : "start", "#b01f2b") + await onTag(s, d, PARCEL_TAG[side], "#b01f2b"))
+}
+
+const SCENES: Record<SceneInput["layout"], Scene> = { player, museo, trittico, arco, manifesto, pellicola, francobollo, strappo, vinile, halloween, christmas }
 
 /** Renders the finished scene as opaque RGB pixels at canvas size. */
-export async function renderSceneLayout(input: SceneInput): Promise<RawImage> {
+export async function renderSceneLayout(input: SceneInput): Promise<RawImage & { readonly parts: Partial<Record<BadgeGeometryFamily, BadgeGeometryBox>> }> {
   const stage = input.landscape ? new Stage(input, 1168, 657) : new Stage(input, 760, 1140)
-  const paper = input.layout === "museo" || input.layout === "francobollo" || input.layout === "strappo"
+  const paper = input.layout === "museo" || input.layout === "francobollo" || input.layout === "strappo" || input.layout === "christmas"
   const [data, palette, logo] = await Promise.all([
     sceneData(input, paper),
     scenePalette(input.artwork, input.accent),
-    prepareTitleLogo(input.titleLogo, input.titleLogoSrc, paper),
+    prepareTitleLogo(input.titleLogo, input.titleLogoSrc, paper ? "paper" : input.layout === "halloween" ? "orange" : "dark"),
   ])
   await SCENES[input.layout](stage, data, palette, logo)
   const scene = await stage.flatten()
-  if (!input.pre) return scene
+  const px = (v: number) => Math.round(v * stage.k)
+  const parts = Object.fromEntries(Object.entries(stage.parts).map(([family, b]) => [family, { left: px(b.left), top: px(b.top), w: px(b.w), h: px(b.h) }]))
+  if (!input.pre) return { ...scene, parts }
   const { width: w, height: h } = input
   const toned = input.pre.gray ? await greyRgb(scene) : scene
-  if (!stage.preTag) return toned
+  if (!stage.preTag) return { ...toned, parts }
   const tag = await renderSVG(`<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${stage.DW} ${stage.DH}" preserveAspectRatio="none">${stage.preTag}</svg>`, w)
-  return pixels(fromRaw(toned).composite([{ input: tag, left: 0, top: 0 }]).removeAlpha())
+  return { ...(await pixels(fromRaw(toned).composite([{ input: tag, left: 0, top: 0 }]).removeAlpha())), parts }
 }

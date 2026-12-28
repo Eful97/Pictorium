@@ -50,8 +50,8 @@
 3. **Scegli un titolo, gioca con lo stile, clicca _Installa su Stremio_.** Quello che vedi nell'editor è esattamente quello che arriva su Stremio, Nuvio o AIOMetadata.
 
 <p align="center">
-  <img src="public/Screen/editor.jpg" alt="L'editor: muovi uno slider, il poster si aggiorna dal vivo" width="100%" />
-  <br /><em>L'editor: muovi uno slider, il poster si aggiorna dal vivo</em>
+  <img src="public/Screen/editor.jpg" alt="L'editor: scegli layout, immagine, titolo o badge e il poster si aggiorna dal vivo" width="100%" />
+  <br /><em>L'editor: scegli layout, immagine, titolo o badge e il poster si aggiorna dal vivo</em>
 </p>
 
 ---

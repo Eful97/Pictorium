@@ -11,7 +11,7 @@
  * clear-to-follow).
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
-import { act, fireEvent, render, screen, within } from "@testing-library/react"
+import { act, render } from "@testing-library/react"
 import { createElement } from "react"
 import type { NextRequest } from "next/server"
 import { renderHook } from "@testing-library/react"
@@ -19,13 +19,12 @@ import { useDefaults } from "@/lib/useDefaults"
 import { shouldSkipServerSync } from "@/lib/guest-guard"
 import { USER_UNLOCK_EVENT } from "@/lib/user-token"
 import { usePosterEditor, type PosterEditorCtx } from "@/lib/contexts/PosterEditorContext"
-import { BadgeDefaultsSection } from "@/components/settings/BadgeDefaultsSection"
 import { buildDefaultsPreviewUrl } from "@/lib/poster-url"
 import { buildStremioPosterUrl } from "@/lib/stremio-poster-url"
 import { effectiveDefaultsForShape } from "@/lib/server-defaults"
 import { resolveAgeBadgeRequest } from "@/lib/poster-config"
 import { normalizePosterCacheParams } from "@/lib/poster-runtime-cache"
-import { createWrapper, renderWithCtx } from "@/__tests__/test-utils"
+import { createWrapper } from "@/__tests__/test-utils"
 
 vi.mock("@/lib/guest-guard", async (importOriginal) => {
   const mod = await importOriginal<typeof import("@/lib/guest-guard")>()
@@ -364,101 +363,6 @@ describe("PUT /api/defaults per-shape age", () => {
     stored = await get()
     expect(stored.ageBadge).toBe(false)
     expect((stored.landscape as Record<string, unknown>).ageBadge).toBe(true)
-  })
-})
-
-describe("BadgeDefaultsSection per-shape age UI", () => {
-  beforeEach(() => {
-    localStorage.clear()
-    vi.stubGlobal("fetch", vi.fn(async () => ({ ok: true, json: async () => ({}) })))
-    vi.useFakeTimers()
-  })
-
-  afterEach(() => {
-    vi.unstubAllGlobals()
-    vi.useRealTimers()
-  })
-
-  function renderBadge(shape: "portrait" | "landscape") {
-    let ctx: PosterEditorCtx | null = null
-    function Probe() {
-      ctx = usePosterEditor()
-      return null
-    }
-    renderWithCtx(createElement("div", null, createElement(BadgeDefaultsSection, { active: true, shape }), createElement(Probe)))
-    const adv = screen.getByTestId("badge-advanced-toggle")
-    if (adv.getAttribute("aria-expanded") !== "true") fireEvent.click(adv)
-    const t = screen.getByTestId("badge-group-quality-toggle")
-    if (t.getAttribute("aria-expanded") !== "true") fireEvent.click(t)
-    return { ctx: () => ctx as PosterEditorCtx }
-  }
-
-  it("portrait toggle/country/style do not move the landscape snapshot", async () => {
-    const { ctx } = renderBadge("portrait")
-    await act(async () => {})
-    fireEvent.click(screen.getByRole("switch", { name: "ui.ageBadge" }))
-    expect(ctx().defaultAgeBadge).toBe(true)
-    expect(ctx().landscape.ageBadge).toBe(false)
-
-    fireEvent.change(screen.getByLabelText("ui.ageBadgeCountry"), { target: { value: "US" } })
-    expect(ctx().defaultAgeCountry).toBe("US")
-    expect(ctx().landscape.ageCountry).toBe("IT")
-
-    const label = screen.getByText("ui.ageBadgeStyle")
-    fireEvent.click(within(label.parentElement!).getByRole("button", { name: /ui\.styleGroupPlates/ }))
-    fireEvent.click(within(label.parentElement!).getByRole("radio", { name: "ui.qbsKnockout" }))
-    expect(ctx().defaultAgeBadgeStyle).toBe("knockout")
-    expect(ctx().landscape.ageBadgeStyle).toBe("standard")
-  })
-
-  it("landscape edits do not move the portrait flats", async () => {
-    const { ctx } = renderBadge("landscape")
-    await act(async () => {})
-    fireEvent.click(screen.getByRole("switch", { name: "ui.ageBadge" }))
-    expect(ctx().landscape.ageBadge).toBe(true)
-    expect(ctx().defaultAgeBadge).toBe(false)
-
-    fireEvent.change(screen.getByLabelText("ui.ageBadgeCountry"), { target: { value: "US" } })
-    expect(ctx().landscape.ageCountry).toBe("US")
-    expect(ctx().defaultAgeCountry).toBe("IT")
-
-    const label = screen.getByText("ui.ageBadgeStyle")
-    fireEvent.click(within(label.parentElement!).getByRole("button", { name: /ui\.styleGroupPlates/ }))
-    fireEvent.click(within(label.parentElement!).getByRole("radio", { name: "ui.qbsKnockout" }))
-    expect(ctx().landscape.ageBadgeStyle).toBe("knockout")
-    expect(ctx().defaultAgeBadgeStyle).toBe("standard")
-  })
-
-  it("tab reset restores the portrait age effective for explicit overrides (never OFF/IT/standard)", async () => {
-    localStorage.setItem(
-      "badgeDefaults",
-      JSON.stringify({
-        ageBadge: true,
-        ageCountry: "US",
-        ageBadgeStyle: "knockout",
-        // Explicit landscape age-country override diverges (drives the reset);
-        // the absent ageBadge/style keys inherit the portrait flats.
-        landscape: { ageCountry: "DE" },
-      }),
-    )
-    const { ctx } = renderBadge("landscape")
-    await act(async () => {})
-    // The explicit profile override wins; the absent keys follow the flats.
-    expect(ctx().landscape.ageCountry).toBe("DE")
-    expect(ctx().landscape.ageBadge).toBe(true)
-    expect(ctx().landscape.ageBadgeStyle).toBe("knockout")
-
-    fireEvent.click(screen.getByTitle("ui.landscapeDefaultsHint"))
-    // Explicit-only reset: the diverging country is restored to the portrait
-    // effective (never forced to IT); the absent age keys stay inherited
-    // (never forced to OFF/standard).
-    expect(ctx().landscape.ageCountry).toBe("US")
-    expect(ctx().landscape.ageBadge).toBe(true)
-    expect(ctx().landscape.ageBadgeStyle).toBe("knockout")
-    // Portrait flats untouched by the landscape reset.
-    expect(ctx().defaultAgeBadge).toBe(true)
-    expect(ctx().defaultAgeCountry).toBe("US")
-    expect(ctx().defaultAgeBadgeStyle).toBe("knockout")
   })
 })
 

@@ -2,11 +2,12 @@
 
 import React, { useState, useEffect, useRef, useMemo } from "react"
 import { usePSelector } from "@/lib/context"
-import { X, Check, Copy, Download, ExternalLink, Tv } from "lucide-react"
+import { X, Check, ChevronDown, Copy, Download, ExternalLink, Star } from "lucide-react"
 import QRCode from "qrcode"
 import { useT } from "@/lib/contexts/TranslationContext"
 import { copyText } from "@/lib/clipboard"
 import { InstallCheckSection } from "@/components/InstallCheckSection"
+import { InstallPreview, type InstallTarget } from "@/components/InstallPreview"
 import { Modal } from "@/components/ui/Modal"
 
 interface InstallModalProps {
@@ -27,10 +28,10 @@ interface InstallModalProps {
   posterUrlPatternNuvioAuto?: string
 }
 
-type InstallTab = "stremio" | "aio" | "nuvio"
-
 const FOCUS_RING =
-  "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-orange focus-visible:ring-offset-2 focus-visible:ring-offset-zinc-950"
+  "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-orange focus-visible:ring-offset-2 focus-visible:ring-offset-surface"
+
+const LINK_ROW = `flex min-h-11 sm:min-h-[38px] items-center justify-between gap-3 text-sm font-medium text-foreground hover:text-accent-orange transition-colors ${FOCUS_RING}`
 
 /**
  * Latin-script runs inside a translated sentence (brand/product names like
@@ -55,8 +56,8 @@ function LatinRuns({ text }: { text: string }) {
   )
 }
 
-/** Riga template copiabile pulita ed essenziale. */
-function PatternRow({ value, copyLabel }: { value: string; copyLabel: string }) {
+/** Riga template copiabile: etichetta facoltativa, URL e pulsante. */
+function PatternRow({ value, copyLabel, title }: { value: string; copyLabel: string; title?: string }) {
   const { t } = useT()
   const [copied, setCopied] = useState(false)
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
@@ -75,50 +76,83 @@ function PatternRow({ value, copyLabel }: { value: string; copyLabel: string }) 
   }
 
   return (
-    <div className="flex items-center gap-1.5 p-1.5 bg-black/50 border border-white/10 rounded-xl focus-within:border-accent-orange/40 transition-colors">
-      <input
-        type="text"
-        readOnly
-        value={value}
-        aria-label={copyLabel}
-        // Machine-readable URL template: always LTR (Latin URL + placeholders
-        // like {tmdb_id}) even when the document direction is RTL.
-        dir="ltr"
-        className="w-full bg-transparent px-2.5 py-1 text-xs sm:text-sm font-mono text-zinc-200 truncate select-all focus:outline-none"
-      />
-      <button
-        type="button"
-        onClick={handleCopy}
-        className={`shrink-0 px-3.5 py-2 rounded-lg text-xs sm:text-sm font-medium flex items-center gap-1.5 transition cursor-pointer ${FOCUS_RING} ${
-          copied
-            ? "bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 shadow-sm"
-            : "bg-accent-orange hover:bg-accent-orange/90 text-white shadow-sm active:scale-95"
-        }`}
-      >
-        {copied ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5 text-white" />}
-        <span>{copied ? t("ui.manifestCopied") : t("ui.copyManifest")}</span>
-      </button>
+    <div>
+      {title && <p dir="auto" className="mb-1.5 text-sm font-medium text-foreground">{title}</p>}
+      <div className="flex items-center gap-2.5 rounded-xl bg-surface2 p-[5px] ps-3">
+        <input
+          type="text"
+          readOnly
+          value={value}
+          aria-label={copyLabel}
+          // Machine-readable URL template: always LTR (Latin URL + placeholders
+          // like {tmdb_id}) even when the document direction is RTL.
+          dir="ltr"
+          className="min-w-0 flex-1 truncate bg-transparent font-mono text-xs text-zinc-300 select-all focus:outline-none focus-visible:underline"
+        />
+        <button
+          type="button"
+          onClick={handleCopy}
+          className={`flex h-9 shrink-0 cursor-pointer items-center gap-1.5 rounded-[9px] px-3.5 text-[13px] font-semibold transition active:scale-95 ${FOCUS_RING} ${
+            copied ? "bg-emerald-500/20 text-emerald-300" : "bg-accent-orange-strong text-white hover:bg-accent-orange-strong/90"
+          }`}
+        >
+          {copied ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
+          <span>{t(copied ? "ui.copied" : "ui.copyManifest")}</span>
+        </button>
+      </div>
     </div>
   )
 }
 
 /** QR code con placeholder di caricamento. */
-function QrFigure({ svg, label, generatingLabel }: { svg: string; label: string; generatingLabel: string }) {
-  if (!svg) {
-    return (
-      <div dir="auto" className="w-[144px] h-[144px] bg-white/5 rounded-xl border border-white/10 flex items-center justify-center text-zinc-500 text-xs sm:text-sm">
-        {generatingLabel}
-      </div>
-    )
-  }
+function QrFigure({ svg }: { svg: string }) {
+  const { t } = useT()
   return (
-    <div
-      className="bg-white p-2 rounded-xl shadow-md ring-1 ring-black/10 [&>svg]:block [&>svg]:w-[144px] [&>svg]:h-[144px]"
-      role="img"
-      aria-label={label}
-      dangerouslySetInnerHTML={{ __html: svg }}
-    />
+    <div className="mx-auto w-[122px] text-center">
+      {svg ? (
+        <div
+          className="rounded-[10px] bg-white p-1.5 [&>svg]:block [&>svg]:h-auto [&>svg]:w-full"
+          role="img"
+          aria-label={t("ui.qrAria")}
+          dangerouslySetInnerHTML={{ __html: svg }}
+        />
+      ) : (
+        <div dir="auto" className="flex h-[122px] items-center justify-center rounded-[10px] bg-surface2 text-xs text-zinc-400">
+          {t("ui.qrGenerating")}
+        </div>
+      )}
+      <p dir="auto" className="mt-2 text-xs leading-snug text-zinc-400">{t("ui.scanQr")}</p>
+    </div>
   )
+}
+
+type PatternKind = "tmdb" | "imdb" | "auto"
+
+/** Quale id usa il template; la scelta vale per AIOMetadata e Nuvio. */
+function PatternKindSelect({ id, value, onChange }: { id: string; value: PatternKind; onChange: (kind: PatternKind) => void }) {
+  const { t } = useT()
+  return (
+    <div className="flex items-center justify-between gap-3 text-[13px]">
+      <label htmlFor={id} className="text-zinc-400">ID</label>
+      <select
+        id={id}
+        value={value}
+        onChange={(e) => onChange(e.target.value as PatternKind)}
+        className={`h-9 cursor-pointer rounded-lg bg-surface text-sm font-medium text-foreground ${FOCUS_RING}`}
+      >
+        <option value="auto">{t("ui.patternAuto")}</option>
+        <option value="tmdb">TMDB ID</option>
+        <option value="imdb">IMDb ID</option>
+      </select>
+    </div>
+  )
+}
+
+/** Nomi propri, non tradotti. */
+const TARGETS: Record<InstallTarget, { name: string; descKey: string }> = {
+  stremio: { name: "Stremio", descKey: "ui.installDestStremio" },
+  aio: { name: "AIOMetadata", descKey: "ui.installDestAio" },
+  nuvio: { name: "Nuvio", descKey: "ui.installDestNuvio" },
 }
 
 export function InstallModal({
@@ -136,16 +170,15 @@ export function InstallModal({
   // Device config token (local-only spaces): the install carries the device
   // catalog selection where no namespace exists.
   const localConfigToken = usePSelector((v) => v.localConfigToken)
-  // Scheda attiva: "stremio" di default.
-  const [activeTab, setActiveTab] = useState<InstallTab>("stremio")
+  // Destinazione scelta: "stremio" di default.
+  const [activeTab, setActiveTab] = useState<InstallTarget>("stremio")
   const [hubMode, setHubMode] = useState<"all" | "catalogs" | "search">("all")
   const [copied, setCopied] = useState(false)
   // Quale placeholder id usa il template: Auto (default), TMDB o IMDb.
-  const [patternKind, setPatternKind] = useState<"tmdb" | "imdb" | "auto">("auto")
+  const [patternKind, setPatternKind] = useState<PatternKind>("auto")
   const [qrSvg, setQrSvg] = useState<string>("")
   const [baseManifestUrl, setBaseManifestUrl] = useState(propManifestUrl || "")
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
-  const tabRefs = useRef<Array<HTMLButtonElement | null>>([])
 
   useEffect(() => {
     if (propManifestUrl) {
@@ -209,8 +242,8 @@ export function InstallModal({
   const hasAio = Boolean(posterUrlPattern || posterUrlPatternImdb || posterUrlPatternAuto)
   const hasNuvio = Boolean(posterUrlPatternNuvio || posterUrlPatternNuvioImdb || posterUrlPatternNuvioAuto)
 
-  const availableTabs = useMemo<InstallTab[]>(() => {
-    const tabs: InstallTab[] = ["stremio"]
+  const availableTabs = useMemo<InstallTarget[]>(() => {
+    const tabs: InstallTarget[] = ["stremio"]
     if (hasAio) tabs.push("aio")
     if (hasNuvio) tabs.push("nuvio")
     return tabs
@@ -320,330 +353,157 @@ export function InstallModal({
     timerRef.current = setTimeout(() => setCopied(false), 2000)
   }
 
-  const handleTabKeyDown = (e: React.KeyboardEvent, tab: InstallTab) => {
-    const idx = availableTabs.indexOf(tab)
-    if (idx === -1) return
-    let next: number | null = null
-    if (e.key === "ArrowRight") next = (idx + 1) % availableTabs.length
-    else if (e.key === "ArrowLeft") next = (idx - 1 + availableTabs.length) % availableTabs.length
-    else if (e.key === "Home") next = 0
-    else if (e.key === "End") next = availableTabs.length - 1
-    if (next === null) return
-    e.preventDefault()
-    const nextTab = availableTabs[next]
-    setActiveTab(nextTab)
-    tabRefs.current[next]?.focus()
+  const renderActions = (target: InstallTarget) => {
+    if (target === "stremio") {
+      return (
+        <div className="grid gap-5 sm:grid-cols-[1fr_122px]">
+          <div className="min-w-0">
+            <button
+              type="button"
+              onClick={handleCopy}
+              className={`flex h-12 w-full cursor-pointer items-center justify-center gap-2 rounded-xl px-4 text-[15px] font-semibold transition active:scale-[0.98] ${FOCUS_RING} ${
+                copied ? "bg-emerald-500/20 text-emerald-300" : "bg-accent-orange-strong text-white hover:bg-accent-orange-strong/90"
+              }`}
+            >
+              {copied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
+              <span>{t(copied ? "ui.copied" : "ui.copyManifest")}</span>
+            </button>
+            <div className="mt-1.5 divide-y divide-border">
+              <a href={stremioDeepLink} className={LINK_ROW}>
+                <span>{t("ui.installInApp")}</span>
+                <Download className="h-4 w-4 shrink-0 text-zinc-400" />
+              </a>
+              <a href={stremioWebLink} target="_blank" rel="noopener noreferrer" className={LINK_ROW}>
+                <span>{t("ui.openWebStremio")}</span>
+                <ExternalLink className="h-4 w-4 shrink-0 text-zinc-400" />
+              </a>
+              {/* Link rapido a Nuvio */}
+              <a href="https://nuvio.tv" target="_blank" rel="noopener noreferrer" className={LINK_ROW}>
+                <span>{t("ui.openNuvio")}</span>
+                <ExternalLink className="h-4 w-4 shrink-0 text-zinc-400" />
+              </a>
+              {/* Su telefono il QR serve di rado: si apre a richiesta. */}
+              <details className="group sm:hidden">
+                <summary className={`${LINK_ROW} cursor-pointer list-none select-none [&::-webkit-details-marker]:hidden`}>
+                  <span>{t("ui.installOtherDevice")}</span>
+                  <ChevronDown className="h-4 w-4 shrink-0 text-zinc-400 transition-transform group-open:rotate-180" />
+                </summary>
+                <div className="py-3"><QrFigure svg={qrSvg} /></div>
+              </details>
+            </div>
+          </div>
+          <div className="hidden sm:block"><QrFigure svg={qrSvg} /></div>
+        </div>
+      )
+    }
+    const aio = target === "aio"
+    return (
+      <div className="space-y-3.5">
+        <p dir="auto" className="text-[13px] leading-relaxed text-zinc-400">
+          <LatinRuns text={t(aio ? "ui.installAioDesc" : "ui.installNuvioDesc")} />
+        </p>
+        <PatternRow
+          value={aio ? displayedPatternAio : displayedPatternNuvio}
+          copyLabel={t("ui.aiomLinkTitle")}
+          title={aio ? t("ui.poster") : undefined}
+        />
+        {aio && thumbnailPattern && (
+          <PatternRow
+            value={thumbnailPattern}
+            copyLabel={t("ui.installThumbnailPatternTitle")}
+            title={t("ui.episodeThumbnails")}
+          />
+        )}
+        <PatternKindSelect id={`pattern-kind-select-${target}`} value={patternKind} onChange={setPatternKind} />
+      </div>
+    )
   }
-
-  const tabClass = (selected: boolean) =>
-    `flex-auto whitespace-nowrap py-2.5 sm:py-1.5 px-1.5 sm:px-3 rounded-lg text-[11px] sm:text-sm font-semibold transition cursor-pointer ${FOCUS_RING} ${
-      selected
-        ? "bg-white/15 text-foreground shadow-sm border border-white/10"
-        : "text-zinc-400 hover:text-zinc-200 hover:bg-white/5"
-    }`
-
-  const hubModeClass = (selected: boolean) =>
-    `py-2.5 sm:py-2 px-2.5 rounded-xl text-center text-xs sm:text-sm font-semibold transition cursor-pointer border ${FOCUS_RING} ${
-      selected
-        ? "bg-accent-orange/15 border-accent-orange/50 text-foreground shadow-sm"
-        : "bg-white/[0.03] border-white/10 text-zinc-400 hover:bg-white/[0.06] hover:text-zinc-200"
-    }`
 
   return (
     <Modal
       isOpen={isOpen}
       onClose={onClose}
       labelledBy="install-hub-title"
-      className="max-w-md md:max-w-3xl w-full max-h-[90vh] overflow-y-auto p-0 space-y-0"
+      overlayClassName="fixed inset-0 z-50 flex items-center justify-center sm:p-4 bg-black/70 backdrop-blur-md animate-fade-in"
+      className="h-dvh sm:h-auto sm:max-h-[92dvh] lg:h-[660px] !max-w-none sm:!max-w-xl lg:!max-w-[1080px] flex flex-col overflow-hidden !rounded-none sm:!rounded-[22px] !border-0 !bg-surface !p-0 !space-y-0"
     >
-      <div className="w-full flex flex-col">
-        {/* Header */}
-        <div className="flex items-center justify-between px-5 py-4 border-b border-white/[0.08]">
-          <div className="flex items-center gap-3">
-            <div className="w-9 h-9 rounded-xl bg-white/[0.05] border border-white/10 flex items-center justify-center text-accent-orange">
-              <Download className="w-4.5 h-4.5" />
-            </div>
-            <div>
-              <h2 id="install-hub-title" dir="auto" className="text-base font-bold text-foreground tracking-tight leading-snug">
-                {t("ui.installHubTitle")}
-              </h2>
-              <p dir="auto" className="text-xs sm:text-sm text-zinc-400 mt-0.5">{t("ui.installHubSub")}</p>
-            </div>
-          </div>
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label={t("ui.close")}
-            className={`p-2 text-zinc-400 hover:text-white rounded-xl hover:bg-white/10 active:scale-95 transition cursor-pointer ${FOCUS_RING}`}
-          >
-            <X className="w-4 h-4" />
-          </button>
-        </div>
+      <h2 id="install-hub-title" dir="auto" className="sr-only">{t("ui.installHubTitle")}</h2>
+      {/* Un solo pulsante: sopra l'anteprima scura finché le colonne sono impilate. */}
+      <button
+        type="button"
+        onClick={onClose}
+        aria-label={t("ui.close")}
+        className={`absolute end-[18px] top-[18px] z-10 flex h-9 w-9 cursor-pointer items-center justify-center rounded-full bg-[#2a2622] text-[#f4efe8] transition active:scale-95 lg:end-7 lg:top-[26px] lg:bg-surface2 lg:text-foreground ${FOCUS_RING}`}
+      >
+        <X className="h-4 w-4" />
+      </button>
 
-        {/* Content */}
-        <div className="p-4 sm:p-5 space-y-4">
-          {/* Schede Add-on · Custom URL · Custom URL Nuvio */}
-          {hasTabs && (
-            <div
-              role="tablist"
-              aria-label={t("ui.installHubTitle")}
-              className="flex gap-1 p-1 bg-black/40 border border-white/10 rounded-xl"
+      <div className="min-h-0 flex-1 overflow-y-auto lg:grid lg:grid-cols-[556fr_524fr] lg:overflow-hidden">
+        <InstallPreview
+          target={activeTab}
+          catalogs={hubMode !== "search"}
+          search={hubMode !== "catalogs"}
+          onToggleCatalogs={() => setHubMode(hubMode === "search" ? "all" : "search")}
+          onToggleSearch={() => setHubMode(hubMode === "catalogs" ? "all" : "catalogs")}
+        />
+
+        <div className="flex min-w-0 flex-col lg:min-h-0 lg:overflow-y-auto">
+          <fieldset aria-labelledby="install-where-heading" className="min-w-0 px-[18px] pt-[18px] lg:px-7 lg:pt-[26px]">
+            <h3
+              id="install-where-heading"
+              dir="auto"
+              className="mb-3 flex min-h-9 items-center text-[22px] font-semibold leading-tight tracking-tight text-foreground lg:mb-4 lg:pe-14 lg:text-2xl"
             >
-              {availableTabs.map((tab, idx) => (
-                <button
-                  key={tab}
-                  ref={(el) => {
-                    tabRefs.current[idx] = el
-                  }}
-                  type="button"
-                  role="tab"
-                  id={`install-tab-${tab}`}
-                  aria-selected={activeTab === tab}
-                  aria-controls={`install-panel-${tab}`}
-                  tabIndex={activeTab === tab ? 0 : -1}
-                  onClick={() => setActiveTab(tab)}
-                  onKeyDown={(e) => handleTabKeyDown(e, tab)}
-                  className={tabClass(activeTab === tab)}
-                >
-                  {tab === "stremio" && t("ui.installTabStremio")}
-                  {tab === "aio" && t("ui.installTabAio")}
-                  {tab === "nuvio" && t("ui.installTabNuvio")}
-                </button>
-              ))}
-            </div>
-          )}
-
-          {/* Scheda Stremio */}
-          <div
-            {...(hasTabs
-              ? { role: "tabpanel", id: "install-panel-stremio", "aria-labelledby": "install-tab-stremio" }
-              : {})}
-            hidden={hasTabs && activeTab !== "stremio"}
-          >
-            {/* Da md: scelta e azioni a sinistra, altro dispositivo e controlli a destra. */}
-            <div className="grid gap-4 md:grid-cols-2 md:items-start md:gap-5">
-            <div className="space-y-4 min-w-0">
-              {/* 1. Titolo "Cosa vuoi includere?" */}
-              <div className="space-y-2">
-                <h3 id="install-mode-heading" dir="auto" className="text-xs sm:text-sm font-semibold text-zinc-200">
-                  {t("ui.installWhatInclude")}
-                </h3>
-                {/* 2. Selettore Completo / Cataloghi / Ricerca */}
-                <div className="grid grid-cols-3 gap-2">
-                  <button
-                    type="button"
-                    onClick={() => setHubMode("all")}
-                    aria-pressed={hubMode === "all"}
-                    className={hubModeClass(hubMode === "all")}
-                  >
-                    {t("ui.modeAll")}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setHubMode("catalogs")}
-                    aria-pressed={hubMode === "catalogs"}
-                    className={hubModeClass(hubMode === "catalogs")}
-                  >
-                    {t("ui.modeCatalogs")}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setHubMode("search")}
-                    aria-pressed={hubMode === "search"}
-                    className={hubModeClass(hubMode === "search")}
-                  >
-                    {t("ui.modeSearch")}
-                  </button>
+              {t("ui.installWhere")}
+            </h3>
+            {availableTabs.map((target) => {
+              const selected = activeTab === target
+              return (
+                <div key={target} className="border-t border-border">
+                  <label className={`flex items-start gap-3 py-3.5 ${hasTabs ? "cursor-pointer" : ""}`}>
+                    {hasTabs && (
+                      <input
+                        type="radio"
+                        name="install-target"
+                        value={target}
+                        checked={selected}
+                        onChange={() => setActiveTab(target)}
+                        aria-describedby={`install-desc-${target}`}
+                        aria-label={TARGETS[target].name}
+                        className={`mt-px h-5 w-5 shrink-0 cursor-pointer appearance-none rounded-full border-[1.5px] border-muted checked:border-[6px] checked:border-accent-orange-strong checked:bg-white ${FOCUS_RING}`}
+                      />
+                    )}
+                    <span className="min-w-0">
+                      <span className="block text-base font-semibold leading-snug text-foreground">{TARGETS[target].name}</span>
+                      <span id={`install-desc-${target}`} dir="auto" className="block text-[13px] text-zinc-400">
+                        {t(TARGETS[target].descKey)}
+                      </span>
+                    </span>
+                  </label>
+                  <div id={`install-panel-${target}`} hidden={!selected} className={`pb-[18px] ${hasTabs ? "sm:ps-8" : ""}`}>
+                    {renderActions(target)}
+                  </div>
                 </div>
-                {/* 3. Una sola descrizione breve senza riquadro */}
-                <p dir="auto" className="text-xs sm:text-sm text-zinc-400 leading-relaxed pt-0.5">
-                  {hubMode === "all" && t("ui.hubDescAll")}
-                  {hubMode === "catalogs" && t("ui.hubDescCatalogs")}
-                  {hubMode === "search" && t("ui.hubDescSearch")}
-                </p>
-              </div>
+              )
+            })}
+          </fieldset>
 
-              {/* 4. Pulsante principale: copia link, grande e arancione */}
-              <button
-                type="button"
-                onClick={handleCopy}
-                className={`w-full py-3 px-4 rounded-xl border font-semibold text-sm sm:text-base flex items-center justify-center gap-2 transition active:scale-[0.98] cursor-pointer ${FOCUS_RING} ${
-                  copied
-                    ? "bg-emerald-500/20 text-emerald-300 border-emerald-500/40 shadow-sm"
-                    : "bg-accent-orange-strong hover:bg-accent-orange-strong/90 text-white border-transparent shadow-md shadow-accent-orange/20"
-                }`}
-              >
-                {copied ? <Check className="w-4 h-4 text-emerald-400" /> : <Copy className="w-4 h-4" />}
-                <span>{copied ? t("ui.manifestCopied") : t("ui.copyManifest")}</span>
-              </button>
-
-              {/* 5. Azioni secondarie grigie: installa in app, Stremio Web, Nuvio */}
-              <div className="grid grid-cols-1 min-[400px]:grid-cols-2 gap-2">
-                <a
-                  href={stremioDeepLink}
-                  className={`w-full py-2 px-3 rounded-xl border border-white/10 bg-white/[0.04] hover:bg-white/[0.08] text-xs sm:text-sm font-medium text-zinc-300 hover:text-white flex items-center justify-center gap-1.5 transition-colors ${FOCUS_RING}`}
-                >
-                  <Download className="w-3.5 h-3.5 text-zinc-400" />
-                  <span>{t("ui.installInApp")}</span>
-                </a>
-                <a
-                  href={stremioWebLink}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className={`w-full py-2 px-3 rounded-xl border border-white/10 bg-white/[0.04] hover:bg-white/[0.08] text-xs sm:text-sm font-medium text-zinc-300 hover:text-white flex items-center justify-center gap-1.5 transition-colors ${FOCUS_RING}`}
-                >
-                  <span>{t("ui.openWebStremio")}</span>
-                  <ExternalLink className="w-3.5 h-3.5 text-zinc-400" />
-                </a>
-                {/* Link rapido a Nuvio (nome proprio, non tradotto) */}
-                <a
-                  href="https://nuvio.tv"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className={`min-[400px]:col-span-2 w-full py-2 px-3 rounded-xl border border-white/10 bg-white/[0.04] hover:bg-white/[0.08] text-xs sm:text-sm font-medium text-zinc-300 hover:text-white flex items-center justify-center gap-1.5 transition-colors ${FOCUS_RING}`}
-                >
-                  <span>Nuvio</span>
-                  <ExternalLink className="w-3.5 h-3.5 text-zinc-400" />
-                </a>
-              </div>
-
-            </div>
-            <div className="space-y-4 min-w-0">
-              {/* 6. Sezione espandibile QR code (desktop e mobile) */}
-              <details className="border border-white/10 bg-white/[0.02] rounded-xl overflow-hidden group">
-                <summary
-                  className={`flex items-center justify-between px-3.5 py-2.5 cursor-pointer text-xs sm:text-sm font-medium text-zinc-300 hover:text-white transition-colors select-none ${FOCUS_RING}`}
-                >
-                  <span className="flex items-center gap-2">
-                    <Tv className="w-4 h-4 text-accent-orange" />
-                    <span>{t("ui.installOtherDevice")}</span>
-                  </span>
-                  <span className="text-[10px] text-zinc-500 group-open:rotate-180 transition-transform">▼</span>
-                </summary>
-                <div className="flex flex-col items-center gap-2.5 p-4 border-t border-white/5 bg-black/20">
-                  <QrFigure svg={qrSvg} label={t("ui.qrAria")} generatingLabel={t("ui.qrGenerating")} />
-                  <p dir="auto" className="text-xs text-zinc-400 text-center">{t("ui.scanQr")}</p>
-                </div>
-              </details>
-
-              {/* Live diagnostics of the selected context: never blocking. */}
+          {/* Controllo live del link scelto: non blocca mai. */}
+          <div className="mt-auto">
+            <div hidden={activeTab !== "stremio"}>
               <InstallCheckSection manifestUrl={resolvedManifestUrl} />
             </div>
-            </div>
+            <a
+              href="https://github.com/Eful97/Pictorium"
+              target="_blank"
+              rel="noopener noreferrer"
+              className={`group mx-[18px] flex items-center gap-2.5 border-t border-border py-3.5 text-[13px] text-zinc-400 transition-colors hover:text-foreground lg:mx-7 ${FOCUS_RING}`}
+            >
+              <Star className="h-4 w-4 shrink-0 text-accent-orange group-hover:fill-current" aria-hidden="true" />
+              <span dir="auto" className="min-w-0 flex-1">{t("ui.installStar")}</span>
+              <ExternalLink className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+            </a>
           </div>
-
-          {/* Scheda AIOMetadata */}
-          {hasAio && (
-            <div
-              role="tabpanel"
-              id="install-panel-aio"
-              aria-labelledby="install-tab-aio"
-              hidden={activeTab !== "aio"}
-            >
-              <div className="space-y-4">
-                <p dir="auto" className="text-xs sm:text-sm text-zinc-400 leading-relaxed">
-                  <LatinRuns text={t("ui.installAioDesc")} />
-                </p>
-
-                {/* Due URL da copiare, sempre visibili: etichetta statica
-                    sopra ogni riga (solo le due righe in poster + miniature,
-                    nessuna casella e nessun paragrafo descrittivo). */}
-                <div className="space-y-2.5">
-                  <div className="space-y-1.5">
-                    <p dir="auto" className="text-xs sm:text-sm font-medium text-zinc-300">{t("ui.installAioPosterTitle")}</p>
-                    <PatternRow value={displayedPatternAio} copyLabel={t("ui.aiomLinkTitle")} />
-                  </div>
-                  {thumbnailPattern && (
-                    <div className="space-y-1.5">
-                      <p dir="auto" className="text-xs sm:text-sm font-medium text-zinc-300">
-                        {t("ui.installThumbnailPatternTitle")}
-                      </p>
-                      <PatternRow
-                        value={thumbnailPattern}
-                        copyLabel={t("ui.installThumbnailPatternTitle")}
-                      />
-                    </div>
-                  )}
-                </div>
-
-                {/* Opzioni avanzate */}
-                <details className="text-xs sm:text-sm border border-white/10 bg-white/[0.02] rounded-xl overflow-hidden group">
-                  <summary
-                    className={`flex items-center justify-between px-3.5 py-2.5 cursor-pointer font-medium text-zinc-300 hover:text-white transition-colors select-none ${FOCUS_RING}`}
-                  >
-                    <span>{t("ui.linkModeAdvanced")}</span>
-                    <span className="text-[10px] text-zinc-500 group-open:rotate-180 transition-transform">▼</span>
-                  </summary>
-                  <div className="p-3.5 border-t border-white/5 space-y-3 bg-black/20">
-                    <div className="flex items-center justify-between gap-3">
-                      <label htmlFor="pattern-kind-select-aio" className="text-xs sm:text-sm text-zinc-400 font-medium shrink-0">
-                        ID:
-                      </label>
-                      <select
-                        id="pattern-kind-select-aio"
-                        value={patternKind}
-                        onChange={(e) => setPatternKind(e.target.value === "imdb" ? "imdb" : e.target.value === "auto" ? "auto" : "tmdb")}
-                        className="bg-black/60 border border-white/10 rounded-xl px-3 py-1.5 text-xs sm:text-sm text-zinc-200 focus:outline-none focus:border-accent-orange/50 cursor-pointer"
-                      >
-                        <option value="auto">{t("ui.patternAuto")}</option>
-                        <option value="tmdb">TMDB ID</option>
-                        <option value="imdb">IMDb ID</option>
-                      </select>
-                    </div>
-                  </div>
-                </details>
-              </div>
-            </div>
-          )}
-
-          {/* Scheda Nuvio */}
-          {hasNuvio && (
-            <div
-              role="tabpanel"
-              id="install-panel-nuvio"
-              aria-labelledby="install-tab-nuvio"
-              hidden={activeTab !== "nuvio"}
-            >
-              <div className="space-y-4">
-                <p dir="auto" className="text-xs sm:text-sm text-zinc-400 leading-relaxed">
-                  <LatinRuns text={t("ui.installNuvioDesc")} />
-                </p>
-
-                {/* Campo URL con pulsante Copia link (formato Nuvio auto-shape) */}
-                <PatternRow
-                  value={displayedPatternNuvio}
-                  copyLabel={t("ui.aiomLinkTitle")}
-                />
-
-                {/* Opzioni avanzate */}
-                <details className="text-xs sm:text-sm border border-white/10 bg-white/[0.02] rounded-xl overflow-hidden group">
-                  <summary
-                    className={`flex items-center justify-between px-3.5 py-2.5 cursor-pointer font-medium text-zinc-300 hover:text-white transition-colors select-none ${FOCUS_RING}`}
-                  >
-                    <span>{t("ui.linkModeAdvanced")}</span>
-                    <span className="text-[10px] text-zinc-500 group-open:rotate-180 transition-transform">▼</span>
-                  </summary>
-                  <div className="p-3.5 border-t border-white/5 space-y-3 bg-black/20">
-                    <div className="flex items-center justify-between gap-3">
-                      <label htmlFor="pattern-kind-select-nuvio" className="text-xs sm:text-sm text-zinc-400 font-medium shrink-0">
-                        ID:
-                      </label>
-                      <select
-                        id="pattern-kind-select-nuvio"
-                        value={patternKind}
-                        onChange={(e) => setPatternKind(e.target.value === "imdb" ? "imdb" : e.target.value === "auto" ? "auto" : "tmdb")}
-                        className="bg-black/60 border border-white/10 rounded-xl px-3 py-1.5 text-xs sm:text-sm text-zinc-200 focus:outline-none focus:border-accent-orange/50 cursor-pointer"
-                      >
-                        <option value="auto">{t("ui.patternAuto")}</option>
-                        <option value="tmdb">TMDB ID</option>
-                        <option value="imdb">IMDb ID</option>
-                      </select>
-                    </div>
-                  </div>
-                </details>
-              </div>
-            </div>
-          )}
         </div>
       </div>
     </Modal>

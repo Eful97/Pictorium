@@ -141,9 +141,9 @@ export async function composeCardLayer({
       : cardShowCustom
         ? cardCustomItems.map((c) => ({ id: c.id, value: c.value, format: c.format }))
         : cardShowSeparate
-          ? cardSeparates.map((s) => ({ id: s.id, value: s.value }))
+          ? cardSeparates.map((s) => ({ id: s.id, value: s.value, votes: s.votes }))
           : cardDisplay.effectiveBadgeRating && voteAverage !== null && voteAverage > 0
-            ? [{ id: "tmdb", value: voteAverage }]
+            ? [{ id: "tmdb", value: voteAverage, votes: input.voteCount ?? undefined }]
             : null
     // P15 raw (pre-suppression) genre/year toggles for the combined main
     // badge. The route passes EFFECTIVE (bottom-suppressed) badgeGenre/
@@ -178,6 +178,7 @@ export async function composeCardLayer({
         genreName2: genreName2 ?? null,
         year,
         aggregate: cardAggregate,
+        voteCount: input.voteCount ?? null,
         showGenre: cardRawGenre,
         showYear: cardRawYear,
         showRating: cardRawBadgeRating,
@@ -370,7 +371,7 @@ export async function composeCardLayer({
             left: 0,
           },
         ])
-        .png({ compressionLevel: 1 })
+        .png({ compressionLevel: 0 })
         .toBuffer()
     }
     cardPng = await renderCardPoster({

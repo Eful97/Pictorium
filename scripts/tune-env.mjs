@@ -181,7 +181,7 @@ export function recommend(host) {
   if (host.limitedBy === "cgroup") reasons.push("limite container rilevato via cgroup")
   if (host.limitedBy === "override") reasons.push("RAM da override --mem-mb/TUNE_MEM_MB")
   if (host.inDocker) reasons.push("rilevato /.dockerenv")
-  if (host.vercel) reasons.push("ambiente Vercel: timeout/slot hobby-safe")
+  if (host.vercel) reasons.push("ambiente Vercel: attesa slot ridotta")
   if (host.hostMismatchRisk) {
     reasons.push("ATTENZIONE: su macOS/Windows la RAM host sovrastima il container — riusa con --mem-mb o gira dentro il container")
   }
@@ -223,11 +223,11 @@ export function recommend(host) {
   return {
     tier,
     ...rec,
-    // Default codice: 15000 (7500 su Vercel); 30000 (8500 su Vercel). Il tuner
+    // Default codice: 15000 (7500 su Vercel); 30000. Il tuner
     // non li tocca fuori Vercel: allungare l'attesa è memory-neutral ma è
     // policy, non sizing macchina.
     renderSlotWaitMs: host.vercel ? 7500 : 15000,
-    renderTimeoutMs: host.vercel ? 8500 : 30000,
+    renderTimeoutMs: 30000,
     reasons,
   }
 }

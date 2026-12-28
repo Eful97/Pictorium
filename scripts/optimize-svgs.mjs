@@ -34,7 +34,6 @@ const DRY_RUN = process.argv.includes("--dry-run");
 /** Directories (recursive) and root-level files that are in scope. */
 const TARGET_DIRS = [
   "public/networks",
-  "public/seasonal-frames",
   "public/awards",
   "public/quality-badges",
   "public/rating",

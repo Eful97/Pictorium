@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest"
-import { fireEvent, screen, within, act } from "@testing-library/react"
+import { fireEvent, screen, act } from "@testing-library/react"
 import { createElement } from "react"
 import { SettingsPanel } from "@/components/SettingsPanel"
 import { usePosterEditor, type PosterEditorCtx } from "@/lib/contexts/PosterEditorContext"
@@ -14,6 +14,7 @@ vi.mock("next/navigation", () => ({
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn(), info: vi.fn(), warning: vi.fn() } }))
 
 import { toast } from "sonner"
+import { closeSettings, openPresetPage, openSettingsPage, setFormatTarget } from "@/__tests__/helpers/settings-pages"
 
 let puts: { url: string; body: Record<string, unknown> }[]
 let putOk = true
@@ -68,13 +69,9 @@ function renderPanel(props?: { setSettingsOpen?: (v: boolean) => void }) {
 }
 
 async function makeDirty() {
-  await screen.findByTestId("poster-style-apple")
-  fireEvent.click(screen.getByTestId("poster-style-apple"))
+  await screen.findByTestId("ready-preset-apple")
+  fireEvent.click(screen.getByTestId("ready-preset-apple"))
   expect(screen.getByTestId("settings-save")).not.toBeDisabled()
-}
-
-function closeViaX() {
-  fireEvent.click(screen.getByRole("button", { name: /Chiudi|Close|ui\.close/i }))
 }
 
 beforeEach(() => {
@@ -92,7 +89,7 @@ describe("settings exit-confirm centered modal", () => {
   it("dirty close opens a centered blocking overlay with three explicit actions", async () => {
     renderPanel()
     await makeDirty()
-    closeViaX()
+    closeSettings()
     const dialog = screen.getByTestId("settings-dirty-dialog")
     expect(dialog).toBeInTheDocument()
     // Centered overlay above the whole app: full-viewport, strongly
@@ -105,7 +102,7 @@ describe("settings exit-confirm centered modal", () => {
     expect(overlay.className).toContain("z-[100]")
     expect(overlay.className).toContain("items-center")
     expect(overlay.className).toContain("justify-center")
-    expect(dialog.className).toContain("max-w-sm")
+    expect(dialog.className).toContain("max-w-lg")
     // Three actions, safe continue focused, real labels (no raw-key fallback).
     expect(screen.getByTestId("settings-dirty-save")).toHaveTextContent("Salva e chiudi")
     expect(screen.getByTestId("settings-dirty-continue")).toHaveTextContent("Continua a modificare")
@@ -115,19 +112,17 @@ describe("settings exit-confirm centered modal", () => {
     expect(screen.getAllByRole("dialog")).toHaveLength(1)
   })
 
-  it("tab and format-target changes never open the dialog and keep the draft", async () => {
+  it("page and format-target changes never open the dialog and keep the draft", async () => {
     renderPanel()
     await makeDirty()
-    fireEvent.click(screen.getByRole("tab", { name: "ui.settingsTabBadge" }))
+    openSettingsPage("ranking")
     expect(screen.queryByTestId("settings-dirty-dialog")).not.toBeInTheDocument()
     // Draft retained across the switch: still dirty, staged preset kept.
     expect(screen.getByTestId("settings-save")).not.toBeDisabled()
-    fireEvent.click(screen.getByRole("tab", { name: "ui.settingsTabPreset" }))
-    expect(screen.getByTestId("poster-style-apple")).toHaveAttribute("aria-pressed", "true")
+    openPresetPage()
+    expect(screen.getByTestId("ready-preset-apple")).toHaveAttribute("aria-pressed", "true")
     // Edit-target (format) switches are free navigation too: no dialog.
-    fireEvent.click(
-      within(screen.getByTestId("format-target-selector")).getByText("ui.posterShapeLandscape"),
-    )
+    setFormatTarget("landscape")
     expect(screen.queryByTestId("settings-dirty-dialog")).not.toBeInTheDocument()
     expect(screen.getByTestId("settings-save")).not.toBeDisabled()
     expect(puts).toHaveLength(0)
@@ -137,20 +132,20 @@ describe("settings exit-confirm centered modal", () => {
     const closeSpy = vi.fn()
     renderPanel({ setSettingsOpen: closeSpy })
     await makeDirty()
-    closeViaX()
+    closeSettings()
     fireEvent.click(screen.getByTestId("settings-dirty-continue"))
     expect(screen.queryByTestId("settings-dirty-dialog")).not.toBeInTheDocument()
     expect(closeSpy).not.toHaveBeenCalled()
     expect(puts).toHaveLength(0)
     expect(screen.getByTestId("settings-save")).not.toBeDisabled()
-    expect(screen.getByTestId("poster-style-apple")).toHaveAttribute("aria-pressed", "true")
+    expect(screen.getByTestId("ready-preset-apple")).toHaveAttribute("aria-pressed", "true")
   })
 
   it("discard closes with zero PUT", async () => {
     const closeSpy = vi.fn()
     renderPanel({ setSettingsOpen: closeSpy })
     await makeDirty()
-    closeViaX()
+    closeSettings()
     fireEvent.click(screen.getByTestId("settings-dirty-discard"))
     expect(closeSpy).toHaveBeenCalledTimes(1)
     expect(closeSpy).toHaveBeenCalledWith(false)
@@ -161,7 +156,7 @@ describe("settings exit-confirm centered modal", () => {
     const closeSpy = vi.fn()
     renderPanel({ setSettingsOpen: closeSpy })
     await makeDirty()
-    closeViaX()
+    closeSettings()
     expect(screen.getByTestId("settings-dirty-save")).toHaveTextContent("Salva e chiudi")
     fireEvent.click(screen.getByTestId("settings-dirty-save"))
     await act(async () => {})
@@ -175,7 +170,7 @@ describe("settings exit-confirm centered modal", () => {
     const closeSpy = vi.fn()
     renderPanel({ setSettingsOpen: closeSpy })
     await makeDirty()
-    closeViaX()
+    closeSettings()
     putOk = false
     fireEvent.click(screen.getByTestId("settings-dirty-save"))
     await screen.findByTestId("settings-dirty-error")
@@ -185,7 +180,7 @@ describe("settings exit-confirm centered modal", () => {
     expect(puts).toHaveLength(1)
     expect(toast.error).toHaveBeenCalledWith("ui.saveError")
     expect(screen.getByTestId("settings-dirty-save")).not.toBeDisabled()
-    expect(screen.getByTestId("poster-style-apple")).toHaveAttribute("aria-pressed", "true")
+    expect(screen.getByTestId("ready-preset-apple")).toHaveAttribute("aria-pressed", "true")
     // Retry through the same modal button succeeds and closes.
     putOk = true
     fireEvent.click(screen.getByTestId("settings-dirty-save"))
@@ -199,7 +194,7 @@ describe("settings exit-confirm centered modal", () => {
     const closeSpy = vi.fn()
     renderPanel({ setSettingsOpen: closeSpy })
     await makeDirty()
-    closeViaX()
+    closeSettings()
     const save = screen.getByTestId("settings-dirty-save")
     fireEvent.click(save)
     fireEvent.click(save)
@@ -212,7 +207,7 @@ describe("settings exit-confirm centered modal", () => {
     const closeSpy = vi.fn()
     renderPanel({ setSettingsOpen: closeSpy })
     await makeDirty()
-    closeViaX()
+    closeSettings()
     fireEvent.keyDown(window, { key: "Escape" })
     expect(screen.queryByTestId("settings-dirty-dialog")).not.toBeInTheDocument()
     expect(closeSpy).not.toHaveBeenCalled()
@@ -220,13 +215,12 @@ describe("settings exit-confirm centered modal", () => {
     expect(screen.getByTestId("settings-save")).not.toBeDisabled()
   })
 
-  it("mobile back opens the same centered modal; discard closes with zero PUT", async () => {
+  it("the phone close button opens the same centered modal; discard closes with zero PUT", async () => {
     Object.defineProperty(window, "innerWidth", { configurable: true, writable: true, value: 390 })
     const closeSpy = vi.fn()
     renderPanel({ setSettingsOpen: closeSpy })
     await makeDirty()
-    const back = await screen.findByRole("button", { name: "Indietro" })
-    fireEvent.click(back)
+    closeSettings()
     const dialog = screen.getByTestId("settings-dirty-dialog")
     expect(dialog).toBeInTheDocument()
     expect(screen.getByRole("dialog").className).toContain("z-[100]")
@@ -241,7 +235,8 @@ describe("settings exit-confirm guarded actions", () => {
     const closeSpy = vi.fn()
     renderPanel({ setSettingsOpen: closeSpy })
     await makeDirty()
-    fireEvent.click(screen.getByTestId("settings-open-catalog-manager"))
+    openSettingsPage("catalogs")
+    fireEvent.click(screen.getByTestId("settings-open-catalog-order"))
     expect(screen.getByTestId("settings-dirty-dialog")).toBeInTheDocument()
     expect(closeSpy).not.toHaveBeenCalled()
     // Action flavor: the primary button offers save-and-continue.
@@ -256,7 +251,8 @@ describe("settings exit-confirm guarded actions", () => {
     const closeSpy = vi.fn()
     renderPanel({ setSettingsOpen: closeSpy })
     await makeDirty()
-    fireEvent.click(screen.getByTestId("settings-open-catalog-manager"))
+    openSettingsPage("catalogs")
+    fireEvent.click(screen.getByTestId("settings-open-catalog-order"))
     putOk = false
     fireEvent.click(screen.getByTestId("settings-dirty-save"))
     await screen.findByTestId("settings-dirty-error")
@@ -273,7 +269,8 @@ describe("settings exit-confirm guarded actions", () => {
     const closeSpy = vi.fn()
     renderPanel({ setSettingsOpen: closeSpy })
     await makeDirty()
-    fireEvent.click(screen.getByTestId("settings-open-catalog-manager"))
+    openSettingsPage("catalogs")
+    fireEvent.click(screen.getByTestId("settings-open-catalog-order"))
     fireEvent.click(screen.getByTestId("settings-dirty-discard"))
     expect(puts).toHaveLength(0)
     expect(closeSpy).toHaveBeenCalledWith(false)

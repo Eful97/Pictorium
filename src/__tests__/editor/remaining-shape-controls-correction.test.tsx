@@ -27,13 +27,12 @@
  *   fallback (null from the resolver).
  */
 import { useEffect } from "react"
-import { render, act, fireEvent, screen } from "@testing-library/react"
+import { render, act } from "@testing-library/react"
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest"
 import { PictoriumRoot, useP } from "@/lib/context"
 import type { PictoriumCtx } from "@/lib/context"
 import { usePosterEditor } from "@/lib/contexts/PosterEditorContext"
 import type { PosterEditorCtx } from "@/lib/contexts/PosterEditorContext"
-import { BadgeDefaultsSection } from "@/components/settings/BadgeDefaultsSection"
 import type { SearchResult, TMDBImage } from "@/lib/types"
 import { resolvePosterRenderConfig } from "@/lib/poster-config"
 import type { PosterRenderConfigInput } from "@/lib/poster-config"
@@ -464,38 +463,5 @@ describe("precedence is unchanged: query > mapping > token > owned profile", () 
       configOverride: token,
       sd: legacySd,
     })).extraBadgeStyle).toBe("corner")
-  })
-})
-
-describe("logo alignment is Auto-only (no selector in either shape)", () => {
-  async function renderBadgeShape(shape: "portrait" | "landscape") {
-    localStorage.setItem("badgeDefaults", JSON.stringify({ landscape: {} }))
-    ctx = null
-    ed = null
-    render(
-      <PictoriumRoot>
-        <Probe />
-        <BadgeDefaultsSection active shape={shape} />
-      </PictoriumRoot>,
-    )
-    await flush()
-    const adv = screen.getByTestId("badge-advanced-toggle")
-    if (adv.getAttribute("aria-expanded") !== "true") fireEvent.click(adv)
-    const sg = screen.getByTestId("badge-group-style-toggle")
-    if (sg.getAttribute("aria-expanded") !== "true") fireEvent.click(sg)
-  }
-
-  it("portrait renders no logoAlign group; the style group stays reachable", async () => {
-    await renderBadgeShape("portrait")
-    expect(screen.queryByRole("group", { name: "ui.logoAlign" })).toBeNull()
-    expect(screen.queryByText("ui.logoAlign")).toBeNull()
-    expect(screen.getByTestId("badge-group-style")).toBeInTheDocument()
-  })
-
-  it("landscape renders no logoAlign group; the style group stays reachable", async () => {
-    await renderBadgeShape("landscape")
-    expect(screen.queryByRole("group", { name: "ui.logoAlign" })).toBeNull()
-    expect(screen.queryByText("ui.logoAlign")).toBeNull()
-    expect(screen.getByTestId("badge-group-style")).toBeInTheDocument()
   })
 })

@@ -3,14 +3,11 @@ import { fadeEffectDown, fitCompositeToCanvas, insertFrostedGlassUnderlays, type
 import { renderTypeIcon } from "./type-icon-render"
 import { PRE_RELEASE_BLUR_SIGMA } from "./pre-release"
 import type { PreEffects } from "./pre-effects"
-import { loadSeasonalFrame } from "./poster-overlay-cache"
-import type { SeasonalTheme } from "./seasonal-theme"
 import type { PosterImageFormat } from "@/lib/poster-runtime-cache"
 import { DEFAULT_IMAGE_QUALITY, POSTER_ENCODE_QUALITY, type ImageQuality } from "@/lib/image-quality"
 
 /**
- * Passo 7 della pipeline poster: ordina i layer (cornice stagionale, blur
- * grezzo, Fresh), compone con sharp e codifica nel formato richiesto.
+ * Passo 7 della pipeline poster: ordina i layer (blur grezzo, Fresh), compone con sharp e codifica nel formato richiesto.
  * Estratto da generatePosterBuffer senza cambiare logica né ordine dei layer.
  */
 export interface FinalCompositeArgs {
@@ -24,8 +21,6 @@ export interface FinalCompositeArgs {
   /** Layout scena: `freshBaseBuf` è già il poster finito in pixel grezzi, effetti del velo compresi. */
   readonly baseRaw?: Raw
   readonly freshBottomShadeLayer: PosterComposite | null
-  readonly seasonalTheme: SeasonalTheme | null
-  readonly seasonalFrameAfter: PosterComposite | null
   readonly blurOverlay: { readonly overlay: Buffer; readonly top: number; readonly height: number } | null
   readonly showComingSoon: boolean
   /** Nastro rosso: resta a colori sopra il resto, che con `showComingSoon` va in grigio. */
@@ -47,7 +42,7 @@ export interface FinalCompositeArgs {
 export async function composeFinalPoster(args: FinalCompositeArgs): Promise<Buffer> {
   const {
     composites, CW, CH, isLandscape, isCard, cardPng, freshBaseBuf, freshBottomShadeLayer,
-    seasonalTheme, seasonalFrameAfter, blurOverlay, showComingSoon, comingSoonRibbonLayer, preEffects, glassLayers, glassBlurOverrides,
+    blurOverlay, showComingSoon, comingSoonRibbonLayer, preEffects, glassLayers, glassBlurOverrides,
     typeIcon, typeIconInlineAux, genreTypeIconInline, mediaType, badgePw,
   } = args
   // Icona tipo film/serie, fallback senza badge genere standard: solo glifo in
@@ -68,37 +63,6 @@ export async function composeFinalPoster(args: FinalCompositeArgs): Promise<Buff
 
   const safeComposites = (await Promise.all(baseComposites.map((layer) => fitCompositeToCanvas(layer, CW, CH))))
     .filter((layer): layer is PosterComposite => layer !== null)
-
-  // Cornice stagionale (qualunque tema canonico valido, su ENTRAMBI i canvas
-  // col proprio asset 500×750 / 768×432 — mai stirata — in TUTTI i layout:
-  // standard, Fresh e Card, senza esclusioni): la cornice sta SOPRA lo
-  // sfondo/il trattamento immagine (backdrop, vignetta, velo
-  // pre-release, ombra superiore, blur) ma SOTTO TUTTO il chrome — logo,
-  // rank/extra, Coming Soon, network, qualità, genere, separati, età e gli
-  // overlay composti Fresh/Card (richiesta utente esplicita aggiornata: la
-  // cornice va al di sotto di tutti i badge e loghi). L'ancora
-  // `seasonalFrameAfter` (ultimo trattamento pre-chrome) fissa la posizione:
-  // gli splice Fresh e il chrome conservato Card atterrano dopo di essa,
-  // quindi la cornice resta sotto di loro in ogni layout. Fail-open: asset
-  // illeggibile = poster storico, mai 500.
-  let seasonalFrameLayer: PosterComposite | null = null
-  if (seasonalTheme !== null) {
-    try {
-      const frame = await loadSeasonalFrame(CW, CH, seasonalTheme, isLandscape ? "landscape" : "poster")
-      const fitted = await fitCompositeToCanvas({ input: frame, top: 0, left: 0 }, CW, CH)
-      if (fitted) {
-        const anchorIdx = seasonalFrameAfter ? safeComposites.indexOf(seasonalFrameAfter) : -1
-        // Ancora trovata: subito dopo il trattamento. Ancora assente o
-        // scartata (mai attesa: i trattamenti sono full-canvas validi): in
-        // testa, comunque sotto tutto il chrome.
-        if (anchorIdx >= 0) safeComposites.splice(anchorIdx + 1, 0, fitted)
-        else safeComposites.splice(0, 0, fitted)
-        seasonalFrameLayer = fitted
-      }
-    } catch {
-      // asset mancante/illeggibile — il poster resta quello storico
-    }
-  }
 
   // Il blur è un overlay RGBA grezzo (nessun PNG intermedio): entra come primo
   // layer, sotto backdrop/vignetta/badge — stesso ordine del vecchio blur "cotto"
@@ -129,21 +93,6 @@ export async function composeFinalPoster(args: FinalCompositeArgs): Promise<Buff
     : freshBlurAt >= 0
       ? [...safeComposites.slice(0, freshBlurAt), blurRawLayer, ...safeComposites.slice(freshBlurAt)]
       : [blurRawLayer, ...safeComposites]
-
-  // La cornice resta sopra il trattamento immagine ritardato: con Fresh +
-  // blur attivo il blur grezzo si intercala prima della shade di leggibilità
-  // (dopo l'ancora), quindi finirebbe sopra la cornice — la si risolleva
-  // subito sopra il blur, restando sotto shade/contenuti Fresh e sotto tutto
-  // il chrome. Con blur in testa (standard) o senza blur è già sopra: nessun
-  // movimento, zero pixel cambiati.
-  if (seasonalFrameLayer && blurRawLayer) {
-    const frameIdx = layers.indexOf(seasonalFrameLayer)
-    const blurIdx = layers.indexOf(blurRawLayer)
-    if (frameIdx >= 0 && blurIdx >= 0 && frameIdx < blurIdx) {
-      layers.splice(frameIdx, 1)
-      layers.splice(layers.indexOf(blurRawLayer) + 1, 0, seasonalFrameLayer)
-    }
-  }
 
   // Grigio solo sull'artwork (logo e badge restano a colori): la base si
   // desatura prima dei composite, che non la toccano più.

@@ -1,6 +1,6 @@
 /**
  * Per-title seasonal frame: editor selector -> save -> reopen -> clear.
- * - the BadgeControls selector stages Automatic/None/Halloween/Christmas
+ * - the Layout page choices stage Automatic/None/Halloween/Christmas
  *   into the shared editor state (fail-closed normalization);
  * - the REAL usePosterSave.saveConfig persists the explicit choice as a
  *   flat title-level field (Automatic = absent = follow the list), shared
@@ -13,7 +13,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest"
 import { act, fireEvent, renderHook, screen } from "@testing-library/react"
 import { createElement } from "react"
-import { BadgeControls } from "@/components/BadgeControls"
+import { LayoutTool } from "@/components/edit-view/LayoutTool"
 import { SeasonalKeywordsSection } from "@/components/SeasonalKeywordsSection"
 import { SettingsPanel } from "@/components/SettingsPanel"
 import { usePosterEditor, type PosterEditorCtx } from "@/lib/contexts/PosterEditorContext"
@@ -25,6 +25,7 @@ import { buildCoverOnlyPayload } from "@/lib/cover-only-save"
 import { mappingSchema } from "@/lib/validation"
 import { renderWithCtx } from "@/__tests__/test-utils"
 import type { Mapping } from "@/lib/types"
+import { openSettingsPage } from "@/__tests__/helpers/settings-pages"
 
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: vi.fn(), replace: vi.fn(), back: vi.fn() }),
@@ -58,7 +59,7 @@ function renderEditor() {
     return null
   }
   renderWithCtx(
-    createElement("div", null, createElement(BadgeControls), createElement(Probe)),
+    createElement("div", null, createElement(LayoutTool, { onPresets: () => {}, focusPresets: false }), createElement(Probe)),
     { selected: SELECTED as never },
   )
   return { ctx: () => ctx as PosterEditorCtx }
@@ -237,23 +238,25 @@ const baseBadgeParams = {
 describe("editor selector (accessible staging, fail-closed)", () => {
   it("stages Automatic/None/Halloween/Christmas with label and hint", () => {
     const { ctx } = renderEditor()
-    const select = screen.getByTestId("seasonal-frame-selector") as HTMLSelectElement
-    expect(select.value).toBe("__automatic__")
+    const choice = (name: string) => screen.getByRole("button", { name: `ui.seasonalFrame${name}` })
+    expect(choice("Automatic")).toHaveAttribute("aria-pressed", "true")
+    expect(screen.getByRole("group", { name: "ui.seasonalFrame" })).toBeInTheDocument()
     expect(screen.getByText("ui.seasonalFrameHint")).toBeTruthy()
 
-    fireEvent.change(select, { target: { value: "halloween" } })
+    fireEvent.click(choice("Halloween"))
     expect(ctx().seasonalTheme).toBe("halloween")
-    fireEvent.change(select, { target: { value: "none" } })
+    expect(choice("Halloween")).toHaveAttribute("aria-pressed", "true")
+    fireEvent.click(choice("None"))
     expect(ctx().seasonalTheme).toBe("none")
-    fireEvent.change(select, { target: { value: "christmas" } })
+    fireEvent.click(choice("Christmas"))
     expect(ctx().seasonalTheme).toBe("christmas")
-    fireEvent.change(select, { target: { value: "__automatic__" } })
+    fireEvent.click(choice("Automatic"))
     expect(ctx().seasonalTheme).toBeNull()
   })
 
   it("staged choice drives the preview URL over the list context", () => {
     const { ctx } = renderEditor()
-    fireEvent.change(screen.getByTestId("seasonal-frame-selector"), { target: { value: "halloween" } })
+    fireEvent.click(screen.getByRole("button", { name: "ui.seasonalFrameHalloween" }))
     const url = new URL(
       buildPreviewUrl(
         { ...basePosterState, seasonalTheme: "christmas", seasonalThemeChoice: ctx().seasonalTheme } as never,
@@ -266,13 +269,13 @@ describe("editor selector (accessible staging, fail-closed)", () => {
 
   it("cover-only reset returns the staged choice to Automatic", () => {
     const { ctx } = renderEditor()
-    fireEvent.change(screen.getByTestId("seasonal-frame-selector"), { target: { value: "christmas" } })
+    fireEvent.click(screen.getByRole("button", { name: "ui.seasonalFrameChristmas" }))
     expect(ctx().seasonalTheme).toBe("christmas")
     act(() => {
       ctx().resetPerTitleVisuals()
     })
     expect(ctx().seasonalTheme).toBeNull()
-    expect((screen.getByTestId("seasonal-frame-selector") as HTMLSelectElement).value).toBe("__automatic__")
+    expect(screen.getByRole("button", { name: "ui.seasonalFrameAutomatic" })).toHaveAttribute("aria-pressed", "true")
   })
 })
 
@@ -382,22 +385,20 @@ describe("keyword input Escape (cancel never commits the stale draft)", () => {
 })
 
 describe("settings catalogs entry (Settings -> Catalogs)", () => {
-  // Agreed placement: Settings hosts a Catalogs tab exposing the same
+  // Agreed placement: Settings hosts a catalogs page exposing the same
   // SeasonalKeywordsSection plus a link to the catalog manager (whose single
   // owner stays CataloghiView — no duplicate modal owners/ids).
-  it("reaches seasonal frames from the Catalogs tab", () => {
+  it("reaches seasonal frames from the catalogs page", () => {
     renderWithCtx(
       createElement(SettingsPanel, { setSettingsOpen: () => {}, exportData: () => {}, importData: () => {} }),
     )
-    // Secondary tabs render as buttons (primary tabs are role=tab).
-    const tab = screen.getByRole("button", { name: "ui.catalogsTitle" })
-    fireEvent.click(tab)
+    openSettingsPage("catalogs")
     expect(screen.getByText("ui.seasonalKeywordsTitle")).toBeTruthy()
-    expect(screen.getByTestId("settings-open-catalog-manager")).toBeTruthy()
+    expect(screen.getByTestId("settings-open-catalog-order")).toBeTruthy()
   })
 })
 
-describe("SeasonalKeywordsSection co-mount (Settings + CatalogManager)", () => {
+describe("SeasonalKeywordsSection co-mount (Settings + pagina Cataloghi)", () => {
   // Regression: fixed IDs collided when Settings and the catalog manager
   // mounted the section twice in the same DOM. Each instance now scopes its
   // title/input/hint IDs via useId; labels and hints stay correctly

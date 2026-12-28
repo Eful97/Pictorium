@@ -143,16 +143,6 @@ describe("CustomLogoUrl", () => {
     expect(JSON.parse(String(put!.init!.body))).toEqual({ logoPath: null })
   })
 
-  it("supports the collapsible mode with open/close toggle", async () => {
-    const user = userEvent.setup()
-    renderWithCtx(<CustomLogoUrl onAdd={() => {}} onRemove={() => {}} collapsible />, { selected })
-    expect(screen.queryByRole("button", { name: /customLogoAdd/ })).toBeNull()
-    await user.click(screen.getByRole("button", { name: /customLogoTitle/ }))
-    expect(screen.getByRole("button", { name: /customLogoAdd/ })).toBeTruthy()
-    await user.click(screen.getByRole("button", { name: /cancel/ }))
-    expect(screen.queryByRole("button", { name: /customLogoAdd/ })).toBeNull()
-  })
-
   it("does not call onRemove when the title changes while removal is in flight", async () => {
     const user = userEvent.setup()
     const selectedB = { ...selected, id: 551 }

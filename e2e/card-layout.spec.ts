@@ -1,5 +1,6 @@
 import { test, expect, type Page } from "@playwright/test"
 import { putDefaultsWithRetry } from "./defaults-retry"
+import { openSettings, saveSettings } from "./settings-helpers"
 
 // P10 FINAL GATE — Card cover layouts (provider-glass / nuvio /
 // stremio) × portrait + landscape, deterministic via the shared mock server
@@ -410,130 +411,41 @@ test.describe("card layouts — settings selection (portrait + landscape)", () =
     expect(gotLand.posterFreshScope).toBe(wantLand.posterFreshScope)
   })
 
-  async function openRankingsTab(page: Page) {
+  test("the color of Card appears only with Card, and each format keeps its own layout", async ({ page }) => {
     await page.goto("/")
-    await page.getByRole("button", { name: /Impostazioni/i }).click()
-    await page.getByRole("tab", { name: "Badge", exact: true }).click()
-    const controls = page.getByTestId("settings-controls").filter({ visible: true })
-    await expect(controls).toBeVisible()
-    return controls
-  }
-
-  async function saveStaged(page: Page) {
-    // Staged-session era: UI picks never PUT by themselves. The single
-    // global Save persists the draft; the synced status proves the flush.
-    await page.getByTestId("settings-save").click()
-    await expect(page.getByTestId("settings-save-status")).toContainText(/Sincronizzato/i, {
-      timeout: 15_000,
-    })
-  }
-
-  async function portraitTarget(page: Page, formatTarget: ReturnType<Page["getByTestId"]>) {
-    // Back to the portrait edit target when the Orizzontale/Verticale switch
-    // exists (single-top-selector layouts); no-op otherwise.
-    const portraitBtn = formatTarget.getByRole("button", { name: /Verticale|Portrait/i })
-    if (await portraitBtn.count()) await portraitBtn.first().click()
-  }
-
-  test("Layout section; Card reveals skins in portrait and landscape", async ({ page }) => {
-    const controls = await openRankingsTab(page)
-    // The Layout section exposes every layout with
-    // exactly one checked (portrait default; which one depends on the
-    // inherited style, so only exclusivity is pinned here).
-    const group = controls.getByTestId("layout-grid")
-    await expect(group).toBeVisible()
-    await group.scrollIntoViewIfNeeded()
+    const dialog = await openSettings(page, "layout")
+    const group = dialog.getByTestId("layout-grid")
     const layouts = ["standard", "fresh", "card", "player", "museo", "trittico", "arco", "manifesto", "pellicola", "francobollo", "strappo", "vinile"]
-    await expect(group.getByRole("radio")).toHaveCount(layouts.length)
-    for (const id of layouts) {
-      await expect(group.getByTestId(`layout-option-${id}`)).toBeVisible()
-    }
-    const checked = await group
-      .getByRole("radio")
-      .evaluateAll((els) => els.map((el) => el.getAttribute("aria-checked")))
-    expect(checked.filter((v) => v === "true")).toHaveLength(1)
-    // Classic look: no Card skins subgroup (inert, stored value kept).
-    await expect(controls.getByTestId("layout-card-skins")).toHaveCount(0)
+    await expect(group.getByRole("button")).toHaveCount(layouts.length)
+    for (const id of layouts) await expect(group.getByTestId(`layout-option-${id}`)).toBeVisible()
+    await expect(group.locator('[aria-pressed="true"]')).toHaveCount(1)
+    const skins = dialog.getByRole("group", { name: "Colore di Card", exact: true })
+    await expect(skins).toHaveCount(0)
 
-    // Picking Card reveals the skin subgroup with the three skins.
     await group.getByTestId("layout-option-card").click()
-    const skins = controls.getByTestId("layout-card-skins")
-    await expect(skins).toBeVisible()
     for (const name of ["Colore provider", "Nero", "Viola vetro"]) {
-      await expect(skins.getByRole("radio", { name, exact: true })).toBeVisible()
+      await expect(skins.getByRole("button", { name, exact: true })).toBeVisible()
     }
-    const skinChecked = await skins
-      .getByRole("radio")
-      .evaluateAll((els) => els.map((el) => el.getAttribute("aria-checked")))
-    expect(skinChecked.filter((v) => v === "true")).toHaveLength(1)
+    await expect(skins.locator('[aria-pressed="true"]')).toHaveCount(1)
+    await skins.getByRole("button", { name: "Nero", exact: true }).click()
+    await saveSettings(dialog)
 
-    // Pick the Nuvio skin ("Nero" is its grouped-skin label), persist the
-    // staged draft, and prove the server holds the Card while the landscape
-    // profile stays Standard.
-    await skins.getByRole("radio", { name: "Nero", exact: true }).click()
+    // Choosing for the vertical poster never changes the horizontal one.
+    await dialog.getByTestId("format-target-landscape").click()
+    await expect(skins).toHaveCount(0)
+    await expect(group.getByTestId("layout-option-standard")).toHaveAttribute("aria-pressed", "true")
+    const landscapeLayout = (d: Record<string, unknown>) => ((d.landscape ?? {}) as Record<string, unknown>).posterLayout
+    await waitDefaults(page, (d) => d.posterLayout === "nuvio" && landscapeLayout(d) === "standard")
 
-    // Landscape edit target keeps shape isolation (never follows the flat).
-    // Strict shape independence: a PORTRAIT Card pick freezes the pre-edit
-    // landscape look (previous STANDARD) into the profile instead of following
-    // the flat — production must NOT be changed to follow the flat again. So
-    // after the portrait Nuvio pick above, landscape is expected to stay
-    // Standard (skins hidden); the Card skin is then selected EXPLICITLY in
-    // the landscape target below.
-    await saveStaged(page)
-    const formatTarget = page
-      .getByRole("dialog", { name: /Configura tutti i poster/i })
-      .getByTestId("format-target-selector")
-    await expect(formatTarget).toBeVisible()
-    const landscapeBtn = formatTarget.getByRole("button", { name: /Orizzontale|Landscape/i })
-    if (await landscapeBtn.count()) {
-      await landscapeBtn.first().click()
-      // Independence boundary: portrait Nuvio must NOT leak into landscape.
-      await expect(controls.getByTestId("layout-card-skins")).toHaveCount(0)
-      const landChecked = await group
-        .getByRole("radio")
-        .evaluateAll((els) => els.map((el) => el.getAttribute("aria-checked")))
-      expect(landChecked.filter((v) => v === "true")).toHaveLength(1)
-      // Backend shape isolation: flat holds the Card, the frozen profile holds
-      // Standard with the shared scope value.
-      await waitDefaults(
-        page,
-        (d) =>
-          d.posterLayout === "nuvio" &&
-          ((d.landscape ?? {}) as Record<string, unknown>).posterLayout === "standard",
-      )
-      const iso = await getDefaults(page)
-      expect(iso.posterLayout).toBe("nuvio")
-      expect(((iso.landscape ?? {}) as Record<string, unknown>).posterLayout).toBe("standard")
+    await group.getByTestId("layout-option-card").click()
+    await skins.getByRole("button", { name: "Nero", exact: true }).click()
+    await saveSettings(dialog)
+    await waitDefaults(page, (d) => d.posterLayout === "nuvio" && landscapeLayout(d) === "nuvio")
 
-      // Explicit landscape Card pick: skins appear in landscape only.
-      await group.getByTestId("layout-option-card").click()
-      const landSkins = controls.getByTestId("layout-card-skins")
-      await expect(landSkins).toBeVisible()
-      await landSkins.getByRole("radio", { name: "Nero", exact: true }).click()
-      await saveStaged(page)
-      await waitDefaults(
-        page,
-        (d) => ((d.landscape ?? {}) as Record<string, unknown>).posterLayout === "nuvio",
-      )
-      // Portrait stays put while landscape diverges (shape isolation).
-      const portraitBtn = formatTarget.getByRole("button", { name: /Verticale|Portrait/i })
-      if (await portraitBtn.count()) {
-        await portraitBtn.first().click()
-        await expect(controls.getByTestId("layout-card-skins")).toBeVisible()
-        await expect(skins.getByRole("radio", { name: "Nero", exact: true })).toHaveAttribute(
-          "aria-checked",
-          "true",
-        )
-        const back = await getDefaults(page)
-        expect(back.posterLayout).toBe("nuvio")
-        expect(((back.landscape ?? {}) as Record<string, unknown>).posterLayout).toBe("nuvio")
-      }
-    }
-
-    // Restore a classic look: the skins subgroup hides again (no residue).
-    await portraitTarget(page, formatTarget)
+    await dialog.getByTestId("format-target-portrait").click()
+    await expect(skins.getByRole("button", { name: "Nero", exact: true })).toHaveAttribute("aria-pressed", "true")
     await group.getByTestId("layout-option-standard").click()
-    await expect(controls.getByTestId("layout-card-skins")).toHaveCount(0)
-    await saveStaged(page)
+    await expect(skins).toHaveCount(0)
+    await saveSettings(dialog)
   })
 })

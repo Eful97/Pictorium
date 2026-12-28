@@ -2,10 +2,11 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { toast } from "sonner"
-import { Sparkles } from "lucide-react"
 import { useT } from "@/lib/contexts/TranslationContext"
 import { ApiError, http } from "@/lib/http"
 import { isMultiUserServer } from "@/lib/guest-guard"
+import { PresetTile, presetGrid } from "@/components/settings/PresetTile"
+import { Group, LINK_BUTTON, Row, SOFT_BUTTON } from "@/components/settings/SettingsRows"
 import { SharedPresetsSection, sharedPresetsEndpoint } from "@/components/settings/SharedPresetsSection"
 
 const AUTHOR_NAME_KEY = "pictorium:shared-author-name"
@@ -13,7 +14,6 @@ import { usePosterEditor, type PosterEditorCtx } from "@/lib/contexts/PosterEdit
 import { usePSelector } from "@/lib/context"
 import type { DefaultsPreviewDemoMedia } from "@/lib/poster-url"
 import { buildDefaultsPreviewUrlFromEditor } from "@/components/settings/DefaultsPosterPreview"
-import { PosterStyleCard } from "@/components/settings/PosterStyleCard"
 import { VisualPresetsSection } from "@/components/settings/VisualPresetsSection"
 import { usePresetStaging } from "@/lib/preset-staging"
 import { READY_PRESET_ENTRIES, type ReadyPresetLayout } from "@/lib/ready-visual-presets"
@@ -27,6 +27,8 @@ import {
   personalLandscapeProfilePatch,
   pickLandscapeFrames,
   portraitPresetPatch,
+  presetLook,
+  presetProjectionMatches,
   resolveEffectiveLandscape,
   type VisualPreset,
   type VisualPresetValues,
@@ -74,8 +76,28 @@ function isTargetAgeOff(
   return source.defaultAgeBadge === false
 }
 
+/** Shown at first: the others open on request, so their posters are not generated for nothing. */
+const FIRST_READY = 6
+
+/** Value shown under the name of the part: the preset in use, until something of it changes. */
+export function usePresetSummary(shape: PresetShape): string {
+  const { t } = useT()
+  const ed = usePosterEditor()
+  const applied = ed.activePresetBaselines?.[shape]
+  const name = useMemo(() => {
+    if (!applied) return null
+    try {
+      const then = captureVisualPreset(applied.snapshot as unknown as PosterEditorCtx)
+      return presetProjectionMatches(presetLook(captureVisualPreset(ed), shape), presetLook(then, shape)) ? applied.name : null
+    } catch {
+      return null // Reference kept in the browser by an older version.
+    }
+  }, [applied, ed, shape])
+  return name ?? t("ui.settingsCustom")
+}
+
 /**
- * Pure Preset gallery (five-tab settings): the seven ready looks
+ * Pure Preset gallery (settings): the seven ready looks
  * (Apple/BetterPoster/RPDB + Essential/Ratings/Full + Fresh) plus the
  * personal preset grid. Every apply goes through the exact existing
  * target-isolation helpers into the staging session (never live defaults,
@@ -225,6 +247,7 @@ export function PresetsPanel({
 
   const [publishing, setPublishing] = useState(false)
   const staging = usePresetStaging()
+  const [allReady, setAllReady] = useState(false)
   const publishPreset = async (preset: VisualPreset) => {
     if (publishing) return
     // Staged: published only when the footer Save is pressed.
@@ -246,59 +269,27 @@ export function PresetsPanel({
     } finally { setPublishing(false) }
   }
 
-  return (
-    <div
-      role="tabpanel"
-      aria-label={t("ui.settingsTabPreset")}
-      data-testid="presets-panel"
-      hidden={!active}
-      className={`space-y-3.5 text-xs ${active ? "block animate-tab-fade-in" : "hidden"}`}
-    >
-      <div className="flex items-center justify-between gap-3 rounded-xl border border-white/10 bg-white/[0.03] px-3 py-2.5">
-        <p className="text-muted">{t("ui.presetWizardInvite")}</p>
-        <button
-          type="button"
-          data-modal-origin
-          data-testid="preset-wizard-invite"
-          onClick={openWizard}
-          className="shrink-0 inline-flex items-center gap-1.5 rounded-lg border border-white/10 bg-white/[0.03] px-3 py-1.5 font-medium text-zinc-200 hover:bg-white/[0.08] hover:border-white/20 active:scale-[0.97] transition duration-150 cursor-pointer"
-        >
-          <Sparkles className="w-3.5 h-3.5 text-accent-orange" />
-          {t("ui.presetWizardOpen")}
-        </button>
-      </div>
-      <div>
-        <PosterStyleCard
-          title={t("ui.configPresetTitle")}
-          desc={t("ui.presetGalleryHint")}
-          note={t("ui.configPresetUnofficialNote")}
-          thumbnailShape={shape}
-          showBadge={false}
-          compact
-          collapsible
-          defaultOpen
-          active={active}
-          // The layout is part of the match: a draft with the same badges on another layout never claims a tile.
-          options={READY_PRESET_ENTRIES.map((entry) => {
-            const desired = entry.desired(shape === "portrait")
-            const { layout } = entry
-            return {
-              id: entry.id,
-              title: t(entry.labelKey),
-              desc: t(entry.descKey),
-              active: expectedKey(desired, true, layout) === currentKey && targetReadyExtraCanonical && targetAgeOff && (layout === "fresh" ? isTargetLayoutFresh(ed, shape) : isTargetLayoutStandard(ed, shape, layout)),
-              onApply: () => applyDesired(desired, true, true, layout, { id: entry.id, name: t(entry.labelKey), kind: "ready" }),
-              thumbnailUrl: thumbnails[entry.id] ?? null,
-            }
-          })}
-        />
-      </div>
+  // The layout is part of the match: a draft with the same badges on another layout never claims a tile.
+  const readyOptions = READY_PRESET_ENTRIES.map((entry) => {
+    const desired = entry.desired(shape === "portrait")
+    const { layout } = entry
+    return {
+      id: entry.id,
+      title: t(entry.labelKey),
+      desc: t(entry.descKey),
+      active: expectedKey(desired, true, layout) === currentKey && targetReadyExtraCanonical && targetAgeOff && (layout === "fresh" ? isTargetLayoutFresh(ed, shape) : isTargetLayoutStandard(ed, shape, layout)),
+      onApply: () => applyDesired(desired, true, true, layout, { id: entry.id, name: t(entry.labelKey), kind: "ready" }),
+      thumbnailUrl: thumbnails[entry.id] ?? null,
+    }
+  })
+
+  const library = (
+    <>
       <VisualPresetsSection
         shape={shape}
         authorName={authorName}
         onAuthorNameChange={multiUser ? changeAuthorName : undefined}
         enabled={active}
-        gallery
         thumbnailFor={(preset: VisualPreset) => thumbUrl(preset.values)}
         onApplyPreset={(preset: VisualPreset) => applyDesired(preset.values, false, false, undefined, { id: preset.id, name: preset.name, kind: "personal" })}
         onPublishPreset={multiUser ? (preset: VisualPreset) => void publishPreset(preset) : undefined}
@@ -308,12 +299,43 @@ export function PresetsPanel({
           shape={shape}
           refreshKey={sharedRefresh + (staging?.refreshKey ?? 0)}
           limit={6}
-          collapsible
           onSeeAll={openCommunity}
           thumbnailFor={(values) => thumbUrl(values)}
           onApply={(preset) => { if (preset.values) applyDesired(preset.values, false, false, undefined, { id: preset.id, name: preset.name, kind: "personal" }) }}
         />
       )}
+    </>
+  )
+
+  // The one in use is always there, in the last place when it would stay out.
+  const used = readyOptions.findIndex((o) => o.active)
+  const shown = allReady ? readyOptions : readyOptions.filter((_, i) => i === used || i < FIRST_READY - (used >= FIRST_READY ? 1 : 0))
+  return (
+    <div data-testid="presets-panel" hidden={!active}>
+      <Group>
+        <Row label={t("ui.presetWizardInvite")}>
+          <button type="button" data-modal-origin data-testid="preset-wizard-invite" onClick={openWizard} className={SOFT_BUTTON}>{t("ui.presetWizardOpen")}</button>
+        </Row>
+      </Group>
+      <Group
+        title={t("ui.configPresetTitle")}
+        note={t("ui.settingsReadyHint")}
+        action={
+          <button type="button" className={LINK_BUTTON} aria-expanded={allReady} data-testid="presets-show-all" onClick={() => setAllReady((v) => !v)}>
+            {allReady ? t("ui.settingsShowLess") : t("ui.settingsShowAll", { n: readyOptions.length })}
+          </button>
+        }
+      >
+        <div>
+          <div className={presetGrid(shape)} role="group" aria-label={t("ui.configPresetTitle")}>
+            {active && shown.map((o) => (
+              <PresetTile key={o.id} testId={`ready-preset-${o.id}`} name={o.title} url={o.thumbnailUrl} shape={shape} active={o.active} onPick={o.onApply} />
+            ))}
+          </div>
+          <p className="mt-3 text-[13px] text-muted">{t("ui.configPresetUnofficialNote")}</p>
+        </div>
+      </Group>
+      {library}
     </div>
   )
 }

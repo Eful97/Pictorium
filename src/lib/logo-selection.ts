@@ -114,7 +114,7 @@ export function autoLogoSelection(
  * troppo piccolo per i wordmark pieni.
  * Ritorna null quando il logo non ha dimensioni (nessuna scala calcolabile);
  * i call site usano `?? 75` come default. Deduplica la formula che ricorreva
- * in context.tsx (2×), TransformControls e usePosterSave.
+ * in context.tsx (2×), l'editor e usePosterSave.
  * SINGLE SOURCE OF TRUTH (Golden Rule): poster-service.ts, poster-auto-fit.ts
  * e scripts/backfill-wide-logo-scale.mjs DEVONO usare
  * `logoDefaultScaleFromAspect`, mai ricopiare la formula.

@@ -82,6 +82,7 @@ export const DEMO_SAMPLE_RATING_SOURCES: Readonly<Record<string, number>> = {
 export const DEMO_SAMPLE_RATING_DEFAULT = 7.5
 
 export interface DemoSampledRatings {
+  votes?: Record<string, number>
   sources: Record<string, number>
   average: number
   count: number
@@ -95,7 +96,7 @@ export interface DemoSampledRatings {
  * when nothing is missing, null when nothing is renderable.
  */
 export function mergeDemoSampleRatings(
-  aggregated: { sources: Record<string, number>; average: number; count: number } | null | undefined,
+  aggregated: { sources: Record<string, number>; average: number; count: number; votes?: Record<string, number> } | null | undefined,
   requestedSources: readonly string[],
 ): DemoSampledRatings | null {
   const sources: Record<string, number> = { ...(aggregated?.sources ?? {}) }
@@ -116,18 +117,21 @@ export function mergeDemoSampleRatings(
   const reference = [sources.imdb, sources.tmdb].filter((v): v is number => typeof v === "number")
   const pool = reference.length > 0 ? reference : values
   const average = pool.reduce((a, b) => a + b, 0) / pool.length
-  return { sources, average, count: values.length }
+  return { sources, average, count: values.length, ...(aggregated?.votes ? { votes: { ...aggregated.votes } } : {}) }
 }
 
 /**
- * Neutral style sample (preset thumbnails: community page + Preset tab).
- * `sample=neutral` on an effective preview WITH demo samples keeps only the
- * reference title's artwork: every badge value is fixed (genre/year/rating/
- * rank/network/quality/age) and no badge data is fetched. Without a TMDB key
- * the artwork falls back to the neutral base and the bundled Pictorium logo.
+ * Neutral style sample (preset thumbnails), accepted on an effective preview
+ * WITH demo samples. Every badge value is fixed (genre/year/rating/rank/
+ * network/quality/age) and no badge data is fetched.
+ * - `sample=neutral` (Preset tab, community page, wizard): bundled neutral
+ *   base and Pictorium logo, zero TMDB calls or image downloads.
+ * - `sample=title` (per-title preset chooser): artwork of the requested title;
+ *   without a TMDB key it falls back to the neutral artwork.
  */
 export const NEUTRAL_SAMPLE_FLAG = "sample"
 export const NEUTRAL_SAMPLE_VALUE = "neutral"
+export const NEUTRAL_SAMPLE_TITLE_VALUE = "title"
 export const NEUTRAL_SAMPLE_GENRE = "Drama"
 export const NEUTRAL_SAMPLE_MOVIE_DATE = "2026-01-01"
 export const NEUTRAL_SAMPLE_TV_DATE = "2026-01-01"
@@ -138,7 +142,7 @@ export function isNeutralSampleRequest(input: {
   demoSamples: boolean
   flag: string | null | undefined
 }): boolean {
-  return input.demoSamples === true && input.flag === NEUTRAL_SAMPLE_VALUE
+  return input.demoSamples === true && (input.flag === NEUTRAL_SAMPLE_VALUE || input.flag === NEUTRAL_SAMPLE_TITLE_VALUE)
 }
 
 /** Every requested source at the fixed neutral rating (same shape as the fetch). */

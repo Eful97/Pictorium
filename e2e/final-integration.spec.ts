@@ -1,4 +1,5 @@
 import { test, expect } from "@playwright/test"
+import { openSettings } from "./settings-helpers"
 import sharp from "sharp"
 
 // Final integration coverage for the 1.25.9 task batch (diagnostics endpoint,
@@ -170,14 +171,7 @@ test.describe("onboarding replay wiring", () => {
     await expect(page.getByTestId("onboarding-checklist")).toBeHidden()
 
     // Open settings and fire the explicit repeat intent.
-    const settingsButton = page
-      .getByRole("button", { name: /Configura tutti i poster|Tutti i poster|Impostazioni/i })
-      .filter({ visible: true })
-    await expect(settingsButton.first()).toBeVisible({ timeout: 15_000 })
-    await settingsButton.first().click()
-    const dialog = page.getByRole("dialog").filter({ visible: true })
-    await expect(dialog).toBeVisible({ timeout: 15_000 })
-    await dialog.getByTestId("settings-secondary-data").click()
+    const dialog = await openSettings(page, "status")
     const repeatButton = dialog.getByTestId("repeat-setup")
     await repeatButton.scrollIntoViewIfNeeded()
     await repeatButton.click()

@@ -14,8 +14,7 @@
  */
 import { beforeEach, describe, expect, it, vi } from "vitest"
 import { fireEvent, screen, within, renderHook, act } from "@testing-library/react"
-import { TransformControls } from "@/components/TransformControls"
-import { TransformPanel } from "@/components/settings/TransformPanel"
+import { BadgePartPage } from "@/components/edit-view/BadgesTool"
 import { renderWithCtx } from "@/__tests__/test-utils"
 import { usePosterEditor, type PosterEditorCtx } from "@/lib/contexts/PosterEditorContext"
 import { useDefaults } from "@/lib/useDefaults"
@@ -45,39 +44,32 @@ const SEP_ON = {
   separateRatings: true,
 }
 
-const DEF_SEP_ON = {
-  defaultGlobalBadges: true,
-  defaultBadgeRating: true,
-  defaultSeparateRatings: true,
-}
-
 beforeEach(() => {
   localStorage.clear()
   vi.stubGlobal("fetch", vi.fn(async () => ({ ok: false, json: async () => ({}) })))
 })
 
-function sepCardControls() {
-  const title = screen.getByText("ui.separateRatings · ui.posterShapePortrait", { exact: true })
-  const card = title.closest("div.rounded-xl")
-  expect(card).not.toBeNull()
-  return card as HTMLElement
+/** Ratings page of the open title; X/Y sit behind "precise". */
+function RatingsPage() {
+  return <BadgePartPage part="ratings" onLayout={() => {}} />
 }
 
-function sepCardControlsLandscape() {
-  const title = screen.getByText("ui.separateRatings · ui.posterShapeLandscape", { exact: true })
-  const card = title.closest("div.rounded-xl")
-  expect(card).not.toBeNull()
-  return card as HTMLElement
+function sepCardControls() {
+  const card = screen.getByTestId("editor-badge-placement")
+  const precise = within(card).queryByRole("button", { name: "ui.settingsPrecise" })
+  if (precise) fireEvent.click(precise)
+  return card
 }
 
 function renderWithProbe(ui: ReactNode) {
-  let ctx: PosterEditorCtx | null = null
+  const box: { ctx: PosterEditorCtx | null } = { ctx: null }
+  const capture = (c: PosterEditorCtx) => { box.ctx = c }
   function Probe() {
-    ctx = usePosterEditor()
+    capture(usePosterEditor())
     return null
   }
   const view = renderWithCtx(<>{ui}<Probe /></>)
-  return { view, ctx: () => ctx as PosterEditorCtx }
+  return { view, ctx: () => box.ctx as PosterEditorCtx }
 }
 
 function editorWrapper({ children }: { children: ReactNode }) {
@@ -134,10 +126,10 @@ describe("helper scala relativa (solo presentazione)", () => {
   })
 })
 
-describe("TransformControls scala relativa + offset", () => {
+describe("ratings page: scala relativa + offset", () => {
   it("slider scala 50..150 centrato, bounds numerici 8..154, default UI 100", () => {
     seedDefaults({ ...SEP_ON })
-    renderWithCtx(<TransformControls />)
+    renderWithCtx(<RatingsPage />)
     const slider = within(sepCardControls()).getByRole("slider", { name: "ui.scale" })
     expect(slider.getAttribute("min")).toBe("50")
     expect(slider.getAttribute("max")).toBe("150")
@@ -146,7 +138,7 @@ describe("TransformControls scala relativa + offset", () => {
 
   it("UI 120 → raw 156 e la preview emette sepscale=156", () => {
     seedDefaults({ ...SEP_ON })
-    const { ctx } = renderWithProbe(<TransformControls />)
+    const { ctx } = renderWithProbe(<RatingsPage />)
     const slider = within(sepCardControls()).getByRole("slider", { name: "ui.scale" })
     fireEvent.change(slider, { target: { value: "120" } })
     expect(slider.getAttribute("aria-valuetext")).toBe("120%")
@@ -157,11 +149,11 @@ describe("TransformControls scala relativa + offset", () => {
 
   it("offset X/Y mostrano i raw e la preview emette sepox/sepoy", () => {
     seedDefaults({ ...SEP_ON, separateBadgeOffsetX: 25, separateBadgeOffsetY: -30 })
-    const { ctx } = renderWithProbe(<TransformControls />)
+    const { ctx } = renderWithProbe(<RatingsPage />)
     const card = sepCardControls()
-    expect(within(card).getByRole("slider", { name: "X" }).getAttribute("aria-valuetext")).toBe("25px")
-    expect(within(card).getByRole("slider", { name: "Y" }).getAttribute("aria-valuetext")).toBe("-30px")
-    fireEvent.change(within(card).getByRole("slider", { name: "X" }), { target: { value: "40" } })
+    expect(within(card).getByRole("slider", { name: "ui.settingsMoveX" }).getAttribute("aria-valuetext")).toBe("25px")
+    expect(within(card).getByRole("slider", { name: "ui.settingsMoveY" }).getAttribute("aria-valuetext")).toBe("-30px")
+    fireEvent.change(within(card).getByRole("slider", { name: "ui.settingsMoveX" }), { target: { value: "40" } })
     expect(ctx().separateBadgeOffsetX).toBe(40)
     expect(buildPreviewUrl(ps as never, {
       ...bp,
@@ -172,9 +164,9 @@ describe("TransformControls scala relativa + offset", () => {
 
   it("stored fuori range si mostra raw e si preserva on read", () => {
     seedDefaults({ ...SEP_ON, separateBadgeOffsetX: 1500 })
-    const { ctx } = renderWithProbe(<TransformControls />)
+    const { ctx } = renderWithProbe(<RatingsPage />)
     const card = sepCardControls()
-    expect(within(card).getByRole("slider", { name: "X" }).getAttribute("aria-valuetext")).toBe("1500px")
+    expect(within(card).getByRole("slider", { name: "ui.settingsMoveX" }).getAttribute("aria-valuetext")).toBe("1500px")
     // Nessuna scrittura alla sola lettura: lo stored resta intatto.
     expect(ctx().separateBadgeOffsetX).toBe(1500)
   })
@@ -186,102 +178,37 @@ describe("TransformControls scala relativa + offset", () => {
       separateBadgeOffsetX: 40, defaultSeparateBadgeOffsetX: 0,
       separateBadgeOffsetY: -30, defaultSeparateBadgeOffsetY: 0,
     })
-    renderWithCtx(<TransformControls />)
+    renderWithCtx(<RatingsPage />)
     const card = sepCardControls()
-    fireEvent.click(within(card).getByRole("button", { name: "ui.reset" }))
+    fireEvent.click(within(card).getByRole("button", { name: "ui.settingsResetPlacement" }))
     expect(within(card).getByRole("slider", { name: "ui.scale" }).getAttribute("aria-valuetext")).toBe("100%")
-    expect(within(card).getByRole("slider", { name: "X" }).getAttribute("aria-valuetext")).toBe("0px")
-    expect(within(card).getByRole("slider", { name: "Y" }).getAttribute("aria-valuetext")).toBe("0px")
+    expect(within(card).getByRole("slider", { name: "ui.settingsMoveX" }).getAttribute("aria-valuetext")).toBe("0px")
+    expect(within(card).getByRole("slider", { name: "ui.settingsMoveY" }).getAttribute("aria-valuetext")).toBe("0px")
   })
 
-  it("barra portrait: X disabilitata con tooltip, Y attiva", () => {
+  it("barra portrait: X disabilitata con hint, Y attiva", () => {
     seedDefaults({ ...SEP_ON, separateRatingsStyle: "bottom-bar" })
-    const { ctx } = renderWithProbe(<TransformControls />)
+    const { ctx } = renderWithProbe(<RatingsPage />)
     const card = sepCardControls()
-    const xSlider = within(card).getByRole("slider", { name: "X" })
-    expect(xSlider.closest("fieldset")).toHaveAttribute("disabled")
-    // Caption visibile rimossa (T1): resta il tooltip non testuale sul wrapper.
-    expect(within(card).queryByText("ui.separateRatingsBarXDisabledHint")).not.toBeInTheDocument()
-    expect(within(card).getByTitle("ui.separateRatingsBarXDisabledHint")).toBeInTheDocument()
-    // Callback blindata: nessun cambio di stato.
-    fireEvent.change(xSlider, { target: { value: "40" } })
+    const xSlider = within(card).getByRole("slider", { name: "ui.settingsMoveX" })
+    expect(xSlider).toBeDisabled()
+    expect(within(card).getByText("ui.separateRatingsBarXDisabledHint")).toBeInTheDocument()
+    // Campo, slider e reset tutti disabilitati: nessun cambio di stato.
+    expect(within(card).getByRole("textbox", { name: "ui.settingsMoveX" })).toBeDisabled()
+    expect(within(card).getByRole("button", { name: "ui.reset: ui.settingsMoveX" })).toBeDisabled()
     expect(ctx().separateBadgeOffsetX).toBe(0)
-    const ySlider = within(card).getByRole("slider", { name: "Y" })
-    // La Y non ha fieldset (sempre attiva).
-    expect(ySlider.closest("fieldset")).toBeNull()
+    const ySlider = within(card).getByRole("slider", { name: "ui.settingsMoveY" })
+    expect(ySlider).not.toBeDisabled()
     fireEvent.change(ySlider, { target: { value: "-30" } })
     expect(ctx().separateBadgeOffsetY).toBe(-30)
   })
 
   it("landscape con raw bar (→pills): X abilitata", () => {
     seedDefaults({ ...SEP_ON, posterShape: "landscape", separateRatingsStyle: "bottom-bar" })
-    renderWithCtx(<TransformControls />)
-    const card = sepCardControlsLandscape()
-    const xSlider = within(card).getByRole("slider", { name: "X" })
-    expect(xSlider.closest("fieldset")).not.toHaveAttribute("disabled")
+    renderWithCtx(<RatingsPage />)
+    const card = sepCardControls()
+    expect(within(card).getByRole("slider", { name: "ui.settingsMoveX" })).not.toBeDisabled()
     expect(within(card).queryByText("ui.separateRatingsBarXDisabledHint")).not.toBeInTheDocument()
-  })
-})
-
-describe("TransformPanel default scala relativa + offset", () => {
-  function sepCardPanel() {
-    const title = screen.getByText("ui.separateRatings", { exact: true })
-    const card = title.closest("div.rounded-xl")
-    expect(card).not.toBeNull()
-    return card as HTMLElement
-  }
-
-  it("default UI 100, X/Y a 0, reset completo", () => {
-    seedDefaults({
-      ...DEF_SEP_ON,
-      defaultSeparateBadgeScale: 150, defaultSeparateBadgeOffsetX: 40, defaultSeparateBadgeOffsetY: -30,
-    })
-    renderWithCtx(<TransformPanel active />)
-    const card = sepCardPanel()
-    expect(within(card).getByRole("slider", { name: "ui.scale" }).getAttribute("aria-valuetext")).toBe("115%")
-    fireEvent.click(within(card).getByRole("button", { name: "ui.reset" }))
-    expect(within(card).getByRole("slider", { name: "ui.scale" }).getAttribute("aria-valuetext")).toBe("100%")
-    expect(within(card).getByRole("slider", { name: "X" }).getAttribute("aria-valuetext")).toBe("0px")
-    expect(within(card).getByRole("slider", { name: "Y" }).getAttribute("aria-valuetext")).toBe("0px")
-  })
-
-  it("barra portrait nei default: X disabilitata con tooltip", () => {
-    seedDefaults({ ...DEF_SEP_ON, defaultSeparateRatingsStyle: "bottom-bar" })
-    renderWithCtx(<TransformPanel active />)
-    const card = sepCardPanel()
-    expect(within(card).getByRole("slider", { name: "X" }).closest("fieldset")).toHaveAttribute("disabled")
-    expect(within(card).queryByText("ui.separateRatingsBarXDisabledHint")).not.toBeInTheDocument()
-    expect(within(card).getByTitle("ui.separateRatingsBarXDisabledHint")).toBeInTheDocument()
-  })
-})
-
-describe("LandscapeDefaultsSection scala relativa + offset", () => {
-  function openLandscape() {
-    fireEvent.click(screen.getByText("ui.posterShapeLandscape"))
-  }
-
-  function sepCardLandscape() {
-    // Il blocco separati Orizzontale vive nel container condiviso: lo scope
-    // è il blocco space-y-1.5 più vicino (non il rounded-xl esterno).
-    const title = screen.getByText("ui.separateRatings", { exact: true })
-    const card = title.closest("div.space-y-1\\.5")
-    expect(card).not.toBeNull()
-    return card as HTMLElement
-  }
-
-  it("override scala UI + X/Y, reset segue i flat", () => {
-    seedDefaults({
-      ...DEF_SEP_ON,
-      landscape: { separateBadgeScale: 150, separateBadgeOffsetX: 20, separateBadgeOffsetY: -10 },
-    })
-    renderWithCtx(<TransformPanel active />)
-    openLandscape()
-    const card = sepCardLandscape()
-    expect(within(card).getByRole("slider", { name: "ui.scale" }).getAttribute("aria-valuetext")).toBe("115%")
-    expect(within(card).getByRole("slider", { name: "X" }).getAttribute("aria-valuetext")).toBe("20px")
-    expect(within(card).getByRole("slider", { name: "Y" }).getAttribute("aria-valuetext")).toBe("-10px")
-    fireEvent.change(within(card).getByRole("slider", { name: "X" }), { target: { value: "35" } })
-    expect(within(card).getByRole("slider", { name: "X" }).getAttribute("aria-valuetext")).toBe("35px")
   })
 })
 

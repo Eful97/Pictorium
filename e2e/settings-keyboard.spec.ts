@@ -1,5 +1,6 @@
 import { expect, test, type Locator, type Page } from "@playwright/test"
 import { putDefaultsWithRetry } from "./defaults-retry"
+import { gotoPage } from "./settings-helpers"
 
 // Canonical factory defaults (single-source values from useDefaults factory +
 // per-shape code defaults). The settings dialog renders conditional rows from
@@ -114,6 +115,17 @@ async function assertNativeStep(page: Page, expected: LiveHandle, direction: "fo
     .toEqual({ same: true, hasFocus: true, inDialog: true })
 }
 
+// One snapshot for both the current position and the destination: a control
+// unmounting between two separate reads would shift the index by one.
+async function liveNeighbour(controls: Locator, current: LiveHandle, direction: "forward" | "backward"): Promise<LiveHandle> {
+  const live = await controls.elementHandles()
+  const at = await current.evaluate((node, nodes) => (nodes as Node[]).indexOf(node), live)
+  // Lost focus (body / outside the list, e.g. a remount focus-drop)
+  // surfaces here as -1 instead of silently passing.
+  expect(at).toBeGreaterThanOrEqual(0)
+  return live[(at + (direction === "forward" ? 1 : live.length - 1)) % live.length] as LiveHandle
+}
+
 async function allLiveVisited(controls: Locator): Promise<boolean> {
   return controls.evaluateAll((nodes) => {
     const seen = (window as unknown as { __f2seen: Element[] }).__f2seen
@@ -137,20 +149,7 @@ async function traverseToStart(
   let steps = 0
   let repeats = 0
   for (;;) {
-    // nth() re-resolves against the live DOM on every call, so insertions
-    // during the walk shift ordinals but never the destination identity.
-    const total = await controls.count()
-    const currentIndex = await controls.evaluateAll(
-      (nodes, active) => nodes.indexOf(active as unknown as HTMLElement),
-      current,
-    )
-    // Lost focus (body / outside the list, e.g. a remount focus-drop)
-    // surfaces here as -1 instead of silently passing.
-    expect(currentIndex).toBeGreaterThanOrEqual(0)
-    const nextIndex = direction === "forward" ? (currentIndex + 1) % total : (currentIndex - 1 + total) % total
-    const next = await controls.nth(nextIndex).elementHandle()
-    expect(next).not.toBeNull()
-    if (next === null) throw new Error("live tabbable resolved to null")
+    const next = await liveNeighbour(controls, current, direction)
     await assertNativeStep(page, next, direction)
     visited.push(await activeDescriptor(page))
     // Identity registry (not text: labels like "Reset" repeat across
@@ -252,37 +251,28 @@ for (const viewport of [
     const trigger = page.getByRole("button", { name: /Configura tutti i poster|Tutti i poster|Impostazioni/i }).filter({ visible: true })
     await trigger.click()
 
-    const dialog = page.getByRole("dialog", { name: "Configura tutti i poster" }).filter({ visible: true })
+    const dialog = page.getByRole("dialog", { name: "Impostazioni", exact: true })
     await expect(dialog).toBeVisible()
-    await expect(dialog.getByRole("button", { name: "Salva modifiche", exact: true })).toBeVisible()
-    // T4 footer live region: exactly one status (the footer one, no stray toasts).
+    // Exactly one status line: the one of the Save bar.
     await expect(dialog.getByRole("status")).toHaveCount(1)
-    // Mount focus lands on the initial close control. The traversal itself
-    // runs on the Badge tab: the family preview reset (mounted by focusing
-    // a family card) only exists off the default Preset tab.
-    const mountFirst = dialog.locator(
-      'button:not([disabled]), input:not([disabled]), select:not([disabled]):not([tabindex="-1"]), [tabindex]:not([tabindex="-1"])',
-    ).filter({ visible: true }).first()
-    await expect(mountFirst).toBeFocused()
-    if (viewport.width < 640) await dialog.locator("#mobile-settings-category").selectOption("badge")
-    else await dialog.getByRole("tab", { name: "Badge", exact: true }).click()
+    await expect
+      .poll(() => dialog.evaluate((el) => el.contains(document.activeElement)))
+      .toBe(true)
+    await gotoPage(dialog, "genre")
     // Async server-defaults hydration remounts conditional rows (rank
     // appearance/variant/side): start only after the first preview round-trip
     // committed them. Assertions below traverse the full order in both
     // directions against the live list (see helpers above).
-    // (Desktop preview column has its own testid; mobile compact preview does
-    // not — fall back to dialog scope. Alt is the demo title in both.)
-    const previewScope = (await dialog.getByTestId("settings-preview").count())
-      ? dialog.getByTestId("settings-preview")
-      : dialog
-    const previewImg = previewScope.getByAltText("Avatar").first()
+    const previewImg = dialog.getByAltText("Avatar")
     await expect(previewImg).toBeVisible({ timeout: 45_000 })
     await expect
       .poll(() => previewImg.evaluate((el: HTMLImageElement) => el.naturalWidth), { timeout: 45_000 })
       .toBeGreaterThan(0)
     await page.waitForTimeout(500)
+    // The parts of the poster are tab stops too: they must be there before the walk.
+    await expect(dialog.locator('[data-testid^="badge-drag-handle-"]').first()).toBeVisible({ timeout: 30_000 })
     const controls = dialog.locator(
-      'button:not([disabled]), input:not([disabled]), select:not([disabled]):not([tabindex="-1"]), [tabindex]:not([tabindex="-1"])',
+      ['button:not([disabled])', 'input:not([disabled])', 'select:not([disabled])', '[tabindex]'].map((s) => `${s}:not([tabindex="-1"])`).join(", "),
     ).filter({ visible: true })
     const initialCount = await controls.count()
     expect(initialCount).toBeGreaterThan(3)
@@ -302,21 +292,7 @@ for (const viewport of [
     // reset button mounts behind the pointer, so a second round picks it up.
     const forward = await coverAll(page, controls, start, start, "forward", cap, "start")
     expect(forward.rounds).toBeLessThanOrEqual(2)
-    // The family preview reset is a legitimate focus-caused insertion on
-    // desktop (static preview chip); the mobile floating preview renders no
-    // chip by design (DefaultsPosterPreview floating branch), so the list
-    // never grows there. Pin the per-viewport growth exactly, and require
-    // the new button to be keyboard-reachable via native Tab on desktop.
-    const expectedGrowth = viewport.width < 640 ? 0 : 1
-    expect(await controls.count()).toBe(initialCount + expectedGrowth)
-    expect(forward.distinct).toBe(initialCount + expectedGrowth)
-    if (expectedGrowth === 0) {
-      await expect(dialog.getByTestId("defaults-preview-reset-family")).toHaveCount(0)
-      expect(forward.visited.some((d) => d.includes("defaults-preview-reset-family"))).toBe(false)
-    } else {
-      await expect(dialog.getByTestId("defaults-preview-reset-family")).toBeVisible()
-      expect(forward.visited.some((d) => d.includes("defaults-preview-reset-family"))).toBe(true)
-    }
+    expect(forward.distinct).toBe(await controls.count())
     // Staged-session era (no Fine button): the footer Save is disabled while
     // the draft is clean, so it cannot be a traversal stop above. Its
     // keyboard reachability is proven explicitly below once dirty.
@@ -335,37 +311,21 @@ for (const viewport of [
     // draft with one staged ready-preset apply (pointer; staged only, never
     // saved), re-anchor focus (the tab switch drops it), then walk native
     // Tab until the enabled Save owns focus.
-    if (viewport.width < 640) await dialog.locator("#mobile-settings-category").selectOption("preset")
-    else await dialog.getByRole("tab", { name: "Preset", exact: true }).click()
-    // "Configurazioni rapide" is collapsed by default: open it first.
-    const quickLooks = dialog.getByTestId("poster-style-cards-toggle")
-    if ((await quickLooks.getAttribute("aria-expanded")) === "false") await quickLooks.click()
-    const inactivePreset = dialog.getByTestId("poster-style-cards").locator('button[aria-pressed="false"]').first()
-    await inactivePreset.click()
+    await gotoPage(dialog, "preset")
+    await dialog.getByTestId("ready-preset-ratings").click()
     const saveBtn = dialog.getByTestId("settings-save")
     await expect(saveBtn).toBeEnabled()
     const saveHandle = await saveBtn.elementHandle()
     if (saveHandle === null) throw new Error("save button resolved to null")
     // Re-anchor: the tab switch + staged apply drop browser focus, so start
-    // the native walk from the first stop. Every step below stays native Tab.
+    // the native walk from the first stop. Only reachability matters here (the
+    // exact order is asserted above): controls still mounting after the apply
+    // may add stops between two presses.
     await controls.first().focus()
-    const anchor = await controls.first().elementHandle()
-    if (anchor === null) throw new Error("anchor resolved to null")
-    let current: LiveHandle = anchor
     for (let i = 0; i < cap; i++) {
-      const total = await controls.count()
-      const currentIndex = await controls.evaluateAll(
-        (nodes, active) => nodes.indexOf(active as unknown as HTMLElement),
-        current,
-      )
-      expect(currentIndex).toBeGreaterThanOrEqual(0)
-      const next = await controls.nth((currentIndex + 1) % total).elementHandle()
-      expect(next).not.toBeNull()
-      if (next === null) throw new Error("live tabbable resolved to null")
-      await assertNativeStep(page, next, "forward")
-      current = next
-      const saveFocused = await saveHandle.evaluate((node) => document.activeElement === node)
-      if (saveFocused) break
+      await page.keyboard.press("Tab")
+      expect(await page.evaluate(() => document.activeElement?.closest('[role="dialog"]') != null)).toBe(true)
+      if (await saveHandle.evaluate((node) => document.activeElement === node)) break
     }
     await expect(saveBtn).toBeFocused()
 

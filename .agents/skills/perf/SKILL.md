@@ -82,7 +82,7 @@ Rating wait is SHARED with the tmdb-details route (same knob).
     `PICTORIUM_RENDER_QUEUE` (0, 0–128).
   - Both wait up to `PICTORIUM_RENDER_SLOT_WAIT_MS` (15000; 7500 on Vercel when unset; clamp 500–60000), then 503 + Retry-After.
     Waiters don't hold image buffers.
-- Deadline watchdog: `PICTORIUM_RENDER_TIMEOUT_MS` (30000; 8500 on Vercel when unset; clamp 1000–40000 = maxDuration)
+- Deadline watchdog: `PICTORIUM_RENDER_TIMEOUT_MS` (30000; clamp 1000–40000 = maxDuration)
   frees slot + inflight map on overrun.
 - Negative cache: `PICTORIUM_NEGATIVE_CACHE_TTL_MS` (5000) for 500/503.
 

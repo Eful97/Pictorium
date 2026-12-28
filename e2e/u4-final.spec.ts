@@ -1,5 +1,6 @@
 import { test, expect, type Page } from "@playwright/test"
 import { putDefaultsWithRetry, withDefaultsRetry } from "./defaults-retry"
+import { gotoPage, openEditorBadge, openSettings, saveSettings, typeValue } from "./settings-helpers"
 import sharp from "sharp"
 import { cornerAnchoredLeft } from "../src/lib/poster-service"
 import { NUMBER_BADGE_BASE_OFFSET_X } from "../src/lib/badge-styles"
@@ -251,16 +252,6 @@ test.afterEach(async ({ page }) => {
   )
 })
 
-async function saveStaged(page: Page) {
-  // Staged-session era: UI edits never PUT by themselves. The single global
-  // Save persists the draft; the synced status proves the server flush that
-  // waitDefaults polls for below.
-  await page.getByTestId("settings-save").click()
-  await expect(page.getByTestId("settings-save-status")).toContainText(/Sincronizzato/i, {
-    timeout: 15_000,
-  })
-}
-
 async function waitDefaults(page: Page, pred: (d: Record<string, unknown>) => boolean) {
   // 500ms poll interval: the condition follows the explicit Save PUT above,
   // and tight polling trips the defaults rate limiter (30 burst, 3/sec).
@@ -322,16 +313,7 @@ test.describe("U4 U1 ribbon Standard/Colorato (defaults)", () => {
     const seen: Seen = { urls: [] }
     collectRequests(page, seen)
 
-    await page.getByRole("button", { name: /Impostazioni/i }).click()
-    const dialog = page.getByRole("dialog")
-    await expect(dialog).toBeVisible()
-    // Default tab is Preset: the rank appearance lives on Classifiche.
-    await dialog.getByRole("tab", { name: "Badge", exact: true }).click()
-    const badgePanel = dialog.getByRole("tabpanel", { name: "Badge", exact: true })
-    await expect(badgePanel).toBeVisible()
-
-    const formatTarget = dialog.getByTestId("format-target-selector")
-    await expect(formatTarget).toBeVisible()
+    const dialog = await openSettings(page, "ranking")
 
     // Portrait baseline: pill + ribbon on. The predicate includes rs=pill:
     // on a fresh page the first preview can fire pre-hydration with factory
@@ -342,16 +324,11 @@ test.describe("U4 U1 ribbon Standard/Colorato (defaults)", () => {
     let p = await waitPreview(seen, (u) => u.searchParams.get("shape") === "poster" && u.searchParams.get("rs") === "pill")
     expect(p.get("ribbon")).toBe("1")
 
-    // Side row is defaults-only and visible with a ribbon appearance ahead
-    // (macro-groups are always open in settings: no disclosure toggle).
-    const rankGroup = badgePanel.getByRole("radiogroup", { name: "Classifica" })
-    await expect(rankGroup).toBeVisible()
-
     // Nastro Standard: rs=netflix + ribbon=1.
     p = await nextPreview(
       seen,
       async () => {
-        await rankGroup.getByRole("radio", { name: "Nastro" }).click()
+        await dialog.getByTestId("style-family-ribbon").click()
       },
       (u) => u.searchParams.get("rs") === "netflix",
     )
@@ -359,20 +336,19 @@ test.describe("U4 U1 ribbon Standard/Colorato (defaults)", () => {
     expect(p.get("ribbon")).toBe("1")
 
     // Nastro Colorato: rs=colored + ribbon=1 (same ribbon switch, new color).
-    const ribbonGroup = badgePanel.getByRole("radiogroup", { name: "Nastro" })
     p = await nextPreview(
       seen,
       async () => {
-        await ribbonGroup.getByRole("radio", { name: "Colore" }).click()
+        await dialog.getByTestId("style-variant-ribbon-colored").click()
       },
       (u) => u.searchParams.get("rs") === "colored",
     )
     expect(p.get("shape")).toBe("poster")
     expect(p.get("ribbon")).toBe("1")
-    await expect(badgePanel.getByRole("radiogroup", { name: "Posizione" })).toBeVisible()
+    await expect(dialog.getByRole("group", { name: "Lato", exact: true })).toBeVisible()
 
     // Backend truth: flats hold Colore, landscape profile untouched.
-    await saveStaged(page)
+    await saveSettings(page)
     await waitDefaults(page, (d) => d.rankingBadgeStyle === "colored")
     const d = await getDefaults(page)
     expect(d.posterShape).toBe("poster")
@@ -385,7 +361,7 @@ test.describe("U4 U1 ribbon Standard/Colorato (defaults)", () => {
     p = await nextPreview(
       seen,
       async () => {
-        await formatTarget.getByText("Orizzontale", { exact: true }).click()
+        await dialog.getByTestId("format-target-landscape").click()
       },
       (u) => u.searchParams.get("shape") === "landscape",
     )
@@ -395,7 +371,7 @@ test.describe("U4 U1 ribbon Standard/Colorato (defaults)", () => {
     p = await nextPreview(
       seen,
       async () => {
-        await formatTarget.getByText("Verticale", { exact: true }).click()
+        await dialog.getByTestId("format-target-portrait").click()
       },
       (u) => u.searchParams.get("shape") === "poster" && u.searchParams.get("rs") === "colored",
     )
@@ -423,7 +399,7 @@ test.describe("U4 U1 ribbon Standard/Colorato (defaults)", () => {
 })
 
 test.describe("U4 U1 ribbon Standard/Colorato (per-title)", () => {
-  test("desktop: per-title Nastro sends rs netflix/colored + single ribbon, no side control", async ({
+  test("desktop: per-title Nastro sends rs netflix/colored + single ribbon", async ({
     page,
   }) => {
     await seed(page, `${DEMO_PROFILE}-ribbon-pertitle`, "mock-tmdb-key-0000000000")
@@ -443,38 +419,16 @@ test.describe("U4 U1 ribbon Standard/Colorato (per-title)", () => {
     await search.press("Enter")
     await expect(page.getByText(/Avatar/i).first()).toBeVisible({ timeout: 20_000 })
     await page.getByText(/Avatar/i).first().click()
-    await expect(page.getByRole("heading", { name: "Anteprima" })).toBeVisible({ timeout: 10_000 })
+    await expect(page.getByTestId("editor-shell")).toBeVisible({ timeout: 10_000 })
 
-    const badgeTab = page.getByRole("tab", { name: "Badge", exact: true })
-    await badgeTab.click()
-    await expect(badgeTab).toHaveAttribute("aria-selected", "true")
-
-    const editor = page.locator("main").first()
-    await page.getByRole("tab", { name: "In alto", exact: true }).click() // per-title sub-tab (3a2be9c7): rank lives under "In alto"
-    const rankGroup = editor.getByRole("radiogroup", { name: "Classifica" })
-    await expect(rankGroup).toBeVisible()
-
-    // Per-title side is global-only: no Posizione control (not persistible).
-    await expect(editor.getByRole("radiogroup", { name: "Posizione" })).toHaveCount(0)
+    const editor = await openEditorBadge(page, "ranking")
 
     const editorMatch = (u: URL) => u.searchParams.get("demosamples") !== "1"
+    // The standard ribbon is on already: the coloured one goes first.
     let p = await nextPreview(
       seen,
       async () => {
-        await rankGroup.getByRole("radio", { name: "Nastro" }).click()
-      },
-      (u) => u.searchParams.get("rs") === "netflix",
-      editorMatch,
-    )
-    expect(p.get("rs")).toBe("netflix")
-    expect(p.get("ribbon")).toBe("1")
-    expect(p.getAll("ribbon")).toEqual(["1"])
-
-    const ribbonGroup = editor.getByRole("radiogroup", { name: "Nastro" })
-    p = await nextPreview(
-      seen,
-      async () => {
-        await ribbonGroup.getByRole("radio", { name: "Colore" }).click()
+        await editor.getByTestId("style-variant-ribbon-colored").click()
       },
       (u) => u.searchParams.get("rs") === "colored",
       editorMatch,
@@ -482,12 +436,23 @@ test.describe("U4 U1 ribbon Standard/Colorato (per-title)", () => {
     expect(p.get("rs")).toBe("colored")
     expect(p.get("ribbon")).toBe("1")
     expect(p.getAll("ribbon")).toEqual(["1"])
-    await expect(editor.getByRole("radiogroup", { name: "Posizione" })).toHaveCount(0)
+
+    p = await nextPreview(
+      seen,
+      async () => {
+        await editor.getByTestId("style-variant-ribbon-standard").click()
+      },
+      (u) => u.searchParams.get("rs") === "netflix",
+      editorMatch,
+    )
+    expect(p.get("rs")).toBe("netflix")
+    expect(p.get("ribbon")).toBe("1")
+    expect(p.getAll("ribbon")).toEqual(["1"])
   })
 })
 
 test.describe("U4 U2 contextual preview (defaults)", () => {
-  test("desktop: Info focus resolves a real EXTRA sample; hover inert; Auto restores; empty emits nothing", async ({
+  test("each page shows its own part: labels a real sample without ranking, ranking no label, all off nothing", async ({
     page,
     request,
   }) => {
@@ -497,193 +462,52 @@ test.describe("U4 U2 contextual preview (defaults)", () => {
     const seen: Seen = { urls: [] }
     collectRequests(page, seen)
 
-    await page.getByRole("button", { name: /Impostazioni/i }).click()
-    const dialog = page.getByRole("dialog")
-    await expect(dialog).toBeVisible()
-    // Default tab is Preset: the extra style editor lives on Badge.
-    await dialog.getByRole("tab", { name: "Badge", exact: true }).click()
-    const badgePanel = dialog.getByRole("tabpanel", { name: "Badge", exact: true })
-    await expect(badgePanel).toBeVisible()
-    const chip = dialog.getByTestId("defaults-preview-editing")
-    await expect(chip).toBeVisible()
-
-    // Auto baseline: effective saved sash, no forced extra. From-0 gate: the
-    // open burst already fired once and never refetches without an edit.
-    let p = await waitPreview(seen, (u) => u.searchParams.get("sash") === "upcoming,rank,new,award,extra")
+    const dialog = await openSettings(page, "ranking")
+    // Saved values have arrived (factory previews carry rs=default): an edit
+    // staged before them would meet the "changed elsewhere" guard.
+    let p = await waitPreview(
+      seen,
+      (u) => u.searchParams.get("rs") === "pill" && u.searchParams.get("sash") === "rank",
+    )
     expect(p.get("extra")).toBeNull()
-    // Settled-hydration gate (serial-sweep 429 proven): the staged session
-    // baselines on whatever outer it mounts with, and a RESET hydration that
-    // lands AFTER the first staged edit trips the by-design external-conflict
-    // guard (Save disabled, draft preserved). The RESET pill+ribbon URL can
-    // only fire post-hydration (factory previews carry rs=default), so this
-    // proves the baseline is RESET before anything stages — no edit, no
-    // timing change, just the file's own settled-preview pattern.
-    p = await waitPreview(
-      seen,
-      (u) => u.searchParams.get("shape") === "poster" && u.searchParams.get("rs") === "pill",
-    )
-    expect(p.get("ribbon")).toBe("1")
-    await expect(chip).toContainText("Verticale")
-    await expect(chip).toContainText("Anteprima completa")
 
-    // Give the Info card an explicit standalone style first (saved write).
-    const extraCard = badgePanel
-      .getByText("Stile badge extra", { exact: true })
-      .locator("xpath=..")
-    await nextPreview(
-      seen,
-      async () => {
-        // "Vetro" sta nella famiglia "Cornice": la famiglia apre le varianti.
-        await extraCard.getByRole("button", { name: /Cornice/ }).click()
-        await extraCard.getByRole("radio", { name: "Vetro", exact: true }).click()
-      },
-      (u) => u.searchParams.get("xbs") === "vetro",
-    )
-    await saveStaged(page)
-    await waitDefaults(page, (d) => d.extraBadgeStyle === "vetro")
+    p = await nextPreview(seen, () => gotoPage(dialog, "labels"), (u) => u.searchParams.get("extra") !== null)
+    expect(p.get("extra")).toMatch(/^__badge\./)
+    expect(p.get("sash")).toBe("upcoming,new,award,extra")
 
-    // Hover alone never switches the family: return to auto first (the Vetro
-    // click above already reported info via pointerdown on the nested
-    // control, by design), then hover and assert no NEW extra preview.
-    const resetEarly = dialog.getByTestId("defaults-preview-reset-family")
-    await expect(resetEarly).toBeVisible()
-    await nextPreview(
-      seen,
-      async () => {
-        await resetEarly.click()
-      },
-      (u) => u.searchParams.get("sash") === "upcoming,rank,new,award,extra" && u.searchParams.get("extra") === null,
-    )
-    const hoverFrom = seen.urls.length
-    // Sash buckets live on Informazioni (macro-groups are always open in
-    // settings: no disclosure toggle).
-    await dialog.getByRole("tab", { name: "Informazioni", exact: true }).click()
-    // Tab panels unmount on switch: the Info card lives on the Informazioni panel.
-    const infoPanel = dialog.getByRole("tabpanel", { name: "Informazioni", exact: true })
-    const infoTitle = infoPanel.getByText("Informazioni sul titolo", { exact: true })
-    await infoTitle.hover()
-    await page.waitForTimeout(900)
-    expect(
-      findLastParams(seen.urls, hoverFrom, isDefaultsPreviewUrl, (u) => u.searchParams.get("extra") !== null),
-    ).toBeNull()
-
-    // Focus the Info card: the preview forces a pertinent EXTRA sample with
-    // the card's own xbs and the without-ranking sash (rank dropped, every
-    // other enabled bucket kept).
-    const extraSwitch = infoPanel.getByRole("switch", { name: "Extra" })
-    await expect(extraSwitch).toBeVisible()
     p = await nextPreview(
       seen,
       async () => {
-        await extraSwitch.focus()
+        await dialog.getByTestId("style-family-frame").click()
+        await dialog.getByTestId("style-variant-vetro").click()
       },
-      (u) => u.searchParams.get("extra") !== null,
+      (u) => u.searchParams.get("xbs") === "vetro" && u.searchParams.get("extra") !== null,
     )
-    const sampleKey = p.get("extra")
-    expect(sampleKey).toBeTruthy()
-    expect(sampleKey).toMatch(/^__badge\./)
-    expect(p.get("xbs")).toBe("vetro")
-    expect(p.get("sash")).toBe("upcoming,new,award,extra")
-    await expect(chip).toContainText("Informazioni sul titolo")
+    await saveSettings(dialog)
+    await waitDefaults(page, (d) => d.extraBadgeStyle === "vetro")
 
-    // The forced sample is a REAL resolved label server-side (debug JSON),
-    // never the raw key string; badge type is extra, never rank+extra together.
+    // The sample is a real label once drawn, never the key of its text.
     const previewUrl = findLastUrl(seen.urls, 0, isDefaultsPreviewUrl, (u) => u.searchParams.get("extra") !== null)
-    expect(previewUrl).not.toBeNull()
     const debugUrl = new URL(previewUrl!.toString())
     debugUrl.searchParams.set("debug", "1")
     const debugRes = await request.get(debugUrl.toString())
     expect(debugRes.ok()).toBeTruthy()
-    const debug = (await debugRes.json()) as {
-      badge: { settings: { customBadge: unknown }; computed: { badge: { type: string; label: string } } }
+    const debug = (await debugRes.json()) as { badge: { settings: { customBadge: unknown } } }
+    expect(debug.badge.settings.customBadge).toEqual(expect.stringMatching(/^(?!__badge\.).+/))
+
+    // Every kind of label off, ranking included: the poster has nothing on top.
+    for (const name of ["Classifiche", "In uscita", "Novità", "Premi", "Extra"]) {
+      const kind = dialog.getByRole("switch", { name, exact: true })
+      if ((await kind.getAttribute("aria-checked")) === "true") await kind.click()
     }
-    const resolved = debug.badge.settings.customBadge
-    expect(typeof resolved).toBe("string")
-    expect(resolved as string).toBeTruthy()
-    expect(resolved as string).not.toMatch(/^__badge\./)
-    // Transport-level no-simultaneity: this same preview carries the
-    // WITHOUT-ranking sash AND the forced extra (rank cannot coexist with the
-    // info family), while the rank family below carries sash=rank with no
-    // extra at all.
-    expect(p.get("sash")).toBe("upcoming,new,award,extra")
-
-    // Rank family narrows with no simultaneous extra (the rank appearance card
-    // lives on the Badge tab after the Classifiche tab was folded; focusing it
-    // reports the rank preview family).
-    await dialog.getByRole("tab", { name: "Badge", exact: true }).click()
-    const rankAppearance = badgePanel.getByRole("radiogroup", { name: "Classifica" })
-    p = await nextPreview(
-      seen,
-      async () => {
-        await rankAppearance.getByRole("radio", { name: "Nastro" }).focus()
-      },
-      (u) => u.searchParams.get("sash") === "rank",
-    )
-    expect(p.get("sash")).toBe("rank")
-    expect(p.get("extra")).toBeNull()
-
-    // Auto reset restores the full effective saved sash and drops extra.
-    const reset = dialog.getByTestId("defaults-preview-reset-family")
-    await expect(reset).toBeVisible()
-    p = await nextPreview(
-      seen,
-      async () => {
-        await reset.click()
-      },
-      (u) => u.searchParams.get("sash") === "upcoming,rank,new,award,extra" && u.searchParams.get("extra") === null,
-    )
-    expect(p.get("sash")).toBe("upcoming,rank,new,award,extra")
-    expect(p.get("extra")).toBeNull()
-    expect(p.get("xbs")).toBe("vetro")
-    await expect(chip).toContainText("Anteprima completa")
-    await expect(dialog.getByTestId("defaults-preview-reset-family")).toHaveCount(0)
-
-    // Chip follows the selected format; family retained across targets.
-    const formatTarget = dialog.getByTestId("format-target-selector")
-    await nextPreview(
-      seen,
-      async () => {
-        await formatTarget.getByText("Orizzontale", { exact: true }).click()
-      },
-      (u) => u.searchParams.get("shape") === "landscape",
-    )
-    await expect(chip).toContainText("Orizzontale")
-    await nextPreview(
-      seen,
-      async () => {
-        await formatTarget.getByText("Verticale", { exact: true }).click()
-      },
-      (u) => u.searchParams.get("shape") === "poster",
-    )
-    await expect(chip).toContainText("Verticale")
-
-    // Master switches live on the Information tab (former Classifiche folded):
-    // the old single "top badge" master is now two — rank and every non-rank
-    // top badge — so both are turned off to empty the sash.
-    await dialog.getByRole("tab", { name: "Informazioni", exact: true }).click()
-    const rankMaster = dialog.getByRole("switch", { name: "Classifiche" })
-    const extraMaster = dialog.getByRole("switch", { name: "Badge extra" })
-    await expect(rankMaster).toBeVisible()
-    await expect(extraMaster).toBeVisible()
-    // The empty preview itself carries sash= with no extra.
-    await nextPreview(
-      seen,
-      async () => {
-        await rankMaster.click()
-        await extraMaster.click()
-      },
-      (u) => u.searchParams.get("sash") === "" && u.searchParams.get("extra") === null,
-    )
-    await saveStaged(page)
+    await expect
+      .poll(() => {
+        const last = findLastParams(seen.urls, 0, isDefaultsPreviewUrl, () => true)
+        return [last?.get("sash"), last?.get("extra")]
+      }, { timeout: 30_000 })
+      .toEqual(["", null])
+    await saveSettings(dialog)
     await waitDefaults(page, (d) => Array.isArray(d.sashOrder) && (d.sashOrder as unknown[]).length === 0)
-    // Back to Informazioni: the Extra bucket focus must emit no sample now.
-    await dialog.getByRole("tab", { name: "Informazioni", exact: true }).click()
-    await extraSwitch.focus()
-    await page.waitForTimeout(900)
-    const lastEmpty = findLastParams(seen.urls, 0, isDefaultsPreviewUrl, () => true)
-    expect(lastEmpty).not.toBeNull()
-    expect(lastEmpty!.get("sash")).toBe("")
-    expect(lastEmpty!.get("extra")).toBeNull()
   })
 })
 
@@ -835,64 +659,35 @@ test.describe("U4 U3 number baseline (transport + slider)", () => {
     const seen: Seen = { urls: [] }
     collectRequests(page, seen)
 
-    await page.getByRole("button", { name: /Impostazioni/i }).click()
-    const dialog = page.getByRole("dialog")
-    await expect(dialog).toBeVisible()
-    // Default tab is Preset: the rank appearance lives on Classifiche.
-    await dialog.getByRole("tab", { name: "Badge", exact: true }).click()
-    const badgePanel = dialog.getByRole("tabpanel", { name: "Badge", exact: true })
-    await expect(badgePanel).toBeVisible()
-
-    // Select Numero (saved write): preview carries rs=number, tox stays raw 0
-    // (macro-groups are always open in settings: no disclosure toggle).
-    const rankGroup = badgePanel.getByRole("radiogroup", { name: "Classifica" })
+    // The preview carries rs=number and the raw position 0.
+    const dialog = await openSettings(page, "ranking")
     const p = await nextPreview(
       seen,
       async () => {
-        await rankGroup.getByRole("radio", { name: "Numero" }).click()
+        await dialog.getByTestId("style-family-number").click()
       },
       (u) => u.searchParams.get("rs") === "number",
     )
     expect(p.get("tox")).toBe("0")
-    await saveStaged(page)
+    await saveSettings(page)
     await waitDefaults(page, (d) => d.rankingBadgeStyle === "number")
 
-    // Trasforma tab: the default X slider reads the effective -20 with the
-    // stored adjustment untouched.
-    await dialog.getByRole("tab", { name: "Trasforma", exact: true }).click()
-    const trasforma = dialog.getByRole("tabpanel", { name: "Trasforma" })
-    await expect(trasforma).toBeVisible()
-    const topCard = trasforma.locator("div.rounded-xl", { hasText: "Classifica" }).first()
-    await expect(topCard).toBeVisible()
-    const xSlider = topCard.getByRole("slider", { name: "X" })
-    await expect(xSlider).toHaveValue("-20")
+    // The page shows where the number really is (-20), the saved value stays 0.
+    await dialog.getByRole("button", { name: "Valori precisi", exact: true }).click()
+    const x = dialog.getByRole("textbox", { name: "Orizzontale", exact: true })
+    await expect(x).toHaveValue("-20")
     expect((await getDefaults(page)).topBadgeOffsetX).toBe(0)
 
-    // Typed edit -10 stores the +10 adjustment relative to the baseline.
-    await topCard.getByRole("button", { name: "X: -20px" }).click()
-    const editor = topCard.locator("input.editor-input")
-    await expect(editor).toBeVisible()
-    await editor.fill("-10")
-    await editor.press("Enter")
-    await saveStaged(page)
+    // Typing -10 saves +10 from there.
+    await typeValue(dialog, "Orizzontale", "-10")
+    await saveSettings(dialog)
     await waitDefaults(page, (d) => d.topBadgeOffsetX === 10)
-    await expect(xSlider).toHaveValue("-10")
+    await expect(x).toHaveValue("-10")
 
-    // Other styles read the raw value (baseline 0): back to Classifiche,
-    // select a centered Badge variant — the stored +10 shows unshifted.
-    await dialog.getByRole("tab", { name: "Badge", exact: true }).click()
-    const badgeBack = dialog.getByRole("tabpanel", { name: "Badge", exact: true })
-    await expect(badgeBack).toBeVisible()
-    await badgeBack
-      .getByRole("radiogroup", { name: "Classifica" })
-      .getByRole("radio", { name: "Badge" })
-      .click()
-    await saveStaged(page)
+    // The other styles have no shift of their own: the same +10 reads as it is.
+    await dialog.getByTestId("style-family-pill").click()
+    await saveSettings(dialog)
     await waitDefaults(page, (d) => d.rankingBadgeStyle === "pill")
-    await dialog.getByRole("tab", { name: "Trasforma", exact: true }).click()
-    const trasforma2 = dialog.getByRole("tabpanel", { name: "Trasforma" })
-    await expect(trasforma2).toBeVisible()
-    const topCard2 = trasforma2.locator("div.rounded-xl", { hasText: "Classifica" }).first()
-    await expect(topCard2.getByRole("slider", { name: "X" })).toHaveValue("10")
+    await expect(x).toHaveValue("10")
   })
 })

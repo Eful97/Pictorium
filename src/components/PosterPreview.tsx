@@ -26,7 +26,6 @@ export function PosterPreview({
   landscape,
 }: PosterPreviewProps) {
   const selected = usePSelector((v) => v.selected)
-  const selectedLogo = usePSelector((v) => v.selectedLogo)
   const previewPoster = usePSelector((v) => v.previewPoster)
   const previewUrl = usePSelector((v) => v.previewUrl)
   const { t } = useT()
@@ -54,7 +53,7 @@ export function PosterPreview({
   }
 
   return (
-    <div role="img" aria-label={`Preview of ${selected?.title || selected?.name || ""} poster with ${selectedLogo ? "logo" : "no logo"}`}
+    <div role="img" aria-label={[t("ui.preview"), selected?.title || selected?.name].filter(Boolean).join(": ")}
          className={`preview-frame w-full rounded-[1.35rem] overflow-hidden relative ${previewPoster ? "preview-frame-active" : ""}`}>
       <div className={`relative select-none pointer-events-none bg-zinc-950/70 overflow-hidden rounded-[1.2rem] ${landscape ? "aspect-video" : "aspect-[2/3]"}`}>
         {previewUrl ? (

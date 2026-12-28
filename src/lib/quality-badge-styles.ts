@@ -582,6 +582,21 @@ export function widePlateGeometry(
   return { plateW, glyph: { x: Math.round((plateW - w) / 2), y: Math.round((boxH - h) / 2), w, h } }
 }
 
+/** Column of the `color`/`premium` plates: every badge is as wide as the Dolby
+ *  Vision + Atmos one, whose two lines need the room. Never depends on the
+ *  marks of the title, so a saved home is the same box everywhere. */
+export function tierAssetColumnWidth(boxH: number, fs: number): number {
+  const minW = qualityIconReferenceWidth(boxH)
+  const ink = avMarkInkBox(AV_COMBO_ICON_PATH)
+  return ink ? widePlateGeometry(ink, minW, boxH, boxH * QUALITY_TIER_ICON_BORDER_RATIO + fs * 0.25, DOLBY_PLATE_GLYPH_FACTOR).plateW : minW
+}
+
+/** Column of the `knockout` tags: every badge is as wide as the widest A/V one.
+ *  Like `tierAssetColumnWidth`, never depends on the marks of the title. */
+export function knockoutColumnWidth(tagW: number, boxH: number, fs: number): number {
+  return Math.max(tagW, ...[AV_COMBO_ICON_PATH, ...Object.values(FORMAT_ICON_PATHS)].map((icon) => knockoutLogoGeometry(icon, tagW, boxH, fs)?.plateW ?? 0))
+}
+
 /** `knockout` logo tag: two-line logos (Dolby, tall pack marks) or wordmarks. */
 export function knockoutLogoGeometry(iconPath: string, tagW: number, boxH: number, fs: number) {
   const ink = avMarkInkBox(iconPath)

@@ -51,9 +51,9 @@ configure those independently inside AIO.
 ## 4. Set your style, then save one poster as a test
 
 Style in two passes. First, global defaults: in your space open **Settings**,
-pick the closest base (**Quick setups** / presets), tune badges, ratings,
-ranking, logo, gradient and blur, then **Save as defaults** and wait for the
-saved confirmation.
+pick the closest base in **Preset**, then open the part of the poster you want
+to change (tap it on the sample poster, or pick it from the list), and press
+**Save** at the bottom.
 
 Optional but useful test: save one real title. Search it from your space
 home, check the live WYSIWYG preview (what you see is what clients receive),

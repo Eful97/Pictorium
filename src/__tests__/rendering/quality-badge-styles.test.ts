@@ -14,6 +14,7 @@ import {
   avPlateGlyphBox,
   qualityIconReferenceWidth,
   AV_COMBO_ICON_PATH,
+  knockoutColumnWidth,
   knockoutLogoGeometry,
   widePlateGeometry,
   DOLBY_PLATE_GLYPH_FACTOR,
@@ -566,8 +567,10 @@ describe("quality A/V mark width normalization", () => {
         const dark = await svc.renderQualityBadgeGroup("4K", "knockout", mark.formats, pw, false)
         const light = await svc.renderQualityBadgeGroup("4K", "knockout", mark.formats, pw, true)
         expect(dark!.png.equals(light!.png), `${tag} polarity`).toBe(true)
-        const geo = knockoutLogoGeometry(mark.icon, tagW, boxH, fs)!
-        expect(geo.plateW, `${tag} never narrower than the 4K tag`).toBeGreaterThanOrEqual(tagW)
+        const columnW = knockoutColumnWidth(tagW, boxH, fs)
+        const geo = knockoutLogoGeometry(mark.icon, columnW, boxH, fs)!
+        expect(geo.plateW, `${tag} same width for every mark`).toBe(columnW)
+        for (const item of dark!.items) expect(item.w - TOP_SHADOW_PAD * 2, `${tag} column`).toBe(columnW)
         expect(geo.glyph.x, `${tag} side margin`).toBeGreaterThanOrEqual(Math.round(fs * 0.4))
         const item = dark!.items[dark!.items.length - 1]
         expect(item.w - TOP_SHADOW_PAD * 2, `${tag} width`).toBe(geo.plateW)
@@ -911,22 +914,6 @@ describe("quality knockout tag", () => {
 })
 
 describe("quality knockout vertical stack", () => {
-  // Sharp composites blend over transparency with ±1 rounding per channel:
-  // segments must match up to that, never pixel-shifted (which would
-  // differ massively).
-  function expectSamePixels(actual: Buffer, expected: Buffer) {
-    expect(actual.length).toBe(expected.length)
-    let max = 0
-    let diff = 0
-    for (let i = 0; i < actual.length; i++) {
-      const d = Math.abs(actual[i] - expected[i])
-      if (d > 0) diff++
-      if (d > max) max = d
-    }
-    expect(max).toBeLessThanOrEqual(2)
-    expect(diff / actual.length).toBeLessThan(0.01)
-  }
-
   it("stacks the knockout tier above the Dolby combo in one column", async () => {
     const svc = await import("@/lib/poster-service")
     const { renderQualityKnockoutBadge } = await import("@/lib/svg-badge")
@@ -939,29 +926,13 @@ describe("quality knockout vertical stack", () => {
     // Order and identity: knockout tier, then the MERGED Dolby lockup.
     expect(group!.items.map((i) => i.id)).toEqual([BADGE_ITEM_QUALITY_TIER, BADGE_ITEM_QUALITY_COMBO])
     const combo = group!.items[1]
-    // The logo tag is wider than the 4K one.
+    // In a group the 4K tag widens to the shared column.
     expect(combo.w).toBeGreaterThan(ko.w)
+    expect(group!.items[0].w).toBe(combo.w)
+    expect(group!.items[0].left).toBe(0)
     // Vertical column geometry (tier on top, Dolby below), like other styles.
     expect(group!.w).toBe(Math.max(ko.w, combo.w))
     expect(group!.h).toBe(ko.h - PAD * 2 + gap + (combo.h - PAD * 2) + PAD * 2)
-    // Order proof: top segment is pixel-identical to the knockout tier.
-    // Cropped with guards on the neighbor-facing sides: adjacent bitmaps
-    // overlap in their shadow pads (TOP_SHADOW_PAD*2 - gap), so
-    // byte-identity only holds past the overlap. The top guard skips the
-    // bottom shadow tail.
-    const GUARD = 8
-    // Default side is right: the tag hugs the outer edge of the column.
-    const topLeft = group!.w - ko.w
-    expect(group!.items[0].left).toBe(topLeft)
-    const topSeg = await sharp(group!.png)
-      .extract({ left: topLeft, top: 0, width: ko.w, height: ko.h - PAD - GUARD })
-      .raw()
-      .toBuffer()
-    const topRef = await sharp(ko.png)
-      .extract({ left: 0, top: 0, width: ko.w, height: ko.h - PAD - GUARD })
-      .raw()
-      .toBuffer()
-    expectSamePixels(topSeg, topRef)
   }, 30000)
 
   it("puts the tier on the outer side: right, left and centred groups", async () => {
@@ -987,7 +958,6 @@ describe("quality knockout vertical stack", () => {
     const { renderQualityKnockoutBadge } = await import("@/lib/svg-badge")
     const pw = 380
     const PAD = 14
-    const GUARD = 8
     const gap = Math.round(5 * pw / 380)
     const ko = await renderQualityKnockoutBadge("4K", pw)
     // Knockout + IMAX (no Dolby): vertical stack, knockout tag on top.
@@ -997,18 +967,9 @@ describe("quality knockout vertical stack", () => {
     expect(stacked).not.toBeNull()
     expect(stacked!.items.map((i) => i.id)).toEqual([BADGE_ITEM_QUALITY_TIER, qualityFormatItemId("imax")])
     const imax = stacked!.items[1]
+    expect(stacked!.items[0].w).toBe(imax.w)
     expect(stacked!.w).toBe(Math.max(ko.w, imax.w))
     expect(stacked!.h).toBe(ko.h - PAD * 2 + gap + (imax.h - PAD * 2) + PAD * 2)
-    const koTop = 0
-    const topSeg = await sharp(stacked!.png)
-      .extract({ left: stacked!.w - ko.w, top: koTop, width: ko.w, height: ko.h - PAD - GUARD })
-      .raw()
-      .toBuffer()
-    const topRef = await sharp(ko.png)
-      .extract({ left: 0, top: koTop, width: ko.w, height: ko.h - PAD - GUARD })
-      .raw()
-      .toBuffer()
-    expectSamePixels(topSeg, topRef)
     // Unknown formats and empty lists: lone knockout tag, never the standard pill.
     // ("xx" bypasses the types with a cast: the route filters it at runtime
     // via isVideoFormat, here it exercises the in-service filter directly.)

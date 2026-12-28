@@ -264,12 +264,40 @@ describe("GET /api/poster demo samples (Settings preview only)", () => {
     expect(fetched.some((u) => u.includes("image.tmdb.org") || u.includes("/t/p/"))).toBe(false)
   })
 
-  it("neutral sample uses the reference title's artwork with fixed badges and no data fetch", async () => {
+  it("neutral sample never calls TMDB, even with a key", async () => {
+    vi.clearAllMocks()
+    armEmptyUpstream()
+    const url = "http://localhost:3000/api/poster/movie/44?rsrc=imdb,tmdb&badges=1&ranking=1&netLogo=1&preview=1&demosamples=1&sample=neutral&api_key=test"
+    const res = await GET(renderReq(url), { params: Promise.resolve({ type: "movie", id: "44" }) })
+    expect(res.status).toBe(200)
+    expect(mockedGetDetails).not.toHaveBeenCalled()
+    expect(mockedGetDetailsWithExternalIds).not.toHaveBeenCalled()
+    expect(mockedGetImages).not.toHaveBeenCalled()
+    expect(vi.mocked(globalThis.fetch)).not.toHaveBeenCalled()
+  })
+
+  it("neutral thumbnails are cached, title samples and ordinary previews are not", async () => {
+    const generate = vi.mocked(posterService.generatePosterBuffer)
+    const rendersFor = async (extra: string) => {
+      generate.mockClear()
+      for (let i = 0; i < 2; i++) {
+        const res = await GET(renderReq(`http://localhost:3000/api/poster/movie/44?poster=%2Fq.jpg&badges=1&ox=35&preview=1&demosamples=1${extra}&api_key=test`), { params: Promise.resolve({ type: "movie", id: "44" }) })
+        expect(res.status).toBe(200)
+        expect(res.headers.get("Cache-Control")).toContain("no-store")
+      }
+      return generate.mock.calls.length
+    }
+    expect(await rendersFor("&sample=neutral")).toBe(1)
+    expect(await rendersFor("&sample=title")).toBe(2)
+    expect(await rendersFor("")).toBe(2)
+  })
+
+  it("title sample uses the requested title's artwork with fixed badges and no data fetch", async () => {
     vi.clearAllMocks()
     armEmptyUpstream()
     mockedGetDetailsWithExternalIds.mockResolvedValue({ ...EMPTY_DETAILS, vote_average: 3, release_date: "1999-05-05", external_ids: { imdb_id: "tt0000044" } } as never)
     mockedGetImages.mockResolvedValue({ id: 44, posters: [{ file_path: "/real.jpg", iso_639_1: null, vote_average: 5, vote_count: 1, aspect_ratio: 0.667, width: 500, height: 750 }], logos: [{ file_path: "/logo.png", iso_639_1: "en", vote_average: 5, vote_count: 1, aspect_ratio: 4, width: 400, height: 100 }], backdrops: [] })
-    const url = "http://localhost:3000/api/poster/movie/44?rsrc=imdb,tmdb&badges=1&ranking=1&preview=1&demosamples=1&sample=neutral&debug=1&api_key=test"
+    const url = "http://localhost:3000/api/poster/movie/44?rsrc=imdb,tmdb&badges=1&ranking=1&preview=1&demosamples=1&sample=title&debug=1&api_key=test"
     const res = await GET(renderReq(url), { params: Promise.resolve({ type: "movie", id: "44" }) })
     expect(res.status).toBe(200)
     const body = await res.json()

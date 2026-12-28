@@ -1,11 +1,10 @@
 /**
- * Network framato in LANDSCAPE: il pannello Trasforma blocca follow-title e
- * coordinate fisse (nox/noy), ma solo con una cornice dello stato landscape.
+ * Network framato in LANDSCAPE: la pagina Network blocca le coordinate
+ * (nox/noy), ma solo con una cornice dello stato landscape.
  */
 import { beforeEach, describe, expect, it, vi } from "vitest"
-import { act, screen } from "@testing-library/react"
-import { createElement } from "react"
-import { TransformControls } from "@/components/TransformControls"
+import { act, fireEvent, screen } from "@testing-library/react"
+import { BadgePartPage } from "@/components/edit-view/BadgesTool"
 import { renderWithCtx } from "@/__tests__/test-utils"
 
 vi.mock("next/navigation", () => ({
@@ -16,13 +15,7 @@ const TITLE = { id: 1, media_type: "movie", title: "T", poster_path: "/p.jpg" }
 const PREVIEW_URL = "http://localhost:3000/api/poster/movie/1?rv=9&scale=60&shape=landscape"
 
 function seedDefaults(obj: Record<string, unknown>) {
-  localStorage.setItem("badgeDefaults", JSON.stringify(obj))
-}
-
-function followSwitch(): HTMLElement {
-  const found = screen.queryAllByRole("switch").find((el) => /followTitleLogo|Segui il logo|Follow the title/i.test(el.getAttribute("aria-label") ?? ""))
-  expect(found).toBeDefined()
-  return found as HTMLElement
+  localStorage.setItem("badgeDefaults", JSON.stringify({ networkLogo: true, ...obj }))
 }
 
 beforeEach(() => {
@@ -31,22 +24,25 @@ beforeEach(() => {
 })
 
 async function mount() {
-  renderWithCtx(createElement(TransformControls), { selected: TITLE, previewUrl: PREVIEW_URL } as never)
+  renderWithCtx(<BadgePartPage part="network" onLayout={() => {}} />, { selected: TITLE, previewUrl: PREVIEW_URL } as never)
   await act(async () => {})
+  fireEvent.click(screen.getByRole("button", { name: "ui.settingsPrecise" }))
 }
 
-describe("TransformControls network frame lock in landscape (nfr)", () => {
-  it("a landscape frame locks the follow switch and the fixed X/Y fieldset", async () => {
+const slider = (name: string) => screen.getByRole("slider", { name })
+
+describe("network frame lock in landscape (nfr)", () => {
+  it("a landscape frame locks the X/Y offsets", async () => {
     seedDefaults({ posterShape: "landscape", networkFrameLandscape: "44,37,54,163" })
     await mount()
-    expect(followSwitch().hasAttribute("disabled")).toBe(true)
-    const locked = Array.from(document.querySelectorAll("fieldset[disabled]"))
-    expect(locked.length).toBeGreaterThan(0)
+    expect(slider("ui.settingsMoveX")).toBeDisabled()
+    expect(slider("ui.settingsMoveY")).toBeDisabled()
   })
 
-  it("a PORTRAIT frame does not lock the landscape follow switch", async () => {
+  it("a PORTRAIT frame does not lock the landscape offsets", async () => {
     seedDefaults({ posterShape: "landscape", networkFrame: "700,20,260,90" })
     await mount()
-    expect(document.querySelectorAll("fieldset[disabled]").length).toBe(0)
+    expect(slider("ui.settingsMoveX")).not.toBeDisabled()
+    expect(slider("ui.settingsMoveY")).not.toBeDisabled()
   })
 })

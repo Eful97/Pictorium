@@ -4,18 +4,19 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import {
   AlertTriangle,
   ChevronDown,
+  ChevronLeft,
   ChevronRight,
   Film,
-  Image as ImageIcon,
   ImageOff,
+  MoreHorizontal,
+  RotateCcw,
   X } from "lucide-react"
 import { usePSelector } from "@/lib/context"
 import { useT } from "@/lib/contexts/TranslationContext"
 import { usePosterEditor } from "@/lib/contexts/PosterEditorContext"
 import { userFetch } from "@/lib/http"
-import { SourceBadge } from "@/components/SourceBadge"
 import { useEpisodeStills,fetchEpisodeStills, type TMDBEpisodeStill } from "@/lib/useEpisodeStills"
-import { buildEpisodeThumbnailUrl, episodeStillKey, EPISODE_FILLER_COLORS, sanitizeEpisodeFillerStatus, sanitizeEpisodeStillPath, type EpisodeFillerStatus } from "@/lib/episode-stills"
+import { buildEpisodeThumbnailUrl, episodeStillKey, EPISODE_FILLER_COLORS, EPISODE_THUMBNAIL_PREVIEW_WIDTH, sanitizeEpisodeFillerStatus, sanitizeEpisodeStillPath, type EpisodeFillerStatus } from "@/lib/episode-stills"
 import {
   buildBulkFillerCorrectionIssue,
   buildFillerCorrectionIssueUrl,
@@ -58,6 +59,34 @@ export interface PreviewSeason {
 }
 
 export const STILL_THUMB_BASE = "https://image.tmdb.org/t/p/w185"
+/** Tiles to choose from are ~200px wide: sharper than the list thumbs. */
+const STILL_TILE_BASE = "https://image.tmdb.org/t/p/w300"
+/** The scene preview is large: the 320 default would be upscaled. */
+const STUDIO_PREVIEW_WIDTH = 1280
+
+const FOCUS_RING =
+  "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-orange/70 focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+const ICON_BUTTON = `grid h-10 w-10 shrink-0 place-items-center rounded-xl border border-[var(--border-strong)] bg-[var(--border-subtle)] text-zinc-100 transition hover:bg-[var(--border-strong)] active:scale-95 disabled:cursor-not-allowed disabled:opacity-35 cursor-pointer ${FOCUS_RING}`
+const SECONDARY_BUTTON = `h-[42px] rounded-xl border border-[var(--border-strong)] bg-[var(--border-subtle)] px-4 text-[14px] font-semibold text-zinc-100 transition hover:bg-[var(--border-strong)] active:scale-[.98] disabled:cursor-not-allowed disabled:opacity-40 cursor-pointer ${FOCUS_RING}`
+const PREVIEW_IMAGE =
+  "aspect-video w-full rounded-xl bg-zinc-900 object-cover shadow-2xl shadow-black/40 lg:h-full lg:w-auto lg:max-w-full lg:rounded-2xl"
+
+/**
+ * Fixed height, whatever the number of images: only this strip scrolls, the
+ * preview and the buttons above never move. Desktop = one row of five 16:9
+ * tiles with its caption, plus a slice of the next row as a scroll cue.
+ */
+const STILLS_PANEL =
+  "min-h-[150px] flex-1 overflow-y-auto pb-3 [scrollbar-color:var(--border-strong)_transparent] [scrollbar-width:thin] lg:h-[calc((100cqw-56px)*9/80+66px)] lg:min-h-0 lg:flex-none lg:px-1 lg:pt-1"
+
+function StillCaption({ source, active }: { source: "TMDB" | "TVDB"; active: boolean }) {
+  const { t } = useT()
+  return (
+    <span className={`mt-1.5 block truncate text-[12.5px] ${active ? "font-semibold text-zinc-50" : "text-zinc-300"}`}>
+      {source}{active ? ` · ${t("ui.studioInUse")}` : ""}
+    </span>
+  )
+}
 
 /**
  * Session cache + in-flight coalescing for the read-only filler lookups.
@@ -147,11 +176,13 @@ const BULK_CORRECTION_DRAFT_KEY = "__bulk__"
  * Draft choice for one episode. `tmdb` carries the explicit still path (the
  * only value `/meta` accepts as a per-episode override); `tvdb` records that
  * the user chose the TVDB cover, which `/meta` serves by NOT emitting a TMDB
- * override (the space metadata source decides the composed base).
+ * override (the space metadata source decides the composed base); `default`
+ * drops the saved override of one episode, whatever the space source is.
  */
 type StagedStill =
   | { provider: "tmdb"; still: string }
   | { provider: "tvdb" }
+  | { provider: "default" }
 
 /** TMDB still path from a raw episode thumbnail URL (null for other hosts). */
 export function stillPathFromThumbnail(url?: string | null): string | null {
@@ -224,15 +255,14 @@ function EpisodeRowThumbnail({ src }: { src: string | null }) {
 
 /**
  * Fullscreen "episode thumbnail studio" for one episode, opened from the single
- * entry button in the card: a three-pane workspace where the user stages still
- * overrides for MANY episodes and persists them together with a single save.
+ * entry button in the card: the user stages still overrides for MANY episodes
+ * and persists them together with a single save.
  *
- * - LEFT: seasons, each collapsible, with the episode list + small thumbs;
- * - CENTER: large composed `/api/thumbnail` preview of the selected episode
- *   with the current space Miniature defaults (same request `/meta` serves);
- * - RIGHT: TMDB | TVDB tabs. TMDB lists every still of the selected episode;
- *   TVDB shows the single TVDB cover (or an honest empty state). Clicking a
- *   tile STAGES the choice and its provider (no mapping write, no save);
+ * - EPISODES: one season at a time, every episode with its current still;
+ * - SCENE: large composed `/api/thumbnail` preview of the selected episode with
+ *   the current space Miniature defaults (same look `/meta` serves), then every
+ *   TMDB still plus the single TVDB cover. Clicking a tile STAGES the choice
+ *   and its provider (no mapping write, no save);
  * - BOTTOM BAR: "Save thumbnails" writes all staged `S:E` overrides into the
  *   editor state and persists them with the THUMBNAIL-ONLY PATCH (only
  *   `episodeThumbnailStills`/`thumbnailRotation`; poster fields, poster `mv`
@@ -290,16 +320,16 @@ export function EpisodeStillStudio({
   // headers, so it must carry the namespace (`u=`) for the server-side TVDB /
   // IMDb-id key resolution to see the same keys the editor used.
   const userId = usePSelector((v) => v.currentUserId)
+  const genres = usePSelector((v) => v.metaInfo?.genres)
   const initialKey = episodeStillKey(season, episode)
   const [selectedKey, setSelectedKey] = useState(initialKey)
   // Draft choices for every touched episode (still path OR provider-only).
   // Never persisted until Save.
   const [staged, setStaged] = useState<Record<string, StagedStill>>({})
-  // Right-pane source tab: TMDB variants first (historical default), TVDB is
-  // the single-cover provider the space metadata source can serve.
-  const [sourceTab, setSourceTab] = useState<StillSource>("tmdb")
-  // Seasons are collapsible; the opening episode's season starts open.
-  const [openSeasons, setOpenSeasons] = useState<Set<number>>(() => new Set([season]))
+  // One season is listed at a time, starting from the opening episode's.
+  const [activeSeason, setActiveSeason] = useState(season)
+  const openSeasons = useMemo(() => new Set([activeSeason]), [activeSeason])
+  const [menuOpen, setMenuOpen] = useState(false)
   const [saveNonce, setSaveNonce] = useState(0)
   const [saving, setSaving] = useState(false)
   // Per-title daily rotation draft (null = inherit the space default). Saved
@@ -325,6 +355,13 @@ export function EpisodeStillStudio({
   useEffect(() => {
     saveThumbnailSettingsRef.current = saveThumbnailSettings
   }, [saveThumbnailSettings])
+
+  /** TMDB override of one S:E: the draft wins, also when it removes the saved one. */
+  const overrideFor = (key: string): string | null => {
+    const draft = staged[key]
+    if (draft) return draft.provider === "tmdb" ? sanitizeEpisodeStillPath(draft.still) : null
+    return sanitizeEpisodeStillPath(ed.episodeThumbnailStills?.[key])
+  }
 
   // Flat episode index for the left pane. The opening episode wins for its own
   // default still (the caller already resolved it); every other row derives the
@@ -436,8 +473,9 @@ export function EpisodeStillStudio({
       if (gridFallbackAttempted.current.has(row.key)) continue
       const stagedEntry = staged[row.key]
       const known =
-        (stagedEntry?.provider === "tmdb" ? sanitizeEpisodeStillPath(stagedEntry.still) : null) ??
-        sanitizeEpisodeStillPath(ed.episodeThumbnailStills?.[row.key]) ??
+        (stagedEntry
+          ? stagedEntry.provider === "tmdb" ? sanitizeEpisodeStillPath(stagedEntry.still) : null
+          : sanitizeEpisodeStillPath(ed.episodeThumbnailStills?.[row.key])) ??
         row.defaultStill ??
         // A TVDB cover (explicit choice, or TVDB ordering/source whose
         // thumbnail is the TVDB image) is its own raw base: no TMDB lookup.
@@ -599,10 +637,14 @@ export function EpisodeStillStudio({
   }, [fillerBadgeEnabled, fillerNumberingKnown, standardNumbering, seriesId, seasons, openSeasons, tmdbKey, userId])
   const fillerStatus =
     fillerBadgeEnabled && fillerNumberingKnown ? fillerStatusByKey[current.key] ?? null : null
+  // The note talks about anime: useless on a title known not to be animation
+  // (TMDB genre 16). Unknown genres keep it.
+  const animationTitle = !genres?.length || genres.some((g) => g.id === 16)
   /** Lookup finished with no classification: honest note, never a fake banner. */
   const fillerUnavailable =
     fillerBadgeEnabled &&
     fillerNumberingKnown &&
+    animationTitle &&
     fillerResolvedByKey[current.key] === true &&
     fillerStatus === null
 
@@ -877,7 +919,9 @@ export function EpisodeStillStudio({
     stagedEntry?.provider === "tmdb" ? sanitizeEpisodeStillPath(stagedEntry.still) : null
   const savedOverride = sanitizeEpisodeStillPath(ed.episodeThumbnailStills?.[selectedKey])
   const effectiveProvider: StillSource =
-    stagedEntry?.provider ?? (savedOverride ? "tmdb" : stills)
+    stagedEntry && stagedEntry.provider !== "default"
+      ? stagedEntry.provider
+      : !stagedEntry && savedOverride ? "tmdb" : stills
   // TMDB still used as the base (provider TMDB) or as the required fail-open
   // fallback of the compositor (provider TVDB). A TVDB choice never reuses the
   // saved TMDB override as its fallback: `/meta` would not either after save.
@@ -888,7 +932,7 @@ export function EpisodeStillStudio({
   // visible S:E does not exist on TMDB) use their own TVDB cover directly.
   const effectiveStill: string | null =
     effectiveProvider === "tmdb"
-      ? stagedTmdbStill ?? savedOverride ?? stillsState.selected
+      ? stagedTmdbStill ?? (stagedEntry ? tmdbFallbackStill : savedOverride ?? stillsState.selected)
       : tmdbFallbackStill ?? current.tvdbImage ?? null
   /**
    * ONE composed `/api/thumbnail` request for the CENTER preview, with the same
@@ -916,8 +960,10 @@ export function EpisodeStillStudio({
       still,
       badgeStyle: sanitizeThumbnailBadgeStyle(ed.thumbnailBadgeStyle),
       anchor: sanitizeThumbnailBadgeAnchor(ed.thumbnailBadgeAnchor),
-      offsetX: clampThumbnailBadgeOffset(ed.thumbnailBadgeOffsetX),
-      offsetY: clampThumbnailBadgeOffset(ed.thumbnailBadgeOffsetY),
+      width: STUDIO_PREVIEW_WIDTH,
+      // Offsets are px on the 320 canvas: scaled with the width, like `/meta`.
+      offsetX: clampThumbnailBadgeOffset(ed.thumbnailBadgeOffsetX) * (STUDIO_PREVIEW_WIDTH / EPISODE_THUMBNAIL_PREVIEW_WIDTH),
+      offsetY: clampThumbnailBadgeOffset(ed.thumbnailBadgeOffsetY) * (STUDIO_PREVIEW_WIDTH / EPISODE_THUMBNAIL_PREVIEW_WIDTH),
       badgeScale: clampThumbnailBadgeScale(ed.thumbnailBadgeScale),
       voteSource: sanitizeThumbnailVoteSource(ed.thumbnailVoteSource),
       blur: ed.thumbnailBlurEnabled === true,
@@ -980,14 +1026,30 @@ export function EpisodeStillStudio({
     onClose()
   }, [onClose])
 
-  const toggleSeason = useCallback((value: number) => {
-    setOpenSeasons((prev) => {
-      const next = new Set(prev)
-      if (next.has(value)) next.delete(value)
-      else next.add(value)
+  const currentIndex = episodes.findIndex((row) => row.key === selectedKey)
+  const goTo = (index: number) => {
+    const row = episodes[index]
+    if (!row) return
+    setSelectedKey(row.key)
+    setActiveSeason(row.season)
+  }
+  const activeRowRef = useRef<HTMLButtonElement>(null)
+  useEffect(() => {
+    activeRowRef.current?.scrollIntoView?.({ block: "nearest", inline: "nearest" })
+  }, [selectedKey, activeSeason])
+
+  const backdropUrl = effectiveStill?.startsWith("https://") ? effectiveStill : rawStillUrl(effectiveStill)
+
+  // Back to the automatic image: drop the draft, or stage the removal of the
+  // saved choice. Like every other choice, written only by Save.
+  const resetCurrent = () => {
+    setStaged((prev) => {
+      const next = { ...prev }
+      if (savedOverride) next[selectedKey] = { provider: "default" }
+      else delete next[selectedKey]
       return next
     })
-  }, [])
+  }
 
   const stageStill = useCallback((still: string) => {
     const safe = sanitizeEpisodeStillPath(still)
@@ -1012,8 +1074,8 @@ export function EpisodeStillStudio({
     if (Object.keys(staged).length === 0 && !rotationChanged) return
     const next = { ...(ed.episodeThumbnailStills ?? {}) }
     for (const [key, entry] of Object.entries(staged)) {
-      if (entry.provider === "tvdb") {
-        // Provider record for /meta: TVDB means "no TMDB override".
+      if (entry.provider !== "tmdb") {
+        // Provider record for /meta: TVDB/default mean "no TMDB override".
         delete next[key]
         continue
       }
@@ -1077,798 +1139,725 @@ export function EpisodeStillStudio({
     }
   }, [saveNonce]) // eslint-disable-line react-hooks/exhaustive-deps -- one batch save per nonce; `ed` is read post-commit (the new stills are already in the render that flips the nonce)
 
+  const seasonLabel = (s: PreviewSeason) => s.name || `S${s.season}`
+  const tileClass = (active: boolean) =>
+    `block w-full aspect-video overflow-hidden rounded-[10px] bg-zinc-800 outline-offset-2 transition ${
+      active ? "outline-[3px] outline outline-accent-orange" : "group-hover/tile:opacity-80"
+    }`
+
   return (
     <Modal
       isOpen
-      onClose={close}
+      onClose={menuOpen ? () => setMenuOpen(false) : close}
       testId="episode-browser-dialog"
       labelledBy="episode-browser-title"
-      overlayClassName="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-3 bg-black/85 backdrop-blur-md animate-fade-in"
-      className="max-w-none w-[min(98vw,1800px)] h-[min(94vh,1100px)] flex flex-col overflow-hidden"
+      overlayClassName="fixed inset-0 z-50 animate-fade-in"
+      className="!max-w-none h-full !rounded-none !border-0 !p-0 !space-y-0 !bg-background isolate flex flex-col overflow-hidden"
     >
-        <div className="flex items-center justify-between gap-3 shrink-0 border-b border-white/10 pb-2.5">
-          <h3 id="episode-browser-title" className="text-sm sm:text-base font-bold tracking-tight text-zinc-50 inline-flex items-center gap-1.5 min-w-0">
-            <ImageIcon className="w-4 h-4 shrink-0 text-accent-orange" aria-hidden="true" />
-            <span className="truncate">
-              {t("ui.episodeThumbnails")} · {t("ui.episodeStillPickerTitle")} · S{current.season}:E{current.episode}
-            </span>
-          </h3>
-          <button
-            type="button"
-            onClick={close}
-            aria-label={t("ui.close")}
-            title={t("ui.close")}
-            className="inline-flex items-center justify-center w-8 h-8 shrink-0 rounded-lg border border-white/10 bg-white/5 text-zinc-300 hover:bg-white/10 hover:text-zinc-100 transition cursor-pointer active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-orange/60 focus-visible:ring-offset-2 focus-visible:ring-offset-zinc-950"
-          >
-            <X className="w-4 h-4" aria-hidden="true" />
-          </button>
-        </div>
-
-        {!standardNumbering && !stillNumberingKnown && (
-          // Honest caveat only where it still applies: TVDB/AniZip orderings
-          // expose no original TMDB S:E, so their stills resolve by the standard
-          // numbering of the same visible numbers. Episode Groups carry the
-          // original pair (stillSeason/stillEpisode), so their stills ARE the
-          // right episode's and the note is hidden.
-          <p
-            data-testid="episode-studio-numbering-note"
-            className="shrink-0 flex items-start gap-2 rounded-lg bg-amber-500/10 border border-amber-500/30 px-3 py-2 text-[11px] leading-relaxed text-amber-200"
-          >
-            <AlertTriangle className="w-3.5 h-3.5 shrink-0 mt-px" aria-hidden="true" />
-            <span>{t("ui.thumbnailNumberingNote")}</span>
-          </p>
-        )}
-
+      {/* Same idea as the title editor: the chosen image lights the scene. */}
+      {backdropUrl && (
         <div
-          data-testid="episode-browser-panes"
-          data-readonly={readOnly ? "1" : undefined}
-          className={`grid min-h-0 flex-1 grid-cols-1 gap-3 overflow-y-auto xl:overflow-hidden ${
-            readOnly ? "xl:grid-cols-[260px_minmax(640px,1fr)]" : "xl:grid-cols-[260px_minmax(640px,1fr)_320px]"
-          }`}
+          aria-hidden="true"
+          data-testid="episode-studio-light"
+          className="absolute -inset-20 -z-10 bg-cover bg-center opacity-75 blur-[80px] brightness-[.28] saturate-[1.3] [html.light_&]:opacity-[.16] [html.light_&]:brightness-100"
+          style={{ backgroundImage: `url("${backdropUrl}")` }}
+        />
+      )}
+
+      <header className="relative z-20 flex shrink-0 items-center gap-3 px-4 py-3 sm:px-6 sm:py-4">
+        <div className="min-w-0 flex-1">
+          <h3 id="episode-browser-title" className="truncate text-[17px] font-bold leading-tight tracking-tight text-zinc-50 sm:text-[19px]">
+            {title || t("ui.episodeThumbnails")}
+          </h3>
+          {title && <p className="text-[13px] text-zinc-300">{t("ui.episodeThumbnails")}</p>}
+        </div>
+        {!readOnly && (
+          <div className="relative">
+            <button
+              type="button"
+              data-testid="episode-studio-menu"
+              aria-label={t("ui.moreActions")}
+              aria-haspopup="true"
+              aria-expanded={menuOpen}
+              onClick={() => setMenuOpen((open) => !open)}
+              className={ICON_BUTTON}
+            >
+              <MoreHorizontal className="h-[18px] w-[18px]" aria-hidden="true" />
+            </button>
+            {menuOpen && (
+              <>
+                <div className="fixed inset-0" aria-hidden="true" onClick={() => setMenuOpen(false)} />
+                <div className="absolute -end-[52px] top-full mt-2 w-max max-w-[calc(100vw-2rem)] rounded-2xl border border-white/10 bg-zinc-900 p-2 shadow-2xl sm:end-0">
+                  <div className="p-2 md:hidden">
+                    <ThumbnailRotationSelector value={rotationDraft} onChange={setRotationDraft} />
+                  </div>
+                  <button
+                    type="button"
+                    data-testid="episode-studio-reset-all"
+                    disabled={saving}
+                    onClick={() => { setMenuOpen(false); handleResetAll() }}
+                    className={`flex min-h-[44px] w-full items-center gap-2.5 rounded-xl px-3 text-start text-[13px] font-semibold text-red-400 transition hover:bg-red-500/10 disabled:opacity-40 cursor-pointer [html.light_&]:text-red-700 ${FOCUS_RING}`}
+                  >
+                    <RotateCcw className="h-4 w-4 shrink-0" aria-hidden="true" />
+                    {t("ui.episodeStillResetAll")}
+                  </button>
+                </div>
+              </>
+            )}
+          </div>
+        )}
+        <button type="button" onClick={close} aria-label={t("ui.close")} title={t("ui.close")} className={ICON_BUTTON}>
+          <X className="h-[18px] w-[18px]" aria-hidden="true" />
+        </button>
+      </header>
+
+      {!standardNumbering && !stillNumberingKnown && (
+        // Honest caveat only where it still applies: TVDB/AniZip orderings
+        // expose no original TMDB S:E, so their stills resolve by the standard
+        // numbering of the same visible numbers. Episode Groups carry the
+        // original pair (stillSeason/stillEpisode), so their stills ARE the
+        // right episode's and the note is hidden.
+        <p
+          data-testid="episode-studio-numbering-note"
+          className="mx-4 mb-3 flex shrink-0 items-start gap-2 rounded-xl border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-[13px] leading-relaxed text-amber-200 sm:mx-6"
         >
-          {/* LEFT — collapsible seasons, every episode with its current still. */}
-          <aside
-            data-testid="episode-browser-seasons"
-            className="min-w-0 min-h-0 rounded-xl border border-white/10 bg-black/25 p-2 overflow-y-auto space-y-1.5"
-          >
-            <div className="flex items-center justify-between gap-2 px-1 pb-1.5 border-b border-white/[0.06]">
-              <span className="text-[10px] uppercase tracking-wide text-zinc-400 inline-flex items-center gap-1 min-w-0">
-                <Film className="w-3 h-3 shrink-0" aria-hidden="true" />
-                <span className="truncate">{t("ui.seasons")}</span>
-              </span>
-              <span className="shrink-0 text-[10px] font-mono tabular-nums text-zinc-500">
-                {seasons.length}
+          <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+          <span>{t("ui.thumbnailNumberingNote")}</span>
+        </p>
+      )}
+
+      <div
+        data-testid="episode-browser-panes"
+        data-readonly={readOnly ? "1" : undefined}
+        className="flex min-h-0 flex-1 flex-col md:grid md:grid-cols-[240px_minmax(0,1fr)] md:grid-rows-[minmax(0,1fr)] lg:grid-cols-[320px_minmax(0,1fr)]"
+      >
+        {/* EPISODES — a column beside the scene, a strip under it on phones. */}
+        <aside
+          data-testid="episode-browser-seasons"
+          className="order-2 flex min-h-0 min-w-0 shrink-0 flex-col border-t border-white/10 bg-[var(--panel)] px-4 pb-2 pt-3 md:order-none md:border-0 md:bg-transparent md:pb-4 md:pe-3 md:ps-4 md:pt-1 lg:ps-6"
+        >
+          {seasons.length > 3 ? (
+            <select
+              data-testid="episode-browser-season-select"
+              aria-label={t("ui.seasons")}
+              value={activeSeason}
+              onChange={(e) => setActiveSeason(Number(e.target.value))}
+              className={`mb-2.5 h-10 w-full shrink-0 rounded-xl border border-white/10 bg-zinc-900 px-3 text-[13px] font-semibold text-zinc-100 ${FOCUS_RING}`}
+            >
+              {seasons.map((s) => (
+                <option key={s.season} value={s.season}>{seasonLabel(s)}</option>
+              ))}
+            </select>
+          ) : seasons.length > 0 && (
+            <div role="group" aria-label={t("ui.seasons")} className="mb-2.5 flex shrink-0 gap-1 rounded-xl bg-[var(--border-subtle)] p-1">
+              {seasons.map((s) => (
+                <button
+                  key={s.season}
+                  type="button"
+                  data-testid="episode-browser-season"
+                  aria-pressed={s.season === activeSeason}
+                  onClick={() => setActiveSeason(s.season)}
+                  className={`h-[34px] min-w-0 flex-1 truncate rounded-[9px] px-2 text-[13px] font-semibold transition cursor-pointer ${FOCUS_RING} ${
+                    s.season === activeSeason
+                      ? "bg-[var(--panel-strong)] text-zinc-50 shadow-md"
+                      : "text-zinc-300 hover:text-zinc-100"
+                  }`}
+                >
+                  {seasonLabel(s)}
+                </button>
+              ))}
+            </div>
+          )}
+          {selectionEnabled && episodes.length > 0 && (
+            <div data-testid="episode-bulk-selection" className="mb-2 flex shrink-0 flex-wrap items-center gap-1.5 text-[12px]">
+              <button
+                type="button"
+                data-testid="episode-select-all-visible"
+                onClick={selectAllVisibleCorrections}
+                className={`min-h-[28px] rounded-lg border border-white/10 bg-white/5 px-2 font-semibold text-zinc-300 hover:bg-white/10 cursor-pointer ${FOCUS_RING}`}
+              >
+                Select all visible
+              </button>
+              <button
+                type="button"
+                data-testid="episode-select-clear"
+                disabled={selectedCorrectionKeys.size === 0}
+                onClick={clearCorrectionSelection}
+                className={`min-h-[28px] rounded-lg border border-white/10 bg-white/5 px-2 font-semibold text-zinc-300 hover:bg-white/10 disabled:cursor-not-allowed disabled:opacity-40 cursor-pointer ${FOCUS_RING}`}
+              >
+                Clear
+              </button>
+              <span data-testid="episode-select-count" className="ms-auto tabular-nums text-zinc-300">
+                {selectedCorrectionKeys.size} selected
               </span>
             </div>
-            {selectionEnabled && episodes.length > 0 && (
-              <div
-                data-testid="episode-bulk-selection"
-                className="flex flex-wrap items-center gap-1.5 px-1 pb-1.5 border-b border-white/[0.06]"
-              >
-                <button
-                  type="button"
-                  data-testid="episode-select-all-visible"
-                  onClick={selectAllVisibleCorrections}
-                  className="min-h-[26px] px-2 rounded-md border border-white/10 bg-white/5 text-[10px] font-semibold text-zinc-300 hover:bg-white/10 transition cursor-pointer active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-orange/60 focus-visible:ring-offset-2 focus-visible:ring-offset-zinc-950"
-                >
-                  Select all visible
-                </button>
-                <button
-                  type="button"
-                  data-testid="episode-select-clear"
-                  disabled={selectedCorrectionKeys.size === 0}
-                  onClick={clearCorrectionSelection}
-                  className="min-h-[26px] px-2 rounded-md border border-white/10 bg-white/5 text-[10px] font-semibold text-zinc-300 hover:bg-white/10 disabled:opacity-40 disabled:cursor-not-allowed transition cursor-pointer active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-orange/60 focus-visible:ring-offset-2 focus-visible:ring-offset-zinc-950"
-                >
-                  Clear
-                </button>
-                <span
-                  data-testid="episode-select-count"
-                  className="ml-auto text-[10px] font-mono tabular-nums text-zinc-500"
-                >
-                  {selectedCorrectionKeys.size} selected
-                </span>
-              </div>
-            )}
-            {episodes.length === 0 ? (
-              <p className="text-[11px] text-zinc-500 italic px-1 py-2">{t("ui.noEpisodes")}</p>
-            ) : (
-              seasons.map((s) => {
-                const open = openSeasons.has(s.season)
+          )}
+          {episodes.length === 0 ? (
+            <p className="px-1 py-2 text-[13px] text-zinc-300">{t("ui.noEpisodes")}</p>
+          ) : (
+            <div
+              data-testid="episode-browser-season-episodes"
+              className="flex min-h-0 gap-2 overflow-x-auto pb-1 md:flex-1 md:flex-col md:gap-0.5 md:overflow-y-auto md:overflow-x-hidden [scrollbar-color:var(--border-strong)_transparent] [scrollbar-width:thin]"
+            >
+              {(seasons.find((s) => s.season === activeSeason)?.episodes ?? []).map((ep) => {
+                const key = episodeStillKey(ep.season, ep.episode)
+                const active = key === selectedKey
+                // Known classification of THIS row. Groups are resolved through
+                // their original TMDB S:E, so the dots follow the banner.
+                const rowFillerStatus =
+                  fillerBadgeEnabled && fillerNumberingKnown ? fillerStatusByKey[key] ?? null : null
+                const rowStaged = staged[key]
+                const thumbStill = overrideFor(key) ?? defaultStillByKey.get(key) ?? null
+                // A TVDB choice, or a row whose payload thumbnail IS the TVDB
+                // cover, shows that single raw cover instead of a TMDB still it
+                // never chose; missing cover = honest TMDB fallback cell.
+                const tvdbCover = tvdbImageByKey.get(key) ?? null
+                const thumbUrl =
+                  rowStaged?.provider === "tvdb"
+                    ? tvdbCover ?? rawStillUrl(thumbStill ?? gridFallbackStills[key] ?? null)
+                    : rawStillUrl(thumbStill) ?? tvdbCover ?? rawStillUrl(gridFallbackStills[key] ?? null)
                 return (
-                  <div key={s.season} data-testid="episode-browser-season-group" className="rounded-lg overflow-hidden">
+                  <div key={ep.id} className="flex shrink-0 items-center gap-1.5">
+                    {selectionEnabled && ep.season > 0 && (
+                      <input
+                        type="checkbox"
+                        data-testid="episode-browser-select"
+                        data-episode-key={key}
+                        aria-label={`Select S${ep.season}:E${ep.episode} for a bulk correction`}
+                        checked={selectedCorrectionKeys.has(key)}
+                        onChange={() => toggleCorrectionSelection(key)}
+                        className={`h-4 w-4 shrink-0 accent-accent-orange cursor-pointer ${FOCUS_RING}`}
+                      />
+                    )}
                     <button
                       type="button"
-                      data-testid="episode-browser-season"
-                      aria-expanded={open}
-                      onClick={() => toggleSeason(s.season)}
-                      className="w-full min-h-[32px] flex items-center gap-1.5 px-1.5 py-1 rounded-lg text-left hover:bg-white/[0.06] transition cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-orange/60 focus-visible:ring-offset-2 focus-visible:ring-offset-zinc-950"
+                      ref={active ? activeRowRef : undefined}
+                      data-testid="episode-browser-episode"
+                      aria-pressed={active}
+                      onClick={() => setSelectedKey(key)}
+                      className={`flex w-[118px] min-w-0 flex-col gap-1.5 rounded-xl p-1.5 text-start transition cursor-pointer md:w-auto md:flex-1 md:flex-row md:items-center md:gap-3 ${FOCUS_RING} ${
+                        active ? "bg-[var(--border-strong)]" : "hover:bg-[var(--border-subtle)]"
+                      }`}
                     >
-                      {open ? (
-                        <ChevronDown className="w-3.5 h-3.5 shrink-0 text-zinc-400" aria-hidden="true" />
-                      ) : (
-                        <ChevronRight className="w-3.5 h-3.5 shrink-0 text-zinc-500" aria-hidden="true" />
-                      )}
-                      <span className="min-w-0 flex-1 truncate text-[11px] font-semibold text-zinc-200">
-                        {s.season === 0 ? "Specials" : s.name}
-                        <span className="ml-1 font-normal text-zinc-500">S{s.season}</span>
+                      <span className="relative block aspect-video w-full shrink-0 overflow-hidden rounded-lg bg-zinc-800 md:w-[76px] lg:w-[104px]">
+                        <EpisodeRowThumbnail src={thumbUrl} />
                       </span>
-                      <span className="shrink-0 text-[10px] font-mono tabular-nums text-zinc-500">{s.episodes.length}</span>
+                      <span className="min-w-0 flex-1">
+                        <span className="block truncate text-[13px] font-semibold leading-tight text-zinc-50 md:line-clamp-2 md:whitespace-normal">
+                          {ep.name}
+                        </span>
+                        <span className={`mt-0.5 block truncate text-[12.5px] ${rowStaged ? "font-semibold text-accent-orange" : "text-zinc-300"}`}>
+                          {rowStaged ? (
+                            <span data-testid="episode-stage-dot" data-provider={rowStaged.provider}>{t("ui.studioUnsaved")}</span>
+                          ) : (
+                            t("ui.studioEpisode", { episode: ep.episode })
+                          )}
+                          {rowFillerStatus && (
+                            <span
+                              data-testid="episode-filler-dot"
+                              data-status={rowFillerStatus}
+                              role="img"
+                              aria-label={t(FILLER_STATUS_LABEL_KEYS[rowFillerStatus])}
+                              title={t(FILLER_STATUS_LABEL_KEYS[rowFillerStatus])}
+                              className="ms-1.5 inline-block h-2 w-2 rounded-full align-middle ring-1 ring-black/40"
+                              style={{ backgroundColor: EPISODE_FILLER_COLORS[rowFillerStatus] }}
+                            />
+                          )}
+                        </span>
+                      </span>
                     </button>
-
-                    {open && (
-                      <div data-testid="episode-browser-season-episodes" className="space-y-0.5 pb-1">
-                        {s.episodes.map((ep) => {
-                          const key = episodeStillKey(ep.season, ep.episode)
-                          const active = key === selectedKey
-                          // Known classification of THIS row. Groups are
-                          // resolved through their original TMDB S:E, so the
-                          // dots follow the banner instead of disappearing.
-                          const rowFillerStatus =
-                            fillerBadgeEnabled && fillerNumberingKnown
-                              ? fillerStatusByKey[key] ?? null
-                              : null
-                          const stagedEntry = staged[key]
-                          const stagedTmdb =
-                            stagedEntry?.provider === "tmdb"
-                              ? sanitizeEpisodeStillPath(stagedEntry.still)
-                              : null
-                          const savedOverride = sanitizeEpisodeStillPath(ed.episodeThumbnailStills?.[key])
-                          const thumbStill =
-                            stagedTmdb ??
-                            savedOverride ??
-                            defaultStillByKey.get(key) ??
-                            null
-                          // A TVDB choice, or a row whose payload thumbnail IS
-                          // the TVDB cover (TVDB ordering/source), shows that
-                          // single raw cover instead of a TMDB still it never
-                          // chose; missing cover = honest TMDB fallback cell.
-                          const tvdbCover = tvdbImageByKey.get(key) ?? null
-                          const thumbUrl =
-                            stagedEntry?.provider === "tvdb"
-                              ? tvdbCover ?? rawStillUrl(thumbStill ?? gridFallbackStills[key] ?? null)
-                              : rawStillUrl(thumbStill) ?? tvdbCover ?? rawStillUrl(gridFallbackStills[key] ?? null)
-                          return (
-                            <div key={ep.id} className="flex items-center gap-1.5">
-                              {selectionEnabled && ep.season > 0 && (
-                                <input
-                                  type="checkbox"
-                                  data-testid="episode-browser-select"
-                                  data-episode-key={key}
-                                  aria-label={`Select S${ep.season}:E${ep.episode} for a bulk correction`}
-                                  checked={selectedCorrectionKeys.has(key)}
-                                  onChange={() => toggleCorrectionSelection(key)}
-                                  className="w-3.5 h-3.5 shrink-0 accent-accent-orange cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-orange/60 focus-visible:ring-offset-2 focus-visible:ring-offset-zinc-950"
-                                />
-                              )}
-                              <button
-                                type="button"
-                                data-testid="episode-browser-episode"
-                                aria-pressed={active}
-                                onClick={() => setSelectedKey(key)}
-                                className={`min-w-0 flex-1 min-h-[40px] flex items-center gap-2 px-1.5 py-1.5 rounded-lg border text-left transition cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-orange/60 focus-visible:ring-offset-2 focus-visible:ring-offset-zinc-950 ${
-                                  active
-                                    ? "border-accent-orange/70 bg-accent-orange/15"
-                                    : "border-transparent hover:bg-white/[0.06]"
-                                }`}
-                              >
-                                <span className="relative block w-14 h-8 shrink-0 overflow-hidden rounded-md bg-zinc-800 border border-white/10">
-                                  <EpisodeRowThumbnail src={thumbUrl} />
-                                </span>
-                                <span className="min-w-0 flex-1">
-                                  <span className="block text-[11px] font-medium text-zinc-100 truncate">{ep.name}</span>
-                                  <span className="block text-[10px] font-mono tabular-nums text-zinc-500">
-                                    S{ep.season}:E{ep.episode}
-                                    {rowFillerStatus && (
-                                      <span
-                                        data-testid="episode-filler-dot"
-                                        data-status={rowFillerStatus}
-                                        role="img"
-                                        aria-label={t(FILLER_STATUS_LABEL_KEYS[rowFillerStatus])}
-                                        title={t(FILLER_STATUS_LABEL_KEYS[rowFillerStatus])}
-                                        className="ml-1.5 inline-block w-2 h-2 rounded-full align-middle ring-1 ring-black/40"
-                                        style={{ backgroundColor: EPISODE_FILLER_COLORS[rowFillerStatus] }}
-                                      />
-                                    )}
-                                    {stagedEntry && (
-                                      <span
-                                        data-testid="episode-stage-dot"
-                                        data-provider={stagedEntry.provider}
-                                        className="ml-1.5 inline-block w-1.5 h-1.5 rounded-full bg-accent-orange align-middle"
-                                        aria-hidden="true"
-                                      />
-                                    )}
-                                  </span>
-                                </span>
-                              </button>
-                            </div>
-                          )
-                        })}
-                      </div>
-                    )}
                   </div>
                 )
-              })
-            )}
-          </aside>
+              })}
+            </div>
+          )}
+        </aside>
 
-          {/* CENTER — large composed thumbnail of the selected episode. */}
-          <section
-            data-testid="episode-browser-preview"
-            className="min-w-0 min-h-0 rounded-xl border border-white/10 bg-black/25 p-3 flex flex-col gap-2.5"
-          >
-            <div className="flex items-center justify-between gap-2 shrink-0 px-0.5 pb-1.5 border-b border-white/[0.06]">
-              <p className="text-[12px] font-semibold text-zinc-100 truncate">
+        {/* SCENE — composed thumbnail, then every image it can use. */}
+        <section
+          data-testid="episode-browser-preview"
+          className="order-1 flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto px-4 [container-type:inline-size] md:order-none md:pe-4 md:ps-2 md:pt-1 lg:pe-8 lg:ps-5"
+        >
+          <div className="flex shrink-0 items-center justify-center lg:min-h-[200px] lg:flex-1 lg:basis-0">
+            {stillsState.loading && !previewUrl && (
+              <div className="aspect-video w-full rounded-2xl skeleton-shimmer lg:h-full lg:w-auto" />
+            )}
+
+            {!stillsState.loading && stillsState.error && (
+              <div className="flex max-w-[420px] items-start gap-2 rounded-xl border border-red-500/25 bg-red-500/10 px-3 py-2 text-[13px] leading-relaxed text-red-200 [html.light_&]:text-red-800">
+                <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+                <span>{t("ui.episodeStillPickerError")}</span>
+              </div>
+            )}
+
+            {!stillsState.error && previewUrl && (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img
+                data-testid="episode-still-preview"
+                src={previewUrl}
+                onLoad={() => setLoadedUrl(previewUrl)}
+                alt={t("ui.episodeStillPickerTitle")}
+                className={PREVIEW_IMAGE}
+              />
+            )}
+
+            {/* TVDB has no TMDB fail-open still available: the single TVDB
+                cover is shown raw (no invented composition). */}
+            {!stillsState.loading && !stillsState.error && !previewUrl &&
+              effectiveProvider === "tvdb" && current.tvdbImage && (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img
+                data-testid="episode-tvdb-preview"
+                src={current.tvdbImage}
+                alt={t("ui.episodeStillPickerTitle")}
+                className={PREVIEW_IMAGE}
+              />
+            )}
+
+            {!stillsState.loading && !stillsState.error && !previewUrl &&
+              stillsState.stills.length === 0 &&
+              !(effectiveProvider === "tvdb" && current.tvdbImage) && (
+              <div className="flex flex-col items-center gap-2 px-4 py-12 text-center">
+                <ImageOff className="h-6 w-6 text-zinc-500" aria-hidden="true" />
+                <p className="text-[13px] text-zinc-300">{t("ui.episodeStillPickerEmpty")}</p>
+              </div>
+            )}
+          </div>
+
+          <div className="my-3.5 flex shrink-0 flex-wrap items-center gap-2 sm:gap-3 lg:min-h-[46px] lg:flex-nowrap">
+            <div className="min-w-[8rem] flex-1">
+              <h4 className="text-[18px] lg:truncate font-bold leading-tight tracking-tight text-zinc-50">
                 {current.name || t("ui.episodeStillPickerTitle")}
+              </h4>
+              <p className="mt-0.5 text-[13px] text-zinc-300">
+                {t("ui.studioEpisodeOf", { season: current.season, episode: current.episode })}
+                {voteSourceLabel && (
+                  <span data-testid="episode-vote-source"> · {t("ui.episodeVoteSource")}: {voteSourceLabel}</span>
+                )}
               </p>
-              <span className="text-[10px] font-mono tabular-nums px-1.5 py-0.5 rounded-md bg-white/[0.06] text-zinc-300 border border-white/10 shrink-0">
-                S{current.season}:E{current.episode}
-              </span>
             </div>
-
-            <div className="min-h-0 flex-1 flex items-center justify-center overflow-hidden">
-              {stillsState.loading && !previewUrl && (
-                <div className="w-full max-w-[560px] aspect-video rounded-lg skeleton-shimmer" />
-              )}
-
-              {!stillsState.loading && stillsState.error && (
-                <div className="flex items-start gap-2 max-w-[420px] rounded-lg border border-red-500/25 bg-red-500/10 px-3 py-2 text-[11px] leading-relaxed text-red-200">
-                  <AlertTriangle className="w-3.5 h-3.5 shrink-0 mt-px" aria-hidden="true" />
-                  <span>{t("ui.episodeStillPickerError")}</span>
-                </div>
-              )}
-
-              {!stillsState.error && previewUrl && (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img
-                  data-testid="episode-still-preview"
-                  src={previewUrl}
-                  onLoad={() => setLoadedUrl(previewUrl)}
-                  alt={t("ui.episodeStillPickerTitle")}
-                  className="max-w-full max-h-full object-contain rounded-lg border border-white/10 bg-zinc-900 shadow-lg shadow-black/30"
-                />
-              )}
-
-              {/* TVDB has no TMDB fail-open still available: the single TVDB
-                  cover is shown raw (no invented composition). */}
-              {!stillsState.loading && !stillsState.error && !previewUrl &&
-                effectiveProvider === "tvdb" && current.tvdbImage && (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img
-                  data-testid="episode-tvdb-preview"
-                  src={current.tvdbImage}
-                  alt={t("ui.episodeStillPickerTitle")}
-                  className="max-w-full max-h-full object-contain rounded-lg border border-white/10 bg-zinc-900 shadow-lg shadow-black/30"
-                />
-              )}
-
-              {!stillsState.loading && !stillsState.error && !previewUrl &&
-                stillsState.stills.length === 0 &&
-                !(effectiveProvider === "tvdb" && current.tvdbImage) && (
-                <div className="flex flex-col items-center gap-1.5 text-center px-4">
-                  <ImageOff className="w-5 h-5 text-zinc-600" aria-hidden="true" />
-                  <p className="text-[11px] text-zinc-500 italic">{t("ui.episodeStillPickerEmpty")}</p>
-                </div>
-              )}
-            </div>
-
-            {/* Honest explanation when the filler toggle is ON but the bundled
-                snapshot has no classification for this title/episode. The
-                settings preview sample never claims a real status: without
-                data there is no banner (by design, no guessed label). */}
-            {previewUrl && /[?&](vfr|ffr)=(?!0(&|$))/.test(previewUrl) && (
-              <p data-testid="episode-crop-hint" className="shrink-0 text-[11px] leading-relaxed text-amber-300/90">
-                {t("ui.thumbnailFrameCropHint")}
-              </p>
-            )}
-            {voteSourceLabel && (
-              <p data-testid="episode-vote-source" className="shrink-0 text-[11px] text-zinc-400">
-                {t("ui.episodeVoteSource")}: {voteSourceLabel}
-              </p>
-            )}
-            {fillerUnavailable && (
-              <p
-                data-testid="episode-filler-unavailable"
-                className="shrink-0 flex items-start gap-2 rounded-lg bg-white/[0.04] border border-white/10 px-3 py-2 text-[11px] leading-relaxed text-zinc-300"
+            {!readOnly && (savedOverride || stagedEntry) && stagedEntry?.provider !== "default" && (
+              <button
+                type="button"
+                data-testid="episode-studio-reset-one"
+                onClick={resetCurrent}
+                className={`${SECONDARY_BUTTON} order-1 w-full sm:order-none sm:w-auto`}
               >
-                <AlertTriangle className="w-3.5 h-3.5 shrink-0 mt-px text-zinc-400" aria-hidden="true" />
-                <span>{t("ui.thumbnailFillerUnavailable")}</span>
-              </p>
+                {t("ui.studioResetOne")}
+              </button>
             )}
+            <button
+              type="button"
+              data-testid="episode-studio-prev"
+              aria-label={t("ui.studioPrev")}
+              title={t("ui.studioPrev")}
+              disabled={currentIndex <= 0}
+              onClick={() => goTo(currentIndex - 1)}
+              className={ICON_BUTTON}
+            >
+              <ChevronLeft className="h-[18px] w-[18px] rtl:rotate-180" aria-hidden="true" />
+            </button>
+            <button
+              type="button"
+              data-testid="episode-studio-next"
+              aria-label={t("ui.studioNext")}
+              title={t("ui.studioNext")}
+              disabled={currentIndex >= episodes.length - 1}
+              onClick={() => goTo(currentIndex + 1)}
+              className={ICON_BUTTON}
+            >
+              <ChevronRight className="h-[18px] w-[18px] rtl:rotate-180" aria-hidden="true" />
+            </button>
+          </div>
 
-            {/* Opt-in panel: prefilled public GitHub issue. The user reviews
-                and submits; no token, no fetch, no auto-create. Hidden unless
-                the build sets NEXT_PUBLIC_PICTORIUM_FILLER_CORRECTION=1. */}
-            {correctionEnabled && fillerBadgeEnabled && standardNumbering && (current.season > 0 || bulkMode) && (
+          {/* TMDB variants and the single TVDB cover in ONE grid. */}
+          {!readOnly && (
+            <div key={selectedKey} data-testid="episode-browser-stills" className={STILLS_PANEL}>
+              {!stillsState.loading && stillsState.stills.length === 0 && !stillsState.error && !current.tvdbImage && (
+                <p className="text-[13px] text-zinc-300">{t("ui.noResults")}</p>
+              )}
               <div
-                data-testid="filler-correction"
-                className="shrink-0 rounded-lg border border-white/10 bg-white/[0.04] px-3 py-2"
+                role="group"
+                aria-label={t("ui.episodeStillPickerTitle")}
+                className="grid grid-cols-2 gap-x-3 gap-y-3 p-1 sm:grid-cols-3 lg:grid-cols-5 lg:p-0"
               >
-                <button
-                  type="button"
-                  data-testid="filler-correction-toggle"
-                  aria-expanded={correctionOpen}
-                  onClick={() => setCorrectionOpen((open) => !open)}
-                  className="w-full min-h-[28px] flex items-center justify-between gap-2 text-left text-[11px] font-semibold text-zinc-200 hover:text-zinc-50 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-orange/60 focus-visible:ring-offset-2 focus-visible:ring-offset-zinc-950 rounded-md"
-                >
-                  <span>
-                    Suggest filler correction
-                    {bulkMode ? ` · ${selectedCorrectionRows.length} selected` : ""}
-                  </span>
-                  {correctionOpen ? (
-                    <ChevronDown className="w-3.5 h-3.5 shrink-0 text-zinc-400" aria-hidden="true" />
+                {stillsState.loading && Array.from({ length: 4 }).map((_, i) => (
+                  <div key={i} aria-hidden="true" className="aspect-video rounded-[10px] skeleton-shimmer" />
+                ))}
+                {!stillsState.loading && !stillsState.error && stillsState.stills.map((still: TMDBEpisodeStill) => {
+                  const active = effectiveProvider === "tmdb" && still.file_path === effectiveStill
+                  return (
+                    <button
+                      key={still.file_path}
+                      type="button"
+                      data-testid="episode-still-tile"
+                      data-provider="tmdb"
+                      aria-pressed={active}
+                      aria-label={t("ui.episodeStillPickerChoose", { ep: `S${current.season}:E${current.episode}` })}
+                      onClick={() => stageStill(still.file_path)}
+                      className={`group/tile rounded-[10px] text-start cursor-pointer ${FOCUS_RING}`}
+                    >
+                      <span className={tileClass(active)}>
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img src={`${STILL_TILE_BASE}${still.file_path}`} alt="" loading="lazy" className="h-full w-full object-cover" />
+                      </span>
+                      <StillCaption source="TMDB" active={active} />
+                    </button>
+                  )
+                })}
+                {/* TVDB exposes ONE image per episode. `/meta` serves it only
+                    when the space source is TVDB: elsewhere it is not a choice. */}
+                {!stillsState.loading && current.tvdbImage && (
+                  <button
+                    type="button"
+                    data-testid="episode-tvdb-still-tile"
+                    data-provider="tvdb"
+                    disabled={stills !== "tvdb"}
+                    aria-pressed={effectiveProvider === "tvdb"}
+                    aria-describedby={stills !== "tvdb" ? "episode-tvdb-hint" : undefined}
+                    aria-label={`TVDB: ${t("ui.episodeStillPickerChoose", { ep: `S${current.season}:E${current.episode}` })}`}
+                    onClick={stageTvdb}
+                    className={`group/tile rounded-[10px] text-start cursor-pointer disabled:cursor-not-allowed ${FOCUS_RING}`}
+                  >
+                    <span className={`${tileClass(effectiveProvider === "tvdb")} ${stills !== "tvdb" ? "!opacity-45" : ""}`}>
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img src={current.tvdbImage} alt="" loading="lazy" className="h-full w-full object-cover" />
+                    </span>
+                    <StillCaption source="TVDB" active={effectiveProvider === "tvdb"} />
+                  </button>
+                )}
+              </div>
+              {current.tvdbImage && stills !== "tvdb" && (
+                <p id="episode-tvdb-hint" data-testid="episode-tvdb-still-source-hint" className="mt-2 px-1 text-[12.5px] text-zinc-300 lg:px-0">
+                  {t("ui.studioTvdbLocked")}
+                </p>
+              )}
+              {previewUrl && /[?&](vfr|ffr)=(?!0(&|$))/.test(previewUrl) && (
+                <p data-testid="episode-crop-hint" className="mt-2 px-1 text-[12.5px] leading-relaxed text-amber-300/90 [html.light_&]:text-amber-800">
+                  {t("ui.thumbnailFrameCropHint")}
+                </p>
+              )}
+              {/* Honest explanation when the filler toggle is ON but the bundled
+                  snapshot has no classification for this title/episode. */}
+              {fillerUnavailable && (
+                <p data-testid="episode-filler-unavailable" className="mt-2 px-1 text-[12.5px] leading-relaxed text-zinc-300">
+                  {t("ui.thumbnailFillerUnavailable")}
+                </p>
+              )}
+            </div>
+          )}
+
+          {/* Opt-in panel: prefilled public GitHub issue. The user reviews
+              and submits; no token, no fetch, no auto-create. Hidden unless
+              the build sets NEXT_PUBLIC_PICTORIUM_FILLER_CORRECTION=1. */}
+          {correctionEnabled && fillerBadgeEnabled && standardNumbering && (current.season > 0 || bulkMode) && (
+            <div
+              data-testid="filler-correction"
+              className="mb-4 shrink-0 rounded-lg border border-white/10 bg-white/[0.04] px-3 py-2"
+            >
+              <button
+                type="button"
+                data-testid="filler-correction-toggle"
+                aria-expanded={correctionOpen}
+                onClick={() => setCorrectionOpen((open) => !open)}
+                className="w-full min-h-[28px] flex items-center justify-between gap-2 text-left text-[11px] font-semibold text-zinc-200 hover:text-zinc-50 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-orange/60 focus-visible:ring-offset-2 focus-visible:ring-offset-zinc-950 rounded-md"
+              >
+                <span>
+                  Suggest filler correction
+                  {bulkMode ? ` · ${selectedCorrectionRows.length} selected` : ""}
+                </span>
+                {correctionOpen ? (
+                  <ChevronDown className="w-3.5 h-3.5 shrink-0 text-zinc-400" aria-hidden="true" />
+                ) : (
+                  <ChevronRight className="w-3.5 h-3.5 shrink-0 text-zinc-500" aria-hidden="true" />
+                )}
+              </button>
+
+              {correctionOpen && (
+                <div data-testid="filler-correction-panel" className="mt-2 space-y-2">
+                  {bulkMode ? (
+                    <p
+                      data-testid="filler-correction-bulk-summary"
+                      className="text-[11px] leading-relaxed text-zinc-400"
+                    >
+                      Bulk selection:{" "}
+                      <span className="font-semibold text-zinc-200">
+                        {selectedCorrectionRows.length} episodes
+                      </span>
+                      {selectedCorrectionRows.length > MAX_BULK_CORRECTION_EPISODES
+                        ? ` (max ${MAX_BULK_CORRECTION_EPISODES} per issue)`
+                        : ""}
+                      {" · "}the type below applies to all; override a row when needed.
+                    </p>
                   ) : (
-                    <ChevronRight className="w-3.5 h-3.5 shrink-0 text-zinc-500" aria-hidden="true" />
+                    <p className="text-[11px] leading-relaxed text-zinc-400">
+                      Current:{" "}
+                      <span className="font-semibold text-zinc-200">
+                        {fillerStatus ? (FILLER_CORRECTION_STATUS_LABELS as Record<string, string>)[fillerStatus] ?? fillerStatus : "unknown"}
+                      </span>
+                      {" · "}S{current.season}:E{current.episode}
+                      {absoluteEpisode !== null ? ` (absolute ${absoluteEpisode})` : ""}
+                    </p>
                   )}
-                </button>
 
-                {correctionOpen && (
-                  <div data-testid="filler-correction-panel" className="mt-2 space-y-2">
-                    {bulkMode ? (
-                      <p
-                        data-testid="filler-correction-bulk-summary"
-                        className="text-[11px] leading-relaxed text-zinc-400"
-                      >
-                        Bulk selection:{" "}
-                        <span className="font-semibold text-zinc-200">
-                          {selectedCorrectionRows.length} episodes
-                        </span>
-                        {selectedCorrectionRows.length > MAX_BULK_CORRECTION_EPISODES
-                          ? ` (max ${MAX_BULK_CORRECTION_EPISODES} per issue)`
-                          : ""}
-                        {" · "}the type below applies to all; override a row when needed.
-                      </p>
-                    ) : (
-                      <p className="text-[11px] leading-relaxed text-zinc-400">
-                        Current:{" "}
-                        <span className="font-semibold text-zinc-200">
-                          {fillerStatus ? (FILLER_CORRECTION_STATUS_LABELS as Record<string, string>)[fillerStatus] ?? fillerStatus : "unknown"}
-                        </span>
-                        {" · "}S{current.season}:E{current.episode}
-                        {absoluteEpisode !== null ? ` (absolute ${absoluteEpisode})` : ""}
-                      </p>
-                    )}
+                  <label className="block text-[10px] uppercase tracking-wide text-zinc-500">
+                    {bulkMode ? "Proposed type for the selection" : "Proposed type"}
+                    <select
+                      data-testid="filler-correction-proposed"
+                      aria-label={bulkMode ? "Proposed type for the selection" : "Proposed type"}
+                      value={proposedStatus}
+                      onChange={(e) =>
+                        updateProposal(e.target.value as EpisodeFillerStatus | "")
+                      }
+                      className="mt-1 block w-full min-h-[30px] rounded-md border border-white/10 bg-black/40 px-2 text-[11px] text-zinc-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-orange/60"
+                    >
+                      <option value="" disabled>
+                        Select…
+                      </option>
+                      {(Object.keys(FILLER_CORRECTION_STATUS_LABELS) as FillerCorrectionStatus[]).map(
+                        (status) => (
+                          <option key={status} value={status}>
+                            {FILLER_CORRECTION_STATUS_LABELS[status]}
+                          </option>
+                        ),
+                      )}
+                    </select>
+                  </label>
 
-                    <label className="block text-[10px] uppercase tracking-wide text-zinc-500">
-                      {bulkMode ? "Proposed type for the selection" : "Proposed type"}
-                      <select
-                        data-testid="filler-correction-proposed"
-                        aria-label={bulkMode ? "Proposed type for the selection" : "Proposed type"}
-                        value={proposedStatus}
-                        onChange={(e) =>
-                          updateProposal(e.target.value as EpisodeFillerStatus | "")
-                        }
-                        className="mt-1 block w-full min-h-[30px] rounded-md border border-white/10 bg-black/40 px-2 text-[11px] text-zinc-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-orange/60"
-                      >
-                        <option value="" disabled>
-                          Select…
-                        </option>
-                        {(Object.keys(FILLER_CORRECTION_STATUS_LABELS) as FillerCorrectionStatus[]).map(
-                          (status) => (
-                            <option key={status} value={status}>
-                              {FILLER_CORRECTION_STATUS_LABELS[status]}
+                  {bulkMode && selectedCorrectionRows.length > 0 && (
+                    <div
+                      data-testid="filler-correction-bulk-rows"
+                      className="max-h-44 overflow-y-auto space-y-1 rounded-md border border-white/10 bg-black/30 p-1.5"
+                    >
+                      {selectedCorrectionRows.map((row) => (
+                        <div key={row.key} className="flex items-center gap-2">
+                          <span className="shrink-0 font-mono text-[10px] tabular-nums text-zinc-400">
+                            S{row.season}:E{row.episode}
+                          </span>
+                          <span className="min-w-0 flex-1 truncate text-[10px] text-zinc-300">
+                            {row.name || "—"}
+                          </span>
+                          <select
+                            data-testid="filler-correction-row-type"
+                            data-episode-key={row.key}
+                            aria-label={`Proposed type for S${row.season}:E${row.episode}`}
+                            value={perEpisodeTypeDraft[row.key] ?? ""}
+                            onChange={(e) =>
+                              updateRowType(row.key, e.target.value as EpisodeFillerStatus | "")
+                            }
+                            className="shrink-0 min-h-[26px] max-w-[112px] rounded-md border border-white/10 bg-black/40 px-1 text-[10px] text-zinc-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-orange/60"
+                          >
+                            <option value="">
+                              {proposedStatus
+                                ? `Bulk: ${(FILLER_CORRECTION_STATUS_LABELS as Record<string, string>)[proposedStatus] ?? proposedStatus}`
+                                : "Bulk type"}
                             </option>
-                          ),
-                        )}
-                      </select>
-                    </label>
+                            {(Object.keys(FILLER_CORRECTION_STATUS_LABELS) as FillerCorrectionStatus[]).map(
+                              (status) => (
+                                <option key={status} value={status}>
+                                  {FILLER_CORRECTION_STATUS_LABELS[status]}
+                                </option>
+                              ),
+                            )}
+                          </select>
+                        </div>
+                      ))}
+                    </div>
+                  )}
 
-                    {bulkMode && selectedCorrectionRows.length > 0 && (
-                      <div
-                        data-testid="filler-correction-bulk-rows"
-                        className="max-h-44 overflow-y-auto space-y-1 rounded-md border border-white/10 bg-black/30 p-1.5"
-                      >
-                        {selectedCorrectionRows.map((row) => (
-                          <div key={row.key} className="flex items-center gap-2">
-                            <span className="shrink-0 font-mono text-[10px] tabular-nums text-zinc-400">
-                              S{row.season}:E{row.episode}
-                            </span>
-                            <span className="min-w-0 flex-1 truncate text-[10px] text-zinc-300">
-                              {row.name || "—"}
-                            </span>
-                            <select
-                              data-testid="filler-correction-row-type"
-                              data-episode-key={row.key}
-                              aria-label={`Proposed type for S${row.season}:E${row.episode}`}
-                              value={perEpisodeTypeDraft[row.key] ?? ""}
-                              onChange={(e) =>
-                                updateRowType(row.key, e.target.value as EpisodeFillerStatus | "")
-                              }
-                              className="shrink-0 min-h-[26px] max-w-[112px] rounded-md border border-white/10 bg-black/40 px-1 text-[10px] text-zinc-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-orange/60"
-                            >
-                              <option value="">
-                                {proposedStatus
-                                  ? `Bulk: ${(FILLER_CORRECTION_STATUS_LABELS as Record<string, string>)[proposedStatus] ?? proposedStatus}`
-                                  : "Bulk type"}
-                              </option>
-                              {(Object.keys(FILLER_CORRECTION_STATUS_LABELS) as FillerCorrectionStatus[]).map(
-                                (status) => (
-                                  <option key={status} value={status}>
-                                    {FILLER_CORRECTION_STATUS_LABELS[status]}
-                                  </option>
-                                ),
-                              )}
-                            </select>
-                          </div>
-                        ))}
-                      </div>
-                    )}
-
-                    {bulkMode && (
-                      <div
-                        data-testid="filler-correction-bulk-preview"
-                        className="space-y-0.5 rounded-md border border-white/10 bg-black/30 px-2 py-1.5 text-[10px] leading-relaxed text-zinc-400"
-                      >
-                        <p>
-                          Filler:{" "}
-                          <span
-                            data-testid="filler-correction-range-filler"
-                            className="font-mono text-zinc-200"
-                          >
-                            {bulkRangePreview.filler}
-                          </span>
-                        </p>
-                        <p>
-                          Mixed:{" "}
-                          <span
-                            data-testid="filler-correction-range-mixed"
-                            className="font-mono text-zinc-200"
-                          >
-                            {bulkRangePreview.mixed}
-                          </span>
-                        </p>
-                        <p>
-                          Titles: {selectedCorrectionRows.filter((row) => row.name).length}/
-                          {selectedCorrectionRows.length} from TMDB
-                          {selectedCorrectionRows.some((row) => !row.name)
-                            ? " · missing titles are flagged, not invented"
-                            : ""}
-                        </p>
-                      </div>
-                    )}
-
-                    {bulkMode && bulkCorrection && !bulkCorrection.ok && (
-                      <p
-                        data-testid="filler-correction-bulk-error"
-                        className="text-[10px] leading-relaxed text-amber-200"
-                      >
-                        {bulkCorrection.message}
+                  {bulkMode && (
+                    <div
+                      data-testid="filler-correction-bulk-preview"
+                      className="space-y-0.5 rounded-md border border-white/10 bg-black/30 px-2 py-1.5 text-[10px] leading-relaxed text-zinc-400"
+                    >
+                      <p>
+                        Filler:{" "}
+                        <span
+                          data-testid="filler-correction-range-filler"
+                          className="font-mono text-zinc-200"
+                        >
+                          {bulkRangePreview.filler}
+                        </span>
                       </p>
-                    )}
+                      <p>
+                        Mixed:{" "}
+                        <span
+                          data-testid="filler-correction-range-mixed"
+                          className="font-mono text-zinc-200"
+                        >
+                          {bulkRangePreview.mixed}
+                        </span>
+                      </p>
+                      <p>
+                        Titles: {selectedCorrectionRows.filter((row) => row.name).length}/
+                        {selectedCorrectionRows.length} from TMDB
+                        {selectedCorrectionRows.some((row) => !row.name)
+                          ? " · missing titles are flagged, not invented"
+                          : ""}
+                      </p>
+                    </div>
+                  )}
 
+                  {bulkMode && bulkCorrection && !bulkCorrection.ok && (
+                    <p
+                      data-testid="filler-correction-bulk-error"
+                      className="text-[10px] leading-relaxed text-amber-200"
+                    >
+                      {bulkCorrection.message}
+                    </p>
+                  )}
+
+                  <label className="block text-[10px] uppercase tracking-wide text-zinc-500">
+                    Because (optional)
+                    <input
+                      data-testid="filler-correction-reason"
+                      aria-label="Reason"
+                      type="text"
+                      maxLength={600}
+                      value={correctionReason}
+                      onChange={(e) => updateReason(e.target.value)}
+                      placeholder="e.g. episode 12 adapts manga chapters 30-31"
+                      className="mt-1 block w-full min-h-[30px] rounded-md border border-white/10 bg-black/40 px-2 text-[11px] text-zinc-100 placeholder:text-zinc-600 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-orange/60"
+                    />
+                  </label>
+
+                  <label className="flex items-start gap-2 text-[11px] leading-relaxed text-zinc-300">
+                    <input
+                      data-testid="filler-correction-watched"
+                      type="checkbox"
+                      checked={correctionWatched}
+                      onChange={(e) => updateWatched(e.target.checked)}
+                      className="mt-0.5 accent-accent-orange"
+                    />
+                    <span>
+                      {bulkMode
+                        ? "I watched these episodes (direct viewing). Uncheck if you did not: a clean source is then required."
+                        : "I watched this episode (direct viewing). Uncheck if you did not: a clean source is then required."}
+                    </span>
+                  </label>
+
+                  {!correctionWatched && (
+                    <>
+                      <label className="block text-[10px] uppercase tracking-wide text-zinc-500">
+                        Source (required)
+                        <select
+                          data-testid="filler-correction-source"
+                          aria-label="Source"
+                          value={correctionSource}
+                          onChange={(e) =>
+                            updateSource(e.target.value as FillerCorrectionSource | "")
+                          }
+                          className="mt-1 block w-full min-h-[30px] rounded-md border border-white/10 bg-black/40 px-2 text-[11px] text-zinc-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-orange/60"
+                        >
+                          <option value="" disabled>
+                            Select a source…
+                          </option>
+                          {FILLER_CORRECTION_SOURCES.filter(
+                            (option) => option !== FILLER_CORRECTION_DIRECT_VIEWING,
+                          ).map((option) => (
+                            <option key={option} value={option}>
+                              {option}
+                            </option>
+                          ))}
+                        </select>
+                      </label>
+                      <label className="block text-[10px] uppercase tracking-wide text-zinc-500">
+                        Citation (URL, revision/date, license)
+                        <textarea
+                          data-testid="filler-correction-source-notes"
+                          aria-label="Citation"
+                          rows={2}
+                          maxLength={600}
+                          value={correctionSourceNotes}
+                          onChange={(e) => updateSourceNotes(e.target.value)}
+                          placeholder="https://… — revision/date, license, attribution"
+                          className="mt-1 block w-full rounded-md border border-white/10 bg-black/40 px-2 py-1.5 text-[11px] text-zinc-100 placeholder:text-zinc-600 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-orange/60"
+                        />
+                      </label>
+                    </>
+                  )}
+
+                  {bulkMode && (
                     <label className="block text-[10px] uppercase tracking-wide text-zinc-500">
-                      Because (optional)
+                      Continued from issue # (only when splitting a large selection)
                       <input
-                        data-testid="filler-correction-reason"
-                        aria-label="Reason"
-                        type="text"
-                        maxLength={600}
-                        value={correctionReason}
-                        onChange={(e) => updateReason(e.target.value)}
-                        placeholder="e.g. episode 12 adapts manga chapters 30-31"
+                        data-testid="filler-correction-continued-from"
+                        aria-label="Continued from issue number"
+                        type="number"
+                        min={1}
+                        step={1}
+                        inputMode="numeric"
+                        value={continuationDraft}
+                        onChange={(e) => setContinuationDraft(e.target.value)}
+                        placeholder="e.g. 123"
                         className="mt-1 block w-full min-h-[30px] rounded-md border border-white/10 bg-black/40 px-2 text-[11px] text-zinc-100 placeholder:text-zinc-600 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-orange/60"
                       />
                     </label>
+                  )}
 
-                    <label className="flex items-start gap-2 text-[11px] leading-relaxed text-zinc-300">
-                      <input
-                        data-testid="filler-correction-watched"
-                        type="checkbox"
-                        checked={correctionWatched}
-                        onChange={(e) => updateWatched(e.target.checked)}
-                        className="mt-0.5 accent-accent-orange"
-                      />
-                      <span>
-                        {bulkMode
-                          ? "I watched these episodes (direct viewing). Uncheck if you did not: a clean source is then required."
-                          : "I watched this episode (direct viewing). Uncheck if you did not: a clean source is then required."}
-                      </span>
-                    </label>
-
-                    {!correctionWatched && (
-                      <>
-                        <label className="block text-[10px] uppercase tracking-wide text-zinc-500">
-                          Source (required)
-                          <select
-                            data-testid="filler-correction-source"
-                            aria-label="Source"
-                            value={correctionSource}
-                            onChange={(e) =>
-                              updateSource(e.target.value as FillerCorrectionSource | "")
-                            }
-                            className="mt-1 block w-full min-h-[30px] rounded-md border border-white/10 bg-black/40 px-2 text-[11px] text-zinc-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-orange/60"
-                          >
-                            <option value="" disabled>
-                              Select a source…
-                            </option>
-                            {FILLER_CORRECTION_SOURCES.filter(
-                              (option) => option !== FILLER_CORRECTION_DIRECT_VIEWING,
-                            ).map((option) => (
-                              <option key={option} value={option}>
-                                {option}
-                              </option>
-                            ))}
-                          </select>
-                        </label>
-                        <label className="block text-[10px] uppercase tracking-wide text-zinc-500">
-                          Citation (URL, revision/date, license)
-                          <textarea
-                            data-testid="filler-correction-source-notes"
-                            aria-label="Citation"
-                            rows={2}
-                            maxLength={600}
-                            value={correctionSourceNotes}
-                            onChange={(e) => updateSourceNotes(e.target.value)}
-                            placeholder="https://… — revision/date, license, attribution"
-                            className="mt-1 block w-full rounded-md border border-white/10 bg-black/40 px-2 py-1.5 text-[11px] text-zinc-100 placeholder:text-zinc-600 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-orange/60"
-                          />
-                        </label>
-                      </>
-                    )}
-
-                    {bulkMode && (
-                      <label className="block text-[10px] uppercase tracking-wide text-zinc-500">
-                        Continued from issue # (only when splitting a large selection)
-                        <input
-                          data-testid="filler-correction-continued-from"
-                          aria-label="Continued from issue number"
-                          type="number"
-                          min={1}
-                          step={1}
-                          inputMode="numeric"
-                          value={continuationDraft}
-                          onChange={(e) => setContinuationDraft(e.target.value)}
-                          placeholder="e.g. 123"
-                          className="mt-1 block w-full min-h-[30px] rounded-md border border-white/10 bg-black/40 px-2 text-[11px] text-zinc-100 placeholder:text-zinc-600 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-orange/60"
-                        />
-                      </label>
-                    )}
-
-                    <button
-                      type="button"
-                      data-testid="filler-correction-open"
-                      disabled={!correctionUrl}
-                      onClick={openCorrectionIssue}
-                      className="w-full min-h-[32px] rounded-lg border border-accent-orange/60 bg-accent-orange/20 px-3 text-[11px] font-semibold text-zinc-50 hover:bg-accent-orange/30 disabled:opacity-40 disabled:cursor-not-allowed transition cursor-pointer active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-orange/60 focus-visible:ring-offset-2 focus-visible:ring-offset-zinc-950"
-                    >
-                      {bulkMode
-                        ? `Open prefilled GitHub issue (${selectedCorrectionRows.length} episodes)`
-                        : "Open prefilled GitHub issue"}
-                    </button>
-                    <p
-                      data-testid="filler-correction-help"
-                      className="text-[10px] leading-relaxed text-zinc-500"
-                    >
-                      {bulkMode
-                        ? "The ranges and the episode titles are compiled from the selection: choose one type, open the prefilled issue, review it and submit it with your own account (two clicks after selecting). Pictorium sends no token and creates nothing automatically."
-                        : "GitHub opens the public add-series issue prefilled. You review and submit with your own account: Pictorium sends no token and creates nothing automatically. Check several episodes in the list to switch to a bulk correction."}
-                    </p>
-                  </div>
-                )}
-              </div>
-            )}
-          </section>
-
-          {/* RIGHT — source tabs: TMDB variant grid | TVDB single episode cover. */}
-          {!readOnly && (
-          <aside
-            data-testid="episode-browser-stills"
-            className="min-w-0 min-h-0 rounded-xl border border-white/10 bg-black/25 p-2.5 space-y-2.5 overflow-y-auto"
-          >
-            <div className="flex items-center justify-between gap-2 px-1 pb-1.5 border-b border-white/[0.06]">
-              <span className="text-[10px] uppercase tracking-wide text-zinc-400 inline-flex items-center gap-1 min-w-0">
-                <ImageIcon className="w-3 h-3 shrink-0" aria-hidden="true" />
-                <span className="truncate">{t("ui.episodeStillPickerTitle")}</span>
-              </span>
-              <span className="text-[10px] font-mono tabular-nums px-1.5 py-0.5 rounded-md bg-white/[0.06] text-zinc-300 border border-white/10 shrink-0">
-                {sourceTab === "tmdb" ? stillsState.stills.length : current.tvdbImage ? 1 : 0}
-              </span>
-            </div>
-
-            {/* Provider tabs: default TMDB keeps the historical variant grid. */}
-            <div
-              role="tablist"
-              aria-label={t("ui.episodeStillPickerTitle")}
-              data-testid="episode-still-source-tabs"
-              className="grid grid-cols-2 gap-1 p-1 rounded-lg bg-black/40 border border-white/10"
-            >
-              <button
-                type="button"
-                role="tab"
-                id="episode-still-tab-tmdb"
-                aria-selected={sourceTab === "tmdb"}
-                aria-controls="episode-still-panel-tmdb"
-                data-testid="episode-still-source-tmdb"
-                onClick={() => setSourceTab("tmdb")}
-                className={`min-h-[30px] rounded-md text-[10px] font-semibold transition cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-orange/60 focus-visible:ring-offset-2 focus-visible:ring-offset-zinc-950 ${
-                  sourceTab === "tmdb"
-                    ? "bg-accent-orange/20 text-zinc-50 border border-accent-orange/50"
-                    : "text-zinc-400 hover:text-zinc-100 border border-transparent"
-                }`}
-              >
-                TMDB
-              </button>
-              <button
-                type="button"
-                role="tab"
-                id="episode-still-tab-tvdb"
-                aria-selected={sourceTab === "tvdb"}
-                aria-controls="episode-still-panel-tvdb"
-                data-testid="episode-still-source-tvdb"
-                onClick={() => setSourceTab("tvdb")}
-                className={`min-h-[30px] rounded-md text-[10px] font-semibold transition cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-orange/60 focus-visible:ring-offset-2 focus-visible:ring-offset-zinc-950 ${
-                  sourceTab === "tvdb"
-                    ? "bg-accent-orange/20 text-zinc-50 border border-accent-orange/50"
-                    : "text-zinc-400 hover:text-zinc-100 border border-transparent"
-                }`}
-              >
-                TVDB
-              </button>
-            </div>
-
-            {sourceTab === "tmdb" && (
-              <div role="tabpanel" id="episode-still-panel-tmdb" aria-labelledby="episode-still-tab-tmdb">
-                {stillsState.loading && (
-                  <div className="grid grid-cols-2 gap-2" aria-hidden="true">
-                    {Array.from({ length: 4 }).map((_, i) => (
-                      <div key={i} className="aspect-video rounded-md skeleton-shimmer" />
-                    ))}
-                  </div>
-                )}
-
-                {!stillsState.loading && stillsState.error && (
-                  <div className="flex items-start gap-2 rounded-lg border border-red-500/25 bg-red-500/10 px-2.5 py-2 text-[11px] leading-relaxed text-red-200">
-                    <AlertTriangle className="w-3.5 h-3.5 shrink-0 mt-px" aria-hidden="true" />
-                    <span>{t("ui.episodeStillPickerError")}</span>
-                  </div>
-                )}
-
-                {!stillsState.loading && !stillsState.error && stillsState.stills.length === 0 && (
-                  <div className="flex flex-col items-center gap-1.5 text-center px-2 py-4">
-                    <ImageOff className="w-4 h-4 text-zinc-600" aria-hidden="true" />
-                    <p className="text-[11px] text-zinc-500 italic">{t("ui.noResults")}</p>
-                  </div>
-                )}
-
-                {!stillsState.loading && !stillsState.error && stillsState.stills.length > 0 && (
-                  <div role="group" className="grid grid-cols-2 gap-2">
-                    {stillsState.stills.map((still: TMDBEpisodeStill) => {
-                      const active = effectiveProvider === "tmdb" && still.file_path === effectiveStill
-                      return (
-                        <button
-                          key={still.file_path}
-                          type="button"
-                          data-testid="episode-still-tile"
-                          data-provider="tmdb"
-                          aria-pressed={active}
-                          aria-label={t("ui.episodeStillPickerChoose", {
-                            ep: `S${current.season}:E${current.episode}`,
-                          })}
-                          onClick={() => stageStill(still.file_path)}
-                          className={`relative aspect-video overflow-hidden rounded-lg border transition cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-orange/60 focus-visible:ring-offset-2 focus-visible:ring-offset-zinc-950 ${
-                            active
-                              ? "border-accent-orange ring-2 ring-accent-orange/40"
-                              : "border-white/10 hover:border-white/30"
-                          }`}
-                        >
-                          {/* eslint-disable-next-line @next/next/no-img-element */}
-                          <img
-                            src={`${STILL_THUMB_BASE}${still.file_path}`}
-                            alt=""
-                            loading="lazy"
-                            className="w-full h-full object-cover"
-                          />
-                          <SourceBadge id="tmdb" label="TMDB" />
-                        </button>
-                      )
-                    })}
-                  </div>
-                )}
-              </div>
-            )}
-
-            {sourceTab === "tvdb" && (
-              <div
-                role="tabpanel"
-                id="episode-still-panel-tvdb"
-                aria-labelledby="episode-still-tab-tvdb"
-                className="space-y-2"
-              >
-                {/* TVDB exposes ONE episode image, never a variant gallery:
-                    the tab lists that single cover or says so honestly. */}
-                {current.tvdbImage ? (
-                  <div role="group" data-testid="episode-tvdb-grid" className="grid grid-cols-1 gap-2">
-                    <button
-                      type="button"
-                      data-testid="episode-tvdb-still-tile"
-                      data-provider="tvdb"
-                      aria-pressed={effectiveProvider === "tvdb"}
-                      aria-label={t("ui.episodeStillPickerChoose", {
-                        ep: `S${current.season}:E${current.episode}`,
-                      })}
-                      onClick={stageTvdb}
-                      className={`relative aspect-video overflow-hidden rounded-lg border transition cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-orange/60 focus-visible:ring-offset-2 focus-visible:ring-offset-zinc-950 ${
-                        effectiveProvider === "tvdb"
-                          ? "border-accent-orange ring-2 ring-accent-orange/40"
-                          : "border-white/10 hover:border-white/30"
-                      }`}
-                    >
-                      {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img
-                        src={current.tvdbImage}
-                        alt=""
-                        loading="lazy"
-                        className="w-full h-full object-cover"
-                      />
-                      <SourceBadge id="tvdb" label="TVDB" />
-                    </button>
-                    <p data-testid="episode-tvdb-still-note" className="text-[11px] text-zinc-500 leading-relaxed px-1">
-                      TVDB · 1 immagine per episodio (nessuna variante).
-                    </p>
-                  </div>
-                ) : (
-                  <p data-testid="episode-tvdb-still-empty" className="text-[11px] text-zinc-500 italic px-1">
-                    {t("ui.episodeStillPickerEmpty")}
+                  <button
+                    type="button"
+                    data-testid="filler-correction-open"
+                    disabled={!correctionUrl}
+                    onClick={openCorrectionIssue}
+                    className="w-full min-h-[32px] rounded-lg border border-accent-orange/60 bg-accent-orange/20 px-3 text-[11px] font-semibold text-zinc-50 hover:bg-accent-orange/30 disabled:opacity-40 disabled:cursor-not-allowed transition cursor-pointer active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-orange/60 focus-visible:ring-offset-2 focus-visible:ring-offset-zinc-950"
+                  >
+                    {bulkMode
+                      ? `Open prefilled GitHub issue (${selectedCorrectionRows.length} episodes)`
+                      : "Open prefilled GitHub issue"}
+                  </button>
+                  <p
+                    data-testid="filler-correction-help"
+                    className="text-[10px] leading-relaxed text-zinc-500"
+                  >
+                    {bulkMode
+                      ? "The ranges and the episode titles are compiled from the selection: choose one type, open the prefilled issue, review it and submit it with your own account (two clicks after selecting). Pictorium sends no token and creates nothing automatically."
+                      : "GitHub opens the public add-series issue prefilled. You review and submit with your own account: Pictorium sends no token and creates nothing automatically. Check several episodes in the list to switch to a bulk correction."}
                   </p>
-                )}
-                {stills !== "tvdb" && (
-                  <p data-testid="episode-tvdb-still-source-hint" className="text-[11px] text-amber-200/80 leading-relaxed px-1">
-                    La copertina TVDB viene servita da /meta solo quando la sorgente episodi dello spazio è TVDB.
-                  </p>
-                )}
-              </div>
-            )}
-          </aside>
+                </div>
+              )}
+            </div>
           )}
-        </div>
+        </section>
+      </div>
 
-        {/* BOTTOM BAR — one batch save for every staged episode. */}
-        {!readOnly && (
-        <div className="shrink-0 flex items-center justify-between gap-3 border-t border-white/10 pt-3">
-          <div className="min-w-0 flex items-center gap-3">
-            <span className="min-w-0 inline-flex items-center gap-2 text-[11px] text-zinc-400">
-              <span className="uppercase tracking-wide">{t("ui.episodeThumbnails")}</span>
-              <span
-                data-testid="episode-studio-staged-count"
-                className="font-mono tabular-nums min-w-[24px] text-center px-1.5 py-0.5 rounded-md bg-white/[0.06] text-zinc-300 border border-white/10"
-              >
-                {stagedCount}
-              </span>
-            </span>
-            {/* Per-title daily rotation: explicit on/off beats the space
-                default, Inherit hands control back (`null` on the mapping). */}
+      {/* One batch save for every staged episode. */}
+      {!readOnly && (
+        <footer className="flex shrink-0 items-center gap-3 border-t border-white/10 bg-[var(--panel)] px-4 pb-[max(0.625rem,env(safe-area-inset-bottom))] pt-2.5 sm:px-6 sm:pt-3">
+          {/* Per-title daily rotation: explicit on/off beats the space default,
+              inherit hands control back (`null` on the mapping). On phones it
+              lives in the header menu. */}
+          <div className="hidden md:block">
             <ThumbnailRotationSelector value={rotationDraft} onChange={setRotationDraft} />
           </div>
-          <div className="flex items-center gap-2 shrink-0">
-            <button
-              type="button"
-              data-testid="episode-studio-reset-all"
-              disabled={saving}
-              onClick={handleResetAll}
-              className="min-h-[34px] px-3 rounded-lg border border-white/15 bg-white/5 text-[11px] font-semibold text-zinc-200 hover:bg-white/10 disabled:opacity-40 disabled:cursor-not-allowed transition cursor-pointer active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-orange/60 focus-visible:ring-offset-2 focus-visible:ring-offset-zinc-950"
-            >
-              {t("ui.episodeStillsResetSaved")}
-            </button>
-            <button
-              type="button"
-              data-testid="episode-studio-cancel"
-              onClick={() => setStaged({})}
-              className="min-h-[34px] px-3 rounded-lg border border-white/15 bg-white/5 text-[11px] font-semibold text-zinc-200 hover:bg-white/10 transition cursor-pointer active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-orange/60 focus-visible:ring-offset-2 focus-visible:ring-offset-zinc-950"
-            >
-              {t("ui.episodeStillsCancelDraft")}
-            </button>
-            <button
-              type="button"
-              data-testid="episode-studio-save"
-              disabled={(stagedCount === 0 && !rotationChanged) || saving}
-              onClick={handleSaveAll}
-              className="min-h-[34px] px-3 rounded-lg border border-accent-orange/60 bg-accent-orange/20 text-[11px] font-semibold text-zinc-50 hover:bg-accent-orange/30 disabled:opacity-40 disabled:cursor-not-allowed transition cursor-pointer active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-orange/60 focus-visible:ring-offset-2 focus-visible:ring-offset-zinc-950"
-            >
-              {t("ui.save")} {t("ui.episodeThumbnails")}
-            </button>
-          </div>
-        </div>
-        )}
+          <span
+            role="status"
+            data-testid="episode-studio-staged-count"
+            data-count={stagedCount}
+            className="hidden min-w-0 flex-1 truncate text-end text-[13px] text-zinc-300 md:block"
+          >
+            {stagedCount > 0 ? t("ui.studioUnsavedCount", { count: stagedCount }) : ""}
+          </span>
+          <button
+            type="button"
+            data-testid="episode-studio-cancel"
+            disabled={(stagedCount === 0 && !rotationChanged) || saving}
+            onClick={() => { setStaged({}); setRotationDraft(savedRotation) }}
+            className={`${SECONDARY_BUTTON} flex-1 md:flex-none`}
+          >
+            {t("ui.episodeStillsCancelDraft")}
+          </button>
+          <button
+            type="button"
+            data-testid="episode-studio-save"
+            disabled={(stagedCount === 0 && !rotationChanged) || saving}
+            onClick={handleSaveAll}
+            className={`h-[42px] flex-1 rounded-xl bg-accent-orange-strong px-6 text-[14px] font-semibold text-white transition hover:brightness-110 active:scale-[.98] disabled:cursor-not-allowed disabled:opacity-40 cursor-pointer md:flex-none ${FOCUS_RING}`}
+          >
+            {t("ui.save")}
+          </button>
+        </footer>
+      )}
     </Modal>
   )
 }

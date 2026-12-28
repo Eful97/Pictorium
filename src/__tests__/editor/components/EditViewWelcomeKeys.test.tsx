@@ -3,7 +3,7 @@ import { fireEvent, screen } from "@testing-library/react"
 import EditView from "@/components/EditView"
 import { renderWithCtx } from "@/__tests__/test-utils"
 import { resetGuestGuardForTests } from "@/lib/guest-guard"
-import { consumeSettingsTab } from "@/lib/settings-tab"
+import { consumeSettingsPage } from "@/lib/settings-request"
 
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: vi.fn(), replace: vi.fn(), back: vi.fn() }),
@@ -23,7 +23,7 @@ function mockStatus(multiUser: boolean) {
 afterEach(() => {
   global.fetch = realFetch
   resetGuestGuardForTests()
-  consumeSettingsTab()
+  consumeSettingsPage()
 })
 
 describe("EditView welcome CTA", () => {
@@ -44,6 +44,6 @@ describe("EditView welcome CTA", () => {
     expect(setSettingsOpen).toHaveBeenCalledWith(true)
     // Data hosts the instance API keys section; `spazio` is hidden with
     // single-user off and would be a dead-end.
-    expect(consumeSettingsTab()).toBe("data")
+    expect(consumeSettingsPage()).toBe("keys")
   })
 })

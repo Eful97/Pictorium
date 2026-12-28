@@ -12,6 +12,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { act, fireEvent, screen, within } from "@testing-library/react"
 import { createElement } from "react"
 import { SettingsPanel } from "@/components/SettingsPanel"
+import { THUMBNAIL_FILLER_STYLES } from "@/components/settings/thumbnail-preview"
 import { usePosterEditor, type PosterEditorCtx } from "@/lib/contexts/PosterEditorContext"
 import { useThumbnailBadgeGeometry } from "@/components/settings/useThumbnailBadgeGeometry"
 import type { BadgeDragGeometryAdapter } from "@/lib/badge-drag-adapter"
@@ -23,6 +24,7 @@ import {
   THUMBNAIL_PREVIEW_WIDTH,
   sanitizeThumbnailBadgeStyle,
 } from "@/components/settings/thumbnail-preview"
+import { openSettingsPage } from "@/__tests__/helpers/settings-pages"
 
 const serverStatus = vi.hoisted(() => ({ multiUser: false, hostedBy: null, imageQualityOption: false, seriesGraph: true }))
 vi.mock("@/lib/guest-guard", async (importOriginal) => ({
@@ -110,17 +112,21 @@ describe("settings format target: thumbnail", () => {
     return () => ctx as unknown as PosterEditorCtx
   }
 
-  async function openBadgeTab() {
-    fireEvent.click(screen.getByRole("tab", { name: "ui.settingsTabBadge" }))
+  async function openRanking() {
+    openSettingsPage("ranking")
     await settle()
   }
 
-  const lastOpenedUrl = () => opened.at(-1)
+  async function openThumbnail(page: "thumbnails" | "thumbImage" | "thumbVote" | "thumbFiller") {
+    openSettingsPage(page)
+    await settle()
+  }
+
   const lastPosterUrl = () => opened.filter((u) => u.includes("/api/poster/")).at(-1)
   const lastThumbnailUrl = () => opened.filter((u) => u.includes("/api/thumbnail/")).at(-1)
 
   const thumbnailMasterSwitch = () =>
-    within(screen.getByTestId("thumbnail-control-episode-thumbnails")).getByRole("switch")
+    screen.getByRole("switch", { name: "ui.episodeThumbnails" })
   async function enableThumbnailBadges() {
     const master = thumbnailMasterSwitch()
     if (master.getAttribute("aria-checked") !== "true") fireEvent.click(master)
@@ -140,7 +146,7 @@ describe("settings format target: thumbnail", () => {
 
   it("renders three options and keeps portrait as the default", async () => {
     mountPanel()
-    await openBadgeTab()
+    await openRanking()
 
     const selector = screen.getByTestId("format-target-selector")
     const buttons = within(selector).getAllByRole("button")
@@ -148,7 +154,7 @@ describe("settings format target: thumbnail", () => {
     expect(buttons.map((b) => b.textContent)).toEqual([
       "ui.posterShapePortrait",
       "ui.posterShapeLandscape",
-      "ui.episodeThumbnails",
+      "ui.thumbnailsNav",
     ])
     expect(screen.getByTestId("format-target-portrait")).toHaveAttribute("aria-pressed", "true")
     expect(screen.getByTestId("format-target-landscape")).toHaveAttribute("aria-pressed", "false")
@@ -157,12 +163,11 @@ describe("settings format target: thumbnail", () => {
 
   it("swaps the live preview to /api/thumbnail and restores the exact poster URL", async () => {
     const ctx = mountPanel()
-    await openBadgeTab()
+    await openRanking()
     const posterBefore = lastPosterUrl()
     expect(posterBefore).toContain("/api/poster/")
 
-    fireEvent.click(screen.getByTestId("format-target-thumbnail"))
-    await settle()
+    await openThumbnail("thumbnails")
     await enableThumbnailBadges()
 
     const thumbnail = lastThumbnailUrl()
@@ -193,9 +198,7 @@ describe("settings format target: thumbnail", () => {
       { file_path: "/second-still.jpg" },
     ])
     mountPanel()
-    await openBadgeTab()
-    fireEvent.click(screen.getByTestId("format-target-thumbnail"))
-    await settle()
+    await openThumbnail("thumbnails")
     await enableThumbnailBadges()
 
     expect(
@@ -213,9 +216,7 @@ describe("settings format target: thumbnail", () => {
     )
     stubFetchWithStills([])
     mountPanel()
-    await openBadgeTab()
-    fireEvent.click(screen.getByTestId("format-target-thumbnail"))
-    await settle()
+    await openThumbnail("thumbnails")
     await enableThumbnailBadges()
 
     const thumbnail = lastThumbnailUrl()
@@ -223,218 +224,6 @@ describe("settings format target: thumbnail", () => {
       `/api/thumbnail/tv/${THUMBNAIL_PREVIEW_DEMO_SERIES_ID}/season/1/episode/1`,
     )
     expect(paramsOf(thumbnail!).get("still")).toBe(THUMBNAIL_PREVIEW_SAMPLE_STILL)
-  })
-
-  it("a layout reaches the preview and hides the controls it ignores", async () => {
-    mountPanel()
-    await openBadgeTab()
-    fireEvent.click(screen.getByTestId("format-target-thumbnail"))
-    await settle()
-    await enableThumbnailBadges()
-    expect(paramsOf(lastThumbnailUrl()!).get("tlayout")).toBe("standard")
-    const ignored = ["badge-style", "filler-style", "position"].map((id) => screen.getByTestId(`thumbnail-control-${id}`))
-    for (const control of ignored) expect(control).toBeVisible()
-
-    fireEvent.click(screen.getByTestId("thumbnail-layout-filo"))
-    await settle()
-    expect(screen.getByTestId("thumbnail-layout-filo")).toHaveAttribute("aria-checked", "true")
-    expect(paramsOf(lastThumbnailUrl()!).get("tlayout")).toBe("filo")
-    for (const control of ignored) expect(control).not.toBeVisible()
-    for (const id of ["provider", "filler-badge", "blur"]) expect(screen.getByTestId(`thumbnail-control-${id}`)).toBeVisible()
-  })
-
-  it("master OFF shows the raw still and hides every sub-option; ON restores badges", async () => {
-    mountPanel()
-    await openBadgeTab()
-    fireEvent.click(screen.getByTestId("format-target-thumbnail"))
-    await settle()
-
-    // Default OFF: master first, no sub-options, raw still without pills.
-    expect(thumbnailMasterSwitch()).toHaveAttribute("aria-checked", "false")
-    expect(screen.getByTestId("thumbnail-control-episode-thumbnails")).toBeVisible()
-    expect(screen.getByTestId("thumbnail-subcontrols")).not.toBeVisible()
-    expect(lastOpenedUrl()).toContain("image.tmdb.org/t/p/w780")
-    expect(lastOpenedUrl()).not.toContain("/api/thumbnail")
-
-    // ON: sub-options + composed badge preview come back.
-    await enableThumbnailBadges()
-    expect(thumbnailMasterSwitch()).toHaveAttribute("aria-checked", "true")
-    expect(screen.getByTestId("thumbnail-subcontrols")).toBeVisible()
-    expect(lastThumbnailUrl()).toContain("/api/thumbnail")
-    expect(paramsOf(lastThumbnailUrl()!).get("bstyle")).toBe("pill")
-
-    // Blur defaults OFF (no param); ON adds blur=1 after the badges.
-    expect(paramsOf(lastThumbnailUrl()!).has("blur")).toBe(false)
-    const blurSwitch = within(screen.getByTestId("thumbnail-control-blur")).getByRole("switch")
-    expect(blurSwitch).toHaveAttribute("aria-checked", "false")
-    fireEvent.click(blurSwitch)
-    await settle()
-    expect(paramsOf(lastThumbnailUrl()!).get("blur")).toBe("1")
-    fireEvent.click(blurSwitch)
-    await settle()
-    expect(paramsOf(lastThumbnailUrl()!).has("blur")).toBe(false)
-
-    // OFF again: no badge URL is requested.
-    fireEvent.click(thumbnailMasterSwitch())
-    await settle()
-    expect(screen.getByTestId("thumbnail-subcontrols")).not.toBeVisible()
-    expect(lastOpenedUrl()).not.toContain("/api/thumbnail")
-    expect(lastOpenedUrl()).toContain("image.tmdb.org/t/p/w780")
-  })
-
-  it("filler banner toggle adds a preview-only sample strip and clears it OFF", async () => {
-    mountPanel()
-    await openBadgeTab()
-    fireEvent.click(screen.getByTestId("format-target-thumbnail"))
-    await settle()
-    await enableThumbnailBadges()
-
-    const row = screen.getByTestId("thumbnail-control-filler-badge")
-    const fillerSwitch = within(row).getByRole("switch")
-    // Default OFF: no sample banner on the compositor URL.
-    expect(fillerSwitch).toHaveAttribute("aria-checked", "false")
-    expect(paramsOf(lastThumbnailUrl()!).has("fill")).toBe(false)
-
-    // ON: the settings editor shows the sample (preview-only, language-neutral
-    // `manga` + the current UI locale for its label), with the explicit staged
-    // layout (WYSIWYG; corner is the default).
-    fireEvent.click(fillerSwitch)
-    await settle()
-    expect(fillerSwitch).toHaveAttribute("aria-checked", "true")
-    const params = paramsOf(lastThumbnailUrl()!)
-    expect(params.get("fill")).toBe("manga")
-    expect(params.get("flang")).toBe("it")
-    expect(params.get("fillStyle")).toBe("corner")
-
-    // Layout selector: strip is reflected in the session and on the URL.
-    const styleSelect = screen.getByTestId("thumbnail-filler-style-select")
-    expect(within(styleSelect).getAllByRole("option")).toHaveLength(3)
-    fireEvent.change(styleSelect, { target: { value: "strip" } })
-    await settle()
-    expect(styleSelect).toHaveValue("strip")
-    expect(paramsOf(lastThumbnailUrl()!).get("fillStyle")).toBe("strip")
-
-    // Back to corner: explicit, so a saved strip default can never win.
-    fireEvent.change(styleSelect, { target: { value: "corner" } })
-    await settle()
-    expect(styleSelect).toHaveValue("corner")
-    expect(paramsOf(lastThumbnailUrl()!).get("fillStyle")).toBe("corner")
-
-    // OFF again: no `fill`/`flang`/`fillStyle` at all (historical preview URL).
-    fireEvent.click(fillerSwitch)
-    await settle()
-    expect(paramsOf(lastThumbnailUrl()!).has("fill")).toBe(false)
-    expect(paramsOf(lastThumbnailUrl()!).has("flang")).toBe(false)
-    expect(paramsOf(lastThumbnailUrl()!).has("fillStyle")).toBe(false)
-  })
-
-  it("position presets anchor each corner; manual X/Y becomes custom", async () => {
-    mountPanel()
-    await openBadgeTab()
-    fireEvent.click(screen.getByTestId("format-target-thumbnail"))
-    await settle()
-    await enableThumbnailBadges()
-
-    // Default top-right (TOP convention), zero offsets.
-    expect(screen.getByTestId("thumbnail-position-tr")).toHaveAttribute("aria-pressed", "true")
-    expect(paramsOf(lastThumbnailUrl()!).get("anchor")).toBe("tr")
-    expect(paramsOf(lastThumbnailUrl()!).get("ox")).toBe("0")
-    expect(paramsOf(lastThumbnailUrl()!).get("oy")).toBe("0")
-
-    for (const anchor of ["tl", "bl", "br", "tr"] as const) {
-      fireEvent.click(screen.getByTestId(`thumbnail-position-${anchor}`))
-      await settle()
-      expect(screen.getByTestId(`thumbnail-position-${anchor}`)).toHaveAttribute("aria-pressed", "true")
-      const params = paramsOf(lastThumbnailUrl()!)
-      expect(params.get("anchor")).toBe(anchor)
-      expect(params.get("ox")).toBe("0")
-      expect(params.get("oy")).toBe("0")
-    }
-
-    // No numeric fine-tuning boxes: the enlarged preview drag writes the
-    // same offsets underneath, and a preset resets them.
-    expect(screen.queryByTestId("thumbnail-offset-x")).toBeNull()
-    expect(screen.queryByTestId("thumbnail-offset-y")).toBeNull()
-    // Localized hint (the hardcoded English string is gone): IT is the mocked
-    // test language, so the guidance still mentions dragging the badge.
-    expect(screen.getByTestId("thumbnail-position-hint")).toHaveTextContent(/Trascina/)
-  })
-
-  it("shows only the eight thumbnail controls and restores poster panels", async () => {
-    mountPanel()
-    await openBadgeTab()
-    fireEvent.click(screen.getByTestId("format-target-thumbnail"))
-    await settle()
-    await enableThumbnailBadges()
-
-    const section = screen.getByTestId("thumbnail-settings")
-    expect(section).toBeVisible()
-    for (const id of [
-      "layout",
-      "badge-style",
-      "provider",
-      "filler-badge",
-      "filler-style",
-      "blur",
-      "episode-thumbnails",
-      "position",
-    ]) {
-      expect(screen.getByTestId(`thumbnail-control-${id}`)).toBeVisible()
-    }
-    expect(within(section).getAllByTestId(/^thumbnail-control-/)).toHaveLength(8)
-    // Scale is locked to the standard 100: no scale control for thumbnails.
-    expect(THUMBNAIL_BADGE_SCALE).toBe(100)
-    expect(within(section).queryByText("ui.scale")).toBeNull()
-    const position = screen.getByTestId("thumbnail-control-position")
-    // No numeric X/Y (or scale) boxes: presets + enlarged-preview drag only.
-    expect(position.querySelectorAll("input")).toHaveLength(0)
-    expect(screen.queryByTestId("thumbnail-offset-x")).toBeNull()
-    expect(screen.queryByTestId("thumbnail-offset-y")).toBeNull()
-    expect(within(position).queryByLabelText("ui.scale")).toBeNull()
-    expect(paramsOf(lastThumbnailUrl()!).has("scale")).toBe(false)
-    // Poster-only controls are still mounted (state preserved) but hidden.
-    expect(screen.getByTestId("badge-genre-style")).not.toBeVisible()
-    for (const card of screen.getAllByTestId("badge-classifica-card")) {
-      expect(card).not.toBeVisible()
-    }
-
-    expect(screen.getByTestId("thumbnail-subcontrols")).toBeVisible()
-
-    // Resolution is NOT configurable: no dropdown, `w` locked to standard 320.
-    expect(screen.queryByTestId("thumbnail-width-select")).toBeNull()
-    expect(screen.queryByTestId("thumbnail-control-width")).toBeNull()
-    expect(paramsOf(lastThumbnailUrl()!).get("w")).toBe("320")
-    expect(paramsOf(lastThumbnailUrl()!).has("scale")).toBe(false)
-
-    // Style chip grid carries bstyle (one chip per thumbnail style, no `dot`, no `bar`).
-    const styleGrid = screen.getByTestId("thumbnail-control-badge-style")
-    expect(within(styleGrid).getAllByRole("button")).toHaveLength(16)
-    expect(screen.queryByTestId("thumbnail-badge-style-dot")).toBeNull()
-    expect(screen.queryByTestId("thumbnail-badge-style-bar")).toBeNull()
-    expect(screen.getByTestId("thumbnail-badge-style-circle")).not.toBeNull()
-    for (const style of ["bordo", "vetro", "shadow", "tinta", "colored", "notch-crema", "notch-inchiostro", "branded", "naked", "score", "circle"]) {
-      fireEvent.click(screen.getByTestId(`thumbnail-badge-style-${style}`))
-      await settle()
-      expect(paramsOf(lastThumbnailUrl()!).get("bstyle")).toBe(style)
-      expect(screen.getByTestId(`thumbnail-badge-style-${style}`).getAttribute("aria-pressed")).toBe("true")
-    }
-    // Legacy id alias: the retired `dot` value still resolves to `circle` in
-    // the client sanitizer (renderer parser does the same), so old stored
-    // spaces/URLs keep the round badge instead of falling back to pill.
-    expect(sanitizeThumbnailBadgeStyle("dot")).toBe("circle")
-    expect(sanitizeThumbnailBadgeStyle(" CIRCLE ")).toBe("circle")
-
-    // Poster geometry is hidden, thumbnail controls stay.
-    expect(screen.getByTestId("transform-geo-logo")).not.toBeVisible()
-    expect(screen.getByTestId("thumbnail-control-position")).toBeVisible()
-
-    // Back to Verticale: full poster panels return, thumbnail section hides.
-    fireEvent.click(screen.getByTestId("format-target-portrait"))
-    await settle()
-    expect(screen.getByTestId("thumbnail-settings")).not.toBeVisible()
-    fireEvent.click(screen.getByRole("tab", { name: "ui.settingsTabTransform" }))
-    await settle()
-    expect(screen.getByTestId("transform-geo-logo")).toBeVisible()
   })
 
   it("thumbnail drag adapter writes the same corner offsets (preset/drag parity)", async () => {
@@ -460,97 +249,184 @@ describe("settings format target: thumbnail", () => {
     expect((ctx as unknown as PosterEditorCtx).thumbnailBadgeOffsetY).toBe(0)
   })
 
+  it("a layout reaches the preview", async () => {
+    mountPanel()
+    await openThumbnail("thumbnails")
+    await enableThumbnailBadges()
+    expect(paramsOf(lastThumbnailUrl()!).get("tlayout")).toBe("standard")
+    fireEvent.click(screen.getByTestId("thumbnail-layout-filo"))
+    await settle()
+    expect(screen.getByTestId("thumbnail-layout-filo")).toHaveAttribute("aria-pressed", "true")
+    expect(paramsOf(lastThumbnailUrl()!).get("tlayout")).toBe("filo")
+  })
+
+  it("master OFF shows the raw still; ON brings the badges and the blur back", async () => {
+    mountPanel()
+    await openThumbnail("thumbnails")
+    const rawStill = () => document.querySelector('img[src^="https://image.tmdb.org/t/p/w780"]')
+
+    // Shown as a plain image: the page policy forbids requests to TMDB.
+    expect(thumbnailMasterSwitch()).toHaveAttribute("aria-checked", "false")
+    expect(rawStill()).not.toBeNull()
+    expect(lastThumbnailUrl()).toBeUndefined()
+
+    await enableThumbnailBadges()
+    expect(paramsOf(lastThumbnailUrl()!).get("bstyle")).toBe("pill")
+    // Locked to the standard size: no scale, fixed width.
+    expect(THUMBNAIL_BADGE_SCALE).toBe(100)
+    expect(paramsOf(lastThumbnailUrl()!).has("scale")).toBe(false)
+    expect(paramsOf(lastThumbnailUrl()!).get("w")).toBe("320")
+
+    await openThumbnail("thumbImage")
+    const blur = screen.getByRole("switch", { name: "ui.settingsThumbBlur" })
+    expect(paramsOf(lastThumbnailUrl()!).has("blur")).toBe(false)
+    fireEvent.click(blur)
+    await settle()
+    expect(paramsOf(lastThumbnailUrl()!).get("blur")).toBe("1")
+    fireEvent.click(blur)
+    await settle()
+    expect(paramsOf(lastThumbnailUrl()!).has("blur")).toBe(false)
+
+    await openThumbnail("thumbnails")
+    fireEvent.click(thumbnailMasterSwitch())
+    await settle()
+    expect(rawStill()).not.toBeNull()
+  })
+
+  it("filler banner adds a preview-only sample and clears it OFF", async () => {
+    mountPanel()
+    await openThumbnail("thumbnails")
+    await enableThumbnailBadges()
+    await openThumbnail("thumbFiller")
+
+    const filler = screen.getByRole("switch", { name: "Banner filler" })
+    expect(filler).toHaveAttribute("aria-checked", "false")
+    expect(paramsOf(lastThumbnailUrl()!).has("fill")).toBe(false)
+
+    // Language-neutral `manga` + the UI locale for its label; the style is
+    // always explicit, so a saved strip default can never win.
+    fireEvent.click(filler)
+    await settle()
+    const params = paramsOf(lastThumbnailUrl()!)
+    expect(params.get("fill")).toBe("manga")
+    expect(params.get("flang")).toBe("it")
+    expect(params.get("fillStyle")).toBe("corner")
+
+    const styles = within(screen.getByRole("group", { name: "Stile banner filler" })).getAllByRole("button")
+    expect(styles).toHaveLength(THUMBNAIL_FILLER_STYLES.length)
+    for (const style of ["strip", "corner"] as const) {
+      fireEvent.click(styles[THUMBNAIL_FILLER_STYLES.indexOf(style)])
+      await settle()
+      expect(paramsOf(lastThumbnailUrl()!).get("fillStyle")).toBe(style)
+    }
+
+    fireEvent.click(filler)
+    await settle()
+    for (const key of ["fill", "flang", "fillStyle"]) expect(paramsOf(lastThumbnailUrl()!).has(key), key).toBe(false)
+  })
+
+  it("each corner anchors the vote with zero offsets", async () => {
+    mountPanel()
+    await openThumbnail("thumbnails")
+    await enableThumbnailBadges()
+    await openThumbnail("thumbVote")
+    expect(paramsOf(lastThumbnailUrl()!).get("anchor")).toBe("tr")
+    for (const anchor of ["tl", "bl", "br", "tr"] as const) {
+      const corner = screen.getByRole("button", { name: `ui.anchor${anchor.toUpperCase()}` })
+      fireEvent.click(corner)
+      await settle()
+      expect(corner).toHaveAttribute("aria-pressed", "true")
+      const params = paramsOf(lastThumbnailUrl()!)
+      expect(params.get("anchor")).toBe(anchor)
+      expect(params.get("ox")).toBe("0")
+      expect(params.get("oy")).toBe("0")
+    }
+  })
+
+  const STYLE_FAMILY: Array<[string, string[]]> = [
+    ["pill", ["colored", "tinta"]],
+    ["frame", ["bordo", "vetro"]],
+    ["notch", ["notch-crema", "notch-inchiostro"]],
+    ["brand", ["branded", "naked"]],
+    ["score", ["score", "circle"]],
+  ]
+
+  it("every vote style reaches the preview; the retired `dot` still means `circle`", async () => {
+    mountPanel()
+    await openThumbnail("thumbnails")
+    await enableThumbnailBadges()
+    await openThumbnail("thumbVote")
+    for (const style of ["bordo", "vetro", "shadow", "tinta", "colored", "notch-crema", "notch-inchiostro", "branded", "naked", "score", "circle"]) {
+      const [family] = STYLE_FAMILY.find(([, members]) => members.includes(style)) ?? [style]
+      if (!screen.queryByTestId(`style-variant-${style}`)) fireEvent.click(screen.getByTestId(`style-family-${family}`))
+      const variant = screen.queryByTestId(`style-variant-${style}`)
+      if (variant) fireEvent.click(variant)
+      await settle()
+      expect(paramsOf(lastThumbnailUrl()!).get("bstyle")).toBe(style)
+    }
+    expect(sanitizeThumbnailBadgeStyle("dot")).toBe("circle")
+    expect(sanitizeThumbnailBadgeStyle(" CIRCLE ")).toBe("circle")
+  })
+
   it("keeps Series Graph visible but disabled when the server has no key", async () => {
     serverStatus.seriesGraph = false
     mountPanel()
-    await openBadgeTab()
-    fireEvent.click(screen.getByTestId("format-target-thumbnail"))
-    await settle()
+    await openThumbnail("thumbnails")
     await enableThumbnailBadges()
-
+    await openThumbnail("thumbVote")
     expect(screen.getByTestId("thumbnail-provider-seriesgraph")).toBeDisabled()
     expect(screen.getByTestId("thumbnail-provider-imdb")).toBeEnabled()
-    expect(screen.getByTestId("thumbnail-seriesgraph-unavailable")).toBeInTheDocument()
-    expect(screen.getByTestId("thumbnail-badge-style-pill")).toBeEnabled()
+    expect(screen.getByText("ui.seriesGraphUnavailable")).toBeInTheDocument()
   })
 
-  it("provider switch offers IMDb + TMDB, defaults to IMDb and drives ?source", async () => {
+  it("the vote source defaults to IMDb and drives ?source", async () => {
     mountPanel()
-    await openBadgeTab()
-    fireEvent.click(screen.getByTestId("format-target-thumbnail"))
-    await settle()
+    await openThumbnail("thumbnails")
     await enableThumbnailBadges()
-
-    const provider = screen.getByTestId("thumbnail-control-provider")
-    const options = within(provider).getAllByRole("button")
-    expect(options).toHaveLength(4)
-    // Logo buttons: the i18n label is the accessible name.
-    expect(options.map((b) => b.getAttribute("aria-label"))).toEqual(["ui.source_imdb", "ui.source_tmdb", "ui.thumbnailSourceBoth", "ui.source_seriesgraph"])
+    await openThumbnail("thumbVote")
+    const options = screen.getAllByTestId(/^thumbnail-provider-/)
+    expect(options.map((b) => b.textContent)).toEqual(["ui.source_imdb", "ui.source_tmdb", "ui.thumbnailSourceBoth", "ui.source_seriesgraph"])
     expect(options.map((b) => b.querySelectorAll("img").length)).toEqual([1, 1, 2, 1])
-
-    // Default = IMDb (renderer default), explicit in the WYSIWYG preview URL.
     expect(screen.getByTestId("thumbnail-provider-imdb")).toHaveAttribute("aria-pressed", "true")
-    expect(screen.getByTestId("thumbnail-provider-tmdb")).toHaveAttribute("aria-pressed", "false")
     expect(paramsOf(lastThumbnailUrl()!).get("source")).toBe("imdb")
-
-    // Switch to TMDB: URL follows immediately (debounced), selection swaps.
-    fireEvent.click(screen.getByTestId("thumbnail-provider-tmdb"))
-    await settle()
-    expect(screen.getByTestId("thumbnail-provider-tmdb")).toHaveAttribute("aria-pressed", "true")
-    expect(screen.getByTestId("thumbnail-provider-imdb")).toHaveAttribute("aria-pressed", "false")
-    expect(paramsOf(lastThumbnailUrl()!).get("source")).toBe("tmdb")
-
-    // And back to IMDb.
-    fireEvent.click(screen.getByTestId("thumbnail-provider-imdb"))
-    await settle()
-    expect(paramsOf(lastThumbnailUrl()!).get("source")).toBe("imdb")
-
-    // Series Graph: community note shown, badge styles visible but disabled.
-    expect(screen.queryByTestId("thumbnail-seriesgraph-hint")).toBeNull()
-    expect(screen.queryByTestId("thumbnail-seriesgraph-credit")).toBeNull()
-    fireEvent.click(screen.getByTestId("thumbnail-provider-seriesgraph"))
-    await settle()
-    expect(paramsOf(lastThumbnailUrl()!).get("source")).toBe("seriesgraph")
-    expect(screen.getByTestId("thumbnail-seriesgraph-hint")).toBeInTheDocument()
-    expect(screen.getByTestId("thumbnail-badge-style-pill")).toBeVisible()
-    expect(screen.getByTestId("thumbnail-badge-style-pill")).toBeDisabled()
+    for (const source of ["tmdb", "imdb", "seriesgraph"]) {
+      fireEvent.click(screen.getByTestId(`thumbnail-provider-${source}`))
+      await settle()
+      expect(paramsOf(lastThumbnailUrl()!).get("source")).toBe(source)
+    }
     expect(screen.getByTestId("thumbnail-seriesgraph-credit")).toHaveAttribute("href", "https://seriesgraph.com/")
   })
 
-  it("keeps the target across settings tabs (context persistence)", async () => {
+  it("keeps the target across the general pages", async () => {
     const ctx = mountPanel()
-    await openBadgeTab()
-    fireEvent.click(screen.getByTestId("format-target-thumbnail"))
+    await openThumbnail("thumbnails")
+    fireEvent.click(screen.getByTestId("settings-section-general"))
     await settle()
-
-    // One panel = one nav entry, reachable again from a secondary tab.
-    expect(screen.getAllByRole("tab").map((tab) => tab.textContent)).toEqual(["ui.episodeThumbnails"])
-    fireEvent.click(screen.getByTestId("settings-secondary-prefs"))
+    fireEvent.click(screen.getByTestId("settings-section-poster"))
     await settle()
-    fireEvent.click(screen.getByRole("tab", { name: "ui.episodeThumbnails" }))
-    await settle()
-
-    expect(screen.getByTestId("format-target-selector")).not.toBeNull()
     expect(screen.getByTestId("format-target-thumbnail")).toHaveAttribute("aria-pressed", "true")
     expect(ctx().editTargetShape).toBe("thumbnail")
-
-    // Back to a poster format: all seven tabs, on the one left before.
-    fireEvent.click(screen.getByTestId("format-target-portrait"))
-    await settle()
-    expect(screen.getAllByRole("tab")).toHaveLength(7)
-    expect(screen.getByRole("tab", { name: "ui.settingsTabBadge" })).toHaveAttribute("aria-selected", "true")
   })
 
-  it("searching a poster control leaves Miniature and opens its tab", async () => {
+  it("searching a poster control leaves the thumbnails and opens its page", async () => {
     const ctx = mountPanel()
-    await openBadgeTab()
-    fireEvent.click(screen.getByTestId("format-target-thumbnail"))
-    await settle()
-    const search = screen.getByRole("combobox", { name: "ui.settingsSearchPlaceholder" })
+    await openThumbnail("thumbnails")
+    const search = screen.getAllByRole("combobox", { name: "ui.settingsSearchPlaceholder" })[0]
     fireEvent.change(search, { target: { value: "ui.blurSection" } })
     fireEvent.keyDown(search, { key: "Enter" })
     await settle()
     expect(ctx().editTargetShape).toBe("portrait")
-    expect(screen.getByRole("tab", { name: "ui.settingsTabTransform" })).toHaveAttribute("aria-selected", "true")
+    expect(screen.getByTestId("settings-page-image")).toHaveAttribute("aria-current", "page")
+  })
+
+  it("searching a thumbnail control opens its page", async () => {
+    const ctx = mountPanel()
+    await openRanking()
+    const search = screen.getAllByRole("combobox", { name: "ui.settingsSearchPlaceholder" })[0]
+    fireEvent.change(search, { target: { value: "Banner filler" } })
+    fireEvent.keyDown(search, { key: "Enter" })
+    await settle()
+    expect(ctx().editTargetShape).toBe("thumbnail")
+    expect(screen.getByTestId("settings-page-thumbFiller")).toHaveAttribute("aria-current", "page")
   })
 })

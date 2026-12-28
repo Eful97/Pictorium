@@ -280,12 +280,19 @@ export function resetSafeFetchForTests(): void {
   safePairPromise = undefined
 }
 
+/**
+ * Query params that carry a credential: `key`, `token`, `sig`, `password`…
+ * alone or as the last word of a longer name (`mdblist_key`, `x-api-key`,
+ * `access_token`, `apiKey`).
+ */
+const SECRET_PARAM = /(?:^|[_-])(?:(?:api|access|auth|client|refresh|user)?(?:key|token|secret)|sig|signature|pass|password|pwd|pin|auth|authorization)$/i
+
 export function redactUrlForLog(urlStr: string): string {
   try {
     const u = new URL(urlStr)
-    if (u.searchParams.has("api_key")) u.searchParams.set("api_key", "[REDACTED]")
-    if (u.searchParams.has("apikey")) u.searchParams.set("apikey", "[REDACTED]")
-    if (u.searchParams.has("key")) u.searchParams.set("key", "[REDACTED]")
+    for (const name of new Set(u.searchParams.keys())) {
+      if (SECRET_PARAM.test(name)) u.searchParams.set(name, "[REDACTED]")
+    }
     // Il path degli addon porta config/chiavi: loggato solo come hash corto.
     const pathTag = u.pathname === "/"
       ? ""

@@ -188,6 +188,7 @@ export function useEditorDefaultsSetters(defaults: EditorDefaults) {
   const setDefaultGenreStarTone = useDefaultsSetter(update, "defaultGenreStarTone")
   const setDefaultUppercaseTop = useDefaultsSetter(update, "defaultUppercaseTop")
   const setDefaultSeparateNativeScale = useDefaultsSetter(update, "defaultSeparateNativeScale")
+  const setDefaultShowVoteCounts = useDefaultsSetter(update, "defaultShowVoteCounts")
   const setDefaultSepColor = useCallback(
     (v: SeparateBottomColor) => { update({ defaultSepColor: v }) },
     [update])
@@ -213,6 +214,7 @@ export function useEditorDefaultsSetters(defaults: EditorDefaults) {
   const setDefaultPlotSource = useDefaultsSetter(update, "defaultPlotSource")
   const setDefaultEpisodeThumbnails = useDefaultsSetter(update, "defaultEpisodeThumbnails")
   const setDefaultRegion = useDefaultsSetter(update, "defaultRegion")
+  const setDefaultTitleLang = useDefaultsSetter(update, "defaultTitleLang")
   const setDefaultDateFormat = useDefaultsSetter(update, "defaultDateFormat")
   const setDefaultImageQualityPortrait = useCallback(
     (v: ImageQuality) => update({ defaultImageQualityPortrait: v }), [update])
@@ -248,13 +250,13 @@ export function useEditorDefaultsSetters(defaults: EditorDefaults) {
     setDefaultRankTrendLandscape, setDefaultTypeIcon, setDefaultTypeIconLandscape, setDefaultAutoRotateClean,
     setDefaultRotationIncludeNonClean, setDefaultRotationIncludeOriginal, setDefaultAutoRotateBackdrop,
     setDefaultDisableCleanPosters, setDefaultPortraitBackdropFallback, setDefaultAutoWordmark,
-    setDefaultUppercaseBottom, setDefaultGenreSeparator, setDefaultGenreStarTone, setDefaultUppercaseTop, setDefaultSeparateNativeScale, setDefaultSepColor, setDefaultPortraitFitEnabled,
+    setDefaultUppercaseBottom, setDefaultGenreSeparator, setDefaultGenreStarTone, setDefaultUppercaseTop, setDefaultSeparateNativeScale, setDefaultShowVoteCounts, setDefaultSepColor, setDefaultPortraitFitEnabled,
     setDefaultLandscapeFitEnabled, setDefaultNetworkLogo, setDefaultNetworkLogoPosition, setDefaultNetworkLogoStyle,
     setDefaultLogoAnchor, setDefaultQualityAnchor, setDefaultSeparateAnchor, setDefaultTopBadgeAnchor,
     setDefaultExtraBadgeAnchor, setDefaultBottomAnchor, setDefaultNetworkLogoFollowTitle,
     setDefaultPreRelease, setDefaultPreEffects, setDefaultRibbonSide, setDefaultRibbonEnabled, setDefaultPosterShape,
     setDefaultLogoAlign, setDefaultEpisodeMetadataSource, setDefaultPlotSource, setDefaultEpisodeThumbnails, setDefaultRegion,
-    setDefaultDateFormat, setDefaultImageQualityPortrait, setDefaultImageQualityLandscape,
+    setDefaultTitleLang, setDefaultDateFormat, setDefaultImageQualityPortrait, setDefaultImageQualityLandscape,
     setDefaultImageQualityThumbnail, setDefaultGenreTopWhenFree, setDefaultBadgeOverflow,
   }
 }

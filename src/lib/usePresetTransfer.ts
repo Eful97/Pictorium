@@ -87,11 +87,6 @@ export function usePresetTransfer(options?: {
     toast.success(t("ui.saved"))
   }, [t])
 
-  const exportGradients = useCallback(() => {
-    downloadJson(`pictorium-gradient-presets-${dateStamp()}.json`, buildPresetFile({ gradient: getCustomGradientPresets() }))
-    toast.success(t("ui.saved"))
-  }, [t])
-
   const exportGradient = useCallback((preset: { name: string; values: unknown }) => {
     downloadJson(`pictorium-gradient-preset-${slugify(preset.name)}.json`, buildPresetFile({ gradient: [preset] }))
     toast.success(t("ui.saved"))
@@ -206,5 +201,5 @@ export function usePresetTransfer(options?: {
     }
   }, [onVisualsChanged, staging, t])
 
-  return { busy, exportAll, exportVisual, exportGradients, exportGradient, importFile }
+  return { busy, exportAll, exportVisual, exportGradient, importFile }
 }

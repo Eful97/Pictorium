@@ -74,6 +74,13 @@ export function normalizeCatalogId(id: string): string {
   return id
 }
 
+/**
+ * Voce speciale dentro `catalogOrder`: l'utente ha spostato gli anime, quindi
+ * valgono le posizioni salvate. Senza, stanno in fondo. Non è un id di catalogo:
+ * viaggia con l'ordine (profilo, token) senza un campo nuovo.
+ */
+export const ANIME_FREE_ORDER_MARKER = "pictorium-anime-free";
+
 /** Canonical built-in anime Top 10 ids (service-agnostic, both modes). */
 const ANIME_BUILTIN_CATALOG_IDS: ReadonlySet<string> = new Set<string>([
   "pictorium-anime-movies",
@@ -95,9 +102,14 @@ export function isAnimeBuiltinCatalogId(id: string): boolean {
  * built-in anime catalogs move after every other chart, relative user
  * order preserved within both groups. Pure reorder — never filters,
  * duplicates, or resurrects (apply AFTER the disabled/hidden filters).
- * Explicitly supersedes catalogOrder for the anime group only.
+ * Supersedes catalogOrder for the anime group, unless the user moved them:
+ * then the order carries `ANIME_FREE_ORDER_MARKER` and is left as it is.
  */
-export function partitionAnimeCatalogsLast<T extends { readonly id: string }>(list: readonly T[]): T[] {
+export function partitionAnimeCatalogsLast<T extends { readonly id: string }>(
+  list: readonly T[],
+  order?: readonly string[] | null,
+): T[] {
+  if (order?.includes(ANIME_FREE_ORDER_MARKER)) return [...list];
   const head: T[] = [];
   const tail: T[] = [];
   for (const item of list) {

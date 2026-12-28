@@ -15,7 +15,7 @@ import type { BranchContext, BranchResult } from "./branch"
 
 // Cataloghi piattaforma e selezioni streaming legacy.
 export async function platformCatalog(ctx: BranchContext): Promise<Response | BranchResult> {
-  const { extra, stType, catalogId, apiKey, region, tmdbLang, posterCtx, chartPin, chartFloor, streamingSel } = ctx
+  const { extra, stType, catalogId, apiKey, region, tmdbLang, titleLang, posterCtx, chartPin, chartFloor, streamingSel } = ctx
   let metas: StremioMeta[] = []
   let servedCanonical = false
   // Legacy slot (Task F correction c2): this branch serves legacy
@@ -147,7 +147,7 @@ export async function platformCatalog(ctx: BranchContext): Promise<Response | Br
         const posterAndShape = await buildPosterRowUrls(posterCtx, stType, row.tmdbId)
         const logo = !apiKey || rowLogoSuppressed(posterAndShape.posterShape, posterAndShape.landscapePoster)
           ? undefined
-          : await catalogLogo(rowMedia, row.tmdbId, apiKey, tmdbLang)
+          : await catalogLogo(rowMedia, row.tmdbId, apiKey, titleLang)
         const imdbId = row.imdbId || details?.external_ids?.imdb_id || null
         const { poster, banner, landscapePoster, posterShape } = posterAndShape
         const background = catalogBackground(details?.backdrop_path ?? null)
@@ -231,7 +231,7 @@ export async function platformCatalog(ctx: BranchContext): Promise<Response | Br
             getDetails(stType === "movie" ? "movie" : "tv", item.tmdbId, tmdbLang, apiKey, catalogTimeoutSignal(), CATALOG_TMDB_TIMEOUT_MS).catch(() => null),
             rowLogoSuppressed(posterAndShape.posterShape, posterAndShape.landscapePoster)
               ? Promise.resolve(undefined)
-              : catalogLogo(stType === "movie" ? "movie" : "tv", item.tmdbId, apiKey, tmdbLang),
+              : catalogLogo(stType === "movie" ? "movie" : "tv", item.tmdbId, apiKey, titleLang),
           ])
           const { poster, banner, landscapePoster, posterShape } = posterAndShape
           const italianTitle = details?.title || details?.name || item.title

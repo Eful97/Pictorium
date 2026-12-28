@@ -20,7 +20,7 @@ import {
 import { type EffectiveAccentMeta } from "@/lib/effective-accent"
 import { resolveFinalRankWithListContext, sanitizePortraitBaseBackdropPath } from "@/lib/poster-params-hardening"
 import { PRE_SAMPLE_FLAG } from "@/lib/pre-effects"
-import { AWARD_SAMPLE_FLAG, DEMO_SAMPLE_AWARD, DEMO_SAMPLE_RANK, NEUTRAL_SAMPLE_FLAG, isNeutralSampleRequest } from "@/lib/demo-samples"
+import { AWARD_SAMPLE_FLAG, DEMO_SAMPLE_AWARD, DEMO_SAMPLE_RANK, NEUTRAL_SAMPLE_FLAG, NEUTRAL_SAMPLE_VALUE, isNeutralSampleRequest } from "@/lib/demo-samples"
 import {
   STD_H,
   hashKey,
@@ -31,7 +31,7 @@ import { generatePosterBuffer, type GenerationInput, type NetworkGeometry, type 
 import { getUpcomingReleaseLabel, parseDateFormat } from "@/lib/release-badge"
 import { isCustomPosterUrl } from "@/lib/utils"
 import { createLogger } from "@/lib/logger"
-import { resolveGenreSelectionFlags, resolvePosterRenderConfig, resolvePosterShape, resolveSeparateNativeScale, resolveSeparateRatingsEnabled, resolveWatchProvidersSelection } from "@/lib/poster-config"
+import { resolveGenreSelectionFlags, resolvePosterRenderConfig, resolvePosterShape, resolveSeparateNativeScale, resolveShowVoteCounts, resolveSeparateRatingsEnabled, resolveWatchProvidersSelection } from "@/lib/poster-config"
 import { effectiveDefaultsForShape } from "@/lib/server-defaults-shape"
 import { isNotchSeparateRatingsStyle } from "@/lib/badge-styles"
 import { resolveAutoWordmark, resolveTextLogo } from "@/lib/text-logo"
@@ -76,7 +76,7 @@ const WATCH_PROVIDERS_TIMEOUT_MS = 1500
 
 // Vercel: limite massimo di esecuzione della funzione. Il render poster ha un
 // deadline interno di 30s (PICTORIUM_RENDER_TIMEOUT_MS) → 40s copre il caso
-// peggiore. Su Hobby Vercel impone comunque 10s; su Pro vale questo valore.
+// peggiore. Vale anche su Hobby: con Fluid compute il massimo è 300s.
 export const maxDuration = 40
 
 const log = createLogger("poster")
@@ -111,7 +111,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<RouteP
   // (request-context.ts, nessuna rete oltre allo storage).
   const {
     mapping, sd, portraitBackdropFallback, autoWordmarkEnabled, canonicalQuality, canonicalLang,
-    posterRegion, rotationSelectedLang, earlyLandscape, earlyEffSd, isRotating,
+    canonicalTitleLang, titleLang, posterRegion, earlyLandscape, earlyEffSd, isRotating,
   } = await loadPosterRequestContext(req, admission)
 
   // 2. Cache key
@@ -136,6 +136,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<RouteP
   // server defaults > false, stessa di `cr` sopra). Unico punto di verità
   // con resolvePosterRenderConfig: mai catene duplicate che divergono.
   const separateNativeScale = resolveSeparateNativeScale(req.nextUrl.searchParams, configOverride?.separateNativeScale, sd.separateNativeScale)
+  const showVoteCounts = resolveShowVoteCounts(req.nextUrl.searchParams, configOverride?.showVoteCounts, sd.showVoteCounts)
   const sepDisplay = resolveSeparateRatingsEnabled(
     req.nextUrl.searchParams,
     mapping,
@@ -166,6 +167,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<RouteP
     earlyLandscape,
     canonicalQuality,
     canonicalLang,
+    canonicalTitleLang,
     effMdblistKey,
     effSimklKey,
     effOmdbKey,
@@ -462,7 +464,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<RouteP
   // 4b. Rami di risoluzione (resolve-sources.ts): query > mapping > automatico.
   const sourceCtx: SourceResolutionContext = {
     req, hardenedParams, mediaType, tmdbId, mapping, earlyEffMapping, sd, configOverride, configToken,
-    posterRegion, canonicalLang, isLandscape, autoWordmarkEnabled, portraitBackdropFallback,
+    posterRegion, canonicalLang, titleLang, isLandscape, autoWordmarkEnabled, portraitBackdropFallback,
     dynamicDayBucket, dynamicRotationIncludeNonClean, dynamicRotationIncludeOriginal, effTmdbKey, effMdblistKey, effSimklKey, effOmdbKey,
     reqRatingSources, renderAbort, queryPoster, queryLogo, queryBackdrop,
     queryPortraitBase, queryGenre, queryVote,
@@ -568,8 +570,8 @@ export async function GET(req: NextRequest, { params }: { params: Promise<RouteP
       ...pendingRating
     } = await fetchRenderData({
       req, hardenedParams, mediaType, tmdbId, mapping, earlyEffMapping, sd, earlyEffSd, configOverride,
-      configToken, posterRegion, sessionLang, rotationSelectedLang, canonicalQuality, isLandscape,
-      earlyLandscape, queryPoster, queryBackdrop, showBadges, rankingBadges, sepDisplay,
+      configToken, posterRegion, sessionLang, canonicalQuality, isLandscape,
+      earlyLandscape, queryPoster, queryBackdrop, showBadges, rankingBadges, sepDisplay, showVoteCounts,
       customRatingConfig, reqRatingSources, effTmdbKey, effMdblistKey, effSimklKey, effOmdbKey, preTrendRank,
       preAnimeRank, renderAbort, neutralSample,
     }, artwork, titleMeta, { aggregatedRating, multiRatingOnly, ratingAbort })
@@ -597,9 +599,9 @@ export async function GET(req: NextRequest, { params }: { params: Promise<RouteP
     const liveQualityResult = normalizeQualityResult(rawLiveQuality as StreamQualityResult | StreamQuality | string | null)
     const liveQuality = liveQualityResult.quality
 
-    const { aggregated, ratingsDegraded, sepItems } = await awaitRatings({
+    const { aggregated, ratingsDegraded, sepItems, voteCount } = await awaitRatings({
       aggregatedRating, ratingAbort, multiRatingOnly, ratingKeyFromRequest, neutralSample, demoSamples,
-      sepDisplay, reqRatingSources, customRatingConfig, separateNativeScale,
+      sepDisplay, reqRatingSources, customRatingConfig, separateNativeScale, showVoteCounts,
     }, ratings, titleMeta)
 
     // Base effettiva: portrait = poster; landscape = sfondo TMDB o, in sua
@@ -863,7 +865,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<RouteP
       posterBuf, logoFetch, backdropFetch: null,
       backdropScale: artwork.backdropScale, backdropOffsetX: artwork.backdropOffsetX, backdropOffsetY: artwork.backdropOffsetY,
       blurEnabled, logoShadow, blurHeight: effBlurHeight, blurIntensity, blurFade: effBlurFade, blurDarkness, tintStrength, topShade, topShadeHeight,
-      badgesEnabled, rankingEnabled, genreName: titleMeta.genreName, voteAverage: titleMeta.voteAverage, badgeStyle,
+      badgesEnabled, rankingEnabled, genreName: titleMeta.genreName, voteAverage: titleMeta.voteAverage, voteCount, badgeStyle,
       rankingBadgeStyle, extraBadgeStyle, badgeFont, uppercaseBottom, genreSeparator, genreStarTone, uppercaseTop, sepColor, badgeGenre: effectiveBadgeGenre, badgeYear: effectiveBadgeYear, badgeRating: effectiveBadgeRating, badgeQuality, genreShort, genreName2: secondGenre ? (titleMeta.genreName2 ?? null) : null,
       qualityBadgeStyle,
       qualityGroupLayout,
@@ -1000,6 +1002,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<RouteP
     // 10–11. ETag, cap alla scrittura, cache e risposta (finalize.ts).
     return await finalizePosterRender({
       mediaType, tmdbId, startTime, mapping, isPreview, isConditional, ifNoneMatch, isLive,
+      cacheablePreview: neutralSample && hardenedParams.get(NEUTRAL_SAMPLE_FLAG) === NEUTRAL_SAMPLE_VALUE,
       cacheKey, mappingTag, outputFormat, needsVariant, dynamicPoster, dynamicDayBucket, dynamicCutTtlMs, customRatingConfig,
       titleMeta, finalRank, imdbTop250, applyPreRelease, applyPreBeige, useSeparate, bottomActive, sepItems, ephemeralTtl,
       effectiveImmutable, effectiveTtlSec, cappedTtlMs, policyBaseMs, factExpiresAtMs, factCappedWrite, genInput, composited,

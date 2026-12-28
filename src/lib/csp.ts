@@ -1,3 +1,5 @@
+import { createHash } from "node:crypto"
+
 /**
  * Origini extra per la Content-Security-Policy (img-src/connect-src).
  *
@@ -23,6 +25,17 @@ export interface CspHeaderOptions {
   /** `true` sotto `next dev`: aggiunge 'unsafe-eval' (React Refresh) e i
    *  websocket HMR, come faceva la CSP congelata in next.config.ts. */
   readonly isDev?: boolean
+  /** Inline scripts allowed on the page, as `'sha256-…'` / `'nonce-…'`
+   *  sources. Empty or absent = `'unsafe-inline'`. */
+  readonly inlineScripts?: readonly string[]
+}
+
+const INLINE_SCRIPT_RE = /<script(?![^>]*\ssrc=)[^>]*>([\s\S]*?)<\/script>/g
+
+/** `'sha256-…'` source of every inline script of a prerendered page. */
+export function inlineScriptHashes(html: string): string[] {
+  return [...new Set(Array.from(html.matchAll(INLINE_SCRIPT_RE), (m) =>
+    `'sha256-${createHash("sha256").update(m[1]).digest("base64")}'`))]
 }
 
 /**
@@ -34,6 +47,7 @@ export interface CspHeaderOptions {
  */
 export function buildCspHeader(env: Record<string, string | undefined>, opts: CspHeaderOptions = {}): string {
   const isDev = opts.isDev === true
+  const inline = opts.inlineScripts?.length ? opts.inlineScripts.join(" ") : "'unsafe-inline'"
   const cdn = cspExtraOrigins(env).join(" ")
   const cdnSuffix = cdn ? ` ${cdn}` : ""
   // Frame embedding (audit L1): di default solo 'self'. Su HF Spaces (che
@@ -47,7 +61,7 @@ export function buildCspHeader(env: Record<string, string | undefined>, opts: Cs
     (onHfSpaces ? "'self' https://huggingface.co https://*.huggingface.co" : "'self'")
   return [
     "default-src 'self'",
-    `script-src 'self' 'unsafe-inline'${isDev ? " 'unsafe-eval'" : ""}`,
+    `script-src 'self' ${inline}${isDev ? " 'unsafe-eval'" : ""}`,
     "style-src 'self' 'unsafe-inline'",
     `img-src 'self' data: blob: https://image.tmdb.org https://theposterdb.com https://artworks.thetvdb.com https://assets.fanart.tv https://i.pinimg.com https://i.imgur.com https://i.redd.it https://preview.redd.it https://share.redd.it https://postimages.org https://i.postimg.cc${cdnSuffix}`,
     "font-src 'self'",

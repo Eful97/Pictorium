@@ -26,7 +26,7 @@ import type { ActivePresetBaseline, ActivePresetMeta } from "@/lib/active-preset
  * posizionamento logo/backdrop, rotazione, esclusioni).
  * È il SINGLE SOURCE OF TRUTH per tutti i campi editor.
  *
- * I consumer che usano SOLO usePosterEditor() (es. BadgeControls, TransformControls)
+ * I consumer che usano SOLO usePosterEditor() (le pagine dell'editor)
  * NON ri-renderizzano quando cambia trending/search/navigation.
  */
 /**
@@ -559,8 +559,10 @@ export interface PosterEditorCtx {
   /** Maiuscolo badge sopra (extra, ranking/nastro, caption premi) (default OFF). */
   defaultUppercaseTop: boolean
   defaultSeparateNativeScale: boolean
+  defaultShowVoteCounts: boolean
   setDefaultUppercaseTop: (v: boolean | ((prev: boolean) => boolean)) => void
   setDefaultSeparateNativeScale: (v: boolean | ((prev: boolean) => boolean)) => void
+  setDefaultShowVoteCounts: (v: boolean | ((prev: boolean) => boolean)) => void
   /** Colore forzato barra/pill rating separati (default auto, globale). */
   defaultSepColor: SeparateBottomColor
   setDefaultSepColor: (v: SeparateBottomColor) => void
@@ -616,6 +618,9 @@ export interface PosterEditorCtx {
   resetLandscape: () => void
   defaultRegion: string
   setDefaultRegion: (v: string | ((prev: string) => string)) => void
+  /** Language of the title artwork on posters (default `auto` = follows `lang`). */
+  defaultTitleLang: string
+  setDefaultTitleLang: (v: string | ((prev: string) => string)) => void
   /** Formato data badge "in uscita" (default `locale` = segue la lingua). */
   defaultDateFormat: DateFormat
   setDefaultDateFormat: (v: DateFormat | ((prev: DateFormat) => DateFormat)) => void

@@ -184,7 +184,6 @@ const itDict: Record<string, string> = {
   "badge.upcomingRelease": "In uscita {date}",
   "ui.deleteFailed": "Errore nella cancellazione di {count} poster",
   // Miniature position hint: asserted by text in the settings target spec.
-  "ui.thumbnailBadgePositionHint": "Trascina il badge nell'anteprima ingrandita per rifinire; ridimensiona dagli angoli; un preset d'angolo azzera la posizione.",
   // Filler banner labels: the route renders them on the episode thumbnail.
   "ui.thumbnailFillerStatusManga": "Manga Canon",
   "ui.thumbnailFillerStatusAnime": "Anime Canon",
@@ -293,6 +292,50 @@ const itDict: Record<string, string> = {
   "ui.setupPinStremioNotice": "Manifest e poster Stremio restano aperti",
   "ui.spacesUsedOf": "{used}/{max} spazi ({active} attivi)",
   "ui.spacesUsed": "{used} spazi ({active} attivi)",
+  "ui.spaceEntryTitle": "I tuoi poster, nel tuo spazio.",
+  "ui.spaceEntrySub": "Scegli come appaiono film e serie in Stremio.",
+  "ui.spaceEntryCreate": "Crea il tuo spazio",
+  "ui.spaceEntryHave": "Ho già uno spazio",
+  "ui.spaceEntryEnter": "Entra",
+  "ui.spaceReadyTitle": "Il tuo spazio è pronto.",
+  "ui.spaceReadySub": "Su questo dispositivo hai già effettuato l'accesso.",
+  "ui.spaceUseAnother": "Usa un altro spazio",
+  "ui.spaceNewTitle": "Scegli una password",
+  "ui.spaceNewSub": "Poster, chiavi e impostazioni restano nel tuo spazio.",
+  "ui.spaceNewPasswordLabel": "Password",
+  "ui.spacePasswordHint": "Almeno 8 caratteri.",
+  "ui.spaceShow": "Mostra",
+  "ui.spaceHide": "Nascondi",
+  "ui.spaceExpiryNote": "Uno spazio inutilizzato può essere rimosso.",
+  "ui.spaceCreateSpace": "Crea lo spazio",
+  "ui.spaceKeepTitle": "Conserva i dati di accesso",
+  "ui.spaceKeepSub": "Senza email non possiamo rimandarteli.",
+  "ui.spaceYourAddress": "Il tuo indirizzo",
+  "ui.spaceDownload": "Scarica",
+  "ui.spaceCopyAll": "Copia tutto",
+  "ui.spaceSavedDownload": "Scaricati.",
+  "ui.spaceSavedCopy": "Copiati.",
+  "ui.spaceKeepHint": "Ti serviranno per entrare da un altro dispositivo.",
+  "ui.spaceEnterWithoutSaving": "Entra senza salvare",
+  "ui.spaceEnterTitle": "Entra nel tuo spazio",
+  "ui.spaceEnterSub": "Serve la password per cambiare poster e impostazioni.",
+  "ui.spaceLinkLabel": "Indirizzo o codice dello spazio",
+  "ui.spaceLinkPlaceholder": "Incolla qui",
+  "ui.spaceLinkIncomplete": "Indirizzo incompleto.",
+  "ui.spaceForeignHost": "Altra istanza Pictorium.",
+  "ui.spaceForgotPassword": "Password dimenticata?",
+  "ui.spaceUsePassword": "Usa la password",
+  "ui.spaceRecoveryTitle": "Usa la chiave di recupero",
+  "ui.spaceRecoverySub": "È nel file che hai salvato quando hai creato lo spazio.",
+  "ui.spaceRecoveryInvalid": "Chiave non valida.",
+  "ui.spacePasswordWrong": "Password sbagliata.",
+  "ui.spaceAuthRateLimited": "Troppi tentativi.",
+  "ui.spaceResetTitle": "Scegli una nuova password",
+  "ui.spaceResetSub": "La chiave di recupero è giusta.",
+  "ui.spaceSaveAndEnter": "Salva ed entra",
+  "ui.spaceLater": "Più tardi",
+  "ui.spaceBack": "Indietro",
+  "ui.spaceNotYours": "Non è il tuo spazio?",
   "ui.changelogTitle": "Cosa c'è di nuovo",
   "ui.changelogFeature": "Novità",
   "ui.changelogPerf": "Performance",
@@ -301,6 +344,8 @@ const itDict: Record<string, string> = {
   "ui.hostedByToggle": "Info sponsor: ElfHosted",
   "ui.hostedByTitle": "Ospitato da {name} ❤️",
   "ui.hostedByShared": "Condividi gli slot di rendering e la cache con tutti gli altri.",
+  "ui.hostedByTicket": "Biglietto d’ingresso",
+  "ui.installStar": "Ti piace Pictorium? Lascia una stella su GitHub",
   "ui.hostedByElfhosted": "ElfHosted",
   "ui.hostedByDeploy": "Crea la tua istanza privata su ElfHosted",
   "ui.hostedByGuide": "guida gratuita agli addon",
@@ -321,7 +366,6 @@ const itDict: Record<string, string> = {
   "ui.tagExclusionsHint": "Disattiva singoli badge automatici. Un badge disattivato cede il posto al successivo abilitato; i badge custom manuali vincono sempre.",
   "ui.networkExclusionsTitle": "Marchi network",
   "ui.networkExclusionsHint": "Disattiva singoli marchi network e studio. I marchi disattivati vengono saltati ovunque, incluso il fallback TMDB.",
-  "ui.exclusionsSharedNote": "Preferenze dello spazio, condivise tra verticale e orizzontale. Gli interruttori classifica restano nella loro scheda.",
   "ui.tagAward": "Premi vinti",
   "ui.tagNomination": "Nomination",
   "ui.tagStudio": "Studio in evidenza",
@@ -348,11 +392,8 @@ function mockT(key: string, params?: Record<string, string | number>): string {
   return val
 }
 
-// The suite runs in Italian (see getLang below): match the browser language
-// too, or a first visit would follow jsdom's en-US.
-if (typeof window !== "undefined") {
-  Object.defineProperty(window.navigator, "languages", { configurable: true, get: () => ["it-IT"] })
-}
+// The suite runs in Italian (see getLang below): a first visit must too.
+vi.mock("@/lib/first-visit-lang", () => ({ FIRST_VISIT_LANG: "it" }))
 
 vi.mock("@/lib/i18n", async (importOriginal) => {
   // The real registry stays available to the loader (canonicalDictLang,
@@ -372,3 +413,10 @@ vi.mock("@/lib/i18n", async (importOriginal) => {
     BADGE_KEY_PREFIX: "__",
   }
 })
+
+// The editor panels load lazily in the app; tests render them in place, so
+// they stay synchronous and never wait for a chunk.
+vi.mock("@/components/edit-view/lazy-panels", async () => ({
+  ...(await import("@/components/edit-view/editor-panels")),
+  preloadEditorPanels: () => {},
+}))

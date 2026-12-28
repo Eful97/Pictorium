@@ -1,11 +1,12 @@
 "use client"
 
-import { cloneElement, isValidElement, useEffect, useMemo, useRef, useState, type ReactNode } from "react"
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react"
 import { toast } from "sonner"
 import type { TMDBImage } from "@/lib/types"
 import { LANG_NAMES, groupBy, isCustomPosterUrl } from "@/lib/utils"
 import { PosterBtn } from "@/components/PosterBtn"
 import { PosterTabs } from "@/components/PosterTabs"
+import { Fold } from "@/components/Fold"
 import { Toggle } from "@/components/Toggle"
 import { FitDebugPanel } from "@/components/FitDebugPanel"
 import { usePSelector } from "@/lib/context"
@@ -17,7 +18,7 @@ import { resolveLogoFitEnabled } from "@/lib/best-fit-policy"
 import { useFanartPosters } from "@/lib/useFanartPosters"
 import { useTvdbArtworks } from "@/lib/useTvdbArtworks"
 import { SourceBadge } from "@/components/SourceBadge"
-import { RotateCcw, Check, Clock, Sparkles, ArrowUpDown, EyeOff, ChevronDown, X, Loader2, Link2 } from "lucide-react"
+import { RotateCcw, Check, Clock, Sparkles, ArrowUpDown, EyeOff, ChevronDown, X, Loader2 } from "lucide-react"
 
 /** Primary BCP-47/ISO subtag ("pt-br" -> "pt") for TMDB `iso_639_1` matching. */
 function primaryLangCode(value: string | null | undefined): string {
@@ -32,7 +33,7 @@ interface Props {
   activeGroup?: string
   onActiveGroupChange?: (key: string) => void
   showTabs?: boolean
-  /** Slot sotto i tab (es. box URL poster personalizzato). */
+  /** Box to add a poster from a URL, in a row below the grid. */
   topSlot?: ReactNode
   /** Tile custom di sessione (URL esterni): primi in griglia, con tasto di
    *  rimozione, fuori da rotazione/esclusioni/best-fit (path TMDB only). */
@@ -267,19 +268,6 @@ export function PosterOptions({ posters, posterActivePath, lang, selectPoster, a
 
   const [excludedSaveState, setExcludedSaveState] = useState<"idle" | "saving" | "saved" | "error">("idle")
 
-  // Compact Clean header: at most one expandable panel open at a time. Purely
-  // presentational — the controls inside keep their existing state/handlers.
-  const [openHeaderPanel, setOpenHeaderPanel] = useState<null | "url" | "rotation">(null)
-  const customPanelOpen = openHeaderPanel === "url"
-  const rotationPanelOpen = openHeaderPanel === "rotation"
-  const toggleHeaderPanel = (panel: "url" | "rotation") => {
-    setOpenHeaderPanel((prev) => (prev === panel ? null : panel))
-  }
-  // A panel belongs to the visible clean header: switching tab/title closes it.
-  useEffect(() => {
-    setOpenHeaderPanel(null)
-  }, [activeGroup, selected?.id])
-
   const excludePoster = (filePath: string) => {
     // Fix L29: rollback su errore — prima l'exclude ottimistico restava in UI
     // anche se il salvataggio falliva (mostrava escluso, disco no).
@@ -321,163 +309,111 @@ export function PosterOptions({ posters, posterActivePath, lang, selectPoster, a
     return "text-danger"
   }
 
+  const rotationControls = (
+    <>
+      <div className="flex items-center justify-between">
+        <span className="text-zinc-300">{t("ui.autoRotate")}</span>
+        <Toggle
+          value={ed.autoRotateClean}
+          onChange={toggleRotationEnabled}
+          label={t("ui.autoRotate")}
+        />
+      </div>
+      {/* Clean-language scope lives inside the rotation panel (same
+          rotationIncludeNonClean state, no separate caption row). */}
+      <div className="flex items-center justify-between gap-2">
+        <span className="text-[11px] text-muted">{t("ui.rotationScope")}</span>
+        <div className="flex items-center gap-3 text-[11px] text-zinc-300">
+          <label className="flex items-center gap-1.5 cursor-pointer">
+            <input type="checkbox" checked={ed.rotationIncludeNonClean}
+              onChange={(e) => ed.setRotationIncludeNonClean(e.target.checked)} />
+            {t("ui.rotationScopeMyLanguage")}
+          </label>
+          <label className={`flex items-center gap-1.5 ${titleOrigLang ? "cursor-pointer" : "opacity-50"}`}>
+            <input type="checkbox" checked={ed.rotationIncludeOriginal} disabled={!titleOrigLang}
+              onChange={(e) => ed.setRotationIncludeOriginal(e.target.checked)} />
+            {t("ui.rotationScopeOriginalLanguage")}
+          </label>
+        </div>
+      </div>
+      <p className="text-[10px] text-muted italic leading-tight px-1">{t("ui.rotationScopeDefaultHint")}</p>
+    </>
+  )
+  const orderControl = hasFitData && (
+    <div className="flex items-center justify-between">
+      <span className="control-label flex items-center gap-1"><ArrowUpDown className="w-3 h-3" />{t("ui.posterOrder")}</span>
+      <div className="segmented-control">
+        <button type="button"
+          aria-label={t("ui.sortByTmdb")}
+          onClick={() => setSortByFit(false)}
+          className={`segmented-option ${!sortByFit ? "segmented-option-active" : ""}`}
+        >
+          {t("ui.tmdb")}
+        </button>
+        <button type="button"
+          aria-label={t("ui.sortByBestFit")}
+          onClick={() => setSortByFit(true)}
+          className={`segmented-option ${sortByFit ? "segmented-option-active" : ""}`}
+        >
+          {t("ui.bestFit")}
+        </button>
+      </div>
+    </div>
+  )
+  const bestButton = (bestPoster && !isBestSelected && !fitLoading) && (
+    <button type="button"
+      aria-label={t("ui.chooseBestPosterAria")}
+      onClick={() => selectPoster(bestPoster)}
+      className="w-full flex items-center justify-center gap-1.5 px-3 py-1.5 text-[11px] font-semibold rounded-lg transition duration-150 bg-accent-orange/15 text-accent-orange hover:bg-accent-orange/25 active:scale-[0.98]"
+    >
+      <Sparkles className="w-3 h-3" />{t("ui.chooseBestPoster")}
+    </button>
+  )
+  const fitStatus = (
+    <>
+      {fitLoading && (
+        <div className="flex items-center justify-center gap-1.5 px-3 py-1.5 text-[11px] text-zinc-500">
+          <Clock className="w-3 h-3 animate-spin" />{t("ui.analyzing")}
+        </div>
+      )}
+      {fitError && !fitLoading && (
+        <div className="px-3 py-1.5 text-[10px] text-amber-400/90 leading-relaxed">
+          {fitError}
+        </div>
+      )}
+      {hasFitData && (
+        <button
+          type="button"
+          aria-label={showFitDebug ? t("ui.hideDebug") : t("ui.showDebug")}
+          onClick={() => setShowFitDebug((v) => !v)}
+          className="w-full flex items-center justify-center gap-1.5 px-2 py-1 text-[10px] font-medium rounded-lg transition duration-150 text-zinc-600 hover:text-muted hover:bg-white/[0.03]"
+        >
+          <svg className="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/></svg>
+          {showFitDebug ? t("ui.hide") : t("ui.debugFit")}
+        </button>
+      )}
+    </>
+  )
+  const debugPanel = <FitDebugPanel results={results} bestResult={bestResult} shortPath={shortPath} scoreClass={scoreClass} t={t} />
+  const excludedRow = ed.excludedPosters.length > 0 && (
+    <div className="mt-2 flex items-center justify-between rounded-lg border border-surface2/70 bg-white/5 px-2.5 py-2">
+      <span className="text-[11px] text-muted flex items-center gap-1.5">
+        <span>{ed.excludedPosters.length} {ed.excludedPosters.length === 1 ? t("ui.excludedCountOne") : t("ui.excludedCountMany")}</span>
+        {excludedSaveState === "saving" && <span className="text-[10px] text-zinc-500 animate-pulse">{t("ui.saveStateSaving")}</span>}
+        {excludedSaveState === "saved" && <span className="text-[10px] text-green-500">{t("ui.saveStateSaved")}</span>}
+        {excludedSaveState === "error" && <span className="text-[10px] text-danger">{t("ui.saveStateError")}</span>}
+      </span>
+      <button type="button" onClick={() => { ed.setExcludedPosters([]); setExcludedSaveState("saving"); autoSaveExcludedPosters([], ed.rotationPosters).then(() => { setExcludedSaveState("saved"); toast.success(t("ui.cancel")) }).catch(() => { setExcludedSaveState("error"); toast.error(t("ui.saveError")) }) }} className="text-[11px] text-accent-orange hover:text-orange-300">
+        {t("ui.restore")}
+      </button>
+    </div>
+  )
+
   return (
     <div>
       {showTabs && (
         <PosterTabs tabs={posterTabs} activeGroup={activeGroup} onSelect={setActiveGroup} />
       )}
-      {/* Non-clean tabs keep the custom URL slot inline (unchanged position);
-          on the Clean tab it lives inside the compact header's URL panel. */}
-      {!(activeClean && hasClean) && topSlot}
-
-      {activeClean && hasClean && (
-        <div className="mb-2 px-1">
-          <div
-            className="space-y-2"
-            onKeyDown={(e) => {
-              if (e.key === "Escape" && openHeaderPanel) {
-                e.stopPropagation()
-                setOpenHeaderPanel(null)
-              }
-            }}
-          >
-            {/* Compact header: one slim row, two icon toggles (custom URL, 24h rotation). */}
-            <div className="flex flex-wrap items-center gap-1.5">
-              {topSlot && (
-                <button
-                  type="button"
-                  onClick={() => toggleHeaderPanel("url")}
-                  aria-expanded={customPanelOpen}
-                  aria-controls="poster-custom-url-panel"
-                  aria-label={t("ui.customPosterTitle")}
-                  title={t("ui.customPosterTitle")}
-                  className={`relative inline-flex items-center justify-center w-9 h-9 rounded-lg border transition duration-150 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-orange focus-visible:ring-offset-2 focus-visible:ring-offset-zinc-950 ${customPanelOpen ? "bg-accent-orange/15 text-accent-orange border-accent-orange/40" : "bg-white/[0.03] text-zinc-400 border-white/10 hover:text-white hover:bg-white/[0.06]"}`}
-                >
-                  <Link2 className="w-4 h-4" aria-hidden="true" />
-                  {customCount > 0 && (
-                    <span className="absolute top-1 right-1 w-1.5 h-1.5 rounded-full bg-emerald-400" aria-hidden="true" />
-                  )}
-                </button>
-              )}
-              <button
-                type="button"
-                onClick={() => toggleHeaderPanel("rotation")}
-                aria-expanded={rotationPanelOpen}
-                aria-controls="poster-rotation-panel"
-                aria-label={t("ui.autoRotate")}
-                title={t("ui.autoRotate")}
-                className={`relative inline-flex items-center justify-center w-9 h-9 rounded-lg border transition duration-150 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-orange focus-visible:ring-offset-2 focus-visible:ring-offset-zinc-950 ${rotationPanelOpen ? "bg-accent-orange/15 text-accent-orange border-accent-orange/40" : "bg-white/[0.03] text-zinc-400 border-white/10 hover:text-white hover:bg-white/[0.06]"}`}
-              >
-                <Clock className="w-4 h-4" aria-hidden="true" />
-                {ed.autoRotateClean && (
-                  <span className="absolute top-1 right-1 w-1.5 h-1.5 rounded-full bg-emerald-400" aria-hidden="true" />
-                )}
-              </button>
-              {isBestSelected && (
-                <div className="editor-pill ml-auto">
-                  <Check className="w-3 h-3" />{t("ui.bestFitSelected")}
-                </div>
-              )}
-            </div>
-
-            {customPanelOpen && topSlot && (
-              <div id="poster-custom-url-panel" role="region" aria-label={t("ui.customPosterTitle")} className="animate-fade-in">
-                {/* Reuse the existing slot; open its own collapsible body so the
-                    input is reachable with the same tap. */}
-                {isValidElement<{ defaultOpen?: boolean }>(topSlot)
-                  ? cloneElement(topSlot, { defaultOpen: true })
-                  : topSlot}
-              </div>
-            )}
-
-            {rotationPanelOpen && (
-              <div id="poster-rotation-panel" role="region" aria-label={t("ui.autoRotate")} className="animate-fade-in bg-surface/50 border border-surface2/60 rounded-xl p-3 space-y-1.5 shadow-sm">
-                <div className="flex items-center justify-between">
-                  <span className="text-zinc-300">{t("ui.autoRotate")}</span>
-                  <Toggle
-                    value={ed.autoRotateClean}
-                    onChange={toggleRotationEnabled}
-                    label={t("ui.autoRotate")}
-                  />
-                </div>
-                {/* Clean-language scope lives inside the rotation panel (same
-                    rotationIncludeNonClean state, no separate caption row). */}
-                <div className="flex items-center justify-between gap-2">
-                  <span className="text-[11px] text-muted">{t("ui.rotationScope")}</span>
-                  <div className="flex items-center gap-3 text-[11px] text-zinc-300">
-                    <label className="flex items-center gap-1.5 cursor-pointer">
-                      <input type="checkbox" checked={ed.rotationIncludeNonClean}
-                        onChange={(e) => ed.setRotationIncludeNonClean(e.target.checked)} />
-                      {t("ui.rotationScopeMyLanguage")}
-                    </label>
-                    <label className={`flex items-center gap-1.5 ${titleOrigLang ? "cursor-pointer" : "opacity-50"}`}>
-                      <input type="checkbox" checked={ed.rotationIncludeOriginal} disabled={!titleOrigLang}
-                        onChange={(e) => ed.setRotationIncludeOriginal(e.target.checked)} />
-                      {t("ui.rotationScopeOriginalLanguage")}
-                    </label>
-                  </div>
-                </div>
-                <p className="text-[10px] text-muted italic leading-tight px-1">{t("ui.rotationScopeDefaultHint")}</p>
-              </div>
-            )}
-          </div>
-
-          <div className="space-y-2">
-            {hasFitData && (
-              <div className="flex items-center justify-between">
-                <span className="control-label flex items-center gap-1"><ArrowUpDown className="w-3 h-3" />{t("ui.posterOrder")}</span>
-                <div className="segmented-control">
-                  <button type="button"
-                    aria-label={t("ui.sortByTmdb")}
-                    onClick={() => setSortByFit(false)}
-                    className={`segmented-option ${!sortByFit ? "segmented-option-active" : ""}`}
-                  >
-                    {t("ui.tmdb")}
-                  </button>
-                  <button type="button"
-                    aria-label={t("ui.sortByBestFit")}
-                    onClick={() => setSortByFit(true)}
-                    className={`segmented-option ${sortByFit ? "segmented-option-active" : ""}`}
-                  >
-                    {t("ui.bestFit")}
-                  </button>
-                </div>
-              </div>
-            )}
-            {(bestPoster && !isBestSelected && !fitLoading) && (
-              <button type="button"
-                aria-label={t("ui.chooseBestPosterAria")}
-                onClick={() => selectPoster(bestPoster)}
-                className="w-full flex items-center justify-center gap-1.5 px-3 py-1.5 text-[11px] font-semibold rounded-lg transition duration-150 bg-accent-orange/15 text-accent-orange hover:bg-accent-orange/25 active:scale-[0.98]"
-              >
-                <Sparkles className="w-3 h-3" />{t("ui.chooseBestPoster")}
-              </button>
-            )}
-            {fitLoading && (
-              <div className="flex items-center justify-center gap-1.5 px-3 py-1.5 text-[11px] text-zinc-500">
-                <Clock className="w-3 h-3 animate-spin" />{t("ui.analyzing")}
-              </div>
-            )}
-            {fitError && !fitLoading && (
-              <div className="px-3 py-1.5 text-[10px] text-amber-400/90 leading-relaxed">
-                {fitError}
-              </div>
-            )}
-            {hasFitData && (
-              <button
-                type="button"
-                aria-label={showFitDebug ? t("ui.hideDebug") : t("ui.showDebug")}
-                onClick={() => setShowFitDebug((v) => !v)}
-                className="w-full flex items-center justify-center gap-1.5 px-2 py-1 text-[10px] font-medium rounded-lg transition duration-150 text-zinc-600 hover:text-muted hover:bg-white/[0.03]"
-              >
-                <svg className="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/></svg>
-                {showFitDebug ? t("ui.hide") : t("ui.debugFit")}
-              </button>
-            )}
-          </div>
-        </div>
-      )}
-
       {activeClean && hasClean && (
         <>
           <div className="grid grid-cols-3 gap-2">
@@ -558,10 +494,6 @@ export function PosterOptions({ posters, posterActivePath, lang, selectPoster, a
             </button>
           )}
         </>
-      )}
-
-      {activeClean && showFitDebug && hasFitData && (
-        <FitDebugPanel results={results} bestResult={bestResult} shortPath={shortPath} scoreClass={scoreClass} t={t} />
       )}
 
       {activeClean && !hasClean && (
@@ -713,22 +645,19 @@ export function PosterOptions({ posters, posterActivePath, lang, selectPoster, a
         </div>
       )}
 
-      {activeClean && ed.rotationPosters.length > 0 && (
-        <p className="text-[11px] text-zinc-500 mt-1.5 px-1">{ed.rotationPosters.length} {t("ui.selectedCount", { count: ed.rotationPosters.length })}</p>
-      )}
-      {activeClean && ed.excludedPosters.length > 0 && (
-        <div className="mt-2 flex items-center justify-between rounded-lg border border-surface2/70 bg-white/5 px-2.5 py-2">
-          <span className="text-[11px] text-muted flex items-center gap-1.5">
-            <span>{ed.excludedPosters.length} {ed.excludedPosters.length === 1 ? t("ui.excludedCountOne") : t("ui.excludedCountMany")}</span>
-            {excludedSaveState === "saving" && <span className="text-[10px] text-zinc-500 animate-pulse">{t("ui.saveStateSaving")}</span>}
-            {excludedSaveState === "saved" && <span className="text-[10px] text-green-500">{t("ui.saveStateSaved")}</span>}
-            {excludedSaveState === "error" && <span className="text-[10px] text-danger">{t("ui.saveStateError")}</span>}
-          </span>
-          <button type="button" onClick={() => { ed.setExcludedPosters([]); setExcludedSaveState("saving"); autoSaveExcludedPosters([], ed.rotationPosters).then(() => { setExcludedSaveState("saved"); toast.success(t("ui.cancel")) }).catch(() => { setExcludedSaveState("error"); toast.error(t("ui.saveError")) }) }} className="text-[11px] text-accent-orange hover:text-orange-300">
-            {t("ui.restore")}
-          </button>
-        </div>
-      )}
+      <div className="ed-rows">
+        {activeClean && bestButton}
+        {activeClean && (hasFitData || fitLoading || fitError) && (
+          <Fold label={t("ui.posterOrder")} value={fitLoading ? t("ui.analyzing") : t(sortByFit ? "ui.bestFit" : "ui.tmdb")} testId="editor-poster-order">
+            {orderControl}
+            {fitStatus}
+            {showFitDebug && hasFitData && debugPanel}
+          </Fold>
+        )}
+        {topSlot && <Fold label={t("ui.customPosterTitle")} value={customCount || null} testId="editor-poster-url">{topSlot}</Fold>}
+        <Fold label={t("ui.autoRotate")} value={ed.autoRotateClean ? t("ui.selectedCount", { count: ed.rotationPosters.length }) : null} testId="editor-poster-rotation">{rotationControls}</Fold>
+        {excludedRow}
+      </div>
 
       {posters.length === 0 && <p className="text-center py-12 text-muted">{t("ui.loading")}</p>}
     </div>

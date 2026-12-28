@@ -1,12 +1,9 @@
-import fs from "fs"
-import path from "path"
 import sharp from "sharp"
 import { cinematicVignetteSVG, cinematicCornerGradientSVG, topShadeSVG } from "./badges"
 import { buildCostolaScrimSvg } from "./badge-svg/costola"
 import { STD_W, STD_H } from "./poster-render-helpers"
 import { LAND_W, LAND_H } from "./image-utils"
 import { PRE_RELEASE_DIM_ALPHA } from "./pre-release"
-import { seasonalFrameAssetPath, type SeasonalTheme } from "./seasonal-theme"
 
 /**
  * Memo boundato FIFO per overlay full-canvas rasterizzati: eviction
@@ -92,46 +89,6 @@ export async function getPreReleaseDim(canvasW: number = STD_W, canvasH: number 
   }
   return p
 }
-
-// ---- Seasonal frame overlay (one entry per theme + shape + canvas size) ----
-// Loads the CANONICAL asset from `public/seasonal-frames/` via the explicit
-// `seasonalFrameAssetPath(theme, shape)` mapping (portrait `halloween.svg` /
-// `christmas.svg`, landscape `halloween landscape.svg` /
-// `christmas landscape.svg` — each canvas its OWN user-supplied art, never a
-// stretch): the renderer embeds no vector code, it reads this single file.
-// `public/` ships inside the container image (Dockerfile copies it) and
-// Vercel serves it, so the path resolves in every runtime. The offline
-// `design/seasonal-frames/` prototype board is not shipped — this folder is
-// the only runtime source (no synchronized copy to keep aligned).
-// Reset su reject: vedi getVignette sopra.
-const _seasonalFrameCache = new Map<string, Promise<Buffer>>()
-export async function loadSeasonalFrame(
-  canvasW: number,
-  canvasH: number,
-  theme: SeasonalTheme,
-  shape: "poster" | "landscape",
-): Promise<Buffer> {
-  const key = `${theme}:${shape}:${canvasW}x${canvasH}`
-  let p = _seasonalFrameCache.get(key)
-  if (!p) {
-    const fresh = (async (): Promise<Buffer> => {
-      // Il tema è già normalizzato a monte (`normalizeSeasonalTheme`) e la
-      // mappa esplicita accetta solo i temi canonici: nessun path traversal
-      // è costruibile (nessun segmento di path arriva mai dal raw input).
-      const rel = seasonalFrameAssetPath(theme, shape)
-      if (!rel) throw new Error("Unsupported seasonal theme/shape")
-      const full = path.join(process.cwd(), ...rel.split("/"))
-      const svg = await fs.promises.readFile(full, "utf8")
-      return sharp(Buffer.from(svg)).resize(canvasW, canvasH, { fit: "fill" }).png().toBuffer()
-    })()
-    fresh.catch(() => { if (_seasonalFrameCache.get(key) === fresh) _seasonalFrameCache.delete(key) })
-    _seasonalFrameCache.set(key, fresh)
-    p = fresh
-  }
-  return p
-}
-
-/** Solo test: svuota la memo dei frame stagionali. */
 
 // ---- Top shade overlay (una entry per dimensioni canvas + intensità + altezza) ----
 const _topShadeCache = new Map<string, Promise<Buffer>>()

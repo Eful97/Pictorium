@@ -58,7 +58,7 @@ export interface BuildStremioPosterUrlInput {
    */
   readonly hideLogo?: boolean
   /**
-   * Seasonal frame theme (ephemeral originating-catalog context). Emitted
+   * Seasonal theme (ephemeral originating-catalog context). Emitted
    * into the URL for poster AND landscapePoster (each canvas renders its OWN
    * 500×750 / 768×432 asset, never a stretch). The CLEAN banner
    * (forceShape landscape + hideLogo) NEVER carries it — see the hideLogo
@@ -148,6 +148,7 @@ export function buildStremioPosterUrl(input: BuildStremioPosterUrlInput): URL {
     user: input.user,
     region: input.region ?? sd.region,
     lang: input.lang || "it",
+    titleLang: sd.titleLang,
     // URL compatti senza token stateless: il tuning numerico si risolve
     // server-side (mapping > defaults dello spazio). Con `config` resta
     // esplicito (il token perderebbe contro query assente). I template
@@ -208,6 +209,7 @@ export function buildStremioPosterUrl(input: BuildStremioPosterUrlInput): URL {
     genreStarTone: isGenreStarTone(sd.genreStarTone) && sd.genreStarTone !== "auto" ? sd.genreStarTone : undefined,
     uppercaseTop: sd.uppercaseTop === true ? true : undefined,
     separateNativeScale: sd.separateNativeScale === true ? true : undefined,
+    showVoteCounts: sd.showVoteCounts === true ? true : undefined,
     sepColor: sd.sepColor === "white" || sd.sepColor === "black" ? sd.sepColor : undefined,
     qualityBadgeStyle: eff?.qualityBadgeStyle ?? sd.qualityBadgeStyle,
     videoFormats: eff?.videoFormats ?? sd.videoFormats ?? input.defaults.videoFormats,
@@ -307,7 +309,7 @@ export function buildStremioPosterUrl(input: BuildStremioPosterUrlInput): URL {
     // forza ESPLICITAMENTE il portrait (vedi forcePosterShape sopra, params).
     posterShape: effShape,
     forcePosterShape: input.forceShape === "poster" && input.forcePosterShape === true,
-    // Seasonal frame: each canvas renders its OWN asset (portrait 500×750,
+    // Seasonal theme: both canvases (portrait 500×750,
     // landscape 768×432 — never a stretch). Only the clean banner
     // (shape=landscape + hideLogo) stays byte-identical to legacy: it never
     // carries a theme even when the caller passes originating-list context.

@@ -4,7 +4,7 @@ import { fireEvent, screen, waitFor, act, render } from "@testing-library/react"
 import en from "@/lib/translations/en.json"
 import { OnboardingTour } from "@/components/OnboardingTour"
 import { PictoriumProvider } from "@/lib/context"
-import { consumeSettingsTab } from "@/lib/settings-tab"
+import { consumeSettingsPage } from "@/lib/settings-request"
 import {
   ONBOARDING_DONE_KEY,
   ONBOARDING_INSTALL_OPENED_EVENT,
@@ -219,7 +219,7 @@ describe("OnboardingTour (action-based first use)", () => {
     renderTour({ setSettingsOpen })
     fireEvent.click(screen.getByTestId("onboarding-open-key-settings"))
     expect(setSettingsOpen).toHaveBeenCalledWith(true)
-    expect(consumeSettingsTab()).toBe("spazio")
+    expect(consumeSettingsPage()).toBe("space")
     // Reopen: the click alone never fakes a configured key.
     renderTour({ setSettingsOpen })
     expect(screen.getByTestId("onboarding-step-key")).toHaveAttribute("data-done", "false")

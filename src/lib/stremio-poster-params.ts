@@ -19,6 +19,7 @@ import type { PosterShape, PosterLayout, PosterFreshScope, PosterOtherLayout } f
 import type { QualityGroupLayout } from "@/lib/badge-styles"
 import { isPosterLayout, isPosterOtherLayout } from "@/lib/types"
 import type { DateFormat } from "@/lib/release-badge"
+import { TITLE_LANG_AUTO, parseTitleLang } from "@/lib/title-language"
 
 export interface StremioPosterParamsInput {
   // NOTA SICUREZZA (M2): niente chiavi qui. Questo builder serve URL poster
@@ -35,6 +36,8 @@ export interface StremioPosterParamsInput {
    */
   readonly rankBuster?: number | string | null
   readonly lang?: string | null
+  /** Title artwork language; emitted only when chosen (`auto`/absent = same as `lang`). */
+  readonly titleLang?: string | null
   readonly globalBadges?: boolean
   readonly rankingBadges?: boolean
   /** Componenti del badge genere/rating: `false` disabilita quel componente. */
@@ -111,6 +114,7 @@ export interface StremioPosterParamsInput {
   /** Maiuscolo badge sopra (extra, ranking/nastro, caption premi): emesso come `ucaset=1` solo se true (URL esistenti invariati). */
   /** Rating separati a scala nativa: emesso come `sepnat=1` solo se true (URL esistenti invariati). */
   readonly separateNativeScale?: boolean
+  readonly showVoteCounts?: boolean
   readonly uppercaseTop?: boolean
   /** Colore forzato barra/pill rating separati: emesso come `sepcolor=white|black` solo se forzato (URL esistenti invariati). */
   readonly sepColor?: "white" | "black"
@@ -237,7 +241,7 @@ export interface StremioPosterParamsInput {
    */
   readonly forcePosterShape?: boolean
   /**
-   * Seasonal frame theme: emitted as `theme=<canonical>` only when set
+   * Seasonal theme: emitted as `theme=<canonical>` only when set
    * (`halloween`/`christmas` — ephemeral originating-catalog context; each
    * shape renders its OWN asset, so themed portrait and landscape URLs each
    * carry it while the clean banner never receives it from the caller).
@@ -589,7 +593,7 @@ export function buildStremioPosterSearchParams(input: StremioPosterParamsInput):
     // `poster`. Il portrait naturale resta senza parametro (legacy/cache).
     params.set("shape", "poster")
   }
-  // Seasonal frame (per-shape, catalog-context): explicit opt-in, absent
+  // Seasonal theme (per-shape, catalog-context): explicit opt-in, absent
   // stays absent (legacy URLs byte-identical, no mass cache invalidation).
   // Any canonical theme travels (`halloween`, `christmas`); invalid
   // normalizes to absent (unframed) via the shared leaf.
@@ -620,6 +624,8 @@ export function buildStremioPosterSearchParams(input: StremioPosterParamsInput):
   // ("row"); absent = stacked keeps legacy URLs byte-identical.
   if (input.qualityGroupLayout === "row") params.set("qgl", "row")
   params.set("lang", input.lang || "it")
+  const titleLang = parseTitleLang(input.titleLang)
+  if (titleLang && titleLang !== TITLE_LANG_AUTO) params.set("tlang", titleLang)
   if (!blurEnabled) params.set("be", "0")
   if (input.logoShadow) params.set("lsh", "1")
   // compactTuning: solo stile ad alta cardinalità omesso (vedi sopra) — il
@@ -661,6 +667,7 @@ export function buildStremioPosterSearchParams(input: StremioPosterParamsInput):
   if (input.genreStarTone && input.genreStarTone !== "auto") params.set("gstar", input.genreStarTone)
   if (input.uppercaseTop === true) params.set("ucaset", "1")
   if (input.separateNativeScale === true) params.set("sepnat", "1")
+  if (input.showVoteCounts === true) params.set("votes", "1")
   if (input.sepColor === "white" || input.sepColor === "black") params.set("sepcolor", input.sepColor)
   // Quality style only when non-standard: existing URLs stay identical
   // and the cache is not invalidated (the server resolves standard alone).

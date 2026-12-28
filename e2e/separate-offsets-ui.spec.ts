@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test"
 import { putDefaultsWithRetry } from "./defaults-retry"
+import { openEditorBadge } from "./settings-helpers"
 
 // Separati in editor (browser reale): scala UI 100 = raw sepscale=130 in
 // preview, e lo slider X scrive sepox nella preview. I default salvati
@@ -55,9 +56,8 @@ test.describe("Separate ratings editor scale + offsets", () => {
     await search.press("Enter")
     await expect(page.getByText(/Avatar/i).first()).toBeVisible({ timeout: 20_000 })
     await page.getByText(/Avatar/i).first().click()
-    await expect(page.getByRole("heading", { name: "Anteprima" })).toBeVisible({ timeout: 10_000 })
-    await page.getByRole("tab", { name: "Trasforma" }).click()
-    const card = page.locator("div.rounded-xl", { hasText: "Rating separati · Verticale" }).last()
+    await expect(page.getByTestId("editor-shell")).toBeVisible({ timeout: 10_000 })
+    const card = await openEditorBadge(page, "ratings")
     await expect(card).toBeVisible({ timeout: 10_000 })
     return card
   }
@@ -87,7 +87,8 @@ test.describe("Separate ratings editor scale + offsets", () => {
       if (req.url().includes("/api/poster/")) posterRequests.push(req.url())
     })
     const card = await openAvatarEditor(page)
-    const xSlider = card.getByRole("slider", { name: "X", exact: true })
+    await card.getByRole("button", { name: "Valori precisi" }).click()
+    const xSlider = card.getByRole("slider", { name: "Orizzontale", exact: true })
     await expect(xSlider).toHaveAttribute("aria-valuetext", "0px")
     await xSlider.fill("40")
     await expect

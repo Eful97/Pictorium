@@ -109,6 +109,12 @@ beforeEach(() => {
   setFit(null, [], true)
 })
 
+/** The import box is a folded row of the image page. */
+async function openUrlBox(u: ReturnType<typeof userEvent.setup>) {
+  await u.click(screen.getByTestId("editor-tool-image"))
+  await u.click(screen.getByTestId("editor-poster-url").querySelector("summary")!)
+}
+
 describe("BackdropOptions: gesto manuale vs best-fit tardivo (causa B)", () => {
   const ranked = [entry("/bd1.jpg", 0.5), entry("/bd2.jpg", 0.6), entry("/bd3.jpg", 0.95)]
 
@@ -409,7 +415,7 @@ describe("EditView: per-format independent landscape custom (customBackdropUrl)"
       const { selectBackdrop } = renderLandscapeEditor()
       await switchShape("ui.posterShapeLandscape")
       expect(screen.getByTestId("custom-poster-url")).toBeTruthy()
-      await u.click(screen.getByRole("button", { name: /customPosterTitle/ }))
+      await openUrlBox(u)
       await u.type(screen.getByLabelText(/customPosterTitle/), "https://imgur.com/gallery/abc")
       await u.click(screen.getByRole("button", { name: /customPosterAdd/ }))
       await waitFor(() =>
@@ -460,7 +466,7 @@ describe("EditView: per-format independent landscape custom (customBackdropUrl)"
       })
       await switchShape("ui.posterShapeLandscape")
       expect(editor().selectedBackdrop?.file_path).toBe(CUSTOM_URL)
-      await u.click(screen.getByRole("button", { name: /customPosterTitle/ }))
+      await openUrlBox(u)
       await u.click(screen.getByRole("button", { name: /customPosterRemove/ }))
       await waitFor(() => expect(editor().selectedBackdrop?.file_path).toBe(CUSTOM_URL))
       // No TMDB fallback: the session tile still carries the selection.
@@ -504,7 +510,7 @@ describe("EditView: per-format independent landscape custom (customBackdropUrl)"
       })
       await switchShape("ui.posterShapeLandscape")
       expect(editor().selectedBackdrop?.file_path).toBe(CUSTOM_URL)
-      await u.click(screen.getByRole("button", { name: /customPosterTitle/ }))
+      await openUrlBox(u)
       await u.click(screen.getByRole("button", { name: /customPosterRemove/ }))
       // The confirmed removal (PUT ok) returns the preview to TMDB even
       // though the committed mapping has not re-rendered yet (captured

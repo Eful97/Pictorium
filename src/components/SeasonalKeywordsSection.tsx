@@ -3,6 +3,8 @@
 import { useEffect, useId, useRef, useState } from "react"
 import { usePSelector } from "@/lib/context"
 import { useT } from "@/lib/contexts/TranslationContext"
+import { X } from "lucide-react"
+import { Group, LINK_BUTTON, useSettingsRows } from "@/components/settings/SettingsRows"
 import {
   SEASONAL_CUSTOM_KEYWORDS_MAX_COUNT,
   SEASONAL_CUSTOM_KEYWORD_MAX_LENGTH,
@@ -55,7 +57,7 @@ function KeywordField({
 
   return (
     <div className="space-y-1">
-      <label htmlFor={id} className="text-[11px] font-medium text-zinc-300">
+      <label htmlFor={id} className="text-sm font-medium text-foreground">
         {label}
       </label>
       <input
@@ -80,15 +82,75 @@ function KeywordField({
             ;(e.target as HTMLInputElement).blur()
           }
         }}
-        className="editor-input w-full px-2 py-1.5 text-xs"
+        className="min-h-10 w-full rounded-xl bg-surface2 px-3.5 text-sm text-foreground placeholder:text-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-orange"
         aria-describedby={`${id}-hint`}
       />
-      <p id={`${id}-hint`} className="text-[10px] text-muted italic leading-tight">
+      <p id={`${id}-hint`} className="text-xs text-muted">
         {t("ui.seasonalKeywordsFieldHint", {
           count: value.length,
           max: SEASONAL_CUSTOM_KEYWORDS_MAX_COUNT,
         })}
       </p>
+    </div>
+  )
+}
+
+/** Settings panel: one chip per word, and a field that adds the next ones. */
+export function KeywordChips({ id, label, value, onCommit }: {
+  id: string
+  label: string
+  value: string[]
+  onCommit: (keywords: string[]) => void
+}) {
+  const { t } = useT()
+  const [draft, setDraft] = useState("")
+  const add = () => {
+    const parts = draft.split(",").map((p) => p.trim()).filter(Boolean)
+    setDraft("")
+    if (parts.length > 0) onCommit(sanitizeSeasonalCustomKeywords([...value, ...parts]))
+  }
+  const full = value.length >= SEASONAL_CUSTOM_KEYWORDS_MAX_COUNT
+  return (
+    <div className="py-3">
+      <div className="mb-2 flex items-center justify-between gap-3">
+        <label htmlFor={id} className="text-sm font-medium text-foreground">{label}</label>
+        <span className="text-[13px] tabular-nums text-muted">{value.length}/{SEASONAL_CUSTOM_KEYWORDS_MAX_COUNT}</span>
+      </div>
+      <div className="flex flex-wrap gap-2">
+        {value.map((word) => (
+          <button
+            key={word}
+            type="button"
+            aria-label={`${t("ui.remove")} ${word}`}
+            onClick={() => onCommit(value.filter((w) => w !== word))}
+            className="flex min-h-10 max-w-full cursor-pointer items-center gap-2 rounded-xl bg-surface2 px-3 text-[13px] font-medium text-foreground focus-visible:outline-2 focus-visible:outline-accent-orange"
+          >
+            <span className="truncate">{word}</span>
+            <X className="h-3.5 w-3.5 shrink-0 text-muted" aria-hidden="true" />
+          </button>
+        ))}
+        <input
+          id={id}
+          value={draft}
+          disabled={full}
+          maxLength={SEASONAL_CUSTOM_KEYWORD_MAX_LENGTH * 4}
+          placeholder={t("ui.settingsAddWord")}
+          onChange={(e) => setDraft(e.target.value)}
+          onBlur={add}
+          onKeyDown={(e) => {
+            // This Enter only confirms the word being composed (Japanese, Chinese, Korean).
+            if (e.nativeEvent.isComposing) return
+            if (e.key === "Enter" || e.key === ",") {
+              e.preventDefault()
+              add()
+            } else if (e.key === "Escape" && draft) {
+              e.stopPropagation()
+              setDraft("")
+            }
+          }}
+          className="min-h-10 min-w-40 flex-1 rounded-xl bg-surface2 px-3.5 text-[13px] text-foreground placeholder:text-muted disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-accent-orange"
+        />
+      </div>
     </div>
   )
 }
@@ -113,6 +175,7 @@ export interface SeasonalKeywordsSectionProps {
 
 export function SeasonalKeywordsSection({ staged = false, onStagedChange }: SeasonalKeywordsSectionProps) {
   const { t } = useT()
+  const rows = useSettingsRows()
   const contextHalloween = usePSelector((v) => v.seasonalHalloweenKeywords)
   const setHalloween = usePSelector((v) => v.setSeasonalHalloweenKeywords)
   const contextChristmas = usePSelector((v) => v.seasonalChristmasKeywords)
@@ -173,23 +236,47 @@ export function SeasonalKeywordsSection({ staged = false, onStagedChange }: Seas
   const halloween = staged ? draft.halloween : contextHalloween
   const christmas = staged ? draft.christmas : contextChristmas
 
+  if (rows) {
+    return (
+      <Group
+        title={t("ui.seasonalKeywordsTitle")}
+        note={t("ui.settingsSeasonalHint")}
+        action={halloween.length > 0 || christmas.length > 0
+          ? <button type="button" className={LINK_BUTTON} onClick={reset}>{t("ui.seasonalKeywordsReset")}</button>
+          : undefined}
+      >
+        <KeywordChips
+          id={halloweenId}
+          label={t("ui.seasonalHalloweenKeywords")}
+          value={halloween}
+          onCommit={staged ? (keywords) => commitStaged("halloween", keywords) : setHalloween}
+        />
+        <KeywordChips
+          id={christmasId}
+          label={t("ui.seasonalChristmasKeywords")}
+          value={christmas}
+          onCommit={staged ? (keywords) => commitStaged("christmas", keywords) : setChristmas}
+        />
+      </Group>
+    )
+  }
+
   return (
-    <section aria-labelledby={titleId} className="px-4 py-3 border-b border-white/10 bg-surface2/20 space-y-2.5 shrink-0">
-      <div className="flex items-center justify-between gap-2">
-        <h4 id={titleId} className="text-xs font-semibold text-zinc-200">
-          {t("ui.seasonalKeywordsTitle")}
-        </h4>
+    <section aria-labelledby={titleId} className="space-y-3">
+      {/* La finestra che lo ospita mostra già il titolo */}
+      <h4 id={titleId} className="sr-only">{t("ui.seasonalKeywordsTitle")}</h4>
+      <div className="flex items-start justify-between gap-4">
+        <p className="text-[13px] leading-relaxed text-muted">{t("ui.seasonalKeywordsHint")}</p>
         {(halloween.length > 0 || christmas.length > 0) && (
           <button
             type="button"
             onClick={reset}
-            className="text-[11px] text-muted hover:text-zinc-200 underline transition-colors"
+            className={LINK_BUTTON}
           >
             {t("ui.seasonalKeywordsReset")}
           </button>
         )}
       </div>
-      <p className="text-[10px] text-muted italic leading-tight">{t("ui.seasonalKeywordsHint")}</p>
       <KeywordField
         id={halloweenId}
         label={t("ui.seasonalHalloweenKeywords")}
