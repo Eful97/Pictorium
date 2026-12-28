@@ -570,6 +570,8 @@
   "ui.qbsStrip": "Banda",
   "ui.qbsArtwork": "Artwork",
   "ui.qbsNaked": "Sin píldora",
+  "ui.qbsGerarchia": "Jerarquía",
+  "ui.qbsFiletto": "Filete",
   "ui.selectedCount": "{count} seleccionado",
   "ui.bsDefault": "Predeterminado",
   "ui.cleanSelected": "Limpio seleccionado",

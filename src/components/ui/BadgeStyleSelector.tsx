@@ -5,6 +5,7 @@ import { FamilyChevron, StyleVariantsPopover, useDismissOnOutside } from "@/comp
 import { textColorForBg } from "@/lib/accent-color"
 import { PREMIUM_PLATE_BG, PREMIUM_PLATE_STROKE, GRADIENT_MARK_STOPS, GRADIENT_TIER_INK, premiumAccentHex } from "@/lib/quality-badge-styles"
 import { buildNotchSvg, buildAgeEmphasisSvg, buildAgeArtworkSvg, buildAgeKnockoutSvg, buildEditorialMarkSvg, buildGenreCreditsSvg, buildGenreEditorialSvg, buildGenreGradientBorderSvg, buildGenreInkSvg, buildGenreSplitSvg, buildGenreTintSvg, buildGradientMarkSvg, buildQualityBadgeSvg, buildQualityNakedSvg, buildStripBadgeSvg } from "@/lib/badge-svg-shared"
+import { buildQualityListSvg } from "@/lib/badge-svg/quality-list"
 import type { AgeEmphasisStyle } from "@/lib/badge-svg-shared"
 import { groupStyleOptions, NOTCH_VARIANT_LABELS, type GroupedEntry, type StyleGroup } from "@/lib/badge-style-groups"
 import { notchMaterialOf } from "@/lib/badge-styles"
@@ -231,6 +232,9 @@ export function BadgePreview({ style, accentColor, family = "quality" }: { style
           svg={buildQualityNakedSvg(QUALITY_SWATCH_LABEL, AGE_SWATCH_FS, false).svg}
         />
       )
+    case "gerarchia":
+    case "filetto":
+      return <BuilderStylePreview base={base} svg={buildQualityListSvg(QUALITY_SWATCH_LABEL, AGE_SWATCH_FS, style, true, false).svg} />
     case "knockout":
       if (family === "age") return <AgeStylePreview style="knockout" base={base} />
       // Static cutout swatch (NOT the poster renderer): white tag with the
@@ -266,7 +270,7 @@ export function BadgePreview({ style, accentColor, family = "quality" }: { style
 /** Label of one style (shared by the flat tiles and the variants row). */
 export function styleLabel(s: string, t: (k: string) => string): string {
   if (NOTCH_VARIANT_LABELS[s]) return t(NOTCH_VARIANT_LABELS[s])
-  return s === "shadow" ? t("ui.shadow") : s === "pill" ? t("ui.pill") : s === "bar" ? t("ui.bar") : s === "default" ? t("ui.bsDefault") : s === "colored" ? t("ui.colored") : s === "soft" ? t("ui.bsSoft") : s === "bordo" ? t("ui.bordo") : s === "vetro" ? t("ui.vetro") : s === "minimal" ? t("ui.minimal") : s === "ink" ? t("ui.ink") : s === "tinta" ? t("ui.tinta") : s === "sfumato" ? t("ui.sfumato") : s === "split" ? t("ui.split") : s === "editoriale" ? t("ui.editoriale") : s === "credits" ? t("ui.credits") : s === "costola" ? t("ui.costola") : s === "gigante" ? t("ui.gigante") : s === "misura" ? t("ui.misura") : s === "corners" ? t("ui.corners") : s === "stacked" ? t("ui.stacked") : s === "netflix" ? t("ui.netflix") : s === "corner" ? t("ui.corner") : s === "number" ? t("ui.number") : s === "standard" ? t("ui.qbsStandard") : s === "mono" ? t("ui.qbsMono") : s === "color" ? t("ui.qbsColor") : s === "knockout" ? t("ui.qbsKnockout") : s === "premium" ? t("ui.qbsPremium") : s === "nova" ? t("ui.qbsNova") : s === "cinema" ? t("ui.agebsCinema") : s === "gradient" ? t("ui.qbsGradient") : s === "outline" ? t("ui.qbsOutline") : s === "strip" ? t("ui.qbsStrip") : s === "naked" ? t("ui.qbsNaked") : s === "artwork" ? t("ui.qbsArtwork") : s
+  return s === "shadow" ? t("ui.shadow") : s === "pill" ? t("ui.pill") : s === "bar" ? t("ui.bar") : s === "default" ? t("ui.bsDefault") : s === "colored" ? t("ui.colored") : s === "soft" ? t("ui.bsSoft") : s === "bordo" ? t("ui.bordo") : s === "vetro" ? t("ui.vetro") : s === "minimal" ? t("ui.minimal") : s === "ink" ? t("ui.ink") : s === "tinta" ? t("ui.tinta") : s === "sfumato" ? t("ui.sfumato") : s === "split" ? t("ui.split") : s === "editoriale" ? t("ui.editoriale") : s === "credits" ? t("ui.credits") : s === "costola" ? t("ui.costola") : s === "gigante" ? t("ui.gigante") : s === "misura" ? t("ui.misura") : s === "corners" ? t("ui.corners") : s === "stacked" ? t("ui.stacked") : s === "netflix" ? t("ui.netflix") : s === "corner" ? t("ui.corner") : s === "number" ? t("ui.number") : s === "standard" ? t("ui.qbsStandard") : s === "mono" ? t("ui.qbsMono") : s === "color" ? t("ui.qbsColor") : s === "knockout" ? t("ui.qbsKnockout") : s === "premium" ? t("ui.qbsPremium") : s === "nova" ? t("ui.qbsNova") : s === "cinema" ? t("ui.agebsCinema") : s === "gradient" ? t("ui.qbsGradient") : s === "outline" ? t("ui.qbsOutline") : s === "strip" ? t("ui.qbsStrip") : s === "naked" ? t("ui.qbsNaked") : s === "gerarchia" ? t("ui.qbsGerarchia") : s === "filetto" ? t("ui.qbsFiletto") : s === "artwork" ? t("ui.qbsArtwork") : s
 }
 
 export function tileClass(isDisabled: boolean, isActive: boolean): string {

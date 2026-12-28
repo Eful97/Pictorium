@@ -29,6 +29,7 @@ import {
   buildNotchSvg, buildQualityBadgeSvg, buildQualityKnockoutSvg, buildQualityNakedSvg, buildQualityNotchGroupSvg,
   buildStripBadgeSvg, type AgeEmphasisStyle,
 } from "@/lib/badge-svg-shared"
+import { buildQualityListSvg } from "@/lib/badge-svg/quality-list"
 import { QUALITY_MARK_OPTIONS } from "@/lib/quality-badge-pack"
 import { GRADIENT_TIER_INK, PREMIUM_PLATE_BG, PREMIUM_PLATE_STROKE, premiumAccentHex, qualityBadgeIconPath } from "@/lib/quality-badge-styles"
 import { UI_RATING_SOURCES } from "@/lib/rating-weights"
@@ -385,7 +386,8 @@ const ZOOM = 2.2
 
 /** Finished picture the poster embeds as it is. */
 const picture = (href: string, w: number, h: number): StyleDrawing => ({
-  svg: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}"><image href="${href}" width="${w}" height="${h}"/></svg>`,
+  // Root-relative: the settings also live under `/configure`, where a bare path 404s.
+  svg: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}"><image href="${href.startsWith("/") ? href : `/${href}`}" width="${w}" height="${h}"/></svg>`,
   w: (40 * w) / h,
 })
 
@@ -397,7 +399,7 @@ function premiumPicture(): StyleDrawing {
     svg: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 414.888"><defs><clipPath id="in"><rect x="17" y="17" width="478" height="380.888" rx="63"/></clipPath>` +
       `<filter id="gold" color-interpolation-filters="sRGB"><feColorMatrix values="${r} 0 0 0 0 0 ${g} 0 0 0 0 0 ${b} 0 0 0 0 0 1 0"/></filter></defs>` +
       `<rect x="8" y="8" width="496" height="398.888" rx="72" fill="${PREMIUM_PLATE_BG}" stroke="${PREMIUM_PLATE_STROKE}" stroke-width="16"/>` +
-      `<g clip-path="url(#in)"><image href="${qualityBadgeIconPath("color", "4K")}" width="512" height="414.888" filter="url(#gold)"/></g></svg>`,
+      `<g clip-path="url(#in)"><image href="/${qualityBadgeIconPath("color", "4K")}" width="512" height="414.888" filter="url(#gold)"/></g></svg>`,
     w: (31 * 512) / 414.888,
   }
 }
@@ -426,6 +428,8 @@ export function drawQualityStyle(style: string): StyleDrawing {
     case "knockout": return zoomed(buildQualityKnockoutSvg(label, FS))
     case "naked": return zoomed(buildQualityNakedSvg(label, FS))
     case "editoriale": return zoomed(buildEditorialMarkSvg(label, FS))
+    case "gerarchia":
+    case "filetto": return zoomed(buildQualityListSvg(label, FS, style, true, false))
     default: return notchSlab(style, { tier: label }) ?? zoomed(buildAgeEmphasisSvg(label, FS, style as AgeEmphasisStyle))
   }
 }

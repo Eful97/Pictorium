@@ -590,6 +590,8 @@
   "ui.qbsStrip": "Dải",
   "ui.qbsArtwork": "Artwork",
   "ui.qbsNaked": "Không có viên thuốc",
+  "ui.qbsGerarchia": "Phân cấp",
+  "ui.qbsFiletto": "Đường kẻ",
   "ui.selectedCount": "Đã chọn {count}",
   "ui.bsDefault": "Mặc định",
   "ui.cleanSelected": "Dọn đã chọn",

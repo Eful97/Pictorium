@@ -576,6 +576,8 @@
   "ui.qbsStrip": "Bandă",
   "ui.qbsArtwork": "Artwork",
   "ui.qbsNaked": "Fără pilulă",
+  "ui.qbsGerarchia": "Ierarhie",
+  "ui.qbsFiletto": "Linie",
   "ui.selectedCount": "{count} selectate",
   "ui.bsDefault": "Implicit",
   "ui.cleanSelected": "Curăță selectatele",

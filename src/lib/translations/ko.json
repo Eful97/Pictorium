@@ -576,6 +576,8 @@
   "ui.qbsStrip": "스트립",
   "ui.qbsArtwork": "Artwork",
   "ui.qbsNaked": "알약 없음",
+  "ui.qbsGerarchia": "계층",
+  "ui.qbsFiletto": "라인",
   "ui.selectedCount": "{count}개 선택",
   "ui.bsDefault": "기본값",
   "ui.cleanSelected": "클린 선택",

@@ -56,7 +56,7 @@ export const QUALITY_STYLE_GROUPS: readonly StyleGroup[] = [
   { id: "textPill", labelKey: "ui.styleGroupTextPill", members: ["standard", "outline", "strip"] },
   { id: "icons", labelKey: "ui.styleGroupIcons", members: ["color", "premium", "mono", "artwork"] },
   { id: "plates", labelKey: "ui.styleGroupPlates", members: ["nova", "cinema", "gradient", "knockout"] },
-  { id: "bare", labelKey: "ui.styleGroupBare", members: ["naked", "editoriale"] },
+  { id: "bare", labelKey: "ui.styleGroupBare", members: ["naked", "editoriale", "gerarchia", "filetto"] },
   NOTCH_GROUP,
 ]
 

@@ -567,6 +567,8 @@
   "ui.qbsStrip": "Leiste",
   "ui.qbsArtwork": "Artwork",
   "ui.qbsNaked": "Ohne Pille",
+  "ui.qbsGerarchia": "Hierarchie",
+  "ui.qbsFiletto": "Linie",
   "ui.selectedCount": "{count} ausgewählt",
   "ui.bsDefault": "Standard",
   "ui.cleanSelected": "Sauber ausgewählt",

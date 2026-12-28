@@ -576,6 +576,8 @@
   "ui.qbsStrip": "Faixa",
   "ui.qbsArtwork": "Artwork",
   "ui.qbsNaked": "Sem pílula",
+  "ui.qbsGerarchia": "Hierarquia",
+  "ui.qbsFiletto": "Filete",
   "ui.selectedCount": "{count} selecionados",
   "ui.bsDefault": "Padrão",
   "ui.cleanSelected": "Limpo selecionado",

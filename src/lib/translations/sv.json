@@ -576,6 +576,8 @@
   "ui.qbsStrip": "Remsa",
   "ui.qbsArtwork": "Artwork",
   "ui.qbsNaked": "Utan piller",
+  "ui.qbsGerarchia": "Hierarki",
+  "ui.qbsFiletto": "Linje",
   "ui.selectedCount": "{count} valda",
   "ui.bsDefault": "Standard",
   "ui.cleanSelected": "Rensa valda",

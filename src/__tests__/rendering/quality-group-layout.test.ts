@@ -30,6 +30,8 @@ describe("quality group layout — stacked (historic default)", () => {
     for (const style of QUALITY_BADGE_STYLES) {
       // Il notch è UN unico bitmap senza item per-item (nessuna colonna).
       if (notchMaterialOf(style)) continue
+      // Gerarchia/filetto have their own fixed rows (quality-list-style.test.ts).
+      if (style === "gerarchia" || style === "filetto") continue
       const absent = await render(style)
       const explicit = await render(style, "stacked")
       expect(absent, style).not.toBeNull()
@@ -59,6 +61,8 @@ describe("quality group layout — row (horizontal, max 3 per line)", () => {
       // A notch is a tongue attached to the poster edge: `row` degrades to the
       // historic single column for rendering only (saved values are untouched).
       if (notchMaterialOf(style)) continue
+      // Gerarchia/filetto have their own fixed rows (quality-list-style.test.ts).
+      if (style === "gerarchia" || style === "filetto") continue
       const stacked = await render(style, "stacked", ["dv", "imax", "hdr"])
       const row = await render(style, "row", ["dv", "imax", "hdr"])
       expect(stacked, style).not.toBeNull()

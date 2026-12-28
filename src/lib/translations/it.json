@@ -590,6 +590,8 @@
   "ui.qbsStrip": "Striscia",
   "ui.qbsArtwork": "Artwork",
   "ui.qbsNaked": "Senza pill",
+  "ui.qbsGerarchia": "Gerarchia",
+  "ui.qbsFiletto": "Filetto",
   "ui.selectedCount": "{count} selezionati",
   "ui.bsDefault": "Predefinito",
   "ui.cleanSelected": "selezionato",

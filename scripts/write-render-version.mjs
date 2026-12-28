@@ -53,6 +53,7 @@ const RENDER_FILES = [
   "src/lib/badge-svg-shared.ts",
   "src/lib/badge-svg/age-artwork.ts",
   "src/lib/badge-svg/age-emphasis.ts",
+  "src/lib/badge-svg/quality-list.ts",
   "src/lib/scene-layout.ts",
   "src/lib/seasonal-scene-art.ts",
   "src/lib/poster-scene-compose.ts",

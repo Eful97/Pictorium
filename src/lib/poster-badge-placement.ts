@@ -300,7 +300,7 @@ export function resolveBadgePlacement({
   // niente). La chiave usa l'EFFETTIVA (gated dal legacy toggle): con bq=0 il
   // tier nascosto non entra nella chiave (stesso bitmap dell'age-only senza tier).
   const qualityBadgeKey = hasQualityGroup
-    ? badgeCacheKey("quality", effectiveQuality ?? "noquality", CW, effQualityTopLight, badgeFont, qualityBadgeScale, effQualityBadgeStyle ?? "standard", qualityIconPath ?? "std", formatsKey, ageText !== "" ? `${ageText}:${effAgeBadgeStyle}` : "noage", qualityItemKey, effQualityGroupLayout === "row" ? "row" : undefined, groupNotch ? notchEdge : undefined, qualFrame && !groupNotch ? `fr${qualFrame.w}x${qualFrame.h}` : undefined, effQualityBadgeStyle === "knockout" || effQualityBadgeStyle === "color" || effQualityBadgeStyle === "premium" ? `side-${qualityGroupSide}` : undefined)
+    ? badgeCacheKey("quality", effectiveQuality ?? "noquality", CW, effQualityTopLight, badgeFont, qualityBadgeScale, effQualityBadgeStyle ?? "standard", qualityIconPath ?? "std", formatsKey, ageText !== "" ? `${ageText}:${effAgeBadgeStyle}` : "noage", qualityItemKey, effQualityGroupLayout === "row" ? "row" : undefined, groupNotch ? notchEdge : undefined, qualFrame && !groupNotch ? `fr${qualFrame.w}x${qualFrame.h}` : undefined, effQualityBadgeStyle === "knockout" || effQualityBadgeStyle === "color" || effQualityBadgeStyle === "premium" || effQualityBadgeStyle === "gerarchia" || effQualityBadgeStyle === "filetto" ? `side-${qualityGroupSide}` : undefined)
     : null
   const preStyle = input.preEffects?.style ?? "nastro"
   const comingSoonKey = showComingSoon
