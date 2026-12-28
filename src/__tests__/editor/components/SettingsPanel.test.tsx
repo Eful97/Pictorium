@@ -128,6 +128,8 @@ describe("SettingsPanel navigation", () => {
     fireEvent.click(screen.getByTestId("settings-section-general"))
     fireEvent.click(await screen.findByTestId("settings-page-space"))
     expect(await screen.findByRole("button", { name: "ui.userSpaceCreate" })).toBeInTheDocument()
+    // The keys live in the space: no instance keys page.
+    expect(screen.queryByTestId("settings-page-keys")).toBeNull()
     resetGuestGuardForTests()
   })
 
