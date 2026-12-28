@@ -511,10 +511,9 @@ describe("CataloghiView streaming integration", () => {
       streamingSelections: [{ service: "netflix", country: "IT" }],
       mdblistAnimeList: [],
     })
-    expect(await screen.findByText("ui.streamCuratedTitle")).toBeTruthy()
     expect(await screen.findByAltText("Film Uno")).toBeTruthy()
-    // Legacy platform section is neither rendered nor loaded.
-    expect(screen.queryByText("ui.streamingPlatforms")).toBeNull()
+    // Legacy platform rows are neither rendered nor loaded.
+    expect(screen.queryByRole("article", { name: "🔴 Netflix" })).toBeNull()
     for (const call of mockedUserFetch.mock.calls) {
       expect(String(call[0])).not.toContain("/api/tmdb/trending")
     }
@@ -523,7 +522,7 @@ describe("CataloghiView streaming integration", () => {
     }
   })
 
-  it("legacy mode keeps the historical platforms byte-identical (no curated section)", async () => {
+  it("legacy mode keeps the historical platform rows", () => {
     renderWithCtx(<CataloghiView />, {
       tmdbKey: "k",
       streamingSelections: undefined,
@@ -531,8 +530,8 @@ describe("CataloghiView streaming integration", () => {
       streamingCharts: {},
       trending: [],
     })
-    expect(screen.queryByText("ui.streamCuratedTitle")).toBeNull()
-    expect(screen.getByText("ui.streamingPlatforms")).toBeTruthy()
+    expect(screen.getByRole("article", { name: "🔴 Netflix" })).toBeTruthy()
+    expect(screen.queryByText("ui.streamDialogSub")).toBeNull()
   })
 
   it("genuine-new spaces (anime disabled) show no anime rows; enabled anime still renders", async () => {
@@ -543,7 +542,7 @@ describe("CataloghiView streaming integration", () => {
       disabledCatalogIds: ["pictorium-anime-movies", "pictorium-anime"],
       mdblistAnimeList: [animeItem],
     })
-    expect(screen.queryByText("ui.trendingAnime")).toBeNull()
+    expect(screen.queryByRole("article", { name: "⛩️ ui.trendingAnime" })).toBeNull()
     unmount()
     renderWithCtx(<CataloghiView />, {
       tmdbKey: "k",
@@ -551,52 +550,20 @@ describe("CataloghiView streaming integration", () => {
       disabledCatalogIds: [],
       mdblistAnimeList: [animeItem],
     })
-    expect(await screen.findByText("ui.trendingAnime")).toBeTruthy()
+    expect(await screen.findByRole("article", { name: "⛩️ ui.trendingAnime" })).toBeTruthy()
   })
 
-  it("general JW boxes wear the JW logo per slot (icon-only footers, no wordmark text)", async () => {
+  it("the general JW row wears the JW logo per slot (icon only)", async () => {
     const trendingItems = [
       { id: 1, media_type: "movie" as const, title: "T", poster_path: "/t.jpg", rank: 1 },
       { id: 2, media_type: "tv" as const, title: "S", poster_path: "/s.jpg", rank: 2 },
     ]
-    const { unmount } = renderWithCtx(<CataloghiView />, {
-      tmdbKey: "k",
-      trending: trendingItems,
-      rankingSourceMovie: "",
-      rankingSourceSeries: "",
-    })
-    expect(await screen.findByText(/ui\.justwatchTop20/)).toBeTruthy()
-    // One SVG-only icon per box footer (Film + Serie), never a text pill.
-    expect(document.querySelectorAll('img[src="/catalogs/JW_Logo_color.svg"]')).toHaveLength(2)
+    renderWithCtx(<CataloghiView />, { tmdbKey: "k", trending: trendingItems, rankingSourceMovie: "", rankingSourceSeries: "" })
+    const row = await screen.findByRole("article", { name: "🇮🇹 Top 20 Italia" })
+    const logos = () => row.querySelectorAll('img[src="/catalogs/JW_Logo_color.svg"]')
+    expect(logos()).toHaveLength(2)
     expect(screen.queryByText("ui.streamSourceJw")).toBeNull()
-    // Factory slots are toggle-only (explicit user decision: rankings can
-    // be disabled but never deleted): no per-box trash anywhere. Toggle
-    // lives in the manager (Power); the factory reset restores defaults.
     expect(screen.queryByRole("button", { name: "ui.deleteCatalog" })).toBeNull()
-    unmount()
-    // Custom ranking override on the movies slot only: the movies box loses
-    // the JW mark (never false-brand custom), the actual JW series slot keeps
-    // its own icon — still with no trash on either box.
-    renderWithCtx(<CataloghiView />, {
-      tmdbKey: "k",
-      trending: trendingItems,
-      customCatalogs: [{ id: "c1", name: "Mine", type: "movie", url: "https://lists.example.com/x" }],
-      rankingSourceMovie: "c1",
-      rankingSourceSeries: "",
-    })
-    const headings = await screen.findAllByText(/ui\.rankingSourceTitle/)
-    expect(
-      headings.some(
-        (el) => el.closest("h2") !== null && (el.textContent ?? "").includes("🇮🇹"),
-      ),
-    ).toBe(true)
-    expect(document.querySelectorAll('img[src="/catalogs/JW_Logo_color.svg"]')).toHaveLength(1)
-    // Still no trash on either JW box (the custom list keeps its own).
-    for (const icon of Array.from(document.querySelectorAll('img[src="/catalogs/JW_Logo_color.svg"]'))) {
-      const card = icon.closest(".simkl-list-card")
-      if (!(card instanceof HTMLElement)) throw new Error("JW card not found")
-      expect(within(card).queryByRole("button", { name: "ui.deleteCatalog" })).toBeNull()
-    }
   })
 
   it("JW boxes carry per-slot publication stamps (unknown slots stay honest)", async () => {
@@ -611,7 +578,7 @@ describe("CataloghiView streaming integration", () => {
       rankingSourceSeries: "",
       trendingUpdatedAt: { movie: 1761331200000, series: null },
     })
-    await screen.findByText(/ui\.justwatchTop20/)
+    await screen.findByRole("article", { name: "🇮🇹 Top 20 Italia" })
     // Movies slot: exact served instant in an accessible <time>.
     const iso = new Date(1761331200000).toISOString()
     const timeEl = document.querySelector(`time[datetime="${iso}"]`)
@@ -633,7 +600,7 @@ describe("CataloghiView streaming integration", () => {
       disabledCatalogIds: [],
       animeUpdatedAt: { movie: 1761331200000, series: null },
     })
-    await screen.findByText(/ui\.trendingAnime/)
+    await screen.findByRole("article", { name: "⛩️ ui.trendingAnime" })
     const iso = new Date(1761331200000).toISOString()
     expect(document.querySelector(`time[datetime="${iso}"]`)).not.toBeNull()
     expect(screen.getByText("ui.publicationUnknown")).toBeTruthy()
@@ -658,7 +625,7 @@ describe("CataloghiView streaming integration", () => {
       customCatalogs: [{ id: "c1", name: "Mine", type: "movie", url: "https://lists.example.com/x" }],
     })
     const tile = await screen.findByAltText("C Film")
-    const card = tile.closest(".simkl-list-card")
+    const card = tile.closest("article")
     expect(card).not.toBeNull()
     expect(within(card as HTMLElement).getByText("ui.publicationUnknown")).toBeTruthy()
     expect((card as HTMLElement).querySelector("time")).toBeNull()
@@ -728,61 +695,37 @@ describe("CataloghiView curated pairing (Film LEFT + Serie RIGHT, mixed fullwidt
     })
   }
 
-  it("pairs matching descriptors side by side with per-section actual source + per-section remove", async () => {
+  it("joins matching descriptors in one row, each slot with its actual source", async () => {
     mockPairBrowse()
-    const onRemove = vi.fn()
     const navigateToPoster = vi.fn()
     renderWithCtx(<CataloghiView />, {
       tmdbKey: "k",
       streamingSelections: [{ service: "netflix", country: "IT" }],
       mdblistAnimeList: [],
       trending: [],
-      removeStreamingSelection: onRemove,
       navigateToPoster,
     })
     const film = await screen.findByAltText("Film Uno")
-    const serie = await screen.findByAltText("Serie Uno")
-    // Same pair grid (desktop 2-col, stacked mobile), Film before Serie.
-    const grid = film.closest(".grid")
-    expect(grid).not.toBeNull()
-    expect(grid!.className).toContain("lg:grid-cols-2")
-    expect(grid).toBe(serie.closest(".grid"))
-    expect(grid!.compareDocumentPosition(serie) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    const row = film.closest("article")!
     // Each section keeps its OWN winning source (FP vs JW may differ).
-    expect(grid!.querySelector('img[src="/catalogs/idB7ODvhZ1_logos.svg"]')).not.toBeNull()
-    expect(grid!.querySelector('img[src="/catalogs/JW_Logo_color.svg"]')).not.toBeNull()
-    // Per-section trash removes only that section (sibling stays).
-    const trashes = screen.getAllByRole("button", { name: "ui.deleteCatalog" })
-    expect(trashes).toHaveLength(2)
-    fireEvent.click(trashes[0])
-    expect(onRemove).toHaveBeenCalledWith("netflix", "IT", "auto", null, "movies")
-    fireEvent.click(trashes[1])
-    expect(onRemove).toHaveBeenCalledWith("netflix", "IT", "auto", null, "series")
+    expect(row.querySelector('img[src="/catalogs/idB7ODvhZ1_logos.svg"]')).not.toBeNull()
+    expect(within(row).getByAltText("Serie Uno")).toBeTruthy()
+    expect(row.querySelector('img[src="/catalogs/JW_Logo_color.svg"]')).not.toBeNull()
   })
 
-  it("card body opens the list grid (real media types); trash never opens; poster opens the editor", async () => {
+  it("counter opens the list grid; poster opens the editor with the list context", async () => {
     mockPairBrowse()
-    const onRemove = vi.fn()
     const navigateToPoster = vi.fn()
     renderWithCtx(<CataloghiView />, {
       tmdbKey: "k",
       streamingSelections: [{ service: "netflix", country: "IT" }],
       mdblistAnimeList: [],
       trending: [],
-      removeStreamingSelection: onRemove,
       navigateToPoster,
     })
     await screen.findByAltText("Film Uno")
-    // Trash removes without opening the grid.
-    fireEvent.click(screen.getAllByRole("button", { name: "ui.deleteCatalog" })[0])
-    expect(onRemove).toHaveBeenCalledTimes(1)
-    expect(document.querySelector("#catalog-grid-title")).toBeNull()
-    // Card body (counter) opens the grid with the pinned rows.
     fireEvent.click(screen.getAllByText("1 ui.itemOne")[0])
     expect(await screen.findByRole("dialog")).toBeTruthy()
-    expect(document.querySelector("#catalog-grid-title")).not.toBeNull()
-    // Poster tile opens the editor with the row media type + list context.
-    // (The open grid duplicates the tile: index 0 is the card tile.)
     fireEvent.click(screen.getAllByAltText("Film Uno")[0])
     expect(navigateToPoster).toHaveBeenCalledWith(
       expect.objectContaining({ id: 11, media_type: "movie" }),
@@ -873,28 +816,18 @@ describe("CataloghiView curated pairing (Film LEFT + Serie RIGHT, mixed fullwidt
       }
       return new Response(JSON.stringify({}))
     })
-    const onRemove = vi.fn()
     renderWithCtx(<CataloghiView />, {
       tmdbKey: "k",
       streamingSelections: [{ service: "paramount", country: "italy", sections: ["movies", "series", "all"] }],
       mdblistAnimeList: [],
       trending: [],
-      removeStreamingSelection: onRemove,
     })
-    // All three siblings render: the split pair side by side + the mixed
-    // fullwidth card. The mixed list must NEVER swallow Film/Serie.
-    await screen.findByAltText("P Film")
-    await screen.findByAltText("P Serie")
-    await screen.findByAltText("P Misto")
-    expect(document.querySelectorAll(".simkl-list-card")).toHaveLength(3)
-    // Removing the mixed list narrows the entry (both splits stay); removing
-    // one split keeps the mixed card and the other split (narrow, never wipe).
-    const trashes = screen.getAllByRole("button", { name: "ui.deleteCatalog" })
-    expect(trashes).toHaveLength(3)
-    fireEvent.click(trashes[2])
-    expect(onRemove).toHaveBeenCalledWith("paramount", "IT", "auto", null, "all")
-    fireEvent.click(trashes[0])
-    expect(onRemove).toHaveBeenCalledWith("paramount", "IT", "auto", null, "movies")
+    // Film e Serie su una riga, la mista sulla sua: non inghiotte le altre.
+    const film = await screen.findByAltText("P Film")
+    const misto = await screen.findByAltText("P Misto")
+    expect(misto.closest("article")).not.toBe(film.closest("article"))
+    const row = film.closest("article")!
+    expect(await within(row).findByAltText("P Serie")).toBeTruthy()
   })
 
   it("Rai IT base Film + variant-it Serie pair side by side (complementary singles)", async () => {
@@ -920,7 +853,6 @@ describe("CataloghiView curated pairing (Film LEFT + Serie RIGHT, mixed fullwidt
       }
       return new Response(JSON.stringify({}))
     })
-    const onRemove = vi.fn()
     renderWithCtx(<CataloghiView />, {
       tmdbKey: "k",
       streamingSelections: [
@@ -930,29 +862,15 @@ describe("CataloghiView curated pairing (Film LEFT + Serie RIGHT, mixed fullwidt
       ],
       mdblistAnimeList: [],
       trending: [],
-      removeStreamingSelection: onRemove,
     })
     const film = await screen.findByAltText("Rai Film")
-    await screen.findByAltText("Rai Serie")
     await screen.findByAltText("Rai Misto")
-    // One Film LEFT / Serie RIGHT pair row (same grid) + the mixed fullwidth row.
-    const pairGrid = film.closest(".grid")
-    expect(pairGrid).not.toBeNull()
-    expect(pairGrid!.className).toContain("lg:grid-cols-2")
-    expect(document.querySelectorAll(".simkl-list-card")).toHaveLength(3)
-    // Distinct ids/policy preserved per card: variant pill only on the variant card.
-    expect(screen.getByText("Italian")).toBeTruthy()
-    // Deleting the variant series leaves the base Film and the mixed list,
-    // with the exact variant identity (never the base policy).
-    const seriesTile = screen.getByAltText("Rai Serie")
-    const seriesCard = seriesTile.closest(".simkl-list-card")
-    if (!(seriesCard instanceof HTMLElement)) throw new Error("Rai series card not found")
-    fireEvent.click(within(seriesCard).getByRole("button", { name: "ui.deleteCatalog" }))
-    expect(onRemove).toHaveBeenCalledTimes(1)
-    expect(onRemove).toHaveBeenCalledWith("rai", "IT", "auto", "it", "series")
+    expect(screen.getAllByRole("article").filter((a) => /Rai/i.test(a.getAttribute("aria-label") ?? ""))).toHaveLength(2)
+    const row = film.closest("article")!
+    expect(await within(row).findByAltText("Rai Serie")).toBeTruthy()
   })
 
-  it("mixed 'all' renders fullwidth (never faked Film/Serie) with mixed media types preserved", async () => {
+  it("mixed 'all' has its own row (never faked Film/Serie) with mixed media types preserved", async () => {
     mockedUserFetch.mockImplementation(async (url: unknown) => {
       const s = String(url)
       if (s.includes("catalog=pictorium-stream2-crave--canada--all--auto")) {
@@ -973,10 +891,8 @@ describe("CataloghiView curated pairing (Film LEFT + Serie RIGHT, mixed fullwidt
     })
     const film = await screen.findByAltText("Misto Film")
     await screen.findByAltText("Misto Serie")
-    const grid = film.closest(".grid")
-    expect(grid).not.toBeNull()
-    expect(grid!.className).toContain("grid-cols-1")
-    expect(grid!.className).not.toContain("lg:grid-cols-2")
+    // Una mista non ha il selettore Film/Serie.
+    expect(within(film.closest("article")!).queryByRole("region")).toBeNull()
     // Grid keeps both media types; the tv tile opens the editor as tv.
     fireEvent.click(screen.getByText("2 ui.itemMany"))
     expect(await screen.findByRole("dialog")).toBeTruthy()
@@ -989,91 +905,5 @@ describe("CataloghiView curated pairing (Film LEFT + Serie RIGHT, mixed fullwidt
     )
   })
 
-  it("single (unpaired) lists span the full section width; pairs stay capped", async () => {
-    const singleBrowse = (id: string, service: string, section: "movies" | "series" | "all", title: string, tmdbId: number, mediaType: "movie" | "tv") =>
-      browseResponse(id, service, "italy", section, "flixpatrol", [
-        { tmdbId, mediaType, title, rank: 1, posterPath: "/s.jpg", year: 2024 },
-      ])
-    mockedUserFetch.mockImplementation(async (url: unknown) => {
-      const s = String(url)
-      // Movies-only paramount/italy is a legacy-curated entry (sections are
-      // movies/series only): the derived id is the legacy byte-identical one.
-      if (s.includes("catalog=pictorium-stream-paramount-it-movies")) {
-        return singleBrowse("pictorium-stream-paramount-it-movies", "paramount", "movies", "P Film", 41, "movie")
-      }
-      if (s.includes("catalog=pictorium-stream2-crave--canada--all--auto")) {
-        return browseResponse("pictorium-stream2-crave--canada--all--auto", "crave", "canada", "all", "flixpatrol", [
-          { tmdbId: 43, mediaType: "movie", title: "P Misto", rank: 3, posterPath: "/g.jpg", year: 2022 },
-        ])
-      }
-      if (s.includes("catalog=pictorium-stream-netflix-it-movies")) {
-        return singleBrowse("pictorium-stream-netflix-it-movies", "netflix", "movies", "Film Uno", 11, "movie")
-      }
-      if (s.includes("catalog=pictorium-stream-netflix-it-series")) {
-        return singleBrowse("pictorium-stream-netflix-it-series", "netflix", "series", "Serie Uno", 12, "tv")
-      }
-      return new Response(JSON.stringify({}))
-    })
 
-    // Movie-only single: full-width block, fluid fill WITHOUT the 980px cap.
-    const solo = renderWithCtx(<CataloghiView />, {
-      tmdbKey: "k",
-      streamingSelections: [{ service: "paramount", country: "italy", sections: ["movies"] }],
-      mdblistAnimeList: [],
-      trending: [],
-    })
-    const film = await screen.findByAltText("P Film")
-    const soloCard = film.closest(".simkl-list-card")
-    expect(soloCard).not.toBeNull()
-    expect(soloCard!.className).toContain("simkl-list-card--fill")
-    expect(soloCard!.className).toContain("simkl-list-card--single-full")
-    const soloGrid = film.closest(".grid")
-    expect(soloGrid).not.toBeNull()
-    expect(soloGrid!.className).toContain("grid-cols-1")
-    expect(soloGrid!.className).not.toContain("lg:grid-cols-2")
-    expect(soloGrid!.className).toContain("min-w-0")
-    solo.unmount()
-
-    // Mixed-only single: same full-width treatment (never a faked split).
-    renderWithCtx(<CataloghiView />, {
-      tmdbKey: "k",
-      streamingSelections: [{ service: "crave", country: "canada", sections: ["all"] }],
-      mdblistAnimeList: [],
-      trending: [],
-    })
-    const misto = await screen.findByAltText("P Misto")
-    const mixedCard = misto.closest(".simkl-list-card")
-    expect(mixedCard).not.toBeNull()
-    expect(mixedCard!.className).toContain("simkl-list-card--fill")
-    expect(mixedCard!.className).toContain("simkl-list-card--single-full")
-  })
-
-  it("paired Film+Serie cards keep the capped fill (no single-full bleed)", async () => {
-    mockedUserFetch.mockImplementation(async (url: unknown) => {
-      const s = String(url)
-      if (s.includes("catalog=pictorium-stream-netflix-it-movies")) {
-        return browseResponse("pictorium-stream-netflix-it-movies", "netflix", "italy", "movies", "flixpatrol", [
-          { tmdbId: 11, mediaType: "movie", title: "Film Uno", rank: 1, posterPath: "/a.jpg", year: 2024 },
-        ])
-      }
-      if (s.includes("catalog=pictorium-stream-netflix-it-series")) {
-        return browseResponse("pictorium-stream-netflix-it-series", "netflix", "italy", "series", "justwatch", [
-          { tmdbId: 22, mediaType: "tv", title: "Serie Uno", rank: 2, posterPath: "/b.jpg", year: 2023 },
-        ])
-      }
-      return new Response(JSON.stringify({}))
-    })
-    renderWithCtx(<CataloghiView />, {
-      tmdbKey: "k",
-      streamingSelections: [{ service: "netflix", country: "IT" }],
-      mdblistAnimeList: [],
-      trending: [],
-    })
-    await screen.findByAltText("Film Uno")
-    await screen.findByAltText("Serie Uno")
-    for (const card of Array.from(document.querySelectorAll(".simkl-list-card"))) {
-      expect((card as HTMLElement).className).toContain("simkl-list-card--fill")
-      expect((card as HTMLElement).className).not.toContain("simkl-list-card--single-full")
-    }
-  })
 })

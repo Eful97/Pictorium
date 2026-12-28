@@ -501,12 +501,13 @@ incluso, base + variant chart, `all`/mixed per le overall). Additiva: le entry l
 per le serie (cache sorgente 12 ore, 60 s sui vuoti). Funziona sia con chiave MDBList sia con endpoint pubblico JSON di fallback.
 Risolve i dettagli TMDB e deduplica per `tmdbId`.
 
-**Anime sempre alla fine** (`partitionAnimeCatalogsLast` in `catalog-definitions.ts`,
-applicata DOPO filtri e ordinamento in manifest e manager; la pagina Cataloghi
-le rende strutturalmente ultime): SOLO i due id built-in canonici (+ alias
-legacy `posterium-*` normalizzati) — mai provider/servizi/nomi custom. I
-disabilitati restano esclusi (nessun resurrect), l'ordine relativo utente è
-preservato dentro e fuori il gruppo anime, nessun duplicato.
+**Anime in fondo, salvo spostamento dell'utente** (`partitionAnimeCatalogsLast(list, catalogOrder)`
+in `catalog-definitions.ts`, applicata DOPO filtri e ordinamento in manifest e pagina): SOLO i due id
+built-in canonici (+ alias legacy `posterium-*` normalizzati) — mai provider/servizi/nomi custom.
+Se l'utente sposta gli anime in Riordina, `catalogOrder` contiene `ANIME_FREE_ORDER_MARKER`
+(`pictorium-anime-free`, non è un id di catalogo) e valgono le posizioni salvate; riportati in coda, il
+marcatore sparisce. Chi salva l'ordine senza toccare gli anime lo conserva (`keepAnimeMarker`).
+I disabilitati restano esclusi, l'ordine relativo utente è preservato, nessun duplicato.
 
 ### Rating per-episodio delle thumbnail (`episode-ratings-provider.ts`)
 

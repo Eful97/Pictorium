@@ -262,8 +262,8 @@ export function SeasonalKeywordsSection({ staged = false, onStagedChange }: Seas
   }
 
   return (
-    <section aria-labelledby={titleId} className="px-5 pb-4 sm:px-4 space-y-3 shrink-0">
-      {/* The manager's disclosure button already shows this title */}
+    <section aria-labelledby={titleId} className="space-y-3">
+      {/* La finestra che lo ospita mostra già il titolo */}
       <h4 id={titleId} className="sr-only">{t("ui.seasonalKeywordsTitle")}</h4>
       <div className="flex items-start justify-between gap-4">
         <p className="text-[13px] leading-relaxed text-muted">{t("ui.seasonalKeywordsHint")}</p>

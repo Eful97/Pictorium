@@ -236,7 +236,7 @@ describe("settings exit-confirm guarded actions", () => {
     renderPanel({ setSettingsOpen: closeSpy })
     await makeDirty()
     openSettingsPage("catalogs")
-    fireEvent.click(screen.getByTestId("settings-open-catalog-manager"))
+    fireEvent.click(screen.getByTestId("settings-open-catalog-order"))
     expect(screen.getByTestId("settings-dirty-dialog")).toBeInTheDocument()
     expect(closeSpy).not.toHaveBeenCalled()
     // Action flavor: the primary button offers save-and-continue.
@@ -252,7 +252,7 @@ describe("settings exit-confirm guarded actions", () => {
     renderPanel({ setSettingsOpen: closeSpy })
     await makeDirty()
     openSettingsPage("catalogs")
-    fireEvent.click(screen.getByTestId("settings-open-catalog-manager"))
+    fireEvent.click(screen.getByTestId("settings-open-catalog-order"))
     putOk = false
     fireEvent.click(screen.getByTestId("settings-dirty-save"))
     await screen.findByTestId("settings-dirty-error")
@@ -270,7 +270,7 @@ describe("settings exit-confirm guarded actions", () => {
     renderPanel({ setSettingsOpen: closeSpy })
     await makeDirty()
     openSettingsPage("catalogs")
-    fireEvent.click(screen.getByTestId("settings-open-catalog-manager"))
+    fireEvent.click(screen.getByTestId("settings-open-catalog-order"))
     fireEvent.click(screen.getByTestId("settings-dirty-discard"))
     expect(puts).toHaveLength(0)
     expect(closeSpy).toHaveBeenCalledWith(false)

@@ -1,5 +1,6 @@
 "use client"
 
+import { requestCatalogReorder } from "@/components/catalogs/reorder-request"
 import { useState, useEffect, useRef, useCallback, useMemo, type ReactNode } from "react"
 import { toast } from "sonner"
 import { useT } from "@/lib/contexts/TranslationContext"
@@ -638,6 +639,7 @@ export function SettingsPanel({ setSettingsOpen, exportData, importData }: Props
   const dataPage = DATA_PAGES.find((p) => p === page)
   const openCatalogManager = () => requestAction(() => {
     doClose()
+    requestCatalogReorder()
     router.push("cataloghi")
   })
   const stageHideUnreleased = (v: boolean) => {
@@ -668,11 +670,11 @@ export function SettingsPanel({ setSettingsOpen, exportData, importData }: Props
         className={`space-y-3.5 text-xs ${page === "catalogs" ? "block animate-tab-fade-in" : "hidden"}`}
       >
           <Group>
-            <Row label={t("ui.priorityNames")} hint={t("ui.priorityNamesHint")}>
+            <Row label={t("ui.reorder")} hint={t("ui.reorderHint")}>
               <button
                 type="button"
-                data-testid="settings-open-catalog-manager"
-                aria-label={`${t("ui.settingsOpen")}: ${t("ui.priorityNames")}`}
+                data-testid="settings-open-catalog-order"
+                aria-label={`${t("ui.settingsOpen")}: ${t("ui.reorder")}`}
                 onClick={openCatalogManager}
                 className={SOFT_BUTTON}
               >

@@ -1,7 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest"
 import { act, renderHook, waitFor, fireEvent, screen, within } from "@testing-library/react"
 import { renderWithCtx } from "@/__tests__/test-utils"
-import { CatalogManagerModal } from "@/components/CatalogManagerModal"
 import { CataloghiView } from "@/components/CataloghiView"
 import { userFetch } from "@/lib/http"
 import { useCustomCatalogs } from "@/lib/useCustomCatalogs"
@@ -240,33 +239,14 @@ describe("useCustomCatalogs resetDefaultCatalogs", () => {
   })
 })
 
-describe("CatalogManagerModal default remove/reset", () => {
+describe("pagina Cataloghi: ripristino liste predefinite", () => {
   beforeEach(() => {
     vi.clearAllMocks()
     vi.spyOn(window, "scrollTo").mockImplementation(() => {})
     mockedUserFetch.mockResolvedValue(new Response(JSON.stringify({})))
   })
 
-  it("factory lists have no Remove (toggle-only): Power disables, reset recovers", () => {
-    const toggleBuiltinCatalog = vi.fn()
-    renderWithCtx(<CatalogManagerModal isOpen onClose={() => {}} />, {
-      disabledCatalogIds: [],
-      toggleBuiltinCatalog,
-    })
-    // Explicit user decision: rankings can be disabled but never deleted —
-    // no per-factory trash anywhere in the manager.
-    expect(screen.queryByLabelText("ui.removeDefaultList")).toBeNull()
-    expect(screen.queryByTitle("ui.removeDefaultList")).toBeNull()
-    // Power toggles the factory movie row off (stays manageable for re-enable).
-    const title = screen.getByText("🇮🇹 Top 20 Italia — Film")
-    const row = title.closest("div[draggable]")
-    if (!row) throw new Error("factory movie row not found")
-    const { getByTitle } = within(row as HTMLElement)
-    fireEvent.click(getByTitle("ui.disableStremio"))
-    expect(toggleBuiltinCatalog).toHaveBeenCalledTimes(1)
-    expect(toggleBuiltinCatalog).not.toHaveBeenCalledWith(DEFAULT_TOP20_SERIES_CATALOG_ID)
-    expect(toggleBuiltinCatalog).toHaveBeenCalledWith(DEFAULT_TOP20_MOVIE_CATALOG_ID)
-  })
+  const openMenu = () => fireEvent.click(screen.getByRole("button", { name: "ui.moreActions: ui.catalogsTitle" }))
 
   it("reset is hidden at factory, armed-confirms, then calls resetDefaultLists", () => {
     const reset = vi.fn().mockResolvedValue(undefined)
@@ -278,16 +258,14 @@ describe("CatalogManagerModal default remove/reset", () => {
       rankingSourceSeries: "",
       resetDefaultLists: reset,
     }
-    const first = renderWithCtx(<CatalogManagerModal isOpen onClose={() => {}} />, base)
+    const first = renderWithCtx(<CataloghiView />, base)
+    openMenu()
     expect(screen.queryByText("ui.restoreDefaults")).toBeNull()
     first.unmount()
 
-    renderWithCtx(<CatalogManagerModal isOpen onClose={() => {}} />, {
-      ...base,
-      disabledCatalogIds: [DEFAULT_TOP20_MOVIE_CATALOG_ID],
-    })
-    const btn = screen.getByText("ui.restoreDefaults")
-    fireEvent.click(btn)
+    renderWithCtx(<CataloghiView />, { ...base, disabledCatalogIds: [DEFAULT_TOP20_MOVIE_CATALOG_ID] })
+    openMenu()
+    fireEvent.click(screen.getByText("ui.restoreDefaults"))
     // First click only arms.
     expect(reset).not.toHaveBeenCalled()
     fireEvent.click(screen.getByText("ui.confirmRestoreDefaults"))
@@ -306,7 +284,7 @@ describe("CataloghiView per-default visibility", () => {
   })
 
   it("removed movies hides only the movies row, series stays", () => {
-    const { container } = renderWithCtx(<CataloghiView />, {
+    renderWithCtx(<CataloghiView />, {
       trending: [movieItem, seriesItem],
       disabledCatalogIds: [DEFAULT_TOP20_MOVIE_CATALOG_ID],
     })
@@ -314,55 +292,44 @@ describe("CataloghiView per-default visibility", () => {
     // labels reuse the row titles, so text queries would collide).
     expect(screen.queryByAltText("Film Uno")).toBeNull()
     expect(screen.getByAltText("Serie Uno")).toBeTruthy()
-    // The section heading survives with the remaining row.
-    const headings = Array.from(container.querySelectorAll("h2.section-heading"))
-    expect(headings.some((h) => h.textContent?.includes("ui.justwatchTop20"))).toBe(true)
+    // La riga resta, senza selettore.
+    expect(screen.getByRole("article", { name: "🇮🇹 Top 20 Italia — Serie TV" })).toBeTruthy()
   })
 
-  it("both removed hides the section but the manager entry stays reachable", () => {
-    const { container } = renderWithCtx(<CataloghiView />, {
+  it("both removed hides the rows but the page menu stays reachable", () => {
+    renderWithCtx(<CataloghiView />, {
       trending: [movieItem, seriesItem],
       disabledCatalogIds: [DEFAULT_TOP20_MOVIE_CATALOG_ID, DEFAULT_TOP20_SERIES_CATALOG_ID],
     })
     expect(screen.queryByAltText("Film Uno")).toBeNull()
     expect(screen.queryByAltText("Serie Uno")).toBeNull()
-    const headings = Array.from(container.querySelectorAll("h2.section-heading"))
-    expect(
-      headings.some(
-        (h) =>
-          h.textContent?.includes("ui.justwatchTop20") ||
-          h.textContent?.includes("ui.rankingSourceTitle"),
-      ),
-    ).toBe(false)
-    expect(screen.getByText("ui.priorityNames")).toBeTruthy()
+    expect(screen.queryByRole("article", { name: /Top 20 Italia/ })).toBeNull()
+    fireEvent.click(screen.getByRole("button", { name: "ui.moreActions: ui.catalogsTitle" }))
+    expect(screen.getByRole("menuitem", { name: /ui.catalogEmojis|ui.refresh/ })).toBeTruthy()
   })
 
   it("custom-sourced slot never wears the JustWatch mark (sibling keeps its own)", () => {
-    const { container } = renderWithCtx(<CataloghiView />, {
+    renderWithCtx(<CataloghiView />, {
       trending: [movieItem, seriesItem],
       disabledCatalogIds: [],
       rankingSourceMovie: "cat_1",
       rankingSourceSeries: "",
       customCatalogs: [{ id: "cat_1", name: "Imported", type: "movie", url: "https://example.com/l" }],
     })
-    // Heading carries no brand at all (neutral title only).
-    expect(container.querySelector('h2.section-heading img[src*="JW_Logo"]')).toBeNull()
-    expect(screen.getByAltText("Film Uno")).toBeTruthy()
-    // Per-slot honesty: the custom movies box has no JW icon, the actual JW
-    // series box keeps its own.
-    expect(container.querySelectorAll('img[src*="JW_Logo"]')).toHaveLength(1)
+    const [row] = screen.getAllByRole("article", { name: "Imported" })
+    expect(within(row).getByRole("region", { name: "ui.movie" }).querySelector('img[src*="JW_Logo"]')).toBeNull()
+    expect(within(row).getByRole("region", { name: "ui.tvSeries" }).querySelectorAll('img[src*="JW_Logo"]')).toHaveLength(1)
   })
 
-  it("factory charts keep the JustWatch mark (one icon-only footer per box)", () => {
-    const { container } = renderWithCtx(<CataloghiView />, {
+  it("factory charts keep the JustWatch mark on both slots", () => {
+    renderWithCtx(<CataloghiView />, {
       trending: [movieItem, seriesItem],
       disabledCatalogIds: [],
       rankingSourceMovie: "",
       rankingSourceSeries: "",
     })
-    // No heading brand (neutral title); each box footer carries its own icon.
-    expect(container.querySelector('h2.section-heading img[src*="JW_Logo"]')).toBeNull()
-    expect(container.querySelectorAll('img[src*="JW_Logo"]')).toHaveLength(2)
+    const row = screen.getByRole("article", { name: "🇮🇹 Top 20 Italia" })
+    expect(row.querySelectorAll('img[src*="JW_Logo"]')).toHaveLength(2)
   })
 })
 

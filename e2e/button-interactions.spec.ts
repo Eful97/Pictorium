@@ -76,13 +76,10 @@ test.describe("Button interactions and immediate updates", () => {
     await cataloghiBtn.click()
     await expect(page.getByRole("heading", { name: "Cataloghi", exact: true })).toBeVisible()
 
-    // In Cataloghi: test "Priorità & Nomi" modal open & close
-    const managerBtn = page.getByRole("button", { name: /Priorità & Nomi/i })
-    await managerBtn.click()
-    await expect(page.getByText(/Priorità & Nomi Cataloghi Stremio/i)).toBeVisible()
-    const closeManagerBtn = page.getByRole("button", { name: "Chiudi" }).first()
-    await closeManagerBtn.click()
-    await expect(page.getByText(/Priorità & Nomi Cataloghi Stremio/i)).not.toBeVisible()
+    // In Cataloghi: "Riordina" opens and closes
+    await page.getByRole("button", { name: "Riordina", exact: true }).click()
+    await page.getByRole("button", { name: "Fatto", exact: true }).click()
+    await expect(page.getByRole("button", { name: "Riordina", exact: true })).toBeVisible()
 
     // In Cataloghi: test "Aggiungi Catalogo" modal open & close
     const addCatBtn = page.getByRole("button", { name: "Aggiungi Catalogo", exact: true })

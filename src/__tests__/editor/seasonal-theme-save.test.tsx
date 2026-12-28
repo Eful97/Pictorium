@@ -394,11 +394,11 @@ describe("settings catalogs entry (Settings -> Catalogs)", () => {
     )
     openSettingsPage("catalogs")
     expect(screen.getByText("ui.seasonalKeywordsTitle")).toBeTruthy()
-    expect(screen.getByTestId("settings-open-catalog-manager")).toBeTruthy()
+    expect(screen.getByTestId("settings-open-catalog-order")).toBeTruthy()
   })
 })
 
-describe("SeasonalKeywordsSection co-mount (Settings + CatalogManager)", () => {
+describe("SeasonalKeywordsSection co-mount (Settings + pagina Cataloghi)", () => {
   // Regression: fixed IDs collided when Settings and the catalog manager
   // mounted the section twice in the same DOM. Each instance now scopes its
   // title/input/hint IDs via useId; labels and hints stay correctly

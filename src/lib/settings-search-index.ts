@@ -62,7 +62,7 @@ export const SETTINGS_SEARCH_INDEX: ReadonlyArray<{ key: string; page: SettingsP
   { key: "ui.seasonalKeywordsTitle", page: "catalogs" },
   { key: "ui.seasonalHalloweenKeywords", page: "catalogs" },
   { key: "ui.seasonalChristmasKeywords", page: "catalogs" },
-  { key: "ui.priorityNames", page: "catalogs" },
+  { key: "ui.reorder", page: "catalogs" },
   { key: "ui.commonAppearance", page: "appearance" },
   { key: "ui.uiAccentDynamic", page: "appearance" },
   { key: "ui.userSpaceTitle", page: "space" },

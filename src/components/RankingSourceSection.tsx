@@ -1,7 +1,7 @@
 "use client"
 
 import { useState, useRef } from "react"
-import { Trophy, Info, Film, Tv, ChevronDown, Loader2, Check, AlertCircle } from "lucide-react"
+import { Info, ChevronDown, Loader2, Check, AlertCircle } from "lucide-react"
 import { usePSelector } from "@/lib/context"
 import { useT } from "@/lib/contexts/TranslationContext"
 import { usePosterEditor } from "@/lib/contexts/PosterEditorContext"
@@ -78,7 +78,6 @@ function SlotSelect({
 
   const activeCustom = options.find((c) => c.id === value)
   const activeStreaming = streamingOptions.find((o) => o.id === value)
-  const isCustom = Boolean(activeCustom) || Boolean(activeStreaming)
 
   let displayLabel: string
   if (activeCustom) {
@@ -138,41 +137,18 @@ function SlotSelect({
         type="button"
         disabled={disabled}
         onClick={() => setIsOpen((prev) => !prev)}
-        className={`group flex items-center gap-2 px-3 py-1.5 rounded-xl border text-xs font-medium transition duration-150 cursor-pointer select-none focus:outline-none focus:ring-1 focus:ring-white/30 ${
-          isIncompatible
-            ? "bg-amber-500/10 border-amber-500/40 text-amber-200 hover:border-amber-500/60 hover:bg-amber-500/15"
-            : isCustom
-              ? "bg-accent-orange/15 border-accent-orange/30 text-zinc-100 hover:border-accent-orange/50 hover:bg-accent-orange/20"
-              : "bg-white/[0.04] border-white/[0.08] text-zinc-300 hover:border-white/20 hover:bg-white/[0.08] hover:text-white"
-        } ${disabled ? "opacity-50 cursor-wait" : ""}`}
+        className={`group flex min-h-8 items-center gap-1.5 rounded-md text-sm cursor-pointer select-none focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-orange ${disabled ? "opacity-50 cursor-wait" : ""}`}
       >
-        <span
-          className="flex items-center justify-center w-5 h-5 rounded-lg bg-white/5 text-zinc-400 group-hover:text-zinc-200 transition-colors"
-          aria-hidden="true"
-        >
-          {mediaType === "movie" ? <Film className="w-3 h-3" /> : <Tv className="w-3 h-3" />}
-        </span>
-
-        <span className="font-medium text-zinc-300 group-hover:text-zinc-100 transition-colors">
-          {label}
-        </span>
-
-        <span className="h-3 w-px bg-white/10" aria-hidden="true" />
+        <span className="text-muted">{t(mediaType === "movie" ? "ui.movie" : "ui.tvSeries")}</span>
 
         <span
-          className={`truncate max-w-[130px] sm:max-w-[170px] ${
-            isIncompatible
-              ? "text-amber-300 font-semibold"
-              : isCustom
-                ? "text-accent-orange font-semibold"
-                : "text-zinc-400 group-hover:text-zinc-200"
+          className={`truncate max-w-[280px] border-b font-medium ${
+            isIncompatible ? "border-amber-400 text-amber-500" : "border-accent-orange text-foreground"
           }`}
         >
           {displayLabel}
           {isIncompatible && (
-            <span className="ml-1 text-[10px] text-amber-400 font-normal">
-              ({t("ui.rankingSourceIncompatibleBadge")})
-            </span>
+            <span className="ml-1 text-[10px] font-normal">({t("ui.rankingSourceIncompatibleBadge")})</span>
           )}
         </span>
 
@@ -353,19 +329,16 @@ function RankingInfoPopover({
     <details
       ref={detailsRef}
       onToggle={(e) => setOpen((e.target as HTMLDetailsElement).open)}
-      className={`relative ml-auto ${open ? "z-50" : "z-10"}`}
+      className={`relative ${open ? "z-50" : "z-10"}`}
     >
       <summary
         aria-label={t("ui.rankingSourceTitle")}
-        className="flex h-7 w-7 cursor-pointer list-none items-center justify-center rounded-xl bg-white/[0.04] border border-white/[0.08] text-zinc-400 transition hover:border-white/20 hover:bg-white/[0.08] hover:text-zinc-200 focus:outline-none focus:ring-1 focus:ring-white/30 [&::-webkit-details-marker]:hidden"
+        className="flex h-7 w-7 cursor-pointer list-none items-center justify-center rounded-full text-muted transition hover:text-foreground focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-orange [&::-webkit-details-marker]:hidden"
       >
         <Info className="h-3.5 w-3.5" />
       </summary>
-      <div className="absolute right-0 z-50 mt-2 w-72 sm:w-80 max-w-[calc(100vw-2rem)] rounded-2xl border border-white/10 bg-zinc-950/95 p-3.5 shadow-2xl backdrop-blur-2xl">
+      <div className="absolute right-0 sm:right-auto sm:left-0 z-50 mt-2 w-72 sm:w-80 max-w-[calc(100vw-2rem)] rounded-2xl border border-white/10 bg-zinc-950/95 p-3.5 shadow-2xl backdrop-blur-2xl">
         <div className="mb-2 flex items-center gap-2 border-b border-white/[0.08] pb-2">
-          <div className="flex h-5 w-5 items-center justify-center rounded-lg bg-white/10 text-zinc-200">
-            <Trophy className="h-3 w-3" />
-          </div>
           <span className="text-xs font-semibold text-zinc-200">
             Top 20 {regionFlag}
           </span>
@@ -391,7 +364,7 @@ function RankingInfoPopover({
 
 /**
  * Global Top 20 source pickers (movie/series), next to the imported catalogs.
- * Rendered as an unobtrusive, modern glass pill toolbar. The shown value is
+ * Rendered as a plain sentence above the list, no box. The shown value is
  * resolver-derived, so a deleted, disabled or type-incompatible custom always
  * displays JustWatch.
  */
@@ -455,20 +428,14 @@ export function RankingSourceSection({ regionCode }: { regionCode?: string } = {
   }
 
   return (
-    <section className="relative z-30 mb-8 rounded-2xl border border-white/[0.08] bg-gradient-to-r from-zinc-900/80 via-zinc-900/60 to-zinc-900/80 p-2 shadow-lg shadow-black/20 backdrop-blur-xl">
-      <div className="flex flex-wrap items-center gap-2 sm:gap-3">
-        {/* Title Badge */}
-        <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-white/[0.04] border border-white/[0.08] text-zinc-200 font-semibold text-xs tracking-tight shrink-0">
-          <Trophy className="h-3.5 w-3.5 shrink-0 text-accent-orange" />
-          <span>{t("ui.rankingSourceTitle")}</span>
-          {regionFlag && <span className="text-xs leading-none">{regionFlag}</span>}
-        </div>
-
-        {/* Separator on desktop */}
-        <div className="hidden sm:block h-4 w-px bg-white/10 shrink-0" aria-hidden="true" />
+    <section className="relative z-30 mb-5 flex flex-wrap items-center gap-x-4 gap-y-1">
+        <span className="flex items-center gap-1.5 text-sm text-muted">
+          {t("ui.rankingSourceTitle")}
+          {regionFlag && <span className="leading-none">{regionFlag}</span>}
+        </span>
 
         {/* Interactive Selectors */}
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="contents">
           <SlotSelect
             id="ranking-source-movies"
             label={`${t("ui.movie")} — Top 20`}
@@ -503,7 +470,6 @@ export function RankingSourceSection({ regionCode }: { regionCode?: string } = {
           movieOptionsCount={movieOptions.length + movieStreamingOptions.length}
           seriesOptionsCount={seriesOptions.length + seriesStreamingOptions.length}
         />
-      </div>
     </section>
   )
 }

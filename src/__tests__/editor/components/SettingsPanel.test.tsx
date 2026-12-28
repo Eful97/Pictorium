@@ -359,7 +359,7 @@ describe("SettingsPanel dirty-guard close paths", () => {
     renderPanel({ setSettingsOpen: closeSpy })
     await screen.findByTestId("ready-preset-apple")
     fireEvent.click(screen.getByTestId("ready-preset-apple"))
-    fireEvent.click(screen.getByTestId("settings-open-catalog-manager"))
+    fireEvent.click(screen.getByTestId("settings-open-catalog-order"))
     // Guarded: nothing ran yet.
     expect(closeSpy).not.toHaveBeenCalled()
     expect(screen.getByTestId("settings-dirty-dialog")).toBeInTheDocument()
@@ -367,7 +367,7 @@ describe("SettingsPanel dirty-guard close paths", () => {
     fireEvent.click(screen.getByTestId("settings-dirty-continue"))
     expect(closeSpy).not.toHaveBeenCalled()
     // Confirmed: close first, then the action.
-    fireEvent.click(screen.getByTestId("settings-open-catalog-manager"))
+    fireEvent.click(screen.getByTestId("settings-open-catalog-order"))
     fireEvent.click(screen.getByTestId("settings-dirty-discard"))
     expect(closeSpy).toHaveBeenCalledWith(false)
   })

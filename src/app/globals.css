@@ -770,7 +770,7 @@ input[type="range"]::-moz-range-thumb:active {
   .settings-shell * { transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
 }
 .settings-panel,
-.catalog-manager,
+.cataloghi-page,
 .preset-wizard {
   --color-accent: var(--color-accent-orange);
 }
@@ -1496,12 +1496,12 @@ select:focus-visible {
    la striscia scorre orizzontalmente dentro la card, niente overflow pagina. */
 .posters {
   position: relative;
-  height: 185px;
+  height: var(--rail-h, 185px);
   display: flex;
   align-items: flex-end;
   /* padding-left 40px: spazio per lo slide (-35px) dei fratelli a sinistra,
      così il primo poster non esce dal bordo della card durante l'hover. */
-  padding: 12px 14px 0 40px;
+  padding: var(--rail-pad, 12px 14px 0 40px);
   overflow-x: auto;
   -ms-overflow-style: none;
   scrollbar-width: none;
@@ -1511,8 +1511,8 @@ select:focus-visible {
 /* Ogni poster */
 .posters > *,
 .poster-placeholder {
-  width: 115px;
-  height: 170px;
+  width: var(--thumb-w, 115px);
+  height: var(--thumb-h, 170px);
   border-radius: 6px;
   box-shadow:
     -4px 6px 18px rgba(0, 0, 0, 0.45),
@@ -1549,15 +1549,15 @@ select:focus-visible {
    negativi i poster 7-10 finivano sotto il piano del contenitore e il mouse
    non li raggiungeva (hit-test sul container) → hover morto oltre il 5°. */
 .posters > *:nth-child(1) { margin-left: 0; z-index: 10; }
-.posters > *:nth-child(2) { margin-left: -25px; z-index: 9; }
-.posters > *:nth-child(3) { margin-left: -25px; z-index: 8; }
-.posters > *:nth-child(4) { margin-left: -25px; z-index: 7; }
-.posters > *:nth-child(5) { margin-left: -25px; z-index: 6; }
-.posters > *:nth-child(6) { margin-left: -25px; z-index: 5; }
-.posters > *:nth-child(7) { margin-left: -25px; z-index: 4; }
-.posters > *:nth-child(8) { margin-left: -25px; z-index: 3; }
-.posters > *:nth-child(9) { margin-left: -25px; z-index: 2; }
-.posters > *:nth-child(10) { margin-left: -25px; z-index: 1; }
+.posters > *:nth-child(2) { margin-left: var(--thumb-overlap, -25px); z-index: 9; }
+.posters > *:nth-child(3) { margin-left: var(--thumb-overlap, -25px); z-index: 8; }
+.posters > *:nth-child(4) { margin-left: var(--thumb-overlap, -25px); z-index: 7; }
+.posters > *:nth-child(5) { margin-left: var(--thumb-overlap, -25px); z-index: 6; }
+.posters > *:nth-child(6) { margin-left: var(--thumb-overlap, -25px); z-index: 5; }
+.posters > *:nth-child(7) { margin-left: var(--thumb-overlap, -25px); z-index: 4; }
+.posters > *:nth-child(8) { margin-left: var(--thumb-overlap, -25px); z-index: 3; }
+.posters > *:nth-child(9) { margin-left: var(--thumb-overlap, -25px); z-index: 2; }
+.posters > *:nth-child(10) { margin-left: var(--thumb-overlap, -25px); z-index: 1; }
 
 /* Hover stile RankRow: il poster sotto il mouse resta fermo, slittano via
    SOLO i fratelli a sinistra (-35px) — quelli a destra non si muovono.
@@ -1579,6 +1579,71 @@ select:focus-visible {
   .simkl-list-card:not(.simkl-list-card--single) .poster-placeholder { width: 146px; height: 216px; border-radius: 8px; }
   .simkl-list-card:not(.simkl-list-card--single) .posters > *:nth-child(n+2) { margin-left: -36px; }
 }
+/* Riga della pagina Cataloghi: stessa striscia, misure proprie. */
+.catalog-row {
+  --rail-h: 220px;
+  --rail-pad: 14px 14px 0 40px;
+  --thumb-w: 137px;
+  --thumb-h: 206px;
+  --thumb-overlap: -26px;
+  position: relative;
+  isolation: isolate;
+  border-radius: 18px;
+  border: 1px solid var(--color-border);
+  background: var(--color-surface);
+}
+/* Il menu aperto deve stare sopra le righe seguenti. */
+.catalog-row:has([role="menu"]) { z-index: 30; }
+@media (max-width: 759px) {
+  .row-menu:popover-open {
+    position: fixed;
+    inset: auto 0 0 0;
+    width: 100%;
+    max-width: none;
+    max-height: 75dvh;
+    margin: 0;
+    border-width: 1px 0 0;
+    border-radius: 18px 18px 0 0;
+    padding: 8px 8px calc(8px + env(safe-area-inset-bottom));
+  }
+  .row-menu::backdrop { background: rgb(0 0 0 / 55%); }
+}
+.catalog-row__clip {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  border-radius: inherit;
+  pointer-events: none;
+}
+.catalog-row__glow {
+  position: absolute;
+  inset: -40px;
+  z-index: -1;
+  background-position: center 30%;
+  background-size: cover;
+  filter: blur(44px) saturate(1.3);
+  opacity: 0.34;
+}
+[data-theme="light"] .catalog-row__glow { opacity: 0.2; }
+/* Solo in Riordina: spenta dove c'è il testo, poi sale fino al lato opposto. */
+.reorder-glow { mask-image: linear-gradient(to right, transparent 18%, rgb(0 0 0 / 35%) 50%, #000 92%); }
+[dir="rtl"] .reorder-glow { mask-image: linear-gradient(to left, transparent 18%, rgb(0 0 0 / 35%) 50%, #000 92%); }
+/* Telefono: niente riquadro né luce, striscia fino al bordo. */
+@media (max-width: 759px) {
+  .catalog-row {
+    --rail-h: 156px;
+    --rail-pad: 0 16px;
+    --thumb-w: 104px;
+    --thumb-h: 156px;
+    --thumb-overlap: -16px;
+    border: 0;
+    border-radius: 0;
+    background: none;
+  }
+  .catalog-row__clip { display: none; }
+}
+
 /* Info sotto */
 .info {
   padding: 16px 18px 18px;

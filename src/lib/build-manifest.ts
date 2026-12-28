@@ -261,7 +261,7 @@ export async function buildManifestResponse(req: NextRequest, user?: string | nu
   // Anime sempre alla fine: partizione stabile DOPO filtri e ordinamento
   // (mai resurrect: i disabilitati sono già usciti sopra). Vale solo per le
   // classificazioni built-in canoniche (+ alias legacy) — mai per nome.
-  catalogs = partitionAnimeCatalogsLast(catalogs)
+  catalogs = partitionAnimeCatalogsLast(catalogs, userConfig?.catalogOrder)
 
   const rawMode = req.nextUrl.searchParams.get("mode")
   const hubMode: "all" | "catalogs" | "search" = (rawMode === "search" || rawMode === "catalogs" || rawMode === "all")

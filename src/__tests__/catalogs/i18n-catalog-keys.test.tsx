@@ -33,9 +33,6 @@ const LOCALE_IDS = DICTIONARY_LANGS
 const KEYS = [
   "ui.publicationLabel",
   "ui.publicationUnknown",
-  "ui.bulkDelete",
-  "ui.bulkDeleteConfirm",
-  "ui.bulkDeleteProtected",
   "ui.confirmRestoreDefaults",
   "ui.restoreDefaults",
   "ui.streamAddCount",
@@ -68,15 +65,13 @@ const KEYS = [
 
 /** Placeholder names per key, exactly as the callers pass them. */
 const PARAMS: Record<string, string[]> = {
-  "ui.bulkDelete": ["count"],
-  "ui.bulkDeleteConfirm": ["count"],
   "ui.streamAddCount": ["count"],
   "ui.streamSelectedCount": ["count", "lists"],
 }
 
 describe("catalog/publication i18n keys exist natively in every locale", () => {
-  it("all 33 keys are present and non-empty in every dictionary (direct import, no fallback)", () => {
-    expect(KEYS).toHaveLength(33)
+  it("all 30 keys are present and non-empty in every dictionary (direct import, no fallback)", () => {
+    expect(KEYS).toHaveLength(30)
     for (const lang of LOCALE_IDS) {
       const dict = LOCALES[lang] as Record<string, unknown>
       for (const key of KEYS) {
@@ -137,10 +132,9 @@ describe("real t() lookup resolves native strings (no English fallback masking)"
   it("parameterized keys interpolate in every locale without leftover braces", () => {
     for (const lang of LOCALE_IDS) {
       const t = createT(lang)
-      expect(t("ui.bulkDelete", { count: 3 }), lang).toContain("3")
       expect(t("ui.streamSelectedCount", { count: 2, lists: 5 }), lang).toContain("2")
       expect(t("ui.streamSelectedCount", { count: 2, lists: 5 }), lang).toContain("5")
-      for (const key of ["ui.bulkDelete", "ui.bulkDeleteConfirm", "ui.streamAddCount", "ui.streamSelectedCount"]) {
+      for (const key of ["ui.streamAddCount", "ui.streamSelectedCount"]) {
         expect(t(key, { count: 2, lists: 5 }), `${lang}:${key}`).not.toMatch(/\{[a-zA-Z]+\}/)
       }
     }
