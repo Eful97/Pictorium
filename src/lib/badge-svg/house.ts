@@ -7,7 +7,7 @@ import { buildGiganteExtraSvg, buildGiganteGenreSvg, buildGiganteRankSvg, buildM
 import { GenreParts, buildGenreBarSvg, buildGenreCornersSvg, buildGenreStackedSvg, buildGenrePillSvg, buildGenreTextSvg, genreBadgeSvgDims } from "./genre-basic"
 import { buildGenreBorderedSvg, buildGenreGlassSvg, buildGenreGradientBorderSvg, buildGenreInkSvg, buildGenreTintSvg } from "./genre-styles"
 import { buildGenreSplitSvg, buildNotchSvg } from "./notch"
-import { badgeDropShadow, satinPillStops, PILL_STAR_INK, PILL_TEXT_INK } from "./primitives"
+import { satinPillStops, PILL_STAR_INK, PILL_TEXT_INK } from "./primitives"
 import { buildExtraBorderedSvg, buildExtraDefaultSvg, buildExtraGlassSvg, buildExtraPillSvg, buildRankingBorderedSvg, buildRankingCornerSvg, buildRankingDefaultSvg, buildRankingGlassSvg, buildRankingNumberSvg, buildRankingPillSvg, buildSplitChipSvg, buildTopGradientBorderSvg, buildTopTintSvg } from "./top-badges"
 
 /**
