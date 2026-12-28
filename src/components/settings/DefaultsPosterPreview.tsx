@@ -1108,7 +1108,7 @@ export function DefaultsPosterPreview({ suspended, previewShape, demoMedia, onDe
           {stageButton(<Maximize2 className="h-3.5 w-3.5" aria-hidden="true" />, t("ui.defaultsPreviewZoomOpen"), () => setZoomed(true))}
         </div>
       )}
-      <div className="flex shrink-0 items-center gap-2 md:empty:hidden">
+      <div data-stage-controls="" className="flex shrink-0 items-center gap-2 md:empty:hidden">
         {isThumbnail && (
           <div role="group" aria-label={t("ui.settingsThumbSeenIn")} className="flex min-w-0 flex-1 gap-1 rounded-xl bg-[#221f1b] p-1">
             {(["stremio", "nuvio"] as const).map((client) => (

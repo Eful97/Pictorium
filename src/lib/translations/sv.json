@@ -1517,6 +1517,8 @@
   "ui.settingsTouchPoster": "Tryck på en del av postern för att ändra den",
   "ui.settingsTouchThumbnail": "Tryck på en del av miniatyren för att ändra den",
   "ui.settingsThumbSeenIn": "Visas i",
+  "ui.previewShrink": "Förminska förhandsvisningen",
+  "ui.previewEnlarge": "Förstora förhandsvisningen",
   "ui.settingsChangeTitle": "Byt exempeltitel",
   "ui.settingsThumbLook": "Välj utseende",
   "ui.settingsThumbBlurred": "Suddig",

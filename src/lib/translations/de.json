@@ -1517,6 +1517,8 @@
   "ui.settingsTouchPoster": "Tippe auf einen Teil des Posters, um ihn zu ändern",
   "ui.settingsTouchThumbnail": "Tippe auf einen Teil der Miniatur, um ihn zu ändern",
   "ui.settingsThumbSeenIn": "Ansicht in",
+  "ui.previewShrink": "Vorschau verkleinern",
+  "ui.previewEnlarge": "Vorschau vergrößern",
   "ui.settingsChangeTitle": "Beispieltitel ändern",
   "ui.settingsThumbLook": "Aussehen wählen",
   "ui.settingsThumbBlurred": "Unscharf",

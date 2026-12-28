@@ -1517,6 +1517,8 @@
   "ui.settingsTouchPoster": "Değiştirmek için posterin bir bölümüne dokunun",
   "ui.settingsTouchThumbnail": "Değiştirmek için küçük resmin bir bölümüne dokunun",
   "ui.settingsThumbSeenIn": "Görünüm",
+  "ui.previewShrink": "Önizlemeyi küçült",
+  "ui.previewEnlarge": "Önizlemeyi büyüt",
   "ui.settingsChangeTitle": "Örnek başlığı değiştir",
   "ui.settingsThumbLook": "Görünümü seçin",
   "ui.settingsThumbBlurred": "Bulanık",

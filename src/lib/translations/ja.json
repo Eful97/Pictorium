@@ -1517,6 +1517,8 @@
   "ui.settingsTouchPoster": "ポスターの部分をタップして変更",
   "ui.settingsTouchThumbnail": "サムネイルの一部をタッチすると編集できます",
   "ui.settingsThumbSeenIn": "表示するアプリ",
+  "ui.previewShrink": "プレビューを小さくする",
+  "ui.previewEnlarge": "プレビューを大きくする",
   "ui.settingsChangeTitle": "見本の作品を変更",
   "ui.settingsThumbLook": "見た目を選ぶ",
   "ui.settingsThumbBlurred": "ぼかしあり",

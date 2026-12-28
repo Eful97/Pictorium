@@ -19,6 +19,7 @@ import { EpisodeGroupControls } from "@/components/EpisodeGroupControls"
 import { LayoutTool } from "./LayoutTool"
 import { PerTitlePresetChooser } from "@/components/PerTitlePresetChooser"
 import { PlotControls } from "@/components/PlotControls"
+import { PreviewSizeButton, usePreviewCompact } from "@/components/PreviewSizeButton"
 import { ConfirmDialog } from "@/components/ConfirmDialog"
 import { PosterPreview } from "@/components/PosterPreview"
 import { BadgeList, badgePartLabelKey, BadgePartPage, BadgePartSwitch } from "./BadgesTool"
@@ -128,6 +129,8 @@ export function EditorShell({
   const panelRef = useRef<HTMLElement>(null)
   useEffect(() => { panelRef.current?.scrollTo?.(0, 0) }, [tool, sub])
 
+  const [compact, toggleCompact] = usePreviewCompact()
+
   // The image alone, until the next change to the poster.
   const [originalFor, setOriginalFor] = useState<string | null>(null)
   const [confirmStartOver, setConfirmStartOver] = useState(false)
@@ -177,7 +180,7 @@ export function EditorShell({
   else page = <EpisodeGroupControls autoOpenThumbnailStudio={landing.autoOpenThumbnailStudio} onAutoOpenThumbnailStudio={() => landing.setAutoOpenThumbnailStudio(false)} />
 
   return createPortal(
-    <div className={`ed-shell ${arranging ? "is-arranging" : ""}`} data-testid="editor-shell">
+    <div className={`ed-shell ${arranging ? "is-arranging" : ""} ${compact ? "is-compact" : ""}`} data-testid="editor-shell">
       <header className="ed-top">
         <button type="button" className="ed-ghost ed-back" aria-label={t("ui.back")} title={t("ui.back")} onClick={exitEditor}>
           <ChevronLeft className="rtl:rotate-180" />
@@ -243,6 +246,7 @@ export function EditorShell({
           {glowPath && <img key={glowPath} src={glowSrc(glowPath)} alt="" />}
         </div>
         {arranging && <ArrangeBar value={arranging} onChange={setArranging} onClose={() => { setArranging(null); arrangeRef.current?.focus() }} />}
+        {!arranging && <PreviewSizeButton compact={compact} onToggle={toggleCompact} className="ed-size" />}
         <div className="ed-hold">
           <div className={`ed-poster ${isLandscape ? "is-landscape" : ""} ${saveFlash ? "editor-stage-save-flash" : ""}`}>
             <PosterPreview previewLoading={previewLoading} loadProgress={loadProgress} imageError={imageError} setImageError={setImageError} imgSrc={imgSrc} onRetry={retry} landscape={isLandscape} />
