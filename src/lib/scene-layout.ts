@@ -523,11 +523,67 @@ const ramp = (v: number, from: number, to: number) => Math.min(1, Math.max(0, (v
  * touch the transparent ground, then light coloured ones (gold, yellow, pale
  * blue) when that ground runs along most of their edges, taken together so one
  * word never mixes two inks. White letters inside a box and colours held by a
- * dark outline already read as they are.
+ * dark outline already read as they are, and so does a light plate (disc, box,
+ * rim) that carries its own lettering.
  */
 function inkForPaper(data: Buffer, w: number, h: number): void {
   inkShapes(data, w, h, false, (lum, chroma) => ramp(lum, 120, 160) * ramp(-chroma, -95, -55))
   inkShapes(data, w, h, true, (lum, chroma) => (chroma < 20 ? 0 : ramp(lum, 105, 130)))
+}
+
+/** Pixels within `radius` of transparency, where the ink found is an outline or a shadow. */
+function nearGround(data: Buffer, w: number, h: number, radius: number): Uint8Array {
+  const across = new Uint8Array(w * h)
+  const near = new Uint8Array(w * h)
+  // Two passes per axis: spread each marked pixel forwards, then backwards.
+  const spread = (out: Uint8Array, marked: (p: number) => boolean, lines: number, length: number, at: (line: number, i: number) => number) => {
+    for (let line = 0; line < lines; line++) {
+      for (let i = 0, last = -Infinity; i < length; i++) {
+        const p = at(line, i)
+        if (marked(p)) last = i
+        if (i - last <= radius) out[p] = 1
+      }
+      for (let i = length - 1, last = Infinity; i >= 0; i--) {
+        const p = at(line, i)
+        if (marked(p)) last = i
+        if (last - i <= radius) out[p] = 1
+      }
+    }
+  }
+  spread(across, (p) => data[p * 4 + 3] < 200, h, w, (y, x) => y * w + x)
+  spread(near, (p) => across[p] === 1, w, h, (x, y) => y * w + x)
+  return near
+}
+
+/**
+ * True when a light shape is the ground of other ink: solid pixels of another
+ * tone lie within both its row and its column extents, away from transparency,
+ * and amount to a fifth of the shape.
+ */
+function carriesInk(shape: Int32Array, size: number, shade: Float32Array, data: Buffer, near: Uint8Array, w: number): boolean {
+  const rows = new Map<number, [number, number]>()
+  const cols = new Map<number, [number, number]>()
+  const span = (map: Map<number, [number, number]>, key: number, value: number) => {
+    const s = map.get(key)
+    if (!s) map.set(key, [value, value])
+    else if (value < s[0]) s[0] = value
+    else if (value > s[1]) s[1] = value
+  }
+  for (let q = 0; q < size; q++) {
+    const x = shape[q] % w
+    const y = (shape[q] - x) / w
+    span(rows, y, x)
+    span(cols, x, y)
+  }
+  let carried = 0
+  for (const [y, [x0, x1]] of rows) {
+    for (let x = x0; x <= x1; x++) {
+      const p = y * w + x
+      const col = cols.get(x)
+      if (col && y >= col[0] && y <= col[1] && shade[p] === 0 && data[p * 4 + 3] >= 200 && !near[p]) carried++
+    }
+  }
+  return carried > 0.2 * size
 }
 
 /** Darkens the connected shapes picked by `pick`: each one that touches the transparent ground, or with `together` all or none by their total edge. */
@@ -542,6 +598,7 @@ function inkShapes(data: Buffer, w: number, h: number, together: boolean, pick: 
   const seen = new Uint8Array(n)
   const shape = new Int32Array(n)
   let edge = 0
+  let near: Uint8Array | null = null
   for (let start = 0; start < n; start++) {
     if (shade[start] === 0 || seen[start]) continue
     let size = 0
@@ -564,7 +621,10 @@ function inkShapes(data: Buffer, w: number, h: number, together: boolean, pick: 
       }
     }
     // Together: the shape stays picked, the total decides below.
-    if (!together && open === 0) for (let q = 0; q < size; q++) shade[shape[q]] = 0
+    if (together) continue
+    if (open === 0 || carriesInk(shape, size, shade, data, near ??= nearGround(data, w, h, Math.round(h * 0.03)), w)) {
+      for (let q = 0; q < size; q++) shade[shape[q]] = 0
+    }
   }
   if (together && edge <= 0) return
   for (let p = 0, i = 0; p < n; p++, i += 4) {

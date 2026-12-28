@@ -129,6 +129,9 @@ describe("scene details", () => {
     // Light gold turns dark on bare paper, not inside a dark outline.
     expect(Math.max(...await masthead(await shape("#e6c15a")))).toBeLessThan(40)
     expect((await masthead(await shape("#241a10", "#e6c15a")))[0]).toBeGreaterThan(200)
+    // A white plate that carries its own lettering stays white, though it touches the ground.
+    const plate = await sharp(Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="300" height="90"><rect x="10" y="10" width="280" height="70" fill="#fff"/><rect x="30" y="20" width="100" height="50" fill="#000"/></svg>`)).png().toBuffer()
+    expect(Math.min(...await masthead(plate))).toBeGreaterThan(200)
   })
 
   it("draws the torn sheet as light paper whatever the poster colour", async () => {

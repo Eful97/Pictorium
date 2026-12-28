@@ -65,6 +65,7 @@ export const CHANGELOG: ChangelogRelease[] = [
       { type: "perf", text: "Horizontal posters and Card layouts are now created faster, with no change in how they look" },
       { type: "perf", text: "The site opens faster, especially on slow phones, because the home page no longer waits for the editor, the preset builder and the Install window" },
       { type: "perf", text: "The Docker image is about 70% smaller to download, and now runs on Node 24, which gets security updates for longer. Nothing to change in your setup" },
+      { type: "fix", text: "On the paper layouts (Front page, Stamp and Torn paper), title logos drawn on a white disc, box or frame no longer turn into a black shape" },
       { type: "fix", text: "About 60 interface texts that were still in English are now translated in the other languages, such as image quality, episode thumbnails and the setup guide" },
       { type: "feature", text: "Extra protection for the web pages: the browser now runs only Pictorium's own scripts and blocks any other script placed in the page. If a proxy in front of your server changes the pages and they stay blank, set PICTORIUM_CSP_ALLOW_INLINE=1" },
     ],
