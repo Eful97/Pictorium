@@ -17,6 +17,7 @@ import { useRatingsSummary } from "@/components/settings/RatingsPage"
 import { useThumbnailSummary } from "@/components/settings/ThumbnailPages"
 import { useTitleSummary } from "@/components/settings/TitlePage"
 import { useGeneralPrefsSummary } from "@/components/settings/GeneralPrefs"
+import { PreviewSizeButton, usePreviewCompact } from "@/components/PreviewSizeButton"
 import { SettingsRowsContext } from "@/components/settings/SettingsRows"
 import {
   GENERAL_PAGES,
@@ -97,6 +98,8 @@ export function SettingsShell({
     searchRef.current?.querySelector("input")?.focus()
   }
   const title = [...pages].find((p) => p.id === page)
+  const [small, toggleSmall] = usePreviewCompact()
+  const compact = !general && small
 
   const tabs = (
     <div role="group" aria-label={t("ui.settingsTitle")} className="flex min-w-0 items-baseline gap-5">
@@ -159,7 +162,8 @@ export function SettingsShell({
         {/* Dark side: tabs plus the poster, or plus the list of the general pages. */}
         <div
           data-with-poster={general ? undefined : shape === "portrait" ? "tall" : "wide"}
-          className={`settings-stage flex min-h-0 shrink-0 flex-col gap-3 bg-[#141210] px-[18px] py-[18px] text-[#f4efe8] lg:px-7 lg:py-[26px] ${
+          data-compact={compact || undefined}
+          className={`settings-stage max-md:transition-[height] max-md:duration-200 max-md:data-compact:h-[34dvh] max-md:data-compact:py-3 max-md:[&[data-compact]_[data-stage-controls]]:hidden flex min-h-0 shrink-0 flex-col gap-3 bg-[#141210] px-[18px] py-[18px] text-[#f4efe8] lg:px-7 lg:py-[26px] ${
             general ? (listOpen ? "flex-1 md:flex-none" : "") : `${shape === "portrait" ? "h-[54dvh]" : "h-[min(54dvh,390px)]"} overflow-y-auto md:col-span-2 md:overflow-visible md:h-auto lg:col-span-1`
           }`}
         >
@@ -179,6 +183,7 @@ export function SettingsShell({
               </>
             ) : tabs}
             <div className="flex shrink-0 gap-2">
+              {!general && <PreviewSizeButton compact={compact} onToggle={toggleSmall} className={`flex h-9 w-9 cursor-pointer items-center justify-center rounded-full bg-[#2a2622] text-[#f4efe8] md:hidden ${FOCUS_RING}`} />}
               {!general && (
                 <button
                   type="button"
@@ -291,7 +296,7 @@ export function SettingsShell({
         )}
 
         <div className={`min-h-0 min-w-0 flex-1 flex-col ${general && listOpen ? "hidden md:flex" : "flex"}`}>
-          <div className={`flex shrink-0 items-center justify-between gap-4 px-[18px] pb-3 pt-[18px] lg:px-7 lg:pt-[26px] ${general ? "max-md:sr-only" : ""}`}>
+          <div className={`flex shrink-0 items-center justify-between gap-4 px-[18px] pb-3 pt-[18px] lg:px-7 lg:pt-[26px] ${general || !titleAction ? "max-md:sr-only" : ""}`}>
             <div className="flex min-w-0 flex-1 items-center justify-between gap-3 lg:justify-start">
               <h3 id={pageTitleId} className="flex min-h-9 min-w-0 items-center text-[22px] font-semibold leading-tight tracking-tight lg:text-2xl">
                 {title && t(title.labelKey)}
@@ -305,7 +310,7 @@ export function SettingsShell({
             role="group"
             aria-labelledby={pageTitleId}
             data-testid="settings-body"
-            className={`min-h-0 flex-1 overflow-y-auto px-[18px] pb-5 pt-1 lg:px-7 ${general ? "max-md:pt-4" : ""}`}
+            className={`min-h-0 flex-1 overflow-y-auto px-[18px] pb-5 pt-1 lg:px-7 ${general || !titleAction ? "max-md:pt-4" : ""}`}
           >
             <SettingsRowsContext value={true}>{children}</SettingsRowsContext>
             {!general && (

@@ -3361,6 +3361,7 @@ html.light .ed-shell { --ed-pan: #fbf7f5; --ed-up: #f0e8e5; --ed-up2: #e4d8d4; -
 .ed-shell .ed-tools button:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
 .ed-tools svg { width: 18px; height: 18px; }
 .ed-original { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; border-radius: 1.2rem; }
+.ed-size { display: none; position: absolute; top: 8px; inset-inline-end: 10px; z-index: 2; place-items: center; width: 40px; height: 40px; border-radius: 50%; background: rgb(19 13 24 / .94); }
 .ed-bar button:disabled { opacity: .4; }
 .ed-bar { position: relative; z-index: 1; display: flex; flex-direction: column; gap: 10px; padding-block: 24px; padding-inline: 8px 20px; }
 .ed-bar > .ed-bar-end { margin-top: auto; }
@@ -3435,6 +3436,12 @@ html.light .ed-shell { --ed-pan: #fbf7f5; --ed-up: #f0e8e5; --ed-up2: #e4d8d4; -
   .ed-bar > div { flex-direction: row; }
   .ed-bar button { padding-inline: 11px; }
   .ed-bar > .ed-bar-end { margin-top: 0; }
+  /* Small preview, chosen with its button: the panel takes the room. */
+  .ed-shell .ed-size { display: grid; }
+  .ed-shell { transition: grid-template-rows .2s; }
+  .ed-shell.is-compact:not(.is-arranging) { grid-template-rows: 58px minmax(0, 33fr) minmax(0, 67fr) auto; }
+  .is-compact:not(.is-arranging) .ed-bar { display: none; }
+  .is-compact:not(.is-arranging) .ed-hold { margin-bottom: 24px; }
 }
 /* The long name of the series tool needs a wide rail. */
 .ed-short { display: none; }

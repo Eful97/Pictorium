@@ -1517,6 +1517,8 @@
   "ui.settingsTouchPoster": "Toca una parte del póster para modificarla",
   "ui.settingsTouchThumbnail": "Toca una parte de la miniatura para modificarla",
   "ui.settingsThumbSeenIn": "Vista en",
+  "ui.previewShrink": "Reducir la vista previa",
+  "ui.previewEnlarge": "Ampliar la vista previa",
   "ui.settingsChangeTitle": "Cambiar el título de prueba",
   "ui.settingsThumbLook": "Elige el aspecto",
   "ui.settingsThumbBlurred": "Borrosa",
