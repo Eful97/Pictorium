@@ -19,8 +19,10 @@ import { previewRequestHeaders } from "@/lib/user-token"
  *   returned untouched and `fetch` is never called.
  * - Credentials present: one `fetch` (shared per URL) → blob → object URL.
  * - Results are cached per URL in a bounded module cache (24 entries, LRU
- *   eviction revokes the evicted object URL); concurrent consumers of the same
- *   URL share one in-flight request.
+ *   eviction revokes the evicted object URL, never one still mounted);
+ *   concurrent consumers of the same URL share one in-flight request.
+ * - While the authenticated fetch is pending the hook returns null: emitting the
+ *   direct URL would paint the downgraded render (real title) for a moment.
  * - Unmount / URL change aborts the request when the last consumer leaves; the
  *   in-flight bookkeeping is dropped in the SAME synchronous step as the abort,
  *   so a remount in the same tick (React StrictMode) never reuses a doomed
@@ -54,13 +56,12 @@ function cacheGet(url: string): string | null {
 function cacheSet(url: string, objectUrl: string) {
   cache.delete(url)
   cache.set(url, objectUrl)
-  while (cache.size > MAX_CACHED_PREVIEW_URLS) {
-    const oldest = cache.keys().next()
-    if (oldest.done) break
-    const staleUrl = oldest.value
-    const staleObjectUrl = cache.get(staleUrl)
+  for (const [staleUrl, staleObjectUrl] of cache) {
+    if (cache.size <= MAX_CACHED_PREVIEW_URLS) break
+    // Still on screen: revoking it would blank a mounted image.
+    if (consumers.has(staleUrl)) continue
     cache.delete(staleUrl)
-    if (staleObjectUrl) URL.revokeObjectURL(staleObjectUrl)
+    URL.revokeObjectURL(staleObjectUrl)
   }
 }
 
@@ -113,22 +114,18 @@ function requestPreview(url: string): Promise<string> {
 
 export function useAuthenticatedPreviewUrl(url: string | null | undefined): string | null {
   const target = url ?? null
-  const [src, setSrc] = useState<string | null>(target)
+  const [resolved, setResolved] = useState<{ url: string; src: string } | null>(null)
+  const needsAuth = !!target && Object.keys(previewRequestHeaders(target)).length > 0
 
   useEffect(() => {
-    setSrc(target)
-    if (!target) return
     // No credential for this URL: direct src, zero extra fetches.
-    if (Object.keys(previewRequestHeaders(target)).length === 0) return
-    const cached = cacheGet(target)
-    if (cached) {
-      setSrc(cached)
-      return
-    }
+    if (!target || Object.keys(previewRequestHeaders(target)).length === 0) return
     let cancelled = false
     consumers.set(target, (consumers.get(target) ?? 0) + 1)
-    void requestPreview(target).then((resolved) => {
-      if (!cancelled) setSrc(resolved)
+    const cached = cacheGet(target)
+    if (cached) setResolved({ url: target, src: cached })
+    else void requestPreview(target).then((src) => {
+      if (!cancelled) setResolved({ url: target, src })
     })
     return () => {
       cancelled = true
@@ -149,5 +146,6 @@ export function useAuthenticatedPreviewUrl(url: string | null | undefined): stri
     }
   }, [target])
 
-  return src
+  if (!needsAuth) return target
+  return resolved?.url === target ? resolved.src : cache.get(target) ?? null
 }

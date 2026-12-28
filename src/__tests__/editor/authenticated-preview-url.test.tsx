@@ -100,6 +100,26 @@ describe("useAuthenticatedPreviewUrl", () => {
     expect(URL.createObjectURL).toHaveBeenCalledTimes(1)
   })
 
+  it("credentials: never emits the raw URL while the fetch is pending", async () => {
+    previewHeadersMock.mockReturnValue(CREDENTIALS)
+    const seen: (string | null)[] = []
+    const { result } = renderHook(() => {
+      const src = useAuthenticatedPreviewUrl(THUMB_URL)
+      seen.push(src)
+      return src
+    })
+    await waitFor(() => expect(result.current).toBe("blob:mock-preview-1"))
+    expect(seen).not.toContain(THUMB_URL)
+  })
+
+  it("never revokes the object URL of a still mounted consumer", async () => {
+    previewHeadersMock.mockReturnValue(CREDENTIALS)
+    const urls = Array.from({ length: 30 }, (_, i) => `${THUMB_URL}&n=${i}`)
+    const hooks = urls.map((url) => renderHook(() => useAuthenticatedPreviewUrl(url)))
+    await waitFor(() => expect(hooks.every((h) => h.result.current?.startsWith("blob:"))).toBe(true))
+    expect(URL.revokeObjectURL).not.toHaveBeenCalled()
+  })
+
   it("shares one in-flight request across consumers of the same URL", async () => {
     previewHeadersMock.mockReturnValue(CREDENTIALS)
     const { result: first } = renderHook(() => useAuthenticatedPreviewUrl(THUMB_URL))
