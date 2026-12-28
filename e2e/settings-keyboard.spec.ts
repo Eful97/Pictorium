@@ -115,6 +115,17 @@ async function assertNativeStep(page: Page, expected: LiveHandle, direction: "fo
     .toEqual({ same: true, hasFocus: true, inDialog: true })
 }
 
+// One snapshot for both the current position and the destination: a control
+// unmounting between two separate reads would shift the index by one.
+async function liveNeighbour(controls: Locator, current: LiveHandle, direction: "forward" | "backward"): Promise<LiveHandle> {
+  const live = await controls.elementHandles()
+  const at = await current.evaluate((node, nodes) => (nodes as Node[]).indexOf(node), live)
+  // Lost focus (body / outside the list, e.g. a remount focus-drop)
+  // surfaces here as -1 instead of silently passing.
+  expect(at).toBeGreaterThanOrEqual(0)
+  return live[(at + (direction === "forward" ? 1 : live.length - 1)) % live.length] as LiveHandle
+}
+
 async function allLiveVisited(controls: Locator): Promise<boolean> {
   return controls.evaluateAll((nodes) => {
     const seen = (window as unknown as { __f2seen: Element[] }).__f2seen
@@ -138,20 +149,7 @@ async function traverseToStart(
   let steps = 0
   let repeats = 0
   for (;;) {
-    // nth() re-resolves against the live DOM on every call, so insertions
-    // during the walk shift ordinals but never the destination identity.
-    const total = await controls.count()
-    const currentIndex = await controls.evaluateAll(
-      (nodes, active) => nodes.indexOf(active as unknown as HTMLElement),
-      current,
-    )
-    // Lost focus (body / outside the list, e.g. a remount focus-drop)
-    // surfaces here as -1 instead of silently passing.
-    expect(currentIndex).toBeGreaterThanOrEqual(0)
-    const nextIndex = direction === "forward" ? (currentIndex + 1) % total : (currentIndex - 1 + total) % total
-    const next = await controls.nth(nextIndex).elementHandle()
-    expect(next).not.toBeNull()
-    if (next === null) throw new Error("live tabbable resolved to null")
+    const next = await liveNeighbour(controls, current, direction)
     await assertNativeStep(page, next, direction)
     visited.push(await activeDescriptor(page))
     // Identity registry (not text: labels like "Reset" repeat across
@@ -326,15 +324,7 @@ for (const viewport of [
     if (anchor === null) throw new Error("anchor resolved to null")
     let current: LiveHandle = anchor
     for (let i = 0; i < cap; i++) {
-      const total = await controls.count()
-      const currentIndex = await controls.evaluateAll(
-        (nodes, active) => nodes.indexOf(active as unknown as HTMLElement),
-        current,
-      )
-      expect(currentIndex).toBeGreaterThanOrEqual(0)
-      const next = await controls.nth((currentIndex + 1) % total).elementHandle()
-      expect(next).not.toBeNull()
-      if (next === null) throw new Error("live tabbable resolved to null")
+      const next = await liveNeighbour(controls, current, "forward")
       await assertNativeStep(page, next, "forward")
       current = next
       const saveFocused = await saveHandle.evaluate((node) => document.activeElement === node)

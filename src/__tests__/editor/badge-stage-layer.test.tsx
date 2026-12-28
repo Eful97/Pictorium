@@ -5,7 +5,7 @@
  */
 import { createElement } from "react"
 import { beforeEach, describe, expect, it, vi } from "vitest"
-import { fireEvent, screen, waitFor } from "@testing-library/react"
+import { fireEvent, screen } from "@testing-library/react"
 import { PosterBadgeDragLayer, type PosterStage } from "@/components/settings/PosterBadgeDragLayer"
 import { renderWithCtx } from "@/__tests__/test-utils"
 import { usePosterEditor, type PosterEditorCtx } from "@/lib/contexts/PosterEditorContext"

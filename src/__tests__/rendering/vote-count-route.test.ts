@@ -1,6 +1,6 @@
 /** `votes=1` sulla poster route: il conteggio arriva al badge ★. */
 import sharp from "sharp"
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
+import { beforeEach, describe, expect, it, vi } from "vitest"
 import { NextRequest } from "next/server"
 import { GET } from "@/app/api/poster/[type]/[id]/route"
 import { getById } from "@/lib/store"
@@ -11,7 +11,6 @@ import { cacheClear } from "@/lib/cache"
 import { __resetImageBytesForTest } from "@/lib/image-bytes-cache"
 import { resolveStreamQuality } from "@/lib/stream-quality"
 import { __resetTMDBSessionCache } from "@/lib/tmdb-session-cache"
-import { fetchCustomRatings } from "@/lib/custom-rating"
 import { fetchTitleFacts } from "@/lib/awards"
 import { fetchAggregatedRating } from "@/lib/ratings"
 import { renderGenreBadge } from "@/lib/svg-badge"
@@ -148,20 +147,6 @@ function armUpstream() {
 }
 
 const debugBase = "http://localhost:3000/api/poster/movie/44?poster=%2Fp.jpg&logo=%2Flogo.png&preview=1&api_key=test"
-
-async function getDebug(extra: string): Promise<{ status: number; body: Record<string, unknown> }> {
-  const res = await GET(adminReq(`${debugBase}${extra}&debug=1`), {
-    params: Promise.resolve({ type: "movie", id: "44" }),
-  })
-  return { status: res.status, body: (await res.json()) as Record<string, unknown> }
-}
-
-async function getDebugGeo(extra: string): Promise<{ status: number; body: Record<string, unknown> }> {
-  const res = await GET(adminReq(`${debugBase}${extra}&debug=1&netgeo=1`), {
-    params: Promise.resolve({ type: "movie", id: "44" }),
-  })
-  return { status: res.status, body: (await res.json()) as Record<string, unknown> }
-}
 
 describe("GET /api/poster votes=1", () => {
   beforeEach(async () => {
