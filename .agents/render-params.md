@@ -541,6 +541,8 @@ byte-identici: il parametro `notchEdge` non li raggiunge. Vetro: il layer del
 gruppo entra in `glassLayers`, quindi `insertFrostedGlassUnderlays` sfoca
 davvero l'artwork sotto la linguetta.
 
+**Stili editoriali** (`sepstyle=column-bare|column-ticks|bottom-verdict|bottom-ticks`, `renderBareColumn`/`renderTicksColumn`/`renderVerdict`/`renderTicksRow` in `separate-rating-renderer.ts`): sempre Barlow Condensed, blocco unico senza correzioni per-item, votanti se presenti. `column-bare` ha l'alone solo su sfondo chiaro; `bottom-verdict` (prima fonte scelta in grande) in portrait è a tutta larghezza a filo (X ignorata), in landscape un blocco ancorato a destra; il logo titolo si alza via `editorialBottomReserve`. Card: gli stili in basso degradano a `bottom-pills`, quelli in colonna a pill.
+
 **Rating separati in linguetta laterale** (`sepstyle=column-notch-<materiale>`,
 `columnNotchMaterialOf`/`isColumnSeparateRatingsStyle` in `badge-styles.ts`):
 variante COLONNA (mai bottom, mai gradino) che rende i rating in UNA linguetta

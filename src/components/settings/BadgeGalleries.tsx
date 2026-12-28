@@ -201,10 +201,14 @@ export const isNotch = (s: string) => notchMaterialOf(s) !== null || columnNotch
 function moveStyle(style: string, to: Side): SeparateRatingsStyle {
   if (sideOf(style) === to) return style as SeparateRatingsStyle
   if (to === "bottom") {
+    if (style === "column-ticks") return "bottom-ticks"
+    if (style === "column-bare") return "bottom-verdict"
     if (isNotch(style)) return style.slice("column-".length) as SeparateRatingsStyle
     return (isRing(style) ? `bottom-${style}` : "bottom-pills") as SeparateRatingsStyle
   }
   if (isNotch(style)) return `column-${style}` as SeparateRatingsStyle
+  if (style === "bottom-ticks") return "column-ticks"
+  if (style === "bottom-verdict") return "column-bare"
   return (isRing(style) ? style.slice("bottom-".length) : "column") as SeparateRatingsStyle
 }
 
@@ -258,11 +262,41 @@ export function drawRings(style: string, count: number = SAMPLES.length): StyleD
   return { svg: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}">${cells.join("")}</svg>`, w: variant === "capsule" ? 330 : 250 }
 }
 
+/** Verdict, bare numbers and tick slab, with the logo files (the poster draws them on the server). */
+function drawEditorial(style: string): StyleDrawing {
+  const text = (x: number, y: number, size: number, value: string, anchor = "middle") =>
+    `<text x="${x}" y="${y}" text-anchor="${anchor}" font-family="Inter" font-weight="900" font-size="${size}" fill="#fff">${value}</text>`
+  const logo = (s: (typeof SAMPLES)[number], x: number, y: number, size: number) =>
+    `<image href="${s.logo}" x="${x - size / 2}" y="${y - size / 2}" width="${size}" height="${size}"/>`
+  const ticks = (x: number, y: number, vote: number) =>
+    [0, 1, 2, 3, 4].map((i) => `<rect x="${x + i * 9}" y="${y}" width="7" height="10" rx="2" fill="${i < Math.round(vote / 2) ? "#22c55e" : "rgba(255,255,255,0.22)"}"/>`).join("")
+  const slab = (w: number, h: number) => `<rect width="${w}" height="${h}" rx="12" fill="#0d0f12"/>`
+  let body: string
+  let W = 150
+  const H = 74
+  if (style === "bottom-verdict") {
+    body = slab(W, H) + text(75, 40, 36, SAMPLES[0].vote.toFixed(1)) +
+      SAMPLES.slice(1).map((s, i) => logo(s, 34 + i * 64, 59, 14) + text(46 + i * 64, 64, 14, s.vote.toFixed(1), "start")).join("")
+  } else if (style === "column-bare") {
+    W = 84
+    body = slab(W, H) + logo(SAMPLES[0], 42, 18, 24) + text(42, 62, 34, SAMPLES[0].vote.toFixed(1))
+  } else if (style === "column-ticks") {
+    body = slab(W, H) + SAMPLES.map((s, i) => logo(s, 18, 15 + i * 22, 17) + ticks(40, 10 + i * 22, s.vote) + text(138, 20 + i * 22, 15, s.vote.toFixed(1), "end")).join("")
+  } else {
+    body = slab(W, H) + SAMPLES.map((s, i) => {
+      const cx = 25 + i * 50
+      return logo(s, cx, 18, 20) + text(cx, 48, 18, s.vote.toFixed(1)) + ticks(cx - 21.5, 56, s.vote)
+    }).join("")
+  }
+  return { svg: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}">${body}</svg>`, w: W }
+}
+
 /**
  * Family mark of the styles without rings or slab: they have no variant tile,
  * so this stands only for the shape of the badge.
  */
 function drawPlain(style: string): StyleDrawing {
+  if (style === "bottom-verdict" || style === "column-bare" || style.endsWith("-ticks")) return drawEditorial(style)
   const column = style === "column"
   const bare = style === "bottom-mono" || style === "bottom-color"
   const [step, H] = [column ? 44 : 50, 56]

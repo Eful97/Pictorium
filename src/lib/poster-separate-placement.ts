@@ -54,7 +54,7 @@ export interface PlaceSeparateRatingsInputs {
   qualityStackAnchor: { top: number; centerX: number; leftCorner: boolean; boxTop: number; bottomRow: boolean; } | null
   ribbonLayout: ComingSoonRibbonLayout | null
   scaledBody: (body: { left: number; top: number; w: number; h: number; } | undefined, k: number) => { left: number; top: number; w: number; h: number; } | undefined
-  sepColumnVariant: "pill" | "rings"
+  sepColumnVariant: "pill" | "rings" | "bare" | "ticks"
   /** Variante B/C/D degli anelli (null = storico). */
   sepRingVoteVariant: "number" | "label" | "capsule" | null
   sepOX: number
@@ -118,7 +118,7 @@ export async function placeSeparateRatings(ed: PlaceSeparateRatingsEditor, p: Pl
     const frameTarget = frameActiveRender
       ? { w: ((separateFrame as BadgeFrame).w * CW) / 1000, h: ((separateFrame as BadgeFrame).h * CH) / 1000 }
       : null
-    const stackKey = badgeCacheKey("separate", separateItemsKey(items), CW, badgeFont, effSepTopLight, separateBadgeScaleEff, separateItemKey, sepColumnVariant === "rings" ? (sepRingVoteVariant ?? "rings") : undefined, sideNotch ? `notch-${sideNotch}-${notchEdgeEff}` : undefined, frameTarget ? `fr${Math.round(frameTarget.w)}x${Math.round(frameTarget.h)}` : undefined)
+    const stackKey = badgeCacheKey("separate", separateItemsKey(items), CW, badgeFont, effSepTopLight, separateBadgeScaleEff, separateItemKey, sepColumnVariant === "pill" ? undefined : (sepRingVoteVariant ?? sepColumnVariant), sideNotch ? `notch-${sideNotch}-${notchEdgeEff}` : undefined, frameTarget ? `fr${Math.round(frameTarget.w)}x${Math.round(frameTarget.h)}` : undefined)
     const cached = cacheGet<SeparateRatingStack>(stackKey)
     const stack = cached ?? await coalesceBadgeRender(stackKey, () =>
       (sideNotch

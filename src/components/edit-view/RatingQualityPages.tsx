@@ -79,7 +79,7 @@ function SeparatePlacement() {
   const anchored = standardAnchorsReachable(ed.posterLayout, ed.posterFreshScope, ed.posterLayoutOthers)
     && isSeparateColumnActive(flags) && !framed
   // The portrait full-width bar does not move sideways.
-  const barXOff = !isLand && getSeparateRatingsStyleForShape(ed.separateRatingsStyle, "poster") === "bottom-bar"
+  const barXOff = !isLand && ["bottom-bar", "bottom-verdict"].includes(getSeparateRatingsStyleForShape(ed.separateRatingsStyle, "poster"))
   const reset = {
     scale: () => ed.setSeparateBadgeScale(resolveSeparateBadgeScaleFallback({ explicit: land?.separateBadgeScale, defaultScale: ed.defaultSeparateBadgeScale, defaultStyle: ed.defaultSeparateRatingsStyle, style: ed.separateRatingsStyle })),
     x: () => ed.setSeparateBadgeOffsetX(land?.separateBadgeOffsetX ?? ed.defaultSeparateBadgeOffsetX),

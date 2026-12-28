@@ -635,7 +635,7 @@ export async function renderSeparateRatingStack(
   /** Per-item corrections by stable provider identity (empty = automatic). */
   itemTransforms?: BadgeItemTransformMap | null,
   /** `rings` = logo tondo dentro un anello di progresso colorato dal voto (stile `rings`). */
-  variant: "pill" | "rings" = "pill",
+  variant: "pill" | "rings" | "bare" | "ticks" = "pill",
   /**
    * Variante B/C/D degli anelli (`rings`): dove vivono voto e logo. `null`/
    * assente = anello storico (solo arco, logo dentro).
@@ -648,6 +648,8 @@ export async function renderSeparateRatingStack(
    */
   frameTarget?: { w: number; h: number } | null,
 ): Promise<SeparateRatingStack | null> {
+  if (variant === "bare") return renderBareColumn(items, pw, topLight, scalePct)
+  if (variant === "ticks") return renderTicksColumn(items, pw, scalePct)
   const isRings = variant === "rings"
   // Pill compatte in stile moderno: proporzioni solide e bilanciate col badge 4K.
   const f = normalizeBadgeFont(font)
@@ -978,6 +980,8 @@ export async function renderSeparateRatingsBottom(
 ): Promise<SeparateRatingStack | null> {
   const list = items.slice(0, MAX_SEPARATE_RATINGS)
   if (list.length === 0) return null
+  if (variant === "bottom-verdict") return renderVerdict(list, pw, scalePct, Math.max(1, Math.round(width ?? pw)))
+  if (variant === "bottom-ticks") return renderTicksRow(list, pw, scalePct, Math.max(1, Math.round(width ?? pw)))
   const isBar = variant === "bottom-bar"
   const isBare = variant === "bottom-mono" || variant === "bottom-color"
   const isRings = isRingBottomStyle(variant)
@@ -1279,6 +1283,211 @@ export async function renderSeparateRatingsBottom(
   if (fitScale === 1) return { png, w: natW, h: natH, items: cellItems, slotGhosts }
   const shrunk = await sharp(png).resize(outW, outH).toBuffer()
   return { png: shrunk, w: outW, h: outH, items: cellItems, slotGhosts }
+}
+
+// ---------------------------------------------------------------------------
+// Stili editoriali: `bottom-verdict`, `column-bare`, `column-ticks`,
+// `bottom-ticks`. Sempre Barlow Condensed (il disegno nasce su quel passo) e,
+// come la linguetta, un blocco unico: nessuna correzione per-item.
+// ---------------------------------------------------------------------------
+
+type EditorialItem = { id: string; value: number; native?: boolean; votes?: number }
+type EditorialRow = { logo: { png: Buffer; w: number; h: number }; display: string; value: number; count: string }
+
+const EDITORIAL_FONT: BadgeFont = "barlow-condensed"
+
+/** Unità di disegno: 1 = un pixel del poster 500px a scala 130. */
+function editorialUnit(pw: number, scalePct: number): number {
+  const scale = Number.isFinite(scalePct) ? Math.min(Math.max(Math.round(scalePct), 10), 200) : 130
+  return (Math.max(14 * pw / 380, 11) * scale) / 100 / 24
+}
+
+/** Altezza da riservare sotto il logo titolo per gli stili editoriali in basso (0 = altro stile). */
+export function editorialBottomReserve(pw: number, scalePct: number, style: string, hasVotes = false): number {
+  const u = editorialUnit(pw, scalePct)
+  if (style === "bottom-verdict") return Math.round((hasVotes ? 172 : 150) * u)
+  if (style === "bottom-ticks") return Math.round((hasVotes ? 120 : 100) * u) + Math.round(32 * pw / 500)
+  return 0
+}
+
+async function editorialRows(items: readonly EditorialItem[], logoH: number, whiteWordmarks: boolean): Promise<EditorialRow[]> {
+  const rows: EditorialRow[] = []
+  for (const item of items.slice(0, MAX_SEPARATE_RATINGS)) {
+    const logo = await loadSeparateRatingLogoForPlate(item.id, logoHeightFor(item.id, logoH), false)
+    if (!logo) continue
+    // Il wordmark azzurro a tre righe sparisce senza lastra: in bianco.
+    const png = whiteWordmarks && WORDMARK_SOURCES.has(item.id.toLowerCase())
+      ? await sharp(logo.png).ensureAlpha().linear([0, 0, 0, 1], [255, 255, 255, 0]).png().toBuffer()
+      : logo.png
+    rows.push({ logo: { ...logo, png }, display: formatSeparateValue(item.id, item.value, item.native), value: item.value, count: item.votes ? formatVoteCount(item.votes) : "" })
+  }
+  return rows
+}
+
+const editorialLogo = (logo: EditorialRow["logo"], cx: number, cy: number): string =>
+  `<image href="data:image/png;base64,${logo.png.toString("base64")}" x="${Math.round(cx - logo.w / 2)}" y="${Math.round(cy - logo.h / 2)}" width="${logo.w}" height="${logo.h}"/>`
+
+const editorialText = (x: number, y: number, text: string, size: number, anchor: "start" | "middle" | "end" = "middle", extra = ""): string =>
+  `<text x="${x}" y="${y}" text-anchor="${anchor}" font-family="${fontFamilyFor(text, EDITORIAL_FONT)}" font-weight="700" font-size="${size}" fill="#fff" textLength="${editorialWidth(text, size)}" lengthAdjust="spacingAndGlyphs"${extra}>${escSvg(text)}</text>`
+
+const editorialWidth = (text: string, size: number): number => Math.ceil(estimateTextWidth(text, size, EDITORIAL_FONT))
+
+/** Votanti: stessa famiglia del voto, più piccoli e attenuati. */
+const editorialCount = (x: number, y: number, text: string, size: number, anchor: "start" | "middle" | "end" = "middle"): string =>
+  text ? editorialText(x, y, text, size, anchor, ' fill-opacity="0.7"') : ""
+
+/** Cinque tacche (scala 10): piene fino al voto, colore per fascia come gli anelli. */
+function ticksMarkup(x: number, y: number, value: number, w: number, h: number, step: number): string {
+  return [0, 1, 2, 3, 4].map((i) => {
+    const fill = Math.max(0, Math.min(1, value / 2 - i))
+    const nx = x + i * step
+    return `<rect x="${nx}" y="${y}" width="${w}" height="${h}" rx="2" fill="#fff" fill-opacity="0.2"/>` +
+      (fill > 0 ? `<rect x="${nx}" y="${y}" width="${w * fill}" height="${h}" rx="2" fill="${scoreTone(value)}"/>` : "")
+  }).join("")
+}
+
+async function editorialStack(body: string, w: number, h: number, fit: number): Promise<SeparateRatingStack> {
+  const png = await renderSVG(`<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}">${body}</svg>`, w)
+  if (fit >= 1) return { png, w, h, items: [], slotGhosts: [] }
+  const outW = Math.max(1, Math.round(w * fit))
+  const outH = Math.max(1, Math.round(h * fit))
+  return { png: await sharp(png).resize(outW, outH).toBuffer(), w: outW, h: outH, items: [], slotGhosts: [] }
+}
+
+/** Numeri grandi senza contenitore, logo sopra, filetti tra una fonte e l'altra. */
+async function renderBareColumn(items: readonly EditorialItem[], pw: number, topLight: boolean, scalePct: number): Promise<SeparateRatingStack | null> {
+  const u = editorialUnit(pw, scalePct)
+  const rows = await editorialRows(items, Math.round(19 * u), true)
+  if (rows.length === 0) return null
+  const fs = Math.round(48 * u)
+  const hasVotes = rows.some((r) => r.count)
+  const countFs = Math.round(21 * u)
+  const extra = hasVotes ? Math.round(22 * u) : 0
+  const step = Math.round(90 * u) + extra
+  const bodyW = Math.ceil(Math.max(56 * u, ...rows.map((r) => Math.max(r.logo.w, editorialWidth(r.display, fs)))))
+  const w = bodyW + SEPARATE_SHADOW_PAD * 2
+  const h = step * (rows.length - 1) + Math.round(78 * u) + extra
+  const cx = w / 2
+  // Sfondo chiaro (`topLight`): alone ellittico che si spegne dentro la bitmap, senza bordi.
+  const halo = topLight
+    ? `<radialGradient id="halo"><stop offset="0" stop-color="#000" stop-opacity="0.5"/><stop offset="0.6" stop-color="#000" stop-opacity="0.3"/><stop offset="1" stop-color="#000" stop-opacity="0"/></radialGradient><ellipse cx="${cx}" cy="${h / 2}" rx="${cx}" ry="${h / 2}" fill="url(#halo)"/>`
+    : ""
+  const glow = `<filter id="glow" x="-50%" y="-50%" width="200%" height="200%"><feDropShadow dx="0" dy="1" stdDeviation="${(4 * u).toFixed(1)}" flood-color="#000" flood-opacity="${topLight ? 0.95 : 0.8}"/></filter>`
+  const cells = rows.map((row, i) => {
+    const y = step * i
+    const line = i < rows.length - 1
+      ? `<rect x="${cx - 17 * u}" y="${y + Math.round(80 * u) + extra}" width="${34 * u}" height="1" fill="#fff" fill-opacity="0.4"/>`
+      : ""
+    return `<g filter="url(#glow)">${editorialLogo(row.logo, cx, y + 14 * u)}${editorialText(cx, y + Math.round(68 * u), row.display, fs, "middle")}${editorialCount(cx, y + Math.round(90 * u), row.count, countFs)}</g>${line}`
+  }).join("")
+  return editorialStack(halo + glow + cells, w, h, 1)
+}
+
+/** Una lastra scura: logo, cinque tacche, voto. */
+async function renderTicksColumn(items: readonly EditorialItem[], pw: number, scalePct: number): Promise<SeparateRatingStack | null> {
+  const u = editorialUnit(pw, scalePct)
+  const rows = await editorialRows(items, Math.round(19 * u), false)
+  if (rows.length === 0) return null
+  const fs = Math.round(26 * u)
+  const step = Math.round(38 * u)
+  const pad = Math.round(12 * u)
+  const gap = Math.round(10 * u)
+  const tickW = Math.round(8 * u)
+  const tickStep = tickW + Math.round(3 * u)
+  const ticksW = tickStep * 4 + tickW
+  const logoW = Math.max(...rows.map((r) => r.logo.w))
+  const textW = Math.max(...rows.map((r) => editorialWidth(r.display, fs)))
+  const countFs = Math.round(19 * u)
+  const countW = Math.max(0, ...rows.map((r) => (r.count ? editorialWidth(r.count, countFs) : 0)))
+  const countCol = countW ? countW + Math.round(8 * u) : 0
+  const bodyW = pad * 2 + logoW + gap + ticksW + gap + textW + countCol
+  const h = step * rows.length + pad
+  const left = SEPARATE_SHADOW_PAD
+  const cells = rows.map((row, i) => {
+    const cy = pad / 2 + step * i + step / 2
+    const tx = left + pad + logoW + gap
+    return editorialLogo(row.logo, left + pad + logoW / 2, cy) +
+      ticksMarkup(tx, cy - 6.5 * u, row.value, tickW, 13 * u, tickStep) +
+      editorialText(left + bodyW - pad - countCol, Math.round(cy + fs * 0.36), row.display, fs, "end") +
+      editorialCount(left + bodyW - pad, Math.round(cy + fs * 0.36), row.count, countFs, "end")
+  }).join("")
+  const slab = `<rect x="${left}" width="${bodyW}" height="${h}" rx="${Math.round(16 * u)}" fill="#0d0f12" fill-opacity="0.86"/>`
+  return editorialStack(slab + cells, bodyW + left * 2, h, 1)
+}
+
+/** La stessa lastra in riga: celle con logo, voto e tacche. */
+async function renderTicksRow(items: readonly EditorialItem[], pw: number, scalePct: number, maxW: number): Promise<SeparateRatingStack | null> {
+  const u = editorialUnit(pw, scalePct)
+  const rows = await editorialRows(items, Math.round(18 * u), false)
+  if (rows.length === 0) return null
+  const fs = Math.round(33 * u)
+  const cell = Math.round(118 * u)
+  const hasVotes = rows.some((r) => r.count)
+  const h = Math.round((hasVotes ? 116 : 96) * u)
+  const w = cell * rows.length
+  const tickW = 12 * u
+  const tickStep = tickW + 3 * u
+  const cells = rows.map((row, i) => {
+    const cx = cell * i + cell / 2
+    const rule = i ? `<rect x="${cell * i}" y="${15 * u}" width="1" height="${h - 30 * u}" fill="#fff" fill-opacity="0.16"/>` : ""
+    return rule + editorialLogo(row.logo, cx, 21 * u) +
+      editorialText(cx, Math.round(69 * u), row.display, fs) +
+      ticksMarkup(cx - (tickStep * 4 + tickW) / 2, 79 * u, row.value, tickW, 7 * u, tickStep) +
+      editorialCount(cx, Math.round(106 * u), row.count, Math.round(19 * u))
+  }).join("")
+  const slab = `<rect width="${w}" height="${h}" rx="${Math.round(18 * u)}" fill="#0d0f12" fill-opacity="0.86"/>`
+  return editorialStack(slab + cells, w, h, maxW / w)
+}
+
+/**
+ * La prima fonte scelta in grande, le altre in una riga piccola. Con `width`
+ * pari al canvas (portrait) la sfumatura è a tutta larghezza; più stretto
+ * (landscape, ancorato a destra) diventa un alone senza bordi.
+ */
+async function renderVerdict(items: readonly EditorialItem[], pw: number, scalePct: number, width: number): Promise<SeparateRatingStack | null> {
+  const u = editorialUnit(pw, scalePct)
+  const rows = await editorialRows(items, Math.round(18 * u), false)
+  if (rows.length === 0) return null
+  const [lead, ...rest] = rows
+  const big = Math.round(76 * u)
+  const small = Math.round(23 * u)
+  const inner = Math.round(6 * u)
+  const gap = Math.round(18 * u)
+  const countFs = Math.round(17 * u)
+  const hasVotes = rows.some((r) => r.count)
+  const extra = hasVotes ? Math.round(22 * u) : 0
+  const countSpan = (r: EditorialRow) => (r.count ? inner + editorialWidth(r.count, countFs) : 0)
+  const widths = rest.map((r) => r.logo.w + inner + editorialWidth(r.display, small) + countSpan(r))
+  const restW = widths.reduce((a, b) => a + b, 0) + gap * Math.max(0, rest.length - 1)
+  const contentW = Math.ceil(Math.max(240 * u, restW, editorialWidth(lead.display, big)))
+  const full = width >= pw
+  const w = full ? width : Math.min(width, contentW + Math.round(60 * u))
+  const h = Math.round((rest.length ? 200 : 170) * u) + extra
+  const cx = w / 2
+  const base = h - Math.round((rest.length ? 17 : 14) * u)
+  const leadBase = (rest.length ? base - Math.round(43 * u) : base) - extra
+  const shade = full
+    ? `<linearGradient id="vf" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#000" stop-opacity="0"/><stop offset="0.55" stop-color="#000" stop-opacity="0.66"/><stop offset="1" stop-color="#000" stop-opacity="0.92"/></linearGradient><rect width="${w}" height="${h}" fill="url(#vf)"/>`
+    : `<radialGradient id="vf"><stop offset="0" stop-color="#000" stop-opacity="0.8"/><stop offset="0.65" stop-color="#000" stop-opacity="0.55"/><stop offset="1" stop-color="#000" stop-opacity="0"/></radialGradient><ellipse cx="${cx}" cy="${h * 0.6}" rx="${cx}" ry="${h * 0.6}" fill="url(#vf)"/>`
+  let body = shade +
+    editorialLogo(lead.logo, cx, leadBase - 68 * u) +
+    editorialText(cx, leadBase, lead.display, big) +
+    editorialCount(cx, leadBase + Math.round(20 * u), lead.count, countFs)
+  if (rest.length) {
+    // La riga piccola si stringe solo se non entra (5 fonti, canvas piccolo).
+    const k = Math.min(1, (w - 8) / restW)
+    let x = cx - (restW * k) / 2
+    const cells = rest.map((row, i) => {
+      const cell = editorialLogo(row.logo, (x - cx) / k + cx + row.logo.w / 2, base - 8 * u) +
+        editorialText((x - cx) / k + cx + row.logo.w + inner, base, row.display, small, "start") +
+        editorialCount((x - cx) / k + cx + row.logo.w + inner * 2 + editorialWidth(row.display, small), base, row.count, countFs, "start")
+      x += (widths[i] + gap) * k
+      return cell
+    }).join("")
+    body += `<rect x="${cx - 120 * u}" y="${base - Math.round(31 * u)}" width="${240 * u}" height="1" fill="#fff" fill-opacity="0.3"/>` +
+      `<g transform="translate(${cx} ${base}) scale(${k}) translate(${-cx} ${-base})">${cells}</g>`
+  }
+  return editorialStack(body, w, h, 1)
 }
 
 // ---------------------------------------------------------------------------

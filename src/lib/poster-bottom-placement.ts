@@ -71,7 +71,8 @@ export async function placeBottomRow(ed: PlaceBottomRowEditor, p: PlaceBottomRow
     const items = (input.separateRatings ?? []).slice(0, MAX_SEPARATE_RATINGS)
     const isBar = bottomVariant === "bottom-bar"
     const isNotchStep = !!notchStepMaterial
-    const availW = isBar && !isLandscape ? CW : (isLandscape ? CW - 80 : CW - 36)
+    const isVerdict = bottomVariant === "bottom-verdict"
+    const availW = (isBar || isVerdict) && !isLandscape ? CW : (isLandscape ? CW - 80 : CW - 36)
     const notchStepAccent = isNotchStep && stepPaintsAccent ? accentColorGenre : null
     const bottomKey = badgeCacheKey("separate-bottom", bottomVariant, separateItemsKey(items), isNotchStep ? notchStepLabel : undefined, isNotchStep ? (notchStepAccent ?? "na") : undefined, CW, badgeFont, separateBadgeScaleEff, availW, effSepBottomLight ? "bl1" : "bl0", separateItemKey, ringVoteVariant ?? undefined)
     const cached = cacheGet<SeparateRatingStack>(bottomKey)
@@ -87,7 +88,7 @@ export async function placeBottomRow(ed: PlaceBottomRowEditor, p: PlaceBottomRow
     const fitted = bottom ? await fitBadgeToCanvas(bottom, CW, CH) : null
     if (fitted) {
       const margin = Math.round(20 * CH / 570)
-      const barFlush = (isBar && !isLandscape) || isNotchStep
+      const barFlush = ((isBar || isVerdict) && !isLandscape) || isNotchStep
       // Base righe non-bar in landscape: shift geometrico -20/-10 PRIMA di
       // offset utente (sepox/sepoy additivi dopo) e collision handling logo.
       // Portrait non-bar +5 Y (PORTRAIT_SEPARATE_SHIFT_Y) prima degli offset;
