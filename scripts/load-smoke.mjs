@@ -346,6 +346,7 @@ async function fetchPoster(id, extra = {}) {
       retryAfter: res.headers.get("retry-after"),
       cacheControl: res.headers.get("cache-control"),
       contentType: res.headers.get("content-type"),
+      timing: res.headers.get("server-timing"),
     }
   } catch (e) {
     return { status: 0, ms: Date.now() - start, networkError: e.message, ...extra }
@@ -427,6 +428,7 @@ async function runBurstWave(label, ids, concurrency) {
   const polling = startPolling()
   const statusCounts = new Map()
   const latencies = []
+  const phases = {}
   let errors = 0
   let retryAfterMissing = 0
 
@@ -436,6 +438,7 @@ async function runBurstWave(label, ids, concurrency) {
       const r = await fetchPoster(id)
       statusCounts.set(r.status, (statusCounts.get(r.status) || 0) + 1)
       latencies.push(r.ms)
+      for (const [, name, dur] of (r.timing || "").matchAll(/(\w+);dur=(\d+)/g)) (phases[name] ||= []).push(Number(dur))
       if (r.status === 500 || r.status === 429 || r.status === 404 || r.status === 0) {
         errors++
         if (r.status === 0) log(`Errore di rete su movie/${id}: ${r.networkError}`)
@@ -460,6 +463,10 @@ async function runBurstWave(label, ids, concurrency) {
   log(`Status: ${JSON.stringify(Object.fromEntries(statusCounts))}`)
   log(`Poster OK: ${ok}/${total} | 503: ${busy} (Retry-After mancante: ${retryAfterMissing}) | errori 500/429/404/rete: ${errors}`)
   log(`Latenza min/p50/p95/p99/max: ${lr.min}/${lr.p50}/${lr.p95}/${lr.p99}/${lr.max}ms`)
+  for (const [name, values] of Object.entries(phases)) {
+    const p = latencyReport(values)
+    log(`Fase ${name}: p50/p95 ${p.p50}/${p.p95}ms`)
+  }
   if (d) log(`Δrenders=${d.renders} Δhits=${d.hits} (atteso Δrenders≈${total} su titoli freddi)`)
   log(`maxActiveRenders=${eff.maxActive} maxQueued=${eff.maxQueued} (poll ${peaks.maxActive}/${peaks.maxQueued}, server ${eff.server ? `${eff.server.active}/${eff.server.queued} cumulativi` : "n/a"})`)
 

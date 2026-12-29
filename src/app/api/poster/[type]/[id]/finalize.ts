@@ -72,6 +72,8 @@ export interface PosterFinalizeContext {
   readonly collectedAccentMeta: EffectiveAccentMeta | null
   readonly tFetchMs: number
   readonly tCompositeStart: number
+  readonly preflightMs: number
+  readonly queueMs: number
   readonly completePosterRender: (payload: PosterCachePayload | null, keepEntry?: boolean) => void
   readonly serveResponseVariant: ServeResponseVariant
 }
@@ -82,7 +84,7 @@ export async function finalizePosterRender(ctx: PosterFinalizeContext): Promise<
     cacheKey, mappingTag, outputFormat, needsVariant, dynamicPoster, dynamicDayBucket, dynamicCutTtlMs, customRatingConfig,
     titleMeta, finalRank, imdbTop250, applyPreRelease, applyPreBeige, useSeparate, bottomActive, sepItems, ephemeralTtl,
     effectiveImmutable, cappedTtlMs, policyBaseMs, factExpiresAtMs, factCappedWrite, genInput, composited,
-    collectedAccentMeta, tFetchMs, tCompositeStart, completePosterRender, serveResponseVariant,
+    collectedAccentMeta, tFetchMs, tCompositeStart, preflightMs, queueMs, completePosterRender, serveResponseVariant,
   } = ctx
   let { effectiveTtlSec } = ctx
   let etag: string
@@ -189,7 +191,7 @@ export async function finalizePosterRender(ctx: PosterFinalizeContext): Promise<
     recordPosterLatency("render", Date.now() - startTime)
     return new Response(null, { status: 304, headers: posterNotModifiedHeaders(responseEtag, effectiveImmutable, dynamicPoster, finalTtlSec ?? effectiveTtlSec, isLive, collectedAccentMeta, finalFactCapped) })
   }
-  log.info("Poster rendered", { mediaType, tmdbId, ms: Date.now() - startTime, bytes: composited.byteLength, cached: !!mappingTag, format: outputFormat, fetchMs: tFetchMs, prepMs: tCompositeStart - startTime - tFetchMs, compositeMs: Date.now() - tCompositeStart })
+  log.info("Poster rendered", { mediaType, tmdbId, ms: Date.now() - startTime, bytes: composited.byteLength, cached: !!mappingTag, format: outputFormat, fetchMs: tFetchMs, preflightMs, queueMs, prepMs: tCompositeStart - startTime - tFetchMs - queueMs, compositeMs: Date.now() - tCompositeStart })
   // C3: il non-canonico è variante di risposta (convertita + cachata), non un render.
   // Await (not bare return): an async conversion rejection must settle
   // inside this try so the inner catch converts it to the standard
@@ -199,8 +201,11 @@ export async function finalizePosterRender(ctx: PosterFinalizeContext): Promise<
   const renderHeaders = {
     ...posterHeaders(etag, factExpiredAtWrite ? false : effectiveImmutable, isPreview, dynamicPoster, outputFormat, factExpiredAtWrite ? 0 : (finalTtlSec ?? effectiveTtlSec), isLive, collectedAccentMeta, finalFactCapped),
     "Server-Timing": serverTimingValue([
+      // preflight (classifica) è un di cui di fetch.
+      { name: "preflight", durMs: preflightMs },
       { name: "fetch", durMs: tFetchMs },
-      { name: "prep", durMs: tCompositeStart - startTime - tFetchMs },
+      { name: "prep", durMs: tCompositeStart - startTime - tFetchMs - queueMs },
+      { name: "queue", durMs: queueMs },
       { name: "composite", durMs: Date.now() - tCompositeStart },
       { name: "total", durMs: Date.now() - startTime },
     ]),

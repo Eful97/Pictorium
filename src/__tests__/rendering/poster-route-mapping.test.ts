@@ -1484,6 +1484,8 @@ describe("GET /api/poster/[type]/[id] error and edge cases", () => {
     expect(timing).toMatch(/fetch;dur=\d+/)
     expect(timing).toMatch(/prep;dur=\d+/)
     expect(timing).toMatch(/composite;dur=\d+/)
+    expect(timing).toMatch(/preflight;dur=\d+/)
+    expect(timing).toMatch(/queue;dur=\d+/)
     expect(timing).toMatch(/total;dur=\d+/)
   })
 
