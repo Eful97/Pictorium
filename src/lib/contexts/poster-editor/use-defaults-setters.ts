@@ -189,6 +189,7 @@ export function useEditorDefaultsSetters(defaults: EditorDefaults) {
   const setDefaultGenreStarTone = useDefaultsSetter(update, "defaultGenreStarTone")
   const setDefaultUppercaseTop = useDefaultsSetter(update, "defaultUppercaseTop")
   const setDefaultSeparateNativeScale = useDefaultsSetter(update, "defaultSeparateNativeScale")
+  const setDefaultSeparateRatingsMax = useDefaultsSetter(update, "defaultSeparateRatingsMax")
   const setDefaultShowVoteCounts = useDefaultsSetter(update, "defaultShowVoteCounts")
   const setDefaultSepColor = useCallback(
     (v: SeparateBottomColor) => { update({ defaultSepColor: v }) },
@@ -251,7 +252,7 @@ export function useEditorDefaultsSetters(defaults: EditorDefaults) {
     setDefaultRankTrendLandscape, setDefaultTypeIcon, setDefaultTypeIconLandscape, setDefaultAutoRotateClean,
     setDefaultRotationIncludeNonClean, setDefaultRotationIncludeOriginal, setDefaultAutoRotateBackdrop,
     setDefaultDisableCleanPosters, setDefaultDisableCleanBackdrops, setDefaultPortraitBackdropFallback, setDefaultAutoWordmark,
-    setDefaultUppercaseBottom, setDefaultGenreSeparator, setDefaultGenreStarTone, setDefaultUppercaseTop, setDefaultSeparateNativeScale, setDefaultShowVoteCounts, setDefaultSepColor, setDefaultPortraitFitEnabled,
+    setDefaultUppercaseBottom, setDefaultGenreSeparator, setDefaultGenreStarTone, setDefaultUppercaseTop, setDefaultSeparateNativeScale, setDefaultSeparateRatingsMax, setDefaultShowVoteCounts, setDefaultSepColor, setDefaultPortraitFitEnabled,
     setDefaultLandscapeFitEnabled, setDefaultNetworkLogo, setDefaultNetworkLogoPosition, setDefaultNetworkLogoStyle,
     setDefaultLogoAnchor, setDefaultQualityAnchor, setDefaultSeparateAnchor, setDefaultTopBadgeAnchor,
     setDefaultExtraBadgeAnchor, setDefaultBottomAnchor, setDefaultNetworkLogoFollowTitle,

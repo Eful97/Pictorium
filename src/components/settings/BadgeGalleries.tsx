@@ -3,7 +3,6 @@
 /** Style galleries and choices of the badges, the same in the settings and in the title editor. */
 import type { ReactNode } from "react"
 import { useT } from "@/lib/contexts/TranslationContext"
-import { RatingSourceIcon } from "@/components/RatingSourceIcon"
 import { separateStyleLabel } from "@/components/ui/SeparateRatingsStylePicker"
 import {
   RANK_BADGE_VARIANTS,
@@ -14,7 +13,6 @@ import {
   type RankRibbonVariant,
 } from "@/components/RankingAppearanceSelector"
 import { extraOptions } from "@/components/settings/badge-defaults/extra-style-options"
-import { LogoTiles } from "@/components/settings/LogoTiles"
 import { Choices, LINK_BUTTON, Row, RowSelect } from "@/components/settings/SettingsRows"
 import { SAMPLE_ACCENT, STRIP, StyleGallery, styleSummary, type StyleDrawing } from "@/components/settings/StyleGallery"
 import { styleLabel } from "@/components/ui/BadgeStyleSelector"
@@ -332,35 +330,6 @@ export function RatingSourceActions({ sources, onChange }: { sources: readonly s
       )}
       <button type="button" className={LINK_BUTTON} disabled={sources.length === 1 && sources[0] === "imdb"} onClick={() => onChange(["imdb"])}>{t("ui.sourcesImdbOnly")}</button>
     </span>
-  )
-}
-
-export function RatingSourceTiles({ sources, onChange, className }: {
-  sources: readonly string[]
-  onChange: (sources: string[]) => void
-  /** Columns of the grid. */
-  className: string
-}) {
-  const { t } = useT()
-  return (
-    <LogoTiles
-      label={t("ui.ratingSources")}
-      className={className}
-      tiles={UI_RATING_SOURCES.map((s) => {
-        const picked = sources.includes(s.id)
-        return {
-          id: s.id,
-          name: t(s.labelKey),
-          on: picked,
-          logo: <RatingSourceIcon id={s.id} className="h-7 w-12" />,
-          onPick: () => {
-            // At least one always stays on.
-            if (picked && sources.length === 1) return
-            onChange(picked ? sources.filter((id) => id !== s.id) : [...sources, s.id])
-          },
-        }
-      })}
-    />
   )
 }
 

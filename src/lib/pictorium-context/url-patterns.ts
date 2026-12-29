@@ -112,6 +112,7 @@ export type BuildUrlPatternsEditor = Pick<PosterEditorCtx,
   | "defaultGenreStarTone"
   | "defaultUppercaseTop"
   | "defaultSeparateNativeScale"
+  | "defaultSeparateRatingsMax"
   | "defaultShowVoteCounts"
   | "defaultVideoFormats"
   | "extraBadgeAnchor"
@@ -149,6 +150,7 @@ export type BuildUrlPatternsEditor = Pick<PosterEditorCtx,
   | "rankingBadgeStyle"
   | "rankingBadges"
   | "ratingSources"
+  | "titleRatingsMax"
   | "ribbonEnabled"
   | "ribbonSide"
   | "separateBadgeOffsetX"
@@ -282,6 +284,7 @@ export function buildUrlPatterns(ed: BuildUrlPatternsEditor, p: BuildUrlPatterns
     defaultGenreStarTone,
     defaultUppercaseTop,
     defaultSeparateNativeScale,
+    defaultSeparateRatingsMax,
     defaultShowVoteCounts,
     defaultVideoFormats,
     extraBadgeAnchor,
@@ -319,6 +322,7 @@ export function buildUrlPatterns(ed: BuildUrlPatternsEditor, p: BuildUrlPatterns
     rankingBadgeStyle,
     rankingBadges,
     ratingSources,
+    titleRatingsMax,
     ribbonEnabled,
     ribbonSide,
     separateBadgeOffsetX,
@@ -412,6 +416,7 @@ export function buildUrlPatterns(ed: BuildUrlPatternsEditor, p: BuildUrlPatterns
     awardBadgeStyle: noPreview ? deliveryAwardStyle : awardBadgeStyle,
     customRatings: noPreview ? defaultCustomRatings : customRatings,
     ratingSources: noPreview ? defaultRatingSources : ratingSources,
+    separateRatingsMax: noPreview ? defaultSeparateRatingsMax : titleRatingsMax ?? defaultSeparateRatingsMax,
     separateRatings: noPreview ? defaultSeparateRatings : separateRatings,
     separateRatingsStyle: noPreview ? defaultSeparateRatingsStyle : separateRatingsStyle,
     customBadge,

@@ -1,5 +1,6 @@
 "use client"
 
+import { normalizeSeparateMax } from "./rating-weights"
 import { BADGE_FRAME_FAMILIES, BADGE_FRAME_REGISTRY, DEFAULT_VARIANT_FRAME_KEYS, FRAME_LAYOUT_VARIANTS, FRAME_VARIANT_FAMILIES, frameLayoutSpec, normalizeStoredFrame, type DefaultFrameKey, type DefaultLandFrameKey, type DefaultVariantFrameKey, type FrameKey, type LandFrameKey, type VariantFrameKey } from "./badge-frame"
 
 /** Cornici globali landscape (flat `default<Family>FrameLandscape`; persistite come `<family>FrameLandscape`). */
@@ -230,6 +231,7 @@ export interface DefaultsState extends DefaultLandFrameState, DefaultVariantFram
   defaultUppercaseTop: boolean
   defaultSeparateNativeScale: boolean
   defaultShowVoteCounts: boolean
+  defaultSeparateRatingsMax: number
   /** Colore forzato barra/pill rating separati (default auto, globale). */
   defaultSepColor: SeparateBottomColor
   /** Best-fit automatico per formato (sdoppiato da defaultLogoFitEnabled). */
@@ -326,6 +328,8 @@ export interface DefaultsState extends DefaultLandFrameState, DefaultVariantFram
   /** Riga rating custom provider (default ON). */
   customRatings: boolean
   ratingSources: string[]
+  /** Live per-title limit of the separate ratings; null = the global default. */
+  titleRatingsMax: number | null
   /** Colonna rating separati a destra (default OFF). */
   separateRatings: boolean
   /** Layout dei rating separati del poster in editing ("column" = colonna storica). */
@@ -525,6 +529,7 @@ const DEFAULT_FLAT_DEFAULTS: Omit<DefaultsState, "landscape"> = {
   defaultUppercaseTop: false,
   defaultSeparateNativeScale: false,
   defaultShowVoteCounts: false,
+  defaultSeparateRatingsMax: 5,
   defaultSepColor: "auto",
   defaultPortraitFitEnabled: true,
   defaultLandscapeFitEnabled: true,
@@ -589,6 +594,7 @@ const DEFAULT_FLAT_DEFAULTS: Omit<DefaultsState, "landscape"> = {
   badgeQuality: true,
   customRatings: true,
   ratingSources: ["imdb"],
+  titleRatingsMax: null,
   separateRatings: false,
   separateRatingsStyle: DEFAULT_SEPARATE_RATINGS_STYLE,
   posterLayout: "standard",
@@ -792,6 +798,7 @@ interface StoredDefaults extends StoredLandFrameFields, StoredVariantFrameFields
   customRatingEndpoint?: string
   customRatingApiKeyHeader?: string
   defaultRatingSources?: string[]
+  titleRatingsMax?: number | null
   ratingSources?: string[]
   defaultSeparateRatings?: boolean
   separateRatings?: boolean
@@ -867,10 +874,12 @@ interface StoredDefaults extends StoredLandFrameFields, StoredVariantFrameFields
   defaultUppercaseTop?: boolean
   defaultSeparateNativeScale?: boolean
   defaultShowVoteCounts?: boolean
+  defaultSeparateRatingsMax?: number
   /** Chiave flat server (ServerDefaults.uppercaseTop): assente = OFF. */
   uppercaseTop?: boolean
   separateNativeScale?: boolean
   showVoteCounts?: boolean
+  separateRatingsMax?: number
   /** Chiave flat server (ServerDefaults.portraitBackdropFallback): assente = ON. */
   portraitBackdropFallback?: boolean
   /** Chiave flat server (ServerDefaults.autoWordmark): assente = ON. */
@@ -1367,6 +1376,7 @@ function buildFromStored(d: StoredDefaults | null): DefaultsState {
     defaultUppercaseTop: d.defaultUppercaseTop ?? d.uppercaseTop ?? false,
     defaultSeparateNativeScale: d.defaultSeparateNativeScale ?? d.separateNativeScale ?? false,
     defaultShowVoteCounts: d.defaultShowVoteCounts ?? d.showVoteCounts ?? false,
+    defaultSeparateRatingsMax: normalizeSeparateMax(d.defaultSeparateRatingsMax ?? d.separateRatingsMax),
     defaultSepColor: normalizeSeparateBottomColor(d.defaultSepColor ?? d.sepColor),
     // Migrazione: il vecchio flag unico alimenta entrambi i formati.
     defaultPortraitFitEnabled: d.defaultPortraitFitEnabled ?? d.defaultLogoFitEnabled ?? true,
@@ -1463,6 +1473,7 @@ function buildFromStored(d: StoredDefaults | null): DefaultsState {
     badgeQuality: d.badgeQuality ?? d.defaultBadgeQuality ?? true,
     customRatings: d.customRatings ?? d.defaultCustomRatings ?? true,
     ratingSources: d.ratingSources ?? d.defaultRatingSources ?? ["imdb"],
+    titleRatingsMax: d.titleRatingsMax ?? null,
     separateRatings: d.separateRatings ?? d.defaultSeparateRatings ?? false,
     separateRatingsStyle: isSeparateRatingsStyle(d.separateRatingsStyle)
       ? d.separateRatingsStyle
@@ -1710,6 +1721,7 @@ export function defaultsToPayload(d: DefaultsState): Record<string, unknown> {
     uppercaseTop: d.defaultUppercaseTop,
     separateNativeScale: d.defaultSeparateNativeScale,
     showVoteCounts: d.defaultShowVoteCounts,
+    separateRatingsMax: d.defaultSeparateRatingsMax,
     sepColor: d.defaultSepColor,
     defaultPortraitFitEnabled: d.defaultPortraitFitEnabled,
     defaultLandscapeFitEnabled: d.defaultLandscapeFitEnabled,

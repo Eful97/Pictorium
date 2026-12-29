@@ -133,6 +133,7 @@ function buildPosterUrl(input: BuildPosterUrlInput): URL {
     uppercaseTop: defaults.uppercaseTop === true ? true : undefined,
     separateNativeScale: defaults.separateNativeScale === true ? true : undefined,
     showVoteCounts: defaults.showVoteCounts === true ? true : undefined,
+    separateRatingsMax: defaults.separateRatingsMax,
     sepColor: defaults.sepColor === "white" || defaults.sepColor === "black" ? defaults.sepColor : undefined,
   })
   params.forEach((value, key) => url.searchParams.set(key, value))

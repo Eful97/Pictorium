@@ -17,8 +17,9 @@ import { formatRating } from "@/lib/custom-rating/formatter"
 import { isOnlySceneLayouts } from "@/lib/poster-layout-resolve"
 import type { DefaultsPreviewFamily } from "@/lib/poster-url"
 import { UI_RATING_SOURCES } from "@/lib/rating-weights"
-import { RatingSourceActions, RatingSourceTiles, SeparateSideRow, SeparateStyleGallery, sideOf } from "@/components/settings/BadgeGalleries"
+import { RatingSourceActions, SeparateSideRow, SeparateStyleGallery, sideOf } from "@/components/settings/BadgeGalleries"
 import { PlacementGroup } from "@/components/settings/PlacementGroup"
+import { RatingSourceList, RatingsShownRow, ResetOrderButton } from "@/components/settings/RatingSourceList"
 import { Choices, Group, Row, SecretField, SOFT_BUTTON } from "@/components/settings/SettingsRows"
 import { SingleBadges } from "@/components/settings/SingleBadges"
 import { FixedStyleNote, previewAttrs } from "@/components/settings/StyleGallery"
@@ -144,10 +145,15 @@ export function RatingsPage({ shape, demoMedia, previewFamily, onPreviewFamilyCh
     <div data-testid="ratings-page" {...previewAttrs("ratings", onPreviewFamilyChange)}>
       <Group
         title={t("ui.ratingSources")}
-        note={t(on ? "ui.settingsSourcesSeparate" : "ui.ratingSourcesHint")}
-        action={<RatingSourceActions sources={sources} onChange={ed.setDefaultRatingSources} />}
+        note={t(on ? "ui.ratingPriorityHint" : "ui.ratingSourcesHint")}
+        action={(
+          <span className="flex flex-wrap justify-end gap-x-4">
+            {on && <ResetOrderButton sources={sources} onChange={ed.setDefaultRatingSources} />}
+            <RatingSourceActions sources={sources} onChange={ed.setDefaultRatingSources} />
+          </span>
+        )}
       >
-        <RatingSourceTiles sources={sources} onChange={ed.setDefaultRatingSources} className="grid-cols-3 sm:grid-cols-5" />
+        <RatingSourceList sources={sources} onChange={ed.setDefaultRatingSources} ordered={on} max={ed.defaultSeparateRatingsMax} />
       </Group>
 
       <Group>
@@ -181,6 +187,7 @@ export function RatingsPage({ shape, demoMedia, previewFamily, onPreviewFamilyCh
               />
             </Row>
           )}
+          {on && <RatingsShownRow value={ed.defaultSeparateRatingsMax} onChange={ed.setDefaultSeparateRatingsMax} />}
           {on && (
             <Row label={t("ui.separateNativeScale")} hint={t("ui.separateNativeScaleHint")}>
               <Toggle value={ed.defaultSeparateNativeScale} onChange={ed.setDefaultSeparateNativeScale} label={t("ui.separateNativeScale")} />

@@ -157,6 +157,8 @@ export interface MappingVisualDefaults {
   ageBadgeStyle?: string | null
   videoFormats?: readonly QualityMarkId[] | null
   ratingSources?: readonly string[] | null
+  /** Limite per-titolo dei rating separati (null = default). */
+  separateRatingsMax?: number | null
   /** Offset qualità effettivo del formato quando il mapping non lo congela. */
   qualityBadgeOffsetX?: number | null
   qualityBadgeOffsetY?: number | null
@@ -291,6 +293,8 @@ export interface FullMappingCheckState extends FrameFields, LandFrameFields {
   videoFormats?: readonly QualityMarkId[] | null
   /** Fonti del voto medio ★ per-titolo (assente = default effettivo). */
   ratingSources?: readonly string[] | null
+  /** Limite per-titolo dei rating separati (null = default). */
+  separateRatingsMax?: number | null
   /** Tema stagionale per-titolo (null = Automatico, segue la lista). */
   seasonalTheme?: string | null
   /** Accent live dell'editor (hex manuale o valore auto-rilevato). */
@@ -423,6 +427,7 @@ export function isMappingDirty(
     current.ratingSources ?? sourceFallback,
     eff.ratingSources ?? sourceFallback,
   )) return true
+  if ((current.separateRatingsMax ?? null) !== (eff.separateRatingsMax ?? null)) return true
   // Tema stagionale (flat unico; null = Automatico, segue la lista).
   if (normalizeSeasonalThemeChoice(current.seasonalTheme) !== normalizeSeasonalThemeChoice(eff.seasonalTheme)) return true
 

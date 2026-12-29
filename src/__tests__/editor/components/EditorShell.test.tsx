@@ -372,14 +372,24 @@ describe("title editor structure", () => {
   it("rating: one source always stays on, and the order of picking is kept", async () => {
     const ref = await openBadge("ratings")
     act(() => { ref.ed.setBadgeRating(true); ref.ed.setRatingSources(["tmdb"]) })
-    await userEvent.click(screen.getByRole("button", { name: t("ui.source_tmdb") }))
+    await userEvent.click(screen.getByRole("switch", { name: t("ui.source_tmdb") }))
     expect(ref.ed.ratingSources).toEqual(["tmdb"])
-    await userEvent.click(screen.getByRole("button", { name: t("ui.source_imdb") }))
+    await userEvent.click(screen.getByRole("switch", { name: t("ui.source_imdb") }))
     expect(ref.ed.ratingSources).toEqual(["tmdb", "imdb"])
     await userEvent.click(screen.getByRole("button", { name: t("ui.sourcesImdbOnly") }))
     expect(ref.ed.ratingSources).toEqual(["imdb"])
     await userEvent.click(screen.getByRole("button", { name: t("ui.enableAll") }))
     expect(ref.ed.ratingSources!.length).toBeGreaterThan(2)
+  })
+
+  it("rating: a title can show fewer separate ratings, and goes back to following the default", async () => {
+    const ref = await openBadge("ratings")
+    act(() => { ref.ed.setBadgeRating(true); ref.ed.setSeparateRatings(true) })
+    const shown = () => within(screen.getByRole("group", { name: t("ui.ratingsShown") }))
+    await userEvent.click(shown().getByRole("button", { name: "3" }))
+    expect(ref.ed.titleRatingsMax).toBe(3)
+    await userEvent.click(shown().getByRole("button", { name: "5" }))
+    expect(ref.ed.titleRatingsMax).toBeNull()
   })
 
   const voteSwitch = () => screen.getByRole("switch", { name: t("ui.badgeRating") })

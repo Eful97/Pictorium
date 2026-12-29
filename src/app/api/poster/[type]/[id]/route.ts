@@ -31,7 +31,7 @@ import { generatePosterBuffer, type GenerationInput, type NetworkGeometry, type 
 import { getUpcomingReleaseLabel, parseDateFormat } from "@/lib/release-badge"
 import { isCustomPosterUrl } from "@/lib/utils"
 import { createLogger } from "@/lib/logger"
-import { resolveGenreSelectionFlags, resolvePosterRenderConfig, resolvePosterShape, resolveSeparateNativeScale, resolveShowVoteCounts, resolveSeparateRatingsEnabled, resolveWatchProvidersSelection } from "@/lib/poster-config"
+import { resolveGenreSelectionFlags, resolvePosterRenderConfig, resolvePosterShape, resolveSeparateNativeScale, resolveShowVoteCounts, resolveSeparateRatingsMax, resolveSeparateRatingsEnabled, resolveWatchProvidersSelection } from "@/lib/poster-config"
 import { effectiveDefaultsForShape } from "@/lib/server-defaults-shape"
 import { isNotchSeparateRatingsStyle } from "@/lib/badge-styles"
 import { resolveAutoWordmark, resolveTextLogo } from "@/lib/text-logo"
@@ -137,6 +137,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<RouteP
   // con resolvePosterRenderConfig: mai catene duplicate che divergono.
   const separateNativeScale = resolveSeparateNativeScale(req.nextUrl.searchParams, configOverride?.separateNativeScale, sd.separateNativeScale)
   const showVoteCounts = resolveShowVoteCounts(req.nextUrl.searchParams, configOverride?.showVoteCounts, sd.showVoteCounts)
+  const separateRatingsMax = resolveSeparateRatingsMax(req.nextUrl.searchParams, mapping?.separateRatingsMax ?? configOverride?.separateRatingsMax, sd.separateRatingsMax)
   const sepDisplay = resolveSeparateRatingsEnabled(
     req.nextUrl.searchParams,
     mapping,
@@ -604,7 +605,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<RouteP
 
     const { aggregated, ratingsDegraded, sepItems, voteCount } = await awaitRatings({
       aggregatedRating, ratingAbort, multiRatingOnly, ratingKeyFromRequest, neutralSample, demoSamples,
-      sepDisplay, reqRatingSources, customRatingConfig, separateNativeScale, showVoteCounts,
+      sepDisplay, reqRatingSources, customRatingConfig, separateNativeScale, showVoteCounts, separateRatingsMax,
     }, ratings, titleMeta)
 
     // Base effettiva: portrait = poster; landscape = sfondo TMDB o, in sua

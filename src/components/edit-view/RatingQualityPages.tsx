@@ -6,7 +6,7 @@ import { useBadgeFrames } from "@/components/useBadgeFrames"
 import { usePerTitleLayout } from "@/components/usePerTitleLayout"
 import {
   AgeCountrySelect, AgeStyleGallery, QualityDirectionRow, QualityMarkChoices, QualityStyleGallery,
-  RatingSourceActions, RatingSourceTiles, SeparateSideRow, SeparateStyleGallery,
+  RatingSourceActions, SeparateSideRow, SeparateStyleGallery,
 } from "@/components/settings/BadgeGalleries"
 import { PlacementGroup } from "@/components/settings/PlacementGroup"
 import { isSeparateColumnActive } from "@/components/settings/SettingsElementAvailability"
@@ -21,6 +21,7 @@ import { usePSelector } from "@/lib/context"
 import { usePosterEditor } from "@/lib/contexts/PosterEditorContext"
 import { useT } from "@/lib/contexts/TranslationContext"
 import { isPackMark, MAX_QUALITY_MARKS, PACK_MARK_IDS, QUALITY_MARK_IDS, QUALITY_MARK_OPTIONS, qualityMarkLabel } from "@/lib/quality-badge-pack"
+import { RatingSourceList, RatingsShownRow, ResetOrderButton } from "@/components/settings/RatingSourceList"
 import { BadgePlacement } from "./BadgePlacementFrame"
 
 export function RatingsPart({ onLayout }: { onLayout: () => void }) {
@@ -29,6 +30,7 @@ export function RatingsPart({ onLayout }: { onLayout: () => void }) {
   const { stylable } = usePerTitleLayout()
   const isLand = ed.posterShape === "landscape"
   const sources = ed.ratingSources ?? ["imdb", "tmdb"]
+  const shownMax = ed.titleRatingsMax ?? ed.defaultSeparateRatingsMax
   // Always reachable, even with the vote off.
   const custom = (
     <Row label={t("ui.customRatings")} hint={t("ui.customRatingsHint")}>
@@ -43,14 +45,20 @@ export function RatingsPart({ onLayout }: { onLayout: () => void }) {
     <>
       <Group
         title={t("ui.ratingSources")}
-        note={t(separate ? "ui.settingsSourcesSeparate" : "ui.ratingSourcesHint")}
-        action={<RatingSourceActions sources={sources} onChange={ed.setRatingSources} />}
+        note={t(separate ? "ui.ratingPriorityHint" : "ui.ratingSourcesHint")}
+        action={(
+          <span className="flex flex-wrap justify-end gap-x-4">
+            {separate && <ResetOrderButton sources={sources} onChange={ed.setRatingSources} />}
+            <RatingSourceActions sources={sources} onChange={ed.setRatingSources} />
+          </span>
+        )}
       >
-        <RatingSourceTiles sources={sources} onChange={ed.setRatingSources} className="grid-cols-3" />
+        <RatingSourceList sources={sources} onChange={ed.setRatingSources} ordered={separate} max={shownMax} />
       </Group>
       <Row label={t("ui.separateRatings")} hint={t("ui.settingsRatingSplitHint")}>
         <Toggle value={ed.separateRatings} onChange={(v) => ed.setSeparateRatings(v)} label={t("ui.separateRatings")} />
       </Row>
+      {separate && <RatingsShownRow value={shownMax} onChange={(n) => ed.setTitleRatingsMax(n === ed.defaultSeparateRatingsMax ? null : n)} />}
       {separate && (stylable ? (
         <>
           <SeparateSideRow style={style} onChange={ed.setSeparateRatingsStyle} />

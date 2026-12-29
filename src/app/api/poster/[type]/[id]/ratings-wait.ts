@@ -18,6 +18,7 @@ interface RatingsWaitInput {
   customRatingConfig: ReturnType<typeof resolveCustomRatingConfig>
   separateNativeScale: ReturnType<typeof resolveSeparateNativeScale>
   showVoteCounts: boolean
+  separateRatingsMax: number
 }
 
 const SAMPLE_VOTE_COUNT = 12_500
@@ -26,7 +27,7 @@ const SAMPLE_VOTE_COUNT = 12_500
 export async function awaitRatings(input: RatingsWaitInput, ratings: RatingItem[], titleMeta: PosterTitleMeta) {
   const {
     aggregatedRating, ratingAbort, multiRatingOnly, ratingKeyFromRequest, neutralSample, demoSamples,
-    sepDisplay, reqRatingSources, customRatingConfig, separateNativeScale, showVoteCounts,
+    sepDisplay, reqRatingSources, customRatingConfig, separateNativeScale, showVoteCounts, separateRatingsMax,
   } = input
   // Colonna rating separati: popolata dai sources aggregati dopo la race.
   let sepItems: SeparateRating[] = []
@@ -79,7 +80,7 @@ export async function awaitRatings(input: RatingsWaitInput, ratings: RatingItem[
     // Colonna separati: dai sources aggregati (anche con media skippata via
     // multiRatingOnly — i sources servono comunque). Vuoto → fallback media.
     // Vale per entrambi i canvas (la colonna segue il badge qualità).
-    if (sepDisplay) sepItems = pickSeparateRatings(effectiveAggregated, reqRatingSources, undefined, separateNativeScale, showVoteCounts)
+    if (sepDisplay) sepItems = pickSeparateRatings(effectiveAggregated, reqRatingSources, separateRatingsMax, separateNativeScale, showVoteCounts)
     if (showVoteCounts) {
       // Fonte unica: voto e conteggio attuali, anche sopra il voto fissato di
       // un titolo salvato (che non ha un conteggio da affiancare).

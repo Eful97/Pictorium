@@ -6,6 +6,7 @@ import { resolveFrames, resolveVariantFrames, type BadgeFrames } from "./badge-f
 // isolamento. Semantica identica all'originale — nessuna logica di rendering.
 // ---------------------------------------------------------------------------
 
+import { normalizeSeparateMax } from "./rating-weights"
 import { resolveLogoAnchor, type LogoAnchor } from "@/lib/logo-layout"
 import { resolveQualityAnchor, type QualityAnchor, resolveSeparateAnchor, type SeparateAnchor, resolveBottomAnchor, type BottomAnchor, resolveTopBadgeAnchor, type TopBadgeAnchor, resolveExtraBadgeAnchor, type ExtraBadgeAnchor } from "@/lib/badge-anchor"
 import type { PictoriumUserConfig } from "./config-token"
@@ -273,6 +274,16 @@ export function resolveUppercaseFlag(
   if (q === "1") return true
   if (q === "0") return false
   return token ?? serverDefault ?? false
+}
+
+/** Limite dei rating separati (`sepmax`): query valida > config token > server defaults > 5. Solo globale. */
+export function resolveSeparateRatingsMax(
+  searchParams: URLSearchParams,
+  token: number | undefined,
+  serverDefault: number | undefined,
+): number {
+  const q = searchParams.get("sepmax")
+  return q && /^[1-5]$/.test(q) ? Number(q) : normalizeSeparateMax(token ?? serverDefault)
 }
 
 /** Numero di votanti accanto ai voti (`votes`): stessa catena di `sepnat`. Solo globale. */
@@ -610,6 +621,7 @@ export interface PosterRenderConfig {
   uppercaseTop: boolean
   separateNativeScale: boolean
   showVoteCounts: boolean
+  separateRatingsMax: number
   /** Colore forzato barra/pill rating separati (auto = resa storica). */
   sepColor: SeparateBottomColor
   /** Stile icone del badge qualità (standard = pill testuale). */
@@ -1429,6 +1441,7 @@ export function resolvePosterRenderConfig(input: PosterRenderConfigInput): Poste
   const uppercaseTop = resolveUppercaseFlag(q, "ucaset", configOverride?.uppercaseTop, sd.uppercaseTop)
   const separateNativeScale = resolveSeparateNativeScale(q, configOverride?.separateNativeScale, sd.separateNativeScale)
   const showVoteCounts = resolveShowVoteCounts(q, configOverride?.showVoteCounts, sd.showVoteCounts)
+  const separateRatingsMax = resolveSeparateRatingsMax(q, mapping?.separateRatingsMax ?? configOverride?.separateRatingsMax, sd.separateRatingsMax)
   const sepColor = resolveSepColor(q, configOverride?.sepColor, sd.sepColor)
 
   // Badge superiore — stessa catena di blur/gradient (query > mapping > config
@@ -1722,6 +1735,7 @@ export function resolvePosterRenderConfig(input: PosterRenderConfigInput): Poste
     genreStarTone,
     uppercaseTop,
     separateNativeScale,
+    separateRatingsMax,
     showVoteCounts,
     sepColor,
     qualityBadgeStyle,

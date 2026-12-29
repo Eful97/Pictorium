@@ -69,6 +69,7 @@ export interface PosterSaveDeps {
   customRatings: boolean
   /** Fonti del voto medio ★ per-titolo (congelate al save come gli altri badge). */
   ratingSources: string[]
+  titleRatingsMax?: number | null
   /** Colonna rating separati per-titolo (congelata al save). */
   separateRatings: boolean
   /** Layout dei rating separati per-titolo (congelato al save, default "column"). */

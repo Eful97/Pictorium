@@ -1,4 +1,5 @@
 import type { LogoAnchor } from "@/lib/logo-layout"
+import { normalizeSeparateMax } from "./rating-weights"
 import { isGenreSeparator, isGenreStarTone, type GenreSeparator, type GenreStarTone } from "./badge-svg/genre-basic"
 import { AWARD_SAMPLE_FLAG } from "./demo-samples"
 import { PRE_EFFECTS_ALL, PRE_SAMPLE_FLAG, canonicalPreEffects } from "./pre-effects"
@@ -70,6 +71,7 @@ interface BadgeParams {
   /** Maiuscolo badge sopra (extra, ranking/nastro, caption premi) (default globale; assente/false = resa storica). */
   uppercaseTop?: boolean
   separateNativeScale?: boolean
+  separateRatingsMax?: number
   showVoteCounts?: boolean
   /** Colore forzato barra/pill rating separati (default globale; assente/auto = automatico). */
   sepColor?: SeparateBottomColor | null
@@ -681,6 +683,7 @@ export function buildPreviewUrl(ps: PosterState, bp: BadgeParams, configToken?: 
   params.push(`gstar=${isGenreStarTone(bp.genreStarTone) ? bp.genreStarTone : "auto"}`)
   params.push(`ucaset=${bp.uppercaseTop ? "1" : "0"}`)
   params.push(`sepnat=${bp.separateNativeScale ? "1" : "0"}`)
+  params.push(`sepmax=${normalizeSeparateMax(bp.separateRatingsMax)}`)
   params.push(`votes=${bp.showVoteCounts ? "1" : "0"}`)
   // Colore barra/pill SEMPRE esplicito in preview (auto/white/black): WYSIWYG con un default server diverso.
   params.push(`sepcolor=${bp.sepColor ?? "auto"}`)
@@ -935,6 +938,7 @@ export interface DefaultsPreviewParams {
   /** Maiuscolo badge sopra (extra, ranking/nastro, caption premi) (default OFF). */
   defaultUppercaseTop?: boolean
   defaultSeparateNativeScale?: boolean
+  defaultSeparateRatingsMax?: number
   defaultShowVoteCounts?: boolean
   /** Colore forzato barra/pill rating separati (default auto). */
   defaultSepColor?: SeparateBottomColor | null
@@ -1294,6 +1298,7 @@ export function buildDefaultsPreviewUrl(bp: DefaultsPreviewParams): string {
   params.push(`gstar=${isGenreStarTone(bp.defaultGenreStarTone) ? bp.defaultGenreStarTone : "auto"}`)
   params.push(`ucaset=${bp.defaultUppercaseTop ? "1" : "0"}`)
   params.push(`sepnat=${bp.defaultSeparateNativeScale ? "1" : "0"}`)
+  params.push(`sepmax=${normalizeSeparateMax(bp.defaultSeparateRatingsMax)}`)
   params.push(`votes=${bp.defaultShowVoteCounts ? "1" : "0"}`)
   params.push(`sepcolor=${bp.defaultSepColor ?? "auto"}`)
   const effPreviewQbs = pick(land.qualityBadgeStyle ?? undefined, bp.defaultQualityBadgeStyle)

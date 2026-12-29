@@ -170,6 +170,7 @@ export type OpenPosterBrowserImplEditor = Pick<PosterEditorCtx,
   | "setSeparateBadgeOffsetY"
   | "setSeparateBadgeScale"
   | "setSeparateRatings"
+  | "setTitleRatingsMax"
   | "setSeparateRatingsStyle"
   | "setTintStrength"
   | "setTopBadgeAnchor"
@@ -354,6 +355,7 @@ export async function openPosterBrowserImpl(ed: OpenPosterBrowserImplEditor, p: 
     setSeparateBadgeOffsetY,
     setSeparateBadgeScale,
     setSeparateRatings,
+    setTitleRatingsMax,
     setSeparateRatingsStyle,
     setTintStrength,
     setTopBadgeAnchor,
@@ -462,6 +464,7 @@ export async function openPosterBrowserImpl(ed: OpenPosterBrowserImplEditor, p: 
     setCustomRatings(eff?.customRatings ?? landDef?.customRatings ?? defaultCustomRatings)
     setRatingSources(nextSources)
     setSeparateRatings(eff?.separateRatings ?? landDef?.separateRatings ?? defaultSeparateRatings)
+    setTitleRatingsMax(existing?.separateRatingsMax ?? null)
     setNetworkLogo(eff?.networkLogo ?? landDef?.networkLogo ?? defaultNetworkLogo)
     setNetworkLogoPosition(eff?.networkLogoPosition ?? landDef?.networkLogoPosition ?? defaultNetworkLogoPosition)
     setNetworkLogoStyle(eff?.networkLogoStyle ?? landDef?.networkLogoStyle ?? defaultNetworkLogoStyle)
@@ -686,6 +689,7 @@ export async function openPosterBrowserImpl(ed: OpenPosterBrowserImplEditor, p: 
     setCustomRatings(unmappedLand?.customRatings ?? defaultCustomRatings)
     setRatingSources(nextSources)
     setSeparateRatings(unmappedLand?.separateRatings ?? defaultSeparateRatings)
+    setTitleRatingsMax(null)
     setSeparateRatingsStyle(isSeparateRatingsStyle(unmappedLand?.separateRatingsStyle) ? unmappedLand.separateRatingsStyle : defaultSeparateRatingsStyle)
     // Group transforms for a title with no mapping: the effective per-shape
     // default (`land ?? flat`), exactly the `sd` layer of the Stremio chain.

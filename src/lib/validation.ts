@@ -170,6 +170,8 @@ export const mappingSchema = z.object({
   // Fonti voto medio per-titolo: lasco al save (max 20 char come il token),
   // strict al render via parseRatingSources (whitelist SUPPORTED_RATING_SOURCES).
   ratingSources: z.array(z.string().max(20)).nullable().optional(),
+  /** Per-title limit of the separate ratings; null = follow the defaults. */
+  separateRatingsMax: z.number().int().min(1).max(5).nullable().optional(),
   separateRatings: z.boolean().nullable().optional(),
   ...badgeGeometryShape(["separateBadge"], savedBadgeGeometry),
   /** Per-item corrections (canonical wire form, null = automatic layout). */
@@ -508,6 +510,7 @@ export const posterQuerySchema = z.object({
   gstar: boundedQueryString(8),
   ucaset: boundedQueryString(4),
   sepnat: boundedQueryString(4),
+  sepmax: boundedQueryString(4),
   votes: boundedQueryString(4),
   sepcolor: boundedQueryString(8),
   // Text-as-logo: testo libero con bound stretto (oltre = 400, come
