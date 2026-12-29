@@ -450,13 +450,14 @@ export function SettingsPanel({ setSettingsOpen, exportData, importData }: Props
     }
     const handleTab = (e: KeyboardEvent) => {
       if (e.key !== "Tab") return
-      if (pendingNav) return
+      // An open sheet is modal: the browser keeps the focus inside it.
+      if (pendingNav || panel.querySelector("dialog[open]")) return
       const focusable = Array.from(
         panel.querySelectorAll<HTMLElement>(
           'button:not([disabled]), input:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])',
         ),
       ).filter((el) => {
-        if (!isVisible(el)) return false
+        if (!isVisible(el) || el.closest("dialog:not([open])")) return false
         if (el.closest('[data-testid="settings-dirty-dialog"]')) return false
         return true
       })
@@ -555,6 +556,10 @@ export function SettingsPanel({ setSettingsOpen, exportData, importData }: Props
           : session.result?.ok || seasonalSaved
             ? t("ui.synced")
             : t("ui.settingsNotSavedYet")
+
+  // Nothing to report: the Save button already says it. On a phone the section button takes this room.
+  const statusQuiet = !saving && !session.conflict && !catalogSyncFailed && session.result?.ok !== false
+    && (statusDirty || !(session.result?.ok || seasonalSaved))
 
   // The poster pages need a poster shape even while the thumbnails are being edited.
   const thumbnailTarget = editTargetShape === "thumbnail"
@@ -799,18 +804,19 @@ export function SettingsPanel({ setSettingsOpen, exportData, importData }: Props
             </button>
           </div>
         ) : null}
-        footer={(
-          <div data-testid="settings-save-bar" className="flex shrink-0 items-center justify-between gap-3 border-t border-border px-[18px] py-1.5 pb-[max(0.375rem,env(safe-area-inset-bottom))] lg:px-7">
-            <p role="status" data-testid="settings-save-status" className={`min-w-0 truncate text-[13px] ${pendingSaveFailed && !saving ? "font-semibold text-danger" : "text-muted"}`}>
+        footer={(sectionPicker) => (
+          <div data-testid="settings-save-bar" className="settings-save-bar flex shrink-0 items-center justify-between gap-3 border-t border-border px-[18px] py-1.5 pb-[max(0.375rem,env(safe-area-inset-bottom))] lg:px-7">
+            {sectionPicker}
+            <p role="status" data-testid="settings-save-status" data-quiet={statusQuiet || undefined} className={`settings-save-status min-w-0 truncate text-[13px] ${pendingSaveFailed && !saving ? "font-semibold text-danger" : "text-muted"}`}>
               {syncStatusText}
             </p>
-            <div className="flex shrink-0 items-center gap-1">
+            <div className="ms-auto flex shrink-0 items-center gap-1">
               {unsaved && <button
                 type="button"
                 data-testid="settings-discard"
                 disabled={saving}
                 onClick={discardDraft}
-                className="min-h-9 cursor-pointer rounded-lg px-3 text-[13px] font-medium text-foreground hover:bg-surface2 disabled:opacity-40 max-md:min-h-10"
+                className="min-h-9 cursor-pointer rounded-lg px-3 text-[13px] font-medium text-foreground hover:bg-surface2 disabled:opacity-40 max-md:min-h-11"
               >
                 {t("ui.cancel")}
               </button>}
@@ -819,7 +825,7 @@ export function SettingsPanel({ setSettingsOpen, exportData, importData }: Props
                 data-testid="settings-save"
                 disabled={saveDisabled}
                 onClick={handleSave}
-                className="min-h-9 cursor-pointer rounded-lg bg-accent-orange-strong px-4 text-[13px] font-semibold text-white transition active:scale-95 disabled:cursor-not-allowed disabled:bg-surface2 disabled:text-muted max-md:min-h-10"
+                className="min-h-9 cursor-pointer rounded-lg bg-accent-orange-strong px-4 text-[13px] font-semibold text-white transition active:scale-95 disabled:cursor-not-allowed disabled:bg-surface2 disabled:text-muted max-md:min-h-11"
               >
                 {t(saving ? "ui.saving" : "ui.save")}
               </button>

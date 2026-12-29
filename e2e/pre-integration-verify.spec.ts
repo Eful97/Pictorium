@@ -289,5 +289,11 @@ test.describe("pre-integration: editor bar on a phone", () => {
       expect(b.right).toBeLessThanOrEqual(geo.width + 1)
     }
     await bar.screenshot({ path: "test-results/preint-footer-grid.png" })
+
+    const previewSize = page.getByTestId("editor-shell").getByTestId("preview-size")
+    await previewSize.click()
+    await expect(bar).toBeHidden()
+    await previewSize.click()
+    await expect(bar).toBeVisible()
   })
 })
