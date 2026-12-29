@@ -38,6 +38,7 @@ export const CHANGELOG: ChangelogRelease[] = [
       { type: "feature", text: "The home poster wall shows the latest badge styles, poster layouts and the Halloween and Christmas scenes" },
       { type: "feature", text: "The entrance page of personal spaces shows the current Pictorium version" },
       { type: "fix", text: "Public poster diagnostics keep private artwork links hidden" },
+      { type: "fix", text: "Clients can reuse cached posters and episode thumbnails when a matching image is already stored" },
     ],
   },
   {

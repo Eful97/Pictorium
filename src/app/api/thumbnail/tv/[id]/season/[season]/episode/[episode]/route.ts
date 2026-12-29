@@ -15,6 +15,7 @@ import type { EpisodeVoteProvenance } from "@/lib/episode-ratings-provider"
 import { fetchCustomRatings, resolveCustomRatingConfig } from "@/lib/custom-rating"
 import type { RatingItem } from "@/lib/custom-rating"
 import { cacheGet, cacheSet } from "@/lib/cache"
+import { matchesIfNoneMatch } from "@/lib/http-etag"
 import { rateLimit, rateLimitKey, rateLimitResponse } from "@/lib/rate-limit"
 import { jsonGzip } from "@/lib/json-response"
 import { initSharp } from "@/lib/sharp-config"
@@ -702,7 +703,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<RouteP
         cached.body,
         outputFormat,
         cached.etag,
-        req.headers.get("if-none-match") === cached.etag,
+        matchesIfNoneMatch(req.headers.get("if-none-match"), cached.etag),
         resolveEpisodeVoteProvenance(providerSelection, cached.voteSource ?? primaryVoteSource),
         isVoteFallback(cached.voteSource ?? primaryVoteSource),
       )
@@ -912,7 +913,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<RouteP
     body,
     outputFormat,
     etag,
-    req.headers.get("if-none-match") === etag,
+    matchesIfNoneMatch(req.headers.get("if-none-match"), etag),
     voteProvenance,
     isVoteFallback(effectiveVoteSource),
   )

@@ -11,6 +11,7 @@ import { separateItemsKey, type SeparateRating } from "@/lib/ratings"
 import type { EffectiveAccentMeta } from "@/lib/effective-accent"
 import type { GenerationInput } from "@/lib/poster-service"
 import { createLogger } from "@/lib/logger"
+import { matchesIfNoneMatch } from "@/lib/http-etag"
 import {
   posterHeaders,
   posterNotModifiedHeaders,
@@ -187,7 +188,7 @@ export async function finalizePosterRender(ctx: PosterFinalizeContext): Promise<
   // rivalidazione (copia scaduta/assente + condizionale) risponde 304 solo
   // se il contenuto ri-risolto è davvero invariato (audit, problema 2).
   const responseEtag = needsVariant ? variantEtagFor(etag, outputFormat as "jpeg" | "webp") : etag
-  if (isConditional && ifNoneMatch === responseEtag) {
+  if (isConditional && matchesIfNoneMatch(ifNoneMatch, responseEtag)) {
     recordPosterLatency("render", Date.now() - startTime)
     return new Response(null, { status: 304, headers: posterNotModifiedHeaders(responseEtag, effectiveImmutable, dynamicPoster, finalTtlSec ?? effectiveTtlSec, isLive, collectedAccentMeta, finalFactCapped) })
   }
