@@ -225,7 +225,7 @@ export const LogoOptions = React.memo(function LogoOptions({ logos, selectedLogo
                 {best.map((img) => {
                   const isActive = shownLogo?.file_path === img.file_path
                   return (
-                    <button type="button" key={img.file_path} disabled={disabled} onClick={() => pickLogo(img)} className={`poster-tile group relative px-2 pb-2 pt-6 rounded-xl transition duration-200 ease-out flex items-center justify-center h-20 ${disabled ? "opacity-40 cursor-not-allowed" : ""} ${isActive ? "poster-tile-active bg-accent-orange/10" : ""}`} title={isActive ? t("ui.logoSelected") : undefined}>
+                    <button type="button" key={img.file_path} disabled={disabled} onClick={() => pickLogo(img)} className={`poster-tile group relative px-2 pb-2 pt-6 rounded-xl transition duration-200 ease-out flex items-center justify-center h-20 ${disabled ? "opacity-40 cursor-not-allowed" : ""} ${isActive ? "poster-tile-active bg-accent-orange/10" : ""}`} title={isActive ? `TMDB · ${t("ui.logoSelected")}` : "TMDB"}>
                       {/* eslint-disable-next-line @next/next/no-img-element -- TMDB dynamic URL */}
                       <img src={posterUrl(img.file_path, "w154")} alt="" loading="lazy" decoding="async" className="max-h-11 max-w-full object-contain transition-transform duration-200 group-hover:scale-110" />
                       <SourceBadge id="tmdb" label="TMDB" />
