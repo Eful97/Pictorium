@@ -25,7 +25,7 @@ import * as rawCacheModule from "@/lib/mdblist-raw-cache"
 import {
   fetchAggregatedRating,
   MDB_RAW_TTL_MS,
-  MDB_RAW_OLD_MOVIE_TTL_MS,
+  MDB_RAW_SETTLED_TTL_MS,
   __resetMdblistBreaker,
   __resetMdbRawForTest,
   __resetRatingsNullForTest,
@@ -172,7 +172,7 @@ describe("correction-2: fresh simultaneous known pair still publishes the legit 
       expect(a?.sources.imdb).toBe(8.7)
       expect(b?.sources).toEqual(a?.sources)
       // Primary + joiner alias, both with the legit 7d (never 24h here).
-      expect(rawTtls(setSpy).sort()).toEqual([MDB_RAW_OLD_MOVIE_TTL_MS, MDB_RAW_OLD_MOVIE_TTL_MS])
+      expect(rawTtls(setSpy).sort()).toEqual([MDB_RAW_SETTLED_TTL_MS, MDB_RAW_SETTLED_TTL_MS])
     } finally {
       setSpy.mockRestore()
     }

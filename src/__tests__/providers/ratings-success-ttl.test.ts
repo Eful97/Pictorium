@@ -54,7 +54,7 @@ describe("ratings success explicit TTL 6h (success only)", () => {
     spy.mockRestore()
   })
 
-  it("reuse before 6h without refetch; after 6h re-served from raw (no upstream) until raw 24h", async () => {
+  it("reuse before 6h without refetch; after 6h re-served from raw (no upstream) until raw 48h", async () => {
     const spy = vi.spyOn(globalThis, "fetch").mockImplementation(async () => okResponse())
     const seen: Array<{ key: string; ttl: number | undefined }> = []
     const originalSet = cacheModule.cacheSet
@@ -68,8 +68,8 @@ describe("ratings success explicit TTL 6h (success only)", () => {
       const first = await fetchAggregatedRating("tt6h002", "k")
       expect(first?.average).toBe(8.4)
       expect(spy).toHaveBeenCalledTimes(1)
-      // Grezza a 24h (body senza data+tipo affidabili), aggregata a 6h.
-      expect(seen.filter((s) => s.key.startsWith("mdb:raw:")).map((s) => s.ttl)).toEqual([24 * HOUR])
+      // Grezza a 48h (body senza data+tipo affidabili), aggregata a 6h.
+      expect(seen.filter((s) => s.key.startsWith("mdb:raw:")).map((s) => s.ttl)).toEqual([48 * HOUR])
       expect(seen.filter((s) => s.key.startsWith("mdb:ratings:")).map((s) => s.ttl)).toEqual([6 * HOUR])
 
       vi.setSystemTime(T0 + 6 * HOUR - 60_000)
@@ -85,8 +85,8 @@ describe("ratings success explicit TTL 6h (success only)", () => {
       expect(spy).toHaveBeenCalledTimes(1)
       expect(seen.filter((s) => s.key.startsWith("mdb:ratings:"))).toHaveLength(2)
 
-      // Grezza scaduta (24h): di nuovo upstream.
-      vi.setSystemTime(T0 + 24 * HOUR + 1_000)
+      // Grezza scaduta (48h): di nuovo upstream.
+      vi.setSystemTime(T0 + 48 * HOUR + 1_000)
       const refetched = await fetchAggregatedRating("tt6h002", "k")
       expect(refetched?.average).toBe(8.4)
       expect(spy).toHaveBeenCalledTimes(2)
@@ -95,7 +95,7 @@ describe("ratings success explicit TTL 6h (success only)", () => {
     }
   })
 
-  it("genuine miss: reused within 60s and negative-cached 2h per raw key (no refetch after 61s)", async () => {
+  it("genuine miss: reused within 60s and negative-cached 24h per raw key (no refetch after 61s)", async () => {
     const spy = vi
       .spyOn(globalThis, "fetch")
       .mockImplementation(() => Promise.resolve(new Response("{}", { status: 404 })))
@@ -107,7 +107,7 @@ describe("ratings success explicit TTL 6h (success only)", () => {
     expect(await fetchAggregatedRating("tt6h003", "k")).toBeNull()
     expect(spy).toHaveBeenCalledTimes(1)
 
-    vi.setSystemTime(T0 + 2 * 60 * 60 * 1000 + 1_000)
+    vi.setSystemTime(T0 + 24 * 60 * 60 * 1000 + 1_000)
     expect(await fetchAggregatedRating("tt6h003", "k")).toBeNull()
     expect(spy).toHaveBeenCalledTimes(2)
   })

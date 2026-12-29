@@ -309,7 +309,7 @@ describe("ratings provider routing (selezione per fonte)", () => {
       for (const call of spy.mock.calls.filter(([k]) => String(k).startsWith("mdb:raw:"))) {
         expect(call[3]).toBe(MDB_RAW_TTL_MS)
       }
-      expect(MDB_RAW_TTL_MS).toBe(24 * 60 * 60 * 1000)
+      expect(MDB_RAW_TTL_MS).toBe(48 * 60 * 60 * 1000)
       expect(RATINGS_SUCCESS_TTL_MS).toBe(6 * 60 * 60 * 1000)
     } finally {
       spy.mockRestore()

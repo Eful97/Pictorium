@@ -89,34 +89,27 @@ function ratingsNullSet(cacheKey: string): void {
 }
 
 /**
- * Negative cache of GENUINE MDBList misses (404 / 200 without sources), per raw
- * key (key hash included): the raw cache stores only successes, so without it a
- * title MDBList does not know re-spent quota every 60s. Transient outcomes
- * (429/5xx/401/403/timeout) never enter. Short enough (2h) to let a fresh
- * release gain ratings; in-memory, bounded, oldest-first eviction.
+ * Negative cache of GENUINE MDBList misses (404 / 200 without sources): the raw
+ * cache stores only successes, so without it a title MDBList does not know
+ * re-spends quota. Stored under the SAME raw key as a success, with a marker in
+ * place of the sources: one lookup answers both, and it survives restarts
+ * (L1 + KV, or disk in file mode). 24h for fresh/unknown releases and 404s
+ * (which carry no date), 7d when a 200 without ratings shows a settled
+ * release. Transient outcomes (429/5xx/401/403/timeout) never enter.
  */
-const MDB_GENUINE_MISS_TTL_MS = 2 * 60 * 60 * 1000
-const MDB_GENUINE_MISS_MAX = 2000
-const mdbGenuineMissAt = new Map<string, number>()
+const MDB_GENUINE_MISS_TTL_MS = 24 * 60 * 60 * 1000
+/** Never a rating source name. */
+const MDB_MISS_MARKER = { miss: 1 }
 
-function mdbGenuineMissActive(rawKey: string, now: number = Date.now()): boolean {
-  const at = mdbGenuineMissAt.get(rawKey)
-  if (at === undefined) return false
-  if (now - at < MDB_GENUINE_MISS_TTL_MS) return true
-  mdbGenuineMissAt.delete(rawKey)
-  return false
-}
-
-function mdbGenuineMissSet(rawKey: string): void {
-  mdbGenuineMissAt.delete(rawKey)
-  if (mdbGenuineMissAt.size >= MDB_GENUINE_MISS_MAX) mdbGenuineMissAt.delete(mdbGenuineMissAt.keys().next().value!)
-  mdbGenuineMissAt.set(rawKey, Date.now())
+function mdbGenuineMissSet(rawKey: string, rawTtlMs: number): void {
+  const ttlMs = rawTtlMs === MDB_RAW_SETTLED_TTL_MS ? MDB_RAW_SETTLED_TTL_MS : MDB_GENUINE_MISS_TTL_MS
+  cacheSet(rawKey, writeRawCacheValue(MDB_MISS_MARKER), ["mdb"], ttlMs)
+  void setPersistedMdbRaw(rawKey, MDB_MISS_MARKER, ttlMs).catch(() => {})
 }
 
 /** Solo per i test: svuota la negative cache dei null (e dei miss genuini MDBList). */
 export function __resetRatingsNullForTest(): void {
   ratingsNullAt.clear()
-  mdbGenuineMissAt.clear()
 }
 
 /**
@@ -775,12 +768,99 @@ function observeMdbCounterparts(data: unknown): { imdb: string | null; tmdb: num
   }
 }
 
-async function fetchMdbListSourcesUpstream(
+/** One MDBList media object (GET body, or one batch item) as a fetch result. */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+function parseMdbMedia(data: any): MdbListFetchResult {
+  const ratings = data?.ratings
+  const sources: Record<string, number> = {}
+  const votes: Record<string, number> = {}
+  const minVotes = resolveRatingMinVotes()
+
+  // Root mdblist score: 0-100 on the new API (either `score` or its
+  // `score_average` alias — same strict contract), always /10. Strict:
+  // only finite numbers (or strictly-numeric strings) in 0-100 count;
+  // Infinity/>100/junk partials are unavailable, never normalized.
+  const rootScore = parseMdbScore(data)
+  if (rootScore !== null && rootScore > 0) {
+    sources.mdblist = Math.round((rootScore / 10) * 10) / 10
+  }
+
+  if (Array.isArray(ratings) && ratings.length > 0) {
+    const ALL_SOURCES = new Set<string>(SUPPORTED_RATING_SOURCES)
+
+    for (const item of ratings) {
+      let src = (item?.source || item?.name || item?.provider || "").toLowerCase().replace(/[-_]/g, "")
+      if (src === "myanimelist") src = "mal"
+      if (src === "popcorn" || src === "rtaudience" || src === "audience" || src === "tomatoesaudience") src = "popcorntime"
+      if (!ALL_SOURCES.has(src)) continue
+
+      // Per-source minimum votes (field `votes` only, no aliases): ONLY a
+      // known finite NON-NEGATIVE INTEGER count below the threshold filters
+      // the source out. Negative/fractional/NaN/Infinity/non-numeric counts
+      // are malformed → kept as unknown (never invent a count); null/missing
+      // likewise kept. RogerEbert is exempt (votes structurally null there).
+      if (src !== "rogerebert" && minVotes > 0) {
+        const vt: unknown = (item as { votes?: unknown })?.votes
+        if (typeof vt === "number" && Number.isInteger(vt) && vt >= 0 && vt < minVotes) continue
+      }
+
+      // New-API contract: `score` is the numeric 0-100 normalized value for
+      // EVERY source — always /10, never the legacy >10 heuristic. Only a
+      // strict finite 0-100 score normalizes (Infinity/>100/junk partial
+      // strings are unavailable, never rendered). When score is null/missing
+      // the source is unavailable — EXCEPT the documented/observed
+      // RogerEbert native 0-4 scale (verified live sample value 3.5 with
+      // null score): native*2.5 there only. No generic toTen/value heuristic
+      // for other sources (a missing-score trakt value in 100-scale must
+      // never be reinterpreted as x/10).
+      let normalized: number | null = null
+      const scoreNum = parseMdbScore(item)
+      if (scoreNum !== null && scoreNum > 0) {
+        // New-API score is ALWAYS 0-100 (even below 10): unconditional /10,
+        // never the legacy >10 heuristic.
+        normalized = scoreNum / 10
+      } else if (src === "rogerebert") {
+        const native = parseStrictNative(item?.value ?? item?.rating)
+        if (native !== null && native > 0 && native <= 4) {
+          normalized = native * 2.5
+        }
+      }
+
+      if (normalized !== null && !isNaN(normalized) && normalized > 0 && !sources[src]) {
+        sources[src] = Math.round(normalized * 10) / 10
+        setVoters(votes, src, (item as { votes?: unknown }).votes)
+      }
+    }
+  }
+
+  const hasSources = Object.keys(sources).length > 0
+  const observed = observeMdbCounterparts(data)
+  const whatsonFeatures = parseMdbWhatsOnFeatures(data?.whatson_features)
+  return {
+    sources: hasSources ? sources : null,
+    votes,
+    isGenuineMiss: !hasSources,
+    rawTtlMs: mdbRawTtlForData(data),
+    observedImdb: observed.imdb,
+    observedTmdb: observed.tmdb,
+    // Features travel only with a usable source map: a response without
+    // ratings never produces an aggregated result to badge.
+    whatsonFeatures: hasSources ? whatsonFeatures : null,
+  }
+}
+
+/**
+ * One MDBList request with the shared timeout, breaker and quota handling.
+ * "miss" = a non-ok status that says the title is unknown (meaningful for the
+ * single GET only), "transient" = never cached.
+ */
+async function requestMdb(
   url: string,
+  init: RequestInit,
   key?: string,
   signal?: AbortSignal,
-): Promise<MdbListFetchResult> {
-  if (mdbBreakerFor(key).isOpen()) return { sources: null, isGenuineMiss: false, rawTtlMs: MDB_RAW_TTL_MS }
+): Promise<{ status: "ok"; data: unknown } | { status: "miss" | "transient" }> {
+  if (mdbBreakerFor(key).isOpen()) return { status: "transient" }
 
   try {
     const timeoutSignal = AbortSignal.timeout(MDBLIST_TIMEOUT_MS)
@@ -801,7 +881,7 @@ async function fetchMdbListSourcesUpstream(
     }
     const res = await timedFetch(
       url,
-      { signal: combined }
+      { ...init, signal: combined }
     )
     // Mock-server runs (MDBLIST_API_URL set) stay isolated from quota state:
     // no parking is read or recorded there, keeping E2E deterministic.
@@ -814,110 +894,156 @@ async function fetchMdbListSourcesUpstream(
       // the key is just spent). Any other 429 is burst throttling → existing
       // transient handling with Retry-After backoff.
       if (!quotaIsolated && key && noteMdbQuotaExhausted429(quotaHeaders, key)) {
-        return { sources: null, isGenuineMiss: false, rawTtlMs: MDB_RAW_TTL_MS }
+        return { status: "transient" }
       }
       mdbBreakerFor(key).recordFailure(parseRetryAfterMs((n) => res.headers.get(n)))
-      return { sources: null, isGenuineMiss: false, rawTtlMs: MDB_RAW_TTL_MS }
+      return { status: "transient" }
     }
     if (res.status >= 500) {
       mdbBreakerFor(key).recordFailure(parseRetryAfterMs((n) => res.headers.get(n)))
-      return { sources: null, isGenuineMiss: false, rawTtlMs: MDB_RAW_TTL_MS }
+      return { status: "transient" }
     }
     if (res.status === 401 || res.status === 403) {
       // Auth failure (bad/revoked key): transient, never a title miss and
       // never a breaker trip — the title may exist, the credential does not.
-      return { sources: null, isGenuineMiss: false, rawTtlMs: MDB_RAW_TTL_MS }
+      return { status: "transient" }
     }
     if (!res.ok) {
-      return { sources: null, isGenuineMiss: true, rawTtlMs: MDB_RAW_TTL_MS }
+      // Only "unknown title" answers are worth persisting as a miss.
+      return { status: res.status === 404 || res.status === 400 ? "miss" : "transient" }
     }
     // Last-token success (remaining 0) still returns its data: parking only
     // affects FUTURE keyed calls, decided after the cache layers below.
     if (!quotaIsolated && key) noteMdbQuotaSuccess(quotaHeaders, key)
     mdbBreakerFor(key).recordSuccess()
     const raw = await res.json()
-    const data = raw?.data ?? raw
-
-    const ratings = data?.ratings
-    const sources: Record<string, number> = {}
-    const votes: Record<string, number> = {}
-    const minVotes = resolveRatingMinVotes()
-
-    // Root mdblist score: 0-100 on the new API (either `score` or its
-    // `score_average` alias — same strict contract), always /10. Strict:
-    // only finite numbers (or strictly-numeric strings) in 0-100 count;
-    // Infinity/>100/junk partials are unavailable, never normalized.
-    const rootScore = parseMdbScore(data)
-    if (rootScore !== null && rootScore > 0) {
-      sources.mdblist = Math.round((rootScore / 10) * 10) / 10
-    }
-
-    if (Array.isArray(ratings) && ratings.length > 0) {
-      const ALL_SOURCES = new Set<string>(SUPPORTED_RATING_SOURCES)
-
-      for (const item of ratings) {
-        let src = (item?.source || item?.name || item?.provider || "").toLowerCase().replace(/[-_]/g, "")
-        if (src === "myanimelist") src = "mal"
-        if (src === "popcorn" || src === "rtaudience" || src === "audience" || src === "tomatoesaudience") src = "popcorntime"
-        if (!ALL_SOURCES.has(src)) continue
-
-        // Per-source minimum votes (field `votes` only, no aliases): ONLY a
-        // known finite NON-NEGATIVE INTEGER count below the threshold filters
-        // the source out. Negative/fractional/NaN/Infinity/non-numeric counts
-        // are malformed → kept as unknown (never invent a count); null/missing
-        // likewise kept. RogerEbert is exempt (votes structurally null there).
-        if (src !== "rogerebert" && minVotes > 0) {
-          const vt: unknown = (item as { votes?: unknown })?.votes
-          if (typeof vt === "number" && Number.isInteger(vt) && vt >= 0 && vt < minVotes) continue
-        }
-
-        // New-API contract: `score` is the numeric 0-100 normalized value for
-        // EVERY source — always /10, never the legacy >10 heuristic. Only a
-        // strict finite 0-100 score normalizes (Infinity/>100/junk partial
-        // strings are unavailable, never rendered). When score is null/missing
-        // the source is unavailable — EXCEPT the documented/observed
-        // RogerEbert native 0-4 scale (verified live sample value 3.5 with
-        // null score): native*2.5 there only. No generic toTen/value heuristic
-        // for other sources (a missing-score trakt value in 100-scale must
-        // never be reinterpreted as x/10).
-        let normalized: number | null = null
-        const scoreNum = parseMdbScore(item)
-        if (scoreNum !== null && scoreNum > 0) {
-          // New-API score is ALWAYS 0-100 (even below 10): unconditional /10,
-          // never the legacy >10 heuristic.
-          normalized = scoreNum / 10
-        } else if (src === "rogerebert") {
-          const native = parseStrictNative(item?.value ?? item?.rating)
-          if (native !== null && native > 0 && native <= 4) {
-            normalized = native * 2.5
-          }
-        }
-
-        if (normalized !== null && !isNaN(normalized) && normalized > 0 && !sources[src]) {
-          sources[src] = Math.round(normalized * 10) / 10
-          setVoters(votes, src, (item as { votes?: unknown }).votes)
-        }
-      }
-    }
-
-    const hasSources = Object.keys(sources).length > 0
-    const observed = observeMdbCounterparts(data)
-    const whatsonFeatures = parseMdbWhatsOnFeatures(data?.whatson_features)
-    return {
-      sources: hasSources ? sources : null,
-      votes,
-      isGenuineMiss: !hasSources,
-      rawTtlMs: mdbRawTtlForData(data),
-      observedImdb: observed.imdb,
-      observedTmdb: observed.tmdb,
-      // Features travel only with a usable source map: a response without
-      // ratings never produces an aggregated result to badge.
-      whatsonFeatures: hasSources ? whatsonFeatures : null,
-    }
+    return { status: "ok", data: raw?.data ?? raw }
   } catch (e) {
     if (!signal?.aborted) mdbBreakerFor(key).recordFailure()
     log.error("MDBList fetch failed", { error: e instanceof Error ? e.message : String(e) })
-    return { sources: null, isGenuineMiss: false, rawTtlMs: MDB_RAW_TTL_MS }
+    return { status: "transient" }
+  }
+}
+
+async function fetchMdbListSourcesUpstream(
+  url: string,
+  key?: string,
+  signal?: AbortSignal,
+): Promise<MdbListFetchResult> {
+  const res = await requestMdb(url, {}, key, signal)
+  if (res.status === "ok") return parseMdbMedia(res.data)
+  return { ...transientMdbResult(), isGenuineMiss: res.status === "miss" }
+}
+
+// ---------------------------------------------------------------------------
+// Micro-batcher: raw misses of the same (key, provider, type) collected for a
+// short window go out as ONE `POST /{provider}/{type}/ {"ids":[…]}`, which
+// MDBList counts as a single request (up to 200 ids). Unknown ids are omitted
+// from the response and the order is not preserved. A lone id keeps the GET.
+// A failed batch is transient for every id: never fan out to single GETs.
+// ---------------------------------------------------------------------------
+
+const MDB_BATCH_MAX_IDS = 200
+const MDB_BATCH_WINDOW_DEFAULT_MS = 75
+
+/** 0 = batching off (also under a mock MDBLIST_API_URL, which only serves GET). */
+function mdbBatchWindowMs(): number {
+  if (process.env.MDBLIST_API_URL) return 0
+  const n = Number(envWithFallback("MDBLIST_BATCH_WINDOW_MS") || MDB_BATCH_WINDOW_DEFAULT_MS)
+  return Number.isFinite(n) && n >= 0 ? Math.min(n, 500) : MDB_BATCH_WINDOW_DEFAULT_MS
+}
+
+interface MdbBatchWaiter {
+  id: string
+  url: string
+  signal: AbortSignal
+  resolve: (result: MdbListFetchResult) => void
+}
+
+interface MdbBatch {
+  provider: "imdb" | "tmdb"
+  seg: MdbMediaSegment
+  key: string | undefined
+  waiters: MdbBatchWaiter[]
+  timer: ReturnType<typeof setTimeout>
+}
+
+const mdbBatches = new Map<string, MdbBatch>()
+
+function fetchMdbListSourcesBatched(
+  provider: "imdb" | "tmdb",
+  seg: MdbMediaSegment,
+  id: string,
+  url: string,
+  key: string | undefined,
+  signal: AbortSignal,
+): Promise<MdbListFetchResult> {
+  const windowMs = mdbBatchWindowMs()
+  if (windowMs === 0) return fetchMdbListSourcesUpstream(url, key, signal)
+  return new Promise((resolve) => {
+    const groupKey = `${provider}:${seg}:${key ?? ""}`
+    let batch = mdbBatches.get(groupKey)
+    if (!batch) {
+      batch = { provider, seg, key, waiters: [], timer: setTimeout(() => void flushMdbBatch(groupKey), windowMs) }
+      mdbBatches.set(groupKey, batch)
+    }
+    batch.waiters.push({ id, url, signal, resolve })
+    if (batch.waiters.length >= MDB_BATCH_MAX_IDS) void flushMdbBatch(groupKey)
+  })
+}
+
+async function flushMdbBatch(groupKey: string): Promise<void> {
+  const batch = mdbBatches.get(groupKey)
+  if (!batch) return
+  mdbBatches.delete(groupKey)
+  clearTimeout(batch.timer)
+  const { provider, seg, key } = batch
+  // Callers gone before the send cost nothing.
+  const live = batch.waiters.filter((w) => {
+    if (!w.signal.aborted) return true
+    w.resolve(transientMdbResult())
+    return false
+  })
+  if (live.length === 0) return
+  if (live.length === 1) {
+    const [only] = live
+    only.resolve(await fetchMdbListSourcesUpstream(only.url, key, only.signal))
+    return
+  }
+  const query = key ? `?apikey=${encodeURIComponent(key)}` : ""
+  const res = await requestMdb(
+    `${mdbApiBase()}/${provider}/${seg}/${query}`,
+    { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ids: live.map((w) => w.id) }) },
+    key,
+  )
+  const items = res.status === "ok" && Array.isArray(res.data) ? res.data : null
+  const byId = new Map<string, unknown>()
+  for (const item of items ?? []) {
+    const id = item?.ids?.[provider]
+    if (id !== undefined && id !== null) byId.set(String(id), item)
+  }
+  // Items that match nothing we asked for = unexpected shape, not 200 misses.
+  const usable = items !== null && (items.length === 0 || live.some((w) => byId.has(w.id)))
+  for (const w of live) {
+    const item = byId.get(w.id)
+    if (!usable) w.resolve(transientMdbResult())
+    else if (item === undefined) w.resolve({ ...transientMdbResult(), isGenuineMiss: true })
+    else w.resolve(parseMdbMedia(item))
+  }
+}
+
+/**
+ * Warm the raw cache for a catalog page about to be served, so its posters cost
+ * one batched request instead of one each. Fire-and-forget; no-op without a key
+ * or with batching off. Non tt / tmdb: ids are ignored.
+ */
+export function prefillMdbRatings(titles: { id: string; type: string }[], key: string | undefined): void {
+  if (!key || mdbBatchWindowMs() === 0) return
+  for (const { id, type } of titles) {
+    const imdbId = /^tt\d+$/.test(id) ? id : null
+    const tmdbId = imdbId ? null : parseTmdbId(/^tmdb:(\d+)$/.exec(id)?.[1])
+    if (!imdbId && tmdbId === null) continue
+    void fetchMdbListSources({ imdbId, tmdbId }, key, undefined, type).catch(() => {})
   }
 }
 
@@ -973,10 +1099,11 @@ async function fetchMdbListSourcesUpstream(
 // Isolamento identità+hash-chiave (`tt…` o `tmdb…`), mai plaintext.
 // ---------------------------------------------------------------------------
 
-/** Freschezza di default della cache grezza MDBList: 24h. */
-export const MDB_RAW_TTL_MS = 24 * 60 * 60 * 1000
-/** Film vecchi (data+tipo affidabili, uscita oltre la finestra recente): 7d. */
-export const MDB_RAW_OLD_MOVIE_TTL_MS = 7 * 24 * 60 * 60 * 1000
+/** Freschezza della cache grezza MDBList per uscite recenti o ignote: 48h. */
+export const MDB_RAW_TTL_MS = 48 * 60 * 60 * 1000
+/** Titoli (film e serie) usciti da oltre la finestra recente: 7d, il massimo
+ *  consentito da MDBList per la cache locale. */
+export const MDB_RAW_SETTLED_TTL_MS = 7 * 24 * 60 * 60 * 1000
 
 function mdbResponseYear(rec: Record<string, unknown>): number | null {
   // Conservative explicit field: only `year` (number or "YYYY"). Aliases such
@@ -993,7 +1120,7 @@ function mdbResponseYear(rec: Record<string, unknown>): number | null {
  * Strict parse of a `released` value: Date.parse normalizes impossible ISO
  * calendar dates (e.g. 2020-02-30 becomes Mar 1) instead of returning NaN,
  * which would wrongly grant the 7d TTL. When an ISO date prefix is present
- * its components must form a real calendar date, otherwise NaN (→ 24h).
+ * its components must form a real calendar date, otherwise NaN (→ 48h).
  * Non-ISO strings fall back to Date.parse as-is.
  */
 function parseMdbReleasedMs(value: string): number {
@@ -1027,39 +1154,30 @@ function isReliablyOldYear(year: number, nowMs: number): boolean {
 
 /**
  * TTL grezzo per una risposta MDBList già scaricata (shape `data`, dopo
- * l'unwrap `raw?.data ?? raw` dell'upstream): 7d SOLO per film con tipo
- * affidabile "movie" e uscita affidabile oltre la finestra recente
- * (TWO_WEEKS_MS, stessa dei badge novità); 24h in ogni altro caso — serie
- * (anche concluse), tipo mancante/sconosciuto, data mancante/futura/non
- * parsabile. Pura e senza rete: i metadati temporali vengono dalla risposta
- * esistente, mai da fetch extra. Le serie restano sempre a 24h (niente 7d).
+ * l'unwrap `raw?.data ?? raw` dell'upstream): 7d per film e serie con uscita
+ * affidabile oltre la finestra recente (TWO_WEEKS_MS, stessa dei badge novità;
+ * per le serie è la prima messa in onda), 48h in ogni altro caso — data
+ * mancante/futura/non parsabile. Pura e senza rete: i metadati temporali
+ * vengono dalla risposta esistente, mai da fetch extra.
  */
 export function mdbRawTtlForData(data: unknown, nowMs: number = Date.now()): number {
   if (typeof data !== "object" || data === null) return MDB_RAW_TTL_MS
   const rec = data as Record<string, unknown>
-  // Flag show esplicito contraddetto dal tipo: prudente, mai vecchio.
-  if (rec.show === true) return MDB_RAW_TTL_MS
-  // Conservative explicit fields only: no checked-in fixture documents
-  // aliases for the detail endpoint, so only `type` (exactly "movie",
-  // case-insensitive — never film/films/movies/...) counts. Unknown type
-  // keys (mediatype/media_type/kind) never grant the old-movie TTL.
-  const rawType = rec.type
-  if (typeof rawType !== "string" || rawType.trim().toLowerCase() !== "movie") return MDB_RAW_TTL_MS
   const releasedRaw = rec.released
   const released = typeof releasedRaw === "string" && releasedRaw.trim() ? releasedRaw.trim() : null
   if (released !== null) {
     // Data anno-solo ("1994"): tratta come anno, non come 1° gennaio.
     const yearOnly = /^\d{4}$/.test(released) ? parseInt(released, 10) : NaN
     if (Number.isFinite(yearOnly)) {
-      return isReliablyOldYear(yearOnly, nowMs) ? MDB_RAW_OLD_MOVIE_TTL_MS : MDB_RAW_TTL_MS
+      return isReliablyOldYear(yearOnly, nowMs) ? MDB_RAW_SETTLED_TTL_MS : MDB_RAW_TTL_MS
     }
     const ms = parseMdbReleasedMs(released)
     if (!Number.isFinite(ms)) return MDB_RAW_TTL_MS
-    return ms <= nowMs - TWO_WEEKS_MS ? MDB_RAW_OLD_MOVIE_TTL_MS : MDB_RAW_TTL_MS
+    return ms <= nowMs - TWO_WEEKS_MS ? MDB_RAW_SETTLED_TTL_MS : MDB_RAW_TTL_MS
   }
   const y = mdbResponseYear(rec)
   if (y === null) return MDB_RAW_TTL_MS
-  return isReliablyOldYear(y, nowMs) ? MDB_RAW_OLD_MOVIE_TTL_MS : MDB_RAW_TTL_MS
+  return isReliablyOldYear(y, nowMs) ? MDB_RAW_SETTLED_TTL_MS : MDB_RAW_TTL_MS
 }
 
 /**
@@ -1099,7 +1217,8 @@ export function __resetMdbRawForTest(): void {
     } catch { /* noop */ }
   }
   mdbRawInflight.clear()
-  mdbGenuineMissAt.clear()
+  for (const batch of mdbBatches.values()) clearTimeout(batch.timer)
+  mdbBatches.clear()
 }
 
 function transientMdbResult(): MdbListFetchResult {
@@ -1166,6 +1285,16 @@ function readRawCacheValue(raw: unknown): { sources: Record<string, number>; vot
   // Legacy shape: bare numeric source map.
   if (isNumericSources(raw)) return { sources: { ...raw } }
   return null
+}
+
+/** Cached raw value (ratings or genuine-miss marker) as a fetch result. */
+function cachedMdbResult(cached: {
+  sources: Record<string, number>
+  votes?: Record<string, number>
+  whatsonFeatures?: MdbListWhatsonFeatures
+}): MdbListFetchResult {
+  if (cached.sources.miss) return { sources: null, isGenuineMiss: true, rawTtlMs: MDB_RAW_TTL_MS, hydrated: true }
+  return { sources: { ...cached.sources }, votes: cached.votes, isGenuineMiss: false, rawTtlMs: MDB_RAW_TTL_MS, hydrated: true, whatsonFeatures: cached.whatsonFeatures ?? null }
 }
 
 /**
@@ -1244,7 +1373,7 @@ async function fetchMdbListSources(
   if (!key && !process.env.MDBLIST_API_URL) return transientMdbResult()
   const hitRaw = cacheGet<unknown>(rawKey)
   const hit = hitRaw ? readRawCacheValue(hitRaw) : null
-  if (hit) return { sources: { ...hit.sources }, votes: hit.votes, isGenuineMiss: false, rawTtlMs: MDB_RAW_TTL_MS, hydrated: true, whatsonFeatures: hit.whatsonFeatures ?? null }
+  if (hit) return cachedMdbResult(hit)
   if (signal?.aborted) return transientMdbResult()
 
   // Controparte caller-known (coppia IMDb+TMDB GIÀ nota al caller, nessuna
@@ -1269,8 +1398,8 @@ async function fetchMdbListSources(
   if (counterpartKey !== null) {
     const counterpartRaw = cacheGet<unknown>(counterpartKey)
     const counterpartHit = counterpartRaw ? readRawCacheValue(counterpartRaw) : null
-    if (counterpartHit) {
-      return { sources: { ...counterpartHit.sources }, votes: counterpartHit.votes, isGenuineMiss: false, rawTtlMs: MDB_RAW_TTL_MS, hydrated: true, whatsonFeatures: counterpartHit.whatsonFeatures ?? null }
+    if (counterpartHit && !counterpartHit.sources.miss) {
+      return cachedMdbResult(counterpartHit)
     }
   }
 
@@ -1365,7 +1494,7 @@ async function fetchMdbListSources(
       const innerHit = innerRaw ? readRawCacheValue(innerRaw) : null
       if (innerHit) {
         entry.settled = true
-        resolveShared({ sources: { ...innerHit.sources }, votes: innerHit.votes, isGenuineMiss: false, rawTtlMs: MDB_RAW_TTL_MS, hydrated: true, whatsonFeatures: innerHit.whatsonFeatures ?? null })
+        resolveShared(cachedMdbResult(innerHit))
         return
       }
       // Idratazione L2 POSSEDUTA dall'operazione condivisa (mai prima della
@@ -1386,13 +1515,13 @@ async function fetchMdbListSources(
       // transient senza toccare l'upstream.
       if (controller.signal.aborted || entry.subscribers <= 0) {
         entry.settled = true
-        if (l2) resolveShared({ sources: { ...l2.sources }, votes: l2.votes, isGenuineMiss: false, rawTtlMs: MDB_RAW_TTL_MS, hydrated: true, whatsonFeatures: l2.whatsonFeatures ?? null })
+        if (l2) resolveShared(cachedMdbResult(l2))
         else resolveShared(transientMdbResult())
         return
       }
       if (l2) {
         entry.settled = true
-        resolveShared({ sources: { ...l2.sources }, votes: l2.votes, isGenuineMiss: false, rawTtlMs: MDB_RAW_TTL_MS, hydrated: true, whatsonFeatures: l2.whatsonFeatures ?? null })
+        resolveShared(cachedMdbResult(l2))
         return
       }
       // Recheck L1 post-idratazione: la read KV ripopola la L1 su hit (caso
@@ -1402,7 +1531,7 @@ async function fetchMdbListSources(
       const afterHydration = afterRaw ? readRawCacheValue(afterRaw) : null
       if (afterHydration) {
         entry.settled = true
-        resolveShared({ sources: { ...afterHydration.sources }, votes: afterHydration.votes, isGenuineMiss: false, rawTtlMs: MDB_RAW_TTL_MS, hydrated: true, whatsonFeatures: afterHydration.whatsonFeatures ?? null })
+        resolveShared(cachedMdbResult(afterHydration))
         return
       }
       // Persistenza locale L2 (solo file-mode: in KV è un no-op immediato,
@@ -1423,7 +1552,7 @@ async function fetchMdbListSources(
         // scrive mai: vedi guardia sotto.
         if (persisted) {
           cacheSet(rawKey, writeRawCacheValue(persisted.sources, persisted.whatsonFeatures, persisted.votes), ["mdb"], persisted.remainingTtlMs)
-          resolveShared({ sources: { ...persisted.sources }, votes: persisted.votes, isGenuineMiss: false, rawTtlMs: MDB_RAW_TTL_MS, hydrated: true, whatsonFeatures: persisted.whatsonFeatures ?? null })
+          resolveShared(cachedMdbResult(persisted))
         } else {
           resolveShared(transientMdbResult())
         }
@@ -1432,14 +1561,7 @@ async function fetchMdbListSources(
       if (persisted) {
         cacheSet(rawKey, writeRawCacheValue(persisted.sources, persisted.whatsonFeatures, persisted.votes), ["mdb"], persisted.remainingTtlMs)
         entry.settled = true
-        resolveShared({ sources: { ...persisted.sources }, votes: persisted.votes, isGenuineMiss: false, rawTtlMs: MDB_RAW_TTL_MS, hydrated: true, whatsonFeatures: persisted.whatsonFeatures ?? null })
-        return
-      }
-      // Genuine-miss negative cache (2h): a title MDBList already answered
-      // "unknown" for is not re-asked on every 60s null window.
-      if (mdbGenuineMissActive(rawKey)) {
-        entry.settled = true
-        resolveShared({ sources: null, isGenuineMiss: true, rawTtlMs: MDB_RAW_TTL_MS })
+        resolveShared(cachedMdbResult(persisted))
         return
       }
       // Daily-quota parking sits BEHIND every cache layer above (L1, KV L2,
@@ -1451,8 +1573,15 @@ async function fetchMdbListSources(
         resolveShared(transientMdbResult())
         return
       }
-      const result = await fetchMdbListSourcesUpstream(upstreamUrl, key, controller.signal)
-      if (result.isGenuineMiss && !result.sources && !controller.signal.aborted) mdbGenuineMissSet(rawKey)
+      const result = await fetchMdbListSourcesBatched(
+        useImdb ? "imdb" : "tmdb",
+        seg,
+        useImdb ? (lookup.imdbId as string) : String(lookup.tmdbId),
+        upstreamUrl,
+        key,
+        controller.signal,
+      )
+      if (result.isGenuineMiss && !result.sources && !controller.signal.aborted) mdbGenuineMissSet(rawKey, result.rawTtlMs)
       // Mai avvelenare la cache grezza con un completamento tardivo dopo la
       // cancellazione: se l'owned è abortito o non resta alcun subscriber, il
       // risultato orfano si risolve solo sulla vecchia promise (nessun nuovo

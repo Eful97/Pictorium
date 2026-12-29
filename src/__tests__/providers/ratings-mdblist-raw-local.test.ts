@@ -203,7 +203,7 @@ describe("MDBList raw LOCAL persistence (task 3, file mode)", () => {
     ).toBe(7.2)
     await flushOwnedFiles(1)
     const [entry] = await readEnvelopes()
-    expect(entry.json.ttl).toBe(DAY)
+    expect(entry.json.ttl).toBe(2 * DAY)
     const t0 = entry.json.t as number
 
     // Hit dentro il TTL: zero upstream e `t` invariato (mai sliding).
@@ -221,10 +221,10 @@ describe("MDBList raw LOCAL persistence (task 3, file mode)", () => {
     const [still] = await readEnvelopes()
     expect(still.json.t).toBe(t0)
 
-    // Envelope invecchiato oltre i 24h originali: miss + refetch.
+    // Envelope invecchiato oltre i 48h originali: miss + refetch.
     const full = path.join(rawDir(), entry.file)
     const parsed = JSON.parse(await fsp.readFile(full, "utf-8")) as Record<string, unknown>
-    await fsp.writeFile(full, JSON.stringify({ ...parsed, t: Date.now() - 25 * HOUR }))
+    await fsp.writeFile(full, JSON.stringify({ ...parsed, t: Date.now() - 49 * HOUR }))
     const { ratings: expired } = await freshModules()
     expired.__resetMdblistBreaker()
     const refetch = mdblistFetch(() => okRatings(NO_TIMING))
@@ -238,7 +238,7 @@ describe("MDBList raw LOCAL persistence (task 3, file mode)", () => {
     expect(mdblistCalls(refetch)).toBe(1)
   })
 
-  it("TTL scelto persistito (7d film vecchi, 24h default), identità hashata, mai plaintext", async () => {
+  it("TTL scelto persistito (7d assestati, 48h recenti), identità hashata, mai plaintext", async () => {
     const { ratings } = await freshModules()
     ratings.__resetMdblistBreaker()
     const API_KEY = "secret-local-key-456"
@@ -271,7 +271,7 @@ describe("MDBList raw LOCAL persistence (task 3, file mode)", () => {
     expect(oldEnv.d).toEqual({ imdb: 8.7 })
     expect(oldEnv.ttl).toBe(7 * DAY)
     expect(newEnv.d).toEqual({ imdb: 7.2 })
-    expect(newEnv.ttl).toBe(DAY)
+    expect(newEnv.ttl).toBe(2 * DAY)
     for (const { file, json } of envelopes) {
       expect(String((json as { key: string }).key)).toContain(kh)
       expect(JSON.stringify(json)).not.toContain(API_KEY)
@@ -324,7 +324,7 @@ describe("MDBList raw LOCAL persistence (task 3, file mode)", () => {
     expect(mdblistCalls(phase2)).toBe(1)
   })
 
-  it("solo positivi persistono; corrotti/oversized fail-open con refetch", async () => {
+  it("positivi e miss genuini persistono, errori no; corrotti/oversized fail-open con refetch", async () => {
     const { ratings } = await freshModules()
     ratings.__resetMdblistBreaker()
     const fetchMock = mdblistFetch((url) => {
@@ -334,7 +334,7 @@ describe("MDBList raw LOCAL persistence (task 3, file mode)", () => {
     })
     vi.stubGlobal("fetch", fetchMock)
 
-    // Miss genuini ed errori non raggiungono mai il disco.
+    // Solo il miss genuino raggiunge il disco (marker), l'errore mai.
     expect(
       await ratings.fetchAggregatedRating("tt_miss", "keyA", undefined, {
         requestedSources: ["imdb"],
@@ -347,8 +347,21 @@ describe("MDBList raw LOCAL persistence (task 3, file mode)", () => {
         ratingWaitMs: 2000,
       }),
     ).toBeNull()
+    await flushOwnedFiles(1)
     await new Promise((r) => setTimeout(r, 50))
-    expect(await listOwnedFiles()).toHaveLength(0)
+    const markers = await listOwnedFiles()
+    expect(markers).toHaveLength(1)
+    // Restart: il miss letto da disco evita la richiesta.
+    const restarted = await freshModules()
+    const before = mdblistCalls(fetchMock)
+    expect(
+      await restarted.ratings.fetchAggregatedRating("tt_miss", "keyA", undefined, {
+        requestedSources: ["imdb"],
+        ratingWaitMs: 2000,
+      }),
+    ).toBeNull()
+    expect(mdblistCalls(fetchMock)).toBe(before)
+    await fsp.unlink(path.join(rawDir(), markers[0]))
 
     // Positivo: scritto.
     expect(
@@ -455,7 +468,7 @@ describe("MDBList raw LOCAL persistence (task 3, file mode)", () => {
 
   it("prune bounded: scadenze + cap voci/byte, solo file posseduti", async () => {
     const { persist } = await freshModules()
-    expect(persist.MDB_RAW_PERSIST_MAX_FILES).toBe(2000)
+    expect(persist.MDB_RAW_PERSIST_MAX_FILES).toBe(10_000)
     expect(persist.MDB_RAW_PERSIST_MAX_BYTES).toBe(16 * 1024 * 1024)
 
     for (let i = 0; i < 30; i += 1) {
@@ -554,7 +567,7 @@ describe("MDBList raw KV mode (task 3): disco mai toccato, path esistente invari
     // Path KV esistente invariato: envelope grezza in KV…
     const rawKeys = [...kvBacking.keys()].filter((k) => k.startsWith("pictorium:cache:mdb:raw:"))
     expect(rawKeys).toHaveLength(1)
-    expect(JSON.parse(kvBacking.get(rawKeys[0])!).ttl).toBe(DAY)
+    expect(JSON.parse(kvBacking.get(rawKeys[0])!).ttl).toBe(2 * DAY)
     // …e zero file locali (la sottodirectory non viene nemmeno creata).
     expect(existsSync(rawDir())).toBe(false)
 
@@ -573,7 +586,7 @@ describe("MDBList raw LOCAL bounded retention (correction cycle 1)", () => {
     // Policy di test: cap piccoli così il VERO setPersistedMdbRaw (mai una
     // prune esplicita con limiti ad hoc) deve convergere da solo.
     persist.__resetMdbRawPersistForTests()
-    persist.__setMdbRawPersistPolicyForTests({ maxFiles: 20, maxBytes: 4096 })
+    persist.__setMdbRawPersistPolicyForTests({ pruneEveryWrites: 32, maxFiles: 20, maxBytes: 4096 })
     // Sincronizzazione deterministica (stessi hook del test di backpressure,
     // mai sleep fissi né mock del fs): il primo write dopo l'import avvia la
     // prune idle (lastPruneAt = 0) e ogni 32 write scatta la prune di cadenza.
@@ -614,7 +627,7 @@ describe("MDBList raw LOCAL bounded retention (correction cycle 1)", () => {
 
   it("burst concorrenti: concorrenza bounded, drop fail-open senza throw, nessun leak di in-flight", async () => {
     const { persist } = await freshModules()
-    persist.__setMdbRawPersistPolicyForTests({ maxFiles: 50, maxBytes: 1024 * 1024, maxConcurrentWrites: 3 })
+    persist.__setMdbRawPersistPolicyForTests({ pruneEveryWrites: 32, maxFiles: 50, maxBytes: 1024 * 1024, maxConcurrentWrites: 3 })
     const pending = Array.from({ length: 60 }, (_, i) =>
       persist.setPersistedMdbRaw(`mdb:raw:v2:tt_burst_${i}:a1b2c3d4`, { imdb: 7 }, DAY),
     )
