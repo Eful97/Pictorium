@@ -31,7 +31,7 @@ export interface ChangelogRelease {
 export const CHANGELOG: ChangelogRelease[] = [
   {
     version: "2.1.0",
-    date: "2026-12-28",
+    date: "2026-12-29",
     title: "Release 2.1.0",
     items: [
       { type: "feature", text: "Rotten Tomatoes icons now follow the score: fresh or rotten tomato for critics, full or spilled popcorn for the audience. The audience source is no longer labelled Popcorntime" },

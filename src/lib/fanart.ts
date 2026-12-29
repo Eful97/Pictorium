@@ -15,7 +15,7 @@ import { createLogger } from "@/lib/logger"
 import { combineAbortSignals } from "./abort-signal"
 import { timedFetch } from "./outbound-stats"
 import { joinFlight, type Flight } from "./shared-flight"
-import { createHash } from "node:crypto"
+import { hashMdbKeyForQuota } from "@/lib/mdblist-quota"
 
 const log = createLogger("fanart")
 
@@ -255,7 +255,7 @@ export async function getFanartImages(
 
   let sections: FanartSections
   try {
-    const flightKey = `${key}:${createHash("sha256").update(apiKey).digest("hex").slice(0, 16)}`
+    const flightKey = `${key}:${hashMdbKeyForQuota(apiKey)}`
     sections = await joinFlight(fanartInflight, flightKey, signal, 2 * FANART_TIMEOUT_MS, work)
   } catch (e) {
     if (e instanceof FanartError) throw e

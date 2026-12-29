@@ -5,7 +5,7 @@ import { envWithFallback } from "@/lib/env-compat"
 import { createCircuitBreaker, parseRetryAfterMs } from "@/lib/circuit-breaker"
 import { combineAbortSignals } from "@/lib/abort-signal"
 import { APP_VERSION } from "@/generated/app-version"
-import { createHash } from "node:crypto"
+import { hashMdbKeyForQuota } from "@/lib/mdblist-quota"
 
 const log = createLogger("simkl")
 
@@ -27,7 +27,8 @@ const SIMKL_ID_TTL_MS = 7 * 24 * 60 * 60 * 1000
 const SIMKL_RATING_TTL_MS = 6 * 60 * 60 * 1000
 
 function simklKeyHash(key: string): string {
-  return createHash("sha256").update(key).digest("hex").slice(0, 16)
+  // Stesso digest non reversibile già usato per le chiavi MDBList.
+  return hashMdbKeyForQuota(key)
 }
 
 function simklBreakerFor(keyHash: string) {
