@@ -103,7 +103,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<RouteP
   const admission = await admitPosterRequest(req, type, id)
   if (admission instanceof Response) return admission
   const {
-    mediaType, tmdbId, pathImdbId, scopedUser, rawPreview, isPreview, previewUnlocked,
+    mediaType, tmdbId, pathImdbId, scopedUser, rawPreview, isPreview, previewUnlocked, hasVerifiedSession,
     effTmdbKey, effMdblistKey, effTvdbKey, effSimklKey, effOmdbKey, ratingKeyFromRequest, configToken, configOverride,
   } = admission
 
@@ -826,10 +826,11 @@ export async function GET(req: NextRequest, { params }: { params: Promise<RouteP
     // for the UI freeze); plain `debug=1` stays render-free for existing
     // consumers. Normal poster responses are unchanged either way.
     let debugJson: Record<string, unknown> | null = null
+    const debugResponseInit = { headers: { "Cache-Control": "private, no-store" } }
     if (isDebug) {
       debugJson = buildPosterDebugJson({
         tmdbId, mediaType, mapping, posterRegion, locale, t, dateFormat, isLandscape, hardenedParams,
-        artwork, titleMeta, renderConfig,
+        artwork, canSeeSourceUrls: hasVerifiedSession, titleMeta, renderConfig,
         rankingResult, animeRankResult, wikidataResult, tmdbKeywords, imdbTop250,
         aggregated, liveQualityResult, preJw, preDigital, preReleaseDetected, preInTheaters,
         finalRank, finalQuality, qLabel, ageLabel, ageEphemeral, applyPreRelease, accentOverride,
@@ -840,7 +841,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<RouteP
       })
       if (!wantNetGeo) {
         completePosterRender(null)
-        return Response.json(debugJson)
+        return Response.json(debugJson, debugResponseInit)
       }
     }
 
@@ -1007,7 +1008,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<RouteP
     // below are unchanged.
     if (isDebug && wantNetGeo) {
       completePosterRender(null)
-      return Response.json({ ...(debugJson ?? {}), network: netGeo ?? null, badges: badgeGeo ?? null })
+      return Response.json({ ...(debugJson ?? {}), network: netGeo ?? null, badges: badgeGeo ?? null }, debugResponseInit)
     }
     // 10–11. ETag, cap alla scrittura, cache e risposta (finalize.ts).
     return await finalizePosterRender({
