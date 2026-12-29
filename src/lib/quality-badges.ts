@@ -1,3 +1,4 @@
+import { registerRedraw, resizeBadgePng } from "./badge-redraw"
 import sharp from "sharp"
 import { renderSVG, renderComposedSvg } from "./svg-badge"
 import fs from "fs"
@@ -45,6 +46,26 @@ const PREMIUM_TIER_RECOLOR: Readonly<Record<string, string>> = {
   [QUALITY_TIER_ICON_FILLS.frame]: PREMIUM_PLATE_STROKE,
   [QUALITY_TIER_ICON_FILLS.plate]: PREMIUM_PLATE_BG,
   [QUALITY_TIER_ICON_FILLS.letters]: premiumAccentHex("gold"),
+}
+
+type PlacedMark = { png: Buffer; left: number; top: number; w: number; h: number }
+
+/** Un gruppo composto si ingrandisce ricomponendo i suoi marchi alla scala finale. */
+function registerMarkGroup(group: Buffer, canvasW: number, marks: readonly PlacedMark[]): void {
+  registerRedraw(group, canvasW, async (w, h) => {
+    const k = w / canvasW
+    const inputs = await Promise.all(marks.map(async (m) => {
+      const mw = Math.max(1, Math.min(w, Math.round(m.w * k)))
+      const mh = Math.max(1, Math.min(h, Math.round(m.h * k)))
+      return {
+        input: await resizeBadgePng(m.png, mw, mh),
+        left: Math.max(0, Math.min(w - mw, Math.round(m.left * k))),
+        top: Math.max(0, Math.min(h - mh, Math.round(m.top * k))),
+      }
+    }))
+    return sharp({ create: { width: w, height: h, channels: 4, background: { r: 0, g: 0, b: 0, alpha: 0 } } })
+      .composite(inputs).png().toBuffer()
+  })
 }
 
 export function loadQualityIconSvg(iconPath: string): Promise<string | null> {
@@ -1391,7 +1412,7 @@ export async function renderQualityBadgeGroup(
     const markPng = await renderMark(badge)
     const markScaled = placed.w === badge.w && placed.h === badge.h
       ? markPng
-      : await sharp(markPng).resize(placed.w, placed.h).toBuffer()
+      : await resizeBadgePng(markPng, placed.w, placed.h)
     const items = identified.map((entry, index) => ({
       id: entry.id,
       top: index === 0 ? placed.top : 0,
@@ -1416,6 +1437,7 @@ export async function renderQualityBadgeGroup(
         .composite([{ input: markScaled, left: placed.left, top: placed.top }])
         .png()
         .toBuffer()
+      registerMarkGroup(png, canvasW, [{ png: markPng, ...placed }])
     }
     return {
       png,
@@ -1651,6 +1673,7 @@ export async function renderQualityBadgeGroup(
   // stack keeps its exact historic pixels (per-mark render + sharp composite).
   // -------------------------------------------------------------------
   const composites: { input: Buffer; left: number; top: number }[] = []
+  const marks: PlacedMark[] = []
   for (let i = 0; i < allBadges.length; i++) {
     const badge = allBadges[i]
     const placed = {
@@ -1674,7 +1697,7 @@ export async function renderQualityBadgeGroup(
       // A frame-leaving home box carries its bitmap at the box size the caller
       // composites it in (identity-only detach keeps the natural bitmap).
       ...(detached
-        ? { png: outside[i] && (placed.w !== badge.w || placed.h !== badge.h) ? await sharp(markPng).resize(placed.w, placed.h).toBuffer() : markPng }
+        ? { png: outside[i] && (placed.w !== badge.w || placed.h !== badge.h) ? await resizeBadgePng(markPng, placed.w, placed.h) : markPng }
         : {}),
     })
     if (detached) continue
@@ -1682,8 +1705,9 @@ export async function renderQualityBadgeGroup(
     // one (same sharp resize, no second rule) and stays in the group bitmap.
     const input = placed.w === badge.w && placed.h === badge.h
       ? markPng
-      : await sharp(markPng).resize(placed.w, placed.h).toBuffer()
+      : await resizeBadgePng(markPng, placed.w, placed.h)
     composites.push({ input, left: placed.left, top: placed.top })
+    marks.push({ png: markPng, ...placed })
   }
 
   const groupPng = await sharp({
@@ -1697,6 +1721,7 @@ export async function renderQualityBadgeGroup(
     .composite(composites)
     .png()
     .toBuffer()
+  registerMarkGroup(groupPng, canvasW, marks)
 
   return {
     png: groupPng,

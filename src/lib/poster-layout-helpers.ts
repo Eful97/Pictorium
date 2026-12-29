@@ -1,3 +1,4 @@
+import { resizeBadgePng } from "./badge-redraw"
 import type { LogoRelativePosition } from "./badge-anchor"
 import sharp from "sharp"
 import { BadgeRender,badgeBody,badgeCanvasForBody,type BadgeBleed,scaleBadgeBleed } from "./poster-render-helpers"
@@ -18,7 +19,7 @@ export async function scaleBitmapForLayout<T extends BadgeRender>(r: T, pct: num
   const w = Math.max(1, Math.round(r.w * pct / 100))
   const h = Math.max(1, Math.round(r.h * pct / 100))
   if (w === r.w && h === r.h) return r
-  const png = await sharp(r.png).resize(w, h).toBuffer()
+  const png = await resizeBadgePng(r.png, w, h)
   const bleed = r.bleed ? scaleBadgeBleed(r.bleed, w / r.w, h / r.h) : undefined
   return { ...r, png, w, h, ...(bleed ? { bleed } : {}) }
 }

@@ -1,3 +1,4 @@
+import { resizeBadgePng } from "./badge-redraw"
 import sharp from "sharp"
 import type { GenerationInput } from "./poster-generation-input"
 import { anchorRect, isAnchorPosition } from "./badge-anchor"
@@ -154,7 +155,7 @@ export async function placeNetworkLogo(ed: PlaceNetworkLogoEditor, p: PlaceNetwo
           }
           if (curW !== box.w || curH !== box.h) {
             displaced.add("network")
-            const png = await sharp(box.png).resize(curW, curH).toBuffer()
+            const png = await resizeBadgePng(box.png, curW, curH)
             const bleed = box.bleed ? scaleBadgeBleed(box.bleed, curW / box.w, curH / box.h) : undefined
             return { ...box, png, w: curW, h: curH, ...(bleed ? { bleed } : {}) }
           }
@@ -173,7 +174,7 @@ export async function placeNetworkLogo(ed: PlaceNetworkLogoEditor, p: PlaceNetwo
           const newW = Math.max(1, Math.round(fittedRaw.w * s))
           const newH = Math.max(1, Math.round(fittedRaw.h * s))
           // Sorgente ORIGINALE (non il fitted): stesse dimensioni finali, più nitido.
-          const png = await sharp(networkLogoForLayout.png).resize(newW, newH).png({ compressionLevel: 1 }).toBuffer()
+          const png = await resizeBadgePng(networkLogoForLayout.png, newW, newH)
           const priorBleed = (fittedRaw as { bleed?: Parameters<typeof scaleBadgeBleed>[0] }).bleed
           const bleed = priorBleed ? scaleBadgeBleed(priorBleed, newW / fittedRaw.w, newH / fittedRaw.h) : undefined
           fittedRaw = { ...fittedRaw, png, w: newW, h: newH, ...(bleed ? { bleed } : {}) }

@@ -1,3 +1,4 @@
+import { resizeBadgePng } from "./badge-redraw"
 import sharp from "sharp"
 import type { GenerationInput } from "./poster-generation-input"
 import { type AnchorPosition, anchorRow, bottomAnchoredBodyLeft, bottomAnchoredLeft, isActiveBottomAnchor } from "./badge-anchor"
@@ -166,7 +167,7 @@ export async function placeBottomRow(ed: PlaceBottomRowEditor, p: PlaceBottomRow
           }
           if (curW !== rowBox.w || curH !== rowBox.h) {
             displaced.add("separate")
-            const png = await sharp(rowBox.png).resize(curW, curH).toBuffer()
+            const png = await resizeBadgePng(rowBox.png, curW, curH)
             rowBox = { ...rowBox, png, w: curW, h: curH }
           }
         }
@@ -202,7 +203,7 @@ export async function placeBottomRow(ed: PlaceBottomRowEditor, p: PlaceBottomRow
           const png =
             placed.w === item.w && placed.h === item.h
               ? item.png
-              : await sharp(item.png).resize(placed.w, placed.h).toBuffer()
+              : await resizeBadgePng(item.png, placed.w, placed.h)
           pushFam("separate", { input: png, top: placed.top, left: placed.left })
         }
         badgeGeoItems.push({

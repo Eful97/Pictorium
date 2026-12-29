@@ -1,3 +1,4 @@
+import { resizeBadgePng } from "./badge-redraw"
 import sharp from "sharp"
 import { cardLayoutGeometry, isCardRankDisplayable } from "./card-layout-geometry"
 import { applyLayoutGeometry, resolvePosterGeometryLayout } from "./fallback-geometry"
@@ -805,7 +806,7 @@ export async function generatePosterBuffer(input: GenerationInput): Promise<Buff
             const targetH = Math.max(1, scaledH - 20)
             const targetW = Math.max(1, Math.round(scaledW * (targetH / scaledH)))
             if (targetH !== rankBadgeBase.h || targetW !== rankBadgeBase.w) {
-              const png = await sharp(rankBadgeBase.png).resize(targetW, targetH).toBuffer()
+              const png = await resizeBadgePng(rankBadgeBase.png, targetW, targetH)
               const bleed = rankBadgeBase.bleed
                 ? scaleBadgeBleed(rankBadgeBase.bleed, targetW / rankBadgeBase.w, targetH / rankBadgeBase.h)
                 : undefined

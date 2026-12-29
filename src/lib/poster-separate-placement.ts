@@ -1,3 +1,4 @@
+import { resizeBadgePng } from "./badge-redraw"
 import sharp from "sharp"
 import type { GenerationInput } from "./poster-generation-input"
 import { type BadgeItemTransform, applyBadgeItemTransform, badgeItemTransform, isNeutralBadgeItemTransform, ratingSlotItemId } from "./badge-item-transforms"
@@ -167,7 +168,7 @@ export async function placeSeparateRatings(ed: PlaceSeparateRatingsEditor, p: Pl
         const newH = Math.max(1, Math.round(stackFitted.h * s))
         stackFitted = await scaleBitmapForLayout(stackFitted, s * 100)
         if (stackFitted.w !== newW || stackFitted.h !== newH) {
-          const png = await sharp(stackFitted.png).resize(newW, newH).toBuffer()
+          const png = await resizeBadgePng(stackFitted.png, newW, newH)
           stackFitted = { ...stackFitted, png, w: newW, h: newH }
         }
       }
@@ -189,7 +190,7 @@ export async function placeSeparateRatings(ed: PlaceSeparateRatingsEditor, p: Pl
         padX = Math.round(padX * s)
         // scaleBitmapForLayout arrotonda: riallinea alle dimensioni esatte.
         if (stackFitted.w !== newW || stackFitted.h !== newH) {
-          const png = await sharp(stackFitted.png).resize(newW, newH).toBuffer()
+          const png = await resizeBadgePng(stackFitted.png, newW, newH)
           stackFitted = { ...stackFitted, png, w: newW, h: newH }
         }
       }
@@ -283,7 +284,7 @@ export async function placeSeparateRatings(ed: PlaceSeparateRatingsEditor, p: Pl
           const png =
             placed.w === item.w && placed.h === item.h
               ? item.png
-              : await sharp(item.png).resize(placed.w, placed.h).toBuffer()
+              : await resizeBadgePng(item.png, placed.w, placed.h)
           pushFam("separate", { input: png, top: placed.top, left: placed.left })
         }
         badgeGeoItems.push({

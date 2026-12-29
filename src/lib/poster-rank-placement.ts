@@ -1,3 +1,4 @@
+import { resizeBadgePng } from "./badge-redraw"
 import sharp from "sharp"
 import type { GenerationInput } from "./poster-generation-input"
 import { containScale } from "./badge-frame"
@@ -55,7 +56,7 @@ export async function fitBadgeToFrame(
   if (r === 1) return b
   const w = Math.max(1, Math.round(b.w * r))
   const h = Math.max(1, Math.round(b.h * r))
-  const png = await sharp(b.png).resize(w, h).toBuffer()
+  const png = await resizeBadgePng(b.png, w, h)
   return { ...b, png, w, h, ...(b.bleed ? { bleed: scaleBadgeBleed(b.bleed, w / b.w, h / b.h) } : {}) }
 }
 

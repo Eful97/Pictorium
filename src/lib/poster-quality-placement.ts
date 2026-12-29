@@ -1,3 +1,4 @@
+import { resizeBadgePng } from "./badge-redraw"
 import sharp from "sharp"
 import type { GenerationInput } from "./poster-generation-input"
 import { anchorCol, anchorRect, anchorRow, isActiveQualityAnchor } from "./badge-anchor"
@@ -203,7 +204,7 @@ export async function placeQualityStack(ed: PlaceQualityStackEditor, p: PlaceQua
           if (newW === curW && newH === curH) break
           curW = newW
           curH = newH
-          curPng = await sharp(safeQualityBadgeResult.png).resize(newW, newH).toBuffer()
+          curPng = await resizeBadgePng(safeQualityBadgeResult.png, newW, newH)
           // Lo shrink scala anche il pad: l'ancora resta a box.
           const curPad = Math.round(qPad * scale)
           curLeft = groupNotch
@@ -256,7 +257,7 @@ export async function placeQualityStack(ed: PlaceQualityStackEditor, p: PlaceQua
       if (s !== 1) {
         const newW = Math.max(1, Math.round(finalQualityBadge.w * s))
         const newH = Math.max(1, Math.round(finalQualityBadge.h * s))
-        const png = await sharp(finalQualityBadge.png).resize(newW, newH).png({ compressionLevel: 1 }).toBuffer()
+        const png = await resizeBadgePng(finalQualityBadge.png, newW, newH)
         finalQualityBadge = { ...finalQualityBadge, png, w: newW, h: newH }
         qPad = Math.round(qPad * s)
       }
@@ -314,7 +315,7 @@ export async function placeQualityStack(ed: PlaceQualityStackEditor, p: PlaceQua
         const png =
           placed.w === item.w && placed.h === item.h
             ? item.png
-            : await sharp(item.png).resize(placed.w, placed.h).toBuffer()
+            : await resizeBadgePng(item.png, placed.w, placed.h)
         pushFam("quality", { input: png, top: placed.top, left: placed.left })
         qualityDetachedInk.set(item.id, { png, left: placed.left, top: placed.top })
       }
