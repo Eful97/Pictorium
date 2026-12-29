@@ -34,6 +34,7 @@ export const CHANGELOG: ChangelogRelease[] = [
     date: "2026-12-29",
     title: "Release 2.1.0",
     items: [
+      { type: "fix", text: "A charted title now opens the same movie or show in Stremio as the one on its poster, even when JustWatch mixes up its IDs" },
       { type: "fix", text: "Badges and network logos stay sharp when you make them bigger" },
       { type: "feature", text: "Choose how many separate ratings the poster shows (1 to 5) and drag the rating providers into your preferred order, for every poster or for a single title. The provider list has a new look in both places" },
       { type: "fix", text: "On instances with personal spaces, the app no longer appears for a moment before the entrance page" },

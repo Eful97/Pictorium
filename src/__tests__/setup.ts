@@ -423,3 +423,7 @@ vi.mock("@/components/edit-view/lazy-panels", async () => ({
 
 // MDBList micro-batching off by default: tests mock single GETs. Batch tests opt in.
 process.env.PICTORIUM_MDBLIST_BATCH_WINDOW_MS = "0"
+
+// Id incrociati JustWatch: spento di default, i test che contano le chiamate
+// JustWatch non devono vedere quelle a Cinemeta (provato in justwatch-crossed-ids).
+vi.mock("@/lib/jw-crossed-ids", () => ({ fixCrossedIds: async (edges: unknown[]) => edges }))
