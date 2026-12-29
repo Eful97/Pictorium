@@ -39,6 +39,7 @@ export const CHANGELOG: ChangelogRelease[] = [
       { type: "feature", text: "The entrance page of personal spaces shows the current Pictorium version" },
       { type: "fix", text: "Public poster diagnostics keep private artwork links hidden" },
       { type: "fix", text: "Clients can reuse cached posters and episode thumbnails when a matching image is already stored" },
+      { type: "fix", text: "Community and preset thumbnails on shared instances keep the sample artwork instead of sometimes showing a real movie poster" },
     ],
   },
   {
