@@ -1263,9 +1263,27 @@ export interface TMDBDetails {
   }
 }
 
+/**
+ * Senza nome tradotto TMDB restituisce quello originale, non l'inglese: chi
+ * legge in alfabeto latino si ritrova un titolo in arabo, giapponese, ecc.
+ * In quel caso si usa il titolo inglese; se manca anche quello (o il fetch
+ * fallisce) resta l'originale. I titoli originali latini non si toccano.
+ */
+async function withEnglishTitle(details: TMDBDetails, mediaType: "movie" | "tv", id: number, language: string, apiKey?: string, signal?: AbortSignal, timeoutMs = 30000): Promise<TMDBDetails> {
+  const key = mediaType === "movie" ? "title" : "name"
+  const title = details[key]
+  if (!title || !/\p{L}/u.test(title) || /\p{Script=Latin}/u.test(title)) return details
+  const locale = new Intl.Locale(toProviderLanguage(language)).maximize()
+  if (locale.language === "en" || locale.script !== "Latn") return details
+  const english = await tmdbFetch(`/${mediaType}/${id}?language=en-US`, apiKey, signal, timeoutMs)
+    .then((data) => parseTmdb<TMDBDetails>("details", tmdbDetailsSchema, data)[key])
+    .catch(() => undefined)
+  return english ? { ...details, [key]: english } : details
+}
+
 export async function getDetails(mediaType: "movie" | "tv", id: number, language = "it-IT", apiKey?: string, signal?: AbortSignal, timeoutMs = 30000): Promise<TMDBDetails> {
   const data = await tmdbFetch(`/${mediaType}/${id}?language=${toProviderLanguage(language)}`, apiKey, signal, timeoutMs)
-  return parseTmdb<TMDBDetails>("details", tmdbDetailsSchema, data)
+  return withEnglishTitle(parseTmdb<TMDBDetails>("details", tmdbDetailsSchema, data), mediaType, id, language, apiKey, signal, timeoutMs)
 }
 
 /**
@@ -1277,7 +1295,7 @@ export async function getDetails(mediaType: "movie" | "tv", id: number, language
  */
 export async function getDetailsWithExternalIds(mediaType: "movie" | "tv", id: number, language = "it-IT", apiKey?: string, signal?: AbortSignal, timeoutMs = 30000): Promise<TMDBDetails> {
   const data = await tmdbFetch(`/${mediaType}/${id}?language=${toProviderLanguage(language)}&append_to_response=external_ids`, apiKey, signal, timeoutMs)
-  return parseTmdb<TMDBDetails>("details_with_external_ids", tmdbDetailsSchema, data)
+  return withEnglishTitle(parseTmdb<TMDBDetails>("details_with_external_ids", tmdbDetailsSchema, data), mediaType, id, language, apiKey, signal, timeoutMs)
 }
 
 const tmdbMovieCrewSchema = z.object({
@@ -1297,7 +1315,7 @@ export async function getWatchProvidersRaw(mediaType: "movie" | "tv", id: number
 
 export async function getFullDetails(mediaType: "movie" | "tv", id: number, language = "it-IT", apiKey?: string, signal?: AbortSignal): Promise<TMDBDetails> {
   const data = await tmdbFetch(`/${mediaType}/${id}?language=${toProviderLanguage(language)}&append_to_response=credits,videos,external_ids`, apiKey, signal)
-  return parseTmdb<TMDBDetails>("full_details", tmdbDetailsSchema, data)
+  return withEnglishTitle(parseTmdb<TMDBDetails>("full_details", tmdbDetailsSchema, data), mediaType, id, language, apiKey, signal)
 }
 
 export interface TMDBEpisode {
