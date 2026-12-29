@@ -24,7 +24,7 @@ import {
   type PosterErrorStatus,
 } from "@/lib/poster-runtime-cache"
 import { PRE_SAMPLE_FLAG } from "@/lib/pre-effects"
-import { AWARD_SAMPLE_FLAG, DEMOSAMPLES_FLAG, NEUTRAL_SAMPLE_FLAG, isDemoSamplesRequest, isNeutralSampleRequest } from "@/lib/demo-samples"
+import { AWARD_SAMPLE_FLAG, DEMOSAMPLES_FLAG, NEUTRAL_SAMPLE_FLAG, NEUTRAL_SAMPLE_VALUE, isDemoSamplesRequest, isNeutralSampleRequest } from "@/lib/demo-samples"
 import { hashUserFragment } from "@/lib/cache"
 import type { Mapping } from "@/lib/types"
 
@@ -136,8 +136,13 @@ export function buildPosterCacheParams(
   // Demo samples (Settings defaults preview only): accepted solely on an
   // effective preview with the explicit flag. A downgraded preview drops it
   // so the entry collapses to the canonical key (same render, no split).
-  const demoSamples = isDemoSamplesRequest({ isPreview, flag: hardenedParams.get(DEMOSAMPLES_FLAG) })
-  if (!isPreview) hardenedParams.delete(DEMOSAMPLES_FLAG)
+  // Exception: the neutral sample survives the downgrade. A thumbnail loaded
+  // without credentials must never turn into the real demo title; the sample
+  // is bundled artwork with fixed values (no upstream data, no keys), still
+  // hardened and cached under its own key.
+  const neutralThumb = rawPreview && hardenedParams.get(NEUTRAL_SAMPLE_FLAG) === NEUTRAL_SAMPLE_VALUE
+  const demoSamples = isDemoSamplesRequest({ isPreview: isPreview || neutralThumb, flag: hardenedParams.get(DEMOSAMPLES_FLAG) })
+  if (!demoSamples) hardenedParams.delete(DEMOSAMPLES_FLAG)
   // Neutral style sample: only on top of accepted demo samples; otherwise
   // dropped so the entry collapses to the canonical key.
   if (!isNeutralSampleRequest({ demoSamples, flag: hardenedParams.get(NEUTRAL_SAMPLE_FLAG) })) hardenedParams.delete(NEUTRAL_SAMPLE_FLAG)
