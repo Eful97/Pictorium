@@ -6,6 +6,7 @@ import { posterUrl } from "@/lib/utils"
 import type { Mapping } from "@/lib/types"
 import { effectiveMappingForShape } from "@/lib/types"
 import { PosterDepthEdge, PosterDepthSheen } from "@/components/PosterDepthGlow"
+import { fadeOnLoad, exitRef } from "@/lib/motion"
 
 export interface TileHandlers {
   select: (key: string) => void
@@ -59,7 +60,7 @@ export function TilePoster({ mapping: m, imgClassName = "" }: { mapping: Mapping
       {displaySrc ? (
         // eslint-disable-next-line @next/next/no-img-element -- TMDB dynamic URL
         <img
-          src={displaySrc}
+          {...fadeOnLoad} src={displaySrc}
           alt={m.title}
           loading="lazy"
           decoding="async"
@@ -89,7 +90,7 @@ export function TilePoster({ mapping: m, imgClassName = "" }: { mapping: Mapping
           <div style={{ width: `${eff?.logoScale ?? 75}%` }}>
             {/* eslint-disable-next-line @next/next/no-img-element -- TMDB dynamic URL */}
             <img
-              src={posterUrl(effLogoPath, "w300")}
+              {...fadeOnLoad} src={posterUrl(effLogoPath, "w300")}
               alt=""
               loading="lazy"
               decoding="async"
@@ -227,7 +228,7 @@ export const MoodBoardTile = React.memo(function MoodBoardTile({
                 isSelected ? "bg-accent-orange border-accent-orange scale-110" : "border-white/50 bg-black/40"
               }`}
             >
-              {isSelected && <Check className="w-3.5 h-3.5 text-white" />}
+              {isSelected && <Check className="tick-pop w-3.5 h-3.5 text-white" />}
             </div>
           )}
         </div>
@@ -251,7 +252,7 @@ export const MoodBoardTile = React.memo(function MoodBoardTile({
             <MoreHorizontal className="w-4 h-4" />
           </button>
           {menuOpen && (
-            <div role="menu" className="absolute right-0 top-full mt-1.5 w-48 rounded-xl p-1 bg-zinc-900/95 backdrop-blur-xl border border-white/10 shadow-xl shadow-black/60 animate-fade-scale-in origin-top-right">
+            <div ref={exitRef} role="menu" className="absolute right-0 top-full mt-1.5 w-48 rounded-xl p-1 bg-zinc-900/95 backdrop-blur-xl border border-white/10 shadow-xl shadow-black/60 animate-fade-scale-in origin-top-right">
               <button type="button" role="menuitem" className={itemCls} onClick={menuAction(() => handlers.quickView(m, cardRef.current))}>
                 <Maximize2 className="w-3.5 h-3.5 text-zinc-400" />{t("ui.quickView")}
               </button>

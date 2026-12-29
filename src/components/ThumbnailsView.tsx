@@ -20,6 +20,7 @@ import type { Mapping } from "@/lib/types"
 import { ThumbnailRotationSelector } from "@/components/settings/ThumbnailRotationSelector"
 import { ConfirmDialog } from "@/components/ConfirmDialog"
 import { ListSearch, SelectModeButton, SelectionBar } from "@/components/ListToolbar"
+import { fadeOnLoad, exitRef } from "@/lib/motion"
 
 /**
  * Top-level Miniature zone ("Miniature episodi").
@@ -197,7 +198,7 @@ function SeriesPanel({ mapping, currentUserId, tmdbKey, lang, visualQuery, onTog
               <MoreHorizontal className="w-4 h-4" />
             </button>
             {menuOpen && (
-              <div role="menu" className="absolute right-0 top-full z-30 mt-1.5 w-48 rounded-xl p-1 bg-zinc-900/95 backdrop-blur-xl border border-white/10 shadow-xl shadow-black/60 animate-fade-scale-in origin-top-right">
+              <div ref={exitRef} role="menu" className="absolute right-0 top-full z-30 mt-1.5 w-48 rounded-xl p-1 bg-zinc-900/95 backdrop-blur-xl border border-white/10 shadow-xl shadow-black/60 animate-fade-scale-in origin-top-right">
                 <button type="button" role="menuitem" className={itemCls} data-testid="thumbnail-zone-edit" onClick={() => { setMenuOpen(false); onOpen(mapping) }}>
                   <Pencil className="w-3.5 h-3.5 text-zinc-400" />{t("ui.thumbnailsZoneEdit")}
                 </button>
@@ -230,7 +231,7 @@ function SeriesPanel({ mapping, currentUserId, tmdbKey, lang, visualQuery, onTog
                           aria-label={t("ui.thumbListEpisode", { season: entry.season, episode: entry.episode })}
                           className={`relative aspect-video overflow-hidden rounded-lg bg-black/40 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-orange ${id === currentKey ? "ring-2 ring-accent-orange" : ""}`}>
                           {/* eslint-disable-next-line @next/next/no-img-element -- TMDB dynamic URL */}
-                          <img src={posterUrl(entry.still, "w300")} alt="" loading="lazy" decoding="async" className="h-full w-full object-cover" />
+                          <img {...fadeOnLoad} src={posterUrl(entry.still, "w300")} alt="" loading="lazy" decoding="async" className="h-full w-full object-cover" />
                           <span className="absolute bottom-1 left-1.5 text-[11px] font-bold text-white [text-shadow:0_1px_3px_rgb(0_0_0/0.9)]">{entry.episode}</span>
                         </button>
                       )
@@ -286,7 +287,7 @@ const ThumbnailCard = React.memo(function ThumbnailCard(props: CardProps) {
           <span className="flex shrink-0 gap-1.5" aria-hidden="true">
             {entries.slice(0, 6).map((entry, index) => (
               // eslint-disable-next-line @next/next/no-img-element -- TMDB dynamic URL
-              <img key={`${entry.season}:${entry.episode}`} src={posterUrl(entry.still, "w185")} alt="" loading="lazy" decoding="async"
+              <img key={`${entry.season}:${entry.episode}`} {...fadeOnLoad} src={posterUrl(entry.still, "w185")} alt="" loading="lazy" decoding="async"
                 className={`h-[45px] w-20 sm:h-[54px] sm:w-24 rounded-md bg-black/40 object-cover ${index === 0 ? "" : index < 3 ? "hidden md:block" : "hidden xl:block"}`} />
             ))}
           </span>

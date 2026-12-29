@@ -5,6 +5,7 @@ import { Clock, Trash2, X } from "lucide-react"
 import { usePSelector } from "@/lib/context"
 import { useT } from "@/lib/contexts/TranslationContext"
 import { SearchBar } from "@/components/SearchBar"
+import { exitRef } from "@/lib/motion"
 
 /** Barra di ricerca con tendina delle ricerche recenti (stessa istanza per home e benvenuto). */
 export function useRecentSearchBar() {
@@ -31,7 +32,7 @@ export function useRecentSearchBar() {
     <div className={selected ? "w-full max-w-lg relative z-[100] isolate" : "max-w-lg mx-auto relative z-[100] isolate mb-8"}>
       <SearchBar tmdbKey={tmdbKey} hasServerKey={serverHasTmdbKey} value={query} onChange={setQuery} onSearch={(q) => { setQuery(q); router.push("search"); doSearch(q) }} large onFocus={() => setSearchFocused(true)} onBlur={() => { blurTimerRef.current = setTimeout(() => setSearchFocused(false), 200) }} />
       {searchFocused && recentSearches.length > 0 && (
-        <div className="absolute top-full left-0 right-0 mt-1 bg-surface border border-border rounded-xl p-2 shadow-2xl shadow-black/50 z-50 animate-fade-scale-in">
+        <div ref={exitRef} className="absolute top-full left-0 right-0 mt-1 bg-surface border border-border rounded-xl p-2 shadow-2xl shadow-black/50 z-50 animate-fade-scale-in">
           <div className="flex items-center justify-between px-2 py-1.5 border-b border-white/[0.06] mb-1">
             <p className="text-xs text-muted font-semibold">{t("ui.recentSearches")}</p>
             <button

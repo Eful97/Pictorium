@@ -68,7 +68,7 @@ function UuidRow({ uuid }: { uuid: string }) {
       className="w-full flex items-center justify-between gap-2 font-mono text-[11px] py-2 px-3 rounded-lg bg-black/40 border border-white/10 text-zinc-200 hover:border-accent-orange/50 transition-colors cursor-pointer"
     >
       <span className="truncate">{uuid}</span>
-      {copied ? <Check className="w-3.5 h-3.5 text-emerald-400 shrink-0" /> : <Copy className="w-3.5 h-3.5 text-zinc-500 shrink-0" />}
+      {copied ? <Check className="tick-draw w-3.5 h-3.5 text-emerald-400 shrink-0" /> : <Copy className="w-3.5 h-3.5 text-zinc-500 shrink-0" />}
     </button>
   )
 }
@@ -176,7 +176,7 @@ function UserIdentityCard({ uuid }: { uuid: string }) {
       <Group>
         <Row label={t("ui.userSpaceUuidLabel")} hint={<span dir="ltr" className="break-all font-mono text-xs">{uuid}</span>}>
           <button type="button" className={SOFT_BUTTON} aria-label={t("ui.copyUuid")} onClick={() => copyUuid(uuid)}>
-            {copiedUuid ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
+            {copiedUuid ? <Check className="tick-draw h-4 w-4" /> : <Copy className="h-4 w-4" />}
           </button>
         </Row>
         {unlocked && ready && (
@@ -217,7 +217,7 @@ function UserIdentityCard({ uuid }: { uuid: string }) {
             hint={<>{t("ui.userRecoveryHint")}<span dir="ltr" className="mt-1 block break-all font-mono text-xs">{token || t("ui.userKeysUnset")}</span></>}
           >
             <button type="button" className={SOFT_BUTTON} disabled={!token} aria-label={t("ui.userRecoveryKey")} onClick={copyRecovery}>
-              {copiedRecovery ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
+              {copiedRecovery ? <Check className="tick-draw h-4 w-4" /> : <Copy className="h-4 w-4" />}
             </button>
           </Row>
         )}
@@ -335,7 +335,7 @@ export function UserSpacesList() {
           <Row label={t("ui.userSpaceUuidLabel")} hint={<span dir="ltr" className="break-all font-mono text-xs">{created.uuid}</span>} />
           <Row label={t("ui.userRecoveryKey")} hint={<span dir="ltr" className="break-all font-mono text-xs">{created.secret}</span>}>
             <button type="button" className={SOFT_BUTTON} aria-label={t("ui.userRecoveryKey")} onClick={() => copy(created.secret)}>
-              {copied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
+              {copied ? <Check className="tick-draw h-4 w-4" /> : <Copy className="h-4 w-4" />}
             </button>
           </Row>
           <div className="pt-4">
@@ -409,7 +409,7 @@ export function UserSpacesList() {
               aria-label={t("ui.copyUuid")}
               className="w-9 h-9 shrink-0 flex items-center justify-center rounded-lg bg-surface2 hover:bg-zinc-700 text-zinc-300 transition cursor-pointer"
             >
-              {copied ? <Check className="w-4 h-4 text-emerald-400" /> : <Copy className="w-4 h-4" />}
+              {copied ? <Check className="tick-draw w-4 h-4 text-emerald-400" /> : <Copy className="w-4 h-4" />}
             </button>
           </div>
           <button

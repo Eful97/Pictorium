@@ -4,6 +4,7 @@ import React, { useState, useRef, useEffect } from "react"
 import { createPortal } from "react-dom"
 import { Plus, X, Pencil, Trash2, Check } from "lucide-react"
 import type { PosterCollection } from "@/lib/useCollections"
+import { exitRef } from "@/lib/motion"
 
 interface CollectionBarProps {
   collections: PosterCollection[]
@@ -253,7 +254,10 @@ export function CollectionBar({
       {/* Dropdown — PORTAL a document.body per evitare che i parent con transform/animation rovinino position: fixed */}
       {menuOpen && menuPos && typeof document !== "undefined" && createPortal(
         <div
-          ref={menuRef}
+          ref={(node) => {
+            menuRef.current = node
+            return exitRef(node)
+          }}
           style={{
             position: "fixed",
             top: menuPos.top,

@@ -119,7 +119,7 @@ export const LogoOptions = React.memo(function LogoOptions({ logos, selectedLogo
                 <button type="button" disabled={disabled} onClick={() => pickLogo(img)} className={`poster-tile group relative p-2 rounded-xl transition duration-200 ease-out flex items-center justify-center h-20 w-full ${disabled ? "opacity-40 cursor-not-allowed" : ""} ${isActive ? "poster-tile-active bg-accent-orange/10" : ""}`} title={t("ui.customLogoActive")}>
                   {/* eslint-disable-next-line @next/next/no-img-element -- custom absolute URL */}
                   <img src={posterUrl(img.file_path, "w154")} alt="" loading="lazy" decoding="async" className="max-h-14 max-w-full object-contain transition-transform duration-200 group-hover:scale-110" />
-                  {isActive && <div className="absolute top-1 right-1 rounded-md bg-accent-orange text-white p-0.5 shadow-sm shadow-accent-orange/40"><Check className="w-3 h-3" /></div>}
+                  {isActive && <div className="tick-pop absolute top-1 right-1 rounded-md bg-accent-orange text-white p-0.5 shadow-sm shadow-accent-orange/40"><Check className="w-3 h-3" /></div>}
                 </button>
                 {onRemoveCustomLogo && (
                   <div className="absolute top-1.5 right-1.5 z-20 opacity-100 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity">
@@ -143,7 +143,7 @@ export const LogoOptions = React.memo(function LogoOptions({ logos, selectedLogo
               <button type="button" disabled={disabled} onClick={() => pickLogo(savedCustomLogo)} className={`poster-tile group relative p-2 rounded-xl transition duration-200 ease-out flex items-center justify-center h-20 w-full ${disabled ? "opacity-40 cursor-not-allowed" : ""} ${shownLogo?.file_path === savedCustomLogo.file_path ? "poster-tile-active bg-accent-orange/10" : ""}`} title={t("ui.customLogoActive")}>
                 {/* eslint-disable-next-line @next/next/no-img-element -- custom absolute URL */}
                 <img src={posterUrl(savedCustomLogo.file_path, "w154")} alt="" loading="lazy" decoding="async" className="max-h-14 max-w-full object-contain transition-transform duration-200 group-hover:scale-110" />
-                {shownLogo?.file_path === savedCustomLogo.file_path && <div className="absolute top-1 right-1 rounded-md bg-accent-orange text-white p-0.5 shadow-sm shadow-accent-orange/40"><Check className="w-3 h-3" /></div>}
+                {shownLogo?.file_path === savedCustomLogo.file_path && <div className="tick-pop absolute top-1 right-1 rounded-md bg-accent-orange text-white p-0.5 shadow-sm shadow-accent-orange/40"><Check className="w-3 h-3" /></div>}
               </button>
             </div>
           )}
@@ -191,7 +191,7 @@ export const LogoOptions = React.memo(function LogoOptions({ logos, selectedLogo
                     {/* eslint-disable-next-line @next/next/no-img-element -- TVDB absolute URL */}
                     <img src={m?.thumbnail ?? img.file_path} alt="" loading="lazy" decoding="async" className="max-h-11 max-w-full object-contain transition-transform duration-200 group-hover:scale-110" />
                     <SourceBadge id="tvdb" label={t("ui.tvdbTitle")} />
-                    {isActive && <div className="absolute top-1 right-1 rounded-md bg-accent-orange text-white p-0.5 shadow-sm shadow-accent-orange/40"><Check className="w-3 h-3" /></div>}
+                    {isActive && <div className="tick-pop absolute top-1 right-1 rounded-md bg-accent-orange text-white p-0.5 shadow-sm shadow-accent-orange/40"><Check className="w-3 h-3" /></div>}
                   </button>
                 )
               })}
@@ -229,7 +229,7 @@ export const LogoOptions = React.memo(function LogoOptions({ logos, selectedLogo
                       {/* eslint-disable-next-line @next/next/no-img-element -- TMDB dynamic URL */}
                       <img src={posterUrl(img.file_path, "w154")} alt="" loading="lazy" decoding="async" className="max-h-11 max-w-full object-contain transition-transform duration-200 group-hover:scale-110" />
                       <SourceBadge id="tmdb" label="TMDB" />
-                      {isActive && <div className="absolute top-1 right-1 rounded-md bg-accent-orange text-white p-0.5 shadow-sm shadow-accent-orange/40"><Check className="w-3 h-3" /></div>}
+                      {isActive && <div className="tick-pop absolute top-1 right-1 rounded-md bg-accent-orange text-white p-0.5 shadow-sm shadow-accent-orange/40"><Check className="w-3 h-3" /></div>}
                     </button>
                   )
                 })}

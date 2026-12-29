@@ -37,6 +37,7 @@ export const CHANGELOG: ChangelogRelease[] = [
       { type: "feature", text: "Two new ready presets, Giant and Gauge, apply the new ranking, extra and genre badge styles to vertical and horizontal posters" },
       { type: "feature", text: "The home poster wall shows the latest badge styles, poster layouts and the Halloween and Christmas scenes" },
       { type: "feature", text: "The entrance page of personal spaces shows the current Pictorium version" },
+      { type: "feature", text: "Smoother interface: posters and the editor preview fade in, editor rows slide open, menus fade out and the Copied tick draws itself" },
       { type: "fix", text: "Public poster diagnostics keep private artwork links hidden" },
       { type: "fix", text: "Clients can reuse cached posters and episode thumbnails when a matching image is already stored" },
       { type: "fix", text: "Community and preset thumbnails on shared instances keep the sample artwork instead of sometimes showing a real movie poster" },

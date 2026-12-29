@@ -96,7 +96,7 @@ function PatternRow({ value, copyLabel, title }: { value: string; copyLabel: str
             copied ? "bg-emerald-500/20 text-emerald-300" : "bg-accent-orange-strong text-white hover:bg-accent-orange-strong/90"
           }`}
         >
-          {copied ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
+          {copied ? <Check className="tick-draw h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
           <span>{t(copied ? "ui.copied" : "ui.copyManifest")}</span>
         </button>
       </div>
@@ -365,7 +365,7 @@ export function InstallModal({
                 copied ? "bg-emerald-500/20 text-emerald-300" : "bg-accent-orange-strong text-white hover:bg-accent-orange-strong/90"
               }`}
             >
-              {copied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
+              {copied ? <Check className="tick-draw h-4 w-4" /> : <Copy className="h-4 w-4" />}
               <span>{t(copied ? "ui.copied" : "ui.copyManifest")}</span>
             </button>
             <div className="mt-1.5 divide-y divide-border">

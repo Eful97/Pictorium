@@ -6,6 +6,7 @@ import { usePSelector } from "@/lib/context"
 import { usePosterEditorOptional } from "@/lib/contexts/PosterEditorContext"
 import { useT } from "@/lib/contexts/TranslationContext"
 import { getRegionDef, regionName } from "@/lib/regions"
+import { fadeOnLoad } from "@/lib/motion"
 
 const MAX = 10
 const ROWS = [
@@ -57,7 +58,7 @@ export function HomeRanking() {
               <li key={item.id}>
                 <button type="button" onClick={() => navigateToPoster(item)}>
                   {/* eslint-disable-next-line @next/next/no-img-element -- poster TMDB originale */}
-                  <img src={posterUrl(item.poster_path!, "w342")} alt={titleOf(item)} loading="lazy" decoding="async" />
+                  <img {...fadeOnLoad} src={posterUrl(item.poster_path!, "w342")} alt={titleOf(item)} loading="lazy" decoding="async" />
                   <span aria-hidden="true">{item.rank}</span>
                 </button>
               </li>
