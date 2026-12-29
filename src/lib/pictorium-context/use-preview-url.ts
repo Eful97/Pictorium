@@ -10,7 +10,7 @@ import { useAutoRootColors } from "../useAutoRootColors"
 import { buildPreviewUrl } from "../poster-url"
 import { pickDisplayGenres } from "../genre-select"
 import { selectBestLogo } from "../logo-selection"
-import { resolveTitleLang } from "../title-language"
+import { resolveTitleLang, selectLandscapeBackdrop } from "../title-language"
 import type { useTrending } from "../useTrending"
 import type { useNavigation } from "../useNavigation"
 import { resolveAutoWordmark, sanitizeLogoText } from "../text-logo"
@@ -173,14 +173,18 @@ export function usePreviewUrl(editorCtx: PosterEditorCtx, {
   // base auto, o backdrop del landscape). Il testo NON viene emesso: viaggia
   // solo `lauto=1` e il server lo deriva dal titolo (il save non eredita mai
   // un wordmark automatico). `true`/`false` stabile per le deps del callback.
+  const landscapeBackdrop = posterShape === "landscape"
+    ? selectedBackdrop ?? selectLandscapeBackdrop(backdrops, resolveTitleLang(lang, editorCtx.defaultTitleLang), titleOrigLang, editorCtx.defaultDisableCleanBackdrops)
+    : null
+  const previewLogo = landscapeBackdrop?.iso_639_1 && editorCtx.logoAutoSelected ? null : navigation.selectedLogo
   const autoWordmark = resolveAutoWordmark({
     enabled: defaultAutoWordmark,
     title: navigation.selected ? (navigation.selected.title || navigation.selected.name || null) : null,
-    hasImageLogo: !!navigation.selectedLogo,
+    hasImageLogo: !!previewLogo,
     hasTypedText: !!sanitizeLogoText(logoText),
     logoDisabled,
     baseIsTextless: posterShape === "landscape"
-      ? !selectedBackdrop || !isCustomPosterUrl(selectedBackdrop.file_path)
+      ? !landscapeBackdrop || (landscapeBackdrop.iso_639_1 === null && !isCustomPosterUrl(landscapeBackdrop.file_path))
       : previewBaseAuto || (!!navigation.previewPoster
         && navigation.previewPoster.iso_639_1 === null
         && !isCustomPosterUrl(navigation.previewPoster.file_path)),
@@ -233,7 +237,7 @@ export function usePreviewUrl(editorCtx: PosterEditorCtx, {
         portraitBasePath: previewBaseAuto && portraitBaseChoice !== null && portraitBaseChoice !== savedPortraitBase
           ? portraitBaseChoice
           : null,
-        selectedLogo: navigation.selectedLogo,
+        selectedLogo: previewLogo,
         // Text-as-logo: il wordmark digitato viaggia come `ltext`/`lfont`
         // (il server lo renderizza con i font del bundle, stesso renderer
         // della preview e di Stremio). Vince sul logo immagine selezionato;
@@ -272,7 +276,7 @@ export function usePreviewUrl(editorCtx: PosterEditorCtx, {
       localConfigToken,
     )
     setPreviewUrl(url)
-  }, [stremioPreview, networkFrame, qualityFrame, separateFrame, logoFrame, rankFrame, extraFrame, genreFrame, editorCtx.defaultNetworkFrame, editorCtx.defaultQualityFrame, editorCtx.defaultSeparateFrame, editorCtx.defaultLogoFrame, editorCtx.defaultRankFrame, editorCtx.defaultExtraFrame, editorCtx.defaultGenreFrame, editorCtx.defaultNetworkFrameLandscape, editorCtx.defaultQualityFrameLandscape, editorCtx.defaultSeparateFrameLandscape, editorCtx.defaultLogoFrameLandscape, editorCtx.defaultRankFrameLandscape, editorCtx.defaultExtraFrameLandscape, editorCtx.defaultGenreFrameLandscape, stremioPreviewUrl, navigation.selected, navigation.previewPoster, navigation.selectedLogo, navigation.seasonalTheme, navigation.listRank, navigation.listRegion, seasonalTheme, selectedBackdrop,
+  }, [stremioPreview, networkFrame, qualityFrame, separateFrame, logoFrame, rankFrame, extraFrame, genreFrame, editorCtx.defaultNetworkFrame, editorCtx.defaultQualityFrame, editorCtx.defaultSeparateFrame, editorCtx.defaultLogoFrame, editorCtx.defaultRankFrame, editorCtx.defaultExtraFrame, editorCtx.defaultGenreFrame, editorCtx.defaultNetworkFrameLandscape, editorCtx.defaultQualityFrameLandscape, editorCtx.defaultSeparateFrameLandscape, editorCtx.defaultLogoFrameLandscape, editorCtx.defaultRankFrameLandscape, editorCtx.defaultExtraFrameLandscape, editorCtx.defaultGenreFrameLandscape, stremioPreviewUrl, navigation.selected, navigation.previewPoster, previewLogo, navigation.seasonalTheme, navigation.listRank, navigation.listRegion, seasonalTheme, selectedBackdrop,
     previewBaseAuto, portraitBaseChoice, savedPortraitBase, logoText, logoFont, logoDisabled, autoWordmark,
     logoScale, logoScaleExplicit, logoOffsetX, logoOffsetY, backdropScale, backdropOffsetX, backdropOffsetY,
     metaInfo, trendRank, trending.mdblistAnimeList, topEdgeColor, bottomEdgeColor, accentColor, autoAccentColor, accentColorTop, lang, tmdbKey,

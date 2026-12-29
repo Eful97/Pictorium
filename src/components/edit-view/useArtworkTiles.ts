@@ -10,8 +10,9 @@ import { isTvdbArtworkUrl } from "@/lib/tvdb-gallery-types"
 import { loadCustomTiles, storeCustomTiles, loadCustomLogoTiles, storeCustomLogoTiles, loadCustomBackdropTiles, storeCustomBackdropTiles } from "@/lib/custom-tiles-store"
 
 /** Tile custom di sessione (poster, sfondi, loghi) e selezione dalle griglie. */
-export function useArtworkTiles({ selectedMapping }: {
+export function useArtworkTiles({ selectedMapping, recordBackdropPick }: {
   selectedMapping: Mapping | undefined
+  recordBackdropPick: (img: TMDBImage, automatic?: boolean) => void
 }) {
   const selected = usePSelector((v) => v.selected)
   const selectedLogo = usePSelector((v) => v.selectedLogo)
@@ -169,9 +170,10 @@ export function useArtworkTiles({ selectedMapping }: {
     }
   }, [customTiles, handleSelectPoster, posters, previewPoster, selectedMapping])
 
-  const handleSelectBackdrop = useCallback((img: TMDBImage) => {
+  const handleSelectBackdrop = useCallback((img: TMDBImage, automatic = false) => {
+    recordBackdropPick(img, automatic)
     void selectBackdrop(img)
-  }, [selectBackdrop])
+  }, [recordBackdropPick, selectBackdrop])
 
   // Landscape custom-URL box (below the backdrops): Add creates the grid
   // tile and selects it at once (the live preview shows the custom base via

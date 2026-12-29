@@ -196,6 +196,8 @@ export const configTokenSchema = z.object({
   // Automazioni globali (default ON): opzionali per back-compat (i token
   // vecchi restano validi, assente = ON come i defaults). Nessun override
   // per-titolo o per-forma: valgono per l'intero spazio.
+  disableCleanPosters: z.boolean().optional(),
+  disableCleanBackdrops: z.boolean().optional(),
   portraitBackdropFallback: z.boolean().optional(),
   autoWordmark: z.boolean().optional(),
   // Maiuscolo badge sotto (genere · voto · anno, nomi rating custom) (default OFF: assente = resa storica).

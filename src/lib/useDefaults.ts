@@ -216,6 +216,7 @@ export interface DefaultsState extends DefaultLandFrameState, DefaultVariantFram
   defaultAutoRotateBackdrop: boolean
   /** Disattiva i poster clean TMDB nella selezione automatica (default OFF = priorità ai clean). */
   defaultDisableCleanPosters: boolean
+  defaultDisableCleanBackdrops: boolean
   /** Automazione base portrait da backdrop quando manca un clean (default ON). */
   defaultPortraitBackdropFallback: boolean
   /** Automazione wordmark dal titolo quando manca un logo (default ON). */
@@ -515,6 +516,7 @@ const DEFAULT_FLAT_DEFAULTS: Omit<DefaultsState, "landscape"> = {
   defaultRotationIncludeOriginal: false,
   defaultAutoRotateBackdrop: false,
   defaultDisableCleanPosters: false,
+  defaultDisableCleanBackdrops: false,
   defaultPortraitBackdropFallback: true,
   defaultAutoWordmark: true,
   defaultUppercaseBottom: false,
@@ -842,6 +844,8 @@ interface StoredDefaults extends StoredLandFrameFields, StoredVariantFrameFields
   defaultDisableCleanPosters?: boolean
   /** Chiave flat server (ServerDefaults.disableCleanPosters): fallback di lettura. */
   disableCleanPosters?: boolean
+  defaultDisableCleanBackdrops?: boolean
+  disableCleanBackdrops?: boolean
   /** Automazione base portrait da backdrop (default ON): chiave local/server. */
   defaultPortraitBackdropFallback?: boolean
   /** Automazione wordmark dal titolo (default ON): chiave local/server. */
@@ -1353,6 +1357,7 @@ function buildFromStored(d: StoredDefaults | null): DefaultsState {
     defaultRotationIncludeOriginal: d.defaultRotationIncludeOriginal ?? false,
     defaultAutoRotateBackdrop: d.defaultAutoRotateBackdrop ?? false,
     defaultDisableCleanPosters: d.defaultDisableCleanPosters ?? d.disableCleanPosters ?? false,
+    defaultDisableCleanBackdrops: d.defaultDisableCleanBackdrops ?? d.disableCleanBackdrops ?? false,
     // Automazioni (default ON): chiave assente = comportamento storico.
     defaultPortraitBackdropFallback: d.defaultPortraitBackdropFallback ?? d.portraitBackdropFallback ?? true,
     defaultAutoWordmark: d.defaultAutoWordmark ?? d.autoWordmark ?? true,
@@ -1693,6 +1698,7 @@ export function defaultsToPayload(d: DefaultsState): Record<string, unknown> {
     defaultRotationIncludeOriginal: d.defaultRotationIncludeOriginal,
     defaultAutoRotateBackdrop: d.defaultAutoRotateBackdrop,
     disableCleanPosters: d.defaultDisableCleanPosters,
+    disableCleanBackdrops: d.defaultDisableCleanBackdrops,
     // Sempre emessi: la PUT fa merge, omettere al toggle-back-ON lascerebbe un
     // `false` memorizzato.
     portraitBackdropFallback: d.defaultPortraitBackdropFallback,

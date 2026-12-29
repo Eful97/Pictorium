@@ -105,6 +105,7 @@ export async function POST(req: NextRequest) {
     releaseDate: parsed.data.releaseDate ?? undefined,
     firstAirDate: parsed.data.firstAirDate ?? undefined,
     backdropPath: parsed.data.backdropPath ?? null,
+    backdropLanguage: parsed.data.backdropLanguage,
     logoDisabled: parsed.data.logoDisabled ?? undefined,
     networkLogoPath: parsed.data.networkLogoPath ?? null,
     networkLogoName: parsed.data.networkLogoName ?? null,

@@ -38,6 +38,7 @@ const PLACES = {
   customBackdropUrl: "image",
   portraitBackdropPath: "image",
   backdropPath: "image",
+  backdropLanguage: "image",
   autoRotateClean: "image",
   autoRotateBackdrop: "image",
   rotationIncludeNonClean: "image",

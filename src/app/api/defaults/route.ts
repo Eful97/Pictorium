@@ -171,6 +171,7 @@ const defaultsSchema = z.object({
   defaultRotationIncludeOriginal: z.boolean().optional(),
   defaultAutoRotateBackdrop: z.boolean().optional(),
   disableCleanPosters: z.boolean().optional(),
+  disableCleanBackdrops: z.boolean().optional(),
   // Automazioni globali (default ON): flat names on the wire; absent = ON so
   // existing spaces keep current behavior (PUT merges).
   portraitBackdropFallback: z.boolean().optional(),

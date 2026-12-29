@@ -781,6 +781,7 @@ export function useSettingsSession(): SettingsSessionResult {
       setDefaultAutoRotateClean: makeSimpleSetter(updateSession, "defaultAutoRotateClean"),
       setDefaultRotationIncludeNonClean: makeSimpleSetter(updateSession, "defaultRotationIncludeNonClean"),
       setDefaultRotationIncludeOriginal: makeSimpleSetter(updateSession, "defaultRotationIncludeOriginal"),
+      setDefaultDisableCleanBackdrops: makeSimpleSetter(updateSession, "defaultDisableCleanBackdrops"),
       setDefaultDisableCleanPosters: makeSimpleSetter(updateSession, "defaultDisableCleanPosters"),
       // Automazioni globali (flat condivisi, default ON).
       setDefaultPortraitBackdropFallback: makeSimpleSetter(updateSession, "defaultPortraitBackdropFallback"),

@@ -18,7 +18,7 @@ import { fetchValidatedCustomImage } from "@/lib/custom-poster-base"
 import { isCustomPosterUrl } from "@/lib/utils"
 import { selectBestLogo, logoBestLogoFallbackReason } from "@/lib/logo-selection"
 import { resolveAutoWordmark, resolveTextLogo } from "@/lib/text-logo"
-import { posterImageLanguages } from "@/lib/title-language"
+import { posterImageLanguages, selectLandscapeBackdrop } from "@/lib/title-language"
 import { combineAbortSignals } from "@/lib/abort-signal"
 import { cachedImageBytes } from "@/lib/image-bytes-cache"
 import { timedFetch, readResponseBodyCapped } from "@/lib/outbound-stats"
@@ -265,7 +265,7 @@ export async function resolveMappingSources(
       hasTypedText: false,
       logoDisabled: shapeEffLogo.logoDisabled === true,
       baseIsTextless: isLandscape
-        ? !mappingCustomBackdrop
+        ? !mappingCustomBackdrop && !!(queryBackdrop ?? mapping.backdropPath) && !mapping.backdropLanguage
         : !mappingCustomPoster && (artwork.mappingPortraitBackdropPath !== null || mapping.language === null),
     })
     if (auto) {
@@ -336,6 +336,7 @@ export async function resolveAutoSources(
     titleLang, dynamicRotationIncludeNonClean, dynamicRotationIncludeOriginal, effTmdbKey, effMdblistKey, effSimklKey, effOmdbKey, reqRatingSources,
     renderAbort, queryBackdrop, queryLogo, queryPortraitBase,
   } = ctx
+  const preferPrintedBackdrop = configOverride?.disableCleanBackdrops ?? sd.disableCleanBackdrops ?? false
   // Geometria del logo per lo scoring best-fit: stessa catena del render,
   // calcolata qui sotto (solo con layout Standard: Fresh/Card la ignorano).
   const fitShape = isLandscape ? "landscape" : "poster"
@@ -384,9 +385,12 @@ export async function resolveAutoSources(
     let details: Awaited<ReturnType<typeof getDetails>>
     let images: Awaited<ReturnType<typeof getImages>>
     let extIds: { imdb_id: string | null; tvdb_id?: number | null }
+    const needsOriginalBackdrop = (backdrops: TMDBImage[]) => isLandscape
+      && !backdrops.some((image) => image.iso_639_1 === titleLang.split("-")[0] || image.iso_639_1 === "en"
+        || (!preferPrintedBackdrop && image.iso_639_1 === null))
     const cachedOrigLang = normalizeRotationLanguage(sessionData?.details?.original_language)
     const cacheNeedsOriginalMissing =
-      rotationNeedsOriginal
+      (rotationNeedsOriginal || needsOriginalBackdrop(sessionData?.images?.backdrops ?? []))
       && cachedOrigLang !== null
       && cachedOrigLang !== normalizeRotationLanguage(preferredLanguage)
       && cachedOrigLang !== normalizeRotationLanguage(titleLang)
@@ -421,14 +425,14 @@ export async function resolveAutoSources(
       // solo quando `origLang` aggiunge davvero una lingua (distinta da
       // preferita/en), fail-open come prima (il catch tiene `imgs`).
       // Con clean ABILITATI la condizione storica resta invariata.
-      const cleanDisabled = sd.disableCleanPosters === true
+      const cleanDisabled = !isLandscape && (configOverride?.disableCleanPosters ?? sd.disableCleanPosters ?? false)
       // With a separate title language, artwork found only in the poster
       // language ranks below the original one, so it does not count here.
       const posterLangKey = normalizeRotationLanguage(preferredLanguage)
       const hasArtwork = (list: TMDBImage[]) => list.some((image) =>
         titleLang === preferredLanguage || image.iso_639_1 === titleLang || image.iso_639_1 !== posterLangKey)
       const needsOrigLang = origLang && origLang !== preferredLanguage && origLang !== titleLang && origLang !== "en"
-        && (!hasArtwork(imgs.posters) || !hasArtwork(imgs.logos) || cleanDisabled || rotationNeedsOriginal)
+        && (!hasArtwork(imgs.posters) || !hasArtwork(imgs.logos) || cleanDisabled || rotationNeedsOriginal || needsOriginalBackdrop(imgs.backdrops ?? []))
       let includesOriginalLang = false
       images = needsOrigLang
         ? await getImages(mediaType, tmdbId, `${baseLangs},${origLang}`, apiKey, renderAbort.signal, POSTER_TMDB_TIMEOUT_MS)
@@ -437,10 +441,14 @@ export async function resolveAutoSources(
         : imgs
       setTMDBSessionCache(mediaType, tmdbId, preferredLanguage, { details: det, images, externalIds: extIds, includesOriginalLang, titleLang })
     }
-    // Candidato sfondo per il ramo landscape: backdrop principale TMDB,
-    // poi il primo backdrops di /images (già 16:9 nativi).
     titleMeta.autoTitle = details.title || details.name || null
-    artwork.autoBackdropPath = details.backdrop_path || images.backdrops[0]?.file_path || null
+    const landscapeBackdrop = isLandscape
+      ? selectLandscapeBackdrop(images.backdrops ?? [], titleLang, details.original_language, preferPrintedBackdrop)
+      : undefined
+    const backdropHasPrintedTitle = isLandscape && !!(queryBackdrop
+      ? images.backdrops?.find((image) => image.file_path === queryBackdrop)?.iso_639_1
+      : landscapeBackdrop?.iso_639_1)
+    artwork.autoBackdropPath = landscapeBackdrop?.file_path || details.backdrop_path || images.backdrops?.[0]?.file_path || null
     titleMeta.imdbId = extIds.imdb_id
     // A1: fetch deferito — la media TMDB+IMDb parte subito ma non blocca.
     // Simkl solo se tra le fonti richieste: la colonna separati pesca da
@@ -516,7 +524,7 @@ export async function resolveAutoSources(
         if (exact) artwork.logoPath = exact.file_path
       }
     }
-    if (!artwork.logoPath && !artwork.textLogo) {
+    if (!artwork.logoPath && !artwork.textLogo && !backdropHasPrintedTitle) {
       // Default = primo logo del gruppo lingua, lo stesso che mostra il
       // client (`selectBestLogo` in context.tsx): nessun re-ranking per
       // leggibilità, così Stremio rende lo stesso logo della preview.
@@ -539,7 +547,7 @@ export async function resolveAutoSources(
     // rotazione, base portrait da backdrop) valgono per ENTRAMBE le
     // sorgenti: un wordmark composto su un poster in lingua sarebbe un
     // doppio titolo, quindi la catena base resta quella del logo.
-    const cleanEnabled = sd.disableCleanPosters !== true
+    const cleanEnabled = isLandscape || !(configOverride?.disableCleanPosters ?? sd.disableCleanPosters ?? false)
     const clean = cleanEnabled ? images.posters.find((p: TMDBImage) => p.iso_639_1 === null) : undefined
     // Wordmark automatico (titolo senza alcun logo TMDB): eleggibile solo con
     // una base che NON ha un titolo cotto — poster clean, landscape (base =
@@ -554,9 +562,9 @@ export async function resolveAutoSources(
         hasImageLogo: false,
         hasTypedText: false,
         logoDisabled: false,
-        baseIsTextless: !!clean || (isLandscape
-          ? !!details.backdrop_path || (images.backdrops?.length ?? 0) > 0
-          : (images.backdrops?.length ?? 0) > 0),
+        baseIsTextless: isLandscape
+          ? !!artwork.autoBackdropPath && !backdropHasPrintedTitle
+          : !!clean || (images.backdrops?.length ?? 0) > 0,
       })
       if (auto) {
         artwork.textLogo = auto
@@ -805,7 +813,7 @@ export async function resolveAutoSources(
     // la base. Solo con logo e almeno 2 backdrop clean, altrimenti fallback
     // storico invariato.
     let dynamicLandscapeRotated = false
-    if (isLandscape && !queryBackdrop && hasTitleLogo && dynamicDayBucket !== null) {
+    if (isLandscape && !queryBackdrop && !backdropHasPrintedTitle && hasTitleLogo && dynamicDayBucket !== null) {
       const dynamicBackdropPool = (images.backdrops ?? [])
         .filter((b) => b.iso_639_1 === null)
         // Ordine stabile (vedi pool portrait): mai dipendere dall'ordine TMDB.
@@ -823,7 +831,7 @@ export async function resolveAutoSources(
     // WYSIWYG, "vedo comunque il primo poster"). Solo con logo disponibile
     // (senza, niente da comporre sopra) e fit abilitato; qualsiasi fallimento
     // mantiene il fallback storico (primo backdrop), mai 500.
-    if (isLandscape && !queryBackdrop && artwork.logoPath && !dynamicLandscapeRotated && (images.backdrops?.length ?? 0) > 0) {
+    if (isLandscape && !queryBackdrop && !backdropHasPrintedTitle && artwork.logoPath && !dynamicLandscapeRotated && (images.backdrops?.length ?? 0) > 0) {
       const qLogoFitLand = req.nextUrl.searchParams.get("logoFit")
       const landFitEnabled = resolveLogoFitEnabled({
         global: BEST_FIT_GLOBAL,

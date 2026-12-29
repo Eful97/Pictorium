@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from "react"
 import { toast } from "sonner"
 import type { TMDBImage } from "@/lib/types"
 import { LANG_NAMES, groupBy, isCustomPosterUrl } from "@/lib/utils"
+import { compareArtworkLanguages } from "@/lib/title-language"
 import { PosterBtn } from "@/components/PosterBtn"
 import { PosterTabs } from "@/components/PosterTabs"
 import { Fold } from "@/components/Fold"
@@ -59,11 +60,7 @@ export function PosterOptions({ posters, posterActivePath, lang, selectPoster, a
   const customCount = customPosters.length + (savedCustomPoster ? 1 : 0)
   const hasClean = cleanPosters.length > 0 || customCount > 0
   const langGroups = useMemo(
-    () => Object.entries(groupBy(posters.filter((img) => img.iso_639_1 !== null), (img) => img.iso_639_1 || "other")).sort(([a], [b]) => {
-      if (a === lang) return -1; if (b === lang) return 1
-      if (a === "en") return -1; if (b === "en") return 1
-      return a.localeCompare(b)
-    }),
+    () => Object.entries(groupBy(posters.filter((img) => img.iso_639_1 !== null), (img) => img.iso_639_1 || "other")).sort(([a], [b]) => compareArtworkLanguages(a, b, lang)),
     [lang, posters],
   )
 

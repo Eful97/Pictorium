@@ -94,6 +94,8 @@ export async function PUT(req: NextRequest, { params }: { params: Promise<RouteP
       ...parsed.data,
       logoPath: hasField("logoPath") ? (parsed.data.logoPath ?? null) : existing.logoPath,
       backdropPath: hasField("backdropPath") ? (parsed.data.backdropPath ?? null) : existing.backdropPath,
+      backdropLanguage: hasField("backdropLanguage") ? parsed.data.backdropLanguage
+        : hasField("backdropPath") && parsed.data.backdropPath !== existing.backdropPath ? null : existing.backdropLanguage,
       customBadge: hasField("customBadge") ? (parsed.data.customBadge ?? null) : existing.customBadge,
       badgeExtra: hasField("badgeExtra") ? (parsed.data.badgeExtra ?? null) : existing.badgeExtra,
       originalPosterPath: parsed.data.originalPosterPath ?? existing.originalPosterPath,

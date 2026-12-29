@@ -80,8 +80,8 @@ export default function EditView() {
   }, [setSelected, setPreviewPoster, setSelectedLogo, setPreviewId])
 
   const { getShapeStash, handleShapeChange, resetShapeStash } = useShapeSwitch({ selectedMapping, setPendingRemove })
-  const artwork = useArtworkTiles({ selectedMapping })
-  const { cleanPoster, resetBackdropInit } = useShapeAutoSelect({ selectedMapping, selectedMappingKey, hasMapping })
+  const { cleanPoster, resetBackdropInit, recordBackdropPick } = useShapeAutoSelect({ selectedMapping, selectedMappingKey, hasMapping })
+  const artwork = useArtworkTiles({ selectedMapping, recordBackdropPick })
   const { saveState, saveFlash, handleSave, handleSaveCoverOnly } = usePosterSaveActions(getShapeStash)
 
   // Destructive remove: explicit confirm only. Cancel keeps the open title and

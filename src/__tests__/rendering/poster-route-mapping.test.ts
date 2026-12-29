@@ -21,6 +21,7 @@ import { fetchAggregatedRating } from "@/lib/ratings"
 import { RENDER_VERSION } from "@/lib/render-version"
 import { __resetChartGenerationForTest } from "@/lib/chart-generation"
 import { posterHeaders } from "@/lib/poster-runtime-cache"
+import { buildTextLogoBuffer } from "@/lib/svg-badge"
 import * as hardening from "@/lib/poster-params-hardening"
 import * as sessionCache from "@/lib/tmdb-session-cache"
 
@@ -544,6 +545,56 @@ describe("GET /api/poster/[type]/[id] with saved mappings", () => {
     expect(mockedSelectBestLogoFitPosterPath).not.toHaveBeenCalled()
     expect(requestedUrls.some((url) => url.includes("/it-poster-dc.jpg"))).toBe(true)
     expect(requestedUrls.some((url) => url.includes("/clean-dc.jpg"))).toBe(false)
+  })
+
+  it.each([
+    [false, false, "/clean-post.jpg", "/clean-land.jpg"],
+    [true, false, "/it-post.jpg", "/clean-land.jpg"],
+    [false, true, "/clean-post.jpg", "/it-land.jpg"],
+    [true, true, "/it-post.jpg", "/it-land.jpg"],
+  ])("selects artwork independently (portrait %s, landscape %s)", async (
+    disableCleanPosters, disableCleanBackdrops, posterPath, backdropPath,
+  ) => {
+    const defaults = {
+      defaultLogoFitEnabled: false,
+      badgeStyle: "shadow" as const,
+      rankingBadgeStyle: "default" as const,
+      disableCleanPosters,
+      disableCleanBackdrops,
+    }
+    vi.mocked(getServerDefaults).mockReturnValueOnce(defaults).mockReturnValueOnce(defaults)
+    const image = (file_path: string, iso_639_1: string | null, width: number, height: number) => ({
+      file_path, iso_639_1, width, height, aspect_ratio: width / height, vote_average: 0, vote_count: 0,
+    })
+    mockedGetById.mockResolvedValue(null)
+    mockedGetDetails.mockResolvedValue({
+      id: 42, title: "Test Movie", genres: [], vote_average: 7, vote_count: 100,
+      original_language: "en", production_companies: [], backdrop_path: "/en-land.jpg",
+    })
+    mockedGetImages.mockResolvedValue({
+      id: 42,
+      posters: [image("/clean-post.jpg", null, 500, 750), image("/it-post.jpg", "it", 500, 750)],
+      backdrops: [image("/en-land.jpg", "en", 780, 439), image("/clean-land.jpg", null, 780, 439), image("/it-land.jpg", "it", 780, 439)],
+      logos: [image("/it-logo.png", "it", 220, 80)],
+    })
+    const body = await imageBuffer("#203040", 500, 750)
+    const fetchImage = vi.spyOn(globalThis, "fetch").mockImplementation(async () =>
+      new Response(new Uint8Array(body), { headers: { "content-type": "image/png" } }),
+    )
+    const request = (shape: string) => GET(
+      adminReq(`http://localhost:3000/api/poster/movie/42?shape=${shape}&tlang=it`),
+      { params: Promise.resolve({ type: "movie", id: "42" }) },
+    )
+
+    expect((await request("poster")).status).toBe(200)
+    expect(fetchImage.mock.calls.some(([url]) => String(url).endsWith(posterPath))).toBe(true)
+    __resetImageBytesForTest()
+    fetchImage.mockClear()
+    vi.mocked(buildTextLogoBuffer).mockClear()
+    expect((await request("landscape")).status).toBe(200)
+    expect(fetchImage.mock.calls.some(([url]) => String(url).endsWith(backdropPath))).toBe(true)
+    expect(fetchImage.mock.calls.some(([url]) => String(url).endsWith("/it-logo.png"))).toBe(!disableCleanBackdrops)
+    expect(buildTextLogoBuffer).not.toHaveBeenCalled()
   })
 
   // `disableCleanPosters` si arma con `mockReturnValueOnce` (una chiamata per

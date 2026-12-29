@@ -910,6 +910,8 @@ dither Bayer deterministico (ETag stabile). L'ombra lineare superiore è
 
 ## Parametri URL (query string)
 
+La selezione automatica landscape usa i backdrop TMDB clean o con titolo stampato. `disableCleanBackdrops` è indipendente da `disableCleanPosters` (portrait). Con originali attivi, l’ordine è lingua del titolo, inglese, lingua originale, primo backdrop in lingua e infine clean. Le basi con titolo stampato non ricevono un logo automatico. I mapping conservano la lingua del backdrop scelto in `backdropLanguage`.
+
 | Parametro | Inviato da client (`context.tsx`) | Letto da server (`route.ts`) |
 |---|---|---|
 | `badges` | `globalBadges ? null : "0"` | `qBadges !== "0"` — master del SOLO gruppo basso genere/rating (`hasGenreBadge`, custom/separate rows, età): `badges=0` NON spegne la placca superiore (rank/extra restano se `ranking=1`, per disegno utente) |

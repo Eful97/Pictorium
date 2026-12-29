@@ -540,6 +540,8 @@ export interface PosterEditorCtx {
   defaultRotationIncludeOriginal: boolean
   setDefaultRotationIncludeOriginal: (v: boolean | ((prev: boolean) => boolean)) => void
   /** Disattiva i poster clean TMDB nella selezione automatica (default OFF). */
+  defaultDisableCleanBackdrops: boolean
+  setDefaultDisableCleanBackdrops: (v: boolean | ((prev: boolean) => boolean)) => void
   defaultDisableCleanPosters: boolean
   setDefaultDisableCleanPosters: (v: boolean | ((prev: boolean) => boolean)) => void
   /** Base portrait automatica da backdrop quando manca un clean (default ON, globale). */

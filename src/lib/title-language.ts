@@ -1,4 +1,5 @@
 import { isSupportedUiLang } from "./regions"
+import type { TMDBImage } from "./types"
 
 /** Saved/query value meaning "same language as the rest of the poster" (the default). */
 export const TITLE_LANG_AUTO = "auto"
@@ -30,4 +31,30 @@ export function resolveTitleLang(lang: string, ...choices: unknown[]): string {
 /** TMDB image languages for a poster, with the title language only when it adds one. */
 export function posterImageLanguages(lang: string, titleLang: string): string {
   return titleLang === lang || titleLang === "en" ? `${lang},en,null` : `${lang},en,${titleLang},null`
+}
+
+/** Preferred title language first, then English, then other language tabs. */
+export function compareArtworkLanguages(a: string, b: string, titleLang: string): number {
+  const preferred = titleLang.split("-")[0]
+  const priority = (lang: string) => lang === preferred ? 0 : lang === "en" ? 1 : 2
+  return priority(a) - priority(b) || a.localeCompare(b)
+}
+
+/** Automatic 16:9 artwork, shared by the editor and renderer. */
+export function selectLandscapeBackdrop(
+  backdrops: TMDBImage[],
+  titleLang: string,
+  originalLang: string | null | undefined,
+  preferPrintedTitle: boolean,
+): TMDBImage | undefined {
+  const clean = backdrops.find((image) => image.iso_639_1 === null)
+  if (!preferPrintedTitle && clean) return clean
+
+  const languages = new Set([titleLang.split("-")[0], "en", originalLang])
+  for (const language of languages) {
+    if (!language) continue
+    const localized = backdrops.find((image) => image.iso_639_1 === language)
+    if (localized) return localized
+  }
+  return backdrops.find((image) => image.iso_639_1 !== null) ?? clean
 }

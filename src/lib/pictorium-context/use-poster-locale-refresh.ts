@@ -40,11 +40,12 @@ export function usePosterLocaleRefresh(editorCtx: PosterEditorCtx, {
     setGradientHeight, setLogoAutoSelected,
   } = editorCtx
   // --- Poster image refresh ---
-  const loadLocaleRef = useRef({ lang, titleLang, region: editorCtx.defaultRegion })
+  const loadLocaleRef = useRef({ lang, titleLang, region: editorCtx.defaultRegion, originalPosters: defaultDisableCleanPosters })
   useEffect(() => {
-    const localeChanged = loadLocaleRef.current.lang !== lang || loadLocaleRef.current.titleLang !== titleLang || loadLocaleRef.current.region !== editorCtx.defaultRegion
+    const localeChanged = loadLocaleRef.current.lang !== lang || loadLocaleRef.current.titleLang !== titleLang || loadLocaleRef.current.region !== editorCtx.defaultRegion || loadLocaleRef.current.originalPosters !== defaultDisableCleanPosters
     const titleLangChanged = loadLocaleRef.current.titleLang !== titleLang
-    loadLocaleRef.current = { lang, titleLang, region: editorCtx.defaultRegion }
+    const originalPostersChanged = loadLocaleRef.current.originalPosters !== defaultDisableCleanPosters
+    loadLocaleRef.current = { lang, titleLang, region: editorCtx.defaultRegion, originalPosters: defaultDisableCleanPosters }
     if (navigation.view !== "edit") {
       loadAbortRef.current?.abort()
       setLoadingImages(false)
@@ -59,7 +60,8 @@ export function usePosterLocaleRefresh(editorCtx: PosterEditorCtx, {
     setLoadingImages(true)
     // Automatic artwork follows the title language. Anything picked by hand,
     // even while this reload runs, differs from these and stays.
-    const autoPoster = titleLangChanged && !posterManual && previewPosterRef.current?.iso_639_1 ? previewPosterRef.current : null
+    const autoPoster = !posterManual && (originalPostersChanged || (titleLangChanged && previewPosterRef.current?.iso_639_1))
+      ? previewPosterRef.current : null
     const autoLogoBefore = editorCtx.logoAutoSelected ? selectedLogoRef.current : null
     // M16: riusa loadCurrentItemData così al cambio lingua si ricaricano anche
     // dettagli/genere/voto/badge, non solo le immagini.
@@ -168,6 +170,6 @@ export function usePosterLocaleRefresh(editorCtx: PosterEditorCtx, {
       if (navigation.fetchIdRef.current === fetchId && loadAbortRef.current?.signal.aborted !== true) setLoadingImages(false)
     })
   // eslint-disable-next-line react-hooks/exhaustive-deps -- refresh on locale change or return to editor; other state is set inside
-  }, [lang, titleLang, editorCtx.defaultRegion, navigation.view])
+  }, [lang, titleLang, editorCtx.defaultRegion, defaultDisableCleanPosters, navigation.view])
   return {  }
 }

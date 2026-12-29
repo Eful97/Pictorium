@@ -99,7 +99,8 @@ export function useSaveConfig(deps: PosterSaveDeps) {
       : saveSplit
     // Logo manuale anche su portrait non-clean: il default resta nessun auto
     // (auto solo da clean/landscape a monte), ma la scelta manuale persiste.
-    const effectiveLogoPath = !logoDisabled ? (selectedLogo?.file_path || null) : null
+    const hideAutoLogo = isLandscapeMode && !!backdropToSaveOverride?.iso_639_1 && logoAutoSelected
+    const effectiveLogoPath = !logoDisabled && !hideAutoLogo ? (selectedLogo?.file_path || null) : null
     // Text-as-logo: una sola sorgente logo. Con un wordmark digitato non si
     // salva il logo immagine (vince il testo, come in preview e al render);
     // svuotando il campo torna il logo selezionato. `logoDisabled` azzera
@@ -483,6 +484,9 @@ export function useSaveConfig(deps: PosterSaveDeps) {
           logoOffsetX: keepFlatKey("logoOffsetX", logoOffsetX),
           logoOffsetY: keepFlatKey("logoOffsetY", logoOffsetY),
           backdropPath: backdropSplit.backdropPath,
+          backdropLanguage: backdropSplit.customBackdropUrl || !backdropToSaveOverride
+            ? (prevMapping?.backdropPath === backdropSplit.backdropPath ? prevMapping?.backdropLanguage : null)
+            : backdropToSaveOverride.iso_639_1,
           customBackdropUrl: backdropSplit.customBackdropUrl,
           // Base portrait congelata in modalità auto (solo portrait, vedi
           // provider): null = base storica dal poster, così un tile scelto in

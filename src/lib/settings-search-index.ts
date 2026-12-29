@@ -6,7 +6,7 @@ export const SETTINGS_SEARCH_INDEX: ReadonlyArray<{ key: string; page: SettingsP
   { key: "ui.uppercaseTop", page: "layout" },
   { key: "ui.badgeOverflow", page: "layout" },
   { key: "ui.layoutSection", page: "layout" },
-  { key: "ui.disableCleanPosters", page: "image" },
+  { key: "ui.settingsOriginalPosters", page: "image" },
   { key: "ui.portraitBackdropFallback", page: "image" },
   { key: "ui.blurSection", page: "image" },
   { key: "ui.darkness", page: "image" },
