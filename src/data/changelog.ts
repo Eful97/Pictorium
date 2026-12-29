@@ -40,6 +40,9 @@ export const CHANGELOG: ChangelogRelease[] = [
       { type: "fix", text: "Public poster diagnostics keep private artwork links hidden" },
       { type: "fix", text: "Clients can reuse cached posters and episode thumbnails when a matching image is already stored" },
       { type: "fix", text: "Community and preset thumbnails on shared instances keep the sample artwork instead of sometimes showing a real movie poster" },
+      { type: "perf", text: "The title editor opens with one TMDB request less" },
+      { type: "feature", text: "The cache status now reports MDBList requests, cache hits and reused lookups" },
+      { type: "fix", text: "Queued MDBList lookups are not sent once the quota has run out" },
     ],
   },
   {
