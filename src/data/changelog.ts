@@ -34,6 +34,7 @@ export const CHANGELOG: ChangelogRelease[] = [
     date: "2026-12-28",
     title: "Release 2.1.0",
     items: [
+      { type: "perf", text: "Far fewer MDBList requests: a catalog page is looked up in one request, ratings are reused for 7 days (48 hours for new releases), and titles MDBList does not know are remembered across restarts" },
       { type: "feature", text: "On a phone, settings and the title editor have a button that shrinks the preview and gives the options more room. Your choice is remembered" },
       { type: "feature", text: "Four new styles for separate ratings: Verdict with one large score, bare numbers in a column, and colored ticks in a column or at the bottom" },
       { type: "feature", text: "Two new quality badge styles without a plate: Gerarchia, with a large resolution above small lines, and Filetto, a column beside a thin rule" },

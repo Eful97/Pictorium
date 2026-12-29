@@ -420,3 +420,6 @@ vi.mock("@/components/edit-view/lazy-panels", async () => ({
   ...(await import("@/components/edit-view/editor-panels")),
   preloadEditorPanels: () => {},
 }))
+
+// MDBList micro-batching off by default: tests mock single GETs. Batch tests opt in.
+process.env.PICTORIUM_MDBLIST_BATCH_WINDOW_MS = "0"

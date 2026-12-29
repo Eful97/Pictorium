@@ -143,8 +143,8 @@ describe("MDBList raw KV persistence (task 2)", () => {
     expect(JSON.parse(oldSet.envelope).ttl).toBe(7 * 24 * 60 * 60 * 1000)
     expect(oldSet.ex).toBe(7 * 24 * 60 * 60)
     expect(JSON.parse(newSet.envelope).d).toEqual({ s: { imdb: 7.2 } })
-    expect(JSON.parse(newSet.envelope).ttl).toBe(24 * 60 * 60 * 1000)
-    expect(newSet.ex).toBe(24 * 60 * 60)
+    expect(JSON.parse(newSet.envelope).ttl).toBe(48 * 60 * 60 * 1000)
+    expect(newSet.ex).toBe(48 * 60 * 60)
 
     // Simula il restart: modulo fresco (L1 vuota), stessa KV condivisa.
     const second = await importRatings()
@@ -172,8 +172,8 @@ describe("MDBList raw KV persistence (task 2)", () => {
     const rawKvKey = rawKvSets()[0].key
     const parsed = JSON.parse(rawKvSets()[0].envelope)
 
-    // Envelope invecchiato oltre i 24h originali: al restart è miss.
-    kvBacking.set(rawKvKey, JSON.stringify({ ...parsed, t: Date.now() - 25 * 60 * 60 * 1000 }))
+    // Envelope invecchiato oltre i 48h originali: al restart è miss.
+    kvBacking.set(rawKvKey, JSON.stringify({ ...parsed, t: Date.now() - 49 * 60 * 60 * 1000 }))
 
     const second = await importRatings()
     second.__resetMdblistBreaker()
@@ -192,7 +192,7 @@ describe("MDBList raw KV persistence (task 2)", () => {
     expect(mdblistCalls(fetchMock)).toBe(0)
   })
 
-  it("miss genuini ed errori non raggiungono mai la KV", async () => {
+  it("il miss genuino raggiunge la KV come marker, gli errori mai", async () => {
     const mod = await importRatings()
     mod.__resetMdblistBreaker()
     const fetchMock = mdblistFetch()
@@ -203,7 +203,17 @@ describe("MDBList raw KV persistence (task 2)", () => {
     expect(await mod.fetchAggregatedRating("tt_kv_err", API_KEY, undefined, SEL_NODIRECT)).toBeNull()
     expect(mdblistCalls(fetchMock)).toBe(3)
     await new Promise((r) => setTimeout(r, 50))
-    expect(rawKvSets()).toHaveLength(0)
-    expect(kvMock.set).not.toHaveBeenCalled()
+    const sets = rawKvSets()
+    expect(sets).toHaveLength(1)
+    expect(sets[0].key).toContain("tt_kv_miss")
+    expect(JSON.parse(sets[0].envelope).d).toEqual({ s: { miss: 1 } })
+    expect(JSON.parse(sets[0].envelope).ttl).toBe(24 * 60 * 60 * 1000)
+
+    // Restart: il miss persistito evita la richiesta.
+    const second = await importRatings()
+    second.__resetMdblistBreaker()
+    fetchMock.mockClear()
+    expect(await second.fetchAggregatedRating("tt_kv_miss", API_KEY, undefined, SEL_NODIRECT)).toBeNull()
+    expect(mdblistCalls(fetchMock)).toBe(0)
   })
 })

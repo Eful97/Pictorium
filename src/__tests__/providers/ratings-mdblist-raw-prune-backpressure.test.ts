@@ -109,7 +109,7 @@ describe("MDBList raw prune backpressure (correction cycle 2)", () => {
   it("paused prune after snapshot: hundreds of attempts stay bounded, flush alone converges (no manual prune)", async () => {
     const { persist } = await freshModules()
     persist.__resetMdbRawPersistForTests()
-    persist.__setMdbRawPersistPolicyForTests({ maxFiles: 20, maxBytes: 1024 * 1024 })
+    persist.__setMdbRawPersistPolicyForTests({ pruneEveryWrites: 32, maxFiles: 20, maxBytes: 1024 * 1024 })
     // Warmup: the very first write after a reset triggers the idle prune
     // (lastPruneAt = 0). Complete it first so the paused prune below is the
     // deterministic cadence prune (32 writes), not the idle one.

@@ -15,7 +15,7 @@ const log = createLogger("mdblist-raw-cache")
 // MDBList raw ratings — durable L2 for FILE storage mode (VPS/local disk).
 //
 // The shared raw MDBList cache (keyed by imdb-id or tmdb{numeric}-id + key
-// hash, 24h default / 7d old movies) already persists across restarts via the KV L2 envelope when a KV
+// hash, 48h recent / 7d settled titles) already persists across restarts via the KV L2 envelope when a KV
 // backend is configured (ElfHosted/Redis, Vercel/Upstash). On file-mode
 // instances (VPS with a persistent volume) there is no KV, so without this
 // module every process restart refetched every raw rating from MDBList.
@@ -23,7 +23,7 @@ const log = createLogger("mdblist-raw-cache")
 // This module is the file-mode counterpart: one small JSON file per raw
 // identity under DATA_DIR/mdblist-raw. Semantics mirror the KV envelope:
 // absolute expiry is preserved (reads never renew it, L1 is repopulated with
-// the REMAINING lifetime), only positive results are stored (misses/errors
+// the REMAINING lifetime), only ratings and genuine-miss markers are stored (errors
 // never reach the disk), and everything is fail-open (unknown/read-only
 // storage, corrupt/oversized/expired files are a miss, never an upstream
 // cancellation or a latency regression).
@@ -63,7 +63,7 @@ const log = createLogger("mdblist-raw-cache")
 // Soft-cap bound (single process): at most caps + PRUNE_EVERY_WRITES +
 // MAX_CONCURRENT_WRITES files may transiently exist (one cadence window of
 // completed writes plus the bounded owned writers). A residual batch below
-// the cadence (<32) may remain until the next prune triggers — the steady
+// the cadence (<256) may remain until the next prune triggers — the steady
 // state is NOT exactly ≤caps at every instant, only bounded and converging
 // via the cadence + dirty follow-up.
 //
@@ -94,13 +94,13 @@ const log = createLogger("mdblist-raw-cache")
 // ---------------------------------------------------------------------------
 
 /** Disk bound: at most this many raw rating files (oldest-first trim). */
-export const MDB_RAW_PERSIST_MAX_FILES = 2000
+export const MDB_RAW_PERSIST_MAX_FILES = 10_000
 /** Disk bound: at most this many bytes across raw rating files. */
 export const MDB_RAW_PERSIST_MAX_BYTES = 16 * 1024 * 1024
 /** Single-file bound: raw rating payloads are tiny (a few sources). */
 export const MDB_RAW_PERSIST_MAX_ENVELOPE_BYTES = 64 * 1024
-/** Accepted TTL window: the raw policy only ever emits 24h (default) or 7d
- *  (old movies); anything outside is refused rather than persisted. */
+/** Accepted TTL window: the raw policy emits 24h (recent miss), 48h
+ *  or 7d; anything outside is refused rather than persisted. */
 export const MDB_RAW_PERSIST_MIN_TTL_MS = 24 * 60 * 60 * 1000
 export const MDB_RAW_PERSIST_MAX_TTL_MS = 7 * 24 * 60 * 60 * 1000
 /** Clock-skew tolerance for `t` slightly in the future. */
@@ -110,7 +110,7 @@ const MDB_RAW_PERSIST_PRUNE_INTERVAL_MS = 6 * 60 * 60 * 1000
 /** Write-flow prune cadence: every this many disk writes a background prune
  *  is scheduled (when none is already running), so sustained write streams
  *  converge under the caps without waiting for the idle interval. */
-const MDB_RAW_PERSIST_PRUNE_EVERY_WRITES = 32
+const MDB_RAW_PERSIST_PRUNE_EVERY_WRITES = 256
 /** Bound on concurrent disk writes from this process: excess writes are
  *  dropped fail-open (false) instead of queueing unbounded work/payloads. */
 const MDB_RAW_PERSIST_MAX_CONCURRENT_WRITES = 8
@@ -155,7 +155,7 @@ interface MdbRawEnvelope {
   n?: Record<string, number>
   /** Generation (ms epoch): absolute age is `now - t`, never renewed. */
   t: number
-  /** Explicit TTL chosen at write time (24h default, 7d old movies). */
+  /** Explicit TTL chosen at write time (24h recent miss, 48h recent, 7d settled). */
   ttl: number
 }
 
@@ -270,6 +270,7 @@ interface MdbRawPersistTestPolicy {
   maxFiles: number
   maxBytes: number
   maxConcurrentWrites: number
+  pruneEveryWrites: number
 }
 
 let testPolicy: MdbRawPersistTestPolicy | null = null
@@ -284,6 +285,7 @@ export function __setMdbRawPersistPolicyForTests(
     maxFiles: policy.maxFiles ?? MDB_RAW_PERSIST_MAX_FILES,
     maxBytes: policy.maxBytes ?? MDB_RAW_PERSIST_MAX_BYTES,
     maxConcurrentWrites: policy.maxConcurrentWrites ?? MDB_RAW_PERSIST_MAX_CONCURRENT_WRITES,
+    pruneEveryWrites: policy.pruneEveryWrites ?? MDB_RAW_PERSIST_PRUNE_EVERY_WRITES,
   }
 }
 
@@ -612,7 +614,7 @@ export interface MdbRawPruneResult {
 
 /**
  * Remove raw rating files past their absolute expiry and trim beyond the
- * retention caps (≤2000 entries, ≤16MiB by default) oldest-first. Scoped to
+ * retention caps (≤10000 entries, ≤16MiB by default) oldest-first. Scoped to
  * the mdblist-raw subdir and to `mdblist-raw-v1-*.json` names only: foreign
  * files are never touched. Bounded single pass over the WHOLE owned
  * namespace (no partial-scan blind spot: the subdir holds at most ~caps
@@ -744,7 +746,7 @@ function triggerPruneSoon(): void {
   if (pruneInFlight) return
   const now = Date.now()
   const idleDue = now - lastPruneAt >= MDB_RAW_PERSIST_PRUNE_INTERVAL_MS
-  const writesDue = writesSincePrune >= MDB_RAW_PERSIST_PRUNE_EVERY_WRITES
+  const writesDue = writesSincePrune >= (testPolicy?.pruneEveryWrites ?? MDB_RAW_PERSIST_PRUNE_EVERY_WRITES)
   if (!idleDue && !writesDue) return
   startPrune()
 }
