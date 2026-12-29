@@ -114,6 +114,8 @@ export async function gotoPage(scope: Page | Locator, id: string): Promise<void>
   if (await inPicker()) {
     await picker.click()
     await inSheet.click()
+    // The sheet slides away for a moment, with its own close button still on screen.
+    await expect(scope.getByTestId("settings-page-sheet")).toBeHidden()
   } else await entry.click()
   await expect(scope.getByTestId("settings-body")).toBeVisible()
 }
