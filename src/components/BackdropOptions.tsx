@@ -449,7 +449,7 @@ export function BackdropOptions({ backdrops, backdropActivePath, selectBackdrop,
                     imgSize="w300"
                     active={backdropActivePath === img.file_path}
                     onSelect={handleSelect}
-                    title={t("ui.fanartTitle")}
+                    tooltip={t("ui.fanartTitle")}
                   />
                   <SourceBadge id="fanart" label={t("ui.fanartTitle")} />
                 </div>
@@ -498,7 +498,8 @@ export function BackdropOptions({ backdrops, backdropActivePath, selectBackdrop,
                       imgSize="w300"
                       active={backdropActivePath === img.file_path}
                       onSelect={handleSelect}
-                      title={`${t("ui.tvdbTitle")} · ${langLabel}`}
+                      title={langLabel}
+                      tooltip={`${t("ui.tvdbTitle")} · ${langLabel}`}
                     />
                     <SourceBadge id="tvdb" label={t("ui.tvdbTitle")} />
                   </div>
@@ -534,6 +535,7 @@ export function BackdropOptions({ backdrops, backdropActivePath, selectBackdrop,
                 imgSize="w300"
                 active={backdropActivePath === img.file_path}
                 onSelect={handleSelect}
+                tooltip="TMDB"
               />
               <SourceBadge id="tmdb" label="TMDB" className={showBadge ? "top-7" : "top-1"} />
               <div className="pointer-events-none absolute inset-x-0 top-0 h-16 bg-gradient-to-b from-black/50 to-transparent opacity-100 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity" />

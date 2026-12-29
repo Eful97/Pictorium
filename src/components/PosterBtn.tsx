@@ -11,6 +11,7 @@ interface PosterBtnProps {
   active: boolean
   onSelect: (img: TMDBImage) => void
   title?: string
+  tooltip?: string
   staggerIndex?: number
   /** Miniatura orizzontale 16:9 (sfondi TMDB). */
   landscape?: boolean
@@ -41,14 +42,14 @@ export function isTpdbDirectAssetSrc(src: string): boolean {
   return TPDB_DIRECT_ASSET_RE.test(u.pathname) || TPDB_DIRECT_ASSET_BARE_RE.test(u.pathname)
 }
 
-export const PosterBtn = React.memo(function PosterBtn({ img, active, onSelect, title, staggerIndex, landscape, imgSize = "w154" }: PosterBtnProps) {
+export const PosterBtn = React.memo(function PosterBtn({ img, active, onSelect, title, tooltip, staggerIndex, landscape, imgSize = "w154" }: PosterBtnProps) {
   const { t } = useT()
   const src = posterUrl(img.file_path, imgSize)
   return (
     <button type="button"
       onClick={() => onSelect(img)}
       className={`poster-tile group relative w-full rounded-xl overflow-hidden transition duration-200 ease-out ${active ? "poster-tile-active scale-[1.02]" : ""}`}
-      title={title || ""}
+      title={tooltip ?? title ?? ""}
       style={staggerIndex !== undefined ? { animation: `fade-scale-in 0.3s cubic-bezier(0.34, 1.56, 0.64, 1) ${staggerIndex * 40}ms both` } : undefined}
     >
       <div className={`relative overflow-hidden ${landscape ? "aspect-video" : "aspect-[2/3]"}`}>

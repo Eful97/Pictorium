@@ -127,7 +127,7 @@ describe("PosterOptions TVDB tab", () => {
     // Honest language labels (raw 3-letter code, unknown stays unknown) + provider badge.
     expect(panel.textContent).toContain("ENG")
     expect(panel.textContent).toContain("ui.fanartLangUnknown")
-    expect(panel.textContent).toContain("ui.tvdbTitle")
+    expect(panel.querySelector('img[src="/rating/tvdb.svg"]')?.parentElement).toHaveAccessibleName("ui.tvdbTitle")
     // Opening the tab never auto-selects.
     expect(onSelect).not.toHaveBeenCalled()
 
@@ -226,7 +226,7 @@ describe("LogoOptions TVDB tab", () => {
     )
     expect(screen.getByRole("button", { name: /^ui\.tvdbTitle\s*\d*$/ })).toBeInTheDocument()
     expect(tvdbCalls(fetchSpy)).toHaveLength(0)
-    expect(document.querySelector('img[src="/rating/tmdb.svg"]')?.parentElement).toHaveTextContent("TMDB")
+    expect(document.querySelector('img[src="/rating/tmdb.svg"]')?.parentElement).toHaveAccessibleName("TMDB")
 
     await u.click(screen.getByRole("button", { name: /^ui\.tvdbTitle\s*\d*$/ }))
     await waitFor(() => {
@@ -235,7 +235,7 @@ describe("LogoOptions TVDB tab", () => {
     const panel = screen.getByTestId("tvdb-logos-panel")
     // Native thumbnail preview (absolute TVDB URL, no TMDB prefix concat).
     expect(panel.querySelector('button img[src^="https://"]')?.getAttribute("src")).toBe(LOGO_1_THUMB)
-    expect(panel.querySelector('img[src="/rating/tvdb.svg"]')?.parentElement).toHaveTextContent("ui.tvdbTitle")
+    expect(panel.querySelector('img[src="/rating/tvdb.svg"]')?.parentElement).toHaveAccessibleName("ui.tvdbTitle")
     expect(onSelect).not.toHaveBeenCalled()
 
     await u.click(panel.querySelector("button")!)
@@ -280,8 +280,10 @@ describe("BackdropOptions TVDB tab", () => {
       expect(screen.getByTestId("tvdb-backdrops-panel").querySelectorAll("button img")).toHaveLength(1)
     })
     const panel = screen.getByTestId("tvdb-backdrops-panel")
-    expect(panel.querySelector('img[src="/rating/tvdb.svg"]')?.parentElement).toHaveTextContent("ui.tvdbTitle")
+    expect(panel.querySelector('img[src="/rating/tvdb.svg"]')?.parentElement).toHaveAccessibleName("ui.tvdbTitle")
     const tile = panel.querySelector("button")!
+    expect(tile).toHaveAttribute("title", "ui.tvdbTitle · ITA")
+    expect(tile).not.toHaveTextContent("ui.tvdbTitle")
     await u.click(tile)
     // Absolute TVDB URL staged via the existing backdrop state (saved as
     // backdropPath, rendered by the single poster endpoint) — and nothing
@@ -308,6 +310,6 @@ describe("BackdropOptions TVDB tab", () => {
     // Back to TMDB: the existing grid is untouched by the TVDB miss.
     await u.click(screen.getByRole("button", { name: /^ui\.tmdb\s*\d*$/ }))
     expect(document.querySelectorAll('img[src*="/bd1.jpg"]')).toHaveLength(1)
-    expect(document.querySelector('img[src="/rating/tmdb.svg"]')?.parentElement).toHaveTextContent("TMDB")
+    expect(document.querySelector('img[src="/rating/tmdb.svg"]')?.parentElement).toHaveAccessibleName("TMDB")
   })
 })

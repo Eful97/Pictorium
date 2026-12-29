@@ -34,7 +34,7 @@ export const CHANGELOG: ChangelogRelease[] = [
     date: "2026-12-29",
     title: "Release 2.1.0",
     items: [
-      { type: "feature", text: "See the source logo and name on landscape images and title logos in the editor" },
+      { type: "feature", text: "Recognize the source of each poster and title logo with a compact icon in the editor" },
       { type: "feature", text: "Choose clean or localized landscape artwork and set original TMDB posters independently for each format" },
       { type: "feature", text: "The home status bar has easier-to-read credits and a softer finish" },
       { type: "feature", text: "Rotten Tomatoes icons now follow the score: fresh or rotten tomato for critics, full or spilled popcorn for the audience. The audience source is no longer labelled Popcorntime" },
