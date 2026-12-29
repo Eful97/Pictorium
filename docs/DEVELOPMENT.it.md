@@ -4,7 +4,7 @@
 
 ## 🧪 Sviluppo in locale
 
-Richiede **Node.js 22+** e npm.
+L’applicazione richiede **Node.js 22.19.0 o successivo** e npm. Per usare la stessa versione principale della CI, scegli Node.js 24.15.0 o successivo della serie 24. Nella serie 22, i test DOM richiedono la versione 22.22.2 o successiva.
 
 ```bash
 # 1. Clona il repository

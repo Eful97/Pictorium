@@ -25,7 +25,7 @@
     "verify": "npx tsc --noEmit && npm run lint && npm run test && npm run build:verify"
   },
   "engines": {
-    "node": ">=22"
+    "node": ">=22.19.0"
   },
   "dependencies": {
     "@resvg/resvg-js": "^2.6.2",

@@ -104,7 +104,7 @@ Termux diretto non è supportato: manca glibc e `sharp` non ha build per Android
 pkg install proot-distro -y
 proot-distro install debian
 proot-distro login debian
-# dentro Debian (il nodejs di bookworm è v18, il progetto richiede Node 22+):
+# dentro Debian (Node.js di bookworm è v18, l'app richiede Node.js 22.19.0 o successivo):
 apt update && apt install -y curl ca-certificates gnupg git
 curl -fsSL https://deb.nodesource.com/setup_22.x | bash -
 apt install -y nodejs

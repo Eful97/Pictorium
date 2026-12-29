@@ -4,7 +4,7 @@
 
 ## 🧪 Local development
 
-Requires **Node.js 22+** and npm.
+The application requires **Node.js 22.19.0 or later** and npm. Use Node.js 24.15.0 or later on the Node 24 line to match CI. On the Node 22 line, the DOM test suite requires 22.22.2 or later.
 
 ```bash
 # 1. Clone the repository
