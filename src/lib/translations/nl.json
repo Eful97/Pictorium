@@ -1313,6 +1313,8 @@
   "ui.configPresetCredits": "Credits",
   "ui.configPresetCreditsDesc": "Aftiteling-stijl met fijne lijnen en smalle letter",
   "ui.configPresetCostolaDesc": "Tekst verticaal langs de linkerrand, zoals op een boekrug",
+  "ui.configPresetGiganteDesc": "Extra groot cijfer en tekst",
+  "ui.configPresetMisuraDesc": "Positie en score als meter getekend",
   "ui.configPresetRings": "Rings",
   "ui.configPresetRingsDesc": "Ronde scoreringen onderaan met mono kwaliteitsmerken",
   "ui.configPresetLite": "Lite",

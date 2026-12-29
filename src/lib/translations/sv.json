@@ -1313,6 +1313,8 @@
   "ui.configPresetCredits": "Credits",
   "ui.configPresetCreditsDesc": "Eftertexts-stil med fina linjer och smal stil",
   "ui.configPresetCostolaDesc": "Text lodrätt längs vänsterkanten, som på en bokrygg",
+  "ui.configPresetGiganteDesc": "Jättestor siffra och text",
+  "ui.configPresetMisuraDesc": "Placering och betyg ritade som en mätare",
   "ui.configPresetRings": "Rings",
   "ui.configPresetRingsDesc": "Runda betygsringar längst ned med mono-kvalitetsmärken",
   "ui.configPresetLite": "Lite",

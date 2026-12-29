@@ -1313,6 +1313,8 @@
   "ui.configPresetCredits": "Credits",
   "ui.configPresetCreditsDesc": "Abspann-Stil mit feinen Linien und schmaler Schrift",
   "ui.configPresetCostolaDesc": "Texte senkrecht am linken Rand, wie auf einem Buchrücken",
+  "ui.configPresetGiganteDesc": "Riesige Zahl und Schrift",
+  "ui.configPresetMisuraDesc": "Rang und Wertung als Messskala",
   "ui.configPresetRings": "Rings",
   "ui.configPresetRingsDesc": "Runde Bewertungsringe unten mit Mono-Qualitätsmarken",
   "ui.configPresetLite": "Lite",

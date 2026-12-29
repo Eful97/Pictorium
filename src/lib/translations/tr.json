@@ -1313,6 +1313,8 @@
   "ui.configPresetCredits": "Credits",
   "ui.configPresetCreditsDesc": "İnce çizgiler ve dar yazı tipiyle film jeneriği stili",
   "ui.configPresetCostolaDesc": "Sol kenarda kitap sırtı gibi dikey yazılar",
+  "ui.configPresetGiganteDesc": "Dev boyutta sayı ve yazı",
+  "ui.configPresetMisuraDesc": "Sıra ve puan bir gösterge gibi çizilir",
   "ui.configPresetRings": "Rings",
   "ui.configPresetRingsDesc": "Altta yuvarlak puan halkaları ve mono kalite işaretleri",
   "ui.configPresetLite": "Lite",

@@ -1313,6 +1313,8 @@
   "ui.configPresetCredits": "Credits",
   "ui.configPresetCreditsDesc": "Stil de generic de film, linii fine și font îngust",
   "ui.configPresetCostolaDesc": "Texte pe verticală pe marginea stângă, ca pe cotorul unei cărți",
+  "ui.configPresetGiganteDesc": "Număr și text uriașe",
+  "ui.configPresetMisuraDesc": "Locul și nota desenate ca un indicator",
   "ui.configPresetRings": "Rings",
   "ui.configPresetRingsDesc": "Inele de scor jos, cu mărci de calitate mono",
   "ui.configPresetLite": "Lite",

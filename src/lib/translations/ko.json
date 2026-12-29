@@ -1313,6 +1313,8 @@
   "ui.configPresetCredits": "Credits",
   "ui.configPresetCreditsDesc": "가는 선과 좁은 서체의 엔딩 크레딧 스타일",
   "ui.configPresetCostolaDesc": "책등처럼 왼쪽 가장자리에 세로로 놓인 글자",
+  "ui.configPresetGiganteDesc": "초대형 숫자와 글자",
+  "ui.configPresetMisuraDesc": "순위와 평점을 게이지로 표시",
   "ui.configPresetRings": "Rings",
   "ui.configPresetRingsDesc": "하단의 둥근 점수 링과 모노 화질 마크",
   "ui.configPresetLite": "Lite",

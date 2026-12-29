@@ -1329,6 +1329,8 @@
   "ui.configPresetCredits": "Credits",
   "ui.configPresetCreditsDesc": "Film-credits style with fine rules and condensed type",
   "ui.configPresetCostolaDesc": "Text running up the left edge, like the spine of a book",
+  "ui.configPresetGiganteDesc": "Oversized number and type",
+  "ui.configPresetMisuraDesc": "Rank and score drawn as a gauge",
   "ui.configPresetRings": "Rings",
   "ui.configPresetRingsDesc": "Round score rings at the bottom with mono quality marks",
   "ui.configPresetLite": "Lite",

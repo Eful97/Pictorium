@@ -1313,6 +1313,8 @@
   "ui.configPresetCredits": "Credits",
   "ui.configPresetCreditsDesc": "Styl titulků filmu s jemnými linkami a úzkým písmem",
   "ui.configPresetCostolaDesc": "Texty svisle podél levého okraje jako na hřbetu knihy",
+  "ui.configPresetGiganteDesc": "Obří číslo a text",
+  "ui.configPresetMisuraDesc": "Pořadí a hodnocení jako měřidlo",
   "ui.configPresetRings": "Rings",
   "ui.configPresetRingsDesc": "Kulaté kroužky hodnocení dole s mono značkami kvality",
   "ui.configPresetLite": "Lite",
