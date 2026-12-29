@@ -81,7 +81,7 @@ Stesso titolo, look diverso. Ogni stile è a un clic nell'editor e può diventar
 
 ### Badge genere e voto
 
-Genere, anno e voto in basso sul poster, in 21 look: dal semplice testo al vetro, all'inchiostro e al Notch.
+Genere, anno e voto in basso sul poster, in 23 look: dal semplice testo al vetro, all'inchiostro e al Notch.
 
 <table align="center">
   <tr valign="top">
@@ -114,6 +114,8 @@ Genere, anno e voto in basso sul poster, in 21 look: dal semplice testo al vetro
   </tr>
   <tr valign="top">
     <td align="center"><img src="public/Screen/styles/badge-costola.webp" alt="Costola" width="180" /><br /><sub>Costola</sub></td>
+    <td align="center"><img src="public/Screen/styles/badge-gigante.webp" alt="Gigante" width="180" /><br /><sub>Gigante</sub></td>
+    <td align="center"><img src="public/Screen/styles/badge-misura.webp" alt="Misura" width="180" /><br /><sub>Misura</sub></td>
   </tr>
 </table>
 
@@ -144,12 +146,14 @@ I badge di classifica seguono le classifiche reali (Netflix, JustWatch, FlixPatr
     <td align="center"><img src="public/Screen/styles/rank-notch-sfumato.webp" alt="Notch · Sfumato" width="140" /><br /><sub>Notch · Sfumato</sub></td>
     <td align="center"><img src="public/Screen/styles/rank-credits.webp" alt="Credits" width="140" /><br /><sub>Credits</sub></td>
     <td align="center"><img src="public/Screen/styles/rank-costola.webp" alt="Costola" width="140" /><br /><sub>Costola</sub></td>
+    <td align="center"><img src="public/Screen/styles/rank-gigante.webp" alt="Gigante" width="140" /><br /><sub>Gigante</sub></td>
+    <td align="center"><img src="public/Screen/styles/rank-misura.webp" alt="Misura" width="140" /><br /><sub>Misura</sub></td>
   </tr>
 </table>
 
 ### Badge qualità
 
-4K, HDR, Dolby Vision, Atmos e IMAX rilevati dal vivo dagli stream, in 17 look, Notch compreso. I look Artwork e Cinema disegnano anche la classificazione per età come sticker coordinato.
+4K, HDR, Dolby Vision, Atmos e IMAX rilevati dal vivo dagli stream, in 19 look, Notch compreso. I look Artwork e Cinema disegnano anche la classificazione per età come sticker coordinato.
 
 <table align="center">
   <tr valign="top">
@@ -175,6 +179,10 @@ I badge di classifica seguono le classifiche reali (Netflix, JustWatch, FlixPatr
     <td align="center"><img src="public/Screen/styles/quality-notch-inchiostro.webp" alt="Notch · Inchiostro" width="130" /><br /><sub>Notch · Inchiostro</sub></td>
     <td align="center"><img src="public/Screen/styles/quality-notch-sfumato.webp" alt="Notch · Sfumato" width="130" /><br /><sub>Notch · Sfumato</sub></td>
     <td align="center"><img src="public/Screen/styles/quality-notch-row.webp" alt="Notch · Orizzontale" width="130" /><br /><sub>Notch · Orizzontale</sub></td>
+  </tr>
+  <tr valign="top">
+    <td align="center"><img src="public/Screen/styles/quality-gerarchia.webp" alt="Gerarchia" width="130" /><br /><sub>Gerarchia</sub></td>
+    <td align="center"><img src="public/Screen/styles/quality-filetto.webp" alt="Filetto" width="130" /><br /><sub>Filetto</sub></td>
   </tr>
 </table>
 
@@ -212,6 +220,12 @@ Un voto per fonte al posto della media ★: in colonna a destra oppure in basso.
     <td align="center"><img src="public/Screen/styles/sep-notch-inchiostro.webp" alt="In basso · Notch Inchiostro" width="130" /><br /><sub>In basso · Notch Inchiostro</sub></td>
     <td align="center"><img src="public/Screen/styles/sep-notch-sfumato.webp" alt="In basso · Notch Sfumato" width="130" /><br /><sub>In basso · Notch Sfumato</sub></td>
   </tr>
+  <tr valign="top">
+    <td align="center"><img src="public/Screen/styles/sep-bottom-verdict.webp" alt="In basso · Verdetto" width="130" /><br /><sub>In basso · Verdetto</sub></td>
+    <td align="center"><img src="public/Screen/styles/sep-column-bare.webp" alt="Colonna · Numeri nudi" width="130" /><br /><sub>Colonna · Numeri nudi</sub></td>
+    <td align="center"><img src="public/Screen/styles/sep-column-ticks.webp" alt="Colonna · Tacche" width="130" /><br /><sub>Colonna · Tacche</sub></td>
+    <td align="center"><img src="public/Screen/styles/sep-bottom-ticks.webp" alt="In basso · Tacche" width="130" /><br /><sub>In basso · Tacche</sub></td>
+  </tr>
 </table>
 
 ### Layout del poster
@@ -232,11 +246,23 @@ Oltre al poster classico: nove layout ridisegnano tutto il poster, dal **Player*
     <td align="center"><img src="public/Screen/styles/layout-strappo.webp" alt="Strappo" width="180" /><br /><sub>Strappo</sub></td>
     <td align="center"><img src="public/Screen/styles/layout-vinile.webp" alt="Vinile" width="180" /><br /><sub>Vinile</sub></td>
     <td align="center"><img src="public/Screen/styles/layout-fresh.webp" alt="Fresh" width="180" /><br /><sub>Fresh</sub></td>
+    <td align="center"><img src="public/Screen/styles/layout-manifesto-light.webp" alt="Manifesto chiaro" width="180" /><br /><sub>Manifesto chiaro</sub></td>
   </tr>
   <tr valign="top">
     <td align="center"><img src="public/Screen/styles/card-provider-glass.webp" alt="Card · Provider Glass" width="180" /><br /><sub>Card · Provider Glass</sub></td>
     <td align="center"><img src="public/Screen/styles/card-nuvio.webp" alt="Card · Nuvio" width="180" /><br /><sub>Card · Nuvio</sub></td>
     <td align="center"><img src="public/Screen/styles/card-stremio.webp" alt="Card · Stremio" width="180" /><br /><sub>Card · Stremio</sub></td>
+  </tr>
+</table>
+
+### Scene di Halloween e Natale
+
+I cataloghi con Halloween o Natale nel nome vestono le locandine a festa, al posto del tuo layout. Puoi scegliere la scena anche per un singolo titolo.
+
+<table align="center">
+  <tr valign="top">
+    <td align="center"><img src="public/Screen/styles/season-halloween.webp" alt="Halloween" width="220" /><br /><sub>Halloween</sub></td>
+    <td align="center"><img src="public/Screen/styles/season-christmas.webp" alt="Natale" width="220" /><br /><sub>Natale</sub></td>
   </tr>
 </table>
 
