@@ -35,6 +35,7 @@ export const CHANGELOG: ChangelogRelease[] = [
     title: "Release 2.1.0",
     items: [
       { type: "fix", text: "Badges and network logos stay sharp when you make them bigger" },
+      { type: "fix", text: "On instances with personal spaces, the app no longer appears for a moment before the entrance page" },
       { type: "feature", text: "Recognize the source of each poster and title logo with a compact icon in the editor" },
       { type: "feature", text: "Browse clean and localized landscape artwork and set original TMDB images per format. Existing preferences apply to vertical posters only" },
       { type: "feature", text: "The home status bar has easier-to-read credits and a softer finish" },
