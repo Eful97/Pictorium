@@ -17,7 +17,7 @@ import { useBestFitGlobal } from "@/lib/useBestFitGlobal"
 import { resolveLogoFitEnabled } from "@/lib/best-fit-policy"
 import { useTvdbArtworks } from "@/lib/useTvdbArtworks"
 import { useFanartPosters } from "@/lib/useFanartPosters"
-import { RatingSourceIcon } from "@/components/RatingSourceIcon"
+import { SourceBadge } from "@/components/SourceBadge"
 import { ArrowUpDown, Check, ChevronDown, Clock, EyeOff, Loader2, RotateCcw, Sparkles, X } from "lucide-react"
 
 /** Sfondi visibili prima del "carica altri" (come i poster: paging, non scroll infinito). */
@@ -451,9 +451,7 @@ export function BackdropOptions({ backdrops, backdropActivePath, selectBackdrop,
                     onSelect={handleSelect}
                     title={t("ui.fanartTitle")}
                   />
-                  <span className="absolute top-1 left-1 z-20 flex items-center gap-1 rounded-md bg-black/60 px-1.5 py-0.5 text-[10px] font-semibold text-zinc-200 backdrop-blur-md border border-white/10 pointer-events-none">
-                    {t("ui.fanartTitle")}
-                  </span>
+                  <SourceBadge id="fanart" label={t("ui.fanartTitle")} />
                 </div>
               ))}
             </div>
@@ -502,10 +500,7 @@ export function BackdropOptions({ backdrops, backdropActivePath, selectBackdrop,
                       onSelect={handleSelect}
                       title={`${t("ui.tvdbTitle")} · ${langLabel}`}
                     />
-                    <span className="absolute top-1 left-1 z-20 flex items-center gap-1 rounded-md bg-black/60 px-1.5 py-0.5 text-[10px] font-semibold text-zinc-200 backdrop-blur-md border border-white/10 pointer-events-none">
-                      <RatingSourceIcon id="tvdb" className="w-3 h-3" />
-                      {t("ui.tvdbTitle")}
-                    </span>
+                    <SourceBadge id="tvdb" label={t("ui.tvdbTitle")} />
                   </div>
                 )
               })}
@@ -540,6 +535,7 @@ export function BackdropOptions({ backdrops, backdropActivePath, selectBackdrop,
                 active={backdropActivePath === img.file_path}
                 onSelect={handleSelect}
               />
+              <SourceBadge id="tmdb" label="TMDB" className={showBadge ? "top-7" : "top-1"} />
               <div className="pointer-events-none absolute inset-x-0 top-0 h-16 bg-gradient-to-b from-black/50 to-transparent opacity-100 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity" />
               {showBadge && (
                 <div className={`fit-badge z-20 ${isHighScore ? "fit-badge-amber" : ""}`}>
