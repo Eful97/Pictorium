@@ -1,13 +1,14 @@
 import { afterEach, describe, expect, it, vi } from "vitest"
 import { NextRequest } from "next/server"
 import { GET } from "@/app/api/tmdb/[id]/details/route"
-import { getDetails, getExternalIds } from "@/lib/tmdb"
+import { getDetails, getDetailsWithExternalIds, getExternalIds, type TMDBDetails } from "@/lib/tmdb"
 import { fetchAggregatedRating } from "@/lib/ratings"
 import { cacheClear } from "@/lib/cache"
 import * as cacheModule from "@/lib/cache"
 
 vi.mock("@/lib/tmdb", () => ({
   getDetails: vi.fn(),
+  getDetailsWithExternalIds: vi.fn(),
   getExternalIds: vi.fn(),
   // La route risolve la chiave via helper (query > namespace > env): qui
   // basta l'equivalente query-only per kind, la risoluzione namespace è
@@ -25,11 +26,15 @@ vi.mock("@/lib/ratings", async (importOriginal) => {
   }
 })
 
-const BASE_DETAILS = {
-  title: "Test", name: null, genres: [], vote_average: 7.3, vote_count: 0, type: "movie",
-  status: null, release_date: null, first_air_date: null, last_air_date: null,
-  next_episode_to_air: null, number_of_seasons: null, number_of_episodes: null,
+const BASE_DETAILS: TMDBDetails = {
+  id: 123, title: "Test", genres: [], vote_average: 7.3, vote_count: 0, type: "movie",
+  next_episode_to_air: null,
   networks: [], production_companies: [], original_language: "en",
+}
+
+function mockCombinedDetails(imdbId: string | null, wikidataId: string | null = null) {
+  const external_ids = { imdb_id: imdbId, wikidata_id: wikidataId }
+  vi.mocked(getDetailsWithExternalIds).mockResolvedValue({ ...BASE_DETAILS, external_ids })
 }
 
 function makeReq(mdblistKey?: string): NextRequest {
@@ -46,8 +51,7 @@ describe("GET /api/tmdb/[id]/details (voto medio IMDb di default)", () => {
   })
 
   it("falls back to TMDB vote_average when no aggregated rating is available", async () => {
-    ;(getDetails as ReturnType<typeof vi.fn>).mockResolvedValue(BASE_DETAILS)
-    ;(getExternalIds as ReturnType<typeof vi.fn>).mockResolvedValue({ imdb_id: "tt123" })
+    mockCombinedDetails("tt123")
 
     const res = await GET(makeReq(), { params: Promise.resolve({ id: "123" }) })
     const body = await res.json()
@@ -56,14 +60,13 @@ describe("GET /api/tmdb/[id]/details (voto medio IMDb di default)", () => {
   })
 
   it("exposes local Kitsu and MAL IDs on fresh and cached details", async () => {
-    vi.mocked(getDetails).mockResolvedValue(BASE_DETAILS as never)
-    vi.mocked(getExternalIds).mockResolvedValue({ imdb_id: null } as never)
+    mockCombinedDetails(null)
     const req = new NextRequest("http://localhost:3000/api/tmdb/128/details?type=movie&api_key=k")
     for (let i = 0; i < 2; i++) {
       const res = await GET(req, { params: Promise.resolve({ id: "128" }) })
       expect((await res.json()).anime_ids).toEqual({ kitsu: [142], mal: [164] })
     }
-    expect(getDetails).toHaveBeenCalledTimes(1)
+    expect(getDetailsWithExternalIds).toHaveBeenCalledTimes(1)
     // Task C: senza IMDb la route richiede comunque le fonti via TMDB id
     // (imdb null + tmdbId/mediaType in opts); il mock risponde null.
     expect(fetchAggregatedRating).toHaveBeenCalledTimes(1)
@@ -76,16 +79,14 @@ describe("GET /api/tmdb/[id]/details (voto medio IMDb di default)", () => {
   })
 
   it("keeps film and series associations separate", async () => {
-    vi.mocked(getDetails).mockResolvedValue(BASE_DETAILS as never)
-    vi.mocked(getExternalIds).mockResolvedValue({ imdb_id: null } as never)
+    mockCombinedDetails(null)
     const req = new NextRequest("http://localhost:3000/api/tmdb/128/details?type=tv&api_key=k")
     const res = await GET(req, { params: Promise.resolve({ id: "128" }) })
     expect((await res.json()).anime_ids).toEqual({ kitsu: [], mal: [] })
   })
 
   it("preserves all season associations for a series without picking one", async () => {
-    vi.mocked(getDetails).mockResolvedValue(BASE_DETAILS as never)
-    vi.mocked(getExternalIds).mockResolvedValue({ imdb_id: null } as never)
+    mockCombinedDetails(null)
     const req = new NextRequest("http://localhost:3000/api/tmdb/26209/details?type=tv&api_key=k")
     const res = await GET(req, { params: Promise.resolve({ id: "26209" }) })
     const { anime_ids } = await res.json()
@@ -97,30 +98,72 @@ describe("GET /api/tmdb/[id]/details (voto medio IMDb di default)", () => {
     expect(new Set(anime_ids.mal).size).toBe(anime_ids.mal.length)
   })
 
-  it("exposes wikidata_id from external_ids (preview fast-path, zero extra RTT)", async () => {
-    ;(getDetails as ReturnType<typeof vi.fn>).mockResolvedValue(BASE_DETAILS)
-    ;(getExternalIds as ReturnType<typeof vi.fn>).mockResolvedValue({ imdb_id: "tt123", wikidata_id: "Q23577" })
+  it("uses the combined request for both external IDs", async () => {
+    mockCombinedDetails("tt123", "Q23577")
 
     const res = await GET(makeReq(), { params: Promise.resolve({ id: "123" }) })
     const body = await res.json()
     expect(res.status).toBe(200)
     expect(body.wikidata_id).toBe("Q23577")
     expect(body.imdb_id).toBe("tt123")
+    expect(getDetailsWithExternalIds).toHaveBeenCalledExactlyOnceWith("movie", 123, "it-IT", "k", expect.any(AbortSignal), 8000)
+    expect(getDetails).not.toHaveBeenCalled()
+    expect(getExternalIds).not.toHaveBeenCalled()
   })
 
   it("nulls wikidata_id when TMDB has no link (SPARQL fallback preserved)", async () => {
-    ;(getDetails as ReturnType<typeof vi.fn>).mockResolvedValue(BASE_DETAILS)
-    ;(getExternalIds as ReturnType<typeof vi.fn>).mockResolvedValue({ imdb_id: "tt123" })
+    mockCombinedDetails("tt123")
 
     const res = await GET(makeReq(), { params: Promise.resolve({ id: "123" }) })
     const body = await res.json()
     expect(res.status).toBe(200)
     expect(body.wikidata_id).toBeNull()
+    expect(getExternalIds).not.toHaveBeenCalled()
+  })
+
+  it("fetches standalone IDs when the append is absent", async () => {
+    vi.mocked(getDetailsWithExternalIds).mockResolvedValue(BASE_DETAILS)
+    vi.mocked(getExternalIds).mockResolvedValue({ imdb_id: "tt123", wikidata_id: "Q23577" })
+
+    const res = await GET(makeReq(), { params: Promise.resolve({ id: "123" }) })
+    expect(await res.json()).toMatchObject({ title: "Test", imdb_id: "tt123", wikidata_id: "Q23577" })
+    expect(getDetails).not.toHaveBeenCalled()
+    expect(getExternalIds).toHaveBeenCalledExactlyOnceWith("movie", 123, "k", expect.any(AbortSignal), 8000)
+  })
+
+  it("fills omitted IDs without replacing a valid appended ID", async () => {
+    vi.mocked(getDetailsWithExternalIds).mockResolvedValue({ ...BASE_DETAILS, external_ids: { imdb_id: "tt123" } })
+    vi.mocked(getExternalIds).mockResolvedValue({ imdb_id: null, wikidata_id: "Q23577" })
+
+    const res = await GET(makeReq(), { params: Promise.resolve({ id: "123" }) })
+    expect(await res.json()).toMatchObject({ imdb_id: "tt123", wikidata_id: "Q23577" })
+    expect(getExternalIds).toHaveBeenCalledTimes(1)
+  })
+
+  it("keeps details and TMDB-based ratings when standalone IDs also fail", async () => {
+    vi.mocked(getDetailsWithExternalIds).mockResolvedValue(BASE_DETAILS)
+    vi.mocked(getExternalIds).mockRejectedValueOnce(new Error("IDs unavailable"))
+
+    const res = await GET(makeReq(), { params: Promise.resolve({ id: "123" }) })
+    expect(await res.json()).toMatchObject({ title: "Test", voteAverage: 7.3, imdb_id: null, wikidata_id: null })
+    expect(fetchAggregatedRating).toHaveBeenCalledWith(
+      null, undefined, expect.any(AbortSignal), expect.objectContaining({ tmdbId: 123, mediaType: "movie" }),
+    )
+  })
+
+  it("falls back to the separate endpoints if the combined request fails", async () => {
+    vi.mocked(getDetailsWithExternalIds).mockRejectedValueOnce(new Error("Combined request unavailable"))
+    vi.mocked(getDetails).mockResolvedValue(BASE_DETAILS)
+    vi.mocked(getExternalIds).mockResolvedValue({ imdb_id: "tt123", wikidata_id: "Q23577" })
+
+    const res = await GET(makeReq(), { params: Promise.resolve({ id: "123" }) })
+    expect(await res.json()).toMatchObject({ title: "Test", imdb_id: "tt123", wikidata_id: "Q23577" })
+    expect(getDetails).toHaveBeenCalledTimes(1)
+    expect(getExternalIds).toHaveBeenCalledTimes(1)
   })
 
   it("uses the IMDb vote (default source) when the aggregated rating is available", async () => {
-    ;(getDetails as ReturnType<typeof vi.fn>).mockResolvedValue(BASE_DETAILS)
-    ;(getExternalIds as ReturnType<typeof vi.fn>).mockResolvedValue({ imdb_id: "tt123" })
+    mockCombinedDetails("tt123")
     ;(fetchAggregatedRating as ReturnType<typeof vi.fn>).mockResolvedValue({
       sources: { imdb: 8.0, tmdb: 7.3 }, average: 7.65, count: 2,
     })
@@ -132,8 +175,7 @@ describe("GET /api/tmdb/[id]/details (voto medio IMDb di default)", () => {
   })
 
   it("passes requestedSources, ratingWaitMs and an abortable signal to fetchAggregatedRating", async () => {
-    ;(getDetails as ReturnType<typeof vi.fn>).mockResolvedValue(BASE_DETAILS)
-    ;(getExternalIds as ReturnType<typeof vi.fn>).mockResolvedValue({ imdb_id: "tt999" })
+    mockCombinedDetails("tt999")
     // Mock implementation leaks across tests (clearAllMocks non la rimuove):
     // qui serve l'assenza di aggregato per il fallback TMDB.
     ;(fetchAggregatedRating as ReturnType<typeof vi.fn>).mockResolvedValue(null)
@@ -160,8 +202,7 @@ describe("GET /api/tmdb/[id]/details (voto medio IMDb di default)", () => {
   })
 
   it("absent-empty-invalid rsrc resolve to the explicit IMDb default", async () => {
-    ;(getDetails as ReturnType<typeof vi.fn>).mockResolvedValue(BASE_DETAILS)
-    ;(getExternalIds as ReturnType<typeof vi.fn>).mockResolvedValue({ imdb_id: "tt997" })
+    mockCombinedDetails("tt997")
     ;(fetchAggregatedRating as ReturnType<typeof vi.fn>).mockResolvedValue(null)
     for (const q of ["", "&rsrc=", "&rsrc=xyz", "&rsrc=xyz,abc"]) {
       vi.mocked(fetchAggregatedRating).mockClear()
@@ -179,8 +220,7 @@ describe("GET /api/tmdb/[id]/details (voto medio IMDb di default)", () => {
   })
 
   it("propagates single-source rsrc to the rating fetch", async () => {
-    ;(getDetails as ReturnType<typeof vi.fn>).mockResolvedValue(BASE_DETAILS)
-    ;(getExternalIds as ReturnType<typeof vi.fn>).mockResolvedValue({ imdb_id: "tt998" })
+    mockCombinedDetails("tt998")
 
     const req = new NextRequest("http://localhost:3000/api/tmdb/125/details?type=movie&language=it-IT&api_key=k&rsrc=tmdb")
     const res = await GET(req, { params: Promise.resolve({ id: "125" }) })
@@ -194,8 +234,7 @@ describe("GET /api/tmdb/[id]/details (voto medio IMDb di default)", () => {
   })
 
   it("uses distinct cache keys for different mdblist_key values (hash, not plaintext)", async () => {
-    ;(getDetails as ReturnType<typeof vi.fn>).mockResolvedValue(BASE_DETAILS)
-    ;(getExternalIds as ReturnType<typeof vi.fn>).mockResolvedValue({ imdb_id: "tt123" })
+    mockCombinedDetails("tt123")
 
     const keys: string[] = []
     const spy = vi.spyOn(cacheModule, "cacheSet").mockImplementation((key: string, _value: unknown, _tags?: string[]) => {
@@ -223,8 +262,7 @@ describe("GET /api/tmdb/[id]/details (voto medio IMDb di default)", () => {
   })
 
   it("uses the same cache key for repeated requests with the same mdblist_key (cache hit)", async () => {
-    ;(getDetails as ReturnType<typeof vi.fn>).mockResolvedValue(BASE_DETAILS)
-    ;(getExternalIds as ReturnType<typeof vi.fn>).mockResolvedValue({ imdb_id: "tt123" })
+    mockCombinedDetails("tt123")
 
     const spy = vi.spyOn(cacheModule, "cacheSet")
 
