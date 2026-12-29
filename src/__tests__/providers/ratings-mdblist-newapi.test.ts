@@ -395,11 +395,14 @@ describe("auth semantics: no futile keyless upstream, 401 transient", () => {
     expect(String(fetchMock.mock.calls[0][0]).startsWith("http://mock.test/md/imdb/any/tt_mockkey/")).toBe(true)
   })
 
-  it("401 is transient: no negative cache, breaker stays closed", async () => {
+  it("401 parks only that key for a while: no title miss, breaker stays closed", async () => {
     const fetchMock = vi.fn(async () => ({ ok: false, status: 401, headers: new Headers(), json: async () => ({}) }))
     vi.stubGlobal("fetch", fetchMock)
     expect(await fetchAggregatedRating("tt_401a", "k")).toBeNull()
     expect(await fetchAggregatedRating("tt_401a", "k")).toBeNull()
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+    // Un'altra chiave non è toccata.
+    expect(await fetchAggregatedRating("tt_401a", "other")).toBeNull()
     expect(fetchMock).toHaveBeenCalledTimes(2)
     expect(isMdblistBreakerOpen()).toBe(false)
   })

@@ -178,7 +178,7 @@ async function fetchCinemetaType(
         resolveShared({ status: "miss", rating: null })
         return
       }
-      cacheSet(cacheKey, rating, ["cinemeta"])
+      cacheSet(cacheKey, rating, ["cinemeta"], 6 * 60 * 60 * 1000)
       entry.settled = true
       resolveShared({ status: "ok", rating })
     } catch (e) {

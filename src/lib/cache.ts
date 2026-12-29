@@ -169,10 +169,10 @@ function isKvEnvelope(raw: unknown): raw is KvEnvelope<unknown> {
   return rec.__pictoriumKv === 1 && "d" in rec && typeof rec.t === "number"
 }
 
-async function kvReadThrough<T>(key: string): Promise<T | null> {
+async function kvReadThrough<T>(key: string, fullKey: string = `${KV_L2_PREFIX}${key}`): Promise<T | null> {
   try {
     // Tetto perentorio: una L2 stallata è un miss, mai un hang della route.
-    const raw: unknown = await withKvTimeout(getKv().get(`${KV_L2_PREFIX}${key}`), 1500)
+    const raw: unknown = await withKvTimeout(getKv().get(fullKey), 1500)
     // C1: il client KV può restituire la stringa così com'è o già parsata
     // (deserializzazione automatica Upstash / decode `kv.ts` su Redis):
     // accetta entrambi, scarta il resto.
@@ -182,6 +182,57 @@ async function kvReadThrough<T>(key: string): Promise<T | null> {
   } catch {
     return null
   }
+}
+
+// ---------------------------------------------------------------------------
+// Svuotamento da admin valido anche per la L2: senza, liste e cataloghi
+// tornerebbero da KV. Non si cancellano chiavi (nessuna scansione): si annota
+// quando è stato chiesto il refresh e le voci KV più vecchie non si leggono.
+// Solo liste e cataloghi: voti grezzi e OMDb restano, riscaricarli costa quota.
+// ---------------------------------------------------------------------------
+const KV_PURGE_KEY = "pictorium:cache-purged"
+const PURGEABLE_TAGS = ["mdblist", "catalog"]
+/** Oltre questa età nessuna voce purgeabile è ancora viva in KV. */
+const PURGE_RETENTION_MS = 48 * 60 * 60 * 1000
+const PURGE_MAX_RECORDS = 50
+
+interface PurgeRecord {
+  /** Tag/chiave come in `cacheExpire`; "*" = tutto. */
+  target: string
+  at: number
+}
+
+// Letto al più ogni 30s: le altre repliche si allineano entro quel tempo.
+const PURGE_MEMO_MS = 30_000
+let purgeMemo: { at: number; records: PurgeRecord[] } | null = null
+
+async function readPurgeRecords(fresh = false): Promise<PurgeRecord[]> {
+  if (!fresh && purgeMemo && Date.now() - purgeMemo.at < PURGE_MEMO_MS) return purgeMemo.records
+  const raw = await kvReadThrough<unknown>("purged", KV_PURGE_KEY)
+  // Nessuna risposta (assente o KV in errore): resta l'elenco già noto.
+  const records = Array.isArray(raw) ? (raw as PurgeRecord[]) : (purgeMemo?.records ?? [])
+  purgeMemo = { at: Date.now(), records }
+  return records
+}
+
+/** Da chiamare insieme a `cacheClear` ("*") o `cacheExpire(target)`. */
+export async function cachePurgeShared(target: string = "*"): Promise<void> {
+  if (!isKvL2()) return
+  const now = Date.now()
+  const records = (await readPurgeRecords(true)).filter((r) => now - r.at < PURGE_RETENTION_MS && r.target !== target)
+  records.push({ target, at: now })
+  purgeMemo = { at: now, records }
+  try {
+    await getKv().set(KV_PURGE_KEY, JSON.stringify(records.slice(-PURGE_MAX_RECORDS)), { ex: PURGE_RETENTION_MS / 1000 })
+  } catch {
+    // fail-open: resta lo svuotamento locale
+  }
+}
+
+async function isPurged(key: string, tags: string[], writtenAt: number): Promise<boolean> {
+  if (!tags.some((t) => PURGEABLE_TAGS.includes(t))) return false
+  return (await readPurgeRecords()).some((r) =>
+    writtenAt <= r.at && (r.target === "*" || tags.includes(r.target) || key.includes(r.target)))
 }
 
 /** Miss L1 + hit L2: ripopola la L1 con gli stessi tag (stesse regole TTL).
@@ -206,6 +257,7 @@ export async function cacheGetShared<T>(key: string, tags: string[] = [], ttlMs?
   const envelopeTtl = isKvEnvelope(raw) ? raw.ttl : undefined
   const repopulateTtl = envelopeTtl ?? (typeof ttlMs === "function" ? ttlMs(data) : ttlMs)
   const timestamp = isKvEnvelope(raw) ? raw.t : Date.now()
+  if (await isPurged(key, tags, isKvEnvelope(raw) ? raw.t : 0)) return null
   cacheSetLocalOnly(key, data, tags, repopulateTtl, timestamp)
   // Rilettura tramite cacheGet: se il residuo è già esaurito (es. envelope
   // letto oltre la scadenza originale) isExpired la scarta → miss.
@@ -501,11 +553,18 @@ function cacheSetLocalOnly<T>(key: string, data: T, tags: string[], ttlMs: numbe
   store.set(key, { data, timestamp, tags, ttl: ttlMs })
 }
 
-export function cacheSet<T>(key: string, data: T, tags: string[] = [], ttlMs?: number): void {
+export function cacheSet<T>(
+  key: string,
+  data: T,
+  tags: string[] = [],
+  ttlMs?: number,
+  /** `localOnly`: nessuna scrittura KV, per i valori che nessuno rilegge da lì. */
+  options?: { localOnly?: boolean },
+): void {
   const now = Date.now()
   cacheSetLocalOnly(key, data, tags, ttlMs, now)
   // C1: write-through L2 (fire-and-forget, mai latenza sul chiamante).
-  if (isKvL2()) {
+  if (!options?.localOnly && isKvL2()) {
     kvWriteThrough(key, data, ttlMs, tags, now)
   }
 }

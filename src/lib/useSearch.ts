@@ -75,7 +75,7 @@ export function useSearch(tmdbKey: string, lang: string, hasServerKey = false) {
     const searchQuery = (q ?? query).trim().slice(0, 100)
     const language = opts?.language ?? lang
     // Senza chiave browser si prova comunque se il server ne ha una d'istanza
-    // (fallback env in resolveRequestApiKey): a vuoto risponde 401 e si torna [].
+    // (fallback env in resolveUserApiKeys): a vuoto risponde 401 e si torna [].
     // Query vuota/corta (anche soli spazi): nessun fetch, nessun recente.
     if (searchQuery.length < 2 || (!tmdbKey && !hasServerKey)) return []
     const rev = ++revRef.current

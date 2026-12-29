@@ -140,7 +140,7 @@ describe("MDBList raw reuse/coalescing (task 1)", () => {
     expect(mdblistCalls(fetchMock)).toBe(1)
   })
 
-  it("senza subscriber restanti l'upstream owned viene abortito (niente leak)", async () => {
+  it("senza subscriber restanti la richiesta già inviata si conclude (quota spesa)", async () => {
     const captured: (AbortSignal | null | undefined)[] = []
     vi.stubGlobal(
       "fetch",
@@ -180,21 +180,18 @@ describe("MDBList raw reuse/coalescing (task 1)", () => {
     expect(r1).toBeNull()
     expect(r2).toBeNull()
     expect(captured.length).toBeGreaterThan(0)
-    for (const s of captured) expect(s?.aborted).toBe(true)
+    // Il trasporto resta vivo fino al suo timeout interno.
+    for (const s of captured) expect(s?.aborted).toBe(false)
   })
 
-  it("retry prima che la fetch abortita si sistemi: nuova upstream fresca, mai join condannato", async () => {
-    let releaseOld!: () => void
-    const oldGate = new Promise<void>((resolve) => {
-      releaseOld = resolve
+  it("retry mentre la richiesta abbandonata è in volo: stessa upstream, risposta cachata", async () => {
+    let release!: () => void
+    const gate = new Promise<void>((resolve) => {
+      release = resolve
     })
-    let calls = 0
     const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
       if (!isMdblist(input)) throw new Error(`unexpected upstream ${String(input)}`)
-      calls += 1
-      // La prima fetch ignora l'abort (es. parsing body dopo l'abort) e resta
-      // pendente sul gate anche dopo che l'owned è abortito.
-      if (calls === 1) await oldGate
+      await gate
       return okRatings(RICH)
     })
     vi.stubGlobal("fetch", fetchMock)
@@ -204,83 +201,18 @@ describe("MDBList raw reuse/coalescing (task 1)", () => {
       requestedSources: ["metacritic"],
       ratingWaitMs: 2000,
     })
-    // Attende l'avvio reale dell'upstream prima di abortire.
     for (let i = 0; i < 200 && mdblistCalls(fetchMock) === 0; i += 1) {
       await new Promise((r) => setTimeout(r, 5))
     }
-    expect(mdblistCalls(fetchMock)).toBe(1)
     c1.abort()
-    // Attende l'uscita dell'unico subscriber: l'owned è abortito e la entry
-    // abbandonata è già rimossa (identity-safe) mentre l'upstream orfano resta
-    // pendente sul gate. Il retry non deve accodarsi alla entry condannata.
-    const r1 = await p1
-    expect(r1).toBeNull()
-    // Retry immediato, prima che la vecchia fetch abortita si sistemi: non
-    // deve accodarsi alla entry condannata ma partire con una fetch fresca.
+    expect(await p1).toBeNull()
     const p2 = fetchAggregatedRating("tt_raw_doomed", "keyA", undefined, {
       requestedSources: ["trakt"],
       ratingWaitMs: 2000,
     })
-    for (let i = 0; i < 200 && mdblistCalls(fetchMock) < 2; i += 1) {
-      await new Promise((r) => setTimeout(r, 5))
-    }
-    expect(mdblistCalls(fetchMock)).toBe(2)
-    releaseOld()
-    const r2 = await p2
-    expect(r2?.sources.trakt).toBe(8.3)
-    expect(mdblistCalls(fetchMock)).toBe(2)
-  })
-
-  it("completamento tardivo dopo la cancellazione: niente scrittura grezza avvelenata", async () => {
-    const POISON = { ratings: [{ source: "metacritic", value: 11, score: 11 }, { source: "trakt", value: 22, score: 22 }] }
-    const FRESH = { ratings: [{ source: "metacritic", value: 99, score: 99 }, { source: "trakt", value: 83, score: 83 }] }
-    let releaseOld!: () => void
-    const oldGate = new Promise<void>((resolve) => {
-      releaseOld = resolve
-    })
-    let calls = 0
-    const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
-      if (!isMdblist(input)) throw new Error(`unexpected upstream ${String(input)}`)
-      calls += 1
-      if (calls === 1) {
-        // Ignora l'abort e completa tardi con dati stantii.
-        await oldGate
-        return okRatings(POISON)
-      }
-      return okRatings(FRESH)
-    })
-    vi.stubGlobal("fetch", fetchMock)
-
-    const c1 = new AbortController()
-    const p1 = fetchAggregatedRating("tt_raw_late", "keyA", c1.signal, {
-      requestedSources: ["metacritic"],
-      ratingWaitMs: 2000,
-    })
-    for (let i = 0; i < 200 && mdblistCalls(fetchMock) === 0; i += 1) {
-      await new Promise((r) => setTimeout(r, 5))
-    }
-    c1.abort()
-    const r1 = await p1
-    expect(r1).toBeNull()
-    const p2 = fetchAggregatedRating("tt_raw_late", "keyA", undefined, {
-      requestedSources: ["metacritic"],
-      ratingWaitMs: 2000,
-    })
-    const r2 = await p2
-    expect(r2?.sources.metacritic).toBe(9.9)
-    expect(mdblistCalls(fetchMock)).toBe(2)
-    // La vecchia fetch completa tardi con dati stantii: non deve sovrascrivere
-    // la grezza fresca né cancellare la nuova inflight.
-    releaseOld()
-    await new Promise((r) => setTimeout(r, 20))
-    // Selezione diversa, stessa identità grezza: deve servire il FRESH dalla
-    // cache grezza senza rifetchare, mai il POISON tardivo.
-    const p3 = await fetchAggregatedRating("tt_raw_late", "keyA", undefined, {
-      requestedSources: ["trakt"],
-      ratingWaitMs: 2000,
-    })
-    expect(p3?.sources.trakt).toBe(8.3)
-    expect(mdblistCalls(fetchMock)).toBe(2)
+    release()
+    expect((await p2)?.sources.trakt).toBe(8.3)
+    expect(mdblistCalls(fetchMock)).toBe(1)
   })
 
   it("timeout di budget di un subscriber non abortisce il superstite: un solo upstream", async () => {

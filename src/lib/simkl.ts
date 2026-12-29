@@ -5,6 +5,7 @@ import { envWithFallback } from "@/lib/env-compat"
 import { createCircuitBreaker, parseRetryAfterMs } from "@/lib/circuit-breaker"
 import { combineAbortSignals } from "@/lib/abort-signal"
 import { APP_VERSION } from "@/generated/app-version"
+import { createHash } from "node:crypto"
 
 const log = createLogger("simkl")
 
@@ -18,15 +19,35 @@ const SIMKL_TIMEOUT_MS = (() => {
   return Number.isFinite(n) && n >= 300 && n <= 10000 ? n : 1500
 })()
 
-// Fail-open circuit breaker dedicato: 3 fallimenti consecutivi → 30s di cooldown.
-const simklBreaker = createCircuitBreaker({ name: "simkl", failureThreshold: 3, backoffMs: 30_000 })
+// Fail-open circuit breaker PER CHIAVE: 3 fallimenti consecutivi → 30s di
+// cooldown. La chiave limitata o errata di un utente non ferma gli altri.
+const simklBreakers = new Map<string, ReturnType<typeof createCircuitBreaker>>()
+const SIMKL_BREAKER_MAX = 500
+const SIMKL_ID_TTL_MS = 7 * 24 * 60 * 60 * 1000
+const SIMKL_RATING_TTL_MS = 6 * 60 * 60 * 1000
 
-export function __resetSimklBreaker(): void {
-  simklBreaker.reset()
+function simklKeyHash(key: string): string {
+  return createHash("sha256").update(key).digest("hex").slice(0, 16)
 }
 
-export function isSimklBreakerOpen(): boolean {
-  return simklBreaker.isOpen()
+function simklBreakerFor(keyHash: string) {
+  let breaker = simklBreakers.get(keyHash)
+  if (!breaker) {
+    breaker = createCircuitBreaker({ name: "simkl", failureThreshold: 3, backoffMs: 30_000 })
+    if (simklBreakers.size >= SIMKL_BREAKER_MAX) simklBreakers.delete(simklBreakers.keys().next().value!)
+    simklBreakers.set(keyHash, breaker)
+  }
+  return breaker
+}
+
+export function __resetSimklBreaker(): void {
+  simklBreakers.clear()
+}
+
+/** Con chiave: quella chiave. Senza: true se almeno un breaker è aperto. */
+export function isSimklBreakerOpen(key?: string): boolean {
+  if (key) return simklBreakers.get(simklKeyHash(key))?.peekOpen() ?? false
+  return [...simklBreakers.values()].some((b) => b.peekOpen())
 }
 
 const SIMKL_NULL_TTL_MS = 60_000
@@ -75,10 +96,14 @@ export async function resolveSimklId(
   const cached = cacheGet<SimklMediaId>(cacheKey)
   if (cached) return cached
 
-  const nulledAt = simklNullAt.get(cacheKey)
+  // Gli ID risolti sono condivisi; miss e breaker restano della chiave.
+  const keyHash = simklKeyHash(trimmedKey)
+  const nullKey = `${cacheKey}:${keyHash}`
+  const simklBreaker = simklBreakerFor(keyHash)
+  const nulledAt = simklNullAt.get(nullKey)
   if (nulledAt !== undefined) {
     if (Date.now() - nulledAt < SIMKL_NULL_TTL_MS) return null
-    simklNullAt.delete(cacheKey)
+    simklNullAt.delete(nullKey)
   }
 
   if (simklBreaker.isOpen()) return null
@@ -127,13 +152,13 @@ export async function resolveSimklId(
         const result: SimklMediaId = { type, simklId }
         simklBreaker.recordSuccess()
         // Gli ID canonici sono stabili e persistenti nel tempo: salviamo con tag simkl
-        cacheSet(cacheKey, result, ["simkl"])
+        cacheSet(cacheKey, result, ["simkl"], SIMKL_ID_TTL_MS)
         return result
       }
     }
 
     // Se non ha fatto redirect valido o non è stato trovato
-    simklNullSet(cacheKey)
+    simklNullSet(nullKey)
     return null
   } catch (e) {
     if (!options?.signal?.aborted) simklBreaker.recordFailure()
@@ -161,10 +186,13 @@ export async function fetchSimklRating(
   const cached = cacheGet<number>(cacheKey)
   if (typeof cached === "number") return cached
 
-  const nulledAt = simklNullAt.get(cacheKey)
+  const keyHash = simklKeyHash(trimmedKey)
+  const nullKey = `${cacheKey}:${keyHash}`
+  const simklBreaker = simklBreakerFor(keyHash)
+  const nulledAt = simklNullAt.get(nullKey)
   if (nulledAt !== undefined) {
     if (Date.now() - nulledAt < SIMKL_NULL_TTL_MS) return null
-    simklNullAt.delete(cacheKey)
+    simklNullAt.delete(nullKey)
   }
 
   if (simklBreaker.isOpen()) return null
@@ -194,7 +222,7 @@ export async function fetchSimklRating(
     }
 
     if (!res.ok) {
-      simklNullSet(cacheKey)
+      simklNullSet(nullKey)
       return null
     }
 
@@ -206,11 +234,11 @@ export async function fetchSimklRating(
 
     if (!isNaN(num) && num > 0) {
       const normalized = Math.round((num > 10 ? num / 10 : num) * 10) / 10
-      cacheSet(cacheKey, normalized, ["simkl"])
+      cacheSet(cacheKey, normalized, ["simkl"], SIMKL_RATING_TTL_MS)
       return normalized
     }
 
-    simklNullSet(cacheKey)
+    simklNullSet(nullKey)
     return null
   } catch (e) {
     if (!options?.signal?.aborted) simklBreaker.recordFailure()

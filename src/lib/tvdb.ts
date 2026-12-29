@@ -59,7 +59,13 @@ export function isTvdbBreakerOpen(): boolean {
  * precedente ramo !ok (fallback standard). Altri 4xx: Response intatta, fail
  * veloce senza scattare (stesso contratto dei breaker MDBList/JustWatch).
  */
-async function tvdbFetch(url: string, init: RequestInit, timeoutMs: number, signal?: AbortSignal): Promise<Response | null> {
+async function tvdbFetch(
+  url: string,
+  init: RequestInit,
+  timeoutMs: number,
+  signal?: AbortSignal,
+  onRejected?: (status: number) => void,
+): Promise<Response | null> {
   if (signal?.aborted) return null
   if (tvdbBreaker.isOpen()) return null
   try {
@@ -68,7 +74,10 @@ async function tvdbFetch(url: string, init: RequestInit, timeoutMs: number, sign
       tvdbBreaker.recordFailure(parseRetryAfterMs((n) => res.headers.get(n)))
       return null
     }
-    if (!res.ok) return null
+    if (!res.ok) {
+      onRejected?.(res.status)
+      return null
+    }
     tvdbBreaker.recordSuccess()
     return res
   } catch (e) {
@@ -85,6 +94,9 @@ async function tvdbFetch(url: string, init: RequestInit, timeoutMs: number, sign
 // Token cache: JWT valido fino a 25 giorni (TVDB fornisce token da 30 giorni)
 const tokenCache = new Map<string, { token: string; expiry: number }>()
 const inflightTokens = new Map<string, Flight<string | null>>()
+// Login rifiutato (401/403): la stessa chiave non si ritenta per qualche minuto.
+const LOGIN_FAIL_TTL_MS = 5 * 60 * 1000
+const loginRejectedUntil = new Map<string, number>()
 
 // Remote ID cache: (es. tt6468322 -> tvdbId)
 const remoteIdCache = new Map<string, { tvdbId: number; expiry: number }>()
@@ -118,6 +130,7 @@ function hashKey(key: string): string {
 /** Pulisce le cache in-memory TVDB (utile per test o reload manuale) */
 export function clearTvdbCache(): void {
   tokenCache.clear()
+  loginRejectedUntil.clear()
   inflightTokens.clear()
   remoteIdCache.clear()
   movieIdCache.clear()
@@ -185,6 +198,8 @@ export async function getTvdbToken(apiKey: string, signal?: AbortSignal): Promis
     return cached.token
   }
 
+  if ((loginRejectedUntil.get(tokenKey) ?? 0) > Date.now()) return null
+
   // Trasporto sul signal POSSEDUTO (shared-flight.ts): l'abort del primo
   // chiamante non fa fallire il login condiviso per gli altri. Mai reject.
   return joinFlight(inflightTokens, tokenKey, signal, TVDB_TIMEOUT_MS, async (signal): Promise<string | null> => {
@@ -198,12 +213,15 @@ export async function getTvdbToken(apiKey: string, signal?: AbortSignal): Promis
         },
         TVDB_TIMEOUT_MS,
         signal,
+        (status) => {
+          log.warn("TVDB login failed", { status })
+          if (status === 401 || status === 403) {
+            setBounded(loginRejectedUntil, tokenKey, Date.now() + LOGIN_FAIL_TTL_MS, MAX_TOKEN_ENTRIES)
+          }
+        },
       )
 
-      if (!res || !res.ok) {
-        if (res) log.warn("TVDB login failed", { status: res.status })
-        return null
-      }
+      if (!res) return null
 
       const json = await res.json()
       const token = json?.data?.token

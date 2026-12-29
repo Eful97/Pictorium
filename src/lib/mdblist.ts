@@ -1,5 +1,5 @@
 import crypto from "node:crypto"
-import { cacheFetchedAt, cacheGet, cacheRemainingMs, cacheSet } from "./cache"
+import { cacheFetchedAt, cacheGet, cacheGetShared, cacheRemainingMs, cacheSet } from "./cache"
 import { combineAbortSignals, raceWithAbort } from "./abort-signal"
 import { timedFetch } from "./outbound-stats"
 import { isMdbKeyParked, noteMdbQuotaExhausted429, noteMdbQuotaSuccess } from "./mdblist-quota"
@@ -45,6 +45,43 @@ const mdbListInflight = new Map<string, Promise<MDBListEntry[]>>()
 // Aligned with fetchCustomMDBList (default limit 500).
 export const MDBLIST_BLOCK_SIZE = 500
 
+// Last good copy of each list, served while MDBList is failing. Process memory
+// only (LRU cache, never KV); a genuine empty answer overwrites it.
+const LAST_GOOD_TTL_MS = 7 * 24 * 60 * 60 * 1000
+const FAILURE_TTL_MS = 60_000
+
+/** Lists served from the last good copy: callers must not re-cache them as fresh. */
+export const staleMdbLists = new WeakSet<MDBListEntry[]>()
+
+function rememberList(cacheKey: string, items: MDBListEntry[]): void {
+  cacheSet(cacheKey, items, ["mdblist"], items.length > 0 ? CACHE_TTL_MS : FAILURE_TTL_MS)
+  cacheSet(`lastgood:${cacheKey}`, items, ["mdblist"], LAST_GOOD_TTL_MS, { localOnly: true })
+}
+
+/** 60s backoff: no re-hit of MDBList while it is failing. */
+function rememberFailure(cacheKey: string): void {
+  cacheSet(cacheKey, [], ["mdblist"], FAILURE_TTL_MS, { localOnly: true })
+  cacheSet(`failed:${cacheKey}`, true, ["mdblist"], FAILURE_TTL_MS, { localOnly: true })
+}
+
+function lastGoodList(cacheKey: string): MDBListEntry[] {
+  const good = cacheGet<MDBListEntry[]>(`lastgood:${cacheKey}`)
+  if (!good?.length) return []
+  const copy = [...good]
+  staleMdbLists.add(copy)
+  return copy
+}
+
+function listCacheKey(listKey: string, apiKey?: string): string {
+  const keyHash = apiKey ? crypto.createHash("sha1").update(apiKey).digest("hex").slice(0, 8) : "none"
+  return `mdblist:list:${listKey}:${keyHash}`
+}
+
+/** True when the latest fetch of this list failed (within the backoff window). */
+export function mdblistRecentlyFailed(listKey: string, apiKey?: string): boolean {
+  return cacheGet(`failed:${listCacheKey(listKey, apiKey)}`) !== null
+}
+
 /**
  * Remaining lifetime (ms) of an MDBList source list from its ABSOLUTE
  * provenance (generation timestamp + 12h TTL, 60s on empties), or null when
@@ -57,8 +94,7 @@ export function mdblistRemainingMs(
   apiKey?: string,
   nowMs: number = Date.now(),
 ): number | null {
-  const keyHash = apiKey ? crypto.createHash("sha1").update(apiKey).digest("hex").slice(0, 8) : "none"
-  return cacheRemainingMs(`mdblist:list:${listKey}:${keyHash}`, nowMs)
+  return cacheRemainingMs(listCacheKey(listKey, apiKey), nowMs)
 }
 
 export async function fetchMDBList(
@@ -92,31 +128,36 @@ export async function fetchMDBList(
   const key = apiKey
   // La key cambia il payload → parte del cache key (hash, mai plaintext),
   // come in ratings.ts: due contesti con key diverse non collidono.
-  const keyHash = key ? crypto.createHash("sha1").update(key).digest("hex").slice(0, 8) : "none"
-  const cacheKey = `mdblist:list:${listKey}:${keyHash}`
+  const cacheKey = listCacheKey(listKey, key)
   const cached = cacheGet<MDBListEntry[]>(cacheKey)
   if (cached) {
-    // Strict never trusts a cached empty: it may be a legacy error-negative
-    // (failures cache [] for 60s), which must not masquerade as a successful
-    // empty. Non-empty cached rows are provably genuine (failures never
-    // produce rows) and honor the same floor check as legacy.
+    // Strict never trusts a cached empty: it may be a failure backoff, which
+    // must not masquerade as a successful empty. Non-empty cached rows are
+    // provably genuine and honor the same floor check as legacy.
     if (cached.length > 0 || !strict) {
-      if (minFetchedAtMs === undefined) return cached
       // Cycle-aware: only reuse entries actually fetched in-slot; otherwise
       // fall through to a real refresh below (both strict and legacy).
-      const fetchedAt = cacheFetchedAt(cacheKey)
-      if (fetchedAt !== null && fetchedAt >= minFetchedAtMs) return cached
+      if (minFetchedAtMs === undefined || (cacheFetchedAt(cacheKey) ?? -1) >= minFetchedAtMs) {
+        return cached.length > 0 ? cached : lastGoodList(cacheKey)
+      }
     }
   }
+  /** Failures reject in the shared work; each caller picks its own outcome. */
+  const settle = (error: unknown): MDBListEntry[] => {
+    if (strict) throw error
+    return lastGoodList(cacheKey)
+  }
+  if (signal?.aborted) return settle(new Error(`fetchMDBList strict: aborted (${listKey})`))
   // Inflight coalescing (chart fan-out): a concurrent identical read shares
   // the owner's transport; this waiter keeps its own cap.
   const mdbPending = mdbListInflight.get(cacheKey)
-  if (mdbPending) return raceWithAbort(mdbPending, combineAbortSignals(signal, MDB_FETCH_TIMEOUT_MS))
-  const mdbCurrent: { promise?: Promise<MDBListEntry[]> } = {}
+  if (mdbPending) return raceWithAbort(mdbPending, combineAbortSignals(signal, MDB_FETCH_TIMEOUT_MS)).catch(settle)
+  // The shared transport has its own timeouts only: a caller's abort ends that
+  // caller's wait, never the fetch the others are waiting for.
   const mdbWork: Promise<MDBListEntry[]> = (async (): Promise<MDBListEntry[]> => {
-  const fail = (marker: string): [] => {
-    if (strict) throw new Error(`fetchMDBList strict: ${marker} (${listKey})`)
-    return []
+  const fail = (marker: string): never => {
+    rememberFailure(cacheKey)
+    throw new Error(`fetchMDBList strict: ${marker} (${listKey})`)
   }
   /**
    * Narrow strict-only shape guard (cycle 3): the supported shapes are an
@@ -127,7 +168,6 @@ export async function fetchMDBList(
    * fall-through to [] untouched.
    */
   const assertStrictMDBShape = (data: unknown, payload: unknown): void => {
-    if (!strict) return
     const hasCollectionArray =
       Array.isArray(payload) ||
       (!!payload && typeof payload === "object" && (
@@ -135,13 +175,10 @@ export async function fetchMDBList(
         Array.isArray((payload as { movies?: unknown }).movies) ||
         Array.isArray((payload as { shows?: unknown }).shows)
       ))
-    if (!hasCollectionArray) {
-      cacheSet(cacheKey, [], ["mdblist"], 60_000)
-      throw new Error(`fetchMDBList strict: malformed-payload (${listKey})`)
-    }
+    if (!hasCollectionArray) fail("malformed-payload")
   }
   const assertStrictMDBRows = (rawItems: Array<unknown>): void => {
-    if (!strict || rawItems.length === 0) return
+    if (rawItems.length === 0) return
     const hasId = rawItems.some((it) => {
       const r = it as { imdb_id?: unknown; imdb?: unknown; tmdb_id?: unknown; tmdb?: unknown; ids?: { tmdb?: unknown }; id?: unknown } | null
       if (!r || typeof r !== "object") return false
@@ -151,22 +188,26 @@ export async function fetchMDBList(
       const imdb = r.imdb_id ?? r.imdb
       return typeof imdb === "string" && imdb.trim().length > 0
     })
-    if (!hasId) {
-      cacheSet(cacheKey, [], ["mdblist"], 60_000)
-      throw new Error(`fetchMDBList strict: malformed-rows (${listKey})`)
-    }
+    if (!hasId) fail("malformed-rows")
   }
-  try {
+    // Riavvio o replica: la lista già pagata è in KV.
+    const shared = await cacheGetShared<MDBListEntry[]>(cacheKey, ["mdblist"])
+    if (shared?.length && (minFetchedAtMs === undefined || (cacheFetchedAt(cacheKey) ?? -1) >= minFetchedAtMs)) {
+      cacheSet(`lastgood:${cacheKey}`, shared, ["mdblist"], LAST_GOOD_TTL_MS, { localOnly: true })
+      return shared
+    }
+    let res: Response | null = null
+    let data: unknown
+    try {
     const slug = list.url.split('/').pop()
     // MDBLIST_API_URL esplicito (test E2E: punta al mock server locale) vince
     // sempre sulla key, così i test restano deterministici senza chiamate reali.
     // In produzione MDBLIST_API_URL è assente e si usa l'endpoint reale
     // (con key se disponibile).
     const explicitUrl = process.env.MDBLIST_API_URL
-    let res: Response | null = null
 
     if (explicitUrl) {
-      res = await timedFetch(`${explicitUrl}/lists/snoak/${slug}`, { signal: combineAbortSignals(signal, 8000) }).catch(() => null)
+      res = await timedFetch(`${explicitUrl}/lists/snoak/${slug}`, { signal: AbortSignal.timeout(MDB_FETCH_TIMEOUT_MS) }).catch(() => null)
     } else if (key) {
       // Daily-quota parking sits BEHIND the list cache above: cache hits are
       // still served, only the fresh keyed fetch is skipped in favor of the
@@ -176,7 +217,7 @@ export async function fetchMDBList(
       if (!isMdbKeyParked(key)) {
         res = await timedFetch(`https://api.mdblist.com/lists/snoak/${slug}/items?apikey=${encodeURIComponent(key)}&limit=${MDBLIST_BLOCK_SIZE}`, {
           headers: { "User-Agent": "Mozilla/5.0 Pictorium" },
-          signal: combineAbortSignals(signal, 8000),
+          signal: AbortSignal.timeout(MDB_FETCH_TIMEOUT_MS),
         }).catch(() => null)
         if (res) {
           const headers = { get: (n: string) => { try { return res!.headers.get(n) } catch { return null } } }
@@ -197,22 +238,17 @@ export async function fetchMDBList(
       // Fallback endpoint pubblico JSON diretto
       res = await timedFetch(`https://mdblist.com/lists/snoak/${slug}/json`, {
         headers: { "User-Agent": "Mozilla/5.0 Pictorium" },
-        signal: combineAbortSignals(signal, 8000),
+        signal: AbortSignal.timeout(MDB_FETCH_TIMEOUT_MS),
       }).catch(() => null)
     }
-
-    if (!res || !res.ok) {
-      // 60s negative cache on transport failure: stop per-request re-hits to
-      // api.mdblist.com during an outage (mirrors empty-success handling).
-      // Strict mode still throws via fail() (negative cache recorded here too).
-      cacheSet(cacheKey, [], ["mdblist"], 60_000)
-      return fail(`http-${res?.status ?? "noresponse"}`)
+    } catch {
+      return fail("transport")
     }
-    let data: unknown
+
+    if (!res || !res.ok) return fail(`http-${res?.status ?? "noresponse"}`)
     try {
       data = await res.json()
     } catch {
-      cacheSet(cacheKey, [], ["mdblist"], 60_000)
       return fail("invalid-json")
     }
     const payload = (
@@ -257,22 +293,14 @@ export async function fetchMDBList(
       items.push({ imdb, title, year, tmdb })
       if (items.length >= MDBLIST_BLOCK_SIZE) break
     }
-    if (items.length > 0) {
-      cacheSet(cacheKey, items, ["mdblist"], CACHE_TTL_MS)
-    } else {
-      cacheSet(cacheKey, [], ["mdblist"], 60_000)
-    }
+    rememberList(cacheKey, items)
     return items
-  } catch {
-    cacheSet(cacheKey, [], ["mdblist"], 60_000)
-    return fail("transport")
-  }
-  })()
-  mdbCurrent.promise = mdbWork
-  mdbListInflight.set(cacheKey, mdbWork)
-  return mdbWork.finally(() => {
-    if (mdbListInflight.get(cacheKey) === mdbCurrent.promise) mdbListInflight.delete(cacheKey)
+  })().finally(() => {
+    if (mdbListInflight.get(cacheKey) === mdbWork) mdbListInflight.delete(cacheKey)
   })
+  mdbWork.catch(() => {})
+  mdbListInflight.set(cacheKey, mdbWork)
+  return raceWithAbort(mdbWork, combineAbortSignals(signal, 2 * MDB_FETCH_TIMEOUT_MS)).catch(settle)
 }
 
 export function parseMDBListTarget(input: string): { user?: string; slug?: string; id?: string } | null {
@@ -334,16 +362,28 @@ export async function fetchCustomMDBList(
   // 500-item entry must never answer a 1000-item request).
   const cacheKey = `mdblist:custom:${targetHash}:${keyHash}:l${limit}${sortFragment}`
   const cached = cacheGet<MDBListEntry[]>(cacheKey)
-  if (cached) return cached
+  if (cached) return cached.length > 0 ? cached : lastGoodList(cacheKey)
+  if (signal?.aborted) return lastGoodList(cacheKey)
   // Inflight coalescing (same pattern as fetchMDBList): concurrent identical
-  // cold reads share one upstream call; a waiter keeps its own cap.
-  const pending = customMdbInflight.get(cacheKey)
-  if (pending) return raceWithAbort(pending, combineAbortSignals(signal, 10000))
-  const work = fetchCustomMDBListUpstream(target, key, limit, signal, sort, cacheKey)
-  customMdbInflight.set(cacheKey, work)
-  return work.finally(() => {
-    if (customMdbInflight.get(cacheKey) === work) customMdbInflight.delete(cacheKey)
-  })
+  // cold reads share one upstream call; each caller keeps its own cap.
+  let work = customMdbInflight.get(cacheKey)
+  const cap = work ? 10_000 : 20_000
+  if (!work) {
+    const started: Promise<MDBListEntry[]> = (async () => {
+      const shared = await cacheGetShared<MDBListEntry[]>(cacheKey, ["mdblist"])
+      if (shared?.length) {
+        cacheSet(`lastgood:${cacheKey}`, shared, ["mdblist"], LAST_GOOD_TTL_MS, { localOnly: true })
+        return shared
+      }
+      return fetchCustomMDBListUpstream(target, key, limit, sort, cacheKey)
+    })().finally(() => {
+      if (customMdbInflight.get(cacheKey) === started) customMdbInflight.delete(cacheKey)
+    })
+    started.catch(() => {})
+    customMdbInflight.set(cacheKey, started)
+    work = started
+  }
+  return raceWithAbort(work, combineAbortSignals(signal, cap)).catch(() => lastGoodList(cacheKey))
 }
 
 const customMdbInflight = new Map<string, Promise<MDBListEntry[]>>()
@@ -352,7 +392,6 @@ async function fetchCustomMDBListUpstream(
   target: NonNullable<ReturnType<typeof parseMDBListTarget>>,
   key: string | undefined,
   limit: number,
-  signal: AbortSignal | undefined,
   sort: { sortBy: string; sortHow: CustomCatalogSortOrder } | null | undefined,
   cacheKey: string,
 ): Promise<MDBListEntry[]> {
@@ -368,7 +407,7 @@ async function fetchCustomMDBListUpstream(
 
     if (explicitUrl) {
       const slug = target.slug || target.id || "custom"
-      res = await timedFetch(`${explicitUrl}/lists/custom/${slug}${sortQuery ? `?${sortQuery.slice(1)}` : ""}`, { signal: combineAbortSignals(signal, 10000) }).catch(() => null)
+      res = await timedFetch(`${explicitUrl}/lists/custom/${slug}${sortQuery ? `?${sortQuery.slice(1)}` : ""}`, { signal: AbortSignal.timeout(10000) }).catch(() => null)
     } else if (key) {
       // Same daily-quota parking as fetchMDBList above: a parked key skips
       // the keyed fetch and uses the public fallback below (zero quota
@@ -386,7 +425,7 @@ async function fetchCustomMDBListUpstream(
       if (keyUrl) {
         res = await timedFetch(keyUrl, {
           headers: { "User-Agent": "Mozilla/5.0 Pictorium" },
-          signal: combineAbortSignals(signal, 10000),
+          signal: AbortSignal.timeout(10000),
         }).catch(() => null)
         if (res) {
           const headers = { get: (n: string) => { try { return res!.headers.get(n) } catch { return null } } }
@@ -412,16 +451,12 @@ async function fetchCustomMDBListUpstream(
       if (publicUrl) {
         res = await timedFetch(publicUrl, {
           headers: { "User-Agent": "Mozilla/5.0 Pictorium" },
-          signal: combineAbortSignals(signal, 10000),
+          signal: AbortSignal.timeout(10000),
         }).catch(() => null)
       }
     }
 
-    if (!res || !res.ok) {
-      // 60s negative cache on transport failure (mirrors empty-success handling).
-      cacheSet(cacheKey, [], ["mdblist"], 60_000)
-      return []
-    }
+    if (!res || !res.ok) throw new Error("fetchCustomMDBList: transport")
     const data = await res.json()
     const payload = Array.isArray(data) ? data : (data?.data || data)
     let rawItems: Array<{
@@ -468,15 +503,11 @@ async function fetchCustomMDBListUpstream(
       items.push({ imdb, title, year, tmdb, mediatype })
       if (items.length >= limit) break
     }
-    if (items.length > 0) {
-      cacheSet(cacheKey, items, ["mdblist"], CACHE_TTL_MS)
-    } else {
-      cacheSet(cacheKey, [], ["mdblist"], 60_000)
-    }
+    rememberList(cacheKey, items)
     return items
-  } catch {
-    cacheSet(cacheKey, [], ["mdblist"], 60_000)
-    return []
+  } catch (error) {
+    rememberFailure(cacheKey)
+    throw error
   }
 }
 
@@ -594,7 +625,7 @@ async function fetchMDBListBrowse(
   if (!apiKey) return []
   const keyHash = crypto.createHash("sha1").update(apiKey).digest("hex").slice(0, 8)
   const cacheKey = `mdblist:browse:${cacheNamespace}:${keyHash}`
-  const cached = cacheGet<MDBListSummary[]>(cacheKey)
+  const cached = await cacheGetShared<MDBListSummary[]>(cacheKey, ["mdblist"])
   if (cached) return cached
   // Exhausted key: cached results above are still served, the fresh keyed
   // fetch is skipped (zero quota spend until reset).
@@ -664,13 +695,4 @@ export async function fetchMDBListUserLists(
     `/lists/user/${encodeURIComponent(user)}?limit=${bounded}`,
     signal,
   )
-}
-
-export async function checkMDBLists(imdbId: string): Promise<{ key: string; rank: number } | null> {
-  for (const list of MDBLISTS) {
-    const entries = await fetchMDBList(list.key)
-    const idx = entries.findIndex(e => e.imdb === imdbId)
-    if (idx >= 0) return { key: list.key, rank: idx + 1 }
-  }
-  return null
 }

@@ -1,4 +1,4 @@
-import { cacheGet, cacheSet } from "./cache"
+import { cacheGet, cacheGetShared, cacheSet } from "./cache"
 import { timedFetch } from "./outbound-stats"
 import { createLogger } from "@/lib/logger"
 import { createCircuitBreaker, parseRetryAfterMs } from "@/lib/circuit-breaker"
@@ -130,7 +130,10 @@ export async function fetchOmdbRatings(imdbId: string, key: string, signal?: Abo
   const flightKey = `${imdbId}:${keyHash}`
   let flight = inflight.get(flightKey)
   if (!flight) {
-    flight = fetchUpstream(imdbId, key, keyHash, cacheKey).finally(() => inflight.delete(flightKey))
+    // Riavvio o replica: la risposta già pagata è in KV.
+    flight = cacheGetShared<OmdbResult>(cacheKey, ["omdb"])
+      .then((shared) => shared ?? fetchUpstream(imdbId, key, keyHash, cacheKey))
+      .finally(() => inflight.delete(flightKey))
     inflight.set(flightKey, flight)
   }
   return raceWithAbort(flight, signal).catch(() => FAILED)

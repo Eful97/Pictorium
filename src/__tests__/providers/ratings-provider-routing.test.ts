@@ -575,7 +575,9 @@ describe("ratings budget/timeout/cancellazione", () => {
       expect(result).toBeNull()
       expect(elapsed).toBeLessThanOrEqual(300)
       expect(captured.length).toBeGreaterThan(0)
-      for (const s of captured) expect(s?.aborted).toBe(true)
+      // La richiesta MDBList è già partita (quota spesa) e si conclude da sola:
+      // si abortiscono solo le altre.
+      for (const [i, s] of captured.entries()) expect(s?.aborted).toBe(!seen[i].includes("mdblist.com"))
     } finally {
       vi.useRealTimers()
     }
@@ -667,7 +669,9 @@ describe("ratings budget/timeout/cancellazione", () => {
       expect(result).toBeNull()
       expect(elapsed).toBeLessThanOrEqual(1000)
       expect(captured.length).toBeGreaterThan(0)
-      for (const s of captured) expect(s?.aborted).toBe(true)
+      // La richiesta MDBList è già partita (quota spesa) e si conclude da sola:
+      // si abortiscono solo le altre.
+      for (const [i, s] of captured.entries()) expect(s?.aborted).toBe(!seen[i].includes("mdblist.com"))
     } finally {
       vi.useRealTimers()
     }

@@ -284,7 +284,8 @@ describe("cache: ripopolamento da KV attraversa il budget", () => {
     expect(status.retainedBytes).toBe(status.totalBytes + status.staleBytes)
     // Secondo accesso: hit L1, nessun altro round-trip; mai rewrite KV.
     expect(await reader.cacheGetShared("shared", ["catalog"])).toEqual({ n: 1 })
-    expect(kvMock.get).toHaveBeenCalledTimes(1)
+    // Una lettura del dato e una (memorizzata) dello svuotamento da admin.
+    expect(kvMock.get).toHaveBeenCalledTimes(2)
     expect(kvMock.set).toHaveBeenCalledTimes(1)
   })
 })

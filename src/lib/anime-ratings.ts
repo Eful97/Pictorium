@@ -318,7 +318,7 @@ export async function resolveAnimeIds(
             animeNullSet(cacheKey)
             return { status: "miss", ids: null }
           }
-          cacheSet(cacheKey, ids, ["anime", "ratings"])
+          cacheSet(cacheKey, ids, ["anime", "ratings"], 7 * 24 * 60 * 60 * 1000)
           return { status: "ok", ids }
         } catch (e) {
           if (!owned.aborted) anizipBreaker.recordFailure()
@@ -378,7 +378,7 @@ async function fetchAnilistRating(anilistId: number, signal?: AbortSignal): Prom
         animeNullSet(cacheKey)
         return null
       }
-      cacheSet(cacheKey, rating, ["anime", "ratings"])
+      cacheSet(cacheKey, rating, ["anime", "ratings"], 6 * 60 * 60 * 1000)
       return rating
     } catch (e) {
       if (!owned.aborted) anilistBreaker.recordFailure()
@@ -426,7 +426,7 @@ async function fetchKitsuRating(kitsuId: number, signal?: AbortSignal): Promise<
         animeNullSet(cacheKey)
         return null
       }
-      cacheSet(cacheKey, rating, ["anime", "ratings"])
+      cacheSet(cacheKey, rating, ["anime", "ratings"], 6 * 60 * 60 * 1000)
       return rating
     } catch (e) {
       if (!owned.aborted) kitsuBreaker.recordFailure()

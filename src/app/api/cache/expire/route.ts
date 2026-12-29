@@ -1,5 +1,5 @@
 ﻿import { NextRequest } from "next/server"
-import { cacheExpire } from "@/lib/cache"
+import { cacheExpire, cachePurgeShared } from "@/lib/cache"
 import { checkAdminToken, isSameOrigin, adminAuthResponse, originMismatchResponse } from "@/lib/auth"
 import { rateLimit, rateLimitKey, rateLimitResponse } from "@/lib/rate-limit"
 
@@ -22,5 +22,6 @@ export async function POST(req: NextRequest) {
   }
 
   const expired = cacheExpire(target)
+  await cachePurgeShared(target)
   return Response.json({ ok: true, target, expired })
 }
