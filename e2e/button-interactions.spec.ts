@@ -163,7 +163,7 @@ test.describe("Button interactions and immediate updates", () => {
     await gotoPage(dialog, "ratings")
     const enableAll = dialog.getByRole("button", { name: "Abilita tutti", exact: true })
     const onlyImdb = dialog.getByRole("button", { name: "Solo IMDb", exact: true })
-    const rotten = dialog.getByRole("button", { name: "Rotten Tomatoes", exact: true })
+    const rotten = dialog.getByRole("button", { name: "Rotten Tomatoes (Critici)", exact: true })
     await enableAll.click()
     await expect(enableAll).toHaveCount(0)
     await expect(rotten).toHaveAttribute("aria-pressed", "true")
