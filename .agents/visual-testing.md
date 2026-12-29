@@ -1,17 +1,16 @@
 # Pictorium - Visual Regression Testing
 
 > **Per modifiche ai parametri di resa visiva elencati in
-> `render-params.md`**, il gate visuale finale prima del push/integrazione è
-> obbligatorio. Lo scheduling è definito solo in `AGENTS.md` → Verification
-> Strategy: durante il lavoro si usa il sottoinsieme mirato (vedi sotto), la
-> suite intera nel batch finale. Mai clean a ogni edit.
+> `render-params.md`**, usa il sottoinsieme mirato durante il lavoro. Il gate
+> visuale completo può girare in PR e deve passare prima del merge. Segui
+> `AGENTS.md` → Verification Strategy. Mai clean a ogni edit.
 
 ## Comandi
 
 | Regola | Dettaglio |
 |---|---|
 | Durante il lavoro | sottoinsieme mirato (vedi "Esecuzioni mirate"): l'app usa `next dev`, non una build production riusata |
-| Finale | `.next-e2e` deve essere provably fresh al gate finale: cached valido solo se rebuild relativo alle fonti correnti e dimostrato, altrimenti `npm run e2e:visual:clean` UNA sola volta alla fine |
+| Batch finale, se eseguito in locale | Riusa `.next-e2e` solo se il rebuild relativo alle fonti correnti è dimostrabile. Altrimenti esegui `npm run e2e:visual:clean` una volta nel batch |
 | Comando | `npx playwright test e2e/pictorium-visual.spec.ts` (solo test visivi) |
 | Suite completa | `npx playwright test e2e/ --workers=1` (include smoke test, seriale) |
 | Dipendenze esterne | Nessuna: i test usano il mock server locale (`e2e/mock-server.mjs`), avviato da `playwright.config.ts`, che serve TMDB/JustWatch/IMDb con dati deterministici. `TMDB_API_KEY` non serve più. Attenzione: serve una porta dedicata e un `distDir` separato (`.next-e2e`), quindi puoi eseguire i test anche con `npm run dev` attivo. |

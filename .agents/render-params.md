@@ -1,5 +1,18 @@
 # Pictorium - Render Parameters (Client ↔ Server)
 
+## Indice rapido
+
+Cerca il titolo indicato e leggi la sezione pertinente.
+
+| Argomento | Heading da cercare |
+|---|---|
+| Geometria e badge | «Registro della geometria badge», «Badge Genere/Rating», «Badge Ranking/Extra», «Quality badge pack», «Badge contenuto», «Controllo dei SINGOLI badge» |
+| Stili e colori | «Accento automatico adattivo», «Stili additivi», «Pillola a notch», «Gradiente fondo poster», «Cornici chrome» |
+| Loghi e rating | «Logo Network», «Riga multi-rating», «Colonna rating separati», «Logo titolo», «Logo clean poster», «Logo testuale» |
+| Layout | «Geometria per layout whole-poster», «Base portrait senza poster clean», «Layout copertina Fresh», «Layout "scena"», «Layout copertina Card» |
+| URL, editor e preset | «Parametri URL (query string)», «Trascinamento diretto dei badge», «Regola di ancoraggio», «Preset personali» |
+| Cache e implementazione | «Performance senza pixel», «Files coinvolti» |
+
 > **Source of truth.** This file is the canonical map of every visual render parameter
 > in Pictorium. The client preview is a single `<img src={previewUrl}>` that loads
 > `/api/poster/{type}/{id}` — the same endpoint used by Stremio. There is no

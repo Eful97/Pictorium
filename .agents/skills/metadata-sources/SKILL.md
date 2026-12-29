@@ -12,7 +12,8 @@ description: >
 ---
 
 Pictorium pulls rankings from three external sources. All of them feed catalogs
-and/or the trend badges. Full architecture: `.agents/catalog.md`.
+and/or the trend badges. Start with **Indice rapido** in `.agents/catalog.md`
+and read only the relevant provider or flow section.
 
 ## JustWatch (`src/lib/justwatch.ts`)
 
