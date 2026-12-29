@@ -1332,7 +1332,8 @@ export function recordZombieRenderStart(label?: string): () => void {
 }
 
 /** Acquisisce un posto di render. Risolve con la release function, o null se il timeout scade. */
-export async function acquirePosterRenderSlot(): Promise<(() => void) | null> {
+export async function acquirePosterRenderSlot(signal?: AbortSignal): Promise<(() => void) | null> {
+  if (signal?.aborted) return null
   if (activeRenders + zombieRenders < MAX_CONCURRENT_RENDERS) {
     activeRenders++
     peakActiveRenders = Math.max(peakActiveRenders, activeRenders)
@@ -1346,18 +1347,33 @@ export async function acquirePosterRenderSlot(): Promise<(() => void) | null> {
     const timer = setTimeout(() => {
       if (settled) return
       settled = true
+      signal?.removeEventListener("abort", onAbort)
       const i = renderWaiters.indexOf(handoff)
       if (i >= 0) renderWaiters.splice(i, 1)
       resolve(null)
     }, RENDER_SLOT_WAIT_MS)
+    const onAbort = () => {
+      if (settled) return
+      settled = true
+      clearTimeout(timer)
+      const i = renderWaiters.indexOf(handoff)
+      if (i >= 0) renderWaiters.splice(i, 1)
+      resolve(null)
+    }
     const handoff = () => {
       if (settled) return
       settled = true
       clearTimeout(timer)
+      signal?.removeEventListener("abort", onAbort)
+      if (signal?.aborted) {
+        resolve(null)
+        return
+      }
       activeRenders++
       peakActiveRenders = Math.max(peakActiveRenders, activeRenders)
       resolve(releaseRenderSlot)
     }
+    signal?.addEventListener("abort", onAbort, { once: true })
     renderWaiters.push(handoff)
     peakQueuedRenders = Math.max(peakQueuedRenders, renderWaiters.length)
   })

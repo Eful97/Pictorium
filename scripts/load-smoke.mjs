@@ -41,6 +41,7 @@
 // soglie assolute).
 
 import { spawn } from "node:child_process"
+import { rmSync } from "node:fs"
 import path from "node:path"
 import { fileURLToPath } from "node:url"
 
@@ -107,7 +108,9 @@ async function loadAutocannon() {
 
 // Token admin per /api/cache/status (fail-closed in production senza token).
 // Inoltrato al figlio come PICTORIUM_ADMIN_TOKEN così lo status è leggibile.
-const adminToken = process.env.BENCH_ADMIN_TOKEN || process.env.PICTORIUM_ADMIN_TOKEN || ""
+// App avviata dallo script: un token fittizio basta per leggere le statistiche,
+// senza le quali il burst non può verificare i render.
+const adminToken = process.env.BENCH_ADMIN_TOKEN || process.env.PICTORIUM_ADMIN_TOKEN || (BASE_URL ? "" : "load-smoke-token")
 
 function statusHeaders() {
   return adminToken ? { "x-admin-token": adminToken } : {}
@@ -464,6 +467,8 @@ async function runBurstWave(label, ids, concurrency) {
   if (errors > 0) fail = `${errors} errori 500/429/404/rete`
   else if (retryAfterMissing > 0) fail = `${retryAfterMissing} 503 senza header Retry-After`
   else if (ok === 0 && total > 0) fail = "nessun poster servito"
+  else if (!d) fail = "statistiche non disponibili: render non verificabili"
+  else if (d.renders < ok) fail = `solo ${d.renders} render per ${ok} risposte 200: cache non fredda`
   else if (eff.maxActive > Number(process.env.MAX_CONCURRENT_RENDERS || "4")) fail = `maxActiveRenders=${eff.maxActive} oltre gli slot`
 
   recordMatrix({
@@ -928,6 +933,8 @@ async function run() {
     // rate-limit.ts): il bench non deve misurare assunzioni hardcodate.
     // RATELIMIT_POSTER_MAX alto per misurare il renderer, non il limiter.
     const dataDir = path.join(rootDir, DIST_DIR, "data")
+    // Burst a freddo: i poster persistiti dal giro precedente falserebbero i render.
+    rmSync(dataDir, { recursive: true, force: true })
     const childEnv = {
       NEXT_DIST_DIR: DIST_DIR,
       PICTORIUM_DATA_DIR: dataDir,
@@ -949,6 +956,7 @@ async function run() {
       IMDB_CHART_URL: `${mockUrl}/chart/top`,
       MDBLIST_API_URL: `${mockUrl}/mdblist/api`,
       CINEMETA_API_URL: `${mockUrl}/cinemeta`,
+      TRAKT_API_URL: `${mockUrl}/trakt`,
     }
     if (adminToken) {
       childEnv.PICTORIUM_ADMIN_TOKEN = adminToken
