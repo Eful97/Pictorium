@@ -398,6 +398,45 @@ describe("auto wordmark — saved mapping", () => {
   })
 })
 
+describe("saved landscape title follows the backdrop being rendered", () => {
+  const clean = img("/bd-clean.jpg", null)
+  const printed = img("/bd-it.jpg", "it")
+
+  it.each([
+    { logoPath: "/logo-en.png" },
+    { logoText: "Dune", logoFont: "oswald" },
+  ])("suppresses the saved title on a printed preview and automatic fallback (%j)", async (logo) => {
+    backdrops = [clean, printed]
+    vi.mocked(getById).mockResolvedValue(savedMapping({ backdropPath: clean.file_path, ...logo }) as never)
+    const preview = await get(`${BASE_URL}&shape=landscape&preview=1&tlang=it&backdrop=%2Fbd-it.jpg`)
+    expect(preview.posterSrc).toBe(printed.file_path)
+    expect(preview.logoSrc).toBeNull()
+
+    serverDefaults = { ...serverDefaults, disableCleanBackdrops: true }
+    vi.mocked(getById).mockResolvedValue(savedMapping(logo) as never)
+    const stremio = await get(`${BASE_URL}&shape=landscape&tlang=it`)
+    expect(stremio.posterSrc).toBe(printed.file_path)
+    expect(stremio.logoSrc).toBeNull()
+  })
+
+  it("keeps a query-only preview free of a second title on a printed backdrop", async () => {
+    backdrops = [clean, printed]
+    const input = await get(`${BASE_URL}&shape=landscape&preview=1&tlang=it&poster=%2Fclean.jpg&backdrop=%2Fbd-it.jpg&title=Dune&lauto=1`)
+    expect(input.posterSrc).toBe(printed.file_path)
+    expect(input.logoSrc).toBeNull()
+  })
+
+  it("adds the automatic wordmark when previewing clean artwork over a saved printed backdrop", async () => {
+    backdrops = [clean, printed]
+    vi.mocked(getById).mockResolvedValue(savedMapping({
+      backdropPath: printed.file_path, backdropLanguage: "it",
+    }) as never)
+    const input = await get(`${BASE_URL}&shape=landscape&preview=1&tlang=it&backdrop=%2Fbd-clean.jpg`)
+    expect(input.posterSrc).toBe(clean.file_path)
+    expect(input.logoSrc).toBe(`text-logo-auto:${AUTO_WORDMARK_FONT}:DUNE`)
+  })
+})
+
 describe("auto wordmark — preview transport (lauto)", () => {
   const query = (extra: string) =>
     `http://localhost:3000/api/poster/movie/88?poster=%2Fclean.jpg&title=Dune&badges=0&ranking=0&preview=1&api_key=test${extra}`

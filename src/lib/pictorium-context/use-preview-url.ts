@@ -176,12 +176,15 @@ export function usePreviewUrl(editorCtx: PosterEditorCtx, {
   const landscapeBackdrop = posterShape === "landscape"
     ? selectedBackdrop ?? selectLandscapeBackdrop(backdrops, resolveTitleLang(lang, editorCtx.defaultTitleLang), titleOrigLang, editorCtx.defaultDisableCleanBackdrops)
     : null
-  const previewLogo = landscapeBackdrop?.iso_639_1 && editorCtx.logoAutoSelected ? null : navigation.selectedLogo
+  const backdropHasPrintedTitle = !!landscapeBackdrop?.iso_639_1 && !isCustomPosterUrl(landscapeBackdrop.file_path)
+  const hideAutoLogo = !!landscapeBackdrop?.iso_639_1 && editorCtx.logoAutoSelected
+  const previewLogo = backdropHasPrintedTitle || hideAutoLogo ? null : navigation.selectedLogo
+  const previewLogoText = logoDisabled || backdropHasPrintedTitle ? null : logoText
   const autoWordmark = resolveAutoWordmark({
     enabled: defaultAutoWordmark,
     title: navigation.selected ? (navigation.selected.title || navigation.selected.name || null) : null,
     hasImageLogo: !!previewLogo,
-    hasTypedText: !!sanitizeLogoText(logoText),
+    hasTypedText: !!sanitizeLogoText(previewLogoText),
     logoDisabled,
     baseIsTextless: posterShape === "landscape"
       ? !landscapeBackdrop || (landscapeBackdrop.iso_639_1 === null && !isCustomPosterUrl(landscapeBackdrop.file_path))
@@ -243,7 +246,7 @@ export function usePreviewUrl(editorCtx: PosterEditorCtx, {
         // della preview e di Stremio). Vince sul logo immagine selezionato;
         // con i loghi disattivati non viaggia (il testo resta in editor e
         // torna riattivandoli, come per il logo immagine).
-        logoText: logoDisabled ? null : logoText,
+        logoText: previewLogoText,
         logoFont,
         // Wordmark automatico (nessun logo TMDB, base textless): solo il flag,
         // mai il testo. Logo immagine/testo digitato/disattivato hanno
@@ -277,7 +280,7 @@ export function usePreviewUrl(editorCtx: PosterEditorCtx, {
     )
     setPreviewUrl(url)
   }, [stremioPreview, networkFrame, qualityFrame, separateFrame, logoFrame, rankFrame, extraFrame, genreFrame, editorCtx.defaultNetworkFrame, editorCtx.defaultQualityFrame, editorCtx.defaultSeparateFrame, editorCtx.defaultLogoFrame, editorCtx.defaultRankFrame, editorCtx.defaultExtraFrame, editorCtx.defaultGenreFrame, editorCtx.defaultNetworkFrameLandscape, editorCtx.defaultQualityFrameLandscape, editorCtx.defaultSeparateFrameLandscape, editorCtx.defaultLogoFrameLandscape, editorCtx.defaultRankFrameLandscape, editorCtx.defaultExtraFrameLandscape, editorCtx.defaultGenreFrameLandscape, stremioPreviewUrl, navigation.selected, navigation.previewPoster, previewLogo, navigation.seasonalTheme, navigation.listRank, navigation.listRegion, seasonalTheme, selectedBackdrop,
-    previewBaseAuto, portraitBaseChoice, savedPortraitBase, logoText, logoFont, logoDisabled, autoWordmark,
+    previewBaseAuto, portraitBaseChoice, savedPortraitBase, previewLogoText, logoFont, autoWordmark,
     logoScale, logoScaleExplicit, logoOffsetX, logoOffsetY, backdropScale, backdropOffsetX, backdropOffsetY,
     metaInfo, trendRank, trending.mdblistAnimeList, topEdgeColor, bottomEdgeColor, accentColor, autoAccentColor, accentColorTop, lang, tmdbKey,
     editorCtx.defaultRegion, editorCtx.defaultTitleLang, editorCtx.defaultDateFormat, editorCtx.defaultGenreTopWhenFree, editorCtx.defaultBadgeOverflow, currentUserId, localConfigToken, localConfigTokenStatus,

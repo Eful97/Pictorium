@@ -33,6 +33,7 @@ describe("server-defaults — ENV_DEFAULTS (default di stile d'istanza)", () => 
       "POSTERIUM_BLUR_INTENSITY", "POSTERIUM_BLUR_FADE", "POSTERIUM_BLUR_DARKNESS",
       "POSTERIUM_GRADIENT_HEIGHT", "POSTERIUM_DATA_DIR",
       "POSTERIUM_DISABLE_CLEAN_POSTERS", "PICTORIUM_DISABLE_CLEAN_POSTERS",
+      "POSTERIUM_DISABLE_CLEAN_BACKDROPS", "PICTORIUM_DISABLE_CLEAN_BACKDROPS",
       "KV_REST_API_URL", "KV_REST_API_TOKEN",
     ]) {
       delete process.env[name]
@@ -89,6 +90,14 @@ describe("server-defaults — ENV_DEFAULTS (default di stile d'istanza)", () => 
     process.env.PICTORIUM_DISABLE_CLEAN_POSTERS = "1"
     const { getServerDefaults } = await importDefaults()
     expect(getServerDefaults().disableCleanPosters).toBe(true)
+    expect(getServerDefaults().disableCleanBackdrops).toBeUndefined()
+  })
+
+  it("sets the horizontal preference independently", async () => {
+    process.env.PICTORIUM_DISABLE_CLEAN_BACKDROPS = "1"
+    const { getServerDefaults } = await importDefaults()
+    expect(getServerDefaults().disableCleanBackdrops).toBe(true)
+    expect(getServerDefaults().disableCleanPosters).toBeUndefined()
   })
 
   it("user defaults: set/get round-trip sulla KV condivisa tra istanze", async () => {

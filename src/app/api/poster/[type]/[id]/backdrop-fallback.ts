@@ -3,14 +3,14 @@ import { fetchImg } from "@/lib/poster-render-helpers"
 import { recordBackdropCropRescue } from "@/lib/poster-runtime-cache"
 import { getDetails, getImages } from "@/lib/tmdb"
 import { posterImageLanguages, selectLandscapeBackdrop } from "@/lib/title-language"
-import { resolveAutoWordmark } from "@/lib/text-logo"
-import { effectiveMappingForShape } from "@/lib/types"
+import { resolveEffectiveCustomUrl } from "@/lib/custom-poster-base"
+import { isCustomPosterUrl } from "@/lib/utils"
 import { getTMDBSessionCache, setTMDBSessionCache } from "@/lib/tmdb-session-cache"
 import { POSTER_TMDB_TIMEOUT_MS } from "./constants"
 import type { PosterArtwork } from "./sources"
 import type { SourceResolutionContext } from "./resolve-sources"
 
-type Ctx = Pick<SourceResolutionContext, "mediaType" | "tmdbId" | "mapping" | "effTmdbKey" | "canonicalLang" | "posterRegion" | "isLandscape" | "renderAbort" | "queryBackdrop" | "sd" | "configOverride" | "titleLang" | "autoWordmarkEnabled" | "queryPoster">
+type Ctx = Pick<SourceResolutionContext, "mediaType" | "tmdbId" | "mapping" | "effTmdbKey" | "canonicalLang" | "posterRegion" | "isLandscape" | "renderAbort" | "queryBackdrop" | "sd" | "configOverride" | "titleLang" | "autoWordmarkEnabled" | "queryPoster" | "hardenedParams">
 
 export async function resolveLandscapeBackdropFallback(ctx: Ctx, neutralSample: boolean, artwork: PosterArtwork): Promise<void> {
   const { mediaType, tmdbId, mapping, effTmdbKey, canonicalLang, posterRegion, isLandscape, renderAbort, queryBackdrop } = ctx
@@ -40,25 +40,47 @@ export async function resolveLandscapeBackdropFallback(ctx: Ctx, neutralSample: 
         : await getImages(mediaType, tmdbId, [...languages].join(","), fbApiKey, renderAbort.signal, POSTER_TMDB_TIMEOUT_MS).catch(() => null)
       const backdrop = selectLandscapeBackdrop(fbImages?.backdrops ?? [], ctx.titleLang, originalLang, preferPrinted)
       artwork.autoBackdropPath = backdrop?.file_path ?? fbDetails?.backdrop_path ?? null
-      if (artwork.autoBackdropPath && !backdrop?.iso_639_1 && mapping && !ctx.queryPoster
-        && !mapping.customBackdropUrl && !artwork.logoPath && !artwork.textLogo) {
-        const wordmark = resolveAutoWordmark({
-          enabled: ctx.autoWordmarkEnabled,
-          title: mapping.title,
-          hasImageLogo: false,
-          hasTypedText: false,
-          logoDisabled: effectiveMappingForShape(mapping, "landscape")?.logoDisabled ?? false,
-          baseIsTextless: true,
-        })
-        if (wordmark) {
-          artwork.textLogo = wordmark
-          artwork.textLogoAuto = true
-        }
-      }
+      artwork.autoBackdropHasPrintedTitle = !!backdrop?.iso_639_1
     } catch {
       artwork.autoBackdropPath = null
     }
   }
+}
+
+/** Use the language of the actual backdrop before composing a landscape title. */
+export async function resolveLandscapeTitleBase(ctx: Ctx, artwork: PosterArtwork): Promise<boolean> {
+  const { queryBackdrop, mapping, hardenedParams, mediaType, tmdbId, canonicalLang, posterRegion, titleLang } = ctx
+  const path = artwork.backdropPath
+  if (!path || isCustomPosterUrl(path) || resolveEffectiveCustomUrl({
+    queryCustomUrl: null,
+    hasQueryPoster: !!queryBackdrop,
+    mappingCustomUrl: mapping?.customBackdropUrl ?? null,
+    isPreview: hardenedParams.get("preview") === "1",
+  })) return false
+
+  let printed = path === mapping?.backdropPath
+    ? !!mapping.backdropLanguage
+    : path === artwork.autoBackdropPath && artwork.autoBackdropHasPrintedTitle
+  const needsTitle = !!(artwork.logoPath || artwork.textLogo)
+    || (ctx.autoWordmarkEnabled && (!!mapping && !ctx.queryPoster || hardenedParams.get("lauto") === "1"))
+  if (queryBackdrop && path !== mapping?.backdropPath && path !== artwork.autoBackdropPath && needsTitle) {
+    const lang = canonicalLang || posterRegion.lang2
+    const cached = getTMDBSessionCache(mediaType, tmdbId, lang)
+    const existing = cached?.images?.backdrops?.find((image) => image.file_path === path)
+    const originalLang = cached?.details?.original_language ?? mapping?.rotationOriginalLanguage
+    const languages = new Set(posterImageLanguages(lang, titleLang).split(","))
+    if (originalLang) languages.add(originalLang)
+    const candidate = existing ?? (await getImages(mediaType, tmdbId, [...languages].join(","), ctx.effTmdbKey, ctx.renderAbort.signal, POSTER_TMDB_TIMEOUT_MS)
+      .catch(() => null))?.backdrops?.find((image) => image.file_path === path)
+    printed = !!candidate?.iso_639_1
+  }
+  if (printed) {
+    artwork.logoPath = null
+    artwork.logoPathBuffer = null
+    artwork.textLogo = null
+    artwork.textLogoAuto = false
+  }
+  return !printed
 }
 
 // Due funzioni separate di proposito: `deadlineFired` va letto DOPO gli await

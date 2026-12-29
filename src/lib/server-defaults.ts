@@ -664,6 +664,7 @@ function defaultsFromEnv(): ServerDefaults {
   const preRel = envBool("PRE_RELEASE")
   const autoRotate = envBool("AUTO_ROTATE_CLEAN")
   const disableClean = envBool("DISABLE_CLEAN_POSTERS")
+  const disableCleanBackdrops = envBool("DISABLE_CLEAN_BACKDROPS")
   const logoFit = envBool("LOGO_FIT_ENABLED")
   if (bG !== undefined) d.globalBadges = bG
   if (bR !== undefined) d.rankingBadges = bR
@@ -700,6 +701,7 @@ function defaultsFromEnv(): ServerDefaults {
   if (preRel !== undefined) d.preRelease = preRel
   if (autoRotate !== undefined) d.autoRotateClean = autoRotate
   if (disableClean !== undefined) d.disableCleanPosters = disableClean
+  if (disableCleanBackdrops !== undefined) d.disableCleanBackdrops = disableCleanBackdrops
   if (logoFit !== undefined) d.defaultLogoFitEnabled = logoFit
   const bs = getEnv("BADGE_STYLE")?.trim()
   const rbs = getEnv("RANKING_BADGE_STYLE")?.trim()

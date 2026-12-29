@@ -64,7 +64,7 @@ import { resolvePosterCacheIdentity } from "./cache-key"
 import { rankTrendFromPin } from "@/lib/rank-trend-label"
 import { finalizePosterRender } from "./finalize"
 import { resolveRenderDisplay } from "./display-state"
-import { rescuePosterFromBackdrop, resolveLandscapeBackdropFallback } from "./backdrop-fallback"
+import { rescuePosterFromBackdrop, resolveLandscapeBackdropFallback, resolveLandscapeTitleBase } from "./backdrop-fallback"
 import { awaitRatings } from "./ratings-wait"
 import { resolveBadgePolarity } from "./polarity"
 import { applyGenreAndDemoDates, applyNetworkOverrides } from "./title-overrides"
@@ -378,6 +378,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<RouteP
     logoFallbackReason: null,
     backdropPath: null,
     autoBackdropPath: null,
+    autoBackdropHasPrintedTitle: false,
     backdropScale: 100,
     backdropOffsetX: 0,
     backdropOffsetY: 0,
@@ -521,16 +522,18 @@ export async function GET(req: NextRequest, { params }: { params: Promise<RouteP
     // funzione del render Stremio, così il save non eredita un wordmark
     // automatico. Logo immagine, testo digitato e base in lingua/custom
     // spengono il flag (una sola sorgente logo, stessa precedenza del render).
-    if (queryPoster && !artwork.textLogo && hardenedParams.get("lauto") === "1") {
+    const landscapeBaseTextless = isLandscape && !neutralSample && await resolveLandscapeTitleBase(sourceCtx, artwork)
+    const mappedLandscape = isLandscape && !neutralSample && !queryPoster ? mapping : null
+    if (!artwork.textLogo && (mappedLandscape || (queryPoster && hardenedParams.get("lauto") === "1"))) {
       const queryBaseTextless = isLandscape
-        ? !!artwork.backdropPath && !isCustomPosterUrl(artwork.backdropPath)
+        ? landscapeBaseTextless
         : !!artwork.posterPath && !isCustomPosterUrl(artwork.posterPath)
       const auto = resolveAutoWordmark({
         enabled: autoWordmarkEnabled,
-        title: hardenedParams.get("title"),
+        title: mappedLandscape?.title ?? hardenedParams.get("title"),
         hasImageLogo: !!artwork.logoPath,
         hasTypedText: false,
-        logoDisabled: false,
+        logoDisabled: !!mappedLandscape && earlyEffMapping?.logoDisabled === true,
         baseIsTextless: queryBaseTextless,
       })
       if (auto) {
