@@ -6,7 +6,6 @@ vi.mock("sonner", () => ({ toast: { info: toastInfo, warning: vi.fn(), success: 
 
 import {
   isProfilelessOnMultiUser,
-  notifyProfilelessOnce,
   resetGuestGuardForTests,
   shouldSkipServerSync,
 } from "@/lib/guest-guard"
@@ -110,24 +109,13 @@ describe("profileless editor on a multi-user instance", () => {
     expect(await isProfilelessOnMultiUser()).toBe(false)
   })
 
-  it("the notice is shown once per page load", async () => {
-    notifyProfilelessOnce()
-    notifyProfilelessOnce()
-    await flush()
-    expect(toastInfo).toHaveBeenCalledTimes(1)
-    expect(toastInfo).toHaveBeenCalledWith(
-      "ui.noProfileTitle",
-      expect.objectContaining({ description: "ui.noProfileLocalOnly" }),
-    )
-  })
-
-  it("saveDefaults: no PUT from the multi-user root editor, notice instead of a failure", async () => {
+  it("saveDefaults: no PUT from the multi-user root editor, silent instead of a failure", async () => {
     const calls = mockServer({ multiUser: true })
     const synced = await saveDefaults({} as PosterEditorCtx)
     await flush()
     expect(synced).toBe(true)
     expect(calls.some((c) => c.url.includes("/api/defaults") && c.method === "PUT")).toBe(false)
-    expect(toastInfo).toHaveBeenCalledTimes(1)
+    expect(toastInfo).not.toHaveBeenCalled()
   })
 
   it("saveDefaults: single-user root editor still PUTs", async () => {

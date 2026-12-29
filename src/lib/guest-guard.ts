@@ -1,9 +1,7 @@
 "use client"
 
-import { toastTimer } from "./poster-save/toast-position"
 import { currentPathUuid, getStoredUserPassword, getStoredUserToken, isUserUnlocked } from "./user-token"
 import { hasAdminToken } from "./admin-token"
-import { t } from "./i18n"
 
 // Guard ospite: impedisce che un visitatore da link altrui sovrascriva
 // silenziosamente i default server (es. cambio lingua → cambio regione →
@@ -262,8 +260,8 @@ async function checkOwnerPassword(uuid: string, password: string): Promise<boole
  * True on a multi-user instance when the editor is not inside a user space
  * (no /u/<uuid>) and the visitor has no admin token or PIN session: the
  * instance-wide defaults it would write are admin-only, so a server sync can
- * only fail. Callers keep the change local and use notifyProfilelessOnce()
- * instead of the "sync rejected" warning. Status errors fail open (false),
+ * only fail. Callers keep the change local silently,
+ * without the "sync rejected" warning. Status errors fail open (false),
  * leaving the previous behaviour.
  */
 export async function isProfilelessOnMultiUser(): Promise<boolean> {
@@ -286,22 +284,8 @@ export async function isProfilelessOnMultiUser(): Promise<boolean> {
   return admin.hasAdminToken === true
 }
 
-let profilelessNoticeShown = false
-
-/** One info toast per page load: changes stay in this browser until a profile exists. */
-export function notifyProfilelessOnce(): void {
-  if (profilelessNoticeShown) return
-  profilelessNoticeShown = true
-  void import("sonner").then(({ toast }) => toast.info(t("ui.noProfileTitle"), {
-      description: t("ui.noProfileLocalOnly"),
-      ...toastTimer(6000),
-    }),
-  )
-}
-
 /** Solo per i test: azzera le memo. */
 export function resetGuestGuardForTests(): void {
-  profilelessNoticeShown = false
   foreignCache = null
   adminCache = null
   serverStatusCache = null

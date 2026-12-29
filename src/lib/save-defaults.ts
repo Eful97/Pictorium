@@ -1,7 +1,7 @@
 import type { PosterEditorCtx } from "@/lib/contexts/PosterEditorContext"
 import { PRE_EFFECTS_ALL, canonicalPreEffects } from "./pre-effects"
 import { userFetch } from "@/lib/http"
-import { isProfilelessOnMultiUser, notifyProfilelessOnce, shouldSkipServerSync } from "@/lib/guest-guard"
+import { isProfilelessOnMultiUser, shouldSkipServerSync } from "@/lib/guest-guard"
 import { defaultsStorageKey, rememberSavedDefaults } from "@/lib/useDefaults"
 import { pickSavedUiLang, uiLangSyncKey } from "@/lib/regions"
 import { currentPathUuid } from "@/lib/user-token"
@@ -238,9 +238,8 @@ export async function saveDefaults(ed: PosterEditorCtx): Promise<boolean> {
   }
   safeSetItem(defaultsStorageKey(), JSON.stringify(d))
   // Multi-user root editor without an admin session: the PUT can only 401.
-  // Keep it local and explain once; true = nothing for the caller to warn about.
+  // Keep it local; true = nothing for the caller to warn about.
   if (await isProfilelessOnMultiUser()) {
-    notifyProfilelessOnce()
     return true
   }
   // userFetch: su path /u/<uuid> il PUT va nel namespace (token da storage).

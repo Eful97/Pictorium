@@ -4,7 +4,6 @@ const userFetch = vi.hoisted(() => vi.fn(async (_url: string, _init?: { body?: s
 vi.mock("@/lib/http", () => ({ userFetch }))
 vi.mock("@/lib/guest-guard", () => ({
   isProfilelessOnMultiUser: vi.fn(async () => false),
-  notifyProfilelessOnce: vi.fn(),
 }))
 
 import { saveDefaults } from "@/lib/save-defaults"

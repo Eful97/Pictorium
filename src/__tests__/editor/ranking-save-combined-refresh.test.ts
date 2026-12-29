@@ -5,7 +5,6 @@ import { act, renderHook, waitFor } from "@testing-library/react"
 vi.mock("@/lib/http", () => ({ userFetch: vi.fn(), http: vi.fn() }))
 vi.mock("@/lib/guest-guard", () => ({
   isProfilelessOnMultiUser: vi.fn().mockResolvedValue(false),
-  notifyProfilelessOnce: vi.fn(),
   shouldSkipServerSync: vi.fn().mockResolvedValue(false),
 }))
 const mockToast = Object.assign(vi.fn(), {
