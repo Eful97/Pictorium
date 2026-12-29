@@ -238,3 +238,37 @@ export async function fetchCinemetaRating(
   if (viaCinemeta !== null) return viaCinemeta
   return fetchTraktImdbTitleRating(imdbId, mediaType, signal)
 }
+
+/**
+ * TMDB id che Cinemeta associa a un IMDb id. Fail-open: null se sconosciuto,
+ * lento o giù.
+ */
+export async function fetchCinemetaTmdbId(
+  imdbId: string,
+  type: "movie" | "series",
+  signal?: AbortSignal,
+): Promise<number | null> {
+  const cacheKey = `cinemeta:tmdbid:${type}:${imdbId}`
+  const cached = cacheGet<number>(cacheKey)
+  if (typeof cached === "number") return cached || null
+  if (cinemetaBreaker.isOpen() || signal?.aborted) return null
+  try {
+    const res = await timedFetch(`${CINEMETA_BASE}/meta/${type}/${encodeURIComponent(imdbId)}.json`, {
+      headers: { Accept: "application/json" },
+      signal: combineAbortSignals(signal, CINEMETA_TIMEOUT_MS),
+    })
+    if (!res.ok) {
+      if (res.status === 429 || res.status >= 500) cinemetaBreaker.recordFailure(parseRetryAfterMs((n) => res.headers.get(n)))
+      return null
+    }
+    cinemetaBreaker.recordSuccess()
+    const data = (await res.json()) as { meta?: { moviedb_id?: unknown } } | null
+    const tmdbId = Number(data?.meta?.moviedb_id) || 0
+    cacheSet(cacheKey, tmdbId, ["cinemeta"], 24 * 60 * 60 * 1000)
+    return tmdbId || null
+  } catch (e) {
+    if (!signal?.aborted) cinemetaBreaker.recordFailure()
+    log.warn("Cinemeta id lookup failed", { error: e instanceof Error ? e.message : String(e) })
+    return null
+  }
+}

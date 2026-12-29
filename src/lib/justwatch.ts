@@ -7,6 +7,7 @@ import { createCircuitBreaker } from "@/lib/circuit-breaker"
 import { GLOBAL_REGION_CODE } from "./regions"
 import type { VideoFormat } from "./av-specs"
 import { cacheGetSharedUpstream, cacheSetSharedUpstream } from "./cache"
+import { fixCrossedIds } from "./jw-crossed-ids"
 
 // Sovrascrivibile via env: nei test E2E punta al mock server locale.
 const JW_API = process.env.JUSTWATCH_API_URL || "https://apis.justwatch.com/graphql"
@@ -652,7 +653,7 @@ export async function getJWRankings(
 
   recordCircuitSuccess()
 
-  const edges = (json?.data?.streamingCharts?.edges ?? []) as JWLooseEdge[]
+  const edges = await fixCrossedIds((json?.data?.streamingCharts?.edges ?? []) as JWLooseEdge[], objectType, signal)
   const seenTmdb = new Set<number>()
   const result: JWRankEntry[] = []
   // La classifica rispecchia la fonte: i titoli annunciati ma non ancora usciti
@@ -919,7 +920,7 @@ export async function getJWTitles(opts: JWTitleOptions): Promise<JWRankEntry[]> 
 
   recordCircuitSuccess()
 
-  const edges = (json?.data?.popularTitles?.edges ?? []) as JWLooseEdge[]
+  const edges = await fixCrossedIds((json?.data?.popularTitles?.edges ?? []) as JWLooseEdge[], objectType, signal)
   const seenTmdb = new Set<number>()
   const result: JWRankEntry[] = []
   const today = new Date().toISOString().slice(0, 10)
