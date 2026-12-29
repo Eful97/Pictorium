@@ -272,7 +272,8 @@ describe("GET /api/poster admission gates", () => {
     )
     const res = await GET(req, { params: Promise.resolve({ type: "movie", id: "44" }) })
     expect(res.status).toBe(200)
-    expect(res.headers.get("cache-control") ?? "").not.toContain("no-store")
+    // The downgraded response is still a diagnostic and must stay private.
+    expect(res.headers.get("cache-control")).toBe("private, no-store")
     const body = (await res.json()) as Record<string, unknown>
     expect("badges" in body).toBe(false)
   })

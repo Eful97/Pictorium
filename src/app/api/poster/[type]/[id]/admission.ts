@@ -5,7 +5,7 @@ import { getAll, getImdbAlias, type ImdbAlias } from "@/lib/store"
 import { isPosterMapping } from "@/lib/types"
 import { checkUserAuth, getScopedUserId, lookupUserPresence, userRateLimitKey } from "@/lib/user-auth"
 import { verifySessionFromRequestSync } from "@/lib/pin-auth"
-import { checkAdminToken } from "@/lib/auth"
+import { checkAdminToken, requireAdminToken } from "@/lib/auth"
 import { touchUserActivity } from "@/lib/user-activity"
 import { rateLimit, rateLimitKey, rateLimitResponse } from "@/lib/rate-limit"
 import { isPresetsPosterMode, isPreviewAuthRequired, isPreviewDowngraded, isPublicPosterInstance } from "@/lib/poster-params-hardening"
@@ -37,6 +37,7 @@ export interface PosterAdmission {
   readonly isPreview: boolean
   /** Sessione sbloccata (cookie PIN/admin, admin token, credenziale dello spazio). */
   readonly previewUnlocked: boolean
+  readonly hasVerifiedSession: boolean
   readonly effTmdbKey: string | undefined
   readonly effMdblistKey: string | undefined
   readonly effTvdbKey: string | undefined
@@ -71,14 +72,14 @@ async function findMappingByImdb(imdbId: string, userId?: string | null) {
  * preview live (campioni demo + geometria per il drag). Un `?u=` nudo resta
  * declassato: nessuna credenziale, nessuna prova (contratto F4 invariato).
  */
-async function hasUnlockedPreviewSession(req: NextRequest, scopedUser: string | null): Promise<boolean> {
+async function getPreviewSession(req: NextRequest, scopedUser: string | null): Promise<"verified" | "development" | null> {
   try {
-    if (verifySessionFromRequestSync(req)) return true
-    if (await checkAdminToken(req)) return true
-    if (scopedUser && (await checkUserAuth(req, scopedUser))) return true
-    return false
+    if (verifySessionFromRequestSync(req) || await requireAdminToken(req)) return "verified"
+    if (scopedUser && await checkUserAuth(req, scopedUser)) return "verified"
+    if (process.env.NODE_ENV === "development" && await checkAdminToken(req)) return "development"
+    return null
   } catch {
-    return false
+    return null
   }
 }
 
@@ -162,10 +163,11 @@ export async function admitPosterRequest(
   // Chiavi effettive (slice 2, una sola lettura namespace): esplicite della
   // richiesta > namespace utente > env d'istanza. Con `scopedUser` null sono
   // identiche a oggi (byte-identico).
-  const [previewUnlocked, effKeys] = await Promise.all([
-    hasUnlockedPreviewSession(req, scopedUser),
+  const [previewSession, effKeys] = await Promise.all([
+    getPreviewSession(req, scopedUser),
     resolveUserApiKeys(req, scopedUser),
   ])
+  const previewUnlocked = previewSession !== null
   let isPreview = rawPreview
   if (
     rawPreview &&
@@ -302,6 +304,7 @@ export async function admitPosterRequest(
     rawPreview,
     isPreview,
     previewUnlocked,
+    hasVerifiedSession: previewSession === "verified",
     effTmdbKey,
     effMdblistKey,
     effTvdbKey,

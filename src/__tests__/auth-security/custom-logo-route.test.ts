@@ -12,6 +12,7 @@ import { fetchAggregatedRating } from "@/lib/ratings"
 import { renderMultiRatings } from "@/lib/multi-rating-renderer"
 import { __resetCustomImageStateForTests } from "@/lib/custom-poster-base"
 import { resetSafeFetchForTests } from "@/lib/safe-remote-fetch"
+import { createUser } from "@/lib/user-auth"
 import { fetch as undiciFetch } from "undici"
 
 vi.mock("@/lib/custom-rating", async (importOriginal) => ({
@@ -160,6 +161,77 @@ async function countChangedPixels(a: Buffer, b: Buffer): Promise<{ changed: numb
 }
 
 describe("GET /api/poster custom logo path", () => {
+  it("only exposes saved external artwork sources to an authenticated diagnostic request", async () => {
+    const images = {
+      poster: "https://i.imgur.com/custom-poster.png?token=fixture",
+      logo: "https://i.imgur.com/custom-logo.png?token=fixture",
+      backdrop: "https://i.imgur.com/custom-backdrop.png?token=fixture",
+    }
+    mockedGetById.mockResolvedValue({
+      tmdbId: 42, mediaType: "movie", title: "Saved",
+      posterPath: images.poster, customPosterUrl: images.poster, logoPath: images.logo, backdropPath: images.backdrop,
+      originalPosterPath: null, language: "it", showBadges: false, rankingBadges: false,
+      updatedAt: "2026-07-16T10:16:00.000Z",
+    })
+    const image = await imageBuffer("#123456", 500, 750)
+    mockUndiciFetch.mockImplementation(async () => imageResponse(image, "image/png"))
+    const url = "http://localhost:3000/api/poster/movie/42?debug=1&preview=1"
+    const context = () => ({ params: Promise.resolve({ type: "movie", id: "42" }) })
+
+    const anonymous = await GET(new NextRequest(url), context())
+    expect(anonymous.status).toBe(200)
+    expect((await anonymous.json()).images).toEqual({ poster: null, logo: null, backdrop: null })
+    expect(anonymous.headers.get("cache-control")).toContain("no-store")
+
+    const admin = await GET(adminReq(url), context())
+    expect(admin.status).toBe(200)
+    expect((await admin.json()).images).toEqual(images)
+    expect(admin.headers.get("cache-control")).toContain("no-store")
+  })
+
+  it("shows only the personal-space mapping sources to the space owner", async () => {
+    vi.stubEnv("PICTORIUM_MULTI_USER", "1")
+    try {
+      const { uuid, secret } = await createUser()
+      const store = await vi.importActual<typeof import("@/lib/store")>("@/lib/store")
+      const sources = (scope: "personal" | "global") => ({
+        poster: `https://i.imgur.com/${scope}-poster.png?token=fixture`,
+        logo: `https://i.imgur.com/${scope}-logo.png?token=fixture`,
+        backdrop: `https://i.imgur.com/${scope}-backdrop.png?token=fixture`,
+      })
+      const mapping = (images: ReturnType<typeof sources>) => ({
+        tmdbId: 42, mediaType: "movie" as const, title: "Saved",
+        posterPath: images.poster, customPosterUrl: images.poster, logoPath: images.logo, backdropPath: images.backdrop,
+        originalPosterPath: null, language: "it", showBadges: false, rankingBadges: false,
+        updatedAt: "2026-07-16T10:16:00.000Z",
+      })
+      const globalSources = sources("global")
+      const personalSources = sources("personal")
+      await store.upsert(mapping(globalSources))
+      await store.upsert(mapping(personalSources), uuid)
+      const image = await imageBuffer("#123456", 500, 750)
+      mockUndiciFetch.mockImplementation(async () => imageResponse(image, "image/png"))
+      const url = "http://localhost:3000/api/poster/movie/42?debug=1"
+      const context = () => ({ params: Promise.resolve({ type: "movie", id: "42" }) })
+
+      mockedGetById.mockImplementationOnce(store.getById)
+      const global = await GET(adminReq(url), context())
+      expect(global.status).toBe(200)
+      expect((await global.json()).images).toEqual(globalSources)
+
+      mockedGetById.mockImplementationOnce(store.getById)
+      const owner = await GET(new NextRequest(`${url}&u=${uuid}`, {
+        headers: { "x-user-token": secret },
+      }), context())
+      expect(owner.status).toBe(200)
+      const body = await owner.text()
+      expect(JSON.parse(body).images).toEqual(personalSources)
+      for (const source of Object.values(globalSources)) expect(body).not.toContain(source)
+    } finally {
+      vi.unstubAllEnvs()
+    }
+  })
+
   beforeEach(() => {
     __resetImageBytesForTest()
     __resetCustomImageStateForTests()

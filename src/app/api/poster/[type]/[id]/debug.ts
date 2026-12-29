@@ -33,6 +33,7 @@ export interface PosterDebugInput {
   readonly hardenedParams: URLSearchParams
   // Sorgenti e configurazione risolte
   readonly artwork: PosterArtwork
+  readonly canSeeSourceUrls: boolean
   readonly titleMeta: PosterTitleMeta
   readonly renderConfig: PosterRenderConfig
   // Esiti del fetch in parallelo
@@ -72,7 +73,7 @@ export interface PosterDebugInput {
 export function buildPosterDebugJson(input: PosterDebugInput): Record<string, unknown> {
   const {
     tmdbId, mediaType, mapping, posterRegion, locale, t, dateFormat, isLandscape,
-    hardenedParams, artwork, titleMeta, rankingResult, animeRankResult, wikidataResult,
+    hardenedParams, artwork, canSeeSourceUrls, titleMeta, rankingResult, animeRankResult, wikidataResult,
     tmdbKeywords, imdbTop250, aggregated, liveQualityResult, preJw,
     preDigital, preReleaseDetected, preInTheaters, finalRank, finalQuality, qLabel, ageLabel, ageEphemeral,
     applyPreRelease, accentOverride, topLight, bottomLight, bottomActive, useSeparate,
@@ -116,6 +117,10 @@ export function buildPosterDebugJson(input: PosterDebugInput): Record<string, un
     disabledContentTags: disabledContentTags ?? null,
   }
   const badgeComputed = computeTopBadge(badgeInput, t, locale, sashOrder, dateFormat)
+  // Keep relative artwork references useful for public diagnostics. A saved
+  // remote URL can carry a credential anywhere in its path or query.
+  const imageReference = (value: string | null) =>
+    canSeeSourceUrls || (value && /^\/[a-z0-9._-]+(?:\/[a-z0-9._-]+)*$/i.test(value)) ? value : null
   log.info("Debug mode", { mediaType, tmdbId, imdbId: titleMeta.imdbId, imdbTop250: !!imdbTop250, badge: badgeComputed.badge?.label ?? "null", vote: titleMeta.voteAverage, genre: titleMeta.genreName, quality: finalQuality })
   return {
     meta: {
@@ -130,9 +135,9 @@ export function buildPosterDebugJson(input: PosterDebugInput): Record<string, un
       mappingId: mapping ? `${mediaType}:${tmdbId}` : null,
     },
     images: {
-      poster: artwork.posterPath,
-      logo: artwork.logoPath,
-      backdrop: artwork.backdropPath,
+      poster: imageReference(artwork.posterPath),
+      logo: imageReference(artwork.logoPath),
+      backdrop: imageReference(artwork.backdropPath),
     },
     logoSelection: {
       requestedLang: artwork.posterRequestedLang,
