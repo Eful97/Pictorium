@@ -52,6 +52,7 @@ export const CHANGELOG: ChangelogRelease[] = [
       { type: "fix", text: "The Color and Premium quality style thumbnails in Settings no longer show up empty" },
       { type: "fix", text: "Preset thumbnails no longer flash the sample title or go blank while they load" },
       { type: "fix", text: "App icons no longer show black corners, and the Pictorium name has rounder corners and the same colors on dark and light backgrounds" },
+      { type: "fix", text: "Titles with no translation in your language now show in English instead of an alphabet such as Arabic or Japanese" },
     ],
   },
   {
