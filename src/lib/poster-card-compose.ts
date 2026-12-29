@@ -1,3 +1,4 @@
+import { resizeBadgePng } from "./badge-redraw"
 import type { BadgeStyle, BadgeFont, RankingBadgeStyle } from "./badge-styles"
 import { frameMaxUpscale, frameToPx } from "./badge-frame"
 import type { BlurOverlay } from "./blur"
@@ -315,7 +316,7 @@ export async function composeCardLayer({
           }
           if (curW !== stackFitted.w || curH !== stackFitted.h) {
             displaced.add("separate")
-            const png = await sharp(stackFitted.png).resize(curW, curH).toBuffer()
+            const png = await resizeBadgePng(stackFitted.png, curW, curH)
             stackFitted = { ...stackFitted, png, w: curW, h: curH }
           }
         }

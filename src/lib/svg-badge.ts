@@ -1,3 +1,5 @@
+import sharp from "sharp"
+import { registerRedraw, type Redraw } from "./badge-redraw"
 import { fontFilesFor } from "./fonts"
 import type { PreStyle } from "./pre-effects"
 import type { FontSubset } from "./fonts"
@@ -156,6 +158,14 @@ export function __resetSvgCache(): void {
   svgCacheBytes = 0
 }
 
+function svgRedraw(svg: string): Redraw {
+  return async (w, h) => {
+    const drawn = await renderSVG(svg, w)
+    // L'altezza di resvg può differire di un pixel dall'arrotondamento richiesto.
+    return (await sharp(drawn).metadata()).height === h ? drawn : sharp(drawn).resize(w, h, { fit: "fill" }).toBuffer()
+  }
+}
+
 /**
  * PNG di un SVG, con LRU limitata in byte. Richieste identiche simultanee
  * condividono un solo raster. Il Buffer è condiviso: mai modificarlo sul posto.
@@ -172,6 +182,7 @@ export function renderSVG(svgStr: string, w: number): Promise<Buffer> {
   svgCache.set(key, entry)
   entry.png.then(
     (png) => {
+      registerRedraw(png, w, svgRedraw(svgStr))
       if (svgCache.get(key) !== entry) return
       entry.bytes = png.byteLength + key.length * 2
       svgCacheBytes += entry.bytes

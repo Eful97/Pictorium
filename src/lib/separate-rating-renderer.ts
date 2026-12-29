@@ -1,3 +1,4 @@
+import { resizeBadgePng } from "./badge-redraw"
 import fs from "node:fs"
 import path from "node:path"
 import sharp from "sharp"
@@ -207,7 +208,7 @@ async function buildSeparateRatingLogo(
       .toBuffer({ resolveWithObject: true })
     const w = Math.max(1, Math.round(info.width / 2))
     const h = Math.max(1, Math.round(info.height / 2))
-    const png = await sharp(data).resize(w, h).toBuffer()
+    const png = await resizeBadgePng(data, w, h)
     return { png, w, h }
   } catch {
     return null
@@ -790,7 +791,7 @@ export async function renderSeparateRatingStack(
             )
           : null
         const png = pillPng
-          ? (slotBox.w === colW && slotBox.h === cellH ? pillPng : await sharp(pillPng).resize(slotBox.w, slotBox.h).toBuffer())
+          ? (slotBox.w === colW && slotBox.h === cellH ? pillPng : await resizeBadgePng(pillPng, slotBox.w, slotBox.h))
           : undefined
         stackItems.push({ id: row.id, slot: index + 1, top: slotBox.top, left: slotBox.left, w: slotBox.w, h: slotBox.h, ...(png ? { png } : {}) })
       }
@@ -834,7 +835,7 @@ export async function renderSeparateRatingStack(
       const png = pillPng
         ? (slotBox.w === canvasW && slotBox.h === row.pillH
             ? pillPng
-            : await sharp(pillPng).resize(slotBox.w, slotBox.h).toBuffer())
+            : await resizeBadgePng(pillPng, slotBox.w, slotBox.h))
         : undefined
       stackItems.push({
         id: row.id,
@@ -1262,7 +1263,7 @@ export async function renderSeparateRatingsBottom(
       )
       // The detached bitmap is returned at the box it will be composited in
       // (the SLOT box): the caller only adds the identity scale on top.
-      itemPng = cell.boxW === cell.w && cell.boxH === cell.h ? raw : await sharp(raw).resize(cell.w, cell.h).toBuffer()
+      itemPng = cell.boxW === cell.w && cell.boxH === cell.h ? raw : await resizeBadgePng(raw, cell.w, cell.h)
     }
     cellItems.push({
       id: cell.id,
@@ -1287,7 +1288,7 @@ export async function renderSeparateRatingsBottom(
     h: Math.max(1, Math.round(ghost.h * fitScale)),
   }))
   if (fitScale === 1) return { png, w: natW, h: natH, items: cellItems, slotGhosts }
-  const shrunk = await sharp(png).resize(outW, outH).toBuffer()
+  const shrunk = await resizeBadgePng(png, outW, outH)
   return { png: shrunk, w: outW, h: outH, items: cellItems, slotGhosts }
 }
 
@@ -1357,7 +1358,7 @@ async function editorialStack(body: string, w: number, h: number, fit: number): 
   if (fit >= 1) return { png, w, h, items: [], slotGhosts: [] }
   const outW = Math.max(1, Math.round(w * fit))
   const outH = Math.max(1, Math.round(h * fit))
-  return { png: await sharp(png).resize(outW, outH).toBuffer(), w: outW, h: outH, items: [], slotGhosts: [] }
+  return { png: await resizeBadgePng(png, outW, outH), w: outW, h: outH, items: [], slotGhosts: [] }
 }
 
 /** Numeri grandi senza contenitore, logo sopra, filetti tra una fonte e l'altra. */
@@ -1762,6 +1763,6 @@ export async function renderSeparateRatingsNotch(
   if (fitScale === 1) return { png, w: renderW, h: renderH, body }
   const outW = Math.max(1, Math.round(renderW * fitScale))
   const outH = Math.max(1, Math.round(renderH * fitScale))
-  return { png: await sharp(png).resize(outW, outH).toBuffer(), w: outW, h: outH, body }
+  return { png: await resizeBadgePng(png, outW, outH), w: outW, h: outH, body }
 }
 

@@ -1,3 +1,5 @@
+import { registerRedraw } from "./badge-redraw"
+import sharp from "sharp"
 import { renderWatchProviderRow } from "@/lib/watch-providers-render"
 import { renderFirstMatchingNetworkLogoBadge, renderFirstMatchingNetworkRawBadge, renderFirstMatchingNetworkLogoBadgeHybrid, renderFirstMatchingNetworkRawBadgeHybrid, renderNetworkIcon, type NetworkCandidate } from "./network-svgs"
 import { DEMO_SAMPLE_NETWORK } from "./demo-samples"
@@ -32,7 +34,20 @@ type NetworkLogoArgs = {
 
 // Estratto da poster-service.ts (righe 809-881): logo network / riga watch providers.
 // Ordine interno invariato: watchRowPromise non attesa, Promise.all(pill, raw), fallback demo, poi await watchRowPromise.
-export async function resolveNetworkLogo({
+/** Il marchio nasce da un'immagine: per ingrandirlo si rifà la resa con `badgePw` più grande. */
+export async function resolveNetworkLogo(args: NetworkLogoArgs) {
+  const result = await resolveNetworkLogoAt(args)
+  const raw = result.networkRawResult
+  if (raw) {
+    registerRedraw(raw.png, raw.w, async (w, h) => {
+      const big = (await resolveNetworkLogoAt({ ...args, badgePw: Math.round(args.badgePw * w / raw.w) })).networkRawResult
+      return sharp((big ?? raw).png).resize(w, h, { fit: "fill" }).toBuffer()
+    })
+  }
+  return result
+}
+
+async function resolveNetworkLogoAt({
   networkLogo, qNetLogo, sd, mapping, tmdbNetworks, productionCompanies, tmdbNetworksDetailed,
   productionCompaniesDetailed, tmdbStudios, wikidataResult, isNetStudio, studioBadge, watchProviders, badgePw,
   topLight, disabledNetworks, input, CW, CH, shape, networkLogoStyle,

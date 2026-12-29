@@ -34,6 +34,7 @@ export const CHANGELOG: ChangelogRelease[] = [
     date: "2026-12-29",
     title: "Release 2.1.0",
     items: [
+      { type: "fix", text: "Badges and network logos stay sharp when you make them bigger" },
       { type: "feature", text: "Recognize the source of each poster and title logo with a compact icon in the editor" },
       { type: "feature", text: "Browse clean and localized landscape artwork and set original TMDB images per format. Existing preferences apply to vertical posters only" },
       { type: "feature", text: "The home status bar has easier-to-read credits and a softer finish" },

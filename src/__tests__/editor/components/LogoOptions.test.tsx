@@ -43,7 +43,7 @@ describe("LogoOptions", () => {
 
   it("shows selected state when a logo is selected", () => {
     renderWithCtx(<LogoOptions logos={mockLogos} selectedLogo={mockLogos[0]} lang="it" selectLogo={() => {}} removeLogo={() => {}} />)
-    expect(screen.getByTitle("ui.logoSelected")).toHaveClass("poster-tile-active")
+    expect(screen.getByTitle("TMDB · ui.logoSelected")).toHaveClass("poster-tile-active")
   })
 
   it("the without-title switch calls removeLogo", async () => {
