@@ -53,6 +53,9 @@ const TITLES = [
   ["tv", 71912, "The Witcher"],
   ["movie", 76600, "Avatar: The Way of Water"],
   ["movie", 284054, "Black Panther"],
+  // Titoli delle scene stagionali.
+  ["movie", 14836, "Coraline"],
+  ["movie", 771, "Home Alone"],
 ]
 
 // Titoli resi con un layout a tutto poster invece che con uno stile badge.
@@ -60,16 +63,20 @@ const TITLES = [
 const SCENES = {
   693134: "manifesto", 299534: "player", 94997: "trittico", 119051: "museo", 414906: "arco", 545611: "pellicola",
   361743: "francobollo", 346698: "vinile", 126308: "strappo", 324857: "player", 76341: "trittico", 70523: "pellicola",
-  76479: "strappo", 438631: "vinile",
+  76479: "strappo", 438631: "vinile", 94605: "manifesto-light", 136315: "fresh",
 }
+/** Scene stagionali: sostituiscono il layout. */
+const THEMES = { 14836: "halloween", 771: "christmas" }
 const ONLY_SCENES = process.argv[3] === "scenes"
 
 // Varietà di stili mostrata nel wall: ogni stile badge (genere, ranking) e ogni
 // look qualità/età compare almeno una volta (ciclica sui titoli). Aggiungi qui i
 // nuovi stili quando nascono.
-const GENRE_STYLES = ["vetro", "bordo", "bar", "shadow", "costola", "colored", "pill", "notch-vetro", "tinta", "notch-crema", "sfumato", "editoriale", "notch-inchiostro", "split", "notch-sfumato", "credits", "minimal", "ink"]
-const RANK_STYLES = ["netflix", "netflix-color", "colored", "vetro", "notch-inchiostro", "costola", "notch-sfumato", "number", "corner", "pill", "split", "tinta", "sfumato", "editoriale", "notch-vetro", "notch-crema", "credits", "bordo"]
-const QUALITY_STYLES = ["standard", "mono", "color", "knockout", "premium", "nova", "gradient", "outline", "strip", "naked", "editoriale", "artwork", "cinema", "notch-crema", "notch-vetro", "notch-inchiostro", "notch-sfumato"]
+const GENRE_STYLES = ["gigante", "misura", "soft", "corners", "stacked", "costola", "vetro", "bordo", "bar", "shadow", "colored", "pill", "notch-vetro", "tinta", "notch-crema", "sfumato", "editoriale", "notch-inchiostro", "split", "notch-sfumato", "credits", "minimal", "ink"]
+const RANK_STYLES = ["gigante", "misura", "netflix", "netflix-color", "colored", "vetro", "notch-inchiostro", "costola", "notch-sfumato", "number", "corner", "pill", "split", "tinta", "sfumato", "editoriale", "notch-vetro", "notch-crema", "credits", "bordo"]
+const QUALITY_STYLES = ["gerarchia", "filetto", "standard", "mono", "color", "knockout", "premium", "nova", "gradient", "outline", "strip", "naked", "editoriale", "artwork", "cinema", "notch-crema", "notch-vetro", "notch-inchiostro", "notch-sfumato"]
+/** Stili voti separati più recenti: uno ogni tre poster senza layout a tutto poster. */
+const SEP_STYLES = ["bottom-verdict", "column-bare", "column-ticks", "bottom-ticks"]
 const ACCENTS = { bar: "&ac=%23f39c12", pill: "&ac=%23e74c3c" }
 const BASE_LOOK = "&gradHeight=25&blur=30&bf=50&bd=40"
 const STYLES = Array.from({ length: 36 }, (_, k) => {
@@ -83,15 +90,23 @@ const STYLES = Array.from({ length: 36 }, (_, k) => {
 
 const slug = (s) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "")
 
+const PLAIN = TITLES.filter(([, id]) => !SCENES[id] && !THEMES[id]).map(([, id]) => id)
+
 async function render([type, id, title], i) {
   const landscape = i % 3 === 1
-  let params = `${STYLES[i % STYLES.length]}&lang=en&logoFit=0&fmt=webp${process.env.TMDB_KEY ? `&api_key=${encodeURIComponent(process.env.TMDB_KEY)}` : ""}`
+  const n = PLAIN.indexOf(id)
+  const look = n % 3 === 2 && SEP_STYLES[(n - 2) / 3]
+    ? `bs=minimal&sep=1&sepstyle=${SEP_STYLES[(n - 2) / 3]}&rsrc=imdb,tmdb,tomatoes,metacritic${BASE_LOOK}&qbs=${QUALITY_STYLES[n % QUALITY_STYLES.length]}`
+    : STYLES[Math.max(n, 0) % STYLES.length]
+  let params = `${look}&lang=en&logoFit=0&fmt=webp${process.env.TMDB_KEY ? `&api_key=${encodeURIComponent(process.env.TMDB_KEY)}` : ""}`
   const scene = SCENES[id]
-  if (scene) params = params.replace(/^.*?(?=&lang=)/, `layout=${scene}&layoutOthers=${scene}&ranking=${i % 2 ? 0 : 1}&bg=1&by=1&br=1&bq=1&age=0${i % 4 === 0 ? "&sep=1&rsrc=imdb,tmdb,tomatoes,metacritic" : ""}`)
+  const theme = THEMES[id]
+  if (theme) params = params.replace(/^.*?(?=&lang=)/, `theme=${theme}&ranking=0`)
+  else if (scene) params = params.replace(/^.*?(?=&lang=)/, `${scene === "fresh" ? "freshScope=all&" : ""}layout=${scene}&layoutOthers=${scene}&ranking=${i % 2 ? 0 : 1}&bg=1&by=1&br=1&bq=1&age=0${i % 4 === 0 ? "&sep=1&rsrc=imdb,tmdb,tomatoes,metacritic" : ""}`)
   else params = `layout=standard&layoutOthers=standard&${params}`
-  if ((!scene && params.includes("&ranking=&")) || (scene && i % 2 === 0)) params += `&rank=${(i % 10) + 1}`
+  if ((!scene && params.includes("&ranking=&")) || (scene && !theme && i % 2 === 0)) params += `&rank=${(i % 10) + 1}`
   // In orizzontale logo e badge stanno sulla stessa riga: senza anno il badge non copre il logo.
-  if (landscape) params += `&shape=landscape${scene ? "" : "&by=0"}`
+  if (landscape) params += `&shape=landscape${scene || theme ? "" : "&by=0"}`
   const url = `${BASE}/api/poster/${type}/${id}?${params}`
   const res = await fetch(url)
   if (!res.ok) throw new Error(`${title}: HTTP ${res.status} (${url})`)
@@ -110,7 +125,7 @@ let next = 0
 await Promise.all(Array.from({ length: 3 }, async () => {
   while (next < TITLES.length) {
     const i = next++
-    if (ONLY_SCENES && !SCENES[TITLES[i][1]]) continue
+    if (ONLY_SCENES && !SCENES[TITLES[i][1]] && !THEMES[TITLES[i][1]]) continue
     entries[i] = await render(TITLES[i], i)
   }
 }))

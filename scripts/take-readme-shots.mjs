@@ -406,30 +406,41 @@ try {
     ]
     // Ogni stile badge (genere, ranking), ogni look qualità e i rating separati
     // compaiono almeno una volta: aggiungi qui i nuovi stili quando nascono.
-    const genreStyles = ["notch-vetro", "tinta", "notch-crema", "sfumato", "costola", "split", "editoriale", "notch-inchiostro", "vetro", "notch-sfumato", "bordo", "pill", "colored", "ink", "credits", "shadow", "bar", "minimal"]
-    const rankStyles = ["netflix", "netflix-color", "colored", "vetro", "costola", "notch-inchiostro", "notch-sfumato", "notch-vetro", "tinta", "split", "sfumato", "credits", "number", "corner", "pill", "editoriale", "notch-crema", "bordo"]
-    const qualityStyles = ["standard", "artwork", "cinema", "mono", "color", "knockout", "premium", "nova", "gradient", "outline", "strip", "naked", "editoriale", "notch-crema", "notch-vetro", "notch-inchiostro", "notch-sfumato"]
-    const sepStyles = ["bottom-rings", "bottom-pills", "rings", "bottom-mono", "ring-number", "bottom-color", "bottom-ring-label", "bottom-bar", "ring-capsule", "column", "bottom-ring-capsule", "ring-label", "bottom-ring-number"]
-    const looks = Array.from({ length: 42 }, (_, k) => {
+    // I più recenti in testa: sono i primi a comparire.
+    const genreStyles = ["gigante", "misura", "soft", "corners", "stacked", "costola", "notch-vetro", "tinta", "notch-crema", "sfumato", "split", "editoriale", "notch-inchiostro", "vetro", "notch-sfumato", "bordo", "pill", "colored", "ink", "credits", "shadow", "bar", "minimal"]
+    const rankStyles = ["gigante", "misura", "netflix", "netflix-color", "colored", "vetro", "costola", "notch-inchiostro", "notch-sfumato", "notch-vetro", "tinta", "split", "sfumato", "credits", "number", "corner", "pill", "editoriale", "notch-crema", "bordo"]
+    const qualityStyles = ["gerarchia", "filetto", "standard", "artwork", "cinema", "mono", "color", "knockout", "premium", "nova", "gradient", "outline", "strip", "naked", "editoriale", "notch-crema", "notch-vetro", "notch-inchiostro", "notch-sfumato"]
+    const sepStyles = ["bottom-verdict", "column-bare", "column-ticks", "bottom-ticks", "bottom-rings", "bottom-pills", "rings", "bottom-mono", "ring-number", "bottom-color", "bottom-ring-label", "bottom-bar", "ring-capsule", "column", "bottom-ring-capsule", "ring-label", "bottom-ring-number"]
+    // Contatori per famiglia, condivisi tra le due forme: così nessuno stile viene saltato.
+    const used = { all: 0, genre: 0, rank: 0, sep: 0 }
+    const next = (list, kind) => list[used[kind]++ % list.length]
+    const badgeLook = () => {
+      const k = used.all++
       const q = qualityStyles[k % qualityStyles.length]
       const quality = `&qbs=${q}${q === "artwork" || q === "cinema" ? `&age=1&agebs=${q}&agecountry=US` : ""}`
-      if (k % 6 === 5) return `bs=minimal&sep=1&sepstyle=${sepStyles[Math.floor(k / 6) % sepStyles.length]}&rsrc=imdb,tmdb,tomatoes,metacritic&ranking=0${quality}`
-      if (k % 3 === 2) return `ranking=1&rs=${rankStyles[Math.floor(k / 3) % rankStyles.length]}${quality}`
-      return `bs=${genreStyles[(k - Math.floor((k + 1) / 3)) % genreStyles.length]}${quality}`
-    })
-    // Una tessera su tre usa un layout a tutto poster, metà con classifica e metà senza.
+      if (k % 4 === 3) return `bs=minimal&sep=1&sepstyle=${next(sepStyles, "sep")}&rsrc=imdb,tmdb,tomatoes,metacritic&ranking=0${quality}`
+      if (k % 4 === 1) return `ranking=1&rs=${next(rankStyles, "rank")}${quality}`
+      return `bs=${next(genreStyles, "genre")}${quality}`
+    }
+    // Una tessera su tre usa un layout a tutto poster o una scena stagionale.
+    // Le scene stagionali in quinta e settima posizione: cadono dentro il ritaglio di entrambi i collage.
+    const wallScenes = [...SCENES, "manifesto-light", "fresh"]
+    wallScenes.splice(5, 0, "halloween")
+    wallScenes.splice(7, 0, "christmas")
+    const THEME_TITLES = { halloween: ["movie", 14836], christmas: ["movie", 771] }
     const sceneLook = (k) => {
-      const l = SCENES[k % SCENES.length]
+      const l = wallScenes[k % wallScenes.length]
+      if (THEME_TITLES[l]) return `theme=${l}&ranking=0`
       const scores = k % 4 === 1 ? "&sep=1&rsrc=imdb,tmdb,tomatoes,metacritic" : ""
-      return `layout=${l}&layoutOthers=${l}${scores}${k % 2 === Math.floor(k / 6) % 2 ? "&ranking=1" : ""}`
+      return `layout=${l}&layoutOthers=${l}${l === "fresh" ? "&freshScope=all" : ""}${scores}${k % 2 === Math.floor(k / 6) % 2 ? "&ranking=1" : ""}`
     }
     const render = async (shape, n, w) => {
       const tiles = []
       for (let i = 0; i < n; i++) {
-        const [type, id] = titles[i % titles.length]
-        const look = i % 3 === 1 ? sceneLook(Math.floor(i / 3)) : looks[(i + (shape === "landscape" ? 5 : 0)) % looks.length]
+        const look = i % 3 === 1 ? sceneLook(Math.floor(i / 3)) : badgeLook()
+        const [type, id] = THEME_TITLES[look.match(/theme=(\w+)/)?.[1]] ?? titles[i % titles.length]
         const rank = look.includes("ranking=1") ? `&rank=${(i % 9) + 1}` : "&ranking=0"
-        const url = `${APP_URL}/api/poster/${type}/${id}?lang=en&gradHeight=25&blur=30&bf=50&bd=40&logoFit=0&${look}${rank}${shape === "landscape" ? `&shape=landscape${look.startsWith("layout=") ? "" : "&by=0"}` : ""}&preview=1&${key}`
+        const url = `${APP_URL}/api/poster/${type}/${id}?lang=en&gradHeight=25&blur=30&bf=50&bd=40&logoFit=0&${look}${rank}${shape === "landscape" ? `&shape=landscape${/^(layout|theme)=/.test(look) ? "" : "&by=0"}` : ""}&preview=1&${key}`
         const res = await fetch(url)
         if (!res.ok) { console.log(`[shots] wall skip ${id}: HTTP ${res.status}`); continue }
         tiles.push(await sharp(Buffer.from(await res.arrayBuffer())).resize({ width: w }).png().toBuffer())

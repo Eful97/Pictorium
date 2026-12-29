@@ -118,5 +118,13 @@
   {
     "src": "/poster-wall/black-panther.webp",
     "landscape": false
+  },
+  {
+    "src": "/poster-wall/coraline.webp",
+    "landscape": false
+  },
+  {
+    "src": "/poster-wall/home-alone.webp",
+    "landscape": true
   }
 ]
