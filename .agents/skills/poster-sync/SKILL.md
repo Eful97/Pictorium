@@ -32,8 +32,8 @@ paddings/gaps, accent color extraction, ribbon side, overflow protection formula
    and `src/app/api/poster/[type]/[id]/route.ts`. Server-side-only constants in
    the shared renderer may have no client-side usage or query param — inspect
    the shared implementation and the client URL/server consumers, and update
-   only the affected consumers. The canonical param map lives in
-   `.agents/render-params.md` (URL query params + badge geometry tables).
+   only the affected consumers. Start with **Indice rapido** in
+   `.agents/render-params.md` and read only the section relevant to the change.
    When descriptive docs and code disagree on current behavior, CODE WINS —
    update `.agents/render-params.md`. It never overrides user requirements,
    public contracts, or security policies.
@@ -57,8 +57,9 @@ paddings/gaps, accent color extraction, ribbon side, overflow protection formula
 4. **Keep generated values out of documentation.** Read the generated files;
    never copy `rv` or app-version values into `AGENTS.md` or skill files.
 
-5. **Run the visual regression suite at the final batch before push/integration**
-   according to `AGENTS.md` → Verification Strategy:
+5. **Require the full visual gate before merge.** The final batch can run in
+   the PR. Use focused local checks per `AGENTS.md` → Verification Strategy.
+   Use this command if you need to run the complete visual spec locally.
    ```
    npx playwright test e2e/pictorium-visual.spec.ts
    ```
@@ -89,7 +90,7 @@ server anymore. Do not reintroduce them.
 - Never change one side of a param pair without checking the other; server-only
   shared-renderer changes need no mirrored client edit.
 - After any render-affecting change, the final visual pass is required before
-  push/integration. Scheduling is defined by `AGENTS.md Verification Strategy`;
+  merge. Scheduling is defined by `AGENTS.md Verification Strategy`;
   visual during work is only for requested diagnosis or demonstrated need.
 - For URL/mapping/precedence changes, include the relevant URL unit tests and
   `e2e/pictorium-parity.spec.ts` in the final batch. No duplicated renderer.

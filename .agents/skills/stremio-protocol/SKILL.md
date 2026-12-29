@@ -16,6 +16,10 @@ it DOES resolve `/meta/{type}/{id}` via `src/lib/meta-handler.ts` (see below), s
 catalog `id` values are resolvable by Pictorium itself — without relying on
 external addons like AIOMetadata.
 
+Start with **Indice rapido** in `.agents/catalog.md` or
+`.agents/render-params.md` and read only the section relevant to the contract
+you are working on.
+
 ## Meta resource (`/meta/{type}/{id}`)
 
 - Route `src/app/meta/[type]/[id]/route.ts`, delegating to `pictoriumMeta` in

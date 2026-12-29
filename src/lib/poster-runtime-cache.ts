@@ -1403,11 +1403,10 @@ export function __resetPosterRenderLimiter(): void {
 // This semaphore caps that phase separately from the composite slot: fetch
 // permits (default 12) exceed composite slots (default 2..8), so cold renders
 // still overlap their network waits instead of serializing behind one
-// ceiling, while total image-buffer pressure stays bounded. Held for the
-// fetch/decode phase only: the route releases it right before waiting for the
-// composite slot, so a render queued for a slot never keeps a fetch permit
-// (and the buffers it represents) reserved — peak heap is bounded to the
-// actual fetch phase, not fetch + queued composite. Every fetch below is
+// ceiling. The route releases the fetch permit before waiting for a composite
+// slot. A queued render still holds its poster and logo buffers, so peak
+// memory includes those buffers as well as allocations in the fetch/decode
+// phase. Every fetch below is
 // abort-bounded by renderAbort, so a deadline abandon settles fast; the
 // watchdog still frees it on deadline alongside the composite slot, and the
 // guarded finally frees it on every other path. Same 503 + Retry-After

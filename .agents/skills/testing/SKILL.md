@@ -69,7 +69,7 @@ local batch run while `next dev` keeps `.next`; CI and Docker still use the plai
 `next build`.
 
 Scheduling is defined ONLY by `AGENTS.md` → Verification Strategy (single source
-of truth): focused runs during work, the full batch before push/integration.
+of truth): focused runs during work, the full batch before merge.
 Docs-only tasks need static read + `git diff`. On failure: fix a regression in
 your own diff immediately with a narrow rerun; isolate and report pre-existing
 or unrelated failures instead of fixing them; never skip/weaken tests or update
@@ -79,7 +79,7 @@ snapshots to pass. Implementation-ready without the required gate is
 ## Rules
 
 - Never update snapshots to hide a real divergence — fix the code instead.
-- Render-affecting changes require the final visual gate before push/integration.
+- Render-affecting changes require the final visual gate before merge.
   Follow `AGENTS.md` for scheduling and `.agents/visual-testing.md` for commands.
 - URL, mapping or precedence changes also require the relevant URL unit tests and
   `e2e/pictorium-parity.spec.ts` in the final batch; API screenshots alone do not

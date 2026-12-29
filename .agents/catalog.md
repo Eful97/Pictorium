@@ -1,5 +1,17 @@
 # Pictorium - Cataloghi Stremio (architettura & id metadati)
 
+## Indice rapido
+
+Cerca il titolo indicato e leggi la sezione pertinente.
+
+| Argomento | Heading da cercare |
+|---|---|
+| Contratti e paginazione | «REGOLA D'ORO — id metadati risolvibili», «Cataloghi supportati», «Manifest health», «Regola `skip` < 100 item», «Checklist catalogo/manifest» |
+| Provider e flussi | «Flusso per catalogo», «JustWatch», «Cataloghi dinamici JustWatch», «Ricerca», «Piattaforme Streaming», «Cataloghi streaming opt-in», «Cataloghi streaming generici», «Anime» |
+| Episodi e metadati | «Rating per-episodio delle thumbnail», «Copertine episodio», «Proxy addon», «Chiavi API» |
+| Ranking e cache | «Fonte ranking Top 20», «Filtro», «Cicli fissi delle classifiche built-in», «Caching & risposte» |
+| Editor e formati | «UI opt-in Top 10», «Formato per catalogo», «Cornici stagionali», «Superfici client e campi universali» |
+
 > Le regole qui descritte sono il contratto per chi modifica i cataloghi. Quando
 > questo file e il codice discordano, vince il codice (CODE WINS) — aggiorna il file.
 

@@ -49,7 +49,7 @@ this skill. When in doubt, do not invoke it — ask.
    existing browser/screenshot tooling, and only under the scheduling rules in
    `AGENTS.md` → Verification Strategy (narrow during work; visual runs only
    for requested diagnosis or demonstrated need, full gates in the final batch
-   before push/integration). Never launch a visual session just because this
+   before merge). Never launch a visual session just because this
    skill was mentioned.
 4. **No automatic code changes.** A taste critique never implies a renderer,
    poster, or UI edit. Any follow-up change needs its own explicit task, stays

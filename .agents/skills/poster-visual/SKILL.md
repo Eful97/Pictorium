@@ -32,7 +32,7 @@ Commands, test inventory and snapshot policy are the canonical reference in
 ## Workflow
 
 1. **Baseline check** — include the full visual suite in the final batch before
-   push/integration. During work, run the focused subset (`--grep "<area>"` or
+   merge. During work, run the focused subset (`--grep "<area>"` or
    `spec.ts:<line>`, see `.agents/visual-testing.md`) when the change touches
    rendering; the full suite stays in the final batch (`AGENTS.md` → Verification
    Strategy). Failure requires diagnosis; a pixel change alone does not identify a
