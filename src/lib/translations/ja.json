@@ -1313,6 +1313,8 @@
   "ui.configPresetCredits": "Credits",
   "ui.configPresetCreditsDesc": "細い罫線と細身フォントのエンドクレジット風",
   "ui.configPresetCostolaDesc": "本の背表紙のように左端に縦向きの文字",
+  "ui.configPresetGiganteDesc": "特大の数字と文字",
+  "ui.configPresetMisuraDesc": "順位と評価をゲージで表示",
   "ui.configPresetRings": "Rings",
   "ui.configPresetRingsDesc": "下部に丸いスコアリングとモノ品質マーク",
   "ui.configPresetLite": "Lite",

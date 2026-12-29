@@ -1327,6 +1327,8 @@
   "ui.configPresetCredits": "Credits",
   "ui.configPresetCreditsDesc": "Phong cách tên phim cuối với đường kẻ mảnh và chữ hẹp",
   "ui.configPresetCostolaDesc": "Chữ dọc theo mép trái, như gáy sách",
+  "ui.configPresetGiganteDesc": "Số và chữ cỡ lớn",
+  "ui.configPresetMisuraDesc": "Thứ hạng và điểm vẽ dạng thước đo",
   "ui.configPresetRings": "Rings",
   "ui.configPresetRingsDesc": "Vòng điểm tròn ở dưới với nhãn chất lượng mono",
   "ui.configPresetLite": "Lite",

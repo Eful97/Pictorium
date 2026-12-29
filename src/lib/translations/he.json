@@ -1313,6 +1313,8 @@
   "ui.configPresetCredits": "Credits",
   "ui.configPresetCreditsDesc": "סגנון כתוביות סיום עם קווים דקים וגופן צר",
   "ui.configPresetCostolaDesc": "טקסטים אנכיים לאורך השוליים השמאליים, כמו שדרת ספר",
+  "ui.configPresetGiganteDesc": "מספר וטקסט ענקיים",
+  "ui.configPresetMisuraDesc": "דירוג וציון בצורת מד",
   "ui.configPresetRings": "Rings",
   "ui.configPresetRingsDesc": "טבעות ציון עגולות בתחתית עם סימוני איכות מונו",
   "ui.configPresetLite": "Lite",

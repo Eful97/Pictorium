@@ -1329,6 +1329,8 @@
   "ui.configPresetCredits": "Credits",
   "ui.configPresetCreditsDesc": "Gaya kredit filem dengan garis halus dan fon sempit",
   "ui.configPresetCostolaDesc": "Teks menegak di tepi kiri, seperti tulang buku",
+  "ui.configPresetGiganteDesc": "Nombor dan teks bersaiz besar",
+  "ui.configPresetMisuraDesc": "Kedudukan dan skor dilukis seperti tolok",
   "ui.configPresetRings": "Rings",
   "ui.configPresetRingsDesc": "Cincin skor bulat di bawah dengan tanda kualiti mono",
   "ui.configPresetLite": "Lite",

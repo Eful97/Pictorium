@@ -1329,6 +1329,8 @@
   "ui.configPresetCredits": "Credits",
   "ui.configPresetCreditsDesc": "Stile titoli di coda con filetti sottili e font condensato",
   "ui.configPresetCostolaDesc": "Testi in verticale sul bordo sinistro, come il dorso di un libro",
+  "ui.configPresetGiganteDesc": "Numero e testo in grande formato",
+  "ui.configPresetMisuraDesc": "Classifica e voto disegnati come una misura",
   "ui.configPresetRings": "Rings",
   "ui.configPresetRingsDesc": "Anelli di punteggio in basso con marchi qualità mono",
   "ui.configPresetLite": "Lite",

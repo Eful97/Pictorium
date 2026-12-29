@@ -1313,6 +1313,8 @@
   "ui.configPresetCredits": "Credits",
   "ui.configPresetCreditsDesc": "Styl napisów końcowych z cienkimi liniami i wąską czcionką",
   "ui.configPresetCostolaDesc": "Teksty pionowo wzdłuż lewej krawędzi, jak na grzbiecie książki",
+  "ui.configPresetGiganteDesc": "Ogromna liczba i tekst",
+  "ui.configPresetMisuraDesc": "Miejsce i ocena w formie miarki",
   "ui.configPresetRings": "Rings",
   "ui.configPresetRingsDesc": "Okrągłe pierścienie ocen na dole i mono znaczki jakości",
   "ui.configPresetLite": "Lite",

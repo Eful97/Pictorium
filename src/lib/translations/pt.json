@@ -1313,6 +1313,8 @@
   "ui.configPresetCredits": "Credits",
   "ui.configPresetCreditsDesc": "Estilo de créditos de filme com filetes finos e fonte condensada",
   "ui.configPresetCostolaDesc": "Textos na vertical na margem esquerda, como a lombada de um livro",
+  "ui.configPresetGiganteDesc": "Número e texto gigantes",
+  "ui.configPresetMisuraDesc": "Posição e nota desenhadas como um medidor",
   "ui.configPresetRings": "Rings",
   "ui.configPresetRingsDesc": "Anéis de nota na base com marcas de qualidade mono",
   "ui.configPresetLite": "Lite",

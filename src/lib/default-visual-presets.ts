@@ -26,6 +26,8 @@ export const NOIR_PRESET_LABEL = "Noir"
 export const AURORA_PRESET_LABEL = "Aurora"
 export const CREDITS_PRESET_LABEL = "Credits"
 export const COSTOLA_PRESET_LABEL = "Spine"
+export const GIGANTE_PRESET_LABEL = "Giant"
+export const MISURA_PRESET_LABEL = "Gauge"
 export const RINGS_PRESET_LABEL = "Rings"
 export const LITE_PRESET_LABEL = "Lite"
 
@@ -309,6 +311,42 @@ export const COSTOLA_VISUAL_DEFAULTS: VisualPresetValues = pictoriumLook({
   defaultBlurDarkness: 30,
   defaultTintStrength: 20,
   defaultGradientHeight: 30,
+}, { gradientHeight: 40, blurIntensity: 10, blurFade: 40, blurDarkness: 30, tintStrength: 20 })
+
+/** Gigante: oversized rank and genre type. */
+export const GIGANTE_VISUAL_DEFAULTS: VisualPresetValues = pictoriumLook({
+  defaultBadgeStyle: "gigante",
+  defaultRankingBadges: true,
+  defaultRankingBadgeStyle: "gigante",
+  defaultExtraBadgeStyle: "gigante",
+  defaultBadgeYear: true,
+  defaultQualityBadgeStyle: "standard",
+  defaultBadgeQuality: true,
+  defaultNetworkLogo: true,
+  defaultSashOrder: ["upcoming", "rank", "new", "award", "extra"],
+  defaultBlurIntensity: 10,
+  defaultBlurFade: 40,
+  defaultBlurDarkness: 30,
+  defaultTintStrength: 20,
+  defaultGradientHeight: 35,
+}, { gradientHeight: 40, blurIntensity: 10, blurFade: 40, blurDarkness: 30, tintStrength: 20 })
+
+/** Misura: rank and genre drawn as a gauge. */
+export const MISURA_VISUAL_DEFAULTS: VisualPresetValues = pictoriumLook({
+  defaultBadgeStyle: "misura",
+  defaultRankingBadges: true,
+  defaultRankingBadgeStyle: "misura",
+  defaultExtraBadgeStyle: "misura",
+  defaultBadgeYear: true,
+  defaultQualityBadgeStyle: "standard",
+  defaultBadgeQuality: true,
+  defaultNetworkLogo: true,
+  defaultSashOrder: ["upcoming", "rank", "new", "award", "extra"],
+  defaultBlurIntensity: 10,
+  defaultBlurFade: 40,
+  defaultBlurDarkness: 30,
+  defaultTintStrength: 20,
+  defaultGradientHeight: 35,
 }, { gradientHeight: 40, blurIntensity: 10, blurFade: 40, blurDarkness: 30, tintStrength: 20 })
 
 /** Rings: round score rings at the bottom, mono quality marks. */

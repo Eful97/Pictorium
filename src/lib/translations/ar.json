@@ -1313,6 +1313,8 @@
   "ui.configPresetCredits": "Credits",
   "ui.configPresetCreditsDesc": "نمط شارات الأفلام بخطوط رفيعة وخط ضيق",
   "ui.configPresetCostolaDesc": "النصوص عموديًا على الحافة اليسرى مثل كعب الكتاب",
+  "ui.configPresetGiganteDesc": "رقم ونص بحجم ضخم",
+  "ui.configPresetMisuraDesc": "التقييم والمرتبة على شكل مقياس",
   "ui.configPresetRings": "Rings",
   "ui.configPresetRingsDesc": "حلقات تقييم دائرية بالأسفل مع علامات جودة أحادية",
   "ui.configPresetLite": "Lite",
