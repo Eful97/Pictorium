@@ -2,7 +2,7 @@ import { getTraktClientId, traktApiBase, traktHeaders } from "@/lib/trakt-api"
 import crypto from "node:crypto"
 import { cacheGet, cacheSet } from "@/lib/cache"
 import { combineAbortSignals } from "@/lib/abort-signal"
-import { fetchCustomMDBList, type MDBListEntry } from "@/lib/mdblist"
+import { fetchCustomMDBList, staleMdbLists, type MDBListEntry } from "@/lib/mdblist"
 import { createLogger } from "@/lib/logger"
 import { isPrivateHost, isPrivateIp } from "@/lib/safe-remote-fetch"
 import { detectCatalogProvider, isTraktUserContentUrl } from "./catalog-provider-detect"
@@ -1369,8 +1369,10 @@ export async function fetchUnifiedCatalogResult(
       ...(traktPrivateServed ? { traktPrivate: true as const } : {}),
     }
   }
-  if (items.length > 0 && !traktNoCache && (provider !== "trakt" || traktAuth?.kind !== "token" || traktPrivateVerified)) {
-    cacheSet(cacheKey, items, ["custom_catalogs"], provider === "justwatch" ? JW_DYNAMIC_SOURCE_TTL_MS : CUSTOM_LIST_SOURCE_TTL_MS)
+  // Ultima copia valida servita durante un guasto MDBList: mai ricacheata
+  // come fresca, così il prossimo accesso riprova.
+  if (items.length > 0 && !staleMdbLists.has(result.items) && !traktNoCache && (provider !== "trakt" || traktAuth?.kind !== "token" || traktPrivateVerified)) {
+    cacheSet(cacheKey, items, ["custom_catalogs"], provider === "justwatch" ? JW_DYNAMIC_SOURCE_TTL_MS : CUSTOM_LIST_SOURCE_TTL_MS, { localOnly: true })
     return { items, status: "ok", ...(traktPrivateServed ? { traktPrivate: true as const } : {}) }
   }
   if (items.length > 0) return { items, status: "ok", ...(traktPrivateServed ? { traktPrivate: true as const } : {}) }

@@ -291,7 +291,8 @@ describe("strict TVDB id lookup", () => {
     const authed = installLibRouter({ login: "auth" })
     await expect(getTvdbMovieIdStrict("tt1234567", GOOD_KEY)).rejects.toMatchObject({ code: "auth" })
     await expect(getTvdbMovieIdStrict("tt1234567", GOOD_KEY)).rejects.toMatchObject({ code: "auth" })
-    expect(authed.count("/login")).toBe(2)
+    // Chiave rifiutata: non ritentata per qualche minuto.
+    expect(authed.count("/login")).toBe(1)
   })
 
   it("sustained login outage surfaces as upstream once the breaker opens", async () => {
@@ -398,8 +399,8 @@ describe("GET /api/tvdb/[id]/artworks strict correctness", () => {
     const second = await GET(makeRequest("/api/tvdb/911/artworks?type=tv"), params("911"))
     expect(second.status).toBe(502)
     expect(await second.json()).toMatchObject({ code: "tvdb_auth_error" })
-    // The failure was recomputed, not served from an empty cache entry.
-    expect(count("/login")).toBe(2)
+    // Still an auth error (never an empty gallery), without a second login.
+    expect(count("/login")).toBe(1)
   })
 
   it("sustained TVDB outage is 502 unavailable (not auth, not empty)", async () => {

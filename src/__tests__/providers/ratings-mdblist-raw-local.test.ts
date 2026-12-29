@@ -421,19 +421,13 @@ describe("MDBList raw LOCAL persistence (task 3, file mode)", () => {
     expect(mdblistCalls(fetchMock)).toBe(1)
   })
 
-  it("risultati abbandonati non scrivono mai: zero subscriber, nessuna traccia su disco", async () => {
-    const POISON = { ratings: [{ source: "metacritic", value: 11, score: 11 }, { source: "trakt", value: 22, score: 22 }] }
-    const FRESH = { ratings: [{ source: "metacritic", value: 99, score: 99 }, { source: "trakt", value: 83, score: 83 }] }
-    let releaseOld!: () => void
-    const oldGate = new Promise<void>((resolve) => {
-      releaseOld = resolve
+  it("risposta arrivata dopo l'abbandono: persistita, nessuna seconda richiesta", async () => {
+    let release!: () => void
+    const gate = new Promise<void>((resolve) => {
+      release = resolve
     })
-    let calls = 0
-    const fetchMock = mdblistFetch(() => {
-      calls += 1
-      if (calls === 1) return oldGate.then(() => okRatings(POISON))
-      return okRatings(FRESH)
-    })
+    const answer = { ratings: [{ source: "metacritic", value: 99, score: 99 }] }
+    const fetchMock = mdblistFetch(() => gate.then(() => okRatings(answer)))
     vi.stubGlobal("fetch", fetchMock)
 
     const { ratings } = await freshModules()
@@ -446,24 +440,19 @@ describe("MDBList raw LOCAL persistence (task 3, file mode)", () => {
     for (let i = 0; i < 200 && mdblistCalls(fetchMock) === 0; i += 1) {
       await new Promise((r) => setTimeout(r, 5))
     }
-    expect(mdblistCalls(fetchMock)).toBe(1)
     ctrl.abort()
     expect(await p1).toBeNull()
-    // L'upstream orfano completa tardi con dati stantii: non deve scrivere.
-    releaseOld()
-    await new Promise((r) => setTimeout(r, 100))
-    expect(await listOwnedFiles()).toHaveLength(0)
+    release()
+    await flushOwnedFiles(1)
+    const [entry] = await readEnvelopes()
+    expect(entry.json.d).toEqual({ metacritic: 9.9 })
 
-    // Retry fresco: rifetcha (niente cache avvelenata) e persiste il FRESH.
     const r2 = await ratings.fetchAggregatedRating("tt_local_abandoned", "keyA", undefined, {
       requestedSources: ["metacritic"],
       ratingWaitMs: 3000,
     })
     expect(r2?.sources.metacritic).toBe(9.9)
-    expect(mdblistCalls(fetchMock)).toBe(2)
-    await flushOwnedFiles(1)
-    const [entry] = await readEnvelopes()
-    expect(entry.json.d).toEqual({ metacritic: 9.9, trakt: 8.3 })
+    expect(mdblistCalls(fetchMock)).toBe(1)
   })
 
   it("prune bounded: scadenze + cap voci/byte, solo file posseduti", async () => {

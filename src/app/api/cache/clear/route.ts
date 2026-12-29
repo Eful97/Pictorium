@@ -1,4 +1,4 @@
-import { cacheClear } from "@/lib/cache"
+import { cacheClear, cachePurgeShared } from "@/lib/cache"
 import { clearAutoFitCache } from "@/lib/poster-auto-fit"
 import { __resetJWRankingsCache } from "@/lib/justwatch"
 import { __clearTMDBCache } from "@/lib/tmdb"
@@ -20,6 +20,7 @@ export async function POST(req: Request) {
   // (TMDB, JustWatch, FlixPatrol, TVDB, region-stats, session cache,
   // auto-fit, logo network).
   cacheClear()
+  await cachePurgeShared()
   clearAutoFitCache()
   __resetJWRankingsCache()
   __clearTMDBCache()

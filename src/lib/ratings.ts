@@ -72,9 +72,15 @@ function mdbBreakerFor(key: string | undefined | null): CircuitBreaker {
   return b
 }
 
+// 401/403 is deterministic for a key: skip it for a short while instead of
+// retrying on every poster. Keyed by hash, so a new key is never affected.
+const MDB_AUTH_FAIL_TTL_MS = 5 * 60 * 1000
+const mdbAuthFailedUntil = new Map<string, number>()
+
 /** Test-only: reset MDBList breaker state (all credentials). */
 export function __resetMdblistBreaker(): void {
   mdblistBreakers.clear()
+  mdbAuthFailedUntil.clear()
 }
 
 const RATINGS_NULL_TTL_MS = 60_000
@@ -861,6 +867,7 @@ async function requestMdb(
   signal?: AbortSignal,
 ): Promise<{ status: "ok"; data: unknown } | { status: "miss" | "transient" }> {
   if (mdbBreakerFor(key).isOpen()) return { status: "transient" }
+  if (key && (mdbAuthFailedUntil.get(mdbBreakerId(key)) ?? 0) > Date.now()) return { status: "transient" }
 
   try {
     const timeoutSignal = AbortSignal.timeout(MDBLIST_TIMEOUT_MS)
@@ -906,6 +913,10 @@ async function requestMdb(
     if (res.status === 401 || res.status === 403) {
       // Auth failure (bad/revoked key): transient, never a title miss and
       // never a breaker trip — the title may exist, the credential does not.
+      if (key) {
+        if (mdbAuthFailedUntil.size >= MDB_BREAKER_MAX_KEYS) mdbAuthFailedUntil.delete(mdbAuthFailedUntil.keys().next().value!)
+        mdbAuthFailedUntil.set(mdbBreakerId(key), Date.now() + MDB_AUTH_FAIL_TTL_MS)
+      }
       return { status: "transient" }
     }
     if (!res.ok) {
@@ -957,6 +968,7 @@ interface MdbBatchWaiter {
   id: string
   url: string
   signal: AbortSignal
+  onSend: () => void
   resolve: (result: MdbListFetchResult) => void
 }
 
@@ -977,9 +989,14 @@ function fetchMdbListSourcesBatched(
   url: string,
   key: string | undefined,
   signal: AbortSignal,
+  onSend: () => void,
 ): Promise<MdbListFetchResult> {
   const windowMs = mdbBatchWindowMs()
-  if (windowMs === 0) return fetchMdbListSourcesUpstream(url, key, signal)
+  if (windowMs === 0) {
+    if (signal.aborted) return Promise.resolve(transientMdbResult())
+    onSend()
+    return fetchMdbListSourcesUpstream(url, key)
+  }
   return new Promise((resolve) => {
     const groupKey = `${provider}:${seg}:${key ?? ""}` // in memory only, never logged
     let batch = mdbBatches.get(groupKey)
@@ -987,7 +1004,7 @@ function fetchMdbListSourcesBatched(
       batch = { provider, seg, key, waiters: [], timer: setTimeout(() => void flushMdbBatch(groupKey), windowMs) }
       mdbBatches.set(groupKey, batch)
     }
-    batch.waiters.push({ id, url, signal, resolve })
+    batch.waiters.push({ id, url, signal, onSend, resolve })
     if (batch.waiters.length >= MDB_BATCH_MAX_IDS) void flushMdbBatch(groupKey)
   })
 }
@@ -1005,9 +1022,10 @@ async function flushMdbBatch(groupKey: string): Promise<void> {
     return false
   })
   if (live.length === 0) return
+  for (const w of live) w.onSend()
   if (live.length === 1) {
     const [only] = live
-    only.resolve(await fetchMdbListSourcesUpstream(only.url, key, only.signal))
+    only.resolve(await fetchMdbListSourcesUpstream(only.url, key))
     return
   }
   const query = key ? `?apikey=${encodeURIComponent(key)}` : ""
@@ -1037,8 +1055,13 @@ async function flushMdbBatch(groupKey: string): Promise<void> {
  * one batched request instead of one each. Fire-and-forget; no-op without a key
  * or with batching off. Non tt / tmdb: ids are ignored.
  */
-export function prefillMdbRatings(titles: { id: string; type: string }[], key: string | undefined): void {
+export function prefillMdbRatings(
+  titles: { id: string; type: string }[],
+  key: string | undefined,
+  requestedSources?: readonly string[],
+): void {
   if (!key || mdbBatchWindowMs() === 0) return
+  if (requestedSources && !requestedSources.some((s) => s !== "imdb" && s !== "tmdb" && !DIRECT_ONLY_SOURCES.has(s))) return
   for (const { id, type } of titles) {
     const imdbId = /^tt\d+$/.test(id) ? id : null
     const tmdbId = imdbId ? null : parseTmdbId(/^tmdb:(\d+)$/.exec(id)?.[1])
@@ -1195,6 +1218,8 @@ interface MdbRawInflight {
   controller: AbortController
   subscribers: number
   settled: boolean
+  /** Richiesta partita (quota spesa): non si abortisce più. */
+  sent: boolean
   /** Chiavi che puntano a questa entry: primaria + eventuale controparte
    * caller-known (coppia IMDb+TMDB già nota). Sempre bounded (≤2). */
   keys: string[]
@@ -1405,7 +1430,7 @@ async function fetchMdbListSources(
 
   const releaseSubscriber = (entry: MdbRawInflight, owned: AbortController): void => {
     entry.subscribers -= 1
-    if (entry.subscribers <= 0 && !entry.settled) {
+    if (entry.subscribers <= 0 && !entry.settled && !entry.sent) {
       try {
         owned.abort(new DOMException("Aborted", "AbortError"))
       } catch { /* noop */ }
@@ -1479,7 +1504,7 @@ async function fetchMdbListSources(
     resolveShared = resolve
   })
   const entryKeys = counterpartKey !== null ? [rawKey, counterpartKey] : [rawKey]
-  const entry: MdbRawInflight = { promise: shared, controller, subscribers: 1, settled: false, keys: entryKeys }
+  const entry: MdbRawInflight = { promise: shared, controller, subscribers: 1, settled: false, sent: false, keys: entryKeys }
   // Pre-registrazione della controparte caller-known sotto la STESSA entry
   // owned (nessuna mappa alias illimitata: ≤2 chiavi, rimosse al settle):
   // il TMDB-only simultaneo trova la fetch IMDb-first e la condivide.
@@ -1580,17 +1605,16 @@ async function fetchMdbListSources(
         upstreamUrl,
         key,
         controller.signal,
+        () => { entry.sent = true },
       )
-      if (result.isGenuineMiss && !result.sources && !controller.signal.aborted) mdbGenuineMissSet(rawKey, result.rawTtlMs)
-      // Mai avvelenare la cache grezza con un completamento tardivo dopo la
-      // cancellazione: se l'owned è abortito o non resta alcun subscriber, il
-      // risultato orfano si risolve solo sulla vecchia promise (nessun nuovo
-      // waiter lo riceve: il retry usa già una entry fresca) senza scrivere.
-      if (result.sources && !controller.signal.aborted && entry.subscribers > 0) {
+      // Risposta pagata = risposta cachata, anche se chi la aspettava è già
+      // andato: è legata all'identità del titolo. Errori e timeout non hanno
+      // né sources né miss genuino.
+      if (result.isGenuineMiss && !result.sources) mdbGenuineMissSet(rawKey, result.rawTtlMs)
+      if (result.sources) {
         cacheSet(rawKey, writeRawCacheValue(result.sources, result.whatsonFeatures, result.votes), ["mdb"], result.rawTtlMs)
         // L2 locale fire-and-forget (solo file-mode, no-op in KV): mai attesa
-        // sul path caldo; i risultati abbandonati non arrivano mai qui (zero
-        // subscriber = niente scrittura), solo successi con TTL assoluto.
+        // sul path caldo, solo successi con TTL assoluto.
         void setPersistedMdbRaw(rawKey, result.sources, result.rawTtlMs, result.whatsonFeatures, result.votes).catch(() => {})
         // Alias-dedup (task C): solo successi, stessa key/policy/TTL, nessuna
         // fetch extra. Evidenza unanime: il caller conosceva già la coppia
@@ -1872,6 +1896,9 @@ export async function fetchAggregatedRating(
         }
       }
       let mdbGenuineMiss = false
+      // MDBList non ha risposto entro il budget: il risultato dura poco, così
+      // la richiesta dopo prende i suoi voti (nel frattempo in cache grezza).
+      let mdbLate = false
       let mdbFeatures: MdbListWhatsonFeatures | null = null
       // tmdb diretto già risolto via overlay: non richiede fallback MDBList.
       const needFallback =
@@ -1879,6 +1906,7 @@ export async function fetchAggregatedRating(
         (selSet!.has("tmdb") && base.tmdb === undefined && effectiveDirectVote === null)
       if (needFallback) {
         const rem = remainingMs()
+        mdbLate = rem !== undefined && rem <= 0 && !!key
         if (rem === undefined || rem > 0) {
           const ph = phaseSignal(upstream, rem)
           try {
@@ -1894,6 +1922,7 @@ export async function fetchAggregatedRating(
               }
             } else {
               mdbGenuineMiss = mdbResult.isGenuineMiss
+              mdbLate = !!key && !!ph.signal?.aborted && !mdbGenuineMiss
             }
           } finally {
             ph.cleanup()
@@ -1924,15 +1953,15 @@ export async function fetchAggregatedRating(
         if (effectiveDirectVote !== null && selSet!.has("tmdb")) {
           const uncached: AggregatedRatings = { sources: { ...base }, average: averageFor(base), count: Object.keys(base).length }
           if (mdbFeatures) uncached.whatsonFeatures = mdbFeatures
-          if (omdbFailed) uncached.partial = true
+          if (omdbFailed || mdbLate) uncached.partial = true
           withVotes(uncached, votes)
           return withDirectTmdbOverlay(uncached, effectiveDirectVote, directVoters)
         }
         const cachedBase: AggregatedRatings = { sources: { ...base }, average: averageFor(base), count: Object.keys(base).length }
         if (mdbFeatures) cachedBase.whatsonFeatures = mdbFeatures
-        if (omdbFailed) cachedBase.partial = true
+        if (omdbFailed || mdbLate) cachedBase.partial = true
         withVotes(cachedBase, votes)
-        cacheSet(cacheKey, cachedBase, ["mdb", "simkl", "anime"], omdbFailed ? RATINGS_PARTIAL_TTL_MS : RATINGS_SUCCESS_TTL_MS)
+        cacheSet(cacheKey, cachedBase, ["mdb", "simkl", "anime"], cachedBase.partial ? RATINGS_PARTIAL_TTL_MS : RATINGS_SUCCESS_TTL_MS, { localOnly: true })
         return effectiveDirectVote !== null ? withDirectTmdbOverlay(cachedBase, effectiveDirectVote, directVoters) : cachedBase
       }
       // Solo voto diretto, nessuna base provider: risultato nativo senza
@@ -1973,7 +2002,7 @@ export async function fetchAggregatedRating(
       }
       if (Object.keys(sources).length === 0) return null
       const result: AggregatedRatings = { sources, average: averageFor(sources), count: Object.keys(sources).length }
-      cacheSet(cacheKey, result, ["mdb", "simkl", "anime"], RATINGS_SUCCESS_TTL_MS)
+      cacheSet(cacheKey, result, ["mdb", "simkl", "anime"], RATINGS_SUCCESS_TTL_MS, { localOnly: true })
       return result
     }
 
@@ -1992,6 +2021,7 @@ export async function fetchAggregatedRating(
       : null
 
     let mdbResult: MdbListFetchResult
+    let mdbLate = false
     {
       const ph = phaseSignal(upstream, primaryShareMs())
       try {
@@ -1999,6 +2029,7 @@ export async function fetchAggregatedRating(
       } catch {
         mdbResult = { sources: null, isGenuineMiss: false, rawTtlMs: MDB_RAW_TTL_MS }
       } finally {
+        mdbLate = !!key && !!ph.signal?.aborted && !mdbResult!.sources && !mdbResult!.isGenuineMiss
         ph.cleanup()
       }
     }
@@ -2073,9 +2104,9 @@ export async function fetchAggregatedRating(
       // Same-response feature flags (zero extra fetch): cached with the
       // aggregate so the 6h TTL serves them; raw-cache hits may lack them.
       if (mdbResult.whatsonFeatures) result.whatsonFeatures = mdbResult.whatsonFeatures
-      if (omdbFailed) result.partial = true
+      if (omdbFailed || mdbLate) result.partial = true
       withVotes(result, votes)
-      cacheSet(cacheKey, result, effWantAnime ? ["mdb", "simkl", "anime"] : ["mdb", "simkl"], omdbFailed ? RATINGS_PARTIAL_TTL_MS : RATINGS_SUCCESS_TTL_MS)
+      cacheSet(cacheKey, result, effWantAnime ? ["mdb", "simkl", "anime"] : ["mdb", "simkl"], result.partial ? RATINGS_PARTIAL_TTL_MS : RATINGS_SUCCESS_TTL_MS, { localOnly: true })
       return effectiveDirectVote !== null ? withDirectTmdbOverlay(result, effectiveDirectVote, directVoters) : result
     }
     // Outage totale ma voto diretto genuino: il tmdb diretto resta un

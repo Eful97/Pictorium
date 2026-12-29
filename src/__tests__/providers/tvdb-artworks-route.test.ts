@@ -175,12 +175,11 @@ describe("GET /api/tvdb/[id]/artworks", () => {
     expect(await first.json()).toMatchObject({ code: "tvdb_auth_error" })
     const second = await GET(makeRequest("/api/tvdb/500/artworks?type=tv"), params("500"))
     expect(second.status).toBe(502)
-    // Failure never cached: the login is re-attempted (auth is validated
-    // before any gallery work, so a rejected key fails fast with exactly
-    // login x2 and the TMDB lookup is never attempted).
-    expect(requested.filter((u) => u.endsWith("/login"))).toHaveLength(2)
+    // No gallery is cached. The rejected key itself is not retried for a few
+    // minutes (one login), and the TMDB lookup is never attempted.
+    expect(requested.filter((u) => u.endsWith("/login"))).toHaveLength(1)
     expect(requested.filter((u) => u.includes("/external_ids"))).toHaveLength(0)
-    expect(fetchMock.mock.calls.length).toBe(2)
+    expect(fetchMock.mock.calls.length).toBe(1)
   })
 
   it("502 tvdb_unavailable on upstream artworks failure, never cached", async () => {

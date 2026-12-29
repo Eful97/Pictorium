@@ -14,6 +14,8 @@ import { z } from "zod"
 import { createLogger } from "@/lib/logger"
 import { combineAbortSignals } from "./abort-signal"
 import { timedFetch } from "./outbound-stats"
+import { joinFlight, type Flight } from "./shared-flight"
+import { createHash } from "node:crypto"
 
 const log = createLogger("fanart")
 
@@ -137,6 +139,8 @@ interface FanartCacheEntry {
 }
 
 const fanartCache = new Map<string, FanartCacheEntry>()
+// Richieste concorrenti sullo stesso titolo (e stessa chiave): una sola fetch.
+const fanartInflight = new Map<string, Flight<FanartSections>>()
 
 function cacheKeyFor(type: FanartMediaType, id: number): string {
   // Solo tipo+id, volutamente senza chiave: le artwork sono pubbliche e la
@@ -163,6 +167,7 @@ function cacheSetBounded(key: string, sections: FanartSections, ttlMs: number): 
 /** Solo per i test. */
 export function __resetFanartCache(): void {
   fanartCache.clear()
+  fanartInflight.clear()
 }
 
 function isTimeoutError(e: unknown): boolean {
@@ -215,9 +220,10 @@ export async function getFanartImages(
   const hit = cacheGetValid(key)
   if (hit) return hit
 
-  const work = async (): Promise<FanartSections> => {
+  const work = async (transport: AbortSignal): Promise<FanartSections> => {
+    const fetchSignal = AbortSignal.any([transport, AbortSignal.timeout(FANART_TIMEOUT_MS)])
     if (type === "movie") {
-      const res = await fetchFanartJson(`/movies/${tmdbId}`, apiKey, signal ?? AbortSignal.timeout(FANART_TIMEOUT_MS))
+      const res = await fetchFanartJson(`/movies/${tmdbId}`, apiKey, fetchSignal)
       return await readSections(res, fanartMovieSchema, {
         posters: "movieposter",
         backgrounds: "moviebackground",
@@ -230,14 +236,14 @@ export async function getFanartImages(
     let tvdbId: number | null = null
     try {
       const { getExternalIds } = await import("@/lib/tmdb")
-      const ext = await getExternalIds("tv", tmdbId, opts?.tmdbApiKey, signal)
+      const ext = await getExternalIds("tv", tmdbId, opts?.tmdbApiKey, transport)
       tvdbId = ext?.tvdb_id && ext.tvdb_id > 0 ? ext.tvdb_id : null
     } catch {
       // external_ids fallito = guasto upstream, non "nessun artwork".
       throw new FanartError("upstream", "TMDB external_ids unavailable")
     }
     if (!tvdbId) return EMPTY_SECTIONS
-    const res = await fetchFanartJson(`/tv/${tvdbId}`, apiKey, signal ?? AbortSignal.timeout(FANART_TIMEOUT_MS))
+    const res = await fetchFanartJson(`/tv/${tvdbId}`, apiKey, fetchSignal)
     return await readSections(res, fanartTvSchema, {
       posters: "tvposter",
       backgrounds: "tvbackground",
@@ -249,7 +255,8 @@ export async function getFanartImages(
 
   let sections: FanartSections
   try {
-    sections = await work()
+    const flightKey = `${key}:${createHash("sha256").update(apiKey).digest("hex").slice(0, 16)}`
+    sections = await joinFlight(fanartInflight, flightKey, signal, 2 * FANART_TIMEOUT_MS, work)
   } catch (e) {
     if (e instanceof FanartError) throw e
     if (isTimeoutError(e) || signal?.aborted) throw new FanartError("timeout", "Fanart.tv request timed out")

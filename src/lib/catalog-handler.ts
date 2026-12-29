@@ -18,6 +18,7 @@ import { withRankUrlTokens, type RankUrlContext } from "@/lib/rank-url-token"
 import { getCatalogEpoch } from "@/lib/catalog-epoch"
 import { filterUnreleasedMovies, isUnreleasedFilterCatalog, type UnreleasedFilterCtx } from "./catalog-handler/unreleased-filter"
 import { prefillMdbRatings } from "@/lib/ratings"
+import { resolveRatingSources } from "@/lib/rating-weights"
 import { normalizeCatalogId, normalizeCatalogIdKeys, normalizeCatalogIdList } from "@/lib/catalog-definitions"
 import { STREAMING_CATALOG_ID_PREFIX, STREAMING_SOURCE_HEADER, genericSelectionRegionDef, isGenericStreamingCatalogId, jwFallbackSupported, parseGenericStreamingCatalogId, parseStreamingCatalogId, type StreamingActualSource } from "@/lib/streaming-catalogs"
 import { sanitizeSeasonalCustomKeywords } from "@/lib/seasonal-theme"
@@ -636,7 +637,7 @@ async function pictoriumCatalogInner(
   // preserva il passthrough remoto (nessun hint sintetico Pictorium).
   const body = { metas: !isAddonCatalog ? withMovieCatalogHints(metas, stType) : metas }
     // One batched MDBList request for the page, ahead of its posters.
-    if (!isAddonCatalog) prefillMdbRatings(metas, mdblistKey)
+    if (!isAddonCatalog) prefillMdbRatings(metas, mdblistKey, resolveRatingSources(null, userConfig?.ratingSources, effectiveDefaults.ratingSources))
     // Coerenza outer-cache — provider fetch (correction cycle 1, solo path
     // Trakt privati con item owner-fetchati): un fence mai verificato per
     // questa richiesta serve fresco senza mai persistere; un fence

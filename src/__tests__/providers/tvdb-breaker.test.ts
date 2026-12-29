@@ -95,8 +95,10 @@ describe("TVDB breaker (fail-open, 5 fails → 60s)", () => {
     vi.stubGlobal("fetch", fetchMock)
 
     for (let i = 0; i < 6; i++) expect(await getTvdbToken("bad-key")).toBeNull()
-    // Mai short-circuit: il sesto tentativo tocca ancora la rete.
-    expect(fetchMock).toHaveBeenCalledTimes(6)
+    // Chiave rifiutata: un solo login, poi si salta senza toccare il breaker.
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+    expect(await getTvdbToken("other-key")).toBeNull()
+    expect(fetchMock).toHaveBeenCalledTimes(2)
   })
 
   // Ultimo: re-import con budget ridotto via env (i const sono module-level).

@@ -75,10 +75,10 @@ describe("cache L2 condivisa (C1)", () => {
     kvMock.get.mockResolvedValue(json)
     const fresh = await importCache()
     expect(await fresh.cacheGetShared<{ metas: unknown[] }>("cat1", ["stremio", "catalog"])).toEqual({ metas: [] })
-    expect(kvMock.get).toHaveBeenCalledTimes(1)
+    expect(kvMock.get).toHaveBeenCalledTimes(2) // dato + svuotamento da admin (memorizzato)
     // Secondo accesso: hit L1, niente altro round-trip KV
     expect(await fresh.cacheGetShared("cat1", ["stremio", "catalog"])).toEqual({ metas: [] })
-    expect(kvMock.get).toHaveBeenCalledTimes(1)
+    expect(kvMock.get).toHaveBeenCalledTimes(2) // dato + svuotamento da admin (memorizzato)
   })
 
   it("Buffer e payload >64KB restano locali", async () => {
