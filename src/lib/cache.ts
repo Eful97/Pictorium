@@ -245,9 +245,17 @@ async function isPurged(key: string, tags: string[], writtenAt: number): Promise
  *  chiamanti. Gli envelope correnti vincono sul selettore (timestamp+TTL
  *  originali) e il ripopolamento è solo locale: mai rewrite KV, mai sliding
  *  expiration. */
-export async function cacheGetShared<T>(key: string, tags: string[] = [], ttlMs?: number | ((data: T) => number | undefined)): Promise<T | null> {
+export async function cacheGetShared<T>(
+  key: string,
+  tags: string[] = [],
+  ttlMs?: number | ((data: T) => number | undefined),
+  onHit?: (source: "ram" | "kv") => void,
+): Promise<T | null> {
   const local = cacheGet<T>(key)
-  if (local !== null) return local
+  if (local !== null) {
+    onHit?.("ram")
+    return local
+  }
   if (!isKvL2()) return null
   const raw = await kvReadThrough<unknown>(key)
   if (raw === null) return null
@@ -261,7 +269,9 @@ export async function cacheGetShared<T>(key: string, tags: string[] = [], ttlMs?
   cacheSetLocalOnly(key, data, tags, repopulateTtl, timestamp)
   // Rilettura tramite cacheGet: se il residuo è già esaurito (es. envelope
   // letto oltre la scadenza originale) isExpired la scarta → miss.
-  return cacheGet<T>(key)
+  const hydrated = cacheGet<T>(key)
+  if (hydrated !== null) onHit?.("kv")
+  return hydrated
 }
 
 // ---------------------------------------------------------------------------

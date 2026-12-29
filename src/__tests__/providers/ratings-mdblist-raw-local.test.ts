@@ -187,6 +187,8 @@ describe("MDBList raw LOCAL persistence (task 3, file mode)", () => {
     })
     expect(second?.sources.trakt).toBe(8.3)
     expect(mdblistCalls(failing)).toBe(0)
+    const { getMdbStats } = await import("@/lib/mdblist-stats")
+    expect(getMdbStats().cacheHits).toEqual({ ram: 0, kv: 0, disk: 1 })
   })
 
   it("scadenza assoluta: hit dentro il TTL senza rinnovo, miss oltre con refetch", async () => {

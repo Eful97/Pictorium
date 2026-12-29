@@ -8,6 +8,10 @@ import {
 } from "@/lib/ratings"
 import { cacheClear } from "@/lib/cache"
 import { __resetMdbQuotaForTests, noteMdbQuotaSuccess } from "@/lib/mdblist-quota"
+import { getMdbStats } from "@/lib/mdblist-stats"
+import { resolveCustomRatingConfig } from "@/lib/custom-rating"
+import { awaitRatings } from "@/app/api/poster/[type]/[id]/ratings-wait"
+import { RATING_WAIT_MS } from "@/app/api/poster/[type]/[id]/constants"
 
 type Init = { method?: string; body?: string }
 
@@ -32,6 +36,28 @@ const calls = (mock: ReturnType<typeof mdblist>) =>
 
 const ask = (id: string, mediaType: "movie" | "tv" = "movie", signal?: AbortSignal) =>
   fetchAggregatedRating(id, "keyA", signal, { mediaType, requestedSources: ["imdb"], ratingWaitMs: 1500 })
+
+function posterRatings(
+  aggregatedRating: ReturnType<typeof ask>,
+  neutralSample = false,
+  reqRatingSources: Parameters<typeof awaitRatings>[0]["reqRatingSources"] = ["imdb"],
+) {
+  const titleMeta = { voteAverage: null } as Parameters<typeof awaitRatings>[2]
+  return awaitRatings({
+    aggregatedRating,
+    ratingAbort: null,
+    multiRatingOnly: false,
+    ratingKeyFromRequest: false,
+    neutralSample,
+    demoSamples: false,
+    sepDisplay: false,
+    reqRatingSources,
+    customRatingConfig: resolveCustomRatingConfig({ enabled: false }),
+    separateNativeScale: false,
+    showVoteCounts: false,
+    separateRatingsMax: 3,
+  }, [], titleMeta)
+}
 
 function reset() {
   cacheClear()
@@ -70,12 +96,14 @@ describe("MDBList micro-batching", () => {
     const fetchMock = mdblist()
     vi.stubGlobal("fetch", fetchMock)
     const titles = ids.map((id) => ({ id, type: "movie" }))
+    const before = getMdbStats()
 
     prefillMdbRatings(titles, "keyA")
     await vi.advanceTimersByTimeAsync(29)
     await parkKeyA()
     await vi.advanceTimersByTimeAsync(1)
     expect(fetchMock).not.toHaveBeenCalled()
+    expect(getMdbStats()).toEqual(before)
 
     // After reset, the same titles still need fetching.
     __resetMdbQuotaForTests()
@@ -101,16 +129,32 @@ describe("MDBList micro-batching", () => {
   it("100 concurrent misses = 1 POST, every caller gets its own result", async () => {
     const fetchMock = mdblist()
     vi.stubGlobal("fetch", fetchMock)
+    const before = getMdbStats()
     const results = await Promise.all(Array.from({ length: 100 }, (_, i) => ask(`tt90${1000 + i}`)))
     expect(results.every((r) => r?.sources.imdb === 8.4)).toBe(true)
     expect(calls(fetchMock)).toEqual(["POST /imdb/movie/"])
+    expect(getMdbStats()).toEqual({
+      ...before,
+      requests: { ...before.requests, ratingBatch: before.requests.ratingBatch + 1 },
+      batchTitles: before.batchTitles + 100,
+    })
   })
 
   it("separate groups per type; a lone id keeps the GET", async () => {
     const fetchMock = mdblist()
     vi.stubGlobal("fetch", fetchMock)
+    const before = getMdbStats()
     await Promise.all([ask("tt901"), ask("tt902"), ask("tt903", "tv")])
     expect(calls(fetchMock).sort()).toEqual(["GET /imdb/show/tt903/", "POST /imdb/movie/"])
+    expect(getMdbStats()).toEqual({
+      ...before,
+      requests: {
+        ...before.requests,
+        ratingGet: before.requests.ratingGet + 1,
+        ratingBatch: before.requests.ratingBatch + 1,
+      },
+      batchTitles: before.batchTitles + 2,
+    })
   })
 
   it("an omitted id is a cached miss, never a single GET", async () => {
@@ -161,9 +205,79 @@ describe("MDBList micro-batching", () => {
   it("catalog prefill: the page costs one POST and its posters none", async () => {
     const fetchMock = mdblist()
     vi.stubGlobal("fetch", fetchMock)
+    const before = getMdbStats().prefill
     prefillMdbRatings([{ id: "tt941", type: "movie" }, { id: "tt942", type: "movie" }, { id: "kitsu:1", type: "series" }], "keyA")
-    const posters = await Promise.all([ask("tt941"), ask("tt942")])
-    expect(posters.map((r) => r?.sources.imdb)).toEqual([8.4, 8.4])
+    const posters = await Promise.all([posterRatings(ask("tt941")), posterRatings(ask("tt942"))])
+    expect(posters.map((r) => r.aggregated?.sources.imdb)).toEqual([8.4, 8.4])
     expect(calls(fetchMock)).toEqual(["POST /imdb/movie/"])
+    expect(getMdbStats().prefill).toEqual({ populated: before.populated + 2, usedByPosters: before.usedByPosters + 2 })
+  })
+
+  it("counts successful prefill once and credits its first poster after an editor read", async () => {
+    vi.useFakeTimers()
+    const fetchMock = mdblist(["tt973"])
+    vi.stubGlobal("fetch", fetchMock)
+    const before = getMdbStats().prefill
+    const titles = ["tt971", "tt972", "tt973"].map((id) => ({ id, type: "movie" }))
+
+    prefillMdbRatings(titles, "keyA", ["letterboxd"])
+    await vi.advanceTimersByTimeAsync(30)
+    expect(getMdbStats().prefill).toEqual({ ...before, populated: before.populated + 2 })
+
+    prefillMdbRatings(titles, "keyA", ["letterboxd"])
+    const editor = await ask("tt971")
+    expect(editor?.sources.imdb).toBe(8.4)
+    expect(getMdbStats().prefill).toEqual({ ...before, populated: before.populated + 2 })
+
+    await posterRatings(ask("tt971"), true)
+    expect(getMdbStats().prefill.usedByPosters).toBe(before.usedByPosters)
+    await posterRatings(ask("tt971"))
+    await posterRatings(ask("tt971"))
+    expect(getMdbStats().prefill).toEqual({ populated: before.populated + 2, usedByPosters: before.usedByPosters + 1 })
+    expect(calls(fetchMock)).toEqual(["POST /imdb/movie/"])
+  })
+
+  it("does not credit a timed-out poster or a rating fetched on demand", async () => {
+    vi.useFakeTimers()
+    vi.stubGlobal("fetch", mdblist())
+    const before = getMdbStats().prefill
+    prefillMdbRatings([{ id: "tt974", type: "movie" }], "keyA")
+    await vi.advanceTimersByTimeAsync(30)
+    const warmed = await ask("tt974")
+    expect(warmed?.sources.imdb).toBe(8.4)
+    const lateRating = new Promise<Awaited<ReturnType<typeof ask>>>((resolve) => {
+      setTimeout(() => resolve(warmed), RATING_WAIT_MS + 1)
+    })
+    const timedOut = posterRatings(lateRating)
+    await vi.advanceTimersByTimeAsync(RATING_WAIT_MS + 1)
+    expect((await timedOut).aggregated).toBeNull()
+
+    const onDemand = posterRatings(ask("tt975"))
+    await vi.advanceTimersByTimeAsync(30)
+    expect((await onDemand).aggregated?.sources.imdb).toBe(8.4)
+    expect(getMdbStats().prefill).toEqual({ ...before, populated: before.populated + 1 })
+  })
+
+  it("credits the same prefetched rating through both IMDb and TMDB aliases", async () => {
+    vi.useFakeTimers()
+    const fetchMock = vi.fn(async () => Response.json({
+      imdb_id: "tt976",
+      tmdb_id: 976,
+      ratings: [{ source: "letterboxd", score: 82 }],
+    }))
+    vi.stubGlobal("fetch", fetchMock)
+    const before = getMdbStats().prefill
+    const requestedSources = ["letterboxd"] as const
+    const selection = { mediaType: "movie", requestedSources } as const
+    prefillMdbRatings([{ id: "tt976", type: "movie" }], "keyA", requestedSources)
+    await vi.advanceTimersByTimeAsync(30)
+    vi.useRealTimers()
+
+    const tmdb = await posterRatings(fetchAggregatedRating(null, "keyA", undefined, { ...selection, tmdbId: 976 }), false, ["letterboxd"])
+    const imdb = await posterRatings(fetchAggregatedRating("tt976", "keyA", undefined, selection), false, ["letterboxd"])
+    expect(tmdb.aggregated?.sources.letterboxd).toBe(8.2)
+    expect(imdb.aggregated?.sources.letterboxd).toBe(8.2)
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+    expect(getMdbStats().prefill).toEqual({ populated: before.populated + 1, usedByPosters: before.usedByPosters + 1 })
   })
 })

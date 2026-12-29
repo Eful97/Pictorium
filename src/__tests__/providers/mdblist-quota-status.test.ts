@@ -10,6 +10,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { GET as cacheStatusGET } from "@/app/api/cache/status/route"
 import { GET as publicStatusGET } from "@/app/api/status/route"
+import { fetchMDBList, fetchMDBListListSearch } from "@/lib/mdblist"
 import {
   __getMdbQuotaStateForTests,
   __resetMdbQuotaForTests,
@@ -40,6 +41,7 @@ beforeEach(() => {
 })
 
 afterEach(() => {
+  vi.unstubAllEnvs()
   vi.unstubAllGlobals()
   vi.useRealTimers()
   __resetMdbQuotaForTests()
@@ -74,6 +76,42 @@ describe("getMdbQuotaSummary (sanitized, per-process)", () => {
 })
 
 describe("GET /api/cache/status mdblistQuota (protected operator surface)", () => {
+  it("reports aggregate MDBList list attempts and cache hits without identifiers", async () => {
+    vi.stubEnv("MDBLIST_API_URL", undefined)
+    const apiKey = "mdb-status-secret-key"
+    const data = [{ imdb: "tt8314159", title: "MDBList telemetry private title" }]
+    const fetchSpy = vi.fn(async (input: RequestInfo | URL) => {
+      const url = new URL(String(input))
+      if (url.pathname === "/lists/search") return Response.json([{ id: 52, name: "Private list name" }])
+      if (url.pathname.endsWith("/items")) return new Response(null, { status: 503 })
+      if (url.pathname.endsWith("/json")) return Response.json(data)
+      throw new Error("Unexpected upstream")
+    })
+    vi.stubGlobal("fetch", fetchSpy)
+
+    expect(await fetchMDBList("mdblistMovie", apiKey)).toHaveLength(1)
+    expect(await fetchMDBList("mdblistMovie", apiKey)).toHaveLength(1)
+    expect(await fetchMDBListListSearch("private search query", apiKey)).toHaveLength(1)
+    expect(await fetchMDBListListSearch("private search query", apiKey)).toHaveLength(1)
+
+    const res = await cacheStatusGET(adminReq(true) as never)
+    expect(res.status).toBe(200)
+    expect(res.headers.get("Cache-Control")).toBe("no-store")
+    const body = await res.json()
+    expect(body.mdblist).toEqual({
+      scope: "process",
+      requests: { ratingGet: 0, ratingBatch: 0, listItems: 1, listBrowse: 1, publicList: 1 },
+      batchTitles: 0,
+      cacheHits: { ram: 2, kv: 0, disk: 0 },
+      prefill: { populated: 0, usedByPosters: 0 },
+    })
+    const raw = JSON.stringify(body)
+    for (const identifier of [apiKey, data[0].imdb, data[0].title, "Private list name", "private search query"]) {
+      expect(raw).not.toContain(identifier)
+    }
+    expect(fetchSpy).toHaveBeenCalledTimes(3)
+  })
+
   it("includes the sanitized summary for authenticated operators with no-store headers", async () => {
     expect(noteMdbQuotaExhausted429(quotaHeaders("0", resetSecIn(3_600_000)), "op-key-route", T0)).toBe(true)
     const fetchSpy = vi.fn(async () => {
@@ -115,6 +153,7 @@ describe("GET /api/cache/status mdblistQuota (protected operator surface)", () =
     expect(res.status).toBe(401)
     const text = await res.text()
     expect(text).not.toContain("mdblistQuota")
+    expect(text).not.toContain("batchTitles")
     expect(text).not.toContain("op-key-private")
   })
 
@@ -124,6 +163,7 @@ describe("GET /api/cache/status mdblistQuota (protected operator surface)", () =
     expect(res.status).toBe(200)
     const raw = JSON.stringify(await res.json())
     expect(raw).not.toContain("mdblistQuota")
+    expect(raw).not.toContain("batchTitles")
     expect(raw).not.toContain("op-key-public")
     for (const { hash } of __getMdbQuotaStateForTests()) {
       expect(raw).not.toContain(hash)
