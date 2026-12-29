@@ -285,6 +285,21 @@ explicit user decision before any asset was committed. This is recorded so a
 future audit does not look for missing Nova files: the inventory of §4 is
 unchanged, and `RENDER_FILES` lists only the code module that draws it.
 
+### 3.8 Rotten Tomatoes marks from Wikimedia Commons (2026-12-29)
+
+Four files downloaded unmodified on 2026-12-29 from Wikimedia Commons. Each file page
+reports the licence **Public domain** with the restriction **trademarked**. That is
+the uploader's statement, not verified here; the marks belong to their owner and no
+permission or endorsement is claimed. `tomatoes.svg` and `popcorntime.svg` replace the
+earlier files of unknown origin; the other two are new.
+
+| File | Commons page | SHA256 |
+|---|---|---|
+| `public/rating/tomatoes.svg` | <https://commons.wikimedia.org/wiki/File:Rotten_Tomatoes.svg> | `01aa8a3c3e9db48f0e1c6af25056940986784315bf66f48a8120a7317bf6d75a` |
+| `public/rating/tomatoes-rotten.svg` | <https://commons.wikimedia.org/wiki/File:Rotten_Tomatoes_rotten.svg> | `510d0f9fb77d72190ebf03208f04215a4e86f71e165488518ac75aa49cf4a79d` |
+| `public/rating/popcorntime.svg` | <https://commons.wikimedia.org/wiki/File:Rotten_Tomatoes_positive_audience.svg> | `2ad511c7a101a7f2f8810434911df8c13cc126fa691272242037237172600bc3` |
+| `public/rating/popcorntime-stale.svg` | <https://commons.wikimedia.org/wiki/File:Rotten_Tomatoes_negative_audience.svg> | `b8dcf4d27eba2446380980c96d82b1f64aa6859fa2ea1cdab867f849f9fec4fd` |
+
 ## 4. Inventory (all 93 files, each exactly once)
 
 ### 4.1 `public/rating/` (16)
@@ -299,11 +314,11 @@ unchanged, and `RENDER_FILES` lists only the code module that draws it.
 | `public/rating/mal.svg` | `74828c0e171476cfe9805edc579b32470d5f8bb04605dfe48f65177b06de53c4` | `0c517743` | `0c517743` | SI-match (§3.1) |
 | `public/rating/mdblist.svg` | `3082767ad0a7dab245aea48e9b1e9f791df1ba5913b8abbbd2607d7551ce293b` | `0c517743` | `0c517743` | SI-match (§3.1) |
 | `public/rating/metacritic.svg` | `0ca60d93575ec34ae4398fbd5a082ccb5f9e3bc074eccd16ebaa412da0b6269e` | `0c517743` | `0c517743` | none (§3.4) |
-| `public/rating/popcorntime.svg` | `e56ff8ea4b56ce779365cedeaa807ba64761e6493466d0f073bf4537ee6134e0` | `0c517743` | `0c517743` | none (§3.4) |
+| `public/rating/popcorntime.svg` | replaced 2026-12-29, see §3.8 | `0c517743` | — | Commons (§3.8) |
 | `public/rating/rogerebert.svg` | `c81ecf11c3cc875e328be59df570e24ec9459714a02be064f6e1972e900b30f3` | `0c517743` | `0c517743` | editor-meta (§3.3) |
 | `public/rating/simkl.svg` | `1c26eddfb032a905f4e6012d7bca4dae66db53f74e10a456bee73954b46b7483` | `0c517743` | `0c517743` | editor-meta (§3.3) |
 | `public/rating/tmdb.svg` | `d537fb228cf3ded904ef09b136fe3fec72548ebc1fea3fbbd1ad9e36364db38b` | `0c517743` | `0c517743` | official-match (§3.5) |
-| `public/rating/tomatoes.svg` | `ad590fe672e7501713a4e76bf478bd6106486f308cd6e1dbdd1157aa3492e2a8` | `0c517743` | `0c517743` | none (§3.4) |
+| `public/rating/tomatoes.svg` | replaced 2026-12-29, see §3.8 | `0c517743` | — | Commons (§3.8) |
 | `public/rating/trakt.svg` | `4923b9cd284435e5716f235d4c27cd2f4a4c18643278930a4bc2c5843f3e8b6c` | `0c517743` | `0c517743` | none (§3.4) |
 | `public/rating/art.svg` | `d5a5f9217384c27d64b4aac2cdb412a1eb204ab780b17c8e91984db1484a0624` | `480138e7` | `480138e7` | UNASSESSED (§3.7) |
 | `public/rating/tvdb.svg` | `7021f7cc38fb79128c51d1099414bf877fba77951036b021e05f59415ef7f8ff` | `480138e7` | `480138e7` | UNASSESSED (§3.7) |

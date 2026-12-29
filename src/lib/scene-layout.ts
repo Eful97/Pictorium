@@ -57,7 +57,7 @@ const MAX_RATINGS = 5
 
 interface Palette { deep: string; dark: string; mid: string; rich: string; light: string; pale: string }
 interface TextOpts { w?: number; ls?: number; a?: "start" | "middle" | "end"; max?: number; op?: number }
-interface Rating { text: string; icon: { uri: string; w: number; h: number } | null; star: boolean; source?: string; votes?: string }
+interface Rating { text: string; icon: { uri: string; w: number; h: number } | null; star: boolean; source?: string; value?: number; votes?: string }
 /** Decoded pixels: intermediates never go through an encode/decode round trip. */
 export interface RawImage { readonly data: Buffer; readonly info: Raw }
 
@@ -699,10 +699,11 @@ async function prepareTitleLogo(png: Buffer | null, src: string | null | undefin
 async function sceneData(input: SceneInput, plateLight: boolean): Promise<SceneData> {
   const ratingRows = input.rows.filter((r) => r.kind === "rating" || r.kind === "separate" || r.kind === "custom").slice(0, MAX_RATINGS)
   const ratings = await Promise.all(ratingRows.map(async (r): Promise<Rating> => {
-    const logo = r.source ? await loadSeparateRatingLogoForPlate(r.source, 48, plateLight).catch(() => null) : null
+    const logo = r.source ? await loadSeparateRatingLogoForPlate(r.source, 48, plateLight, r.value).catch(() => null) : null
     return {
       text: r.source && !logo ? `${r.text} ${r.source.toUpperCase()}` : r.text,
       star: r.star,
+      value: r.value,
       votes: r.count,
       source: r.source,
       icon: logo ? { uri: `data:image/png;base64,${logo.png.toString("base64")}`, w: logo.w, h: logo.h } : null,
@@ -857,7 +858,7 @@ const museo: Scene = async (s, d, _c, logo) => {
 /** The mark of a big score set on a ground of the other tone than the rest of the scene. */
 async function markOn(r: Rating, light: boolean): Promise<Rating> {
   if (!r.source) return r
-  const logo = await loadSeparateRatingLogoForPlate(r.source, 48, light).catch(() => null)
+  const logo = await loadSeparateRatingLogoForPlate(r.source, 48, light, r.value).catch(() => null)
   return logo ? { ...r, icon: { uri: `data:image/png;base64,${logo.png.toString("base64")}`, w: logo.w, h: logo.h } } : r
 }
 
