@@ -58,6 +58,7 @@ export interface PosterArtwork {
    * ne forniscono uno.
    */
   autoBackdropPath: string | null
+  autoBackdropHasPrintedTitle: boolean
   backdropScale: number
   backdropOffsetX: number
   backdropOffsetY: number

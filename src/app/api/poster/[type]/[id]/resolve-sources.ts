@@ -252,21 +252,17 @@ export async function resolveMappingSources(
   // Wordmark automatico (mapping): nessun logo salvato o selezionato, titolo
   // noto e base senza titolo cotto — poster clean (`language === null`,
   // stessa semantica del reopen) o base portrait congelata dal save
-  // (`portraitBackdropPath` / `pbase`, backdrop textless) o backdrop del
-  // landscape. Una base custom URL non è certificabile come textless: mai
-  // wordmark sopra. Il testo NON viene salvato: si rigenera a ogni render.
-  if (!artwork.textLogo && !artwork.logoPath) {
+  // (`portraitBackdropPath` / `pbase`, backdrop textless). Il landscape
+  // decide dopo la risoluzione dello sfondo effettivo nella route.
+  if (!isLandscape && !artwork.textLogo && !artwork.logoPath) {
     const mappingCustomPoster = !!(mapping.customPosterUrl && isCustomPosterUrl(mapping.customPosterUrl))
-    const mappingCustomBackdrop = !!(mapping.customBackdropUrl && isCustomPosterUrl(mapping.customBackdropUrl))
     const auto = resolveAutoWordmark({
       enabled: autoWordmarkEnabled,
       title: mapping.title,
       hasImageLogo: false,
       hasTypedText: false,
       logoDisabled: shapeEffLogo.logoDisabled === true,
-      baseIsTextless: isLandscape
-        ? !mappingCustomBackdrop && !!(queryBackdrop ?? mapping.backdropPath) && !mapping.backdropLanguage
-        : !mappingCustomPoster && (artwork.mappingPortraitBackdropPath !== null || mapping.language === null),
+      baseIsTextless: !mappingCustomPoster && (artwork.mappingPortraitBackdropPath !== null || mapping.language === null),
     })
     if (auto) {
       artwork.textLogo = auto
@@ -448,6 +444,7 @@ export async function resolveAutoSources(
     const backdropHasPrintedTitle = isLandscape && !!(queryBackdrop
       ? images.backdrops?.find((image) => image.file_path === queryBackdrop)?.iso_639_1
       : landscapeBackdrop?.iso_639_1)
+    artwork.autoBackdropHasPrintedTitle = !!landscapeBackdrop?.iso_639_1
     artwork.autoBackdropPath = landscapeBackdrop?.file_path || details.backdrop_path || images.backdrops?.[0]?.file_path || null
     titleMeta.imdbId = extIds.imdb_id
     // A1: fetch deferito — la media TMDB+IMDb parte subito ma non blocca.

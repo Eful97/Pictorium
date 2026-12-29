@@ -317,6 +317,7 @@ export async function tryRotateBackdrop(
     }
 
     current.backdropPath = newBackdropPath
+    current.backdropLanguage = null
     current.cleanBackdropIndex = newIndex
     current.cleanBackdropUpdatedAt = new Date(now).toISOString()
     current.updatedAt = new Date(now).toISOString()

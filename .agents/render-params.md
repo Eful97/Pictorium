@@ -910,7 +910,7 @@ dither Bayer deterministico (ETag stabile). L'ombra lineare superiore è
 
 ## Parametri URL (query string)
 
-La selezione automatica landscape usa i backdrop TMDB clean o con titolo stampato. `disableCleanBackdrops` è indipendente da `disableCleanPosters` (portrait). Con originali attivi, l’ordine è lingua del titolo, inglese, lingua originale, primo backdrop in lingua e infine clean. Le basi con titolo stampato non ricevono un logo automatico. I mapping conservano la lingua del backdrop scelto in `backdropLanguage`.
+La selezione automatica landscape usa i backdrop TMDB clean o con titolo stampato. `disableCleanBackdrops` è indipendente da `disableCleanPosters` (portrait). Con originali attivi, l’ordine è lingua del titolo, inglese, lingua originale, primo backdrop in lingua e infine clean. Sulle basi con titolo stampato il renderer usa il titolo nell’immagine. I mapping conservano la lingua del backdrop scelto in `backdropLanguage`; un `backdrop=` diverso viene classificato usando le immagini TMDB del titolo. Le variabili `PICTORIUM_DISABLE_CLEAN_POSTERS` e `PICTORIUM_DISABLE_CLEAN_BACKDROPS` impostano separatamente i due default.
 
 | Parametro | Inviato da client (`context.tsx`) | Letto da server (`route.ts`) |
 |---|---|---|

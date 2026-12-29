@@ -232,6 +232,33 @@ describe("automatic wordmark preview/save", () => {
     expect(previewParam("lauto")).toBeNull()
   })
 
+  it("uses the live landscape backdrop to decide whether to preview a title", async () => {
+    const clean = img("/bd-clean.jpg", null)
+    const printed = img("/bd-it.jpg", "it")
+    images.backdrops = [clean, printed]
+    installFetchMock([savedCleanMapping()])
+    render(
+      <ThemeProvider>
+        <PictoriumRoot><Probe /></PictoriumRoot>
+      </ThemeProvider>,
+    )
+    await openTitle()
+
+    act(() => {
+      ed!.setPosterShape("landscape")
+      ed!.setLogoText("Manual Title")
+      ed!.setSelectedBackdrop(printed)
+    })
+    await waitFor(() => expect(previewParam("backdrop")).toBe(printed.file_path))
+    expect(previewParam("ltext")).toBeNull()
+    expect(previewParam("lauto")).toBeNull()
+
+    act(() => { ed!.setSelectedBackdrop(clean) })
+    await waitFor(() => expect(previewParam("ltext")).toBe("Manual Title"))
+    act(() => { ed!.setLogoText("") })
+    await waitFor(() => expect(previewParam("lauto")).toBe("1"))
+  })
+
   it("logoDisabled always wins (explicit no-logo choice)", async () => {
     installFetchMock([])
     render(

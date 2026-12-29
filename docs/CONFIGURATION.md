@@ -114,7 +114,9 @@ All variables use the `PICTORIUM_*` prefix. The legacy `POSTERIUM_*` names are s
 | `PICTORIUM_VIDEO_FORMATS` / `PICTORIUM_QUALITY_MIN` | *(built-in)* | Comma-separated format marks to show; minimum quality that earns a badge (`SD`, `HD`, `FHD`, `4K`). |
 | `PICTORIUM_SASH_ORDER` | *(built-in)* | Priority of the top badge: comma-separated `upcoming`, `rank`, `new`, `award`, `extra`. |
 | `PICTORIUM_POSTER_SHAPE` / `PICTORIUM_LOGO_ALIGN` | `poster` / *(built-in)* | Default shape (`poster`, `landscape`) and logo alignment (`left`, `center`). |
-| `PICTORIUM_LOGO_FIT_ENABLED` / `PICTORIUM_AUTO_ROTATE_CLEAN` / `PICTORIUM_DISABLE_CLEAN_POSTERS` | *(built-in)* | Logo auto-fit; rotate among clean posters; never use clean posters. |
+| `PICTORIUM_LOGO_FIT_ENABLED` / `PICTORIUM_AUTO_ROTATE_CLEAN` | *(built-in)* | Logo auto-fit and rotation among clean posters. |
+| `PICTORIUM_DISABLE_CLEAN_POSTERS` | `0` | Skip clean TMDB images during automatic **vertical** poster selection. |
+| `PICTORIUM_DISABLE_CLEAN_BACKDROPS` | `0` | Prefer TMDB backdrops with printed titles during automatic **horizontal** selection. Use a clean backdrop if a titled one is unavailable. Set this independently when upgrading from a configuration that used `PICTORIUM_DISABLE_CLEAN_POSTERS`. |
 | `PICTORIUM_EPISODE_METADATA_SOURCE` | *(built-in)* | Episode metadata provider: `tmdb` or `tvdb`. |
 
 </details>

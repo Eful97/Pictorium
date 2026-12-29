@@ -114,7 +114,9 @@ Tutte le variabili usano il prefisso `PICTORIUM_*`. I vecchi nomi `POSTERIUM_*` 
 | `PICTORIUM_VIDEO_FORMATS` / `PICTORIUM_QUALITY_MIN` | *(built-in)* | Marchi formato da mostrare (separati da virgole); qualità minima che merita un badge (`SD`, `HD`, `FHD`, `4K`). |
 | `PICTORIUM_SASH_ORDER` | *(built-in)* | Priorità del badge superiore: `upcoming`, `rank`, `new`, `award`, `extra` separati da virgole. |
 | `PICTORIUM_POSTER_SHAPE` / `PICTORIUM_LOGO_ALIGN` | `poster` / *(built-in)* | Formato predefinito (`poster`, `landscape`) e allineamento del logo (`left`, `center`). |
-| `PICTORIUM_LOGO_FIT_ENABLED` / `PICTORIUM_AUTO_ROTATE_CLEAN` / `PICTORIUM_DISABLE_CLEAN_POSTERS` | *(built-in)* | Adattamento automatico del logo; rotazione tra i poster clean; mai usare i poster clean. |
+| `PICTORIUM_LOGO_FIT_ENABLED` / `PICTORIUM_AUTO_ROTATE_CLEAN` | *(built-in)* | Adattamento automatico del logo e rotazione tra i poster clean. |
+| `PICTORIUM_DISABLE_CLEAN_POSTERS` | `0` | Esclude le immagini TMDB clean dalla selezione automatica dei poster **verticali**. |
+| `PICTORIUM_DISABLE_CLEAN_BACKDROPS` | `0` | Preferisce gli sfondi TMDB con titolo stampato nella selezione automatica **orizzontale**. Usa uno sfondo clean se manca una versione con titolo. Se usavi `PICTORIUM_DISABLE_CLEAN_POSTERS`, imposta questa variabile separatamente dopo l’aggiornamento. |
 | `PICTORIUM_EPISODE_METADATA_SOURCE` | *(built-in)* | Fonte dei metadati episodio: `tmdb` o `tvdb`. |
 
 </details>
