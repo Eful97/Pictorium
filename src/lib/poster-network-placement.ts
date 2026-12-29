@@ -1,5 +1,4 @@
 import { resizeBadgePng } from "./badge-redraw"
-import sharp from "sharp"
 import type { GenerationInput } from "./poster-generation-input"
 import { anchorRect, isAnchorPosition } from "./badge-anchor"
 import { type BadgeFrame, containScale, frameShapeSpec, frameToPx } from "./badge-frame"

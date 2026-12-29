@@ -1,5 +1,4 @@
 import { resizeBadgePng } from "./badge-redraw"
-import sharp from "sharp"
 import type { GenerationInput } from "./poster-generation-input"
 import { type BadgeItemTransform, applyBadgeItemTransform, badgeItemTransform, isNeutralBadgeItemTransform, ratingSlotItemId } from "./badge-item-transforms"
 import { type BadgeGeometryBox, type BadgeGeometryFamily, type BadgeGeometryItem, isTopBadgeNumberRightCorner } from "./badge-layout"
