@@ -3,6 +3,7 @@
 // le variabili della richiesta catturate dalla closure originale.
 
 import { createLogger } from "@/lib/logger"
+import { matchesIfNoneMatch } from "@/lib/http-etag"
 import {
   convertPosterFormat,
   convertToJpeg,
@@ -100,7 +101,7 @@ export function createResponseVariantServer(ctx: ResponseVariantContext): ServeR
   if (!wantNetGeo && variantHit.payload && !variantHit.stale) {
     const variantHttpSec = httpRemainingSec(variantHit.remainingMs, variantHit.ttlSec ?? variantTtlSec, nowVariantHit, variantHit.expiresAt)
     const variantCapped = variantHit.factCapped ?? canonicalFactCapped ?? false
-    if (isConditional && ifNoneMatch === variantHit.payload.etag) {
+    if (isConditional && matchesIfNoneMatch(ifNoneMatch, variantHit.payload.etag)) {
       log.debug("Poster cache: 304 (variant)", { mediaType, tmdbId, ms: Date.now() - startTime })
       noteTerminalServe()
       return new Response(null, { status: 304, headers: posterNotModifiedHeaders(variantHit.payload.etag, variantHit.immutable ?? immutablePoster, dynamicPoster, variantHttpSec, isLive, variantHit.payload.accentMeta, variantCapped) })
@@ -182,7 +183,7 @@ export function createResponseVariantServer(ctx: ResponseVariantContext): ServeR
       ...(variantCappedFresh ? { factCapped: true as const } : {}),
     })
   }
-  if (isConditional && ifNoneMatch === variant.etag) {
+  if (isConditional && matchesIfNoneMatch(ifNoneMatch, variant.etag)) {
     log.debug("Poster cache: 304 (fresh variant)", { mediaType, tmdbId, ms: Date.now() - startTime })
     noteTerminalServe()
     return new Response(null, { status: 304, headers: posterNotModifiedHeaders(variant.etag, opts?.immutable ?? immutablePoster, dynamicPoster, freshVariantHttpSec, isLive, variant.accentMeta, variantCappedFresh) })

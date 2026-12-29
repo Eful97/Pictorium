@@ -1,5 +1,6 @@
 import type { NextRequest } from "next/server"
 import { createLogger } from "@/lib/logger"
+import { matchesIfNoneMatch } from "@/lib/http-etag"
 import { hardenPosterSearchParams, isPresetsPosterMode, isPublicPosterInstance } from "@/lib/poster-params-hardening"
 import {
   RENDER_SLOT_WAIT_MS,
@@ -237,7 +238,7 @@ export function checkPosterVariantFastPath(ctx: PosterCacheLookupContext): Respo
       const variantHitHttpSec = variantHit.factCapped
         ? httpRemainingSec(variantHit.remainingMs, variantHit.ttlSec ?? variantTtlSec, variantHitNow, variantHit.expiresAt)
         : (variantHit.ttlSec ?? variantTtlSec)
-      if (isConditional && ifNoneMatch === variantHit.payload.etag) {
+      if (isConditional && matchesIfNoneMatch(ifNoneMatch, variantHit.payload.etag)) {
         log.debug("Poster cache: 304 (variant)", { mediaType, tmdbId, ms: Date.now() - startTime })
         return new Response(null, { status: 304, headers: posterNotModifiedHeaders(variantHit.payload.etag, variantHit.immutable ?? immutablePoster, dynamicPoster, variantHitHttpSec, isLive, variantHit.payload.accentMeta, variantHit.factCapped) })
       }
@@ -283,7 +284,7 @@ export function checkPosterCanonicalCache(
     // serveResponseVariant (conversion encode included); direct path only here.
     if (needsVariant) return serveResponseVariant(cachedPoster.payload, undefined, "cached")
     recordPosterLatency("cached", Date.now() - startTime)
-    if (!needsVariant && isConditional && ifNoneMatch === cachedPoster.payload.etag) {
+    if (!needsVariant && isConditional && matchesIfNoneMatch(ifNoneMatch, cachedPoster.payload.etag)) {
       log.debug("Poster cache: 304", { mediaType, tmdbId, ms: Date.now() - startTime })
       return new Response(null, { status: 304, headers: posterNotModifiedHeaders(cachedPoster.payload.etag, cachedPoster.immutable ?? immutablePoster, dynamicPoster, cachedHttpSec, isLive, cachedPoster.payload.accentMeta, cachedPoster.factCapped) })
     }
@@ -366,12 +367,12 @@ export async function serveCoalescedPoster(
       const waiterVariantEtag = variantEtagFor(payload.etag, outputFormat as "jpeg" | "webp")
       const waiterNow = Date.now()
       const waiterVariantHttpSec = payload.factCapped ? payloadHttpRemainingSec(payload, variantTtlSec, waiterNow) : (payload.ttlSec ?? variantTtlSec)
-      if (isConditional && ifNoneMatch === waiterVariantEtag) {
+      if (isConditional && matchesIfNoneMatch(ifNoneMatch, waiterVariantEtag)) {
         return new Response(null, { status: 304, headers: posterNotModifiedHeaders(waiterVariantEtag, immutablePoster, dynamicPoster, waiterVariantHttpSec, isLive, payload.accentMeta, payload.factCapped) })
       }
       return serveResponseVariant(payload)
     }
-    if (isConditional && ifNoneMatch === payload.etag) {
+    if (isConditional && matchesIfNoneMatch(ifNoneMatch, payload.etag)) {
       return new Response(null, { status: 304, headers: posterNotModifiedHeaders(payload.etag, immutablePoster, dynamicPoster, payload.factCapped ? payloadHttpRemainingSec(payload, dynamicTtlSec) : (payload.ttlSec ?? dynamicTtlSec), isLive, payload.accentMeta, payload.factCapped) })
     }
     return posterResponse(payload, immutablePoster, isPreview, dynamicPoster, outputFormat, payload.factCapped ? payloadHttpRemainingSec(payload, dynamicTtlSec) : (payload.ttlSec ?? dynamicTtlSec), undefined, isLive, payload.factCapped)

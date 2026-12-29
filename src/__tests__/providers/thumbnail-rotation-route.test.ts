@@ -133,6 +133,21 @@ afterEach(() => {
 })
 
 describe("thumbnail route ?rotate", () => {
+  it("revalidates cached stills with a list containing a weak ETag", async () => {
+    mockUpstream()
+    const initialRequest = request("")
+    const initial = await GET(initialRequest, params())
+    expect(initial.status).toBe(200)
+    const etag = initial.headers.get("etag")
+    expect(etag).toBeTruthy()
+    const headers = new Headers(initialRequest.headers)
+    headers.set("If-None-Match", `"old", W/${etag}`)
+    const validated = await GET(new NextRequest(initialRequest.url, { headers }), params())
+    expect(validated.status).toBe(304)
+    expect(validated.headers.get("etag")).toBe(etag)
+    expect(await validated.text()).toBe("")
+  })
+
   it("rejects garbage with 400 (never a render)", async () => {
     const fetchSpy = mockUpstream()
     const { status } = await render("&rotate=2")

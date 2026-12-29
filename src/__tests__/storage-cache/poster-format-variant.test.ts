@@ -140,8 +140,8 @@ function savedMapping(tmdbId: number) {
 
 // ?fmt=jpeg against the default webp canonical: every miss converts.
 const urlFor = (id: number) => `http://localhost:3000/api/poster/movie/${id}?fmt=jpeg`
-const get = (id: number) =>
-  GET(new NextRequest(urlFor(id)), { params: Promise.resolve({ type: "movie", id: String(id) }) })
+const get = (id: number, headers?: HeadersInit) =>
+  GET(new NextRequest(urlFor(id), { headers }), { params: Promise.resolve({ type: "movie", id: String(id) }) })
 
 describe("GET poster variant through the format gate (mocked encoder)", () => {
   beforeEach(() => {
@@ -190,6 +190,13 @@ describe("GET poster variant through the format gate (mocked encoder)", () => {
     const hit = await get(42)
     expect(hit.status).toBe(200)
     expect(Buffer.from(await hit.arrayBuffer()).equals(Buffer.from(bodies[0]))).toBe(true)
+    const etag = hit.headers.get("etag")
+    for (const validator of [`"other,tag", W/${etag}`, "*"]) {
+      const validated = await get(42, { "If-None-Match": validator })
+      expect(validated.status).toBe(304)
+      expect(validated.headers.get("etag")).toBe(etag)
+      expect(await validated.text()).toBe("")
+    }
     expect(encodes).toBe(1)
   })
 
