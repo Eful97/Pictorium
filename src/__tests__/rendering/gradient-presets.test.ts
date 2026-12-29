@@ -48,11 +48,11 @@ describe("gradient presets (slider shortcuts, no new server param)", () => {
 
   it("GRADIENT_PRESET_NERO matches the reference values", () => {
     expect(GRADIENT_PRESET_NERO).toEqual({
-      gradientHeight: 50,
-      blurIntensity: 1,
-      blurFade: 100,
+      gradientHeight: 35,
+      blurIntensity: 20,
+      blurFade: 60,
       blurDarkness: 100,
-      tintStrength: 0,
+      tintStrength: 75,
       blurEnabled: true,
     })
   })

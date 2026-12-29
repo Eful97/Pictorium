@@ -34,15 +34,15 @@ export const GRADIENT_PRESET_COLOR: GradientPresetValues = {
 }
 
 /**
- * Look "Nero": banda fonda e intensa, velatura scura piena, nessuna tinta di
- * scena. Valori assoluti dentro i bound degli slider.
+ * Look "Nero": stessa banda di "Colore", con velatura scura piena. Valori
+ * assoluti dentro i bound degli slider.
  */
 export const GRADIENT_PRESET_NERO: GradientPresetValues = {
-  gradientHeight: 50,
-  blurIntensity: 1,
-  blurFade: 100,
+  gradientHeight: 35,
+  blurIntensity: 20,
+  blurFade: 60,
   blurDarkness: 100,
-  tintStrength: 0,
+  tintStrength: 75,
   blurEnabled: true,
 }
 
