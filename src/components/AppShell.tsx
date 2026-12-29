@@ -195,7 +195,7 @@ const tourStartStepped = wizardChecklistFor !== null && wizardChecklistFor.userI
   // i bottoni top-right + bottom-nav restano disabilitati — l'auth passa solo
   // dal gate centrale (UserSpacesList) o dal modal di sblocco. Single-user
   // invariato (multiUserOn false → mai locked).
-  const [multiUserOn, setMultiUserOn] = useState(false)
+  const [multiUserOn, setMultiUserOn] = useState<boolean | null>(null)
   const [lockUuid, setLockUuid] = useState<string | null>(null)
   const [, setUnlockTick] = useState(0)
   useEffect(() => {
@@ -217,7 +217,11 @@ const tourStartStepped = wizardChecklistFor !== null && wizardChecklistFor.userI
       window.removeEventListener("popstate", syncLock)
     }
   }, [])
-  const toolbarLocked = multiUserOn && (!lockUuid || !isUserUnlocked(lockUuid))
+  const lockedOut = !lockUuid || !isUserUnlocked(lockUuid)
+  const toolbarLocked = multiUserOn === true && lockedOut
+  // Guscio invisibile (già nell'HTML del server) finché non si sa se serve
+  // entrare nello spazio: senza, la home lampeggia prima del gate.
+  const shellGated = multiUserOn !== false && lockedOut
 
   // Il tutorial non si apre prima di avere uno spazio (piano space-home,
   // tappa 4): con multi-user attivo e nessun unlock di sessione resta
@@ -279,7 +283,7 @@ const tourStartStepped = wizardChecklistFor !== null && wizardChecklistFor.userI
   return (
     <>
     <div
-      className="app-shell text-foreground relative overflow-x-hidden"
+      className={`app-shell text-foreground relative overflow-x-hidden${shellGated ? " is-gated" : ""}`}
       style={{ "--bg-accent": accentColor ?? undefined } as CSSProperties}
       // While the PIN lock is visible the underlying app is inert and
       // hidden from assistive technology: the lock is the only active dialog

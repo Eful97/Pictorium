@@ -3552,3 +3552,7 @@ html.light .ed-shell { --ed-pan: #fbf7f5; --ed-up: #f0e8e5; --ed-up2: #e4d8d4; -
   .ed-glow img { animation: none; }
   .ed-shell *, .ed-shell *::after { transition-duration: .01ms !important; }
 }
+
+/* Gate multi-user (AppShell): restano visibili solo ingresso e dialoghi. */
+.app-shell.is-gated { visibility: hidden; }
+.app-shell.is-gated :is(.space-home, [role="dialog"]) { visibility: visible; }
