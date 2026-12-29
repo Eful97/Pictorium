@@ -52,7 +52,7 @@ export function PosterPreview({
 
   const handleImgLoad = () => {
     shownRef.current = imgSrc
-    if (prevSrc && canAnimate()) setFadingSrc(imgSrc)
+    if (prevSrc && prevSrc !== imgSrc && canAnimate()) setFadingSrc(imgSrc)
     else setPrevSrc(null)
   }
 
@@ -90,7 +90,7 @@ export function PosterPreview({
                 alt={selected?.title || selected?.name || ""}
                 onLoad={handleImgLoad}
                 onAnimationEnd={endFade}
-                className={`absolute inset-0 w-full h-full ${landscape ? "object-contain" : "object-cover"} ${prevSrc ? (fadingSrc === imgSrc ? "animate-preview-fade" : "opacity-0") : ""}`}
+                className={`absolute inset-0 w-full h-full ${landscape ? "object-contain" : "object-cover"} ${prevSrc && prevSrc !== imgSrc ? (fadingSrc === imgSrc ? "animate-preview-fade" : "opacity-0") : ""}`}
               />
             )}
           </>

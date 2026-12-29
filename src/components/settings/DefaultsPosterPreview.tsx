@@ -23,6 +23,7 @@ import {
 import { useThumbnailBadgeGeometry } from "@/components/settings/useThumbnailBadgeGeometry"
 import { DragGridToggle } from "@/components/settings/DragGridControls"
 import { readDragGrid, writeDragGrid } from "@/lib/drag-grid-pref"
+import { canAnimate } from "@/lib/motion"
 
 interface DefaultsPosterPreviewProps {
   /** Preview-only edit target (Verticale/Orizzontale/Miniature): wins over
@@ -444,6 +445,8 @@ export function DefaultsPosterPreview({ suspended, previewShape, demoMedia, onDe
   const loadDelayRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const prevObjUrlRef = useRef("")
   const shownRef = useRef("")
+  // Nuovo poster caricato e in dissolvenza sopra il precedente.
+  const [fadingSrc, setFadingSrc] = useState("")
   const lastProgressRef = useRef(-1)
 
   const demoTitle = demoMedia?.title?.trim() ? demoMedia.title.trim() : "Avatar"
@@ -686,7 +689,8 @@ export function DefaultsPosterPreview({ suspended, previewShape, demoMedia, onDe
 
   const handleImgLoad = () => {
     shownRef.current = imgSrc
-    setPrevSrc(null)
+    if (prevSrc && prevSrc !== imgSrc && canAnimate()) setFadingSrc(imgSrc)
+    else setPrevSrc(null)
   }
 
   // Caricamento via XHR blob come usePosterPreview per visualizzazione fluida senza scatti
@@ -1070,8 +1074,9 @@ export function DefaultsPosterPreview({ suspended, previewShape, demoMedia, onDe
                 alt={demoTitle}
                 draggable={false}
                 onLoad={handleImgLoad}
+                onAnimationEnd={() => { setPrevSrc(null); setFadingSrc("") }}
                 onError={() => setImageError(true)}
-                className={`absolute inset-0 h-full w-full transition-opacity duration-150 ${isLandscape ? "object-contain" : "object-cover"}`}
+                className={`absolute inset-0 h-full w-full ${isLandscape ? "object-contain" : "object-cover"} ${prevSrc && prevSrc !== imgSrc ? (fadingSrc === imgSrc ? "animate-preview-fade" : "opacity-0") : ""}`}
               />
             </button>
           ) : (
