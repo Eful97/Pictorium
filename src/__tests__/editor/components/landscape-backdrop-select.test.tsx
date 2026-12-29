@@ -55,7 +55,8 @@ function setFit(best: string | null, ranked: PosterFitEntry[], loading = false) 
   fitMock.mockReturnValue({ bestFitPath: best, results: ranked, loading, error: null })
 }
 
-function BackdropShell({ backdrops, initialSelected, onSelect }: {
+function BackdropShell({ backdrops, initialSelected, onSelect, lang = MOCK_CTX.lang }: {
+  lang?: string
   backdrops: TMDBImage[]
   initialSelected: SearchResult
   onSelect?: (img: TMDBImage) => void
@@ -70,7 +71,7 @@ function BackdropShell({ backdrops, initialSelected, onSelect }: {
     setActive(null)
     // eslint-disable-next-line react-hooks/exhaustive-deps -- intentional prop-keyed reset on title switch
   }, [titlePropKey])
-  const ctx = { ...MOCK_CTX, selected: sel, selectedLogo: LOGO, mappingsMap: new Map() }
+  const ctx = { ...MOCK_CTX, lang, selected: sel, selectedLogo: LOGO, mappingsMap: new Map() }
   return (
     <ThemeProvider>
       <PosterEditorProvider>
@@ -117,6 +118,18 @@ async function openUrlBox(u: ReturnType<typeof userEvent.setup>) {
 
 describe("BackdropOptions: gesto manuale vs best-fit tardivo (causa B)", () => {
   const ranked = [entry("/bd1.jpg", 0.5), entry("/bd2.jpg", 0.6), entry("/bd3.jpg", 0.95)]
+
+  it("shows Clean, then the preferred language and English, and lets the user pick localized artwork", async () => {
+    const english = img("/bd-en.jpg", "en")
+    const onSelect = vi.fn()
+    const { container } = render(<BackdropShell lang="it" backdrops={[english, BD_LOC, BD1]} initialSelected={ITEM_A} onSelect={onSelect} />)
+    const buttons = screen.getAllByRole("button", { name: /^(Clean|Italiano|English) / })
+    expect(buttons.map((button) => button.textContent?.trim())).toEqual(["Clean 1", "Italiano 1", "English 1"])
+    await userEvent.setup().click(screen.getByRole("button", { name: "Italiano 1" }))
+    expect(tileOrder(container)).toEqual(["bd-loc.jpg"])
+    await clickTile(container, "/bd-loc.jpg")
+    expect(onSelect).toHaveBeenLastCalledWith(BD_LOC)
+  })
 
   it("pick manuale della prima immagine sopravvive al fit tardivo senza riordino", async () => {
     const onSelect = vi.fn()
@@ -259,6 +272,17 @@ describe("EditView: init landscape una tantum + primo visibile (cause A/C)", () 
     await switchLandscape()
     expect(selectBackdrop).toHaveBeenCalledTimes(1)
     expect(selectBackdrop).toHaveBeenCalledWith(expect.objectContaining({ file_path: "/bd1.jpg" }))
+  })
+
+  it("prefers the chosen language over English when landscape originals are enabled", async () => {
+    const { editor, selectBackdrop } = renderLandscapeEditor()
+    act(() => {
+      editor().setDefaultTitleLang("it")
+      editor().setDefaultDisableCleanBackdrops(true)
+      editor().setBackdrops([img("/bd-en.jpg", "en"), BD1, BD_LOC])
+    })
+    await switchLandscape()
+    expect(selectBackdrop).toHaveBeenCalledWith(BD_LOC)
   })
 
   it("clear esplicito resta vuoto finché stesso titolo in landscape (causa A)", async () => {

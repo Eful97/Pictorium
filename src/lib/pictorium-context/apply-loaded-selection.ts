@@ -185,7 +185,7 @@ export function applyLoadedSelectionImpl(ed: ApplyLoadedSelectionImplEditor, p: 
     // A saved TVDB custom base with recorded text (non-null language)
     // counts as non-clean: never auto-logo over baked-in text (legacy-
     // ambiguous null and generic custom URLs stay clean-eligible as before).
-    } else if (!openShapeEff?.logoDisabled && (customFile ? (isTvdbArtworkUrl(customFile) ? previewLang === null : true) : ((foundPoster ? foundPoster.iso_639_1 === null : previewLang === null) || openShape === "landscape"))) {
+    } else if (!openShapeEff?.logoDisabled && (customFile ? (isTvdbArtworkUrl(customFile) ? previewLang === null : true) : (openShape === "landscape" ? !existing.backdropLanguage : (foundPoster ? foundPoster.iso_639_1 === null : previewLang === null)))) {
       const autoLogo = autoLogoSelection(data.logos || [], titleLang, details.original_language, `${itemType}/${itemId}`)
       if (autoLogo) {
         navigation.setSelectedLogo({ file_path: autoLogo.file_path, iso_639_1: autoLogo.iso_639_1, vote_average: 0, width: autoLogo.width, height: autoLogo.height })
@@ -226,7 +226,7 @@ export function applyLoadedSelectionImpl(ed: ApplyLoadedSelectionImplEditor, p: 
       setSelectedBackdrop({ file_path: existing.customBackdropUrl, iso_639_1: null, vote_average: 0, width: 0, height: 0 })
     } else if (existing.backdropPath && data.backdrops) {
       const foundBackdrop = data.backdrops.find((b: TMDBImage) => b.file_path === existing.backdropPath)
-      setSelectedBackdrop(foundBackdrop || { file_path: existing.backdropPath, iso_639_1: null, vote_average: 0, width: 0, height: 0 })
+      setSelectedBackdrop(foundBackdrop || { file_path: existing.backdropPath, iso_639_1: existing.backdropLanguage ?? null, vote_average: 0, width: 0, height: 0 })
     }
     setNetworkLogo(existing.networkLogo ?? defaultNetworkLogo)
     setNetworkLogoPosition(existing.networkLogoPosition ?? defaultNetworkLogoPosition)

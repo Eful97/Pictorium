@@ -3,6 +3,8 @@
 import { useEffect, useMemo, useRef, useState } from "react"
 import { toast } from "sonner"
 import type { TMDBImage } from "@/lib/types"
+import { groupBy, LANG_NAMES } from "@/lib/utils"
+import { compareArtworkLanguages, resolveTitleLang } from "@/lib/title-language"
 import { Fold } from "@/components/Fold"
 import { PosterBtn } from "@/components/PosterBtn"
 import { PosterTabs } from "@/components/PosterTabs"
@@ -28,7 +30,7 @@ const FIT_CANDIDATE_COUNT = 8
 interface BackdropOptionsProps {
   backdrops: TMDBImage[]
   backdropActivePath: string | null
-  selectBackdrop: (img: TMDBImage) => void
+  selectBackdrop: (img: TMDBImage, automatic?: boolean) => void
   clearBackdrop: () => void
   /** True mentre le immagini del titolo stanno ancora caricando. */
   loading?: boolean
@@ -50,7 +52,7 @@ interface BackdropOptionsProps {
  * ordinamento TMDB/Best Fit, badge sul vincente e selezione in 1 click.
  */
 export function BackdropOptions({ backdrops, backdropActivePath, selectBackdrop, clearBackdrop, loading, customBackdrops = [], savedCustomBackdrop = null, onRemoveCustomBackdrop, topSlot }: BackdropOptionsProps) {
-  const { t } = useT()
+  const { t, lang } = useT()
   const ed = usePosterEditor()
   const selectedLogo = usePSelector((v) => v.selectedLogo)
   const selected = usePSelector((v) => v.selected)
@@ -63,6 +65,19 @@ export function BackdropOptions({ backdrops, backdropActivePath, selectBackdrop,
     () => backdrops.filter((img) => img.iso_639_1 === null && !excludedSet.has(img.file_path)),
     [backdrops, excludedSet],
   )
+
+  const titleLang = resolveTitleLang(lang, ed.defaultTitleLang)
+  const localizedBackdrops = useMemo(() => Object.entries(groupBy(
+    backdrops.filter((img) => img.iso_639_1 !== null && !excludedSet.has(img.file_path)),
+    (img) => img.iso_639_1 ?? "",
+  )).sort(([a], [b]) => compareArtworkLanguages(a, b, titleLang)), [backdrops, excludedSet, titleLang])
+  const [languageTab, setLanguageTab] = useState<string | null>(null)
+  const pickedLanguage = backdrops.find((img) => img.file_path === backdropActivePath)?.iso_639_1
+  const activeTab = languageTab && localizedBackdrops.some(([lang]) => lang === languageTab)
+    ? languageTab
+    : languageTab === "clean" && cleanBackdrops.length > 0 ? "clean"
+      : pickedLanguage ?? (cleanBackdrops.length > 0 ? "clean" : localizedBackdrops[0]?.[0] ?? "clean")
+  const isCleanTab = activeTab === "clean"
 
   const fitCandidates = useMemo(
     () => cleanBackdrops.slice(0, FIT_CANDIDATE_COUNT),
@@ -82,7 +97,7 @@ export function BackdropOptions({ backdrops, backdropActivePath, selectBackdrop,
   })
 
   const { bestFitPath, results, loading: fitLoading, error: fitError } = usePosterFit({
-    enabled: landscapeFitEnabled,
+    enabled: landscapeFitEnabled && !pickedLanguage,
     selectedLogo,
     cleanPosters: fitCandidates,
     logoScale: ed.logoScale,
@@ -123,6 +138,7 @@ export function BackdropOptions({ backdrops, backdropActivePath, selectBackdrop,
   useEffect(() => {
     setSortByFit(false)
     setVisibleCount(VISIBLE_BACKDROP_COUNT)
+    setLanguageTab(null)
     autoSelectedFitKeyRef.current = null
     // A new title re-arms automation. Keyed by media:id (not bare id) so
     // movie:7 -> tv:7 also resets; same-title rerenders never reach here.
@@ -133,7 +149,7 @@ export function BackdropOptions({ backdrops, backdropActivePath, selectBackdrop,
   // salvati, solo al cambio chiave (niente loop con l'effetto "primo sfondo"
   // di EditView, che non tocca una selezione già impostata).
   const autoSelectFitKey = useMemo(() => {
-    if (!landscapeFitEnabled || !bestBackdrop || !selectedLogo) return null
+    if (!landscapeFitEnabled || !bestBackdrop || !selectedLogo || pickedLanguage) return null
     return JSON.stringify([
       bestBackdrop.file_path,
       fitCandidates.map((b) => b.file_path),
@@ -144,6 +160,7 @@ export function BackdropOptions({ backdrops, backdropActivePath, selectBackdrop,
     bestBackdrop,
     fitCandidates,
     landscapeFitEnabled,
+    pickedLanguage,
     ed.globalBadges,
     selectedLogo,
   ])
@@ -168,19 +185,20 @@ export function BackdropOptions({ backdrops, backdropActivePath, selectBackdrop,
     if (autoSelectedFitKeyRef.current === autoSelectFitKey) return
     autoSelectedFitKeyRef.current = autoSelectFitKey
     setSortByFit(true)
-    selectBackdrop(bestBackdrop)
+    selectBackdrop(bestBackdrop, true)
   }, [autoSelectFitKey, bestBackdrop, fitLoading, isBestSelected, isSavedBackdrop, selectBackdrop, titleKey])
 
   useEffect(() => {
     setVisibleCount(VISIBLE_BACKDROP_COUNT)
-  }, [sortByFit])
+  }, [sortByFit, activeTab])
 
   const displayBackdrops = useMemo(() => {
+    if (!isCleanTab) return localizedBackdrops.find(([lang]) => lang === activeTab)?.[1] ?? []
     if (!sortByFit) return cleanBackdrops
     return [...cleanBackdrops].sort(
       (a, b) => (scoreMap.get(b.file_path) ?? -1) - (scoreMap.get(a.file_path) ?? -1),
     )
-  }, [sortByFit, cleanBackdrops, scoreMap])
+  }, [sortByFit, cleanBackdrops, scoreMap, activeTab, isCleanTab, localizedBackdrops])
 
   const visibleBackdrops = useMemo(() => {
     return displayBackdrops.slice(0, visibleCount)
@@ -239,7 +257,8 @@ export function BackdropOptions({ backdrops, backdropActivePath, selectBackdrop,
     let fallback: TMDBImage | undefined
     let backdropOverride: TMDBImage | null | undefined
     if (backdropActivePath === filePath) {
-      fallback = cleanBackdrops.find((b) => b.file_path !== filePath)
+      fallback = displayBackdrops.find((b) => b.file_path !== filePath)
+        ?? cleanBackdrops.find((b) => b.file_path !== filePath)
       if (fallback) selectBackdrop(fallback)
       else clearBackdrop()
       backdropOverride = fallback ?? null
@@ -499,6 +518,12 @@ export function BackdropOptions({ backdrops, backdropActivePath, selectBackdrop,
         </p>
       ) : (
         <>
+      {localizedBackdrops.length > 0 && (
+        <PosterTabs activeGroup={activeTab} onSelect={setLanguageTab} tabs={[
+          ...(cleanBackdrops.length > 0 ? [{ key: "clean", label: "Clean", count: cleanBackdrops.length }] : []),
+          ...localizedBackdrops.map(([lang, images]) => ({ key: lang, label: LANG_NAMES[lang] || lang, count: images.length })),
+        ]} />
+      )}
       <div className="grid grid-cols-2 gap-2">
         {visibleBackdrops.map((img, i) => {
           const isBestFit = bestFitPath === img.file_path
@@ -523,14 +548,14 @@ export function BackdropOptions({ backdrops, backdropActivePath, selectBackdrop,
                 </div>
               )}
               <div className="absolute top-1.5 right-1.5 z-20 flex flex-col gap-1 opacity-100 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity">
-                <button type="button"
+                {isCleanTab && <button type="button"
                   aria-label={inRotation ? t("ui.removeFromRotation") : t("ui.addToRotation")}
                   onClick={(e) => { e.stopPropagation(); toggleRotation(img.file_path) }}
                   className={`poster-image-action w-6 h-6 rounded-lg flex items-center justify-center backdrop-blur-md border transition duration-150 ${inRotation ? "bg-accent-orange text-white border-accent-orange shadow-sm shadow-accent-orange/40" : "bg-black/55 border-white/10 text-zinc-200 hover:bg-accent-orange/90 hover:text-white hover:border-accent-orange/60"}`}
                   title={inRotation ? t("ui.removeFromRotation") : t("ui.addToRotation")}
                 >
                   {inRotation ? <Check className="w-3.5 h-3.5" /> : <RotateCcw className="w-3.5 h-3.5" />}
-                </button>
+                </button>}
                 <button type="button"
                   aria-label={t("ui.excludeBackdrop")}
                   onClick={(e) => { e.stopPropagation(); excludeBackdrop(img.file_path) }}
@@ -562,8 +587,8 @@ export function BackdropOptions({ backdrops, backdropActivePath, selectBackdrop,
         </>
       )}
       <div className="ed-rows">
-        {source === "tmdb" && bestButton}
-        {source === "tmdb" && (hasFitData || fitLoading || fitError) && (
+        {source === "tmdb" && isCleanTab && bestButton}
+        {source === "tmdb" && isCleanTab && (hasFitData || fitLoading || fitError) && (
           <Fold label={t("ui.posterOrder")} value={fitLoading ? t("ui.analyzing") : t(sortByFit ? "ui.bestFit" : "ui.tmdb")} testId="editor-poster-order">
             {orderControl}
             {fitStatus}

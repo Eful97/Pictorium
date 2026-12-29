@@ -32,6 +32,7 @@ const SESSION_PAGES = {
   defaultBadgeOverflow: "layout",
 
   defaultDisableCleanPosters: "image",
+  defaultDisableCleanBackdrops: "image",
   defaultPortraitBackdropFallback: "image",
   defaultImageQualityPortrait: "image",
   defaultImageQualityLandscape: "image",

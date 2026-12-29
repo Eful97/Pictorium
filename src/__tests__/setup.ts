@@ -220,7 +220,7 @@ const itDict: Record<string, string> = {
   "ui.collectionNamePh": "Nome collezione",
   "ui.collectionOptions": "Opzioni collezione",
   "ui.posterWithLogo": "Poster con logo",
-  "ui.cleanPoster": "Poster pulito",
+  "ui.cleanPoster": "Poster clean",
   "ui.emptyPostersSub": "Nessun poster salvato. Personalizza un poster dai cataloghi e apparirà qui.",
   "ui.backdrops": "Sfondi",
   "ui.testStremioUrl": "Testa URL Stremio",

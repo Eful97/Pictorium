@@ -266,6 +266,8 @@ export interface ServerDefaults extends BadgeGeometryFields<number, number | nul
   defaultAutoRotateBackdrop?: boolean
   /** Esclude i poster clean TMDB dalla selezione automatica (catena lingua -> originale -> primo). Default OFF. */
   disableCleanPosters?: boolean
+  /** Prefer TMDB backdrops with printed titles for automatic landscape artwork. */
+  disableCleanBackdrops?: boolean
   /**
    * Automatic portrait base fallback: when a title has no clean TMDB poster
    * but has backdrops, the base is a 2:3 cover-crop of a landscape backdrop.

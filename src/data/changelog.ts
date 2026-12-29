@@ -34,6 +34,7 @@ export const CHANGELOG: ChangelogRelease[] = [
     date: "2026-12-29",
     title: "Release 2.1.0",
     items: [
+      { type: "feature", text: "Choose clean or localized landscape artwork and set original TMDB posters independently for each format" },
       { type: "feature", text: "The home status bar has easier-to-read credits and a softer finish" },
       { type: "feature", text: "Rotten Tomatoes icons now follow the score: fresh or rotten tomato for critics, full or spilled popcorn for the audience. The audience source is no longer labelled Popcorntime" },
       { type: "perf", text: "Far fewer MDBList requests: a catalog page is looked up in one request, ratings are reused for 7 days (48 hours for new releases), and titles MDBList does not know are remembered across restarts" },

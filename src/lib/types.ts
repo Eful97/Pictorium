@@ -285,6 +285,8 @@ export interface Mapping extends BadgeGeometryFields<number | null>, FrameFields
    */
   networkLogoFollowTitle?: boolean | null
   backdropPath?: string | null
+  /** TMDB language tag for the saved landscape base; null for clean artwork. */
+  backdropLanguage?: string | null
   backdropScale?: number | null
   backdropOffsetX?: number | null
   backdropOffsetY?: number | null

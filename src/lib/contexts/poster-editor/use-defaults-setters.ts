@@ -180,6 +180,7 @@ export function useEditorDefaultsSetters(defaults: EditorDefaults) {
   const setDefaultRotationIncludeNonClean = useDefaultsSetter(update, "defaultRotationIncludeNonClean")
   const setDefaultRotationIncludeOriginal = useDefaultsSetter(update, "defaultRotationIncludeOriginal")
   const setDefaultAutoRotateBackdrop = useDefaultsSetter(update, "defaultAutoRotateBackdrop")
+  const setDefaultDisableCleanBackdrops = useDefaultsSetter(update, "defaultDisableCleanBackdrops")
   const setDefaultDisableCleanPosters = useDefaultsSetter(update, "defaultDisableCleanPosters")
   const setDefaultPortraitBackdropFallback = useDefaultsSetter(update, "defaultPortraitBackdropFallback")
   const setDefaultAutoWordmark = useDefaultsSetter(update, "defaultAutoWordmark")
@@ -249,7 +250,7 @@ export function useEditorDefaultsSetters(defaults: EditorDefaults) {
     setDefaultWatchProvidersLandscape, setDefaultWatchProvidersMax, setDefaultRankTrend,
     setDefaultRankTrendLandscape, setDefaultTypeIcon, setDefaultTypeIconLandscape, setDefaultAutoRotateClean,
     setDefaultRotationIncludeNonClean, setDefaultRotationIncludeOriginal, setDefaultAutoRotateBackdrop,
-    setDefaultDisableCleanPosters, setDefaultPortraitBackdropFallback, setDefaultAutoWordmark,
+    setDefaultDisableCleanPosters, setDefaultDisableCleanBackdrops, setDefaultPortraitBackdropFallback, setDefaultAutoWordmark,
     setDefaultUppercaseBottom, setDefaultGenreSeparator, setDefaultGenreStarTone, setDefaultUppercaseTop, setDefaultSeparateNativeScale, setDefaultShowVoteCounts, setDefaultSepColor, setDefaultPortraitFitEnabled,
     setDefaultLandscapeFitEnabled, setDefaultNetworkLogo, setDefaultNetworkLogoPosition, setDefaultNetworkLogoStyle,
     setDefaultLogoAnchor, setDefaultQualityAnchor, setDefaultSeparateAnchor, setDefaultTopBadgeAnchor,

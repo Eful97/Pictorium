@@ -215,6 +215,7 @@ export const mappingSchema = z.object({
   releaseDate: savedLabel.nullable().optional(),
   firstAirDate: savedLabel.nullable().optional(),
   backdropPath: savedPath.nullable().optional(),
+  backdropLanguage: z.string().regex(/^[a-z]{2}$/).nullable().optional(),
   // Base portrait congelata dal save in modalità auto (vedi Mapping in
   // types.ts): path TMDB del backdrop da cui si ricava il crop 2:3. Solo
   // portrait; assente/null = base storica dal poster in lingua.

@@ -4,9 +4,9 @@ import { useCallback, useRef, useEffect } from "react"
 import { usePSelector } from "@/lib/context"
 import { useT } from "@/lib/contexts/TranslationContext"
 import { usePosterEditor } from "@/lib/contexts/PosterEditorContext"
-import type { Mapping } from "@/lib/types"
+import type { Mapping, TMDBImage } from "@/lib/types"
 import { selectBestLogo } from "@/lib/logo-selection"
-import { resolveTitleLang } from "@/lib/title-language"
+import { resolveTitleLang, selectLandscapeBackdrop } from "@/lib/title-language"
 import { isCustomPosterUrl } from "@/lib/utils"
 
 /** Selezioni automatiche al cambio formato: sfondo in orizzontale, logo su base pulita. */
@@ -28,21 +28,12 @@ export function useShapeAutoSelect({ selectedMapping, selectedMappingKey, hasMap
   const { lang } = useT()
   const ed = usePosterEditor()
 
-  // Landscape: without an explicit backdrop, select one automatically.
-  // - Title whose mapping HAS a backdrop: restore the saved one
-  //   (never overwritten by the first TMDB entry).
-  // - Mapping saved explicitly in landscape WITHOUT a backdrop: the user
-  //   chose the "automatic TMDB backdrop" fallback on clear (landscape saves
-  //   persist null, portrait saves preserve the previous value). Never
-  //   override that choice with an auto-pick.
-  // - Fresh title or legacy (portrait/shapeless) mapping without backdrop:
-  //   first VISIBLE backdrop (same eligibility as the BackdropOptions grid:
-  //   clean and not excluded — never an invisible localized tile as the
-  //   "first image").
-  // Init once per title lifecycle in landscape: a voluntary deselection
-  // (clear) stays empty, never reselected; leaving landscape clears the mark
-  // so re-entering reinitializes (historical shape-switch behavior).
+  const titleLang = resolveTitleLang(lang, ed.defaultTitleLang)
   const backdropInitKeyRef = useRef<string | null>(null)
+  const automaticBackdropRef = useRef<TMDBImage | null>(null)
+  const recordBackdropPick = useCallback((img: TMDBImage, automatic = false) => {
+    automaticBackdropRef.current = automatic ? img : null
+  }, [])
   useEffect(() => {
     if (!selectedMappingKey) {
       backdropInitKeyRef.current = null
@@ -52,8 +43,11 @@ export function useShapeAutoSelect({ selectedMapping, selectedMappingKey, hasMap
       backdropInitKeyRef.current = null
       return
     }
-    if (backdropInitKeyRef.current === selectedMappingKey) return
-    if (ed.selectedBackdrop) {
+    const initialized = backdropInitKeyRef.current === selectedMappingKey
+    const canRefresh = !hasMapping && ed.selectedBackdrop !== null
+      && ed.selectedBackdrop === automaticBackdropRef.current
+    if (initialized && !canRefresh) return
+    if (ed.selectedBackdrop && !canRefresh) {
       backdropInitKeyRef.current = selectedMappingKey
       return
     }
@@ -80,7 +74,7 @@ export function useShapeAutoSelect({ selectedMapping, selectedMappingKey, hasMap
       // Ripristino diretto (NON selectBackdrop: quello azzererebbe
       // backdropScale/offset già caricati dal mapping).
       const saved = ed.backdrops.find((b) => b.file_path === selectedMapping.backdropPath)
-      ed.setSelectedBackdrop(saved ?? { file_path: selectedMapping.backdropPath, iso_639_1: null, vote_average: 0, width: 0, height: 0 })
+      ed.setSelectedBackdrop(saved ?? { file_path: selectedMapping.backdropPath, iso_639_1: selectedMapping.backdropLanguage ?? null, vote_average: 0, width: 0, height: 0 })
       backdropInitKeyRef.current = selectedMappingKey
       return
     }
@@ -93,13 +87,20 @@ export function useShapeAutoSelect({ selectedMapping, selectedMappingKey, hasMap
       backdropInitKeyRef.current = selectedMappingKey
       return
     }
-    const first = ed.backdrops.find((b) => b.iso_639_1 === null && !excluded.has(b.file_path))
-    if (!first) return
-    void selectBackdrop(first)
+    const next = selectLandscapeBackdrop(ed.backdrops.filter((b) => !excluded.has(b.file_path)), titleLang, titleOrigLang, ed.defaultDisableCleanBackdrops)
+    if (canRefresh) backdropInitKeyRef.current = selectedMappingKey
+    if (!next || next.file_path === ed.selectedBackdrop?.file_path) return
+    // Keep a clean best-fit pick when the language changes. A printed title
+    // follows the new language or source preference until picked by hand.
+    if (canRefresh && next.iso_639_1 === null && ed.selectedBackdrop?.iso_639_1 === null) return
+    recordBackdropPick(next, true)
+    void selectBackdrop(next)
     backdropInitKeyRef.current = selectedMappingKey
-  }, [ed.posterShape, ed.selectedBackdrop, hasMapping, selectedMapping, selectedMappingKey, ed.backdrops, ed.excludedBackdrops, selectBackdrop]) // eslint-disable-line react-hooks/exhaustive-deps -- dipendenze granulari intenzionali: `ed` intero rifarebbe scattare l'effetto a ogni tick editor
+  }, [ed.posterShape, ed.selectedBackdrop, hasMapping, selectedMapping, selectedMappingKey, ed.backdrops, ed.excludedBackdrops, ed.defaultDisableCleanBackdrops, titleLang, titleOrigLang, recordBackdropPick, selectBackdrop]) // eslint-disable-line react-hooks/exhaustive-deps -- dipendenze granulari intenzionali: `ed` intero rifarebbe scattare l'effetto a ogni tick editor
 
   const cleanPoster = previewPoster?.iso_639_1 === null
+  const effectiveBackdrop = ed.selectedBackdrop ?? selectLandscapeBackdrop(ed.backdrops, titleLang, titleOrigLang, ed.defaultDisableCleanBackdrops)
+  const backdropHasTitle = !!effectiveBackdrop?.iso_639_1
 
   // Landscape: senza logo seleziona in automatico il best logo (la base è
   // il backdrop, senza testo) — parità con l'apertura diretta in Orizzontale
@@ -122,6 +123,7 @@ export function useShapeAutoSelect({ selectedMapping, selectedMappingKey, hasMap
   useEffect(() => {
     const cleanBase = cleanPoster && !ed.defaultDisableCleanPosters
     const backdropBaseAuto = portraitBaseBackdropPath !== null
+    const canAutoLogo = ed.posterShape === "landscape" ? !backdropHasTitle : cleanBase || backdropBaseAuto
     if (selectedLogo) {
       // Ritorno in Verticale su una base col titolo già cotto (poster in
       // lingua): il logo auto-installato per l'Orizzontale (dove la base è il
@@ -133,21 +135,24 @@ export function useShapeAutoSelect({ selectedMapping, selectedMappingKey, hasMap
       // Il ritiro è SOLO live: la provenienza auto resta marcata (true) così il
       // save non scambia questo ritiro per un "no logo" esplicito e conserva il
       // `logoPath` salvato (il salvataggio non vive qui).
-      if (ed.posterShape !== "landscape" && ed.logoAutoSelected && !cleanBase && !backdropBaseAuto) {
+      if (ed.logoAutoSelected && !canAutoLogo) {
         setSelectedLogo(null)
       }
       return
     }
     if (ed.logoDisabled) return
     if (logos.length === 0) return
-    if (ed.posterShape !== "landscape" && !cleanBase && !backdropBaseAuto) return
-    const autoLogo = selectBestLogo(logos, resolveTitleLang(lang, ed.defaultTitleLang), titleOrigLang ?? undefined)
+    if (!canAutoLogo) return
+    const autoLogo = selectBestLogo(logos, titleLang, titleOrigLang ?? undefined)
     if (!autoLogo) return
     void selectLogo(autoLogo, { auto: true })
-  }, [ed.posterShape, ed.logoDisabled, ed.defaultDisableCleanPosters, ed.logoAutoSelected, cleanPoster, portraitBaseBackdropPath, selectedLogo, logos, lang, ed.defaultTitleLang, titleOrigLang, selectLogo, setSelectedLogo])
+  }, [ed.posterShape, ed.logoDisabled, ed.defaultDisableCleanPosters, ed.logoAutoSelected, cleanPoster, portraitBaseBackdropPath, selectedLogo, logos, backdropHasTitle, titleLang, titleOrigLang, selectLogo, setSelectedLogo])
 
   /** The title is opened again: its landscape image is chosen anew. */
-  const resetBackdropInit = useCallback(() => { backdropInitKeyRef.current = null }, [])
+  const resetBackdropInit = useCallback(() => {
+    backdropInitKeyRef.current = null
+    automaticBackdropRef.current = null
+  }, [])
 
-  return { cleanPoster, resetBackdropInit }
+  return { cleanPoster, resetBackdropInit, recordBackdropPick }
 }

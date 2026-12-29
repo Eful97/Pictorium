@@ -91,7 +91,11 @@ export function ImagePage({ shape, onPreviewFamilyChange, onOpenLayout }: {
 
       <Group title={t("ui.settingsWhichImage")}>
         <Row label={t("ui.settingsOriginalPosters")} hint={t("ui.settingsOriginalPostersHint")}>
-          <Toggle value={ed.defaultDisableCleanPosters} onChange={ed.setDefaultDisableCleanPosters} label={t("ui.disableCleanPosters")} />
+          <Toggle
+            value={shape === "landscape" ? ed.defaultDisableCleanBackdrops : ed.defaultDisableCleanPosters}
+            onChange={shape === "landscape" ? ed.setDefaultDisableCleanBackdrops : ed.setDefaultDisableCleanPosters}
+            label={`${t("ui.settingsOriginalPosters")} (${t(shape === "landscape" ? "ui.posterShapeLandscape" : "ui.posterShapePortrait")})`}
+          />
         </Row>
         <Row label={t("ui.portraitBackdropFallback")} hint={t("ui.portraitBackdropFallbackHint")}>
           <Toggle value={ed.defaultPortraitBackdropFallback} onChange={ed.setDefaultPortraitBackdropFallback} label={t("ui.portraitBackdropFallback")} />

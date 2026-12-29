@@ -157,6 +157,7 @@ export async function saveDefaults(ed: PosterEditorCtx): Promise<boolean> {
     defaultRotationIncludeOriginal: ed.defaultRotationIncludeOriginal,
     defaultAutoRotateBackdrop: ed.defaultAutoRotateBackdrop,
     disableCleanPosters: ed.defaultDisableCleanPosters,
+    disableCleanBackdrops: ed.defaultDisableCleanBackdrops,
     portraitBackdropFallback: ed.defaultPortraitBackdropFallback,
     autoWordmark: ed.defaultAutoWordmark,
     uppercaseBottom: ed.defaultUppercaseBottom,

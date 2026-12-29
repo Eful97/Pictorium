@@ -1,7 +1,12 @@
 import { describe, expect, it } from "vitest"
-import { parseTitleLang, resolveTitleLang } from "@/lib/title-language"
+import { compareArtworkLanguages, parseTitleLang, resolveTitleLang } from "@/lib/title-language"
 
 describe("title artwork language", () => {
+  it("orders artwork tabs by the preferred title language, English, then other languages", () => {
+    const languages = ["en", "es", "it", "de"]
+    expect([...languages].sort((a, b) => compareArtworkLanguages(a, b, "it"))).toEqual(["it", "en", "de", "es"])
+    expect([...languages].sort((a, b) => compareArtworkLanguages(a, b, "es-419"))).toEqual(["es", "en", "de", "it"])
+  })
   it("accepts supported languages and auto, rejects everything else", () => {
     expect(parseTitleLang("en")).toBe("en")
     expect(parseTitleLang(" PT-BR ")).toBe("pt-br")
