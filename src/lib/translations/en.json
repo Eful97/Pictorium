@@ -548,8 +548,6 @@
   "ui.localSaveFailed": "Could not save on this device",
   "ui.settingsDone": "Done",
   "ui.unconfirmed": "Loaded locally — server not confirmed",
-  "ui.noProfileTitle": "No profile",
-  "ui.noProfileLocalOnly": "These settings stay only in this browser. Create a profile to save them and use them in Stremio.",
   "ui.bar": "Bar",
   "ui.commonAppearance": "Common appearance",
   "ui.badgeFont": "Badge font",

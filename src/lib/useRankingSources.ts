@@ -2,7 +2,7 @@
 
 import { useState, useCallback, useEffect, useRef } from "react"
 import { userFetch } from "./http"
-import { isProfilelessOnMultiUser, notifyProfilelessOnce, shouldSkipServerSync } from "./guest-guard"
+import { shouldSkipServerSync } from "./guest-guard"
 import { t } from "./i18n"
 
 export const RANKING_SOURCE_MOVIE_KEY = "pictorium_ranking_source_movie"
@@ -165,7 +165,6 @@ export function useRankingSources(
             return { ok: true as const, confirmed: null }
           }
           if (await shouldSkipServerSync()) {
-            if (await isProfilelessOnMultiUser()) notifyProfilelessOnce()
             // Local-only mode: the device state stands on its own (the
             // selection travels via config token, see localConfigToken).
             // Dedupe against the local mirror, never the server tracker.

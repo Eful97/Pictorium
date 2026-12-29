@@ -32,7 +32,6 @@ vi.mock("@/lib/http", async (importOriginal) => {
 })
 vi.mock("@/lib/guest-guard", () => ({
   isProfilelessOnMultiUser: vi.fn().mockResolvedValue(false),
-  notifyProfilelessOnce: vi.fn(),
   shouldSkipServerSync: vi.fn().mockResolvedValue(false),
 }))
 vi.mock("sonner", () => ({ toast: { warning: vi.fn(), info: vi.fn() } }))

@@ -25,7 +25,7 @@ import { DEFAULT_IMAGE_QUALITY, isImageQuality, type ImageQuality } from "./imag
 const pickImageQuality = (v: unknown): ImageQuality => (isImageQuality(v) ? v : DEFAULT_IMAGE_QUALITY)
 import { normalizeRegion } from "./regions"
 import { DEFAULT_AGE_COUNTRY, normalizeCertificationCountry } from "./certification"
-import { isProfilelessOnMultiUser, notifyProfilelessOnce, shouldSkipServerSync } from "./guest-guard"
+import { shouldSkipServerSync } from "./guest-guard"
 import { userFetch, parseRetryAfter } from "./http"
 import { USER_UNLOCK_EVENT, currentPathUuid } from "./user-token"
 import { t } from "./i18n"
@@ -1968,9 +1968,6 @@ export function useDefaults() {
       if (!owner) lastPersistRef.current = ""
       setSyncStatus("local-only")
       console.debug("[defaults] Server sync skipped (guest without session, or no profile)")
-      void isProfilelessOnMultiUser().then((profileless) => {
-        if (profileless) notifyProfilelessOnce()
-      })
       return false
     }
     // Slow guard + newer payload: never send a stale PUT after the guard.
@@ -2417,9 +2414,6 @@ export function useDefaults() {
       setState((prev) => installStagedDefaults(prev, staged))
       setSyncStatus("local-only")
       console.debug("[defaults] Staged save kept local (guest without session, or no profile)")
-      void isProfilelessOnMultiUser().then((profileless) => {
-        if (profileless) notifyProfilelessOnce()
-      })
       return { ok: true, status: "local-only", localOnly: true }
     }
     if (!stillOwned() || seq !== syncSeqRef.current || !mountedRef.current) {

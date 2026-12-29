@@ -11,7 +11,7 @@ import {
   type CatalogShapeOverride,
   type CatalogShapes,
 } from "./catalog-shape"
-import { isProfilelessOnMultiUser, notifyProfilelessOnce, shouldSkipServerSync } from "./guest-guard"
+import { isProfilelessOnMultiUser, shouldSkipServerSync } from "./guest-guard"
 import { CATALOGS_SYNC_KEY, isUnedited, readSyncBase, sameValue, writeSyncBase, type SyncFields } from "./defaults-sync"
 import { sanitizeSeasonalCustomKeywords } from "./seasonal-theme"
 import { userFetch } from "./http"
@@ -570,7 +570,6 @@ export function useCustomCatalogs(
         }
         try {
           if (await shouldSkipServerSync()) {
-            if (await isProfilelessOnMultiUser()) notifyProfilelessOnce()
             if (pendingRef.current === payloadStr) settleSyncWaiters(true)
             return
           }
