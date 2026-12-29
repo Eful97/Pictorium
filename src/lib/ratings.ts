@@ -1023,6 +1023,11 @@ async function flushMdbBatch(groupKey: string): Promise<void> {
     return false
   })
   if (live.length === 0) return
+  // Another request may have exhausted the quota while this batch was queued.
+  if (key && !process.env.MDBLIST_API_URL && isMdbKeyParked(key)) {
+    for (const w of live) w.resolve(transientMdbResult())
+    return
+  }
   for (const w of live) w.onSend()
   if (live.length === 1) {
     const [only] = live

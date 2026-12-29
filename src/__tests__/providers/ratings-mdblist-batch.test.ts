@@ -7,6 +7,7 @@ import {
   __resetRatingsNullForTest,
 } from "@/lib/ratings"
 import { cacheClear } from "@/lib/cache"
+import { __resetMdbQuotaForTests, noteMdbQuotaSuccess } from "@/lib/mdblist-quota"
 
 type Init = { method?: string; body?: string }
 
@@ -37,6 +38,7 @@ function reset() {
   __resetMdblistBreaker()
   __resetMdbRawForTest()
   __resetRatingsNullForTest()
+  __resetMdbQuotaForTests()
 }
 
 beforeEach(() => {
@@ -45,12 +47,57 @@ beforeEach(() => {
 })
 
 afterEach(() => {
+  vi.useRealTimers()
   vi.unstubAllEnvs()
   vi.unstubAllGlobals()
   reset()
 })
 
+async function parkKeyA() {
+  const headers = new Headers({
+    "X-RateLimit-Remaining": "0",
+    "X-RateLimit-Reset": String(Math.floor(Date.now() / 1000) + 60),
+  })
+  expect(noteMdbQuotaSuccess(headers, "keyA")).toBe(true)
+}
+
 describe("MDBList micro-batching", () => {
+  it.each([
+    { method: "POST", ids: ["tt961", "tt962"], request: "POST /imdb/movie/" },
+    { method: "GET", ids: ["tt963"], request: "GET /imdb/movie/tt963/" },
+  ])("skips $method when the key is parked after enqueueing", async ({ ids, request }) => {
+    vi.useFakeTimers()
+    const fetchMock = mdblist()
+    vi.stubGlobal("fetch", fetchMock)
+    const titles = ids.map((id) => ({ id, type: "movie" }))
+
+    prefillMdbRatings(titles, "keyA")
+    await vi.advanceTimersByTimeAsync(29)
+    await parkKeyA()
+    await vi.advanceTimersByTimeAsync(1)
+    expect(fetchMock).not.toHaveBeenCalled()
+
+    // After reset, the same titles still need fetching.
+    __resetMdbQuotaForTests()
+    prefillMdbRatings(titles, "keyA")
+    await vi.advanceTimersByTimeAsync(30)
+    expect(calls(fetchMock)).toEqual([request])
+  })
+
+  it("still sends queued titles for a different key", async () => {
+    vi.useFakeTimers()
+    const fetchMock = mdblist()
+    vi.stubGlobal("fetch", fetchMock)
+
+    prefillMdbRatings([{ id: "tt964", type: "movie" }], "keyA")
+    prefillMdbRatings([{ id: "tt965", type: "movie" }], "keyB")
+    await vi.advanceTimersByTimeAsync(29)
+    await parkKeyA()
+    await vi.advanceTimersByTimeAsync(1)
+
+    expect(calls(fetchMock)).toEqual(["GET /imdb/movie/tt965/"])
+  })
+
   it("100 concurrent misses = 1 POST, every caller gets its own result", async () => {
     const fetchMock = mdblist()
     vi.stubGlobal("fetch", fetchMock)
