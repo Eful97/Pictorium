@@ -104,7 +104,7 @@ Plain Termux is not supported: it has no glibc and `sharp` ships no Android buil
 pkg install proot-distro -y
 proot-distro install debian
 proot-distro login debian
-# inside Debian (bookworm's nodejs is v18, the project needs Node 22+):
+# inside Debian (bookworm's Node.js is v18, the app needs Node.js 22.19.0 or later):
 apt update && apt install -y curl ca-certificates gnupg git
 curl -fsSL https://deb.nodesource.com/setup_22.x | bash -
 apt install -y nodejs
