@@ -17,6 +17,7 @@ import {
   verifyRecoveryKey,
   type SpaceAuthError,
 } from "@/lib/space-auth"
+import { APP_VERSION } from "@/generated/app-version"
 import { UI_LANGUAGES } from "@/lib/utils"
 import { usePSelector } from "@/lib/context"
 import { isUserUnlocked, USER_UNLOCK_EVENT } from "@/lib/user-token"
@@ -222,6 +223,7 @@ export function SpaceEntry() {
           {t("ui.hostedByElfhosted")}
         </a>
       )}
+      <span dir="ltr">v{APP_VERSION}</span>
       <p className="space-home-cr">
         <a href="https://www.themoviedb.org/" target="_blank" rel="noreferrer">
           This product uses the TMDB API but is not endorsed or certified by TMDB.
