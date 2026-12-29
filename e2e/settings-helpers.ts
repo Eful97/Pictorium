@@ -102,13 +102,19 @@ const GENERAL_PAGES = ["language", "episodes", "rotation", "catalogs", "appearan
 /** Opens one page of the settings, on every screen size. Page ids: src/lib/settings-pages.ts. */
 export async function gotoPage(scope: Page | Locator, id: string): Promise<void> {
   const entry = scope.getByTestId(`settings-page-${id}`)
+  const picker = scope.getByTestId("settings-page-picker")
+  const inSheet = scope.getByTestId(`settings-sheet-${id}`)
+  const inPicker = async () => await picker.isVisible() && (await picker.getAttribute("data-pages"))!.split(" ").includes(id)
   // Phone: an open general page hides its list.
   const back = scope.getByTestId("settings-shell").getByRole("button", { name: /^(Indietro|Back)/ })
   if (await back.isVisible()) await back.click()
-  if (!(await entry.isVisible())) {
+  if (!(await entry.isVisible()) && !(await inPicker())) {
     await scope.getByTestId(`settings-section-${GENERAL_PAGES.includes(id) ? "general" : "poster"}`).click()
   }
-  await entry.click()
+  if (await inPicker()) {
+    await picker.click()
+    await inSheet.click()
+  } else await entry.click()
   await expect(scope.getByTestId("settings-body")).toBeVisible()
 }
 

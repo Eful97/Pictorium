@@ -1032,7 +1032,7 @@ export function DefaultsPosterPreview({ suspended, previewShape, demoMedia, onDe
   )
   return (
     <>
-      <div data-stage-poster="" className={`grid min-h-32 flex-1 place-items-center [container-type:size] md:min-h-0 ${titleSearch ? "max-md:hidden" : ""}`}>
+      <div data-stage-poster="" data-title-searching={titleSearch || undefined} className={`grid min-h-32 flex-1 place-items-center [container-type:size] md:min-h-0 ${titleSearch ? "max-md:hidden" : ""}`}>
         <div
           data-testid="defaults-preview-media"
           style={clientStyle}
@@ -1146,12 +1146,12 @@ export function DefaultsPosterPreview({ suspended, previewShape, demoMedia, onDe
           </div>
         )}
         {/* On a phone the title search and the enlarged editor are two buttons: the room goes to the poster. */}
-        <div className="ms-auto flex shrink-0 gap-1 md:hidden">
+        <div className="settings-preview-mobile-actions ms-auto flex shrink-0 gap-1 md:hidden">
           {stageButton(<Search className="h-4 w-4" aria-hidden="true" />, t("ui.settingsChangeTitle"), () => setTitleSearch((v) => !v), titleSearch)}
           {touchable && stageButton(<Maximize2 className="h-4 w-4" aria-hidden="true" />, t("ui.defaultsPreviewZoomOpen"), () => setZoomed(true))}
         </div>
       </div>
-      <div className={`shrink-0 rounded-xl bg-[#221f1b] px-2 [&>div]:mt-0 ${titleSearch ? "" : "max-md:hidden"}`}>
+      <div data-title-searching={titleSearch || undefined} className={`settings-preview-title-search shrink-0 rounded-xl bg-[#221f1b] px-2 [&>div]:mt-0 ${titleSearch ? "" : "max-md:hidden"}`}>
         <DefaultsPreviewTitleSearch
           // Opened by the button of the phone: straight to the field.
           key={String(titleSearch)}

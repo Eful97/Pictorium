@@ -757,6 +757,89 @@ input[type="range"]::-moz-range-thumb:active {
   .settings-stage[data-with-poster] > :first-child { grid-column: 1 / -1; }
   .settings-stage[data-with-poster] > [data-stage-poster] { grid-column: 2; grid-row: 2 / -1; align-self: stretch; }
 }
+@media (max-width: 767.98px) {
+  .settings-shell { padding-top: env(safe-area-inset-top); }
+}
+/* List of the sections (phone): slides up from the bottom and back, the page dims with it. */
+.settings-sheet,
+.settings-sheet::backdrop {
+  transition: translate 0.32s cubic-bezier(0.32, 0.72, 0, 1), background-color 0.32s ease,
+    overlay 0.32s allow-discrete, display 0.32s allow-discrete;
+}
+.settings-sheet { translate: 0 100%; }
+.settings-sheet[open] { translate: 0 0; }
+.settings-sheet::backdrop { background-color: rgb(0 0 0 / 0); }
+.settings-sheet[open]::backdrop { background-color: rgb(0 0 0 / 0.6); }
+@starting-style {
+  .settings-sheet[open] { translate: 0 100%; }
+  .settings-sheet[open]::backdrop { background-color: rgb(0 0 0 / 0); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .settings-sheet,
+  .settings-sheet::backdrop { transition: none; }
+}
+/* Section button in the Save bar (phone): the message gets its own line, only when there is one. */
+@media (max-width: 767.98px), (max-width: 1023.98px) and (max-height: 520px) and (orientation: landscape) {
+  .settings-shell-poster .settings-save-bar { flex-wrap: wrap; }
+  .settings-shell-poster .settings-save-status { order: -1; width: 100%; }
+  .settings-shell-poster .settings-save-status[data-quiet] {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
+@media (max-width: 767.98px) and (orientation: portrait) {
+  .settings-stage[data-compact] [data-stage-poster] { min-height: 0; }
+  .settings-stage[data-compact] [data-stage-controls] > :not(.settings-preview-mobile-actions) { display: none; }
+  .settings-stage[data-compact] [data-stage-controls] {
+    position: absolute;
+    inset-inline-end: 8px;
+    bottom: 8px;
+    z-index: 1;
+  }
+  .settings-stage[data-compact]:has([data-stage-poster][data-title-searching]) [data-stage-controls] {
+    position: static;
+  }
+  .settings-stage[data-compact]:not(:has([data-title-searching])) .settings-preview-mobile-actions { flex-direction: column; }
+}
+@media (min-width: 560px) and (max-width: 1023.98px) and (max-height: 520px) and (orientation: landscape) {
+  .settings-shell.settings-shell-poster {
+    display: grid;
+    grid-template: auto minmax(0, 1fr) / minmax(215px, 38%) minmax(0, 1fr);
+    padding-inline: env(safe-area-inset-left) env(safe-area-inset-right);
+  }
+  [dir="rtl"] .settings-shell.settings-shell-poster {
+    padding-inline: env(safe-area-inset-right) env(safe-area-inset-left);
+  }
+  .settings-shell-poster .settings-stage[data-with-poster] {
+    display: flex;
+    grid-area: 1 / 1 / -1 / 2;
+    height: auto;
+    gap: 8px;
+    padding: 8px 12px;
+    overflow-y: auto;
+  }
+  .settings-shell-poster .settings-stage [data-stage-poster] { min-height: 0; }
+  .settings-shell-poster .settings-stage [data-stage-poster][data-title-searching],
+  .settings-shell-poster .settings-stage [data-stage-hint],
+  .settings-shell-poster .settings-stage [data-testid="preview-size"],
+  .settings-shell-poster .settings-preview-title-search:not([data-title-searching]),
+  .settings-shell-poster .settings-poster-search:not([data-searching]),
+  .settings-shell-poster .settings-poster-pages,
+  .settings-shell-poster [data-testid="settings-reset-all"] { display: none; }
+  .settings-shell-poster .settings-search-toggle,
+  .settings-shell-poster .settings-preview-mobile-actions { display: flex; }
+  .settings-shell-poster .settings-page-picker { display: block; }
+  .settings-shell-poster .settings-poster-nav,
+  .settings-shell-poster .settings-main { grid-column: 2; }
+  .settings-shell-poster .settings-page-heading:not([data-title-action]) { @apply sr-only; }
+  .settings-shell-poster .settings-page-heading[data-title-action] { padding-block: 4px; }
+  .settings-shell-poster .settings-reset-mobile { display: block; }
+  .settings-shell-poster [data-testid="settings-save-bar"] button { min-height: 44px; }
+}
 /* Impostazioni globali e "Crea il tuo preset": sempre arancione, mai tinta dinamica del poster. */
 /* Testo arancione e secondario su fondo beige o grigio: tinta più marcata, contrasto almeno 4,5:1. */
 .settings-shell .bg-surface2.text-accent-orange,

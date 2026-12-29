@@ -7,18 +7,30 @@ import { useT } from "@/lib/contexts/TranslationContext"
 const STORAGE_KEY = "pictorium.previewCompact"
 
 /** Phone only: small or large preview, one choice for settings and editor, kept in this browser. */
-export function usePreviewCompact() {
-  const [compact, setCompact] = useState(false)
+export function usePreviewCompact(compactByDefaultAt?: string) {
+  const [preference, setPreference] = useState<boolean | null>(null)
+  const [compactByDefault, setCompactByDefault] = useState(false)
   useEffect(() => {
     try {
-      setCompact(localStorage.getItem(STORAGE_KEY) === "1")
+      const saved = localStorage.getItem(STORAGE_KEY)
+      setPreference(saved === null ? null : saved === "1")
     } catch {
-      // Storage blocked: large preview.
+      // Storage blocked: use the default for this screen.
     }
   }, [])
+  useEffect(() => {
+    if (!compactByDefaultAt || typeof window.matchMedia !== "function") return
+    const media = window.matchMedia(compactByDefaultAt)
+    const sync = () => setCompactByDefault(media.matches)
+    sync()
+    media.addEventListener("change", sync)
+    return () => media.removeEventListener("change", sync)
+  }, [compactByDefaultAt])
+
+  const compact = preference ?? compactByDefault
   const toggle = () => {
     const next = !compact
-    setCompact(next)
+    setPreference(next)
     try {
       localStorage.setItem(STORAGE_KEY, next ? "1" : "0")
     } catch {

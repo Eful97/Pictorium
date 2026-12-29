@@ -37,7 +37,7 @@ export const CHANGELOG: ChangelogRelease[] = [
       { type: "feature", text: "The home status bar has easier-to-read credits and a softer finish" },
       { type: "feature", text: "Rotten Tomatoes icons now follow the score: fresh or rotten tomato for critics, full or spilled popcorn for the audience. The audience source is no longer labelled Popcorntime" },
       { type: "perf", text: "Far fewer MDBList requests: a catalog page is looked up in one request, ratings are reused for 7 days (48 hours for new releases), and titles MDBList does not know are remembered across restarts" },
-      { type: "feature", text: "On a phone, settings and the title editor have a button that shrinks the preview and gives the options more room. Your choice is remembered" },
+      { type: "feature", text: "On a phone, the title editor can shrink the preview to make room for editing. Global settings make poster sections easier to find, and both remember your preview size" },
       { type: "feature", text: "Four new styles for separate ratings: Verdict with one large score, bare numbers in a column, and colored ticks in a column or at the bottom" },
       { type: "feature", text: "Two new quality badge styles without a plate: Gerarchia, with a large resolution above small lines, and Filetto, a column beside a thin rule" },
       { type: "feature", text: "Two new styles for the genre, ranking and extra badges: Gigante and Misura. Ink now has a paler accent with a white rating, and Pill is a warm off-white with an amber star on dark artwork" },

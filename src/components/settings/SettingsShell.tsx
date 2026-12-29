@@ -18,6 +18,7 @@ import { useThumbnailSummary } from "@/components/settings/ThumbnailPages"
 import { useTitleSummary } from "@/components/settings/TitlePage"
 import { useGeneralPrefsSummary } from "@/components/settings/GeneralPrefs"
 import { PreviewSizeButton, usePreviewCompact } from "@/components/PreviewSizeButton"
+import { SettingsSectionPicker } from "@/components/settings/SettingsSectionPicker"
 import { SettingsRowsContext } from "@/components/settings/SettingsRows"
 import {
   GENERAL_PAGES,
@@ -59,7 +60,8 @@ interface Props {
   search: ReactNode
   stage: ReactNode
   banner: ReactNode
-  footer: ReactNode
+  /** Save bar; gets the section button of the phone, on the poster pages. */
+  footer: (sectionPicker: ReactNode) => ReactNode
   dialog: ReactNode
   children: ReactNode
 }
@@ -99,11 +101,11 @@ export function SettingsShell({
     searchRef.current?.querySelector("input")?.focus()
   }
   const title = [...pages].find((p) => p.id === page)
-  const [small, toggleSmall] = usePreviewCompact()
+  const [small, toggleSmall] = usePreviewCompact("(max-width: 767px) and (max-height: 700px) and (orientation: portrait)")
   const compact = !general && small
 
   const tabs = (
-    <div role="group" aria-label={t("ui.settingsTitle")} className="flex min-w-0 items-baseline gap-5">
+    <div role="group" aria-label={t("ui.settingsTitle")} className="flex min-w-0 items-baseline gap-2 sm:gap-5">
       {(["poster", "general"] as const).map((section) => {
         const active = (section === "general") === general
         return (
@@ -113,7 +115,7 @@ export function SettingsShell({
             data-testid={`settings-section-${section}`}
             aria-pressed={active}
             onClick={() => onSection(section)}
-            className={`min-h-9 cursor-pointer truncate rounded-md text-[22px] font-semibold leading-tight tracking-tight lg:text-2xl ${FOCUS_RING} ${
+            className={`min-h-9 cursor-pointer truncate rounded-md text-lg font-semibold leading-tight tracking-tight sm:text-[22px] lg:text-2xl ${FOCUS_RING} ${
               active ? "text-[#f4efe8]" : "text-[#9a9187] hover:text-[#f4efe8]"
             }`}
           >
@@ -131,7 +133,7 @@ export function SettingsShell({
       aria-label={t("ui.close")}
       disabled={saving}
       onClick={onClose}
-      className={`h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-full transition active:scale-95 disabled:cursor-not-allowed disabled:opacity-40 ${FOCUS_RING} ${className}`}
+      className={`h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-full transition active:scale-95 disabled:cursor-not-allowed disabled:opacity-40 max-md:h-11 max-md:w-11 ${FOCUS_RING} ${className}`}
     >
       <X className="h-4 w-4" />
     </button>
@@ -155,7 +157,7 @@ export function SettingsShell({
         className={`settings-panel settings-shell flex h-dvh w-full flex-col overflow-hidden bg-surface text-foreground outline-none md:grid lg:h-[min(860px,94dvh)] lg:rounded-[22px] ${
           general
             ? "lg:max-w-[1340px] md:grid-cols-[minmax(240px,34%)_minmax(0,1fr)] md:grid-rows-1"
-            : "md:grid-cols-[230px_minmax(0,1fr)] md:grid-rows-[min(440px,40dvh)_minmax(0,1fr)] lg:max-w-[1340px] lg:grid-cols-[minmax(300px,34%)_230px_minmax(0,1fr)] lg:grid-rows-1"
+            : "settings-shell-poster md:grid-cols-[230px_minmax(0,1fr)] md:grid-rows-[min(440px,40dvh)_minmax(0,1fr)] lg:max-w-[1340px] lg:grid-cols-[minmax(300px,34%)_230px_minmax(0,1fr)] lg:grid-rows-1"
         }`}
       >
         <h2 id="settings-dialog-title" className="sr-only">{t("ui.settingsTitle")}</h2>
@@ -164,8 +166,8 @@ export function SettingsShell({
         <div
           data-with-poster={general ? undefined : shape === "portrait" ? "tall" : "wide"}
           data-compact={compact || undefined}
-          className={`settings-stage max-md:transition-[height] max-md:duration-200 max-md:data-compact:h-[34dvh] max-md:data-compact:py-3 max-md:[&[data-compact]_[data-stage-controls]]:hidden flex min-h-0 shrink-0 flex-col gap-3 bg-[#141210] px-[18px] py-[18px] text-[#f4efe8] lg:px-7 lg:py-[26px] ${
-            general ? (listOpen ? "flex-1 md:flex-none" : "") : `${shape === "portrait" ? "h-[54dvh]" : "h-[min(54dvh,390px)]"} overflow-y-auto md:col-span-2 md:overflow-visible md:h-auto lg:col-span-1`
+          className={`settings-stage max-md:transition-[height] max-md:duration-200 max-md:data-compact:h-[clamp(210px,36dvh,320px)] max-md:data-compact:py-3 flex min-h-0 shrink-0 flex-col gap-3 bg-[#141210] px-[18px] py-[18px] text-[#f4efe8] lg:px-7 lg:py-[26px] ${
+            general ? (listOpen ? "flex-1 md:flex-none" : "") : `${shape === "portrait" ? "h-[54dvh]" : "h-[min(54dvh,390px)]"} relative overflow-y-auto overscroll-contain md:col-span-2 md:overflow-visible md:h-auto lg:col-span-1`
           }`}
         >
           <div className="-order-2 flex shrink-0 items-center justify-between gap-3">
@@ -183,8 +185,8 @@ export function SettingsShell({
                 <div className="hidden md:block">{tabs}</div>
               </>
             ) : tabs}
-            <div className="flex shrink-0 gap-2">
-              {!general && <PreviewSizeButton compact={compact} onToggle={toggleSmall} className={`flex h-9 w-9 cursor-pointer items-center justify-center rounded-full bg-[#2a2622] text-[#f4efe8] md:hidden ${FOCUS_RING}`} />}
+            <div className="flex shrink-0 gap-1">
+              {!general && <PreviewSizeButton compact={compact} onToggle={toggleSmall} className={`flex h-11 w-11 cursor-pointer items-center justify-center rounded-full bg-[#2a2622] text-[#f4efe8] md:hidden ${FOCUS_RING}`} />}
               {!general && (
                 <button
                   type="button"
@@ -192,7 +194,7 @@ export function SettingsShell({
                   aria-label={t("ui.settingsSearchPlaceholder")}
                   aria-expanded={searching}
                   onClick={toggleSearch}
-                  className={`flex h-9 w-9 cursor-pointer items-center justify-center rounded-full bg-[#2a2622] md:hidden ${searching ? "text-[#f0774a]" : "text-[#f4efe8]"} ${FOCUS_RING}`}
+                  className={`settings-search-toggle flex h-11 w-11 cursor-pointer items-center justify-center rounded-full bg-[#2a2622] md:hidden ${searching ? "text-[#f0774a]" : "text-[#f4efe8]"} ${FOCUS_RING}`}
                 >
                   <Search className="h-4 w-4" aria-hidden="true" />
                 </button>
@@ -260,12 +262,12 @@ export function SettingsShell({
         </div>
 
         {!general && (
-          <div className="flex min-h-0 shrink-0 flex-col border-b border-border md:border-b-0 md:border-e">
-            <div ref={searchRef} className={`p-3 pb-1 md:block lg:pt-[26px] ${searching ? "" : "hidden"}`}>{search}</div>
+          <div className="settings-poster-nav flex min-h-0 shrink-0 flex-col border-b border-border md:border-b-0 md:border-e">
+            <div ref={searchRef} data-searching={searching || undefined} className={`settings-poster-search p-3 pb-1 md:block lg:pt-[26px] ${searching ? "" : "hidden"}`}>{search}</div>
             <div
               role="navigation"
               aria-label={t("ui.poster")}
-              className="flex gap-1 overflow-x-auto p-2 scrollbar-none md:min-h-0 md:flex-1 md:flex-col md:overflow-y-auto md:p-3"
+              className="settings-poster-pages hidden gap-1 md:flex md:min-h-0 md:flex-1 md:flex-col md:overflow-y-auto md:p-3"
             >
               {pages.map((p) => (
                 <button
@@ -296,8 +298,8 @@ export function SettingsShell({
           </div>
         )}
 
-        <div className={`min-h-0 min-w-0 flex-1 flex-col ${general && listOpen ? "hidden md:flex" : "flex"}`}>
-          <div className={`flex shrink-0 items-center justify-between gap-4 px-[18px] pb-3 pt-[18px] lg:px-7 lg:pt-[26px] ${general || !titleAction ? "max-md:sr-only" : ""}`}>
+        <div className={`settings-main min-h-0 min-w-0 flex-1 flex-col ${general && listOpen ? "hidden md:flex" : "flex"}`}>
+          <div data-title-action={!!titleAction || undefined} className={`settings-page-heading flex shrink-0 items-center justify-between gap-4 px-[18px] pb-3 pt-[18px] lg:px-7 lg:pt-[26px] ${general || !titleAction ? "max-md:sr-only" : ""}`}>
             <div className="flex min-w-0 flex-1 items-center justify-between gap-3 lg:justify-start">
               <h3 id={pageTitleId} className="flex min-h-9 min-w-0 items-center text-[22px] font-semibold leading-tight tracking-tight lg:text-2xl">
                 {title && t(title.labelKey)}
@@ -311,7 +313,7 @@ export function SettingsShell({
             role="group"
             aria-labelledby={pageTitleId}
             data-testid="settings-body"
-            className={`min-h-0 flex-1 overflow-y-auto px-[18px] pb-5 pt-1 lg:px-7 ${general || !titleAction ? "max-md:pt-4" : ""}`}
+            className={`min-h-0 flex-1 overflow-y-auto overscroll-contain px-[18px] pb-5 pt-1 lg:px-7 ${general || !titleAction ? "max-md:pt-4" : ""}`}
           >
             <SettingsRowsContext value={true}>{children}</SettingsRowsContext>
             {!general && (
@@ -319,13 +321,19 @@ export function SettingsShell({
                 type="button"
                 disabled={saving}
                 onClick={onReset}
-                className={`mt-4 min-h-11 w-full cursor-pointer rounded-xl bg-surface2 text-sm font-medium text-foreground disabled:opacity-40 md:hidden ${FOCUS_RING}`}
+                className={`settings-reset-mobile mt-4 min-h-11 w-full cursor-pointer rounded-xl bg-surface2 text-sm font-medium text-foreground disabled:opacity-40 md:hidden ${FOCUS_RING}`}
               >
                 {t("ui.settingsResetAll")}
               </button>
             )}
           </div>
-          {footer}
+          {footer(!general && (
+            <SettingsSectionPicker
+              items={posterPages.map((item) => ({ id: item.id, label: t(item.labelKey), value: values[item.id] }))}
+              current={page as (typeof posterPages)[number]["id"]}
+              onSelect={onPage}
+            />
+          ))}
         </div>
         {dialog}
       </div>
