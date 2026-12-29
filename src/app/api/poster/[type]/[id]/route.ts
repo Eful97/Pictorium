@@ -974,7 +974,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<RouteP
     // cold renders scale with CPUs; RENDER_QUEUE/RENDER_SLOT_WAIT_MS semantics
     // (503 + Retry-After) unchanged. Released by the finally below.
     if (!releaseRender) {
-      releaseRender = await acquirePosterRenderSlot()
+      releaseRender = await acquirePosterRenderSlot(renderAbort.signal)
       if (!releaseRender) {
         completePosterRender(null)
         // H2 single-503: past the deadline the watchdog already wrote the
@@ -982,6 +982,10 @@ export async function GET(req: NextRequest, { params }: { params: Promise<RouteP
         if (!deadlineFired) writePosterError(cacheKey, 503)
         return posterErrorResponse(503)
       }
+    }
+    if (renderAbort.signal.aborted || deadlineFired) {
+      completePosterRender(null)
+      return posterErrorResponse(503)
     }
     // Fine della fase prep (resize, config, accent): da qui solo composite CPU.
     const tCompositeStart = Date.now()
