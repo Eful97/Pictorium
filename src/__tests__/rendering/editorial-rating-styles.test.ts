@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest"
 import sharp from "sharp"
+import { placeSeparateRatings } from "@/lib/poster-separate-placement"
 import { editorialBottomReserve, renderSeparateRatingsBottom, renderSeparateRatingStack } from "@/lib/separate-rating-renderer"
 import { getSeparateRatingsStyleForShape, isBottomSeparateRatingsStyle, isColumnSeparateRatingsStyle, isSeparateRatingsStyle } from "@/lib/badge-styles"
 
@@ -8,7 +9,29 @@ const ITEMS = [
   { id: "metacritic", value: 7.4 }, { id: "trakt", value: 8.0 },
 ]
 
+async function placeTicks(extra: Record<string, unknown>) {
+  const layers: { top: number; left: number }[] = []
+  const inputs = {
+    CH: 750, CW: 500, badgePw: 500, badgeFont: "inter", badgesEnabled: true, input: { separateRatings: ITEMS },
+    sepColumnVariant: "ticks", sepRingVoteVariant: null, separateBadgeScaleEff: 130, sepOX: 0, sepOY: 0,
+    itemTransformsForSeparate: {}, effectiveItemTransforms: {}, badgeGeo: {}, badgeGeoItems: [], glassLayers: new Set(),
+    pushFam: (_: string, layer: { top: number; left: number }) => layers.push(layer), ...extra,
+  } as unknown as Parameters<typeof placeSeparateRatings>[1]
+  await placeSeparateRatings({} as Parameters<typeof placeSeparateRatings>[0], inputs)
+  return layers[0]
+}
+
 describe("editorial rating styles", () => {
+  it("columns drop below a top badge they would cover, and stay put otherwise", async () => {
+    const free = await placeTicks({})
+    const covered = await placeTicks({ topBadgeRect: { left: 130, top: 0, w: 240, h: 64 } })
+    const clear = await placeTicks({ topBadgeRect: { left: 0, top: 0, w: 60, h: 64 } })
+    expect(free.top).toBeLessThan(64)
+    expect(covered.top).toBe(70)
+    expect(covered.left).toBe(free.left)
+    expect(clear.top).toBe(free.top)
+  })
+
   it("are valid sepstyle values on the right side", () => {
     for (const style of ["column-bare", "column-ticks", "bottom-verdict", "bottom-ticks"]) {
       expect(isSeparateRatingsStyle(style)).toBe(true)
