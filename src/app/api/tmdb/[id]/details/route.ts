@@ -1,7 +1,7 @@
 import { lookupAVSpecsServer } from "@/lib/av-specs-remote"
 import crypto from "node:crypto"
 import { NextRequest } from "next/server"
-import { getDetails, getExternalIds, resolveRouteApiKey } from "@/lib/tmdb"
+import { getDetails, getDetailsWithExternalIds, getExternalIds, resolveRouteApiKey } from "@/lib/tmdb"
 import { RATINGS_PARTIAL_TTL_MS, fetchAggregatedRating, isMdbTmdbIdentityUsable, resolveRatingSources } from "@/lib/ratings"
 import { computeVote } from "@/lib/rating-weights"
 import { rateLimit, rateLimitKey, rateLimitResponse } from "@/lib/rate-limit"
@@ -61,11 +61,21 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
   if (cached) return Response.json({ ...cached, anime_ids, avSpecs: lookupAVSpecsServer((cached as { imdb_id?: string | null }).imdb_id) })
   try {
     const detailsSignal = typeof AbortSignal !== "undefined" && "timeout" in AbortSignal ? AbortSignal.timeout(8000) : undefined
-    const [data, extIds] = await Promise.all([
-      getDetails(mediaType, tmdbId, language, apiKey, detailsSignal, 8000),
-      getExternalIds(mediaType, tmdbId, apiKey, detailsSignal, 8000).catch(() => ({ imdb_id: null, wikidata_id: null })),
+    const combined = await getDetailsWithExternalIds(mediaType, tmdbId, language, apiKey, detailsSignal, 8000).catch(() => null)
+    const appendedImdbId = combined?.external_ids?.imdb_id
+    const appendedWikidataId = combined?.external_ids?.wikidata_id
+    // Explicit null is a known absence. Missing or malformed appended fields
+    // can still be recovered from the standalone IDs endpoint.
+    const hasImdbId = appendedImdbId === null || typeof appendedImdbId === "string"
+    const hasWikidataId = appendedWikidataId === null || typeof appendedWikidataId === "string"
+    const [data, fallbackIds] = await Promise.all([
+      combined ?? getDetails(mediaType, tmdbId, language, apiKey, detailsSignal, 8000),
+      hasImdbId && hasWikidataId
+        ? null
+        : getExternalIds(mediaType, tmdbId, apiKey, detailsSignal, 8000).catch(() => null),
     ])
-    const imdbId = extIds.imdb_id
+    const imdbId = hasImdbId ? appendedImdbId : fallbackIds?.imdb_id ?? null
+    const wikidataId = hasWikidataId ? appendedWikidataId : fallbackIds?.wikidata_id ?? null
     let aggregatedData: Awaited<ReturnType<typeof fetchAggregatedRating>> = null
     let ratingsPartial = false
     // Task C: senza IMDb ma con TMDB id + tipo esplicito (qui mediaType è
@@ -114,10 +124,8 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
           }
         })())
       : data.vote_average ?? 0
-    // wikidata_id: già fetchato qui sopra via getExternalIds (zero RTT extra) —
-    // serve al client per il param wikidata_id della preview (fast-path REST
-    // awards senza passare dallo SPARQL lento).
-    const body = { title: data.title, name: data.name, genres: data.genres || [], voteAverage: rating, voteCount: data.vote_count, type: data.type, status: data.status, release_date: data.release_date, first_air_date: data.first_air_date, last_air_date: data.last_air_date, next_episode_to_air: data.next_episode_to_air, number_of_seasons: data.number_of_seasons, number_of_episodes: data.number_of_episodes, networks: data.networks, production_companies: data.production_companies, imdb_id: extIds.imdb_id, wikidata_id: extIds.wikidata_id ?? null, original_language: data.original_language, aggregatedRatings: aggregatedData }
+    // The preview uses wikidata_id for its awards REST lookup.
+    const body = { title: data.title, name: data.name, genres: data.genres || [], voteAverage: rating, voteCount: data.vote_count, type: data.type, status: data.status, release_date: data.release_date, first_air_date: data.first_air_date, last_air_date: data.last_air_date, next_episode_to_air: data.next_episode_to_air, number_of_seasons: data.number_of_seasons, number_of_episodes: data.number_of_episodes, networks: data.networks, production_companies: data.production_companies, imdb_id: imdbId, wikidata_id: wikidataId, original_language: data.original_language, aggregatedRatings: aggregatedData }
     cacheSet(cacheKey, body, ["tmdb", "details"], ratingsPartial ? RATINGS_PARTIAL_TTL_MS : undefined)
     return Response.json({ ...body, anime_ids, avSpecs: lookupAVSpecsServer(imdbId) })
   } catch {
