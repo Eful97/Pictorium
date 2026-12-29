@@ -998,7 +998,7 @@ function fetchMdbListSourcesBatched(
     return fetchMdbListSourcesUpstream(url, key)
   }
   return new Promise((resolve) => {
-    const groupKey = `${provider}:${seg}:${key ?? ""}` // in memory only, never logged
+    const groupKey = `${provider}:${seg}:${mdbBreakerId(key)}`
     let batch = mdbBatches.get(groupKey)
     if (!batch) {
       batch = { provider, seg, key, waiters: [], timer: setTimeout(() => void flushMdbBatch(groupKey), windowMs) }

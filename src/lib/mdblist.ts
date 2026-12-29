@@ -2,7 +2,7 @@ import crypto from "node:crypto"
 import { cacheFetchedAt, cacheGet, cacheGetShared, cacheRemainingMs, cacheSet } from "./cache"
 import { combineAbortSignals, raceWithAbort } from "./abort-signal"
 import { timedFetch } from "./outbound-stats"
-import { isMdbKeyParked, noteMdbQuotaExhausted429, noteMdbQuotaSuccess } from "./mdblist-quota"
+import { hashMdbKeyForQuota, isMdbKeyParked, noteMdbQuotaExhausted429, noteMdbQuotaSuccess } from "./mdblist-quota"
 import { buildMDBListListUrl, MAX_CATALOG_URL_LENGTH } from "./catalog-provider-detect"
 import type { CustomCatalogSortOrder } from "./types"
 
@@ -73,7 +73,7 @@ function lastGoodList(cacheKey: string): MDBListEntry[] {
 }
 
 function listCacheKey(listKey: string, apiKey?: string): string {
-  const keyHash = apiKey ? crypto.createHash("sha1").update(apiKey).digest("hex").slice(0, 8) : "none"
+  const keyHash = apiKey ? hashMdbKeyForQuota(apiKey).slice(0, 16) : "none"
   return `mdblist:list:${listKey}:${keyHash}`
 }
 

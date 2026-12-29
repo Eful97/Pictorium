@@ -11,8 +11,4 @@ export interface RecentChange {
 }
 
 export const RECENT_CHANGES: RecentChange[] = [
-  { type: "fix", text: "Group MDBList batches without hashing the API key", sha: "92918bd", date: "2026-12-29" },
-  { type: "feature", text: "Pick the Rotten Tomatoes icons from the score", sha: "f3c0ba7", date: "2026-12-29" },
-  { type: "fix", text: "Remove the profileless local-only notice on multi-user instances", sha: "e3c6ad3", date: "2026-12-29" },
-  { type: "perf", text: "Cut MDBList requests with batched lookups, longer caching and remembered misses", sha: "8a7b0f9", date: "2026-12-29" },
 ]
