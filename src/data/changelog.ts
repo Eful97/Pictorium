@@ -30,6 +30,15 @@ export interface ChangelogRelease {
  *  (which bumps on every commit and would leave the dot permanently on). */
 export const CHANGELOG: ChangelogRelease[] = [
   {
+    version: "2.1.1",
+    date: "2026-12-29",
+    title: "Release 2.1.1",
+    items: [
+      { type: "feature", text: "Two new ready presets, Giant and Gauge, apply the new ranking, extra and genre badge styles to vertical and horizontal posters" },
+      { type: "feature", text: "The home poster wall shows the latest badge styles, poster layouts and the Halloween and Christmas scenes" },
+    ],
+  },
+  {
     version: "2.1.0",
     date: "2026-12-29",
     title: "Release 2.1.0",
