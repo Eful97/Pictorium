@@ -254,7 +254,7 @@ export function PosterLightbox({
                         : "bg-white/5 text-muted hover:text-zinc-300 border border-white/5 hover:border-white/10"
                     }`}
                   >
-                    {checked && <Check className="w-2.5 h-2.5" />}
+                    {checked && <Check className="tick-pop w-2.5 h-2.5" />}
                     <span className="truncate max-w-24">{col.name}</span>
                   </button>
                 )

@@ -9,6 +9,7 @@ import { SearchBar } from "@/components/SearchBar"
 import { PosterCardSkeleton } from "@/components/Skeleton"
 import { Clock, X, Check, ChevronDown, ChevronUp, Clapperboard, Tv, Star, Trash2, Loader2 } from "lucide-react"
 import { PosterDepthEdge, PosterDepthSheen } from "@/components/PosterDepthGlow"
+import { fadeOnLoad, exitRef } from "@/lib/motion"
 
 export function SearchView() {
   const { t } = useT()
@@ -145,7 +146,7 @@ export function SearchView() {
           error={s.error}
         />
         {showRecent && (
-          <div className="absolute top-full left-0 right-0 mt-2 glass-panel rounded-2xl p-2 z-50 animate-fade-scale-in">
+          <div ref={exitRef} className="absolute top-full left-0 right-0 mt-2 glass-panel rounded-2xl p-2 z-50 animate-fade-scale-in">
             <div className="flex items-center justify-between px-2 py-1.5 border-b border-white/[0.06] mb-1">
               <p className="text-xs text-muted font-semibold">{t("ui.recentSearches")}</p>
               <button
@@ -253,7 +254,7 @@ export function SearchView() {
                     {r.poster_path ? (
                       // eslint-disable-next-line @next/next/no-img-element -- TMDB dynamic URL
                       <img
-                        src={posterUrl(r.poster_path, "w342")}
+                        {...fadeOnLoad} src={posterUrl(r.poster_path, "w342")}
                         alt={title}
                         loading="lazy"
                         decoding="async"

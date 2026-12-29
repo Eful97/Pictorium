@@ -5,6 +5,7 @@ import { CheckSquare, Pencil, RotateCcw, Square } from "lucide-react"
 import { useT } from "@/lib/contexts/TranslationContext"
 import { posterUrl } from "@/lib/utils"
 import type { Mapping } from "@/lib/types"
+import { fadeOnLoad } from "@/lib/motion"
 
 /**
  * Wide row shared by the two lists of the Ordinamenti zone (season orders and
@@ -69,7 +70,7 @@ export function ZoneRow({ rowRef, testId, editTestId, resetTestId, idx, mapping,
         >
           {src ? (
             // eslint-disable-next-line @next/next/no-img-element -- TMDB dynamic URL
-            <img src={src} alt="" loading="lazy" decoding="async" draggable={false} className="w-full h-full object-cover" />
+            <img {...fadeOnLoad} src={src} alt="" loading="lazy" decoding="async" draggable={false} className="w-full h-full object-cover" />
           ) : (
             <span className="w-full h-full flex items-center justify-center text-zinc-600" aria-hidden="true">{placeholder}</span>
           )}

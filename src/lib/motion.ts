@@ -71,3 +71,43 @@ function spawnGhost(node: HTMLElement, panelSelector?: string): void {
   // Rete di sicurezza: se animationend non arriva (tab in background), via comunque.
   setTimeout(() => ghost.remove(), 400)
 }
+
+/** Props per un `<img>` che sfuma quando arriva; se è già in cache non fa nulla. */
+export const fadeOnLoad = {
+  ref: (img: HTMLImageElement | null) => {
+    if (img && canAnimate() && !img.complete) img.dataset.fade = "wait"
+  },
+  onLoad: (e: { currentTarget: HTMLImageElement }) => {
+    if (e.currentTarget.dataset.fade) e.currentTarget.dataset.fade = "in"
+  },
+  onError: (e: { currentTarget: HTMLImageElement }) => {
+    delete e.currentTarget.dataset.fade
+  },
+}
+
+/**
+ * Uscita dei menu a tendina: come `ref` sull'elemento, ne lascia una copia
+ * inerte nello stesso posto mentre svanisce.
+ */
+export function exitRef(node: HTMLElement | null) {
+  if (!node) return
+  return () => {
+    const parent = node.parentElement
+    if (!parent || !canAnimate()) return
+    queueMicrotask(() => {
+      if (node.isConnected || !parent.isConnected) return
+      const ghost = node.cloneNode(true) as HTMLElement
+      for (const el of [ghost, ...ghost.querySelectorAll("*")]) {
+        for (const attr of ["role", "id", "data-testid"]) el.removeAttribute(attr)
+      }
+      ghost.setAttribute("aria-hidden", "true")
+      ghost.inert = true
+      ghost.style.pointerEvents = "none"
+      ghost.classList.remove("animate-fade-scale-in")
+      ghost.classList.add("animate-fade-scale-out")
+      parent.appendChild(ghost)
+      ghost.addEventListener("animationend", (e) => { if (e.target === ghost) ghost.remove() })
+      setTimeout(() => ghost.remove(), 300)
+    })
+  }
+}

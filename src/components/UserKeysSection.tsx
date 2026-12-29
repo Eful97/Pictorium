@@ -448,7 +448,7 @@ export function UserKeysSection() {
                     })()
                   }}
                 >
-                  {copiedKind === kind ? <Check /> : <Copy />}
+                  {copiedKind === kind ? <Check className="tick-draw" /> : <Copy />}
                 </IconButton>
                 <IconButton
                   label={`${t("ui.verifyKey")} ${label}`}

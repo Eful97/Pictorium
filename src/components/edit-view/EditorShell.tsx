@@ -151,7 +151,7 @@ export function EditorShell({
     : saveState === "error"
       ? { icon: <AlertCircle />, label: t("ui.retry"), tone: "is-error" }
       : saved
-        ? { icon: <Check />, label: t("ui.savedShort"), tone: "is-saved" }
+        ? { icon: <Check className="tick-draw" />, label: t("ui.savedShort"), tone: "is-saved" }
         : { icon: null, label: t("ui.save"), tone: "" }
   const originalPath = isLandscape ? ed.selectedBackdrop?.file_path : portraitBaseBackdropPath ?? previewPoster?.file_path
   const showOriginal = !!originalPath && !!previewUrl && originalFor === previewUrl

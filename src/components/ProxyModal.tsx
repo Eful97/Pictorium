@@ -158,7 +158,7 @@ export function ProxyModal({ isOpen, onClose }: Props) {
                 onClick={handleCopy}
                 className="h-9 px-3 text-xs font-bold rounded-xl btn-primary flex items-center justify-center gap-2 active:scale-[0.98]"
               >
-                {copied ? <Check className="w-4 h-4" /> : <Copy className="w-4 h-4" />}
+                {copied ? <Check className="tick-draw w-4 h-4" /> : <Copy className="w-4 h-4" />}
                 {copied ? t("ui.copied") : t("ui.proxyCopyLink")}
               </button>
               <button

@@ -192,7 +192,7 @@ function SlotSelect({
                 >
                   <div className="flex items-center justify-between w-full">
                     <span className="text-xs font-medium truncate">{opt.label}</span>
-                    {isSelected && <Check className="w-3.5 h-3.5 text-accent-orange shrink-0 ml-1" />}
+                    {isSelected && <Check className="tick-pop w-3.5 h-3.5 text-accent-orange shrink-0 ml-1" />}
                   </div>
                   <span className="text-[10px] text-zinc-400 leading-tight">
                     {opt.disabledReason ? (
@@ -226,7 +226,7 @@ function SlotSelect({
                 }`}
               >
                 <span className="truncate">{resolveCatalogDisplayName(c.name, showEmojis)}</span>
-                {isSelected && <Check className="w-3.5 h-3.5 text-accent-orange shrink-0" />}
+                {isSelected && <Check className="tick-pop w-3.5 h-3.5 text-accent-orange shrink-0" />}
               </button>
             )
           })}
@@ -251,7 +251,7 @@ function SlotSelect({
                 }`}
               >
                 <span className="truncate">{resolveCatalogDisplayName(streamingLabel(o), showEmojis)}</span>
-                {isSelected && <Check className="w-3.5 h-3.5 text-accent-orange shrink-0" />}
+                {isSelected && <Check className="tick-pop w-3.5 h-3.5 text-accent-orange shrink-0" />}
               </button>
             )
           })}

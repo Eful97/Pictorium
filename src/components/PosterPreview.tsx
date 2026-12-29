@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react"
 import { ImageOff, RefreshCw } from "lucide-react"
 import { usePSelector } from "@/lib/context"
 import { useT } from "@/lib/contexts/TranslationContext"
+import { canAnimate } from "@/lib/motion"
 
 interface PosterPreviewProps {
   previewLoading: boolean
@@ -30,12 +31,14 @@ export function PosterPreview({
   const previewUrl = usePSelector((v) => v.previewUrl)
   const { t } = useT()
 
-  // Anti-blank tra anteprime: il vecchio buffer resta dietro finché il nuovo
-  // non ha caricato, ma il nuovo dipinge subito in progressivo (niente gate
-  // di opacità: nasconderlo fino al load completo ritardava la prima pittura
-  // percepita). Mai più di un buffer precedente — ogni cambio lo sostituisce.
+  // Anti-blank tra anteprime: il vecchio buffer resta visibile finché il nuovo
+  // non ha caricato, poi il nuovo gli sfuma sopra. Senza un precedente (primo
+  // caricamento) o senza animazioni il nuovo dipinge subito in progressivo.
+  // Mai più di un buffer precedente — ogni cambio lo sostituisce.
   const [prevSrc, setPrevSrc] = useState<string | null>(null)
   const shownRef = useRef<string>("")
+  // Nuovo poster caricato e in dissolvenza sopra il precedente.
+  const [fadingSrc, setFadingSrc] = useState("")
 
   useEffect(() => {
     if (!imgSrc) {
@@ -49,7 +52,13 @@ export function PosterPreview({
 
   const handleImgLoad = () => {
     shownRef.current = imgSrc
+    if (prevSrc && canAnimate()) setFadingSrc(imgSrc)
+    else setPrevSrc(null)
+  }
+
+  const endFade = () => {
     setPrevSrc(null)
+    setFadingSrc("")
   }
 
   return (
@@ -80,7 +89,8 @@ export function PosterPreview({
                 src={imgSrc}
                 alt={selected?.title || selected?.name || ""}
                 onLoad={handleImgLoad}
-                className={`absolute inset-0 w-full h-full ${landscape ? "object-contain" : "object-cover"}`}
+                onAnimationEnd={endFade}
+                className={`absolute inset-0 w-full h-full ${landscape ? "object-contain" : "object-cover"} ${prevSrc ? (fadingSrc === imgSrc ? "animate-preview-fade" : "opacity-0") : ""}`}
               />
             )}
           </>
