@@ -8,6 +8,13 @@ afterEach(() => {
 })
 
 const TEST_TOKEN = "secret"
+const EMPTY_MDBLIST_STATS = {
+  scope: "process",
+  requests: { ratingGet: 0, ratingBatch: 0, listItems: 0, listBrowse: 0, publicList: 0 },
+  batchTitles: 0,
+  cacheHits: { ram: 0, kv: 0, disk: 0 },
+  prefill: { populated: 0, usedByPosters: 0 },
+}
 
 /** Richiesta autenticata (il token va anche in env: resolveAdminToken). */
 function statusReq(withAuth: boolean) {
@@ -61,6 +68,7 @@ describe("GET /api/cache/status", () => {
       }),
       circuitBreakers: expect.any(Object),
       mdblistQuota: { parkedKeys: 0, nextResetAt: null, scope: "process" },
+      mdblist: EMPTY_MDBLIST_STATS,
       outbound: expect.any(Object),
       imageBytes: expect.objectContaining({
         enabled: expect.any(Boolean),
@@ -117,6 +125,7 @@ describe("GET /api/cache/status", () => {
       system: expect.any(Object),
       circuitBreakers: expect.any(Object),
       mdblistQuota: { parkedKeys: 0, nextResetAt: null, scope: "process" },
+      mdblist: EMPTY_MDBLIST_STATS,
       outbound: expect.any(Object),
       imageBytes: expect.any(Object),
     })

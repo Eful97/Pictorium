@@ -2,6 +2,7 @@ import crypto from "node:crypto"
 import { cacheFetchedAt, cacheGet, cacheGetShared, cacheRemainingMs, cacheSet } from "./cache"
 import { combineAbortSignals, raceWithAbort } from "./abort-signal"
 import { timedFetch } from "./outbound-stats"
+import { recordMdbCacheHit, recordMdbRequest } from "./mdblist-stats"
 import { hashMdbKeyForQuota, isMdbKeyParked, noteMdbQuotaExhausted429, noteMdbQuotaSuccess } from "./mdblist-quota"
 import { buildMDBListListUrl, MAX_CATALOG_URL_LENGTH } from "./catalog-provider-detect"
 import type { CustomCatalogSortOrder } from "./types"
@@ -67,6 +68,7 @@ function rememberFailure(cacheKey: string): void {
 function lastGoodList(cacheKey: string): MDBListEntry[] {
   const good = cacheGet<MDBListEntry[]>(`lastgood:${cacheKey}`)
   if (!good?.length) return []
+  recordMdbCacheHit("ram")
   const copy = [...good]
   staleMdbLists.add(copy)
   return copy
@@ -138,6 +140,7 @@ export async function fetchMDBList(
       // Cycle-aware: only reuse entries actually fetched in-slot; otherwise
       // fall through to a real refresh below (both strict and legacy).
       if (minFetchedAtMs === undefined || (cacheFetchedAt(cacheKey) ?? -1) >= minFetchedAtMs) {
+        if (cached.length > 0) recordMdbCacheHit("ram")
         return cached.length > 0 ? cached : lastGoodList(cacheKey)
       }
     }
@@ -191,8 +194,10 @@ export async function fetchMDBList(
     if (!hasId) fail("malformed-rows")
   }
     // Riavvio o replica: la lista già pagata è in KV.
-    const shared = await cacheGetShared<MDBListEntry[]>(cacheKey, ["mdblist"])
+    let sharedSource: "ram" | "kv" | undefined
+    const shared = await cacheGetShared<MDBListEntry[]>(cacheKey, ["mdblist"], undefined, (source) => { sharedSource = source })
     if (shared?.length && (minFetchedAtMs === undefined || (cacheFetchedAt(cacheKey) ?? -1) >= minFetchedAtMs)) {
+      if (sharedSource) recordMdbCacheHit(sharedSource)
       cacheSet(`lastgood:${cacheKey}`, shared, ["mdblist"], LAST_GOOD_TTL_MS, { localOnly: true })
       return shared
     }
@@ -207,6 +212,7 @@ export async function fetchMDBList(
     const explicitUrl = process.env.MDBLIST_API_URL
 
     if (explicitUrl) {
+      recordMdbRequest("listItems")
       res = await timedFetch(`${explicitUrl}/lists/snoak/${slug}`, { signal: AbortSignal.timeout(MDB_FETCH_TIMEOUT_MS) }).catch(() => null)
     } else if (key) {
       // Daily-quota parking sits BEHIND the list cache above: cache hits are
@@ -215,6 +221,7 @@ export async function fetchMDBList(
       // Mock-server runs (MDBLIST_API_URL set) stay isolated: no quota state
       // is read or recorded there.
       if (!isMdbKeyParked(key)) {
+        recordMdbRequest("listItems")
         res = await timedFetch(`https://api.mdblist.com/lists/snoak/${slug}/items?apikey=${encodeURIComponent(key)}&limit=${MDBLIST_BLOCK_SIZE}`, {
           headers: { "User-Agent": "Mozilla/5.0 Pictorium" },
           signal: AbortSignal.timeout(MDB_FETCH_TIMEOUT_MS),
@@ -236,6 +243,7 @@ export async function fetchMDBList(
 
     if (!res || !res.ok) {
       // Fallback endpoint pubblico JSON diretto
+      recordMdbRequest("publicList")
       res = await timedFetch(`https://mdblist.com/lists/snoak/${slug}/json`, {
         headers: { "User-Agent": "Mozilla/5.0 Pictorium" },
         signal: AbortSignal.timeout(MDB_FETCH_TIMEOUT_MS),
@@ -362,7 +370,10 @@ export async function fetchCustomMDBList(
   // 500-item entry must never answer a 1000-item request).
   const cacheKey = `mdblist:custom:${targetHash}:${keyHash}:l${limit}${sortFragment}`
   const cached = cacheGet<MDBListEntry[]>(cacheKey)
-  if (cached) return cached.length > 0 ? cached : lastGoodList(cacheKey)
+  if (cached) {
+    if (cached.length > 0) recordMdbCacheHit("ram")
+    return cached.length > 0 ? cached : lastGoodList(cacheKey)
+  }
   if (signal?.aborted) return lastGoodList(cacheKey)
   // Inflight coalescing (same pattern as fetchMDBList): concurrent identical
   // cold reads share one upstream call; each caller keeps its own cap.
@@ -370,8 +381,10 @@ export async function fetchCustomMDBList(
   const cap = work ? 10_000 : 20_000
   if (!work) {
     const started: Promise<MDBListEntry[]> = (async () => {
-      const shared = await cacheGetShared<MDBListEntry[]>(cacheKey, ["mdblist"])
+      let sharedSource: "ram" | "kv" | undefined
+      const shared = await cacheGetShared<MDBListEntry[]>(cacheKey, ["mdblist"], undefined, (source) => { sharedSource = source })
       if (shared?.length) {
+        if (sharedSource) recordMdbCacheHit(sharedSource)
         cacheSet(`lastgood:${cacheKey}`, shared, ["mdblist"], LAST_GOOD_TTL_MS, { localOnly: true })
         return shared
       }
@@ -407,6 +420,7 @@ async function fetchCustomMDBListUpstream(
 
     if (explicitUrl) {
       const slug = target.slug || target.id || "custom"
+      recordMdbRequest("listItems")
       res = await timedFetch(`${explicitUrl}/lists/custom/${slug}${sortQuery ? `?${sortQuery.slice(1)}` : ""}`, { signal: AbortSignal.timeout(10000) }).catch(() => null)
     } else if (key) {
       // Same daily-quota parking as fetchMDBList above: a parked key skips
@@ -423,6 +437,7 @@ async function fetchCustomMDBListUpstream(
         }
       }
       if (keyUrl) {
+        recordMdbRequest("listItems")
         res = await timedFetch(keyUrl, {
           headers: { "User-Agent": "Mozilla/5.0 Pictorium" },
           signal: AbortSignal.timeout(10000),
@@ -449,6 +464,7 @@ async function fetchCustomMDBListUpstream(
         publicUrl = `https://mdblist.com/lists/${encodeURIComponent(target.slug)}/json`
       }
       if (publicUrl) {
+        recordMdbRequest("publicList")
         res = await timedFetch(publicUrl, {
           headers: { "User-Agent": "Mozilla/5.0 Pictorium" },
           signal: AbortSignal.timeout(10000),
@@ -625,12 +641,13 @@ async function fetchMDBListBrowse(
   if (!apiKey) return []
   const keyHash = crypto.createHash("sha1").update(apiKey).digest("hex").slice(0, 8)
   const cacheKey = `mdblist:browse:${cacheNamespace}:${keyHash}`
-  const cached = await cacheGetShared<MDBListSummary[]>(cacheKey, ["mdblist"])
+  const cached = await cacheGetShared<MDBListSummary[]>(cacheKey, ["mdblist"], undefined, recordMdbCacheHit)
   if (cached) return cached
   // Exhausted key: cached results above are still served, the fresh keyed
   // fetch is skipped (zero quota spend until reset).
-  if (isMdbKeyParked(apiKey)) return []
+  if (isMdbKeyParked(apiKey) || signal?.aborted) return []
   const url = `${mdbListApiBase()}${path}${path.includes("?") ? "&" : "?"}apikey=${encodeURIComponent(apiKey)}`
+  recordMdbRequest("listBrowse")
   const res = await timedFetch(url, {
     headers: { "User-Agent": "Mozilla/5.0 Pictorium" },
     signal: combineAbortSignals(signal, 8000),

@@ -1,5 +1,6 @@
 import type { resolveCustomRatingConfig, RatingItem } from "@/lib/custom-rating"
 import { mergeDemoSampleRatings, neutralSampleRatings } from "@/lib/demo-samples"
+import { recordMdbPrefillPosterUse } from "@/lib/mdblist-stats"
 import { displayedVoteCount, fetchAggregatedRating, pickSeparateRatings, type resolveRatingSources, type SeparateRating } from "@/lib/ratings"
 import { computeVote } from "@/lib/rating-weights"
 import type { resolveSeparateNativeScale } from "@/lib/poster-config"
@@ -48,6 +49,7 @@ export async function awaitRatings(input: RatingsWaitInput, ratings: RatingItem[
       ratingTimer = setTimeout(() => resolve(null), RATING_WAIT_MS)
     })
     aggregated = await Promise.race([aggregatedRating, ratingTimeout])
+    if (aggregated && !neutralSample) recordMdbPrefillPosterUse(aggregated)
     if (ratingTimer) clearTimeout(ratingTimer)
     ratingAbort?.abort()
     // Una chiave MDBList/Simkl/OMDb passata dalla richiesta (query/header) che non

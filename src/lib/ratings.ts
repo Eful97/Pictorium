@@ -6,6 +6,7 @@ import { createLogger } from "@/lib/logger"
 import { envWithFallback } from "@/lib/env-compat"
 import { createCircuitBreaker, parseRetryAfterMs, type CircuitBreaker } from "@/lib/circuit-breaker"
 import { hashMdbKeyForQuota, isMdbKeyParked, noteMdbQuotaExhausted429, noteMdbQuotaSuccess } from "@/lib/mdblist-quota"
+import { inheritMdbPrefill, recordMdbCacheHit, recordMdbPrefill, recordMdbRequest } from "@/lib/mdblist-stats"
 import { combineAbortSignals, raceWithAbort } from "@/lib/abort-signal"
 import { fetchSimklRating } from "./simkl"
 import { fetchOmdbRatings, OMDB_SOURCES, type OmdbResult, type OmdbSource } from "./omdb"
@@ -667,7 +668,7 @@ function withDirectTmdbOverlay(base: AggregatedRatings, vote: number | null, vot
   if (base.partial) next.partial = true
   const votes = { ...base.votes }
   setVoters(votes, "tmdb", voters)
-  return withVotes(next, votes)
+  return inheritMdbPrefill(base, withVotes(next, votes))
 }
 
 /** Conteggio valido oppure niente: mai il conteggio di un altro voto. */
@@ -866,6 +867,7 @@ async function requestMdb(
   init: RequestInit,
   key?: string,
   signal?: AbortSignal,
+  batchSize = 0,
 ): Promise<{ status: "ok"; data: unknown } | { status: "miss" | "transient" }> {
   if (mdbBreakerFor(key).isOpen()) return { status: "transient" }
   if (key && (mdbAuthFailedUntil.get(mdbBreakerId(key)) ?? 0) > Date.now()) return { status: "transient" }
@@ -887,6 +889,7 @@ async function requestMdb(
         combined = ctrl.signal
       }
     }
+    recordMdbRequest(batchSize > 0 ? "ratingBatch" : "ratingGet", batchSize)
     const res = await timedFetch(
       url,
       { ...init, signal: combined }
@@ -983,7 +986,7 @@ interface MdbBatch {
 
 const mdbBatches = new Map<string, MdbBatch>()
 
-function fetchMdbListSourcesBatched(
+async function fetchMdbListSourcesBatched(
   provider: "imdb" | "tmdb",
   seg: MdbMediaSegment,
   id: string,
@@ -994,7 +997,10 @@ function fetchMdbListSourcesBatched(
 ): Promise<MdbListFetchResult> {
   const windowMs = mdbBatchWindowMs()
   if (windowMs === 0) {
-    if (signal.aborted) return Promise.resolve(transientMdbResult())
+    if (signal.aborted) return transientMdbResult()
+    if (key && !process.env.MDBLIST_API_URL) {
+      if (isMdbKeyParked(key)) return transientMdbResult()
+    }
     onSend()
     return fetchMdbListSourcesUpstream(url, key)
   }
@@ -1039,6 +1045,8 @@ async function flushMdbBatch(groupKey: string): Promise<void> {
     `${mdbApiBase()}/${provider}/${seg}/${query}`,
     { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ids: live.map((w) => w.id) }) },
     key,
+    undefined,
+    live.length,
   )
   const items = res.status === "ok" && Array.isArray(res.data) ? res.data : null
   const byId = new Map<string, unknown>()
@@ -1072,7 +1080,7 @@ export function prefillMdbRatings(
     const imdbId = /^tt\d+$/.test(id) ? id : null
     const tmdbId = imdbId ? null : parseTmdbId(/^tmdb:(\d+)$/.exec(id)?.[1])
     if (!imdbId && tmdbId === null) continue
-    void fetchMdbListSources({ imdbId, tmdbId }, key, undefined, type).catch(() => {})
+    void fetchMdbListSources({ imdbId, tmdbId }, key, undefined, type, "catalog").catch(() => {})
   }
 }
 
@@ -1323,9 +1331,10 @@ function cachedMdbResult(cached: {
   sources: Record<string, number>
   votes?: Record<string, number>
   whatsonFeatures?: MdbListWhatsonFeatures
-}): MdbListFetchResult {
+}, raw?: unknown): MdbListFetchResult {
   if (cached.sources.miss) return { sources: null, isGenuineMiss: true, rawTtlMs: MDB_RAW_TTL_MS, hydrated: true }
-  return { sources: { ...cached.sources }, votes: cached.votes, isGenuineMiss: false, rawTtlMs: MDB_RAW_TTL_MS, hydrated: true, whatsonFeatures: cached.whatsonFeatures ?? null }
+  const result: MdbListFetchResult = { sources: { ...cached.sources }, votes: cached.votes, isGenuineMiss: false, rawTtlMs: MDB_RAW_TTL_MS, hydrated: true, whatsonFeatures: cached.whatsonFeatures ?? null }
+  return raw && typeof raw === "object" ? inheritMdbPrefill(raw, result) : result
 }
 
 /**
@@ -1383,6 +1392,7 @@ async function fetchMdbListSources(
   key: string | undefined,
   signal?: AbortSignal,
   mediaType?: string | null,
+  origin: "lookup" | "catalog" = "lookup",
 ): Promise<MdbListFetchResult> {
   const mdbSeg = mdbMediaSegment(mediaType)
   const tmdbSeg = mdbTmdbSegment(mediaType)
@@ -1404,7 +1414,10 @@ async function fetchMdbListSources(
   if (!key && !process.env.MDBLIST_API_URL) return transientMdbResult()
   const hitRaw = cacheGet<unknown>(rawKey)
   const hit = hitRaw ? readRawCacheValue(hitRaw) : null
-  if (hit) return cachedMdbResult(hit)
+  if (hit) {
+    recordMdbCacheHit("ram")
+    return cachedMdbResult(hit, hitRaw)
+  }
   if (signal?.aborted) return transientMdbResult()
 
   // Controparte caller-known (coppia IMDb+TMDB GIÀ nota al caller, nessuna
@@ -1430,7 +1443,8 @@ async function fetchMdbListSources(
     const counterpartRaw = cacheGet<unknown>(counterpartKey)
     const counterpartHit = counterpartRaw ? readRawCacheValue(counterpartRaw) : null
     if (counterpartHit && !counterpartHit.sources.miss) {
-      return cachedMdbResult(counterpartHit)
+      recordMdbCacheHit("ram")
+      return cachedMdbResult(counterpartHit, counterpartRaw)
     }
   }
 
@@ -1490,7 +1504,8 @@ async function fetchMdbListSources(
             (obsTmdb !== null && lookup.tmdbId !== null && obsTmdb !== lookup.tmdbId) ||
             (obsImdb !== null && lookup.imdbId !== null && obsImdb !== lookup.imdbId)
           if (!conflicts && shared.sources && lookup.imdbId !== null && !shared.hydrated) {
-            cacheSet(rawKey, writeRawCacheValue(shared.sources, shared.whatsonFeatures, shared.votes), ["mdb"], shared.rawTtlMs)
+            const value = inheritMdbPrefill(shared, writeRawCacheValue(shared.sources, shared.whatsonFeatures, shared.votes))
+            cacheSet(rawKey, value, ["mdb"], shared.rawTtlMs)
             void setPersistedMdbRaw(rawKey, shared.sources, shared.rawTtlMs, shared.whatsonFeatures, shared.votes).catch(() => {})
           }
         }
@@ -1524,8 +1539,9 @@ async function fetchMdbListSources(
       const innerRaw = cacheGet<unknown>(rawKey)
       const innerHit = innerRaw ? readRawCacheValue(innerRaw) : null
       if (innerHit) {
+        recordMdbCacheHit("ram")
         entry.settled = true
-        resolveShared(cachedMdbResult(innerHit))
+        resolveShared(cachedMdbResult(innerHit, innerRaw))
         return
       }
       // Idratazione L2 POSSEDUTA dall'operazione condivisa (mai prima della
@@ -1539,20 +1555,22 @@ async function fetchMdbListSources(
         resolveShared(transientMdbResult())
         return
       }
-      const l2Raw = await cacheGetShared<unknown>(rawKey, ["mdb"])
+      let sharedSource: "ram" | "kv" | undefined
+      const l2Raw = await cacheGetShared<unknown>(rawKey, ["mdb"], undefined, (source) => { sharedSource = source })
       const l2 = l2Raw ? readRawCacheValue(l2Raw) : null
+      if (l2 && sharedSource) recordMdbCacheHit(sharedSource)
       // Dopo la KV: niente richiesta MDB senza subscriber attivi. Una hit L2
       // ha già ripopolato la L1 per i caller futuri; una miss si risolve
       // transient senza toccare l'upstream.
       if (controller.signal.aborted || entry.subscribers <= 0) {
         entry.settled = true
-        if (l2) resolveShared(cachedMdbResult(l2))
+        if (l2) resolveShared(cachedMdbResult(l2, l2Raw))
         else resolveShared(transientMdbResult())
         return
       }
       if (l2) {
         entry.settled = true
-        resolveShared(cachedMdbResult(l2))
+        resolveShared(cachedMdbResult(l2, l2Raw))
         return
       }
       // Recheck L1 post-idratazione: la read KV ripopola la L1 su hit (caso
@@ -1561,8 +1579,9 @@ async function fetchMdbListSources(
       const afterRaw = cacheGet<unknown>(rawKey)
       const afterHydration = afterRaw ? readRawCacheValue(afterRaw) : null
       if (afterHydration) {
+        recordMdbCacheHit("ram")
         entry.settled = true
-        resolveShared(cachedMdbResult(afterHydration))
+        resolveShared(cachedMdbResult(afterHydration, afterRaw))
         return
       }
       // Persistenza locale L2 (solo file-mode: in KV è un no-op immediato,
@@ -1575,6 +1594,7 @@ async function fetchMdbListSources(
       // cancellati) niente upstream MDB. Una hit legittima evita
       // correttamente l'upstream (cache hit, non fetch sprecato).
       const persisted = await getPersistedMdbRaw(rawKey, { signal: controller.signal })
+      if (persisted) recordMdbCacheHit("disk")
       if (controller.signal.aborted || entry.subscribers <= 0) {
         entry.settled = true
         // Hit tardiva dopo la cancellazione: dato genuino della stessa
@@ -1618,7 +1638,9 @@ async function fetchMdbListSources(
       // né sources né miss genuino.
       if (result.isGenuineMiss && !result.sources) mdbGenuineMissSet(rawKey, result.rawTtlMs)
       if (result.sources) {
-        cacheSet(rawKey, writeRawCacheValue(result.sources, result.whatsonFeatures, result.votes), ["mdb"], result.rawTtlMs)
+        if (origin === "catalog") recordMdbPrefill(result)
+        const value = inheritMdbPrefill(result, writeRawCacheValue(result.sources, result.whatsonFeatures, result.votes))
+        cacheSet(rawKey, value, ["mdb"], result.rawTtlMs)
         // L2 locale fire-and-forget (solo file-mode, no-op in KV): mai attesa
         // sul path caldo, solo successi con TTL assoluto.
         void setPersistedMdbRaw(rawKey, result.sources, result.rawTtlMs, result.whatsonFeatures, result.votes).catch(() => {})
@@ -1627,7 +1649,8 @@ async function fetchMdbListSources(
         // (imdbId + tmdbId con tipo esplicito) e/o il corpo risposta osserva la
         // controparte; in caso di conflitto le entry restano separate.
         for (const aliasKey of mdbAliasRawKeys(useImdb ? "imdb" : "tmdb", lookup, mdbSeg, tmdbSeg, minVotes, key, result, rawKey)) {
-          cacheSet(aliasKey, writeRawCacheValue(result.sources, result.whatsonFeatures, result.votes), ["mdb"], result.rawTtlMs)
+          const alias = inheritMdbPrefill(result, writeRawCacheValue(result.sources, result.whatsonFeatures, result.votes))
+          cacheSet(aliasKey, alias, ["mdb"], result.rawTtlMs)
           void setPersistedMdbRaw(aliasKey, result.sources, result.rawTtlMs, result.whatsonFeatures, result.votes).catch(() => {})
         }
       }
@@ -1906,6 +1929,7 @@ export async function fetchAggregatedRating(
       // la richiesta dopo prende i suoi voti (nel frattempo in cache grezza).
       let mdbLate = false
       let mdbFeatures: MdbListWhatsonFeatures | null = null
+      let mdbContribution: MdbListFetchResult | undefined
       // tmdb diretto già risolto via overlay: non richiede fallback MDBList.
       const needFallback =
         (selSet!.has("imdb") && base.imdb === undefined) ||
@@ -1924,6 +1948,7 @@ export async function fetchAggregatedRating(
                 if (base[s] === undefined && typeof mdbResult.sources[s] === "number") {
                   base[s] = mdbResult.sources[s]
                   setVoters(votes, s, mdbResult.votes?.[s])
+                  mdbContribution = mdbResult
                 }
               }
             } else {
@@ -1958,12 +1983,14 @@ export async function fetchAggregatedRating(
         // servirebbe la parziale anche alle chiamate senza nativo.
         if (effectiveDirectVote !== null && selSet!.has("tmdb")) {
           const uncached: AggregatedRatings = { sources: { ...base }, average: averageFor(base), count: Object.keys(base).length }
+          if (mdbContribution) inheritMdbPrefill(mdbContribution, uncached)
           if (mdbFeatures) uncached.whatsonFeatures = mdbFeatures
           if (omdbFailed || mdbLate) uncached.partial = true
           withVotes(uncached, votes)
           return withDirectTmdbOverlay(uncached, effectiveDirectVote, directVoters)
         }
         const cachedBase: AggregatedRatings = { sources: { ...base }, average: averageFor(base), count: Object.keys(base).length }
+        if (mdbContribution) inheritMdbPrefill(mdbContribution, cachedBase)
         if (mdbFeatures) cachedBase.whatsonFeatures = mdbFeatures
         if (omdbFailed || mdbLate) cachedBase.partial = true
         withVotes(cachedBase, votes)
@@ -2106,6 +2133,12 @@ export async function fetchAggregatedRating(
         sources,
         average: averageFor(sources),
         count: Object.keys(sources).length,
+      }
+      if (mdbResult.sources && Object.keys(mdbResult.sources).some((source) =>
+        (!selSet || selSet.has(source)) && !DIRECT_ONLY_SOURCES.has(source) &&
+        (source !== "imdb" || datasetImdb === null) && (source !== "tmdb" || effectiveDirectVote === null),
+      )) {
+        inheritMdbPrefill(mdbResult, result)
       }
       // Same-response feature flags (zero extra fetch): cached with the
       // aggregate so the 6h TTL serves them; raw-cache hits may lack them.

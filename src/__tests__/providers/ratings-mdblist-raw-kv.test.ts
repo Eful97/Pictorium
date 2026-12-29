@@ -159,6 +159,12 @@ describe("MDBList raw KV persistence (task 2)", () => {
     // Idratazione da KV: zero upstream MDBList (resta solo il sidecar
     // gratuito Cinemeta, senza chiave e fuori quota MDBList).
     expect(mdblistCalls(fetchMock)).toBe(0)
+    const { getMdbStats } = await import("@/lib/mdblist-stats")
+    expect(getMdbStats().cacheHits).toEqual({ ram: 0, kv: 2, disk: 0 })
+
+    await second.fetchAggregatedRating("tt_kv_old", API_KEY, undefined, SEL)
+    expect(getMdbStats().cacheHits).toEqual({ ram: 1, kv: 2, disk: 0 })
+    expect(mdblistCalls(fetchMock)).toBe(0)
   })
 
   it("scadenze assolute preservate: envelope oltre il TTL originale = miss + refetch", async () => {
