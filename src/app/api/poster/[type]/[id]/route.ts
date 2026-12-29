@@ -973,6 +973,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<RouteP
     // (sharp buffers, blur, badge SVG→PNG). Fetch/prep above run slot-free so
     // cold renders scale with CPUs; RENDER_QUEUE/RENDER_SLOT_WAIT_MS semantics
     // (503 + Retry-After) unchanged. Released by the finally below.
+    const tQueueStart = Date.now()
     if (!releaseRender) {
       releaseRender = await acquirePosterRenderSlot(renderAbort.signal)
       if (!releaseRender) {
@@ -989,6 +990,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<RouteP
     }
     // Fine della fase prep (resize, config, accent): da qui solo composite CPU.
     const tCompositeStart = Date.now()
+    const queueMs = tCompositeStart - tQueueStart
     const composited = await generatePosterBuffer(genInput)
     // H2: the render outlived the deadline (a non-cooperative backend ignored
     // the abort). The caller already got the bounded 503 — never write/cache
@@ -1014,7 +1016,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<RouteP
       cacheKey, mappingTag, outputFormat, needsVariant, dynamicPoster, dynamicDayBucket, dynamicCutTtlMs, customRatingConfig,
       titleMeta, finalRank, imdbTop250, applyPreRelease, applyPreBeige, useSeparate, bottomActive, sepItems, ephemeralTtl,
       effectiveImmutable, effectiveTtlSec, cappedTtlMs, policyBaseMs, factExpiresAtMs, factCappedWrite, genInput, composited,
-      collectedAccentMeta, tFetchMs, tCompositeStart, completePosterRender, serveResponseVariant,
+      collectedAccentMeta, tFetchMs, tCompositeStart, preflightMs, queueMs, completePosterRender, serveResponseVariant,
     })
   } catch (e) {
     completePosterRender(null)
