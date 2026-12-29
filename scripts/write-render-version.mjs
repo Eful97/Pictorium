@@ -155,6 +155,7 @@ const RENDER_FILES = [
   "src/lib/ratings.ts",
   "src/lib/release-badge.ts",
   "src/lib/separate-rating-renderer.ts",
+  "src/lib/rating-icon.ts",
   "src/lib/seriesgraph-ratings.ts",
   "src/lib/server-defaults.ts",
   "src/lib/seasonal-theme.ts",
@@ -213,6 +214,7 @@ const RENDER_DIRS = [
   "public/quality-badges/artwork",
   "public/quality-badges/cinema",
   "public/networks/icons",
+  "public/rating",
 ]
 
 async function walkRenderDir(rel) {

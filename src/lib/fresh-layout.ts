@@ -659,6 +659,8 @@ export interface FreshMetaRow {
    * "metacriticuser"). Absent for every other kind.
    */
   readonly source?: string
+  /** Voto 0–10 della riga `separate`: sceglie l'icona Rotten Tomatoes. */
+  readonly value?: number
 }
 
 /** Conteggio formattato della riga voto; assente = riga senza campo (forma storica). */
@@ -712,7 +714,7 @@ export function freshMetaRows(input: FreshMetaInput): FreshMetaRow[] {
   }
   if (showSeparate) {
     for (const s of separates) {
-      rows.push({ kind: "separate", text: formatSeparateValue(s.id, s.value, s.native), ...voters(s.votes), source: s.id, star: false })
+      rows.push({ kind: "separate", text: formatSeparateValue(s.id, s.value, s.native), ...voters(s.votes), source: s.id, value: s.value, star: false })
     }
   } else if (display.effectiveBadgeRating && input.voteAverage !== null && input.voteAverage > 0) {
     rows.push({ kind: "rating", text: input.voteAverage.toFixed(1), ...voters(input.voteCount), star: true })
@@ -1549,10 +1551,11 @@ const FRESH_SEPARATE_ICON_GAP_FACTOR = 0.35
 export async function loadFreshSeparateIcon(
   source: string,
   targetH: number,
+  value?: number,
 ): Promise<{ png: Buffer; w: number; h: number } | null> {
   const h = Math.max(1, Math.round(targetH * FRESH_SEPARATE_ICON_H_FACTOR))
   const maxW = Math.max(1, Math.round(targetH * FRESH_SEPARATE_ICON_MAX_W_FACTOR))
-  const logo = await loadSeparateRatingLogo(source, h)
+  const logo = await loadSeparateRatingLogo(source, h, value)
   if (!logo) return null
   if (logo.w <= maxW) return logo
   const fitH = Math.max(1, Math.round((logo.h * maxW) / logo.w))
@@ -1633,7 +1636,7 @@ export async function renderFreshMetaColumn(
   const lockW = (text: string, size: number, tracking: number, cap: number): number =>
     Math.min(cap, estimateTextWidth(text, size, f) + tracking)
   const baseGap = Math.round(geo.ratingSize * 0.35)
-  type Spec = { text: string; base: number; spacingBase: number; weight: number; fill: string; opacity: number; star: boolean; size: number; separate: boolean; source: string | null; glyph?: TypeIconKind | null }
+  type Spec = { text: string; base: number; spacingBase: number; weight: number; fill: string; opacity: number; star: boolean; size: number; separate: boolean; source: string | null; value?: number; glyph?: TypeIconKind | null }
   // Glifo tipo: altezza inchiostro = cap height (0.73 size); larghezza = 18/16 di essa.
   // Unità riga genere: glifo + spazio + puntino + spazio + testo.
   const glyphGeo = (size: number) => {
@@ -1667,14 +1670,14 @@ export async function renderFreshMetaColumn(
       // icon); rows that end up without an icon are refit below against the
       // full historic `score + NAME` fallback text.
       const source = typeof row.source === "string" ? row.source : null
-      return { text: row.text, base: geo.smallSize, spacingBase: 0, weight: 700, fill: "#ffffff", opacity: 0.78, star: false, size: fitRowSize(row.text, geo.smallSize, 0, 0), separate: true, source }
+      return { text: row.text, base: geo.smallSize, spacingBase: 0, weight: 700, fill: "#ffffff", opacity: 0.78, star: false, size: fitRowSize(row.text, geo.smallSize, 0, 0), separate: true, source, value: row.value }
     }
     return { text: row.text, base: geo.smallSize, spacingBase: 1, weight: 700, fill: "#ffffff", opacity: 0.78, star: false, size: fitRowSize(row.text, geo.smallSize, 1, 0), separate: false, source: null }
   })
   // Built-in brand icons, one raster per separate row at its fitted size.
   // Sources without an asset stay null → text fallback, never a throw.
   const icons: ({ png: Buffer; w: number; h: number } | null)[] = await Promise.all(
-    specs.map((s) => (s.separate && s.source ? loadFreshSeparateIcon(s.source, s.size) : Promise.resolve(null))),
+    specs.map((s) => (s.separate && s.source ? loadFreshSeparateIcon(s.source, s.size, s.value) : Promise.resolve(null))),
   )
   const refitFallback = (s: Spec): void => {
     if (!s.source) return
@@ -1714,7 +1717,7 @@ export async function renderFreshMetaColumn(
     if (!shrunk) break
     await Promise.all(
       specs.map(async (s, i) => {
-        if (s.separate && s.source && icons[i]) icons[i] = await loadFreshSeparateIcon(s.source, s.size)
+        if (s.separate && s.source && icons[i]) icons[i] = await loadFreshSeparateIcon(s.source, s.size, s.value)
       }),
     )
     // A shrink-time load failure degrades that row to the text fallback.
@@ -1771,7 +1774,7 @@ export async function renderFreshMetaColumn(
     if (specs.some((s, i) => s.size !== before[i])) {
       await Promise.all(
         specs.map(async (s, i) => {
-          if (s.separate && s.source && icons[i]) icons[i] = await loadFreshSeparateIcon(s.source, s.size)
+          if (s.separate && s.source && icons[i]) icons[i] = await loadFreshSeparateIcon(s.source, s.size, s.value)
         }),
       )
       specs.forEach((s, i) => {

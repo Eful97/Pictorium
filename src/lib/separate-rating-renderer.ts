@@ -5,6 +5,7 @@ import { escSvg, estimateTextWidth, fontFamilyFor, normalizeBadgeFont, satinPill
 import { renderSVG } from "./svg-badge"
 import { formatSeparateValue, MAX_SEPARATE_RATINGS } from "./ratings"
 import { formatVoteCount } from "./rating-weights"
+import { ratingIconKey } from "./rating-icon"
 import type { BadgeFont, NotchMaterial, SeparateBottomVariant } from "./badge-styles"
 import { notchMaterialOf, isRingBottomStyle, ringVoteVariantOf, type RingVoteVariant } from "./badge-styles"
 import { BADGE_FRAME_REGISTRY } from "./badge-frame"
@@ -26,7 +27,9 @@ const SEPARATE_RATING_ICON_FILES: Record<string, string> = {
   seriesgraph: "seriesgraph.png",
   mdblist: "mdblist.svg",
   tomatoes: "tomatoes.svg",
+  "tomatoes-rotten": "tomatoes-rotten.svg",
   popcorntime: "popcorntime.svg",
+  "popcorntime-stale": "popcorntime-stale.svg",
   letterboxd: "letterboxd.svg",
   metacritic: "metacritic.svg",
   metacriticuser: "metacritic.svg",
@@ -136,11 +139,12 @@ export const SEPARATE_STACK_GAP = 5
  * loghi network). Ritorna null se l'asset manca o non rasterizza: la pill
  * viene skippata invece di rompere il render.
  */
-export async function loadSeparateRatingLogo(source: string, targetH: number): Promise<{ png: Buffer; w: number; h: number } | null> {
-  const key = `column\u0000${source.toLowerCase()}\u0000${targetH}`
+export async function loadSeparateRatingLogo(source: string, targetH: number, value?: number): Promise<{ png: Buffer; w: number; h: number } | null> {
+  const icon = ratingIconKey(source, value)
+  const key = `column\u0000${icon}\u0000${targetH}`
   const cached = separateLogoCache.get(key)
   if (cached) return cached
-  return cacheSeparateLogo(key, await buildSeparateRatingLogo(source, targetH))
+  return cacheSeparateLogo(key, await buildSeparateRatingLogo(icon, targetH))
 }
 
 /**
@@ -166,10 +170,11 @@ export async function loadSeparateRatingLogoForPlate(
   source: string,
   targetH: number,
   plateLight: boolean,
+  value?: number,
 ): Promise<{ png: Buffer; w: number; h: number } | null> {
   const id = source.toLowerCase()
   const overrides = INK_OVERRIDE_LIGHT[id]
-  if (plateLight || !overrides) return loadSeparateRatingLogo(source, targetH)
+  if (plateLight || !overrides) return loadSeparateRatingLogo(source, targetH, value)
   const key = `column-dark\u0000${id}\u0000${targetH}`
   const cached = separateLogoCache.get(key)
   if (cached) return cached
@@ -215,8 +220,9 @@ async function loadRoundRatingLogo(
   diameter: number,
   monochrome: boolean,
   bottomLight: boolean,
+  value?: number,
 ): Promise<{ png: Buffer; w: number; h: number } | null> {
-  const id = source.toLowerCase()
+  const id = ratingIconKey(source, value)
   // Chiave = tutti gli input che cambiano i byte del raster (sorgente,
   // diametro clampsato, mono/color, polarità della piastra).
   const key = `round\u0000${id}\u0000${Math.max(2, diameter)}\u0000${monochrome ? 1 : 0}\u0000${bottomLight ? 1 : 0}`
@@ -240,7 +246,7 @@ async function buildRoundRatingLogo(
     // on the new round plate, without changing the column/bar/pill asset.
     if (id === "imdb") svg = svg.replace(/<use\b[^>]*xlink:href="#d1pwhf9wy2"[^>]*\/>/g, "")
     const d = Math.max(2, diameter)
-    const naturalTomato = id === "tomatoes" && !monochrome
+    const naturalTomato = (id === "tomatoes" || id === "tomatoes-rotten") && !monochrome
     const inset = naturalTomato ? 0 : Math.round(d * 0.14)
     const glyphSize = Math.max(1, d - inset * 2)
     const { data, info } = await sharp(Buffer.from(svg), { density: 288 })
@@ -676,14 +682,14 @@ export async function renderSeparateRatingStack(
   const countFs = Math.round(fs * 0.66)
   const countH = Math.round(fs * 0.75)
   for (const item of capped) {
-    const logo = isRings ? await loadRoundRatingLogo(item.id, rg.logoD, false, topLight) : await loadSeparateRatingLogoForPlate(item.id, logoHeightFor(item.id, logoH), !topLight)
+    const logo = isRings ? await loadRoundRatingLogo(item.id, rg.logoD, false, topLight, item.value) : await loadSeparateRatingLogoForPlate(item.id, logoHeightFor(item.id, logoH), !topLight, item.value)
     if (!logo) continue
     const rawDisplay = formatSeparateValue(item.id, item.value, item.native)
     const textW = Math.max(estimateTextWidth(rawDisplay, fs, f), 1)
     const chip = voterText(item.votes, fs, f)
     const count = !isRings && item.votes ? formatVoteCount(item.votes) : ""
     const countW = count ? estimateTextWidth(count, countFs, f) : 0
-    rows.push({ id: ratingItemId(item.id), logo, display: rawDisplay, textW, count, countW, votes: item.votes, chip, pillH: isRings ? (ringVoteVariant ? ringCellSize(ringVoteVariant, fs, rg, rawDisplay, f, item.votes).h : ringD + (chip.count ? ringChipHeight(chip.countFs) : 0)) : pt + logo.h + gap + fs + (count ? countH : 0) + pt, value: item.value, arc: isRings ? await brandPrimaryColor(item.id) : null })
+    rows.push({ id: ratingItemId(item.id), logo, display: rawDisplay, textW, count, countW, votes: item.votes, chip, pillH: isRings ? (ringVoteVariant ? ringCellSize(ringVoteVariant, fs, rg, rawDisplay, f, item.votes).h : ringD + (chip.count ? ringChipHeight(chip.countFs) : 0)) : pt + logo.h + gap + fs + (count ? countH : 0) + pt, value: item.value, arc: isRings ? await brandPrimaryColor(ratingIconKey(item.id, item.value)) : null })
   }
   if (rows.length === 0) return null
 
@@ -885,7 +891,7 @@ export async function renderSeparateRatingsSideNotch(
   // Inchiostro chiaro = lastra scura: i loghi con nero intrinseco vanno schiariti.
   const darkNotchPlate = /^(#fff|rgba\(255,255,255)/i.test(notchMaterialSkin({ material, light: light, yEdge: 0, yInner: 1 }).ink)
   for (const item of items.slice(0, MAX_SEPARATE_RATINGS)) {
-    const logo = await loadSeparateRatingLogoForPlate(item.id, logoH, !darkNotchPlate)
+    const logo = await loadSeparateRatingLogoForPlate(item.id, logoH, !darkNotchPlate, item.value)
     if (!logo) continue
     const display = formatSeparateValue(item.id, item.value, item.native)
     rows.push({ logo, display, textW: Math.max(1, Math.round(estimateTextWidth(display, fs, f))), ...voterText(item.votes, fs, f) })
@@ -1020,10 +1026,10 @@ export async function renderSeparateRatingsBottom(
     const out: BottomRow[] = []
     for (const item of list) {
       const logo = isRings
-        ? await loadRoundRatingLogo(item.id, ringG.logoD, false, bottomLight)
+        ? await loadRoundRatingLogo(item.id, ringG.logoD, false, bottomLight, item.value)
         : isBare
-        ? await loadRoundRatingLogo(item.id, logoH, variant === "bottom-mono", bottomLight)
-        : await loadSeparateRatingLogoForPlate(item.id, logoHeightFor(item.id, logoH), !bottomLight)
+        ? await loadRoundRatingLogo(item.id, logoH, variant === "bottom-mono", bottomLight, item.value)
+        : await loadSeparateRatingLogoForPlate(item.id, logoHeightFor(item.id, logoH), !bottomLight, item.value)
       if (!logo) continue
       const display = formatSeparateValue(item.id, item.value, item.native)
       const textW = Math.max(estimateTextWidth(display, size, f), 1)
@@ -1033,7 +1039,7 @@ export async function renderSeparateRatingsBottom(
         : { w: Math.max(ringG.ringD, chip.count ? chip.countW + Math.round(chip.countFs * 0.8) : 0), h: ringG.ringD + (chip.count ? ringChipHeight(chip.countFs) : 0) }
       out.push(isRings
         ? {
-          value: item.value, arc: await brandPrimaryColor(item.id), id: ratingItemId(item.id), logo, display, textW, votes: item.votes,
+          value: item.value, arc: await brandPrimaryColor(ratingIconKey(item.id, item.value)), id: ratingItemId(item.id), logo, display, textW, votes: item.votes,
           // La larghezza entra nel fit: con 4-5 capsule il font scende invece di sforare.
           contentW: cell.w + SEPARATE_SHADOW_PAD * 2,
           contentH: cell.h + SEPARATE_SHADOW_PAD * 2,
@@ -1313,7 +1319,7 @@ export function editorialBottomReserve(pw: number, scalePct: number, style: stri
 async function editorialRows(items: readonly EditorialItem[], logoH: number, whiteWordmarks: boolean): Promise<EditorialRow[]> {
   const rows: EditorialRow[] = []
   for (const item of items.slice(0, MAX_SEPARATE_RATINGS)) {
-    const logo = await loadSeparateRatingLogoForPlate(item.id, logoHeightFor(item.id, logoH), false)
+    const logo = await loadSeparateRatingLogoForPlate(item.id, logoHeightFor(item.id, logoH), false, item.value)
     if (!logo) continue
     // Il wordmark azzurro a tre righe sparisce senza lastra: in bianco.
     const png = whiteWordmarks && WORDMARK_SOURCES.has(item.id.toLowerCase())
@@ -1618,7 +1624,7 @@ export async function renderSeparateRatingsNotch(
     const gap = Math.max(3, Math.round(fs * 0.35))
     const out: Row[] = []
     for (const item of list) {
-      const logo = await loadSeparateRatingLogoForPlate(item.id, logoH, !darkNotchPlate)
+      const logo = await loadSeparateRatingLogoForPlate(item.id, logoH, !darkNotchPlate, item.value)
       if (!logo) continue
       const display = formatSeparateValue(item.id, item.value, item.native)
       const textW = Math.max(estimateTextWidth(display, fs, f), 1)

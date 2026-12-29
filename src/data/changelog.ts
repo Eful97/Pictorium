@@ -34,6 +34,7 @@ export const CHANGELOG: ChangelogRelease[] = [
     date: "2026-12-28",
     title: "Release 2.1.0",
     items: [
+      { type: "feature", text: "Rotten Tomatoes icons now follow the score: fresh or rotten tomato for critics, full or spilled popcorn for the audience. The audience source is no longer labelled Popcorntime" },
       { type: "perf", text: "Far fewer MDBList requests: a catalog page is looked up in one request, ratings are reused for 7 days (48 hours for new releases), and titles MDBList does not know are remembered across restarts" },
       { type: "feature", text: "On a phone, settings and the title editor have a button that shrinks the preview and gives the options more room. Your choice is remembered" },
       { type: "feature", text: "Four new styles for separate ratings: Verdict with one large score, bare numbers in a column, and colored ticks in a column or at the bottom" },

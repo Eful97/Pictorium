@@ -79,7 +79,7 @@ async function voteUnits(votes: readonly ThumbnailLayoutVote[]): Promise<Unit[]>
   const usable = votes.filter((v) => Number.isFinite(v.value) && v.value > 0).slice(0, 2)
   const units = await Promise.all(usable.map(async (v): Promise<Unit | null> => {
     const branded = usable.length > 1 || v.source === "seriesgraph"
-    const logo = branded ? await loadSeparateRatingLogo(v.source, 96) : null
+    const logo = branded ? await loadSeparateRatingLogo(v.source, 96, v.value) : null
     if (v.source === "seriesgraph" && !logo) return null
     return {
       value: v.value,

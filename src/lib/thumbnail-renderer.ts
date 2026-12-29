@@ -1456,7 +1456,7 @@ async function renderNakedVoteBadge(
   const baseFs = Math.round(Math.max((NAKED_BADGE_BASE_FONT * canvasWidth) / 380, 11))
   const fs = Math.max(1, Math.round((baseFs * NAKED_BADGE_SCALE) / 100))
   const logoH = Math.round(fs * 1.05)
-  const logo = await loadSeparateRatingLogo(voteSource, logoH)
+  const logo = await loadSeparateRatingLogo(voteSource, logoH, value)
   if (!logo) return null
   const display = formatSeparateValue(voteSource, value)
   const textW = Math.max(1, Math.round(estimateTextWidth(display, fs, "inter")))
