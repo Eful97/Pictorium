@@ -114,6 +114,8 @@ export interface StremioPosterParamsInput {
   /** Maiuscolo badge sopra (extra, ranking/nastro, caption premi): emesso come `ucaset=1` solo se true (URL esistenti invariati). */
   /** Rating separati a scala nativa: emesso come `sepnat=1` solo se true (URL esistenti invariati). */
   readonly separateNativeScale?: boolean
+  /** Limite dei rating separati: emesso come `sepmax` solo se sotto il default 5. */
+  readonly separateRatingsMax?: number
   readonly showVoteCounts?: boolean
   readonly uppercaseTop?: boolean
   /** Colore forzato barra/pill rating separati: emesso come `sepcolor=white|black` solo se forzato (URL esistenti invariati). */
@@ -667,6 +669,7 @@ export function buildStremioPosterSearchParams(input: StremioPosterParamsInput):
   if (input.genreStarTone && input.genreStarTone !== "auto") params.set("gstar", input.genreStarTone)
   if (input.uppercaseTop === true) params.set("ucaset", "1")
   if (input.separateNativeScale === true) params.set("sepnat", "1")
+  if (input.separateRatingsMax && input.separateRatingsMax < 5) params.set("sepmax", String(input.separateRatingsMax))
   if (input.showVoteCounts === true) params.set("votes", "1")
   if (input.sepColor === "white" || input.sepColor === "black") params.set("sepcolor", input.sepColor)
   // Quality style only when non-standard: existing URLs stay identical

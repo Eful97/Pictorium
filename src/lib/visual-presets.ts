@@ -157,6 +157,7 @@ export const visualPresetValuesSchema = z.object({
   defaultGenreSeparator: z.enum(["auto", "dot", "bar", "slash", "none"]).optional(),
   defaultGenreStarTone: z.enum(["auto", "mono", "gold"]).optional(),
   defaultUppercaseTop: z.boolean().optional(), defaultSeparateNativeScale: z.boolean().optional(), defaultShowVoteCounts: z.boolean().optional(), defaultUppercaseBottom: z.boolean().optional(),
+  defaultSeparateRatingsMax: z.number().int().min(1).max(5).optional(),
   defaultGenreTopWhenFree: z.boolean().optional(), defaultAutoWordmark: z.boolean().optional(),
   defaultSepColor: z.enum(SEPARATE_BOTTOM_COLORS).optional(),
   defaultBadgeOverflow: z.enum(BADGE_OVERFLOW_MODES).optional(),
@@ -559,6 +560,7 @@ export const PERSONAL_FLAT_TO_LANDSCAPE: Record<string, LandscapeMapKey> = {
 const PERSONAL_GLOBAL_FACTORY = {
   defaultSeparateNativeScale: false,
   defaultShowVoteCounts: false,
+  defaultSeparateRatingsMax: 5,
   defaultGenreTopWhenFree: false,
   defaultSepColor: "auto",
   defaultRankTrend: false,

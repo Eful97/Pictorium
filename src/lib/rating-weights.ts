@@ -144,3 +144,12 @@ export function computeVote(
   const allowlist = rsrc && rsrc.length > 0 ? rsrc.map((s) => s.toLowerCase()) : null
   return equalAverage(ratings, allowlist ?? [...DEFAULT_RATING_SOURCES])
 }
+
+/** Cap display colonna rating separati: oltre, la colonna destra mangia il poster. */
+export const MAX_SEPARATE_RATINGS = 5
+
+/** Quanti rating separati mostrare (`sepmax`): intero 1..MAX_SEPARATE_RATINGS, altro = tutti (5). */
+export function normalizeSeparateMax(value: unknown): number {
+  const n = typeof value === "string" ? Number(value) : value
+  return typeof n === "number" && Number.isInteger(n) && n >= 1 && n <= MAX_SEPARATE_RATINGS ? n : MAX_SEPARATE_RATINGS
+}

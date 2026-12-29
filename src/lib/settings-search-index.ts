@@ -37,6 +37,7 @@ export const SETTINGS_SEARCH_INDEX: ReadonlyArray<{ key: string; page: SettingsP
   { key: "ui.separateRatingsStyle", page: "ratings" },
   { key: "ui.sepColor", page: "ratings" },
   { key: "ui.separateNativeScale", page: "ratings" },
+  { key: "ui.ratingsShown", page: "ratings" },
   { key: "ui.showVoteCounts", page: "ratings" },
   { key: "ui.badgeQuality", page: "quality" },
   { key: "ui.ageBadge", page: "quality" },

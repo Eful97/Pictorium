@@ -792,6 +792,7 @@ export function useSettingsSession(): SettingsSessionResult {
       setDefaultUppercaseTop: makeSimpleSetter(updateSession, "defaultUppercaseTop"),
       setDefaultSeparateNativeScale: makeSimpleSetter(updateSession, "defaultSeparateNativeScale"),
       setDefaultShowVoteCounts: makeSimpleSetter(updateSession, "defaultShowVoteCounts"),
+      setDefaultSeparateRatingsMax: makeSimpleSetter(updateSession, "defaultSeparateRatingsMax"),
       setDefaultSepColor: makeSimpleSetter(updateSession, "defaultSepColor"),
       setDefaultAutoRotateBackdrop: makeSimpleSetter(updateSession, "defaultAutoRotateBackdrop"),
       setDefaultPortraitFitEnabled: makeSimpleSetter(updateSession, "defaultPortraitFitEnabled"),

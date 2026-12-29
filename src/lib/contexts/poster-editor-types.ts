@@ -171,6 +171,8 @@ export interface PosterEditorCtx {
   setCustomRatings: (v: boolean | ((prev: boolean) => boolean)) => void
   ratingSources: string[]
   setRatingSources: (v: string[] | ((prev: string[]) => string[])) => void
+  titleRatingsMax: number | null
+  setTitleRatingsMax: (v: number | null | ((prev: number | null) => number | null)) => void
   /** Colonna rating separati a destra (sostituisce la media ★, default OFF). */
   separateRatings: boolean
   setSeparateRatings: (v: boolean | ((prev: boolean) => boolean)) => void
@@ -561,9 +563,11 @@ export interface PosterEditorCtx {
   /** Maiuscolo badge sopra (extra, ranking/nastro, caption premi) (default OFF). */
   defaultUppercaseTop: boolean
   defaultSeparateNativeScale: boolean
+  defaultSeparateRatingsMax: number
   defaultShowVoteCounts: boolean
   setDefaultUppercaseTop: (v: boolean | ((prev: boolean) => boolean)) => void
   setDefaultSeparateNativeScale: (v: boolean | ((prev: boolean) => boolean)) => void
+  setDefaultSeparateRatingsMax: (v: number | ((prev: number) => number)) => void
   setDefaultShowVoteCounts: (v: boolean | ((prev: boolean) => boolean)) => void
   /** Colore forzato barra/pill rating separati (default auto, globale). */
   defaultSepColor: SeparateBottomColor

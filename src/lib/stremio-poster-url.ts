@@ -210,6 +210,7 @@ export function buildStremioPosterUrl(input: BuildStremioPosterUrlInput): URL {
     uppercaseTop: sd.uppercaseTop === true ? true : undefined,
     separateNativeScale: sd.separateNativeScale === true ? true : undefined,
     showVoteCounts: sd.showVoteCounts === true ? true : undefined,
+    separateRatingsMax: mapping?.separateRatingsMax ?? sd.separateRatingsMax,
     sepColor: sd.sepColor === "white" || sd.sepColor === "black" ? sd.sepColor : undefined,
     qualityBadgeStyle: eff?.qualityBadgeStyle ?? sd.qualityBadgeStyle,
     videoFormats: eff?.videoFormats ?? sd.videoFormats ?? input.defaults.videoFormats,

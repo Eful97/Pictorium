@@ -355,6 +355,9 @@ export function normalizePosterCacheParams(
     const v = params.get(key)
     if (v !== null && v !== "1" && v !== "0") params.delete(key)
   }
+  // sepmax: solo 1..5 restano in chiave; il resto equivale ad assente.
+  const sepmax = params.get("sepmax")
+  if (sepmax !== null && !/^[1-5]$/.test(sepmax)) params.delete("sepmax")
   // gsep: i valori validi (incluso `auto` esplicito) restano in chiave; invalido/vuoto = assente.
   const gsep = params.get("gsep")
   if (gsep !== null && !["auto", "dot", "bar", "slash", "none"].includes(gsep)) params.delete("gsep")

@@ -100,7 +100,7 @@ describe("redesigned page: separate ratings", () => {
       ctx.setDefaultRatingSources(["imdb", "tmdb"])
     })
     const sources = within(within(screen.getByTestId("ratings-page")).getByRole("group", { name: "ui.ratingSources" }))
-    const on = () => sources.getAllByRole("button").filter((b) => b.getAttribute("aria-pressed") === "true")
+    const on = () => sources.getAllByRole("switch").filter((b) => b.getAttribute("aria-checked") === "true")
     fireEvent.click(on()[0])
     expect(on()).toHaveLength(1)
     fireEvent.click(on()[0])

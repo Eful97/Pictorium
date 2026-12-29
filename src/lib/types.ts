@@ -374,6 +374,8 @@ export interface Mapping extends BadgeGeometryFields<number | null>, FrameFields
    * config token > server defaults > IMDb-only). Assente nei mapping vecchi
    * (seguono i default finché non risalvati). */
   ratingSources?: string[] | null
+  /** Limite per-titolo dei rating separati (1..5); null/assente = default. */
+  separateRatingsMax?: number | null
   /** Colonna rating separati a destra (sostituisce la media ★). Default OFF. */
   separateRatings?: boolean | null
   /**

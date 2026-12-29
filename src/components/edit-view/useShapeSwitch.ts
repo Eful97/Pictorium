@@ -447,6 +447,7 @@ export function useShapeSwitch({ selectedMapping, setPendingRemove }: {
         defaultUppercaseTop: ed.defaultUppercaseTop,
         defaultSeparateNativeScale: ed.defaultSeparateNativeScale,
         defaultShowVoteCounts: ed.defaultShowVoteCounts,
+        defaultSeparateRatingsMax: ed.defaultSeparateRatingsMax,
         defaultSepColor: ed.defaultSepColor,
         qualityBadgeStyle: ed.defaultQualityBadgeStyle,
         qualityGroupLayout: ed.defaultQualityGroupLayout,

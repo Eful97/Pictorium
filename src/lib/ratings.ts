@@ -1,4 +1,5 @@
 import crypto from "node:crypto"
+import { MAX_SEPARATE_RATINGS } from "./rating-weights"
 import { cacheGet, cacheGetShared, cacheSet } from "./cache"
 import { timedFetch } from "./outbound-stats"
 import { createLogger } from "@/lib/logger"
@@ -333,7 +334,7 @@ export function displayedVoteCount(
 }
 
 /** Cap display colonna rating separati: oltre, la colonna destra mangia il poster. */
-export const MAX_SEPARATE_RATINGS = 5
+export { MAX_SEPARATE_RATINGS }
 
 /** Fonti mostrate in percentuale invece che in decimi (valore /10 → `88%`). Storico. */
 const PERCENT_SOURCES: ReadonlySet<string> = new Set(["tomatoes", "popcorntime"])

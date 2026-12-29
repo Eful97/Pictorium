@@ -114,6 +114,7 @@ const USER_SAVED = {
   uppercaseTop: false,
   separateNativeScale: false,
   showVoteCounts: false,
+  separateRatingsMax: 5,
   sepColor: "auto",
   disabledContentTags: [],
   disabledNetworks: [],

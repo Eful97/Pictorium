@@ -93,6 +93,7 @@ const PLACES = {
   genreBadgeOffsetY: "genre",
 
   ratingSources: "ratings",
+  separateRatingsMax: "ratings",
   separateRatings: "ratings",
   separateRatingsStyle: "ratings",
   customRatings: "ratings",

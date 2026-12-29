@@ -111,6 +111,7 @@ export interface GenerationInput {
   uppercaseTop?: boolean
   separateNativeScale?: boolean
   showVoteCounts?: boolean
+  separateRatingsMax?: number
   /** Colore forzato barra/pill rating separati (assente/auto = polarità automatica). */
   sepColor?: "auto" | "white" | "black"
   /** Stile icone del badge qualità (standard = pill testuale). */
