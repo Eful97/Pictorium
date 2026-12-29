@@ -311,11 +311,13 @@ try {
     const base = "lang=en&gradHeight=25&blur=30&bf=50&bd=40&logoFit=0"
     // Ritaglio unico per tutti i badge qualità: stessa scala e stesse dimensioni.
     const QUALITY_CROP = { x: 0.60, y: 0, w: 0.40, h: 0.45 }
+    // Gerarchia e Filetto hanno righe di testo larghe: stesso formato, piu' ampio.
+    const WIDE_QUALITY_CROP = { x: 0.40, y: 0, w: 0.60, h: 0.675 }
     // Stesso titolo per riga: cambia solo lo stile.
     const shots = [
-      ...["shadow", "pill", "bar", "colored", "bordo", "vetro", "minimal", "ink", "tinta", "sfumato", "split", "editoriale", "notch-crema", "notch-vetro", "notch-inchiostro", "notch-sfumato", "credits", "soft", "corners", "stacked", "costola"]
+      ...["shadow", "pill", "bar", "colored", "bordo", "vetro", "minimal", "ink", "tinta", "sfumato", "split", "editoriale", "notch-crema", "notch-vetro", "notch-inchiostro", "notch-sfumato", "credits", "soft", "corners", "stacked", "costola", "gigante", "misura"]
         .map((bs) => ({ file: `badge-${bs}`, type: "movie", id: 24428, q: `bs=${bs}&ranking=0` })),
-      ...["netflix", "number", "corner", "pill", "colored", "bordo", "vetro", "split", "tinta", "sfumato", "editoriale", "notch-crema", "notch-vetro", "notch-inchiostro", "notch-sfumato", "credits", "costola"]
+      ...["netflix", "number", "corner", "pill", "colored", "bordo", "vetro", "split", "tinta", "sfumato", "editoriale", "notch-crema", "notch-vetro", "notch-inchiostro", "notch-sfumato", "credits", "costola", "gigante", "misura"]
         .map((rs) => ({ file: `rank-${rs}`, type: "tv", id: 1396, q: `ranking=1&rank=2&rs=${rs}` })),
       // pre=1 disegna il nastro solo se il film non è ancora disponibile in
       // digitale (Dune: Part Three, al cinema dal 2026-12-18). Quando esce in
@@ -327,8 +329,8 @@ try {
       { file: "landscape", type: "tv", id: 1396, q: "shape=landscape&ranking=0", width: 640 },
       // Badge qualità: colonna completa (4K + formati A/V) quando il titolo li ha.
       // `crop` = ritaglio della colonna in alto a destra (frazioni del poster).
-      ...["standard", "mono", "color", "knockout", "premium", "nova", "gradient", "outline", "strip", "naked", "editoriale"]
-        .map((qbs) => ({ file: `quality-${qbs}`, type: "movie", id: 24428, q: `qbs=${qbs}&ranking=0`, crop: QUALITY_CROP, width: 240 })),
+      ...["standard", "mono", "color", "knockout", "premium", "nova", "gradient", "outline", "strip", "naked", "editoriale", "gerarchia", "filetto"]
+        .map((qbs) => ({ file: `quality-${qbs}`, type: "movie", id: 24428, q: `qbs=${qbs}&ranking=0`, crop: ["gerarchia", "filetto"].includes(qbs) ? WIDE_QUALITY_CROP : QUALITY_CROP, width: 240 })),
       // Artwork: sticker risoluzione/HDR + sticker età (PG-13) sotto, stesso stile.
       { file: "quality-artwork", type: "movie", id: 24428, q: "qbs=artwork&age=1&agebs=artwork&agecountry=US&ranking=0", crop: QUALITY_CROP, width: 240 },
       { file: "quality-cinema", type: "movie", id: 24428, q: "qbs=cinema&age=1&agebs=cinema&agecountry=US&ranking=0", crop: QUALITY_CROP, width: 240 },
@@ -338,11 +340,15 @@ try {
       { file: "quality-notch-row", type: "movie", id: 24428, q: "qbs=notch-vetro&qgl=row&ranking=0", crop: QUALITY_CROP, width: 240 },
       // Rating separati: un voto per fonte, in colonna (a destra) o in basso.
       ...["column", "rings", "ring-number", "ring-label", "ring-capsule", "column-notch-crema", "column-notch-vetro", "column-notch-inchiostro", "column-notch-sfumato",
-        "bottom-bar", "bottom-pills", "bottom-mono", "bottom-color", "bottom-rings", "bottom-ring-number", "bottom-ring-label", "bottom-ring-capsule", "notch-crema", "notch-vetro", "notch-inchiostro", "notch-sfumato"]
-        .map((st) => ({ file: `sep-${st}`, type: "movie", id: 24428, q: `sep=1&sepstyle=${st}&rsrc=imdb,tmdb,tomatoes,metacritic,letterboxd&ranking=0` })),
+        "bottom-bar", "bottom-pills", "bottom-mono", "bottom-color", "bottom-rings", "bottom-ring-number", "bottom-ring-label", "bottom-ring-capsule", "notch-crema", "notch-vetro", "notch-inchiostro", "notch-sfumato", "bottom-verdict", "column-bare", "column-ticks", "bottom-ticks"]
+        .map((st) => ({ file: `sep-${st}`, type: "movie", id: 24428, q: `sep=1&sepstyle=${st}&rsrc=imdb,tmdb,tomatoes,metacritic${st === "column-bare" ? "" : ",letterboxd"}&ranking=0` })),
       // Layout alternativi (freshScope=all: valgono anche fuori classifica).
       { file: "layout-fresh", type: "tv", id: 1396, q: "layout=fresh&freshScope=all&ranking=1&rank=2" },
       ...SCENES.map((layout) => ({ file: `layout-${layout}`, type: "tv", id: 1396, q: `layout=${layout}&ranking=1&rank=2` })),
+      { file: "layout-manifesto-light", type: "tv", id: 1396, q: "layout=manifesto-light&ranking=1&rank=2" },
+      // Scene stagionali: sostituiscono il layout (Coraline, Mamma ho perso l'aereo).
+      { file: "season-halloween", type: "movie", id: 14836, q: "theme=halloween&ranking=0" },
+      { file: "season-christmas", type: "movie", id: 771, q: "theme=christmas&ranking=0" },
       ...["provider-glass", "nuvio", "stremio"]
         .map((layout) => ({ file: `card-${layout}`, type: "tv", id: 1396, q: `layout=${layout}&freshScope=all&ranking=1&rank=2` })),
       // Miniature episodio (/api/thumbnail): voto dell'episodio in tutti gli stili,

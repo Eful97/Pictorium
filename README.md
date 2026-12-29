@@ -81,7 +81,7 @@ Same title, different look. Every style is one click away in the editor and can 
 
 ### Genre & rating badges
 
-Genre, year and score at the bottom of the poster, in 21 looks: from plain text to glass, ink and Notch.
+Genre, year and score at the bottom of the poster, in 23 looks: from plain text to glass, ink and Notch.
 
 <table align="center">
   <tr valign="top">
@@ -114,6 +114,8 @@ Genre, year and score at the bottom of the poster, in 21 looks: from plain text 
   </tr>
   <tr valign="top">
     <td align="center"><img src="public/Screen/styles/badge-costola.webp" alt="Spine" width="180" /><br /><sub>Spine</sub></td>
+    <td align="center"><img src="public/Screen/styles/badge-gigante.webp" alt="Giant" width="180" /><br /><sub>Giant</sub></td>
+    <td align="center"><img src="public/Screen/styles/badge-misura.webp" alt="Gauge" width="180" /><br /><sub>Gauge</sub></td>
   </tr>
 </table>
 
@@ -144,12 +146,14 @@ Rank badges follow the real charts (Netflix, JustWatch, FlixPatrol) and update t
     <td align="center"><img src="public/Screen/styles/rank-notch-sfumato.webp" alt="Notch · Sfumato" width="140" /><br /><sub>Notch · Sfumato</sub></td>
     <td align="center"><img src="public/Screen/styles/rank-credits.webp" alt="Credits" width="140" /><br /><sub>Credits</sub></td>
     <td align="center"><img src="public/Screen/styles/rank-costola.webp" alt="Spine" width="140" /><br /><sub>Spine</sub></td>
+    <td align="center"><img src="public/Screen/styles/rank-gigante.webp" alt="Giant" width="140" /><br /><sub>Giant</sub></td>
+    <td align="center"><img src="public/Screen/styles/rank-misura.webp" alt="Gauge" width="140" /><br /><sub>Gauge</sub></td>
   </tr>
 </table>
 
 ### Quality badges
 
-4K, HDR, Dolby Vision, Atmos and IMAX detected live from the streams, in 17 looks, Notch included. The Artwork and Cinema looks draw the age rating as a matching sticker.
+4K, HDR, Dolby Vision, Atmos and IMAX detected live from the streams, in 19 looks, Notch included. The Artwork and Cinema looks draw the age rating as a matching sticker.
 
 <table align="center">
   <tr valign="top">
@@ -175,6 +179,10 @@ Rank badges follow the real charts (Netflix, JustWatch, FlixPatrol) and update t
     <td align="center"><img src="public/Screen/styles/quality-notch-inchiostro.webp" alt="Notch · Ink" width="130" /><br /><sub>Notch · Ink</sub></td>
     <td align="center"><img src="public/Screen/styles/quality-notch-sfumato.webp" alt="Notch · Sfumato" width="130" /><br /><sub>Notch · Sfumato</sub></td>
     <td align="center"><img src="public/Screen/styles/quality-notch-row.webp" alt="Notch · Row" width="130" /><br /><sub>Notch · Row</sub></td>
+  </tr>
+  <tr valign="top">
+    <td align="center"><img src="public/Screen/styles/quality-gerarchia.webp" alt="Hierarchy" width="130" /><br /><sub>Hierarchy</sub></td>
+    <td align="center"><img src="public/Screen/styles/quality-filetto.webp" alt="Rule" width="130" /><br /><sub>Rule</sub></td>
   </tr>
 </table>
 
@@ -212,6 +220,12 @@ One score per source instead of the ★ average: in a column on the right, or al
     <td align="center"><img src="public/Screen/styles/sep-notch-inchiostro.webp" alt="Bottom · Notch Ink" width="130" /><br /><sub>Bottom · Notch Ink</sub></td>
     <td align="center"><img src="public/Screen/styles/sep-notch-sfumato.webp" alt="Bottom · Notch Sfumato" width="130" /><br /><sub>Bottom · Notch Sfumato</sub></td>
   </tr>
+  <tr valign="top">
+    <td align="center"><img src="public/Screen/styles/sep-bottom-verdict.webp" alt="Bottom · Verdict" width="130" /><br /><sub>Bottom · Verdict</sub></td>
+    <td align="center"><img src="public/Screen/styles/sep-column-bare.webp" alt="Column · Bare numbers" width="130" /><br /><sub>Column · Bare numbers</sub></td>
+    <td align="center"><img src="public/Screen/styles/sep-column-ticks.webp" alt="Column · Ticks" width="130" /><br /><sub>Column · Ticks</sub></td>
+    <td align="center"><img src="public/Screen/styles/sep-bottom-ticks.webp" alt="Bottom · Ticks" width="130" /><br /><sub>Bottom · Ticks</sub></td>
+  </tr>
 </table>
 
 ### Poster layouts
@@ -232,11 +246,23 @@ Beyond the classic poster: nine layouts redraw the whole artwork, from a music *
     <td align="center"><img src="public/Screen/styles/layout-strappo.webp" alt="Torn paper" width="180" /><br /><sub>Torn paper</sub></td>
     <td align="center"><img src="public/Screen/styles/layout-vinile.webp" alt="Vinyl" width="180" /><br /><sub>Vinyl</sub></td>
     <td align="center"><img src="public/Screen/styles/layout-fresh.webp" alt="Fresh" width="180" /><br /><sub>Fresh</sub></td>
+    <td align="center"><img src="public/Screen/styles/layout-manifesto-light.webp" alt="Manifesto · Light" width="180" /><br /><sub>Manifesto · Light</sub></td>
   </tr>
   <tr valign="top">
     <td align="center"><img src="public/Screen/styles/card-provider-glass.webp" alt="Card · Provider Glass" width="180" /><br /><sub>Card · Provider Glass</sub></td>
     <td align="center"><img src="public/Screen/styles/card-nuvio.webp" alt="Card · Nuvio" width="180" /><br /><sub>Card · Nuvio</sub></td>
     <td align="center"><img src="public/Screen/styles/card-stremio.webp" alt="Card · Stremio" width="180" /><br /><sub>Card · Stremio</sub></td>
+  </tr>
+</table>
+
+### Halloween and Christmas scenes
+
+Catalogs named after Halloween or Christmas dress their posters for the holiday, in place of your layout. You can also pick the scene for a single title.
+
+<table align="center">
+  <tr valign="top">
+    <td align="center"><img src="public/Screen/styles/season-halloween.webp" alt="Halloween" width="220" /><br /><sub>Halloween</sub></td>
+    <td align="center"><img src="public/Screen/styles/season-christmas.webp" alt="Christmas" width="220" /><br /><sub>Christmas</sub></td>
   </tr>
 </table>
 
