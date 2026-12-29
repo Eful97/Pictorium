@@ -72,6 +72,8 @@ export interface PlaceSeparateRatingsInputs {
   separateInkSource: InkSource | null
   separateItemKey: string
   showComingSoon: boolean
+  /** Corpo del badge centrale in alto (rank, extra, alloro): la colonna non lo copre. */
+  topBadgeRect: { left: number; top: number; w: number; h: number } | null
   topBadge: { type: "extra"; label: string; } | { type: "rank"; rank: number; label: string; ribbonLabel?: string; } | null
   topRightAnchored: boolean
 }
@@ -84,7 +86,7 @@ export async function placeSeparateRatings(ed: PlaceSeparateRatingsEditor, p: Pl
     rankingBadgeStyle,
     ribbonSide,
   } = ed
-  const { CH, CW, badgeFont, badgeGeo, badgeGeoItems, badgePw, customRowRendered, effComingSoonSide, effSepTopLight, effectiveItemTransforms, finalRankBadge, genreAtTop, genreBadgeRect, glassLayers, input, isBottomStyle, isCard, isFresh, isLandscape, itemTransformsForSeparate, notchEdge, pushFam, qualityStackAnchor, ribbonLayout, scaledBody, sepColumnVariant, sepRingVoteVariant, sepOX, sepOY, separateManualAnchor, separateFrame, sepSideNotch, separateBadgeScaleEff, separateItemKey, showComingSoon, topBadge, topRightAnchored } = p
+  const { CH, CW, badgeFont, badgeGeo, badgeGeoItems, badgePw, customRowRendered, effComingSoonSide, effSepTopLight, effectiveItemTransforms, finalRankBadge, genreAtTop, genreBadgeRect, glassLayers, input, isBottomStyle, isCard, isFresh, isLandscape, itemTransformsForSeparate, notchEdge, pushFam, qualityStackAnchor, ribbonLayout, scaledBody, sepColumnVariant, sepRingVoteVariant, sepOX, sepOY, separateManualAnchor, separateFrame, sepSideNotch, separateBadgeScaleEff, separateItemKey, showComingSoon, topBadge, topBadgeRect, topRightAnchored } = p
   let { separateInkSource } = p
   if (badgesEnabled !== false && !customRowRendered && !isBottomStyle && input.separateRatings?.length && !isFresh && !isCard) {
     const items = input.separateRatings.slice(0, MAX_SEPARATE_RATINGS)
@@ -198,9 +200,24 @@ export async function placeSeparateRatings(ed: PlaceSeparateRatingsEditor, p: Pl
       const visTop = box.top + Math.round((box.h - stackFitted.h) / 2)
       framePos = { left: visLeft - padX, top: visTop }
     }
+    const autoLeft = (w: number) => qualityStackAnchor
+      ? Math.round(qualityStackAnchor.centerX - w / 2)
+      : (rightCorner ? netPadX : Math.round(CW - netPadX + 10 - w))
+    // Una colonna larga (tacche) a filo in alto finirebbe sopra il badge
+    // centrale: solo se si toccano davvero, scende sotto di lui.
+    let clearTop = 0
+    if (stackFitted && topBadgeRect && !sideNotch && !separateManualAnchor && !frameActive) {
+      const padX = Math.round(SEPARATE_SHADOW_PAD * (stack && stack.w > 0 ? stackFitted.w / stack.w : 1))
+      const left = Math.max(0, Math.min(CW - stackFitted.w, autoLeft(stackFitted.w) + sepOX))
+      const top = Math.max(0, stackTop + sepOY)
+      if (left + padX < topBadgeRect.left + topBadgeRect.w && left + stackFitted.w - padX > topBadgeRect.left
+        && top < topBadgeRect.top + topBadgeRect.h && top + stackFitted.h > topBadgeRect.top) {
+        clearTop = topBadgeRect.top + topBadgeRect.h + 6
+      }
+    }
     // Ancora manuale: nessuno shrink (overlap accettato, posizione fissa).
     if (stackFitted && !separateManualAnchor && !frameActive) {
-      const intendedTop = Math.max(0, Math.min(Math.max(0, CH - 1), stackTop + sepOY))
+      const intendedTop = Math.max(clearTop, Math.min(Math.max(0, CH - 1), stackTop + sepOY))
       const bottomEdge = genreBadgeRect && !genreAtTop
         ? genreBadgeRect.top
         : CH - Math.round(20 * CH / 570)
@@ -227,9 +244,7 @@ export async function placeSeparateRatings(ed: PlaceSeparateRatingsEditor, p: Pl
         ? (notchEdgeEff === "right" ? CW - stackFitted.w : 0)
         : manualPos
           ? manualPos.left
-        : qualityStackAnchor
-          ? Math.round(qualityStackAnchor.centerX - stackFitted.w / 2)
-          : (rightCorner ? netPadX : Math.round(CW - netPadX + 10 - stackFitted.w))
+        : autoLeft(stackFitted.w)
       // Clamp dentro il canvas come gli altri badge (a offset 0 identico allo storico).
       // La linguetta resta agganciata al bordo (offset X ignorato, come la
       // qualità notch) e il raccordo superiore può salire oltre il bordo alto.
@@ -247,7 +262,7 @@ export async function placeSeparateRatings(ed: PlaceSeparateRatingsEditor, p: Pl
         ? (notchFrameTop !== null
           ? Math.max(0, Math.min(CH - stackFitted.h, notchFrameTop))
           : Math.min(CH - stackFitted.h, topBase + sepOY))
-        : Math.max(0, Math.min(CH - stackFitted.h, topBase + sepOY))
+        : Math.max(clearTop, Math.min(CH - stackFitted.h, topBase + sepOY))
       // Cornice attiva: posizione esatta dal box (nessun offset/clamp automatico).
       const finalLeft = framePos ? Math.max(0, Math.min(CW - stackFitted.w, framePos.left)) : sepLeft
       const finalTop = framePos ? Math.max(0, Math.min(CH - stackFitted.h, framePos.top)) : sepTop
