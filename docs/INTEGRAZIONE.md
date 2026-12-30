@@ -131,7 +131,7 @@ path `https://image.tmdb.org/t/p/...` (o `file_path` TMDB).
 | `poster`/`logo`/`backdrop` | path TMDB | auto | Override artwork esplicito (uso preview/WYSIWYG). |
 | `scale`/`ox`/`oy`, `bscale`/`box`/`boy` | numeri | auto | Override geometria logo / backdrop. |
 | `mv` | mapping version | — | Rimanda indietro l'`mv` ricevuto: con `mv` corrispondente abilita cache immutabile a lungo termine. |
-| `fmt`/`format` | formato immagine | JPEG | Formato output alternativo dove supportato. |
+| `fmt`/`format` | formato immagine | WebP (`PICTORIUM_IMAGE_FORMAT`) | Formato output alternativo dove supportato. |
 | `preview` | `1` | — | Modalità preview (header no-store). I client live devono ometterla. |
 | `debug` | `1` | — | Restituisce JSON con i dati di render invece dell'immagine. |
 
@@ -157,7 +157,7 @@ prima del render:
 
 | Stato | Significato | Cosa fare |
 |---|---|---|
-| `200` | Poster JPEG (ETag + `304 Not Modified` supportati) | Mettilo in cache. Usa `mv`/`rv` per l'invalidazione. |
+| `200` | Immagine del poster, WebP di default (ETag + `304 Not Modified` supportati) | Mettilo in cache. Usa `mv`/`rv` per l'invalidazione. |
 | `400` | Id invalido o parametro oltre i limiti | Correggi la richiesta (bug tuo, mai ritentare così com'è). |
 | `404` | Per questo titolo non esiste davvero artwork | Fallback al tuo poster normale. Non ritentare in loop. |
 | `429` | Rate limited (bucket poster: ~200 burst, ~20 req/s sostenuti per chiave) | Backoff per i secondi di `Retry-After`, poi ritenta o fallback. |

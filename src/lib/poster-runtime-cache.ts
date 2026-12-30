@@ -610,16 +610,15 @@ export function resolveImageFormat(acceptHeader?: string | null, queryFmt?: stri
   return DEFAULT_IMAGE_FORMAT
 }
 
-// C3: conversione jpeg canonico → webp on-the-fly. Stesse opzioni
-// dell'encode webp diretto in poster-service (q85, effort 2): byte non
-// identici al render diretto (doppia compressione), ma stessa qualità
-// percepita — il webp esiste solo come variante di risposta, mai come chiave
-// di render. ~20-50ms contro ~2-8s di re-render completo.
-// Con PICTORIUM_IMAGE_FORMAT=webp il verso si inverte (canonico webp,
-// variante jpeg): vedi convertToJpeg sotto.
-export async function convertPosterFormat(jpeg: Buffer, quality: ImageQuality = DEFAULT_IMAGE_QUALITY): Promise<Buffer> {
+// C3: variante webp on-the-fly. Il canonico di default è webp; questa strada
+// serve solo con PICTORIUM_IMAGE_FORMAT=jpeg (canonico jpeg, variante webp).
+// Stesse opzioni dell'encode webp diretto in poster-service (q85, effort 2):
+// byte non identici al render diretto (doppia compressione), stessa qualità
+// percepita. ~20-50ms contro ~2-8s di re-render completo.
+// Verso di default (canonico webp, variante jpeg): vedi convertToJpeg sotto.
+export async function convertPosterFormat(canonical: Buffer, quality: ImageQuality = DEFAULT_IMAGE_QUALITY): Promise<Buffer> {
   const sharp = (await import("sharp")).default
-  return sharp(jpeg).webp({ quality: POSTER_ENCODE_QUALITY[quality].webp, effort: 2 }).toBuffer()
+  return sharp(canonical).webp({ quality: POSTER_ENCODE_QUALITY[quality].webp, effort: 2 }).toBuffer()
 }
 
 /** Conversione inversa (canonico webp → variante jpeg): stesse opzioni
@@ -663,8 +662,8 @@ function accentMetaHeaders(meta: EffectiveAccentMeta | null | undefined): Record
   return encoded ? { [ACCENT_META_HEADER]: encoded } : {}
 }
 
-export function posterHeaders(etag: string, immutable: boolean, isPreview: boolean = false, dynamic: boolean = false, format: PosterImageFormat = "jpeg", dynamicTtlSec?: number, live: boolean = false, accentMeta?: EffectiveAccentMeta | null, factCapped?: boolean, staleHit?: boolean): PosterHeaders {
-  const contentType = FORMAT_MIME_TYPES[format] || "image/jpeg"
+export function posterHeaders(etag: string, immutable: boolean, isPreview: boolean = false, dynamic: boolean = false, format: PosterImageFormat = DEFAULT_IMAGE_FORMAT, dynamicTtlSec?: number, live: boolean = false, accentMeta?: EffectiveAccentMeta | null, factCapped?: boolean, staleHit?: boolean): PosterHeaders {
+  const contentType = FORMAT_MIME_TYPES[format]
   if (isPreview) {
     return {
       ...CORS_HEADERS,
@@ -869,7 +868,7 @@ export function serverTimingValue(entries: readonly ServerTimingEntry[]): string
     .join(", ")
 }
 
-export function posterResponse(payload: PosterCachePayload, immutable: boolean, isPreview: boolean = false, dynamic: boolean = false, format: PosterImageFormat = "jpeg", dynamicTtlSec?: number, serverTiming?: string, live: boolean = false, factCapped?: boolean, staleHit?: boolean): Response {
+export function posterResponse(payload: PosterCachePayload, immutable: boolean, isPreview: boolean = false, dynamic: boolean = false, format: PosterImageFormat = DEFAULT_IMAGE_FORMAT, dynamicTtlSec?: number, serverTiming?: string, live: boolean = false, factCapped?: boolean, staleHit?: boolean): Response {
   // The accent display-sync header rides the SAME bytes the editor XHR loads:
   // every HIT/SWR/stale/coalesced 200 carries the meta of the payload it
   // serves (legacy payloads without meta stay header-absent → honest
@@ -1531,7 +1530,7 @@ const posterMetrics: PosterStats = {
   },
 }
 
-export function recordPosterRequest(hit: boolean, format: PosterImageFormat = "jpeg"): void {
+export function recordPosterRequest(hit: boolean, format: PosterImageFormat = DEFAULT_IMAGE_FORMAT): void {
   posterMetrics.requests++
   if (hit) {
     posterMetrics.hits++
