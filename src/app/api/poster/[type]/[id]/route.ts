@@ -16,6 +16,7 @@ import {
   recordZombieRenderStart,
   writePosterError,
   recordPosterError,
+  applyPosterCachePolicy,
 } from "@/lib/poster-runtime-cache"
 import { type EffectiveAccentMeta } from "@/lib/effective-accent"
 import { resolveFinalRankWithListContext, sanitizePortraitBaseBackdropPath } from "@/lib/poster-params-hardening"
@@ -94,7 +95,13 @@ function normalizeQualityResult(raw: StreamQualityResult | StreamQuality | strin
 
 type RouteParams = { type: string; id: string }
 
-export async function GET(req: NextRequest, { params }: { params: Promise<RouteParams> }) {
+export async function GET(req: NextRequest, context: { params: Promise<RouteParams> }) {
+  const served = { neutralThumbnail: false }
+  const response = await servePoster(req, context.params, served)
+  return applyPosterCachePolicy(req, response, served.neutralThumbnail)
+}
+
+async function servePoster(req: NextRequest, params: Promise<RouteParams>, served: { neutralThumbnail: boolean }): Promise<Response> {
   const startTime = Date.now()
   initSharp()
   const { type, id } = await params
@@ -176,6 +183,8 @@ export async function GET(req: NextRequest, { params }: { params: Promise<RouteP
   // Neutral style sample (preset thumbnails): phases already dropped the flag
   // unless it rides an accepted demo-samples preview.
   const neutralSample = isNeutralSampleRequest({ demoSamples, flag: hardenedParams.get(NEUTRAL_SAMPLE_FLAG) })
+  // Only the textless `neutral` sample is fixed content (not `title`).
+  served.neutralThumbnail = neutralSample && hardenedParams.get(NEUTRAL_SAMPLE_FLAG) === NEUTRAL_SAMPLE_VALUE
   // Preflight ranking (ranking-preflight.ts): snapshot rank pre-cache riusato dal render.
   const {
     rankingSourcePre, rankingCustomPre, streamingRankPre, needTrendFetch, needAnimeFetch, animeListKey,
@@ -1013,7 +1022,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<RouteP
     // 10–11. ETag, cap alla scrittura, cache e risposta (finalize.ts).
     return await finalizePosterRender({
       mediaType, tmdbId, startTime, mapping, isPreview, isConditional, ifNoneMatch, isLive,
-      cacheablePreview: neutralSample && hardenedParams.get(NEUTRAL_SAMPLE_FLAG) === NEUTRAL_SAMPLE_VALUE,
+      cacheablePreview: served.neutralThumbnail,
       cacheKey, mappingTag, outputFormat, needsVariant, dynamicPoster, dynamicDayBucket, dynamicCutTtlMs, customRatingConfig,
       titleMeta, finalRank, imdbTop250, applyPreRelease, applyPreBeige, useSeparate, bottomActive, sepItems, ephemeralTtl,
       effectiveImmutable, effectiveTtlSec, cappedTtlMs, policyBaseMs, factExpiresAtMs, factCappedWrite, genInput, composited,

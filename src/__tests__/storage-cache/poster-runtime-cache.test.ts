@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest"
 import { cacheClear } from "@/lib/cache"
 import * as cacheModule from "@/lib/cache"
 import {
+  applyPosterCachePolicy,
   beginPosterRender,
   convertPosterFormat,
   dynamicPosterTtlMs,
@@ -570,5 +571,43 @@ describe("normalizePosterCacheParams", () => {
         normalizePosterCacheParams(new URLSearchParams(`${key}=1`)).toString(),
       )
     }
+  })
+})
+
+describe("final poster cache policy", () => {
+  const apply = (query: string, accept: string, headers: Record<string, string>, neutral = false, status = 200) =>
+    applyPosterCachePolicy(
+      new Request(`http://localhost/api/poster/movie/1${query}`, { headers: { accept } }),
+      new Response(null, { status, headers }),
+      neutral,
+    ).headers
+
+  it("keeps every format cacheable when WebP is the default (Accept changes nothing)", () => {
+    expect(apply("", "image/webp,*/*", posterHeaders("\"e\"", false)).get("Cloudflare-CDN-Cache-Control")).toBeNull()
+    expect(apply("", "image/jpeg", posterHeaders("\"e\"", false)).get("Cloudflare-CDN-Cache-Control")).toBeNull()
+  })
+
+  it("with a JPEG default, keeps the WebP negotiated from Accept out of Cloudflare", async () => {
+    vi.stubEnv("PICTORIUM_IMAGE_FORMAT", "jpeg")
+    vi.resetModules()
+    const lib = await import("@/lib/poster-runtime-cache")
+    const header = (query: string, accept: string, status: number) => lib.applyPosterCachePolicy(
+      new Request(`http://localhost/api/poster/movie/1${query}`, { headers: { accept } }),
+      new Response(null, { status }),
+      false,
+    ).headers.get("Cloudflare-CDN-Cache-Control")
+    for (const status of [200, 304]) expect(header("", "image/webp,*/*", status)).toBe("no-store")
+    expect(header("", "*/*", 200)).toBeNull()
+    expect(header("?fmt=webp", "image/webp", 200)).toBeNull()
+    vi.unstubAllEnvs()
+    vi.resetModules()
+  })
+
+  it("lets the browser reuse only neutral thumbnails", () => {
+    const preview = posterHeaders("\"e\"", false, true)
+    const neutral = apply("?sample=neutral", "*/*", preview, true)
+    expect(neutral.get("Cache-Control")).toBe("private, max-age=600")
+    expect(neutral.get("Pragma")).toBeNull()
+    expect(apply("?sample=neutral", "*/*", preview).get("Cache-Control")).toContain("no-store")
   })
 })

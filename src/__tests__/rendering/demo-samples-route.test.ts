@@ -283,7 +283,8 @@ describe("GET /api/poster demo samples (Settings preview only)", () => {
       for (let i = 0; i < 2; i++) {
         const res = await GET(renderReq(`http://localhost:3000/api/poster/movie/44?poster=%2Fq.jpg&badges=1&ox=35&preview=1&demosamples=1${extra}&api_key=test`), { params: Promise.resolve({ type: "movie", id: "44" }) })
         expect(res.status).toBe(200)
-        expect(res.headers.get("Cache-Control")).toContain("no-store")
+        // Only the neutral thumbnail may be reused by the browser.
+        expect(res.headers.get("Cache-Control")).toContain(extra === "&sample=neutral" ? "private, max-age=600" : "no-store")
       }
       return generate.mock.calls.length
     }
