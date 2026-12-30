@@ -12,7 +12,7 @@ import { requestSettingsPage } from "@/lib/settings-request"
 import { ONBOARDING_INSTALL_OPENED_EVENT } from "@/lib/onboarding-progress"
 import { useOnboardingReplayIntent } from "@/lib/use-onboarding-replay"
 import { isMultiUserServer } from "@/lib/guest-guard"
-import { Sparkles, Settings, Plug, QrCode, Images, Library, KeyRound, Clapperboard, Users, ListOrdered, SlidersHorizontal, Ellipsis } from "lucide-react"
+import { Sparkles, Settings, Plug, ArrowDownToLine, Copy, createLucideIcon, Images, Library, KeyRound, Clapperboard, Users, ListOrdered, SlidersHorizontal, Ellipsis } from "lucide-react"
 import { ElfHostedTicket } from "@/components/ElfHostedMenu"
 import { ToolbarMenu, type ToolbarMenuItem } from "@/components/ToolbarMenu"
 import { useToolbarLocked } from "@/lib/use-toolbar-locked"
@@ -22,6 +22,9 @@ import { preferredScrollBehavior } from "@/lib/motion"
 import type { Mapping } from "@/lib/types"
 
 const bottomItem = "relative z-10 flex min-w-0 flex-col items-center justify-center gap-1 py-1 rounded-2xl transition duration-150 active:scale-90 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+
+// Lucide ha solo il play quadrato: questo è lo schermo largo.
+const WidePlay = createLucideIcon("wide-play", [["rect", { x: "2", y: "5", width: "20", height: "14", rx: "2.5", key: "screen" }], ["path", { d: "m10 9 5 3-5 3z", key: "play" }]])
 
 /** Titles with any per-title thumbnail customization (zone badge/count). */
 function hasThumbnailCustomization(mapping: Mapping): boolean {
@@ -76,13 +79,11 @@ export function AppShell() {
   const regionActions = useEditorRegionActions()
   const setShowLangPicker = usePSelector((v) => v.setShowLangPicker)
   const [proxyOpen, setProxyOpen] = useState(false)
-  // Pillola mobile/desktop: segue solo le viste (le voci che aprono modali no).
+  // Pillola desktop: segue solo le viste (le voci che aprono modali no).
   const activeNavKey = view === "cataloghi" || view === "myposters" || view === "thumbnails" || view === "orderings" || view === "community" ? view : null
-  const mobileNavKey = activeNavKey === "orderings" || activeNavKey === "community" ? "more" : activeNavKey
   const desktopPill = useNavPill(activeNavKey, "border-b-2 border-accent-orange")
-  const mobilePill = useNavPill(mobileNavKey, "rounded-2xl nav-pill-glass")
   useEffect(() => initModalOrigin(), [])
-  // Tastiera aperta: la barra fluttuante si nasconde (su iOS resterebbe dietro).
+  // Tastiera aperta: la barra in basso si nasconde (su iOS resterebbe dietro).
   const [kbdOpen, setKbdOpen] = useState(false)
   useEffect(() => {
     const isField = (t: EventTarget | null) => t instanceof HTMLElement && /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)
@@ -303,6 +304,9 @@ const tourStartStepped = wizardChecklistFor !== null && wizardChecklistFor.userI
   const bottomPage = (key: PageKey) => {
     const page = pages.find((p) => p.key === key)!
     const active = view === key
+    // Solo mobile: icone ed etichetta più compatte della nav desktop.
+    const Icon = key === "myposters" ? Copy : key === "thumbnails" ? WidePlay : page.icon
+    const label = key === "myposters" ? t("ui.postersNav") : page.label
     return (
       <button
         key={key}
@@ -317,7 +321,7 @@ const tourStartStepped = wizardChecklistFor !== null && wizardChecklistFor.userI
       >
         <span className="h-8 flex items-center justify-center">
           <span className="relative">
-            <page.icon className="w-5 h-5" />
+            <Icon className={`w-5 h-5${key === "myposters" ? " -scale-y-100 scale-x-90" : ""}`} />
             {key === "myposters" && mappings.length > 0 && (
               <span className="absolute -top-1 -end-2 px-1 min-w-3.5 h-3.5 bg-accent-orange text-[10px] font-bold text-white rounded-full flex items-center justify-center leading-none">
                 {mappings.length}
@@ -325,7 +329,7 @@ const tourStartStepped = wizardChecklistFor !== null && wizardChecklistFor.userI
             )}
           </span>
         </span>
-        <span className="text-[11px] tracking-tight truncate max-w-full">{page.label}</span>
+        <span className="text-[11px] tracking-tight truncate max-w-full">{label}</span>
       </button>
     )
   }
@@ -443,12 +447,11 @@ const tourStartStepped = wizardChecklistFor !== null && wizardChecklistFor.userI
       {/* Mobile Bottom Navigation Bar (iOS / Android Style) */}
       <nav
         aria-label={t("ui.mainNav")}
-        className={`md:hidden fixed left-3 right-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-40 rounded-[28px] bg-zinc-950/70 backdrop-blur-2xl border border-white/10 shadow-[0_12px_40px_rgba(0,0,0,0.55),inset_0_1px_0_rgba(255,255,255,0.08)] p-1 transition duration-300 ${
-          editorOpen || kbdOpen ? "translate-y-[220%] pointer-events-none opacity-0" : "translate-y-0 opacity-100"
+        className={`md:hidden fixed inset-x-0 bottom-0 z-40 bg-[var(--tabbar)] border-t border-white/10 px-1 pt-1.5 pb-[max(0.375rem,env(safe-area-inset-bottom))] transition duration-300 ${
+          editorOpen || kbdOpen ? "translate-y-full pointer-events-none opacity-0" : "translate-y-0 opacity-100"
         }`}
       >
-        <div ref={mobilePill.ref} className="relative grid grid-cols-5 max-w-md mx-auto">
-          {mobilePill.pill}
+        <div className="grid grid-cols-5 max-w-md mx-auto">
           {bottomPage("cataloghi")}
           {bottomPage("myposters")}
 
@@ -462,7 +465,7 @@ const tourStartStepped = wizardChecklistFor !== null && wizardChecklistFor.userI
             className={`${bottomItem} text-zinc-300 hover:text-white`}
           >
             <span className={`w-8 h-8 rounded-full bg-gradient-to-tr from-accent-orange to-amber-500 flex items-center justify-center text-white shadow-md shadow-accent-orange/30 transition ${installOpen ? "ring-2 ring-white/70 ring-offset-2 ring-offset-zinc-950" : ""}`}>
-              <QrCode className="w-4 h-4" />
+              <ArrowDownToLine className="w-4 h-4" aria-hidden="true" />
             </span>
             <span className="text-[11px] font-semibold text-white tracking-tight truncate max-w-full">{t("ui.install")}</span>
           </button>
