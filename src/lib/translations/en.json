@@ -233,6 +233,8 @@
   "ui.height": "Height",
   "ui.fade": "Fade",
   "ui.recentSearches": "Recent searches",
+  "ui.bestMatch": "Best match",
+  "ui.otherResults": "More results",
   "ui.clearRecentSearches": "Clear history",
   "ui.noKey": "Enter a TMDB key in Settings to search",
   "ui.noKeySub": "Enter a TMDB API key in Settings to search movies and TV series.",

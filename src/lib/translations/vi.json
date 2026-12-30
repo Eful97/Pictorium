@@ -233,6 +233,8 @@
   "ui.height": "Chiều cao",
   "ui.fade": "Mờ dần",
   "ui.recentSearches": "Tìm kiếm gần đây",
+  "ui.bestMatch": "Kết quả phù hợp nhất",
+  "ui.otherResults": "Kết quả khác",
   "ui.clearRecentSearches": "Xóa lịch sử",
   "ui.noKey": "Nhập key TMDB trong Cài đặt để tìm kiếm",
   "ui.noKeySub": "Nhập API key TMDB trong Cài đặt để tìm phim lẻ và phim truyền hình.",

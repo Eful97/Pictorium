@@ -232,6 +232,8 @@
   "ui.height": "גובה",
   "ui.fade": "דהייה",
   "ui.recentSearches": "חיפושים אחרונים",
+  "ui.bestMatch": "ההתאמה הטובה ביותר",
+  "ui.otherResults": "תוצאות נוספות",
   "ui.clearRecentSearches": "ניקוי היסטוריה",
   "ui.noKey": "יש להזין מפתח TMDB בהגדרות כדי לחפש",
   "ui.noKeySub": "יש להזין מפתח API של TMDB בהגדרות כדי לחפש סרטים וסדרות טלוויזיה.",

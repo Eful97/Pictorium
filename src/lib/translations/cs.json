@@ -232,6 +232,8 @@
   "ui.height": "Výška",
   "ui.fade": "Přechod",
   "ui.recentSearches": "Nedávná hledání",
+  "ui.bestMatch": "Nejlepší shoda",
+  "ui.otherResults": "Další výsledky",
   "ui.clearRecentSearches": "Vymazat historii",
   "ui.noKey": "Zadej TMDB klíč v Nastavení pro hledání",
   "ui.noKeySub": "Zadej TMDB API klíč v Nastavení pro hledání filmů a seriálů.",

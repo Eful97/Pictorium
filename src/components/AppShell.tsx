@@ -284,7 +284,7 @@ const tourStartStepped = wizardChecklistFor !== null && wizardChecklistFor.userI
   return (
     <>
     <div
-      className={`app-shell text-foreground relative overflow-x-hidden${shellGated ? " is-gated" : ""}`}
+      className={`app-shell text-foreground relative overflow-x-clip${shellGated ? " is-gated" : ""}`}
       style={{ "--bg-accent": accentColor ?? undefined } as CSSProperties}
       // While the PIN lock is visible the underlying app is inert and
       // hidden from assistive technology: the lock is the only active dialog

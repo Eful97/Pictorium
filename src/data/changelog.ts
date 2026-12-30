@@ -35,6 +35,7 @@ export const CHANGELOG: ChangelogRelease[] = [
     title: "Release 2.1.1",
     items: [
       { type: "fix", text: "The home poster wall reaches both edges of very wide screens" },
+      { type: "feature", text: "Search results have a top bar that stays in place with the filters, and the first title is shown large with its backdrop and plot" },
       { type: "feature", text: "Choose a poster layout for each catalog from its menu in Catalogs. Saved titles keep their own layout" },
       { type: "feature", text: "New Albo poster layout in comic-book style" },
       { type: "feature", text: "Two new ready presets, Giant and Gauge, apply the new ranking, extra and genre badge styles to vertical and horizontal posters" },

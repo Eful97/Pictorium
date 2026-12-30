@@ -232,6 +232,8 @@
   "ui.height": "Yükseklik",
   "ui.fade": "Geçiş",
   "ui.recentSearches": "Son aramalar",
+  "ui.bestMatch": "En iyi eşleşme",
+  "ui.otherResults": "Diğer sonuçlar",
   "ui.clearRecentSearches": "Geçmişi temizle",
   "ui.noKey": "Aramak için Ayarlar'a bir TMDB anahtarı girin",
   "ui.noKeySub": "Film ve dizi aramak için Ayarlar'a bir TMDB API anahtarı girin.",

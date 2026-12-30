@@ -232,6 +232,8 @@
   "ui.height": "Înălțime",
   "ui.fade": "Atenuare",
   "ui.recentSearches": "Căutări recente",
+  "ui.bestMatch": "Cea mai bună potrivire",
+  "ui.otherResults": "Alte rezultate",
   "ui.clearRecentSearches": "Șterge istoricul",
   "ui.noKey": "Introdu o cheie TMDB în Setări pentru a căuta",
   "ui.noKeySub": "Introdu o cheie API TMDB în Setări pentru a căuta filme și seriale TV.",

@@ -232,6 +232,8 @@
   "ui.height": "Höhe",
   "ui.fade": "Überblendung",
   "ui.recentSearches": "Letzte Suchen",
+  "ui.bestMatch": "Bester Treffer",
+  "ui.otherResults": "Weitere Ergebnisse",
   "ui.clearRecentSearches": "Verlauf löschen",
   "ui.noKey": "Gib einen TMDB-Schlüssel in Einstellungen ein, um zu suchen",
   "ui.noKeySub": "Gib einen TMDB-API-Schlüssel in den Einstellungen ein, um Filme und Serien zu suchen.",
