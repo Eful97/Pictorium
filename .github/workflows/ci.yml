@@ -12,11 +12,19 @@ on:
     # non farebbe partire il run completo (resterebbe senza verify/visual).
     types: [opened, synchronize, reopened, ready_for_review]
   workflow_dispatch:
+  # release.yml richiama l'intera CI sul tag: i gate della release sono questi,
+  # non una copia che puo' divergere.
+  workflow_call:
+    inputs:
+      ref:
+        description: "Ref da validare (vuoto = quello del run)"
+        type: string
+        default: ""
 
 # Un push su master NON deve mai cancellare il proprio run: docker.yml consuma
 # la conclusion via workflow_run, e un run cancellato non publica l'immagine.
 concurrency:
-  group: ci-${{ github.workflow }}-${{ github.ref }}
+  group: ci-${{ github.workflow }}-${{ inputs.ref || github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 # Least privilege by default (audit L3): jobs that need more declare it.
@@ -31,6 +39,8 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: ${{ inputs.ref }}
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           # Node 22: jsdom 30 (devDep) richiede ^22.22.2 || ^24.15.0 || >=26 —
@@ -80,6 +90,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
+          ref: ${{ inputs.ref }}
           # The base-branch comparison needs the history, not a depth-1 clone.
           fetch-depth: 0
       - id: filter
@@ -104,11 +115,6 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     # Shard the Vitest suite across 3 parallel runners to cut wall time (~1/3).
-    # KEEP IN SYNC with .github/workflows/release.yml `verify`: the tag runs the
-    # SAME shards and the same `npm run build` (there it stays on shard 1/3;
-    # here build is its own `build` job added to the aggregate — same command,
-    # same Node, same `npm ci`). A green PR must predict a green tag — v1.27.2
-    # went red on the tag only because the release ran the full suite unsharded.
     # Coverage stays OFF in shards (use `npm run test:coverage` in a dedicated
     # job if needed); merging per-shard coverage is out of scope here.
     strategy:
@@ -123,6 +129,8 @@ jobs:
         run: exit 1
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         if: needs.changes.outputs.code == 'true'
+        with:
+          ref: ${{ inputs.ref }}
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         if: needs.changes.outputs.code == 'true'
         with:
@@ -136,7 +144,7 @@ jobs:
   # Build in its own job instead of the serial tail of shard 1/3: it starts in
   # parallel with the shard matrix (needs only `changes`), and the aggregate
   # below still gates on it, so a red build still turns the required `verify`
-  # context red. Same `npm ci` + `npm run build` as the tag pipeline.
+  # context red.
   build:
     needs: [changes]
     if: always() && (github.event_name != 'pull_request' || github.event.pull_request.draft == false)
@@ -149,6 +157,8 @@ jobs:
         run: exit 1
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         if: needs.changes.outputs.code == 'true'
+        with:
+          ref: ${{ inputs.ref }}
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         if: needs.changes.outputs.code == 'true'
         with:
@@ -168,8 +178,7 @@ jobs:
   # The filter EXCLUDES by name, so a new spec runs here without touching CI.
   # Each shard has its own app, mock and data dir; inside a shard specs stay
   # serial (workers: 1 in playwright.config.ts) because they share saved defaults.
-  # Not mirrored in release.yml: the tag pipeline does not re-run it, so the
-  # release PR must be green here before it is merged.
+  # The tag pipeline runs it too (release.yml calls this workflow).
   e2e:
     needs: [changes]
     if: always() && (github.event_name != 'pull_request' || github.event.pull_request.draft == false)
@@ -189,6 +198,8 @@ jobs:
         run: exit 1
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         if: needs.changes.outputs.code == 'true'
+        with:
+          ref: ${{ inputs.ref }}
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         if: needs.changes.outputs.code == 'true'
         with:
@@ -236,6 +247,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
+          ref: ${{ inputs.ref }}
           # Subject check needs history (default depth 1 has no ranges).
           fetch-depth: 0
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
@@ -255,6 +267,8 @@ jobs:
         run: exit 1
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         if: needs.changes.outputs.code == 'true'
+        with:
+          ref: ${{ inputs.ref }}
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         if: needs.changes.outputs.code == 'true'
         with:
@@ -281,7 +295,6 @@ jobs:
       # revisionati. Comando esatto su Linux:
       #   npx playwright test e2e/card-layout.spec.ts e2e/colored-light-text.spec.ts --update-snapshots
       # poi estendere la riga sotto con i due spec.
-      # KEEP IN SYNC with .github/workflows/release.yml `visual` (same command).
       - run: npx playwright test e2e/pictorium-visual.spec.ts e2e/pictorium-parity.spec.ts
         if: needs.changes.outputs.code == 'true'
       # Su failure carica i render actual: servono per creare la variante
