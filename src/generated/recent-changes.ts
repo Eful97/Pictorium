@@ -11,11 +11,12 @@ export interface RecentChange {
 }
 
 export const RECENT_CHANGES: RecentChange[] = [
+  { type: "feature", text: "Open the first series by default in episode thumbnails", sha: "f963c74", date: "2026-12-30" },
+  { type: "feature", text: "Redesign search results with a sticky filter bar and a highlighted best match", sha: "1489557", date: "2026-12-30" },
+  { type: "perf", text: "Render glass badges faster and serve more posters at once under load", sha: "8fe67cf", date: "2026-12-30" },
+  { type: "perf", text: "Load the home and large libraries without jumps or long waits", sha: "0a4c1db", date: "2026-12-30" },
+  { type: "fix", text: "Stretch the home poster wall across very wide screens", sha: "9b1bc57", date: "2026-12-30" },
   { type: "fix", text: "Build the catalog layout map without property writes from input", sha: "e341294", date: "2026-12-30" },
   { type: "feature", text: "Choose a poster layout for each catalog", sha: "4741711", date: "2026-12-30" },
   { type: "feature", text: "Add the Albo comic-book poster layout", sha: "4977a30", date: "2026-12-30" },
-  { type: "perf", text: "Reuse preset thumbnails in the browser and keep negotiated formats out of Cloudflare", sha: "08e8c67", date: "2026-12-30" },
-  { type: "feature", text: "Enlarge the top and corner rank plates and drop their outline", sha: "cce64ab", date: "2026-12-30" },
-  { type: "fix", text: "Mirror the rank number offset when it sits on the right", sha: "24c30dc", date: "2026-12-30" },
-  { type: "feature", text: "Smooth out animations and add a pause button", sha: "5300522", date: "2026-12-30" },
 ]
