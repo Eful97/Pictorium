@@ -5,7 +5,7 @@ import { usePosterEditor } from "@/lib/contexts/PosterEditorContext"
 import { Toggle } from "@/components/Toggle"
 import type { TopBadgeAnchor } from "@/lib/badge-anchor"
 import { getBadgeOffsetRange } from "@/lib/badge-offset-ranges"
-import { NUMBER_BADGE_BASE_OFFSET_X } from "@/lib/badge-styles"
+import { resolveNumberBadgeBaseOffsetX } from "@/lib/badge-styles"
 import { isSceneLayout } from "@/lib/types"
 import type { DefaultsPreviewFamily } from "@/lib/poster-url"
 import { useTopBadges } from "@/components/settings/badge-defaults/useTopBadges"
@@ -70,8 +70,8 @@ export function RankingPage({ shape, onPreviewFamilyChange, onOpenLayout, painte
   if (!top.rankMasterVisible) return <Notice role="note">{t("ui.settingsTurnOn")}</Notice>
 
   const standard = layout === "standard"
-  // The plain number starts 20px to the left: the field shows where it really is.
-  const baseX = look === "number" ? NUMBER_BADGE_BASE_OFFSET_X : 0
+  // The plain number starts 20px further out: the field shows where it really is.
+  const baseX = resolveNumberBadgeBaseOffsetX("rank", look, side)
   const maxX = getBadgeOffsetRange(isLandscape ? "landscape" : "poster", "x").boundsMax
   return (
     <div data-testid="ranking-page" {...previewAttrs("rank", onPreviewFamilyChange)}>

@@ -18,7 +18,7 @@ import { FixedStyleNote, styleSummary } from "@/components/settings/StyleGallery
 import { standardAnchorsReachable, type BottomAnchor, type ExtraBadgeAnchor, type TopBadgeAnchor } from "@/lib/badge-anchor"
 import { getBadgeOffsetRange } from "@/lib/badge-offset-ranges"
 import { GENRE_STYLE_GROUPS } from "@/lib/badge-style-groups"
-import { BADGE_STYLES, isRibbonRankingStyle, isNotchSeparateRatingsStyle, NUMBER_BADGE_BASE_OFFSET_X } from "@/lib/badge-styles"
+import { BADGE_STYLES, isRibbonRankingStyle, isNotchSeparateRatingsStyle, resolveNumberBadgeBaseOffsetX } from "@/lib/badge-styles"
 import { isManualAccent } from "@/lib/accent-color"
 import { usePSelector } from "@/lib/context"
 import { usePosterEditor } from "@/lib/contexts/PosterEditorContext"
@@ -245,8 +245,8 @@ function Placement({ part, sized = true }: { part: "ranking" | "labels" | "genre
   const land = isLand ? ed.landscape : undefined
   const badgesOn = ed.globalBadges !== false
   const reachable = standardAnchorsReachable(ed.posterLayout, ed.posterFreshScope, ed.posterLayoutOthers)
-  // The plain number starts to the left of the others: the field shows where it really is.
-  const baseX = part === "ranking" && ed.rankingBadgeStyle === "number" ? NUMBER_BADGE_BASE_OFFSET_X : 0
+  // The plain number starts further out than the others: the field shows where it really is.
+  const baseX = resolveNumberBadgeBaseOffsetX(part === "ranking" ? "rank" : null, ed.rankingBadgeStyle, land?.ribbonSide ?? ed.defaultRibbonSide)
   const range = getBadgeOffsetRange(ed.posterShape, "x")
 
   const place = part === "ranking" ? {
