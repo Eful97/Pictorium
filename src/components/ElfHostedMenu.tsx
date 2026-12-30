@@ -1,7 +1,6 @@
 "use client"
 
-import { useCallback, useEffect, useState, type ReactNode } from "react"
-import { ArrowUpRight, Minus } from "lucide-react"
+import { useCallback, useEffect, useRef, useState } from "react"
 import { useT } from "@/lib/contexts/TranslationContext"
 import { fetchServerStatus } from "@/lib/guest-guard"
 
@@ -10,25 +9,18 @@ const TOGGLE_EVENT = "pictorium:elfhosted-toggle"
 export const ELFHOSTED_URL =
   "https://store.elfhosted.com/product/pictorium/?utm_source=pictorium-public&utm_medium=landing&utm_campaign=upgrade"
 
-export type ElfHostedScope = "desktop" | "inner" | "mobile"
+export type ElfHostedScope = "desktop" | "mobile"
 
 function storageKey(scope: ElfHostedScope): string {
   return `${MINIMIZED_KEY_PREFIX}${scope}`
 }
 
-/**
- * Default per viewport: desktop open (side card, no layout cost), mobile
- * minimized (inline panel would push the page down), desktop inner pages
- * minimized too (the card would cover their title). An explicit session
- * choice ("1" minimized / "0" open) wins over the default.
- */
+/** Open unless the user minimised it during this session ("1"). */
 function readMinimized(scope: ElfHostedScope): boolean {
-  const fallback = scope !== "desktop"
   try {
-    const stored = window.sessionStorage?.getItem(storageKey(scope))
-    return stored === "1" ? true : stored === "0" ? false : fallback
+    return window.sessionStorage?.getItem(storageKey(scope)) === "1"
   } catch {
-    return fallback
+    return false
   }
 }
 
@@ -78,75 +70,66 @@ export function useElfHostedMenu(scope: ElfHostedScope): ElfHostedMenu {
   return { visible: hostedBy === "elfhosted", open, toggle }
 }
 
-/** Link del biglietto: `primary` è il tasto pieno, l'altro una riga sottolineata. */
-function MenuLink({ href, primary = false, children }: { href: string; primary?: boolean; children: ReactNode }) {
-  return (
-    <li>
-      <a
-        href={href}
-        target="_blank"
-        rel="noopener noreferrer"
-        className={`flex min-h-8 items-center justify-center gap-1.5 rounded-lg px-2 py-1 text-center text-[11px] transition duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1c1712] active:scale-[0.98] ${
-          primary ? "bg-[#c2491d] font-bold text-[#fff] hover:bg-[#a93d16]" : "text-[#1c1712] underline underline-offset-2 hover:text-[#c2410c]"
-        }`}
-      >
-        <span className="min-w-0 leading-snug">{children}</span>
-        <ArrowUpRight className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-      </a>
-    </li>
-  )
-}
-
-/* Le due tacche sullo strappo: maschera, così il fondo si vede davvero nei due temi. */
+/* Notches on the tear line: a mask, so the background really shows in both themes. */
 const notches = (y: "0" | "100%") => {
-  const half = (x: "0" | "100%") => `radial-gradient(circle 9px at ${x} ${y}, #0000 98%, #000) ${x === "0" ? "left" : "right"} / 51% 100% no-repeat`
+  const half = (x: "0" | "100%") => `radial-gradient(circle 8px at ${x} ${y}, #0000 98%, #000) ${x === "0" ? "left" : "right"} / 51% 100% no-repeat`
   const mask = `${half("0")}, ${half("100%")}`
   return { mask, WebkitMask: mask }
 }
 
+// The drop from the slot plays once per page load, not on every return home.
+let dropped = false
+
 /**
- * Tendina sponsor a forma di biglietto del cinema: matrice con logo + titolo,
- * strappo, link deploy e guida. Stesso contenuto su desktop (absolute) e mobile
- * (in-flow).
+ * Sponsor ticket hanging from the top bar (desktop) or from the logo (mobile).
+ * Minimised, only its pull cord stays out.
  */
-export function ElfHostedMenuPanel({ onMinimize }: { onMinimize: () => void }) {
+export function ElfHostedTicket({ scope }: { scope: ElfHostedScope }) {
   const { t } = useT()
-  const name = t("ui.hostedByElfhosted")
+  const { visible, open, toggle } = useElfHostedMenu(scope)
+  const cord = useRef<HTMLButtonElement>(null)
+  if (!visible) return null
+  const mobile = scope === "mobile"
+  const title = t("ui.hostedByTitle", { name: t("ui.hostedByElfhosted") })
+  // eslint-disable-next-line @next/next/no-img-element -- local SVG asset
+  const elf = <img src="/elfhosted.svg" alt="" aria-hidden="true" className={mobile ? "h-[26px] w-[26px]" : "h-9 w-9"} />
+
   return (
-    <div className="mx-auto w-[17rem] -rotate-1 drop-shadow-[0_14px_24px_rgba(0,0,0,0.45)]">
-      <div className="flex items-center gap-2 rounded-t-xl bg-[#f4eee4] px-2.5 py-2" style={notches("100%")}>
-        {/* eslint-disable-next-line @next/next/no-img-element -- local SVG asset */}
-        <img src="/elfhosted.svg" alt="" aria-hidden="true" className="h-8 w-8 shrink-0" />
-        <div className="min-w-0 flex-1">
-          <span className="block text-[8px] font-extrabold uppercase tracking-[0.16em] text-[#b5441d]">{t("ui.hostedByTicket")}</span>
-          <a
-            href="https://elfhosted.com"
-            target="_blank"
-            rel="noopener noreferrer"
-            title={t("ui.hostedByShared")}
-            className="block break-words rounded text-xs font-extrabold leading-snug text-[#1c1712] hover:text-[#b5441d] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1c1712]"
-          >
-            {t("ui.hostedByTitle", { name })}
-          </a>
+    <div className={mobile ? "md:hidden relative z-20 flex justify-center" : "tkh-anchor hidden md:block w-full max-w-[1180px] mx-auto px-4"} data-testid={`elf-ticket-${scope}`}>
+      {/* The orange button is the only link: a tap anywhere else closes (or reopens) the
+          ticket. Keyboard users get the same toggle from the pull cord. */}
+      <div
+        className={`tkh${mobile ? " tkh-mobile" : ""}${dropped ? "" : " tkh-drop"}`}
+        data-open={open}
+        onAnimationEnd={() => { dropped = true }}
+        onClick={(e) => {
+          if ((e.target as HTMLElement).closest("a")) return
+          toggle()
+          if (e.detail === 0) cord.current?.focus({ preventScroll: true }) // keyboard only
+        }}
+      >
+        <div className="tkh-clip">
+          <div className="tkh-slide">
+          <div inert={!open}>
+            <div className="tkh-paper tkh-head" style={notches("100%")}>
+              <span className="shrink-0">{elf}</span>
+              <div className="min-w-0 flex-1">
+                {!mobile && <span className="block text-xs font-semibold text-[#a8401b]">{t("ui.hostedByTicket")}</span>}
+                <span className={`block break-words font-extrabold leading-snug ${mobile ? "text-xs" : "text-[15px]"}`}>{title}</span>
+              </div>
+            </div>
+            <div className="tkh-paper px-2.5" style={notches("0")}>
+              <div className="border-t-2 border-dashed border-[#b9ac99] pt-2 pb-1">
+                <a href={ELFHOSTED_URL} target="_blank" rel="noopener noreferrer" className={`flex items-center justify-center rounded-lg bg-[#c2491d] px-2 py-1 text-center text-xs font-bold leading-snug text-[#fff] text-balance hover:bg-[#a93d16] focus-visible:outline-2 focus-visible:outline-[#1c1712] ${mobile ? "min-h-11" : "min-h-9"}`}>
+                  {t("ui.hostedByDeploy")}
+                </a>
+              </div>
+            </div>
+          </div>
+          <div className="tkh-teeth" aria-hidden="true" />
+          <button ref={cord} type="button" aria-expanded={open} aria-label={t("ui.hostedByToggle")} title={open ? t("ui.hostedByMinimize") : t("ui.hostedByToggle")} className="tkh-cord" />
+          </div>
         </div>
-        <button
-          type="button"
-          onClick={onMinimize}
-          aria-label={t("ui.hostedByMinimize")}
-          title={t("ui.hostedByMinimize")}
-          className="-mr-1 flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-lg text-[#5c5349] transition hover:bg-black/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1c1712] active:scale-90"
-        >
-          <Minus className="h-4 w-4" aria-hidden="true" />
-        </button>
-      </div>
-      <div className="rounded-b-xl bg-[#f4eee4] px-2.5 pb-1.5" style={notches("0")}>
-        <ul className="space-y-0.5 border-t-2 border-dashed border-[#b9ac99] pt-2">
-          {/* Private-instance row: ElfHosted's Pictorium product page. */}
-          <MenuLink href={ELFHOSTED_URL} primary>{t("ui.hostedByDeploy")}</MenuLink>
-          <MenuLink href="https://stremio-addons-guide.elfhosted.com/">
-            <span className="inline-block first-letter:uppercase">{t("ui.hostedByGuide")}</span>
-          </MenuLink>
-        </ul>
       </div>
     </div>
   )

@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, afterEach } from "vitest"
 import { act, fireEvent, screen, waitFor } from "@testing-library/react"
 import { HomeHero } from "@/components/HomeHero"
+import { consumeSettingsPage, consumeSettingsStyle } from "@/lib/settings-request"
 import { HomeStatusStrip } from "@/components/HomeStatusStrip"
 import { renderWithCtx } from "@/__tests__/test-utils"
 import * as posterEditorModule from "@/lib/contexts/PosterEditorContext"
@@ -113,8 +114,8 @@ describe("HomeHero", () => {
       tmdbKey: "test-key",
       trending: [{ id: 100, media_type: "movie", title: "Movie A", name: "", poster_path: "/a.jpg", release_date: "2020-01-01", rank: 1 }],
     })
-    // Solo pausa e le due frecce.
-    expect(screen.getAllByRole("button")).toHaveLength(3)
+    // Pause, two arrows, "use this style" and the one title to try.
+    expect(screen.getAllByRole("button")).toHaveLength(5)
     expect(screen.getByRole("button", { name: "ui.pauseAnimations" })).toBeInTheDocument()
     fireEvent.pointerDown(screen.getByRole("slider"))
     for (let i = 0; i < 7; i++) await act(async () => { await vi.advanceTimersByTimeAsync(3200) })
@@ -123,6 +124,31 @@ describe("HomeHero", () => {
       expect(urls.some((u) => u.includes(`layout=${layout}&layoutOthers=${layout}`))).toBe(true)
     }
     for (const rs of ["vetro", "notch-crema"]) expect(urls.some((u) => u.includes(`layout=standard&layoutOthers=standard&rs=${rs}`))).toBe(true)
+  })
+
+  it("names the style and opens the Layout page with it, without saving", async () => {
+    stubPosterFetch()
+    const setSettingsOpen = vi.fn()
+    renderWithCtx(<HomeHero />, { tmdbKey: "test-key", setSettingsOpen })
+    expect(screen.getByText("ui.posterLayoutFresh")).toHaveAttribute("aria-live", "off")
+    fireEvent.click(screen.getByRole("button", { name: "ui.scrollPrev" }))
+    expect(screen.getByText("ui.posterLayoutStandard, ui.notch")).toHaveAttribute("aria-live", "polite")
+    fireEvent.click(screen.getByRole("button", { name: "ui.heroUseStyle" }))
+    expect(setSettingsOpen).toHaveBeenCalledWith(true)
+    expect(consumeSettingsPage()).toBe("layout")
+    expect(consumeSettingsStyle()).toEqual({ layout: "standard", rs: "notch-crema", bs: "notch-crema" })
+    expect(consumeSettingsStyle()).toBeNull()
+  })
+
+  it("offers up to three short titles from the ranking", () => {
+    stubPosterFetch()
+    const navigateToPoster = vi.fn()
+    const trending = ["Dune", "A title far longer than eighteen", "From", "Heat", "Alien"].map((title, i) => ({ id: i + 1, media_type: "movie" as const, title, name: "", poster_path: `/${i}.jpg`, rank: i + 1 }))
+    renderWithCtx(<HomeHero />, { tmdbKey: "test-key", trending, navigateToPoster })
+    expect(screen.queryByRole("button", { name: "Alien" })).toBeNull()
+    expect(screen.queryByRole("button", { name: /far longer/ })).toBeNull()
+    fireEvent.click(screen.getByRole("button", { name: "From" }))
+    expect(navigateToPoster).toHaveBeenCalledWith(trending[2])
   })
 
   it("arrows change the style both ways, also while paused", async () => {

@@ -6,6 +6,9 @@ import { currentPathUuid } from "@/lib/user-token"
 import { useT } from "@/lib/contexts/TranslationContext"
 import { usePosterEditorOptional } from "@/lib/contexts/PosterEditorContext"
 import { toSearchResult, type SearchResult } from "@/lib/types"
+import { layoutLabelKey } from "@/components/PosterLayoutPicker"
+import { requestSettingsPage, requestSettingsStyle } from "@/lib/settings-request"
+import { useToolbarLocked } from "@/lib/use-toolbar-locked"
 import { useSecurePosterUrl } from "@/lib/useSecurePosterUrl"
 import { ChevronLeft, ChevronRight } from "lucide-react"
 import { MotionPauseButton, useMotionPaused } from "@/components/MotionPauseButton"
@@ -67,13 +70,20 @@ export function HomeHero({ search }: { search?: ReactNode }) {
   const trending = usePSelector((v) => v.trending)
   const posterUrl = usePSelector((v) => v.posterUrl)
   const tmdbKey = usePSelector((v) => v.tmdbKey)
+  const titleOf = usePSelector((v) => v.titleOf)
+  const navigateToPoster = usePSelector((v) => v.navigateToPoster)
+  const setSettingsOpen = usePSelector((v) => v.setSettingsOpen)
+  const editor = usePosterEditorOptional()
+  const { toolbarLocked } = useToolbarLocked()
   // Formato scelto nelle impostazioni: in landscape il confronto è 16:9.
-  const landscape = usePosterEditorOptional()?.defaultPosterShape === "landscape"
+  const landscape = editor?.defaultPosterShape === "landscape"
   const { t } = useT()
   // Indice libero (cresce o va sotto zero con le frecce), riportato nella lista qui.
   const [styleIndex, setStyleIndex] = useState(0)
   const style = HERO_STYLES.at(styleIndex % HERO_STYLES.length)!
   const [pos, setPos] = useState(60)
+  // The style name is announced only after an arrow click, not on every automatic turn.
+  const [announce, setAnnounce] = useState(false)
   // Gli stili ruotano sempre da soli (li ferma solo il tasto pausa); lo slider
   // fa un'oscillazione d'invito finché l'utente non lo tocca. Con
   // prefers-reduced-motion non parte nulla.
@@ -169,7 +179,7 @@ export function HomeHero({ search }: { search?: ReactNode }) {
   useEffect(() => {
     if (heroPaused || typeof window.matchMedia !== "function" || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return
     // Riparte da capo a ogni cambio: dopo una freccia lo stile resta il tempo pieno.
-    const next = setTimeout(() => setStyleIndex(styleIndex + 1), 3200)
+    const next = setTimeout(() => { setAnnounce(false); setStyleIndex(styleIndex + 1) }, 3200)
     return () => clearTimeout(next)
   }, [heroPaused, styleIndex])
 
@@ -193,17 +203,28 @@ export function HomeHero({ search }: { search?: ReactNode }) {
     }
   }, [auto, heroPaused, hasBefore])
 
+  const styleName = style.layout === "standard"
+    ? `${t(layoutLabelKey(style.layout))}, ${t(style.rs === "vetro" ? "ui.vetro" : "ui.notch")}`
+    : t(layoutLabelKey(style.layout))
+  const step = (by: number) => { setAnnounce(true); setStyleIndex((i) => i + by) }
+  // Opens the Layout page with the style chosen: nothing is saved until Save.
+  const useThisStyle = () => {
+    requestSettingsStyle({ layout: style.layout, rs: style.rs, bs: style.bs })
+    requestSettingsPage("layout")
+    editor?.setEditTargetShape(landscape ? "landscape" : "portrait")
+    setSettingsOpen(true)
+  }
+  const tryTitles = [...new Set(
+    [...trending].sort((a, b) => a.rank - b.rank).filter((i) => titleOf(i) && titleOf(i).length <= 18).map(titleOf),
+  )].slice(0, 3).map((title) => trending.find((i) => titleOf(i) === title)!)
+
   return (
     <section ref={sectionRef} className="home-hero animate-fade-scale-in-hero">
       <div className="home-hero-copy">
         <h1 className="home-hero-title animate-fade-up" style={{ animationDelay: "0ms" }}>
-          {t("ui.heroTitleLead")}
-          {/* Le parole invisibili riservano la larghezza della più lunga: niente reflow. */}
-          <span className="hero-rotator">
-            <span key={word} className="accent-word">{word}</span>
-            {words.length > 1 && words.map((w) => <span key={w} className="hero-rotator-sizer" aria-hidden="true">{w}</span>)}
-          </span>
-          {t("ui.heroTitleTail")}
+          {/* Every variant sits in the same cell, the hidden ones reserving the height: no page movement. */}
+          <span className="title-line">{t("ui.heroTitleLead")}<span key={word} className="accent-word">{word}</span>{t("ui.heroTitleTail")}</span>
+          {words.length > 1 && words.map((w) => <span key={w} className="title-line hero-rotator-sizer" aria-hidden="true">{t("ui.heroTitleLead")}<span className="accent-word">{w}</span>{t("ui.heroTitleTail")}</span>)}
         </h1>
         <p className="home-hero-sub mt-3 animate-fade-up" style={{ animationDelay: "140ms" }}>{t("ui.heroSubtitle")}</p>
         {search ? (
@@ -211,12 +232,26 @@ export function HomeHero({ search }: { search?: ReactNode }) {
             {search}
           </div>
         ) : null}
+        {tryTitles.length > 0 && (
+          <div className="hero-try">
+            <span>{t("ui.heroTry")}</span>
+            {tryTitles.map((i) => (
+              <button type="button" key={`${i.media_type}:${i.id}`} onClick={() => navigateToPoster(i)}>{titleOf(i)}</button>
+            ))}
+          </div>
+        )}
       </div>
 
       <div className="podium">
         <div className="podium-glow" aria-hidden="true" />
         <MotionPauseButton paused={motionOff} />
         <div className={landscape ? "hero-stage hero-stage-landscape" : "hero-stage"}>
+          {before ? (
+            <div className="hero-legend" aria-hidden="true">
+              <span>Pictorium</span>
+              <span>{t("ui.heroOriginal")}</span>
+            </div>
+          ) : null}
           <div className="p-frame p-frame-main hero-compare" style={{ "--pos": `${pos}%` } as CSSProperties}>
             {/* M21: la chiave viaggia nell'header x-api-key, mai nel DOM */}
             <SecurePosterImg url={url} loading="eager" />
@@ -245,15 +280,13 @@ export function HomeHero({ search }: { search?: ReactNode }) {
               </>
             ) : null}
           </div>
-          {before ? (
-            <div className="hero-legend" aria-hidden="true">
-              <span>Pictorium</span>
-              <span>TMDB</span>
+          <div className="hero-style">
+            <button type="button" aria-label={t("ui.scrollPrev")} onClick={() => step(-1)}><ChevronLeft className="w-4 h-4 rtl:-scale-x-100" aria-hidden="true" /></button>
+            <div>
+              <b aria-live={announce ? "polite" : "off"}>{styleName}</b>
+              {!toolbarLocked && <button type="button" data-modal-origin className="hero-use" onClick={useThisStyle}>{t("ui.heroUseStyle")}</button>}
             </div>
-          ) : null}
-          <div className="hero-nav">
-            <button type="button" aria-label={t("ui.scrollPrev")} onClick={() => setStyleIndex((i) => i - 1)}><ChevronLeft className="w-4 h-4" aria-hidden="true" /></button>
-            <button type="button" aria-label={t("ui.scrollNext")} onClick={() => setStyleIndex((i) => i + 1)}><ChevronRight className="w-4 h-4" aria-hidden="true" /></button>
+            <button type="button" aria-label={t("ui.scrollNext")} onClick={() => step(1)}><ChevronRight className="w-4 h-4 rtl:-scale-x-100" aria-hidden="true" /></button>
           </div>
         </div>
       </div>

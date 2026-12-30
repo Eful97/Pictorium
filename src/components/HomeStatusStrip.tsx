@@ -4,6 +4,7 @@ import { useEffect, useState } from "react"
 import dynamic from "next/dynamic"
 import Link from "next/link"
 import { History, Users } from "lucide-react"
+import { DiscordIcon, GithubIcon, KofiIcon } from "@/components/icons/BrandIcons"
 import { useT } from "@/lib/contexts/TranslationContext"
 import { APP_VERSION } from "@/generated/app-version"
 import { currentPathUuid } from "@/lib/user-token"
@@ -82,13 +83,18 @@ export function HomeStatusStrip() {
   }, [])
 
   return (
-    <footer className="status-strip max-w-5xl mx-auto mt-10" data-testid="home-status">
+    <footer className="status-strip mt-10" data-testid="home-status">
       <div className="status-left">
         <Link href={statusHref} prefetch={false} className="status-live-badge" data-state={serviceState} suppressHydrationWarning>
           <span className="pulse-dot" aria-hidden="true" />
           <span>{t("ui.statusTitle")}</span>
         </Link>
       </div>
+      <nav className="status-links" aria-label={t("ui.communityNav")}>
+        <a href="https://github.com/Eful97/Pictorium" target="_blank" rel="noopener noreferrer" aria-label="GitHub Repository"><GithubIcon className="w-4 h-4" />GitHub</a>
+        <a href="https://discord.gg/sYfWyXYVUp" target="_blank" rel="noopener noreferrer" aria-label="Discord Community"><DiscordIcon className="w-4 h-4" />Discord</a>
+        <a href="https://ko-fi.com/eful97" target="_blank" rel="noopener noreferrer" aria-label="Support on Ko-fi"><KofiIcon className="w-4 h-4" />Ko-fi</a>
+      </nav>
       {/* TMDB credit: local copy of the official TMDB logo (historic brand-page
           approved variant, qualified in docs/tmdb-attribution-asset.md) plus the
           exact notice, always visible (mobile included) inside a "Credits" region.

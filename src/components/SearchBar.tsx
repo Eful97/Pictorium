@@ -32,6 +32,9 @@ export function SearchBar({
   const [text, setText] = useState(value || "")
   const [focused, setFocused] = useState(false)
   const inputRef = useRef<HTMLInputElement>(null)
+  // Decided after mount so the server HTML matches the first client render.
+  const [shortcut, setShortcut] = useState("")
+  useEffect(() => { setShortcut(/Mac|iPhone|iPad/.test(navigator.platform) ? "⌘K" : "Ctrl K") }, [])
   const h = large ? "h-12" : "h-10"
 
   useEffect(() => {
@@ -93,9 +96,9 @@ export function SearchBar({
         className="flex-1 min-w-0 bg-transparent text-xs md:text-sm outline-none px-2 h-full transition-colors duration-200 placeholder:text-zinc-500 focus:placeholder:text-muted"
       />
 
-      {!focused && text.length === 0 && (
+      {!focused && text.length === 0 && shortcut && (
         <kbd className="hidden sm:inline-flex items-center gap-0.5 px-1.5 py-0.5 mr-3 text-[10px] font-mono font-medium text-zinc-500 bg-white/[0.06] border border-white/10 rounded-md pointer-events-none select-none">
-          ⌘K
+          {shortcut}
         </kbd>
       )}
       {error && (

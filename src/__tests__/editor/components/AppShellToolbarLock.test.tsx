@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest"
-import { screen } from "@testing-library/react"
+import { fireEvent, screen } from "@testing-library/react"
 import { AppShell } from "@/components/AppShell"
 import { renderWithCtx } from "@/__tests__/test-utils"
 import { resetGuestGuardForTests } from "@/lib/guest-guard"
@@ -70,12 +70,14 @@ describe("toolbar lock pre-auth", () => {
     for (const b of btns) expect(b).toBeDisabled()
   })
 
-  it("mostra il pulsante proxy sia nella toolbar desktop che nella navigazione mobile", async () => {
+  it("il proxy si raggiunge dal menu Altro sia in alto sia nella barra in basso", async () => {
     mockApi(false)
     setUrl("/")
     renderWithCtx(<AppShell />)
-    const proxyBtns = await screen.findAllByRole("button", { name: /Proxy/i })
-    // Uno desktop (toolbar in alto) e uno mobile (barra in basso)
-    expect(proxyBtns.length).toBeGreaterThanOrEqual(2)
+    for (const trigger of [await screen.findByTestId("toolbar-more"), screen.getByTestId("toolbar-more-mobile")]) {
+      fireEvent.click(trigger)
+      expect(screen.getByRole("button", { name: /Proxy/i })).toBeEnabled()
+      fireEvent.keyDown(document, { key: "Escape" })
+    }
   })
 })
