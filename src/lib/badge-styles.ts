@@ -639,8 +639,8 @@ export function resolveUnmappedQualityBadgeOffsets(
 /**
  * Style-specific X baseline of rank numerals (`number` style): the bare
  * digits anchor 20 canvas px left of the shared corner (`cornerAnchoredLeft`),
- * on both sides and both shapes (left numerals edge outward, right numerals
- * shift inward). This is a RENDER baseline, not a stored default:
+ * mirrored on the right corner (+20), both shapes: numerals on either side
+ * edge outward by the same amount. This is a RENDER baseline, not a stored default:
  * `topBadgeOffsetX` (`tox`) stays the USER adjustment relative to it
  * (stored 0 = on-baseline = effective -20). Extra badges on the legacy
  * `rs=number` fallback keep the historic anchor, like every non-number
@@ -649,7 +649,7 @@ export function resolveUnmappedQualityBadgeOffsets(
 export const NUMBER_BADGE_BASE_OFFSET_X = -20
 
 /**
- * Baseline for a top-badge placement: -20 only for an actual rank numeral
+ * Baseline for a top-badge placement: -20 (+20 on the right side) only for an actual rank numeral
  * (`topBadgeType === "rank"` with effective style `"number"`), else 0.
  * Callers add it to the stored `topBadgeOffsetX` adjustment; the effective
  * left feeds geometry/collision rects unchanged (single application —
@@ -658,8 +658,10 @@ export const NUMBER_BADGE_BASE_OFFSET_X = -20
 export function resolveNumberBadgeBaseOffsetX(
   topBadgeType: "rank" | "extra" | null | undefined,
   effectiveStyle: RankingBadgeStyle | string | null | undefined,
+  side?: "left" | "right",
 ): number {
-  return topBadgeType === "rank" && effectiveStyle === "number" ? NUMBER_BADGE_BASE_OFFSET_X : 0
+  if (topBadgeType !== "rank" || effectiveStyle !== "number") return 0
+  return side === "right" ? -NUMBER_BADGE_BASE_OFFSET_X : NUMBER_BADGE_BASE_OFFSET_X
 }
 
 export type RankingBadgeTuning = { scale: number; offsetX: number; offsetY: number }

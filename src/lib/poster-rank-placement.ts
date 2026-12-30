@@ -106,7 +106,7 @@ export function placeRankBadge(ed: PlaceRankBadgeEditor, p: PlaceRankBadgeInputs
         canvasW: CW,
         badgeW: rankBody.w,
         mirrorRight,
-        offsetX: combinedTopOX + resolveNumberBadgeBaseOffsetX(topBadge?.type, topBadgeStyle),
+        offsetX: combinedTopOX + resolveNumberBadgeBaseOffsetX(topBadge?.type, topBadgeStyle, ribbonSide),
       })
     } else if (topAnchorActive) {
       // Ancora attiva (tl/tr): il corpo centrato va all'angolo scelto, con lo

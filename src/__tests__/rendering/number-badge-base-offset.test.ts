@@ -3,7 +3,7 @@
  * U3 — baseline X di stile del badge NUMERO (`number`, solo rank).
  *
  * - Solo i rank `number` rendono a -20 canvas px dall'anchor condiviso
- *   (`cornerAnchoredLeft`), su entrambi i lati e entrambi i formati; `tox`
+ *   (`cornerAnchoredLeft`), specchiati a destra (+20), entrambi i formati; `tox`
  *   resta l'aggiustamento utente relativo alla baseline (raw salvati intatti,
  *   nessun nuovo parametro).
  * - Extra in fallback legacy `rs=number` e tutti gli altri stili invariati.
@@ -44,7 +44,7 @@ function effLeft(
     canvasW,
     badgeW,
     mirrorRight,
-    offsetX: tox + resolveNumberBadgeBaseOffsetX(topBadgeType, effectiveStyle),
+    offsetX: tox + resolveNumberBadgeBaseOffsetX(topBadgeType, effectiveStyle, mirrorRight ? "right" : "left"),
   })
 }
 
@@ -83,11 +83,11 @@ describe("number baseline placement (both sides, portrait + landscape widths)", 
   const widths = [380, 500, 768]
   const badgeW = 80
 
-  it("shifts rank number exactly -20 vs the historic anchor, left and right", () => {
+  it("shifts rank number 20 outward vs the historic anchor, mirrored on the right", () => {
     for (const canvasW of widths) {
       for (const mirrorRight of [false, true]) {
         expect(effLeft(canvasW, badgeW, mirrorRight, 0, "rank", "number")).toBe(
-          historicLeft(canvasW, badgeW, mirrorRight) - 20,
+          historicLeft(canvasW, badgeW, mirrorRight) + (mirrorRight ? 20 : -20),
         )
       }
     }
@@ -112,10 +112,10 @@ describe("number baseline placement (both sides, portrait + landscape widths)", 
     }
   })
 
-  it("explicit tox=20 restores the old baseline for rank numerals", () => {
+  it("explicit tox of 20 inward restores the old baseline for rank numerals", () => {
     for (const canvasW of widths) {
       for (const mirrorRight of [false, true]) {
-        expect(effLeft(canvasW, badgeW, mirrorRight, 20, "rank", "number")).toBe(
+        expect(effLeft(canvasW, badgeW, mirrorRight, mirrorRight ? -20 : 20, "rank", "number")).toBe(
           historicLeft(canvasW, badgeW, mirrorRight),
         )
       }
