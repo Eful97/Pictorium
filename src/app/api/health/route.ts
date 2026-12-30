@@ -128,12 +128,13 @@ export async function GET(request: Request) {
         { ok: false, status: 401, time: 0 },
       ]
 
-  const justwatch = apiKey
-    ? await probeJustWatch()
-    : { ok: false, status: 401, time: 0 }
-  const flixpatrol = apiKey
-    ? await probeFlixPatrol()
-    : { ok: false, status: 401, time: 0 }
+  // In parallelo: ciascuna sonda ha 4 s di budget, in fila sommerebbero le attese.
+  const [justwatch, flixpatrol] = apiKey
+    ? await Promise.all([probeJustWatch(), probeFlixPatrol()])
+    : [
+        { ok: false, status: 401, time: 0 },
+        { ok: false, status: 401, time: 0 },
+      ]
 
   const targetDir = scopedUserId ? userDir(scopedUserId) : DATA_DIR
   const mappingsFile = path.join(targetDir, "mappings.json")

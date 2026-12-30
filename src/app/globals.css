@@ -602,6 +602,8 @@ input[type="range"]::-moz-range-thumb:active {
 /* Tile griglia My Posters: salta paint/layout fuori schermo (scroll fluido
    senza virtualizer). contain-intrinsic-size evita salti di scrollbar. */
 .tile-cv { content-visibility: auto; contain-intrinsic-size: auto 480px; }
+/* Righe di Ordinamenti e Trame: layout e sfocatura solo per quelle vicine allo schermo. */
+.row-cv { content-visibility: auto; contain-intrinsic-size: auto 160px; }
 @keyframes shake {
   0%, 100% { transform: translateX(0); }
   20%, 60% { transform: translateX(-6px); }
@@ -2088,6 +2090,8 @@ body:has([aria-modal="true"]) .poster-wall-col,
 .home-stage {
   position: relative;
   isolation: isolate;
+  /* Poster e classifica arrivano dopo: il footer non deve scendere sotto gli occhi. */
+  min-height: 100svh;
 }
 .home-stage-wall {
   position: absolute;
@@ -2102,6 +2106,12 @@ body:has([aria-modal="true"]) .poster-wall-col,
 .home-stage-wall .poster-wall {
   height: 100%;
   min-height: 420px;
+}
+/* Colonne ancorate alla finestra, non all'altezza della pagina: quando arrivano
+   hero e classifica il muro si allunga verso il basso senza spostarsi. */
+.home-stage > .home-stage-wall .poster-wall-tilt {
+  top: -40svh;
+  transform-origin: 50% 90svh;
 }
 .home-stage-wall::after {
   content: "";
@@ -3219,15 +3229,15 @@ html.light button:has(> .badge-style-preview):not([class*="bg-accent-orange"]):h
 /* Poster fonts for the badge drawings in the settings: the files the server
    renders with. Own names, so no other text of the app changes; the browser
    downloads a file only when a drawing uses it. */
-@font-face { font-family: "Poster Inter"; font-weight: 400; font-display: swap; src: url("../assets/fonts/Inter-Regular.ttf") format("truetype"); }
-@font-face { font-family: "Poster Inter"; font-weight: 700; font-display: swap; src: url("../assets/fonts/Inter-Bold.ttf") format("truetype"); }
-@font-face { font-family: "Poster Inter"; font-weight: 900; font-display: swap; src: url("../assets/fonts/Inter-Black.ttf") format("truetype"); }
-@font-face { font-family: "Poster Barlow Condensed"; font-weight: 400; font-display: swap; src: url("../assets/fonts/BarlowCondensed-Regular.ttf") format("truetype"); }
-@font-face { font-family: "Poster Barlow Condensed"; font-weight: 700; font-display: swap; src: url("../assets/fonts/BarlowCondensed-Bold.ttf") format("truetype"); }
-@font-face { font-family: "Poster Barlow Condensed"; font-weight: 900; font-display: swap; src: url("../assets/fonts/BarlowCondensed-Black.ttf") format("truetype"); }
-@font-face { font-family: "Poster Oswald"; font-weight: 400; font-display: swap; src: url("../assets/fonts/Oswald-Regular.ttf") format("truetype"); }
-@font-face { font-family: "Poster Oswald"; font-weight: 600; font-display: swap; src: url("../assets/fonts/Oswald-SemiBold.ttf") format("truetype"); }
-@font-face { font-family: "Poster Oswald"; font-weight: 700; font-display: swap; src: url("../assets/fonts/Oswald-Bold.ttf") format("truetype"); }
+@font-face { font-family: "Poster Inter"; font-weight: 400; font-display: swap; src: url("../assets/fonts/Inter-Regular.woff2") format("woff2"); }
+@font-face { font-family: "Poster Inter"; font-weight: 700; font-display: swap; src: url("../assets/fonts/Inter-Bold.woff2") format("woff2"); }
+@font-face { font-family: "Poster Inter"; font-weight: 900; font-display: swap; src: url("../assets/fonts/Inter-Black.woff2") format("woff2"); }
+@font-face { font-family: "Poster Barlow Condensed"; font-weight: 400; font-display: swap; src: url("../assets/fonts/BarlowCondensed-Regular.woff2") format("woff2"); }
+@font-face { font-family: "Poster Barlow Condensed"; font-weight: 700; font-display: swap; src: url("../assets/fonts/BarlowCondensed-Bold.woff2") format("woff2"); }
+@font-face { font-family: "Poster Barlow Condensed"; font-weight: 900; font-display: swap; src: url("../assets/fonts/BarlowCondensed-Black.woff2") format("woff2"); }
+@font-face { font-family: "Poster Oswald"; font-weight: 400; font-display: swap; src: url("../assets/fonts/Oswald-Regular.woff2") format("woff2"); }
+@font-face { font-family: "Poster Oswald"; font-weight: 600; font-display: swap; src: url("../assets/fonts/Oswald-SemiBold.woff2") format("woff2"); }
+@font-face { font-family: "Poster Oswald"; font-weight: 700; font-display: swap; src: url("../assets/fonts/Oswald-Bold.woff2") format("woff2"); }
 
 /* ============================================================
    Title editor, new structure (trial): top bar, tools, panel, stage

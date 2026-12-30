@@ -201,6 +201,7 @@ export interface PictoriumCtx {
   setTmdbKey: (v: string) => void
   /** True se l'istanza ha una chiave TMDB env (booleano pubblico /api/defaults). */
   serverHasTmdbKey: boolean
+  keyStateReady: boolean
   /** Presenza chiavi d'istanza (store cifrato o env): SOLO booleani, mai valori. */
   instanceHasTmdbKey: boolean
   instanceHasMdblistKey: boolean

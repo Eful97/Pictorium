@@ -12,6 +12,8 @@ render dei poster (`src/lib/fonts.ts` → resvg) li legge da disco con
 | `BarlowCondensed-Regular.ttf`, `BarlowCondensed-Bold.ttf`, `BarlowCondensed-Black.ttf` | Barlow Condensed (expo-google-fonts 0.4.1) | SIL Open Font License 1.1 | Selettore "Font dei badge" (pesi 400/700/900) |
 | `Oswald-Regular.ttf`, `Oswald-SemiBold.ttf`, `Oswald-Bold.ttf` | Oswald (expo-google-fonts 0.4.2) | SIL Open Font License 1.1 | Selettore "Font dei badge" (pesi 400/600/700; il 900 risolve sul Bold) |
 
+I `.woff2` di Inter, Barlow Condensed e Oswald sono gli stessi TTF compressi per il browser (selettore dei font nell'editor); il server disegna dai TTF. Se sostituisci un TTF, rigenera il suo WOFF2 (`fontTools`, `flavor = "woff2"`).
+
 Rubik copre latino, ebraico e arabo. resvg fa fallback per-glifo sull'intero fontdb,
 quindi la sola presenza dei file evita i quadratini anche dove `font-family`
 resta `Inter` — ma quel fallback ignora il peso richiesto e ripiega sempre sul

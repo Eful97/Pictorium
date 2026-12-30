@@ -34,7 +34,7 @@ const ThumbnailsView = dynamic(() => import("@/components/ThumbnailsView").then(
 const OrderingsView = dynamic(() => import("@/components/OrderingsView").then((m) => m.OrderingsView), { ssr: false })
 const CataloghiView = dynamic(() => import("@/components/CataloghiView").then((m) => m.CataloghiView), { ssr: false })
 const CommunityView = dynamic(() => import("@/components/CommunityView").then((m) => m.CommunityView), { ssr: false })
-const EditView = dynamic(() => import("@/components/EditView"), { ssr: false, loading: () => <div className="h-64 flex items-center justify-center text-xs text-zinc-500 animate-pulse">…</div> })
+const EditView = dynamic(() => import("@/components/EditView"), { ssr: false, loading: () => <div className="min-h-svh pt-24 flex items-start justify-center text-xs text-zinc-500 animate-pulse">…</div> })
 const ProxyModal = dynamic(() => import("@/components/ProxyModal").then((m) => m.ProxyModal), { ssr: false })
 const InstallModal = dynamic(() => import("@/components/InstallModal").then((m) => m.InstallModal), { ssr: false })
 const PresetWizardModal = dynamic(() => import("@/components/PresetWizard").then((m) => m.PresetWizardModal), { ssr: false })

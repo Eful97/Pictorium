@@ -116,6 +116,7 @@ export const MOCK_CTX: PictoriumCtx = {
   setShowKey: stubFn,
   setTmdbKey: stubFn,
   serverHasTmdbKey: false,
+  keyStateReady: true,
   instanceHasTmdbKey: false,
   instanceHasMdblistKey: false,
   instanceHasOmdbKey: false,

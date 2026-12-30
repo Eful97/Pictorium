@@ -38,7 +38,7 @@ export function ZoneRow({ rowRef, testId, editTestId, resetTestId, idx, mapping,
     <li
       ref={rowRef}
       data-testid={testId}
-      className={`group min-w-0 ${idx < 12 ? "animate-stagger-in" : ""}`}
+      className={`row-cv group min-w-0 ${idx < 12 ? "animate-stagger-in" : ""}`}
       style={idx < 12 ? { animationDelay: `${Math.min(idx * 30, 300)}ms` } : undefined}
     >
       <div
