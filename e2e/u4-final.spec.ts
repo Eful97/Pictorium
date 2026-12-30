@@ -3,7 +3,7 @@ import { putDefaultsWithRetry, withDefaultsRetry } from "./defaults-retry"
 import { gotoPage, openEditorBadge, openSettings, saveSettings, typeValue } from "./settings-helpers"
 import sharp from "sharp"
 import { cornerAnchoredLeft } from "../src/lib/poster-service"
-import { NUMBER_BADGE_BASE_OFFSET_X } from "../src/lib/badge-styles"
+import { NUMBER_BADGE_BASE_OFFSET_X, resolveNumberBadgeBaseOffsetX } from "../src/lib/badge-styles"
 import { buildRankingNumberSvg } from "../src/lib/badge-svg-shared"
 import { snapshotMissingLandscape, SHAPE_FLAT_TO_LANDSCAPE } from "../src/lib/visual-presets"
 
@@ -512,7 +512,7 @@ test.describe("U4 U2 contextual preview (defaults)", () => {
 })
 
 test.describe("U4 U3 number baseline (pixel regression)", () => {
-  test("numeral ink sits exactly on the -20 style baseline; tox shifts exactly 20px", async ({
+  test("numeral ink sits exactly on the mirrored 20px style baseline; tox shifts exactly 20px", async ({
     request,
   }) => {
     // Pixel lock for the Number style baseline (snapshots alone cannot hold
@@ -568,13 +568,13 @@ test.describe("U4 U3 number baseline (pixel regression)", () => {
       const digits = String(c.params.rank)
       const numW = buildRankingNumberSvg(Number(digits), PW).w
       // Expected bitmap edge from the shared anchor + stored adjustment (0)
-      // + style baseline: the ONLY -20 in the pipeline (single application —
+      // + style baseline: -20, mirrored to +20 on the right (single application —
       // preview/Stremio URLs carry the raw tox).
       const expectedLeft = cornerAnchoredLeft({
         canvasW: CW,
         badgeW: numW,
         mirrorRight: c.mirror,
-        offsetX: 0 + NUMBER_BADGE_BASE_OFFSET_X,
+        offsetX: resolveNumberBadgeBaseOffsetX("rank", "number", c.mirror ? "right" : "left"),
       })
       const get = async (tox: string) => {
         const qs = new URLSearchParams({ ...c.params, tox, poster: POSTER_PATH, preview: "1" })
@@ -603,7 +603,7 @@ test.describe("U4 U3 number baseline (pixel regression)", () => {
       expect(b0.maxX).toBeLessThan(CW)
       // Absolute pin on the shared anchor (bearing-tolerant only inward:
       // glyph bearings shift ink right/down, never outside the bitmap+pad).
-      // Lower edge is exact-sided: without the -20 these all fail.
+      // Edges are exact-sided: without the style baseline these all fail.
       expect(b0.minX).toBeGreaterThanOrEqual(expectedLeft + PAD - 2)
       expect(b0.minX).toBeLessThanOrEqual(expectedLeft + PAD + 15)
       if (c.mirror) {
