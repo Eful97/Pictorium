@@ -591,7 +591,7 @@ describe("buildExtraBadgeSVG", () => {
     const badge = await buildExtraBadgeSVG("Golden Globe", 1000, false, "default", "#555555")
     expect(badge).not.toBeNull()
     expect(badge!.w).toBeGreaterThan(50)
-    expect(badge!.w).toBeLessThan(600)
+    expect(badge!.w).toBeLessThan(650)
   })
 
   it("falls back to default plaque for the removed bar style", async () => {
@@ -773,28 +773,28 @@ describe("buildRankingDefaultSvg", () => {
     const { svg, w, h } = buildRankingDefaultSvg("#1 Oggi", 60, "rgba(0,0,0,0.80)", "rgba(255,255,255,0.80)", false)
     expect(svg).toContain("feDropShadow")
     expect(svg).toContain('filter="url(#tds)"')
-    expect(svg).toContain('stroke-width="1.5"')
+    expect(svg).not.toContain("stroke=")
     // Canvas = box esatta, senza padding ombra.
     expect(svg).toContain(`width="${w}" height="${h}"`)
   })
 
-  it("uses polarized 1.5px stroke (light on dark tops, dark on light tops)", () => {
+  it("draws no outline on either polarity", () => {
     const dark = buildRankingDefaultSvg("#1 Oggi", 60, "rgba(0,0,0,0.80)", "rgba(255,255,255,0.80)", false)
-    expect(dark.svg).toContain('stroke="rgba(255,255,255,0.22)"')
+    expect(dark.svg).not.toContain("stroke=")
     const light = buildRankingDefaultSvg("#1 Oggi", 60, "rgba(0,0,0,0.80)", "rgba(255,255,255,0.80)", true)
-    expect(light.svg).toContain('stroke="rgba(0,0,0,0.12)"')
+    expect(light.svg).not.toContain("stroke=")
   })
 
   it("keeps the accent flat fill for rs=colored (no satin override)", () => {
     const { svg } = buildRankingDefaultSvg("#2 Film", 60, "#ffffff", "#ff6430", false, "#ff6430")
-    expect(svg).toContain('fill="#ff6430"')
+    expect(svg).toContain('fill="#ff7445"')
     expect(svg).not.toContain('fill="url(#rdg)"')
   })
 
   it("uses squared-but-rounded bottom corners (0.45 x fs)", () => {
     const { svg } = buildRankingDefaultSvg("#1 Oggi", 60, "rgba(0,0,0,0.80)", "rgba(255,255,255,0.80)", false)
-    // r = round(60 * 0.45) = 27: angoli squadrati ma non a spigolo vivo.
-    expect(svg).toContain("A 27,27")
+    // r = round(round(60 * 1.08) * 0.45) = 29: angoli squadrati ma non a spigolo vivo.
+    expect(svg).toContain("A 29,29")
     expect(svg).not.toContain("A 42,42")
   })
 
@@ -818,23 +818,22 @@ describe("buildExtraDefaultSvg", () => {
     expect(svg).toContain('lengthAdjust="spacingAndGlyphs"')
   })
 
-  it("uses satin gradient with polarized stroke and 3D box shadow by default", () => {
+  it("uses satin gradient, no outline, and 3D box shadow by default", () => {
     const { svg } = buildExtraDefaultSvg("Vincitore Golden Globe", 60, "rgba(0,0,0,0.80)", "rgba(255,255,255,0.80)", false, false)
     expect(svg).toContain('fill="url(#edg)"')
-    expect(svg).toContain('stroke="rgba(255,255,255,0.22)"')
-    expect(svg).toContain('stroke-width="1.5"')
+    expect(svg).not.toContain("stroke=")
     expect(svg).toContain('filter="url(#tds)"')
   })
 
   it("keeps the accent flat fill for colored (no satin override)", () => {
     const { svg } = buildExtraDefaultSvg("Premio", 60, "#ffffff", "#ff6430", false, false, "#ff6430")
-    expect(svg).toContain('fill="#ff6430"')
+    expect(svg).toContain('fill="#ff7445"')
     expect(svg).not.toContain('fill="url(#edg)"')
   })
 
   it("uses squared-but-rounded bottom corners (0.45 x fs)", () => {
     const { svg } = buildExtraDefaultSvg("Premio", 60, "#ffffff", "#ff6430", false, false)
-    expect(svg).toContain("A 27,27")
+    expect(svg).toContain("A 29,29")
     expect(svg).not.toContain("A 42,42")
   })
 })

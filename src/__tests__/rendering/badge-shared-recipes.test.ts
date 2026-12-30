@@ -62,7 +62,7 @@ describe("buildHouseRankingSvg", () => {
       accentColor: "#e50914",
       accentFill: true,
     })
-    expect(accented.svg).toContain('fill="#e50914"')
+    expect(accented.svg).toContain('fill="#e8222c"')
     expect(accented.svg).toContain("#4 Oggi")
     const plain = buildHouseRankingSvg({
       rank: 4,
@@ -102,7 +102,7 @@ describe("buildHouseRankingSvg", () => {
     expect(res.svg).toContain("#4 Oggi")
     expect(res.svg).toContain("<rect")
     // Flat accent fill, never a satin gradient, and no stroke.
-    expect(res.svg).toContain('fill="#e50914"')
+    expect(res.svg).toContain('fill="#e8222c"')
     expect(res.svg).not.toContain("url(#rpg)")
     expect(res.svg).not.toContain("url(#rdg)")
     expect(res.svg).not.toContain("url(#nrg)")
@@ -120,7 +120,7 @@ describe("buildHouseRankingSvg", () => {
       accentColor: "#1a2b4a",
     })
     expect(res.svg).toContain("#4 Oggi")
-    expect(res.svg).toContain('fill="#1a2b4a"')
+    expect(res.svg).toContain('fill="#31405c"')
     expect(res.svg).toContain('fill="#ffffff"')
   })
 
@@ -134,7 +134,7 @@ describe("buildHouseRankingSvg", () => {
       accentColor: "#f2c94c",
     })
     expect(res.svg).toContain("#4 Oggi")
-    expect(res.svg).toContain('fill="#f2c94c"')
+    expect(res.svg).toContain('fill="#f3ce5e"')
     expect(res.svg).toContain('fill="rgba(0,0,0,0.80)"')
   })
 
@@ -148,7 +148,7 @@ describe("buildHouseRankingSvg", () => {
       accentColor: "#555555",
     })
     expect(res.svg).toContain("#4 Oggi")
-    expect(res.svg).toContain('fill="#555555"')
+    expect(res.svg).toContain('fill="#666666"')
   })
 
   it("standard (netflix) and colored ribbons genuinely differ (satin vs accent)", () => {

@@ -8,7 +8,7 @@ import { GenreParts, buildGenreBarSvg, buildGenreCornersSvg, buildGenreStackedSv
 import { buildGenreBorderedSvg, buildGenreGlassSvg, buildGenreGradientBorderSvg, buildGenreInkSvg, buildGenreTintSvg } from "./genre-styles"
 import { buildGenreSplitSvg, buildNotchSvg } from "./notch"
 import { satinPillStops, PILL_STAR_INK, PILL_TEXT_INK } from "./primitives"
-import { buildExtraBorderedSvg, buildExtraDefaultSvg, buildExtraGlassSvg, buildExtraPillSvg, buildRankingBorderedSvg, buildRankingCornerSvg, buildRankingDefaultSvg, buildRankingGlassSvg, buildRankingNumberSvg, buildRankingPillSvg, buildSplitChipSvg, buildTopGradientBorderSvg, buildTopTintSvg } from "./top-badges"
+import { buildExtraBorderedSvg, buildExtraDefaultSvg, buildExtraGlassSvg, buildExtraPillSvg, buildRankingBorderedSvg, buildRankingCornerSvg, buildRankingDefaultSvg, buildRankingGlassSvg, buildRankingNumberSvg, buildRankingPillSvg, buildSplitChipSvg, buildTopGradientBorderSvg, buildTopTintSvg, defaultPlateWidth } from "./top-badges"
 
 /**
  * Testo adattivo dei badge traslucidi (vetro/bordo): stesso bianco del badge
@@ -367,7 +367,9 @@ export function buildHouseRankingSvg(input: HouseRankingInput): { svg: string; w
   const maxBadgeW = Math.round(pw * TOP_BADGE_MAX_W_FACTOR)
   // Base 25px: placca visibile in alto, lo slider `topBadgeScale` parte da 100.
   let finalFs = (input.fontSize ?? TOP_BADGE_BASE_FS) * pw / 380
-  const projectedW = estimateTextWidth(fullText, finalFs, font) + Math.round(finalFs * 2) + Math.round(finalFs * 0.6) * 2
+  const genericW = estimateTextWidth(fullText, finalFs, font) + Math.round(finalFs * 2) + Math.round(finalFs * 0.6) * 2
+  // La placca default ingrandisce il testo: il cap deve misurarla per quello che è.
+  const projectedW = s === "default" || s === "colored" || s === "corner" ? Math.max(genericW, defaultPlateWidth(fullText, finalFs, font)) : genericW
   if (projectedW > maxBadgeW) {
     finalFs = Math.max(maxBadgeW / projectedW * finalFs, 10)
   }
@@ -422,7 +424,7 @@ export function buildHouseRankingSvg(input: HouseRankingInput): { svg: string; w
   } else if (s === "pill") {
     return buildRankingPillSvg(fullText, fs, fg, bg, !!topLight, true, font)
   } else if (s === "corner") {
-    return buildRankingCornerSvg(fullText, fs, accentColor || "#555555", font)
+    return buildRankingCornerSvg(fullText, fs, accentColor || "#555555", font, !!topLight)
   } else if (s === "number") {
     // Standalone numeral: no plate/label — only the rank digits matter, so
     // the pill-text overflow cap above is irrelevant (fs unused here).
@@ -501,7 +503,8 @@ export function buildHouseExtraSvg(input: HouseExtraInput): { svg: string; w: nu
   // che non ci stanno.
   const maxBadgeW = Math.round(input.pw * TOP_BADGE_MAX_W_FACTOR)
   let finalFs = (input.fontSize ?? TOP_BADGE_BASE_FS) * input.pw / 380
-  const projectedW = estimateTextWidth(input.label, finalFs, f) + Math.round(finalFs * 2) + Math.round(finalFs * 0.6) * 2
+  const genericW = estimateTextWidth(input.label, finalFs, f) + Math.round(finalFs * 2) + Math.round(finalFs * 0.6) * 2
+  const projectedW = s === "default" || s === "colored" || s === "corner" || s === "number" ? Math.max(genericW, defaultPlateWidth(input.label, finalFs, f)) : genericW
   if (projectedW > maxBadgeW) {
     finalFs = Math.max(maxBadgeW / projectedW * finalFs, 10)
   }
@@ -528,11 +531,11 @@ export function buildHouseExtraSvg(input: HouseExtraInput): { svg: string; w: nu
     // Corner style for every top badge (rank or extra): same flat accent
     // pill as the ranking corner, fed by the extra label. The width cap,
     // font and accent fallback above apply unchanged.
-    result = buildRankingCornerSvg(input.label, fs, input.accentColor || "#555555", f)
+    result = buildRankingCornerSvg(input.label, fs, input.accentColor || "#555555", f, !!input.topLight)
   } else if (s === "number") {
     // An extra badge carries no digits: degrade to the corner flat pill so
     // rank and extra share the same corner anchor under `rs=number`.
-    result = buildRankingCornerSvg(input.label, fs, input.accentColor || "#555555", f)
+    result = buildRankingCornerSvg(input.label, fs, input.accentColor || "#555555", f, !!input.topLight)
   } else if (s === "editoriale") {
     result = buildEditorialLabelSvg(input.label, fs)
   } else if (s === "credits") {
