@@ -232,6 +232,8 @@
   "ui.height": "높이",
   "ui.fade": "페이드",
   "ui.recentSearches": "최근 검색",
+  "ui.bestMatch": "가장 일치하는 결과",
+  "ui.otherResults": "다른 결과",
   "ui.clearRecentSearches": "기록 지우기",
   "ui.noKey": "검색하려면 설정에서 TMDB 키 입력",
   "ui.noKeySub": "영화와 시리즈를 검색하려면 설정에서 TMDB API 키를 입력하세요.",

@@ -232,6 +232,8 @@
   "ui.height": "高さ",
   "ui.fade": "フェード",
   "ui.recentSearches": "最近の検索",
+  "ui.bestMatch": "最も一致する結果",
+  "ui.otherResults": "その他の結果",
   "ui.clearRecentSearches": "履歴を消去",
   "ui.noKey": "検索するには設定でTMDBキーを入力",
   "ui.noKeySub": "映画やシリーズを検索するには設定でTMDB APIキーを入力してください。",

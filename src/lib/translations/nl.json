@@ -232,6 +232,8 @@
   "ui.height": "Hoogte",
   "ui.fade": "Vervaging",
   "ui.recentSearches": "Recente zoekopdrachten",
+  "ui.bestMatch": "Beste resultaat",
+  "ui.otherResults": "Meer resultaten",
   "ui.clearRecentSearches": "Geschiedenis wissen",
   "ui.noKey": "Voer een TMDB-sleutel in bij Instellingen om te zoeken",
   "ui.noKeySub": "Voer een TMDB API-sleutel in bij Instellingen om films en series te zoeken.",

@@ -233,6 +233,8 @@
   "ui.height": "Ketinggian",
   "ui.fade": "Pudar",
   "ui.recentSearches": "Carian terkini",
+  "ui.bestMatch": "Padanan terbaik",
+  "ui.otherResults": "Hasil lain",
   "ui.clearRecentSearches": "Kosongkan sejarah",
   "ui.noKey": "Masukkan kunci TMDB dalam Tetapan untuk mencari",
   "ui.noKeySub": "Masukkan kunci API TMDB dalam Tetapan untuk mencari filem dan siri TV.",

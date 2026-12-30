@@ -233,6 +233,8 @@
   "ui.height": "Altezza",
   "ui.fade": "Sfumatura",
   "ui.recentSearches": "Ricerche recenti",
+  "ui.bestMatch": "Miglior corrispondenza",
+  "ui.otherResults": "Altri risultati",
   "ui.clearRecentSearches": "Cancella cronologia",
   "ui.noKey": "Inserisci una chiave TMDB in Impostazioni per cercare",
   "ui.noKeySub": "Inserisci una chiave TMDB nelle impostazioni per cercare film e serie TV.",

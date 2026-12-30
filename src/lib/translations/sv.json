@@ -232,6 +232,8 @@
   "ui.height": "Höjd",
   "ui.fade": "Toning",
   "ui.recentSearches": "Senaste sökningar",
+  "ui.bestMatch": "Bästa träffen",
+  "ui.otherResults": "Fler resultat",
   "ui.clearRecentSearches": "Rensa historik",
   "ui.noKey": "Ange en TMDB-nyckel i Inställningar för att söka",
   "ui.noKeySub": "Ange en TMDB API-nyckel i Inställningar för att söka filmer och serier.",
