@@ -69,13 +69,25 @@ export function knockoutOuterShadow(
  * resta full-round per identità di stile.
  */
 export const RANKING_DEFAULT_RADIUS_FACTOR = 0.45
+const RANKING_DEFAULT_PAD_X_FACTOR = 0.9
+const RANKING_DEFAULT_PAD_Y_FACTOR = 0.44
+const RANKING_DEFAULT_TEXT_SCALE = 1.08
+/** L'angolo divide la riga con i badge qualità: fianchi più stretti del centrale. */
+const RANKING_CORNER_PAD_X_FACTOR = 0.65
+
+/** Larghezza visibile della placca default (rank/extra): serve al cap di larghezza in `house.ts`. */
+export function defaultPlateWidth(text: string, fs: number, font: BadgeFont): number {
+  const scaled = fs * RANKING_DEFAULT_TEXT_SCALE
+  return estimateTextWidth(text, scaled, font) + scaled * RANKING_DEFAULT_PAD_X_FACTOR * 2
+}
 
 
 export function buildRankingDefaultSvg(fullText: string, fs: number, textColor: string, _bg: string, topLight = false, flatBg?: string, detached = false, font: BadgeFont = "inter") {
-  const px = Math.round(fs * BADGE_BOX_PAD_X_FACTOR)
+  fs = Math.round(fs * RANKING_DEFAULT_TEXT_SCALE)
+  const px = Math.round(fs * RANKING_DEFAULT_PAD_X_FACTOR)
   const textW = estimateTextWidth(fullText, fs, font)
   const totalW = textW + px * 2
-  const boxH = badgeBoxHeight(fs)
+  const boxH = fs + Math.round(fs * RANKING_DEFAULT_PAD_Y_FACTOR) * 2
   const r = Math.round(fs * RANKING_DEFAULT_RADIUS_FACTOR)
   const renderW = totalW + TOP_SHADOW_PAD * 2
   const renderH = boxH + TOP_SHADOW_PAD
@@ -86,11 +98,13 @@ export function buildRankingDefaultSvg(fullText: string, fs: number, textColor: 
     : `M ${ox},${oy} L ${ox + totalW},${oy} L ${ox + totalW},${oy + boxH - r} A ${r},${r} 0 0,1 ${ox + totalW - r},${oy + boxH} L ${ox + r},${oy + boxH} A ${r},${r} 0 0,1 ${ox},${oy + boxH - r} Z`
   const centerX = ox + totalW / 2
   const centerY = oy + boxH / 2
-  const stroke = topLight ? "rgba(0,0,0,0.12)" : "rgba(255,255,255,0.22)"
+  // Placca accent su artwork scuro: fondo schiarito per staccare (nessun contorno).
+  const lift = !!flatBg && !topLight
+  const flat = lift ? mixHex(flatBg, 0.1) : flatBg
   const defs = `<defs><linearGradient id="rdg" x1="0" y1="0" x2="0" y2="1">${satinPillStops(topLight)}</linearGradient>${TOP_SHADOW_FILTER}</defs>`
   const textEl = `<text x="${centerX}" y="${centerY}" text-anchor="middle" dominant-baseline="central" font-family="${fontFamilyFor(fullText, font)}" font-weight="${RANKING_FONT_WEIGHT}" font-size="${fs}" fill="${textColor}"${textFitAttrs(textW)}>${escSvg(fullText)}</text>`
   // colored: tinta accent piatta (contratto storico); default: gradiente satinato.
-  return { svg: `<svg xmlns="http://www.w3.org/2000/svg" width="${renderW}" height="${renderH}" viewBox="0 0 ${renderW} ${renderH}">${defs}<path d="${pathD}" fill="${flatBg ?? "url(#rdg)"}" stroke="${stroke}" stroke-width="1.5" filter="url(#tds)"/>${textEl}</svg>`, w: renderW, h: renderH }
+  return { svg: `<svg xmlns="http://www.w3.org/2000/svg" width="${renderW}" height="${renderH}" viewBox="0 0 ${renderW} ${renderH}">${defs}<path d="${pathD}" fill="${flat ?? "url(#rdg)"}" filter="url(#tds)"/>${textEl}</svg>`, w: renderW, h: renderH }
 }
 
 
@@ -299,14 +313,14 @@ export function buildRankingPillSvg(fullText: string, fs: number, textColor: str
  * see COLORED_BADGE_LIGHT_TEXT_LC_BIAS).
  * No satin gradient, no stroke — only the shared 3D shadow.
  */
-export function buildRankingCornerSvg(fullText: string, fs: number, accentColor: string, font: BadgeFont = "inter") {
-  const px = Math.round(fs * BADGE_BOX_PAD_X_FACTOR)
+export function buildRankingCornerSvg(fullText: string, fs: number, accentColor: string, font: BadgeFont = "inter", topLight = false) {
+  // Stessa geometria e stesso fondo della placca default (uniformità centro/angolo).
+  fs = Math.round(fs * RANKING_DEFAULT_TEXT_SCALE)
+  const px = Math.round(fs * RANKING_CORNER_PAD_X_FACTOR)
   const textW = Math.max(estimateTextWidth(fullText, fs, font), fs)
   const totalW = textW + px * 2
-  const boxH = badgeBoxHeight(fs)
-  // Contained rounded-rectangle radius (reference look, ~0.25 boxH),
-  // not a full pill.
-  const r = Math.round(boxH * 0.25)
+  const boxH = fs + Math.round(fs * RANKING_DEFAULT_PAD_Y_FACTOR) * 2
+  const r = Math.round(fs * RANKING_DEFAULT_RADIUS_FACTOR)
   const renderW = totalW + TOP_SHADOW_PAD * 2
   const renderH = boxH + TOP_SHADOW_PAD * 2
   const ox = TOP_SHADOW_PAD
@@ -314,7 +328,7 @@ export function buildRankingCornerSvg(fullText: string, fs: number, accentColor:
   const textColor = textColorForBg(accentColor || "")
   const defs = `<defs>${TOP_SHADOW_FILTER}</defs>`
   const textEl = `<text x="${ox + totalW / 2}" y="${oy + boxH / 2}" text-anchor="middle" dominant-baseline="central" font-family="${fontFamilyFor(fullText, font)}" font-weight="700" font-size="${fs}" fill="${textColor}"${textFitAttrs(textW)}>${escSvg(fullText)}</text>`
-  const bgEl = `<rect x="${ox}" y="${oy}" width="${totalW}" height="${boxH}" rx="${r}" fill="${accentColor}" filter="url(#tds)"/>`
+  const bgEl = `<rect x="${ox}" y="${oy}" width="${totalW}" height="${boxH}" rx="${r}" fill="${topLight ? accentColor : mixHex(accentColor, 0.1)}" filter="url(#tds)"/>`
   return { svg: `<svg xmlns="http://www.w3.org/2000/svg" width="${renderW}" height="${renderH}" viewBox="0 0 ${renderW} ${renderH}">${defs}${bgEl}${textEl}</svg>`, w: renderW, h: renderH }
 }
 
@@ -413,10 +427,12 @@ export function buildRankingBorderedSvg(fullText: string, fs: number, textColor:
 
 
 export function buildExtraDefaultSvg(label: string, fs: number, textColor: string, _bg: string, detached = false, topLight = false, flatBg?: string, font: BadgeFont = "inter") {
-  const px = Math.round(fs * BADGE_BOX_PAD_X_FACTOR)
+  // Stessa geometria e stesso fondo del ranking default (uniformità rank/extra).
+  fs = Math.round(fs * RANKING_DEFAULT_TEXT_SCALE)
+  const px = Math.round(fs * RANKING_DEFAULT_PAD_X_FACTOR)
   const textW = Math.max(estimateTextWidth(label, fs, font), fs)
   const totalW = textW + px * 2
-  const boxH = badgeBoxHeight(fs)
+  const boxH = fs + Math.round(fs * RANKING_DEFAULT_PAD_Y_FACTOR) * 2
   const r = Math.round(fs * RANKING_DEFAULT_RADIUS_FACTOR)
   // Come il ranking default: canvas = box + padding per la coda dell'ombra
   // (solo lati/basso: in alto la placca resta a filo), bordo sagomato
@@ -431,11 +447,12 @@ export function buildExtraDefaultSvg(label: string, fs: number, textColor: strin
     : `M ${ox},${oy} L ${ox + totalW},${oy} L ${ox + totalW},${oy + boxH - r} A ${r},${r} 0 0,1 ${ox + totalW - r},${oy + boxH} L ${ox + r},${oy + boxH} A ${r},${r} 0 0,1 ${ox},${oy + boxH - r} Z`
   const centerX = ox + totalW / 2
   const centerY = oy + boxH / 2
-  const stroke = topLight ? "rgba(0,0,0,0.12)" : "rgba(255,255,255,0.22)"
+  const lift = !!flatBg && !topLight
+  const flat = lift ? mixHex(flatBg, 0.1) : flatBg
   const defs = `<defs><linearGradient id="edg" x1="0" y1="0" x2="0" y2="1">${satinPillStops(topLight)}</linearGradient>${TOP_SHADOW_FILTER}</defs>`
   const textEl = `<text x="${centerX}" y="${centerY}" text-anchor="middle" dominant-baseline="central" font-family="${fontFamilyFor(label, font)}" font-weight="700" font-size="${fs}" fill="${textColor}"${textFitAttrs(textW)}>${escSvg(label)}</text>`
   // colored: tinta accent piatta (contratto storico); default: gradiente satinato.
-  return { svg: `<svg xmlns="http://www.w3.org/2000/svg" width="${renderW}" height="${renderH}" viewBox="0 0 ${renderW} ${renderH}">${defs}<path d="${pathD}" fill="${flatBg ?? "url(#edg)"}" stroke="${stroke}" stroke-width="1.5" filter="url(#tds)"/>${textEl}</svg>`, w: renderW, h: renderH }
+  return { svg: `<svg xmlns="http://www.w3.org/2000/svg" width="${renderW}" height="${renderH}" viewBox="0 0 ${renderW} ${renderH}">${defs}<path d="${pathD}" fill="${flat ?? "url(#edg)"}" filter="url(#tds)"/>${textEl}</svg>`, w: renderW, h: renderH }
 }
 
 

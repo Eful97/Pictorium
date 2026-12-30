@@ -38,6 +38,7 @@
  *   `poster-extract` analysis cache hit). No global stats-cache refactor:
  *   reuse stays inside the existing pool.
  */
+import { mixHex } from "@/lib/badge-svg/genre-styles"
 import { describe, it, expect, beforeEach, vi } from "vitest"
 import { createHash } from "node:crypto"
 import sharp from "sharp"
@@ -430,7 +431,8 @@ describe("real pipeline: deterministic mock scenes (yellow/cyan x portrait/lands
       n++
     }
     expect(n).toBeGreaterThan(0)
-    const exp = hexToRgb(topHex)
+    // The corner plate lifts the tone 10% on dark tops.
+    const exp = hexToRgb(mixHex(topHex, 0.1))
     // JPEG base + resvg edges: bounded tolerance on actually-painted pixels.
     expect(Math.abs(r / n - exp.r)).toBeLessThan(20)
     expect(Math.abs(g / n - exp.g)).toBeLessThan(20)
