@@ -28,6 +28,7 @@ const LABELS: Record<Choice, string> = {
   francobollo: "ui.posterLayoutFrancobollo",
   strappo: "ui.posterLayoutStrappo",
   vinile: "ui.posterLayoutVinile",
+  albo: "ui.posterLayoutAlbo",
 }
 
 export const CARD_SKINS = ["provider-glass", "nuvio", "stremio"] as const satisfies readonly CardSkin[]
@@ -72,6 +73,8 @@ function miniBody(choice: Choice, skin: CardSkin, light?: boolean): ReactNode {
       return <><rect width="48" height="72" fill="#1d2430" /><rect x="2.5" y="2.5" width="43" height="67" fill="#f3ead8" stroke="#1d2430" strokeWidth="2.4" strokeLinecap="round" strokeDasharray="0 3.67" /><rect x="6.5" y="6.5" width="35" height="46" fill={ART} />{num(9, 20, 14)}{line(13, 56, 22, "#1d1712", 4)}{line(16, 63, 16, "#8a7f6c")}</>
     case "strappo":
       return <><rect width="48" height="72" fill={ART} /><path d="M0 52L5 50L9 52L15 48L21 50L27 46L33 48L40 44L48 46V72H0Z" fill="#fff" /><path d="M0 54L5 52L9 54L15 50L21 52L27 48L33 50L40 46L48 48V72H0Z" fill="#efe7d6" />{num(3, 69, 17, "#1d1712")}{line(18, 58, 25, "#1d1712", 4)}{line(18, 65, 16, "#b4532f")}</>
+    case "albo":
+      return <><rect width="48" height="72" fill="#efe2bd" /><rect x="2" y="2" width="44" height="14" fill="#ffd91a" stroke="#111" /><rect x="2" y="2" width="10" height="14" fill="#fff" stroke="#111" />{num(3.5, 12, 7, "#e02424", "#1")}{line(17, 7, 24, "#111", 4)}<rect x="2" y="18" width="44" height="48" fill={ART} stroke="#111" /><polygon points="36,21 38,26 43,25 40,29 44,33 38,33 37,38 34,34 29,36 31,31 27,27 33,27" fill="#e02424" />{line(6, 58, 36, "#fff", 5)}{line(10, 68, 28, "#111", 2)}</>
     case "vinile":
       return <><rect width="48" height="72" fill="#3a4a63" /><circle cx="24" cy="25" r="22" fill="#0c0b0d" /><circle cx="24" cy="25" r="19" fill="none" stroke="#fff" strokeOpacity=".3" strokeWidth=".6" /><circle cx="24" cy="25" r="15.5" fill={ART} /><circle cx="39" cy="42" r="6" fill="#f6d67a" />{line(9, 54, 30, "#fff", 5)}{line(14, 64, 20, "#94a3b8")}</>
   }

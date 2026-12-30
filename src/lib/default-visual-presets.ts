@@ -397,6 +397,7 @@ export const SCENE_VISUAL_DEFAULTS: Record<SceneLayout, VisualPresetValues> = {
   francobollo: sceneLook("francobollo"),
   strappo: sceneLook("strappo"),
   vinile: sceneLook("vinile"),
+  albo: sceneLook("albo"),
 }
 
 /** Lite: the barest look, genre + rating only, no blur, short gradient. */

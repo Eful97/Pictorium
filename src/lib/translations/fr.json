@@ -1429,6 +1429,7 @@
   "ui.posterLayoutFrancobollo": "Timbre",
   "ui.posterLayoutStrappo": "Papier déchiré",
   "ui.posterLayoutVinile": "Vinyle",
+  "ui.posterLayoutAlbo": "BD",
   "ui.guideEditAgain": "Modifier à nouveau",
   "ui.guidePendingTitle": "Brouillon non enregistré",
   "ui.guidePendingHint": "Votre brouillon contient des modifications. Annulez-les ou appliquez-les avant de quitter — rien n'est perdu silencieusement.",

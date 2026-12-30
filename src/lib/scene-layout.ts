@@ -15,7 +15,7 @@ import type { SceneLayout } from "./types"
 
 /**
  * Whole-poster "scene" layouts (`layout=player|museo|trittico|arco|manifesto|
- * pellicola|francobollo|strappo|vinile`): fixed compositions that work with and
+ * pellicola|francobollo|strappo|vinile|albo`): fixed compositions that work with and
  * without a chart rank. `museo` draws the newspaper front page: it kept the id of
  * the 2.0.7 museum layout it replaced, so saved settings and installed URLs move over.
  * They replace the standard chrome entirely, so badge styles, positions and
@@ -1227,12 +1227,103 @@ const christmas: Scene = async (s, d, _c, logo) => {
   s.svg(metaLine(s, rest, x, landscape ? (wraps ? 346 : 306) : 1098, 38, "#2c1a0b", "#6d4520", max, landscape ? "middle" : "start", "#b01f2b") + await onTag(s, d, PARCEL_TAG[side], "#b01f2b"))
 }
 
-const SCENES: Record<SceneInput["layout"], Scene> = { player, museo, trittico, arco, manifesto, "manifesto-light": manifesto, pellicola, francobollo, strappo, vinile, halloween, christmas }
+/** Speckles of old newsprint and the halftone of its inks: the same on every title. */
+function newsprint(w: number, h: number, art: Omit<Box, "rx">): string {
+  let seed = 11
+  const next = () => (seed = (seed * 48271) % 2147483647)
+  const specks = Array.from({ length: 700 }, () => `<circle cx="${next() % w}" cy="${next() % h}" r="${1 + (seed % 2)}"/>`).join("")
+  return `<defs><pattern id="d" width="14" height="14" patternUnits="userSpaceOnUse" patternTransform="rotate(30)"><circle cx="7" cy="7" r="3.5" fill-opacity="0.16"/></pattern></defs><rect x="${art.x}" y="${art.y}" width="${art.w}" height="${art.h}" fill="url(#d)"/><g fill="#8a6a3a" fill-opacity="0.35">${specks}</g>`
+}
+
+const COMIC_INK = "#111111"
+const COMIC_YELLOW = "#ffd91a"
+const COMIC_RED = "#e02424"
+
+/** Vintage comic book: the chart position is the issue number, the score bursts out of the cover. */
+const albo: Scene = async (s, d, _c, logo) => {
+  const { landscape, network } = s.input
+  const { DW, DH } = s
+  const head = headline(d)
+  // With a chart the first score bursts out of the artwork, without one it is the issue number.
+  const burst = d.rank ? d.ratings[0] : undefined
+  const rest = d.rank ? { ...d, ratings: d.ratings.slice(1) } : head.rest
+  const big = d.rank ? `#${d.rank.n}` : head.big
+  const max = landscape ? 376 : 692
+  const wraps = metaWraps(rest, 34, max)
+  const art = landscape ? { x: 24, y: 24, w: 720, h: 609 } : { x: 34, y: 270, w: 692, h: wraps ? 752 : 800 }
+  const [cx, cy, cw, ch] = landscape ? [768, 24, 376, 208] : [34, 30, 142, 216]
+  const [lx, ly, lw, lh] = landscape ? [768, 252, 376, wraps ? 272 : 316] : [176, 30, 550, 216]
+  const box = (x: number, y: number, w: number, h: number, fill: string, sw = 7) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${fill}" stroke="${COMIC_INK}" stroke-width="${sw}"/>`
+
+  s.svg(`<rect width="100%" height="100%" fill="#efe2bd"/>`)
+  s.art(art.x, art.y, art.w, art.h, landscape ? "subject" : "top")
+  s.fixedSvg(newsprint(DW, DH, art))
+  s.svg(box(art.x, art.y, art.w, art.h, "none") + box(lx, ly, lw, lh, COMIC_YELLOW) + box(cx, cy, cw, ch, "#fff") +
+    (network ? `<defs>${vShade("t", "#000", 0.6, 0)}</defs><rect x="${art.x + 4}" y="${art.y + 4}" width="${art.w - 8}" height="130" fill="url(#t)"/>` : ""))
+  if (network) s.fit(network.png, art.x + 22, art.y + 22, 170, 50, 0, 0.5, "network")
+  s.fit(logo, lx + 22, ly + 18, lw - 44, lh - 36, 0.5, 0.5, "logo")
+
+  // Issue box: publisher, number, and what the number is.
+  const mid = cx + cw / 2
+  const [ny, nf] = landscape ? [cy + 154, 96] : [cy + 156, 72]
+  s.ink(s.bigFamily(d), big, mid, ny, nf, { a: "middle", max: cw - 18 })
+  // The narrow portrait box takes the publisher on two lines.
+  const publisher = landscape
+    ? text(mid, cy + 38, 26, COMIC_INK, "PICTORIUM COMICS", { a: "middle", w: 700, ls: 2, max: cw - 30 })
+    : text(mid, cy + 34, 23, COMIC_INK, "PICTORIUM", { a: "middle", w: 700, ls: 1, max: cw - 30 }) +
+      text(mid, cy + 60, 23, COMIC_INK, "COMICS", { a: "middle", w: 700, ls: 4, max: cw - 30 })
+  const issue = publisher +
+    `<path d="M${cx + 12} ${cy + (landscape ? 52 : 74)}H${cx + cw - 12}" stroke="${COMIC_INK}" stroke-width="4"/>` +
+    text(mid, ny, nf, COMIC_RED, big, { a: "middle", w: 700, max: cw - 18 }) +
+    rankLabel(s, d, mid - (d.rank?.trend ? 11 : 0), cy + ch - 18, 22, COMIC_INK, "middle", cw - (d.rank?.trend ? 46 : 18)) +
+    (!d.rank && head.score ? `<g transform="translate(${mid - 26} ${cy + ch - (landscape ? 16 : 14)}) scale(${landscape ? 0.55 : 0.72})">${sourceMark({ ...head.score, votes: undefined }, 0, 0, COMIC_INK)}</g>` : "")
+
+  let star16 = ""
+  let score = ""
+  if (burst) {
+    const [bx, by] = [art.x + art.w - 104, art.y + 104]
+    const points = Array.from({ length: 32 }, (_, i) => {
+      const a = (i * Math.PI) / 16
+      const r = i % 2 ? 80 : 108
+      return `${(bx + r * Math.cos(a)).toFixed(1)},${(by + r * Math.sin(a)).toFixed(1)}`
+    })
+    star16 = `<polygon points="${points.join(" ")}" fill="${COMIC_RED}" stroke="${COMIC_INK}" stroke-width="6"/>`
+    const mark = await markOn(burst, false)
+    s.part("separate", bx - 80, by - 80, 160, 160)
+    score = `<g transform="translate(${bx - 21} ${by - 10}) scale(0.72)">${sourceMark({ ...mark, votes: undefined }, 0, 0, "#fff")}</g>` +
+      text(bx, by + 46, 60, COMIC_YELLOW, burst.text, { a: "middle", w: 700, max: 130 }) +
+      (burst.votes ? text(bx, by + 68, 20, "#fff", burst.votes, { a: "middle", max: 100 }) : "")
+  }
+
+  // Strips at the foot of the cover: quality marks on black, award or "new" as the caption on white.
+  let strips = ""
+  let bottom = art.y + art.h - 22
+  if (markCount(s.input) > 0) {
+    strips += `<rect x="${art.x + 24}" y="${bottom - 64}" width="${art.w - 48}" height="64" fill="${COMIC_INK}"/>` + (await logoLine(s, art.x + art.w / 2, bottom - 32, art.w - 80))
+    bottom -= 92
+  }
+  if (d.tag) {
+    // Stuck on slightly askew, like a caption pasted onto the cover.
+    const tilt = `rotate(-2 ${art.x + art.w / 2} ${bottom - 36})`
+    const before = s.preTag.length
+    const words = tagText(s, d.tag, art.x + art.w / 2, bottom - 22, 36, COMIC_INK, { a: "middle", ls: 2, max: art.w - 90 })
+    strips += s.input.pre ? words : `<g transform="${tilt}">${box(art.x + 24, bottom - 72, art.w - 48, 72, "#fff", 6)}${words}</g>`
+    // The "filo" style is a rule across the whole poster: it stays level.
+    if (s.input.pre && s.input.pre.style !== "filo") s.preTag = `${s.preTag.slice(0, before)}<g transform="${tilt}">${s.preTag.slice(before)}</g>`
+  }
+
+  const foot = landscape
+    ? metaLine(s, rest, cx + cw / 2, 614, 34, PAPER_INK, PAPER_SOFT, max, "middle", COMIC_RED)
+    : metaLine(s, rest, DW / 2, 1114, 34, PAPER_INK, PAPER_SOFT, max, "middle", COMIC_RED)
+  s.svg(issue + star16 + score + strips + foot)
+}
+
+const SCENES: Record<SceneInput["layout"], Scene> = { player, museo, trittico, arco, manifesto, "manifesto-light": manifesto, pellicola, francobollo, strappo, vinile, albo, halloween, christmas }
 
 /** Renders the finished scene as opaque RGB pixels at canvas size. */
 export async function renderSceneLayout(input: SceneInput): Promise<RawImage & { readonly parts: Partial<Record<BadgeGeometryFamily, BadgeGeometryBox>> }> {
   const stage = input.landscape ? new Stage(input, 1168, 657) : new Stage(input, 760, 1140)
-  const paper = input.layout === "museo" || input.layout === "francobollo" || input.layout === "strappo" || input.layout === "christmas"
+  const paper = input.layout === "albo" || input.layout === "museo" || input.layout === "francobollo" || input.layout === "strappo" || input.layout === "christmas"
   const [data, palette, logo] = await Promise.all([
     sceneData(input, paper),
     scenePalette(input.artwork, input.accent),

@@ -1425,10 +1425,14 @@ Opt-in grafico (`standard` = resa storica, default; `fresh` = numerale classific
   ammesse in `layoutOthers`. Scope storico `freshScope=all`: `layout` su ogni titolo.
   Regola unica client/server: `effectivePosterLayout` in `src/lib/poster-layout-resolve.ts`.
 - Valori comuni ai due parametri: `standard`, `fresh`, `player`, `museo`, `trittico`,
-  `arco`, `manifesto`, `manifesto-light`, `pellicola`, `francobollo`, `strappo`, `vinile`. Catena: query > mapping > default del formato > `standard`.
+  `arco`, `manifesto`, `manifesto-light`, `pellicola`, `francobollo`, `strappo`, `vinile`, `albo`. Catena: query > mapping > default del formato > `standard`.
 - `museo` disegna la "Prima pagina" di giornale: ha tenuto l'id del layout Museo della 2.0.7
   che ha sostituito, così impostazioni salvate e URL installati passano da soli. Non rinominarlo.
-- Le nove "scene" (`src/lib/scene-layout.ts`, adattatore `poster-scene-compose.ts`)
+- `albo` è la copertina di un fumetto: a sinistra in alto "PICTORIUM COMICS" con `#N` come
+  numero dell'albo (senza classifica: primo voto o anno), il primo voto esplode sull'immagine,
+  premio/novità fanno da didascalia e i loghi qualità da fascia in fondo all'immagine. Il logo
+  titolo sta su giallo (`inkForPaper`); l'accento manuale non cambia i colori.
+- Le dieci "scene" (`src/lib/scene-layout.ts`, adattatore `poster-scene-compose.ts`)
   sono composizioni fisse: valgono solo gli interruttori di contenuto (genere, anno,
   voti, qualità, età, network, logo, badge superiore) e l'accento manuale. Stili,
   posizioni, scale, cornici e sfumature sono ignorati e la UI lo dichiara.
@@ -1437,7 +1441,7 @@ Opt-in grafico (`standard` = resa storica, default; `fresh` = numerale classific
   In Arco e Manifesto il numero grande è bianco; il colore del poster resta su anno e cornici (Manifesto: solo sulla fascia).
 - Tutte le scene disegnano risoluzione, tutti i formati selezionati ed età come loghi affiancati
   (`SceneInput.logos`): nell'angolo in alto a destra dell'immagine, in Arco su una riga in fondo alla finestra, in Vinile su una riga sotto il logo.
-- Prima pagina, Francobollo e Strappo mettono il logo titolo su carta chiara: `inkForPaper` scurisce le forme
+- Prima pagina, Francobollo, Strappo e Albo mettono il logo titolo su carta chiara: `inkForPaper` scurisce le forme
   chiare neutre a contatto col fondo trasparente, poi i colori chiari (oro, giallo) se nell'insieme il loro bordo
   è più sul fondo che su un contorno: decide il logo intero, così una parola non ha mai due inchiostri.
   Restano com'erano i colori scuri o saturi e le lettere dentro un riquadro.
