@@ -1,6 +1,6 @@
 "use client"
 
-import type { ReactNode } from "react"
+import { useEffect, useState, type ReactNode } from "react"
 import { TILE, TILE_FACE, tileRing, tileText } from "@/components/settings/StyleGallery"
 import { useAuthenticatedPreviewUrl } from "@/lib/useAuthenticatedPreview"
 import type { VisualPresetShape } from "@/lib/visual-presets"
@@ -10,6 +10,10 @@ import type { VisualPresetShape } from "@/lib/visual-presets"
  * needs them (a plain `<img>` cannot send headers, so shared instances
  * downgraded the request and the demo badges disappeared). One hook per
  * rendered card: it cannot run inside the presets map.
+ *
+ * Il fetch autenticato parte solo quando la card si avvicina alla finestra:
+ * `loading="lazy"` non basta, perché il poster viene chiesto prima che l'<img>
+ * esista.
  */
 export function PresetThumbnail({ url, className = "h-full w-full object-contain", glowClassName }: {
   url: string
@@ -17,8 +21,20 @@ export function PresetThumbnail({ url, className = "h-full w-full object-contain
   /** When set, a second copy of the same image is drawn behind it (ambient glow). */
   glowClassName?: string
 }) {
-  const src = useAuthenticatedPreviewUrl(url)
-  if (!src) return null
+  const [frame, setFrame] = useState<HTMLSpanElement | null>(null)
+  const [seen, setSeen] = useState(() => typeof IntersectionObserver === "undefined")
+  useEffect(() => {
+    if (seen || !frame) return
+    const io = new IntersectionObserver((entries) => {
+      if (!entries.some((e) => e.isIntersecting)) return
+      setSeen(true)
+      io.disconnect()
+    }, { rootMargin: "200px" })
+    io.observe(frame)
+    return () => io.disconnect()
+  }, [seen, frame])
+  const src = useAuthenticatedPreviewUrl(seen ? url : null)
+  if (!src) return <span ref={setFrame} className="block h-full w-full" />
   const image = (classes: string) => (
     /* eslint-disable-next-line @next/next/no-img-element */
     <img src={src} alt="" aria-hidden="true" loading="lazy" onError={(e) => e.currentTarget.classList.add("opacity-0")} className={classes} />

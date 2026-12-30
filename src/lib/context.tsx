@@ -166,7 +166,7 @@ export function usePictorium(): PictoriumCtx {
   const {
     tmdbKey, instanceHasTmdbKey, instanceHasMdblistKey, instanceHasOmdbKey, currentUserId, serverKeyStatus, serverHasTmdbKey,
     mdblistApiKey, setMdblistApiKey, tvdbApiKey, setTvdbApiKey, tmdbKeyInput, setTmdbKeyInput, showKey,
-    setShowKey, setTmdbKeyState, setInstanceHasTmdbKey, setInstanceHasMdblistKey, setInstanceHasOmdbKey,
+    setShowKey, keyStateReady, setInstanceKeysLoaded, setTmdbKeyState, setInstanceHasTmdbKey, setInstanceHasMdblistKey, setInstanceHasOmdbKey,
   } = useApiKeyState()
   const [theme, setTheme] = useState<"dark" | "light">("dark")
   // Lettura differita in useEffect per evitare hydration mismatch client/server
@@ -596,7 +596,7 @@ export function usePictorium(): PictoriumCtx {
 
   const {
     setTmdbKey, setMdblistApiKeyFn, setTvdbApiKeyFn, refreshInstanceKeyPresence,
-  } = useApiKeyActions({ safeGetItem, setTheme, setTmdbKeyState, setTmdbKeyInput, setMdblistApiKey, setTvdbApiKey, setInstanceHasTmdbKey, setInstanceHasMdblistKey, setInstanceHasOmdbKey })
+  } = useApiKeyActions({ safeGetItem, setTheme, setTmdbKeyState, setTmdbKeyInput, setMdblistApiKey, setTvdbApiKey, setInstanceHasTmdbKey, setInstanceHasMdblistKey, setInstanceHasOmdbKey, setInstanceKeysLoaded })
 
   useEffect(() => {
     safeSetItem("pictorium_theme", theme)
@@ -923,6 +923,7 @@ export function usePictorium(): PictoriumCtx {
     tmdbKeyInput, setTmdbKeyInput,
     showKey, setShowKey, setTmdbKey,
     serverHasTmdbKey,
+    keyStateReady,
     instanceHasTmdbKey,
     instanceHasMdblistKey,
     instanceHasOmdbKey,
@@ -974,6 +975,7 @@ export function usePictorium(): PictoriumCtx {
     langOpen, settingsOpen, showLangPicker,
     tmdbKeyInput, showKey, copied, mdblistApiKey, tvdbApiKey,
     serverHasTmdbKey,
+    keyStateReady,
     instanceHasTmdbKey,
     instanceHasMdblistKey,
     instanceHasOmdbKey,

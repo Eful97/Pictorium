@@ -43,43 +43,15 @@ function initialMarkup(url: string, apiKey: string | null): string {
 }
 
 describe("useSecurePosterUrl initial state / SSR markup", () => {
-  it("relative URL + apiKey: no dummy host, no api_key in the initial markup", () => {
-    const html = initialMarkup(RELATIVE_WITH_KEY, "USERKEY")
-    expect(html).not.toContain("local.invalid")
+  it.each([
+    ["relative", RELATIVE_WITH_KEY],
+    ["absolute", ABSOLUTE_WITH_KEY],
+    ["protocol-relative", PROTOCOL_RELATIVE_WITH_KEY],
+    ["path-relative", PATH_RELATIVE_WITH_KEY],
+  ])("%s URL + apiKey: no src before the authenticated fetch", (_name, url) => {
+    const html = initialMarkup(url, "USERKEY")
+    expect(html).not.toContain("src=")
     expect(html).not.toContain("SECRET123")
-    expect(html).not.toContain("api_key")
-    // Meaningful relative semantics preserved: same path, still relative.
-    expect(html).toContain('src="/api/poster/movie/278?')
-    expect(html).toContain("genreName=Dramma")
-  })
-
-  it("absolute URL + apiKey: key stripped, external host preserved", () => {
-    const html = initialMarkup(ABSOLUTE_WITH_KEY, "USERKEY")
-    expect(html).not.toContain("SECRET123")
-    expect(html).not.toContain("api_key")
-    expect(html).toContain('src="https://cdn.example.com/poster.jpg?x=1"')
-  })
-
-  it("protocol-relative URL + apiKey: authority retained, key stripped, no dummy host", () => {
-    const html = initialMarkup(PROTOCOL_RELATIVE_WITH_KEY, "USERKEY")
-    expect(html).not.toContain("local.invalid")
-    expect(html).not.toContain("SECRET123")
-    expect(html).not.toContain("api_key")
-    // Same CDN the effect fetches (it resolves `//host/...` against the page
-    // origin): dropping the authority would point the first paint at a local
-    // path that never serves the image.
-    expect(html).toContain('src="//cdn.example.com/poster.jpg?x=1"')
-  })
-
-  it("path-relative URL + apiKey: no dummy host, no api_key leak (best-effort form)", () => {
-    // Outside the supported absolute/root-relative contract: only the security
-    // properties are pinned (no dummy host, no key), not the exact shape —
-    // the effect resolves such inputs against `window.location.origin`.
-    const html = initialMarkup(PATH_RELATIVE_WITH_KEY, "USERKEY")
-    expect(html).not.toContain("local.invalid")
-    expect(html).not.toContain("SECRET123")
-    expect(html).not.toContain("api_key")
-    expect(html).toContain("genreName=Dramma")
   })
 
   it("relative URL without apiKey: returned untouched", () => {

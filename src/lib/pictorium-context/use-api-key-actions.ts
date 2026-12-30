@@ -8,7 +8,7 @@ import { writePersonalDeviceKey } from "../device-keys"
  * API key actions: user edits (stamped as personal device keys), the one-time
  * init from storage and /api/defaults, and the instance key presence refresh.
  */
-export function useApiKeyActions({ safeGetItem, setTheme, setTmdbKeyState, setTmdbKeyInput, setMdblistApiKey, setTvdbApiKey, setInstanceHasTmdbKey, setInstanceHasMdblistKey, setInstanceHasOmdbKey }: {
+export function useApiKeyActions({ safeGetItem, setTheme, setTmdbKeyState, setTmdbKeyInput, setMdblistApiKey, setTvdbApiKey, setInstanceHasTmdbKey, setInstanceHasMdblistKey, setInstanceHasOmdbKey, setInstanceKeysLoaded }: {
   safeGetItem: (key: string) => string | null
   setTheme: (theme: "dark" | "light") => void
   setTmdbKeyState: (v: string) => void
@@ -16,6 +16,7 @@ export function useApiKeyActions({ safeGetItem, setTheme, setTmdbKeyState, setTm
   setMdblistApiKey: (v: string) => void
   setTvdbApiKey: (v: string) => void
   setInstanceHasTmdbKey: (v: boolean) => void
+  setInstanceKeysLoaded: (v: boolean) => void
   setInstanceHasMdblistKey: (v: boolean) => void
   setInstanceHasOmdbKey: (v: boolean) => void
 }) {
@@ -77,7 +78,8 @@ export function useApiKeyActions({ safeGetItem, setTheme, setTmdbKeyState, setTm
       .catch(() => {
         /* ignore network errors on init */
       })
-  }, [safeGetItem, setInstanceHasMdblistKey, setInstanceHasOmdbKey, setInstanceHasTmdbKey, setMdblistApiKey, setTheme, setTmdbKeyInput, setTmdbKeyState, setTvdbApiKey])
+      .finally(() => setInstanceKeysLoaded(true))
+  }, [safeGetItem, setInstanceHasMdblistKey, setInstanceHasOmdbKey, setInstanceHasTmdbKey, setInstanceKeysLoaded, setMdblistApiKey, setTheme, setTmdbKeyInput, setTmdbKeyState, setTvdbApiKey])
 
   // Presence refresh after an instance-keys save (Settings → Data): the same
   // /api/defaults signal the init load reads, so env + encrypted store stay

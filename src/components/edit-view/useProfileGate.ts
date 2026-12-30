@@ -12,6 +12,7 @@ export function useProfileGate() {
   // (Cataloghi, I Miei Poster) non deve sbloccare l'editor da sola.
   const [pathUuid, setPathUuid] = useState<string | null>(null)
   const [multiUserOn, setMultiUserOn] = useState(false)
+  const [gateKnown, setGateKnown] = useState(false)
   useEffect(() => {
     // Risincronizza a ogni unlock/popstate: back/forward e SPA che riusano
     // l'albero lascerebbero il gate su un path vecchio (bloccato per sempre
@@ -22,6 +23,7 @@ export function useProfileGate() {
     isMultiUserServer()
       .then((v) => { if (live) setMultiUserOn(v) })
       .catch(() => { if (live) setMultiUserOn(false) })
+      .finally(() => { if (live) setGateKnown(true) })
     window.addEventListener(USER_UNLOCK_EVENT, syncPath)
     window.addEventListener("popstate", syncPath)
     return () => {
@@ -31,5 +33,5 @@ export function useProfileGate() {
     }
   }, [])
   const profileGate = multiUserOn && !pathUuid
-  return { profileGate, multiUserOn }
+  return { profileGate, multiUserOn, gateKnown }
 }

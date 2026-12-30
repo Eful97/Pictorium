@@ -16,26 +16,26 @@ const mockSelected: SearchResult = {
 }
 
 describe("EditView", () => {
-  it("shows search bar when no item selected", () => {
+  it("shows search bar when no item selected", async () => {
     renderWithCtx(<EditView />)
-    expect(screen.getByPlaceholderText("ui.searchPlaceholderLarge")).toBeInTheDocument()
+    expect(await screen.findByPlaceholderText("ui.searchPlaceholderLarge")).toBeInTheDocument()
   })
 
-  it("shows no key message when no tmdbKey", () => {
+  it("shows no key message when no tmdbKey", async () => {
     renderWithCtx(<EditView />, { tmdbKey: "" })
-    expect(screen.getByText("ui.noKey")).toBeInTheDocument()
+    expect(await screen.findByText("ui.noKey")).toBeInTheDocument()
   })
 
-  it("shows home instead of welcome when the server has an instance key", () => {
+  it("shows home instead of welcome when the server has an instance key", async () => {
     renderWithCtx(<EditView />, { tmdbKey: "", serverHasTmdbKey: true })
+    const title = await screen.findByRole("heading", { level: 1 })
     expect(screen.queryByText("ui.noKey")).not.toBeInTheDocument()
-    const title = screen.getByRole("heading", { level: 1 })
     expect(title.textContent).toContain("ui.heroTitleLead")
   })
 
-  it("shows trending when no item selected and has tmdbKey", () => {
+  it("shows trending when no item selected and has tmdbKey", async () => {
     renderWithCtx(<EditView />)
-    const title = screen.getByRole("heading", { level: 1 })
+    const title = await screen.findByRole("heading", { level: 1 })
     expect(title.textContent).toContain("ui.heroTitleLead")
   })
 
@@ -44,9 +44,9 @@ describe("EditView", () => {
     expect(screen.getAllByText("Fight Club")[0]).toBeInTheDocument()
   })
 
-  it("shows home hero when no item selected and has tmdbKey", () => {
+  it("shows home hero when no item selected and has tmdbKey", async () => {
     renderWithCtx(<EditView />, { trending: [] })
-    const title = screen.getByRole("heading", { level: 1 })
+    const title = await screen.findByRole("heading", { level: 1 })
     expect(title.textContent).toContain("ui.heroTitleLead")
   })
 

@@ -109,6 +109,15 @@ const nextConfig: NextConfig = {
         ],
       },
       {
+        // Grafica statica di public/: di default `max-age=0`, cioè una richiesta
+        // di rivalidazione per ogni immagine a ogni visita. I nomi non hanno
+        // hash, quindi un giorno di freschezza e non `immutable`.
+        source: "/:dir(poster-wall|bg|rating|awards|quality-badges|networks|attribution)/:file*",
+        headers: [
+          { key: "Cache-Control", value: "public, max-age=86400, stale-while-revalidate=604800" },
+        ],
+      },
+      {
         source: "/manifest.json",
         headers: [
           { key: "Access-Control-Allow-Origin", value: "*" },

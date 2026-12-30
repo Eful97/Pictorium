@@ -52,6 +52,9 @@ export const CHANGELOG: ChangelogRelease[] = [
       { type: "feature", text: "The cache status now reports MDBList requests, cache hits and reused lookups" },
       { type: "fix", text: "Queued MDBList lookups are not sent once the quota has run out" },
       { type: "perf", text: "Preset and Community thumbnails come back faster when you reopen the gallery" },
+      { type: "fix", text: "The home page no longer jumps while it loads" },
+      { type: "perf", text: "Season orders and plots open much faster with large libraries" },
+      { type: "perf", text: "Preset and Community thumbnails are generated only when they come into view, and repeat visits download less" },
     ],
   },
   {

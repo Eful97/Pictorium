@@ -16,6 +16,10 @@ export function useApiKeyState() {
   // da quella del namespace: l'effettivo è l'OR dei due (vedi sotto) così la
   // rimozione della chiave profilo riazzera il flag invece di restare latchato.
   const [instanceHasTmdbKey, setInstanceHasTmdbKey] = useState(false)
+  // Finché le sonde di presenza chiave non hanno risposto non si sa se la home
+  // sia quella piena o il benvenuto: mostrarne una e poi l'altra fa saltare il layout.
+  const [instanceKeysLoaded, setInstanceKeysLoaded] = useState(false)
+  const [userKeysLoaded, setUserKeysLoaded] = useState(false)
   // Presenza MDBList lato istanza (store d'istanza o env): serve solo a
   // omettere `mdblist_key` dal template, MAI a mettere valori nel client.
   const [instanceHasMdblistKey, setInstanceHasMdblistKey] = useState(false)
@@ -49,7 +53,10 @@ export function useApiKeyState() {
       // Secret oppure password (di memoria): senza credenziale niente status.
       const headers = userAuthHeaders(currentUserId)
       if (Object.keys(headers).length === 0) {
-        if (!cancelled) setServerKeyStatus(null)
+        if (!cancelled) {
+          setServerKeyStatus(null)
+          setUserKeysLoaded(true)
+        }
         return
       }
       // Retry anti secret-stantio: un secret marcio in storage oscurerebbe la
@@ -63,6 +70,7 @@ export function useApiKeyState() {
           setServerKeyStatus({ tmdb: d.tmdb === true, mdblist: d.mdblist === true, tvdb: d.tvdb === true, omdb: d.omdb === true })
         })
         .catch(() => null)
+        .finally(() => { if (!cancelled) setUserKeysLoaded(true) })
     }
     load()
     window.addEventListener(USER_UNLOCK_EVENT, load)
@@ -76,6 +84,7 @@ export function useApiKeyState() {
   // nel browser (il server la risolve da `?u=`). Derivato (non latchato) così
   // rimozione chiave / forget dello spazio spengono davvero i gate.
   const serverHasTmdbKey = instanceHasTmdbKey || serverKeyStatus?.tmdb === true
+  const keyStateReady = instanceKeysLoaded && (!currentUserId || userKeysLoaded)
   const [mdblistApiKey, setMdblistApiKey] = useState("")
   const [tvdbApiKey, setTvdbApiKey] = useState("")
   const [tmdbKeyInput, setTmdbKeyInput] = useState("")
@@ -83,6 +92,6 @@ export function useApiKeyState() {
   return {
     tmdbKey, instanceHasTmdbKey, instanceHasMdblistKey, instanceHasOmdbKey, currentUserId, serverKeyStatus, serverHasTmdbKey,
     mdblistApiKey, setMdblistApiKey, tvdbApiKey, setTvdbApiKey, tmdbKeyInput, setTmdbKeyInput, showKey,
-    setShowKey, setTmdbKeyState, setInstanceHasTmdbKey, setInstanceHasMdblistKey, setInstanceHasOmdbKey,
+    setShowKey, keyStateReady, setInstanceKeysLoaded, setTmdbKeyState, setInstanceHasTmdbKey, setInstanceHasMdblistKey, setInstanceHasOmdbKey,
   }
 }
