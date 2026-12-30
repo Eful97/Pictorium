@@ -10,6 +10,8 @@ import { Toggle } from "@/components/Toggle"
 import { useT } from "@/lib/contexts/TranslationContext"
 import { rowCovers } from "@/components/catalogs/catalog-data"
 import { posterUrl } from "@/lib/utils"
+import { genericJwServiceKey } from "@/lib/streaming-catalogs"
+import { PROVIDER_GLASS_BRAND_PALETTE } from "@/lib/provider-brand-palette"
 
 const ICON_BUTTON = "flex h-11 w-9 shrink-0 items-center justify-center rounded-lg text-muted hover:text-foreground hover:bg-surface2 transition focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-orange disabled:opacity-25 disabled:hover:bg-transparent"
 const BAR_BUTTON = "flex min-h-9 items-center gap-1.5 rounded-xl border border-border bg-surface2 px-3 text-xs font-semibold text-foreground transition active:scale-95 disabled:opacity-40"
@@ -27,13 +29,28 @@ interface ReorderListProps {
   initialDrag?: string | null
 }
 
-/** La stessa luce della riga normale; senza una locandina già vista, niente. */
-function RowGlow({ rowKey }: { rowKey: string }) {
-  const cover = rowCovers.get(rowKey)
-  if (!cover) return null
+/** Servizi fuori dalla palette dei poster. */
+const EXTRA_COLORS: Record<string, string> = { rai: "#1B6CF2", discovery: "#2DB5A5", "discovery-plus": "#2DB5A5", infinity: "#E6007E" }
+
+function platformColor(item: CatalogEntryItem): string | undefined {
+  const service = item.streamingService ?? /^(?:pictorium|posterium)-([a-z]+)-/.exec(item.id)?.[1]
+  if (!service) return undefined
+  const key = genericJwServiceKey(service)
+  if (!key) return EXTRA_COLORS[service]
+  return PROVIDER_GLASS_BRAND_PALETTE[key === "now" ? "sky" : key]
+}
+
+/** Colore della piattaforma; le altre righe usano la locandina già vista, se c'è. */
+function RowGlow({ row }: { row: CatalogRowGroup }) {
+  const color = platformColor(row.items[0])
+  const cover = rowCovers.get(row.key)
+  if (!color && !cover) return null
   return (
     <span aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10 overflow-hidden rounded-[inherit]">
-      <span className="catalog-row__glow reorder-glow" style={{ backgroundImage: `url(${posterUrl(cover, "w185")})` }} />
+      <span
+        className="catalog-row__glow reorder-glow"
+        style={color ? { backgroundColor: color } : { backgroundImage: `url(${posterUrl(cover!, "w185")})` }}
+      />
     </span>
   )
 }
@@ -227,7 +244,7 @@ export function ReorderList({ rows, inventory, onOrder, onRemove, onToggle, init
               onClick={(e) => { if (!(e.target as HTMLElement).closest("button, input, a, label")) toggleOne(row.key) }}
               className={`cursor-pointer relative isolate flex items-center gap-1 rounded-xl border bg-surface px-1.5 sm:gap-2 sm:px-2 ${selected.has(row.key) ? "border-accent-orange" : "border-border"} ${moving ? "z-10 scale-[1.02] border-accent-orange shadow-xl shadow-black/40" : ""}`}
             >
-              <RowGlow rowKey={row.key} />
+              <RowGlow row={row} />
                 <button
                   type="button"
                   aria-label={`${t("ui.dragOne")}: ${row.name}`}
