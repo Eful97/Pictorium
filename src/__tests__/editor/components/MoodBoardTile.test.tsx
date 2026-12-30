@@ -142,3 +142,14 @@ describe("MoodBoardTile customPosterUrl", () => {
     await waitFor(() => expect(img.getAttribute("src")).toBe(CUSTOM_NEXT))
   })
 })
+
+describe("MoodBoardTile menu", () => {
+  it("has a single entry opening the quick view", () => {
+    const view = renderTile(baseMapping())
+    fireEvent.click(view.container.querySelector('[aria-haspopup="menu"]')!)
+    const entries = screen.getAllByRole("menuitem").filter((el) => /ui\.(quickView|collections)/.test(el.textContent ?? ""))
+    expect(entries).toHaveLength(1)
+    fireEvent.click(entries[0]!)
+    expect(handlers.quickView).toHaveBeenCalledTimes(1)
+  })
+})

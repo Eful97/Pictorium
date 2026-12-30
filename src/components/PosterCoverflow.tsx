@@ -12,13 +12,20 @@ const WINDOW = 6
 
 interface Props {
   items: Mapping[]
+  /** Identifies sort + filters: a new value sends the flow back to the first item. */
+  listKey: string
   onOpen: (m: Mapping) => void
   t: (key: string, params?: Record<string, string | number>) => string
 }
 
-export function PosterCoverflow({ items, onOpen, t }: Props) {
-  // null = non ancora sfogliato: si parte dal centro, con poster su entrambi i lati.
-  const [active, setActive] = useState<number | null>(null)
+export function PosterCoverflow({ items, listKey, onOpen, t }: Props) {
+  // Si parte dal primo della lista (con "Recenti" è l'ultimo salvato).
+  const [active, setActive] = useState(0)
+  const [prevListKey, setPrevListKey] = useState(listKey)
+  if (prevListKey !== listKey) {
+    setPrevListKey(listKey)
+    setActive(0)
+  }
   const [width, setWidth] = useState(1000)
   const stageRef = useRef<HTMLDivElement>(null)
   // Trascinamento live (mouse e touch): le card seguono il dito, poi si
@@ -27,7 +34,7 @@ export function PosterCoverflow({ items, onOpen, t }: Props) {
   const [dragDx, setDragDx] = useState(0)
   const n = items.length
   const hasItems = n > 0
-  const cur = Math.min(active ?? Math.floor((n - 1) / 2), Math.max(0, n - 1))
+  const cur = Math.min(active, Math.max(0, n - 1))
   const go = (i: number) => setActive(Math.max(0, Math.min(n - 1, i)))
 
   useEffect(() => {

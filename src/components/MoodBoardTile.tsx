@@ -158,7 +158,7 @@ export const MoodBoardTile = React.memo(function MoodBoardTile({
     <div
       data-poster-tile
       // Stagger solo alle prime tile; tile-cv salta paint/layout fuori schermo.
-      className={`group relative ${idx < 12 ? "animate-stagger-in tile-cv" : "tile-cv"}`}
+      className={`group relative [container-type:inline-size] ${idx < 12 ? "animate-stagger-in tile-cv" : "tile-cv"}`}
       style={idx < 12 ? { animationDelay: `${Math.min(idx * 30, 300)}ms` } : undefined}
     >
       <div
@@ -252,12 +252,9 @@ export const MoodBoardTile = React.memo(function MoodBoardTile({
             <MoreHorizontal className="w-4 h-4" />
           </button>
           {menuOpen && (
-            <div ref={exitRef} role="menu" className="absolute right-0 top-full mt-1.5 w-48 rounded-xl p-1 bg-zinc-900/95 backdrop-blur-xl border border-white/10 shadow-xl shadow-black/60 animate-fade-scale-in origin-top-right">
+            <div ref={exitRef} role="menu" className="absolute right-0 top-full mt-1.5 w-max min-w-[min(12rem,calc(100cqw-1rem))] max-w-[calc(100cqw-1rem)] [&_svg]:shrink-0 rounded-xl p-1 bg-zinc-900/95 backdrop-blur-xl border border-white/10 shadow-xl shadow-black/60 animate-fade-scale-in origin-top-right">
               <button type="button" role="menuitem" className={itemCls} onClick={menuAction(() => handlers.quickView(m, cardRef.current))}>
-                <Maximize2 className="w-3.5 h-3.5 text-zinc-400" />{t("ui.quickView")}
-              </button>
-              <button type="button" role="menuitem" className={itemCls} onClick={menuAction(() => handlers.quickView(m, cardRef.current))}>
-                <Folder className="w-3.5 h-3.5 text-zinc-400" />{t("ui.collections")}
+                <Maximize2 className="w-3.5 h-3.5 text-zinc-400" />{t("ui.quickView")} · {t("ui.collections")}
                 {collectionCount > 0 && <span className="ml-auto text-[10px] tabular-nums text-zinc-400">{collectionCount}</span>}
               </button>
               {!isDual && <button type="button" role="menuitem" className={itemCls} onClick={menuAction(() => handlers.toggleShape(m))}>

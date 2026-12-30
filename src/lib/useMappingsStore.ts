@@ -108,10 +108,10 @@ export function useMappingsStore() {
     return () => window.removeEventListener(USER_UNLOCK_EVENT, onUnlock)
   }, [loadMappings])
 
-  const removeMapping = useCallback(async (m: Mapping) => {
+  const removeMapping = useCallback(async (m: Mapping, opts?: { silent?: boolean }) => {
     await http(`/api/mappings/${m.mediaType}:${m.tmdbId}`, { method: "DELETE" })
     setMappings((prev) => prev.filter((x) => !(x.tmdbId === m.tmdbId && x.mediaType === m.mediaType)))
-    import("sonner").then(({ toast }) => toast(t("ui.mappingRemoved")))
+    if (!opts?.silent) import("sonner").then(({ toast }) => toast(t("ui.mappingRemoved")))
   }, [])
 
   const exportData = useCallback(async (opts?: BackupExportOptions) => {

@@ -94,8 +94,9 @@ export function MyPostersView() {
       await loadMappings()
     } catch (e) {
       console.error("[pictorium] Toggle shape failed:", e)
+      import("sonner").then(({ toast }) => toast.error(t("ui.saveError")))
     }
-  }, [loadMappings])
+  }, [loadMappings, t])
 
   // Cleanup dei timer di chiusura dropdown su unmount: evita setState su
   // componente smontato (warning React) e timer pendenti dopo la navigazione.
@@ -124,26 +125,12 @@ export function MyPostersView() {
   // singola HTTP non-2xx farebbe fallire tutto senza feedback e lascerebbe i
   // restanti non eliminati (alcuni già rimossi lato server, altri no).
   const removeMany = useCallback(async (items: Mapping[]) => {
-    const results = await Promise.allSettled(items.map((m) => removeMapping(m)))
-    return results.filter((r) => r.status === "rejected").length
-  }, [removeMapping])
-
-  const deleteSelected = async () => {
-    const toDelete = mappings.filter((m) => selected.has(`${m.mediaType}:${m.tmdbId}`))
-    if (toDelete.length === 0) return
-    setDeleting(true)
-    try {
-      const failed = await removeMany(toDelete)
-      if (failed > 0) {
-        import("sonner").then(({ toast }) => toast.error(t("ui.deleteFailed", { count: failed })))
-      } else {
-        setSelected(new Set())
-        setSelectMode(false)
-      }
-    } finally {
-      setDeleting(false)
-    }
-  }
+    const results = await Promise.allSettled(items.map((m) => removeMapping(m, { silent: true })))
+    const failed = results.filter((r) => r.status === "rejected").length
+    // One toast for the whole batch instead of one per poster.
+    if (failed < items.length) import("sonner").then(({ toast }) => toast(t("ui.mappingRemoved")))
+    return failed
+  }, [removeMapping, t])
 
   const deleteAll = async () => {
     setDeleting(true)
@@ -156,98 +143,6 @@ export function MyPostersView() {
       }
     } finally {
       setDeleting(false)
-    }
-  }
-
-  const bulkSetOrdering = async (groupId: string | null) => {
-    const toUpdate = mappings.filter((m) => selected.has(`${m.mediaType}:${m.tmdbId}`) && m.mediaType === "tv")
-    if (toUpdate.length === 0) {
-      import("sonner").then(({ toast }) => toast.error(t("ui.bulkNeedTv")))
-      return
-    }
-    if (groupId === "tvdb" && !hasTvdbKey) {
-      import("sonner").then(({ toast }) => toast.error(t("ui.epKeyMissingToast")))
-      return
-    }
-    setBulkSaving(true)
-    try {
-      const results = await Promise.allSettled(
-        toUpdate.map((m) =>
-          http(`/api/mappings/${m.mediaType}:${m.tmdbId}`, {
-            method: "PUT",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ ...m, episodeGroupId: groupId }),
-          })
-        )
-      )
-      const failed = results.filter((r) => r.status === "rejected").length
-      if (failed > 0) {
-        import("sonner").then(({ toast }) => toast.error(`Errore su ${failed} poster`))
-      } else {
-        import("sonner").then(({ toast }) => toast.success(`Ordinamento aggiornato per ${toUpdate.length} serie`))
-        setSelected(new Set())
-        setSelectMode(false)
-        await loadMappings()
-      }
-    } finally {
-      setBulkSaving(false)
-    }
-  }
-
-  // "Salva solo poster" in blocco: ricostruisce il payload cover-only dal
-  // mapping salvato (stesso builder del singolo) → stile personalizzato
-  // azzerato, il titolo segue i default globali.
-  const bulkSaveCoverOnly = async () => {
-    const items = mappings.filter((m) => selected.has(`${m.mediaType}:${m.tmdbId}`))
-    if (items.length === 0) return
-    setBulkSaving(true)
-    try {
-      const results = await Promise.allSettled(
-        items.map(async (m) => {
-          const img = (file: string | null | undefined, iso: string | null = null) =>
-            file ? { file_path: file, iso_639_1: iso, vote_average: 0, width: 0, height: 0 } : null
-          const body = buildCoverOnlyPayload({
-            selected: toSearchResult({ id: m.tmdbId, media_type: m.mediaType, title: m.title, poster_path: m.originalPosterPath ?? m.posterPath }),
-            previewPoster: img(m.customPosterUrl || m.posterPath, m.language ?? null),
-            selectedBackdrop: img(m.customBackdropUrl || m.backdropPath),
-            selectedLogo: img(m.logoPath),
-            logoDisabled: m.logoDisabled === true,
-            logoText: m.logoText ?? undefined,
-            logoFont: m.logoFont ?? null,
-            prevMapping: m,
-            metaInfo: {
-              genres: m.genreName ? [{ id: 0, name: m.genreName }] : undefined,
-              voteAverage: m.voteAverage ?? undefined,
-              type: m.tvType,
-              status: m.tvStatus,
-              release_date: m.releaseDate,
-              first_air_date: m.firstAirDate,
-              imdb_id: m.imdbId,
-              wikidata_id: m.wikidataId,
-            },
-            lang,
-            episodeGroupId: m.episodeGroupId,
-            posterShape: m.posterShape ?? "poster",
-          })
-          if (!body) throw new Error("no cover")
-          await http("/api/mappings", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify(body),
-          })
-        })
-      )
-      const failed = results.filter((r) => r.status === "rejected").length
-      const { toast } = await import("sonner")
-      if (failed > 0) toast.error(t("ui.saveError"))
-      else {
-        toast.success(t("ui.saveSuccess"))
-        setSelected(new Set())
-        setSelectMode(false)
-      }
-      await loadMappings()
-    } finally {
-      setBulkSaving(false)
     }
   }
 
@@ -305,7 +200,10 @@ export function MyPostersView() {
 
   // "Seleziona tutti" agisce su ciò che il filtro mostra (sezione corrente).
   const filteredKeys = useMemo(() => filtered.map((m) => `${m.mediaType}:${m.tmdbId}`), [filtered])
-  const selectedVisibleCount = filteredKeys.filter((k) => selected.has(k)).length
+  // Bulk actions only touch what is on screen: keys hidden by the current
+  // filters stay selected and come back when the filter is removed.
+  const selectedVisible = useMemo(() => new Set(filteredKeys.filter((k) => selected.has(k))), [filteredKeys, selected])
+  const selectedVisibleCount = selectedVisible.size
   const allVisibleSelected = filteredKeys.length > 0 && selectedVisibleCount === filteredKeys.length
   const someVisibleSelected = selectedVisibleCount > 0 && !allVisibleSelected
   const toggleSelectAllVisible = useCallback(() => {
@@ -316,6 +214,115 @@ export function MyPostersView() {
       return next
     })
   }, [filteredKeys])
+
+  const deleteSelected = async () => {
+    const toDelete = mappings.filter((m) => selectedVisible.has(`${m.mediaType}:${m.tmdbId}`))
+    if (toDelete.length === 0) return
+    setDeleting(true)
+    try {
+      const failed = await removeMany(toDelete)
+      if (failed > 0) {
+        import("sonner").then(({ toast }) => toast.error(t("ui.deleteFailed", { count: failed })))
+      } else {
+        setSelected(new Set())
+        setSelectMode(false)
+      }
+    } finally {
+      setDeleting(false)
+    }
+  }
+
+  const bulkSetOrdering = async (groupId: string | null) => {
+    const toUpdate = mappings.filter((m) => selectedVisible.has(`${m.mediaType}:${m.tmdbId}`) && m.mediaType === "tv")
+    if (toUpdate.length === 0) {
+      import("sonner").then(({ toast }) => toast.error(t("ui.bulkNeedTv")))
+      return
+    }
+    if (groupId === "tvdb" && !hasTvdbKey) {
+      import("sonner").then(({ toast }) => toast.error(t("ui.epKeyMissingToast")))
+      return
+    }
+    setBulkSaving(true)
+    try {
+      const results = await Promise.allSettled(
+        toUpdate.map((m) =>
+          http(`/api/mappings/${m.mediaType}:${m.tmdbId}`, {
+            method: "PUT",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ ...m, episodeGroupId: groupId }),
+          })
+        )
+      )
+      const failed = results.filter((r) => r.status === "rejected").length
+      if (failed > 0) {
+        import("sonner").then(({ toast }) => toast.error(t("ui.bulkOrderingFailed", { count: failed })))
+      } else {
+        import("sonner").then(({ toast }) => toast.success(t("ui.bulkOrderingUpdated", { count: toUpdate.length })))
+        setSelected(new Set())
+        setSelectMode(false)
+      }
+      await loadMappings()
+    } finally {
+      setBulkSaving(false)
+    }
+  }
+
+  // "Salva solo poster" in blocco: ricostruisce il payload cover-only dal
+  // mapping salvato (stesso builder del singolo) → stile personalizzato
+  // azzerato, il titolo segue i default globali.
+  const bulkSaveCoverOnly = async () => {
+    const items = mappings.filter((m) => selectedVisible.has(`${m.mediaType}:${m.tmdbId}`))
+    if (items.length === 0) return
+    setBulkSaving(true)
+    try {
+      const results = await Promise.allSettled(
+        items.map(async (m) => {
+          const img = (file: string | null | undefined, iso: string | null = null) =>
+            file ? { file_path: file, iso_639_1: iso, vote_average: 0, width: 0, height: 0 } : null
+          const body = buildCoverOnlyPayload({
+            selected: toSearchResult({ id: m.tmdbId, media_type: m.mediaType, title: m.title, poster_path: m.originalPosterPath ?? m.posterPath }),
+            previewPoster: img(m.customPosterUrl || m.posterPath, m.language ?? null),
+            selectedBackdrop: img(m.customBackdropUrl || m.backdropPath),
+            selectedLogo: img(m.logoPath),
+            logoDisabled: m.logoDisabled === true,
+            logoText: m.logoText ?? undefined,
+            logoFont: m.logoFont ?? null,
+            prevMapping: m,
+            metaInfo: {
+              genres: m.genreName ? [{ id: 0, name: m.genreName }] : undefined,
+              voteAverage: m.voteAverage ?? undefined,
+              type: m.tvType,
+              status: m.tvStatus,
+              release_date: m.releaseDate,
+              first_air_date: m.firstAirDate,
+              imdb_id: m.imdbId,
+              wikidata_id: m.wikidataId,
+            },
+            lang,
+            episodeGroupId: m.episodeGroupId,
+            posterShape: m.posterShape ?? "poster",
+          })
+          if (!body) throw new Error("no cover")
+          await http("/api/mappings", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(body),
+          })
+        })
+      )
+      const failed = results.filter((r) => r.status === "rejected").length
+      const { toast } = await import("sonner")
+      if (failed > 0) toast.error(t("ui.saveError"))
+      else {
+        toast.success(t("ui.saveSuccess"))
+        setSelected(new Set())
+        setSelectMode(false)
+      }
+      await loadMappings()
+    } finally {
+      setBulkSaving(false)
+    }
+  }
 
   // Handler tile stabili (un solo oggetto): con memo le tile si ri-renderizzano
   // solo se le loro props cambiano (isSelected/count/confirming), non a ogni
@@ -336,11 +343,14 @@ export function MyPostersView() {
     remove: (m: Mapping) => setConfirmingKey(`${m.mediaType}:${m.tmdbId}`),
     confirmRemove: (m: Mapping) => {
       setConfirmingKey(null)
-      void removeMapping(m)
+      removeMapping(m).catch((e) => {
+        console.error("[pictorium] Remove mapping failed:", e)
+        import("sonner").then(({ toast }) => toast.error(t("ui.deleteFailed", { count: 1 })))
+      })
     },
     cancelRemove: () => setConfirmingKey(null),
     toggleShape: (m: Mapping) => { void toggleMappingShape(m) },
-  }), [toggleSelect, navigateToPoster, removeMapping, toggleMappingShape])
+  }), [toggleSelect, navigateToPoster, removeMapping, toggleMappingShape, t])
   // Conteggi collezioni pre-calcolati una volta: prima un .filter per tile a ogni render.
   const tileCollectionCounts = useMemo(() => {
     const map = new Map<string, number>()
@@ -406,7 +416,7 @@ export function MyPostersView() {
           <ListSearch value={filter} onChange={setFilter} />
 
           {/* Segmented Type Control Chips */}
-          <div className="flex items-center p-1 bg-surface rounded-xl border border-surface2/60 gap-1 overflow-x-auto">
+          <div className="flex items-center p-1 bg-surface rounded-xl border border-surface2/60 gap-1 overflow-x-auto no-scrollbar">
             <button
               type="button"
               onClick={() => setTypeFilter("all")}
@@ -459,7 +469,7 @@ export function MyPostersView() {
 
           <div className="flex items-center gap-2">
           {/* Segmented Formato Canvas (dual-format) */}
-          <div className="flex items-center p-1 bg-surface rounded-xl border border-surface2/60 gap-1 overflow-x-auto" role="group" aria-label={t("ui.posterShape")}>
+          <div className="flex items-center p-1 bg-surface rounded-xl border border-surface2/60 gap-1 overflow-x-auto no-scrollbar" role="group" aria-label={t("ui.posterShape")}>
             <button
               type="button"
               onClick={() => setFormatFilter("poster")}
@@ -599,7 +609,7 @@ export function MyPostersView() {
       {selectMode && (
         <div className="mx-auto max-w-7xl w-full px-4">
         <SelectionBar
-          count={selected.size}
+          count={selectedVisibleCount}
           allSelected={allVisibleSelected}
           someSelected={someVisibleSelected}
           onToggleAll={toggleSelectAllVisible}
@@ -609,7 +619,7 @@ export function MyPostersView() {
               <span className="text-[11px] text-zinc-400 px-1.5 hidden sm:inline-flex items-center gap-1"><ListOrdered className="w-3 h-3" /> {t("ui.ordering")}</span>
               <button
                 type="button"
-                disabled={bulkSaving || selected.size === 0}
+                disabled={bulkSaving || selectedVisibleCount === 0}
                 onClick={() => bulkSetOrdering("standard")}
                 className="text-xs px-2.5 py-1 rounded-lg bg-surface2/60 text-zinc-200 hover:bg-surface2 border border-white/10 disabled:opacity-50"
                 title={t("ui.setStandard")}
@@ -618,7 +628,7 @@ export function MyPostersView() {
               </button>
               <button
                 type="button"
-                disabled={bulkSaving || selected.size === 0 || !hasTvdbKey}
+                disabled={bulkSaving || selectedVisibleCount === 0 || !hasTvdbKey}
                 onClick={() => bulkSetOrdering("tvdb")}
                 className={`text-xs px-2.5 py-1 rounded-lg border disabled:opacity-50 ${!hasTvdbKey ? "bg-surface2/20 text-zinc-500 border-white/5 cursor-not-allowed" : "bg-surface2/60 text-zinc-200 hover:bg-surface2 border-white/10"}`}
                 title={hasTvdbKey ? t("ui.setTvdb") : t("ui.tvdbKeyNeeded")}
@@ -627,7 +637,7 @@ export function MyPostersView() {
               </button>
               <button
                 type="button"
-                disabled={bulkSaving || selected.size === 0}
+                disabled={bulkSaving || selectedVisibleCount === 0}
                 onClick={() => bulkSetOrdering("anizip")}
                 className="text-xs px-2.5 py-1 rounded-lg bg-surface2/60 text-zinc-200 hover:bg-surface2 border border-white/10 disabled:opacity-50"
                 title={t("ui.setAnizip")}
@@ -638,7 +648,7 @@ export function MyPostersView() {
             <div className="relative">
               <button
                 type="button"
-                disabled={bulkSaving || selected.size === 0}
+                disabled={bulkSaving || selectedVisibleCount === 0}
                 onClick={() => setShowCoverOnly(true)}
                 title={t("ui.saveCoverOnlyHint")}
                 className="text-xs px-3 py-1.5 rounded-xl bg-surface2/60 text-zinc-200 hover:bg-surface2 border border-white/10 active:scale-95 transition duration-150 disabled:opacity-50"
@@ -647,7 +657,7 @@ export function MyPostersView() {
               </button>
               <ConfirmDialog
                 open={showCoverOnly}
-                title={`${t("ui.saveCoverOnly")} (${selected.size})`}
+                title={`${t("ui.saveCoverOnly")} (${selectedVisibleCount})`}
                 message={t("ui.saveCoverOnlyHint")}
                 confirmLabel={t("ui.saveCoverOnly")}
                 onConfirm={() => { setShowCoverOnly(false); void bulkSaveCoverOnly() }}
@@ -658,7 +668,7 @@ export function MyPostersView() {
               <button
                 type="button"
                 aria-label={t("ui.delete")}
-                disabled={deleting || selected.size === 0}
+                disabled={deleting || selectedVisibleCount === 0}
                 onClick={() => setShowDeleteSelected(true)}
                 className="flex items-center gap-1.5 text-xs font-semibold text-rose-300 bg-rose-500/15 border border-rose-500/30 px-3.5 py-1.5 rounded-xl hover:bg-rose-500/25 active:scale-95 transition duration-150 disabled:opacity-50 disabled:cursor-not-allowed"
               >
@@ -666,8 +676,8 @@ export function MyPostersView() {
               </button>
               <ConfirmDialog
                 open={showDeleteSelected}
-                title={t("ui.confirmDeleteSelected", { count: selected.size })}
-                message={t("ui.confirmDeleteSelectedMsg", { count: selected.size })}
+                title={t("ui.confirmDeleteSelected", { count: selectedVisibleCount })}
+                message={t("ui.confirmDeleteSelectedMsg", { count: selectedVisibleCount })}
                 confirmLabel={t("ui.delete")}
                 onConfirm={() => { setShowDeleteSelected(false); void deleteSelected() }}
                 onCancel={() => setShowDeleteSelected(false)}
@@ -697,7 +707,7 @@ export function MyPostersView() {
                 {t("ui.searchCta")}
               </button>
             </>
-          ) : activeCollection ? (
+          ) : activeCollection && !countByCollection[activeCollection] ? (
             <>
               <div className="relative mx-auto w-fit" aria-hidden="true">
                 <div className="absolute -inset-6 -z-10" style={{ background: "radial-gradient(circle, rgb(var(--accent-rgb) / 0.14), transparent 70%)" }} />
@@ -746,6 +756,7 @@ export function MyPostersView() {
       {browseView === "coverflow" && !selectMode ? (
         <PosterCoverflow
           items={filtered}
+          listKey={JSON.stringify([sortBy, typeFilter, formatFilter, activeCollection, deferredFilter])}
           onOpen={tileHandlers.open}
           t={t}
         />

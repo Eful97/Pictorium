@@ -130,7 +130,7 @@ export interface PictoriumCtx {
    * poster.
    */
   saveCoverOnly: () => Promise<boolean | void>
-  removeMapping: (m: Mapping) => Promise<void>
+  removeMapping: (m: Mapping, opts?: { silent?: boolean }) => Promise<void>
   mappingsMap: Map<string, Mapping>
   /** `mappings` plus settings-only records (episode thumbnails / order). */
   allMappings: Mapping[]
