@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test"
+import { openMore } from "./settings-helpers"
 
 test("home loads and exposes main actions", async ({ page }) => {
   await page.addInitScript(() => {
@@ -25,7 +26,8 @@ test("home loads and exposes main actions", async ({ page }) => {
   await expect(page.getByRole("button", { name: /Copia link|Copia Link Manifest|Copy link|Copy manifest link/i })).toBeVisible()
   await page.keyboard.press("Escape")
   await expect(page.getByRole("button", { name: /I miei poster/i })).toBeVisible()
-  await expect(page.getByRole("button", { name: /Impostazioni|settings/i }).first()).toBeVisible()
+  await openMore(page)
+  await expect(page.getByRole("button", { name: /Impostazioni|settings/i }).filter({ visible: true }).first()).toBeVisible()
 })
 
 test("home works on mobile", async ({ page }) => {

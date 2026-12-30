@@ -4,25 +4,15 @@ import { useCallback, useEffect, useRef, useState } from "react"
 import { useT } from "@/lib/contexts/TranslationContext"
 import { fetchServerStatus } from "@/lib/guest-guard"
 
-const MINIMIZED_KEY_PREFIX = "pictorium_elfhosted_minimized_"
 const TOGGLE_EVENT = "pictorium:elfhosted-toggle"
 export const ELFHOSTED_URL =
   "https://store.elfhosted.com/product/pictorium/?utm_source=pictorium-public&utm_medium=landing&utm_campaign=upgrade"
 
 export type ElfHostedScope = "desktop" | "mobile"
 
-function storageKey(scope: ElfHostedScope): string {
-  return `${MINIMIZED_KEY_PREFIX}${scope}`
-}
-
-/** Open unless the user minimised it during this session ("1"). */
-function readMinimized(scope: ElfHostedScope): boolean {
-  try {
-    return window.sessionStorage?.getItem(storageKey(scope)) === "1"
-  } catch {
-    return false
-  }
-}
+/* Page memory only: every load starts with the ticket open; moving around the
+   app keeps the user's choice. */
+const minimized: Partial<Record<ElfHostedScope, boolean>> = {}
 
 export interface ElfHostedMenu {
   readonly visible: boolean
@@ -32,24 +22,24 @@ export interface ElfHostedMenu {
 
 /**
  * Stato del menu sponsor, indipendente per viewport (desktop e mobile sono
- * montati insieme ma se ne vede uno solo): aperto al primo avvio, collassato
- * se minimizzato in sessione. Il toggle sincronizza via evento solo le
+ * montati insieme ma se ne vede uno solo): aperto a ogni caricamento,
+ * collassato se minimizzato finché la pagina resta aperta. Il toggle sincronizza via evento solo le
  * istanze dello stesso scope.
  */
 export function useElfHostedMenu(scope: ElfHostedScope): ElfHostedMenu {
   const [hostedBy, setHostedBy] = useState<"elfhosted" | null>(null)
-  const [open, setOpen] = useState<boolean>(() => !readMinimized(scope))
+  const [open, setOpen] = useState<boolean>(() => !minimized[scope])
 
   useEffect(() => {
     let live = true
-    setOpen(!readMinimized(scope))
+    setOpen(!minimized[scope])
     fetchServerStatus().then(
       (s) => { if (live) setHostedBy(s.hostedBy) },
       () => {},
     )
     const sync = (e: Event) => {
       if ((e as CustomEvent<{ scope?: ElfHostedScope }>).detail?.scope !== scope) return
-      if (live) setOpen(!readMinimized(scope))
+      if (live) setOpen(!minimized[scope])
     }
     window.addEventListener(TOGGLE_EVENT, sync)
     return () => {
@@ -59,10 +49,8 @@ export function useElfHostedMenu(scope: ElfHostedScope): ElfHostedMenu {
   }, [scope])
 
   const toggle = useCallback(() => {
-    const next = readMinimized(scope)
-    try {
-      window.sessionStorage?.setItem(storageKey(scope), next ? "0" : "1")
-    } catch {}
+    const next = !!minimized[scope]
+    minimized[scope] = !next
     setOpen(next)
     window.dispatchEvent(new CustomEvent(TOGGLE_EVENT, { detail: { scope } }))
   }, [scope])
@@ -95,7 +83,7 @@ export function ElfHostedTicket({ scope }: { scope: ElfHostedScope }) {
   const elf = <img src="/elfhosted.svg" alt="" aria-hidden="true" className={mobile ? "h-[26px] w-[26px]" : "h-9 w-9"} />
 
   return (
-    <div className={mobile ? "md:hidden relative z-20 flex justify-center" : "tkh-anchor hidden md:block w-full max-w-[1180px] mx-auto px-4"} data-testid={`elf-ticket-${scope}`}>
+    <div className={mobile ? "md:hidden relative z-20 flex justify-center" : "tkh-anchor hidden md:block w-full max-w-[1212px] mx-auto px-4"} data-testid={`elf-ticket-${scope}`}>
       {/* The orange button is the only link: a tap anywhere else closes (or reopens) the
           ticket. Keyboard users get the same toggle from the pull cord. */}
       <div

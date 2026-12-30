@@ -4,9 +4,6 @@ import { ElfHostedTicket, ELFHOSTED_URL } from "@/components/ElfHostedMenu"
 import { renderWithCtx } from "@/__tests__/test-utils"
 import { resetGuestGuardForTests } from "@/lib/guest-guard"
 
-const DESKTOP_KEY = "pictorium_elfhosted_minimized_desktop"
-const MOBILE_KEY = "pictorium_elfhosted_minimized_mobile"
-
 function mockApi(hostedBy: string | null) {
   global.fetch = (async (url: unknown) =>
     String(url).includes("/api/status")
@@ -19,7 +16,6 @@ const toggleButton = () => screen.findByRole("button", { name: /info sponsor/i }
 
 beforeEach(() => {
   resetGuestGuardForTests()
-  window.sessionStorage.clear()
 })
 afterEach(() => {
   global.fetch = realFetch
@@ -46,7 +42,7 @@ describe("ElfHostedTicket", () => {
     expect(links[0]).toHaveAttribute("target", "_blank")
   })
 
-  it("closes on a tap anywhere but the link, reopens, and remembers the choice", async () => {
+  it("closes on a tap anywhere but the link, reopens, and keeps the choice while the page lives", async () => {
     mockApi("elfhosted")
     const { unmount } = renderWithCtx(<ElfHostedTicket scope="desktop" />)
     const button = await toggleButton()
@@ -56,7 +52,6 @@ describe("ElfHostedTicket", () => {
 
     fireEvent.click(screen.getByText(/ospitato da/i))
     expect(button).toHaveAttribute("aria-expanded", "false")
-    expect(window.sessionStorage.getItem(DESKTOP_KEY)).toBe("1")
 
     unmount()
     renderWithCtx(<ElfHostedTicket scope="desktop" />)
@@ -64,12 +59,13 @@ describe("ElfHostedTicket", () => {
     expect(again).toHaveAttribute("aria-expanded", "false")
     fireEvent.click(again)
     expect(again).toHaveAttribute("aria-expanded", "true")
-    expect(window.sessionStorage.getItem(DESKTOP_KEY)).toBe("0")
   })
 
   it("keeps desktop and mobile state independent", async () => {
     mockApi("elfhosted")
-    window.sessionStorage.setItem(MOBILE_KEY, "1")
+    const phone = renderWithCtx(<ElfHostedTicket scope="mobile" />)
+    fireEvent.click(await toggleButton())
+    phone.unmount()
     renderWithCtx(<ElfHostedTicket scope="desktop" />)
     expect(await toggleButton()).toHaveAttribute("aria-expanded", "true")
   })

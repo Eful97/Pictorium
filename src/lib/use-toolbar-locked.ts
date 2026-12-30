@@ -8,12 +8,13 @@ import { currentPathUuid, isUserUnlocked, USER_UNLOCK_EVENT } from "@/lib/user-t
  */
 export function useToolbarLocked() {
   const [multiUserOn, setMultiUserOn] = useState<boolean | null>(null)
-  const [lockUuid, setLockUuid] = useState<string | null>(null)
-  const [, setUnlockTick] = useState(0)
+  // Kept in state, not derived during render: the unlocked set lives outside
+  // React, and the React Compiler would cache the value on the uuid alone.
+  const [lockedOut, setLockedOut] = useState(true)
   useEffect(() => {
     const syncLock = () => {
-      setLockUuid(currentPathUuid())
-      setUnlockTick((n) => n + 1)
+      const uuid = currentPathUuid()
+      setLockedOut(!uuid || !isUserUnlocked(uuid))
     }
     syncLock()
     let live = true
@@ -29,6 +30,5 @@ export function useToolbarLocked() {
       window.removeEventListener("popstate", syncLock)
     }
   }, [])
-  const lockedOut = !lockUuid || !isUserUnlocked(lockUuid)
   return { multiUserOn, lockedOut, toolbarLocked: multiUserOn === true && lockedOut }
 }
