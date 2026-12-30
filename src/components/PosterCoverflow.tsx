@@ -72,7 +72,7 @@ export function PosterCoverflow({ items, listKey, onOpen, t }: Props) {
   const ambient = m.backdropPath || m.posterPath
 
   return (
-    <div className="relative max-w-7xl mx-auto px-4">
+    <div className="relative max-w-7xl mx-auto px-4 overflow-x-clip">
       {ambient && (
         // Bagliore ambientale col colore del poster attivo (w92 sfocato: costo trascurabile).
         // eslint-disable-next-line @next/next/no-img-element -- TMDB dynamic URL
