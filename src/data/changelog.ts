@@ -65,7 +65,6 @@ export const CHANGELOG: ChangelogRelease[] = [
       { type: "fix", text: "The poster wall on the personal space entrance page fills the whole window" },
       { type: "fix", text: "Bulk actions in My Posters no longer affect selected posters hidden by search or filters, and the coverflow starts at the first title" },
       { type: "fix", text: "My Posters no longer shows a horizontal scrollbar under the coverflow" },
-      { type: "feature", text: "Phones have a cleaner full-width bottom bar with new icons" },
       { type: "feature", text: "Cleaner bottom bar on phones: full width, new icons and a shorter Posters label" },
     ],
   },
