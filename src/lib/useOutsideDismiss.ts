@@ -25,8 +25,9 @@ export function useOutsideDismiss({
     if (!active) return
     const handler = (event: MouseEvent) => {
       if (shouldIgnore?.()) return
-      const target = event.target
-      if (target instanceof Node && ref.current && !ref.current.contains(target)) {
+      // Percorso fissato al momento del clic: un elemento che il proprio
+      // gestore ha già tolto dal DOM conta ancora come interno.
+      if (ref.current && !event.composedPath().includes(ref.current)) {
         onDismiss()
       }
     }

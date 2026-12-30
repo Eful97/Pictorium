@@ -232,6 +232,12 @@ export const configTokenSchema = z.object({
     if (keys.length > 200) return false
     return !keys.some((k) => k === "__proto__" || k === "constructor" || k === "prototype")
   }),
+  catalogLayouts: z.record(z.string().max(80), z.enum(POSTER_LAYOUTS)).optional().refine((v) => {
+    if (!v) return true
+    const keys = Object.keys(v)
+    if (keys.length > 200) return false
+    return !keys.some((k) => k === "__proto__" || k === "constructor" || k === "prototype")
+  }),
   customCatalogs: z.array(customCatalogSchema).optional(),
   // Opt-in streaming selections (service + country): absent = legacy
   // behavior (old tokens stay valid), explicit [] = opt-in mode with zero
@@ -350,6 +356,12 @@ export const partialCatalogTokenSchema = z.object({
   catalogShowEmojis: z.boolean().optional(),
   hideUnreleasedMovies: z.boolean().optional(),
   catalogShapes: z.record(z.string().max(80), z.enum(["poster", "landscape"])).optional().refine((v) => {
+    if (!v) return true
+    const keys = Object.keys(v)
+    if (keys.length > 200) return false
+    return !keys.some((k) => k === "__proto__" || k === "constructor" || k === "prototype")
+  }),
+  catalogLayouts: z.record(z.string().max(80), z.enum(POSTER_LAYOUTS)).optional().refine((v) => {
     if (!v) return true
     const keys = Object.keys(v)
     if (keys.length > 200) return false

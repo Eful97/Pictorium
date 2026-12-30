@@ -477,6 +477,8 @@ export interface ServerDefaults extends BadgeGeometryFields<number, number | nul
    * `catalog-shape.ts` for the resolution contract.
    */
   catalogShapes?: Record<string, import("@/lib/types").PosterShape>
+  /** Per-catalog poster layout for unsaved titles (see `catalog-layout.ts`). */
+  catalogLayouts?: Record<string, import("@/lib/types").PosterLayout>
   /**
    * Space-wide disabled automatic content-tag badges (canonical IDs, see
    * `content-tags.ts`). Shared across shapes: no landscape profile, no
@@ -558,6 +560,7 @@ const CATALOG_ONLY_DEFAULTS = [
   "catalogShowEmojis",
   "hideUnreleasedMovies",
   "catalogShapes",
+  "catalogLayouts",
   "episodeMetadataSource",
   "plotSource",
   "episodeThumbnails",

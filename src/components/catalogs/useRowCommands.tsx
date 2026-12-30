@@ -13,6 +13,7 @@ import {
 } from "@/lib/catalog-inventory"
 import { usePSelector } from "@/lib/context"
 import { useT } from "@/lib/contexts/TranslationContext"
+import type { PosterLayout } from "@/lib/types"
 import { sanitizeGenericStreamingSelections } from "@/lib/streaming-catalogs"
 
 export type CatalogShapeChoice = "poster" | "landscape" | null
@@ -34,6 +35,8 @@ export function useRowCommands(inventory: CatalogEntryItem[], labels: readonly s
   const toggleStreamingSection = usePSelector((v) => v.toggleStreamingSection)
   const toggleCatalogHome = usePSelector((v) => v.toggleCatalogHome)
   const setCatalogShape = usePSelector((v) => v.setCatalogShape)
+  const catalogLayouts = usePSelector((v) => v.catalogLayouts)
+  const setCatalogLayout = usePSelector((v) => v.setCatalogLayout)
   const setCatalogOrder = usePSelector((v) => v.setCatalogOrder)
   const renameCatalog = usePSelector((v) => v.renameCatalog)
   const removeCustomCatalog = usePSelector((v) => v.removeCustomCatalog)
@@ -95,6 +98,15 @@ export function useRowCommands(inventory: CatalogEntryItem[], labels: readonly s
     for (const item of items) setCatalogShape(item.id, shape)
   }
 
+  /** `undefined` = Film e Serie hanno layout diversi; `null` = automatico. */
+  const layoutOf = (items: CatalogEntryItem[]): PosterLayout | null | undefined => {
+    const layouts = new Set(items.map((i) => catalogLayouts?.[i.id] ?? null))
+    return layouts.size === 1 ? [...layouts][0] : undefined
+  }
+  const setLayout = (items: CatalogEntryItem[], layout: PosterLayout | null) => {
+    for (const item of items) setCatalogLayout(item.id, layout)
+  }
+
   /** Testo di partenza del campo: il nome salvato, emoji comprese. */
   const editName = (group: CatalogRowGroup) => {
     const [first] = group.items
@@ -136,7 +148,7 @@ export function useRowCommands(inventory: CatalogEntryItem[], labels: readonly s
     return null
   }
 
-  return { toggle, toggleHome, shapeOf, setShape, editName, rename, isRenamed, restoreName, remove, mergeOrder, setCatalogOrder }
+  return { toggle, toggleHome, shapeOf, setShape, layoutOf, setLayout, editName, rename, isRenamed, restoreName, remove, mergeOrder, setCatalogOrder }
 }
 
 export type RowCommands = ReturnType<typeof useRowCommands>

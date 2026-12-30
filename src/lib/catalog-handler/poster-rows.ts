@@ -7,6 +7,7 @@ import { buildStremioPosterUrl, stremioPosterShape } from "@/lib/stremio-poster-
 import { getOriginFromRequest } from "@/lib/poster-public-url"
 import { resolveEffectiveSeasonalTheme, type SeasonalTheme } from "@/lib/seasonal-theme"
 import { getExplicitCatalogShape, mappingHasBothShapeBases, normalizeCatalogShapeKeys } from "@/lib/catalog-shape"
+import { getCatalogLayout } from "@/lib/catalog-layout"
 import { isPosterMapping, type PosterShape } from "@/lib/types"
 
 // La chiave MDBList della richiesta resta SOLO server-side (fetch rank/voti
@@ -41,6 +42,7 @@ interface PosterRowContext {
   mappingByKey: Map<string, Mapping> | null
   /** Explicit per-catalog shape for THIS request id (request-constant). */
   explicitShape: PosterShape | undefined
+  catalogLayout?: import("@/lib/types").PosterLayout
 }
 
 
@@ -98,6 +100,7 @@ export async function buildPosterRowContext(opts: {
     catalogId: opts.catalogId,
     seasonalTheme: opts.seasonalTheme,
     mappingByKey,
+    catalogLayout: getCatalogLayout(opts.catalogId, defaults.catalogLayouts),
     // Per-catalog format (TaskB): an explicit poster|landscape override for
     // THIS catalog id always wins (either direction, mapping ignored);
     // absent keys keep the legacy stremioPosterShape behavior byte-identically.
@@ -162,11 +165,18 @@ export async function buildPosterRowUrls(
   rankBusterParam?: number | string | null,
 ): Promise<{ poster: string; banner: string; landscapePoster?: string; posterShape: PosterShape }> {
   const mapping = await resolveRowMapping(ctx, type, id)
+  // Per-catalog layout: unsaved titles only (a saved title keeps its own).
+  // `freshScope=all`, otherwise Fresh/Card would skip unranked titles.
+  const layout = mapping ? undefined : ctx.catalogLayout
+  const layoutDefaults = layout ? { posterLayout: layout, posterFreshScope: "all" as const } : null
+  const rowDefaults = layoutDefaults
+    ? { ...ctx.defaults, ...layoutDefaults, landscape: { ...ctx.defaults.landscape, ...layoutDefaults } }
+    : ctx.defaults
   const base = {
     origin: ctx.origin,
     type,
     id,
-    defaults: ctx.defaults,
+    defaults: rowDefaults,
     mapping,
     lang: ctx.posterLang,
     region: ctx.posterRegion,
@@ -210,6 +220,7 @@ export async function buildPosterRowUrls(
   // sovrappongono già il logo da catalogo) + badge genere in basso a destra.
   const banner = buildStremioPosterUrl({
     ...base,
+    defaults: ctx.defaults,
     forceShape: "landscape",
     hideLogo: true,
   }).toString()

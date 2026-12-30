@@ -11,4 +11,9 @@ export interface RecentChange {
 }
 
 export const RECENT_CHANGES: RecentChange[] = [
+  { type: "feature", text: "Add the Albo comic-book poster layout", sha: "4977a30", date: "2026-12-30" },
+  { type: "perf", text: "Reuse preset thumbnails in the browser and keep negotiated formats out of Cloudflare", sha: "08e8c67", date: "2026-12-30" },
+  { type: "feature", text: "Enlarge the top and corner rank plates and drop their outline", sha: "cce64ab", date: "2026-12-30" },
+  { type: "fix", text: "Mirror the rank number offset when it sits on the right", sha: "24c30dc", date: "2026-12-30" },
+  { type: "feature", text: "Smooth out animations and add a pause button", sha: "5300522", date: "2026-12-30" },
 ]

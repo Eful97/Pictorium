@@ -1,6 +1,7 @@
 "use client"
 
 import { useEffect, useRef, useState } from "react"
+import { posterLayoutName } from "@/components/PosterLayoutPicker"
 import { PublicationLine } from "@/components/PublicationLine"
 import type { SimklCardItem } from "@/components/SimklCard"
 import { Toggle } from "@/components/Toggle"
@@ -8,6 +9,7 @@ import { isCatalogDeletable, type CatalogEntryItem, type CatalogRowGroup } from 
 import { usePSelector } from "@/lib/context"
 import { useT } from "@/lib/contexts/TranslationContext"
 import { genericVariantLabel } from "@/lib/streaming-catalogs"
+import { POSTER_LAYOUTS } from "@/lib/types"
 import { CatalogRow, type CatalogRowSlot } from "./CatalogRow"
 import { RowMenu, type RowMenuSection } from "./RowMenu"
 import { useCatalogSlot } from "./useCatalogSlot"
@@ -71,6 +73,9 @@ export function CatalogListRow({ group, savedKeys, commands, handle, registerRef
     setEditing(null)
   }
 
+  const layout = commands.layoutOf(items)
+  const layoutLabel = layout ? posterLayoutName(layout, t) : null
+
   const sections = (): RowMenuSection[] => {
     const home = items.every((i) => i.showInHome) ? true : items.some((i) => i.showInHome) ? "mixed" : false
     const shape = commands.shapeOf(items)
@@ -101,6 +106,22 @@ export function CatalogListRow({ group, savedKeys, commands, handle, registerRef
           ([value, key]) => ({ label: t(key), kind: "radio" as const, checked: shape === value, onSelect: () => commands.setShape(items, value) }),
         ),
         note: shape === undefined ? t("ui.shapeDiffers") : undefined,
+      },
+      {
+        items: [{
+          label: t("ui.catalogLayout"),
+          value: layout === undefined ? undefined : layoutLabel ?? t("ui.catalogLayoutAuto"),
+          sub: {
+            items: [null, ...POSTER_LAYOUTS].map((value) => ({
+              label: value ? posterLayoutName(value, t) : t("ui.catalogLayoutAuto"),
+              kind: "radio" as const,
+              checked: layout === value,
+              onSelect: () => commands.setLayout(items, value),
+            })),
+            note: t("ui.catalogLayoutNote"),
+          },
+        }],
+        note: layout === undefined ? t("ui.layoutsDiffer") : undefined,
       },
       {
         items: [
@@ -143,7 +164,7 @@ export function CatalogListRow({ group, savedKeys, commands, handle, registerRef
       <CatalogRow
         name={name}
         coverKey={group.key}
-        variantLabel={[variant ? genericVariantLabel(variant) : null, typeLabel].filter(Boolean).join(" · ") || null}
+        variantLabel={[variant ? genericVariantLabel(variant) : null, typeLabel, layoutLabel].filter(Boolean).join(" · ") || null}
         slots={loaded.map((s, i) => {
           const own = !variant && items[i].streamingVariant
           if (!own) return s.slot

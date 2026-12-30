@@ -6,6 +6,7 @@ import type { BackupExportOptions, BackupImportOptions } from "./useMappingsStor
 import type { SaveConfigOverrides, ThumbnailSettingsWrite } from "./usePosterSave"
 import type { AggregatedRatings } from "./ratings"
 import type { CatalogShapes } from "./catalog-shape"
+import type { CatalogLayouts } from "./catalog-layout"
 
 export type ViewType = "search" | "myposters" | "thumbnails" | "orderings" | "edit" | "cataloghi" | "community"
 
@@ -281,6 +282,10 @@ export interface PictoriumCtx {
   setCatalogShapes: (shapes: CatalogShapes) => void
   setCatalogShape: (id: string, shape: "poster" | "landscape" | null) => void
   resetCatalogShapes: () => void
+  /** Per-catalog poster layout (absent key = automatic). */
+  catalogLayouts: CatalogLayouts
+  setCatalogLayout: (id: string, layout: import("./types").PosterLayout | null) => void
+  resetCatalogLayouts: () => void
   /**
    * Custom seasonal keywords per theme (user-scoped): extra whole-word/phrase
    * matches for the automatic catalog-name recognition (built-ins always
