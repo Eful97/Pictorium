@@ -248,8 +248,19 @@ for (const viewport of [
     })
     await page.goto("/")
     await expect(page.getByPlaceholder(/cerca/i)).toBeVisible({ timeout: 30_000 })
-    const trigger = page.getByRole("button", { name: /Configura tutti i poster|Tutti i poster|Impostazioni/i }).filter({ visible: true })
-    await trigger.click()
+    // Settings live in the "More" menu: open and choose it from the keyboard.
+    const trigger = page.getByRole("button", { name: "Altro", exact: true }).filter({ visible: true })
+    await trigger.focus()
+    await page.keyboard.press("Enter")
+    const entry = page.getByRole("button", { name: "Impostazioni", exact: true }).filter({ visible: true })
+    await expect(entry).toBeVisible()
+    // The menu focuses its first item; the arrows stay inside it.
+    for (let i = 0; i < 8; i++) {
+      if (await entry.evaluate((node) => document.activeElement === node)) break
+      await page.keyboard.press("ArrowDown")
+    }
+    await expect(entry).toBeFocused()
+    await page.keyboard.press("Enter")
 
     const dialog = page.getByRole("dialog", { name: "Impostazioni", exact: true })
     await expect(dialog).toBeVisible()

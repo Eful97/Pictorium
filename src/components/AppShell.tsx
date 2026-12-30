@@ -384,7 +384,7 @@ const tourStartStepped = wizardChecklistFor !== null && wizardChecklistFor.userI
                   onClick={() => { if (toolbarLocked) return; router.push(view === page.key ? "edit" : page.key) }}
                   disabled={toolbarLocked}
                   aria-disabled={toolbarLocked || undefined}
-                  aria-label={page.count === undefined ? page.label : `${page.label} ${page.count}`}
+                  aria-label={page.count ? `${page.label} ${page.count}` : page.label}
                   title={page.label}
                   className={`relative z-10 flex items-center gap-1.5 px-2.5 h-10 min-w-10 justify-center whitespace-nowrap text-sm font-medium transition duration-150 active:scale-[0.95] cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed ${
                     view === page.key ? "text-foreground font-semibold" : "text-zinc-300 hover:text-foreground"

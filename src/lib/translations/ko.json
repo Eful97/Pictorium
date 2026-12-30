@@ -622,7 +622,6 @@
   "ui.heroTitleLead": "나만의 Stremio ",
   "ui.heroTitleAccent": "포스터|배지|로고|카탈로그",
   "ui.heroTitleTail": " 디자인",
-  "ui.homeTopToday": "오늘의 순위",
   "ui.rankingIn": "오늘의 순위 · {name}",
   "ui.rankingInUS": "오늘의 순위 · {name}",
   "ui.rankingInGB": "오늘의 순위 · {name}",

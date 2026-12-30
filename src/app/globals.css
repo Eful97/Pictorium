@@ -1297,7 +1297,7 @@ html.light .header-logo-dark {
   .app-bar.is-home .header-logo { height: 44px; }
 }
 @media (min-width: 768px) {
-  .app-bar-row { justify-content: flex-start; gap: 4px; height: 72px; max-width: 1180px; margin-inline: auto; padding: 0 16px; }
+  .app-bar-row { justify-content: flex-start; gap: 4px; height: 72px; max-width: 1212px; margin-inline: auto; padding: 0 16px; }
 }
 
 /* Quiet dark: orb decorativo rimosso */
@@ -2394,6 +2394,8 @@ body:has([aria-modal="true"]) .poster-wall-col,
   color: #252321;
 }
 .hero-legend {
+  /* Fixed order: the Pictorium poster is always on the left of the comparison. */
+  direction: ltr;
   display: flex;
   justify-content: space-between;
   width: clamp(210px, 22vw, 300px);
@@ -2738,8 +2740,7 @@ button.status-version:hover {
   .home-hero-sub { margin-top: 0; }
 
   .home-hero-search {
-    margin-left: auto;
-    margin-right: auto;
+    margin-inline: 0 auto;
   }
 
   .stat-pills,
