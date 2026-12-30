@@ -27,7 +27,7 @@ import { fadeOnLoad, exitRef } from "@/lib/motion"
  *
  * Lists ONLY TV titles that own a thumbnail customization
  * (`episodeThumbnailStills` or a per-title `thumbnailRotation` override) as an
- * accordion: every series starts as a closed row showing the chosen stills; one
+ * accordion: the first series starts open, the others as closed rows; one
  * at a time can be opened (composed preview of the selected episode, rotation
  * tri-state, chosen episodes by season). Only the open series asks for a
  * composed preview.
@@ -330,8 +330,8 @@ export function ThumbnailsView() {
   const [selected, setSelected] = useState<Set<string>>(new Set())
   const [confirmOpen, setConfirmOpen] = useState(false)
   const [pendingDelete, setPendingDelete] = useState<Mapping | null>(null)
-  // Every series starts closed; at most one is open.
-  const [openKey, setOpenKey] = useState<string | null>(null)
+  // At most one series is open. `undefined` = untouched: the first one is open.
+  const [openKey, setOpenKey] = useState<string | null | undefined>(undefined)
   const [deleting, setDeleting] = useState(false)
 
   const rows = useMemo(
@@ -350,6 +350,7 @@ export function ThumbnailsView() {
   )
 
   const visibleKeys = visible.map(keyOf)
+  const shownKey = openKey === undefined ? visibleKeys[0] ?? null : openKey
   const selectedVisible = visibleKeys.filter((key) => selected.has(key))
   const allVisibleSelected = visibleKeys.length > 0 && selectedVisible.length === visibleKeys.length
   const someVisibleSelected = selectedVisible.length > 0 && !allVisibleSelected
@@ -363,7 +364,7 @@ export function ThumbnailsView() {
     })
   }, [])
 
-  const toggleOpen = useCallback((key: string) => setOpenKey((prev) => (prev === key ? null : key)), [])
+  const toggleOpen = useCallback((key: string) => setOpenKey(shownKey === key ? null : key), [shownKey])
 
   const toggleSelectAllVisible = () => {
     setSelected((prev) => {
@@ -556,7 +557,7 @@ export function ThumbnailsView() {
                   tmdbKey={tmdbKey}
                   lang={lang}
                   visualQuery={visualQuery}
-                  open={openKey === key}
+                  open={shownKey === key}
                   selectMode={selectMode}
                   isSelected={selected.has(key)}
                   onToggleOpen={toggleOpen}
