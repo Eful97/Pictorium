@@ -218,6 +218,9 @@ export function usePictorium(): PictoriumCtx {
     setCatalogShapes,
     setCatalogShape,
     resetCatalogShapes,
+    catalogLayouts,
+    setCatalogLayout,
+    resetCatalogLayouts,
     seasonalHalloweenKeywords,
     setSeasonalHalloweenKeywords,
     seasonalChristmasKeywords,
@@ -252,7 +255,7 @@ export function usePictorium(): PictoriumCtx {
   // so a cleared device wins over the namespace fill (same absent-vs-explicit
   // boundary as the space-wide exclusions below).
   const { token: localConfigToken, status: localConfigTokenStatus } =
-    useLocalConfigToken({ customCatalogs, rankingSourceMovie, rankingSourceSeries, catalogShapes, catalogShowEmojis, hideUnreleasedMovies, seasonalHalloweenKeywords, seasonalChristmasKeywords, disabledContentTags: editorCtx.defaultDisabledContentTags, disabledNetworks: editorCtx.defaultDisabledNetworks, watchProviders: editorCtx.defaultWatchProviders, watchRegion: editorCtx.defaultWatchRegion, preRegion2: editorCtx.defaultPreRegion2, lang, titleLang: editorCtx.defaultTitleLang, ...(streamingSelections !== undefined ? { streamingSelections } : {}) })
+    useLocalConfigToken({ customCatalogs, rankingSourceMovie, rankingSourceSeries, catalogShapes, catalogLayouts, catalogShowEmojis, hideUnreleasedMovies, seasonalHalloweenKeywords, seasonalChristmasKeywords, disabledContentTags: editorCtx.defaultDisabledContentTags, disabledNetworks: editorCtx.defaultDisabledNetworks, watchProviders: editorCtx.defaultWatchProviders, watchRegion: editorCtx.defaultWatchRegion, preRegion2: editorCtx.defaultPreRegion2, lang, titleLang: editorCtx.defaultTitleLang, ...(streamingSelections !== undefined ? { streamingSelections } : {}) })
 
   const trending = useTrending(tmdbKey, mdblistApiKey, editorCtx.defaultRegion, serverHasTmdbKey, {
     movieSource: rankingSourceMovie,
@@ -947,6 +950,7 @@ export function usePictorium(): PictoriumCtx {
     catalogShowEmojis, setCatalogShowEmojis,
     hideUnreleasedMovies, setHideUnreleasedMovies,
     catalogShapes, setCatalogShapes, setCatalogShape, resetCatalogShapes,
+    catalogLayouts, setCatalogLayout, resetCatalogLayouts,
     seasonalHalloweenKeywords, setSeasonalHalloweenKeywords,
     seasonalChristmasKeywords, setSeasonalChristmasKeywords, resetSeasonalKeywords,
     streamingSelections, setStreamingSelections, addStreamingSelection, addStreamingSelections,
@@ -981,7 +985,7 @@ export function usePictorium(): PictoriumCtx {
     trending.trending, trending.trendingError, trending.trendingStatus, trending.trendingUpdatedAt, trending.streamingCharts, trending.platformErrors, trending.mdblistAnimeList, trending.animeStatus, trending.animeSource, trending.animeUpdatedAt, trending.refreshNonce,
     trending.refreshLists, trending.loadPlatform,
     theme, uiAccent, serviceErrors, hasNetflixRank,
-    customCatalogs, disabledCatalogIds, homeDisabledCatalogIds, catalogOrder, catalogRenames, catalogShapes,
+    customCatalogs, disabledCatalogIds, homeDisabledCatalogIds, catalogOrder, catalogRenames, catalogShapes, catalogLayouts,
     catalogShowEmojis, hideUnreleasedMovies, seasonalHalloweenKeywords, seasonalChristmasKeywords,
     streamingSelections,
     rankingSourceMovie, rankingSourceSeries, rankSourceNonce, catalogsSyncNonce, waitForCatalogSync, localConfigToken,

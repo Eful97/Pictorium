@@ -202,6 +202,7 @@ const OTHER_PAGES = {
   hideUnreleasedMovies: "catalogs",
   seasonalHalloweenKeywords: "catalogs",
   seasonalChristmasKeywords: "catalogs",
+  catalogLayouts: "catalogsView",
 
   customCatalogs: "catalogsView",
   streamingSelections: "catalogsView",

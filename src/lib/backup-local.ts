@@ -4,6 +4,7 @@ import { CATALOGS_SYNC_KEY, syncBaseKey } from "./defaults-sync"
 import { isSupportedUiLang, uiLangSyncKey } from "./regions"
 import { sanitizeCustomPresets } from "./gradient-presets"
 import { sanitizeCatalogShapes } from "./catalog-shape"
+import { sanitizeCatalogLayouts } from "./catalog-layout"
 import {
   DEVICE_KEY_KINDS,
   DEVICE_KEY_NAMES,
@@ -61,6 +62,7 @@ const RAW_CAPS: Record<string, number> = {
   pictorium_catalog_order: 16_384,
   pictorium_catalog_renames: 16_384,
   pictorium_catalog_shapes: 16_384,
+  pictorium_catalog_layouts: 24_576,
   pictorium_ranking_source_movie: 256,
   pictorium_ranking_source_series: 256,
   pictorium_collections: 65_536,
@@ -135,6 +137,7 @@ export function collectLocalBackup(storage: MinimalStorage, uuid: string | null)
       ["order", "pictorium_catalog_order", Array.isArray],
       ["renames", "pictorium_catalog_renames", (v) => typeof v === "object" && v !== null && !Array.isArray(v)],
       ["shapes", "pictorium_catalog_shapes", (v) => typeof v === "object" && v !== null && !Array.isArray(v)],
+      ["layouts", "pictorium_catalog_layouts", (v) => typeof v === "object" && v !== null && !Array.isArray(v)],
     ]
     for (const [name, key, ok] of defs) {
       const raw = readRaw(storage, key)
@@ -146,7 +149,7 @@ export function collectLocalBackup(storage: MinimalStorage, uuid: string | null)
         // (malformed entries are skipped, like renames validation below).
         if (name === "shapes") {
           catalogs[name] = sanitizeCatalogShapes(v)
-        } else catalogs[name] = v
+        } else catalogs[name] = name === "layouts" ? sanitizeCatalogLayouts(v) : v
       } catch { /* voce saltata */ }
     }
     if (Object.keys(catalogs).length > 0) out.catalogs = catalogs
@@ -245,6 +248,7 @@ export function applyLocalBackup(
       ["order", "pictorium_catalog_order", Array.isArray],
       ["renames", "pictorium_catalog_renames", (v) => typeof v === "object" && v !== null && !Array.isArray(v)],
       ["shapes", "pictorium_catalog_shapes", (v) => typeof v === "object" && v !== null && !Array.isArray(v)],
+      ["layouts", "pictorium_catalog_layouts", (v) => typeof v === "object" && v !== null && !Array.isArray(v)],
     ]
     for (const [name, key, ok] of defs) {
       const v = cats[name]
@@ -267,7 +271,7 @@ export function applyLocalBackup(
         else skipped.push(`catalogs.${name}`)
         continue
       }
-      write(`catalogs.${name}`, key, JSON.stringify(v), RAW_CAPS[key])
+      write(`catalogs.${name}`, key, JSON.stringify(name === "layouts" ? sanitizeCatalogLayouts(v) : v), RAW_CAPS[key])
     }
   } else if (src.catalogs !== undefined) skipped.push("catalogs")
   if (Array.isArray(src.collections)) {

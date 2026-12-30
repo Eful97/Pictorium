@@ -18,6 +18,7 @@ export interface LocalConfigTokenInput {
   readonly rankingSourceMovie: string
   readonly rankingSourceSeries: string
   readonly catalogShapes?: Readonly<Record<string, string>>
+  readonly catalogLayouts?: Readonly<Record<string, string>>
   readonly catalogShowEmojis?: boolean
   readonly hideUnreleasedMovies?: boolean
   readonly seasonalHalloweenKeywords?: readonly string[]
@@ -102,6 +103,9 @@ export function useLocalConfigToken(input: LocalConfigTokenInput): LocalConfigTo
         ...(input.catalogShapes && Object.keys(input.catalogShapes).length > 0
           ? { catalogShapes: input.catalogShapes }
           : {}),
+        ...(input.catalogLayouts && Object.keys(input.catalogLayouts).length > 0
+          ? { catalogLayouts: input.catalogLayouts }
+          : {}),
         // Display-only pref: carried only when hidden so default URLs stay
         // byte-identical (no token churn, no refetch while shown).
         ...(input.catalogShowEmojis === false ? { catalogShowEmojis: false } : {}),
@@ -153,7 +157,7 @@ export function useLocalConfigToken(input: LocalConfigTokenInput): LocalConfigTo
     return () => {
       cancelled = true
     }
-  }, [input.streamingSelections, input.customCatalogs, input.rankingSourceMovie, input.rankingSourceSeries, input.catalogShapes, input.catalogShowEmojis, input.hideUnreleasedMovies, input.seasonalHalloweenKeywords, input.seasonalChristmasKeywords, input.disabledContentTags, input.disabledNetworks, input.watchProviders, input.watchRegion, input.preRegion2, input.lang, input.titleLang])
+  }, [input.streamingSelections, input.customCatalogs, input.rankingSourceMovie, input.rankingSourceSeries, input.catalogShapes, input.catalogLayouts, input.catalogShowEmojis, input.hideUnreleasedMovies, input.seasonalHalloweenKeywords, input.seasonalChristmasKeywords, input.disabledContentTags, input.disabledNetworks, input.watchProviders, input.watchRegion, input.preRegion2, input.lang, input.titleLang])
 
   return { token, status }
 }

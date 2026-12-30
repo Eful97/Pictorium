@@ -32,6 +32,14 @@ const LABELS: Record<Choice, string> = {
 }
 
 export const CARD_SKINS = ["provider-glass", "nuvio", "stremio"] as const satisfies readonly CardSkin[]
+
+/** Nome di un layout per gli elenchi senza miniature. */
+export function posterLayoutName(layout: PosterLayout, t: (key: string) => string): string {
+  if (isCardSkin(layout)) return `${t(LABELS.card)} · ${t(SKIN_LABELS[layout])}`
+  if (layout === "manifesto-light") return `${t(LABELS.manifesto)} · ${t("ui.themeLight")}`
+  return t(LABELS[layout])
+}
+
 export const SKIN_LABELS: Record<CardSkin, string> = {
   "provider-glass": "ui.posterLayoutSkinProvider",
   nuvio: "ui.posterLayoutSkinBlack",

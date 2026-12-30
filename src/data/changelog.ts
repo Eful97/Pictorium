@@ -34,6 +34,8 @@ export const CHANGELOG: ChangelogRelease[] = [
     date: "2026-12-29",
     title: "Release 2.1.1",
     items: [
+      { type: "feature", text: "Choose a poster layout for each catalog from its menu in Catalogs. Saved titles keep their own layout" },
+      { type: "feature", text: "New Albo poster layout in comic-book style" },
       { type: "feature", text: "Two new ready presets, Giant and Gauge, apply the new ranking, extra and genre badge styles to vertical and horizontal posters" },
       { type: "feature", text: "The home poster wall shows the latest badge styles, poster layouts and the Halloween and Christmas scenes" },
       { type: "feature", text: "The entrance page of personal spaces shows the current Pictorium version" },

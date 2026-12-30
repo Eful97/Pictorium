@@ -1,13 +1,17 @@
 "use client"
 
 import { useCallback, useEffect, useRef, useState } from "react"
-import { MoreHorizontal, Check, Minus } from "lucide-react"
+import { MoreHorizontal, Check, ChevronLeft, ChevronRight, Minus } from "lucide-react"
 import { useT } from "@/lib/contexts/TranslationContext"
 import { useOutsideDismiss } from "@/lib/useOutsideDismiss"
 
 export interface RowMenuItem {
   label: string
-  onSelect: () => void
+  onSelect?: () => void
+  /** Sotto-elenco: la voce lo apre nello stesso menu. */
+  sub?: RowMenuSection
+  /** Scelta attuale, a destra di una voce con sotto-elenco. */
+  value?: string
   /** Voce con stato: casella (`check`) o scelta unica (`radio`). */
   kind?: "check" | "radio"
   checked?: boolean | "mixed"
@@ -38,11 +42,16 @@ export function RowMenu({ label, sections, icon, buttonClassName }: RowMenuProps
   const { t } = useT()
   const [open, setOpen] = useState(false)
   const [armed, setArmed] = useState<string | null>(null)
+  const [drill, setDrill] = useState<string | null>(null)
   const rootRef = useRef<HTMLDivElement>(null)
   const buttonRef = useRef<HTMLButtonElement>(null)
   const menuRef = useRef<HTMLDivElement>(null)
 
-  const close = useCallback(() => { setOpen(false); setArmed(null) }, [])
+  const close = useCallback(() => { setOpen(false); setArmed(null); setDrill(null) }, [])
+  const sub = sections.flatMap((s) => s.items).find((i) => i.label === drill)?.sub
+  const shown = sub
+    ? [{ items: [{ label: t("ui.back"), onSelect: () => setDrill(null), kind: undefined, back: true }] }, sub]
+    : sections
   const closeToButton = () => { close(); buttonRef.current?.focus() }
   useOutsideDismiss({ active: open, ref: rootRef, onDismiss: close })
 
@@ -55,8 +64,9 @@ export function RowMenu({ label, sections, icon, buttonClassName }: RowMenuProps
       menu.popover = "manual"
       menu.showPopover()
     }
-    items()[0]?.focus()
   }, [open])
+
+  useEffect(() => { if (open) items()[0]?.focus() }, [open, drill])
 
   const onKeyDown = (e: React.KeyboardEvent) => {
     if (!open) return
@@ -75,10 +85,12 @@ export function RowMenu({ label, sections, icon, buttonClassName }: RowMenuProps
   }
 
   const select = (item: RowMenuItem) => {
+    if (item.sub) { setDrill(item.label); return }
+    if ((item as { back?: boolean }).back) { setDrill(null); return }
     if (item.confirm && armed !== item.label) { setArmed(item.label); return }
     // Le voci con stato lasciano il menu aperto: si vede il cambio.
     if (!item.kind) closeToButton()
-    item.onSelect()
+    item.onSelect?.()
   }
 
   return (
@@ -103,7 +115,7 @@ export function RowMenu({ label, sections, icon, buttonClassName }: RowMenuProps
           aria-label={label}
           className="row-menu absolute top-full end-0 z-50 max-h-[70dvh] w-64 overflow-y-auto rounded-xl border border-border bg-surface p-1.5 text-foreground shadow-2xl"
         >
-          {sections.map((section, index) => (
+          {shown.map((section: RowMenuSection, index) => (
             <div key={section.title ?? index} role="group" aria-label={section.title} className="border-border not-first:mt-1 not-first:border-t not-first:pt-1">
               {section.title && <div className="px-2.5 py-1 text-[11px] font-medium text-muted">{section.title}</div>}
               {section.items.map((item) => (
@@ -112,6 +124,7 @@ export function RowMenu({ label, sections, icon, buttonClassName }: RowMenuProps
                   type="button"
                   role={item.kind === "check" ? "menuitemcheckbox" : item.kind === "radio" ? "menuitemradio" : "menuitem"}
                   aria-checked={item.kind ? item.checked : undefined}
+                  aria-haspopup={item.sub ? "menu" : undefined}
                   tabIndex={-1}
                   onClick={() => select(item)}
                   className={`${ITEM} ${item.danger ? "text-danger" : ""} ${armed === item.label ? "bg-danger/15 font-semibold" : ""} ${item.className ?? ""}`}
@@ -121,7 +134,10 @@ export function RowMenu({ label, sections, icon, buttonClassName }: RowMenuProps
                       {item.checked === "mixed" ? <Minus className="h-4 w-4" /> : item.checked ? <Check className="h-4 w-4 text-accent-orange" /> : null}
                     </span>
                   )}
+                  {(item as { back?: boolean }).back && <ChevronLeft aria-hidden="true" className="h-4 w-4 shrink-0" />}
                   <span className="min-w-0 flex-1">{armed === item.label ? item.confirm : item.label}</span>
+                  {item.value && <span className="truncate text-muted">{item.value}</span>}
+                  {item.sub && <ChevronRight aria-hidden="true" className="h-4 w-4 shrink-0 text-muted" />}
                 </button>
               ))}
               {section.note && <div className="px-2.5 py-1.5 text-xs leading-relaxed text-muted">{section.note}</div>}

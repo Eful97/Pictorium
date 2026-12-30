@@ -25,6 +25,7 @@ import { sanitizeSeasonalCustomKeywords } from "@/lib/seasonal-theme"
 import { CHART_LIVE_PIN_ID, chartPinCacheFragment, familySlotEndMs, familySlotFloorMs, pinChartFamily, CHART_READY_TTL_MS, type ChartFamilyPin } from "@/lib/chart-generation"
 import { ensureFreshChartFamily } from "@/lib/chart-renewal"
 import { normalizeCatalogShapeKeys } from "@/lib/catalog-shape"
+import { sanitizeCatalogLayouts } from "@/lib/catalog-layout"
 import { resolveTitleLang } from "@/lib/title-language"
 import { customCatalogSortFragment, type CustomCatalogConfig } from "@/lib/types"
 import { PLATFORM_JW_PACKAGES, chartFamilyForCatalogRequest, resolveCatalogSeasonalTheme } from "./catalog-handler/chart"
@@ -138,6 +139,7 @@ async function pictoriumCatalogInner(
       catalogRenames: effectiveDefaults.catalogRenames,
       catalogOrder: effectiveDefaults.catalogOrder,
       catalogShapes: effectiveDefaults.catalogShapes,
+      catalogLayouts: effectiveDefaults.catalogLayouts,
       hideUnreleasedMovies: effectiveDefaults.hideUnreleasedMovies,
     } as PictoriumUserConfig
   }
@@ -157,6 +159,8 @@ async function pictoriumCatalogInner(
   // Per-catalog shapes follow the same partial-token rule: a token carrying
   // only the ranking selection must not lose the namespace shape map.
   if (userConfig.catalogShapes === undefined) userConfig.catalogShapes = normalizeCatalogShapeKeys(effectiveDefaults.catalogShapes)
+  if (userConfig.catalogLayouts === undefined) userConfig.catalogLayouts = effectiveDefaults.catalogLayouts
+  userConfig.catalogLayouts = sanitizeCatalogLayouts(userConfig.catalogLayouts)
   // Opt-in streaming selections (service + country): same partial-token
   // rule. Absent in BOTH token and namespace = legacy behavior; explicit
   // [] anywhere wins over the other side (device cleared is real, never

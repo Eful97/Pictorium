@@ -1134,3 +1134,12 @@ ignora `posterShape` croppa quell'immagine.
 Fixture E2E: `e2e/mock-server.mjs` espone un id TMDB dedicato
 (`GLASSIO_FIXTURE_ID = 987654`) con `poster_path`, `backdrop_path` e un
 `logo` separato, additivo e non usato dalle fixture storiche.
+
+## Layout per catalogo (solo titoli non salvati)
+
+`catalogLayouts` in `ServerDefaults` e nel config token (chiave = id catalogo,
+valore = un `PosterLayout`; assente = automatico). Si applica agli URL poster e
+`landscapePoster` dei soli titoli **senza mapping salvato**, con `freshScope=all`;
+un titolo salvato tiene il proprio layout. Il `banner` pulito e `/meta` non
+cambiano. Non vale per i template URL esterni (AIOMetadata, Poster URL di Nuvio),
+che non conoscono il catalogo. Le scene stagionali vincono sul layout.

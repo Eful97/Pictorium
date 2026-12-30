@@ -13,6 +13,8 @@ import {
 } from "./catalog-shape"
 import { isProfilelessOnMultiUser, shouldSkipServerSync } from "./guest-guard"
 import { CATALOGS_SYNC_KEY, isUnedited, readSyncBase, sameValue, writeSyncBase, type SyncFields } from "./defaults-sync"
+import { CATALOG_LAYOUTS_STORAGE_KEY, sanitizeCatalogLayouts, type CatalogLayouts } from "./catalog-layout"
+import type { PosterLayout } from "./types"
 import { sanitizeSeasonalCustomKeywords } from "./seasonal-theme"
 import { userFetch } from "./http"
 import { USER_UNLOCK_EVENT } from "./user-token"
@@ -55,6 +57,7 @@ const CATALOG_FIELD_KEYS = {
   catalogOrder: "pictorium_catalog_order",
   catalogRenames: "pictorium_catalog_renames",
   catalogShapes: CATALOG_SHAPES_STORAGE_KEY,
+  catalogLayouts: CATALOG_LAYOUTS_STORAGE_KEY,
   catalogShowEmojis: "pictorium_catalog_show_emojis",
   hideUnreleasedMovies: HIDE_UNRELEASED_STORAGE_KEY,
   seasonalHalloweenKeywords: SEASONAL_HALLOWEEN_KEYWORDS_STORAGE_KEY,
@@ -82,6 +85,7 @@ export function useCustomCatalogs(
   const [catalogOrder, setCatalogOrderState] = useState<string[]>([])
   const [catalogRenames, setCatalogRenamesState] = useState<Record<string, string>>({})
   const [catalogShapes, setCatalogShapesState] = useState<CatalogShapes>({})
+  const [catalogLayouts, setCatalogLayoutsState] = useState<CatalogLayouts>({})
   // Custom seasonal keywords per theme (user-scoped): extra whole-word/phrase
   // matches for the automatic catalog-name recognition (seasonal-theme.ts).
   // Same persistence as the other catalog records: localStorage + canonical
@@ -159,6 +163,7 @@ export function useCustomCatalogs(
     const savedOrder = hasSaved("pictorium_catalog_order")
     const savedRenames = hasSaved("pictorium_catalog_renames", true)
     const savedShapes = hasSaved(CATALOG_SHAPES_STORAGE_KEY, true)
+    const savedLayouts = hasSaved(CATALOG_LAYOUTS_STORAGE_KEY, true)
     const savedEmojis = safeGetItem("pictorium_catalog_show_emojis") !== null
     const savedHideUnreleased = safeGetItem(HIDE_UNRELEASED_STORAGE_KEY) !== null
     const savedSeasonalHalloween = hasSaved(SEASONAL_HALLOWEEN_KEYWORDS_STORAGE_KEY)
@@ -203,6 +208,7 @@ export function useCustomCatalogs(
           catalogOrder: data.catalogOrder ?? [],
           catalogRenames: data.catalogRenames ?? {},
           catalogShapes: normalizeCatalogShapeKeys(data.catalogShapes) ?? {},
+          catalogLayouts: sanitizeCatalogLayouts(data.catalogLayouts),
           catalogShowEmojis: data.catalogShowEmojis ?? true,
           hideUnreleasedMovies: data.hideUnreleasedMovies === true,
           seasonalHalloweenKeywords: sanitizeSeasonalCustomKeywords(data.seasonalHalloweenKeywords),
@@ -227,6 +233,7 @@ export function useCustomCatalogs(
         take("catalogOrder", setCatalogOrderState)
         take("catalogRenames", setCatalogRenamesState)
         take("catalogShapes", setCatalogShapesState)
+        take("catalogLayouts", setCatalogLayoutsState)
         take("catalogShowEmojis", setCatalogShowEmojisState)
         take("hideUnreleasedMovies", setHideUnreleasedMoviesState)
         take("seasonalHalloweenKeywords", setSeasonalHalloweenKeywordsState)
@@ -299,6 +306,16 @@ export function useCustomCatalogs(
             return prev
           })
         }
+        if (data.catalogLayouts && !savedLayouts) {
+          const clean = sanitizeCatalogLayouts(data.catalogLayouts)
+          setCatalogLayoutsState((prev) => {
+            if (Object.keys(prev).length === 0) {
+              safeSetItem(CATALOG_LAYOUTS_STORAGE_KEY, JSON.stringify(clean))
+              return clean
+            }
+            return prev
+          })
+        }
         if (typeof data.catalogShowEmojis === "boolean" && !savedEmojis) {
           const serverShow = data.catalogShowEmojis
           setCatalogShowEmojisState(serverShow)
@@ -362,7 +379,7 @@ export function useCustomCatalogs(
             if (!serverCatalogEmpty) return
             if (
               savedCustomCats || savedDisabledCats || savedHomeDisabledCats ||
-              savedOrder || savedRenames || savedShapes || savedEmojis ||
+              savedOrder || savedRenames || savedShapes || savedLayouts || savedEmojis ||
               savedSeasonalHalloween || savedSeasonalChristmas || savedStreaming
             ) return
             if (
@@ -402,6 +419,7 @@ export function useCustomCatalogs(
     let localOrder: string[] = []
     let localRenames: Record<string, string> = {}
     let localShapes: CatalogShapes = {}
+    let localLayouts: CatalogLayouts = {}
     let localShowEmojis = true
     let localHideUnreleased = false
     let localSeasonalHalloween: string[] = []
@@ -468,6 +486,13 @@ export function useCustomCatalogs(
         }
       } catch {}
     }
+    const savedLayoutsRaw = safeGetItem(CATALOG_LAYOUTS_STORAGE_KEY)
+    if (savedLayoutsRaw) {
+      try {
+        localLayouts = sanitizeCatalogLayouts(JSON.parse(savedLayoutsRaw))
+        setCatalogLayoutsState(localLayouts)
+      } catch {}
+    }
     const savedShowEmojisRaw = safeGetItem("pictorium_catalog_show_emojis")
     if (savedShowEmojisRaw !== null) {
       try {
@@ -523,6 +548,7 @@ export function useCustomCatalogs(
       catalogOrder: localOrder,
       catalogRenames: localRenames,
       catalogShapes: localShapes,
+      catalogLayouts: localLayouts,
       catalogShowEmojis: localShowEmojis,
       hideUnreleasedMovies: localHideUnreleased,
       seasonalHalloweenKeywords: localSeasonalHalloween,
@@ -552,7 +578,7 @@ export function useCustomCatalogs(
   // `streamingSelections: undefined` (absent = legacy) stringifies to an
   // omitted key on BOTH sides, so legacy spaces never emit a field they
   // never set and no auto-PUT can persist a derived value over absent.
-  const payloadStr = JSON.stringify({ customCatalogs, disabledCatalogIds, homeDisabledCatalogIds, catalogOrder, catalogRenames, catalogShapes, catalogShowEmojis, hideUnreleasedMovies, seasonalHalloweenKeywords, seasonalChristmasKeywords, streamingSelections })
+  const payloadStr = JSON.stringify({ customCatalogs, disabledCatalogIds, homeDisabledCatalogIds, catalogOrder, catalogRenames, catalogShapes, catalogLayouts, catalogShowEmojis, hideUnreleasedMovies, seasonalHalloweenKeywords, seasonalChristmasKeywords, streamingSelections })
   useEffect(() => {
     pendingRef.current = payloadStr
     if (!hydrated) return
@@ -1069,6 +1095,22 @@ export function useCustomCatalogs(
     try { localStorage.removeItem(CATALOG_SHAPES_STORAGE_KEY) } catch {}
   }, [])
 
+  /** Per-catalog poster layout; `null` (automatic) deletes the key. */
+  const setCatalogLayout = useCallback((id: string, layout: PosterLayout | null) => {
+    setCatalogLayoutsState((prev) => {
+      const next = { ...prev }
+      if (layout === null) delete next[id]
+      else next[id] = layout
+      safeSetItem(CATALOG_LAYOUTS_STORAGE_KEY, JSON.stringify(next))
+      return next
+    })
+  }, [safeSetItem])
+
+  const resetCatalogLayouts = useCallback(() => {
+    setCatalogLayoutsState({})
+    safeSetItem(CATALOG_LAYOUTS_STORAGE_KEY, "{}")
+  }, [safeSetItem])
+
   /**
    * Custom seasonal keywords per theme (see seasonal-theme.ts): sanitized on
    * every write (literal whole-word/phrase match, no regex), persisted
@@ -1171,6 +1213,9 @@ export function useCustomCatalogs(
     setCatalogShapes,
     setCatalogShape,
     resetCatalogShapes,
+    catalogLayouts,
+    setCatalogLayout,
+    resetCatalogLayouts,
     seasonalHalloweenKeywords,
     setSeasonalHalloweenKeywords,
     seasonalChristmasKeywords,

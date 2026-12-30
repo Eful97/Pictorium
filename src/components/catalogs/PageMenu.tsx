@@ -26,6 +26,8 @@ export function PageMenu({ refreshing, onRefresh, onReorder }: PageMenuProps) {
   const setShowEmojis = usePSelector((v) => v.setCatalogShowEmojis)
   const catalogOrder = usePSelector((v) => v.catalogOrder)
   const catalogRenames = usePSelector((v) => v.catalogRenames)
+  const catalogLayouts = usePSelector((v) => v.catalogLayouts)
+  const resetCatalogLayouts = usePSelector((v) => v.resetCatalogLayouts)
   const disabledCatalogIds = usePSelector((v) => v.disabledCatalogIds)
   const homeDisabledCatalogIds = usePSelector((v) => v.homeDisabledCatalogIds)
   const rankingSourceMovie = usePSelector((v) => v.rankingSourceMovie)
@@ -38,6 +40,7 @@ export function PageMenu({ refreshing, onRefresh, onReorder }: PageMenuProps) {
   const resets = [
     ...(catalogOrder.length > 0 ? [reset("ui.resetOrder", resetCatalogOrder)] : []),
     ...(Object.keys(catalogRenames).length > 0 ? [reset("ui.resetNames", resetCatalogNames)] : []),
+    ...(Object.keys(catalogLayouts ?? {}).length > 0 ? [reset("ui.resetLayouts", resetCatalogLayouts)] : []),
     ...(areDefaultListsDirty({ disabledCatalogIds, homeDisabledCatalogIds, catalogRenames, rankingSourceMovie, rankingSourceSeries })
       ? [reset("ui.restoreDefaults", () => { void resetDefaultLists() })]
       : []),

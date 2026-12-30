@@ -116,3 +116,17 @@ describe("comandi sulla riga del catalogo", () => {
     expect(toggleBuiltinCatalog).toHaveBeenCalledWith(MOVIES)
   })
 })
+
+describe("layout dei poster per catalogo", () => {
+  it("il sotto-elenco assegna il layout a Film e Serie, con il ritorno al menu", () => {
+    const setCatalogLayout = vi.fn()
+    renderWithCtx(<CataloghiView />, { setCatalogLayout })
+    openMenu()
+    choose("ui.catalogLayout")
+    choose("ui.posterLayoutAlbo")
+    expect(setCatalogLayout.mock.calls).toEqual([[MOVIES, "albo"], [SERIES, "albo"]])
+
+    choose("ui.back")
+    expect(within(screen.getByRole("menu")).getByText("ui.renameCatalog")).toBeTruthy()
+  })
+})

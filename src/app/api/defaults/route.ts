@@ -388,6 +388,12 @@ const defaultsSchema = z.object({
     if (keys.length > 200) return false
     return !keys.some((k) => k === "__proto__" || k === "constructor" || k === "prototype")
   }, { message: "catalogShapes must have at most 200 entries and no prototype keys" }),
+  catalogLayouts: z.record(z.string().max(80), z.enum(POSTER_LAYOUTS)).optional().refine((v) => {
+    if (!v) return true
+    const keys = Object.keys(v)
+    if (keys.length > 200) return false
+    return !keys.some((k) => k === "__proto__" || k === "constructor" || k === "prototype")
+  }),
   // Custom seasonal keywords per theme (user-scoped): extra whole-word/phrase
   // matches for the automatic catalog-name recognition (see seasonal-theme.ts).
   // Bounded like the other catalog records; sanitized again at match time.
