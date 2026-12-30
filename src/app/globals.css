@@ -1942,7 +1942,8 @@ select:focus-visible {
 }
 .poster-wall-col {
   flex: none;
-  width: 170px;
+  /* 10 colonne inclinate devono coprire anche le finestre molto larghe. */
+  width: max(170px, 10.5vw);
   display: flex;
   flex-direction: column;
   gap: 14px;
@@ -2095,6 +2096,9 @@ body:has([aria-modal="true"]) .poster-wall-col,
   pointer-events: none;
   opacity: 0.24;
 }
+/* La maschera del riflettore e il velo tagliano al riquadro di questo elemento:
+   deve essere largo quanto la finestra, non quanto il contenuto della home. */
+.home-stage > .home-stage-wall { inset-inline: calc(50% - 50vw); }
 .home-stage-wall .poster-wall {
   height: 100%;
   min-height: 420px;
