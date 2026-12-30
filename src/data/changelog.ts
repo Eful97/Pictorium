@@ -58,6 +58,13 @@ export const CHANGELOG: ChangelogRelease[] = [
       { type: "perf", text: "Preset and Community thumbnails are generated only when they come into view, and repeat visits download less" },
       { type: "perf", text: "Glass badges draw faster, and installs without Docker serve more posters at once under heavy load" },
       { type: "perf", text: "Sections and grids appear sooner, the My Posters coverflow settles faster, and switching editor tools fades in" },
+      { type: "feature", text: "Redesigned home page with a single top bar and More menu, a before and after comparison you can apply, and a side-scrolling regional ranking" },
+      { type: "feature", text: "Episode thumbnails open with the first series already selected" },
+      { type: "feature", text: "Each streaming platform has its own color while you reorder catalogs" },
+      { type: "fix", text: "Your personal space appears again after you unlock it with the password" },
+      { type: "fix", text: "The poster wall on the personal space entrance page fills the whole window" },
+      { type: "fix", text: "Bulk actions in My Posters no longer affect selected posters hidden by search or filters, and the coverflow starts at the first title" },
+      { type: "fix", text: "My Posters no longer shows a horizontal scrollbar under the coverflow" },
     ],
   },
   {
