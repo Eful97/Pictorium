@@ -52,7 +52,7 @@ afterEach(() => {
 })
 
 describe("Thumbnails zone (top-level)", () => {
-  it("lists only customized TV titles, sorted, all closed", () => {
+  it("lists only customized TV titles, sorted, first one open", () => {
     renderWithCtx(<ThumbnailsView />, { lang: "en", mappings: baseMappings() })
 
     const rows = screen.getAllByTestId("thumbnail-zone-row")
@@ -61,9 +61,9 @@ describe("Thumbnails zone (top-level)", () => {
     expect(screen.getByText("Rotation Only")).toBeTruthy()
     expect(screen.getByText("With Stills")).toBeTruthy()
     expect(screen.queryByText("Plain")).toBeNull()
-    // Nothing open: no composed preview is requested.
-    expect(document.querySelectorAll('img[src^="/api/thumbnail/tv/"]')).toHaveLength(0)
-    expect(screen.queryByTestId("thumbnail-zone-details")).toBeNull()
+    // Only the first series is open, so only one composed preview is requested.
+    expect(document.querySelectorAll('img[src^="/api/thumbnail/tv/"]')).toHaveLength(1)
+    expect(screen.getByTestId("thumbnail-zone-details").closest("li")).toBe(rows[0])
   })
 
   it("opens a closed series with its composed preview, rotation and chosen episodes", () => {
@@ -93,7 +93,6 @@ describe("Thumbnails zone (top-level)", () => {
     })
 
     // "Change image" and the menu entry both open the studio.
-    fireEvent.click(screen.getByLabelText(`${t("ui.details")}: With Stills`))
     fireEvent.click(screen.getByTestId("thumbnail-zone-change"))
     fireEvent.click(screen.getByLabelText(`${t("ui.moreActions")}: With Stills`))
     fireEvent.click(screen.getByTestId("thumbnail-zone-edit"))
@@ -110,7 +109,6 @@ describe("Thumbnails zone (top-level)", () => {
       mappings: [mapping({ tmdbId: 2, title: "With Stills", episodeThumbnailStills: { "1:1": "/one.jpg", "1:2": "/two.jpg" } })],
     })
 
-    fireEvent.click(screen.getByLabelText(`${t("ui.details")}: With Stills`))
     fireEvent.click(screen.getByTestId("thumbnail-zone-reset"))
     await waitFor(() => expect(httpMock).toHaveBeenCalledTimes(1))
     const [, init] = httpMock.mock.calls[0] as unknown as [string, RequestInit]
@@ -146,7 +144,6 @@ describe("Thumbnails zone (top-level)", () => {
       mappings: [mapping({ tmdbId: 3, title: "Rotation Only", thumbnailRotation: false })],
     })
 
-    fireEvent.click(screen.getByLabelText(`${t("ui.details")}: Rotation Only`))
     fireEvent.click(screen.getByTestId("episode-rotation-on"))
 
     await waitFor(() => expect(httpMock).toHaveBeenCalledTimes(1))
@@ -202,7 +199,6 @@ describe("Thumbnails zone (top-level)", () => {
       mappings: [mapping({ tmdbId: 2, title: "With Stills", episodeThumbnailStills: { "1:2": "/two.jpg" } })],
     })
 
-    fireEvent.click(screen.getByLabelText(`${t("ui.details")}: With Stills`))
     fireEvent.click(screen.getByLabelText(`${t("ui.moreActions")}: With Stills`))
     fireEvent.click(screen.getByTestId("thumbnail-zone-delete-row"))
     expect(httpMock).not.toHaveBeenCalled()
