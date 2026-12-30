@@ -471,7 +471,7 @@ describe("ranked-only scope (SettingsPanel Rankings UI)", () => {
     // Seeded Fresh stays selected (stored design preserved) in the single
     // exclusive presentation group.
     const options = within(screen.getByTestId("layout-grid")).getAllByRole("button")
-    expect(options).toHaveLength(12)
+    expect(options).toHaveLength(13)
     expect(screen.getByTestId("layout-option-fresh")).toHaveAttribute("aria-pressed", "true")
     expect(options.filter((o) => o.getAttribute("aria-pressed") === "true")).toHaveLength(1)
     // Card skins stay hidden until Card is selected, and no all-posters choice.

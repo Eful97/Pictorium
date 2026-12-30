@@ -1429,6 +1429,7 @@
   "ui.posterLayoutFrancobollo": "切手",
   "ui.posterLayoutStrappo": "破れた紙",
   "ui.posterLayoutVinile": "レコード",
+  "ui.posterLayoutAlbo": "コミック",
   "ui.guideEditAgain": "再編集",
   "ui.guidePendingTitle": "未保存の下書き",
   "ui.guidePendingHint": "下書きに変更があります。離れる前に破棄するか適用してください — 何も黙って失われることはありません。",

@@ -41,7 +41,7 @@ import type { VisualPresetValues } from "./visual-presets"
 type PresetScene = Exclude<SceneLayout, "manifesto-light">
 const SCENE_LABELS: Record<PresetScene, string> = {
   player: "Player", museo: "Front page", trittico: "Triptych", arco: "Arch", manifesto: "Manifesto", pellicola: "Film",
-  francobollo: "Stamp", strappo: "Torn paper", vinile: "Vinyl",
+  francobollo: "Stamp", strappo: "Torn paper", vinile: "Vinyl", albo: "Comic",
 }
 
 function sceneEntry(layout: PresetScene): ReadyPresetEntry {

@@ -415,7 +415,7 @@ test.describe("card layouts — settings selection (portrait + landscape)", () =
     await page.goto("/")
     const dialog = await openSettings(page, "layout")
     const group = dialog.getByTestId("layout-grid")
-    const layouts = ["standard", "fresh", "card", "player", "museo", "trittico", "arco", "manifesto", "pellicola", "francobollo", "strappo", "vinile"]
+    const layouts = ["standard", "fresh", "card", "player", "museo", "trittico", "arco", "manifesto", "pellicola", "francobollo", "strappo", "vinile", "albo"]
     await expect(group.getByRole("button")).toHaveCount(layouts.length)
     for (const id of layouts) await expect(group.getByTestId(`layout-option-${id}`)).toBeVisible()
     await expect(group.locator('[aria-pressed="true"]')).toHaveCount(1)

@@ -1431,6 +1431,7 @@
   "ui.posterLayoutFrancobollo": "Stamp",
   "ui.posterLayoutStrappo": "Torn paper",
   "ui.posterLayoutVinile": "Vinyl",
+  "ui.posterLayoutAlbo": "Comic",
   "ui.guideEditAgain": "Edit again",
   "ui.guidePendingTitle": "Unsaved draft",
   "ui.guidePendingHint": "Your draft has changes. Discard them or apply before leaving — nothing is lost silently.",

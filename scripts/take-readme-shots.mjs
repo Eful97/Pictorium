@@ -37,7 +37,7 @@ const RUN = (name) => SHOTS.includes(name)
 console.log(`[shots] modalità: ${REAL ? "TMDB REALE (poster veri)" : "MOCK (gradiente)"}`)
 
 /** Layout a tutto poster (galleria e wall). */
-const SCENES = ["player", "museo", "trittico", "arco", "manifesto", "pellicola", "francobollo", "strappo", "vinile"]
+const SCENES = ["player", "museo", "trittico", "arco", "manifesto", "pellicola", "francobollo", "strappo", "vinile", "albo"]
 
 const children = []
 function start(cmd, args, env) {
