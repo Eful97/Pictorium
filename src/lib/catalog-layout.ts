@@ -18,19 +18,18 @@ const FORBIDDEN_KEYS: ReadonlySet<string> = new Set(["__proto__", "constructor",
 
 /** Drops unknown layouts, pollution keys, over-long keys and over-cap entries. */
 export function sanitizeCatalogLayouts(input: unknown): CatalogLayouts {
-  const out: CatalogLayouts = {}
-  if (typeof input !== "object" || input === null || Array.isArray(input)) return out
-  let count = 0
+  // Map, poi `fromEntries`: nessuna scrittura su proprietà con nome esterno.
+  const out = new Map<string, PosterLayout>()
+  if (typeof input !== "object" || input === null || Array.isArray(input)) return {}
   for (const [rawKey, value] of Object.entries(input)) {
-    if (count >= MAX_CATALOG_LAYOUTS) break
+    if (out.size >= MAX_CATALOG_LAYOUTS) break
     if (FORBIDDEN_KEYS.has(rawKey)) continue
     const key = normalizeCatalogId(rawKey)
     if (!key || key.length > 80 || FORBIDDEN_KEYS.has(key)) continue
-    if (!isPosterLayout(value) || Object.prototype.hasOwnProperty.call(out, key)) continue
-    out[key] = value
-    count += 1
+    if (!isPosterLayout(value) || out.has(key)) continue
+    out.set(key, value)
   }
-  return out
+  return Object.fromEntries(out)
 }
 
 export function getCatalogLayout(catalogId: string, layouts: unknown): PosterLayout | undefined {
