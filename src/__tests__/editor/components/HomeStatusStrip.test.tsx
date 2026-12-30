@@ -115,6 +115,19 @@ describe("HomeStatusStrip TMDB attribution (Credits region)", () => {
     expect(width * 13340).toBe(height * 18504)
   })
 
+  it("carries the community links, with no sponsor entries", async () => {
+    mockStatus({ multiUser: false, users: 0, maxUsers: 0 })
+    renderWithCtx(<HomeStatusStrip />)
+    await screen.findByText(NOTICE)
+    for (const [name, href] of [["GitHub Repository", "https://github.com/Eful97/Pictorium"], ["Discord Community", "https://discord.gg/sYfWyXYVUp"], ["Support on Ko-fi", "https://ko-fi.com/eful97"]]) {
+      const link = screen.getByRole("link", { name })
+      expect(link).toHaveAttribute("href", href)
+      expect(link).toHaveAttribute("target", "_blank")
+      expect(link.getAttribute("rel")).toContain("noopener")
+    }
+    expect(screen.queryByRole("link", { name: /elfhosted/i })).toBeNull()
+  })
+
   it("sits inline as a single strip: no second bar, no divider, no clipping", async () => {    mockStatus({ multiUser: false, users: 0, maxUsers: 0 })
     const { container } = renderWithCtx(<HomeStatusStrip />)
 
@@ -127,10 +140,11 @@ describe("HomeStatusStrip TMDB attribution (Credits region)", () => {
     // Single cohesive strip: left controls, Credits, right controls — in order.
     const kids = Array.from(strip!.children)
     const order = kids.map((el) => el.getAttribute("class") ?? "")
-    expect(order.length).toBe(3)
+    expect(order.length).toBe(4)
     expect(order[0]).toMatch(/status-left/)
-    expect(order[1]).toMatch(/status-credits/)
-    expect(order[2]).toMatch(/status-right/)
+    expect(order[1]).toMatch(/status-links/)
+    expect(order[2]).toMatch(/status-credits/)
+    expect(order[3]).toMatch(/status-right/)
     const credits = strip!.querySelector(".status-credits")
     expect(credits?.tagName).toBe("SECTION")
   })

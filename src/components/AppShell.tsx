@@ -1,24 +1,27 @@
 "use client"
 
-import { useState, useEffect, useCallback, useRef, type CSSProperties } from "react"
+import { useState, useEffect, useCallback, useRef, type CSSProperties, type KeyboardEvent } from "react"
 import dynamic from "next/dynamic"
 import { usePSelector } from "@/lib/context"
 import { useT } from "@/lib/contexts/TranslationContext"
 import { useEditorRegionActions } from "@/lib/contexts/PosterEditorContext"
 import { LangPicker } from "@/components/LangPicker"
 import { HomeStatusStrip } from "@/components/HomeStatusStrip"
-import { currentPathUuid, isUserUnlocked, requestUserUnlock, USER_UNLOCK_EVENT } from "@/lib/user-token"
+import { currentPathUuid, isUserUnlocked, requestUserUnlock } from "@/lib/user-token"
 import { requestSettingsPage } from "@/lib/settings-request"
 import { ONBOARDING_INSTALL_OPENED_EVENT } from "@/lib/onboarding-progress"
 import { useOnboardingReplayIntent } from "@/lib/use-onboarding-replay"
 import { isMultiUserServer } from "@/lib/guest-guard"
-import { Sparkles, Settings, Plug, QrCode, Images, Library, KeyRound, Clapperboard, Users, ListOrdered } from "lucide-react"
-import { DesktopCommunityLinks, MobileCommunityLinks } from "@/components/HeaderCommunityLinks"
-import { ThemeToggle } from "@/components/ThemeToggle"
+import { Sparkles, Settings, Plug, QrCode, Images, Library, KeyRound, Clapperboard, Users, ListOrdered, SlidersHorizontal, Ellipsis } from "lucide-react"
+import { ElfHostedTicket } from "@/components/ElfHostedMenu"
+import { ToolbarMenu, type ToolbarMenuItem } from "@/components/ToolbarMenu"
+import { useToolbarLocked } from "@/lib/use-toolbar-locked"
 import { useNavPill } from "@/components/NavPill"
 import { initModalOrigin } from "@/lib/modal-origin"
 import { preferredScrollBehavior } from "@/lib/motion"
 import type { Mapping } from "@/lib/types"
+
+const bottomItem = "relative z-10 flex min-w-0 flex-col items-center justify-center gap-1 py-1 rounded-2xl transition duration-150 active:scale-90 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
 
 /** Titles with any per-title thumbnail customization (zone badge/count). */
 function hasThumbnailCustomization(mapping: Mapping): boolean {
@@ -75,8 +78,9 @@ export function AppShell() {
   const [proxyOpen, setProxyOpen] = useState(false)
   // Pillola mobile/desktop: segue solo le viste (le voci che aprono modali no).
   const activeNavKey = view === "cataloghi" || view === "myposters" || view === "thumbnails" || view === "orderings" || view === "community" ? view : null
+  const mobileNavKey = activeNavKey === "orderings" || activeNavKey === "community" ? "more" : activeNavKey
   const desktopPill = useNavPill(activeNavKey, "border-b-2 border-accent-orange")
-  const mobilePill = useNavPill(activeNavKey, "rounded-2xl nav-pill-glass")
+  const mobilePill = useNavPill(mobileNavKey, "rounded-2xl nav-pill-glass")
   useEffect(() => initModalOrigin(), [])
   // Tastiera aperta: la barra fluttuante si nasconde (su iOS resterebbe dietro).
   const [kbdOpen, setKbdOpen] = useState(false)
@@ -196,30 +200,7 @@ const tourStartStepped = wizardChecklistFor !== null && wizardChecklistFor.userI
   // i bottoni top-right + bottom-nav restano disabilitati — l'auth passa solo
   // dal gate centrale (UserSpacesList) o dal modal di sblocco. Single-user
   // invariato (multiUserOn false → mai locked).
-  const [multiUserOn, setMultiUserOn] = useState<boolean | null>(null)
-  const [lockUuid, setLockUuid] = useState<string | null>(null)
-  const [, setUnlockTick] = useState(0)
-  useEffect(() => {
-    const syncLock = () => {
-      setLockUuid(currentPathUuid())
-      setUnlockTick((n) => n + 1)
-    }
-    syncLock()
-    let live = true
-    isMultiUserServer().then(
-      (v) => { if (live) setMultiUserOn(v) },
-      () => { if (live) setMultiUserOn(false) },
-    )
-    window.addEventListener(USER_UNLOCK_EVENT, syncLock)
-    window.addEventListener("popstate", syncLock)
-    return () => {
-      live = false
-      window.removeEventListener(USER_UNLOCK_EVENT, syncLock)
-      window.removeEventListener("popstate", syncLock)
-    }
-  }, [])
-  const lockedOut = !lockUuid || !isUserUnlocked(lockUuid)
-  const toolbarLocked = multiUserOn === true && lockedOut
+  const { multiUserOn, lockedOut, toolbarLocked } = useToolbarLocked()
   // Guscio invisibile (già nell'HTML del server) finché non si sa se serve
   // entrare nello spazio: senza, la home lampeggia prima del gate.
   const shellGated = multiUserOn !== false && lockedOut
@@ -281,6 +262,74 @@ const tourStartStepped = wizardChecklistFor !== null && wizardChecklistFor.userI
     uuidScrollTimer.current = setTimeout(tick, 50)
   }, [setSettingsOpen, toolbarLocked])
 
+  const editorOpen = view === "edit" && Boolean(selected)
+  const isHome = view === "edit" && !selected
+
+  type PageKey = "cataloghi" | "myposters" | "thumbnails" | "orderings" | "community"
+  const pages: { key: PageKey; label: string; icon: typeof Library; count?: number }[] = [
+    { key: "cataloghi", label: t("ui.catalogs"), icon: Library },
+    { key: "myposters", label: t("ui.myPostersBtn"), icon: Images, count: mappings.length },
+    { key: "thumbnails", label: t("ui.thumbnailsNav"), icon: Clapperboard, count: thumbnailCount },
+    { key: "orderings", label: t("ui.orderingsNavFull"), icon: ListOrdered, count: orderingCount },
+    // Community presets: multi-user instances only.
+    ...(multiUserOn ? [{ key: "community" as const, label: t("ui.communityNav"), icon: Users }] : []),
+  ]
+
+  const menuItems: ToolbarMenuItem[] = [
+    { key: "settings", label: t("ui.settingsTitle"), icon: <Settings />, modalOrigin: true, onSelect: () => { if (settingsOpen) requestSettingsClose(); else setSettingsOpen(true) } },
+    { key: "preset", label: t("ui.presetWizardOpen"), icon: <Sparkles />, modalOrigin: true, testId: "preset-wizard-open", onSelect: () => setPresetWizardOpen(true) },
+    { key: "proxy", label: t("ui.addonProxy"), icon: <Plug />, modalOrigin: true, onSelect: () => setProxyOpen(true) },
+    ...(uuidShortcutVisible ? [{ key: "space", label: t("ui.userSpaceTitle"), icon: <KeyRound />, modalOrigin: true, onSelect: handleUuidShortcut }] : []),
+  ]
+  // Mobile: pages that don't fit the bottom bar live in its "More" menu.
+  const mobileMorePages = pages.filter((p) => p.key === "orderings" || p.key === "community")
+  const mobileMoreActive = mobileMorePages.some((p) => p.key === view)
+  const mobileMenuItems: ToolbarMenuItem[] = [
+    ...mobileMorePages.map((p) => ({ key: p.key, label: p.label, icon: <p.icon />, testId: `${p.key}-nav-mobile`, active: view === p.key, onSelect: () => router.replace(view === p.key ? "edit" : p.key) })),
+    ...menuItems,
+  ]
+
+  const logoProps = {
+    onClick: goHome,
+    onKeyDown: (e: KeyboardEvent<HTMLElement>) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); goHome() } },
+    role: "button",
+    tabIndex: 0,
+    "aria-label": t("ui.homeBtn"),
+    alt: "Pictorium",
+    decoding: "async" as const,
+  }
+  const logoClass = "header-logo w-auto cursor-pointer hover:brightness-110 active:scale-95 transition duration-150"
+
+  const bottomPage = (key: PageKey) => {
+    const page = pages.find((p) => p.key === key)!
+    const active = view === key
+    return (
+      <button
+        key={key}
+        type="button"
+        data-nav-key={key}
+        data-testid={key === "thumbnails" ? "thumbnails-nav-mobile" : undefined}
+        onClick={() => { if (toolbarLocked) return; router.replace(active ? "edit" : key) }}
+        aria-current={active ? "page" : undefined}
+        disabled={toolbarLocked}
+        aria-disabled={toolbarLocked || undefined}
+        className={`${bottomItem} ${active ? "text-accent-orange font-semibold" : "text-zinc-400 hover:text-zinc-200"}`}
+      >
+        <span className="h-8 flex items-center justify-center">
+          <span className="relative">
+            <page.icon className="w-5 h-5" />
+            {key === "myposters" && mappings.length > 0 && (
+              <span className="absolute -top-1 -end-2 px-1 min-w-3.5 h-3.5 bg-accent-orange text-[10px] font-bold text-white rounded-full flex items-center justify-center leading-none">
+                {mappings.length}
+              </span>
+            )}
+          </span>
+        </span>
+        <span className="text-[11px] tracking-tight truncate max-w-full">{page.label}</span>
+      </button>
+    )
+  }
+
   return (
     <>
     <div
@@ -310,283 +359,77 @@ const tourStartStepped = wizardChecklistFor !== null && wizardChecklistFor.userI
         />
       )}
 
-      {/* Desktop Top-Left Community Island (GitHub & Ko-fi Goal) */}
-      {!(view === "edit" && selected) && <DesktopCommunityLinks inner={view !== "edit"} />}
+      {/* One top bar for every page; on mobile only the centred logo. */}
+      <header className={`app-bar relative z-20${isHome ? " is-home" : ""}`}>
+        <div className="app-bar-row">
+          {!editorOpen && (
+            <div className="brand-mark shrink-0 md:me-5">
+              {/* eslint-disable-next-line @next/next/no-img-element -- local SVG asset */}
+              <img {...logoProps} src="/pictorium.svg" alt="Pictorium" className={`${logoClass} header-logo-dark`} />
+              {/* eslint-disable-next-line @next/next/no-img-element -- local SVG asset */}
+              <img {...logoProps} src="/pictorium-light.svg" alt="Pictorium" className={`${logoClass} header-logo-light`} />
+            </div>
+          )}
 
-      {/* Desktop page navigation — centered island (labels from lg) */}
-      <nav aria-label={t("ui.mainNav")} className="hidden md:flex w-max absolute top-4 left-1/2 -translate-x-1/2 z-20" data-testid="desktop-page-nav">
-        <div ref={desktopPill.ref} className="relative flex items-center gap-0.5 xl:gap-2">
+          {/* Desktop page navigation: words from xl, icons below. */}
+          <nav aria-label={t("ui.mainNav")} className="hidden md:block" data-testid="desktop-page-nav">
+            <div ref={desktopPill.ref} className="relative flex items-center gap-1">
               {desktopPill.pill}
-              {/* Cataloghi Button */}
-              <button
-                type="button"
-                data-nav-key="cataloghi"
-                onClick={() => { if (toolbarLocked) return; if (view === "cataloghi") { router.push("edit") } else { router.push("cataloghi") } }}
-                disabled={toolbarLocked}
-                aria-disabled={toolbarLocked || undefined}
-                aria-label={t("ui.catalogs")}
-                title={t("ui.catalogs")}
-                className={`relative z-10 flex items-center gap-1.5 px-2.5 h-8 text-xs font-medium transition duration-150 active:scale-[0.95] cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed ${
-                  view === "cataloghi"
-                    ? "text-foreground font-semibold"
-                    : "text-zinc-300 hover:text-foreground"
-                }`}
-              >
-                <Library className="w-3.5 h-3.5 text-foreground" aria-hidden="true" />
-                <span className="hidden xl:inline">{t("ui.catalogs") || "Cataloghi"}</span>
-              </button>
-
-              {/* I Miei Poster Badge */}
-              <button
-                type="button"
-                aria-label={`${t("ui.myPostersBtn") || "I Miei Poster"} ${mappings.length}`}
-                title={t("ui.myPostersBtn")}
-                data-nav-key="myposters"
-                onClick={() => { if (toolbarLocked) return; if (view === "myposters") { router.push("edit") } else { router.push("myposters") } }}
-                disabled={toolbarLocked}
-                aria-disabled={toolbarLocked || undefined}
-                className={`relative z-10 flex items-center gap-1.5 px-2.5 h-8 text-xs font-medium transition duration-150 active:scale-[0.95] cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed ${
-                  view === "myposters"
-                    ? "text-foreground font-semibold"
-                    : "text-zinc-300 hover:text-foreground"
-                }`}
-              >
-                <Images className="w-3.5 h-3.5 text-foreground" aria-hidden="true" />
-                <span className="hidden xl:inline">{t("ui.myPostersBtn") || "I Miei Poster"}</span>
-                {" "}
-                <span className="text-[9px] font-mono px-1 py-0.5 rounded-md bg-white/[0.08] text-zinc-300 border border-white/10">{mappings.length}</span>
-              </button>
-
-              {/* Miniature episodi (top-level zone) */}
-              <button
-                type="button"
-                aria-label={`${t("ui.thumbnailsNav")} ${thumbnailCount}`}
-                title={t("ui.thumbnailsNav")}
-                data-nav-key="thumbnails"
-                onClick={() => { if (toolbarLocked) return; if (view === "thumbnails") { router.push("edit") } else { router.push("thumbnails") } }}
-                disabled={toolbarLocked}
-                aria-disabled={toolbarLocked || undefined}
-                className={`relative z-10 flex items-center gap-1.5 px-2.5 h-8 text-xs font-medium transition duration-150 active:scale-[0.95] cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed ${
-                  view === "thumbnails"
-                    ? "text-foreground font-semibold"
-                    : "text-zinc-300 hover:text-foreground"
-                }`}
-                data-testid="thumbnails-nav-desktop"
-              >
-                <Clapperboard className="w-3.5 h-3.5 text-foreground" aria-hidden="true" />
-                <span className="hidden xl:inline">{t("ui.thumbnailsNav")}</span>
-                {" "}
-                <span className="text-[9px] font-mono px-1 py-0.5 rounded-md bg-white/[0.08] text-zinc-300 border border-white/10">
-                  {thumbnailCount}
-                </span>
-              </button>
-
-              {/* Ordinamenti stagioni (top-level zone) */}
-              <button
-                type="button"
-                aria-label={`${t("ui.orderingsNavFull")} ${orderingCount}`}
-                title={t("ui.orderingsNavFull")}
-                data-nav-key="orderings"
-                onClick={() => { if (toolbarLocked) return; if (view === "orderings") { router.push("edit") } else { router.push("orderings") } }}
-                disabled={toolbarLocked}
-                aria-disabled={toolbarLocked || undefined}
-                className={`relative z-10 flex items-center gap-1.5 px-2.5 h-8 text-xs font-medium transition duration-150 active:scale-[0.95] cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed ${
-                  view === "orderings"
-                    ? "text-foreground font-semibold"
-                    : "text-zinc-300 hover:text-foreground"
-                }`}
-                data-testid="orderings-nav-desktop"
-              >
-                <ListOrdered className="w-3.5 h-3.5 text-foreground" aria-hidden="true" />
-                <span className="hidden xl:inline">{t("ui.orderingsNavFull")}</span>
-                {" "}
-                <span className="text-[9px] font-mono px-1 py-0.5 rounded-md bg-white/[0.08] text-zinc-300 border border-white/10">
-                  {orderingCount}
-                </span>
-              </button>
-
-              {/* Community presets (multi-user instances only) */}
-              {multiUserOn && (
+              {pages.map((page) => (
                 <button
+                  key={page.key}
                   type="button"
-                  aria-label={t("ui.communityNav")}
-                  title={t("ui.communityNav")}
-                  data-nav-key="community"
-                onClick={() => { if (toolbarLocked) return; if (view === "community") { router.push("edit") } else { router.push("community") } }}
+                  data-nav-key={page.key}
+                  data-testid={page.key === "thumbnails" || page.key === "orderings" || page.key === "community" ? `${page.key}-nav-desktop` : undefined}
+                  onClick={() => { if (toolbarLocked) return; router.push(view === page.key ? "edit" : page.key) }}
                   disabled={toolbarLocked}
                   aria-disabled={toolbarLocked || undefined}
-                  className={`relative z-10 flex items-center gap-1.5 px-2.5 h-8 text-xs font-medium transition duration-150 active:scale-[0.95] cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed ${
-                    view === "community"
-                      ? "text-foreground font-semibold"
-                      : "text-zinc-300 hover:text-foreground"
+                  aria-label={page.count === undefined ? page.label : `${page.label} ${page.count}`}
+                  title={page.label}
+                  className={`relative z-10 flex items-center gap-1.5 px-2.5 h-10 min-w-10 justify-center whitespace-nowrap text-sm font-medium transition duration-150 active:scale-[0.95] cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed ${
+                    view === page.key ? "text-foreground font-semibold" : "text-zinc-300 hover:text-foreground"
                   }`}
-                  data-testid="community-nav-desktop"
                 >
-                  <Users className="w-3.5 h-3.5 text-foreground" aria-hidden="true" />
-                  <span className="hidden xl:inline">{t("ui.communityNav")}</span>
+                  <page.icon className="w-4 h-4 xl:hidden" aria-hidden="true" />
+                  <span className="hidden xl:inline">{page.label}</span>
+                  {!!page.count && (
+                    <span className="text-[10px] font-mono px-1 rounded-md bg-white/[0.08] text-zinc-300 border border-white/10">{page.count}</span>
+                  )}
                 </button>
-              )}
-        </div>
-      </nav>
+              ))}
+            </div>
+          </nav>
 
-      {/* Desktop Toolbar — Floating Island */}
-      <div className="hidden md:flex absolute top-4 right-4 z-20">
-        <div className="flex items-center gap-0.5 p-1 rounded-2xl relative z-50">
-          {/* Guided preset builder: icon-only, right of Install Hub */}
-          <button
-            type="button"
-            data-modal-origin
-            data-testid="preset-wizard-open"
-            onClick={() => { if (!toolbarLocked) setPresetWizardOpen(true) }}
-            disabled={toolbarLocked}
-            aria-disabled={toolbarLocked || undefined}
-            aria-label={t("ui.presetWizardOpen")}
-            title={t("ui.presetWizardOpen")}
-            className="flex items-center justify-center w-8 h-8 rounded-xl text-zinc-300 hover:bg-white/10 active:scale-[0.97] transition duration-150 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
-          >
-            <Sparkles className="w-3.5 h-3.5 text-accent-orange" />
-          </button>
-
-          <div className="h-4 w-px bg-white/10 mx-0.5" />
-
-          {/* Proxy Modal */}
-          <button
-            type="button"
-            data-modal-origin
-            aria-label={t("ui.addonProxy")}
-            title={t("ui.addonProxy")}
-            onClick={() => { if (toolbarLocked) return; setProxyOpen(true) }}
-            disabled={toolbarLocked}
-            aria-disabled={toolbarLocked || undefined}
-            className={`h-8 w-8 flex items-center justify-center rounded-xl hover:text-accent-orange hover:bg-white/[0.08] active:scale-90 transition duration-150 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed ${proxyOpen ? "text-accent-orange bg-accent-orange/15 ring-1 ring-accent-orange/30" : "text-zinc-400"}`}
-          >
-            <Plug className="w-4 h-4" />
-          </button>
-
-          {/* Spazio UUID (crea/entri/sblocca) */}
-          {uuidShortcutVisible && (
+          <div className="hidden md:flex items-center gap-2 ms-auto">
+            <ToolbarMenu
+              items={menuItems}
+              disabled={toolbarLocked}
+              testId="toolbar-more"
+              triggerClassName="flex items-center justify-center w-10 h-10 rounded-xl text-zinc-400 hover:text-foreground hover:bg-white/[0.08] cursor-pointer transition duration-150"
+            >
+              <SlidersHorizontal className="w-[18px] h-[18px]" aria-hidden="true" />
+            </ToolbarMenu>
             <button
               type="button"
               data-modal-origin
-              aria-label={t("ui.userSpaceTitle")}
-              title={t("ui.userSpaceTitle")}
-              onClick={handleUuidShortcut}
+              onClick={handleInstallCatalog}
               disabled={toolbarLocked}
               aria-disabled={toolbarLocked || undefined}
-              className="h-8 w-8 flex items-center justify-center rounded-xl text-zinc-400 hover:text-accent-orange hover:bg-white/[0.08] active:scale-90 transition duration-150 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+              className={`install-cta flex items-center h-10 px-4 rounded-xl text-sm font-semibold whitespace-nowrap active:scale-[0.97] transition duration-150 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed${installOpen ? " brightness-110" : ""}`}
             >
-              <KeyRound className="w-4 h-4" />
+              {t("ui.install")}
             </button>
-          )}
-
-          {/* Theme Selector */}
-          <ThemeToggle />
-
-          {/* Settings Button */}
-          <button
-            type="button"
-            data-modal-origin
-            aria-label={t("ui.settingsTitle") || t("ui.settingsGlobal")}
-            title={t("ui.settingsGlobal")}
-            onClick={(e) => { e.stopPropagation(); if (toolbarLocked) return; if (settingsOpen) requestSettingsClose(); else setSettingsOpen(true) }}
-            disabled={toolbarLocked}
-            aria-disabled={toolbarLocked || undefined}
-            className={`h-8 w-8 flex items-center justify-center rounded-xl hover:text-foreground hover:bg-white/[0.08] active:scale-90 transition duration-150 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed ${
-              settingsOpen ? "bg-white/10 text-foreground" : "text-zinc-400"
-            }`}
-          >
-            <Settings className="w-4 h-4" />
-          </button>
-
-          {/* Installa Pictorium Hub Pill Button */}
-          <button
-            type="button"
-            data-modal-origin
-            onClick={handleInstallCatalog}
-            disabled={toolbarLocked}
-            aria-disabled={toolbarLocked || undefined}
-            aria-label={t("ui.installHub")}
-            title={t("ui.installHub")}
-            className={`${installOpen ? "bg-accent-orange/15" : "hover:bg-accent-orange/10"} ml-2 flex items-center gap-2 px-3.5 h-8 rounded-full border-[1.5px] border-accent-orange text-accent-orange font-semibold text-xs active:scale-[0.97] transition duration-150 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed`}
-          >
-            <QrCode className="w-3.5 h-3.5" />
-            <span>{t("ui.installHub")}</span>
-          </button>
-        </div>
-      </div>
-
-      <div className={`md:hidden fixed top-3 left-3 z-50 rounded-full border border-white/10 bg-black/35 backdrop-blur-md ${view === "edit" && selected ? "hidden" : ""}`}>
-        <ThemeToggle className="[&>div]:left-0 [&>div]:right-auto [&>button]:relative [&>button]:min-h-8 [&>button]:min-w-8 [&>button]:p-1.5 [&>button]:rounded-full [&>button]:after:absolute [&>button]:after:-inset-1.5 [&>button]:after:content-[''] [&>button_svg]:w-3.5 [&>button_svg]:h-3.5" />
-      </div>
-      <div className="relative z-10 max-w-[1680px] mx-auto px-3 sm:px-4 pt-3 sm:pt-5 md:pt-[68px] pb-28 md:pb-6">
-        {/* Header globale (logo + tagline + toolbar mobile) */}
-        {!(view === "edit" && selected) && (
-        <div className="flex flex-col items-center pb-3 sm:pb-4 animate-fade-scale-in relative">
-          {(uuidShortcutVisible || multiUserOn) && (
-            <div className="md:hidden absolute top-0 right-1 flex items-center gap-1.5">
-              {/* Proxy leaves the bottom bar when Community takes its slot (6 items max). */}
-              {multiUserOn && (
-                <button
-                  type="button"
-                  data-modal-origin
-            aria-label={t("ui.addonProxy")}
-                  title={t("ui.addonProxy")}
-                  onClick={() => { if (toolbarLocked) return; setProxyOpen(true) }}
-                  disabled={toolbarLocked}
-                  aria-disabled={toolbarLocked || undefined}
-                  data-testid="proxy-mobile-header"
-                  className="p-2 rounded-xl bg-white/[0.06] border border-white/10 text-accent-orange hover:text-white transition active:scale-90 cursor-pointer min-w-[36px] min-h-[36px] flex items-center justify-center disabled:opacity-40"
-                >
-                  <Plug className="w-4 h-4" />
-                </button>
-              )}
-              {uuidShortcutVisible && (
-                <button
-                  type="button"
-                  data-modal-origin
-              aria-label={t("ui.userSpaceTitle")}
-                  title={t("ui.userSpaceTitle")}
-                  onClick={handleUuidShortcut}
-                  disabled={toolbarLocked}
-                  aria-disabled={toolbarLocked || undefined}
-                  className="p-2 rounded-xl bg-white/[0.06] border border-white/10 text-accent-orange hover:text-white transition active:scale-90 cursor-pointer min-w-[36px] min-h-[36px] flex items-center justify-center disabled:opacity-40"
-                >
-                  <KeyRound className="w-4 h-4" />
-                </button>
-              )}
-            </div>
-          )}
-          <div className={`brand-mark mb-1.5 md:mb-2 ${view === "edit" ? "" : "brand-compact"}`}>
-            {/* eslint-disable-next-line @next/next/no-img-element -- local SVG asset */}
-            <img
-              onClick={goHome}
-              onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); goHome() } }}
-              role="button"
-              tabIndex={0}
-              aria-label={t("ui.homeBtn")}
-              src="/pictorium.svg"
-              alt="Pictorium"
-              decoding="async"
-              className="header-logo header-logo-dark h-10 sm:h-12 md:h-[72px] w-auto cursor-pointer hover:brightness-110 active:scale-95 transition duration-150"
-            />
-            {/* eslint-disable-next-line @next/next/no-img-element -- local SVG asset */}
-            <img
-              onClick={goHome}
-              onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); goHome() } }}
-              role="button"
-              tabIndex={0}
-              aria-label={t("ui.homeBtn")}
-              src="/pictorium-light.svg"
-              alt="Pictorium"
-              decoding="async"
-              className="header-logo header-logo-light h-10 sm:h-12 md:h-[72px] w-auto cursor-pointer hover:brightness-110 active:scale-95 transition duration-150"
-            />
           </div>
-          <p className="header-tagline text-center text-[10px] sm:text-xs md:text-sm mb-3.5 sm:mb-4 md:mb-4 max-w-xs sm:max-w-none">{t("ui.homeTagline")}</p>
-          <MobileCommunityLinks />
         </div>
-        )}
+      </header>
+      {isHome && (
+        <>
+          <ElfHostedTicket scope="desktop" />
+          <ElfHostedTicket scope="mobile" />
+        </>
+      )}
 
+      <div className="relative z-10 max-w-[1680px] mx-auto px-3 sm:px-4 pt-3 md:pt-2 pb-28 md:pb-6">
         <ProxyModal isOpen={proxyOpen} onClose={() => setProxyOpen(false)} />
         {presetWizardOpen && <PresetWizardModal onClose={() => setPresetWizardOpen(false)} onCreated={() => { setPresetWizardOpen(false); openCreatedPreset() }} />}
         {installMounted && <InstallModal isOpen={installOpen} onClose={() => setInstallOpen(false)} posterUrlPattern={urlPattern} posterUrlPatternImdb={urlPatternImdb} posterUrlPatternAuto={urlPatternAuto} posterUrlPatternNuvio={urlPatternNuvio} posterUrlPatternNuvioImdb={urlPatternNuvioImdb} posterUrlPatternNuvioAuto={urlPatternNuvioAuto} />}
@@ -594,180 +437,51 @@ const tourStartStepped = wizardChecklistFor !== null && wizardChecklistFor.userI
           {view === "search" ? <SearchView /> : view === "myposters" ? <MyPostersView /> : view === "thumbnails" ? <ThumbnailsView /> : view === "orderings" ? <OrderingsView /> : view === "cataloghi" ? <CataloghiView /> : view === "community" ? <CommunityView /> : <EditView />}
         </div>
         {/* Strip di stato: presente nelle viste principali, nascosto in editor poster */}
-        {!(view === "edit" && selected) && <HomeStatusStrip />}
+        {!editorOpen && <HomeStatusStrip />}
       </div>
 
       {/* Mobile Bottom Navigation Bar (iOS / Android Style) */}
       <nav
         aria-label={t("ui.mainNav")}
-        className={`md:hidden fixed left-3 right-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-40 rounded-[28px] bg-zinc-950/70 backdrop-blur-2xl border border-white/10 shadow-[0_12px_40px_rgba(0,0,0,0.55),inset_0_1px_0_rgba(255,255,255,0.08)] p-1.5 transition duration-300 ${
-          (view === "edit" && selected) || kbdOpen ? "translate-y-[220%] pointer-events-none opacity-0" : "translate-y-0 opacity-100"
+        className={`md:hidden fixed left-3 right-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-40 rounded-[28px] bg-zinc-950/70 backdrop-blur-2xl border border-white/10 shadow-[0_12px_40px_rgba(0,0,0,0.55),inset_0_1px_0_rgba(255,255,255,0.08)] p-1 transition duration-300 ${
+          editorOpen || kbdOpen ? "translate-y-[220%] pointer-events-none opacity-0" : "translate-y-0 opacity-100"
         }`}
       >
-        <div ref={mobilePill.ref} className="relative flex items-center justify-around max-w-md mx-auto">
+        <div ref={mobilePill.ref} className="relative grid grid-cols-5 max-w-md mx-auto">
           {mobilePill.pill}
-          {/* Cataloghi */}
-          <button
-            type="button"
-            data-nav-key="cataloghi"
-            onClick={() => { if (toolbarLocked) return; router.replace(view === "cataloghi" ? "edit" : "cataloghi") }}
-            aria-current={view === "cataloghi" ? "page" : undefined}
-            disabled={toolbarLocked}
-            aria-disabled={toolbarLocked || undefined}
-            className={`relative z-10 flex flex-col items-center justify-center gap-1 py-1 px-1 rounded-2xl transition duration-150 active:scale-90 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed ${
-              view === "cataloghi"
-                ? "text-accent-orange font-semibold"
-                : "text-zinc-400 hover:text-zinc-200"
-            }`}
-          >
-            <span className="h-8 flex items-center justify-center">
-              <Library className="w-5 h-5" />
-            </span>
-            <span className="text-[10px] tracking-tight truncate">{t("ui.catalogs") || "Cataloghi"}</span>
-          </button>
+          {bottomPage("cataloghi")}
+          {bottomPage("myposters")}
 
-          {/* Proxy Addon (seconda voce): con la Community passa nell'header mobile */}
-          {!multiUserOn && <button
-            type="button"
-            onClick={() => { if (toolbarLocked) return; setProxyOpen(true) }}
-            disabled={toolbarLocked}
-            aria-disabled={toolbarLocked || undefined}
-            data-modal-origin
-            aria-label={t("ui.addonProxy")}
-            title={t("ui.addonProxy")}
-            className={`relative z-10 flex flex-col items-center justify-center gap-1 py-1 px-1 rounded-2xl transition duration-150 active:scale-90 cursor-pointer hover:text-zinc-200 disabled:opacity-40 disabled:cursor-not-allowed ${proxyOpen ? "text-accent-orange font-semibold" : "text-zinc-400"}`}
-          >
-            <span className="h-8 flex items-center justify-center">
-              <Plug className="w-5 h-5 text-accent-orange" />
-            </span>
-            <span className="text-[10px] tracking-tight truncate">{t("ui.proxyShort") || "Proxy"}</span>
-          </button>}
-
-          {/* Installa Hub (Featured Central Pill) */}
+          {/* Install (featured central item) */}
           <button
             type="button"
             data-modal-origin
             onClick={handleInstallCatalog}
             disabled={toolbarLocked}
             aria-disabled={toolbarLocked || undefined}
-            className="relative z-10 flex flex-col items-center justify-center gap-1 py-1 px-1 rounded-2xl transition duration-150 active:scale-90 cursor-pointer text-zinc-300 hover:text-white disabled:opacity-40 disabled:cursor-not-allowed"
+            className={`${bottomItem} text-zinc-300 hover:text-white`}
           >
-            <div className={`w-8 h-8 rounded-full bg-gradient-to-tr from-accent-orange to-amber-500 flex items-center justify-center text-white shadow-md shadow-accent-orange/30 transition ${installOpen ? "ring-2 ring-white/70 ring-offset-2 ring-offset-zinc-950" : ""}`}>
+            <span className={`w-8 h-8 rounded-full bg-gradient-to-tr from-accent-orange to-amber-500 flex items-center justify-center text-white shadow-md shadow-accent-orange/30 transition ${installOpen ? "ring-2 ring-white/70 ring-offset-2 ring-offset-zinc-950" : ""}`}>
               <QrCode className="w-4 h-4" />
-            </div>
-            <span className="text-[10px] font-semibold text-white tracking-tight truncate">{t("ui.install")}</span>
-          </button>
-
-          {/* I Miei Poster */}
-          <button
-            type="button"
-            data-nav-key="myposters"
-            onClick={() => { if (toolbarLocked) return; router.replace(view === "myposters" ? "edit" : "myposters") }}
-            aria-current={view === "myposters" ? "page" : undefined}
-            disabled={toolbarLocked}
-            aria-disabled={toolbarLocked || undefined}
-            className={`relative z-10 flex flex-col items-center justify-center gap-1 py-1 px-1 rounded-2xl transition duration-150 active:scale-90 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed ${
-              view === "myposters"
-                ? "text-accent-orange font-semibold"
-                : "text-zinc-400 hover:text-zinc-200"
-            }`}
-          >
-            <span className="h-8 flex items-center justify-center">
-              <div className="relative">
-                <Images className="w-5 h-5" />
-                {mappings.length > 0 && (
-                  <span className="absolute -top-1 -right-2 px-1 min-w-3.5 h-3.5 bg-accent-orange text-[10px] font-bold text-white rounded-full flex items-center justify-center leading-none">
-                    {mappings.length}
-                  </span>
-                )}
-              </div>
             </span>
-            <span className="text-[10px] tracking-tight truncate">{t("ui.myPostersBtn") || "I Miei"}</span>
+            <span className="text-[11px] font-semibold text-white tracking-tight truncate max-w-full">{t("ui.install")}</span>
           </button>
 
-          {/* Miniature episodi */}
-          <button
-            type="button"
-            data-nav-key="thumbnails"
-            onClick={() => { if (toolbarLocked) return; router.replace(view === "thumbnails" ? "edit" : "thumbnails") }}
-            aria-current={view === "thumbnails" ? "page" : undefined}
-            disabled={toolbarLocked}
-            aria-disabled={toolbarLocked || undefined}
-            className={`relative z-10 flex flex-col items-center justify-center gap-1 py-1 px-1 rounded-2xl transition duration-150 active:scale-90 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed ${
-              view === "thumbnails"
-                ? "text-accent-orange font-semibold"
-                : "text-zinc-400 hover:text-zinc-200"
-            }`}
-            data-testid="thumbnails-nav-mobile"
-          >
-            <span className="h-8 flex items-center justify-center">
-              <Clapperboard className="w-5 h-5" />
-            </span>
-            <span className="text-[10px] tracking-tight truncate">{t("ui.thumbnailsNav")}</span>
-          </button>
+          {bottomPage("thumbnails")}
 
-          {/* Ordinamenti stagioni */}
-          <button
-            type="button"
-            data-nav-key="orderings"
-            onClick={() => { if (toolbarLocked) return; router.replace(view === "orderings" ? "edit" : "orderings") }}
-            aria-current={view === "orderings" ? "page" : undefined}
-            disabled={toolbarLocked}
-            aria-disabled={toolbarLocked || undefined}
-            className={`relative z-10 flex flex-col items-center justify-center gap-1 py-1 px-1 rounded-2xl transition duration-150 active:scale-90 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed ${
-              view === "orderings"
-                ? "text-accent-orange font-semibold"
-                : "text-zinc-400 hover:text-zinc-200"
-            }`}
-            data-testid="orderings-nav-mobile"
-          >
-            <span className="h-8 flex items-center justify-center">
-              <ListOrdered className="w-5 h-5" />
-            </span>
-            <span className="text-[10px] tracking-tight truncate">{t("ui.orderingsNavShort")}</span>
-          </button>
-
-          {/* Community presets (multi-user instances only) */}
-          {multiUserOn && (
-            <button
-              type="button"
-              data-nav-key="community"
-            onClick={() => { if (toolbarLocked) return; router.replace(view === "community" ? "edit" : "community") }}
-            aria-current={view === "community" ? "page" : undefined}
+          <div data-nav-key="more" className="relative z-10 flex min-w-0">
+            <ToolbarMenu
+              items={mobileMenuItems}
               disabled={toolbarLocked}
-              aria-disabled={toolbarLocked || undefined}
-              className={`relative z-10 flex flex-col items-center justify-center gap-1 py-1 px-1 rounded-2xl transition duration-150 active:scale-90 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed ${
-                view === "community"
-                  ? "text-accent-orange font-semibold"
-                  : "text-zinc-400 hover:text-zinc-200"
-              }`}
-              data-testid="community-nav-mobile"
+              openUp
+              testId="toolbar-more-mobile"
+              className="flex w-full"
+              triggerClassName={`${bottomItem} w-full ${mobileMoreActive ? "text-accent-orange font-semibold" : "text-zinc-400 hover:text-zinc-200"}`}
             >
-              <span className="h-8 flex items-center justify-center">
-                <Users className="w-5 h-5" />
-              </span>
-              <span className="text-[10px] tracking-tight truncate">{t("ui.communityNav")}</span>
-            </button>
-          )}
-
-          {/* Impostazioni */}
-          <button
-            type="button"
-            data-modal-origin
-            onClick={() => { if (toolbarLocked) return; if (settingsOpen) requestSettingsClose(); else setSettingsOpen(true) }}
-            disabled={toolbarLocked}
-            aria-disabled={toolbarLocked || undefined}
-            className={`relative z-10 flex flex-col items-center justify-center gap-1 py-1 px-1 rounded-2xl transition duration-150 active:scale-90 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed ${
-              settingsOpen
-                ? "text-accent-orange font-semibold"
-                : "text-zinc-400 hover:text-zinc-200"
-            }`}
-          >
-            <span className="h-8 flex items-center justify-center">
-              <Settings className="w-5 h-5" />
-            </span>
-            <span className="text-[10px] tracking-tight truncate">{t("ui.settingsTitle") || t("ui.settingsGlobalShort") || "Opzioni"}</span>
-          </button>
+              <span className="h-8 flex items-center justify-center"><Ellipsis className="w-5 h-5" aria-hidden="true" /></span>
+              <span className="text-[11px] tracking-tight truncate max-w-full">{t("ui.moreMenu")}</span>
+            </ToolbarMenu>
+          </div>
         </div>
       </nav>
 

@@ -85,9 +85,9 @@ describe("AppShell PinLockModal bypass sui path /u/", () => {
     render(<Host />)
     // Niente modal (già sbloccato): l'icona apre le impostazioni.
     // (Desktop + mobile coesistono nel DOM in jsdom: match multipli.)
-    const icons = await screen.findAllByLabelText("ui.userSpaceTitle")
-    expect(icons.length).toBeGreaterThan(0)
-    fireEvent.click(icons[0])
+    // The entry lives in the "More" menu, offered once the multi-user check answers.
+    fireEvent.click(await screen.findByTestId("toolbar-more"))
+    fireEvent.click(await screen.findByRole("button", { name: "ui.userSpaceTitle" }))
     // Impostazioni aperte sulla pagina Spazio (sezione UUID presente).
     const dialogs = await screen.findAllByRole("dialog", { name: "ui.settingsTitle" }, { timeout: 4000 })
     expect(dialogs.length).toBeGreaterThan(0)

@@ -138,7 +138,7 @@ export function SearchView() {
           {t("ui.homeBtn")}
         </button>
       </div>
-      <div ref={searchContainerRef} className={`z-[100] isolate mb-6 ${s.results.length > 0 ? "sticky top-14 md:top-2 max-w-7xl mx-auto px-4" : "relative max-w-lg mx-auto"}`} onBlurCapture={() => {
+      <div ref={searchContainerRef} className={`z-[100] isolate mb-6 ${s.results.length > 0 ? "sticky top-2 max-w-7xl mx-auto px-4" : "relative max-w-lg mx-auto"}`} onBlurCapture={() => {
         if (blurTimerRef.current) clearTimeout(blurTimerRef.current)
         blurTimerRef.current = setTimeout(() => { if (!searchContainerRef.current?.contains(document.activeElement)) setSearchFocused(false) }, 200)
       }}>

@@ -1,3 +1,4 @@
+import { openMore } from "./settings-helpers"
 import { expect, test, type Page, type TestInfo } from "@playwright/test"
 import AxeBuilder from "@axe-core/playwright"
 
@@ -157,6 +158,7 @@ test("Settings panel — no serious or critical axe violations", async ({ page }
   await page.goto("/")
   await expect(page.getByPlaceholder(/cerca/i)).toBeVisible({ timeout: 30_000 })
 
+  await openMore(page)
   await page.getByRole("button", { name: /^Impostazioni$/ }).first().click()
   const dialog = page.getByRole("dialog")
   await expect(dialog).toBeVisible({ timeout: 20_000 })
@@ -192,7 +194,7 @@ test("Install modal (open state) — no serious or critical axe violations", asy
   await page.goto("/")
   await expect(page.getByPlaceholder(/cerca/i)).toBeVisible({ timeout: 30_000 })
 
-  await page.getByRole("button", { name: /Installa Hub|Install Hub/i }).first().click()
+  await page.getByRole("button", { name: /^(Installa|Install)$/ }).first().click()
   const dialog = page.getByRole("dialog")
   await expect(dialog).toBeVisible({ timeout: 20_000 })
   await settle(page)
@@ -209,7 +211,7 @@ test("Install modal — keyboard open/close and focus restoration", async ({ pag
   await page.goto("/")
   await expect(page.getByPlaceholder(/cerca/i)).toBeVisible({ timeout: 30_000 })
 
-  const trigger = page.getByRole("button", { name: /Installa Hub|Install Hub/i }).first()
+  const trigger = page.getByRole("button", { name: /^(Installa|Install)$/ }).first()
   await expect(trigger).toBeVisible()
   await trigger.focus()
   await page.keyboard.press("Enter")

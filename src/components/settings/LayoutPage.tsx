@@ -1,6 +1,6 @@
 "use client"
 
-import { useState } from "react"
+import { useEffect, useState } from "react"
 import { ChevronRight } from "lucide-react"
 import { useT } from "@/lib/contexts/TranslationContext"
 import { usePosterEditor } from "@/lib/contexts/PosterEditorContext"
@@ -8,6 +8,7 @@ import { CARD_SKINS, LAYOUT_CHOICES, MANIFESTO_TONES, LayoutMini, SKIN_BG, SKIN_
 import { Toggle } from "@/components/Toggle"
 import { BADGE_FONT_NAMES } from "@/components/ui/BadgeFontSelector"
 import { BADGE_FONTS } from "@/lib/badge-styles"
+import { consumeSettingsStyle } from "@/lib/settings-request"
 import { isCardSkin, type CardSkin } from "@/lib/card-layout-skins"
 import { isAnySceneLayout, isOnlySceneLayouts } from "@/lib/poster-layout-resolve"
 import type { DefaultsPreviewFamily } from "@/lib/poster-url"
@@ -40,6 +41,18 @@ export function LayoutPage({ shape, previewFamily, onPreviewFamilyChange }: {
   const [font, setFont] = scoped("badgeFont", ed.defaultBadgeFont, ed.setDefaultBadgeFont)
   const [overflow, setOverflow] = scoped("badgeOverflow", ed.defaultBadgeOverflow, ed.setDefaultBadgeOverflow)
   const [lastSkin, setLastSkin] = useState<CardSkin>("provider-glass")
+  const [, setRankStyle] = scoped("rankingBadgeStyle", ed.defaultRankingBadgeStyle, ed.setDefaultRankingBadgeStyle)
+  const [, setBadgeStyle] = scoped("badgeStyle", ed.defaultBadgeStyle, ed.setDefaultBadgeStyle)
+  // "Use this style" from the home: staged once, saved only by the panel's Save.
+  useEffect(() => {
+    const style = consumeSettingsStyle()
+    if (!style) return
+    setLayouts({ layout: style.layout, others: style.layout })
+    if (style.layout !== "standard") return
+    setRankStyle(style.rs)
+    setBadgeStyle(style.bs)
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- mount only
+  }, [])
   const skin = isCardSkin(layout) ? layout : lastSkin
 
   // One grid for two choices: it follows the switch under the poster.

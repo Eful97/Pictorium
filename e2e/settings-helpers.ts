@@ -120,7 +120,13 @@ export async function gotoPage(scope: Page | Locator, id: string): Promise<void>
   await expect(scope.getByTestId("settings-body")).toBeVisible()
 }
 
+/** Header actions live in the "More" menu (top bar on desktop, bottom bar on phones). */
+export async function openMore(page: Page): Promise<void> {
+  await page.getByRole("button", { name: /^(Altro|More)$/ }).filter({ visible: true }).click({ timeout: 15_000 })
+}
+
 export async function openSettings(page: Page, firstPage = "preset"): Promise<Locator> {
+  await openMore(page)
   await page
     .getByRole("button", { name: /Configura tutti i poster|Tutti i poster|Impostazioni|Configure all posters|All posters|Settings/i })
     .filter({ visible: true })

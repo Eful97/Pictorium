@@ -18,11 +18,9 @@ for (const width of [390, 1280]) {
     await page.goto("/")
     await expect(page.getByPlaceholder(/cerca/i)).toBeVisible()
     const darkLogoBounds = (await page.locator(".header-logo-dark:visible").first().boundingBox())!
-    const trigger = page.getByRole("button", { name: "Tema", exact: true })
+    const trigger = page.getByRole("button", { name: "Altro", exact: true }).filter({ visible: true })
     await expect(trigger).toBeVisible()
-    expect((await trigger.boundingBox())!.y).toBeLessThan(70)
-    await expect(page.getByRole("navigation").getByRole("button", { name: "Tema", exact: true })).toHaveCount(0)
-    await expect(page.getByTestId("home-status").getByRole("button", { name: "Tema", exact: true })).toHaveCount(0)
+    await expect(page.getByTestId("home-status").getByRole("button", { name: "Altro", exact: true })).toHaveCount(0)
     await trigger.click()
     await expect(page.getByRole("radiogroup", { name: "Tema" })).toBeVisible()
     const menuBounds = (await page.getByRole("radiogroup", { name: "Tema" }).boundingBox())!
@@ -138,14 +136,14 @@ for (const width of [390, 1280]) {
 }
 
 for (const width of [390, 1280]) {
-  test(`light Install Hub text at ${width}px`, async ({ page }) => {
+  test(`light install dialog text at ${width}px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 844 })
     await page.addInitScript(() => {
       localStorage.setItem("pictorium_ui_theme", "light")
       localStorage.setItem("tmdb_key", "mock-tmdb-key-0000000000")
     })
     await page.goto("/")
-    await page.getByRole("button", { name: /Installa Hub|^Installa$/ }).click()
+    await page.getByRole("button", { name: "Installa", exact: true }).click()
     const dialog = page.getByRole("dialog", { name: "Collega Pictorium" })
     await expect(dialog).toBeVisible()
     for (const tab of ["Stremio", "AIOMetadata", "Nuvio"]) {

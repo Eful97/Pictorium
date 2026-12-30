@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test"
 import { putDefaultsWithRetry } from "./defaults-retry"
-import { gotoPage, openEditorBadge, openSettings, saveSettings } from "./settings-helpers"
+import { gotoPage, openEditorBadge, openMore, openSettings, saveSettings } from "./settings-helpers"
 import { DEFAULT_BADGE_STYLE, DEFAULT_RANKING_BADGE_STYLE } from "../src/lib/badge-styles"
 import { DEFAULT_RATING_SOURCES } from "../src/lib/rating-weights"
 
@@ -60,8 +60,8 @@ test.describe("Button interactions and immediate updates", () => {
     await page.goto("/")
     await expect(page.getByPlaceholder(/cerca/i)).toBeVisible({ timeout: 30_000 })
 
-    // 1. Installa Hub button opens modal, and modal close button works immediately
-    const installBtn = page.getByRole("button", { name: /Installa Hub/i })
+    // 1. Installa button opens modal, and modal close button works immediately
+    const installBtn = page.getByRole("button", { name: "Installa", exact: true })
     await expect(installBtn).toBeVisible()
     await installBtn.click()
     const modalHeading = page.getByRole("heading", { name: /Collega Pictorium|Installa Pictorium/i })
@@ -128,7 +128,8 @@ test.describe("Button interactions and immediate updates", () => {
     await expect(page.getByPlaceholder(/cerca/i)).toBeVisible()
 
     // 4. Proxy Modal button opens and closes
-    const proxyBtn = page.getByRole("button", { name: /Addon Proxy/i })
+    await openMore(page)
+    const proxyBtn = page.getByRole("button", { name: /Proxy addon|Addon Proxy/i })
     if (await proxyBtn.isVisible()) {
       await proxyBtn.click()
       await expect(page.getByRole("heading", { name: /Generatore Addon Proxy/i })).toBeVisible()
