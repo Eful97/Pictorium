@@ -281,12 +281,16 @@ function serverPeaks(snap) {
   return { active: p.peakActiveRenders, queued: num(p.peakQueuedRenders) }
 }
 
-// Massimo effettivo: server (cumulativo) vs polling (finestra scenario).
-function effectivePeaks(snapB, polled) {
+// Massimo effettivo dello scenario: il picco server è cumulativo da avvio
+// processo, quindi vale solo se è salito tra lo snapshot A e il B. Se non è
+// salito appartiene a uno scenario precedente e resta il polling.
+function effectivePeaks(snapA, snapB, polled) {
+  const before = serverPeaks(snapA)
   const sp = serverPeaks(snapB)
+  const grown = (key) => (sp && sp[key] > (before ? before[key] : 0) ? sp[key] : 0)
   return {
-    maxActive: Math.max(polled.maxActive, sp ? sp.active : 0),
-    maxQueued: Math.max(polled.maxQueued, sp ? sp.queued : 0),
+    maxActive: Math.max(polled.maxActive, grown("active")),
+    maxQueued: Math.max(polled.maxQueued, grown("queued")),
     server: sp,
   }
 }
@@ -370,7 +374,7 @@ async function runCoalesce() {
   await new Promise((r) => setTimeout(r, SETTLE_MS))
   const snapB = await snapshot("coalesce-B")
   const d = deltaStats(snapA, snapB)
-  const eff = effectivePeaks(snapB, peaks)
+  const eff = effectivePeaks(snapA, snapB, peaks)
 
   const counts = new Map()
   const lat = []
@@ -453,7 +457,7 @@ async function runBurstWave(label, ids, concurrency) {
   await new Promise((r) => setTimeout(r, SETTLE_MS))
   const snapB = await snapshot(`burst-${label}-B`)
   const d = deltaStats(snapA, snapB)
-  const eff = effectivePeaks(snapB, peaks)
+  const eff = effectivePeaks(snapA, snapB, peaks)
   const lr = latencyReport(latencies)
 
   const total = ids.length
@@ -641,7 +645,7 @@ async function runSwr() {
   const snapB = await snapshot("swr-B")
   const d = deltaStats(snapA, snapB)
   const sp = serverPeaks(snapB)
-  const eff = effectivePeaks(snapB, peaks)
+  const eff = effectivePeaks(snapA, snapB, peaks)
 
   const counts = new Map()
   const lat = []
@@ -811,7 +815,7 @@ async function runSoak() {
   const snapB = await snapshot("soak-B")
   await new Promise((r) => setTimeout(r, SOAK_IDLE_MS))
   const snapC = await snapshot("soak-C")
-  const eff = effectivePeaks(snapB, peaks)
+  const eff = effectivePeaks(snapA, snapB, peaks)
   const dAB = deltaStats(snapA, snapB)
   const dBC = deltaStats(snapB, snapC)
   const lr = latencyReport(lat)

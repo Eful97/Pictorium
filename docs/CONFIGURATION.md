@@ -179,7 +179,7 @@ All variables use the `PICTORIUM_*` prefix. The legacy `POSTERIUM_*` names are s
 | `PICTORIUM_BIND_IP` | `0.0.0.0` | Docker Compose only: host interface the published port binds to. |
 | `PICTORIUM_HOST_PORT` | `8080` | Docker Compose only: published host port (the container keeps `8080`). |
 | `PICTORIUM_NODE_OLD_SPACE` | `384` | Docker Compose only: `--max-old-space-size` for the container (raise it for large shared instances). |
-| `SHARP_CONCURRENCY` / `SHARP_CACHE_MEMORY_MB` | `2` / `64` | Set by the Dockerfile and overridable in Compose. |
+| `SHARP_CONCURRENCY` / `SHARP_CACHE_MEMORY_MB` | `2` / `64` | Also the app defaults for concurrency (`2`) when unset; without env the cache memory is `32`. The Dockerfile sets both, overridable in Compose. |
 | `UV_THREADPOOL_SIZE` | `8` | libuv thread pool shared by sharp, resvg, file I/O and DNS lookups. Set by the Dockerfile and overridable in Compose; raise to 16 on hosts with many cores. |
 | `NODE_MAX_OLD_SPACE` | `384` | Docker **build arg** for the image (`docker build --build-arg NODE_MAX_OLD_SPACE=1024 …`). `scripts/tune-env.mjs` can suggest tuned values. |
 | `PICTORIUM_CONTACT_EMAIL` | *(empty)* | Operator contact shown by Stremio's Report button. |
