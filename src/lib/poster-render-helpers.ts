@@ -240,7 +240,9 @@ export async function insertFrostedGlassUnderlays<L extends { input: Buffer; top
   const firstIdx = Math.min(...targets.map((t) => layers.indexOf(t)))
   const pre = await base.clone().composite(layers.slice(0, firstIdx)).removeAlpha().raw().toBuffer({ resolveWithObject: true })
   const baseSigma = Math.max(4, Math.round(CW / 40))
-  for (const layer of targets) {
+  // Le patch dipendono solo da `pre` e dal proprio layer: si preparano in
+  // parallelo, poi si inseriscono nell'ordine dei target (stessi byte).
+  const patches = await Promise.all(targets.map(async (layer) => {
     try {
       const sigma = Math.max(1, Math.round(baseSigma * (sigmaBoost?.get(layer as unknown as PosterComposite) ?? 1)))
       const meta = await sharp(layer.input).metadata()
@@ -252,7 +254,7 @@ export async function insertFrostedGlassUnderlays<L extends { input: Buffer; top
       const bottom = Math.min(CH, layer.top + lh)
       const w = right - left
       const h = bottom - top
-      if (w <= 2 || h <= 2) continue
+      if (w <= 2 || h <= 2) return null
       const mask = await sharp(layer.input)
         .extract({ left: left - layer.left, top: top - layer.top, width: w, height: h })
         .ensureAlpha().extractChannel(3).threshold(24).blur(0.6).raw().toBuffer()
@@ -260,10 +262,13 @@ export async function insertFrostedGlassUnderlays<L extends { input: Buffer; top
         .extract({ left, top, width: w, height: h }).blur(sigma).raw().toBuffer()
       const patch = await sharp(frosted, { raw: { width: w, height: h, channels: pre.info.channels } })
         .joinChannel(mask, { raw: { width: w, height: h, channels: 1 } }).png({ compressionLevel: 0 }).toBuffer()
-      layers.splice(layers.indexOf(layer), 0, { input: patch, top, left } as L)
+      return { layer, patch: { input: patch, top, left } as L }
     } catch {
-      // vetro storico
+      return null // vetro storico
     }
+  }))
+  for (const p of patches) {
+    if (p) layers.splice(layers.indexOf(p.layer), 0, p.patch)
   }
 }
 
