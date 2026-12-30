@@ -261,8 +261,8 @@ const ThumbnailCard = React.memo(function ThumbnailCard(props: CardProps) {
   return (
     <li
       data-testid="thumbnail-zone-row"
-      className={`surface-card min-w-0 rounded-2xl border ${selectMode && isSelected ? "border-accent-orange/70 ring-2 ring-accent-orange/60" : "border-white/10"} ${idx < 12 ? "animate-stagger-in" : ""}`}
-      style={idx < 12 ? { animationDelay: `${Math.min(idx * 30, 300)}ms` } : undefined}
+      className={`surface-card min-w-0 rounded-2xl border ${selectMode && isSelected ? "border-accent-orange/70 ring-2 ring-accent-orange/60" : "border-white/10"} ${idx < 4 ? "animate-stagger-in" : ""}`}
+      style={idx < 4 ? { animationDelay: `${idx * 25}ms` } : undefined}
     >
       {open && !selectMode ? (
         <SeriesPanel {...props} />

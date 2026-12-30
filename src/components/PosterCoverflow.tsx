@@ -54,7 +54,15 @@ export function PosterCoverflow({ items, listKey, onOpen, t }: Props) {
   // Posizione continua durante il drag: px trascinati → poster.
   const unit = Math.max(50, gap * 0.55)
   const pos = Math.max(-0.4, Math.min(n - 0.6, cur - dragDx / unit))
+  const first = Math.max(0, Math.ceil(pos - WINDOW))
+  const last = Math.min(n - 1, Math.floor(pos + WINDOW))
+  const focused = items[cur >= first && cur <= last ? cur : Math.round(pos)]
   const dragging = dragDx !== 0
+  const cancelDrag = (e: React.PointerEvent) => {
+    if (drag.current?.id !== e.pointerId) return
+    drag.current = null
+    setDragDx(0)
+  }
   const endDrag = (e: React.PointerEvent) => {
     const d = drag.current
     if (!d || d.id !== e.pointerId) return
@@ -66,7 +74,7 @@ export function PosterCoverflow({ items, listKey, onOpen, t }: Props) {
       if (d.idx === cur) onOpen(items[cur]); else go(d.idx)
       return
     }
-    go(Math.round(pos))
+    go(Math.round(cur - (e.clientX - d.x) / unit))
     setDragDx(0)
   }
   const ambient = m.backdropPath || m.posterPath
@@ -88,7 +96,7 @@ export function PosterCoverflow({ items, listKey, onOpen, t }: Props) {
         ref={stageRef}
         role="listbox"
         aria-label={t("ui.viewCoverflow")}
-        aria-activedescendant={`cf-${m.mediaType}-${m.tmdbId}`}
+        aria-activedescendant={`cf-${focused.mediaType}-${focused.tmdbId}`}
         tabIndex={0}
         onKeyDown={(e) => {
           if (e.key === "ArrowRight") { e.preventDefault(); go(cur + 1) }
@@ -109,12 +117,12 @@ export function PosterCoverflow({ items, listKey, onOpen, t }: Props) {
           if (d && d.id === e.pointerId) setDragDx(e.clientX - d.x)
         }}
         onPointerUp={endDrag}
-        onPointerCancel={endDrag}
+        onPointerCancel={cancelDrag}
         className="relative h-[400px] md:h-[500px] outline-none select-none touch-pan-y cursor-grab active:cursor-grabbing [perspective:1200px] focus-visible:ring-1 focus-visible:ring-white/15 rounded-2xl"
       >
-        {items.map((it, k) => {
+        {items.slice(first, last + 1).map((it, index) => {
+          const k = first + index
           const o = k - pos
-          if (Math.abs(o) > WINDOW) return null
           const a = Math.abs(o)
           const s = Math.sign(o)
           // Funzione continua dell offset: il drag interpola centro ↔ lati.
@@ -136,11 +144,11 @@ export function PosterCoverflow({ items, listKey, onOpen, t }: Props) {
                 transform: `translate(-50%, -50%) ${tr}`,
                 zIndex: 100 - Math.round(a * 2),
                 opacity: a > WINDOW - 1 ? WINDOW - a : 1,
-                transition: dragging ? "none" : "transform 550ms cubic-bezier(.2,.8,.2,1), opacity 400ms",
+                transition: dragging ? "none" : "transform var(--dur-slow) cubic-bezier(.2,.8,.2,1), opacity var(--dur-base)",
               }}
             >
               <div
-                className={`relative ${landscape ? "aspect-video" : "aspect-[2/3]"} rounded-xl overflow-hidden border bg-surface transition-[box-shadow,filter,border-color] duration-500 ${
+                className={`relative ${landscape ? "aspect-video" : "aspect-[2/3]"} rounded-xl overflow-hidden border bg-surface transition-[box-shadow,filter,border-color] duration-[var(--dur-slow)] ${
                   isActive
                     ? "border-white/20 shadow-[0_30px_60px_rgba(0,0,0,0.6),0_0_40px_rgb(var(--accent-rgb)/0.18)]"
                     : "border-white/10 shadow-[0_16px_36px_rgba(0,0,0,0.55)] brightness-[0.55] hover:brightness-75"

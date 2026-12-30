@@ -433,7 +433,7 @@ const tourStartStepped = wizardChecklistFor !== null && wizardChecklistFor.userI
         <ProxyModal isOpen={proxyOpen} onClose={() => setProxyOpen(false)} />
         {presetWizardOpen && <PresetWizardModal onClose={() => setPresetWizardOpen(false)} onCreated={() => { setPresetWizardOpen(false); openCreatedPreset() }} />}
         {installMounted && <InstallModal isOpen={installOpen} onClose={() => setInstallOpen(false)} posterUrlPattern={urlPattern} posterUrlPatternImdb={urlPatternImdb} posterUrlPatternAuto={urlPatternAuto} posterUrlPatternNuvio={urlPatternNuvio} posterUrlPatternNuvioImdb={urlPatternNuvioImdb} posterUrlPatternNuvioAuto={urlPatternNuvioAuto} />}
-        <div key={view} className={view === "edit" ? "animate-view-enter" : "animate-view-enter inner-view"}>
+        <div key={view} className="animate-view-enter">
           {view === "search" ? <SearchView /> : view === "myposters" ? <MyPostersView /> : view === "thumbnails" ? <ThumbnailsView /> : view === "orderings" ? <OrderingsView /> : view === "cataloghi" ? <CataloghiView /> : view === "community" ? <CommunityView /> : <EditView />}
         </div>
         {/* Strip di stato: presente nelle viste principali, nascosto in editor poster */}

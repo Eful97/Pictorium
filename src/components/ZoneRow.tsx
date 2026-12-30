@@ -38,8 +38,8 @@ export function ZoneRow({ rowRef, testId, editTestId, resetTestId, idx, mapping,
     <li
       ref={rowRef}
       data-testid={testId}
-      className={`row-cv group min-w-0 ${idx < 12 ? "animate-stagger-in" : ""}`}
-      style={idx < 12 ? { animationDelay: `${Math.min(idx * 30, 300)}ms` } : undefined}
+      className={`row-cv group min-w-0 ${idx < 4 ? "animate-stagger-in" : ""}`}
+      style={idx < 4 ? { animationDelay: `${idx * 25}ms` } : undefined}
     >
       <div
         onClick={selectMode ? () => onToggle(key) : undefined}

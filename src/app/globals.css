@@ -597,7 +597,9 @@ input[type="range"]::-moz-range-thumb:active {
 .animate-fade-in { animation: fade-in var(--dur-fast) ease-out both; }
 .animate-fade-out { animation: fade-out var(--dur-fast) ease-in both; }
 .animate-scale-in { animation: scale-in-subtle var(--dur-base) var(--ease-out-expo) both; }
-.animate-stagger-in { animation: stagger-in var(--dur-base) var(--ease-out-expo) both; }
+@media (prefers-reduced-motion: no-preference) {
+  .animate-stagger-in { animation: stagger-in var(--dur-base) var(--ease-out-expo) both; }
+}
 
 /* Tile griglia My Posters: salta paint/layout fuori schermo (scroll fluido
    senza virtualizer). contain-intrinsic-size evita salti di scrollbar. */
@@ -626,16 +628,6 @@ input[type="range"]::-moz-range-thumb:active {
   to { opacity: 1; transform: none; }
 }
 .animate-view-enter { animation: view-enter var(--dur-base) var(--ease-out-expo) both; }
-
-/* Pagine interne: i blocchi entrano a cascata. `backwards`: a fine animazione non
-   resta nessun transform (niente stacking context sopra tendine e dialog). */
-@media (prefers-reduced-motion: no-preference) {
-  .inner-view > * > * { animation: view-enter 0.45s var(--ease-out-expo) backwards; }
-  .inner-view > * > :nth-child(2) { animation-delay: 60ms; }
-  .inner-view > * > :nth-child(3) { animation-delay: 120ms; }
-  .inner-view > * > :nth-child(4) { animation-delay: 180ms; }
-  .inner-view > * > :nth-child(n+5) { animation-delay: 240ms; }
-}
 
 /* Pagine interne: foto di fondo smorzata, le strisce non competono col contenuto. */
 .app-shell-bg { transition: opacity 0.4s ease; }
