@@ -294,6 +294,8 @@ export function SpaceEntry() {
 
   const form = (
     <form
+      key={step}
+      className="space-home-step"
       id="space-form"
       noValidate
       onSubmit={(e) => {

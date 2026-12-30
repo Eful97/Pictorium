@@ -2,6 +2,10 @@
 
 import { flushSync } from "react-dom"
 
+export function preferredScrollBehavior(): ScrollBehavior {
+  return window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth"
+}
+
 /**
  * Animazioni "ricche" (View Transitions, ghost d'uscita) solo se l'utente non
  * chiede moto ridotto e non siamo sotto automazione: in Playwright niente DOM

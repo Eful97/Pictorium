@@ -6,7 +6,7 @@ import { usePSelector } from "@/lib/context"
 import { usePosterEditorOptional } from "@/lib/contexts/PosterEditorContext"
 import { useT } from "@/lib/contexts/TranslationContext"
 import { getRegionDef, regionName } from "@/lib/regions"
-import { fadeOnLoad } from "@/lib/motion"
+import { fadeOnLoad, preferredScrollBehavior } from "@/lib/motion"
 
 const MAX = 10
 const ROWS = [
@@ -20,7 +20,7 @@ const ROWS = [
 /** Scorre di una "pagina" la riga che segue l'intestazione del bottone. */
 function scrollRow(e: MouseEvent<HTMLButtonElement>, dir: 1 | -1) {
   const list = e.currentTarget.closest(".home-ranking-head")?.nextElementSibling
-  list?.scrollBy({ left: dir * list.clientWidth * 0.8, behavior: "smooth" })
+  list?.scrollBy({ left: dir * list.clientWidth * 0.8, behavior: preferredScrollBehavior() })
 }
 
 export function HomeRanking() {

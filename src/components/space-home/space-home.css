@@ -53,6 +53,11 @@
 
 /* Palco: poster grande, parete dietro */
 .space-home-stage { grid-area: 1 / 2; position: relative; overflow: hidden; display: grid; place-items: center; isolation: isolate; min-height: 0; }
+.space-home-stage .home-motion-toggle { top: 12px; inset-inline-end: 12px; width: 44px; height: 44px; }
+@media (prefers-reduced-motion: no-preference) {
+  .space-home-step { animation: space-step-in var(--dur-base) var(--ease-out-expo) both; }
+}
+@keyframes space-step-in { from { opacity: 0; transform: translateY(6px); } }
 .space-home-wall { position: absolute; inset: 0; z-index: -1; overflow: hidden; }
 /* La parete della home è velata e mascherata: qui il velo è quello della scena. */
 .space-home-wall .home-stage-wall { opacity: 1; z-index: 0; -webkit-mask-image: none; mask-image: none; }
@@ -76,7 +81,8 @@
 .space-home.is-home { grid-template-columns: minmax(0, 1fr); }
 .space-home.is-home .space-home-stage { grid-area: 1 / 1; justify-items: end; padding-inline-end: 3vw; }
 .space-home.is-home .space-home-side { background: transparent; pointer-events: none; }
-.space-home.is-home .space-home-side * { pointer-events: auto; }
+.space-home.is-home .space-home-in > *,
+.space-home.is-home .space-home-entry-foot { pointer-events: auto; }
 .space-home.is-home .space-home-in { max-width: none; }
 .space-home.is-home .space-home-in > * { max-width: min(440px, 40vw); }
 .space-home.is-home .space-home-poster { width: 48vw; height: min(660px, calc(100dvh - 140px), 54vw); }

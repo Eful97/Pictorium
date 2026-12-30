@@ -17,6 +17,7 @@ import { DesktopCommunityLinks, MobileCommunityLinks } from "@/components/Header
 import { ThemeToggle } from "@/components/ThemeToggle"
 import { useNavPill } from "@/components/NavPill"
 import { initModalOrigin } from "@/lib/modal-origin"
+import { preferredScrollBehavior } from "@/lib/motion"
 import type { Mapping } from "@/lib/types"
 
 /** Titles with any per-title thumbnail customization (zone badge/count). */
@@ -272,7 +273,7 @@ const tourStartStepped = wizardChecklistFor !== null && wizardChecklistFor.userI
         // Guardia: jsdom (test) e vecchi webview non implementano
         // scrollIntoView — senza, il timer scade dopo il teardown e l'eccezione
         // uncaught fa fallire l'intera run vitest (exit 1 a test tutti verdi).
-        if (typeof el.scrollIntoView === "function") el.scrollIntoView({ behavior: "smooth", block: "start" })
+        if (typeof el.scrollIntoView === "function") el.scrollIntoView({ behavior: preferredScrollBehavior(), block: "start" })
         return
       }
       if (++tries < 10) uuidScrollTimer.current = setTimeout(tick, 150)

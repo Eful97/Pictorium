@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
-import { fireEvent, screen, waitFor } from "@testing-library/react"
+import { fireEvent, screen, waitFor, within } from "@testing-library/react"
 import { SpaceEntry } from "@/components/space-home/SpaceEntry"
 import { renderWithCtx } from "@/__tests__/test-utils"
 import {
@@ -75,6 +75,23 @@ describe("SpaceEntry ingresso a tutta pagina", () => {
     expect(await screen.findByText("I tuoi poster, nel tuo spazio.")).toBeInTheDocument()
     expect(screen.getByRole("button", { name: "Crea il tuo spazio" })).toBeInTheDocument()
     expect(screen.getByRole("button", { name: "Ho già uno spazio" })).toBeInTheDocument()
+  })
+
+  it("keeps the poster and the pause preference when opening a form", async () => {
+    renderWithCtx(<SpaceEntry />)
+    const create = await screen.findByRole("button", { name: "Crea il tuo spazio" })
+    const scene = screen.getByTestId("space-home")
+    const pause = within(scene).getByRole("button", { name: "ui.pauseAnimations" })
+    expect(pause).toHaveAttribute("aria-pressed", "false")
+    fireEvent.click(pause)
+    expect(pause).toHaveAttribute("aria-pressed", "true")
+    expect(window.localStorage.getItem("pictorium_home_motion_off")).toBe("1")
+
+    const poster = scene.querySelector(".space-home-poster img")
+    fireEvent.click(create)
+    expect(screen.getByPlaceholderText("••••••••").closest("form")).toHaveClass("space-home-step")
+    expect(scene.querySelector(".space-home-poster img")).toBe(poster)
+    expect(pause).toHaveAttribute("aria-pressed", "true")
   })
 
   it("creazione: dati di accesso con riga scadenza e salvataggio", async () => {

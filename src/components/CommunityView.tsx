@@ -99,13 +99,15 @@ export function CommunityView() {
     }
   }, [ed, live, shape, tmdbKey, userId, localConfigToken, lang, demoMedia])
 
-  const mutate = async (id: string, method: "PATCH" | "DELETE", body: unknown): Promise<boolean> => {
+  const [likedPulseId, setLikedPulseId] = useState<string | null>(null)
+  const mutate = async (id: string, method: "PATCH" | "DELETE", body: unknown, like = false): Promise<boolean> => {
     setBusyId(id)
     try {
       const result = await http<{ presets: SharedPreset[] }>(sharedPresetsEndpoint, {
         method, headers: { "Content-Type": "application/json" }, body: JSON.stringify(body), retries: 0,
       })
       setPresets(result.presets)
+      if (like && result.presets.some((preset) => preset.id === id && preset.likedByMe)) setLikedPulseId(id)
       return true
     } catch {
       toast.error(t("ui.sharedPresetsError"))
@@ -214,9 +216,13 @@ export function CommunityView() {
             aria-label={`${t(preset.likedByMe ? "ui.communityUnlike" : "ui.communityLike")} ${resolved.name}`}
             title={preset.mine ? t("ui.communityOwnLike") : t(preset.likedByMe ? "ui.communityUnlike" : "ui.communityLike")}
             data-testid={`community-like-${preset.id}`}
-            onClick={() => void mutate(preset.id, "PATCH", { id: preset.id, like: !preset.likedByMe })}
+            onClick={() => void mutate(preset.id, "PATCH", { id: preset.id, like: !preset.likedByMe }, !preset.likedByMe)}
             className={`shrink-0 flex h-11 items-center gap-1.5 rounded-full px-3 sm:px-3.5 text-sm font-semibold tabular-nums transition-colors cursor-pointer active:scale-95 disabled:cursor-not-allowed disabled:opacity-60 disabled:active:scale-100 ${preset.likedByMe ? "bg-rose-500/20 text-rose-300" : "bg-white/[0.09] text-foreground hover:text-rose-300 disabled:hover:text-foreground"}`}>
-            <Heart className={`w-4 h-4 ${preset.likedByMe ? "fill-current" : ""}`} aria-hidden="true" />{preset.likeCount}
+            <Heart
+              className={`w-4 h-4 ${preset.likedByMe ? "fill-current" : ""} ${preset.likedByMe && likedPulseId === preset.id ? "community-like-pop" : ""}`}
+              onAnimationEnd={() => setLikedPulseId((id) => id === preset.id ? null : id)}
+              aria-hidden="true"
+            />{preset.likeCount}
           </button>
           <button type="button" disabled={busy} onClick={() => apply(preset)}
             data-testid={`community-apply-${preset.id}`}

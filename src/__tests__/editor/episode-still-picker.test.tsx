@@ -762,11 +762,22 @@ describe("EpisodePreview still studio", () => {
     const dialog = await openEpisodeBrowser()
     const src = () => within(dialog).getByTestId("episode-still-preview").getAttribute("src")
     await waitFor(() => expect(src()).toContain("still=%2Fstill-two.jpg"))
+    const initialPreview = within(dialog).getByTestId("episode-still-preview")
+    fireEvent.load(initialPreview)
 
     act(() => {
       fireEvent.click(within(dialog).getByTestId("episode-studio-reset-one"))
     })
     await waitFor(() => expect(src()).toContain("still=%2Fstill-one.jpg"))
+    const nextPreview = within(dialog).getByTestId("episode-still-preview")
+    expect(initialPreview).toHaveAttribute("aria-hidden", "true")
+    expect(nextPreview).toHaveClass("opacity-0")
+    fireEvent.load(nextPreview)
+    expect(nextPreview).toHaveClass("animate-preview-fade")
+    expect(initialPreview).toBeInTheDocument()
+    // jsdom has WebkitAnimation styles and no AnimationEvent, so React uses the prefixed event.
+    fireEvent(nextPreview, new Event("webkitAnimationEnd", { bubbles: true }))
+    expect(initialPreview).not.toBeInTheDocument()
     // A draft like any other: nothing written before Save, nothing left to reset.
     expect(screen.getByTestId("still-overrides").textContent).toBe('{"1:1":"/still-two.jpg"}')
     expect(within(dialog).queryByTestId("episode-studio-reset-one")).toBeNull()

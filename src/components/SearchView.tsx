@@ -9,7 +9,7 @@ import { SearchBar } from "@/components/SearchBar"
 import { PosterCardSkeleton } from "@/components/Skeleton"
 import { Clock, X, Check, ChevronDown, ChevronUp, Clapperboard, Tv, Star, Trash2, Loader2 } from "lucide-react"
 import { PosterDepthEdge, PosterDepthSheen } from "@/components/PosterDepthGlow"
-import { fadeOnLoad, exitRef } from "@/lib/motion"
+import { fadeOnLoad, exitRef, preferredScrollBehavior } from "@/lib/motion"
 
 export function SearchView() {
   const { t } = useT()
@@ -349,7 +349,7 @@ export function SearchView() {
       {s.searchPage > 1 && s.results.length > 0 && (
         <button
           type="button"
-          onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
+          onClick={() => window.scrollTo({ top: 0, behavior: preferredScrollBehavior() })}
           aria-label={t("ui.backToTop")}
           className="fixed bottom-[calc(5rem+env(safe-area-inset-bottom))] md:bottom-6 right-4 md:right-6 z-40 w-11 h-11 rounded-full bg-surface/90 backdrop-blur-md border border-white/10 text-zinc-300 hover:text-white hover:border-accent-orange/40 shadow-xl flex items-center justify-center active:scale-95 transition"
         >
