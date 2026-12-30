@@ -88,7 +88,9 @@ function requestPreview(url: string): Promise<string> {
   const ctrl = new AbortController()
   controllers.set(url, ctrl)
   const pending = fetch(url, {
-    cache: "no-store",
+    // Neutral preset thumbnails are fixed samples: the server lets the browser
+    // reuse them for a few minutes. Every other preview is refetched.
+    cache: /[?&]sample=neutral(&|$)/.test(url) ? "default" : "no-store",
     headers: previewRequestHeaders(url),
     signal: ctrl.signal,
   })

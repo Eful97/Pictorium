@@ -820,6 +820,33 @@ export function posterNotModifiedHeaders(etag: string, immutable: boolean, dynam
   }
 }
 
+const NEUTRAL_THUMB_CACHE_CONTROL = "private, max-age=600"
+
+/**
+ * Final cache policy of a poster response, applied once on the way out.
+ *
+ * - Cloudflare ignores `Vary: Accept`: a format picked from `Accept` (no
+ *   `?fmt=`) must not be stored there, or it reaches clients that never asked
+ *   for it. Only the default format stays cacheable. The header is read by
+ *   Cloudflare alone, so CDNs that honour `Vary` keep caching both variants.
+ * - Neutral preset thumbnails carry no title data: the browser may reuse them
+ *   for a few minutes instead of refetching the whole gallery on every visit.
+ */
+export function applyPosterCachePolicy(req: Request, response: Response, neutralThumbnail: boolean): Response {
+  if (response.status !== 200 && response.status !== 304) return response
+  const query = new URL(req.url).searchParams
+  const fmt = query.get("fmt") || query.get("format")
+  if (resolveImageFormat(req.headers.get("accept"), fmt) !== resolveImageFormat(null, fmt)) {
+    response.headers.set("Cloudflare-CDN-Cache-Control", "no-store")
+  }
+  if (neutralThumbnail && response.headers.get("Cache-Control") === PREVIEW_CACHE_CONTROL) {
+    response.headers.set("Cache-Control", NEUTRAL_THUMB_CACHE_CONTROL)
+    response.headers.delete("Pragma")
+    response.headers.delete("Expires")
+  }
+  return response
+}
+
 export interface ServerTimingEntry {
   readonly name: string
   readonly durMs?: number

@@ -48,6 +48,7 @@ export const CHANGELOG: ChangelogRelease[] = [
       { type: "perf", text: "The title editor opens with one TMDB request less" },
       { type: "feature", text: "The cache status now reports MDBList requests, cache hits and reused lookups" },
       { type: "fix", text: "Queued MDBList lookups are not sent once the quota has run out" },
+      { type: "perf", text: "Preset and Community thumbnails come back faster when you reopen the gallery" },
     ],
   },
   {
