@@ -60,7 +60,8 @@
 @keyframes space-step-in { from { opacity: 0; transform: translateY(6px); } }
 .space-home-wall { position: absolute; inset: 0; z-index: -1; overflow: hidden; }
 /* La parete della home è velata e mascherata: qui il velo è quello della scena. */
-.space-home-wall .home-stage-wall { opacity: 1; z-index: 0; -webkit-mask-image: none; mask-image: none; }
+/* La home la tronca a 800px: qui copre tutta l'altezza della finestra. */
+.space-home-wall .home-stage-wall { inset: 0; height: auto; max-height: none; opacity: 1; z-index: 0; -webkit-mask-image: none; mask-image: none; }
 .space-home-wall .home-stage-wall::after { display: none; }
 .space-home-wall .poster-wall { width: 100%; height: 100%; margin: 0; -webkit-mask-image: none; mask-image: none; }
 .space-home-wall::after {
