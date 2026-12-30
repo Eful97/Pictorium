@@ -3561,6 +3561,11 @@ html.light .ed-shell { --ed-pan: #fbf7f5; --ed-up: #f0e8e5; --ed-up2: #e4d8d4; -
 img[data-fade="wait"] { opacity: 0; }
 img[data-fade="in"] { animation: fade-in 0.24s ease both; }
 .animate-preview-fade { animation: fade-in 0.24s ease both; }
+@keyframes community-like-pop {
+  0%, 100% { transform: scale(1); }
+  45% { transform: scale(1.2); }
+}
+.community-like-pop { animation: community-like-pop 170ms ease-out; }
 @keyframes tick-pop { from { scale: 0; } }
 .tick-pop { animation: tick-pop 0.4s cubic-bezier(0.34, 1.56, 0.64, 1) both; }
 @keyframes tick-draw { from { stroke-dashoffset: 24; } }

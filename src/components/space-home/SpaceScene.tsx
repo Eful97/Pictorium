@@ -3,6 +3,7 @@
 import { useEffect, useState, type ReactNode } from "react"
 import { createPortal } from "react-dom"
 import { PosterCarousel, shuffle } from "@/components/PosterCarousel"
+import { MotionPauseButton, useMotionPaused } from "@/components/MotionPauseButton"
 import wall from "@/data/poster-wall.json"
 
 /**
@@ -20,17 +21,18 @@ const POSTERS = wall.filter((p) => !p.landscape)
 
 /** Poster grande: a turno tutti i verticali della parete, in ordine casuale a
  *  ogni apertura (la scena si monta solo sul client: niente mismatch SSR). */
-function RotatingPoster() {
+function RotatingPoster({ paused }: { paused: boolean }) {
   const [posters] = useState(() => shuffle(POSTERS))
   const [index, setIndex] = useState(0)
 
   useEffect(() => {
-    if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return
+    if (paused) return
+    const motion = window.matchMedia?.("(prefers-reduced-motion: reduce)")
     const id = window.setInterval(() => {
-      if (!document.hidden) setIndex((i) => (i + 1) % posters.length)
+      if (!document.hidden && !motion?.matches) setIndex((i) => (i + 1) % posters.length)
     }, ROTATE_MS)
     return () => window.clearInterval(id)
-  }, [posters.length])
+  }, [paused, posters.length])
 
   // Il prossimo è già in cache quando tocca a lui: niente lampo nel cambio.
   useEffect(() => {
@@ -39,7 +41,7 @@ function RotatingPoster() {
 
   const { src } = posters[index]
   return (
-    <div className="space-home-poster">
+    <div className="space-home-poster" aria-hidden="true">
       {/* eslint-disable-next-line @next/next/no-img-element -- poster statico decorativo */}
       <img key={src} src={src} alt="" decoding="async" />
     </div>
@@ -59,6 +61,7 @@ export function SpaceScene({
   children: ReactNode
   footer?: ReactNode
 }) {
+  const paused = useMotionPaused()
   const [mounted, setMounted] = useState(false)
   useEffect(() => setMounted(true), [])
 
@@ -95,11 +98,12 @@ export function SpaceScene({
         </div>
         {footer}
       </section>
-      <div className="space-home-stage" aria-hidden="true">
-        <div className="space-home-wall">
-          <PosterCarousel still={!home} />
+      <div className="space-home-stage">
+        <div className="space-home-wall" aria-hidden="true">
+          <PosterCarousel still={!home || paused} />
         </div>
-        <RotatingPoster />
+        <RotatingPoster paused={paused} />
+        <MotionPauseButton paused={paused} />
       </div>
     </div>,
     document.body,

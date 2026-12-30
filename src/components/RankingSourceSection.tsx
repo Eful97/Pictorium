@@ -167,7 +167,7 @@ function SlotSelect({
       {isOpen && (
         <div
           role="listbox"
-          className="absolute left-0 top-full mt-2 z-50 min-w-[240px] w-max max-w-[calc(100vw-2rem)] sm:max-w-[320px] rounded-xl bg-zinc-950/95 backdrop-blur-2xl border border-white/10 p-1.5 shadow-2xl shadow-black/80 animate-in fade-in-0 zoom-in-95 duration-100"
+          className="absolute left-0 top-full mt-2 z-50 min-w-[240px] w-max max-w-[calc(100vw-2rem)] sm:max-w-[320px] rounded-xl bg-zinc-950/95 backdrop-blur-2xl border border-white/10 p-1.5 shadow-2xl shadow-black/80 origin-top-left animate-fade-scale-in"
         >
           {/* Built-in JustWatch options */}
           <div className="space-y-0.5">

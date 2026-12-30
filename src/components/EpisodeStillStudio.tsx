@@ -1000,8 +1000,24 @@ export function EpisodeStillStudio({
   // Which source drew the ★ (route header). Same Accept as the <img> webp
   // variant, so it reads the server cache instead of rendering again.
   const [voteSource, setVoteSource] = useState<{ url: string; value: string } | null>(null)
-  // Waits for the <img> to finish: a concurrent request would render twice.
-  const [loadedUrl, setLoadedUrl] = useState<string | null>(null)
+  const displayPreviewUrl = stillsState.error ? null : previewUrl ||
+    (!stillsState.loading && effectiveProvider === "tvdb" ? current.tvdbImage : null)
+  const [loadedPreview, setLoadedPreview] = useState<{ url: string; previous: string | null } | null>(null)
+  // Wait for the image before requesting the vote header from the render cache.
+  const loadedUrl = loadedPreview?.url
+  const bufferUrl = loadedUrl === displayPreviewUrl ? loadedPreview?.previous : loadedUrl
+  const previewLayers = displayPreviewUrl
+    ? [bufferUrl === displayPreviewUrl ? null : bufferUrl, displayPreviewUrl].filter((url): url is string => !!url)
+    : []
+  const activePreviewRef = useRef<HTMLImageElement>(null)
+  const markPreviewLoaded = useCallback((url: string) => {
+    setLoadedPreview((shown) => shown?.url === url ? shown : { url, previous: shown?.url ?? null })
+  }, [])
+  useEffect(() => {
+    const image = activePreviewRef.current
+    if (displayPreviewUrl && image?.complete && image.naturalWidth) markPreviewLoaded(displayPreviewUrl)
+  }, [displayPreviewUrl, markPreviewLoaded])
+
   useEffect(() => {
     if (!previewUrl || loadedUrl !== previewUrl) return
     const abort = new AbortController()
@@ -1390,28 +1406,29 @@ export function EpisodeStillStudio({
               </div>
             )}
 
-            {!stillsState.error && previewUrl && (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img
-                data-testid="episode-still-preview"
-                src={previewUrl}
-                onLoad={() => setLoadedUrl(previewUrl)}
-                alt={t("ui.episodeStillPickerTitle")}
-                className={PREVIEW_IMAGE}
-              />
-            )}
-
-            {/* TVDB has no TMDB fail-open still available: the single TVDB
-                cover is shown raw (no invented composition). */}
-            {!stillsState.loading && !stillsState.error && !previewUrl &&
-              effectiveProvider === "tvdb" && current.tvdbImage && (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img
-                data-testid="episode-tvdb-preview"
-                src={current.tvdbImage}
-                alt={t("ui.episodeStillPickerTitle")}
-                className={PREVIEW_IMAGE}
-              />
+            {displayPreviewUrl && (
+              <div className="grid w-full min-w-0 grid-cols-1 grid-rows-1 place-items-center lg:h-full">
+                {previewLayers.map((url) => {
+                  const active = url === displayPreviewUrl
+                  const buffered = active && previewLayers.length > 1
+                  const fading = buffered && loadedUrl === url
+                  return (
+                    // eslint-disable-next-line @next/next/no-img-element -- server-rendered or raw TVDB still
+                    <img
+                      key={url}
+                      data-testid={active ? (previewUrl ? "episode-still-preview" : "episode-tvdb-preview") : undefined}
+                      src={url}
+                      alt={active ? t("ui.episodeStillPickerTitle") : ""}
+                      aria-hidden={!active || undefined}
+                      ref={active ? activePreviewRef : undefined}
+                      onLoad={active ? () => markPreviewLoaded(url) : undefined}
+                      onError={active ? () => setLoadedPreview(null) : undefined}
+                      onAnimationEnd={fading ? () => setLoadedPreview((shown) => shown?.url === url ? { url, previous: null } : shown) : undefined}
+                      className={`${PREVIEW_IMAGE} col-start-1 row-start-1 ${fading ? "animate-preview-fade" : buffered ? "opacity-0" : ""}`}
+                    />
+                  )
+                })}
+              </div>
             )}
 
             {!stillsState.loading && !stillsState.error && !previewUrl &&
