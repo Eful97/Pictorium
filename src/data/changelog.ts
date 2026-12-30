@@ -57,6 +57,7 @@ export const CHANGELOG: ChangelogRelease[] = [
       { type: "perf", text: "Season orders and plots open much faster with large libraries" },
       { type: "perf", text: "Preset and Community thumbnails are generated only when they come into view, and repeat visits download less" },
       { type: "perf", text: "Glass badges draw faster, and installs without Docker serve more posters at once under heavy load" },
+      { type: "perf", text: "Sections and grids appear sooner, the My Posters coverflow settles faster, and switching editor tools fades in" },
     ],
   },
   {

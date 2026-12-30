@@ -158,8 +158,8 @@ export const MoodBoardTile = React.memo(function MoodBoardTile({
     <div
       data-poster-tile
       // Stagger solo alle prime tile; tile-cv salta paint/layout fuori schermo.
-      className={`group relative [container-type:inline-size] ${idx < 12 ? "animate-stagger-in tile-cv" : "tile-cv"}`}
-      style={idx < 12 ? { animationDelay: `${Math.min(idx * 30, 300)}ms` } : undefined}
+      className={`group relative [container-type:inline-size] ${idx < 4 ? "animate-stagger-in tile-cv" : "tile-cv"}`}
+      style={idx < 4 ? { animationDelay: `${idx * 25}ms` } : undefined}
     >
       <div
         ref={cardRef}

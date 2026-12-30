@@ -127,7 +127,21 @@ export function EditorShell({
   const pickPart = useCallback((part: Parameters<PosterStage["onPick"]>[0], byKeyboard: boolean) => pickRef.current(part, byKeyboard), [])
 
   const panelRef = useRef<HTMLElement>(null)
-  useEffect(() => { panelRef.current?.scrollTo?.(0, 0) }, [tool, sub])
+  const toolContentRef = useRef<HTMLDivElement>(null)
+  const panelPage = `${tool}:${sub ?? ""}`
+  const previousPanelPage = useRef(panelPage)
+  useEffect(() => {
+    panelRef.current?.scrollTo?.(0, 0)
+    if (previousPanelPage.current === panelPage) return
+    previousPanelPage.current = panelPage
+    if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return
+
+    const animation = toolContentRef.current?.animate?.(
+      [{ opacity: 0.6, transform: "translateY(4px)" }, { opacity: 1, transform: "none" }],
+      { duration: 150, easing: "ease-out" },
+    )
+    return () => animation?.cancel()
+  }, [panelPage])
 
   const [compact, toggleCompact] = usePreviewCompact()
 
@@ -235,9 +249,11 @@ export function EditorShell({
           <h2>{subLabel ?? toolLabel}</h2>
           {sub && <BadgePartSwitch part={sub} />}
         </div>
-        {/* Always mounted: it also picks the best image and the rotation of a title never saved. */}
-        <div hidden={tool !== "image"}><ImageTool artwork={artwork} activePosterTab={activePosterTab} setActivePosterTab={setActivePosterTab} /></div>
-        {page && <div className="space-y-3">{page}</div>}
+        <div ref={toolContentRef}>
+          {/* Always mounted: it also picks the best image and the rotation of a title never saved. */}
+          <div hidden={tool !== "image"}><ImageTool artwork={artwork} activePosterTab={activePosterTab} setActivePosterTab={setActivePosterTab} /></div>
+          {page && <div className="space-y-3">{page}</div>}
+        </div>
       </section>
 
       <main className="ed-stage">

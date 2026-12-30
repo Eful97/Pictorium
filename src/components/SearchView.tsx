@@ -302,8 +302,8 @@ export function SearchView() {
                 onMouseEnter={() => prefetchTitle(r)}
                 onFocus={() => prefetchTitle(r)}
                 aria-label={`${title} (${year})`}
-                className={`group relative w-full text-left cursor-pointer ${idx < 12 ? "animate-stagger-in tile-cv" : "tile-cv"}`}
-                style={idx < 12 ? { animationDelay: `${Math.min(idx * 30, 300)}ms` } : undefined}
+                className={`group relative w-full text-left cursor-pointer ${idx < 4 ? "animate-stagger-in tile-cv" : "tile-cv"}`}
+                style={idx < 4 ? { animationDelay: `${idx * 25}ms` } : undefined}
               >
                 <div className="surface-card relative z-10 rounded-xl overflow-hidden transition duration-300 ease-out w-full border border-white/10 shadow-lg group-hover:-translate-y-1 group-hover:shadow-[0_22px_48px_rgba(0,0,0,0.5),0_0_26px_rgb(var(--accent-rgb)/0.14)] group-hover:border-white/20">
                 <PosterDepthEdge edgeStrength={40} edgeCoverage={10} />
