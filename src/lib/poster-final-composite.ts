@@ -134,5 +134,7 @@ export async function composeFinalPoster(args: FinalCompositeArgs): Promise<Buff
   if (args.format === "webp") {
     return await pipeline.webp({ quality: q.webp, effort: 2 }).toBuffer()
   }
+  // JPEG non è il default: il canonico è webp (DEFAULT_IMAGE_FORMAT). Qui si
+  // arriva solo con PICTORIUM_IMAGE_FORMAT=jpeg.
   return await pipeline.jpeg({ quality: q.jpeg, mozjpeg: true }).toBuffer()
 }

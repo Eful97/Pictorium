@@ -201,7 +201,7 @@ paths (or TMDB `file_path`s) are accepted.
 | `poster`/`logo`/`backdrop` | TMDB paths | auto | Explicit artwork override (preview/WYSIWYG use). |
 | `scale`/`ox`/`oy`, `bscale`/`box`/`boy` | numbers | auto | Logo / backdrop geometry overrides. |
 | `mv` | mapping version | — | Pass back the `mv` you received: matching `mv` enables immutable long-term caching. |
-| `fmt`/`format` | image format | JPEG | Alternate output format where supported. |
+| `fmt`/`format` | image format | WebP (`PICTORIUM_IMAGE_FORMAT`) | Alternate output format where supported. |
 | `preview` | `1` | — | Preview mode (no-store headers). Live clients should omit it. |
 | `debug` | `1` | — | Returns JSON with computed render data instead of an image. |
 
@@ -227,7 +227,7 @@ previews are canonicalised before rendering:
 
 | Status | Meaning | What to do |
 |---|---|---|
-| `200` | JPEG poster (ETag + `304 Not Modified` supported) | Cache it. Honor `mv`/`rv` for invalidation. |
+| `200` | Poster image, WebP by default (ETag + `304 Not Modified` supported) | Cache it. Honor `mv`/`rv` for invalidation. |
 | `400` | Invalid id or out-of-bounds query param | Fix the request (your bug, never retry as-is). |
 | `404` | No artwork really exists for this title | Fall back to your normal poster. Do not retry in a loop. |
 | `429` | Rate limited (poster bucket: ~200 burst, ~20 req/s sustained per key) | Back off for the `Retry-After` seconds, then retry or fall back. |
