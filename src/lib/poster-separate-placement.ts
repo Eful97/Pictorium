@@ -5,7 +5,7 @@ import { type BadgeGeometryBox, type BadgeGeometryFamily, type BadgeGeometryItem
 import { isRibbonRankingStyle } from "./badge-styles"
 import { cacheGet, cacheSet } from "./cache"
 import { badgeCacheKey, coalesceBadgeRender } from "./poster-cache-infra"
-import { BADGE_CACHE_TTL, type InkSource, PORTRAIT_SEPARATE_SHIFT_Y, scaleBitmapForLayout } from "./poster-layout-helpers"
+import { BADGE_CACHE_TTL, type InkSource, PORTRAIT_SEPARATE_SHIFT_Y, SEPARATE_QUALITY_GAP, scaleBitmapForLayout } from "./poster-layout-helpers"
 import { type AnchorPosition, anchorRect } from "./badge-anchor"
 import { SEPARATE_SHADOW_PAD } from "./separate-rating-renderer"
 import { type BadgeRender, type PosterComposite, fitBadgeToCanvas } from "./poster-render-helpers"
@@ -130,12 +130,12 @@ export async function placeSeparateRatings(ed: PlaceSeparateRatingsEditor, p: Pl
     )
     // Linguetta: la LASTRA parte a un gap ottico sotto quella della qualità;
     // raccordo e pad ombra sopra la lastra salgono oltre l'ancora.
-    const sideNotchGap = Math.round(8 * CW / 500)
+    const sideNotchGap = Math.round(SEPARATE_QUALITY_GAP * CW / 500)
     const sepBodyBottom = stack?.body ? stack.body.top + stack.body.h : (stack?.h ?? 0)
     const stackTop = sideNotch
       ? (qualityStackAnchor ? qualityStackAnchor.top + sideNotchGap : netBaseTop) - (stack?.body?.top ?? 0)
       : (qualityStackAnchor?.bottomRow ? qualityStackAnchor.boxTop - 6 - sepBodyBottom
-        : (qualityStackAnchor ? qualityStackAnchor.top + 6 : netBaseTop - 10))
+        : (qualityStackAnchor ? qualityStackAnchor.top + SEPARATE_QUALITY_GAP : netBaseTop - 10))
         + (isLandscape ? 0 : PORTRAIT_SEPARATE_SHIFT_Y)
     const fitted = stack ? await fitBadgeToCanvas(stack, CW, CH) : null
     // Contenimento colonna sopra il badge genere (o dentro il canvas senza

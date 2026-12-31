@@ -127,6 +127,9 @@ export const LANDSCAPE_BOTTOM_PILLS_SHIFT_Y = -10
 // (top = CH - h): il +5 sarebbe annullato dal clamp, resta a filo.
 export const PORTRAIT_SEPARATE_SHIFT_Y = 5
 
+/** Stacco fra il gruppo qualità e la colonna/linguetta rating sotto: senza, il primo voto tocca l'ultimo marchio. */
+export const SEPARATE_QUALITY_GAP = 14
+
 // Fattore del sigma di sfocatura del vetro sul gradino dei rating separati
 // (`notch-vetro`): il gradino copre due livelli, quindi la sfocatura reale è
 // più forte del vetro standard (σ base = max(4, CW/40)) per restare leggibile.

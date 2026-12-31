@@ -18,7 +18,7 @@ import { type CardSkin } from "./card-layout-skins"
 import { resolveProviderGlassAccent } from "./provider-brand-palette"
 import { isTopBadgeNumberRightCorner } from "./badge-layout"
 import { BADGE_CACHE_TTL, scaleBitmapForLayout } from "./poster-layout-helpers"
-import { PORTRAIT_SEPARATE_SHIFT_Y } from "./poster-layout-helpers"
+import { PORTRAIT_SEPARATE_SHIFT_Y, SEPARATE_QUALITY_GAP } from "./poster-layout-helpers"
 import type { GenerationInput } from "./poster-generation-input"
 import { resolveCardBrandAccent, renderCardMainBadge, stackCardOverlayParts } from "./poster-card-helpers"
 import { badgeCacheKey, coalesceBadgeRender } from "./poster-cache-infra"
@@ -263,7 +263,7 @@ export async function composeCardLayer({
           || (showComingSoon && effComingSoonSide === "right" && !!ribbonLayout)
           || (topRightAnchored && !!finalRankBadge)
           || isTopBadgeNumberRightCorner({ topBadgeType: topBadge?.type, rankingBadgeStyle, extraBadgeStyle, ribbonSide, hasTopBadge: !!finalRankBadge }))
-      const stackTop = (qualityStackAnchor ? qualityStackAnchor.top + 6 : netBaseTop - 10)
+      const stackTop = (qualityStackAnchor ? qualityStackAnchor.top + SEPARATE_QUALITY_GAP : netBaseTop - 10)
         + (isLandscape ? 0 : PORTRAIT_SEPARATE_SHIFT_Y)
       const stackKey = badgeCacheKey("separate", separateItemsKey(columnItems), CW, badgeFont, effSepTopLight, separateBadgeScaleEff, sepColumnVariant === "rings" ? "rings" : undefined)
       const cachedStack = cacheGet<{ png: Buffer; w: number; h: number }>(stackKey)
