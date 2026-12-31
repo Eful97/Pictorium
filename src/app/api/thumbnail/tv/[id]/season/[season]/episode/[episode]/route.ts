@@ -60,7 +60,7 @@ import { getCatalogEpoch } from "@/lib/catalog-epoch"
 import { baseLangCode, createT } from "@/lib/i18n-server"
 import { canonicalPosterLang, effectiveImageQuality, isPublicPosterInstance } from "@/lib/poster-params-hardening"
 import { resolveImageFormat } from "@/lib/poster-runtime-cache"
-import { POSTER_ENCODE_QUALITY, THUMBNAIL_BASE_WIDTH, type ImageQuality } from "@/lib/image-quality"
+import { THUMBNAIL_BASE_WIDTH, THUMBNAIL_ENCODE_QUALITY, type ImageQuality } from "@/lib/image-quality"
 import { fetchSeriesGraphShow, SERIESGRAPH_RENDER_TTL_MS } from "@/lib/seriesgraph-ratings"
 import sharp from "sharp"
 
@@ -195,7 +195,7 @@ function storedThumbnailFillerStyle(raw: unknown): ThumbnailFillerStyle {
  */
 async function encodeThumbnail(png: Buffer, format: ThumbnailImageFormat, quality: ImageQuality): Promise<Buffer> {
   if (format === "png") return png
-  const q = POSTER_ENCODE_QUALITY[quality]
+  const q = THUMBNAIL_ENCODE_QUALITY[quality]
   const pipeline = sharp(png)
   return format === "webp"
     ? pipeline.webp({ quality: q.webp, effort: 2 }).toBuffer()

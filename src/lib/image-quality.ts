@@ -11,11 +11,22 @@ export function isImageQuality(v: unknown): v is ImageQuality {
   return typeof v === "string" && (IMAGE_QUALITIES as readonly string[]).includes(v)
 }
 
-/** Qualità di codifica per formato (sharp `quality`): poster e miniature episodio. */
+/** Qualità di codifica per formato (sharp `quality`) dei poster. */
 export const POSTER_ENCODE_QUALITY: Record<ImageQuality, { jpeg: number; webp: number; avif: number }> = {
   low: { jpeg: 70, webp: 72, avif: 55 },
   medium: { jpeg: 82, webp: 85, avif: 75 },
   high: { jpeg: 92, webp: 92, avif: 85 },
+}
+
+/**
+ * Miniature episodio: valori invertiti rispetto ai poster. Qui la scelta cambia
+ * anche la larghezza, e più pixel nascondono meglio la compressione: a 320 i
+ * difetti si vedono, a 1280 no (e il file pesa circa la metà che a 92).
+ */
+export const THUMBNAIL_ENCODE_QUALITY: Record<ImageQuality, { jpeg: number; webp: number }> = {
+  low: { jpeg: 88, webp: 90 },
+  medium: { jpeg: 82, webp: 85 },
+  high: { jpeg: 76, webp: 80 },
 }
 
 /** Canvas di riferimento delle miniature (anteprima): gli offset salvati sono px su questa larghezza. */
