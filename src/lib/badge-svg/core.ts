@@ -41,6 +41,21 @@ export function genrePillHeight(fs: number): number {
 
 
 /**
+ * Forma dello stile `corner`, condivisa con `bordo`, `vetro` e `sfumato`
+ * (badge superiore e genere): corpo testo, fianchi, altezza e raggio.
+ * Il genere usa `textScale` 1 e l'altezza degli altri stili genere.
+ */
+export function cornerShape(baseFs: number, textScale = 1.08) {
+  const fs = Math.round(baseFs * textScale)
+  return {
+    fs,
+    padX: Math.round(fs * 0.65),
+    boxH: fs + Math.round(fs * 0.44) * 2,
+    r: Math.round(fs * 0.45),
+  }
+}
+
+/**
  * Altezza del box dei badge centrali (qualità, rank/extra, pill età): vedi
  * `genrePillHeight` per il perché resta distinta dalla pill compatta.
  */

@@ -1,5 +1,5 @@
 import type { BadgeFont } from "../badge-styles"
-import { escSvg, BADGE_BOX_PAD_X_FACTOR, GENRE_INK_STAR_INK, GENRE_PILL_PAD_X_FACTOR, STAR_GRADIENT_DEF, genreBadgeSafePad, genrePillHeight } from "./core"
+import { escSvg, BADGE_BOX_PAD_X_FACTOR, GENRE_INK_STAR_INK, GENRE_PILL_PAD_X_FACTOR, STAR_GRADIENT_DEF, genreBadgeSafePad, genrePillHeight, cornerShape } from "./core"
 import { GenreParts, buildGenreTextFlow, genreBadgeSvgDims, starToneDefs } from "./genre-basic"
 import { TEXT_LOGO_HALO, TOP_SHADOW_FILTER, TOP_SHADOW_PAD, glassStops } from "./primitives"
 
@@ -228,13 +228,18 @@ export function buildGenreInkSvg(
 }
 
 
+/** Box dei genere `bordo`/`vetro`/`sfumato`: raggio e fianchi dello stile `corner`. */
+function genreCornerBox(baseFs: number, genreName: string, voteStr: string, yearStr: string, parts?: GenreParts, font: BadgeFont = "inter") {
+  const { padX, r } = cornerShape(baseFs, 1)
+  const dims = genreBadgeSvgDims(baseFs, genreName, voteStr, yearStr, parts, undefined, font)
+  return { boxW: dims.textContentW + padX * 2, boxH: dims.svgH, r }
+}
+
+
 export function buildGenreBorderedSvg(genreName: string, voteStr: string, yearStr: string, fs: number, textColor: string, topLight: boolean, textOffsetX = 0, parts?: GenreParts, starFill?: string, font: BadgeFont = "inter") {
-  const dims = genreBadgeSvgDims(fs, genreName, voteStr, yearStr, parts, undefined, font)
-  const padX = Math.round(fs * BADGE_BOX_PAD_X_FACTOR)
+  const { boxW, boxH, r } = genreCornerBox(fs, genreName, voteStr, yearStr, parts, font)
+  const renderW = boxW
   const borderW = 2
-  const renderW = dims.textContentW + padX * 2
-  const boxH = dims.svgH
-  const r = Math.round(fs * 0.55)
   const borderColor = topLight ? "rgba(0,0,0,0.50)" : "rgba(255,255,255,0.60)"
   const bgFill = topLight ? "rgba(255,255,255,0.55)" : "rgba(0,0,0,0.32)"
   const textParts = buildGenreTextFlow({ genreName, voteStr, yearStr, fs, centerX: renderW / 2 + textOffsetX, y: boxH / 2, parts, starFill, font })
@@ -245,11 +250,8 @@ export function buildGenreBorderedSvg(genreName: string, voteStr: string, yearSt
 
 
 export function buildGenreGlassSvg(genreName: string, voteStr: string, yearStr: string, fs: number, textColor: string, topLight: boolean, textOffsetX = 0, parts?: GenreParts, starFill?: string, font: BadgeFont = "inter") {
-  const dims = genreBadgeSvgDims(fs, genreName, voteStr, yearStr, parts, undefined, font)
-  const padX = Math.round(fs * BADGE_BOX_PAD_X_FACTOR)
-  const renderW = dims.textContentW + padX * 2
-  const boxH = dims.svgH
-  const r = Math.round(fs * 0.6)
+  const { boxW, boxH, r } = genreCornerBox(fs, genreName, voteStr, yearStr, parts, font)
+  const renderW = boxW
   const stops = glassStops(topLight)
   const borderColor = topLight ? "rgba(0,0,0,0.12)" : "rgba(255,255,255,0.22)"
   const textParts = buildGenreTextFlow({ genreName, voteStr, yearStr, fs, centerX: renderW / 2 + textOffsetX, y: boxH / 2, parts, starFill, font })
@@ -308,16 +310,11 @@ export function buildGenreTintSvg(genreName: string, voteStr: string, yearStr: s
  * con cornice in gradiente diagonale bianco → accent → bianco tenue. Testo ad
  * alto contrasto, stella oro. Accent assente → cornice solo bianca.
  */
-export function buildGenreGradientBorderSvg(genreName: string, voteStr: string, yearStr: string, fs: number, accentColor: string | null | undefined, bottomLight: boolean, parts?: GenreParts, font: BadgeFont = "inter", padTop = 0) {
-  const dims = genreBadgeSvgDims(fs, genreName, voteStr, yearStr, parts, undefined, font)
-  // Genere (padTop 0) = metriche della pill genere (stessa altezza/linea
-  // visiva, mai più alta verso il logo); top badge = metriche box classifica.
-  const padX = Math.round(fs * (padTop ? BADGE_BOX_PAD_X_FACTOR : GENRE_PILL_PAD_X_FACTOR))
-  const boxW = dims.textContentW + padX * 2
-  const boxH = padTop ? dims.svgH : genrePillHeight(fs)
+export function buildGenreGradientBorderSvg(genreName: string, voteStr: string, yearStr: string, fs: number, accentColor: string | null | undefined, bottomLight: boolean, parts?: GenreParts, font: BadgeFont = "inter") {
+  const { boxW, boxH, r } = genreCornerBox(fs, genreName, voteStr, yearStr, parts, font)
   const renderW = boxW + TOP_SHADOW_PAD * 2
-  const renderH = boxH + TOP_SHADOW_PAD + padTop
-  const oy = padTop
+  const renderH = boxH + TOP_SHADOW_PAD
+  const oy = 0
   const ox = TOP_SHADOW_PAD
   const a = usableAccent(accentColor) ?? "#ffffff"
   const plate = bottomLight ? "rgba(255,255,255,0.80)" : "rgba(10,14,24,0.74)"
@@ -325,7 +322,7 @@ export function buildGenreGradientBorderSvg(genreName: string, voteStr: string, 
   const edge = bottomLight ? "#000000" : "#ffffff"
   const textParts = buildGenreTextFlow({ genreName, voteStr, yearStr, fs, centerX: ox + boxW / 2, y: oy + boxH / 2, parts, font })
   const defs = `<defs>${STAR_GRADIENT_DEF}<linearGradient id="gsf" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${edge}" stop-opacity="0.9"/><stop offset="0.5" stop-color="${a}"/><stop offset="1" stop-color="${edge}" stop-opacity="0.25"/></linearGradient>${TOP_SHADOW_FILTER}</defs>`
-  const body = `<rect x="${ox + 0.8}" y="${oy + 0.8}" width="${boxW - 1.6}" height="${boxH - 1.6}" rx="${boxH / 2}" fill="${plate}" stroke="url(#gsf)" stroke-width="1.6" filter="url(#tds)"/>`
+  const body = `<rect x="${ox + 0.8}" y="${oy + 0.8}" width="${boxW - 1.6}" height="${boxH - 1.6}" rx="${r}" fill="${plate}" stroke="url(#gsf)" stroke-width="1.6" filter="url(#tds)"/>`
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${renderW}" height="${renderH}" viewBox="0 0 ${renderW} ${renderH}">${defs}${body}<g fill="${ink}">${textParts}</g></svg>`
   return { svg, w: renderW, h: renderH }
 }
