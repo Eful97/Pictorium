@@ -5,6 +5,7 @@ import { usePSelector } from "@/lib/context"
 import { X, Check, ChevronDown, Copy, Download, ExternalLink, Star } from "lucide-react"
 import QRCode from "qrcode"
 import { useT } from "@/lib/contexts/TranslationContext"
+import { fetchServerStatus } from "@/lib/guest-guard"
 import { copyText } from "@/lib/clipboard"
 import { InstallCheckSection } from "@/components/InstallCheckSection"
 import { InstallPreview, type InstallTarget } from "@/components/InstallPreview"
@@ -177,6 +178,13 @@ export function InstallModal({
   // Quale placeholder id usa il template: Auto (default), TMDB o IMDb.
   const [patternKind, setPatternKind] = useState<PatternKind>("auto")
   const [qrSvg, setQrSvg] = useState<string>("")
+  // 320 finché il server non risponde: è il valore che regge ovunque.
+  const [thumbnailWidth, setThumbnailWidth] = useState(320)
+  useEffect(() => {
+    let live = true
+    fetchServerStatus().then((s) => { if (live) setThumbnailWidth(s.thumbnailWidth) }, () => {})
+    return () => { live = false }
+  }, [])
   const [baseManifestUrl, setBaseManifestUrl] = useState(propManifestUrl || "")
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
 
@@ -303,7 +311,7 @@ export function InstallModal({
       const source = new URL(displayedPatternAio)
       const params = new URLSearchParams()
       params.set("still", "{thumbnail}")
-      params.set("w", "640")
+      params.set("w", String(thumbnailWidth))
       params.set("badges", "both")
       params.set("blur", "{blur}")
       const namespace = source.searchParams.get("u")
@@ -321,7 +329,7 @@ export function InstallModal({
     } catch {
       return ""
     }
-  }, [displayedPatternAio])
+  }, [displayedPatternAio, thumbnailWidth])
 
   useEffect(() => {
     if (!isOpen || !resolvedManifestUrl) return

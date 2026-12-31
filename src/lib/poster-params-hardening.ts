@@ -37,7 +37,7 @@ import { canonicalizeBadgeItemTransforms } from "./badge-item-transforms"
 import { canonicalFallbackGeometry } from "./fallback-geometry"
 import { canonicalPreEffects } from "./pre-effects"
 import { FRAME_PARAMS, VARIANT_FRAME_PARAMS, canonicalizeFrameParams } from "./badge-frame"
-import { DEFAULT_IMAGE_QUALITY, THUMBNAIL_QUALITY_WIDTH, isImageQuality, type ImageQuality } from "./image-quality"
+import { DEFAULT_IMAGE_QUALITY, THUMBNAIL_BASE_WIDTH, THUMBNAIL_QUALITY_WIDTH, isImageQuality, type ImageQuality } from "./image-quality"
 
 // Env a module level (convenzione del repo: un cambio richiede restart).
 const POSTER_PARAMS_MODE = (envWithFallback("POSTER_PARAMS") || "").toLowerCase().trim()
@@ -91,11 +91,12 @@ export function effectiveImageQuality(saved: unknown): ImageQuality {
 }
 
 /**
- * Larghezza delle miniature in `/meta`: 640 di default; low/high (320/1280)
- * solo con l'opzione qualità abilitata.
+ * Larghezza delle miniature in `/meta`: 640 sulle istanze private (low/high =
+ * 320/1280 con l'opzione qualità), 320 su quelle condivise: sotto carico il
+ * render a 640 affama i poster.
  */
 export function thumbnailDeliveryWidth(saved: unknown): number {
-  return THUMBNAIL_QUALITY_WIDTH[effectiveImageQuality(saved)]
+  return isPublicPosterInstance() ? THUMBNAIL_BASE_WIDTH : THUMBNAIL_QUALITY_WIDTH[effectiveImageQuality(saved)]
 }
 
 /**

@@ -108,6 +108,8 @@ URL-encodes `{thumbnail}`, do not encode it again):
 https://<host>/api/thumbnail/tv/{tmdb_id}/season/{season}/episode/{episode}?still={thumbnail}&w=640&badges=both&blur={blur}
 ```
 
+On shared instances (ElfHosted, `PICTORIUM_MULTI_USER=1`) use `w=320`.
+
 `{blur}` expands to `true`/`false` from AIO's **Blur Thumbnails** switch. An
 episode with no TMDB still passes an empty `{thumbnail}`; the server then
 auto-resolves the episode's first TMDB still (200, same bytes as the explicit
