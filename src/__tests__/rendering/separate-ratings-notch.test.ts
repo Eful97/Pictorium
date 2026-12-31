@@ -397,8 +397,9 @@ describe("poster-service: posizionamento, riserva logo, degradi", () => {
         if ((data[i] + data[i + 1] + data[i + 2]) / 3 > 140) { if (x < minX) minX = x; if (x > maxX) maxX = x }
       }
     }
-    expect(maxX).toBeGreaterThan(info.width - 40)
-    expect(minX).toBeGreaterThan(Math.round(info.width / 2))
+    expect(maxX).toBeGreaterThan(info.width - 80)
+    // Ali larghe quanto il notch genere: il gruppo parte a circa un terzo.
+    expect(minX).toBeGreaterThan(Math.round(info.width / 3))
     // Il margine destro coincide con l'ancora del genere (helper condiviso).
     expect(minX).toBeLessThan(info.width - LANDSCAPE_BOTTOM_PILLS_SHIFT_X)
   }, 120000)

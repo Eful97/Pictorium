@@ -34,6 +34,8 @@ export const CHANGELOG: ChangelogRelease[] = [
     date: "2026-12-29",
     title: "Release 2.1.1",
     items: [
+      { type: "feature", text: "Notch badges have a new phone-style shape that reaches the poster edges, for genre, ranking, extra and separate ratings. The cream one is now plain white" },
+      { type: "feature", text: "Separate ratings in the notch keep the same size from one to five sources and no longer show vote counts" },
       { type: "fix", text: "The home poster wall reaches both edges of very wide screens" },
       { type: "feature", text: "Episode thumbnails have a new Reduced quality, 480px wide, and shared instances now serve them at 480px instead of 320px" },
       { type: "feature", text: "Search results have a top bar that stays in place with the filters, and the first title is shown large with its backdrop and plot" },

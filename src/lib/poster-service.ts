@@ -462,6 +462,10 @@ export async function generatePosterBuffer(input: GenerationInput): Promise<Buff
       // Riga spostata in alto/centro (`banc`): il logo non ha nulla da seguire.
       && !(isActiveBottomAnchor(input.bottomAnchor) && anchorRow(input.bottomAnchor) !== "b") ? SOFT_LOGO_BOTTOM_MARGIN_PCT
       // `stacked`: riga in più sotto il genere, il logo sale di conseguenza.
+      // Notch genere in basso: è alto (~75px su 750 a scala 100), il logo sale.
+      : notchMaterialOf(badgeStyle) && logoHasBadges && !isLandscape && !isFresh && !isCard
+        && !(isActiveBottomAnchor(input.bottomAnchor) && anchorRow(input.bottomAnchor) !== "b")
+        ? Math.ceil((75 * (input.genreBadgeScale ?? 100) / 100 + 37) / 7.5)
       : badgeStyle === "stacked" && logoHasBadges && !isLandscape && !isFresh && !isCard
         && !(isActiveBottomAnchor(input.bottomAnchor) && anchorRow(input.bottomAnchor) !== "b") ? stackedLogoBottomMarginPct(input.genreBadgeScale) : null)
 

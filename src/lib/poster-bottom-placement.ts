@@ -72,7 +72,8 @@ export async function placeBottomRow(ed: PlaceBottomRowEditor, p: PlaceBottomRow
     const isBar = bottomVariant === "bottom-bar"
     const isNotchStep = !!notchStepMaterial
     const isVerdict = bottomVariant === "bottom-verdict"
-    const availW = (isBar || isVerdict) && !isLandscape ? CW : (isLandscape ? CW - 80 : CW - 36)
+    // Gradino: ali fino ai bordi in verticale; in orizzontale larghe quanto il notch genere.
+    const availW = (isBar || isVerdict || isNotchStep) && !isLandscape ? CW : (isLandscape ? CW - 80 : CW - 36)
     const notchStepAccent = isNotchStep && stepPaintsAccent ? accentColorGenre : null
     const bottomKey = badgeCacheKey("separate-bottom", bottomVariant, separateItemsKey(items), isNotchStep ? notchStepLabel : undefined, isNotchStep ? (notchStepAccent ?? "na") : undefined, CW, badgeFont, separateBadgeScaleEff, availW, effSepBottomLight ? "bl1" : "bl0", separateItemKey, ringVoteVariant ?? undefined)
     const cached = cacheGet<SeparateRatingStack>(bottomKey)
@@ -81,7 +82,7 @@ export async function placeBottomRow(ed: PlaceBottomRowEditor, p: PlaceBottomRow
         ? renderSeparateRatingsNotch(items, badgePw, bottomVariant, badgeFont, separateBadgeScaleEff, availW, effSepBottomLight, {
             genre: notchStepRawGenre && genreLabel ? genreLabel : null,
             year: notchStepRawYear && year ? year : null,
-          }, notchStepAccent)
+          }, notchStepAccent, isLandscape ? badgePw : CW)
         : renderSeparateRatingsBottom(items, badgePw, bottomVariant, badgeFont, separateBadgeScaleEff, availW, effSepBottomLight, itemTransformsForSeparate))
         .then((r) => { if (r) cacheSet(bottomKey, r, ["badge"], BADGE_CACHE_TTL); return r })
     )
@@ -104,7 +105,8 @@ export async function placeBottomRow(ed: PlaceBottomRowEditor, p: PlaceBottomRow
       const notchBody = (w: number) => {
         const bodyW = bottom?.body?.w ?? 0
         const inset = bottom?.body?.left ?? 0
-        if (!bottom || bottom.w <= 0 || bodyW <= 0) return null
+        // In orizzontale si ancora la bitmap intera, come il notch genere: ala destra visibile.
+        if (isLandscape || !bottom || bottom.w <= 0 || bodyW <= 0) return null
         const k = w / bottom.w
         return { left: inset * k, w: bodyW * k }
       }

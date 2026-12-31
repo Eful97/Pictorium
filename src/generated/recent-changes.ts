@@ -11,12 +11,12 @@ export interface RecentChange {
 }
 
 export const RECENT_CHANGES: RecentChange[] = [
-  { type: "feature", text: "Open the first series by default in episode thumbnails", sha: "f963c74", date: "2026-12-30" },
-  { type: "feature", text: "Redesign search results with a sticky filter bar and a highlighted best match", sha: "1489557", date: "2026-12-30" },
-  { type: "perf", text: "Render glass badges faster and serve more posters at once under load", sha: "8fe67cf", date: "2026-12-30" },
-  { type: "perf", text: "Load the home and large libraries without jumps or long waits", sha: "0a4c1db", date: "2026-12-30" },
-  { type: "fix", text: "Stretch the home poster wall across very wide screens", sha: "9b1bc57", date: "2026-12-30" },
-  { type: "fix", text: "Build the catalog layout map without property writes from input", sha: "e341294", date: "2026-12-30" },
-  { type: "feature", text: "Choose a poster layout for each catalog", sha: "4741711", date: "2026-12-30" },
-  { type: "feature", text: "Add the Albo comic-book poster layout", sha: "4977a30", date: "2026-12-30" },
+  { type: "fix", text: "Keep the rating column clear of the quality marks and seasonal quality rows on one line", sha: "31c9127", date: "2026-12-31" },
+  { type: "feature", text: "Preview a backup file before importing it and redesign the Backup page", sha: "5cc19eb", date: "2026-12-31" },
+  { type: "fix", text: "Confirm before removing an API key and keep it hidden unless asked", sha: "37bfbdb", date: "2026-12-31" },
+  { type: "feature", text: "Give single instances the same Space page and key controls as multi-user", sha: "e71afb1", date: "2026-12-31" },
+  { type: "feature", text: "Compress episode thumbnails more as their width grows", sha: "08c19b3", date: "2026-12-31" },
+  { type: "fix", text: "Keep the home search bar at the same height with or without the ElfHosted ticket", sha: "11c6cbf", date: "2026-12-31" },
+  { type: "feature", text: "Show the image quality selector whenever multi-user is off", sha: "43bd804", date: "2026-12-31" },
+  { type: "fix", text: "Keep episode thumbnails at 320px on shared instances", sha: "9be281a", date: "2026-12-31" },
 ]

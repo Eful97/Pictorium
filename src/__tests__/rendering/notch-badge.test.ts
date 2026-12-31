@@ -29,12 +29,13 @@ describe("notch badge: enums and accent gating", () => {
 
 describe("notch badge: genre (bottom edge)", () => {
   for (const m of NOTCH_MATERIALS) {
-    it(`notch-${m} draws a concave-fillet pill wider than the pill style`, () => {
+    it(`notch-${m} draws a winged notch spanning the poster width`, () => {
       const notch = buildHouseGenreSvg({ ...genreInput, style: `notch-${m}` as never })
       const pill = buildHouseGenreSvg({ ...genreInput, style: "pill" })
       const d = bodyPath(notch.svg)
       expect(d).toContain(" Q ")
-      expect(d).toContain(" A ")
+      expect(d).toContain(" C ")
+      expect(notch.w).toBe(genreInput.pw)
       expect(notch.w).toBeGreaterThan(pill.w)
     })
   }

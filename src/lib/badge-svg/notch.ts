@@ -98,6 +98,52 @@ export function notchStepPathD(o: {
 }
 
 
+/** Notch di classifica, extra e genere: altezza del corpo / font. */
+export const TOP_NOTCH_HEIGHT_FACTOR = 2.15
+
+
+/**
+ * Sagoma dei notch di classifica, extra e genere: ali sottili fino ai due bordi del
+ * poster (`wing` = da punta a fianco del corpo), spalla morbida, fondo tondo.
+ * Il corpo va da x = `wing` a `wing + boxW`; il bordo del poster è y = 0 (o `flipH`).
+ */
+export function wingedNotchPathD(wing: number, boxW: number, h: number, flipH = 0, tier?: { x: number; w: number; h: number; fr: number }): string {
+  const s = Math.min(wing, h * 0.33) // larghezza della spalla
+  const tip = Math.min(wing - s, h * 0.12)
+  const r = h * 0.5
+  const W = wing * 2 + boxW
+  const L = wing
+  const R = wing + boxW
+  const n = round2
+  // `flipH` > 0: sagoma specchiata, appoggiata al bordo basso (y = flipH).
+  const Y = (v: number) => n(flipH ? flipH - v : v)
+  return [
+    `M 0,${Y(0)}`,
+    `Q ${n(tip * 0.3)},${Y(h * 0.04)} ${n(tip)},${Y(h * 0.05)}`,
+    `L ${n(L - s)},${Y(h * 0.18)}`,
+    `C ${n(L - s * 0.3)},${Y(h * 0.21)} ${n(L)},${Y(h * 0.32)} ${n(L)},${Y(h * 0.5)}`,
+    `C ${n(L)},${Y(h - r * 0.4)} ${n(L + r * 0.5)},${Y(h)} ${n(L + r * 1.15)},${Y(h)}`,
+    // Gradino alto (rating separati): un secondo piano sul lato piatto.
+    ...(tier ? [
+      `L ${n(tier.x - tier.fr)},${Y(h)}`,
+      `Q ${n(tier.x)},${Y(h)} ${n(tier.x)},${Y(h + tier.fr)}`,
+      `L ${n(tier.x)},${Y(h + tier.h / 2)}`,
+      `A ${n(tier.h / 2)},${n(tier.h / 2)} 0 0 1 ${n(tier.x + tier.h / 2)},${Y(h + tier.h)}`,
+      `L ${n(tier.x + tier.w - tier.h / 2)},${Y(h + tier.h)}`,
+      `A ${n(tier.h / 2)},${n(tier.h / 2)} 0 0 1 ${n(tier.x + tier.w)},${Y(h + tier.h / 2)}`,
+      `L ${n(tier.x + tier.w)},${Y(h + tier.fr)}`,
+      `Q ${n(tier.x + tier.w)},${Y(h)} ${n(tier.x + tier.w + tier.fr)},${Y(h)}`,
+    ] : []),
+    `L ${n(R - r * 1.15)},${Y(h)}`,
+    `C ${n(R - r * 0.5)},${Y(h)} ${n(R)},${Y(h - r * 0.4)} ${n(R)},${Y(h - r)}`,
+    `C ${n(R)},${Y(h * 0.32)} ${n(R + s * 0.3)},${Y(h * 0.21)} ${n(R + s)},${Y(h * 0.18)}`,
+    `L ${n(W - tip)},${Y(h * 0.05)}`,
+    `Q ${n(W - tip * 0.3)},${Y(h * 0.04)} ${n(W)},${Y(0)}`,
+    `Z`,
+  ].join(" ")
+}
+
+
 /** Materiale risolto della pillola a notch (fill/ink + defs propri). */
 export interface NotchSkin {
   readonly fill: string
@@ -159,9 +205,10 @@ export function notchMaterialSkin(args: {
   const a = usableAccent(accentColor)
   if (material === "crema") {
     return {
-      fill: a ? mixHex(a, 0.86) : "#F4EFE6",
-      ink: a ? mixHex(a, -0.85) : "#1A1A1C",
-      starFill: a ? mixHex(a, -0.85) : "#1A1A1C", // l'oro annega sulla crema
+      // Bianco fisso, mai tinto dall'accent.
+      fill: "#FAFAFA",
+      ink: "#1A1A1C",
+      starFill: "#1A1A1C", // l'oro annega sul chiaro
       defs: "",
       stroke: "",
       filter: ` filter="url(#tds)"`,
@@ -213,23 +260,27 @@ export function notchMaterialSkin(args: {
  * gruppo qualità/età). Il lato bordo è sempre a filo del canvas (y=0/y=h per
  * top/bottom, x=w/x=0 per right/left); il pad ombra sta sugli altri lati.
  */
-export function buildNotchSvg(genreName: string, voteStr: string, yearStr: string, fs: number, accentColor: string | null | undefined, light: boolean, material: NotchMaterial, edge: NotchEdge, parts?: GenreParts, font: BadgeFont = "inter") {
+export function buildNotchSvg(genreName: string, voteStr: string, yearStr: string, fs: number, accentColor: string | null | undefined, light: boolean, material: NotchMaterial, edge: NotchEdge, parts?: GenreParts, font: BadgeFont = "inter", wingSpan = 0) {
   const dims = genreBadgeSvgDims(fs, genreName, voteStr, yearStr, parts, undefined, font)
-  const boxH = genrePillHeight(fs)
+  const winged = wingSpan > 0
+  const boxH = winged ? Math.round(fs * TOP_NOTCH_HEIGHT_FACTOR) : genrePillHeight(fs)
   const R = boxH / 2
-  const padX = Math.round(Math.max(fs * GENRE_PILL_PAD_X_FACTOR, R * 0.9))
+  const padX = Math.round(winged ? fs * 0.7 : Math.max(fs * GENRE_PILL_PAD_X_FACTOR, R * 0.9))
   const boxW = dims.textContentW + padX * 2
-  const fr = Math.round(boxH * 0.8) // apertura del raccordo (X in alto/basso, Y nei fianchi)
+  // apertura del raccordo (X in alto/basso, Y nei fianchi); con `wingSpan` le
+  // ali si allungano fino a quella larghezza totale, punta a punta.
+  const fr = winged ? Math.max(Math.round(boxH * 0.33), (wingSpan - boxW) / 2) : Math.round(boxH * 0.8)
   const P = TOP_SHADOW_PAD
   const horizontal = edge === "right" || edge === "left"
   // Fianchi: il pad ombra resta solo sul lato interno e sopra/sotto i raccordi,
   // così il lato dritto coincide con l'ultima colonna (right) o la prima (left).
-  const renderW = horizontal ? boxW + P : boxW + fr * 2 + P * 2
+  const sidePad = winged ? 0 : P
+  const renderW = horizontal ? boxW + P : boxW + fr * 2 + sidePad * 2
   const renderH = horizontal ? boxH + fr * 2 + P * 2 : boxH + P
-  const bodyX = horizontal ? (edge === "right" ? P : 0) : P + fr
+  const bodyX = horizontal ? (edge === "right" ? P : 0) : sidePad + fr
   const top = edge === "top"
   const bodyY = horizontal ? P + fr : (top ? 0 : P)
-  const d = notchPathD({ x: bodyX, boxW, boxH, fr, renderH, edge, renderW, bodyY })
+  const d = winged ? wingedNotchPathD(fr, boxW, boxH, top ? 0 : renderH) : notchPathD({ x: bodyX, boxW, boxH, fr, renderH, edge, renderW, bodyY })
   const skin = notchMaterialSkin({
     material, accentColor, light,
     yEdge: horizontal ? (edge === "right" ? renderW : 0) : (top ? 0 : renderH),
@@ -238,7 +289,9 @@ export function buildNotchSvg(genreName: string, voteStr: string, yearStr: strin
   })
   const textParts = buildGenreTextFlow({ genreName, voteStr, yearStr, fs, centerX: bodyX + boxW / 2, y: bodyY + boxH / 2, parts, starFill: skin.starFill, font })
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${renderW}" height="${renderH}" viewBox="0 0 ${renderW} ${renderH}"><defs>${STAR_GRADIENT_DEF}${skin.defs}${TOP_SHADOW_FILTER}</defs><path d="${d}" fill="${skin.fill}"${skin.stroke}${skin.filter}/><g fill="${skin.ink}">${textParts}</g></svg>`
-  return { svg, w: renderW, h: renderH, body: { x: bodyX, y: bodyY, w: boxW, h: boxH } }
+  const body = { x: bodyX, y: bodyY, w: boxW, h: boxH }
+  // Ali lunghe: collisioni e ancoraggi guardano il corpo, non le punte.
+  return { svg, w: renderW, h: renderH, body, ...(winged ? { bleed: body } : {}) }
 }
 
 

@@ -143,7 +143,7 @@ export function buildHouseGenreSvg(input: HouseGenreInput): { svg: string; w: nu
 
   let result: { svg: string; w: number; h: number; body?: { x: number; y: number; w: number; h: number } }
   if (notch) {
-    result = buildNotchSvg(genreName, voteStr, yearStr, fs, accentColor, !!bottomLight, notch, input.notchEdge ?? "bottom", parts, font)
+    result = buildNotchSvg(genreName, voteStr, yearStr, fs, accentColor, !!bottomLight, notch, input.notchEdge ?? "bottom", parts, font, input.notchEdge ? 0 : pw)
   } else if (s === "tinta") {
     result = buildGenreTintSvg(genreName, voteStr, yearStr, fs, accentColor, !!bottomLight, parts, font)
   } else if (s === "sfumato") {
@@ -446,7 +446,7 @@ export function buildHouseRankingSvg(input: HouseRankingInput): { svg: string; w
     // Anchored like bordo/vetro: flush with the top edge, no gap.
     return buildTopGradientBorderSvg(fullText, fs, accentColor, !!topLight, font)
   } else if (notch) {
-    return buildNotchSvg(fullText, "", "", fs, accentColor, !!topLight, notch, "top", TOP_TEXT_ONLY, font)
+    return buildNotchSvg(fullText, "", "", fs, accentColor, !!topLight, notch, "top", TOP_TEXT_ONLY, font, pw)
   } else if (s === "vetro") {
     return buildRankingGlassSvg(fullText, fs, fg, bg, !!topLight, font)
   } else if (s === "bordo") {
@@ -545,7 +545,7 @@ export function buildHouseExtraSvg(input: HouseExtraInput): { svg: string; w: nu
   } else if (s === "sfumato") {
     result = buildTopGradientBorderSvg(input.label, fs, input.accentColor, !!input.topLight, f)
   } else if (notch) {
-    result = buildNotchSvg(input.label, "", "", fs, input.accentColor, !!input.topLight, notch, "top", TOP_TEXT_ONLY, f)
+    result = buildNotchSvg(input.label, "", "", fs, input.accentColor, !!input.topLight, notch, "top", TOP_TEXT_ONLY, f, input.pw)
   } else if (isGlass) {
     result = buildExtraGlassSvg(input.label, fs, fg, bg, !!input.topLight, f)
   } else if (s === "bordo") {

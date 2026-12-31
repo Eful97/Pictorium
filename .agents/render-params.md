@@ -508,7 +508,15 @@ Stile additivo per genere (`bs`), classifica (`rs`), extra (`xbs`), qualità
 poster, fondo tondo e due raccordi concavi verso il bordo (apertura
 `0.8 × boxH`, profondità `boxH/2`). Il materiale è codificato nel valore
 (`notchMaterialOf`/`notchStyle` in `badge-styles.ts`): nessun parametro URL
-nuovo, validazione/cache/mapping derivano dagli enum. In UI è la famiglia
+nuovo, validazione/cache/mapping derivano dagli enum.
+
+**Sagoma con ali** (genere, classifica, extra del poster; `wingSpan` di
+`buildNotchSvg` → `wingedNotchPathD`): stile notch da telefono, corpo alto
+`2.15 × fs`, fondo tondo (raggio `boxH/2`), spalla morbida e ali sottili larghe
+in totale quanto `pw` (verticale: fino ai due bordi). `bleed` = corpo, le ali
+non contano per le collisioni. Con il genere in basso il logo titolo sale
+(`bottomMarginPct` in `poster-service.ts`). Miniature, anteprime UI, linguette
+laterali e gruppo qualità/età restano sulla sagoma compatta descritta sotto. In UI è la famiglia
 "Notch" (`NOTCH_GROUP` in `badge-style-groups.ts`) di ogni selettore: ogni
 badge sceglie il proprio materiale come variante, con mini anteprima dal
 builder condiviso.
@@ -518,7 +526,7 @@ builder condiviso.
 | Metriche | `boxH = genrePillHeight(fs)`, `padX = max(fs × GENRE_PILL_PAD_X_FACTOR, 0.9 × boxH/2)`; canvas = corpo + raccordi + `TOP_SHADOW_PAD` sul lato interno e sugli estremi del raccordo, lato bordo a filo |
 | Posizione | top (rank/extra): a filo `y = 0`, centrata, `pillTopGap` 0; genere: a filo `CH - h`, centrato (landscape `landscapeRightAnchorLeft`), offset Y e shrink anti-logo ignorati come `bar`; non conta come genere "in alto" (`genreAtTop`); qualità/età: vedi sotto |
 
-| `crema` | accent schiarito `mixHex(a, 0.86)` (senza accent `#F4EFE6`), testo e stella `mixHex(a, -0.85)` |
+| `crema` | bianco fisso `#FAFAFA`, mai tinto dall'accent; testo e stella `#1A1A1C` |
 | `vetro` | velo `rgba(255,255,255,0.14)` (banda chiara `rgba(0,0,0,0.24)`) + filo luce sul lato interno; blur reale da `insertFrostedGlassUnderlays` (layer in `glassLayers`); niente ombra (allargherebbe la sagoma del vetro) |
 | `inchiostro` | accent scurito `mixHex(a, -0.82)` (senza accent `#0C0D11`), testo bianco 0.92, stella oro |
 | `sfumato` | gradiente dal colore della banda sul lato bordo (0.9) a una versione scurita/schiarita sul fondo tondo; inchiostro `textColorForBg` |
@@ -582,7 +590,7 @@ delle correzioni per-item e delle home) e portano l'area dipinta nel campo
 `ink`, che `parseBadgeDragGeometry` usa per disegnare e colpire la cornice.
 Calcolato solo quando la geometria è richiesta; il render non cambia.
 
-**Gradino dei rating separati** (`sepstyle=notch-<materiale>`, `renderSeparateRatingsNotch` in `separate-rating-renderer.ts`): stile bottom (sopprime badge genere standard e riga custom) con UNA sagoma a due livelli a filo `CH - h` (`notchStepPathD`).
+**Gradino dei rating separati** (`sepstyle=notch-<materiale>`, `renderSeparateRatingsNotch` in `separate-rating-renderer.ts`): stile bottom (sopprime badge genere standard e riga custom) con UNA sagoma a due livelli a filo `CH - h`. Sul poster ha le ali (`wingedNotchPathD`): larghe `CW` in verticale, `badgePw` in orizzontale (bitmap intera ancorata a destra, come il genere); senza `wingSpan` resta `notchStepPathD`. La misura è la stessa da 1 a 5 rating (calcolata su una riga di cinque) e il numero di votanti non si disegna.
 
 | Aspetto | Resa |
 |---|---|
