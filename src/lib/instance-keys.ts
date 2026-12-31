@@ -410,7 +410,8 @@ async function applyPatch(input: Partial<Record<UserKeyKind, unknown>>): Promise
     delete keySources[kind]
   }
   const disabled = { ...(current.disabled ?? {}) }
-  for (const kind of deletes) delete disabled[kind]
+  // A removed or newly typed key starts switched on.
+  for (const kind of [...deletes, ...(Object.keys(writes) as UserKeyKind[])]) delete disabled[kind]
   for (const [kind, off] of toggles) {
     if (off && next.keys[kind]) disabled[kind] = true
     else delete disabled[kind]

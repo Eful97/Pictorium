@@ -174,9 +174,8 @@ describe("meta Miniature settings (persisted WYSIWYG)", () => {
     )
 
     for (const key of THUMBNAIL_PARAM_KEYS) {
-      // /meta delivers 640px: offsets are doubled from the 320px preview.
-      const expected = key === "ox" || key === "oy" ? String(Number(preview.get(key)) * 2) : preview.get(key)
-      expect(meta.get(key)).toBe(expected)
+      // Preview and /meta both render at 640px: identical values, offsets included.
+      expect(meta.get(key)).toBe(preview.get(key))
     }
     expect(meta.get("bstyle")).toBe("vetro")
     expect(meta.get("anchor")).toBe("bl")
