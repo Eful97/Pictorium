@@ -188,7 +188,7 @@ try {
       await page.waitForTimeout(500)
     }
     // Terzo stile della rotazione (Manifesto): mostra uno dei layout a tutto poster.
-    const heroNext = page.locator(".hero-nav button").last()
+    const heroNext = page.locator(".hero-style button").last()
     await heroNext.click()
     await heroNext.click()
     await page.waitForTimeout(8000)
