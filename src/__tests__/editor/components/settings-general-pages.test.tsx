@@ -137,7 +137,7 @@ describe("general pages: instance keys", () => {
       ? { body: { kind: "tmdb", value: "real-key" } }
       : c.url.includes("/api/instance-keys") ? { body: { ...NO_KEYS, ...STORE, tmdb: true } } : undefined)
     show(<ApiKeysSection multiUser={false} />)
-    const eye = await screen.findByRole("button", { name: "ui.instanceKeysReveal TMDB" })
+    const eye = await screen.findByRole("button", { name: "ui.showKey TMDB" })
     expect(calls.some((c) => c.url.endsWith("/reveal"))).toBe(false)
     await click(eye)
     expect(await screen.findByDisplayValue("real-key")).toHaveAttribute("type", "text")
@@ -151,14 +151,11 @@ describe("general pages: space keys", () => {
     window.dispatchEvent(new CustomEvent(USER_UNLOCK_EVENT, { detail: { uuid: UUID } }))
   })
 
-  it("a saved key can be removed, and only Save deletes it", async () => {
+  it("a saved key is removed straight from its row", async () => {
     answer((c) => c.url.includes("/keys") ? { body: { ...NO_KEYS, tmdb: true, hasPassword: true } } : undefined)
     show(<UserKeysSection />)
-    await click(await screen.findByRole("button", { name: "ui.orderingEdit TMDB" }))
+    await screen.findByRole("button", { name: "ui.remove TMDB" })
     await click(button("ui.remove TMDB"))
-    expect(writes().map((c) => c.method + c.url)).toEqual([])
-    expect(screen.getByLabelText("TMDB")).toHaveAttribute("placeholder", "ui.userKeysUnset")
-    await click(button("ui.save"))
     await waitFor(() => expect(writes().map((c) => c.body)).toEqual([{ tmdb: "" }]))
   })
 })
@@ -212,19 +209,6 @@ describe("general pages: backup and status", () => {
       includePersonalKeys: false,
       sections: expect.objectContaining({ catalogs: false, posters: true }),
     }))
-  })
-
-  it("import keys off also switches overwrite off", async () => {
-    const importData = vi.fn()
-    show(panel("backup", { importData }))
-    const keys = screen.getByRole("switch", { name: "ui.backupImportPersonalKeys" })
-    const overwrite = screen.getByRole("switch", { name: "ui.backupOverwritePersonalKeys" })
-    expect(overwrite).toBeDisabled()
-    await click(keys)
-    await click(overwrite)
-    expect(overwrite).toBeChecked()
-    await click(keys)
-    expect(overwrite).not.toBeChecked()
   })
 
   it("asks the services only on request and reads a 503 answer", async () => {

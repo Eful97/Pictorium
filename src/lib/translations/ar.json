@@ -1190,7 +1190,6 @@
   "ui.instanceKeysSourceBrowser": "هذا المتصفح",
   "ui.instanceKeysDecryptError": "تعذّر فك تشفير بعض المفاتيح المحفوظة بمفتاح التشفير الحالي. أعد إدخالها.",
   "ui.instanceKeysPlaceholder": "الصق المفتاح",
-  "ui.instanceKeysReveal": "إظهار المفتاح المحفوظ",
   "ui.instanceKeysRevealError": "تعذّر عرض المفتاح المحفوظ. أعد المحاولة أو أعد إدخاله.",
   "ui.userKeysTitle": "مفاتيح API الخاصة بك",
   "ui.userKeysDesc": "مفاتيح الخادم لمساحتك (مشفرة عند التخزين). تشغّل الكتالوجات والملصقات والمحرر — بدون لصق مفاتيح في Stremio. تعمل تقييمات IMDb وTMDB بدون مفاتيح؛ مفتاح MDBList اختياري (Rotten Tomatoes وLetterboxd وMetacritic وTrakt). مفتاح OMDb (اختياري) يكمل تقييمات IMDb وRotten Tomatoes وMetacritic الناقصة.",

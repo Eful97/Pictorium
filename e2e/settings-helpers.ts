@@ -97,7 +97,7 @@ export async function putFactory(page: Page) {
   await putDefaultsWithRetry(page, "setup defaults", FACTORY_SETUP)
 }
 
-const GENERAL_PAGES = ["language", "episodes", "rotation", "catalogs", "appearance", "space", "keys", "backup", "security", "status"]
+const GENERAL_PAGES = ["language", "episodes", "rotation", "catalogs", "appearance", "space", "backup", "security", "status"]
 
 /** Opens one page of the settings, on every screen size. Page ids: src/lib/settings-pages.ts. */
 export async function gotoPage(scope: Page | Locator, id: string): Promise<void> {

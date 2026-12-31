@@ -1190,7 +1190,6 @@
   "ui.instanceKeysSourceBrowser": "הדפדפן הזה",
   "ui.instanceKeysDecryptError": "חלק מהמפתחות השמורים אינם ניתנים לפענוח עם מפתח ההצפנה הנוכחי. הזן אותם מחדש.",
   "ui.instanceKeysPlaceholder": "הדבק את המפתח",
-  "ui.instanceKeysReveal": "הצג מפתח שמור",
   "ui.instanceKeysRevealError": "לא ניתן להציג את המפתח השמור. נסה שוב או הזן אותו מחדש.",
   "ui.userKeysTitle": "מפתחות ה-API שלך",
   "ui.userKeysDesc": "מפתחות בצד השרת עבור המרחב שלך (מוצפנים באחסון). הם מפעילים את הקטלוגים, הפוסטרים והעורך — ללא צורך להדביק מפתחות ב-Stremio. דירוגי IMDb ו-TMDB פועלים ללא מפתחות; מפתח MDBList אופציונלי (Rotten Tomatoes, Letterboxd, Metacritic, Trakt). מפתח OMDb (אופציונלי) משלים דירוגים חסרים של IMDb, Rotten Tomatoes ו-Metacritic.",

@@ -1190,7 +1190,6 @@
   "ui.instanceKeysSourceBrowser": "Este navegador",
   "ui.instanceKeysDecryptError": "Algumas chaves salvas não podem ser descriptografadas com a chave de criptografia atual. Digite-as novamente.",
   "ui.instanceKeysPlaceholder": "Cole a chave",
-  "ui.instanceKeysReveal": "Mostrar chave salva",
   "ui.instanceKeysRevealError": "Não foi possível mostrar a chave salva. Tente novamente ou digite-a de novo.",
   "ui.userKeysTitle": "Suas chaves de API",
   "ui.userKeysDesc": "Server-side keys for your space (encrypted at rest). They power catalogs, posters and the editor — no pasting keys into Stremio. An OMDb key (optional) fills in missing IMDb, Rotten Tomatoes and Metacritic ratings.",

@@ -44,7 +44,7 @@ export default function EditView() {
   const hasTmdbKey = !!tmdbKey || serverHasTmdbKey
   const keyStateReady = usePSelector((v) => v.keyStateReady)
   const { t } = useT()
-  const { profileGate, multiUserOn, gateKnown } = useProfileGate()
+  const { profileGate, gateKnown } = useProfileGate()
   const [activePosterTab, setActivePosterTab] = useState("clean")
   const stremioPreviewUrl = usePSelector((v) => v.stremioPreviewUrl)
   const [stremioModalOpen, setStremioModalOpen] = useState(false)
@@ -147,7 +147,7 @@ export default function EditView() {
       {profileGate && <ProfileGate />}
       {/* Segnaposto alto quanto la finestra: il footer resta sotto la piega finché non si sa quale home mostrare. */}
       {!selected && !profileGate && (!gateKnown || (!hasTmdbKey && !keyStateReady)) && <div className="home-stage" aria-busy="true" />}
-      {!selected && !profileGate && gateKnown && keyStateReady && !hasTmdbKey && <WelcomePanel searchBar={searchBar} multiUserOn={multiUserOn} />}
+      {!selected && !profileGate && gateKnown && keyStateReady && !hasTmdbKey && <WelcomePanel searchBar={searchBar} />}
       {!selected && !profileGate && gateKnown && hasTmdbKey && (
         <div className="home-stage">
           <PosterCarousel />

@@ -19,7 +19,7 @@ import { BodyTooLargeError, DEFAULT_MAX_BODY_BYTES, readJsonBody } from "@/lib/r
  *
  * PUT → admin/PIN session only (`checkAdminToken`, fail-closed) + same-origin.
  * Body patch per kind: string = set (trimmed, 1..256 chars), `""`/`null` =
- * clear, absent = unchanged. 401 without admin, 503 when the encrypted store
+ * clear, `{disabled: boolean}` = switch off/on, absent = unchanged. 401 without admin, 503 when the encrypted store
  * cannot be persisted (fail-closed: keys are never written in plaintext).
  */
 export async function GET(req: NextRequest) {

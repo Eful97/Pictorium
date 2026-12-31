@@ -1190,7 +1190,6 @@
   "ui.instanceKeysSourceBrowser": "Acest browser",
   "ui.instanceKeysDecryptError": "Unele chei salvate nu pot fi decriptate cu cheia de criptare curentă. Introdu-le din nou.",
   "ui.instanceKeysPlaceholder": "Lipește cheia",
-  "ui.instanceKeysReveal": "Arată cheia salvată",
   "ui.instanceKeysRevealError": "Cheia salvată nu a putut fi afișată. Încearcă din nou sau introdu-o din nou.",
   "ui.userKeysTitle": "Cheile tale API",
   "ui.userKeysDesc": "Chei de server pentru spațiul tău (criptate). Acestea alimentează cataloagele, posterele și editorul — fără a lipi chei în Stremio. Notele IMDb și TMDB funcționează fără chei; cheia MDBList este opțională (Rotten Tomatoes, Letterboxd, Metacritic, Trakt). Cheia OMDb (opțională) completează notele IMDb, Rotten Tomatoes și Metacritic lipsă.",

@@ -108,10 +108,10 @@ describe("redesigned settings panel", () => {
       expect(shownControls().length, id).toBeGreaterThan(0)
     }
     section("general")
-    // "My space" exists only on a server with more spaces.
-    expect(screen.queryByTestId("settings-page-space")).toBeNull()
+    // A single instance keeps PIN and keys under "My space": no separate Security page.
+    await waitFor(() => expect(screen.queryByTestId("settings-page-security")).toBeNull())
     for (const { id } of GENERAL_PAGES) {
-      if (id === "space") continue
+      if (id === "security") continue
       go(id)
       await waitFor(() => expect(shownControls().length, id).toBeGreaterThan(0))
     }
@@ -149,10 +149,10 @@ describe("redesigned settings panel", () => {
     expect(screen.getByTestId("settings-page-title")).toHaveAttribute("aria-current", "page")
   })
 
-  it("old links land on the page that took the tab's place", () => {
-    requestSettingsPage("keys")
+  it("old links land on the page that took the tab's place", async () => {
+    requestSettingsPage("security")
     renderPanel()
-    expect(screen.getByTestId("settings-page-keys")).toHaveAttribute("aria-current", "page")
+    await waitFor(() => expect(screen.getByTestId("settings-page-space")).toHaveAttribute("aria-current", "page"))
   })
 
   it("the save bar shows only with changes; Cancel drops them, Save writes them once", async () => {

@@ -154,7 +154,7 @@ export function TagsNetworksSection({ part }: { part: "tags" | "networks" }) {
       .map((g) => ({ ...g, shown: g.rows.filter((r) => r.label.toLocaleLowerCase().includes(q)) }))
       .filter((g) => g.shown.length > 0)
     return (
-      <div data-testid="settings-tags-networks" className="max-w-[660px]">
+      <div data-testid="settings-tags-networks">
         <h4 className="text-[15px] font-semibold text-foreground">{t("ui.tagExclusionsTitle")}</h4>
         <p className="mt-0.5 text-[13px] leading-relaxed text-muted">{t("ui.tagExclusionsHint")} {t("ui.settingsBothFormats")}</p>
         <input

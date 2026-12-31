@@ -1221,7 +1221,6 @@
   "ui.instanceKeysSourceBrowser": "Questo browser",
   "ui.instanceKeysDecryptError": "Alcune chiavi salvate non sono decifrabili con la chiave di cifratura corrente. Reinseriscile.",
   "ui.instanceKeysPlaceholder": "Incolla la chiave",
-  "ui.instanceKeysReveal": "Mostra chiave salvata",
   "ui.instanceKeysRevealError": "Impossibile mostrare la chiave salvata. Riprova o reinseriscila.",
   "ui.userKeysTitle": "Le tue chiavi API",
   "ui.userKeysDesc": "Chiavi server-side per il tuo spazio (cifrate a riposo). Fanno funzionare cataloghi, poster ed editor senza incollare chiavi in Stremio. I voti IMDb e TMDB funzionano senza chiavi; la chiave MDBList è opzionale (Rotten Tomatoes, Letterboxd, Metacritic, Trakt). La chiave OMDb (opzionale) completa i voti IMDb, Rotten Tomatoes e Metacritic mancanti.",

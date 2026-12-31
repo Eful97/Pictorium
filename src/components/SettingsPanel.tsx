@@ -48,7 +48,7 @@ import { usePSelector } from "@/lib/context"
 import { usePreviewDemoMedia } from "@/lib/defaults-preview-media"
 import type { BackupExportOptions, BackupImportOptions } from "@/lib/useMappingsStore"
 
-const DATA_PAGES = ["keys", "backup", "status"] as const
+const DATA_PAGES = ["backup", "status"] as const
 
 /** Ordered keyword-list equality (draft vs live) for staged dirtiness. */
 function sameKeywordList(a: readonly string[], b: readonly string[]): boolean {
@@ -512,18 +512,13 @@ export function SettingsPanel({ setSettingsOpen, exportData, importData }: Props
   // Multi-user / space-tab visibility (unchanged semantics).
   const [multiUserOn, setMultiUserOn] = useState<boolean | null>(null)
   const [spacePathUuid, setSpacePathUuid] = useState<string | null>(null)
-  const showSpaceTab = multiUserOn === true || spacePathUuid !== null
-  // Single-user: the Space page is not rendered, so deep links to it (onboarding,
-  // Trakt connect, UUID shortcut) fall through to the API keys instead of an empty page.
+  // Every instance has a Space page. With personal spaces it holds the identity and its
+  // keys; without them, the PIN and the instance keys (no separate Security page).
+  const hasOwnSpace = multiUserOn === true || spacePathUuid !== null
+  const showSecurityPage = multiUserOn === true
   useEffect(() => {
-    if (multiUserOn === null || showSpaceTab) return
-    if (page === "space") setPage("keys")
-  }, [multiUserOn, showSpaceTab, page])
-  // Multi-user: the keys belong to each space, so the instance keys page is gone.
-  const showKeysPage = multiUserOn !== true
-  useEffect(() => {
-    if (!showKeysPage && page === "keys") setPage("space")
-  }, [showKeysPage, page])
+    if (multiUserOn === false && page === "security") setPage("space")
+  }, [multiUserOn, page])
 
   useEffect(() => {
     isMultiUserServer().then(
@@ -701,7 +696,7 @@ export function SettingsPanel({ setSettingsOpen, exportData, importData }: Props
           onStagedChange={handleSeasonalStagedChange}
         />
       </div>
-      {showSpaceTab && (
+      {hasOwnSpace && (
         <div
           className={`space-y-3.5 text-xs ${page === "space" ? "block animate-tab-fade-in" : "hidden"}`}
         >
@@ -710,7 +705,12 @@ export function SettingsPanel({ setSettingsOpen, exportData, importData }: Props
           <TraktAccountSection active={page === "space"} onRequestExternalAction={requestAction} />
         </div>
       )}
-      <SecurityPanel active={page === "security"} multiUserOn={multiUserOn} onPinStatus={setHasPin} />
+      <SecurityPanel active={page === (showSecurityPage ? "security" : "space")} multiUserOn={multiUserOn} onPinStatus={setHasPin} />
+      {multiUserOn !== true && (
+        <div hidden={page !== "space"} data-testid="settings-space-keys" className="space-y-3.5 text-xs">
+          <ApiKeysSection multiUser={multiUserOn} onSavedCount={setSavedKeys} />
+        </div>
+      )}
       <DataPanel
         active={dataPage !== undefined}
         part={dataPage}
@@ -718,11 +718,6 @@ export function SettingsPanel({ setSettingsOpen, exportData, importData }: Props
         importData={importData}
         setSettingsOpen={setSettingsOpen}
         requestAction={requestAction}
-        afterBackup={
-          <div data-testid="settings-data-keys" className="space-y-3.5 text-xs">
-            <ApiKeysSection multiUser={multiUserOn} onSavedCount={setSavedKeys} />
-          </div>
-        }
       />
     </>
   )
@@ -746,14 +741,16 @@ export function SettingsPanel({ setSettingsOpen, exportData, importData }: Props
         onBackToList={() => setPageListOpen(true)}
         shape={editTargetShape}
         onShape={openShape}
-        showSpace={showSpaceTab}
-        showKeys={showKeysPage}
+        showSecurity={showSecurityPage}
         summary={{
           catalogs: t("ui.settingsSumCatalogs"),
-          space: `${t("ui.userUnlockPasswordLabel")}, Trakt`,
-          keys: savedKeys === null ? undefined : t("ui.settingsSumKeys", { n: savedKeys }),
+          space: showSecurityPage
+            ? `${t("ui.userUnlockPasswordLabel")}, Trakt`
+            : [
+              hasPin === null ? null : t(hasPin ? "ui.pinActive" : "ui.pinNotConfigured"),
+              savedKeys === null ? null : t("ui.settingsSumKeys", { n: savedKeys }),
+            ].filter(Boolean).join(", ") || undefined,
           backup: t("ui.settingsSumBackup"),
-          security: hasPin === null ? undefined : t(hasPin ? "ui.pinActive" : "ui.pinNotConfigured"),
           status: t("ui.settingsSumStatus"),
         }}
         titleAction={PartSwitch && <PartSwitch shape={controlShape} />}
@@ -769,7 +766,6 @@ export function SettingsPanel({ setSettingsOpen, exportData, importData }: Props
               openPage(target)
               setRevealLabel(label)
             }}
-            isPageAvailable={(target) => (target !== "space" || showSpaceTab) && (target !== "keys" || showKeysPage)}
           />
         }
         stage={

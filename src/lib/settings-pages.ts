@@ -30,7 +30,6 @@ export const GENERAL_PAGES = [
   { id: "catalogs", labelKey: "ui.catalogsTitle" },
   { id: "appearance", labelKey: "ui.settingsPageAppearance" },
   { id: "space", labelKey: "ui.userSpaceTitle" },
-  { id: "keys", labelKey: "ui.settingsPageKeys" },
   { id: "backup", labelKey: "ui.settingsPageBackup" },
   { id: "security", labelKey: "ui.settingsTabSecurity" },
   { id: "status", labelKey: "ui.settingsPageStatus" },

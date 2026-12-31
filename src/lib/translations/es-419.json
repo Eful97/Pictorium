@@ -1190,7 +1190,6 @@
   "ui.instanceKeysSourceBrowser": "Este navegador",
   "ui.instanceKeysDecryptError": "Algunas claves guardadas no se pueden descifrar con la clave de cifrado actual. Vuelve a ingresarlas.",
   "ui.instanceKeysPlaceholder": "Pega la clave",
-  "ui.instanceKeysReveal": "Mostrar clave guardada",
   "ui.instanceKeysRevealError": "No se pudo mostrar la clave guardada. Inténtalo de nuevo o vuelve a ingresarla.",
   "ui.userKeysTitle": "Tus claves API",
   "ui.userKeysDesc": "Claves de tu espacio en el servidor (cifradas en reposo). Alimentan catálogos, pósters y el editor — sin pegar claves en Stremio. La clave de OMDb (opcional) completa las calificaciones de IMDb, Rotten Tomatoes y Metacritic que falten.",

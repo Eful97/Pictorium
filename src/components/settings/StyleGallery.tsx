@@ -153,7 +153,7 @@ export function StyleGallery({ title, value, options, groups, label = styleLabel
   const entries = groupStyleOptions(options, groups)
   const open = entries.find((e) => e.kind === "group" && e.members.includes(value))
   return (
-    <section className="mt-7 max-w-[660px]" aria-label={title}>
+    <section className="mt-7" aria-label={title}>
       <h4 className="text-[15px] font-semibold text-foreground">{title}</h4>
       {note && <p className="mt-0.5 text-[13px] leading-snug text-muted">{note}</p>}
       <div role="group" aria-label={title} className={`style-families mt-3 grid grid-cols-[repeat(auto-fill,minmax(92px,1fr))] gap-3 ${entries.length === 6 ? "md:grid-cols-6" : entries.length > 6 ? "md:grid-cols-4" : "md:grid-cols-5"}`}>
@@ -210,7 +210,7 @@ export function styleSummary(
 export function FixedStyleNote({ onOpenLayout, text = "ui.settingsStyleFixed" }: { onOpenLayout: () => void; text?: string }) {
   const { t } = useT()
   return (
-    <div className="mt-3 flex max-w-[660px] flex-wrap items-center justify-between gap-x-4 gap-y-1 rounded-xl bg-surface2 px-4 py-2" role="note" data-testid="style-fixed">
+    <div className="mt-3 flex flex-wrap items-center justify-between gap-x-4 gap-y-1 rounded-xl bg-surface2 px-4 py-2" role="note" data-testid="style-fixed">
       <p className="min-w-0 flex-1 basis-52 text-[13px] leading-relaxed text-foreground">{t(text)}</p>
       <button type="button" className={LINK_BUTTON} onClick={onOpenLayout}>{t("ui.settingsChangeLayout")}</button>
     </div>

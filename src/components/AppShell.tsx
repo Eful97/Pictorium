@@ -406,13 +406,26 @@ const tourStartStepped = wizardChecklistFor !== null && wizardChecklistFor.userI
 
           <div className="hidden md:flex items-center gap-2 ms-auto">
             <ToolbarMenu
-              items={menuItems}
+              items={menuItems.filter((item) => item.key !== "settings")}
               disabled={toolbarLocked}
               testId="toolbar-more"
               triggerClassName="flex items-center justify-center w-10 h-10 rounded-xl text-zinc-400 hover:text-foreground hover:bg-white/[0.08] cursor-pointer transition duration-150"
             >
               <SlidersHorizontal className="w-[18px] h-[18px]" aria-hidden="true" />
             </ToolbarMenu>
+            <button
+              type="button"
+              data-modal-origin
+              data-testid="toolbar-settings"
+              onClick={() => { if (settingsOpen) requestSettingsClose(); else setSettingsOpen(true) }}
+              disabled={toolbarLocked}
+              aria-disabled={toolbarLocked || undefined}
+              aria-label={t("ui.settingsTitle")}
+              title={t("ui.settingsTitle")}
+              className="flex items-center justify-center w-10 h-10 rounded-xl text-zinc-400 hover:text-foreground hover:bg-white/[0.08] cursor-pointer transition duration-150 disabled:opacity-40 disabled:cursor-not-allowed"
+            >
+              <Settings className="w-[18px] h-[18px]" aria-hidden="true" />
+            </button>
             <button
               type="button"
               data-modal-origin
