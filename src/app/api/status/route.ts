@@ -7,7 +7,7 @@ import { getTmdbInflightSize } from "@/lib/tmdb"
 import { getStoreInflightSize } from "@/lib/store"
 import { isUserKeysEncryptionAvailable } from "@/lib/user-keys"
 import { envWithFallback } from "@/lib/env-compat"
-import { isImageQualityOptionEnabled } from "@/lib/poster-params-hardening"
+import { isImageQualityOptionEnabled, thumbnailDeliveryWidth } from "@/lib/poster-params-hardening"
 import { requireAdminToken } from "@/lib/auth"
 import { getSeriesGraphApiKey } from "@/lib/seriesgraph-ratings"
 
@@ -65,6 +65,7 @@ export async function GET(req: NextRequest) {
       multiUser,
       hostedBy: resolveHostedBy(req),
       imageQualityOption: isImageQualityOptionEnabled(),
+      thumbnailWidth: thumbnailDeliveryWidth(undefined),
       seriesGraph: !!getSeriesGraphApiKey(),
       timestamp: new Date().toISOString(),
     }, { headers: NO_STORE })
@@ -89,6 +90,7 @@ export async function GET(req: NextRequest) {
     inflight: { tmdb: getTmdbInflightSize(), store: getStoreInflightSize() },
     hostedBy: resolveHostedBy(req),
     imageQualityOption: isImageQualityOptionEnabled(),
+    thumbnailWidth: thumbnailDeliveryWidth(undefined),
     seriesGraph: !!getSeriesGraphApiKey(),
     timestamp: new Date().toISOString(),
   }, { headers: NO_STORE })
