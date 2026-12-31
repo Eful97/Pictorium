@@ -1,6 +1,6 @@
 "use client"
 
-import { useState, useEffect, useRef, useCallback, type ReactNode } from "react"
+import { useState, useEffect, useRef, useCallback } from "react"
 import { toast } from "sonner"
 import { usePSelector } from "@/lib/context"
 import { useT } from "@/lib/contexts/TranslationContext"
@@ -10,40 +10,57 @@ import { adminAuthHeaders, hasAdminToken } from "@/lib/admin-token"
 import type { BackupExportOptions, BackupImportOptions } from "@/lib/useMappingsStore"
 import {
   ALL_BACKUP_SECTIONS,
+  describeBackupFile,
   hasOrderingData,
   hasPlotData,
   hasThumbnailData,
   type BackupSection,
   type BackupSections,
+  type BackupFileSummary,
 } from "@/lib/backup-sections"
 import { fetchHealth } from "@/lib/health-request"
 import { Toggle } from "@/components/Toggle"
 import { DANGER_LINK, Group, LINK_BUTTON, PRIMARY_BUTTON, Row, SOFT_BUTTON } from "@/components/settings/SettingsRows"
 import { isPosterMapping } from "@/lib/types"
-import { Check } from "lucide-react"
+import {
+  AlignLeft as AlignLeftIcon,
+  ArrowDownUp as ArrowDownUpIcon,
+  Check,
+  Download,
+  Folder as FolderIcon,
+  Image as ImageIcon,
+  Settings as SettingsIcon,
+  Tv as TvIcon,
+  Upload,
+  type LucideIcon,
+} from "lucide-react"
 
-/** A section to include, as a checkbox row. */
-function CheckRow({ title, hint, checked, onChange }: {
+const CARD = "rounded-xl border border-border p-4"
+
+/** A section to include: a tile that is a checkbox. */
+function SectionTile({ icon: Icon, title, hint, checked, onChange }: {
+  icon: LucideIcon
   title: string
-  hint: ReactNode
+  hint: string
   checked: boolean
   onChange: (v: boolean) => void
 }) {
   return (
-    <label className="flex cursor-pointer items-start gap-3.5 py-3">
-      <input
-        type="checkbox"
-        checked={checked}
-        onChange={(e) => onChange(e.target.checked)}
-        className="mt-0.5 h-5 w-5 shrink-0 cursor-pointer accent-accent-orange-strong"
-      />
-      <span className="min-w-0">
-        <span className="block text-sm font-medium text-foreground">{title}</span>
-        <span className="mt-0.5 block text-[13px] leading-snug text-muted">{hint}</span>
+    <label className={`flex cursor-pointer flex-col gap-1 rounded-xl border p-3 transition has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-accent-orange ${
+      checked ? "border-accent-orange bg-surface2" : "border-border"
+    }`}>
+      <input type="checkbox" className="sr-only" checked={checked} onChange={(e) => onChange(e.target.checked)} />
+      <span className="flex items-center justify-between" aria-hidden="true">
+        <Icon className="h-[18px] w-[18px]" />
+        <Check className={`h-4 w-4 text-accent-orange ${checked ? "" : "invisible"}`} />
       </span>
+      <span className="text-sm font-medium text-foreground">{title}</span>
+      <span className="text-xs leading-snug text-muted">{hint}</span>
     </label>
   )
 }
+
+type Picked = { file: File; summary: BackupFileSummary | null }
 
 type ServiceCheck = { ok: boolean; time: number }
 
@@ -245,11 +262,26 @@ export function DataPanel({ active, exportData, importData, setSettingsOpen, req
     })
   }
 
-  const runImport = () => {
+  const runImport = (file: File) => {
     guarded(() => {
-      importData({ importPersonalKeys: importKeys, overwritePersonalKeys: importKeys && overwriteKeys })
+      importData({ file, importPersonalKeys: importKeys, overwritePersonalKeys: importKeys && overwriteKeys })
+      setPicked(null)
       setSettingsOpen(false)
     })
+  }
+
+  // Chosen file, read here to show what it holds before anything is applied.
+  const [picked, setPicked] = useState<Picked | null>(null)
+  const fileRef = useRef<HTMLInputElement>(null)
+  const pickFile = async (file: File | undefined) => {
+    if (!file) return
+    setImportKeys(false)
+    setOverwriteKeys(false)
+    let summary: BackupFileSummary | null = null
+    try {
+      summary = describeBackupFile(JSON.parse(await file.text()))
+    } catch { /* not a JSON file: shown as unreadable */ }
+    setPicked({ file, summary })
   }
 
   const toggleImportKeys = (v: boolean) => {
@@ -258,54 +290,115 @@ export function DataPanel({ active, exportData, importData, setSettingsOpen, req
   }
 
   const allSections = Object.values(sections).every(Boolean)
-  const tiles: ReadonlyArray<{ key: BackupSection; title: string; desc: string; count?: number }> = [
-    { key: "settings", title: t("ui.settingsGlobal"), desc: t("ui.backupSecSettingsDesc") },
-    { key: "catalogs", title: t("ui.catalogs"), desc: t("ui.backupSecCatalogsDesc") },
-    { key: "posters", title: t("ui.myPosters"), desc: t("ui.backupSecPostersDesc"), count: counts.posters },
-    { key: "thumbnails", title: t("ui.thumbnailsNav"), desc: t("ui.backupSecThumbnailsDesc"), count: counts.thumbnails },
-    { key: "orderings", title: t("ui.orderingsNav"), desc: t("ui.backupSecOrderingsDesc"), count: counts.orderings },
-    { key: "plots", title: t("ui.plotsMode"), desc: t("ui.backupSecPlotsDesc"), count: counts.plots },
+  const tiles: ReadonlyArray<{ key: BackupSection; icon: LucideIcon; title: string; desc: string; count?: number }> = [
+    { key: "settings", icon: SettingsIcon, title: t("ui.settingsGlobal"), desc: t("ui.backupSecSettingsDesc") },
+    { key: "catalogs", icon: FolderIcon, title: t("ui.catalogs"), desc: t("ui.backupSecCatalogsDesc") },
+    { key: "posters", icon: ImageIcon, title: t("ui.myPosters"), desc: t("ui.backupSecPostersDesc"), count: counts.posters },
+    { key: "thumbnails", icon: TvIcon, title: t("ui.thumbnailsNav"), desc: t("ui.backupSecThumbnailsDesc"), count: counts.thumbnails },
+    { key: "orderings", icon: ArrowDownUpIcon, title: t("ui.orderingsNav"), desc: t("ui.backupSecOrderingsDesc"), count: counts.orderings },
+    { key: "plots", icon: AlignLeftIcon, title: t("ui.plotsMode"), desc: t("ui.backupSecPlotsDesc"), count: counts.plots },
   ]
+  const found = picked?.summary
+    ? tiles
+        .filter((tile) => picked.summary?.sections[tile.key])
+        .map((tile) => {
+          const n = tile.key in picked.summary!.counts ? picked.summary!.counts[tile.key as keyof BackupFileSummary["counts"]] : 0
+          return n > 0 ? `${tile.title} (${n})` : tile.title
+        })
+    : []
   return (
     <div hidden={!active}>
-      <div hidden={part !== "backup"}>
-        <Group
-          title={t("ui.backupSectionsTitle")}
-          action={!allSections && (
-            <button type="button" className={LINK_BUTTON} onClick={() => setSections({ ...ALL_BACKUP_SECTIONS })}>{t("ui.selectAll")}</button>
-          )}
-        >
-          {tiles.map((tile) => (
-            <CheckRow
-              key={tile.key}
-              title={tile.count === undefined ? tile.title : `${tile.title} (${tile.count})`}
-              hint={tile.desc}
-              checked={sections[tile.key]}
-              onChange={toggleSection(tile.key)}
+      <div hidden={part !== "backup"} className="space-y-4">
+        <div className={CARD}>
+          <Group
+            title={t("ui.backupSectionsTitle")}
+            action={!allSections && (
+              <button type="button" className={LINK_BUTTON} onClick={() => setSections({ ...ALL_BACKUP_SECTIONS })}>{t("ui.selectAll")}</button>
+            )}
+          >
+            <div className="grid grid-cols-2 gap-2 pt-1 sm:grid-cols-3">
+              {tiles.map((tile) => (
+                <SectionTile
+                  key={tile.key}
+                  icon={tile.icon}
+                  title={tile.count === undefined ? tile.title : `${tile.title} (${tile.count})`}
+                  hint={tile.desc}
+                  checked={sections[tile.key]}
+                  onChange={toggleSection(tile.key)}
+                />
+              ))}
+            </div>
+          </Group>
+          <label className="mt-4 flex cursor-pointer items-start gap-3 border-t border-border pt-4">
+            <input
+              type="checkbox"
+              checked={includeKeysExport}
+              onChange={(e) => setIncludeKeysExport(e.target.checked)}
+              className="mt-0.5 h-5 w-5 shrink-0 cursor-pointer accent-accent-orange-strong"
             />
-          ))}
-          <CheckRow
-            title={t("ui.backupIncludePersonalKeys")}
-            hint={<span data-testid="data-panel-scope">{t("ui.backupKeysPlaintextWarn")}</span>}
-            checked={includeKeysExport}
-            onChange={setIncludeKeysExport}
-          />
-          <div className="pt-4">
-            <button type="button" className={PRIMARY_BUTTON} disabled={!anySection} onClick={runExport}>{t("ui.exportJson")}</button>
-            {!anySection && <p className="mt-2 text-[13px] text-muted">{t("ui.backupNothingSelected")}</p>}
-          </div>
-        </Group>
-        <div className="mt-7">
-          <Group>
-            <Row label={t("ui.importJson")} hint={t("ui.backupImportHint")}>
-              <button type="button" className={SOFT_BUTTON} onClick={runImport}>{t("ui.settingsChooseFile")}</button>
-            </Row>
-            <Row label={t("ui.backupImportPersonalKeys")}>
-              <Toggle value={importKeys} onChange={toggleImportKeys} label={t("ui.backupImportPersonalKeys")} />
-            </Row>
-            <Row label={t("ui.backupOverwritePersonalKeys")}>
-              <Toggle value={overwriteKeys} onChange={setOverwriteKeys} disabled={!importKeys} label={t("ui.backupOverwritePersonalKeys")} />
-            </Row>
+            <span className="min-w-0">
+              <span className="block text-sm font-medium text-foreground">{t("ui.backupIncludePersonalKeys")}</span>
+              <span data-testid="data-panel-scope" className="mt-0.5 block text-[13px] leading-snug text-muted">{t("ui.backupKeysPlaintextWarn")}</span>
+            </span>
+          </label>
+          <button type="button" className={`${PRIMARY_BUTTON} mt-4 w-full`} disabled={!anySection} onClick={runExport}>
+            <Download className="h-4 w-4" aria-hidden="true" />
+            {t("ui.exportJson")}
+          </button>
+          {!anySection && <p className="mt-2 text-[13px] text-muted">{t("ui.backupNothingSelected")}</p>}
+        </div>
+
+        <div
+          className={CARD}
+          data-testid="backup-restore"
+          onDragOver={(e) => e.preventDefault()}
+          onDrop={(e) => { e.preventDefault(); void pickFile(e.dataTransfer.files?.[0]) }}
+        >
+          <Group title={t("ui.importJson")}>
+            <input
+              ref={fileRef}
+              type="file"
+              accept=".json,application/json"
+              className="hidden"
+              data-testid="backup-file"
+              // Cleared so that the same file can be chosen again.
+              onChange={(e) => { void pickFile(e.target.files?.[0]); e.target.value = "" }}
+            />
+            {!picked ? (
+              <div className="flex flex-col items-center gap-2 rounded-xl border border-dashed border-border px-4 py-5 text-center">
+                <Upload className="h-5 w-5 text-muted" aria-hidden="true" />
+                <p className="text-[13px] text-muted">{t("ui.backupDropHint")}</p>
+                <button type="button" className={SOFT_BUTTON} onClick={() => fileRef.current?.click()}>{t("ui.settingsChooseFile")}</button>
+              </div>
+            ) : (
+              <div className="rounded-xl bg-surface2 px-4 py-3">
+                <p className="break-all text-sm font-medium text-foreground">{picked.file.name}</p>
+                {picked.summary ? (
+                  <>
+                    {found.length > 0 && <p className="mt-1 text-[13px] text-foreground">{t("ui.backupContains", { list: found.join(", ") })}</p>}
+                    <p className="mt-1 text-[13px] text-muted">{t("ui.backupImportHint")}</p>
+                    {picked.summary.personalKeys && (
+                      <div className="mt-2 divide-y divide-border">
+                        <Row label={t("ui.backupImportPersonalKeys")}>
+                          <Toggle value={importKeys} onChange={toggleImportKeys} label={t("ui.backupImportPersonalKeys")} />
+                        </Row>
+                        <Row label={t("ui.backupOverwritePersonalKeys")}>
+                          <Toggle value={overwriteKeys} onChange={setOverwriteKeys} disabled={!importKeys} label={t("ui.backupOverwritePersonalKeys")} />
+                        </Row>
+                      </div>
+                    )}
+                  </>
+                ) : (
+                  <p role="alert" className="mt-1 text-[13px] text-danger">{t("ui.importError")}</p>
+                )}
+                <div className="mt-3 flex justify-end gap-2">
+                  <button type="button" className={SOFT_BUTTON} onClick={() => setPicked(null)}>{t("ui.cancel")}</button>
+                  {picked.summary && (
+                    <button type="button" className={PRIMARY_BUTTON} onClick={() => runImport(picked.file)}>{t("ui.backupImport")}</button>
+                  )}
+                </div>
+              </div>
+            )}
           </Group>
         </div>
       </div>

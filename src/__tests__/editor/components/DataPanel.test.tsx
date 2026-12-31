@@ -24,25 +24,32 @@ function renderDataPanel(overrides: {
   return { exportData, importData, setSettingsOpen }
 }
 
-function checkboxes() {
-  return {
-    includeExport: screen.getByRole("checkbox", { name: /^ui\.backupIncludePersonalKeys/ }),
-    importBox: screen.getByRole("switch", { name: "ui.backupImportPersonalKeys" }),
-    overwriteBox: screen.getByRole("switch", { name: "ui.backupOverwritePersonalKeys" }),
-  }
+const includeExport = () => screen.getByRole("checkbox", { name: /^ui\.backupIncludePersonalKeys/ })
+const keySwitches = () => ({
+  importBox: screen.getByRole("switch", { name: "ui.backupImportPersonalKeys" }),
+  overwriteBox: screen.getByRole("switch", { name: "ui.backupOverwritePersonalKeys" }),
+})
+
+const backupFile = (body: unknown) =>
+  new File([typeof body === "string" ? body : JSON.stringify(body)], "b.json", { type: "application/json" })
+const WITH_KEYS = { schemaVersion: 2, local: { personalKeys: { tmdb: "test" } } }
+async function choose(body: unknown) {
+  fireEvent.change(screen.getByTestId("backup-file"), { target: { files: [backupFile(body)] } })
+  await screen.findByText("b.json")
 }
 
 const section = (key: string) => screen.getByRole("checkbox", { name: new RegExp(`^${key.replace(".", "\.")}`) })
 
 describe("DataPanel personal keys opt-ins", () => {
-  it("all OFF by default, overwrite disabled", () => {
+  it("all OFF by default, overwrite disabled", async () => {
     renderDataPanel()
-    const { includeExport, importBox, overwriteBox } = checkboxes()
-    expect(includeExport).not.toBeChecked()
+    expect(includeExport()).not.toBeChecked()
+    expect(screen.getByText(t("ui.backupKeysPlaintextWarn"))).toBeInTheDocument()
+    await choose(WITH_KEYS)
+    const { importBox, overwriteBox } = keySwitches()
     expect(importBox).not.toBeChecked()
     expect(overwriteBox).not.toBeChecked()
     expect(overwriteBox).toBeDisabled()
-    expect(screen.getByText(t("ui.backupKeysPlaintextWarn"))).toBeInTheDocument()
   })
 
   it("export passes the opt-in snapshot and closes settings", () => {
@@ -54,7 +61,7 @@ describe("DataPanel personal keys opt-ins", () => {
     expect(exportData).toHaveBeenCalledWith(expect.objectContaining({ includePersonalKeys: false }))
     expect(setSettingsOpen).toHaveBeenCalledWith(false)
     // Opt-in.
-    fireEvent.click(checkboxes().includeExport)
+    fireEvent.click(includeExport())
     fireEvent.click(screen.getByText(t("ui.exportJson")))
     expect(exportData).toHaveBeenLastCalledWith(expect.objectContaining({ includePersonalKeys: true }))
   })
@@ -89,31 +96,47 @@ describe("DataPanel personal keys opt-ins", () => {
     expect(exportData).not.toHaveBeenCalled()
   })
 
-  it("import passes the flags snapshot and closes settings", () => {
+  it("import waits for confirmation, then sends the file and flags", async () => {
     const importData = vi.fn()
     const setSettingsOpen = vi.fn()
     renderDataPanel({ importData, setSettingsOpen })
-    fireEvent.click(screen.getByRole("button", { name: "ui.settingsChooseFile" }))
-    expect(importData).toHaveBeenCalledWith({ importPersonalKeys: false, overwritePersonalKeys: false })
-    fireEvent.click(checkboxes().importBox)
-    fireEvent.click(checkboxes().overwriteBox)
-    fireEvent.click(screen.getByRole("button", { name: "ui.settingsChooseFile" }))
-    expect(importData).toHaveBeenLastCalledWith({ importPersonalKeys: true, overwritePersonalKeys: true })
+    await choose(WITH_KEYS)
+    expect(importData).not.toHaveBeenCalled()
+    fireEvent.click(keySwitches().importBox)
+    fireEvent.click(keySwitches().overwriteBox)
+    fireEvent.click(screen.getByRole("button", { name: "ui.backupImport" }))
+    expect(importData).toHaveBeenCalledWith({ file: expect.any(File), importPersonalKeys: true, overwritePersonalKeys: true })
     expect(setSettingsOpen).toHaveBeenCalledWith(false)
   })
 
-  it("overwrite enables with import and resets when import is unchecked", () => {
+  it("an unreadable file cannot be imported", async () => {
     renderDataPanel()
-    const { importBox, overwriteBox } = checkboxes()
+    await choose("not json")
+    expect(screen.getByRole("alert")).toHaveTextContent("ui.importError")
+    expect(screen.queryByRole("button", { name: "ui.backupImport" })).toBeNull()
+    fireEvent.click(screen.getByRole("button", { name: "ui.cancel" }))
+    expect(screen.getByRole("button", { name: "ui.settingsChooseFile" })).toBeInTheDocument()
+  })
+
+  it("a dropped file is previewed, key switches only when it has keys", async () => {
+    renderDataPanel()
+    fireEvent.drop(screen.getByTestId("backup-restore"), {
+      dataTransfer: { files: [backupFile({ schemaVersion: 2, defaults: { region: "IT" } })] },
+    })
+    await screen.findByText("b.json")
+    expect(screen.queryByRole("switch")).toBeNull()
+  })
+
+  it("overwrite enables with import and resets when import is unchecked", async () => {
+    renderDataPanel()
+    await choose(WITH_KEYS)
+    const { importBox, overwriteBox } = keySwitches()
+    fireEvent.click(importBox)
+    expect(overwriteBox).not.toBeDisabled()
+    fireEvent.click(overwriteBox)
+    expect(overwriteBox).toBeChecked()
+    fireEvent.click(importBox)
+    expect(overwriteBox).not.toBeChecked()
     expect(overwriteBox).toBeDisabled()
-    fireEvent.click(importBox)
-    expect(checkboxes().overwriteBox).not.toBeDisabled()
-    fireEvent.click(checkboxes().overwriteBox)
-    expect(checkboxes().overwriteBox).toBeChecked()
-    // Unchecking import resets overwrite to false and disables it.
-    fireEvent.click(importBox)
-    const reset = checkboxes().overwriteBox
-    expect(reset).not.toBeChecked()
-    expect(reset).toBeDisabled()
   })
 })
