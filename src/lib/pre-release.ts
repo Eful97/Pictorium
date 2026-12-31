@@ -137,16 +137,22 @@ export interface JWOfferLike {
   presentationType?: string | null
 }
 
+/** Offerta su disco (JustWatch: `DVD`, `BLURAY`, `BLURAY_4K`). */
+export function isDiscOffer(offer: JWOfferLike): boolean {
+  return /^(DVD|BLURAY)/i.test(offer.presentationType || "")
+}
+
 /**
  * True se almeno un'offerta è digitale (streaming/noleggio/acquisto).
  * Le offerte CINEMA (biglietti al cinema) NON contano: un film ancora in
- * sala è esattamente il caso pre-digitale. Campo `monetizationType`
+ * sala è esattamente il caso pre-digitale. Nemmeno i dischi contano (il
+ * preordine del Blu-ray esce mentre il film è in sala). Campo `monetizationType`
  * assente → contato (compatibilità con shape inattese, mai nascondere per
  * metadati incompleti).
  */
 export function hasDigitalOffer(offers: JWOfferLike[] | null | undefined): boolean {
   if (!Array.isArray(offers) || offers.length === 0) return false
-  return offers.some((o) => (o.monetizationType || "").toUpperCase() !== "CINEMA")
+  return offers.some((o) => (o.monetizationType || "").toUpperCase() !== "CINEMA" && !isDiscOffer(o))
 }
 
 export interface PreReleaseInput {

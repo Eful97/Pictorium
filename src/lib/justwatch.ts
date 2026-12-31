@@ -1,4 +1,4 @@
-import { hasDigitalOffer } from "./pre-release"
+import { hasDigitalOffer, isDiscOffer } from "./pre-release"
 import { combineAbortSignals } from "./abort-signal"
 import { joinFlight, type Flight } from "./shared-flight"
 import { timedFetch } from "./outbound-stats"
@@ -1116,7 +1116,8 @@ export async function getJWTitleQualityResult(
 
     type Offer = { presentationType?: string; monetizationType?: string | null; availableTo?: string | null; videoTechnology?: string[] | null; audioTechnology?: string[] | null }
     const node = matchedNode as { offers?: Offer[] } | null
-    const offers = node?.offers || []
+    // I dischi non dicono nulla sulla qualità in streaming (`BLURAY_4K` darebbe "4K").
+    const offers = (node?.offers || []).filter((o) => !isDiscOffer(o))
     const presTypes = offers.map((o) => o.presentationType)
     const maxQ = resolveMaxQuality(presTypes)
     const formats = resolveJWFormats(offers)
