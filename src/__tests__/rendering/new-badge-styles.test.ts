@@ -105,14 +105,14 @@ describe("top badges reuse the material builders", () => {
     expect(buildHouseExtraSvg({ label: "Oscar", pw: 380, style: "sfumato", accentColor: ACCENT }).svg).toContain('stroke="url(#gsf)"')
   })
 
-  it("top tinta/sfumato are CAPSULES with a shadow bleed; bordo/vetro stay rounded rects", () => {
-    // Allineamento al genere: tinta/sfumato sono capsule (`rx = boxH / 2`) con
+  it("top tinta/sfumato carry a shadow bleed; bordo/vetro do not", () => {
+    // tinta (capsula) e sfumato (forma corner) hanno
     // l'ombra 3D, quindi il loro canvas include il pad ombra e il corpo visibile
     // resta a filo del bordo alto (`bleed.y === 0`).
     for (const style of ["tinta", "sfumato"] as const) for (const light of [false, true]) {
       const sf = buildHouseRankingSvg({ rank: 1, label: "Oggi", pw: 380, style, accentColor: ACCENT, topLight: light })
       const bo = buildHouseRankingSvg({ rank: 1, label: "Oggi", pw: 380, style: "bordo", accentColor: ACCENT, topLight: light })
-      // Capsule: il canvas cresce del pad ombra su tre lati, il corpo no.
+      // Ombra: il canvas cresce del pad ombra su tre lati, il corpo no.
       expect(sf.w).toBeGreaterThan(bo.w)
       expect(sf.h).toBeGreaterThan(bo.h)
       expect(sf.bleed).toBeDefined()
@@ -129,6 +129,24 @@ describe("top badges reuse the material builders", () => {
     for (const style of ["bordo", "vetro"] as const) {
       const b = buildHouseRankingSvg({ rank: 1, label: "Oggi", pw: 380, style, accentColor: ACCENT })
       expect(b.bleed).toBeUndefined()
+    }
+  })
+})
+
+describe("top frame styles share the corner shape", () => {
+  it("bordo/vetro/sfumato use the corner height and radius", () => {
+    const shape = (svg: string) => svg.match(/<rect [^>]*height="([\d.]+)" rx="(\d+)"/)!
+    for (const build of [
+      (style: "corner" | "bordo" | "vetro" | "sfumato") => buildHouseRankingSvg({ rank: 1, label: "Oggi", pw: 380, style }),
+      (style: "corner" | "bordo" | "vetro" | "sfumato") => buildHouseExtraSvg({ label: "Oscar", pw: 380, style }),
+    ]) {
+      const [, h, rx] = shape(build("corner").svg)
+      for (const style of ["bordo", "vetro", "sfumato"] as const) {
+        const [, sh, srx] = shape(build(style).svg)
+        expect(srx, style).toBe(rx)
+        // bordo/sfumato disegnano il rect rientrato dello spessore del filo.
+        expect(Math.abs(Number(h) - Number(sh)), style).toBeLessThanOrEqual(2)
+      }
     }
   })
 })

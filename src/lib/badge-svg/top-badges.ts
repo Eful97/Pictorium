@@ -1,6 +1,6 @@
 import type { BadgeFont } from "../badge-styles"
 import { textColorForBg } from "../accent-color"
-import { BADGE_BOX_PAD_X_FACTOR, RANKING_FONT_WEIGHT, badgeBoxHeight, escSvg, estimateTextWidth, fontFamilyFor, normalizeBadgeFont, textFitAttrs } from "./core"
+import { BADGE_BOX_PAD_X_FACTOR, RANKING_FONT_WEIGHT, badgeBoxHeight, escSvg, estimateTextWidth, fontFamilyFor, normalizeBadgeFont, textFitAttrs, cornerShape } from "./core"
 import { mixHex, usableAccent } from "./genre-styles"
 import { pillStops, TOP_SHADOW_FILTER, TOP_SHADOW_PAD, glassStops, satinPillStops } from "./primitives"
 
@@ -72,8 +72,6 @@ export const RANKING_DEFAULT_RADIUS_FACTOR = 0.45
 const RANKING_DEFAULT_PAD_X_FACTOR = 0.9
 const RANKING_DEFAULT_PAD_Y_FACTOR = 0.44
 const RANKING_DEFAULT_TEXT_SCALE = 1.08
-/** L'angolo divide la riga con i badge qualità: fianchi più stretti del centrale. */
-const RANKING_CORNER_PAD_X_FACTOR = 0.65
 
 /** Larghezza visibile della placca default (rank/extra): serve al cap di larghezza in `house.ts`. */
 export function defaultPlateWidth(text: string, fs: number, font: BadgeFont): number {
@@ -306,6 +304,16 @@ export function buildRankingPillSvg(fullText: string, fs: number, textColor: str
 
 
 /**
+ * Box dello stile `corner`, condiviso con `bordo`, `vetro` e `sfumato` del
+ * badge superiore: stesso corpo testo, fianchi, altezza e raggio.
+ */
+function cornerBox(label: string, baseFs: number, font: BadgeFont) {
+  const { fs, padX, boxH, r } = cornerShape(baseFs)
+  const textW = Math.max(estimateTextWidth(label, fs, font), fs)
+  return { fs, textW, totalW: textW + padX * 2, boxH, r }
+}
+
+/**
  * Flat accent pill for the ranking `corner` style (top-left anchor):
  * same box model as the satin pill but flat-filled with `accentColorRank`
  * (already-resolved scene tint or `ac=` override), readability-preferred
@@ -314,13 +322,10 @@ export function buildRankingPillSvg(fullText: string, fs: number, textColor: str
  * No satin gradient, no stroke — only the shared 3D shadow.
  */
 export function buildRankingCornerSvg(fullText: string, fs: number, accentColor: string, font: BadgeFont = "inter", topLight = false) {
-  // Stessa geometria e stesso fondo della placca default (uniformità centro/angolo).
-  fs = Math.round(fs * RANKING_DEFAULT_TEXT_SCALE)
-  const px = Math.round(fs * RANKING_CORNER_PAD_X_FACTOR)
-  const textW = Math.max(estimateTextWidth(fullText, fs, font), fs)
-  const totalW = textW + px * 2
-  const boxH = fs + Math.round(fs * RANKING_DEFAULT_PAD_Y_FACTOR) * 2
-  const r = Math.round(fs * RANKING_DEFAULT_RADIUS_FACTOR)
+  // Stesso fondo della placca default (uniformità centro/angolo).
+  const box = cornerBox(fullText, fs, font)
+  const { textW, totalW, boxH, r } = box
+  fs = box.fs
   const renderW = totalW + TOP_SHADOW_PAD * 2
   const renderH = boxH + TOP_SHADOW_PAD * 2
   const ox = TOP_SHADOW_PAD
@@ -397,11 +402,9 @@ export function buildRankingNumberSvg(rank: number, pw: number, font: BadgeFont 
 
 
 export function buildRankingGlassSvg(fullText: string, fs: number, textColor: string, _bg: string, topLight: boolean, font: BadgeFont = "inter") {
-  const px = Math.round(fs * BADGE_BOX_PAD_X_FACTOR)
-  const textW = Math.max(estimateTextWidth(fullText, fs, font), fs)
-  const totalW = textW + px * 2
-  const boxH = badgeBoxHeight(fs)
-  const r = Math.round(fs * 0.6)
+  const box = cornerBox(fullText, fs, font)
+  const { textW, totalW, boxH, r } = box
+  fs = box.fs
   const stops = glassStops(topLight)
   const borderColor = topLight ? "rgba(0,0,0,0.12)" : "rgba(255,255,255,0.22)"
   const textEl = `<text x="${totalW / 2}" y="${boxH / 2}" text-anchor="middle" dominant-baseline="central" font-family="${fontFamilyFor(fullText, font)}" font-weight="700" font-size="${fs}" fill="${textColor}"${textFitAttrs(textW)}>${escSvg(fullText)}</text>`
@@ -412,11 +415,9 @@ export function buildRankingGlassSvg(fullText: string, fs: number, textColor: st
 
 
 export function buildRankingBorderedSvg(fullText: string, fs: number, textColor: string, topLight: boolean, font: BadgeFont = "inter") {
-  const px = Math.round(fs * BADGE_BOX_PAD_X_FACTOR)
-  const textW = Math.max(estimateTextWidth(fullText, fs, font), fs)
-  const totalW = textW + px * 2
-  const boxH = badgeBoxHeight(fs)
-  const r = Math.round(fs * 0.55)
+  const box = cornerBox(fullText, fs, font)
+  const { textW, totalW, boxH, r } = box
+  fs = box.fs
   const borderW = 2
   const borderColor = topLight ? "rgba(0,0,0,0.50)" : "rgba(255,255,255,0.60)"
   const bgFill = topLight ? "rgba(255,255,255,0.55)" : "rgba(0,0,0,0.32)"
@@ -478,11 +479,9 @@ export function buildExtraPillSvg(label: string, fs: number, textColor: string, 
 
 
 export function buildExtraGlassSvg(label: string, fs: number, textColor: string, _bg: string, topLight: boolean, font: BadgeFont = "inter") {
-  const px = Math.round(fs * BADGE_BOX_PAD_X_FACTOR)
-  const textW = Math.max(estimateTextWidth(label, fs, font), fs)
-  const totalW = textW + px * 2
-  const boxH = badgeBoxHeight(fs)
-  const r = Math.round(fs * 0.6)
+  const box = cornerBox(label, fs, font)
+  const { textW, totalW, boxH, r } = box
+  fs = box.fs
   const stops = glassStops(topLight)
   const borderColor = topLight ? "rgba(0,0,0,0.12)" : "rgba(255,255,255,0.22)"
   const textEl = `<text x="${totalW / 2}" y="${boxH / 2}" text-anchor="middle" dominant-baseline="central" font-family="${fontFamilyFor(label, font)}" font-weight="700" font-size="${fs}" fill="${textColor}"${textFitAttrs(textW)}>${escSvg(label)}</text>`
@@ -493,11 +492,9 @@ export function buildExtraGlassSvg(label: string, fs: number, textColor: string,
 
 
 export function buildExtraBorderedSvg(label: string, fs: number, textColor: string, topLight: boolean, font: BadgeFont = "inter") {
-  const px = Math.round(fs * BADGE_BOX_PAD_X_FACTOR)
-  const textW = Math.max(estimateTextWidth(label, fs, font), fs)
-  const totalW = textW + px * 2
-  const boxH = badgeBoxHeight(fs)
-  const r = Math.round(fs * 0.55)
+  const box = cornerBox(label, fs, font)
+  const { textW, totalW, boxH, r } = box
+  fs = box.fs
   const borderW = 2
   const borderColor = topLight ? "rgba(0,0,0,0.50)" : "rgba(255,255,255,0.60)"
   const bgFill = topLight ? "rgba(255,255,255,0.55)" : "rgba(0,0,0,0.32)"
@@ -510,19 +507,17 @@ export function buildExtraBorderedSvg(label: string, fs: number, textColor: stri
 /**
  * `sfumato` per il badge superiore (rank/extra): stessa ricetta materiale di
  * `buildGenreGradientBorderSvg` (placca scura/chiara + cornice a gradiente
- * bianco → accent → bianco tenue) e stessa FORMA del genere: capsula piena
- * (`rx = boxH / 2`) con l'ombra 3D condivisa. Id gradiente `gsf`.
+ * bianco → accent → bianco tenue); FORMA dello stile `corner` (`cornerBox`),
+ * con l'ombra 3D condivisa. Id gradiente `gsf`.
  *
  * Il canvas include `TOP_SHADOW_PAD` su tre lati (come la pill centrata) ma
  * NON in alto: il badge resta a filo del bordo del poster, quindi la coda
  * dell'ombra cade verso il basso e non viene tagliata.
  */
 export function buildTopGradientBorderSvg(label: string, fs: number, accentColor: string | null | undefined, topLight: boolean, font: BadgeFont = "inter") {
-  const px = Math.round(fs * BADGE_BOX_PAD_X_FACTOR)
-  const textW = Math.max(estimateTextWidth(label, fs, font), fs)
-  const totalW = textW + px * 2
-  const boxH = badgeBoxHeight(fs)
-  const r = boxH / 2
+  const box = cornerBox(label, fs, font)
+  const { textW, totalW, boxH, r } = box
+  fs = box.fs
   const bw = 1.6
   const a = usableAccent(accentColor) ?? "#ffffff"
   const plate = topLight ? "rgba(255,255,255,0.80)" : "rgba(10,14,24,0.74)"
