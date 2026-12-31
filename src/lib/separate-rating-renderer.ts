@@ -2,7 +2,7 @@ import { resizeBadgePng } from "./badge-redraw"
 import fs from "node:fs"
 import path from "node:path"
 import sharp from "sharp"
-import { escSvg, estimateTextWidth, fontFamilyFor, normalizeBadgeFont, satinPillStops, badgeDropShadow, genrePillHeight, notchMaterialSkin, notchPathD, notchStepPathD, TOP_SHADOW_FILTER, TOP_SHADOW_PAD, applyFillOpacity } from "./badge-svg-shared"
+import { escSvg, estimateTextWidth, fontFamilyFor, normalizeBadgeFont, satinPillStops, badgeDropShadow, genrePillHeight, notchMaterialSkin, notchPathD, wingedNotchPathD, notchStepPathD, TOP_SHADOW_FILTER, TOP_SHADOW_PAD, applyFillOpacity } from "./badge-svg-shared"
 import { renderSVG } from "./svg-badge"
 import { formatSeparateValue, MAX_SEPARATE_RATINGS } from "./ratings"
 import { formatVoteCount } from "./rating-weights"
@@ -1585,6 +1585,7 @@ export function notchSeparateStepText(label: NotchSeparateStepLabel | null | und
  * stesso contorno della pillola), `loadSeparateRatingLogo`,
  * `formatSeparateValue`, `estimateTextWidth`/`fontFamilyFor`, `sepscale` come
  * font nativo. Vetro: nessuna ombra (il blur reale arriva dal service).
+ * Il numero di votanti qui non si disegna: ruberebbe spazio ai voti.
  * Le correzioni per-item non si applicano a una sagoma unica (limite
  * dichiarato): il bitmap non riporta `items`/`slotGhosts`.
  */
@@ -1607,6 +1608,8 @@ export async function renderSeparateRatingsNotch(
   label?: NotchSeparateStepLabel | null,
   /** Tinta di scena per crema/inchiostro/sfumato (come la notch genere); null = palette neutra. */
   accentColor: string | null = null,
+  /** Larghezza punta a punta delle ali; 0 = sagoma compatta. */
+  wingSpan: number = 0,
 ): Promise<SeparateRatingStack | null> {
   const material: NotchMaterial = notchMaterialOf(variant) ?? "vetro"
   const darkNotchPlate = /^(#fff|rgba\(255,255,255)/i.test(notchMaterialSkin({ material, accentColor, light: bottomLight, yEdge: 0, yInner: 1 }).ink)
@@ -1619,18 +1622,17 @@ export async function renderSeparateRatingsNotch(
   const baseFs = Math.round(Math.max(15 * Math.max(1, pw) / 380, 11))
   const floorFs = Math.max(8, Math.round(baseFs * 0.55))
 
-  interface Row { logo: { png: Buffer; w: number; h: number }; display: string; textW: number; contentW: number; contentH: number; value: string; count?: string; countW?: number; countFs?: number }
-  const buildRows = async (fs: number): Promise<Row[]> => {
+  interface Row { logo: { png: Buffer; w: number; h: number }; display: string; textW: number; contentW: number; contentH: number; value: string }
+  const buildRows = async (fs: number, src: typeof list = list): Promise<Row[]> => {
     const logoH = Math.round(fs * 1.05)
     const gap = Math.max(3, Math.round(fs * 0.35))
     const out: Row[] = []
-    for (const item of list) {
+    for (const item of src) {
       const logo = await loadSeparateRatingLogoForPlate(item.id, logoH, !darkNotchPlate, item.value)
       if (!logo) continue
       const display = formatSeparateValue(item.id, item.value, item.native)
       const textW = Math.max(estimateTextWidth(display, fs, f), 1)
-      const v = voterText(item.votes, fs, f)
-      out.push({ logo, display, textW, ...v, contentW: logo.w + gap + textW + (v.count ? gap + v.countW : 0), contentH: Math.max(logo.h, fs), value: escSvg(display) })
+      out.push({ logo, display, textW, contentW: logo.w + gap + textW, contentH: Math.max(logo.h, fs), value: escSvg(display) })
     }
     return out
   }
@@ -1676,19 +1678,30 @@ export async function renderSeparateRatingsNotch(
     // resta il solo gradino alto, che è una pillola notch singola (nessun
     // corpo basso vuoto).
     const minSide = Math.round(fs * 0.6)
-    const bottomW = hasBottom
-      ? Math.max(1, natW, hasTop ? topW + frTop * 2 + minSide * 2 : 0)
-      : Math.max(1, topW)
+    const winged = wingSpan > 0
     const bodyH = hasBottom ? bottomH : topH
-    const fr = Math.round(bodyH * NOTCH_STEP_EDGE_FILLET_FACTOR)
+    // Con le ali il fondo tondo ha raggio bodyH/2: il gradino alto poggia sul piatto.
+    const side = winged ? Math.ceil(bodyH * 0.575) : minSide
+    const bottomW = hasBottom
+      ? Math.max(1, natW, hasTop ? topW + frTop * 2 + side * 2 : 0)
+      : Math.max(1, topW)
+    // Con le ali la larghezza è ESATTAMENTE quella richiesta: 1px in più
+    // (arrotondamento) farebbe rimpicciolire il font.
+    const fr = winged ? (Math.max(wingSpan, Math.ceil(bottomW)) - bottomW) / 2 : Math.round(bodyH * NOTCH_STEP_EDGE_FILLET_FACTOR)
     const P = TOP_SHADOW_PAD
     return {
       fs, labelFs, rows, hasBottom, hasTop, bottomH, topH, topTextW, topW, bottomW, bodyH, fr, frTop,
-      renderW: bottomW + fr * 2 + P * 2,
+      renderW: winged ? Math.max(wingSpan, Math.ceil(bottomW)) : bottomW + fr * 2 + P * 2,
       renderH: bottomH + topH + P,
     }
   }
   let fs = notchStepFontSize(pw, scalePct)
+  // Con le ali la misura è la stessa da 1 a 5 rating: quella che regge una riga
+  // di riferimento da cinque. Il loop sotto resta per le righe ancora più larghe.
+  if (wingSpan > 0 && list.length > 0) {
+    const full = ["imdb", "tmdb", "tomatoes", "letterboxd", "trakt"].map((id) => ({ id, value: 8.8 }))
+    while (fs > floorFs && geometry(fs, await buildRows(fs, full)).renderW > maxW) fs--
+  }
   let rows = await buildRows(fs)
   if (rows.length === 0 && !labelText) return null
   let geo = geometry(fs, rows)
@@ -1700,7 +1713,8 @@ export async function renderSeparateRatingsNotch(
   }
   const { labelFs, hasBottom, hasTop, bottomH, topH, topW, topTextW, bottomW, bodyH, fr, frTop, renderW, renderH } = geo
   const P = TOP_SHADOW_PAD
-  const x = P + fr
+  const sidePad = wingSpan > 0 ? 0 : P
+  const x = sidePad + fr
   const topX = x + Math.round((bottomW - topW) / 2)
   const Y = (v: number) => renderH - v
   // UN solo materiale su tutta la sagoma (come il mockup): il gradino alto non
@@ -1710,7 +1724,9 @@ export async function renderSeparateRatingsNotch(
     material, accentColor, light: bottomLight,
     yEdge: Y(0), yInner: Y(bottomH + topH), adaptiveVeil: material === "vetro",
   })
-  const d = hasBottom && hasTop
+  const d = wingSpan > 0
+    ? wingedNotchPathD(fr, bottomW, bodyH, renderH, hasBottom && hasTop ? { x: topX, w: topW, h: topH, fr: frTop } : undefined)
+    : hasBottom && hasTop
     ? notchStepPathD({ x, boxW: bottomW, boxH: bottomH, topX, topW, topH, fr, frTop, renderH })
     : notchPathD({ x, boxW: bottomW, boxH: bodyH, fr, renderH, edge: "bottom" })
 
@@ -1728,8 +1744,7 @@ export async function renderSeparateRatingsNotch(
   rows.forEach((row, index) => {
     cellParts.push(
       `<image href="data:image/png;base64,${row.logo.png.toString("base64")}" x="${cursor}" y="${Math.round(midY - row.logo.h / 2)}" width="${row.logo.w}" height="${row.logo.h}"/>` +
-      `<text x="${cursor + row.logo.w + Math.max(3, Math.round(fs * 0.35)) + row.textW / 2}" y="${midY}" text-anchor="middle" dominant-baseline="central" font-family="${fontFamilyFor(row.display, f)}" font-weight="700" font-size="${fs}" fill="${skin.ink}" textLength="${row.textW}" lengthAdjust="spacingAndGlyphs">${row.value}</text>` +
-      countSvgAt(cursor + row.logo.w + Math.max(3, Math.round(fs * 0.35)) * 2 + row.textW, midY, row, skin.ink, f),
+      `<text x="${cursor + row.logo.w + Math.max(3, Math.round(fs * 0.35)) + row.textW / 2}" y="${midY}" text-anchor="middle" dominant-baseline="central" font-family="${fontFamilyFor(row.display, f)}" font-weight="700" font-size="${fs}" fill="${skin.ink}" textLength="${row.textW}" lengthAdjust="spacingAndGlyphs">${row.value}</text>`,
     )
     cursor += row.contentW
     if (index < rows.length - 1) {
@@ -1755,7 +1770,7 @@ export async function renderSeparateRatingsNotch(
   const png = await renderSVG(svg, renderW)
   const fitScale = renderW > maxW ? maxW / renderW : 1
   const body = {
-    left: Math.round((P + fr) * fitScale),
+    left: Math.round(x * fitScale),
     top: Math.round(P * fitScale),
     w: Math.max(1, Math.round(bottomW * fitScale)),
     h: Math.max(1, Math.round((bottomH + topH) * fitScale)),
