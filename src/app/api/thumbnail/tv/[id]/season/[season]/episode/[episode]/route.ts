@@ -190,8 +190,8 @@ function storedThumbnailFillerStyle(raw: unknown): ThumbnailFillerStyle {
  * Codifica della miniatura (render PNG lossless → WebP/JPEG, stessa
  * negoziazione dei poster via `resolveImageFormat`: formato di default
  * PICTORIUM_IMAGE_FORMAT (webp salvo `jpeg`), `?fmt=` esplicito vince; avif → webp; `?fmt=png` = render lossless invariato,
- * per diagnostica/confronti pixel). Qualità dalle Preferenze (istanze private
- * con PICTORIUM_IMAGE_QUALITY_OPTION=1), altrimenti medium.
+ * per diagnostica/confronti pixel). Qualità dalle Preferenze (senza
+ * multi-user), altrimenti medium.
  */
 async function encodeThumbnail(png: Buffer, format: ThumbnailImageFormat, quality: ImageQuality): Promise<Buffer> {
   if (format === "png") return png
