@@ -1191,6 +1191,7 @@
   "ui.instanceKeysDecryptError": "Einige gespeicherte Schlüssel können mit dem aktuellen Verschlüsselungsschlüssel nicht entschlüsselt werden. Bitte neu eingeben.",
   "ui.instanceKeysPlaceholder": "Schlüssel einfügen",
   "ui.instanceKeysRevealError": "Der gespeicherte Schlüssel konnte nicht angezeigt werden. Erneut versuchen oder neu eingeben.",
+  "ui.keyRemoveConfirm": "Schlüssel für {provider} entfernen?",
   "ui.userKeysTitle": "Deine API-Schlüssel",
   "ui.userKeysDesc": "Server-side keys for your space (encrypted at rest). They power catalogs, posters and the editor — no pasting keys into Stremio. An OMDb key (optional) fills in missing IMDb, Rotten Tomatoes and Metacritic ratings.",
   "ui.userKeysTokenLabel": "Persönlicher Schlüssel",

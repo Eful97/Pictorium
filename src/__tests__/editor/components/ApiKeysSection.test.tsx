@@ -303,6 +303,7 @@ describe("ApiKeysSection", () => {
     })
 
     fireEvent.click(screen.getByRole("button", { name: "ui.remove TMDB" }))
+    fireEvent.click(screen.getByRole("button", { name: "ui.remove" }))
 
     await waitFor(() => {
       expect(stored("TMDB")).toBe(false)

@@ -1191,6 +1191,7 @@
   "ui.instanceKeysDecryptError": "Kayıtlı bazı anahtarlar mevcut şifreleme anahtarıyla çözülemiyor. Yeniden girin.",
   "ui.instanceKeysPlaceholder": "Anahtarı yapıştırın",
   "ui.instanceKeysRevealError": "Kayıtlı anahtar gösterilemedi. Tekrar deneyin veya yeniden girin.",
+  "ui.keyRemoveConfirm": "{provider} anahtarı kaldırılsın mı?",
   "ui.userKeysTitle": "API anahtarlarınız",
   "ui.userKeysDesc": "Alanınız için sunucu tarafı anahtarlar (saklanırken şifreli). Katalogları, posterleri ve düzenleyiciyi çalıştırır — Stremio'ya anahtar yapıştırmayın. IMDb ve TMDB puanları anahtarsız çalışır; MDBList anahtarı isteğe bağlıdır (Rotten Tomatoes, Letterboxd, Metacritic, Trakt). OMDb anahtarı (isteğe bağlı) eksik IMDb, Rotten Tomatoes ve Metacritic puanlarını tamamlar.",
   "ui.userKeysTokenLabel": "Kişisel anahtar",

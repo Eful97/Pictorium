@@ -1222,6 +1222,7 @@
   "ui.instanceKeysDecryptError": "Some saved keys cannot be decrypted with the current encryption key. Re-enter them.",
   "ui.instanceKeysPlaceholder": "Paste the key",
   "ui.instanceKeysRevealError": "Could not show the saved key. Try again or re-enter it.",
+  "ui.keyRemoveConfirm": "Remove the {provider} key?",
   "ui.userKeysTitle": "Your API keys",
   "ui.userKeysDesc": "Server-side keys for your space (encrypted at rest). They power catalogs, posters and the editor — no pasting keys into Stremio. IMDb and TMDB ratings work with no keys; the MDBList key is optional (Rotten Tomatoes, Letterboxd, Metacritic, Trakt). An OMDb key (optional) fills in missing IMDb, Rotten Tomatoes and Metacritic ratings.",
   "ui.userKeysTokenLabel": "Personal key",
