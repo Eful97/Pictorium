@@ -1,5 +1,5 @@
 // Qualità immagini (compressione di poster + miniature episodio), scelta nelle Preferenze del
-// client solo sulle istanze private con PICTORIUM_IMAGE_QUALITY_OPTION=1 (gate
+// client solo senza multi-user (gate
 // server in poster-params-hardening.ts). Modulo puro: importabile dal client.
 // `medium` = valori storici dei poster (nessun cambio senza scelta esplicita).
 

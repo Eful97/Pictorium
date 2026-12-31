@@ -189,7 +189,7 @@ describe("meta composited episode thumbnails (opt-in)", () => {
     expect(thumb.origin).toBe(ORIGIN)
     expect(thumb.pathname).toBe("/api/thumbnail/tv/94002/season/1/episode/1")
     expect(thumb.searchParams.get("still")).toBe("/ep1.jpg")
-    expect(thumb.searchParams.get("w")).toBe("320")
+    expect(thumb.searchParams.get("w")).toBe("640")
     expect(thumb.searchParams.get("badges")).toBe("both")
     // Encoded still path stays traceable in the query (raw URL is replaced).
     expect(videos[0].thumbnail).toContain("still=%2Fep1.jpg")

@@ -262,7 +262,7 @@ const defaultsSchema = z.object({
   titleLang: z.string().max(8).optional(),
   dateFormat: z.enum(["locale", "dmy", "mdy", "iso"]).optional(),
   // Qualità immagini (Preferenze): salvata sempre, applicata solo se
-  // PICTORIUM_IMAGE_QUALITY_OPTION=1 su istanza privata.
+  // senza multi-user.
   imageQualityPortrait: z.enum(["low", "medium", "high"]).optional(),
   imageQualityLandscape: z.enum(["low", "medium", "high"]).optional(),
   imageQualityThumbnail: z.enum(["low", "medium", "high"]).optional(),

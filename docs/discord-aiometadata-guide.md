@@ -268,7 +268,7 @@ https://<host>/api/thumbnail/tv/{tmdb_id}/season/{season}/episode/{episode}?stil
   are the same image and cache entry. A complete
   `https://artworks.thetvdb.com/...` raster URL is fetched directly (public
   artwork, no TVDB API key/lookup) and keeps its own cache entry.
-- `w=640` (use `w=320` on shared instances such as ElfHosted) is the thumbnail width (`160`/`320`/`480`/`640`/`768`/`1280`);
+- `w=640` (use `w=320` on multi-user instances) is the thumbnail width (`160`/`320`/`480`/`640`/`768`/`1280`);
   `badges=both` draws the episode rating and custom-rating pills.
 - The **Miniature** style/corner/scale/blur/source choices saved in Pictorium
   apply automatically to the `u=` space when the pattern omits them (explicit

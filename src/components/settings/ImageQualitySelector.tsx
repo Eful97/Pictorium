@@ -24,7 +24,7 @@ const TARGET_LABEL: Record<ImageQualityTarget, string> = {
 /**
  * Qualità di compressione della forma mostrata in anteprima (verticale,
  * orizzontale o miniatura). Visibile solo se `/api/status` abilita l'opzione
- * (istanza privata + PICTORIUM_IMAGE_QUALITY_OPTION=1).
+ * (istanza senza multi-user).
  */
 export function ImageQualitySelector({ target }: { target: ImageQualityTarget }) {
   const { t } = useT()

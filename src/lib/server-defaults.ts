@@ -415,7 +415,7 @@ export interface ServerDefaults extends BadgeGeometryFields<number, number | nul
   dateFormat?: DateFormat
   /**
    * Qualità di compressione per poster verticali, orizzontali e miniature
-   * episodio. Lette solo con PICTORIUM_IMAGE_QUALITY_OPTION=1 su istanze
+   * episodio. Lette solo senza multi-user, ignorate sulle istanze
    * private (`effectiveImageQuality`); assente = `medium`.
    */
   imageQualityPortrait?: ImageQuality

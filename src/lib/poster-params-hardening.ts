@@ -74,15 +74,12 @@ export function isPublicPosterInstance(): boolean {
   return HOSTED_BY === "elfhosted" || MULTI_USER
 }
 
-const IMAGE_QUALITY_OPTION = envWithFallback("IMAGE_QUALITY_OPTION") === "1"
-
 /**
- * Scelta qualità immagini nelle Preferenze: solo con
- * PICTORIUM_IMAGE_QUALITY_OPTION=1 e mai su istanze condivise (ElfHosted,
- * MULTI_USER=1), dove la qualità resta quella di default.
+ * Scelta qualità immagini nelle Preferenze: sempre disponibile senza
+ * multi-user; con PICTORIUM_MULTI_USER=1 sparisce e la qualità resta media.
  */
 export function isImageQualityOptionEnabled(): boolean {
-  return IMAGE_QUALITY_OPTION && !isPublicPosterInstance()
+  return !MULTI_USER
 }
 
 /** Qualità effettiva: il valore salvato solo se l'opzione è abilitata. */
@@ -91,12 +88,12 @@ export function effectiveImageQuality(saved: unknown): ImageQuality {
 }
 
 /**
- * Larghezza delle miniature in `/meta`: 640 sulle istanze private (low/high =
- * 320/1280 con l'opzione qualità), 320 su quelle condivise: sotto carico il
- * render a 640 affama i poster.
+ * Larghezza delle miniature in `/meta`: 320 con il multi-user attivo (sotto
+ * carico il render a 640 affama i poster), altrimenti 640 (low/high = 320/1280
+ * con l'opzione qualità).
  */
 export function thumbnailDeliveryWidth(saved: unknown): number {
-  return isPublicPosterInstance() ? THUMBNAIL_BASE_WIDTH : THUMBNAIL_QUALITY_WIDTH[effectiveImageQuality(saved)]
+  return isImageQualityOptionEnabled() ? THUMBNAIL_QUALITY_WIDTH[effectiveImageQuality(saved)] : THUMBNAIL_BASE_WIDTH
 }
 
 /**

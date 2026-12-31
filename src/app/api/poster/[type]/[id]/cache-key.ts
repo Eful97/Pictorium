@@ -133,9 +133,9 @@ export async function resolvePosterCacheIdentity(ctx: PosterCacheIdentityContext
   // (stessa chiave + formato diverso = buffer col Content-Type sbagliato).
   const legacyAvif = outputFormat === "avif"
   const canonicalFormat = legacyAvif ? "avif" : DEFAULT_IMAGE_FORMAT
-  // Qualità di codifica (Preferenze, solo istanze private con
-  // PICTORIUM_IMAGE_QUALITY_OPTION=1): valore EFFETTIVO in chiave, così il
-  // flip dell'env non serve byte dell'altra qualità. `medium` = chiave storica.
+  // Qualità di codifica (Preferenze, solo senza
+  // multi-user): valore EFFETTIVO in chiave, così il
+  // flip del multi-user non serve byte dell'altra qualità. `medium` = chiave storica.
   // Preview: `iq=` porta la scelta staged delle impostazioni (stesso gate).
   const previewQuality = isPreview ? req.nextUrl.searchParams.get("iq") : null
   const imageQuality = effectiveImageQuality(previewQuality ?? (earlyLandscape ? sd.imageQualityLandscape : sd.imageQualityPortrait))
