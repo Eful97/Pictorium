@@ -22,17 +22,17 @@ vi.mock("next/navigation", () => ({
 }))
 
 const PREVIEW_URL =
-  "http://localhost:3000/api/thumbnail/tv/1396/season/1/episode/1?still=%2Fsample.jpg&w=320&badges=both&bstyle=pill&anchor=tr&ox=0&oy=0&source=imdb"
+  "http://localhost:3000/api/thumbnail/tv/1396/season/1/episode/1?still=%2Fsample.jpg&w=640&badges=both&bstyle=pill&anchor=tr&ox=0&oy=0&source=imdb"
 
 /** Server-reported thumbnail geometry (`families`, same contract as poster). */
 const GEOMETRY_PAYLOAD = {
   badges: {
-    canvasW: 320,
-    canvasH: 180,
+    canvasW: 640,
+    canvasH: 360,
     kind: null,
     layout: "ranked",
     families: {
-      genre: { left: 200, top: 8, w: 104, h: 30 },
+      genre: { left: 400, top: 16, w: 208, h: 60 },
     },
     fixedX: {},
     items: [],
@@ -100,7 +100,7 @@ describe("thumbnail badge drag layer", () => {
     fireEvent.pointerMove(handle, { clientX: 260, clientY: 16, pointerId: 1 })
     fireEvent.pointerUp(handle, { clientX: 260, clientY: 16, pointerId: 1 })
 
-    // 320px preview of a 320px canvas: 1 screen px = 1 canvas px.
+    // 320px on screen of a 640px canvas: 1 screen px = 1 stored (320-base) px.
     await waitFor(() => expect(ctx().thumbnailBadgeOffsetX).toBe(10))
     expect(ctx().thumbnailBadgeOffsetY).toBe(-4)
 
@@ -111,8 +111,8 @@ describe("thumbnail badge drag layer", () => {
       offsetY: ctx().thumbnailBadgeOffsetY,
     })
     const params = new URL(url, "http://localhost").searchParams
-    expect(params.get("ox")).toBe("10")
-    expect(params.get("oy")).toBe("-4")
+    expect(params.get("ox")).toBe("20")
+    expect(params.get("oy")).toBe("-8")
   })
 
   it("drag-mode OFF locks the move but keeps selection and corner resize", async () => {
