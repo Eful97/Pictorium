@@ -42,3 +42,11 @@ describe("thumbnail delivery width", () => {
     expect((await load({ MULTI_USER: "1" })).thumbnailDeliveryWidth("high")).toBe(320)
   })
 })
+
+describe("thumbnail encode quality", () => {
+  it("compresses more as the width grows, unlike posters", async () => {
+    const { THUMBNAIL_ENCODE_QUALITY, POSTER_ENCODE_QUALITY } = await import("@/lib/image-quality")
+    expect(["low", "medium", "high"].map((q) => THUMBNAIL_ENCODE_QUALITY[q as "low"].webp)).toEqual([90, 85, 80])
+    expect(["low", "medium", "high"].map((q) => POSTER_ENCODE_QUALITY[q as "low"].webp)).toEqual([72, 85, 92])
+  })
+})
