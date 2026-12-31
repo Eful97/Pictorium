@@ -320,12 +320,12 @@ try {
       ...["netflix", "number", "corner", "pill", "colored", "bordo", "vetro", "split", "tinta", "sfumato", "editoriale", "notch-crema", "notch-vetro", "notch-inchiostro", "notch-sfumato", "credits", "costola", "gigante", "misura"]
         .map((rs) => ({ file: `rank-${rs}`, type: "tv", id: 1396, q: `ranking=1&rank=2&rs=${rs}` })),
       // pre=1 disegna il nastro solo se il film non è ancora disponibile in
-      // digitale (Dune: Part Three, al cinema dal 2026-12-18). Quando esce in
+      // digitale (Spider-Man: Beyond the Spider-Verse, al cinema dal 2027-06-16). Quando esce in
       // digitale scegli un altro film con
       // `COMING_ID=<id> ONLY=coming-soon SHOTS=styles`.
-      { file: "coming-soon", type: "movie", id: Number(process.env.COMING_ID) || 1170608, q: "pre=1&ranking=0" },
+      { file: "coming-soon", type: "movie", id: Number(process.env.COMING_ID) || 911916, q: "pre=1&ranking=0" },
       ...[["glass", "bglv"], ["line", "bglf"], ["fade", "bgla"]]
-        .map(([name, prefx]) => ({ file: `coming-soon-${name}`, type: "movie", id: Number(process.env.COMING_ID) || 1170608, q: `pre=1&prefx=${prefx}&ranking=0` })),
+        .map(([name, prefx]) => ({ file: `coming-soon-${name}`, type: "movie", id: Number(process.env.COMING_ID) || 911916, q: `pre=1&prefx=${prefx}&ranking=0` })),
       { file: "landscape", type: "tv", id: 1396, q: "shape=landscape&ranking=0", width: 640 },
       // Badge qualità: colonna completa (4K + formati A/V) quando il titolo li ha.
       // `crop` = ritaglio della colonna in alto a destra (frazioni del poster).
