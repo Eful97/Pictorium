@@ -1254,6 +1254,7 @@
   "ui.dateFormatHint": "Como a data aparece no selo de Em breve.",
   "ui.imageQuality": "Qualidade da imagem",
   "ui.imageQualityLow": "Baixa",
+  "ui.imageQualityReduced": "Reduzida",
   "ui.imageQualityMedium": "Média",
   "ui.imageQualityHigh": "Alta",
   "ui.imageQualityPortrait": "Retrato",

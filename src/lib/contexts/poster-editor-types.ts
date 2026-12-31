@@ -17,7 +17,7 @@ import { type SeasonalThemeChoice } from "@/lib/seasonal-theme"
 import type { QualityMarkId } from "@/lib/quality-badge-pack"
 import type { VisualPresetValues } from "@/lib/visual-presets"
 import { type ShapeDraftShape } from "@/lib/shape-draft"
-import type { ImageQuality } from "@/lib/image-quality"
+import type { ImageQuality, ThumbnailQuality } from "@/lib/image-quality"
 import type { ActivePresetBaseline, ActivePresetMeta } from "@/lib/active-preset-baseline"
 
 
@@ -635,8 +635,8 @@ export interface PosterEditorCtx {
   setDefaultImageQualityPortrait: (v: ImageQuality) => void
   defaultImageQualityLandscape: ImageQuality
   setDefaultImageQualityLandscape: (v: ImageQuality) => void
-  defaultImageQualityThumbnail: ImageQuality
-  setDefaultImageQualityThumbnail: (v: ImageQuality) => void
+  defaultImageQualityThumbnail: ThumbnailQuality
+  setDefaultImageQualityThumbnail: (v: ThumbnailQuality) => void
   /** Portrait: genere/voto nello slot alto libero (default false). */
   defaultGenreTopWhenFree: boolean
   defaultBadgeOverflow: "move" | "hide"

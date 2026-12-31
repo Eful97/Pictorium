@@ -37,7 +37,7 @@ import { canonicalizeBadgeItemTransforms } from "./badge-item-transforms"
 import { canonicalFallbackGeometry } from "./fallback-geometry"
 import { canonicalPreEffects } from "./pre-effects"
 import { FRAME_PARAMS, VARIANT_FRAME_PARAMS, canonicalizeFrameParams } from "./badge-frame"
-import { DEFAULT_IMAGE_QUALITY, THUMBNAIL_BASE_WIDTH, THUMBNAIL_QUALITY_WIDTH, isImageQuality, type ImageQuality } from "./image-quality"
+import { DEFAULT_IMAGE_QUALITY, THUMBNAIL_MULTI_USER_WIDTH, THUMBNAIL_QUALITY_WIDTH, isImageQuality, isThumbnailQuality, type ImageQuality, type ThumbnailQuality } from "./image-quality"
 
 // Env a module level (convenzione del repo: un cambio richiede restart).
 const POSTER_PARAMS_MODE = (envWithFallback("POSTER_PARAMS") || "").toLowerCase().trim()
@@ -87,13 +87,18 @@ export function effectiveImageQuality(saved: unknown): ImageQuality {
   return isImageQualityOptionEnabled() && isImageQuality(saved) ? saved : DEFAULT_IMAGE_QUALITY
 }
 
+/** Come `effectiveImageQuality`, con il gradino in più delle miniature. */
+export function effectiveThumbnailQuality(saved: unknown): ThumbnailQuality {
+  return isImageQualityOptionEnabled() && isThumbnailQuality(saved) ? saved : DEFAULT_IMAGE_QUALITY
+}
+
 /**
- * Larghezza delle miniature in `/meta`: 320 con il multi-user attivo (sotto
- * carico il render a 640 affama i poster), altrimenti 640 (low/high = 320/1280
+ * Larghezza delle miniature in `/meta`: 480 con il multi-user attivo (sotto
+ * carico il render a 640 affama i poster), altrimenti 640 (low/reduced/high = 320/480/1280
  * con l'opzione qualità).
  */
 export function thumbnailDeliveryWidth(saved: unknown): number {
-  return isImageQualityOptionEnabled() ? THUMBNAIL_QUALITY_WIDTH[effectiveImageQuality(saved)] : THUMBNAIL_BASE_WIDTH
+  return isImageQualityOptionEnabled() ? THUMBNAIL_QUALITY_WIDTH[effectiveThumbnailQuality(saved)] : THUMBNAIL_MULTI_USER_WIDTH
 }
 
 /**

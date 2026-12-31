@@ -1254,6 +1254,7 @@
   "ui.dateFormatHint": "Tarihin Upcoming rozetinde nasıl görüneceği.",
   "ui.imageQuality": "Görüntü kalitesi",
   "ui.imageQualityLow": "Düşük",
+  "ui.imageQualityReduced": "Azaltılmış",
   "ui.imageQualityMedium": "Orta",
   "ui.imageQualityHigh": "Yüksek",
   "ui.imageQualityPortrait": "Dikey",

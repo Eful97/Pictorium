@@ -1254,6 +1254,7 @@
   "ui.dateFormatHint": "Affichage de la date dans le badge À venir.",
   "ui.imageQuality": "Qualité d'image",
   "ui.imageQualityLow": "Basse",
+  "ui.imageQualityReduced": "Réduite",
   "ui.imageQualityMedium": "Moyenne",
   "ui.imageQualityHigh": "Haute",
   "ui.imageQualityPortrait": "Portrait",

@@ -1254,6 +1254,7 @@
   "ui.dateFormatHint": "האופן שבו התאריך מוצג בתג \"בקרוב\".",
   "ui.imageQuality": "איכות תמונה",
   "ui.imageQualityLow": "נמוכה",
+  "ui.imageQualityReduced": "מופחתת",
   "ui.imageQualityMedium": "בינונית",
   "ui.imageQualityHigh": "גבוהה",
   "ui.imageQualityPortrait": "לאורך",

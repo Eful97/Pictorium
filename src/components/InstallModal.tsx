@@ -179,7 +179,7 @@ export function InstallModal({
   const [patternKind, setPatternKind] = useState<PatternKind>("auto")
   const [qrSvg, setQrSvg] = useState<string>("")
   // 320 finché il server non risponde: è il valore che regge ovunque.
-  const [thumbnailWidth, setThumbnailWidth] = useState(320)
+  const [thumbnailWidth, setThumbnailWidth] = useState(480)
   useEffect(() => {
     let live = true
     fetchServerStatus().then((s) => { if (live) setThumbnailWidth(s.thumbnailWidth) }, () => {})

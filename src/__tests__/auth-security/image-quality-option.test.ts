@@ -34,19 +34,22 @@ describe("thumbnail delivery width", () => {
   it("is 320/640/1280 by quality, 640 by default", async () => {
     const mod = await load({})
     expect(mod.thumbnailDeliveryWidth("low")).toBe(320)
+    expect(mod.thumbnailDeliveryWidth("reduced")).toBe(480)
     expect(mod.thumbnailDeliveryWidth(undefined)).toBe(640)
+    // il gradino in più vale solo per le miniature
+    expect(mod.effectiveImageQuality("reduced")).toBe("medium")
     expect(mod.thumbnailDeliveryWidth("high")).toBe(1280)
   })
 
-  it("is 320 with multi-user", async () => {
-    expect((await load({ MULTI_USER: "1" })).thumbnailDeliveryWidth("high")).toBe(320)
+  it("is 480 with multi-user", async () => {
+    expect((await load({ MULTI_USER: "1" })).thumbnailDeliveryWidth("high")).toBe(480)
   })
 })
 
 describe("thumbnail encode quality", () => {
   it("compresses more as the width grows, unlike posters", async () => {
     const { THUMBNAIL_ENCODE_QUALITY, POSTER_ENCODE_QUALITY } = await import("@/lib/image-quality")
-    expect(["low", "medium", "high"].map((q) => THUMBNAIL_ENCODE_QUALITY[q as "low"].webp)).toEqual([90, 85, 80])
+    expect(["low", "reduced", "medium", "high"].map((q) => THUMBNAIL_ENCODE_QUALITY[q as "low"].webp)).toEqual([90, 87, 85, 80])
     expect(["low", "medium", "high"].map((q) => POSTER_ENCODE_QUALITY[q as "low"].webp)).toEqual([72, 85, 92])
   })
 })

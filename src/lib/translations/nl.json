@@ -1254,6 +1254,7 @@
   "ui.dateFormatHint": "Hoe de datum in de badge Upcoming wordt getoond.",
   "ui.imageQuality": "Beeldkwaliteit",
   "ui.imageQualityLow": "Laag",
+  "ui.imageQualityReduced": "Verlaagd",
   "ui.imageQualityMedium": "Gemiddeld",
   "ui.imageQualityHigh": "Hoog",
   "ui.imageQualityPortrait": "Portret",

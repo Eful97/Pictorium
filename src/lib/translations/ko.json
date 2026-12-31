@@ -1254,6 +1254,7 @@
   "ui.dateFormatHint": "Upcoming 배지에 날짜가 표시되는 형식입니다.",
   "ui.imageQuality": "이미지 품질",
   "ui.imageQualityLow": "낮음",
+  "ui.imageQualityReduced": "약간 낮음",
   "ui.imageQualityMedium": "중간",
   "ui.imageQualityHigh": "높음",
   "ui.imageQualityPortrait": "세로",

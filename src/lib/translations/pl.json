@@ -1254,6 +1254,7 @@
   "ui.dateFormatHint": "Sposób wyświetlania daty w odznace Upcoming.",
   "ui.imageQuality": "Jakość obrazu",
   "ui.imageQualityLow": "Niska",
+  "ui.imageQualityReduced": "Obniżona",
   "ui.imageQualityMedium": "Średnia",
   "ui.imageQualityHigh": "Wysoka",
   "ui.imageQualityPortrait": "Pionowy",

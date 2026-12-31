@@ -1254,6 +1254,7 @@
   "ui.dateFormatHint": "Wie das Datum im Badge „Demnächst“ angezeigt wird.",
   "ui.imageQuality": "Bildqualität",
   "ui.imageQualityLow": "Niedrig",
+  "ui.imageQualityReduced": "Reduziert",
   "ui.imageQualityMedium": "Mittel",
   "ui.imageQualityHigh": "Hoch",
   "ui.imageQualityPortrait": "Hochformat",

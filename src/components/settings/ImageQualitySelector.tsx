@@ -5,12 +5,13 @@ import { useT } from "@/lib/contexts/TranslationContext"
 import { usePosterEditor } from "@/lib/contexts/PosterEditorContext"
 import { fetchServerStatus } from "@/lib/guest-guard"
 import { Choices, Row } from "@/components/settings/SettingsRows"
-import { IMAGE_QUALITIES, type ImageQuality } from "@/lib/image-quality"
+import { IMAGE_QUALITIES, THUMBNAIL_QUALITIES, type ImageQuality, type ThumbnailQuality } from "@/lib/image-quality"
 
 export type ImageQualityTarget = "portrait" | "landscape" | "thumbnail"
 
-const LABEL: Record<ImageQuality, string> = {
+const LABEL: Record<ThumbnailQuality, string> = {
   low: "ui.imageQualityLow",
+  reduced: "ui.imageQualityReduced",
   medium: "ui.imageQualityMedium",
   high: "ui.imageQualityHigh",
 }
@@ -37,17 +38,22 @@ export function ImageQualitySelector({ target }: { target: ImageQualityTarget })
   }, [])
   if (!enabled) return null
 
-  const value = target === "thumbnail"
+  const value: ThumbnailQuality = target === "thumbnail"
     ? ed.defaultImageQualityThumbnail
     : target === "landscape" ? ed.defaultImageQualityLandscape : ed.defaultImageQualityPortrait
-  const set = target === "thumbnail"
-    ? ed.setDefaultImageQualityThumbnail
-    : target === "landscape" ? ed.setDefaultImageQualityLandscape : ed.setDefaultImageQualityPortrait
+  const options: readonly ThumbnailQuality[] = target === "thumbnail" ? THUMBNAIL_QUALITIES : IMAGE_QUALITIES
+  const set = (q: ThumbnailQuality) => {
+    if (target === "thumbnail") return ed.setDefaultImageQualityThumbnail(q)
+    // I poster offrono solo IMAGE_QUALITIES.
+    const poster = q as ImageQuality
+    if (target === "landscape") ed.setDefaultImageQualityLandscape(poster)
+    else ed.setDefaultImageQualityPortrait(poster)
+  }
   const label = `${t("ui.imageQuality")} · ${t(TARGET_LABEL[target])}`
 
   return (
     <Row label={t("ui.imageQuality")}>
-      <Choices label={label} options={IMAGE_QUALITIES.map((q) => ({ id: q, name: t(LABEL[q]), active: value === q, onPick: () => set(q) }))} />
+      <Choices label={label} options={options.map((q) => ({ id: q, name: t(LABEL[q]), active: value === q, onPick: () => set(q) }))} />
     </Row>
   )
 }

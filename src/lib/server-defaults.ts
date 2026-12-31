@@ -13,7 +13,7 @@ import type { QualityMarkId } from "@/lib/quality-badge-pack"
 import { isQualityMarkId } from "@/lib/quality-badge-pack"
 import { isBadgeStyle, isRankingBadgeStyle, isQualityBadgeStyle, isBadgeFont, isAwardBadgeMode, type QualityGroupLayout, type ThumbnailLayout } from "@/lib/badge-styles"
 import type { DateFormat } from "@/lib/release-badge"
-import type { ImageQuality } from "@/lib/image-quality"
+import type { ImageQuality, ThumbnailQuality } from "@/lib/image-quality"
 import type { RetiredBadgeFamilyBindings } from "@/lib/types"
 import { FRAME_KEYS, LAND_FRAME_KEYS, VARIANT_FRAME_KEYS, type FrameFields, type LandFrameFields, type VariantFrameFields } from "@/lib/badge-frame"
 import { normalizeRegion } from "@/lib/regions"
@@ -420,7 +420,7 @@ export interface ServerDefaults extends BadgeGeometryFields<number, number | nul
    */
   imageQualityPortrait?: ImageQuality
   imageQualityLandscape?: ImageQuality
-  imageQualityThumbnail?: ImageQuality
+  imageQualityThumbnail?: ThumbnailQuality
   /** Portrait: genere/voto nello slot alto quando non c'è badge superiore (default false). */
   genreTopWhenFree?: boolean
   badgeOverflow?: "move" | "hide"

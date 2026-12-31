@@ -153,7 +153,7 @@ export interface ServerStatus {
   /** Chiave Series Graph impostata sull'istanza (mai il valore). */
   readonly seriesGraph: boolean
   /** Larghezza delle miniature episodio servite dall'istanza. */
-  readonly thumbnailWidth: 320 | 640
+  readonly thumbnailWidth: 480 | 640
 }
 
 let serverStatusCache: Promise<ServerStatus> | null = null
@@ -168,7 +168,7 @@ export function fetchServerStatus(): Promise<ServerStatus> {
         hostedBy: d?.hostedBy === "elfhosted" ? "elfhosted" : null,
         imageQualityOption: d?.imageQualityOption === true,
         seriesGraph: d?.seriesGraph === true,
-        thumbnailWidth: d?.thumbnailWidth === 640 ? 640 : 320,
+        thumbnailWidth: d?.thumbnailWidth === 640 ? 640 : 480,
       }))
     serverStatusCache.catch(() => {
       serverStatusCache = null

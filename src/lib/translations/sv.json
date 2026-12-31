@@ -1254,6 +1254,7 @@
   "ui.dateFormatHint": "Hur datumet visas i märket Kommande.",
   "ui.imageQuality": "Bildkvalitet",
   "ui.imageQualityLow": "Låg",
+  "ui.imageQualityReduced": "Reducerad",
   "ui.imageQualityMedium": "Medel",
   "ui.imageQualityHigh": "Hög",
   "ui.imageQualityPortrait": "Porträtt",

@@ -1285,6 +1285,7 @@
   "ui.dateFormatHint": "How the date shows in the Upcoming badge.",
   "ui.imageQuality": "Image quality",
   "ui.imageQualityLow": "Low",
+  "ui.imageQualityReduced": "Reduced",
   "ui.imageQualityMedium": "Medium",
   "ui.imageQualityHigh": "High",
   "ui.imageQualityPortrait": "Portrait",

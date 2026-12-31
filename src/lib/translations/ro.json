@@ -1254,6 +1254,7 @@
   "ui.dateFormatHint": "Modul în care apare data în insigna Upcoming.",
   "ui.imageQuality": "Calitatea imaginii",
   "ui.imageQualityLow": "Scăzută",
+  "ui.imageQualityReduced": "Redusă",
   "ui.imageQualityMedium": "Medie",
   "ui.imageQualityHigh": "Ridicată",
   "ui.imageQualityPortrait": "Portret",

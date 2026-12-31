@@ -1254,6 +1254,7 @@
   "ui.dateFormatHint": "Cómo se muestra la fecha en la insignia Próximamente.",
   "ui.imageQuality": "Calidad de imagen",
   "ui.imageQualityLow": "Baja",
+  "ui.imageQualityReduced": "Reducida",
   "ui.imageQualityMedium": "Media",
   "ui.imageQualityHigh": "Alta",
   "ui.imageQualityPortrait": "Vertical",
