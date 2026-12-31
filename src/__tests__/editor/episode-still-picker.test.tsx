@@ -334,9 +334,12 @@ describe("episode still picker helpers", () => {
     expect(picker).not.toBeNull()
     const pickerParams = new URL(picker!, "http://localhost").searchParams
     const previewParams = new URL(preview, "http://localhost").searchParams
-    for (const key of ["bstyle", "anchor", "ox", "oy", "bscale", "source", "blur"]) {
+    for (const key of ["bstyle", "anchor", "bscale", "source", "blur"]) {
       expect(pickerParams.get(key)).toBe(previewParams.get(key))
     }
+    // ox/oy are px on `w`: the settings preview is 640, the picker 320.
+    expect([pickerParams.get("ox"), pickerParams.get("oy")]).toEqual(["12", "-8"])
+    expect([previewParams.get("ox"), previewParams.get("oy")]).toEqual(["24", "-16"])
     expect(pickerParams.get("bscale")).toBe("175")
   })
 })

@@ -3,7 +3,7 @@
 import { useMemo } from "react"
 import { usePosterEditor } from "@/lib/contexts/PosterEditorContext"
 import type { BadgeDragGeometryAdapter } from "@/lib/badge-drag-adapter"
-import { clampThumbnailBadgeOffset, clampThumbnailBadgeScale } from "@/components/settings/thumbnail-preview"
+import { clampThumbnailBadgeOffset, clampThumbnailBadgeScale, THUMBNAIL_PREVIEW_OFFSET_RATIO } from "@/components/settings/thumbnail-preview"
 
 /**
  * Drag adapter for the Miniature preview.
@@ -43,8 +43,9 @@ export function useThumbnailBadgeGeometry(): BadgeDragGeometryAdapter {
     extraBadgeOffsetXExplicit: null,
     extraBadgeOffsetYExplicit: null,
     genreBadgeScale: thumbnailBadgeScale,
-    genreBadgeOffsetX: thumbnailBadgeOffsetX,
-    genreBadgeOffsetY: thumbnailBadgeOffsetY,
+    // The drag layer works in preview-canvas px; the state stays on the 320 canvas.
+    genreBadgeOffsetX: thumbnailBadgeOffsetX * THUMBNAIL_PREVIEW_OFFSET_RATIO,
+    genreBadgeOffsetY: thumbnailBadgeOffsetY * THUMBNAIL_PREVIEW_OFFSET_RATIO,
     qualityBadgeScale: 100,
     qualityBadgeOffsetX: 0,
     qualityBadgeOffsetY: 0,
@@ -71,8 +72,8 @@ export function useThumbnailBadgeGeometry(): BadgeDragGeometryAdapter {
     applyFamilyMoves: (moves) => {
       for (const move of moves) {
         if (move.family !== "genre") continue
-        setThumbnailBadgeOffsetX(clampThumbnailBadgeOffset(move.offsetX))
-        setThumbnailBadgeOffsetY(clampThumbnailBadgeOffset(move.offsetY))
+        setThumbnailBadgeOffsetX(clampThumbnailBadgeOffset(move.offsetX / THUMBNAIL_PREVIEW_OFFSET_RATIO))
+        setThumbnailBadgeOffsetY(clampThumbnailBadgeOffset(move.offsetY / THUMBNAIL_PREVIEW_OFFSET_RATIO))
       }
     },
     applyItemMoves: () => {},

@@ -237,7 +237,7 @@ describe("settings format target: thumbnail", () => {
     renderWithCtx(createElement(Probe))
 
     act(() => {
-      adapter!.applyFamilyMoves([{ family: "genre", offsetX: 12, offsetY: -4 }])
+      adapter!.applyFamilyMoves([{ family: "genre", offsetX: 24, offsetY: -8 }])
     })
     expect((ctx as unknown as PosterEditorCtx).thumbnailBadgeOffsetX).toBe(12)
     expect((ctx as unknown as PosterEditorCtx).thumbnailBadgeOffsetY).toBe(-4)
@@ -275,7 +275,7 @@ describe("settings format target: thumbnail", () => {
     // Locked to the standard size: no scale, fixed width.
     expect(THUMBNAIL_BADGE_SCALE).toBe(100)
     expect(paramsOf(lastThumbnailUrl()!).has("scale")).toBe(false)
-    expect(paramsOf(lastThumbnailUrl()!).get("w")).toBe("320")
+    expect(paramsOf(lastThumbnailUrl()!).get("w")).toBe("640")
 
     await openThumbnail("thumbImage")
     const blur = screen.getByRole("switch", { name: "ui.settingsThumbBlur" })

@@ -19,6 +19,7 @@
  * effect).
  */
 
+import { THUMBNAIL_BASE_WIDTH } from "@/lib/image-quality"
 import { canonicalBadgeFrameParam } from "@/lib/badge-frame"
 import { buildEpisodeThumbnailUrl, sanitizeEpisodeStillPath } from "@/lib/episode-stills"
 import { userFetch } from "@/lib/http"
@@ -40,11 +41,12 @@ export const THUMBNAIL_PREVIEW_SAMPLE_STILL = "/dZSyWJ7F78W725BI7CKQIesvmKy.jpg"
 /** Raw still CDN base used when the master badge toggle is OFF. */
 export const THUMBNAIL_RAW_STILL_BASE = "https://image.tmdb.org/t/p/w780"
 /**
- * Single standard thumbnail width for preview + `/meta` URLs: Stremio cards
- * are small, so a fixed 320 keeps the grid uniform and the cache variants
- * bounded. The route still accepts the wider allowlist for explicit callers.
+ * Width of the settings preview only (same as `medium` delivery). `/meta`
+ * widths come from `image-quality.ts`.
  */
-export const THUMBNAIL_PREVIEW_WIDTH = 320
+export const THUMBNAIL_PREVIEW_WIDTH = 640
+/** Stored offsets are px on the 320 canvas; query `ox`/`oy` are px on `w` (as `/meta` emits them). */
+export const THUMBNAIL_PREVIEW_OFFSET_RATIO = THUMBNAIL_PREVIEW_WIDTH / THUMBNAIL_BASE_WIDTH
 /**
  * Thumbnail badge scale (percent of the standard render). 100 is the
  * historical fixed size; the settings preview always emits `bscale`
@@ -261,8 +263,8 @@ export function buildThumbnailPreviewUrl(input: ThumbnailPreviewInput = {}): str
   // absent = byte-identical plain thumbnail.
   const style = sanitizeThumbnailBadgeStyle(input.badgeStyle)
   const anchor = sanitizeThumbnailBadgeAnchor(input.anchor)
-  const ox = clampThumbnailBadgeOffset(input.offsetX ?? 0)
-  const oy = clampThumbnailBadgeOffset(input.offsetY ?? 0)
+  const ox = clampThumbnailBadgeOffset((input.offsetX ?? 0) * THUMBNAIL_PREVIEW_OFFSET_RATIO)
+  const oy = clampThumbnailBadgeOffset((input.offsetY ?? 0) * THUMBNAIL_PREVIEW_OFFSET_RATIO)
   // Scale is always explicit too: the enlarged-preview resize handles write
   // the same value the `/meta` URL carries (WYSIWYG). 100 = historical bytes.
   const badgeScale = clampThumbnailBadgeScale(input.badgeScale ?? THUMBNAIL_BADGE_SCALE)

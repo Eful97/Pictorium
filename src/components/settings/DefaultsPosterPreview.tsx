@@ -549,9 +549,9 @@ export function DefaultsPosterPreview({ suspended, previewShape, demoMedia, onDe
 
     // Qualità della forma in anteprima (staged): `iq=` la rende subito visibile.
     const previewIsLandscapeShape = previewShape === "landscape" || (previewShape == null && ed.defaultPosterShape === "landscape")
-    // Miniature: anteprima sempre in compressione media. Resta a 320px, dove i
-    // valori di bassa/alta (pensati per la loro larghezza) si vedrebbero al
-    // contrario. `iq=` esplicito: senza, la route userebbe la scelta salvata.
+    // Miniature: anteprima sempre in compressione media. Resta a 640px, dove i
+    // valori di bassa/alta (pensati per la loro larghezza) non renderebbero
+    // l'uscita reale. `iq=` esplicito: senza, la route userebbe la scelta salvata.
     const qualityUrl = isThumbnail
       ? url.includes("/api/thumbnail/") ? `${url}&iq=medium` : url
       : withPreviewImageQuality(url, previewIsLandscapeShape ? ed.defaultImageQualityLandscape : ed.defaultImageQualityPortrait)
