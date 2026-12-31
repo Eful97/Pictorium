@@ -303,7 +303,7 @@ export function InstallModal({
       const source = new URL(displayedPatternAio)
       const params = new URLSearchParams()
       params.set("still", "{thumbnail}")
-      params.set("w", "320")
+      params.set("w", "640")
       params.set("badges", "both")
       params.set("blur", "{blur}")
       const namespace = source.searchParams.get("u")

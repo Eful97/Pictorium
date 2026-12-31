@@ -60,7 +60,7 @@ import { getCatalogEpoch } from "@/lib/catalog-epoch"
 import { baseLangCode, createT } from "@/lib/i18n-server"
 import { canonicalPosterLang, effectiveImageQuality, isPublicPosterInstance } from "@/lib/poster-params-hardening"
 import { resolveImageFormat } from "@/lib/poster-runtime-cache"
-import { POSTER_ENCODE_QUALITY, type ImageQuality } from "@/lib/image-quality"
+import { POSTER_ENCODE_QUALITY, THUMBNAIL_BASE_WIDTH, type ImageQuality } from "@/lib/image-quality"
 import { fetchSeriesGraphShow, SERIESGRAPH_RENDER_TTL_MS } from "@/lib/seriesgraph-ratings"
 import sharp from "sharp"
 
@@ -601,11 +601,14 @@ export async function GET(req: NextRequest, { params }: { params: Promise<RouteP
   // restano esatti (WYSIWYG); utente verificato / istanza privata invariati.
   const quantizeAnonOffset = (v: number): number =>
     !scopedUser && isPublicPosterInstance() ? Math.round(v / 5) * 5 : v
+  // Gli offset salvati sono px sul canvas da 320: scalati alla larghezza richiesta.
+  const scaleStoredOffset = (v: unknown): number =>
+    Math.round((storedThumbnailOffset(v) * width) / THUMBNAIL_BASE_WIDTH)
   const offsetX = rawOffsetX === null
-    ? storedThumbnailOffset(spaceDefaults.thumbnailOffsetX)
+    ? scaleStoredOffset(spaceDefaults.thumbnailOffsetX)
     : quantizeAnonOffset(queryOffsetX)
   const offsetY = rawOffsetY === null
-    ? storedThumbnailOffset(spaceDefaults.thumbnailOffsetY)
+    ? scaleStoredOffset(spaceDefaults.thumbnailOffsetY)
     : quantizeAnonOffset(queryOffsetY)
   const badgeScale = rawBadgeScale === null
     ? storedThumbnailScale(spaceDefaults.thumbnailBadgeScale)

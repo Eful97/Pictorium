@@ -134,7 +134,7 @@ function metaResponse(body: { meta: StremioMetaDetail | null }): Response {
 }
 
 /**
- * Episode thumbnail contract (mirrors `/api/thumbnail/tv/...`): 320px wide
+ * Episode thumbnail contract (mirrors `/api/thumbnail/tv/...`): 320px reference
  * 16:9 canvas with both rating pills enabled. `still` travels URL-encoded; the
  * raw TMDB w500 still is intentionally replaced (the composed URL keeps the
  * still path in the query for traceability) and is never duplicated as a

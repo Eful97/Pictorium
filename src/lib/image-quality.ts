@@ -18,7 +18,7 @@ export const POSTER_ENCODE_QUALITY: Record<ImageQuality, { jpeg: number; webp: n
   high: { jpeg: 92, webp: 92, avif: 85 },
 }
 
-/** Larghezza storica delle miniature episodio (anteprima + `/meta` senza opzione). */
+/** Canvas di riferimento delle miniature (anteprima): gli offset salvati sono px su questa larghezza. */
 export const THUMBNAIL_BASE_WIDTH = 320
 
 /**

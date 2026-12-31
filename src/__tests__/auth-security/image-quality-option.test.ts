@@ -44,8 +44,8 @@ describe("thumbnail delivery width", () => {
     expect(mod.thumbnailDeliveryWidth("high")).toBe(1280)
   })
 
-  it("keeps the historic 320 without the option or on shared instances", async () => {
-    expect((await load({})).thumbnailDeliveryWidth("high")).toBe(320)
-    expect((await load({ IMAGE_QUALITY_OPTION: "1", MULTI_USER: "1" })).thumbnailDeliveryWidth("high")).toBe(320)
+  it("stays 640 without the option or on shared instances", async () => {
+    expect((await load({})).thumbnailDeliveryWidth("high")).toBe(640)
+    expect((await load({ IMAGE_QUALITY_OPTION: "1", MULTI_USER: "1" })).thumbnailDeliveryWidth("high")).toBe(640)
   })
 })

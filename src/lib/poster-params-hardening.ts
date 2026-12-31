@@ -37,7 +37,7 @@ import { canonicalizeBadgeItemTransforms } from "./badge-item-transforms"
 import { canonicalFallbackGeometry } from "./fallback-geometry"
 import { canonicalPreEffects } from "./pre-effects"
 import { FRAME_PARAMS, VARIANT_FRAME_PARAMS, canonicalizeFrameParams } from "./badge-frame"
-import { DEFAULT_IMAGE_QUALITY, THUMBNAIL_BASE_WIDTH, THUMBNAIL_QUALITY_WIDTH, isImageQuality, type ImageQuality } from "./image-quality"
+import { DEFAULT_IMAGE_QUALITY, THUMBNAIL_QUALITY_WIDTH, isImageQuality, type ImageQuality } from "./image-quality"
 
 // Env a module level (convenzione del repo: un cambio richiede restart).
 const POSTER_PARAMS_MODE = (envWithFallback("POSTER_PARAMS") || "").toLowerCase().trim()
@@ -91,11 +91,11 @@ export function effectiveImageQuality(saved: unknown): ImageQuality {
 }
 
 /**
- * Larghezza delle miniature in `/meta`: per qualità solo con l'opzione
- * abilitata, altrimenti la storica 320 (nessun cambio senza opt-in).
+ * Larghezza delle miniature in `/meta`: 640 di default; low/high (320/1280)
+ * solo con l'opzione qualità abilitata.
  */
 export function thumbnailDeliveryWidth(saved: unknown): number {
-  return isImageQualityOptionEnabled() ? THUMBNAIL_QUALITY_WIDTH[effectiveImageQuality(saved)] : THUMBNAIL_BASE_WIDTH
+  return THUMBNAIL_QUALITY_WIDTH[effectiveImageQuality(saved)]
 }
 
 /**

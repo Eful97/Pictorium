@@ -256,7 +256,7 @@ in the browser, also append the same `api_key=...` the poster pattern carries â€
 see the status table below):
 
 ```
-https://<host>/api/thumbnail/tv/{tmdb_id}/season/{season}/episode/{episode}?still={thumbnail}&w=320&badges=both&blur={blur}
+https://<host>/api/thumbnail/tv/{tmdb_id}/season/{season}/episode/{episode}?still={thumbnail}&w=640&badges=both&blur={blur}
 ```
 
 - `{tmdb_id}`, `{season}`, `{episode}` are required. `{thumbnail}` is AIO's
@@ -268,7 +268,7 @@ https://<host>/api/thumbnail/tv/{tmdb_id}/season/{season}/episode/{episode}?stil
   are the same image and cache entry. A complete
   `https://artworks.thetvdb.com/...` raster URL is fetched directly (public
   artwork, no TVDB API key/lookup) and keeps its own cache entry.
-- `w=320` is the thumbnail width (`160`/`320`/`480`/`640`/`768`/`1280`);
+- `w=640` is the thumbnail width (`160`/`320`/`480`/`640`/`768`/`1280`);
   `badges=both` draws the episode rating and custom-rating pills.
 - The **Miniature** style/corner/scale/blur/source choices saved in Pictorium
   apply automatically to the `u=` space when the pattern omits them (explicit
