@@ -91,6 +91,12 @@ describe("hasDigitalOffer", () => {
     }
   })
 
+  it("ignores disc offers (preordine DVD/Blu-ray con il film in sala)", () => {
+    const discs = ["DVD", "BLURAY", "BLURAY_4K"].map((presentationType) => ({ monetizationType: "BUY", presentationType }))
+    expect(hasDigitalOffer([{ monetizationType: "CINEMA" }, ...discs])).toBe(false)
+    expect(hasDigitalOffer([...discs, { monetizationType: "BUY", presentationType: "HD" }])).toBe(true)
+  })
+
   it("counts offers with missing monetizationType (fail-open)", () => {
     expect(hasDigitalOffer([{ presentationType: "HD" }])).toBe(true)
   })
