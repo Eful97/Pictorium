@@ -248,16 +248,23 @@ for (const viewport of [
     })
     await page.goto("/")
     await expect(page.getByPlaceholder(/cerca/i)).toBeVisible({ timeout: 30_000 })
-    // Settings live in the "More" menu: open and choose it from the keyboard.
-    const trigger = page.getByRole("button", { name: "Altro", exact: true }).filter({ visible: true })
-    await trigger.focus()
-    await page.keyboard.press("Enter")
     const entry = page.getByRole("button", { name: "Impostazioni", exact: true }).filter({ visible: true })
-    await expect(entry).toBeVisible()
-    // The menu focuses its first item; the arrows stay inside it.
-    for (let i = 0; i < 8; i++) {
-      if (await entry.evaluate((node) => document.activeElement === node)) break
-      await page.keyboard.press("ArrowDown")
+    const trigger = page.getByRole("button", { name: "Altro", exact: true }).filter({ visible: true })
+    // Closing gives the focus back to whatever opened the settings.
+    const opener = viewport.width < 768 ? trigger : entry
+    if (viewport.width < 768) {
+      // Phone: settings live in the "More" menu, opened and chosen from the keyboard.
+      await trigger.focus()
+      await page.keyboard.press("Enter")
+      await expect(entry).toBeVisible()
+      // The menu focuses its first item; the arrows stay inside it.
+      for (let i = 0; i < 8; i++) {
+        if (await entry.evaluate((node) => document.activeElement === node)) break
+        await page.keyboard.press("ArrowDown")
+      }
+    } else {
+      // Desktop: a button of its own in the top bar.
+      await entry.focus()
     }
     await expect(entry).toBeFocused()
     await page.keyboard.press("Enter")
@@ -345,6 +352,6 @@ for (const viewport of [
     await expect(page.getByTestId("settings-dirty-dialog")).toBeVisible({ timeout: 10_000 })
     await page.getByTestId("settings-dirty-discard").click()
     await expect(dialog).toBeHidden({ timeout: 10_000 })
-    await expect(trigger).toBeFocused()
+    await expect(opener).toBeFocused()
   })
 }
