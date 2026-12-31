@@ -281,7 +281,8 @@ async function markItems(input: SceneInput, h: number, cap: number): Promise<Mar
     ...formats.map((id, i): MarkItem => {
       const art = arts[i]
       if (!art) return boxed(qualityMarkLabel(id).toUpperCase())
-      const w = Math.min(cap, h * art.ratio)
+      // `HDR` è solo lettering: a tutta altezza sovrasta i marchi incorniciati.
+      const w = Math.min(cap, h * art.ratio) * (id === "hdr" ? 0.7 : 1)
       const ih = w / art.ratio
       return { w, draw: (x, y) => `<image x="${x}" y="${y + (h - ih) / 2}" width="${w}" height="${ih}" href="${art.uri}"/>` }
     }),
@@ -315,8 +316,14 @@ async function logoRow(s: Stage, box: Box, max: number, drop = 0): Promise<strin
   const { input } = s
   const count = markCount(input)
   if (count === 0) return ""
-  const [h, cap, gap] = count <= 3 ? [46, 104, 20] : [38, 88, 18]
-  const items = await markItems(input, h, cap)
+  let [h, cap, gap] = count <= 3 ? [46, 104, 20] : [38, 88, 18]
+  let items = await markItems(input, h, cap)
+  // Di poco troppo larga: si stringe su una riga, mai un marchio a capo da solo.
+  const fit = max / (items.reduce((w, i) => w + i.w, 0) + gap * (items.length - 1))
+  if (fit < 1 && fit >= 0.78) {
+    ;[h, cap, gap] = [h * fit * 0.99, cap * fit * 0.99, gap * fit * 0.99]
+    items = await markItems(input, h, cap)
+  }
   const lines: { w: number; items: MarkItem[] }[] = []
   for (const item of items) {
     const line = lines.at(-1)
