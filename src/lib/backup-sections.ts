@@ -159,3 +159,45 @@ export function mergeMappingsForImport(fileMappings: readonly unknown[], local: 
     return typeof rec.posterPath === "string" ? rec : { ...rec, posterPath: "" }
   })
 }
+
+export type BackupFileSummary = {
+  /** Sections the file carries. */
+  sections: BackupSections
+  /** Titles per section, for the ones counted per title. */
+  counts: { posters: number; thumbnails: number; orderings: number; plots: number }
+  personalKeys: boolean
+}
+
+function filled(v: unknown): boolean {
+  if (typeof v === "string") return v.length > 0
+  return !!v && typeof v === "object" && Object.keys(v).length > 0
+}
+
+/** What a parsed backup file holds, shown before importing it. `null` = nothing to import. */
+export function describeBackupFile(data: unknown): BackupFileSummary | null {
+  if (!data || typeof data !== "object") return null
+  const body = (Array.isArray(data) ? { mappings: data } : data) as AnyRecord
+  const local = (body.local && typeof body.local === "object" ? body.local : {}) as AnyRecord
+  const records = (Array.isArray(body.mappings) ? body.mappings : []).filter(
+    (m): m is Mapping => !!m && typeof m === "object",
+  )
+  const counts = {
+    posters: records.filter(isPosterMapping).length,
+    thumbnails: records.filter(hasThumbnailData).length,
+    orderings: records.filter(hasOrderingData).length,
+    plots: records.filter(hasPlotData).length,
+  }
+  const isCatalog = (k: string) => (CATALOG_LOCAL_KEYS as readonly string[]).includes(k)
+  const sections: BackupSections = {
+    settings:
+      filled(body.defaults) ||
+      Object.entries(local).some(([k, v]) => k !== "personalKeys" && !isCatalog(k) && filled(v)),
+    catalogs: CATALOG_LOCAL_KEYS.some((k) => filled(local[k])),
+    posters: counts.posters > 0 || filled(body.aliases),
+    thumbnails: counts.thumbnails > 0,
+    orderings: counts.orderings > 0,
+    plots: counts.plots > 0,
+  }
+  const personalKeys = filled(local.personalKeys)
+  return personalKeys || Object.values(sections).some(Boolean) ? { sections, counts, personalKeys } : null
+}

@@ -23,6 +23,8 @@ export interface BackupImportOptions {
   importPersonalKeys?: boolean
   /** Also replace device keys that already hold a (different or unknown) value. */
   overwritePersonalKeys?: boolean
+  /** File already chosen (and previewed) by the caller: no picker. */
+  file?: File
 }
 
 /** Flag sessione per il toast post-reload dopo un import con reload. */
@@ -154,11 +156,7 @@ export function useMappingsStore() {
   }, [])
 
   const importData = useCallback((opts?: BackupImportOptions) => {
-    const input = document.createElement("input")
-    input.type = "file"; input.accept = ".json"
-    input.onchange = async (e) => {
-      const file = (e.target as HTMLInputElement).files?.[0]
-      if (!file) return
+    const run = async (file: File) => {
       const text = await file.text()
       try {
         const data = JSON.parse(text)
@@ -241,6 +239,16 @@ export function useMappingsStore() {
         const msg = e instanceof SyntaxError ? t("ui.importError") : (e as Error).message
         import("sonner").then(({ toast }) => toast(msg))
       }
+    }
+    if (opts?.file) {
+      void run(opts.file)
+      return
+    }
+    const input = document.createElement("input")
+    input.type = "file"; input.accept = ".json"
+    input.onchange = (e) => {
+      const file = (e.target as HTMLInputElement).files?.[0]
+      if (file) void run(file)
     }
     input.click()
   }, [loadMappings])
