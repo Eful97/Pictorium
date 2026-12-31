@@ -178,7 +178,7 @@ export function InstallModal({
   // Quale placeholder id usa il template: Auto (default), TMDB o IMDb.
   const [patternKind, setPatternKind] = useState<PatternKind>("auto")
   const [qrSvg, setQrSvg] = useState<string>("")
-  // 320 finché il server non risponde: è il valore che regge ovunque.
+  // 480 finché il server non risponde: è il valore che regge ovunque.
   const [thumbnailWidth, setThumbnailWidth] = useState(480)
   useEffect(() => {
     let live = true

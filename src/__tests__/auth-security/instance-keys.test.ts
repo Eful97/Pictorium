@@ -203,6 +203,15 @@ describe("instance keys store (file mode)", () => {
     expect(body).toMatchObject({ tmdb: false, mdblist: false })
   })
 
+  it("saving a new value switches a disabled key back on", async () => {
+    const keys = await import("@/lib/instance-keys")
+    await keys.setInstanceKeys({ tmdb: "tmdb-key-1" })
+    await keys.setInstanceKeys({ tmdb: { disabled: true } })
+    expect(await keys.getInstanceKeys()).toEqual({})
+    await keys.setInstanceKeys({ tmdb: "tmdb-key-2" })
+    expect(await keys.getInstanceKeys()).toEqual({ tmdb: "tmdb-key-2" })
+  })
+
   it("decryptable=false and degraded (no throw) when the stored bundle cannot be decrypted", async () => {
     process.env.PROFILE_ENCRYPTION_KEY = PROFILE_KEY_HEX
     const keys = await import("@/lib/instance-keys")
