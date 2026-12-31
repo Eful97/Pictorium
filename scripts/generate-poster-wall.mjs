@@ -72,11 +72,11 @@ const ONLY_SCENES = process.argv[3] === "scenes"
 // Varietà di stili mostrata nel wall: ogni stile badge (genere, ranking) e ogni
 // look qualità/età compare almeno una volta (ciclica sui titoli). Aggiungi qui i
 // nuovi stili quando nascono.
-const GENRE_STYLES = ["gigante", "misura", "soft", "corners", "stacked", "costola", "vetro", "bordo", "bar", "shadow", "colored", "pill", "notch-vetro", "tinta", "notch-crema", "sfumato", "editoriale", "notch-inchiostro", "split", "notch-sfumato", "credits", "minimal", "ink"]
-const RANK_STYLES = ["gigante", "misura", "netflix", "netflix-color", "colored", "vetro", "notch-inchiostro", "costola", "notch-sfumato", "number", "corner", "pill", "split", "tinta", "sfumato", "editoriale", "notch-vetro", "notch-crema", "credits", "bordo"]
+const GENRE_STYLES = ["notch-crema", "notch-vetro", "gigante", "bordo", "notch-sfumato", "sfumato", "notch-inchiostro", "misura", "vetro", "soft", "corners", "stacked", "costola", "bar", "shadow", "colored", "pill", "tinta", "editoriale", "split", "credits", "minimal", "ink"]
+const RANK_STYLES = ["notch-inchiostro", "gigante", "notch-crema", "sfumato", "misura", "netflix", "netflix-color", "colored", "vetro", "costola", "notch-sfumato", "number", "corner", "pill", "split", "tinta", "editoriale", "notch-vetro", "credits", "bordo"]
 const QUALITY_STYLES = ["gerarchia", "filetto", "standard", "mono", "color", "knockout", "premium", "nova", "gradient", "outline", "strip", "naked", "editoriale", "artwork", "cinema", "notch-crema", "notch-vetro", "notch-inchiostro", "notch-sfumato"]
 /** Stili voti separati più recenti: uno ogni tre poster senza layout a tutto poster. */
-const SEP_STYLES = ["bottom-verdict", "column-bare", "column-ticks", "bottom-ticks"]
+const SEP_STYLES = ["notch-crema", "column-ticks", "notch-vetro", "bottom-verdict"]
 const ACCENTS = { bar: "&ac=%23f39c12", pill: "&ac=%23e74c3c" }
 const BASE_LOOK = "&gradHeight=25&blur=30&bf=50&bd=40"
 const STYLES = Array.from({ length: 36 }, (_, k) => {
