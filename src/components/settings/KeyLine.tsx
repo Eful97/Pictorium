@@ -1,11 +1,11 @@
 "use client"
 
-import type { ReactNode } from "react"
+import { useState, type ReactNode } from "react"
 import { Check, Copy, Eye, EyeOff, Power, PowerOff, ShieldCheck, Trash2 } from "lucide-react"
 import { useT } from "@/lib/contexts/TranslationContext"
 import { RatingSourceIcon } from "@/components/RatingSourceIcon"
 import type { DeviceKeyKind } from "@/lib/device-keys"
-import { IconButton, PRIMARY_BUTTON, SOFT_BUTTON, SecretField } from "@/components/settings/SettingsRows"
+import { DANGER_LINK, IconButton, PRIMARY_BUTTON, SOFT_BUTTON, SecretField } from "@/components/settings/SettingsRows"
 
 const PURPOSE: Record<DeviceKeyKind, string> = {
   tmdb: "ui.settingsKeyTmdb",
@@ -53,6 +53,7 @@ export function KeyLine({
 }) {
   const { t } = useT()
   const blocked = locked || busy !== null
+  const [confirming, setConfirming] = useState(false)
   // One definition of the buttons for both kinds of space.
   const actions = (saved || !!value) && (
     <>
@@ -63,7 +64,7 @@ export function KeyLine({
         {copied ? <Check className="tick-draw" /> : <Copy />}
       </IconButton>
       <IconButton label={`${t("ui.verifyKey")} ${label}`} busy={busy === "verify"} disabled={blocked || sealed} onClick={onVerify}>
-        {verified ? <Check /> : <ShieldCheck />}
+        {verified ? <Check className="tick-draw" /> : <ShieldCheck />}
       </IconButton>
       <IconButton label={`${t(off ? "ui.activateKey" : "ui.deactivateKey")} ${label}`} busy={busy === "toggle"} disabled={blocked || !saved} onClick={onToggle}>
         {off ? <Power /> : <PowerOff />}
@@ -103,13 +104,20 @@ export function KeyLine({
           )}
           {saved && (
             <span className="[&>button]:text-danger">
-              <IconButton label={`${t("ui.remove")} ${label}`} busy={busy === "remove"} disabled={blocked} onClick={onRemove}>
+              <IconButton label={`${t("ui.remove")} ${label}`} busy={busy === "remove"} disabled={blocked} aria-expanded={confirming} onClick={() => setConfirming((v) => !v)}>
                 <Trash2 />
               </IconButton>
             </span>
           )}
         </div>
       </div>
+      {confirming && saved && (
+        <div role="alert" className="mt-2.5 flex flex-wrap items-center justify-end gap-x-4 gap-y-2">
+          <p className="me-auto text-[13px] text-foreground">{t("ui.keyRemoveConfirm", { provider: label })}</p>
+          <button type="button" className={SOFT_BUTTON} onClick={() => setConfirming(false)}>{t("ui.cancel")}</button>
+          <button type="button" className={DANGER_LINK} disabled={blocked} onClick={() => { setConfirming(false); onRemove() }}>{t("ui.remove")}</button>
+        </div>
+      )}
       {open && (
         <div className="mt-2.5 flex flex-wrap items-center gap-2">
           <label htmlFor={inputId} className="sr-only">{label}</label>

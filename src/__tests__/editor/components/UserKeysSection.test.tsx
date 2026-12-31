@@ -318,11 +318,11 @@ describe("UserKeysSection", () => {
     })
     expect(JSON.parse(puts[0])).toEqual({ tmdb: { disabled: false } })
 
-    // Valore ripristinato senza ridigitare: input + localStorage
+    // Chiave dispositivo ripristinata, senza mostrarla a video
     await waitFor(() => {
-      expect(screen.getByDisplayValue("real-secret-tmdb")).toBeInTheDocument()
+      expect(window.localStorage.getItem("tmdb_key")).toBe("real-secret-tmdb")
     })
-    expect(window.localStorage.getItem("tmdb_key")).toBe("real-secret-tmdb")
+    expect(screen.queryByDisplayValue("real-secret-tmdb")).toBeNull()
     expect(screen.queryByText("ui.userKeysDisabled")).toBeNull()
   })
 

@@ -1191,6 +1191,7 @@
   "ui.instanceKeysDecryptError": "일부 저장된 키는 현재 암호화 키로 복호화할 수 없습니다. 다시 입력하세요.",
   "ui.instanceKeysPlaceholder": "키를 붙여넣으세요",
   "ui.instanceKeysRevealError": "저장된 키를 표시할 수 없습니다. 다시 시도하거나 다시 입력하세요.",
+  "ui.keyRemoveConfirm": "{provider} 키를 삭제할까요?",
   "ui.userKeysTitle": "내 API 키",
   "ui.userKeysDesc": "Server-side keys for your space (encrypted at rest). They power catalogs, posters and the editor — no pasting keys into Stremio. An OMDb key (optional) fills in missing IMDb, Rotten Tomatoes and Metacritic ratings.",
   "ui.userKeysTokenLabel": "개인 키",

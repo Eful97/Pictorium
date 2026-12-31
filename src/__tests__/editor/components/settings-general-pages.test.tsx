@@ -156,6 +156,7 @@ describe("general pages: space keys", () => {
     show(<UserKeysSection />)
     await screen.findByRole("button", { name: "ui.remove TMDB" })
     await click(button("ui.remove TMDB"))
+    await click(button("ui.remove"))
     await waitFor(() => expect(writes().map((c) => c.body)).toEqual([{ tmdb: "" }]))
   })
 })

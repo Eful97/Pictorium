@@ -213,7 +213,6 @@ export function UserKeysSection() {
       const v = typeof data?.value === "string" ? data.value : ""
       if (v) {
         setValues((prev) => ({ ...prev, [kind]: v }))
-        setShow((prev) => ({ ...prev, [kind]: true }))
       }
       return v
     } catch {
@@ -462,7 +461,7 @@ export function UserKeysSection() {
             copied={copiedKind === kind}
             onEye={() => {
               if (values[kind] || !saved) toggleShow(kind)
-              else void ensureValue(kind)
+              else void ensureValue(kind).then((v) => { if (v) setShow((prev) => ({ ...prev, [kind]: true })) })
             }}
             onCopy={() => void (async () => {
               const v = values[kind] || (await ensureValue(kind))

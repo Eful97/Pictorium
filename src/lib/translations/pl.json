@@ -1191,6 +1191,7 @@
   "ui.instanceKeysDecryptError": "Niektórych zapisanych kluczy nie da się odszyfrować aktualnym kluczem szyfrowania. Wpisz je ponownie.",
   "ui.instanceKeysPlaceholder": "Wklej klucz",
   "ui.instanceKeysRevealError": "Nie udało się pokazać zapisanego klucza. Spróbuj ponownie lub wpisz go od nowa.",
+  "ui.keyRemoveConfirm": "Usunąć klucz {provider}?",
   "ui.userKeysTitle": "Twoje klucze API",
   "ui.userKeysDesc": "Klucze po stronie serwera dla Twojej przestrzeni (szyfrowane w spoczynku). Napędzają katalogi, plakaty i edytor — bez wklejania kluczy do Stremio. Oceny IMDb i TMDB działają bez kluczy; klucz MDBList jest opcjonalny (Rotten Tomatoes, Letterboxd, Metacritic, Trakt). Klucz OMDb (opcjonalny) uzupełnia brakujące oceny IMDb, Rotten Tomatoes i Metacritic.",
   "ui.userKeysTokenLabel": "Klucz osobisty",

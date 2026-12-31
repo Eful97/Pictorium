@@ -344,7 +344,6 @@ export function ApiKeysSection({ multiUser, onSavedCount }: {
         return ""
       }
       setValues((prev) => ({ ...prev, [kind]: value }))
-      setShow((prev) => ({ ...prev, [kind]: true }))
       return value
     } catch {
       toast.error(t("ui.userKeysConnError"))
@@ -452,7 +451,7 @@ export function ApiKeysSection({ multiUser, onSavedCount }: {
               copied={copiedKind === kind}
               onEye={() => {
                 if (values[kind] || !saved) setShow((prev) => ({ ...prev, [kind]: !prev[kind] }))
-                else void ensureValue(kind)
+                else void ensureValue(kind).then((v) => { if (v) setShow((prev) => ({ ...prev, [kind]: true })) })
               }}
               onCopy={() => void copyKey(kind)}
               onToggle={() => void toggleKey(kind)}
