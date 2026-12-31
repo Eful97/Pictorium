@@ -68,7 +68,7 @@ export const SETTINGS_SEARCH_INDEX: ReadonlyArray<{ key: string; page: SettingsP
   { key: "ui.uiAccentDynamic", page: "appearance" },
   { key: "ui.userSpaceTitle", page: "space" },
   { key: "ui.userKeysTitle", page: "space" },
-  { key: "ui.configureKeys", page: "keys" },
+  { key: "ui.configureKeys", page: "space" },
   { key: "ui.exportJson", page: "backup" },
   { key: "ui.importJson", page: "backup" },
   { key: "ui.settingsTabSecurity", page: "security" },

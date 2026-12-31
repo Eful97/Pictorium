@@ -73,7 +73,7 @@ describe("UserKeysSection", () => {
 
     // Attendi il caricamento dello stato chiavi
     await waitFor(() => {
-      expect(screen.getAllByRole("button", { name: /^ui\.orderingEdit / })).toHaveLength(3)
+      expect(screen.getAllByRole("button", { name: /^ui\.remove / })).toHaveLength(3)
     })
     expect(document.querySelectorAll("input")).toHaveLength(0)
   })
@@ -102,7 +102,7 @@ describe("UserKeysSection", () => {
     renderWithCtx(<UserKeysSection />)
 
     await waitFor(() => {
-      expect(screen.getAllByRole("button", { name: /^ui\.orderingEdit / })).toHaveLength(1)
+      expect(screen.getAllByRole("button", { name: /^ui\.remove / })).toHaveLength(1)
     })
 
     // Trova il pulsante mostra per TMDB
@@ -115,38 +115,6 @@ describe("UserKeysSection", () => {
 
     const revealedInput = screen.getByDisplayValue("real-secret-tmdb")
     expect(revealedInput).toHaveAttribute("type", "text")
-  })
-
-  it("modificando una chiave salvata il campo parte vuoto e si abilita Salva", async () => {
-    global.fetch = (async (url: unknown) => {
-      const u = String(url)
-      if (u.includes(`/api/users/${UUID}/keys`)) {
-        return {
-          ok: true,
-          status: 200,
-          json: async () => ({ tmdb: true, mdblist: false, tvdb: false }),
-        }
-      }
-      return { ok: false, status: 404, json: async () => ({}) }
-    }) as unknown as typeof fetch
-
-    renderWithCtx(<UserKeysSection />)
-
-    await waitFor(() => {
-      expect(screen.getAllByRole("button", { name: /^ui\.orderingEdit / })).toHaveLength(1)
-    })
-
-    fireEvent.click(screen.getByRole("button", { name: "ui.orderingEdit TMDB" }))
-    const tmdbInput = screen.getByLabelText("TMDB")
-    expect(tmdbInput).toHaveValue("")
-    const saveBtn = screen.getByRole("button", { name: "ui.save" })
-    expect(saveBtn).toBeDisabled()
-
-    // L'utente digita una nuova chiave (o incolla)
-    fireEvent.change(tmdbInput, { target: { value: "my-brand-new-key-12345" } })
-
-    expect(screen.getByDisplayValue("my-brand-new-key-12345")).toBeInTheDocument()
-    expect(saveBtn).not.toBeDisabled()
   })
 
   it("click su copia di una chiave mascherata svela la chiave reale e la copia negli appunti", async () => {
@@ -180,7 +148,7 @@ describe("UserKeysSection", () => {
     renderWithCtx(<UserKeysSection />)
 
     await waitFor(() => {
-      expect(screen.getAllByRole("button", { name: /^ui\.orderingEdit / })).toHaveLength(1)
+      expect(screen.getAllByRole("button", { name: /^ui\.remove / })).toHaveLength(1)
     })
 
     const copyBtns = screen.getAllByRole("button", { name: "ui.settingsCopy TMDB" })
@@ -254,7 +222,7 @@ describe("UserKeysSection", () => {
     renderWithCtx(<UserKeysSection />)
 
     await waitFor(() => {
-      expect(screen.getAllByRole("button", { name: /^ui\.orderingEdit / })).toHaveLength(1)
+      expect(screen.getAllByRole("button", { name: /^ui\.remove / })).toHaveLength(1)
     })
 
     fireEvent.click(screen.getAllByRole("button", { name: "ui.verifyKey TMDB" })[0])
@@ -289,7 +257,7 @@ describe("UserKeysSection", () => {
     renderWithCtx(<UserKeysSection />)
 
     await waitFor(() => {
-      expect(screen.getAllByRole("button", { name: /^ui\.orderingEdit / })).toHaveLength(1)
+      expect(screen.getAllByRole("button", { name: /^ui\.remove / })).toHaveLength(1)
     })
 
     // Il pulsante mostra PowerOff con titolo Disattiva
@@ -308,7 +276,7 @@ describe("UserKeysSection", () => {
     await waitFor(() => {
       expect(screen.getByText("ui.userKeysDisabled")).toBeInTheDocument()
     })
-    expect(screen.getAllByRole("button", { name: /^ui\.orderingEdit / })).toHaveLength(1)
+    expect(screen.getAllByRole("button", { name: /^ui\.remove / })).toHaveLength(1)
   })
 
   it("click su riattiva fa PUT flag, refill valore e chiave dispositivo", async () => {

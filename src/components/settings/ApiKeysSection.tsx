@@ -2,16 +2,19 @@
 
 import { useCallback, useEffect, useId, useRef, useState } from "react"
 import { toast } from "sonner"
-import { Eye, EyeOff, Loader2, Trash2 } from "lucide-react"
+import { Loader2 } from "lucide-react"
 import { useT } from "@/lib/contexts/TranslationContext"
 import { usePSelector } from "@/lib/context"
 import { adminAuthHeaders } from "@/lib/admin-token"
+import { copyText } from "@/lib/clipboard"
 import { KeyLine } from "@/components/settings/KeyLine"
-import { Group, IconButton, LINK_BUTTON, Notice } from "@/components/settings/SettingsRows"
+import { Group, LINK_BUTTON, Notice } from "@/components/settings/SettingsRows"
 import {
   DEVICE_KEY_KINDS,
+  clearDeviceKey,
   isPersonalDeviceKey,
   readPersonalDeviceKey,
+  writePersonalDeviceKey,
   type DeviceKeyKind,
 } from "@/lib/device-keys"
 
@@ -25,6 +28,7 @@ interface InstanceStatus {
   simkl: boolean
   fanart: boolean
   omdb: boolean
+  disabled: Record<InstanceKeyKind, boolean>
   storage: "kv" | "file"
   writable: boolean
   decryptable: boolean
@@ -50,7 +54,11 @@ function emptyValues(): Record<InstanceKeyKind, string> {
 function statusFrom(data: unknown): InstanceStatus | null {
   if (!data || typeof data !== "object") return null
   const d = data as Record<string, unknown>
+  const off = (d.disabled && typeof d.disabled === "object" ? d.disabled : {}) as Record<string, unknown>
+  const disabled = emptyBooleans()
+  for (const kind of DEVICE_KEY_KINDS) disabled[kind] = off[kind] === true
   return {
+    disabled,
     tmdb: d.tmdb === true,
     mdblist: d.mdblist === true,
     tvdb: d.tvdb === true,
@@ -95,16 +103,20 @@ export function ApiKeysSection({ multiUser, onSavedCount }: {
   const [show, setShow] = useState<Record<InstanceKeyKind, boolean>>(emptyBooleans)
   const [browserKeys, setBrowserKeys] = useState<Record<InstanceKeyKind, boolean>>(emptyBooleans)
   const [busy, setBusy] = useState(false)
-  const [clearingKind, setClearingKind] = useState<InstanceKeyKind | null>(null)
+  const [removingKind, setRemovingKind] = useState<InstanceKeyKind | null>(null)
+  const [togglingKind, setTogglingKind] = useState<InstanceKeyKind | null>(null)
   const [verifyingKind, setVerifyingKind] = useState<InstanceKeyKind | null>(null)
   const [revealingKind, setRevealingKind] = useState<InstanceKeyKind | null>(null)
   const [verifiedKind, setVerifiedKind] = useState<InstanceKeyKind | null>(null)
+  const [copiedKind, setCopiedKind] = useState<InstanceKeyKind | null>(null)
+  const copiedTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const [unauthorized, setUnauthorized] = useState(false)
   const [saveBlocked, setSaveBlocked] = useState(false)
   const verifiedTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
 
   useEffect(() => () => {
     if (verifiedTimerRef.current) clearTimeout(verifiedTimerRef.current)
+    if (copiedTimerRef.current) clearTimeout(copiedTimerRef.current)
   }, [])
 
   const readBrowserProvenance = useCallback(() => {
@@ -143,7 +155,7 @@ export function ApiKeysSection({ multiUser, onSavedCount }: {
     if (next) setStatus(next)
   }, [])
 
-  const sendPatch = useCallback(async (body: Partial<Record<InstanceKeyKind, string>>): Promise<Response | null> => {
+  const sendPatch = useCallback(async (body: Partial<Record<InstanceKeyKind, string | { disabled: boolean }>>): Promise<Response | null> => {
     try {
       return await fetch("/api/instance-keys", {
         method: "PUT",
@@ -199,10 +211,10 @@ export function ApiKeysSection({ multiUser, onSavedCount }: {
     setBusy(false)
   }
 
-  const clearKey = async (kind: InstanceKeyKind) => {
+  const removeKey = async (kind: InstanceKeyKind) => {
     if (busy) return
     setBusy(true)
-    setClearingKind(kind)
+    setRemovingKind(kind)
     setUnauthorized(false)
     setSaveBlocked(false)
     const res = await sendPatch({ [kind]: "" })
@@ -216,21 +228,61 @@ export function ApiKeysSection({ multiUser, onSavedCount }: {
         toast.error(t("ui.userKeysSaveError"))
       } else {
         applyStatus(await res.json().catch(() => null))
+        clearDeviceKey(window.localStorage, kind)
+        setEditing(null)
         setValues((prev) => ({ ...prev, [kind]: "" }))
         setDirty((prev) => ({ ...prev, [kind]: false }))
+        setShow((prev) => ({ ...prev, [kind]: false }))
+        readBrowserProvenance()
         toast.success(t("ui.userKeysSaved"))
         void refreshInstanceKeyPresence()
       }
     }
-    setClearingKind(null)
+    setRemovingKind(null)
+    setBusy(false)
+  }
+
+  /** Soft-disable: the key stays on the server but is not used; same button brings it back. */
+  const toggleKey = async (kind: InstanceKeyKind) => {
+    if (busy || !status) return
+    const off = !status.disabled[kind]
+    setBusy(true)
+    setTogglingKind(kind)
+    setUnauthorized(false)
+    setSaveBlocked(false)
+    const res = await sendPatch({ [kind]: { disabled: off } })
+    if (res) {
+      if (res.status === 401) {
+        setUnauthorized(true)
+        toast.error(t("ui.userKeysAuthError"))
+      } else if (res.status === 503) {
+        setSaveBlocked(true)
+      } else if (!res.ok) {
+        toast.error(t("ui.userKeysSaveError"))
+      } else {
+        applyStatus(await res.json().catch(() => null))
+        if (off) {
+          // Otherwise the editor would keep using the device copy.
+          clearDeviceKey(window.localStorage, kind)
+          setValues((prev) => ({ ...prev, [kind]: "" }))
+          setDirty((prev) => ({ ...prev, [kind]: false }))
+          setShow((prev) => ({ ...prev, [kind]: false }))
+        } else {
+          const value = await ensureValue(kind)
+          if (value) writePersonalDeviceKey(window.localStorage, kind, value)
+        }
+        toast.success(t(off ? "ui.keyDeactivated" : "ui.keyReactivated", { provider: KIND_LABELS[kind] }))
+        readBrowserProvenance()
+        void refreshInstanceKeyPresence()
+      }
+    }
+    setTogglingKind(null)
     setBusy(false)
   }
 
   const testKey = async (kind: InstanceKeyKind) => {
     if (verifyingKind) return
-    // The server never returns stored values: only a freshly typed key can be
-    // probed here (read-only tester shared with the space keys section).
-    const key = values[kind].trim()
+    const key = values[kind].trim() || (await ensureValue(kind))
     if (!key) return
     setVerifyingKind(kind)
     try {
@@ -259,14 +311,14 @@ export function ApiKeysSection({ multiUser, onSavedCount }: {
   }
 
   /**
-   * Explicit reveal of ONE stored key (never automatic). The value arrives in
-   * a JSON body only, fills the input once and marks it dirty so the regular
-   * Save/Clear flow applies; the Save keeps clearing it from the DOM. 401 is
+   * Explicit reveal of ONE stored key (never automatic: eye, copy, verify or
+   * reactivate). The value arrives in a JSON body only and fills the input. 401 is
    * the same admin/PIN hint as the save path, a 404 means nothing is stored
    * (race with another tab/instance) and is reported as a reveal error.
    */
-  const revealKey = async (kind: InstanceKeyKind) => {
-    if (revealingKind) return
+  const ensureValue = async (kind: InstanceKeyKind): Promise<string> => {
+    if (values[kind]) return values[kind]
+    if (revealingKind || !status?.[kind]) return ""
     setRevealingKind(kind)
     setUnauthorized(false)
     try {
@@ -279,26 +331,35 @@ export function ApiKeysSection({ multiUser, onSavedCount }: {
       if (res.status === 401) {
         setUnauthorized(true)
         toast.error(t("ui.userKeysAuthError"))
-        return
+        return ""
       }
       if (!res.ok) {
         toast.error(t("ui.instanceKeysRevealError"))
-        return
+        return ""
       }
       const data = await res.json().catch(() => null)
       const value = typeof data?.value === "string" ? data.value : ""
       if (!value) {
         toast.error(t("ui.instanceKeysRevealError"))
-        return
+        return ""
       }
       setValues((prev) => ({ ...prev, [kind]: value }))
-      setDirty((prev) => ({ ...prev, [kind]: true }))
       setShow((prev) => ({ ...prev, [kind]: true }))
+      return value
     } catch {
       toast.error(t("ui.userKeysConnError"))
+      return ""
     } finally {
       setRevealingKind(null)
     }
+  }
+
+  const copyKey = async (kind: InstanceKeyKind) => {
+    const value = await ensureValue(kind)
+    if (!value || !(await copyText(value))) return
+    setCopiedKind(kind)
+    if (copiedTimerRef.current) clearTimeout(copiedTimerRef.current)
+    copiedTimerRef.current = setTimeout(() => setCopiedKind(null), 2000)
   }
 
   const importFromBrowser = () => {
@@ -360,20 +421,22 @@ export function ApiKeysSection({ multiUser, onSavedCount }: {
       {status?.writable && saveBlocked && <Notice role="alert" data-testid="instance-keys-save-error">{t("ui.instanceKeysNotWritableHint")}</Notice>}
       {status && !status.decryptable && <Notice data-testid="instance-keys-decrypt-error">{t("ui.instanceKeysDecryptError")}</Notice>}
       {unauthorized && <Notice role="alert" data-testid="instance-keys-unauthorized">{t("ui.instanceKeysAuthHint")}</Notice>}
-      <Group note={<>{t("ui.settingsKeysHint")}{storageLabel && <span data-testid="instance-keys-storage" className="block">{storageLabel}</span>}</>}>
+      <Group boxed note={<>{t("ui.settingsKeysHint")}{storageLabel && <span data-testid="instance-keys-storage" className="block">{storageLabel}</span>}</>}>
         {DEVICE_KEY_KINDS.map((kind) => {
+          const label = KIND_LABELS[kind]
           const saved = status?.[kind] === true
-          const masked = saved && !values[kind].trim() && !dirty[kind]
-          const open = editing === kind || dirty[kind]
-          const rowBusy = busy || verifyingKind === kind || revealingKind === kind
+          const off = saved && status?.disabled[kind] === true
+          const open = editing === kind || dirty[kind] || (show[kind] && !!values[kind])
+          // A stored value the server cannot return: nothing to show, copy or test.
+          const sealed = !values[kind] && (status?.writable !== true || !status.decryptable || unauthorized || revealingKind !== null)
           return (
             <KeyLine
               key={kind}
               kind={kind}
-              label={KIND_LABELS[kind]}
+              label={label}
               inputId={`${idBase}-${kind}-key`}
               saved={saved}
-              state={!saved && browserKeys[kind] ? t("ui.instanceKeysSourceBrowser") : undefined}
+              state={off ? t("ui.userKeysDisabled") : !saved && browserKeys[kind] ? t("ui.instanceKeysSourceBrowser") : undefined}
               open={open}
               onOpen={() => setEditing(kind)}
               onCancel={() => {
@@ -382,34 +445,18 @@ export function ApiKeysSection({ multiUser, onSavedCount }: {
                 setDirty((prev) => ({ ...prev, [kind]: false }))
                 setShow((prev) => ({ ...prev, [kind]: false }))
               }}
-              actions={
-                <>
-                  {(saved || open) && (
-                    <IconButton
-                      label={`${t(masked ? "ui.instanceKeysReveal" : show[kind] ? "ui.hideKey" : "ui.showKey")} ${KIND_LABELS[kind]}`}
-                      busy={revealingKind === kind}
-                      // Never offer a value the server cannot return.
-                      disabled={rowBusy || (masked && (status?.writable !== true || !status.decryptable || unauthorized || revealingKind !== null))}
-                      onClick={() => {
-                        if (masked) void revealKey(kind)
-                        else setShow((prev) => ({ ...prev, [kind]: !prev[kind] }))
-                      }}
-                    >
-                      {show[kind] && !masked ? <EyeOff /> : <Eye />}
-                    </IconButton>
-                  )}
-                  {saved && (
-                    <IconButton
-                      label={`${t("ui.remove")} ${KIND_LABELS[kind]}`}
-                      busy={clearingKind === kind}
-                      disabled={rowBusy}
-                      onClick={() => void clearKey(kind)}
-                    >
-                      <Trash2 />
-                    </IconButton>
-                  )}
-                </>
-              }
+              off={off}
+              busy={removingKind === kind ? "remove" : togglingKind === kind ? "toggle" : verifyingKind === kind ? "verify" : revealingKind === kind ? "reveal" : null}
+              locked={busy}
+              sealed={sealed}
+              copied={copiedKind === kind}
+              onEye={() => {
+                if (values[kind] || !saved) setShow((prev) => ({ ...prev, [kind]: !prev[kind] }))
+                else void ensureValue(kind)
+              }}
+              onCopy={() => void copyKey(kind)}
+              onToggle={() => void toggleKey(kind)}
+              onRemove={() => void removeKey(kind)}
               value={values[kind]}
               shown={show[kind]}
               placeholder={t("ui.instanceKeysPlaceholder")}
@@ -419,7 +466,6 @@ export function ApiKeysSection({ multiUser, onSavedCount }: {
                 setDirty((prev) => ({ ...prev, [kind]: v.trim().length > 0 }))
               }}
               onVerify={() => void testKey(kind)}
-              verifying={verifyingKind === kind}
               verified={verifiedKind === kind}
               save={saveRow === kind
                 ? { busy, disabled: busy || savableKinds.length === 0, onSave: () => void save(), testId: "instance-keys-save" }

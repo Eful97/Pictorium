@@ -26,7 +26,7 @@ for (const [width, height] of [[1440, 900], [1024, 768], [820, 1180], [390, 844]
         await expect(dialog.getByTestId("settings-save")).toBeInViewport({ ratio: 1 })
       }
     }
-    for (const id of ["language", "catalogs", "appearance", "keys", "backup", "status"]) {
+    for (const id of ["language", "catalogs", "appearance", "space", "backup", "status"]) {
       await gotoPage(dialog, id)
       await expectNoOverflow(page, dialog)
       await expect(dialog.getByTestId("settings-save")).toBeInViewport({ ratio: 1 })

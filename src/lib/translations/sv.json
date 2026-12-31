@@ -1190,7 +1190,6 @@
   "ui.instanceKeysSourceBrowser": "Den här webbläsaren",
   "ui.instanceKeysDecryptError": "Vissa sparade nycklar kan inte dekrypteras med den aktuella krypteringsnyckeln. Ange dem igen.",
   "ui.instanceKeysPlaceholder": "Klistra in nyckeln",
-  "ui.instanceKeysReveal": "Visa sparad nyckel",
   "ui.instanceKeysRevealError": "Det gick inte att visa den sparade nyckeln. Försök igen eller ange den på nytt.",
   "ui.userKeysTitle": "Dina API-nycklar",
   "ui.userKeysDesc": "Serverside-nycklar för ditt utrymme (krypterade i vila). De driver kataloger, posters och redigeraren — klistra inga nycklar i Stremio. IMDb- och TMDB-betyg fungerar utan nycklar; MDBList-nyckeln är valfri (Rotten Tomatoes, Letterboxd, Metacritic, Trakt). En OMDb-nyckel (valfri) fyller i betyg som saknas från IMDb, Rotten Tomatoes och Metacritic.",

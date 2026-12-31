@@ -509,10 +509,10 @@ export async function GET(req: NextRequest) {
   // d'istanza degrada a `null` (mai throw): un outage non rompe /api/defaults.
   const instancePresence = await getInstanceKeyStatus().catch(() => null)
   const hasInstanceKeys = {
-    tmdbKey: !!(envWithFallback("TMDB_KEY") || process.env.TMDB_API_KEY) || instancePresence?.tmdb === true,
-    mdblistKey: !!(envWithFallback("MDBLIST_KEY") || process.env.MDBLIST_API_KEY) || instancePresence?.mdblist === true,
-    tvdbKey: !!(envWithFallback("TVDB_API_KEY") || process.env.TVDB_API_KEY) || instancePresence?.tvdb === true,
-    omdbKey: !!(envWithFallback("OMDB_KEY") || process.env.OMDB_API_KEY) || instancePresence?.omdb === true,
+    tmdbKey: !!(envWithFallback("TMDB_KEY") || process.env.TMDB_API_KEY) || (instancePresence?.tmdb === true && !instancePresence.disabled?.tmdb),
+    mdblistKey: !!(envWithFallback("MDBLIST_KEY") || process.env.MDBLIST_API_KEY) || (instancePresence?.mdblist === true && !instancePresence.disabled?.mdblist),
+    tvdbKey: !!(envWithFallback("TVDB_API_KEY") || process.env.TVDB_API_KEY) || (instancePresence?.tvdb === true && !instancePresence.disabled?.tvdb),
+    omdbKey: !!(envWithFallback("OMDB_KEY") || process.env.OMDB_API_KEY) || (instancePresence?.omdb === true && !instancePresence.disabled?.omdb),
   }
   // Le chiavi d'istanza non devono mai trapelare: il ramo fail-closed
   // requireAdminToken (solo ADMIN_TOKEN o sessione PIN valida) le espone,

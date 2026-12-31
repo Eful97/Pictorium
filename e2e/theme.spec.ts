@@ -119,7 +119,7 @@ for (const width of [390, 1280]) {
     await expect(logo).toHaveAttribute("src", "/pictorium-light.svg")
     await expect.poll(() => logo.evaluate((el: HTMLImageElement) => el.complete && el.naturalWidth > 0)).toBe(true)
     const dialog = await openSettings(page)
-    for (const tab of ["genre", "title", "layout", "appearance", "keys", "security"]) {
+    for (const tab of ["genre", "title", "layout", "appearance", "space"]) {
       await gotoPage(dialog, tab)
       const controls = dialog.getByTestId("settings-body")
       const whiteLabels = await controls.evaluate((root) => Array.from(root.querySelectorAll<HTMLElement>("*"))

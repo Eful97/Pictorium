@@ -81,7 +81,7 @@ function renderSection(multiUser: boolean | null = false) {
 const stored = (label: string) => screen.queryByRole("button", { name: `ui.remove ${label}` }) !== null
 
 function openTmdb() {
-  fireEvent.click(screen.getByRole("button", { name: /^ui\.(orderingEdit|customPosterAdd) TMDB$/ }))
+  fireEvent.click(screen.getByRole("button", { name: /^ui\.(showKey|customPosterAdd) TMDB$/ }))
   return screen.getByLabelText<HTMLInputElement>("TMDB")
 }
 
@@ -110,8 +110,8 @@ describe("ApiKeysSection", () => {
     expect(stored("TVDB")).toBe(true)
     expect(stored("MDBLIST")).toBe(false)
     expect(screen.getByTestId("instance-keys-storage")).toHaveTextContent("ui.instanceKeysStorageFile")
-    // The server never sends a value: the field opens empty.
-    expect(openTmdb().value).toBe("")
+    // The server never sends a value: no field until asked.
+    expect(screen.queryByLabelText("TMDB")).toBeNull()
   })
 
   it("shows an honest masked state after reload (Server + saved) with no value in the DOM, then reveals on demand", async () => {
@@ -132,42 +132,20 @@ describe("ApiKeysSection", () => {
     expect(screen.queryByLabelText("TMDB")).toBeNull()
     expect(document.body.innerHTML).not.toContain(SECRET)
 
-    const revealBtn = screen.getByRole("button", { name: "ui.instanceKeysReveal TMDB" })
+    const revealBtn = screen.getByRole("button", { name: "ui.showKey TMDB" })
     expect(revealBtn).not.toBeDisabled()
     fireEvent.click(revealBtn)
 
     const input = await screen.findByLabelText<HTMLInputElement>("TMDB")
     expect(input.value).toBe(SECRET)
     expect(input.type).toBe("text")
-    // Filled once and marked dirty: the ordinary Save flow is available.
-    expect(screen.getByTestId("instance-keys-save")).not.toBeDisabled()
+    // Looking at a key is not an edit: nothing to save.
+    expect(screen.queryByTestId("instance-keys-save")).toBeNull()
     const reveal = calls.find((c) => c.url === "/api/instance-keys/reveal")
     expect(reveal?.method).toBe("POST")
     expect(reveal?.body).toEqual({ kind: "tmdb" })
     // The value never travels in a URL.
     expect(calls.every((c) => !c.url.includes(SECRET))).toBe(true)
-  })
-
-  it("re-saving a revealed key uses the normal Save flow and clears it from the DOM again", async () => {
-    const SECRET = "revealed-then-resaved-4455"
-    const calls = installFetch({
-      get: { ...BASE, tmdb: true },
-      reveal: () => ({ ok: true, status: 200, body: { kind: "tmdb", value: SECRET } }),
-      put: () => ({ ok: true, status: 200, body: { ok: true, ...BASE, tmdb: true } }),
-    })
-    renderSection()
-    await waitFor(() => {
-      expect(stored("TMDB")).toBe(true)
-    })
-
-    fireEvent.click(screen.getByRole("button", { name: "ui.instanceKeysReveal TMDB" }))
-    expect(await screen.findByLabelText("TMDB")).toHaveValue(SECRET)
-
-    fireEvent.click(screen.getByTestId("instance-keys-save"))
-    await waitFor(() => expect(screen.queryByLabelText("TMDB")).toBeNull())
-    expect(document.body.innerHTML).not.toContain(SECRET)
-    const put = calls.find((c) => c.method === "PUT")
-    expect(put?.body).toEqual({ tmdb: SECRET })
   })
 
   it("401 on reveal shows the admin/PIN hint, keeps the field empty and disables further reveals", async () => {
@@ -180,12 +158,12 @@ describe("ApiKeysSection", () => {
       expect(stored("TMDB")).toBe(true)
     })
 
-    fireEvent.click(screen.getByRole("button", { name: "ui.instanceKeysReveal TMDB" }))
+    fireEvent.click(screen.getByRole("button", { name: "ui.showKey TMDB" }))
 
     expect(await screen.findByTestId("instance-keys-unauthorized")).toHaveTextContent("ui.instanceKeysAuthHint")
     expect(screen.queryByLabelText("TMDB")).toBeNull()
     expect(toast.error).toHaveBeenCalled()
-    expect(screen.getByRole("button", { name: "ui.instanceKeysReveal TMDB" })).toBeDisabled()
+    expect(screen.getByRole("button", { name: "ui.showKey TMDB" })).toBeDisabled()
   })
 
   it("404 on reveal reports an honest error and never invents a value", async () => {
@@ -198,7 +176,7 @@ describe("ApiKeysSection", () => {
       expect(stored("TMDB")).toBe(true)
     })
 
-    fireEvent.click(screen.getByRole("button", { name: "ui.instanceKeysReveal TMDB" }))
+    fireEvent.click(screen.getByRole("button", { name: "ui.showKey TMDB" }))
     await waitFor(() => expect(toast.error).toHaveBeenCalled())
     expect(screen.queryByLabelText("TMDB")).toBeNull()
     expect(screen.queryByTestId("instance-keys-save")).toBeNull()
@@ -211,7 +189,7 @@ describe("ApiKeysSection", () => {
     await waitFor(() => {
       expect(screen.getByTestId("instance-keys-decrypt-error")).toHaveTextContent("ui.instanceKeysDecryptError")
     })
-    expect(screen.getByRole("button", { name: "ui.instanceKeysReveal TMDB" })).toBeDisabled()
+    expect(screen.getByRole("button", { name: "ui.showKey TMDB" })).toBeDisabled()
     first.unmount()
 
     installFetch({ get: { ...BASE, tmdb: true, writable: false } })
@@ -220,7 +198,7 @@ describe("ApiKeysSection", () => {
       expect(stored("TMDB")).toBe(true)
     })
     // Read-only store: no reveal promise.
-    expect(screen.getByRole("button", { name: "ui.instanceKeysReveal TMDB" })).toBeDisabled()
+    expect(screen.getByRole("button", { name: "ui.showKey TMDB" })).toBeDisabled()
   })
 
   it("renders a local provider brand logo for every key kind (no external asset)", async () => {

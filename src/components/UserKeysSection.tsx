@@ -2,7 +2,6 @@
 
 import { useCallback, useEffect, useId, useRef, useState } from "react"
 import { toast } from "sonner"
-import { Check, Copy, Eye, EyeOff, Power, PowerOff, ShieldCheck } from "lucide-react"
 import { useT } from "@/lib/contexts/TranslationContext"
 import { copyText } from "@/lib/clipboard"
 import {
@@ -15,7 +14,7 @@ import {
 } from "@/lib/user-token"
 import type { UserKeyKind } from "@/lib/user-keys"
 import { KeyLine } from "@/components/settings/KeyLine"
-import { Group, IconButton, Notice } from "@/components/settings/SettingsRows"
+import { Group, Notice } from "@/components/settings/SettingsRows"
 import { DEVICE_KEY_NAMES, clearDeviceKey, writePersonalDeviceKey } from "@/lib/device-keys"
 
 const KINDS: readonly UserKeyKind[] = ["tmdb", "mdblist", "tvdb", "simkl", "fanart", "omdb"]
@@ -79,6 +78,7 @@ export function UserKeysSection() {
   const [revealingKind, setRevealingKind] = useState<UserKeyKind | null>(null)
   const [verifyingKind, setVerifyingKind] = useState<UserKeyKind | null>(null)
   const [verifiedKind, setVerifiedKind] = useState<UserKeyKind | null>(null)
+  const [removingKind, setRemovingKind] = useState<UserKeyKind | null>(null)
   const [deactivatingKind, setDeactivatingKind] = useState<UserKeyKind | null>(null)
   const copiedTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const verifiedTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
@@ -322,6 +322,40 @@ export function UserKeysSection() {
     }
   }, [uuid, deactivatingKind, disabledKeys, status, values, ensureValue, t])
 
+  const removeKey = async (kind: UserKeyKind) => {
+    if (!uuid || removingKind) return
+    setRemovingKind(kind)
+    try {
+      const res = await fetchWithUserAuthRetry(uuid, `/api/users/${uuid}/keys`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ [kind]: "" }),
+      })
+      if (res.status === 401) {
+        setUnauthorized(true)
+        toast.error(t("ui.userKeysAuthError"))
+        return
+      }
+      if (!res.ok) {
+        toast.error(t("ui.userKeysSaveError"))
+        return
+      }
+      writePersonalDeviceKey(window.localStorage, kind, "")
+      setStatus((prev) => (prev ? { ...prev, [kind]: false } : prev))
+      setDisabledKeys((prev) => (prev ? { ...prev, [kind]: false } : prev))
+      setEditing(null)
+      setValues((prev) => ({ ...prev, [kind]: "" }))
+      setDirty((prev) => ({ ...prev, [kind]: false }))
+      setShow((prev) => ({ ...prev, [kind]: false }))
+      window.dispatchEvent(new CustomEvent(USER_UNLOCK_EVENT, { detail: { uuid } }))
+      toast.success(t("ui.userKeysSaved"))
+    } catch {
+      toast.error(t("ui.userKeysConnError"))
+    } finally {
+      setRemovingKind(null)
+    }
+  }
+
   if (!uuid || !isUserUnlocked(uuid)) return null
 
   const save = async () => {
@@ -397,16 +431,14 @@ export function UserKeysSection() {
 
   const saveRow = KINDS.filter((kind) => dirty[kind]).at(-1) ?? editing
   return (
-    <Group title={t("ui.userKeysTitle")} note={t("ui.userKeysDesc")}>
+    <Group boxed title={t("ui.userKeysTitle")} note={t("ui.userKeysDesc")}>
       {(unauthorized || !hasCredential) && <Notice>{t("ui.userKeysTokenHint")}</Notice>}
       {KINDS.map((kind) => {
         const label = KIND_LABELS[kind]
         const saved = !!status?.[kind]
         const broken = saved && healthy !== null && !healthy[kind]
         const off = saved && !broken && !!disabledKeys?.[kind]
-        const has = saved || !!values[kind]
         const open = editing === kind || dirty[kind] || (show[kind] && !!values[kind])
-        const rowBusy = verifyingKind === kind || deactivatingKind === kind || revealingKind === kind
         return (
           <KeyLine
             key={kind}
@@ -424,50 +456,20 @@ export function UserKeysSection() {
               setValues((prev) => ({ ...prev, [kind]: "" }))
               setDirty((prev) => ({ ...prev, [kind]: false }))
             }}
-            hasVerify={has}
-            actions={has && (
-              <>
-                <IconButton
-                  label={`${t(show[kind] ? "ui.hideKey" : "ui.showKey")} ${label}`}
-                  busy={revealingKind === kind}
-                  disabled={revealingKind === kind}
-                  onClick={() => {
-                    if (values[kind] || !saved) toggleShow(kind)
-                    else void ensureValue(kind)
-                  }}
-                >
-                  {show[kind] ? <EyeOff /> : <Eye />}
-                </IconButton>
-                <IconButton
-                  label={`${t("ui.settingsCopy")} ${label}`}
-                  disabled={revealingKind === kind}
-                  onClick={() => {
-                    void (async () => {
-                      const v = values[kind] || (await ensureValue(kind))
-                      if (v) void copyValue(kind, v)
-                    })()
-                  }}
-                >
-                  {copiedKind === kind ? <Check className="tick-draw" /> : <Copy />}
-                </IconButton>
-                <IconButton
-                  label={`${t("ui.verifyKey")} ${label}`}
-                  busy={verifyingKind === kind}
-                  disabled={rowBusy}
-                  onClick={() => void verifyKey(kind)}
-                >
-                  {verifiedKind === kind ? <Check /> : <ShieldCheck />}
-                </IconButton>
-                <IconButton
-                  label={`${t(off ? "ui.activateKey" : "ui.deactivateKey")} ${label}`}
-                  busy={deactivatingKind === kind}
-                  disabled={rowBusy || !hasCredential}
-                  onClick={() => void toggleKeyEnabled(kind)}
-                >
-                  {off ? <Power /> : <PowerOff />}
-                </IconButton>
-              </>
-            )}
+            off={off}
+            busy={removingKind === kind ? "remove" : deactivatingKind === kind ? "toggle" : verifyingKind === kind ? "verify" : revealingKind === kind ? "reveal" : null}
+            locked={!hasCredential}
+            copied={copiedKind === kind}
+            onEye={() => {
+              if (values[kind] || !saved) toggleShow(kind)
+              else void ensureValue(kind)
+            }}
+            onCopy={() => void (async () => {
+              const v = values[kind] || (await ensureValue(kind))
+              if (v) void copyValue(kind, v)
+            })()}
+            onToggle={() => void toggleKeyEnabled(kind)}
+            onRemove={() => void removeKey(kind)}
             value={values[kind]}
             shown={show[kind]}
             // An emptied field deletes the saved key on Save: say so while it is empty.
@@ -478,13 +480,7 @@ export function UserKeysSection() {
               setDirty((prev) => ({ ...prev, [kind]: true }))
             }}
             onVerify={() => void verifyKey(kind)}
-            verifying={verifyingKind === kind}
             verified={verifiedKind === kind}
-            onErase={saved && !(dirty[kind] && !values[kind]) ? () => {
-              setEditing(kind)
-              setValues((prev) => ({ ...prev, [kind]: "" }))
-              setDirty((prev) => ({ ...prev, [kind]: true }))
-            } : undefined}
             save={saveRow === kind ? { busy, disabled: !hasDirty || busy || !hasCredential, onSave: () => void save().then(() => setEditing(null)) } : undefined}
           />
         )

@@ -1190,7 +1190,6 @@
   "ui.instanceKeysSourceBrowser": "Ce navigateur",
   "ui.instanceKeysDecryptError": "Certaines clés enregistrées ne peuvent pas être déchiffrées avec la clé de chiffrement actuelle. Saisissez-les à nouveau.",
   "ui.instanceKeysPlaceholder": "Collez la clé",
-  "ui.instanceKeysReveal": "Afficher la clé enregistrée",
   "ui.instanceKeysRevealError": "Impossible d'afficher la clé enregistrée. Réessayez ou saisissez-la à nouveau.",
   "ui.userKeysTitle": "Vos clés API",
   "ui.userKeysDesc": "Server-side keys for your space (encrypted at rest). They power catalogs, posters and the editor — no pasting keys into Stremio. An OMDb key (optional) fills in missing IMDb, Rotten Tomatoes and Metacritic ratings.",

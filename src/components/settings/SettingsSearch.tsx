@@ -17,11 +17,9 @@ const MAX_RESULTS = 8
  */
 export function SettingsSearch({
   onPick,
-  isPageAvailable,
 }: {
   /** `label` = testo visibile del controllo, per portarlo in vista. */
   onPick: (page: SettingsPage, label: string) => void
-  isPageAvailable?: (page: SettingsPage) => boolean
 }) {
   const { t } = useT()
   const listId = useId()
@@ -33,7 +31,6 @@ export function SettingsSearch({
   const results = useMemo(() => {
     if (!q) return []
     const matches = SETTINGS_SEARCH_INDEX
-      .filter((e) => !isPageAvailable || isPageAvailable(e.page))
       .map((e) => ({ ...e, label: t(e.key) }))
       .filter((e) => e.label.toLowerCase().includes(q))
     // Prefix matches first (typing "pos" should surface "Posizione" before a
@@ -45,7 +42,7 @@ export function SettingsSearch({
     })
     scored.sort((a, b) => a.rank - b.rank || a.index - b.index)
     return scored.slice(0, MAX_RESULTS)
-  }, [q, t, isPageAvailable])
+  }, [q, t])
 
   const pick = ({ page, label }: { page: SettingsPage; label: string }) => {
     setQuery("")

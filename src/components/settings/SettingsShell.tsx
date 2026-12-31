@@ -48,8 +48,7 @@ interface Props {
   onBackToList: () => void
   shape: EditTargetShape
   onShape: (shape: EditTargetShape) => void
-  showSpace: boolean
-  showKeys?: boolean
+  showSecurity: boolean
   /** Current values of the general pages the shell cannot read by itself. */
   summary: Partial<Record<GeneralPage, string>>
   /** Switch of the whole part, next to its title. */
@@ -68,7 +67,7 @@ interface Props {
 
 /** Window of the settings: tabs, dark stage, list of the parts, open page. Only layout: no saving. */
 export function SettingsShell({
-  panelRef, covered, page, listOpen, onPage, onSection, onBackToList, shape, onShape, showSpace, showKeys = true, summary, titleAction, saving,
+  panelRef, covered, page, listOpen, onPage, onSection, onBackToList, shape, onShape, showSecurity, summary, titleAction, saving,
   onClose, onReset, search, stage, banner, footer, dialog, children,
 }: Props) {
   const { t } = useT()
@@ -91,7 +90,7 @@ export function SettingsShell({
   }
   const general = isGeneralPage(page)
   const posterPages = shape === "thumbnail" ? THUMBNAIL_PAGES : POSTER_PAGES
-  const pages = general ? GENERAL_PAGES.filter((p) => (p.id !== "space" || showSpace) && (p.id !== "keys" || showKeys)) : posterPages
+  const pages = general ? GENERAL_PAGES.filter((p) => p.id !== "security" || showSecurity) : posterPages
   // Phone: the search of the settings is a button on the poster side, open until the page changes.
   const [searchedFrom, setSearchedFrom] = useState<SettingsPage | null>(null)
   const searching = searchedFrom === page

@@ -183,7 +183,7 @@ export function LabelsPage({ shape, onPreviewFamilyChange, onOpenLayout, painted
             <LabelStyleGallery value={style} onChange={setExtraBadgeStyle} font={font} sample={t("badge.newMovie")} />
           )}
           {styled && isLandscape && (
-            <div className="mt-3 max-w-[660px]">
+            <div className="mt-3">
               <Row label={t("ui.settingsSameStyleAs")}>
                 <Choices
                   label={t("ui.settingsSameStyleAs")}

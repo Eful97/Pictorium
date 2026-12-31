@@ -70,6 +70,8 @@ export interface InstanceKeysStatus {
   simkl: boolean
   fanart: boolean
   omdb: boolean
+  /** Saved but switched off by the admin. */
+  disabled: Partial<Record<UserKeyKind, true>>
   storage: "kv" | "file"
   /** The store can accept writes (KV configured, or the file dir is writable). */
   writable: boolean
@@ -84,6 +86,8 @@ interface InstanceKeysRecord {
   keys: Partial<Record<UserKeyKind, EncBundle>>
   /** Per-kind provenance of the key that encrypted the bundle. */
   keySources?: Partial<Record<UserKeyKind, KeySource>>
+  /** Soft-disable: the bundle stays stored but is never used to resolve. */
+  disabled?: Partial<Record<UserKeyKind, true>>
   /** Monotonic write counter (diagnostics; never contains secrets). */
   revision: number
   updatedAt: string
@@ -264,6 +268,7 @@ interface CachedState {
   keys: InstanceKeys
   presence: Record<UserKeyKind, boolean>
   decryptable: boolean
+  disabled: Partial<Record<UserKeyKind, true>>
   loadedAt: number
   revision: number
 }
@@ -282,6 +287,7 @@ async function loadState(fresh: boolean): Promise<CachedState> {
       keys,
       presence: presenceOf(record),
       decryptable,
+      disabled: { ...(record?.disabled ?? {}) },
       loadedAt: Date.now(),
       revision: record?.revision ?? 0,
     }
@@ -301,7 +307,9 @@ async function loadState(fresh: boolean): Promise<CachedState> {
 export async function getInstanceKeys(): Promise<InstanceKeys> {
   try {
     const state = await loadState(false)
-    return { ...state.keys }
+    const keys = { ...state.keys }
+    for (const kind of USER_KEY_KINDS) if (state.disabled[kind]) delete keys[kind]
+    return keys
   } catch (error) {
     log.warn("Instance keys unavailable — resolving without them", { error: errMessage(error) })
     return {}
@@ -330,6 +338,7 @@ export async function getInstanceKeyStatus(): Promise<InstanceKeysStatus> {
   const state = await loadState(true)
   return {
     ...state.presence,
+    disabled: state.disabled,
     storage: getStorageMode(),
     writable: await probeWritable(),
     decryptable: state.decryptable,
@@ -373,8 +382,16 @@ let writeChain: Promise<unknown> = Promise.resolve()
 async function applyPatch(input: Partial<Record<UserKeyKind, unknown>>): Promise<void> {
   const writes: Partial<Record<UserKeyKind, string>> = {}
   const deletes: UserKeyKind[] = []
+  const toggles: [UserKeyKind, boolean][] = []
   for (const kind of USER_KEY_KINDS) {
     if (!(kind in input)) continue
+    const raw = input[kind]
+    if (raw && typeof raw === "object") {
+      const flag = (raw as { disabled?: unknown }).disabled
+      if (typeof flag !== "boolean") throw new InvalidUserKeyError(kind)
+      toggles.push([kind, flag])
+      continue
+    }
     const normalized = normalizeKeyInput(kind, input[kind])
     if (normalized === null) deletes.push(kind)
     else writes[kind] = normalized
@@ -391,6 +408,12 @@ async function applyPatch(input: Partial<Record<UserKeyKind, unknown>>): Promise
   for (const kind of deletes) {
     delete next.keys[kind]
     delete keySources[kind]
+  }
+  const disabled = { ...(current.disabled ?? {}) }
+  for (const kind of deletes) delete disabled[kind]
+  for (const [kind, off] of toggles) {
+    if (off && next.keys[kind]) disabled[kind] = true
+    else delete disabled[kind]
   }
   if (Object.keys(writes).length > 0) {
     const profile = profileEncryptionKey()
@@ -414,6 +437,7 @@ async function applyPatch(input: Partial<Record<UserKeyKind, unknown>>): Promise
     }
   }
   if (Object.keys(keySources).length > 0) next.keySources = keySources
+  if (Object.keys(disabled).length > 0) next.disabled = disabled
   try {
     await persistRecord(next)
   } catch (error) {
@@ -430,7 +454,7 @@ async function applyPatch(input: Partial<Record<UserKeyKind, unknown>>): Promise
 
 /**
  * Merge patch: a string sets (trimmed, 1..256 chars, no whitespace), `""`/
- * `null` clears, an absent kind is unchanged. Throws `InvalidUserKeyError`
+ * `null` clears, `{disabled}` switches a saved key off or on, an absent kind is unchanged. Throws `InvalidUserKeyError`
  * for bad input and `InstanceKeysUnavailableError` when the encrypted store
  * cannot be persisted (fail-closed: never plaintext).
  */

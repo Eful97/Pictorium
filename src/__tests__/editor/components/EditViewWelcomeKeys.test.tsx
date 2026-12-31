@@ -44,6 +44,6 @@ describe("EditView welcome CTA", () => {
     expect(setSettingsOpen).toHaveBeenCalledWith(true)
     // Data hosts the instance API keys section; `spazio` is hidden with
     // single-user off and would be a dead-end.
-    expect(consumeSettingsPage()).toBe("keys")
+    expect(consumeSettingsPage()).toBe("space")
   })
 })

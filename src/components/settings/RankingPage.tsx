@@ -83,7 +83,7 @@ export function RankingPage({ shape, onPreviewFamilyChange, onOpenLayout, painte
         <>
           <RankLookGallery value={look} onChange={setLook} font={font} side={side} />
           {top.appearance !== "badge" && (
-            <div className="mt-3 max-w-[660px]">
+            <div className="mt-3">
               <Row label={t("ui.settingsSide")}>
                 <Choices
                   label={t("ui.settingsSide")}

@@ -110,15 +110,13 @@ function ServicesGroup({ showDetails }: { showDetails: boolean }) {
 }
 
 /** Scheda Dati & Cache (backup, chiavi API, diagnostica). Estratta da SettingsPanel con il suo stato locale. */
-export function DataPanel({ active, exportData, importData, setSettingsOpen, requestAction, afterBackup, part }: {
+export function DataPanel({ active, exportData, importData, setSettingsOpen, requestAction, part }: {
   active: boolean
   /** Open page, when it is one of these. */
-  part?: "backup" | "keys" | "status"
+  part?: "backup" | "status"
   exportData: (opts?: BackupExportOptions) => void
   importData: (opts?: BackupImportOptions) => void
   setSettingsOpen: (v: boolean) => void
-  /** Slot rendered between the Backup card and Diagnostics (API keys section). */
-  afterBackup?: ReactNode
   /**
    * Guarded close+action (settings): export/import/repeat-setup
    * run through the session dirty-guard and execute only on confirmed
@@ -311,7 +309,6 @@ export function DataPanel({ active, exportData, importData, setSettingsOpen, req
           </Group>
         </div>
       </div>
-      <div hidden={part !== "keys"}>{afterBackup}</div>
       <div hidden={part !== "status"}>
         <ServicesGroup showDetails={adminUnlocked} />
         <Group title={t("ui.cacheDiagnostics")}>

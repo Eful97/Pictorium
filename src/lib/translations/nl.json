@@ -1190,7 +1190,6 @@
   "ui.instanceKeysSourceBrowser": "Deze browser",
   "ui.instanceKeysDecryptError": "Sommige opgeslagen sleutels kunnen niet worden ontsleuteld met de huidige encryptiesleutel. Voer ze opnieuw in.",
   "ui.instanceKeysPlaceholder": "Plak de sleutel",
-  "ui.instanceKeysReveal": "Opgeslagen sleutel tonen",
   "ui.instanceKeysRevealError": "Opgeslagen sleutel kon niet worden getoond. Probeer het opnieuw of voer hem opnieuw in.",
   "ui.userKeysTitle": "Je API-sleutels",
   "ui.userKeysDesc": "Serverside sleutels voor je ruimte (versleuteld opgeslagen). Ze voeden catalogi, posters en de editor — geen sleutels plakken in Stremio. IMDb- en TMDB-beoordelingen werken zonder sleutels; de MDBList-sleutel is optioneel (Rotten Tomatoes, Letterboxd, Metacritic, Trakt). Een OMDb-sleutel (optioneel) vult ontbrekende beoordelingen van IMDb, Rotten Tomatoes en Metacritic aan.",

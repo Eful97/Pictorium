@@ -1190,7 +1190,6 @@
   "ui.instanceKeysSourceBrowser": "このブラウザ",
   "ui.instanceKeysDecryptError": "保存済みのキーの一部は、現在の暗号化キーでは復号できません。再入力してください。",
   "ui.instanceKeysPlaceholder": "キーを貼り付け",
-  "ui.instanceKeysReveal": "保存済みのキーを表示",
   "ui.instanceKeysRevealError": "保存済みのキーを表示できませんでした。再試行するか、再入力してください。",
   "ui.userKeysTitle": "あなたのAPIキー",
   "ui.userKeysDesc": "Server-side keys for your space (encrypted at rest). They power catalogs, posters and the editor — no pasting keys into Stremio. An OMDb key (optional) fills in missing IMDb, Rotten Tomatoes and Metacritic ratings.",

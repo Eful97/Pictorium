@@ -20,17 +20,19 @@ export const LINK_BUTTON = `${LINK} text-accent-orange`
 export const DANGER_LINK = `${LINK} text-danger`
 
 /** Titled group of rows; the first one on a page usually has no title. */
-export function Group({ title, action, note, children, ...rest }: {
+export function Group({ title, action, note, boxed, children, ...rest }: {
   title?: string
   action?: ReactNode
   note?: ReactNode
+  /** Rows inside a bordered card. */
+  boxed?: boolean
   children?: ReactNode
   hidden?: boolean
   "data-testid"?: string
 }) {
   const id = useId()
   return (
-    <section aria-labelledby={title ? id : undefined} className="mt-7 max-w-[660px] first:mt-0" {...rest}>
+    <section aria-labelledby={title ? id : undefined} className="mt-7 first:mt-0" {...rest}>
       {(title || action) && (
         <div className="flex min-h-10 items-center justify-between gap-4">
           {title && <h4 id={id} className="text-[15px] font-semibold text-foreground">{title}</h4>}
@@ -38,7 +40,7 @@ export function Group({ title, action, note, children, ...rest }: {
         </div>
       )}
       {note && <p className="pb-2 text-[13px] leading-relaxed text-muted">{note}</p>}
-      <div className="divide-y divide-border">{children}</div>
+      <div className={`divide-y divide-border${boxed ? " rounded-xl border border-border px-3.5" : ""}`}>{children}</div>
     </section>
   )
 }
@@ -156,7 +158,7 @@ export function SecretField({ className = "", ...rest }: InputHTMLAttributes<HTM
 /** Something the user should read before going on. */
 export function Notice({ children, ...rest }: { children: ReactNode; role?: "alert" | "note" | "status"; "data-testid"?: string }) {
   return (
-    <p className="mb-3 max-w-[660px] rounded-xl bg-surface2 px-4 py-3 text-[13px] leading-relaxed text-foreground" {...rest}>
+    <p className="mb-3 rounded-xl bg-surface2 px-4 py-3 text-[13px] leading-relaxed text-foreground" {...rest}>
       {children}
     </p>
   )
