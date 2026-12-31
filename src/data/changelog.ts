@@ -31,9 +31,10 @@ export interface ChangelogRelease {
 export const CHANGELOG: ChangelogRelease[] = [
   {
     version: "2.1.1",
-    date: "2026-12-29",
+    date: "2026-12-31",
     title: "Release 2.1.1",
     items: [
+      { type: "fix", text: "The two buttons on the personal space entrance page stay side by side in every language" },
       { type: "fix", text: "Films still in theaters keep their badge when only the DVD or Blu-ray can be pre-ordered" },
       { type: "feature", text: "Notch badges have a new phone-style shape that reaches the poster edges, for genre, ranking, extra and separate ratings. The cream one is now plain white" },
       { type: "feature", text: "Separate ratings in the notch keep the same size from one to five sources and no longer show vote counts" },

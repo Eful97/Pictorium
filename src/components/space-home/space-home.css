@@ -144,6 +144,12 @@
 .space-home-status-dot.ok { background: var(--sh-ok); }
 .space-home-status-dot.down { background: var(--sh-err); }
 
+/* Ingresso su desktop: i due comandi restano affiancati in ogni lingua, il testo lungo va a capo dentro. */
+@media (min-width: 821px) {
+  .space-home.is-home .space-home-act { flex-wrap: nowrap; }
+  .space-home.is-home .space-home-act .space-home-b { height: auto; min-height: 56px; padding: 8px 20px; white-space: normal; text-align: center; line-height: 1.3; }
+}
+
 /* La home ferma la parete sotto i 920px: nell'ingresso scorre anche lì. */
 @media (prefers-reduced-motion: no-preference) {
   .space-home.is-home .home-stage-wall .poster-wall-col { animation-name: poster-wall-up; animation-duration: 70s; animation-timing-function: linear; animation-iteration-count: infinite; }
