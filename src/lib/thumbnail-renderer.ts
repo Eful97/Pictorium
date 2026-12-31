@@ -1,5 +1,6 @@
 import { createHash } from "node:crypto"
 import sharp from "sharp"
+import { THUMBNAIL_BASE_WIDTH } from "./image-quality"
 import { renderGenreBadge, renderSVG } from "@/lib/svg-badge"
 import { renderMultiRatings } from "@/lib/multi-rating-renderer"
 import { loadSeparateRatingLogo, renderSeparateRatingsBottom, renderSeparateRatingsNotch, renderSeparateRatingsSideNotch } from "@/lib/separate-rating-renderer"
@@ -1145,6 +1146,41 @@ async function scaleThumbnailBadge<T extends ThumbnailBadge>(badge: T, scalePct:
 }
 
 /**
+ * Transparent padding (px per side, `[x, y]`) that some badge bitmaps keep
+ * FIXED whatever the canvas width (shadow tail, minimum ring inset). Measured
+ * on the 320 reference; styles not listed already scale with the canvas.
+ */
+const THUMBNAIL_FIXED_BADGE_PAD: Readonly<Record<string, readonly [number, number]>> = {
+  pill: [14, 14],
+  colored: [14, 14],
+  tinta: [14, 7],
+  sfumato: [14, 7],
+  shadow: [9, 3],
+  rings: [10, 10],
+  "ring-number": [10, 10],
+  "ring-label": [7, 7],
+  "ring-capsule": [11.5, 10],
+  branded: [2, 1],
+  /** Text pill of a title-level custom rating (`renderMultiRatings`). */
+  custom: [18, 15],
+}
+
+/**
+ * Makes the fixed padding behave as if it scaled with the canvas, so every
+ * width places the visible badge exactly like the 320 preview: the layout body
+ * grows (shrinks below 320) by what the padding failed to scale.
+ */
+function withScaledBadgePad<T extends ThumbnailBadge>(badge: T, padKey: string, width: number): T {
+  const pad = THUMBNAIL_FIXED_BADGE_PAD[padKey]
+  if (!pad || width === THUMBNAIL_BASE_WIDTH) return badge
+  const extra = width / THUMBNAIL_BASE_WIDTH - 1
+  const dx = Math.round(pad[0] * extra)
+  const dy = Math.round(pad[1] * extra)
+  const body = badgeBody(badge)
+  return { ...badge, bleed: { x: body.x - dx, y: body.y - dy, w: body.w + 2 * dx, h: body.h + 2 * dy } }
+}
+
+/**
  * Providers that own a brand logo asset usable on the horizontal rating pill.
  *
  * The pill itself is NOT drawn here: `renderSeparateRatingsBottom` (the same
@@ -1821,8 +1857,9 @@ export async function renderEpisodeThumbnail(input: RenderEpisodeThumbnailInput)
     "inter",
     notchEdge,
   )
-  const fitVote = async (b: { png: Buffer; w: number; h: number }) =>
-    fitBadgeToCanvas(await scaleThumbnailBadge(b, badgeScale), maxW, perMaxH)
+  let votePadKey: string = voteBadgeStyle
+  const fitVote = async (b: ThumbnailBadge) =>
+    fitBadgeToCanvas(await scaleThumbnailBadge(withScaledBadgePad(b, votePadKey, width), badgeScale), maxW, perMaxH)
   // `vetro` = the same glass as poster ranking/extra: real frosted still under
   // the plate + light/dark polarity measured under the plate itself.
   const voteIsGlass = badgeStyle === "vetro"
@@ -1907,6 +1944,10 @@ export async function renderEpisodeThumbnail(input: RenderEpisodeThumbnailInput)
         ? scoreVote
         : brandedVote ?? nakedVote ?? (brandNotchVote ? await brandNotchVote(false, "bottom") : null) ?? await renderNeutralVote(false, voteIsNotch ? "bottom" : undefined)
     if (voteSourceBadge) {
+      if (voteSourceBadge === brandedVote) votePadKey = "branded"
+      else if (voteSourceBadge === ringsVote) votePadKey = badgeStyle
+      // These scale fully: without this they would inherit the neutral pill padding.
+      else if (voteSourceBadge === nakedVote || voteSourceBadge === scoreVote || voteSourceBadge === circleVote) votePadKey = ""
       const fitted = await fitVote(voteSourceBadge)
       if (voteIsNotch) notchBadge = fitted
       else voteBadge = fitted
@@ -1926,13 +1967,13 @@ export async function renderEpisodeThumbnail(input: RenderEpisodeThumbnailInput)
       130,
       maxW,
     )
-    if (branded) customBadge = await fitBadgeToCanvas(await scaleThumbnailBadge(branded, badgeScale), maxW, perMaxH)
+    if (branded) customBadge = await fitBadgeToCanvas(await scaleThumbnailBadge(withScaledBadgePad(branded, useRings ? badgeStyle : "branded", width), badgeScale), maxW, perMaxH)
   }
   if (wantsCustom && !customBadge && !ringsMergedCustom) {
     // Fallback (unknown brand, non-positive value, or missing logo asset):
     // the shared text pill. The thumbnail still caps it to one item.
     const custom = await renderMultiRatings([input.customRatings[0]], maxW, false, "inter")
-    if (custom) customBadge = await fitBadgeToCanvas(await scaleThumbnailBadge(custom, badgeScale), maxW, perMaxH)
+    if (custom) customBadge = await fitBadgeToCanvas(await scaleThumbnailBadge(withScaledBadgePad(custom, "custom", width), badgeScale), maxW, perMaxH)
   }
 
   let notchRect: { left: number; top: number; w: number; h: number } | null = null
@@ -2015,15 +2056,16 @@ export async function renderEpisodeThumbnail(input: RenderEpisodeThumbnailInput)
     ? clampThumbnailFrameBox(frameToPx(stackFrame, width, height), width, height, 0, 0)
     : null
   let stackScalePct = 100
-  let stackGap = THUMBNAIL_BADGE_GAP
+  const baseGap = Math.round((THUMBNAIL_BADGE_GAP * width) / THUMBNAIL_BASE_WIDTH)
+  let stackGap = baseGap
   if (stackFrameBox && (voteBadge || customBadge)) {
     const raw = [voteBadge, customBadge].filter((b): b is ThumbnailBadge => b !== null).map((b) => badgeBody(b))
-    const rawH = raw.reduce((sum, body) => sum + body.h, 0) + THUMBNAIL_BADGE_GAP * Math.max(0, raw.length - 1)
+    const rawH = raw.reduce((sum, body) => sum + body.h, 0) + baseGap * Math.max(0, raw.length - 1)
     const rawW = raw.reduce((max, body) => Math.max(max, body.w), 0)
     const k = containScale(rawW, rawH, stackFrameBox.w, stackFrameBox.h, STACK_FRAME_MAX_UPSCALE)
     stackScalePct = k * 100
     if (k !== 1) {
-      stackGap = Math.max(1, Math.round(THUMBNAIL_BADGE_GAP * k))
+      stackGap = Math.max(1, Math.round(baseGap * k))
       if (voteBadge) voteBadge = await scaleThumbnailBadge(voteBadge, k * 100)
       if (customBadge) customBadge = await scaleThumbnailBadge(customBadge, k * 100)
     }

@@ -860,6 +860,30 @@ describe("thumbnail vote-pill style", () => {
 })
 
 describe("GET /api/thumbnail/tv/[id]/season/[season]/episode/[episode]", () => {
+  it("scales stored offsets to the requested width when ox/oy are absent", async () => {
+    spaceDefaults.value = { thumbnailOffsetX: -10, thumbnailOffsetY: 15 }
+    mockUpstream()
+    const query = `?still=${encodeURIComponent(STILL)}&w=640&badges=vote&source=tmdb`
+    const render = async (extra: string) =>
+      Buffer.from(await (await GET(thumbRequest(query + extra), thumbParams())).arrayBuffer())
+
+    const stored = await render("")
+    expect(stored.equals(await render("&ox=-20&oy=30"))).toBe(true)
+    expect(stored.equals(await render("&ox=-10&oy=15"))).toBe(false)
+  })
+
+  it.each(["pill", "score", "rings"])("places the %s badge alike at 320 and 640", async (bstyle) => {
+    mockUpstream()
+    const box = async (w: number) => {
+      const res = await GET(thumbRequest(`?still=${encodeURIComponent(STILL)}&w=${w}&badges=vote&source=tmdb&bstyle=${bstyle}&debug=1&netgeo=1`), thumbParams())
+      const json = (await res.json()) as { badges: { families: { genre: Record<"left" | "top" | "w" | "h", number> } } }
+      return json.badges.families.genre
+    }
+    const small = await box(320)
+    const large = await box(640)
+    for (const key of ["left", "top", "w", "h"] as const) expect(Math.abs(large[key] - small[key] * 2)).toBeLessThanOrEqual(4)
+  })
+
   it("renders a 320x180 PNG with both rating pills", async () => {
     custom.enabled = true
     custom.ratings = [{ id: "trakt", name: "Trakt", value: 8.1, format: "decimal" }]

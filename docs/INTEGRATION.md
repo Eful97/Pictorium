@@ -105,7 +105,7 @@ AIOMetadata **Episode Thumbnail URL Pattern** (paste as-is; AIO already
 URL-encodes `{thumbnail}`, do not encode it again):
 
 ```text
-https://<host>/api/thumbnail/tv/{tmdb_id}/season/{season}/episode/{episode}?still={thumbnail}&w=320&badges=both&blur={blur}
+https://<host>/api/thumbnail/tv/{tmdb_id}/season/{season}/episode/{episode}?still={thumbnail}&w=640&badges=both&blur={blur}
 ```
 
 `{blur}` expands to `true`/`false` from AIO's **Blur Thumbnails** switch. An
