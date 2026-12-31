@@ -1805,19 +1805,17 @@ select:focus-visible {
    Home editor — premium refinement
    ═══════════════════════════════════════════════ */
 
-/* Desktop: the ticket hangs over the copy column only, which keeps room for it, out or minimised. */
+/* Desktop: the ticket hangs over the copy column only. The room for it is always
+   kept (no ticket, out or minimised), so the search bar sits at the same height. */
 .tkh-anchor { position: relative; z-index: 20; height: 0; }
 .home-hero-copy { align-self: start; padding-top: 2.5rem; }
 @media (min-width: 921px) {
-  .app-shell:has(.tkh-anchor .tkh) .home-hero-copy { padding-top: 11.5rem; }
+  .app-shell .home-hero-copy { padding-top: 11.5rem; }
 }
 @media (min-width: 768px) and (max-width: 920px) {
-  .app-shell:has(.tkh-anchor .tkh) .home-hero { padding-top: 10rem; }
+  .app-shell .home-hero { padding-top: 10rem; }
 }
 @media (max-width: 920px) { .home-hero-copy { padding-top: 0; } }
-@media (prefers-reduced-motion: no-preference) {
-  .home-hero-copy, .home-hero { transition: padding-top 0.4s ease; }
-}
 
 /* ElfHosted ticket: comes out of a slot; the body rolls back in when minimised. */
 .tkh { cursor: pointer; position: relative; width: 286px; transform: rotate(-1.6deg); transform-origin: top center; filter: drop-shadow(0 14px 20px rgb(0 0 0 / 0.45)); margin-bottom: 8px; }
