@@ -1254,6 +1254,7 @@
   "ui.dateFormatHint": "「近日公開」バッジでの日付の表示形式です。",
   "ui.imageQuality": "画質",
   "ui.imageQualityLow": "低",
+  "ui.imageQualityReduced": "やや低",
   "ui.imageQualityMedium": "中",
   "ui.imageQualityHigh": "高",
   "ui.imageQualityPortrait": "縦向き",

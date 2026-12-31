@@ -58,9 +58,9 @@ import type { ThumbnailBadgeAnchor, ThumbnailBadgeStyle, ThumbnailFillerStatus, 
 import { getServerDefaultsForUser } from "@/lib/server-defaults"
 import { getCatalogEpoch } from "@/lib/catalog-epoch"
 import { baseLangCode, createT } from "@/lib/i18n-server"
-import { canonicalPosterLang, effectiveImageQuality, isPublicPosterInstance } from "@/lib/poster-params-hardening"
+import { canonicalPosterLang, effectiveThumbnailQuality, isPublicPosterInstance } from "@/lib/poster-params-hardening"
 import { resolveImageFormat } from "@/lib/poster-runtime-cache"
-import { THUMBNAIL_BASE_WIDTH, THUMBNAIL_ENCODE_QUALITY, type ImageQuality } from "@/lib/image-quality"
+import { THUMBNAIL_BASE_WIDTH, THUMBNAIL_ENCODE_QUALITY, type ThumbnailQuality } from "@/lib/image-quality"
 import { fetchSeriesGraphShow, SERIESGRAPH_RENDER_TTL_MS } from "@/lib/seriesgraph-ratings"
 import sharp from "sharp"
 
@@ -193,7 +193,7 @@ function storedThumbnailFillerStyle(raw: unknown): ThumbnailFillerStyle {
  * per diagnostica/confronti pixel). Qualità dalle Preferenze (senza
  * multi-user), altrimenti medium.
  */
-async function encodeThumbnail(png: Buffer, format: ThumbnailImageFormat, quality: ImageQuality): Promise<Buffer> {
+async function encodeThumbnail(png: Buffer, format: ThumbnailImageFormat, quality: ThumbnailQuality): Promise<Buffer> {
   if (format === "png") return png
   const q = THUMBNAIL_ENCODE_QUALITY[quality]
   const pipeline = sharp(png)
@@ -685,8 +685,8 @@ export async function GET(req: NextRequest, { params }: { params: Promise<RouteP
   const outputFormat: ThumbnailImageFormat = fmtParam?.toLowerCase() === "png"
     ? "png"
     : resolveImageFormat(req.headers.get("accept"), fmtParam) === "jpeg" ? "jpeg" : "webp"
-  // `iq=` = scelta staged dell'anteprima impostazioni (3 valori, stesso gate).
-  const imageQuality = effectiveImageQuality(sp.get("iq") ?? spaceDefaults.imageQualityThumbnail)
+  // `iq=` = scelta staged dell'anteprima impostazioni (4 valori, stesso gate).
+  const imageQuality = effectiveThumbnailQuality(sp.get("iq") ?? spaceDefaults.imageQualityThumbnail)
   // Formato + qualità in coda all'identità: stessa miniatura, byte diversi.
   // `both` draws IMDb first (TMDB joins it as a second vote below); the other
   // styles only ever see this primary provider.

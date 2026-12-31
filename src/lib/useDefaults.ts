@@ -21,9 +21,10 @@ import { isNetworkLogoPosition, isNetworkLogoStyle, isPosterLayout, isPosterFres
 import type { LandscapeServerDefaults } from "./server-defaults"
 import { parseDateFormat, type DateFormat } from "./release-badge"
 import { TITLE_LANG_AUTO, parseTitleLang } from "./title-language"
-import { DEFAULT_IMAGE_QUALITY, isImageQuality, type ImageQuality } from "./image-quality"
+import { DEFAULT_IMAGE_QUALITY, isImageQuality, isThumbnailQuality, type ImageQuality, type ThumbnailQuality } from "./image-quality"
 
 const pickImageQuality = (v: unknown): ImageQuality => (isImageQuality(v) ? v : DEFAULT_IMAGE_QUALITY)
+const pickThumbnailQuality = (v: unknown): ThumbnailQuality => (isThumbnailQuality(v) ? v : DEFAULT_IMAGE_QUALITY)
 import { normalizeRegion } from "./regions"
 import { DEFAULT_AGE_COUNTRY, normalizeCertificationCountry } from "./certification"
 import { shouldSkipServerSync } from "./guest-guard"
@@ -307,7 +308,7 @@ export interface DefaultsState extends DefaultLandFrameState, DefaultVariantFram
   /** Qualità immagini per forma (solo istanze private con l'opzione abilitata). */
   defaultImageQualityPortrait: ImageQuality
   defaultImageQualityLandscape: ImageQuality
-  defaultImageQualityThumbnail: ImageQuality
+  defaultImageQualityThumbnail: ThumbnailQuality
   /** Portrait: genere/voto nello slot alto libero (default false). */
   defaultGenreTopWhenFree: boolean
   defaultBadgeOverflow: BadgeOverflow
@@ -974,8 +975,8 @@ interface StoredDefaults extends StoredLandFrameFields, StoredVariantFrameFields
   imageQualityPortrait?: ImageQuality
   defaultImageQualityLandscape?: ImageQuality
   imageQualityLandscape?: ImageQuality
-  defaultImageQualityThumbnail?: ImageQuality
-  imageQualityThumbnail?: ImageQuality
+  defaultImageQualityThumbnail?: ThumbnailQuality
+  imageQualityThumbnail?: ThumbnailQuality
   defaultGenreTopWhenFree?: boolean
   defaultBadgeOverflow?: string | null
   badgeOverflow?: string | null
@@ -1457,7 +1458,7 @@ function buildFromStored(d: StoredDefaults | null): DefaultsState {
     defaultDateFormat: parseDateFormat(d.defaultDateFormat ?? d.dateFormat) ?? "locale",
     defaultImageQualityPortrait: pickImageQuality(d.defaultImageQualityPortrait ?? d.imageQualityPortrait),
     defaultImageQualityLandscape: pickImageQuality(d.defaultImageQualityLandscape ?? d.imageQualityLandscape),
-    defaultImageQualityThumbnail: pickImageQuality(d.defaultImageQualityThumbnail ?? d.imageQualityThumbnail),
+    defaultImageQualityThumbnail: pickThumbnailQuality(d.defaultImageQualityThumbnail ?? d.imageQualityThumbnail),
     defaultGenreTopWhenFree: (d.defaultGenreTopWhenFree ?? d.genreTopWhenFree) === true,
     defaultBadgeOverflow: pickBadgeOverflow(d.defaultBadgeOverflow ?? d.badgeOverflow),
     defaultRegion: normalizeRegion(d.defaultRegion ?? d.region),

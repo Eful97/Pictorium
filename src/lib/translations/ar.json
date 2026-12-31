@@ -1254,6 +1254,7 @@
   "ui.dateFormatHint": "طريقة عرض التاريخ في شارة القادم.",
   "ui.imageQuality": "جودة الصورة",
   "ui.imageQualityLow": "منخفضة",
+  "ui.imageQualityReduced": "مخفّضة",
   "ui.imageQualityMedium": "متوسطة",
   "ui.imageQualityHigh": "عالية",
   "ui.imageQualityPortrait": "عمودي",

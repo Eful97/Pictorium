@@ -1283,6 +1283,7 @@
   "ui.dateFormatHint": "Cách hiện ngày trong huy hiệu Sắp ra mắt.",
   "ui.imageQuality": "Chất lượng hình ảnh",
   "ui.imageQualityLow": "Thấp",
+  "ui.imageQualityReduced": "Giảm",
   "ui.imageQualityMedium": "Trung bình",
   "ui.imageQualityHigh": "Cao",
   "ui.imageQualityPortrait": "Dọc",

@@ -1254,6 +1254,7 @@
   "ui.dateFormatHint": "Jak se datum zobrazí v odznaku Připravované.",
   "ui.imageQuality": "Kvalita obrázku",
   "ui.imageQualityLow": "Nízká",
+  "ui.imageQualityReduced": "Snížená",
   "ui.imageQualityMedium": "Střední",
   "ui.imageQualityHigh": "Vysoká",
   "ui.imageQualityPortrait": "Na výšku",

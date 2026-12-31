@@ -265,7 +265,7 @@ const defaultsSchema = z.object({
   // senza multi-user.
   imageQualityPortrait: z.enum(["low", "medium", "high"]).optional(),
   imageQualityLandscape: z.enum(["low", "medium", "high"]).optional(),
-  imageQualityThumbnail: z.enum(["low", "medium", "high"]).optional(),
+  imageQualityThumbnail: z.enum(["low", "reduced", "medium", "high"]).optional(),
   genreTopWhenFree: z.boolean().optional(),
   badgeOverflow: z.enum(BADGE_OVERFLOW_MODES).optional(),
   /**

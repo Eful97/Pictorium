@@ -35,6 +35,7 @@ export const CHANGELOG: ChangelogRelease[] = [
     title: "Release 2.1.1",
     items: [
       { type: "fix", text: "The home poster wall reaches both edges of very wide screens" },
+      { type: "feature", text: "Episode thumbnails have a new Reduced quality, 480px wide, and shared instances now serve them at 480px instead of 320px" },
       { type: "feature", text: "Search results have a top bar that stays in place with the filters, and the first title is shown large with its backdrop and plot" },
       { type: "feature", text: "Choose a poster layout for each catalog from its menu in Catalogs. Saved titles keep their own layout" },
       { type: "feature", text: "New Albo poster layout in comic-book style" },

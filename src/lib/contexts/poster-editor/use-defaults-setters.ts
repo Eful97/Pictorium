@@ -8,7 +8,7 @@ import { getSeparateBadgeDefaultScale } from "@/lib/badge-styles"
 import { materializeExtraTuning } from "@/lib/extra-materialize"
 import { canonicalizeBadgeItemTransforms } from "@/lib/badge-item-transforms"
 import { canonicalFallbackGeometry } from "@/lib/fallback-geometry"
-import type { ImageQuality } from "@/lib/image-quality"
+import type { ImageQuality, ThumbnailQuality } from "@/lib/image-quality"
 import type { EditorDefaults } from "./editor-defaults"
 
 /**
@@ -223,7 +223,7 @@ export function useEditorDefaultsSetters(defaults: EditorDefaults) {
   const setDefaultImageQualityLandscape = useCallback(
     (v: ImageQuality) => update({ defaultImageQualityLandscape: v }), [update])
   const setDefaultImageQualityThumbnail = useCallback(
-    (v: ImageQuality) => update({ defaultImageQualityThumbnail: v }), [update])
+    (v: ThumbnailQuality) => update({ defaultImageQualityThumbnail: v }), [update])
   const setDefaultGenreTopWhenFree = useCallback(
     (v: boolean) => update({ defaultGenreTopWhenFree: v }), [update])
 
