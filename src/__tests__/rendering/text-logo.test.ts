@@ -159,10 +159,12 @@ describe("full CJK title wordmark font", () => {
     for (let i = 3; i < data.length; i += info.channels) if (data[i] > 200) visible++
     expect(visible).toBeGreaterThan(1000)
     expect(visible).toBeLessThan(info.width * info.height * 0.7)
-  })
+  }, 15_000)
+  // Parsing and rasterizing the full CJK font twice can exceed the default
+  // five-second budget on a shared CI runner; keep the glyph assertions intact.
   it("renders a glyph outside the legacy badge subset distinctly", async () => {
     const a = await buildTextLogoBuffer("鬱", "barlow-condensed")
     const b = await buildTextLogoBuffer("龜", "barlow-condensed")
     expect(a.equals(b)).toBe(false)
-  })
+  }, 15_000)
 })
