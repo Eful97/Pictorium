@@ -1545,6 +1545,8 @@
   "ui.settingsPreciseClose": "Kesin değerleri kapat",
   "ui.settingsTouchPoster": "Değiştirmek için posterin bir bölümüne dokunun",
   "ui.settingsTouchThumbnail": "Değiştirmek için küçük resmin bir bölümüne dokunun",
+
+  "ui.previewSampleValues": "Bazı değerler, rozetleri göstermek için örnektir.",
   "ui.settingsThumbSeenIn": "Görünüm",
   "ui.previewShrink": "Önizlemeyi küçült",
   "ui.previewEnlarge": "Önizlemeyi büyüt",

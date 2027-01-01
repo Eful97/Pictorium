@@ -1545,6 +1545,8 @@
   "ui.settingsPreciseClose": "正確な値を閉じる",
   "ui.settingsTouchPoster": "ポスターの部分をタップして変更",
   "ui.settingsTouchThumbnail": "サムネイルの一部をタッチすると編集できます",
+
+  "ui.previewSampleValues": "一部の値は、バッジを表示するためのサンプルです。",
   "ui.settingsThumbSeenIn": "表示するアプリ",
   "ui.previewShrink": "プレビューを小さくする",
   "ui.previewEnlarge": "プレビューを大きくする",

@@ -1175,6 +1175,10 @@ export function DefaultsPosterPreview({ suspended, previewShape, demoMedia, onDe
           }}
         />
       </div>
+      {/* In the bottom padding of the stage: the poster keeps its size. */}
+      {!isThumbnail && imgSrc && !imageError && (
+        <p data-testid="preview-sample-note" className="-mt-1.5 shrink-0 text-center text-xs text-[#b5aca1] md:-mb-3 lg:-mb-[22px]">{t("ui.previewSampleValues")}</p>
+      )}
       {zoomModal}
     </>
   )

@@ -1545,6 +1545,8 @@
   "ui.settingsPreciseClose": "Fermer les valeurs précises",
   "ui.settingsTouchPoster": "Touchez une partie de l'affiche pour la modifier",
   "ui.settingsTouchThumbnail": "Touchez une partie de la miniature pour la modifier",
+
+  "ui.previewSampleValues": "Certaines valeurs sont des exemples, pour vous montrer les badges.",
   "ui.settingsThumbSeenIn": "Vue dans",
   "ui.previewShrink": "Réduire l'aperçu",
   "ui.previewEnlarge": "Agrandir l'aperçu",

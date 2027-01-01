@@ -40,6 +40,7 @@ export const CHANGELOG: ChangelogRelease[] = [
       { type: "fix", text: "The title logo moves up when a badge would cover it" },
       { type: "fix", text: "Position controls stay available when the genre, rating and year badge is off" },
       { type: "fix", text: "Lower the text on the bottom ribbon" },
+      { type: "feature", text: "The settings preview says that some values are samples" },
     ],
   },
   {

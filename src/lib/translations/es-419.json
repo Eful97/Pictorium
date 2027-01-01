@@ -1545,6 +1545,8 @@
   "ui.settingsPreciseClose": "Cerrar valores exactos",
   "ui.settingsTouchPoster": "Toca una parte del póster para modificarla",
   "ui.settingsTouchThumbnail": "Toca una parte de la miniatura para modificarla",
+
+  "ui.previewSampleValues": "Algunos valores son de ejemplo, para mostrarte las insignias.",
   "ui.settingsThumbSeenIn": "Vista en",
   "ui.previewShrink": "Reducir la vista previa",
   "ui.previewEnlarge": "Ampliar la vista previa",

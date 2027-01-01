@@ -1545,6 +1545,8 @@
   "ui.settingsPreciseClose": "إغلاق القيم الدقيقة",
   "ui.settingsTouchPoster": "المس جزءًا من الملصق لتعديله",
   "ui.settingsTouchThumbnail": "المس جزءًا من الصورة المصغّرة لتعديله",
+
+  "ui.previewSampleValues": "بعض القيم أمثلة فقط، لتوضيح شكل الشارات.",
   "ui.settingsThumbSeenIn": "العرض في",
   "ui.previewShrink": "تصغير المعاينة",
   "ui.previewEnlarge": "تكبير المعاينة",

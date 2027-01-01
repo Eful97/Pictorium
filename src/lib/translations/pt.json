@@ -1545,6 +1545,8 @@
   "ui.settingsPreciseClose": "Fechar valores exatos",
   "ui.settingsTouchPoster": "Toque numa parte do poster para a alterar",
   "ui.settingsTouchThumbnail": "Toque numa parte da miniatura para a modificar",
+
+  "ui.previewSampleValues": "Alguns valores são exemplos, para mostrar os badges.",
   "ui.settingsThumbSeenIn": "Vista em",
   "ui.previewShrink": "Reduzir a pré-visualização",
   "ui.previewEnlarge": "Ampliar a pré-visualização",

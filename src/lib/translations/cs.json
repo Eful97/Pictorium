@@ -1545,6 +1545,8 @@
   "ui.settingsPreciseClose": "Zavřít přesné hodnoty",
   "ui.settingsTouchPoster": "Klepněte na část plakátu, kterou chcete upravit",
   "ui.settingsTouchThumbnail": "Klepněte na část miniatury a upravte ji",
+
+  "ui.previewSampleValues": "Některé hodnoty jsou ukázkové, aby byly vidět odznaky.",
   "ui.settingsThumbSeenIn": "Zobrazení v",
   "ui.previewShrink": "Zmenšit náhled",
   "ui.previewEnlarge": "Zvětšit náhled",

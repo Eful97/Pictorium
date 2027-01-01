@@ -1545,6 +1545,8 @@
   "ui.settingsPreciseClose": "סגירת הערכים המדויקים",
   "ui.settingsTouchPoster": "הקישו על חלק בפוסטר כדי לשנות אותו",
   "ui.settingsTouchThumbnail": "געו בחלק מהתמונה הממוזערת כדי לערוך אותו",
+
+  "ui.previewSampleValues": "חלק מהערכים הם לדוגמה, כדי להציג את התגים.",
   "ui.settingsThumbSeenIn": "תצוגה ב־",
   "ui.previewShrink": "הקטנת התצוגה המקדימה",
   "ui.previewEnlarge": "הגדלת התצוגה המקדימה",

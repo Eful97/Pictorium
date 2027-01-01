@@ -1545,6 +1545,8 @@
   "ui.settingsPreciseClose": "Stäng exakta värden",
   "ui.settingsTouchPoster": "Tryck på en del av postern för att ändra den",
   "ui.settingsTouchThumbnail": "Tryck på en del av miniatyren för att ändra den",
+
+  "ui.previewSampleValues": "Vissa värden är exempel, för att visa dig märkena.",
   "ui.settingsThumbSeenIn": "Visas i",
   "ui.previewShrink": "Förminska förhandsvisningen",
   "ui.previewEnlarge": "Förstora förhandsvisningen",

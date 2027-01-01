@@ -1545,6 +1545,8 @@
   "ui.settingsPreciseClose": "Đóng giá trị chính xác",
   "ui.settingsTouchPoster": "Chạm vào một phần của áp phích để chỉnh sửa",
   "ui.settingsTouchThumbnail": "Chạm vào một phần của hình thu nhỏ để chỉnh sửa",
+
+  "ui.previewSampleValues": "Một số giá trị chỉ là ví dụ, để bạn xem các huy hiệu.",
   "ui.settingsThumbSeenIn": "Hiển thị trong",
   "ui.previewShrink": "Thu nhỏ bản xem trước",
   "ui.previewEnlarge": "Phóng to bản xem trước",
