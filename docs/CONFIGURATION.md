@@ -89,7 +89,7 @@ All variables use the `PICTORIUM_*` prefix. The legacy `POSTERIUM_*` names are s
 
 | Variable | Default | Description |
 |---|:---:|---|
-| `PICTORIUM_BADGE_STYLE` | `shadow` | Genre & rating badge style: `shadow`, `pill`, `bar`, `colored`, `bordo` (Border), `vetro` (Glass), `minimal`, `ink`. |
+| `PICTORIUM_BADGE_STYLE` | `shadow` | Genre & rating badge style: `shadow`, `pill`, `bar`, `bar-colored`, `colored`, `bordo` (Border), `vetro` (Glass), `minimal`, `ink`. |
 | `PICTORIUM_RANKING_BADGE_STYLE` | `default` | Ranking badge style (`default`, `bar`, `colored`, `pill`, `netflix`). |
 | `PICTORIUM_RIBBON_SIDE` | `left` | Netflix Top 10 ribbon side (`left` / `right`). |
 | `PICTORIUM_RIBBON_ENABLED` | `1` | `1` = corner ribbon, `0` = centered rank badge. |

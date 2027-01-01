@@ -1,5 +1,5 @@
 import { isActiveTopBadgeAnchor } from "./badge-anchor"
-import { normalizeExtraBadgeStyleForRender, type BadgeStyle, type RankingBadgeStyle, type ExtraBadgeStyle, type ExtraBadgeFollowRank, isRibbonRankingStyle, notchMaterialOf } from "./badge-styles"
+import { normalizeExtraBadgeStyleForRender, type BadgeStyle, type RankingBadgeStyle, type ExtraBadgeStyle, type ExtraBadgeFollowRank, isRibbonRankingStyle, notchMaterialOf, isBarGenreStyle } from "./badge-styles"
 import { TOP_SHADOW_PAD } from "./badge-svg/primitives"
 
 export type BadgeSampleAnchor = "center" | "left" | "right"
@@ -125,7 +125,7 @@ export function resolveTopBadgeStyle(params: {
  * paint the accent; notch vetro is neutral glass and does not.
  */
 export function genreBadgeConsumesAccent(style: BadgeStyle | string | null | undefined): boolean {
-  return style === "colored" || style === "ink" || style === "tinta" || style === "sfumato" || style === "split" || style === "credits" || style === "costola" || style === "gigante" || style === "misura"
+  return style === "colored" || style === "bar-colored" || style === "ink" || style === "tinta" || style === "sfumato" || style === "split" || style === "credits" || style === "costola" || style === "gigante" || style === "misura"
     || style === "notch-crema" || style === "notch-inchiostro" || style === "notch-sfumato"
 }
 
@@ -492,6 +492,6 @@ export function genreFrameApplies(params: {
   readonly posterLayout: string | null | undefined
 }): boolean {
   return params.posterLayout === "standard"
-    && params.badgeStyle !== "bar"
+    && !isBarGenreStyle(params.badgeStyle)
     && notchMaterialOf(params.badgeStyle as never) === null
 }

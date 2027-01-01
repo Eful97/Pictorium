@@ -2,7 +2,7 @@ import type { AwardBadgeMode, RankingBadgeStyle, QualityBadgeStyle, AgeBadgeStyl
 import type { BadgeItemTransform } from "./badge-item-transforms"
 import type { GenerationInput } from "./poster-generation-input"
 import { isActiveQualityAnchor, isLogoRelativePosition, type LogoRelativePosition, isActiveTopBadgeAnchor, isActiveBottomAnchor, anchorCol, anchorRow, type AnchorChoice } from "./badge-anchor"
-import { isFullWidthGenreStyle, isRibbonRankingStyle, notchMaterialOf, qualityGroupNotchMaterial, resolveQualityGroupLayout } from "./badge-styles"
+import { isBarGenreStyle, isRibbonRankingStyle, notchMaterialOf, qualityGroupNotchMaterial, resolveQualityGroupLayout } from "./badge-styles"
 import { qualityBadgeIconPath } from "./quality-badge-styles"
 import { effectiveBadgeItemTransforms, isQualityItemId, isRatingItemId, serializeBadgeItemTransforms } from "./badge-item-transforms"
 import { genreFrameApplies, isCornerAnchoredStyle, resolveTopBadgeStyle, isTopBadgeNumberRightCorner, topFrameApplies } from "./badge-layout"
@@ -256,8 +256,12 @@ export function resolveBadgePlacement({
   // la polarità della banda alta (`topLight`), come i badge superiori.
   // Ancora manuale in fascia bassa: il genere resta nella fascia nell'angolo
   // scelto, mai spostato in alto (genreTopWhenFree ignorato).
-  const genreAtTop = input.genreTopWhenFree === true && shape !== "landscape" && !isFresh && !isCard && !genreFrame
-    && !isCostolaGenre && !isFullWidthGenreStyle(badgeStyle) && !notchMaterialOf(badgeStyle) && !topBadge && !showComingSoon && !bottomManual
+  // Barra con posizione in alto: sale anche se lo slot è occupato, come notch,
+  // ombra e pill (il badge superiore le si sovrappone).
+  const barAnchoredTop = isBarGenreStyle(badgeStyle) && isActiveBottomAnchor(bottomAnchorEff) && anchorRow(bottomAnchorEff) === "t"
+  const genreAtTop = shape !== "landscape" && !isFresh && !isCard && !genreFrame
+    && (barAnchoredTop || (input.genreTopWhenFree === true && !isCostolaGenre && badgeStyle !== "corners"
+      && !notchMaterialOf(badgeStyle) && !topBadge && !showComingSoon && !bottomManual))
   // Badge attaccato a un bordo e spostato sull'opposto con un'ancora manuale:
   // si capovolge e si attacca a quel bordo.
   const genreNotchTop = !!notchMaterialOf(badgeStyle) && isActiveBottomAnchor(bottomAnchorEff) && anchorRow(bottomAnchorEff) === "t" && !genreFrame

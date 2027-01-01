@@ -1,7 +1,7 @@
 /**
  * `genreTopWhenFree` (query `gtop`): portrait Standard only — with no top
  * badge painted the genre/rating badge takes the top slot; otherwise (option
- * off, a top badge present, full-width bar) it stays at the bottom.
+ * off, a top badge present, `corners`) it stays at the bottom.
  */
 import { afterEach, describe, expect, it, vi } from "vitest"
 import sharp from "sharp"
@@ -72,8 +72,18 @@ describe("genreTopWhenFree", () => {
     expect(top).toBeGreaterThan(STD_H / 2)
   })
 
-  it("on + full-width bar: genre stays at the bottom", async () => {
-    const { top } = await genreTop({ genreTopWhenFree: true, badgeStyle: "bar" })
+  it.each(["bar", "bar-colored"] as const)("on + %s: the bar sits flush on the top edge", async (badgeStyle) => {
+    const { top } = await genreTop({ genreTopWhenFree: true, badgeStyle })
+    expect(top).toBe(0)
+  })
+
+  it("bar + top position: on top even with a top badge", async () => {
+    const { top } = await genreTop({ badgeStyle: "bar", bottomAnchor: "tc", queryExtra: "Nuovo" })
+    expect(top).toBe(0)
+  })
+
+  it("on + corners: genre stays at the bottom", async () => {
+    const { top } = await genreTop({ genreTopWhenFree: true, badgeStyle: "corners" })
     expect(top).toBeGreaterThan(STD_H / 2)
   })
 })

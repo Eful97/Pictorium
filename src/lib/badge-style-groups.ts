@@ -17,10 +17,11 @@ export interface StyleGroup {
 /** Notch: una famiglia per badge, i materiali sono le sue varianti (scelta indipendente per famiglia). */
 const NOTCH_GROUP: StyleGroup = { id: "notch", labelKey: "ui.notch", members: ["notch-crema", "notch-vetro", "notch-inchiostro", "notch-sfumato"] }
 
-/** Genere/rating (`bs`). `bar` resta singolo. */
+/** Genere/rating (`bs`). Barra: bianca o col colore del poster. */
 export const GENRE_STYLE_GROUPS: readonly StyleGroup[] = [
   { id: "text", labelKey: "ui.styleGroupText", members: ["shadow", "soft", "minimal", "ink", "editoriale", "credits", "corners", "stacked", "costola", "gigante", "misura"] },
   { id: "pill", labelKey: "ui.styleGroupPill", members: ["pill", "colored", "tinta", "split"] },
+  { id: "bar", labelKey: "ui.bar", members: ["bar", "bar-colored"] },
   { id: "frame", labelKey: "ui.styleGroupFrame", members: ["bordo", "vetro", "sfumato"] },
   NOTCH_GROUP,
 ]

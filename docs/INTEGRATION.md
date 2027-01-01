@@ -180,7 +180,7 @@ paths (or TMDB `file_path`s) are accepted.
 | `badges` | `1`/`0` | `1` | Genre/rating badge on/off. |
 | `ranking` | `1`/`0` | `1` | Ranking/award badges on/off. |
 | `bg`/`by`/`br`/`bq` | `1`/`0` | `1` | Genre / year / rating / stream-quality components of the genre badge, toggled independently. |
-| `bs` | `shadow` `pill` `bar` `colored` `bordo` `vetro` | `shadow` | Genre badge style. |
+| `bs` | `shadow` `pill` `bar` `bar-colored` `colored` `bordo` `vetro` | `shadow` | Genre badge style. |
 | `rs` | `default` `bar` `colored` `pill` `netflix` | `default` | Ranking badge style (`default` auto-selects the Netflix ribbon when a rank exists). |
 | `gradHeight` | `5`–`100` | `30` | Bottom gradient height, percent. |
 | `blur`/`bf`/`bd` | numbers | `5`/`60`/`40` | Background blur intensity / fade / darkness. |

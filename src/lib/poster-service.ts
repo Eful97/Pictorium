@@ -21,7 +21,7 @@ import { isActiveLogoAnchor, isTopLogoAnchor, type LogoAnchor, PORTRAIT_LOGO_TOP
 import { isNetworkStudio, shouldSuppressExtraTopBadgeForNetwork } from "./poster-badge"
 import { isPosterFreshScope, isSceneLayout, DEFAULT_POSTER_FRESH_SCOPE } from "./types"
 import { effectivePosterLayout } from "./poster-layout-resolve"
-import { isFullWidthGenreStyle, isRibbonRankingStyle, notchMaterialOf, isBottomSeparateRatingsStyle, columnNotchMaterialOf, isNotchSeparateRatingsStyle, isAgeBadgeStyle, isAwardBadgeMode, getSeparateRatingsStyleForShape, normalizeExtraBadgeStyleForRender, DEFAULT_AGE_BADGE_STYLE, DEFAULT_AWARD_BADGE_MODE, resolveSeparateBottomLight, isRingColumnStyle, isRingBottomStyle, ringVoteVariantOf, editorialColumnOf, type SeparateBottomVariant, type AgeBadgeStyle, type AwardBadgeMode } from "./badge-styles"
+import { isBarGenreStyle, isFullWidthGenreStyle, isRibbonRankingStyle, notchMaterialOf, isBottomSeparateRatingsStyle, columnNotchMaterialOf, isNotchSeparateRatingsStyle, isAgeBadgeStyle, isAwardBadgeMode, getSeparateRatingsStyleForShape, normalizeExtraBadgeStyleForRender, DEFAULT_AGE_BADGE_STYLE, DEFAULT_AWARD_BADGE_MODE, resolveSeparateBottomLight, isRingColumnStyle, isRingBottomStyle, ringVoteVariantOf, editorialColumnOf, type SeparateBottomVariant, type AgeBadgeStyle, type AwardBadgeMode } from "./badge-styles"
 import { normalizeBadgeFont } from "./badge-svg-shared"
 import { type BadgeFrame, type BadgeFrames, frameAlignY, framedFlags, frameShapeApplies, frameShapeSpec, frameToPx, renderedFrameLayout } from "./badge-frame"
 import { isFreshRank, prepareFreshReconstructedBackground, type FreshOverlayGeometry } from "./fresh-layout"
@@ -1053,13 +1053,14 @@ export async function generatePosterBuffer(input: GenerationInput): Promise<Buff
   const topCenterRect: { left: number; top: number; w: number; h: number } | null =
     topOccupant && finalRankLeft !== null && !topAnchorActive
       ? { left: finalRankLeft, top: finalRankTop, w: badgeBody(topOccupant).w, h: badgeBody(topOccupant).h }
-      : (genreOnTop ? genreBadgeRect : null)
+      : (genreOnTop && !isBarGenreStyle(badgeStyle) ? genreBadgeRect : null)
   // Ancora attiva: il corpo nell'angolo non fa shrink dei laterali; i laterali
   // che lo toccano scendono sotto di lui (drop-below, sotto network/qualità).
   const topAnchorRankRect: { left: number; top: number; w: number; h: number } | null =
     topAnchorActive && finalRankBadge && finalRankLeft !== null
       ? { left: finalRankLeft, top: finalRankTop, w: badgeBody(finalRankBadge).w, h: badgeBody(finalRankBadge).h }
-      : null
+      // Barra in alto: a tutta larghezza, network e qualità scendono sotto.
+      : genreOnTop && isBarGenreStyle(badgeStyle) ? genreBadgeRect : null
   // Fresh: il rank vive nel numerale vetro (sotto); qui solo gli extra.
   // Card: il rank vive nel numerale della card (blocco 6c); qui solo gli extra.
   if (finalRankBadge && finalRankLeft !== null && !isFresh && !isCard) {

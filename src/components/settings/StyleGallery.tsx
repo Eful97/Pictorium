@@ -3,7 +3,7 @@
 import { useId, useLayoutEffect, useRef, useState, type ReactNode } from "react"
 import { useT } from "@/lib/contexts/TranslationContext"
 import { groupOf, groupStyleOptions, type StyleGroup } from "@/lib/badge-style-groups"
-import { styleLabel } from "@/components/ui/BadgeStyleSelector"
+import { variantLabel } from "@/components/ui/BadgeStyleSelector"
 import type { DefaultsPreviewFamily } from "@/lib/poster-url"
 import { ChevronDown } from "lucide-react"
 import { LINK_BUTTON } from "@/components/settings/SettingsRows"
@@ -129,7 +129,7 @@ function VariantTile({ style, label, active, drawing, dock, onPick }: {
 }
 
 /** Style picker of one badge: first the family, below it the variants of the chosen one. */
-export function StyleGallery({ title, value, options, groups, label = styleLabel, draw, mark = draw, dock, onChange, note }: {
+export function StyleGallery({ title, value, options, groups, label = variantLabel, draw, mark = draw, dock, onChange, note }: {
   title: string
   value: string
   options: readonly string[]
@@ -200,7 +200,7 @@ export function styleSummary(
   value: string,
   groups: readonly StyleGroup[],
   t: (key: string) => string,
-  label: (style: string, t: (key: string) => string) => string = styleLabel,
+  label: (style: string, t: (key: string) => string) => string = variantLabel,
 ): string {
   const group = groupOf(value, groups)
   return group ? `${t(group.labelKey)}, ${label(value, t).toLocaleLowerCase()}` : label(value, t)

@@ -18,7 +18,7 @@ import { FixedStyleNote, styleSummary } from "@/components/settings/StyleGallery
 import { standardAnchorsReachable, type BottomAnchor, type ExtraBadgeAnchor, type TopBadgeAnchor } from "@/lib/badge-anchor"
 import { getBadgeOffsetRange } from "@/lib/badge-offset-ranges"
 import { GENRE_STYLE_GROUPS } from "@/lib/badge-style-groups"
-import { BADGE_STYLES, isRibbonRankingStyle, isNotchSeparateRatingsStyle, resolveNumberBadgeBaseOffsetX } from "@/lib/badge-styles"
+import { BADGE_STYLES, isBarGenreStyle, isRibbonRankingStyle, isNotchSeparateRatingsStyle, resolveNumberBadgeBaseOffsetX } from "@/lib/badge-styles"
 import { isManualAccent } from "@/lib/accent-color"
 import { usePSelector } from "@/lib/context"
 import { usePosterEditor } from "@/lib/contexts/PosterEditorContext"
@@ -218,7 +218,7 @@ function Genre({ onLayout }: { onLayout: () => void }) {
           value={ed.badgeStyle}
           onChange={ed.setBadgeStyle}
           // On a landscape poster the server draws the bar as a shadow.
-          options={ed.posterShape === "landscape" ? BADGE_STYLES.filter((s) => s !== "bar") : BADGE_STYLES}
+          options={ed.posterShape === "landscape" ? BADGE_STYLES.filter((s) => !isBarGenreStyle(s)) : BADGE_STYLES}
           look={{
             genre: ed.defaultUppercaseBottom ? genre.toLocaleUpperCase() : genre,
             year: (selected && yearOf(selected)) || undefined,

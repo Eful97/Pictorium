@@ -136,7 +136,7 @@ export async function placeGenreBadge(ed: PlaceGenreBadgeEditor, p: PlaceGenreBa
       // bordo come la barra, che ha una placca da appoggiare al bordo).
       const barBodyTop = badgeStyle === "corners"
         ? CH - genreBody.h - Math.max(0, Math.round(targetCenter - genreBody.h / 2)) + combinedGenreOY
-        : CH - genreBody.h
+        : genreAtTop ? 0 : CH - genreBody.h
       genreBadgeRect = { top: barBodyTop, left: barBodyLeft, w: genreBody.w, h: genreBody.h }
       const barCanvas = badgeCanvasForBody(barBodyLeft, barBodyTop, safeGenreBadgeResult)
       pushFam("genre", { input: safeGenreBadgeResult.png, top: barCanvas.top, left: barCanvas.left })

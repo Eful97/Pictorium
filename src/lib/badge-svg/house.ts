@@ -1,6 +1,6 @@
-import { notchMaterialOf, type BadgeStyle, type RankingBadgeStyle, type BadgeFont, type NotchEdge } from "../badge-styles"
+import { isBarGenreStyle, notchMaterialOf, type BadgeStyle, type RankingBadgeStyle, type BadgeFont, type NotchEdge } from "../badge-styles"
 import { isWarmGoldAccent, textColorForBg } from "../accent-color"
-import { GENRE_PILL_PAD_X_FACTOR, applyFillOpacity, escSvg, estimateTextWidth, fontFamilyFor, genreBadgeSafePad, genrePillMaxW, inkStarInkFor, normalizeBadgeFont, starInkFor } from "./core"
+import { GENRE_PILL_PAD_X_FACTOR, applyFillOpacity, badgeBoxHeight, escSvg, estimateTextWidth, fontFamilyFor, genreBadgeSafePad, genrePillMaxW, inkStarInkFor, normalizeBadgeFont, starInkFor } from "./core"
 import { TOP_TEXT_ONLY, buildCreditsLabelSvg, buildEditorialLabelSvg, buildGenreCreditsSvg, buildGenreEditorialSvg } from "./editorial-credits"
 import { buildCostolaExtraSvg, buildCostolaGenreSvg, buildCostolaRankSvg } from "./costola"
 import { buildGiganteExtraSvg, buildGiganteGenreSvg, buildGiganteRankSvg, buildMisuraGenreSvg, buildMisuraTopSvg } from "./gigante-misura"
@@ -47,6 +47,11 @@ export interface HouseGenreInput {
 }
 
 
+/** Font massimo dentro la barra, in frazione della sua altezza. */
+const BAR_MAX_FONT_RATIO = 0.75
+/** Barra più bassa del box badge standard (60px su un poster 500x750). */
+const BAR_HEIGHT_RATIO = 0.88
+
 export function buildHouseGenreSvg(input: HouseGenreInput): { svg: string; w: number; h: number; body?: { x: number; y: number; w: number; h: number } } {
   const { genreName, genreName2, voteStr, yearStr, pw, accentColor, parts } = input
   const s = input.style || "shadow"
@@ -73,7 +78,7 @@ export function buildHouseGenreSvg(input: HouseGenreInput): { svg: string; w: nu
   // (La compattezza di pill/colored vive nel padding di buildGenrePillSvg, mai nel font.)
   let finalFs = (input.fontSize ?? (s === "soft" ? 34 : 28.6)) * pw / 380
   // Barra full-width: vedi nota in buildExtraBadgeSVG.
-  if (s === "bar") finalFs = (finalFs * scale) / 100
+  if (isBarGenreStyle(s)) finalFs = (finalFs * scale) / 100
   const aestheticMaxW = Math.round(pw * 0.86) // 86% per margine estetico
   const isMinimal = s === "minimal"
   let dims = genreBadgeSvgDims(finalFs, genreName, voteStr, yearStr, parts, s, font, genreName2)
@@ -123,7 +128,7 @@ export function buildHouseGenreSvg(input: HouseGenreInput): { svg: string; w: nu
   }
   let fs = Math.round(finalFs)
   const isPill = s === "pill" || s === "colored"
-  const isBar = s === "bar"
+  const isBar = isBarGenreStyle(s)
 
   const isTranslucent = s === "vetro" || s === "bordo"
   const recipeText = s === "soft"
@@ -167,12 +172,19 @@ export function buildHouseGenreSvg(input: HouseGenreInput): { svg: string; w: nu
     // Testo nudo a tutta larghezza (genere a sinistra, voto a destra).
     result = buildGenreCornersSvg(genreName, voteStr, yearStr, pw, fs, textColor, parts, font, genreName2)
   } else if (isBar) {
-    // Barra genere: testo ad alto contrasto polarizzato sul fondo (come pill).
-    const barText = input.textColor ?? (bottomLight ? "rgba(255,255,255,0.95)" : "rgba(0,0,0,0.88)")
+    // Barra genere: altezza fissa (ricetta a scala 100), cambia solo il testo.
+    const barH = Math.round(badgeBoxHeight(Math.round(28.6 * pw / 380)) * BAR_HEIGHT_RATIO)
+    const barFs = Math.min(fs, Math.round(barH * BAR_MAX_FONT_RATIO))
+    // `bar-colored`: tinta piatta dell'accento (senza accento, stesso bianco di `colored`).
+    const barFill = s === "bar-colored" ? (accentColor && accentColor !== "#555555" ? accentColor : "rgba(255,255,255,0.80)") : undefined
+    // `bar` è sempre bianca (niente inversione su banda chiara): testo scuro.
+    const barText = input.textColor ?? (barFill ? textColorForBg(accentColor || "") : "rgba(0,0,0,0.88)")
     const barTextFinal = input.textOpacity === undefined ? barText : applyFillOpacity(barText, input.textOpacity)
-    // Barra satinata: polarità invertita (`satinPillStops`), la stella segue il
-    // contenitore effettivo (barra chiara su banda scura → inchiostro testo).
-    result = buildGenreBarSvg(genreName, voteStr, yearStr, pw, fs, barTextFinal, !!bottomLight, 0, parts, starInkFor(bottomLight, s, barTextFinal), font, genreName2)
+    // Stella: sulla barra bianca inchiostro testo; su accent caldo l'oro annega, come `colored`.
+    const barStar = barFill
+      ? (accentColor && isWarmGoldAccent(accentColor) ? barTextFinal : undefined)
+      : barTextFinal
+    result = buildGenreBarSvg(genreName, voteStr, yearStr, pw, barFs, barTextFinal, false, 0, parts, barStar, font, genreName2, barH, barFill)
   } else if (isPill) {
     // colored: tinta piatta (niente satinatura); pill: satinatura polare.
     // Stella: la pill satinata usa la stessa polarita della barra

@@ -11,7 +11,7 @@ import { MAX_SEPARATE_RATINGS, separateItemsKey } from "./ratings"
 import { renderSeparateRatingStack, renderSeparateRatingsBottom } from "./separate-rating-renderer"
 import { cacheGet, cacheSet } from "./cache"
 import { fitBadgeToCanvas, BadgeRender, PosterComposite, badgeCanvasForBody } from "./poster-render-helpers"
-import { isRibbonRankingStyle, notchMaterialOf, isRingBottomStyle, type SeparateBottomVariant } from "./badge-styles"
+import { isBarGenreStyle, isRibbonRankingStyle, notchMaterialOf, isRingBottomStyle, type SeparateBottomVariant } from "./badge-styles"
 import { renderCardPoster, aggregateCardRating, cardMetadataBand, type CardOverlayGeometry } from "./card-layout"
 import { cardLayoutGeometry } from "./card-layout-geometry"
 import { type CardSkin } from "./card-layout-skins"
@@ -194,7 +194,7 @@ export async function composeCardLayer({
         accentColor: accentColorGenre,
         bottomLight,
         badgeFont,
-        nativeScale: badgeStyle === "bar" ? genreBadgeScale : 100,
+        nativeScale: isBarGenreStyle(badgeStyle) ? genreBadgeScale : 100,
       })
       // Non-bar styles scale via bitmap like the standard path (bar scales
       // natively via font above to stay full-width).

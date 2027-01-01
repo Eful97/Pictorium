@@ -108,7 +108,7 @@ path `https://image.tmdb.org/t/p/...` (o `file_path` TMDB).
 | `badges` | `1`/`0` | `1` | Badge genere/voto on/off. |
 | `ranking` | `1`/`0` | `1` | Badge ranking/premi on/off. |
 | `bg`/`by`/`br`/`bq` | `1`/`0` | `1` | Componenti genere / anno / voto / qualità streaming del badge, indipendenti. |
-| `bs` | `shadow` `pill` `bar` `colored` `bordo` `vetro` | `shadow` | Stile badge genere. |
+| `bs` | `shadow` `pill` `bar` `bar-colored` `colored` `bordo` `vetro` | `shadow` | Stile badge genere. |
 | `rs` | `default` `bar` `colored` `pill` `netflix` | `default` | Stile badge ranking (`default` seleziona il nastro Netflix quando esiste un rank). |
 | `gradHeight` | `5`–`100` | `30` | Altezza gradiente inferiore, in percentuale. |
 | `blur`/`bf`/`bd` | numeri | `5`/`60`/`40` | Intensità / fade / oscuramento dello sfondo blur. |

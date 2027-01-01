@@ -244,14 +244,14 @@ describe("buildGenreBadgeSVG", () => {
     expect(badge!.w).toBeLessThanOrEqual(860)
   })
 
-  it("scales bar badges natively (full-width kept, height shrinks)", async () => {
+  it("keeps the bar box fixed when scaled (only the text changes)", async () => {
     const full = await buildGenreBadgeSVG("Dramma", 6.4, 380, undefined, "bar", "#555555", false, undefined, 100)
     const slim = await buildGenreBadgeSVG("Dramma", 6.4, 380, undefined, "bar", "#555555", false, undefined, 70)
     expect(full).not.toBeNull()
     expect(slim).not.toBeNull()
     expect(full!.w).toBe(380)
     expect(slim!.w).toBe(380)
-    expect(slim!.h).toBeLessThan(full!.h)
+    expect(slim!.h).toBe(full!.h)
   })
 
   it("ignores the scale param for non-bar styles (bitmap scaling lives in the service)", async () => {
