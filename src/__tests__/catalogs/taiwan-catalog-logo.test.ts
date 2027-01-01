@@ -25,9 +25,9 @@ afterEach(() => {
 })
 
 describe("Taiwan-ranked catalog title logo", () => {
-  it("never returns generic Chinese or Hong Kong logos if English is available", async () => {
+  it("omits foreign logos even if English is available", async () => {
     mockedGetImages.mockResolvedValueOnce(logos(["zh", "/generic.png"], ["zh-HK", "/hk.png"], ["en", "/en.png"]))
-    expect(await catalogLogo("movie", 1234, "key", "zh-tw")).toContain("/en.png")
+    expect(await catalogLogo("movie", 1234, "key", "zh-tw")).toBeUndefined()
     expect(mockedGetImages.mock.calls[0][2]).toBe("zh,en,null")
   })
 

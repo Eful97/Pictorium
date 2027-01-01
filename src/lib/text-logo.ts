@@ -68,7 +68,7 @@ export function sanitizeLogoText(raw: string | null | undefined): string | null 
   if (typeof raw !== "string") return null
   const cleaned = raw.replace(CONTROL_CHARS_RE, " ").replace(WHITESPACE_RE, " ").trim()
   if (!cleaned) return null
-  const capped = cleaned.slice(0, TEXT_LOGO_MAX_LENGTH).trim()
+  const capped = [...cleaned].slice(0, TEXT_LOGO_MAX_LENGTH).join("").trim()
   return capped || null
 }
 
@@ -93,15 +93,16 @@ export interface TextLogo {
  * Maiuscolizzazione PRIMA del taglio: il case folding può allungare il testo
  * (ß → SS), quindi il bound va misurato sul testo che verrà rasterizzato.
  */
-export function truncateWordmarkTitle(raw: string | null | undefined): string | null {
+export function truncateWordmarkTitle(raw: string | null | undefined, preserveCase = false): string | null {
   const clean = sanitizeLogoText(raw)
   if (!clean) return null
-  const upper = clean.toUpperCase()
-  if (upper.length <= AUTO_WORDMARK_MAX_CHARS) return upper
-  const hardHead = upper.slice(0, AUTO_WORDMARK_MAX_CHARS)
+  const upper = preserveCase ? clean : clean.toUpperCase()
+  const chars = [...upper]
+  if (chars.length <= AUTO_WORDMARK_MAX_CHARS) return upper
+  const hardHead = chars.slice(0, AUTO_WORDMARK_MAX_CHARS).join("")
   // Se il carattere successivo è uno spazio il taglio è già a confine di
   // parola: non perdere l'ultima parola intera.
-  const endsAtBoundary = upper.length === AUTO_WORDMARK_MAX_CHARS || upper[AUTO_WORDMARK_MAX_CHARS] === " "
+  const endsAtBoundary = chars.length === AUTO_WORDMARK_MAX_CHARS || chars[AUTO_WORDMARK_MAX_CHARS] === " "
   const cut = endsAtBoundary ? hardHead : hardHead.slice(0, Math.max(0, hardHead.lastIndexOf(" ")))
   const trimmed = cut.replace(TRAILING_SEPARATORS_RE, "")
   // Nessun confine di parola (una sola parola oltre il bound): taglio duro.
@@ -119,6 +120,8 @@ export interface AutoWordmarkInput {
   readonly enabled: boolean
   /** Titolo nella lingua della richiesta (mapping/titolo selezionato/TMDB). */
   readonly title: string | null | undefined
+  /** Taiwan text fallback preserves the supplied title’s original casing. */
+  readonly preserveCase?: boolean
   /** Una sorgente logo immagine è già attiva (TMDB, query o mapping). */
   readonly hasImageLogo: boolean
   /** Un wordmark digitato/salvato esiste: vince sull'automatico. */
@@ -140,7 +143,7 @@ export function resolveAutoWordmark(input: AutoWordmarkInput): TextLogo | null {
   if (!input.enabled) return null
   if (input.hasImageLogo || input.hasTypedText || input.logoDisabled) return null
   if (!input.baseIsTextless) return null
-  const text = truncateWordmarkTitle(input.title)
+  const text = truncateWordmarkTitle(input.title, input.preserveCase)
   return text ? { text, font: AUTO_WORDMARK_FONT } : null
 }
 

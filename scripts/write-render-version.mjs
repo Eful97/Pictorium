@@ -2,6 +2,9 @@ import fs from "node:fs/promises"
 import path from "node:path"
 import crypto from "node:crypto"
 import { fileURLToPath } from "node:url"
+import { ensureTaiwanTitleFont } from "./ensure-taiwan-title-font.mjs"
+
+await ensureTaiwanTitleFont()
 
 const rootDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..")
 
@@ -192,6 +195,7 @@ const RENDER_FILES = [
   "public/quality-badges/video/hdr10-plus.svg",
   "src/assets/fonts/Inter-Black.ttf",
   "src/assets/fonts/NotoSansCJKTC-UI-Bold.otf",
+  "src/assets/fonts/NotoSansCJKTC-Title-Bold.otf",
   "src/lib/translations/zh-tw.json",
   "src/assets/fonts/Inter-Bold.ttf",
   "src/assets/fonts/Inter-Regular.ttf",

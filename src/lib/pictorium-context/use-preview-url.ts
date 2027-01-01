@@ -128,7 +128,8 @@ export function usePreviewUrl(editorCtx: PosterEditorCtx, {
   // migrazione).
   const autoWordmarkSource = navigation.selected
     ? resolveAutoWordmark({
-      enabled: defaultAutoWordmark && !isTaiwanTitleLang(editorCtx.defaultTitleLang),
+      enabled: defaultAutoWordmark,
+      preserveCase: isTaiwanTitleLang(resolveTitleLang(lang, editorCtx.defaultTitleLang)),
       title: navigation.selected.title || navigation.selected.name || null,
       hasImageLogo: false,
       hasTypedText: false,
@@ -145,8 +146,8 @@ export function usePreviewUrl(editorCtx: PosterEditorCtx, {
         && !defaultDisableCleanPosters
         && defaultPortraitBackdropFallback
         && !navigation.posters.some((p) => p.iso_639_1 === null)
-        && backdrops.length > 0
-        && (navigation.logos.length > 0 || autoWordmarkSource !== null)))
+        && (isTaiwanTitleLang(resolveTitleLang(lang, editorCtx.defaultTitleLang)) ? backdrops.some((b) => b.iso_639_1 === null) : backdrops.length > 0)
+        && (!!selectBestLogo(navigation.logos, resolveTitleLang(lang, editorCtx.defaultTitleLang), titleOrigLang) || autoWordmarkSource !== null)))
   // Provenienza: un tile di poster cliccato in griglia è una scelta esplicita
   // e vince sulla base decisa dal server; una scelta di backdrop fatta dopo
   // (picker) è altrettanto esplicita e riporta la base sul backdrop.
@@ -181,7 +182,8 @@ export function usePreviewUrl(editorCtx: PosterEditorCtx, {
   const previewLogo = backdropHasPrintedTitle || hideAutoLogo ? null : navigation.selectedLogo
   const previewLogoText = logoDisabled || backdropHasPrintedTitle ? null : logoText
   const autoWordmark = resolveAutoWordmark({
-    enabled: defaultAutoWordmark && !isTaiwanTitleLang(editorCtx.defaultTitleLang),
+    enabled: defaultAutoWordmark,
+    preserveCase: isTaiwanTitleLang(resolveTitleLang(lang, editorCtx.defaultTitleLang)),
     title: navigation.selected ? (navigation.selected.title || navigation.selected.name || null) : null,
     hasImageLogo: !!previewLogo,
     hasTypedText: !!sanitizeLogoText(previewLogoText),

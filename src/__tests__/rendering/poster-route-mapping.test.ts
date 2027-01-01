@@ -417,7 +417,7 @@ describe("GET /api/poster/[type]/[id] with saved mappings", () => {
     })
     const res = await GET(adminReq("http://localhost:3000/api/poster/movie/4242?tlang=zh-tw"), { params: Promise.resolve({ type: "movie", id: "4242" }) })
     expect(res.status).toBe(200)
-    expect(requestedUrls.some((url) => url.includes("/english-logo.png"))).toBe(!hasTaiwan)
+    expect(requestedUrls.some((url) => url.includes("/english-logo.png"))).toBe(false)
     expect(requestedUrls.some((url) => url.includes("/taiwan-logo.png"))).toBe(hasTaiwan)
     expect(requestedUrls.some((url) => url.includes("/ambiguous-zh.png"))).toBe(false)
     expect(mockedGetImages.mock.calls.some(([type, id, languages]) => type === "movie" && id === 4242 && languages?.split(",").includes("zh"))).toBe(true)

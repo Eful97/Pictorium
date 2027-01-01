@@ -137,3 +137,6 @@ skills-lock.json
 /docs/superpowers/
 /docs/archive/
 /docs/maintenance-*.md
+
+# Pinned, verified at build time (full title font; small badge font is committed).
+/src/assets/fonts/NotoSansCJKTC-Title-Bold.otf

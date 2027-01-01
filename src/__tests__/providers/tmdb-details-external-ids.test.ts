@@ -71,4 +71,22 @@ describe("getDetailsWithExternalIds (D4)", () => {
     expect((await getDetailsWithExternalIds("tv", 107113, "zh-TW", "poster-key")).genres).toEqual(expected)
   })
 
+  it("selects a region-tagged Taiwan title or literal original with appended translations", async () => {
+    const fetchSpy = vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
+      const url = new URL(String(input))
+      expect(url.searchParams.get("append_to_response")).toBe("external_ids,translations")
+      return Response.json({
+        id: 88, title: "English fallback", original_title: "ファーストキス",
+        translations: { translations: [
+          { iso_639_1: "zh", iso_3166_1: "HK", data: { title: "香港片名" } },
+          ...(url.pathname.endsWith("/88") ? [{ iso_639_1: "zh", iso_3166_1: "TW", data: { title: "台灣片名" } }] : []),
+        ] },
+        external_ids: { imdb_id: null },
+      })
+    })
+    expect((await getDetailsWithExternalIds("movie", 88, "zh-TW", "key")).title).toBe("台灣片名")
+    expect((await getDetailsWithExternalIds("movie", 89, "en-US", "key", undefined, 30000, true)).title).toBe("ファーストキス")
+    expect(fetchSpy).toHaveBeenCalledTimes(2)
+  })
+
 })

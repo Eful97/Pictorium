@@ -1,3 +1,4 @@
+import { isTaiwanTitleLang } from "@/lib/title-language"
 import { getWatchProvidersResult, type WatchProvidersResult } from "@/lib/watch-providers"
 import { resolveBadgeOverflow } from "@/lib/badge-overflow"
 import { sanitizeWatchRegion } from "@/lib/regions"
@@ -35,7 +36,6 @@ import { createLogger } from "@/lib/logger"
 import { resolveGenreSelectionFlags, resolvePosterRenderConfig, resolvePosterShape, resolveSeparateNativeScale, resolveShowVoteCounts, resolveSeparateRatingsMax, resolveSeparateRatingsEnabled, resolveWatchProvidersSelection } from "@/lib/poster-config"
 import { effectiveDefaultsForShape } from "@/lib/server-defaults-shape"
 import { isNotchSeparateRatingsStyle } from "@/lib/badge-styles"
-import { isTaiwanTitleLang } from "@/lib/title-language"
 import { resolveAutoWordmark, resolveTextLogo } from "@/lib/text-logo"
 import { type StreamQualityResult } from "@/lib/stream-quality"
 import { type StreamQuality } from "@/lib/quality-tiers"
@@ -540,7 +540,8 @@ async function servePoster(req: NextRequest, params: Promise<RouteParams>, serve
         ? landscapeBaseTextless
         : !!artwork.posterPath && !isCustomPosterUrl(artwork.posterPath)
       const auto = resolveAutoWordmark({
-        enabled: autoWordmarkEnabled && !isTaiwanTitleLang(titleLang),
+        enabled: autoWordmarkEnabled,
+        preserveCase: isTaiwanTitleLang(titleLang),
         title: mappedLandscape?.title ?? hardenedParams.get("title"),
         hasImageLogo: !!artwork.logoPath,
         hasTypedText: false,

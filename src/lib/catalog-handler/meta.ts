@@ -3,7 +3,7 @@ import { getGenreList, getImages, posterUrlOriginal } from "@/lib/tmdb"
 import { fetchCinemetaRating, type CinemetaMediaType } from "@/lib/cinemeta"
 import { combineAbortSignals } from "@/lib/abort-signal"
 import type { PosterShape } from "@/lib/types"
-import { isTaiwanTitleLang, taiwanTitleArtworkPool } from "@/lib/title-language"
+import { isTaiwanArtwork, isTaiwanTitleLang } from "@/lib/title-language"
 import { StremioCatalogType, StremioMeta, catalogTimeoutSignal } from "./shared"
 
 /**
@@ -138,7 +138,7 @@ export async function catalogLogo(mediaType: "movie" | "tv", tmdbId: number, api
   const taiwanTitle = isTaiwanTitleLang(tmdbLang)
   // Different memo key: never reuse generic zh artwork for Taiwan.
   const primary = taiwanTitle ? "zh-tw" : tmdbLang.slice(0, 2).toLowerCase()
-  const memoKey = `catalog:logo:${mediaType}:${tmdbId}:${taiwanTitle ? "zh-tw-country-v2" : primary}`
+  const memoKey = `catalog:logo:${mediaType}:${tmdbId}:${taiwanTitle ? "zh-tw-country-text-v3" : primary}`
   const memo = cacheGet<{ logo: string | null }>(memoKey)
   if (memo) return memo.logo ?? undefined
   try {
@@ -149,7 +149,7 @@ export async function catalogLogo(mediaType: "movie" | "tv", tmdbId: number, api
     const images = await getImages(mediaType, tmdbId, taiwanTitle ? "zh,en,null" : `${primary},en,null`, apiKey, logoSignal)
     if (images?.logos && images.logos.length > 0) {
       const itLogo = taiwanTitle
-        ? taiwanTitleArtworkPool(images.logos, undefined).find((l) => l.iso_639_1 !== null)
+        ? images.logos.find(isTaiwanArtwork)
         : images.logos.find((l) => l.iso_639_1 === primary) || images.logos[0]
       if (itLogo?.file_path) {
         const logoUrl = posterUrlOriginal(itLogo.file_path)

@@ -85,6 +85,7 @@ function fontSubsetFor(svgStr: string): FontSubset {
     oswald: svgStr.includes("Oswald"),
     symbols: mayNeedSymbolFallback(text),
     tc: /\p{Script=Han}/u.test(text),
+    tcTitle: svgStr.includes('data-title-cjk="1"'),
   }
 }
 

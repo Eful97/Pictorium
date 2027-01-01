@@ -25,16 +25,16 @@ export function isTaiwanArtwork(image: ArtworkLocale): boolean {
     || (lang === TITLE_LANG_TAIWAN && (!region || region === "TW"))
 }
 
-/** Strict automatic artwork pool: Taiwan, English, non-Chinese original,
- * then genuinely textless. Never rank CN/HK/unknown Chinese as Taiwan. */
+/** Strict automatic artwork pool: Taiwan or genuinely textless first, then
+ * unavoidable English/non-Chinese original artwork. Never rank CN/HK/unknown Chinese as Taiwan. */
 export function taiwanArtworkRank(image: ArtworkLocale, originalLang?: string | null): number {
   if (isTaiwanArtwork(image)) return 0
   const key = image.iso_639_1?.toLowerCase()
-  if (key === "en") return 1
+  if (image.iso_639_1 === null) return 1
+  if (key === "en") return 2
   const original = originalLang?.toLowerCase() ?? ""
   const safeOriginal = original && !/^(zh|zho|chi|cmn|yue|wuu|nan|hak|gan|hsn|lzh|cdo|cjy|cpx|mnp)([-_]|$)/.test(original)
-  if (safeOriginal && key === original) return 2
-  if (image.iso_639_1 === null) return 3
+  if (safeOriginal && key === original) return 3
   return 4
 }
 export function taiwanTitleArtworkPool<T extends ArtworkLocale>(
@@ -111,4 +111,26 @@ export function selectLandscapeBackdrop(
     if (localized) return localized
   }
   return backdrops.find((image) => image.iso_639_1 !== null) ?? clean
+}
+
+
+/** TMDB's locale request can silently fall back to other translations. Use
+ * only a region-tagged Taiwan title; otherwise preserve the original title.
+ * The last fallback is for old/mocked metadata lacking the original field. */
+export function taiwanTitleText(details: {
+  title?: string | null
+  name?: string | null
+  original_title?: string | null
+  original_name?: string | null
+  translations?: unknown
+}): string | undefined {
+  const entries = (details.translations as { translations?: unknown } | null)?.translations
+  if (Array.isArray(entries)) {
+    for (const entry of entries) {
+      if (!entry || typeof entry !== "object" || entry.iso_639_1 !== "zh" || entry.iso_3166_1 !== "TW") continue
+      const title = entry.data?.title || entry.data?.name
+      if (typeof title === "string" && title.trim()) return title.trim()
+    }
+  }
+  return details.original_title?.trim() || details.original_name?.trim() || details.title?.trim() || details.name?.trim() || undefined
 }

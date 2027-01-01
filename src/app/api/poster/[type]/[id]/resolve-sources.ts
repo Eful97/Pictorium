@@ -257,7 +257,8 @@ export async function resolveMappingSources(
   if (!isLandscape && !artwork.textLogo && !artwork.logoPath) {
     const mappingCustomPoster = !!(mapping.customPosterUrl && isCustomPosterUrl(mapping.customPosterUrl))
     const auto = resolveAutoWordmark({
-      enabled: autoWordmarkEnabled && !isTaiwanTitleLang(ctx.titleLang),
+      enabled: autoWordmarkEnabled,
+      preserveCase: isTaiwanTitleLang(ctx.titleLang),
       title: mapping.title,
       hasImageLogo: false,
       hasTypedText: false,
@@ -405,7 +406,7 @@ export async function resolveAutoSources(
       // D4: details + external_ids in un colpo solo (niente RTT separato per
       // gli external_ids). Stesso schema/chiavi del path cataloghi.
       const [det, imgs] = await Promise.all([
-        getDetailsWithExternalIds(mediaType, tmdbId, preferredLanguage, apiKey, renderAbort.signal, POSTER_TMDB_TIMEOUT_MS),
+        getDetailsWithExternalIds(mediaType, tmdbId, preferredLanguage, apiKey, renderAbort.signal, POSTER_TMDB_TIMEOUT_MS, ...(isTaiwanTitleLang(titleLang) ? [true] as const : [])),
         getImages(mediaType, tmdbId, baseLangs, apiKey, renderAbort.signal, POSTER_TMDB_TIMEOUT_MS),
       ])
       details = det
@@ -562,14 +563,17 @@ export async function resolveAutoSources(
     // lingua" resta storica (poster col titolo stampato, nessun wordmark).
     if (!artwork.logoPath && !artwork.textLogo && cleanEnabled) {
       const auto = resolveAutoWordmark({
-        enabled: autoWordmarkEnabled && !isTaiwanTitleLang(ctx.titleLang),
+        enabled: autoWordmarkEnabled,
+        preserveCase: isTaiwanTitleLang(titleLang),
         title: titleMeta.autoTitle,
         hasImageLogo: false,
         hasTypedText: false,
         logoDisabled: false,
         baseIsTextless: isLandscape
           ? !!artwork.autoBackdropPath && !backdropHasPrintedTitle
-          : !!clean || (images.backdrops?.length ?? 0) > 0,
+          : !!clean || (isTaiwanTitleLang(titleLang)
+            ? images.backdrops?.some((image: TMDBImage) => image.iso_639_1 === null) ?? false
+            : (images.backdrops?.length ?? 0) > 0),
       })
       if (auto) {
         artwork.textLogo = auto
@@ -784,7 +788,7 @@ export async function resolveAutoSources(
         )
         const pickedBase = queryPortraitBase && cleanBackdropPaths.has(queryPortraitBase) ? queryPortraitBase : null
         const cropBackdropPath = pickedBase
-          ?? (images.backdrops.find((b: TMDBImage) => b.iso_639_1 === null) ?? images.backdrops[0])?.file_path
+          ?? (images.backdrops.find((b: TMDBImage) => b.iso_639_1 === null) ?? (!isTaiwanTitleLang(titleLang) ? images.backdrops[0] : undefined))?.file_path
           ?? null
         try {
           const cropBase = cropBackdropPath

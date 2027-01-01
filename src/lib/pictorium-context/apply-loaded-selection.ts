@@ -298,7 +298,8 @@ export function applyLoadedSelectionImpl(ed: ApplyLoadedSelectionImplEditor, p: 
           )
         }
       } else if (resolveAutoWordmark({
-        enabled: defaultAutoWordmark && !isTaiwanTitleLang(titleLang),
+        enabled: defaultAutoWordmark,
+        preserveCase: isTaiwanTitleLang(titleLang),
         title: details.title || details.name || item.title || item.name || null,
         hasImageLogo: false,
         hasTypedText: false,

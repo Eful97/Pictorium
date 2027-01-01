@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { compareArtworkLanguages, parseTitleLang, resolveTitleLang, posterImageLanguages, taiwanTitleArtworkPool, selectLandscapeBackdrop, artworkGalleryLanguage } from "@/lib/title-language"
+import { compareArtworkLanguages, parseTitleLang, resolveTitleLang, posterImageLanguages, taiwanTitleArtworkPool, selectLandscapeBackdrop, artworkGalleryLanguage, taiwanTitleText } from "@/lib/title-language"
 
 import { selectBestLogo, selectLogoTier } from "@/lib/logo-selection"
 
@@ -55,23 +55,23 @@ describe("Taiwan title artwork preference", () => {
 
   it("does not select a more popular or earlier generic Chinese logo", () => {
     const logos = [img("zh", "/unknown.png"), img("zh-HK", "/hk.png"), img("zh-CN", "/cn.png"), img("en", "/en.png"), img("ja", "/ja.png")]
-    expect(selectBestLogo(logos, "zh-tw", "ja")?.file_path).toBe("/en.png")
-    expect(selectBestLogo(logos, "zh-tw", "zh")?.file_path).toBe("/en.png")
+    expect(selectBestLogo(logos, "zh-tw", "ja")).toBeUndefined()
+    expect(selectBestLogo(logos, "zh-tw", "zh")).toBeUndefined()
     expect(selectBestLogo(logos.slice(0, 3), "zh-tw", "zh")).toBeUndefined()
   })
 
-  it("prefers explicitly Taiwan-tagged artwork when supplied, then English, then the non-Chinese original", () => {
+  it("prefers explicitly Taiwan-tagged artwork when supplied, and never foreign fallback logos", () => {
     const logos = [img("ja", "/ja.png"), img("en", "/en.png"), img("zh-TW", "/tw.png"), img("zh", "/unknown.png")]
     expect(selectBestLogo(logos, "zh-tw", "ja")?.file_path).toBe("/tw.png")
-    expect(selectBestLogo(logos.slice(0, 2), "zh-tw", "ja")?.file_path).toBe("/en.png")
-    expect(selectBestLogo(logos.slice(0, 1), "zh-tw", "ja")?.file_path).toBe("/ja.png")
+    expect(selectBestLogo(logos.slice(0, 2), "zh-tw", "ja")).toBeUndefined()
+    expect(selectBestLogo(logos.slice(0, 1), "zh-tw", "ja")).toBeUndefined()
     expect(selectBestLogo([img("it", "/it.png")], "zh-tw", "ja")).toBeUndefined()
   })
 
   it("does not use unverified Chinese printed posters or arbitrary translations", () => {
     const posters = [img("zh", "/zh.jpg"), img("zh-HK", "/hk.jpg"), img("ja", "/ja.jpg"), img("en", "/en.jpg"), img("fr", "/fr.jpg"), img(null, "/clean.jpg")]
-    expect(taiwanTitleArtworkPool(posters, "ja").map((x) => x.file_path)).toEqual(["/en.jpg", "/ja.jpg", "/clean.jpg"])
-    expect(selectLandscapeBackdrop(posters, "zh-tw", "ja", true)?.file_path).toBe("/en.jpg")
+    expect(taiwanTitleArtworkPool(posters, "ja").map((x) => x.file_path)).toEqual(["/clean.jpg", "/en.jpg", "/ja.jpg"])
+    expect(selectLandscapeBackdrop(posters, "zh-tw", "ja", true)?.file_path).toBe("/clean.jpg")
     expect(selectLandscapeBackdrop(posters, "zh-tw", "ja", false)?.file_path).toBe("/clean.jpg")
     expect(selectLandscapeBackdrop(posters.slice(0, 2), "zh-tw", "zh", true)).toBeUndefined()
   })
@@ -91,8 +91,8 @@ describe("TMDB image country metadata (XRDB-compatible)", () => {
     const logos = [hk, cn, unknown, en, tw, original]
     expect(selectBestLogo(logos, "zh-tw", "en")).toEqual(tw)
     expect(selectLogoTier(logos, "zh-tw", "en")).toEqual([tw])
-    expect(selectBestLogo(logos.filter(x => x !== tw), "zh-tw", "ja")).toEqual(en)
-    expect(selectBestLogo([hk, cn, unknown, original], "zh-tw", "ja")).toEqual(original)
+    expect(selectBestLogo(logos.filter(x => x !== tw), "zh-tw", "ja")).toBeUndefined()
+    expect(selectBestLogo([hk, cn, unknown, original], "zh-tw", "ja")).toBeUndefined()
     expect(selectBestLogo([hk, cn, unknown], "zh-tw", "zh")).toBeUndefined()
     expect(selectBestLogo([logo("HK", "/conflict.png", "zh-TW"), tw], "zh-tw")).toEqual(tw)
   })
@@ -101,5 +101,22 @@ describe("TMDB image country metadata (XRDB-compatible)", () => {
     expect(artworkGalleryLanguage(hk, "zh-tw")).toBe("zh")
     expect(taiwanTitleArtworkPool([cn, hk, en, tw], "en")).toEqual([tw, en])
     expect(selectLandscapeBackdrop([en, hk, tw], "zh-tw", "en", true)).toEqual(tw)
+  })
+})
+
+describe("Taiwan wordmark title source", () => {
+  const translations = { translations: [
+    { iso_639_1: "zh", iso_3166_1: "HK", data: { title: "香港片名" } },
+    { iso_639_1: "zh", iso_3166_1: "CN", data: { title: "简体片名" } },
+    { iso_639_1: "zh", iso_3166_1: "TW", data: { title: "台灣片名" } },
+  ] }
+  it("takes only the explicit TW title independently of provider locale fallback", () => {
+    expect(taiwanTitleText({ title: "English", original_title: "原題", translations })).toBe("台灣片名")
+  })
+  it("preserves literal original title when no nonblank Taiwan title exists", () => {
+    expect(taiwanTitleText({
+      name: "英文翻譯", original_name: "ファーストキス",
+      translations: { translations: translations.translations.slice(0, 2) },
+    })).toBe("ファーストキス")
   })
 })

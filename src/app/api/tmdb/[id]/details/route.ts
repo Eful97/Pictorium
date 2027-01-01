@@ -7,6 +7,7 @@ import { computeVote } from "@/lib/rating-weights"
 import { rateLimit, rateLimitKey, rateLimitResponse } from "@/lib/rate-limit"
 import { cacheGet, cacheSet } from "@/lib/cache"
 import { envWithFallback } from "@/lib/env-compat"
+import { isTaiwanTitleLang } from "@/lib/title-language"
 import { findAnimeByTmdb } from "@/lib/anime-id-map"
 
 // Tetto massimo per l'attesa del voto medio TMDB+IMDb (MDBList): se il fetch
@@ -24,6 +25,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
   const { id } = await params
   const type = req.nextUrl.searchParams.get("type") || "movie"
   const language = req.nextUrl.searchParams.get("language") || "it-IT"
+  const taiwanTitle = isTaiwanTitleLang(language) || isTaiwanTitleLang(req.nextUrl.searchParams.get("title_lang"))
   const apiKey = await resolveRouteApiKey(req)
   const mdblistKey = await resolveRouteApiKey(req, "mdblist")
   const simklKey = await resolveRouteApiKey(req, "simkl")
@@ -53,7 +55,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
   // v15: default esplicito IMDb-only, mai all-source; nuova precedenza direct.
   // (Il frammento rsrcKey distingue comunque le selezioni, incluso il vecchio
   // default imdb+tmdb: le entry pre-cambio non vengono riusate.)
-  const cacheKey = `details:v15:${type}:${tmdbId}:${language}:${mdblistHash || "nomk"}:${simklHash || "nosk"}:${rsrcKey}${omdbHash ? `:om${omdbHash}` : ""}`
+  const cacheKey = `details:${taiwanTitle ? "v16" : "v15"}:${type}:${tmdbId}:${language}:${mdblistHash || "nomk"}:${simklHash || "nosk"}:${rsrcKey}${omdbHash ? `:om${omdbHash}` : ""}`
   interface Genre { id: number; name: string }
   interface Episode { id: number; name: string; air_date: string | null; episode_number: number; season_number: number }
 
@@ -61,7 +63,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
   if (cached) return Response.json({ ...cached, anime_ids, avSpecs: lookupAVSpecsServer((cached as { imdb_id?: string | null }).imdb_id) })
   try {
     const detailsSignal = typeof AbortSignal !== "undefined" && "timeout" in AbortSignal ? AbortSignal.timeout(8000) : undefined
-    const combined = await getDetailsWithExternalIds(mediaType, tmdbId, language, apiKey, detailsSignal, 8000).catch(() => null)
+    const combined = await getDetailsWithExternalIds(mediaType, tmdbId, language, apiKey, detailsSignal, 8000, ...(taiwanTitle ? [true] as const : [])).catch(() => null)
     const appendedImdbId = combined?.external_ids?.imdb_id
     const appendedWikidataId = combined?.external_ids?.wikidata_id
     // Explicit null is a known absence. Missing or malformed appended fields
@@ -69,7 +71,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
     const hasImdbId = appendedImdbId === null || typeof appendedImdbId === "string"
     const hasWikidataId = appendedWikidataId === null || typeof appendedWikidataId === "string"
     const [data, fallbackIds] = await Promise.all([
-      combined ?? getDetails(mediaType, tmdbId, language, apiKey, detailsSignal, 8000),
+      combined ?? getDetails(mediaType, tmdbId, language, apiKey, detailsSignal, 8000, ...(taiwanTitle ? [true] as const : [])),
       hasImdbId && hasWikidataId
         ? null
         : getExternalIds(mediaType, tmdbId, apiKey, detailsSignal, 8000).catch(() => null),

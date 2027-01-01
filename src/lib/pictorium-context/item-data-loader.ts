@@ -64,12 +64,12 @@ export function createItemDataLoader(editorCtx: PosterEditorCtx, {
     const activeSources = sourcesOverride ?? ratingSources
     const rsrcParam = activeSources && activeSources.length > 0 ? "&rsrc=" + encodeURIComponent(activeSources.join(",")) : ""
     const regionLang = contentLanguageForUiLang(lang, editorCtx.defaultRegion)
-    const detailsUrl = `/api/tmdb/${itemId}/details?type=${itemType}&language=${regionLang}&api_key=${tmdbKey}${mdblistParam}${rsrcParam}`
+    const titleLang = resolveTitleLang(lang, editorCtx.defaultTitleLang)
+    const detailsUrl = `/api/tmdb/${itemId}/details?type=${itemType}&language=${regionLang}&api_key=${tmdbKey}${mdblistParam}${rsrcParam}${isTaiwanTitleLang(titleLang) ? "&title_lang=zh-tw" : ""}`
     // Le immagini partono SUBITO in parallelo ai details (non dopo): la lingua
     // originale serve solo ad allargare la query quando è fuori da lang/en.
     // Niente retry qui: i dati si ricaricano al tick dopo, e un retry
     // triplicherebbe la coda peggiore (30s × 3) proprio sul path critico.
-    const titleLang = resolveTitleLang(lang, editorCtx.defaultTitleLang)
     const defaultImageLangs = posterImageLanguages(lang, titleLang)
     const imagesUrl = (langs: string) => `/api/tmdb/${itemId}/images?type=${itemType}&languages=${langs}&api_key=${tmdbKey}`
     const emptyLists: ImageLists = { posters: [], logos: [], backdrops: [] }

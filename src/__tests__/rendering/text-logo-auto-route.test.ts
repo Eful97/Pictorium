@@ -278,6 +278,23 @@ describe("auto wordmark — clean poster base", () => {
     expect(input.logoSrc).toBe("/logo-en.png")
   })
 
+  it("Taiwan mode renders the wordmark rather than any foreign image logo", async () => {
+    detailsTitle = "三國演義：群雄割據"
+    posterList = [img("/clean.jpg", null)]
+    logoList = [img("/logo-en.png", "en"), img("/logo-cn.png", "zh")]
+    const input = await get(`${BASE_URL}&tlang=zh-tw`)
+    expect(input.logoSrc).toBe(`text-logo-auto:${AUTO_WORDMARK_FONT}:三國演義：群雄割據`)
+    expect(input.logoFetch).toBeInstanceOf(Buffer)
+  })
+
+  it("Taiwan mode preserves the original title when returned by metadata", async () => {
+    detailsTitle = "Three Kingdoms: The Beginning"
+    posterList = [img("/clean.jpg", null)]
+    logoList = [img("/logo-en.png", "en")]
+    const input = await get(`${BASE_URL}&tlang=zh-tw`)
+    expect(input.logoSrc).toBe(`text-logo-auto:${AUTO_WORDMARK_FONT}:Three Kingdoms: The Beginning`)
+  })
+
   it("a typed wordmark keeps precedence over the automatic one", async () => {
     posterList = [img("/clean.jpg", null)]
     const input = await get(`${BASE_URL}&ltext=Dune&lfont=oswald&preview=1`)

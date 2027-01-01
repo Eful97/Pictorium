@@ -1280,7 +1280,7 @@
   "ui.hostedByDeploy": "在 ElfHosted 部署自己的私人執行個體",
   "ui.hostedByMinimize": "縮小為圖示",
   "ui.titleLang": "海報片名語言",
-  "ui.titleLangHint": "作品標誌與含片名海報的語言。選擇僅台灣時優先使用台灣版本，沒有則使用英文或非中文原文。",
+  "ui.titleLangHint": "作品標誌與含片名海報的語言。選擇僅台灣時優先使用台灣標誌，沒有則使用台灣繁中片名文字；未收錄台灣片名時使用原文片名文字。",
   "ui.dateFormat": "上映日期格式",
   "ui.dateFormatHint": "日期在即將上映徽章的顯示方式。",
   "ui.imageQuality": "圖片畫質",

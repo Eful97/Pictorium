@@ -108,7 +108,8 @@ export function usePosterLocaleRefresh(editorCtx: PosterEditorCtx, {
               navigation.setPreviewPoster({ file_path: clean.file_path, iso_639_1: null, vote_average: 0, width: 0, height: 0 })
               applyFor(clean)
             } else if (resolveAutoWordmark({
-              enabled: defaultAutoWordmark && !isTaiwanTitleLang(titleLang),
+              enabled: defaultAutoWordmark,
+              preserveCase: isTaiwanTitleLang(titleLang),
               title: details.title || details.name || item.title || item.name || null,
               hasImageLogo: false,
               hasTypedText: false,

@@ -1,6 +1,6 @@
 import type { TMDBImage } from "./types"
 import { effectivePosterLayout } from "./poster-layout-resolve"
-import { isTaiwanArtwork, isTaiwanTitleLang, taiwanArtworkRank, taiwanTitleArtworkPool } from "./title-language"
+import { isTaiwanArtwork, isTaiwanTitleLang } from "./title-language"
 
 /**
  * Selects the best logo from a list based on language preference.
@@ -43,9 +43,9 @@ export function selectLogoTier(
 ): TMDBImage[] {
   if (logos.length === 0) return []
   if (isTaiwanTitleLang(lang)) {
-    const pool = taiwanTitleArtworkPool(logos, origLang).filter((image) => image.iso_639_1 !== null)
-    const first = pool[0]
-    return first ? pool.filter((image) => taiwanArtworkRank(image, origLang) === taiwanArtworkRank(first, origLang)) : []
+    // Foreign artwork is not a Taiwan logo. Fall through to the generated
+    // text wordmark, using the Taiwan title or the original title if absent.
+    return logos.filter(isTaiwanArtwork)
   }
   const tier = (code: string | null) => logos.filter((l) => l.iso_639_1 === code)
   const langTier = tier(lang)

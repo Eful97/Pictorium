@@ -50,10 +50,13 @@ export function buildTextLogoSvg(
 ): { svg: string; w: number; h: number } {
   const f = normalizeBadgeFont(font)
   const fs = TEXT_LOGO_FS
-  const family = fontFamilyFor(text, f)
+  const cjk = /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}]/u.test(text)
+  const family = cjk ? "Noto Sans CJK TC" : fontFamilyFor(text, f)
   const trackFactor = style?.trackingEm ?? TEXT_LOGO_TRACK_FACTOR
   const track = text.length > 1 ? trackFactor * fs * (text.length - 1) : 0
-  const textW = Math.round(estimateTextWidth(text, fs, f) + track)
+  // The CJK family is full-width, even when the chosen Latin font is condensed.
+  // Reserve a full em per visible glyph so the centered title cannot clip.
+  const textW = Math.round((cjk ? [...text].reduce((n, ch) => n + (ch === " " ? 0.5 : 1), 0) * fs : estimateTextWidth(text, fs, f)) + track)
   const halo = Math.max(2, Math.round(fs * TEXT_LOGO_HALO_FACTOR))
   // Altezza ottica del run (ascendenti + discendenti) senza il leading del
   // font: il wordmark resta compatto e la scala auto per aspect del logo
@@ -73,6 +76,6 @@ export function buildTextLogoSvg(
   // `paint-order` non serve e il testo resta una sola stringa escapata.
   const haloEl = `<text ${textAttrs} fill="none" stroke="${TEXT_LOGO_HALO}" stroke-width="${halo * 2}" stroke-linejoin="round">${escSvg(text)}</text>`
   const inkEl = `<text ${textAttrs} fill="${TEXT_LOGO_INK}">${escSvg(text)}</text>`
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}"><defs>${TOP_SHADOW_FILTER}</defs><g filter="url(#tds)">${haloEl}${inkEl}</g></svg>`
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}"${cjk ? ' data-title-cjk="1"' : ""}><defs>${TOP_SHADOW_FILTER}</defs><g filter="url(#tds)">${haloEl}${inkEl}</g></svg>`
   return { svg, w, h }
 }

@@ -147,3 +147,22 @@ describe("text logo buffer cache (bounded, byte-identical)", () => {
     expect(cached.equals(fresh)).toBe(true)
   })
 })
+
+describe("full CJK title wordmark font", () => {
+  it.each(["鬱鬱蔥蔥", "ファーストキス", "사랑 이야기"])("rasterizes full, distinct glyphs for %s", async (value) => {
+    const { svg } = buildTextLogoSvg(value, "barlow-condensed")
+    expect(svg).toContain('data-title-cjk="1"')
+    expect(svg).toContain('font-family="Noto Sans CJK TC"')
+    const buffer = await buildTextLogoBuffer(value, "barlow-condensed")
+    const { data, info } = await sharp(buffer).ensureAlpha().raw().toBuffer({ resolveWithObject: true })
+    let visible = 0
+    for (let i = 3; i < data.length; i += info.channels) if (data[i] > 200) visible++
+    expect(visible).toBeGreaterThan(1000)
+    expect(visible).toBeLessThan(info.width * info.height * 0.7)
+  })
+  it("renders a glyph outside the legacy badge subset distinctly", async () => {
+    const a = await buildTextLogoBuffer("鬱", "barlow-condensed")
+    const b = await buildTextLogoBuffer("龜", "barlow-condensed")
+    expect(a.equals(b)).toBe(false)
+  })
+})
