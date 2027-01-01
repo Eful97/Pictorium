@@ -699,7 +699,7 @@ export async function generatePosterBuffer(input: GenerationInput): Promise<Buff
   })()
   // Anime ranking: il badge anime mostra il numero grande con "anime" sotto.
   // Rilevato quando il topBadge è un rank derivato da animeRankResult.
-  const { genreNotchTop, rankFlipped, rankLight, netFrame, qualFrame, topFrame, genreFrame, sepFrame, genreBadgeKey, genreLight, genreTypeIcon, rankBadgeKey, isRankDetached, isAnimeRank, qualityBadgeKey, effectiveQuality, effQualityBadgeStyle, effectiveFormats, effQualityTopLight, hasAgeBadge, ageText, effAgeBadgeStyle, itemTransformsForQuality, effQualityGroupLayout, notchEdge, qualityGroupSide, notchEdgeAuto, comingSoonKey, effComingSoonLabel, effComingSoonSide, effTopBadgeScale, effQualityGroupScale, netRel, qualityRel, bottomRel, topRel, bottomAnchorEff, combinedGenreOX, genreAtTop, combinedGenreOY, bottomManual, topBadgeStyle, combinedTopOX, topAnchorActive, topBadgeAnchorEff, combinedTopOY, topFixedActive, topRightAnchored, qualityAnchorEff, groupNotch, qualityManual, effectiveItemTransforms, separateItemKey, itemTransformsForSeparate, isExtraTopBadge, isRankNetflixRibbonStyle } = resolveBadgePlacement({
+  const { genreNotchTop, rankRibbonSide, rankFlipped, rankLight, netFrame, qualFrame, topFrame, genreFrame, sepFrame, genreBadgeKey, genreLight, genreTypeIcon, rankBadgeKey, isRankDetached, isAnimeRank, qualityBadgeKey, effectiveQuality, effQualityBadgeStyle, effectiveFormats, effQualityTopLight, hasAgeBadge, ageText, effAgeBadgeStyle, itemTransformsForQuality, effQualityGroupLayout, notchEdge, qualityGroupSide, notchEdgeAuto, comingSoonKey, effComingSoonLabel, effComingSoonSide, effTopBadgeScale, effQualityGroupScale, netRel, qualityRel, bottomRel, topRel, bottomAnchorEff, combinedGenreOX, genreAtTop, combinedGenreOY, bottomManual, topBadgeStyle, combinedTopOX, topAnchorActive, topBadgeAnchorEff, combinedTopOY, topFixedActive, topRightAnchored, qualityAnchorEff, groupNotch, qualityManual, effectiveItemTransforms, separateItemKey, itemTransformsForSeparate, isExtraTopBadge, isRankNetflixRibbonStyle } = resolveBadgePlacement({
     topBadge, animeRankResult, rankingBadgeStyle, extraBadgeStyle, extraBadgeScale, topBadgeScale,
     extraBadgeOffsetX, topBadgeOffsetX, extraBadgeOffsetY, topBadgeOffsetY, badgeQuality, quality,
     videoFormats, ageLabel, badgesEnabled, qualityBadgeStyle, ageBadgeStyle, rawQualityGroupLayout,
@@ -750,7 +750,7 @@ export async function generatePosterBuffer(input: GenerationInput): Promise<Buff
                 return rendered
                   .then((r) => { const v = { ...r, isRank: false }; cacheSet(rankBadgeKey, v, ["badge"], BADGE_CACHE_TTL); return v })
               }
-              return renderRankingBadge((topBadge as { rank: number }).rank, isRibbonRankingStyle(rankingBadgeStyle) ? badgePw : topBadgeStyle === "costola" ? costolaTopPw : topBadgePw, topBadge!.label, rankLight, rankingBadgeStyle, rankStdAccent, ribbonSide, isAnimeRank, isRankDetached, rankingBadgeAccent, (topBadge as { ribbonLabel?: string }).ribbonLabel, badgeFont, rankFlipped ? "bottom" : undefined)
+              return renderRankingBadge((topBadge as { rank: number }).rank, isRibbonRankingStyle(rankingBadgeStyle) ? badgePw : topBadgeStyle === "costola" ? costolaTopPw : topBadgePw, topBadge!.label, rankLight, rankingBadgeStyle, rankStdAccent, rankRibbonSide, isAnimeRank, isRankDetached, rankingBadgeAccent, (topBadge as { ribbonLabel?: string }).ribbonLabel, badgeFont, rankFlipped ? "bottom" : undefined)
                 .then((r) => { const v = { ...r, isRank: true }; cacheSet(rankBadgeKey, v, ["badge"], BADGE_CACHE_TTL); return v })
             }))
       : Promise.resolve(null)
@@ -1025,7 +1025,7 @@ export async function generatePosterBuffer(input: GenerationInput): Promise<Buff
       customRowRendered = true
     }
   }
-  const isRightRibbon = ribbonSide === "right"
+  const isRightRibbon = rankRibbonSide === "right"
   let finalRankBadge = safeRankBadgeResult as BadgeRender | null
   // finalRankLeft/Top = ancora del CORPO visibile (senza bleed è il percorso
   // storico byte-identico); la tela segue per differenza nel composite.
@@ -1033,7 +1033,7 @@ export async function generatePosterBuffer(input: GenerationInput): Promise<Buff
   let finalRankTop = 0
   // Composite del corpo rank/extra Standard (per il blocco "sopra/sotto il logo").
   let topRankLayer: PosterComposite | null = null
-  ;({ finalRankBadge, finalRankLeft, finalRankTop } = placeRankBadge(input, { CH, CW, combinedTopOX, combinedTopOY, effComingSoonSide, finalRankBadge, finalRankLeft, finalRankTop, isRightRibbon, ribbonLayout, safeComingSoonResult, safeRankBadgeResult, showComingSoon, topAnchorActive, topBadge, topBadgeAnchorEff, topBadgeStyle, topFixedActive }))
+  ;({ finalRankBadge, finalRankLeft, finalRankTop } = placeRankBadge(input, { CH, CW, combinedTopOX, combinedTopOY, effComingSoonSide, finalRankBadge, finalRankLeft, finalRankTop, isRightRibbon, ribbonLayout, safeComingSoonResult, safeRankBadgeResult, showComingSoon, topAnchorActive, topBadge, topBadgeAnchorEff, topBadgeStyle, topFixedActive, rankFlipped }))
   // Cornice rfr/xfr: il corpo (già contain-fit) va centrato nel box, vince su ogni ancora.
   if (topFrameBox && finalRankBadge) {
     const topBody = badgeBody(finalRankBadge)
@@ -1047,9 +1047,12 @@ export async function generatePosterBuffer(input: GenerationInput): Promise<Buff
   // Occupante centrale dello slot alto per lo shrink dei laterali
   // (network/qualità): il badge rank/extra, o il genere spostato in alto.
   const genreOnTop = genreAtTop && !!genreBadgeRect
+  // Spostato sul bordo basso, il badge non occupa più lo slot alto: network e
+  // qualità non devono specchiarsi né stringersi per lui.
+  const topOccupant = rankFlipped ? null : finalRankBadge
   const topCenterRect: { left: number; top: number; w: number; h: number } | null =
-    finalRankBadge && finalRankLeft !== null && !topAnchorActive
-      ? { left: finalRankLeft, top: finalRankTop, w: badgeBody(finalRankBadge).w, h: badgeBody(finalRankBadge).h }
+    topOccupant && finalRankLeft !== null && !topAnchorActive
+      ? { left: finalRankLeft, top: finalRankTop, w: badgeBody(topOccupant).w, h: badgeBody(topOccupant).h }
       : (genreOnTop ? genreBadgeRect : null)
   // Ancora attiva: il corpo nell'angolo non fa shrink dei laterali; i laterali
   // che lo toccano scendono sotto di lui (drop-below, sotto network/qualità).
@@ -1151,7 +1154,7 @@ export async function generatePosterBuffer(input: GenerationInput): Promise<Buff
   const landscapeSharedTopLine =
     isLandscape && !!networkLogoForLayout && !isFixedNetwork && !!safeQualityBadgeResult && !isFresh && !isCard
   // Fresh/Card: il mark provider riusa il bitmap raw nella colonna meta / sotto il rank (sotto).
-  ;({ netAnchoredRight, netGeo, netTopLeftBottom } = await placeNetworkLogo({ ...input, networkLogoOffsetX, networkLogoOffsetY }, { networkFrame: netFrame, CH, CW, displaced, effComingSoonSide, finalRankBadge, finalRankLeft, finalRankTop, genreOnTop, isCard, isFixedNetwork, isFresh, isLandscape, isLandscapeLeft, landscapeSharedTopLine, logoResult, logoTopAnchored, netAnchoredRight, netForceTop, netGeo, netShadowPad, netTopLeftBottom, networkLogoForLayout, networkLogoPosition, networkManual, pushFam, ribbonLayout, safeComingSoonResult, showComingSoon, topAnchorRankRect, topBadge, topBadgeStyle, topCenterRect }))
+  ;({ netAnchoredRight, netGeo, netTopLeftBottom } = await placeNetworkLogo({ ...input, networkLogoOffsetX, networkLogoOffsetY }, { networkFrame: netFrame, CH, CW, displaced, effComingSoonSide, finalRankBadge: topOccupant, finalRankLeft, finalRankTop, genreOnTop, isCard, isFixedNetwork, isFresh, isLandscape, isLandscapeLeft, landscapeSharedTopLine, logoResult, logoTopAnchored, netAnchoredRight, netForceTop, netGeo, netShadowPad, netTopLeftBottom, networkLogoForLayout, networkLogoPosition, networkManual, pushFam, ribbonLayout, safeComingSoonResult, showComingSoon, topAnchorRankRect, topBadge, topBadgeStyle, topCenterRect }))
   onNetworkGeometry?.(netGeo)
   if (netGeo) {
     badgeGeo.network = { top: netGeo.top, left: netGeo.left, w: netGeo.w, h: netGeo.h }
@@ -1167,7 +1170,7 @@ export async function generatePosterBuffer(input: GenerationInput): Promise<Buff
   // È il posto previsto dallo stile, non una collisione: `bov=hide` non la nasconde.
   const qualityBlocker = costolaMovedNetwork && netGeo ? { left: netGeo.left, top: netGeo.top, w: netGeo.w, h: netGeo.h } : topAnchorRankRect
   let qualityStackAnchor: { top: number; centerX: number; leftCorner: boolean; boxTop: number; bottomRow: boolean } | null = null
-  ;({ qualityInkSource, qualityStackAnchor } = await placeQualityStack({ ...input, qualityBadgeOffsetX, qualityBadgeOffsetY }, { qualityFrame: qualFrame, CH, CW, badgeGeo, badgeGeoItems, displaced: costolaMovedNetwork ? new Set() : displaced, effComingSoonSide, effQualityBadgeStyle, effQualityGroupLayout, effectiveItemTransforms, finalRankBadge, glassLayers, groupNotch, landscapeSharedTopLine, logoResult, logoTopAnchored, netAnchoredRight: netAnchoredRight && !costolaMovedNetwork, netTopLeftBottom, networkLogoForLayout, notchEdge, notchEdgeAuto, pushFam, qualityAnchorEff, qualityBadgeResult, qualityDetachedInk, qualityInkSource, qualityManual, qualityStackAnchor, ribbonLayout, safeQualityBadgeResult, scaledBody, showComingSoon, topAnchorRankRect: qualityBlocker, topBadge, topCenterRect, topRightAnchored }))
+  ;({ qualityInkSource, qualityStackAnchor } = await placeQualityStack({ ...input, qualityBadgeOffsetX, qualityBadgeOffsetY }, { qualityFrame: qualFrame, CH, CW, badgeGeo, badgeGeoItems, displaced: costolaMovedNetwork ? new Set() : displaced, effComingSoonSide, effQualityBadgeStyle, effQualityGroupLayout, effectiveItemTransforms, finalRankBadge: topOccupant, glassLayers, groupNotch, landscapeSharedTopLine, logoResult, logoTopAnchored, netAnchoredRight: netAnchoredRight && !costolaMovedNetwork, netTopLeftBottom, networkLogoForLayout, notchEdge, notchEdgeAuto, pushFam, qualityAnchorEff, qualityBadgeResult, qualityDetachedInk, qualityInkSource, qualityManual, qualityStackAnchor, ribbonLayout, safeQualityBadgeResult, scaledBody, showComingSoon, topAnchorRankRect: qualityBlocker, topBadge, topCenterRect, topRightAnchored }))
 
   // `sepanc` (colonna rating separati): manuale = posizione fissa, solo modalità
   // colonna (bottom e Fresh/Card restano sul percorso storico). Il lato notch
@@ -1184,7 +1187,7 @@ export async function generatePosterBuffer(input: GenerationInput): Promise<Buff
   // Solo stile colonna: in modalità bottom gli items vanno alla riga sotto.
   // Fresh/Card: i valori vivono come righe testo nella colonna meta / banda card (sotto).
   // Master OFF silences the band (same gate as the custom row above).
-  ;({ separateInkSource } = await placeSeparateRatings(input, { CH, CW, badgeFont, badgeGeo, badgeGeoItems, badgePw, customRowRendered, effComingSoonSide, effSepTopLight, effectiveItemTransforms, finalRankBadge, genreAtTop, genreBadgeRect, glassLayers, input, isBottomStyle, isCard, isFresh, isLandscape, itemTransformsForSeparate, notchEdge: sepNotchEdge, pushFam, qualityStackAnchor, ribbonLayout, scaledBody, sepColumnVariant, sepRingVoteVariant, sepOX, sepOY, separateManualAnchor, separateFrame: sepFrame, sepSideNotch, separateBadgeScaleEff, separateInkSource, separateItemKey, showComingSoon, topBadge, topBadgeRect: finalRankBadge && finalRankLeft !== null && !isFresh && !isCard ? { left: finalRankLeft, top: finalRankTop, w: badgeBody(finalRankBadge).w, h: badgeBody(finalRankBadge).h } : null, topRightAnchored }))
+  ;({ separateInkSource } = await placeSeparateRatings(input, { CH, CW, badgeFont, badgeGeo, badgeGeoItems, badgePw, customRowRendered, effComingSoonSide, effSepTopLight, effectiveItemTransforms, finalRankBadge: topOccupant, genreAtTop, genreBadgeRect, glassLayers, input, isBottomStyle, isCard, isFresh, isLandscape, itemTransformsForSeparate, notchEdge: sepNotchEdge, pushFam, qualityStackAnchor, ribbonLayout, scaledBody, sepColumnVariant, sepRingVoteVariant, sepOX, sepOY, separateManualAnchor, separateFrame: sepFrame, sepSideNotch, separateBadgeScaleEff, separateInkSource, separateItemKey, showComingSoon, topBadge, topBadgeRect: finalRankBadge && finalRankLeft !== null && !isFresh && !isCard ? { left: finalRankLeft, top: finalRankTop, w: badgeBody(finalRankBadge).w, h: badgeBody(finalRankBadge).h } : null, topRightAnchored }))
   // rimpiazza colonna e badge genere
   // (già soppresso a monte via flag effettivi) sul bordo inferiore. La barra
   // in portrait è full-width a filo; in landscape la barra non esiste più

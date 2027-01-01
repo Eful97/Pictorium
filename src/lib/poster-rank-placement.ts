@@ -38,6 +38,8 @@ export interface PlaceRankBadgeInputs {
   topBadgeAnchorEff: "auto" | "tl" | "tc" | "tr" | "ml" | "mc" | "mr" | "bl" | "bc" | "br"
   topBadgeStyle: "number" | "pill" | "colored" | "bordo" | "vetro" | "tinta" | "sfumato" | "split" | "editoriale" | "notch-crema" | "notch-vetro" | "notch-inchiostro" | "notch-sfumato" | "credits" | "default" | "netflix" | "netflix-color" | "corner" | "costola" | "gigante" | "misura"
   topFixedActive: boolean
+  /** Badge attaccato al bordo basso (sagoma capovolta). */
+  rankFlipped?: boolean
 }
 
 /**
@@ -155,7 +157,8 @@ export function placeRankBadge(ed: PlaceRankBadgeEditor, p: PlaceRankBadgeInputs
           pillTopGap,
         })
       : pillTopGap
-    finalRankTop = isCentered ? combinedTopOY + cornerTop : 0
+    // Nastro: incollato all'angolo, in alto o (capovolto) in basso.
+    finalRankTop = isCentered ? combinedTopOY + cornerTop : p.rankFlipped ? CH - rankBody.h : 0
     // Ancora fissa (`tanc`/`xanc` manuale, vedi `topFixedActive`): il corpo va
     // alla posizione `anchorRect` (margini: netPadX laterale, pillTopGap in
     // alto e in basso, specchio del margine superiore) + offset relativi alla

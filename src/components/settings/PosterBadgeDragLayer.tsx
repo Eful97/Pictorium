@@ -293,11 +293,14 @@ export function PosterBadgeDragLayer({
   const reported = geometry ?? lastGeometryRef.current
   const ribbonOnly = stage !== undefined && reported?.kind === "rank" && reported.locked !== true && !reported.boxes.rank && reported.framed?.rank !== true
   const ribbonRight = /[?&]side=right(?:&|$)/.test(previewUrl)
+  // Anchored to the bottom row the ribbon hangs from the bottom edge, and the column picks its corner.
+  const ribbonBottom = /[?&]tanc=b([lcr])(?:&|$)/.exec(previewUrl)?.[1]
+  const ribbonOnRight = ribbonBottom === "r" || (ribbonBottom !== "l" && ribbonRight)
   const shown = useMemo(
     () => (ribbonOnly && reported
-      ? { ...reported, boxes: { ...reported.boxes, rank: { left: ribbonRight ? reported.canvasW - RIBBON_TOUCH.w : 0, top: 0, ...RIBBON_TOUCH } } }
+      ? { ...reported, boxes: { ...reported.boxes, rank: { left: ribbonOnRight ? reported.canvasW - RIBBON_TOUCH.w : 0, top: ribbonBottom ? reported.canvasH - RIBBON_TOUCH.h : 0, ...RIBBON_TOUCH } } }
       : reported),
-    [reported, ribbonOnly, ribbonRight],
+    [reported, ribbonOnly, ribbonOnRight, ribbonBottom],
   )
   const locked = shown?.locked === true
   useEffect(() => { onLocked?.(locked) }, [locked, onLocked])

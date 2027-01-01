@@ -222,7 +222,7 @@ function netflixSubLabel(isAnime: boolean | undefined, label: string | undefined
 }
 
 
-export function buildNetflixRankBadgeSVG(rank: number, pw: number, topLight: boolean, side: "left" | "right" = "left", isAnime?: boolean, label?: string, accentColor?: string, opts?: { fontSize?: number; textColor?: string; font?: BadgeFont }) {
+export function buildNetflixRankBadgeSVG(rank: number, pw: number, topLight: boolean, side: "left" | "right" = "left", isAnime?: boolean, label?: string, accentColor?: string, opts?: { fontSize?: number; textColor?: string; font?: BadgeFont; flip?: boolean }) {
   // Default ribbon size: previous 27.6px base + 10%, with proportional geometry.
   // fontSize override assoluto (px su griglia 380, dai preset house).
   const fs = opts?.fontSize !== undefined
@@ -265,9 +265,13 @@ export function buildNetflixRankBadgeSVG(rank: number, pw: number, topLight: boo
   const widest = Math.max(...captionLines.map(widthOf))
   const subFs = widest > maxSubW ? Math.max(Math.floor(baseSubFs * maxSubW / widest), 8) : baseSubFs
 
-  const topY = Math.round(h * (hasSub ? 0.145 : label === "" ? 0.19 : 0.175))
-  const rankY = Math.round(h * (hasSub ? 0.42 : label === "" ? 0.50 : 0.54))
-  const subY = Math.round(h * 0.74)
+  // Capovolto (attaccato al bordo basso): la V passa in cima, quindi le scritte
+  // scendono della sua altezza e restano nello stesso ordine.
+  const flip = opts?.flip ?? false
+  const textShift = flip ? h - ribbonVNotchY + Math.round(h * 0.03) : 0
+  const topY = Math.round(h * (hasSub ? 0.145 : label === "" ? 0.19 : 0.175)) + textShift
+  const rankY = Math.round(h * (hasSub ? 0.42 : label === "" ? 0.50 : 0.54)) + textShift
+  const subY = Math.round(h * 0.74) + textShift
 
   const isColored = !!(accentColor && accentColor !== "#555555")
   const fill = isColored ? accentColor : "url(#nrg)"
@@ -281,9 +285,12 @@ export function buildNetflixRankBadgeSVG(rank: number, pw: number, topLight: boo
   // specchiato orizzontalmente, ancorato al bordo destro — lato destro dritto e
   // sinistro inclinato, con il pad (ombra) spostato a sinistra e ombra che cade a sinistra.
   const isRight = side === "right"
+  // `Y` specchia la sagoma in verticale quando è capovolta (il margine per
+  // l'ombra passa sopra, il lato dritto coincide col fondo della tela).
+  const Y = (v: number) => (flip ? totalH - v : v)
   const pathD = isRight
-    ? `M ${totalW} 0 L ${padRight} 0 L ${padRight + slant} ${h} L ${totalW - ribbonMidX} ${ribbonVNotchY} L ${totalW} ${h} Z`
-    : `M 0 0 L ${w} 0 L ${w - slant} ${h} L ${ribbonMidX} ${ribbonVNotchY} L 0 ${h} Z`
+    ? `M ${totalW} ${Y(0)} L ${padRight} ${Y(0)} L ${padRight + slant} ${Y(h)} L ${totalW - ribbonMidX} ${Y(ribbonVNotchY)} L ${totalW} ${Y(h)} Z`
+    : `M 0 ${Y(0)} L ${w} ${Y(0)} L ${w - slant} ${Y(h)} L ${ribbonMidX} ${Y(ribbonVNotchY)} L 0 ${Y(h)} Z`
   // Filo interno: segue la sagoma a distanza costante, aperto verso l'alto.
   const inset = Math.round(w * 0.057)
   const x0 = isRight ? padRight : 0
@@ -292,7 +299,7 @@ export function buildNetflixRankBadgeSVG(rank: number, pw: number, topLight: boo
   const leftBottom = leftTop + (isRight ? slant : 0)
   const rightBottom = rightTop - (isRight ? 0 : slant)
   const innerBottom = h - Math.round(w * 0.1)
-  const innerD = `M ${leftTop} -2 L ${leftBottom} ${innerBottom} L ${x0 + ribbonMidX} ${ribbonVNotchY - inset} L ${rightBottom} ${innerBottom} L ${rightTop} -2`
+  const innerD = `M ${leftTop} ${Y(-2)} L ${leftBottom} ${Y(innerBottom)} L ${x0 + ribbonMidX} ${Y(ribbonVNotchY - inset)} L ${rightBottom} ${Y(innerBottom)} L ${rightTop} ${Y(-2)}`
   const textX = isRight ? totalW - ribbonMidX : ribbonMidX
   const shadowDx = isRight ? -1 : 1
 
@@ -407,6 +414,7 @@ export function buildHouseRankingSvg(input: HouseRankingInput): { svg: string; w
     const ribbonAccent = isColored ? coloredBg : undefined
     return buildNetflixRankBadgeSVG(rank, pw, !!topLight, side, isAnime, input.label ?? periodText, ribbonAccent, {
       fontSize: input.fontSize,
+      flip: input.attachEdge === "bottom",
       textColor: input.textOpacity === undefined ? input.textColor : applyFillOpacity(input.textColor ?? (ribbonAccent ? textColorForBg(ribbonAccent) : (topLight ? "rgba(255,255,255,0.80)" : "rgba(0,0,0,0.80)")), input.textOpacity),
       font,
     })

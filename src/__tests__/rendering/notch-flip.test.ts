@@ -20,6 +20,19 @@ describe("placca e split spostati in basso", () => {
   })
 })
 
+describe("nastro spostato in basso", () => {
+  it("stessa tela, lato dritto sul fondo", () => {
+    for (const side of ["left", "right"] as const) {
+      const input = { rank: 3, label: "Oggi", pw: 500, style: "netflix" as const, side }
+      const top = buildHouseRankingSvg(input)
+      const bottom = buildHouseRankingSvg({ ...input, attachEdge: "bottom" })
+      expect([bottom.w, bottom.h]).toEqual([top.w, top.h])
+      expect(path(bottom.svg)).toContain(` ${bottom.h} L `)
+      expect(path(top.svg)).toContain(" 0 L ")
+    }
+  })
+})
+
 describe("notch spostato sul bordo opposto", () => {
   it("extra in basso: le ali partono dal bordo basso", () => {
     const top = buildHouseExtraSvg({ label: "Al cinema", pw: 500, style: "notch-crema" })
