@@ -266,9 +266,9 @@ export function buildNetflixRankBadgeSVG(rank: number, pw: number, topLight: boo
   const subFs = widest > maxSubW ? Math.max(Math.floor(baseSubFs * maxSubW / widest), 8) : baseSubFs
 
   // Capovolto (attaccato al bordo basso): la V passa in cima, quindi le scritte
-  // scendono della sua altezza e restano nello stesso ordine.
+  // scendono della sua altezza (più il margine d'ombra, ora in cima) restando in ordine.
   const flip = opts?.flip ?? false
-  const textShift = flip ? h - ribbonVNotchY + Math.round(h * 0.03) : 0
+  const textShift = flip ? totalH - ribbonVNotchY + Math.round(h * 0.03) : 0
   const topY = Math.round(h * (hasSub ? 0.145 : label === "" ? 0.19 : 0.175)) + textShift
   const rankY = Math.round(h * (hasSub ? 0.42 : label === "" ? 0.50 : 0.54)) + textShift
   const subY = Math.round(h * 0.74) + textShift
