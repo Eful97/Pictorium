@@ -34,7 +34,7 @@ export const CHANGELOG: ChangelogRelease[] = [
     date: "2026-12-31",
     title: "Release 2.1.1",
     items: [
-      { type: "feature", text: "Choose Taiwan title artwork with English or original-language fallback; manually verify generic Chinese logos before saving" },
+      { type: "feature", text: "Choose Taiwan title artwork with Taiwanese or original-language text fallback; manually verify generic Chinese logos before saving" },
       { type: "fix", text: "The two buttons on the personal space entrance page stay side by side in every language" },
       { type: "fix", text: "Films still in theaters keep their badge when only the DVD or Blu-ray can be pre-ordered" },
       { type: "feature", text: "Notch badges have a new phone-style shape that reaches the poster edges, for genre, ranking, extra and separate ratings. The cream one is now plain white" },
