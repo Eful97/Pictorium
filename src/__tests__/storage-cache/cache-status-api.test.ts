@@ -25,6 +25,19 @@ function statusReq(withAuth: boolean) {
 }
 
 describe("GET /api/cache/status", () => {
+  it("limits authenticated load polling to the live slot counters", async () => {
+    const req = statusReq(true)
+    req.headers.set("x-pictorium-slot-poll", "1")
+    const res = await GET(req as never)
+    expect(res.headers.get("cache-control")).toBe("no-store")
+    expect(await res.json()).toEqual({
+      poster: { activeRenders: expect.any(Number), queuedRenders: expect.any(Number) },
+    })
+    const anonymous = statusReq(false)
+    anonymous.headers.set("x-pictorium-slot-poll", "1")
+    expect((await GET(anonymous as never)).status).toBe(401)
+  })
+
   it("returns cache status grouped by tag", async () => {
     cacheSet("poster:1", "a", ["poster"])
     cacheSet("poster:2", "b", ["poster"])

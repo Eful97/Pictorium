@@ -97,17 +97,32 @@ type RouteParams = { type: string; id: string }
 
 export async function GET(req: NextRequest, context: { params: Promise<RouteParams> }) {
   const served = { neutralThumbnail: false }
-  const response = await servePoster(req, context.params, served)
-  return applyPosterCachePolicy(req, response, served.neutralThumbnail)
+  const deadline = new AbortController()
+  let timer: ReturnType<typeof setTimeout> | undefined
+  const timeout = new Promise<Response>((resolve) => {
+    timer = setTimeout(() => {
+      deadline.abort()
+      resolve(posterErrorResponse(503))
+    }, RENDER_TIMEOUT_MS)
+    timer.unref?.()
+  })
+  try {
+    const response = await Promise.race([servePoster(req, context.params, served, deadline.signal), timeout])
+    return applyPosterCachePolicy(req, response, served.neutralThumbnail)
+  } finally {
+    clearTimeout(timer)
+  }
 }
 
-async function servePoster(req: NextRequest, params: Promise<RouteParams>, served: { neutralThumbnail: boolean }): Promise<Response> {
+async function servePoster(req: NextRequest, params: Promise<RouteParams>, served: { neutralThumbnail: boolean }, deadline: AbortSignal): Promise<Response> {
   const startTime = Date.now()
   initSharp()
   const { type, id } = await params
+  if (deadline.aborted) return posterErrorResponse(503)
   // Ammissione (admission.ts): namespace, rate-limit, preview, chiavi,
   // config token, risoluzione id e validazione query (R1/R2).
   const admission = await admitPosterRequest(req, type, id)
+  if (deadline.aborted) return posterErrorResponse(503)
   if (admission instanceof Response) return admission
   const {
     mediaType, tmdbId, pathImdbId, scopedUser, rawPreview, isPreview, previewUnlocked, hasVerifiedSession,
@@ -120,6 +135,7 @@ async function servePoster(req: NextRequest, params: Promise<RouteParams>, serve
     mapping, sd, portraitBackdropFallback, autoWordmarkEnabled, canonicalQuality, canonicalLang,
     canonicalTitleLang, titleLang, posterRegion, earlyLandscape, earlyEffSd, isRotating,
   } = await loadPosterRequestContext(req, admission)
+  if (deadline.aborted) return posterErrorResponse(503)
 
   // 2. Cache key
   // Mapping effettivo per la forma richiesta: i pre-gate sotto (customRatings,
@@ -214,6 +230,7 @@ async function servePoster(req: NextRequest, params: Promise<RouteParams>, serve
 
   // Effective-accent metadata branch (`?accentmeta=1`, read-only, no-store,
   // never renders): see accent-meta.ts.
+  if (deadline.aborted) return posterErrorResponse(503)
   if (wantAccentMeta) return await serveAccentMetaRequest(cacheKey, ifNoneMatch)
 
   // C3: risposta non-canonica da payload canonico (vedi variant.ts).
@@ -316,27 +333,19 @@ async function servePoster(req: NextRequest, params: Promise<RouteParams>, serve
       releaseFetch()
     }
   }
-  // H2: the deadline also settles the ORIGINAL caller. The timer below resolves
-  // a dedicated deadline response (bounded 503 with Retry-After) while the
-  // actual render job keeps running in the background with full cleanup
-  // ownership (slot/zombie/inflight) until it REALLY settles. The GET returns
-  // whichever settles first and never frees job-owned accounting early.
-  let resolveDeadline: ((res: Response) => void) | null = null
-  const deadlineResponse: Promise<Response> = new Promise<Response>((resolve) => {
-    resolveDeadline = resolve
-  })
-  const renderDeadline = setTimeout(() => {
+  // GET owns the deadline, including setup and coalesced requests.
+  const onDeadline = () => {
     deadlineFired = true
     // Osservabilità hang (Bugonia): prima lo scatto era silenzioso e l'unica
     // traccia era lo zombie-warn 10s dopo senza tmdbId — diagnosi cieca.
-    log.warn("Poster render deadline exceeded — waiter abandoned, zombie continues", { mediaType, tmdbId, ms: Date.now() - startTime })
+    log.warn("Poster render deadline exceeded — request abandoned", { mediaType, tmdbId, ms: Date.now() - startTime })
     renderAbort.abort()
     // R4: risolve i waiter con null ma TIENE l'entry inflight prenotata allo
     // zombie (keepEntry) — i nuovi arrivati fanno 503 immediato invece di
     // duplicare il render. L'entry si libera alla fine dello zombie o al
     // timeout 60s di beginPosterRender.
     completePosterRender(null, true)
-    endZombieRender = recordZombieRenderStart(`${mediaType}:${tmdbId}`)
+    if (releaseFetch || releaseRender) endZombieRender = recordZombieRenderStart(`${mediaType}:${tmdbId}`)
     releaseSlotOnce()
     releaseFetchOnce()
     // H2: single 503 accounting for the abandoned render — the late job must
@@ -344,19 +353,9 @@ async function servePoster(req: NextRequest, params: Promise<RouteParams>, serve
     // job catch and the post-compositing guard below).
     recordPosterError()
     writePosterError(cacheKey, 503)
-    resolveDeadline?.(posterErrorResponse(503))
-  }, Math.max(1, RENDER_TIMEOUT_MS - preflightMs))
-  if (typeof renderDeadline.unref === "function") renderDeadline.unref()
+  }
+  deadline.addEventListener("abort", onDeadline, { once: true })
 
-  // H2: whole async post-preflight render job. The GET races this job against
-  // the dedicated deadline response above, so a non-cooperative backend (one
-  // that ignores renderAbort, e.g. a stuck native worker) can no longer hang
-  // the ORIGINAL caller past the deadline. Cleanup ownership stays with the
-  // job: its catch/finally keeps releaseSlotOnce/releaseFetchOnce/endZombie/
-  // completePosterRender until the work ACTUALLY settles — the early GET
-  // return path must never free zombie budget or inflight while work runs.
-  // Inner lines keep their existing indentation on purpose: boundary-only
-  // diff, no 1500-line reindent.
   const renderJob: Promise<Response> = (async (): Promise<Response> => {
   try {
   // H1 fetch guard: bound the whole fetch/decode phase (Block A/B image
@@ -365,8 +364,9 @@ async function servePoster(req: NextRequest, params: Promise<RouteParams>, serve
   // busy past the wait; the watchdog frees the permit on deadline and the
   // finally below frees it on every other path.
   if (!releaseFetch) {
-    releaseFetch = await acquirePosterFetchSlot()
-    if (!releaseFetch) {
+    releaseFetch = await acquirePosterFetchSlot(renderAbort.signal)
+    if (!releaseFetch || deadlineFired) {
+      releaseFetchOnce()
       completePosterRender(null)
       // H2 single-503: past the deadline the watchdog already wrote the
       // 503 entry — the late job only answers 503, never rewrites.
@@ -972,14 +972,8 @@ async function servePoster(req: NextRequest, params: Promise<RouteParams>, serve
     if (renderAbort.signal.aborted) {
       throw new Error("Render deadline exceeded before poster compositing")
     }
-    // H1 fetch permit: la fase fetch/decode è finita, quindi il permesso va
-    // rilasciato PRIMA di attendere il composite slot. Un render in coda per
-    // uno slot non tiene più occupato un permesso fetch (né il budget di
-    // buffer che rappresenta): il picco di heap resta limitato alla fase di
-    // fetch reale, non a fetch+attesa accodata. Idempotente: il finally
-    // continua a rilasciarlo su ogni altro percorso e il watchdog sul deadline.
-    releaseFetchOnce()
-    // H1: single slot acquire, immediately before the composite it guards
+    // Keep prepared buffers charged to the fetch budget until Sharp takes over.
+  // H1: single slot acquire, immediately before the composite it guards
     // (sharp buffers, blur, badge SVG→PNG). Fetch/prep above run slot-free so
     // cold renders scale with CPUs; RENDER_QUEUE/RENDER_SLOT_WAIT_MS semantics
     // (503 + Retry-After) unchanged. Released by the finally below.
@@ -994,6 +988,7 @@ async function servePoster(req: NextRequest, params: Promise<RouteParams>, serve
         return posterErrorResponse(503)
       }
     }
+    releaseFetchOnce()
     if (renderAbort.signal.aborted || deadlineFired) {
       completePosterRender(null)
       return posterErrorResponse(503)
@@ -1044,7 +1039,7 @@ async function servePoster(req: NextRequest, params: Promise<RouteParams>, serve
     log.error("Poster generation failed", { error: e instanceof Error ? e.message : String(e) })
     return posterErrorResponse(500)
   } finally {
-    clearTimeout(renderDeadline)
+    deadline.removeEventListener("abort", onDeadline)
     releaseSlotOnce()
     releaseFetchOnce()
     const cleanupZombie = endZombieRender as (() => void) | null
@@ -1058,28 +1053,12 @@ async function servePoster(req: NextRequest, params: Promise<RouteParams>, serve
     // as before — the caller still sees the throw) but without leaking the
     // armed deadline timer, an acquired slot, or the inflight entry. Past the
     // deadline the watchdog already accounted once: no recount here.
-    clearTimeout(renderDeadline)
+    deadline.removeEventListener("abort", onDeadline)
     releaseSlotOnce()
     releaseFetchOnce()
     completePosterRender(null)
     throw outerError
   }
   })()
-  // H2: a late job settlement after the deadline already answered the caller
-  // must stay silent — a late failure is logged, never unhandled and never
-  // double-counted. This handler marks the job promise handled so a late
-  // rejection cannot surface as an unhandled rejection; the race below still
-  // observes the job outcome for the timely path.
-  void renderJob.then(
-    () => {},
-    (e: unknown) => {
-      if (deadlineFired) {
-        log.error("Late poster render failed after deadline (caller already answered)", { mediaType, tmdbId, error: e instanceof Error ? e.message : String(e) })
-      }
-    },
-  )
-  // Original caller: whichever settles first wins. Past the deadline this is
-  // the bounded 503 with Retry-After; the actual job keeps running in the
-  // background with its own cleanup until it really settles.
-  return Promise.race([renderJob, deadlineResponse])
+  return renderJob
 }

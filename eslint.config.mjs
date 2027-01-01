@@ -80,6 +80,9 @@ const eslintConfig = defineConfig([
     ".opencode/**",
     // Artefatti di audit/documentazione generati localmente
     "artifacts/**",
+    // Local audit archives and planning drafts, matching .gitignore.
+    "docs/archive/**",
+    "docs/superpowers/**",
   ]),
 ]);
 

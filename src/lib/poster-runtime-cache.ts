@@ -1271,8 +1271,7 @@ const MAX_CONCURRENT_RENDERS = (() => {
 // level: un cambio env richiede restart, non hot-reload.
 // Default 15000: le griglie catalogo (Stremio/AIOMetadata) richiedono ~20 poster
 // in parallelo su cache fredda; con 4 slot e 5s molti ricevevano 503 (poster
-// mancanti). I waiter non tengono buffer immagini (i fetch avvengono dentro lo
-// slot), quindi allungare l'attesa è memory-neutral.
+// mancanti). Prepared jobs retain a fetch permit until compositing starts.
 export const RENDER_SLOT_WAIT_MS = (() => {
   const raw = envWithFallback("RENDER_SLOT_WAIT_MS")
   // Vercel Hobby: 10s di limite funzione — con 15s di attesa la piattaforma
@@ -1415,6 +1414,7 @@ export function __resetPosterRenderLimiter(): void {
   for (const t of pendingGraceTimers) clearTimeout(t)
   pendingGraceTimers.clear()
   activeFetches = 0
+  peakQueuedFetches = 0
   fetchWaiters.length = 0
 }
 
@@ -1429,11 +1429,8 @@ export function __resetPosterRenderLimiter(): void {
 // This semaphore caps that phase separately from the composite slot: fetch
 // permits (default 12) exceed composite slots (default 2..8), so cold renders
 // still overlap their network waits instead of serializing behind one
-// ceiling. The route releases the fetch permit before waiting for a composite
-// slot. A queued render still holds its poster and logo buffers, so peak
-// memory includes those buffers as well as allocations in the fetch/decode
-// phase. Every fetch below is
-// abort-bounded by renderAbort, so a deadline abandon settles fast; the
+// ceiling. Prepared jobs retain the permit while queued for compositing.
+// Fetches are abort-bounded by renderAbort, so a deadline abandon settles fast; the
 // watchdog still frees it on deadline alongside the composite slot, and the
 // guarded finally frees it on every other path. Same 503 + Retry-After
 // backpressure as the composite slot when permits stay busy past
@@ -1446,6 +1443,7 @@ const MAX_CONCURRENT_FETCHES = (() => {
 })()
 
 let activeFetches = 0
+let peakQueuedFetches = 0
 const fetchWaiters: Array<() => void> = []
 
 function pumpFetchWaiters(): void {
@@ -1465,28 +1463,36 @@ function releaseFetchSlot(): void {
  * null when permits stay busy past RENDER_SLOT_WAIT_MS (caller answers 503
  * with Retry-After, same backpressure as the composite slot).
  */
-export async function acquirePosterFetchSlot(): Promise<(() => void) | null> {
+export async function acquirePosterFetchSlot(signal?: AbortSignal): Promise<(() => void) | null> {
+  if (signal?.aborted) return null
   if (activeFetches < MAX_CONCURRENT_FETCHES) {
     activeFetches++
     return releaseFetchSlot
   }
   return new Promise<(() => void) | null>((resolve) => {
     let settled = false
-    const timer = setTimeout(() => {
-      if (settled) return
+    const cleanup = () => {
       settled = true
+      clearTimeout(timer)
+      signal?.removeEventListener("abort", cancel)
+    }
+    const cancel = () => {
+      if (settled) return
+      cleanup()
       const i = fetchWaiters.indexOf(handoff)
       if (i >= 0) fetchWaiters.splice(i, 1)
       resolve(null)
-    }, RENDER_SLOT_WAIT_MS)
+    }
+    const timer = setTimeout(cancel, RENDER_SLOT_WAIT_MS)
     const handoff = () => {
       if (settled) return
-      settled = true
-      clearTimeout(timer)
+      cleanup()
       activeFetches++
       resolve(releaseFetchSlot)
     }
+    signal?.addEventListener("abort", cancel, { once: true })
     fetchWaiters.push(handoff)
+    peakQueuedFetches = Math.max(peakQueuedFetches, fetchWaiters.length)
   })
 }
 
@@ -1731,14 +1737,19 @@ export function getPosterStats() {
     // Rolling cached-vs-render latency (additive: shapes the admin status
     // payload via /api/cache/status, never exposed on public /api/status).
     latency: getPosterLatencyStats(),
-    activeRenders,
+    ...getPosterSlotStats(),
     zombieRenders,
     zombieGraceExpired,
-    queuedRenders: renderWaiters.length,
     peakActiveRenders,
     peakQueuedRenders,
     maxConcurrent: MAX_CONCURRENT_RENDERS,
     activeFetches,
+    queuedFetches: fetchWaiters.length,
+    peakQueuedFetches,
     maxConcurrentFetches: MAX_CONCURRENT_FETCHES,
   }
+}
+
+export function getPosterSlotStats() {
+  return { activeRenders, queuedRenders: renderWaiters.length }
 }

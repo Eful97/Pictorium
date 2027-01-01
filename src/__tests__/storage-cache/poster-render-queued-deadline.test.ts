@@ -1,6 +1,7 @@
 // Un render scaduto mentre aspetta il composite slot non deve avviare Sharp.
 // Lo slot-wait (10s) supera di proposito il deadline (2s): senza l'abort il
 // job resterebbe in coda, prenderebbe lo slot liberato e renderizzerebbe a vuoto.
+process.env.POSTERIUM_MAX_CONCURRENT_FETCHES = "1"
 process.env.POSTERIUM_RENDER_TIMEOUT_MS = "2000"
 process.env.POSTERIUM_MAX_CONCURRENT_RENDERS = "1"
 process.env.POSTERIUM_RENDER_SLOT_WAIT_MS = "10000"
@@ -64,7 +65,7 @@ vi.mock("@/lib/tmdb", () => ({
 
 // Import dinamici dopo le env: i moduli le leggono all'evaluazione.
 const { GET } = await import("@/app/api/poster/[type]/[id]/route")
-const { acquirePosterRenderSlot, getPosterStats } = await import("@/lib/poster-runtime-cache")
+const { acquirePosterFetchSlot, acquirePosterRenderSlot, getPosterStats } = await import("@/lib/poster-runtime-cache")
 const { generatePosterBuffer } = await import("@/lib/poster-service")
 
 describe("render deadline durante la coda del composite", () => {
@@ -74,9 +75,14 @@ describe("render deadline durante la coda del composite", () => {
       new Response(new Uint8Array(image), { headers: { "content-type": "image/jpeg" } }))
     const release = await acquirePosterRenderSlot()
 
-    const res = await GET(new NextRequest("http://localhost:3000/api/poster/movie/42"), {
+    const pending = GET(new NextRequest("http://localhost:3000/api/poster/movie/42"), {
       params: Promise.resolve({ type: "movie", id: "42" }),
     })
+    await vi.waitFor(() => expect(getPosterStats().queuedRenders).toBe(1), { timeout: 1800 })
+    const held = getPosterStats().activeFetches
+    const res = await pending
+    expect(held).toBe(1)
+    expect(getPosterStats().activeFetches).toBe(0)
     expect(res.status).toBe(503)
     // Il job è arrivato davvero in coda, altrimenti il test non proverebbe nulla.
     expect(getPosterStats().peakQueuedRenders).toBe(1)
@@ -85,4 +91,27 @@ describe("render deadline durante la coda del composite", () => {
     await new Promise((r) => setTimeout(r, 1500))
     expect(generatePosterBuffer).not.toHaveBeenCalled()
   }, 15000)
+
+  it("bounds the response even when route parameters are still pending", async () => {
+    const response = GET(new NextRequest("http://localhost:3000/api/poster/movie/44"), {
+      params: new Promise(() => {}),
+    })
+    const res = await Promise.race([response, new Promise<null>((resolve) => setTimeout(() => resolve(null), 3000))])
+    expect(res?.status).toBe(503)
+    expect(res?.headers.has("retry-after")).toBe(true)
+  })
+
+  it("removes expired fetch waiters before a permit is released", async () => {
+    const release = await acquirePosterFetchSlot()
+    try {
+      const res = await GET(new NextRequest("http://localhost:3000/api/poster/movie/43"), {
+        params: Promise.resolve({ type: "movie", id: "43" }),
+      })
+      expect(res.status).toBe(503)
+      expect(getPosterStats()).toMatchObject({ activeFetches: 1, queuedFetches: 0, peakQueuedFetches: 1, zombieRenders: 0 })
+    } finally {
+      release!()
+    }
+    expect(getPosterStats().activeFetches).toBe(0)
+  }, 10000)
 })

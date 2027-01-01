@@ -11,12 +11,4 @@ export interface RecentChange {
 }
 
 export const RECENT_CHANGES: RecentChange[] = [
-  { type: "fix", text: "Keep the rating column clear of the quality marks and seasonal quality rows on one line", sha: "31c9127", date: "2026-12-31" },
-  { type: "feature", text: "Preview a backup file before importing it and redesign the Backup page", sha: "5cc19eb", date: "2026-12-31" },
-  { type: "fix", text: "Confirm before removing an API key and keep it hidden unless asked", sha: "37bfbdb", date: "2026-12-31" },
-  { type: "feature", text: "Give single instances the same Space page and key controls as multi-user", sha: "e71afb1", date: "2026-12-31" },
-  { type: "feature", text: "Compress episode thumbnails more as their width grows", sha: "08c19b3", date: "2026-12-31" },
-  { type: "fix", text: "Keep the home search bar at the same height with or without the ElfHosted ticket", sha: "11c6cbf", date: "2026-12-31" },
-  { type: "feature", text: "Show the image quality selector whenever multi-user is off", sha: "43bd804", date: "2026-12-31" },
-  { type: "fix", text: "Keep episode thumbnails at 320px on shared instances", sha: "9be281a", date: "2026-12-31" },
 ]

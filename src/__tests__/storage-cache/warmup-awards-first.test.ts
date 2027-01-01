@@ -20,8 +20,27 @@ vi.mock("@/lib/tmdb", async (importOriginal) => ({
 }))
 
 afterEach(() => {
+  vi.useRealTimers()
   vi.unstubAllEnvs()
   vi.unstubAllGlobals()
+})
+
+it("charges source lookup time to the warmup deadline", async () => {
+  vi.stubEnv("PICTORIUM_ADMIN_TOKEN", "test-token")
+  vi.stubGlobal("fetch", vi.fn(async () => new Response("")))
+  const { POST } = await import("@/app/api/warmup/route")
+  vi.useFakeTimers({ toFake: ["Date"] })
+  const { refreshAwardsNow } = await import("@/lib/awards-remote")
+  vi.mocked(refreshAwardsNow).mockImplementationOnce(async () => {
+    vi.setSystemTime(Date.now() + 51_000)
+    return true
+  })
+  const res = await POST(new NextRequest("http://localhost:3000/api/warmup?trending=5&justwatch=0&mappings=0&catalogs=1", {
+    method: "POST",
+    headers: { "x-admin-token": "test-token" },
+  }))
+  expect(await res.json()).toMatchObject({ nextOffset: 0, results: [] })
+  expect(fetch).not.toHaveBeenCalled()
 })
 
 it("loads the awards snapshot before rendering any poster", async () => {

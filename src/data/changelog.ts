@@ -44,6 +44,8 @@ export const CHANGELOG: ChangelogRelease[] = [
       { type: "feature", text: "The settings preview says that some values are samples" },
       { type: "feature", text: "New Binge preset with the network logo top left and a glass ranking plate at the bottom" },
       { type: "fix", text: "Built-in presets no longer keep the logo and badge moves set before applying them" },
+      { type: "perf", text: "Pictorium limits how many images wait in memory when a catalog requests many posters at once" },
+      { type: "fix", text: "The status page now reports degraded service when Pictorium cannot write to the folder containing saved mappings" },
     ],
   },
   {
