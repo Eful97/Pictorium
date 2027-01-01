@@ -42,6 +42,7 @@ export const CHANGELOG: ChangelogRelease[] = [
       { type: "fix", text: "Lower the text on the bottom ribbon" },
       { type: "feature", text: "The settings preview says that some values are samples" },
       { type: "feature", text: "New Binge preset with the network logo top left and a glass ranking plate at the bottom" },
+      { type: "fix", text: "Built-in presets no longer keep the logo and badge moves set before applying them" },
     ],
   },
   {

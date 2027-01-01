@@ -25,6 +25,42 @@ export type ProjectionEditor = {
   landscape?: unknown
 }
 
+/** Geometry a built-in look owns even when its snapshot does not name it. */
+const READY_OWNED = [
+  ["defaultExtraBadgeScale", "extraBadgeScale", null],
+  ["defaultExtraBadgeOffsetX", "extraBadgeOffsetX", null],
+  ["defaultExtraBadgeOffsetY", "extraBadgeOffsetY", null],
+  ["defaultBadgeItemTransforms", "badgeItemTransforms", null],
+  ["defaultLogoAlign", "logoAlign", "left"],
+] as const
+
+/**
+ * A built-in look never keeps a move the user made: what its snapshot does not
+ * set goes back to automatic. Portrait first freezes the values the landscape
+ * profile was inheriting, so the other shape does not move.
+ */
+function withReadyGeometry(
+  ed: ProjectionEditor,
+  projected: Record<string, unknown>,
+  desired: VisualPresetValues,
+  shape: PresetShape,
+): Record<string, unknown> {
+  const snapshot = desired as unknown as Record<string, unknown>
+  const snapshotLand = (snapshot.landscape ?? {}) as Record<string, unknown>
+  const out = { ...projected }
+  const land = { ...((out.landscape ?? {}) as Record<string, unknown>) }
+  const live = ed as Record<string, unknown>
+  for (const [flat, key, landAuto] of READY_OWNED) {
+    if (shape === "landscape") {
+      land[key] = snapshotLand[key] ?? snapshot[flat] ?? landAuto
+    } else {
+      if (land[key] === undefined && live[flat] != null) land[key] = live[flat]
+      out[flat] = snapshot[flat] ?? null
+    }
+  }
+  return { ...out, landscape: land }
+}
+
 /**
  * Full preset projection onto the live look (Preset tab AND community page,
  * so thumbnails always match what "Apply" stages).
@@ -55,9 +91,10 @@ export function projectPreset(
   // Ready looks return the edited shape to follow-own-rank extra style
   // (live `ed`: the schema-stripped capture drops the standalone key).
   const withExtra = readyPin ? withReadyPresetExtraStyleReset(withLayout, shape, ed) : withLayout
-  if (!ageOff) return withExtra as unknown as VisualPresetValues
+  const owned = withReadyGeometry(ed, withExtra as Record<string, unknown>, desired, shape)
+  if (!ageOff) return owned as unknown as VisualPresetValues
   const liveAge = { defaultAgeBadge: ed.defaultAgeBadge, landscape: ed.landscape }
-  return withReadyPresetWatchProvidersOff(withReadyPresetAgeOff(liveAge, withExtra, shape), shape) as unknown as VisualPresetValues
+  return withReadyPresetWatchProvidersOff(withReadyPresetAgeOff(liveAge, owned, shape), shape) as unknown as VisualPresetValues
 }
 
 /**
