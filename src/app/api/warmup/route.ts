@@ -295,7 +295,9 @@ async function prepareWarmup(req: NextRequest, deadlineAt: number, expired: Prom
     const workQueue = queue.slice(queueOffset)
     for (let i = 0; i < workQueue.length; i += concurrency) {
       const remaining = deadlineAt - Date.now()
-      if (remaining <= 0) {
+      // A batch started with almost no time left only aborts, yet counts as
+      // processed and nextOffset would skip its targets.
+      if (remaining < 1_000) {
         log.warn("Warmup deadline reached — batch loop truncated", { processed: results.length, total: workQueue.length })
         break
       }

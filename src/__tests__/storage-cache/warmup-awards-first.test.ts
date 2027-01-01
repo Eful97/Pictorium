@@ -25,17 +25,20 @@ afterEach(() => {
   vi.unstubAllGlobals()
 })
 
-it("charges source lookup time to the warmup deadline", async () => {
+it.each([
+  [51_000, "&catalogs=1"],
+  [49_500, ""], // under 1s left: no batch, the targets stay for the next call
+])("charges %i ms of source lookup to the warmup deadline", async (elapsed, extra) => {
   vi.stubEnv("PICTORIUM_ADMIN_TOKEN", "test-token")
   vi.stubGlobal("fetch", vi.fn(async () => new Response("")))
   const { POST } = await import("@/app/api/warmup/route")
   vi.useFakeTimers({ toFake: ["Date"] })
   const { refreshAwardsNow } = await import("@/lib/awards-remote")
   vi.mocked(refreshAwardsNow).mockImplementationOnce(async () => {
-    vi.setSystemTime(Date.now() + 51_000)
+    vi.setSystemTime(Date.now() + elapsed)
     return true
   })
-  const res = await POST(new NextRequest("http://localhost:3000/api/warmup?trending=5&justwatch=0&mappings=0&catalogs=1", {
+  const res = await POST(new NextRequest("http://localhost:3000/api/warmup?trending=5&justwatch=0&mappings=0" + extra, {
     method: "POST",
     headers: { "x-admin-token": "test-token" },
   }))
