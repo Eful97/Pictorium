@@ -176,3 +176,7 @@ i golden: diversamente si torna indietro):
 
 Tetto realistico senza toccare i glifi: ~179 KiB su 3.270.492 byte (5,6%), a
 fronte di un invalidamento completo di `RENDER_VERSION` (tutte le cache poster).
+
+## Taiwan Traditional Chinese
+
+Noto Sans CJK TC Bold (SIL Open Font License 1.1), subset of the Debian Noto CJK package to cover UI labels and bundled genre badges. See licenses/NotoSansCJKTC.txt. The browser uses system CJK fonts for other text.

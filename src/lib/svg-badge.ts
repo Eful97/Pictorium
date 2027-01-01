@@ -84,6 +84,7 @@ function fontSubsetFor(svgStr: string): FontSubset {
     barlow: svgStr.includes("Barlow Condensed"),
     oswald: svgStr.includes("Oswald"),
     symbols: mayNeedSymbolFallback(text),
+    tc: /\p{Script=Han}/u.test(text),
   }
 }
 

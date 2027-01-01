@@ -46,6 +46,7 @@ export const REGIONS: readonly RegionDef[] = [
   { code: "IL", flixSlug: "israel", lang: "he-IL", lang2: "he", languageName: "עברית", label: "Israele", flag: "🇮🇱" },
   { code: "JP", flixSlug: "japan", lang: "ja-JP", lang2: "ja", languageName: "日本語", label: "Giappone", flag: "🇯🇵" },
   { code: "KR", flixSlug: "south-korea", lang: "ko-KR", lang2: "ko", languageName: "한국어", label: "Corea del Sud", flag: "🇰🇷" },
+  { code: "TW", flixSlug: "taiwan", lang: "zh-TW", lang2: "zh-tw", languageName: "繁體中文（台灣）", label: "Taiwan", flag: "🇹🇼" },
   { code: "PT", flixSlug: "portugal", lang: "pt-PT", lang2: "pt", languageName: "Português", label: "Portogallo", flag: "🇵🇹" },
   { code: "BR", flixSlug: "brazil", lang: "pt-BR", lang2: "pt", languageName: "Português (Brasil)", label: "Brasile", flag: "🇧🇷" },
   { code: "IN", flixSlug: "india", lang: "en-IN", lang2: "en", languageName: "English", label: "India", flag: "🇮🇳" },
@@ -185,6 +186,7 @@ export const UI_LANG_META: readonly UiLangMeta[] = [
   { code: "nl", flag: "🇳🇱", name: "Nederlands" },
   { code: "sv", flag: "🇸🇪", name: "Svenska" },
   { code: "vi", flag: "🇻🇳", name: "Tiếng Việt" },
+  { code: "zh-tw", flag: "🇹🇼", name: "繁體中文（台灣）" },
   { code: "ms", flag: "🇲🇾", name: "Bahasa Melayu" },
 ]
 
@@ -220,6 +222,7 @@ export function contentLanguageForUiLang(lang: string | null | undefined, region
   // independently of the chart country (a US/global chart keeps pt-BR
   // details). Every other UI language keeps the historic behavior below.
   if (code === "pt-br") return "pt-BR"
+  if (code === "zh-tw") return "zh-TW"
   return isSupportedUiLang(code) && code !== region.lang2 ? code! : region.lang
 }
 

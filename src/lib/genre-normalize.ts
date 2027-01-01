@@ -19,6 +19,7 @@ export const COMPOUND_LABELS: Record<string, { scifi: string; action: string; wa
   it: { scifi: "Fantascienza", action: "Azione", war: "Guerra" },
   vi: { scifi: "Viễn tưởng", action: "Hành động", war: "Chiến tranh" },
   ms: { scifi: "Fiksyen Sains", action: "Aksi", war: "Perang" },
+  zh: { scifi: "科幻", action: "動作", war: "戰爭" },
   fr: { scifi: "Science-fiction", action: "Action", war: "Guerre" },
   de: { scifi: "Sci-Fi", action: "Action", war: "Krieg" },
   es: { scifi: "Ciencia ficción", action: "Acción", war: "Guerra" },
@@ -46,6 +47,14 @@ export const MS_GENRE_LABELS: Record<string, string> = {
   kids: "Kanak-kanak", news: "Berita", reality: "Realiti", soap: "Opera Sabun",
   talk: "Bual Bicara",
 }
+const ZH_TW_GENRE_LABELS: Record<string, string> = {
+  action: "動作", adventure: "冒險", animation: "動畫", comedy: "喜劇", crime: "犯罪",
+  documentary: "紀錄片", drama: "劇情", family: "家庭", fantasy: "奇幻", history: "歷史",
+  horror: "恐怖", music: "音樂", mystery: "懸疑", romance: "愛情", "science fiction": "科幻",
+  "tv movie": "電視電影", thriller: "驚悚", war: "戰爭", western: "西部", kids: "兒童",
+  news: "新聞", reality: "實境", soap: "連續劇", talk: "談話節目",
+  "科幻與奇幻": "科幻", "動作與冒險": "動作", "戰爭與政治": "戰爭", "纪录": "紀錄片", "纪录片": "紀錄片",
+}
 const EN_LABELS = { scifi: "Sci-Fi", action: "Action", war: "War" }
 
 export function normalizeGenreName(
@@ -61,5 +70,5 @@ export function normalizeGenreName(
   if (key === "sci-fi & fantasy") return L.scifi
   if (key === "action & adventure") return L.action
   if (key === "war & politics") return L.war
-  return (base === "ms" ? MS_GENRE_LABELS[key] : undefined) ?? trimmed
+  return (base === "ms" ? MS_GENRE_LABELS[key] : base === "zh" ? ZH_TW_GENRE_LABELS[key] : undefined) ?? trimmed
 }

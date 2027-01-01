@@ -268,3 +268,7 @@ The short version for integrators:
    wherever the option is presented. Never present it as your own feature.
 4. The full license text ships in the repo (`LICENSE`) and in the Docker
    image, and is exposed at runtime via `GET /api/license`.
+
+### Taiwan chart country
+
+Select **Taiwan** as the chart country (independent of the UI language or poster title language). The movie and series charts query JustWatch with country `TW`; Taiwan metadata uses TMDB `zh-TW`. For streaming-platform charts, the existing Taiwan FlixPatrol crawler feed is checked for freshness and usable IDs before the existing same-country JustWatch fallback. A missing or rejected Taiwan chart never substitutes worldwide ranks as Taiwan ranks.

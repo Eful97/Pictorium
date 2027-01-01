@@ -3,6 +3,7 @@ import { getGenreList, getImages, posterUrlOriginal } from "@/lib/tmdb"
 import { fetchCinemetaRating, type CinemetaMediaType } from "@/lib/cinemeta"
 import { combineAbortSignals } from "@/lib/abort-signal"
 import type { PosterShape } from "@/lib/types"
+import { isTaiwanTitleLang, taiwanTitleArtworkPool } from "@/lib/title-language"
 import { StremioCatalogType, StremioMeta, catalogTimeoutSignal } from "./shared"
 
 /**
@@ -134,7 +135,9 @@ export async function catalogLogo(mediaType: "movie" | "tv", tmdbId: number, api
   // indistinguibile). La chiave esclude l'api_key (non influisce sul payload).
   // Solo gli esiti certi vanno in memo: su eccezione (timeout/rate-limit) non
   // si cacha, così un errore transient non oscura il logo per un'ora.
-  const primary = tmdbLang.slice(0, 2).toLowerCase()
+  const taiwanTitle = isTaiwanTitleLang(tmdbLang)
+  // Different memo key: never reuse generic zh artwork for Taiwan.
+  const primary = taiwanTitle ? "zh-tw" : tmdbLang.slice(0, 2).toLowerCase()
   const memoKey = `catalog:logo:${mediaType}:${tmdbId}:${primary}`
   const memo = cacheGet<{ logo: string | null }>(memoKey)
   if (memo) return memo.logo ?? undefined
@@ -143,9 +146,11 @@ export async function catalogLogo(mediaType: "movie" | "tv", tmdbId: number, api
     // cold catalog 20 loghi × coda/concorrenza 5 valgono secondi di route
     // (maxDuration 60). Oltre il tetto → undefined, il poster resta completo.
     const logoSignal = combineAbortSignals(signal, 1500)
-    const images = await getImages(mediaType, tmdbId, `${primary},en,null`, apiKey, logoSignal)
+    const images = await getImages(mediaType, tmdbId, taiwanTitle ? "zh,en,null" : `${primary},en,null`, apiKey, logoSignal)
     if (images?.logos && images.logos.length > 0) {
-      const itLogo = images.logos.find((l) => l.iso_639_1 === primary) || images.logos[0]
+      const itLogo = taiwanTitle
+        ? taiwanTitleArtworkPool(images.logos, undefined).find((l) => l.iso_639_1 !== null)
+        : images.logos.find((l) => l.iso_639_1 === primary) || images.logos[0]
       if (itLogo?.file_path) {
         const logoUrl = posterUrlOriginal(itLogo.file_path)
         cacheSet(memoKey, { logo: logoUrl }, ["catalog", "tmdb"], 24 * 60 * 60 * 1000)

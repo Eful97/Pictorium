@@ -33,6 +33,7 @@ const loaders: Record<string, () => Promise<DictModule>> = {
   sv: () => import("./translations/sv.json"),
   vi: () => import("./translations/vi.json"),
   ms: () => import("./translations/ms.json"),
+  "zh-tw": () => import("./translations/zh-tw.json"),
 }
 
 // Coalesces concurrent loads of the same language into a single import.

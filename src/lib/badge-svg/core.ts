@@ -185,6 +185,7 @@ function needsRubik(text: string): boolean {
  */
 export function fontFamilyFor(text: string, font: BadgeFont | string | null | undefined = "inter"): string {
   if (needsRubik(text)) return "Rubik"
+  if (/\p{Script=Han}/u.test(text)) return "Noto Sans CJK TC"
   if (font === "barlow-condensed") return "Barlow Condensed"
   if (font === "oswald") return "Oswald"
   return "Inter"
@@ -200,6 +201,7 @@ export function normalizeBadgeFont(font: string | null | undefined): BadgeFont {
 function charWidthFactor(char: string): number {
   if (ARABIC_ZEROWIDTH_RE.test(char)) return 0
   if (char === " ") return 0.33
+  if (/\p{Script=Han}/u.test(char)) return 1
   // Rubik: le lettere ebraiche hanno avanzamento ~0.55em, uniforme (niente
   // maiuscole/minuscole). Col default 0.62 la stima sforava del ~12% e
   // `lengthAdjust="spacingAndGlyphs"` allargava visibilmente i glifi.

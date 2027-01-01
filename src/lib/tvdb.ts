@@ -882,6 +882,7 @@ const TVDB_LANGUAGE_BY_BASE: Record<string, string> = {
   sv: "swe",
   tr: "tur",
   vi: "vie",
+  zh: "zho",
 }
 
 export function tvdbLanguageForContentLanguage(lang: string | null | undefined): string {

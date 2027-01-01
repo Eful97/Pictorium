@@ -24,6 +24,7 @@ const fontPath = (file: string) => path.join(/* turbopackIgnore: true */ process
 export const FONT_INTER_REGULAR = fontPath("Inter-Regular.ttf")
 export const FONT_INTER_BOLD = fontPath("Inter-Bold.ttf")
 export const FONT_INTER_BLACK = fontPath("Inter-Black.ttf")
+export const FONT_TC_BOLD = fontPath("NotoSansCJKTC-UI-Bold.otf")
 export const FONT_SYMBOLS = fontPath("NotoSansSymbols2-Regular.ttf")
 export const FONT_RUBIK_REGULAR = fontPath("Rubik-Regular.ttf")
 export const FONT_RUBIK_BOLD = fontPath("Rubik-Bold.ttf")
@@ -60,11 +61,13 @@ export interface FontSubset {
   readonly barlow?: boolean
   readonly oswald?: boolean
   readonly symbols?: boolean
+  readonly tc?: boolean
 }
 
 export function fontFilesFor(subset: FontSubset = {}): string[] {
   const files: string[] = [...FONT_GROUP_INTER]
   if (subset.symbols) files.push(FONT_SYMBOLS)
+  if (subset.tc) files.push(FONT_TC_BOLD)
   if (subset.rubik) files.push(...FONT_GROUP_RUBIK)
   if (subset.barlow) files.push(...FONT_GROUP_BARLOW)
   if (subset.oswald) files.push(...FONT_GROUP_OSWALD)

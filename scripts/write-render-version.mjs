@@ -191,6 +191,8 @@ const RENDER_FILES = [
   "public/quality-badges/video/hdr.svg",
   "public/quality-badges/video/hdr10-plus.svg",
   "src/assets/fonts/Inter-Black.ttf",
+  "src/assets/fonts/NotoSansCJKTC-UI-Bold.otf",
+  "src/lib/translations/zh-tw.json",
   "src/assets/fonts/Inter-Bold.ttf",
   "src/assets/fonts/Inter-Regular.ttf",
   "src/assets/fonts/BarlowCondensed-Regular.ttf",
