@@ -10,7 +10,7 @@ import { useAutoRootColors } from "../useAutoRootColors"
 import { buildPreviewUrl } from "../poster-url"
 import { pickDisplayGenres } from "../genre-select"
 import { selectBestLogo } from "../logo-selection"
-import { resolveTitleLang, selectLandscapeBackdrop } from "../title-language"
+import { isTaiwanTitleLang, resolveTitleLang, selectLandscapeBackdrop } from "../title-language"
 import type { useTrending } from "../useTrending"
 import type { useNavigation } from "../useNavigation"
 import { resolveAutoWordmark, sanitizeLogoText } from "../text-logo"
@@ -128,7 +128,7 @@ export function usePreviewUrl(editorCtx: PosterEditorCtx, {
   // migrazione).
   const autoWordmarkSource = navigation.selected
     ? resolveAutoWordmark({
-      enabled: defaultAutoWordmark,
+      enabled: defaultAutoWordmark && !isTaiwanTitleLang(editorCtx.defaultTitleLang),
       title: navigation.selected.title || navigation.selected.name || null,
       hasImageLogo: false,
       hasTypedText: false,
@@ -181,7 +181,7 @@ export function usePreviewUrl(editorCtx: PosterEditorCtx, {
   const previewLogo = backdropHasPrintedTitle || hideAutoLogo ? null : navigation.selectedLogo
   const previewLogoText = logoDisabled || backdropHasPrintedTitle ? null : logoText
   const autoWordmark = resolveAutoWordmark({
-    enabled: defaultAutoWordmark,
+    enabled: defaultAutoWordmark && !isTaiwanTitleLang(editorCtx.defaultTitleLang),
     title: navigation.selected ? (navigation.selected.title || navigation.selected.name || null) : null,
     hasImageLogo: !!previewLogo,
     hasTypedText: !!sanitizeLogoText(previewLogoText),

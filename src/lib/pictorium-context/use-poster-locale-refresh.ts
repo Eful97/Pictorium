@@ -3,6 +3,7 @@
 import { useEffect, useRef } from "react"
 import type { SearchResult, TMDBImage, Mapping, PosterShape } from "../types"
 import { type ImageLists } from "../utils"
+import { isTaiwanTitleLang, taiwanTitleArtworkPool } from "../title-language"
 import { selectBestLogo } from "../logo-selection"
 import type { useNavigation } from "../useNavigation"
 import { adjustGradientForPosterChange } from "../gradient-presets"
@@ -91,14 +92,15 @@ export function usePosterLocaleRefresh(editorCtx: PosterEditorCtx, {
               setBlurFade(adj.blurFade)
             }
           }
-          const clean = data.posters?.find((p: TMDBImage) => p.iso_639_1 === null)
-          const langPoster = data.posters?.find((p: TMDBImage) => p.iso_639_1 === titleLang)
-          const firstPoster = data.posters?.[0]
+          const autoPosters = isTaiwanTitleLang(titleLang) ? taiwanTitleArtworkPool(data.posters ?? [], details.original_language) : data.posters
+          const clean = autoPosters?.find((p: TMDBImage) => p.iso_639_1 === null)
+          const langPoster = autoPosters?.find((p: TMDBImage) => p.iso_639_1 === titleLang)
+          const firstPoster = autoPosters?.[0]
           // Con "disattiva clean" il clean non è mai preferito (né qui né sotto):
           // la catena resta lingua -> en -> originale -> primo non-clean ->
           // NIENTE (mai `firstPoster`/`currentPoster`, che possono essere clean).
           const firstNonClean = defaultDisableCleanPosters
-            ? data.posters?.find((p: TMDBImage) => p.iso_639_1 !== null)
+            ? autoPosters?.find((p: TMDBImage) => p.iso_639_1 !== null)
             : undefined
           if (clean && !defaultDisableCleanPosters) {
             const autoLogo = selectBestLogo(data.logos || [], titleLang, details.original_language)
@@ -106,7 +108,7 @@ export function usePosterLocaleRefresh(editorCtx: PosterEditorCtx, {
               navigation.setPreviewPoster({ file_path: clean.file_path, iso_639_1: null, vote_average: 0, width: 0, height: 0 })
               applyFor(clean)
             } else if (resolveAutoWordmark({
-              enabled: defaultAutoWordmark,
+              enabled: defaultAutoWordmark && !isTaiwanTitleLang(titleLang),
               title: details.title || details.name || item.title || item.name || null,
               hasImageLogo: false,
               hasTypedText: false,
@@ -118,8 +120,8 @@ export function usePosterLocaleRefresh(editorCtx: PosterEditorCtx, {
               navigation.setPreviewPoster({ file_path: clean.file_path, iso_639_1: null, vote_average: 0, width: 0, height: 0 })
               applyFor(clean)
             } else {
-              const enPoster = data.posters?.find((p: TMDBImage) => p.iso_639_1 === "en")
-              const nextPoster = langPoster || enPoster || firstPoster || currentPoster
+              const enPoster = autoPosters?.find((p: TMDBImage) => p.iso_639_1 === "en")
+              const nextPoster = isTaiwanTitleLang(titleLang) ? autoPosters?.find((p) => p.iso_639_1 !== null) || clean : langPoster || enPoster || firstPoster || currentPoster
               navigation.setPreviewPoster(nextPoster)
               applyFor(nextPoster)
             }
@@ -129,20 +131,20 @@ export function usePosterLocaleRefresh(editorCtx: PosterEditorCtx, {
             // primo non-clean -> NIENTE. Mai `firstPoster`/`currentPoster`:
             // possono essere clean (o il residuo dell'altra lingua). Nessuna
             // selezione = preview invariata (una scelta esplicita resta).
-            const enPoster = titleLang !== "en" ? data.posters?.find((p: TMDBImage) => p.iso_639_1 === "en") : undefined
+            const enPoster = titleLang !== "en" ? autoPosters?.find((p: TMDBImage) => p.iso_639_1 === "en") : undefined
             const origLang = details.original_language
             const origPoster = origLang && origLang !== titleLang && origLang !== "en"
-              ? data.posters?.find((p: TMDBImage) => p.iso_639_1 === origLang)
+              ? autoPosters?.find((p: TMDBImage) => p.iso_639_1 === origLang)
               : undefined
-            const nextPoster = langPoster || enPoster || origPoster || firstNonClean
+            const nextPoster = isTaiwanTitleLang(titleLang) ? firstNonClean : langPoster || enPoster || origPoster || firstNonClean
             if (nextPoster) {
               navigation.setPreviewPoster(nextPoster)
               applyFor(nextPoster)
-            }
+            } else if (isTaiwanTitleLang(titleLang)) navigation.setPreviewPoster(null)
           } else {
-            const nextPoster = langPoster || firstNonClean || firstPoster || currentPoster
-            navigation.setPreviewPoster(nextPoster)
-            applyFor(nextPoster)
+            const nextPoster = isTaiwanTitleLang(titleLang) ? firstPoster : langPoster || firstNonClean || firstPoster || currentPoster
+            if (nextPoster) { navigation.setPreviewPoster(nextPoster); applyFor(nextPoster) }
+            else navigation.setPreviewPoster(null)
           }
         }
       }
@@ -152,8 +154,8 @@ export function usePosterLocaleRefresh(editorCtx: PosterEditorCtx, {
       if (liveLogo && (isAutoLogo || livePoster?.iso_639_1 === null)) {
         const match = (data.logos || []).find((l: TMDBImage) => l.file_path === liveLogo.file_path)
         const autoLogo = selectBestLogo(data.logos || [], titleLang, details.original_language)
-        if (!match || (isAutoLogo && autoLogo && autoLogo.file_path !== liveLogo.file_path)) {
-          navigation.setSelectedLogo(autoLogo || liveLogo)
+        if (!match || (isAutoLogo && autoLogo?.file_path !== liveLogo.file_path)) {
+          navigation.setSelectedLogo(isTaiwanTitleLang(titleLang) && isAutoLogo ? autoLogo ?? null : autoLogo || liveLogo)
           if (autoLogo) setLogoAutoSelected(true)
         }
       }

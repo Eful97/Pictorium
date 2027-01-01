@@ -6,6 +6,7 @@ import { sanitizeEpisodeThumbnailStills } from "../episode-stills"
 import { defaultFadeForPoster, defaultHeightForPoster } from "../gradient-presets"
 import { autoLogoSelection, logoEffectiveAutoScale } from "../logo-selection"
 import { resolveOpenPosterFreshScope, resolveOpenPosterLayoutOthers, resolveOpenPosterLayout } from "../poster-layout-resolve"
+import { isTaiwanTitleLang, taiwanTitleArtworkPool } from "../title-language"
 import { TEXT_LOGO_DEFAULT_FONT, resolveAutoWordmark } from "../text-logo"
 import { isTvdbArtworkUrl } from "../tvdb-gallery-types"
 import { type Mapping, type PosterShape, type SearchResult, type TMDBImage, effectiveMappingForShape } from "../types"
@@ -266,16 +267,17 @@ export function applyLoadedSelectionImpl(ed: ApplyLoadedSelectionImplEditor, p: 
     setEpisodeGroupId(savedRecord?.episodeGroupId ?? null)
     setEpisodeThumbnailStills(sanitizeEpisodeThumbnailStills(savedRecord?.episodeThumbnailStills) ?? {})
     setThumbnailRotationOverride(savedRecord?.thumbnailRotation ?? null)
-    const clean = data.posters?.find((p: TMDBImage) => p.iso_639_1 === null)
-    const langPoster = data.posters?.find((p: TMDBImage) => p.iso_639_1 === titleLang)
-    const firstPoster = data.posters?.[0]
+    const autoPosters = isTaiwanTitleLang(titleLang) ? taiwanTitleArtworkPool(data.posters ?? [], details.original_language) : data.posters
+    const clean = autoPosters?.find((p: TMDBImage) => p.iso_639_1 === null)
+    const langPoster = autoPosters?.find((p: TMDBImage) => p.iso_639_1 === titleLang)
+    const firstPoster = autoPosters?.[0]
     // Con "disattiva clean" si salta il ramo clean+logo e si usa la catena
     // lingua -> en -> originale -> primo non-clean -> NIENTE (badge invariati,
     // niente logo sopra in portrait). Parità con la catena server no-clean
     // (route.ts:2060-2070): mai `firstPoster`, che può essere un clean. La
     // scelta manuale di un clean resta possibile.
     const firstNonClean = defaultDisableCleanPosters
-      ? data.posters?.find((p: TMDBImage) => p.iso_639_1 !== null)
+      ? autoPosters?.find((p: TMDBImage) => p.iso_639_1 !== null)
       : undefined
     let chosenPoster: TMDBImage | null = null
     if (clean && !defaultDisableCleanPosters) {
@@ -296,7 +298,7 @@ export function applyLoadedSelectionImpl(ed: ApplyLoadedSelectionImplEditor, p: 
           )
         }
       } else if (resolveAutoWordmark({
-        enabled: defaultAutoWordmark,
+        enabled: defaultAutoWordmark && !isTaiwanTitleLang(titleLang),
         title: details.title || details.name || item.title || item.name || null,
         hasImageLogo: false,
         hasTypedText: false,
@@ -310,9 +312,9 @@ export function applyLoadedSelectionImpl(ed: ApplyLoadedSelectionImplEditor, p: 
         chosenPoster = clean
         navigation.setPreviewPoster({ file_path: clean.file_path, iso_639_1: null, vote_average: 0, width: 0, height: 0 })
       } else {
-        const enPoster = data.posters?.find((p: TMDBImage) => p.iso_639_1 === "en")
-        const origPoster = details.original_language ? data.posters?.find((p: TMDBImage) => p.iso_639_1 === details.original_language) : undefined
-        const fallbackPoster = langPoster || enPoster || origPoster || firstNonClean || firstPoster
+        const enPoster = autoPosters?.find((p: TMDBImage) => p.iso_639_1 === "en")
+        const origPoster = details.original_language ? autoPosters?.find((p: TMDBImage) => p.iso_639_1 === details.original_language) : undefined
+        const fallbackPoster = isTaiwanTitleLang(titleLang) ? autoPosters?.find((p) => p.iso_639_1 !== null) || firstPoster : langPoster || enPoster || origPoster || firstNonClean || firstPoster
         if (fallbackPoster) {
           chosenPoster = fallbackPoster
           navigation.setPreviewPoster({ file_path: fallbackPoster.file_path, iso_639_1: fallbackPoster.iso_639_1, vote_average: 0, width: 0, height: 0 })
@@ -325,12 +327,12 @@ export function applyLoadedSelectionImpl(ed: ApplyLoadedSelectionImplEditor, p: 
       // l'ultimo anello prima del vuoto; `firstPoster` non è mai usato perché
       // può essere un clean. Nessuna selezione = preview senza base (il
       // server risponde 404/percorso no-base, mai un clean).
-      const enPoster = titleLang !== "en" ? data.posters?.find((p: TMDBImage) => p.iso_639_1 === "en") : undefined
+      const enPoster = titleLang !== "en" ? autoPosters?.find((p: TMDBImage) => p.iso_639_1 === "en") : undefined
       const origLang = details.original_language
       const origPoster = origLang && origLang !== titleLang && origLang !== "en"
-        ? data.posters?.find((p: TMDBImage) => p.iso_639_1 === origLang)
+        ? autoPosters?.find((p: TMDBImage) => p.iso_639_1 === origLang)
         : undefined
-      const fallbackPoster = langPoster || enPoster || origPoster || firstNonClean
+      const fallbackPoster = isTaiwanTitleLang(titleLang) ? firstNonClean : langPoster || enPoster || origPoster || firstNonClean
       if (fallbackPoster) {
         chosenPoster = fallbackPoster
         navigation.setPreviewPoster({ file_path: fallbackPoster.file_path, iso_639_1: fallbackPoster.iso_639_1, vote_average: 0, width: 0, height: 0 })
@@ -339,8 +341,8 @@ export function applyLoadedSelectionImpl(ed: ApplyLoadedSelectionImplEditor, p: 
       chosenPoster = langPoster
       navigation.setPreviewPoster({ file_path: langPoster.file_path, iso_639_1: titleLang, vote_average: 0, width: 0, height: 0 })
     } else {
-      const origPoster = details.original_language ? data.posters?.find((p: TMDBImage) => p.iso_639_1 === details.original_language) : undefined
-      const fallbackPoster = origPoster || firstNonClean || firstPoster
+      const origPoster = details.original_language ? autoPosters?.find((p: TMDBImage) => p.iso_639_1 === details.original_language) : undefined
+      const fallbackPoster = isTaiwanTitleLang(titleLang) ? firstPoster : origPoster || firstNonClean || firstPoster
       if (fallbackPoster) {
         chosenPoster = fallbackPoster
         navigation.setPreviewPoster({ file_path: fallbackPoster.file_path, iso_639_1: fallbackPoster.iso_639_1, vote_average: 0, width: 0, height: 0 })

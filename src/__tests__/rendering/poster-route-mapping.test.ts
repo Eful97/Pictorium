@@ -386,6 +386,41 @@ describe("GET /api/poster/[type]/[id] with saved mappings", () => {
     expect(callsFor43).toHaveLength(2)
   })
 
+  it("strict Taiwan title artwork renders English instead of an ambiguous Chinese logo", async () => {
+    const posterBuf = await imageBuffer("#101010", 500, 750)
+    const logoBuf = await imageBuffer("#ffffff", 220, 80)
+    const requestedUrls: string[] = []
+    mockedGetById.mockResolvedValue(null)
+    mockedGetDetails.mockResolvedValue({
+      id: 4242, title: "Test Movie", genres: [{ id: 18, name: "Drama" }],
+      vote_average: 7.5, vote_count: 100, original_language: "zh",
+      release_date: "2024-01-15", production_companies: [],
+    })
+    mockedGetImages.mockResolvedValue({
+      id: 4242,
+      posters: [{ file_path: "/tw-clean.jpg", iso_639_1: null, vote_average: 8, vote_count: 100, width: 500, height: 750, aspect_ratio: 0.667 }],
+      logos: [
+        { file_path: "/ambiguous-zh.png", iso_639_1: "zh", vote_average: 10, vote_count: 100, width: 220, height: 80, aspect_ratio: 2.75 },
+        { file_path: "/english-logo.png", iso_639_1: "en", vote_average: 1, vote_count: 1, width: 220, height: 80, aspect_ratio: 2.75 },
+      ],
+      backdrops: [],
+    })
+    mockedGetExternalIds.mockResolvedValue({ imdb_id: "tt1234567" })
+    vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
+      const url = String(input)
+      requestedUrls.push(url)
+      const body = url.endsWith(".png") ? logoBuf : posterBuf
+      return new Response(new Uint8Array(body), {
+        status: 200, headers: { "content-type": "image/png", "content-length": String(body.length) },
+      })
+    })
+    const res = await GET(adminReq("http://localhost:3000/api/poster/movie/4242?tlang=zh-tw"), { params: Promise.resolve({ type: "movie", id: "4242" }) })
+    expect(res.status).toBe(200)
+    expect(requestedUrls.some((url) => url.includes("/english-logo.png"))).toBe(true)
+    expect(requestedUrls.some((url) => url.includes("/ambiguous-zh.png"))).toBe(false)
+    expect(mockedGetImages.mock.calls.some(([type, id, languages]) => type === "movie" && id === 4242 && languages?.split(",").includes("zh"))).toBe(true)
+  })
+
   it("calls selectBestLogoFitPosterPath when no mapping exists and a logo is available", async () => {
     const posterBuf = await imageBuffer("#101010", 500, 750)
     const logo = await imageBuffer("#ffffff", 220, 80)

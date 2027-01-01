@@ -12,7 +12,7 @@ import type { MetaInfo } from "../context-types"
 import type { Dispatch, SetStateAction, RefObject } from "react"
 import type { PosterEditorCtx } from "../contexts/PosterEditorContext"
 import type { LocalConfigTokenStatus } from "../useLocalConfigToken"
-import { posterImageLanguages, resolveTitleLang } from "../title-language"
+import { isTaiwanTitleLang, posterImageLanguages, resolveTitleLang } from "../title-language"
 
 /**
  * Builds the loader of the open title's data, shared by the title open and
@@ -161,7 +161,7 @@ export function createItemDataLoader(editorCtx: PosterEditorCtx, {
     const [details, initialData] = await Promise.all([detailsPromise, imagesPromise])
     if (!details || !initialData || !isCurrent()) return null
     const origLang = details.original_language
-    const imageLangs = origLang && origLang !== lang && origLang !== titleLang && origLang !== "en" ? `${defaultImageLangs},${origLang}` : defaultImageLangs
+    const imageLangs = origLang && origLang !== lang && origLang !== titleLang && origLang !== "en" && (!isTaiwanTitleLang(titleLang) || !defaultImageLangs.split(",").includes(origLang)) ? `${defaultImageLangs},${origLang}` : defaultImageLangs
     let data = initialData
     if (imageLangs !== defaultImageLangs) {
       // Solo quando la lingua originale aggiunge copertura: refetch e merge.

@@ -191,7 +191,7 @@ paths (or TMDB `file_path`s) are accepted.
 | `tl` | `1`/`0` | auto | Top-light text mode. Omit to let the server compute it from the artwork luminance. |
 | `pre` | `1` | off | Pre-digital effect (dark veil + "Coming Soon" ribbon), for films and for series that have not premiered yet, default OFF. Movies already in theaters get only a centered "In theaters" badge (no veil, no blur). |
 | `lang` | e.g. `it`, `en` | saved language, else the chart country's | Artwork/metadata/label language. The language of a saved title's artwork never changes it. |
-| `tlang` | e.g. `en`, or `auto` | saved **Title language on posters**, else `auto` | Language of the title artwork only: title logos and posters with a printed title. `auto` follows `lang`. Labels and metadata keep `lang`. |
+| `tlang` | e.g. `en`, `zh-tw`, or `auto` | saved **Title language on posters**, else `auto` | Language of the title artwork only: title logos and posters with a printed title. `auto` follows `lang`. Labels and metadata keep `lang`. |
 | `region` | e.g. `IT`, `US` | server default | JustWatch charts region (rankings, quality, pre-release detection). |
 | `title` | text (≤ 200) | — | **Send it.** Title used for the JustWatch match (quality + pre-release detection). Without it the match falls back to generic values and degrades. |
 | `rd`/`fad` | `YYYY-MM-DD` | — | Full release / first-air date. Prefer over `year` (year-only becomes Jan 1st and can miss the theatrical window used by pre-release detection). |
@@ -210,6 +210,10 @@ paths (or TMDB `file_path`s) are accepted.
 > Do **not** use the `?config=` token for cross-project integration: it
 > requires sharing the instance `CONFIG_HMAC_SECRET` and is fail-closed in
 > production. Explicit query parameters are debuggable and versionable.
+
+### Taiwan title artwork (2027-01-02)
+
+Select **繁體中文（台灣，Logo 需確認）** under Settings → Language → Title language on posters, or set `tlang=zh-tw`. This changes title artwork, not the UI language, metadata locale or chart region. TMDB uses the generic `zh` image language, which cannot establish that an image contains Taiwan's official title or Traditional Chinese. The automatic renderer does not treat it as a Taiwan logo: it prefers explicitly Taiwan-tagged artwork if supplied by the source, then English, then the non-Chinese original. When no safe logo is available it uses suitable textless artwork or no title; automatic synthesized wordmarks are disabled in this mode. Generic Chinese artwork is still retrieved in the editor so the user can visually verify the official Taiwan version and explicitly save its existing per-title mapping. Previously saved and explicit manual overrides remain authoritative; review them individually. This mode does not promise automatic identification of regional variants from generic tags.
 
 ### Shared hosting (presets mode)
 

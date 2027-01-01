@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest"
-import { compareArtworkLanguages, parseTitleLang, resolveTitleLang } from "@/lib/title-language"
+import { compareArtworkLanguages, parseTitleLang, resolveTitleLang, posterImageLanguages, taiwanTitleArtworkPool, selectLandscapeBackdrop } from "@/lib/title-language"
+
+import { selectBestLogo } from "@/lib/logo-selection"
 
 describe("title artwork language", () => {
   it("orders artwork tabs by the preferred title language, English, then other languages", () => {
@@ -34,5 +36,43 @@ describe("title artwork language", () => {
   it("a chosen regional language uses the code TMDB gives its images", () => {
     expect(resolveTitleLang("en", "pt-br")).toBe("pt")
     expect(resolveTitleLang("en", "es-419")).toBe("es")
+  })
+})
+
+describe("Taiwan title artwork preference", () => {
+  const img = (iso_639_1: string | null, file_path: string) => ({ iso_639_1, file_path, vote_average: 0, width: 10, height: 10 })
+
+  it("preserves the title-only locale instead of collapsing to generic Chinese", () => {
+    expect(parseTitleLang(" zh-TW ")).toBe("zh-tw")
+    expect(resolveTitleLang("en", "zh-TW")).toBe("zh-tw")
+    expect(parseTitleLang("zh-HK")).toBeNull()
+    expect(parseTitleLang("zh-CN")).toBeNull()
+  })
+
+  it("requests generic Chinese artwork only for manual selection", () => {
+    expect(posterImageLanguages("en", "zh-tw")).toBe("en,zh,null")
+  })
+
+  it("does not select a more popular or earlier generic Chinese logo", () => {
+    const logos = [img("zh", "/unknown.png"), img("zh-HK", "/hk.png"), img("zh-CN", "/cn.png"), img("en", "/en.png"), img("ja", "/ja.png")]
+    expect(selectBestLogo(logos, "zh-tw", "ja")?.file_path).toBe("/en.png")
+    expect(selectBestLogo(logos, "zh-tw", "zh")?.file_path).toBe("/en.png")
+    expect(selectBestLogo(logos.slice(0, 3), "zh-tw", "zh")).toBeUndefined()
+  })
+
+  it("prefers explicitly Taiwan-tagged artwork when supplied, then English, then the non-Chinese original", () => {
+    const logos = [img("ja", "/ja.png"), img("en", "/en.png"), img("zh-TW", "/tw.png"), img("zh", "/unknown.png")]
+    expect(selectBestLogo(logos, "zh-tw", "ja")?.file_path).toBe("/tw.png")
+    expect(selectBestLogo(logos.slice(0, 2), "zh-tw", "ja")?.file_path).toBe("/en.png")
+    expect(selectBestLogo(logos.slice(0, 1), "zh-tw", "ja")?.file_path).toBe("/ja.png")
+    expect(selectBestLogo([img("it", "/it.png")], "zh-tw", "ja")).toBeUndefined()
+  })
+
+  it("does not use unverified Chinese printed posters or arbitrary translations", () => {
+    const posters = [img("zh", "/zh.jpg"), img("zh-HK", "/hk.jpg"), img("ja", "/ja.jpg"), img("en", "/en.jpg"), img("fr", "/fr.jpg"), img(null, "/clean.jpg")]
+    expect(taiwanTitleArtworkPool(posters, "ja").map((x) => x.file_path)).toEqual(["/en.jpg", "/ja.jpg", "/clean.jpg"])
+    expect(selectLandscapeBackdrop(posters, "zh-tw", "ja", true)?.file_path).toBe("/en.jpg")
+    expect(selectLandscapeBackdrop(posters, "zh-tw", "ja", false)?.file_path).toBe("/clean.jpg")
+    expect(selectLandscapeBackdrop(posters.slice(0, 2), "zh-tw", "zh", true)).toBeUndefined()
   })
 })

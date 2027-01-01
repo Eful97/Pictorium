@@ -2,7 +2,7 @@ import { cropBackdropToPortrait, landscapeBackdropUrl } from "@/lib/image-utils"
 import { fetchImg } from "@/lib/poster-render-helpers"
 import { recordBackdropCropRescue } from "@/lib/poster-runtime-cache"
 import { getDetails, getImages } from "@/lib/tmdb"
-import { posterImageLanguages, selectLandscapeBackdrop } from "@/lib/title-language"
+import { isTaiwanTitleLang, posterImageLanguages, selectLandscapeBackdrop } from "@/lib/title-language"
 import { resolveEffectiveCustomUrl } from "@/lib/custom-poster-base"
 import { isCustomPosterUrl } from "@/lib/utils"
 import { getTMDBSessionCache, setTMDBSessionCache } from "@/lib/tmdb-session-cache"
@@ -39,7 +39,7 @@ export async function resolveLandscapeBackdropFallback(ctx: Ctx, neutralSample: 
         ? cached.images
         : await getImages(mediaType, tmdbId, [...languages].join(","), fbApiKey, renderAbort.signal, POSTER_TMDB_TIMEOUT_MS).catch(() => null)
       const backdrop = selectLandscapeBackdrop(fbImages?.backdrops ?? [], ctx.titleLang, originalLang, preferPrinted)
-      artwork.autoBackdropPath = backdrop?.file_path ?? fbDetails?.backdrop_path ?? null
+      artwork.autoBackdropPath = backdrop?.file_path ?? (isTaiwanTitleLang(ctx.titleLang) ? null : fbDetails?.backdrop_path) ?? null
       artwork.autoBackdropHasPrintedTitle = !!backdrop?.iso_639_1
     } catch {
       artwork.autoBackdropPath = null

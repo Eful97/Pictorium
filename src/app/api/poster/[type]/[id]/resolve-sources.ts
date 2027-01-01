@@ -18,7 +18,7 @@ import { fetchValidatedCustomImage } from "@/lib/custom-poster-base"
 import { isCustomPosterUrl } from "@/lib/utils"
 import { selectBestLogo, logoBestLogoFallbackReason } from "@/lib/logo-selection"
 import { resolveAutoWordmark, resolveTextLogo } from "@/lib/text-logo"
-import { posterImageLanguages, selectLandscapeBackdrop } from "@/lib/title-language"
+import { isTaiwanTitleLang, posterImageLanguages, selectLandscapeBackdrop, taiwanTitleArtworkPool } from "@/lib/title-language"
 import { combineAbortSignals } from "@/lib/abort-signal"
 import { cachedImageBytes } from "@/lib/image-bytes-cache"
 import { timedFetch, readResponseBodyCapped } from "@/lib/outbound-stats"
@@ -257,7 +257,7 @@ export async function resolveMappingSources(
   if (!isLandscape && !artwork.textLogo && !artwork.logoPath) {
     const mappingCustomPoster = !!(mapping.customPosterUrl && isCustomPosterUrl(mapping.customPosterUrl))
     const auto = resolveAutoWordmark({
-      enabled: autoWordmarkEnabled,
+      enabled: autoWordmarkEnabled && !isTaiwanTitleLang(ctx.titleLang),
       title: mapping.title,
       hasImageLogo: false,
       hasTypedText: false,
@@ -427,8 +427,8 @@ export async function resolveAutoSources(
       const posterLangKey = normalizeRotationLanguage(preferredLanguage)
       const hasArtwork = (list: TMDBImage[]) => list.some((image) =>
         titleLang === preferredLanguage || image.iso_639_1 === titleLang || image.iso_639_1 !== posterLangKey)
-      const needsOrigLang = origLang && origLang !== preferredLanguage && origLang !== titleLang && origLang !== "en"
-        && (!hasArtwork(imgs.posters) || !hasArtwork(imgs.logos) || cleanDisabled || rotationNeedsOriginal || needsOriginalBackdrop(imgs.backdrops ?? []))
+      const needsOrigLang = origLang && origLang !== preferredLanguage && origLang !== titleLang && origLang !== "en" && (!isTaiwanTitleLang(titleLang) || !baseLangs.split(",").includes(origLang))
+        && (isTaiwanTitleLang(titleLang) || !hasArtwork(imgs.posters) || !hasArtwork(imgs.logos) || cleanDisabled || rotationNeedsOriginal || needsOriginalBackdrop(imgs.backdrops ?? []))
       let includesOriginalLang = false
       images = needsOrigLang
         ? await getImages(mediaType, tmdbId, `${baseLangs},${origLang}`, apiKey, renderAbort.signal, POSTER_TMDB_TIMEOUT_MS)
@@ -437,15 +437,25 @@ export async function resolveAutoSources(
         : imgs
       setTMDBSessionCache(mediaType, tmdbId, preferredLanguage, { details: det, images, externalIds: extIds, includesOriginalLang, titleLang })
     }
+    // The full logo list remains available for explicit, manual overrides.
+    const allLogos: TMDBImage[] = images.logos
+    const allBackdrops = images.backdrops ?? []
+    if (isTaiwanTitleLang(titleLang)) {
+      images = {
+        ...images,
+        posters: taiwanTitleArtworkPool(images.posters, details.original_language),
+        backdrops: taiwanTitleArtworkPool(images.backdrops ?? [], details.original_language),
+      }
+    }
     titleMeta.autoTitle = details.title || details.name || null
     const landscapeBackdrop = isLandscape
       ? selectLandscapeBackdrop(images.backdrops ?? [], titleLang, details.original_language, preferPrintedBackdrop)
       : undefined
     const backdropHasPrintedTitle = isLandscape && !!(queryBackdrop
-      ? images.backdrops?.find((image) => image.file_path === queryBackdrop)?.iso_639_1
+      ? allBackdrops.find((image) => image.file_path === queryBackdrop)?.iso_639_1
       : landscapeBackdrop?.iso_639_1)
     artwork.autoBackdropHasPrintedTitle = !!landscapeBackdrop?.iso_639_1
-    artwork.autoBackdropPath = landscapeBackdrop?.file_path || details.backdrop_path || images.backdrops?.[0]?.file_path || null
+    artwork.autoBackdropPath = landscapeBackdrop?.file_path || (!isTaiwanTitleLang(titleLang) ? details.backdrop_path : null) || images.backdrops?.[0]?.file_path || null
     titleMeta.imdbId = extIds.imdb_id
     // A1: fetch deferito — la media TMDB+IMDb parte subito ma non blocca.
     // Simkl solo se tra le fonti richieste: la colonna separati pesca da
@@ -504,8 +514,6 @@ export async function resolveAutoSources(
     // H1: no slot held across the network waits below (logo-fit fetches,
     // Block A/B, Wikidata). The single render slot is acquired just before
     // the composite; the finally still releases it.
-    const allLogos: TMDBImage[] = images.logos
-
     // Il logo si risolve PRIMA del poster. Serve a due cose: i livelli con
     // backdrop valgono solo se c'è un logo da appoggiarci sopra (un backdrop
     // ritagliato senza logo è un'immagine senza titolo), e prima il logo
@@ -554,7 +562,7 @@ export async function resolveAutoSources(
     // lingua" resta storica (poster col titolo stampato, nessun wordmark).
     if (!artwork.logoPath && !artwork.textLogo && cleanEnabled) {
       const auto = resolveAutoWordmark({
-        enabled: autoWordmarkEnabled,
+        enabled: autoWordmarkEnabled && !isTaiwanTitleLang(ctx.titleLang),
         title: titleMeta.autoTitle,
         hasImageLogo: false,
         hasTypedText: false,
@@ -710,7 +718,7 @@ export async function resolveAutoSources(
         const langPoster = images.posters.find((p: TMDBImage) => p.iso_639_1 === titleLang)
         const origPoster = details.original_language ? images.posters.find((p: TMDBImage) => p.iso_639_1 === details.original_language) : undefined
         const nonCleanPoster = images.posters.find((p: TMDBImage) => p.iso_639_1 !== null)
-        const fallbackPoster = langPoster || origPoster || nonCleanPoster || clean
+        const fallbackPoster = isTaiwanTitleLang(titleLang) ? nonCleanPoster || clean : langPoster || origPoster || nonCleanPoster || clean
         log.info("No logo — fallback to language poster", { mediaType, tmdbId, poster: fallbackPoster.file_path })
         artwork.posterPath = fallbackPoster.file_path
         artwork.autoPosterClean = fallbackPoster.iso_639_1 === null
@@ -737,7 +745,7 @@ export async function resolveAutoSources(
       if (cleanEnabled) {
         const langPoster = images.posters.find((p: TMDBImage) => p.iso_639_1 === titleLang)
         const origPoster = details.original_language ? images.posters.find((p: TMDBImage) => p.iso_639_1 === details.original_language) : undefined
-        const chosen = langPoster || origPoster || images.posters[0]
+        const chosen = isTaiwanTitleLang(titleLang) ? images.posters[0] : langPoster || origPoster || images.posters[0]
         if (chosen) artwork.posterPath = chosen.file_path
       } else {
         const langPoster = images.posters.find((p: TMDBImage) => p.iso_639_1 === titleLang)
@@ -748,7 +756,7 @@ export async function resolveAutoSources(
         const origPoster = origLang && origLang !== titleLang && origLang !== "en"
           ? images.posters.find((p: TMDBImage) => p.iso_639_1 === origLang)
           : undefined
-        const chosen = langPoster || enPoster || origPoster
+        const chosen = isTaiwanTitleLang(titleLang) ? images.posters.find((p) => p.iso_639_1 !== null) : langPoster || enPoster || origPoster
         if (chosen) artwork.posterPath = chosen.file_path
       }
       // Portrait senza clean ma con un backdrop: il backdrop è un'immagine
