@@ -42,6 +42,8 @@ export interface HouseGenreInput {
   readonly notchEdge?: NotchEdge
   /** Solo `costola`: altezza della colonna verticale; assente = riga orizzontale. */
   readonly columnH?: number
+  /** Solo `notch-*` senza `notchEdge`: placca con le ali appesa al bordo ALTO. */
+  readonly notchFlip?: boolean
 }
 
 
@@ -143,7 +145,7 @@ export function buildHouseGenreSvg(input: HouseGenreInput): { svg: string; w: nu
 
   let result: { svg: string; w: number; h: number; body?: { x: number; y: number; w: number; h: number } }
   if (notch) {
-    result = buildNotchSvg(genreName, voteStr, yearStr, fs, accentColor, !!bottomLight, notch, input.notchEdge ?? "bottom", parts, font, input.notchEdge ? 0 : pw)
+    result = buildNotchSvg(genreName, voteStr, yearStr, fs, accentColor, !!bottomLight, notch, input.notchEdge ?? (input.notchFlip ? "top" : "bottom"), parts, font, input.notchEdge ? 0 : pw)
   } else if (s === "tinta") {
     result = buildGenreTintSvg(genreName, voteStr, yearStr, fs, accentColor, !!bottomLight, parts, font)
   } else if (s === "sfumato") {
@@ -354,6 +356,8 @@ export interface HouseRankingInput {
   readonly accentFill?: boolean
   /** Font dei testi (default "inter" = resa storica). */
   readonly font?: BadgeFont
+  /** Solo `notch-*`: bordo a cui si attacca la placca (default "top"). */
+  readonly notchEdge?: NotchEdge
 }
 
 
@@ -446,7 +450,7 @@ export function buildHouseRankingSvg(input: HouseRankingInput): { svg: string; w
     // Anchored like bordo/vetro: flush with the top edge, no gap.
     return buildTopGradientBorderSvg(fullText, fs, accentColor, !!topLight, font)
   } else if (notch) {
-    return buildNotchSvg(fullText, "", "", fs, accentColor, !!topLight, notch, "top", TOP_TEXT_ONLY, font, pw)
+    return buildNotchSvg(fullText, "", "", fs, accentColor, !!topLight, notch, input.notchEdge ?? "top", TOP_TEXT_ONLY, font, pw)
   } else if (s === "vetro") {
     return buildRankingGlassSvg(fullText, fs, fg, bg, !!topLight, font)
   } else if (s === "bordo") {
@@ -476,6 +480,8 @@ export interface HouseExtraInput {
   readonly textOpacity?: number
   /** Font dei testi (default "inter" = resa storica). */
   readonly font?: BadgeFont
+  /** Solo `notch-*`: bordo a cui si attacca la placca (default "top"). */
+  readonly notchEdge?: NotchEdge
 }
 
 
@@ -545,7 +551,7 @@ export function buildHouseExtraSvg(input: HouseExtraInput): { svg: string; w: nu
   } else if (s === "sfumato") {
     result = buildTopGradientBorderSvg(input.label, fs, input.accentColor, !!input.topLight, f)
   } else if (notch) {
-    result = buildNotchSvg(input.label, "", "", fs, input.accentColor, !!input.topLight, notch, "top", TOP_TEXT_ONLY, f, input.pw)
+    result = buildNotchSvg(input.label, "", "", fs, input.accentColor, !!input.topLight, notch, input.notchEdge ?? "top", TOP_TEXT_ONLY, f, input.pw)
   } else if (isGlass) {
     result = buildExtraGlassSvg(input.label, fs, fg, bg, !!input.topLight, f)
   } else if (s === "bordo") {

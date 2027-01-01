@@ -699,7 +699,7 @@ export async function generatePosterBuffer(input: GenerationInput): Promise<Buff
   })()
   // Anime ranking: il badge anime mostra il numero grande con "anime" sotto.
   // Rilevato quando il topBadge è un rank derivato da animeRankResult.
-  const { netFrame, qualFrame, topFrame, genreFrame, sepFrame, genreBadgeKey, genreLight, genreTypeIcon, rankBadgeKey, isRankDetached, isAnimeRank, qualityBadgeKey, effectiveQuality, effQualityBadgeStyle, effectiveFormats, effQualityTopLight, hasAgeBadge, ageText, effAgeBadgeStyle, itemTransformsForQuality, effQualityGroupLayout, notchEdge, qualityGroupSide, notchEdgeAuto, comingSoonKey, effComingSoonLabel, effComingSoonSide, effTopBadgeScale, effQualityGroupScale, netRel, qualityRel, bottomRel, topRel, bottomAnchorEff, combinedGenreOX, genreAtTop, combinedGenreOY, bottomManual, topBadgeStyle, combinedTopOX, topAnchorActive, topBadgeAnchorEff, combinedTopOY, topFixedActive, topRightAnchored, qualityAnchorEff, groupNotch, qualityManual, effectiveItemTransforms, separateItemKey, itemTransformsForSeparate, isExtraTopBadge, isRankNetflixRibbonStyle } = resolveBadgePlacement({
+  const { genreNotchTop, rankNotchBottom, rankLight, netFrame, qualFrame, topFrame, genreFrame, sepFrame, genreBadgeKey, genreLight, genreTypeIcon, rankBadgeKey, isRankDetached, isAnimeRank, qualityBadgeKey, effectiveQuality, effQualityBadgeStyle, effectiveFormats, effQualityTopLight, hasAgeBadge, ageText, effAgeBadgeStyle, itemTransformsForQuality, effQualityGroupLayout, notchEdge, qualityGroupSide, notchEdgeAuto, comingSoonKey, effComingSoonLabel, effComingSoonSide, effTopBadgeScale, effQualityGroupScale, netRel, qualityRel, bottomRel, topRel, bottomAnchorEff, combinedGenreOX, genreAtTop, combinedGenreOY, bottomManual, topBadgeStyle, combinedTopOX, topAnchorActive, topBadgeAnchorEff, combinedTopOY, topFixedActive, topRightAnchored, qualityAnchorEff, groupNotch, qualityManual, effectiveItemTransforms, separateItemKey, itemTransformsForSeparate, isExtraTopBadge, isRankNetflixRibbonStyle } = resolveBadgePlacement({
     topBadge, animeRankResult, rankingBadgeStyle, extraBadgeStyle, extraBadgeScale, topBadgeScale,
     extraBadgeOffsetX, topBadgeOffsetX, extraBadgeOffsetY, topBadgeOffsetY, badgeQuality, quality,
     videoFormats, ageLabel, badgesEnabled, qualityBadgeStyle, ageBadgeStyle, rawQualityGroupLayout,
@@ -726,7 +726,7 @@ export async function generatePosterBuffer(input: GenerationInput): Promise<Buff
     genreBadgeKey && !genreTopOnlyHidden
       ? (cacheGet<BadgeRender>(genreBadgeKey)
           || coalesceBadgeRender(genreBadgeKey, () =>
-                renderGenreBadge(genreLabel ?? "", voteAverage ?? 0, badgePw, year, badgeStyle, genreStdAccent, genreLight, { showGenre: badgeGenre, showGenre2: genreLabel2 != null, showYear: badgeYear, showRating: badgeRating, typeIcon: genreTypeIcon, separator: input.genreSeparator, starTone: input.genreStarTone, voteCount }, isFullWidthGenreStyle(badgeStyle) ? genreBadgeScale : 100, badgeFont, undefined, genreLabel2, genreColumnH)
+                renderGenreBadge(genreLabel ?? "", voteAverage ?? 0, badgePw, year, badgeStyle, genreStdAccent, genreLight, { showGenre: badgeGenre, showGenre2: genreLabel2 != null, showYear: badgeYear, showRating: badgeRating, typeIcon: genreTypeIcon, separator: input.genreSeparator, starTone: input.genreStarTone, voteCount }, isFullWidthGenreStyle(badgeStyle) ? genreBadgeScale : 100, badgeFont, undefined, genreLabel2, genreColumnH, genreNotchTop)
                 .then((r) => { if (r) cacheSet(genreBadgeKey, r, ["badge"], BADGE_CACHE_TTL); return r })
             ))
       : Promise.resolve(null)
@@ -738,19 +738,19 @@ export async function generatePosterBuffer(input: GenerationInput): Promise<Buff
                 // Extra badges render with the standalone style when set, else
                 // the legacy `rs` fallback (plus the no-ribbon accent rule).
                 // The follow-rank sentinel normalizes to null (own-rank).
-                const renderText = () => renderExtraBadge(topBadge!.label, topBadgeStyle === "costola" ? costolaTopPw : topBadgePw, topBadgeLight, normalizeExtraBadgeStyleForRender(extraBadgeStyle) ?? (rankingBadgeAccent ? "colored" : rankingBadgeStyle), rankStdAccent, isRankDetached, badgeFont)
+                const renderText = () => renderExtraBadge(topBadge!.label, topBadgeStyle === "costola" ? costolaTopPw : topBadgePw, rankLight, normalizeExtraBadgeStyleForRender(extraBadgeStyle) ?? (rankingBadgeAccent ? "colored" : rankingBadgeStyle), rankStdAccent, isRankDetached, badgeFont, rankNotchBottom ? "bottom" : undefined)
                 // Award logo mode: canonical award icon with its text, with or
                 // without the plate. A missing/unreadable asset falls back to
                 // the historic textual badge (never a failed render).
                 const rendered = awardBadgeStyle === "laurel" && awardLogoTopKey
-                  ? renderAwardLaurelBadge(topBadge!.label, awardLogoTopCaption ?? "", topBadgePw, topBadgeLight)
+                  ? renderAwardLaurelBadge(topBadge!.label, awardLogoTopCaption ?? "", topBadgePw, rankLight)
                   : awardLogoTopKey
-                  ? renderAwardLogoBadge(awardLogoTopKey, topBadgePw, { label: topBadge!.label, caption: awardLogoTopCaption ?? undefined, font: badgeFont, bare: awardBadgeStyle === "logo-bare", topLight: topBadgeLight }).then((r) => r ?? renderText())
+                  ? renderAwardLogoBadge(awardLogoTopKey, topBadgePw, { label: topBadge!.label, caption: awardLogoTopCaption ?? undefined, font: badgeFont, bare: awardBadgeStyle === "logo-bare", topLight: rankLight }).then((r) => r ?? renderText())
                   : renderText()
                 return rendered
                   .then((r) => { const v = { ...r, isRank: false }; cacheSet(rankBadgeKey, v, ["badge"], BADGE_CACHE_TTL); return v })
               }
-              return renderRankingBadge((topBadge as { rank: number }).rank, isRibbonRankingStyle(rankingBadgeStyle) ? badgePw : topBadgeStyle === "costola" ? costolaTopPw : topBadgePw, topBadge!.label, topBadgeLight, rankingBadgeStyle, rankStdAccent, ribbonSide, isAnimeRank, isRankDetached, rankingBadgeAccent, (topBadge as { ribbonLabel?: string }).ribbonLabel, badgeFont)
+              return renderRankingBadge((topBadge as { rank: number }).rank, isRibbonRankingStyle(rankingBadgeStyle) ? badgePw : topBadgeStyle === "costola" ? costolaTopPw : topBadgePw, topBadge!.label, rankLight, rankingBadgeStyle, rankStdAccent, ribbonSide, isAnimeRank, isRankDetached, rankingBadgeAccent, (topBadge as { ribbonLabel?: string }).ribbonLabel, badgeFont, rankNotchBottom ? "bottom" : undefined)
                 .then((r) => { const v = { ...r, isRank: true }; cacheSet(rankBadgeKey, v, ["badge"], BADGE_CACHE_TTL); return v })
             }))
       : Promise.resolve(null)
@@ -982,7 +982,7 @@ export async function generatePosterBuffer(input: GenerationInput): Promise<Buff
   // spazio basta sempre e il percorso resta byte-identico).
   let genreBadgeRect: { top: number; left: number; w: number; h: number } | null = null
   // Fresh/Card: la colonna meta sostituisce il badge genere (nessun duplicato).
-  ;({ genreBadgeRect } = await placeGenreBadge(input, { CH, CW, badgeFont, badgePw, bottomAnchorEff, bottomManual, combinedGenreOX, combinedGenreOY, displaced, genreAtTop, genreFrameBox, genreBadgeLight, genreBadgeRect, genreBadgeResult, genreLabel, genreLabel2, genreStdAccent, genreTypeIcon, glassLayers, input, isCard, isFresh, isLandscapeLeft, logoResult, pushFam, safeGenreBadgeResult, shape, year }))
+  ;({ genreBadgeRect } = await placeGenreBadge(input, { CH, CW, badgeFont, badgePw, bottomAnchorEff, bottomManual, combinedGenreOX, combinedGenreOY, displaced, genreAtTop, genreFrameBox, genreBadgeLight, genreBadgeRect, genreBadgeResult, genreNotchTop, genreLabel, genreLabel2, genreStdAccent, genreTypeIcon, glassLayers, input, isCard, isFresh, isLandscapeLeft, logoResult, pushFam, safeGenreBadgeResult, shape, year }))
   if (genreBadgeRect) {
     badgeGeo.genre = { ...genreBadgeRect }
     // Full-width bar (portrait and landscape right-anchored): the X tuning is
