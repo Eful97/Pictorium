@@ -1,3 +1,4 @@
+import { localizeTaiwanGenreList } from "./genre-normalize"
 import { z } from "zod"
 import { createHash } from "node:crypto"
 import { createLogger } from "@/lib/logger"
@@ -1034,7 +1035,8 @@ export interface TMDBGenreListResponse {
  */
 export async function getGenreList(mediaType: "movie" | "tv", language = "it-IT", apiKey?: string): Promise<TMDBGenreListResponse> {
   const data = await tmdbFetch(`/genre/${mediaType}/list?language=${toProviderLanguage(language)}`, apiKey)
-  return parseTmdb<TMDBGenreListResponse>("genre/list", tmdbGenreListResponseSchema, data)
+  const result = parseTmdb<TMDBGenreListResponse>("genre/list", tmdbGenreListResponseSchema, data)
+  return { ...result, genres: localizeTaiwanGenreList(result.genres, language) }
 }
 
 export async function getPopularMovies(page = 1, language = "it-IT", apiKey?: string): Promise<TMDBSearchResponse> {
@@ -1273,6 +1275,7 @@ export interface TMDBDetails {
  * fallisce) resta l'originale. I titoli originali latini non si toccano.
  */
 async function withEnglishTitle(details: TMDBDetails, mediaType: "movie" | "tv", id: number, language: string, apiKey?: string, signal?: AbortSignal, timeoutMs = 30000): Promise<TMDBDetails> {
+  if (Array.isArray(details.genres)) details = { ...details, genres: localizeTaiwanGenreList(details.genres, language) }
   const key = mediaType === "movie" ? "title" : "name"
   const title = details[key]
   if (!title || !/\p{L}/u.test(title) || /\p{Script=Latin}/u.test(title)) return details

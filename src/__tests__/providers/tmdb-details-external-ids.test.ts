@@ -57,4 +57,18 @@ describe("getDetailsWithExternalIds (D4)", () => {
     expect((await getDetailsWithExternalIds("movie", 550, "en-US", "poster-key")).title).toBe("English title")
     expect(fetchSpy).toHaveBeenCalledTimes(2)
   })
+  it("normalizes Mainland Chinese genre names returned for a Taiwan editor request", async () => {
+    const fixture = {
+      id: 107113, name: "破案三人行",
+      genres: [{id: 35, name: "喜剧"}, {id: 9648, name: "悬疑"}, {id: 80, name: "犯罪"}],
+      vote_average: 8.4, vote_count: 100, external_ids: { imdb_id: "tt11691774", wikidata_id: null },
+    }
+    vi.spyOn(globalThis, "fetch").mockImplementation(async () => Response.json(fixture))
+    const req = new NextRequest("http://localhost:3000/api/tmdb/107113/details?type=tv&language=zh-TW&api_key=editor-key&rsrc=tmdb")
+    const res = await editorDetails(req, { params: Promise.resolve({ id: "107113" }) })
+    const expected = [{id: 35, name: "喜劇"}, {id: 9648, name: "懸疑"}, {id: 80, name: "犯罪"}]
+    expect(await res.json()).toMatchObject({ name: "破案三人行", genres: expected })
+    expect((await getDetailsWithExternalIds("tv", 107113, "zh-TW", "poster-key")).genres).toEqual(expected)
+  })
+
 })
