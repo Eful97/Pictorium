@@ -260,7 +260,7 @@ invertita): nessuna geometria cambia, solo il fill.
 ### Ranking `split` (`rs=split`, RANKING-ONLY)
 
 Chip piatto a due celle, ancoraggio centrato e filo in alto come il default
-(solo `detached` raccorda i 4 angoli). Numerale sinistro `0.9 × fs`
+(solo `detached` raccorda i 4 angoli). La taratura di fabbrica (`tox` -137, `toy` +32) vale solo con posizione automatica: con `tanc`/`xanc` attivo gli offset neutri restano 0. Numerale sinistro `0.9 × fs`
 (`SPLIT_NUMERAL_FS_FACTOR`, weight 900, inchiostro `textColorForBg(accento)`,
 `#1a1a1a` `SPLIT_NUMERAL_INK` solo sul giallo di fallback, shift ottico
 `0.018em`), cella sinistra tinta piatta dell'accento

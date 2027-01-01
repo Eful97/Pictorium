@@ -8,7 +8,7 @@ import { resolveFrames, resolveVariantFrames, type BadgeFrames } from "./badge-f
 
 import { normalizeSeparateMax } from "./rating-weights"
 import { resolveLogoAnchor, type LogoAnchor } from "@/lib/logo-layout"
-import { resolveQualityAnchor, type QualityAnchor, resolveSeparateAnchor, type SeparateAnchor, resolveBottomAnchor, type BottomAnchor, resolveTopBadgeAnchor, type TopBadgeAnchor, resolveExtraBadgeAnchor, type ExtraBadgeAnchor } from "@/lib/badge-anchor"
+import { resolveQualityAnchor, type QualityAnchor, resolveSeparateAnchor, type SeparateAnchor, resolveBottomAnchor, type BottomAnchor, resolveTopBadgeAnchor, isActiveTopBadgeAnchor, type TopBadgeAnchor, resolveExtraBadgeAnchor, type ExtraBadgeAnchor } from "@/lib/badge-anchor"
 import type { PictoriumUserConfig } from "./config-token"
 import type { AwardBadgeMode, SeparateBottomColor } from "./badge-styles"
 import { isGenreSeparator, isGenreStarTone, type GenreSeparator, type GenreStarTone } from "./badge-svg/genre-basic"
@@ -1447,6 +1447,18 @@ export function resolvePosterRenderConfig(input: PosterRenderConfigInput): Poste
   // Badge superiore — stessa catena di blur/gradient (query > mapping > config
   // > server defaults > default), stessi bound del logo (scala %, offset px).
   const geometryLevels = [m, configOverride, esd]
+  const topBadgeAnchor: TopBadgeAnchor = resolveTopBadgeAnchor({
+    query: q.get("tanc"),
+    mapping: m?.topBadgeAnchor,
+    config: configOverride?.topBadgeAnchor,
+    defaults: esd.topBadgeAnchor ?? sd.topBadgeAnchor,
+  })
+  const extraBadgeAnchor: ExtraBadgeAnchor = resolveExtraBadgeAnchor({
+    query: q.get("xanc"),
+    mapping: m?.extraBadgeAnchor,
+    config: configOverride?.extraBadgeAnchor,
+    defaults: esd.extraBadgeAnchor ?? sd.extraBadgeAnchor,
+  })
   const resolvedTopBadgeScale = resolveBadgeGeometry("topBadgeScale", q, geometryLevels, 100)
   const resolvedTopBadgeOffsetX = resolveBadgeGeometry("topBadgeOffsetX", q, geometryLevels, 0)
   const resolvedTopBadgeOffsetY = resolveBadgeGeometry("topBadgeOffsetY", q, geometryLevels, 0)
@@ -1463,11 +1475,14 @@ export function resolvePosterRenderConfig(input: PosterRenderConfigInput): Poste
     scale: topBadgeScale,
     offsetX: topBadgeOffsetX,
     offsetY: topBadgeOffsetY,
-  } = applyRankingBadgeFactoryTuning(rankingBadgeStyle, {
+  } = applyRankingBadgeFactoryTuning(isActiveTopBadgeAnchor(topBadgeAnchor) ? null : rankingBadgeStyle, {
     scale: resolvedTopBadgeScale,
     offsetX: resolvedTopBadgeOffsetX,
     offsetY: resolvedTopBadgeOffsetY,
   })
+  // Un badge con posizione scelta parte da quella: l'extra ancorato non deve
+  // ereditare lo spostamento di fabbrica dello split.
+  const extraAnchored = rankingBadgeStyle === "split" && isActiveTopBadgeAnchor(extraBadgeAnchor)
 
   // Badge extra superiore — stessa catena (query > mapping per-shape > config
   // token > defaults per-shape), ma NULLABLE con fallback legacy: assente
@@ -1475,7 +1490,9 @@ export function resolvePosterRenderConfig(input: PosterRenderConfigInput): Poste
   // Mai default 100/0 baked qui: il fallback vive al sito d'uso per kind.
   const extraBadgeScale = resolveBadgeGeometry("extraBadgeScale", q, geometryLevels, null)
   const extraBadgeOffsetX = resolveBadgeGeometry("extraBadgeOffsetX", q, geometryLevels, null)
+    ?? (extraAnchored ? resolvedTopBadgeOffsetX : null)
   const extraBadgeOffsetY = resolveBadgeGeometry("extraBadgeOffsetY", q, geometryLevels, null)
+    ?? (extraAnchored ? resolvedTopBadgeOffsetY : null)
 
   // Badge genere/rating in basso — stessa catena (query > mapping > config >
   // server defaults > default), stessi bound della scala (%, 10..200).
@@ -1615,18 +1632,6 @@ export function resolvePosterRenderConfig(input: PosterRenderConfigInput): Poste
     mapping: m?.separateAnchor,
     config: configOverride?.separateAnchor,
     defaults: esd.separateAnchor ?? sd.separateAnchor,
-  })
-  const topBadgeAnchor: TopBadgeAnchor = resolveTopBadgeAnchor({
-    query: q.get("tanc"),
-    mapping: m?.topBadgeAnchor,
-    config: configOverride?.topBadgeAnchor,
-    defaults: esd.topBadgeAnchor ?? sd.topBadgeAnchor,
-  })
-  const extraBadgeAnchor: ExtraBadgeAnchor = resolveExtraBadgeAnchor({
-    query: q.get("xanc"),
-    mapping: m?.extraBadgeAnchor,
-    config: configOverride?.extraBadgeAnchor,
-    defaults: esd.extraBadgeAnchor ?? sd.extraBadgeAnchor,
   })
   const bottomAnchor: BottomAnchor = resolveBottomAnchor({
     query: q.get("banc"),

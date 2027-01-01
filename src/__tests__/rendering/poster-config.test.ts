@@ -466,6 +466,17 @@ describe("resolvePosterRenderConfig", () => {
     expect(r.topBadgeOffsetY).toBe(32)
   })
 
+  it("split with a chosen position drops the factory offsets", () => {
+    const rank = resolvePosterRenderConfig(baseInput({
+      searchParams: new URLSearchParams({ rs: "split", tanc: "bc" }),
+    }))
+    expect([rank.topBadgeOffsetX, rank.topBadgeOffsetY]).toEqual([0, 0])
+    const extra = resolvePosterRenderConfig(baseInput({
+      searchParams: new URLSearchParams({ rs: "split", xanc: "bc" }),
+    }))
+    expect([extra.extraBadgeOffsetX, extra.extraBadgeOffsetY]).toEqual([0, 0])
+  })
+
   it("split keeps the factory tuning when the saved tuning is the neutral triple", () => {
     // The defaults PUT and the mapping save always persist the live 100/0/0:
     // a persisted neutral triple is still "untouched" (never a migration).
