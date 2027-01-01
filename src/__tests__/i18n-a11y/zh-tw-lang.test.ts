@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest"
 vi.unmock("@/lib/i18n")
-import { createT } from "@/lib/i18n"
+import { createT, isRankKey } from "@/lib/i18n"
 import { loadLanguage } from "@/lib/i18n-loader"
 import { contentLanguageForUiLang, defaultRegionForLang, getRegionDef, regionName, isSupportedUiLang } from "@/lib/regions"
 import { parseTitleLang, resolveTitleLang, isTaiwanTitleLang } from "@/lib/title-language"
@@ -20,6 +20,14 @@ describe("Taiwan Traditional Chinese", () => {
     expect(t("ui.pinLockUnlock")).toBe("解鎖")
     expect(t("ui.installCheckAllPassed")).toBe("所有檢查通過，此安裝連結已可使用。")
     expect(t("ui.selectedCount", {count:3})).toBe("已選取 3 項")
+  })
+  it("uses TODAY only for the rank badge, recognizing old saved labels", async () => {
+    await loadLanguage("zh-tw")
+    const t = createT("zh-tw")
+    expect(t("badge.today")).toBe("TODAY")
+    expect(t("ui.today")).toBe("今日")
+    expect(isRankKey("TODAY")).toBe("badge.today")
+    expect(isRankKey("今日")).toBe("badge.today")
   })
   it("keeps Taiwanese metadata and charts independent", () => {
     expect(contentLanguageForUiLang("zh-tw","GLOBAL")).toBe("zh-TW")

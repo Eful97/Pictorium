@@ -48,7 +48,7 @@ export function isRankKey(val: string | null): string | null {
  */
 const LEGACY_RANK_LABELS: ReadonlyMap<string, string> = new Map(
   ([
-    ["badge.today", ["Oggi", "Today", "Aujourd'hui", "Heute", "Hoy", "今日", "오늘", "Hoje", "היום", "Dnes", "Dzisiaj", "Azi", "Astăzi", "Astazi", "اليوم", "Bugün", "Vandaag", "Idag", "Hôm nay", "Hari ini", "今日"]],
+    ["badge.today", ["Oggi", "Today", "TODAY", "Aujourd'hui", "Heute", "Hoy", "今日", "오늘", "Hoje", "היום", "Dnes", "Dzisiaj", "Azi", "Astăzi", "Astazi", "اليوم", "Bugün", "Vandaag", "Idag", "Hôm nay", "Hari ini", "今日"]],
     ["badge.anime", ["Anime", "アニメ", "애니메이션", "אנימה", "أنمي", "動畫"]],
     ["badge.movie", ["Film", "Movie", "Película", "映画", "영화", "Filme", "סרט", "فيلم", "Phim", "Filem", "電影"]],
     ["badge.series", ["Serie tv", "TV series", "Series", "Série TV", "Série", "Serie de TV", "Serie", "TVシリーズ", "TV 시리즈", "סדרה", "Seriál", "Serial", "Seriale", "مسلسل", "مسلسلات", "Dizi", "Phim truyền hình", "Siri", "Siri TV", "影集"]],

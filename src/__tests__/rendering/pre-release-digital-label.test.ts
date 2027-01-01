@@ -56,3 +56,14 @@ describe("pre-release label with a digital date", () => {
     expect(beige.topBadge).toMatchObject({ type: "extra", label: `Upcoming ${dmy(day(3))}` })
   })
 })
+
+describe("Taiwan TODAY rank caption", () => {
+  it("uses TODAY for a new or previously saved rank label and honors custom captions", () => {
+    const t = ((key: string) => key === "badge.today" ? "TODAY" : key) as Args["t"]
+    const base = { t, locale: "zh-TW", finalRank: 2, preRelease: false, sashOrder: ["rank"] } as Partial<Args>
+    for (const qLabel of [null, "今日", "TODAY"]) {
+      expect(select(null, { ...base, qLabel }).topBadge).toEqual({ type: "rank", rank: 2, label: "TODAY", ribbonLabel: "TODAY" })
+    }
+    expect(select(null, { ...base, qLabel: "CUSTOM" }).topBadge).toEqual({ type: "rank", rank: 2, label: "CUSTOM", ribbonLabel: "CUSTOM" })
+  })
+})
