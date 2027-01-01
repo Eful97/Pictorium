@@ -1321,6 +1321,8 @@
   "ui.configPresetBetterPosterDesc": "부드러운 블러와 랭킹 및 전체 배지",
   "ui.configPresetApple": "Apple 스타일",
   "ui.configPresetAppleDesc": "랭킹 리본과 네트워크 로고가 있는 선명한 미니멀 배지",
+  "ui.configPresetBinge": "Binge",
+  "ui.configPresetBingeDesc": "왼쪽 위 네트워크 로고, 아래 유리 플레이트 순위",
   "ui.configPresetFresh": "Fresh",
   "ui.configPresetFreshDesc": "미니멀 배지와 네트워크 로고가 있는 Fresh 랭킹 레이아웃",
   "ui.configPresetNoir": "Noir",
@@ -1545,7 +1547,6 @@
   "ui.settingsPreciseClose": "정확한 값 닫기",
   "ui.settingsTouchPoster": "포스터의 일부를 탭하여 변경하세요",
   "ui.settingsTouchThumbnail": "썸네일의 일부를 터치하면 수정할 수 있습니다",
-
   "ui.previewSampleValues": "일부 값은 배지를 보여주기 위한 예시입니다.",
   "ui.settingsThumbSeenIn": "표시할 앱",
   "ui.previewShrink": "미리보기 축소",

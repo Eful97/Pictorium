@@ -41,6 +41,7 @@ export const CHANGELOG: ChangelogRelease[] = [
       { type: "fix", text: "Position controls stay available when the genre, rating and year badge is off" },
       { type: "fix", text: "Lower the text on the bottom ribbon" },
       { type: "feature", text: "The settings preview says that some values are samples" },
+      { type: "feature", text: "New Binge preset with the network logo top left and a glass ranking plate at the bottom" },
     ],
   },
   {

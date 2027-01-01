@@ -1321,6 +1321,8 @@
   "ui.configPresetBetterPosterDesc": "Miękka poświata z rankingami i pełnymi odznakami",
   "ui.configPresetApple": "Styl Apple",
   "ui.configPresetAppleDesc": "Wyraziste minimalistyczne odznaki ze wstęgą rankingu i logo sieci",
+  "ui.configPresetBinge": "Binge",
+  "ui.configPresetBingeDesc": "Logo sieci w lewym górnym rogu i ranking na szklanej płytce na dole",
   "ui.configPresetFresh": "Fresh",
   "ui.configPresetFreshDesc": "Układ rankingowy Fresh z minimalistycznymi odznakami i logo sieci",
   "ui.configPresetNoir": "Noir",
@@ -1545,7 +1547,6 @@
   "ui.settingsPreciseClose": "Zamknij dokładne wartości",
   "ui.settingsTouchPoster": "Dotknij części plakatu, aby ją zmienić",
   "ui.settingsTouchThumbnail": "Dotknij części miniatury, aby ją zmienić",
-
   "ui.previewSampleValues": "Niektóre wartości są przykładowe, aby pokazać odznaki.",
   "ui.settingsThumbSeenIn": "Widok w",
   "ui.previewShrink": "Zmniejsz podgląd",

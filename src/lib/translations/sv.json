@@ -1321,6 +1321,8 @@
   "ui.configPresetBetterPosterDesc": "Mjuk glöd med topplistor och fulla märken",
   "ui.configPresetApple": "Apple-stil",
   "ui.configPresetAppleDesc": "Krispiga minimalistiska märken med rankband och nätverkslogotyp",
+  "ui.configPresetBinge": "Binge",
+  "ui.configPresetBingeDesc": "Nätverkslogga uppe till vänster och placering på en glasplatta längst ned",
   "ui.configPresetFresh": "Fresh",
   "ui.configPresetFreshDesc": "Fresh-ranklayout med minimalistiska märken och nätverkslogotyp",
   "ui.configPresetNoir": "Noir",
@@ -1545,7 +1547,6 @@
   "ui.settingsPreciseClose": "Stäng exakta värden",
   "ui.settingsTouchPoster": "Tryck på en del av postern för att ändra den",
   "ui.settingsTouchThumbnail": "Tryck på en del av miniatyren för att ändra den",
-
   "ui.previewSampleValues": "Vissa värden är exempel, för att visa dig märkena.",
   "ui.settingsThumbSeenIn": "Visas i",
   "ui.previewShrink": "Förminska förhandsvisningen",

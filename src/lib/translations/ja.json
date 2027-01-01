@@ -1321,6 +1321,8 @@
   "ui.configPresetBetterPosterDesc": "柔らかなブラーとランキング付きフルバッジ",
   "ui.configPresetApple": "Appleスタイル",
   "ui.configPresetAppleDesc": "ランクリボンとネットワークロゴ付きのシャープなミニマルバッジ",
+  "ui.configPresetBinge": "Binge",
+  "ui.configPresetBingeDesc": "左上にネットワークロゴ、下部にガラス調プレートのランキング",
   "ui.configPresetFresh": "Fresh",
   "ui.configPresetFreshDesc": "ミニマルバッジとネットワークロゴ付きのFreshランクレイアウト",
   "ui.configPresetNoir": "Noir",
@@ -1545,7 +1547,6 @@
   "ui.settingsPreciseClose": "正確な値を閉じる",
   "ui.settingsTouchPoster": "ポスターの部分をタップして変更",
   "ui.settingsTouchThumbnail": "サムネイルの一部をタッチすると編集できます",
-
   "ui.previewSampleValues": "一部の値は、バッジを表示するためのサンプルです。",
   "ui.settingsThumbSeenIn": "表示するアプリ",
   "ui.previewShrink": "プレビューを小さくする",

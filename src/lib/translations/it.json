@@ -1337,6 +1337,8 @@
   "ui.configPresetBetterPosterDesc": "Bagliore morbido con classifiche e badge completi",
   "ui.configPresetApple": "Stile Apple",
   "ui.configPresetAppleDesc": "Badge minimi con nastro classifica e logo network",
+  "ui.configPresetBinge": "Binge",
+  "ui.configPresetBingeDesc": "Logo network in alto a sinistra e classifica su placca di vetro in basso",
   "ui.configPresetFresh": "Fresh",
   "ui.configPresetFreshDesc": "Layout Fresh per classifiche con badge minimi e logo network",
   "ui.configPresetNoir": "Noir",
@@ -1547,7 +1549,6 @@
   "ui.settingsPreciseClose": "Chiudi i valori precisi",
   "ui.settingsTouchPoster": "Tocca una parte del poster per modificarla",
   "ui.settingsTouchThumbnail": "Tocca una parte della miniatura per modificarla",
-
   "ui.previewSampleValues": "Alcuni valori sono di esempio, per mostrarti i badge.",
   "ui.settingsThumbSeenIn": "Vista in",
   "ui.previewShrink": "Riduci l'anteprima",

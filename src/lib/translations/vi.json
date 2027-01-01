@@ -1335,6 +1335,8 @@
   "ui.configPresetBetterPosterDesc": "Ánh mờ nhẹ với xếp hạng và huy hiệu đầy đủ",
   "ui.configPresetApple": "Kiểu Apple",
   "ui.configPresetAppleDesc": "Huy hiệu tối giản sắc nét với dải xếp hạng và logo nhà đài",
+  "ui.configPresetBinge": "Binge",
+  "ui.configPresetBingeDesc": "Logo mạng ở góc trên bên trái và thứ hạng trên bảng kính phía dưới",
   "ui.configPresetFresh": "Fresh",
   "ui.configPresetFreshDesc": "Bố cục xếp hạng Fresh với huy hiệu tối giản và logo nhà đài",
   "ui.configPresetNoir": "Noir",
@@ -1545,7 +1547,6 @@
   "ui.settingsPreciseClose": "Đóng giá trị chính xác",
   "ui.settingsTouchPoster": "Chạm vào một phần của áp phích để chỉnh sửa",
   "ui.settingsTouchThumbnail": "Chạm vào một phần của hình thu nhỏ để chỉnh sửa",
-
   "ui.previewSampleValues": "Một số giá trị chỉ là ví dụ, để bạn xem các huy hiệu.",
   "ui.settingsThumbSeenIn": "Hiển thị trong",
   "ui.previewShrink": "Thu nhỏ bản xem trước",
