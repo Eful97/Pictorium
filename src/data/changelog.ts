@@ -46,6 +46,10 @@ export const CHANGELOG: ChangelogRelease[] = [
       { type: "fix", text: "Built-in presets no longer keep the logo and badge moves set before applying them" },
       { type: "perf", text: "Pictorium limits how many images wait in memory when a catalog requests many posters at once" },
       { type: "fix", text: "The status page now reports degraded service when Pictorium cannot write to the folder containing saved mappings" },
+      { type: "feature", text: "New colored style for the genre bar, and the bar can sit at the top of the poster" },
+      { type: "fix", text: "The preset step of the first setup scrolls and fits small screens, and asks before Skip all drops your answers" },
+      { type: "feature", text: "Italian streaming charts now come from their own source, fp-charts" },
+      { type: "fix", text: "Posters left over at the end of a warmup run are prepared in the next one" },
     ],
   },
   {

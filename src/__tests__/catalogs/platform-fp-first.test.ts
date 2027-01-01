@@ -196,6 +196,20 @@ describe("platform FP-first (flixpatrol adapter)", () => {
     expect(fp.isFreshFlixChartDate(undefined, D_STALE, now)).toBe(false)
   })
 
+  it("loads Italy from fp-charts and keeps the existing source for other countries", async () => {
+    fpDoc = fpDocFor([
+      fpChart("Netflix", "movies", D_FRESH, [301]),
+      fpChart("Netflix", "tv shows", D_FRESH, [401]),
+    ])
+    for (const country of ["italy", "france"]) {
+      await fp.getTop10("netflix", country, "k", { enrich: false })
+    }
+    expect(vi.mocked(globalThis.fetch).mock.calls.map(([url]) => String(url))).toEqual([
+      "https://raw.githubusercontent.com/Eful97/fp-charts/main/catalogs/italy.json",
+      "https://raw.githubusercontent.com/0xConstant1/fp-crawler/main/catalogs/france.json",
+    ])
+  })
+
   it("FP fresh on both charts: zero JW traffic, FP rows served", async () => {
     fpDoc = fpDocFor([
       fpChart("Netflix", "movies", D_FRESH, [301, 302]),

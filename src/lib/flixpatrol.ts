@@ -37,7 +37,9 @@ const SUPPORTED_COUNTRIES = new Set([
   "venezuela", "vietnam", "yemen", "zimbabwe",
 ])
 
-const catalogUrl = (country: string) => `${CATALOG_BASE}/${country}.json`
+const catalogUrl = (country: string) => country === "italy"
+  ? "https://raw.githubusercontent.com/Eful97/fp-charts/main/catalogs/italy.json"
+  : `${CATALOG_BASE}/${country}.json`
 
 // Cache su filesystem: se DATA_DIR non è scrivibile (es. runtime serverless
 // read-only di Vercel) usa /tmp — è solo una cache, la perdita a ogni cold
