@@ -386,7 +386,7 @@ describe("GET /api/poster/[type]/[id] with saved mappings", () => {
     expect(callsFor43).toHaveLength(2)
   })
 
-  it("strict Taiwan title artwork renders English instead of an ambiguous Chinese logo", async () => {
+  it.each([false, true])("strict Taiwan title artwork selects regional logo when present (%s)", async (hasTaiwan) => {
     const posterBuf = await imageBuffer("#101010", 500, 750)
     const logoBuf = await imageBuffer("#ffffff", 220, 80)
     const requestedUrls: string[] = []
@@ -402,6 +402,7 @@ describe("GET /api/poster/[type]/[id] with saved mappings", () => {
       logos: [
         { file_path: "/ambiguous-zh.png", iso_639_1: "zh", vote_average: 10, vote_count: 100, width: 220, height: 80, aspect_ratio: 2.75 },
         { file_path: "/english-logo.png", iso_639_1: "en", vote_average: 1, vote_count: 1, width: 220, height: 80, aspect_ratio: 2.75 },
+        ...(hasTaiwan ? [{ file_path: "/taiwan-logo.png", iso_639_1: "zh", iso_3166_1: "TW", vote_average: 1, vote_count: 1, width: 220, height: 80, aspect_ratio: 2.75 }] : []),
       ],
       backdrops: [],
     })
@@ -416,7 +417,8 @@ describe("GET /api/poster/[type]/[id] with saved mappings", () => {
     })
     const res = await GET(adminReq("http://localhost:3000/api/poster/movie/4242?tlang=zh-tw"), { params: Promise.resolve({ type: "movie", id: "4242" }) })
     expect(res.status).toBe(200)
-    expect(requestedUrls.some((url) => url.includes("/english-logo.png"))).toBe(true)
+    expect(requestedUrls.some((url) => url.includes("/english-logo.png"))).toBe(!hasTaiwan)
+    expect(requestedUrls.some((url) => url.includes("/taiwan-logo.png"))).toBe(hasTaiwan)
     expect(requestedUrls.some((url) => url.includes("/ambiguous-zh.png"))).toBe(false)
     expect(mockedGetImages.mock.calls.some(([type, id, languages]) => type === "movie" && id === 4242 && languages?.split(",").includes("zh"))).toBe(true)
   })

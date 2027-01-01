@@ -138,7 +138,7 @@ export async function catalogLogo(mediaType: "movie" | "tv", tmdbId: number, api
   const taiwanTitle = isTaiwanTitleLang(tmdbLang)
   // Different memo key: never reuse generic zh artwork for Taiwan.
   const primary = taiwanTitle ? "zh-tw" : tmdbLang.slice(0, 2).toLowerCase()
-  const memoKey = `catalog:logo:${mediaType}:${tmdbId}:${primary}`
+  const memoKey = `catalog:logo:${mediaType}:${tmdbId}:${taiwanTitle ? "zh-tw-country-v2" : primary}`
   const memo = cacheGet<{ logo: string | null }>(memoKey)
   if (memo) return memo.logo ?? undefined
   try {

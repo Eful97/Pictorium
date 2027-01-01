@@ -66,7 +66,7 @@ export function LanguagePage() {
       <Row label={t("ui.titleLang")} hint={t("ui.titleLangHint")}>
         <RowSelect label={t("ui.titleLang")} value={ed.defaultTitleLang} onChange={ed.setDefaultTitleLang}>
           <option value={TITLE_LANG_AUTO}>{t("ui.dateFormatLocale")}</option>
-          <option value={TITLE_LANG_TAIWAN}>繁體中文（台灣，Logo 需確認）</option>
+          <option value={TITLE_LANG_TAIWAN}>繁體中文（僅台灣）</option>
           {UI_LANGUAGES.filter((l) => l.code !== TITLE_LANG_TAIWAN).map((l) => <option key={l.code} value={l.code}>{l.name}</option>)}
         </RowSelect>
       </Row>

@@ -5,8 +5,8 @@ import type { TMDBImage } from "./types"
 export const TITLE_LANG_AUTO = "auto"
 
 /**
- * Title-only locale: TMDB's generic "zh" image tag cannot identify a
- * Taiwanese release or distinguish Traditional from Simplified Chinese.
+ * Title-only locale: the TMDB image language "zh" alone is ambiguous.
+ * The image country (iso_3166_1 = TW) identifies the Taiwan release.
  * A saved manual artwork choice is still an explicit override.
  */
 export const TITLE_LANG_TAIWAN = "zh-tw"
@@ -15,26 +15,40 @@ export function isTaiwanTitleLang(lang: string | null | undefined): boolean {
   return lang?.toLowerCase() === TITLE_LANG_TAIWAN
 }
 
-/** Strict automatic artwork pool, ordered: explicitly Taiwan-tagged, English,
- * the non-Chinese original language, then genuinely textless artwork.
- * Generic zh/yue and regional Chinese variants are never guessed. */
-export function taiwanTitleArtworkPool<T extends { iso_639_1: string | null }>(
-  images: readonly T[], originalLang?: string | null,
-): T[] {
-  const original = originalLang?.toLowerCase() ?? ""
-  const safeOriginal = original && !/^(zh|zho|chi|cmn|yue|wuu|nan|hak|gan|hsn|lzh|cdo|cjy|cpx|mnp)([-_]|$)/.test(original)
-  const rank = (code: string | null) => {
-    if (code === null) return 3
-    const key = code.toLowerCase()
-    if (key === TITLE_LANG_TAIWAN) return 0
-    if (key === "en") return 1
-    if (safeOriginal && key === original) return 2
-    return 4
-  }
-  return images.filter((image) => rank(image.iso_639_1) < 4)
-    .sort((a, b) => rank(a.iso_639_1) - rank(b.iso_639_1))
+/** Taiwan artwork needs an explicit language/territory combination; an
+ * unspecified Chinese image or a conflicting country is not a Taiwan match. */
+export type ArtworkLocale = { iso_639_1?: string | null; iso_3166_1?: string | null }
+export function isTaiwanArtwork(image: ArtworkLocale): boolean {
+  const lang = image.iso_639_1?.toLowerCase()
+  const region = image.iso_3166_1?.toUpperCase()
+  return (lang === "zh" && region === "TW")
+    || (lang === TITLE_LANG_TAIWAN && (!region || region === "TW"))
 }
 
+/** Strict automatic artwork pool: Taiwan, English, non-Chinese original,
+ * then genuinely textless. Never rank CN/HK/unknown Chinese as Taiwan. */
+export function taiwanArtworkRank(image: ArtworkLocale, originalLang?: string | null): number {
+  if (isTaiwanArtwork(image)) return 0
+  const key = image.iso_639_1?.toLowerCase()
+  if (key === "en") return 1
+  const original = originalLang?.toLowerCase() ?? ""
+  const safeOriginal = original && !/^(zh|zho|chi|cmn|yue|wuu|nan|hak|gan|hsn|lzh|cdo|cjy|cpx|mnp)([-_]|$)/.test(original)
+  if (safeOriginal && key === original) return 2
+  if (image.iso_639_1 === null) return 3
+  return 4
+}
+export function taiwanTitleArtworkPool<T extends ArtworkLocale>(
+  images: readonly T[], originalLang?: string | null,
+): T[] {
+  return images.filter((image) => taiwanArtworkRank(image, originalLang) < 4)
+    .sort((a, b) => taiwanArtworkRank(a, originalLang) - taiwanArtworkRank(b, originalLang))
+}
+
+/** Separate the Taiwan gallery from Chinese artwork of unknown/other regions. */
+export function artworkGalleryLanguage(image: ArtworkLocale, titleLang: string): string | null {
+  if (isTaiwanTitleLang(titleLang) && isTaiwanArtwork(image)) return TITLE_LANG_TAIWAN
+  return image.iso_639_1 ?? null
+}
 
 /** A supported language code, `auto`, or null when the value is absent or unknown. */
 export function parseTitleLang(value: unknown): string | null {
@@ -63,14 +77,14 @@ export function resolveTitleLang(lang: string, ...choices: unknown[]): string {
 
 /** TMDB image languages for a poster, with the title language only when it adds one. */
 export function posterImageLanguages(lang: string, titleLang: string): string {
-  // Query generic Chinese artwork only to make it available for manual selection.
+  // Request Chinese artworks and use their country field to determine Taiwan eligibility.
   if (isTaiwanTitleLang(titleLang)) return [...new Set([lang, "en", "zh", "null"])].join(",")
   return titleLang === lang || titleLang === "en" ? `${lang},en,null` : `${lang},en,${titleLang},null`
 }
 
 /** Preferred title language first, then English, then other language tabs. */
 export function compareArtworkLanguages(a: string, b: string, titleLang: string): number {
-  const preferred = titleLang.split("-")[0]
+  const preferred = isTaiwanTitleLang(titleLang) ? TITLE_LANG_TAIWAN : titleLang.split("-")[0]
   const priority = (lang: string) => lang === preferred ? 0 : lang === "en" ? 1 : 2
   return priority(a) - priority(b) || a.localeCompare(b)
 }

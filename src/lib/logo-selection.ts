@@ -1,6 +1,6 @@
 import type { TMDBImage } from "./types"
 import { effectivePosterLayout } from "./poster-layout-resolve"
-import { isTaiwanTitleLang, taiwanTitleArtworkPool } from "./title-language"
+import { isTaiwanArtwork, isTaiwanTitleLang, taiwanArtworkRank, taiwanTitleArtworkPool } from "./title-language"
 
 /**
  * Selects the best logo from a list based on language preference.
@@ -45,7 +45,7 @@ export function selectLogoTier(
   if (isTaiwanTitleLang(lang)) {
     const pool = taiwanTitleArtworkPool(logos, origLang).filter((image) => image.iso_639_1 !== null)
     const first = pool[0]
-    return first ? pool.filter((image) => image.iso_639_1 === first.iso_639_1) : []
+    return first ? pool.filter((image) => taiwanArtworkRank(image, origLang) === taiwanArtworkRank(first, origLang)) : []
   }
   const tier = (code: string | null) => logos.filter((l) => l.iso_639_1 === code)
   const langTier = tier(lang)
@@ -77,7 +77,7 @@ export function logoBestLogoFallbackReason(
   origLang?: string | null,
 ): "origLang" | "any" | "none" | null {
   if (!selected) return "none"
-  if (selected.iso_639_1 === lang || (isTaiwanTitleLang(lang) && isTaiwanTitleLang(selected.iso_639_1))) return null
+  if (selected.iso_639_1 === lang || (isTaiwanTitleLang(lang) && isTaiwanArtwork(selected))) return null
   // Alias-only like the tier above: a base "es" match counts as exact only
   // for the Spanish full locales, and a base "pt" match only for the
   // Brazilian Portuguese locales; other locales keep the previous result.

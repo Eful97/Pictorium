@@ -3,7 +3,7 @@
 import { useEffect, useRef } from "react"
 import type { SearchResult, TMDBImage, Mapping, PosterShape } from "../types"
 import { type ImageLists } from "../utils"
-import { isTaiwanTitleLang, taiwanTitleArtworkPool } from "../title-language"
+import { isTaiwanArtwork, isTaiwanTitleLang, taiwanTitleArtworkPool } from "../title-language"
 import { selectBestLogo } from "../logo-selection"
 import type { useNavigation } from "../useNavigation"
 import { adjustGradientForPosterChange } from "../gradient-presets"
@@ -94,7 +94,7 @@ export function usePosterLocaleRefresh(editorCtx: PosterEditorCtx, {
           }
           const autoPosters = isTaiwanTitleLang(titleLang) ? taiwanTitleArtworkPool(data.posters ?? [], details.original_language) : data.posters
           const clean = autoPosters?.find((p: TMDBImage) => p.iso_639_1 === null)
-          const langPoster = autoPosters?.find((p: TMDBImage) => p.iso_639_1 === titleLang)
+          const langPoster = autoPosters?.find((p: TMDBImage) => isTaiwanTitleLang(titleLang) ? isTaiwanArtwork(p) : p.iso_639_1 === titleLang)
           const firstPoster = autoPosters?.[0]
           // Con "disattiva clean" il clean non è mai preferito (né qui né sotto):
           // la catena resta lingua -> en -> originale -> primo non-clean ->

@@ -12,6 +12,7 @@ import { PosterTabs } from "@/components/PosterTabs"
 import { SourceBadge } from "@/components/SourceBadge"
 import { Toggle } from "@/components/Toggle"
 import { BadgeFontSelector } from "@/components/ui/BadgeFontSelector"
+import { artworkGalleryLanguage, isTaiwanTitleLang } from "@/lib/title-language"
 import { TEXT_LOGO_MAX_LENGTH } from "@/lib/text-logo"
 import { Check, ChevronDown, Loader2, X } from "lucide-react"
 
@@ -85,7 +86,7 @@ export const LogoOptions = React.memo(function LogoOptions({ logos, selectedLogo
       <p className="text-xs text-zinc-300 font-medium leading-relaxed">{t("ui.noLogosAvailable")}</p>
     </div>
   )
-  const groups = groupBy(logos, (img) => img.iso_639_1 || "xx")
+  const groups = groupBy(logos, (img) => artworkGalleryLanguage(img, lang) || "xx")
   const langGroups = Object.entries(groups).sort(([a], [b]) => {
     if (a === lang) return -1; if (b === lang) return 1
     if (a === "en") return -1; if (b === "en") return 1
@@ -96,6 +97,7 @@ export const LogoOptions = React.memo(function LogoOptions({ logos, selectedLogo
     { key: "all", label: t("ui.all"), count: logos.length },
     { key: lang, label: LANG_NAMES[lang] || lang, count: groups[lang]?.length ?? 0 },
     ...(lang !== "en" ? [{ key: "en", label: "English", count: groups["en"]?.length ?? 0 }] : []),
+    ...(isTaiwanTitleLang(lang) ? [{ key: "zh", label: "中文（非台灣或地區未確認）", count: groups["zh"]?.length ?? 0 }] : []),
     { key: "xx", label: t("ui.withoutLanguage"), count: groups["xx"]?.length ?? 0 },
   ].filter((tab) => tab.count > 0 || tab.key === "all")
 

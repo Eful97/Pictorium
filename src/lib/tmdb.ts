@@ -60,6 +60,7 @@ const tmdbImageSchema = z.object({
   height: z.number().optional(),
   width: z.number().optional(),
   iso_639_1: z.string().nullable().optional(),
+  iso_3166_1: z.string().nullable().optional(),
   vote_average: z.number().optional(),
   vote_count: z.number().optional(),
 }).passthrough()
@@ -910,6 +911,8 @@ export async function checkTmdbEndpoint(path: string, apiKey?: string): Promise<
 }
 
 export interface TMDBImage {
+  /** Country of the artwork as supplied by TMDB, not the film origin. */
+  iso_3166_1?: string | null
   aspect_ratio: number
   file_path: string
   height: number

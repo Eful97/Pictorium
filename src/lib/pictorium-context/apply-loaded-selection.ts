@@ -6,7 +6,7 @@ import { sanitizeEpisodeThumbnailStills } from "../episode-stills"
 import { defaultFadeForPoster, defaultHeightForPoster } from "../gradient-presets"
 import { autoLogoSelection, logoEffectiveAutoScale } from "../logo-selection"
 import { resolveOpenPosterFreshScope, resolveOpenPosterLayoutOthers, resolveOpenPosterLayout } from "../poster-layout-resolve"
-import { isTaiwanTitleLang, taiwanTitleArtworkPool } from "../title-language"
+import { isTaiwanArtwork, isTaiwanTitleLang, taiwanTitleArtworkPool } from "../title-language"
 import { TEXT_LOGO_DEFAULT_FONT, resolveAutoWordmark } from "../text-logo"
 import { isTvdbArtworkUrl } from "../tvdb-gallery-types"
 import { type Mapping, type PosterShape, type SearchResult, type TMDBImage, effectiveMappingForShape } from "../types"
@@ -269,7 +269,7 @@ export function applyLoadedSelectionImpl(ed: ApplyLoadedSelectionImplEditor, p: 
     setThumbnailRotationOverride(savedRecord?.thumbnailRotation ?? null)
     const autoPosters = isTaiwanTitleLang(titleLang) ? taiwanTitleArtworkPool(data.posters ?? [], details.original_language) : data.posters
     const clean = autoPosters?.find((p: TMDBImage) => p.iso_639_1 === null)
-    const langPoster = autoPosters?.find((p: TMDBImage) => p.iso_639_1 === titleLang)
+    const langPoster = autoPosters?.find((p: TMDBImage) => isTaiwanTitleLang(titleLang) ? isTaiwanArtwork(p) : p.iso_639_1 === titleLang)
     const firstPoster = autoPosters?.[0]
     // Con "disattiva clean" si salta il ramo clean+logo e si usa la catena
     // lingua -> en -> originale -> primo non-clean -> NIENTE (badge invariati,

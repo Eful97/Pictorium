@@ -195,6 +195,8 @@ export function toSearchResult(partial: { id?: number | null; media_type?: strin
 }
 
 export interface TMDBImage {
+  /** Country of the artwork as supplied by TMDB, not the film origin. */
+  iso_3166_1?: string | null
   file_path: string
   iso_639_1: string | null
   vote_average: number

@@ -9,12 +9,12 @@ vi.mock("@/lib/tmdb", async (importOriginal) => {
 })
 
 const mockedGetImages = vi.mocked(getImages)
-function logos(...sources: Array<[string | null, string]>) {
+function logos(...sources: Array<[string | null, string, (string | null)?]>) {
   return {
     id: 1234,
     posters: [], backdrops: [],
-    logos: sources.map(([iso_639_1, file_path]) => ({
-      iso_639_1, file_path, width: 500, height: 200, aspect_ratio: 2.5, vote_count: 1, vote_average: 5,
+    logos: sources.map(([iso_639_1, file_path, iso_3166_1]) => ({
+      iso_639_1, iso_3166_1, file_path, width: 500, height: 200, aspect_ratio: 2.5, vote_count: 1, vote_average: 5,
     })),
   }
 }
@@ -32,7 +32,7 @@ describe("Taiwan-ranked catalog title logo", () => {
   })
 
   it("prefers explicitly Taiwan-tagged logos", async () => {
-    mockedGetImages.mockResolvedValueOnce(logos(["en", "/en.png"], ["zh-TW", "/tw.png"], ["zh", "/generic.png"]))
+    mockedGetImages.mockResolvedValueOnce(logos(["en", "/en.png"], ["zh", "/tw.png", "TW"], ["zh", "/generic.png", "HK"]))
     expect(await catalogLogo("tv", 2345, "key", "zh-TW")).toContain("/tw.png")
   })
 

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest"
-import { compareArtworkLanguages, parseTitleLang, resolveTitleLang, posterImageLanguages, taiwanTitleArtworkPool, selectLandscapeBackdrop } from "@/lib/title-language"
+import { compareArtworkLanguages, parseTitleLang, resolveTitleLang, posterImageLanguages, taiwanTitleArtworkPool, selectLandscapeBackdrop, artworkGalleryLanguage } from "@/lib/title-language"
 
-import { selectBestLogo } from "@/lib/logo-selection"
+import { selectBestLogo, selectLogoTier } from "@/lib/logo-selection"
 
 describe("title artwork language", () => {
   it("orders artwork tabs by the preferred title language, English, then other languages", () => {
@@ -49,7 +49,7 @@ describe("Taiwan title artwork preference", () => {
     expect(parseTitleLang("zh-CN")).toBeNull()
   })
 
-  it("requests generic Chinese artwork only for manual selection", () => {
+  it("requests Chinese artwork including artwork-country metadata", () => {
     expect(posterImageLanguages("en", "zh-tw")).toBe("en,zh,null")
   })
 
@@ -74,5 +74,32 @@ describe("Taiwan title artwork preference", () => {
     expect(selectLandscapeBackdrop(posters, "zh-tw", "ja", true)?.file_path).toBe("/en.jpg")
     expect(selectLandscapeBackdrop(posters, "zh-tw", "ja", false)?.file_path).toBe("/clean.jpg")
     expect(selectLandscapeBackdrop(posters.slice(0, 2), "zh-tw", "zh", true)).toBeUndefined()
+  })
+})
+
+describe("TMDB image country metadata (XRDB-compatible)", () => {
+  const logo = (country: string | null, file_path: string, lang = "zh") => ({
+    iso_639_1: lang, iso_3166_1: country, file_path, width: 220, height: 80, vote_average: 5,
+  })
+  const hk = logo("HK", "/hk.png")
+  const cn = logo("CN", "/cn.png")
+  const unknown = logo(null, "/unknown.png")
+  const tw = logo("TW", "/1BNfeuv2rlNgmeeUGtJykhnAZfC.png")
+  const en = logo("US", "/en.png", "en")
+  const original = logo("JP", "/jp.png", "ja")
+  it("prefers the real Avatar Taiwan country tag over mainland, HK, unknown and English", () => {
+    const logos = [hk, cn, unknown, en, tw, original]
+    expect(selectBestLogo(logos, "zh-tw", "en")).toEqual(tw)
+    expect(selectLogoTier(logos, "zh-tw", "en")).toEqual([tw])
+    expect(selectBestLogo(logos.filter(x => x !== tw), "zh-tw", "ja")).toEqual(en)
+    expect(selectBestLogo([hk, cn, unknown, original], "zh-tw", "ja")).toEqual(original)
+    expect(selectBestLogo([hk, cn, unknown], "zh-tw", "zh")).toBeUndefined()
+    expect(selectBestLogo([logo("HK", "/conflict.png", "zh-TW"), tw], "zh-tw")).toEqual(tw)
+  })
+  it("keeps Taiwan logos in a separate gallery group and uses regional posters", () => {
+    expect(artworkGalleryLanguage(tw, "zh-tw")).toBe("zh-tw")
+    expect(artworkGalleryLanguage(hk, "zh-tw")).toBe("zh")
+    expect(taiwanTitleArtworkPool([cn, hk, en, tw], "en")).toEqual([tw, en])
+    expect(selectLandscapeBackdrop([en, hk, tw], "zh-tw", "en", true)).toEqual(tw)
   })
 })
