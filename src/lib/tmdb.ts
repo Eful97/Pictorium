@@ -914,6 +914,7 @@ export interface TMDBImage {
   file_path: string
   height: number
   iso_639_1: string | null
+  iso_3166_1?: string | null
   vote_average: number
   vote_count: number
   width: number

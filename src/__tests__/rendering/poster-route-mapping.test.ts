@@ -386,6 +386,72 @@ describe("GET /api/poster/[type]/[id] with saved mappings", () => {
     expect(callsFor43).toHaveLength(2)
   })
 
+  it.each([
+    ["zh-tw", "/tw-logo.png", "/cn-logo.png"],
+    ["pt-br", "/br-logo.png", "/pt-logo.png"],
+  ])("renders the logo of the chosen country (%s)", async (tlang, wanted, other) => {
+    const posterBuf = await imageBuffer("#101010", 500, 750)
+    const logoBuf = await imageBuffer("#ffffff", 220, 80)
+    const requestedUrls: string[] = []
+    const logo = (file_path: string, iso_639_1: string, iso_3166_1: string) =>
+      ({ file_path, iso_639_1, iso_3166_1, vote_average: 5, vote_count: 1, width: 220, height: 80, aspect_ratio: 2.75 })
+    mockedGetById.mockResolvedValue(null)
+    mockedGetDetails.mockResolvedValue({
+      id: 4242, title: "Test Movie", genres: [{ id: 18, name: "Drama" }], vote_average: 7.5, vote_count: 100,
+      original_language: "en", release_date: "2024-01-15", production_companies: [],
+    })
+    mockedGetImages.mockResolvedValue({
+      id: 4242,
+      posters: [{ file_path: "/clean.jpg", iso_639_1: null, vote_average: 8, vote_count: 100, width: 500, height: 750, aspect_ratio: 0.667 }],
+      logos: [logo("/cn-logo.png", "zh", "CN"), logo("/tw-logo.png", "zh", "TW"), logo("/pt-logo.png", "pt", "PT"), logo("/br-logo.png", "pt", "BR")],
+      backdrops: [],
+    })
+    mockedGetExternalIds.mockResolvedValue({ imdb_id: "tt1234567" })
+    vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
+      const url = String(input)
+      requestedUrls.push(url)
+      const body = url.endsWith(".png") ? logoBuf : posterBuf
+      return new Response(new Uint8Array(body), {
+        status: 200, headers: { "content-type": "image/png", "content-length": String(body.length) },
+      })
+    })
+    const res = await GET(adminReq(`http://localhost:3000/api/poster/movie/4242?tlang=${tlang}`), { params: Promise.resolve({ type: "movie", id: "4242" }) })
+    expect(res.status).toBe(200)
+    expect(requestedUrls.some((url) => url.includes(wanted))).toBe(true)
+    expect(requestedUrls.some((url) => url.includes(other))).toBe(false)
+  })
+
+  it("uses the printed-title poster of the chosen country when there is no logo (pt-br)", async () => {
+    const posterBuf = await imageBuffer("#101010", 500, 750)
+    const requestedUrls: string[] = []
+    const poster = (file_path: string, iso_639_1: string | null, iso_3166_1: string | null) =>
+      ({ file_path, iso_639_1, iso_3166_1, vote_average: 5, vote_count: 1, width: 500, height: 750, aspect_ratio: 0.667 })
+    mockedGetById.mockResolvedValue(null)
+    mockedGetDetails.mockResolvedValue({
+      id: 4242, title: "Test Movie", genres: [{ id: 18, name: "Drama" }], vote_average: 7.5, vote_count: 100,
+      original_language: "en", release_date: "2024-01-15", production_companies: [],
+    })
+    mockedGetImages.mockResolvedValue({
+      id: 4242,
+      posters: [poster("/clean.jpg", null, null), poster("/en.jpg", "en", "US"), poster("/pt.jpg", "pt", "PT"), poster("/br.jpg", "pt", "BR")],
+      logos: [],
+      backdrops: [],
+    })
+    mockedGetExternalIds.mockResolvedValue({ imdb_id: "tt1234567" })
+    vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
+      requestedUrls.push(String(input))
+      return new Response(new Uint8Array(posterBuf), {
+        status: 200, headers: { "content-type": "image/png", "content-length": String(posterBuf.length) },
+      })
+    })
+    const defaults = { ...getServerDefaults(), autoWordmark: false }
+    vi.mocked(getServerDefaults).mockReturnValueOnce(defaults).mockReturnValueOnce(defaults)
+    const res = await GET(adminReq("http://localhost:3000/api/poster/movie/4242?lang=pt-br"), { params: Promise.resolve({ type: "movie", id: "4242" }) })
+    expect(res.status).toBe(200)
+    expect(requestedUrls.some((url) => url.includes("/br.jpg"))).toBe(true)
+    expect(requestedUrls.some((url) => url.includes("/en.jpg"))).toBe(false)
+  })
+
   it("calls selectBestLogoFitPosterPath when no mapping exists and a logo is available", async () => {
     const posterBuf = await imageBuffer("#101010", 500, 750)
     const logo = await imageBuffer("#ffffff", 220, 80)

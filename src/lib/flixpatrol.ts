@@ -1,4 +1,5 @@
 import fs from "node:fs"
+import { preferArtworkRegion } from "./title-language"
 import fsp from "node:fs/promises"
 import os from "node:os"
 import path from "node:path"
@@ -892,9 +893,9 @@ async function fetchPosterPath(tmdbId: number, mediaType: string, apiKey: string
   const primary = tmdbLang.slice(0, 2).toLowerCase()
   const url = `${TMDB_BASE}/${mediaType}/${tmdbId}/images?api_key=${apiKey}&include_image_language=${primary},en,null`
   try {
-    const json = await tmdbCachedFetch(url) as { posters?: { iso_639_1: string | null; file_path: string }[] } | null
+    const json = await tmdbCachedFetch(url) as { posters?: { iso_639_1: string | null; iso_3166_1?: string | null; file_path: string }[] } | null
     if (!json) return null
-    const posters = json.posters ?? []
+    const posters = preferArtworkRegion(json, tmdbLang).posters ?? []
     const langPoster = posters.find((p) => p.iso_639_1 === primary)
     const enPoster = primary === "en" ? undefined : posters.find((p) => p.iso_639_1 === "en")
     return langPoster?.file_path || enPoster?.file_path || null

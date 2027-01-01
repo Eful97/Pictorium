@@ -12,7 +12,7 @@ import type { MetaInfo } from "../context-types"
 import type { Dispatch, SetStateAction, RefObject } from "react"
 import type { PosterEditorCtx } from "../contexts/PosterEditorContext"
 import type { LocalConfigTokenStatus } from "../useLocalConfigToken"
-import { posterImageLanguages, resolveTitleLang } from "../title-language"
+import { posterImageLanguages, preferArtworkRegion, resolveArtworkLocale, resolveTitleLang } from "../title-language"
 
 /**
  * Builds the loader of the open title's data, shared by the title open and
@@ -175,6 +175,7 @@ export function createItemDataLoader(editorCtx: PosterEditorCtx, {
       }
     }
     if (!isCurrent()) return null
+    data = preferArtworkRegion(data, resolveArtworkLocale(lang, editorCtx.defaultTitleLang))
     // Single base publish: artwork + details. Already-settled optional results
     // merge in; pending ones apply later via their functional updates above.
     navigation.setSelected({ ...item, imdb_id: details.imdb_id, anime_ids: details.anime_ids })

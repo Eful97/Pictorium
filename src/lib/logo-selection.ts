@@ -52,6 +52,7 @@ export function selectLogoTier(
   const lowerLang = lang.toLowerCase()
   const baseTier = lowerLang === "es-419" || lowerLang === "es-mx" ? tier("es")
     : lowerLang === "pt-br" ? tier("pt")
+    : lowerLang.startsWith("zh-") ? tier("zh")
     : []
   if (baseTier.length > 0) return baseTier
   const enTier = lang !== "en" ? tier("en") : []

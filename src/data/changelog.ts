@@ -34,6 +34,9 @@ export const CHANGELOG: ChangelogRelease[] = [
     date: "2027-01-01",
     title: "Release 2.1.2",
     items: [
+      { type: "feature", text: "Posters and title logos in Portuguese, Spanish, French and Chinese come from your country first" },
+      { type: "feature", text: "Chinese (Taiwan) can be chosen as the title language on posters" },
+      { type: "fix", text: "Brazilian Portuguese and Latin American Spanish find posters with the printed title" },
       { type: "feature", text: "Move ranking and extra badges to the bottom and they attach to the bottom edge, with the notch, default plate, split and Netflix ribbon styles" },
       { type: "feature", text: "Move a notch genre badge to the top and it hangs from the top edge" },
       { type: "feature", text: "New glass variant of the plate style for ranking and extra badges" },

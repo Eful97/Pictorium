@@ -6,7 +6,7 @@ import { usePosterEditor } from "@/lib/contexts/PosterEditorContext"
 import { useTheme, type ThemeSetting } from "@/lib/contexts/ThemeContext"
 import { Toggle } from "@/components/Toggle"
 import { CHART_REGIONS, REGIONS, regionName } from "@/lib/regions"
-import { TITLE_LANG_AUTO } from "@/lib/title-language"
+import { TITLE_LANG_AUTO, TITLE_LANG_TAIWAN } from "@/lib/title-language"
 import { UI_LANGUAGES } from "@/lib/utils"
 import { Choices, Group, Row, RowSelect } from "@/components/settings/SettingsRows"
 
@@ -67,6 +67,7 @@ export function LanguagePage() {
         <RowSelect label={t("ui.titleLang")} value={ed.defaultTitleLang} onChange={ed.setDefaultTitleLang}>
           <option value={TITLE_LANG_AUTO}>{t("ui.dateFormatLocale")}</option>
           {UI_LANGUAGES.map((l) => <option key={l.code} value={l.code}>{l.name}</option>)}
+          <option value={TITLE_LANG_TAIWAN}>中文（台灣）</option>
         </RowSelect>
       </Row>
       <Row label={t("ui.region")} hint={t("ui.regionHint")}>

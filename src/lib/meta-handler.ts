@@ -10,7 +10,7 @@ import { POSTER_URL_VERSION } from "@/lib/render-version"
 import { getById } from "@/lib/store"
 import { decodeConfig, type PictoriumUserConfig } from "@/lib/config-token"
 import { selectBestLogo } from "@/lib/logo-selection"
-import { posterImageLanguages, resolveTitleLang } from "@/lib/title-language"
+import { posterImageLanguages, preferArtworkRegion, resolveArtworkLocale, resolveTitleLang } from "@/lib/title-language"
 import { buildPersonLinks } from "@/lib/meta-extras"
 import {
   getDetails,
@@ -816,6 +816,7 @@ export async function pictoriumMeta(
     ? requestedLang!
     : (pickSavedUiLang(userConfig?.lang, effectiveDefaults.lang) ?? region.lang2)
   const titleLang = resolveTitleLang(posterLang, userConfig?.titleLang, effectiveDefaults.titleLang)
+  const artworkLocale = resolveArtworkLocale(posterLang, userConfig?.titleLang, effectiveDefaults.titleLang)
   const tmdbLang = contentLanguageForUiLang(posterLang, region.code)
   // Ephemeral originating-catalog seasonal context (explicit `theme=` only,
   // e.g. the editor "Testa URL Stremio" flow from a Halloween/Christmas
@@ -996,7 +997,7 @@ export async function pictoriumMeta(
         // → primo): prima si prendeva il PRIMO logo disponibile appena mancava
         // quello locale, servendo a un utente ebraico un logo giapponese o
         // coreano al posto di quello inglese.
-        const langLogo = selectBestLogo(images.logos, titleLang, details.original_language)
+        const langLogo = selectBestLogo(preferArtworkRegion(images, artworkLocale).logos, titleLang, details.original_language)
         if (langLogo?.file_path) {
           logo = posterUrlOriginal(langLogo.file_path)
         }

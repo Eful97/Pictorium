@@ -2,7 +2,7 @@ import { cropBackdropToPortrait, landscapeBackdropUrl } from "@/lib/image-utils"
 import { fetchImg } from "@/lib/poster-render-helpers"
 import { recordBackdropCropRescue } from "@/lib/poster-runtime-cache"
 import { getDetails, getImages } from "@/lib/tmdb"
-import { posterImageLanguages, selectLandscapeBackdrop } from "@/lib/title-language"
+import { posterImageLanguages, preferArtworkRegion, selectLandscapeBackdrop } from "@/lib/title-language"
 import { resolveEffectiveCustomUrl } from "@/lib/custom-poster-base"
 import { isCustomPosterUrl } from "@/lib/utils"
 import { getTMDBSessionCache, setTMDBSessionCache } from "@/lib/tmdb-session-cache"
@@ -10,7 +10,7 @@ import { POSTER_TMDB_TIMEOUT_MS } from "./constants"
 import type { PosterArtwork } from "./sources"
 import type { SourceResolutionContext } from "./resolve-sources"
 
-type Ctx = Pick<SourceResolutionContext, "mediaType" | "tmdbId" | "mapping" | "effTmdbKey" | "canonicalLang" | "posterRegion" | "isLandscape" | "renderAbort" | "queryBackdrop" | "sd" | "configOverride" | "titleLang" | "autoWordmarkEnabled" | "queryPoster" | "hardenedParams">
+type Ctx = Pick<SourceResolutionContext, "mediaType" | "tmdbId" | "mapping" | "effTmdbKey" | "canonicalLang" | "posterRegion" | "isLandscape" | "renderAbort" | "queryBackdrop" | "sd" | "configOverride" | "titleLang" | "artworkLocale" | "autoWordmarkEnabled" | "queryPoster" | "hardenedParams">
 
 export async function resolveLandscapeBackdropFallback(ctx: Ctx, neutralSample: boolean, artwork: PosterArtwork): Promise<void> {
   const { mediaType, tmdbId, mapping, effTmdbKey, canonicalLang, posterRegion, isLandscape, renderAbort, queryBackdrop } = ctx
@@ -38,7 +38,7 @@ export async function resolveLandscapeBackdropFallback(ctx: Ctx, neutralSample: 
         && (!originalLang || originalLang === fbLang || originalLang === ctx.titleLang || originalLang === "en" || cached.includesOriginalLang)
         ? cached.images
         : await getImages(mediaType, tmdbId, [...languages].join(","), fbApiKey, renderAbort.signal, POSTER_TMDB_TIMEOUT_MS).catch(() => null)
-      const backdrop = selectLandscapeBackdrop(fbImages?.backdrops ?? [], ctx.titleLang, originalLang, preferPrinted)
+      const backdrop = selectLandscapeBackdrop(fbImages ? preferArtworkRegion(fbImages, ctx.artworkLocale).backdrops ?? [] : [], ctx.titleLang, originalLang, preferPrinted)
       artwork.autoBackdropPath = backdrop?.file_path ?? fbDetails?.backdrop_path ?? null
       artwork.autoBackdropHasPrintedTitle = !!backdrop?.iso_639_1
     } catch {

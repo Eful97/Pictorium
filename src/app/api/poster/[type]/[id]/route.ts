@@ -133,7 +133,7 @@ async function servePoster(req: NextRequest, params: Promise<RouteParams>, serve
   // (request-context.ts, nessuna rete oltre allo storage).
   const {
     mapping, sd, portraitBackdropFallback, autoWordmarkEnabled, canonicalQuality, canonicalLang,
-    canonicalTitleLang, titleLang, posterRegion, earlyLandscape, earlyEffSd, isRotating,
+    canonicalTitleLang, titleLang, artworkLocale, posterRegion, earlyLandscape, earlyEffSd, isRotating,
   } = await loadPosterRequestContext(req, admission)
   if (deadline.aborted) return posterErrorResponse(503)
 
@@ -475,7 +475,7 @@ async function servePoster(req: NextRequest, params: Promise<RouteParams>, serve
   // 4b. Rami di risoluzione (resolve-sources.ts): query > mapping > automatico.
   const sourceCtx: SourceResolutionContext = {
     req, hardenedParams, mediaType, tmdbId, mapping, earlyEffMapping, sd, configOverride, configToken,
-    posterRegion, canonicalLang, titleLang, isLandscape, autoWordmarkEnabled, portraitBackdropFallback,
+    posterRegion, canonicalLang, titleLang, artworkLocale, isLandscape, autoWordmarkEnabled, portraitBackdropFallback,
     dynamicDayBucket, dynamicRotationIncludeNonClean, dynamicRotationIncludeOriginal, effTmdbKey, effMdblistKey, effSimklKey, effOmdbKey,
     reqRatingSources, renderAbort, queryPoster, queryLogo, queryBackdrop,
     queryPortraitBase, queryGenre, queryVote,

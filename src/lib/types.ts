@@ -197,6 +197,8 @@ export function toSearchResult(partial: { id?: number | null; media_type?: strin
 export interface TMDBImage {
   file_path: string
   iso_639_1: string | null
+  /** Country of the artwork (`BR`, `TW`); TMDB sends null on textless images. */
+  iso_3166_1?: string | null
   vote_average: number
   width: number
   height: number
