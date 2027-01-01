@@ -1,12 +1,29 @@
 import { describe, it, expect } from "vitest"
-import { buildHouseExtraSvg, buildHouseGenreSvg } from "@/lib/badge-svg/house"
+import { buildHouseExtraSvg, buildHouseGenreSvg, buildHouseRankingSvg } from "@/lib/badge-svg/house"
 
 const path = (svg: string) => /<path d="([^"]+)"/.exec(svg)![1]
+
+describe("placca e split spostati in basso", () => {
+  it("placca extra: spigoli vivi sul fondo, che coincide col fondo della tela", () => {
+    const r = buildHouseExtraSvg({ label: "Al cinema", pw: 500, style: "default", attachEdge: "bottom" })
+    expect(path(r.svg).endsWith(`,${r.h} Z`)).toBe(true)
+  })
+
+  it("placca e split classifica: stessa tela della versione in alto", () => {
+    for (const style of ["default", "split"] as const) {
+      const input = { rank: 3, label: "Oggi", pw: 500, style }
+      const top = buildHouseRankingSvg(input)
+      const bottom = buildHouseRankingSvg({ ...input, attachEdge: "bottom" })
+      expect([bottom.w, bottom.h]).toEqual([top.w, top.h])
+      expect(path(bottom.svg).endsWith(`,${bottom.h} Z`)).toBe(true)
+    }
+  })
+})
 
 describe("notch spostato sul bordo opposto", () => {
   it("extra in basso: le ali partono dal bordo basso", () => {
     const top = buildHouseExtraSvg({ label: "Al cinema", pw: 500, style: "notch-crema" })
-    const bottom = buildHouseExtraSvg({ label: "Al cinema", pw: 500, style: "notch-crema", notchEdge: "bottom" })
+    const bottom = buildHouseExtraSvg({ label: "Al cinema", pw: 500, style: "notch-crema", attachEdge: "bottom" })
     expect(path(top.svg).startsWith("M 0,0")).toBe(true)
     expect(path(bottom.svg).startsWith(`M 0,${bottom.h}`)).toBe(true)
   })

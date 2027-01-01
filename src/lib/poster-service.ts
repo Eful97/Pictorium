@@ -699,7 +699,7 @@ export async function generatePosterBuffer(input: GenerationInput): Promise<Buff
   })()
   // Anime ranking: il badge anime mostra il numero grande con "anime" sotto.
   // Rilevato quando il topBadge è un rank derivato da animeRankResult.
-  const { genreNotchTop, rankNotchBottom, rankLight, netFrame, qualFrame, topFrame, genreFrame, sepFrame, genreBadgeKey, genreLight, genreTypeIcon, rankBadgeKey, isRankDetached, isAnimeRank, qualityBadgeKey, effectiveQuality, effQualityBadgeStyle, effectiveFormats, effQualityTopLight, hasAgeBadge, ageText, effAgeBadgeStyle, itemTransformsForQuality, effQualityGroupLayout, notchEdge, qualityGroupSide, notchEdgeAuto, comingSoonKey, effComingSoonLabel, effComingSoonSide, effTopBadgeScale, effQualityGroupScale, netRel, qualityRel, bottomRel, topRel, bottomAnchorEff, combinedGenreOX, genreAtTop, combinedGenreOY, bottomManual, topBadgeStyle, combinedTopOX, topAnchorActive, topBadgeAnchorEff, combinedTopOY, topFixedActive, topRightAnchored, qualityAnchorEff, groupNotch, qualityManual, effectiveItemTransforms, separateItemKey, itemTransformsForSeparate, isExtraTopBadge, isRankNetflixRibbonStyle } = resolveBadgePlacement({
+  const { genreNotchTop, rankFlipped, rankLight, netFrame, qualFrame, topFrame, genreFrame, sepFrame, genreBadgeKey, genreLight, genreTypeIcon, rankBadgeKey, isRankDetached, isAnimeRank, qualityBadgeKey, effectiveQuality, effQualityBadgeStyle, effectiveFormats, effQualityTopLight, hasAgeBadge, ageText, effAgeBadgeStyle, itemTransformsForQuality, effQualityGroupLayout, notchEdge, qualityGroupSide, notchEdgeAuto, comingSoonKey, effComingSoonLabel, effComingSoonSide, effTopBadgeScale, effQualityGroupScale, netRel, qualityRel, bottomRel, topRel, bottomAnchorEff, combinedGenreOX, genreAtTop, combinedGenreOY, bottomManual, topBadgeStyle, combinedTopOX, topAnchorActive, topBadgeAnchorEff, combinedTopOY, topFixedActive, topRightAnchored, qualityAnchorEff, groupNotch, qualityManual, effectiveItemTransforms, separateItemKey, itemTransformsForSeparate, isExtraTopBadge, isRankNetflixRibbonStyle } = resolveBadgePlacement({
     topBadge, animeRankResult, rankingBadgeStyle, extraBadgeStyle, extraBadgeScale, topBadgeScale,
     extraBadgeOffsetX, topBadgeOffsetX, extraBadgeOffsetY, topBadgeOffsetY, badgeQuality, quality,
     videoFormats, ageLabel, badgesEnabled, qualityBadgeStyle, ageBadgeStyle, rawQualityGroupLayout,
@@ -738,7 +738,7 @@ export async function generatePosterBuffer(input: GenerationInput): Promise<Buff
                 // Extra badges render with the standalone style when set, else
                 // the legacy `rs` fallback (plus the no-ribbon accent rule).
                 // The follow-rank sentinel normalizes to null (own-rank).
-                const renderText = () => renderExtraBadge(topBadge!.label, topBadgeStyle === "costola" ? costolaTopPw : topBadgePw, rankLight, normalizeExtraBadgeStyleForRender(extraBadgeStyle) ?? (rankingBadgeAccent ? "colored" : rankingBadgeStyle), rankStdAccent, isRankDetached, badgeFont, rankNotchBottom ? "bottom" : undefined)
+                const renderText = () => renderExtraBadge(topBadge!.label, topBadgeStyle === "costola" ? costolaTopPw : topBadgePw, rankLight, normalizeExtraBadgeStyleForRender(extraBadgeStyle) ?? (rankingBadgeAccent ? "colored" : rankingBadgeStyle), rankStdAccent, isRankDetached, badgeFont, rankFlipped ? "bottom" : undefined)
                 // Award logo mode: canonical award icon with its text, with or
                 // without the plate. A missing/unreadable asset falls back to
                 // the historic textual badge (never a failed render).
@@ -750,7 +750,7 @@ export async function generatePosterBuffer(input: GenerationInput): Promise<Buff
                 return rendered
                   .then((r) => { const v = { ...r, isRank: false }; cacheSet(rankBadgeKey, v, ["badge"], BADGE_CACHE_TTL); return v })
               }
-              return renderRankingBadge((topBadge as { rank: number }).rank, isRibbonRankingStyle(rankingBadgeStyle) ? badgePw : topBadgeStyle === "costola" ? costolaTopPw : topBadgePw, topBadge!.label, rankLight, rankingBadgeStyle, rankStdAccent, ribbonSide, isAnimeRank, isRankDetached, rankingBadgeAccent, (topBadge as { ribbonLabel?: string }).ribbonLabel, badgeFont, rankNotchBottom ? "bottom" : undefined)
+              return renderRankingBadge((topBadge as { rank: number }).rank, isRibbonRankingStyle(rankingBadgeStyle) ? badgePw : topBadgeStyle === "costola" ? costolaTopPw : topBadgePw, topBadge!.label, rankLight, rankingBadgeStyle, rankStdAccent, ribbonSide, isAnimeRank, isRankDetached, rankingBadgeAccent, (topBadge as { ribbonLabel?: string }).ribbonLabel, badgeFont, rankFlipped ? "bottom" : undefined)
                 .then((r) => { const v = { ...r, isRank: true }; cacheSet(rankBadgeKey, v, ["badge"], BADGE_CACHE_TTL); return v })
             }))
       : Promise.resolve(null)

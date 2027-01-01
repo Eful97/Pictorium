@@ -30,6 +30,15 @@ export interface ChangelogRelease {
  *  (which bumps on every commit and would leave the dot permanently on). */
 export const CHANGELOG: ChangelogRelease[] = [
   {
+    version: "2.1.2",
+    date: "2027-01-01",
+    title: "Release 2.1.2",
+    items: [
+      { type: "feature", text: "Move ranking and extra badges to the bottom and they attach to the bottom edge, with the notch, default plate and split styles" },
+      { type: "feature", text: "Move a notch genre badge to the top and it hangs from the top edge" },
+    ],
+  },
+  {
     version: "2.1.1",
     date: "2026-12-31",
     title: "Release 2.1.1",

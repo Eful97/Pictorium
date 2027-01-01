@@ -80,7 +80,17 @@ export function defaultPlateWidth(text: string, fs: number, font: BadgeFont): nu
 }
 
 
-export function buildRankingDefaultSvg(fullText: string, fs: number, textColor: string, _bg: string, topLight = false, flatBg?: string, detached = false, font: BadgeFont = "inter") {
+/**
+ * Sagoma della placca a filo bordo: spigoli vivi sul lato attaccato, tondi sul
+ * lato libero. `flip` = attaccata al bordo BASSO; `detached` = 4 angoli tondi.
+ */
+function plateOutline(x: number, y: number, w: number, h: number, r: number, detached: boolean, flip = false): string {
+  if (detached) return `M ${x + r},${y} L ${x + w - r},${y} A ${r},${r} 0 0,1 ${x + w},${y + r} L ${x + w},${y + h - r} A ${r},${r} 0 0,1 ${x + w - r},${y + h} L ${x + r},${y + h} A ${r},${r} 0 0,1 ${x},${y + h - r} L ${x},${y + r} A ${r},${r} 0 0,1 ${x + r},${y} Z`
+  if (flip) return `M ${x},${y + h} L ${x},${y + r} A ${r},${r} 0 0,1 ${x + r},${y} L ${x + w - r},${y} A ${r},${r} 0 0,1 ${x + w},${y + r} L ${x + w},${y + h} Z`
+  return `M ${x},${y} L ${x + w},${y} L ${x + w},${y + h - r} A ${r},${r} 0 0,1 ${x + w - r},${y + h} L ${x + r},${y + h} A ${r},${r} 0 0,1 ${x},${y + h - r} Z`
+}
+
+export function buildRankingDefaultSvg(fullText: string, fs: number, textColor: string, _bg: string, topLight = false, flatBg?: string, detached = false, font: BadgeFont = "inter", flip = false) {
   fs = Math.round(fs * RANKING_DEFAULT_TEXT_SCALE)
   const px = Math.round(fs * RANKING_DEFAULT_PAD_X_FACTOR)
   const textW = estimateTextWidth(fullText, fs, font)
@@ -90,10 +100,9 @@ export function buildRankingDefaultSvg(fullText: string, fs: number, textColor: 
   const renderW = totalW + TOP_SHADOW_PAD * 2
   const renderH = boxH + TOP_SHADOW_PAD
   const ox = TOP_SHADOW_PAD
-  const oy = 0
-  const pathD = detached
-    ? `M ${ox + r},${oy} L ${ox + totalW - r},${oy} A ${r},${r} 0 0,1 ${ox + totalW},${oy + r} L ${ox + totalW},${oy + boxH - r} A ${r},${r} 0 0,1 ${ox + totalW - r},${oy + boxH} L ${ox + r},${oy + boxH} A ${r},${r} 0 0,1 ${ox},${oy + boxH - r} L ${ox},${oy + r} A ${r},${r} 0 0,1 ${ox + r},${oy} Z`
-    : `M ${ox},${oy} L ${ox + totalW},${oy} L ${ox + totalW},${oy + boxH - r} A ${r},${r} 0 0,1 ${ox + totalW - r},${oy + boxH} L ${ox + r},${oy + boxH} A ${r},${r} 0 0,1 ${ox},${oy + boxH - r} Z`
+  // Capovolta: il margine per l'ombra passa sopra, la placca tocca il fondo.
+  const oy = flip ? TOP_SHADOW_PAD : 0
+  const pathD = plateOutline(ox, oy, totalW, boxH, r, detached, flip)
   const centerX = ox + totalW / 2
   const centerY = oy + boxH / 2
   // Placca accent su artwork scuro: fondo schiarito per staccare (nessun contorno).
@@ -163,6 +172,8 @@ export interface SplitChipInput {
   readonly topLight?: boolean
   /** Four rounded corners (badge detached from the top edge by `toy`). */
   readonly detached?: boolean
+  /** Attached to the BOTTOM edge instead of the top one. */
+  readonly flip?: boolean
   readonly font?: BadgeFont
   /** Resolved satin-cell ink (already opacity-applied); absent = recipe. */
   readonly textColor?: string
@@ -246,11 +257,10 @@ export function buildSplitChipSvg(input: SplitChipInput): { svg: string; w: numb
   const renderW = totalW + TOP_SHADOW_PAD * 2
   const renderH = boxH + TOP_SHADOW_PAD
   const ox = TOP_SHADOW_PAD
-  const oy = 0
+  // Capovolto: il margine per l'ombra passa sopra, il chip tocca il fondo.
+  const oy = input.flip ? TOP_SHADOW_PAD : 0
   const leftCellW = numeralPadX + numeralW + cellGap
-  const pathD = detached
-    ? `M ${ox + r},${oy} L ${ox + totalW - r},${oy} A ${r},${r} 0 0,1 ${ox + totalW},${oy + r} L ${ox + totalW},${oy + boxH - r} A ${r},${r} 0 0,1 ${ox + totalW - r},${oy + boxH} L ${ox + r},${oy + boxH} A ${r},${r} 0 0,1 ${ox},${oy + boxH - r} L ${ox},${oy + r} A ${r},${r} 0 0,1 ${ox + r},${oy} Z`
-    : `M ${ox},${oy} L ${ox + totalW},${oy} L ${ox + totalW},${oy + boxH - r} A ${r},${r} 0 0,1 ${ox + totalW - r},${oy + boxH} L ${ox + r},${oy + boxH} A ${r},${r} 0 0,1 ${ox},${oy + boxH - r} Z`
+  const pathD = plateOutline(ox, oy, totalW, boxH, r, detached, input.flip)
   const centerY = oy + boxH / 2
   const stroke = topLight ? "rgba(0,0,0,0.12)" : "rgba(255,255,255,0.22)"
   const usable = usableAccent(input.accentColor)
@@ -427,7 +437,7 @@ export function buildRankingBorderedSvg(fullText: string, fs: number, textColor:
 }
 
 
-export function buildExtraDefaultSvg(label: string, fs: number, textColor: string, _bg: string, detached = false, topLight = false, flatBg?: string, font: BadgeFont = "inter") {
+export function buildExtraDefaultSvg(label: string, fs: number, textColor: string, _bg: string, detached = false, topLight = false, flatBg?: string, font: BadgeFont = "inter", flip = false) {
   // Stessa geometria e stesso fondo del ranking default (uniformità rank/extra).
   fs = Math.round(fs * RANKING_DEFAULT_TEXT_SCALE)
   const px = Math.round(fs * RANKING_DEFAULT_PAD_X_FACTOR)
@@ -442,10 +452,9 @@ export function buildExtraDefaultSvg(label: string, fs: number, textColor: strin
   const renderW = totalW + TOP_SHADOW_PAD * 2
   const renderH = boxH + TOP_SHADOW_PAD
   const ox = TOP_SHADOW_PAD
-  const oy = 0
-  const pathD = detached
-    ? `M ${ox + r},${oy} L ${ox + totalW - r},${oy} A ${r},${r} 0 0,1 ${ox + totalW},${oy + r} L ${ox + totalW},${oy + boxH - r} A ${r},${r} 0 0,1 ${ox + totalW - r},${oy + boxH} L ${ox + r},${oy + boxH} A ${r},${r} 0 0,1 ${ox},${oy + boxH - r} L ${ox},${oy + r} A ${r},${r} 0 0,1 ${ox + r},${oy} Z`
-    : `M ${ox},${oy} L ${ox + totalW},${oy} L ${ox + totalW},${oy + boxH - r} A ${r},${r} 0 0,1 ${ox + totalW - r},${oy + boxH} L ${ox + r},${oy + boxH} A ${r},${r} 0 0,1 ${ox},${oy + boxH - r} Z`
+  // Capovolta: il margine per l'ombra passa sopra, la placca tocca il fondo.
+  const oy = flip ? TOP_SHADOW_PAD : 0
+  const pathD = plateOutline(ox, oy, totalW, boxH, r, detached, flip)
   const centerX = ox + totalW / 2
   const centerY = oy + boxH / 2
   const lift = !!flatBg && !topLight

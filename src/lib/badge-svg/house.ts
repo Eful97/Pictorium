@@ -356,8 +356,8 @@ export interface HouseRankingInput {
   readonly accentFill?: boolean
   /** Font dei testi (default "inter" = resa storica). */
   readonly font?: BadgeFont
-  /** Solo `notch-*`: bordo a cui si attacca la placca (default "top"). */
-  readonly notchEdge?: NotchEdge
+  /** Bordo a cui si attaccano notch, placca e split (default "top"). */
+  readonly attachEdge?: NotchEdge
 }
 
 
@@ -421,6 +421,7 @@ export function buildHouseRankingSvg(input: HouseRankingInput): { svg: string; w
       accentColor,
       topLight: !!topLight,
       detached,
+      flip: input.attachEdge === "bottom",
       font,
       textColor: fg,
       maxWidth: pw - 20,
@@ -450,7 +451,7 @@ export function buildHouseRankingSvg(input: HouseRankingInput): { svg: string; w
     // Anchored like bordo/vetro: flush with the top edge, no gap.
     return buildTopGradientBorderSvg(fullText, fs, accentColor, !!topLight, font)
   } else if (notch) {
-    return buildNotchSvg(fullText, "", "", fs, accentColor, !!topLight, notch, input.notchEdge ?? "top", TOP_TEXT_ONLY, font, pw)
+    return buildNotchSvg(fullText, "", "", fs, accentColor, !!topLight, notch, input.attachEdge ?? "top", TOP_TEXT_ONLY, font, pw)
   } else if (s === "vetro") {
     return buildRankingGlassSvg(fullText, fs, fg, bg, !!topLight, font)
   } else if (s === "bordo") {
@@ -460,7 +461,7 @@ export function buildHouseRankingSvg(input: HouseRankingInput): { svg: string; w
   // (stesso contratto del builder extra) invece del gradiente satinato.
   // Task P parity: ribbon=false forza la placca anche senza accentFill esterno.
   const accentFlat = (input.accentFill || (isColored && !ribbonOn)) && accentColor && accentColor !== "#555555" ? accentColor : undefined
-  return buildRankingDefaultSvg(fullText, fs, accentFlat ? textColorForBg(accentFlat) : fg, bg, !!topLight, accentFlat, detached, font)
+  return buildRankingDefaultSvg(fullText, fs, accentFlat ? textColorForBg(accentFlat) : fg, bg, !!topLight, accentFlat, detached, font, input.attachEdge === "bottom")
 }
 
 
@@ -480,8 +481,8 @@ export interface HouseExtraInput {
   readonly textOpacity?: number
   /** Font dei testi (default "inter" = resa storica). */
   readonly font?: BadgeFont
-  /** Solo `notch-*`: bordo a cui si attacca la placca (default "top"). */
-  readonly notchEdge?: NotchEdge
+  /** Bordo a cui si attaccano notch, placca e split (default "top"). */
+  readonly attachEdge?: NotchEdge
 }
 
 
@@ -551,14 +552,14 @@ export function buildHouseExtraSvg(input: HouseExtraInput): { svg: string; w: nu
   } else if (s === "sfumato") {
     result = buildTopGradientBorderSvg(input.label, fs, input.accentColor, !!input.topLight, f)
   } else if (notch) {
-    result = buildNotchSvg(input.label, "", "", fs, input.accentColor, !!input.topLight, notch, input.notchEdge ?? "top", TOP_TEXT_ONLY, f, input.pw)
+    result = buildNotchSvg(input.label, "", "", fs, input.accentColor, !!input.topLight, notch, input.attachEdge ?? "top", TOP_TEXT_ONLY, f, input.pw)
   } else if (isGlass) {
     result = buildExtraGlassSvg(input.label, fs, fg, bg, !!input.topLight, f)
   } else if (s === "bordo") {
     result = buildExtraBorderedSvg(input.label, fs, fg, !!input.topLight, f)
   } else {
     // colored: passa la tinta accent come flatBg (resta piatta); default: gradiente satinato.
-    result = buildExtraDefaultSvg(input.label, fs, fg, bg, !!input.detached, !!input.topLight, isColored ? bg : undefined, f)
+    result = buildExtraDefaultSvg(input.label, fs, fg, bg, !!input.detached, !!input.topLight, isColored ? bg : undefined, f, input.attachEdge === "bottom")
   }
   return result
 }

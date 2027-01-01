@@ -257,17 +257,21 @@ export function resolveBadgePlacement({
   // scelto, mai spostato in alto (genreTopWhenFree ignorato).
   const genreAtTop = input.genreTopWhenFree === true && shape !== "landscape" && !isFresh && !isCard && !genreFrame
     && !isCostolaGenre && !isFullWidthGenreStyle(badgeStyle) && !notchMaterialOf(badgeStyle) && !topBadge && !showComingSoon && !bottomManual
-  // Notch spostato sul bordo opposto con un'ancora manuale: la placca si
-  // capovolge e si attacca a quel bordo.
+  // Badge attaccato a un bordo e spostato sull'opposto con un'ancora manuale:
+  // si capovolge e si attacca a quel bordo.
   const genreNotchTop = !!notchMaterialOf(badgeStyle) && isActiveBottomAnchor(bottomAnchorEff) && anchorRow(bottomAnchorEff) === "t" && !genreFrame
-  const rankNotchBottom = !!notchMaterialOf(topBadgeStyle) && !topFrame && !showComingSoon && !!topBadge
+  // Vale per le sagome attaccate a un lato: notch, placca default (colored solo
+  // da extra: da classifica è un nastro) e chip split.
+  const edgeShape = !!notchMaterialOf(topBadgeStyle) || topBadgeStyle === "default"
+    || (topBadge?.type === "extra" ? topBadgeStyle === "colored" || topBadgeStyle === "split" : topBadgeStyle === "split")
+  const rankFlipped = edgeShape && !topFrame && !showComingSoon && !!topBadge
     && isActiveTopBadgeAnchor(topBadgeAnchorEff) && anchorRow(topBadgeAnchorEff) === "b"
   // Con cornice il genere segue la banda della cornice (centro sopra 500‰ = alto).
   const genreLight = genreFrame
     ? (genreFrame.y + genreFrame.h / 2 < 500 ? topBadgeLight : genreBadgeLight)
     : genreAtTop || genreNotchTop ? topBadgeLight : genreBadgeLight
   // Polarità della banda su cui il badge superiore sta davvero.
-  const rankLight = rankNotchBottom ? genreBadgeLight : topBadgeLight
+  const rankLight = rankFlipped ? genreBadgeLight : topBadgeLight
   // Icona tipo: glifo inline nella riga del badge genere standard (Fresh/Card
   // non usano questo percorso: lì resta il fallback standalone).
   const genreTypeIcon: "movie" | "tv" | null = typeIcon && !isFresh && !isCard ? mediaType : null
@@ -278,7 +282,7 @@ export function resolveBadgePlacement({
   // never be served for a textual request (or vice versa). Non-award extras
   // keep the historic key (identical text render in both modes).
   const rankBadgeKey = !showComingSoon && topBadge
-    ? badgeCacheKey("rank", topBadge.type === "extra" ? topBadge.label : `${(topBadge as { rank: number }).rank}:${topBadge!.label}:${(topBadge as { ribbonLabel?: string }).ribbonLabel ?? ""}`, CW, rankLight, topBadgeStyle, badgeFont, rankStdAccent, ribbonSide, isAnimeRank, effTopBadgeScale, isRankDetached ? "detached" : undefined, rankingBadgeAccent ? "accent" : undefined, awardLogoTopKey ? `award-${awardBadgeStyle}:${awardLogoTopKey}:${awardLogoTopCaption ?? ""}` : undefined, rankNotchBottom ? "flip" : undefined)
+    ? badgeCacheKey("rank", topBadge.type === "extra" ? topBadge.label : `${(topBadge as { rank: number }).rank}:${topBadge!.label}:${(topBadge as { ribbonLabel?: string }).ribbonLabel ?? ""}`, CW, rankLight, topBadgeStyle, badgeFont, rankStdAccent, ribbonSide, isAnimeRank, effTopBadgeScale, isRankDetached ? "detached" : undefined, rankingBadgeAccent ? "accent" : undefined, awardLogoTopKey ? `award-${awardBadgeStyle}:${awardLogoTopKey}:${awardLogoTopCaption ?? ""}` : undefined, rankFlipped ? "flip" : undefined)
     : null
   const formatsKey = (effectiveFormats && effectiveFormats.length > 0) ? effectiveFormats.join(",") : "none"
   // Per-item corrections, split by family so each group's cache key carries
@@ -318,5 +322,5 @@ export function resolveBadgePlacement({
   const combinedTopOY = effTopBadgeOffsetY
   const combinedGenreOX = genreFrame ? 0 : genreBadgeOffsetX
   const combinedGenreOY = genreFrame ? 0 : genreBadgeOffsetY
-  return { genreNotchTop, rankNotchBottom, rankLight, netFrame, qualFrame, topFrame, genreFrame, sepFrame, genreBadgeKey, genreLight, genreTypeIcon, rankBadgeKey, isRankDetached, isAnimeRank, qualityBadgeKey, effectiveQuality, effQualityBadgeStyle, effectiveFormats, effQualityTopLight, hasAgeBadge, ageText, effAgeBadgeStyle, itemTransformsForQuality, effQualityGroupLayout, notchEdge, qualityGroupSide, comingSoonKey, effComingSoonLabel, effComingSoonSide, effTopBadgeScale, effQualityGroupScale, netRel, qualityRel, bottomRel, topRel, bottomAnchorEff, combinedGenreOX, genreAtTop, combinedGenreOY, bottomManual, topBadgeStyle, combinedTopOX, topAnchorActive, topBadgeAnchorEff, combinedTopOY, topFixedActive, topRightAnchored, qualityAnchorEff, groupNotch, notchEdgeAuto, qualityManual, effectiveItemTransforms, separateItemKey, itemTransformsForSeparate, isExtraTopBadge, isRankNetflixRibbonStyle }
+  return { genreNotchTop, rankFlipped, rankLight, netFrame, qualFrame, topFrame, genreFrame, sepFrame, genreBadgeKey, genreLight, genreTypeIcon, rankBadgeKey, isRankDetached, isAnimeRank, qualityBadgeKey, effectiveQuality, effQualityBadgeStyle, effectiveFormats, effQualityTopLight, hasAgeBadge, ageText, effAgeBadgeStyle, itemTransformsForQuality, effQualityGroupLayout, notchEdge, qualityGroupSide, comingSoonKey, effComingSoonLabel, effComingSoonSide, effTopBadgeScale, effQualityGroupScale, netRel, qualityRel, bottomRel, topRel, bottomAnchorEff, combinedGenreOX, genreAtTop, combinedGenreOY, bottomManual, topBadgeStyle, combinedTopOX, topAnchorActive, topBadgeAnchorEff, combinedTopOY, topFixedActive, topRightAnchored, qualityAnchorEff, groupNotch, notchEdgeAuto, qualityManual, effectiveItemTransforms, separateItemKey, itemTransformsForSeparate, isExtraTopBadge, isRankNetflixRibbonStyle }
 }
