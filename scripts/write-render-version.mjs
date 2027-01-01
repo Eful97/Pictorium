@@ -45,6 +45,7 @@ const RENDER_FILES = [
   "src/lib/fallback-geometry.ts",
   "src/lib/badge-labels.ts",
   "src/lib/badge-priority.ts",
+  "src/lib/poster-logo-lift.ts",
   "src/lib/imdb-top250-data.ts",
   "src/lib/imdb-top250.ts",
   "src/lib/av-specs.ts",

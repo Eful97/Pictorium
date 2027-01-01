@@ -36,7 +36,7 @@ export interface PlaceRankBadgeInputs {
   topAnchorActive: boolean
   topBadge: { type: "extra"; label: string; } | { type: "rank"; rank: number; label: string; ribbonLabel?: string; } | null
   topBadgeAnchorEff: "auto" | "tl" | "tc" | "tr" | "ml" | "mc" | "mr" | "bl" | "bc" | "br"
-  topBadgeStyle: "number" | "pill" | "colored" | "bordo" | "vetro" | "tinta" | "sfumato" | "split" | "editoriale" | "notch-crema" | "notch-vetro" | "notch-inchiostro" | "notch-sfumato" | "credits" | "default" | "netflix" | "netflix-color" | "corner" | "costola" | "gigante" | "misura"
+  topBadgeStyle: "number" | "pill" | "colored" | "plate-vetro" | "bordo" | "vetro" | "tinta" | "sfumato" | "split" | "editoriale" | "notch-crema" | "notch-vetro" | "notch-inchiostro" | "notch-sfumato" | "credits" | "default" | "netflix" | "netflix-color" | "corner" | "costola" | "gigante" | "misura"
   topFixedActive: boolean
   /** Badge attaccato al bordo basso (sagoma capovolta). */
   rankFlipped?: boolean

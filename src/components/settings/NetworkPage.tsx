@@ -65,7 +65,6 @@ export function NetworkPage({ shape, demoMedia, previewFamily, onPreviewFamilyCh
   const onStage = usePaintedPlacement("network", shape, painted)
   const [layout] = scoped("posterLayout", ed.defaultPosterLayout, ed.setDefaultPosterLayout)
   const [layoutOthers] = scoped("posterLayoutOthers", ed.defaultPosterLayoutOthers, ed.setDefaultPosterLayoutOthers)
-  const [badgesOn] = scoped("globalBadges", ed.defaultGlobalBadges, ed.setDefaultGlobalBadges)
   const [anchor, setAnchor] = scoped("networkLogoPosition", ed.defaultNetworkLogoPosition ?? "auto", ed.setDefaultNetworkLogoPosition)
   const [scale, setScale] = scoped("networkLogoScale", ed.defaultNetworkLogoScale, ed.setDefaultNetworkLogoScale)
   const [flatX, setX] = scoped("networkLogoOffsetX", ed.defaultNetworkLogoOffsetX, ed.setDefaultNetworkLogoOffsetX)
@@ -133,7 +132,7 @@ export function NetworkPage({ shape, demoMedia, previewFamily, onPreviewFamilyCh
         <div className="mt-7">
           <PlacementGroup
             anchorLabel={t("ui.networkLogoPosition")}
-            anchor={badgesOn !== false ? anchor : undefined}
+            anchor={anchor}
             onAnchor={(v) => {
               // Spot fixed by hand in the old panel: choosing a position ties the logo to the title again.
               if (!follow.followOn) follow.setFollow(true)

@@ -98,7 +98,7 @@ export function RankLookGallery({ value, onChange, font, side, note }: {
       label={lookLabel}
       draw={(l) => drawRankLook(l, t("badge.today"), font, side)}
       mark={(l) => drawRankLook(l, "", font, side)}
-      dock={(l) => (l === "standard" || l === "colored" || l.startsWith("ribbon-") || notchMaterialOf(l) !== null ? "top" : null)}
+      dock={(l) => (l === "standard" || l === "colored" || l === "plate-vetro" || l.startsWith("ribbon-") || notchMaterialOf(l) !== null ? "top" : null)}
       onChange={onChange}
       note={note}
     />
@@ -126,7 +126,7 @@ export function LabelStyleGallery({ value, onChange, font, sample, note }: {
       groups={EXTRA_STYLE_GROUPS}
       draw={(s) => drawExtraStyle(s, sample, font)}
       mark={(s) => drawExtraStyle(s, "Aa", font)}
-      dock={(s) => (s === "default" || s === "colored" || notchMaterialOf(s) !== null ? "top" : null)}
+      dock={(s) => (s === "default" || s === "colored" || s === "plate-vetro" || notchMaterialOf(s) !== null ? "top" : null)}
       onChange={(s) => onChange(s as ExtraBadgeStyle)}
       note={note}
     />

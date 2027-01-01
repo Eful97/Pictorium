@@ -36,6 +36,10 @@ export const CHANGELOG: ChangelogRelease[] = [
     items: [
       { type: "feature", text: "Move ranking and extra badges to the bottom and they attach to the bottom edge, with the notch, default plate, split and Netflix ribbon styles" },
       { type: "feature", text: "Move a notch genre badge to the top and it hangs from the top edge" },
+      { type: "feature", text: "New glass variant of the plate style for ranking and extra badges" },
+      { type: "fix", text: "The title logo moves up when a badge would cover it" },
+      { type: "fix", text: "Position controls stay available when the genre, rating and year badge is off" },
+      { type: "fix", text: "Lower the text on the bottom ribbon" },
     ],
   },
   {

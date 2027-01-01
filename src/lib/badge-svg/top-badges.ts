@@ -90,7 +90,10 @@ function plateOutline(x: number, y: number, w: number, h: number, r: number, det
   return `M ${x},${y} L ${x + w},${y} L ${x + w},${y + h - r} A ${r},${r} 0 0,1 ${x + w - r},${y + h} L ${x + r},${y + h} A ${r},${r} 0 0,1 ${x},${y + h - r} Z`
 }
 
-export function buildRankingDefaultSvg(fullText: string, fs: number, textColor: string, _bg: string, topLight = false, flatBg?: string, detached = false, font: BadgeFont = "inter", flip = false) {
+/** Bordo della "placca vetro": lo stesso del vetro in cornice, senza ombra (sotto c'è la sfocatura). */
+const plateGlassStroke = (topLight: boolean) => `stroke="${topLight ? "rgba(0,0,0,0.12)" : "rgba(255,255,255,0.22)"}" stroke-width="1.5"`
+
+export function buildRankingDefaultSvg(fullText: string, fs: number, textColor: string, _bg: string, topLight = false, flatBg?: string, detached = false, font: BadgeFont = "inter", flip = false, glass = false) {
   fs = Math.round(fs * RANKING_DEFAULT_TEXT_SCALE)
   const px = Math.round(fs * RANKING_DEFAULT_PAD_X_FACTOR)
   const textW = estimateTextWidth(fullText, fs, font)
@@ -108,10 +111,10 @@ export function buildRankingDefaultSvg(fullText: string, fs: number, textColor: 
   // Placca accent su artwork scuro: fondo schiarito per staccare (nessun contorno).
   const lift = !!flatBg && !topLight
   const flat = lift ? mixHex(flatBg, 0.1) : flatBg
-  const defs = `<defs><linearGradient id="rdg" x1="0" y1="0" x2="0" y2="1">${satinPillStops(topLight)}</linearGradient>${TOP_SHADOW_FILTER}</defs>`
+  const defs = `<defs><linearGradient id="rdg" x1="0" y1="0" x2="0" y2="1">${glass ? glassStops(topLight) : satinPillStops(topLight)}</linearGradient>${TOP_SHADOW_FILTER}</defs>`
   const textEl = `<text x="${centerX}" y="${centerY}" text-anchor="middle" dominant-baseline="central" font-family="${fontFamilyFor(fullText, font)}" font-weight="${RANKING_FONT_WEIGHT}" font-size="${fs}" fill="${textColor}"${textFitAttrs(textW)}>${escSvg(fullText)}</text>`
   // colored: tinta accent piatta (contratto storico); default: gradiente satinato.
-  return { svg: `<svg xmlns="http://www.w3.org/2000/svg" width="${renderW}" height="${renderH}" viewBox="0 0 ${renderW} ${renderH}">${defs}<path d="${pathD}" fill="${flat ?? "url(#rdg)"}" filter="url(#tds)"/>${textEl}</svg>`, w: renderW, h: renderH }
+  return { svg: `<svg xmlns="http://www.w3.org/2000/svg" width="${renderW}" height="${renderH}" viewBox="0 0 ${renderW} ${renderH}">${defs}<path d="${pathD}" fill="${flat ?? "url(#rdg)"}" ${glass ? plateGlassStroke(topLight) : `filter="url(#tds)"`}/>${textEl}</svg>`, w: renderW, h: renderH }
 }
 
 
@@ -437,7 +440,7 @@ export function buildRankingBorderedSvg(fullText: string, fs: number, textColor:
 }
 
 
-export function buildExtraDefaultSvg(label: string, fs: number, textColor: string, _bg: string, detached = false, topLight = false, flatBg?: string, font: BadgeFont = "inter", flip = false) {
+export function buildExtraDefaultSvg(label: string, fs: number, textColor: string, _bg: string, detached = false, topLight = false, flatBg?: string, font: BadgeFont = "inter", flip = false, glass = false) {
   // Stessa geometria e stesso fondo del ranking default (uniformità rank/extra).
   fs = Math.round(fs * RANKING_DEFAULT_TEXT_SCALE)
   const px = Math.round(fs * RANKING_DEFAULT_PAD_X_FACTOR)
@@ -459,10 +462,10 @@ export function buildExtraDefaultSvg(label: string, fs: number, textColor: strin
   const centerY = oy + boxH / 2
   const lift = !!flatBg && !topLight
   const flat = lift ? mixHex(flatBg, 0.1) : flatBg
-  const defs = `<defs><linearGradient id="edg" x1="0" y1="0" x2="0" y2="1">${satinPillStops(topLight)}</linearGradient>${TOP_SHADOW_FILTER}</defs>`
+  const defs = `<defs><linearGradient id="edg" x1="0" y1="0" x2="0" y2="1">${glass ? glassStops(topLight) : satinPillStops(topLight)}</linearGradient>${TOP_SHADOW_FILTER}</defs>`
   const textEl = `<text x="${centerX}" y="${centerY}" text-anchor="middle" dominant-baseline="central" font-family="${fontFamilyFor(label, font)}" font-weight="700" font-size="${fs}" fill="${textColor}"${textFitAttrs(textW)}>${escSvg(label)}</text>`
   // colored: tinta accent piatta (contratto storico); default: gradiente satinato.
-  return { svg: `<svg xmlns="http://www.w3.org/2000/svg" width="${renderW}" height="${renderH}" viewBox="0 0 ${renderW} ${renderH}">${defs}<path d="${pathD}" fill="${flat ?? "url(#edg)"}" filter="url(#tds)"/>${textEl}</svg>`, w: renderW, h: renderH }
+  return { svg: `<svg xmlns="http://www.w3.org/2000/svg" width="${renderW}" height="${renderH}" viewBox="0 0 ${renderW} ${renderH}">${defs}<path d="${pathD}" fill="${flat ?? "url(#edg)"}" ${glass ? plateGlassStroke(topLight) : `filter="url(#tds)"`}/>${textEl}</svg>`, w: renderW, h: renderH }
 }
 
 

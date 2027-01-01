@@ -401,7 +401,7 @@ export function buildHouseRankingSvg(input: HouseRankingInput): { svg: string; w
   const bg = coloredBg || (topLight ? "rgba(0,0,0,0.80)" : "rgba(255,255,255,0.80)")
   const recipeFg = isColored
     ? textColorForBg(accentColor || "")
-    : (s === "vetro" || s === "bordo")
+    : (s === "vetro" || s === "plate-vetro" || s === "bordo")
       ? (topLight ? "rgba(0,0,0,0.80)" : TRANSLUCENT_BADGE_TEXT)
       : (topLight ? "rgba(255,255,255,0.95)" : s === "pill" ? PILL_TEXT_INK : "rgba(0,0,0,0.88)")
   const rawFg = input.textColor ?? recipeFg
@@ -469,7 +469,7 @@ export function buildHouseRankingSvg(input: HouseRankingInput): { svg: string; w
   // (stesso contratto del builder extra) invece del gradiente satinato.
   // Task P parity: ribbon=false forza la placca anche senza accentFill esterno.
   const accentFlat = (input.accentFill || (isColored && !ribbonOn)) && accentColor && accentColor !== "#555555" ? accentColor : undefined
-  return buildRankingDefaultSvg(fullText, fs, accentFlat ? textColorForBg(accentFlat) : fg, bg, !!topLight, accentFlat, detached, font, input.attachEdge === "bottom")
+  return buildRankingDefaultSvg(fullText, fs, accentFlat ? textColorForBg(accentFlat) : fg, bg, !!topLight, accentFlat, detached, font, input.attachEdge === "bottom", s === "plate-vetro")
 }
 
 
@@ -519,7 +519,7 @@ export function buildHouseExtraSvg(input: HouseExtraInput): { svg: string; w: nu
   const maxBadgeW = Math.round(input.pw * TOP_BADGE_MAX_W_FACTOR)
   let finalFs = (input.fontSize ?? TOP_BADGE_BASE_FS) * input.pw / 380
   const genericW = estimateTextWidth(input.label, finalFs, f) + Math.round(finalFs * 2) + Math.round(finalFs * 0.6) * 2
-  const projectedW = s === "default" || s === "colored" || s === "corner" || s === "number" ? Math.max(genericW, defaultPlateWidth(input.label, finalFs, f)) : genericW
+  const projectedW = s === "default" || s === "colored" || s === "plate-vetro" || s === "corner" || s === "number" ? Math.max(genericW, defaultPlateWidth(input.label, finalFs, f)) : genericW
   if (projectedW > maxBadgeW) {
     finalFs = Math.max(maxBadgeW / projectedW * finalFs, 10)
   }
@@ -531,7 +531,7 @@ export function buildHouseExtraSvg(input: HouseExtraInput): { svg: string; w: nu
   const bg = coloredBg || (input.topLight ? "rgba(0,0,0,0.80)" : "rgba(255,255,255,0.80)")
   const recipeFg = isColored
     ? textColorForBg(input.accentColor || "")
-    : (isGlass || s === "bordo")
+    : (isGlass || s === "plate-vetro" || s === "bordo")
       ? (input.topLight ? "rgba(0,0,0,0.80)" : TRANSLUCENT_BADGE_TEXT)
       : (input.topLight ? "rgba(255,255,255,0.95)" : s === "pill" ? PILL_TEXT_INK : "rgba(0,0,0,0.88)")
   const rawFg = input.textColor ?? recipeFg
@@ -567,7 +567,7 @@ export function buildHouseExtraSvg(input: HouseExtraInput): { svg: string; w: nu
     result = buildExtraBorderedSvg(input.label, fs, fg, !!input.topLight, f)
   } else {
     // colored: passa la tinta accent come flatBg (resta piatta); default: gradiente satinato.
-    result = buildExtraDefaultSvg(input.label, fs, fg, bg, !!input.detached, !!input.topLight, isColored ? bg : undefined, f, input.attachEdge === "bottom")
+    result = buildExtraDefaultSvg(input.label, fs, fg, bg, !!input.detached, !!input.topLight, isColored ? bg : undefined, f, input.attachEdge === "bottom", s === "plate-vetro")
   }
   return result
 }

@@ -264,7 +264,7 @@ export function resolveBadgePlacement({
   // Vale per le sagome attaccate a un lato: notch, placca default (colored solo
   // da extra: da classifica è un nastro), chip split e nastro della classifica.
   const isRankRibbon = isRibbonRankingStyle(rankingBadgeStyle) && topBadge?.type === "rank"
-  const edgeShape = isRankRibbon || !!notchMaterialOf(topBadgeStyle) || topBadgeStyle === "default"
+  const edgeShape = isRankRibbon || !!notchMaterialOf(topBadgeStyle) || topBadgeStyle === "default" || topBadgeStyle === "plate-vetro"
     || (topBadge?.type === "extra" ? topBadgeStyle === "colored" || topBadgeStyle === "split" : topBadgeStyle === "split")
   // Il nastro non segue le ancore (`topBadgeAnchorEff` lo sposterebbe): conta
   // solo la riga bassa, e la colonna ne sceglie l'angolo (centro = `ribbonSide`).

@@ -1066,7 +1066,7 @@ export async function generatePosterBuffer(input: GenerationInput): Promise<Buff
     // La tela segue l'ancora del corpo: il bleed resta complanare, mai un salto.
     const rankCanvas = badgeCanvasForBody(finalRankLeft, finalRankTop, finalRankBadge)
     const rankLayer = { input: finalRankBadge.png, top: rankCanvas.top, left: rankCanvas.left }
-    if (topBadgeStyle === "vetro" || topBadgeStyle === "notch-vetro") glassLayers.add(rankLayer)
+    if (topBadgeStyle === "vetro" || topBadgeStyle === "plate-vetro" || topBadgeStyle === "notch-vetro") glassLayers.add(rankLayer)
     composites.push(rankLayer)
     topRankLayer = rankLayer
   }
@@ -1288,6 +1288,7 @@ export async function generatePosterBuffer(input: GenerationInput): Promise<Buff
     relLogoTop, relLogoBottom, CH, onNetworkGeometry, topFixedActive, topAnchorActive,
     logoAnchorEff, logoFramed, topFramed: topFrameBox !== null && !!finalRankBadge, genreFramed: genreFrameBox !== null && !!genreBadgeRect, networkManual: networkManual && !costolaMovedNetwork, qualityManual, separateManual, bottomManual, displaced, input,
     composites,
+    logoLayers: [logoScrimLayer, logoShadowLayer?.layer ?? null],
     onBadgeGeometry: onBadgeGeometry && (isFresh || isCard) ? (report) => onBadgeGeometry({ ...report, locked: true }) : onBadgeGeometry,
   }))
 
