@@ -71,6 +71,9 @@ and read only the relevant provider or flow section.
   none) must fall within the current + two previous Europe/Rome calendar days
   (age 0..2, tolerating one skipped publish) — older is stale, future/invalid
   is rejected; `scraped_at_utc` and fetch/cache timestamps never count.
+  Last resort: when a side would otherwise be empty (stale chart and no
+  JustWatch rows), the stale chart's published rows are served
+  (`FlixSideMiss.staleEntries`), with no age limit.
   Absent platform split (overall-only platforms) is a
   fallback, never a fake FP empty. Published snapshots carry the actual
   per-side provenance (`justwatch`/`flixpatrol`) as internal diagnostics.

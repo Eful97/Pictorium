@@ -766,7 +766,7 @@ describe("generic renewal policy (strict sources, failure retention)", () => {
     expect(seen.every((u) => !u.includes("justwatch") && !u.includes("graphql"))).toBe(true)
   })
 
-  it("flixpatrol-only retains on outage (throws) but publishes genuine absent/stale as empty", async () => {
+  it("flixpatrol-only retains on outage (throws) but publishes absent as empty and a stale chart as last known rows", async () => {
     // Outage: transport failure -> throws (retention + 60s gate upstream).
     mockFpFiles({}, { throwOn: /united-states\.json/ })
     await expect(
@@ -793,7 +793,7 @@ describe("generic renewal policy (strict sources, failure retention)", () => {
     const absent = await fetchChartFamilyRows("stream2:flixpatrol:hulu:united-states:series:-", ctxFor("x:united-states:"))
     expect(absent).toMatchObject({ status: "empty", rows: [] })
     expect(absent.provenance ?? null).toBeNull()
-    // Stale chart: genuinely unavailable for this cycle, no throw. The
+    // Stale chart with no alternative: its last published rows, no throw. The
     // freshness window is the current Rome day plus the two previous ones
     // (`isFreshFlixChartDate`), so the fixture must sit at age 3 or more: a
     // chart dated two days back is still FRESH by policy (one skipped publish
@@ -813,7 +813,7 @@ describe("generic renewal policy (strict sources, failure retention)", () => {
       },
     })
     const stale = await fetchChartFamilyRows("stream2:flixpatrol:hulu:united-states:series:-", ctxFor("x:united-states:"))
-    expect(stale).toMatchObject({ status: "empty", rows: [] })
+    expect(stale).toMatchObject({ status: "ok", provenance: "flixpatrol", rows: [{ tmdbId: 701 }] })
   })
 
   it("justwatch-only uses only verified own-brand JW (no FP traffic), omits unsupported pairs silently", async () => {

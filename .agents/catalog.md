@@ -354,7 +354,7 @@ incluso, base + variant chart, `all`/mixed per le overall). Additiva: le entry l
   bounded per-lato. `auto` = FP hit vince con zero traffico JW, altrimenti
   JW solo se coppia own-brand verificata (servizi legacy-8 x matrice
   RegionDef, mai `all` — il mixed non mescola mai due chart JW);
-  `flixpatrol` = solo chart FP reali (assente/stale = unavailable onesto,
+  `flixpatrol` = solo chart FP reali (assente = unavailable onesto; chart scaduta = ultime righe pubblicate, mai lista vuota,
   outage/integrità = throw → retention + gate 60s, mai fake empty);
   `justwatch` = solo JW verificato (non supportato = omesso/vuoto onesto,
   outage = throw → retention). Provenance sul pin come i legacy.

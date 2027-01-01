@@ -96,6 +96,20 @@ export interface FamilyFetchResult {
   readonly provenance?: ChartFamilyProvenance
 }
 
+/** Platform chart rows: usable TMDB ids only, deduped, top 10. */
+function toFlixRows(entries: ReadonlyArray<{ rank: number; title: string; tmdb?: { id?: number } | null }>): JWRankEntry[] {
+  const seen = new Set<number>()
+  const rows: JWRankEntry[] = []
+  for (const e of entries) {
+    const id = e.tmdb?.id ?? null
+    if (!id || seen.has(id)) continue
+    seen.add(id)
+    rows.push({ tmdbId: id, imdbId: null, rank: e.rank, title: e.title ?? null })
+    if (rows.length >= 10) break
+  }
+  return rows
+}
+
 /**
  * Fetch ONE canonical family at exact serving coordinates (cycle-aware: the
  * freshness floor forces a real upstream refresh past the slot boundary; the
@@ -168,6 +182,8 @@ export async function fetchChartFamilyRows(
     // (NOW via Peacock, Paramount via SkyShowtime). No no-alias gate on this
     // path — task2 must not drift legacy catalogs when no opt-in selection
     // exists. The strict policy lives on the `stream:` families below.
+    // Last published FP rows of a stale chart: served only if JW has nothing.
+    let staleRows: JWRankEntry[] = []
     if (!isGlobal) {
       const fp = await resolveFlixPlatformSides(src.flixSlug, flixCountry, {
         minFetchedAtMs: floor,
@@ -175,15 +191,7 @@ export async function fetchChartFamilyRows(
       })
       const side = stType === "movie" ? fp.movie : fp.tv
       if (side.kind === "hit") {
-        const seen = new Set<number>()
-        const rows: JWRankEntry[] = []
-        for (const e of side.entries) {
-          const id = e.tmdb?.id ?? null
-          if (!id || seen.has(id)) continue
-          seen.add(id)
-          rows.push({ tmdbId: id, imdbId: null, rank: e.rank, title: e.title ?? null })
-          if (rows.length >= 10) break
-        }
+        const rows = toFlixRows(side.entries)
         // A successful fallback read with zero rows is a genuine empty for
         // this cycle: it publishes an empty snapshot so a miss stays null.
         // Failure (throw above, incl. the integrity violations) keeps the
@@ -193,6 +201,7 @@ export async function fetchChartFamilyRows(
         }
         return { rows, status: "ok", provenance: "flixpatrol" }
       }
+      if (side.kind === "miss" && side.staleEntries) staleRows = toFlixRows(side.staleEntries)
       // Miss → JW fallback below (same strict fetch as before).
     }
     // Strict: a transport failure (including an open circuit) throws and, for
@@ -206,6 +215,7 @@ export async function fetchChartFamilyRows(
         return { rows: rows.slice(0, 10), status: "ok", provenance: "justwatch" }
       }
       if (!isGlobal) {
+        if (staleRows.length > 0) return { rows: staleRows, status: "ok", provenance: "flixpatrol" }
         return { rows: [], status: "empty", provenance: "justwatch" }
       }
       // GLOBAL: historical path below (unchanged) — GLOBAL FP is deliberately
@@ -262,15 +272,7 @@ export async function fetchChartFamilyRows(
     })
     const side = stType === "movie" ? fp.movie : fp.tv
     if (side.kind === "hit") {
-      const seen = new Set<number>()
-      const rows: JWRankEntry[] = []
-      for (const e of side.entries) {
-        const id = e.tmdb?.id ?? null
-        if (!id || seen.has(id)) continue
-        seen.add(id)
-        rows.push({ tmdbId: id, imdbId: null, rank: e.rank, title: e.title ?? null })
-        if (rows.length >= 10) break
-      }
+      const rows = toFlixRows(side.entries)
       if (rows.length === 0) {
         return { rows: [], status: "empty", provenance: "flixpatrol" }
       }
@@ -293,12 +295,18 @@ export async function fetchChartFamilyRows(
       if (fp.docInvalid || (side.kind === "miss" && side.reason === "invalid")) {
         throw new Error(`chart-renewal ${family}: flixpatrol source unusable (integrity failure)`)
       }
+      if (side.kind === "miss" && side.staleEntries) {
+        return { rows: toFlixRows(side.staleEntries), status: "ok", provenance: "flixpatrol" }
+      }
       return { rows: [], status: "empty" }
     }
     try {
       const rows = await getJWRankings(objectType, regionCode, 10, [...strictPackages], lang, signal, floor, true)
       if (rows.length > 0) {
         return { rows: rows.slice(0, 10), status: "ok", provenance: "justwatch" }
+      }
+      if (side.kind === "miss" && side.staleEntries) {
+        return { rows: toFlixRows(side.staleEntries), status: "ok", provenance: "flixpatrol" }
       }
       return { rows: [], status: "empty", provenance: "justwatch" }
     } catch (e) {
@@ -410,7 +418,11 @@ export async function fetchChartFamilyRows(
       // owns the decision instead.
       if (jwEligible) {
         try {
-          return await fetchJwStrict()
+          const jw = await fetchJwStrict()
+          if (jw.status === "empty" && fp.kind === "miss" && fp.staleEntries) {
+            return { rows: toGenericRows(fp.staleEntries), status: "ok", provenance: "flixpatrol" }
+          }
+          return jw
         } catch (e) {
           log.debug("chart-renewal generic stream JW fallback failed, retaining last good", {
             family,
@@ -418,6 +430,10 @@ export async function fetchChartFamilyRows(
           })
           throw e
         }
+      }
+      // No alternative: the last published chart beats an empty list.
+      if (fp.kind === "miss" && fp.staleEntries) {
+        return { rows: toGenericRows(fp.staleEntries), status: "ok", provenance: "flixpatrol" }
       }
       return { rows: [], status: "empty" }
     }

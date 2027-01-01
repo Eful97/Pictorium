@@ -250,6 +250,13 @@ describe("platform FP-first (flixpatrol adapter)", () => {
     expect(data.tv.map((m) => m.tmdbId)).toEqual([801, 802])
   })
 
+  it("stale chart with nothing from JW: last published FP rows, not an empty list", async () => {
+    // Crunchyroll-like case: JW is never asked for a platform without packages.
+    fpDoc = fpDocFor([fpChart("hayu", "tv shows", D_STALE, [401, 402])])
+    const data = await fp.getTop10("hayu", "italy", "k", { enrich: false })
+    expect(data.tv.map((m) => m.tmdbId)).toEqual([401, 402])
+  })
+
   it("invalid chart dates fall back to JW like stale ones", async () => {
     fpDoc = fpDocFor([
       fpChart("Netflix", "movies", "someday", [301]),

@@ -421,9 +421,22 @@ export interface FlixSideMiss {
    * meaning (treated as non-integrity misses by fixed-cycle callers).
    */
   readonly reason?: "absent" | "stale" | "invalid"
+  /**
+   * Only with `reason: "stale"`: the last published rows of that chart. Never
+   * fresh data — callers use them solely where the list would otherwise be
+   * empty (no JustWatch alternative).
+   */
+  readonly staleEntries?: CatalogEntry[]
 }
 
 export type FlixSideResolution = FlixSideHit | FlixSideMiss
+
+/** Stale-dated chart → miss, carrying its rows when they are usable. */
+function staleMiss(entries: unknown): FlixSideMiss {
+  return Array.isArray(entries) && entries.length > 0 && flixEntriesHaveValidId(entries)
+    ? { kind: "miss", reason: "stale", staleEntries: entries as CatalogEntry[] }
+    : { kind: "miss", reason: "stale" }
+}
 
 export interface FlixPlatformSidesResult {
   readonly movie: FlixSideResolution
@@ -685,7 +698,7 @@ function resolveSideFromDoc(
 ): FlixSideResolution {
   const chart = doc.charts.find((c) => c.platform === platformName && c.category === flixCategoryFor(mediaType))
   if (!chart) return { kind: "miss", reason: "absent" }
-  if (!isFreshFlixChartDate(chart.date, doc.date, nowMs)) return { kind: "miss", reason: "stale" }
+  if (!isFreshFlixChartDate(chart.date, doc.date, nowMs)) return staleMiss(chart.entries)
   if (!Array.isArray(chart.entries)) {
     return { kind: "miss", reason: "invalid" }
   }
@@ -865,7 +878,7 @@ export async function resolveGenericFlixCharts(
   }
   const chart = findChart(loaded.doc)
   if (!chart) return { kind: "miss", reason: "absent", loadFailed: false }
-  if (!isFreshFlixChartDate(chart.date, loaded.doc.date, nowMs)) return { kind: "miss", reason: "stale", loadFailed: false }
+  if (!isFreshFlixChartDate(chart.date, loaded.doc.date, nowMs)) return { ...staleMiss(chart.entries), loadFailed: false }
   if (!Array.isArray(chart.entries)) return { kind: "miss", reason: "invalid", loadFailed: false }
   if (chart.entries.length > 0 && !flixEntriesHaveValidId(chart.entries)) {
     return { kind: "miss", reason: "invalid", loadFailed: false }
@@ -1078,12 +1091,19 @@ export async function getTop10(platformSlug: string, country = "italy", apiKey?:
   // priority flip); miss sides keep the JW fallback rows above — never
   // blended within one chart. A hit with zero entries is a genuine supported
   // empty (no JW fetch was spent on it).
+  // Last-resort: a stale FP chart beats an empty list, only when neither a
+  // fresh chart nor JustWatch produced rows for that side.
+  const staleRows = (side: FlixSideResolution | undefined, jwRows: JWRankEntry[]) =>
+    side?.kind === "miss" && jwRows.length === 0 ? side.staleEntries ?? null : null
+  const movieEntries = fpMovieEntries ?? staleRows(sides?.movie, jwMovies)
+  const tvEntries = fpTvEntries ?? staleRows(sides?.tv, jwShows)
+
   const [movies, tv] = await Promise.all([
-    fpMovieEntries
-      ? mapLimit(dedupeEntries(fpMovieEntries).slice(0, 10), ENRICH_CONCURRENCY, (e) => toItem(e, "movie"))
+    movieEntries
+      ? mapLimit(dedupeEntries(movieEntries).slice(0, 10), ENRICH_CONCURRENCY, (e) => toItem(e, "movie"))
       : mapLimit<JWRankEntry, FlixPatrolEnrichedItem>(jwMovies.slice(0, 10), ENRICH_CONCURRENCY, (e, idx) => toJwItem(e, "movie", idx)),
-    fpTvEntries
-      ? mapLimit(dedupeEntries(fpTvEntries).slice(0, 10), ENRICH_CONCURRENCY, (e) => toItem(e, "tv"))
+    tvEntries
+      ? mapLimit(dedupeEntries(tvEntries).slice(0, 10), ENRICH_CONCURRENCY, (e) => toItem(e, "tv"))
       : mapLimit<JWRankEntry, FlixPatrolEnrichedItem>(jwShows.slice(0, 10), ENRICH_CONCURRENCY, (e, idx) => toJwItem(e, "tv", idx)),
   ])
 
