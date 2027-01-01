@@ -45,7 +45,7 @@ type Phase = "key" | "ask" | "style" | "name"
 
 const BTN = "min-w-24 px-5 py-2.5 rounded-xl text-sm font-medium border border-white/10 bg-white/[0.03] text-zinc-200 hover:bg-white/[0.07] hover:border-white/20 transition active:scale-95 cursor-pointer"
 const BTN_ON = "!border-amber-500/70 !bg-amber-500/10 text-white"
-const NAV_H = "h-10 inline-flex items-center justify-center gap-1.5 rounded-xl px-4 text-sm font-medium transition active:scale-95 cursor-pointer"
+const NAV_H = "h-10 inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-xl px-2.5 sm:px-4 text-sm font-medium transition active:scale-95 cursor-pointer"
 const BTN_PRIMARY = `${NAV_H} bg-gradient-to-r from-amber-500 to-orange-500 text-black font-semibold shadow-lg shadow-amber-500/20 hover:opacity-90 disabled:opacity-30 disabled:pointer-events-none`
 const BTN_SECONDARY = `${NAV_H} border border-white/10 bg-white/[0.03] text-zinc-200 hover:bg-white/[0.07] hover:border-white/20`
 const BTN_GHOST = `${NAV_H} text-zinc-400 hover:text-zinc-100 hover:bg-white/5`
@@ -125,6 +125,14 @@ export function PresetWizardBody({ mode, onFinished, onDirtyChange }: {
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
   const [imgFailed, setImgFailed] = useState(false)
+  /** "Skip all" pressed with answers given: ask before dropping them. */
+  const [confirmingExit, setConfirmingExit] = useState(false)
+  const rootRef = useRef<HTMLDivElement>(null)
+  // A new question starts from its top, also after scrolling down a long one.
+  useEffect(() => {
+    const el = rootRef.current
+    if (el && el.getBoundingClientRect().top < 0) el.scrollIntoView?.({ block: "start" })
+  }, [phase, idx, styleIdx])
 
   /** Titles the layout question is showing: with a rank, or the fallback. */
   const [layoutTarget, setLayoutTarget] = useState<"ranked" | "others">("ranked")
@@ -336,13 +344,13 @@ export function PresetWizardBody({ mode, onFinished, onDirtyChange }: {
   }
 
   return (
-    <div className="preset-wizard grid gap-5 sm:grid-cols-[200px_minmax(0,1fr)] items-start">
-      <div className="mx-auto w-36 sm:w-full" data-testid="preset-wizard-preview">
+    <div ref={rootRef} className="preset-wizard scroll-mt-4 grid gap-3 sm:gap-5 sm:grid-cols-[200px_minmax(0,1fr)] items-start">
+      <div className="w-full" data-testid="preset-wizard-preview">
         {previewUrl && !imgFailed ? (
           // eslint-disable-next-line @next/next/no-img-element -- dynamic poster render URL
-          <img src={previewUrl} alt={t("ui.presetWizardPreviewAlt")} onError={() => setImgFailed(true)} className="aspect-[2/3] w-full rounded-xl bg-white/5 object-cover" />
+          <img src={previewUrl} alt={t("ui.presetWizardPreviewAlt")} onError={() => setImgFailed(true)} className="mx-auto aspect-[2/3] w-28 sm:w-full rounded-xl bg-white/5 object-cover" />
         ) : (
-          <div className="aspect-[2/3] w-full rounded-xl bg-white/5 border border-white/10" />
+          <div className="mx-auto aspect-[2/3] w-28 sm:w-full rounded-xl bg-white/5 border border-white/10" />
         )}
         {phase !== "key" && (
           <DefaultsPreviewTitleSearch
@@ -482,41 +490,51 @@ export function PresetWizardBody({ mode, onFinished, onDirtyChange }: {
 
         <div
           // Opaque: content scrolls behind it. `after` covers the panel padding below the bar, where scrolled content would show through.
-          className="sticky bottom-0 z-10 -mx-1 mt-6 flex items-center gap-2 border-t border-white/10 px-1 pt-4 pb-1 bg-surface after:absolute after:inset-x-0 after:top-full after:-z-10 after:h-5 sm:after:h-6 after:bg-inherit"
+          className="sticky bottom-0 z-10 -mx-1 mt-6 flex flex-wrap items-center gap-2 border-t border-white/10 px-1 pt-4 pb-1 bg-surface after:absolute after:inset-x-0 after:top-full after:-z-10 after:h-5 sm:after:h-6 after:bg-inherit"
           data-testid="preset-wizard-nav"
         >
-          {canGoBack && (
-            <button type="button" onClick={back} className={`${BTN_SECONDARY} pl-3`}>
-              <ChevronLeft className="w-4 h-4" />{t("ui.back")}
-            </button>
-          )}
-          <div className="ml-auto flex items-center gap-2">
-            {mode === "setup" && (
-              <button type="button" onClick={() => onFinished(false)} className={BTN_GHOST}>
-                {t("ui.presetWizardSkipAll")}
+          {confirmingExit ? (
+            <div className="w-full" data-testid="preset-wizard-exit">
+              <p role="alert" className="text-sm text-zinc-300">{t("ui.presetWizardExitConfirm")}</p>
+              <div className="mt-3 flex flex-wrap justify-end gap-2">
+                <button type="button" onClick={() => onFinished(false)} className={BTN_SECONDARY}>{t("ui.settingsExitWithoutSaving")}</button>
+                <button type="button" autoFocus onClick={() => setConfirmingExit(false)} className={BTN_PRIMARY}>{t("ui.settingsContinueEditing")}</button>
+              </div>
+            </div>
+          ) : (<>
+            {canGoBack && (
+              <button type="button" onClick={back} className={`${BTN_SECONDARY} pl-3`}>
+                <ChevronLeft className="w-4 h-4" />{t("ui.back")}
               </button>
             )}
-            {(phase === "key" || (phase === "ask" && !canProceed)) && (
-              <button type="button" onClick={skip} className={mode === "setup" ? BTN_SECONDARY : BTN_GHOST}>
-                {t("ui.presetWizardSkip")}
-              </button>
-            )}
-            {phase === "key" && (
-              <button type="submit" form={KEY_FORM} className={BTN_PRIMARY}>
-                {t("ui.presetWizardKeyContinue")}<ArrowRight className="w-4 h-4" />
-              </button>
-            )}
-            {(phase === "style" || (phase === "ask" && canProceed)) && (
-              <button type="button" onClick={phase === "style" ? nextStyle : proceed} className={BTN_PRIMARY}>
-                {t("ui.next")}<ArrowRight className="w-4 h-4" />
-              </button>
-            )}
-            {phase === "name" && (
-              <button type="submit" form={NAME_FORM} disabled={busy} className={BTN_PRIMARY}>
-                {t("ui.presetWizardCreate")}<ArrowRight className="w-4 h-4" />
-              </button>
-            )}
-          </div>
+            <div className="ml-auto flex items-center gap-2">
+              {mode === "setup" && (
+                <button type="button" onClick={() => (dirty ? setConfirmingExit(true) : onFinished(false))} className={BTN_GHOST}>
+                  {t("ui.presetWizardSkipAll")}
+                </button>
+              )}
+              {(phase === "key" || (phase === "ask" && !canProceed)) && (
+                <button type="button" onClick={skip} className={mode === "setup" ? BTN_SECONDARY : BTN_GHOST}>
+                  {t("ui.presetWizardSkip")}
+                </button>
+              )}
+              {phase === "key" && (
+                <button type="submit" form={KEY_FORM} className={BTN_PRIMARY}>
+                  {t("ui.presetWizardKeyContinue")}<ArrowRight className="w-4 h-4" />
+                </button>
+              )}
+              {(phase === "style" || (phase === "ask" && canProceed)) && (
+                <button type="button" onClick={phase === "style" ? nextStyle : proceed} className={BTN_PRIMARY}>
+                  {t("ui.next")}<ArrowRight className="w-4 h-4" />
+                </button>
+              )}
+              {phase === "name" && (
+                <button type="submit" form={NAME_FORM} disabled={busy} className={BTN_PRIMARY}>
+                  {t("ui.presetWizardCreate")}<ArrowRight className="w-4 h-4" />
+                </button>
+              )}
+            </div>
+          </>)}
         </div>
       </div>
     </div>
