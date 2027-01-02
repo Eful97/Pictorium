@@ -1,5 +1,6 @@
 import sharp from "sharp"
 import { registerRedraw, type Redraw } from "./badge-redraw"
+import { isCjkText } from "./badge-svg/core"
 import { fontFilesFor } from "./fonts"
 import type { PreStyle } from "./pre-effects"
 import type { FontSubset } from "./fonts"
@@ -84,6 +85,7 @@ function fontSubsetFor(svgStr: string): FontSubset {
     barlow: svgStr.includes("Barlow Condensed"),
     oswald: svgStr.includes("Oswald"),
     symbols: mayNeedSymbolFallback(text),
+    cjk: isCjkText(text),
   }
 }
 

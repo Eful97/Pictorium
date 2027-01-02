@@ -452,6 +452,40 @@ describe("GET /api/poster/[type]/[id] with saved mappings", () => {
     expect(requestedUrls.some((url) => url.includes("/en.jpg"))).toBe(false)
   })
 
+  it.each([
+    ["falls back to the Hong Kong logo", ["CN", "HK"], "/hk-logo.png"],
+    ["writes the title instead of using a foreign logo", ["CN"], null],
+  ])("for Taiwan %s", async (_name, countries, wanted) => {
+    const posterBuf = await imageBuffer("#101010", 500, 750)
+    const logoBuf = await imageBuffer("#ffffff", 220, 80)
+    const requestedUrls: string[] = []
+    const logo = (file_path: string, iso_639_1: string, iso_3166_1: string) =>
+      ({ file_path, iso_639_1, iso_3166_1, vote_average: 5, vote_count: 1, width: 220, height: 80, aspect_ratio: 2.75 })
+    mockedGetById.mockResolvedValue(null)
+    mockedGetDetails.mockResolvedValue({
+      id: 4343, title: "Test Movie", genres: [{ id: 18, name: "Drama" }], vote_average: 7.5, vote_count: 100,
+      original_language: "en", release_date: "2024-01-15", production_companies: [],
+    })
+    mockedGetImages.mockResolvedValue({
+      id: 4343,
+      posters: [{ file_path: "/clean.jpg", iso_639_1: null, vote_average: 8, vote_count: 100, width: 500, height: 750, aspect_ratio: 0.667 }],
+      logos: [logo("/en-logo.png", "en", "US"), ...countries.map((c) => logo(`/${c.toLowerCase()}-logo.png`, "zh", c))],
+      backdrops: [],
+    })
+    mockedGetExternalIds.mockResolvedValue({ imdb_id: "tt1234567" })
+    vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
+      const url = String(input)
+      requestedUrls.push(url)
+      const body = url.endsWith(".png") ? logoBuf : posterBuf
+      return new Response(new Uint8Array(body), {
+        status: 200, headers: { "content-type": "image/png", "content-length": String(body.length) },
+      })
+    })
+    const res = await GET(adminReq("http://localhost:3000/api/poster/movie/4343?tlang=zh-tw"), { params: Promise.resolve({ type: "movie", id: "4343" }) })
+    expect(res.status).toBe(200)
+    expect(requestedUrls.filter((url) => url.endsWith(".png")).map((url) => url.split("/").pop())).toEqual(wanted ? [wanted.slice(1)] : [])
+  })
+
   it("calls selectBestLogoFitPosterPath when no mapping exists and a logo is available", async () => {
     const posterBuf = await imageBuffer("#101010", 500, 750)
     const logo = await imageBuffer("#ffffff", 220, 80)

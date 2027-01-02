@@ -148,6 +148,8 @@ export function isNetworkLogoPosition(value: unknown): value is NetworkLogoPosit
 
 export interface SearchResult {
   id: number
+  /** Title to write as wordmark when it differs from the shown one (Taiwan). */
+  wordmarkTitle?: string
   media_type: "movie" | "tv"
   title?: string
   name?: string

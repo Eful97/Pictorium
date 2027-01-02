@@ -65,7 +65,7 @@ export type ApplyLoadedSelectionImplEditor = Pick<PosterEditorCtx,
 export interface ApplyLoadedSelectionImplInputs {
   applyFreshLandscapeDefaults: () => void
   data: ImageLists
-  details: { original_language: string; title?: string | null; name?: string | null; }
+  details: { original_language: string; title?: string | null; name?: string | null; wordmarkTitle?: string }
   item: SearchResult
   landscapeDefaults: LandscapeServerDefaults
   /** Language of the title artwork (logos and printed-title posters). */
@@ -298,7 +298,7 @@ export function applyLoadedSelectionImpl(ed: ApplyLoadedSelectionImplEditor, p: 
         }
       } else if (resolveAutoWordmark({
         enabled: defaultAutoWordmark,
-        title: details.title || details.name || item.title || item.name || null,
+        title: details.wordmarkTitle || details.title || details.name || item.title || item.name || null,
         hasImageLogo: false,
         hasTypedText: false,
         logoDisabled: false,

@@ -4,14 +4,39 @@ import type { TMDBImage } from "./types"
 /** Saved/query value meaning "same language as the rest of the poster" (the default). */
 export const TITLE_LANG_AUTO = "auto"
 
-/** Title-artwork choices that are not UI languages. */
+/**
+ * Taiwan keeps its full code as title language: only logos in Traditional
+ * Chinese count, otherwise the title is written with the Taiwan name.
+ */
 export const TITLE_LANG_TAIWAN = "zh-tw"
+
+export function isTaiwanTitleLang(lang: string | null | undefined): boolean {
+  return lang?.toLowerCase() === TITLE_LANG_TAIWAN
+}
+
+/** Taiwan title from TMDB translations, then Hong Kong, then the original one. */
+export function taiwanTitleText(details: {
+  title?: string | null
+  name?: string | null
+  original_title?: string | null
+  original_name?: string | null
+  translations?: unknown
+}): string | undefined {
+  const entries = (details.translations as { translations?: unknown } | null | undefined)?.translations
+  const list = (Array.isArray(entries) ? entries : []) as Array<{ iso_639_1?: string; iso_3166_1?: string; data?: { title?: string; name?: string } }>
+  for (const country of ["TW", "HK"]) {
+    const data = list.find((e) => e?.iso_639_1 === "zh" && e.iso_3166_1 === country)?.data
+    const title = (data?.title || data?.name)?.trim()
+    if (title) return title
+  }
+  return (details.original_title || details.original_name || details.title || details.name)?.trim() || undefined
+}
 
 /** A supported language code, `auto`, or null when the value is absent or unknown. */
 export function parseTitleLang(value: unknown): string | null {
   if (typeof value !== "string") return null
   const code = value.trim().toLowerCase()
-  return code === TITLE_LANG_AUTO || code === TITLE_LANG_TAIWAN || isSupportedUiLang(code) ? code : null
+  return code === TITLE_LANG_AUTO || isSupportedUiLang(code) ? code : null
 }
 
 /**
@@ -36,7 +61,8 @@ export function resolveArtworkLocale(lang: string, ...choices: unknown[]): strin
  */
 export function resolveTitleLang(lang: string, ...choices: unknown[]): string {
   const locale = resolveArtworkLocale(lang, ...choices)
-  return locale === lang.toLowerCase() ? lang : locale.split("-")[0]
+  if (locale === lang.toLowerCase()) return lang
+  return isTaiwanTitleLang(locale) ? locale : locale.split("-")[0]
 }
 
 /** The code TMDB tags images with: "pt" for pt-br, "es" for es-419. */

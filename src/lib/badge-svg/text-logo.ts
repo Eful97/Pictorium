@@ -1,5 +1,5 @@
 import type { BadgeFont } from "../badge-styles"
-import { escSvg, estimateTextWidth, fontFamilyFor, normalizeBadgeFont } from "./core"
+import { escSvg, estimateTextWidth, fontFamilyFor, isCjkText, normalizeBadgeFont } from "./core"
 import { TEXT_LOGO_HALO, TOP_SHADOW_FILTER, TOP_SHADOW_PAD } from "./primitives"
 
 /** Corpo base del logo testuale (griglia interna; resvg scala il run). */
@@ -50,10 +50,13 @@ export function buildTextLogoSvg(
 ): { svg: string; w: number; h: number } {
   const f = normalizeBadgeFont(font)
   const fs = TEXT_LOGO_FS
+  const cjk = isCjkText(text)
   const family = fontFamilyFor(text, f)
   const trackFactor = style?.trackingEm ?? TEXT_LOGO_TRACK_FACTOR
   const track = text.length > 1 ? trackFactor * fs * (text.length - 1) : 0
-  const textW = Math.round(estimateTextWidth(text, fs, f) + track)
+  // The CJK family is full-width, even when the chosen Latin font is condensed.
+  // Reserve a full em per visible glyph so the centered title cannot clip.
+  const textW = Math.round((cjk ? [...text].reduce((n, ch) => n + (ch === " " ? 0.5 : 1), 0) * fs : estimateTextWidth(text, fs, f)) + track)
   const halo = Math.max(2, Math.round(fs * TEXT_LOGO_HALO_FACTOR))
   // Altezza ottica del run (ascendenti + discendenti) senza il leading del
   // font: il wordmark resta compatto e la scala auto per aspect del logo

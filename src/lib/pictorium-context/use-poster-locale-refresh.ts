@@ -3,7 +3,7 @@
 import { useEffect, useRef } from "react"
 import type { SearchResult, TMDBImage, Mapping, PosterShape } from "../types"
 import { type ImageLists } from "../utils"
-import { artworkBaseLang } from "../title-language"
+import { artworkBaseLang, isTaiwanTitleLang } from "../title-language"
 import { selectBestLogo } from "../logo-selection"
 import type { useNavigation } from "../useNavigation"
 import { adjustGradientForPosterChange } from "../gradient-presets"
@@ -108,7 +108,7 @@ export function usePosterLocaleRefresh(editorCtx: PosterEditorCtx, {
               applyFor(clean)
             } else if (resolveAutoWordmark({
               enabled: defaultAutoWordmark,
-              title: details.title || details.name || item.title || item.name || null,
+              title: details.wordmarkTitle || details.title || details.name || item.title || item.name || null,
               hasImageLogo: false,
               hasTypedText: false,
               logoDisabled: false,
@@ -153,8 +153,10 @@ export function usePosterLocaleRefresh(editorCtx: PosterEditorCtx, {
       if (liveLogo && (isAutoLogo || livePoster?.iso_639_1 === null)) {
         const match = (data.logos || []).find((l: TMDBImage) => l.file_path === liveLogo.file_path)
         const autoLogo = selectBestLogo(data.logos || [], titleLang, details.original_language)
-        if (!match || (isAutoLogo && autoLogo && autoLogo.file_path !== liveLogo.file_path)) {
-          navigation.setSelectedLogo(autoLogo || liveLogo)
+        // Taiwan: no suitable logo means no logo, never the previous foreign one.
+        const dropForeign = isTaiwanTitleLang(titleLang) && isAutoLogo && !autoLogo
+        if (!match || dropForeign || (isAutoLogo && autoLogo && autoLogo.file_path !== liveLogo.file_path)) {
+          navigation.setSelectedLogo(dropForeign ? null : autoLogo || liveLogo)
           if (autoLogo) setLogoAutoSelected(true)
         }
       }

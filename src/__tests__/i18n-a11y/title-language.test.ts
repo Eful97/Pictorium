@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 import {
-  compareArtworkLanguages, parseTitleLang, posterImageLanguages, preferArtworkRegion, resolveArtworkLocale, resolveTitleLang,
+  compareArtworkLanguages, parseTitleLang, posterImageLanguages, preferArtworkRegion, resolveArtworkLocale, taiwanTitleText, resolveTitleLang,
 } from "@/lib/title-language"
 import { selectBestLogo } from "@/lib/logo-selection"
 
@@ -60,7 +60,7 @@ describe("artwork country", () => {
   })
 
   it("lets the title language choose the country, whatever the poster language", () => {
-    expect(resolveTitleLang("it", "zh-tw")).toBe("zh")
+    expect(resolveTitleLang("it", "zh-tw")).toBe("zh-tw")
     expect(pick("it", "zh-tw")).toBe("/tw.png")
     expect(pick("it", "pt-br")).toBe("/br.png")
     expect(pick("pt-br", "pt")).toBe("/pt.png")
@@ -81,6 +81,18 @@ describe("artwork country", () => {
 
   it("asks TMDB for the base language only once", () => {
     expect(posterImageLanguages("pt-br", resolveTitleLang("pt-br"))).toBe("pt-br,en,null")
-    expect(posterImageLanguages("it", resolveTitleLang("it", "zh-tw"))).toBe("it,en,zh,null")
+    expect(posterImageLanguages("it", resolveTitleLang("it", "zh-tw"))).toBe("it,en,zh-tw,null")
+  })
+})
+
+describe("Taiwan written title", () => {
+  const entry = (iso_3166_1: string, title: string) => ({ iso_639_1: "zh", iso_3166_1, data: { title } })
+
+  it("takes Taiwan, then Hong Kong, then the original title, never Mainland China", () => {
+    const base = { title: "Spirited Away", original_title: "千と千尋の神隠し" }
+    const pickTitle = (...entries: unknown[]) => taiwanTitleText({ ...base, translations: { translations: entries } })
+    expect(pickTitle(entry("CN", "千与千寻"), entry("HK", "千與千尋港"), entry("TW", "神隱少女"))).toBe("神隱少女")
+    expect(pickTitle(entry("CN", "千与千寻"), entry("HK", "千與千尋港"))).toBe("千與千尋港")
+    expect(pickTitle(entry("CN", "千与千寻"), entry("TW", ""))).toBe("千と千尋の神隠し")
   })
 })

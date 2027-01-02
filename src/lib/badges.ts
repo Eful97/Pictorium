@@ -114,6 +114,11 @@ export const GENRE_FALLBACK: Record<string, string> = {
   'Aksi': '#D4A574', 'Pengembaraan': '#2E86AB', 'Animasi': '#E67E22', 'Jenayah': '#2C3E50', 'Dokumentari': '#7F8C8D',
   'Keluarga': '#2ECC71', 'Fantasi': '#8E44AD', 'Sejarah': '#A67B5B', 'Seram': '#8B0000', 'Muzik': '#1ABC9C',
   'Misteri': '#6C3483', 'Percintaan': '#E74C3C', 'Cinta': '#E74C3C', 'Fiksyen Sains': '#3498DB', 'Cereka Sains': '#3498DB',
+  '動作': '#D4A574', '冒險': '#2E86AB', '動畫': '#E67E22', '喜劇': '#F4D03F', '犯罪': '#2C3E50',
+  '紀錄片': '#7F8C8D', '劇情': '#5D6D7E', '家庭': '#2ECC71', '奇幻': '#8E44AD', '歷史': '#A67B5B',
+  '恐怖': '#8B0000', '音樂': '#1ABC9C', '懸疑': '#6C3483', '愛情': '#E74C3C', '科幻': '#3498DB',
+  '電視電影': '#5D6D7E', '驚悚': '#4A4A4A', '戰爭': '#6B4226', '西部': '#A0522D', '兒童': '#2ECC71',
+  '新聞': '#7F8C8D', '實境': '#7F8C8D', '連續劇': '#5D6D7E', '談話節目': '#7F8C8D',
   'Filem TV': '#5D6D7E', 'Cemas': '#4A4A4A', 'Perang': '#6B4226', 'Barat': '#A0522D', 'Koboi': '#A0522D',
   'Kanak-kanak': '#2ECC71', 'Berita': '#7F8C8D', 'Realiti': '#7F8C8D', 'Bual Bicara': '#7F8C8D', 'Opera Sabun': '#5D6D7E',
 }

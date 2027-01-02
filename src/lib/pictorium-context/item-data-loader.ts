@@ -12,7 +12,7 @@ import type { MetaInfo } from "../context-types"
 import type { Dispatch, SetStateAction, RefObject } from "react"
 import type { PosterEditorCtx } from "../contexts/PosterEditorContext"
 import type { LocalConfigTokenStatus } from "../useLocalConfigToken"
-import { posterImageLanguages, preferArtworkRegion, resolveArtworkLocale, resolveTitleLang } from "../title-language"
+import { posterImageLanguages, isTaiwanTitleLang, preferArtworkRegion, resolveArtworkLocale, resolveTitleLang } from "../title-language"
 
 /**
  * Builds the loader of the open title's data, shared by the title open and
@@ -64,12 +64,13 @@ export function createItemDataLoader(editorCtx: PosterEditorCtx, {
     const activeSources = sourcesOverride ?? ratingSources
     const rsrcParam = activeSources && activeSources.length > 0 ? "&rsrc=" + encodeURIComponent(activeSources.join(",")) : ""
     const regionLang = contentLanguageForUiLang(lang, editorCtx.defaultRegion)
-    const detailsUrl = `/api/tmdb/${itemId}/details?type=${itemType}&language=${regionLang}&api_key=${tmdbKey}${mdblistParam}${rsrcParam}`
+    const titleLang = resolveTitleLang(lang, editorCtx.defaultTitleLang)
+    const titleLangParam = isTaiwanTitleLang(titleLang) ? `&title_lang=${titleLang}` : ""
+    const detailsUrl = `/api/tmdb/${itemId}/details?type=${itemType}&language=${regionLang}&api_key=${tmdbKey}${mdblistParam}${rsrcParam}${titleLangParam}`
     // Le immagini partono SUBITO in parallelo ai details (non dopo): la lingua
     // originale serve solo ad allargare la query quando è fuori da lang/en.
     // Niente retry qui: i dati si ricaricano al tick dopo, e un retry
     // triplicherebbe la coda peggiore (30s × 3) proprio sul path critico.
-    const titleLang = resolveTitleLang(lang, editorCtx.defaultTitleLang)
     const defaultImageLangs = posterImageLanguages(lang, titleLang)
     const imagesUrl = (langs: string) => `/api/tmdb/${itemId}/images?type=${itemType}&languages=${langs}&api_key=${tmdbKey}`
     const emptyLists: ImageLists = { posters: [], logos: [], backdrops: [] }
@@ -150,7 +151,7 @@ export function createItemDataLoader(editorCtx: PosterEditorCtx, {
       if (!isCurrent()) return null
       return emptyLists
     })
-    const detailsPromise: Promise<{ genres: { id: number; name: string }[]; voteAverage: number; voteCount: number; status: string | null; type: string | null; release_date: string | null; first_air_date: string | null; last_air_date: string | null; next_episode_to_air: { air_date: string; episode_number: number; season_number: number } | null; number_of_seasons: number | null; number_of_episodes: number | null; title: string | null; name: string | null; imdb_id: string | null; wikidata_id?: string | null; networks: { name: string; logo_path: string | null; origin_country?: string }[]; production_companies: { name: string; logo_path: string | null; origin_country?: string }[]; original_language: string; anime_ids?: SearchResult["anime_ids"]; avSpecs?: { quality?: string; formats?: readonly string[] } | null; aggregatedRatings?: AggregatedRatings | null } | null> = http<{ genres: { id: number; name: string }[]; voteAverage: number; voteCount: number; status: string | null; type: string | null; release_date: string | null; first_air_date: string | null; last_air_date: string | null; next_episode_to_air: { air_date: string; episode_number: number; season_number: number } | null; number_of_seasons: number | null; number_of_episodes: number | null; title: string | null; name: string | null; imdb_id: string | null; wikidata_id?: string | null; networks: { name: string; logo_path: string | null; origin_country?: string }[]; production_companies: { name: string; logo_path: string | null; origin_country?: string }[]; original_language: string; anime_ids?: SearchResult["anime_ids"]; aggregatedRatings?: AggregatedRatings | null }>(detailsUrl, { timeout: 30000, signal }).catch((e) => {
+    const detailsPromise: Promise<{ genres: { id: number; name: string }[]; voteAverage: number; voteCount: number; status: string | null; type: string | null; release_date: string | null; first_air_date: string | null; last_air_date: string | null; next_episode_to_air: { air_date: string; episode_number: number; season_number: number } | null; number_of_seasons: number | null; number_of_episodes: number | null; title: string | null; name: string | null; imdb_id: string | null; wikidata_id?: string | null; networks: { name: string; logo_path: string | null; origin_country?: string }[]; production_companies: { name: string; logo_path: string | null; origin_country?: string }[]; original_language: string; wordmarkTitle?: string; anime_ids?: SearchResult["anime_ids"]; avSpecs?: { quality?: string; formats?: readonly string[] } | null; aggregatedRatings?: AggregatedRatings | null } | null> = http<{ genres: { id: number; name: string }[]; voteAverage: number; voteCount: number; status: string | null; type: string | null; release_date: string | null; first_air_date: string | null; last_air_date: string | null; next_episode_to_air: { air_date: string; episode_number: number; season_number: number } | null; number_of_seasons: number | null; number_of_episodes: number | null; title: string | null; name: string | null; imdb_id: string | null; wikidata_id?: string | null; networks: { name: string; logo_path: string | null; origin_country?: string }[]; production_companies: { name: string; logo_path: string | null; origin_country?: string }[]; original_language: string; anime_ids?: SearchResult["anime_ids"]; aggregatedRatings?: AggregatedRatings | null }>(detailsUrl, { timeout: 30000, signal }).catch((e) => {
       // Abort is not a service error: no outage flag, no fallback published.
       if (!isCurrent()) return null
       console.error("[pictorium] Details fetch failed:", e)
@@ -178,7 +179,7 @@ export function createItemDataLoader(editorCtx: PosterEditorCtx, {
     data = preferArtworkRegion(data, resolveArtworkLocale(lang, editorCtx.defaultTitleLang))
     // Single base publish: artwork + details. Already-settled optional results
     // merge in; pending ones apply later via their functional updates above.
-    navigation.setSelected({ ...item, imdb_id: details.imdb_id, anime_ids: details.anime_ids })
+    navigation.setSelected({ ...item, imdb_id: details.imdb_id, anime_ids: details.anime_ids, wordmarkTitle: details.wordmarkTitle })
     navigation.setPosters(data.posters || [])
     navigation.setLogos(data.logos || [])
     setBackdrops(data.backdrops || [])

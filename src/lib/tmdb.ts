@@ -1,4 +1,6 @@
 import { z } from "zod"
+import { localizeTaiwanGenreList } from "./genre-normalize"
+import { isTaiwanTitleLang, taiwanTitleText } from "./title-language"
 import { createHash } from "node:crypto"
 import { createLogger } from "@/lib/logger"
 import { envWithFallback } from "@/lib/env-compat"
@@ -60,6 +62,7 @@ const tmdbImageSchema = z.object({
   height: z.number().optional(),
   width: z.number().optional(),
   iso_639_1: z.string().nullable().optional(),
+  iso_3166_1: z.string().nullable().optional(),
   vote_average: z.number().optional(),
   vote_count: z.number().optional(),
 }).passthrough()
@@ -988,6 +991,7 @@ export function toImageLanguages(languages: string): string {
       const c = token.toLowerCase()
       if (c === "es-419" || c === "es-mx") return "es"
       if (c === "pt-br") return "pt"
+      if (c === "zh-tw") return "zh"
       return token
     })
     .join(",")
@@ -1032,7 +1036,8 @@ export interface TMDBGenreListResponse {
  */
 export async function getGenreList(mediaType: "movie" | "tv", language = "it-IT", apiKey?: string): Promise<TMDBGenreListResponse> {
   const data = await tmdbFetch(`/genre/${mediaType}/list?language=${toProviderLanguage(language)}`, apiKey)
-  return parseTmdb<TMDBGenreListResponse>("genre/list", tmdbGenreListResponseSchema, data)
+  const result = parseTmdb<TMDBGenreListResponse>("genre/list", tmdbGenreListResponseSchema, data)
+  return { ...result, genres: localizeTaiwanGenreList(result.genres, language) }
 }
 
 export async function getPopularMovies(page = 1, language = "it-IT", apiKey?: string): Promise<TMDBSearchResponse> {
@@ -1224,6 +1229,9 @@ export interface TMDBDetails {
   id: number
   title?: string
   name?: string
+  original_title?: string
+  original_name?: string
+  translations?: unknown
   overview?: string
   tagline?: string | null
   backdrop_path?: string | null
@@ -1271,7 +1279,12 @@ export interface TMDBDetails {
  * fallisce) resta l'originale. I titoli originali latini non si toccano.
  */
 async function withEnglishTitle(details: TMDBDetails, mediaType: "movie" | "tv", id: number, language: string, apiKey?: string, signal?: AbortSignal, timeoutMs = 30000): Promise<TMDBDetails> {
+  if (Array.isArray(details.genres)) details = { ...details, genres: localizeTaiwanGenreList(details.genres, language) }
   const key = mediaType === "movie" ? "title" : "name"
+  if (isTaiwanTitleLang(language)) {
+    const taiwan = taiwanTitleText(details)
+    return taiwan ? { ...details, [key]: taiwan } : details
+  }
   const title = details[key]
   if (!title || !/\p{L}/u.test(title) || /\p{Script=Latin}/u.test(title)) return details
   const locale = new Intl.Locale(toProviderLanguage(language)).maximize()
@@ -1282,8 +1295,9 @@ async function withEnglishTitle(details: TMDBDetails, mediaType: "movie" | "tv",
   return english ? { ...details, [key]: english } : details
 }
 
-export async function getDetails(mediaType: "movie" | "tv", id: number, language = "it-IT", apiKey?: string, signal?: AbortSignal, timeoutMs = 30000): Promise<TMDBDetails> {
-  const data = await tmdbFetch(`/${mediaType}/${id}?language=${toProviderLanguage(language)}`, apiKey, signal, timeoutMs)
+export async function getDetails(mediaType: "movie" | "tv", id: number, language = "it-IT", apiKey?: string, signal?: AbortSignal, timeoutMs = 30000, translations = false): Promise<TMDBDetails> {
+  const append = translations || isTaiwanTitleLang(language) ? "&append_to_response=translations" : ""
+  const data = await tmdbFetch(`/${mediaType}/${id}?language=${toProviderLanguage(language)}${append}`, apiKey, signal, timeoutMs)
   return withEnglishTitle(parseTmdb<TMDBDetails>("details", tmdbDetailsSchema, data), mediaType, id, language, apiKey, signal, timeoutMs)
 }
 
@@ -1294,8 +1308,9 @@ export async function getDetails(mediaType: "movie" | "tv", id: number, language
  * getFullDetails (credits+videos gonfierebbero payload e validazione per
  * dati che il catalogo scarta).
  */
-export async function getDetailsWithExternalIds(mediaType: "movie" | "tv", id: number, language = "it-IT", apiKey?: string, signal?: AbortSignal, timeoutMs = 30000): Promise<TMDBDetails> {
-  const data = await tmdbFetch(`/${mediaType}/${id}?language=${toProviderLanguage(language)}&append_to_response=external_ids`, apiKey, signal, timeoutMs)
+export async function getDetailsWithExternalIds(mediaType: "movie" | "tv", id: number, language = "it-IT", apiKey?: string, signal?: AbortSignal, timeoutMs = 30000, translations = false): Promise<TMDBDetails> {
+  const append = translations || isTaiwanTitleLang(language) ? ",translations" : ""
+  const data = await tmdbFetch(`/${mediaType}/${id}?language=${toProviderLanguage(language)}&append_to_response=external_ids${append}`, apiKey, signal, timeoutMs)
   return withEnglishTitle(parseTmdb<TMDBDetails>("details_with_external_ids", tmdbDetailsSchema, data), mediaType, id, language, apiKey, signal, timeoutMs)
 }
 
@@ -1315,7 +1330,8 @@ export async function getWatchProvidersRaw(mediaType: "movie" | "tv", id: number
 }
 
 export async function getFullDetails(mediaType: "movie" | "tv", id: number, language = "it-IT", apiKey?: string, signal?: AbortSignal): Promise<TMDBDetails> {
-  const data = await tmdbFetch(`/${mediaType}/${id}?language=${toProviderLanguage(language)}&append_to_response=credits,videos,external_ids`, apiKey, signal)
+  const append = isTaiwanTitleLang(language) ? ",translations" : ""
+  const data = await tmdbFetch(`/${mediaType}/${id}?language=${toProviderLanguage(language)}&append_to_response=credits,videos,external_ids${append}`, apiKey, signal)
   return withEnglishTitle(parseTmdb<TMDBDetails>("full_details", tmdbDetailsSchema, data), mediaType, id, language, apiKey, signal)
 }
 

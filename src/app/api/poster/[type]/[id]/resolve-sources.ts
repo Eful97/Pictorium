@@ -18,7 +18,7 @@ import { fetchValidatedCustomImage } from "@/lib/custom-poster-base"
 import { isCustomPosterUrl } from "@/lib/utils"
 import { selectBestLogo, logoBestLogoFallbackReason } from "@/lib/logo-selection"
 import { resolveAutoWordmark, resolveTextLogo } from "@/lib/text-logo"
-import { artworkBaseLang, posterImageLanguages, preferArtworkRegion, selectLandscapeBackdrop } from "@/lib/title-language"
+import { artworkBaseLang, isTaiwanTitleLang, taiwanTitleText, posterImageLanguages, preferArtworkRegion, selectLandscapeBackdrop } from "@/lib/title-language"
 import { combineAbortSignals } from "@/lib/abort-signal"
 import { cachedImageBytes } from "@/lib/image-bytes-cache"
 import { timedFetch, readResponseBodyCapped } from "@/lib/outbound-stats"
@@ -406,7 +406,7 @@ export async function resolveAutoSources(
       // D4: details + external_ids in un colpo solo (niente RTT separato per
       // gli external_ids). Stesso schema/chiavi del path cataloghi.
       const [det, imgs] = await Promise.all([
-        getDetailsWithExternalIds(mediaType, tmdbId, preferredLanguage, apiKey, renderAbort.signal, POSTER_TMDB_TIMEOUT_MS),
+        getDetailsWithExternalIds(mediaType, tmdbId, preferredLanguage, apiKey, renderAbort.signal, POSTER_TMDB_TIMEOUT_MS, ...(isTaiwanTitleLang(titleLang) ? [true] as const : [])),
         getImages(mediaType, tmdbId, baseLangs, apiKey, renderAbort.signal, POSTER_TMDB_TIMEOUT_MS),
       ])
       details = det
@@ -427,7 +427,7 @@ export async function resolveAutoSources(
       // language ranks below the original one, so it does not count here.
       const posterLangKey = normalizeRotationLanguage(preferredLanguage)
       const hasArtwork = (list: TMDBImage[]) => list.some((image) =>
-        titleLang === preferredLanguage || image.iso_639_1 === titleLang || image.iso_639_1 !== posterLangKey)
+        titleLang === preferredLanguage || image.iso_639_1 === artworkBaseLang(titleLang) || image.iso_639_1 !== posterLangKey)
       const needsOrigLang = origLang && origLang !== preferredLanguage && origLang !== titleLang && origLang !== "en"
         && (!hasArtwork(imgs.posters) || !hasArtwork(imgs.logos) || cleanDisabled || rotationNeedsOriginal || needsOriginalBackdrop(imgs.backdrops ?? []))
       let includesOriginalLang = false
@@ -440,7 +440,7 @@ export async function resolveAutoSources(
     }
     // After the session cache, which stays raw and shared between countries.
     images = preferArtworkRegion(images, artworkLocale)
-    titleMeta.autoTitle = details.title || details.name || null
+    titleMeta.autoTitle = (isTaiwanTitleLang(titleLang) ? taiwanTitleText(details) : null) || details.title || details.name || null
     const landscapeBackdrop = isLandscape
       ? selectLandscapeBackdrop(images.backdrops ?? [], titleLang, details.original_language, preferPrintedBackdrop)
       : undefined

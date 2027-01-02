@@ -35,7 +35,9 @@ export const CHANGELOG: ChangelogRelease[] = [
     title: "Release 2.1.2",
     items: [
       { type: "feature", text: "Posters and title logos in Portuguese, Spanish, French and Chinese come from your country first" },
-      { type: "feature", text: "Chinese (Taiwan) can be chosen as the title language on posters" },
+      { type: "feature", text: "The app is available in Traditional Chinese (Taiwan), with Taiwan as a chart country" },
+      { type: "feature", text: "With Taiwan titles, the Taiwan name is written on the poster when there is no Traditional Chinese logo" },
+      { type: "fix", text: "Chinese, Japanese and Korean text on posters no longer shows up as blocks" },
       { type: "fix", text: "Brazilian Portuguese and Latin American Spanish find posters with the printed title" },
       { type: "feature", text: "Move ranking and extra badges to the bottom and they attach to the bottom edge, with the notch, default plate, split and Netflix ribbon styles" },
       { type: "feature", text: "Move a notch genre badge to the top and it hangs from the top edge" },

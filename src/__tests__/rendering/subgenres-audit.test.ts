@@ -201,7 +201,11 @@ describe("localisation — labels resolve by locale", () => {
   })
 
   it("falls back to Italian for unsupported locale", () => {
-    expect(getSubGenreLabel(["zombie"], "zh")).toBe("Film di Zombie")
+    expect(getSubGenreLabel(["zombie"], "is")).toBe("Film di Zombie")
+  })
+
+  it("resolves Taiwanese Traditional Chinese labels", () => {
+    expect(getSubGenreLabel(["zombie"], "zh-TW")).toBe("殭屍")
   })
 
   it("resolves English labels", () => {
