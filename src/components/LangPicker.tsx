@@ -193,14 +193,19 @@ export function LangPicker({ onPickLang, onPickRegion, onDone, skipPin, checklis
     return t("ui.welcomeSubtitle")
   }
 
+  // The preset step needs the height: smaller logo there.
+  const logoWidth = step === "preset" ? "w-40 sm:w-52" : "w-[min(92vw,430px)]"
+
   return (
-    <div role="dialog" aria-modal="true" aria-labelledby="setup-wizard-title" className="fixed inset-0 z-[100] bg-background/95 backdrop-blur-md flex items-center justify-center animate-fade-in">
-      <div className="w-full max-w-lg mx-4">
-        <div className="text-center mb-8">
+    // The overlay scrolls: on short screens a centred, fixed box would cut both ends.
+    <div role="dialog" aria-modal="true" aria-labelledby="setup-wizard-title" className="fixed inset-0 z-[100] bg-background/95 backdrop-blur-md overflow-y-auto overscroll-contain animate-fade-in">
+      <div className="min-h-full flex items-center justify-center px-4 py-6">
+      <div className={`w-full ${step === "preset" ? "max-w-2xl" : "max-w-lg"}`}>
+        <div className={`text-center ${step === "preset" ? "mb-4" : "mb-8"}`}>
           {/* eslint-disable-next-line @next/next/no-img-element -- local SVG asset */}
-          <img src="/pictorium.svg" alt="Pictorium" loading="eager" decoding="async" className="header-logo-dark h-auto w-[min(92vw,430px)] mx-auto mb-4 hover:brightness-110 transition duration-150" />
+          <img src="/pictorium.svg" alt="Pictorium" loading="eager" decoding="async" className={`header-logo-dark h-auto ${logoWidth} mx-auto mb-4 hover:brightness-110 transition duration-150`} />
           {/* eslint-disable-next-line @next/next/no-img-element -- local SVG asset */}
-          <img src="/pictorium-light.svg" alt="Pictorium" loading="eager" decoding="async" className="header-logo-light h-auto w-[min(92vw,430px)] mx-auto mb-4 hover:brightness-110 transition duration-150" />
+          <img src="/pictorium-light.svg" alt="Pictorium" loading="eager" decoding="async" className={`header-logo-light h-auto ${logoWidth} mx-auto mb-4 hover:brightness-110 transition duration-150`} />
           <h2 id="setup-wizard-title" className="text-2xl font-bold text-zinc-100">{getTitle()}</h2>
           <p className="text-sm text-muted mt-1.5">{getSubtitle()}</p>
 
@@ -210,6 +215,9 @@ export function LangPicker({ onPickLang, onPickRegion, onDone, skipPin, checklis
             <span className={`h-1.5 rounded-full transition-[width,background-color] duration-300 ${step === "region" ? "w-6 bg-accent-orange" : "w-1.5 bg-zinc-600"}`} />
             {!shouldSkipPin && (
               <span className={`h-1.5 rounded-full transition-[width,background-color] duration-300 ${step === "pin" ? "w-6 bg-accent-orange" : "w-1.5 bg-zinc-600"}`} />
+            )}
+            {onPresetCreated && (
+              <span className={`h-1.5 rounded-full transition-[width,background-color] duration-300 ${step === "preset" ? "w-6 bg-accent-orange" : "w-1.5 bg-zinc-600"}`} />
             )}
             {checklist && (
               <span className={`h-1.5 rounded-full transition-[width,background-color] duration-300 ${step === "start" ? "w-6 bg-accent-orange" : "w-1.5 bg-zinc-600"}`} />
@@ -304,7 +312,7 @@ export function LangPicker({ onPickLang, onPickRegion, onDone, skipPin, checklis
         )}
 
         {step === "preset" && onPresetCreated && (
-          <div key="preset" className="surface-card p-5 sm:p-6 rounded-3xl animate-step-enter max-w-2xl mx-auto">
+          <div key="preset" className="surface-card p-4 sm:p-6 rounded-3xl animate-step-enter">
             <PresetWizardBody
               mode="setup"
               onFinished={(created) => {
@@ -332,6 +340,7 @@ export function LangPicker({ onPickLang, onPickRegion, onDone, skipPin, checklis
             {t("ui.back")}
           </button>
         )}
+      </div>
       </div>
     </div>
   )

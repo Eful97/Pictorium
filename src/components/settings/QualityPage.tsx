@@ -131,7 +131,7 @@ export function QualityPage({ shape, demoMedia, previewFamily, onPreviewFamilyCh
         <div className="mt-7" {...previewAttrs("quality", onPreviewFamilyChange)}>
           <PlacementGroup
             anchorLabel={t("ui.qualityAnchor")}
-            anchor={badgesOn !== false && standardAnchorsReachable(layout, freshScope, layoutOthers) ? anchor : undefined}
+            anchor={standardAnchorsReachable(layout, freshScope, layoutOthers) ? anchor : undefined}
             onAnchor={setAnchor}
             sized
             scale={scale}

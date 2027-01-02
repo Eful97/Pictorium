@@ -180,7 +180,7 @@ paths (or TMDB `file_path`s) are accepted.
 | `badges` | `1`/`0` | `1` | Genre/rating badge on/off. |
 | `ranking` | `1`/`0` | `1` | Ranking/award badges on/off. |
 | `bg`/`by`/`br`/`bq` | `1`/`0` | `1` | Genre / year / rating / stream-quality components of the genre badge, toggled independently. |
-| `bs` | `shadow` `pill` `bar` `colored` `bordo` `vetro` | `shadow` | Genre badge style. |
+| `bs` | `shadow` `pill` `bar` `bar-colored` `colored` `bordo` `vetro` | `shadow` | Genre badge style. |
 | `rs` | `default` `bar` `colored` `pill` `netflix` | `default` | Ranking badge style (`default` auto-selects the Netflix ribbon when a rank exists). |
 | `gradHeight` | `5`–`100` | `30` | Bottom gradient height, percent. |
 | `blur`/`bf`/`bd` | numbers | `5`/`60`/`40` | Background blur intensity / fade / darkness. |
@@ -191,7 +191,7 @@ paths (or TMDB `file_path`s) are accepted.
 | `tl` | `1`/`0` | auto | Top-light text mode. Omit to let the server compute it from the artwork luminance. |
 | `pre` | `1` | off | Pre-digital effect (dark veil + "Coming Soon" ribbon), for films and for series that have not premiered yet, default OFF. Movies already in theaters get only a centered "In theaters" badge (no veil, no blur). |
 | `lang` | e.g. `it`, `en` | saved language, else the chart country's | Artwork/metadata/label language. The language of a saved title's artwork never changes it. |
-| `tlang` | e.g. `en`, or `auto` | saved **Title language on posters**, else `auto` | Language of the title artwork only: title logos and posters with a printed title. `auto` follows `lang`. Labels and metadata keep `lang`. |
+| `tlang` | e.g. `en`, `pt-br`, `zh-tw`, or `auto` | saved **Title language on posters**, else `auto` | Language of the title artwork only: title logos and posters with a printed title. `auto` follows `lang`. Labels and metadata keep `lang`. For Portuguese, Spanish, French and Chinese, artwork from the country of this choice comes first; other countries are used only when it is missing. With `zh-tw` only Taiwan or Hong Kong logos are used; without one the Taiwan title is written as text. |
 | `region` | e.g. `IT`, `US` | server default | JustWatch charts region (rankings, quality, pre-release detection). |
 | `title` | text (≤ 200) | — | **Send it.** Title used for the JustWatch match (quality + pre-release detection). Without it the match falls back to generic values and degrades. |
 | `rd`/`fad` | `YYYY-MM-DD` | — | Full release / first-air date. Prefer over `year` (year-only becomes Jan 1st and can miss the theatrical window used by pre-release detection). |

@@ -16,7 +16,7 @@ export type RankingAppearance = "nastro" | "numero" | "badge"
 export type RankingPresentation = RankingAppearance | "fresh" | "card"
 
 /** Badge variants for the Badge appearance (`standard` = centered default plate). */
-export const RANK_BADGE_VARIANTS = ["pill", "colored", "bordo", "vetro", "corner", "standard", "split", "tinta", "sfumato", "editoriale", "credits", "costola", "gigante", "misura", "notch-crema", "notch-vetro", "notch-inchiostro", "notch-sfumato"] as const
+export const RANK_BADGE_VARIANTS = ["pill", "colored", "plate-vetro", "bordo", "vetro", "corner", "standard", "split", "tinta", "sfumato", "editoriale", "credits", "costola", "gigante", "misura", "notch-crema", "notch-vetro", "notch-inchiostro", "notch-sfumato"] as const
 export type RankBadgeVariant = (typeof RANK_BADGE_VARIANTS)[number]
 
 /**
@@ -45,7 +45,7 @@ export function resolveRankingAppearance(args: {
  * selected pill. Pure read — never writes.
  */
 export function resolveRankVariant(rs: string | null | undefined): RankBadgeVariant {
-  if (rs === "pill" || rs === "colored" || rs === "bordo" || rs === "vetro" || rs === "corner" || rs === "split" || rs === "tinta" || rs === "sfumato" || rs === "editoriale" || rs === "credits" || rs === "costola" || rs === "gigante" || rs === "misura") return rs
+  if (rs === "pill" || rs === "colored" || rs === "plate-vetro" || rs === "bordo" || rs === "vetro" || rs === "corner" || rs === "split" || rs === "tinta" || rs === "sfumato" || rs === "editoriale" || rs === "credits" || rs === "costola" || rs === "gigante" || rs === "misura") return rs
   if (notchMaterialOf(rs)) return rs as RankBadgeVariant
   return "standard"
 }
@@ -118,7 +118,7 @@ export function legacyExtraStyleForRank(rs: string | null | undefined): ExtraBad
   const notch = notchMaterialOf(rs)
   if (notch) return notchStyle(notch)
   if (rs === "corner" || rs === "number") return "corner"
-  if (rs === "pill" || rs === "colored" || rs === "bordo" || rs === "vetro" || rs === "tinta" || rs === "sfumato" || rs === "editoriale" || rs === "credits" || rs === "costola" || rs === "gigante" || rs === "misura") return rs
+  if (rs === "pill" || rs === "colored" || rs === "plate-vetro" || rs === "bordo" || rs === "vetro" || rs === "tinta" || rs === "sfumato" || rs === "editoriale" || rs === "credits" || rs === "costola" || rs === "gigante" || rs === "misura") return rs
   return "default"
 }
 
@@ -147,6 +147,7 @@ const VARIANT_LABELS: Record<RankBadgeVariant, string> = {
   colored: "ui.colored",
   bordo: "ui.bordo",
   vetro: "ui.vetro",
+  "plate-vetro": "ui.vetro",
   corner: "ui.corner",
   standard: "ui.qbsStandard",
   split: "ui.split",
@@ -176,6 +177,7 @@ const BADGE_VARIANT_SWATCH: Record<RankBadgeVariant, { style: RankingBadgeStyle;
   pill: { style: "pill", ribbon: true },
   bordo: { style: "bordo", ribbon: true },
   vetro: { style: "vetro", ribbon: true },
+  "plate-vetro": { style: "plate-vetro", ribbon: true },
   corner: { style: "corner", ribbon: true },
   standard: { style: "default", ribbon: false },
   split: { style: "split", ribbon: true },

@@ -38,6 +38,8 @@ export interface PlaceGenreBadgeInputs {
   combinedGenreOY: number
   displaced: Set<"genre" | "quality" | "network" | "separate" | "rating">
   genreAtTop: boolean
+  /** Notch ancorato in alto: la placca pende dal bordo superiore. */
+  genreNotchTop: boolean
   /** Box cornice `gfr` in px canvas (null senza cornice): corpo centrato, mai spostato/nascosto. */
   genreFrameBox: { left: number; top: number; w: number; h: number } | null
   genreBadgeLight: boolean
@@ -69,7 +71,7 @@ export async function placeGenreBadge(ed: PlaceGenreBadgeEditor, p: PlaceGenreBa
     voteAverage,
     voteCount,
   } = ed
-  const { CH, CW, badgeFont, badgePw, bottomAnchorEff, bottomManual, combinedGenreOX, combinedGenreOY, displaced, genreAtTop, genreBadgeLight, genreBadgeResult, genreLabel, genreLabel2, genreStdAccent, genreTypeIcon, glassLayers, input, isCard, isFresh, isLandscapeLeft, logoResult, pushFam, safeGenreBadgeResult, shape, year } = p
+  const { CH, CW, badgeFont, badgePw, bottomAnchorEff, bottomManual, combinedGenreOX, combinedGenreOY, displaced, genreAtTop, genreBadgeLight, genreBadgeResult, genreNotchTop, genreLabel, genreLabel2, genreStdAccent, genreTypeIcon, glassLayers, input, isCard, isFresh, isLandscapeLeft, logoResult, pushFam, safeGenreBadgeResult, shape, year } = p
   let { genreBadgeRect } = p
   if (safeGenreBadgeResult && !isFresh && !isCard) {
     const landscapeShiftX = shape === "landscape" ? -55 : 0
@@ -109,7 +111,7 @@ export async function placeGenreBadge(ed: PlaceGenreBadgeEditor, p: PlaceGenreBa
         : anchorRight
         ? landscapeRightAnchorLeft(notchBody.w, CW, combinedGenreOX)
         : Math.round((CW - notchBody.w) / 2) + combinedGenreOX
-      const notchTop = CH - notchBody.h
+      const notchTop = genreNotchTop ? 0 : CH - notchBody.h
       genreBadgeRect = { top: notchTop, left: notchLeft, w: notchBody.w, h: notchBody.h }
       const notchCanvas = badgeCanvasForBody(notchLeft, notchTop, safeGenreBadgeResult)
       const notchLayer = { input: safeGenreBadgeResult.png, top: notchCanvas.top, left: notchCanvas.left }
@@ -134,7 +136,7 @@ export async function placeGenreBadge(ed: PlaceGenreBadgeEditor, p: PlaceGenreBa
       // bordo come la barra, che ha una placca da appoggiare al bordo).
       const barBodyTop = badgeStyle === "corners"
         ? CH - genreBody.h - Math.max(0, Math.round(targetCenter - genreBody.h / 2)) + combinedGenreOY
-        : CH - genreBody.h
+        : genreAtTop ? 0 : CH - genreBody.h
       genreBadgeRect = { top: barBodyTop, left: barBodyLeft, w: genreBody.w, h: genreBody.h }
       const barCanvas = badgeCanvasForBody(barBodyLeft, barBodyTop, safeGenreBadgeResult)
       pushFam("genre", { input: safeGenreBadgeResult.png, top: barCanvas.top, left: barCanvas.left })

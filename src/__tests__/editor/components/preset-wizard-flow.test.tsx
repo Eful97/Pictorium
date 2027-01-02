@@ -12,7 +12,7 @@ vi.mock("@/lib/contexts/TranslationContext", async (importOriginal) => ({
 }))
 
 import { renderWithCtx } from "@/__tests__/test-utils"
-import { PresetWizardModal } from "@/components/PresetWizard"
+import { PresetWizardBody, PresetWizardModal } from "@/components/PresetWizard"
 import { usePosterEditor } from "@/lib/contexts/PosterEditorContext"
 import { consumePresetApply } from "@/lib/community-preset-apply"
 import { ApiError } from "@/lib/http"
@@ -158,5 +158,20 @@ describe("preset builder flow", () => {
   it("names the skipped atmosphere instead of a dash", () => {
     setup(); toSummary()
     expect(screen.getByText("ui.presetWizardKeepCurrent")).toBeTruthy()
+  })
+})
+
+describe("PresetWizardBody in first-run setup", () => {
+  it("asks before 'Skip all' drops the answers", () => {
+    const onFinished = vi.fn()
+    renderWithCtx(<><Shape /><PresetWizardBody mode="setup" onFinished={onFinished} /></>, { tmdbKey: "k" })
+    const skipAll = () => fireEvent.click(screen.getByRole("button", { name: "ui.presetWizardSkipAll" }))
+    choose(true)
+    skipAll()
+    expect(onFinished).not.toHaveBeenCalled()
+    fireEvent.click(screen.getByRole("button", { name: "ui.settingsContinueEditing" }))
+    skipAll()
+    fireEvent.click(screen.getByRole("button", { name: "ui.settingsExitWithoutSaving" }))
+    expect(onFinished).toHaveBeenCalledWith(false)
   })
 })

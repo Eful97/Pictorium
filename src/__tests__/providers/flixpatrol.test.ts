@@ -143,4 +143,58 @@ describe("flixpatrol country support (D7)", () => {
       fs.rmSync(isoDir, { recursive: true, force: true })
     }
   })
+
+  it("prefers a fresh Taiwan FlixPatrol feed and never substitutes worldwide ranks when it is stale", async () => {
+    const isoDir = fs.mkdtempSync(path.join(os.tmpdir(), "pictorium-flixpatrol-taiwan-"))
+    try {
+      vi.resetModules()
+      process.env.POSTERIUM_DATA_DIR = isoDir
+      const freshFetcher = vi.fn(async (url: unknown) => {
+        expect(String(url)).toContain("/catalogs/taiwan.json")
+        return Response.json(makeCatalog("TW"))
+      })
+      vi.stubGlobal("fetch", freshFetcher)
+      let { getTop10 } = await import("@/lib/flixpatrol")
+      const fresh = await getTop10("netflix", "taiwan", undefined, { enrich: false })
+      expect(fresh.country).toBe("taiwan")
+      expect(fresh.movies[0].title).toBe("TW Movie")
+      expect(fresh.tv[0].title).toBe("TW Show")
+      expect(freshFetcher).toHaveBeenCalledTimes(1)
+      // Fresh isolated directory again to avoid relying on pending disk saves.
+      vi.resetModules()
+      const staleDir = fs.mkdtempSync(path.join(os.tmpdir(), "pictorium-flixpatrol-taiwan-stale-"))
+      process.env.POSTERIUM_DATA_DIR = staleDir
+      try {
+        const staleFetcher = vi.fn(async (url: unknown, init?: RequestInit) => {
+          if (String(url).includes("/catalogs/taiwan.json")) {
+            const catalog = makeCatalog("Old TW") as { date: string; charts: { date: string }[] }
+            catalog.date = "January 1, 2020"
+            for (const chart of catalog.charts) chart.date = catalog.date
+            return Response.json(catalog)
+          }
+          expect(String(url)).toContain("justwatch.com/graphql")
+          const body = JSON.parse(String(init?.body))
+          expect(body.variables).toMatchObject({
+            country: "TW", countryStreamingCharts: "TW", language: "en-US",
+            filter: { packages: ["nfx"] },
+          })
+          return Response.json({ data: { streamingCharts: { edges: Array.from({ length: 10 }, (_, i) => ({
+            streamingChartInfo: { rank: i + 1 },
+            node: { content: { title: `JW Taiwan ${i + 1}`, externalIds: { tmdbId: 100 + i, imdbId: `tt0000${i}` } } },
+          })) } } })
+        })
+        vi.stubGlobal("fetch", staleFetcher)
+        ;({ getTop10 } = await import("@/lib/flixpatrol"))
+        const fallback = await getTop10("netflix", "taiwan", undefined, { enrich: false })
+        expect(fallback.country).toBe("taiwan")
+        expect(fallback.movies[0].title).toBe("JW Taiwan 1")
+        expect(fallback.tv[0].title).toBe("JW Taiwan 1")
+        expect(staleFetcher).toHaveBeenCalledTimes(3)
+      } finally {
+        fs.rmSync(staleDir, { recursive: true, force: true })
+      }
+    } finally {
+      fs.rmSync(isoDir, { recursive: true, force: true })
+    }
+  })
 })

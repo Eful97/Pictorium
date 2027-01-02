@@ -196,6 +196,20 @@ describe("platform FP-first (flixpatrol adapter)", () => {
     expect(fp.isFreshFlixChartDate(undefined, D_STALE, now)).toBe(false)
   })
 
+  it("loads Italy from fp-charts and keeps the existing source for other countries", async () => {
+    fpDoc = fpDocFor([
+      fpChart("Netflix", "movies", D_FRESH, [301]),
+      fpChart("Netflix", "tv shows", D_FRESH, [401]),
+    ])
+    for (const country of ["italy", "france"]) {
+      await fp.getTop10("netflix", country, "k", { enrich: false })
+    }
+    expect(vi.mocked(globalThis.fetch).mock.calls.map(([url]) => String(url))).toEqual([
+      "https://raw.githubusercontent.com/Eful97/fp-charts/main/catalogs/italy.json",
+      "https://raw.githubusercontent.com/0xConstant1/fp-crawler/main/catalogs/france.json",
+    ])
+  })
+
   it("FP fresh on both charts: zero JW traffic, FP rows served", async () => {
     fpDoc = fpDocFor([
       fpChart("Netflix", "movies", D_FRESH, [301, 302]),
@@ -248,6 +262,13 @@ describe("platform FP-first (flixpatrol adapter)", () => {
     const data = await fp.getTop10("netflix", "italy", "k", { enrich: false })
     expect(data.movies.map((m) => m.tmdbId)).toEqual([701, 702])
     expect(data.tv.map((m) => m.tmdbId)).toEqual([801, 802])
+  })
+
+  it("stale chart with nothing from JW: last published FP rows, not an empty list", async () => {
+    // Crunchyroll-like case: JW is never asked for a platform without packages.
+    fpDoc = fpDocFor([fpChart("hayu", "tv shows", D_STALE, [401, 402])])
+    const data = await fp.getTop10("hayu", "italy", "k", { enrich: false })
+    expect(data.tv.map((m) => m.tmdbId)).toEqual([401, 402])
   })
 
   it("invalid chart dates fall back to JW like stale ones", async () => {

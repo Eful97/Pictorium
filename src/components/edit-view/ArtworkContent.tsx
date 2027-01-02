@@ -8,7 +8,7 @@ import { BackdropOptions } from "@/components/BackdropOptions"
 import { PortraitBaseBackdropPicker } from "@/components/PortraitBaseBackdropPicker"
 import { CustomPosterUrl } from "@/components/CustomPosterUrl"
 import type { useArtworkTiles } from "./useArtworkTiles"
-import { resolveTitleLang } from "@/lib/title-language"
+import { artworkBaseLang, resolveTitleLang } from "@/lib/title-language"
 
 /** Poster or background grid of the open title, with the import box. */
 export function ArtworkContent({ artwork, activePosterTab, setActivePosterTab }: {
@@ -40,7 +40,7 @@ export function ArtworkContent({ artwork, activePosterTab, setActivePosterTab }:
         ) : (
             <>
               <PosterOptions posters={posters} posterActivePath={posterActivePath}
-                lang={resolveTitleLang(lang, ed.defaultTitleLang)} selectPoster={handleSelectPoster} activeGroup={activePosterTab} onActiveGroupChange={setActivePosterTab}
+                lang={artworkBaseLang(resolveTitleLang(lang, ed.defaultTitleLang))} selectPoster={handleSelectPoster} activeGroup={activePosterTab} onActiveGroupChange={setActivePosterTab}
                 showTabs
                 customPosters={customTiles}
                 savedCustomPoster={savedCustomTile}

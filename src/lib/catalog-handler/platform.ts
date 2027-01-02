@@ -180,9 +180,11 @@ export async function platformCatalog(ctx: BranchContext): Promise<Response | Br
         ? await (async () => {
           const fp = await resolveFlixPlatformSides(slug, region.flixSlug).catch(() => null)
           const side = stType === "movie" ? fp?.movie : fp?.tv
-          if (!fp || !side || side.kind !== "hit") return null
+          // A stale chart still beats an empty list (no JW alternative here).
+          const entries = side?.kind === "hit" ? side.entries : side?.staleEntries
+          if (!fp || !entries) return null
           const seen = new Set<number>()
-          const pick = (list: typeof side.entries) => {
+          const pick = (list: typeof entries) => {
             const out: Array<{ tmdbId: number | null; title: string; rank: number; releaseDate: string | null }> = []
             for (const e of list) {
               const id = e.tmdb?.id ?? null
@@ -194,8 +196,8 @@ export async function platformCatalog(ctx: BranchContext): Promise<Response | Br
             return out
           }
           return {
-            movies: stType === "movie" ? pick(side.entries) : [],
-            tv: stType === "series" ? pick(side.entries) : [],
+            movies: stType === "movie" ? pick(entries) : [],
+            tv: stType === "series" ? pick(entries) : [],
           }
         })().catch(() => null)
         : await getTop10(slug, region.flixSlug, apiKey, { enrich: false, minFetchedAtMs: chartFloor }).catch(() => null)

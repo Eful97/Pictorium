@@ -181,12 +181,18 @@ describe("posizioni estese: rank (tanc)", () => {
     near(cy(rk), STD_H / 2)
   })
 
-  it("nastro Netflix ignora tanc: bitmap identico ad auto", async () => {
-    const [auto, fixed] = await Promise.all([
-      render({ rank: true, rankStyle: "netflix", ribbonSide: "left" }),
-      render({ rank: true, rankStyle: "netflix", ribbonSide: "left", tanc: "bc" }),
+  it("nastro Netflix ignora tanc in alto e al centro: bitmap identico ad auto", async () => {
+    const base = { rank: true, rankStyle: "netflix", ribbonSide: "left" } as const
+    const [auto, ...fixed] = await Promise.all([
+      render(base), render({ ...base, tanc: "tr" }), render({ ...base, tanc: "mc" }),
     ])
-    expect(Buffer.compare(auto.buf, fixed.buf)).toBe(0)
+    for (const r of fixed) expect(Buffer.compare(auto.buf, r.buf)).toBe(0)
+  })
+
+  it("nastro Netflix con tanc in basso pende dal bordo inferiore", async () => {
+    const base = { rank: true, rankStyle: "netflix", ribbonSide: "left" } as const
+    const [auto, bottomRow] = await Promise.all([render(base), render({ ...base, tanc: "bc" })])
+    expect(Buffer.compare(auto.buf, bottomRow.buf)).not.toBe(0)
   })
 
   it("corner con tanc=bc si sposta in basso (il rank non cede)", async () => {

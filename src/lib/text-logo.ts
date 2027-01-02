@@ -68,7 +68,7 @@ export function sanitizeLogoText(raw: string | null | undefined): string | null 
   if (typeof raw !== "string") return null
   const cleaned = raw.replace(CONTROL_CHARS_RE, " ").replace(WHITESPACE_RE, " ").trim()
   if (!cleaned) return null
-  const capped = cleaned.slice(0, TEXT_LOGO_MAX_LENGTH).trim()
+  const capped = [...cleaned].slice(0, TEXT_LOGO_MAX_LENGTH).join("").trim()
   return capped || null
 }
 

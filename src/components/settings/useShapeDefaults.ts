@@ -59,6 +59,11 @@ export type { BadgeGeometryFamily, BadgeFamilyMove, BadgeItemMove } from "@/lib/
  * Data sources, endpoints, region, date format and API settings stay global
  * and are intentionally absent here (callers keep the root setters).
  */
+const AUTO_WHEN_NULL: ReadonlySet<string> = new Set([
+  "logoScale", "logoOffsetX", "logoOffsetY",
+  "extraBadgeScale", "extraBadgeOffsetX", "extraBadgeOffsetY", "badgeItemTransforms",
+])
+
 export function useShapeBadgeDefaults(shape: BadgeShapeTarget | undefined) {
   const ed = usePosterEditor()
   const isLandscape = shape === "landscape"
@@ -83,7 +88,10 @@ export function useShapeBadgeDefaults(shape: BadgeShapeTarget | undefined) {
         return [owned, setOwned] as const
       }
     }
-    const value = (land[landKey] ?? flatValue) as T
+    // An explicit null here means "automatic" for the horizontal poster (what
+    // the server draws), not "same as the vertical one".
+    const own = land[landKey]
+    const value = (own === undefined || (own === null && !AUTO_WHEN_NULL.has(landKey)) ? flatValue : own) as T
     const set = (v: T) => {
       ed.setLandscape({ [landKey]: v } as Partial<LandscapeServerDefaults>)
     }

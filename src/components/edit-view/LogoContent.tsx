@@ -5,7 +5,7 @@ import { useT } from "@/lib/contexts/TranslationContext"
 import { usePosterEditor } from "@/lib/contexts/PosterEditorContext"
 import { LogoOptions } from "@/components/LogoOptions"
 import { CustomLogoUrl } from "@/components/CustomLogoUrl"
-import { resolveTitleLang } from "@/lib/title-language"
+import { artworkBaseLang, resolveTitleLang } from "@/lib/title-language"
 import type { useArtworkTiles } from "./useArtworkTiles"
 
 /** Title logos of the open title, with the import box. */
@@ -23,7 +23,7 @@ export function LogoContent({ artwork }: { artwork: ReturnType<typeof useArtwork
       <LogoOptions
         logos={logos}
         selectedLogo={selectedLogo}
-        lang={resolveTitleLang(lang, ed.defaultTitleLang)}
+        lang={artworkBaseLang(resolveTitleLang(lang, ed.defaultTitleLang))}
         selectLogo={handleSelectLogo}
         removeLogo={removeLogo}
         disabled={false}

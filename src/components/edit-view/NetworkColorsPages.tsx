@@ -33,7 +33,7 @@ export function NetworkPart() {
       <BadgePlacement framed={network.framed} actions={frames.network && "network"}>
         <PlacementGroup
           anchorLabel={t("ui.networkLogoPosition")}
-          anchor={ed.globalBadges !== false && !frames.network ? ed.networkLogoPosition ?? "auto" : undefined}
+          anchor={!frames.network ? ed.networkLogoPosition ?? "auto" : undefined}
           onAnchor={(a) => {
             // Spot fixed by hand in the old editor: choosing a position ties the logo to the title again.
             if (!ed.networkLogoFollowTitle && !network.toggleDisabled) network.change(true)

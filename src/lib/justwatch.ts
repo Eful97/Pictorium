@@ -196,6 +196,12 @@ export const JW_GENRE_MAP: Record<string, string> = {
   "film animowany": "ani",
   "film akcji": "act",
   "film przygodowy": "act",
+  // Taiwan TMDB labels; do not approximate highly specific editorial genres.
+  動作: "act", 冒險: "act", "動作冒險": "act", "動作與冒險": "act",
+  動畫: "ani", 喜劇: "cmy", 犯罪: "crm", 紀錄片: "doc", 劇情: "drm",
+  家庭: "fml", 科幻: "scf", "科幻與奇幻": "scf", 奇幻: "fnt", 戰爭: "war",
+  "戰爭與政治": "war", 恐怖: "hrr", 音樂: "msc", 愛情: "rma", 歷史: "hst",
+  驚悚: "trl", 西部: "wsn", 運動: "spt", 懸疑: "mys",
 }
 
 export function resolveJWGenreCode(genreName?: string | null): string | null {
@@ -511,6 +517,13 @@ function assertStrictJWTitlesShape(json: unknown, objectType: string): asserts j
   }
 }
 
+/** Taiwan chart IDs/ranks stay country=TW. JW’s zh-TW title strings can be Simplified
+ * Chinese, so use the English source title only for fallback; TMDB still
+ * enriches titles using the canonical zh-TW locale. */
+function jwChartTitleLanguage(country: string, language: string): string {
+  return country.toUpperCase() === "TW" && language.toLowerCase().startsWith("zh") ? "en-US" : language
+}
+
 export async function getJWRankings(
   objectType: "MOVIE" | "SHOW",
   country = "IT",
@@ -599,7 +612,7 @@ export async function getJWRankings(
           variables: {
             country: globalChart ? "US" : country,
             countryStreamingCharts: globalChart ? null : country,
-            language: globalChart ? "en-US" : language,
+            language: globalChart ? "en-US" : jwChartTitleLanguage(country, language),
             filter,
             first: Math.max(first * 2, 20),
           },
@@ -636,7 +649,16 @@ export async function getJWRankings(
         error.extensions?.code === "BAD_REQUEST"
         && error.message?.includes("couldn't get locale with country code")
       )
-      if (!globalChart && unsupportedCountry) continue
+      if (!globalChart && unsupportedCountry) {
+        if (country.toUpperCase() === "TW") {
+          // A rejected TW locale is a capability mismatch, not a genuine
+          // empty chart or outage. Never serve worldwide rows under a TW
+          // key: callers may retain the last good Taiwan-only snapshot.
+          recordCircuitSuccess()
+          throw new Error("JustWatch Taiwan chart locale unavailable")
+        }
+        continue
+      }
       recordCircuitFailure()
       throw new Error(`JustWatch ${objectType} GraphQL error: ${json.errors[0]?.message || "unknown"}`)
     }
@@ -875,7 +897,7 @@ export async function getJWTitles(opts: JWTitleOptions): Promise<JWRankEntry[]> 
         query: GET_POPULAR_TITLES_QUERY,
         variables: {
           country,
-          language,
+          language: jwChartTitleLanguage(country, language),
           filter,
           first: overfetch ? Math.min(Math.max(first * 2, 20), 60) : first,
           sortBy,

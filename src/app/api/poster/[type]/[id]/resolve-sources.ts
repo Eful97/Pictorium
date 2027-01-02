@@ -18,7 +18,7 @@ import { fetchValidatedCustomImage } from "@/lib/custom-poster-base"
 import { isCustomPosterUrl } from "@/lib/utils"
 import { selectBestLogo, logoBestLogoFallbackReason } from "@/lib/logo-selection"
 import { resolveAutoWordmark, resolveTextLogo } from "@/lib/text-logo"
-import { posterImageLanguages, selectLandscapeBackdrop } from "@/lib/title-language"
+import { artworkBaseLang, isTaiwanTitleLang, taiwanTitleText, posterImageLanguages, preferArtworkRegion, selectLandscapeBackdrop } from "@/lib/title-language"
 import { combineAbortSignals } from "@/lib/abort-signal"
 import { cachedImageBytes } from "@/lib/image-bytes-cache"
 import { timedFetch, readResponseBodyCapped } from "@/lib/outbound-stats"
@@ -60,6 +60,7 @@ export interface SourceResolutionContext {
   readonly posterRegion: RegionDef
   readonly canonicalLang: string | null
   readonly titleLang: string
+  readonly artworkLocale: string
   readonly isLandscape: boolean
   readonly autoWordmarkEnabled: boolean
   readonly portraitBackdropFallback: boolean
@@ -329,7 +330,7 @@ export async function resolveAutoSources(
   const {
     req, sd, mediaType, tmdbId, configOverride, posterRegion, canonicalLang, isLandscape,
     autoWordmarkEnabled, portraitBackdropFallback, dynamicDayBucket,
-    titleLang, dynamicRotationIncludeNonClean, dynamicRotationIncludeOriginal, effTmdbKey, effMdblistKey, effSimklKey, effOmdbKey, reqRatingSources,
+    titleLang, artworkLocale, dynamicRotationIncludeNonClean, dynamicRotationIncludeOriginal, effTmdbKey, effMdblistKey, effSimklKey, effOmdbKey, reqRatingSources,
     renderAbort, queryBackdrop, queryLogo, queryPortraitBase,
   } = ctx
   const preferPrintedBackdrop = configOverride?.disableCleanBackdrops ?? sd.disableCleanBackdrops ?? false
@@ -405,7 +406,7 @@ export async function resolveAutoSources(
       // D4: details + external_ids in un colpo solo (niente RTT separato per
       // gli external_ids). Stesso schema/chiavi del path cataloghi.
       const [det, imgs] = await Promise.all([
-        getDetailsWithExternalIds(mediaType, tmdbId, preferredLanguage, apiKey, renderAbort.signal, POSTER_TMDB_TIMEOUT_MS),
+        getDetailsWithExternalIds(mediaType, tmdbId, preferredLanguage, apiKey, renderAbort.signal, POSTER_TMDB_TIMEOUT_MS, ...(isTaiwanTitleLang(titleLang) ? [true] as const : [])),
         getImages(mediaType, tmdbId, baseLangs, apiKey, renderAbort.signal, POSTER_TMDB_TIMEOUT_MS),
       ])
       details = det
@@ -426,7 +427,7 @@ export async function resolveAutoSources(
       // language ranks below the original one, so it does not count here.
       const posterLangKey = normalizeRotationLanguage(preferredLanguage)
       const hasArtwork = (list: TMDBImage[]) => list.some((image) =>
-        titleLang === preferredLanguage || image.iso_639_1 === titleLang || image.iso_639_1 !== posterLangKey)
+        titleLang === preferredLanguage || image.iso_639_1 === artworkBaseLang(titleLang) || image.iso_639_1 !== posterLangKey)
       const needsOrigLang = origLang && origLang !== preferredLanguage && origLang !== titleLang && origLang !== "en"
         && (!hasArtwork(imgs.posters) || !hasArtwork(imgs.logos) || cleanDisabled || rotationNeedsOriginal || needsOriginalBackdrop(imgs.backdrops ?? []))
       let includesOriginalLang = false
@@ -437,7 +438,9 @@ export async function resolveAutoSources(
         : imgs
       setTMDBSessionCache(mediaType, tmdbId, preferredLanguage, { details: det, images, externalIds: extIds, includesOriginalLang, titleLang })
     }
-    titleMeta.autoTitle = details.title || details.name || null
+    // After the session cache, which stays raw and shared between countries.
+    images = preferArtworkRegion(images, artworkLocale)
+    titleMeta.autoTitle = (isTaiwanTitleLang(titleLang) ? taiwanTitleText(details) : null) || details.title || details.name || null
     const landscapeBackdrop = isLandscape
       ? selectLandscapeBackdrop(images.backdrops ?? [], titleLang, details.original_language, preferPrintedBackdrop)
       : undefined
@@ -707,7 +710,7 @@ export async function resolveAutoSources(
         // Nessun logo disponibile: il poster clean senza logo è inutile
         // (lo spazio è pensato per il logo). Fallback al poster in lingua:
         // preferita → originale → prima non-clean → clean come ultima spiaggia.
-        const langPoster = images.posters.find((p: TMDBImage) => p.iso_639_1 === titleLang)
+        const langPoster = images.posters.find((p: TMDBImage) => p.iso_639_1 === artworkBaseLang(titleLang))
         const origPoster = details.original_language ? images.posters.find((p: TMDBImage) => p.iso_639_1 === details.original_language) : undefined
         const nonCleanPoster = images.posters.find((p: TMDBImage) => p.iso_639_1 !== null)
         const fallbackPoster = langPoster || origPoster || nonCleanPoster || clean
@@ -735,12 +738,12 @@ export async function resolveAutoSources(
       // 404) — mai un clean servito. Con clean ABILITATI la catena storica
       // (`posters[0]` incluso) resta byte-identica.
       if (cleanEnabled) {
-        const langPoster = images.posters.find((p: TMDBImage) => p.iso_639_1 === titleLang)
+        const langPoster = images.posters.find((p: TMDBImage) => p.iso_639_1 === artworkBaseLang(titleLang))
         const origPoster = details.original_language ? images.posters.find((p: TMDBImage) => p.iso_639_1 === details.original_language) : undefined
         const chosen = langPoster || origPoster || images.posters[0]
         if (chosen) artwork.posterPath = chosen.file_path
       } else {
-        const langPoster = images.posters.find((p: TMDBImage) => p.iso_639_1 === titleLang)
+        const langPoster = images.posters.find((p: TMDBImage) => p.iso_639_1 === artworkBaseLang(titleLang))
         const enPoster = titleLang !== "en"
           ? images.posters.find((p: TMDBImage) => p.iso_639_1 === "en")
           : undefined

@@ -17,17 +17,18 @@ export interface StyleGroup {
 /** Notch: una famiglia per badge, i materiali sono le sue varianti (scelta indipendente per famiglia). */
 const NOTCH_GROUP: StyleGroup = { id: "notch", labelKey: "ui.notch", members: ["notch-crema", "notch-vetro", "notch-inchiostro", "notch-sfumato"] }
 
-/** Genere/rating (`bs`). `bar` resta singolo. */
+/** Genere/rating (`bs`). Barra: bianca o col colore del poster. */
 export const GENRE_STYLE_GROUPS: readonly StyleGroup[] = [
   { id: "text", labelKey: "ui.styleGroupText", members: ["shadow", "soft", "minimal", "ink", "editoriale", "credits", "corners", "stacked", "costola", "gigante", "misura"] },
   { id: "pill", labelKey: "ui.styleGroupPill", members: ["pill", "colored", "tinta", "split"] },
+  { id: "bar", labelKey: "ui.bar", members: ["bar", "bar-colored"] },
   { id: "frame", labelKey: "ui.styleGroupFrame", members: ["bordo", "vetro", "sfumato"] },
   NOTCH_GROUP,
 ]
 
 /** Extra (`xbs`). `corner` resta singolo; testo = editoriale + credits. */
 export const EXTRA_STYLE_GROUPS: readonly StyleGroup[] = [
-  { id: "plate", labelKey: "ui.styleGroupPlate", members: ["default", "colored"] },
+  { id: "plate", labelKey: "ui.styleGroupPlate", members: ["default", "colored", "plate-vetro"] },
   { id: "pill", labelKey: "ui.styleGroupPill", members: ["pill", "tinta"] },
   { id: "frame", labelKey: "ui.styleGroupFrame", members: ["bordo", "vetro", "sfumato"] },
   { id: "text", labelKey: "ui.styleGroupText", members: ["editoriale", "credits", "costola", "gigante", "misura"] },
@@ -36,7 +37,7 @@ export const EXTRA_STYLE_GROUPS: readonly StyleGroup[] = [
 
 /** Varianti Badge della classifica (`RANK_BADGE_VARIANTS`, `standard` = placca centrata). */
 export const RANK_VARIANT_GROUPS: readonly StyleGroup[] = [
-  { id: "plate", labelKey: "ui.styleGroupPlate", members: ["standard", "colored"] },
+  { id: "plate", labelKey: "ui.styleGroupPlate", members: ["standard", "colored", "plate-vetro"] },
   { id: "pill", labelKey: "ui.styleGroupPill", members: ["pill", "tinta", "split"] },
   { id: "frame", labelKey: "ui.styleGroupFrame", members: ["bordo", "vetro", "sfumato"] },
   { id: "text", labelKey: "ui.styleGroupText", members: ["editoriale", "credits", "costola", "gigante", "misura"] },

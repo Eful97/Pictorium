@@ -17,7 +17,7 @@
  * shared 3D shadow filter (`TOP_SHADOW_FILTER`). Appended last so no existing
  * style order/identifier changes (client selects hardcode their own lists).
  */
-export const BADGE_STYLES = ["shadow", "pill", "bar", "colored", "bordo", "vetro", "minimal", "ink", "tinta", "sfumato", "split", "editoriale", "notch-crema", "notch-vetro", "notch-inchiostro", "notch-sfumato", "credits", "soft", "corners", "stacked", "costola", "gigante", "misura"] as const
+export const BADGE_STYLES = ["shadow", "pill", "bar", "bar-colored", "colored", "bordo", "vetro", "minimal", "ink", "tinta", "sfumato", "split", "editoriale", "notch-crema", "notch-vetro", "notch-inchiostro", "notch-sfumato", "credits", "soft", "corners", "stacked", "costola", "gigante", "misura"] as const
 export type BadgeStyle = (typeof BADGE_STYLES)[number]
 
 /**
@@ -25,8 +25,12 @@ export type BadgeStyle = (typeof BADGE_STYLES)[number]
  * `corners` (testo nudo, genere a sinistra / voto a destra). Fonte unica per
  * i punti di posizionamento che trattano la riga come full-width.
  */
+export function isBarGenreStyle(style: string | null | undefined): boolean {
+  return style === "bar" || style === "bar-colored"
+}
+
 export function isFullWidthGenreStyle(style: string | null | undefined): boolean {
-  return style === "bar" || style === "corners"
+  return isBarGenreStyle(style) || style === "corners"
 }
 
 /**
@@ -96,7 +100,7 @@ export type NotchEdge = "top" | "bottom" | "right" | "left"
  * ribbon (squeezes it). Single builder (`buildSplitChipSvg` in
  * badge-svg-shared.ts) behind the existing dispatcher, no second renderer.
  */
-export const RANKING_BADGE_STYLES = ["default", "colored", "pill", "bordo", "vetro", "netflix", "netflix-color", "corner", "number", "split", "tinta", "sfumato", "editoriale", "notch-crema", "notch-vetro", "notch-inchiostro", "notch-sfumato", "credits", "costola", "gigante", "misura"] as const
+export const RANKING_BADGE_STYLES = ["default", "colored", "plate-vetro", "pill", "bordo", "vetro", "netflix", "netflix-color", "corner", "number", "split", "tinta", "sfumato", "editoriale", "notch-crema", "notch-vetro", "notch-inchiostro", "notch-sfumato", "credits", "costola", "gigante", "misura"] as const
 export type RankingBadgeStyle = (typeof RANKING_BADGE_STYLES)[number]
 /**
  * Standalone extra-badge style (`xbs` query): subset of the existing names —
@@ -109,7 +113,7 @@ export type RankingBadgeStyle = (typeof RANKING_BADGE_STYLES)[number]
  * like any invalid input; a legacy `rs=split` fallback degrades the extra to
  * the historic default plate in `buildHouseExtraSvg`, never a migration).
  */
-export const EXTRA_BADGE_STYLES = ["default", "pill", "colored", "bordo", "vetro", "corner", "tinta", "sfumato", "editoriale", "notch-crema", "notch-vetro", "notch-inchiostro", "notch-sfumato", "credits", "costola", "gigante", "misura"] as const
+export const EXTRA_BADGE_STYLES = ["default", "pill", "colored", "plate-vetro", "bordo", "vetro", "corner", "tinta", "sfumato", "editoriale", "notch-crema", "notch-vetro", "notch-inchiostro", "notch-sfumato", "credits", "costola", "gigante", "misura"] as const
 export type ExtraBadgeStyle = (typeof EXTRA_BADGE_STYLES)[number]
 
 /**

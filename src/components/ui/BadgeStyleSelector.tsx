@@ -71,11 +71,14 @@ export function BadgePreview({ style, accentColor, family = "quality" }: { style
       return <span className={`${base} text-black`} style={{ background: "linear-gradient(180deg, rgba(255,255,255,0.96) 0%, rgba(255,255,255,0.86) 100%)", padding: "0 3px", boxShadow: "inset 0 1px 0 rgba(255,255,255,0.35), 0 2px 3px rgba(0,0,0,0.6), 0 4px 8px rgba(0,0,0,0.35)" }}>Aa</span>
     case "bar":
       return <span className={`${base} text-white w-7`} style={{ background: "rgba(255,255,255,0.12)", borderRadius: 1 }}>Aa</span>
+    case "bar-colored":
+      return <span className={`${base} text-black w-7`} style={{ background: ac, borderRadius: 0 }}>Aa</span>
     case "colored":
       return <span className={`${base} text-black font-black`} style={{ background: ac }}>Aa</span>
     case "bordo":
       return <span className={`${base} text-white`} style={{ border: "1.5px solid rgba(255,255,255,0.6)", borderRadius: 3, background: "rgba(255,255,255,0.18)", boxShadow: "0 0 4px rgba(255,255,255,0.35)" }}>Aa</span>
     case "vetro":
+    case "plate-vetro":
       return <span className={`${base} text-white`} style={{ background: "rgba(255,255,255,0.08)", backdropFilter: "blur(4px)", border: "1px solid rgba(255,255,255,0.15)", boxShadow: "inset 0 1px 0 rgba(255,255,255,0.4), 0 2px 3px rgba(0,0,0,0.6), 0 4px 8px rgba(0,0,0,0.35)" }}>Aa</span>
     case "soft":
       return <span className={`${base} bg-transparent font-semibold`} style={{ color: "rgba(255,255,255,0.62)" }}>A•a</span>
@@ -270,7 +273,12 @@ export function BadgePreview({ style, accentColor, family = "quality" }: { style
 /** Label of one style (shared by the flat tiles and the variants row). */
 export function styleLabel(s: string, t: (k: string) => string): string {
   if (NOTCH_VARIANT_LABELS[s]) return t(NOTCH_VARIANT_LABELS[s])
-  return s === "shadow" ? t("ui.shadow") : s === "pill" ? t("ui.pill") : s === "bar" ? t("ui.bar") : s === "default" ? t("ui.bsDefault") : s === "colored" ? t("ui.colored") : s === "soft" ? t("ui.bsSoft") : s === "bordo" ? t("ui.bordo") : s === "vetro" ? t("ui.vetro") : s === "minimal" ? t("ui.minimal") : s === "ink" ? t("ui.ink") : s === "tinta" ? t("ui.tinta") : s === "sfumato" ? t("ui.sfumato") : s === "split" ? t("ui.split") : s === "editoriale" ? t("ui.editoriale") : s === "credits" ? t("ui.credits") : s === "costola" ? t("ui.costola") : s === "gigante" ? t("ui.gigante") : s === "misura" ? t("ui.misura") : s === "corners" ? t("ui.corners") : s === "stacked" ? t("ui.stacked") : s === "netflix" ? t("ui.netflix") : s === "corner" ? t("ui.corner") : s === "number" ? t("ui.number") : s === "standard" ? t("ui.qbsStandard") : s === "mono" ? t("ui.qbsMono") : s === "color" ? t("ui.qbsColor") : s === "knockout" ? t("ui.qbsKnockout") : s === "premium" ? t("ui.qbsPremium") : s === "nova" ? t("ui.qbsNova") : s === "cinema" ? t("ui.agebsCinema") : s === "gradient" ? t("ui.qbsGradient") : s === "outline" ? t("ui.qbsOutline") : s === "strip" ? t("ui.qbsStrip") : s === "naked" ? t("ui.qbsNaked") : s === "gerarchia" ? t("ui.qbsGerarchia") : s === "filetto" ? t("ui.qbsFiletto") : s === "artwork" ? t("ui.qbsArtwork") : s
+  return s === "shadow" ? t("ui.shadow") : s === "pill" ? t("ui.pill") : s === "bar" ? t("ui.bar") : s === "bar-colored" ? `${t("ui.bar")} · ${t("ui.colored")}` : s === "default" ? t("ui.bsDefault") : s === "colored" ? t("ui.colored") : s === "soft" ? t("ui.bsSoft") : s === "bordo" ? t("ui.bordo") : s === "vetro" || s === "plate-vetro" ? t("ui.vetro") : s === "minimal" ? t("ui.minimal") : s === "ink" ? t("ui.ink") : s === "tinta" ? t("ui.tinta") : s === "sfumato" ? t("ui.sfumato") : s === "split" ? t("ui.split") : s === "editoriale" ? t("ui.editoriale") : s === "credits" ? t("ui.credits") : s === "costola" ? t("ui.costola") : s === "gigante" ? t("ui.gigante") : s === "misura" ? t("ui.misura") : s === "corners" ? t("ui.corners") : s === "stacked" ? t("ui.stacked") : s === "netflix" ? t("ui.netflix") : s === "corner" ? t("ui.corner") : s === "number" ? t("ui.number") : s === "standard" ? t("ui.qbsStandard") : s === "mono" ? t("ui.qbsMono") : s === "color" ? t("ui.qbsColor") : s === "knockout" ? t("ui.qbsKnockout") : s === "premium" ? t("ui.qbsPremium") : s === "nova" ? t("ui.qbsNova") : s === "cinema" ? t("ui.agebsCinema") : s === "gradient" ? t("ui.qbsGradient") : s === "outline" ? t("ui.qbsOutline") : s === "strip" ? t("ui.qbsStrip") : s === "naked" ? t("ui.qbsNaked") : s === "gerarchia" ? t("ui.qbsGerarchia") : s === "filetto" ? t("ui.qbsFiletto") : s === "artwork" ? t("ui.qbsArtwork") : s
+}
+
+/** Nome di uno stile dentro la sua famiglia: sotto «Barra» basta il colore. */
+export function variantLabel(s: string, t: (k: string) => string): string {
+  return s === "bar" ? t("ui.sepColorWhite") : s === "bar-colored" ? t("ui.colored") : styleLabel(s, t)
 }
 
 export function tileClass(isDisabled: boolean, isActive: boolean): string {
@@ -374,7 +382,7 @@ function GroupedStyleSelector<S extends string>({ value, options, onChange, t, a
                   type="button"
                   role="radio"
                   aria-checked={checked}
-                  aria-label={styleLabel(m, t)}
+                  aria-label={variantLabel(m, t)}
                   disabled={isDisabled}
                   onClick={() => { if (!isDisabled) pick(m, openEntry.group.id) }}
                   className={`flex items-center gap-1 py-1 px-1.5 rounded-lg border text-[10px] font-semibold transition duration-150 ${isDisabled ? "bg-white/5 text-zinc-600 cursor-not-allowed opacity-50 border-transparent" : checked ? "bg-accent-orange/15 text-accent-orange border-accent-orange/25" : "bg-white/5 text-muted hover:bg-white/10 hover:text-zinc-200 border-transparent"}`}
@@ -382,7 +390,7 @@ function GroupedStyleSelector<S extends string>({ value, options, onChange, t, a
                   <span className="badge-style-preview inline-flex items-center justify-center rounded-md">
                     <BadgePreview style={m} accentColor={accentColor} family={swatchFamily} />
                   </span>
-                  <span className="leading-tight truncate">{styleLabel(m, t)}</span>
+                  <span className="leading-tight truncate">{variantLabel(m, t)}</span>
                 </button>
               )
             })}

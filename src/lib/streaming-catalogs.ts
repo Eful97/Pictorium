@@ -266,21 +266,23 @@ const PARAMOUNT_JW_COUNTRIES: ReadonlySet<string> = new Set([
  * potential. The UI/task3 follow-up owns probe refresh and wider discovery
  * (e.g. Hulu USA / Peacock USA as NEW services — never as an alias).
  */
+// TW added after live TW-country probes (2027-01-02 Asia/Taipei): both
+// movies and series returned ranked rows for nfx, prv/amp, dnp, atp, mxx, cru.
 const JW_FALLBACK_COUNTRIES: Record<StreamingService, ReadonlySet<string>> = {
   // Probe rows for every supported country except IL (JustWatch publishes
   // no IL charts at all — the unfiltered IL control is also empty).
-  netflix: new Set(["AU", "BR", "CA", "CZ", "DE", "ES", "FR", "GB", "IN", "IT", "JP", "KR", "MX", "NL", "PL", "PT", "RO", "SA", "SE", "TR", "US"]),
-  prime: new Set(["AU", "BR", "CA", "CZ", "DE", "ES", "FR", "GB", "IN", "IT", "JP", "KR", "MX", "NL", "PL", "PT", "RO", "SA", "SE", "TR", "US"]),
+  netflix: new Set(["AU", "BR", "CA", "CZ", "DE", "ES", "FR", "GB", "IN", "IT", "JP", "KR", "MX", "NL", "PL", "PT", "RO", "SA", "SE", "TR", "TW", "US"]),
+  prime: new Set(["AU", "BR", "CA", "CZ", "DE", "ES", "FR", "GB", "IN", "IT", "JP", "KR", "MX", "NL", "PL", "PT", "RO", "SA", "SE", "TR", "TW", "US"]),
   // Probe rows everywhere except IL/IN/SA.
-  disney: new Set(["AU", "BR", "CA", "CZ", "DE", "ES", "FR", "GB", "IT", "JP", "KR", "MX", "NL", "PL", "PT", "RO", "SE", "TR", "US"]),
+  disney: new Set(["AU", "BR", "CA", "CZ", "DE", "ES", "FR", "GB", "IT", "JP", "KR", "MX", "NL", "PL", "PT", "RO", "SE", "TR", "TW", "US"]),
   now: NOW_JW_COUNTRIES,
   // Probe rows everywhere except IL/RO/TR.
-  apple: new Set(["AU", "BR", "CA", "CZ", "DE", "ES", "FR", "GB", "IN", "IT", "JP", "KR", "MX", "NL", "PL", "PT", "SA", "SE", "US"]),
+  apple: new Set(["AU", "BR", "CA", "CZ", "DE", "ES", "FR", "GB", "IN", "IT", "JP", "KR", "MX", "NL", "PL", "PT", "SA", "SE", "TW", "US"]),
   // Probe rows only in these 15 (JP/KR/IN/CA/SA/IL/PT return none).
-  hbo: new Set(["AU", "BR", "CZ", "DE", "ES", "FR", "GB", "IT", "MX", "NL", "PL", "RO", "SE", "TR", "US"]),
+  hbo: new Set(["AU", "BR", "CZ", "DE", "ES", "FR", "GB", "IT", "MX", "NL", "PL", "RO", "SE", "TR", "TW", "US"]),
   paramount: PARAMOUNT_JW_COUNTRIES,
   // Probe rows for every supported country except IL.
-  crunchyroll: new Set(["AU", "BR", "CA", "CZ", "DE", "ES", "FR", "GB", "IN", "IT", "JP", "KR", "MX", "NL", "PL", "PT", "RO", "SA", "SE", "TR", "US"]),
+  crunchyroll: new Set(["AU", "BR", "CA", "CZ", "DE", "ES", "FR", "GB", "IN", "IT", "JP", "KR", "MX", "NL", "PL", "PT", "RO", "SA", "SE", "TR", "TW", "US"]),
 }
 
 export function jwFallbackSupported(service: StreamingService, countryCode: string): boolean {

@@ -31,6 +31,8 @@ import {
   MONO_VISUAL_DEFAULTS,
   NOTCH_PRESET_LABEL,
   NOTCH_VISUAL_DEFAULTS,
+  BINGE_PRESET_LABEL,
+  BINGE_VISUAL_DEFAULTS,
   SCENE_VISUAL_DEFAULTS,
 } from "./default-visual-presets"
 import { quickLookDesired, type QuickLookId } from "./quick-visual-presets"
@@ -121,6 +123,14 @@ export const READY_PRESET_ENTRIES: ReadonlyArray<ReadyPresetEntry> = [
   quickEntry("essential"),
   quickEntry("ratings"),
   quickEntry("full"),
+  {
+    id: "binge",
+    label: BINGE_PRESET_LABEL,
+    labelKey: "ui.configPresetBinge",
+    descKey: "ui.configPresetBingeDesc",
+    layout: "standard",
+    desired: () => BINGE_VISUAL_DEFAULTS,
+  },
   {
     id: "notch",
     label: NOTCH_PRESET_LABEL,

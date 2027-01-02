@@ -176,3 +176,11 @@ i golden: diversamente si torna indietro):
 
 Tetto realistico senza toccare i glifi: ~179 KiB su 3.270.492 byte (5,6%), a
 fronte di un invalidamento completo di `RENDER_VERSION` (tutte le cache poster).
+
+## Chinese, Japanese and Korean
+
+`NotoSansCJK-Bold-subset.otf` is a subset of Noto Sans CJK TC Bold (SIL OFL 1.1,
+see `licenses/NotoSansCJKTC.txt`), taken from notofonts/noto-cjk commit
+`523d033d6cb47f4a80c58a35753646f5c3608a78`. It keeps the characters of Big5,
+JIS X 0208, KS X 1001, GB 2312 level 1, kana and all Hangul syllables. It is
+loaded only when a badge or wordmark contains CJK text.

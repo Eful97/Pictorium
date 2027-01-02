@@ -186,7 +186,7 @@ function QualityPlacement() {
   const { stylable } = usePerTitleLayout()
   const isLand = ed.posterShape === "landscape"
   const land = isLand ? ed.landscape : undefined
-  const placeable = standardAnchorsReachable(ed.posterLayout, ed.posterFreshScope, ed.posterLayoutOthers) && ed.globalBadges !== false
+  const placeable = standardAnchorsReachable(ed.posterLayout, ed.posterFreshScope, ed.posterLayoutOthers)
   const framed = placeable && frames.quality
   const reset = {
     scale: () => ed.setQualityBadgeScale(land?.qualityBadgeScale ?? ed.defaultQualityBadgeScale),

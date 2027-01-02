@@ -1,4 +1,6 @@
 import { cacheGet, cacheSet } from "@/lib/cache"
+import { selectBestLogo } from "@/lib/logo-selection"
+import { isTaiwanTitleLang, preferArtworkRegion } from "@/lib/title-language"
 import { getGenreList, getImages, posterUrlOriginal } from "@/lib/tmdb"
 import { fetchCinemetaRating, type CinemetaMediaType } from "@/lib/cinemeta"
 import { combineAbortSignals } from "@/lib/abort-signal"
@@ -135,7 +137,7 @@ export async function catalogLogo(mediaType: "movie" | "tv", tmdbId: number, api
   // Solo gli esiti certi vanno in memo: su eccezione (timeout/rate-limit) non
   // si cacha, così un errore transient non oscura il logo per un'ora.
   const primary = tmdbLang.slice(0, 2).toLowerCase()
-  const memoKey = `catalog:logo:${mediaType}:${tmdbId}:${primary}`
+  const memoKey = `catalog:logo:${mediaType}:${tmdbId}:${tmdbLang.toLowerCase()}`
   const memo = cacheGet<{ logo: string | null }>(memoKey)
   if (memo) return memo.logo ?? undefined
   try {
@@ -145,7 +147,9 @@ export async function catalogLogo(mediaType: "movie" | "tv", tmdbId: number, api
     const logoSignal = combineAbortSignals(signal, 1500)
     const images = await getImages(mediaType, tmdbId, `${primary},en,null`, apiKey, logoSignal)
     if (images?.logos && images.logos.length > 0) {
-      const itLogo = images.logos.find((l) => l.iso_639_1 === primary) || images.logos[0]
+      const itLogo = isTaiwanTitleLang(tmdbLang)
+        ? selectBestLogo(preferArtworkRegion(images, tmdbLang).logos, "zh-tw")
+        : preferArtworkRegion(images, tmdbLang).logos.find((l) => l.iso_639_1 === primary) || images.logos[0]
       if (itLogo?.file_path) {
         const logoUrl = posterUrlOriginal(itLogo.file_path)
         cacheSet(memoKey, { logo: logoUrl }, ["catalog", "tmdb"], 24 * 60 * 60 * 1000)

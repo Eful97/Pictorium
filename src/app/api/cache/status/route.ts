@@ -2,7 +2,7 @@ import { NextRequest } from "next/server"
 import sharp from "sharp"
 import { adminAuthResponse, requireAdminToken } from "@/lib/auth"
 import { cacheStatus } from "@/lib/cache"
-import { getPosterStats, posterErrorStats } from "@/lib/poster-runtime-cache"
+import { getPosterSlotStats, getPosterStats, posterErrorStats } from "@/lib/poster-runtime-cache"
 import { getTMDBStats } from "@/lib/tmdb"
 import { rateLimit, rateLimitKey, rateLimitResponse } from "@/lib/rate-limit"
 import { isMdblistBreakerOpen } from "@/lib/ratings"
@@ -20,6 +20,11 @@ export async function GET(req: NextRequest) {
   // stretto — solo ADMIN_TOKEN o sessione PIN valida, anche su istanze
   // pubbliche (dove checkAdminToken resterebbe aperto a chiunque).
   if (!(await requireAdminToken(req))) return adminAuthResponse()
+
+  // Frequent benchmark samples must not scan the cache or sort latency samples.
+  if (req.headers.get("x-pictorium-slot-poll") === "1") {
+    return Response.json({ poster: getPosterSlotStats() }, { headers: { "Cache-Control": "no-store" } })
+  }
 
   const sharpCache = sharp.cache()
   const sharpCounters = sharp.counters()

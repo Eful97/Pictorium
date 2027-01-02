@@ -39,6 +39,7 @@ describe("split style enum", () => {
     expect([...RANKING_BADGE_STYLES]).toEqual([
       "default",
       "colored",
+      "plate-vetro",
       "pill",
       "bordo",
       "vetro",

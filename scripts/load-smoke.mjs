@@ -5,7 +5,7 @@
 //   - % 503 (backpressure dello slot limiter — atteso sotto burst, non un errore)
 //   - poster/sec e latenze p50/p95
 //
-// Assert (exit != 0): errori 500/429/404/rete, oppure zero poster serviti.
+// Assert (exit != 0): errori inattesi o di rete, oppure zero poster serviti.
 // Il mock serve details deterministici per QUALSIASI id numerico: un 404 qui
 // è un bug del render, non un titolo mancante.
 //
@@ -25,7 +25,7 @@
 //   LOAD_SKIP_BUILD=1                   (con LOAD_START=start, salta la build se il distDir è già pronto)
 //   LOAD_WAVES=1,10,25,50               (burst a ondate; assente = burst singolo legacy)
 //   LOAD_SOAK_N=100 LOAD_SOAK_CONC=5 LOAD_SOAK_IDLE_MS=15000
-//   LOAD_POLL_MS=75 LOAD_SETTLE_MS=5000
+//   LOAD_POLL_MS=125 LOAD_SETTLE_MS=5000
 //   BENCH_ADMIN_TOKEN=<token>           (per /api/cache/status; inoltrato al figlio come PICTORIUM_ADMIN_TOKEN)
 //   Esempio bench completo:
 //     LOAD_MODE=all LOAD_START=start LOAD_DIST_DIR=.next-stress LOAD_WAVES=1,10,25,50 \
@@ -63,7 +63,7 @@ const WAVES = (process.env.LOAD_WAVES || "")
 const SOAK_N = Number(process.env.LOAD_SOAK_N) || 100
 const SOAK_CONC = Number(process.env.LOAD_SOAK_CONC) || 5
 const SOAK_IDLE_MS = Number(process.env.LOAD_SOAK_IDLE_MS) || 15000
-const POLL_MS = Number(process.env.LOAD_POLL_MS) || 75
+const POLL_MS = Number(process.env.LOAD_POLL_MS) || 125
 const SETTLE_MS = Number(process.env.LOAD_SETTLE_MS) || 5000
 const COALESCE_N = Number(process.env.LOAD_COALESCE_N) || 100
 const appUrl = BASE_URL || `http://127.0.0.1:${PORT}`
@@ -78,7 +78,7 @@ async function waitFor(url, timeoutMs, label, headers = {}) {
   const deadline = Date.now() + timeoutMs
   while (Date.now() < deadline) {
     try {
-      const res = await fetch(url, { headers })
+      const res = await fetch(url, { headers, signal: AbortSignal.timeout(Math.max(1, deadline - Date.now())) })
       if (res.ok) return
     } catch {
       // non ancora pronto
@@ -120,7 +120,7 @@ function statusHeaders() {
 // additive, zero effetto sul carico misurato.
 async function statusSnapshot() {
   try {
-    const res = await fetch(`${appUrl}/api/cache/status`, { headers: statusHeaders() })
+    const res = await fetch(`${appUrl}/api/cache/status`, { headers: statusHeaders(), signal: AbortSignal.timeout(10_000) })
     if (!res.ok) return null
     const j = await res.json()
     return { outbound: j.outbound || {}, rssMb: j.system?.memory?.rssMb ?? null }
@@ -176,7 +176,9 @@ async function shutdown(exitCode) {
 
 async function snapshot(label) {
   try {
-    const res = await fetch(`${appUrl}/api/cache/status`, { headers: statusHeaders() })
+    const headers = statusHeaders()
+    if (label === "poll") headers["x-pictorium-slot-poll"] = "1"
+    const res = await fetch(`${appUrl}/api/cache/status`, { headers, signal: AbortSignal.timeout(10_000) })
     if (!res.ok) {
       log(`Snapshot ${label}: /api/cache/status → HTTP ${res.status} (imposta BENCH_ADMIN_TOKEN per le metriche memoria)`)
       return null
@@ -337,12 +339,14 @@ function latencyReport(latencies) {
   }
 }
 
-async function fetchPoster(id, extra = {}) {
+export async function fetchPoster(id, extra = {}) {
   const start = Date.now()
   try {
-    const res = await fetch(`${appUrl}/api/poster/movie/${id}`)
-    // Consuma il body per misure oneste (tempo di trasferimento incluso).
-    await res.arrayBuffer().catch(() => {})
+    const res = await fetch(`${appUrl}/api/poster/movie/${id}`, { signal: AbortSignal.timeout(45_000) })
+    const body = await res.arrayBuffer()
+    if (res.status === 200 && (!body.byteLength || !/^image\//i.test(res.headers.get("content-type") ?? ""))) {
+      throw new Error("Missing or invalid poster body")
+    }
     const ms = Date.now() - start
     return {
       status: res.status,
@@ -425,7 +429,7 @@ async function runCoalesce() {
 }
 
 // Burst su titoli freddi DISTINTI: misura throughput + backpressure slot.
-// 503 ammessi solo con Retry-After coerente; 500/429/404/rete = errore.
+// 503 ammessi solo con Retry-After coerente; inattesi o di rete = errore.
 async function runBurstWave(label, ids, concurrency) {
   log(`Burst ${label}: ${ids.length} titoli freddi, concorrenza ${concurrency}`)
   const snapA = await snapshot(`burst-${label}-A`)
@@ -443,7 +447,7 @@ async function runBurstWave(label, ids, concurrency) {
       statusCounts.set(r.status, (statusCounts.get(r.status) || 0) + 1)
       latencies.push(r.ms)
       for (const [, name, dur] of (r.timing || "").matchAll(/(\w+);dur=(\d+)/g)) (phases[name] ||= []).push(Number(dur))
-      if (r.status === 500 || r.status === 429 || r.status === 404 || r.status === 0) {
+      if (r.status !== 200 && r.status !== 503) {
         errors++
         if (r.status === 0) log(`Errore di rete su movie/${id}: ${r.networkError}`)
       }
@@ -465,7 +469,7 @@ async function runBurstWave(label, ids, concurrency) {
   const busy = statusCounts.get(503) || 0
   log(`--- Burst ${label} ---`)
   log(`Status: ${JSON.stringify(Object.fromEntries(statusCounts))}`)
-  log(`Poster OK: ${ok}/${total} | 503: ${busy} (Retry-After mancante: ${retryAfterMissing}) | errori 500/429/404/rete: ${errors}`)
+  log(`Poster OK: ${ok}/${total} | 503: ${busy} (Retry-After mancante: ${retryAfterMissing}) | errori inattesi o di rete: ${errors}`)
   log(`Latenza min/p50/p95/p99/max: ${lr.min}/${lr.p50}/${lr.p95}/${lr.p99}/${lr.max}ms`)
   for (const [name, values] of Object.entries(phases)) {
     const p = latencyReport(values)
@@ -475,7 +479,7 @@ async function runBurstWave(label, ids, concurrency) {
   log(`maxActiveRenders=${eff.maxActive} maxQueued=${eff.maxQueued} (poll ${peaks.maxActive}/${peaks.maxQueued}, server ${eff.server ? `${eff.server.active}/${eff.server.queued} cumulativi` : "n/a"})`)
 
   let fail = ""
-  if (errors > 0) fail = `${errors} errori 500/429/404/rete`
+  if (errors > 0) fail = `${errors} errori inattesi o di rete`
   else if (retryAfterMissing > 0) fail = `${retryAfterMissing} 503 senza header Retry-After`
   else if (ok === 0 && total > 0) fail = "nessun poster servito"
   else if (!d) fail = "statistiche non disponibili: render non verificabili"
@@ -614,6 +618,7 @@ async function runSwr() {
 
   try {
     const expRes = await fetch(`${appUrl}/api/cache/expire`, {
+      signal: AbortSignal.timeout(10_000),
       method: "POST",
       headers: {
         "Content-Type": "application/json",
@@ -793,7 +798,7 @@ async function runJitterCheck() {
 
 // Soak: N titoli freddi a batch piccoli + snapshot A/B/C (stabilizzazione).
 // Criteri solo su delta: Δ(C-B) ≈ 0 dopo idle (niente crescita persistente).
-async function runSoak() {
+export async function runSoak() {
   log(`Soak: ${SOAK_N} titoli freddi a batch da ${SOAK_CONC} + idle ${SOAK_IDLE_MS}ms`)
   const ids = Array.from({ length: SOAK_N }, (_, i) => 920000 + i)
   const snapA = await snapshot("soak-A")
@@ -843,11 +848,11 @@ async function runSoak() {
     maxActive: `${eff.maxActive}`,
     maxQueued: `${eff.maxQueued}`,
     errors: errors + busy.n,
-    status: errors > 0 ? "FAIL" : "PASS",
+    status: errors + busy.n > 0 ? "FAIL" : "PASS",
   })
 
-  if (errors > 0) {
-    log(`FAIL soak: ${errors} errori non-503`)
+  if (errors + busy.n > 0) {
+    log(`FAIL soak: ${errors} errori non-503, ${busy.n} risposte 503`)
     return 1
   }
   log("PASS soak (memoria: valutare Δ sopra — crescita persistente B→C = anomalia)")
@@ -1012,7 +1017,7 @@ async function run() {
   // ID dedicati 19990x: mai riusati negli scenari (isolamento cache).
   log("Warmup (3 richieste sequenziali)")
   for (let i = 0; i < 3; i++) {
-    await fetch(`${appUrl}/api/poster/movie/1999${i}`)
+    await fetchPoster(19990 + i)
   }
   const outboundBefore = await statusSnapshot()
 
@@ -1056,7 +1061,7 @@ async function run() {
   await shutdown(exitCode)
 }
 
-run().catch(async (e) => {
+if (process.argv[1] === fileURLToPath(import.meta.url)) run().catch(async (e) => {
   console.error("[load-smoke] Errore:", e)
   await shutdown(1)
 })

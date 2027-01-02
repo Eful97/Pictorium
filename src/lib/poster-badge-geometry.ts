@@ -9,6 +9,7 @@ import { type CardOverlayGeometry } from "./card-layout"
 import { type NetworkGeometry, type BadgeGeometryFamily, type BadgeGeometryLayout, type BadgeGeometryBox, type BadgeGeometryItem } from "./badge-layout"
 import { rectsOverlap } from "./poster-layout-helpers"
 import type { GenerationInput } from "./poster-generation-input"
+import { logoLiftFor } from "./poster-logo-lift"
 
 export interface BadgeGeometryArgs {
   readonly framed?: Readonly<Record<"network" | "quality" | "separate" | "logo" | "rank" | "extra" | "genre", boolean>>
@@ -76,11 +77,13 @@ export interface BadgeGeometryArgs {
   /** Whole-poster layout decided once in the service (drives the geometry profile). */
   readonly geometryLayout: BadgeGeometryLayout
   readonly composites: PosterComposite[]
+  /** Velatura e ombra del logo: salgono con lui. */
+  readonly logoLayers: ReadonlyArray<{ top: number } | null>
   readonly onBadgeGeometry: ((report: BadgeGeometryReport) => void) | null | undefined
 }
 
 export async function reportBadgeGeometry({
-  framed, isExtraTopBadge, isCard, isFresh, finalRankBadge, finalRankLeft, badgeGeo, finalRankTop, isRankNetflixRibbonStyle, logoResult, logoFramed, topFramed, genreFramed, freshOverlayGeo, cardOverlayGeo, isFixedNetwork, badgeGeoFixedX, badgeGeoItems, netRel, qualityRel, bottomRel, topRel, relGapPx, CW, relMarginPx, relBandBottomMargin, isBottomStyle, qualityStackAnchor, bodyFrame, genreBadgeRect, ratingBox, separateInkSource, qualityInkSource, combinedGenreOX, combinedGenreOY, qualityBadgeOffsetX, qualityBadgeOffsetY, networkLogoOffsetX, networkLogoOffsetY, combinedTopOX, combinedTopOY, topRankLayer, famLayers, qualityDetachedInk, netGeo, relLogoTop, relLogoBottom, CH, onNetworkGeometry, topFixedActive, topAnchorActive, logoAnchorEff, networkManual, qualityManual, separateManual, bottomManual, displaced, input, geometryLayout, composites, onBadgeGeometry,
+  framed, isExtraTopBadge, isCard, isFresh, finalRankBadge, finalRankLeft, badgeGeo, finalRankTop, isRankNetflixRibbonStyle, logoResult, logoLayers, logoFramed, topFramed, genreFramed, freshOverlayGeo, cardOverlayGeo, isFixedNetwork, badgeGeoFixedX, badgeGeoItems, netRel, qualityRel, bottomRel, topRel, relGapPx, CW, relMarginPx, relBandBottomMargin, isBottomStyle, qualityStackAnchor, bodyFrame, genreBadgeRect, ratingBox, separateInkSource, qualityInkSource, combinedGenreOX, combinedGenreOY, qualityBadgeOffsetX, qualityBadgeOffsetY, networkLogoOffsetX, networkLogoOffsetY, combinedTopOX, combinedTopOY, topRankLayer, famLayers, qualityDetachedInk, netGeo, relLogoTop, relLogoBottom, CH, onNetworkGeometry, topFixedActive, topAnchorActive, logoAnchorEff, networkManual, qualityManual, separateManual, bottomManual, displaced, input, geometryLayout, composites, onBadgeGeometry,
 }: BadgeGeometryArgs) {
   // The layout the renderer already used to pick the geometry profile: the
   // report can never disagree with the render (fallback profile vs ranked).
@@ -371,6 +374,33 @@ export async function reportBadgeGeometry({
     if (displaced.has("rating")) ratingBox = null
     for (let i = badgeGeoItems.length - 1; i >= 0; i--) {
       if ((displaced as Set<string>).has(badgeGeoItems[i].family)) badgeGeoItems.splice(i, 1)
+    }
+  }
+  // Logo in posizione automatica: dopo ogni altro spostamento, sale sopra i
+  // badge che lo toccherebbero. Ancora o cornice del logo scelte a mano
+  // restano dove sono; i badge relativi al logo (above/below) salgono con lui.
+  if (logoResult && logoAnchorEff === "auto" && !logoFramed && !isFresh && !isCard) {
+    // Il marchio network automatico che sta sopra il logo lo segue: altrimenti
+    // il logo salirebbe scavalcandolo.
+    const netFollows = !!netRel || (!networkManual && !!badgeGeo.network && badgeGeo.network.top < logoResult.top + logoResult.h / 2)
+    const attached = [
+      ...(netFollows ? famLayers.network : []),
+      ...(qualityRel ? famLayers.quality : []),
+      ...(bottomRel ? [...famLayers.genre, ...famLayers.rating, ...famLayers.separate] : []),
+      ...(topRel && topRankLayer ? [topRankLayer] : []),
+    ]
+    const badges = [...Object.values(famLayers).flat(), ...(topRankLayer ? [topRankLayer] : [])].filter((l) => composites.includes(l))
+    const lift = await logoLiftFor({ logo: logoResult, badges, attached: new Set(attached), CH })
+    if (lift > 0) {
+      const up = (o: { top: number } | null | undefined) => { if (o) (o as { top: number }).top = Math.max(0, o.top - lift) }
+      for (const layer of [logoResult, ...logoLayers, ...attached]) up(layer)
+      up(badgeGeo.logo)
+      if (netFollows) { up(badgeGeo.network); up(netGeo); if (netGeo) onNetworkGeometry?.(netGeo) }
+      if (qualityRel) { up(badgeGeo.quality); up(qualityInkSource); up(qualityInkSource?.body) }
+      if (bottomRel) { up(badgeGeo.genre); up(genreBadgeRect); up(ratingBox); up(badgeGeo.separate); up(separateInkSource); up(separateInkSource?.body) }
+      if (topRel) { up(badgeGeo.rank); up(badgeGeo.extra); finalRankTop = Math.max(0, finalRankTop - lift) }
+      const moved = new Set<string>([...(netFollows ? ["network"] : []), ...(qualityRel ? ["quality"] : []), ...(bottomRel ? ["genre", "rating", "separate"] : [])])
+      for (const it of badgeGeoItems) if (moved.has(it.family)) up(it)
     }
   }
   let frameFamilies: Partial<Record<BadgeGeometryFamily, BadgeGeometryBox>> | undefined

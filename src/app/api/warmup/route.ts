@@ -195,7 +195,22 @@ export async function GET(req: NextRequest) {
 }
 
 async function runWarmup(req: NextRequest) {
-  const apiKey = await resolveRouteApiKey(req)
+  const deadlineAt = Date.now() + 50_000
+  let timer: ReturnType<typeof setTimeout> | undefined
+  const expired = new Promise<null>((resolve) => {
+    timer = setTimeout(() => resolve(null), 50_000)
+  })
+  try {
+    return await prepareWarmup(req, deadlineAt, expired)
+  } finally {
+    clearTimeout(timer)
+  }
+}
+
+async function prepareWarmup(req: NextRequest, deadlineAt: number, expired: Promise<null>) {
+  const key = await Promise.race([resolveRouteApiKey(req).then(apiKey => ({ apiKey })), expired])
+  if (!key) return new Response("Warmup timed out", { status: 503 })
+  const { apiKey } = key
   const concurrency = boundedInt({ value: req.nextUrl.searchParams.get("concurrency"), fallback: 3, min: 1, max: 8 })
   // C2: regione per le classifiche JW (prima hardcoded IT) — la cache key
   // include già `:r<CODE>`, quindi scaldare altre regioni non avvelena IT.
@@ -228,15 +243,17 @@ async function runWarmup(req: NextRequest) {
     // Dopo lo snapshot dei premi, che di norma contiene già la chart; i poster
     // partono a snapshot caricato (max 5s), o resterebbero in cache senza novità.
     const awardsReady = refreshAwardsNow()
-    void awardsReady.then(() => warmTop250())
-    const [movies, tv, jwMovies, jwShows, mappings] = await Promise.allSettled([
+    void awardsReady.then(() => Date.now() < deadlineAt ? warmTop250() : undefined).catch(() => {})
+    const sources = await Promise.race([expired, Promise.allSettled([
       getTrending("movie", "day", apiKey, 1),
       getTrending("tv", "day", apiKey, 1),
       justWatchLimit > 0 ? getJWRankings("MOVIE", warmRegion, justWatchLimit) : Promise.resolve([]),
       justWatchLimit > 0 ? getJWRankings("SHOW", warmRegion, justWatchLimit) : Promise.resolve([]),
       getAll(),
       awardsReady,
-    ])
+    ])])
+    if (!sources) return new Response("Warmup timed out", { status: 503 })
+    const [movies, tv, jwMovies, jwShows, mappings] = sources
 
     const targets: WarmupTarget[] = []
     if (movies.status === "fulfilled") {
@@ -271,21 +288,21 @@ async function runWarmup(req: NextRequest) {
     // Fix M14: deadline complessivo sotto maxDuration (60s). Prima i batch
     // sequenziali con timeout 20s l'uno potevano sommare ~14 min nel caso
     // peggiore: la funzione serverless veniva terminata a metà senza ritorno.
-    // Dopo WARMUP_DEADLINE_MS non si avviano più nuovi batch (il timeout di
+    // Dopo la deadline non si avviano più nuovi batch (il timeout di
     // ogni fetch in corso è ridotto al tempo residuo).
     // C2: resume via ?offset= — la coda è deterministica (stessi target,
     // stesso ordine) così chiamate successive proseguono da nextOffset.
-    const WARMUP_DEADLINE_MS = 50_000
-    const deadlineAt = Date.now() + WARMUP_DEADLINE_MS
     const workQueue = queue.slice(queueOffset)
     for (let i = 0; i < workQueue.length; i += concurrency) {
       const remaining = deadlineAt - Date.now()
-      if (remaining <= 0) {
+      // A batch started with almost no time left only aborts, yet counts as
+      // processed and nextOffset would skip its targets.
+      if (remaining < 1_000) {
         log.warn("Warmup deadline reached — batch loop truncated", { processed: results.length, total: workQueue.length })
         break
       }
       const batch = workQueue.slice(i, i + concurrency)
-      const batchTimeout = Math.max(1_000, Math.min(20_000, remaining))
+      const batchTimeout = Math.min(20_000, remaining)
       const batchResults = await Promise.all(batch.map(async (target): Promise<WarmupResult> => {
         try {
           const res = await fetch(buildPosterUrl({ req, target, lang: warmLang }), {
@@ -335,7 +352,7 @@ async function runWarmup(req: NextRequest) {
             const remaining = deadlineAt - Date.now()
             if (remaining <= 0) return { ...target, status: "fail" }
             const res = await fetch(url, {
-              signal: AbortSignal.timeout(Math.max(1_000, Math.min(20_000, remaining))),
+              signal: AbortSignal.timeout(Math.min(20_000, remaining)),
               ...(apiKey ? { headers: { "x-api-key": apiKey } } : {}),
             })
             if (!res.ok) return { ...target, status: "fail", statusCode: res.status }

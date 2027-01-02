@@ -1,4 +1,5 @@
 import type { TMDBImage } from "./types"
+import { isTaiwanTitleLang } from "./title-language"
 import { effectivePosterLayout } from "./poster-layout-resolve"
 
 /**
@@ -41,6 +42,11 @@ export function selectLogoTier(
   origLang?: string | null,
 ): TMDBImage[] {
   if (logos.length === 0) return []
+  // No foreign logo for Taiwan: the renderer writes the Taiwan title instead.
+  // `preferArtworkRegion` has already put TW before HK.
+  if (isTaiwanTitleLang(lang)) {
+    return logos.filter((l) => l.iso_639_1 === "zh" && (l.iso_3166_1 === "TW" || l.iso_3166_1 === "HK"))
+  }
   const tier = (code: string | null) => logos.filter((l) => l.iso_639_1 === code)
   const langTier = tier(lang)
   if (langTier.length > 0) return langTier
@@ -52,6 +58,7 @@ export function selectLogoTier(
   const lowerLang = lang.toLowerCase()
   const baseTier = lowerLang === "es-419" || lowerLang === "es-mx" ? tier("es")
     : lowerLang === "pt-br" ? tier("pt")
+    : lowerLang.startsWith("zh-") ? tier("zh")
     : []
   if (baseTier.length > 0) return baseTier
   const enTier = lang !== "en" ? tier("en") : []
@@ -71,7 +78,7 @@ export function logoBestLogoFallbackReason(
   origLang?: string | null,
 ): "origLang" | "any" | "none" | null {
   if (!selected) return "none"
-  if (selected.iso_639_1 === lang) return null
+  if (selected.iso_639_1 === lang || (isTaiwanTitleLang(lang) && selected.iso_639_1 === "zh")) return null
   // Alias-only like the tier above: a base "es" match counts as exact only
   // for the Spanish full locales, and a base "pt" match only for the
   // Brazilian Portuguese locales; other locales keep the previous result.

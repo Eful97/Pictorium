@@ -256,11 +256,9 @@ export function round2(n: number): number {
 }
 
 
-export function buildGenreBarSvg(genreName: string, voteStr: string, yearStr: string, pw: number, fs: number, textColor: string, bottomLight: boolean, textOffsetX = 0, parts?: GenreParts, starFill?: string, font: BadgeFont = "inter", genreName2?: string | null) {
-  const barH = badgeBoxHeight(fs)
-  const barR = Math.round(fs * 0.7)
+export function buildGenreBarSvg(genreName: string, voteStr: string, yearStr: string, pw: number, fs: number, textColor: string, bottomLight: boolean, textOffsetX = 0, parts?: GenreParts, starFill?: string, font: BadgeFont = "inter", genreName2?: string | null, barH: number = badgeBoxHeight(fs), flatFill?: string) {
   const textParts = buildGenreTextFlow({ genreName, genreName2, voteStr, yearStr, fs, centerX: pw / 2 + textOffsetX, y: barH / 2, parts, starFill, font })
-  const pathD = `M 0,${barH} L 0,${barR} A ${barR},${barR} 0 0,1 ${barR},0 L ${pw - barR},0 A ${barR},${barR} 0 0,1 ${pw},${barR} L ${pw},${barH} Z`
+  const pathD = `M 0,0 L ${pw},0 L ${pw},${barH} L 0,${barH} Z`
   // Finitura quality-badge: gradiente satinato polarizzato sul fondo (stessa
   // polarità della pill genere), niente alone d'ombra, bordo adattivo 1.5px
   // sul profilo. La metà esterna dello stroke sui bordi full-bleed viene
@@ -270,7 +268,7 @@ export function buildGenreBarSvg(genreName: string, voteStr: string, yearStr: st
   // laterali/bassa tagliate coincidono col bordo poster (invisibili).
   const defs = `<defs>${STAR_GRADIENT_DEF}<linearGradient id="gbg" x1="0" y1="0" x2="0" y2="1">${satinPillStops(bottomLight)}</linearGradient>${TOP_SHADOW_FILTER}</defs>`
   const textEl = `<g fill="${textColor}">${textParts}</g>`
-  const inner = `<path d="${pathD}" fill="url(#gbg)" stroke="${stroke}" stroke-width="1.5" filter="url(#tds)"/>`
+  const inner = `<path d="${pathD}" fill="${flatFill ?? "url(#gbg)"}" stroke="${stroke}" stroke-width="1.5" filter="url(#tds)"/>`
   return { svg: `<svg xmlns="http://www.w3.org/2000/svg" width="${pw}" height="${barH}" viewBox="0 0 ${pw} ${barH}">${defs}${inner}${textEl}</svg>`, w: pw, h: barH }
 }
 

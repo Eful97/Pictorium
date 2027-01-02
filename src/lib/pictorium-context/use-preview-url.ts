@@ -129,7 +129,7 @@ export function usePreviewUrl(editorCtx: PosterEditorCtx, {
   const autoWordmarkSource = navigation.selected
     ? resolveAutoWordmark({
       enabled: defaultAutoWordmark,
-      title: navigation.selected.title || navigation.selected.name || null,
+      title: navigation.selected.wordmarkTitle || navigation.selected.title || navigation.selected.name || null,
       hasImageLogo: false,
       hasTypedText: false,
       logoDisabled: false,
@@ -182,7 +182,7 @@ export function usePreviewUrl(editorCtx: PosterEditorCtx, {
   const previewLogoText = logoDisabled || backdropHasPrintedTitle ? null : logoText
   const autoWordmark = resolveAutoWordmark({
     enabled: defaultAutoWordmark,
-    title: navigation.selected ? (navigation.selected.title || navigation.selected.name || null) : null,
+    title: navigation.selected ? (navigation.selected.wordmarkTitle || navigation.selected.title || navigation.selected.name || null) : null,
     hasImageLogo: !!previewLogo,
     hasTypedText: !!sanitizeLogoText(previewLogoText),
     logoDisabled,

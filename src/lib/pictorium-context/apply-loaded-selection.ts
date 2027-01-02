@@ -1,4 +1,5 @@
 import type { LandscapeServerDefaults } from "@/lib/server-defaults"
+import { artworkBaseLang } from "../title-language"
 import type { useNavigation } from "../useNavigation"
 import type { PosterEditorCtx } from "@/lib/contexts/PosterEditorContext"
 import { BADGE_FRAME_FAMILIES, BADGE_FRAME_REGISTRY, frameShapeApplies } from "@/lib/badge-frame"
@@ -64,7 +65,7 @@ export type ApplyLoadedSelectionImplEditor = Pick<PosterEditorCtx,
 export interface ApplyLoadedSelectionImplInputs {
   applyFreshLandscapeDefaults: () => void
   data: ImageLists
-  details: { original_language: string; title?: string | null; name?: string | null; }
+  details: { original_language: string; title?: string | null; name?: string | null; wordmarkTitle?: string }
   item: SearchResult
   landscapeDefaults: LandscapeServerDefaults
   /** Language of the title artwork (logos and printed-title posters). */
@@ -267,7 +268,7 @@ export function applyLoadedSelectionImpl(ed: ApplyLoadedSelectionImplEditor, p: 
     setEpisodeThumbnailStills(sanitizeEpisodeThumbnailStills(savedRecord?.episodeThumbnailStills) ?? {})
     setThumbnailRotationOverride(savedRecord?.thumbnailRotation ?? null)
     const clean = data.posters?.find((p: TMDBImage) => p.iso_639_1 === null)
-    const langPoster = data.posters?.find((p: TMDBImage) => p.iso_639_1 === titleLang)
+    const langPoster = data.posters?.find((p: TMDBImage) => p.iso_639_1 === artworkBaseLang(titleLang))
     const firstPoster = data.posters?.[0]
     // Con "disattiva clean" si salta il ramo clean+logo e si usa la catena
     // lingua -> en -> originale -> primo non-clean -> NIENTE (badge invariati,
@@ -297,7 +298,7 @@ export function applyLoadedSelectionImpl(ed: ApplyLoadedSelectionImplEditor, p: 
         }
       } else if (resolveAutoWordmark({
         enabled: defaultAutoWordmark,
-        title: details.title || details.name || item.title || item.name || null,
+        title: details.wordmarkTitle || details.title || details.name || item.title || item.name || null,
         hasImageLogo: false,
         hasTypedText: false,
         logoDisabled: false,

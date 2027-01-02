@@ -92,6 +92,7 @@ export const CHRISTMAS_ALIASES_BY_LOCALE: Readonly<Record<string, readonly strin
   tr: ["Noel"],
   vi: ["Giáng sinh"],
   ms: ["Krismas"],
+  "zh-tw": ["聖誕節", "聖誕"],
   ja: ["クリスマス"],
   ko: ["크리스마스"],
   he: ["חג המולד"],

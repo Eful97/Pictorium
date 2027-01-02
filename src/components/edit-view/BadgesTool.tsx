@@ -18,7 +18,7 @@ import { FixedStyleNote, styleSummary } from "@/components/settings/StyleGallery
 import { standardAnchorsReachable, type BottomAnchor, type ExtraBadgeAnchor, type TopBadgeAnchor } from "@/lib/badge-anchor"
 import { getBadgeOffsetRange } from "@/lib/badge-offset-ranges"
 import { GENRE_STYLE_GROUPS } from "@/lib/badge-style-groups"
-import { BADGE_STYLES, isRibbonRankingStyle, isNotchSeparateRatingsStyle, resolveNumberBadgeBaseOffsetX } from "@/lib/badge-styles"
+import { BADGE_STYLES, isBarGenreStyle, isRibbonRankingStyle, isNotchSeparateRatingsStyle, resolveNumberBadgeBaseOffsetX } from "@/lib/badge-styles"
 import { isManualAccent } from "@/lib/accent-color"
 import { usePSelector } from "@/lib/context"
 import { usePosterEditor } from "@/lib/contexts/PosterEditorContext"
@@ -218,7 +218,7 @@ function Genre({ onLayout }: { onLayout: () => void }) {
           value={ed.badgeStyle}
           onChange={ed.setBadgeStyle}
           // On a landscape poster the server draws the bar as a shadow.
-          options={ed.posterShape === "landscape" ? BADGE_STYLES.filter((s) => s !== "bar") : BADGE_STYLES}
+          options={ed.posterShape === "landscape" ? BADGE_STYLES.filter((s) => !isBarGenreStyle(s)) : BADGE_STYLES}
           look={{
             genre: ed.defaultUppercaseBottom ? genre.toLocaleUpperCase() : genre,
             year: (selected && yearOf(selected)) || undefined,
@@ -243,7 +243,6 @@ function Placement({ part, sized = true }: { part: "ranking" | "labels" | "genre
   const flags = titleBadgeFlags(ed)
   const isLand = ed.posterShape === "landscape"
   const land = isLand ? ed.landscape : undefined
-  const badgesOn = ed.globalBadges !== false
   const reachable = standardAnchorsReachable(ed.posterLayout, ed.posterFreshScope, ed.posterLayoutOthers)
   // The plain number starts further out than the others: the field shows where it really is.
   const baseX = resolveNumberBadgeBaseOffsetX(part === "ranking" ? "rank" : null, ed.rankingBadgeStyle, land?.ribbonSide ?? ed.defaultRibbonSide)
@@ -252,7 +251,7 @@ function Placement({ part, sized = true }: { part: "ranking" | "labels" | "genre
   const place = part === "ranking" ? {
     family: "rank" as const,
     label: t("ui.topBadgeAnchor"),
-    anchor: ed.posterLayout === "standard" && badgesOn && isRankStyleActive(flags) ? ed.topBadgeAnchor : undefined,
+    anchor: ed.posterLayout === "standard" && isRankStyleActive(flags) ? ed.topBadgeAnchor : undefined,
     setAnchor: (a: string) => { ed.setTopBadgeAnchor(a as TopBadgeAnchor); ed.setTopBadgeOffsetX(0); ed.setTopBadgeOffsetY(0) },
     scale: ed.topBadgeScale, x: ed.topBadgeOffsetX, y: ed.topBadgeOffsetY,
     set: { scale: ed.setTopBadgeScale, x: ed.setTopBadgeOffsetX, y: ed.setTopBadgeOffsetY },
@@ -264,7 +263,7 @@ function Placement({ part, sized = true }: { part: "ranking" | "labels" | "genre
   } : part === "labels" ? {
     family: "extra" as const,
     label: t("ui.extraBadgeAnchor"),
-    anchor: reachable && badgesOn ? ed.extraBadgeAnchor : undefined,
+    anchor: reachable ? ed.extraBadgeAnchor : undefined,
     setAnchor: (a: string) => { ed.setExtraBadgeAnchor(a as ExtraBadgeAnchor); ed.setExtraBadgeOffsetX(0); ed.setExtraBadgeOffsetY(0) },
     // Without a value of its own, the label follows the place and size of the ranking.
     scale: ed.extraBadgeScale ?? ed.defaultExtraBadgeScale ?? ed.topBadgeScale,

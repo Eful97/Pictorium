@@ -232,8 +232,10 @@ export async function GET(request: Request) {
     }
   })()
 
+  const storageOk = storageMode === "kv" || storage.dataDirWritable || storage.mappingCount === 0
+  const healthy = tmdbTrending.ok && tmdbSearch.ok && storageOk
   const health = {
-    status: tmdbTrending.ok && tmdbSearch.ok ? "healthy" : "degraded",
+    status: healthy ? "healthy" : "degraded",
     timestamp: new Date().toISOString(),
     tmdb: { apiKey: !!apiKey, trending: tmdbTrending, search: tmdbSearch, popular: tmdbPopular, externalIds },
     // Nessun dettaglio di runtime (versioni, platform, NODE_ENV): rivelerli
@@ -248,7 +250,5 @@ export async function GET(request: Request) {
     episodeRatings,
   }
 
-  const storageOk = storageMode === "kv" || storage.dataDirWritable || storage.mappingCount === 0
-  const statusCode = tmdbTrending.ok && tmdbSearch.ok && storageOk ? 200 : 503
-  return NextResponse.json(health, { status: statusCode })
+  return NextResponse.json(health, { status: healthy ? 200 : 503 })
 }

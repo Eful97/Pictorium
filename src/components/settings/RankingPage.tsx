@@ -55,7 +55,6 @@ export function RankingPage({ shape, onPreviewFamilyChange, onOpenLayout, painte
   const geometry = useShapeBadgeGeometryDefaults(isLandscape ? "landscape" : "poster")
   const placed = usePaintedPlacement("rank", shape, painted)
   const { top, look, setLook } = useRankLook(shape)
-  const [globalBadges] = scoped("globalBadges", ed.defaultGlobalBadges, ed.setDefaultGlobalBadges)
   // Only the titles in a ranking have the number: their layout decides.
   const [layout] = scoped("posterLayout", ed.defaultPosterLayout, ed.setDefaultPosterLayout)
   const [font] = scoped("badgeFont", ed.defaultBadgeFont, ed.setDefaultBadgeFont)
@@ -102,7 +101,7 @@ export function RankingPage({ shape, onPreviewFamilyChange, onOpenLayout, painte
       {!isSceneLayout(layout) && (
         <PlacementGroup
           anchorLabel={t("ui.topBadgeAnchor")}
-          anchor={standard && globalBadges !== false ? anchor : undefined}
+          anchor={standard ? anchor : undefined}
           onAnchor={(a) => {
             setAnchor(a)
             setX(0)

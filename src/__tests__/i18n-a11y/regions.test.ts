@@ -40,10 +40,10 @@ describe("regions", () => {
     expect(contentLanguageForUiLang("en", "GB")).toBe("en-GB")
     expect(contentLanguageForUiLang("invalid", "IT")).toBe("it-IT")
   })
-  it("exposes 23 regions with unique codes and slugs", () => {
-    expect(REGIONS).toHaveLength(23)
-    expect(new Set(REGIONS.map((r) => r.code)).size).toBe(23)
-    expect(new Set(REGIONS.map((r) => r.flixSlug)).size).toBe(23)
+  it("exposes 24 regions with unique codes and slugs", () => {
+    expect(REGIONS).toHaveLength(24)
+    expect(new Set(REGIONS.map((r) => r.code)).size).toBe(24)
+    expect(new Set(REGIONS.map((r) => r.flixSlug)).size).toBe(24)
     for (const r of REGIONS) {
       expect(r.code).toMatch(/^[A-Z]{2}$/)
       expect(r.lang).toMatch(/^[a-z]{2}-[A-Z]{2}$/)
@@ -55,6 +55,7 @@ describe("regions", () => {
     expect(parseRegion("us")).toBe("US")
     expect(parseRegion("  fr ")).toBe("FR")
     expect(parseRegion("kr")).toBe("KR")
+    expect(parseRegion("tw")).toBe("TW")
     expect(parseRegion("mx")).toBe("MX")
     expect(parseRegion("il")).toBe("IL")
     expect(parseRegion("cz")).toBe("CZ")
@@ -67,6 +68,7 @@ describe("regions", () => {
     expect(parseRegion("italy")).toBe("IT")
     expect(parseRegion("united-states")).toBe("US")
     expect(parseRegion("south-korea")).toBe("KR")
+    expect(parseRegion("Taiwan")).toBe("TW")
     expect(parseRegion("United-Kingdom")).toBe("GB")
     expect(parseRegion("mexico")).toBe("MX")
     expect(parseRegion("israel")).toBe("IL")
@@ -91,6 +93,7 @@ describe("regions", () => {
     expect(regionToFlixSlug("MX")).toBe("mexico")
     expect(getRegionDef("FR").lang).toBe("fr-FR")
     expect(getRegionDef("JP").lang).toBe("ja-JP")
+    expect(getRegionDef("TW")).toMatchObject({ code: "TW", flixSlug: "taiwan", lang: "zh-TW", lang2: "zh-tw" })
     expect(getRegionDef("MX").lang).toBe("es-MX")
     expect(getRegionDef("IL").lang).toBe("he-IL")
     expect(getRegionDef("IT")).toMatchObject({ flag: "🇮🇹", label: "Italia" })
@@ -115,7 +118,7 @@ describe("regions", () => {
     expect(flixSlugToRegionCode("albania")).toBeNull()
   })
 
-  it("maps each region to a 2-letter UI language", () => {
+  it("maps each region to a canonical UI language", () => {
     expect(getRegionDef("IT").lang2).toBe("it")
     expect(getRegionDef("US").lang2).toBe("en")
     expect(getRegionDef("JP").lang2).toBe("ja")
@@ -127,14 +130,14 @@ describe("regions", () => {
     expect(getRegionDef("PL").lang2).toBe("pl")
     expect(getRegionDef("SA").lang2).toBe("ar")
     for (const r of REGIONS) {
-      expect(r.lang2).toMatch(/^[a-z]{2}$/)
+      expect(r.lang2).toMatch(/^[a-z]{2}(?:-[a-z]{2})?$/)
       // La lingua UI è il prefisso del locale TMDB
       expect(r.lang.toLowerCase().startsWith(r.lang2)).toBe(true)
     }
   })
 
   it("supports only the picker UI languages", () => {
-    expect(SUPPORTED_UI_LANGS).toEqual(["it", "pl", "en", "fr", "de", "es", "es-419", "ja", "ko", "pt", "pt-br", "he", "cs", "ro", "ar", "tr", "nl", "sv", "vi", "ms"])
+    expect(SUPPORTED_UI_LANGS).toEqual(["it", "pl", "en", "fr", "de", "es", "es-419", "ja", "ko", "pt", "pt-br", "he", "cs", "ro", "ar", "tr", "nl", "sv", "vi", "zh-tw", "ms"])
     for (const l of ["it", "pl", "en", "fr", "de", "es", "es-419", "ja", "ko", "pt", "pt-br", "he", "cs", "ro", "ar", "tr", "nl", "sv", "vi", "ms"]) {
       expect(isSupportedUiLang(l)).toBe(true)
     }
@@ -176,9 +179,9 @@ describe("regions", () => {
     }
   })
 
-  it("PICKER_LANGS lists exactly the 23 nationalities", () => {
-    expect(PICKER_LANGS).toHaveLength(23)
-    expect(new Set(PICKER_LANGS.map((l) => l.key)).size).toBe(23)
+  it("PICKER_LANGS lists exactly the 24 nationalities", () => {
+    expect(PICKER_LANGS).toHaveLength(24)
+    expect(new Set(PICKER_LANGS.map((l) => l.key)).size).toBe(24)
     expect(PICKER_LANGS.map((l) => l.key)).toEqual(REGIONS.map((r) => r.code))
     for (const l of PICKER_LANGS) {
       expect(l.flag).toBeTruthy()
@@ -193,6 +196,8 @@ describe("regions", () => {
     expect(defaultRegionForLang("it")).toBe("IT")
     expect(defaultRegionForLang("ja")).toBe("JP")
     expect(defaultRegionForLang("ko")).toBe("KR")
+    expect(defaultRegionForLang("zh-tw")).toBe("TW")
+    expect(defaultRegionForLang("zh-tw", "GLOBAL")).toBe("GLOBAL")
     expect(defaultRegionForLang("pt")).toBe("PT")
     expect(defaultRegionForLang("pt", "BR")).toBe("BR")
     expect(defaultRegionForLang("ro")).toBe("RO")

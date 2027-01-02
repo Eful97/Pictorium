@@ -92,6 +92,29 @@ describe("GET /api/health", () => {
     expect(json.storage.lastMappingUpdatedAt).toMatch(/^\d{4}-\d{2}-\d{2}T/)
   })
 
+  it("reports degraded when TMDB works but stored mappings cannot be written", async () => {
+    tempDir = await fsp.mkdtemp(path.join(os.tmpdir(), "pictorium-health-write-"))
+    process.env.POSTERIUM_DATA_DIR = tempDir
+    vi.resetModules()
+    const store = await import("@/lib/store")
+    await store.upsert({
+      tmdbId: 1, mediaType: "movie", title: "A", posterPath: "/a.jpg",
+      logoPath: null, originalPosterPath: null, language: "it", updatedAt: new Date().toISOString(),
+    })
+    const tmdb = await import("@/lib/tmdb")
+    const probe = vi.spyOn(tmdb, "checkTmdbEndpoint").mockResolvedValue({ ok: true, status: 200, time: 10 })
+    const { GET } = await import("@/app/api/health/route")
+    const write = vi.spyOn(fsp, "writeFile").mockRejectedValue(new Error("read-only"))
+    try {
+      const res = await GET(new Request("http://localhost:3000/api/health", { headers: { "x-api-key": "test-tmdb-key" } }))
+      expect(res.status).toBe(503)
+      expect(await res.json()).toMatchObject({ status: "degraded", tmdb: { trending: { ok: true } }, storage: { dataDirWritable: false, mappingCount: 1 } })
+    } finally {
+      write.mockRestore()
+      probe.mockRestore()
+    }
+  })
+
   it("ignores ?u= without namespace auth (anti-oracle v1.23.0), honors it with x-user-token", async () => {
     const crypto = await import("node:crypto")
     tempDir = await fsp.mkdtemp(path.join(os.tmpdir(), "pictorium-health-ns-"))

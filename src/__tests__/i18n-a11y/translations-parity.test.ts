@@ -52,7 +52,7 @@ describe("translations parity", () => {
     expect(LANGS).toEqual(canonicalSupported)
     // Deliberate tripwire: bump together with the language set above when a
     // locale is intentionally added (all 19 dictionaries ship today).
-    expect(LANGS).toHaveLength(19)
+    expect(LANGS).toHaveLength(20)
   })
 
   it("all dictionaries share the exact same key set", () => {

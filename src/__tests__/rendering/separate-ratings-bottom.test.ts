@@ -531,7 +531,8 @@ describe("logo anchor invariance column/bottom (reservation logoBadgeVisibility)
         expect(top).toBeGreaterThanOrEqual(0)
         tops.push(top)
       }
-      expect(new Set(tops).size).toBe(1)
+      // Le righe in basso possono solo far SALIRE il logo, quando lo coprirebbero.
+      expect(Math.max(...tops)).toBe(tops[0])
     }
   }, 120000)
 
@@ -553,7 +554,8 @@ describe("logo anchor invariance column/bottom (reservation logoBadgeVisibility)
         expect(top).toBeGreaterThanOrEqual(0)
         tops.push(top)
       }
-      expect(new Set(tops).size).toBe(1)
+      // Le righe in basso possono solo far SALIRE il logo, quando lo coprirebbero.
+      expect(Math.max(...tops)).toBe(tops[0])
     }
   }, 120000)
 
@@ -592,7 +594,8 @@ describe("logo anchor invariance column/bottom (reservation logoBadgeVisibility)
       expect(top).toBeGreaterThanOrEqual(0)
       tops.push(top)
     }
-    expect(new Set(tops).size).toBe(1)
+    // Le righe in basso possono solo far SALIRE il logo, quando lo coprirebbero.
+    expect(Math.max(...tops)).toBe(tops[0])
   }, 120000)
 
   it("landscape: stesso top logo in column/bottom-mono/bottom-color (genere+anno ON)", async () => {
@@ -609,7 +612,8 @@ describe("logo anchor invariance column/bottom (reservation logoBadgeVisibility)
       expect(top).toBeGreaterThanOrEqual(0)
       tops.push(top)
     }
-    expect(new Set(tops).size).toBe(1)
+    // Le righe in basso possono solo far SALIRE il logo, quando lo coprirebbero.
+    expect(Math.max(...tops)).toBe(tops[0])
   }, 120000)
 
   it("landscape: bottom-bar normalizzata a pills (byte-identiche); portrait barra intatta", async () => {

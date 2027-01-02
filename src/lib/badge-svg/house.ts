@@ -1,6 +1,6 @@
-import { notchMaterialOf, type BadgeStyle, type RankingBadgeStyle, type BadgeFont, type NotchEdge } from "../badge-styles"
+import { isBarGenreStyle, notchMaterialOf, type BadgeStyle, type RankingBadgeStyle, type BadgeFont, type NotchEdge } from "../badge-styles"
 import { isWarmGoldAccent, textColorForBg } from "../accent-color"
-import { GENRE_PILL_PAD_X_FACTOR, applyFillOpacity, escSvg, estimateTextWidth, fontFamilyFor, genreBadgeSafePad, genrePillMaxW, inkStarInkFor, normalizeBadgeFont, starInkFor } from "./core"
+import { GENRE_PILL_PAD_X_FACTOR, applyFillOpacity, badgeBoxHeight, escSvg, estimateTextWidth, fontFamilyFor, genreBadgeSafePad, genrePillMaxW, inkStarInkFor, normalizeBadgeFont, starInkFor } from "./core"
 import { TOP_TEXT_ONLY, buildCreditsLabelSvg, buildEditorialLabelSvg, buildGenreCreditsSvg, buildGenreEditorialSvg } from "./editorial-credits"
 import { buildCostolaExtraSvg, buildCostolaGenreSvg, buildCostolaRankSvg } from "./costola"
 import { buildGiganteExtraSvg, buildGiganteGenreSvg, buildGiganteRankSvg, buildMisuraGenreSvg, buildMisuraTopSvg } from "./gigante-misura"
@@ -42,8 +42,15 @@ export interface HouseGenreInput {
   readonly notchEdge?: NotchEdge
   /** Solo `costola`: altezza della colonna verticale; assente = riga orizzontale. */
   readonly columnH?: number
+  /** Solo `notch-*` senza `notchEdge`: placca con le ali appesa al bordo ALTO. */
+  readonly notchFlip?: boolean
 }
 
+
+/** Font massimo dentro la barra, in frazione della sua altezza. */
+const BAR_MAX_FONT_RATIO = 0.75
+/** Barra più bassa del box badge standard (60px su un poster 500x750). */
+const BAR_HEIGHT_RATIO = 0.88
 
 export function buildHouseGenreSvg(input: HouseGenreInput): { svg: string; w: number; h: number; body?: { x: number; y: number; w: number; h: number } } {
   const { genreName, genreName2, voteStr, yearStr, pw, accentColor, parts } = input
@@ -71,7 +78,7 @@ export function buildHouseGenreSvg(input: HouseGenreInput): { svg: string; w: nu
   // (La compattezza di pill/colored vive nel padding di buildGenrePillSvg, mai nel font.)
   let finalFs = (input.fontSize ?? (s === "soft" ? 34 : 28.6)) * pw / 380
   // Barra full-width: vedi nota in buildExtraBadgeSVG.
-  if (s === "bar") finalFs = (finalFs * scale) / 100
+  if (isBarGenreStyle(s)) finalFs = (finalFs * scale) / 100
   const aestheticMaxW = Math.round(pw * 0.86) // 86% per margine estetico
   const isMinimal = s === "minimal"
   let dims = genreBadgeSvgDims(finalFs, genreName, voteStr, yearStr, parts, s, font, genreName2)
@@ -121,7 +128,7 @@ export function buildHouseGenreSvg(input: HouseGenreInput): { svg: string; w: nu
   }
   let fs = Math.round(finalFs)
   const isPill = s === "pill" || s === "colored"
-  const isBar = s === "bar"
+  const isBar = isBarGenreStyle(s)
 
   const isTranslucent = s === "vetro" || s === "bordo"
   const recipeText = s === "soft"
@@ -143,7 +150,7 @@ export function buildHouseGenreSvg(input: HouseGenreInput): { svg: string; w: nu
 
   let result: { svg: string; w: number; h: number; body?: { x: number; y: number; w: number; h: number } }
   if (notch) {
-    result = buildNotchSvg(genreName, voteStr, yearStr, fs, accentColor, !!bottomLight, notch, input.notchEdge ?? "bottom", parts, font, input.notchEdge ? 0 : pw)
+    result = buildNotchSvg(genreName, voteStr, yearStr, fs, accentColor, !!bottomLight, notch, input.notchEdge ?? (input.notchFlip ? "top" : "bottom"), parts, font, input.notchEdge ? 0 : pw)
   } else if (s === "tinta") {
     result = buildGenreTintSvg(genreName, voteStr, yearStr, fs, accentColor, !!bottomLight, parts, font)
   } else if (s === "sfumato") {
@@ -165,12 +172,19 @@ export function buildHouseGenreSvg(input: HouseGenreInput): { svg: string; w: nu
     // Testo nudo a tutta larghezza (genere a sinistra, voto a destra).
     result = buildGenreCornersSvg(genreName, voteStr, yearStr, pw, fs, textColor, parts, font, genreName2)
   } else if (isBar) {
-    // Barra genere: testo ad alto contrasto polarizzato sul fondo (come pill).
-    const barText = input.textColor ?? (bottomLight ? "rgba(255,255,255,0.95)" : "rgba(0,0,0,0.88)")
+    // Barra genere: altezza fissa (ricetta a scala 100), cambia solo il testo.
+    const barH = Math.round(badgeBoxHeight(Math.round(28.6 * pw / 380)) * BAR_HEIGHT_RATIO)
+    const barFs = Math.min(fs, Math.round(barH * BAR_MAX_FONT_RATIO))
+    // `bar-colored`: tinta piatta dell'accento (senza accento, stesso bianco di `colored`).
+    const barFill = s === "bar-colored" ? (accentColor && accentColor !== "#555555" ? accentColor : "rgba(255,255,255,0.80)") : undefined
+    // `bar` è sempre bianca (niente inversione su banda chiara): testo scuro.
+    const barText = input.textColor ?? (barFill ? textColorForBg(accentColor || "") : "rgba(0,0,0,0.88)")
     const barTextFinal = input.textOpacity === undefined ? barText : applyFillOpacity(barText, input.textOpacity)
-    // Barra satinata: polarità invertita (`satinPillStops`), la stella segue il
-    // contenitore effettivo (barra chiara su banda scura → inchiostro testo).
-    result = buildGenreBarSvg(genreName, voteStr, yearStr, pw, fs, barTextFinal, !!bottomLight, 0, parts, starInkFor(bottomLight, s, barTextFinal), font, genreName2)
+    // Stella: sulla barra bianca inchiostro testo; su accent caldo l'oro annega, come `colored`.
+    const barStar = barFill
+      ? (accentColor && isWarmGoldAccent(accentColor) ? barTextFinal : undefined)
+      : barTextFinal
+    result = buildGenreBarSvg(genreName, voteStr, yearStr, pw, barFs, barTextFinal, false, 0, parts, barStar, font, genreName2, barH, barFill)
   } else if (isPill) {
     // colored: tinta piatta (niente satinatura); pill: satinatura polare.
     // Stella: la pill satinata usa la stessa polarita della barra
@@ -220,7 +234,7 @@ function netflixSubLabel(isAnime: boolean | undefined, label: string | undefined
 }
 
 
-export function buildNetflixRankBadgeSVG(rank: number, pw: number, topLight: boolean, side: "left" | "right" = "left", isAnime?: boolean, label?: string, accentColor?: string, opts?: { fontSize?: number; textColor?: string; font?: BadgeFont }) {
+export function buildNetflixRankBadgeSVG(rank: number, pw: number, topLight: boolean, side: "left" | "right" = "left", isAnime?: boolean, label?: string, accentColor?: string, opts?: { fontSize?: number; textColor?: string; font?: BadgeFont; flip?: boolean }) {
   // Default ribbon size: previous 27.6px base + 10%, with proportional geometry.
   // fontSize override assoluto (px su griglia 380, dai preset house).
   const fs = opts?.fontSize !== undefined
@@ -263,9 +277,13 @@ export function buildNetflixRankBadgeSVG(rank: number, pw: number, topLight: boo
   const widest = Math.max(...captionLines.map(widthOf))
   const subFs = widest > maxSubW ? Math.max(Math.floor(baseSubFs * maxSubW / widest), 8) : baseSubFs
 
-  const topY = Math.round(h * (hasSub ? 0.145 : label === "" ? 0.19 : 0.175))
-  const rankY = Math.round(h * (hasSub ? 0.42 : label === "" ? 0.50 : 0.54))
-  const subY = Math.round(h * 0.74)
+  // Capovolto (attaccato al bordo basso): la V passa in cima, quindi le scritte
+  // scendono della sua altezza (più il margine d'ombra, ora in cima) restando in ordine.
+  const flip = opts?.flip ?? false
+  const textShift = flip ? totalH - ribbonVNotchY + Math.round(h * 0.03) : 0
+  const topY = Math.round(h * (hasSub ? 0.145 : label === "" ? 0.19 : 0.175)) + textShift
+  const rankY = Math.round(h * (hasSub ? 0.42 : label === "" ? 0.50 : 0.54)) + textShift
+  const subY = Math.round(h * 0.74) + textShift
 
   const isColored = !!(accentColor && accentColor !== "#555555")
   const fill = isColored ? accentColor : "url(#nrg)"
@@ -279,9 +297,12 @@ export function buildNetflixRankBadgeSVG(rank: number, pw: number, topLight: boo
   // specchiato orizzontalmente, ancorato al bordo destro — lato destro dritto e
   // sinistro inclinato, con il pad (ombra) spostato a sinistra e ombra che cade a sinistra.
   const isRight = side === "right"
+  // `Y` specchia la sagoma in verticale quando è capovolta (il margine per
+  // l'ombra passa sopra, il lato dritto coincide col fondo della tela).
+  const Y = (v: number) => (flip ? totalH - v : v)
   const pathD = isRight
-    ? `M ${totalW} 0 L ${padRight} 0 L ${padRight + slant} ${h} L ${totalW - ribbonMidX} ${ribbonVNotchY} L ${totalW} ${h} Z`
-    : `M 0 0 L ${w} 0 L ${w - slant} ${h} L ${ribbonMidX} ${ribbonVNotchY} L 0 ${h} Z`
+    ? `M ${totalW} ${Y(0)} L ${padRight} ${Y(0)} L ${padRight + slant} ${Y(h)} L ${totalW - ribbonMidX} ${Y(ribbonVNotchY)} L ${totalW} ${Y(h)} Z`
+    : `M 0 ${Y(0)} L ${w} ${Y(0)} L ${w - slant} ${Y(h)} L ${ribbonMidX} ${Y(ribbonVNotchY)} L 0 ${Y(h)} Z`
   // Filo interno: segue la sagoma a distanza costante, aperto verso l'alto.
   const inset = Math.round(w * 0.057)
   const x0 = isRight ? padRight : 0
@@ -290,7 +311,7 @@ export function buildNetflixRankBadgeSVG(rank: number, pw: number, topLight: boo
   const leftBottom = leftTop + (isRight ? slant : 0)
   const rightBottom = rightTop - (isRight ? 0 : slant)
   const innerBottom = h - Math.round(w * 0.1)
-  const innerD = `M ${leftTop} -2 L ${leftBottom} ${innerBottom} L ${x0 + ribbonMidX} ${ribbonVNotchY - inset} L ${rightBottom} ${innerBottom} L ${rightTop} -2`
+  const innerD = `M ${leftTop} ${Y(-2)} L ${leftBottom} ${Y(innerBottom)} L ${x0 + ribbonMidX} ${Y(ribbonVNotchY - inset)} L ${rightBottom} ${Y(innerBottom)} L ${rightTop} ${Y(-2)}`
   const textX = isRight ? totalW - ribbonMidX : ribbonMidX
   const shadowDx = isRight ? -1 : 1
 
@@ -354,6 +375,8 @@ export interface HouseRankingInput {
   readonly accentFill?: boolean
   /** Font dei testi (default "inter" = resa storica). */
   readonly font?: BadgeFont
+  /** Bordo a cui si attaccano notch, placca e split (default "top"). */
+  readonly attachEdge?: NotchEdge
 }
 
 
@@ -390,7 +413,7 @@ export function buildHouseRankingSvg(input: HouseRankingInput): { svg: string; w
   const bg = coloredBg || (topLight ? "rgba(0,0,0,0.80)" : "rgba(255,255,255,0.80)")
   const recipeFg = isColored
     ? textColorForBg(accentColor || "")
-    : (s === "vetro" || s === "bordo")
+    : (s === "vetro" || s === "plate-vetro" || s === "bordo")
       ? (topLight ? "rgba(0,0,0,0.80)" : TRANSLUCENT_BADGE_TEXT)
       : (topLight ? "rgba(255,255,255,0.95)" : s === "pill" ? PILL_TEXT_INK : "rgba(0,0,0,0.88)")
   const rawFg = input.textColor ?? recipeFg
@@ -403,6 +426,7 @@ export function buildHouseRankingSvg(input: HouseRankingInput): { svg: string; w
     const ribbonAccent = isColored ? coloredBg : undefined
     return buildNetflixRankBadgeSVG(rank, pw, !!topLight, side, isAnime, input.label ?? periodText, ribbonAccent, {
       fontSize: input.fontSize,
+      flip: input.attachEdge === "bottom",
       textColor: input.textOpacity === undefined ? input.textColor : applyFillOpacity(input.textColor ?? (ribbonAccent ? textColorForBg(ribbonAccent) : (topLight ? "rgba(255,255,255,0.80)" : "rgba(0,0,0,0.80)")), input.textOpacity),
       font,
     })
@@ -417,6 +441,7 @@ export function buildHouseRankingSvg(input: HouseRankingInput): { svg: string; w
       accentColor,
       topLight: !!topLight,
       detached,
+      flip: input.attachEdge === "bottom",
       font,
       textColor: fg,
       maxWidth: pw - 20,
@@ -446,7 +471,7 @@ export function buildHouseRankingSvg(input: HouseRankingInput): { svg: string; w
     // Anchored like bordo/vetro: flush with the top edge, no gap.
     return buildTopGradientBorderSvg(fullText, fs, accentColor, !!topLight, font)
   } else if (notch) {
-    return buildNotchSvg(fullText, "", "", fs, accentColor, !!topLight, notch, "top", TOP_TEXT_ONLY, font, pw)
+    return buildNotchSvg(fullText, "", "", fs, accentColor, !!topLight, notch, input.attachEdge ?? "top", TOP_TEXT_ONLY, font, pw)
   } else if (s === "vetro") {
     return buildRankingGlassSvg(fullText, fs, fg, bg, !!topLight, font)
   } else if (s === "bordo") {
@@ -456,7 +481,7 @@ export function buildHouseRankingSvg(input: HouseRankingInput): { svg: string; w
   // (stesso contratto del builder extra) invece del gradiente satinato.
   // Task P parity: ribbon=false forza la placca anche senza accentFill esterno.
   const accentFlat = (input.accentFill || (isColored && !ribbonOn)) && accentColor && accentColor !== "#555555" ? accentColor : undefined
-  return buildRankingDefaultSvg(fullText, fs, accentFlat ? textColorForBg(accentFlat) : fg, bg, !!topLight, accentFlat, detached, font)
+  return buildRankingDefaultSvg(fullText, fs, accentFlat ? textColorForBg(accentFlat) : fg, bg, !!topLight, accentFlat, detached, font, input.attachEdge === "bottom", s === "plate-vetro")
 }
 
 
@@ -476,6 +501,8 @@ export interface HouseExtraInput {
   readonly textOpacity?: number
   /** Font dei testi (default "inter" = resa storica). */
   readonly font?: BadgeFont
+  /** Bordo a cui si attaccano notch, placca e split (default "top"). */
+  readonly attachEdge?: NotchEdge
 }
 
 
@@ -504,7 +531,7 @@ export function buildHouseExtraSvg(input: HouseExtraInput): { svg: string; w: nu
   const maxBadgeW = Math.round(input.pw * TOP_BADGE_MAX_W_FACTOR)
   let finalFs = (input.fontSize ?? TOP_BADGE_BASE_FS) * input.pw / 380
   const genericW = estimateTextWidth(input.label, finalFs, f) + Math.round(finalFs * 2) + Math.round(finalFs * 0.6) * 2
-  const projectedW = s === "default" || s === "colored" || s === "corner" || s === "number" ? Math.max(genericW, defaultPlateWidth(input.label, finalFs, f)) : genericW
+  const projectedW = s === "default" || s === "colored" || s === "plate-vetro" || s === "corner" || s === "number" ? Math.max(genericW, defaultPlateWidth(input.label, finalFs, f)) : genericW
   if (projectedW > maxBadgeW) {
     finalFs = Math.max(maxBadgeW / projectedW * finalFs, 10)
   }
@@ -516,7 +543,7 @@ export function buildHouseExtraSvg(input: HouseExtraInput): { svg: string; w: nu
   const bg = coloredBg || (input.topLight ? "rgba(0,0,0,0.80)" : "rgba(255,255,255,0.80)")
   const recipeFg = isColored
     ? textColorForBg(input.accentColor || "")
-    : (isGlass || s === "bordo")
+    : (isGlass || s === "plate-vetro" || s === "bordo")
       ? (input.topLight ? "rgba(0,0,0,0.80)" : TRANSLUCENT_BADGE_TEXT)
       : (input.topLight ? "rgba(255,255,255,0.95)" : s === "pill" ? PILL_TEXT_INK : "rgba(0,0,0,0.88)")
   const rawFg = input.textColor ?? recipeFg
@@ -545,14 +572,14 @@ export function buildHouseExtraSvg(input: HouseExtraInput): { svg: string; w: nu
   } else if (s === "sfumato") {
     result = buildTopGradientBorderSvg(input.label, fs, input.accentColor, !!input.topLight, f)
   } else if (notch) {
-    result = buildNotchSvg(input.label, "", "", fs, input.accentColor, !!input.topLight, notch, "top", TOP_TEXT_ONLY, f, input.pw)
+    result = buildNotchSvg(input.label, "", "", fs, input.accentColor, !!input.topLight, notch, input.attachEdge ?? "top", TOP_TEXT_ONLY, f, input.pw)
   } else if (isGlass) {
     result = buildExtraGlassSvg(input.label, fs, fg, bg, !!input.topLight, f)
   } else if (s === "bordo") {
     result = buildExtraBorderedSvg(input.label, fs, fg, !!input.topLight, f)
   } else {
     // colored: passa la tinta accent come flatBg (resta piatta); default: gradiente satinato.
-    result = buildExtraDefaultSvg(input.label, fs, fg, bg, !!input.detached, !!input.topLight, isColored ? bg : undefined, f)
+    result = buildExtraDefaultSvg(input.label, fs, fg, bg, !!input.detached, !!input.topLight, isColored ? bg : undefined, f, input.attachEdge === "bottom", s === "plate-vetro")
   }
   return result
 }

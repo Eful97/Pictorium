@@ -123,7 +123,6 @@ export function LabelsPage({ shape, onPreviewFamilyChange, onOpenLayout, painted
   const [oneByOne, setOneByOne] = useState(false)
   const [preRelease, setPreRelease] = scoped("preRelease", ed.defaultPreRelease, ed.setDefaultPreRelease)
   const [award, setAward] = scoped<AwardBadgeMode>("awardBadgeStyle", ed.defaultAwardBadgeStyle, ed.setDefaultAwardBadgeStyle)
-  const [globalBadges] = scoped("globalBadges", ed.defaultGlobalBadges, ed.setDefaultGlobalBadges)
   const [layout] = scoped("posterLayout", ed.defaultPosterLayout, ed.setDefaultPosterLayout)
   const [layoutOthers] = scoped("posterLayoutOthers", ed.defaultPosterLayoutOthers, ed.setDefaultPosterLayoutOthers)
   const [freshScope] = scoped("posterFreshScope", ed.defaultPosterFreshScope, ed.setDefaultPosterFreshScope)
@@ -198,7 +197,7 @@ export function LabelsPage({ shape, onPreviewFamilyChange, onOpenLayout, painted
           {!isSceneLayout(paintedLayout) && (
             <PlacementGroup
               anchorLabel={t("ui.extraBadgeAnchor")}
-              anchor={globalBadges !== false && standardAnchorsReachable(layout, freshScope, layoutOthers) ? anchor : undefined}
+              anchor={standardAnchorsReachable(layout, freshScope, layoutOthers) ? anchor : undefined}
               onAnchor={(a) => {
                 setAnchor(a)
                 setX(0)
