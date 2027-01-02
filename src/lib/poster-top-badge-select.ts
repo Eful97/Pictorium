@@ -121,10 +121,8 @@ export function selectTopBadge({
       } else {
         // Sottotitolo nastro: override custom esplicito (non rank-key) vince,
         // altrimenti il periodo computato ("Oggi", anche per gli anime).
-        // Preserve old Taiwanese poster URLs that explicitly carried the previous label.
-        const rankLabel = qLabel === "今日" && t("badge.today") === "TODAY" ? "TODAY" : qLabel
-        const customRibbon = rankLabel && !isRankKey(rankLabel) ? rankLabel : undefined
-        topBadge = { type: "rank" as const, rank: b.rank!, label: rankLabel || b.rankLabel || b.label, ribbonLabel: customRibbon ?? b.ribbonLabel ?? b.label }
+        const customRibbon = qLabel && !isRankKey(qLabel) ? qLabel : undefined
+        topBadge = { type: "rank" as const, rank: b.rank!, label: qLabel || b.rankLabel || b.label, ribbonLabel: customRibbon ?? b.ribbonLabel ?? b.label }
       }
     }
   }

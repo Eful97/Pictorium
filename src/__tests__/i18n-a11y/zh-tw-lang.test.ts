@@ -21,10 +21,10 @@ describe("Taiwan Traditional Chinese", () => {
     expect(t("ui.installCheckAllPassed")).toBe("所有檢查通過，此安裝連結已可使用。")
     expect(t("ui.selectedCount", {count:3})).toBe("已選取 3 項")
   })
-  it("uses TODAY only for the rank badge, recognizing old saved labels", async () => {
+  it("translates the rank badge, recognizing old TODAY labels", async () => {
     await loadLanguage("zh-tw")
     const t = createT("zh-tw")
-    expect(t("badge.today")).toBe("TODAY")
+    expect(t("badge.today")).toBe("今日")
     expect(t("ui.today")).toBe("今日")
     expect(isRankKey("TODAY")).toBe("badge.today")
     expect(isRankKey("今日")).toBe("badge.today")
